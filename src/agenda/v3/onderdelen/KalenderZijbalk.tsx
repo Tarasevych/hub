@@ -1,5 +1,5 @@
 // Zijbalk (computer): «Нова подія», minikalender en «Мої календарі» met aan/uit per agenda. Kleur staat altijd naast de naam.
-import { ChevronLeft, ChevronRight, Plus, Settings2 } from 'lucide-react';
+import { CalendarCheck, ChevronLeft, ChevronRight, Plus, Settings2 } from 'lucide-react';
 import { maandRaster, weekDagen } from '../../../../shared/agenda-model';
 import { fmt, tr, type Lang } from '../tekst';
 
@@ -37,9 +37,9 @@ export function MiniKalender({ lang, datum, vandaag, metPunt, onKies }: { lang: 
 type Props = {
   lang: Lang; datum: string; vandaag: string; kalenders: KalenderRegel[]; verborgen: ReadonlySet<string>;
   magNieuw: boolean; metPunt: (dag: string) => boolean;
-  onNieuw: () => void; onKies: (dag: string) => void; onWissel: (sleutel: string) => void; onVerbindingen: () => void;
+  onNieuw: () => void; onKies: (dag: string) => void; onWissel: (sleutel: string) => void; onVerbindingen: () => void; onBoeking?: () => void;
 };
-export default function KalenderZijbalk({ lang, datum, vandaag, kalenders, verborgen, magNieuw, metPunt, onNieuw, onKies, onWissel, onVerbindingen }: Props) {
+export default function KalenderZijbalk({ lang, datum, vandaag, kalenders, verborgen, magNieuw, metPunt, onNieuw, onKies, onWissel, onVerbindingen, onBoeking }: Props) {
   return (
     <aside className='agv-zijbalk' aria-label={tr(lang, 'Календарі', 'Agenda’s')}>
       <button type='button' className='agv-hoofdknop' onClick={onNieuw} data-agenda-nieuw='1' aria-describedby={magNieuw ? undefined : 'agv-nieuw-uitleg'}>
@@ -64,6 +64,11 @@ export default function KalenderZijbalk({ lang, datum, vandaag, kalenders, verbo
           </ul>
         ) : <p className='agv-klein'>{tr(lang, 'Ще немає календарів.', 'Nog geen agenda’s.')}</p>}
       </section>
+      {onBoeking ? (
+        <button type='button' className='agv-knop' onClick={onBoeking} data-agenda-boeking-knop='1'>
+          <CalendarCheck aria-hidden='true' />{tr(lang, 'Запис на зустріч', 'Afsprakenboeking')}
+        </button>
+      ) : null}
       <button type='button' className='agv-tekstknop agv-zijbalk-voet' onClick={onVerbindingen}><Settings2 aria-hidden='true' />{tr(lang, 'Календарі та сервіси', 'Agenda’s en diensten')}</button>
     </aside>
   );

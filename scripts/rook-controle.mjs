@@ -96,10 +96,13 @@ export function klassiekeScripts(dist) {
   let html = ''; try { html = readFileSync(join(dist, 'index.html'), 'utf8'); } catch { return []; }
   return [...html.matchAll(/<script\s+src="\.\/([a-z0-9-]+\.js)"><\/script>/g)].map((m) => m[1]).filter((n) => existsSync(join(dist, n)));
 }
+const bestandsNaam = (p) => { const s = p.replace(/\\/g, '/'); return s.slice(s.lastIndexOf('/') + 1); };
+const isTechPad = (p) => /\/assets\/tech\//.test(p.replace(/\\/g, '/'));
+
 /** Чанки, недосяжні з index.html (ні прямо, ні через інші чанки): залишки старої збірки, не частина застосунку. */
 export function weesChunks(dist) {
   const alle = bundelsVan(dist);
-  const perNaam = new Map(alle.map((p) => [p.slice(p.lastIndexOf('/') + 1), p]));
+  const perNaam = new Map(alle.map((p) => [bestandsNaam(p), p]));
   let tekst = ''; try { tekst = readFileSync(join(dist, 'index.html'), 'utf8'); } catch { /* geen index */ }
   // Посилання = будь-який рядок у лапках, що закінчується на .js (import, import(), __vite__mapDeps, index.html).
   const verwijzingen = (t) => [...t.matchAll(/["'](?:[A-Za-z0-9_./-]*\/)?([A-Za-z0-9_.-]+\.js)["']/g)].map((m) => m[1]).filter((n) => perNaam.has(n));
@@ -120,15 +123,15 @@ export function weesChunks(dist) {
  */
 export function skeletChunks(dist) {
   const alle = bundelsVan(dist);
-  const perNaam = new Map(alle.map((p) => [p.slice(p.lastIndexOf('/') + 1), p]));
-  const naam = (p) => p.slice(p.lastIndexOf('/') + 1);
+  const perNaam = new Map(alle.map((p) => [bestandsNaam(p), p]));
+  const naam = bestandsNaam;
   let html = ''; try { html = readFileSync(join(dist, 'index.html'), 'utf8'); } catch { /* geen index */ }
   const statisch = (t) => [...t.matchAll(/\b(?:from|import)\s*["'](\.{0,2}\/[^"']+\.js)["']/g)].map((m) => perNaam.get(naam(m[1]))).filter(Boolean);
   const dynamisch = (t) => [...t.matchAll(/\bimport\(\s*["'](\.{0,2}\/[^"']+\.js)["']\s*\)/g)].map((m) => perNaam.get(naam(m[1]))).filter(Boolean);
-  const ingangen = [...html.matchAll(/src="\.\/(assets\/[^"]+\.js)"/g)].map((m) => join(dist, m[1])).filter((p) => perNaam.has(naam(p)));
-  const wortels = new Set([...ingangen, ...alle.filter((p) => /\/assets\/tech\//.test(p))]);
+  const ingangen = [...html.matchAll(/src="\.\/(assets\/[^"]+\.js)"/g)].map((m) => perNaam.get(naam(m[1]))).filter(Boolean);
+  const wortels = new Set([...ingangen, ...alle.filter(isTechPad)]);
   // Ліниві маршрути першого рівня: з вхідного чанка (App → *View) і з технічних чанків (AdminConsoleView → підсторінки admin).
-  for (const p of [...ingangen, ...alle.filter((q) => /\/assets\/tech\//.test(q))]) for (const q of dynamisch(readFileSync(p, 'utf8'))) wortels.add(q);
+  for (const p of [...ingangen, ...alle.filter(isTechPad)]) for (const q of dynamisch(readFileSync(p, 'utf8'))) wortels.add(q);
   const skelet = new Set();
   const stapel = [...wortels];
   while (stapel.length) {
@@ -442,19 +445,19 @@ function samenvatting(res) {
   if (res.modus === 'modules' || res.modus === 'geen') {
     const basis = res.modus === 'geen' ? ['модульна перевірка неможлива', 'modulecontrole onmogelijk'] : [`модулів перевірено в Node: ${res.bundels.ok}/${res.bundels.aantal}`, `modules in Node gecontroleerd: ${res.bundels.ok}/${res.bundels.aantal}`];
     return bk
-      ? { uk: `Зламано: ${bk} бандл(ів) падає на рівні модуля (${res.bundels.kapot[0]}). Рендеринг у браузері не перевірено (Chromium відсутній: sudo mijn-ruimte-installeer browser-controle).`, nl: `Kapot: ${bk} bundel(s) falen op moduleniveau (${res.bundels.kapot[0]}). Rendering in de browser niet gecontroleerd (geen Chromium: sudo mijn-ruimte-installeer browser-controle).` }
-      : { uk: `Лише HTTP + модулі (${basis[0]}${res.bundels.waarschuwingen?.length ? `, попереджень: ${res.bundels.waarschuwingen.length}` : ''}): рендеринг НЕ перевірено — Chromium відсутній (sudo mijn-ruimte-installeer browser-controle).`, nl: `Alleen HTTP + modules (${basis[1]}${res.bundels.waarschuwingen?.length ? `, waarschuwingen: ${res.bundels.waarschuwingen.length}` : ''}): rendering NIET gecontroleerd — geen Chromium (sudo mijn-ruimte-installeer browser-controle).` };
+      ? { uk: `Зламано: ${bk} пакунок(ів) падає на рівні модуля (${res.bundels.kapot[0]}). Відмальовування в браузері не перевірено (Chromium відсутній: sudo mijn-ruimte-installeer browser-controle).`, nl: `Kapot: ${bk} bundel(s) falen op moduleniveau (${res.bundels.kapot[0]}). Rendering in de browser niet gecontroleerd (geen Chromium: sudo mijn-ruimte-installeer browser-controle).` }
+      : { uk: `Лише HTTP + модулі (${basis[0]}${res.bundels.waarschuwingen?.length ? `, попереджень: ${res.bundels.waarschuwingen.length}` : ''}): відмальовування НЕ перевірено — Chromium відсутній (sudo mijn-ruimte-installeer browser-controle).`, nl: `Alleen HTTP + modules (${basis[1]}${res.bundels.waarschuwingen?.length ? `, waarschuwingen: ${res.bundels.waarschuwingen.length}` : ''}): rendering NIET gecontroleerd — geen Chromium (sudo mijn-ruimte-installeer browser-controle).` };
   }
   const waar = res.modus === 'live' ? ['жива служба, без входу', 'live dienst, zonder aanmelding'] : ['стенд із тестовим власником і технічним профілем', 'stand met testeigenaar en technisch profiel'];
   if (kapot.length || bk) {
-    const eerste = kapot[0] ? `сторінка ${kapot[0].naam} не рендериться (${kapot[0].fouten[0]})` : `бандл ${res.bundels.kapot[0]}`;
+    const eerste = kapot[0] ? `сторінка ${kapot[0].naam} не відмальовується (${kapot[0].fouten[0]})` : `пакунок ${res.bundels.kapot[0]}`;
     const eersteNl = kapot[0] ? `pagina ${kapot[0].naam} rendert niet (${kapot[0].fouten[0]})` : `bundel ${res.bundels.kapot[0]}`;
-    return { uk: `Зламано (${waar[0]}): ${kapot.length} з ${n} сторінок, ${bk} бандл(ів). Перше: ${eerste}.`, nl: `Kapot (${waar[1]}): ${kapot.length} van ${n} pagina's, ${bk} bundel(s). Eerste: ${eersteNl}.` };
+    return { uk: `Зламано (${waar[0]}): ${kapot.length} з ${n} сторінок, ${bk} пакунок(ів). Перше: ${eerste}.`, nl: `Kapot (${waar[1]}): ${kapot.length} van ${n} pagina's, ${bk} bundel(s). Eerste: ${eersteNl}.` };
   }
   const w = res.bundels.waarschuwingen?.length || 0;
   const wUk = w ? ` Попередження: ${w} лінив${w === 1 ? 'а бібліотека' : 'их бібліотек'} не завантажується (${res.bundels.waarschuwingen[0]}).` : '';
   const wNl = w ? ` Waarschuwing: ${w} lazy bibliothe${w === 1 ? 'ek' : 'ken'} laadt niet (${res.bundels.waarschuwingen[0]}).` : '';
-  return { uk: `Гаразд (${waar[0]}): ${n} сторінок рендеряться, ${res.bundels.ok}/${res.bundels.aantal} бандлів завантажуються в браузері.${wUk}`, nl: `In orde (${waar[1]}): ${n} pagina's renderen, ${res.bundels.ok}/${res.bundels.aantal} bundels laden in de browser.${wNl}` };
+  return { uk: `Гаразд (${waar[0]}): ${n} сторінок відмальовуються, ${res.bundels.ok}/${res.bundels.aantal} пакунків завантажуються в браузері.${wUk}`, nl: `In orde (${waar[1]}): ${n} pagina's renderen, ${res.bundels.ok}/${res.bundels.aantal} bundels laden in de browser.${wNl}` };
 }
 
 async function hoofd() {

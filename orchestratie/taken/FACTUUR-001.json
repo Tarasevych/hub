@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "FACTUUR-001",
+  "agent": "claude",
+  "tak": "feature/factuur-001-20261209-231550",
+  "basisCommit": "dc4fa7b6748e1bbdf81e1978f0986f6ce8c6a460",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-09T22:16:05.619Z",
+  "bijgewerkt": "2026-12-09T22:16:05.621Z",
+  "omschrijving": "Прості рахунки з картки CRM, надсилання Поштою, позначка оплачено й прозорий стан обробки ШІ",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

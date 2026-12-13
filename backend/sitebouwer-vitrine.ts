@@ -9,6 +9,7 @@ import { alsGebruiker } from './ai-toestemmingen';
 import { gegevensRuimteVeilig } from './ruimte-scheiding';
 import { SiteBouwerFout, pgSiteBouwerOpslag, type SiteBouwerOpslag } from './sitebouwer-opslag';
 import { pgSiteBouwerCmsOpslag, type SiteBouwerCmsOpslag } from './sitebouwer-cms-opslag';
+import { pgSiteBouwerAanbodOpslag, type SiteBouwerAanbodOpslag } from './sitebouwer-aanbod';
 import { canoniekDomein } from '../shared/domein-idna';
 import type { HostDoel } from '../shared/eigen-domeinen-model';
 import type { Lade } from '../shared/ruimte-scheiding';
@@ -442,11 +443,13 @@ export async function behandelVitrineVerzoek(
     vitrineOpslag?: SiteBouwerVitrineOpslag;
     siteOpslag?: SiteBouwerOpslag;
     cmsOpslag?: Pick<SiteBouwerCmsOpslag, 'haalPubliekeSiteGegevens'>;
+    aanbodOpslag?: Pick<SiteBouwerAanbodOpslag, 'haalPubliekeLijst'>;
   } = {},
 ): Promise<VitrineAntwoord> {
   const vitrineOpslag = deps.vitrineOpslag ?? pgSiteBouwerVitrineOpslag;
   const siteOpslag = deps.siteOpslag ?? pgSiteBouwerOpslag;
   const cmsOpslag = deps.cmsOpslag ?? (!deps.vitrineOpslag ? pgSiteBouwerCmsOpslag : undefined);
+  const aanbodOpslag = deps.aanbodOpslag ?? (!deps.vitrineOpslag ? pgSiteBouwerAanbodOpslag : undefined);
   const methode = String(invoer.methode || 'GET').toUpperCase();
   const basisKoppen = {
     'Content-Security-Policy': VITRINE_CSP,
@@ -529,14 +532,19 @@ export async function behandelVitrineVerzoek(
   const pubGegevens = cmsOpslag?.haalPubliekeSiteGegevens
     ? await cmsOpslag.haalPubliekeSiteGegevens(doc.site.id).catch(() => ({ cmsCollecties: [], cmsItems: [], formulieren: [] }))
     : { cmsCollecties: [], cmsItems: [], formulieren: [] };
+  const pubAanbod = aanbodOpslag?.haalPubliekeLijst
+    ? await aanbodOpslag.haalPubliekeLijst({ siteId: doc.site.id }).catch(() => null)
+    : null;
 
   const uitvoer = compileerSiteNaarStatisch(doc, {
     basisPad,
     basisUrl,
     actieUrlFormulieren: '/api/vitrine/inzending',
+    actieUrlAanbod: '/api/vitrine/aanbod/bestellen',
     cmsCollecties: pubGegevens.cmsCollecties,
     cmsItems: pubGegevens.cmsItems,
     formulieren: pubGegevens.formulieren,
+    aanbodItems: pubAanbod?.items ?? [],
   });
 
   // 2) Статичні ресурси, sitemap.xml та robots.txt

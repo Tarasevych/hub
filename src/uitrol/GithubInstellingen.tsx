@@ -2,8 +2,9 @@
 // «Instellingen → Release-archieven en GitHub» + veilige ontvangst van releases uit GitHub (webhook, handmatig, MCP).
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Archive, CheckCircle2, CircleDashed, CloudDownload, Copy, ExternalLink, Github, KeyRound, Loader2, RefreshCw, Save, Tag, Trash2, TriangleAlert, Webhook, X,
+  Archive, CheckCircle2, CircleDashed, CloudDownload, Copy, ExternalLink, KeyRound, Loader2, RefreshCw, Save, Tag, Trash2, TriangleAlert, Webhook, X,
 } from 'lucide-react';
+import Merk from '../merk/Merk';
 import { api } from '../platform/client';
 import { annuleerGithubAchtergrondUpload, haalLaatsteGithubReleaseClient, type LaatsteGithubReleaseInfo } from '../platform/uitrol-achtergrond-beheer';
 import { foutCode } from '../platform/webauthn';
@@ -233,7 +234,7 @@ export default function GithubInstellingen({
     <section className='ut-kaart ut-github' data-ut-github aria-labelledby='ut-gh-titel'>
       <header className='ut-kaart-kop'>
         <div>
-          <h2 id='ut-gh-titel'><Github aria-hidden='true' /> {tr(lang, 'Архіви випусків і GitHub', 'Release-archieven en GitHub')}</h2>
+          <h2 id='ut-gh-titel'><Merk merk='github' maat={18} vorm='gliefje' /> {tr(lang, 'Архіви випусків і GitHub', 'Release-archieven en GitHub')}</h2>
           <p className='ut-sub'>
             {tr(
               lang,
@@ -271,7 +272,7 @@ export default function GithubInstellingen({
             </div>
 
             <div className='ut-gh-blok'>
-              <h3><Github aria-hidden='true' />{tr(lang, 'Публікація після встановлення', 'Publicatie na installatie')}</h3>
+              <h3><Merk merk='github' maat={16} vorm='gliefje' />{tr(lang, 'Публікація після встановлення', 'Publicatie na installatie')}</h3>
               <label className='ut-veld'>
                 {tr(lang, 'Репозиторій (власник/назва)', 'Repository (eigenaar/naam)')}
                 <input type='text' value={repo} onChange={(e) => setRepo(e.target.value)} placeholder='Tarasevych/hub' maxLength={140} spellCheck={false} autoComplete='off' data-ut-gh-repo />

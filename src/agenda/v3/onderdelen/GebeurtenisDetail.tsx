@@ -5,6 +5,7 @@ import { GekoppeldeMiddelenBalk } from '../../../ecosysteem/GekoppeldeMiddelenBa
 import { ecosystemTabContext } from '../../../tab-context';
 import {
   BookUser,
+  CalendarCheck,
   CalendarDays,
   Clock3,
   Download,
@@ -18,12 +19,15 @@ import {
   Plus,
   Repeat,
   Trash2,
+  UserRound,
   Users,
 } from 'lucide-react';
+import { AFSPRAAK_BOEKING_VLAG, type AfspraakBoeking } from '../../../../shared/afspraak-boeking-model';
 import { ANTWOORD_LABEL, herhalingUitRrule, herhalingUitleg, type AgendaItem, type Antwoord } from '../../../../shared/agenda-model';
 import { canonicalNavigationUrl } from '../../../canoniek-navigatie';
 import { useVlag } from '../../../functievlag-lezen';
 import {
+  afspraakBoekingenLijst,
   afspraakNotitieKoppelen,
   afspraakNotitieOntkoppelen,
   afspraakNotitiesLijst,
@@ -68,6 +72,7 @@ type Props = {
   onVerwijder: () => Promise<boolean>;
   onAntwoord: (a: Antwoord) => void;
   onToestaan: () => void;
+  onOpenBoeking?: (boekingId?: string) => void;
 };
 
 export default function GebeurtenisDetail({
@@ -82,9 +87,12 @@ export default function GebeurtenisDetail({
   onVerwijder,
   onAntwoord,
   onToestaan,
+  onOpenBoeking,
 }: Props) {
   const vlagCaldav = useVlag('agenda-koppelingen-v1', false);
+  const vlagBoeking = useVlag(AFSPRAAK_BOEKING_VLAG, false);
   const caldavActief = caldavSchrijvenAan ?? vlagCaldav;
+  const [gekoppeldBoeking, setGekoppeldBoeking] = useState<AfspraakBoeking | null>(null);
   const [wissen, setWissen] = useState(false);
   const [actieBezig, setActieBezig] = useState(false);
   const [actieFout, setActieFout] = useState('');
@@ -115,6 +123,23 @@ export default function GebeurtenisDetail({
   useEffect(() => {
     void laadNotities();
   }, [laadNotities]);
+
+  useEffect(() => {
+    if (!vlagBoeking) {
+      setGekoppeldBoeking(null);
+      return;
+    }
+    const uid = item.caldavUid || item.id.split(':').slice(2).join(':') || item.id;
+    let actief = true;
+    void afspraakBoekingenLijst({ agendaUid: uid })
+      .then((res) => {
+        if (actief && res.ok && res.boekingen?.length) {
+          setGekoppeldBoeking(res.boekingen[0]);
+        }
+      })
+      .catch(() => undefined);
+    return () => { actief = false; };
+  }, [vlagBoeking, item.id, item.caldavUid]);
 
   const springNaarDeelnemer = async (email: string, doel: 'mail' | 'contact') => {
     if (actieBezig) return;
@@ -304,6 +329,34 @@ export default function GebeurtenisDetail({
         tabContext={ecosystemTabContext()}
         compact
       />
+
+      {/* Повʼязане бронювання і картка CRM в 1 клік (AFSPRAAK-001) */}
+      {vlagBoeking && (gekoppeldBoeking || onOpenBoeking) ? (
+        <div className='agv-ics-balk' data-agenda-v3-boeking-koppeling={gekoppeldBoeking?.id || 'paneel'}>
+          {onOpenBoeking ? (
+            <button
+              type='button'
+              className='agv-knop is-kompakt'
+              onClick={() => onOpenBoeking(gekoppeldBoeking?.id)}
+              data-agenda-v3-naar-boeking='1'
+            >
+              <CalendarCheck aria-hidden='true' />
+              {gekoppeldBoeking
+                ? tr(lang, 'Деталі бронювання', 'Naar afspraakboeking')
+                : tr(lang, 'Запис на зустріч', 'Afsprakenboeking')}
+            </button>
+          ) : null}
+          {gekoppeldBoeking?.klantId ? (
+            <a
+              className='agv-knop is-kompakt'
+              href={`${canonicalNavigationUrl('crm', '', lang)}?klant=${encodeURIComponent(gekoppeldBoeking.klantId)}`}
+              data-agenda-v3-naar-crm={gekoppeldBoeking.klantId}
+            >
+              <UserRound aria-hidden='true' />{tr(lang, 'Картка клієнта CRM', 'CRM-klantkaart')}
+            </a>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* Вивантаження .ics в один натиск (RFC 5545) */}
       <div className='agv-ics-balk'>

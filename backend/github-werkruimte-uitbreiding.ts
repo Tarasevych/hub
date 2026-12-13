@@ -365,14 +365,18 @@ export async function ghWerkruimteVolledigOverzicht(wie: GhWie, gekozenRepoRuw?:
   const host = SERVICE_HOSTS.github;
   const reposRes = await ghRepos(wie, { page: 1, sort: 'pushed' });
   const repos = reposRes.ok ? (reposRes.data.repos as any[]) : [];
-  const focusRepo = validRepo(gekozenRepoRuw) || repos[0]?.fullName || '';
+  const archiefSet = new Set(
+    repos.filter((r) => Boolean(r?.archived)).map((r) => String(r.fullName || '').toLowerCase()),
+  );
+  const actieveRepos = repos.filter((r) => !r?.archived);
+  const focusRepo = validRepo(gekozenRepoRuw) || actieveRepos[0]?.fullName || repos[0]?.fullName || '';
 
   const [openPrZoek, openIssueZoek, runsRes, commitsRes, releasesRes, dbGegevens] = await Promise.all([
     LOGIN_RE.test(login)
-      ? ghAanroep(wie, `/search/issues?q=${encodeURIComponent(`is:pr is:open involves:${login}`)}&sort=updated&per_page=8`)
+      ? ghAanroep(wie, `/search/issues?q=${encodeURIComponent(`is:pr is:open archived:false involves:${login}`)}&sort=updated&per_page=8`)
       : Promise.resolve({ ok: false as const, error: 'SKIP', status: 400 }),
     LOGIN_RE.test(login)
-      ? ghAanroep(wie, `/search/issues?q=${encodeURIComponent(`is:issue is:open involves:${login}`)}&sort=updated&per_page=8`)
+      ? ghAanroep(wie, `/search/issues?q=${encodeURIComponent(`is:issue is:open archived:false involves:${login}`)}&sort=updated&per_page=8`)
       : Promise.resolve({ ok: false as const, error: 'SKIP', status: 400 }),
     focusRepo ? ghAanroep(wie, `/repos/${focusRepo}/actions/runs?per_page=10`) : Promise.resolve({ ok: false as const, error: 'SKIP', status: 400 }),
     focusRepo ? ghAanroep(wie, `/repos/${focusRepo}/commits?per_page=8`) : Promise.resolve({ ok: false as const, error: 'SKIP', status: 400 }),
@@ -409,8 +413,10 @@ export async function ghWerkruimteVolledigOverzicht(wie: GhWie, gekozenRepoRuw?:
     };
   };
 
-  const openPulls = openPrZoek.ok ? ((openPrZoek.data?.items ?? []) as any[]).map((i) => mapZoekItem(i, true)) : [];
-  const openIssues = openIssueZoek.ok ? ((openIssueZoek.data?.items ?? []) as any[]).map((i) => mapZoekItem(i, false)) : [];
+  const openPulls = (openPrZoek.ok ? ((openPrZoek.data?.items ?? []) as any[]).map((i) => mapZoekItem(i, true)) : [])
+    .filter((i) => !archiefSet.has(String(i.repo || '').toLowerCase()));
+  const openIssues = (openIssueZoek.ok ? ((openIssueZoek.data?.items ?? []) as any[]).map((i) => mapZoekItem(i, false)) : [])
+    .filter((i) => !archiefSet.has(String(i.repo || '').toLowerCase()));
   const recentRuns = runsRes.ok ? ((runsRes.data?.workflow_runs ?? []) as any[]).map(shapeRun) : [];
   const recentCommits = commitsRes.ok
     ? ((commitsRes.data ?? []) as any[]).map((c) => {

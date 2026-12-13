@@ -3,11 +3,14 @@
 import { AlertTriangle, ChevronRight } from 'lucide-react';
 import HulpVraag from '../hulp/HulpVraag';
 import { etappeTekst, pogingOorzaak, type PogingUit } from '../../shared/uitrol-pogingen';
+import { useUitrolAchtergrond } from '../platform/uitrol-achtergrond-beheer';
 import { recenteProblemen } from './weergave-v2';
 import { datum, tr, type Lang, type Run } from './types';
 
 export default function ProblemenSamenvatting({ lang, pogingen, runs, actieveVersie, naarGeschiedenis }: { lang: Lang; pogingen: PogingUit[]; runs: Run[]; actieveVersie: string; naarGeschiedenis: (pogingId: string) => void }) {
-  const p = recenteProblemen(pogingen, runs, actieveVersie);
+  const achtergrond = useUitrolAchtergrond();
+  const ghBezigVersie = achtergrond.server?.githubBezig?.[0]?.versie || '';
+  const p = recenteProblemen(pogingen, runs, actieveVersie, Date.now(), 7, ghBezigVersie);
   if (!p.length) return null;
   const laatste = p[0];
   const versies = new Set(p.map((x) => x.versie)).size;

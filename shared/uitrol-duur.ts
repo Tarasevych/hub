@@ -1,6 +1,8 @@
 // UITROL-002 · Gebruikelijke duur van een installatie (mediaan van eerdere geslaagde runs), gedeeld door backend (uitrol-runs.ts,
 // /api/owner/uitrol/live → verwacht) en browser (src/uitrol/terminal-voortgang.ts). Звичайна тривалість кроків — з реальної історії.
 
+import { parseInstalleerStapRegel } from './uitrol-keten';
+
 /** Gebruikelijke duur per installer-onderdeel en van het hele pakket, uit eerdere geslaagde runs (ms); `uitRuns` = hoeveel runs meetelden. */
 export type VerwachtDuren = { stappen: Record<string, number>; totaalMs: number | null; uitRuns: number };
 
@@ -19,11 +21,11 @@ export function mediaan(waarden: number[]): number | null {
 export function stapDurenUitRegels(regels: ReadonlyArray<{ tijd: string; tekst: string }>, eind: string): Record<string, number> {
   const stappen: Array<{ id: string; t: number }> = [];
   for (const r of regels) {
-    const m = /^\[installeer\] stap: (\S+) \(\d+%\)/.exec(r.tekst);
+    const m = parseInstalleerStapRegel(r.tekst);
     if (!m) continue;
     const t = Date.parse(r.tijd);
-    if (!Number.isFinite(t) || stappen.some((s) => s.id === m[1])) continue;
-    stappen.push({ id: m[1], t });
+    if (!Number.isFinite(t) || stappen.some((s) => s.id === m.id)) continue;
+    stappen.push({ id: m.id, t });
   }
   const uit: Record<string, number> = {};
   const e = Date.parse(eind);

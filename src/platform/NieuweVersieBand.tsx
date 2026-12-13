@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { RefreshCw, X } from 'lucide-react';
 import { routeLang } from '../canoniek-navigatie';
 import { INTERVAL_MS, LATER_SLEUTEL, MIN_TUSSEN_MS, STORING_POLL_MS, beslis, heeftOnopgeslagen, isServerStoring, meldServerAntwoord } from './nieuwe-versie';
+import { leesActiefUitrolFeit } from './uitrol-feit';
 import { publiceerPaginaSignaal, verwijderPaginaSignaal } from '../canoniek-meldingen';
 import './nieuwe-versie.css';
 
@@ -18,6 +19,9 @@ export default function NieuweVersieBand() {
   const t = (a: string, b: string) => (uk ? a : b);
   const [server, setServer] = useState('');
   const [later, setLater] = useState(leesLater);
+  const [uitrolActief, setUitrolActief] = useState(() => Boolean(leesActiefUitrolFeit()?.actief));
+  const uitrolActiefRef = useRef(uitrolActief);
+  uitrolActiefRef.current = uitrolActief;
   const laatste = useRef(0), swGevraagd = useRef('');
 
   useEffect(() => {
@@ -34,7 +38,8 @@ export default function NieuweVersieBand() {
         const v = String(((await r.json()) as { versie?: unknown }).versie || '');
         if (stop || !v) return;
         setServer(v);
-        const besluit = beslis({ ingebouwd, server: v, zichtbaar: document.visibilityState === 'visible', onopgeslagen: heeftOnopgeslagen(document), uitgesteld: leesLater() });
+        const actiefNu = Boolean(leesActiefUitrolFeit()?.actief) || uitrolActiefRef.current;
+        const besluit = beslis({ ingebouwd, server: v, zichtbaar: document.visibilityState === 'visible', onopgeslagen: heeftOnopgeslagen(document), uitgesteld: leesLater(), uitrolActief: actiefNu });
         if (besluit !== 'niets' && swGevraagd.current !== v) {
           swGevraagd.current = v;
           void navigator.serviceWorker?.getRegistration?.().then((reg) => reg?.update()).catch(() => undefined);
@@ -42,14 +47,18 @@ export default function NieuweVersieBand() {
         if (besluit === 'herlaad') location.reload();
       } catch { /* offline of server herstart: volgende keer */ }
     };
+    const bijBezig = () => { uitrolActiefRef.current = true; setUitrolActief(true); };
+    const bijKlaar = () => { uitrolActiefRef.current = false; setUitrolActief(false); void controleer(true); };
     const zicht = () => { void controleer(document.visibilityState === 'hidden'); };
+    window.addEventListener('mijn-ruimte:uitrol-bezig', bijBezig);
+    window.addEventListener('mijn-ruimte:uitrol-klaar', bijKlaar);
     document.addEventListener('visibilitychange', zicht);
     const i = window.setInterval(() => { if (document.visibilityState === 'visible') void controleer(); }, INTERVAL_MS);
     void controleer(true);
-    return () => { stop = true; document.removeEventListener('visibilitychange', zicht); window.clearInterval(i); };
+    return () => { stop = true; window.removeEventListener('mijn-ruimte:uitrol-bezig', bijBezig); window.removeEventListener('mijn-ruimte:uitrol-klaar', bijKlaar); document.removeEventListener('visibilitychange', zicht); window.clearInterval(i); };
   }, []);
 
-  const moetTonen = beslis({ ingebouwd, server, zichtbaar: true, onopgeslagen: true, uitgesteld: later }) === 'toon';
+  const moetTonen = beslis({ ingebouwd, server, zichtbaar: true, onopgeslagen: true, uitgesteld: later, uitrolActief: Boolean(leesActiefUitrolFeit()?.actief) || uitrolActief }) === 'toon';
   useEffect(() => {
     if (!moetTonen || !server) {
       verwijderPaginaSignaal('band:nieuwe-versie');

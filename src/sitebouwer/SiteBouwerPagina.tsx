@@ -57,8 +57,13 @@ export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaP
   useEffect(() => { void herlaad(); }, [herlaad]);
 
   const openSite = async (siteId: string) => {
-    const res = await siteBouwerKlant.laadSite(tabContext, siteId);
-    setActiefStudio({ doc: res.doc, revisies: res.revisies });
+    setFout(null);
+    try {
+      const res = await siteBouwerKlant.laadSite(tabContext, siteId);
+      setActiefStudio({ doc: res.doc, revisies: res.revisies });
+    } catch (err) {
+      setFout(err instanceof Error ? err.message : String(err));
+    }
   };
 
   const maakSiteNu = async () => {
@@ -131,17 +136,22 @@ export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaP
   };
 
   const downloadZip = async (siteId: string, slug: string) => {
-    const res = await siteBouwerKlant.laadSite(tabContext, siteId);
-    const bytes = maakSiteZip(res.doc);
-    const blob = new Blob([bytes as unknown as BlobPart], { type: 'application/zip' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${slug}-sitebouwer.zip`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    setFout(null);
+    try {
+      const res = await siteBouwerKlant.laadSite(tabContext, siteId);
+      const bytes = maakSiteZip(res.doc);
+      const blob = new Blob([bytes as unknown as BlobPart], { type: 'application/zip' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${slug}-sitebouwer.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch (err) {
+      setFout(err instanceof Error ? err.message : String(err));
+    }
   };
 
   if (actiefStudio) {
@@ -185,6 +195,33 @@ export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaP
       </header>
 
       {fout && <div className='sb-fout-strook'>{fout}</div>}
+
+      <div className='sb-host-hero-kaart'>
+        <div>
+          <h3><Sparkles size={17} /> {uk ? 'Живий редактор нашого сайту (Mijn Ruimte наживо)' : 'Live editor van onze eigen site (Mijn Ruimte)'}</h3>
+          <p>
+            {uk
+              ? 'Редагуйте прямо на місці тексти, кнопки, кольори, картки, розташування блоків і додавайте нові секції, форми чи ШІ-віджети безпосередньо на будь-яку сторінку нашого сайту — або натисніть «Редактор сайту» у верхній панелі будь-якої сторінки.'
+              : 'Bewerk teksten, knoppen, kleuren, kaarten, posities en voeg direct nieuwe secties, formulieren, eigen pagina’s of AI-widgets toe op elke pagina van onze site — of klik op «Site-editor» in de bovenbalk.'}
+          </p>
+        </div>
+        <button
+          type='button'
+          className='primary'
+          onClick={() => {
+            window.dispatchEvent(new CustomEvent('sb:host-editor-open'));
+            if (typeof window !== 'undefined') {
+              const url = new URL(window.location.href);
+              if (url.pathname === '/sites') url.pathname = '/';
+              url.searchParams.set('sb_edit', '1');
+              url.searchParams.set('tab', 'overview');
+              window.location.assign(url.toString());
+            }
+          }}
+        >
+          <Rocket size={15} /> {uk ? 'Редагувати наш сайт наживо' : 'Onze site live bewerken'}
+        </button>
+      </div>
 
       {nieuwOpen && (
         <div className='sb-nieuw-kaart'>
@@ -277,8 +314,13 @@ export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaP
                   className='secondary'
                   title={uk ? 'Видалити сайт' : 'Verwijderen'}
                   onClick={async () => {
-                    await siteBouwerKlant.verwijderSite(tabContext, s.id);
-                    void herlaad();
+                    setFout(null);
+                    try {
+                      await siteBouwerKlant.verwijderSite(tabContext, s.id);
+                      void herlaad();
+                    } catch (err) {
+                      setFout(err instanceof Error ? err.message : String(err));
+                    }
                   }}
                 >
                   <Trash2 size={14} />

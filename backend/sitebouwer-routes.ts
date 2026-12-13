@@ -5,6 +5,7 @@ import { auditToevoegen } from '../server/platform/audit';
 import { rateLimit } from '../server/platform/beveiliging';
 import type { Lade } from '../shared/ruimte-scheiding';
 import { genereerSiteAiVoorstel } from './sitebouwer-ai';
+import { meldSiteBouwerPublicatieFout, type PublicatieFoutMeldingInvoer } from './sitebouwer-hulp-brug';
 import {
   SiteBouwerFout,
   pgSiteBouwerOpslag,
@@ -30,6 +31,7 @@ export interface SiteBouwerRouteDeps {
   ladeFn?: (userId: string, body: unknown) => Promise<Lade>;
   auditFn?: typeof auditToevoegen;
   rateLimitFn?: typeof rateLimit;
+  publicatieFoutFn?: (invoer: PublicatieFoutMeldingInvoer) => Promise<unknown>;
 }
 
 const bObj = (b: unknown): Record<string, unknown> => (b && typeof b === 'object' ? (b as Record<string, unknown>) : {});
@@ -49,6 +51,7 @@ export function createSiteBouwerRoutes(deps: SiteBouwerRouteDeps) {
   const ladeFn = deps.ladeFn ?? standaardLade;
   const auditFn = deps.auditFn ?? auditToevoegen;
   const rlFn = deps.rateLimitFn ?? rateLimit;
+  const publicatieFoutFn = deps.publicatieFoutFn ?? meldSiteBouwerPublicatieFout;
 
   const toegang = async (ctx: Ctx, sleutelLimiet: string, maxPerMin = 90) => {
     const auth = await deps.requireSession(ctx.event, ctx.body);
@@ -219,15 +222,19 @@ export function createSiteBouwerRoutes(deps: SiteBouwerRouteDeps) {
     'POST /api/owner/sitebouwer/site/publiceren': [async (ctx: Ctx) => {
       const r = await toegang(ctx, 'publiceren', 20);
       if ('fout' in r) return r.fout;
+      const siteId = String(r.body.siteId || '');
       try {
         const res = await opslag.publiceerSite(
           r.lade,
-          String(r.body.siteId || ''),
+          siteId,
           typeof r.body.omschrijving === 'string' ? r.body.omschrijving : undefined,
         );
         await audit(r.auth.user.id, 'owner.sitebouwer.site.gepubliceerd', r.lade, { siteId: res.site.id, slug: res.site.slug, revisieId: res.revisie.id });
         return json({ ok: true, site: res.site, revisie: res.revisie, publiekeUrl: `/s/${res.site.slug}` });
-      } catch (e) { return afhandelen(e); }
+      } catch (e) {
+        await publicatieFoutFn({ userId: r.auth.user.id, ruimte: r.lade.ruimte, bron: 'sitebouwer', siteId, fout: e }).catch(() => undefined);
+        return afhandelen(e);
+      }
     }],
 
     'POST /api/owner/sitebouwer/site/verwijderen': [async (ctx: Ctx) => {

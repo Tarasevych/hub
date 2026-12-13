@@ -49,6 +49,7 @@ export function herkenSubdomein(bron = '', link = '', fallback: MeldingSubdomein
   if (hostMatch && (SUBDOMEINEN as readonly string[]).includes(hostMatch[1])) {
     return hostMatch[1] as MeldingSubdomein;
   }
+  if (/(^|[/:_.\s-])(sitebouwer|vitrine|hulpform)/.test(g)) return 'hub';
   if (/(^|[/:_.\s-])(mail|gmail|imap|smtp|post)/.test(g)) return 'mail';
   if (/(^|[/:_.\s-])(cloud|drive|bestand|opslag|s3)/.test(g)) return 'cloud';
   if (/(^|[/:_.\s-])(github|git|pr|workflow|repo)/.test(g)) return 'github';

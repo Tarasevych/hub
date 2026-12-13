@@ -75,8 +75,9 @@ export function bepaalGithubOvergangStaat(invoer: {
   ghBezig: AchtergrondGithubBezig | null;
   overgangVersie: string;
   doelVersie: string;
+  ghFout?: string;
 }): GithubOvergangStaat {
-  const { busyGhStart, ghBezig, overgangVersie, doelVersie } = invoer;
+  const { busyGhStart, ghBezig, overgangVersie, doelVersie, ghFout } = invoer;
 
   if (ghBezig) {
     const ver = ghBezig.versie || ghBezig.tag || doelVersie || overgangVersie || '';
@@ -131,7 +132,7 @@ export function bepaalGithubOvergangStaat(invoer: {
     };
   }
 
-  if (overgangVersie) {
+  if (overgangVersie && !ghFout) {
     return {
       actief: true,
       versie: overgangVersie,
@@ -193,7 +194,7 @@ export type GithubVersieActieStaat = {
   kanOphalen: boolean;
   kanHervattenZonderDownload: boolean;
   kanVerwijderenVanServer: boolean;
-  blokkadeReden: '' | 'al-geinstalleerd' | 'al-op-server' | 'ouder-dan-actief';
+  blokkadeReden: '' | 'al-geinstalleerd' | 'al-op-server' | 'voorcontrole-mislukt' | 'ouder-dan-actief';
   uitlegUk: string;
   uitlegNl: string;
 };
@@ -208,6 +209,8 @@ export function bepaalGithubVersieActieStaat(invoer: {
   actieveVersie: string;
   hoogsteVersie: string;
   pakketAanwezigOpServer: boolean;
+  voorstelStatus?: string | null;
+  voorcontroleOk?: boolean | null;
 }): GithubVersieActieStaat {
   const doel = String(invoer.doelVersie || '').trim();
   const actief = String(invoer.actieveVersie || '').trim();
@@ -232,6 +235,24 @@ export function bepaalGithubVersieActieStaat(invoer: {
       blokkadeReden: 'al-geinstalleerd',
       uitlegUk: `Версія ${doel} уже встановлена й зараз працює на сервері. Повторно завантажувати її не потрібно — оберіть новіший або проміжний випуск.`,
       uitlegNl: `Versie ${doel} is al geïnstalleerd en draait nu op de server. Opnieuw ophalen is niet nodig — kies een nieuwere of tussentijdse uitgave.`,
+    };
+  }
+
+  const voorstelMislukt = opServer && (
+    invoer.voorcontroleOk === false
+    || invoer.voorstelStatus === 'afgebroken'
+    || invoer.voorstelStatus === 'geweigerd'
+    || invoer.voorstelStatus === 'mislukt'
+  );
+  if (voorstelMislukt) {
+    return {
+      rol,
+      kanOphalen: false,
+      kanHervattenZonderDownload: false,
+      kanVerwijderenVanServer: true,
+      blokkadeReden: 'voorcontrole-mislukt',
+      uitlegUk: `Пакет версії ${doel} не пройшов передперевірку або був відхилений сервером. Встановлювати його не можна — видаліть архів із сервера, виправте причину та завантажте заново.`,
+      uitlegNl: `Het pakket van versie ${doel} is niet door de voorcontrole gekomen of door de server afgewezen. Installeren is geblokkeerd — verwijder het archief van de server en haal een gecorrigeerde uitgave op.`,
     };
   }
 
@@ -387,6 +408,7 @@ let snapshot: UitrolAchtergrondSnapshot = {
 };
 
 let uploadAfbreken = false;
+let lokaleUploadAfbreker: (() => void) | null = null;
 let lopendContext: Record<string, unknown> | null = null;
 let kanaal: BroadcastChannel | null = null;
 let listenersGeinstalleerd = false;
@@ -416,8 +438,17 @@ export function wisLokaleUpload() {
   verwittig();
 }
 
+export function registreerLokaleUploadAfbreker(fn: (() => void) | null) {
+  lokaleUploadAfbreker = fn;
+}
+
+export function isUploadAfgebroken(): boolean {
+  return uploadAfbreken;
+}
+
 export function vraagUploadAfbreken() {
   uploadAfbreken = true;
+  try { lokaleUploadAfbreker?.(); } catch { /* ізольована помилка колбека */ }
 }
 
 export function zetBandIngeklapt(waarde: boolean) {
@@ -601,7 +632,8 @@ export function heeftActiefUitrolProces(s: UitrolAchtergrondSnapshot): boolean {
 let pollStop = false;
 let pollActief = false;
 let pollTimer = 0;
-let pollVerboden = false;
+let pollVerbodenTot = 0;
+const POLL_VERBODEN_COOLDOWN_MS = 60_000;
 let inVlucht: Promise<AchtergrondServerStand | null> | null = null;
 let laatsteStandOp = 0;
 const MIN_CACHE_MS = 30_000;
@@ -624,7 +656,9 @@ function eigenaarUitrolToegestaan(): boolean {
 }
 
 export async function verversServerAchtergrondStand(forceer = false): Promise<AchtergrondServerStand | null> {
-  if (typeof window === 'undefined' || pollVerboden) return null;
+  if (typeof window === 'undefined') return null;
+  if (!forceer && Date.now() < pollVerbodenTot) return null;
+  if (forceer) pollVerbodenTot = 0;
   if (!eigenaarUitrolToegestaan()) return null;
   if (!forceer && !heeftActiefUitrolProces(snapshot) && snapshot.server && Date.now() - laatsteStandOp < MIN_CACHE_MS) {
     return snapshot.server;
@@ -642,13 +676,18 @@ export async function verversServerAchtergrondStand(forceer = false): Promise<Ac
         { achtergrond: true },
       );
       const data = res.data as AchtergrondServerStand;
+      pollVerbodenTot = 0;
       laatsteStandOp = Date.now();
+      try {
+        const { onthoudActieveUitrolFeit } = await import('./uitrol-feit');
+        onthoudActieveUitrolFeit(data.run || null);
+      } catch { /* ізольовано */ }
       zetSnapshot({ server: data, externLokaal: leesExternLokaal() });
       return data;
     } catch (e) {
       const status = Number((e as { status?: number; response?: { status?: number } })?.status || (e as { response?: { status?: number } })?.response?.status || 0);
       if (status === 401 || status === 403 || status === 404) {
-        pollVerboden = true;
+        pollVerbodenTot = Date.now() + POLL_VERBODEN_COOLDOWN_MS;
         zetSnapshot({ server: null });
         return null;
       }
@@ -666,16 +705,18 @@ export function startUitrolAchtergrondPolling(): () => void {
   if (pollActief || typeof window === 'undefined') return () => undefined;
   pollActief = true;
   pollStop = false;
-  pollVerboden = false;
+  pollVerbodenTot = 0;
 
+  const magPollen = () => !pollStop && Date.now() >= pollVerbodenTot && eigenaarUitrolToegestaan();
   const plan = () => {
-    if (pollStop || pollVerboden || !eigenaarUitrolToegestaan()) return;
+    if (pollStop || !eigenaarUitrolToegestaan()) return;
     const snel = heeftActiefUitrolProces(snapshot);
-    const ms = snel ? 4_000 : (document.hidden ? 90_000 : 45_000);
+    const wachtCooldown = Math.max(0, pollVerbodenTot - Date.now());
+    const ms = Math.max(wachtCooldown, snel ? 4_000 : (document.hidden ? 90_000 : 45_000));
     window.clearTimeout(pollTimer);
     pollTimer = window.setTimeout(async () => {
-      if (pollStop || pollVerboden || !eigenaarUitrolToegestaan()) return;
-      if (!document.hidden || heeftActiefUitrolProces(snapshot)) {
+      if (pollStop || !eigenaarUitrolToegestaan()) return;
+      if (magPollen() && (!document.hidden || heeftActiefUitrolProces(snapshot))) {
         await verversServerAchtergrondStand();
       }
       plan();
@@ -683,14 +724,14 @@ export function startUitrolAchtergrondPolling(): () => void {
   };
 
   const opZicht = () => {
-    if (!document.hidden && !pollVerboden && eigenaarUitrolToegestaan()) {
+    if (!document.hidden && magPollen()) {
       window.clearTimeout(pollTimer);
       void verversServerAchtergrondStand().finally(plan);
     }
   };
   const opAuth = (ev?: Event) => {
     if (pollStop) return;
-    pollVerboden = false;
+    pollVerbodenTot = 0;
     window.clearTimeout(pollTimer);
     if (eigenaarUitrolToegestaan()) {
       const forceer = ev?.type === 'tsv:canonical-auth-change';
@@ -710,7 +751,7 @@ export function startUitrolAchtergrondPolling(): () => void {
       && !heeftActiefUitrolProces(snapshot);
     if (opUpdatesPagina) {
       pollTimer = window.setTimeout(() => {
-        if (!pollStop && !pollVerboden && eigenaarUitrolToegestaan()) {
+        if (magPollen()) {
           void verversServerAchtergrondStand().finally(plan);
         }
       }, 2_500);
@@ -942,5 +983,28 @@ export async function annuleerGithubAchtergrondUpload(
   });
   void verversServerAchtergrondStand();
   return res.data as { ok: boolean; geannuleerd: Array<{ ontvangstId: string; tag: string; versie: string; pct: number; ontvangenBytes: number; totaalBytes: number }> };
+}
+
+/** UITROL-005 (Б1): завжди віддавати пріоритет свіжій actieveVersie сервера перед застарілим кешем ghLaatste. */
+export function kiesActieveUitrolVersie(actieveVersie?: string | null, ghActieveVersie?: string | null): string {
+  const live = String(actieveVersie || '').trim();
+  if (live) return live;
+  return String(ghActieveVersie || '').trim();
+}
+
+/** UITROL-005 (Б1): коли data.stand.versie оновилася після встановлення, Zijkant має перечитати /api/version. */
+export function moetZijkantVersieHerladen(
+  versieGevraagd: boolean,
+  standVersie?: string | null,
+  geladenVersie?: string | null,
+  laatstGevraagdVoorVersie?: string | null,
+): boolean {
+  const stand = String(standVersie || '').trim();
+  const geladen = String(geladenVersie || '').trim();
+  const gevraagd = String(laatstGevraagdVoorVersie || '').trim();
+  if (stand && geladen && stand !== geladen) return gevraagd !== stand;
+  if (!versieGevraagd && stand) return false;
+  if (!geladen) return gevraagd !== (stand || '__init__');
+  return false;
 }
 

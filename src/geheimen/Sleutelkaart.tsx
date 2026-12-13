@@ -1,26 +1,32 @@
 // SLKAART-001 (05.12.2026) · вкладки «Карта ключів» і «Сталі посилання» на сторінці «Секрети й ключі».
 // Tabbladen «Sleutelkaart» en «Vaste links». Alleen weergave uit shared/sleutelkaart.ts en shared/vaste-links.ts; geen waarden, geen serveraanroep.
 import { useState } from 'react';
-import { Check, ClipboardCopy, KeyRound, Link2, TriangleAlert } from 'lucide-react';
+import { Check, ClipboardCopy, KeyRound, Link2, ShieldCheck, TriangleAlert } from 'lucide-react';
 import HulpVraag from '../hulp/HulpVraag';
-import { SLEUTELKAART, SOORT_NAAM, type SleutelkaartRij } from '../../shared/sleutelkaart';
+import { KWANTUM_STAND_NAAM, SLEUTELKAART, SOORT_NAAM, type KwantumStand, type SleutelkaartRij } from '../../shared/sleutelkaart';
+import { usePostkwantumVlag } from '../postkwantum/vlag';
 import { VASTE_LINKS, VASTE_LINK_PREFIX } from '../../shared/vaste-links';
 
 type Lang = 'uk' | 'nl';
 const k = (lang: Lang, t: readonly [string, string]) => (lang === 'uk' ? t[0] : t[1]);
 const tr = (lang: Lang, uk: string, nl: string) => (lang === 'uk' ? uk : nl);
 
-function Rij({ lang, r }: { lang: Lang; r: SleutelkaartRij }) {
+function Rij({ lang, r, toonKwantum }: { lang: Lang; r: SleutelkaartRij; toonKwantum: boolean }) {
   const velden: Array<[string, string, readonly [string, string]]> = [
     ['sleutel', tr(lang, 'Ключ', 'Sleutel'), r.sleutel],
     ['waar', tr(lang, 'Де лежить ключ', 'Waar de sleutel ligt'), r.waar],
     ['wie', tr(lang, 'Хто може відкрити', 'Wie kan openen'), r.wieOpent],
     ['herstel', tr(lang, 'Як відновити', 'Hoe herstellen'), r.herstel],
     ['zelf', tr(lang, 'На власному сервері', 'Op een eigen server'), r.zelfHosten],
+    ...(toonKwantum ? [['kwantum', tr(lang, 'Квантова стійкість', 'Kwantumbestendigheid'), r.kwantumToelichting] as [string, string, readonly [string, string]]] : []),
   ];
   return (
-    <details className='gm-sk-rij' data-sk-rij={r.id} data-sk-soort={r.soort}>
-      <summary><span className='gm-sk-naam'>{k(lang, r.gegevens)}</span><span className={`gm-sk-soort is-${r.soort}`}>{k(lang, SOORT_NAAM[r.soort])}</span></summary>
+    <details className='gm-sk-rij' data-sk-rij={r.id} data-sk-soort={r.soort} data-sk-kwantum={r.kwantumStand}>
+      <summary>
+        <span className='gm-sk-naam'>{k(lang, r.gegevens)}</span>
+        {toonKwantum && <span className={`gm-sk-soort gm-sk-kwantum is-q-${r.kwantumStand}`} data-sk-kwantum-badge>{k(lang, KWANTUM_STAND_NAAM[r.kwantumStand])}</span>}
+        <span className={`gm-sk-soort is-${r.soort}`}>{k(lang, SOORT_NAAM[r.soort])}</span>
+      </summary>
       <dl>
         {velden.map(([id, naam, t]) => <div key={id} data-sk-veld={id}><dt>{naam}</dt><dd>{k(lang, t)}</dd></div>)}
         {r.envNamen.length ? <div data-sk-veld='env'><dt>{tr(lang, 'Назва на сервері', 'Naam op de server')}</dt><dd>{r.envNamen.map((n) => <code key={n}>{n}</code>)}</dd></div> : null}
@@ -31,11 +37,22 @@ function Rij({ lang, r }: { lang: Lang; r: SleutelkaartRij }) {
 }
 
 export function SleutelkaartTab({ lang }: { lang: Lang }) {
+  const pqcAan = usePostkwantumVlag();
+  const [kwantumFilter, setKwantumFilter] = useState<'alle' | KwantumStand>('alle');
+  const rijen = pqcAan && kwantumFilter !== 'alle' ? SLEUTELKAART.filter((r) => r.kwantumStand === kwantumFilter) : SLEUTELKAART;
   return (
     <section className='gm-sk' data-gm-sleutelkaart>
       <h3><KeyRound aria-hidden='true' />{tr(lang, 'Карта ключів', 'Sleutelkaart')}<HulpVraag k='sleutelkaart.kop' lang={lang} /></h3>
       <p className='gm-klein'>{tr(lang, 'Натисніть рядок, щоб побачити подробиці. Тут лише назви й місця — значень немає.', 'Tik op een regel voor details. Hier staan alleen namen en plaatsen — geen waarden.')}</p>
-      <div className='gm-sk-lijst'>{SLEUTELKAART.map((r) => <Rij key={r.id} lang={lang} r={r} />)}</div>
+      {pqcAan && (
+        <div className='gm-sk-chips' role='group' aria-label={tr(lang, 'Фільтр квантової стійкості', 'Filter kwantumbestendigheid')} data-sk-kwantum-filter>
+          <button type='button' className={`gm-knop gm-sk-chip${kwantumFilter === 'alle' ? ' is-actief' : ''}`} onClick={() => setKwantumFilter('alle')}>{tr(lang, 'Усі', 'Alle')} ({SLEUTELKAART.length})</button>
+          <button type='button' className={`gm-knop gm-sk-chip${kwantumFilter === 'pqc-bestand' ? ' is-actief' : ''}`} onClick={() => setKwantumFilter('pqc-bestand')}><ShieldCheck aria-hidden='true' />{tr(lang, 'Квантово-стійкі', 'Kwantumbestendig')}</button>
+          <button type='button' className={`gm-knop gm-sk-chip${kwantumFilter === 'pqc-hybride' ? ' is-actief' : ''}`} onClick={() => setKwantumFilter('pqc-hybride')}>{tr(lang, 'Гібридні PQC', 'Hybride PQC')}</button>
+          <button type='button' className={`gm-knop gm-sk-chip${kwantumFilter === 'migratie-gepland' ? ' is-actief' : ''}`} onClick={() => setKwantumFilter('migratie-gepland')}>{tr(lang, 'Потребують міграції', 'Migratie gepland')}</button>
+        </div>
+      )}
+      <div className='gm-sk-lijst'>{rijen.map((r) => <Rij key={r.id} lang={lang} r={r} toonKwantum={pqcAan} />)}</div>
     </section>
   );
 }

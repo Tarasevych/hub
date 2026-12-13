@@ -1055,4 +1055,86 @@ export function bouwGithubToestemmingenMatrix(invoer: {
   };
 }
 
+type GhVertaalFn = (uk: string, nl: string) => string;
+
+/** Локалізує двомовні назви конвеєрів («Пошук таємниць · Geheimenscan») відповідно до обраної мови сайту (R22). */
+export function ghWerkstroomNaam(naam: string, tr: GhVertaalFn): string {
+  const schoon = String(naam || '').trim();
+  const deelIdx = schoon.indexOf(' · ');
+  if (deelIdx > 0) {
+    const links = schoon.slice(0, deelIdx).trim();
+    const rechts = schoon.slice(deelIdx + 3).trim();
+    if (/[\u0400-\u04FF]/.test(links) && /[A-Za-z]/.test(rechts)) {
+      return tr(links, rechts);
+    }
+  }
+  return schoon;
+}
+
+const WERKSTROOM_EVENT_LABELS: Record<string, [string, string]> = {
+  push: ['відправлення змін', 'push'],
+  pull_request: ['запит на злиття', 'samenvoegingsverzoek'],
+  pull_request_target: ['запит на злиття (ціль)', 'samenvoegingsverzoek (doel)'],
+  schedule: ['за розкладом', 'volgens schema'],
+  workflow_dispatch: ['ручний запуск', 'handmatige start'],
+  repository_dispatch: ['зовнішній виклик', 'externe oproep'],
+  release: ['випуск версії', 'uitgave'],
+  create: ['створення гілки/позначки', 'aanmaken tak/label'],
+  delete: ['видалення гілки/позначки', 'verwijderen tak/label'],
+  dynamic: ['автоматична перевірка', 'automatische controle'],
+  merge_group: ['черга злиття', 'samenvoegwachtrij'],
+  workflow_call: ['вкладений конвеєр', 'aangeroepen werkstroom'],
+  workflow_run: ['після конвеєра', 'na werkstroom'],
+  issue_comment: ['коментар до задачі', 'opmerking bij vraagstuk'],
+  issues: ['подія задачі', 'vraagstukgebeurtenis'],
+  deployment: ['розгортання', 'uitrol'],
+  deployment_status: ['стан розгортання', 'uitrolstatus'],
+  page_build: ['складання сторінки', 'paginabouw'],
+};
+
+export function ghWerkstroomEventLabel(event: string, tr: GhVertaalFn): string {
+  const key = String(event || '').trim().toLowerCase();
+  const paar = WERKSTROOM_EVENT_LABELS[key];
+  return paar ? tr(paar[0], paar[1]) : String(event || '');
+}
+
+const WERKSTROOM_UITKOMST_LABELS: Record<string, [string, string]> = {
+  success: ['успішно', 'geslaagd'],
+  failure: ['збій', 'mislukt'],
+  cancelled: ['скасовано', 'geannuleerd'],
+  skipped: ['пропущено', 'overgeslagen'],
+  timed_out: ['перевищено час', 'tijd verstreken'],
+  action_required: ['потрібна дія', 'actie vereist'],
+  neutral: ['нейтрально', 'neutraal'],
+  stale: ['застаріло', 'verouderd'],
+  startup_failure: ['збій запуску', 'startfout'],
+  in_progress: ['виконується', 'bezig'],
+  queued: ['у черзі', 'in wachtrij'],
+  waiting: ['очікує', 'wachtend'],
+  requested: ['запитано', 'aangevraagd'],
+  pending: ['очікує', 'in afwachting'],
+  completed: ['завершено', 'voltooid'],
+};
+
+export function ghWerkstroomUitkomstLabel(waarde: string | null | undefined, tr: GhVertaalFn): string {
+  const key = String(waarde || '').trim().toLowerCase();
+  if (!key) return tr('очікує', 'wachtend');
+  const paar = WERKSTROOM_UITKOMST_LABELS[key];
+  return paar ? tr(paar[0], paar[1]) : String(waarde || '');
+}
+
+const WERKSTROOM_STAAT_LABELS: Record<string, [string, string]> = {
+  active: ['активний', 'actief'],
+  disabled_manually: ['вимкнено вручну', 'handmatig uitgeschakeld'],
+  disabled_inactivity: ['вимкнено через неактивність', 'uitgeschakeld wegens inactiviteit'],
+  disabled_fork: ['вимкнено у відгалуженні', 'uitgeschakeld in afsplitsing'],
+  deleted: ['видалено', 'verwijderd'],
+};
+
+export function ghWerkstroomStaatLabel(staat: string | null | undefined, tr: GhVertaalFn): string {
+  const key = String(staat || '').trim().toLowerCase();
+  const paar = WERKSTROOM_STAAT_LABELS[key];
+  return paar ? tr(paar[0], paar[1]) : String(staat || '');
+}
+
 

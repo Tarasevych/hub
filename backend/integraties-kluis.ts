@@ -62,7 +62,8 @@ export async function googleClientUitKluis(nu = Date.now()): Promise<{ clientId:
   try {
     const eigenaar = await eigenaarUserId(nu);
     if (eigenaar) {
-      const rij = (await rijen(eigenaar)).find((r) => r.purpose === 'google');
+      const { kiesKanoniekeKluisRij } = await import('./api-platform-kluis');
+      const rij = kiesKanoniekeKluisRij(await rijen(eigenaar), 'google');
       if (rij) uit = leesGoogleKluis(await waarde(eigenaar, rij.keyName, 'google')) ?? 'onleesbaar';
     }
   } catch { uit = null; }

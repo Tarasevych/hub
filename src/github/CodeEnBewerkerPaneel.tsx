@@ -494,7 +494,7 @@ export default function CodeEnBewerkerPaneel({
         <div className="gh-werkbalk-groep">
           <label className="gh-select-wikkel" title={tr('Поточна гілка або мітка версії', 'Actieve tak of versiemarkering')}>
             <GitBranch size={15} />
-            <select
+            <select name='gh_codeenbe_actieveRef_1'
               value={actieveRef}
               onChange={(e) => {
                 setGekozenRef(e.target.value);
@@ -590,7 +590,7 @@ export default function CodeEnBewerkerPaneel({
           <label className="gh-btn">
             <Upload size={14} />
             <span>{tr('Передати файл', 'Bestand overdragen')}</span>
-            <input type="file" hidden onChange={(e) => void laadBestandVanComputer(e)} />
+            <input name="gh_codeenbe_input2_2" type="file" hidden onChange={(e) => void laadBestandVanComputer(e)} />
           </label>
 
           <button
@@ -679,7 +679,7 @@ export default function CodeEnBewerkerPaneel({
             <aside className={`gh-card gh-boom-kolom${mobielPaneel !== 'boom' ? ' is-verborgen-mobiel' : ''}`} aria-label={tr('Провідник файлів сховища', 'Bestandsverkenner')}>
               <label className="gh-search">
                 <Search size={14} />
-                <input
+                <input name='gh_codeenbe_zoekPad_3'
                   value={zoekPad}
                   onChange={(e) => setZoekPad(e.target.value)}
                   placeholder={tr('Швидкий пошук файла…', 'Bestand snel zoeken…')}
@@ -827,7 +827,7 @@ export default function CodeEnBewerkerPaneel({
 
                   {editorTab === 'code' ? (
                     <div className="gh-editor-veld-wikkel">
-                      <textarea
+                      <textarea name="gh_codeenbe_editorInhoud_4"
                         className="gh-code-invoer"
                         value={editorInhoud}
                         onChange={(e) => setEditorInhoud(e.target.value)}
@@ -871,7 +871,7 @@ export default function CodeEnBewerkerPaneel({
                         )}
                       </p>
                     ) : null}
-                    <input
+                    <input name='gh_codeenbe_vastlegBericht_5'
                       value={vastlegBericht}
                       onChange={(e) => setVastlegBericht(e.target.value)}
                       placeholder={tr('Короткий зміст фіксації змін…', 'Korte omschrijving van de vastlegging…')}
@@ -906,14 +906,14 @@ export default function CodeEnBewerkerPaneel({
 
                     {vastlegDoel === 'nieuwe-tak' ? (
                       <div className="gh-form">
-                        <input
+                        <input name='gh_codeenbe_nieuweTakNaam_6'
                           value={nieuweTakNaam}
                           onChange={(e) => setNieuweTakNaam(e.target.value)}
                           placeholder={tr('Назва нової гілки (наприклад, tak/verbetering)', 'Naam van de nieuwe tak')}
                           aria-label={tr('Назва нової гілки', 'Naam van de nieuwe tak')}
                         />
                         <label className="gh-radio">
-                          <input
+                          <input name="gh_codeenbe_maakSamenvoeging_7"
                             type="checkbox"
                             checked={maakSamenvoeging}
                             onChange={(e) => setMaakSamenvoeging(e.target.checked)}
@@ -924,13 +924,13 @@ export default function CodeEnBewerkerPaneel({
                         </label>
                         {maakSamenvoeging ? (
                           <>
-                            <input
+                            <input name='gh_codeenbe_prTitel_8'
                               value={prTitel}
                               onChange={(e) => setPrTitel(e.target.value)}
                               placeholder={tr('Заголовок запиту на злиття', 'Titel van het samenvoegingsverzoek')}
                               aria-label={tr('Заголовок запиту на злиття', 'Titel van het samenvoegingsverzoek')}
                             />
-                            <textarea
+                            <textarea name='gh_codeenbe_prTekst_9'
                               rows={3}
                               value={prTekst}
                               onChange={(e) => setPrTekst(e.target.value)}
@@ -1070,7 +1070,7 @@ export default function CodeEnBewerkerPaneel({
       >
         <div className="gh-form">
           <h4>{tr('Створити нову гілку', 'Nieuwe tak aanmaken')}</h4>
-          <input
+          <input name='gh_codeenbe_maakTakNaam_10'
             value={maakTakNaam}
             onChange={(e) => setMaakTakNaam(e.target.value)}
             placeholder={tr('Назва гілки (наприклад, tak/uitbreiding)', 'Taknaam (bijv. feature/nieuw-onderdeel)')}
@@ -1078,7 +1078,7 @@ export default function CodeEnBewerkerPaneel({
           />
           <label className="gh-veld-inline">
             <span>{tr('Відгалужити від основи:', 'Afsplitsen vanaf basis:')}</span>
-            <select value={maakTakBron || actieveRef} onChange={(e) => setMaakTakBron(e.target.value)}>
+            <select name="gh_codeenbe_select11_11" value={maakTakBron || actieveRef} onChange={(e) => setMaakTakBron(e.target.value)}>
               {takken.map((b) => (
                 <option key={b.name} value={b.name}>{b.name}</option>
               ))}
@@ -1145,14 +1145,14 @@ export default function CodeEnBewerkerPaneel({
         <div className="gh-vergelijk-kop">
           <label className="gh-veld-inline">
             <span>{tr('Базова гілка:', 'Basistak:')}</span>
-            <select value={vergelijkBasis} onChange={(e) => setVergelijkBasis(e.target.value)}>
+            <select name="gh_codeenbe_vergelijkBasis_12" value={vergelijkBasis} onChange={(e) => setVergelijkBasis(e.target.value)}>
               {takken.map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}
             </select>
           </label>
           <span>←</span>
           <label className="gh-veld-inline">
             <span>{tr('Порівнювана гілка:', 'Vergelijkingstak:')}</span>
-            <select value={vergelijkKop} onChange={(e) => setVergelijkKop(e.target.value)}>
+            <select name="gh_codeenbe_vergelijkKop_13" value={vergelijkKop} onChange={(e) => setVergelijkKop(e.target.value)}>
               {takken.map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}
             </select>
           </label>
@@ -1263,7 +1263,7 @@ export default function CodeEnBewerkerPaneel({
           />
           {hernoemNieuweTak.trim() ? (
             <label className="gh-radio">
-              <input type="checkbox" checked={hernoemMaakPr} onChange={(e) => setHernoemMaakPr(e.target.checked)} />
+              <input name="gh_codeenbe_hernoemMaakPr_14" type="checkbox" checked={hernoemMaakPr} onChange={(e) => setHernoemMaakPr(e.target.checked)} />
               <span>{tr(`Одразу відкрити запит на злиття у гілку «${actieveRef}»`, `Direct een samenvoegingsverzoek openen naar «${actieveRef}»`)}</span>
             </label>
           ) : null}

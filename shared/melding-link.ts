@@ -86,6 +86,7 @@ const OUDE_PADEN: Record<string, readonly [LinkDienst, string]> = {
   foto: ['cloud', '/fotos'],
   social: ['identity', '/netwerken'],
   agenda: ['hub', '/agenda'],
+  afspraak: ['hub', '/agenda'],
   notities: ['hub', '/notities'],
   diagnostiek: ['admin', '/diagnostiek'],
   updates: ['admin', '/updates'],
@@ -110,7 +111,7 @@ function padVoorSoort(soort: string | undefined): readonly [LinkDienst, string] 
 export function dienstVoorSoort(soort: string | undefined): LinkDienst | undefined {
   const s = String(soort || '').toLowerCase();
   if (!s) return undefined;
-  if (/^(agenda|calendar|owner\.calendar|notitie|owner\.notitie)/.test(s)) return 'hub';
+  if (/^(agenda|calendar|owner\.calendar|afspraak|owner\.afspraak|notitie|owner\.notitie|sitebouwer|owner\.sitebouwer|vitrine)/.test(s)) return 'hub';
   if (/^(mail|post|owner\.mail)/.test(s)) return 'mail';
   if (/^(cloud|bestand|drive|foto|fotos|photos|owner\.cloud|owner\.foto)/.test(s)) return 'cloud';
   if (/^(uitrol|beveiliging\.zekering|google_login_config)/.test(s)) return 'admin';
@@ -119,7 +120,7 @@ export function dienstVoorSoort(soort: string | undefined): LinkDienst | undefin
   if (/^(klimop|owner\.klimop|ai|mcp|agent|extensie)/.test(s)) return 'mcp';
   if (/^(vault|afstemming|reconciliation|owner\.afstemming)/.test(s)) return 'api';
   if (/^(huis|domotica|woning|owner\.huis)/.test(s)) return 'huis';
-  if (/^(klant|klantrelatie|klantrelatiebeheer|crm|owner\.klantrelatie)/.test(s)) return 'crm';
+  if (/^(klant|klantrelatie|klantrelatiebeheer|crm|owner\.klantrelatie|factuur|owner\.factuur)/.test(s)) return 'crm';
   if (/^(social|netwerken|owner\.social|security|access|passkey|toegang|herstel|recovery|login|session|sessie|apparaat|impersonatie|ondersteuning)/.test(s)) return 'identity';
   return undefined;
 }

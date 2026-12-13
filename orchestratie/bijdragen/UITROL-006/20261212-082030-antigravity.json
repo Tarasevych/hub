@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "UITROL-006/20261212-082030-antigravity",
+  "taakId": "UITROL-006",
+  "tijd": "2026-12-12T08:20:30.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Neon (Thinking effort: Medium / High / Extra High)",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Розробка адміністративного чату коментарів випусків UITROL-006 у трьох режимах зусиль мислення (Medium / High / Extra High) за прямим уточненням власника без вигадування розподілу по окремих підзадачах",
+    "nl": "Ontwikkeling van de administratieve uitrolopmerkingen UITROL-006 in drie denkstanden (Medium / High / Extra High) op bevestiging van de eigenaar zonder verzonnen verdeling over afzonderlijke deeltaken"
+  },
+  "waarom": {
+    "uk": "Точний облік авторства розробки за підтвердженням власника без приписування окремих підкроків навмання",
+    "nl": "Nauwkeurige auteurschapsregistratie op bevestiging van de eigenaar zonder gissen per deelstap"
+  },
+  "bouwtVoortOp": [
+    "UITROL-006/20261212-013246-antigravity"
+  ],
+  "tak": "feature/uitrol-006-opmerkingen-20261212-023500",
+  "pr": null
+}

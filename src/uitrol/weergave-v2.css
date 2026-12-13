@@ -8,9 +8,12 @@
 .ut-toegang-logo img,.ut-toegang-logo svg{width:100%;height:100%;object-fit:cover}
 .ut-toegang-tekst{flex:1 1 auto;min-width:0;display:grid;line-height:1.2;font-size:.86rem}
 .ut-toegang-tekst small{color:var(--ut-muted);font-size:.76rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ut-toegang-staat{flex:none}
-.ut-problemen{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-radius:12px;border:1px solid var(--ut-warn);background:var(--ut-warn-bg);color:var(--ut-text);font-size:.88rem}
-.ut-problemen .ut-knop{margin-left:auto;min-height:44px}
+.ut-toegang-staat{flex:none;font-size:.76rem;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--ut-line);background:var(--ut-bg);color:var(--ut-muted)}
+.ut-toegang-staat[data-staat="actief"]{border-color:color-mix(in srgb,var(--ut-ok) 45%,var(--ut-line));background:var(--ut-ok-bg);color:var(--ut-ok)}
+.ut-toegang-staat[data-staat="verlopen"],.ut-toegang-staat[data-staat="beleid"],.ut-toegang-staat[data-staat="verweesd"]{border-color:color-mix(in srgb,var(--ut-warn) 45%,var(--ut-line));background:var(--ut-warn-bg);color:var(--ut-warn)}
+.ut-toegang-staat[data-staat="ingetrokken"]{border-color:color-mix(in srgb,var(--ut-err) 45%,var(--ut-line));background:var(--ut-err-bg);color:var(--ut-err)}
+div.ut-problemen[data-ut-problemen]{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-radius:12px;border:1px solid var(--ut-warn);background:var(--ut-warn-bg);color:var(--ut-text);font-size:.88rem}
+div.ut-problemen[data-ut-problemen] .ut-knop{margin-left:auto;min-height:44px}
 .ut-tl-groep{border:1px solid var(--ut-line);border-radius:12px;background:var(--ut-bg2)}
 .ut-tl-groep-kop{cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px;font-size:.88rem;font-weight:600}
 .ut-tl-binnen{display:grid;gap:4px;padding:0 8px 8px}
@@ -25,9 +28,9 @@
 .ut-vereisten ul{margin:6px 0 2px;padding-left:18px;font-size:.84rem;color:var(--ut-muted)}
 .ut-log-wie{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.84rem;color:var(--ut-muted);margin:0 0 8px}
 .ut-log-wie b{color:var(--ut-text);font-weight:600}
-@media (max-width:480px){.ut-betrokkenen{grid-template-columns:1fr}.ut-problemen .ut-knop{margin-left:0;width:100%}}
-.ut-problemen>span{display:grid;gap:2px;flex:1 1 240px;min-width:0}
-.ut-problemen>span small{color:var(--ut-muted);overflow-wrap:anywhere}
-.ut-problemen>svg{width:18px;height:18px;color:var(--ut-warn);flex:none}
+@media (max-width:480px){.ut-betrokkenen{grid-template-columns:1fr}div.ut-problemen[data-ut-problemen] .ut-knop{margin-left:0;width:100%}}
+div.ut-problemen[data-ut-problemen]>span{display:grid;gap:2px;flex:1 1 240px;min-width:0}
+div.ut-problemen[data-ut-problemen]>span small{color:var(--ut-muted);overflow-wrap:anywhere}
+div.ut-problemen[data-ut-problemen]>svg{width:18px;height:18px;color:var(--ut-warn);flex:none}
 /* Tikdoel ≥44 px voor de filterknoppen van Історія (bugfix, ook zonder vlag). */
 #ut-paneel-historie button.ut-chip{min-height:44px}

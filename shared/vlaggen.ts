@@ -771,6 +771,150 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen verbergt het tabblad «Sites» en de publieke route /s/<slug>; opgeslagen sites en revisies blijven intact in de database.',
     ],
   },
+  // AFSPRAAK-001 (09.12.2026, міграція 0375): публічний запис на зустріч із Календарем, CRM та Центром сповіщень.
+  'afspraak-boeking-v1': {
+    naam: ['Запис на зустріч і публічне бронювання', 'Afsprakenboeking en publieke boekingspagina'],
+    wat: [
+      'Додає профілі доступності, публічну сторінку запису /afspraak/:slug і вбудовування в SiteBouwer з автоматичним створенням події в Календарі, картки клієнта в CRM, сповіщення з прямими переходами та двостороннім скасуванням.',
+      'Voegt beschikbaarheidsprofielen, de publieke boekingspagina /afspraak/:slug en SiteBouwer-inbedding toe met automatische gebeurtenis in Agenda, klantkaart in CRM, melding met directe koppelingen en tweerichtingsannulering.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе, створіть профіль у Календарі та перевірте бронювання на /afspraak/:slug, картку клієнта в CRM і скасування з Календаря.',
+      'Zet eerst voor uzelf aan, maak een profiel in Agenda en test het boeken op /afspraak/:slug, de CRM-klantkaart en annulering vanuit Agenda.',
+    ],
+    gevolg: [
+      'Вимкнення приховує панель запису в Календарі та закриває публічні маршрути /afspraak/:slug; уже збережені профілі, бронювання й картки CRM не видаляються.',
+      'Uitschakelen verbergt het boekingpaneel in Agenda en sluit publieke routes /afspraak/:slug; bestaande profielen, boekingen en CRM-kaarten blijven behouden.',
+    ],
+  },
+  // FACTUUR-001 (09.12.2026, міграція 0376): прості рахунки з картки CRM та прозора обробка ШІ в Пошті.
+  'eenvoudige-facturen-v1': {
+    naam: ['Прості рахунки CRM та прозорість ШІ в Пошті', 'Eenvoudige CRM-facturen en AI-transparantie in Post'],
+    wat: [
+      'Додає створення простих рахунків із картки клієнта CRM, надсилання їх Поштою, позначку оплати з переходом у всі боки (CRM ↔ Пошта ↔ Сповіщення) та помітну позначку «Оброблено ШІ» у Пошті з діями виправлення й скасування.',
+      'Voegt eenvoudige facturen toe in de CRM-klantkaart, verzenden via Post, betaaldmarkering met directe koppelingen tussen CRM ↔ Post ↔ Meldingen en het label «Verwerkt door AI» in Post met acties om te corrigeren of terug te draaien.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе, відкрийте картку клієнта в CRM, створіть рахунок, надішліть його Поштою та перевірте позначку оплати й зворотний перехід із Пошти та сповіщень.',
+      'Zet eerst voor uzelf aan, open een klantkaart in CRM, maak een factuur, verstuur die via Post en controleer de betaalmarkering en klikbare koppelingen in Post en meldingen.',
+    ],
+    gevolg: [
+      'Вимкнення ховає панель простих рахунків у CRM та зупиняє створення нових рахунків без видалення вже збережених записів у базі.',
+      'Uitschakelen verbergt het factuurpaneel in CRM en stopt nieuwe facturen zonder opgeslagen facturen uit de database te verwijderen.',
+    ],
+  },
+  // HULPFORM-001 (09.12.2026, міграція 0377): міні-довідка та форма зворотного зв’язку з мостом у CRM, Пошту й Центр сповіщень.
+  'sitebouwer-hulp-v1': {
+    naam: ['Міні-довідка і міст заявок у CRM (SiteBouwer)', 'Mini-help en CRM-aanvraagbrug (SiteBouwer)'],
+    wat: [
+      'Додає панель міні-довідки та форму зворотного зв’язку в конструкторі SiteBouwer і на вітрині, миттєво створює або знаходить картку клієнта в CRM (навіть при зачиненому сховищі ключів — без збоїв), записує подію в Центр сповіщень і показує 1-клік перехід між Поштою та CRM.',
+      'Voegt een mini-helppaneel en feedbackformulier toe aan SiteBouwer en de etalage, maakt of vindt meteen een klantkaart in CRM (ook als de Sleutelkluis dicht is), schrijft een melding in het Meldingencentrum en toont directe koppelingen tussen Post en CRM.',
+    ],
+    wanneer: [
+      'Потребує ввімкненого прапорця sitebouwer-v1. Увімкніть для себе, перевірте надсилання форми на вітрині або звернення в міні-довідці, перехід на /klanten?klant=… та сповіщення.',
+      'Vereist sitebouwer-v1. Schakel voor uzelf in, test het indienen van een etalageformulier of mini-helpvraag, de directe link naar /klanten?klant=… en de melding in het Meldingencentrum.',
+    ],
+    gevolg: [
+      'Вимкнення приховує інтерфейс міні-довідки та публічний прийом /api/vitrine/hulp/inzending; раніше збережені звернення й зв’язки в CRM залишаються без змін.',
+      'Uitschakelen verbergt het mini-helppaneel en /api/vitrine/hulp/inzending; eerder opgeslagen vragen en CRM-koppelingen blijven bewaard.',
+    ],
+  },
+  // AANBOD-001 (09.12.2026, міграція 0378): вітрина товарів та послуг без окремого магазину (CRM або бронювання).
+  'sitebouwer-aanbod-v1': {
+    naam: ['Вітрина товарів і послуг у SiteBouwer', 'Aanbodkaarten voor producten en diensten in SiteBouwer'],
+    wat: [
+      'Додає в студію SiteBouwer панель «Вітрина»: прості картки товарів і послуг із кнопкою «Замовити», що створює клієнта й угоду в CRM або переводить у бронювання /afspraak/<slug> без окремого магазину чи кошика.',
+      'Voegt het paneel «Aanbod» toe aan SiteBouwer: eenvoudige kaarten voor producten en diensten met een knop «Bestellen» die een klant en verkoopkans in CRM aanmaakt of doorverwijst naar /afspraak/<slug>, zonder losse webwinkel of winkelwagen.',
+    ],
+    wanneer: [
+      'Потребує ввімкненого прапорця «Візуальний конструктор сайтів» (sitebouwer-v1). Спершу ввімкніть для себе, додайте картку послуги чи товару в SiteBouwer і перевірте перехід у CRM та /afspraak/<slug>.',
+      'Vereist de vlag «Visuele site- en paginabouwer» (sitebouwer-v1). Zet eerst voor uzelf aan, voeg een product- of dienstkaart toe en test de stroom naar CRM en /afspraak/<slug>.',
+    ],
+    gevolg: [
+      'Вимкнення приховує панель «Вітрина» в конструкторі та блокує маршрути /api/owner/sitebouwer/aanbod/* і /api/vitrine/aanbod/*; збережені картки залишаються в базі даних.',
+      'Uitschakelen verbergt het aanbodpaneel in de studio en sluit /api/owner/sitebouwer/aanbod/* en /api/vitrine/aanbod/*; opgeslagen kaarten blijven in de database bewaard.',
+    ],
+  },
+  // PQC-001 (10.12.2026, міграція 0379): постквантовий криптографічний щит, капсули ML-KEM-768, підписи ML-DSA-65 та паралельний аудит.
+  'postkwantum-schild-v1': {
+    naam: ['Постквантовий криптографічний щит', 'Postkwantum-cryptografisch schild'],
+    wat: [
+      'Вмикає вкладку «Постквантовий щит» у Діагностиці (паралельна перевірка всіх 13 піддоменів і 6 вузлів, політика захисту, ротація гібридних ключів ML-KEM-768 + ML-DSA-65, генератор профілів SSH/Tunnel/VPN/age-pq) та розділ особистих постквантових капсул у «Безпеці» облікового запису.',
+      'Schakelt het tabblad «Postkwantumschild» in Diagnostiek (parallelle controle van alle 13 subdomeinen en 6 knooppunten, beleid, sleutelrotatie ML-KEM-768 + ML-DSA-65, profielgenerator) en persoonlijke postkwantumcapsules onder «Beveiliging» in.',
+    ],
+    wanneer: [
+      'Спершу увімкніть для себе, запустіть паралельну перевірку піддоменів і вузлів у Діагностиці та перевірте створення й розпечатування капсули в обліковому записі.',
+      'Schakel eerst voor uzelf in, start de parallelle controle van subdomeinen en knooppunten in Diagnostiek en test het verzegelen en openen van een capsule in uw account.',
+    ],
+    gevolg: [
+      'Вимкнення приховує вкладку й маршрути /api/owner/postkwantum/* та /api/owner/identity/postkwantum/*; збережені політики, ключі та історія аудитів залишаються в базі даних.',
+      'Uitschakelen verbergt het tabblad en de routes /api/owner/postkwantum/* en /api/owner/identity/postkwantum/*; opgeslagen beleid, sleutels en audits blijven bewaard.',
+    ],
+  },
+  // KLUIS-HERONTWERP-001 (10.12.2026, міграція 0380): єдиний стиль сховища, підключень і майстра, кластери дублікатів, нотатки та .age-копіювання.
+  'kluis-wizard-herontwerp-v1': {
+    naam: ['Оновлене «Сховище секретів», підключення й майстер', 'Vernieuwde kluis, verbindingen en koppelwizard'],
+    wat: [
+      'Об’єднує «Сховище секретів», «Реєстр підключень» і «Майстер підключень» єдиним стилем карток із логотипами сервісів, швидким редагуванням і копіюванням, статусом ключів шифрування, групуванням дублікатів і конфліктів, блоковими нотатками та підтримкою Client ID і .pem у майстрі GitHub App.',
+      'Verenigt de geheimenkluis, het verbindingsregister en de koppelwizard met uniforme kaarten, merklogo’s, snel bewerken en kopiëren, sleutelstatus, duplicaat- en conflictclusters, bloknotities en Client ID + .pem-ondersteuning in de GitHub App-wizard.',
+    ],
+    wanneer: [
+      'Спершу увімкніть лише для себе, перевірте Сховище секретів, Реєстр підключень і Майстер підключень, а потім відкрийте для адміністраторів.',
+      'Schakel eerst alleen voor uzelf in, controleer Geheimenkluis, Verbindingen en Koppelwizard, en stel daarna open voor beheerders.',
+    ],
+    gevolg: [
+      'Вимкнення негайно повертає попередній інтерфейс без втрати жодного секрету, конфліктного статусу чи нотатки. Захист step-up, перевірка форматів і резервне .age-копіювання залишаються активними.',
+      'Uitschakelen brengt onmiddellijk de vorige weergave terug zonder verlies van geheimen, conflictstatus of notities. Step-up-bescherming, formaatcontroles en .age-voorback-ups blijven actief.',
+    ],
+  },
+  // UITROL-005 (10.12.2026, міграція 0381): єдиний автомат станів системи оновлення, спокійний індикатор рестарту і живі сповіщення.
+  'uitrol-keten-v1': {
+    naam: ['Єдиний ланцюжок оновлень', 'Uniforme updateketen'],
+    wat: [
+      'Узгоджує кроки майстра, конвеєр і термінал із єдиним контрактом етапів, перетворює очікуваний перезапуск на 90% на спокійний індикатор замість аварійних банерів і доставляє живі сповіщення про завершення чи збій просто у відкриту вкладку.',
+      'Stemmt wizardstappen, conveyor en terminal af op één fasencontract, toont tijdens de verwachte herstart bij 90% een rustige herstartstatus in plaats van foutstroken en levert live meldingen direct in het geopende tabblad.',
+    ],
+    wanneer: [
+      'Спершу увімкніть для себе, відкрийте «Адміністрування → Оновлення» й перевірте цикл оновлення, перехід рестарту та сповіщення.',
+      'Schakel eerst voor uzelf in, open «Beheer → Updates» en controleer een volledige updatecyclus, herstartovergang en meldingen.',
+    ],
+    gevolg: [
+      'Вимкнення повертає попередні текстові індикатори поверх вже виправленої цілісності кроків, прав і бази даних.',
+      'Uitschakelen brengt de eerdere weergavestroken terug boven op de al herstelde gegevens- en stapintegriteit.',
+    ],
+  },
+  // UITROL-006 (12.12.2026, міграція 0382): адміністративний чат коментарів випусків R1–R14.
+  'uitrol-opmerkingen-v1': {
+    naam: ['Адміністративний чат коментарів випусків', 'Administratieve uitrolopmerkingen'],
+    wat: [
+      'Додає до кожного запису історії розгортань повноцінну стрічку обговорення з ролями, реакціями, повнотекстовим пошуком у межах випуску та по всіх випусках, повною історією правок, підписаним журналом прочитання, живою присутністю, захистом від спаму, ескалацією критичних повідомлень і швидкими клавішами.',
+      'Voegt aan elke uitrol in de geschiedenis een volledige bespreking toe met rollen, reacties, zoeken binnen één uitgave of over alle uitgaven heen, volledige bewerkingsgeschiedenis, ondertekend leeslogboek, aanwezigheid, spambeveiliging, SLA-escalatie en sneltoetsen.',
+    ],
+    wanneer: [
+      'Спершу увімкніть для себе, відкрийте «Адміністрування → Оновлення → Історія», розгорніть будь-який випуск і перевірте пошук, редагування, підписаний журнал прочитання та сповіщення.',
+      'Schakel eerst voor uzelf in, open «Beheer → Updates → Geschiedenis», klap een uitrol open en controleer zoeken, bewerkingsgeschiedenis, leesbewijs en meldingen.',
+    ],
+    gevolg: [
+      'Вимкнення ховає панель обговорення у стрічці випусків без видалення збережених коментарів, історії правок і квитанцій прочитання в базі даних.',
+      'Uitschakelen verbergt het besprekingspaneel in de uitrolgeschiedenis zonder opgeslagen opmerkingen, versies of leesbewijzen te wissen.',
+    ],
+  },
+  // UITROL-007 (12.12.2026, міграція 0383): повна заміна блоку «Останні розгортання» за затвердженим еталоном власника.
+  'uitrol-recent-v3': {
+    naam: ['Новий блок «Останні розгортання» з конвеєром і творчим чатом', 'Nieuw blok «Laatste uitrollen» met stappenband en creatieve chat'],
+    wat: [
+      'Повністю замінює старий список «Останні розгортання» на вкладці «Огляд» єдиним робочим простором випусків: режими черги й групування збоїв, 8-етапний конвеєр, дошка коментарів R1–R14 із творчим редактором-полотном, розумними таблицями, аудіохвилею, оглядом архівів, вкладкою напрацювань колег та мобільним підтвердженням дій розширенням кнопки замість утримання.',
+      'Vervangt de oude lijst «Laatste uitrollen» op het tabblad «Overzicht» door één werkruimte voor uitgaven: wachtrijmodi en foutgroepering, 8-stappenband, besprekingsbord R1–R14 met creatieve werkveldeditor, slimme tabellen, audiogolfvorm, archiefverkenner, collega-artefacten en mobiele bevestiging via een zwevende uitklapknop.',
+    ],
+    wanneer: [
+      'Спершу увімкніть для себе, відкрийте «Адміністрування → Оновлення → Огляд», розгорніть останній випуск і перевірте конвеєр, творчий редактор, пошук між випусками та мобільне підтвердження розширенням кнопки.',
+      'Schakel eerst voor uzelf in, open «Beheer → Updates → Overzicht», klap de laatste uitgave open en controleer stappenband, creatieve editor, zoeken over uitgaven en mobiele bevestiging.',
+    ],
+    gevolg: [
+      'Вимкнення повертає попередній вигляд картки «Останні розгортання» без видалення збережених коментарів, вкладень чи адаптованих напрацювань у базі даних.',
+      'Uitschakelen herstelt de vorige kaart «Laatste uitrollen» zonder opgeslagen opmerkingen, bijlagen of aangepaste artefacten in de database te wissen.',
+    ],
+  },
 };
 
 
@@ -1471,6 +1615,54 @@ const VLAG_META: Record<string, VlagMeta> = {
   'sitebouwer-v1': {
     functie: ['Конструктор сайтів і сторінок', 'Site- en paginabouwer'],
     groep: 'schil',
+    status: 'experimenteel',
+  },
+  'afspraak-boeking-v1': {
+    functie: ['Запис на зустріч і бронювання', 'Afsprakenboeking'],
+    groep: 'mail-agenda',
+    status: 'experimenteel',
+  },
+  'eenvoudige-facturen-v1': {
+    functie: ['CRM і рахунки', 'CRM en facturen'],
+    groep: 'werkruimte',
+    status: 'experimenteel',
+    vereist: ['klantrelatiebeheer-v1'],
+  },
+  'sitebouwer-hulp-v1': {
+    functie: ['Міні-довідка і міст заявок SiteBouwer ↔ CRM', 'Mini-help en brug SiteBouwer ↔ CRM'],
+    groep: 'schil',
+    status: 'experimenteel',
+    vereist: ['sitebouwer-v1'],
+  },
+  'sitebouwer-aanbod-v1': {
+    functie: ['Конструктор сайтів і сторінок', 'Site- en paginabouwer'],
+    groep: 'schil',
+    status: 'experimenteel',
+    vereist: ['sitebouwer-v1'],
+  },
+  'postkwantum-schild-v1': {
+    functie: ['Постквантовий щит і аудит', 'Postkwantumschild en audit'],
+    groep: 'identiteit',
+    status: 'experimenteel',
+  },
+  'kluis-wizard-herontwerp-v1': {
+    functie: ['Сховище секретів, підключення й майстер', 'Geheimenkluis, verbindingen en koppelwizard'],
+    groep: 'integraties-api',
+    status: 'actief',
+  },
+  'uitrol-keten-v1': {
+    functie: ['Ланцюжок оновлень сайту', 'Updateketen van de site'],
+    groep: 'tech-ai',
+    status: 'experimenteel',
+  },
+  'uitrol-opmerkingen-v1': {
+    functie: ['Обговорення випусків оновлень', 'Bespreking van site-uitgaven'],
+    groep: 'tech-ai',
+    status: 'experimenteel',
+  },
+  'uitrol-recent-v3': {
+    functie: ['Новий простір «Останні розгортання»', 'Nieuwe werkruimte «Laatste uitrollen»'],
+    groep: 'tech-ai',
     status: 'experimenteel',
   },
 };

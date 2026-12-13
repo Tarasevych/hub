@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "taakId": "SAMENHANG-001",
+  "datum": "2026-12-09",
+  "taal": "uk",
+  "titel": "SAMENHANG-001 · Зведений випуск 100% міжсервісної сумісності (A–D + E)",
+  "opdracht": "Звести в єдиний випуск поверх живої основи 20261209-205000 (3400f60c / dc4fa7b6) чотири незалежні гілки (AFSPRAAK-001, FACTUUR-001, HULPFORM-001, AANBOD-001), забезпечити opt-in Telegram для критичних сповіщень (Пара 6) та підтвердити 100% сумісність усіх 7 міжсервісних пар через незалежного аудитора COMPAT-001.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "claude",
+    "platform": "Google Antigravity",
+    "model": "Gemini 4 Carbon (High)",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/samenhang-001-20261209-231550",
+    "basisCommit": "dc4fa7b6748e1bbdf81e1978f0986f6ce8c6a460",
+    "basisVersie": "20261209-205000",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "tijdlijn": [
+    {
+      "stap": "Звірено живий /api/version та підготовлено ізольовані гілки від dc4fa7b6.",
+      "resultaat": "Живий сайт підтверджено як 20261209-205000 @ 3400f60c84c9a43fe6d8992a2ca79b400809ebca; зареєстровано AFSPRAAK-001, FACTUUR-001, HULPFORM-001, AANBOD-001 та SAMENHANG-001."
+    },
+    {
+      "stap": "Реалізовано підзадачі A–D і проведено циклічний аудит сумісності COMPAT-001.",
+      "resultaat": "Аудитор E виявив і помічники усунули розриви пошуку (zoek-ui-catalogus), неіснуючий шлях /sitebouwer, помилковий виклик скасування у caldav/bewaar-item, невідповідність контракту slaGebeurtenisOp у рахунках і перевірили реальну maakStandaardCrmVerbinding."
+    },
+    {
+      "stap": "Злито гілки A–D у SAMENHANG-001 та реалізовано opt-in Telegram для критичних сповіщень.",
+      "resultaat": "Додано stuurKritiekeMeldingNaarTelegram у backend/bijlage-telegram-melding.ts, підключено до backend/meldingen-ecosysteem.ts та перевірено всі 7 міжсервісних пар у tests/eenheid/samenhang-001-kruisdienst-audit.test.ts."
+    },
+    {
+      "stap": "Виконано повне складання, статичні аудити, behoud та фінальний аудит COMPAT-001.",
+      "resultaat": "193/193 перевірок у 9 тестових наборах, npm run typecheck:server, виробничий npm run build (2678 елементів пошуку), orch behoud (нічого не втрачено) та 7/7 статусів «повʼязано» від COMPAT-001."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Кожен із 4 модулів постачається за власним вимкненим прапорцем (VLAG-001) з ізольованими таблицями під FORCE ROW LEVEL SECURITY.",
+      "reden": "Власник може безпечно вмикати нові можливості по одній спочатку для себе, не впливаючи на стабільні робочі потоки."
+    },
+    {
+      "besluit": "Критичні сповіщення (ernst/prioriteit === 'kritiek') без вкладень дублюються в Telegram окремою opt-in-функцією stuurKritiekeMeldingNaarTelegram, не змінюючи першоджерело slaGebeurtenisOp.",
+      "reden": "Гарантує збереження події в Центрі сповіщень завжди й запобігає повторному надсиланню фото-сповіщень про вкладення."
+    },
+    {
+      "besluit": "Вітрина товарів/послуг AANBOD-001 реалізована без власного магазину/кошика — кнопка «Замовити» одразу створює угоду в CRM або переводить у бронювання A.",
+      "reden": "Виконує непорушну заборону дублювати системи та забезпечує 100% наскрізну взаємодію наявних сервісів."
+    }
+  ],
+  "wijzigingen": [
+    { "soort": "toegevoegd", "pad": "migrations/0375_afspraak_boeking_v1.sql", "omschrijving": "Таблиці профілів/бронювань запису на зустріч (FORCE RLS) та прапорець afspraak-boeking-v1." },
+    { "soort": "toegevoegd", "pad": "migrations/0376_eenvoudige_facturen_v1.sql", "omschrijving": "Таблиці простих рахунків CRM і прозорості ШІ (FORCE RLS) та прапорець eenvoudige-facturen-v1." },
+    { "soort": "toegevoegd", "pad": "migrations/0377_sitebouwer_hulp_crm_brug_v1.sql", "omschrijving": "Таблиця міні-довідки SiteBouwer ↔ CRM (FORCE RLS) та прапорець sitebouwer-hulp-v1." },
+    { "soort": "toegevoegd", "pad": "migrations/0378_sitebouwer_aanbod_kaart_v1.sql", "omschrijving": "Таблиця карток вітрини послуг/товарів (FORCE RLS) та прапорець sitebouwer-aanbod-v1." },
+    { "soort": "gewijzigd", "pad": "migrations/rechten.sql", "omschrijving": "Надано SELECT/INSERT/UPDATE/DELETE для mijnruimte_app і mijnruimte_system на нові таблиці 0375–0378." },
+    { "soort": "toegevoegd", "pad": "backend/afspraak-boeking.ts", "omschrijving": "Двосторонній запис на зустріч: /afspraak/:slug ↔ Календар ↔ CRM ↔ Центр сповіщень." },
+    { "soort": "toegevoegd", "pad": "backend/eenvoudige-facturen.ts", "omschrijving": "Прості рахунки CRM ↔ Пошта ↔ Центр сповіщень і прозорість ШІ-обробки листів." },
+    { "soort": "toegevoegd", "pad": "backend/sitebouwer-hulp-brug.ts", "omschrijving": "Міст форм SiteBouwer v4, міні-довідки й помилок публікації до CRM, Пошти та Центру сповіщень." },
+    { "soort": "toegevoegd", "pad": "backend/sitebouwer-aanbod.ts", "omschrijving": "Картки вітрини послуг із замовленням у CRM (verkoopkans) або переходом на /afspraak/:slug." },
+    { "soort": "gewijzigd", "pad": "backend/bijlage-telegram-melding.ts", "omschrijving": "Додано stuurKritiekeMeldingNaarTelegram для opt-in дублювання критичних сповіщень у Telegram." },
+    { "soort": "gewijzigd", "pad": "backend/meldingen-ecosysteem.ts", "omschrijving": "Підключено opt-in Telegram для критичних подій без вкладень у маршруті подій." },
+    { "soort": "gewijzigd", "pad": "shared/zoek-ui-knoppen.generated.ts", "omschrijving": "Оновлений глобальний каталог пошуку з усіма новими кнопками A–D (2678 елементів)." },
+    { "soort": "toegevoegd", "pad": "tests/eenheid/samenhang-001-kruisdienst-audit.test.ts", "omschrijving": "Наскрізний сценарний тест сумісності всіх 7 міжсервісних пар (7/7)." }
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "migrations/0375_afspraak_boeking_v1.sql",
+      "uk": "Додає виключно нові ізольовані таблиці app.afspraak_profielen та app.afspraak_boekingen під ENABLE/FORCE ROW LEVEL SECURITY і прапорець afspraak-boeking-v1 (aan=false, standaard=false, ON CONFLICT DO NOTHING).",
+      "nl": "Voegt uitsluitend nieuwe geïsoleerde tabellen app.afspraak_profielen en app.afspraak_boekingen onder ENABLE/FORCE ROW LEVEL SECURITY en vlag afspraak-boeking-v1 (aan=false, standaard=false) toe."
+    },
+    {
+      "pad": "migrations/0376_eenvoudige_facturen_v1.sql",
+      "uk": "Додає нові ізольовані таблиці app.crm_eenvoudige_facturen та app.mail_ai_verwerkingen під FORCE RLS і прапорець eenvoudige-facturen-v1 (aan=false, standaard=false, ON CONFLICT DO NOTHING).",
+      "nl": "Voegt nieuwe geïsoleerde tabellen app.crm_eenvoudige_facturen en app.mail_ai_verwerkingen onder FORCE RLS en vlag eenvoudige-facturen-v1 (aan=false, standaard=false) toe."
+    },
+    {
+      "pad": "migrations/0377_sitebouwer_hulp_crm_brug_v1.sql",
+      "uk": "Додає таблицю app.sitebouwer_hulpvragen під FORCE RLS, неруйнівні колонки klant_id/melding_event_id у sitebouwer_inzendingen (ADD COLUMN IF NOT EXISTS) та прапорець sitebouwer-hulp-v1 (вимкнений типово).",
+      "nl": "Voegt app.sitebouwer_hulpvragen onder FORCE RLS, optionele kolommen aan sitebouwer_inzendingen (ADD COLUMN IF NOT EXISTS) en vlag sitebouwer-hulp-v1 (standaard uit) toe."
+    },
+    {
+      "pad": "migrations/0378_sitebouwer_aanbod_kaart_v1.sql",
+      "uk": "Додає таблицю app.sitebouwer_aanbod_items під FORCE RLS за (user_id, ruimte) та прапорець sitebouwer-aanbod-v1 (aan=false, standaard=false, ON CONFLICT DO NOTHING).",
+      "nl": "Voegt tabel app.sitebouwer_aanbod_items onder FORCE RLS per (user_id, ruimte) en vlag sitebouwer-aanbod-v1 (aan=false, standaard=false) toe."
+    },
+    {
+      "pad": "migrations/rechten.sql",
+      "uk": "Розширює стандартні права SELECT/INSERT/UPDATE/DELETE для ролей mijnruimte_app та mijnruimte_system виключно на нові таблиці міграцій 0375–0378 без зміни наявних таблиць.",
+      "nl": "Verleent standaardrechten SELECT/INSERT/UPDATE/DELETE aan mijnruimte_app en mijnruimte_system uitsluitend op de nieuwe tabellen uit migraties 0375–0378."
+    },
+    {
+      "pad": "server/start.ts",
+      "uk": "Додає публічні маршрути /afspraak/:slug, /api/vitrine/afspraak/*, /api/vitrine/hulp/inzending та /api/vitrine/aanbod/* виключно під перевіркою відповідних прапорців і обмеженням частоти запитів.",
+      "nl": "Voegt publieke routes /afspraak/:slug, /api/vitrine/afspraak/*, /api/vitrine/hulp/inzending en /api/vitrine/aanbod/* toe, streng afgeschermd door functievlaggen en snelheidsbegrenzing."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs samenhang-001-kruisdienst-audit.test.ts",
+      "resultaat": "7/7 міжсервісних пар пройдено успішно (вихід 0)."
+    },
+    {
+      "opdracht": "Тести підзадач afspraak-001 (15/15), factuur-001 (15/15), hulpform-001 (6/6), aanbod-001 (9/9), meldlink-001 (26/26), migraties (84/84), vlag-001 (11/11), trace-001 (20/20)",
+      "resultaat": "Усі 193 перевірки пройдено успішно з кодом 0."
+    },
+    {
+      "opdracht": "npm run typecheck:server && npm run build && node scripts/orch.mjs behoud --tegen dc4fa7b6748e1bbdf81e1978f0986f6ce8c6a460",
+      "resultaat": "Серверна типізація, виробнича збірка (4543 модулі, 2678 елементів пошуку) та перевірка збереження пройшли з кодом 0."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "orchestratie/beleid.json",
+    "orchestratie/ontwikkelarchieven/AFSPRAAK-001.json",
+    "orchestratie/ontwikkelarchieven/FACTUUR-001.json",
+    "orchestratie/ontwikkelarchieven/HULPFORM-001.json",
+    "orchestratie/ontwikkelarchieven/AANBOD-001.json",
+    "shared/vlaggen.ts"
+  ],
+  "beperkingen": [
+    "Локально відсутній PostgreSQL (DATABASE_URL_ONTBREEKT у тестах PG-адаптерів), тому міграції 0375–0378 і FORCE RLS перевірено статичним аналізом зворотності (84/84), а міжсервісні ланцюжки — на ізольованих сховищах у памʼяті."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true
+  }
+}

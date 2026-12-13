@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "taakId": "QA-002",
+  "datum": "2026-12-12",
+  "taal": "uk",
+  "titel": {
+    "uk": "QA-002 · Усунення дефектів R1–R11 за звітами Циклів №2 та №3 автоматичного погодинного QA-нагляду",
+    "nl": "QA-002 · Herstel van gebreken R1–R11 uit de rapporten van uurlijkse QA-cyclus #2 en #3"
+  },
+  "opdracht": "Виконати повний комплекс виправлень дефектів R1–R8 за звітом Циклу №2 та R9–R11 за звітом Циклу №3 автоматичного погодинного QA-нагляду над «Мій простір» поверх живої версії 20261212-172000 (eb0fcfccf8f738a242e98c10dd5e110b29f00074), перевірити кожну зміну модульними випробуваннями, сканером Gitleaks 8.30.1 та наживо в Google Chrome на розмірах 1280×800 і 360×800, оновити запасну копію на диску R:\\ і підготувати випускний архів для особистого схвалення власником через ключ доступу на сторінці /updates.",
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних секретів, ключів, маркерів доступу чи персональних даних не включено до коду, журналу або випускного архіву; сканування Gitleaks 8.30.1 та модульна перевірка pakket-geheimen (146/146) підтвердили 0 витоків."
+  },
+  "basis": {
+    "versie": "20261212-172000",
+    "bronCommit": "eb0fcfccf8f738a242e98c10dd5e110b29f00074"
+  },
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "fix/qa-002-20261212-232000",
+    "basisTak": "eb0fcfccf8f738a242e98c10dd5e110b29f00074",
+    "basisCommit": "eb0fcfccf8f738a242e98c10dd5e110b29f00074",
+    "basisVersie": "20261212-172000",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "звіти погодинного QA-нагляду (Цикли №2 і №3), живий сервер 10.77.0.10 та кодова база",
+      "omschrijving": "Звірка живої основи https://hub.tarasevych.com/api/version (20261212-172000 @ eb0fcfccf8f738a242e98c10dd5e110b29f00074), аналіз та виправлення R1–R11 у deploy/agent/agent.mjs, public/service-worker.js, vite.config.ts, backend/uitrol-goedkeuring.ts, src/uitrol/recent-v3/*, scripts/vaardigheden/*, src/aanmeld-vnext/*, src/BeheerUitrolWeergave.tsx, backend/rook-controle.ts, backend/beheer-diagnostiek.ts, src/agenten/centraal/AgentenCentraalSysteem.tsx, .gitleaks.toml, src/MailZijbalkNavigatie.tsx, src/GitHubWeergave.tsx, src/cloud-vnext/CloudPagina.tsx та src/huis/HuisPagina.tsx.",
+      "bewijzen": [
+        "AGENTS.md",
+        "orchestratie/geinstalleerd.json",
+        "deploy/agent/agent.mjs",
+        "deploy/mijn-ruimte-apparaat.service",
+        "deploy/installeer-app.sh",
+        "public/service-worker.js",
+        "vite.config.ts",
+        "backend/uitrol-goedkeuring.ts",
+        "src/uitrol/recent-v3/UitrolRecentV3Blok.tsx",
+        "src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts",
+        "scripts/vaardigheden/valideer.mjs",
+        "src/aanmeld-vnext/onderdelen/AanbiederCatalogus.tsx",
+        "src/aanmeld-vnext/snapshotNaarKaarten.ts",
+        "src/BeheerUitrolWeergave.tsx",
+        "backend/beheer-diagnostiek.ts",
+        ".gitleaks.toml",
+        "src/MailZijbalkNavigatie.tsx",
+        "src/GitHubWeergave.tsx",
+        "src/github-weergave.css",
+        "src/cloud-vnext/CloudPagina.tsx",
+        "src/huis/HuisPagina.tsx"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-12T20:50:00Z",
+      "gebeurtenis": "Створено запасну копію стану репозиторію та конфігурацій сервера на R:\\mijn-ruimte-reservekopie\\qa-cycle-2-20261212\\, синхронізовано orchestratie/geinstalleerd.json із живою версією 20261212-172000 та виправлено R4 (розбір CRLF у навичках на Windows) і R1 (код виходу 78 для незворотних помилок прив’язки агента пристрою та RestartPreventExitStatus=78; на 10.77.0.10 підтверджено NRestarts=0)."
+    },
+    {
+      "tijd": "2026-12-12T21:25:00Z",
+      "gebeurtenis": "Реалізовано R2 (стратегія спочатку мережа для навігації та підстановка відбитка складання у service-worker.js, виключення службових шляхів /cdn-cgi/), R6 (живі плашки стану постачальників та нейтральний підпис «У деталях» на /aanmeldmethoden), R7 (початкове завантаження діагностики root, єдиний h1, aria-label і мовний закон на /updates та в rook-controle), R8 (обмеження паралельності dienst-* до 4 з повтором при TRAAG та узгодження лічильника 14 агентів) і R3 (стиснення відповіді uitrol/overzicht до 67,7 КБ, ледачий поділ UitrolRecentV3Blok до 60,1 КБ та заміна вбудованих onclick на делегований data-stop-prop)."
+    },
+    {
+      "tijd": "2026-12-12T21:55:00Z",
+      "gebeurtenis": "Виконано додаток Циклу №3 (R9–R11): додано вузький виняток для 15 публічних назв ключів localStorage у .gitleaks.toml (Gitleaks 8.30.1 = 0 знахідок), додано aria-label і title для всіх 29 кнопок MailZijbalkNavigatie у згорнутому режимі, додано єдиний семантичний h1 у класичній темі для github, cloud і huis та увімкнено перенос .gh-snel-pil на всіх розмірах екрана."
+    },
+    {
+      "tijd": "2026-12-12T22:16:00Z",
+      "gebeurtenis": "Пройдено виробниче збирання npm run build, typecheck:server, 509/509 модульних випробувань у 9 наборах (включно з нормалізацією CRLF у orch-kern), сканування Gitleaks 8.30.1 та живу перевірку в Google Chrome (1280×800 і 360×800) на mail, github, cloud, crm, huis, api, mcp, updates, aanmeldmethoden та agenten."
+    }
+  ],
+  "keuzes": [
+    {
+      "vraag": "Як зменшити початковий пакунок UitrolRecentV3Blok нижче 350 КБ і відповідь POST /api/owner/uitrol/overzicht нижче 120 КБ без втрати жодної можливості панелі «Останні розгортання»?",
+      "keuze": "Важкий рушій uitrol-recent-v3-runtime завантажується динамічним import() після монтування оболонки UitrolRecentV3Blok (початковий пакунок зменшився з 1,43 МБ до 60,1 КБ), а в slankVoorstellenVoorOverzicht для закритих та історичних записів залишаються лише поля картки списку й урізається кількість історичних рядків до 15 (відповідь зменшилася з 817 КБ до 67,7 КБ), тоді як активні пропозиції та повний огляд відкриваються без втрати деталей.",
+      "reden": "Забезпечує миттєве відкриття сторінки /updates і дворазовий запас відносно цільових порогів (< 120 КБ та < 350 КБ) зі збереженням усього функціоналу й усуненням 100% помилок CSP."
+    },
+    {
+      "vraag": "Як усунути збій конвеєра «Пошук таємниць» (Gitleaks 8.30.1) без ризику замаскувати справжні секрети?",
+      "keuze": "Замість широкого шаблону за назвою змінної застосовано вузький регулярний вираз ^(ut_[a-z0-9_]+|mr_uitrol_(drafts|typing_pkt)_v1)$ у розділі allowlist файла .gitleaks.toml, який охоплює виключно перевірені публічні назви ключів localStorage.",
+      "reden": "Усі 146 перевірок виявлення справжніх ключів і маркерів доступу в pakket-geheimen залишаються повністю чинними, а Gitleaks 8.30.1 завершується з кодом 0."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "gewijzigd",
+      "pad": "deploy/agent/agent.mjs, deploy/mijn-ruimte-apparaat.service, deploy/installeer-app.sh",
+      "omschrijving": "R1: код виходу 78 виключно для незворотних помилок автентифікації/прив’язки агента пристрою та RestartPreventExitStatus=78 у шаблонах служб systemd."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "public/service-worker.js, vite.config.ts",
+      "omschrijving": "R2: стратегія спочатку мережа для request.mode === 'navigate', автоматичне підставлення відбитка складання __MIJN_RUIMTE_SW_VERSIE__ під час збирання та пропуск службових шляхів /cdn-cgi/."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/uitrol-goedkeuring.ts, src/uitrol/recent-v3/UitrolRecentV3Blok.tsx, src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts",
+      "omschrijving": "R3: стиснення відповіді POST /api/owner/uitrol/overzicht до 67,7 КБ, ледаче завантаження рушія UitrolRecentV3Blok (початковий чанк 60,1 КБ) та заміна вбудованих onclick на делегований data-stop-prop (0 помилок CSP)."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "scripts/vaardigheden/valideer.mjs, scripts/vaardigheden/kies.mjs, orchestratie/geinstalleerd.json, tests/eenheid/vaardigheden-20261115.test.ts, tests/eenheid/orch-kern-20261031.test.ts",
+      "omschrijving": "R4: нормалізація розбору CRLF на Windows у валідаторі навичок і тестах координації та синхронізація orchestratie/geinstalleerd.json із живою версією 20261212-172000."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/aanmeld-vnext/onderdelen/AanbiederCatalogus.tsx, src/aanmeld-vnext/snapshotNaarKaarten.ts, src/aanmeld-vnext/aanmeld-vnext.css, shared/aanmeld-vnext-model.ts",
+      "omschrijving": "R6: обчислення живих плашок стану постачальників («Прив’язано», «Готово до підключення») із фактичного знімка та нейтральний стан info («У деталях») для карток шифрування й гостьових кодів."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/BeheerUitrolWeergave.tsx, src/uitrol/Zijkant.tsx, src/diagnostiek/RenderingKnop.tsx, backend/rook-controle.ts, scripts/rook-controle.mjs",
+      "omschrijving": "R7: початкове завантаження стану діагностики root на сторінці /updates, єдиний заголовок h1, підписи aria-label і чиста українська термінологія за мовним законом."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/beheer-diagnostiek.ts, shared/beheer-diagnostiek.ts, src/agenten/centraal/AgentenCentraalSysteem.tsx",
+      "omschrijving": "R8: обмеження паралельності зовнішніх перевірок dienst-* до 4 одночасних запитів з одноразовим повтором при TRAAG та узгодження знаменника 14 ШІ-агентів на /agenten."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": ".gitleaks.toml, src/MailZijbalkNavigatie.tsx, src/GitHubWeergave.tsx, src/github-weergave.css, src/cloud-vnext/CloudPagina.tsx, src/cloud-vnext/cloud-vnext.css, src/CloudFunctioneelWeergave.tsx, src/huis/HuisPagina.tsx, src/huis/huis.css, shared/zoek-ui-knoppen.generated.ts",
+      "omschrijving": "R9–R11: вузький виняток Gitleaks для публічних назв ключів localStorage, доступні назви aria-label і підказки title для всіх 29 кнопок MailZijbalkNavigatie у згорнутому режимі, єдиний h1 на github, cloud і huis та адаптивний перенос кнопок .gh-snel-pil без горизонтального переповнення."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs (pakket-geheimen, vlag-001-pakket, uitrol-recent-v3, vaardigheden-20261115, aanmeld-ui-20261030, rook-controle-20261022, uitrol-004-overzicht-snelheid-20261209, nieuwe-versie, orch-kern)",
+      "uitkomst": "Пройдено 509/509 перевірок (0 помилок): 146/146 pakket-geheimen, 11/11 vlag-001-pakket, 24/24 uitrol-recent-v3, 66/66 vaardigheden, 106/106 aanmeld-ui, 40/40 rook-controle, 11/11 uitrol-004, 27/27 nieuwe-versie, 78/78 orch-kern."
+    },
+    {
+      "opdracht": "npm run typecheck:server && NODE_ENV=production npm run build && gitleaks dir . --no-banner --redact -c .gitleaks.toml",
+      "uitkomst": "Пройдено з кодом виходу 0: 0 помилок типів, усі 11 статичних аудитів пройдено, зібрано клієнтський та серверний пакунки, Gitleaks 8.30.1 = no leaks found."
+    },
+    {
+      "opdracht": "Жива перевірка в Google Chrome (chrome-devtools-mcp, 1280×800 і 360×800) та перевірка служб на 10.77.0.10",
+      "uitkomst": "На mail у режимі «Завжди згорнута» 29/29 кнопок мають aria-label і title (0 безіменних кнопок у дереві доступності); на github, cloud, huis, crm, api, mcp рівно 1 заголовок h1 та 0 пкс горизонтального переповнення; на github 13/13 кнопок .gh-snel-pil мають overflowingCount = 0; на /updates відповідь overzicht = 67,7 КБ, початковий чанк UitrolRecentV3Blok = 60,1 КБ, 0 помилок CSP; на 10.77.0.10 обидві служби агентів active/running із NRestarts=0."
+    }
+  ],
+  "beperkingen": [
+    "Схема бази даних і чинні міграції не змінювалися.",
+    "Встановлення підготовленого випуску на бойовий сервер виконує виключно власник особистим ключем доступу на сторінці «Адміністрування → Оновлення»."
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "deploy/agent/agent.mjs",
+      "uk": "Уточнено обробку незворотних збоїв автентифікації (401/403, відкликаний або відсутній ключ прив’язки): процес агента пристрою завершується кодом виходу 78 замість нескінченного циклу аварійних перезапусків.",
+      "nl": "Afhandeling van onherstelbare authenticatiefouten (401/403, ingetrokken of ontbrekende koppelsleutel) aangescherpt: het apparaat-agentproces sluit af met exitcode 78 in plaats van een eindeloze herstartlus."
+    },
+    {
+      "pad": "deploy/mijn-ruimte-apparaat.service",
+      "uk": "Додано директиву RestartPreventExitStatus=78 у шаблон служби systemd агента пристрою, щоб systemd не перезапускав службу нескінченно при незворотній помилці прив’язки (код 78).",
+      "nl": "RestartPreventExitStatus=78 toegevoegd aan het systemd-sjabloon van de apparaat-agent zodat systemd de dienst niet eindeloos herstart bij een onherstelbare koppelingsfout (code 78)."
+    },
+    {
+      "pad": "deploy/installeer-app.sh",
+      "uk": "Додано директиву RestartPreventExitStatus=78 у шаблон служби агента застосунків під час встановлення для запобігання циклам аварійного перезапуску без жодної зміни прав доступу чи користувача служби.",
+      "nl": "RestartPreventExitStatus=78 toegevoegd aan het dienstensjabloon van de applicatie-agent tijdens installatie om herstartlussen te voorkomen, zonder enige wijziging aan rechten of dienstgebruiker."
+    }
+  ]
+}

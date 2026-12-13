@@ -92,14 +92,11 @@ export async function main(): Promise<number> {
 
   // ---------------------------------------------------------------- prerender: app start pas na activering
   const main = readFileSync('src/main.tsx', 'utf8');
-  // SITE-001 (пункти 5 і 19): шостий корінь — смуга згоди ToestemmingBand (також запускається всередині naActivering).
-  check('main.tsx: createRoot pas na activering (prerenderingchange)', /prerenderingchange/.test(main) && /naActivering\(\(\) => \{[\s\S]*createRoot\(document\.getElementById\('root'\)!\)\.render\(<App \/>\)[\s\S]*\}\);/.test(main) && (main.match(/createRoot\(/g) || []).length === 6);
-  // Derde root = laag van het technisch profiel (13.10.2026): ook binnen naActivering, na de app.
-  // Vierde root = melding «оновлення розширення» (audit 18.10.2026, punt 9): ook binnen naActivering, na de app.
-  check('main.tsx: update-melding van de extensie start pas na activering en na de app', /naActivering\(\(\) => \{[\s\S]*render\(<App \/>\)[\s\S]*import\('\.\/ExtensieUpdateBand'\)[\s\S]*\}\);/.test(main));
-  // Vijfde root = «Сайт оновлено» (18.10.2026, src/platform/nieuwe-versie.ts): ook binnen naActivering, na de app.
-  check('main.tsx: melding «Сайт оновлено» start pas na activering en na de app', /naActivering\(\(\) => \{[\s\S]*render\(<App \/>\)[\s\S]*import\('\.\/platform\/NieuweVersieBand'\)[\s\S]*\}\);/.test(main));
-  check('main.tsx: technische laag start pas na activering en na de app', /naActivering\(\(\) => \{[\s\S]*render\(<App \/>\)[\s\S]*import\('\.\/tech\/TechLaag'\)[\s\S]*\}\);/.test(main));
+  // RELEASE-001: єдиний createRoot(rootEl).render(<RootShell />) усередині naActivering, де AppMount передує портальним смугам.
+  check('main.tsx: createRoot pas na activering (prerenderingchange)', /prerenderingchange/.test(main) && /naActivering\(\(\) => \{[\s\S]*createRoot\(rootEl\)\.render\(<RootShell\b[\s\S]*\}\);/.test(main) && (main.match(/createRoot\(/g) || []).length === 1);
+  check('main.tsx: update-melding van de extensie start pas na activering en na de app', main.includes("lazy(() => import('./ExtensieUpdateBand'))") && /<AppMount \/>[\s\S]*<ExtensieUpdateBand \/>/.test(main));
+  check('main.tsx: melding «Сайт оновлено» start pas na activering en na de app', main.includes("lazy(() => import('./platform/NieuweVersieBand'))") && /<AppMount \/>[\s\S]*<NieuweVersieBand \/>/.test(main));
+  check('main.tsx: technische laag start pas na activering en na de app', main.includes("lazy(() => import('./tech/TechLaag'))") && /<AppMount \/>[\s\S]*techZichtbaar[\s\S]*<TechLaag \/>/.test(main));
 
   // ---------------------------------------------------------------- concept-velden: nooit op wachtwoord/code/geheim
   const bestanden = readdirSync('src').filter((f) => f.endsWith('.tsx'));

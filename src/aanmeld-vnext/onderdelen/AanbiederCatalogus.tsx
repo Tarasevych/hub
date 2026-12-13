@@ -180,8 +180,8 @@ export default function AanbiederCatalogus({
           <span>
             {tr(
               lang,
-              'Ключі постачальників (Microsoft Entra, GitHub, Discord, Apple) та перемикачі доступності для користувачів налаштовуються в Консолі адміністрування. Тут ви можете перевірити прив’язку в 1 клік як користувач.',
-              'Providersleutels (Microsoft Entra, GitHub, Discord, Apple) en schakelaars voor gebruikers beheert u in de Beheerconsole. Hier kunt u de 1-klik koppeling testen als gebruiker.',
+              'Ключі постачальників (Microsoft Entra, GitHub, Discord, Apple) та перемикачі доступності для користувачів налаштовуються в Консолі адміністрування. Тут ви можете перевірити прив’язку одним натисканням як користувач.',
+              'Providersleutels (Microsoft Entra, GitHub, Discord, Apple) en schakelaars voor gebruikers beheert u in de Beheerconsole. Hier kunt u de directe koppeling testen als gebruiker.',
             )}
           </span>
           <a className='amv-knop is-klein' href={adminSsoAdres(lang)}>
@@ -201,13 +201,32 @@ export default function AanbiederCatalogus({
         {AANMELD_AANBIEDERS.filter((a) => !zonder.includes(a.id)).map((a) => {
           const live = levend?.find((l) => l.id === a.id) || null;
           const klaar = Boolean(live?.klaarVoorKoppeling);
+          const isGekoppeld = Boolean(live?.gekoppeld) || (Array.isArray(live?.koppelingen) && live.koppelingen.length > 0);
+          const sleutelsAanwezig =
+            Boolean(live?.sleutelsCompleet) ||
+            Boolean(
+              a.vereist?.length &&
+                Array.isArray(live?.sleutels) &&
+                live.sleutels.length >= a.vereist.length &&
+                live.sleutels.every((s) => s.aanwezig),
+            );
+          const standTekst = isGekoppeld
+            ? tr(lang, 'Прив’язано', 'Gekoppeld')
+            : klaar
+              ? tr(lang, 'Готово до підключення', 'Klaar om te koppelen')
+              : live?.uitgeschakeldDoorBeheer && sleutelsAanwezig
+                ? tr(lang, 'Тимчасово вимкнено', 'Tijdelijk uitgeschakeld')
+                : sleutelsAanwezig && a.stand === 'sleutels-nodig'
+                  ? tr(lang, 'Потрібна самоперевірка', 'Zelftest vereist')
+                  : aanmeldTekst(AANBIEDER_STAND_LABEL[a.stand], lang);
+          const standKlas = isGekoppeld ? ' is-active' : klaar ? ' is-ready' : '';
           const opPauze = pauze.actief && (!pauzeId || pauzeId === a.id);
           return (
             <article key={a.id} className={`amv-tegel is-${a.stand}`} role='listitem' data-amv-aanbieder={a.id}>
               <span className='amv-tegel-kop'>
                 <MethodeMerk merk={a.id} naam={a.naam} maat={28} terugval={<span className='amv-brand is-neutraal' aria-hidden='true'>{a.monogram}</span>} />
                 <strong>{a.naam}</strong>
-                <span className='amv-staat is-catalogus'>{aanmeldTekst(AANBIEDER_STAND_LABEL[a.stand], lang)}</span>
+                <span className={`amv-staat is-catalogus${standKlas}`} data-amv-catalogus-staat={isGekoppeld ? 'gekoppeld' : klaar ? 'klaar' : a.stand}>{standTekst}</span>
               </span>
               <small>{aanmeldTekst(a.uitleg, lang)}</small>
               {a.omweg ? <small className='amv-hint'>{aanmeldTekst(a.omweg, lang)}</small> : null}

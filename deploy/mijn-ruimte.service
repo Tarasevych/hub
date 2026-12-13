@@ -71,8 +71,8 @@ ProtectKernelLogs=yes
 ProtectControlGroups=yes
 ProtectClock=yes
 ProtectHostname=yes
+# ProtectProc=invisible blijft aan (andere processen verborgen); ProcSubset=pid is bewust weggelaten zodat /proc/meminfo leesbaar blijft (R12).
 ProtectProc=invisible
-ProcSubset=pid
 RestrictNamespaces=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=no

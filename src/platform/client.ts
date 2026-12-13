@@ -355,6 +355,7 @@ async function requestKern(method: string, url: string, data: unknown, opnieuw: 
       });
     } catch {
       if (opties.signal?.aborted) throw new ApiError(0, 'ABORTED', { error: 'ABORTED' }, '');
+      meldServerAntwoord(0, { route, code: 'NETWORK_ERROR' });
       throw new ApiError(0, 'NETWORK_ERROR', { error: 'NETWORK_ERROR' }, '');
     }
     // G4 + punt 3 (audit 19.10.2026): elke respons meldt de FEITEN aan nieuwe-versie.ts (route, code, rauw lichaam) zodat de plakkaat

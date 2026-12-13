@@ -70,6 +70,12 @@ const SITE_LABELS: Record<string, [string, string]> = {
   'owner.mail.compose.send': ['Лист надіслано', 'Bericht verzonden'], 'owner.mail.compose.scheduled': ['Лист заплановано', 'Bericht ingepland'], 'owner.mail.compose.cancelled': ['Заплановане надсилання скасовано', 'Geplande verzending geannuleerd'],
   'owner.mail.send.prepared': ['Лист підготовлено до надсилання', 'Bericht klaargezet voor verzending'], 'owner.mail.item.updated': ['Лист змінено', 'Bericht gewijzigd'], 'owner.mail.item.imported': ['Листи імпортовано', 'Berichten geïmporteerd'],
   'owner.mail.ai_vertaling.settings': ['Змінено налаштування панелі ШІ в пошті', 'Instellingen van het AI-paneel in de mail gewijzigd'],
+  'owner.mail.ai_verwerking.geregistreerd': ['Зафіксовано обробку листа ШІ', 'AI-verwerking op bericht geregistreerd'],
+  'owner.mail.ai_verwerking.gecorrigeerd': ['Виправлено результат ШІ для листа', 'AI-resultaat van bericht gecorrigeerd'],
+  'owner.mail.ai_verwerking.teruggedraaid': ['Скасовано обробку листа ШІ', 'AI-verwerking van bericht teruggedraaid'],
+  'owner.factuur.aangemaakt': ['Створено простий рахунок у CRM', 'Eenvoudige factuur aangemaakt in CRM'],
+  'owner.factuur.verzonden': ['Рахунок надіслано Поштою', 'Factuur verzonden via Post'],
+  'owner.factuur.betaald': ['Рахунок позначено оплаченим', 'Factuur gemarkeerd als betaald'],
   // MAILAI-005: подія згоди на спільний рушій (MAILAI-003) не мала назви й показувалася як «Дія на сайті: …».
   'owner.mail.ai_vertaling.dienst_akkoord': ['Змінено згоду на спільний рушій ШІ в пошті', 'Akkoord voor een gedeelde AI-motor in de mail gewijzigd'],
   'owner.mail.google-oauth.completed': ['Gmail підключено', 'Gmail gekoppeld'], 'owner.mail.google-account.disconnected': ['Gmail відключено', 'Gmail ontkoppeld'],
@@ -115,6 +121,10 @@ const SITE_LABELS: Record<string, [string, string]> = {
   'owner.ai.werkstroom.uitgevoerd': ['Виконано міжслужбовий робочий потік ШІ', 'Ecosysteem-werkstroom uitgevoerd'],
   'owner.ai.werkstroom.noodstop': ['Активовано аварійний вимикач робочих потоків', 'Noodstop voor ecosysteem-werkstromen geactiveerd'],
   'owner.ai.werkstroom.geweigerd': ['Відхилено запуск робочого потоку за правилами безпеки', 'Uitvoering van ecosysteem-werkstroom geweigerd door beveiligingsregels'],
+  'owner.afspraak.nieuw': ['Створено нове бронювання зустрічі', 'Nieuwe afspraakboeking aangemaakt'],
+  'owner.afspraak.geannuleerd': ['Скасовано бронювання зустрічі', 'Afspraakboeking geannuleerd'],
+  'owner.sitebouwer.publicatie.fout': ['Помилка публікації сайту SiteBouwer', 'Fout bij publiceren van SiteBouwer-site'],
+  'vitrine.hulp.ingezonden': ['Надіслано звернення через міні-довідку SiteBouwer', 'Hulpvraag via SiteBouwer-minihulp ingezonden'],
 };
 const siteTitle = (e: ActivityEvent, lang: Lang): string => {
   // Een AI-actie noemt wat ze deed en waarop («Прочитав файл …»), niet het algemene «mcp tool».

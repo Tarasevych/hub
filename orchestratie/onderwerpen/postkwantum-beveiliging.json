@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "naam": "postkwantum-beveiliging",
+  "titel": {
+    "uk": "Постквантовий криптографічний щит (ML-KEM-768 + ML-DSA-65), паралельний аудит піддоменів і захист вузлів",
+    "nl": "Postkwantumschild (ML-KEM-768 + ML-DSA-65), parallelle subdomeinaudit en laagverharding"
+  },
+  "samenvatting": {
+    "uk": "Наскрізний захист *.tarasevych.com і даних від загроз квантового й ШІ-криптоаналізу («збережи зараз — розшифруй пізніше», RSA та ECC): гібридні капсули даних X25519 + ML-KEM-768 + HKDF-SHA-384 + AES-256-GCM (pqc1), гібридні підписи Ed25519 + ML-DSA-65 (pqa1), підтримка WebAuthn COSE ML-DSA (-48/-49/-50), примусовий --post-quantum для тунелю Cloudflare й виправлення 522 кореневого домену tarasevych.com, загартований профіль OpenSSH 10.2 (mlkem768x25519-sha256 + сумісність Windows), резервні копії age1pq1…, паралельна перевірка всіх 13 піддоменів і 6 вузлів окремо в «Діагностика → Постквантовий щит» та капсули в «Безпеці» акаунта під прапорцем postkwantum-schild-v1.",
+    "nl": "Integrale bescherming van *.tarasevych.com en opgeslagen gegevens tegen kwantum- en AI-gestuurde cryptoanalyse: hybride gegevenscapsules X25519 + ML-KEM-768 + HKDF-SHA-384 + AES-256-GCM (pqc1), hybride handtekeningen Ed25519 + ML-DSA-65 (pqa1), WebAuthn COSE ML-DSA (-48/-49/-50), verplichte --post-quantum voor cloudflared en herstel van hoofddomein tarasevych.com, verhard OpenSSH 10.2-profiel, age1pq1…-back-ups en parallelle audits van 13 subdomeinen en 6 knooppunten onder vlag postkwantum-schild-v1."
+  },
+  "termen": {
+    "uk": [
+      "постквантове шифрування",
+      "ml-kem-768",
+      "ml-dsa-65",
+      "паралельний аудит піддоменів",
+      "age1pq1",
+      "ssh-kexinit",
+      "webauthn cose ml-dsa",
+      "капсула pqc1"
+    ],
+    "nl": [
+      "postkwantumcryptografie",
+      "ml-kem-768",
+      "ml-dsa-65",
+      "parallelle subdomeinaudit",
+      "age1pq1",
+      "ssh-kexinit",
+      "webauthn cose ml-dsa",
+      "pqc1-capsule"
+    ]
+  },
+  "paden": [
+    "migrations/0379_postkwantum_schild_v1.sql",
+    "shared/postkwantum-beveiliging-model.ts",
+    "shared/vlaggen.ts",
+    "shared/sleutelkaart.ts",
+    "shared/beheer-diagnostiek.ts",
+    "shared/stap-op-acties.ts",
+    "shared/stap-op-beschrijving.ts",
+    "shared/beheer-journaal.ts",
+    "shared/hulp-register.ts",
+    "backend/postkwantum-beveiliging.ts",
+    "backend/postkwantum-routes.ts",
+    "backend/beheer-diagnostiek.ts",
+    "backend/aanmelden-methoden.ts",
+    "backend/site-activiteit.ts",
+    "backend/index.ts",
+    "server/start.ts",
+    "shared/klimop/opslag.ts",
+    "shared/klimop/stengels.ts",
+    "deploy/backup-maken.sh",
+    "deploy/archief-maken.sh",
+    "deploy/installeer-app.sh",
+    "deploy/cloudflared-config.yml",
+    "deploy/cloudflared.service",
+    "deploy/ssh-ca/20-mijn-ruimte-postkwantum.conf",
+    "deploy/goedkeuring/webauthn-kern.mjs",
+    "src/diagnostiek/Diagnostiek.tsx",
+    "src/diagnostiek/PostkwantumTab.tsx",
+    "src/diagnostiek/postkwantum.css",
+    "src/geheimen/Sleutelkaart.tsx",
+    "src/geheimen/geheimen.css",
+    "src/postkwantum/vlag.ts",
+    "src/postkwantum/AccountPostkwantumSectie.tsx",
+    "src/postkwantum/account-postkwantum.css",
+    "src/toegangslaag-panelen.tsx",
+    "tests/eenheid/postkwantum-001-beveiliging.test.ts"
+  ],
+  "werk": [
+    {
+      "taakId": "PQC-001",
+      "tak": "feature/pqc-001-20261210-061118",
+      "agent": "antigravity",
+      "model": "Gemini 3.1 Pro (Google Antigravity)",
+      "datum": "2026-12-10",
+      "uk": "Виконано паралельний аудит 13 піддоменів і 6 контурів безпеки, розроблено постквантовий щит (ML-KEM-768 + ML-DSA-65, pqc1/pqa1, COSE -48/-49/-50, SSH PQC, tunnel --post-quantum, age1pq1), UI в Діагностиці, Карті ключів та Безпеці акаунта під прапорцем postkwantum-schild-v1."
+    }
+  ],
+  "mogelijkheden": [
+    {
+      "id": "parallelle-pqc-audit-subdomeinen-en-knooppunten",
+      "uk": "Окрема та повна паралельна жива перевірка всіх 13 піддоменів (*.tarasevych.com і apex) та 6 інфраструктурних контурів (TLS/proxy, Cloudflare Tunnel, SSH/SSH-CA, VPN/Loopback, підписи/WebAuthn, дані/бекапи age-pq)",
+      "nl": "Afzonderlijke en volledige parallelle live controle van alle 13 subdomeinen en 6 infrastructuurlagen",
+      "sinds": "PQC-001",
+      "staat": "actief"
+    },
+    {
+      "id": "hybride-capsules-pqc1-en-attesten-pqa1",
+      "uk": "Гібридні капсули даних X25519 + ML-KEM-768 + HKDF-SHA-384 + AES-256-GCM (pqc1) та подвійні підписи Ed25519 + ML-DSA-65 (pqa1) під FORCE RLS (app.user_id, app.ruimte) з одноразовим passkey step-up",
+      "nl": "Hybride capsules X25519 + ML-KEM-768 + AES-256-GCM en dubbele handtekeningen Ed25519 + ML-DSA-65 onder FORCE RLS",
+      "sinds": "PQC-001",
+      "staat": "actief"
+    },
+    {
+      "id": "infra-verharding-ssh-tunnel-webauthn-backups",
+      "uk": "Примусовий --post-quantum тунель Cloudflare та переспрямування кореневого домену, загартований OpenSSH 10.2 (mlkem768x25519-sha256 + сумісність Windows), WebAuthn COSE ML-DSA (-48/-49/-50) і бекапи age1pq1",
+      "nl": "Verplichte cloudflared --post-quantum met hoofddomeinroute, OpenSSH 10.2 PQC-profiel, WebAuthn COSE ML-DSA en age1pq1-back-ups",
+      "sinds": "PQC-001",
+      "staat": "actief"
+    }
+  ],
+  "opmerkingenEigenaar": [
+    {
+      "datum": "2026-12-10",
+      "betreft": "Захист сайту, піддоменів і всіх вузлів від квантового та ШІ-криптоаналізу",
+      "uk": "Убезпечити сайт від загроз для RSA та ECC: розробити й удосконалити системи, інтерфейси, функціональні кнопки, опції, код, дані й інші вузли та запустити паралельну перевірку безпеки на кожен піддомен і вузол окремо.",
+      "behouden": [
+        "Зворотна сумісність резервного копіювання з Windows OpenSSH 9.5 через curve25519-sha256 у пріоритеті після mlkem768x25519-sha256 і sntrup761x25519-sha512",
+        "Жодного автоматичного розгортання на 10.77.0.10: встановлення й міграції лише через Адміністрування → Оновлення власником із passkey",
+        "Вимкнений за замовчуванням прапорець postkwantum-schild-v1 згідно з VLAG-001 і чесна оцінка ризиків згідно з KLIMOP-001"
+      ],
+      "bron": "Звернення власника від 10.12.2026 (/goal /boost /browser)"
+    }
+  ],
+  "open": [
+    {
+      "uk": "Для досягнення 100/100 на бойовому сервері після встановлення випуску власникові потрібно на ВМ виконати крок ssh-pqc (scripts/verharden.sh), оновити тунель і додати DNS CNAME для tarasevych.com та ключ бекапу age1pq1."
+    }
+  ],
+  "bijgewerkt": "2026-12-10"
+}

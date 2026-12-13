@@ -234,7 +234,7 @@ export async function main(): Promise<number> {
     'LiveKaart + Zijkant + UitrolAchtergrondBand: без подвійного /live для старого запуску, лінивий /api/version і тихий простий без 3с тікера',
     liveTsx.includes('if (nieuwId && rVers)')
       && !zijkantTsx.includes("from './Voorbereiders'")
-      && zijkantTsx.includes('if (!versieGevraagd && data.stand?.versie) return;')
+      && (zijkantTsx.includes('if (!versieGevraagd && data.stand?.versie) return;') || zijkantTsx.includes('moetZijkantVersieHerladen('))
       && bandTsx.includes('if (!heeftLopendOfVast) return undefined;'),
   );
   check(

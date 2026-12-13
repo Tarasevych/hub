@@ -83,8 +83,9 @@ export async function main(): Promise<number> {
   const geenHc = basis(); geenHc.factors[2] = { id: 'recovery', enabled: true, enrolled: false, status: 'not_enrolled' };
   check('herstelcodes niet aangemaakt → setup zonder teller', vind(snapshotNaarKaarten(geenHc), 'recovery')?.hoofdActie === 'setup' && vind(snapshotNaarKaarten(geenHc), 'recovery')?.teller === undefined);
 
-  check('kluis + toegangscodes: staat EERLIJK unknown met reden «стан у деталях» (eigen levende secties, geen verzonnen badge)',
-    vind(k0, 'vault')?.staat === 'unknown' && vind(k0, 'guest-code')?.staat === 'unknown'
+  check('kluis + toegangscodes: neutrale staat details («У деталях») i.p.v. foutbadge «Не вдалося перевірити», met eigen factorstatus wanneer de snapshot die levert',
+    vind(k0, 'vault')?.staat === 'details' && vind(k0, 'guest-code')?.staat === 'details'
+    && aanmeldTekst(STAAT_LABEL.details, 'uk') === 'У деталях'
     && aanmeldTekst(vind(k0, 'vault')!.staatReden!, 'uk').includes('деталях') && vind(k0, 'vault')?.hoofdActie === 'details' && vind(k0, 'guest-code')?.hoofdActie === 'details');
   check('geen verzonnen datums: laatstGecontroleerd ontbreekt zolang de server niets gaf', k0.every((k) => k.laatstGecontroleerd === undefined));
   check('volgorde: google eerst, kluis en gastcodes achteraan', k0[0]?.id === 'google' && k0[k0.length - 2]?.id === 'vault' && k0[k0.length - 1]?.id === 'guest-code');
@@ -189,6 +190,8 @@ export async function main(): Promise<number> {
   check('catalogus: fout → «Стан не вдалося перевірити» + Повторити (data-amv-catalogus-opnieuw)', cat.includes('Стан не вдалося перевірити') && cat.includes('data-amv-catalogus-opnieuw'));
   check('catalogus: zelftest eerlijk drieledig (пройдено/не пройдено/ще не виконувався)', cat.includes('пройдено') && cat.includes('не пройдено') && cat.includes('ще не виконувався'));
   check('catalogus: uitleg + omweg uit het gedeelde contract worden getoond', cat.includes('aanmeldTekst(a.uitleg, lang)') && cat.includes('aanmeldTekst(a.omweg, lang)'));
+  check('catalogus (R6): badge toont levende status («Прив’язано» / «Готово до підключення») i.p.v. statische «Потрібні ключі власника» voor geconfigureerde aanbieders',
+    cat.includes("'Прив’язано'") && cat.includes("'Готово до підключення'") && cat.includes('data-amv-catalogus-staat'));
   check('gedeeld contract eerlijk: whatsapp gepland (TELEGRAM-002), sms gepland, 4 aanbieders met sleutellijsten',
     AANMELD_AANBIEDERS.find((a) => a.id === 'whatsapp')?.stand === 'gepland' && AANMELD_AANBIEDERS.find((a) => a.id === 'sms')?.stand === 'gepland'
     && AANMELD_AANBIEDERS.filter((a) => a.stand === 'sleutels-nodig').every((a) => (a.vereist?.length || 0) >= 2));

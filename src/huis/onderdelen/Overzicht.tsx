@@ -5,7 +5,7 @@ import { AlertCircle, ArrowRight, Gauge, Lightbulb, MailOpen, Plug, ShieldCheck,
 import { VERSHEID_LABEL, versheid, type Apparaat } from '../../../shared/huis-model';
 import type { OnderdeelProps } from '../HuisPagina';
 import { HuisFout, huisClient, idem } from '../huis-client';
-import { foutTekst, geledenTekst, hoofdTekst, toestandVan, tr } from '../tekst';
+import { foutTekst, gebeurtenisBerichtTekst, gebeurtenisBronTekst, geledenTekst, hoofdTekst, toestandVan, tr } from '../tekst';
 import { useIsMaquette } from '../../thema/useThema';
 import Plattegrond from './Plattegrond';
 
@@ -149,7 +149,7 @@ export default function Overzicht({ lang, smal, woningId, ov, vernieuw, toon, na
       <section className='hv-blok' aria-labelledby='hv-ov-recent'>
         {isMaquette ? <span className='hv-mq-bovenlijn'>{tr(lang, '03 · ХРОНІКА ОСЕЛІ', '03 · HUISKRONIEK')}</span> : null}
         <h3 id='hv-ov-recent'>{tr(lang, 'Останні події', 'Recente gebeurtenissen')}</h3>
-        {ov.gebeurtenissen.length ? <ul className='hv-gebeurtenissen is-klein'>{ov.gebeurtenissen.slice(0, 3).map((g) => <li key={g.id} className={`is-${g.ernst}`}><span>{geledenTekst(lang, g.ontvangenOp)}</span><strong>{g.bericht}</strong><small>{g.bron}</small></li>)}</ul> : <p className='hv-hint'>{tr(lang, 'Подій ще немає.', 'Nog geen gebeurtenissen.')}</p>}
+        {ov.gebeurtenissen.length ? <ul className='hv-gebeurtenissen is-klein'>{ov.gebeurtenissen.slice(0, 3).map((g) => <li key={g.id} className={`is-${g.ernst}`}><span>{geledenTekst(lang, g.ontvangenOp)}</span><strong>{gebeurtenisBerichtTekst(lang, g.bericht)}</strong><small>{gebeurtenisBronTekst(lang, g.bron)}</small></li>)}</ul> : <p className='hv-hint'>{tr(lang, 'Подій ще немає.', 'Nog geen gebeurtenissen.')}</p>}
         <button type='button' className='hv-knop is-klein is-stil' onClick={() => naarTab('activity')}>{tr(lang, 'Усі події', 'Alle gebeurtenissen')}<ArrowRight aria-hidden='true' /></button>
       </section>
       {ov.voorstellenWacht ? <p className='hv-melding is-info'><AlertCircle aria-hidden='true' />{tr(lang, `${ov.voorstellenWacht} пропозицій ШІ чекають на ваше рішення.`, `${ov.voorstellenWacht} AI-voorstellen wachten op uw besluit.`)} <button type='button' className='hv-knop is-klein' onClick={() => naarTab('assistant')}>{tr(lang, 'Переглянути', 'Bekijken')}</button></p> : null}

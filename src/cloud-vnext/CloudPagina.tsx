@@ -541,7 +541,7 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
         </>
       ) : (
         <header className='cvn-kop'>
-          <h2 id='cvn-kop'><Titel aria-hidden='true' />{tr(lang, LABEL[huidig][0], LABEL[huidig][1])}</h2>
+          <h1 id='cvn-kop'><Titel aria-hidden='true' />{tr(lang, LABEL[huidig][0], LABEL[huidig][1])}</h1>
         </header>
       )}
       {fout ? <p className='cvn-melding is-fout' role='alert'>{fout}</p> : null}

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "HULPFORM-001",
+  "agent": "claude",
+  "tak": "feature/hulpform-001-20261209-231550",
+  "basisCommit": "dc4fa7b6748e1bbdf81e1978f0986f6ce8c6a460",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-09T22:16:13.245Z",
+  "bijgewerkt": "2026-12-09T22:16:13.246Z",
+  "omschrijving": "Форма зворотного звʼязку та міні-довідка SiteBouwer з прямим мостом до CRM та Центру сповіщень",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

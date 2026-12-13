@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "UITROL-008/20261212-161606-antigravity",
+  "taakId": "UITROL-008",
+  "tijd": "2026-12-12T16:16:06.255Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Orchestrator Carbon",
+      "bron": "auteur"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "controle",
+  "wat": {
+    "uk": "Виконано синхронізацію макета uitrol-recent-prototype.html, 24 модульні перевірки uitrol-recent-v3, наскрізну перевірку у браузері Chromium та підготовку випускного архіву UITROL-008",
+    "nl": "Synchronisatie van uitrol-recent-prototype.html, 24 eenheidstests uitrol-recent-v3, Chromium-eind-tot-eindcontrole en voorbereiding van het uitrolarchief UITROL-008"
+  },
+  "tak": "fix/uitrol-008-recent-v3-volledig-20261212-171000",
+  "pr": null
+}

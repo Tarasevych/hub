@@ -11,6 +11,8 @@ import { error, json } from '../server/platform';
 import { rateLimit } from '../server/platform/beveiliging';
 import { defaultChatDeps, DEFAULT_MODEL } from './connectors-chat';
 import { mailHtmlToPlainText, normalizeOutboundMailHtml } from './mail-opstel-html';
+import { registreerMailAiVerwerking } from './eenvoudige-facturen';
+import { ruimteVanSessie } from './ruimte-sessie';
 
 const API_URL = 'https://api.anthropic.com/v1/messages';
 
@@ -211,7 +213,39 @@ export function createMailAssistantRoutes(deps: { requireSession: (event: Record
     await deps.audit(auth.user.id, `owner.mail.ai.${name}`, result.ok ? 'success' : 'failure', { reason: result.ok ? '' : result.error });
     if (!result.ok) return error(result.error === 'no_api_key' ? 'AI_KEY_MISSING' : result.error === 'provider_error' ? 'AI_PROVIDER_ERROR' : `AI_${result.error.toUpperCase()}`, STATUS[result.error] ?? 502);
     const { ok: _ok, ...rest } = result;
-    return json({ ok: true, ...rest });
+    const bodyObj = bodyOf(ctx.body);
+    let aiVerwerkingId: string | undefined;
+    if (bodyObj.messageId) {
+      try {
+        const ruimte = await ruimteVanSessie();
+        const soort = name === 'summarize' ? 'samenvatting' : 'concept';
+        const rec = await registreerMailAiVerwerking(
+          { userId: auth.user.id, ruimte },
+          {
+            accountId: bodyObj.accountId ? String(bodyObj.accountId) : 'standaard',
+            berichtId: String(bodyObj.messageId),
+            soort,
+            actorNaam: 'Поштовий ШІ-помічник / Post AI-assistent',
+            motorId: String(process.env.MAIL_AI_MODEL || DEFAULT_MODEL),
+            doelTaal: bodyObj.language ? String(bodyObj.language) : '',
+            watGewijzigd:
+              name === 'reply'
+                ? 'Чернетка відповіді ШІ / AI-antwoordconcept'
+                : name === 'summarize'
+                  ? 'Стислий зміст ланцюжка / Samenvatting van gesprek'
+                  : name === 'tone'
+                    ? 'Перевірка тону листа / Toonanalyse van bericht'
+                    : 'ШІ-редагування тексту / AI-tekstbewerking',
+            origineelTekst: String(bodyObj.text || ''),
+            resultaatTekst: 'text' in rest ? String(rest.text || '') : '',
+          },
+        );
+        aiVerwerkingId = rec.id;
+      } catch {
+        // Реєстрація журналу прозорості не блокує відповідь помічника.
+      }
+    }
+    return json({ ok: true, ...rest, ...(aiVerwerkingId ? { aiVerwerkingId } : {}) });
   }];
   return {
     'POST /api/owner/mail/compose/ai/transform': handler('transform', (u, b) => transformText(u, { action: String(b.action ?? ''), text: String(b.text ?? ''), language: b.language ? String(b.language) : undefined, template: b.template ? String(b.template) : undefined, instruction: b.instruction ? String(b.instruction) : undefined })),

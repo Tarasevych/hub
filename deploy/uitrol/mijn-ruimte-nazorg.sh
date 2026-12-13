@@ -71,7 +71,13 @@ else
   logger -t mijn-ruimte-nazorg "gezondheidscontrole mislukt ($n/$MAX) voor release $release"
   [ "$n" -ge "$MAX" ] || exit 0
 fi
+release_pad="$release"
 release="$(basename "$release")"
+pakket_versie=""
+if [ -f "$release_pad/UITROL-VERSIE" ] && [ ! -L "$release_pad/UITROL-VERSIE" ]; then
+  pv="$(head -c 32 "$release_pad/UITROL-VERSIE" 2>/dev/null | tr -d '\r\n[:space:]')"
+  [[ "$pv" =~ ^[0-9]{8}-[0-9]{6}$ ]] && pakket_versie="$pv"
+fi
 rm -f "$MARK" "$TEL" "$ROOK_MARK"   # nooit twee keer terugdraaien
 uitkomst=ok
 if [ -n "$vorige" ] && [ -d "$vorige" ]; then
@@ -80,9 +86,13 @@ else
   uitkomst=geen-vorige
 fi
 logger -t mijn-ruimte-nazorg "automatisch terugdraaien van $release naar $(basename "${vorige:-?}") ($reden): $uitkomst"
-python3 - "$STATUS/gebeurtenissen.jsonl" "$release" "$(basename "${vorige:-?}")" "$uitkomst" "$reden" "$STATUS/rook-controle.json" <<'PY' || true
-import json, sys, datetime, secrets, os, tempfile, fcntl
-pad, release, vorige, uitkomst, reden, rookpad = sys.argv[1:7]
+mkdir -p "$STATUS" 2>/dev/null || true
+(
+  flock 7
+  tmp="$(mktemp "$STATUS/.gebeurtenis.XXXXXX" 2>/dev/null)" || exit 0
+  python3 - "$STATUS/gebeurtenissen.jsonl" "$tmp" "$release" "$(basename "${vorige:-?}")" "$uitkomst" "$reden" "$STATUS/rook-controle.json" "$pakket_versie" <<'PY' || { rm -f -- "$tmp"; exit 0; }
+import json, sys, datetime, secrets, os
+pad, tmp, release, vorige, uitkomst, reden, rookpad, pakket = sys.argv[1:9]
 nu = datetime.datetime.now(datetime.timezone.utc)
 if reden == "rook":
     try: s = json.load(open(rookpad, encoding="utf-8")).get("samenvatting", {})
@@ -100,9 +110,19 @@ else:
     uk = f"{waarom_uk}, а автоматичний відкат не вдався ({uitkomst}). Потрібен SSH: sudo mijn-ruimte-installeer terugdraaien"
     nl = f"{waarom_nl} en automatisch terugdraaien lukte niet ({uitkomst}). SSH nodig: sudo mijn-ruimte-installeer terugdraaien"
     niveau = "error"
+tag = pakket or release
 regel = {"id": nu.strftime("%Y%m%dT%H%M%S%fZ") + "-" + secrets.token_hex(4), "tijd": nu.isoformat(), "bron": "uitrol", "code": "NAZORG_TERUGGEDRAAID" if uitkomst == "ok" else "NAZORG_MISLUKT",
-         "niveau": niveau, "uk": uk, "nl": nl, "tag": release, "herkomst": "nazorg", "release": release, "reden": reden}
-with open(pad, "a", encoding="utf-8") as f:
-    fcntl.flock(f, fcntl.LOCK_EX); f.write(json.dumps(regel, ensure_ascii=False) + "\n")
+         "niveau": niveau, "uk": uk, "nl": nl, "tag": tag, "herkomst": "nazorg", "release": release, "reden": reden}
+if pakket:
+    regel["pakket"] = pakket
+try:
+    oud = open(pad, encoding="utf-8").read().splitlines()[-499:]
+except FileNotFoundError:
+    oud = []
+with open(tmp, "w", encoding="utf-8") as f:
+    f.write("\n".join(oud + [json.dumps(regel, ensure_ascii=False)]) + "\n")
+os.chmod(tmp, 0o640)
+os.replace(tmp, pad)
 PY
+) 7>"$STATUS/.gebeurtenissen.lock" 2>/dev/null || true
 exit 0

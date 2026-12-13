@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "UITROL-007/20261212-120224-antigravity",
+  "taakId": "UITROL-007",
+  "tijd": "2026-12-12T12:02:24.256Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Завершено Етап Б задачі UITROL-007: додано міграцію 0383_uitrol_recent_v3.sql (uitrol-recent-v3, rijke_staat jsonb, uitrol_verkennen_artefacten із FORCE RLS), реалізовано блок UitrolRecentV3Blok.tsx із логотипами <Merk> і мобільним спливним розширенням кнопок підтвердження #ut-mob-expand-confirm, повністю замінено стару картку ut-recent-titel у BeheerUitrolWeergave.tsx та пройдено модульні, серверні й виробничі перевірки"
+  },
+  "waarom": {
+    "uk": "Повне впровадження затвердженого власником інтерфейсу Останні розгортання та контроль мобільного підтвердження розширенням кнопки замість утримання"
+  },
+  "bouwtVoortOp": [
+    "UITROL-007/20261212-110600-antigravity"
+  ],
+  "tak": "feature/uitrol-007-recent-v3-20261212-120500",
+  "pr": null,
+  "commits": [
+    "c8f5a6a9dc7520446326eb48a9093352b82d5ee0"
+  ]
+}

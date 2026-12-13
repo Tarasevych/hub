@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "versie": "20261212-125500",
+  "aangemaakt": "2026-12-12T12:55:00+01:00",
+  "herkomst": "git: feature/uitrol-007-recent-v3-20261212-120500 (основа 20261212-082500 @ d51ad3324c131dc7e0bf3ba7035300b1987f43a0)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич",
+      "rollen": ["auteur", "controle"]
+    },
+    {
+      "soort": "ai",
+      "naam": "claude",
+      "platform": "Claude",
+      "tool": "Claude",
+      "model": {
+        "id": "Claude Sonnet 5 (Середній / Medium)",
+        "bron": "auteur"
+      },
+      "rollen": ["ontwikkeling"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Gemini 4 Hydrogen (Thinking effort: Medium / High / Extra High)",
+        "bron": "auteur"
+      },
+      "rollen": ["ontwikkeling"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Gemini 4 Neon (Thinking effort: Medium / High / Extra High)",
+        "bron": "auteur"
+      },
+      "rollen": ["ontwikkeling"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Orchestrator Carbon",
+        "bron": "auteur"
+      },
+      "rollen": ["ontwikkeling", "controle", "testen", "verpakken"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Gemini 4 Carbon (High)",
+        "bron": "omgeving"
+      },
+      "rollen": ["ontwikkeling", "controle", "testen", "verpakken"]
+    }
+  ],
+  "functievlaggen": [
+    {
+      "sleutel": "uitrol-recent-v3",
+      "migratie": "0383_uitrol_recent_v3.sql"
+    }
+  ],
+  "beschrijving": {
+    "uk": {
+      "titel": "UITROL-007 · Повна заміна розділу «Останні розгортання» з конвеєром, творчим чатом і мобільним підтвердженням",
+      "samenvatting": "Повноцінна двомовна (uk/nl) заміна старого списку «Останні розгортання» на вкладці «Огляд» сторінки «Адміністрування → Оновлення» поверх живої версії 20261212-082500: єдиний робочий простір випусків із режимами черги («Розумна», «По 1», «Разом») та групуванням серій збоїв, 8-етапним конвеєром встановлення, живим кольоровим терміналом, дошкою коментарів R1–R14 із творчим редактором-полотном, розумними таблицями, візуалізацією звукової хвилі з мітками часу, внутрішнім оглядом архівів, вкладкою «Огляд · Напрацювання колег» та спливним мобільним підтвердженням дій розширенням кнопки поверх ряду (#ut-mob-expand-confirm) замість утримання.",
+      "wijzigingen": [
+        "Міграція 0383_uitrol_recent_v3.sql (без жодної зміни вже встановленої 0382_uitrol_opmerkingen_v1.sql): реєструє прапорець uitrol-recent-v3 типово вимкненим (aan=false, standaard=false за VLAG-001, опис 231 символ ≤ 300), додає колонку rijke_staat jsonb до app.uitrol_opmerkingen і таблицю app.uitrol_verkennen_artefacten під примусовим FORCE ROW LEVEL SECURITY.",
+        "Ліниво завантажуваний технічний блок src/uitrol/recent-v3/UitrolRecentV3Blok.tsx (із uitrol-recent-v3-adapter.ts, uitrol-recent-v3-merk.tsx, uitrol-recent-v3-runtime.ts та uitrol-recent-v3.css), який у src/BeheerUitrolWeergave.tsx повністю замінює стару картку ut-recent-titel та малює всі емблеми брендів винятково через єдиний реєстр <Merk> (REESTR-LOGO-001).",
+        "Мобільне спливне розширення кнопок підтвердження (#ut-mob-expand-confirm) для всіх дій, що на комп’ютері потребували утримання 1,2 с: на сенсорних і малих екранах перший дотик відкриває фіксовану пігулку підтвердження поверх кнопки без жодного зсуву сусідніх елементів (0 px), із коротким таймером автоповернення (2,6 с), миттєвим скасуванням при дотику зовні та переходом у смарагдовий стан успіху («✓ Видалено» / «✓ Успішно») при повторному натисканні.",
+        "17 модульних перевірок у tests/eenheid/uitrol-recent-v3.test.ts, дворазова проба міграцій 0038 + 0382 + 0383 + rechten.sql на реальному PostgreSQL 18.6 та наскрізна перевірка у живому браузері Chromium на екранах 1440px (uk/nl, світла й темна теми) і 375px/360px (сенсорний мобільний режим)."
+      ],
+      "fixes": [
+        "Повністю замінено старий список «Останні розгортання» (ut-lijst ut-recent) на затверджений власником робочий простір випусків із підключенням до справжніх запусків, спроб, пропозицій, журналів встановлення та бази PostgreSQL.",
+        "Перероблено мобільне підтвердження для всіх кнопок із захистом від випадкового натискання: замість незручного утримання на малих екранах працює спливне розширення поверх кнопки з коротким таймером, скасуванням кліком зовні та чітким станом успіху без деформації сусідніх кнопок.",
+        "Додано збереження розширеного стану вкладень коментарів (таблиці, аудіохвилі, полотно анотацій, формули) у rijke_staat jsonb та збереження адаптацій артефактів колег у app.uitrol_verkennen_artefacten."
+      ],
+      "beperkingen": [
+        "Міграція 0383_uitrol_recent_v3.sql реєструє новий прапорець uitrol-recent-v3 типово вимкненим (aan=false, standaard=false за VLAG-001); новий блок активується одразу там, де вже увімкнено контур обговорення випусків, або керується через «Адміністрування → Прапорці функцій».",
+        "Агент не встановлює та не схвалює оновлення самостійно; встановлення на бойовий сервер виконує виключно власник ключем доступу через «Адміністрування → Оновлення»."
+      ],
+      "instructies": "Перевірте свіжу запасну копію на R:\\mijn-ruimte-reservekopie\\, встановіть випуск 20261212-125500 ключем доступу на сторінці «Адміністрування → Оновлення» та за потреби увімкніть прапорець uitrol-recent-v3 у «Адміністрування → Прапорці функцій»."
+    },
+    "nl": {
+      "titel": "UITROL-007 · Volledige vervanging van «Laatste uitrollen» met stappenband, creatieve chat en mobiele bevestiging",
+      "samenvatting": "Volledige tweetalige (uk/nl) vervanging van de oude lijst «Laatste uitrollen» op het tabblad «Overzicht» van «Beheer → Updates» boven op de actieve versie 20261212-082500: één werkruimte voor uitgaven met wachtrijmodi («Slim», «Per 1», «Tegelijk») en foutgroepering, 8-stappenband, live kleurterminal, besprekingsbord R1–R14 met creatieve werkveldeditor, slimme tabellen, audiogolfvorm met tijdmarkeringen, interne archiefverkenner, tabblad «Verkennen · Artefacten van collega’s» en zwevende mobiele uitklapbevestiging (#ut-mob-expand-confirm) in plaats van vasthouden.",
+      "wijzigingen": [
+        "Migratie 0383_uitrol_recent_v3.sql (zonder enige wijziging aan de reeds toegepaste 0382_uitrol_opmerkingen_v1.sql): registreert functievlag uitrol-recent-v3 standaard uit (aan=false, standaard=false conform VLAG-001, omschrijving 231 tekens ≤ 300), voegt rijke_staat jsonb toe aan app.uitrol_opmerkingen en maakt app.uitrol_verkennen_artefacten aan onder FORCE ROW LEVEL SECURITY.",
+        "Lui geladen technisch blok src/uitrol/recent-v3/UitrolRecentV3Blok.tsx (met uitrol-recent-v3-adapter.ts, uitrol-recent-v3-merk.tsx, uitrol-recent-v3-runtime.ts en uitrol-recent-v3.css) dat in src/BeheerUitrolWeergave.tsx de oude kaart ut-recent-titel vervangt en alle merklogo's uitsluitend via <Merk> tekent (REESTR-LOGO-001).",
+        "Zwevende mobiele uitklapbevestiging (#ut-mob-expand-confirm) voor alle knoppen die op desktop 1,2 s vasthouden vereisen: op aanraakschermen opent de eerste tik een vaste bevestigingspil boven de knop zonder verschuiving van buurknoppen (0 px), met korte terugkeertimer (2,6 s), directe annulering bij tikken erbuiten en smaragdgroene successtatus bij de tweede tik.",
+        "17 eenheidstests in tests/eenheid/uitrol-recent-v3.test.ts, tweevoudige migratieproef (0038 + 0382 + 0383 + rechten.sql) op echte PostgreSQL 18.6 en live Chromium-eind-tot-eindcontrole op 1440px (uk/nl, licht en donker) en 375px/360px (mobiel aanraakscherm)."
+      ],
+      "fixes": [
+        "De oude lijst «Laatste uitrollen» (ut-lijst ut-recent) volledig vervangen door de goedgekeurde uitrolwerkruimte gekoppeld aan echte serverruns, pogingen, voorstellen, logboeken en PostgreSQL.",
+        "Mobiele bevestiging herontworpen voor alle vasthoudknoppen: zwevende uitklapknop boven de rij met korte timer, direct sluiten bij klik erbuiten en duidelijke successtatus zonder buurknoppen te vervormen.",
+        "Opslag van rijke bijlagestaat (tabellen, audiogolfvorm, annotaties, formules) in rijke_staat jsonb en collega-artefacten in app.uitrol_verkennen_artefacten toegevoegd."
+      ],
+      "beperkingen": [
+        "Migratie 0383_uitrol_recent_v3.sql registreert functievlag uitrol-recent-v3 standaard UIT (aan=false, standaard=false conform VLAG-001).",
+        "De agent installeert of keurt niets zelf goed; installatie verloopt uitsluitend via de eigenaar met passkey op «Beheer → Updates»."
+      ],
+      "instructies": "Controleer eerst een recente back-up op R:\\mijn-ruimte-reservekopie\\, installeer uitgave 20261212-125500 met uw passkey op «Beheer → Updates» en schakel indien gewenst uitrol-recent-v3 in bij «Beheer → Functievlaggen»."
+    }
+  }
+}

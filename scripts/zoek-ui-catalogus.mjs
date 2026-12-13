@@ -120,7 +120,7 @@ export const PLEKKEN = [
   ['audit/', 'admin', 'audit', 'technisch'], ['integraties/', 'admin', 'directories', 'technisch'], ['merk/', 'admin', 'directories', 'technisch'],
   ['impersonatie/', 'admin', 'access', 'technisch'], ['ondersteuning/', 'admin', 'access', 'technisch'], ['beveiliging/', 'admin', 'access', 'technisch'],
   ['afstemming-vnext/', 'api', 'reconciliation', 'technisch'], ['AfstemmingWissel', 'api', 'reconciliation', 'technisch'], ['CanoniekImplementatieWaarheidMatrix', 'api', 'reconciliation', 'technisch'],
-  ['ApiPlatformWeergave', 'api', 'access', 'technisch'], ['KluisMeta', 'api', 'vault', 'technisch'],
+  ['ApiPlatformWeergave', 'api', 'access', 'technisch'], ['kluis/', 'api', 'vault', 'technisch'], ['KluisMeta', 'api', 'vault', 'technisch'],
   ['McpDienstWeergave', 'mcp', 'dashboard', 'technisch'], ['McpAppsWeergave', 'mcp', 'apps', 'technisch'], ['McpBackupsKaart', 'mcp', 'download', 'technisch'] /* alleen op download (McpDienstWeergave) */,
   ['McpServerBeheerKaart', 'mcp', 'dashboard', 'technisch'], ['McpHulpmiddelenPaneel', 'mcp', 'tools', 'technisch'], ['mcp-ui', 'mcp', 'dashboard', 'technisch'],
   ['ServerKoppelen', 'mcp', 'apps', 'technisch'] /* McpAppsWeergave → «Підключити цей сервер»; mcp/connect stuurt door naar agents */,

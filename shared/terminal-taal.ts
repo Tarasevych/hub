@@ -12,6 +12,8 @@
 //      Vrije tekst van derden (foutmeldingen van pakketten, stacktraces) blijft letterlijk: die vertalen zou de oorzaak verdoezelen.
 //   3. Onbekende eigen regels: alleen het voorvoegsel (LET OP/FOUT/stap) wordt vertaald, de rest blijft letterlijk.
 // Переклад лише при показі; оригінал завжди доступний («оригінал», копіювання, завантаження). Тести: tests/eenheid/terminal-taal.test.ts.
+import { INSTALLEER_KETEN_ONDERDELEN } from './uitrol-keten';
+
 type Uit = string | { uk: string; nl: string };
 type Patroon = [RegExp, (m: RegExpMatchArray) => Uit];
 const v = (m: RegExpMatchArray, i: number) => m[i] ?? '';
@@ -32,10 +34,15 @@ const STAPPEN: Record<string, string> = {
   'PostgreSQL-versie controleren': 'перевірка версії PostgreSQL', 'back-up van de database': 'резервна копія бази даних', databasemigraties: 'міграції бази даних',
   'overschakelen en de dienst herstarten': 'перемикання й перезапуск служби', gezondheidscontrole: 'перевірка роботи сайту', 'ontbrekende geheimen aanmaken': 'створення відсутніх секретів',
   'broncode kopiëren': 'копіювання коду', 'nieuwe migraties proberen op een kopie van het schema': 'проба нових міграцій на копії схеми',
+  'systeemdiensten bijwerken en afronden': 'оновлення системних служб і завершення',
   'npm ci': 'npm ci (встановлення залежностей)', 'npm run build': 'npm run build (збірка)',
 };
 /** Korte Oekraïense naam per installer-onderdeel (deploy/installeer-app.sh «stap: <id>»); de id blijft tussen haken staan. */
-const STAP_NAAM_UK: Record<string, string> = { proef: 'проба міграцій', kopie: 'копіювання коду', npm: 'залежності (npm ci)', bouwen: 'збірка', pgversie: 'версія PostgreSQL', backup: 'резервна копія бази', migraties: 'міграції бази', activeren: 'перемикання служби', gezondheid: 'перевірка роботи сайту', rook: 'димова перевірка', nabewaken: 'нагляд за випуском', gestopt: 'зупинено' };
+const STAP_NAAM_UK: Record<string, string> = {
+  ...Object.fromEntries(INSTALLEER_KETEN_ONDERDELEN.map((o) => [o.id, o.uk])),
+  proef: 'проба міграцій', npm: 'залежності (npm ci)', bouwen: 'збірка', pgversie: 'версія PostgreSQL', backup: 'резервна копія бази',
+  migraties: 'міграції бази', activeren: 'перемикання служби', rook: 'димова перевірка', nabewaken: 'нагляд за випуском', gestopt: 'зупинено',
+};
 const stapNaamUk = (id: string) => (STAP_NAAM_UK[id] ? `${STAP_NAAM_UK[id]} [${id}]` : id);
 const stapTekst = (t: string) => STAPPEN[t] ?? tweetaligeHelft(t, 'uk') ?? t.replace(/^rendercontrole: (.*)$/, 'перевірка відображення: $1').replace(/^nieuwe release (\S+) s onder toezicht$/, 'новий випуск $1 с під наглядом').replace(/^alleen modules$/, 'лише модулі');
 

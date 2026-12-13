@@ -83,7 +83,7 @@ export async function main(): Promise<number> {
   // — компактний контекст —
   const ctx = k.compacteContext(lees('AGENTS.md'), beleid, lock);
   check('компактний контекст містить версію правил, hash, базу і 8 compact-розділів (з BIJDRAGE-001 — §3а, з KLIMOP-001 — §3б)', ctx.includes(lock.hash) && ctx.includes(beleid.basis.bronCommit) && (ctx.match(/^## /gm) || []).length === 8);
-  check('компактний контекст ≤ maxBytes і збігається з закоміченим файлом', Buffer.byteLength(ctx) <= beleid.compactContext.maxBytes && lees(beleid.compactContext.bestand) === ctx);
+  check('компактний контекст ≤ maxBytes і збігається з закоміченим файлом', Buffer.byteLength(ctx) <= beleid.compactContext.maxBytes && k.normaliseer(lees(beleid.compactContext.bestand)) === k.normaliseer(ctx));
   check('компактний контекст чесно каже, що власник ще не підтвердив', ctx.includes('НЕ підтверджено власником'));
   check('AGENTS.md не містить розділу «Правило N» поза compact-блоками, що суперечить адаптерам', !/^## Правило \d/m.test(lees('AGENTS.md')));
 

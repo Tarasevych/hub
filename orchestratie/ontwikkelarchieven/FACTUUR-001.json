@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "taakId": "FACTUUR-001",
+  "opdracht": "Реалізація простих рахунків із картки клієнта CRM із повним циклом «CRM ↔ Пошта ↔ Сповіщення» за прапорцем eenvoudige-facturen-v1 та прозорим станом обробки ШІ в Пошті з діями виправлення й скасування. / Implementatie van eenvoudige facturen in het CRM-klantdossier met de volledige keten «CRM ↔ Post ↔ Meldingen» achter vlag eenvoudige-facturen-v1 en transparante AI-verwerking in Post met correctie en terugdraaien.",
+  "privacy": {
+    "geheimenUitgesloten": true
+  },
+  "tijdlijn": [
+    "Додано міграцію 0376_eenvoudige_facturen_v1.sql із типово вимкненим прапорцем eenvoudige-facturen-v1, таблицями app.crm_eenvoudige_facturen та app.mail_ai_verwerkingen під ENABLE/FORCE ROW LEVEL SECURITY і правами в migrations/rechten.sql.",
+    "Створено спільну модель shared/eenvoudige-factuur-model.ts із перевикористанням maakBegroting і leesHonderdsten із shared/klantrelatie-begroting.ts без дублювання формул.",
+    "Реалізовано бекенд backend/eenvoudige-facturen.ts, інтегрований у backend/index.ts, backend/klantrelatiebeheer-dossier.ts, backend/mail-bruggen.ts, backend/ai-vertaling-routes.ts і backend/ai-mail-assistent.ts.",
+    "Додано інтерфейс FactuurPaneel у CRM, блок рахунків у KlantDossier360, посилання на рахунок у MailDienstBruggen та інтерактивний бейдж AiVerwerkingBadge у AiVertalingBalk і ContextPaneel."
+  ],
+  "keuzes": [
+    "Усі обчислення сум, знижок та ПДВ делеговано maakBegroting і leesHonderdsten із shared/klantrelatie-begroting.ts.",
+    "Ізоляція даних забезпечена через inLade та FORCE ROW LEVEL SECURITY у межах (user_id, ruimte) без прямих запитів поза контекстом користувача.",
+    "Прозорість ШІ фіксує кожну операцію перекладу, резюме чи чернетки в app.mail_ai_verwerkingen зі збереженим оригіналом, дозволяючи виправляти або скасовувати обробку ШІ."
+  ],
+  "wijzigingen": [
+    "migrations/0376_eenvoudige_facturen_v1.sql",
+    "migrations/rechten.sql",
+    "shared/eenvoudige-factuur-model.ts",
+    "shared/vlaggen.ts",
+    "shared/ai-vertaling.ts",
+    "shared/beheer-journaal.ts",
+    "shared/melding-soorten.ts",
+    "shared/melding-link.ts",
+    "shared/meldingen-catalogus.ts",
+    "shared/zoek-ui-knoppen.generated.ts",
+    "backend/eenvoudige-facturen.ts",
+    "backend/index.ts",
+    "backend/klantrelatiebeheer-dossier.ts",
+    "backend/mail-bruggen.ts",
+    "backend/ai-vertaling-routes.ts",
+    "backend/ai-mail-assistent.ts",
+    "src/connector-activiteit.ts",
+    "src/klantrelatiebeheer/FactuurPaneel.tsx",
+    "src/klantrelatiebeheer/Klantrelatiebeheer.tsx",
+    "src/klantrelatiebeheer/KlantDossier360.tsx",
+    "src/klantrelatiebeheer/klantrelatiebeheer.css",
+    "src/mail/AiVerwerkingBadge.tsx",
+    "src/mail/AiVertalingBalk.tsx",
+    "src/mail/ContextPaneel.tsx",
+    "src/mail/MailDienstBruggen.tsx",
+    "src/mail/ai-vertaling-balk.css",
+    "tests/eenheid/factuur-001-crm-mail-keten.test.ts"
+  ],
+  "controles": [
+    "node scripts/eenheidstests.mjs factuur-001-crm-mail-keten (15/15)",
+    "node scripts/eenheidstests.mjs verrijk-mail-crm-dossier (16/16)",
+    "node scripts/eenheidstests.mjs migraties-terugdraaibaar-20261117 (81/81)",
+    "node scripts/eenheidstests.mjs ecosysteem-uri-en-koppelingen (18/18)",
+    "node scripts/meldingen-register-controle.mjs",
+    "node scripts/vlaggen-bestuur-controle.mjs",
+    "node scripts/klant-servergrens-controle.mjs",
+    "node scripts/plaatsing-controle.mjs",
+    "node scripts/hulp-vraagtekens-controle.mjs",
+    "npm run typecheck:server",
+    "npm run build"
+  ],
+  "bronnen": [
+    "shared/klantrelatie-begroting.ts",
+    "backend/klantrelatiebeheer-dossier.ts",
+    "backend/mail-bruggen.ts",
+    "backend/meldingen-ecosysteem.ts",
+    "src/mail/AiVertalingBalk.tsx",
+    "src/mail/ContextPaneel.tsx"
+  ],
+  "beperkingen": [
+    "У локальному середовищі тестування PostgreSQL відсутній (DATABASE_URL не задано), тому операції з БД перевірено через сумісний адаптер runInLade та перевірку міграції 0376 на зворотну сумісність."
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "migrations/0376_eenvoudige_facturen_v1.sql",
+      "uk": "Міграція додає нові таблиці з FORCE ROW LEVEL SECURITY і типово вимкнений прапорець eenvoudige-facturen-v1 без зміни наявних таблиць чи даних.",
+      "nl": "De migratie voegt nieuwe tabellen met FORCE ROW LEVEL SECURITY en standaard uitgeschakelde vlag eenvoudige-facturen-v1 toe zonder bestaande tabellen of gegevens te wijzigen."
+    },
+    {
+      "pad": "migrations/rechten.sql",
+      "uk": "Додано лише права доступу для нових таблиць app.crm_eenvoudige_facturen та app.mail_ai_verwerkingen ролям mijnruimte_app і mijnruimte_system.",
+      "nl": "Er zijn uitsluitend toegangsrechten voor de nieuwe tabellen app.crm_eenvoudige_facturen en app.mail_ai_verwerkingen aan mijnruimte_app en mijnruimte_system toegevoegd."
+    },
+    {
+      "pad": "backend/eenvoudige-facturen.ts",
+      "uk": "Новий серверний модуль використовує inLade, RBAC-перевірки та SCHRIJFWACHT, працює лише за активним прапорцем eenvoudige-facturen-v1 для рахунків CRM.",
+      "nl": "De nieuwe servermodule gebruikt inLade, RBAC-controles en SCHRIJFWACHT en opent factuuracties uitsluitend wanneer de vlag eenvoudige-facturen-v1 actief is."
+    },
+    {
+      "pad": "backend/index.ts",
+      "uk": "Зареєстровано маршрути простих рахунків і оброблювач прапорця eenvoudige-facturen-v1 без змін у наявних маршрутах безпеки.",
+      "nl": "Alleen de routes en de vlagresolver voor eenvoudige-facturen-v1 zijn geregistreerd zonder wijzigingen aan bestaande beveiligingsroutes."
+    },
+    {
+      "pad": "backend/klantrelatiebeheer-dossier.ts",
+      "uk": "Розширено 360°-досьє клієнта масивом рахунків за умови відкритого сховища ключів і активного прапорця, зберігаючи сумісність із наявними адаптерами.",
+      "nl": "Het 360°-klantdossier is uitgebreid met een factuuroverzicht bij ontgrendelde sleutelkluis en actieve vlag, met behoud van compatibiliteit met bestaande adapters."
+    },
+    {
+      "pad": "backend/mail-bruggen.ts",
+      "uk": "Список мостів листа доповнено пов’язаними рахунками з CRM у межах поточної Lade без витоку вмісту в сторонні служби.",
+      "nl": "De lijst van berichtbruggen is binnen de huidige Lade uitgebreid met gekoppelde CRM-facturen zonder inhoud naar andere diensten te lekken."
+    },
+    {
+      "pad": "backend/ai-vertaling-routes.ts",
+      "uk": "Після успішного ШІ-аналізу листа безпечно записується прозорий слід обробки без впливу на основну відповідь або приватність.",
+      "nl": "Na een geslaagde AI-analyse van een bericht wordt zonder onderbreking van het hoofdantwoord een transparante verwerkingsregistratie opgeslagen."
+    },
+    {
+      "pad": "backend/ai-mail-assistent.ts",
+      "uk": "Поштовий ШІ-помічник додатково фіксує факт обробки за наявності messageId без передачі чи зміни логіки ключів доступу.",
+      "nl": "De e-mail-AI-assistent registreert bij aanwezige messageId de verwerking zonder wijziging aan sleutelbeheer of promptbeveiliging."
+    },
+    {
+      "pad": "shared/vlaggen.ts",
+      "uk": "Зареєстровано опис і правила залежностей прапорця eenvoudige-facturen-v1 від klantrelatiebeheer-v1 відповідно до схеми VLAG-002.",
+      "nl": "De beschrijving en afhankelijkheidsregels van vlag eenvoudige-facturen-v1 op klantrelatiebeheer-v1 zijn geregistreerd volgens het VLAG-002-schema."
+    }
+  ]
+}

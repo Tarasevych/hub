@@ -1391,6 +1391,17 @@ export async function haalGithubReleaseOp(invoer: {
     }
 
     await rename(tmpPad, pakketPad(voorstelId));
+    await import('./uitrol-selectief-terugdraaien').then((m) => m.releaseWijzigingVastleggen({
+      versie,
+      voorstelId,
+      commitSha: commit || undefined,
+      herkomstKanaal: 'github',
+      auteur: String(vc.meta.auteur || grant.label || ''),
+      agent: String(vc.meta.agent || ''),
+      samenvattingUk: beschrijving,
+      samenvattingNl: beschrijving,
+      status: 'wacht',
+    })).catch(() => undefined);
     actiefItem.voorstelId = voorstelId;
     actiefItem.fase = 'klaar';
     if (agentGrant) await verbruiktGrantEenheid(agentGrant.id);
@@ -1643,9 +1654,10 @@ export async function verwerkGithubUitrolWebhook(invoer: {
   }
 
   if (matchedInst.webhook_auto_ophalen !== true) {
+    // UITROL-005 (А5): коли автозавантаження вимкнене, не ставимо status='ontvangen', щоб не з'являвся 30-хв фантом «Завантаження з GitHub…».
     await sys().query(
-      `INSERT INTO app.uitrol_github_ontvangen (user_id, ruimte, bron, repo, tag, release_id, status, samenvatting_uk, samenvatting_nl)
-       VALUES ($1, 'technisch', 'webhook', $2, $3, $4, 'ontvangen', $5, $6)`,
+      `INSERT INTO app.uitrol_github_ontvangen (user_id, ruimte, bron, repo, tag, release_id, status, fout_code, samenvatting_uk, samenvatting_nl)
+       VALUES ($1, 'technisch', 'webhook', $2, $3, $4, 'overgeslagen', 'WEBHOOK_AUTO_OPHALEN_UIT', $5, $6)`,
       [
         eigenaarId,
         repoFull || String(matchedInst.repo),

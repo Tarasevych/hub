@@ -128,7 +128,7 @@ export async function woningMaken(userId: string, naam: string, tijdzone = 'Euro
     if (n >= MAX_WONINGEN) return { fout: 'TE_VEEL_WONINGEN' };
     const { rows } = await q(`INSERT INTO app.huis_woningen (user_id, naam, tijdzone, taal) VALUES ($1,$2,$3,$4) RETURNING *`, [userId, schoon, tijdzone, taal]);
     await q(`INSERT INTO app.huis_leden (woning_id, user_id, rol) VALUES ($1,$2,'eigenaar')`, [rows[0].id, userId]);
-    await gebeurtenis(q, String(rows[0].id), { soort: 'woning', bericht: `Woning «${schoon}» aangemaakt` });
+    await gebeurtenis(q, String(rows[0].id), { soort: 'woning', bericht: taal === 'nl' ? `Woning «${schoon}» aangemaakt` : `Оселю «${schoon}» створено / Woning «${schoon}» aangemaakt` });
     return woningUit({ ...rows[0], rol: 'eigenaar' }, userId);
   });
 }

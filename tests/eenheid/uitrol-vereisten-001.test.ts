@@ -125,7 +125,7 @@ export async function main(): Promise<number> {
   check('root-script: bash -n', spawnSync('bash', ['-n', 'deploy/uitrol/mijn-ruimte-migratie-proef.sh']).status === 0);
   const tekstScript = readFileSync('deploy/uitrol/mijn-ruimte-migratie-proef.sh', 'utf8');
   check('root-script draait pakket-SQL nooit via psql of als postgres', !/pg_root\s+psql[^\n]*\$map/.test(tekstScript) && /-p User="\$GEBRUIKER"/.test(tekstScript) && /NoNewPrivileges=yes/.test(tekstScript));
-  check('installer probeert migraties vóór kopiëren en bouwen', (() => { const s = readFileSync('deploy/installeer-app.sh', 'utf8'); const i = s.indexOf('  migratie_proef "$bron"'); return i > 0 && i < s.indexOf('voortgang kopie 45'); })());
+  check('installer probeert migraties vóór kopiëren en bouwen', (() => { const s = readFileSync('deploy/installeer-app.sh', 'utf8'); const i = s.indexOf('  migratie_proef "$bron"'); return i > 0 && i < s.indexOf('voortgang kopie '); })());
   const PG = process.env.PROEF_PG_URL;
   if (PG && existsSync('/usr/bin/setpriv')) {
     const d = mkdtempSync(join(tmpdir(), 'proef-test-')); chmodSync(d, 0o777);

@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "taakId": "UITROL-008",
+  "datum": "2026-12-12",
+  "taal": "uk",
+  "titel": {
+    "uk": "UITROL-008 · Повне усунення мовних прогалин, гальмування, тісної верстки 606 пкс та імітацій у робочому просторі «Останні розгортання»",
+    "nl": "UITROL-008 · Volledig herstel van taalhiaten, vertraging, 606px-indeling en simulaties in de werkruimte «Laatste uitrollen»"
+  },
+  "opdracht": "Усунути всі зауваження власника щодо живого блоку «Останні розгортання» (UitrolRecentV3Blok) та еталонного макета uitrol-recent-prototype.html поверх живої основи 20261212-125500: забезпечити 100% двомовність uk/nl (0 неперекладених кириличних рядків у nl включно з оглядачами медіа/архівів/вкладень і вікном планування з власним календарем і 24-годинною сіткою часу та необрізаною кнопкою «✓ Застосувати / ✓ Instellen», а також український переклад рядків [installeer] із перемикачем «Оригінал»), прибрати гальмування живого сайту від зайвих перемальовувань MutationObserver і фонового опитування, ізолювати глобальні правила primitieven.css і прибрати горизонтальне вилазіння у двоколонковій сітці (606 пкс поруч із бічною панеллю 320 пкс) та на мобільному 360 пкс, додати офіційні емблеми месенджерів (Telegram, WhatsApp, Slack, Microsoft Teams) через <Merk>, замінити всі демонстраційні профілі й дії на справжні облікові записи та серверні маршрути й заморожувати спливні сповіщення при наведенні курсора понад 4 с.",
+  "agent": "antigravity",
+  "model": "Claude Sonnet 5 (Середній / Medium) · Gemini 4 Hydrogen (Thinking effort: Medium / High / Extra High) · Gemini 4 Neon (Thinking effort: Medium / High / Extra High) · Orchestrator Carbon · Gemini 4 Carbon (High)",
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "У коді, тестах і макеті немає жодних справжніх ключів, маркерів доступу чи паролів; завантаження архівів працює через короткоживучі одноразові підписані серверні посилання."
+  },
+  "basis": {
+    "versie": "20261212-125500",
+    "bronCommit": "9264d2f251c8525675f7a36e555805c766664fa4"
+  },
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "fix/uitrol-008-recent-v3-volledig-20261212-171000",
+    "basisTak": "9264d2f251c8525675f7a36e555805c766664fa4",
+    "basisCommit": "9264d2f251c8525675f7a36e555805c766664fa4",
+    "basisVersie": "20261212-125500",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "живий сайт, зауваження власника та кодова база",
+      "omschrijving": "Звірка живої основи https://hub.tarasevych.com/api/version (20261212-125500 @ 9264d2f251c8525675f7a36e555805c766664fa4), усі прямі коментарі власника до uitrol-recent-prototype.html та живої сторінки «Адміністрування → Оновлення», аудит src/uitrol/recent-v3/*, src/ontwerp/primitieven.css, src/merk/Merk.tsx, shared/terminal-kleur.ts, backend/uitrol-github.ts та backend/uitrol-opmerkingen.ts.",
+      "bewijzen": [
+        "AGENTS.md",
+        "orchestratie/geinstalleerd.json",
+        "src/BeheerUitrolWeergave.tsx",
+        "src/uitrol/SelectiefTerugdraaien.tsx",
+        "src/uitrol/recent-v3/UitrolRecentV3Blok.tsx",
+        "src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts",
+        "src/uitrol/recent-v3/uitrol-recent-v3-adapter.ts",
+        "src/uitrol/recent-v3/uitrol-recent-v3-merk.tsx",
+        "src/uitrol/recent-v3/uitrol-recent-v3.css",
+        "backend/uitrol-github.ts",
+        "backend/uitrol-opmerkingen.ts",
+        "backend/uitrol-goedkeuring.ts"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-12T14:25:00Z",
+      "gebeurtenis": "Звірено живу основу 20261212-125500 @ 9264d2f251c8525675f7a36e555805c766664fa4 та локалізовано всі першопричини зауважень власника: мовні прогалини nl у модальних оглядачах медіа/архівів/вкладень і системних полях дати/часу, зайве спостереження style у MutationObserver і повторне переписування DOM під час 25-секундного опитування, конфлікт із глобальним primitieven.css (min-height: 44px і подвійні стрілки summary::after) у колонці 606 пкс та імітовані профілі й дії у живому режимі."
+    },
+    {
+      "tijd": "2026-12-12T15:10:00Z",
+      "gebeurtenis": "Реалізовано серверні доповнення без зміни вже встановлених міграцій 0382 і 0383: справжнє видалення серверного архіву запуску (POST /api/owner/uitrol/pakket/:runId/verwijderen), збереження власного напрацювання в каталозі «Огляд» (POST /api/owner/uitrol/opmerkingen/verkennen-opslaan із записом аудиту owner.uitrol.verkennen.opslaan), очищення стартового каталогу від вигаданих імен і передавання попередніх версій у вибіркове відкочування SelectiefTerugdraaien."
+    },
+    {
+      "tijd": "2026-12-12T15:40:00Z",
+      "gebeurtenis": "Повністю оновлено uitrol-recent-v3-runtime.ts, uitrol-recent-v3-adapter.ts, uitrol-recent-v3-merk.tsx, uitrol-recent-v3.css та UitrolRecentV3Blok.tsx: додано власний двомовний календар і 24-годинний вибір часу з необрізаною кнопкою «✓ Застосувати / ✓ Instellen», 100% переклад усіх оглядачів вкладень і рядків збоїв у nl, переклад журналу [installeer] українською з перемикачем «Оригінал», офіційні логотипи Telegram/WhatsApp/Slack/Microsoft Teams через <Merk>, контейнерні правила @container ut-v3 (max-width: 780px), справжні облікові записи сайту й агентів, заморожування спливних вікон при наведенні понад 4 с та єдиний канонічний центр сповіщень."
+    },
+    {
+      "tijd": "2026-12-12T16:12:00Z",
+      "gebeurtenis": "Синхронізовано uitrol-recent-prototype.html із канонічним рушієм, пройдено 24/24 модульних перевірок uitrol-recent-v3, усі суміжні набори тестів, typecheck:server, виробниче збирання npm run build та повну наскрізну перевірку у живому браузері Chromium (0 кириличних прогалин у nl в усіх вікнах, 0 пкс переповнення у колонці 606 пкс і на мобільному 360 пкс, 0 зайвих перемальовувань при мутаціях style)."
+    }
+  ],
+  "keuzes": [
+    {
+      "vraag": "Як повністю усунути системну українську локаль та обрізання кнопки у вікні «Запланувати надсилання / Verzending plannen»?",
+      "keuze": "Нативні браузерні поля <input type=\"date\"> та <input type=\"time\">, які підтягували мову операційної системи й обрізали системну кнопку за межами вікна, замінено власним двомовним (uk/nl) інтерактивним календарем і 24-годинною сіткою вибору годин і хвилин із явною кнопкою «✓ Застосувати / ✓ Instellen» всередині картки та динамічним утриманням вікна в межах видимої висоти екрана.",
+      "reden": "Гарантує миттєве перемикання мови за вибором на сайті незалежно від локалі ОС і повну видимість усіх кнопок без жодного обрізання."
+    },
+    {
+      "vraag": "Як прибрати гальмування сторінки «Адміністрування → Оновлення» та вилазіння блоку у двоколонковому макеті поруч із бічною панеллю?",
+      "keuze": "У UitrolRecentV3Blok вимкнено спостереження атрибута style у MutationObserver, додано ранній вихід у syncTheme при незмінній темі та відбиток serverItemsFingerprint для пропускання повторного переписування списку під час фонового опитування, а в uitrol-recent-v3.css застосовано @container ut-v3 (max-width: 780px) та ізоляцію глобальних правил primitieven.css (min-height: 0 і приховування дубльованих стрілок details > summary::after).",
+      "reden": "Зводить зайві перемальовування DOM у спокої до нуля й забезпечує ідеальне вписування у колонку ~606 пкс та мобільний екран 360 пкс (0 пкс горизонтального переповнення)."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/uitrol-github.ts, backend/uitrol-opmerkingen.ts, backend/uitrol-goedkeuring.ts, shared/beheer-journaal.ts",
+      "omschrijving": "Додано маршрут справжнього видалення серверного архіву запуску, збереження власного напрацювання в каталозі «Огляд» із записом аудиту owner.uitrol.verkennen.opslaan та очищено стартовий каталог від демонстраційних імен."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts",
+      "omschrijving": "100% двомовність uk/nl усіх оглядачів вкладень (YouTube, аудіо .amr, архів .tar.gz, поштове вкладення), власний календар і 24-годинний вибір часу у вікні планування, перемикач «Оригінал» у терміналі, офіційні логотипи месенджерів, робота лише з реальними обліковими записами у живому режимі та заморожування спливних сповіщень під курсором."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/uitrol/recent-v3/uitrol-recent-v3-adapter.ts, src/uitrol/recent-v3/uitrol-recent-v3-merk.tsx",
+      "omschrijving": "Двомовне форматування статусів і журналів через vertaalRegel + regelTags, побудова списку реальних учасників і підключених ШІ-агентів bouwReeleDeelnemers та попереднє завантаження всіх офіційних емблем <Merk> включно з Telegram, WhatsApp, Slack і Microsoft Teams."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/uitrol/recent-v3/uitrol-recent-v3.css",
+      "omschrijving": "Повна ізоляція глобальних правил primitieven.css (min-height, summary::after, badge, footer), контейнерна адаптація @container ut-v3 (max-width: 780px) для колонки 606 пкс і мобільного 360 пкс, приховування дубльованого дзвіночка в живому хабі та стилі двомовного календаря планування."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/uitrol/recent-v3/UitrolRecentV3Blok.tsx, src/BeheerUitrolWeergave.tsx, src/uitrol/SelectiefTerugdraaien.tsx, shared/zoek-ui-knoppen.generated.ts",
+      "omschrijving": "Підключення реального 2-крокового підписаного завантаження .tar.gz з перевіркою SHA-256, вибіркового відкочування з передаванням версії, видалення серверного архіву, переходу до «Потік і докази», збереження в «Огляд», синхронізації з канонічним центром сповіщень, дедуплікації опитування serverItemsFingerprint та утримання .ut-notice при наведенні."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "tests/eenheid/uitrol-recent-v3.test.ts",
+      "omschrijving": "Розширено набір модульних випробувань до 24 перевірок усіх вимог UITROL-008 (двомовність nl без кирилиці, переклад [installeer] + Оригінал, календар планування, логотипи месенджерів <Merk>, ізоляція CSS, відсутність вигаданих профілів і захист від зайвих перемальовувань)."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs uitrol-recent-v3 && uitrol-opmerkingen-r7-r14 && terminal-kleur && pakket-geheimen && vlag-001-pakket && uitrol-003 && uitrol-004 && uitrol-005-b4/b6/v2 && migraties-terugdraaibaar-20261117",
+      "uitkomst": "Пройдено 24/24 (uitrol-recent-v3), 18/18 (uitrol-opmerkingen-r7-r14), 18/18 (terminal-kleur), 146/146 (pakket-geheimen), 11/11 (vlag-001-pakket) та всі суміжні перевірки."
+    },
+    {
+      "opdracht": "npm run typecheck:server && NODE_ENV=production npm run build",
+      "uitkomst": "Пройдено з кодом виходу 0, 0 попереджень компіляції, усі реєстри дій і контрасту чисті (29 технічних і 901 публічний пакунок)."
+    },
+    {
+      "opdracht": "Наскрізна перевірка у живому браузері Chromium (verify-uitrol-008-e2e.mjs): макет uitrol-recent-prototype.html + живий AdminUitrolView + UitrolRecentV3Blok у двоколонковій сітці (614 пкс + 320 пкс, uk і nl, світла й темна теми) та на мобільному сенсорному екрані 360×800",
+      "uitkomst": "0 неперекладених кириличних рядків у nl в усіх оглядачах медіа/архівів/пошти, вікні планування й експорті месенджерів; кнопка «✓ Instellen» і календар повністю в межах вікна й екрана; 4,2 с утримання спливного сповіщення при наведенні (зсув ≤ 1 пкс); 0 пкс горизонтального переповнення у колонці 614 пкс і на мобільному 360 пкс; 0 зайвих перемальовувань при мутаціях style; підтверджено мобільне спливне розширення #ut-mob-expand-confirm."
+    }
+  ],
+  "beperkingen": [
+    "Вже встановлені міграції 0382_uitrol_opmerkingen_v1.sql та 0383_uitrol_recent_v3.sql залишено повністю без змін; оновлення працює під чинним прапорцем uitrol-recent-v3.",
+    "Агент не встановлює та не схвалює оновлення самостійно; встановлення на бойовий сервер виконує виключно власник ключем доступу через «Адміністрування → Оновлення» після перевірки свіжої запасної копії на R:\\."
+  ],
+  "risicoUitleg": []
+}

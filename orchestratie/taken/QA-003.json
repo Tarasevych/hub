@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "QA-003",
+  "agent": "antigravity",
+  "tak": "fix/qa-003-20261213-092000",
+  "basisCommit": "97fd872d5428a6bec640b8687da8137cf46a3de9",
+  "basisVersie": "20261212-232500",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-13T06:50:00.000Z",
+  "bijgewerkt": "2026-12-13T08:16:00.000Z",
+  "omschrijving": "QA-003: усунення всіх дефектів R12–R25 за звітами Циклів №4–6 автоматичного QA-нагляду (доступ до /proc/meminfo та перевірка пам'яті сервера, вимкнення стороннього скрипту Cloudflare що порушував CSP, синхронізація гілок і geinstalleerd.json, єдиний заголовок h1 на crm та ai, мовний закон на api та huis, зображення аватарів GitHub у CSP, типова адреса дверей MCP, локалізація та збереження стану редактора сайту, узгоджені підказки на ai, атрибути id/name полів форм і перекладені стани на github, ai та mail, повторне опитування verb-oauth та усунення хибних конфліктів сховища секретів)",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

@@ -7,7 +7,7 @@
 // Passkeys zelf beheer je in Instellingen → «Способи входу». De browser maakt alleen de WebAuthn-assertie; server en root controleren alles opnieuw.
 import ProblemenSamenvatting from './uitrol/ProblemenSamenvatting';
 import { Deelnemers } from './uitrol/UitgaveBeschrijving';
-import { useUitrolV2 } from './uitrol/uitrol-vlag';
+import { useUitrolOpmerkingen, useUitrolRecentV3, useUitrolV2 } from './uitrol/uitrol-vlag';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './platform/client';
 import { Bot, FolderArchive, PackageCheck, RefreshCw, Fingerprint, UserCheck, UserRound, X } from 'lucide-react';
@@ -38,8 +38,10 @@ const TelegramArchief = lazyTech(() => import('./uitrol/TelegramArchief'));
 const SleutelsDrieFactoren = lazyTech(() => import('./uitrol/SleutelsDrieFactoren'));
 const SelectiefTerugdraaien = lazyTech(() => import('./uitrol/SelectiefTerugdraaien'));
 const VerdeeldeOpslagPaneel = lazyTech(() => import('./uitrol/VerdeeldeOpslagPaneel'));
+const UitrolRecentV3Blok = lazyTech(() => import('./uitrol/recent-v3/UitrolRecentV3Blok'));
 import { foutTekst, isHerstart } from './uitrol/fouten';
 import { telPoging, wisPoging } from '../shared/foutuitleg';
+import { leesActiefUitrolFeit, onthoudActieveUitrolFeit } from './platform/uitrol-feit';
 import { datum, methodeTekst, runDuur, staatTekst, tr, type Flow, type Grant, type Keuze, type Lang, type LopendeInstallatie, type Overzicht, type Run, type RunsAntwoord, type Voorstel } from './uitrol/types';
 import { etappeTekst, pogingActie, pogingOorzaak } from '../shared/uitrol-pogingen';
 import { AlertTriangle, PlayCircle, RotateCcw } from 'lucide-react';
@@ -71,17 +73,25 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
   const [openRun, setOpenRun] = useState('');
   const [logRun, setLogRun] = useState('');
   const [stroomVersie, setStroomVersie] = useState('');
+  const [selectiefVersie, setSelectiefVersie] = useState('');
+  const [noticeHover, setNoticeHover] = useState(false);
   const [recent, setRecent] = useState<Run[]>([]);
   // Pogingen die niet tot een installatie kwamen (migratie 0081). Ze staan NIET in app.uitrol_runs: een afbreking in de browser
   // (leesfout van de schijf, netwerk weg, tabblad gesloten) heeft nooit een run op de server gestart. Zonder deze lijst bleef
   // zo'n poging volledig onzichtbaar en leek alleen de geslaagde tweede poging ooit te hebben bestaan.
   const [pogingen, setPogingen] = useState<PogingUit[]>([]);
   const lopendeRun = useRef('');
+  const ladenSeq = useRef(0);
+  const recentSeq = useRef(0);
   const [flow, setFlow] = useState<Flow>({ fase: 'leeg', versie: '', detail: '' });
   const [nieuwId, setNieuwId] = useState('');
   const [tgBlokkade, setTgBlokkade] = useState<{ geblokkeerd: boolean; huidigeVersie?: string; huidigeRunId?: string; klaar?: boolean } | null>(null);
+  const [actieveRun, setActieveRun] = useState<Run | null>(null);
+  const [herstartGaande, setHerstartGaande] = useState(false);
   const kanPasskey = passkeyMogelijk();
   const v2 = useUitrolV2() === true;
+  const opmerkingenAan = useUitrolOpmerkingen();
+  const recentV3Aan = useUitrolRecentV3() || opmerkingenAan;
 
   const tgStandLaden = useCallback(async () => {
     try {
@@ -90,48 +100,83 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     } catch { /* опційно */ }
   }, [context]);
 
+  const actiefGoedgekeurd = !!data?.voorstellen.some((v) => v.status === 'goedgekeurd');
+  const heeftLopendeRun = recent.some((r) => r.staat === 'bezig') || actieveRun?.staat === 'bezig';
+
   const laden = useCallback(async (forceerSync = false) => {
+    const seq = ++ladenSeq.current;
     try {
       const ov = (await neemVoorgeladenOverzicht(context, forceerSync)).data as Overzicht;
+      if (seq !== ladenSeq.current) return;
       setData(ov);
       wisPoging('admin|POST /api/owner/uitrol/overzicht');
+      setHerstartGaande(false);
       setNotice((n) => (n?.herstart ? null : n));
       // Стан Telegram-архіву потрібен лише коли є очікуючі пакети для перевірки блокування схвалення (або на вкладці Налаштування).
       if (ov.voorstellen.some((v) => v.status === 'wacht-op-goedkeuring')) void tgStandLaden();
     }
-    catch (c) { const code = foutCode(c); setNotice({ ok: false, text: foutTekst(lang, code, feitenVan(c, code, 'POST /api/owner/uitrol/overzicht')), herstart: isHerstart(code) }); }
-  }, [context, lang, tgStandLaden]);
-  const actiefGoedgekeurd = !!data?.voorstellen.some((v) => v.status === 'goedgekeurd');
-  useEffect(() => { void laden(); const t = window.setInterval(() => { if (!document.hidden) void laden(); }, notice?.herstart ? 3000 : actiefGoedgekeurd ? 4000 : 25000); return () => window.clearInterval(t); }, [laden, actiefGoedgekeurd, notice?.herstart]);
+    catch (c) {
+      if (seq !== ladenSeq.current) return;
+      const code = foutCode(c);
+      const herstart = isHerstart(code);
+      if (herstart && (heeftLopendeRun || actiefGoedgekeurd || leesActiefUitrolFeit()?.actief)) {
+        setHerstartGaande(true);
+        return;
+      }
+      setHerstartGaande(false);
+      setNotice({ ok: false, text: foutTekst(lang, code, feitenVan(c, code, 'POST /api/owner/uitrol/overzicht')), herstart });
+    }
+  }, [context, lang, tgStandLaden, heeftLopendeRun, actiefGoedgekeurd]);
+  useEffect(() => {
+    void laden();
+    const opZicht = () => { if (document.visibilityState === 'visible') { void laden(true); } };
+    document.addEventListener('visibilitychange', opZicht);
+    const t = window.setInterval(() => { if (!document.hidden) void laden(); }, notice?.herstart || herstartGaande ? 3000 : actiefGoedgekeurd ? 4000 : 25000);
+    return () => { document.removeEventListener('visibilitychange', opZicht); window.clearInterval(t); };
+  }, [laden, actiefGoedgekeurd, notice?.herstart, herstartGaande]);
 
-  // Een succesmelding verdwijnt na 12 s; een herstartmelding (502) ook zodra de volgende poging slaagt (zie laden()).
-  useEffect(() => { if (!notice?.ok) return; const t = window.setTimeout(() => setNotice(null), 12000); return () => window.clearTimeout(t); }, [notice]);
+  // Een succesmelding verdwijnt na 12 s (gepauzeerd zolang de cursor of focus op .ut-notice staat); een herstartmelding (502) zodra de volgende poging slaagt.
+  useEffect(() => {
+    if (!notice?.ok || noticeHover) return undefined;
+    const t = window.setTimeout(() => setNotice(null), 12000);
+    return () => window.clearTimeout(t);
+  }, [notice, noticeHover]);
 
   const recenteLaden = useCallback(async (aantal = 5) => {
+    const seq = ++recentSeq.current;
     await Promise.all([
       neemVoorgeladenRuns(context, aantal)
-        .then((r) => setRecent((r.data as RunsAntwoord).runs))
+        .then((r) => { if (seq === recentSeq.current) setRecent((r.data as RunsAntwoord).runs); })
         .catch(() => undefined),
       neemVoorgeladenPogingen(context, Math.max(5, aantal))
-        .then((r) => setPogingen((r.data as PogingenAntwoord).pogingen))
+        .then((r) => { if (seq === recentSeq.current) setPogingen((r.data as PogingenAntwoord).pogingen); })
         .catch(() => undefined),
     ]);
   }, [context]);
-  const heeftLopendeRun = recent.some((r) => r.staat === 'bezig');
   useEffect(() => {
     const aantal = tab === 'log' ? 50 : 5;
     void recenteLaden(aantal);
+    const opZicht = () => { if (document.visibilityState === 'visible') void recenteLaden(aantal); };
+    document.addEventListener('visibilitychange', opZicht);
     const ms = heeftLopendeRun || actiefGoedgekeurd ? 5000 : 30000;
     const t = window.setInterval(() => { if (!document.hidden) void recenteLaden(aantal); }, ms);
-    return () => window.clearInterval(t);
+    return () => { document.removeEventListener('visibilitychange', opZicht); window.clearInterval(t); };
   }, [recenteLaden, tab, heeftLopendeRun, actiefGoedgekeurd]);
 
   const doe = useCallback(async (sleutel: string, run: () => Promise<string | void>) => {
     setBusy(sleutel); setNotice(null); setHerhaal(null); wisUitrolVoorlaad();
-    try { const ok = await run(); wisPoging(`admin|${sleutel}`); if (ok) setNotice({ ok: true, text: ok }); await laden(); }
-    catch (c) { const code = foutCode(c); setNotice({ ok: false, text: foutTekst(lang, code, feitenVan(c, code, sleutel)), herstart: isHerstart(code) }); }
+    try { const ok = await run(); wisPoging(`admin|${sleutel}`); if (ok) setNotice({ ok: true, text: ok }); await laden(true); }
+    catch (c) {
+      const code = foutCode(c);
+      const herstart = isHerstart(code);
+      if (herstart && (heeftLopendeRun || actiefGoedgekeurd || leesActiefUitrolFeit()?.actief)) {
+        setHerstartGaande(true);
+      } else {
+        setNotice({ ok: false, text: foutTekst(lang, code, feitenVan(c, code, sleutel)), herstart });
+      }
+    }
     finally { setBusy(''); }
-  }, [laden, lang]);
+  }, [laden, lang, heeftLopendeRun, actiefGoedgekeurd]);
 
   const metPasskey = async <T,>(maak: () => Promise<T>, vervolg: (r: T) => Promise<string | void>) => {
     try { return await vervolg(await maak()); }
@@ -185,7 +230,15 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     window.setTimeout(() => { const el = document.getElementById('ut-voorb-titel'); el?.scrollIntoView({ behavior: 'smooth', block: 'start' }); (el?.closest('[data-ut-voorbereiders]') as HTMLElement | null)?.focus({ preventScroll: true }); }, 80);
   }, []);
   const naarLive = useCallback(() => { document.getElementById('ut-live-titel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, []);
-  const onRunVerandert = useCallback((r: Run | null) => { lopendeRun.current = r?.id || ''; }, []);
+  const onRunVerandert = useCallback((r: Run | null) => {
+    lopendeRun.current = r?.id || '';
+    setActieveRun(r);
+    onthoudActieveUitrolFeit(r);
+    if (typeof window !== 'undefined') {
+      if (r?.staat === 'bezig') window.dispatchEvent(new CustomEvent('mijn-ruimte:uitrol-bezig', { detail: { versie: r.versie, pct: r.pct } }));
+      else if (r?.staat === 'klaar') window.dispatchEvent(new CustomEvent('mijn-ruimte:uitrol-klaar', { detail: { versie: r.versie } }));
+    }
+  }, []);
 
   // Beide useMemo's staan vóór de vroege return hieronder: hooks mogen nooit achter een conditionele return komen.
   // UITROL-002: wat er nu loopt of op root wacht (voor de wizard en de goedkeurkaart: één installatie tegelijk).
@@ -262,12 +315,12 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
 
   return <div className='admin-uitrol ut-root' data-admin-uitrol data-ut-tab={tab}>
     <header className='ut-hoofd'>
-      <div><h1><PackageCheck aria-hidden='true' /> {tr(lang, 'Оновлення сервера', 'Serverupdates')}</h1>
-        <p>{tr(lang, 'Завантажте архів випуску (.tar.gz) — навіть з телефона, схваліть ключ доступу і дивіться установку крок за кроком у реальному часі. Кожен запуск зберігається в історії з повним журналом.', 'Upload een release-archief (.tar.gz) — ook vanaf uw telefoon, keur goed met uw passkey en volg de installatie stap voor stap in real time. Elke run blijft met volledig logboek in de geschiedenis.')}</p></div>
+      <div><h2 className='ut-hoofd-titel'><PackageCheck aria-hidden='true' /> {tr(lang, 'Оновлення сервера', 'Serverupdates')}</h2>
+        <p>{tr(lang, 'Завантажте архів випуску (.tar.gz) — навіть з телефона, схваліть ключем доступу і стежте за встановленням крок за кроком у реальному часі. Кожен запуск зберігається в історії з повним журналом.', 'Upload een release-archief (.tar.gz) — ook vanaf uw telefoon, keur goed met uw passkey en volg de installatie stap voor stap in real time. Elke run blijft met volledig logboek in de geschiedenis.')}</p></div>
       <button type='button' className='ut-knop' onClick={() => { void laden(true); void recenteLaden(tab === 'log' ? 50 : 5); }}><RefreshCw aria-hidden='true' />{tr(lang, 'Оновити', 'Vernieuwen')}</button>
     </header>
 
-    {(notice || herhaal) && <div className='ut-melding' role='status'>
+    {(notice || herhaal) && <div className='ut-melding' role='status' onMouseEnter={() => setNoticeHover(true)} onMouseLeave={() => setNoticeHover(false)} onFocus={() => setNoticeHover(true)} onBlur={() => setNoticeHover(false)}>
       {notice && <p className='ut-notice' data-ok={notice.ok} data-herstart={notice.herstart || undefined}><span>{notice.text}</span><button type='button' className='ut-notice-x' aria-label={tr(lang, 'Закрити повідомлення', 'Melding sluiten')} onClick={() => setNotice(null)}><X aria-hidden='true' /></button></p>}
       {herhaal && <button type='button' className='ut-knop ut-knop-primair' disabled={!!busy} onClick={() => { const run = herhaal; void doe('herhaal', run); }}><Fingerprint aria-hidden='true' />{tr(lang, 'Підтвердити ключем доступу ще раз', 'Passkey opnieuw bevestigen')}</button>}
     </div>}
@@ -312,39 +365,69 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
             </section>
           )}
           {/* Eerst de handeling (uploaden); daarna de levende kaart en de goedkeuring, die alleen iets tonen als er echt iets loopt of wacht. */}
-          <Upload hervatVerzoek={hervatVerzoek} andereInstallatie={lopendeInstallatie} lang={lang} context={context} data={data} busy={busy} klaar={klaar} kanPasskey={kanPasskey} doe={doe} laden={laden} goedkeurenId={goedkeurenId} onFlow={setFlow} onNieuwId={setNieuwId} naarLive={naarLive} />
+          <Upload hervatVerzoek={hervatVerzoek} andereInstallatie={lopendeInstallatie} actieveRunPct={actieveRun?.staat === 'bezig' ? actieveRun.pct : undefined} tgGeblokkeerd={Boolean(tgBlokkade?.geblokkeerd)} lang={lang} context={context} data={data} busy={busy} klaar={klaar} kanPasskey={kanPasskey} doe={doe} laden={laden} goedkeurenId={goedkeurenId} onFlow={setFlow} onNieuwId={setNieuwId} naarLive={naarLive} />
           <LiveKaart actiefTab={tab === 'overzicht'} lang={lang} context={context} wachtendOpGoedkeuring={wachtend} goedgekeurd={goedgekeurd} openLog={openLog} openDiagnose={() => setTab('diagnose')} onRunVerandert={onRunVerandert} flow={flow} stoppen={stoppen} busy={busy} />
-          <Goedkeuring lang={lang} data={data} busy={busy} klaar={klaar} goedkeuren={(v, risicoBevestigd) => void goedkeuren(v, risicoBevestigd)} afwijzen={afwijzen} verberg={nieuwId} naarStroom={naarStroom} lopend={lopendeInstallatie} />
-          <UitrolStroomKaart lang={lang} context={context} versie={data.voorstellen.find((v) => v.status === 'wacht-op-goedkeuring' || v.status === 'goedgekeurd')?.versie || data.actieveVersie || ''} refreshSleutel={`${data.voorstellen.slice(0, 5).map((v) => `${v.id}:${v.status}`).join(',')}:${data.actieveVersie || ''}`} naarStroom={naarStroom} />
-          <section className='ut-kaart' aria-labelledby='ut-recent-titel'>
-            <header className='ut-kaart-kop'><h2 id='ut-recent-titel'>{tr(lang, 'Останні розгортання', 'Laatste uitrollen')}</h2><button type='button' className='ut-knop' onClick={() => setTab('historie')}>{tr(lang, 'Уся історія', 'Volledige geschiedenis')}</button></header>
-            <ul className='ut-lijst ut-recent'>
-              {recentSamen.map((it) => it.soort === 'poging' ? (() => { const p = it.poging; const oorzaak = pogingOorzaak(lang, p.code, p.redenBekend); const bewaardV = data.voorstellen.find((v) => (v.id === p.voorstelId || (p.versie && v.versie === p.versie)) && v.pakketAanwezig === true); const hervat = pogingActie(p) === 'hervatten' || Boolean(bewaardV);
-                return <li key={`poging:${p.id}`} data-staat='afgebroken' data-ut-recent-poging={p.etappe}><button type='button' onClick={() => { setOpenRun(`poging:${p.id}`); setTab('historie'); }}>
-                  <b className='ut-mono'>{p.versie || tr(lang, 'версія невідома', 'versie onbekend')}</b><i className='ut-badge' data-staat='afgebroken'>{tr(lang, 'Обрив', 'Afgebroken')}</i>
-                  <span>{tr(lang, 'етап: ', 'etappe: ')}{etappeTekst(lang, p.etappe)}{p.bytes > 0 ? ` · ${p.procent}%` : ''} · {datum(lang, p.tijd)}</span><small><AlertTriangle aria-hidden='true' /> {oorzaak.waarom}</small></button>
-                  <span className='ut-recent-acties ut-hervat-keuze-rij'>{hervat
-                    ? <>
-                      <button type='button' className='ut-knop ut-knop-primair' data-ut-recent-hervat onClick={() => naarUploadPoging(true, bewaardV?.id || p.voorstelId)} title={tr(lang, 'Використати вже завантажений на сервер архів без повторного завантаження', 'Het al op de server geladen archief gebruiken zonder opnieuw te uploaden')}><PlayCircle aria-hidden='true' />{tr(lang, 'З цим архівом (без завантаження)', 'Met dit archief (zonder upload)')}</button>
-                      <button type='button' className='ut-knop' data-ut-recent-opnieuw onClick={() => naarUploadPoging(false)} title={tr(lang, 'Обрати новий пакет із пристрою чи GitHub', 'Een nieuw pakket kiezen vanaf apparaat of GitHub')}><FolderArchive aria-hidden='true' />{tr(lang, 'Обрати новий пакет', 'Nieuw pakket kiezen')}</button>
-                    </>
-                    : <button type='button' className='ut-knop' data-ut-recent-opnieuw onClick={() => naarUploadPoging(false)}><RotateCcw aria-hidden='true' />{tr(lang, 'Обрати новий пакет', 'Nieuw pakket kiezen')}</button>}</span></li>; })()
-              : (() => { const r = it.run; const bewaardVoorstel = data.voorstellen.find((v) => ((r.voorstelId && v.id === r.voorstelId) || (r.versie && v.versie === r.versie)) && v.pakketAanwezig === true); const kanHervatRun = (r.staat === 'mislukt' || r.staat === 'afgebroken' || r.staat === 'geweigerd') && Boolean(bewaardVoorstel);
-                return <li key={r.id} data-staat={r.staat}><button type='button' onClick={() => { setOpenRun(r.id); setTab('historie'); }}>
-                <b className='ut-mono'>{r.versie || r.release || '—'}</b><i className='ut-badge' data-staat={r.staat}>{staatTekst(lang, r.staat)}</i>
-                <span>{methodeTekst(lang, r.methode)} · {datum(lang, r.gestart)} · {runDuur(r, lang)}</span><small>{lang === 'uk' ? r.uk : r.nl}</small>
-                {(() => { const meta = (bewaardVoorstel || data.voorstellen.find((v) => v.id === r.voorstelId))?.pakketMeta; const door = r.voorbereider || '';
-                  return door || meta ? <span className='ut-recent-wie'>{door ? <i><UserCheck aria-hidden='true' />{tr(lang, 'Підготував: ', 'Voorbereid door: ')}{door}</i> : null}{meta?.auteur ? <i><UserRound aria-hidden='true' />{tr(lang, 'Автор: ', 'Auteur: ')}{meta.auteur}</i> : null}{meta?.agent ? <i><Bot aria-hidden='true' />{tr(lang, 'Агент: ', 'Agent: ')}{meta.agent}</i> : null}</span> : null; })()}</button>{kanHervatRun && bewaardVoorstel ? <span className='ut-recent-acties ut-hervat-keuze-rij'>
-                  <button type='button' className='ut-knop ut-knop-primair' data-ut-recent-hervat onClick={() => naarUploadPoging(true, bewaardVoorstel.id)} title={tr(lang, 'Архів цієї спроби вже на сервері: повторна спроба без завантаження (ключ доступу знадобиться знову).', 'Het archief van deze poging ligt al op de server: opnieuw proberen zonder nieuwe upload (passkey is opnieuw nodig).')}><PlayCircle aria-hidden='true' />{tr(lang, 'З цим архівом (без завантаження)', 'Met dit archief (zonder upload)')}</button>
-                  <button type='button' className='ut-knop' data-ut-recent-opnieuw onClick={() => naarUploadPoging(false)} title={tr(lang, 'Не брати збережений архів, а обрати новий пакет із пристрою чи GitHub', 'Het bewaarde archief niet gebruiken, maar een nieuw pakket kiezen vanaf apparaat of GitHub')}><FolderArchive aria-hidden='true' />{tr(lang, 'Обрати новий пакет', 'Nieuw pakket kiezen')}</button>
-                </span> : null}</li>; })())}
-              {recent.length === 0 && pogingen.length === 0 && <li className='ut-leeg'>{tr(lang, 'Поки порожньо.', 'Nog leeg.')}</li>}
-            </ul>
-            {/* Elke poging laat een spoor na: ook die nooit een run op de server begon (afbreking in de browser). */}
-            {/* UI-010 (vlag uitrol-weergave-v2): hier alleen een korte samenvatting; de volledige lijst staat in «Історія». */}
-            {v2 ? <ProblemenSamenvatting lang={lang} pogingen={pogingen} runs={recent} actieveVersie={data.actieveVersie || ''} naarGeschiedenis={(id) => { setOpenRun(`poging:${id}`); setTab('historie'); }} />
-              : <Pogingen lang={lang} pogingen={pogingen.slice(0, 5)} naarUpload={naarUploadPoging} compact />}
-          </section>
+          <Goedkeuring lang={lang} data={data} busy={busy} klaar={klaar} goedkeuren={(v, risicoBevestigd) => void goedkeuren(v, risicoBevestigd)} afwijzen={afwijzen} verberg={nieuwId} naarStroom={naarStroom} lopend={lopendeInstallatie} tgGeblokkeerd={Boolean(tgBlokkade?.geblokkeerd)} />
+          <UitrolStroomKaart lang={lang} context={context} versie={actieveRun?.versie || data.voorstellen.find((v) => v.status === 'wacht-op-goedkeuring' || v.status === 'goedgekeurd')?.versie || data.actieveVersie || ''} lopend={Boolean(actieveRun?.staat === 'bezig' || actiefGoedgekeurd)} refreshSleutel={`${data.voorstellen.slice(0, 5).map((v) => `${v.id}:${v.status}`).join(',')}:${data.actieveVersie || ''}:${actieveRun?.id || ''}:${actieveRun?.staat || ''}:${actieveRun?.pct || 0}`} naarStroom={naarStroom} />
+          {recentV3Aan ? (
+            <Suspense fallback={null}>
+              <UitrolRecentV3Blok
+                lang={lang}
+                context={context}
+                data={data}
+                recent={recent}
+                pogingen={pogingen}
+                actieveRun={actieveRun}
+                onOpenHistorie={(id) => {
+                  if (id) setOpenRun(id);
+                  setTab('historie');
+                }}
+                onOpenStroom={(versie) => naarStroom(versie)}
+                onOpenRollback={(versie) => {
+                  setSelectiefVersie(versie);
+                  setTab('historie');
+                }}
+                onChanged={() => {
+                  void laden(true);
+                  void recenteLaden(5);
+                }}
+                onResumePackage={(hervat, voorstelId) => naarUploadPoging(hervat, voorstelId || '')}
+                onApproveVoorstel={(voorstelId) => goedkeurenId(voorstelId)}
+                onStoppen={stoppen}
+                onAfwijzen={afwijzen}
+              />
+            </Suspense>
+          ) : (
+            <section className='ut-kaart' aria-labelledby='ut-recent-titel'>
+              <header className='ut-kaart-kop'><h2 id='ut-recent-titel'>{tr(lang, 'Останні розгортання', 'Laatste uitrollen')}</h2><button type='button' className='ut-knop' onClick={() => setTab('historie')}>{tr(lang, 'Уся історія', 'Volledige geschiedenis')}</button></header>
+              <ul className='ut-lijst ut-recent'>
+                {recentSamen.map((it) => it.soort === 'poging' ? (() => { const p = it.poging; const oorzaak = pogingOorzaak(lang, p.code, p.redenBekend); const bewaardV = data.voorstellen.find((v) => (v.id === p.voorstelId || (p.versie && v.versie === p.versie)) && v.pakketAanwezig === true); const hervat = pogingActie(p) === 'hervatten' || Boolean(bewaardV);
+                  return <li key={`poging:${p.id}`} data-staat='afgebroken' data-ut-recent-poging={p.etappe}><button type='button' onClick={() => { setOpenRun(`poging:${p.id}`); setTab('historie'); }}>
+                    <b className='ut-mono'>{p.versie || tr(lang, 'версія невідома', 'versie onbekend')}</b><i className='ut-badge' data-staat='afgebroken'>{tr(lang, 'Обрив', 'Afgebroken')}</i>
+                    <span>{tr(lang, 'етап: ', 'etappe: ')}{etappeTekst(lang, p.etappe)}{p.bytes > 0 ? ` · ${p.procent}%` : ''} · {datum(lang, p.tijd)}</span><small><AlertTriangle aria-hidden='true' /> {oorzaak.waarom}</small></button>
+                    <span className='ut-recent-acties ut-hervat-keuze-rij'>{hervat
+                      ? <>
+                        <button type='button' className='ut-knop ut-knop-primair' data-ut-recent-hervat onClick={() => naarUploadPoging(true, bewaardV?.id || p.voorstelId)} title={tr(lang, 'Використати вже завантажений на сервер архів без повторного завантаження', 'Het al op de server geladen archief gebruiken zonder opnieuw te uploaden')}><PlayCircle aria-hidden='true' />{tr(lang, 'З цим архівом (без завантаження)', 'Met dit archief (zonder upload)')}</button>
+                        <button type='button' className='ut-knop' data-ut-recent-opnieuw onClick={() => naarUploadPoging(false)} title={tr(lang, 'Обрати новий пакет із пристрою чи GitHub', 'Een nieuw pakket kiezen vanaf apparaat of GitHub')}><FolderArchive aria-hidden='true' />{tr(lang, 'Обрати новий пакет', 'Nieuw pakket kiezen')}</button>
+                      </>
+                      : <button type='button' className='ut-knop' data-ut-recent-opnieuw onClick={() => naarUploadPoging(false)}><RotateCcw aria-hidden='true' />{tr(lang, 'Обрати новий пакет', 'Nieuw pakket kiezen')}</button>}</span></li>; })()
+                : (() => { const r = it.run; const bewaardVoorstel = data.voorstellen.find((v) => ((r.voorstelId && v.id === r.voorstelId) || (r.versie && v.versie === r.versie)) && v.pakketAanwezig === true); const kanHervatRun = (r.staat === 'mislukt' || r.staat === 'afgebroken' || r.staat === 'geweigerd') && Boolean(bewaardVoorstel);
+                  return <li key={r.id} data-staat={r.staat}><button type='button' onClick={() => { setOpenRun(r.id); setTab('historie'); }}>
+                  <b className='ut-mono'>{r.versie || r.release || '—'}</b><i className='ut-badge' data-staat={r.staat}>{staatTekst(lang, r.staat)}</i>
+                  <span>{methodeTekst(lang, r.methode)} · {datum(lang, r.gestart)} · {runDuur(r, lang)}</span><small>{lang === 'uk' ? r.uk : r.nl}</small>
+                  {(() => { const meta = (bewaardVoorstel || data.voorstellen.find((v) => v.id === r.voorstelId))?.pakketMeta; const door = r.voorbereider || '';
+                    return door || meta ? <span className='ut-recent-wie'>{door ? <i><UserCheck aria-hidden='true' />{tr(lang, 'Підготував: ', 'Voorbereid door: ')}{door}</i> : null}{meta?.auteur ? <i><UserRound aria-hidden='true' />{tr(lang, 'Автор: ', 'Auteur: ')}{meta.auteur}</i> : null}{meta?.agent ? <i><Bot aria-hidden='true' />{tr(lang, 'Агент: ', 'Agent: ')}{meta.agent}</i> : null}</span> : null; })()}</button>{kanHervatRun && bewaardVoorstel ? <span className='ut-recent-acties ut-hervat-keuze-rij'>
+                    <button type='button' className='ut-knop ut-knop-primair' data-ut-recent-hervat onClick={() => naarUploadPoging(true, bewaardVoorstel.id)} title={tr(lang, 'Архів цієї спроби вже на сервері: повторна спроба без завантаження (ключ доступу знадобиться знову).', 'Het archief van deze poging ligt al op de server: opnieuw proberen zonder nieuwe upload (passkey is opnieuw nodig).')}><PlayCircle aria-hidden='true' />{tr(lang, 'З цим архівом (без завантаження)', 'Met dit archief (zonder upload)')}</button>
+                    <button type='button' className='ut-knop' data-ut-recent-opnieuw onClick={() => naarUploadPoging(false)} title={tr(lang, 'Не брати збережений архів, а обрати новий пакет із пристрою чи GitHub', 'Het bewaarde archief niet gebruiken, maar een nieuw pakket kiezen vanaf apparaat of GitHub')}><FolderArchive aria-hidden='true' />{tr(lang, 'Обрати новий пакет', 'Nieuw pakket kiezen')}</button>
+                  </span> : null}</li>; })())}
+                {recent.length === 0 && pogingen.length === 0 && <li className='ut-leeg'>{tr(lang, 'Поки порожньо.', 'Nog leeg.')}</li>}
+              </ul>
+              {/* Elke poging laat een spoor na: ook die nooit een run op de server begon (afbreking in de browser). */}
+              {/* UI-010 (vlag uitrol-weergave-v2): hier alleen een korte samenvatting; de volledige lijst staat in «Історія». */}
+              {v2 ? <ProblemenSamenvatting lang={lang} pogingen={pogingen} runs={recent} actieveVersie={data.actieveVersie || ''} naarGeschiedenis={(id) => { setOpenRun(`poging:${id}`); setTab('historie'); }} />
+                : <Pogingen lang={lang} pogingen={pogingen.slice(0, 5)} naarUpload={naarUploadPoging} compact />}
+            </section>
+          )}
         </div>
         <Zijkant actiefTab={tab === 'overzicht'} lang={lang} context={context} data={data} kanPasskey={kanPasskey} naarUpload={naarUpload} naarLog={() => openLog(lopendeRun.current || recent[0]?.id || '')} naarDiagnose={() => setTab('diagnose')} naarInstellen={() => setTab('instellen')} naarToegang={naarToegang} />
       </div>
@@ -354,7 +437,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
 
       {/* Eén tijdlijn (22.10.2026): runs, afgebroken pogingen én pakketten die niet tot installatie kwamen staan samen op datum (src/uitrol/Geschiedenis.tsx). */}
       {tab === 'historie' && <>
-        <SelectiefTerugdraaien lang={lang} context={context} />
+        <SelectiefTerugdraaien lang={lang} context={context} initVersie={selectiefVersie} />
         <Geschiedenis lang={lang} context={context} openId={openRun} onOpenId={setOpenRun} naarUpload={naarUploadPoging} data={data} v2={v2} naarLog={openLog} naarDiagnose={() => setTab('diagnose')} naarStroom={naarStroom} />
       </>}
 

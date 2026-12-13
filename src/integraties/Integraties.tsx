@@ -26,6 +26,7 @@ import TabsRij from '../ontwerp/TabsRij';
 // UI-013: vernieuwde catalogus achter vlag `integraties-catalogus-v2` (standaard UIT).
 import CatalogusV2 from './CatalogusV2';
 import { useCatalogusV2 } from './catalogus-vlag';
+import { useVlag } from '../functievlag-lezen';
 
 type Lang = 'uk' | 'nl';
 type Weergave = 'catalogus' | 'mijn' | 'mappen' | 'wizard';
@@ -99,6 +100,7 @@ export default function Integraties({ lang, context, ssoActief, directories, map
   const [suiteFout, setSuiteFout] = useState(false);
   const zoekRef = useRef<HTMLInputElement>(null);
   const v2 = useCatalogusV2() === true;
+  const herontwerpVlag = useVlag('kluis-wizard-herontwerp-v1', false);
   const [gelezenOp, setGelezenOp] = useState(0);
   const [suiteCode, setSuiteCode] = useState('');
 
@@ -338,6 +340,12 @@ export default function Integraties({ lang, context, ssoActief, directories, map
         ))}
         <button type='button' className='il-ververs' onClick={() => void leesStatus()} disabled={laden} title={tr('Оновити стан підключень', 'Status van koppelingen vernieuwen')}><RefreshCw className={laden ? 'spin' : ''} aria-hidden />{tr('Оновити стан', 'Status vernieuwen')}</button>
         <a className='il-ververs' href={canonicalServiceUrl('admin', 'sso', lang, true)} title={tr('Ключі входу (Microsoft, GitHub, Discord, Apple)', 'Aanmeldsleutels (Microsoft, GitHub, Discord, Apple)')}><KeyRound aria-hidden />{tr('Ключі входу (admin/sso)', 'Aanmeldsleutels (admin/sso)')}</a>
+        {herontwerpVlag ? (
+          <>
+            <a className='il-ververs' href={canonicalServiceUrl('admin', 'contour', lang, true)} title={tr('Секрети й ключі (admin/contour)', 'Geheimen en sleutels (admin/contour)')}><ShieldCheck aria-hidden />{tr('Секрети (contour)', 'Geheimen (contour)')}</a>
+            <a className='il-ververs' href={canonicalServiceUrl('api', 'vault', lang, true)} title={tr('Сховище секретів (api/vault)', 'Geheimenkluis (api/vault)')}><KeyRound aria-hidden />{tr('API-сховище', 'API-kluis')}</a>
+          </>
+        ) : null}
       </div>
 
       {suiteFout ? <p className='il-melding' role='status'>{tr('Стан Google-підключень зараз не вдалося прочитати — картки показують лише каталог.', 'De status van de Google-koppelingen kon nu niet worden gelezen — de kaarten tonen alleen de catalogus.')}{suiteCode ? <code> {suiteCode}</code> : null}</p> : null}

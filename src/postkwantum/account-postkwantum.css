@@ -1,0 +1,90 @@
+.apq-box {
+  display: grid;
+  gap: 14px;
+}
+
+.apq-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.apq-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--ink, #e5e7eb);
+}
+
+.apq-checklist li[data-ok='1'] svg {
+  color: #34d399;
+  flex-shrink: 0;
+}
+
+.apq-checklist li[data-ok='0'] svg {
+  color: #f59e0b;
+  flex-shrink: 0;
+}
+
+.apq-grid-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.apq-card {
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 10px;
+  background: rgba(15, 23, 42, 0.28);
+}
+
+.apq-card h3 {
+  margin: 0;
+  font-size: 0.96rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.apq-textarea {
+  width: 100%;
+  min-height: 82px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: rgba(2, 6, 23, 0.45);
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.apq-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.apq-meta {
+  font-size: 0.8rem;
+  opacity: 0.84;
+  word-break: break-all;
+}
+
+.apq-plain-out {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  background: rgba(6, 78, 59, 0.28);
+  font-size: 0.88rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

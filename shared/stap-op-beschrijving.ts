@@ -189,6 +189,13 @@ const PER_PAD: readonly Regel[] = [
     'Цим passkey більше не можна буде відкрити зашифровані дані; лишаться інші ключі й код відновлення.', 'Met deze passkey kunnen de versleutelde gegevens niet meer geopend worden; andere sleutels en de herstelcode blijven.', true],
   [/\/sleutelkluis\/herversleutelen$/, 'Перешифрувати збережені дані', 'Opgeslagen gegevens opnieuw versleutelen',
     'Наявні дані буде поступово зашифровано вашим ключем; під час роботи не закривайте вкладку.', 'Bestaande gegevens worden stap voor stap met uw sleutel versleuteld; sluit het tabblad niet tijdens het werk.', true],
+  // Постквантовий щит (PQC-001).
+  [/\/postkwantum\/sleutel-roteren$/, 'Ротувати гібридний постквантовий ключ атестації', 'Hybride postkwantumsleutel voor attestatie roteren',
+    'Буде створено нову пару X25519 + ML-KEM-768 та Ed25519 + ML-DSA-65 для підписання аудитів; старі перевірки залишаться читабельними.', 'Er wordt een nieuw sleutelpaar X25519 + ML-KEM-768 en Ed25519 + ML-DSA-65 aangemaakt voor auditverklaringen; oudere verklaringen blijven controleerbaar.', true],
+  [/\/identity\/postkwantum\/sleutel-maken$/, 'Створити або ротувати особистий постквантовий ключ', 'Persoonlijke postkwantumsleutel aanmaken of roteren',
+    'Буде згенеровано новий особистий ключ X25519 + ML-KEM-768 / Ed25519 + ML-DSA-65 для постквантових капсул даних.', 'Er wordt een nieuwe persoonlijke sleutel X25519 + ML-KEM-768 / Ed25519 + ML-DSA-65 aangemaakt voor postkwantumgegevenscapsules.', true],
+  [/\/identity\/postkwantum\/capsule-openen$/, 'Розшифрувати постквантову капсулу даних (pqc1)', 'Postkwantumgegevenscapsule (pqc1) openen',
+    'Зміст зашифрованої капсули буде розшифровано за допомогою ваших ключів X25519 та ML-KEM-768 і показано на екрані.', 'De inhoud van de versleutelde capsule wordt ontsleuteld met uw X25519- en ML-KEM-768-sleutels en getoond op het scherm.', true],
   // Технічний простір і сервер.
   [/\/hub\/tech\/ruimtes\/starten$/, 'Запустити технічний сеанс', 'Een technische sessie starten',
     'У цій вкладці відкриються технічні функції сайту й сервера на вибраний строк.', 'In dit tabblad gaan technische functies van site en server open voor de gekozen termijn.', true],
@@ -241,6 +248,15 @@ const PER_PAD: readonly Regel[] = [
     'Цей ключ негайно втратить чинність і більше не зможе підтверджувати завантаження чи встановлення оновлень.', 'Deze sleutel vervalt direct en kan geen uploads of installaties meer bevestigen.', true],
   [/\/uitrol\/releases\/selectief-aanvragen$/, 'Зафіксувати план вибіркового відкликання конкретного випуску', 'Een plan voor selectief intrekken van één release vastleggen',
     'Буде збережено пофайловий план відкликання лише вибраного оновлення без втрати пізніших випусків і сформовано завдання для ШІ та GitHub.', 'Er wordt een bestandsplan opgeslagen om alleen de gekozen update in te trekken zonder latere releases te verliezen, met een opdracht voor AI en GitHub.', true],
+  // KLUIS-HERONTWERP-001: пряме редагування секретів, порівняння та вирішення конфліктів дублікатів.
+  [/\/api-platform\/vault\/[^/]+\/edit$/, 'Прямо змінити запис у сховищі секретів (значення або метадані)', 'Een record in de geheimenkluis rechtstreeks wijzigen (waarde of metadata)',
+    'Обраний запис буде оновлено на місці без створення дубліката; у разі зміни назви значення буде повторно зашифровано, а дія зафіксується в журналі аудиту.', 'Het gekozen kluisrecord wordt ter plaatse bijgewerkt zonder een duplicaat aan te maken; bij een naamswijziging wordt de waarde opnieuw versleuteld en wordt de actie in het auditlogboek vastgelegd.', true],
+  [/\/kluis\/conflicten\/vergelijk$/, 'Розшифрувати та порівняти конфліктні варіанти секрету поруч', 'Conflicterende geheimvarianten ontsleutelen en naast elkaar vergelijken',
+    'Значення конфліктних записів буде розшифровано виключно для разового перегляду в модальному вікні порівняння; кожен перегляд записується в журнал аудиту.', 'De waarden van conflicterende records worden uitsluitend voor eenmalige weergave in het vergelijkingsvenster ontsleuteld; elke weergave wordt vastgelegd in het auditlogboek.', true],
+  [/\/kluis\/conflicten\/oplossen$/, 'Вирішити конфлікт дублікатів у сховищі (після .age-резервної копії)', 'Een duplicaatconflict in de kluis oplossen (na .age-voorback-up)',
+    'Буде зафіксовано канонічний запис, позначено або очищено застарілі дублікати та попередньо збережено зашифровану резервну копію розділу сховища на R:\\.', 'Het canonieke record wordt vastgelegd, verouderde duplicaten worden gemarkeerd of verwijderd en vooraf wordt een versleutelde .age-reservekopie van het kluisdeel opgeslagen.', true],
+  [/\/uitrol\/opmerkingen\/geheim-tonen$/, 'Тимчасово розкрити замаскований секрет у коментарі випуску', 'Een gemaskeerd geheim in een uitrolopmerking tijdelijk tonen',
+    'Значення буде показано лише на 15 секунд у поточній вкладці та записано в журнал аудиту безпеки.', 'De waarde wordt slechts 15 seconden in dit tabblad getoond en vastgelegd in het beveiligingslogboek.', true],
 ];
 
 /** Per code van actieVoorPad (dezelfde lijst als de server). */

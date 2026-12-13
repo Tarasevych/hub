@@ -154,4 +154,4 @@ html.theme-dark .ud-root mark{background:var(--warn-vlak);color:var(--text-on-vl
 @media (max-width:420px){.ud-kaarten{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){.ud-root *{scroll-behavior:auto}}
 
-.ut-problemen{list-style:none;padding-left:0}.ut-problemen li{display:flex;gap:8px;align-items:flex-start}.ut-problemen li>svg{width:16px;height:16px;flex:none;margin-top:2px}.ud-code{font-family:ui-monospace,monospace;font-size:.75rem;padding:1px 6px;border-radius:6px;background:var(--ut-bg2);margin-right:4px}
+ul.ut-problemen{list-style:none;padding-left:0}ul.ut-problemen li{display:flex;gap:8px;align-items:flex-start}ul.ut-problemen li>svg{width:16px;height:16px;flex:none;margin-top:2px}.ud-code{font-family:ui-monospace,monospace;font-size:.75rem;padding:1px 6px;border-radius:6px;background:var(--ut-bg2);margin-right:4px}

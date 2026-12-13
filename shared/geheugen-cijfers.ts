@@ -6,7 +6,7 @@
 
 export const VLAG_GEHEUGENSTAND = 'geheugenstand-v1';
 
-export type GeheugenBron = 'meminfo' | 'os';
+export type GeheugenBron = 'meminfo' | 'os' | 'onbekend';
 
 export type GeheugenCijfers = {
   totaalKb: number;
@@ -83,9 +83,12 @@ export type TechGeheugenVelden = {
  * `geheugenPct` blijft ALTIJD de oude formule (os.totalmem − os.freemem), zodat een uitgeschakelde vlag
  * en een oudere client het vorige cijfer blijven zien. Nieuwe velden komen uit meminfo als die er is.
  */
-export function veldenVoorTech(meminfo: GeheugenCijfers | null, osTotaalBytes: number, osVrijBytes: number): TechGeheugenVelden {
+export function veldenVoorTech(meminfo: GeheugenCijfers | null, osTotaalBytes: number, osVrijBytes: number, meminfoVerwacht = false): TechGeheugenVelden {
   const oud = cijfersUitOs(osTotaalBytes, osVrijBytes);
   if (!meminfo) {
+    if (meminfoVerwacht) {
+      return { geheugenPct: oud.bezetPct, geheugenTotaalMb: kbNaarMb(oud.totaalKb), geheugenBron: 'onbekend' };
+    }
     return { geheugenPct: oud.bezetPct, geheugenTotaalMb: kbNaarMb(oud.totaalKb), geheugenBezetPct: oud.bezetPct, geheugenBron: 'os' };
   }
   return {

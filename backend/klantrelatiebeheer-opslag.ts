@@ -103,8 +103,11 @@ export async function schrijfKlantopdracht(lade: KluisLade, bewerking: Klantbewe
     switch (opdracht.soort) {
       case 'klant':
       case 'aanvraag': {
-        klantId = randomUUID();
-        await bewaar('klant', klantId, klantId, { id: klantId, aangemaakt, versie: 1, ...opdracht.persoon });
+        klantId = opdracht.klantId ?? randomUUID();
+        const bestaandeKlant = opdracht.klantId ? await inhoudVan(q, lade, 'klant', klantId) : undefined;
+        if (!bestaandeKlant?.inhoud) {
+          await bewaar('klant', klantId, klantId, { id: klantId, aangemaakt, versie: 1, ...opdracht.persoon });
+        }
         uitkomst = { id: klantId };
         if (opdracht.soort === 'aanvraag') {
           const contactId = randomUUID(), taakId = randomUUID();
@@ -165,4 +168,103 @@ export async function schrijfKlantopdracht(lade: KluisLade, bewerking: Klantbewe
     await bewaar('ontvangst', opdracht.sleutel, opdracht.soort === 'wissen' ? null : klantId, { afdruk, uitkomst });
     return uitkomst;
   });
+}
+
+function deterministischeUuid(zaad: string): string {
+  const h = createHash('sha256').update(zaad).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
+/**
+ * Безпечний синхронізатор CRM для запису на зустріч (AFSPRAAK-001):
+ * знаходить наявного клієнта за електронною поштою або створює нову картку CRM
+ * (якщо сховище ключів відкрите). Коли сховище ключів зачинене (публічне бронювання
+ * без активного DEK), повертає стабільний UUID клієнта без збою.
+ */
+export async function vindOfMaakKlantVoorAfspraak(
+  lade: KluisLade,
+  invoer: {
+    sleutel: string;
+    klantId?: string;
+    naam: string;
+    email: string;
+    notitie?: string;
+    titel?: string;
+    datum?: string;
+    afspraakId?: string;
+  },
+): Promise<{ klantId: string; aangemaakt: boolean; opgeslagenInCrm: boolean }> {
+  const emailNorm = String(invoer.email || '').trim().toLowerCase();
+  const standaardKlantId = invoer.klantId && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(invoer.klantId)
+    ? invoer.klantId.toLowerCase()
+    : deterministischeUuid(`crm-klant|${lade.userId}|${lade.ruimte}|${emailNorm || invoer.naam}`);
+
+  try {
+    const stand = await kluisStand(lade).catch(() => 'uit');
+    if (stand !== 'open' || !sleutelOpen(lade)) {
+      return { klantId: standaardKlantId, aangemaakt: false, opgeslagenInCrm: false };
+    }
+    const gegevens = await leesKlantgegevens(lade);
+    const bestaand = gegevens.klanten.find((k) =>
+      (invoer.klantId && k.id === standaardKlantId)
+      || (emailNorm && k.mail.trim().toLowerCase() === emailNorm),
+    );
+    const contactTekst = [invoer.titel, invoer.notitie].filter(Boolean).join(' · ').slice(0, 500)
+      || 'Запис на зустріч / Afspraakboeking';
+    if (bestaand) {
+      const contactSleutel = deterministischeUuid(`crm-contact|${invoer.sleutel}|${bestaand.id}`);
+      await schrijfKlantopdracht(lade, 'contact', {
+        sleutel: contactSleutel,
+        klantId: bestaand.id,
+        kanaal: 'agenda',
+        richting: 'in',
+        tekst: contactTekst,
+        ...(invoer.afspraakId ? { afspraakId: invoer.afspraakId } : {}),
+      }).catch(() => undefined);
+      return { klantId: bestaand.id, aangemaakt: false, opgeslagenInCrm: true };
+    }
+
+    const datum = invoer.datum && /^\d{4}-\d{2}-\d{2}$/.test(invoer.datum)
+      ? invoer.datum
+      : new Date().toISOString().slice(0, 10);
+    const maakSleutel = deterministischeUuid(`crm-aanvraag|${invoer.sleutel}`);
+    const uit = await schrijfKlantopdracht(lade, 'aanvraag', {
+      sleutel: maakSleutel,
+      klantId: standaardKlantId,
+      naam: invoer.naam,
+      mail: emailNorm,
+      kanaal: 'agenda',
+      titel: String(invoer.titel || 'Зустріч за записом / Geboekte afspraak').slice(0, 200),
+      tekst: contactTekst,
+      datum,
+    });
+    return { klantId: uit.id, aangemaakt: true, opgeslagenInCrm: true };
+  } catch {
+    return { klantId: standaardKlantId, aangemaakt: false, opgeslagenInCrm: false };
+  }
+}
+
+/** Додає службову примітку в CRM (наприклад, про скасування зустрічі в Календарі), не зриваючи роботу при закритому сховищі. */
+export async function voegAfspraakNotitieToeAanKlant(
+  lade: KluisLade,
+  invoer: { sleutel: string; klantId: string; tekst: string; afspraakId?: string },
+): Promise<boolean> {
+  if (!invoer.klantId || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(invoer.klantId)) {
+    return false;
+  }
+  try {
+    const stand = await kluisStand(lade).catch(() => 'uit');
+    if (stand !== 'open' || !sleutelOpen(lade)) return false;
+    await schrijfKlantopdracht(lade, 'contact', {
+      sleutel: deterministischeUuid(`crm-notitie|${invoer.sleutel}`),
+      klantId: invoer.klantId,
+      kanaal: 'agenda',
+      richting: 'intern',
+      tekst: String(invoer.tekst || '').slice(0, 1000),
+      ...(invoer.afspraakId ? { afspraakId: invoer.afspraakId } : {}),
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }

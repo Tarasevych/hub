@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "id": "UITROL-006/20261212-082040-antigravity",
+  "taakId": "UITROL-006",
+  "tijd": "2026-12-12T08:20:40.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Orchestrator Argon",
+      "bron": "eigenaar"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "correctie",
+  "wat": {
+    "uk": "Виправлено модель виконавця у двох попередніх записах сеансу (UITROL-006/20261212-013246-antigravity та UITROL-006/20261212-021750-antigravity) з помилково записаної «Claude Opus 4.6» на фактичну «Orchestrator Carbon» (певна частина роботи та збирання архіву випуску за прямим уточненням власника)",
+    "nl": "Model van de uitvoerder in de twee eerdere registraties (UITROL-006/20261212-013246-antigravity en UITROL-006/20261212-021750-antigravity) gecorrigeerd van de foutief ingevulde «Claude Opus 4.6» naar «Orchestrator Carbon» (deel van het werk en pakketbouw op bevestiging van de eigenaar)"
+  },
+  "waarom": {
+    "uk": "У первинних записах було помилково вказано модель «Claude Opus 4.6», тоді як власник підтвердив використання «Orchestrator Carbon» для цієї частини роботи та збирання архіву",
+    "nl": "De oorspronkelijke registraties vermeldden ten onrechte «Claude Opus 4.6», terwijl de eigenaar «Orchestrator Carbon» bevestigde voor dit deel van het werk en het bouwen van het archief"
+  },
+  "bouwtVoortOp": [
+    "UITROL-006/20261212-013246-antigravity",
+    "UITROL-006/20261212-021750-antigravity"
+  ],
+  "corrigeert": {
+    "bijdragen": [
+      "UITROL-006/20261212-013246-antigravity",
+      "UITROL-006/20261212-021750-antigravity"
+    ],
+    "uitvoerder": {
+      "soort": "ai",
+      "agent": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Orchestrator Carbon",
+        "bron": "eigenaar"
+      }
+    }
+  },
+  "tak": "feature/uitrol-006-opmerkingen-20261212-023500",
+  "pr": null
+}

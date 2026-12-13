@@ -1,7 +1,8 @@
 // Rechterkolom: «Стан системи» (live release, keten van goedkeuring, schijf), «Швидкі дії» en «Хто готує оновлення» (kort).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, ExternalLink, Fingerprint, ScrollText, Settings2, Stethoscope, Upload, XCircle } from 'lucide-react';
 import { api } from '../platform/client';
+import { moetZijkantVersieHerladen } from '../platform/uitrol-achtergrond-beheer';
 import { canonicalNavigationUrl } from '../canoniek-navigatie';
 import AgentLogo from '../agenten/AgentLogo';
 import Persoon from './Persoon';
@@ -11,7 +12,7 @@ import { useUitrolV2 } from './uitrol-vlag';
 import UitgaveBeschrijving, { Deelnemers, mensWeergaveNaam } from './UitgaveBeschrijving';
 import { datum, duur, mb, tr, type DiagnoseAntwoord, type Lang, type Overzicht, type Versie } from './types';
 
-// UITROL-003: легкий монограм-аватар локально, щоб Zijkant не тягнув увесь модуль Voorbereiders у перший бандл /updates.
+// UITROL-003: легкий монограм-аватар локально, щоб Zijkant не тягнув увесь модуль Voorbereiders у перший пакунок /updates.
 const avatarHue = (s: string) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 function Avatar({ naam, id, klein = false }: { naam: string; id?: string; klein?: boolean }) {
   const h = avatarHue(id || naam);
@@ -26,18 +27,32 @@ export default function Zijkant({ actiefTab = true, lang, context, data, kanPass
   const [versie, setVersie] = useState<Versie | null>(null);
   const v2 = useUitrolV2() === true;
   const [diag, setDiag] = useState<DiagnoseAntwoord | null>(null);
-  // UITROL-003: /api/version (~50 КБ через повний маніфест) підвантажуємо лише за потребою (коли розгорнуто «Про цей випуск» або бракує stand.versie).
+  // UITROL-003 / UITROL-005 (Б1): /api/version підвантажується за потребою і перечитується при зміні data.stand.versie після оновлення.
   const [versieGevraagd, setVersieGevraagd] = useState(false);
+  const laatstGevraagdVoorVersie = useRef('');
   useEffect(() => {
-    if (!versieGevraagd && data.stand?.versie) return;
-    if (versie) return;
-    void api.get('/api/version').then((r) => setVersie(r.data as Versie)).catch(() => undefined);
-  }, [versieGevraagd, data.stand?.versie, versie]);
+    const standV = data.stand?.versie || '';
+    if (versie?.versie && standV && versie.versie !== standV) setVersie(null);
+    if (!moetZijkantVersieHerladen(versieGevraagd, standV, versie?.versie, laatstGevraagdVoorVersie.current)) return;
+    laatstGevraagdVoorVersie.current = standV || '__init__';
+    void api.get('/api/version').then((r) => setVersie(r.data as Versie)).catch(() => {
+      laatstGevraagdVoorVersie.current = '';
+    });
+  }, [versieGevraagd, data.stand?.versie, versie?.versie]);
   useEffect(() => {
     if (!actiefTab) return undefined;
     let weg = false;
-    const haal = () => { if (document.hidden) return; void api.post('/api/owner/uitrol/diagnose', context).then((r) => { if (!weg) setDiag(r.data as DiagnoseAntwoord); }).catch(() => undefined); };
-    haal(); const t = window.setInterval(haal, 60000); return () => { weg = true; window.clearInterval(t); };
+    const haal = (ookVerborgen = false) => {
+      if (!ookVerborgen && document.hidden) return;
+      void api.post('/api/owner/uitrol/diagnose', context).then((r) => { if (!weg) setDiag(r.data as DiagnoseAntwoord); }).catch(() => {
+        if (!weg) setDiag((prev) => prev ?? ({ root: null } as unknown as DiagnoseAntwoord));
+      });
+    };
+    const bijZichtbaar = () => { if (!document.hidden) haal(true); };
+    haal(true);
+    document.addEventListener('visibilitychange', bijZichtbaar);
+    const t = window.setInterval(() => haal(false), 60000);
+    return () => { weg = true; document.removeEventListener('visibilitychange', bijZichtbaar); window.clearInterval(t); };
   }, [context, actiefTab]);
   const root = diag?.root;
   const eenheid = (n: string) => root?.eenheden[n];
@@ -51,7 +66,7 @@ export default function Zijkant({ actiefTab = true, lang, context, data, kanPass
       <dl className='ut-dl'>
         {/* Eén bron van waarheid (0062): de versie komt uit de samengevoegde stand (hoofdbron: runs); /api/version is alleen nog de achtervang. */}
         <dt>{tr(lang, 'Працює версія', 'Draaiende versie')}</dt><dd><b className='ut-mono'>{data.stand?.versie || versie?.versie || '—'}</b>{data.stand?.release && data.stand.release !== data.stand.versie ? <small className='ut-hint'> · {tr(lang, 'тека', 'map')} {data.stand.release}</small> : null}</dd>
-        {(data.stand?.versie || versie?.versie) && <><dt>{tr(lang, 'Коміт', 'Commit')}</dt><dd><CommitTekst lang={lang} commit={data.stand?.commit || versie?.commit} /></dd></>}
+        {(data.stand?.versie || versie?.versie) && <><dt>{tr(lang, 'Фіксація змін', 'Commit')}</dt><dd><CommitTekst lang={lang} commit={data.stand?.commit || versie?.commit} /></dd></>}
         {versie?.auteur && <><dt>{tr(lang, 'Автор', 'Auteur')}</dt><dd>{mensWeergaveNaam(versie.auteur, data.ik)}{versie.agent ? ` · ${versie.agent}` : ''}</dd></>}
         {(data.stand?.tijd || data.rootStatus?.tijd) && <><dt>{tr(lang, 'Останнє встановлення', 'Laatste installatie')}</dt><dd>{datum(lang, data.stand?.tijd || data.rootStatus?.tijd)}</dd></>}
       </dl>
@@ -59,11 +74,17 @@ export default function Zijkant({ actiefTab = true, lang, context, data, kanPass
         <XCircle aria-hidden='true' />{tr(lang, `Джерела статусу розходяться (${data.stand.afwijkingen.length}) — відкрити «Діагностика»`, `Statusbronnen lopen uiteen (${data.stand.afwijkingen.length}) — open «Діагностика»`)}</button>}
       {(versie?.samenvatting || versie?.manifest || data.stand?.versie) && <details onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) setVersieGevraagd(true); }}><summary>{tr(lang, 'Про цей випуск', 'Over deze release')}</summary>{versie ? (<><UitgaveBeschrijving lang={lang} manifest={versie.manifest} samenvatting={versie.samenvatting} kort />{versie.manifest && <Deelnemers lang={lang} m={versie.manifest} account={data.ik} accounts={data.kandidaten.accounts} />}</>) : <p className='ut-hint'>{tr(lang, 'Завантажуємо опис випуску…', 'Releasebeschrijving laden…')}</p>}</details>}
       <ul className='ut-checks'>
-        <Rij ok={data.schakelaar}>{data.schakelaar ? tr(lang, 'Схвалення ключ доступу увімкнено', 'Goedkeuren met passkey staat aan') : tr(lang, 'Схвалення ключ доступу вимкнено на сервері', 'Goedkeuren met passkey staat uit')}</Rij>
-        <Rij ok={data.passkeys.length > 0}>{tr(lang, `Passkey, що схвалюють: ${data.passkeys.length}`, `Passkeys die goedkeuren: ${data.passkeys.length}`)}{data.wachtend.length ? tr(lang, ` (+${data.wachtend.length} чекає)`, ` (+${data.wachtend.length} wacht)`) : ''}</Rij>
+        <Rij ok={data.schakelaar}>{data.schakelaar ? tr(lang, 'Схвалення ключем доступу увімкнено', 'Goedkeuren met passkey staat aan') : tr(lang, 'Схвалення ключем доступу вимкнено на сервері', 'Goedkeuren met passkey staat uit')}</Rij>
+        <Rij ok={data.passkeys.length > 0}>{tr(lang, `Ключів доступу для схвалення: ${data.passkeys.length}`, `Passkeys die goedkeuren: ${data.passkeys.length}`)}{data.wachtend.length ? tr(lang, ` (+${data.wachtend.length} чекає)`, ` (+${data.wachtend.length} wacht)`) : ''}</Rij>
         {!kanPasskey && <Rij ok={false}>{tr(lang, 'Цей браузер без ключа доступу', 'Deze browser zonder passkey')}</Rij>}
-        <Rij ok={root ? pathOk : null}>{root ? (pathOk ? tr(lang, 'Спостерігач inbox активний', 'Inbox-bewaker actief') : tr(lang, 'Спостерігач inbox НЕ активний', 'Inbox-bewaker NIET actief')) : tr(lang, 'Діагностика root: ще немає даних', 'Root-diagnose: nog geen gegevens')}</Rij>
-        <Rij ok={vers}>{root ? tr(lang, `Дані root свіжі: ${duur(root.leeftijdSec * 1000, lang)} тому`, `Root-gegevens vers: ${duur(root.leeftijdSec * 1000, lang)} geleden`) : tr(lang, 'Встановіть цей випуск через SSH один раз', 'Installeer deze release één keer via SSH')}</Rij>
+        {diag === null ? (
+          <Rij ok={null}>{tr(lang, 'Перевіряємо діагностику root…', 'Root-diagnose controleren…')}</Rij>
+        ) : (
+          <>
+            <Rij ok={root ? pathOk : null}>{root ? (pathOk ? tr(lang, 'Спостерігач inbox активний', 'Inbox-bewaker actief') : tr(lang, 'Спостерігач inbox НЕ активний', 'Inbox-bewaker NIET actief')) : tr(lang, 'Діагностика root: ще немає даних', 'Root-diagnose: nog geen gegevens')}</Rij>
+            <Rij ok={vers}>{root ? tr(lang, `Дані root свіжі: ${duur(root.leeftijdSec * 1000, lang)} тому`, `Root-gegevens vers: ${duur(root.leeftijdSec * 1000, lang)} geleden`) : tr(lang, 'Встановіть цей випуск через SSH один раз', 'Installeer deze release één keer via SSH')}</Rij>
+          </>
+        )}
         {vrij !== null && <Rij ok={vrij >= 800}>{tr(lang, `Вільно на диску: ${mb(vrij * 1048576)}`, `Vrij op schijf: ${mb(vrij * 1048576)}`)}</Rij>}
         {root && root.problemen.length > 0 && <Rij ok={false}>{tr(lang, `Проблем у ланцюзі: ${root.problemen.length}`, `Problemen in de keten: ${root.problemen.length}`)}</Rij>}
       </ul>

@@ -11,7 +11,7 @@ import type { Tweetalig } from './cloud-vnext-model';
 export const AANMELD_VLAG = 'aanmeldmethoden-vnext';
 
 // ---------------------------------------------------------------- de kaart van een methode (dossier §5, letterlijk)
-export type MethodeStaat = 'loading' | 'active' | 'ready' | 'not-configured' | 'attention' | 'unavailable' | 'unknown';
+export type MethodeStaat = 'loading' | 'active' | 'ready' | 'not-configured' | 'attention' | 'unavailable' | 'unknown' | 'details';
 export type MethodeActie = 'manage' | 'setup' | 'verify' | 'retry' | 'details' | 'none';
 export type MethodeVermogen = 'sign-in' | 'step-up' | 'recovery' | 'encryption' | 'delegation';
 export type MethodeUi = {
@@ -32,6 +32,7 @@ export const STAAT_LABEL: Record<MethodeStaat, Tweetalig> = Object.freeze({
   loading: ['Завантаження…', 'Laden…'], active: ['Активний', 'Actief'], ready: ['Готовий', 'Gereed'],
   'not-configured': ['Не налаштовано', 'Niet ingesteld'], attention: ['Потребує уваги', 'Vraagt aandacht'],
   unavailable: ['Недоступно', 'Niet beschikbaar'], unknown: ['Не вдалося перевірити', 'Kon niet worden gecontroleerd'],
+  details: ['У деталях', 'In de details'],
 });
 export const ACTIE_LABEL: Record<Exclude<MethodeActie, 'none'>, Tweetalig> = Object.freeze({
   manage: ['Керувати', 'Beheren'], setup: ['Налаштувати', 'Instellen'], verify: ['Перевірити', 'Controleren'],

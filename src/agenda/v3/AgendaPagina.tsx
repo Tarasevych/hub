@@ -23,7 +23,9 @@ import DagTijdlijn from './onderdelen/DagTijdlijn';
 import GebeurtenisLijst, { GebeurtenisKnop } from './onderdelen/GebeurtenisLijst';
 import GebeurtenisDetail from './onderdelen/GebeurtenisDetail';
 import GebeurtenisBewerker from './onderdelen/GebeurtenisBewerker';
+import BoekingPaneel from './onderdelen/BoekingPaneel';
 import VerbindingenLade, { type LadeDeel } from './onderdelen/VerbindingenLade';
+import { AFSPRAAK_BOEKING_VLAG } from '../../../shared/afspraak-boeking-model';
 import KoppelVenster from './onderdelen/KoppelVenster';
 import LegeToestand from './onderdelen/LegeToestand';
 import { gebruikGoogleKoppeling } from './haken/gebruikGoogleKoppeling';
@@ -55,6 +57,9 @@ export default function AgendaPagina({ lang, ownerUserId }: { lang: Lang; ownerU
   useEffect(() => { if (typeof window !== 'undefined' && window.opener && window.name === 'agenda-google-koppeling') window.close(); }, []);
   const w = gebruikAgendaWijzigingen(() => { setMelding({ ok: true, tekst: tr(lang, 'Збережено в Google.', 'Bewaard in Google.') }); void g.verversen(); });
   const vlagKoppelingen = useVlag('agenda-koppelingen-v1', false);
+  const vlagBoeking = useVlag(AFSPRAAK_BOEKING_VLAG, false);
+  const [boekingOpen, setBoekingOpen] = useState(false);
+  const [boekingFocusId, setBoekingFocusId] = useState<string | null>(null);
   const vandaag = vandaagPlaatselijk();
   const data = g.data;
   const caldavSchrijvenAan = vlagKoppelingen || Boolean(data?.agendaKoppelingenVlag);
@@ -79,6 +84,15 @@ export default function AgendaPagina({ lang, ownerUserId }: { lang: Lang; ownerU
     const dag = dagVanItem(item); if (dag) v.zetDatum(dag);
     setDetail(item);
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const diepBoeking = useRef(typeof location !== 'undefined' ? new URLSearchParams(location.search).get('afspraak') || '' : '');
+  useEffect(() => {
+    const bId = diepBoeking.current;
+    if (!bId || !vlagBoeking) return;
+    diepBoeking.current = '';
+    setBoekingFocusId(bId);
+    setBoekingOpen(true);
+  }, [vlagBoeking]);
   const kalenders: KalenderRegel[] = useMemo(() => {
     const lijst: KalenderRegel[] = (data?.agendas || []).map((a) => ({ sleutel: `google:${a.id}`, naam: a.naam, kleur: kleurVoor(`google:${a.id}`, a.kleur), alleenLezen: !a.schrijfbaar || !schrijfrecht, bron: 'google' }));
     const gezien = new Set(lijst.map((k) => k.sleutel));
@@ -295,7 +309,8 @@ export default function AgendaPagina({ lang, ownerUserId }: { lang: Lang; ownerU
     <section className={`agv${smal ? ' is-smal' : ''}`} data-agenda-v3='1' data-agenda-schrijven={String(schrijfrecht)} data-agenda-weergave-actief={v.weergave} aria-labelledby='agv-titel'>
       {!smal && !geenKoppeling ? (
         <KalenderZijbalk lang={lang} datum={v.datum} vandaag={vandaag} kalenders={kalenders} verborgen={verborgen} magNieuw={schrijfrecht} metPunt={metPunt}
-          onNieuw={() => nieuw()} onKies={v.zetDatum} onWissel={(s) => setVerborgen((o) => { const n = new Set(o); if (n.has(s)) n.delete(s); else n.add(s); return n; })} onVerbindingen={() => setLade('google')} />
+          onNieuw={() => nieuw()} onKies={v.zetDatum} onWissel={(s) => setVerborgen((o) => { const n = new Set(o); if (n.has(s)) n.delete(s); else n.add(s); return n; })} onVerbindingen={() => setLade('google')}
+          onBoeking={vlagBoeking ? () => { setBoekingFocusId(null); setBoekingOpen(true); } : undefined} />
       ) : null}
       <div className='agv-midden'>
         <KalenderKop lang={lang} zoek={zoek} onZoek={setZoek} onVerbindingen={() => setLade('google')} smal={smal} aantalGevonden={zoek ? items.length : null} />
@@ -329,7 +344,18 @@ export default function AgendaPagina({ lang, ownerUserId }: { lang: Lang; ownerU
       {detail ? (
         <GebeurtenisDetail lang={lang} item={detail} smal={smal} schrijfrecht={schrijfrecht} caldavSchrijvenAan={caldavSchrijvenAan} bezig={w.bezig || caldavBezig} onSluit={() => setDetail(null)}
           onWijzig={() => void wijzig(detail)} onToestaan={() => void toestaan()}
-          onVerwijder={() => verwijderItem(detail)} onAntwoord={(a) => void w.antwoorden(vormVan(detail), a).then((ok) => { if (ok) setDetail(null); })} />
+          onVerwijder={() => verwijderItem(detail)} onAntwoord={(a) => void w.antwoorden(vormVan(detail), a).then((ok) => { if (ok) setDetail(null); })}
+          onOpenBoeking={vlagBoeking ? (bId) => { setDetail(null); setBoekingFocusId(bId || null); setBoekingOpen(true); } : undefined} />
+      ) : null}
+      {boekingOpen && vlagBoeking ? (
+        <BoekingPaneel
+          lang={lang}
+          smal={smal}
+          tijdzone={tijdzone}
+          geselecteerdBoekingId={boekingFocusId}
+          onSluit={() => setBoekingOpen(false)}
+          onVernieuwAgenda={() => void g.verversen()}
+        />
       ) : null}
       {bewerk ? (
         <GebeurtenisBewerker key={`${bewerk.vorm.gebeurtenisId}-${bewerk.vorm.begin}`} lang={lang} begin={bewerk.vorm} nieuw={bewerk.nieuw} agendas={bewerkbareAgendas} tijdzone={tijdzone}

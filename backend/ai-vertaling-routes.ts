@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { db, error, json } from '../server/platform';
+import { registreerMailAiVerwerking } from './eenvoudige-facturen';
+import { ruimteVanSessie } from './ruimte-sessie';
 import { postRecordsVanLade } from './mail-ruimte';
 import { rateLimit } from '../server/platform/beveiliging';
 import { meld } from './melder';
@@ -1979,6 +1981,56 @@ export function createAiVertalingRoutes(deps: { requireSession: RequireSession; 
             error: (result.body as any)?.error || undefined,
           },
         );
+
+        if (result.status === 200 && result.body && 'ok' in result.body && result.body.ok && b.messageId) {
+          try {
+            const ruimte = await ruimteVanSessie();
+            const mode = String(b.mode || 'translate');
+            const targetLang = String(b.targetLang || 'uk');
+            const soort = mode === 'translate' ? 'vertaling' : 'samenvatting';
+            const bodyAny = result.body as AiVertalingRunResponse;
+            const orig = String(
+              b.bodyText ||
+                (Array.isArray(b.segments) ? b.segments.map((s: any) => s?.text).filter(Boolean).join('\n') : '') ||
+                b.subject ||
+                '',
+            );
+            const resTekst =
+              bodyAny.translations && Object.keys(bodyAny.translations).length
+                ? Object.values(bodyAny.translations).join('\n')
+                : bodyAny.summary?.headline ||
+                  bodyAny.purpose?.whatAbout ||
+                  bodyAny.contextAnalysis?.overview ||
+                  '';
+            const watGewijzigd =
+              mode === 'translate'
+                ? `Переклад на ${targetLang} (${Object.keys(bodyAny.translations || {}).length} сегм.) / Vertaling naar ${targetLang}`
+                : mode === 'summary'
+                  ? `Стислий витяг листа (${targetLang}) / Samenvatting van e-mail (${targetLang})`
+                  : mode === 'actions'
+                    ? `Дії та підказки (${targetLang}) / Acties en suggesties (${targetLang})`
+                    : mode === 'purpose'
+                      ? `Призначення листа (${targetLang}) / Doel van bericht (${targetLang})`
+                      : `Аналіз контексту (${targetLang}) / Contextanalyse (${targetLang})`;
+            const rec = await registreerMailAiVerwerking(
+              { userId, ruimte },
+              {
+                accountId: b.accountId ? String(b.accountId) : 'standaard',
+                berichtId: String(b.messageId),
+                soort,
+                actorNaam: String(bodyAny.motorNaam || bodyAny.agentName || 'ШІ-помічник / AI-assistent'),
+                motorId: String(bodyAny.motorId || b.agentId || 'standaard'),
+                doelTaal: targetLang,
+                watGewijzigd,
+                origineelTekst: orig,
+                resultaatTekst: resTekst,
+              },
+            );
+            bodyAny.aiVerwerkingId = rec.id;
+          } catch {
+            // Прозорість записується без переривання основного аналізу листа.
+          }
+        }
 
         return json(result.body, result.status);
       },

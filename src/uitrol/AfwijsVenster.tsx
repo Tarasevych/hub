@@ -5,7 +5,8 @@
 // Afwijsvenster: redenen als tegels (gekleurd icoon, titel, korte regel, keuzerondje); bevindingen van de voorcontrole als brede
 // tegel «Aanbevolen». Eén tik voegt in, nog een tik haalt weg. Zelfde regel als de server.
 import { useId, useRef, type CSSProperties } from 'react';
-import { ArrowLeft, Bell, Check, CircleCheck, Clock, Copy, Eraser, FlaskConical, Github, History, MessageCircleQuestion, OctagonX, PackageX, PenLine, Plus, ShieldAlert, Sparkles, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, Bell, Check, CircleCheck, Clock, Copy, Eraser, FlaskConical, History, MessageCircleQuestion, OctagonX, PackageX, PenLine, Plus, ShieldAlert, Sparkles, type LucideIcon } from 'lucide-react';
+import Merk from '../merk/Merk';
 import { zonderUitleg, rodeVlaggen } from './RodeVlaggen';
 import { tr, type Lang, type Voorstel } from './types';
 
@@ -81,10 +82,10 @@ export default function AfwijsVenster({ lang, v, reden, setReden, busy, onAfwijz
   const aantal = snel.filter((s) => gekozen.has(s.tekst[L].toLowerCase())).length;
   const geldig = afwijsRedenGeldig(reden);
   const lengte = [...reden].length;
-  const waar: [LucideIcon, T2, T2][] = [
-    [History, ['Історія', 'Geschiedenis'], ['Причина назавжди лишиться в історії оновлень разом із вашим іменем, e-mail і часом.', 'De reden blijft in de updategeschiedenis met uw naam, e-mail en tijd.']],
-    [Bell, ['Вам і автору', 'U en de maker'], ['Сповіщення в центрі сповіщень отримаєте ви й автор пакета.', 'U en de maker van het pakket krijgen een melding in het meldingencentrum.']],
-    [Github, ['GitHub', 'GitHub'], ['Коментар біля коміту пакета на GitHub: версія, причина, хто й коли. E-mail там частково приховано, бо сховище публічне.', 'Commentaar bij de commit op GitHub: versie, reden, wie en wanneer. E-mail half verborgen, want de repository is openbaar.']],
+  const waar: Array<{ Icoon: LucideIcon | null; merkSlug?: string; l: T2; t: T2 }> = [
+    { Icoon: History, l: ['Історія', 'Geschiedenis'], t: ['Причина назавжди лишиться в історії оновлень разом із вашим іменем, e-mail і часом.', 'De reden blijft in de updategeschiedenis met uw naam, e-mail en tijd.'] },
+    { Icoon: Bell, l: ['Вам і автору', 'U en de maker'], t: ['Сповіщення в центрі сповіщень отримаєте ви й автор пакета.', 'U en de maker van het pakket krijgen een melding in het meldingencentrum.'] },
+    { Icoon: null, merkSlug: 'github', l: ['GitHub', 'GitHub'], t: ['Коментар біля коміту пакета на GitHub: версія, причина, хто й коли. E-mail там частково приховано, бо сховище публічне.', 'Commentaar bij de commit op GitHub: versie, reden, wie en wanneer. E-mail half verborgen, want de repository is openbaar.'] },
   ];
   const tegel = (s: Snel) => { const aan = gekozen.has(s.tekst[L].toLowerCase()); const I = s.icoon;
     return <button key={s.id} type='button' className='ut-afwijs-tegel' data-voorstel={s.voorstel || undefined} aria-pressed={aan} disabled={busy}
@@ -124,7 +125,7 @@ export default function AfwijsVenster({ lang, v, reden, setReden, busy, onAfwijz
       </div>
     </div>
     <ul className='ut-afwijs-waar' aria-label={tr(lang, 'Куди піде причина', 'Waar de reden heen gaat')}>
-      {waar.map(([I, l, t]) => <li key={l[1]} title={t[L]}><I aria-hidden='true' /><span>{l[L]}</span><span className='ut-sr'>: {t[L]}</span></li>)}
+      {waar.map(({ Icoon, merkSlug, l, t }) => <li key={l[1]} title={t[L]}>{merkSlug ? <Merk merk={merkSlug} maat={15} vorm='gliefje' /> : Icoon ? <Icoon aria-hidden='true' /> : null}<span>{l[L]}</span><span className='ut-sr'>: {t[L]}</span></li>)}
     </ul>
     <div className='ut-afwijs-acties'>
       <button type='button' className='ut-knop ut-knop-gevaar ut-afwijs-ja' disabled={busy || !geldig}

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "QA-002",
+  "agent": "antigravity",
+  "tak": "fix/qa-002-20261212-232000",
+  "basisCommit": "eb0fcfccf8f738a242e98c10dd5e110b29f00074",
+  "basisVersie": "20261212-172000",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-12T20:48:00.000Z",
+  "bijgewerkt": "2026-12-12T22:18:00.000Z",
+  "omschrijving": "QA-002: усунення всіх дефектів R1–R11 за звітами Циклів №2 та №3 автоматичного погодинного QA-нагляду (агенти пристроїв, service-worker.js, полегшення uitrol/overzicht та UitrolRecentV3Blok, CRLF на Windows, плашки способів входу, діагностика root і доступність на сторінці оновлень, захист від хибних TRAAG, винятки Gitleaks, назви кнопок пошти та заголовки h1 на github, cloud і huis)",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

@@ -136,22 +136,28 @@ function AiOnderdeel({ tab, tr }: { tab: 'agents' | 'runs' | 'workflows'; tr: Tr
  * kluis op api.*; iedere andere mens koppelt zijn eigen AI (Claude, Grok…) via een connector in de hub. Het werkgebied
  * gebruikt dit blok ook binnen de chat, zodat er nergens twee verschillende antwoorden op dezelfde vraag staan.
  */
-function GeenSleutel({ tr, eigenaar }: { tr: Tr; eigenaar: boolean }) {
+function GeenSleutel({ tr, eigenaar, ingebed = false }: { tr: Tr; eigenaar: boolean; ingebed?: boolean }) {
+  const titel = ingebed
+    ? tr('Підключіть ключ моделі для відповідей чату', 'Koppel een modelsleutel voor antwoorden in de chat')
+    : tr('ШІ для вас', 'AI voor u');
+  const niveau: 'h1' | 'h2' = ingebed ? 'h2' : 'h1';
   return eigenaar ? <ProductEmptyState
     icon={Bot}
-    title={tr('ШІ для вас', 'AI voor u')}
+    headingLevel={niveau}
+    title={titel}
     description={tr(
-      'Додайте свій ключ Anthropic у сховищі секретів (API → Сховище секретів), і тут з’явиться чат, який керує вашими пристроями.',
-      'Voeg uw eigen Anthropic-sleutel toe in de geheimenkluis (API → Geheimenkluis); dan verschijnt hier een chat die uw apparaten bedient.',
+      'Додайте свій ключ Anthropic у сховищі секретів (API → Сховище секретів), і тут одразу запрацює чат, який керує вашими підключеними інструментами та пристроями.',
+      'Voeg uw eigen Anthropic-sleutel toe in de geheimenkluis (API → Geheimenkluis); dan werkt hier direct de chat die uw gekoppelde hulpmiddelen en apparaten bedient.',
     )}
     actionLabel={tr('Відкрити сховище', 'Kluis openen')}
     onAction={openVault}
   /> : <ProductEmptyState
     icon={Bot}
-    title={tr('ШІ для вас', 'AI voor u')}
+    headingLevel={niveau}
+    title={titel}
     description={tr(
-      'Чат на сайті потребує ключа Anthropic, який додає власник сервера. Щоб ШІ (Claude, ChatGPT, Grok…) працював із вашими даними вже зараз, підключіть його через конектор у хабі «Підключення ШІ».',
-      'De chat op de site heeft een Anthropic-sleutel nodig die de eigenaar van de server toevoegt. Om een AI (Claude, ChatGPT, Grok…) nu al met uw gegevens te laten werken, koppelt u hem via een connector in de hub «AI-koppelingen».',
+      'Чат на сайті потребує ключа Anthropic, який додає власник сервера. Щоб ШІ (Claude, ChatGPT, Grok…) працював із вашими даними вже зараз, підключіть його через з’єднувач у розділі «Підключення ШІ».',
+      'De chat op de site heeft een Anthropic-sleutel nodig die de eigenaar van de server toevoegt. Om een AI (Claude, ChatGPT, Grok…) nu al met uw gegevens te laten werken, koppelt u hem via een connector in «AI-koppelingen».',
     )}
     actionLabel={tr('Підключити ШІ', 'AI koppelen')}
     onAction={() => location.assign(hubUrl('connectors'))}
@@ -446,7 +452,7 @@ function AIServiceInhoud({
     const band = <div className='ai-richting'><RichtingBand richting='ai' uk={uk} /></div>;
     return (
       <Suspense fallback={<>{band}</>}>
-        <AiWerkruimte tr={tr} eigenaar={eigenaar === true} band={band} geenSleutel={<GeenSleutel tr={tr} eigenaar={eigenaar === true} />} />
+        <AiWerkruimte tr={tr} eigenaar={eigenaar === true} band={band} geenSleutel={<GeenSleutel tr={tr} eigenaar={eigenaar === true} />} geenSleutelIngebed={<GeenSleutel tr={tr} eigenaar={eigenaar === true} ingebed />} />
       </Suspense>
     );
   }
@@ -518,7 +524,7 @@ function AIServiceInhoud({
           <AiOnderdeel tab={tab} tr={tr} />
         ) : (
           <Suspense fallback={<>{band}</>}>
-            <AiWerkruimte tr={tr} eigenaar={eigenaar === true} band={band} geenSleutel={<GeenSleutel tr={tr} eigenaar={eigenaar === true} />} />
+            <AiWerkruimte tr={tr} eigenaar={eigenaar === true} band={band} geenSleutel={<GeenSleutel tr={tr} eigenaar={eigenaar === true} />} geenSleutelIngebed={<GeenSleutel tr={tr} eigenaar={eigenaar === true} ingebed />} />
           </Suspense>
         )}
       </div>

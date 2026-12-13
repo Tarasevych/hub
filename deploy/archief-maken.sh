@@ -103,7 +103,7 @@ versleutel() { age --encrypt --recipients-file "$ONTVANGER" --output "$1"; }
 zet 1 2 check "controle van vereisten en schijfruimte"
 [ "$(id -u)" -eq 0 ] || mislukt NOT_ROOT
 command -v age >/dev/null || mislukt AGE_MISSING "apt install age"
-grep -Eq '^age1[0-9a-z]{58}$' "$ONTVANGER" 2>/dev/null || mislukt AGE_RECIPIENT "publieke sleutel $ONTVANGER ontbreekt"
+grep -Eq '^(age1[0-9a-z]{58}|age1pq1[0-9a-z]{1400,2600})$' "$ONTVANGER" 2>/dev/null || mislukt AGE_RECIPIENT "publieke sleutel $ONTVANGER ontbreekt"
 release="$(readlink -f "$APP/current" 2>/dev/null || true)"
 [ -d "$release" ] || mislukt NO_RELEASE "$APP/current"
 commit="$(cat "$release/BRON-COMMIT" 2>/dev/null || echo onbekend)"

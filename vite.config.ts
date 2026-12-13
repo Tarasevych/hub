@@ -1,6 +1,8 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 // @ts-expect-error -- plain ESM-script zonder typedeclaraties
 import { securityBuildPlugin } from './scripts/beveiliging-bouw.mjs';
 // @ts-expect-error -- plain ESM-script zonder typedeclaraties
@@ -31,11 +33,35 @@ const assetNaam = (a: { names?: readonly string[]; name?: string }) => {
 // nieuwe-versie.ts). Bron: UITROL-VERSIE van het pakket; zonder dat bestand leeg (dan geen vergelijking, nooit een valse melding).
 const bouwVersie = (() => { try { const v = readFileSync('UITROL-VERSIE', 'utf8').trim(); return /^[0-9]{8}-[0-9]{6}$/.test(v) ? v : ''; } catch { return ''; } })();
 
+// R2: підставляє відбиток складання в dist/service-worker.js (без зміни public/service-worker.js у робочому дереві),
+// щоб кожен новий випуск гарантовано оновлював назви проміжних сховищ SHELL_CACHE / ASSET_CACHE /
+// Vult de bouwstempel in dist/service-worker.js in zodat elke nieuwe release oude caches ongeldig maakt.
+function serviceWorkerBuildPlugin(): Plugin {
+  let outPad = resolve(WORTEL, 'dist');
+  return {
+    name: 'mijn-ruimte-sw-bouwstempel',
+    apply: 'build',
+    configResolved(cfg) {
+      outPad = resolve(cfg.root, cfg.build.outDir);
+    },
+    writeBundle(_opties, bundel) {
+      const swPad = resolve(outPad, 'service-worker.js');
+      if (!existsSync(swPad)) throw new Error('SW_BOUWSTEMPEL_BESTAND_ONTBREEKT');
+      const bron = readFileSync(swPad, 'utf8');
+      if (!bron.includes('__MR_SW_BUILD__')) throw new Error('SW_BOUWSTEMPEL_PLAATSHOUDER_ONTBREEKT');
+      const namen = Object.keys(bundel).sort().join('\n');
+      const bundelHash = createHash('sha256').update(namen).digest('hex').slice(0, 12);
+      const stempel = bouwVersie ? `${bouwVersie}-${bundelHash}` : bundelHash;
+      writeFileSync(swPad, bron.replace('__MR_SW_BUILD__', stempel), 'utf8');
+    },
+  };
+}
+
 export default defineConfig({
   // extensieDownloadsPlugin: dist/downloads/ (o.a. extension-version.json) bij elke vite-build, anders 404 op elk subdomein.
   // vendorOngebundeldPlugin (23.10.2026): officeparser/slim en h5wasm ongewijzigd naar dist/assets/vendor/ i.p.v. door Rollup — scheelt het
   // grootste deel van de build-heap (zie scripts/vendor-ongebundeld.mjs).
-  plugins: [vendorOngebundeldPlugin(), react(), securityBuildPlugin(), extensieDownloadsPlugin()],
+  plugins: [vendorOngebundeldPlugin(), react(), securityBuildPlugin(), extensieDownloadsPlugin(), serviceWorkerBuildPlugin()],
   define: { __MR_BOUW_VERSIE__: JSON.stringify(bouwVersie) },
   base: './',
   build: {

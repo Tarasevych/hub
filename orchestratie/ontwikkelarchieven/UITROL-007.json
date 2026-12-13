@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "taakId": "UITROL-007",
+  "datum": "2026-12-12",
+  "taal": "uk",
+  "titel": {
+    "uk": "UITROL-007 · Повна заміна розділу «Останні розгортання» з конвеєром, творчим чатом і мобільним підтвердженням (uitrol-recent-v3)",
+    "nl": "UITROL-007 · Volledige vervanging van «Laatste uitrollen» met stappenband, creatieve chat en mobiele bevestiging (uitrol-recent-v3)"
+  },
+  "opdracht": "Повністю замінити старий блок «Останні розгортання» (<section class=\"ut-kaart\" aria-labelledby=\"ut-recent-titel\">) на вкладці «Огляд» сторінки «Адміністрування → Оновлення» затвердженим власником робочим простором випусків (R1–R14, ергономічні правки 5.1–5.8 та спливне мобільне розширення кнопок підтвердження #ut-mob-expand-confirm замість утримання на малих і сенсорних екранах) поверх живої версії 20261212-082500 без жодних правок уже встановленої міграції 0382_uitrol_opmerkingen_v1.sql.",
+  "agent": "antigravity",
+  "model": "Claude Sonnet 5 (Середній / Medium) · Gemini 4 Hydrogen (Medium / High / Extra High) · Gemini 4 Neon (Medium / High / Extra High) · Orchestrator Carbon · Gemini 4 Carbon (High)",
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Використовуються лише синтетичні приклади для перевірок; жодних справжніх ключів, маркерів доступу чи паролів у коді та тестах немає."
+  },
+  "basis": {
+    "versie": "20261212-082500",
+    "bronCommit": "d51ad3324c131dc7e0bf3ba7035300b1987f43a0"
+  },
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/uitrol-007-recent-v3-20261212-120500",
+    "basisTak": "d51ad3324c131dc7e0bf3ba7035300b1987f43a0",
+    "basisCommit": "d51ad3324c131dc7e0bf3ba7035300b1987f43a0",
+    "basisVersie": "20261212-082500",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "живий сайт, еталон власника та кодова база",
+      "omschrijving": "Звірка https://hub.tarasevych.com/api/version (20261212-082500 @ d51ad3324c131dc7e0bf3ba7035300b1987f43a0), затверджений власником еталон Етапу А (R1–R14, 5.1–5.8, #ut-mob-expand-confirm), аналіз BeheerUitrolWeergave.tsx, backend/uitrol-opmerkingen.ts, src/merk/Merk.tsx (REESTR-LOGO-001) та migrations/rechten.sql.",
+      "bewijzen": [
+        "AGENTS.md",
+        "orchestratie/geinstalleerd.json",
+        "src/BeheerUitrolWeergave.tsx",
+        "backend/uitrol-opmerkingen.ts",
+        "src/merk/Merk.tsx",
+        "migrations/0382_uitrol_opmerkingen_v1.sql",
+        "migrations/rechten.sql"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-12T11:01:36Z",
+      "gebeurtenis": "Завершено й підтверджено всі перевірки Етапу А (5.1–5.8) та мобільне спливне розширення кнопок підтвердження #ut-mob-expand-confirm для всіх дій утримання: 0 пікселів зсуву сусідніх кнопок, таймер автоповернення 2,6 с, миттєве скасування кліком зовні та смарагдовий стан успіху при другому дотику."
+    },
+    {
+      "tijd": "2026-12-12T11:06:00Z",
+      "gebeurtenis": "Створено гілку feature/uitrol-007-recent-v3-20261212-120500 від живої основи d51ad3324c131dc7e0bf3ba7035300b1987f43a0 (20261212-082500), зареєстровано завдання UITROL-007, підтверджено levende-basis і свіжість versheid та додано міграцію 0383_uitrol_recent_v3.sql (uitrol-recent-v3, rijke_staat jsonb, uitrol_verkennen_artefacten із FORCE RLS)."
+    },
+    {
+      "tijd": "2026-12-12T11:22:00Z",
+      "gebeurtenis": "Пройдено дворазову пробу ідемпотентності 0038 + 0382 + 0383 + rechten.sql на реальному одноразовому кластері PostgreSQL 18.6 (довжина omschrijving 231 ≤ 300, FORCE RLS t|t, permission denied для mijnruimte_app, повний DML для mijnruimte_system)."
+    },
+    {
+      "tijd": "2026-12-12T11:51:00Z",
+      "gebeurtenis": "Вбудовано модуль src/uitrol/recent-v3/UitrolRecentV3Blok.tsx із канонічним малюванням логотипів <Merk> (REESTR-LOGO-001), адаптером живих даних сервера uitrol-recent-v3-adapter.ts та повною заміною старої картки ut-recent-titel у src/BeheerUitrolWeergave.tsx; пройдено 17/17 модульних випробувань uitrol-recent-v3, 18/18 uitrol-opmerkingen-r7-r14, 146/146 pakket-geheimen і повне виробниче збирання npm run build."
+    },
+    {
+      "tijd": "2026-12-12T11:56:00Z",
+      "gebeurtenis": "Пройдено живу браузерну перевірку AdminUitrolView + UitrolRecentV3Blok у Chromium на 1440px (uk/nl, світла й темна теми) та мобільному сенсорному екрані 375px/360px із контролем мобільного розширення кнопки підтвердження #ut-mob-expand-confirm."
+    }
+  ],
+  "keuzes": [
+    {
+      "vraag": "Як інтегрувати повноцінний робочий простір «Останні розгортання» в живу сторінку /updates без зміни вже встановленої міграції 0382 і без порушення REESTR-LOGO-001?",
+      "keuze": "Міграцію 0382 залишено недоторканою, усі розширення схеми (прапорець uitrol-recent-v3, rijke_staat jsonb та таблиця uitrol_verkennen_artefacten під FORCE RLS) винесено в окрему міграцію 0383_uitrol_recent_v3.sql, усі емблеми брендів підключено через src/merk/Merk.tsx, а блок винесено в лінивий технічний пакунок assets/tech/UitrolRecentV3Blok.",
+      "reden": "Гарантує безпомилкове проходження проби міграцій на копії схеми, нульовий вплив на публічні пакунки сайту та єдине джерело логотипів."
+    },
+    {
+      "vraag": "Як зробити підтвердження чутливих дій зручним на мобільних екранах без утримання пальцем і без деформації сусідніх кнопок?",
+      "keuze": "Для сенсорних пристроїв і малих екранів запроваджено фіксовану спливну пігулку #ut-mob-expand-confirm (position: fixed, z-index: 10055) поверх натиснутої кнопки з таймером автоповернення 2,6 с, миттєвим скасуванням при дотику зовні та переходом у смарагдовий стан успіху на другому дотику, тоді як на комп’ютері збережено 1,2-секундне утримання мишею.",
+      "reden": "Виключає зсув сусідніх кнопок (0 px), не залишає сусідні дії перекритими надовго та дає чіткий візуальний зворотний зв’язок про виконання."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0383_uitrol_recent_v3.sql",
+      "omschrijving": "Міграція 0383: прапорець uitrol-recent-v3 (aan=false, standaard=false, опис 231 символ ≤ 300), колонка rijke_staat jsonb у app.uitrol_opmerkingen і таблиця app.uitrol_verkennen_artefacten під FORCE ROW LEVEL SECURITY."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "migrations/rechten.sql",
+      "omschrijving": "Відкликано права для mijnruimte_app і надано DML лише системній ролі mijnruimte_system на app.uitrol_verkennen_artefacten."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/vlaggen.ts, shared/uitrol-opmerkingen.ts, shared/beheer-journaal.ts, src/uitrol/uitrol-vlag.ts",
+      "omschrijving": "Зареєстровано прапорець uitrol-recent-v3, типи rijkeStaat і UitrolVerkennenArtefact та підпис дії аудиту owner.uitrol.verkennen.aanpassen."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/uitrol-opmerkingen.ts, backend/uitrol-goedkeuring.ts",
+      "omschrijving": "Додано збереження rijkeStaat jsonb та захищені маршрути POST /api/owner/uitrol/opmerkingen/verkennen і /verkennen-aanpassen."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/uitrol/recent-v3/UitrolRecentV3Blok.tsx, uitrol-recent-v3-adapter.ts, uitrol-recent-v3-merk.tsx, uitrol-recent-v3-runtime.ts, uitrol-recent-v3.css",
+      "omschrijving": "Повноцінний робочий простір «Останні розгортання» v3 із конвеєром, творчим чатом коментарів R1–R14, оглядом напрацювань колег, канонічними логотипами <Merk> і мобільним підтвердженням #ut-mob-expand-confirm."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/BeheerUitrolWeergave.tsx, scripts/plaatsing-vaste-elementen.json",
+      "omschrijving": "Повна заміна старої картки ut-recent-titel на <UitrolRecentV3Blok /> при активному прапорці зі збереженням гілки вимкнення (VLAG-001) та реєстрація тимчасових спливних шарів."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "tests/eenheid/uitrol-recent-v3.test.ts",
+      "omschrijving": "17 модульних перевірок міграції 0383, адаптера живих запусків, збереження rijkeStaat і напрацювань колег, канонічного реєстру <Merk> та мобільного спливного підтвердження #ut-mob-expand-confirm."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs uitrol-recent-v3 uitrol-opmerkingen-r7-r14 pakket-geheimen vlag-001-pakket uitrol-003-snelheid-en-een-klik-20261209 uitrol-004-overzicht-snelheid-20261209 site-001-snelheid migraties-terugdraaibaar-20261117 klimop-018",
+      "uitkomst": "Пройдено 17/17 (uitrol-recent-v3), 18/18 (uitrol-opmerkingen-r7-r14), 146/146 (pakket-geheimen), 11/11 (vlag-001-pakket), 15/15 (uitrol-003) та всі суміжні перевірки."
+    },
+    {
+      "opdracht": "Одноразовий кластер PostgreSQL 18.6: дворазове виконання migrations/0038_feature_flags.sql + 0382 + 0383_uitrol_recent_v3.sql + migrations/rechten.sql",
+      "uitkomst": "Pass 1 OK, Pass 2 OK: uitrol-recent-v3 (231 символ ≤ 300, aan=false, standaard=false), rijke_staat jsonb, FORCE RLS (t|t) та сувора відмова permission denied для mijnruimte_app."
+    },
+    {
+      "opdracht": "npm run typecheck:server && NODE_ENV=production npm run build && жива наскрізна перевірка AdminUitrolView + UitrolRecentV3Blok у Chromium (1440px uk/nl світла й темна теми + 375px/360px мобільний сенсорний режим із #ut-mob-expand-confirm)",
+      "uitkomst": "Пройдено з кодом виходу 0 (29 технічних і 901 публічний пакунок, 0 помилок консолі чи сторінки, 0 горизонтального переповнення на 375px і 360px, 0 px зсуву сусідніх кнопок при мобільному розширенні #ut-mob-expand-confirm, підтверджено скасування кліком зовні, автоповернення за таймером і смарагдовий стан успіху)."
+    }
+  ],
+  "beperkingen": [
+    "Міграція 0383_uitrol_recent_v3.sql реєструє прапорець uitrol-recent-v3 типово вимкненим (aan=false, standaard=false за VLAG-001).",
+    "Агент не встановлює та не схвалює оновлення самостійно; встановлення на бойовий сервер виконує виключно власник ключем доступу через «Адміністрування → Оновлення» після перевірки свіжої запасної копії на R:\\."
+  ],
+  "risicoUitleg": []
+}

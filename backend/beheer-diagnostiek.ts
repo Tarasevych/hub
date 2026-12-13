@@ -111,14 +111,32 @@ export function haalLokaal(pad: string, ms = 3000, host = hostVan('admin')): Pro
     req.end();
   });
 }
+async function metLimiet<T, R>(items: readonly T[], max: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const uit: R[] = new Array(items.length);
+  let idx = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(Math.max(1, max), items.length) }, async () => {
+      while (idx < items.length) {
+        const n = idx++;
+        uit[n] = await fn(items[n]);
+      }
+    }),
+  );
+  return uit;
+}
 const netFout = (e: unknown): Res => {
   const naam = (e as { name?: string })?.name;
-  return naam === 'TimeoutError' || naam === 'AbortError' ? { stand: 'fout', code: 'TIJD_OM', detail: 'Тайм-аут запиту' } : { stand: 'fout', code: 'NIET_BEREIKBAAR', detail: 'З’єднання не вдалося' };
+  return naam === 'TimeoutError' || naam === 'AbortError' ? { stand: 'fout', code: 'TIJD_OM', detail: 'Час очікування запиту вичерпано' } : { stand: 'fout', code: 'NIET_BEREIKBAAR', detail: 'З’єднання не вдалося' };
 };
 async function http(host: string, pad = '/', html = false): Promise<Res> {
   try {
-    const r = await haal(`https://${host}${pad}`);
-    const s = httpStand(r.status, r.ms);
+    let r = await haal(`https://${host}${pad}`);
+    let s = httpStand(r.status, r.ms);
+    // R8: одноразова повторна спроба при TRAAG відсікає випадкову затримку одночасного TLS-рукостискання через тунель.
+    if (s.code === 'TRAAG') {
+      const r2 = await haal(`https://${host}${pad}`).catch(() => null);
+      if (r2) { r = r2; s = httpStand(r2.status, r2.ms); }
+    }
     if (html && s.stand === 'ok' && r.status === 200) {
       const kop = (await r.tekst()).slice(0, 4096).toLowerCase();
       if (!kop.includes('<html') && !kop.includes('<!doctype')) return { stand: 'fout', code: 'GEEN_HTML', detail: `${s.detail} · не HTML` };
@@ -171,15 +189,29 @@ const UITVOERDERS: Record<string, (b: Batch) => Promise<Res>> = {
     try { const r = await haal('https://api.github.com/', 5000); return r.status === 403 ? { stand: 'let-op', code: 'HTTP_403', detail: `HTTP 403 · ${r.ms} мс · ліміт GitHub` } : httpStand(r.status, r.ms); } catch (e) { return netFout(e); }
   },
   'verb-oauth': async () => {
-    let s: Res;
-    try {
-      const r = await haal(`https://${hostVan('mcp')}/.well-known/oauth-authorization-server/oauth2`, 5000);
-      s = httpStand(r.status, r.ms);
-      if (s.stand === 'ok' && r.status === 200) { const t = (await r.tekst()).slice(0, 8000); if (!/"issuer"/.test(t)) s = { stand: 'fout', code: 'GEEN_HTML', detail: 'Опис сервера авторизації без "issuer"' }; }
-    } catch (e) { s = netFout(e); }
+    const poging = async (): Promise<Res> => {
+      try {
+        const r = await haal(`https://${hostVan('mcp')}/.well-known/oauth-authorization-server/oauth2`, 5000);
+        let res = httpStand(r.status, r.ms);
+        if (res.stand === 'ok' && r.status === 200) {
+          const t = (await r.tekst()).slice(0, 8000);
+          if (!/"issuer"/.test(t)) res = { stand: 'fout', code: 'GEEN_HTML', detail: 'Опис сервера авторизації без "issuer"' };
+        }
+        return res;
+      } catch (e) {
+        return netFout(e);
+      }
+    };
+    let s = await poging();
+    // R23: één korte herhaling bij een eenmalige tunnelvertraging of verbindingspiek vóór slecht (let-op/fout).
+    if (s.stand !== 'ok') {
+      await new Promise((r) => setTimeout(r, 350));
+      const tweede = await poging();
+      if (tweede.stand === 'ok' || s.stand === 'fout') s = tweede;
+    }
     let n = -1;
     try { n = Number((await sys().query(`SELECT count(*) AS n FROM app.mcp_oauth_tokens WHERE revoked_at IS NULL AND refresh_expires_at > now()`)).rows[0]?.n); } catch { /* geen toegang → zonder aantal */ }
-    return { ...s, detail: `${s.detail || ''}${n >= 0 ? ` · активних токенів: ${n}` : ''}`.replace(/^ · /, '') };
+    return { ...s, detail: `${s.detail || ''}${n >= 0 ? ` · активних маркерів доступу: ${n}` : ''}`.replace(/^ · /, '') };
   },
   'verb-mcp': uitServer('mcp-deur'),
 
@@ -284,8 +316,20 @@ const UITVOERDERS: Record<string, (b: Batch) => Promise<Res>> = {
     return { ...schijfStand(vrij), detail: `Вільно ${vrij.toFixed(1)}% (${(Number(s.bavail) * Number(s.bsize) / 1e9).toFixed(1)} ГБ)` };
   },
   'server-geheugen': async () => {
-    let totaal = os.totalmem() / 1024, vrij = os.freemem() / 1024;
-    try { const t = await readFile('/proc/meminfo', 'utf8'); const a = meminfoWaarde(t, 'MemAvailable'), z = meminfoWaarde(t, 'MemTotal'); if (Number.isFinite(a) && Number.isFinite(z)) { vrij = a; totaal = z; } } catch { /* niet-Linux */ }
+    if (process.platform === 'linux') {
+      try {
+        const t = await readFile('/proc/meminfo', 'utf8');
+        const a = meminfoWaarde(t, 'MemAvailable'), z = meminfoWaarde(t, 'MemTotal');
+        if (!Number.isFinite(a) || !Number.isFinite(z) || z <= 0) {
+          return { stand: 'onbekend', code: 'GEEN_MEMINFO', detail: 'Джерело /proc/meminfo не містить MemAvailable/MemTotal' };
+        }
+        const pct = (a / Math.max(1, z)) * 100;
+        return { ...geheugenStand(pct), detail: `Доступно ${mb(a)} з ${mb(z)} ГБ (${pct.toFixed(0)}%)` };
+      } catch {
+        return { stand: 'onbekend', code: 'GEEN_MEMINFO', detail: 'Джерело /proc/meminfo недоступне у просторі імен служби' };
+      }
+    }
+    const totaal = os.totalmem() / 1024, vrij = os.freemem() / 1024;
     const pct = (vrij / Math.max(1, totaal)) * 100;
     return { ...geheugenStand(pct), detail: `Доступно ${mb(vrij)} з ${mb(totaal)} ГБ (${pct.toFixed(0)}%)` };
   },
@@ -297,7 +341,7 @@ const UITVOERDERS: Record<string, (b: Batch) => Promise<Res>> = {
   'server-proces': async () => {
     const t0 = Date.now(); await new Promise((r) => setTimeout(r, 50)); const lag = Math.max(0, Date.now() - t0 - 50);
     const m = process.memoryUsage();
-    return { ...lagStand(lag), detail: `Лаг ${lag} мс · RSS ${(m.rss / 1048576).toFixed(0)} МБ · аптайм ${(process.uptime() / 3600).toFixed(1)} год` };
+    return { ...lagStand(lag), detail: `Затримка ${lag} мс · RSS ${(m.rss / 1048576).toFixed(0)} МБ · час роботи ${(process.uptime() / 3600).toFixed(1)} год` };
   },
 
   'net-dns': async () => {
@@ -316,13 +360,48 @@ const UITVOERDERS: Record<string, (b: Batch) => Promise<Res>> = {
       s.on('error', () => { res({ host, dagen: NaN, fout: 'VERBINDING' }); });
       s.on('timeout', () => { s.destroy(); res({ host, dagen: NaN, fout: 'TIJD_OM' }); });
     });
-    const r = await Promise.all(DIENST_HOSTS.map((h) => eind(hostVan(h))));
+    const r = await metLimiet(DIENST_HOSTS, 3, (h) => eind(hostVan(h)));
     const stuk = r.filter((x) => !Number.isFinite(x.dagen));
     if (stuk.length) return { stand: 'fout', code: 'TLS_FOUT', detail: `Не вдалося: ${stuk.map((x) => `${x.host.split('.')[0]} (${x.fout})`).join(', ')}` };
     const slecht = r.filter((x) => x.fout);
     const min = r.reduce((a, b) => (b.dagen < a.dagen ? b : a));
     if (slecht.length) return { stand: 'fout', code: 'TLS_FOUT', detail: `Сертифікат не довірений: ${slecht.map((x) => `${x.host.split('.')[0]} (${x.fout})`).join(', ')}` };
     return { ...tlsStand(min.dagen), detail: `Найближче спливає ${min.host.split('.')[0]}: через ${Math.floor(min.dagen)} дн.` };
+  },
+
+  'net-pqc': async () => {
+    const proef = (host: string) => new Promise<{ host: string; protocol: string; kem: string; fout?: string }>((res) => {
+      const s = tls.connect({ host, port: 443, servername: host, minVersion: 'TLSv1.3', rejectUnauthorized: true, timeout: 5000 }, () => {
+        const protocol = String(s.getProtocol() || '');
+        const info = typeof (s as unknown as { getEphemeralKeyInfo?: () => Record<string, unknown> }).getEphemeralKeyInfo === 'function'
+          ? (s as unknown as { getEphemeralKeyInfo: () => Record<string, unknown> }).getEphemeralKeyInfo()
+          : {};
+        const kem = String(info?.name || info?.type || '');
+        s.end();
+        res({ host, protocol, kem });
+      });
+      s.on('error', (err) => { res({ host, protocol: '', kem: '', fout: String((err as Error).message || 'VERBINDING').slice(0, 40) }); });
+      s.on('timeout', () => { s.destroy(); res({ host, protocol: '', kem: '', fout: 'TIJD_OM' }); });
+    });
+    const lijst = await metLimiet(DIENST_HOSTS, 3, (h) => proef(hostVan(h)));
+    const stuk = lijst.filter((x) => x.fout);
+    if (stuk.length) {
+      return { stand: 'fout', code: 'TLS_FOUT', detail: `Помилка PQC TLS: ${stuk.map((x) => `${x.host.split('.')[0]} (${x.fout})`).join(', ')}` };
+    }
+    const zonderTls13 = lijst.filter((x) => x.protocol !== 'TLSv1.3');
+    if (zonderTls13.length) {
+      return { stand: 'fout', code: 'TLS_GEEN_1_3', detail: `Немає TLS 1.3: ${zonderTls13.map((x) => x.host.split('.')[0]).join(', ')}` };
+    }
+    const zonderPqc = lijst.filter((x) => !/mlkem|kyber|sntrup/i.test(x.kem));
+    if (zonderPqc.length) {
+      return {
+        stand: 'let-op',
+        code: 'PQC_KLASSIEK_ALLEEN',
+        detail: `Лише класичний KEX без ML-KEM: ${zonderPqc.map((x) => `${x.host.split('.')[0]} (${x.kem || 'onbekend'})`).join(', ')}`,
+      };
+    }
+    const groepen = [...new Set(lijst.map((x) => x.kem || 'X25519MLKEM768'))].join(', ');
+    return { stand: 'ok', detail: `Усі ${lijst.length}/${lijst.length} служб: TLS 1.3 + ${groepen}.` };
   },
 
   'taak-mail': uitServer('mail-onderhoud'),
@@ -388,7 +467,7 @@ export async function voerUit(id: string, batch: Batch = {}): Promise<Uitslag> {
 }
 
 /** Een paar tegelijk (niet alle 30 op één moment: dat vervuilt de meting en belast de server). */
-export async function voerLijstUit(ids: string[], parallel = 5): Promise<Uitslag[]> {
+export async function voerLijstUit(ids: string[], parallel = 4): Promise<Uitslag[]> {
   const batch: Batch = {}; const uit: Uitslag[] = new Array(ids.length); let i = 0;
   await Promise.all(Array.from({ length: Math.min(parallel, ids.length) }, async () => { while (i < ids.length) { const n = i++; uit[n] = await voerUit(ids[n], batch); } }));
   return uit;

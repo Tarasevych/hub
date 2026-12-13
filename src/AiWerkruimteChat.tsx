@@ -212,8 +212,8 @@ export default function AiWerkruimteChat({ tr, feiten, stand, invoer, onInvoer, 
     <section className='chat-panel' data-aiw-chat='true'>
       <div className='aiw-model' data-aiw-model={model || 'geen'}>
         {feiten.modellen.length > 1 ? (
-          <label>{tr('Модель ШІ', 'AI-model')}{' '}
-            <select value={model} onChange={(e) => setModel(e.target.value)} disabled={bezig}>
+          <label htmlFor='aiw-model-kiezer'>{tr('Модель ШІ', 'AI-model')}{' '}
+            <select id='aiw-model-kiezer' name='aiwModel' value={model} onChange={(e) => setModel(e.target.value)} disabled={bezig}>
               {feiten.modellen.map((m) => {
                 const a = AI_AANBIEDER_BIJ_ID[aanbiederUitModel(m.id)];
                 return <option key={m.id} value={m.id}>{a.naamUk}: {m.id}{m.standaard ? tr(' (типово)', ' (standaard)') : ''}</option>;
@@ -227,9 +227,11 @@ export default function AiWerkruimteChat({ tr, feiten, stand, invoer, onInvoer, 
         )}
         <span>{tr('Інструментів у чаті', 'Hulpmiddelen in de chat')}: {stand.aantalTools}</span>
         {apparaatKeuzeAan && beschikbareApparaten.length > 0 ? (
-          <label className='aiw-apparaat-kiezer' data-vlag={AI_CHAT_APPARAATKEUZE_VLAG}>
+          <label htmlFor='aiw-apparaat-kiezer' className='aiw-apparaat-kiezer' data-vlag={AI_CHAT_APPARAATKEUZE_VLAG}>
             {tr('Цільовий пристрій', 'Doelapparaat')}{' '}
             <select
+              id='aiw-apparaat-kiezer'
+              name='aiwDoelApparaat'
               data-aiw-apparaatkeuze='kiezer'
               value={gekozenApparaatId}
               disabled={bezig}
@@ -247,8 +249,10 @@ export default function AiWerkruimteChat({ tr, feiten, stand, invoer, onInvoer, 
       </div>
 
       <div className='gs-chat-strook' data-aiw-geheugen='1'>
-        <label className='gs-statusrij'>
+        <label htmlFor='aiw-geheugen-schakelaar' className='gs-statusrij'>
           <input
+            id='aiw-geheugen-schakelaar'
+            name='aiwMetGeheugen'
             type='checkbox'
             checked={effectiefMetGeheugen}
             disabled={bezig}
@@ -270,7 +274,7 @@ export default function AiWerkruimteChat({ tr, feiten, stand, invoer, onInvoer, 
         {berichten.length === 0 ? (
           <p className='chat-empty'>{stand.kanChatten
             ? tr('Поки порожньо. Натисніть готовий запит вище або напишіть своє питання.', 'Nog leeg. Druk op een kant-en-klare vraag hierboven of schrijf uw eigen vraag.')
-            : tr('Чат ще не може відповідати — спершу зробіть крок, описаний вище.', 'De chat kan nog niet antwoorden — doe eerst de stap die hierboven staat.')}</p>
+            : tr('Поле чату запрацює одразу після додавання ключа моделі у картці розблокування вище.', 'Het chatveld werkt direct zodra u hierboven een modelsleutel koppelt.')}</p>
         ) : null}
         {berichten.map((b, i) => (
           <div key={i} className={`chat-msg chat-${b.rol}`}>
@@ -325,6 +329,9 @@ export default function AiWerkruimteChat({ tr, feiten, stand, invoer, onInvoer, 
 
       <form className='chat-form' onSubmit={(e) => { e.preventDefault(); void versturen(); }}>
         <textarea
+          id='aiw-chat-invoer'
+          name='aiwChatVraag'
+          aria-label={tr('Ваше питання до ШІ', 'Uw vraag aan de AI')}
           value={invoer} rows={2} disabled={bezig || !stand.kanChatten} data-concept='ai-chat'
           placeholder={stand.kanChatten ? tr('Ваше питання…', 'Uw vraag…') : tr('Поки недоступно', 'Nu nog niet beschikbaar')}
           onChange={(e) => onInvoer(e.target.value)}

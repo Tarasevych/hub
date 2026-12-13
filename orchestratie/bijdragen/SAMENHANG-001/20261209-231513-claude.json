@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "id": "SAMENHANG-001/20261209-231513-claude",
+  "taakId": "SAMENHANG-001",
+  "tijd": "2026-12-09T23:15:13.624Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "claude",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "samenvoeging",
+  "wat": {
+    "uk": "Зведено та перевірено наскрізною сумісністю 7 пар сервісів випуск SAMENHANG-001: запис на зустріч (AFSPRAAK-001), прості рахунки й прозорість ШІ (FACTUUR-001), форми та міні-довідка SiteBouwer (HULPFORM-001), вітрина товарів і послуг (AANBOD-001) та opt-in сповіщення Telegram."
+  },
+  "waarom": {
+    "uk": "Обʼєднання чотирьох перевірених гілок A-D у єдиний сумісний випуск зі 100% наскрізною взаємодією сервісів."
+  },
+  "bouwtVoortOp": [
+    "AFSPRAAK-001/20261209-223540-claude",
+    "FACTUUR-001/20261209-224430-antigravity",
+    "HULPFORM-001/20261209-224115-antigravity",
+    "AANBOD-001/20261209-223148-antigravity"
+  ],
+  "tak": "feature/samenhang-001-20261209-231550",
+  "pr": null,
+  "commits": [
+    "85f0d23a0577ad52270112dcbda1953abf273238",
+    "024f5afc68d787ea9b7e64896c2e2822b6367be1",
+    "1dcb9ed6f1eeb02ad51b350c1a2345bdb2aaa5db",
+    "ff0d76876d6748615cf052d1686d8ee75f42924e",
+    "40f8af9b35ecec36f5d62e0ed7a6464220da2c52",
+    "897b1fd9234fba4c6323af8cc870f381a5c861c0",
+    "5167f068b3ef11e8a5cb07d3d6b5adda9b40e20a",
+    "fbd8c0ff1d9c8ed5527f866808e88b4a1c206572",
+    "86ad2ecea213b6a0ded5be194aa130ec5c248e9c",
+    "530d68056deafa37587f1237e7440f75cde0db01",
+    "e7492195a18dc08bd5ea7eaf74dfd0c0c3cab813",
+    "90e51a1ee6d1ed1ad379324d7bf8119315c8892d",
+    "65d657d7a60c98dd132269a0a08979be0fefc330"
+  ]
+}

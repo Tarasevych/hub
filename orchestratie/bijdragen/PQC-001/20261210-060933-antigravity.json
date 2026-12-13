@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "PQC-001/20261210-060933-antigravity",
+  "taakId": "PQC-001",
+  "tijd": "2026-12-10T06:09:33.014Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Додано двомовні пояснення risicoUitleg (SEC-PAKKET-001) для всіх 7 файлів deploy/ та TESTRESULTATEN у пакет випуску"
+  },
+  "waarom": {
+    "uk": "Передконтроль сервера заблокував 20261210-064800 через відсутність risicoUitleg для змін у deploy/"
+  },
+  "bouwtVoortOp": [
+    "PQC-001/20261210-054741-antigravity"
+  ],
+  "tak": "feature/pqc-001-20261210-061118",
+  "pr": null,
+  "commits": [
+    "8e92fe0a9f311ed0baa5d9d3e7bad716f253f7b0",
+    "f3f3346e09e17f48f059b9d6fd9362c368881bd5"
+  ],
+  "onderwerpen": [
+    "postkwantum-beveiliging"
+  ]
+}

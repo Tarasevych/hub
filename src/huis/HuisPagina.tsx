@@ -480,7 +480,11 @@ export default function HuisPagina({ lang, tab, onNavigateTab }: { lang: Lang; t
 
       <header className='hv-kop'>
         <div className='hv-kop-tekst'>
-          <h2 id='hv-kop'><Titel aria-hidden='true' />{tr(lang, HUIS_TAB_LABEL[huidig][0], HUIS_TAB_LABEL[huidig][1])}{publiek ? <span className='hv-demo-label' data-hv-demo-label='1'>{tr(lang, 'Демо', 'Demo')}</span> : null}</h2>
+          {isMaquette ? (
+            <h2 id='hv-kop'><Titel aria-hidden='true' />{tr(lang, HUIS_TAB_LABEL[huidig][0], HUIS_TAB_LABEL[huidig][1])}{publiek ? <span className='hv-demo-label' data-hv-demo-label='1'>{tr(lang, 'Демо', 'Demo')}</span> : null}</h2>
+          ) : (
+            <h1 id='hv-kop'><Titel aria-hidden='true' />{tr(lang, HUIS_TAB_LABEL[huidig][0], HUIS_TAB_LABEL[huidig][1])}{publiek ? <span className='hv-demo-label' data-hv-demo-label='1'>{tr(lang, 'Демо', 'Demo')}</span> : null}</h1>
+          )}
           {publiek ? <p className='hv-hint'>{tr(lang, 'Демонстраційний розділ: лише ілюстративні дані, жодних команд і жодного зв’язку з вашими пристроями.', 'Demonstratie: alleen illustratieve gegevens, geen opdrachten en geen verbinding met uw apparaten.')}</p>
             : woningen && woningen.length > 0 ? (
               <div className='hv-kop-woning'>

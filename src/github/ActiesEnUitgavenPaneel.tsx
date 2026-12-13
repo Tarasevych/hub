@@ -16,7 +16,9 @@ import {
   type GithubWerkstroom,
 } from '../../shared/github-werkruimte';
 import {
-  GhBezig, GhDialoog, GhMelding, ghFoutTekst, ghGeleden, ghGrootte, ghPost, useGhVraag, type Tr,
+  GhBezig, GhDialoog, GhMelding, ghFoutTekst, ghGeleden, ghGrootte, ghPost,
+  ghWerkstroomEventLabel, ghWerkstroomNaam, ghWerkstroomStaatLabel, ghWerkstroomUitkomstLabel,
+  useGhVraag, type Tr,
 } from './github-client';
 import './github-werkstroom-maquette.css';
 
@@ -559,7 +561,7 @@ export default function ActiesEnUitgavenPaneel({
         >
           <div className="gh-form">
             <div className="gh-vergelijk-kop">
-              <input
+              <input name='gh_actiesen_tagNaam_1'
                 value={tagNaam}
                 onChange={(e) => setTagNaam(e.target.value)}
                 placeholder={tr('Мітка версії (наприклад, v1.0.0)', 'Versiemarkering (bijv. v1.0.0)')}
@@ -567,20 +569,20 @@ export default function ActiesEnUitgavenPaneel({
               />
               <label className="gh-veld-inline">
                 <span>{tr('Цільова гілка:', 'Doeltak:')}</span>
-                <select value={uitgaveDoelTak} onChange={(e) => setUitgaveDoelTak(e.target.value)}>
+                <select name="gh_actiesen_uitgaveDoelTak_2" value={uitgaveDoelTak} onChange={(e) => setUitgaveDoelTak(e.target.value)}>
                   {takken.length === 0 ? <option value={uitgaveDoelTak}>{uitgaveDoelTak}</option> : null}
                   {takken.map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}
                 </select>
               </label>
             </div>
-            <input
+            <input name='gh_actiesen_uitgaveTitel_3'
               value={uitgaveTitel}
               onChange={(e) => setUitgaveTitel(e.target.value)}
               placeholder={tr('Назва випуску', 'Titel van de uitgave')}
               aria-label={tr('Назва випуску', 'Titel van de uitgave')}
             />
             <div className="gh-veld-rij">
-              <input
+              <input name='gh_actiesen_vorigeTagNaam_4'
                 value={vorigeTagNaam}
                 onChange={(e) => setVorigeTagNaam(e.target.value)}
                 placeholder={tr('Попередня мітка версії для порівняння (необов’язково)', 'Vorige versiemarkering voor vergelijking (optioneel)')}
@@ -591,7 +593,7 @@ export default function ActiesEnUitgavenPaneel({
                 {tr('Зібрати опис змін', 'Wijzigingsnotities ophalen')}
               </button>
             </div>
-            <textarea
+            <textarea name='gh_actiesen_uitgaveTekst_5'
               rows={5}
               value={uitgaveTekst}
               onChange={(e) => setUitgaveTekst(e.target.value)}
@@ -602,7 +604,7 @@ export default function ActiesEnUitgavenPaneel({
               <label className="gh-btn gh-mq-bestand-etiket">
                 {hashBezig ? <Loader2 size={14} className="gh-spin" /> : <ShieldCheck size={14} />}
                 <span>{tr('Додати SHA-256 локального пакунка', 'SHA-256 van lokaal pakket toevoegen')}</span>
-                <input type="file" hidden disabled={hashBezig} onChange={(e) => void berekenBestandSha256(e)} />
+                <input name="gh_actiesen_input6_6" type="file" hidden disabled={hashBezig} onChange={(e) => void berekenBestandSha256(e)} />
               </label>
               <span className="gh-sub">
                 {tr('Обчислюється локально в оглядачі без відправлення файла', 'Lokaal berekend in uw bladeraar')}
@@ -610,16 +612,16 @@ export default function ActiesEnUitgavenPaneel({
             </div>
             {!bewerkReleaseId ? (
               <label className="gh-radio">
-                <input type="checkbox" checked={uitgaveAutoNotities} onChange={(e) => setUitgaveAutoNotities(e.target.checked)} />
+                <input name="gh_actiesen_uitgaveAutoNotities_7" type="checkbox" checked={uitgaveAutoNotities} onChange={(e) => setUitgaveAutoNotities(e.target.checked)} />
                 <span>{tr('Автоматично додати перелік змін із фіксацій на GitHub', 'Automatisch wijzigingsoverzicht uit vastleggingen toevoegen')}</span>
               </label>
             ) : null}
             <label className="gh-radio">
-              <input type="checkbox" checked={uitgaveVooraf} onChange={(e) => setUitgaveVooraf(e.target.checked)} />
+              <input name="gh_actiesen_uitgaveVooraf_8" type="checkbox" checked={uitgaveVooraf} onChange={(e) => setUitgaveVooraf(e.target.checked)} />
               <span>{tr('Позначити як попередній випуск', 'Markeren als vooruitgave')}</span>
             </label>
             <label className="gh-radio">
-              <input type="checkbox" checked={uitgaveConcept} onChange={(e) => setUitgaveConcept(e.target.checked)} />
+              <input name="gh_actiesen_uitgaveConcept_9" type="checkbox" checked={uitgaveConcept} onChange={(e) => setUitgaveConcept(e.target.checked)} />
               <span>{tr('Зберегти як чернетку', 'Opslaan als concept')}</span>
             </label>
             <div className="gh-actions">
@@ -654,14 +656,14 @@ export default function ActiesEnUitgavenPaneel({
             <div className="gh-vergelijk-kop">
               <label className="gh-veld-inline">
                 <span><GitBranch size={14} /> {tr('Гілка:', 'Tak:')}</span>
-                <select value={uitrolTak} onChange={(e) => setUitrolTak(e.target.value)}>
+                <select name="gh_actiesen_uitrolTak_10" value={uitrolTak} onChange={(e) => setUitrolTak(e.target.value)}>
                   {takken.length === 0 ? <option value={uitrolTak}>{uitrolTak}</option> : null}
                   {takken.map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}
                 </select>
               </label>
               <label className="gh-veld-inline">
                 <span>{tr('Порт служби:', 'Poort:')}</span>
-                <input
+                <input name="gh_actiesen_uitrolPoort_11"
                   type="number"
                   min={1024}
                   max={65535}
@@ -678,7 +680,7 @@ export default function ActiesEnUitgavenPaneel({
                 <p className="gh-sub">{tr('У цьому просторі ще немає підключених комп’ютерів або серверів (розділ З’єднувачі → Пристрої).', 'Nog geen verbonden computers of servers in deze ruimte (zie Verbindingen → Apparaten).')}</p>
               ) : (
                 <div className="gh-veld-rij">
-                  <select value={uitrolApparaatId} onChange={(e) => setUitrolApparaatId(e.target.value)}>
+                  <select id="gh-uitrol-apparaat-kiezer" name="ghUitrolApparaat" aria-label={tr('Оберіть підключений пристрій', 'Kies een verbonden apparaat')} value={uitrolApparaatId} onChange={(e) => setUitrolApparaatId(e.target.value)}>
                     <option value="">{tr('— Оберіть пристрій —', '— Kies een apparaat —')}</option>
                     {apparaten.map((a) => (
                       <option key={a.id} value={a.id}>
@@ -709,7 +711,7 @@ export default function ActiesEnUitgavenPaneel({
               </div>
               <pre className="gh-logboek-vak">{recept.dockerCompose}</pre>
               <div className="gh-veld-rij">
-                <input readOnly value={recept.opdrachtEigenServer} aria-label={tr('Команда запуску на власному сервері', 'Opdracht voor eigen server')} />
+                <input name='gh_actiesen_input12_12' readOnly value={recept.opdrachtEigenServer} aria-label={tr('Команда запуску на власному сервері', 'Opdracht voor eigen server')} />
                 <button type="button" className="gh-btn" onClick={() => kopieerTekst('cmd', recept.opdrachtEigenServer)}>
                   {gekopieerdVeld === 'cmd' ? <Check size={14} /> : <Copy size={14} />}
                   {gekopieerdVeld === 'cmd' ? tr('Скопійовано', 'Gekopieerd') : tr('Копіювати команду', 'Opdracht kopiëren')}
@@ -778,8 +780,8 @@ export default function ActiesEnUitgavenPaneel({
                   ) : (
                     <PlayCircle size={13} />
                   )}
-                  <span>{j.name}</span>
-                  <code className="gh-mq-taak-staat">{j.conclusion || j.status}</code>
+                  <span>{ghWerkstroomNaam(j.name, tr)}</span>
+                  <code className="gh-mq-taak-staat">{ghWerkstroomUitkomstLabel(j.conclusion || j.status, tr)}</code>
                 </button>
               );
             })}
@@ -798,7 +800,7 @@ export default function ActiesEnUitgavenPaneel({
                   <i />
                   <i />
                 </span>
-                <strong className="gh-mq-terminal-titel">{j.name}</strong>
+                <strong className="gh-mq-terminal-titel">{ghWerkstroomNaam(j.name, tr)}</strong>
                 <div className="gh-actions">
                   {jStaat === 'fout' && onVraagAi ? (
                     <button
@@ -901,9 +903,9 @@ export default function ActiesEnUitgavenPaneel({
                   </span>
                   <div className="gh-mq-wf-tekst">
                     <div className="gh-mq-wf-titelrij">
-                      <strong>{wf.name}</strong>
+                      <strong>{ghWerkstroomNaam(wf.name, tr)}</strong>
                       <span className={`gh-chip ${wf.state === 'active' ? 'gh-mq-chip-ok' : ''}`}>
-                        {wf.state === 'active' ? tr('активний', 'actief') : wf.state}
+                        {ghWerkstroomStaatLabel(wf.state, tr)}
                       </span>
                     </div>
                     <div className="gh-sub"><code>{wf.path}</code></div>
@@ -967,7 +969,7 @@ export default function ActiesEnUitgavenPaneel({
                 {tr('Виконуються', 'Bezig')}
               </button>
             </div>
-            <select
+            <select name='gh_actiesen_runTakFilter_13'
               value={runTakFilter}
               onChange={(e) => setRunTakFilter(e.target.value)}
               aria-label={tr('Фільтр запусків за гілкою', 'Filter uitvoeringen op tak')}
@@ -1011,12 +1013,12 @@ export default function ActiesEnUitgavenPaneel({
                       )}
                     </span>
                     <span className="gh-item-main">
-                      <strong>{r.name}</strong>
+                      <strong>{ghWerkstroomNaam(r.name, tr)}</strong>
                       <span className="gh-sub gh-mq-run-meta">
                         <code className="gh-mq-tak-pil-klein"><GitBranch size={11} /> {r.branch}</code>
-                        <span>{r.event}</span>
+                        <span>{ghWerkstroomEventLabel(r.event, tr)}</span>
                         <code className="gh-mq-sha-pil">{String(r.sha || '').slice(0, 7)}</code>
-                        <span>{r.conclusion || r.status}</span>
+                        <span>{ghWerkstroomUitkomstLabel(r.conclusion || r.status, tr)}</span>
                         <span>{ghGeleden(r.updatedAt, tr)}</span>
                       </span>
                     </span>
@@ -1111,7 +1113,7 @@ export default function ActiesEnUitgavenPaneel({
         <div className="gh-form">
           <label className="gh-veld-inline">
             <span>{tr('Гілка виконання:', 'Tak voor uitvoering:')}</span>
-            <select value={startRef} onChange={(e) => setStartRef(e.target.value)}>
+            <select name="gh_actiesen_startRef_14" value={startRef} onChange={(e) => setStartRef(e.target.value)}>
               {takken.length === 0 ? <option value={startRef}>{startRef}</option> : null}
               {takken.map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}
             </select>

@@ -1,0 +1,263 @@
+{
+  "schema": 1,
+  "taakId": "HULPFORM-001",
+  "datum": "2026-12-09",
+  "taal": "uk",
+  "titel": "HULPFORM-001 · Форма зворотного зв’язку, міні-довідка SiteBouwer і міжслужбовий міст до CRM, Пошти й Центру сповіщень",
+  "opdracht": "Реалізувати двомовну міні-довідку та приймання звернень SiteBouwer під прапорцем sitebouwer-hulp-v1, підʼєднати досі непідключений міст crmLeadFn у server/start.ts і backend/index.ts, забезпечити миттєве створення/пошук картки клієнта в CRM, запис подій Центру сповіщень зі службою hub (включно з помилками публікації) та зворотний 1-клік перехід Пошта ↔ CRM.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/hulpform-001-20261209-231550",
+    "basisCommit": "dc4fa7b6748e1bbdf81e1978f0986f6ce8c6a460",
+    "basisVersie": "20261205-202146",
+    "geinstalleerdeBasis": "dc4fa7b6748e1bbdf81e1978f0986f6ce8c6a460",
+    "geinstalleerdeVersie": "20261205-202146",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "tijdlijn": [
+    {
+      "stap": "Перевірено базову гілку feature/hulpform-001-20261209-231550 від dc4fa7b6748e1bbdf81e1978f0986f6ce8c6a460.",
+      "resultaat": "Підтверджено відсутність конфліктів міграцій (остання 0374) і структури реєстрів."
+    },
+    {
+      "stap": "Додано міграцію 0377_sitebouwer_hulp_crm_brug_v1.sql, права у migrations/rechten.sql, прапорець у shared/vlaggen.ts і модель shared/sitebouwer-hulp-model.ts.",
+      "resultaat": "Створено таблицю app.sitebouwer_hulpvragen із FORCE RLS за (user_id, ruimte), додано клієнтські колонки klant_id і melding_event_id до app.sitebouwer_inzendingen та зареєстровано типово вимкнений прапорець sitebouwer-hulp-v1."
+    },
+    {
+      "stap": "Реалізовано backend/sitebouwer-hulp-brug.ts, оновлено site-activiteit.ts, mail-bruggen.ts, sitebouwer-{routes,host-routes,cms-routes,cms-opslag}.ts, server/start.ts та backend/index.ts.",
+      "resultaat": "Усі публічні форми v4 та міні-довідка автоматично створюють або знаходять картку в CRM (з безпечним фолбеком при зачиненій Sleutelkluis), пишуть у граф app.ecosysteem_koppelingen і Центр сповіщень зі службою hub; помилки публікації фіксуються як owner.sitebouwer.publicatie.fout; Пошта автоматично підказує 1-клік перехід на картку клієнта в CRM."
+    },
+    {
+      "stap": "Створено src/sitebouwer/BouwerHulpPaneel.tsx, вбудовано панель до BouwerStudio.tsx і BouwerFormulierenPaneel.tsx та додано 1-клік перехід у MailDienstBruggen.tsx.",
+      "resultaat": "Перегенеровано shared/zoek-ui-knoppen.generated.ts (2650 елементів, зокрема кнопки з BouwerHulpPaneel.tsx), виправлено посилання сповіщень на канонічні адреси https://<host>/sites та https://<host>/klanten (26/26 у meldlink-001) і створено tests/eenheid/hulpform-001-sitebouwer-crm-meldingen.test.ts."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Зв’язок у app.ecosysteem_koppelingen реєструється як bron: { dienst: 'contacten', soort: 'sitebouwer_inzending' } → doel: { dienst: 'crm', soort: 'klant' } без додавання нової служби до DEELBARE_DIENSTEN.",
+      "reden": "Сумісність із наявним контрактом рівно 13 служб у shared/ruimte-scheiding.ts і графі екосистеми."
+    },
+    {
+      "besluit": "Публічні відповіді /api/vitrine/inzending та /api/vitrine/hulp/inzending не повертають внутрішній klantId чи klantHref анонімному відвідувачу; ці поля доступні лише в захищених маршрутах власника.",
+      "reden": "Запобігання витоку внутрішніх ідентифікаторів CRM у публічну вітрину."
+    },
+    {
+      "besluit": "При зачиненій або вимкненій Sleutelkluis запит зберігається зі статусом crmStatus='kluis_gesloten', записується у Центр сповіщень і може бути досинхронізований власником через маршрути crm-sync.",
+      "reden": "Відмова криптографічного сховища не зриває приймання заявок відвідувачів сайту."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0377_sitebouwer_hulp_crm_brug_v1.sql",
+      "omschrijving": "Міграція прапорця sitebouwer-hulp-v1 (aan=false, standaard=false), таблиці app.sitebouwer_hulpvragen із FORCE RLS та колонок klant_id і melding_event_id у app.sitebouwer_inzendingen."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "migrations/rechten.sql",
+      "omschrijving": "Права SELECT, INSERT, UPDATE, DELETE на app.sitebouwer_hulpvragen для mijnruimte_app і mijnruimte_system."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/vlaggen.ts",
+      "omschrijving": "Реєстрація експериментального прапорця sitebouwer-hulp-v1 (vereist: sitebouwer-v1)."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "shared/sitebouwer-hulp-model.ts",
+      "omschrijving": "Чиста клієнт-серверна модель міні-довідки, категорій, підказок, валідації honeypot і генерації відповідей."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/sitebouwer-cms.ts",
+      "omschrijving": "Додано поля klantId, klantHref, meldingEventId та meldingHref до інтерфейсу FormulierInzending."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/beheer-journaal.ts",
+      "omschrijving": "Додано події журналу для публікаційних помилок, міні-довідки та синхронізації з CRM."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/melding-soorten.ts",
+      "omschrijving": "Додано види сповіщень sitebouwer_inzending і sitebouwer_publicatie_fout."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/meldingen-catalogus.ts",
+      "omschrijving": "Зареєстровано записи реєстру для bel (sitebouwer-hulp-brug) і activiteit (owner.sitebouwer.publicatie.fout)."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/melding-link.ts",
+      "omschrijving": "Маршрутизація видів sitebouwer/vitrine на службу hub."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/meldingen-ecosysteem/tolk.ts",
+      "omschrijving": "Розпізнавання піддомену hub для подій sitebouwer, vitrine та hulpform."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "backend/sitebouwer-hulp-brug.ts",
+      "omschrijving": "Сховище app.sitebouwer_hulpvragen (PG FORCE RLS + пам’ять), міст verwerkSiteBouwerCrmEnMeldingBrug, meldSiteBouwerPublicatieFout, behandelPubliekeHulpInzending і маршрути /api/owner/sitebouwer/hulp/*."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/site-activiteit.ts",
+      "omschrijving": "Правило RULES [/^(?:owner\\.)?sitebouwer\\.|^vitrine\\./, 'hub'] для класифікації подій SiteBouwer і вітрини."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/sitebouwer-cms-opslag.ts",
+      "omschrijving": "Читання/запис klant_id і melding_event_id у FormulierInzending та метод koppelInzending."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/sitebouwer-cms-routes.ts",
+      "omschrijving": "Розширено behandelPubliekeFormulierInzending зворотним збереженням klantId/meldingEventId, додано маршрут /api/owner/sitebouwer/formulieren/inzendingen/crm-sync."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/sitebouwer-routes.ts",
+      "omschrijving": "Передача помилок публікації сайту до meldSiteBouwerPublicatieFout."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/sitebouwer-host-routes.ts",
+      "omschrijving": "Передача помилок публікації живого оформлення до meldSiteBouwerPublicatieFout."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/mail-bruggen.ts",
+      "omschrijving": "Додано zoekKlantVoorEmailInLade, збагачення /api/owner/mail/bruggen/lijst полем klantMatch та маршрут /api/owner/mail/bruggen/klant-opzoeken."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "server/start.ts",
+      "omschrijving": "Підʼєднано crmLeadFn і meldingZonderCrmFn для /api/vitrine/inzending та додано обробник /api/vitrine/hulp/inzending."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/index.ts",
+      "omschrijving": "Підʼєднано crmLeadFn у createSiteBouwerCmsRoutes і зареєстровано createSiteBouwerHulpRoutes під metSchrijfwacht."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/connector-activiteit.ts",
+      "omschrijving": "Двомовні мітки SITE_LABELS для owner.sitebouwer.publicatie.fout і vitrine.hulp.ingezonden."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/mail/MailDienstBruggen.tsx",
+      "omschrijving": "Передача afzenderEmail до /api/owner/mail/bruggen/lijst і миттєве 1-клік посилання на картку клієнта в CRM."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/sitebouwer/BouwerHulpPaneel.tsx",
+      "omschrijving": "Панель міні-довідки, форми звернень і списку запитів із 1-клік переходом у CRM і Центр сповіщень."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/sitebouwer/BouwerStudio.tsx",
+      "omschrijving": "Додано кнопку та бічну вкладку міні-довідки у студії SiteBouwer."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/sitebouwer/BouwerFormulierenPaneel.tsx",
+      "omschrijving": "Додано 1-клік переходи в CRM/Центр сповіщень для кожної заявки форми та вкладку міні-довідки."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/sitebouwer/sitebouwer-client.ts",
+      "omschrijving": "Додано методи hulpOverzicht та inzendingNaarCrm."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/sitebouwer/sitebouwer.css",
+      "omschrijving": "Додано стилі .sb-hulp-* і .sb-brug-link без position: fixed."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/zoek-ui-knoppen.generated.ts",
+      "omschrijving": "Оновлено каталог UI-елементів пошуку (2650 елементів, включно з BouwerHulpPaneel.tsx) через scripts/zoek-ui-catalogus.mjs."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "tests/eenheid/hulpform-001-sitebouwer-crm-meldingen.test.ts",
+      "omschrijving": "Модульні перевірки міні-довідки, публічних форм v4, CRM, Sleutelkluis-фолбеку, служби hub, помилок публікації та Пошта ↔ CRM."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "orchestratie/bijdragen/HULPFORM-001/20261209-224115-antigravity.json",
+      "omschrijving": "Запис обліку авторства (BIJDRAGE-001)."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "orchestratie/ontwikkelarchieven/HULPFORM-001.json",
+      "omschrijving": "Паспорт походження завдання HULPFORM-001 (TRACE-001)."
+    }
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "migrations/0377_sitebouwer_hulp_crm_brug_v1.sql",
+      "uk": "Лише додавання нової таблиці app.sitebouwer_hulpvragen із FORCE RLS (user_id, ruimte), неруйнівних колонок із типовими значеннями NOT NULL DEFAULT '' у app.sitebouwer_inzendingen та вимкненого прапорця sitebouwer-hulp-v1 через ON CONFLICT DO NOTHING — безпечно для відкочування.",
+      "nl": "Voegt uitsluitend de nieuwe tabel app.sitebouwer_hulpvragen met FORCE RLS (user_id, ruimte), achterwaarts compatibele kolommen met NOT NULL DEFAULT '' op app.sitebouwer_inzendingen en de standaard uitgeschakelde vlag sitebouwer-hulp-v1 via ON CONFLICT DO NOTHING toe; volledig veilig bij terugdraaien."
+    },
+    {
+      "pad": "migrations/rechten.sql",
+      "uk": "Надає штатні права доступу для нової таблиці app.sitebouwer_hulpvragen ролям mijnruimte_app і mijnruimte_system без зміни наявних прав.",
+      "nl": "Verleent reguliere rechten voor de nieuwe tabel app.sitebouwer_hulpvragen aan mijnruimte_app en mijnruimte_system zonder bestaande rechten aan te passen."
+    },
+    {
+      "pad": "shared/vlaggen.ts",
+      "uk": "Реєструє виключно новий прапорець sitebouwer-hulp-v1 у метаданих і поясненнях; типова поведінка наявних функцій без увімкнення прапорця не змінюється.",
+      "nl": "Registreert uitsluitend de nieuwe vlag sitebouwer-hulp-v1 in metadata en uitleg; bestaand gedrag zonder geactiveerde vlag blijft ongewijzigd."
+    },
+    {
+      "pad": "server/start.ts",
+      "uk": "Підʼєднує crmLeadFn для публічної форми /api/vitrine/inzending і додає маршрут /api/vitrine/hulp/inzending із перевіркою публічних прапорців, rate limit і honeypot без розкриття внутрішніх CRM-ідентифікаторів.",
+      "nl": "Koppelt crmLeadFn voor /api/vitrine/inzending en voegt /api/vitrine/hulp/inzending toe met publieke vlagcontrole, snelheidsbegrenzing en honeypot zonder interne CRM-id's aan bezoekers te tonen."
+    },
+    {
+      "pad": "backend/index.ts",
+      "uk": "Підʼєднує crmLeadFn у createSiteBouwerCmsRoutes та реєструє маршрути міні-довідки під metSchrijfwacht (workspace.write) із дозволом лише на читання для /hulp/overzicht.",
+      "nl": "Koppelt crmLeadFn aan createSiteBouwerCmsRoutes en registreert de minihulproutes onder metSchrijfwacht (workspace.write) met uitsluitend leesuitzondering voor /hulp/overzicht."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "npx vitest run tests/eenheid/hulpform-001-sitebouwer-crm-meldingen.test.ts && node scripts/eenheidstests.mjs hulpform-001-sitebouwer-crm-meldingen.test.ts && node scripts/eenheidstests.mjs meldlink-001-20261116.test.ts",
+      "resultaat": "hulpform-001: 6/6 в обох запусках; meldlink-001: 26/26 із кодом 0."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs migraties-terugdraaibaar-20261117.test.ts && node scripts/eenheidstests.mjs sitebouwer-002.test.ts",
+      "resultaat": "migraties-terugdraaibaar-20261117: 81/81, sitebouwer-002: 9/9 із кодом 0."
+    },
+    {
+      "opdracht": "node scripts/meldingen-register-controle.mjs && node scripts/vlaggen-bestuur-controle.mjs && node scripts/klant-servergrens-controle.mjs && node scripts/plaatsing-controle.mjs && node scripts/hulp-vraagtekens-controle.mjs",
+      "resultaat": "Усі 5 контрольних перевірок пройшли без помилок (0 помилок)."
+    },
+    {
+      "opdracht": "npm run typecheck:server && npm run build",
+      "resultaat": "Повна перевірка типів сервера (tsc -p tsconfig.server.json), усі аудити перед складанням, Vite-складання (4536 модулів) та серверне складання (dist-server/) завершилися з кодом 0."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "GEMINI.md",
+    "orchestratie/beleid.json",
+    "shared/ontwikkelarchief.ts",
+    "orchestratie/taken/HULPFORM-001.json"
+  ],
+  "beperkingen": [
+    "У локальному контейнері Windows відсутня жива база даних PostgreSQL (DATABASE_URL_ONTBREEKT), тому інтеграційні DB-частини tests/eenheid/melding-soorten.test.ts потребують CI-середовища з PostgreSQL; безбазові статичні 44/44 перевірки пройшли.",
+    "На базовій гілці dc4fa7b6748e1bbdf81e1978f0986f6ce8c6a460 у tests/eenheid/meldingen-catalogus-20261117.test.ts вже були 8 невідповідностей toast/pagina у сторонніх файлах (GoogleMailWerkruimte.tsx, uitgaande-post-achtergrond.ts, PcKoppelenKeuze.tsx, RuimteDok.tsx); усі нові записи HULPFORM-001 пройшли 100% без мертвих або пропущених рядків."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true
+  }
+}

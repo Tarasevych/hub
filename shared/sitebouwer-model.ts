@@ -138,6 +138,7 @@ export interface SiteElement {
   zandbak?: ZandbakBron;
   cmsBinding?: CmsRepeaterBinding;
   formulierId?: string;
+  aanbodSlug?: string;
   animatie?: AnimatieInstelling;
   stijl: ElementStijl;
   vergrendeld?: boolean;

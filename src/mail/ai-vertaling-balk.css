@@ -759,3 +759,13 @@
 }
 /* Згорнуто: налаштування теж ховаються (вище .is-rij дає кнопкам display:inline-grid, тому правило повторено з більшою вагою). */
 .ai-vertaling-balk.is-rij[data-ingeklapt='ja'] .ai-vb-settings-trigger { display:none; }
+
+/* FACTUUR-001: прозорий інтерактивний бейдж обробки ШІ, деталі та виправлення в потоці. */
+.ai-vb-verwerkt-doos { display:grid; gap:6px; margin-top:4px; }
+.ai-vb-verwerkt-knop { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:999px; background:var(--surface2, transparent); color:var(--text); padding:3px 10px; font-size:12px; cursor:pointer; width:fit-content; }
+.ai-vb-verwerkt-details { border:1px solid var(--line); border-radius:10px; padding:8px 10px; background:var(--panel); display:grid; gap:6px; font-size:12.5px; }
+.ai-vb-verwerkt-regel, .ai-vb-verwerkt-origineel, .ai-vb-verwerkt-resultaat, .ai-vb-verwerkt-status { margin:0; }
+.ai-vb-verwerkt-acties { display:flex; flex-wrap:wrap; gap:6px; }
+.ai-vb-verwerkt-bewerk { display:grid; gap:6px; }
+.ai-vb-verwerkt-bewerk textarea { width:100%; box-sizing:border-box; font:inherit; padding:6px; border:1px solid var(--line); border-radius:6px; }
+

@@ -133,7 +133,8 @@ export function leesVaardigheid(naam, catalogus = laadCatalogus(), wortel = WORT
   if (!vaardigheid || !PAD_PATROON.test(vaardigheid.pad)) {
     throw new Error('VAARD_NIET_GEVONDEN');
   }
-  const inhoud = readFileSync(path.join(wortel, vaardigheid.pad), 'utf8');
+  // Нормалізуємо CRLF/CR → LF для однакової роботи на Windows і Linux / Normaliseer CRLF/CR → LF voor Windows en Linux.
+  const inhoud = readFileSync(path.join(wortel, vaardigheid.pad), 'utf8').replace(/\r\n?/g, '\n');
   if (Buffer.byteLength(inhoud, 'utf8') > 96000 || !inhoud.startsWith('---\n')) {
     throw new Error('VAARD_INHOUD_ONGELDIG');
   }

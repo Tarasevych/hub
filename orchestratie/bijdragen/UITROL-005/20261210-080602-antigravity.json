@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "UITROL-005/20261210-080602-antigravity",
+  "taakId": "UITROL-005",
+  "tijd": "2026-12-10T08:06:02.969Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "begin",
+  "wat": {
+    "uk": "Старт задачі UITROL-005: протокол Кроку 0 (А1–В4), єдиний контракт shared/uitrol-keten.ts і доказовий цикл тестів"
+  },
+  "waarom": {
+    "uk": "Комплексне усунення розсинхрону етапів, рестарту, сповіщень та інтерфейсу системи оновлення"
+  },
+  "tak": "fix/uitrol-005-20261210-090000",
+  "pr": null,
+  "onderwerpen": [
+    "uitrol"
+  ]
+}

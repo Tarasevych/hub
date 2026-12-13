@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "UITROL-007/20261212-110600-antigravity",
+  "taakId": "UITROL-007",
+  "tijd": "2026-12-12T11:06:00.921Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "begin",
+  "wat": {
+    "uk": "Розпочато Етап Б задачі UITROL-007: повна заміна старого блоку Останні розгортання у BeheerUitrolWeergave.tsx за затвердженим еталоном uitrol-recent-prototype.html поверх живої основи 20261212-082500"
+  },
+  "waarom": {
+    "uk": "Пряме доручення власника після завершення й перевірки Етапу А (R7–R13, R14 5.1–5.8 та мобільне підтвердження розширенням кнопки замість утримання)"
+  },
+  "tak": "feature/uitrol-007-recent-v3-20261212-120500",
+  "pr": null,
+  "commits": [
+    "c8f5a6a9dc7520446326eb48a9093352b82d5ee0"
+  ]
+}

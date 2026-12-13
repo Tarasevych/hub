@@ -388,6 +388,49 @@ BEGIN
     IF to_regclass('app.sitebouwer_media') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_media TO mijnruimte_app;
     END IF;
+    -- 0375 (AFSPRAAK-001): afspraakprofielen en boekingen onder strikte (user_id, ruimte) FORCE RLS.
+    IF to_regclass('app.afspraak_profielen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.afspraak_profielen,
+        app.afspraak_boekingen
+      TO mijnruimte_app;
+    END IF;
+    -- 0374 (SITEBOUWER-006): het live ontwerp van onze hoofdsite wordt uitsluitend via de systeemrol en geautoriseerde beheerroutes beheerd.
+    IF to_regclass('app.sitebouwer_host_ontwerpen') IS NOT NULL THEN
+      REVOKE ALL ON app.sitebouwer_host_ontwerpen, app.sitebouwer_host_revisies FROM mijnruimte_app;
+    END IF;
+    -- 0376 (FACTUUR-001): прості рахунки CRM та журнал прозорої обробки листів ШІ під примусовим (user_id, ruimte) FORCE RLS.
+    IF to_regclass('app.crm_eenvoudige_facturen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.crm_eenvoudige_facturen TO mijnruimte_app;
+    END IF;
+    IF to_regclass('app.mail_ai_verwerkingen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.mail_ai_verwerkingen TO mijnruimte_app;
+    END IF;
+    -- 0377 (HULPFORM-001): mini-help en feedbackformulier van SiteBouwer onder strikte (user_id, ruimte) FORCE RLS.
+    IF to_regclass('app.sitebouwer_hulpvragen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_hulpvragen TO mijnruimte_app;
+    END IF;
+    -- 0378 (AANBOD-001): etalagekaarten voor producten en diensten onder FORCE RLS.
+    IF to_regclass('app.sitebouwer_aanbod_items') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_aanbod_items TO mijnruimte_app;
+    END IF;
+    -- 0380 (kluis-wizard-herontwerp-v1): notities en conflicten van de kluis gaan uitsluitend via de systeemrol onder FORCE RLS.
+    IF to_regclass('app.kluis_notities') IS NOT NULL THEN
+      REVOKE ALL ON app.kluis_notities, app.kluis_conflicten FROM mijnruimte_app;
+    END IF;
+    -- 0382/0383 (uitrol-opmerkingen-v1 / uitrol-recent-v3): administratieve uitrolopmerkingen en verkenning gaan uitsluitend via de systeemrol onder FORCE RLS.
+    IF to_regclass('app.uitrol_opmerkingen') IS NOT NULL THEN
+      REVOKE ALL ON
+        app.uitrol_opmerkingen,
+        app.uitrol_opmerking_versies,
+        app.uitrol_opmerking_reacties,
+        app.uitrol_opmerking_gelezen,
+        app.uitrol_discussie_instellingen
+      FROM mijnruimte_app;
+    END IF;
+    IF to_regclass('app.uitrol_verkennen_artefacten') IS NOT NULL THEN
+      REVOKE ALL ON app.uitrol_verkennen_artefacten FROM mijnruimte_app;
+    END IF;
     GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA app TO mijnruimte_app;
     IF to_regclass('app.rls_instellingen') IS NOT NULL THEN GRANT SELECT ON app.rls_instellingen, app.rls_gedeelde_tabellen TO mijnruimte_app; END IF;
     -- 0033: RLS-groepen: de app leest, schakelen doet alleen root (db-rollen-instellen.sh rls-groep).
@@ -538,6 +581,47 @@ BEGIN
     END IF;
     IF to_regclass('app.sitebouwer_media') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_media TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.sitebouwer_host_ontwerpen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.sitebouwer_host_ontwerpen,
+        app.sitebouwer_host_revisies
+      TO mijnruimte_system;
+    END IF;
+    -- 0375 (AFSPRAAK-001): publieke boekingspagina /afspraak/:slug en tweerichtingskoppeling ook via de systeemrol.
+    IF to_regclass('app.afspraak_profielen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.afspraak_profielen,
+        app.afspraak_boekingen
+      TO mijnruimte_system;
+    END IF;
+    -- 0376 (FACTUUR-001): eenvoudige facturen en AI-transparantie in Post.
+    IF to_regclass('app.crm_eenvoudige_facturen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.crm_eenvoudige_facturen,
+        app.mail_ai_verwerkingen
+      TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.sitebouwer_hulpvragen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_hulpvragen TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.sitebouwer_aanbod_items') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_aanbod_items TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.kluis_notities') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.kluis_notities, app.kluis_conflicten TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.uitrol_opmerkingen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.uitrol_opmerkingen,
+        app.uitrol_opmerking_versies,
+        app.uitrol_opmerking_reacties,
+        app.uitrol_opmerking_gelezen,
+        app.uitrol_discussie_instellingen
+      TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.uitrol_verkennen_artefacten') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.uitrol_verkennen_artefacten TO mijnruimte_system;
     END IF;
     REVOKE INSERT, UPDATE, DELETE ON app.schema_migrations FROM mijnruimte_system;
     -- De RLS-stand en de allowlist wijzigt alleen het rollenscript (postgres/migrator), nooit de app zelf.

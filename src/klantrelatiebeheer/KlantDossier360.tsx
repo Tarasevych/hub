@@ -20,6 +20,13 @@ import {
 import { useVlag } from '../functievlag-lezen';
 import { api, ApiError } from '../platform/client';
 import { dag, tekst, type Taal } from './relatietaal';
+import {
+  FACTUUR_STATUS_LABEL,
+  formaatBedragCent,
+  type FactuurKetenRoutes,
+  type FactuurStatus,
+} from '../../shared/eenvoudige-factuur-model';
+import { dienstKetenHref } from './FactuurPaneel';
 
 export const CRM_DOSSIER_VLAG_CLIENT = 'crm-ecosysteem-dossier-v1';
 
@@ -78,6 +85,20 @@ interface DossierTaakItem {
   route: string | null;
 }
 
+interface DossierFactuurItem {
+  id: string;
+  factuurnummer: string;
+  titel: string;
+  totaalCent: number;
+  valuta: string;
+  status: FactuurStatus;
+  mailBerichtId: string;
+  aiVerwerkingId: string;
+  verzondenOp: string | null;
+  betaaldOp: string | null;
+  routes: FactuurKetenRoutes;
+}
+
 interface DossierAntwoord {
   ok: boolean;
   ruimte: 'prive' | 'technisch';
@@ -86,6 +107,7 @@ interface DossierAntwoord {
   afspraken: DossierAfspraakItem[];
   notities: DossierNotitieItem[];
   taken: DossierTaakItem[];
+  facturen?: DossierFactuurItem[];
   koppelingen: EcosysteemKoppelingItemClient[];
   bronnenStatus?: Record<string, string>;
   samenvatting: {
@@ -94,6 +116,7 @@ interface DossierAntwoord {
     afspraken: number;
     notities: number;
     taken: number;
+    facturen?: number;
     koppelingen: number;
   };
 }
@@ -376,6 +399,40 @@ export default function KlantDossier360({
                   return (
                     <li key={k.id} title={k.tegenpartijUri}>
                       {doelUrl ? <a href={doelUrl}>{label}</a> : <span>{label}</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {Array.isArray(dossier.facturen) && dossier.facturen.length > 0 && (
+            <div className="kr-360-sectie" data-testid="dossier-facturen">
+              <h4>
+                <FileText size={14} aria-hidden="true" /> {t('Рахунки клієнта', 'Facturen van de klant')} (
+                {dossier.facturen.length})
+              </h4>
+              <ul>
+                {dossier.facturen.map((f) => {
+                  const statusLabel = FACTUUR_STATUS_LABEL[f.status];
+                  return (
+                    <li key={f.id}>
+                      <strong>{f.factuurnummer}</strong> · {f.titel} ·{' '}
+                      <span>{formaatBedragCent(f.totaalCent, f.valuta, lang)}</span> ·{' '}
+                      <span>{t(statusLabel.uk, statusLabel.nl)}</span>{' '}
+                      <a href={dienstKetenHref('crm', f.routes.crm)}>CRM</a>
+                      {f.routes.mail && (
+                        <>
+                          {' · '}
+                          <a href={dienstKetenHref('mail', f.routes.mail)}>
+                            {t('Лист у Пошті', 'Bericht in Post')}
+                          </a>
+                        </>
+                      )}
+                      {' · '}
+                      <a href={dienstKetenHref('identity', f.routes.meldingen)}>
+                        {t('Сповіщення', 'Meldingen')}
+                      </a>
                     </li>
                   );
                 })}

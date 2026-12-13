@@ -137,7 +137,13 @@ export default function LiveKaart({ actiefTab = true, lang, context, wachtendOpG
   // dan blijft de volgende fase «actief» in plaats van dat alles grijs wordt. Pas bij een eindstand (klaar/fout) of na 3 min stopt dit.
   const rustig = !nieuweFlow && !run && goedgekeurd.length === 0 && wachtendOpGoedkeuring === 0;
   const laatsteFasen = useRef<{ f: Record<Fase, FaseStand>; ts: number } | null>(null);
+  const vorigWachtend = useRef(wachtendOpGoedkeuring);
   const eindstand = (f: Record<Fase, FaseStand>) => f.uitrol === 'ok' || (Object.values(f) as FaseStand[]).includes('fout');
+  if ((vorigWachtend.current > 0 && wachtendOpGoedkeuring === 0 && goedgekeurd.length === 0 && !run)
+    || (run && run.staat !== 'bezig' && run.staat !== 'klaar')) {
+    laatsteFasen.current = null;
+  }
+  vorigWachtend.current = wachtendOpGoedkeuring;
   if (!rustig) laatsteFasen.current = { f: fasenBasis, ts: Date.now() };
   const vast = rustig && !!laatsteFasen.current && !eindstand(laatsteFasen.current.f) && Date.now() - laatsteFasen.current.ts < 180_000
     && (Object.values(laatsteFasen.current.f) as FaseStand[]).some((x) => x !== 'wacht');

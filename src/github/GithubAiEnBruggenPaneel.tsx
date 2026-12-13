@@ -586,7 +586,7 @@ export default function GithubAiEnBruggenPaneel({
                   {aiFeiten.modellen.length > 1 ? (
                     <label className="gh-veld-inline">
                       <span>{tr('Модель ШІ:', 'AI-model:')}</span>
-                      <select value={model} onChange={(e) => setModel(e.target.value)}>
+                      <select name="gh_githubai_model_1" value={model} onChange={(e) => setModel(e.target.value)}>
                         {aiFeiten.modellen.map((m) => (
                           <option key={m.id} value={m.id}>{m.id}</option>
                         ))}
@@ -624,7 +624,7 @@ export default function GithubAiEnBruggenPaneel({
                   {chatOk ? <GhMelding soort="ok">{chatOk}</GhMelding> : null}
 
                   <div className="gh-veld-rij">
-                    <textarea
+                    <textarea name='gh_githubai_vraag_2'
                       rows={2}
                       value={vraag}
                       onChange={(e) => setVraag(e.target.value)}
@@ -710,19 +710,19 @@ export default function GithubAiEnBruggenPaneel({
                     ) : null}
                   </GhMelding>
                 ) : null}
-                <input
+                <input name='gh_githubai_mailAan_3'
                   value={mailAan}
                   onChange={(e) => setMailAan(e.target.value)}
                   placeholder={tr('Отримувач (електронна адреса, необов’язково для чернетки)', 'Ontvanger (e-mailadres, optioneel voor concept)')}
                   aria-label={tr('Отримувач листа', 'Ontvanger')}
                 />
-                <input
+                <input name='gh_githubai_mailOnderwerp_4'
                   value={mailOnderwerp}
                   onChange={(e) => setMailOnderwerp(e.target.value)}
                   placeholder={tr('Тема листа', 'Onderwerp')}
                   aria-label={tr('Тема листа', 'Onderwerp')}
                 />
-                <textarea
+                <textarea name='gh_githubai_mailInhoud_5'
                   rows={3}
                   value={mailInhoud}
                   onChange={(e) => setMailInhoud(e.target.value)}
@@ -753,7 +753,7 @@ export default function GithubAiEnBruggenPaneel({
                 <div className="gh-vergelijk-kop">
                   <label className="gh-veld-inline">
                     <span>{tr('Вид події:', 'Soort:')}</span>
-                    <select value={agSoort} onChange={(e) => setAgSoort(e.target.value as typeof agSoort)}>
+                    <select name="gh_githubai_agSoort_6" value={agSoort} onChange={(e) => setAgSoort(e.target.value as typeof agSoort)}>
                       <option value="pull">{tr('Перегляд запиту на злиття', 'Beoordeling van samenvoeging')}</option>
                       <option value="issue">{tr('Строк виконання задачі', 'Vervaldatum van vraagstuk')}</option>
                       <option value="milestone">{tr('Контрольний етап проєкту', 'Projectmijlpaal')}</option>
@@ -762,10 +762,10 @@ export default function GithubAiEnBruggenPaneel({
                   </label>
                   <label className="gh-veld-inline">
                     <span>{tr('Дата і час:', 'Datum en tijd:')}</span>
-                    <input type="datetime-local" value={agDatum} onChange={(e) => setAgDatum(e.target.value)} />
+                    <input name="gh_githubai_agDatum_7" type="datetime-local" value={agDatum} onChange={(e) => setAgDatum(e.target.value)} />
                   </label>
                 </div>
-                <input
+                <input name='gh_githubai_agTitel_8'
                   value={agTitel}
                   onChange={(e) => setAgTitel(e.target.value)}
                   placeholder={tr('Назва події в Календарі', 'Titel van de agendagebeurtenis')}
@@ -922,13 +922,13 @@ export default function GithubAiEnBruggenPaneel({
                   <h4>{tr('Реєстрація зовнішнього сервера MCP GitHub', 'Externe GitHub-MCP-server registreren')}</h4>
                   {mcpMelding ? <GhMelding soort={mcpMelding.soort}>{mcpMelding.tekst}</GhMelding> : null}
                   <div className="gh-veld-rij">
-                    <input
+                    <input name="gh_githubai_mcpNaam_9"
                       value={mcpNaam}
                       onChange={(e) => setMcpNaam(e.target.value)}
                       placeholder="GitHub MCP"
                       aria-label={tr('Назва з’єднання MCP', 'Naam van MCP-verbinding')}
                     />
-                    <input
+                    <input name="gh_githubai_mcpAdres_10"
                       value={mcpAdres}
                       onChange={(e) => setMcpAdres(e.target.value)}
                       placeholder="https://api.githubcopilot.com/mcp/x/all"

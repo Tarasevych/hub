@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "versie": "20261211-050000",
+  "aangemaakt": "2026-12-11T05:00:00+01:00",
+  "herkomst": "Tarasevych/hub · гілка feature/kluis-wizard-redesign-20261210-151500 · основа 20261210-155500 (a4c5f3969ec3c86c4404b86abeb410c3d9c910d7)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич",
+      "rollen": ["auteur", "controle"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Gemini 3.1 Pro",
+        "bron": "omgeving"
+      },
+      "rollen": ["ontwikkeling", "controle", "testen", "verpakken"]
+    }
+  ],
+  "functievlaggen": [
+    { "sleutel": "kluis-wizard-herontwerp-v1", "migratie": "0380_kluis_herontwerp_v1.sql" }
+  ],
+  "beschrijving": {
+    "uk": {
+      "titel": "KLUIS-001 · Єдиний редизайн «Сховища секретів», «Реєстру підключень» та «Майстра підключень»",
+      "samenvatting": "Оновлено інтерфейс і бекенд сховища секретів (admin/contour, api/vault), реєстру підключень (api/verbindingen) та майстра підключень (Wizard.tsx): логотипи src/merk, пряме редагування й 30-секундний перегляд після підтвердження з аудитом, кластери дублікатів і конфлікти з .age-бекапом на R:\\, нотатки блоків у форматі чату та окремі поля GitHub App (App ID / Client ID + .pem).",
+      "wijzigingen": [
+        "Створено спільну бібліотеку карток, швидких дій, статусу ключів шифрування, довідки ?, конфліктів і нотаток у src/kluis/* із логотипами src/merk/MerkLogo.tsx.",
+        "У src/integraties/Wizard.tsx сиру textarea замінено на окреме поле App ID / Client ID (з миттєвим відхиленням OAuth Ov23…) і блок завантаження/вставки .pem-файлу з перевіркою RS256 та фокусними підказками ?.",
+        "У backend/kluis-{conflicten,notities,reservekopie,sleutel-status}.ts і api-platform-kluis.ts додано кластеризацію дублікатів, явне вирішення конфліктів з архівним .age-бекапом, пряме редагування та step-up показ із аудитом."
+      ],
+      "fixes": [
+        "Виправлено хибне попередження про відсутність GITHUB_KOPPELING_SLEUTEL_V1, коли активно працює резервний TOTP_ENCRYPTION_KEY_V1.",
+        "Прибрано залишкову підстановку ha-long-lived та дублювання заголовків одиночних карток на api/vault і admin/contour.",
+        "Виправлено перевищення діагностики GitHub App JWT 401 і додано fallback буфера обміну для кнопки копіювання."
+      ],
+      "beperkingen": [
+        "Додано міграцію 0380_kluis_herontwerp_v1.sql (таблиці app.kluis_notities і app.kluis_conflicten під FORCE RLS); функціонал за замовчуванням вимкнений під прапорцем kluis-wizard-herontwerp-v1."
+      ],
+      "instructies": "Встановіть оновлення в Admin → Оновлення ключем доступу, а потім увімкніть прапорець kluis-wizard-herontwerp-v1 у Admin → Прапорці функцій."
+    },
+    "nl": {
+      "titel": "KLUIS-001 · Eenduidig herontwerp van geheimenkluis, koppelregister en koppelwizard",
+      "samenvatting": "UI en backend van de geheimenkluis (admin/contour, api/vault), het koppelregister (api/verbindingen) en de koppelwizard (Wizard.tsx) vernieuwd met src/merk-logo’s, directe bewerking zonder duplicaten, tijdelijke step-up weergave met audit, duplicaatclusters en conflicten met .age-back-up op R:\\, chatnotities per blok en gescheiden GitHub App-velden (App ID / Client ID + .pem).",
+      "wijzigingen": [
+        "Gedeelde UI-bouwstenen in src/kluis/* gebouwd met logo’s uit src/merk/MerkLogo.tsx, snelacties (potlood, kopiëren, oog, ?-hulp), sleutelstatus en notitieblok.",
+        "In src/integraties/Wizard.tsx de enkele ruwe textarea vervangen door een apart veld App ID / Client ID (wijst Ov23… OAuth ID direct af) en een .pem-upload/invoer met RS256-controle.",
+        "In backend/kluis-{conflicten,notities,reservekopie,sleutel-status}.ts en api-platform-kluis.ts duplicaatclusters, expliciete conflictoplossing met voorafgaande .age-back-up, directe bewerking en geauditeerde step-up weergave toegevoegd."
+      ],
+      "fixes": [
+        "Onjuiste waarschuwing over ontbrekende GITHUB_KOPPELING_SLEUTEL_V1 verholpen wanneer TOTP_ENCRYPTION_KEY_V1 als terugval actief is.",
+        "Restwaarde ha-long-lived en dubbele koppen bij losse kluiskaarten verwijderd.",
+        "Diagnose van GitHub App JWT 401 verduidelijkt en klembord-terugval toegevoegd."
+      ],
+      "beperkingen": [
+        "Bevat migratie 0380_kluis_herontwerp_v1.sql (app.kluis_notities en app.kluis_conflicten met FORCE RLS); standaard uitgeschakeld onder functievlag kluis-wizard-herontwerp-v1."
+      ],
+      "instructies": "Installeer de uitgave via Beheer → Updates met uw eigenaarspasskey en schakel daarna functievlag kluis-wizard-herontwerp-v1 in bij Beheer → Functievlaggen."
+    }
+  }
+}

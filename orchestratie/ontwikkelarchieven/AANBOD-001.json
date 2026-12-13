@@ -1,0 +1,214 @@
+{
+  "schema": 1,
+  "taakId": "AANBOD-001",
+  "datum": "2026-12-09",
+  "taal": "uk",
+  "titel": "AANBOD-001 · Вітрина товарів та послуг у SiteBouwer без окремого магазину з переходом у CRM або бронювання",
+  "opdracht": "Реалізувати просту картку товару або послуги у конструкторі SiteBouwer (без окремого магазину, кошика чи складів): кнопка «Замовити / Bestellen» створює або знаходить клієнта + угоду verkoopkans ('aanvraag') у CRM, записує зв’язок у app.ecosysteem_koppelingen та сповіщення vitrine.aanbod.bestelling із переходом у /klanten?klant=..., або безпечно переводить у бронювання /afspraak/<afspraak_slug>?aanbod=<item.slug>.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/aanbod-001-20261209-231550",
+    "basisTak": "integratie",
+    "basisCommit": "dc4fa7b6748e1bbdf81e1978f0986f6ce8c6a460",
+    "basisVersie": "20261205-202146",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "завдання та правила координації",
+      "omschrijving": "Реєстрація задачі AANBOD-001 та чинні правила ORCH-001, VLAG-002, MELDINGEN-REGISTER-001, MELDLINK-001.",
+      "bewijzen": [
+        "AGENTS.md",
+        "orchestratie/beleid.json",
+        "orchestratie/taken/AANBOD-001.json",
+        "orchestratie/onderwerpen/sitebouwer.json"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-09T22:18:00Z",
+      "stap": "Створено міграцію 0378_sitebouwer_aanbod_kaart_v1.sql (таблиця app.sitebouwer_aanbod_items із FORCE ROW LEVEL SECURITY за (user_id, ruimte) і вимкнений прапорець sitebouwer-aanbod-v1), оновлено migrations/rechten.sql та зареєстровано прапорець у shared/vlaggen.ts."
+    },
+    {
+      "tijd": "2026-12-09T22:22:00Z",
+      "stap": "Реалізовано чисту модель shared/sitebouwer-aanbod-model.ts із безпечним HTML-рендером карток під VITRINE_CSP, а також серверну логіку backend/sitebouwer-aanbod.ts із маршрутами власника /api/owner/sitebouwer/aanbod/* та публічними маршрутами /api/vitrine/aanbod/{lijst,bestellen} у backend/index.ts і server/start.ts."
+    },
+    {
+      "tijd": "2026-12-09T22:25:00Z",
+      "stap": "Зареєстровано коди дій та сповіщень у shared/beheer-journaal.ts, shared/melding-soorten.ts і shared/meldingen-catalogus.ts, створено інтерфейсну панель src/sitebouwer/BouwerAanbodPaneel.tsx та інтегровано її в BouwerStudio.tsx, BouwerCanvas.tsx і sitebouwer.css без position: fixed."
+    },
+    {
+      "tijd": "2026-12-09T22:30:00Z",
+      "stap": "Оновлено каталог пошуку scripts/zoek-ui-catalogus.mjs, створено модульні випробування tests/eenheid/aanbod-001-vitrine-crm-afspraak.test.ts (9/9), пройдено статичні сторожі, typecheck:server і повне виробниче складання npm run build."
+    },
+    {
+      "tijd": "2026-12-09T22:42:00Z",
+      "stap": "За результатами аудиту сумісності COMPAT-001 переведено підписи кнопок і заголовків <h3> у BouwerAanbodPaneel.tsx та BouwerStudio.tsx на формат t()/taal==='uk' для індексування в shared/zoek-ui-knoppen.generated.ts (9 елементів на hub/sites, усього 2652), збережено контактні дані в meta.wachtendeAanvraag та meld(...) при закритій ключовій скриньці й додано перевірку реальної maakStandaardCrmVerbinding у tests/eenheid/aanbod-001-vitrine-crm-afspraak.test.ts (9/9)."
+    }
+  ],
+  "keuzes": [
+    {
+      "keuze": "Картка вітрини інтегрується в SiteBouwer через таблицю app.sitebouwer_aanbod_items та опціональний aanbodSlug на елементі kaart без окремого кошика чи модуля замовлень",
+      "reden": "Запобігає дублюванню магазину й зберігає зворотну сумісність наявних сайтів та ревізій SiteBouwer.",
+      "alternatief": "Окремий рушій кошика й замовлень ускладнив би модель і порушив би вимогу прямого переходу в CRM або бронювання."
+    },
+    {
+      "keuze": "Пряма фіксація міжслужбового зв’язку в app.ecosysteem_koppelingen та чесна обробка закритої ключової скриньки (wacht_op_kluis)",
+      "reden": "За відкритої скриньки клієнт і угода створюються в CRM одразу, а за закритої скриньки відвідувач не отримує 500, тоді як власник отримує подію та сповіщення.",
+      "alternatief": "Збереження відкритого тексту в app.klantrelatieboek порушило б архітектуру шифрування DEK."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0378_sitebouwer_aanbod_kaart_v1.sql",
+      "omschrijving": "Таблиця app.sitebouwer_aanbod_items із FORCE RLS за (user_id, ruimte) та прапорець sitebouwer-aanbod-v1 (типово false)."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "migrations/rechten.sql",
+      "omschrijving": "Права доступу для mijnruimte_app та mijnruimte_system на app.sitebouwer_aanbod_items."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/vlaggen.ts",
+      "omschrijving": "Двомовний опис і правила прапорця sitebouwer-aanbod-v1 (залежить від sitebouwer-v1)."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/beheer-journaal.ts",
+      "omschrijving": "Коди дій owner.sitebouwer.aanbod.* та vitrine.aanbod.* у категорії integraties."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/melding-soorten.ts",
+      "omschrijving": "Зареєстровано вид сповіщення vitrine.aanbod.bestelling."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/meldingen-catalogus.ts",
+      "omschrijving": "Додано запис реєстру bel.sitebouwer-aanbod.vitrine-aanbod-bestelling для backend/sitebouwer-aanbod.ts."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "shared/sitebouwer-aanbod-model.ts",
+      "omschrijving": "Чиста модель карток вітрини, валідатор, безпечний HTML-рендер під VITRINE_CSP та побудова шляху /afspraak/<slug>."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/sitebouwer-model.ts",
+      "omschrijving": "Додано опціональне поле aanbodSlug на SiteElement."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/sitebouwer-compiler.ts",
+      "omschrijving": "Компіляція карток вітрини (sb-aanbod-kaart) для елементів kaart із aanbodSlug у статичному HTML."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "backend/sitebouwer-aanbod.ts",
+      "omschrijving": "Сховище PostgreSQL/пам’яті, маршрути власника /api/owner/sitebouwer/aanbod/* та публічні маршрути /api/vitrine/aanbod/{lijst,bestellen} із мостом у CRM, ecosysteem_koppelingen і бронювання."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/sitebouwer-vitrine.ts",
+      "omschrijving": "Передача активних карток вітрини у compileerSiteNaarStatisch під час публічного рендеру."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/index.ts",
+      "omschrijving": "Реєстрація маршрутів /api/owner/sitebouwer/aanbod/* під metSchrijfwacht і прапорцями."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "server/start.ts",
+      "omschrijving": "Підключення публічних маршрутів /api/vitrine/aanbod/lijst і /api/vitrine/aanbod/bestellen на системних і власних доменах вітрини."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/sitebouwer/BouwerAanbodPaneel.tsx",
+      "omschrijving": "Панель керування картками вітрини з живим переглядом і 1-клік переходом у CRM та бронювання."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/sitebouwer/BouwerStudio.tsx",
+      "omschrijving": "Інтеграція вкладки «Вітрина / Aanbod», розміщення картки на полотно та передача в ZIP-експорт."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/sitebouwer/BouwerCanvas.tsx",
+      "omschrijving": "Позначка вітрини на картках із aanbodSlug на полотні."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/sitebouwer/sitebouwer-client.ts",
+      "omschrijving": "Клієнтські методи aanbodLijst, aanbodOpslaan, aanbodVerwijderen."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/sitebouwer/sitebouwer.css",
+      "omschrijving": "Стилі .sb-aanbod-* без фіксованого позиціонування."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/zoek-ui-knoppen.generated.ts",
+      "omschrijving": "Оновлений каталог пошуку інтерфейсу через scripts/zoek-ui-catalogus.mjs."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "tests/eenheid/aanbod-001-vitrine-crm-afspraak.test.ts",
+      "omschrijving": "9 модульних перевірок для вітрини, CRM-мосту, бронювання /afspraak/<slug>, безпеки та прапорців."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs aanbod-001-vitrine-crm-afspraak.test.ts && node scripts/zoek-ui-catalogus.mjs --controle",
+      "uitkomst": "9/9 пройдено успішно; каталог пошуку актуальний (2652 елементи, у т.ч. 9 у hub/sites із BouwerAanbodPaneel.tsx та BouwerStudio.tsx)."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs migraties-terugdraaibaar-20261117.test.ts && node scripts/eenheidstests.mjs melding-soorten.test.ts && node scripts/eenheidstests.mjs meldlink-001-20261116.test.ts",
+      "uitkomst": "Пройдено чисто (включно з 0378_sitebouwer_aanbod_kaart_v1.sql та посиланням /klanten?klant=...)."
+    },
+    {
+      "opdracht": "node scripts/meldingen-register-controle.mjs && node scripts/vlaggen-bestuur-controle.mjs && node scripts/klant-servergrens-controle.mjs && node scripts/plaatsing-controle.mjs && node scripts/hulp-vraagtekens-controle.mjs",
+      "uitkomst": "Усі 5 сторожових перевірок пройшли з кодом 0."
+    },
+    {
+      "opdracht": "npm run typecheck:server && npm run build",
+      "uitkomst": "Виконано з кодом 0 (vite build, huis-maquette, tech-bundels-controle, bouw-extensie, build:server)."
+    }
+  ],
+  "beperkingen": [
+    "У цьому ізольованому робочому дереві немає запущеного PostgreSQL (DATABASE_URL), тому роботу перевірено через тестові сховища та повне складання."
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "migrations/0378_sitebouwer_aanbod_kaart_v1.sql",
+      "uk": "Адитивна міграція: додає нову таблицю app.sitebouwer_aanbod_items із суворим FORCE ROW LEVEL SECURITY за (user_id, ruimte) і додає типово вимкнений прапорець sitebouwer-aanbod-v1 без зміни наявних таблиць.",
+      "nl": "Additieve migratie: maakt de nieuwe tabel app.sitebouwer_aanbod_items aan met strikte FORCE ROW LEVEL SECURITY op (user_id, ruimte) en voegt de standaard uitgeschakelde vlag sitebouwer-aanbod-v1 toe zonder bestaande tabellen te wijzigen."
+    },
+    {
+      "pad": "migrations/rechten.sql",
+      "uk": "Надає права SELECT, INSERT, UPDATE, DELETE на app.sitebouwer_aanbod_items для ролей mijnruimte_app (під RLS) і mijnruimte_system.",
+      "nl": "Verleent SELECT, INSERT, UPDATE en DELETE op app.sitebouwer_aanbod_items aan mijnruimte_app (onder RLS) en mijnruimte_system."
+    },
+    {
+      "pad": "backend/index.ts",
+      "uk": "Реєструє захищені маршрути власника /api/owner/sitebouwer/aanbod/* за сесією, прапорцями sitebouwer-v1 + sitebouwer-aanbod-v1 та metSchrijfwacht (aanbod/lijst у переліку лише для читання).",
+      "nl": "Registreert beveiligde eigenaarroutes /api/owner/sitebouwer/aanbod/* achter sessie, vlaggen sitebouwer-v1 + sitebouwer-aanbod-v1 en metSchrijfwacht (aanbod/lijst in de alleen-lezen set)."
+    },
+    {
+      "pad": "server/start.ts",
+      "uk": "Додає публічні маршрути /api/vitrine/aanbod/lijst і /api/vitrine/aanbod/bestellen із перевіркою публічних прапорців, обмеженням частоти запитів та захистом від спаму.",
+      "nl": "Voegt publieke routes /api/vitrine/aanbod/lijst en /api/vitrine/aanbod/bestellen toe met publieke vlagcontrole, rate limiting en spambescherming."
+    }
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Секрети, токени та паролі відсутні в усіх змінах і звітах."
+  }
+}

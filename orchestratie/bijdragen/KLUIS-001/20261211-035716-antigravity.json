@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "KLUIS-001/20261211-035716-antigravity",
+  "taakId": "KLUIS-001",
+  "tijd": "2026-12-11T03:57:16.775Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Єдиний редизайн Сховища секретів (admin/contour, api/vault), Реєстру підключень (api/verbindingen) і Майстра підключень (Wizard.tsx): логотипи src/merk, статус ключів шифрування з резервом TOTP_ENCRYPTION_KEY_V1, окремі поля GitHub App ID/Client ID + .pem, кластери дублікатів і вирішення конфліктів із попереднім .age-бекапом на R:\\, step-up перегляд на 30 с із аудитом та блоковий чат нотаток."
+  },
+  "waarom": {
+    "uk": "Усунення плутанини під час налаштування GitHub App (401 JWT / GITHUB_KOPPELING_SLEUTEL_V1), безпечне редагування й звірка секретів без дублікатів та сучасний узгоджений інтерфейс."
+  },
+  "tak": "feature/kluis-wizard-redesign-20261210-151500",
+  "pr": null,
+  "commits": [
+    "e6c32c3ddcbeab5e850a83eafb7471d4a2f00ef2",
+    "54e777c0d6dce68d6b93eb3a5a9bf4d59996e4f5",
+    "6d212803430f04456fbe6e6e8643389e272f9ad1",
+    "e33ffd6b857b4ded1b97c02732aa4b7dbc05fe72"
+  ],
+  "onderwerpen": [
+    "github-werkruimte"
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "versie": "20261209-231550",
+  "aangemaakt": "2026-12-09T23:15:00+01:00",
+  "herkomst": "git: feature/samenhang-001-20261209-231550 (основа 20261209-205000 @ dc4fa7b6748e)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич",
+      "rollen": ["auteur", "controle"]
+    },
+    {
+      "soort": "ai",
+      "naam": "claude",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Gemini 4 Carbon (High)",
+        "bron": "omgeving"
+      },
+      "rollen": ["ontwikkeling", "controle", "testen", "verpakken"]
+    }
+  ],
+  "functievlaggen": [
+    { "sleutel": "afspraak-boeking-v1", "migratie": "0375_afspraak_boeking_v1.sql" },
+    { "sleutel": "eenvoudige-facturen-v1", "migratie": "0376_eenvoudige_facturen_v1.sql" },
+    { "sleutel": "sitebouwer-hulp-v1", "migratie": "0377_sitebouwer_hulp_crm_brug_v1.sql" },
+    { "sleutel": "sitebouwer-aanbod-v1", "migratie": "0378_sitebouwer_aanbod_kaart_v1.sql" }
+  ],
+  "beschrijving": {
+    "uk": {
+      "titel": "SAMENHANG-001 · Зведений випуск сумісності сервісів: запис на зустріч, прості рахунки, міні-довідка та вітрина послуг",
+      "samenvatting": "Єдиний узгоджений випуск чотирьох модулів (AFSPRAAK-001, FACTUUR-001, HULPFORM-001, AANBOD-001) із підтвердженою 100% наскрізною сумісністю 7 пар сервісів: Календар ↔ Бронювання ↔ CRM, CRM ↔ Рахунки ↔ Пошта ↔ ШІ-прозорість, SiteBouwer ↔ CRM ↔ Центр сповіщень, Вітрина ↔ CRM/Бронювання, opt-in Telegram та каталог пошуку.",
+      "wijzigingen": [
+        "AFSPRAAK-001 (прапорець afspraak-boeking-v1): публічне бронювання /afspraak/:slug з миттєвим створенням події в Календарі, картки клієнта в CRM, сповіщення в Центрі сповіщень та двостороннім скасуванням при видаленні з Календаря.",
+        "FACTUUR-001 (прапорець eenvoudige-facturen-v1): виставлення простих рахунків із картки CRM, надсилання Поштою, позначка «Оплачено», 1-клік навігація CRM ↔ Пошта ↔ Сповіщення та інтерактивна позначка «Оброблено ШІ / Verwerkt door AI» з діями «Виправити» й «Скасувати» без втрати оригіналу.",
+        "HULPFORM-001 (прапорець sitebouwer-hulp-v1): підʼєднання мосту crmLeadFn для форм SiteBouwer v4 і міні-довідки з автостворенням картки CRM, подіями Центру сповіщень (служба hub), сповіщеннями про помилки публікації та пошуком картки клієнта з Пошти.",
+        "AANBOD-001 (прапорець sitebouwer-aanbod-v1): прості картки товарів/послуг у SiteBouwer без дубля інтернет-магазину з переходом «Замовити» у CRM (клієнт + угода) або в /afspraak/<slug>.",
+        "SAMENHANG-001 (Пара 6): критичні сповіщення в Центрі сповіщень дублюються в Telegram (stuurKritiekeMeldingNaarTelegram) виключно за увімкненою згодою користувача."
+      ],
+      "fixes": [
+        "Усунено помилковий виклик скасування бронювання на маршруті оновлення CalDAV (caldav/bewaar-item).",
+        "Усунено невідповідність контракту slaGebeurtenisOp у простих рахунках (використано GebeurtenisInvoer) і виправлено канонічні посилання meldlink-001.",
+        "Виправлено маршрутизацію та індексацію UI-кнопок SiteBouwer у глобальному каталозі пошуку shared/zoek-ui-knoppen.generated.ts (2678 елементів)."
+      ],
+      "beperkingen": [
+        "Усі 4 нові прапорці (afspraak-boeking-v1, eenvoudige-facturen-v1, sitebouwer-hulp-v1, sitebouwer-aanbod-v1) постачаються типово вимкненими (aan=false, standaard=false) і потребують явного ввімкнення власником після оновлення."
+      ],
+      "instructies": "Перед встановленням зробіть резервну копію на диск R:\\. Встановлюйте випуск лише через Адміністрування → Оновлення ключем доступу власника, а потім увімкніть потрібні прапорці спершу для себе."
+    },
+    "nl": {
+      "titel": "SAMENHANG-001 · Samengevoegde uitgave voor dienstsamenhang: afsprakenboeking, eenvoudige facturen, mini-help en aanbodkaarten",
+      "samenvatting": "Gecombineerde uitgave van vier modules (AFSPRAAK-001, FACTUUR-001, HULPFORM-001, AANBOD-001) met volledig geteste kruisdienstsamenhang over 7 paren: Agenda ↔ Boeking ↔ CRM, CRM ↔ Facturen ↔ Post ↔ AI-transparantie, SiteBouwer ↔ CRM ↔ Meldingen, Aanbod ↔ CRM/Boeking, Telegram opt-in en zoekcatalogus.",
+      "wijzigingen": [
+        "AFSPRAAK-001 (vlag afspraak-boeking-v1): publieke boekingspagina /afspraak/:slug met directe synchronisatie naar Agenda, CRM-klantkaart, Meldingencentrum en tweerichtingsannulering.",
+        "FACTUUR-001 (vlag eenvoudige-facturen-v1): eenvoudige facturen vanuit CRM, verzending via Post, markering als betaald met 1-klik navigatie en het label «Verwerkt door AI» met acties om te corrigeren of terug te draaien.",
+        "HULPFORM-001 (vlag sitebouwer-hulp-v1): werkende crmLeadFn-koppeling voor SiteBouwer v4-formulieren en mini-help naar CRM en Meldingencentrum (dienst hub), publicatiefoutmeldingen en e-mail↔CRM-opzoeking.",
+        "AANBOD-001 (vlag sitebouwer-aanbod-v1): eenvoudige product- en dienstkaarten in SiteBouwer zonder losse webwinkel, met «Bestellen» rechtstreeks naar CRM of /afspraak/<slug>.",
+        "SAMENHANG-001 (Paar 6): kritieke meldingen gaan via stuurKritiekeMeldingNaarTelegram alleen bij actieve gebruikersvoorkeur naar Telegram en blijven altijd in het Meldingencentrum."
+      ],
+      "fixes": [
+        "Onbedoelde boekingannulering in caldav/bewaar-item verwijderd.",
+        "Contractvelden voor slaGebeurtenisOp in facturen hersteld en canonieke meldlink-001-URL's toegepast.",
+        "Alle nieuwe knoppen en secties geregistreerd in shared/zoek-ui-knoppen.generated.ts (2678 elementen)."
+      ],
+      "beperkingen": [
+        "Alle vier nieuwe functievlaggen staan na migratie standaard uit (aan=false, standaard=false) en dienen eerst voor de eigenaar te worden ingeschakeld."
+      ],
+      "instructies": "Maak voor installatie een reservekopie op schijf R:\\. Installeer uitsluitend via Beheer → Updates met uw eigenaarspasskey."
+    }
+  }
+}

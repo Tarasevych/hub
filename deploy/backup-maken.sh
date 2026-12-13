@@ -117,7 +117,20 @@ if [ "${BACKUP_ONVERSLEUTELD:-0}" = "1" ]; then
 else
   command -v age >/dev/null || { echo "[backup] age ontbreekt (apt install age); geen onversleutelde back-up" >&2; exit 1; }
   [ -r "$ONTVANGER" ] || { echo "[backup] publieke sleutel $ONTVANGER ontbreekt of is onleesbaar" >&2; exit 1; }
-  grep -Eq '^age1[0-9a-z]{58}$' "$ONTVANGER" || { echo "[backup] $ONTVANGER bevat geen geldige age-ontvanger" >&2; exit 1; }
+  geldige_age_ontvanger() {
+    local bestand="$1" regel aantal=0
+    while IFS= read -r regel || [ -n "$regel" ]; do
+      regel="${regel%$'\r'}"
+      case "$regel" in ''|'#'*) continue ;; esac
+      if [[ "$regel" =~ ^(age1[0-9a-z]{58}|age1pq1[0-9a-z]{1400,2600})$ ]]; then
+        aantal=$(( aantal + 1 ))
+      else
+        return 1
+      fi
+    done < "$bestand"
+    [ "$aantal" -ge 1 ]
+  }
+  geldige_age_ontvanger "$ONTVANGER" || { echo "[backup] $ONTVANGER bevat geen geldige age- of age1pq1-ontvanger" >&2; exit 1; }
   ext=".age"
 fi
 # Schrijft stdin naar $1 (versleuteld als ext=.age).
@@ -228,7 +241,15 @@ migraties="$(psql -Atc "select string_agg(version, ',' order by version) from ap
   echo "tijdstip=$(date --iso-8601=seconds)"
   echo "release=$release"
   echo "migraties=$migraties"
-  if [ -n "$ext" ]; then echo "versleuteling=age"; echo "ontvanger=$(cat "$ONTVANGER")"; else echo "versleuteling=GEEN"; fi
+  if [ -n "$ext" ]; then
+    ontvanger_pq="nee"
+    grep -Eq '^age1pq1[0-9a-z]{1400,2600}$' "$ONTVANGER" 2>/dev/null && ontvanger_pq="ja"
+    echo "versleuteling=age"
+    echo "ontvanger_postkwantum=$ontvanger_pq"
+    echo "ontvanger=$(cat "$ONTVANGER")"
+  else
+    echo "versleuteling=GEEN"
+  fi
   echo "database_bytes=$(stat -c %s "$tmp/database.dump$ext")"
   echo "uploads_bytes=$(stat -c %s "$tmp/uploads.tar.gz$ext")"
   echo "systeem_bytes=$(stat -c %s "$tmp/systeem.tar.gz$ext")"

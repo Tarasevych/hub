@@ -177,7 +177,9 @@
 .il-w-env,.il-w-sleutellijst{display:grid;gap:4px;margin:0;padding:0;list-style:none;font-size:.84rem}
 .il-w-env li,.il-w-sleutellijst li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
 .il-w-env li[data-ok=nee],.il-w-sleutellijst li[data-ok=nee]{color:var(--il-warn)}
+.il-w-env li[data-ok=fallback],.il-w-sleutellijst li[data-ok=fallback]{color:var(--muted)}
 .il-w-sleutellijst li[data-ok=ja] svg{color:var(--il-ok)}
+.il-w-sleutellijst li[data-ok=fallback] svg{color:var(--accent)}
 .il-w-sleutellijst li[data-ok=nee] svg{color:var(--il-warn)}
 .il-w-sleutels[data-sleutels-missen]:not([data-sleutels-missen="0"]){border-color:color-mix(in srgb,var(--il-warn) 45%,var(--line))}
 .il-d-noot[data-let-op=ja]{color:var(--il-warn)}

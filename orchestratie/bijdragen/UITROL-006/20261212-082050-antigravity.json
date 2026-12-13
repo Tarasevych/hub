@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "UITROL-006/20261212-082050-antigravity",
+  "taakId": "UITROL-006",
+  "tijd": "2026-12-12T08:20:50.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Orchestrator Argon",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Скорочено опис прапорця uitrol-opmerkingen-v1 у міграції 0382_uitrol_opmerkingen_v1.sql (рядок 8) до 268 символів (≤ 300 за обмеженням feature_flags_omschrijving_check із 0038_feature_flags.sql), додано перевірку на реальній схемі 0038 у PostgreSQL 18.6 та оновлено облік авторства випуску",
+    "nl": "Omschrijving van functievlag uitrol-opmerkingen-v1 in migratie 0382_uitrol_opmerkingen_v1.sql (regel 8) ingekort tot 268 tekens (≤ 300 conform feature_flags_omschrijving_check uit 0038_feature_flags.sql), getest tegen 0038 op PostgreSQL 18.6 en auteurschapsregistratie bijgewerkt"
+  },
+  "waarom": {
+    "uk": "Під час проби міграцій на сервері рядок 8 у 0382_uitrol_opmerkingen_v1.sql (399 символів) не пройшов перевірку feature_flags_omschrijving_check (char_length <= 300)",
+    "nl": "Tijdens de migratieproef op de server overschreed regel 8 in 0382_uitrol_opmerkingen_v1.sql (399 tekens) de grens feature_flags_omschrijving_check (char_length <= 300)"
+  },
+  "bouwtVoortOp": [
+    "UITROL-006/20261212-021750-antigravity"
+  ],
+  "tak": "feature/uitrol-006-opmerkingen-20261212-023500",
+  "pr": null
+}

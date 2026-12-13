@@ -45,6 +45,8 @@ export const MELDING_SOORTEN: Readonly<Record<string, SoortInfo>> = Object.freez
   cloud_alleen_lezen: { type: 'cloud', ernst: 'info' },                     // SEC-002 (g03, afwerking A): schrijven geweigerd — rol «лише перегляд»
   toegang_alleen_lezen: { type: 'toegang', ernst: 'info' },               // SEC-002 (slot «u»): schrijven buiten de hmara geweigerd — rol «лише перегляд»
   agenda: { type: 'agenda', ernst: 'info' },                             // agenda: grens bereikt, CalDAV afgekapt (backend/agenda-routes.ts, agenda-caldav.ts) — nu expliciet
+  afspraak_nieuw: { type: 'agenda', ernst: 'belangrijk' },              // AFSPRAAK-001: нове бронювання зустрічі з публічної сторінки або панелі
+  afspraak_geannuleerd: { type: 'agenda', ernst: 'belangrijk' },        // AFSPRAAK-001: скасування бронювання (вручну або з Календаря)
   impersonatie: { type: 'inzage', ernst: 'kritiek' },                      // een beheerder vraagt mijn account in te zien
   ondersteuning: { type: 'inzage', ernst: 'belangrijk' },                  // ondersteuning vraagt een overzicht
   ai_bevestiging: { type: 'ai', ernst: 'belangrijk' },                    // een AI vraagt uw bevestiging op de site (backend/ai-bevestiging.ts)
@@ -52,6 +54,11 @@ export const MELDING_SOORTEN: Readonly<Record<string, SoortInfo>> = Object.freez
   mail_queue_cancelled: { type: 'post', ernst: 'info' },                   // SEC-002 (g10c): geplande berichten geannuleerd
   mail_ai_balk: { type: 'post', ernst: 'info' },                           // MAILAI-001: paneel «ШІ-аналіз і переклад» boven brieven aan/uit gezet
   mail_ai_motor: { type: 'post', ernst: 'info' },                          // MAILAI-003: akkoord voor een gedeelde AI-motor gegeven/ingetrokken
+  factuur_verzonden: { type: 'post', ernst: 'info' },                      // FACTUUR-001: eenvoudige factuur vanuit CRM via Post verzonden
+  factuur_betaald: { type: 'systeem', ernst: 'belangrijk' },               // FACTUUR-001: eenvoudige factuur gemarkeerd als betaald
+  sitebouwer_inzending: { type: 'systeem', ernst: 'info' },                 // HULPFORM-001: нове звернення з форми або міні-довідки SiteBouwer
+  sitebouwer_publicatie_fout: { type: 'systeem', ernst: 'belangrijk' },     // HULPFORM-001: збій публікації або перевірки сайту SiteBouwer
+  'vitrine.aanbod.bestelling': { type: 'systeem', ernst: 'info' },         // AANBOD-001: bestelling of afspraakverzoek vanaf de SiteBouwer-etalage
   // ------------------------------------------------------------ technisch: beheer van de site
   'beheer.ai_motor': { type: 'tech.integraties', ernst: 'belangrijk', vereist: 'diensten.beheren' },   // MAILAI-003: gedeelde AI-motor aan/uit/gewijzigd/storing
   access_request: { type: 'tech.toegang', ernst: 'belangrijk', vereist: 'users.manage' },
@@ -59,6 +66,8 @@ export const MELDING_SOORTEN: Readonly<Record<string, SoortInfo>> = Object.freez
   mcp_app_secret: { type: 'tech.geheimen', ernst: 'belangrijk', vereist: 'diensten.beheren' },
   vault_key_expiring: { type: 'tech.geheimen', ernst: 'belangrijk', vereist: 'diensten.beheren' },
   vault_key_expired: { type: 'tech.geheimen', ernst: 'kritiek', vereist: 'diensten.beheren' },
+  vault_conflict_detected: { type: 'tech.geheimen', ernst: 'belangrijk', vereist: 'diensten.beheren' },
+  vault_backup_created: { type: 'tech.geheimen', ernst: 'info', vereist: 'diensten.beheren' },
   'beveiliging.zekering': { type: 'tech.bescherming', ernst: 'kritiek', vereist: 'diensten.beheren' },
   'impersonatie.beheerder': { type: 'tech.impersonatie', ernst: 'info', vereist: 'impersonatie.aanvragen' },
   'uitrol.mislukt': { type: 'tech.uitrol-mislukt', ernst: 'kritiek', vereist: 'uitrol.voorbereiden' },
@@ -87,7 +96,7 @@ const VOORVOEGSELS: Array<[RegExp, SoortInfo]> = [
   [/^(security|beveiliging_|passkey|login|session|sessie|herstel|recovery|access_(method|recovery|totp))/, { type: 'beveiliging', ernst: 'belangrijk' }],
   [/^(access|toegang|invite|uitnodig)/, { type: 'toegang', ernst: 'info' }],
   [/^(mail|post)/, { type: 'post', ernst: 'info' }],
-  [/^(calendar|agenda)/, { type: 'agenda', ernst: 'info' }],
+  [/^(calendar|agenda|afspraak)/, { type: 'agenda', ernst: 'info' }],
   [/^(drive|cloud|photos|bestand)/, { type: 'cloud', ernst: 'info' }],
   [/^(share|deel|workspace)/, { type: 'delen', ernst: 'info' }],
   [/^(ai|agent|mcp|connector)/, { type: 'ai', ernst: 'info' }],

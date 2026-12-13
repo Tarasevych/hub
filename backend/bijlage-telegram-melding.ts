@@ -19,6 +19,7 @@ import type { MeldingEcosysteemGebeurtenis, MeldingEcosysteemProfiel } from '../
 import type { Lade } from '../shared/ruimte-scheiding';
 import { journaalSchrijf } from './beheer-journaal';
 import { SERVICE_HOSTS } from './deployment-identiteit';
+import { meldingVoorkeurenVan } from './melder';
 import { taalVoor } from './telegram-aanmelden/berichten';
 import { botAanroep } from './telegram-aanmelden/bot-api';
 import { instellingen, koppelingenVanGebruiker } from './telegram-aanmelden/opslag';
@@ -511,6 +512,98 @@ export async function stuurBijlageMeldingNaarTelegram(
       resultaat: 'success',
       doel: { soort: 'melding', id: String(geb.id || '').slice(0, 120) },
       details: { staat: eersteStaat, ruimte: lade.ruimte, verzonden },
+      service: 'hub',
+    }).catch(() => null);
+  }
+
+  return verzonden;
+}
+
+export type KritiekeTelegramMeldingDeps = {
+  leesProfielFn?: (lade: Lade) => Promise<Pick<MeldingEcosysteemProfiel, 'kanalen'>>;
+  voorkeurenFn?: (userId: string) => ReturnType<typeof meldingVoorkeurenVan>;
+  koppelingenFn?: typeof koppelingenVanGebruiker;
+  botSleutelFn?: typeof botSleutel;
+  botAanroepFn?: typeof botAanroep;
+  journaalFn?: typeof journaalSchrijf;
+  siteBasis?: string;
+};
+
+const escTelegramHtml = (s: string): string =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/**
+ * SAMENHANG-001 (Пара 6): дублює критичне сповіщення (без вкладень) у Telegram ЛИШЕ якщо користувач
+ * увімкнув сповіщення й прив’язав чат із правом «meldingen». У Центрі сповіщень подія вже збережена як першоджерело.
+ */
+export async function stuurKritiekeMeldingNaarTelegram(
+  lade: Lade,
+  geb: MeldingEcosysteemGebeurtenis,
+  deps: KritiekeTelegramMeldingDeps = {},
+): Promise<number> {
+  if (!lade?.userId || geb?.prioriteit !== 'kritiek' || geb.status === 'opgelost' || geb.herhalingen > 1) {
+    return 0;
+  }
+  if (Array.isArray(geb.bijlagen) && geb.bijlagen.length > 0) {
+    return 0;
+  }
+
+  const leesProfielFn = deps.leesProfielFn ?? (async (l: Lade) => {
+    const m = await import('./meldingen-ecosysteem');
+    return m.leesProfiel(l);
+  });
+  const profiel = await leesProfielFn(lade).catch(() => null);
+  if (profiel?.kanalen && profiel.kanalen[geb.kanaal]?.actief === false) {
+    return 0;
+  }
+
+  const voorkeurenFn = deps.voorkeurenFn ?? meldingVoorkeurenVan;
+  const voorkeuren = await voorkeurenFn(lade.userId).catch(() => undefined);
+  if (voorkeuren?.aan === false) {
+    return 0;
+  }
+
+  const sleutelFn = deps.botSleutelFn ?? botSleutel;
+  const sleutel = await sleutelFn().catch(() => '');
+  if (!sleutel) return 0;
+
+  const koppelingenFn = deps.koppelingenFn ?? koppelingenVanGebruiker;
+  const alleKoppelingen = await koppelingenFn(lade.userId).catch(() => []);
+  const ontvangers = alleKoppelingen.filter((k) => Array.isArray(k.rechten) && k.rechten.includes('meldingen'));
+  if (ontvangers.length === 0) return 0;
+
+  const roepBotAan = deps.botAanroepFn ?? botAanroep;
+  const schrijfJournaal = deps.journaalFn ?? journaalSchrijf;
+  const siteUrl = bepaalVeiligeSiteUrl(geb, deps.siteBasis);
+  const titel = escTelegramHtml(String(geb.titel || 'Критичне сповіщення').slice(0, 200));
+  const bericht = escTelegramHtml(String(geb.bericht || '').slice(0, 800));
+  const tekst = bericht ? `<b>${titel}</b>\n${bericht}` : `<b>${titel}</b>`;
+
+  let verzonden = 0;
+  for (const k of ontvangers) {
+    const knopTekst = k.site_taal === 'nl' ? 'Openen in Meldingencentrum' : 'Відкрити в Центрі сповіщень';
+    try {
+      await roepBotAan(sleutel, 'sendMessage', {
+        chat_id: k.chat_id,
+        text: tekst,
+        parse_mode: 'HTML',
+        disable_web_page_preview: true,
+        ...(siteUrl ? { reply_markup: { inline_keyboard: [[{ text: knopTekst, url: siteUrl }]] } } : {}),
+      });
+      verzonden += 1;
+    } catch {
+      // Збій окремого чату не зупиняє доставку іншим прив’язаним чатам.
+    }
+  }
+
+  if (verzonden > 0) {
+    await schrijfJournaal({
+      actie: 'owner.meldingen.kritiek.telegram',
+      actor: lade.userId,
+      eigenaar: lade.userId,
+      resultaat: 'success',
+      doel: { soort: 'melding', id: String(geb.id || '').slice(0, 120) },
+      details: { kanaal: geb.kanaal, ruimte: lade.ruimte, verzonden },
       service: 'hub',
     }).catch(() => null);
   }

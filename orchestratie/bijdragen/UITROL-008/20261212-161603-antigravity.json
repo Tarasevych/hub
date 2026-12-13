@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "UITROL-008/20261212-161603-antigravity",
+  "taakId": "UITROL-008",
+  "tijd": "2026-12-12T16:16:03.466Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Hydrogen (Thinking effort: Medium / High / Extra High)",
+      "bron": "auteur"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Реалізовано 100% переклад nl усіх оглядачів медіа, архівів і поштових вкладень, власний двомовний календар і 24-годинну сітку вибору часу з необрізаною кнопкою Застосувати / Instellen та український переклад журналу [installeer] із перемикачем Оригінал",
+    "nl": "100% Nederlandse vertaling van alle bijlagevoorbeelden, eigen tweetalige kalender en 24-uurskiezer met knop Instellen en Oekraïense vertaling van [installeer]-regels met Origineel-schakelaar"
+  },
+  "tak": "fix/uitrol-008-recent-v3-volledig-20261212-171000",
+  "pr": null
+}

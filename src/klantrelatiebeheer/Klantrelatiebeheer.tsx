@@ -8,6 +8,7 @@ import { KLUIS_OPEN_GEBEURTENIS, openKluisKaart } from '../platform/kluis-poort'
 import Invoervenster from './Invoervenster';
 import Koppelingen, { Klantafspraak } from './Koppelingen';
 import KlantDossier360 from './KlantDossier360';
+import FactuurPaneel from './FactuurPaneel';
 import Relatiehulp from './Relatiehulp';
 import Rekenvoorstel from './Rekenvoorstel';
 import Werkoverzicht, { eerstvolgende, Faseoverzicht, Kader, Kerncijfers, Leeg, Takenlijst, Tijdlijn } from './Werkoverzicht';
@@ -198,12 +199,12 @@ export default function Klantrelatiebeheer({ lang, tab, naarTab, tabContext, sou
   const leegKlant = <Leeg>{t('Додайте першого клієнта, щоб відкрити його картку.', 'Voeg de eerste klant toe om een dossier te openen.')}</Leeg>;
   if (!dienstAan) {
     return <div className="kr-ruimte" lang={lang}>
-      <header className="kr-kop"><div><div className="kr-plaats"><BookUser size={16} aria-hidden="true"/>{t('Клієнтські взаємини', 'Klantrelatiebeheer')}</div><h2>{naam}</h2></div></header>
+      <header className="kr-kop"><div><div className="kr-plaats"><BookUser size={16} aria-hidden="true"/>{t('Клієнтські взаємини', 'Klantrelatiebeheer')}</div><h1>{naam}</h1></div></header>
       <Leeg>{t('Середовище клієнтських взаємин наразі вимкнене в перемикачах можливостей.', 'Klantrelatiebeheer staat momenteel uit in de functieschakelaars.')}</Leeg>
     </div>;
   }
   return <div className="kr-ruimte" lang={lang}>
-    <header className="kr-kop"><div><div className="kr-plaats"><BookUser size={16} aria-hidden="true"/>{t('Клієнтські взаємини', 'Klantrelatiebeheer')}</div><h2>{naam}</h2>
+    <header className="kr-kop"><div><div className="kr-plaats"><BookUser size={16} aria-hidden="true"/>{t('Клієнтські взаємини', 'Klantrelatiebeheer')}</div><h1>{naam}</h1>
       {pagina === 'overzicht' && <p className="kr-vandaag"><CalendarDays size={15} aria-hidden="true"/>{new Intl.DateTimeFormat(land(lang), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</p>}
     </div><div className="kr-acties"><button className="kr-rond" type="button" title={t('Оновити дані', 'Gegevens vernieuwen')} aria-label={t('Оновити дані', 'Gegevens vernieuwen')}
       disabled={leest || bezig} onClick={() => void laad()}><RefreshCw size={18}/></button>
@@ -278,6 +279,7 @@ export default function Klantrelatiebeheer({ lang, tab, naarTab, tabContext, sou
             <Kader titel={t('Угоди клієнта', 'Verkoopkansen van deze klant')}>{kansenlijst(dossier.kansen, false)}</Kader>
             <Kader titel={t('Завдання клієнта', 'Taken voor deze klant')}><Takenlijst lang={lang} overzicht={overzicht} taken={[...dossier.taken].sort(eerstvolgende)} naarKlant={naarKlant} afronden={afronden} bezig={bezig}/></Kader>
             <Klantafspraak key={klant.id} lang={lang} tabContext={tabContext} magSchrijven={overzicht.magSchrijven} klantId={klant.id} klantNaam={klant.naam} naWijziging={laad}/>
+            <FactuurPaneel key={`fac-${klant.id}`} lang={lang} tabContext={tabContext} sourceOrigin={sourceOrigin} magSchrijven={overzicht.magSchrijven} klantId={klant.id} klantNaam={klant.naam} klantMail={klant.mail} naWijziging={laad}/>
             <KlantDossier360 key={`360-${klant.id}`} lang={lang} klantId={klant.id} klantNaam={klant.naam} tabContext={tabContext} sourceOrigin={sourceOrigin} magSchrijven={overzicht.magSchrijven}/>
             {hulp}
             <details className="kr-kader"><summary>{t('Керування досьє', 'Dossierbeheer')}</summary>

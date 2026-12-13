@@ -382,6 +382,126 @@
   {
    "sleutel": "src/hulp/hulp-knop.css :: .info-kaart-scherm",
    "reden": "DOMEIN-001 deel 4.10: donkere achtergrond onder het onderblad van een hulpkaart (InfoTip met kaart) op een smal scherm. Geen knop: tikken erop sluit alleen de kaart; hij bestaat enkel zolang de kaart open is."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-cmt-board[data-feed-fullscreen=\"true\"]",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-quote-sel-pop",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-fmt-pop",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-cmt-composer-wrap[data-composer-fullscreen=\"true\"]",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-schedule-send-pop",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-mention-pop",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-react-who-pop",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-tone-quick-pop",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-react-picker-pop",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-actor-switch-pop",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-emoji-pop",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-emoji-drag-ghost",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-media-scrub-tip",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-media-pop",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-att-preview-backdrop",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-tg-ctx-menu",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-attach-source-pop",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-jump-return-pill",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-link-attach-pop",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-p-tip, .ut-float-tip",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-hold-done-pop",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-term-backdrop",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-term[data-fullscreen=\"true\"]",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-fmt-subpop",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-ntbl-menu-pop",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-exp-live-dock",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-send-menu-pop",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-site-notif-pop, .ut-shortcuts-help-pop",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-site-toast-stack",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: #ut-mob-expand-confirm",
+   "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
   }
  ],
  "kopReserves": [

@@ -10,6 +10,11 @@ import { veiligeMailUriId } from '../../shared/ecosysteem-uri';
 import { GekoppeldeMiddelenBalk } from '../ecosysteem/GekoppeldeMiddelenBalk';
 import { useVlag } from '../functievlag-lezen';
 import type { MailThreadMessage } from '../MailGesprekInhoud';
+import {
+  FACTUUR_STATUS_LABEL,
+  formaatBedragCent,
+  type EenvoudigeFactuur,
+} from '../../shared/eenvoudige-factuur-model';
 import { api } from '../platform/client';
 import { ecosystemTabContext } from '../tab-context';
 import { adresVan, naamVan } from './gesprek-context';
@@ -125,6 +130,7 @@ export const MAIL_BRUG_TEKSTEN = {
     afstemming: { uk: 'Звірка', nl: 'Afstemming' },
     agenda: { uk: 'Календар', nl: 'Agenda' },
     klant: { uk: 'Клієнт', nl: 'Klant' },
+    factuur: { uk: 'Рахунок CRM', nl: 'CRM-factuur' },
   },
 } as const;
 
@@ -343,7 +349,7 @@ export function bouwBijlageNotitieInhoud(invoer: {
 
 type GekoppeldeRij = {
   sleutel: string;
-  doelSoort: 'notitie' | 'taak' | 'afstemming' | 'agenda' | 'klant';
+  doelSoort: 'notitie' | 'taak' | 'afstemming' | 'agenda' | 'klant' | 'factuur';
   doelId: string;
   href: string;
 };
@@ -392,11 +398,14 @@ export default function MailDienstBruggen(p: MailDienstBruggenProps) {
   const [bezigActie, setBezigActie] = useState<'' | 'notitie' | 'taak' | 'afstemming' | 'agenda' | 'klant'>('');
   const [status, setStatus] = useState<StatusMelding | null>(null);
   const [koppelingen, setKoppelingen] = useState<GekoppeldeRij[]>([]);
+  const [facturen, setFacturen] = useState<EenvoudigeFactuur[]>([]);
+  const [klantMatch, setKlantMatch] = useState<{ klantId: string; naam?: string; bron?: string; href: string } | null>(null);
 
   const bericht = p.bericht || p.afzenderBrief || null;
   const afzenderBron = p.afzenderBrief || bericht;
   const accountId = String(p.bron?.accountId || '');
   const messageId = String(bericht?.id || '');
+  const afzenderAdres = afzenderBron ? adresVan(afzenderBron.from) : '';
 
   useEffect(() => {
     setStatus(null);
@@ -404,32 +413,50 @@ export default function MailDienstBruggen(p: MailDienstBruggenProps) {
   }, [accountId, messageId]);
 
   useEffect(() => {
-    if (p.variant !== 'taken' || !bruggenAan || !accountId || !messageId) {
+    if ((!bruggenAan && !klantAan) || !accountId || !messageId) {
       setKoppelingen([]);
+      setFacturen([]);
+      setKlantMatch(null);
       return;
     }
     let actief = true;
     void api
-      .post('/api/owner/mail/bruggen/lijst', { ...(p.bron.context || {}), accountId, messageId })
+      .post('/api/owner/mail/bruggen/lijst', {
+        ...(p.bron.context || {}),
+        accountId,
+        messageId,
+        ...(afzenderAdres ? { afzenderEmail: afzenderAdres } : {}),
+      })
       .then((res) => {
         if (!actief) return;
         const lijst = Array.isArray(res.data?.koppelingen) ? (res.data.koppelingen as GekoppeldeRij[]) : [];
+        const facLijst = Array.isArray(res.data?.facturen) ? (res.data.facturen as EenvoudigeFactuur[]) : [];
         setKoppelingen(lijst);
+        setFacturen(facLijst);
+        const match = res.data?.klantMatch;
+        setKlantMatch(
+          match && typeof match === 'object' && typeof (match as { href?: unknown }).href === 'string'
+            ? (match as { klantId: string; naam?: string; bron?: string; href: string })
+            : null,
+        );
       })
       .catch(() => {
-        if (actief) setKoppelingen([]);
+        if (actief) {
+          setKoppelingen([]);
+          setFacturen([]);
+          setKlantMatch(null);
+        }
       });
     return () => {
       actief = false;
     };
-  }, [p.variant, bruggenAan, accountId, messageId]);
+  }, [bruggenAan, klantAan, accountId, messageId, afzenderAdres]);
 
   if (!bericht) return null;
   if (p.variant === 'afzender' && !klantAan) return null;
 
   const onderwerp = String(bericht.subject || '').trim() || (p.lang === 'nl' ? 'Bericht uit Post' : 'Лист із Пошти');
   const uittreksel = korteUittrekselUitBericht(bericht);
-  const afzenderAdres = afzenderBron ? adresVan(afzenderBron.from) : '';
   const afzenderNaam = afzenderBron ? naamVan(afzenderBron.from) || afzenderAdres : '';
 
   const voegKoppelingToe = (rij: GekoppeldeRij) => {
@@ -621,6 +648,18 @@ export default function MailDienstBruggen(p: MailDienstBruggenProps) {
             {bezigActie === 'klant' ? <LoaderCircle className='spin' aria-hidden='true' /> : <BriefcaseBusiness aria-hidden='true' />}
             {MAIL_BRUG_TEKSTEN.klantkaart[p.lang]}
           </button>
+          {klantMatch && (
+            <a
+              className='ctx-brug-link'
+              data-brug-doel='crm-klant-direct'
+              href={klantMatch.href}
+              target='_blank'
+              rel='noopener noreferrer'
+            >
+              <ExternalLink aria-hidden='true' />
+              {MAIL_BRUG_TEKSTEN.klantOpenen[p.lang]}
+            </a>
+          )}
         </span>
         {status && (
           <div className='ctx-brug-status' data-aard={status.aard} role={status.aard === 'fout' ? 'alert' : 'status'}>
@@ -724,6 +763,31 @@ export default function MailDienstBruggen(p: MailDienstBruggenProps) {
               {status.secundairLabel}
             </a>
           )}
+        </div>
+      )}
+      {bruggenAan && facturen.length > 0 && (
+        <div className='ctx-brug-lijst' data-testid='mail-gekoppelde-facturen'>
+          <small className='ctx-noot'>
+            {p.lang === 'nl' ? 'Gekoppelde facturen uit CRM' : 'Пов’язані рахунки з CRM'}:
+          </small>
+          <span className='ctx-knoppen'>
+            {facturen.map((f) => {
+              const stLabel = FACTUUR_STATUS_LABEL[f.status];
+              return (
+                <a
+                  key={f.id}
+                  className='ctx-brug-link'
+                  href={f.routes.crm}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  data-testid={`mail-factuur-link-${f.id}`}
+                >
+                  <ExternalLink aria-hidden='true' />
+                  {f.factuurnummer} · {formaatBedragCent(f.totaalCent, f.valuta, p.lang)} · {stLabel[p.lang]}
+                </a>
+              );
+            })}
+          </span>
         </div>
       )}
       {bruggenAan && koppelingen.length > 0 && (

@@ -73,3 +73,65 @@ export function useSmal(px = 760): boolean {
 }
 export const SOORT_TEKST: Record<string, [string, string]> = { light: ['Світло', 'Licht'], switch: ['Вимикач', 'Schakelaar'], input_boolean: ['Перемикач', 'Schakelaar'], fan: ['Вентилятор', 'Ventilator'], sensor: ['Датчик', 'Sensor'], binary_sensor: ['Датчик', 'Sensor'], climate: ['Клімат', 'Klimaat'], cover: ['Штори/ролети', 'Rolluik'], lock: ['Замок', 'Slot'], alarm_control_panel: ['Охорона', 'Alarm'], person: ['Присутність', 'Aanwezigheid'], device_tracker: ['Присутність', 'Aanwezigheid'], siren: ['Сирена', 'Sirene'] };
 export const soortTekst = (lang: Lang, soort: string) => { const p = SOORT_TEKST[soort]; return p ? tr(lang, p[0], p[1]) : soort; };
+
+const GEBEURTENIS_BRON_TEKST: Record<string, [string, string]> = {
+  site: ['сайт', 'site'],
+  'home-assistant': ['Home Assistant', 'Home Assistant'],
+  ai: ['ШІ', 'AI'],
+};
+const GEBEURTENIS_SOORT_TEKST: Record<string, [string, string]> = {
+  woning: ['оселя', 'woning'],
+  opdracht: ['команда', 'opdracht'],
+  sync: ['синхронізація', 'sync'],
+  integratie: ['інтеграція', 'integratie'],
+  voorstel: ['пропозиція ШІ', 'AI-voorstel'],
+  scene: ['сцена', 'scène'],
+  sensor: ['датчик', 'sensor'],
+  lid: ['учасник', 'lid'],
+  leden: ['учасники', 'leden'],
+};
+export const gebeurtenisBronTekst = (lang: Lang, bron: string) => {
+  const p = GEBEURTENIS_BRON_TEKST[bron];
+  return p ? tr(lang, p[0], p[1]) : bron;
+};
+export const gebeurtenisSoortTekst = (lang: Lang, soort: string) => {
+  const p = GEBEURTENIS_SOORT_TEKST[soort];
+  return p ? tr(lang, p[0], p[1]) : soort;
+};
+/** Локалізує як двомовні записи «uk / nl», так і раніше збережені одномовні події оселі (R16). */
+export function gebeurtenisBerichtTekst(lang: Lang, bericht: string): string {
+  const schoon = String(bericht || '').trim();
+  if (!schoon) return '';
+  const deelIdx = schoon.indexOf(' / ');
+  if (deelIdx > 0) {
+    const links = schoon.slice(0, deelIdx).trim();
+    const rechts = schoon.slice(deelIdx + 3).trim();
+    if (/[\u0400-\u04FF]/.test(links) && /[A-Za-z]/.test(rechts)) {
+      return lang === 'uk' ? links : rechts;
+    }
+  }
+  const mWoningNl = /^Woning [«"](.+)[»"] aangemaakt$/.exec(schoon);
+  if (mWoningNl) return tr(lang, `Оселю «${mWoningNl[1]}» створено`, `Woning «${mWoningNl[1]}» aangemaakt`);
+  const mWoningUk = /^Оселю [«"](.+)[»"] створено$/.exec(schoon);
+  if (mWoningUk) return tr(lang, `Оселю «${mWoningUk[1]}» створено`, `Woning «${mWoningUk[1]}» aangemaakt`);
+  if (lang === 'uk') {
+    const mSyncFout = /^Synchronisatie mislukt \((.+)\)$/.exec(schoon);
+    if (mSyncFout) return `Синхронізація не вдалася (${mSyncFout[1]})`;
+    const mHaFout = /^Home Assistant: verbinding mislukt \((.+)\)$/.exec(schoon);
+    if (mHaFout) return `Home Assistant: з’єднання не вдалося (${mHaFout[1]})`;
+    const mHaOk = /^Home Assistant (\S+) verbonden \((\d+) entiteiten gezien/.exec(schoon);
+    if (mHaOk) return `Home Assistant ${mHaOk[1]} підключено (виявлено сутностей: ${mHaOk[2]}, ще нічого не імпортовано)`;
+    const mImport = /^Import: (\d+) nieuw, (\d+) bijgewerkt, (\d+) overgeslagen/.exec(schoon);
+    if (mImport) return `Імпорт: нових — ${mImport[1]}, оновлено — ${mImport[2]}, пропущено — ${mImport[3]}`;
+    if (schoon === 'Schrijftoestemming voor Home Assistant AANGEZET') return 'Дозвіл на запис для Home Assistant УВІМКНЕНО';
+    if (schoon === 'Schrijftoestemming voor Home Assistant uitgezet') return 'Дозвіл на запис для Home Assistant вимкнено';
+    if (schoon.startsWith('Home Assistant losgekoppeld;')) return 'Home Assistant від’єднано; пристрої та стани прибрано, ключ очищено';
+    const mVoorstel = /^Voorstel: (.+)$/.exec(schoon);
+    if (mVoorstel) return `Пропозиція: ${mVoorstel[1]}`;
+    const mLid = /^Lid toegevoegd \((.+)\)$/.exec(schoon);
+    if (mLid) return `Додано учасника (${mLid[1]})`;
+    const mScene = /^Scène «(.+)»: (\S+) \((\d+\/\d+)\)$/.exec(schoon);
+    if (mScene) return `Сцена «${mScene[1]}»: ${mScene[2] === 'voltooid' ? 'виконано' : mScene[2]} (${mScene[3]})`;
+  }
+  return schoon;
+}

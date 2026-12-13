@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "SITEBOUWER-006/20261209-174152-antigravity",
+  "taakId": "SITEBOUWER-006",
+  "tijd": "2026-12-09T17:41:52.277Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Claude Sonnet 4.6",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Усунуто помилку 500 Internal server error у pgSiteBouwerOpslag (подвійний JSON.stringify у 14 параметрах ::jsonb, колізії slug під FORCE RLS, CHECK talen_json, _seoUitgebreid, herstelRevisie, Undo/Redo, перетягування на полотні) та реалізовано повноцінний живий візуальний редактор нашого існуючого сайту Mijn Ruimte на місці (тексти, кнопки, кольори, розміри, порядок, позиції, приховування, вставка секцій/форм/CMS/ШІ-віджетів, додавання сторінок, історія ревізій і публікація)."
+  },
+  "waarom": {
+    "uk": "Створений раніше конструктор будував лише окремі вітринні сайти і падав із 500 при створенні через подвійну JSON-серіалізацію, тоді як власнику та адміністраторам потрібен повноцінний Wix-подібний редактор безпосередньо нашого сайту Mijn Ruimte наживо на місці."
+  },
+  "bouwtVoortOp": [
+    "SITEBOUWER-005/20261209-143933-antigravity"
+  ],
+  "tak": "feature/sitebouwer-006-20261209-181935",
+  "pr": null,
+  "onderwerpen": [
+    "sitebouwer"
+  ]
+}

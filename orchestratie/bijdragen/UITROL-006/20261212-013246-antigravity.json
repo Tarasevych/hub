@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "UITROL-006/20261212-013246-antigravity",
+  "taakId": "UITROL-006",
+  "tijd": "2026-12-12T01:32:46.551Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Claude Opus 4.6",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "begin",
+  "wat": {
+    "uk": "Розпочато перенесення адміністративного чату коментарів випусків (R1–R14) під прапорцем uitrol-opmerkingen-v1 поверх живої основи 20261211-085000"
+  },
+  "waarom": {
+    "uk": "Затверджений план реалізації R7–R14 без дублювання наявних механізмів та з дотриманням мінімалізму інтерфейсу"
+  },
+  "tak": "feature/uitrol-006-opmerkingen-20261212-023500",
+  "pr": null
+}

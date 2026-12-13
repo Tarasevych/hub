@@ -2,8 +2,9 @@
 // «Instellingen → Versleuteld release-archief in Telegram» (AES-256-GCM, opsplitsen, verplichte controle, herstel).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Archive, CheckCircle2, Copy, Download, EyeOff, KeyRound, Loader2, Lock, RefreshCw, Save, Send, ShieldAlert, ShieldCheck, TriangleAlert,
+  Archive, CheckCircle2, Copy, Download, EyeOff, KeyRound, Loader2, RefreshCw, Save, Send, ShieldAlert, ShieldCheck, TriangleAlert,
 } from 'lucide-react';
+import Merk from '../merk/Merk';
 import { api } from '../platform/client';
 import { useVlag } from '../functievlag-lezen';
 import { foutCode } from '../platform/webauthn';
@@ -450,7 +451,7 @@ export default function TelegramArchief({
     <section className='ut-kaart ut-github' id='ut-telegram-archief-anker' data-ut-telegram-archief data-vlag={UITROL_TELEGRAM_KOPPELING_VLAG} aria-labelledby='ut-tg-arch-titel'>
       <header className='ut-kaart-kop'>
         <div>
-          <h2 id='ut-tg-arch-titel'><Lock aria-hidden='true' /> {tr(lang, 'Резервне архівування випусків у Telegram (AES-256-GCM)', 'Versleutelde release-reservekopie in Telegram (AES-256-GCM)')}</h2>
+          <h2 id='ut-tg-arch-titel'><Merk merk='telegram' maat={18} vorm='gliefje' /> {tr(lang, 'Резервне архівування випусків у Telegram (AES-256-GCM)', 'Versleutelde release-reservekopie in Telegram (AES-256-GCM)')}</h2>
           <p className='ut-sub'>
             {tr(
               lang,

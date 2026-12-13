@@ -1,6 +1,6 @@
 // Компактна картка розумного потоку розгортання для «Огляду», очікуваних схвалень та деталей запуску.
 // Compacte kaart voor de slimme uitrolstroom in Overzicht, wachtende goedkeuringen en run-details.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ClipboardCheck, FileCheck2, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { api } from '../platform/client';
 import { foutCode } from '../platform/webauthn';
@@ -14,6 +14,7 @@ type Props = {
   context: Record<string, unknown>;
   versie?: string;
   compact?: boolean;
+  lopend?: boolean;
   refreshSleutel?: unknown;
   naarStroom?: (versie: string) => void;
 };
@@ -25,14 +26,16 @@ export const risicoTekst = (lang: Lang, r: StroomRisico): string => {
   return tr(lang, 'Стандартний ризик', 'Normaal risico');
 };
 
-export default function UitrolStroomKaart({ lang, context, versie, compact = false, refreshSleutel, naarStroom }: Props) {
+export default function UitrolStroomKaart({ lang, context, versie, compact = false, lopend = false, refreshSleutel, naarStroom }: Props) {
   const [stand, setStand] = useState<StroomOverzicht | null>(null);
   const [laden, setLaden] = useState(false);
   const [fout, setFout] = useState('');
+  const reqSeq = useRef(0);
 
   const geldigeVersie = versie && VERSIE_RE.test(versie) ? versie : '';
 
   const haalStand = useCallback(async () => {
+    const seq = ++reqSeq.current;
     setLaden(true);
     setFout('');
     try {
@@ -40,17 +43,25 @@ export default function UitrolStroomKaart({ lang, context, versie, compact = fal
         ...context,
         ...(geldigeVersie ? { versie: geldigeVersie } : {}),
       });
-      setStand(r.data as StroomOverzicht);
+      if (seq === reqSeq.current) setStand(r.data as StroomOverzicht);
     } catch (e) {
-      setFout(foutTekst(lang, foutCode(e)));
+      if (seq === reqSeq.current) setFout(foutTekst(lang, foutCode(e)));
     } finally {
-      setLaden(false);
+      if (seq === reqSeq.current) setLaden(false);
     }
   }, [context, geldigeVersie, lang]);
 
   useEffect(() => {
     void haalStand();
   }, [haalStand, refreshSleutel]);
+
+  useEffect(() => {
+    if (!lopend) return undefined;
+    const t = window.setInterval(() => {
+      if (!document.hidden) void haalStand();
+    }, 10_000);
+    return () => window.clearInterval(t);
+  }, [lopend, haalStand]);
 
   if (!stand && !fout) {
     return (
@@ -87,7 +98,7 @@ export default function UitrolStroomKaart({ lang, context, versie, compact = fal
               {risicoTekst(lang, stand.duiding.risico)} ({stand.duiding.score}/100)
             </span>
             <span className='ut-stroom-status-pil' data-status={stand.ketenIntegriteit.ok ? 'geslaagd' : 'mislukt'}>
-              <FileCheck2 size={13} aria-hidden='true' />
+              {stand.ketenIntegriteit.ok ? <FileCheck2 size={13} aria-hidden='true' /> : <ShieldAlert size={13} aria-hidden='true' />}
               {stand.bewijzen.length} {tr(lang, 'доказів', 'bewijzen')} · {stand.ketenIntegriteit.ok ? tr(lang, 'ланцюг цілий', 'keten heel') : tr(lang, 'порушення хешів', 'ketenfout')}
             </span>
           </div>
@@ -152,7 +163,7 @@ export default function UitrolStroomKaart({ lang, context, versie, compact = fal
         <div className='ut-stroom-tegel'>
           <span className='ut-stroom-tegel-label'>{tr(lang, 'Автоматичні докази', 'Automatisch bewijs')}</span>
           <div className='ut-stroom-tegel-waarde'>
-            <CheckCircle2 size={16} aria-hidden='true' />
+            {stand.ketenIntegriteit.ok ? <CheckCircle2 size={16} aria-hidden='true' /> : <AlertTriangle size={16} aria-hidden='true' />}
             <span>{stand.bewijzen.length} · {stand.ketenIntegriteit.ok ? tr(lang, 'SHA-ланцюг цілий', 'SHA-keten heel') : tr(lang, 'є розбіжності', 'afwijking')}</span>
           </div>
         </div>

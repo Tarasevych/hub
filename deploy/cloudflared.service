@@ -10,7 +10,7 @@ Wants=network-online.target
 
 [Service]
 Type=notify
-ExecStart=/usr/local/bin/cloudflared --no-autoupdate --config /etc/cloudflared/config.yml tunnel run
+ExecStart=/usr/local/bin/cloudflared --no-autoupdate --post-quantum --config /etc/cloudflared/config.yml tunnel run
 Restart=on-failure
 RestartSec=5s
 TimeoutStartSec=0

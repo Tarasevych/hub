@@ -129,9 +129,11 @@ export function adaptersZonderTaalwet(wortel = WORTEL) {
   return uit;
 }
 
-function parseerFrontmatter(inhoud) {
-  if (!inhoud.startsWith('---\n')) return null;
-  const m = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(inhoud);
+// Нормалізує CRLF/CR → LF, щоб розбір YAML-шапки працював однаково на Windows і Linux / Normaliseert CRLF/CR → LF voor gelijke verwerking op Windows en Linux.
+export function parseerFrontmatter(inhoud) {
+  const genormd = String(inhoud ?? '').replace(/\r\n?/g, '\n');
+  if (!genormd.startsWith('---\n')) return null;
+  const m = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(genormd);
   if (!m) return null;
   const meta = {};
   for (const regel of m[1].split('\n')) {

@@ -7,7 +7,7 @@ import { checker } from './hulp/nep-google';
 
 /** Mappen en bestanden van het technisch profiel en het beheer. Nieuwe map met opties → hier toevoegen. */
 export const HULP_MAPPEN = ['src/tech', 'src/extensie', 'src/ssh', 'src/terminal', 'src/extern', 'src/vlaggen', 'src/impersonatie', 'src/ondersteuning', 'src/diagnose',
-  'src/beveiliging', 'src/diagnostiek', 'src/uitrol', 'src/audit', 'src/geheimen', 'src/integraties', 'src/besluit',
+  'src/beveiliging', 'src/diagnostiek', 'src/uitrol', 'src/audit', 'src/geheimen', 'src/integraties', 'src/besluit', 'src/kluis',
   'src/zoek' /* zone D 22.10.2026: indexvenster (zoek.index.*); filters/sortering van /zoek zijn data-hulp-vrij */,
   'src/werkblad' /* zone F 22.10.2026: instelmodus van het werkblad (achtergrondkeuze, instellen, terugzetten) */];
 export const HULP_BESTANDEN = ['src/BeheerConsoleWeergave.tsx', 'src/BeheerAiBeleidWeergave.tsx', 'src/BeheerUitrolWeergave.tsx', 'src/BeheerSleutelsWeergave.tsx', 'src/BeheerOverzichtWeergave.tsx',

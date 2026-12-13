@@ -5,7 +5,7 @@ import { Activity, ChevronDown } from 'lucide-react';
 import type { Gebeurtenis } from '../../../shared/huis-model';
 import type { OnderdeelProps } from '../HuisPagina';
 import { HuisFout, huisClient } from '../huis-client';
-import { datumTekst, foutTekst, tr } from '../tekst';
+import { datumTekst, foutTekst, gebeurtenisBerichtTekst, gebeurtenisBronTekst, gebeurtenisSoortTekst, tr } from '../tekst';
 import '../huis-beheer-maquette.css';
 
 const SOORTEN: Array<[string, [string, string]]> = [['', ['усі', 'alle']], ['opdracht', ['команди', 'opdrachten']], ['sync', ['синхронізації', 'syncs']], ['integratie', ['інтеграції', 'integraties']], ['voorstel', ['пропозиції ШІ', 'AI-voorstellen']], ['scene', ['сцени', 'scènes']], ['sensor', ['датчики', 'sensoren']], ['lid', ['учасники', 'leden']]];
@@ -51,7 +51,7 @@ export default function Gebeurtenissen({ lang, woningId, ov, toon }: OnderdeelPr
           return (
             <li key={g.id} className={`is-${g.ernst} ${accent}`} data-hv-gebeurtenis={g.id} data-mq-ernst={g.ernst} data-mq-soort={g.soort} data-mq-cmd-stand={cmdStand || undefined}>
               <span>{datumTekst(lang, g.ontvangenOp)}</span>
-              <button type='button' className='hv-lijst-knop' aria-expanded={open === g.id} onClick={() => setOpen(open === g.id ? '' : g.id)}><strong>{g.bericht}</strong><small><span className='mq-hb-pil-bron'>{g.bron}</span> · <span className='mq-hb-pil-soort'>{g.soort}</span> · <span className='mq-hb-pil-ernst'>{tr(lang, ERNST[g.ernst][0], ERNST[g.ernst][1])}</span>{naam(g.apparaatId) ? ` · ${naam(g.apparaatId)}` : ''}</small></button>
+              <button type='button' className='hv-lijst-knop' aria-expanded={open === g.id} onClick={() => setOpen(open === g.id ? '' : g.id)}><strong>{gebeurtenisBerichtTekst(lang, g.bericht)}</strong><small><span className='mq-hb-pil-bron'>{gebeurtenisBronTekst(lang, g.bron)}</span> · <span className='mq-hb-pil-soort'>{gebeurtenisSoortTekst(lang, g.soort)}</span> · <span className='mq-hb-pil-ernst'>{tr(lang, ERNST[g.ernst][0], ERNST[g.ernst][1])}</span>{naam(g.apparaatId) ? ` · ${naam(g.apparaatId)}` : ''}</small></button>
               {open === g.id ? <dl className='hv-details'>{g.bronTijd ? <><dt>{tr(lang, 'Час джерела', 'Brontijd')}</dt><dd>{datumTekst(lang, g.bronTijd)}</dd></> : null}<dt>{tr(lang, 'Кореляція', 'Correlatie')}</dt><dd><code>{g.correlatie || '—'}</code></dd>{g.opdrachtId ? <><dt>{tr(lang, 'Команда', 'Opdracht')}</dt><dd><code>{g.opdrachtId}</code></dd></> : null}{Object.keys(g.gegevens || {}).length ? <><dt>{tr(lang, 'Дані', 'Gegevens')}</dt><dd><pre>{JSON.stringify(g.gegevens, null, 1)}</pre></dd></> : null}</dl> : null}
             </li>
           );

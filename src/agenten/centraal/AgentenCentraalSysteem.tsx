@@ -676,12 +676,12 @@ export default function AgentenCentraalSysteem({
         />
       ) : null}
 
-      {/* 1. Огляд і центральна панель усіх 14 агентів */}
+      {/* 1. Огляд і центральна панель усіх підтримуваних агентів */}
       {!actieveAgent && gebied === 'overzicht' ? (
         <>
           <div className='acs-stat-rij'>
             <button type='button' className='acs-stat-kaart' onClick={() => setAgentFilter('verbonden')} data-acs-stat='verbonden'>
-              <strong>{(centraal?.agenten ?? []).filter((a) => standVanAgent(a).verbonden).length} / {centraal?.agenten.length ?? 14}</strong>
+              <strong>{(centraal?.agenten ?? []).filter((a) => standVanAgent(a).verbonden).length} / {centraal?.agenten.length ?? 15}</strong>
               <span>{tr('Підключено агентів ШІ', 'Gekoppelde AI-agenten')}</span>
             </button>
             <button type='button' className='acs-stat-kaart' onClick={() => gaGebied('mogelijkheden')} data-acs-stat='mogelijkheden'>
@@ -741,6 +741,8 @@ export default function AgentenCentraalSysteem({
               <div style={{ position: 'relative', flex: '1 1 240px', display: 'flex', alignItems: 'center' }}>
                 <Search size={15} aria-hidden='true' style={{ position: 'absolute', left: 12, color: 'var(--muted)', pointerEvents: 'none' }} />
                 <input
+                  id='acs-zoek-agent'
+                  name='zoekAgent'
                   type='search'
                   className='acs-veld acs-veld-zoek'
                   style={{ paddingLeft: 34, width: '100%' }}
@@ -752,7 +754,7 @@ export default function AgentenCentraalSysteem({
               </div>
               <div className='acs-knoppen-rij'>
                 {([
-                  ['alle', tr('Усі 14', 'Alle 14')],
+                  ['alle', tr(`Усі ${centraal?.agenten.length ?? 15}`, `Alle ${centraal?.agenten.length ?? 15}`)],
                   ['verbonden', tr('Підключені', 'Verbonden')],
                   ['gepauzeerd', tr('Призупинені', 'Gepauzeerd')],
                 ] as const).map(([f, lbl]) => (

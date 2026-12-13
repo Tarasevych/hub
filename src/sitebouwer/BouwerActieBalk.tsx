@@ -1,7 +1,7 @@
 // SITEBOUWER-001 — контекстна верхня підпанель дій (ергономіка Wix Harmony: швидкі налаштування саме під вибраний розділ або елемент).
 import {
   AlignCenter, AlignLeft, AlignRight, CheckCircle2, ClipboardCopy, ClipboardPaste,
-  Columns3, LayoutGrid, Paintbrush, Pencil, Rows3, SlidersHorizontal, Sparkles, Wand2,
+  Columns3, LayoutGrid, Move, Paintbrush, Pencil, Rows3, SlidersHorizontal, Sparkles, Wand2,
 } from 'lucide-react';
 import { berekenContrast, kiesContrastKleur } from '../../shared/sitebouwer-audit';
 import { veiligeHref, type BouwerTaal, type ElementStijl, type SiteElement, type SiteSectie, type SiteThemaTokens } from '../../shared/sitebouwer-model';
@@ -204,6 +204,12 @@ export default function BouwerActieBalk({
           title={uk ? 'Сітка карток' : 'Raster'}
           onClick={() => onUpdateSectie({ indeling: 'raster', kolommen: sectie!.kolommen ?? 3 })}
         ><LayoutGrid size={14} /></button>
+        <button
+          type='button'
+          className={`sb-actie-icon ${sectie!.indeling === 'vrij' ? 'is-actief' : ''}`}
+          title={uk ? 'Вільне полотно (перетягування будь-куди)' : 'Vrij doek (overal slepen)'}
+          onClick={() => onUpdateSectie({ indeling: 'vrij' })}
+        ><Move size={14} /></button>
       </div>
 
       <label className='sb-actie-kleur' title={uk ? 'Замінити тло розділу' : 'Sectie-achtergrond'}>

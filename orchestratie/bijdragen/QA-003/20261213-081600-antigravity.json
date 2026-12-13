@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "QA-003/20261213-081600-antigravity",
+  "taakId": "QA-003",
+  "tijd": "2026-12-13T08:16:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "herstel",
+  "bouwtVoortOp": ["QA-002/20261212-221800-antigravity"],
+  "wat": {
+    "uk": "Усунено всі чотирнадцять дефектів R12–R25 за звітами Циклів №4–6 автоматичного QA-нагляду, пройдено модульні випробування, перевірку Gitleaks 8.30.1 (0 знахідок) та наскрізну перевірку в Google Chrome",
+    "nl": "Alle veertien gebreken R12–R25 uit de rapporten van QA-cycli #4–6 verholpen, eenheidstests, Gitleaks 8.30.1-controle (0 bevindingen) en volledige Google Chrome-controle geslaagd"
+  },
+  "waarom": {
+    "uk": "Усунення дефектів серверної діагностики, політики безпеки вмісту, синхронізації гілок, мовного закону, доступності форм і хибних конфліктів сховища секретів поверх живої версії 20261212-232500",
+    "nl": "Verhelpen van gebreken in serverdiagnostiek, CSP-beleid, taksynchronisatie, taalzuiverheid, formuliertoegankelijkheid en valse kluisconflicten boven op live versie 20261212-232500"
+  },
+  "tak": "fix/qa-003-20261213-092000",
+  "pr": null
+}

@@ -24,6 +24,7 @@ import { oauthApp, appSleutel, doelAanwezig } from './github-koppeling-opslag';
 import { appInstallaties } from './github-app';
 import { schrijfBeheerAudit } from './audit-gebeurtenis';
 import { eigenaarUserId, googleClientUitKluis, kluisCacheWissen } from './integraties-kluis';
+import { conflictOverzichtVoorEigenaar } from './kluis-conflicten';
 import {
   WIZARD_PROVIDERS, isWizardProvider, wizardWaarden, type WizardProviderId, type WizardWaarden,
 } from '../shared/integraties-wizard';
@@ -157,6 +158,9 @@ export type ProviderStand = {
   herstartNodig: boolean;
   /** laatste controle uit app.integratie_controles */
   controle: { stand: Stand; code: string; detail: string; op: number } | null;
+  /** open conflicten / duplicaten voor dit doel in de kluis */
+  conflictCount?: number;
+  hasConflict?: boolean;
 };
 export type WizardStand = {
   waarden: WizardWaarden;
@@ -166,6 +170,7 @@ export type WizardStand = {
   /** serversleutels die de koppelingen nodig hebben → gezet? (alleen de naam) */
   sleutels: Record<string, boolean>;
   serverOpdrachtGeheimen: string;
+  conflictSummary?: { totalClusters: number; openConflicts: number; deprecatedCount: number };
 };
 
 /** Serversleutels die het Майстер-scherm toont. De lijst hoort bij deploy/geheimen-aanmaken.sh (de test vergelijkt ze). */
@@ -184,7 +189,12 @@ async function laatsteControle(id: WizardProviderId) {
 
 export async function wizardStand(userId: string): Promise<WizardStand> {
   kluisCacheWissen();
-  const [eigenaar, contour, kluisGoogle] = await Promise.all([eigenaarUserId(), resolveGoogleContour(), googleClientUitKluis()]);
+  const [eigenaar, contour, kluisGoogle, conflictInfo] = await Promise.all([
+    eigenaarUserId(),
+    resolveGoogleContour(),
+    googleClientUitKluis(),
+    conflictOverzichtVoorEigenaar(userId),
+  ]);
   const namen = new Set(await secrets.listSecretNames().catch(() => [] as string[]));
   const envVan = (lijst: readonly string[]) => Object.fromEntries(lijst.map((n) => [n, namen.has(n) || gezet(n)]));
   const p = (id: WizardProviderId) => WIZARD_PROVIDERS.find((x) => x.id === id)!;
@@ -192,20 +202,25 @@ export async function wizardStand(userId: string): Promise<WizardStand> {
   const controles = Object.fromEntries(await Promise.all(WIZARD_PROVIDERS.map(async (x) => [x.id, await laatsteControle(x.id).catch(() => null)]))) as Record<WizardProviderId, ProviderStand['controle']>;
   const msId = namen.has('MICROSOFT_GRAPH_CLIENT_ID') ? await secrets.readSecret('MICROSOFT_GRAPH_CLIENT_ID').catch(() => '') : '';
   const msOk = namen.has('MICROSOFT_GRAPH_CLIENT_ID') && namen.has('MICROSOFT_GRAPH_CLIENT_SECRET') && namen.has('MICROSOFT_GRAPH_TENANT_ID');
+  const conflictVoor = (doel: string) => {
+    const conflictCount = conflictInfo.openClustersByPurpose.get(doel) || 0;
+    return { conflictCount, hasConflict: conflictCount > 0 };
+  };
   const providers: Record<WizardProviderId, ProviderStand> = {
     google: {
       id: 'google', ingesteld: contour.credentialsConfigured, bron: contour.credentialsConfigured ? (contour.source === 'vault' ? 'kluis' : 'env') : kluisGoogle === 'onleesbaar' ? 'onleesbaar' : '',
-      clientId: contour.publicClientId, env: envVan(p('google').envNamen), herstartNodig: false, controle: controles.google,
+      clientId: contour.publicClientId, env: envVan(p('google').envNamen), herstartNodig: false, controle: controles.google, ...conflictVoor('google'),
     },
-    microsoft: { id: 'microsoft', ingesteld: msOk, bron: msOk ? 'env' : '', clientId: msOk ? msId : '', env: envVan(p('microsoft').envNamen), herstartNodig: true, controle: controles.microsoft },
-    github: { id: 'github', ingesteld: Boolean(ghOauth && ghOauth !== 'onleesbaar'), bron: ghOauth === 'onleesbaar' ? 'onleesbaar' : ghOauth ? 'kluis' : '', clientId: ghOauth && ghOauth !== 'onleesbaar' ? ghOauth.clientId : '', env: envVan(p('github').envNamen), herstartNodig: false, controle: controles.github },
-    'github-app': { id: 'github-app', ingesteld: Boolean(ghApp && ghApp !== 'onleesbaar'), bron: ghApp === 'onleesbaar' ? 'onleesbaar' : ghApp ? 'kluis' : '', clientId: ghApp && ghApp !== 'onleesbaar' ? (ghApp.appId || ghApp.clientId) : '', env: envVan(p('github-app').envNamen), herstartNodig: false, controle: controles['github-app'] },
+    microsoft: { id: 'microsoft', ingesteld: msOk, bron: msOk ? 'env' : '', clientId: msOk ? msId : '', env: envVan(p('microsoft').envNamen), herstartNodig: true, controle: controles.microsoft, ...conflictVoor('microsoft') },
+    github: { id: 'github', ingesteld: Boolean(ghOauth && ghOauth !== 'onleesbaar'), bron: ghOauth === 'onleesbaar' ? 'onleesbaar' : ghOauth ? 'kluis' : '', clientId: ghOauth && ghOauth !== 'onleesbaar' ? ghOauth.clientId : '', env: envVan(p('github').envNamen), herstartNodig: false, controle: controles.github, ...conflictVoor('github-oauth') },
+    'github-app': { id: 'github-app', ingesteld: Boolean(ghApp && ghApp !== 'onleesbaar'), bron: ghApp === 'onleesbaar' ? 'onleesbaar' : ghApp ? 'kluis' : '', clientId: ghApp && ghApp !== 'onleesbaar' ? (ghApp.appId || ghApp.clientId) : '', env: envVan(p('github-app').envNamen), herstartNodig: false, controle: controles['github-app'], ...conflictVoor('github-app') },
     // Stripe: alleen «staat er een sleutel met doel stripe» — nooit de sleutel, ook geen voorvoegsel ervan.
-    stripe: { id: 'stripe', ingesteld: stripeAanwezig, bron: stripeAanwezig ? 'kluis' : '', clientId: '', env: {}, herstartNodig: false, controle: controles.stripe },
+    stripe: { id: 'stripe', ingesteld: stripeAanwezig, bron: stripeAanwezig ? 'kluis' : '', clientId: '', env: {}, herstartNodig: false, controle: controles.stripe, ...conflictVoor('stripe') },
   };
   return {
     waarden: wizardWaarden(SERVICE_HOSTS), providers, isEigenaar: Boolean(eigenaar) && eigenaar === userId,
     sleutels: Object.fromEntries(WIZARD_SLEUTELS.map((n) => [n, sleutelOk(n)])), serverOpdrachtGeheimen: 'sudo /usr/local/sbin/mijn-ruimte-installeer geheimen',
+    conflictSummary: conflictInfo.summary,
   };
 }
 

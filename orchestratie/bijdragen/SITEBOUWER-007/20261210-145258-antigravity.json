@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "SITEBOUWER-007/20261210-145258-antigravity",
+  "taakId": "SITEBOUWER-007",
+  "tijd": "2026-12-10T14:52:58.813Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Перенесено кнопку Редактор сайту (.sb-host-topbar-knop) праворуч усередину .canonical-account-anchor поруч із пошуком і розширено числові поля px, R, Y (.sb-actie-num: 58px із скинутим padding) у плаваючій панелі елемента."
+  },
+  "waarom": {
+    "uk": "Усунення перекриття кнопки закріпленим лівим меню 303px та обрізання двозначних значень у полі px."
+  },
+  "bouwtVoortOp": [
+    "SITEBOUWER-006/20261209-174152-antigravity"
+  ],
+  "tak": "fix/sitebouwer-007-20261210-153000",
+  "pr": null,
+  "onderwerpen": [
+    "sitebouwer"
+  ]
+}

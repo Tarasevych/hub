@@ -925,6 +925,7 @@ export type AiVertalingRunResponse = {
     privacyModus?: VertaalPrivacyModus;
   };
   translations?: Record<string, string>;
+  aiVerwerkingId?: string;
   /** Punt 16: welke motor de vertaling echt maakte, en hoeveel fragmenten onvertaald bleven (nooit een namaakmarkering). */
   motorId?: string;
   motorNaam?: string;

@@ -87,7 +87,7 @@ export function parseRootGebeurtenissen(raw: string): RootGebeurtenis[] {
     if (!regel.trim()) continue;
     try {
       const d = JSON.parse(regel) as Record<string, unknown>;
-      if (!ID.test(String(d.id)) || !["gitops", "opdracht", "uitrol", "goedkeuring", "ssh-ca"].includes(String(d.bron))) continue;
+      if (!ID.test(String(d.id)) || !["gitops", "opdracht", "uitrol", "goedkeuring", "ssh-ca", "besluit"].includes(String(d.bron))) continue;
       const g: RootGebeurtenis = { id: String(d.id), tijd: tekst(d.tijd, 40), bron: String(d.bron), code: tekst(d.code, 40).replace(/[^A-Z0-9_]/g, ""), niveau: tekst(d.niveau, 20), uk: tekst(d.uk, 300), nl: tekst(d.nl, 300), tag: tekst(d.tag, 40) };
       const herkomst = veld(d.herkomst, HERKOMST, 20), wie = veld(d.wie, WIE, 32), pakket = veld(d.pakket, RELEASE, 15), release = veld(d.release, RELEASE, 15), commit = veld(d.commit, COMMIT, 40), adres = veld(d.adres, ADRES, 15), vinger = veld(d.vinger, VINGER, 64);
       if (herkomst) g.herkomst = herkomst;

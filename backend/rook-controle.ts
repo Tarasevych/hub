@@ -63,8 +63,8 @@ export type RookBeoordeling = { stand: 'ok' | 'let-op' | 'fout' | 'onbekend'; co
 export function beoordeelRook(u: RookUitslag | null, nu: number, huidigeVersie: string | null, browser: string): RookBeoordeling {
   if (!u) {
     return browser
-      ? { stand: 'onbekend', code: 'ROOK_GEEN', detail: 'Рендеринг ще не перевірявся (запустіть «Перевірити рендеринг» або встановіть пакет)', leeftijdMs: 0, verouderd: false }
-      : { stand: 'let-op', code: 'ROOK_NIET_GECONTROLEERD', detail: 'Лише HTTP, рендеринг не перевірено: на сервері немає браузера (sudo mijn-ruimte-installeer browser-controle)', leeftijdMs: 0, verouderd: false };
+      ? { stand: 'onbekend', code: 'ROOK_GEEN', detail: 'Відмальовування ще не перевірялося (запустіть «Перевірити відмальовування» або встановіть пакет)', leeftijdMs: 0, verouderd: false }
+      : { stand: 'let-op', code: 'ROOK_NIET_GECONTROLEERD', detail: 'Лише HTTP, відмальовування не перевірено: на сервері немає браузера (sudo mijn-ruimte-installeer browser-controle)', leeftijdMs: 0, verouderd: false };
   }
   const t = Date.parse(u.tijd); const leeftijdMs = Number.isFinite(t) ? Math.max(0, nu - t) : ROOK_MAX_LEEFTIJD_MS + 1;
   const andereRelease = !!(u.release && huidigeVersie && u.release !== huidigeVersie);
@@ -74,29 +74,29 @@ export function beoordeelRook(u: RookUitslag | null, nu: number, huidigeVersie: 
   if (u.modus === 'modules' || !u.chromium) {
     const kapot = u.bundels.kapot.length;
     return kapot
-      ? { stand: 'fout', code: 'ROOK_KAPOT', detail: `Лише модулі (без браузера): ${kapot} бандл(ів) падає на рівні модуля — ${u.bundels.kapot[0]}`, leeftijdMs, verouderd }
-      : { stand: 'let-op', code: 'ROOK_NIET_GECONTROLEERD', detail: `Лише HTTP + модулі (${u.bundels.ok}/${u.bundels.aantal} ок, ${wanneer}): рендеринг не перевірено — встановіть браузер (sudo mijn-ruimte-installeer browser-controle)`, leeftijdMs, verouderd };
+      ? { stand: 'fout', code: 'ROOK_KAPOT', detail: `Лише модулі (без браузера): ${kapot} пакунок(ів) падає на рівні модуля — ${u.bundels.kapot[0]}`, leeftijdMs, verouderd }
+      : { stand: 'let-op', code: 'ROOK_NIET_GECONTROLEERD', detail: `Лише HTTP + модулі (${u.bundels.ok}/${u.bundels.aantal} ок, ${wanneer}): відмальовування не перевірено — встановіть браузер (sudo mijn-ruimte-installeer browser-controle)`, leeftijdMs, verouderd };
   }
   const kapot = u.paginas.filter((p) => p.stand === 'kapot');
   const waar = u.modus === 'live' ? 'жива служба, без входу' : 'стенд із тестовим власником і технічним профілем';
   if (kapot.length || u.bundels.kapot.length) {
-    const eerste = kapot[0] ? `сторінка ${kapot[0].naam} не рендериться (${kapot[0].fouten[0] || '?'})` : `бандл ${u.bundels.kapot[0]}`;
-    return { stand: 'fout', code: 'ROOK_KAPOT', detail: `${wanneer} (${waar}): ${kapot.length} з ${u.paginas.length} сторінок зламано, бандлів ${u.bundels.kapot.length}; ${eerste}`, leeftijdMs, verouderd };
+    const eerste = kapot[0] ? `сторінка ${kapot[0].naam} не відмальовується (${kapot[0].fouten[0] || '?'})` : `пакунок ${u.bundels.kapot[0]}`;
+    return { stand: 'fout', code: 'ROOK_KAPOT', detail: `${wanneer} (${waar}): ${kapot.length} з ${u.paginas.length} сторінок зламано, пакунків ${u.bundels.kapot.length}; ${eerste}`, leeftijdMs, verouderd };
   }
   if (verouderd) return { stand: 'let-op', code: 'ROOK_OUD', detail: `Остання перевірка ${wanneer}${andereRelease ? ` для іншого випуску (${u.release})` : ''}: ${u.paginas.length} сторінок ок — запустіть знову для поточного випуску`, leeftijdMs, verouderd };
   const w = u.bundels.waarschuwingen?.length || 0;
-  return { stand: w ? 'let-op' : 'ok', code: w ? 'ROOK_WAARSCHUWING' : '', detail: `${wanneer} (${waar}): ${u.paginas.length} сторінок рендеряться, бандлів ${u.bundels.ok}/${u.bundels.aantal}${w ? `; попередження: ${u.bundels.waarschuwingen![0]}` : ''}`, leeftijdMs, verouderd };
+  return { stand: w ? 'let-op' : 'ok', code: w ? 'ROOK_WAARSCHUWING' : '', detail: `${wanneer} (${waar}): ${u.paginas.length} сторінок відмальовуються, пакунків ${u.bundels.ok}/${u.bundels.aantal}${w ? `; попередження: ${u.bundels.waarschuwingen![0]}` : ''}`, leeftijdMs, verouderd };
 }
 
 /** Voor de HTTP-controles «pagina-<slug>»: wat zei de laatste browsercontrole over DEZE admin-pagina? */
 export function paginaUitRook(u: RookUitslag | null, slug: string, nu: number, huidigeVersie: string | null): { tekst: string; kapot: boolean; gecontroleerd: boolean } {
-  if (!u || !u.uitgevoerd || u.modus === 'modules' || u.modus === 'geen' || !u.chromium) return { tekst: 'лише HTTP, рендеринг не перевірено (встановіть browser-controle)', kapot: false, gecontroleerd: false };
+  if (!u || !u.uitgevoerd || u.modus === 'modules' || u.modus === 'geen' || !u.chromium) return { tekst: 'лише HTTP, відмальовування не перевірено (встановіть browser-controle)', kapot: false, gecontroleerd: false };
   const p = u.paginas.find((x) => x.naam === `admin-${slug}`);
-  if (!p) return { tekst: 'лише HTTP; ця сторінка не входить у рендер-контроль', kapot: false, gecontroleerd: false };
+  if (!p) return { tekst: 'лише HTTP; ця сторінка не входить у перевірку відмальовування', kapot: false, gecontroleerd: false };
   const t = Date.parse(u.tijd); const oud = !Number.isFinite(t) || nu - t > ROOK_MAX_LEEFTIJD_MS || !!(u.release && huidigeVersie && u.release !== huidigeVersie);
   const wanneer = Number.isFinite(t) ? `${new Date(t).toISOString().slice(0, 16).replace('T', ' ')} UTC` : '?';
-  if (p.stand === 'kapot') return { tekst: `рендеринг ЗЛАМАНО (${wanneer}): ${p.fouten[0] || '?'}`, kapot: true, gecontroleerd: true };
-  return { tekst: `рендеринг ок у браузері (${wanneer}${oud ? ', застаріло' : ''})`, kapot: false, gecontroleerd: !oud };
+  if (p.stand === 'kapot') return { tekst: `відмальовування ЗЛАМАНО (${wanneer}): ${p.fouten[0] || '?'}`, kapot: true, gecontroleerd: true };
+  return { tekst: `відмальовування ок у браузері (${wanneer}${oud ? ', застаріло' : ''})`, kapot: false, gecontroleerd: !oud };
 }
 
 /** Verzoek aan root: leeg bestand in de goedkeur-inbox; de nazorg-timer pakt het binnen een minuut op. Alleen het bestaan telt. */

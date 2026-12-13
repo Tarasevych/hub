@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "versie": "20261212-232500",
+  "aangemaakt": "2026-12-12T23:25:00+01:00",
+  "herkomst": "git: fix/qa-002-20261212-232000 (основа 20261212-172000 @ eb0fcfccf8f738a242e98c10dd5e110b29f00074)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+      "rollen": ["auteur", "controle"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Gemini 4 Hydrogen (Extra High)",
+        "bron": "omgeving"
+      },
+      "rollen": ["ontwikkeling", "controle", "testen"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Gemini 4 Carbon (High)",
+        "bron": "omgeving"
+      },
+      "rollen": ["ontwikkeling", "controle", "testen", "verpakken"]
+    }
+  ],
+  "zonderVlag": {
+    "reden": "herstel",
+    "toelichting": "Виправлення дефектів R1–R11 за звітами Циклів №2 та №3 автоматичного QA-нагляду поверх живої версії 20261212-172000 без додавання нових міграцій чи нових можливостей."
+  },
+  "beschrijving": {
+    "uk": {
+      "titel": "QA-002 · Усунення дефектів R1–R11 за звітами Циклів №2 та №3 автоматичного QA-нагляду",
+      "samenvatting": "Комплексне усунення одинадцяти дефектів (R1–R11), виявлених погодинним QA-наглядом у Циклах №2 та №3 поверх живої версії 20261212-172000: код виходу 78 та RestartPreventExitStatus=78 для агентів пристроїв (R1), стратегія спочатку мережа для навігаційних запитів і відбиток складання в service-worker.js з очищенням відповідей від службових шляхів Cloudflare (R2), зменшення обсягу відповіді /api/owner/uitrol/overzicht з 817 КБ до 67,7 КБ та ледачий поділ початкового пакунка UitrolRecentV3Blok з 1,43 МБ до 60,1 КБ і усунення вбудованих onclick (R3), підтримка розбору CRLF на Windows у скриптах навичок і тестах orch-kern (R4), живі плашки стану постачальників та нейтральний підпис «У деталях» на сторінці способів входу (R6), завантаження діагностики root, єдиний заголовок h1, підписи aria-label і дотримання мовного закону на сторінці оновлень і в rook-controle (R7), обмеження залпової паралельності зовнішніх перевірок dienst-* з одноразовим повтором при TRAAG та узгодження лічильника 14 ШІ-агентів (R8), вузький список винятків Gitleaks для публічних назв ключів localStorage (R9), доступні назви aria-label і підказки title для всіх 29 кнопок бічного меню пошти у згорнутому режимі (R10) та єдиний семантичний заголовок h1 на github, cloud і huis разом з охайним переносом кнопок .gh-snel-pil без горизонтального переповнення (R11).",
+      "wijzigingen": [
+        "R1 та R2: узгоджено код виходу 78 і RestartPreventExitStatus=78 для служб агентів пристроїв та переведено навігаційні запити у service-worker.js на стратегію спочатку мережа з підставленням відбитка складання під час збирання Vite.",
+        "R3 та R8: скорочено відповідь POST /api/owner/uitrol/overzicht до < 70 КБ, винесено важкий рушій UitrolRecentV3Blok у ледачий підпакунок (початковий чанк 60,1 КБ, 0 порушень CSP), обмежено одночасні зовнішні перевірки dienst-* до 4 із повтором при TRAAG та узгоджено лічильник агентів на /agenten.",
+        "R4, R6 та R7: нормалізовано CRLF у скриптах навичок і тестах координації на Windows, оновлено живі плашки стану на /aanmeldmethoden, підключено початкове завантаження діагностики root, єдиний h1, підписи aria-label і чисту українську мову на /updates та в rook-controle.",
+        "R9, R10 та R11: додано вузький виняток у .gitleaks.toml для публічних назв ключів localStorage (Gitleaks 8.30.1 = 0 знахідок), додано aria-label і title для 100% кнопок MailZijbalkNavigatie у згорнутому режимі, додано єдиний h1 на github, cloud і huis та адаптивний перенос пігулок .gh-snel-pil на всіх ширинах екрана."
+      ],
+      "fixes": [
+        "Зупинено цикл аварійних перезапусків служб агентів пристроїв (NRestarts = 0) та усунено віддачу застарілого index.html із помилкою 404 на видалені активи у service-worker.js.",
+        "Усунено роздуття відповіді uitrol/overzicht (817 КБ → 67,7 КБ) і початкового пакунка UitrolRecentV3Blok (1,43 МБ → 60,1 КБ), вбудовані обробники onclick, хибні плашки «Потрібні ключі власника» і «Не вдалося перевірити» на /aanmeldmethoden, заглушку «ще немає даних» на /updates та хибні спрацювання TRAAG.",
+        "Усунено хибне спрацювання конвеєра Gitleaks на назви ключів localStorage, 19 безіменних кнопок поштового меню в згорнутому режимі, відсутність заголовка h1 на github, cloud і huis та вихід кнопок .gh-snel-pil за межі екрана."
+      ],
+      "beperkingen": [
+        "Жодних змін схеми бази даних чи нових міграцій у цьому випуску немає; усі виправлення працюють поверх живої основи 20261212-172000.",
+        "Агент не схвалює та не встановлює оновлення самостійно; остаточне встановлення на бойовий сервер виконує виключно власник ключем доступу через «Адміністрування → Оновлення»."
+      ],
+      "instructies": "Перевірте оновлену запасну копію в R:\\mijn-ruimte-reservekopie\\qa-cycle-2-20261212\\ та за потреби схваліть випуск 20261212-232500 особистим ключем доступу на сторінці «Адміністрування → Оновлення»."
+    },
+    "nl": {
+      "titel": "QA-002 · Herstel van gebreken R1–R11 uit de rapporten van automatische QA-cyclus #2 en #3",
+      "samenvatting": "Volledig herstel van elf gebreken (R1–R11) vastgesteld door het uurlijkse QA-toezicht in cyclus #2 en #3 boven op live versie 20261212-172000: exitcode 78 en RestartPreventExitStatus=78 voor apparaat-agenten (R1), netwerk-eerst-strategie voor navigatieverzoeken en bouwafdruk in service-worker.js met uitsluiting van Cloudflare-hulppaden (R2), verkleining van POST /api/owner/uitrol/overzicht van 817 KB naar 67,7 KB en luie opsplitsing van UitrolRecentV3Blok van 1,43 MB naar 60,1 KB zonder inline onclick-handlers (R3), CRLF-normalisatie op Windows in vaardighedenscripts en orch-kern-tests (R4), actuele statuslabels en neutraal label «In details» op /aanmeldmethoden (R6), laden van root-diagnostiek, unieke h1, aria-labels en taalzuiverheid op /updates en in rook-controle (R7), begrensde parallelliteit voor externe dienst-*-controles met één herhaling bij TRAAG en gelijkgestelde teller van 14 AI-agenten (R8), smalle Gitleaks-uitzondering voor openbare localStorage-sleutelnamen (R9), toegankelijke aria-labels en titles voor alle 29 knoppen van het ingeklapte e-mailmenu (R10) en één semantische h1 op github, cloud en huis met nette terugloop van .gh-snel-pil-knoppen zonder horizontale overloop (R11).",
+      "wijzigingen": [
+        "R1 en R2: exitcode 78 en RestartPreventExitStatus=78 afgestemd voor apparaat-agentdiensten en navigatieverzoeken in service-worker.js omgezet naar netwerk-eerst met automatische Vite-bouwafdruk.",
+        "R3 en R8: antwoordomvang van POST /api/owner/uitrol/overzicht teruggebracht tot < 70 KB, zware runtime van UitrolRecentV3Blok afgesplitst naar een lui geladen deelbundel (initiële bundel 60,1 KB, 0 CSP-fouten), gelijktijdige externe dienst-*-controles begrensd op 4 met herhaling bij TRAAG en agententeller op /agenten gelijkgesteld.",
+        "R4, R6 en R7: CRLF-afhandeling op Windows hersteld in vaardighedenscripts en coördinatietests, live statuslabels op /aanmeldmethoden bijgewerkt, initiële root-diagnostiek, unieke h1, aria-labels en taalregels hersteld op /updates en in rook-controle.",
+        "R9, R10 en R11: smalle uitzondering in .gitleaks.toml voor openbare localStorage-sleutelnamen (Gitleaks 8.30.1 = 0 bevindingen), aria-label en title op 100% van de knoppen in MailZijbalkNavigatie in ingeklapte stand, unieke h1 op github, cloud en huis en responsieve terugloop van .gh-snel-pil op alle schermbreedtes."
+      ],
+      "fixes": [
+        "Eindeloze herstartlus van de apparaat-agentdiensten gestopt (NRestarts = 0) en verouderde index.html met 404 op verwijderde bundels in service-worker.js verholpen.",
+        "Opgeblazen antwoord van uitrol/overzicht (817 KB → 67,7 KB) en initiële bundel UitrolRecentV3Blok (1,43 MB → 60,1 KB), inline onclick-attributen, onjuiste statuslabels op /aanmeldmethoden, plaatsaanduiding «nog geen gegevens» op /updates en valse TRAAG-meldingen opgelost.",
+        "Valse Gitleaks-meldingen op localStorage-sleutelnamen, 19 naamloze e-mailmenuknoppen in ingeklapte zijbalk, ontbrekende h1-koppen op github, cloud en huis en horizontale overloop van .gh-snel-pil opgelost."
+      ],
+      "beperkingen": [
+        "Deze uitgave bevat geen databaseschemawijzigingen of nieuwe migraties; alle herstelpunten bouwen rechtstreeks voort op live basis 20261212-172000.",
+        "De agent keurt niets zelf goed en installeert niets zelfstandig; installatie op de productieserver gebeurt uitsluitend door de eigenaar met passkey via «Beheer → Updates»."
+      ],
+      "instructies": "Controleer de bijgewerkte reservekopie in R:\\mijn-ruimte-reservekopie\\qa-cycle-2-20261212\\ en keur uitgave 20261212-232500 desgewenst goed met uw passkey op «Beheer → Updates»."
+    }
+  }
+}

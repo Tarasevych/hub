@@ -18,17 +18,23 @@ import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
 import { COMPRIMEERBAAR, MIN_BYTES, gecomprimeerd, kiesCodering } from './platform/statisch-comprimeren';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DASHBOARD_HOST, SERVICE_HOSTS } from '../backend/deployment-identiteit';
+import { DASHBOARD_HOST, PUBLIC_DOMAIN, SERVICE_HOSTS } from '../backend/deployment-identiteit';
 import { VLAG_VASTE_LINKS, vasteLinkBesluit, vasteLinksLijst } from '../shared/vaste-links'; /* SLKAART-001: сталі посилання /go/<назва> */
 import { vlagPubliekActief } from '../backend/vlaggen'; /* SLKAART-001 */
 import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
-import { behandelPubliekeFormulierInzending } from '../backend/sitebouwer-cms-routes';
+import { AFSPRAAK_BOEKING_VLAG } from '../shared/afspraak-boeking-model';
+import { behandelPubliekAfspraakBoek, behandelPubliekeAfspraakPagina, behandelPubliekeAfspraakSlots } from '../backend/afspraak-boeking';
+import { SITEBOUWER_HULP_VLAG } from '../shared/sitebouwer-hulp-model';
+import { behandelPubliekeFormulierInzending, type CrmLeadPayload } from '../backend/sitebouwer-cms-routes';
+import { behandelPubliekeHulpInzending, verwerkSiteBouwerCrmEnMeldingBrug } from '../backend/sitebouwer-hulp-brug';
+import { behandelPubliekeAanbodBestelling, behandelPubliekeAanbodLijst } from '../backend/sitebouwer-aanbod';
 import { behandelVitrineVerzoek } from '../backend/sitebouwer-vitrine';
 import { handler } from '../backend/index';
 import { attachAgentGateway, closeAllAgents } from '../backend/connectors-gateway';
 import { verouderdeEigenarenIntrekken } from '../backend/eigenaar-opschonen';
 import { purgeExpiredDiagnostics } from '../backend/browser-diag-archief';
 import { neemRootGebeurtenissenOp } from '../backend/server-beheer';
+import { synchroniseer as uitrolSynchroniseer } from '../backend/uitrol-goedkeuring';
 import { statusRonde as telegramStatusRonde } from '../backend/telegram-aanmelden/status';
 import { siemConfig, siemRonde } from '../backend/siem';
 import { TECH_ASSET_KOPPEN, assetToegestaan } from '../backend/tech-bundels';
@@ -80,6 +86,31 @@ const DASHBOARD_NAAR = `https://${SERVICE_HOSTS.mcp}/dashboard`;
 
 const APP_HOSTS = new Set<string>(Object.values(SERVICE_HOSTS));
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
+const LOKAAL_HTTP_RES = new WeakSet<http.ServerResponse>();
+const LOKAAL_ECOSYSTEM_COOKIE_NAAM = 'tsv_ecosystem_migrated-bg2v4h';
+const LOKAAL_SESSIE_SET_COOKIE = new WeakMap<http.ServerResponse, string>();
+function heeftCookie(header: unknown, naam: string): boolean {
+  const raw = String(header || '');
+  if (!raw) return false;
+  return raw.split(';').some((part) => part.trim().startsWith(`${naam}=`));
+}
+function metLokaalSessieCookie(res: http.ServerResponse, headers: Record<string, string | string[]>) {
+  const extraCookie = LOKAAL_SESSIE_SET_COOKIE.get(res);
+  if (!extraCookie) return;
+  const huidig = headers['Set-Cookie'];
+  if (!huidig) headers['Set-Cookie'] = extraCookie;
+  else if (Array.isArray(huidig)) headers['Set-Cookie'] = [...huidig, extraCookie];
+  else headers['Set-Cookie'] = [String(huidig), extraCookie];
+}
+function isLokaalVoorvertoning(req: http.IncomingMessage, host: string): boolean {
+  return (
+    process.env.MR_LOKAAL_VOORVERTONING === '1' &&
+    LOCAL_HOSTS.has(host) &&
+    LOOPBACK_SOCKET.has(String(req.socket?.remoteAddress || '')) &&
+    !req.headers['cf-connecting-ip'] &&
+    !req.headers['cf-ray']
+  );
+}
 
 // CSP voor de app: gelijk aan het productiebeleid in public/canonical-security.js (meta), zonder
 // AppDeploy-hosts, plus frame-ancestors (werkt alleen als header). Header en meta worden door de
@@ -88,10 +119,11 @@ const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const APP_CSP = [
   "default-src 'self'", "base-uri 'none'", "object-src 'none'", 'frame-src blob:', "form-action 'self'",
   "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self'", "style-src-elem 'self'", "style-src-attr 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.googleusercontent.com", "font-src 'self' data:", "connect-src 'self'",
+  "img-src 'self' data: blob: https://*.googleusercontent.com https://avatars.githubusercontent.com", "font-src 'self' data:", "connect-src 'self'",
   "worker-src 'self' blob:", "manifest-src 'self'", "media-src 'self' blob: data:", "frame-ancestors 'none'",
   'upgrade-insecure-requests',
 ].join('; ');
+const LOCAL_PREVIEW_CSP = APP_CSP.replace('; upgrade-insecure-requests', '');
 // Voorlopig beleid voor het losse dashboard (wordt bij integratie aangescherpt).
 const DASHBOARD_CSP = [
   "default-src 'self'", "base-uri 'none'", "object-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
@@ -132,7 +164,7 @@ const MIME: Record<string, string> = {
 // ---------------------------------------------------------------------------------------------
 const hostOf = (req: http.IncomingMessage) => String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
 
-const LOOPBACK_SOCKET = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1', '']);
+const LOOPBACK_SOCKET = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 /** Client-IP: alleen cf-connecting-ip wanneer het verzoek via de lokale tunnel (loopback) binnenkomt; anders het socket-adres. */
 export function clientIp(req: http.IncomingMessage): string {
   const rawRemote = String(req.socket?.remoteAddress || '');
@@ -156,6 +188,8 @@ const splitSetCookie = (value: string) => value.split(/,\s*(?=[!#$%&'*+\-.^_`|~0
 function send(res: http.ServerResponse, status: number, headers: Record<string, string | string[]>, body?: string | Buffer) {
   if (res.headersSent) return;
   const alle: Record<string, string | string[]> = { ...BASE_HEADERS, ...headers };
+  if (LOKAAL_HTTP_RES.has(res)) delete alle['Strict-Transport-Security'];
+  metLokaalSessieCookie(res, alle);
   // TELEGRAM-002: een route mag X-Frame-Options weglaten (lege waarde) als haar eigen CSP frame-ancestors zet (Telegram-venster).
   if (alle['X-Frame-Options'] === '' && /frame-ancestors https:\/\//.test(String(alle['Content-Security-Policy'] || ''))) {
     delete alle['X-Frame-Options'];
@@ -285,7 +319,7 @@ async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, fi
     // лише дозволяє ЦІЙ сторінці попросити дозвіл; діалог показує сам браузер. Камера, мікрофон,
     // оплата й USB лишаються закритими. Чужий хост і не-HTML лишаються на geolocation=().
     const htmlHost = String(req.headers.host || '').split(':')[0].toLowerCase();
-    if (APP_HOSTS.has(htmlHost)) headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()';
+    if (APP_HOSTS.has(htmlHost) || LOKAAL_HTTP_RES.has(res)) headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()';
   }
   if (basisNaam === 'speculatie.json') headers['Content-Type'] = 'application/speculationrules+json';
   if (basisNaam === 'service-worker.js') headers['Service-Worker-Allowed'] = '/';
@@ -308,7 +342,12 @@ async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, fi
   if (status === 200 && req.headers['if-none-match'] === etag) { send(res, 304, headers); return true; }
   headers['Content-Length'] = String(s.size);
   if (req.method === 'HEAD') { send(res, status, headers); return true; }
-  res.writeHead(status, { ...BASE_HEADERS, ...headers });
+  const baseHeaders: Record<string, string> = LOKAAL_HTTP_RES.has(res)
+    ? Object.fromEntries(Object.entries(BASE_HEADERS).filter(([k]) => k !== 'Strict-Transport-Security'))
+    : BASE_HEADERS;
+  const finalHeaders: Record<string, string | string[]> = { ...baseHeaders, ...headers };
+  metLokaalSessieCookie(res, finalHeaders);
+  res.writeHead(status, finalHeaders);
   createReadStream(file).on('error', () => res.destroy()).pipe(res);
   return true;
 }
@@ -318,7 +357,7 @@ const JURIDISCHE_PADEN = new Set(['/privacy', '/terms']);
 // Nooit publiceren, ook niet als ze per ongeluk in de build belanden: audit-uitvoer, sourcemaps, dotfiles — en sinds SEC-002
 // (http-rand-04) ook verborgen MAPPEN, op het gedecodeerde pad: VERBORGEN_STATISCH in server/platform/statisch-pad.ts.
 
-async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, url: URL, root: string, spa: boolean, csp: string, systeemPadControle = true) {
+async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, url: URL, root: string, spa: boolean, csp: string, systeemPadControle = true, lokaal = false) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return sendText(res, 405, 'Method not allowed');
   // SEC-002 (http-rand-04): ÉÉN keer decoderen en normaliseren (server/platform/statisch-pad.ts); elke beslissing hieronder én het
   // bestand zelf komen uit dat ene resultaat — vroeger besliste de poort op het ruwe pad («/assets/%74ech/…» was geen techbundel).
@@ -332,7 +371,7 @@ async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, 
   // Technische bundels (shared/tech-bundels.ts, backend/tech-bundels.ts): alleen met een geldige toegangscookie van een actieve
   // technische activering; anders 404 (niet 403: het bestaan blijft verborgen). Nooit in een gedeelde cache, Vary: Cookie.
   if (doel.tech) {
-    if (!(await assetToegestaan(req.headers.cookie))) return send(res, 404, { 'Content-Type': 'text/plain; charset=utf-8', ...TECH_ASSET_KOPPEN }, 'Niet gevonden');
+    if (!(await assetToegestaan(req.headers.cookie, Date.now(), false, lokaal))) return send(res, 404, { 'Content-Type': 'text/plain; charset=utf-8', ...TECH_ASSET_KOPPEN }, 'Niet gevonden');
     if (await serveFile(req, res, file, csp, false, TECH_ASSET_KOPPEN)) return;
     return send(res, 404, { 'Content-Type': 'text/plain; charset=utf-8', ...TECH_ASSET_KOPPEN }, 'Niet gevonden');
   }
@@ -360,10 +399,11 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 // SEC-002 extensie-08: ook de HTTP-terugval van «Відкликати/Стоп» (agenttoken, kan alleen vergrendelen) — anders kwam een intrekking
 // tijdens een verbroken WebSocket nooit aan (403 CSRF_ORIGIN_DENIED) en bleef de toegang op de server geldig.
 const EXTENSIE_PADEN = new Set(['/api/owner/agents/pair', '/api/owner/agents/diagnostics/archive', '/api/owner/agents/extensie/chat', '/api/owner/agents/ontgrendeling/intrekken-extensie']);
-export function csrfAfwijzing(method: string, headers: http.IncomingHttpHeaders, pad = ''): string {
+export function csrfAfwijzing(method: string, headers: http.IncomingHttpHeaders, pad = '', lokaal = false): string {
   if (SAFE_METHODS.has(method)) return '';
   const origin = String(headers.origin || '').trim().toLowerCase();
   if (origin && /^chrome-extension:\/\/[a-p]{32}$/.test(origin) && EXTENSIE_PADEN.has(pad) && !headers.cookie) return '';
+  if (lokaal && origin && /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(origin)) return '';
   if (origin) return ALLOWED_ORIGINS.has(origin) ? '' : 'CSRF_ORIGIN_DENIED';
   return headers.cookie ? 'CSRF_ORIGIN_REQUIRED' : '';
 }
@@ -607,6 +647,16 @@ function parsePubliekFormLichaam(ruw: string, contentType: string): Record<strin
   }
 }
 
+function vitrineFormulierTekst(payload: CrmLeadPayload): string {
+  const delen: string[] = [];
+  for (const [k, v] of Object.entries(payload.waarden || {})) {
+    if (v === undefined || v === null || v === '') continue;
+    const tekst = Array.isArray(v) ? v.join(', ') : String(v);
+    delen.push(`${k}: ${tekst}`);
+  }
+  return delen.join('\n').slice(0, 4000) || payload.formulierTitel;
+}
+
 async function verwerkVitrineInzending(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
   const method = String(req.method || 'GET').toUpperCase();
   if (method !== 'POST') return sendText(res, 405, 'Method not allowed');
@@ -628,9 +678,120 @@ async function verwerkVitrineInzending(req: http.IncomingMessage, res: http.Serv
   }
   const parsed = parsePubliekFormLichaam(ruw, String(req.headers['content-type'] || ''));
   if (!parsed) return sendJson(res, 400, { error: 'JSON_ONGELDIG', reasonCode: 'JSON_ONGELDIG' });
+  const brugVoor = (payload: CrmLeadPayload) =>
+    verwerkSiteBouwerCrmEnMeldingBrug({
+      ownerUserId: payload.ownerUserId,
+      ruimte: payload.ruimte === 'technisch' ? 'technisch' : 'prive',
+      bronSoort: 'formulier',
+      bronId: payload.inzendingId,
+      siteId: payload.siteId,
+      titel: payload.formulierTitel,
+      contact: payload.contact,
+      berichtTekst: vitrineFormulierTekst(payload),
+      bronPad: payload.bronPad,
+      crmSync: payload.crmSync !== false,
+    });
   const response = await behandelPubliekeFormulierInzending(
     { event: buildEvent(req, url, ruw, ip) as never, body: parsed },
-    { vlagPubliekAan: () => vlagPubliekActief(SITEBOUWER_VLAG) },
+    {
+      vlagPubliekAan: () => vlagPubliekActief(SITEBOUWER_VLAG),
+      crmLeadFn: brugVoor,
+      meldingZonderCrmFn: (payload) => brugVoor({ ...payload, crmSync: false }),
+    },
+  ) as RouterResponse;
+  return writeRouterResponse(res, response);
+}
+
+async function verwerkVitrineHulpInzending(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
+  const method = String(req.method || 'GET').toUpperCase();
+  if (method !== 'POST') return sendText(res, 405, 'Method not allowed');
+  const ip = clientIp(req);
+  const afwijzing = await rateLimitAfwijzingDetail(method, '/api/vitrine/hulp/inzending', ip);
+  if (afwijzing) {
+    return send(
+      res,
+      429,
+      { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) },
+      JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }),
+    );
+  }
+  let ruw = '';
+  try {
+    ruw = await readBody(req, '/api/vitrine/hulp/inzending', ip);
+  } catch (err) {
+    return bodyWeigeren(req, res, err);
+  }
+  const parsed = parsePubliekFormLichaam(ruw, String(req.headers['content-type'] || ''));
+  if (!parsed) return sendJson(res, 400, { error: 'JSON_ONGELDIG', reasonCode: 'JSON_ONGELDIG' });
+  const response = await behandelPubliekeHulpInzending(
+    { event: buildEvent(req, url, ruw, ip) as never, body: parsed },
+    {
+      vlagPubliekAan: async () =>
+        (await vlagPubliekActief(SITEBOUWER_VLAG)) && (await vlagPubliekActief(SITEBOUWER_HULP_VLAG)),
+    },
+  ) as RouterResponse;
+  return writeRouterResponse(res, response);
+}
+
+async function verwerkVitrineAanbodLijst(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
+  const method = String(req.method || 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'POST') return sendText(res, 405, 'Method not allowed');
+  const ip = clientIp(req);
+  const afwijzing = await rateLimitAfwijzingDetail(method, '/api/vitrine/aanbod/lijst', ip);
+  if (afwijzing) {
+    return send(
+      res,
+      429,
+      { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) },
+      JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }),
+    );
+  }
+  let ruw = '';
+  if (method === 'POST') {
+    try {
+      ruw = await readBody(req, '/api/vitrine/aanbod/lijst', ip);
+    } catch (err) {
+      return bodyWeigeren(req, res, err);
+    }
+  }
+  const parsed = method === 'POST' ? (parsePubliekFormLichaam(ruw, String(req.headers['content-type'] || '')) ?? {}) : {};
+  const response = await behandelPubliekeAanbodLijst(
+    { event: buildEvent(req, url, ruw, ip) as never, body: parsed },
+    {
+      vlagPubliekAan: async () =>
+        (await vlagPubliekActief(SITEBOUWER_VLAG)) && (await vlagPubliekActief('sitebouwer-aanbod-v1')),
+    },
+  ) as RouterResponse;
+  return writeRouterResponse(res, response);
+}
+
+async function verwerkVitrineAanbodBestelling(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
+  const method = String(req.method || 'POST').toUpperCase();
+  if (method !== 'POST') return sendText(res, 405, 'Method not allowed');
+  const ip = clientIp(req);
+  const afwijzing = await rateLimitAfwijzingDetail(method, '/api/vitrine/aanbod/bestellen', ip);
+  if (afwijzing) {
+    return send(
+      res,
+      429,
+      { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) },
+      JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }),
+    );
+  }
+  let ruw = '';
+  try {
+    ruw = await readBody(req, '/api/vitrine/aanbod/bestellen', ip);
+  } catch (err) {
+    return bodyWeigeren(req, res, err);
+  }
+  const parsed = parsePubliekFormLichaam(ruw, String(req.headers['content-type'] || ''));
+  if (!parsed) return sendJson(res, 400, { error: 'JSON_ONGELDIG', reasonCode: 'JSON_ONGELDIG' });
+  const response = await behandelPubliekeAanbodBestelling(
+    { event: buildEvent(req, url, ruw, ip) as never, body: parsed },
+    {
+      vlagPubliekAan: async () =>
+        (await vlagPubliekActief(SITEBOUWER_VLAG)) && (await vlagPubliekActief('sitebouwer-aanbod-v1')),
+    },
   ) as RouterResponse;
   return writeRouterResponse(res, response);
 }
@@ -638,6 +799,31 @@ async function verwerkVitrineInzending(req: http.IncomingMessage, res: http.Serv
 async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   const host = hostOf(req);
   const url = new URL(req.url || '/', 'http://intern.invalid');
+  const lokaalPreview = isLokaalVoorvertoning(req, host);
+  if (lokaalPreview) {
+    LOKAAL_HTTP_RES.add(res);
+    const lokaalSessieWaarde = String(process.env.MR_LOKAAL_SESSIE_COOKIE || '').trim();
+    const methodTop = String(req.method || 'GET').toUpperCase();
+    if (lokaalSessieWaarde && (methodTop === 'GET' || methodTop === 'HEAD')) {
+      const lokaalCookie = `${LOKAAL_ECOSYSTEM_COOKIE_NAAM}=${encodeURIComponent(lokaalSessieWaarde)}; Path=/; HttpOnly; SameSite=Lax`;
+      if (url.pathname === '/__lokaal-sessie') {
+        return send(
+          res,
+          302,
+          {
+            Location: `/${url.search}`,
+            'Cache-Control': 'no-store',
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Set-Cookie': lokaalCookie,
+          },
+          methodTop === 'HEAD' ? '' : `Redirecting to /${url.search}`
+        );
+      }
+      if (!heeftCookie(req.headers.cookie, LOKAAL_ECOSYSTEM_COOKIE_NAAM)) {
+        LOKAAL_SESSIE_SET_COOKIE.set(res, lokaalCookie);
+      }
+    }
+  }
   // DOMEIN-001 (Віха 3, частина 3.5): внутрішні заголовки мосту власного домену ставить лише цей сервер — ззовні їх стираємо завжди.
   // nl: de interne koppen van de eigen-domeinbrug zet alleen deze server; van buiten altijd gewist.
   eigenKoppenWissen(req.headers as Record<string, unknown>);
@@ -666,10 +852,15 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   if (host === DASHBOARD_HOST) {
     if (url.pathname.startsWith('/api/')) return sendText(res, 404, 'Niet gevonden');
     // Geen open beheerpagina zonder aanmelding (diagnose Б6/С4): naar Beheer → Діагностика, waar de eigenaar zich aanmeldt.
-    if (DASHBOARD_MODE === 'beheer') return send(res, 302, { Location: DASHBOARD_NAAR, 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8' }, `Verplaatst naar ${DASHBOARD_NAAR}`);
+    if (DASHBOARD_MODE === 'beheer') return send(res, 302, { Location: DASHBOARD_NAAR, 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; base-uri 'none'; frame-ancestors 'none'" }, `Verplaatst naar ${DASHBOARD_NAAR}`);
     return serveStatic(req, res, url, DASHBOARD_DIR, false, DASHBOARD_CSP);
   }
-  if (!APP_HOSTS.has(host)) {
+  if (host === PUBLIC_DOMAIN) {
+    if (url.pathname.startsWith('/api/')) return sendText(res, 404, 'Niet gevonden');
+    const doel = `https://${SERVICE_HOSTS.hub}${url.pathname}${url.search}`;
+    return send(res, 302, { Location: doel, 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; base-uri 'none'; frame-ancestors 'none'" }, `Verplaatst naar ${doel}`);
+  }
+  if (!APP_HOSTS.has(host) && !lokaalPreview) {
     // DOMEIN-001 (частина 2.3): власний домен — лише mta-sts.txt і /__domein-kaart.js, за ввімкненого прапорця.
     const eigen = eigenDomeinAntwoord(host, url.pathname, String(req.method || 'GET').toUpperCase(), eigenDomeinRegister, eigenDomeinenVlagAan);
     if (eigen) return send(res, eigen.status, eigen.headers, eigen.body);
@@ -683,6 +874,15 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
       if (hostDoel?.dienst === 'vitrine' && await vlagPubliekActief(SITEBOUWER_VLAG)) {
         if (url.pathname === '/api/vitrine/inzending') {
           return verwerkVitrineInzending(req, res, url);
+        }
+        if (url.pathname === '/api/vitrine/hulp/inzending' && await vlagPubliekActief(SITEBOUWER_HULP_VLAG)) {
+          return verwerkVitrineHulpInzending(req, res, url);
+        }
+        if (url.pathname === '/api/vitrine/aanbod/lijst' && await vlagPubliekActief('sitebouwer-aanbod-v1')) {
+          return verwerkVitrineAanbodLijst(req, res, url);
+        }
+        if (url.pathname === '/api/vitrine/aanbod/bestellen' && await vlagPubliekActief('sitebouwer-aanbod-v1')) {
+          return verwerkVitrineAanbodBestelling(req, res, url);
         }
         const vAnt = await behandelVitrineVerzoek({
           host,
@@ -742,9 +942,69 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     }
   }
 
-  // SITEBOUWER-002..005: публічне приймання заявок форм v4 (/api/vitrine/inzending) та публічний перегляд /s/<slug> із VITRINE_CSP.
+  // SITEBOUWER-002..005: публічне приймання заявок форм v4 (/api/vitrine/inzending), міні-довідки (/api/vitrine/hulp/inzending) та перегляд /s/<slug> із VITRINE_CSP.
   if (APP_HOSTS.has(host) && url.pathname === '/api/vitrine/inzending' && await vlagPubliekActief(SITEBOUWER_VLAG)) {
     return verwerkVitrineInzending(req, res, url);
+  }
+  // AFSPRAAK-001: публічна сторінка запису /afspraak/:slug та API /api/vitrine/afspraak/slots|boek під прапорцем afspraak-boeking-v1.
+  if (APP_HOSTS.has(host) && url.pathname === '/api/vitrine/afspraak/slots' && await vlagPubliekActief(AFSPRAAK_BOEKING_VLAG)) {
+    const method = String(req.method || 'GET').toUpperCase();
+    if (method !== 'GET' && method !== 'POST') return sendText(res, 405, 'Method not allowed');
+    const ip = clientIp(req);
+    const afwijzing = await rateLimitAfwijzingDetail(method, '/api/vitrine/afspraak/slots', ip);
+    if (afwijzing) return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }));
+    let parsed: Record<string, unknown> = {};
+    if (method === 'POST') {
+      let ruw = '';
+      try { ruw = await readBody(req, '/api/vitrine/afspraak/slots', ip); } catch (err) { return bodyWeigeren(req, res, err); }
+      parsed = parsePubliekFormLichaam(ruw, String(req.headers['content-type'] || '')) || {};
+    }
+    const response = await behandelPubliekeAfspraakSlots(
+      { slug: String(parsed.slug || url.searchParams.get('slug') || ''), datum: String(parsed.datum || url.searchParams.get('datum') || '') },
+      { vlagPubliekAan: () => vlagPubliekActief(AFSPRAAK_BOEKING_VLAG) },
+    ) as RouterResponse;
+    return writeRouterResponse(res, response);
+  }
+  if (APP_HOSTS.has(host) && url.pathname === '/api/vitrine/afspraak/boek' && await vlagPubliekActief(AFSPRAAK_BOEKING_VLAG)) {
+    const method = String(req.method || 'GET').toUpperCase();
+    if (method !== 'POST') return sendText(res, 405, 'Method not allowed');
+    const ip = clientIp(req);
+    const afwijzing = await rateLimitAfwijzingDetail(method, '/api/vitrine/afspraak/boek', ip);
+    if (afwijzing) return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }));
+    let ruw = '';
+    try { ruw = await readBody(req, '/api/vitrine/afspraak/boek', ip); } catch (err) { return bodyWeigeren(req, res, err); }
+    const parsed = parsePubliekFormLichaam(ruw, String(req.headers['content-type'] || ''));
+    if (!parsed) return sendJson(res, 400, { error: 'JSON_ONGELDIG', reasonCode: 'JSON_ONGELDIG' });
+    const response = await behandelPubliekAfspraakBoek(
+      { event: buildEvent(req, url, ruw, ip) as never, body: parsed },
+      { vlagPubliekAan: () => vlagPubliekActief(AFSPRAAK_BOEKING_VLAG) },
+    ) as RouterResponse;
+    return writeRouterResponse(res, response);
+  }
+  if (APP_HOSTS.has(host) && url.pathname.startsWith('/afspraak/') && await vlagPubliekActief(AFSPRAAK_BOEKING_VLAG)) {
+    const method = String(req.method || 'GET').toUpperCase();
+    if (method !== 'GET' && method !== 'HEAD') return sendText(res, 405, 'Method not allowed');
+    const wacht = await rateLimitAfwijzing(method, '/afspraak', clientIp(req));
+    if (wacht > 0) return send(res, 429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': String(wacht) }, 'Too many requests');
+    const slug = url.pathname.replace(/^\/afspraak\/?/, '').split('/').filter(Boolean)[0] || '';
+    const vAnt = await behandelPubliekeAfspraakPagina(slug, url.searchParams.get('datum') || undefined, {
+      vlagPubliekAan: () => vlagPubliekActief(AFSPRAAK_BOEKING_VLAG),
+    });
+    return send(res, vAnt.statusCode, vAnt.headers, method === 'HEAD' ? '' : vAnt.body);
+  }
+  if (
+    APP_HOSTS.has(host)
+    && url.pathname === '/api/vitrine/hulp/inzending'
+    && await vlagPubliekActief(SITEBOUWER_VLAG)
+    && await vlagPubliekActief(SITEBOUWER_HULP_VLAG)
+  ) {
+    return verwerkVitrineHulpInzending(req, res, url);
+  }
+  if (APP_HOSTS.has(host) && url.pathname === '/api/vitrine/aanbod/lijst' && await vlagPubliekActief(SITEBOUWER_VLAG) && await vlagPubliekActief('sitebouwer-aanbod-v1')) {
+    return verwerkVitrineAanbodLijst(req, res, url);
+  }
+  if (APP_HOSTS.has(host) && url.pathname === '/api/vitrine/aanbod/bestellen' && await vlagPubliekActief(SITEBOUWER_VLAG) && await vlagPubliekActief('sitebouwer-aanbod-v1')) {
+    return verwerkVitrineAanbodBestelling(req, res, url);
   }
   if (APP_HOSTS.has(host) && (url.pathname === '/s' || url.pathname.startsWith('/s/')) && await vlagPubliekActief(SITEBOUWER_VLAG)) {
     const method = String(req.method || 'GET').toUpperCase();
@@ -819,7 +1079,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     // verzoeken van Anthropic (server-naar-server) onterecht weigeren; CSRF is hier niet van toepassing.
     // MCP-001 R1: CSRF geldt hier niet, maar de MCP-specificatie eist wél een Origin-controle (DNS-rebinding): 403 bij een
     // aanwezige, niet-toegestane Origin op het JSON-RPC-eindpunt. Zonder Origin (server-naar-server) verandert niets.
-    const csrf = connector ? '' : csrfAfwijzing(method, req.headers, apiUrl.pathname);
+    const csrf = connector ? '' : csrfAfwijzing(method, req.headers, apiUrl.pathname, lokaalPreview);
     if (csrf) return sendJson(res, 403, { error: csrf, reasonCode: csrf });
     const afwijzing = await rateLimitAfwijzingDetail(method, apiUrl.pathname, ip);
     if (afwijzing) return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter, maxAttempts: afwijzing.maxAttempts, windowSec: afwijzing.windowSec }));
@@ -831,7 +1091,9 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     try { body = req.method === 'GET' || req.method === 'HEAD' ? '' : await readBody(req, apiUrl.pathname, ip); }
     catch (err) { return bodyWeigeren(req, res, err); }
     const t0 = performance.now();
-    const response = await handler(buildEvent(req, apiUrl, body, ip) as never) as RouterResponse;
+    const ev = buildEvent(req, apiUrl, body, ip);
+    if (lokaalPreview) ev.headers['x-forwarded-proto'] = 'http';
+    const response = await handler(ev as never) as RouterResponse;
     // PERF-001: hoe lang de server zelf over dit verzoek deed (zichtbaar in DevTools → Network → Timing en voor de paginacontrole
     // van de extensie). Alleen de duur in ms, niets over de inhoud; zo is «traag door de server» te onderscheiden van «traag door
     // de tunnel/het netwerk».
@@ -841,7 +1103,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     const timingMag = Number(response.statusCode) < 400 && !STRIKTE_LIMIETEN.some(([patroon]) => patroon.test(apiUrl.pathname));
     return writeRouterResponse(res, { ...response, headers: { ...(timingMag ? { 'Server-Timing': `app;dur=${duur}` } : {}), ...(response.headers || {}) } });
   }
-  return serveStatic(req, res, url, DIST_DIR, true, APP_CSP);
+  return serveStatic(req, res, url, DIST_DIR, true, lokaalPreview ? LOCAL_PREVIEW_CSP : APP_CSP, !lokaalPreview, lokaalPreview);
 }
 
 export function createServer() {
@@ -937,6 +1199,11 @@ if (isMain) {
     cronWerker.voerUit('root-audit', () => neemRootGebeurtenissenOp()),
   ).catch((err) => console.error('[beheer] audit opnemen mislukt:', (err as Error).message));
   planPeriodiek(45_000 + jitter(10_000), 5 * 60_000, rootAudit);
+  // UITROL-005 (А8): Періодична фонова синхронізація стану розгортань і сповіщень навіть без відкритої вкладки /updates.
+  const uitrolSyncRonde = () => achtergrond('uitrol-sync', () =>
+    uitrolSynchroniseer(),
+  ).catch((err) => console.error('[uitrol-sync] synchronisatie mislukt:', (err as Error).message));
+  planPeriodiek(20_000 + jitter(5_000), 15_000, uitrolSyncRonde);
   // TELEGRAM-AANMELDEN v1: statusdienst (getMe elke minuut), verlopen wijzigingen, opruimen. Doet niets zolang de vlag uit staat.
   const telegramRonde = () => achtergrond('telegram-aanmelden', () =>
     cronWerker.voerUit('telegram-status', () => telegramStatusRonde()),

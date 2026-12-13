@@ -16,6 +16,8 @@ paths = [
   '''^node_modules/''',
   '''^dist/''',
   '''^dist-server/''',
+  '''^rapporten/''',
+  '''^uitvoer/''',
   '''^package-lock\.json$''',
   # Публічний ключ розширення (поле «key» у маніфесті Chrome) — не таємниця · publieke sleutel.
   '''^extension/manifest\.json$''',
@@ -38,6 +40,9 @@ regexes = [
   # Сталі назви аудит-події та CSS-класу меню поруч зі змінною token (перевірено 07.12.2026) · vaste audit-/CSS-namen naast variabele token.
   '''^owner\.api\.v1\.schrijf$''',
   '''^am3-achtergrond-btn$''',
+  # Публічні назви ключів localStorage та подій storage у панелі «Останні розгортання» (перевірено 12.12.2026) — не таємниці.
+  # nl: publieke localStorage-sleutelnamen in «Laatste uitrollen» — geen geheimen.
+  '''^(ut_[a-z0-9_]+|mr_uitrol_(drafts|typing_pkt)_v1)$''',
 ]
 
 # Публічні ідентифікатори моделей автентифікаторів FIDO (AAGUID) — не таємниці.
