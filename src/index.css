@@ -2,15 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { --canonical-tabs-height:3.15rem; --canonical-content-reserve:14rem; font-family:'Trebuchet MS',Verdana,sans-serif; font-size:16px; line-height:1.35; }
+:root { --canonical-tabs-height:3.15rem; --canonical-content-reserve:14rem; font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif; font-size:16px; line-height:1.4; }
 html { overflow-y:auto; }
 * { box-sizing: border-box; }
-body { margin:0; min-width:320px; min-height:100%; overflow:visible; font-size:1rem; line-height:1.35; }
+body { margin:0; min-width:320px; min-height:100%; overflow:visible; font-size:1rem; line-height:1.4; }
 .canonical-public-surface[hidden] { display:none!important; }
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
-h1, h2, h3 { font-family: Georgia, 'Times New Roman', serif; }
-.google-mail-workspace > h1.mail-workspace-heading { position:static; width:auto; height:auto; margin:0; padding:12px 18px 8px; overflow:hidden; white-space:nowrap; color:var(--text); font-size:18px; line-height:1.25; text-overflow:ellipsis; }
+h1, h2, h3 { font-family: var(--font-kop, Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif); }
+.google-mail-workspace > :is(h1, h2).mail-workspace-heading { position:static; width:auto; height:auto; margin:0; padding:11px 18px 7px; overflow:hidden; white-space:nowrap; color:var(--text); font-size:20px; line-height:1.25; text-overflow:ellipsis; }
 .google-mail-workspace .google-mail-reader-backdrop, .google-mail-workspace .google-mail-attachment-backdrop { inset:58px 0 0; }
 .google-mail-attachment-preview[data-workbench-layout='page'] .mail-viewer-preview-cache { background:var(--surface); }
 svg { width: 1rem; height: 1rem; stroke-width: 1.9; }

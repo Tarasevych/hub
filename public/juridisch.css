@@ -8,10 +8,10 @@ a{color:#2f6f73}
 .kop nav>a.hoofdactie{background:#23575a;color:#fff;padding:5px 14px;border-radius:999px;min-height:32px}
 main{max-width:860px;margin:0 auto;padding:12px 18px 32px}
 section{scroll-margin-top:64px}
-h1{font-size:clamp(1.4rem,6.5vw,1.7rem);margin:24px 0 4px}
+h1,h2.juridisch-h1{font-size:clamp(1.4rem,6.5vw,1.7rem);margin:24px 0 4px}
 /* SITE-001 (пункт 14): довгі слова й технічні назви переносяться — без горизонтального прокручування на 320 px. nl: lange woorden breken af, geen horizontaal schuiven op 320 px. */
 h1,h2,p,li{overflow-wrap:break-word;hyphens:auto}
-h2{font-size:1.15rem;margin:26px 0 6px}
+h2:not(.juridisch-h1){font-size:1.15rem;margin:26px 0 6px}
 .datum{color:#5f6a75;margin-top:0} /* SITE-001 (пункт 13): 5,2:1 замість 4,4:1 */
 code{background:#eef1f4;padding:1px 5px;border-radius:5px;font-size:.88em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;overflow-wrap:anywhere} /* родина шрифтів явно: інакше оглядач бере 13 px для monospace (11,4 px замість 14 px) */
 li{margin:4px 0}

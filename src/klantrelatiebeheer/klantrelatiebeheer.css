@@ -18,8 +18,8 @@
 .kr-ruimte :is(h1,h2,h3,h4,p,dl,dt,dd,ul,ol), .kr-venster h2 { margin: 0; }
 .kr-ruimte :is(ul,ol) { padding: 0; list-style: none; }
 .kr-ruimte :is(h1,h2,h3,h4,strong,dd), .kr-ruimte p { overflow-wrap: anywhere; }
-.kr-ruimte :is(h1,h2) { font-size: clamp(1.65rem, 3.2vw, 2.45rem); letter-spacing: -.035em; line-height: 1.12; }
-.kr-ruimte h3, .kr-venster h2 { font-size: 1.1rem; line-height: 1.4; }
+.kr-ruimte h1, .kr-ruimte .kr-kop h2 { font-size: clamp(1.65rem, 3.2vw, 2.45rem); letter-spacing: -.035em; line-height: 1.12; }
+.kr-kluis-kaart h2, .kr-klantkeuze h2, .kr-ruimte h3, .kr-venster h2 { font-size: 1.1rem; line-height: 1.4; }
 .kr-kop, .kr-kaderkop, .kr-acties, .kr-kaartkop, .kr-kansregel, .kr-momentkop, .kr-gegevens, .kr-venster footer {
   display: flex; align-items: center; flex-wrap: wrap; gap: .7rem;
 }
@@ -92,7 +92,7 @@
 .kr-tijdpunt, .kr-monogram, .kr-persoon { display: inline-grid; place-items: center; flex: none; border-radius: .55rem; background: var(--kr-zacht); padding: .5rem; }
 .kr-tijdlijn p { white-space: pre-line; }
 .kr-klantkeuze { display: grid; gap: .75rem; }
-.kr-klantkeuze h3 span { color: var(--kr-bijschrift); font-size: .9rem; }
+.kr-klantkeuze :is(h2, h3) span { color: var(--kr-bijschrift); font-size: .9rem; }
 .kr-zoek, .kr-klantkeuze li button { display: flex; gap: .55rem; align-items: center; width: 100%; }
 .kr-klantkeuze li button { background: transparent; color: inherit; border: 1px solid transparent; border-radius: .55rem; padding: .5rem; text-align: start; }
 .kr-klantkeuze li button[aria-pressed=true] { background: var(--kr-zacht); border-color: var(--kr-lijn); }

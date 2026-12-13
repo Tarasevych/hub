@@ -174,7 +174,7 @@ const PRIVACY_UK = `
 `;
 
 const PRIVACY_NL = `
-<h1>Privacybeleid</h1>
+<h2 class="juridisch-h1">Privacybeleid</h2>
 <p class="datum">Geldig vanaf ${BIJGEWERKT}. Nederlandse versie · <a href="#uk">Українська версія</a></p>
 
 <h2>1. Wie is verantwoordelijk</h2>
@@ -282,7 +282,7 @@ const TERMS_UK = `
 `;
 
 const TERMS_NL = `
-<h1>Gebruiksvoorwaarden</h1>
+<h2 class="juridisch-h1">Gebruiksvoorwaarden</h2>
 <p class="datum">Geldig vanaf ${BIJGEWERKT}. Nederlandse versie · <a href="#uk">Українська версія</a></p>
 <ol>
 <li><strong>De dienst.</strong> ‘Mijn Ruimte’ is een privé, persoonlijke dienst van ${EIGENAAR_NL} (België), gratis en zonder advertenties. Hoe we met gegevens omgaan, staat in het <a href="/privacy#nl">Privacybeleid</a>.</li>

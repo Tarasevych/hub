@@ -59,6 +59,7 @@ html.theme-dark .ov-root{--ov-s1:#3987e5;--ov-s2:#d95926;--ov-s3:#199e70;--ov-s4
 .ov-w-sleep{opacity:.72;outline:2px solid var(--ov-accent);outline-offset:1px;z-index:2}
 .ov-w-kop{display:flex;align-items:center;gap:8px;min-height:30px;flex:none;margin-bottom:6px}
 .ov-w-kop h3{flex:1;min-width:0;font-size:.9rem;font-weight:750;line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ov-w-kop h2{flex:1;min-width:0;font-size:.9rem;font-weight:750;line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ov-w-ic{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--accent-soft,#e8f0fb);color:var(--ov-accent);flex:none}
 .ov-w-ic svg{width:15px;height:15px}
 .ov-w-body{flex:1;min-height:0;overflow:auto;display:grid;align-content:start;gap:10px;scrollbar-width:thin;padding-right:2px}

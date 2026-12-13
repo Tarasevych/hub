@@ -592,7 +592,7 @@ html.palet-maquette .hv .hv-foutkaart {
   box-shadow: var(--mq-schaduw-zacht);
 }
 
-html.palet-maquette .hv .hv-foutkaart h3 {
+html.palet-maquette .hv .hv-foutkaart :is(h2, h3) {
   font-family: var(--huis-mq-serif);
   font-size: 1.3rem;
   font-weight: 600;
@@ -614,7 +614,7 @@ html.palet-maquette .canonical-content .hv section.hv-leeg {
   gap: 12px;
 }
 
-html.palet-maquette .hv .hv-leeg h3 {
+html.palet-maquette .hv .hv-leeg :is(h2, h3) {
   font-family: var(--huis-mq-serif);
   font-size: 1.45rem;
   font-weight: 600;
@@ -633,7 +633,7 @@ html.palet-maquette .canonical-content .hv section.hv-start {
   gap: 22px;
 }
 
-html.palet-maquette .hv .hv-start-kop h3 {
+html.palet-maquette .hv .hv-start-kop :is(h2, h3) {
   font-family: var(--huis-mq-serif);
   font-size: clamp(1.45rem, 2.4vw, 1.85rem);
   font-weight: 600;
@@ -1571,7 +1571,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] .hv .hv-foutkaart {
   box-shadow: var(--mq-schaduw-zacht);
 }
 
-html.palet-maquette[data-maquette-stijl="klassiek"] .hv .hv-foutkaart h3 {
+html.palet-maquette[data-maquette-stijl="klassiek"] .hv .hv-foutkaart :is(h2, h3) {
   font-family: var(--huis-mq-sans);
   font-size: 1.12rem;
   font-weight: 650;
@@ -1594,7 +1594,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] .hv .hv-leeg > svg {
   color: var(--mq-gedempt);
 }
 
-html.palet-maquette[data-maquette-stijl="klassiek"] .hv .hv-leeg h3 {
+html.palet-maquette[data-maquette-stijl="klassiek"] .hv .hv-leeg :is(h2, h3) {
   font-family: var(--huis-mq-sans);
   font-size: 1.15rem;
   font-weight: 650;
@@ -1612,7 +1612,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] .canonical-content .hv secti
   box-shadow: var(--mq-schaduw-zacht);
 }
 
-html.palet-maquette[data-maquette-stijl="klassiek"] .hv .hv-start-kop h3 {
+html.palet-maquette[data-maquette-stijl="klassiek"] .hv .hv-start-kop :is(h2, h3) {
   font-family: var(--huis-mq-sans);
   font-size: 1.18rem;
   font-weight: 650;

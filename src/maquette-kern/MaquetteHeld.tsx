@@ -33,6 +33,7 @@ export interface MaquetteHeldProps {
   opslagSleutel?: string;
   extraActies?: ReactNode;
   titelKlas?: string;
+  kopNiveau?: 1 | 2;
   className?: string;
 }
 
@@ -74,10 +75,12 @@ export function MaquetteHeld({
   opslagSleutel,
   extraActies,
   titelKlas,
+  kopNiveau = 1,
   className = '',
 }: MaquetteHeldProps) {
   const taal = lang === 'nl' ? 'nl' : 'uk';
   const isKlassiek = useIsKlassiekMaquette();
+  const KopTag = kopNiveau === 2 ? 'h2' : 'h1';
   const sessieSleutel = `mr-mq-held:${opslagSleutel || dienst}`;
   const [uitgeklapt, setUitgeklapt] = useState<boolean>(() =>
     modus === 'compact' ? leesSessieUitgeklapt(sessieSleutel) : true,
@@ -106,11 +109,11 @@ export function MaquetteHeld({
       <section id={id} className={klassiekKlassen} data-mq-dienst={dienst}>
         <div className="mq-held-compact-links">
           <div className="mq-held-compact-kop">
-            <h1 className={kopKlassen}>
+            <KopTag className={kopKlassen}>
               {voorTekst ? `${voorTekst} ` : ''}
               <span className="mq-held-titel-nadruk">{titelCursief}</span>
               {titelNa ? ` ${titelNa}` : ''}
-            </h1>
+            </KopTag>
             {bovenregel ? (
               <span className="mq-held-compact-boven">{bovenregel}</span>
             ) : null}
@@ -158,11 +161,11 @@ export function MaquetteHeld({
           </div>
           <div className="mq-held-compact-kop">
             <span className="mq-held-compact-boven">{bovenregel}</span>
-            <h1 className={kopKlassen}>
+            <KopTag className={kopKlassen}>
               {titelVoor}{' '}
               <em>{titelCursief}</em>
               {titelNa ? ` ${titelNa}` : ''}
-            </h1>
+            </KopTag>
           </div>
         </div>
 
@@ -234,12 +237,12 @@ export function MaquetteHeld({
           ) : null}
         </div>
 
-        <h1 className={kopKlassen}>
+        <KopTag className={kopKlassen}>
           {titelVoor}
           {breekNaVoor ? <br /> : ' '}
           <em>{titelCursief}</em>
           {titelNa ? ` ${titelNa}` : ''}
-        </h1>
+        </KopTag>
 
         <p className="mq-held-beschrijving">{beschrijving}</p>
 

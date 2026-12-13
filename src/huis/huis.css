@@ -151,7 +151,7 @@ button.hv-tegel:hover { background: var(--surface); }
 /* ---- lege toestand, start ---- */
 .hv-leeg, .hv-start { display: grid; justify-items: center; gap: var(--ruimte-2); padding: var(--ruimte-6) var(--ruimte-4); border: 1px dashed var(--line); border-radius: var(--straal-l); text-align: center; background: var(--surface); }
 .hv-leeg > svg, .hv-start > svg { width: 32px; height: 32px; color: var(--accent); }
-.hv-leeg h3, .hv-start h3 { margin: 0; font-size: 18px; }
+.hv-leeg :is(h2, h3), .hv-start :is(h2, h3) { margin: 0; font-size: 18px; }
 .hv-leeg p, .hv-start p { margin: 0; max-width: 56ch; color: var(--muted); }
 .hv-start form { width: min(100%, 480px); }
 
@@ -282,12 +282,12 @@ button.hv-tegel:hover { background: var(--surface); }
 /* UI-005: beginscherm (onboarding) en foutkaart — rustig, drie acties, duidelijk onderscheid echt/demo. */
 .hv-start { justify-items: stretch; text-align: start; gap: var(--ruimte-4); padding: var(--ruimte-5) var(--ruimte-4); border-style: solid; background: var(--panel); }
 .hv-start-kop { display: grid; gap: 6px; }
-.hv-start-kop h3 { font-size: 20px; line-height: 1.25; }
+.hv-start-kop :is(h2, h3) { font-size: 20px; line-height: 1.25; }
 .hv-start .hv-start-kop p { max-width: 62ch; }
 .hv-start-acties { display: grid; gap: var(--ruimte-3); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .hv-start-actie { display: grid; align-content: start; gap: 6px; padding: var(--ruimte-3) var(--ruimte-4) var(--ruimte-4); border: 1px solid var(--line); border-radius: var(--straal-l); background: var(--surface); min-width: 0; }
 .hv-start-actie.is-hoofd { border-color: var(--accent); background: var(--accent-soft); }
-.hv-start-actie h4 { margin: 0; font-size: 15px; font-weight: 650; }
+.hv-start-actie :is(h3, h4) { margin: 0; font-size: 15px; font-weight: 650; }
 .hv-start .hv-start-actie p { margin: 0; color: var(--muted); }
 .hv-start-actie > .hv-knop { justify-self: start; margin-top: 4px; }
 .hv-start-icoon { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; background: var(--panel); color: var(--accent); }
@@ -306,7 +306,7 @@ button.hv-tegel:hover { background: var(--surface); }
 .hv-demo-label { margin-inline-start: 10px; vertical-align: middle; }
 .hv-foutkaart { display: grid; grid-template-columns: auto 1fr; gap: var(--ruimte-2) var(--ruimte-3); align-items: start; padding: var(--ruimte-4); border: 1px solid var(--line); border-radius: var(--straal-l); background: var(--panel); }
 .hv-foutkaart > svg { width: 24px; height: 24px; color: var(--fout); }
-.hv-foutkaart h3 { margin: 0 0 4px; font-size: 16px; }
+.hv-foutkaart :is(h2, h3) { margin: 0 0 4px; font-size: 16px; }
 .hv-foutkaart p { margin: 0; color: var(--muted); }
 .hv-foutkaart > .hv-knop { grid-column: 2; justify-self: start; }
 @media (max-width: 520px) { .hv-start-vorm { flex-direction: column; } .hv-start-vorm .hv-knop { width: 100%; } }

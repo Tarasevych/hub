@@ -322,7 +322,7 @@ html.palet-maquette .ov-root .ov-w-kop {
   margin-bottom: 8px;
 }
 
-html.palet-maquette .ov-root .ov-w-kop h3 {
+html.palet-maquette .ov-root .ov-w-kop :is(h2, h3) {
   font-size: 0.94rem;
   font-weight: 680;
   letter-spacing: -0.01em;
@@ -940,7 +940,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] .ov-root .ov-modal-kop {
   background: var(--mq-oppervlak);
 }
 
-html.palet-maquette[data-maquette-stijl="klassiek"] .ov-root :is(.ov-w-kop h3, .ov-modal-kop h2, .ov-modal-body h3, .ov-tweekol h3, .ov-tweekol h4) {
+html.palet-maquette[data-maquette-stijl="klassiek"] .ov-root :is(.ov-w-kop h2, .ov-w-kop h3, .ov-modal-kop h2, .ov-modal-body h3, .ov-tweekol h3, .ov-tweekol h4) {
   font-family: var(--mq-font-ui, Inter, system-ui, sans-serif);
   font-style: normal;
 }

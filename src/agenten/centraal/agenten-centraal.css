@@ -210,7 +210,8 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   gap: var(--ruimte-1);
   padding: var(--ruimte-4);
   background: var(--panel);
-  border: 1px solid var(--line);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
+  border-inline-start: 3px solid var(--accent);
   border-radius: var(--straal-m);
   text-align: left;
   cursor: pointer;

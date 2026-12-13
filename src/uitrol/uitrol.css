@@ -53,7 +53,7 @@ html.theme-dark .ut-root{--ut-bg:var(--panel,#111827);--ut-bg2:var(--surface,#0b
 @media (prefers-reduced-motion:reduce){.ut-draai,.spin{animation-duration:3s}}
 
 /* knoppen */
-.admin-uitrol .ut-knop,.ut-root a.ut-knop{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:7px 12px;border-radius:10px;border:1px solid var(--ut-line);background:var(--ut-bg);color:var(--ut-text);font:inherit;font-size:.9rem;cursor:pointer;text-decoration:none}
+.admin-uitrol .ut-knop,.ut-root a.ut-knop{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--tik-hoogte,40px);padding:7px 12px;border-radius:10px;border:1px solid var(--ut-line);background:var(--ut-bg);color:var(--ut-text);font:inherit;font-size:.9rem;cursor:pointer;text-decoration:none}
 .admin-uitrol .ut-knop:hover:not(:disabled){background:var(--ut-bg2)}
 .admin-uitrol .ut-knop svg{width:16px;height:16px;flex:none}
 .admin-uitrol .ut-knop:disabled{opacity:.5;cursor:not-allowed}

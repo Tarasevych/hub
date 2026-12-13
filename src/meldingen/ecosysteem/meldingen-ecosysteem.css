@@ -82,7 +82,7 @@
 }
 .mel-kop-titel small {
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: var(--tekst-mini, 12px);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

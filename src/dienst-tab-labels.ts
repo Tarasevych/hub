@@ -33,9 +33,45 @@ const LABELS: Record<string, Pair> = {
   shared: ['Спільний доступ', 'Gedeeld'],
 };
 
+/** Контекстні підписи вкладок (усувають розбіжності між боковим меню, пошуком і самою сторінкою сервісу). */
+const DIENST_TAB_LABELS: Record<string, Pair> = {
+  'ai/workspace': ['Робоча область', 'Werkgebied'],
+  'ai/runs': ['Запуски', 'Uitvoeringen'],
+  'ai/workflows': ['Сценарії', 'Werkstromen'],
+  'ai/verbindingen': ['Підключення ШІ', 'AI-koppelingen'],
+  'mail/starred': ['Із зірочкою', 'Met ster'],
+  'mail/snoozed': ['Відкладені', 'Uitgesteld'],
+  'mail/all': ['Уся пошта', 'Alle e-mail'],
+  'mail/subscriptions': ['Керування підписками', 'Abonnementen beheren'],
+  'mail/local': ['Приватні', 'Privé'],
+  'cloud/workspaces': ['Робочі простори', 'Werkruimtes'],
+  'cloud/capture': ['Швидко зберегти', 'Snel opslaan'],
+  'cloud/inbox': ['Швидкий вхід', 'Snelle invoer'],
+  'github/research': ['Пошук', 'Onderzoek'],
+  'github/accounts': ['Підключення', 'Accounts'],
+  'huis/activity': ['Події', 'Gebeurtenissen'],
+  'identity/widgets': ['Блоки', 'Blokken'],
+  'identity/melding': ['Сповіщення', 'Meldingen'],
+  'identity/sharing': ['Доступ', 'Toegang'],
+  'api/verbindingen': ['Підключення до API', 'API-koppelingen'],
+  'api/vault': ['Сховище секретів', 'Geheimenkluis'],
+  'api/access': ['API-доступ', 'API-toegang'],
+  'api/reconciliation': ['Фактична реалізація', 'Feitelijke implementatie'],
+  'admin/access': ['Користувачі та доступ', 'Gebruikers en toegang'],
+  'admin/apps': ['Додатки та OAuth', 'Apps en OAuth'],
+  'admin/directories': ['Інтеграції', 'Integraties'],
+  'admin/audit': ['Журнал', 'Logboek'],
+  'mcp/agents': ['Підключення ШІ', 'AI-koppelingen'],
+  'mcp/apps': ['Додатки', 'Apps'],
+  'mcp/connect': ['Підключити', 'Verbinden'],
+  'mcp/roadmap': ['Що далі', 'Wat hierna'],
+  'mcp/download': ['Архів на ПК', 'Archief op de pc'],
+  'mcp/verbindingen': ['Технічні підключення', 'Technische verbindingen'],
+};
+
 const titleCase = (id: string) => id.charAt(0).toUpperCase() + id.slice(1).replace(/[-_]+/g, ' ');
 
-export function serviceTabLabel(tab: string, lang: 'uk' | 'nl'): string {
-  const pair = LABELS[tab];
+export function serviceTabLabel(tab: string, lang: 'uk' | 'nl', dienst?: string): string {
+  const pair = (dienst ? DIENST_TAB_LABELS[`${dienst}/${tab}`] : undefined) || LABELS[tab];
   return pair ? pair[lang === 'uk' ? 0 : 1] : titleCase(tab);
 }

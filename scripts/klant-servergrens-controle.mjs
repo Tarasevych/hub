@@ -12,6 +12,7 @@
 import { readFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
 const INGEBOUWD = new Set([...builtinModules, ...builtinModules.map((m) => `node:${m}`)]);
@@ -70,7 +71,7 @@ export async function klantServergrensFouten(opties = {}) {
   return [...uniek.values()].sort((x, y) => (x.importeur < y.importeur ? -1 : x.importeur > y.importeur ? 1 : x.module < y.module ? -1 : 1));
 }
 
-const isHoofd = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+const isHoofd = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url));
 if (isHoofd) {
   const stil = process.argv.includes('--stil');
   const json = process.argv.includes('--json');

@@ -17,14 +17,14 @@
 .gh-me>div strong,.gh-me>div span{overflow-wrap:anywhere}
 .gh-rate{margin-left:auto;max-width:100%;overflow-wrap:anywhere}
 .gh-card{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px;display:grid;gap:10px;align-content:start;min-width:0;max-width:100%;overflow:hidden}
-.gh-card h3,.gh-detail h3{margin:0;font-size:1rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap;overflow-wrap:anywhere}
+.gh-card :is(h2,h3),.gh-detail :is(h2,h3){margin:0;font-size:1rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap;overflow-wrap:anywhere}
 .gh-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
 .gh-wide{grid-column:1/-1}
 .gh-split{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:14px;align-items:start}
 .gh-connect{justify-items:start;max-width:640px;margin:16px auto;width:100%}
 .gh-connect ol{margin:0;padding-left:20px;display:grid;gap:4px}
 .gh-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.gh-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:5px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:.85rem;line-height:1.25;cursor:pointer;text-decoration:none;max-width:100%;text-align:center}
+.gh-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--tik-hoogte,40px);padding:5px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:.85rem;line-height:1.25;cursor:pointer;text-decoration:none;max-width:100%;text-align:center}
 .gh-btn:hover{background:var(--soft)}
 .gh-btn:disabled{opacity:.5;cursor:not-allowed}
 .gh-primary{background:var(--accent);border-color:var(--accent);color:var(--text-on-accent)}
@@ -271,7 +271,7 @@ a.gh-item:hover{background:var(--soft)}
 .gh-ai-bruggen-balk{display:grid;gap:10px;min-width:0}
 .gh-bruggen-inhoud{display:grid;gap:12px;padding-top:10px;border-top:1px solid var(--line);min-width:0}
 .gh-overzicht-uitgebreid{display:grid;gap:14px;min-width:0}
-.gh-aandacht-paneel{border-color:color-mix(in srgb,var(--accent) 36%,var(--line))}
+.gh-aandacht-paneel{border-color:color-mix(in srgb,var(--accent) 36%,var(--line));border-inline-start:3px solid var(--accent)}
 .gh-repo-filterbalk,.gh-runs-filterbalk{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0;min-width:0}
 .gh-repo-filterbalk>select{flex:1 1 150px;min-width:0;max-width:100%}
 .gh-run-stappen-lijst{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--line);min-width:0}
