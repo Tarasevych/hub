@@ -291,6 +291,7 @@ export function GeheimFormulier({
         <label>
           <span>{tr(lang, 'Тип секрету / сервіс', 'Type geheim / dienst')} <HulpVraag k='geheimen.doel' lang={lang} /></span>
           <select
+            name='kluisDoel'
             data-kluis-veld='doel'
             data-hulp='geheimen.doel'
             value={doel}
@@ -315,7 +316,7 @@ export function GeheimFormulier({
             <div className='gm-kopieer-rij'>
               <span className='gm-kopieer-label'>Homepage URL</span>
               <div className='gm-kopieer-invoer'>
-                <input value={ghInstel.homepageUrl} readOnly spellCheck={false} data-kluis-url='homepage' aria-label='Homepage URL' onFocus={(e) => e.currentTarget.select()} />
+                <input name='githubHomepageUrl' value={ghInstel.homepageUrl} readOnly spellCheck={false} data-kluis-url='homepage' aria-label={tr(lang, 'Адреса домашньої сторінки (Homepage URL)', 'Adres van de startpagina (Homepage URL)')} onFocus={(e) => e.currentTarget.select()} />
                 <button type='button' className='gm-knop' data-kluis-kopieer='homepage' onClick={() => void kopieerAdres('homepage', ghInstel.homepageUrl)}>
                   {gekopieerd === 'homepage' ? <Check aria-hidden='true' /> : <ClipboardCopy aria-hidden='true' />}
                   {gekopieerd === 'homepage' ? tr(lang, 'Скопійовано', 'Gekopieerd') : tr(lang, 'Копіювати', 'Kopiëren')}
@@ -325,7 +326,7 @@ export function GeheimFormulier({
             <div className='gm-kopieer-rij'>
               <span className='gm-kopieer-label'>Redirect URI (Authorization callback URL)</span>
               <div className='gm-kopieer-invoer'>
-                <input value={ghInstel.callbackUrl} readOnly spellCheck={false} data-kluis-url='callback' aria-label='Redirect URI' onFocus={(e) => e.currentTarget.select()} />
+                <input name='githubCallbackUrl' value={ghInstel.callbackUrl} readOnly spellCheck={false} data-kluis-url='callback' aria-label={tr(lang, 'Адреса повернення після входу (Redirect URI)', 'Terugkeeradres na aanmelden (Redirect URI)')} onFocus={(e) => e.currentTarget.select()} />
                 <button type='button' className='gm-knop' data-kluis-kopieer='callback' onClick={() => void kopieerAdres('callback', ghInstel.callbackUrl)}>
                   {gekopieerd === 'callback' ? <Check aria-hidden='true' /> : <ClipboardCopy aria-hidden='true' />}
                   {gekopieerd === 'callback' ? tr(lang, 'Скопійовано', 'Gekopieerd') : tr(lang, 'Копіювати', 'Kopiëren')}

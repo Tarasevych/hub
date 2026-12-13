@@ -350,17 +350,26 @@ const UITVOERDERS: Record<string, (b: Batch) => Promise<Res>> = {
     return mis.length ? { stand: 'fout', code: 'DNS_GEEN', detail: `Немає запису: ${mis.sort().join(', ')}` } : { stand: 'ok', detail: `${DIENST_HOSTS.length} з ${DIENST_HOSTS.length} піддоменів мають запис` };
   },
   'net-tls': async () => {
-    const eind = (host: string) => new Promise<{ host: string; dagen: number; fout?: string }>((res) => {
-      const s = tls.connect({ host, port: 443, servername: host, rejectUnauthorized: false, timeout: 5000 }, () => {
+    const eind = (host: string, ms = 5000) => new Promise<{ host: string; dagen: number; fout?: string }>((res) => {
+      const s = tls.connect({ host, port: 443, servername: host, rejectUnauthorized: false, timeout: ms }, () => {
         const c = s.getPeerCertificate();
         const dagen = c?.valid_to ? (Date.parse(c.valid_to) - Date.now()) / 86_400_000 : NaN;
         const fout = s.authorized ? undefined : String(s.authorizationError || 'ONBEKEND').replace(/[^A-Za-z_]/g, '').slice(0, 40);
         s.end(); res(Number.isFinite(dagen) ? { host, dagen, fout } : { host, dagen: NaN, fout: 'GEEN_CERTIFICAAT' });
       });
-      s.on('error', () => { res({ host, dagen: NaN, fout: 'VERBINDING' }); });
+      s.on('error', () => { s.destroy(); res({ host, dagen: NaN, fout: 'VERBINDING' }); });
       s.on('timeout', () => { s.destroy(); res({ host, dagen: NaN, fout: 'TIJD_OM' }); });
     });
-    const r = await metLimiet(DIENST_HOSTS, 3, (h) => eind(hostVan(h)));
+    let r = await metLimiet(DIENST_HOSTS, 3, (h) => eind(hostVan(h)));
+    // QA-003 (цикл 13.12.2026): одне зависле TLS-з’єднання через тунель давало хибне slecht: ["net-tls"] (16 464 мс). Як і в R23 — одна
+    // коротка повторна спроба лише для хостів без відповіді. Eén korte herhaling alleen voor hosts zonder antwoord (VERBINDING/TIJD_OM).
+    const opnieuw = r.filter((x) => x.fout === 'VERBINDING' || x.fout === 'TIJD_OM');
+    if (opnieuw.length && opnieuw.length <= 3) {
+      await new Promise((ok) => setTimeout(ok, 350));
+      const tweede = await metLimiet(opnieuw.map((x) => x.host), 3, (h) => eind(h, 4000));
+      const perHost = new Map(tweede.map((x) => [x.host, x]));
+      r = r.map((x) => perHost.get(x.host) ?? x);
+    }
     const stuk = r.filter((x) => !Number.isFinite(x.dagen));
     if (stuk.length) return { stand: 'fout', code: 'TLS_FOUT', detail: `Не вдалося: ${stuk.map((x) => `${x.host.split('.')[0]} (${x.fout})`).join(', ')}` };
     const slecht = r.filter((x) => x.fout);
@@ -459,7 +468,7 @@ export async function voerUit(id: string, batch: Batch = {}): Promise<Uitslag> {
   try {
     r = await Promise.race([
       UITVOERDERS[id](batch),
-      new Promise<Res>((res) => setTimeout(() => res({ stand: 'fout', code: 'TIJD_OM', detail: 'Перевірка не завершилась вчасно' }), id === 'data-audit' || id === 'net-tls' ? 15_000 : 10_000).unref()),
+      new Promise<Res>((res) => setTimeout(() => res({ stand: 'fout', code: 'TIJD_OM', detail: 'Перевірка не завершилась вчасно' }), id === 'data-audit' ? 15_000 : id === 'net-tls' ? 22_000 : 10_000).unref()),
     ]);
   } catch { r = { stand: 'fout', code: 'FOUT', detail: 'Несподівана помилка перевірки' }; }
   const code = r.code && /^[A-Z0-9_]{1,40}$/.test(r.code) ? r.code : '';

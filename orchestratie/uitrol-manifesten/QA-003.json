@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "versie": "20261213-092500",
-  "aangemaakt": "2026-12-13T09:25:00+01:00",
+  "versie": "20261213-172000",
+  "aangemaakt": "2026-12-13T17:20:00+01:00",
   "herkomst": "git: fix/qa-003-20261213-092000 (основа 20261212-232500 @ 97fd872d5428a6bec640b8687da8137cf46a3de9)",
   "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
   "zonderAi": false,
@@ -9,7 +9,10 @@
     {
       "soort": "mens",
       "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
-      "rollen": ["auteur", "controle"]
+      "rollen": [
+        "auteur",
+        "controle"
+      ]
     },
     {
       "soort": "ai",
@@ -20,7 +23,28 @@
         "id": "Gemini 4 Carbon (High)",
         "bron": "omgeving"
       },
-      "rollen": ["ontwikkeling", "controle", "testen", "verpakken"]
+      "rollen": [
+        "ontwikkeling",
+        "controle",
+        "testen",
+        "verpakken"
+      ]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Claude Opus 5.5 (High)",
+        "bron": "omgeving"
+      },
+      "rollen": [
+        "ontwikkeling",
+        "controle",
+        "testen",
+        "verpakken"
+      ]
     }
   ],
   "zonderVlag": {
@@ -46,7 +70,7 @@
         "Жодних змін схеми бази даних чи нових міграцій у цьому випуску немає; усі виправлення працюють поверх живої основи 20261212-232500.",
         "Агент не схвалює та не встановлює випускний пакунок самостійно; остаточне встановлення на бойовий сервер виконує виключно власник особистим ключем доступу через «Адміністрування → Оновлення»."
       ],
-      "instructies": "Перевірте запасну копію в R:\\mijn-ruimte-reservekopie\\qa-cycle-4-6-20261213\\ та за потреби схваліть випуск 20261213-092500 особистим ключем доступу на сторінці «Адміністрування → Оновлення»."
+      "instructies": "Перевірте запасну копію в R:\\mijn-ruimte-reservekopie\\qa-cycle-4-6-20261213\\ та за потреби схваліть випуск 20261213-172000 особистим ключем доступу на сторінці «Адміністрування → Оновлення»."
     },
     "nl": {
       "titel": "QA-003 · Herstel van gebreken R12–R25 uit de rapporten van automatische QA-cycli #4–6",
@@ -66,7 +90,7 @@
         "Deze uitgave bevat geen databaseschemawijzigingen of nieuwe migraties; alle herstelpunten bouwen rechtstreeks voort op live basis 20261212-232500.",
         "De agent keurt niets zelf goed en installeert het uitrolpakket niet zelfstandig; installatie op de productieserver gebeurt uitsluitend door de eigenaar met passkey via «Beheer → Updates»."
       ],
-      "instructies": "Controleer de reservekopie in R:\\mijn-ruimte-reservekopie\\qa-cycle-4-6-20261213\\ en keur uitgave 20261213-092500 desgewenst goed met uw passkey op «Beheer → Updates»."
+      "instructies": "Controleer de reservekopie in R:\\mijn-ruimte-reservekopie\\qa-cycle-4-6-20261213\\ en keur uitgave 20261213-172000 desgewenst goed met uw passkey op «Beheer → Updates»."
     }
   }
 }

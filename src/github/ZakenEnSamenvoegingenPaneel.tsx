@@ -1484,7 +1484,7 @@ function SamenvoegingenOnderdeel({
                         <span className="gh-mq-rij-boven">
                           <span className="gh-mq-nr">#{p.number}</span>{' '}
                           <strong>{p.title}</strong>
-                          {p.draft ? <span className="gh-chip gh-mq-concept-pil">{tr('чернетка', 'concept')}</span> : null}
+                          {p.draft ? <>{' '}<span className="gh-chip gh-mq-concept-pil">{tr('чернетка', 'concept')}</span></> : null}
                         </span>
                         <span className="gh-sub">
                           @{p.author} · {ghGeleden(p.updatedAt, tr)}

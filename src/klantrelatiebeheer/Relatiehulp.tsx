@@ -59,7 +59,8 @@ export default function Relatiehulp({ taal, klantnaam, contacten, openTaken, min
   useEffect(() => {
     const stop = new AbortController()
     void api.post(wortel + 'overzicht', sessie(), { signal: stop.signal })
-      .then(res => { if (!stop.signal.aborted) zetMotoren(res.data.motoren) })
+      // QA-003: без масиву motoren у відповіді вкладка «Клієнти» падала цілком (TypeError .find) — тепер порожній перелік.
+      .then(res => { if (!stop.signal.aborted) zetMotoren(Array.isArray(res.data?.motoren) ? res.data.motoren : []) })
       .catch(() => { if (!stop.signal.aborted) zetMotorfout(true) })
     return () => stop.abort()
   }, [])
@@ -130,7 +131,7 @@ export default function Relatiehulp({ taal, klantnaam, contacten, openTaken, min
       <label>{soort === 'notitie' ? t('Що ви узгодили?', 'Wat hebt u afgesproken?') : soort === 'antwoord'
         ? t('Які відомості включити у відповідь?', 'Wat wilt u in het antwoord opnemen?')
         : t('Який аргумент бажаєте випробувати?', 'Welk argument wilt u oefenen?')}
-        <textarea required rows={3} maxLength={HULP_GRENS} value={bron} disabled={bezig} onChange={e => { zetBron(e.target.value); wisVoorstel() }} />
+        <textarea name="hulpBron" required rows={3} maxLength={HULP_GRENS} value={bron} disabled={bezig} onChange={e => { zetBron(e.target.value); wisVoorstel() }} />
       </label>
       {laatsteBron && <button type="button" className="relatiehulp-bron" disabled={bezig} onClick={() => {
         zetBron(laatsteBron.tekst.slice(0, HULP_GRENS)); wisVoorstel()
@@ -152,9 +153,9 @@ export default function Relatiehulp({ taal, klantnaam, contacten, openTaken, min
     </form>
     {voorstel && <div className="relatiehulp-voorstel">
       <label>{soort === 'oefening' ? t('Можливе заперечення для вправи', 'Mogelijke tegenvraag om te oefenen') : t('Перегляньте пропозицію', 'Voorstel nakijken')}
-        <textarea rows={3} value={voorstel} disabled={bezig} maxLength={soort === 'notitie' ? 160 : HULP_GRENS}
+        <textarea name="hulpVoorstel" rows={3} value={voorstel} disabled={bezig} maxLength={soort === 'notitie' ? 160 : HULP_GRENS}
           onChange={e => zetVoorstel(e.target.value)} /></label>
-      {soort === 'notitie' ? <><label>{t('Строк виконання', 'Uiterste datum')}<input type="date" value={datum} disabled={bezig}
+      {soort === 'notitie' ? <><label>{t('Строк виконання', 'Uiterste datum')}<input type="date" name="hulpDatum" value={datum} disabled={bezig}
         onChange={e => zetDatum(e.target.value)} /></label><button type="button" disabled={bezig || !magSchrijven || !voorstel.trim()} onClick={() => void bewaren()}>
         {t('Підтвердити й додати завдання', 'Bevestigen en taak toevoegen')}</button></>
         : soort === 'antwoord' ? <button type="button" onClick={() => void kopieren()}>{t('Скопіювати чернетку', 'Concept kopiëren')}</button>
@@ -165,9 +166,9 @@ export default function Relatiehulp({ taal, klantnaam, contacten, openTaken, min
     <details><summary>{t('Прибутковість роботи з клієнтом', 'Rendement van deze relatie')}</summary>
       <p>{t('Облікований час звернень', 'Geregistreerde contacttijd')} <strong>{minuten} {t('хв', 'min')}</strong></p>
       <div className="relatiehulp-bedragen">
-        <label>{t('Дохід, €', 'Opbrengst, €')}<input type="number" min="0" step="0.01" value={opbrengst} onChange={e => zetOpbrengst(e.target.value)} /></label>
-        <label>{t('Прямі витрати, €', 'Directe kosten, €')}<input type="number" min="0" step="0.01" value={kosten} onChange={e => zetKosten(e.target.value)} /></label>
-        <label>{t('Вартість години, €', 'Kosten per uur, €')}<input type="number" min="0" step="0.01" value={uurtarief} onChange={e => zetUurtarief(e.target.value)} /></label>
+        <label>{t('Дохід, €', 'Opbrengst, €')}<input type="number" name="hulpOpbrengst" min="0" step="0.01" value={opbrengst} onChange={e => zetOpbrengst(e.target.value)} /></label>
+        <label>{t('Прямі витрати, €', 'Directe kosten, €')}<input type="number" name="hulpKosten" min="0" step="0.01" value={kosten} onChange={e => zetKosten(e.target.value)} /></label>
+        <label>{t('Вартість години, €', 'Kosten per uur, €')}<input type="number" name="hulpUurtarief" min="0" step="0.01" value={uurtarief} onChange={e => zetUurtarief(e.target.value)} /></label>
       </div>
       {berekening && <p role="status">{t('Вартість часу', 'Arbeidskosten')} <strong>{geld(berekening.arbeidskosten)}</strong> · {t('Залишок після витрат', 'Bijdrage na kosten')} <strong>{geld(berekening.bijdrage)}</strong></p>}
     </details>

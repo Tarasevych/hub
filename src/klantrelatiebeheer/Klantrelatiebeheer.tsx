@@ -264,7 +264,7 @@ export default function Klantrelatiebeheer({ lang, tab, naarTab, tabContext, sou
       {pagina === 'overzicht' && <Werkoverzicht lang={lang} overzicht={overzicht} naarTab={naarTab} naarKlant={naarKlant} afronden={afronden} bezig={bezig}/>}
       {pagina === 'koppelingen' && <Koppelingen lang={lang} tabContext={tabContext} magSchrijven={overzicht.magSchrijven}/>}
       {(pagina === 'klanten' || pagina === 'assistenten') && <div className="kr-dossierraam"><aside className="kr-klantkeuze">
-        <h3>{t('Список клієнтів', 'Klantenlijst')} <span>{klanten.length}</span></h3><label className="kr-zoek"><Search size={17} aria-hidden="true"/><input type="search" value={zoek}
+        <h3>{t('Список клієнтів', 'Klantenlijst')} <span>{klanten.length}</span></h3><label className="kr-zoek"><Search size={17} aria-hidden="true"/><input type="search" name="klantZoek" value={zoek}
           onChange={e => zoekNaar(e.target.value)} placeholder={t('Знайти клієнта', 'Klant zoeken')} aria-label={t('Знайти клієнта', 'Klant zoeken')}/></label>
         {gevonden.length ? <ul>{gevonden.map(k => <li key={k.id}><button type="button" onClick={() => kies(k.id)} aria-pressed={k.id === klant?.id}>
           <span className="kr-monogram" aria-hidden="true">{k.naam.trim().slice(0, 1).toLocaleUpperCase(land(lang))}</span><span><strong>{k.naam}</strong>{k.organisatie && <small>{k.organisatie}</small>}</span>
@@ -294,11 +294,11 @@ export default function Klantrelatiebeheer({ lang, tab, naarTab, tabContext, sou
       </div></div>}
       {pagina === 'overeenkomsten' && <>
         <Kader titel={t('Угоди за етапами', 'Verkoopkansen per fase')}><Faseoverzicht lang={lang} overzicht={overzicht}/></Kader>
-        <Kader titel={t('Перелік угод', 'Verkoopkansen')} extra={<select className="kr-keuze" aria-label={t('Відбір за етапом', 'Op fase filteren')} value={fasefilter} onChange={e => filterFase(e.target.value)}>
+        <Kader titel={t('Перелік угод', 'Verkoopkansen')} extra={<select className="kr-keuze" name="krFaseFilter" aria-label={t('Відбір за етапом', 'Op fase filteren')} value={fasefilter} onChange={e => filterFase(e.target.value)}>
           <option value="">{t('Усі етапи', 'Alle fasen')}</option>{FASEN.map(f => <option key={f} value={f}>{t(...faseNamen[f])}</option>)}</select>}>
           {kansenlijst(overzicht.kansen.filter(k => !fasefilter || k.fase === fasefilter), true)}
         </Kader></>}
-      {pagina === 'taken' && <Kader titel={t('Перелік завдань', 'Takenlijst')} extra={<select className="kr-keuze" aria-label={t('Стан завдання', 'Taakstatus')} value={takenfilter}
+      {pagina === 'taken' && <Kader titel={t('Перелік завдань', 'Takenlijst')} extra={<select className="kr-keuze" name="krTakenFilter" aria-label={t('Стан завдання', 'Taakstatus')} value={takenfilter}
         onChange={e => filterTaken(e.target.value as typeof takenfilter)}><option value="open">{t('Відкриті', 'Open')}</option><option value="klaar">{t('Виконані', 'Afgerond')}</option><option value="alle">{t('Усі', 'Alle')}</option></select>}>
         <Takenlijst lang={lang} overzicht={overzicht} naarKlant={naarKlant} afronden={afronden} bezig={bezig} taken={overzicht.taken.filter(k => takenfilter === 'alle' || k.klaar === (takenfilter === 'klaar')).sort(eerstvolgende)}/></Kader>}
       {pagina === 'inzichten' && <><Kerncijfers lang={lang} overzicht={overzicht}/>
