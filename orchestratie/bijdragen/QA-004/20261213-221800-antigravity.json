@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "QA-004/20261213-221800-antigravity",
+  "taakId": "QA-004",
+  "tijd": "2026-12-13T21:18:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Orchestrator (Carbon)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "herstel",
+  "bouwtVoortOp": [],
+  "wat": {
+    "uk": "Усунено функціональні, серверні, безпекові, доступнісні й напівекранні (960×940 пкс) дефекти звіту Циклу №7 автономної оцінки якості інтерфейсу (QA-004) та створено модульний набір qa-004-cyclus-7 (15/15)",
+    "nl": "Functionele, server-, beveiligings-, toegankelijkheids- en halfschermgebreken (960×940 px) uit rapport cyclus #7 van de autonome kwaliteitsbeoordeling (QA-004) verholpen en eenheidstest qa-004-cyclus-7 (15/15) toegevoegd"
+  },
+  "waarom": {
+    "uk": "За результатами автономної оцінки Циклу №7 та перевірки власником напівекранного режиму ПК на сайті спостерігалися стискання текстових колонок, хибні стани віджета служб і векторного пошуку, помилка HTTP 500 календаря без маркера Google, паралельні запити на транзакції pg і поля форм без id/name",
+    "nl": "Uit de autonome beoordeling van cyclus #7 en de halfschermcontrole van de eigenaar bleken samengedrukte tekstkolommen, onjuiste statussen in de dienstenwidget en vectorzoekopdracht, HTTP 500 in de agenda zonder Google-token, overlappende pg-transactiequeries en formuliervelden zonder id/name"
+  },
+  "tak": "fix/qa-004-20261213-212500",
+  "pr": null
+}

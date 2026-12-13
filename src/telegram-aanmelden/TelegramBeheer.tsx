@@ -123,8 +123,8 @@ function BotInstellen({ ctx, lang, o, uitvoeren, klaar }: { ctx: Ctx; lang: Lang
       <dt>{tr(lang, 'Сіль кодів', 'Codepeper')}</dt><dd>{o.peper ? '✓' : '—'}</dd>
       <dt>{tr(lang, 'Адреса зворотного виклику', 'Terugroepadres')}</dt><dd className='tga-mono'>{o.webhookUrl}</dd>
     </dl>
-    <label className='tga-veld'>{tr(lang, `Ключ бота від @BotFather (для @${verwacht})`, `Botsleutel van @BotFather (voor @${verwacht})`)}
-      <input type='password' autoComplete='off' spellCheck={false} value={sleutel} onChange={(e) => setSleutel(e.target.value)} placeholder={o.sleutel.aanwezig ? tr(lang, 'залиште порожнім, щоб лише оновити налаштування', 'leeg laten om alleen de instellingen bij te werken') : '1234567890:AA…'} />
+    <label className='tga-veld' htmlFor='tga-bot-sleutel'>{tr(lang, `Ключ бота від @BotFather (для @${verwacht})`, `Botsleutel van @BotFather (voor @${verwacht})`)}
+      <input id='tga-bot-sleutel' name='tgBotSleutel' type='password' autoComplete='off' spellCheck={false} value={sleutel} onChange={(e) => setSleutel(e.target.value)} placeholder={o.sleutel.aanwezig ? tr(lang, 'залиште порожнім, щоб лише оновити налаштування', 'leeg laten om alleen de instellingen bij te werken') : '1234567890:AA…'} />
     </label>
     <p className='tga-klein'>{tr(lang, 'Ключ одразу йде в захищене сховище і більше ніколи не показується — ні тут, ні в журналі. Перед збереженням ми перевіряємо запитом до Telegram, що ключ належить саме цьому боту.', 'De sleutel gaat meteen de beveiligde kluis in en wordt nooit meer getoond — niet hier, niet in het journaal. Vóór opslaan controleren we bij Telegram dat de sleutel bij precies deze bot hoort.')}</p>
     {!vorm && <p className='tga-fout'>{tr(lang, 'Це не схоже на ключ бота (формат 123456789:ABC…).', 'Dit lijkt geen botsleutel (vorm 123456789:ABC…).')}</p>}
@@ -150,27 +150,41 @@ function Instellingen({ lang, o, opslaan, ongedaan }: { lang: Lang; o: Overzicht
   const [i, setI] = useState<TelegramInstellingen>(o.instellingen);
   useEffect(() => setI(o.instellingen), [o.instellingen]);
   const { bezig, doe } = useEenmalig();
-  const getal = (label: string, waarde: number, zet: (n: number) => void, min: number, max: number, uitleg: string) => <label className='tga-veld'>{label}<input type='number' min={min} max={max} value={waarde} onChange={(e) => zet(Math.max(min, Math.min(max, Number(e.target.value) || min)))} /><small className='tga-klein'>{uitleg}</small></label>;
-  const tekst = (veld: 'naam' | 'kort' | 'omschrijving', taal: string, max: number) => <input value={i.bot[veld][taal] || ''} maxLength={max} onChange={(e) => setI({ ...i, bot: { ...i.bot, [veld]: { ...i.bot[veld], [taal]: e.target.value } } })} />;
+  const getal = (veldId: string, label: string, waarde: number, zet: (n: number) => void, min: number, max: number, uitleg: string) => <label className='tga-veld' htmlFor={`tga-num-${veldId}`}>{label}<input id={`tga-num-${veldId}`} name={`tg_${veldId}`} type='number' min={min} max={max} value={waarde} onChange={(e) => zet(Math.max(min, Math.min(max, Number(e.target.value) || min)))} /><small className='tga-klein'>{uitleg}</small></label>;
+  const veldTitels: Record<'naam' | 'kort' | 'omschrijving', string> = {
+    naam: tr(lang, 'Назва бота', 'Naam van de bot'),
+    kort: tr(lang, 'Короткий опис бота', 'Korte omschrijving van de bot'),
+    omschrijving: tr(lang, 'Опис бота', 'Omschrijving van de bot'),
+  };
+  const tekst = (veld: 'naam' | 'kort' | 'omschrijving', taal: string, max: number) => (
+    <input
+      id={`tga-bot-${veld}-${taal}`}
+      name={`tg_bot_${veld}_${taal}`}
+      aria-label={`${veldTitels[veld]} (${taal === 'uk' ? 'Українська' : 'Nederlands'})`}
+      value={i.bot[veld][taal] || ''}
+      maxLength={max}
+      onChange={(e) => setI({ ...i, bot: { ...i.bot, [veld]: { ...i.bot[veld], [taal]: e.target.value } } })}
+    />
+  );
   const naamOk = isBotGebruikersnaam(i.botGebruikersnaam);
   return <form className='tga-blok' onSubmit={(e) => { e.preventDefault(); if (naamOk) void doe(() => opslaan({ ...i, botGebruikersnaam: i.botGebruikersnaam.replace(/^@/, '') })); }}>
     <h3>{tr(lang, 'Налаштування', 'Instellingen')}</h3>
-    <label className='tga-veld'>{tr(lang, 'Ім’я користувача бота', 'Gebruikersnaam van de bot')}<input value={i.botGebruikersnaam} maxLength={33} onChange={(e) => setI({ ...i, botGebruikersnaam: e.target.value.replace(/^@/, '') })} />
+    <label className='tga-veld' htmlFor='tga-bot-gebruikersnaam'>{tr(lang, 'Ім’я користувача бота', 'Gebruikersnaam van de bot')}<input id='tga-bot-gebruikersnaam' name='tgBotGebruikersnaam' value={i.botGebruikersnaam} maxLength={33} onChange={(e) => setI({ ...i, botGebruikersnaam: e.target.value.replace(/^@/, '') })} />
       <small className='tga-klein'>{naamOk ? tr(lang, 'Використовується в посиланнях t.me, офіційному вікні входу Telegram та перевірці ключа.', 'Gebruikt in t.me-verwijzingen, het officiële aanmeldvenster van Telegram en de sleutelcontrole.') : tr(lang, 'Має закінчуватися на «bot», 5–32 символи.', 'Moet op «bot» eindigen, 5–32 tekens.')}</small></label>
-    <label className='tga-veld'>{tr(lang, 'Кому дозволено', 'Wie mag')}<select value={i.wieMag} onChange={(e) => setI({ ...i, wieMag: e.target.value as TelegramInstellingen['wieMag'] })}>
+    <label className='tga-veld' htmlFor='tga-wie-mag'>{tr(lang, 'Кому дозволено', 'Wie mag')}<select id='tga-wie-mag' name='tgWieMag' value={i.wieMag} onChange={(e) => setI({ ...i, wieMag: e.target.value as TelegramInstellingen['wieMag'] })}>
       <option value='eigenaar'>{tr(lang, 'Лише власник і адміністратори', 'Alleen eigenaar en beheerders')}</option><option value='eigenaar-en-gasten'>{tr(lang, 'Власник, адміністратори й гості', 'Eigenaar, beheerders en gasten')}</option><option value='niemand'>{tr(lang, 'Нікому (нові прив’язки закрито)', 'Niemand (nieuwe koppelingen dicht)')}</option></select></label>
-    <label className='tga-vinkje'><input type='checkbox' checked={i.afbeeldingen} onChange={(e) => setI({ ...i, afbeeldingen: e.target.checked })} /> {tr(lang, 'Картки-зображення в повідомленнях', 'Kaarten als afbeelding in berichten')}</label>
-    <label className='tga-vinkje'><input type='checkbox' checked={i.animatie} onChange={(e) => setI({ ...i, animatie: e.target.checked })} /> {tr(lang, 'Коротка анімація після успішного входу', 'Korte animatie na een gelukte aanmelding')}</label>
+    <label className='tga-vinkje' htmlFor='tga-afbeeldingen'><input id='tga-afbeeldingen' name='tgAfbeeldingen' type='checkbox' checked={i.afbeeldingen} onChange={(e) => setI({ ...i, afbeeldingen: e.target.checked })} /> {tr(lang, 'Картки-зображення в повідомленнях', 'Kaarten als afbeelding in berichten')}</label>
+    <label className='tga-vinkje' htmlFor='tga-animatie'><input id='tga-animatie' name='tgAnimatie' type='checkbox' checked={i.animatie} onChange={(e) => setI({ ...i, animatie: e.target.checked })} /> {tr(lang, 'Коротка анімація після успішного входу', 'Korte animatie na een gelukte aanmelding')}</label>
     <div className='tga-raster'>
-      {getal(tr(lang, 'Прив’язок на обліковий запис', 'Koppelingen per account'), i.koppelLimiet, (n) => setI({ ...i, koppelLimiet: n }), 1, 5, '')}
-      {getal(tr(lang, 'Відлік «Так, це я», с', 'Aftellen «Ja, dit ben ik», s'), i.aftelSeconden, (n) => setI({ ...i, aftelSeconden: n }), 3, 30, tr(lang, 'Звичайні зміни', 'Gewone wijzigingen'))}
-      {getal(tr(lang, 'Відлік для важливих змін, с', 'Aftellen ernstige wijzigingen, s'), i.aftelSecondenErnstig, (n) => setI({ ...i, aftelSecondenErnstig: n }), 5, 60, '')}
-      {getal(tr(lang, 'Без відповіді → вимкнути, год', 'Geen antwoord → uit, uur'), i.onbeantwoordUren, (n) => setI({ ...i, onbeantwoordUren: n }), 1, 168, '')}
-      {getal(tr(lang, 'Життя кнопки, с', 'Levensduur knop, s'), i.knopTokenSeconden, (n) => setI({ ...i, knopTokenSeconden: n }), 120, 300, '')}
-      {getal(tr(lang, 'Спроб за хвилину', 'Pogingen per minuut'), i.pogingenPerMinuut, (n) => setI({ ...i, pogingenPerMinuut: n }), 3, 60, '')}
-      {getal(tr(lang, 'Код: мін. довжина', 'Code: min. lengte'), i.code.minLengte, (n) => setI({ ...i, code: { ...i.code, minLengte: n } }), 4, 32, '')}
-      {getal(tr(lang, 'Код: пауза після помилок', 'Code: pauze na fouten'), i.code.pauzeNa, (n) => setI({ ...i, code: { ...i.code, pauzeNa: n } }), 2, 20, '')}
-      {getal(tr(lang, 'Код: вимкнути після помилок', 'Code: uit na fouten'), i.code.uitNa, (n) => setI({ ...i, code: { ...i.code, uitNa: n } }), 3, 50, '')}
+      {getal('koppelLimiet', tr(lang, 'Прив’язок на обліковий запис', 'Koppelingen per account'), i.koppelLimiet, (n) => setI({ ...i, koppelLimiet: n }), 1, 5, '')}
+      {getal('aftelSeconden', tr(lang, 'Відлік «Так, це я», с', 'Aftellen «Ja, dit ben ik», s'), i.aftelSeconden, (n) => setI({ ...i, aftelSeconden: n }), 3, 30, tr(lang, 'Звичайні зміни', 'Gewone wijzigingen'))}
+      {getal('aftelSecondenErnstig', tr(lang, 'Відлік для важливих змін, с', 'Aftellen ernstige wijzigingen, s'), i.aftelSecondenErnstig, (n) => setI({ ...i, aftelSecondenErnstig: n }), 5, 60, '')}
+      {getal('onbeantwoordUren', tr(lang, 'Без відповіді → вимкнути, год', 'Geen antwoord → uit, uur'), i.onbeantwoordUren, (n) => setI({ ...i, onbeantwoordUren: n }), 1, 168, '')}
+      {getal('knopTokenSeconden', tr(lang, 'Життя кнопки, с', 'Levensduur knop, s'), i.knopTokenSeconden, (n) => setI({ ...i, knopTokenSeconden: n }), 120, 300, '')}
+      {getal('pogingenPerMinuut', tr(lang, 'Спроб за хвилину', 'Pogingen per minuut'), i.pogingenPerMinuut, (n) => setI({ ...i, pogingenPerMinuut: n }), 3, 60, '')}
+      {getal('codeMinLengte', tr(lang, 'Код: мін. довжина', 'Code: min. lengte'), i.code.minLengte, (n) => setI({ ...i, code: { ...i.code, minLengte: n } }), 4, 32, '')}
+      {getal('codePauzeNa', tr(lang, 'Код: пауза після помилок', 'Code: pauze na fouten'), i.code.pauzeNa, (n) => setI({ ...i, code: { ...i.code, pauzeNa: n } }), 2, 20, '')}
+      {getal('codeUitNa', tr(lang, 'Код: вимкнути після помилок', 'Code: uit na fouten'), i.code.uitNa, (n) => setI({ ...i, code: { ...i.code, uitNa: n } }), 3, 50, '')}
     </div>
     <p className='tga-klein'>{tr(lang, 'Поділитися власним номером телефону — завжди обов’язково (не вимикається).', 'Het eigen telefoonnummer delen is altijd verplicht (niet uit te zetten).')}</p>
     <h4>{tr(lang, 'Назви й описи бота', 'Namen en omschrijvingen van de bot')}</h4>
@@ -195,12 +209,12 @@ function Acties({ lang, acties, opslaan }: { lang: Lang; acties: Actie[]; opslaa
         <td className='tga-tabel-actie'>{!a.ingebouwd && <button type='button' className='tga-knop' disabled={bezig} onClick={() => void doe(() => opslaan({ sleutel: a.sleutel, verwijderen: true }))}>{tr(lang, 'Видалити', 'Verwijderen')}</button>}</td></tr>)}
     </tbody></table>
     <form className='tga-rij tga-actie-form' onSubmit={(e) => { e.preventDefault(); void doe(() => opslaan(n)); }}>
-      <input placeholder='sleutel' value={n.sleutel} onChange={(e) => setN({ ...n, sleutel: e.target.value.toLowerCase() })} pattern='[a-z][a-z0-9-]{1,40}' required aria-label='sleutel' />
-      <input placeholder='Назва' value={n.naam_uk} onChange={(e) => setN({ ...n, naam_uk: e.target.value })} required aria-label='uk' />
-      <input placeholder='Naam' value={n.naam_nl} onChange={(e) => setN({ ...n, naam_nl: e.target.value })} required aria-label='nl' />
-      <select value={n.minimum} onChange={(e) => setN({ ...n, minimum: e.target.value as KeuzeId })} aria-label={tr(lang, 'Мінімум', 'Minimum')}>{KEUZE_IDS.map((k) => <option key={k} value={k}>{tekstIn(KEUZE_NAMEN[k], lang)}</option>)}</select>
-      <select value={n.standaard} onChange={(e) => setN({ ...n, standaard: e.target.value as KeuzeId })} aria-label={tr(lang, 'Типово', 'Standaard')}>{KEUZE_IDS.map((k) => <option key={k} value={k}>{tekstIn(KEUZE_NAMEN[k], lang)}</option>)}</select>
-      <label className='tga-vinkje'><input type='checkbox' checked={n.gevoelig} onChange={(e) => setN({ ...n, gevoelig: e.target.checked })} /> {tr(lang, 'чутлива (завжди ключ доступу)', 'gevoelig (altijd toegangssleutel)')}</label>
+      <input id='tga-actie-sleutel' name='tgActieSleutel' placeholder={tr(lang, 'ключ (латиницею)', 'sleutel')} value={n.sleutel} onChange={(e) => setN({ ...n, sleutel: e.target.value.toLowerCase() })} pattern='[a-z][a-z0-9-]{1,40}' required aria-label={tr(lang, 'Ключ дії', 'Actiesleutel')} />
+      <input id='tga-actie-naam-uk' name='tgActieNaamUk' placeholder='Назва' value={n.naam_uk} onChange={(e) => setN({ ...n, naam_uk: e.target.value })} required aria-label={tr(lang, 'Назва дії (українською)', 'Actienaam (Oekraïens)')} />
+      <input id='tga-actie-naam-nl' name='tgActieNaamNl' placeholder='Naam' value={n.naam_nl} onChange={(e) => setN({ ...n, naam_nl: e.target.value })} required aria-label={tr(lang, 'Назва дії (нідерландською)', 'Actienaam (Nederlands)')} />
+      <select id='tga-actie-min' name='tgActieMinimum' value={n.minimum} onChange={(e) => setN({ ...n, minimum: e.target.value as KeuzeId })} aria-label={tr(lang, 'Мінімум', 'Minimum')}>{KEUZE_IDS.map((k) => <option key={k} value={k}>{tekstIn(KEUZE_NAMEN[k], lang)}</option>)}</select>
+      <select id='tga-actie-standaard' name='tgActieStandaard' value={n.standaard} onChange={(e) => setN({ ...n, standaard: e.target.value as KeuzeId })} aria-label={tr(lang, 'Типово', 'Standaard')}>{KEUZE_IDS.map((k) => <option key={k} value={k}>{tekstIn(KEUZE_NAMEN[k], lang)}</option>)}</select>
+      <label className='tga-vinkje' htmlFor='tga-actie-gevoelig'><input id='tga-actie-gevoelig' name='tgActieGevoelig' type='checkbox' checked={n.gevoelig} onChange={(e) => setN({ ...n, gevoelig: e.target.checked })} /> {tr(lang, 'чутлива (завжди ключ доступу)', 'gevoelig (altijd toegangssleutel)')}</label>
       <button type='submit' className='tga-knop' disabled={bezig}>{tr(lang, 'Додати', 'Toevoegen')}</button>
     </form>
   </div>;
@@ -215,7 +229,7 @@ function Koppelingen({ ctx, lang, uit }: { ctx: Ctx; lang: Lang; uit: (id: strin
   useEffect(() => { void laden(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return <div className='tga-blok'>
     <h3>{tr(lang, 'Усі прив’язки', 'Alle koppelingen')}</h3>
-    <form className='tga-rij' onSubmit={(e) => { e.preventDefault(); void laden(); }}><input value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder={tr(lang, 'Пошук: пошта, номер, @нік', 'Zoeken: e-mail, nummer, @naam')} /><button type='submit' className='tga-knop'>{tr(lang, 'Шукати', 'Zoeken')}</button></form>
+    <form className='tga-rij' onSubmit={(e) => { e.preventDefault(); void laden(); }}><input id='tga-koppelingen-zoek' name='tgKoppelingenZoek' aria-label={tr(lang, 'Пошук прив’язок Telegram', 'Telegram-koppelingen zoeken')} value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder={tr(lang, 'Пошук: пошта, номер, @нік', 'Zoeken: e-mail, nummer, @naam')} /><button type='submit' className='tga-knop'>{tr(lang, 'Шукати', 'Zoeken')}</button></form>
     <table className='tga-koppelingen-tabel'><thead><tr><th>{tr(lang, 'Обліковий запис', 'Account')}</th><th>Telegram</th><th>{tr(lang, 'Стан', 'Stand')}</th><th /></tr></thead><tbody>
       {items.map((k) => <tr key={k.id}><td data-label={tr(lang, 'Обліковий запис', 'Account')}>{k.email}<br /><small>{k.accountNaam} · {k.naam}</small></td>
         <td className='tga-mono' data-label='Telegram'>+{String(k.telefoon).replace(/^\+/, '')}<br />{k.gebruikersnaam ? `@${k.gebruikersnaam}` : '—'} · {[k.voornaam, k.achternaam].filter(Boolean).join(' ')}<br />ID {k.telegramId}</td>

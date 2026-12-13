@@ -196,8 +196,8 @@ export default function AuditPagina({ lang, sourceOrigin, tabContext }: Props) {
 
     <div className='aj-kaarten'>
       <article className='aj-kaart'><span>{tr(lang, 'Подій у вибірці', 'Gebeurtenissen')}</span><strong>{stat ? stat.totaal.toLocaleString(lang === 'uk' ? 'uk-UA' : 'nl-BE') : '…'}</strong><small>{stat?.laatste ? tr(lang, `остання ${relatief(stat.laatste, lang)}`, `laatste ${relatief(stat.laatste, lang)}`) : tr(lang, 'немає записів', 'geen regels')}</small></article>
-      <article className='aj-kaart' data-toon='ok'><span>{tr(lang, 'Успішно', 'Gelukt')}</span><strong>{telRes.get('ok') ?? 0}</strong><small>{telRes.get('info') ? tr(lang, `+ ${telRes.get('info')} подій без результату`, `+ ${telRes.get('info')} zonder uitkomst`) : ' '}</small></article>
-      <article className='aj-kaart' data-toon={(telRes.get('geweigerd') || 0) + (telRes.get('fout') || 0) ? 'warn' : undefined}><span>{tr(lang, 'Відхилено / помилки', 'Geweigerd / fouten')}</span><strong>{(telRes.get('geweigerd') || 0) + (telRes.get('fout') || 0)}</strong><small>{tr(lang, 'потребують уваги', 'verdienen aandacht')}</small></article>
+      <article className='aj-kaart' data-toon='ok'><span>{tr(lang, 'Успішно', 'Gelukt')}</span><strong>{(telRes.get('ok') ?? 0).toLocaleString(lang === 'uk' ? 'uk-UA' : 'nl-BE')}</strong><small>{telRes.get('info') ? tr(lang, `+ ${(telRes.get('info') ?? 0).toLocaleString(lang === 'uk' ? 'uk-UA' : 'nl-BE')} подій без результату`, `+ ${(telRes.get('info') ?? 0).toLocaleString(lang === 'uk' ? 'uk-UA' : 'nl-BE')} zonder uitkomst`) : ' '}</small></article>
+      <article className='aj-kaart' data-toon={(telRes.get('geweigerd') || 0) + (telRes.get('fout') || 0) ? 'warn' : undefined}><span>{tr(lang, 'Відхилено / помилки', 'Geweigerd / fouten')}</span><strong>{((telRes.get('geweigerd') || 0) + (telRes.get('fout') || 0)).toLocaleString(lang === 'uk' ? 'uk-UA' : 'nl-BE')}</strong><small>{tr(lang, 'потребують уваги', 'verdienen aandacht')}</small></article>
       <article className='aj-kaart aj-kaart-grafiek' aria-label={tr(lang, 'Події по днях', 'Gebeurtenissen per dag')}>
         <span>{tr(lang, 'По днях', 'Per dag')}</span>
         <div className='aj-balken'>{(stat?.perDag || []).map((d) => <i key={d.dag} title={`${d.dag}: ${d.n}${d.geweigerd ? ` (${d.geweigerd} ⚠)` : ''}`} style={{ height: `${Math.max(6, Math.round((d.n / maxDag) * 100))}%` }} data-warn={d.geweigerd ? '' : undefined} />)}</div>
@@ -230,8 +230,8 @@ export default function AuditPagina({ lang, sourceOrigin, tabContext }: Props) {
     </div>
 
     <div className='aj-filters'>
-      <label className='aj-zoek'><Search size={16} aria-hidden='true' />
-        <input type='search' value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder={tr(lang, 'Пошук: дія, людина, агент, текст…', 'Zoeken: actie, persoon, agent, tekst…')} aria-label={tr(lang, 'Пошук у журналі', 'Zoeken in het logboek')} />
+      <label className='aj-zoek' htmlFor='aj-zoek-veld'><Search size={16} aria-hidden='true' />
+        <input id='aj-zoek-veld' name='auditZoek' type='search' value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder={tr(lang, 'Пошук: дія, людина, агент, текст…', 'Zoeken: actie, persoon, agent, tekst…')} aria-label={tr(lang, 'Пошук у журналі', 'Zoeken in het logboek')} />
         {zoek ? <button type='button' className='aj-x' onClick={() => setZoek('')} aria-label={tr(lang, 'Очистити пошук', 'Zoekveld wissen')}><X size={14} /></button> : null}
       </label>
 
@@ -252,8 +252,8 @@ export default function AuditPagina({ lang, sourceOrigin, tabContext }: Props) {
           })}
         </div>
         {s.periode === 'eigen' ? <div className='aj-datums'>
-          <label>{tr(lang, 'Від', 'Van')}<input type='date' value={s.van} onChange={(e) => zet({ van: e.target.value })} /></label>
-          <label>{tr(lang, 'До', 'Tot')}<input type='date' value={s.tot} onChange={(e) => zet({ tot: e.target.value })} /></label>
+          <label htmlFor='aj-datum-van'>{tr(lang, 'Від', 'Van')}<input id='aj-datum-van' name='auditDatumVan' type='date' value={s.van} onChange={(e) => zet({ van: e.target.value })} /></label>
+          <label htmlFor='aj-datum-tot'>{tr(lang, 'До', 'Tot')}<input id='aj-datum-tot' name='auditDatumTot' type='date' value={s.tot} onChange={(e) => zet({ tot: e.target.value })} /></label>
         </div> : null}
       </div>
 
@@ -283,28 +283,28 @@ export default function AuditPagina({ lang, sourceOrigin, tabContext }: Props) {
             <span>{tr(lang, 'Особа, служба, джерело і порядок', 'Persoon, dienst, bron en volgorde')}</span>
           </div>
           <div className='aj-rij-filters'>
-            <label className='aj-select'>
+            <label className='aj-select' htmlFor='aj-filter-actor'>
               <span>{tr(lang, 'Хто', 'Wie')}</span>
-              <select data-hulp-vrij='filter' value={s.actorId} onChange={(e) => zet({ actorId: e.target.value })}>
+              <select id='aj-filter-actor' name='auditActor' data-hulp-vrij='filter' value={s.actorId} onChange={(e) => zet({ actorId: e.target.value })}>
                 <option value=''>{tr(lang, 'Усі користувачі', 'Alle gebruikers')}</option>
-                {(stat?.actoren || []).map((a) => <option key={a.id} value={a.id}>{(personen[a.id]?.naam || personen[a.id]?.email || `${a.id.slice(0, 8)}…`)} ({a.n})</option>)}
+                {(stat?.actoren || []).map((a) => <option key={a.id} value={a.id}>{(personen[a.id]?.naam || personen[a.id]?.email || (/^(systeem|system)([:._-]|$)/i.test(a.id) ? systeem : `${a.id.slice(0, 8)}…`))} ({a.n})</option>)}
               </select>
             </label>
-            <label className='aj-select'>
+            <label className='aj-select' htmlFor='aj-filter-dienst'>
               <span>{tr(lang, 'Сервіс', 'Dienst')}</span>
-              <select data-hulp-vrij='filter' value={s.dienst} onChange={(e) => zet({ dienst: e.target.value })}>
+              <select id='aj-filter-dienst' name='auditDienst' data-hulp-vrij='filter' value={s.dienst} onChange={(e) => zet({ dienst: e.target.value })}>
                 <option value=''>{tr(lang, 'Усі сервіси', 'Alle diensten')}</option>
                 {(stat?.perDienst || []).map((d) => <option key={d.id} value={d.id}>{d.id} ({d.n})</option>)}
               </select>
             </label>
-            <label className='aj-select'>
+            <label className='aj-select' htmlFor='aj-filter-bron'>
               <span>{tr(lang, 'Джерело', 'Bron')}</span>
-              <select data-hulp-vrij='filter' value={s.bron} onChange={(e) => zet({ bron: e.target.value as Staat['bron'] })}>
+              <select id='aj-filter-bron' name='auditBron' data-hulp-vrij='filter' value={s.bron} onChange={(e) => zet({ bron: e.target.value as Staat['bron'] })}>
                 <option value='nieuw'>{tr(lang, 'Журнал безпеки (ланцюжок)', 'Beveiligingslogboek (keten)')}</option>
                 <option value='oud'>{tr(lang, 'Старий архів (до ланцюжка)', 'Oud archief (vóór de keten)')}</option>
               </select>
             </label>
-            <label className='aj-schakel'><input data-hulp-vrij='filter' type='checkbox' checked={s.verbergRuis} onChange={(e) => zet({ verbergRuis: e.target.checked })} /><EyeOff size={14} aria-hidden='true' />{tr(lang, 'Сховати службові події', 'Technische ruis verbergen')}</label>
+            <label className='aj-schakel' htmlFor='aj-filter-ruis'><input id='aj-filter-ruis' name='auditVerbergRuis' data-hulp-vrij='filter' type='checkbox' checked={s.verbergRuis} onChange={(e) => zet({ verbergRuis: e.target.checked })} /><EyeOff size={14} aria-hidden='true' />{tr(lang, 'Сховати службові події', 'Technische ruis verbergen')}</label>
             <button type='button' className='aj-knop' onClick={() => zet({ volgorde: s.volgorde === 'nieuw' ? 'oud' : 'nieuw' })}><ArrowDownUp size={14} aria-hidden='true' />{s.volgorde === 'nieuw' ? tr(lang, 'Спочатку нові', 'Nieuwste eerst') : tr(lang, 'Спочатку старі', 'Oudste eerst')}</button>
           </div>
         </div>
@@ -326,7 +326,7 @@ export default function AuditPagina({ lang, sourceOrigin, tabContext }: Props) {
       {s.periode !== '7d' ? <button type='button' className='aj-tag' onClick={() => zet({ periode: '7d', van: '', tot: '' })}>{tr(lang, 'Період', 'Periode')}: {periodeLabel(s.periode, lang)}<X size={12} aria-hidden='true' /></button> : null}
       {s.categorieen.map((c) => <button key={c} type='button' className='aj-tag' onClick={() => zet({ categorieen: wissel(s.categorieen, c) })}>{categorieNaam(c, lang)}<X size={12} aria-hidden='true' /></button>)}
       {s.resultaten.map((c) => <button key={c} type='button' className='aj-tag' onClick={() => zet({ resultaten: wissel(s.resultaten, c) })}>{RESULTAAT_NAMEN[c as 'ok'][lang]}<X size={12} aria-hidden='true' /></button>)}
-      {s.actorId ? <button type='button' className='aj-tag' onClick={() => zet({ actorId: '' })}>{tr(lang, 'Хто', 'Wie')}: {personen[s.actorId]?.naam || personen[s.actorId]?.email || `${s.actorId.slice(0, 8)}…`}<X size={12} aria-hidden='true' /></button> : null}
+      {s.actorId ? <button type='button' className='aj-tag' onClick={() => zet({ actorId: '' })}>{tr(lang, 'Хто', 'Wie')}: {personen[s.actorId]?.naam || personen[s.actorId]?.email || (/^(systeem|system)([:._-]|$)/i.test(s.actorId) ? systeem : `${s.actorId.slice(0, 8)}…`)}<X size={12} aria-hidden='true' /></button> : null}
       {s.doelId ? <button type='button' className='aj-tag' onClick={() => zet({ doelId: '', doelNaam: '' })}>{tr(lang, 'Кому / що', 'Voor wie / wat')}: {s.doelNaam || `${s.doelId.slice(0, 8)}…`}<X size={12} aria-hidden='true' /></button> : null}
       {s.actie ? <button type='button' className='aj-tag' onClick={() => zet({ actie: '' })}>{tr(lang, 'Дія', 'Actie')}: {actieLabel(s.actie, lang)}<X size={12} aria-hidden='true' /></button> : null}
       {s.dienst ? <button type='button' className='aj-tag' onClick={() => zet({ dienst: '' })}>{tr(lang, 'Сервіс', 'Dienst')}: {s.dienst}<X size={12} aria-hidden='true' /></button> : null}

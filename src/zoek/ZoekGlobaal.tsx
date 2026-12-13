@@ -313,7 +313,7 @@ export default function ZoekGlobaal({ lang, mobiel = false, dienst = '', zonderK
   const openLabel = t.open(mac);
   const trigger = mobiel
     ? <button type='button' className={`zk-trigger-mobiel${open ? ' is-verborgen' : ''}`} aria-label={openLabel} title={openLabel} aria-keyshortcuts='Control+K Meta+K' aria-expanded={open} data-zoek-trigger='mobiel' onClick={doOpen}><Search aria-hidden='true' /></button>
-    : <button type='button' className={`zk-trigger${open ? ' is-verborgen' : ''}`} aria-label={openLabel} title={openLabel} aria-keyshortcuts='Control+K Meta+K' aria-expanded={open} aria-haspopup='listbox' data-zoek-trigger='veld' onClick={doOpen}><Search aria-hidden='true' /><span className='zk-trigger-tekst'>{t.veld}</span><kbd aria-hidden='true'>{mac ? '⌘K' : 'Ctrl+K'}</kbd></button>;
+    : <button type='button' className={`zk-trigger${open ? ' is-verborgen' : ''}`} aria-label={`${t.veld} (${mac ? '⌘K' : 'Ctrl+K'})`} title={openLabel} aria-keyshortcuts='Control+K Meta+K' aria-expanded={open} aria-haspopup='listbox' data-zoek-trigger='veld' onClick={doOpen}><Search aria-hidden='true' /><span className='zk-trigger-tekst'>{t.veld}</span><kbd aria-hidden='true'>{mac ? '⌘K' : 'Ctrl+K'}</kbd></button>;
 
   const veld = (
     <ZoekVeld lang={lang} value={q} onChange={setQ} onSubmit={zoekNu} onKies={kies} suggesties={rijen} placeholder={t.ph} label={t.titel} inputRef={input} autoFocus vast beschrijvingId={`${uid}-hint`} voet={voet}

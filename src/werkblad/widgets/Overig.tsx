@@ -41,6 +41,27 @@ export function ZoekRecentWidget({ lang, item, acties, zichtbaar, kolommen }: Wi
 
 // ---------------------------------------------------------------- stand van de eigen diensten
 const dienstNaam = (n: unknown, lang: Lang): string => (Array.isArray(n) ? String(lang === 'uk' ? n[0] : n[1]) : n && typeof n === 'object' ? String((n as Record<string, unknown>)[lang] || '') : String(n || ''));
+export function dienstPilVan(r: Pick<TabelRij, 'conclusie' | 'account' | 'server'>, lang: Lang): { kl: string; lbl: string } {
+  // P1-1 (QA-004): vertaal zowel Conclusie ('alles-ok' | 'account' | 'server' | 'beide' | 'onbekend') als legacy Stand.
+  const c = String(r.conclusie || '');
+  const aStand = r.account?.stand;
+  const sStand = r.server?.stand;
+  if (c === 'alles-ok' || c === 'ok') return { kl: 'pil-ok', lbl: tr(lang, 'Працює', 'Werkt') };
+  if (c === 'account') {
+    return aStand === 'let-op'
+      ? { kl: 'pil-warn', lbl: tr(lang, 'Увага', 'Let op') }
+      : { kl: 'pil-fout', lbl: tr(lang, 'Збій', 'Storing') };
+  }
+  if (c === 'server' || c === 'beide') {
+    return sStand === 'let-op' && aStand !== 'fout'
+      ? { kl: 'pil-warn', lbl: tr(lang, 'Увага', 'Let op') }
+      : { kl: 'pil-fout', lbl: tr(lang, 'Збій', 'Storing') };
+  }
+  if (c === 'fout') return { kl: 'pil-fout', lbl: tr(lang, 'Збій', 'Storing') };
+  if (c === 'let-op') return { kl: 'pil-warn', lbl: tr(lang, 'Увага', 'Let op') };
+  return { kl: 'pil-stil', lbl: tr(lang, 'Не перевірено', 'Niet gecontroleerd') };
+}
+
 export function DienstenWidget({ lang, item, acties, zichtbaar, kolommen }: WidgetProps) {
   const { waarde, fout, bezig, herlaad } = useBron<TabelRij[]>((f) => haalDiensten(f), null, zichtbaar);
   const [controle, setControle] = useState<'' | 'bezig' | 'te-vaak' | 'fout'>('');
@@ -52,17 +73,19 @@ export function DienstenWidget({ lang, item, acties, zichtbaar, kolommen }: Widg
   if (fout) return <Fout lang={lang} code={fout} opnieuw={herlaad} />;
   if (!waarde) return bezig || !zichtbaar ? <Skelet rijen={4} /> : <Fout lang={lang} code='GEEN_BRON' opnieuw={herlaad} />;
   if (!waarde.length) return <div className='wb-lijst-vlak'><Leeg icoon={<Activity aria-hidden='true' />}>{tr(lang, 'Перевірок ще не було.', 'Er zijn nog geen controles geweest.')}</Leeg><button type='button' className='knop-secundair is-klein' onClick={() => void controleer()} disabled={controle === 'bezig'}><RefreshCw aria-hidden='true' />{tr(lang, 'Перевірити зараз', 'Nu controleren')}</button></div>;
-  const klasse = (c: string) => (c === 'ok' ? 'pil-ok' : c === 'fout' ? 'pil-fout' : c === 'let-op' ? 'pil-warn' : 'pil-stil');
-  const naam = (c: string) => (c === 'ok' ? tr(lang, 'Працює', 'Werkt') : c === 'fout' ? tr(lang, 'Збій', 'Storing') : c === 'let-op' ? tr(lang, 'Увага', 'Let op') : tr(lang, 'Не перевірено', 'Niet gecontroleerd'));
+  const pilVan = (r: TabelRij) => dienstPilVan(r, lang);
   return (
     <div className='wb-lijst-vlak'>
       <ul className='wb-rijen wb-diensten'>
-        {waarde.slice(0, regelsVoor(item.r, kolommen, 2, 1)).map((r) => (
-          <li key={r.dienst} data-wb-dienst={r.conclusie}>
-            <span className='wb-rij-titel'>{dienstNaam(r.naam, lang)}</span>
-            <span className={`pil ${klasse(String(r.conclusie))}`}>{naam(String(r.conclusie))}</span>
-          </li>
-        ))}
+        {waarde.slice(0, regelsVoor(item.r, kolommen, 2, 1)).map((r) => {
+          const p = pilVan(r);
+          return (
+            <li key={r.dienst} data-wb-dienst={r.conclusie}>
+              <span className='wb-rij-titel'>{dienstNaam(r.naam, lang)}</span>
+              <span className={`pil ${p.kl}`}>{p.lbl}</span>
+            </li>
+          );
+        })}
       </ul>
       <div className='wb-rij-knoppen'>
         <button type='button' className='wb-alles' onClick={() => acties.dienst('identity', 'account')}>{tr(lang, 'Детальніше', 'Meer')}<ArrowRight aria-hidden='true' /></button>
@@ -86,9 +109,9 @@ export function SysteemWidget({ lang, zichtbaar, item, kolommen }: WidgetProps) 
   return (
     <ul className='wb-systeem' data-wb-systeem={waarde ? (waarde.ok ? 'ok' : 'fout') : 'laden'}>
       <li><Server aria-hidden='true' /><span className='wb-rij-titel'>{tr(lang, 'Сайт', 'Site')}</span>
-        {fout ? <Fout lang={lang} code={fout} opnieuw={herlaad} /> : !waarde ? <span className='pil pil-stil'>{bezig ? tr(lang, 'перевіряємо…', 'controleren…') : '—'}</span>
+        {fout ? <Fout lang={lang} code={fout} opnieuw={herlaad} /> : !waarde ? <span className='pil pil-stil'>{bezig || !zichtbaar ? tr(lang, 'перевіряємо…', 'controleren…') : '—'}</span>
           : <span className={`pil ${waarde.ok ? 'pil-ok' : 'pil-fout'}`}>{waarde.ok ? tr(lang, `відповідає · ${waarde.ms} мс`, `antwoordt · ${waarde.ms} ms`) : tr(lang, 'не відповідає', 'antwoordt niet')}</span>}</li>
-      <li><Database aria-hidden='true' /><span className='wb-rij-titel'>{tr(lang, 'База даних', 'Database')}</span><span className={`pil ${waarde ? (waarde.db ? 'pil-ok' : 'pil-fout') : 'pil-stil'}`}>{waarde ? (waarde.db ? tr(lang, 'працює', 'werkt') : tr(lang, 'збій', 'storing')) : '—'}</span></li>
+      <li><Database aria-hidden='true' /><span className='wb-rij-titel'>{tr(lang, 'База даних', 'Database')}</span><span className={`pil ${waarde ? (waarde.db ? 'pil-ok' : 'pil-fout') : 'pil-stil'}`}>{waarde ? (waarde.db ? tr(lang, 'працює', 'werkt') : tr(lang, 'збій', 'storing')) : (bezig || !zichtbaar ? tr(lang, 'перевіряємо…', 'controleren…') : '—')}</span></li>
       <li>{online ? <Wifi aria-hidden='true' /> : <WifiOff aria-hidden='true' />}<span className='wb-rij-titel'>{tr(lang, 'Цей пристрій', 'Dit apparaat')}</span><span className={`pil ${online ? 'pil-ok' : 'pil-warn'}`}>{online ? tr(lang, 'онлайн', 'online') : tr(lang, 'офлайн', 'offline')}</span></li>
       <li><Clock aria-hidden='true' /><span className='wb-rij-titel'>{tr(lang, 'Часовий пояс', 'Tijdzone')}</span><small>{zone || '—'}</small></li>
       {item.r >= 3 || kolommen === 1 ? <li><Languages aria-hidden='true' /><span className='wb-rij-titel'>{tr(lang, 'Мова · тема', 'Taal · thema')}</span><small>{lang === 'uk' ? 'Українська' : 'Nederlands'} · {donker ? <Moon aria-hidden='true' className='wb-inline-icoon' /> : <Sun aria-hidden='true' className='wb-inline-icoon' />} {donker ? tr(lang, 'темна', 'donker') : tr(lang, 'світла', 'licht')}</small></li> : null}

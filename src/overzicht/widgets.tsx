@@ -66,11 +66,18 @@ function Online({ ctx }: { ctx: WidgetCtx }) {
   );
 }
 
+export const apparatenMeervoud = (lang: Lang, n: number): string => {
+  if (lang === 'nl') return n === 1 ? 'apparaat' : 'apparaten';
+  const cat = new Intl.PluralRules('uk').select(Math.abs(n));
+  return cat === 'one' ? 'пристрій' : cat === 'few' ? 'пристрої' : 'пристроїв';
+};
+export const formatWie = (lang: Lang, wie: string): string => (lang === 'uk' ? wie.replace(/\(handmatig\)/gi, '(вручну)') : wie);
+
 function Sessies({ ctx }: { ctx: WidgetCtx }) {
   const { o, lang } = ctx;
   return (
     <>
-      <Groot waarde={getal(lang, o.kpi.actieveSessies)} eenheid={`${getal(lang, o.kpi.apparaten)} ${tr(lang, 'пристроїв', 'apparaten')}`} />
+      <Groot waarde={getal(lang, o.kpi.actieveSessies)} eenheid={`${getal(lang, o.kpi.apparaten)} ${apparatenMeervoud(lang, o.kpi.apparaten)}`} />
       <Staven lang={lang} rijen={o.sessiesPerDienst.map((s) => ({ sleutel: s.dienst, naam: tr(lang, s.uk, s.nl), n: s.n }))} leeg={tr(lang, 'Відкритих сесій немає.', 'Geen open sessies.')} />
     </>
   );
@@ -111,9 +118,10 @@ function Activiteit({ ctx }: { ctx: WidgetCtx }) {
 
 function Fouten({ ctx }: { ctx: WidgetCtx }) {
   const { o, lang } = ctx;
+  const foutenPctTekst = new Intl.NumberFormat(lang === 'uk' ? 'uk-UA' : 'nl-BE', { maximumFractionDigits: 1 }).format(o.kpi.foutenPct);
   return (
     <>
-      <Groot waarde={getal(lang, o.kpi.fouten24)} kleur={o.kpi.fouten24 ? 'bad' : 'ok'} eenheid={`${o.kpi.foutenPct}% ${tr(lang, 'від усіх подій за добу', 'van alle gebeurtenissen in 24 u')}`} />
+      <Groot waarde={getal(lang, o.kpi.fouten24)} kleur={o.kpi.fouten24 ? 'bad' : 'ok'} eenheid={`${foutenPctTekst}% ${tr(lang, 'від усіх подій за добу', 'van alle gebeurtenissen in 24 u')}`} />
       <Spark punten={o.uren.map((p) => p.f)} kleur="var(--ov-bad)" label={tr(lang, 'Збої за годинами', 'Storingen per uur')} />
       {o.beperkt ? <Leeg>{tr(lang, 'Список збоїв доступний із правом читання журналу.', 'De lijst met storingen vereist het recht om het logboek te lezen.')}</Leeg>
         : o.fouten.length === 0 ? <Leeg><CheckCircle2 aria-hidden="true" /> {tr(lang, 'Збоїв за останні події немає.', 'Geen storingen in de laatste gebeurtenissen.')}</Leeg> : (
@@ -187,7 +195,7 @@ function Uitrol({ ctx }: { ctx: WidgetCtx }) {
           {o.uitrol.runs.map((r) => (
             <li key={r.id}>
               <span className="ov-wie-naam">{RUN_IC[r.staat] ?? null}<span className="ov-mono">{r.versie || r.id.slice(0, 8)}</span></span>
-              <small>{RUN_TXT(lang, r.staat)}{r.wie ? ` · ${r.wie}` : ''} · <Geleden t={Date.parse(r.gestart) || 0} nu={ctx.nu} lang={lang} /></small>
+              <small>{RUN_TXT(lang, r.staat)}{r.wie ? ` · ${formatWie(lang, r.wie)}` : ''} · <Geleden t={Date.parse(r.gestart) || 0} nu={ctx.nu} lang={lang} /></small>
               {r.samenvatting && <small className="ov-clip" title={r.samenvatting}>{r.samenvatting}</small>}
             </li>
           ))}

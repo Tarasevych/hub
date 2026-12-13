@@ -372,8 +372,9 @@ export default function AanbiederSleutelFormulier({
           {(['alleen-aanmelden', 'aanmelden-en-code'] as const).map((optId) => {
             const opt = GITHUB_AANMELD_BEREIKEN[optId];
             return (
-              <label key={optId} className='amv-bereik-optie'>
+              <label key={optId} className='amv-bereik-optie' htmlFor={`amv-gh-bereik-${id}-${optId}`}>
                 <input
+                  id={`amv-gh-bereik-${id}-${optId}`}
                   type='radio'
                   name={`gh-bereik-${id}`}
                   checked={githubBereik === optId}
@@ -446,8 +447,10 @@ export default function AanbiederSleutelFormulier({
       ) : null}
 
       {beheer && isAanbiederMetBeleid ? (
-        <label className='amv-bereik-optie' data-amv-voor-gebruikers={id}>
+        <label className='amv-bereik-optie' htmlFor={`amv-voor-gebruikers-${id}`} data-amv-voor-gebruikers={id}>
           <input
+            id={`amv-voor-gebruikers-${id}`}
+            name={`amvVoorGebruikers_${id}`}
             type='checkbox'
             checked={voorGebruikers !== false && !uitgeschakeldDoorBeheer}
             disabled={bezig}
@@ -513,7 +516,7 @@ export default function AanbiederSleutelFormulier({
                   {gekopieerd ? tr(lang, 'Скопійовано', 'Gekopieerd') : tr(lang, 'Копіювати', 'Kopiëren')}
                 </button>
               </div>
-              <label className='amv-sleutel-veld'>
+              <label className='amv-sleutel-veld' htmlFor={`amv-client-id-${id}`}>
                 <span>
                   {id === 'microsoft'
                     ? tr(lang, 'Application (client) ID (UUID з Microsoft Entra)', 'Application (client) ID (UUID uit Microsoft Entra)')
@@ -522,6 +525,8 @@ export default function AanbiederSleutelFormulier({
                       : 'Client ID'}
                 </span>
                 <input
+                  id={`amv-client-id-${id}`}
+                  name={`amvClientId_${id}`}
                   type='text'
                   required
                   value={clientId}
@@ -541,17 +546,19 @@ export default function AanbiederSleutelFormulier({
               </label>
               {id === 'apple' ? (
                 <>
-                  <label className='amv-sleutel-veld'>
+                  <label className='amv-sleutel-veld' htmlFor={`amv-team-id-${id}`}>
                     <span>Team ID</span>
-                    <input type='text' required={!heeftSecret} value={teamId} onChange={(e) => setTeamId(e.target.value)} autoComplete='off' />
+                    <input id={`amv-team-id-${id}`} name={`amvTeamId_${id}`} type='text' required={!heeftSecret} value={teamId} onChange={(e) => setTeamId(e.target.value)} autoComplete='off' />
                   </label>
-                  <label className='amv-sleutel-veld'>
+                  <label className='amv-sleutel-veld' htmlFor={`amv-key-id-${id}`}>
                     <span>Key ID</span>
-                    <input type='text' required={!heeftSecret} value={keyId} onChange={(e) => setKeyId(e.target.value)} autoComplete='off' />
+                    <input id={`amv-key-id-${id}`} name={`amvKeyId_${id}`} type='text' required={!heeftSecret} value={keyId} onChange={(e) => setKeyId(e.target.value)} autoComplete='off' />
                   </label>
-                  <label className='amv-sleutel-veld'>
+                  <label className='amv-sleutel-veld' htmlFor={`amv-private-key-${id}`}>
                     <span>{tr(lang, 'Приватний ключ (.p8 PEM)', 'Privésleutel (.p8 PEM)')}</span>
                     <textarea
+                      id={`amv-private-key-${id}`}
+                      name={`amvPrivateKey_${id}`}
                       required={!heeftSecret}
                       value={privateKey}
                       onChange={(e) => setPrivateKey(e.target.value)}
@@ -560,13 +567,15 @@ export default function AanbiederSleutelFormulier({
                   </label>
                 </>
               ) : (
-                <label className='amv-sleutel-veld'>
+                <label className='amv-sleutel-veld' htmlFor={`amv-client-secret-${id}`}>
                   <span>
                     {id === 'microsoft'
                       ? tr(lang, 'Client Secret Value (значення секрету, НЕ Secret ID)', 'Client Secret Value (geheime waarde, NIET Secret ID)')
                       : 'Client Secret'}
                   </span>
                   <input
+                    id={`amv-client-secret-${id}`}
+                    name={`amvClientSecret_${id}`}
                     type='password'
                     required={!heeftSecret}
                     value={clientSecret}
@@ -583,17 +592,19 @@ export default function AanbiederSleutelFormulier({
                 </label>
               )}
               {id === 'microsoft' ? (
-                <label className='amv-sleutel-veld'>
+                <label className='amv-sleutel-veld' htmlFor={`amv-tenant-${id}`}>
                   <span>{tr(lang, 'Орендар Microsoft (common = особисті + робочі)', 'Microsoft-tenant (common = persoonlijk + werk)')}</span>
                   <input
+                    id={`amv-tenant-${id}`}
+                    name={`amvTenant_${id}`}
                     type='text'
                     value={tenant}
                     onChange={(e) => { setTenantVuil(true); setTenant(e.target.value); }}
                   />
                 </label>
               ) : null}
-              <label className='amv-bereik-optie'>
-                <input type='checkbox' checked={plaatsOpHoofd} onChange={(e) => setPlaatsOpHoofd(e.target.checked)} />
+              <label className='amv-bereik-optie' htmlFor={`amv-plaats-hoofd-${id}`}>
+                <input id={`amv-plaats-hoofd-${id}`} name={`amvPlaatsOpHoofd_${id}`} type='checkbox' checked={plaatsOpHoofd} onChange={(e) => setPlaatsOpHoofd(e.target.checked)} />
                 <span>{tr(lang, 'Показувати на головному екрані входу поруч із Google і Telegram', 'Tonen op het hoofdaanmeldscherm naast Google en Telegram')}</span>
               </label>
               <div className='amv-slim-acties'>

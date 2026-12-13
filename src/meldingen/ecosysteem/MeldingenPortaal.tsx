@@ -800,6 +800,10 @@ export default function MeldingenPortaal({
         e.preventDefault();
         e.stopPropagation();
         onSluiten();
+        requestAnimationFrame(() => {
+          const bel = document.querySelector<HTMLElement>('[data-bel-anker="maquette"], .canonical-notification-bell');
+          bel?.focus();
+        });
       }
     };
     window.addEventListener('keydown', onKey, true);
@@ -1988,13 +1992,16 @@ export default function MeldingenPortaal({
 
               <div className='mel-filter-lade' hidden={!filterOpen && !zoek.trim()}>
                 <div className='mel-werkbalk'>
-                  <label className='mel-zoekveld'>
+                  <label className='mel-zoekveld' htmlFor='mel-zoek-veld'>
                     <Search aria-hidden='true' />
                     <input
+                      id='mel-zoek-veld'
+                      name='meldingenZoek'
                       ref={zoekInputRef}
                       type='search'
                       value={zoek}
                       onChange={(e) => setZoek(e.target.value)}
+                      aria-label={t('Пошук сповіщень за заголовком, службою або вкладенням', 'Meldingen zoeken op titel, dienst of bijlage')}
                       placeholder={t('Пошук за заголовком, службою, вкладенням…', 'Zoeken op titel, dienst of bijlage…')}
                     />
                   </label>

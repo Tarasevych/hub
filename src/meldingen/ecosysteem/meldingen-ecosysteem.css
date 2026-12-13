@@ -486,10 +486,11 @@
 
 .mel-kaart-titel-knop {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 6px;
   width: 100%;
-  padding: 0;
+  min-height: 24px;
+  padding: 2px 0;
   border: 0;
   background: transparent;
   color: var(--text);
@@ -2875,12 +2876,13 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
 /* Специфічність (0,5,0) > (0,3,1) у mobiel.css, щоб заголовкова кнопка всередині капсули не роздувалася до 44px */
 .mel-veeg-houder .puls-kaart.is-kapsel .puls-kapsel-rij .puls-kapsel-titel-knop,
 .mel-kaart-titel-knop.puls-kapsel-titel-knop {
-  display: block;
+  display: flex;
+  align-items: center;
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 0;
+  min-height: 24px;
   height: auto;
-  padding: 0;
+  padding: 2px 0;
   margin: 0;
   border: 0;
   background: transparent;

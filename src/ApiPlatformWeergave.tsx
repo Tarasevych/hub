@@ -406,7 +406,7 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
       </div>:null}
       <ul className='api-platform-tokens'>{tokens.map(item=><li key={item.id} data-api-token-id={item.id} data-api-token-status={item.status}>
         <div><code>{item.display}</code> · {item.label} · {item.scopes.join(', ')}</div>
-        <small>{tr('Статус','Status')}: {tokenStatusLabel(item.status,tr)} · {tr('Діє до','Geldig tot')}: {when(item.expiresAt)} · {tr('Останнє використання','Laatst gebruikt')}: {when(item.lastUsedAt)}</small>
+        <small>{tr('Статус','Status')}: {tokenStatusLabel(item.status,tr)}{item.status==='revoked'?'':` · ${tr('Діє до','Geldig tot')}: ${when(item.expiresAt)}`} · {tr('Останнє використання','Laatst gebruikt')}: {when(item.lastUsedAt)}</small>
         {item.status==='active'?<button type='button' onClick={()=>void revoke(item.id)} disabled={busy}>{tr('Відкликати','Intrekken')}</button>:null}
       </li>)}</ul>
     </article>:null}

@@ -92,8 +92,8 @@
 :is(.apb-sectie,.apb-beheer) label.apb-vinkje,.apb-vinkje{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line,var(--boot-line,#dce1e6));border-radius:var(--straal-m,10px);background:var(--panel,var(--boot-panel,#fff));font-size:.88rem;font-weight:400;line-height:1.35;cursor:pointer;min-width:0}
 .apb-vinkje-tekst,:is(.apb-sectie,.apb-beheer) label.apb-vinkje>span{display:grid;gap:2px;flex:1 1 auto;min-width:0;order:1;overflow-wrap:anywhere}
 .apb-vinkje-tekst strong,:is(.apb-sectie,.apb-beheer) label.apb-vinkje>span>strong{font-size:.88rem;font-weight:650}
-:is(.apb-sectie,.apb-beheer) label.apb-vinkje input[type='checkbox']{appearance:none;-webkit-appearance:none;position:relative;order:2;flex:0 0 auto;width:40px;min-width:40px;height:22px;min-height:22px;margin:0;padding:0;border-radius:999px;border:1px solid var(--line,var(--boot-line,#dce1e6));background:var(--surface2,color-mix(in srgb,var(--muted,#5a6672) 25%,transparent));cursor:pointer;transition:background-color .16s ease,border-color .16s ease}
-:is(.apb-sectie,.apb-beheer) label.apb-vinkje input[type='checkbox']::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--panel,#fff);box-shadow:0 1px 2px rgba(0,0,0,.22);transition:transform .16s ease,background-color .16s ease}
+:is(.apb-sectie,.apb-beheer) label.apb-vinkje input[type='checkbox']{appearance:none;-webkit-appearance:none;position:relative;order:2;flex:0 0 auto;width:40px;min-width:40px;height:24px;min-height:24px;margin:0;padding:0;border-radius:999px;border:1px solid var(--line,var(--boot-line,#dce1e6));background:var(--surface2,color-mix(in srgb,var(--muted,#5a6672) 25%,transparent));cursor:pointer;transition:background-color .16s ease,border-color .16s ease}
+:is(.apb-sectie,.apb-beheer) label.apb-vinkje input[type='checkbox']::after{content:'';position:absolute;top:3px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--panel,#fff);box-shadow:0 1px 2px rgba(0,0,0,.22);transition:transform .16s ease,background-color .16s ease}
 :is(.apb-sectie,.apb-beheer) label.apb-vinkje input[type='checkbox']:checked{background:var(--accent,var(--boot-accent,#2f6f73));border-color:var(--accent,var(--boot-accent,#2f6f73))}
 :is(.apb-sectie,.apb-beheer) label.apb-vinkje input[type='checkbox']:checked::after{transform:translateX(18px);background:var(--accentText,var(--text-on-accent))}
 :is(.apb-sectie,.apb-beheer) label.apb-vinkje input[type='checkbox']:focus-visible{outline:2px solid var(--focus,#2f6f73);outline-offset:2px}
@@ -109,7 +109,7 @@
 .apb-tabel{width:100%;border-collapse:collapse;font-size:.84rem}
 .apb-tabel th,.apb-tabel td{padding:7px 12px;border-bottom:1px solid var(--line,var(--boot-line,#dce1e6));text-align:left;vertical-align:top}
 .apb-tabel th{font-weight:600;color:var(--muted,var(--boot-muted,#5a6672))}
-.apb-tegels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px}
+.apb-tegels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
 .apb-cijfer{padding:10px 12px;border-radius:10px;border:1px solid var(--line,var(--boot-line,#dce1e6));background:var(--surface,rgba(127,127,127,.04))}
 .apb-cijfer strong{display:block;font-size:1.4rem;font-variant-numeric:tabular-nums}
 .apb-cijfer span{font-size:.8rem;color:var(--muted,var(--boot-muted,#5a6672))}

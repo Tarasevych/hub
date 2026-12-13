@@ -75,7 +75,7 @@ export async function laadInvoer(nu = Date.now()): Promise<Omit<Invoer, 'magAudi
     )).rows.map((r): RunKort => ({
       id: String(r.id), versie: String(r.versie || ''), staat: String(r.staat), methode: String(r.methode), pct: tel(r.pct),
       gestart: r.gestart_op ? new Date(r.gestart_op).toISOString() : '', geeindigd: r.geeindigd_op ? new Date(r.geeindigd_op).toISOString() : '',
-      wie: String(r.wie || r.voorbereider || '').slice(0, 40), samenvatting: String(r.wijzigingen || '').split('\n')[0].slice(0, 140),
+      wie: String(r.wie || r.voorbereider || '').slice(0, 80), samenvatting: String(r.wijzigingen || '').split('\n')[0].slice(0, 140),
     })), [] as RunKort[], bronFouten),
     probeer('uitrol_wacht', async () => tel((await sys().query(`SELECT count(*)::int AS n FROM app.uitrol_voorstellen WHERE status = 'wacht-op-goedkeuring'`)).rows[0]?.n), 0, bronFouten),
     probeer('toegang_wacht', async () => (await db.list('access_requests', { filter: { status: 'pending' }, limit: 200 })).items.length, 0, bronFouten),

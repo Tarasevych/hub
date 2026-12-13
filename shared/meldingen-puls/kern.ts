@@ -924,8 +924,13 @@ export function detecteerLiveVoortgang(
   for (const g of stroom) {
     if (g.status === 'archief' || g.status === 'opgelost') continue;
     if (nu - g.bijgewerktOp > versVensterMs) continue;
-    const pctMeta = typeof g.meta?.voortgangPct === 'number' ? Math.max(1, Math.min(99, Math.round(g.meta.voortgangPct))) : null;
     const t = `${g.bron} ${g.titel}`.toLowerCase();
+    // P2-30 (QA-004): fout- en netwerkstoringmeldingen zijn geen lopende achtergrondtaak en mogen niet 45 min in de kop blijven hangen.
+    const isFout =
+      g.prioriteit === 'kritiek' ||
+      /(fout|error|mislukt|storing|geweigerd|помилка|збій|перерва зв|відхилено|network_error)/i.test(t);
+    if (isFout) continue;
+    const pctMeta = typeof g.meta?.voortgangPct === 'number' ? Math.max(1, Math.min(99, Math.round(g.meta.voortgangPct))) : null;
     const isStart = /(розпочато|триває|складання|виконується|резервування|\.start|bezig|gestart)/i.test(t);
     const isEinde = /(завершено|виконано|готово|\.einde|\.klaar|voltooid|klaar)/i.test(t);
     if (!pctMeta && (!isStart || isEinde)) continue;
@@ -945,9 +950,10 @@ export function detecteerLiveVoortgang(
 
     const anker = herkenMerkEnAnker(g, lang);
     const verstrekenMin = Math.max(1, Math.round((nu - g.aangemaaktOp) / 60_000));
+    const schoonLabel = g.titel.length <= 72 ? g.titel : `${g.titel.slice(0, 72).replace(/\s+\S*$/, '')}…`;
     return {
       id: g.id,
-      label: g.titel.slice(0, 48),
+      label: schoonLabel,
       procent: pctMeta,
       tijdTekst: lang === 'nl' ? `${verstrekenMin} min bezig` : `триває ${verstrekenMin} хв`,
       merkSleutel: anker.merkSleutel,

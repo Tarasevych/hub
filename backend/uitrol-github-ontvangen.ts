@@ -777,9 +777,12 @@ async function downloadAssetMetLimiet(
       if (bytes > UITROL_LIMIETEN.maxBytes) throw new GithubOntvangstFout('GITHUB_TE_GROOT', 413);
       hash.update(value);
       if (!ws.write(value)) {
+        // P2-4 (QA-004): verwijder de tijdelijke error/drain-luisteraar zodra de andere afgaat (voorkomt MaxListenersExceededWarning op 90+ MB archieven).
         await new Promise<void>((resolve, reject) => {
-          ws.once('drain', resolve);
-          ws.once('error', reject);
+          const onDrain = () => { ws.off('error', onErr); resolve(); };
+          const onErr = (err: Error) => { ws.off('drain', onDrain); reject(err); };
+          ws.once('drain', onDrain);
+          ws.once('error', onErr);
         });
       }
       const nu = Date.now();

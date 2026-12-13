@@ -27,9 +27,9 @@ export default function ApparaatBeheerSectie({ lang }: { lang: Lang }) {
     setBezig(true); setFout(''); setMelding('');
     try { await fn(); setMelding(ok); await laden(); } catch (e) { setFout(foutTekst(lang, foutCode(e))); } finally { setBezig(false); }
   };
-  const getal = (k: keyof ApparaatInstellingen, min: number, max: number, label: string, hulp: string) => <label className='apb-veld'><span>{label}</span>
-    <input type='number' min={min} max={max} value={Number(i[k])} onChange={(e) => setI({ ...i, [k]: Number(e.target.value) })} /><span className='apb-klein'>{hulp}</span></label>;
-  const vink = (k: keyof ApparaatInstellingen, label: string, hulp: string) => <label className='apb-vinkje'><input type='checkbox' checked={Boolean(i[k])} onChange={(e) => setI({ ...i, [k]: e.target.checked })} /><span><strong>{label}</strong><br /><span className='apb-klein'>{hulp}</span></span></label>;
+  const getal = (k: keyof ApparaatInstellingen, min: number, max: number, label: string, hulp: string) => <label className='apb-veld' htmlFor={`apb-num-${String(k)}`}><span>{label}</span>
+    <input id={`apb-num-${String(k)}`} name={`apb_${String(k)}`} type='number' min={min} max={max} value={Number(i[k])} onChange={(e) => setI({ ...i, [k]: Number(e.target.value) })} /><span className='apb-klein'>{hulp}</span></label>;
+  const vink = (k: keyof ApparaatInstellingen, label: string, hulp: string) => <label className='apb-vinkje' htmlFor={`apb-vink-${String(k)}`}><input id={`apb-vink-${String(k)}`} name={`apb_${String(k)}`} type='checkbox' checked={Boolean(i[k])} onChange={(e) => setI({ ...i, [k]: e.target.checked })} /><span><strong>{label}</strong><br /><span className='apb-klein'>{hulp}</span></span></label>;
   const gewijzigd = JSON.stringify(i) !== JSON.stringify(o.instellingen);
 
   return <section className='apb-beheer' id='apparaat-beheer' data-apparaat-beheer aria-labelledby='apb-beheer-titel'>
@@ -50,13 +50,13 @@ export default function ApparaatBeheerSectie({ lang }: { lang: Lang }) {
     </div>
     <div className='apb-raster'>
       {vink('aan', tr(lang, 'Увімкнено', 'Aan'), tr(lang, 'Головний вимикач для всіх користувачів.', 'Hoofdschakelaar voor alle gebruikers.'))}
-      <label className='apb-veld'><span>{tr(lang, 'Хто може користуватися', 'Wie mag het gebruiken')}</span>
-        <select value={i.wieMag} onChange={(e) => setI({ ...i, wieMag: e.target.value as ApparaatInstellingen['wieMag'] })}><option value='iedereen'>{tr(lang, 'Усі користувачі', 'Alle gebruikers')}</option><option value='eigenaar'>{tr(lang, 'Лише власник', 'Alleen de eigenaar')}</option></select></label>
+      <label className='apb-veld' htmlFor='apb-wie-mag'><span>{tr(lang, 'Хто може користуватися', 'Wie mag het gebruiken')}</span>
+        <select id='apb-wie-mag' name='apb_wieMag' value={i.wieMag} onChange={(e) => setI({ ...i, wieMag: e.target.value as ApparaatInstellingen['wieMag'] })}><option value='iedereen'>{tr(lang, 'Усі користувачі', 'Alle gebruikers')}</option><option value='eigenaar'>{tr(lang, 'Лише власник', 'Alleen de eigenaar')}</option></select></label>
       {getal('wachtSeconden', 60, 300, tr(lang, 'Час очікування запиту (с)', 'Wachttijd van een verzoek (s)'), tr(lang, '60–300. Google і Microsoft працюють у межах 1–3 хв.', '60–300. Google en Microsoft zitten op 1–3 minuten.'))}
       {getal('aftelSeconden', 3, 30, tr(lang, 'Відлік перед вибором (с)', 'Aftelling vóór de keuze (s)'), tr(lang, 'Символи стають активними лише після відліку — щоб спершу прочитати картку.', 'De symbolen worden pas na de aftelling actief — eerst de kaart lezen.'))}
       {getal('aftelSecondenGevoelig', 5, 60, tr(lang, 'Відлік для чутливих дій (с)', 'Aftelling bij gevoelige handelingen (s)'), '')}
-      <label className='apb-veld'><span>{tr(lang, 'Символи типово', 'Standaardsymbolen')}</span>
-        <select value={i.symbolenStandaard} onChange={(e) => setI({ ...i, symbolenStandaard: e.target.value as ApparaatInstellingen['symbolenStandaard'] })}>{SYMBOOL_SOORTEN.map((s) => <option key={s} value={s}>{SYMBOOL_SOORT_NAMEN[s][lang === 'nl' ? 1 : 0]}</option>)}</select>
+      <label className='apb-veld' htmlFor='apb-symbolen-standaard'><span>{tr(lang, 'Символи типово', 'Standaardsymbolen')}</span>
+        <select id='apb-symbolen-standaard' name='apb_symbolenStandaard' value={i.symbolenStandaard} onChange={(e) => setI({ ...i, symbolenStandaard: e.target.value as ApparaatInstellingen['symbolenStandaard'] })}>{SYMBOOL_SOORTEN.map((s) => <option key={s} value={s}>{SYMBOOL_SOORT_NAMEN[s][lang === 'nl' ? 1 : 0]}</option>)}</select>
         <span className='apb-klein'>{tr(lang, 'Користувач може обрати інший вид у своїх «Способах входу».', 'De gebruiker kan in zijn «Aanmeldmethoden» een andere soort kiezen.')}</span></label>
       {getal('aantalKandidaten', 3, 5, tr(lang, 'Кількість символів', 'Aantal symbolen'), tr(lang, '3–5. Більше — менша ймовірність вгадати (1/3 → 1/5), але щільніший екран.', '3–5. Meer = kleinere raadkans (1/3 → 1/5), maar een voller scherm.'))}
       {vink('totpToegestaan', tr(lang, 'Дозволити код автентифікатора на іншому пристрої', 'Authenticator-code op het andere apparaat toestaan'), tr(lang, 'Якщо на іншому пристрої немає ключа доступу. Користувач має ще й сам увімкнути це. Ніколи не рахується «сильним».', 'Als het andere apparaat geen toegangssleutel heeft. De gebruiker moet het zelf ook aanzetten. Telt nooit als «sterk».'))}

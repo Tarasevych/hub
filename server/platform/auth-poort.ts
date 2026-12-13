@@ -18,12 +18,11 @@ import { telPoort401 } from './antwoord-teller';
 /** Routes die zonder sessie mogen slagen (patroon zoals in de routetabel) → reden. */
 export const PUBLIEKE_ROUTES: Readonly<Record<string, string>> = {
   'GET /api/_healthcheck': 'gezondheidscontrole',
-  'GET /api/version': 'welke release nu draait (versie, commit, auteur, agent, samenvatting) — openbaar voor transparantie',
+  'GET /api/version': 'welke release nu draait (versie en commit openbaar; auteur en manifest alleen met sessie)',
   // Exacte paden (geen prefix): server/start.ts stuurt alleen precies /privacy en /terms naar de router.
   'GET /privacy': 'privacybeleid (statische HTML, Google OAuth-merkverificatie)',
   'GET /terms': 'gebruiksvoorwaarden (statische HTML)',
   'GET /api/auth/methods': 'welke aanmeldmethoden bestaan (aanmeldscherm)',
-  'GET /api/owner/system/manifest': 'release- en menumanifest voor de frontend, geen accountgegevens',
   'POST /api/owner/access/catalog': 'lijst aanmeldmethoden (aanmeldscherm)',
   'POST /api/owner/access/password/login': 'aanmelden met wachtwoord (referentie in de body)',
   'POST /api/owner/auth/password/login': 'aanmelden met wachtwoord (referentie in de body)',

@@ -411,7 +411,7 @@
 /* --- Робоча панель активного розділу та єдина вісь ширини ---------------------- */
 
 .ia-sectie {
-  scroll-margin-top: 24px;
+  scroll-margin-top: max(76px, calc(var(--plaats-boven-onder, 64px) + 16px));
   display: grid;
   gap: var(--ruimte-4);
   padding: var(--ruimte-5);

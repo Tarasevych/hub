@@ -199,7 +199,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
 /* Ключові показники стану системи */
 .acs-stat-rij {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
   gap: var(--ruimte-3);
 }
 

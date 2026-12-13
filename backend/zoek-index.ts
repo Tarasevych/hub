@@ -545,10 +545,16 @@ export function fusieHybrideTreffers(
     .map((r) => {
       const base = per.get(r.id);
       if (!base) return null;
+      // P1-2 (QA-004): puur semantische treffers (zonder lexicaal/trigram/sessie-anker) tonen hun echte cosinusgelijkenis (≤ 95 %) in plaats van genormaliseerde 100 %.
+      const alleenVector = r.bronnen.length === 1 && r.bronnen[0] === 'vector';
+      const sim = typeof base.extra?.similariteit === 'number' ? base.extra.similariteit : 0;
+      const percent = alleenVector
+        ? Math.max(1, Math.min(95, Math.round(sim * 100)))
+        : percentVan(r.score, maxRrf);
       return {
         ...base,
         score: Math.round(r.score * 10000) / 10000,
-        percent: percentVan(r.score, maxRrf),
+        percent,
         extra: { ...base.extra, hybrideRrf: Math.round(r.score * 10000) / 10000, rrfKanalen: r.bronnen },
       } as ZoekTreffer;
     })
@@ -601,7 +607,7 @@ export async function zoekHybrideInLaden(
     : null;
 
   const semBel = emb && nonDekGroepen.length
-    ? semantischeBurenInLaden(nonDekGroepen, emb.vector, { limiet: 36 }).catch(() => ({ items: [] as VectorKandidaat[], modus: 'js_fallback' as const }))
+    ? semantischeBurenInLaden(nonDekGroepen, emb.vector, { limiet: 36, minSimilariteit: 0.35 }).catch(() => ({ items: [] as VectorKandidaat[], modus: 'js_fallback' as const }))
     : Promise.resolve({ items: [] as VectorKandidaat[], modus: 'js_fallback' as const });
 
   const sessieBel = opties.inSessie !== false && dekGroepen.length

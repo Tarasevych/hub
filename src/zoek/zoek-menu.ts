@@ -64,7 +64,9 @@ export function bouwMenuRijen(inv: MenuInvoer): VeldSuggestie[] {
   const v = norm(inv.q);
   if (!v) return inv.recent.slice(0, RECENT_MAX).map(r => recentRij(r, inv.lang, inv.nu, inv.groepen.recent));
   const gezien = new Set<string>();
-  const sug: VeldSuggestie[] = [...inv.suggesties].sort((a, b) => VOLGORDE[a.soort] - VOLGORDE[b.soort])
+  const sug: VeldSuggestie[] = [...inv.suggesties]
+    .map((s) => ((s.soort === 'functie' || s.soort === 'pagina') && s.label?.[inv.lang] ? { ...s, tekst: s.label[inv.lang] } : s))
+    .sort((a, b) => VOLGORDE[a.soort] - VOLGORDE[b.soort])
     .filter(s => { const k = norm(s.tekst); if (!k || gezien.has(k)) return false; gezien.add(k); return true; })
     .slice(0, MENU_SUGGESTIES_MAX).map(s => ({ ...s, groep: inv.groepen.suggesties }));
   const res: VeldSuggestie[] = [];

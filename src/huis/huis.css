@@ -122,7 +122,7 @@ button.hv-kaart:hover { background: var(--surface); }
 .hv-details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 10px; margin: 4px 0 0; font-size: var(--tekst-mini); }
 .hv-details dt { color: var(--muted); font-weight: 600; }
 .hv-details dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.hv-tegels { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--ruimte-3); }
+.hv-tegels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: var(--ruimte-3); }
 .hv-tegel { display: grid; gap: 2px; justify-items: start; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--straal-l); background: var(--panel); color: var(--text); text-align: left; min-width: 0; }
 button.hv-tegel:hover { background: var(--surface); }
 .hv-tegel svg { color: var(--accent); width: 18px; height: 18px; }

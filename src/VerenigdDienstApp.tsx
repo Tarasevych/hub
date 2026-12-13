@@ -463,7 +463,8 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
       if(gewisseld){void techVernieuwen();void ruimtesVernieuwen()}
     };
     const meldingVervers=()=>{if(!huidigUserIdRef.current)return;laatsteSync.current=Date.now();void bootstrap(true)};
-    const meldingInterval=window.setInterval(()=>{if(document.visibilityState==='visible'&&huidigUserIdRef.current)meldingVervers()},30_000);
+    // P2-5 (QA-004): CanoniekMeldingencentrum volgt meldingen al zelfstandig; volledige bootstrap op de achtergrond hoogstens eens per 5 min (zoals zichtbaar() hierboven belooft).
+    const meldingInterval=window.setInterval(()=>{if(document.visibilityState==='visible'&&huidigUserIdRef.current&&Date.now()-laatsteSync.current>=300_000)meldingVervers()},60_000);
     window.addEventListener(CANONICAL_AUTH_CHANGE,sync);
     window.addEventListener('mijn-ruimte:meldingen-ververs',meldingVervers);
     document.addEventListener('visibilitychange',zichtbaar);

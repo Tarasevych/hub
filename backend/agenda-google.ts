@@ -59,13 +59,25 @@ const fetchMetTijd = async (url: string, init: RequestInit, reden: string) => {
 export type AgendaContext = { ownerUserId: string; email: string };
 type Recht = { token: string; principalId: string; schrijven: boolean };
 
+const agendaTokenFoutCode = (e: unknown): string => {
+  const c = String((e as Error)?.message ?? e ?? '').trim();
+  return /^[A-Z][A-Z0-9_]{2,49}$/.test(c) ? c : 'AGENDA_TOKEN_FOUT';
+};
+
 /** Toegang klaarzetten: het recht controleren en een vers toegangstoken halen (tokens staan nooit op schijf). */
 async function rechtVoor(ctx: AgendaContext, schrijvenNodig: boolean): Promise<Recht | { fout: string }> {
   const stand = await googleSuiteAgendaScopeStatusVoorEmail(ctx.ownerUserId, ctx.email);
   if (!stand.principalId) return { fout: 'GOOGLE_SUITE_PRIMARY_PRINCIPAL_NOT_FOUND' };
   if (!stand.lezen) return { fout: 'AGENDA_LEESRECHT_ONTBREEKT' };
   if (schrijvenNodig && !stand.schrijven) return { fout: AGENDA_FOUT.recht };
-  const token = await googleSuitePrincipalAccessToken(ctx.ownerUserId, stand.principalId, 'calendar');
+  // P1-22 (QA-004): ontbrekende grant of gesloten kluis in de huidige ruimte is een verwachte toestand, geen HTTP 500.
+  let token = '';
+  try {
+    token = await googleSuitePrincipalAccessToken(ctx.ownerUserId, stand.principalId, 'calendar');
+  } catch (e) {
+    return { fout: agendaTokenFoutCode(e) };
+  }
+  if (!token) return { fout: 'AGENDA_GEEN_TOKEN' };
   return { token, principalId: stand.principalId, schrijven: stand.schrijven };
 }
 

@@ -201,9 +201,11 @@ export default function SlimmeProfielenSectie({
               'Kies na hoeveel tijd zonder aanmelding dit profiel automatisch gewist wordt.',
             )}
           </p>
-          <label className='amv-sleutel-veld'>
+          <label className='amv-sleutel-veld' htmlFor='amv-inactiviteit-select'>
             <span>{tr(lang, 'Строк неактивності', 'Inactiviteitstermijn')}</span>
             <select
+              id='amv-inactiviteit-select'
+              name='amvInactiviteitBeleid'
               className='amv-profiel-select'
               data-amv-inactiviteit-select=''
               value={beleid}
@@ -265,8 +267,9 @@ export default function SlimmeProfielenSectie({
                   <div className='amv-bereik-keuze'>
                     <strong>{tr(lang, 'Одноразовий вибір вигляду інтерфейсу після об’єднання', 'Eenmalige keuze van uiterlijk na samenvoegen')}</strong>
                     {SAMENVOEG_WEERGAVE_OPTIES.map((opt) => (
-                      <label key={opt.id} className='amv-bereik-optie'>
+                      <label key={opt.id} className='amv-bereik-optie' htmlFor={`amv-weergave-${v.userId}-${opt.id}`}>
                         <input
+                          id={`amv-weergave-${v.userId}-${opt.id}`}
                           type='radio'
                           name={`weergave-${v.userId}`}
                           checked={weergaveKeuze === opt.id}
@@ -279,9 +282,9 @@ export default function SlimmeProfielenSectie({
                         </span>
                       </label>
                     ))}
-                    <label className='amv-sleutel-veld'>
+                    <label className='amv-sleutel-veld' htmlFor={`amv-wachtwoord-${v.userId}`}>
                       <span>{tr(lang, 'Пароль другого профілю (якщо в нього не виконано вхід у цьому браузері)', 'Wachtwoord van het andere profiel (indien niet aangemeld in deze browser)')}</span>
-                      <input type='password' value={wachtwoord} onChange={(e) => setWachtwoord(e.target.value)} autoComplete='current-password' />
+                      <input id={`amv-wachtwoord-${v.userId}`} name={`amvTweedeProfielWachtwoord_${v.userId}`} type='password' value={wachtwoord} onChange={(e) => setWachtwoord(e.target.value)} autoComplete='current-password' />
                     </label>
                     <button type='button' className='amv-knop is-hoofd is-klein' disabled={bezig} onClick={() => void voegSamen(v.userId)}>
                       {tr(lang, 'Підтвердити об’єднання', 'Samenvoegen bevestigen')}

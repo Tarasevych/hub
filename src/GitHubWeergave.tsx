@@ -49,7 +49,7 @@ import './github/github-overzicht-maquette.css';
 type Tr = (uk: string, nl: string) => string;
 type Repo = { fullName: string; name: string; description: string; language: string; stars: number; forks: number; openIssues: number; private: boolean; archived: boolean; pushedAt: string; url: string; defaultBranch: string; fork: boolean; homepage?: string; topics?: string[] };
 type Item = { number: number; title: string; state: string; isPull: boolean; draft: boolean; author: string; comments: number; labels: { name: string; color: string }[]; updatedAt: string; url: string; body: string };
-type Status = { connected: boolean; login?: string; name?: string; avatar?: string; url?: string; publicRepos?: number; privateRepos?: number; followers?: number; eenklik?: GithubEenklikFeiten };
+type Status = { connected: boolean; login?: string; name?: string; avatar?: string; url?: string; publicRepos?: number; privateRepos?: number | null; followers?: number; eenklik?: GithubEenklikFeiten };
 type Rate = { remaining: number; reset: number } | undefined;
 
 const ctx = () => ({ service: 'github', tabContext: ecosystemTabContext(), sourceOrigin: location.origin });
@@ -417,7 +417,7 @@ function KoppelKaart({ tr, invoer, onHerlaad, ruimte, rate, eigenaar = false, he
       <a href={feiten?.url || `https://github.com/${staat.login}`} target='_blank' rel='noopener noreferrer'>@{staat.login}</a>
       {staat.via ? <span className='gh-chip'>{uk ? VIA_NAAM[staat.via][0] : VIA_NAAM[staat.via][1]}</span> : null}
       {feiten?.name ? <span className='gh-sub'>{feiten.name}</span> : null}
-      <span className='gh-sub'>{feiten?.publicRepos ?? 0} {tr('публічних', 'publiek')} · {feiten?.privateRepos ?? 0} {tr('приватних', 'privé')} · {feiten?.followers ?? 0} {tr('підписників', 'volgers')}</span>
+      <span className='gh-sub'>{feiten?.publicRepos ?? 0} {tr('публічних', 'publiek')} · {feiten?.privateRepos ?? '—'} {tr('приватних', 'privé')} · {feiten?.followers ?? 0} {tr('підписників', 'volgers')}</span>
     </p> : null}
 
     {staat.reden ? <Notice kind='error'>{codeTekst(staat.reden, tr)}</Notice> : null}
@@ -1630,6 +1630,18 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
     [alleRepos],
   );
 
+  const geladenPriveAantal = useMemo(
+    () => alleRepos.filter((r) => r.private).length,
+    [alleRepos],
+  );
+  const effectiefPriveRepos = useCallback(
+    (apiWaarde?: number | null): number | string => {
+      if (alleRepos.length > 0) return Math.max(apiWaarde ?? 0, geladenPriveAantal);
+      return apiWaarde === null || apiWaarde === undefined ? '—' : apiWaarde;
+    },
+    [alleRepos.length, geladenPriveAantal],
+  );
+
   const bekendAantalRepos = useMemo(() => {
     if (alleRepos.length > 0) return alleRepos.length;
     const somStatus = (status.data?.publicRepos ?? 0) + (status.data?.privateRepos ?? 0);
@@ -1778,7 +1790,7 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
     if (!d?.connected) return [];
     const lijst: MaquetteHeldStatistiek[] = [
       { waarde: d.publicRepos ?? 0, label: GH_STAT_LABEL.openbaar[taalIdx] },
-      { waarde: d.privateRepos ?? 0, label: GH_STAT_LABEL.besloten[taalIdx] },
+      { waarde: effectiefPriveRepos(d.privateRepos), label: GH_STAT_LABEL.besloten[taalIdx] },
     ];
     if (repos.data) {
       lijst.push({ waarde: totaalOpenZaken, label: GH_STAT_LABEL.openZaken[taalIdx] });
@@ -1791,14 +1803,14 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
       label: GH_STAT_LABEL.verbinding[taalIdx],
     });
     return lijst;
-  }, [status.data, status.rate, repos.data, totaalOpenZaken, taalIdx]);
+  }, [status.data, status.rate, repos.data, totaalOpenZaken, taalIdx, effectiefPriveRepos]);
 
   const accountsStatistieken = useMemo<ReadonlyArray<MaquetteHeldStatistiek>>(() => {
     const kd = koppeling.data;
     if (kd?.connected) {
       const lijst: MaquetteHeldStatistiek[] = [
         { waarde: kd.publicRepos ?? 0, label: GH_STAT_LABEL.openbaar[taalIdx] },
-        { waarde: kd.privateRepos ?? 0, label: GH_STAT_LABEL.besloten[taalIdx] },
+        { waarde: effectiefPriveRepos(kd.privateRepos), label: GH_STAT_LABEL.besloten[taalIdx] },
       ];
       if (koppeling.rate) {
         lijst.push({ waarde: koppeling.rate.remaining, label: GH_STAT_LABEL.aanvragen[taalIdx] });
@@ -1817,7 +1829,7 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
       { waarde: 3, label: GH_STAT_LABEL.koppelwegen[taalIdx] },
       { waarde: GH_STAT_LABEL.geisoleerd[taalIdx], label: GH_STAT_LABEL.sleutelkluis[taalIdx] },
     ];
-  }, [koppeling.data, koppeling.loading, koppeling.rate, taalIdx]);
+  }, [koppeling.data, koppeling.loading, koppeling.rate, taalIdx, effectiefPriveRepos]);
 
   const nietGekoppeldStatistieken = useMemo<ReadonlyArray<MaquetteHeldStatistiek>>(
     () => [
@@ -1977,7 +1989,7 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
   </div></GhMaquetteSchil>;
 
   const s = status.data as Status;
-  const Header = <header className="gh-me">{s.avatar ? <img src={s.avatar} alt="" width={40} height={40} /> : <Github size={40} />}<div><strong>{s.name || s.login}</strong><span className="gh-sub">@{s.login} · {s.publicRepos} {tr('публічних', 'publiek')} · {s.privateRepos} {tr('приватних', 'privé')}</span></div>
+  const Header = <header className="gh-me">{s.avatar ? <img src={s.avatar} alt="" width={40} height={40} /> : <Github size={40} />}<div><strong>{s.name || s.login}</strong><span className="gh-sub">@{s.login} · {s.publicRepos ?? 0} {tr('публічних', 'publiek')} · {effectiefPriveRepos(s.privateRepos)} {tr('приватних', 'privé')}</span></div>
     {status.rate && <span className="gh-sub gh-rate" title={tr('Залишок запитів до GitHub API', 'Resterende GitHub API-aanvragen')}>API: {status.rate.remaining}</span>}</header>;
 
   const repoList = <>

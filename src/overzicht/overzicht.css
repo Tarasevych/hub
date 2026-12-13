@@ -27,7 +27,7 @@ html.theme-dark .ov-root{--ov-s1:#3987e5;--ov-s2:#d95926;--ov-s3:#199e70;--ov-s4
 .ov-knop-hoofd{background:var(--ov-accent);border-color:var(--ov-accent);color:var(--accentText,#fff)}
 .ov-knop-hoofd:hover:not(:disabled){filter:brightness(1.06)}
 .ov-knop-gevaar{border-color:var(--ov-bad);color:var(--ov-bad)}
-.ov-link{display:inline-flex;align-items:center;gap:6px;padding:2px 0;border:0;background:none;color:var(--ov-accent);font:inherit;font-weight:650;font-size:.84rem;cursor:pointer;text-decoration:none}
+.ov-link{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:3px 2px;border:0;background:none;color:var(--ov-accent);font:inherit;font-weight:650;font-size:.84rem;cursor:pointer;text-decoration:none}
 .ov-link svg{width:14px;height:14px}
 .ov-link:hover{text-decoration:underline}
 .ov-knop:focus-visible,.ov-link:focus-visible,.ov-greep:focus-visible,.ov-icoonknop:focus-visible,.ov-wie:focus-visible,.ov-sluit:focus-visible,.ov-plot:focus-visible,.ov-maat button:focus-visible,.ov-seg button:focus-visible{outline:2px solid var(--ov-accent);outline-offset:2px}
