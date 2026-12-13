@@ -98,6 +98,8 @@ const API_HELD_TEKSTEN:Record<ApiActieveTab,{
 };
 const fallback=():Contract=>apiPlatformContractPayload({id:'',email:'',role:''});
 const statusLabel=(status:ApiPlatformCapability['status'],tr:Tr)=>status==='published'?tr('Опубліковано','Gepubliceerd'):status==='planned'?tr('Заплановано','Gepland'):tr('Заборонено','Verboden');
+const tokenStatusLabel=(status:TokenItem['status'],tr:Tr)=>status==='active'?tr('Активний','Actief'):status==='revoked'?tr('Відкликано','Ingetrokken'):tr('Прострочено','Verlopen');
+const actorLabel=(actor:ApiPlatformCapability['actor'],tr:Tr)=>actor==='owner-session'?tr('Сеанс власника','Eigenaarssessie'):actor==='machine-token'?tr('Машинний ключ доступу','Machinesleutel'):tr('Немає','Geen');
 const connectionStatusLabel=(status:ConnectionItem['status'],tr:Tr)=>status==='configured'?tr('Налаштовано','Geconfigureerd'):status==='error'?tr('Помилка','Fout'):status==='revoked'?tr('Відкликано','Ingetrokken'):tr('Не підключено','Niet gekoppeld');
 const when=(value:number|null)=>value?new Date(value).toLocaleString():'—';
 const apiFout=(e:unknown)=>String((e as {response?:{data?:{error?:unknown;reasonCode?:unknown}};message?:unknown})?.response?.data?.error||(e as {response?:{data?:{reasonCode?:unknown}}})?.response?.data?.reasonCode||(e as {message?:unknown})?.message||'');
@@ -262,9 +264,9 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
         openStandaard:true,
         kiesbaar:false,
         kinderen:[
-          {id:'api-access-panel',label:tr('Машинні токени','Machinetokens'),icoon:KeyRound,badge:liveCount||undefined},
+          {id:'api-access-panel',label:tr('Машинні ключі доступу','Machinesleutels'),icoon:KeyRound,badge:liveCount||undefined},
           {id:'api-capabilities-panel',label:tr('Можливості','Mogelijkheden'),icoon:ShieldCheck,badge:capabilities.length||undefined},
-          {id:'api-forbidden-panel',label:tr('Заборонені права','Verboden scopes'),icoon:ShieldAlert,badge:forbidden.length||undefined}
+          {id:'api-forbidden-panel',label:tr('Обмежені області доступу','Verboden scopes'),icoon:ShieldAlert,badge:forbidden.length||undefined}
         ]
       },
       {
@@ -340,7 +342,7 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
         titelVoor={tr(held.voor[0],held.voor[1])}
         titelCursief={tr(held.cursief[0],held.cursief[1])}
         beschrijving={herontwerpVlag&&actieveTab==='vault'
-          ? tr('Окреме зашифроване сховище ключів власника: після збереження значення шифрується й читається конектором, а разовий перегляд (30 с) у UI можливий лише після підтвердження ключем доступу або TOTP-кодом з аудитом.','Afzonderlijke versleutelde kluis voor sleutels van de eigenaar: na opslaan wordt de waarde versleuteld voor de connector en is eenmalig 30 s tonen in de UI alleen mogelijk na passkey- of TOTP-bevestiging met auditregel.')
+          ? tr('Окреме зашифроване сховище ключів власника: після збереження значення шифрується й зчитується серверною частиною з’єднувача, а разовий перегляд (30 с) в інтерфейсі можливий лише після підтвердження ключем доступу або одноразовим кодом із записом у журнал аудиту.','Afzonderlijke versleutelde kluis voor sleutels van de eigenaar: na opslaan wordt de waarde versleuteld voor de connector en is eenmalig 30 s tonen in de UI alleen mogelijk na passkey- of TOTP-bevestiging met auditregel.')
           : tr(held.beschrijving[0],held.beschrijving[1])}
         statistieken={statistieken}
         primair={{
@@ -355,7 +357,7 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
     ):null}
     <header>
       <h1>{heading}</h1>
-      <p>{tab==='verbindingen'?tr('Картка відкриває конкретний наступний крок. Google identity / Gmail / Drive — лише посилання на наявний конектор, без другого OAuth. GitHub PAT окремо від UI github.tarasevych.com.','Elke kaart opent een concrete volgende stap. Google identity / Gmail / Drive verwijzen alleen naar de bestaande connector, zonder tweede OAuth. GitHub-PAT is los van de UI github.tarasevych.com.'):herontwerpVlag?tr('PAT зберігається як hash. Інтеграційні секрети власника — окреме зашифроване сховище (AES-256-GCM), не AppDeploy platform secrets. Після збереження значення шифрується, але уповноважений власник/адмін може тимчасово (на 30 с) безпечно переглянути його лише після підтвердження ключем доступу або TOTP-кодом із записом у журнал аудиту. Machine token не пише у vault.','PAT wordt als hash bewaard. Integratiegeheimen van de eigenaar zitten in een aparte versleutelde kluis (AES-256-GCM), geen AppDeploy-platformgeheimen. Na opslaan wordt de waarde versleuteld, maar een bevoegde eigenaar of beheerder kan deze tijdelijk (30 s) veilig bekijken na bevestiging met passkey of TOTP-code, met vastlegging in het auditlogboek. Een machinetoken schrijft niet naar de kluis.'):tr('PAT зберігається як hash. Інтеграційні секрети власника — окреме encrypted vault. Це не AppDeploy platform secrets. Значення після збереження в UI не повертається. Немає «показати секрет». Machine token не пише у vault.','PAT wordt als hash bewaard. Integratiegeheimen van de eigenaar zitten in een aparte encrypted vault. Dit zijn geen AppDeploy-platformgeheimen. Na opslaan keert de waarde niet terug in de UI. Er is geen «toon geheim». Een machinetoken schrijft niet naar de kluis.')}</p>
+      <p>{tab==='verbindingen'?tr('Картка відкриває конкретний наступний крок. Вхід Google, пошта й диск — лише посилання на наявний з’єднувач, без повторної авторизації OAuth. Особистий ключ доступу GitHub зберігається окремо від інтерфейсу github.tarasevych.com.','Elke kaart opent een concrete volgende stap. Google identity / Gmail / Drive verwijzen alleen naar de bestaande connector, zonder tweede OAuth. GitHub-PAT is los van de UI github.tarasevych.com.'):herontwerpVlag?tr('Особистий ключ доступу зберігається як хеш. Інтеграційні секрети власника — окреме зашифроване сховище секретів (AES-256-GCM), а не системні секрети платформи розгортання. Після збереження значення шифрується, але уповноважений власник або адміністратор може тимчасово (на 30 с) безпечно переглянути його лише після підтвердження ключем доступу або одноразовим кодом із записом у журнал аудиту. Машинний ключ доступу не має права запису у сховище секретів.','PAT wordt als hash bewaard. Integratiegeheimen van de eigenaar zitten in een aparte versleutelde kluis (AES-256-GCM), geen AppDeploy-platformgeheimen. Na opslaan wordt de waarde versleuteld, maar een bevoegde eigenaar of beheerder kan deze tijdelijk (30 s) veilig bekijken na bevestiging met passkey of TOTP-code, met vastlegging in het auditlogboek. Een machinetoken schrijft niet naar de kluis.'):tr('Особистий ключ доступу зберігається як хеш. Інтеграційні секрети власника — окреме зашифроване сховище секретів. Це не системні секрети платформи розгортання. Значення після збереження в інтерфейс не повертається. Перегляд відкритого секрету вимкнено. Машинний ключ доступу не має права запису у сховище секретів.','PAT wordt als hash bewaard. Integratiegeheimen van de eigenaar zitten in een aparte encrypted vault. Dit zijn geen AppDeploy-platformgeheimen. Na opslaan keert de waarde niet terug in de UI. Er is geen «toon geheim». Een machinetoken schrijft niet naar de kluis.')}</p>
     </header>
     <nav className='api-platform-tabs' aria-label={tr('Розділи API','API-onderdelen')}>
       <a href={canonicalNavigationUrl('api','access',lang)} data-api-tab-link='access' aria-current={actieveTab==='access'?'page':undefined}>{tr('Доступ','Toegang')}</a>
@@ -363,7 +365,7 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
       <a href={canonicalNavigationUrl('api','verbindingen',lang)} data-api-tab-link='verbindingen' aria-current={actieveTab==='verbindingen'?'page':undefined}>{tr('Підключення','Koppelingen')}</a>
     </nav>
     {herontwerpVlag?<nav className='kl-kruisnavigatie' aria-label={tr('Швидкі переходи між екранами','Snelle navigatie tussen schermen')}>
-      <a href={canonicalNavigationUrl('admin','contour',lang)}><Lock aria-hidden='true' size={15}/>{tr('Секрети й ключі (admin/contour)','Geheimen en sleutels (admin/contour)')}<ExternalLink aria-hidden='true' size={14}/></a>
+      <a href={canonicalNavigationUrl('admin','contour',lang)}><Lock aria-hidden='true' size={15}/>{tr('Секрети й ключі (адміністрування → контур)','Geheimen en sleutels (admin/contour)')}<ExternalLink aria-hidden='true' size={14}/></a>
       <a href={`${canonicalNavigationUrl('admin','directories',lang)}#wizard`}><ShieldCheck aria-hidden='true' size={15}/>{tr('Майстер підключень','Koppelwizard')}<ExternalLink aria-hidden='true' size={14}/></a>
     </nav>:null}
     {tab!=='vault'&&tab!=='verbindingen'?<article id='api-access-panel' className='api-platform-panel' data-api-access-panel='true' data-vlag={API_PLATFORM_LEES_VLAG}>
@@ -398,11 +400,11 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
           ))}
           <button type='button' onClick={()=>setPlaintext('')}>{tr('Приховати','Verbergen')}</button>
         </div>
-        <small>{tr('Цей рядок більше не з’явиться. Для машини: Authorization: Bearer tsv_...','Deze waarde verschijnt niet opnieuw. Voor machines: Authorization: Bearer tsv_...')}</small>
+        <small>{tr('Цей рядок більше не з’явиться. Для автоматизованого клієнта передавайте заголовок авторизації: Bearer tsv_...','Deze waarde verschijnt niet opnieuw. Voor machines: Authorization: Bearer tsv_...')}</small>
       </div>:null}
       <ul className='api-platform-tokens'>{tokens.map(item=><li key={item.id} data-api-token-id={item.id} data-api-token-status={item.status}>
         <div><code>{item.display}</code> · {item.label} · {item.scopes.join(', ')}</div>
-        <small>{tr('Статус','Status')}: {item.status} · {tr('Діє до','Geldig tot')}: {when(item.expiresAt)} · {tr('Останнє використання','Laatst gebruikt')}: {when(item.lastUsedAt)}</small>
+        <small>{tr('Статус','Status')}: {tokenStatusLabel(item.status,tr)} · {tr('Діє до','Geldig tot')}: {when(item.expiresAt)} · {tr('Останнє використання','Laatst gebruikt')}: {when(item.lastUsedAt)}</small>
         {item.status==='active'?<button type='button' onClick={()=>void revoke(item.id)} disabled={busy}>{tr('Відкликати','Intrekken')}</button>:null}
       </li>)}</ul>
     </article>:null}
@@ -426,7 +428,7 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
           </div>
           {herontwerpVlag?<KluisHulpPopover lang={lang} doel={item.id}/>:null}
         </div>
-        <small>{tr(item.noteUk,item.noteNl)}{item.vaultName?` · vault: ${item.vaultName}`:''}{item.lastError?` · ${item.lastError}`:''}{herontwerpVlag&&item.updatedAt?` · ${datumTijdTekst(item.updatedAt,lang)}`:''}</small>
+        <small>{tr(item.noteUk,item.noteNl)}{item.vaultName?` · ${tr('сховище','kluis')}: ${item.vaultName}`:''}{item.lastError?` · ${item.lastError}`:''}{herontwerpVlag&&item.updatedAt?` · ${datumTijdTekst(item.updatedAt,lang)}`:''}</small>
         <div className='api-platform-secret-actions'>
           <a href={canoniekeStapHref(item.nextStep.href,lang)} data-api-connection-next={item.id}>{tr(item.nextStep.labelUk,item.nextStep.labelNl)}</a>
           {herontwerpVlag&&item.hasConflict&&conflictCluster?<button type='button' className='kl-knop is-primair' onClick={()=>setActiefConflict(conflictCluster)}><GitCompareArrows aria-hidden='true' size={15}/>{tr('Вирішити конфлікт','Conflict oplossen')}</button>:null}
@@ -442,11 +444,11 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
     </article>:null}
     {tab==='verbindingen'&&catalogusV2Aan?<div id='api-integrations-strip'><IntegratieStrook lang={lang} dienst='api' overslaan={['telegram']}/></div>:null}
     {tab==='vault'?<article id='api-vault-panel' className='api-platform-panel' data-api-vault-panel='true'>
-      <strong>{tr('Encrypted vault власника','Encrypted eigenaarskluis')}</strong>
+      <strong>{tr('Зашифроване сховище секретів власника','Versleutelde eigenaarskluis')}</strong>
       <div className='api-platform-meta'>
         <span data-api-vault-count={String(vault.length)}>{tr('Секретів','Geheimen')}: {vault.length}</span>
         <span data-api-vault-ready={vaultReady?'yes':'no'}>{vaultReady?tr('Шифрування AES-256-GCM готове','AES-256-GCM-versleuteling klaar'):tr('Ключ шифрування недоступний','Versleutelingsleutel ontbreekt')}</span>
-        <span>{tr('Читає лише backend конектора','Alleen connector-backend leest')}</span>
+        <span>{tr('Читає лише серверна частина з’єднувача','Alleen serverzijde van koppeling leest')}</span>
       </div>
       {herontwerpVlag?<KluisSleutelStatus lang={lang} context={sessionBody}/>:null}
       {herontwerpVlag&&conflictSummary.openConflicts>0?<div className='kl-melding is-warn' data-kluis-conflict-banner='true' role='status' style={{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:10}}>
@@ -466,8 +468,8 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
               ? tr(`Секрет «${naam}» оновлено й зашифровано. Разовий перегляд (30 с) доступний лише після підтвердження ключем доступу або TOTP.`, `Geheim «${naam}» bijgewerkt en versleuteld. Eenmalig tonen (30 s) kan alleen na passkey- of TOTP-bevestiging.`)
               : tr(`Секрет «${naam}» збережено зашифровано. Разовий перегляд (30 с) доступний лише після підтвердження ключем доступу або TOTP.`, `Geheim «${naam}» versleuteld opgeslagen. Eenmalig tonen (30 s) kan alleen na passkey- of TOTP-bevestiging.`))
             : (rotated
-              ? tr(`Секрет «${naam}» оновлено й зашифровано. Значення в UI не повертається.`, `Geheim «${naam}» bijgewerkt en versleuteld. De waarde keert niet terug in de UI.`)
-              : tr(`Секрет «${naam}» збережено зашифровано. Значення в UI не повертається.`, `Geheim «${naam}» versleuteld opgeslagen. De waarde keert niet terug in de UI.`)));
+              ? tr(`Секрет «${naam}» оновлено й зашифровано. Значення в інтерфейс не повертається.`, `Geheim «${naam}» bijgewerkt en versleuteld. De waarde keert niet terug in de UI.`)
+              : tr(`Секрет «${naam}» збережено зашифровано. Значення в інтерфейс не повертається.`, `Geheim «${naam}» versleuteld opgeslagen. De waarde keert niet terug in de UI.`)));
         }}
       />
       <small>{herontwerpVlag?tr('Натисніть олівець на картці для редагування на місці або око для разового показу на 30 с (з підтвердженням).','Klik op het potlood op een kaart om ter plaatse te bewerken of op het oog om eenmalig 30 s te tonen (met bevestiging).'):tr('Після збереження поле очищується. Значення ніколи не передається відкритим текстом.', 'Na opslaan wordt het veld leeggemaakt. De waarde wordt nooit onversleuteld verzonden.')}</small>
@@ -503,12 +505,12 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
     {tab!=='verbindingen'&&tab!=='vault'?<article id='api-capabilities-panel' className='api-platform-table'>
       <strong>{tr('Можливості','Mogelijkheden')}</strong>
       <table>
-        <thead><tr><th>ID</th><th>{tr('Статус','Status')}</th><th>{tr('Актор','Actor')}</th><th>{tr('Опис','Beschrijving')}</th></tr></thead>
-        <tbody>{capabilities.map(item=><tr key={item.id} data-api-capability={item.id} data-api-capability-status={item.status}><td><code>{item.id}</code></td><td>{statusLabel(item.status,tr)}</td><td>{item.actor}</td><td>{tr(item.descriptionUk,item.descriptionNl)}</td></tr>)}</tbody>
+        <thead><tr><th>{tr('Код можливості','ID')}</th><th>{tr('Статус','Status')}</th><th>{tr('Суб’єкт доступу','Actor')}</th><th>{tr('Опис','Beschrijving')}</th></tr></thead>
+        <tbody>{capabilities.map(item=><tr key={item.id} data-api-capability={item.id} data-api-capability-status={item.status}><td><code>{item.id}</code></td><td>{statusLabel(item.status,tr)}</td><td>{actorLabel(item.actor,tr)}</td><td>{tr(item.descriptionUk,item.descriptionNl)}</td></tr>)}</tbody>
       </table>
     </article>:null}
     {tab!=='verbindingen'&&tab!=='vault'?<article id='api-forbidden-panel' className='api-platform-forbidden' data-api-forbidden-scopes={forbidden.join(' ')}>
-      <strong>{tr('Заборонені scope','Verboden scopes')}</strong>
+      <strong>{tr('Обмежені області доступу','Verboden scopes')}</strong>
       <ul>{forbidden.map(id=><li key={id}><code>{id}</code></li>)}</ul>
     </article>:null}
   </section>;

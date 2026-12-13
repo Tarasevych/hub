@@ -43,6 +43,8 @@ import {
   X,
 } from 'lucide-react';
 import { berekenContrast, kiesContrastKleur } from '../../shared/sitebouwer-audit';
+import { MENU_CATALOG } from '../menu-voorkeuren';
+import { serviceTabLabel } from '../dienst-tab-labels';
 import {
   HOST_SLOT_LABELS,
   haalHostPagina,
@@ -136,6 +138,13 @@ export default function HostEditorOverlay({
     () => normaliseerHostPaginaSleutel(`${current || 'hub'}:${activeTab || 'overview'}`),
     [current, activeTab],
   );
+  const paginaBadgeTekst = useMemo(() => {
+    const dienstId = current || 'hub';
+    const tabId = activeTab || 'overview';
+    const dienstNaam = MENU_CATALOG.find((e) => e.id === dienstId || e.target === dienstId)?.[lang] || dienstId;
+    const tabNaam = serviceTabLabel(tabId, lang) || tabId;
+    return tabNaam && tabNaam.toLowerCase() !== dienstNaam.toLowerCase() ? `${dienstNaam} · ${tabNaam}` : dienstNaam;
+  }, [current, activeTab, lang]);
 
   const [magBewerken, setMagBewerken] = useState(false);
   const [actief, setActief] = useState(false);
@@ -959,13 +968,13 @@ export default function HostEditorOverlay({
             <span className='sb-host-merk'>
               <Sparkles size={14} /> {uk ? 'Живий редактор сайту' : 'Live site-editor'}
             </span>
-            <code className='sb-host-pagbadge'>{paginaSleutel}</code>
+            <span className='sb-host-pagbadge' data-sb-pagina-sleutel={paginaSleutel}>{paginaBadgeTekst}</span>
           </div>
 
           <div className='sb-host-balk-groep'>
-            <button type='button' className={apparaat === 'computer' ? 'is-actief' : ''} title={uk ? 'Комп’ютер' : 'Desktop'} onClick={() => setApparaat('computer')}><Monitor size={14} /></button>
-            <button type='button' className={apparaat === 'tablet' ? 'is-actief' : ''} title={uk ? 'Планшет' : 'Tablet'} onClick={() => setApparaat('tablet')}><Tablet size={14} /></button>
-            <button type='button' className={apparaat === 'telefoon' ? 'is-actief' : ''} title={uk ? 'Смартфон' : 'Mobiel'} onClick={() => setApparaat('telefoon')}><Smartphone size={14} /></button>
+            <button type='button' className={apparaat === 'computer' ? 'is-actief' : ''} aria-label={uk ? 'Перегляд для комп’ютера' : 'Desktopweergave'} title={uk ? 'Комп’ютер' : 'Desktop'} onClick={() => setApparaat('computer')}><Monitor size={14} /></button>
+            <button type='button' className={apparaat === 'tablet' ? 'is-actief' : ''} aria-label={uk ? 'Перегляд для планшета' : 'Tabletweergave'} title={uk ? 'Планшет' : 'Tablet'} onClick={() => setApparaat('tablet')}><Tablet size={14} /></button>
+            <button type='button' className={apparaat === 'telefoon' ? 'is-actief' : ''} aria-label={uk ? 'Перегляд для смартфона' : 'Mobiele weergave'} title={uk ? 'Смартфон' : 'Mobiel'} onClick={() => setApparaat('telefoon')}><Smartphone size={14} /></button>
           </div>
 
           <div className='sb-host-balk-groep'>
@@ -990,8 +999,8 @@ export default function HostEditorOverlay({
           </div>
 
           <div className='sb-host-balk-groep'>
-            <button type='button' disabled={!undoStack.length} title={uk ? 'Скасувати' : 'Ongedaan'} onClick={undo}><Undo2 size={14} /></button>
-            <button type='button' disabled={!redoStack.length} title={uk ? 'Повернути' : 'Opnieuw'} onClick={redo}><Redo2 size={14} /></button>
+            <button type='button' disabled={!undoStack.length} aria-label={uk ? 'Скасувати зміну' : 'Ongedaan maken'} title={uk ? 'Скасувати' : 'Ongedaan'} onClick={undo}><Undo2 size={14} /></button>
+            <button type='button' disabled={!redoStack.length} aria-label={uk ? 'Повторити зміну' : 'Opnieuw uitvoeren'} title={uk ? 'Повернути' : 'Opnieuw'} onClick={redo}><Redo2 size={14} /></button>
             <button type='button' className={voorbeeldModus ? 'is-actief' : ''} onClick={() => setVoorbeeldModus((v) => !v)}>
               <Eye size={14} /> {voorbeeldModus ? (uk ? 'Повернутися' : 'Bewerken') : (uk ? 'Перегляд' : 'Voorbeeld')}
             </button>
@@ -1020,7 +1029,7 @@ export default function HostEditorOverlay({
       {isEditVisueel && melding && (
         <div className='sb-host-melding' data-sb-host-ui='melding'>
           <span>{melding}</span>
-          <button type='button' onClick={() => setMelding(null)}><X size={13} /></button>
+          <button type='button' aria-label={uk ? 'Закрити сповіщення' : 'Melding sluiten'} title={uk ? 'Закрити сповіщення' : 'Melding sluiten'} onClick={() => setMelding(null)}><X size={13} /></button>
         </div>
       )}
 
@@ -1067,7 +1076,7 @@ export default function HostEditorOverlay({
                       : zijPaneel === 'revisies' ? (uk ? 'Історія версій і скид' : 'Revisiegeschiedenis & reset')
                         : (uk ? 'ШІ-майстер на льоту' : 'Live AI-assistent')}
             </strong>
-            <button type='button' className='sb-icon-btn' onClick={() => setZijPaneel(null)}><X size={14} /></button>
+            <button type='button' className='sb-icon-btn' aria-label={uk ? 'Закрити панель інструментів' : 'Paneel sluiten'} title={uk ? 'Закрити панель інструментів' : 'Paneel sluiten'} onClick={() => setZijPaneel(null)}><X size={14} /></button>
           </header>
 
           {zijPaneel === 'toevoegen' && (
@@ -1197,7 +1206,7 @@ export default function HostEditorOverlay({
                             <Eye size={12} /> {uk ? 'Показати' : 'Tonen'}
                           </button>
                         )}
-                        <button type='button' className='sb-icon-btn' title={uk ? 'Скинути правку елемента' : 'Element resetten'} onClick={() => commitConcept((prev) => verwijderHostElementOverride(prev, paginaSleutel, ov.sleutel))}>
+                        <button type='button' className='sb-icon-btn' aria-label={uk ? 'Скинути правку елемента' : 'Element resetten'} title={uk ? 'Скинути правку елемента' : 'Element resetten'} onClick={() => commitConcept((prev) => verwijderHostElementOverride(prev, paginaSleutel, ov.sleutel))}>
                           <RotateCcw size={12} />
                         </button>
                       </div>
@@ -1368,19 +1377,19 @@ export default function HostEditorOverlay({
               }}
             />
           )}
-          <button type='button' className='sb-actie-icon' title={uk ? 'Посунути раніше (order -1)' : 'Eerder plaatsen'} onClick={() => updateDomOverride({ volgorde: (geselecteerdDomOv?.volgorde ?? 0) - 1 })}>↑</button>
-          <button type='button' className='sb-actie-icon' title={uk ? 'Посунути пізніше (order +1)' : 'Later plaatsen'} onClick={() => updateDomOverride({ volgorde: (geselecteerdDomOv?.volgorde ?? 0) + 1 })}>↓</button>
+          <button type='button' className='sb-actie-icon' aria-label={uk ? 'Посунути раніше' : 'Eerder plaatsen'} title={uk ? 'Посунути раніше' : 'Eerder plaatsen'} onClick={() => updateDomOverride({ volgorde: (geselecteerdDomOv?.volgorde ?? 0) - 1 })}>↑</button>
+          <button type='button' className='sb-actie-icon' aria-label={uk ? 'Посунути пізніше' : 'Later plaatsen'} title={uk ? 'Посунути пізніше' : 'Later plaatsen'} onClick={() => updateDomOverride({ volgorde: (geselecteerdDomOv?.volgorde ?? 0) + 1 })}>↓</button>
           <button type='button' className='sb-actie-btn' onClick={() => updateDomOverride({ verborgen: !geselecteerdDomOv?.verborgen })}>
             {geselecteerdDomOv?.verborgen ? <Eye size={13} /> : <EyeOff size={13} />}
             {geselecteerdDomOv?.verborgen ? (uk ? 'Показати' : 'Tonen') : (uk ? 'Сховати' : 'Verbergen')}
           </button>
-          <button type='button' className='sb-actie-icon' title={uk ? 'Скинути цей елемент' : 'Element resetten'} onClick={() => {
+          <button type='button' className='sb-actie-icon' aria-label={uk ? 'Скинути цей елемент' : 'Element resetten'} title={uk ? 'Скинути цей елемент' : 'Element resetten'} onClick={() => {
             commitConcept((prev) => verwijderHostElementOverride(prev, paginaSleutel, geselecteerdDom.sleutel));
             setGeselecteerdDom(null);
           }}>
             <RotateCcw size={13} />
           </button>
-          <button type='button' className='sb-actie-icon' onClick={() => setGeselecteerdDom(null)}><X size={13} /></button>
+          <button type='button' className='sb-actie-icon' aria-label={uk ? 'Зняти виділення елемента' : 'Selectie sluiten'} title={uk ? 'Зняти виділення елемента' : 'Selectie sluiten'} onClick={() => setGeselecteerdDom(null)}><X size={13} /></button>
         </div>
       )}
 
@@ -1453,9 +1462,9 @@ export default function HostEditorOverlay({
                   />
                 </label>
                 <div className='sb-actie-groep'>
-                  <button type='button' className={`sb-actie-icon ${el.stijl.tekstUitlijning === 'left' ? 'is-actief' : ''}`} onClick={() => updateInvoegElement(sId, el.id, { stijlPatch: { tekstUitlijning: 'left' } })}><AlignLeft size={13} /></button>
-                  <button type='button' className={`sb-actie-icon ${el.stijl.tekstUitlijning === 'center' ? 'is-actief' : ''}`} onClick={() => updateInvoegElement(sId, el.id, { stijlPatch: { tekstUitlijning: 'center' } })}><AlignCenter size={13} /></button>
-                  <button type='button' className={`sb-actie-icon ${el.stijl.tekstUitlijning === 'right' ? 'is-actief' : ''}`} onClick={() => updateInvoegElement(sId, el.id, { stijlPatch: { tekstUitlijning: 'right' } })}><AlignRight size={13} /></button>
+                  <button type='button' className={`sb-actie-icon ${el.stijl.tekstUitlijning === 'left' ? 'is-actief' : ''}`} aria-label={uk ? 'Вирівняти ліворуч' : 'Links uitlijnen'} title={uk ? 'Вирівняти ліворуч' : 'Links uitlijnen'} onClick={() => updateInvoegElement(sId, el.id, { stijlPatch: { tekstUitlijning: 'left' } })}><AlignLeft size={13} /></button>
+                  <button type='button' className={`sb-actie-icon ${el.stijl.tekstUitlijning === 'center' ? 'is-actief' : ''}`} aria-label={uk ? 'Вирівняти по центру' : 'Centreren'} title={uk ? 'Вирівняти по центру' : 'Centreren'} onClick={() => updateInvoegElement(sId, el.id, { stijlPatch: { tekstUitlijning: 'center' } })}><AlignCenter size={13} /></button>
+                  <button type='button' className={`sb-actie-icon ${el.stijl.tekstUitlijning === 'right' ? 'is-actief' : ''}`} aria-label={uk ? 'Вирівняти праворуч' : 'Rechts uitlijnen'} title={uk ? 'Вирівняти праворуч' : 'Rechts uitlijnen'} onClick={() => updateInvoegElement(sId, el.id, { stijlPatch: { tekstUitlijning: 'right' } })}><AlignRight size={13} /></button>
                 </div>
                 {el.soort === 'knop' && (
                   <input
@@ -1492,16 +1501,16 @@ export default function HostEditorOverlay({
                   {isVerborgenOp ? <Eye size={13} /> : <EyeOff size={13} />}
                   {isVerborgenOp ? (uk ? 'Показати' : 'Tonen') : (uk ? 'Сховати' : 'Verbergen')}
                 </button>
-                <button type='button' className='sb-actie-icon' onClick={() => { setGeselecteerdElementId(null); setInlineInvoegTekst(null); setZandbakCodeOpen(false); }}><X size={13} /></button>
+                <button type='button' className='sb-actie-icon' aria-label={uk ? 'Закрити властивості елемента' : 'Elementeigenschappen sluiten'} title={uk ? 'Закрити властивості елемента' : 'Elementeigenschappen sluiten'} onClick={() => { setGeselecteerdElementId(null); setInlineInvoegTekst(null); setZandbakCodeOpen(false); }}><X size={13} /></button>
               </>
             );
           })() : (
             <>
               <strong className='sb-host-el-naam'>{geselecteerdInvoegSectie.naam}</strong>
               <div className='sb-actie-groep'>
-                <button type='button' className={`sb-actie-icon ${geselecteerdInvoegSectie.indeling === 'kolom' ? 'is-actief' : ''}`} title={uk ? 'Колонка' : 'Kolom'} onClick={() => updateInvoegSectie(geselecteerdInvoegSectie.id, { indeling: 'kolom' })}><Rows3 size={13} /></button>
-                <button type='button' className={`sb-actie-icon ${geselecteerdInvoegSectie.indeling === 'rij' ? 'is-actief' : ''}`} title={uk ? 'Рядок' : 'Rij'} onClick={() => updateInvoegSectie(geselecteerdInvoegSectie.id, { indeling: 'rij' })}><Columns3 size={13} /></button>
-                <button type='button' className={`sb-actie-icon ${geselecteerdInvoegSectie.indeling === 'raster' ? 'is-actief' : ''}`} title={uk ? 'Сітка' : 'Raster'} onClick={() => updateInvoegSectie(geselecteerdInvoegSectie.id, { indeling: 'raster', kolommen: geselecteerdInvoegSectie.kolommen ?? 3 })}><LayoutGrid size={13} /></button>
+                <button type='button' className={`sb-actie-icon ${geselecteerdInvoegSectie.indeling === 'kolom' ? 'is-actief' : ''}`} aria-label={uk ? 'Розміщення колонкою' : 'Kolomindeling'} title={uk ? 'Колонка' : 'Kolom'} onClick={() => updateInvoegSectie(geselecteerdInvoegSectie.id, { indeling: 'kolom' })}><Rows3 size={13} /></button>
+                <button type='button' className={`sb-actie-icon ${geselecteerdInvoegSectie.indeling === 'rij' ? 'is-actief' : ''}`} aria-label={uk ? 'Розміщення рядком' : 'Rij-indeling'} title={uk ? 'Рядок' : 'Rij'} onClick={() => updateInvoegSectie(geselecteerdInvoegSectie.id, { indeling: 'rij' })}><Columns3 size={13} /></button>
+                <button type='button' className={`sb-actie-icon ${geselecteerdInvoegSectie.indeling === 'raster' ? 'is-actief' : ''}`} aria-label={uk ? 'Розміщення сіткою' : 'Rasterindeling'} title={uk ? 'Сітка' : 'Raster'} onClick={() => updateInvoegSectie(geselecteerdInvoegSectie.id, { indeling: 'raster', kolommen: geselecteerdInvoegSectie.kolommen ?? 3 })}><LayoutGrid size={13} /></button>
               </div>
               <label className='sb-actie-kleur' title={uk ? 'Тло секції' : 'Sectie-achtergrond'}>
                 <span>■</span>
@@ -1523,7 +1532,7 @@ export default function HostEditorOverlay({
                   onChange={(e) => updateInvoegSectie(geselecteerdInvoegSectie.id, { paddingY: Math.max(8, Math.min(220, Number(e.target.value) || 24)) })}
                 />
               </label>
-              <button type='button' className='sb-actie-icon' onClick={() => setGeselecteerdSectieId(null)}><X size={13} /></button>
+              <button type='button' className='sb-actie-icon' aria-label={uk ? 'Закрити властивості секції' : 'Sectie-eigenschappen sluiten'} title={uk ? 'Закрити властивості секції' : 'Sectie-eigenschappen sluiten'} onClick={() => setGeselecteerdSectieId(null)}><X size={13} /></button>
             </>
           )}
         </div>

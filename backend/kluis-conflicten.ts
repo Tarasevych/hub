@@ -121,7 +121,8 @@ type OpgebouwdVariant = {
 
 function evalueerFormaat(
   purpose: string,
-  plaintext: string
+  plaintext: string,
+  keyName = ''
 ): { formatError?: string; parsedIdentity?: string } {
   if (purpose === 'github-app') {
     const norm = plaintext.replace(/\r\n?/g, '\n').replace(/\\n/g, '\n');
@@ -159,6 +160,15 @@ function evalueerFormaat(
     return { formatError: 'GITHUB_APP_SLEUTEL_ONLEESBAAR' };
   }
   if (purpose === 'github-oauth') {
+    const trimmed = plaintext.trim();
+    if (/(?:^|[-_.])client[-_.]id$/i.test(keyName)) {
+      if (isGithubOauthClientId(trimmed)) return { parsedIdentity: `Client ID ${trimmed}` };
+      return { formatError: 'GITHUB_OAUTH_ONGELDIG' };
+    }
+    if (/(?:^|[-_.])client[-_.]secret$/i.test(keyName)) {
+      if (trimmed.length >= 16 && !/\s/.test(trimmed)) return {};
+      return { formatError: 'GITHUB_OAUTH_ONGELDIG' };
+    }
     const oauth = leesOauthApp(plaintext);
     if (oauth) {
       return { parsedIdentity: `Client ID ${oauth.clientId}` };
@@ -226,7 +236,7 @@ async function verzamelVarianten(
         ? createHmac('sha256', hmacKey).update(plaintext).digest('hex').slice(0, 8)
         : '';
 
-    const fmt = plaintext !== null ? evalueerFormaat(item.purpose, plaintext) : {};
+    const fmt = plaintext !== null ? evalueerFormaat(item.purpose, plaintext, item.keyName) : {};
     const status: ConflictVariantStatus = item.deprecated
       ? 'deprecated'
       : decryptError
@@ -315,6 +325,21 @@ export async function conflictOverzichtVoorEigenaar(
     ]);
     const { alleVarianten } = await verzamelVarianten(ownerUserId, items);
     const { clusters, summary } = clusterKluisVariants(alleVarianten, resMap);
+    const actieveOpenSleutels = new Set(
+      clusters.filter((c) => c.status === 'open' && c.hasConflict).map((c) => c.clusterKey),
+    );
+    const verouderdeOpenSleutels = [...resMap.values()]
+      .filter((r) => r.rawStatus === 'open' && !actieveOpenSleutels.has(r.clusterKey))
+      .map((r) => r.clusterKey);
+    if (verouderdeOpenSleutels.length > 0) {
+      await getPool('systeem')
+        .query(
+          `DELETE FROM app.kluis_conflicten
+            WHERE owner_user_id = $1 AND status = 'open' AND cluster_key = ANY($2::text[])`,
+          [ownerUserId, verouderdeOpenSleutels],
+        )
+        .catch(() => undefined);
+    }
     for (const c of clusters) {
       if (c.canonicalRecordId) {
         canonicalByPurpose.set(c.purpose, c.canonicalRecordId);
@@ -362,13 +387,30 @@ export function kluisConflictenRoutes(deps: {
         }
 
         const { alleVarianten } = await verzamelVarianten(auth.user.id, items, now);
-        const { clusters, summary } = clusterKluisVariants(alleVarianten, resMap, {
-          includeSingletons: body.includeSingletons === true,
+        const volledigOverzicht = clusterKluisVariants(alleVarianten, resMap, {
+          includeSingletons: true,
           nu: now,
         });
+        const actieveOpenSleutels = new Set(
+          volledigOverzicht.clusters.filter((c) => c.status === 'open' && c.hasConflict).map((c) => c.clusterKey),
+        );
+        const { clusters, summary } = body.includeSingletons === true
+          ? volledigOverzicht
+          : clusterKluisVariants(alleVarianten, resMap, { includeSingletons: false, nu: now });
 
         let anyNewlyOpened = false;
         const pool = getPool('systeem');
+
+        const verouderdeOpenSleutels = [...resMap.values()]
+          .filter((r) => r.rawStatus === 'open' && !actieveOpenSleutels.has(r.clusterKey))
+          .map((r) => r.clusterKey);
+        if (verouderdeOpenSleutels.length > 0) {
+          await pool.query(
+            `DELETE FROM app.kluis_conflicten
+              WHERE owner_user_id = $1 AND status = 'open' AND cluster_key = ANY($2::text[])`,
+            [auth.user.id, verouderdeOpenSleutels],
+          );
+        }
 
         for (const cluster of clusters) {
           if (cluster.status === 'open' && cluster.hasConflict && cluster.conflictKind) {

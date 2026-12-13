@@ -15,10 +15,10 @@
   line-height: 1.5;
 }
 .kr-ruimte *, .kr-venster *, .kr-ruimte, .kr-venster { box-sizing: border-box; min-width: 0; }
-.kr-ruimte :is(h2,h3,h4,p,dl,dt,dd,ul,ol), .kr-venster h2 { margin: 0; }
+.kr-ruimte :is(h1,h2,h3,h4,p,dl,dt,dd,ul,ol), .kr-venster h2 { margin: 0; }
 .kr-ruimte :is(ul,ol) { padding: 0; list-style: none; }
-.kr-ruimte :is(h2,h3,h4,strong,dd), .kr-ruimte p { overflow-wrap: anywhere; }
-.kr-ruimte h2 { font-size: clamp(1.65rem, 3.2vw, 2.45rem); letter-spacing: -.035em; line-height: 1.12; }
+.kr-ruimte :is(h1,h2,h3,h4,strong,dd), .kr-ruimte p { overflow-wrap: anywhere; }
+.kr-ruimte :is(h1,h2) { font-size: clamp(1.65rem, 3.2vw, 2.45rem); letter-spacing: -.035em; line-height: 1.12; }
 .kr-ruimte h3, .kr-venster h2 { font-size: 1.1rem; line-height: 1.4; }
 .kr-kop, .kr-kaderkop, .kr-acties, .kr-kaartkop, .kr-kansregel, .kr-momentkop, .kr-gegevens, .kr-venster footer {
   display: flex; align-items: center; flex-wrap: wrap; gap: .7rem;

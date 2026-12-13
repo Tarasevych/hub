@@ -460,7 +460,7 @@ export type TechSamenvatting = {
     node: string; uptimeS: number; load1: number; kernen: number; geheugenPct: number; geheugenTotaalMb: number; db: boolean; dbMs: number;
     /** GEHSTAND-001: echte bezetting en cache/swap; `geheugenPct` blijft de oude formule (vlag uit). */
     geheugenBezetPct?: number; geheugenBeschikbaarMb?: number; geheugenCacheMb?: number;
-    geheugenSwapTotaalMb?: number; geheugenSwapGebruiktMb?: number; geheugenBron?: 'meminfo' | 'os';
+    geheugenSwapTotaalMb?: number; geheugenSwapGebruiktMb?: number; geheugenBron?: 'meminfo' | 'os' | 'onbekend';
   };
   release: { versie: string | null; commit: string | null; commitStatus: string; samenvatting: string | null };
   uitrol: Array<{ id: string; versie: string; staat: string; stap: string; pct: number; gestart: string; geeindigd: string; uk: string; nl: string }>;

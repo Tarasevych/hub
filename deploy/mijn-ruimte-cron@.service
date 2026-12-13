@@ -32,8 +32,8 @@ ProtectKernelLogs=yes
 ProtectControlGroups=yes
 ProtectClock=yes
 ProtectHostname=yes
+# ProtectProc=invisible blijft aan; ProcSubset=pid weggelaten zodat server-geheugen /proc/meminfo (MemAvailable) kan lezen (R12).
 ProtectProc=invisible
-ProcSubset=pid
 RestrictNamespaces=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=no

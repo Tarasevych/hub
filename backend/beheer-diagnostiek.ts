@@ -189,12 +189,26 @@ const UITVOERDERS: Record<string, (b: Batch) => Promise<Res>> = {
     try { const r = await haal('https://api.github.com/', 5000); return r.status === 403 ? { stand: 'let-op', code: 'HTTP_403', detail: `HTTP 403 · ${r.ms} мс · ліміт GitHub` } : httpStand(r.status, r.ms); } catch (e) { return netFout(e); }
   },
   'verb-oauth': async () => {
-    let s: Res;
-    try {
-      const r = await haal(`https://${hostVan('mcp')}/.well-known/oauth-authorization-server/oauth2`, 5000);
-      s = httpStand(r.status, r.ms);
-      if (s.stand === 'ok' && r.status === 200) { const t = (await r.tekst()).slice(0, 8000); if (!/"issuer"/.test(t)) s = { stand: 'fout', code: 'GEEN_HTML', detail: 'Опис сервера авторизації без "issuer"' }; }
-    } catch (e) { s = netFout(e); }
+    const poging = async (): Promise<Res> => {
+      try {
+        const r = await haal(`https://${hostVan('mcp')}/.well-known/oauth-authorization-server/oauth2`, 5000);
+        let res = httpStand(r.status, r.ms);
+        if (res.stand === 'ok' && r.status === 200) {
+          const t = (await r.tekst()).slice(0, 8000);
+          if (!/"issuer"/.test(t)) res = { stand: 'fout', code: 'GEEN_HTML', detail: 'Опис сервера авторизації без "issuer"' };
+        }
+        return res;
+      } catch (e) {
+        return netFout(e);
+      }
+    };
+    let s = await poging();
+    // R23: één korte herhaling bij een eenmalige tunnelvertraging of verbindingspiek vóór slecht (let-op/fout).
+    if (s.stand !== 'ok') {
+      await new Promise((r) => setTimeout(r, 350));
+      const tweede = await poging();
+      if (tweede.stand === 'ok' || s.stand === 'fout') s = tweede;
+    }
     let n = -1;
     try { n = Number((await sys().query(`SELECT count(*) AS n FROM app.mcp_oauth_tokens WHERE revoked_at IS NULL AND refresh_expires_at > now()`)).rows[0]?.n); } catch { /* geen toegang → zonder aantal */ }
     return { ...s, detail: `${s.detail || ''}${n >= 0 ? ` · активних маркерів доступу: ${n}` : ''}`.replace(/^ · /, '') };
@@ -302,8 +316,20 @@ const UITVOERDERS: Record<string, (b: Batch) => Promise<Res>> = {
     return { ...schijfStand(vrij), detail: `Вільно ${vrij.toFixed(1)}% (${(Number(s.bavail) * Number(s.bsize) / 1e9).toFixed(1)} ГБ)` };
   },
   'server-geheugen': async () => {
-    let totaal = os.totalmem() / 1024, vrij = os.freemem() / 1024;
-    try { const t = await readFile('/proc/meminfo', 'utf8'); const a = meminfoWaarde(t, 'MemAvailable'), z = meminfoWaarde(t, 'MemTotal'); if (Number.isFinite(a) && Number.isFinite(z)) { vrij = a; totaal = z; } } catch { /* niet-Linux */ }
+    if (process.platform === 'linux') {
+      try {
+        const t = await readFile('/proc/meminfo', 'utf8');
+        const a = meminfoWaarde(t, 'MemAvailable'), z = meminfoWaarde(t, 'MemTotal');
+        if (!Number.isFinite(a) || !Number.isFinite(z) || z <= 0) {
+          return { stand: 'onbekend', code: 'GEEN_MEMINFO', detail: 'Джерело /proc/meminfo не містить MemAvailable/MemTotal' };
+        }
+        const pct = (a / Math.max(1, z)) * 100;
+        return { ...geheugenStand(pct), detail: `Доступно ${mb(a)} з ${mb(z)} ГБ (${pct.toFixed(0)}%)` };
+      } catch {
+        return { stand: 'onbekend', code: 'GEEN_MEMINFO', detail: 'Джерело /proc/meminfo недоступне у просторі імен служби' };
+      }
+    }
+    const totaal = os.totalmem() / 1024, vrij = os.freemem() / 1024;
     const pct = (vrij / Math.max(1, totaal)) * 100;
     return { ...geheugenStand(pct), detail: `Доступно ${mb(vrij)} з ${mb(totaal)} ГБ (${pct.toFixed(0)}%)` };
   },

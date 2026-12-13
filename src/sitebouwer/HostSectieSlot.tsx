@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Sparkles, Trash2 } from 'lucide-react';
 import WidgetZandbak from './WidgetZandbak';
-import type { HostInvoegSectie, HostSlotPlaats } from '../../shared/sitebouwer-host-model';
+import { HOST_SLOT_LABELS, type HostInvoegSectie, type HostSlotPlaats } from '../../shared/sitebouwer-host-model';
 import {
   sectieVoorApparaat,
   stijlVoorApparaat,
@@ -273,23 +273,23 @@ export default function HostSectieSlot({
               <div className='sb-sectie-kop' data-sb-host-ui='sectie-kop'>
                 <span>{s.naam}</span>
                 <div className='sb-sectie-kop-acties'>
-                  <button type='button' title={uk ? 'Додати елемент сюди' : 'Element toevoegen'} onClick={(e) => { e.stopPropagation(); onOpenToevoegenInSlot(plaats, s.id); }}>
+                  <button type='button' aria-label={uk ? 'Додати елемент сюди' : 'Element toevoegen'} title={uk ? 'Додати елемент сюди' : 'Element toevoegen'} onClick={(e) => { e.stopPropagation(); onOpenToevoegenInSlot(plaats, s.id); }}>
                     <Plus size={12} />
                   </button>
-                  <button type='button' title={uk ? 'Змінити через ШІ' : 'AI voor sectie'} onClick={(e) => { e.stopPropagation(); onOpenAiVoorSlot(plaats, s.id); }}>
+                  <button type='button' aria-label={uk ? 'Змінити через ШІ' : 'AI voor sectie'} title={uk ? 'Змінити через ШІ' : 'AI voor sectie'} onClick={(e) => { e.stopPropagation(); onOpenAiVoorSlot(plaats, s.id); }}>
                     <Sparkles size={12} />
                   </button>
                   {idx > 0 && (
-                    <button type='button' title={uk ? 'Вгору' : 'Omhoog'} onClick={(e) => { e.stopPropagation(); onVerplaatsSectie(s.id, -1); }}>
+                    <button type='button' aria-label={uk ? 'Перемістити розділ вгору' : 'Sectie omhoog'} title={uk ? 'Вгору' : 'Omhoog'} onClick={(e) => { e.stopPropagation(); onVerplaatsSectie(s.id, -1); }}>
                       <ArrowUp size={12} />
                     </button>
                   )}
                   {idx < opPlaats.length - 1 && (
-                    <button type='button' title={uk ? 'Вниз' : 'Omlaag'} onClick={(e) => { e.stopPropagation(); onVerplaatsSectie(s.id, 1); }}>
+                    <button type='button' aria-label={uk ? 'Перемістити розділ вниз' : 'Sectie omlaag'} title={uk ? 'Вниз' : 'Omlaag'} onClick={(e) => { e.stopPropagation(); onVerplaatsSectie(s.id, 1); }}>
                       <ArrowDown size={12} />
                     </button>
                   )}
-                  <button type='button' title={uk ? 'Видалити розділ' : 'Sectie verwijderen'} onClick={(e) => { e.stopPropagation(); onVerwijderSectie(s.id); }}>
+                  <button type='button' aria-label={uk ? 'Видалити розділ' : 'Sectie verwijderen'} title={uk ? 'Видалити розділ' : 'Sectie verwijderen'} onClick={(e) => { e.stopPropagation(); onVerwijderSectie(s.id); }}>
                     <Trash2 size={12} />
                   </button>
                 </div>
@@ -311,7 +311,7 @@ export default function HostSectieSlot({
       {bewerkModus && opPlaats.length === 0 && (
         <div className='sb-host-slot-leeg' data-sb-host-ui='slot-leeg'>
           <button type='button' className='sb-invoeg-knop' onClick={() => onOpenToevoegenInSlot(plaats)}>
-            <Plus size={13} /> {uk ? `Додати секцію (${plaats})` : `Sectie toevoegen (${plaats})`}
+            <Plus size={13} /> {uk ? `Додати секцію (${HOST_SLOT_LABELS[plaats]?.[taal] ?? plaats})` : `Sectie toevoegen (${HOST_SLOT_LABELS[plaats]?.[taal] ?? plaats})`}
           </button>
           <button type='button' className='sb-invoeg-knop' onClick={() => onOpenAiVoorSlot(plaats)}>
             <Sparkles size={13} /> {uk ? 'Згенерувати через ШІ' : 'Met AI maken'}

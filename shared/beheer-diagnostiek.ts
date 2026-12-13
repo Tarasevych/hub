@@ -353,6 +353,7 @@ const CODES: Record<string, CodeUitleg> = {
   GEHEUGEN_BIJNA_OP: { reden: ['Пам’ять майже вичерпана (менше 4%).', 'Het geheugen is bijna op (minder dan 4%).'] },
   LOAD_HOOG: { reden: ['Навантаження вище, ніж кількість ядер.', 'De belasting is hoger dan het aantal kernen.'] },
   LOAD_ZEER_HOOG: { reden: ['Навантаження більш ніж утричі перевищує кількість ядер.', 'De belasting is meer dan drie keer het aantal kernen.'] },
+  GEEN_MEMINFO: { reden: ['Джерело /proc/meminfo недоступне у просторі імен служби.', 'Bron /proc/meminfo is niet toegankelijk in de naamruimte van de dienst.'], extra: ['Перевірте, що в конфігурації служби немає ProcSubset=pid поруч із ProtectProc=invisible.', 'Controleer dat de dienstunit geen ProcSubset=pid naast ProtectProc=invisible zet.'] },
   LAG_HOOG: { reden: ['Цикл подій Node затримується понад 200 мс.', 'De Node-eventloop loopt meer dan 200 ms achter.'] },
   DB_KLOK_WIJKT_AF: { reden: ['Годинник сервера та бази розходяться.', 'De klok van server en database wijkt af.'] },
   DB_TRAAG: { reden: ['База відповідає повільно (понад 200 мс на простий запит).', 'De database antwoordt traag (meer dan 200 ms op een eenvoudige query).'] },

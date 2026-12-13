@@ -106,8 +106,8 @@ function DiagnoseVenster({ sluit }: { sluit: () => void }) {
                     </section>
                   ))}
                 </div>
-                <label className='diag-veld'><span>{uk ? 'Що саме не працює? (необов’язково, до 500 символів)' : 'Wat werkt er precies niet? (optioneel, tot 500 tekens)'}</span>
-                  <textarea value={beschrijving} onChange={(e) => setBeschrijving(e.target.value)} maxLength={500} rows={3} data-diag-beschrijving='1' /></label>
+                <label className='diag-veld' htmlFor='diag-beschrijving'><span>{uk ? 'Що саме не працює? (необов’язково, до 500 символів)' : 'Wat werkt er precies niet? (optioneel, tot 500 tekens)'}</span>
+                  <textarea id='diag-beschrijving' name='diag_beschrijving' value={beschrijving} onChange={(e) => setBeschrijving(e.target.value)} maxLength={500} rows={3} data-diag-beschrijving='1' /></label>
                 {toon && verslag ? (
                   <div className='diag-voorbeeld' data-diag-voorbeeld='1'>
                     <p><b>{uk ? 'Що буде надіслано адміністратору:' : 'Wat naar de beheerder gaat:'}</b> {uk ? 'результати перевірок (коди й час), назва браузера, ваш опис і ваш обліковий запис. Без вмісту, паролів чи адрес.' : 'uitslagen (codes en tijden), browsernaam, uw beschrijving en uw account. Geen inhoud, wachtwoorden of adressen.'}</p>

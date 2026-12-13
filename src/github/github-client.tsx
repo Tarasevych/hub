@@ -4,7 +4,16 @@ import { AlertTriangle, CheckCircle2, Loader2, MessageSquarePlus, X } from 'luci
 import { api, ApiError } from '../platform/client';
 import { ecosystemTabContext } from '../tab-context';
 import { GITHUB_OAUTH_FOUTEN } from '../../shared/github-koppeling';
-import { ontleedDiffPatch, type DiffRegel, type GithubInlineReactie } from '../../shared/github-werkruimte';
+import {
+  ghWerkstroomEventLabel,
+  ghWerkstroomNaam,
+  ghWerkstroomStaatLabel,
+  ghWerkstroomUitkomstLabel,
+  ontleedDiffPatch,
+  type DiffRegel,
+  type GithubInlineReactie,
+} from '../../shared/github-werkruimte';
+export { ghWerkstroomEventLabel, ghWerkstroomNaam, ghWerkstroomStaatLabel, ghWerkstroomUitkomstLabel };
 import { ruimteFeitenUit, ruimteGeslotenUit, type RuimteFeiten, type RuimteGesloten } from '../../shared/ruimte-weergave';
 import { useIsMaquette } from '../thema/useThema';
 import './github-brontekst-maquette.css';
@@ -653,7 +662,7 @@ export function DiffWeergave({
                   <tr className="gh-diff-inline-rij">
                     <td colSpan={4}>
                       <div className="gh-diff-inline-kaart gh-form">
-                        <textarea
+                        <textarea name="gh_githubcl_conceptTekst_1"
                           rows={2}
                           value={conceptTekst}
                           onChange={(e) => setConceptTekst(e.target.value)}

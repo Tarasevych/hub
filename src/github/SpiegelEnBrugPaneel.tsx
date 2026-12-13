@@ -278,7 +278,7 @@ export default function SpiegelEnBrugPaneel({
             </div>
 
             <label className="gh-radio gh-mq-optie-kaart">
-              <input
+              <input name="gh_spiegele_input1_1"
                 type="checkbox"
                 checked={Boolean(huidigSpiegel?.bordSync)}
                 disabled={Boolean(bezigActie)}
@@ -291,7 +291,7 @@ export default function SpiegelEnBrugPaneel({
             </label>
 
             <label className="gh-radio gh-mq-optie-kaart">
-              <input
+              <input name="gh_spiegele_input2_2"
                 type="checkbox"
                 checked={Boolean(huidigSpiegel?.aiContextSync)}
                 disabled={Boolean(bezigActie)}
@@ -332,7 +332,7 @@ export default function SpiegelEnBrugPaneel({
             <div className="gh-form">
               <label className="gh-veld-inline">
                 <span>{tr('Пристрій:', 'Apparaat:')}</span>
-                <select value={apparaatId} onChange={(e) => setApparaatId(e.target.value)}>
+                <select name="gh_spiegele_apparaatId_3" value={apparaatId} onChange={(e) => setApparaatId(e.target.value)}>
                   <option value="">{tr('— Оберіть підключений пристрій —', '— Kies een verbonden apparaat —')}</option>
                   {apparaten.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -342,7 +342,7 @@ export default function SpiegelEnBrugPaneel({
                 </select>
               </label>
 
-              <input
+              <input name="gh_spiegele_lokaalPad_4"
                 className="gh-mq-mono-veld"
                 value={lokaalPad}
                 onChange={(e) => setLokaalPad(e.target.value)}
@@ -354,7 +354,7 @@ export default function SpiegelEnBrugPaneel({
 
               <label className="gh-veld-inline">
                 <span><GitBranch size={14} /> {tr('Робоча гілка:', 'Werktak:')}</span>
-                <input className="gh-mq-mono-veld" value={actieTak} onChange={(e) => setActieTak(e.target.value)} style={{ maxWidth: 200 }} />
+                <input name="gh_spiegele_actieTak_5" className="gh-mq-mono-veld" value={actieTak} onChange={(e) => setActieTak(e.target.value)} style={{ maxWidth: 200 }} />
               </label>
 
               <div className="gh-actions">

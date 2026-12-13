@@ -45,10 +45,15 @@ export async function serverControles(): Promise<Uitslag[]> {
       return open ? { stand: 'fout', code: `OPEN_${open}` } : { stand: 'ok' };
     }),
     metTijd('mcp-deur', async () => {
-      const url = process.env.MCP_DEUR_URL;
-      if (!url) return { stand: 'onbekend', code: 'NIET_INGESTELD' };
-      const r = await fetch(`${url.replace(/\/$/, '')}/health`, { signal: AbortSignal.timeout(2500) });
-      return r.ok ? { stand: 'ok' } : { stand: 'fout', code: `HTTP_${r.status}` };
+      const ingesteld = (process.env.MCP_DEUR_URL || '').trim();
+      const url = ingesteld || 'http://127.0.0.1:8091';
+      try {
+        const r = await fetch(`${url.replace(/\/$/, '')}/health`, { signal: AbortSignal.timeout(2500) });
+        return r.ok ? { stand: 'ok' } : { stand: 'fout', code: `HTTP_${r.status}` };
+      } catch (e) {
+        if (!ingesteld) return { stand: 'onbekend', code: 'NIET_INGESTELD' };
+        throw e;
+      }
     }),
     metTijd('mail-onderhoud', async () => {
       const r = (await sys().query(`SELECT data FROM app.records WHERE tbl = 'cron_status_mail_maintenance_v1' ORDER BY COALESCE((data->>'updatedAt')::numeric, (data->>'lastRunAt')::numeric, 0) DESC LIMIT 1`)).rows[0]?.data;

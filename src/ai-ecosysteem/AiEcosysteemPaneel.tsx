@@ -144,9 +144,11 @@ export function AiWerkruimteEcosysteemBalk({
       </p>
 
       <div className='aie-grid-2'>
-        <label className='aie-veld'>
+        <label htmlFor='aie-werkruimte-kiezer' className='aie-veld'>
           <span>{tr('Ізольований робочий простір агента', 'Geïsoleerde agent-werkruimte')}</span>
           <select
+            id='aie-werkruimte-kiezer'
+            name='aieWerkruimte'
             value={actieveWerkruimteId}
             onChange={(e) => onWerkruimteId(e.target.value)}
             data-aie-kies-werkruimte='1'
@@ -178,14 +180,16 @@ export function AiWerkruimteEcosysteemBalk({
         <div className='aie-veld aie-mq-context-strook' data-aie-context-keuze='1'>
           <span>{tr('Прикріпити спільний контекст між завданнями', 'Gedeelde werkcontext tussen taken meesturen')}</span>
           <div className='aie-keuzerij'>
-            {data.contextItems.slice(0, 10).map((c) => (
-              <label key={c.sleutel} className='aie-vink'>
+            {data.contextItems.slice(0, 10).map((c, idx) => (
+              <label key={c.sleutel} htmlFor={`aie-ctx-vink-${idx}`} className='aie-vink'>
                 <input
+                  id={`aie-ctx-vink-${idx}`}
+                  name={`aieContext_${c.sleutel}`}
                   type='checkbox'
                   checked={gekozenContextSleutels.includes(c.sleutel)}
                   onChange={() => wisselSleutel(c.sleutel)}
                 />
-                <span>{c.titel} <code>({c.sleutel})</code></span>
+                <span>{c.titel}</span>
               </label>
             ))}
           </div>
@@ -554,12 +558,12 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
                 <div className='aie-grid-2'>
                   <label className='aie-veld'>
                     <span>{tr('Назва ізольованого простору', 'Naam van de geïsoleerde werkruimte')}</span>
-                    <input type='text' required maxLength={120} value={wkNaam} onChange={(e) => setWkNaam(e.target.value)}
+                    <input name='aie_wkNaam_1' type='text' required maxLength={120} value={wkNaam} onChange={(e) => setWkNaam(e.target.value)}
                       placeholder={tr('Наприклад: Розробка мого модуля (Codex + Claude)', 'Bijv.: Ontwikkeling van mijn module (Codex + Claude)')} />
                   </label>
                   <label className='aie-veld'>
                     <span>{tr('Призначення та межі роботи', 'Doel en werkgrenzen')}</span>
-                    <input type='text' maxLength={1000} value={wkBeschrijving} onChange={(e) => setWkBeschrijving(e.target.value)}
+                    <input name='aie_wkBeschrijving_2' type='text' maxLength={1000} value={wkBeschrijving} onChange={(e) => setWkBeschrijving(e.target.value)}
                       placeholder={tr('Лише код і завдання без доступу до особистих листів', 'Alleen code en taken zonder toegang tot persoonlijke post')} />
                   </label>
                 </div>
@@ -568,28 +572,28 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
                   <div className='aie-omgeving-vak aie-mq-omgeving-kaart' data-aie-omgeving='pc' data-aie-actief={wkPcAan ? '1' : '0'}>
                     <b><Cpu size={15} aria-hidden='true' /> {tr('1. Локальний комп’ютер (agent.mjs)', '1. Lokale computer (agent.mjs)')}</b>
                     <label className='aie-vink'>
-                      <input type='checkbox' checked={wkPcAan} onChange={(e) => setWkPcAan(e.target.checked)} />
+                      <input name='aie_wkPcAan_3' type='checkbox' checked={wkPcAan} onChange={(e) => setWkPcAan(e.target.checked)} />
                       <span>{tr('Дозволити доступ до комп’ютера', 'Toegang tot computer toestaan')}</span>
                     </label>
                     <label className='aie-vink'>
-                      <input type='checkbox' checked={wkPcSchrijven} disabled={!wkPcAan} onChange={(e) => setWkPcSchrijven(e.target.checked)} />
+                      <input name='aie_wkPcSchrijven_4' type='checkbox' checked={wkPcSchrijven} disabled={!wkPcAan} onChange={(e) => setWkPcSchrijven(e.target.checked)} />
                       <span>{tr('Дозволити запис і команди (з підтвердженням)', 'Schrijven en opdrachten toestaan (met bevestiging)')}</span>
                     </label>
                     <label className='aie-veld'>
                       <span>{tr('Дозволені теки (через кому)', 'Toegestane mappen (kommagescheiden)')}</span>
-                      <input type='text' disabled={!wkPcAan} value={wkPcMappen} onChange={(e) => setWkPcMappen(e.target.value)} placeholder='~/projecten, ~/documenten' />
+                      <input name='aie_wkPcMappen_5' type='text' disabled={!wkPcAan} value={wkPcMappen} onChange={(e) => setWkPcMappen(e.target.value)} placeholder='~/projecten, ~/documenten' />
                     </label>
                   </div>
 
                   <div className='aie-omgeving-vak aie-mq-omgeving-kaart' data-aie-omgeving='browser' data-aie-actief={wkBrowserAan ? '1' : '0'}>
                     <b><Globe size={15} aria-hidden='true' /> {tr('2. Оглядач (розширення)', '2. Browser (extensie)')}</b>
                     <label className='aie-vink'>
-                      <input type='checkbox' checked={wkBrowserAan} onChange={(e) => setWkBrowserAan(e.target.checked)} />
+                      <input name='aie_wkBrowserAan_6' type='checkbox' checked={wkBrowserAan} onChange={(e) => setWkBrowserAan(e.target.checked)} />
                       <span>{tr('Дозволити роботу в оглядачі', 'Werken in de browser toestaan')}</span>
                     </label>
                     <label className='aie-veld'>
                       <span>{tr('Дозволені домени (через кому)', 'Toegestane domeinen (kommagescheiden)')}</span>
-                      <input type='text' disabled={!wkBrowserAan} value={wkBrowserDomeinen} onChange={(e) => setWkBrowserDomeinen(e.target.value)} placeholder='*.tarasevych.com, github.com' />
+                      <input name='aie_wkBrowserDomeinen_7' type='text' disabled={!wkBrowserAan} value={wkBrowserDomeinen} onChange={(e) => setWkBrowserDomeinen(e.target.value)} placeholder='*.tarasevych.com, github.com' />
                     </label>
                   </div>
 
@@ -598,11 +602,11 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
                     {data.ruimte === 'technisch' ? (
                       <>
                         <label className='aie-vink'>
-                          <input type='checkbox' checked={wkServerAan} onChange={(e) => setWkServerAan(e.target.checked)} />
+                          <input name='aie_wkServerAan_8' type='checkbox' checked={wkServerAan} onChange={(e) => setWkServerAan(e.target.checked)} />
                           <span>{tr('Дозволити технічний доступ до сервера', 'Technische servertoegang toestaan')}</span>
                         </label>
                         <label className='aie-vink'>
-                          <input type='checkbox' checked={wkServerAlleenLezen} disabled={!wkServerAan} onChange={(e) => setWkServerAlleenLezen(e.target.checked)} />
+                          <input name='aie_wkServerAlleenLezen_9' type='checkbox' checked={wkServerAlleenLezen} disabled={!wkServerAan} onChange={(e) => setWkServerAlleenLezen(e.target.checked)} />
                           <span>{tr('Лише читання стану та журналів', 'Alleen status en logboeken lezen')}</span>
                         </label>
                       </>
@@ -619,7 +623,7 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
                   <div className='aie-keuzerij'>
                     {BRON_LABELS.filter((b) => !b.alleenPrive || data.ruimte === 'prive').map((b) => (
                       <label key={b.sleutel} className='aie-vink'>
-                        <input
+                        <input name='aie_input10_10'
                           type='checkbox'
                           checked={wkBronnen[b.sleutel]}
                           onChange={(e) => setWkBronnen({ ...wkBronnen, [b.sleutel]: e.target.checked })}
@@ -635,7 +639,7 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
                   <div className='aie-keuzerij'>
                     {zichtbareV2Agenten().map((a) => (
                       <label key={a.slug} className='aie-vink aie-mq-agent-vink'>
-                        <input
+                        <input name='aie_input11_11'
                           type='checkbox'
                           checked={wkAgenten.includes(a.slug)}
                           onChange={(e) => setWkAgenten(e.target.checked ? [...wkAgenten, a.slug] : wkAgenten.filter((x) => x !== a.slug))}
@@ -714,16 +718,16 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
                 <div className='aie-grid-3'>
                   <label className='aie-veld'>
                     <span>{tr('Ключ контексту', 'Contextsleutel')}</span>
-                    <input type='text' maxLength={80} value={ctxSleutel} onChange={(e) => setCtxSleutel(e.target.value)} placeholder='project-architectuur' />
+                    <input name='aie_ctxSleutel_12' type='text' maxLength={80} value={ctxSleutel} onChange={(e) => setCtxSleutel(e.target.value)} placeholder='project-architectuur' />
                   </label>
                   <label className='aie-veld'>
                     <span>{tr('Заголовок', 'Titel')}</span>
-                    <input type='text' required maxLength={160} value={ctxTitel} onChange={(e) => setCtxTitel(e.target.value)}
+                    <input name='aie_ctxTitel_13' type='text' required maxLength={160} value={ctxTitel} onChange={(e) => setCtxTitel(e.target.value)}
                       placeholder={tr('Поточні домовленості та цілі завдання', 'Huidige afspraken en taakdoelen')} />
                   </label>
                   <label className='aie-veld'>
                     <span>{tr('Служба-джерело', 'Brondienst')}</span>
-                    <select value={ctxDienst} onChange={(e) => setCtxDienst(e.target.value)}>
+                    <select name="aie_ctxDienst_14" value={ctxDienst} onChange={(e) => setCtxDienst(e.target.value)}>
                       {DIENST_KEUZES.map((d) => <option key={d.id} value={d.id}>{tr(d.uk, d.nl)}</option>)}
                     </select>
                   </label>
@@ -732,7 +736,7 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
                 {data.werkruimtes.length > 0 ? (
                   <label className='aie-veld'>
                     <span>{tr('Прив’язати до ізольованого простору агента (необов’язково)', 'Koppelen aan geïsoleerde agent-werkruimte (optioneel)')}</span>
-                    <select value={ctxWerkruimteId} onChange={(e) => setCtxWerkruimteId(e.target.value)}>
+                    <select name="aie_ctxWerkruimteId_15" value={ctxWerkruimteId} onChange={(e) => setCtxWerkruimteId(e.target.value)}>
                       <option value=''>{tr('Доступно в усьому поточному просторі користувача', 'Beschikbaar in de hele huidige gebruikersruimte')}</option>
                       {data.werkruimtes.map((w) => <option key={w.id} value={w.id}>{w.naam}</option>)}
                     </select>
@@ -741,7 +745,7 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
 
                 <label className='aie-veld'>
                   <span>{tr('Зміст контексту (без паролів і таємних ключів)', 'Contextinhoud (zonder wachtwoorden of geheime sleutels)')}</span>
-                  <textarea required maxLength={16000} value={ctxInhoud} onChange={(e) => setCtxInhoud(e.target.value)}
+                  <textarea name='aie_ctxInhoud_16' required maxLength={16000} value={ctxInhoud} onChange={(e) => setCtxInhoud(e.target.value)}
                     placeholder={tr('Опишіть важливі висновки, шляхи до файлів, листи чи рішення, які мають пам’ятати інші завдання й агенти…', 'Beschrijf belangrijke bevindingen, bestandspaden, berichten of besluiten die volgende taken en agenten moeten onthouden…')} />
                 </label>
 
@@ -781,20 +785,20 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
                 <div className='aie-grid-3 aie-mq-route-grid'>
                   <label className='aie-veld'>
                     <span>{tr('Від кого', 'Van wie')}</span>
-                    <select value={ovVan} onChange={(e) => setOvVan(e.target.value)}>
+                    <select name="aie_ovVan_17" value={ovVan} onChange={(e) => setOvVan(e.target.value)}>
                       <option value='gebruiker'>{tr('Від мене (користувача)', 'Van mij (gebruiker)')}</option>
                       {zichtbareV2Agenten().map((a) => <option key={a.slug} value={a.slug}>{a.naam}</option>)}
                     </select>
                   </label>
                   <label className='aie-veld'>
                     <span>{tr('Цільовий агент ШІ', 'Doel-AI-agent')}</span>
-                    <select value={ovNaar} onChange={(e) => setOvNaar(e.target.value)}>
+                    <select name="aie_ovNaar_18" value={ovNaar} onChange={(e) => setOvNaar(e.target.value)}>
                       {zichtbareV2Agenten().map((a) => <option key={a.slug} value={a.slug}>{a.naam}</option>)}
                     </select>
                   </label>
                   <label className='aie-veld'>
                     <span>{tr('Цільова служба', 'Doeldienst')}</span>
-                    <select value={ovDienst} onChange={(e) => setOvDienst(e.target.value)}>
+                    <select name="aie_ovDienst_19" value={ovDienst} onChange={(e) => setOvDienst(e.target.value)}>
                       {DIENST_KEUZES.map((d) => <option key={d.id} value={d.id}>{tr(d.uk, d.nl)}</option>)}
                     </select>
                   </label>
@@ -806,7 +810,7 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
                     <div className='aie-keuzerij'>
                       {data.contextItems.map((c) => (
                         <label key={c.sleutel} className='aie-vink'>
-                          <input
+                          <input name='aie_input20_20'
                             type='checkbox'
                             checked={ovSleutels.includes(c.sleutel)}
                             onChange={(e) => setOvSleutels(e.target.checked ? [...ovSleutels, c.sleutel] : ovSleutels.filter((x) => x !== c.sleutel))}
@@ -820,7 +824,7 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
 
                 <label className='aie-veld'>
                   <span>{tr('Розпорядження для наступного агента', 'Opdracht voor de volgende agent')}</span>
-                  <textarea required maxLength={8000} value={ovOpdracht} onChange={(e) => setOvOpdracht(e.target.value)}
+                  <textarea name='aie_ovOpdracht_21' required maxLength={8000} value={ovOpdracht} onChange={(e) => setOvOpdracht(e.target.value)}
                     placeholder={tr('Наприклад: Перевір зміни в гілці на основі збереженого контексту архітектури та підготуй одиничні випробування…', 'Bijv.: Controleer de wijzigingen in de tak op basis van de bewaarde architectuurcontext en bereid eenheidstests voor…')} />
                 </label>
 
@@ -907,16 +911,16 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
                 <div className='aie-grid-3'>
                   <label className='aie-veld'>
                     <span>{tr('Назва розширення', 'Naam van de uitbreiding')}</span>
-                    <input type='text' required maxLength={120} value={uitNaam} onChange={(e) => setUitNaam(e.target.value)}
+                    <input name='aie_uitNaam_22' type='text' required maxLength={120} value={uitNaam} onChange={(e) => setUitNaam(e.target.value)}
                       placeholder={tr('Наприклад: Зведення пошти й завдань на день', 'Bijv.: Dagoverzicht van e-mail en taken')} />
                   </label>
                   <label className='aie-veld'>
                     <span>{tr('Короткий код (латиницею)', 'Korte code (Latijns)')}</span>
-                    <input type='text' maxLength={64} value={uitSlug} onChange={(e) => setUitSlug(e.target.value)} placeholder='dagoverzicht-brug' />
+                    <input name='aie_uitSlug_23' type='text' maxLength={64} value={uitSlug} onChange={(e) => setUitSlug(e.target.value)} placeholder='dagoverzicht-brug' />
                   </label>
                   <label className='aie-veld'>
                     <span>{tr('Інструмент-розробник', 'Ontwikkel-agent')}</span>
-                    <select value={uitAgent} onChange={(e) => setUitAgent(e.target.value)}>
+                    <select name="aie_uitAgent_24" value={uitAgent} onChange={(e) => setUitAgent(e.target.value)}>
                       <option value='codex'>OpenAI Codex</option>
                       <option value='claude'>Anthropic Claude</option>
                       <option value='antigravity'>Antigravity</option>
@@ -928,7 +932,7 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
 
                 <label className='aie-veld'>
                   <span>{tr('Вид інтеграції', 'Soort integratie')}</span>
-                  <select value={uitSoort} onChange={(e) => setUitSoort(e.target.value as UitbreidingSoort)}>
+                  <select name="aie_uitSoort_25" value={uitSoort} onChange={(e) => setUitSoort(e.target.value as UitbreidingSoort)}>
                     {(Object.keys(SOORT_LABELS) as UitbreidingSoort[]).map((s) => (
                       <option key={s} value={s}>{tr(SOORT_LABELS[s].uk, SOORT_LABELS[s].nl)}</option>
                     ))}
@@ -940,7 +944,7 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
                   <div className='aie-keuzerij'>
                     {(['pc', 'browser', ...(data.ruimte === 'technisch' ? (['server'] as const) : [])] as AgentOmgevingId[]).map((omg) => (
                       <label key={omg} className='aie-vink'>
-                        <input
+                        <input name='aie_input26_26'
                           type='checkbox'
                           checked={uitOmgevingen.includes(omg)}
                           onChange={(e) => setUitOmgevingen(e.target.checked ? [...uitOmgevingen, omg] : uitOmgevingen.filter((x) => x !== omg))}
@@ -956,7 +960,7 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
                   <div className='aie-keuzerij'>
                     {DIENST_KEUZES.map((d) => (
                       <label key={d.id} className='aie-vink'>
-                        <input
+                        <input name='aie_input27_27'
                           type='checkbox'
                           checked={uitDiensten.includes(d.id)}
                           onChange={(e) => setUitDiensten(e.target.checked ? [...uitDiensten, d.id] : uitDiensten.filter((x) => x !== d.id))}
@@ -969,19 +973,19 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
 
                 <label className='aie-veld'>
                   <span>{tr('Опис можливості', 'Beschrijving van de mogelijkheid')}</span>
-                  <input type='text' maxLength={1500} value={uitBeschrijving} onChange={(e) => setUitBeschrijving(e.target.value)}
+                  <input name='aie_uitBeschrijving_28' type='text' maxLength={1500} value={uitBeschrijving} onChange={(e) => setUitBeschrijving(e.target.value)}
                     placeholder={tr('Що саме додає або поєднує це розширення у вашому просторі', 'Wat deze uitbreiding toevoegt of verbindt in uw ruimte')} />
                 </label>
 
                 <label className='aie-veld'>
                   <span>{tr('Готовий запит для швидкого запуску в чаті ШІ (необов’язково)', 'Startvraag voor snelle uitvoering in de AI-chat (optioneel)')}</span>
-                  <input type='text' maxLength={2000} value={uitStartVraag} onChange={(e) => setUitStartVraag(e.target.value)}
+                  <input name='aie_uitStartVraag_29' type='text' maxLength={2000} value={uitStartVraag} onChange={(e) => setUitStartVraag(e.target.value)}
                     placeholder={tr('Перевір мої відкриті завдання на дошці, нові листи й останні зміни у сховищі коду та склади план дій', 'Controleer mijn open taken op het bord, nieuwe berichten en recente wijzigingen in de code-opslagplaats en maak een actieplan')} />
                 </label>
 
                 <label className='aie-veld'>
                   <span>{tr('Правила та інструкція виконання (необов’язково)', 'Regels en uitvoeringsinstructie (optioneel)')}</span>
-                  <textarea maxLength={4000} value={uitInstructie} onChange={(e) => setUitInstructie(e.target.value)}
+                  <textarea name='aie_uitInstructie_30' maxLength={4000} value={uitInstructie} onChange={(e) => setUitInstructie(e.target.value)}
                     placeholder={tr('Покрокові правила взаємодії зі службами у вашому просторі…', 'Stapsgewijze regels voor samenwerking met diensten in uw ruimte…')} />
                 </label>
 
@@ -1048,16 +1052,16 @@ export default function AiEcosysteemPaneel({ modus, tr, band, hubUrl }: PaneelPr
               <div className='aie-grid-3'>
                 <label className='aie-veld'>
                   <span>{tr('Ваш власний домен', 'Uw eigen domein')}</span>
-                  <input type='text' value={zhDomein} onChange={(e) => setZhDomein(e.target.value)} />
+                  <input name='aie_zhDomein_31' type='text' value={zhDomein} onChange={(e) => setZhDomein(e.target.value)} />
                 </label>
                 <label className='aie-veld'>
                   <span>{tr('Локальний порт служби', 'Lokale dienstpoort')}</span>
-                  <input type='number' min={1024} max={65535} value={zhPoort} onChange={(e) => setZhPoort(Number(e.target.value) || 8787)} />
+                  <input name='aie_zhPoort_32' type='number' min={1024} max={65535} value={zhPoort} onChange={(e) => setZhPoort(Number(e.target.value) || 8787)} />
                 </label>
                 <div className='aie-veld'>
                   <span>{tr('Локальні відкриті моделі', 'Lokale open modellen')}</span>
                   <label className='aie-vink'>
-                    <input type='checkbox' checked={zhLokaalModel} onChange={(e) => setZhLokaalModel(e.target.checked)} />
+                    <input name='aie_zhLokaalModel_33' type='checkbox' checked={zhLokaalModel} onChange={(e) => setZhLokaalModel(e.target.checked)} />
                     <span>{tr('Додати середовище локальних моделей', 'Omgeving voor lokale modellen opnemen')}</span>
                   </label>
                 </div>

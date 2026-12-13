@@ -223,6 +223,27 @@ const normSlug = (v: unknown): string =>
     .replace(/^-+|-+$/g, '');
 
 /**
+ * Виділяє структурну підроль у межах одного призначення (R25):
+ * окремі поля OAuth/Entra (`client-id`, `tenant`, `aanmeld-*-client-secret`) або окремі підсистеми Telegram
+ * (`peper`, `webhook-geheim`, `aanmeld-bot`, `uitrol-bot`) не є дублікатами одного й того самого ключа.
+ */
+function subRolUitSleutel(doel: string, rawKey: string, rawUsedBy: string): string {
+  if (!rawKey && !rawUsedBy) return '';
+  if (/(?:^|[-_.])client[-_.]id$/.test(rawKey)) return ':client-id';
+  if (/(?:^|[-_.])tenant(?:[-_.]id)?$/.test(rawKey)) return ':tenant';
+  if (/(?:^|[-_.])client[-_.]secret$/.test(rawKey) && (rawKey.startsWith('aanmeld-') || rawUsedBy.startsWith('aanmeld-'))) {
+    return ':aanmeld-client-secret';
+  }
+  if (doel === 'telegram') {
+    if (/(?:^|[-_.])peper$/.test(rawKey)) return ':peper';
+    if (/(?:^|[-_.])webhook(?:[-_.](?:geheim|secret))?$/.test(rawKey)) return ':webhook-geheim';
+    if (rawKey.includes('aanmeld') || rawUsedBy.includes('aanmeld')) return ':aanmeld-bot';
+    if (rawKey.includes('uitrol') || rawUsedBy.includes('uitrol')) return ':uitrol-bot';
+  }
+  return '';
+}
+
+/**
  * Повертає канонічний ключ кластера для групування дублікатів (наприклад, `github-app` + `github-app-sleutel` -> `purpose:github-app`).
  */
 export function normaliseerClusterSleutel(input: {
@@ -237,12 +258,13 @@ export function normaliseerClusterSleutel(input: {
 
   if (rawPurpose && rawPurpose !== 'other') {
     const mapped = ALIAS_NAAR_DOEL[rawPurpose] || rawPurpose;
-    return `purpose:${mapped}`;
+    return `purpose:${mapped}${subRolUitSleutel(mapped, rawKey, rawUsedBy)}`;
   }
 
   for (const cand of [rawKeyUnderscore, rawKey, rawUsedBy]) {
     if (cand && ALIAS_NAAR_DOEL[cand]) {
-      return `purpose:${ALIAS_NAAR_DOEL[cand]}`;
+      const mapped = ALIAS_NAAR_DOEL[cand];
+      return `purpose:${mapped}${subRolUitSleutel(mapped, rawKey, rawUsedBy)}`;
     }
   }
 
@@ -252,7 +274,7 @@ export function normaliseerClusterSleutel(input: {
 }
 
 function clusterPurpose(clusterKey: string, variants: readonly ConflictVariant[]): string {
-  if (clusterKey.startsWith('purpose:')) return clusterKey.slice('purpose:'.length);
+  if (clusterKey.startsWith('purpose:')) return clusterKey.slice('purpose:'.length).split(':')[0] || 'other';
   const nietOther = variants.find((v) => v.purpose && v.purpose !== 'other');
   return nietOther?.purpose || 'other';
 }

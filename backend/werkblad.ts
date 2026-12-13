@@ -97,11 +97,11 @@ export async function werkbladWissen(lade: Lade): Promise<boolean> {
 }
 
 
-/** GEHSTAND-001: oude `geheugenPct` blijft (os.freemem); nieuwe velden uit /proc/meminfo als dat er is. */
+/** GEHSTAND-001 + R12: op Linux nooit stil terugvallen op os.freemem() als MemAvailable; bij ontbrekend /proc/meminfo bron='onbekend'. */
 async function serverGeheugenVelden() {
   let tekst = '';
   try { tekst = await readFile('/proc/meminfo', 'utf8'); } catch { /* niet-Linux of geen toegang */ }
-  return veldenVoorTech(tekst ? cijfersUitMeminfo(tekst) : null, totalmem(), freemem());
+  return veldenVoorTech(tekst ? cijfersUitMeminfo(tekst) : null, totalmem(), freemem(), process.platform === 'linux');
 }
 
 // ---------------------------------------------------------------- technische samenvatting (drie widgets van de technische lade)

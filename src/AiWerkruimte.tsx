@@ -32,6 +32,8 @@ type Props = {
   eigenaar: boolean;
   /** «Ключа ще немає»: de bestaande lege staat met de juiste volgende stap per rol (eigenaar → kluis, anders → hub). */
   geenSleutel: ReactNode;
+  /** Вбудований варіант картки ключа з рівнем <h2>, коли на сторінці вже виведено головний заголовок <h1> (R20). */
+  geenSleutelIngebed?: ReactNode;
   /** Band «напрямок сервісу» die boven elk ai.*-scherm staat. */
   band: ReactNode;
 };
@@ -72,7 +74,7 @@ function MiddelRij({ m, tr }: { m: Middel; tr: Tr }) {
   );
 }
 
-export default function AiWerkruimte({ tr, eigenaar, geenSleutel, band }: Props) {
+export default function AiWerkruimte({ tr, eigenaar, geenSleutel, geenSleutelIngebed, band }: Props) {
   const [laden, setLaden] = useState<Laden>({ fase: 'laden' });
   const [weergave, setWeergave] = useState<'werk' | 'middelen'>('werk');
   const [invoer, setInvoer] = useState('');
@@ -156,8 +158,8 @@ export default function AiWerkruimte({ tr, eigenaar, geenSleutel, band }: Props)
       `Dit is uw eigen AI-assistent op deze server: u vraagt het hier en hij werkt met wat u hem hebt opengezet. Nu beschikbaar: ${stand.aantalTools} hulpmiddelen; model: ${stand.model}. Niets op dit scherm is verzonnen — alles komt uit uw account.`,
     )
     : tr(
-      'Це ваш власний ШІ-помічник на цьому сервері. Щоб він почав відповідати, не вистачає одного кроку — він описаний нижче.',
-      'Dit is uw eigen AI-assistent op deze server. Er ontbreekt één stap voordat hij antwoordt — die staat hieronder.',
+      'Це ваш власний ШІ-помічник на цьому сервері. Щоб він почав відповідати, підключіть ключ моделі у блоці розблокування нижче.',
+      'Dit is uw eigen AI-assistent op deze server. Koppel een modelsleutel in het ontgrendelingsblok hieronder zodat hij kan antwoorden.',
     );
 
   // Punt 6: niets aangesloten → de bestaande lege staat met de juiste volgende stap per rol, en niets anders beweren.
@@ -179,7 +181,7 @@ export default function AiWerkruimte({ tr, eigenaar, geenSleutel, band }: Props)
     );
   }
 
-  const blokkadeUitleg = stand.blokkade === 'geen-sleutel' ? geenSleutel
+  const blokkadeUitleg = stand.blokkade === 'geen-sleutel' ? (geenSleutelIngebed ?? geenSleutel)
     : stand.blokkade === 'geen-model' ? (
       <p className='aiw-fout' role='status'>{tr(
         'Власник сервера не налаштував модель (CHAT_MODEL), тому відповідати нема чим. Чат з’явиться, щойно модель буде задана.',
@@ -202,6 +204,8 @@ export default function AiWerkruimte({ tr, eigenaar, geenSleutel, band }: Props)
 
         {weergave === 'werk' ? (
           <>
+            {!stand.kanChatten ? blokkadeUitleg : null}
+
             <AiWerkruimteEcosysteemBalk
               tr={tr}
               actieveWerkruimteId={actieveWerkruimteId}
@@ -216,7 +220,7 @@ export default function AiWerkruimte({ tr, eigenaar, geenSleutel, band }: Props)
               <h2>{tr('З чого почати', 'Waarmee u begint')}</h2>
               <p>{stand.kanChatten
                 ? tr('Натисніть запит — він з’явиться у полі, і ви зможете його змінити перед надсиланням.', 'Druk op een vraag — die komt in het veld en u kunt hem nog aanpassen voor u verstuurt.')
-                : tr('Готові запити стануть активними, щойно чат зможе відповідати.', 'De kant-en-klare vragen worden actief zodra de chat kan antwoorden.')}</p>
+                : tr('Готові запити стануть активними одразу після підключення ключа моделі у блоці розблокування вище.', 'De kant-en-klare vragen worden direct actief zodra u hierboven een modelsleutel koppelt.')}</p>
               <div className='aiw-vragen'>
                 {VRAAG_GROEPEN.map((groep) => {
                   const rij = vragen.filter((v) => v.vraag.groep === groep.id);
@@ -231,7 +235,9 @@ export default function AiWerkruimte({ tr, eigenaar, geenSleutel, band }: Props)
                           </button>
                         ) : (
                           <button key={vraag.id} type='button' className='aiw-vraag-uit' data-aiw-vraag-uit={vraag.id} disabled aria-disabled='true'
-                            title={tr('Для цього запиту ще немає інструмента в цьому чаті', 'Voor deze vraag heeft deze chat nog geen hulpmiddel')}>
+                            title={stand.kanChatten
+                              ? tr('Для цього запиту ще немає інструмента в цьому чаті', 'Voor deze vraag heeft deze chat nog geen hulpmiddel')
+                              : tr('Підключіть ключ моделі вище, щоб запускати готові запити', 'Koppel hierboven een modelsleutel om vragen te starten')}>
                             {tr(vraag.tekst[0], vraag.tekst[1])}
                           </button>
                         )))}
@@ -240,8 +246,8 @@ export default function AiWerkruimte({ tr, eigenaar, geenSleutel, band }: Props)
                   );
                 })}
               </div>
-              {vragen.every((v) => !v.beschikbaar)
-                ? <p className='aiw-nog-niet'>{tr('Поки жоден готовий запит не працює. Наступний крок — на вкладці «Усі інструменти».', 'Nog geen enkele kant-en-klare vraag werkt. De volgende stap staat op het tabblad «Alle hulpmiddelen».')}</p>
+              {stand.kanChatten && vragen.every((v) => !v.beschikbaar)
+                ? <p className='aiw-nog-niet'>{tr('Поки жоден готовий запит не має потрібного інструмента. Підключити їх можна на вкладці «Усі інструменти».', 'Nog geen enkele kant-en-klare vraag heeft het benodigde hulpmiddel. U koppelt ze op het tabblad «Alle hulpmiddelen».')}</p>
                 : null}
             </article>
 
@@ -251,7 +257,7 @@ export default function AiWerkruimte({ tr, eigenaar, geenSleutel, band }: Props)
               stand={stand}
               invoer={invoer}
               onInvoer={setInvoer}
-              blokkadeUitleg={blokkadeUitleg}
+              blokkadeUitleg={null}
               werkruimteId={actieveWerkruimteId}
               contextSleutels={gekozenContextSleutels}
               metGeheugen={metGeheugen}

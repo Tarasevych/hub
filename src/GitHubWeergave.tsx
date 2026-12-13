@@ -36,6 +36,7 @@ import { useIsMaquette } from './thema/useThema';
 import { GhDialoog, GhMelding, ghFoutTekst, ghPost } from './github/github-client';
 import EenklikKoppelPaneel from './github/EenklikKoppelPaneel';
 import CodeEnBewerkerPaneel from './github/CodeEnBewerkerPaneel';
+import { ghWerkstroomEventLabel, ghWerkstroomNaam, ghWerkstroomUitkomstLabel } from './github/github-client';
 import ZakenEnSamenvoegingenPaneel, { type ZakenContextMelding } from './github/ZakenEnSamenvoegingenPaneel';
 import { SkeletBlok } from './platform/SkeletBlok';
 import { LegeStaatKaart } from './platform/LegeStaatKaart';
@@ -171,7 +172,7 @@ function RepoDetail({ repo, tr, onNavigeer }: { repo: string; tr: Tr; onNavigeer
     </div>}
     <div className="gh-tabs" role="tablist" data-no-edge-swipe>{([['issues', tr('Задачі', 'Vraagstukken'), CircleDot], ['pulls', tr('Запити на злиття', 'Samenvoegingen'), GitPullRequest], ['commits', tr('Фіксації змін', 'Vastleggingen'), GitCommit], ['actions', tr('Перевірки й конвеєри', 'Werkstromen'), PlayCircle]] as const).map(([id, label, Icon]) =>
       <button key={id} role="tab" aria-selected={sub === id} className={sub === id ? 'is-on' : ''} onClick={() => setSub(id)}><Icon size={14} />{label}</button>)}
-      {(sub === 'issues' || sub === 'pulls') && <select aria-label={tr('Стан', 'Status')} value={state} onChange={(e) => setState(e.target.value as 'open' | 'closed')}><option value="open">{tr('Відкриті', 'Open')}</option><option value="closed">{tr('Закриті', 'Gesloten')}</option></select>}
+      {(sub === 'issues' || sub === 'pulls') && <select name='gh_state_1' aria-label={tr('Стан', 'Status')} value={state} onChange={(e) => setState(e.target.value as 'open' | 'closed')}><option value="open">{tr('Відкриті', 'Open')}</option><option value="closed">{tr('Закриті', 'Gesloten')}</option></select>}
       {sub === 'issues' && <button className="gh-btn gh-primary" onClick={() => setComposer((v) => !v)}><Plus size={14} />{tr('Нова задача', 'Nieuw vraagstuk')}</button>}</div>
     {composer && sub === 'issues' && <IssueComposer repo={repo} tr={tr} onDone={() => { setComposer(false); list.reload(); }} />}
     {list.error ? <Notice kind="error">{list.error}</Notice> : list.loading ? <Busy tr={tr} /> : sub === 'commits' ? (
@@ -180,7 +181,7 @@ function RepoDetail({ repo, tr, onNavigeer }: { repo: string; tr: Tr; onNavigeer
       <><p className="gh-sub">{list.data?.summary ? tr(`Усього запусків: ${list.data.summary.total}; серед останніх збійних: ${list.data.summary.failing}`, `Totaal runs: ${list.data.summary.total}; recent mislukt: ${list.data.summary.failing}`) : ''}</p>
         <ul className="gh-list">{(list.data?.runs ?? []).map((r: any) => <li key={r.id}><a href={r.url} target="_blank" rel="noopener noreferrer" className="gh-item">
           {r.conclusion === 'success' ? <CheckCircle2 size={16} className="gh-ok" /> : r.conclusion === 'failure' ? <XCircle size={16} className="gh-bad" /> : <PlayCircle size={16} className="gh-muted" />}
-          <span className="gh-item-main"><strong>{r.name}</strong><span className="gh-sub">{r.branch} · {r.event} · {String(r.sha || '').slice(0, 7)} · {r.conclusion || r.status} · {ago(r.updatedAt, tr)}</span></span></a></li>)}</ul></>
+          <span className="gh-item-main"><strong>{ghWerkstroomNaam(r.name, tr)}</strong><span className="gh-sub">{r.branch} · {ghWerkstroomEventLabel(r.event, tr)} · {String(r.sha || '').slice(0, 7)} · {ghWerkstroomUitkomstLabel(r.conclusion || r.status, tr)} · {ago(r.updatedAt, tr)}</span></span></a></li>)}</ul></>
     ) : <><ItemList items={list.data?.items ?? []} tr={tr} /></>}
   </section>;
 }
@@ -193,8 +194,8 @@ function IssueComposer({ repo, tr, onDone }: { repo: string; tr: Tr; onDone: () 
     try { const made = await call('issue/create', { repo, title, body }); emitCanonicalNotice({ text: tr(`Issue створено в ${repo}`, `Issue aangemaakt in ${repo}`), kind: 'success', source: 'github', retain: true, link: made?.url ? { href: String(made.url), label: tr('Відкрити на GitHub', 'Openen op GitHub') } : undefined }); onDone(); } catch (e) { setErr(errorText(e, tr)); } finally { setBusy(false); }
   };
   return <form className="gh-form" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-    <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tr('Заголовок', 'Titel')} maxLength={250} aria-label={tr('Заголовок', 'Titel')} />
-    <textarea data-concept='github-issue' value={body} onChange={(e) => setBody(e.target.value)} placeholder={tr('Опис (необов’язково)', 'Beschrijving (optioneel)')} rows={4} aria-label={tr('Опис', 'Beschrijving')} />
+    <input name='gh_title_2' value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tr('Заголовок', 'Titel')} maxLength={250} aria-label={tr('Заголовок', 'Titel')} />
+    <textarea name='gh_body_3' data-concept='github-issue' value={body} onChange={(e) => setBody(e.target.value)} placeholder={tr('Опис (необов’язково)', 'Beschrijving (optioneel)')} rows={4} aria-label={tr('Опис', 'Beschrijving')} />
     {err && <Notice kind="error">{err}</Notice>}
     <button className="gh-btn gh-primary" disabled={busy || title.trim().length < 3}>{busy ? <Loader2 size={14} className="gh-spin" /> : <MessageSquarePlus size={14} />}{tr('Створити issue', 'Issue aanmaken')}</button>
   </form>;
@@ -212,7 +213,7 @@ function KopieerRij({ label, waarde, uitleg, tr }: { label: string; waarde: stri
   return <div className='gh-veld'>
     <label>{label}</label>
     <div className='gh-veld-rij'>
-      <input value={waarde} readOnly spellCheck={false} autoComplete='off' onFocus={(e) => e.currentTarget.select()} aria-label={label} />
+      <input name='gh_waarde_4' value={waarde} readOnly spellCheck={false} autoComplete='off' onFocus={(e) => e.currentTarget.select()} aria-label={label} />
       <button type='button' className='gh-btn' onClick={kopieer} disabled={!waarde}>{gekopieerd ? <Check size={14} /> : <Copy size={14} />}{gekopieerd ? tr('Скопійовано', 'Gekopieerd') : tr('Копіювати', 'Kopiëren')}</button>
     </div>
     {uitleg ? <p className='gh-sub'>{uitleg}</p> : null}
@@ -747,7 +748,7 @@ function AccountProfielenEnRechtenKaart({
             </div>
           ) : null}
           <div className="gh-veld-rij">
-            <input
+            <input name="gh_handmatigRepo_5"
               value={handmatigRepo}
               onChange={(e) => setHandmatigRepo(e.target.value)}
               placeholder="eigenaar/opslagplaats"
@@ -1016,9 +1017,9 @@ function RepoWerkbalk({
   return <section id="gh-werk-balk" className="gh-card gh-repo-balk" aria-label={tr('Активне сховище', 'Actieve opslagplaats')} data-gh-dialoog-open={nieuwOpen || instelOpen || deelnemersOpen ? '1' : undefined}>
     <div className="gh-werkbalk">
       <div className="gh-werkbalk-groep">
-        <label className="gh-select-wikkel" aria-label={tr('Активне сховище', 'Actieve opslagplaats')}>
+        <label htmlFor="gh-actieve-repo-kiezer" className="gh-select-wikkel">
           <FolderGit2 size={15} />
-          <select value={actieveRepo} onChange={(e) => onKiesRepo(e.target.value)} disabled={repos.length === 0}>
+          <select id="gh-actieve-repo-kiezer" name="ghActieveRepo" aria-label={tr('Активне сховище', 'Actieve opslagplaats')} value={actieveRepo} onChange={(e) => onKiesRepo(e.target.value)} disabled={repos.length === 0}>
             {repos.length === 0 ? <option value="">{tr('Немає сховищ', 'Geen opslagplaatsen')}</option> : null}
             {repos.map((r) => <option key={r.fullName} value={r.fullName}>{r.fullName}{r.private ? ' · 🔒' : ''}</option>)}
           </select>
@@ -1066,22 +1067,22 @@ function RepoWerkbalk({
         <input id="gh-nieuw-repo-omschr" value={nieuwOmschrijving} onChange={(e) => setNieuwOmschrijving(e.target.value)} placeholder={tr('Призначення сховища', 'Doel van de opslagplaats')} />
         <div className="gh-keuze-rij">
           <label className="gh-radio">
-            <input type="radio" checked={nieuwPrive} onChange={() => setNieuwPrive(true)} />
+            <input name="gh_nieuwPrive_6" type="radio" checked={nieuwPrive} onChange={() => setNieuwPrive(true)} />
             <span>{tr('Приватне (лише у вашому ізольованому просторі)', 'Besloten (alleen zichtbaar voor u)')}</span>
           </label>
           <label className="gh-radio">
-            <input type="radio" checked={!nieuwPrive} onChange={() => setNieuwPrive(false)} />
+            <input name="gh_input7_7" type="radio" checked={!nieuwPrive} onChange={() => setNieuwPrive(false)} />
             <span>{tr('Публічне (відкрите всім)', 'Openbaar (voor iedereen leesbaar)')}</span>
           </label>
         </div>
         <label className="gh-radio">
-          <input type="checkbox" checked={nieuwInit} onChange={(e) => setNieuwInit(e.target.checked)} />
+          <input name="gh_nieuwInit_8" type="checkbox" checked={nieuwInit} onChange={(e) => setNieuwInit(e.target.checked)} />
           <span>{tr('Одразу додати початковий файл README.md', 'Direct een startbestand README.md aanmaken')}</span>
         </label>
         <div className="gh-werkbalk">
           <label className="gh-veld-inline">
             <span>.gitignore:</span>
-            <select value={nieuwGitignore} onChange={(e) => setNieuwGitignore(e.target.value)}>
+            <select name="gh_nieuwGitignore_9" value={nieuwGitignore} onChange={(e) => setNieuwGitignore(e.target.value)}>
               <option value="">{tr('Без шаблону', 'Geen sjabloon')}</option>
               <option value="Node">Node</option>
               <option value="Python">Python</option>
@@ -1091,7 +1092,7 @@ function RepoWerkbalk({
           </label>
           <label className="gh-veld-inline">
             <span>{tr('Ліцензія:', 'Licentie:')}</span>
-            <select value={nieuwLicentie} onChange={(e) => setNieuwLicentie(e.target.value)}>
+            <select name="gh_nieuwLicentie_10" value={nieuwLicentie} onChange={(e) => setNieuwLicentie(e.target.value)}>
               <option value="">{tr('Без ліцензії', 'Geen licentie')}</option>
               <option value="mit">MIT</option>
               <option value="apache-2.0">Apache 2.0</option>
@@ -1121,7 +1122,7 @@ function RepoWerkbalk({
         <label className="gh-sub" htmlFor="gh-instel-topics">{tr('Теми сховища (через кому):', 'Onderwerpen (gescheiden door komma):')}</label>
         <input id="gh-instel-topics" value={instelOnderwerpen} onChange={(e) => setInstelOnderwerpen(e.target.value)} placeholder="mijn-ruimte, zelfhostend" spellCheck={false} />
         <label className="gh-radio">
-          <input type="checkbox" checked={instelArchief} onChange={(e) => setInstelArchief(e.target.checked)} />
+          <input name="gh_instelArchief_11" type="checkbox" checked={instelArchief} onChange={(e) => setInstelArchief(e.target.checked)} />
           <span>{tr('Перевести сховище в архівний режим (лише для читання)', 'Opslagplaats archiveren (alleen-lezen)')}</span>
         </label>
         <div className="gh-actions">
@@ -1980,10 +1981,10 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
     {status.rate && <span className="gh-sub gh-rate" title={tr('Залишок запитів до GitHub API', 'Resterende GitHub API-aanvragen')}>API: {status.rate.remaining}</span>}</header>;
 
   const repoList = <>
-    <label className="gh-search"><Search size={14} /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr('Фільтр репозиторіїв…', 'Repositories filteren…')} aria-label={tr('Фільтр репозиторіїв', 'Repositories filteren')} /></label>
+    <label className="gh-search"><Search size={14} /><input name='gh_query_12' value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr('Фільтр репозиторіїв…', 'Repositories filteren…')} aria-label={tr('Фільтр репозиторіїв', 'Repositories filteren')} /></label>
     {tab === 'repositories' ? (
       <div className="gh-repo-filterbalk">
-        <select value={repoSoortFilter} onChange={(e) => setRepoSoortFilter(e.target.value as typeof repoSoortFilter)} aria-label={tr('Тип сховища', 'Soort opslagplaats')}>
+        <select name='gh_repoSoortFilter_13' value={repoSoortFilter} onChange={(e) => setRepoSoortFilter(e.target.value as typeof repoSoortFilter)} aria-label={tr('Тип сховища', 'Soort opslagplaats')}>
           <option value="alle">{tr('Усі типи', 'Alle typen')}</option>
           <option value="prive">{tr('Лише приватні', 'Alleen besloten')}</option>
           <option value="openbaar">{tr('Лише публічні', 'Alleen openbaar')}</option>
@@ -1992,12 +1993,12 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
           <option value="archief">{tr('Архівні', 'Gearchiveerd')}</option>
         </select>
         {beschikbareTalen.length > 0 ? (
-          <select value={repoTaalFilter} onChange={(e) => setRepoTaalFilter(e.target.value)} aria-label={tr('Мова програмування', 'Programmeertaal')}>
+          <select name='gh_repoTaalFilter_14' value={repoTaalFilter} onChange={(e) => setRepoTaalFilter(e.target.value)} aria-label={tr('Мова програмування', 'Programmeertaal')}>
             <option value="">{tr('Усі мови', 'Alle talen')}</option>
             {beschikbareTalen.map((l) => <option key={l} value={l}>{l}</option>)}
           </select>
         ) : null}
-        <select value={repoSorteer} onChange={(e) => setRepoSorteer(e.target.value as typeof repoSorteer)} aria-label={tr('Сортування сховищ', 'Sortering van opslagplaatsen')}>
+        <select name='gh_repoSorteer_15' value={repoSorteer} onChange={(e) => setRepoSorteer(e.target.value as typeof repoSorteer)} aria-label={tr('Сортування сховищ', 'Sortering van opslagplaatsen')}>
           <option value="pushed">{tr('За останньою активністю', 'Op laatste activiteit')}</option>
           <option value="full_name">{tr('За назвою (А → Я)', 'Op naam (A → Z)')}</option>
           <option value="stars">{tr('За кількістю зірок', 'Op aantal sterren')}</option>
@@ -2548,7 +2549,7 @@ function ProjectsCard({ id, selectedRepo, tr }: { id?: string; selectedRepo?: st
                   </div>
 
                   <div className="gh-veld-rij" style={{ marginTop: 10 }}>
-                    <input
+                    <input name="gh_toevoegRepo_16"
                       value={toevoegRepo}
                       onChange={(e) => setToevoegRepo(e.target.value)}
                       placeholder="eigenaar/opslagplaats"
@@ -2556,7 +2557,7 @@ function ProjectsCard({ id, selectedRepo, tr }: { id?: string; selectedRepo?: st
                       spellCheck={false}
                       style={{ maxWidth: 240 }}
                     />
-                    <input
+                    <input name="gh_toevoegNr_17"
                       type="number"
                       min={1}
                       value={toevoegNr}
@@ -2598,7 +2599,7 @@ function ProjectsCard({ id, selectedRepo, tr }: { id?: string; selectedRepo?: st
                                       {it.assignees.length > 0 ? ` · @${it.assignees.join(', @')}` : ''}
                                     </span>
                                     {statusVeld && statusVeld.options.length > 0 ? (
-                                      <select
+                                      <select name='gh_select18_18'
                                         value={it.statusOptionId || ''}
                                         disabled={actieBezig}
                                         onChange={(e) => void wijzigItemStatus(it.id, e.target.value)}
@@ -2641,7 +2642,7 @@ function ProjectsCard({ id, selectedRepo, tr }: { id?: string; selectedRepo?: st
                               <td><code>{it.repo || '—'}</code></td>
                               <td>
                                 {statusVeld && statusVeld.options.length > 0 ? (
-                                  <select
+                                  <select name='gh_select19_19'
                                     value={it.statusOptionId || ''}
                                     disabled={actieBezig}
                                     onChange={(e) => void wijzigItemStatus(it.id, e.target.value)}
@@ -2659,7 +2660,7 @@ function ProjectsCard({ id, selectedRepo, tr }: { id?: string; selectedRepo?: st
                               <td>{[it.prioriteit, it.iteratie].filter(Boolean).join(' · ') || '—'}</td>
                               <td>
                                 {datumVeld ? (
-                                  <input
+                                  <input name="gh_input20_20"
                                     type="date"
                                     value={it.vervaldatum || ''}
                                     disabled={actieBezig}
@@ -2699,8 +2700,8 @@ function SearchCard({ id, tr, onPick }: { id?: string; tr: Tr; onPick: (full: st
   const run = async () => { setState({ loading: true, error: '', data: null }); try { setState({ loading: false, error: '', data: await call('search', { q, type }) }); } catch (e) { setState({ loading: false, error: errorText(e, tr), data: null }); } };
   return <section id={id} className="gh-card"><h3>{tr('Пошук у GitHub', 'Zoeken op GitHub')}</h3>
     <form className="gh-searchbar" onSubmit={(e) => { e.preventDefault(); void run(); }}>
-      <label className="gh-search"><Search size={14} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Що шукаємо?', 'Wat zoeken we?')} aria-label={tr('Пошук', 'Zoeken')} /></label>
-      <select value={type} onChange={(e) => setType(e.target.value as typeof type)} aria-label={tr('Тип', 'Type')}><option value="repositories">{tr('Репозиторії', 'Repositories')}</option><option value="issues">{tr('Задачі та злиття', 'Vraagstukken en PR')}</option><option value="code">{tr('Код', 'Code')}</option></select>
+      <label className="gh-search"><Search size={14} /><input name='gh_q_21' value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Що шукаємо?', 'Wat zoeken we?')} aria-label={tr('Пошук', 'Zoeken')} /></label>
+      <select name='gh_type_22' value={type} onChange={(e) => setType(e.target.value as typeof type)} aria-label={tr('Тип', 'Type')}><option value="repositories">{tr('Репозиторії', 'Repositories')}</option><option value="issues">{tr('Задачі та злиття', 'Vraagstukken en PR')}</option><option value="code">{tr('Код', 'Code')}</option></select>
       <button className="gh-btn gh-primary" disabled={q.trim().length < 2 || state.loading}>{state.loading ? <Loader2 size={14} className="gh-spin" /> : <Search size={14} />}{tr('Шукати', 'Zoeken')}</button></form>
     {state.error ? <Notice kind="error">{state.error}</Notice> : state.data && <>
       <p className="gh-sub">{tr(`Знайдено: ${state.data.total}`, `Gevonden: ${state.data.total}`)}</p>

@@ -119,7 +119,7 @@ function isLokaalVoorvertoning(req: http.IncomingMessage, host: string): boolean
 const APP_CSP = [
   "default-src 'self'", "base-uri 'none'", "object-src 'none'", 'frame-src blob:', "form-action 'self'",
   "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self'", "style-src-elem 'self'", "style-src-attr 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.googleusercontent.com", "font-src 'self' data:", "connect-src 'self'",
+  "img-src 'self' data: blob: https://*.googleusercontent.com https://avatars.githubusercontent.com", "font-src 'self' data:", "connect-src 'self'",
   "worker-src 'self' blob:", "manifest-src 'self'", "media-src 'self' blob: data:", "frame-ancestors 'none'",
   'upgrade-insecure-requests',
 ].join('; ');

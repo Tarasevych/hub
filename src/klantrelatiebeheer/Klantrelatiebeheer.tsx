@@ -199,12 +199,12 @@ export default function Klantrelatiebeheer({ lang, tab, naarTab, tabContext, sou
   const leegKlant = <Leeg>{t('Додайте першого клієнта, щоб відкрити його картку.', 'Voeg de eerste klant toe om een dossier te openen.')}</Leeg>;
   if (!dienstAan) {
     return <div className="kr-ruimte" lang={lang}>
-      <header className="kr-kop"><div><div className="kr-plaats"><BookUser size={16} aria-hidden="true"/>{t('Клієнтські взаємини', 'Klantrelatiebeheer')}</div><h2>{naam}</h2></div></header>
+      <header className="kr-kop"><div><div className="kr-plaats"><BookUser size={16} aria-hidden="true"/>{t('Клієнтські взаємини', 'Klantrelatiebeheer')}</div><h1>{naam}</h1></div></header>
       <Leeg>{t('Середовище клієнтських взаємин наразі вимкнене в перемикачах можливостей.', 'Klantrelatiebeheer staat momenteel uit in de functieschakelaars.')}</Leeg>
     </div>;
   }
   return <div className="kr-ruimte" lang={lang}>
-    <header className="kr-kop"><div><div className="kr-plaats"><BookUser size={16} aria-hidden="true"/>{t('Клієнтські взаємини', 'Klantrelatiebeheer')}</div><h2>{naam}</h2>
+    <header className="kr-kop"><div><div className="kr-plaats"><BookUser size={16} aria-hidden="true"/>{t('Клієнтські взаємини', 'Klantrelatiebeheer')}</div><h1>{naam}</h1>
       {pagina === 'overzicht' && <p className="kr-vandaag"><CalendarDays size={15} aria-hidden="true"/>{new Intl.DateTimeFormat(land(lang), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</p>}
     </div><div className="kr-acties"><button className="kr-rond" type="button" title={t('Оновити дані', 'Gegevens vernieuwen')} aria-label={t('Оновити дані', 'Gegevens vernieuwen')}
       disabled={leest || bezig} onClick={() => void laad()}><RefreshCw size={18}/></button>

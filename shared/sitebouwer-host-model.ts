@@ -18,7 +18,7 @@ export const HOST_OMGEVING_HOOFD = 'hoofd' as const;
 export type HostSlotPlaats = 'boven-held' | 'onder-held' | 'boven-inhoud' | 'onder-inhoud' | 'voet';
 
 export const HOST_SLOT_LABELS: Record<HostSlotPlaats, { uk: string; nl: string }> = {
-  'boven-held': { uk: 'Над головною шапкою (Hero)', nl: 'Boven de heldensectie' },
+  'boven-held': { uk: 'Над головною шапкою', nl: 'Boven de heldensectie' },
   'onder-held': { uk: 'Одразу під шапкою', nl: 'Direct onder de heldensectie' },
   'boven-inhoud': { uk: 'Над основним вмістом сторінки', nl: 'Boven de pagina-inhoud' },
   'onder-inhoud': { uk: 'Під основним вмістом сторінки', nl: 'Onder de pagina-inhoud' },

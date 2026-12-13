@@ -741,6 +741,8 @@ export default function AgentenCentraalSysteem({
               <div style={{ position: 'relative', flex: '1 1 240px', display: 'flex', alignItems: 'center' }}>
                 <Search size={15} aria-hidden='true' style={{ position: 'absolute', left: 12, color: 'var(--muted)', pointerEvents: 'none' }} />
                 <input
+                  id='acs-zoek-agent'
+                  name='zoekAgent'
                   type='search'
                   className='acs-veld acs-veld-zoek'
                   style={{ paddingLeft: 34, width: '100%' }}

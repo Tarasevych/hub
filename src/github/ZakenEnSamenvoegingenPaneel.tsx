@@ -19,7 +19,8 @@ import type {
   GithubZaakDetail,
 } from '../../shared/github-werkruimte';
 import {
-  DiffWeergave, GhBezig, GhDialoog, GhMelding, ghFoutTekst, ghGeleden, ghPost, useGhVraag,
+  DiffWeergave, GhBezig, GhDialoog, GhMelding, ghFoutTekst, ghGeleden, ghPost,
+  ghWerkstroomNaam, ghWerkstroomUitkomstLabel, useGhVraag,
   type GhZaakRij, type Tr,
 } from './github-client';
 import './github-werkstroom-maquette.css';
@@ -367,7 +368,7 @@ function ZakenOnderdeel({
 
           <label className="gh-search">
             <Search size={14} />
-            <input
+            <input name='gh_zakenens_zoekTekst_1'
               value={zoekTekst}
               onChange={(e) => setZoekTekst(e.target.value)}
               placeholder={tr('Пошук серед задач…', 'Zoeken in vraagstukken…')}
@@ -376,7 +377,7 @@ function ZakenOnderdeel({
           </label>
 
           {alleEtiketten.length > 0 ? (
-            <select value={labelFilter} onChange={(e) => setLabelFilter(e.target.value)} aria-label={tr('Фільтр за міткою', 'Filter op etiket')}>
+            <select name='gh_zakenens_labelFilter_2' value={labelFilter} onChange={(e) => setLabelFilter(e.target.value)} aria-label={tr('Фільтр за міткою', 'Filter op etiket')}>
               <option value="">{tr('Усі мітки', 'Alle etiketten')}</option>
               {alleEtiketten.map((l) => (
                 <option key={l.name} value={l.name}>{l.name}</option>
@@ -385,7 +386,7 @@ function ZakenOnderdeel({
           ) : null}
 
           {alleMijlpalen.length > 0 ? (
-            <select value={mijlpaalFilter} onChange={(e) => setMijlpaalFilter(e.target.value)} aria-label={tr('Фільтр за етапом', 'Filter op mijlpaal')}>
+            <select name='gh_zakenens_mijlpaalFilter_3' value={mijlpaalFilter} onChange={(e) => setMijlpaalFilter(e.target.value)} aria-label={tr('Фільтр за етапом', 'Filter op mijlpaal')}>
               <option value="">{tr('Усі етапи', 'Alle mijlpalen')}</option>
               {alleMijlpalen.map((m) => (
                 <option key={m.number} value={String(m.number)}>{m.title}</option>
@@ -394,7 +395,7 @@ function ZakenOnderdeel({
           ) : null}
 
           {alleDeelnemers.length > 0 ? (
-            <select value={uitvoerderFilter} onChange={(e) => setUitvoerderFilter(e.target.value)} aria-label={tr('Фільтр за виконавцем', 'Filter op uitvoerder')}>
+            <select name='gh_zakenens_uitvoerderFilter_4' value={uitvoerderFilter} onChange={(e) => setUitvoerderFilter(e.target.value)} aria-label={tr('Фільтр за виконавцем', 'Filter op uitvoerder')}>
               <option value="">{tr('Усі виконавці', 'Alle uitvoerders')}</option>
               {alleDeelnemers.map((d) => (
                 <option key={d.login} value={d.login}>@{d.login}</option>
@@ -478,7 +479,7 @@ function ZakenOnderdeel({
                       </span>
                       <span className="gh-item-main">
                         <span className="gh-mq-rij-boven">
-                          <span className="gh-mq-nr">#{item.number}</span>
+                          <span className="gh-mq-nr">#{item.number}</span>{' '}
                           <strong>{item.title}</strong>
                         </span>
                         <span className="gh-sub">
@@ -609,12 +610,12 @@ function ZakenOnderdeel({
 
               {bewerkOpen ? (
                 <div className="gh-form gh-subkaart">
-                  <input
+                  <input name='gh_zakenens_bewerkTitel_5'
                     value={bewerkTitel}
                     onChange={(e) => setBewerkTitel(e.target.value)}
                     aria-label={tr('Заголовок задачі', 'Titel van vraagstuk')}
                   />
-                  <textarea
+                  <textarea name='gh_zakenens_bewerkLijf_6'
                     rows={6}
                     value={bewerkLijf}
                     onChange={(e) => setBewerkLijf(e.target.value)}
@@ -749,7 +750,7 @@ function ZakenOnderdeel({
                 )}
 
                 <div className="gh-form gh-mq-reactie-formulier">
-                  <textarea
+                  <textarea name='gh_zakenens_reactieTekst_7'
                     rows={3}
                     value={reactieTekst}
                     onChange={(e) => setReactieTekst(e.target.value)}
@@ -782,13 +783,13 @@ function ZakenOnderdeel({
         tr={tr}
       >
         <div className="gh-form">
-          <input
+          <input name='gh_zakenens_nieuwTitel_8'
             value={nieuwTitel}
             onChange={(e) => setNieuwTitel(e.target.value)}
             placeholder={tr('Короткий і зрозумілий заголовок задачі', 'Korte en duidelijke titel van het vraagstuk')}
             aria-label={tr('Заголовок нової задачі', 'Titel van nieuw vraagstuk')}
           />
-          <textarea
+          <textarea name='gh_zakenens_nieuwTekst_9'
             rows={5}
             value={nieuwTekst}
             onChange={(e) => setNieuwTekst(e.target.value)}
@@ -799,7 +800,7 @@ function ZakenOnderdeel({
             {alleMijlpalen.length > 0 ? (
               <label className="gh-veld-inline">
                 <span>{tr('Етап:', 'Mijlpaal:')}</span>
-                <select value={nieuwMijlpaal} onChange={(e) => setNieuwMijlpaal(e.target.value)}>
+                <select name="gh_zakenens_nieuwMijlpaal_10" value={nieuwMijlpaal} onChange={(e) => setNieuwMijlpaal(e.target.value)}>
                   <option value="">{tr('Без етапу', 'Geen mijlpaal')}</option>
                   {alleMijlpalen.filter((m) => m.state === 'open').map((m) => (
                     <option key={m.number} value={String(m.number)}>{m.title}</option>
@@ -810,7 +811,7 @@ function ZakenOnderdeel({
             {alleDeelnemers.length > 0 ? (
               <label className="gh-veld-inline">
                 <span>{tr('Виконавець:', 'Uitvoerder:')}</span>
-                <select value={nieuwUitvoerder} onChange={(e) => setNieuwUitvoerder(e.target.value)}>
+                <select name="gh_zakenens_nieuwUitvoerder_11" value={nieuwUitvoerder} onChange={(e) => setNieuwUitvoerder(e.target.value)}>
                   <option value="">{tr('Не призначено', 'Niet toegewezen')}</option>
                   {alleDeelnemers.map((d) => (
                     <option key={d.login} value={d.login}>@{d.login}</option>
@@ -844,7 +845,7 @@ function ZakenOnderdeel({
         <div className="gh-form">
           <h4>{tr('Створити новий етап', 'Nieuwe mijlpaal aanmaken')}</h4>
           <div className="gh-vergelijk-kop">
-            <input
+            <input name='gh_zakenens_mpTitel_12'
               value={mpTitel}
               onChange={(e) => setMpTitel(e.target.value)}
               placeholder={tr('Назва етапу (наприклад, Етап 1 · Ядро)', 'Titel van de mijlpaal')}
@@ -852,10 +853,10 @@ function ZakenOnderdeel({
             />
             <label className="gh-veld-inline">
               <span>{tr('Кінцевий строк:', 'Vervaldatum:')}</span>
-              <input type="date" value={mpDatum} onChange={(e) => setMpDatum(e.target.value)} />
+              <input name="gh_zakenens_mpDatum_13" type="date" value={mpDatum} onChange={(e) => setMpDatum(e.target.value)} />
             </label>
           </div>
-          <input
+          <input name='gh_zakenens_mpOmschrijving_14'
             value={mpOmschrijving}
             onChange={(e) => setMpOmschrijving(e.target.value)}
             placeholder={tr('Короткий зміст етапу (необов’язково)', 'Korte omschrijving (optioneel)')}
@@ -925,13 +926,13 @@ function ZakenOnderdeel({
       >
         <div className="gh-form">
           <h4>{tr('Створити нову мітку', 'Nieuw etiket aanmaken')}</h4>
-          <input
+          <input name='gh_zakenens_etiketNaam_15'
             value={etiketNaam}
             onChange={(e) => setEtiketNaam(e.target.value)}
             placeholder={tr('Назва мітки (наприклад, пріоритет)', 'Etiketnaam (bijvoorbeeld prioriteit)')}
             aria-label={tr('Назва мітки', 'Etiketnaam')}
           />
-          <input
+          <input name='gh_zakenens_etiketOmschrijving_16'
             value={etiketOmschrijving}
             onChange={(e) => setEtiketOmschrijving(e.target.value)}
             placeholder={tr('Коротке пояснення (необов’язково)', 'Korte toelichting (optioneel)')}
@@ -1401,7 +1402,7 @@ function SamenvoegingenOnderdeel({
 
           <label className="gh-search">
             <Search size={14} />
-            <input
+            <input name='gh_zakenens_zoekTekst_17'
               value={zoekTekst}
               onChange={(e) => setZoekTekst(e.target.value)}
               placeholder={tr('Пошук запитів на злиття…', 'Samenvoegingsverzoeken zoeken…')}
@@ -1481,7 +1482,7 @@ function SamenvoegingenOnderdeel({
                       </span>
                       <span className="gh-item-main">
                         <span className="gh-mq-rij-boven">
-                          <span className="gh-mq-nr">#{p.number}</span>
+                          <span className="gh-mq-nr">#{p.number}</span>{' '}
                           <strong>{p.title}</strong>
                           {p.draft ? <span className="gh-chip gh-mq-concept-pil">{tr('чернетка', 'concept')}</span> : null}
                         </span>
@@ -1663,21 +1664,21 @@ function SamenvoegingenOnderdeel({
                 <>
                   {bewerkOpen ? (
                     <div className="gh-form gh-subkaart">
-                      <input
+                      <input name='gh_zakenens_bewerkTitel_18'
                         value={bewerkTitel}
                         onChange={(e) => setBewerkTitel(e.target.value)}
                         aria-label={tr('Заголовок запиту на злиття', 'Titel van samenvoegingsverzoek')}
                       />
                       <label className="gh-veld-inline">
                         <span>{tr('Цільова гілка (база):', 'Doeltak (basis):')}</span>
-                        <select value={bewerkBasis} onChange={(e) => setBewerkBasis(e.target.value)}>
+                        <select name="gh_zakenens_bewerkBasis_19" value={bewerkBasis} onChange={(e) => setBewerkBasis(e.target.value)}>
                           <option value={pr.baseRef}>{pr.baseRef}</option>
                           {(takkenVraag.data?.branches ?? [])
                             .filter((b) => b.name !== pr.baseRef)
                             .map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}
                         </select>
                       </label>
-                      <textarea
+                      <textarea name='gh_zakenens_bewerkTekst_20'
                         rows={5}
                         value={bewerkTekst}
                         onChange={(e) => setBewerkTekst(e.target.value)}
@@ -1749,14 +1750,14 @@ function SamenvoegingenOnderdeel({
                       ) : null}
                       <div className="gh-veld-rij">
                         {alleDeelnemers.length > 0 ? (
-                          <select value={beoordelaarLogin} onChange={(e) => setBeoordelaarLogin(e.target.value)} aria-label={tr('Обрати рецензента', 'Beoordelaar kiezen')}>
+                          <select name='gh_zakenens_beoordelaarLogin_21' value={beoordelaarLogin} onChange={(e) => setBeoordelaarLogin(e.target.value)} aria-label={tr('Обрати рецензента', 'Beoordelaar kiezen')}>
                             <option value="">{tr('— Оберіть учасника сховища —', '— Kies deelnemer —')}</option>
                             {alleDeelnemers
                               .filter((d) => d.login !== pr.author)
                               .map((d) => <option key={d.login} value={d.login}>@{d.login} ({d.roleName})</option>)}
                           </select>
                         ) : (
-                          <input
+                          <input name='gh_zakenens_beoordelaarLogin_22'
                             value={beoordelaarLogin}
                             onChange={(e) => setBeoordelaarLogin(e.target.value)}
                             placeholder={tr('Логін рецензента на GitHub', 'GitHub-gebruikersnaam van beoordelaar')}
@@ -1870,7 +1871,7 @@ function SamenvoegingenOnderdeel({
                           </label>
                         ))}
                       </div>
-                      <textarea
+                      <textarea name='gh_zakenens_beoordelingTekst_23'
                         rows={3}
                         value={beoordelingTekst}
                         onChange={(e) => setBeoordelingTekst(e.target.value)}
@@ -1906,7 +1907,7 @@ function SamenvoegingenOnderdeel({
                       <div className="gh-form">
                         <label className="gh-veld-inline">
                           <span>{tr('Спосіб злиття:', 'Samenvoegmethode:')}</span>
-                          <select
+                          <select name='gh_zakenens_samenvoegMethode_24'
                             value={samenvoegMethode}
                             onChange={(e) => setSamenvoegMethode(e.target.value as 'squash' | 'merge' | 'rebase')}
                           >
@@ -1915,14 +1916,14 @@ function SamenvoegingenOnderdeel({
                             <option value="rebase">{tr('Лінійне перенесення фіксацій', 'Lineair herplaatsen')}</option>
                           </select>
                         </label>
-                        <input
+                        <input name='gh_zakenens_samenvoegTitel_25'
                           value={samenvoegTitel}
                           onChange={(e) => setSamenvoegTitel(e.target.value)}
                           placeholder={`${pr.title} (#${pr.number})`}
                           aria-label={tr('Заголовок фіксації злиття', 'Titel van samenvoegvastlegging')}
                         />
                         <label className="gh-radio gh-mq-bevestig-rij">
-                          <input
+                          <input name="gh_zakenens_samenvoegBevestigd_26"
                             type="checkbox"
                             checked={samenvoegBevestigd}
                             onChange={(e) => setSamenvoegBevestigd(e.target.checked)}
@@ -1949,7 +1950,7 @@ function SamenvoegingenOnderdeel({
 
                         <div className="gh-koppel-blok">
                           <label className="gh-radio">
-                            <input
+                            <input name="gh_zakenens_autoMergeBevestigd_27"
                               type="checkbox"
                               checked={autoMergeBevestigd}
                               onChange={(e) => setAutoMergeBevestigd(e.target.checked)}
@@ -2021,8 +2022,8 @@ function SamenvoegingenOnderdeel({
                               <Loader2 size={16} className="gh-spin gh-mq-accent-icoon" />
                             )}
                             <span className="gh-item-main">
-                              <strong>{ch.name}</strong>
-                              <span className="gh-sub">{ch.conclusion || ch.status}</span>
+                              <strong>{ghWerkstroomNaam(ch.name, tr)}</strong>
+                              <span className="gh-sub">{ghWerkstroomUitkomstLabel(ch.conclusion || ch.status, tr)}</span>
                             </span>
                             <div className="gh-actions">
                               {ch.conclusion === 'failure' && onVraagAi ? (
@@ -2097,7 +2098,7 @@ function SamenvoegingenOnderdeel({
           <div className="gh-vergelijk-kop">
             <label className="gh-veld-inline">
               <span>{tr('Куди зливаємо (база):', 'Doeltak (basis):')}</span>
-              <select value={basisTak} onChange={(e) => setBasisTak(e.target.value)}>
+              <select name="gh_zakenens_basisTak_28" value={basisTak} onChange={(e) => setBasisTak(e.target.value)}>
                 {(takkenVraag.data?.branches ?? []).map((b) => (
                   <option key={b.name} value={b.name}>{b.name}</option>
                 ))}
@@ -2105,20 +2106,20 @@ function SamenvoegingenOnderdeel({
             </label>
             <label className="gh-veld-inline">
               <span>{tr('Звідки зміни (гілка):', 'Brontak (wijzigingen):')}</span>
-              <select value={kopTak} onChange={(e) => setKopTak(e.target.value)}>
+              <select name="gh_zakenens_kopTak_29" value={kopTak} onChange={(e) => setKopTak(e.target.value)}>
                 {(takkenVraag.data?.branches ?? []).map((b) => (
                   <option key={b.name} value={b.name}>{b.name}</option>
                 ))}
               </select>
             </label>
           </div>
-          <input
+          <input name='gh_zakenens_nieuwTitel_30'
             value={nieuwTitel}
             onChange={(e) => setNieuwTitel(e.target.value)}
             placeholder={tr('Заголовок запиту на злиття', 'Titel van het samenvoegingsverzoek')}
             aria-label={tr('Заголовок запиту на злиття', 'Titel van het samenvoegingsverzoek')}
           />
-          <textarea
+          <textarea name='gh_zakenens_nieuwTekst_31'
             rows={5}
             value={nieuwTekst}
             onChange={(e) => setNieuwTekst(e.target.value)}
@@ -2126,7 +2127,7 @@ function SamenvoegingenOnderdeel({
             aria-label={tr('Опис запиту на злиття', 'Beschrijving van het samenvoegingsverzoek')}
           />
           <label className="gh-radio">
-            <input type="checkbox" checked={alsConcept} onChange={(e) => setAlsConcept(e.target.checked)} />
+            <input name="gh_zakenens_alsConcept_32" type="checkbox" checked={alsConcept} onChange={(e) => setAlsConcept(e.target.checked)} />
             <span>{tr('Створити як чернетку (ще в роботі)', 'Aanmaken als concept (nog in bewerking)')}</span>
           </label>
           <div className="gh-actions">
