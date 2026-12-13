@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "taakId": "QA-003",
+  "datum": "2026-12-13",
+  "taal": "uk",
+  "titel": {
+    "uk": "QA-003 · Усунення дефектів R12–R25 за звітами Циклів №4–6 автоматичного QA-нагляду",
+    "nl": "QA-003 · Herstel van gebreken R12–R25 uit de rapporten van automatische QA-cycli #4–6"
+  },
+  "opdracht": "Виконати повний комплекс виправлень дефектів R12–R25 за звітами Циклів №4–6 автоматичного QA-нагляду над «Мій простір» поверх живої версії 20261212-232500 (97fd872d5428a6bec640b8687da8137cf46a3de9), застосувати узгоджені власником інфраструктурні зміни на сервері 10.77.0.10 та в зоні Cloudflare tarasevych.com, перевірити кожну зміну модульними випробуваннями, сканером Gitleaks 8.30.1 та наживо в Google Chrome, синхронізувати гілки integratie та voornaamst, створити запасну копію на диску R:\\ і підготувати випускний архів 20261213-092500 для особистого схвалення власником ключем доступу на сторінці /updates.",
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних секретів, ключів, маркерів доступу, відкритого тексту записів сховища секретів (R25) чи персональних даних не включено до коду, журналу або випускного архіву; сканування Gitleaks 8.30.1 та модульна перевірка pakket-geheimen підтвердили 0 витоків."
+  },
+  "basis": {
+    "versie": "20261212-232500",
+    "bronCommit": "97fd872d5428a6bec640b8687da8137cf46a3de9"
+  },
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "fix/qa-003-20261213-092000",
+    "basisTak": "97fd872d5428a6bec640b8687da8137cf46a3de9",
+    "basisCommit": "97fd872d5428a6bec640b8687da8137cf46a3de9",
+    "basisVersie": "20261212-232500",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "звіти автоматичного QA-нагляду (Цикли №4–6), живий сервер 10.77.0.10, зона Cloudflare tarasevych.com та кодова база",
+      "omschrijving": "Звірка живої основи https://hub.tarasevych.com/api/version (20261212-232500 @ 97fd872d5428a6bec640b8687da8137cf46a3de9), аналіз та виправлення R12–R25 у deploy/mijn-ruimte.service, deploy/mijn-ruimte-cron@.service, backend/beheer-diagnostiek.ts, backend/werkblad.ts, backend/diagnose.ts, server/start.ts, public/canonical-security.js, src/klantrelatiebeheer/*, src/ApiPlatformWeergave.tsx, backend/api-platform-*, backend/huis-vnext.ts, src/huis/*, src/sitebouwer/*, src/CanoniekOmlijsting.tsx, src/AIDienstWeergave.tsx, src/AiWerkruimte*, src/github/*, shared/kluis-conflicten.ts та backend/kluis-conflicten.ts.",
+      "bewijzen": [
+        "AGENTS.md",
+        "orchestratie/geinstalleerd.json",
+        "deploy/mijn-ruimte.service",
+        "deploy/mijn-ruimte-cron@.service",
+        "backend/beheer-diagnostiek.ts",
+        "shared/beheer-diagnostiek.ts",
+        "shared/geheugen-cijfers.ts",
+        "backend/werkblad.ts",
+        "backend/diagnose.ts",
+        "server/start.ts",
+        "public/canonical-security.js",
+        "src/klantrelatiebeheer/Klantrelatiebeheer.tsx",
+        "src/ApiPlatformWeergave.tsx",
+        "backend/huis-vnext.ts",
+        "src/huis/tekst.ts",
+        "src/sitebouwer/HostSectieSlot.tsx",
+        "src/sitebouwer/HostEditorShell.tsx",
+        "src/CanoniekOmlijsting.tsx",
+        "src/AIDienstWeergave.tsx",
+        "src/AiWerkruimte.tsx",
+        "src/github/ZakenEnSamenvoegingenPaneel.tsx",
+        "shared/kluis-conflicten.ts",
+        "backend/kluis-conflicten.ts"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-13T06:55:00Z",
+      "gebeurtenis": "Створено запасну копію конфігурацій сервера та метаданих у R:\\mijn-ruimte-reservekopie\\qa-cycle-4-6-20261213\\voor-wijzigingen\\, застосовано R12 на 10.77.0.10 (прибрано ProcSubset=pid зі збереженням ProtectProc=invisible, diagnostiek-server повернув 45/45 справних перевірок і 0 хибних тривог), вимкнено сторонній вбудований скрипт виявлення ботів Cloudflare для tarasevych.com (R13: 0 порушень CSP на всіх 13 доменах) та прибрано 3 застарілі хибно відкриті рядки конфліктів у app.kluis_conflicten без доступу до значень секретів (R25)."
+    },
+    {
+      "tijd": "2026-12-13T07:35:00Z",
+      "gebeurtenis": "Виконано кодові виправлення R12 та R14–R25: стан onbekend (GEEN_MEMINFO) замість хибного os.freemem(), синхронізація orchestratie/geinstalleerd.json із 20261212-232500, заголовок h1 на CRM, чиста українська мова та двомовні події оселі на api і huis, домен avatars.githubusercontent.com у img-src обох файлів CSP, резервна адреса http://127.0.0.1:8091 для дверей MCP, локалізація слотів і кнопок редактора сайту, єдиний h1 та узгоджені підказки на ai, переклад міток конвеєрів і пробіл після #запиту на github, повтор для verb-oauth, стабільні id/name для полів форм та групування підролей сховища секретів."
+    },
+    {
+      "tijd": "2026-12-13T08:12:00Z",
+      "gebeurtenis": "Виявлено й усунено першопричину скидання відкритого редактора сайту під час перемикання мобільного вікна перегляду 902 → 360 пкс (початковий стан перевірки входу більше не стирає sb_host_bewerk_modus_v1 у sessionStorage), пройдено виробниче збирання npm run build, typecheck:server, модульні випробування qa-003-cyclus-4-6 (15/15), сканування Gitleaks 8.30.1 (0 знахідок) та живу перевірку в Google Chrome на всіх змінених контурах."
+    }
+  ],
+  "keuzes": [
+    {
+      "vraag": "Як усунути хибні тривоги server-geheugen після нічного резервного копіювання без ослаблення ізоляції процесів systemd?",
+      "keuze": "У службах mijn-ruimte.service та mijn-ruimte-cron@.service збережено ProtectProc=invisible (процеси інших користувачів залишаються невидимими), але прибрано ProcSubset=pid, який приховував системну статистику ядра /proc/meminfo; додатково у коді при відсутності /proc/meminfo повертається чесний стан onbekend (GEEN_MEMINFO) замість видавання os.freemem() без дискового буфера за MemAvailable.",
+      "reden": "Забезпечує точне читання MemAvailable (~83% вільно) одразу після роботи резервного копіювання і унеможливлює хибні аварійні сповіщення навіть у середовищах без /proc."
+    },
+    {
+      "vraag": "Як усунути 3 хибні конфлікти у сховищі секретів (R25), не втративши виявлення справжніх дубльованих ключів?",
+      "keuze": "У shared/kluis-conflicten.ts виділено підролі окремих компонентних полів (client-id, client-secret, tenant, bot-sleutel, peper, webhook-geheim, uitrol-bot) у межах однієї інтеграції, а в backend/kluis-conflicten.ts додано автоматичне видалення застарілих рядків зі станом open, чий кластер більше не має конфлікту.",
+      "reden": "Різні складові однієї інтеграції (ідентифікатор клієнта, таємниця клієнта, орендар) не є взаємозамінними дублікатами, тоді як два справжні ключі однієї підролі й надалі виявляються як конфлікт."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "gewijzigd",
+      "pad": "deploy/mijn-ruimte.service, deploy/mijn-ruimte-cron@.service, backend/beheer-diagnostiek.ts, shared/beheer-diagnostiek.ts, shared/geheugen-cijfers.ts, shared/werkblad-indeling.ts, backend/werkblad.ts",
+      "omschrijving": "R12 та R23: доступ до /proc/meminfo зі збереженням ProtectProc=invisible, чесний стан onbekend (GEEN_MEMINFO) при відсутності /proc/meminfo та повторна перевірка перед фіксацією збою verb-oauth."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "orchestratie/geinstalleerd.json",
+      "omschrijving": "R14: синхронізація запису встановленої версії з живим випуском 20261212-232500 (97fd872d5428a6bec640b8687da8137cf46a3de9)."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/klantrelatiebeheer/Klantrelatiebeheer.tsx, src/klantrelatiebeheer/klantrelatiebeheer.css",
+      "omschrijving": "R15: заміна заголовка розділу CRM з h2 на семантичний єдиний h1 зі збереженням оформлення."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/ApiPlatformWeergave.tsx, backend/api-platform-contract.ts, src/api-platform-contract.ts, backend/api-platform-verbindingen.ts, backend/huis-vnext.ts, src/huis/tekst.ts, src/huis/onderdelen/Gebeurtenissen.tsx, src/huis/onderdelen/Overzicht.tsx",
+      "omschrijving": "R16: переклад статусів і ролей на api.tarasevych.com, очищення іншомовних вкраплень за мовним законом та локалізація історичних і нових подій оселі на huis.tarasevych.com."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "server/start.ts, public/canonical-security.js, backend/diagnose.ts, src/diagnose/Diagnose.tsx",
+      "omschrijving": "R17 та R18: дозвіл https://avatars.githubusercontent.com у директиві img-src в обох джерелах CSP, типова адреса http://127.0.0.1:8091 для перевірки дверей MCP та атрибути id/name у вікні діагностики."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/sitebouwer-host-model.ts, src/sitebouwer/HostSectieSlot.tsx, src/sitebouwer/HostEditorShell.tsx, src/CanoniekOmlijsting.tsx",
+      "omschrijving": "R19: словникові підписи слотів HOST_SLOT_LABELS без англіцизмів, aria-label і title на кнопках редактора сайту та збереження відкритого стану редактора при зміні ширини вікна."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/ProductLegeToestand.tsx, src/AIDienstWeergave.tsx, src/AiWerkruimte.tsx, src/AiWerkruimteChat.tsx, src/ai-ecosysteem/AiEcosysteemPaneel.tsx, src/agenten/centraal/AgentenCentraalSysteem.tsx, src/MailZoekVeld.tsx",
+      "omschrijving": "R20, R21 та R24: єдиний заголовок h1 на ai.tarasevych.com (з ключем і без нього), узгоджений порядок блоку розблокування й підказок без сирого технічного ключа та стабільні id/name для всіх полів форм на ai і mail."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/github-werkruimte-uitbreiding.ts, shared/github-werkruimte.ts, src/github/github-client.tsx, src/github/ActiesEnUitgavenPaneel.tsx, src/github/ZakenEnSamenvoegingenPaneel.tsx, src/github/CodeEnBewerkerPaneel.tsx, src/github/GithubAiEnBruggenPaneel.tsx, src/github/SpiegelEnBrugPaneel.tsx, src/GitHubWeergave.tsx",
+      "omschrijving": "R22: атрибути id/name/aria-label для полів вибору й пошуку, пробіл після номера запиту на /samenvoegingen, переклад назв і станів процесів на /werkstromen-ci та виключення архівних сховищ із пріоритетного фокусу."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/kluis-conflicten.ts, backend/kluis-conflicten.ts, tests/eenheid/qa-003-cyclus-4-6.test.ts",
+      "omschrijving": "R25: розрізнення підролей складових ключів інтеграцій у кластеризації сховища секретів, автоприбирання застарілих відкритих рядків конфліктів та повний набір модульних випробувань R12–R25."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs qa-003-cyclus-4-6 gehstand-001 kluis-wizard-herontwerp-20261210 toegang-bus-contract sitebouwer-006-host-editor sitebouwer-007-topbar-en-velden github-001-integratie-werkruimte nieuwe-versie pakket-geheimen orch-kern",
+      "uitkomst": "Пройдено 100% перевірок у всіх 10 наборах (включно з 15/15 qa-003-cyclus-4-6, 18/18 gehstand-001, 8/8 kluis-wizard-herontwerp, 146/146 pakket-geheimen та 78/78 orch-kern; 0 помилок)."
+    },
+    {
+      "opdracht": "npm run typecheck:server && NODE_ENV=production npm run build && gitleaks dir . --no-banner --redact -c .gitleaks.toml",
+      "uitkomst": "Пройдено з кодом виходу 0: 0 помилок типів TypeScript, усі 11 статичних перевірок пройдено, зібрано виробничі клієнтський і серверний пакунки, Gitleaks 8.30.1 = no leaks found."
+    },
+    {
+      "opdracht": "Жива перевірка в Google Chrome (chrome-devtools-mcp, 1280×800, 902×800 і 360×800), перевірка Cloudflare на 13 доменах та перевірка служб на 10.77.0.10",
+      "uitkomst": "Холодне завантаження hub та ai у Chrome = 0 помилок CSP (cfInline = false на всіх 13 доменах); на crm, ai (з ключем і без ключа) та github рівно 1 заголовок h1; аватари GitHub завантажуються (naturalWidth = 80); «Двері MCP» показують стан гаразд без MCP_DEUR_URL; редактор сайту зберігає відкритий стан при переході 902 → 360 пкс і має 0 безіменних кнопок; 0 попереджень про поля без id/name у консолі Chrome на github, ai, /agenten та mail; 0 відкритих конфліктів на api/kluis; на 10.77.0.10 усі 6 служб active/running із NRestarts=0 і diagnostiek-server повертає slecht=[]."
+    }
+  ],
+  "beperkingen": [
+    "Схема бази даних і чинні міграції не змінювалися.",
+    "Встановлення підготовленого випуску 20261213-092500 на бойовий сервер виконує виключно власник особистим ключем доступу на сторінці «Адміністрування → Оновлення»."
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "deploy/mijn-ruimte.service",
+      "uk": "Прибрано директиву ProcSubset=pid зі збереженням ProtectProc=invisible, щоб основна служба застосунку бачила системний файл /proc/meminfo і читала справжнє значення MemAvailable без хибних тривог пам'яті, не отримуючи доступу до процесів інших користувачів.",
+      "nl": "ProcSubset=pid verwijderd met behoud van ProtectProc=invisible zodat de hoofddienst /proc/meminfo kan lezen voor de werkelijke MemAvailable zonder valse geheugenmeldingen en zonder zicht op processen van andere gebruikers."
+    },
+    {
+      "pad": "deploy/mijn-ruimte-cron@.service",
+      "uk": "Прибрано директиву ProcSubset=pid зі збереженням ProtectProc=invisible у шаблонній службі фонових завдань, щоб періодична перевірка diagnostiek-server мала доступ до /proc/meminfo одразу після нічного резервного копіювання.",
+      "nl": "ProcSubset=pid verwijderd met behoud van ProtectProc=invisible in de sjabloondienst voor achtergrondtaken zodat diagnostiek-server direct na de nachtelijke reservekopie toegang heeft tot /proc/meminfo."
+    }
+  ]
+}

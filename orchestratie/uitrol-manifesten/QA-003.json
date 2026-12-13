@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "versie": "20261213-092500",
+  "aangemaakt": "2026-12-13T09:25:00+01:00",
+  "herkomst": "git: fix/qa-003-20261213-092000 (основа 20261212-232500 @ 97fd872d5428a6bec640b8687da8137cf46a3de9)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+      "rollen": ["auteur", "controle"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Gemini 4 Carbon (High)",
+        "bron": "omgeving"
+      },
+      "rollen": ["ontwikkeling", "controle", "testen", "verpakken"]
+    }
+  ],
+  "zonderVlag": {
+    "reden": "herstel",
+    "toelichting": "Виправлення чотирнадцяти дефектів R12–R25 за звітами Циклів №4–6 автоматичного QA-нагляду поверх живої версії 20261212-232500 без додавання нових міграцій чи нових можливостей."
+  },
+  "beschrijving": {
+    "uk": {
+      "titel": "QA-003 · Усунення дефектів R12–R25 за звітами Циклів №4–6 автоматичного QA-нагляду",
+      "samenvatting": "Комплексне усунення чотирнадцяти дефектів (R12–R25), виявлених автоматичним QA-наглядом у Циклах №4–6 поверх живої версії 20261212-232500: прибрано ProcSubset=pid зі збереженням ProtectProc=invisible у службах systemd та додано явну обробку стану onbekend (GEEN_MEMINFO) без підміни MemAvailable значенням os.freemem() (R12), вимкнено стороннє вбудовування скрипту виявлення ботів Cloudflare для зони tarasevych.com із усуненням порушень CSP на всіх 11 HTML-піддоменах (R13), синхронізовано orchestratie/geinstalleerd.json та гілки integratie і voornaamst із живим випуском (R14), встановлено єдиний заголовок h1 на crm.tarasevych.com (R15), дотримано мовного закону на api.tarasevych.com та в історії подій huis.tarasevych.com (R16), дозволено avatars.githubusercontent.com у img-src в обох джерелах CSP (R17), вирівняно типову адресу дверей MCP http://127.0.0.1:8091 у diagnose.ts (R18), локалізовано підписи слотів і кнопок редактора сайту зі збереженням відкритого стану при зміні ширини екрана (R19), усунено подвійний h1 і суперечливі підказки на ai.tarasevych.com (R20–R21), додано атрибути id і name для полів форм та перекладено мітки процесів на github, ai та mail (R22, R24), додано одноразове повторне опитування для verb-oauth перед фіксацією збою (R23) та усунено хибні конфлікти підсистем сховища секретів (R25).",
+      "wijzigingen": [
+        "R12–R14: прибрано ProcSubset=pid із deploy/mijn-ruimte.service та deploy/mijn-ruimte-cron@.service, додано чесний стан onbekend при недоступному /proc/meminfo, вимкнено сторонній вбудований скрипт Cloudflare та синхронізовано orchestratie/geinstalleerd.json і гілки integratie та voornaamst.",
+        "R15–R18: замінено заголовок розділу CRM на h1, очищено тексти API-платформи й подій оселі за мовним законом, додано https://avatars.githubusercontent.com до img-src у server/start.ts і public/canonical-security.js та додано резервну адресу http://127.0.0.1:8091 для перевірки дверей MCP у diagnose.ts.",
+        "R19–R21: підключено словник HOST_SLOT_LABELS, підписи aria-label і title для кнопок редактора сайту, збережено відкритий стан редактора при переході ширини 902 → 360 пкс, залишено рівно один заголовок h1 та узгоджено порядок блоку підключення ключа й підказок на ai.tarasevych.com.",
+        "R22–R25: перекладено події та підсумки процесів на github.tarasevych.com, додано пробіл після номера запиту на злиття, задано стабільні id і name для полів форм на github, ai та mail, додано повторне опитування verb-oauth та уточнено групування підролей у сховищі секретів з автоматичним прибиранням застарілих відкритих записів."
+      ],
+      "fixes": [
+        "Усунено хибні спрацювання server-geheugen після нічного резервного копіювання та поодинокі хибні збої verb-oauth на панелі діагностики.",
+        "Усунено порушення CSP від стороннього скрипту Cloudflare на всіх 11 HTML-піддоменах і блокування аватарів користувачів на github.tarasevych.com.",
+        "Усунено відсутність або дублювання заголовків h1 на crm і ai, змішані іншомовні підписи на api, huis, github і в редакторі сайту, скидання відкритого редактора на мобільній ширині, попередження форм у консолі Chrome та 3 хибні конфлікти у сховищі секретів."
+      ],
+      "beperkingen": [
+        "Жодних змін схеми бази даних чи нових міграцій у цьому випуску немає; усі виправлення працюють поверх живої основи 20261212-232500.",
+        "Агент не схвалює та не встановлює випускний пакунок самостійно; остаточне встановлення на бойовий сервер виконує виключно власник особистим ключем доступу через «Адміністрування → Оновлення»."
+      ],
+      "instructies": "Перевірте запасну копію в R:\\mijn-ruimte-reservekopie\\qa-cycle-4-6-20261213\\ та за потреби схваліть випуск 20261213-092500 особистим ключем доступу на сторінці «Адміністрування → Оновлення»."
+    },
+    "nl": {
+      "titel": "QA-003 · Herstel van gebreken R12–R25 uit de rapporten van automatische QA-cycli #4–6",
+      "samenvatting": "Volledig herstel van veertien gebreken (R12–R25) vastgesteld door het automatische QA-toezicht in cycli #4–6 boven op live versie 20261212-232500: ProcSubset=pid verwijderd met behoud van ProtectProc=invisible in systemd-eenheden en expliciete afhandeling van onbekend (GEEN_MEMINFO) zonder MemAvailable te verwarren met os.freemem() (R12), extern inline botdetectiescript van Cloudflare uitgeschakeld voor tarasevych.com zodat CSP op alle 11 HTML-subdomeinen schoon blijft (R13), orchestratie/geinstalleerd.json en takken integratie en voornaamst gesynchroniseerd (R14), unieke h1 op crm.tarasevych.com (R15), taalzuiverheid op api.tarasevych.com en in woninggebeurtenissen op huis.tarasevych.com (R16), avatars.githubusercontent.com toegestaan in img-src op beide CSP-plaatsen (R17), standaardadres http://127.0.0.1:8091 voor MCP-deur gelijkgetrokken in diagnose.ts (R18), slotlabels en knopnamen in SiteBouwer gelokaliseerd met behoud van geopende bewerkmodus bij schermbreedtewissel (R19), dubbele h1 en tegenstrijdige aanwijzingen op ai.tarasevych.com verholpen (R20–R21), vaste id- en name-attributen op formuliervelden en vertaalde werkstroomstatussen op github, ai en mail (R22, R24), één korte herhaling voor verb-oauth vóór foutmelding (R23) en valse subrolconflicten in de sleutelkluis opgelost (R25).",
+      "wijzigingen": [
+        "R12–R14: ProcSubset=pid verwijderd uit deploy/mijn-ruimte.service en deploy/mijn-ruimte-cron@.service, eerlijke stand onbekend bij ontbrekend /proc/meminfo, inline Cloudflare-script uitgeschakeld en orchestratie/geinstalleerd.json plus integratie en voornaamst gesynchroniseerd.",
+        "R15–R18: CRM-sectiekop omgezet naar h1, teksten van API-platform en woninggebeurtenissen opgeschoond volgens de taalwet, https://avatars.githubusercontent.com toegevoegd aan img-src in server/start.ts en public/canonical-security.js en terugvaladres http://127.0.0.1:8091 voor MCP-deur toegevoegd in diagnose.ts.",
+        "R19–R21: HOST_SLOT_LABELS, aria-labels en titles op SiteBouwer-knoppen aangesloten, geopende bewerkstand behouden bij breedteovergang 902 → 360 px, precies één h1 en eenduidige ontgrendelvolgorde op ai.tarasevych.com.",
+        "R22–R25: werkstroomgebeurtenissen en uitkomsten op github.tarasevych.com vertaald, spatie na verzoeknummer toegevoegd, stabiele id- en name-attributen op formuliervelden van github, ai en mail gezet, herhaalde peiling voor verb-oauth toegevoegd en subrolclustering in de sleutelkluis aangescherpt met automatische opschoning van verouderde open rijen."
+      ],
+      "fixes": [
+        "Valse server-geheugen-meldingen na nachtelijke reservekopieën en losse verb-oauth-pieken op het diagnostiekpaneel verholpen.",
+        "CSP-schendingen door inline Cloudflare-scripts op alle 11 HTML-subdomeinen en geblokkeerde GitHub-avatars opgelost.",
+        "Ontbrekende of dubbele h1-koppen op crm en ai, gemengde anderstalige labels op api, huis, github en in SiteBouwer, ongewenst sluiten van de bewerker op mobiele breedte, formulierwaarschuwingen in de Chrome-console en 3 valse kluisconflicten verholpen."
+      ],
+      "beperkingen": [
+        "Deze uitgave bevat geen databaseschemawijzigingen of nieuwe migraties; alle herstelpunten bouwen rechtstreeks voort op live basis 20261212-232500.",
+        "De agent keurt niets zelf goed en installeert het uitrolpakket niet zelfstandig; installatie op de productieserver gebeurt uitsluitend door de eigenaar met passkey via «Beheer → Updates»."
+      ],
+      "instructies": "Controleer de reservekopie in R:\\mijn-ruimte-reservekopie\\qa-cycle-4-6-20261213\\ en keur uitgave 20261213-092500 desgewenst goed met uw passkey op «Beheer → Updates»."
+    }
+  }
+}
