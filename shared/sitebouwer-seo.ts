@@ -992,8 +992,9 @@ export function genereerLlmsTxt(
   return `${regels.join('\n')}\n`;
 }
 
-export function genereerSiteSkillMd(doc: SiteDocument, basisUrl: string): string {
+export function genereerSiteSkillMd(doc: SiteDocument, basisUrl: string, mcpBasisUrl?: string): string {
   const base = schoneBasisUrl(basisUrl);
+  const mcpBase = mcpBasisUrl ? schoneBasisUrl(mcpBasisUrl) : base;
   const veiligeNaam = SCHOON_TEKST(doc.site.slug || 'site', 60).replace(/[^a-z0-9-]/gi, '-').toLowerCase();
   const titel = SCHOON_TEKST(doc.site.titel, 120);
   const beschr = SCHOON_TEKST(doc.site.beschrijving || titel, 240);
@@ -1010,7 +1011,7 @@ export function genereerSiteSkillMd(doc: SiteDocument, basisUrl: string): string
     '',
     '## Publieke eindpunten / Публічні точки доступу',
     `- WebMCP JSON: \`${base}/.well-known/site-mcp.json\``,
-    `- MCP RPC: \`${base}/api/vitrine/mcp/${veiligeNaam}\``,
+    `- MCP RPC: \`${mcpBase}/api/vitrine/mcp/${veiligeNaam}\``,
     `- LLMs index: \`${base}/llms.txt\``,
     `- Sitemap index: \`${base}/sitemap_index.xml\``,
     `- RSS feed: \`${base}/rss.xml\``,
@@ -1023,8 +1024,9 @@ export function genereerSiteSkillMd(doc: SiteDocument, basisUrl: string): string
   ].join('\n');
 }
 
-export function genereerWebMcpManifest(doc: SiteDocument, basisUrl: string): Record<string, unknown> {
+export function genereerWebMcpManifest(doc: SiteDocument, basisUrl: string, mcpBasisUrl?: string): Record<string, unknown> {
   const base = schoneBasisUrl(basisUrl);
+  const mcpBase = mcpBasisUrl ? schoneBasisUrl(mcpBasisUrl) : base;
   const slug = SCHOON_TEKST(doc.site.slug, 64);
   return {
     schema: 'https://modelcontextprotocol.io/site-mcp/v1',
@@ -1037,7 +1039,7 @@ export function genereerWebMcpManifest(doc: SiteDocument, basisUrl: string): Rec
       url: base,
     },
     endpoints: {
-      mcp: `${base}/api/vitrine/mcp/${slug}`,
+      mcp: `${mcpBase}/api/vitrine/mcp/${slug}`,
       llmsTxt: `${base}/llms.txt`,
       skillMd: `${base}/SKILL.md`,
       sitemapIndex: `${base}/sitemap_index.xml`,

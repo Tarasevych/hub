@@ -17,8 +17,10 @@ import { maakSiteZip } from '../shared/sitebouwer-compiler';
 import { normaliseerSlug, type SiteDocument } from '../shared/sitebouwer-model';
 import { gegevensRuimteVeilig } from './ruimte-scheiding';
 import { pgSiteBouwerAanbodOpslag, type SiteBouwerAanbodOpslag } from './sitebouwer-aanbod';
+import { pgSiteBouwerAutomatiseringOpslag, type SiteBouwerAutomatiseringOpslag } from './sitebouwer-automatisering';
 import { pgSiteBouwerBlogOpslag, type SiteBouwerBlogOpslag } from './sitebouwer-blog';
 import { pgSiteBouwerCmsOpslag, type SiteBouwerCmsOpslag } from './sitebouwer-cms-opslag';
+import { pgSiteBouwerMediaOpslag, type SiteBouwerMediaOpslag } from './sitebouwer-media';
 import { SiteBouwerFout, pgSiteBouwerOpslag, type SiteBouwerOpslag } from './sitebouwer-opslag';
 import { pgSiteBouwerVitrineOpslag, type SiteBouwerVitrineOpslag } from './sitebouwer-vitrine';
 
@@ -43,6 +45,10 @@ export interface SiteBouwerBundelRouteDeps {
   >;
   vitrineOpslag?: Pick<SiteBouwerVitrineOpslag, 'lijstRedirects' | 'zetRedirect'>;
   aanbodOpslag?: Pick<SiteBouwerAanbodOpslag, 'haalPubliekeLijst'>;
+  automatiseringOpslag?: Pick<SiteBouwerAutomatiseringOpslag, 'lijstAutomatiseringen' | 'bewaarAutomatisering'>;
+  mediaOpslag?: Pick<SiteBouwerMediaOpslag, 'lijstMedia' | 'voegMediaToe'> & {
+    haalPubliekMediaBestand?: SiteBouwerMediaOpslag['haalPubliekMediaBestand'];
+  };
   ladeFn?: (userId: string, body: unknown) => Promise<Lade>;
   auditFn?: typeof auditToevoegen;
   rateLimitFn?: typeof rateLimit;
@@ -66,6 +72,8 @@ export function createSiteBouwerBundelRoutes(deps: SiteBouwerBundelRouteDeps) {
   const blogOpslag = deps.blogOpslag ?? (!deps.opslag ? pgSiteBouwerBlogOpslag : undefined);
   const vitrineOpslag = deps.vitrineOpslag ?? (!deps.opslag ? pgSiteBouwerVitrineOpslag : undefined);
   const aanbodOpslag = deps.aanbodOpslag ?? (!deps.opslag ? pgSiteBouwerAanbodOpslag : undefined);
+  const automatiseringOpslag = deps.automatiseringOpslag ?? (!deps.opslag ? pgSiteBouwerAutomatiseringOpslag : undefined);
+  const mediaOpslag = deps.mediaOpslag ?? (!deps.opslag ? pgSiteBouwerMediaOpslag : undefined);
   const ladeFn = deps.ladeFn ?? standaardLade;
   const auditFn = deps.auditFn ?? auditToevoegen;
   const rlFn = deps.rateLimitFn ?? rateLimit;
@@ -145,6 +153,36 @@ export function createSiteBouwerBundelRoutes(deps: SiteBouwerBundelRouteDeps) {
         const redirects = vitrineOpslag
           ? await vitrineOpslag.lijstRedirects(r.lade, doc.site.id).catch(() => [])
           : [];
+        const automatiseringen = automatiseringOpslag
+          ? await automatiseringOpslag.lijstAutomatiseringen(r.lade, doc.site.id).catch(() => [])
+          : [];
+        const mediaRes = mediaOpslag
+          ? await mediaOpslag.lijstMedia(r.lade, doc.site.id).catch(() => ({ items: [] }))
+          : { items: [] };
+        const mediaVoorBundel = await Promise.all(
+          mediaRes.items.map(async (m) => {
+            let binair: Uint8Array | undefined;
+            if (!m.dataUri && mediaOpslag?.haalPubliekMediaBestand) {
+              const geladenMedia = await mediaOpslag.haalPubliekMediaBestand(m.id, m.variantSleutel).catch(() => null);
+              if (geladenMedia?.bytes) binair = new Uint8Array(geladenMedia.bytes);
+            }
+            return {
+              id: m.id,
+              bestandsnaam: m.bestandsnaam,
+              mimeType: m.mimeType,
+              bytes: m.bytes,
+              breedte: m.breedte,
+              hoogte: m.hoogte,
+              altTekst: m.altTekst,
+              sha256: m.sha256,
+              dataUri: m.dataUri || undefined,
+              ...(binair ? { binair } : {}),
+              ...(typeof m.focalX === 'number' || typeof m.focalY === 'number'
+                ? { focalPoint: { x: m.focalX ?? 50, y: m.focalY ?? 50 } }
+                : {}),
+            };
+          }),
+        );
 
         const zipBytes = maakSiteBundelZip({
           doc,
@@ -153,7 +191,9 @@ export function createSiteBouwerBundelRoutes(deps: SiteBouwerBundelRouteDeps) {
           formulieren,
           blogInstellingen,
           blogBerichten,
+          automatiseringen,
           redirects,
+          media: mediaVoorBundel,
         });
 
         await audit(r.auth.user.id, 'owner.sitebouwer.bundel.exporteren', r.lade, {
@@ -197,13 +237,13 @@ export function createSiteBouwerBundelRoutes(deps: SiteBouwerBundelRouteDeps) {
           }
           const uitgepakt = pakSiteBundelZipUit(zipBytes);
           if (!uitgepakt.ok) {
-            return json({ ok: false, error: uitgepakt.code, details: uitgepakt.fout }, 400);
+            return json({ ok: false, error: uitgepakt.code, details: uitgepakt.fouten }, 400);
           }
           bundel = uitgepakt.bundel;
         } else if (r.body.bundel && typeof r.body.bundel === 'object') {
           const gevalideerd = valideerEnNormaliseerBundelObject(r.body.bundel);
           if (!gevalideerd.ok) {
-            return json({ ok: false, error: gevalideerd.code, details: gevalideerd.fout }, 400);
+            return json({ ok: false, error: gevalideerd.code, details: gevalideerd.fouten }, 400);
           }
           bundel = gevalideerd.bundel;
         } else {
@@ -314,6 +354,59 @@ export function createSiteBouwerBundelRoutes(deps: SiteBouwerBundelRouteDeps) {
           }
         }
 
+        let automatiseringenGeimporteerd = 0;
+        if (automatiseringOpslag) {
+          for (const auto of bundel.automatiseringen) {
+            const opgeslagen = await automatiseringOpslag
+              .bewaarAutomatisering(r.lade, {
+                siteId: doc.site.id,
+                sleutel: auto.sleutel,
+                titel: auto.titel,
+                omschrijving: auto.omschrijving,
+                triggerSoort: auto.triggerSoort,
+                triggerConfig: auto.triggerConfig,
+                knopen: auto.knopen,
+                verbindingen: auto.verbindingen,
+                actief: auto.actief,
+              })
+              .catch(() => null);
+            if (opgeslagen) automatiseringenGeimporteerd += 1;
+          }
+        }
+
+        let mediaGeimporteerd = 0;
+        if (mediaOpslag) {
+          for (const m of bundel.media) {
+            let bytes: Uint8Array | null = m.padInZip && bundel.mediaBestanden[m.padInZip]
+              ? bundel.mediaBestanden[m.padInZip]
+              : null;
+            if (!bytes && typeof m.dataUri === 'string') {
+              const comma = m.dataUri.indexOf(',');
+              if (m.dataUri.startsWith('data:') && comma > 0) {
+                try {
+                  bytes = new Uint8Array(Buffer.from(m.dataUri.slice(comma + 1), 'base64'));
+                } catch {
+                  bytes = null;
+                }
+              }
+            }
+            if (!bytes || bytes.byteLength === 0) continue;
+            const opgeslagen = await mediaOpslag
+              .voegMediaToe(r.lade, {
+                siteId: doc.site.id,
+                bestandsnaam: m.bestandsnaam,
+                bytes,
+                breedte: m.breedte,
+                hoogte: m.hoogte,
+                altTekst: m.altTekst,
+                focalX: m.focalPoint?.x,
+                focalY: m.focalPoint?.y,
+              })
+              .catch(() => null);
+            if (opgeslagen) mediaGeimporteerd += 1;
+          }
+        }
+
         await audit(r.auth.user.id, 'owner.sitebouwer.bundel.importeren', r.lade, {
           siteId: doc.site.id,
           slug: doc.site.slug,
@@ -321,7 +414,9 @@ export function createSiteBouwerBundelRoutes(deps: SiteBouwerBundelRouteDeps) {
           cmsCollectiesGeimporteerd,
           cmsItemsGeimporteerd,
           blogBerichtenGeimporteerd,
+          automatiseringenGeimporteerd,
           redirectsGeimporteerd,
+          mediaGeimporteerd,
         });
 
         return json({
@@ -333,7 +428,9 @@ export function createSiteBouwerBundelRoutes(deps: SiteBouwerBundelRouteDeps) {
             cmsCollecties: cmsCollectiesGeimporteerd,
             cmsItems: cmsItemsGeimporteerd,
             blogBerichten: blogBerichtenGeimporteerd,
+            automatiseringen: automatiseringenGeimporteerd,
             redirects: redirectsGeimporteerd,
+            media: mediaGeimporteerd,
           },
         });
       } catch (e) { return afhandelen(e); }

@@ -609,7 +609,7 @@ function maakStandaardBrugDeps(): Required<AutomatiseringBrugDeps> {
         titel: `Календар: ${titel}`,
         bericht: 'Додано нагадування для Календаря та бронювання.',
         contextLabel: 'SiteBouwer · Календар',
-        link: `https://${SERVICE_HOSTS.agenda}/`,
+        link: `https://${SERVICE_HOSTS.hub}/agenda`,
       }).catch(() => undefined);
       return `Календар: ${titel}`;
     },
@@ -647,7 +647,15 @@ function maakStandaardBrugDeps(): Required<AutomatiseringBrugDeps> {
     async werkbladNotitie(lade, config, context) {
       const titel = String(config.titel || context.titel || 'Нотатка з сайту').slice(0, 200);
       const inhoud = String(config.inhoud || context.samenvatting || JSON.stringify(context).slice(0, 1000));
-      await notitieMaken(lade, { titel, inhoud, soort: 'notitie', etiketten: ['sitebouwer', 'automatisering'] }).catch(() => undefined);
+      await notitieMaken(lade, {
+        titel,
+        inhoud,
+        soort: 'tekst',
+        kleur: 'geen',
+        etiketten: ['sitebouwer', 'automatisering'],
+        mapId: null,
+        vast: false,
+      }).catch(() => undefined);
       return `Werkblad-нотатка: ${titel}`;
     },
     async httpWebhook(url, payload) {

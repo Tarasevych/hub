@@ -1,6 +1,7 @@
 // SITEBOUWER-006 / SITEBOUWER-009 — рендерер вставлених розділів (секцій, кнопок, карток, форм, CMS, ШІ-віджетів) наживо на сторінках Mijn Ruimte.
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, GripVertical, Plus, Sparkles, Trash2 } from 'lucide-react';
+import BouwerKaartRenderer from './BouwerKaartRenderer';
 import WidgetZandbak from './WidgetZandbak';
 import { HOST_SLOT_LABELS, type HostInvoegSectie, type HostSlotPlaats } from '../../shared/sitebouwer-host-model';
 import {
@@ -34,6 +35,20 @@ export interface HostSectieSlotProps {
   onOpenToevoegenInSlot: (plaats: HostSlotPlaats, sectieId?: string) => void;
   onOpenAiVoorSlot: (plaats: HostSlotPlaats, sectieId?: string) => void;
 }
+
+const SPECIAL_KAART_VARIANTEN = new Set([
+  'osm-kaart',
+  'lottie',
+  'tabs',
+  'slideshow',
+  'accordeon',
+  'site-zoeken',
+  'mobiel-dialog',
+  'achtergrond-video',
+  'video',
+  'audio',
+  'lightbox-trigger',
+]);
 
 export default function HostSectieSlot({
   plaats, secties, taal, thema, apparaat, bewerkModus,
@@ -83,6 +98,12 @@ export default function HostSectieSlot({
     };
 
     const isInline = bewerkModus && inlineId === el.id;
+    const variant = el.variantSoort || '';
+    const gebruikKaartRenderer =
+      el.soort === 'repeater'
+      || (el.soort === 'vorm' && (variant === 'icoon' || variant === 'vector') && Boolean(el.svgBron))
+      || SPECIAL_KAART_VARIANTEN.has(variant);
+
     let body: React.ReactNode = null;
     if (isInline) {
       body = (
@@ -98,6 +119,8 @@ export default function HostSectieSlot({
           }}
         />
       );
+    } else if (gebruikKaartRenderer) {
+      body = <BouwerKaartRenderer element={el} taal={taal} thema={thema} />;
     } else if (el.soort === 'kop') {
       const Tag = (`h${Math.min(6, Math.max(1, el.niveau ?? 2))}`) as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
       body = <Tag style={{ margin: 0, fontFamily: thema.kopLettertype, overflowWrap: 'break-word' }}>{el.tekst}</Tag>;
@@ -192,7 +215,7 @@ export default function HostSectieSlot({
       body = (
         <nav className='sb-canvas-menu' aria-label={el.naam || 'Menu'}>
           {(el.items || []).map((it) => (
-            <a key={it.id} href={veiligeHref(it.src || '#')}>
+            <a key={it.id} href={veiligeHref(it.src || it.tekst || '#')}>
               {it.titel}
             </a>
           ))}

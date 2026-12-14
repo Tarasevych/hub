@@ -8,6 +8,7 @@ import {
   type AanbodKaartItem,
 } from './sitebouwer-aanbod-model';
 import {
+  filterCmsItemsOpToegang,
   renderCmsDetailHtml,
   renderCmsRepeaterHtml,
   renderFormulierV4Html,
@@ -248,6 +249,7 @@ function cssRegelsVoorEl(klasse: string, el: SiteElement, inVrijSectie = false):
 export interface CompileerOpties {
   basisPad?: string;
   basisUrl?: string;
+  mcpBasisUrl?: string;
   actieUrlFormulieren?: string;
   actieUrlAanbod?: string;
   actieUrlBlogReactie?: string;
@@ -660,6 +662,9 @@ export function compileerSiteNaarStatisch(
   const basisPad = opties.basisPad ? opties.basisPad.replace(/\/+$/, '') : '';
   const basisUrl = opties.basisUrl ? opties.basisUrl.replace(/\/+$/, '') : '';
   const effBasisUrl = basisUrl ? `${basisUrl}${basisPad}` : `https://tarasevych.com${basisPad || `/s/${doc.site.slug}`}`;
+  const mcpBasisUrl = opties.mcpBasisUrl
+    ? opties.mcpBasisUrl.replace(/\/+$/, '')
+    : (basisUrl || 'https://tarasevych.com');
   const bestanden: Record<string, string> = {};
   const cssDelen = new Set<string>();
   const sitemapUrls: string[] = [];
@@ -824,10 +829,14 @@ ${taalBalkHtml}${bodyHtml}
     });
   }
 
-  // Публічні динамічні CMS-сторінки (/<collectie>/<slug>)
-  const publiekeCollecties = (opties.cmsCollecties || []).filter((c) => c.rechten.lezen === 'iedereen');
+  // Публічні динамічні CMS-сторінки (/<collectie>/<slug>) — підтримка 'iedereen' і 'publiek' з фільтром доступу рядків
+  const publiekeCollecties = (opties.cmsCollecties || []).filter((c) => {
+    const recht = String(c.rechten?.lezen || '');
+    return recht === 'iedereen' || recht === 'publiek';
+  });
   for (const col of publiekeCollecties) {
-    const colItems = (opties.cmsItems || []).filter((it) => it.collectieId === col.id && it.status === 'gepubliceerd');
+    const gepubliceerdeItems = (opties.cmsItems || []).filter((it) => it.collectieId === col.id && it.status === 'gepubliceerd');
+    const colItems = filterCmsItemsOpToegang(gepubliceerdeItems, col.rechten, { ingelogd: false, isEigenaar: false });
     for (const item of colItems) {
       const padNaam = `${col.sleutel}/${item.slug}/index.html`;
       bestanden[padNaam] = renderCmsDetailHtml(doc, col, item, { basisPad });
@@ -843,8 +852,8 @@ ${taalBalkHtml}${bodyHtml}
   bestanden['sitemap-blog.xml'] = genereerBlogSitemapXml(doc, effBasisUrl, pubPosts);
   bestanden['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls.map((u) => `  <url><loc>${escHtml(u || '/')}</loc></url>`).join('\n')}\n</urlset>\n`;
   bestanden['llms.txt'] = genereerLlmsTxt(doc, effBasisUrl, pubPosts);
-  bestanden['SKILL.md'] = genereerSiteSkillMd(doc, effBasisUrl);
-  bestanden['.well-known/site-mcp.json'] = `${JSON.stringify(genereerWebMcpManifest(doc, effBasisUrl), null, 2)}\n`;
+  bestanden['SKILL.md'] = genereerSiteSkillMd(doc, effBasisUrl, mcpBasisUrl);
+  bestanden['.well-known/site-mcp.json'] = `${JSON.stringify(genereerWebMcpManifest(doc, effBasisUrl, mcpBasisUrl), null, 2)}\n`;
   bestanden['rss.xml'] = genereerRssXml(doc, pubPosts, effBasisUrl);
   bestanden['atom.xml'] = genereerAtomXml(doc, pubPosts, effBasisUrl);
   bestanden['project.sitebouwer.json'] = `${JSON.stringify(doc, null, 2)}\n`;

@@ -329,7 +329,7 @@ export const siteBouwerKlant = {
   privacyUitvoeren: (
     tabContext: string,
     invoer: { siteId: string; soort: DsarSoort; onderwerpEmail?: string; onderwerpHash?: string; wisStatistieken?: boolean },
-  ) => post<{ ok: boolean; verzoek: PrivacyVerzoekItem; exportTekst?: string }>('/api/owner/sitebouwer/privacy/uitvoeren', tabContext, invoer),
+  ) => post<{ ok: boolean; verzoek: PrivacyVerzoekItem; inhoud?: string }>('/api/owner/sitebouwer/privacy/uitvoeren', tabContext, invoer),
 
   // Werkblad v3 brug (Stage 3)
   werkbladSectieSturen: (tabContext: string, sectie: SiteSectie) =>

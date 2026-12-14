@@ -350,7 +350,7 @@ export default function BouwerTekstBewerker({
         <button
           type='button'
           className={`sb-rte-mini ${tekstRandPx > 0 ? 'is-actief' : ''}`}
-          title={uk ? 'Обведення тексту' : 'Tekstomt trek'}
+          title={uk ? 'Обведення тексту' : 'Tekstomtrek'}
           onClick={() => setTekstRandPx((v) => (v > 0 ? 0 : 1))}
         >
           Stroke

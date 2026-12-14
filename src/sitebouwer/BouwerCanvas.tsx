@@ -15,8 +15,17 @@ import {
 } from 'lucide-react';
 import './sitebouwer-canvas.css';
 import WidgetZandbak from './WidgetZandbak';
+import BouwerKaartRenderer from './BouwerKaartRenderer';
 import BouwerSnelMenu from './BouwerSnelMenu';
 import BouwerTekstBewerker, { saneerInlineHtml, type BouwerTekstBewerkerCommit } from './BouwerTekstBewerker';
+
+const KAART_RENDERER_VARIANTEN = new Set([
+  'icoon', 'vector', 'lottie', 'lijn', 'tabs', 'slideshow', 'site-zoeken',
+  'osm-kaart', 'accordeon', 'video', 'audio', 'achtergrond-video',
+  'mobiel-dialog', 'lightbox-trigger', 'blog-kaart', 'blog-feed',
+  'nieuwsbrief', 'stappen', 'deel-knoppen', 'sociaal-links',
+  'afspraak-kaart', 'aanbod-kaart', 'sociaal',
+]);
 import {
   berekenSmartGuides,
   klemResizeRechthoek,
@@ -224,11 +233,14 @@ export default function BouwerCanvas({
     const startX = ev.clientX;
     const startY = ev.clientY;
     const schaal = Math.max(0.4, zoomPct / 100);
-    const origX = el.stijl.x ?? 24;
-    const origY = el.stijl.y ?? 24;
-    const origW = el.stijl.w ?? 260;
-    const origH = el.stijl.minHoogte ?? 64;
-    const origFocal = el.stijl.focalPoint ?? { x: 50, y: 50 };
+    const sEff = stijlVoorApparaat(el.stijl, apparaat);
+    const bpEff = layoutVoorApparaat(el, apparaat);
+    const origX = bpEff.vrijX ?? sEff.x ?? 24;
+    const origY = bpEff.vrijY ?? sEff.y ?? 24;
+    const origW = bpEff.vrijBreedte ?? sEff.w ?? 260;
+    const origH = bpEff.vrijHoogte ?? sEff.minHoogte ?? 64;
+    const origRot = bpEff.rotatieGraden ?? sEff.rotatieGraden ?? sEff.rotatie ?? 0;
+    const origFocal = sEff.focalPoint ?? { x: 50, y: 50 };
     const aspectRatio = origW / Math.max(1, origH);
     const isHoekGreep = actie === 'nw' || actie === 'ne' || actie === 'sw' || actie === 'se';
     const isZijGreep = actie === 'n' || actie === 'e' || actie === 's' || actie === 'w';
@@ -238,13 +250,17 @@ export default function BouwerCanvas({
 
     const anderenRects = sectie.kinderen
       .filter((o) => o.id !== el.id)
-      .map((o) => ({
-        id: o.id,
-        x: o.stijl.x ?? 24,
-        y: o.stijl.y ?? 24,
-        w: o.stijl.w ?? 260,
-        h: o.stijl.minHoogte ?? 64,
-      }));
+      .map((o) => {
+        const os = stijlVoorApparaat(o.stijl, apparaat);
+        const ob = layoutVoorApparaat(o, apparaat);
+        return {
+          id: o.id,
+          x: ob.vrijX ?? os.x ?? 24,
+          y: ob.vrijY ?? os.y ?? 24,
+          w: ob.vrijBreedte ?? os.w ?? 260,
+          h: ob.vrijHoogte ?? os.minHoogte ?? 64,
+        };
+      });
 
     const onMove = (m: PointerEvent) => {
       const dx = (m.clientX - startX) / schaal;
@@ -252,7 +268,7 @@ export default function BouwerCanvas({
       if (Math.abs(dx) < 3 && Math.abs(dy) < 3 && !dragCommitRef.current && !dropTargetRef.current) return;
 
       if (actie === 'rotatie') {
-        const graden = Math.max(-360, Math.min(360, Math.round((el.stijl.rotatieGraden ?? el.stijl.rotatie ?? 0) + dx * 0.8)));
+        const graden = Math.max(-360, Math.min(360, Math.round(origRot + dx * 0.8)));
         dragCommitRef.current = { rotatieGraden: graden, rotatie: graden };
         setDragPreview({ elementId: el.id, rotatieGraden: graden });
         return;
@@ -517,14 +533,25 @@ export default function BouwerCanvas({
           onCommit={(payload) => {
             if (onCommitRijkeTekst) {
               onCommitRijkeTekst(el.id, payload);
-            } else if (payload.stijlPatch) {
-              onUpdateElementStijl(el.id, payload.stijlPatch);
+            } else {
+              if (payload.stijlPatch) {
+                onUpdateElementStijl(el.id, payload.stijlPatch);
+              }
+              onCommitInlineEdit(el.id, payload.tekst);
             }
-            onCommitInlineEdit(el.id, payload.tekst);
           }}
           onAnnuleren={() => onCommitInlineEdit(el.id, el.tekst || '')}
         />
       );
+    } else if (
+      el.soort !== 'formulier'
+      && (
+        (el.variantSoort && KAART_RENDERER_VARIANTEN.has(el.variantSoort))
+        || (el.soort === 'vorm' && (Boolean(el.svgBron) || Boolean(el.variantSoort) || !el.tekst))
+        || ((el.soort === 'kaart' || el.soort === 'galerij' || el.soort === 'repeater') && Boolean(el.variantSoort))
+      )
+    ) {
+      inhoud = <BouwerKaartRenderer element={el} taal={taal} thema={thema} paginas={paginas} />;
     } else if (el.soort === 'kop') {
       const Tag = (el.tagNaam ?? (`h${Math.min(6, Math.max(1, el.niveau ?? 2))}`)) as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'span' | 'blockquote';
       if (el.rijkeTekstHtml) {
@@ -730,9 +757,24 @@ export default function BouwerCanvas({
   const ctxSectieIdx = ctxMenu ? actiefPagina.secties.findIndex((s) => s.id === ctxMenu.sectieId) : 0;
   const ctxSectie = ctxMenu ? actiefPagina.secties[ctxSectieIdx] : undefined;
 
+  const merkInlineVars = useMemo(() => {
+    const vars: Record<string, string> = {};
+    if (!merkCssVariabelen) return vars;
+    const re = /(--sb-[a-z0-9-]+)\s*:\s*([^;{}]+)/gi;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(merkCssVariabelen)) !== null) {
+      vars[m[1]] = m[2].trim();
+    }
+    return vars;
+  }, [merkCssVariabelen]);
+
   return (
-    <div className='sb-canvas-gebied' ref={frameRef} onClick={() => { onSelectSectie(null); setInterneMultiIds([]); setPagMenuOpen(false); }}>
-      {merkCssVariabelen && <style>{merkCssVariabelen}</style>}
+    <div
+      className='sb-canvas-gebied'
+      style={merkInlineVars as React.CSSProperties}
+      ref={frameRef}
+      onClick={() => { onSelectSectie(null); setInterneMultiIds([]); setPagMenuOpen(false); }}
+    >
 
       {/* Шапка браузерної рамки */}
       <div className='sb-browser-balk' onClick={(e) => e.stopPropagation()}>
@@ -788,6 +830,7 @@ export default function BouwerCanvas({
           data-sb-canvas-isolatie={canvasIsolatie}
           className={`sb-doek-kader is-${apparaat}`}
           style={{
+            ...(merkInlineVars as React.CSSProperties),
             width: `${apparaatBreedte}px`,
             transform: zoomPct !== 100 ? `scale(${zoomPct / 100})` : undefined,
             transformOrigin: 'top center',

@@ -69,6 +69,7 @@ services:
       SELFHOSTED_PUBLIC_DOMAIN: ${SELFHOSTED_PUBLIC_DOMAIN:-example.com}
       VITRINE_BASE_URL: ${VITRINE_BASE_URL:-https://example.com}
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      OLLAMA_ALLOW_LAN: ${OLLAMA_ALLOW_LAN:-1}
     volumes:
       - ../../:/app:ro
       - uploads_data:/srv/data/uploads

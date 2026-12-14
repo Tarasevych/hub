@@ -9,10 +9,12 @@ import {
 } from 'lucide-react';
 import { berekenContrast, kiesContrastKleur } from '../../shared/sitebouwer-audit';
 import {
+  stijlVoorApparaat,
   veiligeHref,
   type BouwerApparaat,
   type BouwerTaal,
   type ElementStijl,
+  type ElementStijlBasis,
   type OverlayRasterModus,
   type OverlayRasterZichtbaarheid,
   type OverlayRoosterInstelling,
@@ -114,10 +116,26 @@ export default function BouwerActieBalk({
 
   // Контекст вибраного елемента (або групи елементів)
   if (element) {
-    const bg = element.stijl.achtergrond && element.stijl.achtergrond !== 'transparent'
-      ? element.stijl.achtergrond
+    const effStijl = stijlVoorApparaat(element.stijl, apparaat);
+    const zetStijl = (patch: Partial<ElementStijlBasis>) => {
+      if (!apparaat || apparaat === 'computer') {
+        onUpdateElement({ stijlPatch: patch });
+      } else {
+        const prevPer = element.stijl.perApparaat ?? {};
+        onUpdateElement({
+          stijlPatch: {
+            perApparaat: {
+              ...prevPer,
+              [apparaat]: { ...(prevPer[apparaat] ?? {}), ...patch },
+            },
+          },
+        });
+      }
+    };
+    const bg = effStijl.achtergrond && effStijl.achtergrond !== 'transparent'
+      ? effStijl.achtergrond
       : (sectie?.achtergrond || thema.achtergrond);
-    const fg = element.stijl.tekstKleur || (element.soort === 'knop' ? '#ffffff' : (sectie?.tekstKleur || thema.tekst));
+    const fg = effStijl.tekstKleur || (element.soort === 'knop' ? '#ffffff' : (sectie?.tekstKleur || thema.tekst));
     const ratio = berekenContrast(fg, bg);
     const contrastOk = ratio >= 4.5;
 
@@ -150,8 +168,8 @@ export default function BouwerActieBalk({
             type='number'
             min={11}
             max={120}
-            value={element.stijl.groottePx ?? 16}
-            onChange={(e) => onUpdateElement({ stijlPatch: { groottePx: Math.max(11, Math.min(120, Number(e.target.value) || 16)) } })}
+            value={effStijl.groottePx ?? 16}
+            onChange={(e) => zetStijl({ groottePx: Math.max(11, Math.min(120, Number(e.target.value) || 16)) })}
           />
         </label>
 
@@ -160,7 +178,7 @@ export default function BouwerActieBalk({
           <input
             type='color'
             value={/^#[0-9a-f]{6}$/i.test(fg) ? fg : '#0f172a'}
-            onChange={(e) => onUpdateElement({ stijlPatch: { tekstKleur: e.target.value } })}
+            onChange={(e) => zetStijl({ tekstKleur: e.target.value })}
           />
         </label>
 
@@ -169,7 +187,7 @@ export default function BouwerActieBalk({
           <input
             type='color'
             value={/^#[0-9a-f]{6}$/i.test(bg) ? bg : '#ffffff'}
-            onChange={(e) => onUpdateElement({ stijlPatch: { achtergrond: e.target.value } })}
+            onChange={(e) => zetStijl({ achtergrond: e.target.value })}
           />
         </label>
 
@@ -180,7 +198,7 @@ export default function BouwerActieBalk({
             ? (uk ? `Контраст WCAG ${ratio.toFixed(1)}:1 у нормі` : `WCAG-contrast ${ratio.toFixed(1)}:1 is goed`)
             : (uk ? `Контраст ${ratio.toFixed(1)}:1 занизький — натисніть для автовиправлення` : `Contrast ${ratio.toFixed(1)}:1 te laag — klik om te herstellen`)}
           onClick={() => {
-            if (!contrastOk) onUpdateElement({ stijlPatch: { tekstKleur: kiesContrastKleur(fg, bg, 4.6) } });
+            if (!contrastOk) zetStijl({ tekstKleur: kiesContrastKleur(fg, bg, 4.6) });
           }}
         >
           {contrastOk ? <CheckCircle2 size={13} /> : <Wand2 size={13} />}
@@ -190,21 +208,21 @@ export default function BouwerActieBalk({
         <div className='sb-actie-groep'>
           <button
             type='button'
-            className={`sb-actie-icon ${element.stijl.tekstUitlijning === 'left' ? 'is-actief' : ''}`}
+            className={`sb-actie-icon ${effStijl.tekstUitlijning === 'left' ? 'is-actief' : ''}`}
             aria-label={uk ? 'Ліворуч' : 'Links'}
-            onClick={() => onUpdateElement({ stijlPatch: { tekstUitlijning: 'left' } })}
+            onClick={() => zetStijl({ tekstUitlijning: 'left' })}
           ><AlignLeft size={14} /></button>
           <button
             type='button'
-            className={`sb-actie-icon ${element.stijl.tekstUitlijning === 'center' ? 'is-actief' : ''}`}
+            className={`sb-actie-icon ${effStijl.tekstUitlijning === 'center' ? 'is-actief' : ''}`}
             aria-label={uk ? 'По центру' : 'Gecentreerd'}
-            onClick={() => onUpdateElement({ stijlPatch: { tekstUitlijning: 'center' } })}
+            onClick={() => zetStijl({ tekstUitlijning: 'center' })}
           ><AlignCenter size={14} /></button>
           <button
             type='button'
-            className={`sb-actie-icon ${element.stijl.tekstUitlijning === 'right' ? 'is-actief' : ''}`}
+            className={`sb-actie-icon ${effStijl.tekstUitlijning === 'right' ? 'is-actief' : ''}`}
             aria-label={uk ? 'Праворуч' : 'Rechts'}
-            onClick={() => onUpdateElement({ stijlPatch: { tekstUitlijning: 'right' } })}
+            onClick={() => zetStijl({ tekstUitlijning: 'right' })}
           ><AlignRight size={14} /></button>
         </div>
 
@@ -242,8 +260,8 @@ export default function BouwerActieBalk({
             type='number'
             min={0}
             max={999}
-            value={element.stijl.straalPx ?? 12}
-            onChange={(e) => onUpdateElement({ stijlPatch: { straalPx: Math.max(0, Math.min(999, Number(e.target.value) || 0)) } })}
+            value={effStijl.straalPx ?? 12}
+            onChange={(e) => zetStijl({ straalPx: Math.max(0, Math.min(999, Number(e.target.value) || 0)) })}
           />
         </label>
 

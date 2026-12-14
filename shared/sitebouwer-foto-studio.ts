@@ -191,10 +191,10 @@ export function berekenCropBronRechthoek(
   let maxH = bh;
 
   if (r.cropRect) {
-    bx = Math.round((r.cropRect.x / 100) * bw);
-    by = Math.round((r.cropRect.y / 100) * bh);
-    maxW = Math.max(1, Math.round((r.cropRect.w / 100) * bw));
-    maxH = Math.max(1, Math.round((r.cropRect.h / 100) * bh));
+    bx = Math.min(bw - 1, Math.max(0, Math.round((r.cropRect.x / 100) * bw)));
+    by = Math.min(bh - 1, Math.max(0, Math.round((r.cropRect.y / 100) * bh)));
+    maxW = Math.max(1, Math.min(bw - bx, Math.round((r.cropRect.w / 100) * bw)));
+    maxH = Math.max(1, Math.min(bh - by, Math.round((r.cropRect.h / 100) * bh)));
   }
 
   let targetRatio = CROP_PRESET_VERHOUDINGEN[r.cropPreset];
@@ -210,23 +210,23 @@ export function berekenCropBronRechthoek(
   let sw = maxW;
   let sh = maxH;
   if (huidigeRatio > targetRatio) {
-    sw = Math.max(1, Math.round(maxH * targetRatio));
+    sw = Math.max(1, Math.min(maxW, Math.round(maxH * targetRatio)));
   } else if (huidigeRatio < targetRatio) {
-    sh = Math.max(1, Math.round(maxW / targetRatio));
+    sh = Math.max(1, Math.min(maxH, Math.round(maxW / targetRatio)));
   }
 
   const fx = klem(r.focalPoint.x, 0, 100) / 100;
   const fy = klem(r.focalPoint.y, 0, 100) / 100;
   const maxOffsetX = Math.max(0, maxW - sw);
   const maxOffsetY = Math.max(0, maxH - sh);
-  const sx = Math.round(bx + maxOffsetX * fx);
-  const sy = Math.round(by + maxOffsetY * fy);
+  const sx = Math.min(bw - sw, Math.max(0, Math.round(bx + maxOffsetX * fx)));
+  const sy = Math.min(bh - sh, Math.max(0, Math.round(by + maxOffsetY * fy)));
 
   return {
-    sx: Math.min(bw - 1, Math.max(0, sx)),
-    sy: Math.min(bh - 1, Math.max(0, sy)),
-    sw: Math.min(bw - sx, Math.max(1, sw)),
-    sh: Math.min(bh - sy, Math.max(1, sh)),
+    sx,
+    sy,
+    sw,
+    sh,
   };
 }
 

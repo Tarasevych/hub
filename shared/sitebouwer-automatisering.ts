@@ -1,6 +1,7 @@
 // SITEBOUWER-009 (Блок 5) — чиста модель візуальних автоматизацій (DAG: тригер -> умова / затримка -> дія),
 // валідатор ациклічного графу, обчислювач умов та перевірка безпечних URL для вебхуків.
 // Pure shared module for visual automation DAG validation and condition evaluation.
+import { adresSoort } from './extern-bureaublad';
 import { normaliseerSlug, type BouwerTaal } from './sitebouwer-model';
 
 export const MAX_AUTOMATISERING_KNOPEN = 100 as const;
@@ -104,6 +105,16 @@ export function normaliseerAutomatiseringSleutel(invoer: unknown, fallback = 'au
   return SLEUTEL_RE.test(s) ? s : fallback;
 }
 
+const SSRF_WILDCARD_DOMEINEN = [
+  'localhost',
+  'local',
+  'internal',
+  'nip.io',
+  'xip.io',
+  'sslip.io',
+  'localtest.me',
+] as const;
+
 /** Синтаксичний захист від SSRF для HTTP-вебхуків (додатково сервер використовує pinnedFetch з DNS-пінінгом). */
 export function isVeiligePubliekeWebhookUrl(rawUrl: unknown): { ok: boolean; reden?: string } {
   const s = String(rawUrl ?? '').trim();
@@ -117,31 +128,24 @@ export function isVeiligePubliekeWebhookUrl(rawUrl: unknown): { ok: boolean; red
   if (url.protocol !== 'https:') {
     return { ok: false, reden: 'WEBHOOK_ALLEEN_HTTPS' };
   }
-  const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
-  if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) {
+  if (url.username || url.password) {
     return { ok: false, reden: 'WEBHOOK_SSRF_GEWEIGERD' };
   }
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
-    const delen = host.split('.').map(Number);
-    const [a, b] = delen;
-    if (
-      delen.some((n) => !Number.isInteger(n) || n > 255)
-      || a === 0
-      || a === 10
-      || a === 127
-      || (a === 169 && b === 254)
-      || (a === 172 && b >= 16 && b <= 31)
-      || (a === 192 && b === 168)
-      || (a === 100 && b >= 64 && b <= 127)
-      || a >= 224
-    ) {
+  const host = url.hostname.replace(/^\[|\]$/g, '').replace(/\.+$/, '').toLowerCase();
+  if (!host) {
+    return { ok: false, reden: 'WEBHOOK_SSRF_GEWEIGERD' };
+  }
+  for (const domein of SSRF_WILDCARD_DOMEINEN) {
+    if (host === domein || host.endsWith(`.${domein}`)) {
       return { ok: false, reden: 'WEBHOOK_SSRF_GEWEIGERD' };
     }
   }
-  if (host.includes(':')) {
-    if (host === '::1' || host === '::' || host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80') || host.includes('127.0.0.1') || host.includes('7f00:1')) {
-      return { ok: false, reden: 'WEBHOOK_SSRF_GEWEIGERD' };
-    }
+  const lijktOpIp =
+    host.includes(':')
+    || /^\d{1,3}(\.\d{1,3}){3}$/.test(host)
+    || /^(?:0x[0-9a-f]+|0[0-7]*|\d+)(?:\.(?:0x[0-9a-f]+|0[0-7]*|\d+)){0,3}$/i.test(host);
+  if (lijktOpIp && adresSoort(host) !== 'publiek') {
+    return { ok: false, reden: 'WEBHOOK_SSRF_GEWEIGERD' };
   }
   return { ok: true };
 }

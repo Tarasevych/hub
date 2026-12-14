@@ -60,6 +60,8 @@ import {
   type BouwerSelectieStaat,
   type BouwerTaal,
   type ElementStijl,
+  type ElementStijlBasis,
+  type LayoutBreakpointDelta,
   type OverlayRoosterInstelling,
   type PaginasGidsLijn,
   type SiteDocument,
@@ -601,18 +603,67 @@ export default function BouwerStudio({
     }));
   };
 
+  const pasStijlPatchToeOpElement = (
+    el: SiteElement,
+    stijlPatch: Partial<ElementStijl>,
+    doelApparaat: BouwerApparaat,
+  ): SiteElement => {
+    if ('perApparaat' in stijlPatch) {
+      return { ...el, stijl: { ...el.stijl, ...stijlPatch } };
+    }
+    const basisPatch = stijlPatch as Partial<ElementStijlBasis>;
+    if (doelApparaat === 'computer') {
+      return { ...el, stijl: { ...el.stijl, ...basisPatch } };
+    }
+    const prevPer = el.stijl.perApparaat ?? {};
+    const prevApp = prevPer[doelApparaat] ?? {};
+    const nextStijl: ElementStijl = {
+      ...el.stijl,
+      perApparaat: {
+        ...prevPer,
+        [doelApparaat]: { ...prevApp, ...basisPatch },
+      },
+    };
+    const bpPrev = el.layoutByBreakpoint?.[doelApparaat] ?? {};
+    const bpDelta: Record<string, unknown> = { ...bpPrev };
+    let heeftBp = false;
+    if (typeof basisPatch.x === 'number') { bpDelta.vrijX = basisPatch.x; heeftBp = true; }
+    if (typeof basisPatch.y === 'number') { bpDelta.vrijY = basisPatch.y; heeftBp = true; }
+    if (typeof basisPatch.w === 'number') { bpDelta.vrijBreedte = basisPatch.w; heeftBp = true; }
+    if (typeof basisPatch.minHoogte === 'number') {
+      bpDelta.vrijHoogte = basisPatch.minHoogte;
+      bpDelta.minHoogte = `${basisPatch.minHoogte}px`;
+      heeftBp = true;
+    }
+    if (typeof basisPatch.rotatieGraden === 'number') { bpDelta.rotatieGraden = basisPatch.rotatieGraden; heeftBp = true; }
+    if (typeof basisPatch.zIndex === 'number') { bpDelta.zIndex = basisPatch.zIndex; heeftBp = true; }
+    if (typeof basisPatch.doorzichtigheid === 'number') { bpDelta.opacity = basisPatch.doorzichtigheid; heeftBp = true; }
+    return {
+      ...el,
+      stijl: nextStijl,
+      ...(heeftBp
+        ? {
+          layoutByBreakpoint: {
+            ...(el.layoutByBreakpoint ?? {}),
+            [doelApparaat]: bpDelta as LayoutBreakpointDelta,
+          },
+        }
+        : {}),
+    };
+  };
+
   const updateElement = (elId: string, patch: Partial<SiteElement> & { stijlPatch?: Partial<ElementStijl> }) => {
+    const { stijlPatch, ...elementPatch } = patch;
     commitDoc((prev) => ({
       ...prev,
       paginas: prev.paginas.map((p) =>
         p.id === actiefPagina.id
           ? {
             ...p,
-            secties: wijzigElement(p.secties, elId, (el) => ({
-              ...el,
-              ...patch,
-              stijl: patch.stijlPatch ? { ...el.stijl, ...patch.stijlPatch } : el.stijl,
-            })),
+            secties: wijzigElement(p.secties, elId, (el) => {
+              const bijgewerkt = { ...el, ...elementPatch };
+              return stijlPatch ? pasStijlPatchToeOpElement(bijgewerkt, stijlPatch, apparaat) : bijgewerkt;
+            }),
           }
           : p),
     }));

@@ -77,16 +77,18 @@ import { ruimteScheidingRoutes } from './ruimte-scheiding-routes';
 import { sleutelkluisRoutes } from './sleutelkluis-routes';
 import { eigenDomeinDnsRoutes } from './eigen-domein-dns'; /* DOMEIN-001 Віха 4, частина 4.3 */
 import { createSiteBouwerRoutes } from './sitebouwer-routes'; /* SITEBOUWER-001..005: візуальний конструктор сайтів і сторінок */
+import { pgSiteBouwerOpslag } from './sitebouwer-opslag'; /* SITEBOUWER-009: сховище сайтів для бандлів */
 import { createSiteBouwerCmsRoutes } from './sitebouwer-cms-routes'; /* SITEBOUWER-002: CMS-колекції та форми v4 */
-import { createSiteBouwerVitrineRoutes } from './sitebouwer-vitrine'; /* SITEBOUWER-003: власні домени, 301/302, SEO */
+import { pgSiteBouwerCmsOpslag } from './sitebouwer-cms-opslag'; /* SITEBOUWER-009: сховище CMS для бандлів */
+import { createSiteBouwerVitrineRoutes, pgSiteBouwerVitrineOpslag } from './sitebouwer-vitrine'; /* SITEBOUWER-003: власні домени, 301/302, SEO */
 import { createSiteBouwerWerkbladRoutes } from './sitebouwer-werkblad-brug'; /* SITEBOUWER-003: міст Werkblad v3 */
-import { createSiteBouwerMediaRoutes } from './sitebouwer-media'; /* SITEBOUWER-004: медіатека */
+import { createSiteBouwerMediaRoutes, pgSiteBouwerMediaOpslag } from './sitebouwer-media'; /* SITEBOUWER-004: медіатека */
 import { createSiteBouwerHostRoutes } from './sitebouwer-host-routes'; /* SITEBOUWER-006: живий візуальний редактор нашого сайту */
 import { createSiteBouwerHulpRoutes, verwerkSiteBouwerCrmEnMeldingBrug } from './sitebouwer-hulp-brug'; /* HULPFORM-001: міні-довідка + CRM/сповіщення */
-import { createSiteBouwerAanbodRoutes } from './sitebouwer-aanbod'; /* AANBOD-001: картки товарів та послуг вітрини */
+import { createSiteBouwerAanbodRoutes, pgSiteBouwerAanbodOpslag } from './sitebouwer-aanbod'; /* AANBOD-001: картки товарів та послуг вітрини */
 import { createSiteBouwerBundelRoutes } from './sitebouwer-bundel-routes'; /* SITEBOUWER-009: портативний пакет та статичний ZIP */
-import { createSiteBouwerBlogRoutes } from './sitebouwer-blog'; /* SITEBOUWER-009: вбудований блог і коментарі */
-import { createSiteBouwerAutomatiseringRoutes } from './sitebouwer-automatisering'; /* SITEBOUWER-009: візуальні автоматизації DAG */
+import { createSiteBouwerBlogRoutes, pgSiteBouwerBlogOpslag } from './sitebouwer-blog'; /* SITEBOUWER-009: вбудований блог і коментарі */
+import { createSiteBouwerAutomatiseringRoutes, pgSiteBouwerAutomatiseringOpslag } from './sitebouwer-automatisering'; /* SITEBOUWER-009: візуальні автоматизації DAG */
 import { createSiteBouwerStatistiekenRoutes } from './sitebouwer-statistieken'; /* SITEBOUWER-009: приватна аналітика та DSAR */
 import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
 import { createAfspraakOwnerRoutes, createAfspraakVitrineRoutes } from './afspraak-boeking'; /* AFSPRAAK-001: запис на зустріч */
@@ -1175,6 +1177,13 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
       ...createSiteBouwerBundelRoutes({
         requireSession: (event, body) => ownerRequireSession(event, body),
         vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
+        opslag: pgSiteBouwerOpslag,
+        cmsOpslag: pgSiteBouwerCmsOpslag,
+        blogOpslag: pgSiteBouwerBlogOpslag,
+        vitrineOpslag: pgSiteBouwerVitrineOpslag,
+        aanbodOpslag: pgSiteBouwerAanbodOpslag,
+        automatiseringOpslag: pgSiteBouwerAutomatiseringOpslag,
+        mediaOpslag: pgSiteBouwerMediaOpslag,
       }),
       ...createSiteBouwerBlogRoutes({
         requireSession: (event, body) => ownerRequireSession(event, body),

@@ -2,8 +2,11 @@
 // каскад рушіїв (a) локальна self-hosted Ollama (OLLAMA_URL / 127.0.0.1:11434 з SSRF-захистом),
 // (b) опційний власний ключ BYOK зі Sleutelkluis (ніколи не журналюється), (c) детермінований офлайн-синтезатор.
 // Ізолює недовірений ввід через filterPromptInjectie та завжди валідує результат через pasAiVoorstelToe і valideerAiPatch.
+import { isIP } from 'node:net';
 import { leesDienstMotoren, geefGebruikTerug, reserveerGebruik, vraagOllama } from './ai-dienst-motoren';
 import { DEFAULT_MODEL, defaultChatDeps } from './connectors-chat';
+import { pinnedFetch } from './veilige-fetch';
+import { adresSoort, ipv4Getal, ipv4UitV6, ipv6Groepen } from '../shared/extern-bureaublad';
 import {
   filterPromptInjectie,
   genereerOfflineAiPatch,
@@ -30,56 +33,95 @@ export function schoongemaaktOpdracht(raw: unknown): string {
 }
 
 const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+const ONVEILIGE_DOMEIN_SUFFIXEN = [
+  '.nip.io',
+  '.xip.io',
+  '.sslip.io',
+  '.localtest.me',
+  '.localhost',
+  '.local',
+  '.internal',
+  '.home.arpa',
+  '.arpa',
+] as const;
 
-function isPrivateOrUnsafeHost(hostname: string, allowLan = false): { unsafe: boolean; isLoopback: boolean; reden?: string } {
-  const h = hostname.toLowerCase().replace(/^\[|\]$/g, '');
-  if (!h) return { unsafe: true, isLoopback: false, reden: 'HOST_LEEG' };
+function isPrivateOrUnsafeHost(
+  hostname: string,
+  allowLan = false,
+): { unsafe: boolean; isLoopback: boolean; isLan: boolean; reden?: string } {
+  const h = hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '');
+  if (!h) return { unsafe: true, isLoopback: false, isLan: false, reden: 'HOST_LEEG' };
 
-  if (h === 'localhost' || h === '127.0.0.1' || h === '::1') {
-    return { unsafe: false, isLoopback: true };
+  if (h === 'localhost') {
+    return { unsafe: false, isLoopback: true, isLan: false };
   }
-  if (h === '0.0.0.0' || h === '::' || h === 'metadata.google.internal' || h === 'metadata' || h === 'fd00:ec2::254') {
-    return { unsafe: true, isLoopback: false, reden: 'SSRF_METADATA_GEWEIGERD' };
-  }
-  if (h.startsWith('169.254.') || h.startsWith('fe80:')) {
-    return { unsafe: true, isLoopback: false, reden: 'SSRF_LINK_LOCAL_GEWEIGERD' };
+  if (
+    h === '0.0.0.0'
+    || h === '::'
+    || h === 'metadata.google.internal'
+    || h === 'metadata'
+    || h === 'fd00:ec2::254'
+  ) {
+    return { unsafe: true, isLoopback: false, isLan: false, reden: 'SSRF_METADATA_GEWEIGERD' };
   }
 
-  const m = IPV4_RE.exec(h);
-  if (m) {
-    const a = Number(m[1]);
-    const b = Number(m[2]);
-    if (a === 127) return { unsafe: false, isLoopback: true };
-    if (a === 0 || (a === 100 && b >= 64 && b <= 127)) {
-      return { unsafe: true, isLoopback: false, reden: 'SSRF_NIET_PUBLIEK_IP' };
+  if (
+    h === 'nip.io'
+    || h === 'xip.io'
+    || h === 'sslip.io'
+    || h === 'localtest.me'
+    || ONVEILIGE_DOMEIN_SUFFIXEN.some((suf) => h.endsWith(suf))
+  ) {
+    return { unsafe: true, isLoopback: false, isLan: false, reden: 'SSRF_WILDCARD_DOMEIN_GEWEIGERD' };
+  }
+
+  // IPv6 (включно з IPv4-mapped IPv6 типу ::ffff:127.0.0.1, ::ffff:7f00:1, ::ffff:169.254.169.254, ::ffff:a9fe:a9fe)
+  if (h.includes(':') || ipv6Groepen(h) !== null) {
+    if (/^::ffff:/i.test(h) || ipv4UitV6(h) !== null) {
+      return { unsafe: true, isLoopback: false, isLan: false, reden: 'SSRF_IPV4_MAPPED_V6_GEWEIGERD' };
     }
-    const isLan = a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
-    if (isLan) {
+    const soort = adresSoort(h);
+    if (soort === 'loopback') return { unsafe: false, isLoopback: true, isLan: false };
+    if (soort === 'prive') {
       return allowLan
-        ? { unsafe: false, isLoopback: false }
-        : { unsafe: true, isLoopback: false, reden: 'SSRF_PRIVE_IP_GEWEIGERD' };
+        ? { unsafe: false, isLoopback: false, isLan: true }
+        : { unsafe: true, isLoopback: false, isLan: false, reden: 'SSRF_PRIVE_IP_GEWEIGERD' };
     }
+    if (soort === 'publiek') return { unsafe: false, isLoopback: false, isLan: false };
+    return { unsafe: true, isLoopback: false, isLan: false, reden: 'SSRF_ADRES_GEWEIGERD' };
   }
 
-  if (h.startsWith('fc') || h.startsWith('fd')) {
+  // IPv4 (відкидає 0.0.0.0, 169.254.*, CGNAT, multicast, неканонічні нульові префікси через adresSoort)
+  if (isIP(h) === 4 || IPV4_RE.test(h) || ipv4Getal(h) !== null) {
+    const soort = adresSoort(h);
+    if (soort === 'loopback') return { unsafe: false, isLoopback: true, isLan: false };
+    if (soort === 'prive') {
+      return allowLan
+        ? { unsafe: false, isLoopback: false, isLan: true }
+        : { unsafe: true, isLoopback: false, isLan: false, reden: 'SSRF_PRIVE_IP_GEWEIGERD' };
+    }
+    if (soort === 'publiek') return { unsafe: false, isLoopback: false, isLan: false };
+    return { unsafe: true, isLoopback: false, isLan: false, reden: 'SSRF_ADRES_GEWEIGERD' };
+  }
+
+  // Однослівний внутрішній Docker-сервіс (наприклад http://ollama:11434) дозволений лише при OLLAMA_ALLOW_LAN=1
+  if (!h.includes('.')) {
     return allowLan
-      ? { unsafe: false, isLoopback: false }
-      : { unsafe: true, isLoopback: false, reden: 'SSRF_ULA_GEWEIGERD' };
+      ? { unsafe: false, isLoopback: false, isLan: true }
+      : { unsafe: true, isLoopback: false, isLan: false, reden: 'SSRF_INTERNE_HOST_GEWEIGERD' };
   }
 
-  return { unsafe: false, isLoopback: false };
+  return { unsafe: false, isLoopback: false, isLan: false };
 }
 
-/**
- * Валідує URL для локальної або налаштованої Ollama:
- * - відхиляє протоколи, відмінні від http/https;
- * - відхиляє облікові дані в URL та metadata/link-local SSRF-цілі;
- * - дозволяє http:// лише для локального loopback (або LAN за явного дозволу), вимагає https:// для зовнішніх вузлів.
- */
-export function valideerOllamaUrl(
+type OllamaUrlAnalyse =
+  | { ok: true; url: string; isLoopback: boolean; isLan: boolean; isExternHttps: boolean }
+  | { ok: false; reden: string };
+
+function analyseerOllamaUrl(
   rawUrl: string,
   opties: { staExterneHttpsToe?: boolean; staLanToe?: boolean } = {},
-): { ok: true; url: string } | { ok: false; reden: string } {
+): OllamaUrlAnalyse {
   const schoon = String(rawUrl || '').trim();
   if (!schoon) return { ok: false, reden: 'URL_LEEG' };
 
@@ -102,15 +144,30 @@ export function valideerOllamaUrl(
     return { ok: false, reden: hostCheck.reden || 'SSRF_ADRES_GEWEIGERD' };
   }
 
-  if (parsed.protocol === 'http:' && !hostCheck.isLoopback && !opties.staLanToe) {
+  if (parsed.protocol === 'http:' && !hostCheck.isLoopback && !hostCheck.isLan) {
     return { ok: false, reden: 'HTTP_NIET_LOKAAL' };
   }
-  if (!hostCheck.isLoopback && parsed.protocol === 'https:' && opties.staExterneHttpsToe === false) {
+  if (!hostCheck.isLoopback && !hostCheck.isLan && parsed.protocol === 'https:' && opties.staExterneHttpsToe === false) {
     return { ok: false, reden: 'EXTERN_NIET_TOEGESTAAN' };
   }
 
   const basis = `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}`;
-  return { ok: true, url: basis };
+  const isExternHttps = parsed.protocol === 'https:' && !hostCheck.isLoopback && !hostCheck.isLan;
+  return { ok: true, url: basis, isLoopback: hostCheck.isLoopback, isLan: hostCheck.isLan, isExternHttps };
+}
+
+/**
+ * Валідує URL для локальної або налаштованої Ollama:
+ * - відхиляє протоколи, відмінні від http/https;
+ * - відхиляє облікові дані в URL, 0.0.0.0, wildcard/rebind домени (*.nip.io, *.local, *.internal тощо), IPv4-mapped IPv6 та metadata/link-local SSRF-цілі;
+ * - дозволяє http:// лише для локального loopback (або LAN за явного дозволу), вимагає https:// для зовнішніх вузлів.
+ */
+export function valideerOllamaUrl(
+  rawUrl: string,
+  opties: { staExterneHttpsToe?: boolean; staLanToe?: boolean } = {},
+): { ok: true; url: string } | { ok: false; reden: string } {
+  const res = analyseerOllamaUrl(rawUrl, opties);
+  return res.ok ? { ok: true, url: res.url } : res;
 }
 
 function haalJsonUitTekst(raw: string): SiteAiVoorstel | null {
@@ -185,29 +242,37 @@ async function probeerDirecteOllama(
   timeoutMs: number,
   staExterne: boolean,
 ): Promise<string | null> {
-  const valid = valideerOllamaUrl(ollamaUrl, {
+  const valid = analyseerOllamaUrl(ollamaUrl, {
     staExterneHttpsToe: staExterne,
     staLanToe: process.env.OLLAMA_ALLOW_LAN === '1',
   });
   if (!valid.ok) return null;
 
+  const payload = JSON.stringify({
+    model,
+    stream: false,
+    format: 'json',
+    options: { num_predict: 1200, temperature: 0.2 },
+    messages: [
+      { role: 'system', content: systeem },
+      { role: 'user', content: gebruikersPrompt },
+    ],
+  });
+
   try {
-    const res = await fetchFn(`${valid.url}/api/chat`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        model,
-        stream: false,
-        format: 'json',
-        options: { num_predict: 1200, temperature: 0.2 },
-        messages: [
-          { role: 'system', content: systeem },
-          { role: 'user', content: gebruikersPrompt },
-        ],
-      }),
-      redirect: 'error',
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+    const res = (fetchFn === fetch && valid.isExternHttps)
+      ? await pinnedFetch(`${valid.url}/api/chat`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: payload,
+        }, timeoutMs)
+      : await fetchFn(`${valid.url}/api/chat`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: payload,
+          redirect: 'error',
+          signal: AbortSignal.timeout(timeoutMs),
+        });
     if (!res.ok) return null;
     const data = await res.json().catch(() => null) as { message?: { content?: unknown } } | null;
     const tekst = typeof data?.message?.content === 'string' ? data.message.content.trim() : '';
@@ -313,14 +378,24 @@ export async function genereerSiteAiVoorstel(
       const motoren = await leesDienstMotoren().catch(() => []);
       const dienstOllama = motoren.find((m) => m.aan && m.soort === 'ollama' && m.url);
       if (dienstOllama && dienstOllama.url) {
-        const valid = valideerOllamaUrl(dienstOllama.url, {
+        const valid = analyseerOllamaUrl(dienstOllama.url, {
           staExterneHttpsToe: Boolean(deps.staExterneOllamaToe ?? true),
           staLanToe: process.env.OLLAMA_ALLOW_LAN === '1',
         });
         if (valid.ok) {
           const resv = await reserveerGebruik(invoer.userId, dienstOllama.id, dienstOllama.limietPerDag);
           if (resv !== null) {
-            const r = await vraagOllama(fetchFn, dienstOllama, systeem, gebruikersPrompt, 1200);
+            const r = (fetchFn === fetch && valid.isExternHttps)
+              ? await probeerDirecteOllama(
+                fetchFn,
+                valid.url,
+                dienstOllama.model || STANDAARD_OLLAMA_MODEL,
+                systeem,
+                gebruikersPrompt,
+                deps.ollamaTimeoutMs ?? 15_000,
+                true,
+              ).then((waarde) => (waarde ? { ok: true as const, waarde } : { ok: false as const, status: 502 }))
+              : await vraagOllama(fetchFn, dienstOllama, systeem, gebruikersPrompt, 1200);
             if (!r.ok) {
               await geefGebruikTerug(invoer.userId, dienstOllama.id);
             } else {

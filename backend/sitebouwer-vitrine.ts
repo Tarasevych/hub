@@ -520,6 +520,7 @@ export async function behandelVitrineVerzoek(
 
   const basisPad = invoer.slugFallback ? `/s/${doc.site.slug}` : '';
   const basisUrl = host ? `https://${host}` : undefined;
+  const originUrl = basisUrl || 'https://tarasevych.com';
   const canonicalBasisUrl = basisUrl ? `${basisUrl}${basisPad}` : undefined;
 
   // 1) Спершу перевіряємо 301/302 перенаправлення
@@ -554,6 +555,7 @@ export async function behandelVitrineVerzoek(
   const uitvoer = compileerSiteNaarStatisch(doc, {
     basisPad,
     basisUrl,
+    mcpBasisUrl: originUrl,
     actieUrlFormulieren: '/api/vitrine/inzending',
     actieUrlAanbod: '/api/vitrine/aanbod/bestellen',
     cmsCollecties: pubGegevens.cmsCollecties,

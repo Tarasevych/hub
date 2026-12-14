@@ -1414,7 +1414,7 @@ export default function HostEditorOverlay({
                     volgorde: customPaginas.length,
                     isHome: false,
                     seo: { titel, beschrijving: '' },
-                    secties: [maakSectieVanSjabloon('hero-licht', lang, basisThema)],
+                    secties: [maakSectieVanSjabloon('held-modern', lang, basisThema)],
                     versie: 1,
                   };
                   commitConcept((prev) => ({ ...prev, aangepastePaginas: [...prev.aangepastePaginas, nieuw] }));

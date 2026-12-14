@@ -2,7 +2,6 @@
 // Pure module (лише чистий JS/TypeScript та fflate, сумісний із браузером і Worker).
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import {
-  SITEBOUWER_SCHEMA_V2,
   normaliseerSiteDocumentV2,
   normaliseerSlug,
   valideerSiteDocument,
@@ -19,7 +18,22 @@ import {
   type CmsItem,
   type SiteFormulierSchema,
 } from './sitebouwer-cms';
+import {
+  normaliseerAutomatiseringSleutel,
+  type AutomatiseringActieSoort,
+  type AutomatiseringKnoop,
+  type AutomatiseringKnoopSoort,
+  type AutomatiseringTriggerSoort,
+  type AutomatiseringVerbinding,
+  type SiteAutomatisering,
+} from './sitebouwer-automatisering';
 import { normaliseerRedirectPad, type RedirectRegel } from './sitebouwer-seo';
+import {
+  normaliseerBlogInstellingen,
+  type BlogBericht,
+  type BlogInstellingen,
+  type BlogReactie,
+} from './sitebouwer-blog';
 
 export const SITEBOUWER_BUNDEL_SCHEMA = 2;
 export const SITEBOUWER_BUNDEL_FORMAAT = 'sitebouwer-bundel-v2';
@@ -65,8 +79,8 @@ export interface BundelMediaEntry {
 }
 
 export interface BundelBlogSectie {
-  instellingen: Record<string, unknown>;
-  berichten: Array<Record<string, unknown>>;
+  instellingen: BlogInstellingen;
+  berichten: BlogBericht[];
   reacties: Array<Record<string, unknown>>;
 }
 
@@ -86,7 +100,7 @@ export interface SiteBouwerBundelInhoud {
   };
   blog: BundelBlogSectie;
   formulieren: SiteFormulierSchema[];
-  automatiseringen: Array<Record<string, unknown>>;
+  automatiseringen: SiteAutomatisering[];
   seo: BundelSeoSectie;
   media: BundelMediaEntry[];
   mediaBestanden: Record<string, Uint8Array>;
@@ -97,11 +111,11 @@ export interface SiteBouwerBundelExportInvoer {
   merk?: MerkOntwerpSysteem;
   cmsCollecties?: readonly CmsCollectie[];
   cmsItems?: readonly CmsItem[];
-  blogInstellingen?: Record<string, unknown>;
-  blogBerichten?: ReadonlyArray<Record<string, unknown>>;
-  blogReacties?: ReadonlyArray<Record<string, unknown>>;
+  blogInstellingen?: BlogInstellingen | Record<string, unknown>;
+  blogBerichten?: ReadonlyArray<BlogBericht | Record<string, unknown>>;
+  blogReacties?: ReadonlyArray<BlogReactie | Record<string, unknown>>;
   formulieren?: readonly SiteFormulierSchema[];
-  automatiseringen?: ReadonlyArray<Record<string, unknown>>;
+  automatiseringen?: ReadonlyArray<SiteAutomatisering | Record<string, unknown>>;
   redirects?: readonly RedirectRegel[];
   domeinen?: readonly string[];
   seoExtra?: Record<string, unknown>;
@@ -190,16 +204,59 @@ function veiligZipPad(pad: string): boolean {
   return true;
 }
 
-function kloon<T>(v: T): T {
-  return JSON.parse(JSON.stringify(v)) as T;
+const GEVAARLIJKE_SLEUTELS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function jsonReviverVeilig(sleutel: string, waarde: unknown): unknown {
+  if (GEVAARLIJKE_SLEUTELS.has(sleutel)) return undefined;
+  return waarde;
 }
 
-function saneerBlogBericht(raw: Record<string, unknown>): Record<string, unknown> {
+export function saneerVeiligObject<T>(waarde: T, diepte = 0): T {
+  if (diepte > 32 || waarde === null || waarde === undefined || typeof waarde !== 'object') {
+    return waarde;
+  }
+  if (waarde instanceof Uint8Array || waarde instanceof Date) {
+    return waarde;
+  }
+  if (Array.isArray(waarde)) {
+    return waarde.map((item) => saneerVeiligObject(item, diepte + 1)) as unknown as T;
+  }
+  const uit: Record<string, unknown> = {};
+  for (const sleutel of Object.keys(waarde as Record<string, unknown>)) {
+    if (GEVAARLIJKE_SLEUTELS.has(sleutel)) continue;
+    const val = (waarde as Record<string, unknown>)[sleutel];
+    if (val === undefined) continue;
+    Object.defineProperty(uit, sleutel, {
+      value: saneerVeiligObject(val, diepte + 1),
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+  }
+  return uit as T;
+}
+
+function kloon<T>(v: T): T {
+  const tekst = JSON.stringify(v);
+  if (tekst === undefined) return saneerVeiligObject(v);
+  return saneerVeiligObject(JSON.parse(tekst, jsonReviverVeilig) as T);
+}
+
+function saneerBlogBericht(raw: Record<string, unknown>, siteIdFallback = ''): BlogBericht {
   const slug = normaliseerSlug(String(raw.slug || raw.titel || 'bericht'));
   const omslag = raw.omslagUrl ? veiligeAfbeeldingSrc(raw.omslagUrl) : '';
+  const nu = new Date().toISOString();
+  const strLijst = (v: unknown, maxLen: number) =>
+    Array.isArray(v)
+      ? v.map((t) => String(t).replace(CTRL_RE, '').trim().slice(0, maxLen)).filter(Boolean)
+      : [];
+  const aanbodSlugs = strLijst(raw.aanbodSlugs, 80);
+  const afspraakSlug = typeof raw.afspraakSlug === 'string' && raw.afspraakSlug.trim()
+    ? normaliseerSlug(raw.afspraakSlug.trim())
+    : undefined;
   return {
-    ...raw,
     id: String(raw.id || `post-${slug}`).slice(0, 80),
+    siteId: String(raw.siteId || siteIdFallback).slice(0, 80),
     slug,
     titel: String(raw.titel || 'Bericht').replace(CTRL_RE, '').slice(0, 220),
     samenvatting: String(raw.samenvatting || '').replace(CTRL_RE, '').slice(0, 600),
@@ -207,25 +264,112 @@ function saneerBlogBericht(raw: Record<string, unknown>): Record<string, unknown
     omslagUrl: omslag,
     auteurNaam: String(raw.auteurNaam || 'Redactie').replace(CTRL_RE, '').slice(0, 120),
     categorie: String(raw.categorie || 'Algemeen').replace(CTRL_RE, '').slice(0, 80),
-    tags: Array.isArray(raw.tags) ? raw.tags.map((t) => String(t).replace(CTRL_RE, '').slice(0, 40)).filter(Boolean) : [],
+    tags: strLijst(raw.tags, 40),
+    ...(aanbodSlugs.length ? { aanbodSlugs } : {}),
+    ...(afspraakSlug ? { afspraakSlug } : {}),
     status: raw.status === 'gepubliceerd' ? 'gepubliceerd' : 'concept',
     leestijdMin: Math.max(1, Math.min(120, Math.round(Number(raw.leestijdMin) || 3))),
     weergaven: Math.max(0, Math.round(Number(raw.weergaven) || 0)),
     likes: Math.max(0, Math.round(Number(raw.likes) || 0)),
     gepubliceerdOp: typeof raw.gepubliceerdOp === 'string' ? raw.gepubliceerdOp : null,
+    aangemaaktOp: typeof raw.aangemaaktOp === 'string' ? raw.aangemaaktOp : nu,
+    bijgewerktOp: typeof raw.bijgewerktOp === 'string' ? raw.bijgewerktOp : nu,
   };
 }
 
-function saneerAutomatisering(raw: Record<string, unknown>): Record<string, unknown> {
-  const knopen = Array.isArray(raw.knopen) ? raw.knopen : Array.isArray(raw.nodes) ? raw.nodes : [];
-  const randen = Array.isArray(raw.randen) ? raw.randen : Array.isArray(raw.edges) ? raw.edges : [];
+const TOEGESTANE_TRIGGERS = new Set<AutomatiseringTriggerSoort>([
+  'formulier.ingezonden',
+  'aanbod.bestelling',
+  'afspraak.geboekt',
+  'blog.reactie',
+  'cms.item_gepubliceerd',
+  'webhook.inkomend',
+]);
+const TOEGESTANE_KNOOP_SOORTEN = new Set<AutomatiseringKnoopSoort>(['trigger', 'voorwaarde', 'vertraging', 'actie']);
+const TOEGESTANE_ACTIE_SOORTEN = new Set<AutomatiseringActieSoort>([
+  'crm.lead',
+  'mail.sturen',
+  'agenda.afspraak',
+  'taak.aanmaken',
+  'melding.sturen',
+  'werkblad.notitie',
+  'http.webhook',
+]);
+
+function saneerAutomatisering(rawIn: Record<string, unknown>, siteIdFallback = ''): SiteAutomatisering {
+  const raw = saneerVeiligObject(rawIn);
+  const ruweKnopen = Array.isArray(raw.knopen) ? raw.knopen : Array.isArray(raw.nodes) ? raw.nodes : [];
+  const ruweVerbindingen = Array.isArray(raw.verbindingen)
+    ? raw.verbindingen
+    : Array.isArray(raw.edges)
+      ? raw.edges
+      : Array.isArray(raw.randen)
+        ? raw.randen
+        : [];
+
+  const knopen: AutomatiseringKnoop[] = [];
+  for (const item of ruweKnopen) {
+    if (!item || typeof item !== 'object') continue;
+    const k = item as Record<string, unknown>;
+    const soort = TOEGESTANE_KNOOP_SOORTEN.has(k.soort as AutomatiseringKnoopSoort)
+      ? (k.soort as AutomatiseringKnoopSoort)
+      : 'actie';
+    const actieSoort = TOEGESTANE_ACTIE_SOORTEN.has(k.actieSoort as AutomatiseringActieSoort)
+      ? (k.actieSoort as AutomatiseringActieSoort)
+      : undefined;
+    knopen.push({
+      id: String(k.id || `k-${knopen.length + 1}`).replace(CTRL_RE, '').slice(0, 80),
+      soort,
+      label: String(k.label || soort).replace(CTRL_RE, '').slice(0, 140),
+      ...(actieSoort ? { actieSoort } : {}),
+      x: Number.isFinite(Number(k.x)) ? Math.round(Number(k.x)) : 0,
+      y: Number.isFinite(Number(k.y)) ? Math.round(Number(k.y)) : 0,
+      config: k.config && typeof k.config === 'object' && !Array.isArray(k.config)
+        ? saneerVeiligObject(k.config as Record<string, unknown>)
+        : {},
+    });
+  }
+
+  const verbindingen: AutomatiseringVerbinding[] = [];
+  for (const item of ruweVerbindingen) {
+    if (!item || typeof item !== 'object') continue;
+    const v = item as Record<string, unknown>;
+    const vanKnoopId = String(v.vanKnoopId || v.source || '').replace(CTRL_RE, '').slice(0, 80);
+    const naarKnoopId = String(v.naarKnoopId || v.target || '').replace(CTRL_RE, '').slice(0, 80);
+    if (!vanKnoopId || !naarKnoopId) continue;
+    const tak = v.tak === 'ja' || v.tak === 'nee' || v.tak === 'volgende' ? v.tak : undefined;
+    verbindingen.push({
+      id: String(v.id || `v-${verbindingen.length + 1}`).replace(CTRL_RE, '').slice(0, 80),
+      vanKnoopId,
+      naarKnoopId,
+      ...(tak ? { tak } : {}),
+    });
+  }
+
+  const titel = String(raw.titel || raw.naam || 'Automatisering').replace(CTRL_RE, '').slice(0, 160);
+  const sleutel = normaliseerAutomatiseringSleutel(String(raw.sleutel || titel || 'flow'));
+  const triggerSoort = TOEGESTANE_TRIGGERS.has(raw.triggerSoort as AutomatiseringTriggerSoort)
+    ? (raw.triggerSoort as AutomatiseringTriggerSoort)
+    : 'formulier.ingezonden';
+  const triggerConfig = raw.triggerConfig && typeof raw.triggerConfig === 'object' && !Array.isArray(raw.triggerConfig)
+    ? saneerVeiligObject(raw.triggerConfig as Record<string, unknown>)
+    : {};
+  const nu = new Date().toISOString();
+
   return {
-    ...raw,
-    id: String(raw.id || '').slice(0, 80),
-    naam: String(raw.naam || 'Automatisering').replace(CTRL_RE, '').slice(0, 160),
-    actief: raw.actief !== false,
+    id: String(raw.id || '').replace(CTRL_RE, '').slice(0, 80),
+    siteId: String(raw.siteId || siteIdFallback).replace(CTRL_RE, '').slice(0, 80),
+    sleutel,
+    titel,
+    omschrijving: String(raw.omschrijving || '').replace(CTRL_RE, '').slice(0, 400),
+    triggerSoort,
+    triggerConfig,
     knopen,
-    randen,
+    verbindingen,
+    actief: raw.actief !== false,
+    versie: Math.max(1, Math.round(Number(raw.versie) || 1)),
+    aangemaaktOp: typeof raw.aangemaaktOp === 'string' ? raw.aangemaaktOp : nu,
+    bijgewerktOp: typeof raw.bijgewerktOp === 'string' ? raw.bijgewerktOp : nu,
   };
 }
 
@@ -239,18 +383,15 @@ export function exporteerSiteBundelBestanden(invoer: SiteBouwerBundelExportInvoe
 
   const cmsCollecties = kloon([...(invoer.cmsCollecties ?? [])]);
   const cmsItems = kloon([...(invoer.cmsItems ?? [])]);
-  const blogInstellingen = kloon(invoer.blogInstellingen ?? {
-    commentsEnabled: true,
-    anonymousComments: false,
-    membersOnlyComments: false,
-    ratingsEnabled: true,
-    categorieen: [],
-    auteurs: [],
-  });
-  const blogBerichten = (invoer.blogBerichten ?? []).map((b) => saneerBlogBericht(kloon(b)));
+  const blogInstellingen = normaliseerBlogInstellingen(invoer.blogInstellingen ?? {});
+  const blogBerichten = (invoer.blogBerichten ?? []).map((b) =>
+    saneerBlogBericht(kloon(b) as unknown as Record<string, unknown>, site.site.id),
+  );
   const blogReacties = kloon([...(invoer.blogReacties ?? [])]);
   const formulieren = kloon([...(invoer.formulieren ?? [])]);
-  const automatiseringen = (invoer.automatiseringen ?? []).map((a) => saneerAutomatisering(kloon(a)));
+  const automatiseringen = (invoer.automatiseringen ?? []).map((a) =>
+    saneerAutomatisering(kloon(a) as unknown as Record<string, unknown>, site.site.id),
+  );
   const redirects = (invoer.redirects ?? [])
     .map((r) => ({
       ...r,
@@ -356,7 +497,7 @@ function leesJsonUitBestand(bestanden: Record<string, Uint8Array>, pad: string):
   const raw = bestanden[pad];
   if (!raw) return { ok: false, fout: `ONTBREKEND_BESTAND:${pad}` };
   try {
-    return { ok: true, data: JSON.parse(strFromU8(raw)) };
+    return { ok: true, data: saneerVeiligObject(JSON.parse(strFromU8(raw), jsonReviverVeilig)) };
   } catch {
     return { ok: false, fout: `ONGELDIGE_JSON:${pad}` };
   }
@@ -384,7 +525,7 @@ export function valideerEnNormaliseerBundelObject(
   const fouten: string[] = [];
   const waarschuwingen: string[] = [];
 
-  const manObj = (invoer.manifest && typeof invoer.manifest === 'object' ? invoer.manifest : {}) as Record<string, unknown>;
+  const manObj = saneerVeiligObject(invoer.manifest && typeof invoer.manifest === 'object' ? invoer.manifest : {}) as Record<string, unknown>;
   if (manObj.schema !== undefined && manObj.schema !== 2 && manObj.schema !== 1) {
     return { ok: false, code: 'BUNDEL_SCHEMA_ONGELDIG', fouten: [`SCHEMA_ONGELDIG:${String(manObj.schema)}`] };
   }
@@ -393,21 +534,26 @@ export function valideerEnNormaliseerBundelObject(
     return { ok: false, code: 'BUNDEL_SITE_ONTBREEKT', fouten: ['SITE_JSON_ONTBREEKT'] };
   }
 
-  const site = normaliseerSiteDocumentV2(invoer.site);
+  const site = normaliseerSiteDocumentV2(saneerVeiligObject(invoer.site));
   const siteChk = valideerSiteDocument(site);
   if (!siteChk.ok) {
     return { ok: false, code: 'BUNDEL_SITE_ONGELDIG', fouten: siteChk.fouten };
   }
 
   const merkBasis = maakStandaardMerkSysteem(site.site.thema);
-  const merkRaw = invoer.merk && typeof invoer.merk === 'object' ? (invoer.merk as Partial<MerkOntwerpSysteem>) : undefined;
+  const merkRaw = invoer.merk && typeof invoer.merk === 'object'
+    ? saneerVeiligObject(invoer.merk as Partial<MerkOntwerpSysteem>)
+    : undefined;
   const merk: MerkOntwerpSysteem = merkRaw && Array.isArray(merkRaw.primair) && merkRaw.typografie && merkRaw.knoppen
-    ? { ...merkBasis, ...merkRaw }
+    ? {
+        ...merkBasis,
+        ...merkRaw,
+      }
     : (site.site.merkSysteem ?? merkBasis);
   site.site.merkSysteem = merk;
 
   // CMS
-  const cmsObj = (invoer.cms && typeof invoer.cms === 'object' ? invoer.cms : {}) as Record<string, unknown>;
+  const cmsObj = saneerVeiligObject(invoer.cms && typeof invoer.cms === 'object' ? invoer.cms : {}) as Record<string, unknown>;
   const ruweCol = Array.isArray(cmsObj.collecties) ? (cmsObj.collecties as CmsCollectie[]) : [];
   const geldigeCollecties: CmsCollectie[] = [];
   for (const col of ruweCol) {
@@ -420,29 +566,27 @@ export function valideerEnNormaliseerBundelObject(
   const geldigeItems = ruweItems.filter((it) => it && typeof it === 'object' && (!colIds.size || colIds.has(it.collectieId)));
 
   // Blog
-  const blogObj = (invoer.blog && typeof invoer.blog === 'object' ? invoer.blog : {}) as Record<string, unknown>;
+  const blogObj = saneerVeiligObject(invoer.blog && typeof invoer.blog === 'object' ? invoer.blog : {}) as Record<string, unknown>;
   const blogBerichten = Array.isArray(blogObj.berichten)
-    ? blogObj.berichten.filter((b): b is Record<string, unknown> => Boolean(b && typeof b === 'object')).map(saneerBlogBericht)
+    ? blogObj.berichten.filter((b): b is Record<string, unknown> => Boolean(b && typeof b === 'object')).map((b) => saneerBlogBericht(b, site.site.id))
     : [];
   const blogReacties = Array.isArray(blogObj.reacties)
-    ? blogObj.reacties.filter((r): r is Record<string, unknown> => Boolean(r && typeof r === 'object'))
+    ? blogObj.reacties.filter((r): r is Record<string, unknown> => Boolean(r && typeof r === 'object')).map((r) => saneerVeiligObject(r))
     : [];
-  const blogInstellingen = blogObj.instellingen && typeof blogObj.instellingen === 'object' && !Array.isArray(blogObj.instellingen)
-    ? (blogObj.instellingen as Record<string, unknown>)
-    : {};
+  const blogInstellingen = normaliseerBlogInstellingen(blogObj.instellingen);
 
   // Formulieren
   const formulieren = Array.isArray(invoer.formulieren)
-    ? (invoer.formulieren as SiteFormulierSchema[]).filter((f) => f && typeof f === 'object' && typeof f.sleutel === 'string')
+    ? saneerVeiligObject(invoer.formulieren as SiteFormulierSchema[]).filter((f) => f && typeof f === 'object' && typeof f.sleutel === 'string')
     : [];
 
   // Automatiseringen
   const automatiseringen = Array.isArray(invoer.automatiseringen)
-    ? invoer.automatiseringen.filter((a): a is Record<string, unknown> => Boolean(a && typeof a === 'object')).map(saneerAutomatisering)
+    ? invoer.automatiseringen.filter((a): a is Record<string, unknown> => Boolean(a && typeof a === 'object')).map((a) => saneerAutomatisering(a, site.site.id))
     : [];
 
   // SEO
-  const seoObj = (invoer.seo && typeof invoer.seo === 'object' ? invoer.seo : {}) as Record<string, unknown>;
+  const seoObj = saneerVeiligObject(invoer.seo && typeof invoer.seo === 'object' ? invoer.seo : {}) as Record<string, unknown>;
   const redirects: RedirectRegel[] = [];
   if (Array.isArray(seoObj.redirects)) {
     for (const r of seoObj.redirects) {
@@ -502,7 +646,14 @@ export function valideerEnNormaliseerBundelObject(
         sha256: String(e.sha256 || '').slice(0, 128),
         padInZip,
         ...(dataUri ? { dataUri } : {}),
-        ...(e.focalPoint ? { focalPoint: e.focalPoint } : {}),
+        ...(e.focalPoint && typeof e.focalPoint === 'object'
+          ? {
+              focalPoint: {
+                x: Math.max(0, Math.min(100, Number((e.focalPoint as { x?: unknown }).x) || 50)),
+                y: Math.max(0, Math.min(100, Number((e.focalPoint as { y?: unknown }).y) || 50)),
+              },
+            }
+          : {}),
       });
     }
   }

@@ -604,10 +604,34 @@ export function valideerSiteDocument(doc: SiteDocument): { ok: boolean; fouten: 
   return { ok: fouten.length === 0, fouten };
 }
 
+const ONVEILIGE_OBJECT_SLEUTELS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function kopieerVeiligObject(raw: unknown, diepte = 0): Record<string, unknown> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const uit: Record<string, unknown> = {};
+  for (const [sleutel, waarde] of Object.entries(raw as Record<string, unknown>)) {
+    if (ONVEILIGE_OBJECT_SLEUTELS.has(sleutel)) continue;
+    if (diepte < 6 && waarde && typeof waarde === 'object') {
+      if (Array.isArray(waarde)) {
+        uit[sleutel] = waarde.map((item) => (
+          item && typeof item === 'object' && !Array.isArray(item)
+            ? kopieerVeiligObject(item, diepte + 1)
+            : item
+        ));
+      } else {
+        uit[sleutel] = kopieerVeiligObject(waarde, diepte + 1);
+      }
+    } else {
+      uit[sleutel] = waarde;
+    }
+  }
+  return uit;
+}
+
 function normaliseerElementV2(raw: unknown): SiteElement {
-  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<SiteElement>;
+  const r = kopieerVeiligObject(raw) as Partial<SiteElement>;
   const soort: SiteElementSoort = r.soort || 'tekst';
-  const stijlRaw = (r.stijl && typeof r.stijl === 'object' ? r.stijl : {}) as ElementStijl;
+  const stijlRaw = kopieerVeiligObject(r.stijl) as ElementStijl;
   const actie = r.actie && typeof r.actie === 'object'
     ? {
       soort: r.actie.soort ?? 'geen',
@@ -628,7 +652,7 @@ function normaliseerElementV2(raw: unknown): SiteElement {
 }
 
 function normaliseerSectieV2(raw: unknown, idx: number): SiteSectie {
-  const s = (raw && typeof raw === 'object' ? raw : {}) as Partial<SiteSectie>;
+  const s = kopieerVeiligObject(raw) as Partial<SiteSectie>;
   const indeling: SectieIndeling = s.indeling && GELDIGE_INDELINGEN.includes(s.indeling) ? s.indeling : 'kolom';
   return {
     id: typeof s.id === 'string' && s.id ? s.id : maakId('sec'),
@@ -660,9 +684,9 @@ function normaliseerSectieV2(raw: unknown, idx: number): SiteSectie {
 
 /** Приймає документи схем 1 та 2 і повертає нормалізований документ vNext (schema 2). */
 export function normaliseerSiteDocumentV2(raw: unknown): SiteDocument {
-  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<SiteDocument>;
-  const siteRaw = (r.site && typeof r.site === 'object' ? r.site : {}) as Partial<SiteMeta>;
-  const themaRaw = (siteRaw.thema && typeof siteRaw.thema === 'object' ? siteRaw.thema : {}) as Partial<SiteThemaTokens>;
+  const r = kopieerVeiligObject(raw) as Partial<SiteDocument>;
+  const siteRaw = kopieerVeiligObject(r.site) as Partial<SiteMeta>;
+  const themaRaw = kopieerVeiligObject(siteRaw.thema) as Partial<SiteThemaTokens>;
 
   const thema: SiteThemaTokens = {
     merkId: themaRaw.merkId || 'harmony-warm',
@@ -695,7 +719,7 @@ export function normaliseerSiteDocumentV2(raw: unknown): SiteDocument {
 
   const gezienePaden = new Set<string>();
   const paginas: SitePagina[] = ruwePaginas.map((pRaw, idx) => {
-    const p = (pRaw && typeof pRaw === 'object' ? pRaw : {}) as Partial<SitePagina>;
+    const p = kopieerVeiligObject(pRaw) as Partial<SitePagina>;
     let pad = PAD_RE.test(String(p.pad || '')) ? String(p.pad) : (idx === 0 ? '/' : `/pagina-${idx + 1}`);
     if (gezienePaden.has(pad)) pad = `/pagina-${idx + 1}-${maakId('p').slice(-4)}`;
     gezienePaden.add(pad);
