@@ -15,20 +15,26 @@ import {
 } from 'lucide-react';
 import { api } from '../platform/client';
 import {
-  CMS_VELD_LABELS,
+  CMS_VELD_LABELS_V2,
   CMS_VELD_SOORTEN,
+  CMS_VELD_SOORTEN_V2,
   CMS_VERTICALEN,
+  STANDAARD_CMS_RECHTEN,
+  cmsVeldLabel,
   exporteerCmsCsv,
   exporteerCmsJson,
   normaliseerCmsSleutel,
+  normaliseerCmsToegangNiveau,
   normaliseerVeldSleutel,
   renderCmsRepeaterHtml,
   type CmsCollectie,
   type CmsItem,
   type CmsItemStatus,
+  type CmsRechten,
   type CmsRepeaterBinding,
+  type CmsToegangsNiveau,
   type CmsVeld,
-  type CmsVeldSoort,
+  type CmsVeldSoortElke,
   type CmsVerticalId,
 } from '../../shared/sitebouwer-cms';
 import { maakId, type BouwerTaal, type SiteThemaTokens } from '../../shared/sitebouwer-model';
@@ -69,10 +75,11 @@ export default function BouwerCmsPaneel({
   const [nieuweColNaam, setNieuweColNaam] = useState('');
   const [nieuweColSleutel, setNieuweColSleutel] = useState('');
 
-  // Редагування схеми полів
+  // Редагування схеми полів та прав доступу
   const [schemaVelden, setSchemaVelden] = useState<CmsVeld[]>([]);
+  const [collectieRechten, setCollectieRechten] = useState<CmsRechten>(STANDAARD_CMS_RECHTEN);
   const [nieuwVeldLabel, setNieuwVeldLabel] = useState('');
-  const [nieuwVeldSoort, setNieuwVeldSoort] = useState<CmsVeldSoort>('tekst');
+  const [nieuwVeldSoort, setNieuwVeldSoort] = useState<CmsVeldSoortElke>('text');
   const [nieuwVeldOpties, setNieuwVeldOpties] = useState('');
   const [nieuwVeldDoel, setNieuwVeldDoel] = useState('');
 
@@ -163,9 +170,10 @@ export default function BouwerCmsPaneel({
   useEffect(() => {
     if (actieveCollectie) {
       setSchemaVelden(actieveCollectie.velden);
+      setCollectieRechten(actieveCollectie.rechten || STANDAARD_CMS_RECHTEN);
       const v0 = actieveCollectie.velden[0]?.sleutel ?? '';
-      const vSub = actieveCollectie.velden.find((f) => f.soort === 'rijk_tekst' || f.sleutel === 'samenvatting')?.sleutel ?? '';
-      const vImg = actieveCollectie.velden.find((f) => f.soort === 'afbeelding')?.sleutel ?? '';
+      const vSub = actieveCollectie.velden.find((f) => f.soort === 'rijk_tekst' || f.soort === 'richText' || f.sleutel === 'samenvatting')?.sleutel ?? '';
+      const vImg = actieveCollectie.velden.find((f) => f.soort === 'afbeelding' || f.soort === 'mediaRef')?.sleutel ?? '';
       const vPrijs = actieveCollectie.velden.find((f) => f.soort === 'prijs')?.sleutel ?? '';
       setRepeaterTitel(actieveCollectie.naam);
       setRepeaterTitelVeld(v0);
@@ -244,7 +252,7 @@ export default function BouwerCmsPaneel({
       label: nieuwVeldLabel.trim(),
       soort: nieuwVeldSoort,
       ...(opties ? { opties } : {}),
-      ...(nieuwVeldSoort === 'referentie' || nieuwVeldSoort === 'meervoudige_referentie'
+      ...(nieuwVeldSoort === 'referentie' || nieuwVeldSoort === 'meervoudige_referentie' || nieuwVeldSoort === 'reference' || nieuwVeldSoort === 'multiReference'
         ? { doelCollectie: normaliseerCmsSleutel(nieuwVeldDoel || 'collectie') }
         : {}),
       ...(nieuwVeldSoort === 'prijs' ? { valuta: 'EUR' } : {}),
@@ -263,9 +271,10 @@ export default function BouwerCmsPaneel({
         collectieId: actieveCollectie.id,
         verwachteVersie: actieveCollectie.versie,
         velden: schemaVelden,
+        rechten: collectieRechten,
       });
       setCollecties((prev) => prev.map((c) => (c.id === res.collectie.id ? res.collectie : c)));
-      setMelding(uk ? 'Схему колекції збережено.' : 'Collectieschema opgeslagen.');
+      setMelding(uk ? 'Схему та права доступу збережено.' : 'Collectieschema en rechten opgeslagen.');
     } catch (err) {
       setFout(err instanceof Error ? err.message : String(err));
     }
@@ -377,8 +386,8 @@ export default function BouwerCmsPaneel({
           <h2><Database size={20} /> {uk ? 'CMS-колекції та динамічні дані' : 'CMS-collecties & dynamische data'}</h2>
           <p>
             {uk
-              ? 'Встановіть готові бізнес-вертикалі у 1 клік, редагуйте схеми з 11 типів полів, керуйте чернетками й підключайте репітери.'
-              : 'Installeer kant-en-klare verticale presets met 1 klik, bewerk 11 veldtypes, beheer concepten/publicaties en verbind repeaters.'}
+              ? 'Необмежені колекції й записи, 13 типів полів Blueprint, права доступу (publiek/lid/beheer), динамічні маршрути /{col}/{slug} і репітери.'
+              : 'Onbeperkte collecties en items, 13 Blueprint-veldtypes, toegangsrechten (publiek/lid/beheer), dynamische routes /{col}/{slug} en repeaters.'}
           </p>
         </div>
         <div className='sb-boven-rechts'>
@@ -503,9 +512,12 @@ export default function BouwerCmsPaneel({
             <div className='sb-insp-grid2'>
               {actieveCollectie.velden.map((v) => {
                 const val = itemWaarden[v.sleutel];
+                const isRich = v.soort === 'rijk_tekst' || v.soort === 'richText';
+                const isNum = v.soort === 'getal' || v.soort === 'prijs' || v.soort === 'number';
+                const isDatum = v.soort === 'datum' || v.soort === 'dateTime';
                 return (
                   <label key={v.id} className='sb-veld'>
-                    <span>{v.label} ({CMS_VELD_LABELS[v.soort][taal]}){v.verplicht ? ' *' : ''}</span>
+                    <span>{v.label} ({cmsVeldLabel(v.soort, taal)}){v.verplicht ? ' *' : ''}</span>
                     {v.soort === 'boolean' ? (
                       <input
                         type='checkbox'
@@ -520,19 +532,19 @@ export default function BouwerCmsPaneel({
                         <option value=''>—</option>
                         {(v.opties || []).map((o) => <option key={o} value={o}>{o}</option>)}
                       </select>
-                    ) : v.soort === 'rijk_tekst' ? (
+                    ) : isRich || v.soort === 'json' ? (
                       <textarea
                         rows={2}
-                        value={String(val ?? '')}
+                        value={v.soort === 'json' && typeof val === 'object' && val !== null ? JSON.stringify(val) : String(val ?? '')}
                         onChange={(e) => setItemWaarden((p) => ({ ...p, [v.sleutel]: e.target.value }))}
                       />
                     ) : (
                       <input
-                        type={v.soort === 'getal' || v.soort === 'prijs' ? 'number' : v.soort === 'datum' ? 'date' : 'text'}
+                        type={isNum ? 'number' : isDatum ? 'date' : v.soort === 'email' ? 'email' : v.soort === 'url' ? 'url' : 'text'}
                         value={
                           Array.isArray(val)
                             ? val.join('; ')
-                            : v.soort === 'datum' && typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val)
+                            : isDatum && typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val)
                               ? val.slice(0, 10)
                               : String(val ?? '')
                         }
@@ -542,6 +554,17 @@ export default function BouwerCmsPaneel({
                   </label>
                 );
               })}
+              <label className='sb-veld'>
+                <span>{uk ? 'Доступ до запису' : 'Itemtoegang'}</span>
+                <select
+                  value={normaliseerCmsToegangNiveau(itemWaarden._toegang ?? 'publiek')}
+                  onChange={(e) => setItemWaarden((p) => ({ ...p, _toegang: e.target.value as CmsToegangsNiveau }))}
+                >
+                  <option value='publiek'>{uk ? 'Публічний (publiek)' : 'Publiek'}</option>
+                  <option value='lid'>{uk ? 'Учасники (lid)' : 'Alleen leden (lid)'}</option>
+                  <option value='beheer'>{uk ? 'Лише власник (beheer)' : 'Alleen beheer'}</option>
+                </select>
+              </label>
             </div>
             <div className='sb-nieuw-acties'>
               {bewerkItemId && (
@@ -564,7 +587,7 @@ export default function BouwerCmsPaneel({
                   <div className='sb-site-kaart-kop'>
                     <div>
                       <strong>{kop || it.slug}</strong>
-                      <code>{it.slug}</code>
+                      <code>/{actieveCollectie.sleutel}/{it.slug}</code>
                     </div>
                     <span className={`sb-status-pil is-${it.status}`}>
                       {it.status === 'gepubliceerd' ? (uk ? 'Опубліковано' : 'Gepubliceerd') : (uk ? 'Чернетка' : 'Concept')}
@@ -611,13 +634,37 @@ export default function BouwerCmsPaneel({
 
       {tab === 'schema' && actieveCollectie && (
         <div className='sb-nieuw-kaart'>
-          <h3>{uk ? 'Конструктор схеми полів (11 типів)' : 'Schemabouwer (11 veldtypes)'}</h3>
+          <h3>{uk ? 'Конструктор схеми полів (13 типів Blueprint) та права доступу' : 'Schemabouwer (13 Blueprint-types) & rechten'}</h3>
+          <div className='sb-insp-grid2'>
+            <label className='sb-veld'>
+              <span>{uk ? 'Право перегляду колекції' : 'Leesrecht collectie'}</span>
+              <select
+                value={normaliseerCmsToegangNiveau(collectieRechten.lezen)}
+                onChange={(e) => setCollectieRechten((p) => ({ ...p, lezen: e.target.value as CmsRechten['lezen'] }))}
+              >
+                <option value='publiek'>{uk ? 'Публічний (publiek)' : 'Publiek'}</option>
+                <option value='lid'>{uk ? 'Лише авторизовані (lid)' : 'Alleen leden (lid)'}</option>
+                <option value='beheer'>{uk ? 'Лише адміністратор (beheer)' : 'Alleen beheer'}</option>
+              </select>
+            </label>
+            <label className='sb-veld'>
+              <span>{uk ? 'Право створення записів' : 'Aanmaakrecht'}</span>
+              <select
+                value={normaliseerCmsToegangNiveau(collectieRechten.aanmaken)}
+                onChange={(e) => setCollectieRechten((p) => ({ ...p, aanmaken: e.target.value as CmsRechten['aanmaken'] }))}
+              >
+                <option value='beheer'>{uk ? 'Лише адміністратор (beheer)' : 'Alleen beheer'}</option>
+                <option value='lid'>{uk ? 'Учасники (lid)' : 'Leden (lid)'}</option>
+                <option value='publiek'>{uk ? 'Публічно (publiek)' : 'Publiek'}</option>
+              </select>
+            </label>
+          </div>
           <div className='sb-insp-veldengroep'>
             {schemaVelden.map((v, idx) => (
               <div key={v.id} className='sb-revisie-rij'>
                 <div>
                   <strong>{v.label}</strong>
-                  <small>{v.sleutel} · {CMS_VELD_LABELS[v.soort][taal]} {v.verplicht ? '· *' : ''}</small>
+                  <small>{v.sleutel} · {cmsVeldLabel(v.soort, taal)} ({v.soort}) {v.verplicht ? '· *' : ''}</small>
                 </div>
                 <div className='sb-boven-rechts'>
                   <label className='sb-check'>
@@ -647,10 +694,17 @@ export default function BouwerCmsPaneel({
             </label>
             <label className='sb-veld'>
               <span>{uk ? 'Тип поля' : 'Veldtype'}</span>
-              <select value={nieuwVeldSoort} onChange={(e) => setNieuwVeldSoort(e.target.value as CmsVeldSoort)}>
-                {CMS_VELD_SOORTEN.map((s) => (
-                  <option key={s} value={s}>{CMS_VELD_LABELS[s][taal]}</option>
-                ))}
+              <select value={nieuwVeldSoort} onChange={(e) => setNieuwVeldSoort(e.target.value as CmsVeldSoortElke)}>
+                <optgroup label={uk ? 'Blueprint v2 (13 типів)' : 'Blueprint v2 (13 types)'}>
+                  {CMS_VELD_SOORTEN_V2.map((s) => (
+                    <option key={s} value={s}>{CMS_VELD_LABELS_V2[s][taal]} ({s})</option>
+                  ))}
+                </optgroup>
+                <optgroup label={uk ? 'Класичні v1 (11 типів)' : 'Klassiek v1 (11 types)'}>
+                  {CMS_VELD_SOORTEN.map((s) => (
+                    <option key={s} value={s}>{cmsVeldLabel(s, taal)} ({s})</option>
+                  ))}
+                </optgroup>
               </select>
             </label>
             {nieuwVeldSoort === 'keuze' && (
@@ -659,7 +713,7 @@ export default function BouwerCmsPaneel({
                 <input value={nieuwVeldOpties} onChange={(e) => setNieuwVeldOpties(e.target.value)} placeholder='a, b, c' />
               </label>
             )}
-            {(nieuwVeldSoort === 'referentie' || nieuwVeldSoort === 'meervoudige_referentie') && (
+            {(nieuwVeldSoort === 'referentie' || nieuwVeldSoort === 'meervoudige_referentie' || nieuwVeldSoort === 'reference' || nieuwVeldSoort === 'multiReference') && (
               <label className='sb-veld'>
                 <span>{uk ? 'Ключ цільової колекції' : 'Doelcollectie-sleutel'}</span>
                 <input value={nieuwVeldDoel} onChange={(e) => setNieuwVeldDoel(e.target.value)} placeholder='winkel_producten' />
@@ -692,7 +746,7 @@ export default function BouwerCmsPaneel({
             </label>
             <label className='sb-veld'>
               <span>{uk ? 'Ліміт записів' : 'Limiet'}</span>
-              <input type='number' min={1} max={50} value={repeaterLimiet} onChange={(e) => setRepeaterLimiet(Number(e.target.value) || 12)} />
+              <input type='number' min={1} value={repeaterLimiet} onChange={(e) => setRepeaterLimiet(Number(e.target.value) || 12)} />
             </label>
             <label className='sb-veld'>
               <span>{uk ? 'Поле заголовка' : 'Titelveld'}</span>

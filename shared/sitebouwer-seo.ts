@@ -1,4 +1,6 @@
-// SITEBOUWER-001 (Етап 3) — SEO-рушій, OpenGraph/Twitter/JSON-LD, перенаправлення 301/302 (захист від петель і ланцюжків) та оптимізація «До / Після».
+// SITEBOUWER-001 (Етап 3) + SITEBOUWER-009 (Блок 6) — SEO-рушій, OpenGraph/Twitter/JSON-LD,
+// перенаправлення 301/302 (одиночні та префіксні із захистом від петель і ланцюжків), оптимізація «До / Після»,
+// SEO-оцінка %, sitemap_index.xml, robots.txt, llms.txt, SKILL.md та WebMCP-маніфест.
 // Pure module (без серверних Node-модулів і без DOM, без Array.prototype.at або String.prototype.replaceAll): працює в браузері, на сервері та у вітрині.
 import { escHtml } from './sitebouwer-compiler';
 import {
@@ -32,6 +34,23 @@ export const SCHEMA_SOORTEN: readonly SchemaSoort[] = [
   'FAQPage',
 ];
 
+export type SchemaSoortUitgebreid =
+  | SchemaSoort
+  | 'Service'
+  | 'Article'
+  | 'HowTo'
+  | 'SoftwareApplication'
+  | 'Person';
+
+export const SCHEMA_SOORTEN_UITGEBREID: readonly SchemaSoortUitgebreid[] = [
+  ...SCHEMA_SOORTEN,
+  'Service',
+  'Article',
+  'HowTo',
+  'SoftwareApplication',
+  'Person',
+];
+
 export interface SeoAlternate {
   taalCode: string;
   href: string;
@@ -43,6 +62,7 @@ export interface SeoUitgebreid {
   noIndex?: boolean;
   canonicalBaseUrl?: string;
   robots?: string;
+  robotsTxtRegels?: string;
   ogType?: string;
   ogImage?: string;
   twitterCard?: 'summary' | 'summary_large_image';
@@ -197,6 +217,7 @@ export interface RedirectRegel {
   naarPad: string;
   statusCode: 301 | 302;
   taalCode?: string;
+  isPrefix?: boolean;
   actief: boolean;
 }
 
@@ -228,38 +249,64 @@ function normaliseerRedirectDoel(raw: unknown): string {
   return '';
 }
 
+function padValtOnderPrefix(pad: string, prefix: string): boolean {
+  if (!pad.startsWith('/') || !prefix || prefix === '/') return false;
+  return pad === prefix || pad.startsWith(`${prefix}/`);
+}
+
 function vindLusOfKeten(
   kandidaat: RedirectRegel,
   bestaande: readonly RedirectRegel[],
 ): { soort: 'ok' } | { soort: 'lus' | 'keten' | 'dubbel'; eindDoel?: string } {
   const anderen = bestaande.filter((r) => r.id !== kandidaat.id && r.actief);
-  if (anderen.some((r) => normaliseerRedirectPad(r.vanPad) === kandidaat.vanPad)) {
+  if (anderen.some((r) => normaliseerRedirectPad(r.vanPad) === kandidaat.vanPad && Boolean(r.isPrefix) === Boolean(kandidaat.isPrefix))) {
     return { soort: 'dubbel' };
   }
   if (!kandidaat.actief) return { soort: 'ok' };
 
-  const kaart = new Map<string, string>();
-  for (const r of anderen) {
-    kaart.set(normaliseerRedirectPad(r.vanPad), normaliseerRedirectDoel(r.naarPad));
+  if (kandidaat.isPrefix && padValtOnderPrefix(kandidaat.naarPad, kandidaat.vanPad)) {
+    return { soort: 'lus' };
   }
-  kaart.set(kandidaat.vanPad, kandidaat.naarPad);
+
+  const kaart = new Map<string, string>();
+  const prefixRegels: Array<{ van: string; naar: string }> = [];
+  for (const r of anderen) {
+    const v = normaliseerRedirectPad(r.vanPad);
+    const n = normaliseerRedirectDoel(r.naarPad);
+    if (r.isPrefix) prefixRegels.push({ van: v, naar: n });
+    else kaart.set(v, n);
+  }
+  if (!kandidaat.isPrefix) kaart.set(kandidaat.vanPad, kandidaat.naarPad);
+  else prefixRegels.push({ van: kandidaat.vanPad, naar: kandidaat.naarPad });
 
   // Перевірка на цикл від kandidaat.vanPad і виявлення ланцюжка A -> B -> C
   const bezocht = new Set<string>([kandidaat.vanPad]);
   let cur = kandidaat.naarPad;
   let stappen = 0;
-  while (cur.startsWith('/') && kaart.has(cur) && stappen < 20) {
-    if (bezocht.has(cur)) return { soort: 'lus' };
+  while (cur.startsWith('/') && stappen < 20) {
+    let volgend: string | undefined = kaart.get(cur);
+    if (!volgend) {
+      const pMatch = prefixRegels.find((pr) => padValtOnderPrefix(cur, pr.van));
+      if (pMatch) {
+        const rest = cur.slice(pMatch.van.length);
+        volgend = pMatch.naar.startsWith('/') ? (pMatch.naar === '/' ? (rest || '/') : `${pMatch.naar}${rest}`) : pMatch.naar;
+      }
+    }
+    if (!volgend) break;
+    if (bezocht.has(cur) || bezocht.has(volgend)) return { soort: 'lus' };
     bezocht.add(cur);
-    cur = kaart.get(cur) || '';
+    cur = volgend;
     stappen += 1;
   }
   if (stappen > 0) {
     return { soort: 'keten', eindDoel: cur };
   }
   // Перевірка, чи інше правило веде на vanPad (тоді виникає ланцюжок X -> A -> B)
-  if (anderen.some((r) => normaliseerRedirectDoel(r.naarPad) === kandidaat.vanPad)) {
-    return { soort: 'keten', eindDoel: kandidaat.naarPad };
+  if (anderen.some((r) => {
+    const d = normaliseerRedirectDoel(r.naarPad);
+    return d === kandidaat.vanPad || (kandidaat.isPrefix && padValtOnderPrefix(d, kandidaat.vanPad));
+  })) {
+    return { soort: 'keten', eindDoel: kandidaat.vanPad };
   }
   return { soort: 'ok' };
 }
@@ -270,13 +317,18 @@ export function valideerRedirectRegel(
   bestaande: readonly RedirectRegel[] = [],
 ): RedirectValidatieUitkomst {
   const vanPad = normaliseerRedirectPad(invoer.vanPad);
-  if (!vanPad || /\s/.test(vanPad)) {
+  const isPrefix = invoer.isPrefix === true;
+  if (!vanPad || /\s/.test(vanPad) || (isPrefix && vanPad === '/')) {
     return {
       ok: false,
       code: 'REDIRECT_PAD_ONGELDIG',
       fout: {
-        uk: 'Вихідний шлях має починатися з «/» і не містити пробілів.',
-        nl: 'Het bronpad moet beginnen met «/» en mag geen spaties bevatten.',
+        uk: isPrefix && vanPad === '/'
+          ? 'Префіксне перенаправлення не може мати корінь «/».'
+          : 'Вихідний шлях має починатися з «/» і не містити пробілів.',
+        nl: isPrefix && vanPad === '/'
+          ? 'Een prefix-omleiding mag niet op de hoofdmap «/» staan.'
+          : 'Het bronpad moet beginnen met «/» en mag geen spaties bevatten.',
       },
     };
   }
@@ -291,13 +343,13 @@ export function valideerRedirectRegel(
       },
     };
   }
-  if (vanPad === naarPad) {
+  if (vanPad === naarPad || (isPrefix && padValtOnderPrefix(naarPad, vanPad))) {
     return {
       ok: false,
       code: 'REDIRECT_ZELFLUS',
       fout: {
-        uk: 'Вихідний і цільовий шляхи збігаються (самопетля заборонена).',
-        nl: 'Bron- en doelpad zijn gelijk (zelflus is niet toegestaan).',
+        uk: 'Вихідний і цільовий шляхи збігаються або утворюють самопетлю.',
+        nl: 'Bron- en doelpad zijn gelijk of vormen een zelflus.',
       },
     };
   }
@@ -308,6 +360,7 @@ export function valideerRedirectRegel(
     naarPad,
     statusCode,
     taalCode: typeof invoer.taalCode === 'string' ? SCHOON_TEKST(invoer.taalCode, 16).replace(/[^a-zA-Z0-9-]/g, '') : '',
+    ...(isPrefix ? { isPrefix: true } : {}),
     actief: invoer.actief !== false,
   };
 
@@ -364,11 +417,12 @@ export function voegRedirectVeiligToe(
   const vanPad = normaliseerRedirectPad(nieuw.vanPad);
   let naarPad = normaliseerRedirectDoel(nieuw.naarPad);
   const statusCode: 301 | 302 = nieuw.statusCode === 302 ? 302 : 301;
+  const isPrefix = nieuw.isPrefix === true;
   const id = typeof nieuw.id === 'string' && nieuw.id.trim() ? nieuw.id.trim() : maakId('rdr');
   const anderen = bestaande.filter((r) => r.id !== id);
   const kaart = new Map<string, string>();
   for (const r of anderen) {
-    if (r.actief) kaart.set(normaliseerRedirectPad(r.vanPad), normaliseerRedirectDoel(r.naarPad));
+    if (r.actief && !r.isPrefix) kaart.set(normaliseerRedirectPad(r.vanPad), normaliseerRedirectDoel(r.naarPad));
   }
   const bezocht = new Set<string>([vanPad]);
   while (naarPad.startsWith('/') && kaart.has(naarPad)) {
@@ -385,7 +439,7 @@ export function voegRedirectVeiligToe(
     bezocht.add(naarPad);
     naarPad = kaart.get(naarPad) || naarPad;
   }
-  if (vanPad === naarPad) {
+  if (vanPad === naarPad || (isPrefix && padValtOnderPrefix(naarPad, vanPad))) {
     return {
       ok: false,
       code: 'REDIRECT_LUS',
@@ -401,24 +455,40 @@ export function voegRedirectVeiligToe(
     naarPad,
     statusCode,
     taalCode: typeof nieuw.taalCode === 'string' ? SCHOON_TEKST(nieuw.taalCode, 16).replace(/[^a-zA-Z0-9-]/g, '') : '',
+    ...(isPrefix ? { isPrefix: true } : {}),
     actief: nieuw.actief !== false,
   };
   const bijgewerkt = anderen.map((r) =>
-    r.actief && normaliseerRedirectDoel(r.naarPad) === vanPad
+    r.actief && !r.isPrefix && normaliseerRedirectDoel(r.naarPad) === vanPad
       ? { ...r, naarPad }
       : r,
   );
   return { ok: true, regels: [...bijgewerkt, platRegel], regel: platRegel, ketenAfgeplat: true };
 }
 
-/** Шукає активне перенаправлення для вхідного шляху. */
+/** Шукає активне перенаправлення для вхідного шляху (спершу точний збіг, потім найдовший префікс). */
 export function zoekRedirectVoorPad(redirects: readonly RedirectRegel[], pad: string): RedirectRegel | null {
   const norm = normaliseerRedirectPad(pad);
   if (!norm) return null;
   for (const r of redirects) {
-    if (r.actief && normaliseerRedirectPad(r.vanPad) === norm) {
+    if (r.actief && !r.isPrefix && normaliseerRedirectPad(r.vanPad) === norm) {
       return r;
     }
+  }
+  const prefixHits = redirects
+    .filter((r) => r.actief && r.isPrefix)
+    .map((r) => ({ r, prefix: normaliseerRedirectPad(r.vanPad) }))
+    .filter(({ prefix }) => padValtOnderPrefix(norm, prefix))
+    .sort((a, b) => b.prefix.length - a.prefix.length);
+
+  if (prefixHits.length > 0) {
+    const { r, prefix } = prefixHits[0];
+    const rest = norm.slice(prefix.length);
+    const basis = normaliseerRedirectDoel(r.naarPad);
+    const doel = basis.startsWith('/')
+      ? (basis === '/' ? (rest || '/') : `${basis}${rest}`)
+      : `${basis.replace(/\/+$/, '')}${rest}`;
+    return { ...r, naarPad: doel };
   }
   return null;
 }
@@ -673,4 +743,328 @@ export function pasAlleSeoVoorstellenToe(
     }
   }
   return { pagina: volgend, toegepastAantal };
+}
+
+// ---------------------------------------------------------------------------
+// SEO-асистент (% + перевірки) та GEO / AI Discovery / WebMCP (Блок 6, SB-VNEXT-38..39)
+// ---------------------------------------------------------------------------
+
+export interface SeoCheckItem {
+  id: string;
+  label: { uk: string; nl: string };
+  status: 'ok' | 'waarschuwing' | 'fout';
+  punten: number;
+  maxPunten: number;
+  advies: { uk: string; nl: string };
+  autoFixBeschikbaar: boolean;
+}
+
+export interface SeoBlogBericht {
+  id: string;
+  siteId?: string;
+  slug: string;
+  titel: string;
+  samenvatting: string;
+  inhoudHtml?: string;
+  omslagUrl?: string;
+  auteurNaam?: string;
+  categorie?: string;
+  tags?: string[];
+  status?: 'concept' | 'gepubliceerd';
+  leestijdMin?: number;
+  gepubliceerdOp?: string | null;
+}
+
+/** Обчислює загальну оцінку SEO сторінки у відсотках (0..100%) та список перевірок. */
+export function berekenSeoScorePercentage(
+  doc: SiteDocument,
+  pagina: SitePagina,
+): { scorePct: number; checks: SeoCheckItem[] } {
+  const { koppen, afbeeldingen } = verzamelTekstenEnElementen(pagina);
+  const paginaSeoExtra = (pagina.seoUitgebreid ?? pagina.seo) as Partial<SeoUitgebreid>;
+  const checks: SeoCheckItem[] = [];
+
+  const titel = SCHOON_TEKST(pagina.seo.titel || pagina.titel || '', 200);
+  const titelOk = titel.length >= 30 && titel.length <= 60;
+  checks.push({
+    id: 'seo-titel',
+    label: { uk: 'SEO-заголовок (30–60 символів)', nl: 'SEO-titel (30–60 tekens)' },
+    status: titelOk ? 'ok' : titel.length >= 10 ? 'waarschuwing' : 'fout',
+    punten: titelOk ? 20 : titel.length >= 10 ? 8 : 0,
+    maxPunten: 20,
+    advies: titelOk
+      ? { uk: `Оптимальна довжина (${titel.length} симв.).`, nl: `Optimale lengte (${titel.length} tekens).` }
+      : { uk: `Зараз ${titel.length} симв. (рекомендовано 30–60).`, nl: `Nu ${titel.length} tekens (aanbevolen 30–60).` },
+    autoFixBeschikbaar: !titelOk,
+  });
+
+  const beschr = SCHOON_TEKST(pagina.seo.beschrijving || '', 320);
+  const beschrOk = beschr.length >= 90 && beschr.length <= 160;
+  checks.push({
+    id: 'seo-beschrijving',
+    label: { uk: 'Мета-опис (90–160 символів)', nl: 'Meta-omschrijving (90–160 tekens)' },
+    status: beschrOk ? 'ok' : beschr.length >= 30 ? 'waarschuwing' : 'fout',
+    punten: beschrOk ? 20 : beschr.length >= 30 ? 8 : 0,
+    maxPunten: 20,
+    advies: beschrOk
+      ? { uk: `Оптимальна довжина (${beschr.length} симв.).`, nl: `Optimale lengte (${beschr.length} tekens).` }
+      : { uk: `Зараз ${beschr.length} симв. (рекомендовано 90–160).`, nl: `Nu ${beschr.length} tekens (aanbevolen 90–160).` },
+    autoFixBeschikbaar: !beschrOk,
+  });
+
+  const h1Aantal = koppen.filter((k) => (k.el.niveau ?? 2) === 1).length;
+  const h1Ok = h1Aantal === 1;
+  checks.push({
+    id: 'seo-h1',
+    label: { uk: 'Один головний заголовок H1', nl: 'Eén hoofdkop H1' },
+    status: h1Ok ? 'ok' : h1Aantal > 1 ? 'waarschuwing' : 'fout',
+    punten: h1Ok ? 15 : h1Aantal > 1 ? 6 : 0,
+    maxPunten: 15,
+    advies: h1Ok
+      ? { uk: 'На сторінці є рівно один H1.', nl: 'De pagina heeft precies één H1.' }
+      : { uk: `Знайдено H1: ${h1Aantal}. Має бути 1.`, nl: `Aantal H1 gevonden: ${h1Aantal}. Moet 1 zijn.` },
+    autoFixBeschikbaar: !h1Ok && koppen.length > 0,
+  });
+
+  let structuurOk = true;
+  let vorigNiv = 0;
+  for (const { el } of koppen) {
+    const niv = el.niveau ?? 2;
+    if (vorigNiv > 0 && niv > vorigNiv + 1) {
+      structuurOk = false;
+      break;
+    }
+    vorigNiv = niv;
+  }
+  checks.push({
+    id: 'seo-kop-hierarchie',
+    label: { uk: 'Ієрархія заголовків H1–H6', nl: 'Kophiërarchie H1–H6' },
+    status: structuurOk ? 'ok' : 'waarschuwing',
+    punten: structuurOk ? 10 : 4,
+    maxPunten: 10,
+    advies: structuurOk
+      ? { uk: 'Рівні заголовків не пропускаються.', nl: 'Geen overgeslagen kopniveaus.' }
+      : { uk: 'Виявлено пропуск рівня заголовків.', nl: 'Er is een kopniveau overgeslagen.' },
+    autoFixBeschikbaar: !structuurOk,
+  });
+
+  const zonderAlt = afbeeldingen.filter(({ el }) => !el.alt || !el.alt.trim()).length;
+  const altOk = zonderAlt === 0;
+  checks.push({
+    id: 'seo-alt',
+    label: { uk: 'Alt-тексти зображень', nl: 'Alt-teksten van afbeeldingen' },
+    status: altOk ? 'ok' : zonderAlt <= 2 ? 'waarschuwing' : 'fout',
+    punten: altOk ? 15 : Math.max(0, 15 - zonderAlt * 5),
+    maxPunten: 15,
+    advies: altOk
+      ? { uk: 'Усі зображення мають опис alt.', nl: 'Alle afbeeldingen hebben een alt-tekst.' }
+      : { uk: `${zonderAlt} зображ. без alt-тексту.`, nl: `${zonderAlt} afbeelding(en) zonder alt-tekst.` },
+    autoFixBeschikbaar: !altOk,
+  });
+
+  const ogImg = veiligeAfbeeldingSrc(paginaSeoExtra.ogImage || '');
+  const schemaOk = Boolean(paginaSeoExtra.schemaSoort);
+  const ogScore = (ogImg ? 5 : 0) + (schemaOk ? 5 : 2);
+  checks.push({
+    id: 'seo-og-schema',
+    label: { uk: 'OpenGraph та Schema.org JSON-LD', nl: 'OpenGraph en Schema.org JSON-LD' },
+    status: ogImg && schemaOk ? 'ok' : 'waarschuwing',
+    punten: ogScore,
+    maxPunten: 10,
+    advies: ogImg && schemaOk
+      ? { uk: 'Прев’ю соцмереж і JSON-LD налаштовано.', nl: 'Sociaal voorbeeld en JSON-LD zijn ingesteld.' }
+      : { uk: 'Додайте og:image та оберіть тип Schema.org.', nl: 'Voeg een og:image toe en kies een Schema.org-type.' },
+    autoFixBeschikbaar: false,
+  });
+
+  const indexeerbaar = pagina.seo.noIndex !== true && Boolean(doc.site.slug);
+  checks.push({
+    id: 'seo-indexatie',
+    label: { uk: 'Індексація та канонічний URL', nl: 'Indexatie en canonieke URL' },
+    status: indexeerbaar ? 'ok' : 'waarschuwing',
+    punten: indexeerbaar ? 10 : 3,
+    maxPunten: 10,
+    advies: indexeerbaar
+      ? { uk: 'Сторінка відкрита для пошукової індексації.', nl: 'De pagina staat open voor zoekindexatie.' }
+      : { uk: 'Увімкнено noindex — сторінка прихована від пошуку.', nl: 'noindex staat aan — pagina is verborgen voor zoekmachines.' },
+    autoFixBeschikbaar: false,
+  });
+
+  const totaal = checks.reduce((acc, c) => acc + c.punten, 0);
+  const max = checks.reduce((acc, c) => acc + c.maxPunten, 0);
+  const scorePct = max > 0 ? Math.max(0, Math.min(100, Math.round((totaal / max) * 100))) : 100;
+  return { scorePct, checks };
+}
+
+function schoneBasisUrl(raw: string): string {
+  const s = SCHOON_TEKST(raw, 500).replace(/\/+$/, '');
+  if (/^https?:\/\//i.test(s)) return s;
+  return 'https://tarasevych.com';
+}
+
+export function genereerPaginasSitemapXml(doc: SiteDocument, basisUrl: string): string {
+  const base = schoneBasisUrl(basisUrl);
+  const urls = doc.paginas
+    .filter((p) => !p.seo.noIndex && !p.is404)
+    .map((p) => {
+      const pad = p.pad === '/' ? '' : (p.pad.startsWith('/') ? p.pad : `/${p.pad}`);
+      return `  <url><loc>${escHtml(`${base}${pad}` || base)}</loc><changefreq>weekly</changefreq><priority>${p.isHome ? '1.0' : '0.8'}</priority></url>`;
+    });
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
+}
+
+export function genereerBlogSitemapXml(
+  _doc: SiteDocument,
+  basisUrl: string,
+  posts: readonly SeoBlogBericht[] = [],
+): string {
+  const base = schoneBasisUrl(basisUrl);
+  const urls = posts
+    .filter((p) => !p.status || p.status === 'gepubliceerd')
+    .map((p) => {
+      const slug = SCHOON_TEKST(p.slug, 120).replace(/^\/+|\/+$/g, '');
+      const lastmod = p.gepubliceerdOp ? `<lastmod>${escHtml(String(p.gepubliceerdOp).slice(0, 10))}</lastmod>` : '';
+      return `  <url><loc>${escHtml(`${base}/post/${slug}`)}</loc>${lastmod}<changefreq>weekly</changefreq><priority>0.7</priority></url>`;
+    });
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
+}
+
+export function genereerSitemapIndexXml(
+  _doc: SiteDocument,
+  basisUrl: string,
+  posts: readonly SeoBlogBericht[] = [],
+): string {
+  const base = schoneBasisUrl(basisUrl);
+  const items = [
+    `  <sitemap><loc>${escHtml(`${base}/sitemap-paginas.xml`)}</loc></sitemap>`,
+  ];
+  const pubPosts = posts.filter((p) => !p.status || p.status === 'gepubliceerd');
+  if (pubPosts.length > 0) {
+    items.push(`  <sitemap><loc>${escHtml(`${base}/sitemap-blog.xml`)}</loc></sitemap>`);
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items.join('\n')}\n</sitemapindex>\n`;
+}
+
+export function genereerRobotsTxt(doc: SiteDocument, basisUrl: string): string {
+  const base = schoneBasisUrl(basisUrl);
+  const home = doc.paginas.find((p) => p.isHome) || doc.paginas[0];
+  const aangepast = home?.seoUitgebreid?.robotsTxtRegels;
+  const regels = typeof aangepast === 'string' && aangepast.trim()
+    ? aangepast.replace(/\r/g, '').trim()
+    : 'User-agent: *\nAllow: /';
+  const metSitemap = /sitemap:/i.test(regels)
+    ? regels
+    : `${regels}\nSitemap: ${base}/sitemap_index.xml\nSitemap: ${base}/sitemap.xml`;
+  return `${metSitemap}\n`;
+}
+
+export function genereerLlmsTxt(
+  doc: SiteDocument,
+  basisUrl: string,
+  posts: readonly SeoBlogBericht[] = [],
+): string {
+  const base = schoneBasisUrl(basisUrl);
+  const titel = SCHOON_TEKST(doc.site.titel, 140);
+  const beschr = SCHOON_TEKST(doc.site.beschrijving || titel, 400);
+  const regels: string[] = [
+    `# ${titel}`,
+    '',
+    `> ${beschr}`,
+    '',
+    '## Pagina’s / Сторінки',
+    ...doc.paginas
+      .filter((p) => !p.seo.noIndex && !p.is404)
+      .map((p) => {
+        const pad = p.pad === '/' ? '' : p.pad;
+        const pDesc = SCHOON_TEKST(p.seo.beschrijving || p.titel, 160);
+        return `- [${SCHOON_TEKST(p.titel, 80)}](${base}${pad}): ${pDesc}`;
+      }),
+  ];
+  const pubPosts = posts.filter((p) => !p.status || p.status === 'gepubliceerd');
+  if (pubPosts.length > 0) {
+    regels.push('', '## Blog / Блог');
+    for (const post of pubPosts.slice(0, 50)) {
+      const slug = SCHOON_TEKST(post.slug, 120).replace(/^\/+|\/+$/g, '');
+      regels.push(`- [${SCHOON_TEKST(post.titel, 100)}](${base}/post/${slug}): ${SCHOON_TEKST(post.samenvatting, 180)}`);
+    }
+  }
+  regels.push('', '## AI & Machine Discovery', `- WebMCP Manifest: ${base}/.well-known/site-mcp.json`, `- Agent Skill: ${base}/SKILL.md`, `- Sitemap Index: ${base}/sitemap_index.xml`);
+  return `${regels.join('\n')}\n`;
+}
+
+export function genereerSiteSkillMd(doc: SiteDocument, basisUrl: string): string {
+  const base = schoneBasisUrl(basisUrl);
+  const veiligeNaam = SCHOON_TEKST(doc.site.slug || 'site', 60).replace(/[^a-z0-9-]/gi, '-').toLowerCase();
+  const titel = SCHOON_TEKST(doc.site.titel, 120);
+  const beschr = SCHOON_TEKST(doc.site.beschrijving || titel, 240);
+  return [
+    '---',
+    `name: site-${veiligeNaam}`,
+    `description: ${JSON.stringify(beschr)}`,
+    `homepage: ${JSON.stringify(base)}`,
+    '---',
+    '',
+    `# ${titel}`,
+    '',
+    beschr,
+    '',
+    '## Publieke eindpunten / Публічні точки доступу',
+    `- WebMCP JSON: \`${base}/.well-known/site-mcp.json\``,
+    `- MCP RPC: \`${base}/api/vitrine/mcp/${veiligeNaam}\``,
+    `- LLMs index: \`${base}/llms.txt\``,
+    `- Sitemap index: \`${base}/sitemap_index.xml\``,
+    `- RSS feed: \`${base}/rss.xml\``,
+    '',
+    '## Pagina’s / Сторінки',
+    ...doc.paginas
+      .filter((p) => !p.is404 && !p.seo.noIndex)
+      .map((p) => `- \`${p.pad}\` — ${SCHOON_TEKST(p.titel, 80)}`),
+    '',
+  ].join('\n');
+}
+
+export function genereerWebMcpManifest(doc: SiteDocument, basisUrl: string): Record<string, unknown> {
+  const base = schoneBasisUrl(basisUrl);
+  const slug = SCHOON_TEKST(doc.site.slug, 64);
+  return {
+    schema: 'https://modelcontextprotocol.io/site-mcp/v1',
+    site: {
+      id: doc.site.id,
+      slug,
+      titel: SCHOON_TEKST(doc.site.titel, 140),
+      beschrijving: SCHOON_TEKST(doc.site.beschrijving, 320),
+      taal: doc.site.taal,
+      url: base,
+    },
+    endpoints: {
+      mcp: `${base}/api/vitrine/mcp/${slug}`,
+      llmsTxt: `${base}/llms.txt`,
+      skillMd: `${base}/SKILL.md`,
+      sitemapIndex: `${base}/sitemap_index.xml`,
+    },
+    paginas: doc.paginas
+      .filter((p) => !p.is404 && !p.seo.noIndex)
+      .map((p) => ({
+        pad: p.pad,
+        titel: SCHOON_TEKST(p.titel, 100),
+        beschrijving: SCHOON_TEKST(p.seo.beschrijving, 240),
+      })),
+    tools: [
+      {
+        name: 'site_paginas_lijst',
+        description: 'Повертає перелік опублікованих сторінок сайту / Geeft gepubliceerde pagina’s terug.',
+        inputSchema: { type: 'object', properties: {} },
+      },
+      {
+        name: 'site_pagina_lezen',
+        description: 'Читає текстовий вміст сторінки за шляхом / Leest tekstinhoud van een pagina op pad.',
+        inputSchema: { type: 'object', properties: { pad: { type: 'string' } }, required: ['pad'] },
+      },
+      {
+        name: 'site_zoeken',
+        description: 'Шукає по сторінках і контенту сайту / Zoekt door pagina’s en inhoud.',
+        inputSchema: { type: 'object', properties: { vraag: { type: 'string' } }, required: ['vraag'] },
+      },
+    ],
+  };
 }

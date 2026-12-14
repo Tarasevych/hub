@@ -1,16 +1,25 @@
-// SITEBOUWER-001 (Етап 3) — панель SEO, Google/OpenGraph прев’ю, JSON-LD, оптимізатор «До / Після»,
-// менеджер перенаправлень 301/302 та прив’язка власних доменів (DOMEIN-001 vitrine).
+// SITEBOUWER-001 + SITEBOUWER-009 (Блок 6) — панель SEO-асистента (оцінка %, «До/Після», автофікс),
+// GEO / AI Discovery (sitemap_index.xml, robots.txt, llms.txt, SKILL.md, WebMCP),
+// одиночних і префіксних перенаправлень 301/302, власних доменів, приватної аналітики без cookie та DSAR.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight, Check, Code2, ExternalLink, Globe, Link2, Plus, Search, Sparkles, Trash2, Wand2, X,
+  ArrowRight, BarChart3, Bot, Check, Code2, Download, ExternalLink, Globe,
+  Link2, Plus, Search, Shield, Sparkles, Trash2, Wand2, X,
 } from 'lucide-react';
 import { api } from '../platform/client';
 import type { DomeinKoppeling } from '../../backend/sitebouwer-vitrine';
+import type { StatistiekOverzicht, PrivacyVerzoekItem } from '../../backend/sitebouwer-statistieken';
 import type { BouwerTaal, SiteDocument, SitePagina } from '../../shared/sitebouwer-model';
 import {
   SCHEMA_SOORTEN,
+  berekenSeoScorePercentage,
   bouwPaginaSeoMetaHtml,
+  genereerLlmsTxt,
+  genereerRobotsTxt,
   genereerSeoOptimalisatieVoorstellen,
+  genereerSiteSkillMd,
+  genereerSitemapIndexXml,
+  genereerWebMcpManifest,
   pasAlleSeoVoorstellenToe,
   pasSeoVoorstelToe,
   valideerRedirectRegel,
@@ -29,7 +38,7 @@ export interface BouwerSeoDomeinPaneelProps {
   onSluiten?: () => void;
 }
 
-type PaneelTab = 'seo' | 'redirects' | 'domein';
+type PaneelTab = 'seo' | 'discovery' | 'redirects' | 'domein' | 'statistieken';
 
 export default function BouwerSeoDomeinPaneel({
   taal,
@@ -54,14 +63,23 @@ export default function BouwerSeoDomeinPaneel({
   const [naarPad, setNaarPad] = useState('');
   const [statusCode, setStatusCode] = useState<301 | 302>(301);
   const [taalCode, setTaalCode] = useState('');
+  const [isPrefix, setIsPrefix] = useState(false);
 
   // Форма власного домену
   const [domeinHost, setDomeinHost] = useState('');
   const [isPrimair, setIsPrimair] = useState(true);
 
-  // SEO «До / Після»
+  // SEO «До / Після» + GEO Discovery
   const [voorstellen, setVoorstellen] = useState<SeoVoorstel[]>([]);
   const [toonMetaBron, setToonMetaBron] = useState(false);
+  const [discoveryVoorbeeld, setDiscoveryVoorbeeld] = useState<'sitemap' | 'robots' | 'llms' | 'skill' | 'webmcp'>('llms');
+
+  // Приватна аналітика та DSAR
+  const [statOverzicht, setStatOverzicht] = useState<StatistiekOverzicht | null>(null);
+  const [privacyVerzoeken, setPrivacyVerzoeken] = useState<PrivacyVerzoekItem[]>([]);
+  const [dsarEmail, setDsarEmail] = useState('');
+  const [dsarUitvoerTekst, setDsarUitvoerTekst] = useState('');
+  const [statLaden, setStatLaden] = useState(false);
 
   const seoExtra = useMemo(
     () => ({ ...actiefPagina.seo, ...(actiefPagina.seoUitgebreid ?? {}) }) as SitePagina['seo'] & SeoUitgebreid,
@@ -69,6 +87,11 @@ export default function BouwerSeoDomeinPaneel({
   );
   const primaireHost = domeinen.find((d) => d.isPrimair)?.domeinHost || domeinen[0]?.domeinHost || '';
   const basisUrl = seoExtra.canonicalBaseUrl || (primaireHost ? `https://${primaireHost}` : '');
+
+  const seoScore = useMemo(
+    () => berekenSeoScorePercentage(doc, actiefPagina),
+    [doc, actiefPagina],
+  );
 
   const laadOverzicht = useCallback(async () => {
     setLaden(true);
@@ -89,9 +112,41 @@ export default function BouwerSeoDomeinPaneel({
     }
   }, [doc.site.id, tabContext]);
 
+  const laadStatistiekenEnPrivacy = useCallback(async () => {
+    setStatLaden(true);
+    try {
+      const [statRes, privRes] = await Promise.all([
+        api.post('/api/owner/sitebouwer/statistieken/overzicht', {
+          siteId: doc.site.id,
+          dagen: 30,
+          service: 'hub',
+          tabContext,
+        }),
+        api.post('/api/owner/sitebouwer/privacy/overzicht', {
+          siteId: doc.site.id,
+          service: 'hub',
+          tabContext,
+        }),
+      ]);
+      setStatOverzicht(statRes.data as StatistiekOverzicht);
+      const pData = privRes.data as { verzoeken?: PrivacyVerzoekItem[] };
+      setPrivacyVerzoeken(Array.isArray(pData.verzoeken) ? pData.verzoeken : []);
+    } catch {
+      // Автономний режим без бекенду
+    } finally {
+      setStatLaden(false);
+    }
+  }, [doc.site.id, tabContext]);
+
   useEffect(() => {
     void laadOverzicht();
   }, [laadOverzicht]);
+
+  useEffect(() => {
+    if (tab === 'statistieken') {
+      void laadStatistiekenEnPrivacy();
+    }
+  }, [tab, laadStatistiekenEnPrivacy]);
 
   useEffect(() => {
     setVoorstellen([]);
@@ -104,6 +159,15 @@ export default function BouwerSeoDomeinPaneel({
     [doc, actiefPagina, seoExtra, basisUrl],
   );
 
+  const discoveryTekst = useMemo(() => {
+    const url = basisUrl || `https://tarasevych.com/s/${doc.site.slug}`;
+    if (discoveryVoorbeeld === 'sitemap') return genereerSitemapIndexXml(doc, url);
+    if (discoveryVoorbeeld === 'robots') return genereerRobotsTxt(doc, url);
+    if (discoveryVoorbeeld === 'llms') return genereerLlmsTxt(doc, url);
+    if (discoveryVoorbeeld === 'skill') return genereerSiteSkillMd(doc, url);
+    return JSON.stringify(genereerWebMcpManifest(doc, url), null, 2);
+  }, [doc, basisUrl, discoveryVoorbeeld]);
+
   const patchSeo = (patch: Partial<SitePagina['seo'] & SeoUitgebreid>) => {
     const nextBasis: SitePagina['seo'] = { ...actiefPagina.seo };
     const nextExtra: SeoUitgebreid = { ...(actiefPagina.seoUitgebreid ?? {}) };
@@ -115,6 +179,7 @@ export default function BouwerSeoDomeinPaneel({
     if (patch.twitterCard !== undefined) nextExtra.twitterCard = patch.twitterCard;
     if (patch.ogImage !== undefined) nextExtra.ogImage = patch.ogImage;
     if (patch.canonicalBaseUrl !== undefined) nextExtra.canonicalBaseUrl = patch.canonicalBaseUrl;
+    if (patch.robotsTxtRegels !== undefined) nextExtra.robotsTxtRegels = patch.robotsTxtRegels;
     onUpdatePagina({
       seo: nextBasis,
       seoUitgebreid: nextExtra,
@@ -181,7 +246,7 @@ export default function BouwerSeoDomeinPaneel({
     setFout(null);
     setMelding(null);
     const lokaal = valideerRedirectRegel(
-      { vanPad, naarPad, statusCode, taalCode, actief: true },
+      { vanPad, naarPad, statusCode, taalCode, isPrefix, actief: true },
       redirects,
     );
     if (!lokaal.ok) {
@@ -195,6 +260,7 @@ export default function BouwerSeoDomeinPaneel({
         naarPad: lokaal.regel.naarPad,
         statusCode: lokaal.regel.statusCode,
         taalCode: lokaal.regel.taalCode,
+        isPrefix: Boolean(lokaal.regel.isPrefix),
         actief: true,
         service: 'hub',
         tabContext,
@@ -203,6 +269,7 @@ export default function BouwerSeoDomeinPaneel({
       setRedirects((prev) => [...prev.filter((r) => r.vanPad !== data.regel.vanPad), data.regel]);
       setVanPad('');
       setNaarPad('');
+      setIsPrefix(false);
       setMelding(uk ? 'Перенаправлення збережено.' : 'Omleiding opgeslagen.');
     } catch (err) {
       setFout(err instanceof Error ? err.message : String(err));
@@ -266,15 +333,60 @@ export default function BouwerSeoDomeinPaneel({
     }
   };
 
+  const voerDsarNuUit = async (soort: 'export_json' | 'export_csv' | 'wissen') => {
+    setFout(null);
+    setMelding(null);
+    try {
+      const res = await api.post('/api/owner/sitebouwer/privacy/uitvoeren', {
+        siteId: doc.site.id,
+        soort,
+        onderwerpEmail: dsarEmail.trim() || undefined,
+        wisStatistieken: soort === 'wissen' && !dsarEmail.trim(),
+        service: 'hub',
+        tabContext,
+      });
+      const data = res.data as {
+        verzoek?: PrivacyVerzoekItem;
+        inhoud?: string;
+        bestandsnaam?: string;
+        mime?: string;
+        gewistAantal?: number;
+      };
+      if (data.verzoek) {
+        setPrivacyVerzoeken((prev) => [data.verzoek!, ...prev]);
+      }
+      if (data.inhoud) {
+        setDsarUitvoerTekst(data.inhoud);
+        const blob = new Blob([data.inhoud], { type: data.mime || 'text/plain;charset=utf-8' });
+        const href = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = href;
+        a.download = data.bestandsnaam || 'dsar-export.txt';
+        a.click();
+        URL.revokeObjectURL(href);
+        setMelding(uk ? 'DSAR-експорт сформовано.' : 'DSAR-export gegenereerd.');
+      } else if (soort === 'wissen') {
+        setMelding(
+          uk
+            ? `Видалено записів за запитом DSAR: ${data.gewistAantal ?? 0}.`
+            : `Aantal gewiste records voor DSAR-verzoek: ${data.gewistAantal ?? 0}.`,
+        );
+        void laadStatistiekenEnPrivacy();
+      }
+    } catch (err) {
+      setFout(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   const titelNu = actiefPagina.seo.titel || actiefPagina.titel || doc.site.titel;
   const beschrNu = actiefPagina.seo.beschrijving || doc.site.beschrijving;
   const snippetUrl = `${basisUrl || `https://tarasevych.com/s/${doc.site.slug}`}${actiefPagina.pad === '/' ? '' : actiefPagina.pad}`;
 
   return (
-    <aside className='sb-inspecteur' aria-label={uk ? 'SEO, перенаправлення та домен' : 'SEO, omleidingen en domein'}>
+    <aside className='sb-inspecteur' aria-label={uk ? 'SEO, перенаправлення, домен і статистика' : 'SEO, omleidingen, domein en statistieken'}>
       <header className='sb-insp-kop'>
         <div>
-          <strong>{uk ? 'SEO і вітрина' : 'SEO & Etalage'}</strong>
+          <strong>{uk ? 'SEO, GEO і вітрина' : 'SEO, GEO & Etalage'}</strong>
           <small>{actiefPagina.pad}</small>
         </div>
         {onSluiten && (
@@ -286,13 +398,19 @@ export default function BouwerSeoDomeinPaneel({
 
       <div className='sb-toevoegen-tabs'>
         <button type='button' className={tab === 'seo' ? 'is-actief' : ''} onClick={() => setTab('seo')}>
-          <Search size={13} /> SEO
+          <Search size={13} /> SEO ({seoScore.scorePct}%)
+        </button>
+        <button type='button' className={tab === 'discovery' ? 'is-actief' : ''} onClick={() => setTab('discovery')}>
+          <Bot size={13} /> AI/GEO
         </button>
         <button type='button' className={tab === 'redirects' ? 'is-actief' : ''} onClick={() => setTab('redirects')}>
           <Link2 size={13} /> 301/302
         </button>
         <button type='button' className={tab === 'domein' ? 'is-actief' : ''} onClick={() => setTab('domein')}>
           <Globe size={13} /> {uk ? 'Домен' : 'Domein'}
+        </button>
+        <button type='button' className={tab === 'statistieken' ? 'is-actief' : ''} onClick={() => setTab('statistieken')}>
+          <BarChart3 size={13} /> {uk ? 'Аналітика' : 'Stats'}
         </button>
       </div>
 
@@ -301,6 +419,27 @@ export default function BouwerSeoDomeinPaneel({
 
       {tab === 'seo' && (
         <div className='sb-insp-veldengroep'>
+          {/* SEO Assistant % Score Card */}
+          <div className='sb-insp-werkblad-kaart' data-testid='sb-seo-score-kaart'>
+            <div className='sb-insp-kop'>
+              <strong>{uk ? `Оцінка SEO: ${seoScore.scorePct}%` : `SEO-score: ${seoScore.scorePct}%`}</strong>
+              <button type='button' className='primary small' onClick={() => void pasAlleToe()}>
+                <Sparkles size={13} /> {uk ? 'Автовиправлення' : 'Auto-fix'}
+              </button>
+            </div>
+            <progress value={seoScore.scorePct} max={100} style={{ width: '100%' }} />
+            <div style={{ display: 'grid', gap: '4px', marginTop: '6px' }}>
+              {seoScore.checks.map((chk) => (
+                <div key={chk.id} style={{ fontSize: '0.78rem', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                  <span>
+                    {chk.status === 'ok' ? '✓' : chk.status === 'waarschuwing' ? '!' : '✕'} {chk.label[taal]}
+                  </span>
+                  <small style={{ opacity: 0.78 }}>{chk.advies[taal]}</small>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* Живе прев’ю Google / OpenGraph */}
           <div className='sb-insp-werkblad-kaart'>
             <small>{uk ? 'Прев’ю у пошуку Google' : 'Google-voorbeeld'}</small>
@@ -428,12 +567,53 @@ export default function BouwerSeoDomeinPaneel({
         </div>
       )}
 
+      {tab === 'discovery' && (
+        <div className='sb-insp-veldengroep'>
+          <p style={{ margin: 0, fontSize: '0.82rem', opacity: 0.85 }}>
+            {uk
+              ? 'Керування robots.txt, sitemap_index.xml та файлами відкриття для ШІ-агентів (llms.txt, SKILL.md, WebMCP).'
+              : 'Beheer robots.txt, sitemap_index.xml en AI-ontdekking (llms.txt, SKILL.md, WebMCP).'}
+          </p>
+          <label>
+            <span>{uk ? 'Правила robots.txt' : 'Regels voor robots.txt'}</span>
+            <textarea
+              rows={4}
+              value={seoExtra.robotsTxtRegels ?? 'User-agent: *\nAllow: /'}
+              onChange={(e) => patchSeo({ robotsTxtRegels: e.target.value })}
+            />
+          </label>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+            {(
+              [
+                ['llms', 'llms.txt'],
+                ['skill', 'SKILL.md'],
+                ['webmcp', 'site-mcp.json'],
+                ['sitemap', 'sitemap_index.xml'],
+                ['robots', 'robots.txt'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type='button'
+                className={discoveryVoorbeeld === id ? 'primary small' : 'secondary small'}
+                onClick={() => setDiscoveryVoorbeeld(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <pre style={{ margin: 0, padding: 8, borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--line)', fontSize: '0.72rem', overflow: 'auto', maxHeight: 260 }}>
+            {discoveryTekst}
+          </pre>
+        </div>
+      )}
+
       {tab === 'redirects' && (
         <div className='sb-insp-veldengroep'>
           <p style={{ margin: 0, fontSize: '0.82rem', opacity: 0.85 }}>
             {uk
-              ? 'Налаштуйте перенаправлення 301/302. Самопетлі та ланцюжки блокуються автоматично.'
-              : 'Beheer 301/302-omleidingen. Zelflussen en ketens worden automatisch geweigerd.'}
+              ? 'Налаштуйте одиночні та префіксні перенаправлення 301/302. Самопетлі та ланцюжки блокуються автоматично.'
+              : 'Beheer enkele en prefix 301/302-omleidingen. Zelflussen en ketens worden automatisch geweigerd.'}
           </p>
           <label>
             <span>{uk ? 'Зі шляху (/старий-шлях)' : 'Van pad (/oud-pad)'}</span>
@@ -456,6 +636,10 @@ export default function BouwerSeoDomeinPaneel({
               <input value={taalCode} placeholder='uk / nl' onChange={(e) => setTaalCode(e.target.value)} />
             </label>
           </div>
+          <label className='sb-check'>
+            <input type='checkbox' checked={isPrefix} onChange={(e) => setIsPrefix(e.target.checked)} />
+            <span>{uk ? 'Префіксне правило (/шлях/* → /новий/*)' : 'Prefix-omleiding (/pad/* → /nieuw/*)'}</span>
+          </label>
           <button type='button' className='primary' onClick={() => void voegRedirectToe()}>
             <Plus size={14} /> {uk ? 'Додати перенаправлення' : 'Omleiding toevoegen'}
           </button>
@@ -468,8 +652,8 @@ export default function BouwerSeoDomeinPaneel({
             redirects.map((r) => (
               <div key={r.id} className='sb-revisie-rij'>
                 <div>
-                  <strong>{r.vanPad} <ArrowRight size={12} /> {r.naarPad}</strong>
-                  <small>HTTP {r.statusCode}{r.taalCode ? ` · ${r.taalCode}` : ''}</small>
+                  <strong>{r.vanPad}{r.isPrefix ? '/*' : ''} <ArrowRight size={12} /> {r.naarPad}</strong>
+                  <small>HTTP {r.statusCode}{r.isPrefix ? ' · PREFIX' : ''}{r.taalCode ? ` · ${r.taalCode}` : ''}</small>
                 </div>
                 <button
                   type='button'
@@ -530,6 +714,76 @@ export default function BouwerSeoDomeinPaneel({
               </div>
             ))
           )}
+        </div>
+      )}
+
+      {tab === 'statistieken' && (
+        <div className='sb-insp-veldengroep'>
+          <div className='sb-insp-werkblad-kaart'>
+            <div className='sb-insp-kop'>
+              <strong><BarChart3 size={14} /> {uk ? 'Приватна аналітика (без cookie)' : 'Privé-statistieken (cookieloos)'}</strong>
+              <button type='button' className='secondary small' onClick={() => void laadStatistiekenEnPrivacy()}>
+                {uk ? 'Оновити' : 'Vernieuwen'}
+              </button>
+            </div>
+            {statLaden ? (
+              <small>{uk ? 'Завантаження…' : 'Laden…'}</small>
+            ) : statOverzicht ? (
+              <div style={{ display: 'grid', gap: '6px' }}>
+                <div className='sb-insp-grid2'>
+                  <div><small>{uk ? 'Перегляди (30 дн.)' : 'Weergaven (30 d.)'}</small><strong>{statOverzicht.totaalWeergaven}</strong></div>
+                  <div><small>{uk ? 'Унікальні відвідувачі' : 'Unieke bezoekers'}</small><strong>{statOverzicht.uniekeBezoekers}</strong></div>
+                </div>
+                <small>
+                  Desktop: {statOverzicht.viewports.desktop} · Tablet: {statOverzicht.viewports.tablet} · Mobile: {statOverzicht.viewports.mobile}
+                </small>
+                {statOverzicht.topPaginas.slice(0, 5).map((p) => (
+                  <div key={p.pad} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }}>
+                    <code>{p.pad}</code>
+                    <span>{p.weergaven}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <small>{uk ? 'Немає даних аналітики.' : 'Nog geen statistiekgegevens.'}</small>
+            )}
+          </div>
+
+          <div className='sb-insp-werkblad-kaart' data-testid='sb-dsar-centrum'>
+            <strong><Shield size={14} /> {uk ? 'Центр конфіденційності (DSAR)' : 'Privacycentrum (DSAR)'}</strong>
+            <small>
+              {uk
+                ? 'Експорт JSON/CSV або стирання даних суб’єкта (за email або всієї анонімної статистики сайту).'
+                : 'Exporteer JSON/CSV of wis gegevens van een betrokkene (op e-mail of alle sitestatistieken).'}
+            </small>
+            <label>
+              <span>{uk ? 'Email суб’єкта (необов’язково)' : 'E-mailadres betrokkene (optioneel)'}</span>
+              <input value={dsarEmail} placeholder='visitor@example.com' onChange={(e) => setDsarEmail(e.target.value)} />
+            </label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+              <button type='button' className='secondary small' onClick={() => void voerDsarNuUit('export_json')}>
+                <Download size={13} /> JSON
+              </button>
+              <button type='button' className='secondary small' onClick={() => void voerDsarNuUit('export_csv')}>
+                <Download size={13} /> CSV
+              </button>
+              <button type='button' className='secondary small' onClick={() => void voerDsarNuUit('wissen')}>
+                <Trash2 size={13} /> {uk ? 'Стерти дані' : 'Gegevens wissen'}
+              </button>
+            </div>
+            {dsarUitvoerTekst && (
+              <pre style={{ margin: 0, padding: 6, borderRadius: 6, background: 'var(--surface)', fontSize: '0.7rem', maxHeight: 120, overflow: 'auto' }}>
+                {dsarUitvoerTekst.slice(0, 1200)}
+              </pre>
+            )}
+            {privacyVerzoeken.length > 0 && (
+              <div style={{ display: 'grid', gap: '4px' }}>
+                {privacyVerzoeken.slice(0, 5).map((v) => (
+                  <small key={v.id}>{v.soort} · {v.status} · {v.aangemaaktOp.slice(0, 10)}</small>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </aside>

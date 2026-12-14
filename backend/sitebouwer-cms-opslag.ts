@@ -10,7 +10,9 @@ import { klantHrefVoor, meldingHrefVoor } from '../shared/sitebouwer-hulp-model'
 import {
   STANDAARD_CMS_RECHTEN,
   bouwVerticalCollectieEnItems,
+  filterCmsItemsOpToegang,
   filterEnSorteerCmsItems,
+  magCmsCollectieLezen,
   normaliseerCmsSleutel,
   parseerCmsCsv,
   parseerCmsJson,
@@ -160,6 +162,19 @@ export interface SiteBouwerCmsOpslag {
     ipHash?: string;
   }): Promise<
     | { ok: true; inzending: FormulierInzending; formulier: SiteFormulierSchema; ownerUserId: string; ruimte: string }
+    | { ok: false; error: string; status: number; details?: unknown }
+  >;
+  noteerTestInzending?(
+    lade: Lade,
+    invoer: {
+      siteId: string;
+      formulierId?: string;
+      formulierSleutel?: string;
+      waarden: Record<string, unknown>;
+      bronPad?: string;
+    },
+  ): Promise<
+    | { ok: true; inzending: FormulierInzending; formulier: SiteFormulierSchema }
     | { ok: false; error: string; status: number; details?: unknown }
   >;
   haalPubliekeCollectieItems(invoer: {
@@ -602,6 +617,7 @@ export function geheugenSiteBouwerCmsOpslag(opties: {
         formulierId: rec.data.id,
         siteId: rec.data.siteId,
         status: 'nieuw',
+        isTestModus: false,
         waarden: val.genormaliseerd,
         contact: val.contact,
         bronPad: String(invoer.bronPad || '/').slice(0, 240),
@@ -624,6 +640,49 @@ export function geheugenSiteBouwerCmsOpslag(opties: {
       };
     },
 
+    async noteerTestInzending(lade, invoer) {
+      const k = eigenaarSleutel(lade);
+      const rec = [...formulieren.values()].find((r) => {
+        if (r.eigenaar !== k || r.data.siteId !== invoer.siteId) return false;
+        if (invoer.formulierId && r.data.id !== invoer.formulierId) return false;
+        if (invoer.formulierSleutel && r.data.sleutel !== invoer.formulierSleutel) return false;
+        return Boolean(invoer.formulierId || invoer.formulierSleutel);
+      });
+      if (!rec) return { ok: false, error: 'FORMULIER_NIET_GEVONDEN', status: 404 };
+      const val = valideerFormulierInzending(rec.data, invoer.waarden);
+      if (val.isSpam) {
+        return { ok: false, error: 'HONEYPOT_GETRIGGERD', status: 400, details: val.fouten };
+      }
+      if (!val.ok) {
+        return { ok: false, error: 'INZENDING_ONGELDIG', status: 400, details: val.fouten };
+      }
+      const nu = new Date().toISOString();
+      const inzending: FormulierInzending = {
+        id: randomUUID(),
+        formulierId: rec.data.id,
+        siteId: rec.data.siteId,
+        status: 'nieuw',
+        isTestModus: true,
+        waarden: val.genormaliseerd,
+        contact: val.contact,
+        bronPad: String(invoer.bronPad || '/').slice(0, 240),
+        aangemaaktOp: nu,
+        bijgewerktOp: nu,
+      };
+      inzendingen.set(inzending.id, {
+        eigenaar: rec.eigenaar,
+        userId: rec.userId,
+        ruimte: rec.ruimte,
+        ipHash: 'test-modus',
+        data: inzending,
+      });
+      return {
+        ok: true,
+        inzending: kloon(inzending),
+        formulier: kloon(rec.data),
+      };
+    },
+
     async haalPubliekeCollectieItems(invoer) {
       if (!invoer.siteSlug?.trim() || !invoer.collectieSleutel?.trim()) return null;
       let siteId: string | null = null;
@@ -635,10 +694,13 @@ export function geheugenSiteBouwerCmsOpslag(opties: {
       const col = [...collecties.values()].find(
         (r) => r.data.sleutel === invoer.collectieSleutel && (!siteId || r.data.siteId === siteId),
       );
-      if (!col || col.data.rechten.lezen !== 'iedereen') return null;
-      const lijst = [...items.values()]
-        .filter((it) => it.data.collectieId === col.data.id && it.data.status === 'gepubliceerd')
-        .map((it) => kloon(it.data));
+      if (!col || !magCmsCollectieLezen(col.data.rechten)) return null;
+      const lijst = filterCmsItemsOpToegang(
+        [...items.values()]
+          .filter((it) => it.data.collectieId === col.data.id && it.data.status === 'gepubliceerd')
+          .map((it) => kloon(it.data)),
+        col.data.rechten,
+      );
       const { items: pubItems } = filterEnSorteerCmsItems(lijst, {
         alleenGepubliceerd: true,
         gebruikGepubliceerdeWaarden: true,
@@ -648,12 +710,13 @@ export function geheugenSiteBouwerCmsOpslag(opties: {
 
     async haalPubliekeSiteGegevens(siteId) {
       const pubCollecties = [...collecties.values()]
-        .filter((r) => r.data.siteId === siteId && r.data.rechten.lezen === 'iedereen')
+        .filter((r) => r.data.siteId === siteId && magCmsCollectieLezen(r.data.rechten))
         .map((r) => kloon(r.data));
-      const toegestaneIds = new Set(pubCollecties.map((c) => c.id));
+      const toegestaneCols = new Map(pubCollecties.map((c) => [c.id, c]));
       const ruweItems = [...items.values()]
-        .filter((it) => it.data.siteId === siteId && toegestaneIds.has(it.data.collectieId) && it.data.status === 'gepubliceerd')
-        .map((it) => kloon(it.data));
+        .filter((it) => it.data.siteId === siteId && toegestaneCols.has(it.data.collectieId) && it.data.status === 'gepubliceerd')
+        .map((it) => kloon(it.data))
+        .filter((it) => filterCmsItemsOpToegang([it], toegestaneCols.get(it.collectieId)?.rechten).length > 0);
       const { items: pubItems } = filterEnSorteerCmsItems(ruweItems, {
         alleenGepubliceerd: true,
         gebruikGepubliceerdeWaarden: true,
@@ -738,6 +801,7 @@ const mapInzendingRow = (r: Record<string, unknown>): FormulierInzending => {
     formulierId: String(r.formulier_id),
     siteId: String(r.site_id),
     status: (['nieuw', 'gelezen', 'afgehandeld', 'spam'].includes(String(r.status)) ? String(r.status) : 'nieuw') as FormulierInzending['status'],
+    isTestModus: r.is_test_modus === true,
     waarden: (r.waarden_json && typeof r.waarden_json === 'object' ? r.waarden_json : {}) as Record<string, unknown>,
     contact: (r.contact_json && typeof r.contact_json === 'object' ? r.contact_json : {}) as FormulierInzending['contact'],
     bronPad: String(r.bron_pad || '/'),
@@ -1335,8 +1399,8 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
     const ownerUserId = String(formRow.user_id);
     const ruimte = String(formRow.ruimte);
     const ins = (await sys.query(
-      `INSERT INTO app.sitebouwer_inzendingen (formulier_id, site_id, user_id, ruimte, status, waarden_json, contact_json, bron_pad, ip_hash)
-       VALUES ($1, $2, $3, $4, 'nieuw', $5::jsonb, $6::jsonb, $7, $8)
+      `INSERT INTO app.sitebouwer_inzendingen (formulier_id, site_id, user_id, ruimte, status, is_test_modus, waarden_json, contact_json, bron_pad, ip_hash)
+       VALUES ($1, $2, $3, $4, 'nieuw', false, $5::jsonb, $6::jsonb, $7, $8)
        RETURNING *`,
       [
         form.id,
@@ -1359,6 +1423,50 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
     };
   },
 
+  async noteerTestInzending(lade, invoer) {
+    if (!isUuid(invoer.siteId)) {
+      return { ok: false, error: 'SITE_NIET_GEVONDEN', status: 404 };
+    }
+    return metLade(lade, async (q) => {
+      let formRow: Record<string, unknown> | undefined;
+      if (invoer.formulierId && isUuid(invoer.formulierId)) {
+        formRow = (await q(
+          `SELECT * FROM app.sitebouwer_formulieren WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4 LIMIT 1`,
+          [invoer.formulierId, invoer.siteId, lade.userId, lade.ruimte],
+        )).rows[0];
+      } else if (invoer.formulierSleutel?.trim()) {
+        formRow = (await q(
+          `SELECT * FROM app.sitebouwer_formulieren WHERE sleutel = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4 LIMIT 1`,
+          [invoer.formulierSleutel.trim(), invoer.siteId, lade.userId, lade.ruimte],
+        )).rows[0];
+      }
+      if (!formRow) return { ok: false, error: 'FORMULIER_NIET_GEVONDEN', status: 404 };
+      const form = mapFormulierRow(formRow);
+      const val = valideerFormulierInzending(form, invoer.waarden);
+      if (val.isSpam) {
+        return { ok: false, error: 'HONEYPOT_GETRIGGERD', status: 400, details: val.fouten };
+      }
+      if (!val.ok) {
+        return { ok: false, error: 'INZENDING_ONGELDIG', status: 400, details: val.fouten };
+      }
+      const ins = (await q(
+        `INSERT INTO app.sitebouwer_inzendingen (formulier_id, site_id, user_id, ruimte, status, is_test_modus, waarden_json, contact_json, bron_pad, ip_hash)
+         VALUES ($1, $2, $3, $4, 'nieuw', true, $5::jsonb, $6::jsonb, $7, 'test-modus')
+         RETURNING *`,
+        [
+          form.id,
+          form.siteId,
+          lade.userId,
+          lade.ruimte,
+          jsonbTekst(val.genormaliseerd),
+          jsonbTekst(val.contact),
+          String(invoer.bronPad || '/').slice(0, 240),
+        ],
+      )).rows[0];
+      return { ok: true, inzending: mapInzendingRow(ins), formulier: form };
+    });
+  },
+
   async haalPubliekeCollectieItems(invoer) {
     if (!invoer.siteSlug?.trim() || !invoer.collectieSleutel?.trim()) return null;
     const sys = getPool('systeem');
@@ -1371,15 +1479,15 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
     )).rows[0];
     if (!colRow) return null;
     const collectie = mapCollectieRow(colRow);
-    if (collectie.rechten.lezen !== 'iedereen') return null;
+    if (!magCmsCollectieLezen(collectie.rechten)) return null;
     const itemRows = (await sys.query(
       `SELECT * FROM app.sitebouwer_cms_items
        WHERE collectie_id = $1 AND status = 'gepubliceerd'
-       ORDER BY volgorde, gepubliceerd_op DESC
-       LIMIT 200`,
+       ORDER BY volgorde, gepubliceerd_op DESC`,
       [collectie.id],
     )).rows;
-    const { items } = filterEnSorteerCmsItems(itemRows.map(mapItemRow), {
+    const toegestaan = filterCmsItemsOpToegang(itemRows.map(mapItemRow), collectie.rechten);
+    const { items } = filterEnSorteerCmsItems(toegestaan, {
       alleenGepubliceerd: true,
       gebruikGepubliceerdeWaarden: true,
     });
@@ -1392,15 +1500,17 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
     const [colRes, itemRes, formRes] = await Promise.all([
       sys.query(`SELECT * FROM app.sitebouwer_cms_collecties WHERE site_id = $1 ORDER BY aangemaakt_op`, [siteId]),
       sys.query(
-        `SELECT * FROM app.sitebouwer_cms_items WHERE site_id = $1 AND status = 'gepubliceerd' ORDER BY volgorde, gepubliceerd_op DESC LIMIT 500`,
+        `SELECT * FROM app.sitebouwer_cms_items WHERE site_id = $1 AND status = 'gepubliceerd' ORDER BY volgorde, gepubliceerd_op DESC`,
         [siteId],
       ),
       sys.query(`SELECT * FROM app.sitebouwer_formulieren WHERE site_id = $1 AND actief = true ORDER BY aangemaakt_op`, [siteId]),
     ]);
-    const cmsCollecties = colRes.rows.map(mapCollectieRow).filter((c) => c.rechten.lezen === 'iedereen');
-    const colIds = new Set(cmsCollecties.map((c) => c.id));
+    const cmsCollecties = colRes.rows.map(mapCollectieRow).filter((c) => magCmsCollectieLezen(c.rechten));
+    const colMap = new Map(cmsCollecties.map((c) => [c.id, c]));
     const { items: cmsItems } = filterEnSorteerCmsItems(
-      itemRes.rows.map(mapItemRow).filter((it) => colIds.has(it.collectieId)),
+      itemRes.rows
+        .map(mapItemRow)
+        .filter((it) => colMap.has(it.collectieId) && filterCmsItemsOpToegang([it], colMap.get(it.collectieId)?.rechten).length > 0),
       { alleenGepubliceerd: true, gebruikGepubliceerdeWaarden: true },
     );
     const formulieren = formRes.rows.map(mapFormulierRow);

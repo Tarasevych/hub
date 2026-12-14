@@ -1,4 +1,4 @@
-// SITEBOUWER-001 (Етап 1) — безпечна ізольована пісочниця віджетів у <iframe sandbox="allow-scripts"> через Blob URL.
+// SITEBOUWER-001 + SITEBOUWER-009 — безпечна ізольована пісочниця віджетів у <iframe sandbox="allow-scripts"> через Blob URL.
 // БЕЗ allow-same-origin і БЕЗ доступу до DOM, localStorage чи сесійних cookie порталу Mijn Ruimte.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { bouwZandbakHtml } from '../../shared/sitebouwer-compiler';
@@ -15,6 +15,10 @@ export interface WidgetZandbakProps {
 export default function WidgetZandbak({ id, titel, html, css, js, startHoogte = 180 }: WidgetZandbakProps) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [hoogte, setHoogte] = useState<number>(Math.min(1200, Math.max(80, startHoogte)));
+
+  useEffect(() => {
+    setHoogte(Math.min(1200, Math.max(80, startHoogte)));
+  }, [startHoogte]);
 
   const bronHtml = useMemo(() => bouwZandbakHtml({ id, html, css, js }), [id, html, css, js]);
 
@@ -42,6 +46,7 @@ export default function WidgetZandbak({ id, titel, html, css, js, startHoogte = 
       ref={frameRef}
       className='sb-zandbak-frame'
       sandbox='allow-scripts'
+      referrerPolicy='no-referrer'
       src={blobUrl}
       title={titel}
       style={{ height: `${hoogte}px` }}

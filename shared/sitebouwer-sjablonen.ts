@@ -1,4 +1,4 @@
-// SITEBOUWER-005 — бренд-набори (6 гармонійних палітр + шрифтів), 16 готових двомовних секцій та 12 галузевих шаблонів сайтів.
+// SITEBOUWER-005 + SITEBOUWER-009 — бренд-набори (6 гармонійних палітр + шрифтів), повний каталог 15+ категорій секцій та 12 галузевих шаблонів сайтів.
 import {
   SITEBOUWER_SCHEMA,
   maakId,
@@ -10,6 +10,7 @@ import {
   type SiteSectie,
   type SiteThemaTokens,
 } from './sitebouwer-model';
+import { maakStandaardElementVoorCategorie } from './sitebouwer-elementen-catalogus';
 
 export const BRAND_KITS: readonly SiteThemaTokens[] = [
   {
@@ -343,8 +344,52 @@ export function maakNieuwElement(soort: SiteElementSoort, taal: BouwerTaal, them
   }
 }
 
+export type SectieCategorieId =
+  | 'leeg'
+  | 'ai-sectie'
+  | 'held'
+  | 'over-ons'
+  | 'diensten'
+  | 'aanbod'
+  | 'afspraak'
+  | 'team'
+  | 'getuigenissen'
+  | 'faq'
+  | 'klanten'
+  | 'galerij'
+  | 'blog'
+  | 'formulier'
+  | 'contact'
+  | 'nieuwsbrief'
+  | 'vaste-kaarten'
+  | 'koptekst'
+  | 'voettekst';
+
+export const SECTIE_CATEGORIEEN: readonly { id: SectieCategorieId; titel: { uk: string; nl: string } }[] = [
+  { id: 'leeg', titel: { uk: 'Порожній розділ', nl: 'Lege sectie' } },
+  { id: 'ai-sectie', titel: { uk: 'ШІ-секція', nl: 'AI-sectie' } },
+  { id: 'held', titel: { uk: 'Головний екран (Hero)', nl: 'Hero' } },
+  { id: 'over-ons', titel: { uk: 'Про нас і факти', nl: 'Over ons' } },
+  { id: 'diensten', titel: { uk: 'Послуги й процеси', nl: 'Diensten' } },
+  { id: 'vaste-kaarten', titel: { uk: 'Фіксовані картки (Sticky)', nl: 'Sticky Scroll Cards' } },
+  { id: 'klanten', titel: { uk: 'Клієнти та логотипи', nl: 'Klanten & logo’s' } },
+  { id: 'aanbod', titel: { uk: 'Тарифи й пропозиції', nl: 'Aanbod & prijzen' } },
+  { id: 'team', titel: { uk: 'Команда', nl: 'Team' } },
+  { id: 'getuigenissen', titel: { uk: 'Відгуки', nl: 'Getuigenissen' } },
+  { id: 'galerij', titel: { uk: 'Галерея', nl: 'Galerij' } },
+  { id: 'faq', titel: { uk: 'Часті запитання (FAQ)', nl: 'FAQ' } },
+  { id: 'blog', titel: { uk: 'Блог і CMS', nl: 'Blog & CMS' } },
+  { id: 'afspraak', titel: { uk: 'Запис і бронювання', nl: 'Afspraken' } },
+  { id: 'formulier', titel: { uk: 'Форма заявки', nl: 'Formulier' } },
+  { id: 'nieuwsbrief', titel: { uk: 'Підписка / Розсилка', nl: 'Nieuwsbrief' } },
+  { id: 'contact', titel: { uk: 'Контакти і карта OSM', nl: 'Contact & kaart' } },
+  { id: 'koptekst', titel: { uk: 'Шапка (Header)', nl: 'Koptekst' } },
+  { id: 'voettekst', titel: { uk: 'Футер (Footer)', nl: 'Voettekst' } },
+];
+
 export interface SectieSjabloonDef {
   id: string;
+  categorie: SectieCategorieId;
   titel: { uk: string; nl: string };
   beschrijving: { uk: string; nl: string };
   maak: (taal: BouwerTaal, thema: SiteThemaTokens) => SiteSectie;
@@ -353,6 +398,7 @@ export interface SectieSjabloonDef {
 export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   {
     id: 'kop-nav',
+    categorie: 'koptekst',
     titel: { uk: 'Верхня шапка і меню (Master)', nl: 'Kopbalk en menu (Master)' },
     beschrijving: { uk: 'Наскрізна шапка з назвою бренду, меню та кнопкою дії.', nl: 'Master-kopbalk met merknaam, menu en actieknop.' },
     maak: (taal, thema) => ({
@@ -378,6 +424,7 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'held-modern',
+    categorie: 'held',
     titel: { uk: 'Головний екран (Hero)', nl: 'Hoofdbanner (Hero)' },
     beschrijving: { uk: 'Великий заголовок H1, підзаголовок і заклик до дії.', nl: 'Prominente H1-kop, subtekst en actieknop.' },
     maak: (taal, thema) => ({
@@ -417,6 +464,7 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'voordelen-drie',
+    categorie: 'diensten',
     titel: { uk: 'Три переваги', nl: 'Drie voordelen' },
     beschrijving: { uk: 'Сітка з 3 охайних карток із високим контрастом.', nl: 'Raster met 3 strakke kaarten met hoog contrast.' },
     maak: (taal, thema) => ({
@@ -457,6 +505,7 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'over-ons',
+    categorie: 'over-ons',
     titel: { uk: 'Про компанію', nl: 'Over ons' },
     beschrijving: { uk: 'Текстовий розділ із коротким фактом і дією.', nl: 'Tekstsectie met profielschets en knop.' },
     maak: (taal, thema) => ({
@@ -483,6 +532,7 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'tarieven-drie',
+    categorie: 'aanbod',
     titel: { uk: 'Тарифи і пакети', nl: 'Tarieven en pakketten' },
     beschrijving: { uk: 'Три тарифні картки з прозорими цінами.', nl: 'Drie tariefkaarten met heldere prijzen.' },
     maak: (taal, thema) => ({
@@ -508,6 +558,7 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'ervaringen',
+    categorie: 'getuigenissen',
     titel: { uk: 'Відгуки клієнтів', nl: 'Ervaringen van klanten' },
     beschrijving: { uk: 'Дві картки відгуків із цитатами.', nl: 'Twee kaarten met klantervaringen.' },
     maak: (taal, thema) => ({
@@ -532,6 +583,7 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'veelgestelde-vragen',
+    categorie: 'faq',
     titel: { uk: 'Часті запитання (FAQ)', nl: 'Veelgestelde vragen (FAQ)' },
     beschrijving: { uk: 'Відповіді на типові питання відвідувачів.', nl: 'Antwoorden op veelgestelde vragen.' },
     maak: (taal, thema) => ({
@@ -555,6 +607,7 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'galerij-raster',
+    categorie: 'galerij',
     titel: { uk: 'Галерея проєктів', nl: 'Projectgalerij' },
     beschrijving: { uk: 'Демонстраційна галерея робіт або товарів.', nl: 'Overzichtsgalerij van werk of producten.' },
     maak: (taal, thema) => ({
@@ -577,6 +630,7 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'contact-formulier',
+    categorie: 'formulier',
     titel: { uk: 'Контактна форма', nl: 'Contactformulier' },
     beschrijving: { uk: 'Розділ із полями звернення.', nl: 'Sectie met contactformulier.' },
     maak: (taal, thema) => ({
@@ -599,6 +653,7 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'voet-master',
+    categorie: 'voettekst',
     titel: { uk: 'Нижній колонтитул (Master)', nl: 'Voettekst (Master)' },
     beschrijving: { uk: 'Акуратний футер з авторським правом і посиланнями.', nl: 'Strakke master-voettekst met copyright.' },
     maak: (taal, thema) => ({
@@ -622,6 +677,7 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'team-rooster',
+    categorie: 'team',
     titel: { uk: 'Команда експертів', nl: 'Ons team' },
     beschrijving: { uk: 'Сітка карток фахівців із ролями та коротким профілем.', nl: 'Raster met teamleden, rollen en korte profielen.' },
     maak: (taal, thema) => ({
@@ -647,6 +703,7 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'statistieken',
+    categorie: 'over-ons',
     titel: { uk: 'Ключові цифри', nl: 'Cijfers & impact' },
     beschrijving: { uk: 'Три виразні показники довіри й результатів.', nl: 'Drie heldere kerncijfers die vertrouwen wekken.' },
     maak: (taal, thema) => ({
@@ -672,6 +729,7 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'stappenplan',
+    categorie: 'diensten',
     titel: { uk: 'Як це працює (3 кроки)', nl: 'Hoe het werkt (3 stappen)' },
     beschrijving: { uk: 'Покроковий процес взаємодії з клієнтом.', nl: 'Duidelijk stappenplan van aanvraag tot resultaat.' },
     maak: (taal, thema) => ({
@@ -697,6 +755,7 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'cta-banner',
+    categorie: 'aanbod',
     titel: { uk: 'Заклик до дії (CTA-банер)', nl: 'Actiebanner (CTA)' },
     beschrijving: { uk: 'Акцентний блок із заголовком і кнопкою переходу.', nl: 'Opvallend blok met koptekst en directe actieknop.' },
     maak: (taal, thema) => ({
@@ -720,6 +779,7 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'cms-showcase',
+    categorie: 'blog',
     titel: { uk: 'Динамічна вітрина CMS', nl: 'Dynamische CMS-showcase' },
     beschrijving: { uk: 'Прив’язаний репітер колекції CMS (товари, події, статті).', nl: 'Gekoppelde CMS-repeater voor producten, blogs of evenementen.' },
     maak: (taal, thema) => ({
@@ -742,6 +802,7 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'afspraken-blok',
+    categorie: 'afspraak',
     titel: { uk: 'Бронювання і запис', nl: 'Afspraken & boeking' },
     beschrijving: { uk: 'Секція консультацій із форматом зустрічей і записом.', nl: 'Consultatiesectie met afsprakenvormen en aanmeldformulier.' },
     maak: (taal, thema) => ({
@@ -760,6 +821,201 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
         { id: maakId('el'), soort: 'kop', niveau: 2, tekst: t(taal, 'Оберіть зручний час зустрічі', 'Plan uw kennismakingsgesprek'), stijl: { groottePx: 28, gewicht: 700, tekstKleur: thema.tekst } },
         { id: maakId('el'), soort: 'tekst', tekst: t(taal, 'Онлайн або в студії · 30 або 60 хвилин із підготовленим планом дій.', 'Online of op locatie · 30 of 60 minuten met een concreet actieplan.'), stijl: { groottePx: 16, tekstKleur: thema.gedempt } },
         maakNieuwElement('formulier', taal, thema),
+      ],
+    }),
+  },
+  {
+    id: 'leeg-sectie',
+    categorie: 'leeg',
+    titel: { uk: 'Порожній розділ (Вільне полотно)', nl: 'Lege sectie (Vrij canvas)' },
+    beschrijving: { uk: 'Чистий розділ для побудови власного макета з нуля.', nl: 'Schone sectie om uw eigen indeling vanaf nul op te bouwen.' },
+    maak: (taal, thema) => ({
+      id: maakId('sec'),
+      naam: t(taal, 'Порожній розділ', 'Lege sectie'),
+      semantiek: 'section',
+      indeling: 'kolom',
+      maxBreedtePx: 1140,
+      minHoogtePx: 200,
+      paddingY: 48,
+      paddingX: 28,
+      gapPx: 16,
+      achtergrond: thema.achtergrond,
+      tekstKleur: thema.tekst,
+      kinderen: [],
+    }),
+  },
+  {
+    id: 'ai-sectie',
+    categorie: 'ai-sectie',
+    titel: { uk: 'ШІ-секція (Автогенерація структури)', nl: 'AI-sectie (Slimme start)' },
+    beschrijving: { uk: 'Підготовлений розділ із заголовком, текстом і дією для швидкої ШІ-адаптації.', nl: 'Voorbereide sectie met kop, tekst en actie om direct met AI aan te passen.' },
+    maak: (taal, thema) => ({
+      id: maakId('sec'),
+      naam: t(taal, 'ШІ-розділ', 'AI-sectie'),
+      semantiek: 'section',
+      indeling: 'kolom',
+      maxBreedtePx: 1040,
+      minHoogtePx: 260,
+      paddingY: 54,
+      paddingX: 28,
+      gapPx: 18,
+      achtergrond: thema.oppervlak,
+      tekstKleur: thema.tekst,
+      kinderen: [
+        maakNieuwElement('vorm', taal, thema),
+        { id: maakId('el'), soort: 'kop', niveau: 2, tekst: t(taal, 'Розділ, адаптований під вашу мету', 'Sectie afgestemd op uw doel'), stijl: { groottePx: 32, gewicht: 700, tekstKleur: thema.tekst } },
+        { id: maakId('el'), soort: 'tekst', tekst: t(taal, 'Виділіть секцію й натисніть «Запитати ШІ», щоб миттєво змінити структуру або стиль.', 'Selecteer deze sectie en klik op AI-assistent om indeling en stijl direct aan te passen.'), stijl: { groottePx: 16, tekstKleur: thema.gedempt } },
+        maakNieuwElement('knop', taal, thema),
+      ],
+    }),
+  },
+  {
+    id: 'klanten-logos',
+    categorie: 'klanten',
+    titel: { uk: 'Клієнти та партнери (Логотипи)', nl: 'Klanten & logo’s' },
+    beschrijving: { uk: 'Смуга довіри з логотипами клієнтів і партнерів.', nl: 'Vertrouwensstrook met logo’s van klanten en partners.' },
+    maak: (taal, thema) => ({
+      id: maakId('sec'),
+      naam: t(taal, 'Нам довіряють', 'Onze klanten'),
+      semantiek: 'section',
+      indeling: 'raster',
+      kolommen: 4,
+      maxBreedtePx: 1140,
+      minHoogtePx: 160,
+      paddingY: 40,
+      paddingX: 28,
+      gapPx: 16,
+      achtergrond: thema.oppervlak,
+      tekstKleur: thema.tekst,
+      perApparaat: { tablet: { kolommen: 2 }, telefoon: { kolommen: 2 } },
+      kinderen: [
+        { id: maakId('el'), soort: 'kaart', tekst: 'Nordic Studio', subtekst: t(taal, 'Архітектура', 'Architectuur'), stijl: { achtergrond: thema.achtergrond, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 16, tekstUitlijning: 'center' } },
+        { id: maakId('el'), soort: 'kaart', tekst: 'Brabant Care', subtekst: t(taal, 'Медицина', 'Zorg'), stijl: { achtergrond: thema.achtergrond, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 16, tekstUitlijning: 'center' } },
+        { id: maakId('el'), soort: 'kaart', tekst: 'Kyiv Craft', subtekst: t(taal, 'Дизайн', 'Ontwerp'), stijl: { achtergrond: thema.achtergrond, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 16, tekstUitlijning: 'center' } },
+        { id: maakId('el'), soort: 'kaart', tekst: 'Delft Cloud', subtekst: t(taal, 'Технології', 'Technologie'), stijl: { achtergrond: thema.achtergrond, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 16, tekstUitlijning: 'center' } },
+      ],
+    }),
+  },
+  {
+    id: 'blog-feed',
+    categorie: 'blog',
+    titel: { uk: 'Стрічка блогу та новин', nl: 'Blogoverzicht' },
+    beschrijving: { uk: 'Розділ із картками статей блогу, категоріями та переходом до /post/{slug}.', nl: 'Sectie met blogartikelen, categorieën en koppeling naar /post/{slug}.' },
+    maak: (taal, thema) => ({
+      id: maakId('sec'),
+      naam: t(taal, 'Блог', 'Blog'),
+      semantiek: 'section',
+      indeling: 'kolom',
+      maxBreedtePx: 1140,
+      minHoogtePx: 280,
+      paddingY: 50,
+      paddingX: 28,
+      gapPx: 18,
+      achtergrond: thema.achtergrond,
+      tekstKleur: thema.tekst,
+      kinderen: [
+        { id: maakId('el'), soort: 'kop', niveau: 2, tekst: t(taal, 'Свіжі статті та нотатки', 'Recente artikelen'), stijl: { groottePx: 30, gewicht: 700, tekstKleur: thema.tekst } },
+        maakStandaardElementVoorCategorie('blog', 'blog-feed', taal, thema),
+      ],
+    }),
+  },
+  {
+    id: 'nieuwsbrief-blok',
+    categorie: 'nieuwsbrief',
+    titel: { uk: 'Підписка на новини (Newsletter)', nl: 'Nieuwsbrief & abonneren' },
+    beschrijving: { uk: 'Акуратний блок збору підписників з e-mail формою.', nl: 'Compacte sectie om nieuwsbriefabonnees te verzamelen.' },
+    maak: (taal, thema) => ({
+      id: maakId('sec'),
+      naam: t(taal, 'Підписка', 'Nieuwsbrief'),
+      semantiek: 'section',
+      indeling: 'kolom',
+      maxBreedtePx: 760,
+      minHoogtePx: 220,
+      paddingY: 48,
+      paddingX: 28,
+      gapPx: 16,
+      achtergrond: thema.oppervlak,
+      tekstKleur: thema.tekst,
+      kinderen: [
+        { id: maakId('el'), soort: 'kop', niveau: 2, tekst: t(taal, 'Отримуйте корисні матеріали першими', 'Ontvang updates rechtstreeks in uw inbox'), stijl: { groottePx: 26, gewicht: 700, tekstKleur: thema.tekst } },
+        maakStandaardElementVoorCategorie('formulier', 'nieuwsbrief', taal, thema),
+      ],
+    }),
+  },
+  {
+    id: 'vaste-kaarten',
+    categorie: 'vaste-kaarten',
+    titel: { uk: 'Фіксовані картки при прокрутці (Sticky)', nl: 'Sticky Scroll Cards' },
+    beschrijving: { uk: 'Стек карток, що плавно фіксуються під час гортання сторінки.', nl: 'Kaartenstapel die tijdens het scrollen vloeiend vastplakt.' },
+    maak: (taal, thema) => ({
+      id: maakId('sec'),
+      naam: t(taal, 'Фіксовані картки', 'Sticky Scroll Cards'),
+      semantiek: 'section',
+      indeling: 'kolom',
+      maxBreedtePx: 980,
+      minHoogtePx: 360,
+      paddingY: 56,
+      paddingX: 28,
+      gapPx: 24,
+      achtergrond: thema.achtergrond,
+      tekstKleur: thema.tekst,
+      kinderen: [
+        { id: maakId('el'), soort: 'kop', niveau: 2, tekst: t(taal, 'Ключові етапи в динаміці', 'Stap voor stap vastgepind'), stijl: { groottePx: 30, gewicht: 700, tekstKleur: thema.tekst } },
+        {
+          id: maakId('el'),
+          soort: 'kaart',
+          variantSoort: 'sticky-kaart',
+          vastgepind: true,
+          stickyTopPx: 24,
+          tekst: t(taal, '01 · Стратегія і структура', '01 · Strategie en structuur'),
+          subtekst: t(taal, 'Закладаємо чітку інформаційну архітектуру та швидку навігацію.', 'Heldere informatiearchitectuur en directe navigatie.'),
+          stijl: { achtergrond: thema.oppervlak, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 24, vastgepind: true, stickyTopPx: 24, schaduw: thema.schaduw },
+        },
+        {
+          id: maakId('el'),
+          soort: 'kaart',
+          variantSoort: 'sticky-kaart',
+          vastgepind: true,
+          stickyTopPx: 40,
+          tekst: t(taal, '02 · Візуальна система бренду', '02 · Visuele merkstijl'),
+          subtekst: t(taal, 'Єдині кольори, контраст WCAG та адаптивні кнопки.', 'Consistente kleuren, WCAG-contrast en responsieve knoppen.'),
+          stijl: { achtergrond: thema.oppervlak, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 24, vastgepind: true, stickyTopPx: 40, schaduw: thema.schaduw },
+        },
+        {
+          id: maakId('el'),
+          soort: 'kaart',
+          variantSoort: 'sticky-kaart',
+          vastgepind: true,
+          stickyTopPx: 56,
+          tekst: t(taal, '03 · Автономний запуск і контроль', '03 · Zelfstandige lancering'),
+          subtekst: t(taal, 'Власний домен, статичний ZIP та приватна аналітика без cookie.', 'Eigen domein, statische ZIP en cookieloze statistieken.'),
+          stijl: { achtergrond: thema.oppervlak, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 24, vastgepind: true, stickyTopPx: 56, schaduw: thema.schaduw },
+        },
+      ],
+    }),
+  },
+  {
+    id: 'contact-osm-kaart',
+    categorie: 'contact',
+    titel: { uk: 'Контакти та карта OpenStreetMap', nl: 'Contact & OpenStreetMap-kaart' },
+    beschrijving: { uk: 'Контактні дані, форма та інтерактивна карта OSM без сторонніх ключів.', nl: 'Contactgegevens, formulier en interactieve OSM-kaart zonder API-sleutel.' },
+    maak: (taal, thema) => ({
+      id: maakId('sec'),
+      naam: t(taal, 'Контакти і карта', 'Contact & kaart'),
+      semantiek: 'section',
+      indeling: 'raster',
+      kolommen: 2,
+      maxBreedtePx: 1140,
+      minHoogtePx: 320,
+      paddingY: 52,
+      paddingX: 28,
+      gapPx: 24,
+      achtergrond: thema.achtergrond,
+      tekstKleur: thema.tekst,
+      perApparaat: { tablet: { kolommen: 2 }, telefoon: { kolommen: 1 } },
+      kinderen: [
+        maakStandaardElementVoorCategorie('formulier', 'formulier', taal, thema),
+        maakStandaardElementVoorCategorie('kaart-inbedden', 'kaart-osm', taal, thema),
       ],
     }),
   },

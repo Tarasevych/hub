@@ -1,5 +1,5 @@
-// SITEBOUWER-001 (Етап 1) — сховище сайтів, сторінок і незмінних ревізій у PostgreSQL (FORCE RLS за (user_id, ruimte)) + копія в пам’яті для тестів.
-import { randomUUID } from 'node:crypto';
+// SITEBOUWER-001..009 — сховище сайтів, сторінок і незмінних ревізій у PostgreSQL (FORCE RLS за (user_id, ruimte)) + копія в пам’яті для тестів.
+import { createHash, randomUUID } from 'node:crypto';
 import { alsGebruiker } from './ai-toestemmingen';
 import { getPool } from '../server/platform/pg';
 import type { Lade } from '../shared/ruimte-scheiding';
@@ -16,8 +16,38 @@ import {
   type SiteRevisieInfo,
   type SiteThemaTokens,
 } from '../shared/sitebouwer-model';
+import type { MerkOntwerpSysteem } from '../shared/sitebouwer-merk';
 import type { MeertaligConfig } from '../shared/sitebouwer-meertalig';
 import { bouwStartSiteDocument, themaVoor, type SiteSjabloonId } from '../shared/sitebouwer-sjablonen';
+
+export type RevisieInfoMetOorsprong = SiteRevisieInfo & {
+  initiatorOrigin?: 'handmatig' | 'ai' | 'publicatie' | 'autosave';
+};
+
+export function berekenPaginaSignature(pagina: Pick<SitePagina, 'id' | 'pad' | 'titel' | 'versie' | 'secties' | 'seo'>): string {
+  const payload = JSON.stringify({
+    id: pagina.id,
+    pad: pagina.pad,
+    titel: pagina.titel,
+    versie: pagina.versie,
+    seo: pagina.seo,
+    secties: pagina.secties,
+  });
+  const hash = createHash('sha256').update(payload).digest('hex').slice(0, 16);
+  return `p-v${pagina.versie}-${hash}`;
+}
+
+export function berekenSiteSignature(site: Pick<SiteMeta, 'id' | 'slug' | 'titel' | 'versie' | 'thema'>): string {
+  const payload = JSON.stringify({
+    id: site.id,
+    slug: site.slug,
+    titel: site.titel,
+    versie: site.versie,
+    thema: site.thema,
+  });
+  const hash = createHash('sha256').update(payload).digest('hex').slice(0, 16);
+  return `s-v${site.versie}-${hash}`;
+}
 
 export class SiteBouwerFout extends Error {
   constructor(public code: string, public status = 400, public details?: unknown) {
@@ -41,21 +71,37 @@ export interface SiteBouwerOpslag {
   lijstSites(lade: Lade): Promise<SiteSamenvatting[]>;
   maakSite(lade: Lade, invoer: { titel: string; slug?: string; sjabloonId?: SiteSjabloonId; merkId?: string; taal?: BouwerTaal }): Promise<SiteDocument>;
   importeerSite?(lade: Lade, doc: SiteDocument): Promise<SiteDocument>;
-  laadSite(lade: Lade, siteId: string): Promise<{ doc: SiteDocument; revisies: SiteRevisieInfo[] } | null>;
-  bewaarSiteMeta(lade: Lade, invoer: { siteId: string; verwachteVersie: number; titel?: string; beschrijving?: string; slug?: string; taal?: BouwerTaal; thema?: SiteThemaTokens; talen?: MeertaligConfig }): Promise<SiteMeta>;
+  laadSite(lade: Lade, siteId: string): Promise<{ doc: SiteDocument; revisies: RevisieInfoMetOorsprong[]; signature?: string } | null>;
+  laadSiteOpSlug?(lade: Lade, slug: string): Promise<{ doc: SiteDocument; revisies: RevisieInfoMetOorsprong[]; signature?: string } | null>;
+  bewaarSiteMeta(lade: Lade, invoer: {
+    siteId: string;
+    verwachteVersie?: number;
+    basedOnSignature?: string;
+    titel?: string;
+    beschrijving?: string;
+    slug?: string;
+    taal?: BouwerTaal;
+    thema?: SiteThemaTokens;
+    merkSysteem?: MerkOntwerpSysteem;
+    talen?: MeertaligConfig;
+  }): Promise<SiteMeta & { signature?: string }>;
   bewaarPagina(lade: Lade, invoer: {
     siteId: string;
     paginaId: string;
-    verwachteVersie: number;
+    verwachteVersie?: number;
+    basedOnSignature?: string;
     titel?: string;
     pad?: string;
     seo?: SitePagina['seo'];
     seoUitgebreid?: SitePagina['seoUitgebreid'];
     lightboxen?: SitePagina['lightboxen'];
     toegang?: SitePagina['toegang'];
+    gidsLijnen?: SitePagina['gidsLijnen'];
+    overlayRooster?: SitePagina['overlayRooster'];
     secties: SitePagina['secties'];
-    bron?: 'handmatig' | 'ai';
-  }): Promise<{ pagina: SitePagina; revisie?: SiteRevisieInfo }>;
+    bron?: 'handmatig' | 'ai' | 'autosave';
+    initiatorOrigin?: 'handmatig' | 'ai' | 'autosave';
+  }): Promise<{ pagina: SitePagina; revisie?: RevisieInfoMetOorsprong; signature?: string }>;
   voegPaginaToe(lade: Lade, invoer: { siteId: string; titel: string; pad: string }): Promise<SitePagina>;
   verwijderPagina(lade: Lade, invoer: { siteId: string; paginaId: string }): Promise<boolean>;
   herstelRevisie(lade: Lade, invoer: { siteId: string; revisieId: string }): Promise<SiteDocument>;
@@ -78,7 +124,7 @@ export function geheugenSiteBouwerOpslag(): SiteBouwerOpslag {
     ruimte: string;
     doc: SiteDocument;
     gepubliceerdeRevisieId: string | null;
-    revisies: Array<SiteRevisieInfo & { doc: SiteDocument }>;
+    revisies: Array<RevisieInfoMetOorsprong & { doc: SiteDocument }>;
     bijgewerktOp: string;
   };
   const sites = new Map<string, OpgeslagenSite>();
@@ -166,13 +212,29 @@ export function geheugenSiteBouwerOpslag(): SiteBouwerOpslag {
       return {
         doc: kloon(r.doc),
         revisies: r.revisies.map(({ doc: _d, ...info }) => kloon(info)).reverse(),
+        signature: berekenSiteSignature(r.doc.site),
+      };
+    },
+    async laadSiteOpSlug(lade, slug) {
+      const norm = normaliseerSlug(slug);
+      const k = sleutel(lade);
+      const r = [...sites.values()].find((s) => s.eigenaarKey === k && s.doc.site.slug === norm);
+      if (!r) return null;
+      return {
+        doc: kloon(r.doc),
+        revisies: r.revisies.map(({ doc: _d, ...info }) => kloon(info)).reverse(),
+        signature: berekenSiteSignature(r.doc.site),
       };
     },
     async bewaarSiteMeta(lade, invoer) {
       const r = vind(lade, invoer.siteId);
       if (!r) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
-      if (r.doc.site.versie !== invoer.verwachteVersie) {
-        throw new SiteBouwerFout('SITEBOUWER_VEROUDERD', 409, r.doc.site);
+      const huidigeSig = berekenSiteSignature(r.doc.site);
+      if (invoer.basedOnSignature && invoer.basedOnSignature !== huidigeSig) {
+        throw new SiteBouwerFout('SITEBOUWER_VEROUDERD', 409, { ...r.doc.site, signature: huidigeSig });
+      }
+      if (invoer.verwachteVersie !== undefined && r.doc.site.versie !== invoer.verwachteVersie) {
+        throw new SiteBouwerFout('SITEBOUWER_VEROUDERD', 409, { ...r.doc.site, signature: huidigeSig });
       }
       if (invoer.slug && invoer.slug !== r.doc.site.slug) {
         const sNorm = normaliseerSlug(invoer.slug);
@@ -185,10 +247,11 @@ export function geheugenSiteBouwerOpslag(): SiteBouwerOpslag {
       if (invoer.beschrijving !== undefined) r.doc.site.beschrijving = invoer.beschrijving.trim();
       if (invoer.taal) r.doc.site.taal = invoer.taal;
       if (invoer.thema) r.doc.site.thema = kloon(invoer.thema);
+      if (invoer.merkSysteem) r.doc.site.merkSysteem = kloon(invoer.merkSysteem);
       if (invoer.talen) r.doc.talen = kloon(invoer.talen);
       r.doc.site.versie += 1;
       r.bijgewerktOp = new Date().toISOString();
-      return kloon(r.doc.site);
+      return { ...kloon(r.doc.site), signature: berekenSiteSignature(r.doc.site) };
     },
     async bewaarPagina(lade, invoer) {
       const r = vind(lade, invoer.siteId);
@@ -196,8 +259,12 @@ export function geheugenSiteBouwerOpslag(): SiteBouwerOpslag {
       const idx = r.doc.paginas.findIndex((p) => p.id === invoer.paginaId);
       if (idx < 0) throw new SiteBouwerFout('PAGINA_NIET_GEVONDEN', 404);
       const huidig = r.doc.paginas[idx];
-      if (huidig.versie !== invoer.verwachteVersie) {
-        throw new SiteBouwerFout('SITEBOUWER_VEROUDERD', 409, huidig);
+      const huidigeSig = berekenPaginaSignature(huidig);
+      if (invoer.basedOnSignature && invoer.basedOnSignature !== huidigeSig) {
+        throw new SiteBouwerFout('SITEBOUWER_VEROUDERD', 409, { ...huidig, signature: huidigeSig });
+      }
+      if (invoer.verwachteVersie !== undefined && huidig.versie !== invoer.verwachteVersie) {
+        throw new SiteBouwerFout('SITEBOUWER_VEROUDERD', 409, { ...huidig, signature: huidigeSig });
       }
       const volgend: SitePagina = {
         ...huidig,
@@ -207,6 +274,8 @@ export function geheugenSiteBouwerOpslag(): SiteBouwerOpslag {
         ...(invoer.seoUitgebreid !== undefined ? { seoUitgebreid: kloon(invoer.seoUitgebreid) } : {}),
         ...(invoer.lightboxen !== undefined ? { lightboxen: kloon(invoer.lightboxen) } : {}),
         ...(invoer.toegang !== undefined ? { toegang: kloon(invoer.toegang) } : {}),
+        ...(invoer.gidsLijnen !== undefined ? { gidsLijnen: kloon(invoer.gidsLijnen) } : {}),
+        ...(invoer.overlayRooster !== undefined ? { overlayRooster: kloon(invoer.overlayRooster) } : {}),
         secties: kloon(invoer.secties),
         versie: huidig.versie + 1,
       };
@@ -214,22 +283,30 @@ export function geheugenSiteBouwerOpslag(): SiteBouwerOpslag {
       if (!chk.ok) throw new SiteBouwerFout('PAGINA_ONGELDIG', 400, chk.fouten);
       r.doc.paginas[idx] = volgend;
       r.bijgewerktOp = new Date().toISOString();
-      let revisie: SiteRevisieInfo | undefined;
-      if (invoer.bron === 'ai' || r.revisies.length % 5 === 0) {
+      const oorsprong = invoer.initiatorOrigin ?? invoer.bron ?? 'handmatig';
+      let revisie: RevisieInfoMetOorsprong | undefined;
+      if (oorsprong === 'ai' || oorsprong === 'autosave' || r.revisies.length % 5 === 0) {
         const revId = randomUUID();
-        const item = {
+        const dbBron: SiteRevisieInfo['bron'] = oorsprong === 'ai' ? 'ai' : 'handmatig';
+        const omschrijving = oorsprong === 'ai'
+          ? 'Збережено після правки ШІ'
+          : oorsprong === 'autosave'
+            ? `autosave: Автозбереження ${volgend.titel}`
+            : `Версія сторінки ${volgend.titel}`;
+        const item: RevisieInfoMetOorsprong & { doc: SiteDocument } = {
           id: revId,
           siteId: r.doc.site.id,
-          bron: invoer.bron ?? 'handmatig',
-          omschrijving: invoer.bron === 'ai' ? 'Збережено після правки ШІ' : `Версія сторінки ${volgend.titel}`,
+          bron: dbBron,
+          initiatorOrigin: oorsprong,
+          omschrijving,
           aangemaaktOp: r.bijgewerktOp,
           doc: kloon(r.doc),
-        } as const;
+        };
         r.revisies.push(item);
         const { doc: _d, ...info } = item;
         revisie = info;
       }
-      return { pagina: kloon(volgend), revisie };
+      return { pagina: kloon(volgend), revisie, signature: berekenPaginaSignature(volgend) };
     },
     async voegPaginaToe(lade, invoer) {
       const r = vind(lade, invoer.siteId);
@@ -333,6 +410,9 @@ const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-
 
 const mapSiteRow = (r: Record<string, unknown>): SiteMeta => {
   const themaRaw = parseJsonb<Record<string, unknown>>(r.thema_json, {});
+  const schoonThema = themaRaw && typeof themaRaw === 'object' ? { ...themaRaw } : {};
+  const merkSysteem = schoonThema._merkSysteem as MerkOntwerpSysteem | undefined;
+  delete schoonThema._merkSysteem;
   return {
     id: String(r.id),
     slug: String(r.slug),
@@ -340,10 +420,16 @@ const mapSiteRow = (r: Record<string, unknown>): SiteMeta => {
     beschrijving: String(r.beschrijving || ''),
     taal: (r.taal === 'nl' ? 'nl' : 'uk') as BouwerTaal,
     status: (['concept', 'gepubliceerd', 'gearchiveerd'].includes(String(r.status)) ? String(r.status) : 'concept') as SiteMeta['status'],
-    thema: (themaRaw && typeof themaRaw === 'object' && Object.keys(themaRaw).length ? themaRaw : themaVoor('harmony-warm')) as SiteThemaTokens,
+    thema: (Object.keys(schoonThema).length ? schoonThema : themaVoor('harmony-warm')) as SiteThemaTokens,
+    ...(merkSysteem ? { merkSysteem } : {}),
     versie: Number(r.versie || 1),
   };
 };
+
+const packThemaJson = (thema: SiteThemaTokens, merkSysteem?: MerkOntwerpSysteem): Record<string, unknown> => ({
+  ...thema,
+  ...(merkSysteem ? { _merkSysteem: merkSysteem } : {}),
+});
 
 const mapPaginaRow = (r: Record<string, unknown>): SitePagina => {
   const parsedSeo = parseJsonb<Record<string, unknown>>(r.seo_json, {});
@@ -351,9 +437,13 @@ const mapPaginaRow = (r: Record<string, unknown>): SitePagina => {
   const seoUitgebreid = rawSeo._seoUitgebreid as SitePagina['seoUitgebreid'] | undefined;
   const lightboxen = Array.isArray(rawSeo._lightboxen) ? (rawSeo._lightboxen as SitePagina['lightboxen']) : undefined;
   const toegang = rawSeo._toegang as SitePagina['toegang'] | undefined;
+  const gidsLijnen = Array.isArray(rawSeo._gidsLijnen) ? (rawSeo._gidsLijnen as SitePagina['gidsLijnen']) : undefined;
+  const overlayRooster = rawSeo._overlayRooster as SitePagina['overlayRooster'] | undefined;
   delete rawSeo._seoUitgebreid;
   delete rawSeo._lightboxen;
   delete rawSeo._toegang;
+  delete rawSeo._gidsLijnen;
+  delete rawSeo._overlayRooster;
   const seo: SitePagina['seo'] = {
     titel: typeof rawSeo.titel === 'string' ? rawSeo.titel : String(r.titel),
     beschrijving: typeof rawSeo.beschrijving === 'string' ? rawSeo.beschrijving : '',
@@ -371,16 +461,20 @@ const mapPaginaRow = (r: Record<string, unknown>): SitePagina => {
     ...(seoUitgebreid ? { seoUitgebreid } : {}),
     ...(lightboxen ? { lightboxen } : {}),
     ...(toegang ? { toegang } : {}),
+    ...(gidsLijnen ? { gidsLijnen } : {}),
+    ...(overlayRooster ? { overlayRooster } : {}),
     secties: (Array.isArray(parsedSecties) ? parsedSecties : []) as SitePagina['secties'],
     versie: Number(r.versie || 1),
   };
 };
 
-const packSeoJson = (p: Pick<SitePagina, 'seo' | 'seoUitgebreid' | 'lightboxen' | 'toegang'>): Record<string, unknown> => ({
+const packSeoJson = (p: Pick<SitePagina, 'seo' | 'seoUitgebreid' | 'lightboxen' | 'toegang' | 'gidsLijnen' | 'overlayRooster'>): Record<string, unknown> => ({
   ...p.seo,
   ...(p.seoUitgebreid ? { _seoUitgebreid: p.seoUitgebreid } : {}),
   ...(p.lightboxen?.length ? { _lightboxen: p.lightboxen } : {}),
   ...(p.toegang ? { _toegang: p.toegang } : {}),
+  ...(p.gidsLijnen?.length ? { _gidsLijnen: p.gidsLijnen } : {}),
+  ...(p.overlayRooster ? { _overlayRooster: p.overlayRooster } : {}),
 });
 
 const leesTalenUitRow = (talenRaw: unknown): MeertaligConfig | undefined => {
@@ -398,7 +492,7 @@ export function maakPgSiteBouwerOpslag(
   metLadeExec: MetLadeFn = metLade,
   getSysPool: GetSysPoolFn = () => getPool('systeem') as unknown as { query: Q },
 ): SiteBouwerOpslag {
-  async function laadSiteInTx(q: Q, lade: Lade, siteId: string): Promise<{ doc: SiteDocument; revisies: SiteRevisieInfo[] } | null> {
+  async function laadSiteInTx(q: Q, lade: Lade, siteId: string): Promise<{ doc: SiteDocument; revisies: RevisieInfoMetOorsprong[]; signature?: string } | null> {
     if (!isUuid(siteId)) return null;
     const s = (await q(
       `SELECT id, slug, titel, beschrijving, taal, status, thema_json, talen_json, versie
@@ -415,15 +509,23 @@ export function maakPgSiteBouwerOpslag(
       `SELECT id, site_id, bron, omschrijving, aangemaakt_op
        FROM app.sitebouwer_revisies WHERE site_id = $1 AND user_id = $2 AND ruimte = $3 ORDER BY aangemaakt_op DESC LIMIT 30`,
       [siteId, lade.userId, lade.ruimte],
-    )).rows.map((r): SiteRevisieInfo => ({
-      id: String(r.id),
-      siteId: String(r.site_id),
-      bron: String(r.bron) as SiteRevisieInfo['bron'],
-      omschrijving: String(r.omschrijving || ''),
-      aangemaaktOp: new Date(String(r.aangemaakt_op)).toISOString(),
-    }));
+    )).rows.map((r): RevisieInfoMetOorsprong => {
+      const bron = String(r.bron) as SiteRevisieInfo['bron'];
+      const omschrijving = String(r.omschrijving || '');
+      const initiatorOrigin = omschrijving.startsWith('autosave:') ? 'autosave' : bron;
+      return {
+        id: String(r.id),
+        siteId: String(r.site_id),
+        bron,
+        initiatorOrigin,
+        omschrijving,
+        aangemaaktOp: new Date(String(r.aangemaakt_op)).toISOString(),
+      };
+    });
     const talen = leesTalenUitRow(s.talen_json);
-    return { doc: { schema: SITEBOUWER_SCHEMA, site: mapSiteRow(s), paginas: pags, ...(talen ? { talen } : {}) }, revisies: revs };
+    const siteMeta = mapSiteRow(s);
+    const doc: SiteDocument = { schema: SITEBOUWER_SCHEMA, site: siteMeta, paginas: pags, ...(talen ? { talen } : {}) };
+    return { doc, revisies: revs, signature: berekenSiteSignature(siteMeta) };
   }
 
   async function insertSiteMetUniekSlug(
@@ -529,7 +631,7 @@ export function maakPgSiteBouwerOpslag(
             invoerDoc.site.titel,
             invoerDoc.site.beschrijving || '',
             invoerDoc.site.taal === 'nl' ? 'nl' : 'uk',
-            jsonbTekst(invoerDoc.site.thema),
+            jsonbTekst(packThemaJson(invoerDoc.site.thema, invoerDoc.site.merkSysteem)),
             jsonbTekst(talenJson),
           ],
         )).rows[0]);
@@ -573,6 +675,18 @@ export function maakPgSiteBouwerOpslag(
       return metLadeExec(lade, (q) => laadSiteInTx(q, lade, siteId));
     },
 
+    async laadSiteOpSlug(lade, slug) {
+      const norm = normaliseerSlug(slug);
+      return metLadeExec(lade, async (q) => {
+        const s = (await q(
+          `SELECT id FROM app.sitebouwer_sites WHERE slug = $1 AND user_id = $2 AND ruimte = $3 LIMIT 1`,
+          [norm, lade.userId, lade.ruimte],
+        )).rows[0];
+        if (!s?.id) return null;
+        return laadSiteInTx(q, lade, String(s.id));
+      });
+    },
+
     async bewaarSiteMeta(lade, invoer) {
       if (!isUuid(invoer.siteId)) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
       return metLadeExec(lade, async (q) => {
@@ -582,13 +696,19 @@ export function maakPgSiteBouwerOpslag(
           [invoer.siteId, lade.userId, lade.ruimte],
         )).rows[0];
         if (!cur) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
-        if (Number(cur.versie) !== invoer.verwachteVersie) {
-          throw new SiteBouwerFout('SITEBOUWER_VEROUDERD', 409, mapSiteRow(cur));
+        const curMapped = mapSiteRow(cur);
+        const curSig = berekenSiteSignature(curMapped);
+        if (invoer.basedOnSignature && invoer.basedOnSignature !== curSig) {
+          throw new SiteBouwerFout('SITEBOUWER_VEROUDERD', 409, { ...curMapped, signature: curSig });
+        }
+        if (invoer.verwachteVersie !== undefined && Number(cur.versie) !== invoer.verwachteVersie) {
+          throw new SiteBouwerFout('SITEBOUWER_VEROUDERD', 409, { ...curMapped, signature: curSig });
         }
         const nextTitel = invoer.titel !== undefined ? (invoer.titel.trim() || String(cur.titel)) : String(cur.titel);
         const nextBeschr = invoer.beschrijving !== undefined ? invoer.beschrijving.trim() : String(cur.beschrijving || '');
         const nextTaal = invoer.taal ?? (cur.taal === 'nl' ? 'nl' : 'uk');
-        const nextThema = invoer.thema ?? parseJsonb(cur.thema_json, themaVoor('harmony-warm'));
+        const nextThema = invoer.thema ?? curMapped.thema;
+        const nextMerk = invoer.merkSysteem ?? curMapped.merkSysteem;
         const nextTalen = invoer.talen ?? parseJsonb(cur.talen_json, {});
         const nextSlug = invoer.slug ? normaliseerSlug(invoer.slug) : String(cur.slug);
 
@@ -599,10 +719,11 @@ export function maakPgSiteBouwerOpslag(
              SET titel = $4, beschrijving = $5, slug = $6, taal = $7, thema_json = $8::jsonb, talen_json = $9::jsonb, versie = versie + 1, bijgewerkt_op = now()
              WHERE id = $1 AND user_id = $2 AND ruimte = $3
              RETURNING id, slug, titel, beschrijving, taal, status, thema_json, talen_json, versie`,
-            [invoer.siteId, lade.userId, lade.ruimte, nextTitel, nextBeschr, nextSlug, nextTaal, jsonbTekst(nextThema), jsonbTekst(nextTalen)],
+            [invoer.siteId, lade.userId, lade.ruimte, nextTitel, nextBeschr, nextSlug, nextTaal, jsonbTekst(packThemaJson(nextThema, nextMerk)), jsonbTekst(nextTalen)],
           )).rows[0];
           await q('RELEASE SAVEPOINT sb_meta_upd');
-          return mapSiteRow(upd);
+          const mapped = mapSiteRow(upd);
+          return { ...mapped, signature: berekenSiteSignature(mapped) };
         } catch (err) {
           await q('ROLLBACK TO SAVEPOINT sb_meta_upd');
           if (pgCode(err) === '23505') throw new SiteBouwerFout('SLUG_BEZET', 409);
@@ -620,10 +741,14 @@ export function maakPgSiteBouwerOpslag(
           [invoer.paginaId, invoer.siteId, lade.userId, lade.ruimte],
         )).rows[0];
         if (!cur) throw new SiteBouwerFout('PAGINA_NIET_GEVONDEN', 404);
-        if (Number(cur.versie) !== invoer.verwachteVersie) {
-          throw new SiteBouwerFout('SITEBOUWER_VEROUDERD', 409, mapPaginaRow(cur));
-        }
         const curMapped = mapPaginaRow(cur);
+        const curSig = berekenPaginaSignature(curMapped);
+        if (invoer.basedOnSignature && invoer.basedOnSignature !== curSig) {
+          throw new SiteBouwerFout('SITEBOUWER_VEROUDERD', 409, { ...curMapped, signature: curSig });
+        }
+        if (invoer.verwachteVersie !== undefined && Number(cur.versie) !== invoer.verwachteVersie) {
+          throw new SiteBouwerFout('SITEBOUWER_VEROUDERD', 409, { ...curMapped, signature: curSig });
+        }
         const kandidaat: SitePagina = {
           ...curMapped,
           titel: invoer.titel?.trim() || curMapped.titel,
@@ -632,6 +757,8 @@ export function maakPgSiteBouwerOpslag(
           seoUitgebreid: invoer.seoUitgebreid !== undefined ? invoer.seoUitgebreid : curMapped.seoUitgebreid,
           lightboxen: invoer.lightboxen !== undefined ? invoer.lightboxen : curMapped.lightboxen,
           toegang: invoer.toegang !== undefined ? invoer.toegang : curMapped.toegang,
+          gidsLijnen: invoer.gidsLijnen !== undefined ? invoer.gidsLijnen : curMapped.gidsLijnen,
+          overlayRooster: invoer.overlayRooster !== undefined ? invoer.overlayRooster : curMapped.overlayRooster,
           secties: invoer.secties,
           versie: curMapped.versie + 1,
         };
@@ -657,35 +784,41 @@ export function maakPgSiteBouwerOpslag(
         await q(`UPDATE app.sitebouwer_sites SET bijgewerkt_op = now() WHERE id = $1 AND user_id = $2 AND ruimte = $3`, [invoer.siteId, lade.userId, lade.ruimte]);
 
         const opgeslagen = mapPaginaRow(upd);
-        let revisie: SiteRevisieInfo | undefined;
+        let revisie: RevisieInfoMetOorsprong | undefined;
         const cntRow = (await q(
           `SELECT COUNT(*)::int AS c FROM app.sitebouwer_revisies WHERE site_id = $1 AND user_id = $2 AND ruimte = $3`,
           [invoer.siteId, lade.userId, lade.ruimte],
         )).rows[0];
         const revCount = Number(cntRow?.c || 0);
-        if (invoer.bron === 'ai' || revCount % 5 === 0) {
+        const oorsprong = invoer.initiatorOrigin ?? invoer.bron ?? 'handmatig';
+        if (oorsprong === 'ai' || oorsprong === 'autosave' || revCount % 5 === 0) {
           const vol = await laadSiteInTx(q, lade, invoer.siteId);
           if (vol) {
-            const bron = invoer.bron === 'ai' ? 'ai' : 'handmatig';
-            const omschr = bron === 'ai' ? 'Збережено після правки ШІ' : `Версія сторінки ${opgeslagen.titel}`;
+            const dbBron: SiteRevisieInfo['bron'] = oorsprong === 'ai' ? 'ai' : 'handmatig';
+            const omschr = oorsprong === 'ai'
+              ? 'Збережено після правки ШІ'
+              : oorsprong === 'autosave'
+                ? `autosave: Автозбереження ${opgeslagen.titel}`
+                : `Версія сторінки ${opgeslagen.titel}`;
             const revR = (await q(
               `INSERT INTO app.sitebouwer_revisies (site_id, user_id, ruimte, bron, omschrijving, document_json)
                VALUES ($1, $2, $3, $4, $5, $6::jsonb)
                RETURNING id, site_id, bron, omschrijving, aangemaakt_op`,
-              [invoer.siteId, lade.userId, lade.ruimte, bron, omschr.slice(0, 200), jsonbTekst(vol.doc)],
+              [invoer.siteId, lade.userId, lade.ruimte, dbBron, omschr.slice(0, 200), jsonbTekst(vol.doc)],
             )).rows[0];
             if (revR) {
               revisie = {
                 id: String(revR.id),
                 siteId: String(revR.site_id),
-                bron,
+                bron: dbBron,
+                initiatorOrigin: oorsprong,
                 omschrijving: String(revR.omschrijving || omschr),
                 aangemaaktOp: new Date(String(revR.aangemaakt_op)).toISOString(),
               };
             }
           }
         }
-        return { pagina: opgeslagen, ...(revisie ? { revisie } : {}) };
+        return { pagina: opgeslagen, ...(revisie ? { revisie } : {}), signature: berekenPaginaSignature(opgeslagen) };
       });
     },
 
@@ -740,7 +873,7 @@ export function maakPgSiteBouwerOpslag(
           `UPDATE app.sitebouwer_sites
            SET titel = $4, beschrijving = $5, taal = $6, thema_json = $7::jsonb, talen_json = $8::jsonb, versie = versie + 1, bijgewerkt_op = now()
            WHERE id = $1 AND user_id = $2 AND ruimte = $3`,
-          [invoer.siteId, lade.userId, lade.ruimte, doc.site.titel, doc.site.beschrijving || '', doc.site.taal === 'nl' ? 'nl' : 'uk', jsonbTekst(doc.site.thema), jsonbTekst(talenJson)],
+          [invoer.siteId, lade.userId, lade.ruimte, doc.site.titel, doc.site.beschrijving || '', doc.site.taal === 'nl' ? 'nl' : 'uk', jsonbTekst(packThemaJson(doc.site.thema, doc.site.merkSysteem)), jsonbTekst(talenJson)],
         );
 
         const padenSet = doc.paginas.map((p) => padNorm(p.pad));

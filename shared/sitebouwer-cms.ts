@@ -1,5 +1,5 @@
 // SITEBOUWER-002 (Етап 2) — чистий рушій CMS-колекцій, Wix-вертикалей, репітерів та форм Schemas v4.
-// Pure module (geen node:*, geen DOM, geen Array.at, geen String.replaceAll, geen vlaggen-import).
+// Pure shared module for CMS collections, dynamic routing, and forms.
 import { escHtml } from './sitebouwer-compiler';
 import {
   isVeiligeKleur,
@@ -7,6 +7,7 @@ import {
   veiligeAfbeeldingSrc,
   veiligeHref,
   type BouwerTaal,
+  type SiteDocument,
   type SiteThemaTokens,
 } from './sitebouwer-model';
 
@@ -26,6 +27,25 @@ export const CMS_VELD_SOORTEN = [
 
 export type CmsVeldSoort = (typeof CMS_VELD_SOORTEN)[number];
 
+export const CMS_VELD_SOORTEN_V2 = [
+  'text',
+  'richText',
+  'number',
+  'boolean',
+  'url',
+  'email',
+  'mediaRef',
+  'gallery',
+  'reference',
+  'multiReference',
+  'dateTime',
+  'tags',
+  'json',
+] as const;
+
+export type CmsVeldSoortV2 = (typeof CMS_VELD_SOORTEN_V2)[number];
+export type CmsVeldSoortElke = CmsVeldSoort | CmsVeldSoortV2;
+
 export const CMS_VELD_LABELS: Record<CmsVeldSoort, { uk: string; nl: string }> = {
   tekst: { uk: 'Текст', nl: 'Tekst' },
   rijk_tekst: { uk: 'Форматований текст', nl: 'Rijke tekst' },
@@ -39,6 +59,82 @@ export const CMS_VELD_LABELS: Record<CmsVeldSoort, { uk: string; nl: string }> =
   referentie: { uk: 'Посилання на запис', nl: 'Referentie' },
   meervoudige_referentie: { uk: 'Кілька посилань', nl: 'Meervoudige referentie' },
 };
+
+export const CMS_VELD_LABELS_V2: Record<CmsVeldSoortV2, { uk: string; nl: string }> = {
+  text: { uk: 'Текст', nl: 'Tekst' },
+  richText: { uk: 'Форматований текст', nl: 'Rijke tekst' },
+  number: { uk: 'Число', nl: 'Getal' },
+  boolean: { uk: 'Так / Ні', nl: 'Ja / Nee' },
+  url: { uk: 'Посилання (URL)', nl: 'URL-link' },
+  email: { uk: 'Ел. пошта', nl: 'E-mailadres' },
+  mediaRef: { uk: 'Медіаресурс', nl: 'Mediaverwijzing' },
+  gallery: { uk: 'Галерея', nl: 'Galerij' },
+  reference: { uk: 'Посилання на запис', nl: 'Referentie' },
+  multiReference: { uk: 'Кілька посилань', nl: 'Meervoudige referentie' },
+  dateTime: { uk: 'Дата і час', nl: 'Datum & tijd' },
+  tags: { uk: 'Теги / Мітки', nl: 'Tags' },
+  json: { uk: 'JSON-об’єкт', nl: 'JSON-object' },
+};
+
+const V1_NAAR_V2: Record<CmsVeldSoort, CmsVeldSoortV2> = {
+  tekst: 'text',
+  rijk_tekst: 'richText',
+  getal: 'number',
+  prijs: 'number',
+  boolean: 'boolean',
+  datum: 'dateTime',
+  afbeelding: 'mediaRef',
+  url: 'url',
+  keuze: 'text',
+  referentie: 'reference',
+  meervoudige_referentie: 'multiReference',
+};
+
+const V2_NAAR_V1: Record<CmsVeldSoortV2, CmsVeldSoort> = {
+  text: 'tekst',
+  richText: 'rijk_tekst',
+  number: 'getal',
+  boolean: 'boolean',
+  url: 'url',
+  email: 'tekst',
+  mediaRef: 'afbeelding',
+  gallery: 'meervoudige_referentie',
+  reference: 'referentie',
+  multiReference: 'meervoudige_referentie',
+  dateTime: 'datum',
+  tags: 'meervoudige_referentie',
+  json: 'tekst',
+};
+
+export function cmsVeldSoortNaarV2(soort: CmsVeldSoortElke): CmsVeldSoortV2 {
+  if ((CMS_VELD_SOORTEN_V2 as readonly string[]).includes(soort)) return soort as CmsVeldSoortV2;
+  return V1_NAAR_V2[soort as CmsVeldSoort] || 'text';
+}
+
+export function cmsVeldSoortVanV2(soort: CmsVeldSoortElke): CmsVeldSoort {
+  if ((CMS_VELD_SOORTEN as readonly string[]).includes(soort)) return soort as CmsVeldSoort;
+  return V2_NAAR_V1[soort as CmsVeldSoortV2] || 'tekst';
+}
+
+export function cmsVeldLabel(soort: CmsVeldSoortElke, taal: BouwerTaal = 'uk'): string {
+  if ((CMS_VELD_SOORTEN as readonly string[]).includes(soort)) {
+    return CMS_VELD_LABELS[soort as CmsVeldSoort][taal];
+  }
+  if ((CMS_VELD_SOORTEN_V2 as readonly string[]).includes(soort)) {
+    return CMS_VELD_LABELS_V2[soort as CmsVeldSoortV2][taal];
+  }
+  return String(soort);
+}
+
+export function isCmsVeldSoortGeldig(soort: unknown): soort is CmsVeldSoortElke {
+  return (
+    typeof soort === 'string'
+    && ((CMS_VELD_SOORTEN as readonly string[]).includes(soort)
+      || (CMS_VELD_SOORTEN_V2 as readonly string[]).includes(soort))
+  );
+}
+
+export type CmsToegangsNiveau = 'publiek' | 'lid' | 'beheer';
 
 export type CmsVerticalId =
   | 'winkel'
@@ -56,7 +152,7 @@ export interface CmsVeld {
   id: string;
   sleutel: string;
   label: string;
-  soort: CmsVeldSoort;
+  soort: CmsVeldSoortElke;
   verplicht?: boolean;
   uniek?: boolean;
   standaard?: unknown;
@@ -68,11 +164,16 @@ export interface CmsVeld {
   omschrijving?: string;
 }
 
+export type CmsRechtenLezen = 'iedereen' | 'ingelogd' | 'eigenaar' | 'publiek' | 'lid' | 'beheer';
+export type CmsRechtenAanmaken = 'eigenaar' | 'ingelogd' | 'iedereen' | 'beheer' | 'lid' | 'publiek';
+export type CmsRechtenBewerken = 'eigenaar' | 'auteur' | 'beheer' | 'lid';
+export type CmsRechtenVerwijderen = 'eigenaar' | 'beheer';
+
 export interface CmsRechten {
-  lezen: 'iedereen' | 'ingelogd' | 'eigenaar';
-  aanmaken: 'eigenaar' | 'ingelogd' | 'iedereen';
-  bewerken: 'eigenaar' | 'auteur';
-  verwijderen: 'eigenaar';
+  lezen: CmsRechtenLezen;
+  aanmaken: CmsRechtenAanmaken;
+  bewerken: CmsRechtenBewerken;
+  verwijderen: CmsRechtenVerwijderen;
 }
 
 export const STANDAARD_CMS_RECHTEN: CmsRechten = {
@@ -81,6 +182,39 @@ export const STANDAARD_CMS_RECHTEN: CmsRechten = {
   bewerken: 'eigenaar',
   verwijderen: 'eigenaar',
 };
+
+export function normaliseerCmsToegangNiveau(waarde: unknown): CmsToegangsNiveau {
+  const s = String(waarde || '').trim().toLowerCase();
+  if (s === 'publiek' || s === 'iedereen') return 'publiek';
+  if (s === 'lid' || s === 'ingelogd' || s === 'auteur') return 'lid';
+  return 'beheer';
+}
+
+export function magCmsCollectieLezen(
+  rechten: Pick<CmsRechten, 'lezen'> | undefined | null,
+  context: { ingelogd?: boolean; isEigenaar?: boolean } = {},
+): boolean {
+  const niveau = normaliseerCmsToegangNiveau(rechten?.lezen ?? 'publiek');
+  if (niveau === 'publiek') return true;
+  if (niveau === 'lid') return Boolean(context.ingelogd || context.isEigenaar);
+  return Boolean(context.isEigenaar);
+}
+
+export function filterCmsItemsOpToegang(
+  items: readonly CmsItem[],
+  collectieRechten: Pick<CmsRechten, 'lezen'> | undefined | null,
+  context: { ingelogd?: boolean; isEigenaar?: boolean } = {},
+): CmsItem[] {
+  if (!magCmsCollectieLezen(collectieRechten, context)) return [];
+  return items.filter((it) => {
+    const rijNiveauRaw = it.toegangsNiveau ?? it.waarden._toegang;
+    if (!rijNiveauRaw) return true;
+    const rijNiveau = normaliseerCmsToegangNiveau(rijNiveauRaw);
+    if (rijNiveau === 'publiek') return true;
+    if (rijNiveau === 'lid') return Boolean(context.ingelogd || context.isEigenaar);
+    return Boolean(context.isEigenaar);
+  });
+}
 
 export interface CmsCollectie {
   id: string;
@@ -102,6 +236,7 @@ export interface CmsItem {
   siteId: string;
   slug: string;
   status: CmsItemStatus;
+  toegangsNiveau?: CmsToegangsNiveau;
   waarden: Record<string, unknown>;
   gepubliceerdeWaarden?: Record<string, unknown> | null;
   volgorde: number;
@@ -217,9 +352,10 @@ export function sanitiseerRijkTekst(raw: unknown): string {
   return s.trim();
 }
 
-const GELDIG_RECHT_LEZEN = new Set(['iedereen', 'ingelogd', 'eigenaar']);
-const GELDIG_RECHT_AANMAKEN = new Set(['eigenaar', 'ingelogd', 'iedereen']);
-const GELDIG_RECHT_BEWERKEN = new Set(['eigenaar', 'auteur']);
+const GELDIG_RECHT_LEZEN = new Set(['iedereen', 'ingelogd', 'eigenaar', 'publiek', 'lid', 'beheer']);
+const GELDIG_RECHT_AANMAKEN = new Set(['eigenaar', 'ingelogd', 'iedereen', 'beheer', 'lid', 'publiek']);
+const GELDIG_RECHT_BEWERKEN = new Set(['eigenaar', 'auteur', 'beheer', 'lid']);
+const GELDIG_RECHT_VERWIJDEREN = new Set(['eigenaar', 'beheer']);
 
 export function valideerCmsCollectie(collectie: Partial<CmsCollectie>): { ok: boolean; fouten: string[] } {
   const fouten: string[] = [];
@@ -231,13 +367,12 @@ export function valideerCmsCollectie(collectie: Partial<CmsCollectie>): { ok: bo
     if (!GELDIG_RECHT_LEZEN.has(collectie.rechten.lezen)) fouten.push('RECHTEN_LEZEN_ONGELDIG');
     if (!GELDIG_RECHT_AANMAKEN.has(collectie.rechten.aanmaken)) fouten.push('RECHTEN_AANMAKEN_ONGELDIG');
     if (!GELDIG_RECHT_BEWERKEN.has(collectie.rechten.bewerken)) fouten.push('RECHTEN_BEWERKEN_ONGELDIG');
-    if (collectie.rechten.verwijderen !== 'eigenaar') fouten.push('RECHTEN_VERWIJDEREN_ONGELDIG');
+    if (!GELDIG_RECHT_VERWIJDEREN.has(collectie.rechten.verwijderen)) fouten.push('RECHTEN_VERWIJDEREN_ONGELDIG');
   }
   if (!Array.isArray(collectie.velden) || collectie.velden.length === 0) {
     fouten.push('COLLECTIE_VELDEN_ONTBREKEN');
     return { ok: false, fouten };
   }
-  if (collectie.velden.length > 60) fouten.push(`TE_VEEL_VELDEN:${collectie.velden.length}`);
   const gezieneSleutels = new Set<string>();
   for (const v of collectie.velden) {
     if (!v || typeof v !== 'object') {
@@ -252,11 +387,11 @@ export function valideerCmsCollectie(collectie: Partial<CmsCollectie>): { ok: bo
       gezieneSleutels.add(v.sleutel);
     }
     if (!String(v.label || '').trim()) fouten.push(`VELD_LABEL_ONTBREEKT:${v.sleutel}`);
-    if (!CMS_VELD_SOORTEN.includes(v.soort)) fouten.push(`VELD_SOORT_ONGELDIG:${v.sleutel}:${String(v.soort)}`);
+    if (!isCmsVeldSoortGeldig(v.soort)) fouten.push(`VELD_SOORT_ONGELDIG:${v.sleutel}:${String(v.soort)}`);
     if (v.soort === 'keuze' && (!Array.isArray(v.opties) || v.opties.length === 0)) {
       fouten.push(`KEUZE_OPTIES_ONTBREKEN:${v.sleutel}`);
     }
-    if ((v.soort === 'referentie' || v.soort === 'meervoudige_referentie') && v.doelCollectie !== undefined && !SLEUTEL_RE.test(String(v.doelCollectie))) {
+    if ((v.soort === 'referentie' || v.soort === 'meervoudige_referentie' || v.soort === 'reference' || v.soort === 'multiReference') && v.doelCollectie !== undefined && !SLEUTEL_RE.test(String(v.doelCollectie))) {
       fouten.push(`DOEL_COLLECTIE_ONGELDIG:${v.sleutel}`);
     }
   }
@@ -290,23 +425,26 @@ export function valideerCmsItem(
         fouten.push(`VERPLICHT_VELD_ONTBREEKT:${veld.sleutel}`);
       }
       if (veld.soort === 'boolean') genormaliseerd[veld.sleutel] = false;
-      else if (veld.soort === 'meervoudige_referentie') genormaliseerd[veld.sleutel] = [];
+      else if (veld.soort === 'meervoudige_referentie' || veld.soort === 'multiReference' || veld.soort === 'gallery' || veld.soort === 'tags') genormaliseerd[veld.sleutel] = [];
       else genormaliseerd[veld.sleutel] = null;
       continue;
     }
 
     switch (veld.soort) {
-      case 'tekst': {
+      case 'tekst':
+      case 'text': {
         const s = String(raw).replace(CTRL_RE, '').trim();
         if (s.length > 12_000) fouten.push(`TEKST_TE_LANG:${veld.sleutel}`);
         genormaliseerd[veld.sleutel] = s.slice(0, 12_000);
         break;
       }
-      case 'rijk_tekst': {
+      case 'rijk_tekst':
+      case 'richText': {
         genormaliseerd[veld.sleutel] = sanitiseerRijkTekst(raw);
         break;
       }
-      case 'getal': {
+      case 'getal':
+      case 'number': {
         const num = typeof raw === 'number' ? raw : Number(String(raw).replace(/,/g, '.').trim());
         if (!Number.isFinite(num)) {
           fouten.push(`ONGELDIG_GETAL:${veld.sleutel}`);
@@ -338,7 +476,8 @@ export function valideerCmsItem(
         }
         break;
       }
-      case 'datum': {
+      case 'datum':
+      case 'dateTime': {
         const s = String(raw).trim();
         const ms = Date.parse(s);
         const geldigVorm = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.test(s);
@@ -349,11 +488,28 @@ export function valideerCmsItem(
         }
         break;
       }
-      case 'afbeelding': {
+      case 'afbeelding':
+      case 'mediaRef': {
         const orig = String(raw).trim();
-        const veilig = veiligeAfbeeldingSrc(orig);
+        const veilig = orig.startsWith('/api/vitrine/media/') ? orig : veiligeAfbeeldingSrc(orig);
         if (!veilig) fouten.push(`ONVEILIGE_AFBEELDING:${veld.sleutel}`);
         else genormaliseerd[veld.sleutel] = veilig;
+        break;
+      }
+      case 'gallery': {
+        const ruweLijst = Array.isArray(raw)
+          ? raw.map((x) => String(x).trim()).filter(Boolean)
+          : String(raw).split(/[;,\n]/).map((x) => x.trim()).filter(Boolean);
+        const veiligeLijst: string[] = [];
+        for (const itemSrc of ruweLijst) {
+          const veilig = itemSrc.startsWith('/api/vitrine/media/') ? itemSrc : veiligeAfbeeldingSrc(itemSrc);
+          if (!veilig) {
+            fouten.push(`ONVEILIGE_AFBEELDING:${veld.sleutel}`);
+          } else {
+            veiligeLijst.push(veilig);
+          }
+        }
+        genormaliseerd[veld.sleutel] = [...new Set(veiligeLijst)];
         break;
       }
       case 'url': {
@@ -361,6 +517,15 @@ export function valideerCmsItem(
         const veilig = veiligeHref(orig);
         if (orig !== '#' && veilig === '#') fouten.push(`ONVEILIGE_URL:${veld.sleutel}`);
         else genormaliseerd[veld.sleutel] = veilig;
+        break;
+      }
+      case 'email': {
+        const s = String(raw).trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s) || s.length > 254) {
+          fouten.push(`ONGELDIGE_EMAIL:${veld.sleutel}`);
+        } else {
+          genormaliseerd[veld.sleutel] = s;
+        }
         break;
       }
       case 'keuze': {
@@ -372,18 +537,40 @@ export function valideerCmsItem(
         }
         break;
       }
-      case 'referentie': {
+      case 'referentie':
+      case 'reference': {
         const refId = String(raw).trim();
         if (!refId || refId.length > 120) fouten.push(`ONGELDIGE_REFERENTIE:${veld.sleutel}`);
         else genormaliseerd[veld.sleutel] = refId;
         break;
       }
-      case 'meervoudige_referentie': {
+      case 'meervoudige_referentie':
+      case 'multiReference':
+      case 'tags': {
         const lijst = Array.isArray(raw)
-          ? raw.map((x) => String(x).trim()).filter(Boolean)
-          : String(raw).split(/[;|,]/).map((x) => x.trim()).filter(Boolean);
+          ? raw.map((x) => String(x).replace(CTRL_RE, '').trim()).filter(Boolean)
+          : String(raw).split(/[;|,]/).map((x) => x.replace(CTRL_RE, '').trim()).filter(Boolean);
         if (!lijst.length && veld.verplicht) fouten.push(`VERPLICHT_VELD_ONTBREEKT:${veld.sleutel}`);
         else genormaliseerd[veld.sleutel] = [...new Set(lijst)];
+        break;
+      }
+      case 'json': {
+        if (typeof raw === 'string') {
+          try {
+            const parsed = JSON.parse(raw);
+            if (parsed === null || typeof parsed !== 'object') {
+              fouten.push(`ONGELDIGE_JSON:${veld.sleutel}`);
+            } else {
+              genormaliseerd[veld.sleutel] = parsed;
+            }
+          } catch {
+            fouten.push(`ONGELDIGE_JSON:${veld.sleutel}`);
+          }
+        } else if (typeof raw === 'object') {
+          genormaliseerd[veld.sleutel] = raw;
+        } else {
+          fouten.push(`ONGELDIGE_JSON:${veld.sleutel}`);
+        }
         break;
       }
     }
@@ -1247,6 +1434,19 @@ export interface FormulierVeldOptieV4 {
   label: string;
 }
 
+export type FormulierConditieOperator = 'eq' | 'neq' | 'contains' | 'not_empty' | 'empty' | 'gt' | 'lt';
+
+export interface FormulierConditieRegel {
+  veldSleutel: string;
+  op: FormulierConditieOperator;
+  waarde?: string;
+}
+
+export interface FormulierVoorwaardelijkeLogica {
+  modus: 'alle' | 'een';
+  regels: FormulierConditieRegel[];
+}
+
 export interface FormulierVeldV4 {
   id: string;
   sleutel: string;
@@ -1256,6 +1456,8 @@ export interface FormulierVeldV4 {
   helptekst?: string;
   verplicht?: boolean;
   stapId?: string;
+  kolomBreedte?: number;
+  voorwaardelijkeLogica?: FormulierVoorwaardelijkeLogica;
   opties?: FormulierVeldOptieV4[];
   min?: number;
   max?: number;
@@ -1302,6 +1504,7 @@ export interface FormulierInzending {
   formulierId: string;
   siteId: string;
   status: 'nieuw' | 'gelezen' | 'afgehandeld' | 'spam';
+  isTestModus?: boolean;
   waarden: Record<string, unknown>;
   contact: {
     naam?: string;
@@ -1447,6 +1650,51 @@ export function extraheerContactUitInzending(
   return contact;
 }
 
+export function evalueerFormulierVeldZichtbaarheid(
+  veld: FormulierVeldV4,
+  waarden: Record<string, unknown>,
+): boolean {
+  const logica = veld.voorwaardelijkeLogica;
+  if (!logica || !Array.isArray(logica.regels) || logica.regels.length === 0) {
+    return true;
+  }
+  const checkRegel = (r: FormulierConditieRegel): boolean => {
+    const raw = waarden[r.veldSleutel];
+    const str = Array.isArray(raw) ? raw.join(',') : String(raw ?? '').trim();
+    const doel = String(r.waarde ?? '').trim();
+    switch (r.op) {
+      case 'eq':
+        return str.toLowerCase() === doel.toLowerCase();
+      case 'neq':
+        return str.toLowerCase() !== doel.toLowerCase();
+      case 'contains':
+        return str.toLowerCase().includes(doel.toLowerCase());
+      case 'not_empty':
+        return str.length > 0 && str !== 'false';
+      case 'empty':
+        return str.length === 0 || str === 'false';
+      case 'gt':
+        return Number(str) > Number(doel);
+      case 'lt':
+        return Number(str) < Number(doel);
+      default:
+        return true;
+    }
+  };
+  return logica.modus === 'een' ? logica.regels.some(checkRegel) : logica.regels.every(checkRegel);
+}
+
+export function evalueerFormulierVoorwaarden(
+  form: SiteFormulierSchema,
+  waarden: Record<string, unknown>,
+): Record<string, boolean> {
+  const kaart: Record<string, boolean> = {};
+  for (const v of form.velden) {
+    kaart[v.sleutel] = evalueerFormulierVeldZichtbaarheid(v, waarden);
+  }
+  return kaart;
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -1472,11 +1720,17 @@ export function valideerFormulierInzending(
     };
   }
 
+  const zichtbaarKaart = evalueerFormulierVoorwaarden(form, invoer);
   const fouten: Array<{ veld: string; code: string; bericht: string }> = [];
   const genormaliseerd: Record<string, unknown> = {};
 
   for (const veld of form.velden) {
+    const zichtbaar = zichtbaarKaart[veld.sleutel] !== false;
     const raw = invoer[veld.sleutel];
+    if (!zichtbaar) {
+      genormaliseerd[veld.sleutel] = veld.soort === 'CHECKBOX_GROUP' ? [] : veld.soort === 'GDPR_CONSENT' ? false : null;
+      continue;
+    }
     if (veld.soort === 'GDPR_CONSENT') {
       const akkoord = raw === true || raw === 'true' || raw === '1' || raw === 'on' || raw === 'ja';
       if (veld.verplicht && !akkoord) {
@@ -1674,13 +1928,20 @@ export function renderCmsRepeaterHtml(
         const tds = zichtbareVelden
           .map((f) => {
             const val = it.waarden[f.sleutel];
-            if (f.soort === 'rijk_tekst') {
+            if (f.soort === 'rijk_tekst' || f.soort === 'richText') {
               const rijk = val === null || val === undefined || val === '' ? '' : sanitiseerRijkTekst(val);
               return `<td>${rijk || '—'}</td>`;
             }
-            if (f.soort === 'afbeelding') {
+            if (f.soort === 'afbeelding' || f.soort === 'mediaRef') {
               const s = veiligeAfbeeldingSrc(val);
               return `<td>${s ? `<img src="${escHtml(s)}" alt="${escHtml(f.label)}" loading="lazy" style="width:48px;height:48px;object-fit:cover;border-radius:6px" />` : '—'}</td>`;
+            }
+            if (f.soort === 'gallery' && Array.isArray(val)) {
+              const eerste = veiligeAfbeeldingSrc(val[0]);
+              return `<td>${eerste ? `<img src="${escHtml(eerste)}" alt="${escHtml(f.label)}" loading="lazy" style="width:48px;height:48px;object-fit:cover;border-radius:6px" />` : '—'}</td>`;
+            }
+            if (f.soort === 'json' && val && typeof val === 'object') {
+              return `<td><code>${escHtml(JSON.stringify(val))}</code></td>`;
             }
             return `<td>${escHtml(Array.isArray(val) ? val.join(', ') : val ?? '—')}</td>`;
           })
@@ -1737,64 +1998,75 @@ export function renderCmsRepeaterHtml(
 }
 
 function renderVeldV4Html(veld: FormulierVeldV4, formulierId: string): string {
-  const req = veld.verplicht ? ' required' : '';
+  const req = veld.verplicht ? ' required aria-required="true"' : '';
   const inputId = `sb-f-${escHtml(formulierId)}-${escHtml(veld.sleutel)}`;
+  const foutId = `${inputId}-fout`;
+  const helpId = veld.helptekst ? `${inputId}-help` : '';
+  const describedBy = helpId ? `${helpId} ${foutId}` : foutId;
+  const ariaAttrs = ` aria-invalid="false" aria-describedby="${describedBy}"`;
   const naam = escHtml(veld.sleutel);
   const ph = veld.placeholder ? ` placeholder="${escHtml(veld.placeholder)}"` : '';
-  const help = veld.helptekst ? `<small class="sb-form-help">${escHtml(veld.helptekst)}</small>` : '';
+  const help = veld.helptekst ? `<small id="${helpId}" class="sb-form-help">${escHtml(veld.helptekst)}</small>` : '';
+  const foutSpan = `<span id="${foutId}" class="sb-form-fout" role="alert"></span>`;
+  const kol = Math.min(12, Math.max(1, Math.round(veld.kolomBreedte ?? 12)));
+  const kolStyle = ` style="grid-column:span ${kol}"`;
+  const condAttr = veld.voorwaardelijkeLogica?.regels?.length
+    ? ` data-conditie="${escHtml(JSON.stringify(veld.voorwaardelijkeLogica))}"`
+    : '';
+  const wrapAttr = ` data-veld-sleutel="${naam}" data-kolom="${kol}"${kolStyle}${condAttr}`;
 
   switch (veld.soort) {
     case 'TEXT_INPUT':
-      return `<label class="sb-form-veld" for="${inputId}"><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><input id="${inputId}" name="${naam}" type="text"${ph}${req} />${help}</label>`;
+      return `<label class="sb-form-veld sb-kol-${kol}" for="${inputId}"${wrapAttr}><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><input id="${inputId}" name="${naam}" type="text"${ph}${req}${ariaAttrs} />${help}${foutSpan}</label>`;
     case 'TEXT_AREA':
-      return `<label class="sb-form-veld" for="${inputId}"><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><textarea id="${inputId}" name="${naam}" rows="4"${ph}${req}></textarea>${help}</label>`;
+      return `<label class="sb-form-veld sb-kol-${kol}" for="${inputId}"${wrapAttr}><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><textarea id="${inputId}" name="${naam}" rows="4"${ph}${req}${ariaAttrs}></textarea>${help}${foutSpan}</label>`;
     case 'EMAIL':
-      return `<label class="sb-form-veld" for="${inputId}"><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><input id="${inputId}" name="${naam}" type="email"${ph}${req} />${help}</label>`;
+      return `<label class="sb-form-veld sb-kol-${kol}" for="${inputId}"${wrapAttr}><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><input id="${inputId}" name="${naam}" type="email"${ph}${req}${ariaAttrs} />${help}${foutSpan}</label>`;
     case 'PHONE':
-      return `<label class="sb-form-veld" for="${inputId}"><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><input id="${inputId}" name="${naam}" type="tel"${ph}${req} />${help}</label>`;
+      return `<label class="sb-form-veld sb-kol-${kol}" for="${inputId}"${wrapAttr}><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><input id="${inputId}" name="${naam}" type="tel"${ph}${req}${ariaAttrs} />${help}${foutSpan}</label>`;
     case 'URL':
-      return `<label class="sb-form-veld" for="${inputId}"><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><input id="${inputId}" name="${naam}" type="url"${ph}${req} />${help}</label>`;
+      return `<label class="sb-form-veld sb-kol-${kol}" for="${inputId}"${wrapAttr}><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><input id="${inputId}" name="${naam}" type="url"${ph}${req}${ariaAttrs} />${help}${foutSpan}</label>`;
     case 'NUMBER': {
       const minA = veld.min !== undefined && Number.isFinite(veld.min) ? ` min="${veld.min}"` : '';
       const maxA = veld.max !== undefined && Number.isFinite(veld.max) ? ` max="${veld.max}"` : '';
-      return `<label class="sb-form-veld" for="${inputId}"><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><input id="${inputId}" name="${naam}" type="number"${minA}${maxA}${ph}${req} />${help}</label>`;
+      return `<label class="sb-form-veld sb-kol-${kol}" for="${inputId}"${wrapAttr}><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><input id="${inputId}" name="${naam}" type="number"${minA}${maxA}${ph}${req}${ariaAttrs} />${help}${foutSpan}</label>`;
     }
     case 'RATING_1_5': {
       const sterren = [1, 2, 3, 4, 5]
         .map((n) => `<label class="sb-form-optie"><input type="radio" name="${naam}" value="${n}"${req} /><span>${n} ★</span></label>`)
         .join('');
-      return `<fieldset class="sb-form-groep"><legend>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</legend><div class="sb-form-rating">${sterren}</div>${help}</fieldset>`;
+      return `<fieldset class="sb-form-groep sb-kol-${kol}"${wrapAttr} aria-describedby="${describedBy}"><legend>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</legend><div class="sb-form-rating">${sterren}</div>${help}${foutSpan}</fieldset>`;
     }
     case 'DATE':
-      return `<label class="sb-form-veld" for="${inputId}"><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><input id="${inputId}" name="${naam}" type="date"${req} />${help}</label>`;
+      return `<label class="sb-form-veld sb-kol-${kol}" for="${inputId}"${wrapAttr}><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><input id="${inputId}" name="${naam}" type="date"${req}${ariaAttrs} />${help}${foutSpan}</label>`;
     case 'TIME':
-      return `<label class="sb-form-veld" for="${inputId}"><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><input id="${inputId}" name="${naam}" type="time"${req} />${help}</label>`;
+      return `<label class="sb-form-veld sb-kol-${kol}" for="${inputId}"${wrapAttr}><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><input id="${inputId}" name="${naam}" type="time"${req}${ariaAttrs} />${help}${foutSpan}</label>`;
     case 'DROPDOWN': {
       const opts = (veld.opties || [])
         .map((o) => `<option value="${escHtml(o.waarde)}">${escHtml(o.label)}</option>`)
         .join('');
-      return `<label class="sb-form-veld" for="${inputId}"><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><select id="${inputId}" name="${naam}"${req}><option value="">—</option>${opts}</select>${help}</label>`;
+      return `<label class="sb-form-veld sb-kol-${kol}" for="${inputId}"${wrapAttr}><span>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</span><select id="${inputId}" name="${naam}"${req}${ariaAttrs}><option value="">—</option>${opts}</select>${help}${foutSpan}</label>`;
     }
     case 'RADIO_GROUP': {
       const opts = (veld.opties || [])
         .map((o) => `<label class="sb-form-optie"><input type="radio" name="${naam}" value="${escHtml(o.waarde)}"${req} /><span>${escHtml(o.label)}</span></label>`)
         .join('');
-      return `<fieldset class="sb-form-groep"><legend>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</legend>${opts}${help}</fieldset>`;
+      return `<fieldset class="sb-form-groep sb-kol-${kol}"${wrapAttr} aria-describedby="${describedBy}"><legend>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</legend>${opts}${help}${foutSpan}</fieldset>`;
     }
     case 'CHECKBOX_GROUP': {
       const opts = (veld.opties || [])
         .map((o) => `<label class="sb-form-optie"><input type="checkbox" name="${naam}" value="${escHtml(o.waarde)}" /><span>${escHtml(o.label)}</span></label>`)
         .join('');
-      return `<fieldset class="sb-form-groep"><legend>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</legend>${opts}${help}</fieldset>`;
+      return `<fieldset class="sb-form-groep sb-kol-${kol}"${wrapAttr} aria-describedby="${describedBy}"><legend>${escHtml(veld.label)}${veld.verplicht ? ' *' : ''}</legend>${opts}${help}${foutSpan}</fieldset>`;
     }
     case 'GDPR_CONSENT':
-      return `<label class="sb-form-gdpr"><input id="${inputId}" name="${naam}" type="checkbox" value="true"${req} /><span>${escHtml(veld.gdprTekst || veld.label)}${veld.verplicht ? ' *' : ''}</span></label>`;
+      return `<label class="sb-form-gdpr sb-kol-${kol}" for="${inputId}"${wrapAttr}><input id="${inputId}" name="${naam}" type="checkbox" value="true"${req}${ariaAttrs} /><span>${escHtml(veld.gdprTekst || veld.label)}${veld.verplicht ? ' *' : ''}</span>${foutSpan}</label>`;
   }
 }
 
 export function renderFormulierV4Html(
   form: SiteFormulierSchema,
-  opties: { taal?: BouwerTaal; actieUrl?: string; siteSlug?: string } = {},
+  opties: { taal?: BouwerTaal; actieUrl?: string; siteSlug?: string; isTestModus?: boolean } = {},
 ): string {
   const taal = opties.taal ?? 'uk';
   const actie = opties.actieUrl ? veiligeHref(opties.actieUrl) : '/api/vitrine/inzending';
@@ -1802,22 +2074,116 @@ export function renderFormulierV4Html(
   const hpHtml = `<div class="sb-hp-veld" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Website<input type="text" name="${escHtml(hpNaam)}" tabindex="-1" autocomplete="off" /></label></div>`;
   const hiddenSite = opties.siteSlug ? `<input type="hidden" name="siteSlug" value="${escHtml(opties.siteSlug)}" />` : '';
   const hiddenForm = `<input type="hidden" name="formulierId" value="${escHtml(form.id)}" /><input type="hidden" name="formulierSleutel" value="${escHtml(form.sleutel)}" />`;
+  const rasterStyle = `<style>.sb-form-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}.sb-form-fout{color:#b91c1c;font-size:12px;min-height:1em}.sb-form-status{font-size:13px}@media(max-width:560px){.sb-form-grid>*{grid-column:1/-1}}</style>`;
 
   let bodyHtml = '';
   if (form.stappen.length > 0) {
     const perStap = form.stappen.map((stap, idx) => {
       const stapVelden = form.velden.filter((f) => f.stapId === stap.id || (idx === 0 && !f.stapId));
       if (stapVelden.length === 0) return '';
-      return `<fieldset class="sb-form-stap" data-stap-id="${escHtml(stap.id)}"><legend>${escHtml(stap.titel)}</legend>${stap.omschrijving ? `<p class="sb-form-stap-tekst">${escHtml(stap.omschrijving)}</p>` : ''}${stapVelden.map((f) => renderVeldV4Html(f, form.id)).join('')}</fieldset>`;
+      return `<fieldset class="sb-form-stap" data-stap-id="${escHtml(stap.id)}" data-stap-index="${idx}"><legend>${escHtml(stap.titel)}</legend>${stap.omschrijving ? `<p class="sb-form-stap-tekst">${escHtml(stap.omschrijving)}</p>` : ''}<div class="sb-form-grid">${stapVelden.map((f) => renderVeldV4Html(f, form.id)).join('')}</div></fieldset>`;
     });
     const overig = form.velden.filter((f) => f.stapId && !form.stappen.some((s) => s.id === f.stapId));
-    bodyHtml = perStap.join('') + overig.map((f) => renderVeldV4Html(f, form.id)).join('');
+    bodyHtml = perStap.join('') + (overig.length ? `<div class="sb-form-grid">${overig.map((f) => renderVeldV4Html(f, form.id)).join('')}</div>` : '');
   } else {
-    bodyHtml = form.velden.map((f) => renderVeldV4Html(f, form.id)).join('');
+    bodyHtml = `<div class="sb-form-grid">${form.velden.map((f) => renderVeldV4Html(f, form.id)).join('')}</div>`;
   }
 
   const knop = form.instellingen?.knopTekst || (taal === 'uk' ? 'Надіслати' : 'Verzenden');
   const beschrijving = form.omschrijving ? `<p class="sb-form-beschr">${escHtml(form.omschrijving)}</p>` : '';
+  const statusRegion = `<div class="sb-form-status" role="status" aria-live="polite"></div>`;
+  const testAttr = opties.isTestModus ? ' data-test-modus="true"' : '';
 
-  return `<form class="sb-form-v4" method="post" action="${escHtml(actie)}" data-form-id="${escHtml(form.id)}" data-schema-versie="4"><h3 class="sb-form-titel">${escHtml(form.titel)}</h3>${beschrijving}${hiddenSite}${hiddenForm}${hpHtml}${bodyHtml}<button type="submit" class="sb-knop sb-form-submit">${escHtml(knop)}</button></form>`;
+  return `${rasterStyle}<form class="sb-form-v4" method="post" action="${escHtml(actie)}" data-form-id="${escHtml(form.id)}" data-schema-versie="4"${testAttr}><h3 class="sb-form-titel">${escHtml(form.titel)}</h3>${beschrijving}${hiddenSite}${hiddenForm}${hpHtml}${bodyHtml}${statusRegion}<button type="submit" class="sb-knop sb-form-submit">${escHtml(knop)}</button></form>`;
+}
+
+/** Визначає динамічний маршрут /{collection}/{slug} серед колекцій і записів CMS. */
+export function resolveerDynamischeCmsRoute(
+  pad: string,
+  collecties: readonly CmsCollectie[],
+  items: readonly CmsItem[],
+  opties: { inclusiefConcept?: boolean; ingelogd?: boolean; isEigenaar?: boolean } = {},
+): { collectie: CmsCollectie; item: CmsItem } | null {
+  const schoonPad = String(pad || '').split('?')[0].replace(/^\/+|\/+$/g, '');
+  if (!schoonPad) return null;
+  const delen = schoonPad.split('/').filter(Boolean);
+  if (delen.length !== 2) return null;
+  const colSleutel = decodeURIComponent(delen[0]).trim().toLowerCase();
+  const itemSlug = decodeURIComponent(delen[1]).trim().toLowerCase();
+  if (!colSleutel || !itemSlug) return null;
+
+  const collectie = collecties.find((c) => c.sleutel.toLowerCase() === colSleutel);
+  if (!collectie) return null;
+  if (!opties.inclusiefConcept && !magCmsCollectieLezen(collectie.rechten, opties)) return null;
+
+  const item = items.find(
+    (it) =>
+      it.collectieId === collectie.id
+      && it.slug.toLowerCase() === itemSlug
+      && (opties.inclusiefConcept || it.status === 'gepubliceerd'),
+  );
+  if (!item) return null;
+  if (!opties.inclusiefConcept) {
+    const toegestaan = filterCmsItemsOpToegang([item], collectie.rechten, opties);
+    if (toegestaan.length === 0) return null;
+  }
+  return { collectie, item };
+}
+
+/** Рендерить чисту HTML5-сторінку окремого запису CMS для маршруту /{collection}/{slug} без inline <script>. */
+export function renderCmsDetailHtml(
+  doc: SiteDocument,
+  collectie: CmsCollectie,
+  item: CmsItem,
+  opties: { basisPad?: string; inclusiefConcept?: boolean } = {},
+): string {
+  const taal: BouwerTaal = doc.site.taal === 'nl' ? 'nl' : 'uk';
+  const thema = doc.site.thema;
+  const waarden = !opties.inclusiefConcept && item.gepubliceerdeWaarden
+    ? item.gepubliceerdeWaarden
+    : item.waarden;
+  const titel = String(waarden.titel ?? waarden.naam ?? waarden.vraag ?? item.slug);
+  const basis = opties.basisPad ? opties.basisPad.replace(/\/+$/, '') : '';
+  const terugHref = basis || '/';
+
+  const veldenHtml = collectie.velden
+    .map((f) => {
+      const val = waarden[f.sleutel];
+      if (val === null || val === undefined || val === '') return '';
+      if (f.soort === 'rijk_tekst' || f.soort === 'richText') {
+        return `<div class="sb-cms-detail-veld"><strong>${escHtml(f.label)}</strong><div class="sb-cms-detail-rijk">${sanitiseerRijkTekst(val)}</div></div>`;
+      }
+      if (f.soort === 'afbeelding' || f.soort === 'mediaRef') {
+        const s = veiligeAfbeeldingSrc(val);
+        return s ? `<figure class="sb-cms-detail-media"><img src="${escHtml(s)}" alt="${escHtml(titel)}" loading="lazy" style="max-width:100%;border-radius:10px" /></figure>` : '';
+      }
+      if (f.soort === 'url') {
+        const href = veiligeHref(val);
+        return href && href !== '#'
+          ? `<div class="sb-cms-detail-veld"><strong>${escHtml(f.label)}</strong><p><a href="${escHtml(href)}">${escHtml(href)}</a></p></div>`
+          : '';
+      }
+      return `<div class="sb-cms-detail-veld"><strong>${escHtml(f.label)}</strong><p>${escHtml(Array.isArray(val) ? val.join(', ') : val)}</p></div>`;
+    })
+    .filter(Boolean)
+    .join('\n');
+
+  return `<!DOCTYPE html>
+<html lang="${taal}">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>${escHtml(titel)} — ${escHtml(doc.site.titel)}</title>
+<style>:root{--sb-bg:${escHtml(thema.achtergrond)};--sb-surf:${escHtml(thema.oppervlak)};--sb-fg:${escHtml(thema.tekst)};--sb-pri:${escHtml(thema.primair)};--sb-line:${escHtml(thema.rand)};--sb-r:${thema.straalPx}px}*{box-sizing:border-box}body{margin:0;background:var(--sb-bg);color:var(--sb-fg);font-family:${thema.tekstLettertype};line-height:1.6}.sb-cms-detail-wrap{max-width:860px;margin:0 auto;padding:32px 20px;display:grid;gap:18px}.sb-cms-detail-kaart{background:var(--sb-surf);border:1px solid var(--sb-line);border-radius:var(--sb-r);padding:24px;display:grid;gap:14px}.sb-cms-detail-veld strong{display:block;font-size:12px;opacity:.7;text-transform:uppercase}.sb-cms-detail-veld p{margin:4px 0 0}.sb-cms-terug{color:var(--sb-pri);text-decoration:none;font-weight:600}</style>
+</head>
+<body>
+<main class="sb-cms-detail-wrap">
+  <nav><a class="sb-cms-terug" href="${escHtml(terugHref)}">&larr; ${escHtml(doc.site.titel)}</a> / <span>${escHtml(collectie.naam)}</span></nav>
+  <article class="sb-cms-detail-kaart" data-collectie="${escHtml(collectie.sleutel)}" data-slug="${escHtml(item.slug)}">
+    <h1>${escHtml(titel)}</h1>
+    ${veldenHtml}
+  </article>
+</main>
+</body>
+</html>`;
 }

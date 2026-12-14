@@ -26,6 +26,7 @@ import {
   renderFormulierV4Html,
   standaardFormulierSchema,
   type ContactMappingVeld,
+  type FormulierConditieOperator,
   type FormulierInzending,
   type FormulierStapV4,
   type FormulierVeldSoortV4,
@@ -65,8 +66,13 @@ export default function BouwerFormulierenPaneel({
   const [nieuwLabel, setNieuwLabel] = useState('');
   const [nieuwSoort, setNieuwSoort] = useState<FormulierVeldSoortV4>('TEXT_INPUT');
   const [nieuwMapping, setNieuwMapping] = useState<ContactMappingVeld>('geen');
+  const [nieuwKolomBreedte, setNieuwKolomBreedte] = useState<number>(12);
   const [nieuwOpties, setNieuwOpties] = useState('');
   const [nieuweStapTitel, setNieuweStapTitel] = useState('');
+
+  // Тестовий режим перевірки форми (без CRM/Пошти)
+  const [testWaarden, setTestWaarden] = useState<Record<string, unknown>>({});
+  const [testBezig, setTestBezig] = useState(false);
 
   const post = useCallback(
     async <T,>(pad: string, lichaam: Record<string, unknown> = {}): Promise<T> => {
@@ -210,12 +216,41 @@ export default function BouwerFormulierenPaneel({
       label: nieuwLabel.trim(),
       verplicht: false,
       stapId: concept.stappen[0]?.id,
+      kolomBreedte: nieuwKolomBreedte,
       contactMapping: nieuwMapping,
       ...(opties ? { opties } : {}),
     };
     setConcept({ ...concept, velden: [...concept.velden, nieuwVeld] });
     setNieuwLabel('');
     setNieuwOpties('');
+    setNieuwKolomBreedte(12);
+  };
+
+  const stuurTestInzending = async () => {
+    if (!concept) return;
+    setFout(null);
+    setMelding(null);
+    setTestBezig(true);
+    try {
+      const res = await post<{ ok: boolean; isTestModus: boolean; inzendingId: string; bericht: string }>(
+        '/api/owner/sitebouwer/formulieren/test-inzending',
+        {
+          formulierId: concept.id,
+          formulierSleutel: concept.sleutel,
+          waarden: testWaarden,
+          bronPad: '/voorvertoning',
+        },
+      );
+      setMelding(
+        uk
+          ? `Тестову заявку #${res.inzendingId.slice(0, 8)} збережено (без CRM і Пошти).`
+          : `Testinzending #${res.inzendingId.slice(0, 8)} opgeslagen (CRM & Mail overgeslagen).`,
+      );
+    } catch (err) {
+      setFout(err instanceof Error ? err.message : String(err));
+    } finally {
+      setTestBezig(false);
+    }
   };
 
   const verwijderHuidigFormulier = async () => {
@@ -383,16 +418,104 @@ export default function BouwerFormulierenPaneel({
           </div>
 
           <div className='sb-insp-veldengroep'>
-            <h4>{uk ? 'Поля форми (13 типів v4)' : 'Formuliervelden (13 v4-types)'}</h4>
-            {concept.velden.map((v, idx) => (
-              <div key={v.id} className='sb-revisie-rij'>
-                <div>
+            <h4>{uk ? 'Поля форми (13 типів v4 · 12-колонкова сітка · умовна логіка)' : 'Formuliervelden (13 v4-types · 12-koloms · voorwaardelijke logica)'}</h4>
+            {concept.velden.map((v, idx) => {
+              const eersteRegel = v.voorwaardelijkeLogica?.regels?.[0];
+              const andereVelden = concept.velden.filter((x) => x.sleutel !== v.sleutel);
+              return (
+              <div key={v.id} className='sb-revisie-rij' style={{ flexWrap: 'wrap', gap: 8 }}>
+                <div style={{ flex: '1 1 220px' }}>
                   <strong>{v.label}</strong>
                   <small>
-                    {v.sleutel} · {FORMULIER_VELD_LABELS_V4[v.soort][taal]} · CRM: {v.contactMapping || 'geen'}
+                    {v.sleutel} · {FORMULIER_VELD_LABELS_V4[v.soort][taal]} · {v.kolomBreedte ?? 12}/12 · CRM: {v.contactMapping || 'geen'}
                   </small>
                 </div>
-                <div className='sb-boven-rechts'>
+                <div className='sb-boven-rechts' style={{ flexWrap: 'wrap' }}>
+                  <select
+                    className='sb-actie-select'
+                    aria-label={uk ? 'Ширина колонки' : 'Kolombreedte'}
+                    value={v.kolomBreedte ?? 12}
+                    onChange={(e) => {
+                      const kol = Number(e.target.value) || 12;
+                      const volgende = concept.velden.map((x, i) => (i === idx ? { ...x, kolomBreedte: kol } : x));
+                      setConcept({ ...concept, velden: volgende });
+                    }}
+                  >
+                    <option value={12}>12/12</option>
+                    <option value={6}>6/12 (→12 mob)</option>
+                    <option value={4}>4/12</option>
+                    <option value={3}>3/12</option>
+                    <option value={8}>8/12</option>
+                  </select>
+                  {andereVelden.length > 0 && (
+                    <select
+                      className='sb-actie-select'
+                      aria-label={uk ? 'Умова показу' : 'Toon als veld'}
+                      value={eersteRegel?.veldSleutel || ''}
+                      onChange={(e) => {
+                        const targetSleutel = e.target.value;
+                        const volgende = concept.velden.map((x, i) => {
+                          if (i !== idx) return x;
+                          if (!targetSleutel) return { ...x, voorwaardelijkeLogica: undefined };
+                          return {
+                            ...x,
+                            voorwaardelijkeLogica: {
+                              modus: 'alle' as const,
+                              regels: [{ veldSleutel: targetSleutel, op: (eersteRegel?.op || 'not_empty') as FormulierConditieOperator, waarde: eersteRegel?.waarde || '' }],
+                            },
+                          };
+                        });
+                        setConcept({ ...concept, velden: volgende });
+                      }}
+                    >
+                      <option value=''>{uk ? 'Завжди показувати' : 'Altijd tonen'}</option>
+                      {andereVelden.map((af) => (
+                        <option key={af.id} value={af.sleutel}>
+                          {uk ? `Умова: ${af.label}` : `Als: ${af.label}`}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {eersteRegel?.veldSleutel && (
+                    <>
+                      <select
+                        className='sb-actie-select'
+                        value={eersteRegel.op}
+                        onChange={(e) => {
+                          const op = e.target.value as FormulierConditieOperator;
+                          const volgende = concept.velden.map((x, i) =>
+                            i === idx
+                              ? { ...x, voorwaardelijkeLogica: { modus: 'alle' as const, regels: [{ ...eersteRegel, op }] } }
+                              : x,
+                          );
+                          setConcept({ ...concept, velden: volgende });
+                        }}
+                      >
+                        <option value='not_empty'>{uk ? 'заповнено' : 'gevuld'}</option>
+                        <option value='eq'>{uk ? 'дорівнює' : 'is gelijk'}</option>
+                        <option value='neq'>{uk ? 'не дорівнює' : 'ongelijk'}</option>
+                        <option value='contains'>{uk ? 'містить' : 'bevat'}</option>
+                        <option value='empty'>{uk ? 'порожнє' : 'leeg'}</option>
+                      </select>
+                      {(eersteRegel.op === 'eq' || eersteRegel.op === 'neq' || eersteRegel.op === 'contains') && (
+                        <input
+                          className='sb-actie-url'
+                          style={{ width: 96 }}
+                          value={eersteRegel.waarde || ''}
+                          placeholder={uk ? 'Значення' : 'Waarde'}
+                          onChange={(e) => {
+                            const waarde = e.target.value;
+                            const volgende = concept.velden.map((x, i) =>
+                              i === idx
+                                ? { ...x, voorwaardelijkeLogica: { modus: 'alle' as const, regels: [{ ...eersteRegel, waarde }] } }
+                                : x,
+                            );
+                            setConcept({ ...concept, velden: volgende });
+                          }}
+                        />
+                      )}
+                    </>
+                  )}
                   <label className='sb-check'>
                     <input
                       type='checkbox'
@@ -413,7 +536,8 @@ export default function BouwerFormulierenPaneel({
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className='sb-insp-grid2'>
@@ -440,6 +564,15 @@ export default function BouwerFormulierenPaneel({
                 <option value='telefoon'>{uk ? 'Телефон' : 'Telefoon'}</option>
                 <option value='bedrijf'>{uk ? 'Компанія' : 'Bedrijf'}</option>
                 <option value='notitie'>{uk ? 'Нотатка' : 'Notitie'}</option>
+              </select>
+            </label>
+            <label className='sb-veld'>
+              <span>{uk ? 'Ширина в сітці (12 колонок)' : 'Gridbreedte (12 kolommen)'}</span>
+              <select value={nieuwKolomBreedte} onChange={(e) => setNieuwKolomBreedte(Number(e.target.value) || 12)}>
+                <option value={12}>12/12 ({uk ? 'повна ширина' : 'volledige breedte'})</option>
+                <option value={6}>6/12 ({uk ? 'половина, 12 на моб.' : 'half, 12 op mobiel'})</option>
+                <option value={4}>4/12 (1/3)</option>
+                <option value={3}>3/12 (1/4)</option>
               </select>
             </label>
             {(nieuwSoort === 'DROPDOWN' || nieuwSoort === 'RADIO_GROUP' || nieuwSoort === 'CHECKBOX_GROUP') && (
@@ -471,14 +604,42 @@ export default function BouwerFormulierenPaneel({
 
       {concept && tab === 'voorvertoning' && (
         <div className='sb-nieuw-kaart'>
-          <h3><Eye size={16} /> {uk ? 'Статична розмітка форми v4 (з honeypot)' : 'Statische HTML-weergave v4 (met honeypot)'}</h3>
+          <h3><Eye size={16} /> {uk ? 'Статична розмітка форми v4 та безпечний тестовий запуск' : 'Statische HTML-weergave v4 & veilige testmodus'}</h3>
           <iframe
             sandbox=''
             title='Form v4 Preview'
             className='sb-zandbak-frame'
-            style={{ minHeight: 360, border: '1px solid var(--line)', borderRadius: 8 }}
+            style={{ minHeight: 320, border: '1px solid var(--line)', borderRadius: 8 }}
             srcDoc={previewSrcDoc}
           />
+          <div className='sb-insp-veldengroep'>
+            <h4>{uk ? 'Перевірка форми в тестовому режимі (працює і для чернеток, без CRM/Пошти)' : 'Formulier testen in testmodus (werkt op concepten, zonder CRM/Mail)'}</h4>
+            <div className='sb-insp-grid2'>
+              {concept.velden.map((v) => (
+                <label key={v.id} className='sb-veld'>
+                  <span>{v.label}{v.verplicht ? ' *' : ''}</span>
+                  {v.soort === 'GDPR_CONSENT' ? (
+                    <input
+                      type='checkbox'
+                      checked={Boolean(testWaarden[v.sleutel])}
+                      onChange={(e) => setTestWaarden((p) => ({ ...p, [v.sleutel]: e.target.checked }))}
+                    />
+                  ) : (
+                    <input
+                      type={v.soort === 'EMAIL' ? 'email' : v.soort === 'NUMBER' ? 'number' : 'text'}
+                      value={String(testWaarden[v.sleutel] ?? '')}
+                      onChange={(e) => setTestWaarden((p) => ({ ...p, [v.sleutel]: e.target.value }))}
+                    />
+                  )}
+                </label>
+              ))}
+            </div>
+            <div className='sb-nieuw-acties'>
+              <button type='button' className='primary' disabled={testBezig} onClick={() => void stuurTestInzending()}>
+                <CheckCircle2 size={14} /> {uk ? 'Надіслати тестову заявку' : 'Testinzending versturen'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -515,8 +676,16 @@ export default function BouwerFormulierenPaneel({
                       <strong>{inz.contact?.naam || inz.contact?.email || inz.id.slice(0, 8)}</strong>
                       <code>{inz.contact?.email || inz.bronPad}</code>
                     </div>
-                    <span className='sb-status-pil'>{inz.status}</span>
+                    <div className='sb-boven-rechts'>
+                      {inz.isTestModus && (
+                        <span className='sb-status-pil' data-testid='sb-test-modus-badge'>
+                          {uk ? 'Тест' : 'Testmodus'}
+                        </span>
+                      )}
+                      <span className='sb-status-pil'>{inz.status}</span>
+                    </div>
                   </div>
+                  {!inz.isTestModus && (
                   <div className='sb-hulp-bruggen-rij'>
                     {inz.klantId ? (
                       <a
@@ -551,6 +720,7 @@ export default function BouwerFormulierenPaneel({
                       <Bell size={13} aria-hidden='true' /> {uk ? 'Центр сповіщень' : 'Meldingencentrum'}
                     </a>
                   </div>
+                  )}
                   <div className='sb-site-kaart-acties'>
                     <select
                       className='sb-actie-select'

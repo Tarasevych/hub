@@ -10,9 +10,16 @@ import { gegevensRuimteVeilig } from './ruimte-scheiding';
 import { SiteBouwerFout, pgSiteBouwerOpslag, type SiteBouwerOpslag } from './sitebouwer-opslag';
 import { pgSiteBouwerCmsOpslag, type SiteBouwerCmsOpslag } from './sitebouwer-cms-opslag';
 import { pgSiteBouwerAanbodOpslag, type SiteBouwerAanbodOpslag } from './sitebouwer-aanbod';
+import { pgSiteBouwerBlogOpslag, type SiteBouwerBlogOpslag } from './sitebouwer-blog';
 import { canoniekDomein } from '../shared/domein-idna';
 import type { HostDoel } from '../shared/eigen-domeinen-model';
 import type { Lade } from '../shared/ruimte-scheiding';
+import {
+  STANDAARD_BLOG_INSTELLINGEN,
+  renderBlogLijstHtml,
+  renderBlogPostHtml,
+} from '../shared/sitebouwer-blog';
+import { renderCmsDetailHtml, resolveerDynamischeCmsRoute } from '../shared/sitebouwer-cms';
 import { compileerSiteNaarStatisch, escHtml } from '../shared/sitebouwer-compiler';
 import { valideerPagina, type BouwerTaal, type SiteDocument, type SitePagina } from '../shared/sitebouwer-model';
 import {
@@ -28,7 +35,7 @@ import {
 } from '../shared/sitebouwer-seo';
 
 export const VITRINE_CSP =
-  "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; frame-src blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+  "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: https://tile.openstreetmap.org; media-src 'self' https: data: blob:; font-src 'self' data:; connect-src 'self'; frame-src blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 export interface DomeinKoppeling {
   id: string;
@@ -213,6 +220,7 @@ const mapRedirectRow = (r: Record<string, unknown>): RedirectRegel => ({
   naarPad: String(r.naar_pad),
   statusCode: Number(r.status_code) === 302 ? 302 : 301,
   taalCode: String(r.taal_code || ''),
+  ...(r.is_prefix === true ? { isPrefix: true } : {}),
   actief: r.actief === true,
 });
 
@@ -230,7 +238,7 @@ export const pgSiteBouwerVitrineOpslag: SiteBouwerVitrineOpslag = {
   async lijstRedirects(lade, siteId) {
     return metLade(lade, async (q) => {
       const { rows } = await q(
-        `SELECT id, van_pad, naar_pad, status_code, taal_code, actief
+        `SELECT id, van_pad, naar_pad, status_code, taal_code, is_prefix, actief
          FROM app.sitebouwer_redirects
          WHERE site_id = $1 AND user_id = $2 AND ruimte = $3
          ORDER BY aangemaakt_op ASC`,
@@ -249,7 +257,7 @@ export const pgSiteBouwerVitrineOpslag: SiteBouwerVitrineOpslag = {
       if (!eigenaar) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
 
       const bestaande = (await q(
-        `SELECT id, van_pad, naar_pad, status_code, taal_code, actief
+        `SELECT id, van_pad, naar_pad, status_code, taal_code, is_prefix, actief
          FROM app.sitebouwer_redirects WHERE site_id = $1 AND user_id = $2 AND ruimte = $3`,
         [siteId, lade.userId, lade.ruimte],
       )).rows.map(mapRedirectRow);
@@ -265,26 +273,28 @@ export const pgSiteBouwerVitrineOpslag: SiteBouwerVitrineOpslag = {
                naar_pad = $6,
                status_code = $7,
                taal_code = $8,
-               actief = $9
+               is_prefix = $9,
+               actief = $10
            WHERE id = $1::uuid AND site_id = $2 AND user_id = $3 AND ruimte = $4
-           RETURNING id, van_pad, naar_pad, status_code, taal_code, actief`,
-          [invoer.id.trim(), siteId, lade.userId, lade.ruimte, val.regel.vanPad, val.regel.naarPad, val.regel.statusCode, val.regel.taalCode || '', val.regel.actief],
+           RETURNING id, van_pad, naar_pad, status_code, taal_code, is_prefix, actief`,
+          [invoer.id.trim(), siteId, lade.userId, lade.ruimte, val.regel.vanPad, val.regel.naarPad, val.regel.statusCode, val.regel.taalCode || '', val.regel.isPrefix === true, val.regel.actief],
         )).rows[0];
         if (!upd) throw new SiteBouwerFout('REDIRECT_NIET_GEVONDEN', 404);
         return mapRedirectRow(upd);
       }
 
       const r = (await q(
-        `INSERT INTO app.sitebouwer_redirects (user_id, ruimte, site_id, van_pad, naar_pad, status_code, taal_code, actief)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        `INSERT INTO app.sitebouwer_redirects (user_id, ruimte, site_id, van_pad, naar_pad, status_code, taal_code, is_prefix, actief)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          ON CONFLICT (site_id, van_pad) DO UPDATE
            SET naar_pad = EXCLUDED.naar_pad,
                status_code = EXCLUDED.status_code,
                taal_code = EXCLUDED.taal_code,
+               is_prefix = EXCLUDED.is_prefix,
                actief = EXCLUDED.actief
          WHERE app.sitebouwer_redirects.user_id = $1 AND app.sitebouwer_redirects.ruimte = $2
-         RETURNING id, van_pad, naar_pad, status_code, taal_code, actief`,
-        [lade.userId, lade.ruimte, siteId, val.regel.vanPad, val.regel.naarPad, val.regel.statusCode, val.regel.taalCode || '', val.regel.actief],
+         RETURNING id, van_pad, naar_pad, status_code, taal_code, is_prefix, actief`,
+        [lade.userId, lade.ruimte, siteId, val.regel.vanPad, val.regel.naarPad, val.regel.statusCode, val.regel.taalCode || '', val.regel.isPrefix === true, val.regel.actief],
       )).rows[0];
       return mapRedirectRow(r);
     });
@@ -392,7 +402,7 @@ export const pgSiteBouwerVitrineOpslag: SiteBouwerVitrineOpslag = {
   async haalRedirectsVoorSiteId(siteId) {
     const sys = getPool('systeem');
     const { rows } = await sys.query(
-      `SELECT id, van_pad, naar_pad, status_code, taal_code, actief
+      `SELECT id, van_pad, naar_pad, status_code, taal_code, is_prefix, actief
        FROM app.sitebouwer_redirects
        WHERE site_id = $1 AND actief = true
        ORDER BY aangemaakt_op ASC`,
@@ -443,12 +453,14 @@ export async function behandelVitrineVerzoek(
     vitrineOpslag?: SiteBouwerVitrineOpslag;
     siteOpslag?: SiteBouwerOpslag;
     cmsOpslag?: Pick<SiteBouwerCmsOpslag, 'haalPubliekeSiteGegevens'>;
+    blogOpslag?: Pick<SiteBouwerBlogOpslag, 'haalPubliekeBlogBerichten' | 'haalPubliekBlogBerichtOpSlug'>;
     aanbodOpslag?: Pick<SiteBouwerAanbodOpslag, 'haalPubliekeLijst'>;
   } = {},
 ): Promise<VitrineAntwoord> {
   const vitrineOpslag = deps.vitrineOpslag ?? pgSiteBouwerVitrineOpslag;
   const siteOpslag = deps.siteOpslag ?? pgSiteBouwerOpslag;
   const cmsOpslag = deps.cmsOpslag ?? (!deps.vitrineOpslag ? pgSiteBouwerCmsOpslag : undefined);
+  const blogOpslag = deps.blogOpslag ?? (!deps.vitrineOpslag ? pgSiteBouwerBlogOpslag : undefined);
   const aanbodOpslag = deps.aanbodOpslag ?? (!deps.vitrineOpslag ? pgSiteBouwerAanbodOpslag : undefined);
   const methode = String(invoer.methode || 'GET').toUpperCase();
   const basisKoppen = {
@@ -535,6 +547,9 @@ export async function behandelVitrineVerzoek(
   const pubAanbod = aanbodOpslag?.haalPubliekeLijst
     ? await aanbodOpslag.haalPubliekeLijst({ siteId: doc.site.id }).catch(() => null)
     : null;
+  const pubBlog = blogOpslag?.haalPubliekeBlogBerichten
+    ? await blogOpslag.haalPubliekeBlogBerichten(doc.site.id).catch(() => null)
+    : null;
 
   const uitvoer = compileerSiteNaarStatisch(doc, {
     basisPad,
@@ -545,14 +560,31 @@ export async function behandelVitrineVerzoek(
     cmsItems: pubGegevens.cmsItems,
     formulieren: pubGegevens.formulieren,
     aanbodItems: pubAanbod?.items ?? [],
+    blogBerichten: pubBlog?.berichten,
+    blogInstellingen: pubBlog?.instellingen ?? STANDAARD_BLOG_INSTELLINGEN,
   });
 
-  // 2) Статичні ресурси, sitemap.xml та robots.txt
-  if (normPad === '/assets/site.css') {
+  // 2) Статичні ресурси, SEO/GEO-маніфести, фіди та WebMCP (ідентично для власних доменів і /s/<slug>)
+  const statischeRouteTypes: Record<string, string> = {
+    '/assets/site.css': 'text/css; charset=utf-8',
+    '/assets/brand.css': 'text/css; charset=utf-8',
+    '/assets/site.js': 'application/javascript; charset=utf-8',
+    '/assets/zoek-index.json': 'application/json; charset=utf-8',
+    '/sitemap_index.xml': 'application/xml; charset=utf-8',
+    '/sitemap-paginas.xml': 'application/xml; charset=utf-8',
+    '/sitemap-blog.xml': 'application/xml; charset=utf-8',
+    '/llms.txt': 'text/plain; charset=utf-8',
+    '/SKILL.md': 'text/markdown; charset=utf-8',
+    '/.well-known/site-mcp.json': 'application/json; charset=utf-8',
+    '/rss.xml': 'application/rss+xml; charset=utf-8',
+    '/atom.xml': 'application/atom+xml; charset=utf-8',
+  };
+  if (statischeRouteTypes[normPad]) {
+    const sleutel = normPad.slice(1);
     return {
       status: 200,
-      headers: { ...basisKoppen, 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=120' },
-      body: methode === 'HEAD' ? '' : (uitvoer.bestanden['assets/site.css'] || ''),
+      headers: { ...basisKoppen, 'Content-Type': statischeRouteTypes[normPad], 'Cache-Control': 'public, max-age=120' },
+      body: methode === 'HEAD' ? '' : (uitvoer.bestanden[sleutel] || ''),
     };
   }
 
@@ -571,9 +603,8 @@ export async function behandelVitrineVerzoek(
   }
 
   if (normPad === '/robots.txt') {
-    const robots = basisUrl
-      ? `User-agent: *\nAllow: /\nSitemap: ${basisUrl}${basisPad}/sitemap.xml\n`
-      : (uitvoer.bestanden['robots.txt'] || 'User-agent: *\nAllow: /\n');
+    const robots = uitvoer.bestanden['robots.txt']
+      || (basisUrl ? `User-agent: *\nAllow: /\nSitemap: ${basisUrl}${basisPad}/sitemap.xml\n` : 'User-agent: *\nAllow: /\n');
     return {
       status: 200,
       headers: { ...basisKoppen, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=120' },
@@ -581,10 +612,39 @@ export async function behandelVitrineVerzoek(
     };
   }
 
-  // 3) Сторінки сайту (включно з мовними підшляхами /<taal>/...)
+  // 3) Сторінки сайту, блог (/blog, /post/<slug>) та динамічні CMS-сторінки (/<collectie>/<slug>)
   const htmlKey = normPad === '/' ? 'index.html' : `${normPad.replace(/^\/+/, '')}/index.html`;
   const pagina = doc.paginas.find((p) => (normaliseerRedirectPad(p.pad) || '/') === normPad);
-  const directUitvoerHtml = uitvoer.bestanden[htmlKey] || '';
+  let directUitvoerHtml = uitvoer.bestanden[htmlKey] || '';
+
+  if (!pagina && !directUitvoerHtml) {
+    const postMatch = normPad.match(/^\/post\/([^/]+)$/);
+    if (postMatch && blogOpslag?.haalPubliekBlogBerichtOpSlug) {
+      let postSlug = postMatch[1];
+      try { postSlug = decodeURIComponent(postSlug); } catch { /* neem ruwe waarde */ }
+      const postRes = await blogOpslag.haalPubliekBlogBerichtOpSlug(doc.site.id, postSlug).catch(() => null);
+      if (postRes) {
+        directUitvoerHtml = renderBlogPostHtml(doc, postRes.bericht, postRes.reacties, postRes.instellingen, {
+          basisPad,
+          basisUrl: canonicalBasisUrl,
+          actieUrlReactie: '/api/vitrine/blog/reactie',
+          actieUrlInteractie: '/api/vitrine/blog/interactie',
+        });
+      }
+    } else if (normPad === '/blog' && pubBlog?.berichten?.length) {
+      directUitvoerHtml = renderBlogLijstHtml(doc, pubBlog.berichten, pubBlog.instellingen, {
+        basisPad,
+        basisUrl: canonicalBasisUrl,
+      });
+    } else {
+      const cmsHit = resolveerDynamischeCmsRoute(normPad, pubGegevens.cmsCollecties, pubGegevens.cmsItems);
+      if (cmsHit) {
+        directUitvoerHtml = renderCmsDetailHtml(doc, cmsHit.collectie, cmsHit.item, {
+          basisPad,
+        });
+      }
+    }
+  }
 
   if (!pagina && !directUitvoerHtml) {
     const pag404 = doc.paginas.find((p) => p.is404);
@@ -746,6 +806,7 @@ export function createSiteBouwerVitrineRoutes(deps: SiteBouwerVitrineRouteDeps) 
           naarPad: String(r.body.naarPad || ''),
           statusCode: Number(r.body.statusCode) === 302 ? 302 : 301,
           taalCode: typeof r.body.taalCode === 'string' ? r.body.taalCode : '',
+          isPrefix: r.body.isPrefix === true,
           actief: r.body.actief !== false,
         });
         await audit(r.auth.user.id, 'owner.sitebouwer.vitrine.redirect', r.lade, { siteId, vanPad: regel.vanPad, naarPad: regel.naarPad, statusCode: regel.statusCode });

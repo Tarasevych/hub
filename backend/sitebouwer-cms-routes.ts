@@ -507,6 +507,45 @@ export function createSiteBouwerCmsRoutes(deps: SiteBouwerCmsRouteDeps) {
         });
       } catch (e) { return afhandelen(e); }
     }],
+
+    'POST /api/owner/sitebouwer/formulieren/test-inzending': [async (ctx: Ctx) => {
+      const r = await toegang(ctx, 'form-test', 60);
+      if ('fout' in r) return r.fout;
+      try {
+        if (!opslag.noteerTestInzending) {
+          return json({ ok: false, error: 'TEST_MODUS_NIET_ONDERSTEUND' }, 501);
+        }
+        const siteId = String(r.body.siteId || '').trim();
+        if (!siteId) return json({ ok: false, error: 'SITE_ID_ONTBREEKT' }, 400);
+        const waarden = r.body.waarden && typeof r.body.waarden === 'object' && !Array.isArray(r.body.waarden)
+          ? (r.body.waarden as Record<string, unknown>)
+          : r.body;
+        const res = await opslag.noteerTestInzending(r.lade, {
+          siteId,
+          formulierId: typeof r.body.formulierId === 'string' ? r.body.formulierId : undefined,
+          formulierSleutel: typeof r.body.formulierSleutel === 'string' ? r.body.formulierSleutel : undefined,
+          waarden,
+          bronPad: typeof r.body.bronPad === 'string' ? r.body.bronPad : '/voorvertoning',
+        });
+        if (!res.ok) {
+          return json({ ok: false, error: res.error, details: res.details ?? null }, res.status);
+        }
+        // Важливо: тестовий режим пропускає бойові побічні дії CRM і Пошти.
+        await audit(r.auth.user.id, 'owner.sitebouwer.formulieren.test', r.lade, {
+          siteId: res.formulier.siteId,
+          formulierId: res.formulier.id,
+          inzendingId: res.inzending.id,
+        });
+        return json({
+          ok: true,
+          isTestModus: true,
+          inzendingId: res.inzending.id,
+          inzending: res.inzending,
+          bericht: res.formulier.instellingen.succesBericht,
+          doorstuurUrl: null,
+        });
+      } catch (e) { return afhandelen(e); }
+    }],
   };
 }
 
@@ -555,9 +594,13 @@ export async function behandelPubliekeFormulierInzending(
     return json({ ok: false, error: 'RATE_LIMITED', retryAfter: lim.retryAfter }, 429);
   }
 
-  const waarden = body.waarden && typeof body.waarden === 'object' && !Array.isArray(body.waarden)
+  const ruweWaarden = body.waarden && typeof body.waarden === 'object' && !Array.isArray(body.waarden)
     ? (body.waarden as Record<string, unknown>)
     : body;
+  // Захист: неавтентифікований відвідувач на публічному маршруті ніколи не може активувати isTestModus чи обійти CRM.
+  const waarden = { ...ruweWaarden };
+  delete waarden.isTestModus;
+  delete waarden.is_test_modus;
   const res = await opslag.noteerPubliekeInzending({
     siteId: typeof body.siteId === 'string' ? body.siteId : undefined,
     siteSlug: typeof body.siteSlug === 'string' ? body.siteSlug : undefined,

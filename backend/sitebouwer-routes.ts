@@ -8,10 +8,26 @@ import { genereerSiteAiVoorstel } from './sitebouwer-ai';
 import { meldSiteBouwerPublicatieFout, type PublicatieFoutMeldingInvoer } from './sitebouwer-hulp-brug';
 import {
   SiteBouwerFout,
+  berekenPaginaSignature,
+  berekenSiteSignature,
   pgSiteBouwerOpslag,
   type SiteBouwerOpslag,
 } from './sitebouwer-opslag';
+import { pgSiteBouwerAanbodOpslag, type SiteBouwerAanbodOpslag } from './sitebouwer-aanbod';
+import { pgSiteBouwerBlogOpslag, type SiteBouwerBlogOpslag } from './sitebouwer-blog';
+import { pgSiteBouwerCmsOpslag, type SiteBouwerCmsOpslag } from './sitebouwer-cms-opslag';
 import { gegevensRuimteVeilig } from './ruimte-scheiding';
+import {
+  STANDAARD_BLOG_INSTELLINGEN,
+  demoBlogBerichtenVoorSite,
+  renderBlogLijstHtml,
+  renderBlogPostHtml,
+  type BlogBericht,
+} from '../shared/sitebouwer-blog';
+import { renderCmsDetailHtml, resolveerDynamischeCmsRoute } from '../shared/sitebouwer-cms';
+import { compileerSiteNaarStatisch, escHtml } from '../shared/sitebouwer-compiler';
+import type { MerkOntwerpSysteem } from '../shared/sitebouwer-merk';
+import { normaliseerRedirectPad } from '../shared/sitebouwer-seo';
 import type { BouwerTaal, SiteDocument, SitePagina, SiteSectie, SiteThemaTokens } from '../shared/sitebouwer-model';
 import type { MeertaligConfig } from '../shared/sitebouwer-meertalig';
 import { SITE_SJABLONEN, type SiteSjabloonId } from '../shared/sitebouwer-sjablonen';
@@ -27,6 +43,9 @@ export interface SiteBouwerRouteDeps {
   requireSession: RequireSession;
   vlagAan: (user: { id: string }) => Promise<boolean>;
   opslag?: SiteBouwerOpslag;
+  cmsOpslag?: Pick<SiteBouwerCmsOpslag, 'haalPubliekeSiteGegevens'>;
+  blogOpslag?: Pick<SiteBouwerBlogOpslag, 'haalPubliekeBlogBerichten' | 'haalPubliekBlogBerichtOpSlug'>;
+  aanbodOpslag?: Pick<SiteBouwerAanbodOpslag, 'haalPubliekeLijst'>;
   aiFn?: typeof genereerSiteAiVoorstel;
   ladeFn?: (userId: string, body: unknown) => Promise<Lade>;
   auditFn?: typeof auditToevoegen;
@@ -47,6 +66,9 @@ async function standaardLade(userId: string, body: unknown): Promise<Lade> {
 
 export function createSiteBouwerRoutes(deps: SiteBouwerRouteDeps) {
   const opslag = deps.opslag ?? pgSiteBouwerOpslag;
+  const cmsOpslag = deps.cmsOpslag ?? (!deps.opslag ? pgSiteBouwerCmsOpslag : undefined);
+  const blogOpslag = deps.blogOpslag ?? (!deps.opslag ? pgSiteBouwerBlogOpslag : undefined);
+  const aanbodOpslag = deps.aanbodOpslag ?? (!deps.opslag ? pgSiteBouwerAanbodOpslag : undefined);
   const aiFn = deps.aiFn ?? genereerSiteAiVoorstel;
   const ladeFn = deps.ladeFn ?? standaardLade;
   const auditFn = deps.auditFn ?? auditToevoegen;
@@ -136,7 +158,12 @@ export function createSiteBouwerRoutes(deps: SiteBouwerRouteDeps) {
         const siteId = String(r.body.siteId || '');
         const res = await opslag.laadSite(r.lade, siteId);
         if (!res) return json({ ok: false, error: 'SITE_NIET_GEVONDEN' }, 404);
-        return json({ ok: true, doc: res.doc, revisies: res.revisies });
+        return json({
+          ok: true,
+          doc: res.doc,
+          revisies: res.revisies,
+          signature: res.signature ?? berekenSiteSignature(res.doc.site),
+        });
       } catch (e) { return afhandelen(e); }
     }],
 
@@ -146,16 +173,20 @@ export function createSiteBouwerRoutes(deps: SiteBouwerRouteDeps) {
       try {
         const site = await opslag.bewaarSiteMeta(r.lade, {
           siteId: String(r.body.siteId || ''),
-          verwachteVersie: Number(r.body.verwachteVersie || 1),
+          verwachteVersie: r.body.verwachteVersie !== undefined ? Number(r.body.verwachteVersie) : undefined,
+          basedOnSignature: typeof r.body.basedOnSignature === 'string' ? r.body.basedOnSignature : undefined,
           titel: typeof r.body.titel === 'string' ? r.body.titel : undefined,
           beschrijving: typeof r.body.beschrijving === 'string' ? r.body.beschrijving : undefined,
           slug: typeof r.body.slug === 'string' ? r.body.slug : undefined,
           taal: r.body.taal === 'nl' ? 'nl' : r.body.taal === 'uk' ? 'uk' : undefined,
           thema: r.body.thema && typeof r.body.thema === 'object' ? (r.body.thema as SiteThemaTokens) : undefined,
+          merkSysteem: r.body.merkSysteem && typeof r.body.merkSysteem === 'object'
+            ? (r.body.merkSysteem as MerkOntwerpSysteem)
+            : undefined,
           talen: r.body.talen && typeof r.body.talen === 'object' ? (r.body.talen as MeertaligConfig) : undefined,
         });
         await audit(r.auth.user.id, 'owner.sitebouwer.site.bewaard', r.lade, { siteId: site.id, versie: site.versie });
-        return json({ ok: true, site });
+        return json({ ok: true, site, signature: site.signature ?? berekenSiteSignature(site) });
       } catch (e) { return afhandelen(e); }
     }],
 
@@ -163,21 +194,71 @@ export function createSiteBouwerRoutes(deps: SiteBouwerRouteDeps) {
       const r = await toegang(ctx, 'pagina-bewaren', 120);
       if ('fout' in r) return r.fout;
       try {
+        const initiatorOrigin = r.body.initiatorOrigin === 'autosave' || r.body.bron === 'autosave'
+          ? 'autosave'
+          : r.body.initiatorOrigin === 'ai' || r.body.bron === 'ai'
+            ? 'ai'
+            : 'handmatig';
         const res = await opslag.bewaarPagina(r.lade, {
           siteId: String(r.body.siteId || ''),
           paginaId: String(r.body.paginaId || ''),
-          verwachteVersie: Number(r.body.verwachteVersie || 1),
+          verwachteVersie: r.body.verwachteVersie !== undefined ? Number(r.body.verwachteVersie) : undefined,
+          basedOnSignature: typeof r.body.basedOnSignature === 'string' ? r.body.basedOnSignature : undefined,
           titel: typeof r.body.titel === 'string' ? r.body.titel : undefined,
           pad: typeof r.body.pad === 'string' ? r.body.pad : undefined,
           seo: r.body.seo && typeof r.body.seo === 'object' ? (r.body.seo as SitePagina['seo']) : undefined,
           seoUitgebreid: r.body.seoUitgebreid && typeof r.body.seoUitgebreid === 'object' ? (r.body.seoUitgebreid as SitePagina['seoUitgebreid']) : undefined,
           lightboxen: Array.isArray(r.body.lightboxen) ? (r.body.lightboxen as SitePagina['lightboxen']) : undefined,
           toegang: r.body.toegang && typeof r.body.toegang === 'object' ? (r.body.toegang as SitePagina['toegang']) : undefined,
+          gidsLijnen: Array.isArray(r.body.gidsLijnen) ? (r.body.gidsLijnen as SitePagina['gidsLijnen']) : undefined,
+          overlayRooster: r.body.overlayRooster && typeof r.body.overlayRooster === 'object'
+            ? (r.body.overlayRooster as SitePagina['overlayRooster'])
+            : undefined,
           secties: Array.isArray(r.body.secties) ? (r.body.secties as SiteSectie[]) : [],
-          bron: r.body.bron === 'ai' ? 'ai' : 'handmatig',
+          bron: initiatorOrigin,
+          initiatorOrigin,
         });
-        await audit(r.auth.user.id, 'owner.sitebouwer.pagina.bewaard', r.lade, { siteId: r.body.siteId, paginaId: res.pagina.id, versie: res.pagina.versie });
-        return json({ ok: true, pagina: res.pagina, revisie: res.revisie ?? null });
+        if (initiatorOrigin !== 'autosave') {
+          await audit(r.auth.user.id, 'owner.sitebouwer.pagina.bewaard', r.lade, { siteId: r.body.siteId, paginaId: res.pagina.id, versie: res.pagina.versie });
+        }
+        return json({
+          ok: true,
+          pagina: res.pagina,
+          revisie: res.revisie ?? null,
+          signature: res.signature ?? berekenPaginaSignature(res.pagina),
+        });
+      } catch (e) { return afhandelen(e); }
+    }],
+
+    'POST /api/owner/sitebouwer/pagina/autosave': [async (ctx: Ctx) => {
+      const r = await toegang(ctx, 'pagina-autosave', 180);
+      if ('fout' in r) return r.fout;
+      try {
+        const res = await opslag.bewaarPagina(r.lade, {
+          siteId: String(r.body.siteId || ''),
+          paginaId: String(r.body.paginaId || ''),
+          verwachteVersie: r.body.verwachteVersie !== undefined ? Number(r.body.verwachteVersie) : undefined,
+          basedOnSignature: typeof r.body.basedOnSignature === 'string' ? r.body.basedOnSignature : undefined,
+          titel: typeof r.body.titel === 'string' ? r.body.titel : undefined,
+          pad: typeof r.body.pad === 'string' ? r.body.pad : undefined,
+          seo: r.body.seo && typeof r.body.seo === 'object' ? (r.body.seo as SitePagina['seo']) : undefined,
+          seoUitgebreid: r.body.seoUitgebreid && typeof r.body.seoUitgebreid === 'object' ? (r.body.seoUitgebreid as SitePagina['seoUitgebreid']) : undefined,
+          lightboxen: Array.isArray(r.body.lightboxen) ? (r.body.lightboxen as SitePagina['lightboxen']) : undefined,
+          toegang: r.body.toegang && typeof r.body.toegang === 'object' ? (r.body.toegang as SitePagina['toegang']) : undefined,
+          gidsLijnen: Array.isArray(r.body.gidsLijnen) ? (r.body.gidsLijnen as SitePagina['gidsLijnen']) : undefined,
+          overlayRooster: r.body.overlayRooster && typeof r.body.overlayRooster === 'object'
+            ? (r.body.overlayRooster as SitePagina['overlayRooster'])
+            : undefined,
+          secties: Array.isArray(r.body.secties) ? (r.body.secties as SiteSectie[]) : [],
+          bron: 'autosave',
+          initiatorOrigin: 'autosave',
+        });
+        return json({
+          ok: true,
+          pagina: res.pagina,
+          revisie: res.revisie ?? null,
+          signature: res.signature ?? berekenPaginaSignature(res.pagina),
+        });
       } catch (e) { return afhandelen(e); }
     }],
 
@@ -246,6 +327,149 @@ export function createSiteBouwerRoutes(deps: SiteBouwerRouteDeps) {
         if (!gewist) return json({ ok: false, error: 'SITE_NIET_GEVONDEN' }, 404);
         await audit(r.auth.user.id, 'owner.sitebouwer.site.verwijderd', r.lade, { siteId });
         return json({ ok: true });
+      } catch (e) { return afhandelen(e); }
+    }],
+
+    'POST /api/owner/sitebouwer/voorvertoning': [async (ctx: Ctx) => {
+      const r = await toegang(ctx, 'voorvertoning', 120);
+      if ('fout' in r) return r.fout;
+      try {
+        let doc: SiteDocument | null = null;
+        if (r.body.doc && typeof r.body.doc === 'object') {
+          const kandidaat = r.body.doc as SiteDocument;
+          if (kandidaat.site && Array.isArray(kandidaat.paginas)) {
+            doc = kandidaat;
+          }
+        }
+        if (!doc) {
+          const siteId = String(r.body.siteId || '');
+          const slug = String(r.body.slug || '');
+          const geladen = siteId
+            ? await opslag.laadSite(r.lade, siteId)
+            : (slug && opslag.laadSiteOpSlug ? await opslag.laadSiteOpSlug(r.lade, slug) : null);
+          doc = geladen?.doc ?? null;
+        }
+        if (!doc) return json({ ok: false, error: 'SITE_NIET_GEVONDEN' }, 404);
+
+        const pubGegevens = cmsOpslag?.haalPubliekeSiteGegevens
+          ? await cmsOpslag.haalPubliekeSiteGegevens(doc.site.id).catch(() => ({ cmsCollecties: [], cmsItems: [], formulieren: [] }))
+          : { cmsCollecties: [], cmsItems: [], formulieren: [] };
+        const pubAanbod = aanbodOpslag?.haalPubliekeLijst
+          ? await aanbodOpslag.haalPubliekeLijst({ siteId: doc.site.id }).catch(() => null)
+          : null;
+        const blogRes = blogOpslag?.haalPubliekeBlogBerichten
+          ? await blogOpslag.haalPubliekeBlogBerichten(doc.site.id, { inclusiefConcept: true }).catch(() => null)
+          : null;
+        const blogBerichten: BlogBericht[] = blogRes?.berichten?.length
+          ? blogRes.berichten
+          : demoBlogBerichtenVoorSite(doc.site.id, doc.site.taal);
+        const blogInstellingen = blogRes?.instellingen ?? STANDAARD_BLOG_INSTELLINGEN;
+
+        const uitvoer = compileerSiteNaarStatisch(doc, {
+          basisPad: '',
+          actieUrlFormulieren: '/api/vitrine/inzending',
+          actieUrlAanbod: '/api/vitrine/aanbod/bestellen',
+          cmsCollecties: pubGegevens.cmsCollecties,
+          cmsItems: pubGegevens.cmsItems,
+          formulieren: pubGegevens.formulieren,
+          aanbodItems: pubAanbod?.items ?? [],
+          blogBerichten,
+          blogInstellingen,
+        });
+
+        const normPad = normaliseerRedirectPad(r.body.pad || '/') || '/';
+        const statischeMimes: Record<string, string> = {
+          '/assets/site.css': 'text/css; charset=utf-8',
+          '/assets/brand.css': 'text/css; charset=utf-8',
+          '/assets/site.js': 'application/javascript; charset=utf-8',
+          '/assets/zoek-index.json': 'application/json; charset=utf-8',
+          '/robots.txt': 'text/plain; charset=utf-8',
+          '/sitemap_index.xml': 'application/xml; charset=utf-8',
+          '/sitemap-paginas.xml': 'application/xml; charset=utf-8',
+          '/sitemap-blog.xml': 'application/xml; charset=utf-8',
+          '/sitemap.xml': 'application/xml; charset=utf-8',
+          '/llms.txt': 'text/plain; charset=utf-8',
+          '/SKILL.md': 'text/markdown; charset=utf-8',
+          '/.well-known/site-mcp.json': 'application/json; charset=utf-8',
+          '/rss.xml': 'application/rss+xml; charset=utf-8',
+          '/atom.xml': 'application/atom+xml; charset=utf-8',
+        };
+        const mime = statischeMimes[normPad];
+        if (mime) {
+          const bestandSleutel = normPad.slice(1);
+          const inhoud = uitvoer.bestanden[bestandSleutel] ?? '';
+          return json({ ok: true, status: 200, pad: normPad, contentType: mime, html: inhoud, body: inhoud });
+        }
+
+        const htmlKey = normPad === '/' ? 'index.html' : `${normPad.replace(/^\/+/, '')}/index.html`;
+        if (uitvoer.bestanden[htmlKey]) {
+          const html = uitvoer.bestanden[htmlKey];
+          return json({
+            ok: true,
+            status: 200,
+            pad: normPad,
+            contentType: 'text/html; charset=utf-8',
+            html,
+            body: html,
+            bestandenSleutels: Object.keys(uitvoer.bestanden),
+          });
+        }
+
+        // Попередній перегляд блогу (/blog та /post/:slug — завжди доступні, без 404/400)
+        if (normPad === '/blog') {
+          const html = renderBlogLijstHtml(doc, blogBerichten, blogInstellingen, { basisPad: '' });
+          return json({ ok: true, status: 200, pad: normPad, contentType: 'text/html; charset=utf-8', html, body: html });
+        }
+        const postMatch = normPad.match(/^\/post\/([^/]+)$/);
+        if (postMatch) {
+          let postSlug = postMatch[1];
+          try { postSlug = decodeURIComponent(postSlug); } catch { /* neem ruwe waarde */ }
+          const nu = new Date().toISOString();
+          const bestaandePost = blogBerichten.find((p) => p.slug === postSlug) ?? {
+            id: `preview-${postSlug}`,
+            siteId: doc.site.id,
+            slug: postSlug,
+            titel: postSlug.replace(/-/g, ' '),
+            samenvatting: doc.site.beschrijving || doc.site.titel,
+            inhoudHtml: `<p>${escHtml(doc.site.beschrijving || doc.site.titel)}</p>`,
+            omslagUrl: '',
+            categorie: blogInstellingen.standaardCategorie || 'Огляд',
+            tags: [],
+            auteurNaam: doc.site.titel,
+            status: 'concept' as const,
+            leestijdMin: 2,
+            weergaven: 1,
+            likes: 0,
+            gepubliceerdOp: null,
+            aangemaaktOp: nu,
+            bijgewerktOp: nu,
+          };
+          const html = renderBlogPostHtml(doc, bestaandePost, [], blogInstellingen, {
+            basisPad: '',
+            actieUrlReactie: '/api/vitrine/blog/reactie',
+            actieUrlInteractie: '/api/vitrine/blog/interactie',
+          });
+          return json({ ok: true, status: 200, pad: normPad, contentType: 'text/html; charset=utf-8', html, body: html });
+        }
+
+        // Динамічні CMS-сторінки (/<collectie>/<slug>) у режимі попереднього перегляду
+        const cmsHit = resolveerDynamischeCmsRoute(normPad, pubGegevens.cmsCollecties, pubGegevens.cmsItems, { inclusiefConcept: true });
+        if (cmsHit) {
+          const html = renderCmsDetailHtml(doc, cmsHit.collectie, cmsHit.item, { basisPad: '', inclusiefConcept: true });
+          return json({ ok: true, status: 200, pad: normPad, contentType: 'text/html; charset=utf-8', html, body: html });
+        }
+
+        const pag404 = doc.paginas.find((p) => p.is404);
+        const key404 = pag404 ? (pag404.pad === '/' ? 'index.html' : `${pag404.pad.replace(/^\/+/, '')}/index.html`) : '';
+        const html404 = (key404 && uitvoer.bestanden[key404]) || uitvoer.bestanden['index.html'] || '';
+        return json({
+          ok: true,
+          status: 404,
+          pad: normPad,
+          contentType: 'text/html; charset=utf-8',
+          html: html404,
+          body: html404,
+        });
       } catch (e) { return afhandelen(e); }
     }],
 
