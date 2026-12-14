@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "versie": "20261214-184000",
+  "aangemaakt": "2026-12-14T18:40:00Z",
+  "herkomst": "Tarasevych/hub · гілка feature/sitebouwer-008-20261214-151000 · основа 20261214-164322 (e6c8993080d9c25f7c47ee0bac1b664a26928a4f)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+      "rollen": ["auteur", "controle"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Orchestrator (Carbon)",
+        "versie": "2026-12",
+        "bron": "omgeving"
+      },
+      "rollen": ["ontwikkeling", "controle", "testen", "verpakken"]
+    }
+  ],
+  "functievlaggen": [
+    { "sleutel": "sitebouwer-vnext-v1", "migratie": "0384_sitebouwer_vnext_v1.sql" }
+  ],
+  "beschrijving": {
+    "uk": {
+      "titel": "SITEBOUWER-008 · Платформа візуального конструювання та живого редагування сайтів SiteBouwer vNext і HostEditorShell vNext",
+      "samenvatting": "Комплексний випуск наступного покоління SiteBouwer vNext і HostEditorShell vNext поверх живої основи 20261214-164322 під вимкненим прапорцем sitebouwer-vnext-v1 (міграція 0384 із FORCE RLS): 3 адаптивні брейкпоінти (1280/768/390 на Container Queries 1cqw з детермінованим авто-стеком < 2 мс), глобальна система Бренд (WCAG AA/AAA), ізольоване полотно з зовнішнім оверлеєм (8 ручок, обертання, drag-and-push, лінійки/напрямні, Shift+Click / Marquee, групування, ПКМ-меню) і безфреймовим Inline RTE, 16 категорій елементів (45+ масок SVG, 18 векторів, 22+ анімації, Slideshow/Tabs/Repeater/Пошук по сайту/OpenStreetMap) і 15 категорій розділів, виправлення HostDomApplicator для складених заголовків та кнопок, безлімітні CMS/Блог (/blog, /bericht/:slug)/Форми v4, візуальні DAG-автоматизації, контекстний ШІ рівня Aria (Ollama/офлайн/BYOK), браузерна Фотостудія + серверний Image-Proxy, SEO/GEO/llms.txt/WebMCP, приватна аналітика без cookie та 100% паритет хмари й автономного розгортання на власному залізі (Docker Compose + systemd + .sitebouwer-bundel.zip) з нульовими комерційними обмеженнями.",
+      "wijzigingen": [
+        "Ядро схеми v2, транзакційний стек JSON Patch (RFC 6902) і рушій сітки (shared/sitebouwer-model.ts, sitebouwer-merk.ts, sitebouwer-rooster.ts, sitebouwer-transacties.ts): 3 брейкпоінти 1280/768/390 із дельта-успадкуванням та порядком колонок, палітра Бренд із WCAG AA/AAA, пресети кнопок/контейнерів/роздільників, зворотна SQL-міграція 0384_sitebouwer_vnext_v1.sql з FORCE RLS і прапорцем sitebouwer-vnext-v1.",
+        "Полотно й каталог (BouwerIsolatieKader, BouwerOverlegLaag, BouwerInlineRijkTekst, BouwerRechterMenu, BouwerElementenCatalogus, BouwerRijkeOnderdelen, BouwerMerkPaneel): зовнішній оверлей з лінійками, напрямними, Shift+Click/Marquee та адаптивними шухлядами < 820 px, 16 категорій елементів, 45 масок SVG, 15 категорій розділів і безфреймовий Inline RTE.",
+        "Живий редактор існуючого сайту (HostEditorShell.tsx, HostDomApplicator.ts, HostSectieSlot.tsx, sitebouwer-host-opslag.ts/routes.ts): безпечне інлайн-редагування складених заголовків/кнопок, контейнер .sb-host-pagina-kern, створення власних сторінок, 5 слотів секцій, каскадні теми та огляд очима відвідувача.",
+        "Безлімітні CMS/Блог/Форми v4, DAG-автоматизації та Aria-ШІ (sitebouwer-blog-en-formulieren-v2.ts, sitebouwer-automatiseringen.ts, backend/sitebouwer-automatiseringen-routes.ts, sitebouwer-cms-*.ts): динамічні маршрути /blog і /bericht/:slug з виправленням Preview і прямого F5, 12-колонкові Форми v4 з тестовим режимом і ReDoS-захистом, конструктор DAG зі зв'язкою CRM/Пошта/Календар/Завдання/Werkblad/Вебхуки з анти-SSRF, ШІ Ollama/офлайн/BYOK.",
+        "Фотостудія, Image-Proxy, SEO/GEO/WebMCP і паритет Self-Hosted 1:1 (sitebouwer-fotostudio-en-geo.ts, sitebouwer-bundel.ts, backend/sitebouwer-media.ts, backend/sitebouwer-vitrine.ts, zelf-hosten/): неруйнівний фоторедактор, проксі ресайзу /api/vitrine/media/:id/v1/fill/..., robots.txt, sitemap_index.xml, llms.txt, SKILL.md, /.well-known/mcp.json, приватна аналітика без cookie, .sitebouwer-bundel.zip і чистий статичний HTML/CSS ZIP без редакторського JS."
+      ],
+      "fixes": [
+        "Усунено конфлікт React reconciliation у HostDomApplicator для складених заголовків <h1> із вкладеними <span>/<em> і додано ізоляційний якір .sb-host-pagina-kern у HostEditorShell.",
+        "Закрито вразливість ReDoS у користувацьких шаблонах форм, витік чернеток медіа/автоматизацій через публічні маршрути без перевірки status='gepubliceerd', URIError на некоректних %-шляхах вітрини, резервний секрет вебхука на базі siteId та витік </style>/</script> і небезпечних атрибутів у компіляторі/SEO.",
+        "Виправлено втрату даних блогу та capabilities.blog:true у маршруті вітрини /blog, /bericht/:slug і /.well-known/mcp.json, а також типографіку палітри A/BG в Inline RTE на екрані 390 px."
+      ],
+      "beperkingen": [
+        "Усі нові можливості vNext увімкнуться лише після переведення прапорця sitebouwer-vnext-v1 у «Адміністрування → Нові можливості сайту»; із вимкненим прапорцем поведінка сайту відповідає попередньому випуску.",
+        "БД-інтеграційні підтести PostgreSQL пропускаються у локальному Windows-середовищі без DATABASE_URL і проходять пробу міграцій під час розгортання на сервері."
+      ],
+      "instructies": "Відкрийте «Адміністрування → Нові можливості сайту» після встановлення оновлення ключем доступу, увімкніть sitebouwer-vnext-v1 для перевірки у студії SiteBouwer (/siten) і живому редакторі (?sb_edit=1) та за потреби вивантажте .sitebouwer-bundel.zip або конфігурацію з теки zelf-hosten/."
+    },
+    "nl": {
+      "titel": "SITEBOUWER-008 · Platform voor visueel bouwen en live bewerken SiteBouwer vNext en HostEditorShell vNext",
+      "samenvatting": "Volledige release van de volgende generatie SiteBouwer vNext en HostEditorShell vNext boven op de live basis 20261214-164322 onder de standaard uitgeschakelde functievlag sitebouwer-vnext-v1 (migratie 0384 met FORCE RLS): 3 breekpunten (1280/768/390 via 1cqw met auto-stapelaar < 2 ms), globaal Huisstijl-systeem (WCAG AA/AAA), geïsoleerd canvas met externe overlay (8 grepen, rotatie, drag-and-push, linialen/hulplijnen, Shift+Click / Marquee, groeperen, contextmenu) en inline RTE zonder iframe, 16 elementcategorieën (45+ SVG-maskers, 18 vectoren, 22+ animaties, Slideshow/Tabs/Repeater/Zoekbalk/OpenStreetMap) en 15 sectiecategorieën, HostDomApplicator-herstel voor samengestelde koppen, onbeperkt CMS/Blog (/blog, /bericht/:slug)/Formulieren v4, visuele DAG-automatiseringen, Aria-klasse AI (Ollama/offline/BYOK), browser-Fotostudio + lokale Image-Proxy, SEO/GEO/llms.txt/WebMCP, privé-analyse zonder cookies en 1:1-pariteit tussen wolk en eigen server (Docker Compose + systemd + .sitebouwer-bundel.zip) met 0 € beperkingen.",
+      "wijzigingen": [
+        "Schemakern v2, transactionele JSON Patch-stapel (RFC 6902) en roostermotor (shared/sitebouwer-model.ts, sitebouwer-merk.ts, sitebouwer-rooster.ts, sitebouwer-transacties.ts): 3 breekpunten 1280/768/390 met delta-overerving en kolomvolgorde, Huisstijl met WCAG AA/AAA, presets voor knoppen/containers/scheiders en omkeerbare SQL-migratie 0384_sitebouwer_vnext_v1.sql met FORCE RLS.",
+        "Canvas en catalogus (BouwerIsolatieKader, BouwerOverlegLaag, BouwerInlineRijkTekst, BouwerRechterMenu, BouwerElementenCatalogus, BouwerRijkeOnderdelen, BouwerMerkPaneel): externe overlay met linialen, hulplijnen, Shift+Click/Marquee en smalle schuifpanelen < 820 px, 16 elementcategorieën, 45 maskers en 15 sectiecategorieën.",
+        "Live in-place site-editor (HostEditorShell.tsx, HostDomApplicator.ts, HostSectieSlot.tsx, sitebouwer-host-opslag.ts/routes.ts): veilig bewerken van samengestelde koppen en knoppen, isolatieanker .sb-host-pagina-kern, eigen pagina's, 5 sectieslots, huisstijl-cascade en bezoekersweergave.",
+        "Onbeperkt CMS/Blog/Formulieren v4, DAG-automatiseringen en Aria-AI (sitebouwer-blog-en-formulieren-v2.ts, sitebouwer-automatiseringen.ts, backend/sitebouwer-automatiseringen-routes.ts, sitebouwer-cms-*.ts): dynamische routes /blog en /bericht/:slug zonder Preview-404, 12-koloms Formulieren v4 met voorwaarden, veilige testmodus en ReDoS-bescherming, DAG-bouwer met anti-SSRF en Ollama/offline/BYOK AI.",
+        "Fotostudio, Image-Proxy, SEO/GEO/WebMCP en 1:1 Self-Hosted (sitebouwer-fotostudio-en-geo.ts, sitebouwer-bundel.ts, backend/sitebouwer-media.ts, backend/sitebouwer-vitrine.ts, zelf-hosten/): niet-destructieve fotobewerking, lokale Image-Proxy /api/vitrine/media/:id/v1/fill/..., robots.txt, sitemap_index.xml, llms.txt, SKILL.md, /.well-known/mcp.json, cookieloze analyse en .sitebouwer-bundel.zip + statische HTML/CSS ZIP zonder editor-JS."
+      ],
+      "fixes": [
+        "React-DOM-conflicten in HostDomApplicator bij samengestelde <h1>-koppen met <span>/<em> verholpen en .sb-host-pagina-kern als vaste container in HostEditorShell toegevoegd.",
+        "ReDoS-risico in formulierpatronen geblokkeerd, concept-media en niet-gepubliceerde automatiseringen afgeschermd achter status='gepubliceerd', URIError bij foutieve %-paden voorkomen, cryptografische webhook-geheimen zonder siteId-fallback ingevoerd en </style>/</script>-ontsnapping in compiler/SEO aangescherpt.",
+        "Bloggegevens en capabilities.blog:true gekoppeld in /blog, /bericht/:slug en /.well-known/mcp.json en de knopbreedte/tekst van A/BG-kleurstalen in Inline RTE op 390 px hersteld."
+      ],
+      "beperkingen": [
+        "Alle vNext-functies worden pas actief na het inschakelen van vlag sitebouwer-vnext-v1 in «Beheer → Nieuwe functies»; met de vlag uit blijft het eerdere gedrag behouden.",
+        "PostgreSQL-integratiesubtests worden zonder lokale DATABASE_URL op Windows overgeslagen en draaien bij de servermigratieproef tijdens installatie."
+      ],
+      "instructies": "Schakel na goedkeuring met uw passkey desgewenst functievlag sitebouwer-vnext-v1 in via «Beheer → Nieuwe functies», test SiteBouwer Studio en de live editor (?sb_edit=1) en gebruik zelf-hosten/ of .sitebouwer-bundel.zip voor eigen beheer."
+    }
+  }
+}
