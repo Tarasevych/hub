@@ -9,8 +9,12 @@
   "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
   "staat": "in_progress",
   "gestart": "2026-12-14T17:51:06.918Z",
-  "bijgewerkt": "2026-12-14T17:51:06.932Z",
+  "bijgewerkt": "2026-12-14T19:57:35.488Z",
   "omschrijving": "MELDINGEN-UNIFICATIE-vNext: jedyna panel, pryvyazka do dzvinochka, 0px layout shift ta iyerarchichne hrupuvannya",
   "kanaal": "github_pr",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261214-195735",
+  "releaseSha256": "da9254ce5b9c8f276e8e7d253202996c7df65ce2854f145e60c3c2250efef8a3",
+  "releaseCommit": "fb613037c29240486f167f6cc957b00365f3146b",
+  "releaseZip": "mijn-ruimte-20261214-195735-antigravity-overdracht.zip"
 }
