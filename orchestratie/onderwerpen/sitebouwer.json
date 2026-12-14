@@ -49,6 +49,8 @@
     "migrations/0372_sitebouwer_domein_seo_en_bruggen.sql",
     "migrations/0373_sitebouwer_media_en_talen.sql",
     "migrations/0374_sitebouwer_host_editor.sql",
+    "migrations/0384_sitebouwer_vnext_cms_blog_auto.sql",
+    "migrations/0385_sitebouwer_vnext_media_seo_analytics.sql",
     "migrations/rechten.sql",
     "shared/sitebouwer-model.ts",
     "shared/sitebouwer-host-model.ts",
@@ -62,6 +64,14 @@
     "shared/sitebouwer-animaties.ts",
     "shared/sitebouwer-meertalig.ts",
     "shared/sitebouwer-import.ts",
+    "shared/sitebouwer-merk.ts",
+    "shared/sitebouwer-maskers.ts",
+    "shared/sitebouwer-undo.ts",
+    "shared/sitebouwer-elementen-catalogus.ts",
+    "shared/sitebouwer-blog.ts",
+    "shared/sitebouwer-automatisering.ts",
+    "shared/sitebouwer-foto-studio.ts",
+    "shared/sitebouwer-bundel.ts",
     "backend/sitebouwer-opslag.ts",
     "backend/sitebouwer-ai.ts",
     "backend/sitebouwer-routes.ts",
@@ -72,8 +82,17 @@
     "backend/sitebouwer-media.ts",
     "backend/sitebouwer-host-opslag.ts",
     "backend/sitebouwer-host-routes.ts",
+    "backend/sitebouwer-blog.ts",
+    "backend/sitebouwer-automatisering.ts",
+    "backend/sitebouwer-statistieken.ts",
+    "backend/sitebouwer-bundel-routes.ts",
     "backend/index.ts",
     "server/start.ts",
+    "server/cron.ts",
+    "cron.json",
+    "deploy/selfhosted/",
+    "docs/sitebouwer/TRACEABILITY-SB-VNEXT.md",
+    "scripts/sitebouwer-vnext-traceability-check.mjs",
     "src/CanoniekOmlijsting.tsx",
     "src/sitebouwer/"
   ],
@@ -113,6 +132,15 @@
       "datum": "2026-12-10",
       "uk": "Перенесено кнопку «Редактор сайту» (.sb-host-topbar-knop) праворуч усередину .canonical-account-anchor поруч із пошуком (без перекриття закріпленим лівим меню .zijbalk-werkbalk 303 px і без появи над аватаром пошти на телефоні) та розширено числові поля шрифту px, скруглення R і відступу Y (.sb-actie-num: 58 px із скинутим padding/min-height) у плаваючій панелі вибраного елемента.",
       "nl": "De knop «Site-editor» (.sb-host-topbar-knop) naar rechts binnen .canonical-account-anchor naast zoeken verplaatst (niet meer bedekt door de vastgezette zijbalk 303 px) en de numerieke invoervelden px, R en Y (.sb-actie-num: 58 px met strakke padding) in de zwevende eigenschappenbalk verbreed."
+    },
+    {
+      "taakId": "SITEBOUWER-009",
+      "tak": "feature/sitebouwer-009-20261214-155200",
+      "agent": "antigravity",
+      "model": "Gemini 3.1 Pro",
+      "datum": "2026-12-14",
+      "uk": "Повна платформа візуального конструювання та живого редагування сайтів SiteBouwer vNext і HostEditorShell vNext: 3 брейкпоінти (1280/768/390) із локальним авто-стеком <2 мс, Бренд 2+3+4 і 9 токенів із WCAG AA/AAA, 16 категорій елементів / 19 категорій розділів / 48 масок / 24 анімації, безлімітні CMS (13 типів), вбудований Блог і Форми v4 з тестовим режимом Preview, візуальний DAG автоматизацій і cron, Фотостудія та локальний image-proxy, SEO/GEO/llms.txt/WebMCP/приватна аналітика/DSAR, безоплатний ШІ Aria (Ollama/BYOK/офлайн), .sitebouwer-bundel.zip, статичний ZIP без редакторського JS, виправлення композитного тексту в HostDomApplicator та 1:1 Self-Hosted Docker/Caddy/systemd.",
+      "nl": "Volledig SiteBouwer vNext- en HostEditorShell vNext-platform zonder betaalmuren: 3 breekpunten (1280/768/390) met <2 ms auto-stack, Merk 2+3+4 en 9 typotokens met WCAG AA/AAA, 16 elementcategorieën / 19 sectiecategorieën / 48 maskers / 24 animaties, onbeperkt CMS (13 veldtypes), ingebouwde Blog en Formulieren v4 met Preview-testmodus, visuele automatiserings-DAG en cron, Fotostudio met lokale image-proxy, SEO/GEO/llms.txt/WebMCP/cookieloze statistieken/DSAR, kosteloze Aria-AI (Ollama/BYOK/offline), .sitebouwer-bundel.zip, statische ZIP zonder editor-JS, composiet-tekstherstel in HostDomApplicator en 1:1 Self-Hosted Docker/Caddy/systemd."
     }
   ],
   "mogelijkheden": [
@@ -162,6 +190,30 @@
       "id": "live-host-site-editor",
       "uk": "Живий візуальний редактор самого існуючого сайту Mijn Ruimte на місці для власника, адміністратора та уповноважених осіб з правом diensten.beheren: редагування будь-якого елемента на місці, теми, приховування, переміщення, вставка секцій/форм/ШІ-віджетів, власні сторінки, чернетка/публікація та історія ревізій.",
       "nl": "Live visuele in-place editor voor de bestaande Mijn Ruimte-site voor eigenaar, beheerder en gemachtigden met diensten.beheren: elementen op de plek aanpassen, thema, verbergen, verplaatsen, secties/formulieren/AI-widgets, eigen pagina’s, concept/publicatie en revisies.",
+      "staat": "actief"
+    },
+    {
+      "id": "vnext-responsive-canvas-merk",
+      "uk": "Полотно vNext із 3 брейкпоінтами (1280/768/390), 1cqw-масштабуванням, <2 мс авто-стеком, лінійками/напрямними, 4×2 накладними сітками, мульти-виділенням, групуванням, 6-осьовим вирівнюванням, безрамковим RTE, атомарним Undo/Redo (200 кроків), глобальним Брендом (2+3+4, 9 токенів, WCAG AA/AAA авто-фікс) і висувними шухлядами <820 пкс.",
+      "nl": "vNext-canvas met 3 breekpunten (1280/768/390), 1cqw-schaling, <2 ms auto-stack, linialen/hulplijnen, 4×2 rasters, multi-selectie, groeperen, 6-assig uitlijnen, frameless RTE, atomaire Undo/Redo (200 stappen), globaal Merk (2+3+4, 9 tokens, WCAG AA/AAA auto-fix) en schuifpanelen <820 px.",
+      "staat": "actief"
+    },
+    {
+      "id": "vnext-16-elementen-19-secties-zero-dep",
+      "uk": "Усі 16 категорій елементів і 19 категорій розділів, 48 масок зображень, 24 анімації появи/прокрутки, pure-JS Lottie плеєр (без lottie-web), zero-dep карта OpenStreetMap (без leaflet/Google-ключів) та ізольована пісочниця WidgetZandbak.",
+      "nl": "Alle 16 elementcategorieën en 19 sectiecategorieën, 48 beeldmaskers, 24 animaties, pure-JS Lottie-speler (zonder lottie-web), zero-dep OpenStreetMap-kaart (zonder leaflet/Google-sleutel) en geïsoleerde WidgetZandbak.",
+      "staat": "actief"
+    },
+    {
+      "id": "vnext-cms-blog-formulieren-dag",
+      "uk": "Безлімітна CMS (13 типів полів Blueprint), вбудований Блог (пости, чернетки, категорії, автори, коментарі, лайки, RSS/Atom, фікс прев’ю /post/{slug}), безлімітні Форми v4 з автентифікованим тестовим режимом і візуальний DAG автоматизацій із відкладеним cron.",
+      "nl": "Onbeperkt CMS (13 veldtypes), ingebouwde Blog (berichten, reacties, likes, RSS/Atom, preview /post/{slug} 200 OK), onbeperkte Formulieren v4 met preview-testmodus en visuele automatiserings-DAG met vertraagde cron-runner.",
+      "staat": "actief"
+    },
+    {
+      "id": "vnext-media-fotostudio-seo-aria-bundel-selfhosted",
+      "uk": "Фотостудія (Canvas), локальний image-proxy без sharp, SEO-асистент %, sitemap_index/llms.txt/SKILL.md/WebMCP, аналітика без cookie, DSAR, безоплатний ШІ Aria (Ollama/BYOK/офлайн), .sitebouwer-bundel.zip, статичний ZIP без редакторського JS, композитне редагування HostDomApplicator та Self-Hosted 1:1 Docker/Caddy/systemd.",
+      "nl": "Fotostudio (Canvas), lokale image-proxy zonder sharp, SEO-assistent %, sitemap_index/llms.txt/SKILL.md/WebMCP, cookieloze statistieken, DSAR, kosteloze Aria-AI (Ollama/BYOK/offline), .sitebouwer-bundel.zip, statische ZIP zonder editor-JS, composiet-tekstherstel in HostDomApplicator en Self-Hosted 1:1 Docker/Caddy/systemd.",
       "staat": "actief"
     }
   ],

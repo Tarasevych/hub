@@ -1,0 +1,192 @@
+{
+  "schema": 1,
+  "taakId": "SITEBOUWER-009",
+  "datum": "2026-12-14",
+  "taal": "uk",
+  "titel": {
+    "uk": "SITEBOUWER-009 · SiteBouwer vNext і HostEditorShell vNext: 100% закриття матриці можливостей, нуль платних обмежень і Self-Hosted 1:1 паритет",
+    "nl": "SITEBOUWER-009 · SiteBouwer vNext en HostEditorShell vNext: 100% dekking van de functiematrix, nul betaalmuren en Self-Hosted 1:1-pariteit"
+  },
+  "opdracht": "Реалізувати повну платформу візуального конструювання та живого редагування сайтів SiteBouwer vNext і HostEditorShell vNext у трьох хвилях (Waves 1–3) для закриття 100% матриці 02_EDITOR_CAPABILITIES_MATRIX.md та 45 вимог SB-VNEXT-01..45: 3 брейкпоінти (1280/768/390), 1cqw, <2 мс авто-стек, Бренд 2+3+4 і 9 токенів із WCAG AA/AAA, 16 категорій елементів / 19 категорій розділів / 48 масок / 24 анімації, безлімітні CMS (13 типів) і Форми v4 із тестовим режимом Preview, Блог і виправлення /post/{slug}, візуальний DAG автоматизацій і cron, Фотостудія + локальний image-proxy, SEO/GEO/llms.txt/WebMCP, приватна аналітика без cookie + DSAR, безоплатний ШІ Aria (Ollama/BYOK/офлайн), .sitebouwer-bundel.zip, статичний ZIP із зовнішнім assets/site.js, виправлення композитних текстів у HostDomApplicator та 1:1 Self-Hosted стек (Docker Compose, Caddy 2, systemd, Ollama).",
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних секретів, токенів, паролів, приватних ключів чи реального .env не включено до коду, тестів, маніфестів або журналу розробки; у deploy/selfhosted/.env.example використано виключно знеособлені заповнювачі."
+  },
+  "basis": {
+    "versie": "20261214-095813",
+    "bronCommit": "3e439bef0138485f141ec8ca64f2c4062830d75e"
+  },
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/sitebouwer-009-20261214-155200",
+    "basisTak": "integratie",
+    "basisCommit": "3e439bef0138485f141ec8ca64f2c4062830d75e",
+    "basisVersie": "20261214-095813",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "матриця можливостей редактора, міграційні та тестові ворота репозиторію",
+      "omschrijving": "Перевірка 45 вимог SB-VNEXT-01..45 та 4 крайових випадків із 02_EDITOR_CAPABILITIES_MATRIX.md, контрактів WAVE 1–3, аудитів l002-audit.mjs / kaart-controle.mjs / meldingen-register-controle.mjs і живого браузера Chromium на порту 4179.",
+      "bewijzen": [
+        "docs/sitebouwer/TRACEABILITY-SB-VNEXT.md",
+        "scripts/sitebouwer-vnext-traceability-check.mjs",
+        "tests/eenheid/sitebouwer-008-vnext-canvas-en-merk.test.ts",
+        "tests/eenheid/sitebouwer-009-vnext-elementen-en-host.test.ts",
+        "tests/eenheid/sitebouwer-010-vnext-cms-blog-auto.test.ts",
+        "tests/eenheid/sitebouwer-011-vnext-media-seo-aria-bundel.test.ts",
+        "tests/eenheid/sitebouwer-012-vnext-challenger-regressies.test.ts",
+        "deploy/selfhosted/docker-compose.yml"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-14T15:52:00Z",
+      "gebeurtenis": "Зареєстровано задачу SITEBOUWER-009 на гілці feature/sitebouwer-009-20261214-155200 поверх коміту 3e439bef0138485f141ec8ca64f2c4062830d75e (Wave 1 Baseline: схема v2, 3 брейкпоінти, Бренд, полотно, HostEditorShell vNext, deploy/selfhosted/* і TRACEABILITY-SB-VNEXT.md)."
+    },
+    {
+      "tijd": "2026-12-14T16:45:00Z",
+      "gebeurtenis": "Завершено Хвилю 2 (коміт 7369ec21): 16 категорій елементів, 19 категорій розділів, pure-JS Lottie і zero-dep OSM карта, компілятор статичного ZIP із зовнішнім assets/site.js, .sitebouwer-bundel.zip, виправлення /post/{slug}, міграції 0384 і 0385 (PG16 + FORCE RLS), безлімітні CMS (13 типів), Блог, Форми v4 з test-inzending, DAG автоматизацій, Фотостудія Canvas, локальний image-proxy, SEO/GEO/WebMCP, аналітика без cookie, DSAR та ШІ Aria (Ollama/BYOK/офлайн)."
+    },
+    {
+      "tijd": "2026-12-14T17:30:00Z",
+      "gebeurtenis": "Завершено Хвилю 3 (коміт 400dc8ae): підключення маршрутів у backend/index.ts (metSchrijfwacht), server/start.ts (APP_HOSTS та !APP_HOSTS), cron.json / server/cron.ts, реєстрація ACTIE_LABELS у shared/beheer-journaal.ts, права у migrations/rechten.sql, тести 009..011 і перевірка відстеження."
+    },
+    {
+      "tijd": "2026-12-14T18:45:00Z",
+      "gebeurtenis": "Пройдено раунд виправлень Gate 1 + Gate 2 (коміт be6eb96f): виправлено BouwerKaartRenderer, ізоляцію брейкпоінтів, VITRINE_CSP, SSRF-захист, межі обрізки >=1x1, захист від __proto__, експорт/імпорт автоматизацій і медіа в банделі, OLLAMA_ALLOW_LAN у deploy/selfhosted/* та регресійні тести sitebouwer-012; підтверджено Gate 1 (298/298 тестів, build/typecheck, headless Chromium на порту 4179) та Gate 2 Reviewer Shards 1 і 2 PASS."
+    }
+  ],
+  "keuzes": [
+    {
+      "vraag": "Як реалізувати фотостудію, Lottie, карти OSM і вбудований RTE без заборонених залежностей (sharp, lottie-web, leaflet)?",
+      "keuze": "Використано чистий HTML5 Canvas і локальний pure-Node дисковий кеш image-proxy (/api/vitrine/media/:id/v1/fill/...), чистий JS/SVG-рендерер підмножини Lottie JSON, zero-dep переглядач плиток OpenStreetMap (https://tile.openstreetmap.org) та санітований безрамковий RTE зі строгим білим списком тегів.",
+      "reden": "Зберігає нуль нових зовнішніх npm-пакетів, нульову вартість експлуатації, повну відповідність клієнт-серверним сторожам та відсутність платних ключів Google Maps або сторонніх CDN."
+    },
+    {
+      "vraag": "Як забезпечити 1:1 Self-Hosted паритет без порушення сторожа l002-audit.mjs?",
+      "keuze": "Усі константи в backend/deployment-identiteit.ts та OWNER_IDENTITY_ORIGIN у backend/index.ts збережено недоторканими; додано адитивні env-перевизначення (SELFHOSTED_PUBLIC_DOMAIN, VITRINE_BASE_URL, OLLAMA_URL, OLLAMA_ALLOW_LAN, SITEBOUWER_MEDIA_DIR) і готовий стек deploy/selfhosted/ без жорстко вписаних виробничих доменів.",
+      "reden": "Дозволяє розгортати ідентичну платформу на будь-якому власному домені й залізі через Docker Compose або bare-metal systemd, не ламаючи наявних перевірок канонічної ідентичності."
+    },
+    {
+      "vraag": "Як безпечно виправити редагування композитних заголовків/кнопок у HostDomApplicator без регресії в sitebouwer-006?",
+      "keuze": "Функцію magTekstInlineVervangen(el) збережено незмінною (повертає false при el.children.length > 0), а для композитних вузлів із phrasing/SVG-дітьми додано окрему пару magCompositeTekstInlineVervangen + leesCompositeHostTekst/schrijfCompositeHostTekst із WeakMap для відновлення первинних Text-вузлів.",
+      "reden": "Точково оновлює первинні текстові вузли без знищення сусідніх <svg>/<span>/<em> і без порушення інваріантів React DOM або тестів sitebouwer-006."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "shared/sitebouwer-merk.ts, shared/sitebouwer-maskers.ts, shared/sitebouwer-undo.ts, shared/sitebouwer-elementen-catalogus.ts, shared/sitebouwer-blog.ts, shared/sitebouwer-automatisering.ts, shared/sitebouwer-foto-studio.ts, shared/sitebouwer-bundel.ts",
+      "omschrijving": "Чисті модулі Хвилі 1–2: глобальний Бренд (2+3+4 і 9 токенів із WCAG AA/AAA), 48 масок зображень, 24 анімації, 200-кроковий атомарний Undo/Redo, 16 категорій елементів, рушій Блогу + RSS/Atom, валідатор і планувальник DAG автоматизацій, рецепти Фотостудії та портативний пакет .sitebouwer-bundel.zip."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/sitebouwer-model.ts, shared/sitebouwer-sjablonen.ts, shared/sitebouwer-animaties.ts, shared/sitebouwer-compiler.ts, shared/sitebouwer-cms.ts, shared/sitebouwer-seo.ts, shared/sitebouwer-ai-patch.ts, shared/beheer-journaal.ts",
+      "omschrijving": "Схема v2, 3 брейкпоінти, <2 мс авто-стек, групування/6-осьове вирівнювання, 19 категорій розділів, зовнішній assets/site.js (нуль inline <script>), розширення CMS до 13 типів і зняття квот форм v4, SEO %/llms.txt/SKILL.md/WebMCP, патчі Aria та реєстрація ACTIE_LABELS."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0384_sitebouwer_vnext_cms_blog_auto.sql, migrations/0385_sitebouwer_vnext_media_seo_analytics.sql",
+      "omschrijving": "PG16-сумісні адитивні міграції з FORCE RLS для блогу, коментарів, тестового режиму форм, автоматизацій/черги запусків, тек медіа, розширеного CHECK медіафайлів до 100 МБ, приватної аналітики без cookie та запитів DSAR."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "migrations/rechten.sql, backend/index.ts, backend/sitebouwer-opslag.ts, backend/sitebouwer-routes.ts, backend/sitebouwer-vitrine.ts, backend/sitebouwer-cms-opslag.ts, backend/sitebouwer-cms-routes.ts, backend/sitebouwer-media.ts, backend/sitebouwer-ai.ts, server/start.ts, server/cron.ts, cron.json",
+      "omschrijving": "Права доступу, підключення маршрутів у metSchrijfwacht і публічній вітрині (власні домени + /s/:slug), фікс прев’ю /post/{slug}, локальний image-proxy, тестова відправка форм, cron-виконавець автоматизацій та Aria AI."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "backend/sitebouwer-blog.ts, backend/sitebouwer-automatisering.ts, backend/sitebouwer-statistieken.ts, backend/sitebouwer-bundel-routes.ts",
+      "omschrijving": "Серверні сховища й маршрути для блогу/реакцій/коментарів, візуальних автоматизацій DAG і cron-обробника verwerkDueAutomatiseringRuns, аналітики без cookie/DSAR та експорту/імпорту .sitebouwer-bundel.zip і статичного ZIP."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/sitebouwer/BouwerCanvas.tsx, src/sitebouwer/BouwerInspecteur.tsx, src/sitebouwer/BouwerActieBalk.tsx, src/sitebouwer/BouwerStudio.tsx, src/sitebouwer/SiteBouwerPagina.tsx, src/sitebouwer/BouwerCmsPaneel.tsx, src/sitebouwer/BouwerFormulierenPaneel.tsx, src/sitebouwer/BouwerMediaPaneel.tsx, src/sitebouwer/BouwerSeoDomeinPaneel.tsx, src/sitebouwer/WidgetZandbak.tsx, src/sitebouwer/HostDomApplicator.ts, src/sitebouwer/HostEditorShell.tsx, src/sitebouwer/HostSectieSlot.tsx, src/sitebouwer/sitebouwer-client.ts, src/sitebouwer/sitebouwer.css",
+      "omschrijving": "Оновлено Studio vNext (лінійки, напрямні, 4×2 сітки, висувні шухляди <820 пкс, панелі Бренду/Додавання/Блогу/Автоматизацій/Aria AI, Фотостудія Canvas) і HostEditorShell vNext (композитне редагування без пошкодження дочірніх тегів, інспектор шару правок, ревізії)."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/sitebouwer/BouwerMerkPaneel.tsx, src/sitebouwer/BouwerTekstBewerker.tsx, src/sitebouwer/BouwerSnelMenu.tsx, src/sitebouwer/BouwerToevoegenPaneel.tsx, src/sitebouwer/BouwerKaartRenderer.tsx, src/sitebouwer/BouwerBlogPaneel.tsx, src/sitebouwer/BouwerAutomatiseringPaneel.tsx, src/sitebouwer/BouwerAiAssistentPaneel.tsx, src/sitebouwer/sitebouwer-canvas.css, src/sitebouwer/host-editor.css",
+      "omschrijving": "Нові компоненти й стилі без !important, zoom і position: fixed: панелі Бренду, безрамковий RTE, ПКМ-меню, каталог 16+19, рендерер Lottie/OSM/галерей, Блог, DAG автоматизацій і чат Aria."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "deploy/selfhosted/docker-compose.yml, deploy/selfhosted/.env.example, deploy/selfhosted/Caddyfile, deploy/selfhosted/systemd/mijn-ruimte.service, deploy/selfhosted/README.md, docs/sitebouwer/TRACEABILITY-SB-VNEXT.md, scripts/sitebouwer-vnext-traceability-check.mjs, tests/eenheid/sitebouwer-008..012*.test.ts",
+      "omschrijving": "Self-hosted 1:1 стек (PG18, Caddy 2, systemd з RestrictSUIDSGID=no, профіль Ollama з OLLAMA_ALLOW_LAN=1), жива матриця відстеження SB-VNEXT-01..45, автоматична перевірка traceability та 5 нових наборів модульних/регресійних тестів."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs sitebouwer-",
+      "uitkomst": "Gate 1 PASS: пройдено 298/298 перевірок у 13 наборах (hulpform-001 6/6, sitebouwer-001 15/15, 002 9/9, 003 13/13, 004 9/9, 005 7/7, 006 34/34, 007 7/7, 008 11/11, 009 78/78, 010 35/35, 011 47/47, 012 27/27)."
+    },
+    {
+      "opdracht": "npm run typecheck:server && npm run build",
+      "uitkomst": "Gate 1 PASS (код виходу 0): 0 помилок серверних типів TypeScript, усі 11 передзбіркових аудитів (kaart, meldingen-register, vlaggen-bestuur, plaatsing, kleur-contrast, klant-servergrens, l002-audit), Vite (4595 модулів), huis-maquette, tech-bundels-controle (30 технічних + 902 публічних, 0 витоків) і dist-server/ пройдені."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs migraties-terugdraaibaar-20261117.test.ts && node scripts/sitebouwer-vnext-traceability-check.mjs && node scripts/orch.mjs controleer",
+      "uitkomst": "Gate 1 PASS: migraties-terugdraaibaar 91/91 (вкл. 0384 і 0385, PG16 + FORCE RLS + LF), sitebouwer-vnext-traceability-check 9/9 (усі SB-VNEXT-01..45 TESTED), orch controleer exit 0."
+    },
+    {
+      "opdracht": "Headless Chromium (порт 4179) + Gate 2 Reviewer Shards 1 & 2",
+      "uitkomst": "PASS: перевірено /api/version, Studio (1280px + Brand), вузьке вікно 780px (<820px без position:fixed та без блокуючої модалки), HostEditorShell композитний <h2> + чистий скид, Vitrine 1280/768/390 (0 переповнення, вузький кроп 78x305), /post/{slug} 200 OK, 0 помилок консолі/HTTP; Gate 2 Shard 1 і Shard 2 PASS."
+    }
+  ],
+  "beperkingen": [
+    "У локальному Windows worktree відсутній запущений екземпляр PostgreSQL, тому SQL-міграції 0384 і 0385 перевірено статичним PG16/FORCE RLS аудитом і тестом migraties-terugdraaibaar (91/91), а логіку сховищ — через in-memory адаптери.",
+    "orchestratie/geinstalleerd.json зафіксовано на 20261214-095813 (b3425a88), тоді як живий /api/version повідомляє про випуск 20261214-135004 на базі коміту 3e439bef; остаточну звірку бази перед складанням пакета та встановлення виконує власник."
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "migrations/0384_sitebouwer_vnext_cms_blog_auto.sql",
+      "uk": "Адитивна PG16-сумісна міграція без руйнівних DDL: створює таблиці блогу, коментарів, автоматизацій і черги запусків із FORCE ROW LEVEL SECURITY та додає прапорець тестового режиму до форм v4.",
+      "nl": "Additieve PG16-compatibele migratie zonder destructieve DDL: maakt tabellen voor blog, reacties, automatiseringen en run-wachtrij met FORCE ROW LEVEL SECURITY en voegt testmodus toe aan formulieren v4."
+    },
+    {
+      "pad": "migrations/0385_sitebouwer_vnext_media_seo_analytics.sql",
+      "uk": "Адитивно розширює обмеження CHECK для таблиці медіафайлів (до 100 МБ і безпечні відео/аудіо/Lottie/PDF MIME-типи) та створює таблиці тек медіа, приватної аналітики без cookie й запитів DSAR під FORCE RLS.",
+      "nl": "Verruimt veilig de CHECK-beperkingen van sitebouwer_media (tot 100 MB en video/audio/Lottie/PDF) en maakt tabellen voor mediamappen, cookieloze statistieken en DSAR-verzoeken met FORCE RLS."
+    },
+    {
+      "pad": "migrations/rechten.sql",
+      "uk": "Надає ролям mijnruimte_system і mijnruimte_app узгоджені DML-права на нові таблиці app.sitebouwer_* із збереженням політик ізоляції рядків.",
+      "nl": "Verleent mijnruimte_system en mijnruimte_app de juiste DML-rechten op de nieuwe app.sitebouwer_*-tabellen met behoud van RLS-isolatie."
+    },
+    {
+      "pad": "backend/index.ts",
+      "uk": "Підключає маршрути блогу, автоматизацій, статистики/DSAR і портативного бандела всередині захищеної обгортки metSchrijfwacht та реєструє лише безпечні маршрути читання.",
+      "nl": "Koppelt routes voor blog, automatiseringen, statistieken/DSAR en bundels binnen metSchrijfwacht en registreert uitsluitend veilige leesroutes."
+    },
+    {
+      "pad": "server/start.ts",
+      "uk": "Маршрутизує публічні кінцеві точки вітрини (image-proxy, реакції блогу, події без cookie, WebMCP) під прапорцем sitebouwer-v1 як для /s/:slug, так і для власних доменів.",
+      "nl": "Routeert publieke vitrine-eindpunten (image-proxy, bloginteractie, cookieloze events, WebMCP) onder de vlag sitebouwer-v1 voor zowel /s/:slug als eigen domeinen."
+    },
+    {
+      "pad": "server/cron.ts",
+      "uk": "Експортує й запускає плановий обробник sitebouwerAutomatiseringCron під існуючим механізмом advisory lock для виконання відкладених кроків автоматизації.",
+      "nl": "Voert de geplande taak sitebouwerAutomatiseringCron uit onder het bestaande PostgreSQL advisory lock voor vertraagde automatiseringsstappen."
+    },
+    {
+      "pad": "cron.json",
+      "uk": "Додає щохвилинний розклад sitebouwer-automatisering для обробки відкладених вузлів DAG без блокування основного HTTP-процесу.",
+      "nl": "Voegt het minuutschema sitebouwer-automatisering toe voor vertraagde DAG-stappen zonder de HTTP-server te blokkeren."
+    },
+    {
+      "pad": "deploy/selfhosted/docker-compose.yml",
+      "uk": "Описує ізольований self-hosted стек (PostgreSQL 18, одноразова міграція, застосунок, Caddy 2 з TLS і опційний профіль Ollama з OLLAMA_ALLOW_LAN=1) без жодних секретів чи фіксованих доменів.",
+      "nl": "Beschrijft een geïsoleerde self-hosted stack (PostgreSQL 18, eenmalige migratie, app, Caddy 2 met TLS en optioneel Ollama-profiel met OLLAMA_ALLOW_LAN=1) zonder geheimen of vaste domeinen."
+    },
+    {
+      "pad": "deploy/selfhosted/systemd/mijn-ruimte.service",
+      "uk": "Загартований unit-файл для Ubuntu 24/26 із ProtectSystem=strict, обмеженими ReadWritePaths та RestrictSUIDSGID=no для сумісності openat2 у GNU tar 1.35.",
+      "nl": "Geharde systemd-unit voor Ubuntu 24/26 met ProtectSystem=strict, beperkte ReadWritePaths en RestrictSUIDSGID=no voor compatibiliteit met openat2 in GNU tar 1.35."
+    }
+  ]
+}

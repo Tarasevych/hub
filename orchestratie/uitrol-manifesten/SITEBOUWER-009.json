@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "versie": "20261214-191500",
+  "aangemaakt": "2026-12-14T19:15:00+01:00",
+  "herkomst": "git: feature/sitebouwer-009-20261214-155200 (основа 20261214-095813 @ 3e439bef0138485f141ec8ca64f2c4062830d75e)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич",
+      "rollen": ["auteur", "controle"]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Gemini 3.1 Pro",
+        "bron": "omgeving"
+      },
+      "rollen": ["ontwikkeling", "controle", "testen", "verpakken"]
+    }
+  ],
+  "functievlaggen": [
+    {
+      "sleutel": "sitebouwer-v1",
+      "migratie": "0370_sitebouwer_v1.sql"
+    }
+  ],
+  "beschrijving": {
+    "uk": {
+      "titel": "SITEBOUWER-009 · SiteBouwer vNext та HostEditorShell vNext: повне полотно, безлімітні CMS/Блог/Форми, Фотостудія, Aria AI та 1:1 Self-Hosted",
+      "samenvatting": "Комплексне оновлення конструктора сайтів SiteBouwer і живого редактора HostEditorShell під чинним прапорцем sitebouwer-v1: 3 реальні брейкпоінти (1280/768/390) з 1cqw-масштабуванням і <2 мс авто-стеком, глобальний Бренд (2+3+4 та 9 токенів із перевіркою й автовиправленням WCAG AA/AAA), 16 категорій елементів / 19 категорій розділів / 48 масок / 24 анімації, pure-JS Lottie і zero-dep карта OpenStreetMap, безлімітна CMS (13 типів) та Форми v4 з тестовим режимом Preview, вбудований Блог (із фіксом 200 OK для /post/{slug}), візуальний DAG автоматизацій і cron, Фотостудія Canvas + локальний image-proxy без sharp, SEO/GEO/llms.txt/WebMCP, аналітика без cookie + DSAR, безоплатний ШІ Aria (Ollama/BYOK/офлайн), експорт/імпорт .sitebouwer-bundel.zip і статичний ZIP без редакторського JS, виправлення композитного тексту в HostDomApplicator та 1:1 Self-Hosted стек (Docker Compose, Caddy 2, systemd).",
+      "wijzigingen": [
+        "Ядро полотна v2: 3 брейкпоінти (1280/768/390), 1cqw-контейнери, <2 мс детермінований авто-стек, мульти-виділення ласо, групування, 6-осьове вирівнювання, піксельні лінійки, перетягувані напрямні, 4×2 накладні сітки, ПКМ-контекстні меню, безрамковий RTE, атомарний 200-кроковий Undo/Redo та висувні панелі <820 пкс без блокуючих модалок.",
+        "Глобальна дизайн-система Бренд (2 основні + 3 відтінки + 4 акценти, 9 токенів типографіки, пресети кнопок ×4 стани ×6 акордеонів, WCAG AA/AAA авто-фікс), 16 категорій елементів і 19 категорій розділів із pure-JS Lottie, zero-dep OSM картою, 48 масками зображень та 24 анімаціями.",
+        "Безлімітні CMS (13 типів Blueprint) і Форми v4 (із безпечним тестовим режимом Preview без побічних ефектів CRM/Mail), вбудований Блог (RSS/Atom, коментарі, лайки, виправлення /post/{slug}), візуальний DAG автоматизацій зі щохвилинним cron, Фотостудія Canvas і локальний дисковий image-proxy, SEO/GEO/llms.txt/SKILL.md/WebMCP, аналітика без cookie, DSAR, Aria AI (Ollama/BYOK/офлайн), .sitebouwer-bundel.zip та статичний ZIP зі зовнішнім assets/site.js.",
+        "HostEditorShell vNext (композитні заголовки й кнопки в HostDomApplicator без втрати іконок <svg>, інспектор шару правок, ревізії, 5 слотів) і готовий стек deploy/selfhosted/ (PostgreSQL 18, Caddy 2, systemd з RestrictSUIDSGID=no, профіль Ollama з OLLAMA_ALLOW_LAN=1) плюс матриця TRACEABILITY-SB-VNEXT.md."
+      ],
+      "fixes": [
+        "Виправлено помилки 404/400 на підмаршрутах блогу /post/{slug} у режимі прев’ю та на опублікованих вітринах.",
+        "Усунено псування дочірніх <span>/<em>/<svg> при редагуванні тексту в HostDomApplicator завдяки окремому композитному обробнику з точним відновленням Text-вузлів.",
+        "Усунено переповнення вузьких контейнерів і наддовгих слів (78×305 пкс кроп, overflow-wrap: break-word) та прибрано блокуючу модалку редактора на вікнах <820 пкс.",
+        "Закрито зауваження Gate 1/2: локальний image-proxy без sharp із межами >=1x1, захист від __proto__ і SSRF, ізоляція VITRINE_CSP, експорт/імпорт автоматизацій і медіа в банделі та OLLAMA_ALLOW_LAN=1 у self-hosted стеку."
+      ],
+      "beperkingen": [
+        "У цьому Windows worktree міграції 0384 і 0385 перевірено статичним PG16/FORCE RLS аудитом і набором migraties-terugdraaibaar (91/91), а не проти запущеного локального сервера PostgreSQL.",
+        "Перед остаточним складанням архіву випуску необхідно звірити актуальний /api/version (20261214-135004) та базу встановлення; встановлення на сервер виконує виключно власник ключем доступу."
+      ],
+      "instructies": "Застосуйте випуск на сторінці «Адміністрування → Оновлення» ключем доступу (міграції 0384 та 0385 виконаються автоматично під FORCE RLS), а для автономного розгортання скористайтеся deploy/selfhosted/README.md."
+    },
+    "nl": {
+      "titel": "SITEBOUWER-009 · SiteBouwer vNext en HostEditorShell vNext: volledig canvas, onbeperkt CMS/Blog/Formulieren, Fotostudio, Aria AI en 1:1 Self-Hosted",
+      "samenvatting": "Volledige uitbreiding van SiteBouwer en HostEditorShell onder de bestaande vlag sitebouwer-v1: 3 echte breekpunten (1280/768/390) met 1cqw-schaling en <2 ms auto-stack, globaal Merk (2+3+4 en 9 typotokens met WCAG AA/AAA auto-fix), 16 elementcategorieën / 19 sectiecategorieën / 48 maskers / 24 animaties, pure-JS Lottie en zero-dep OpenStreetMap-kaart, onbeperkt CMS (13 types) en Formulieren v4 met Preview-testmodus, ingebouwde Blog (inclusief 200 OK op /post/{slug}), visuele automatiserings-DAG met cron, Canvas Fotostudio en lokale image-proxy zonder sharp, SEO/GEO/llms.txt/WebMCP, cookieloze statistieken en DSAR, kosteloze Aria-AI (Ollama/BYOK/offline), .sitebouwer-bundel.zip en statische ZIP zonder editor-JS, composiet-tekstherstel in HostDomApplicator en een 1:1 Self-Hosted stack (Docker Compose, Caddy 2, systemd).",
+      "wijzigingen": [
+        "Canvas-kern v2: 3 breekpunten (1280/768/390), 1cqw-containers, <2 ms deterministische auto-stack, lasso multi-selectie, groeperen, 6-assig uitlijnen, linialen, sleepbare hulplijnen, 4×2 rasters, rechtermuisklikmenu's, frameless RTE, atomaire 200-staps Undo/Redo en schuifpanelen <820 px zonder blokkerende pop-up.",
+        "Globaal ontwerpsysteem Merk (2 primaire + 3 tinten + 4 accenten, 9 typotokens, knoppresets ×4 staten ×6 accordeons, WCAG AA/AAA auto-fix), 16 elementcategorieën en 19 sectiecategorieën met pure-JS Lottie, zero-dep OSM-kaart, 48 beeldmaskers en 24 animaties.",
+        "Onbeperkt CMS (13 veldtypes) en Formulieren v4 (met veilige Preview-testmodus zonder CRM/Mail-bijeffecten), ingebouwde Blog (RSS/Atom, reacties, likes, /post/{slug}-herstel), visuele automatiserings-DAG met minuut-cron, Canvas Fotostudio en lokale schijf-image-proxy, SEO/GEO/llms.txt/SKILL.md/WebMCP, cookieloze statistieken, DSAR, Aria-AI (Ollama/BYOK/offline), .sitebouwer-bundel.zip en statische ZIP met extern assets/site.js.",
+        "HostEditorShell vNext (composiet-koppen en -knoppen in HostDomApplicator zonder verlies van <svg>-iconen, lageninspector voor aanpassingen, revisies, 5 slots) en volledige deploy/selfhosted/-stack (PostgreSQL 18, Caddy 2, systemd met RestrictSUIDSGID=no, Ollama-profiel met OLLAMA_ALLOW_LAN=1) plus TRACEABILITY-SB-VNEXT.md."
+      ],
+      "fixes": [
+        "404/400-fouten op blogsubroutes /post/{slug} in Preview en op gepubliceerde vitrines verholpen.",
+        "Beschadiging van onderliggende <span>/<em>/<svg>-elementen bij tekstbewerking in HostDomApplicator opgelost met een aparte composiet-handler en exact Text-node-herstel.",
+        "Overloop van smalle afbeeldingscontainers en extreem lange woorden (78×305 px crop, overflow-wrap: break-word) verholpen en de blokkerende <820px-modal verwijderd.",
+        "Gate 1/2-bevindingen afgedicht: lokale image-proxy zonder sharp met >=1x1 grenscontrole, bescherming tegen __proto__ en SSRF, strakke VITRINE_CSP, export/import van automatiseringen en media in de bundel en OLLAMA_ALLOW_LAN=1 in de self-hosted configuratie."
+      ],
+      "beperkingen": [
+        "In deze Windows-worktree zijn migraties 0384 en 0385 statisch getoetst op PG16/FORCE RLS en met migraties-terugdraaibaar (91/91), zonder draaiende lokale PostgreSQL-instantie.",
+        "Controleer vóór de definitieve pakketbouw /api/version (20261214-135004) en de actuele geïnstalleerde basis; alleen de eigenaar installeert met zijn passkey."
+      ],
+      "instructies": "Installeer deze uitgave via Beheer → Updates met uw eigenaarspasskey (migraties 0384 en 0385 draaien automatisch onder FORCE RLS) of gebruik deploy/selfhosted/README.md voor een zelfstandige installatie."
+    }
+  }
+}

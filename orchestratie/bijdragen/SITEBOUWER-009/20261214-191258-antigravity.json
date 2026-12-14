@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "id": "SITEBOUWER-009/20261214-191258-antigravity",
+  "taakId": "SITEBOUWER-009",
+  "tijd": "2026-12-14T19:12:58.418Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Повна платформа візуального конструювання та живого редагування сайтів SiteBouwer vNext і HostEditorShell vNext: 3 брейкпоінти (1280/768/390) із локальним авто-стеком <2мс, Бренд 2+3+4 і 9 токенів з WCAG AA/AAA, 16 категорій елементів / 19 категорій розділів / 48 масок / 24 анімації, безлімітні CMS (13 типів), вбудований Блог і Форми v4 з тестовим режимом Preview, візуальний DAG автоматизацій і cron, Фотостудія та локальний image-proxy, SEO/GEO/llms.txt/WebMCP/приватна аналітика/DSAR, безоплатний ШІ Aria (Ollama/BYOK/офлайн), .sitebouwer-bundel.zip, статичний ZIP без редакторського JS, виправлення композитного тексту в HostDomApplicator та 1:1 Self-Hosted Docker/Caddy/systemd."
+  },
+  "waarom": {
+    "uk": "Закриття 100% матриці аудиту Wix Harmony без жодних платних обмежень і залежностей із повним паритетом хмари та власного заліза."
+  },
+  "bouwtVoortOp": [
+    "SITEBOUWER-007/20261210-145258-antigravity"
+  ],
+  "tak": "feature/sitebouwer-009-20261214-155200",
+  "pr": null,
+  "commits": [
+    "be6eb96ff9790d20db1fec631eb48f00b8db68f6",
+    "400dc8ae100b32b2b0d556982f12fdc881aae514",
+    "7369ec2175eaf2ca623c9514b44085db63acd2a9",
+    "fbc1c0920b01491c26e1f8a45e425d04fc879cd9"
+  ],
+  "onderwerpen": [
+    "sitebouwer"
+  ]
+}
