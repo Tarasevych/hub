@@ -370,6 +370,7 @@ async function voerVerzendingUit(
           ...ctx,
           accountId: volledig.accountId,
           threadId: volledig.threadId,
+          ...(volledig.replyToMessageId ? { replyToMessageId: volledig.replyToMessageId } : {}),
           plainText: volledig.plainText || '',
           html: volledig.html || '',
           attachments: volledig.attachments || [],

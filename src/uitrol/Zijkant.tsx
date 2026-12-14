@@ -30,28 +30,55 @@ export default function Zijkant({ actiefTab = true, lang, context, data, kanPass
   // UITROL-003 / UITROL-005 (Б1): /api/version підвантажується за потребою і перечитується при зміні data.stand.versie після оновлення.
   const [versieGevraagd, setVersieGevraagd] = useState(false);
   const laatstGevraagdVoorVersie = useRef('');
+  const versieCacheRef = useRef<Map<string, Versie>>(new Map());
+  const versieInFlightRef = useRef<Promise<Versie | null> | null>(null);
+  const diagInFlightRef = useRef(false);
   useEffect(() => {
     const standV = data.stand?.versie || '';
+    const sleutel = standV || '__init__';
     if (versie?.versie && standV && versie.versie !== standV) setVersie(null);
     if (!moetZijkantVersieHerladen(versieGevraagd, standV, versie?.versie, laatstGevraagdVoorVersie.current)) return;
-    laatstGevraagdVoorVersie.current = standV || '__init__';
-    void api.get('/api/version').then((r) => setVersie(r.data as Versie)).catch(() => {
+    const gecacht = versieCacheRef.current.get(sleutel);
+    if (gecacht) {
+      laatstGevraagdVoorVersie.current = sleutel;
+      setVersie(gecacht);
+      return;
+    }
+    laatstGevraagdVoorVersie.current = sleutel;
+    if (versieInFlightRef.current) return;
+    let actiefEffect = true;
+    const req = api.get('/api/version').then((r) => {
+      const v = r.data as Versie;
+      if (v) versieCacheRef.current.set(v.versie || sleutel, v);
+      if (actiefEffect) setVersie(v);
+      return v;
+    }).catch(() => {
       laatstGevraagdVoorVersie.current = '';
+      return null;
+    }).finally(() => {
+      if (versieInFlightRef.current === req) versieInFlightRef.current = null;
     });
+    versieInFlightRef.current = req;
+    return () => { actiefEffect = false; };
   }, [versieGevraagd, data.stand?.versie, versie?.versie]);
   useEffect(() => {
     if (!actiefTab) return undefined;
     let weg = false;
-    const haal = (ookVerborgen = false) => {
-      if (!ookVerborgen && document.hidden) return;
-      void api.post('/api/owner/uitrol/diagnose', context).then((r) => { if (!weg) setDiag(r.data as DiagnoseAntwoord); }).catch(() => {
+    const haal = () => {
+      if (document.visibilityState !== 'visible' || diagInFlightRef.current) return;
+      diagInFlightRef.current = true;
+      void api.post('/api/owner/uitrol/diagnose', context).then((r) => {
+        if (!weg) setDiag(r.data as DiagnoseAntwoord);
+      }).catch(() => {
         if (!weg) setDiag((prev) => prev ?? ({ root: null } as unknown as DiagnoseAntwoord));
+      }).finally(() => {
+        diagInFlightRef.current = false;
       });
     };
-    const bijZichtbaar = () => { if (!document.hidden) haal(true); };
-    haal(true);
+    const bijZichtbaar = () => { if (document.visibilityState === 'visible') haal(); };
+    haal();
     document.addEventListener('visibilitychange', bijZichtbaar);
-    const t = window.setInterval(() => haal(false), 60000);
+    const t = window.setInterval(haal, 60_000);
     return () => { weg = true; document.removeEventListener('visibilitychange', bijZichtbaar); window.clearInterval(t); };
   }, [context, actiefTab]);
   const root = diag?.root;

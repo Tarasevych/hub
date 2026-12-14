@@ -278,6 +278,14 @@
       "model": "Gemini 4 Carbon High (Google Antigravity)",
       "datum": "2026-11-27",
       "uk": "Пункт 12 готовності сайту та мовне очищення: відкладено монтування MeldingenPortaal на закритій панелі без активної пігулки, обмежено виклик useLeverRegels лише увійшлим обліковим записом з передаванням meldingLichaam() (усунено марні 401-запити без сеансу) і виконано заміну слова «акаунт» на «обліковий запис» у текстах сповіщень."
+    },
+    {
+      "taakId": "AUDIT-006",
+      "tak": "fix/audit-006-20261214-123452",
+      "agent": "antigravity",
+      "model": "Orchestrator (Carbon)",
+      "datum": "2026-12-14",
+      "uk": "Аудит та виправлення нескінченного спаму сповіщень (+99), кліпінгу бейджів, зависання UI та синхронізації /updates і глобального дзвіночка: 1) придушено шумні діагностичні події owner.github.ai.sync_context та owner.tech.ruimte.weergave у SITE_RUIS/RUIS_PATROON; 2) додано ідепотентність POST /api/owner/privacy/toestemming і локальний кеш ToestemmingBand, а також групове оновлення /api/owner/notifications/read із чанкуванням <= 500; 3) стабілізовано поріг LevendeAchtergrond (>= 5 повільних кадрів + 24-год придушення у localStorage); 4) впроваджено віконне завантаження <= 25 карток із кнопкою «Показати ще» в MeldingenPortaal, пагінацію > 200 записів та POST /api/owner/uitrol/meldingen/gelezen у backend/uitrol-goedkeuring.ts із подією mijn-ruimte:meldingen-ververs; 5) прибрано кліпінг бейджів «99+» на дзвіночку й у гнізді (.canoniek-meldingen-knop / plaatsing.css) та забезпечено швидке (< 100 мс на 200 подій) злиття ланцюжків першопричин."
     }
   ],
   "mogelijkheden": [
@@ -472,6 +480,12 @@
       "uk": "Повна інтеграція вікна розшифрування даних (kluis-poort.tsx) з усіма трьома контурами сповіщень (Пульт уваги MeldingenPortaal / MeldingVeegKaart без підміни на «Це не я», дзвіночок технічної смуги TechMeldingen та компактна/класична панелі CanoniekMeldingencentrum): при натисканні повного згортання (✕) вікно й капсула повністю прибираються з екрана, а в панелі сповіщень поточного простору (prive / technisch) зберігається активне сповіщення з кнопками «Розшифрувати» та «Налаштування ⚙» для миттєвого розгортання",
       "sinds": "SLEUTEL-001",
       "staat": "actief"
+    },
+    {
+      "id": "meldingen-anti-spam-99plus-venster-en-batch-gelezen",
+      "uk": "Захист від спаму сповіщень (+99), віконне завантаження та групове позначення прочитаним: фільтрація діагностичного шуму owner.github.ai.sync_context і owner.tech.ruimte.weergave у SITE_RUIS/RUIS_PATROON, ідемпотентна згода аналітики, групове позначення прочитаним (/api/owner/notifications/read та /api/owner/uitrol/meldingen/gelezen із синхронізацією mijn-ruimte:meldingen-ververs), віконне відображення <= 25 карток із «Показати ще», захист бейджів «99+» від кліпінгу та швидке злиття першопричин (< 100 мс)",
+      "sinds": "AUDIT-006",
+      "staat": "actief"
     }
   ],
   "opmerkingenEigenaar": [
@@ -526,5 +540,5 @@
       "uk": "Перевірити роботу оновленого Пульта уваги та інтеграції розшифрування зі сповіщеннями (SLEUTEL-001) на живому сервері після встановлення пакунка власником."
     }
   ],
-  "bijgewerkt": "2026-12-02"
+  "bijgewerkt": "2026-12-14"
 }

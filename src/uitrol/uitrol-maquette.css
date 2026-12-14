@@ -1598,6 +1598,17 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .ut-root .ut-drop
   box-shadow: none;
 }
 
+html.palet-maquette .ut-root .ut-knop:active:not(:disabled),
+html.palet-maquette .ut-root .uitrol-meester-cta:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+html.palet-maquette .ut-root .ut-knop:disabled,
+html.palet-maquette .ut-root .uitrol-meester-cta:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    8. АДАПТИВНІ ТА МОБІЛЬНІ ШАРИ — СУВОРО НАПРИКІНЦІ ФАЙЛА
    ═══════════════════════════════════════════════════════════════════════════ */

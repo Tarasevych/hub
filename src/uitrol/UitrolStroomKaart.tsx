@@ -57,10 +57,17 @@ export default function UitrolStroomKaart({ lang, context, versie, compact = fal
 
   useEffect(() => {
     if (!lopend) return undefined;
+    const bijZichtbaar = () => {
+      if (document.visibilityState === 'visible') void haalStand();
+    };
+    document.addEventListener('visibilitychange', bijZichtbaar);
     const t = window.setInterval(() => {
-      if (!document.hidden) void haalStand();
-    }, 10_000);
-    return () => window.clearInterval(t);
+      if (document.visibilityState === 'visible') void haalStand();
+    }, 15_000);
+    return () => {
+      document.removeEventListener('visibilitychange', bijZichtbaar);
+      window.clearInterval(t);
+    };
   }, [lopend, haalStand]);
 
   if (!stand && !fout) {

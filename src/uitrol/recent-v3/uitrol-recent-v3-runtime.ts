@@ -68,6 +68,21 @@ export function mountUitrolRecentV3Runtime(
   bridge: UitrolRecentV3Bridge,
 ): UitrolRecentV3Handle {
   const _cleanups: Array<() => void> = [];
+  const _activeTimeouts = new Set<number>();
+  const _objectUrls = new Set<string>();
+  const _escalatedCommentRoles = new Map<string, string>();
+  let _destroyed = false;
+  let _renderRafId: number | null = null;
+  const _trackObjectUrl = (u: string): string => {
+    if (u && u.startsWith('blob:')) _objectUrls.add(u);
+    return u;
+  };
+  const _revokeObjectUrl = (u?: string | null): void => {
+    if (!u || !String(u).startsWith('blob:')) return;
+    const s = String(u);
+    _objectUrls.delete(s);
+    try { URL.revokeObjectURL(s); } catch (_e) {}
+  };
   const _findEl = (id: string): HTMLElement | null => {
     if (host.id === id) return host;
     return (
@@ -97,6 +112,24 @@ export function mountUitrolRecentV3Runtime(
     const id = window.setInterval(handler, timeout);
     _cleanups.push(() => window.clearInterval(id));
     return id;
+  };
+  const _setTimeout = (handler: () => void, timeout?: number) => {
+    const id = window.setTimeout(() => {
+      _activeTimeouts.delete(id);
+      if (!_destroyed) handler();
+    }, timeout);
+    _activeTimeouts.add(id);
+    return id;
+  };
+  const scheduleRender = () => {
+    if (_destroyed || _renderRafId !== null) return;
+    const rafFn = typeof window.requestAnimationFrame === 'function'
+      ? window.requestAnimationFrame.bind(window)
+      : (cb: FrameRequestCallback) => window.setTimeout(cb, 16);
+    _renderRafId = rafFn(() => {
+      _renderRafId = null;
+      if (!_destroyed && typeof render === 'function') render();
+    });
   };
 
       const SITE_LANG_STORAGE_KEY = 'ut_proto_site_lang_v1';
@@ -2048,7 +2081,8 @@ export function mountUitrolRecentV3Runtime(
       let items = createInitialItems();
       let earliestItems = createEarliestArchivedItems();
       let visibleRowLimit = loadSavedVisibleRowLimit();
-      let showEarliestHistory = visibleRowLimit >= (items.length + earliestItems.length);
+      let userToggledEarliestHistory = false;
+      let showEarliestHistory = !bridge.isRealHubMode && items.length > 0 && visibleRowLimit >= (items.length + earliestItems.length);
       let currentPage = 1;
       function getPaginationState(fullLen) {
         const total = Math.max(0, Number(fullLen) || 0);
@@ -2617,9 +2651,10 @@ export function mountUitrolRecentV3Runtime(
           for (const c of list) {
             const st = evaluateCommentSlaStatus(rel, c, list);
             if (st && st.overdue) {
-              const prevRole = c._lastEscalatedRole || '';
+              const prevRole = c._lastEscalatedRole || _escalatedCommentRoles.get(c.id) || '';
               if (prevRole !== st.targetRole) {
                 c._lastEscalatedRole = st.targetRole;
+                _escalatedCommentRoles.set(c.id, st.targetRole);
                 const a = accountById(c.actorId);
                 pushSiteNotification({
                   id: 'sn-sla-' + rel.id + '-' + c.id + '-' + st.targetRole,
@@ -2839,18 +2874,23 @@ export function mountUitrolRecentV3Runtime(
               commentDraftText.set(pkt.itemId, pkt.draftText);
             }
           }
-          if (typeof render === 'function') render();
-          setTimeout(() => {
+          if (typeof render === 'function') scheduleRender();
+          _setTimeout(() => {
             const cur = ephemeralTypingMap.get(pkt.tabId + ':' + pkt.itemId);
             if (cur && Date.now() - cur.ts >= 3200) {
               ephemeralTypingMap.delete(pkt.tabId + ':' + pkt.itemId);
-              if (typeof render === 'function') render();
+              if (typeof render === 'function') scheduleRender();
             }
           }, 3450);
         }
       }
       if (chatBroadcastChannel) {
-        chatBroadcastChannel.addEventListener('message', (ev) => handleIncomingCrossTabPacket(ev.data));
+        const onBcMsg = (ev: MessageEvent) => handleIncomingCrossTabPacket(ev.data);
+        chatBroadcastChannel.addEventListener('message', onBcMsg);
+        _cleanups.push(() => {
+          try { chatBroadcastChannel.removeEventListener('message', onBcMsg); } catch (_e) {}
+          try { chatBroadcastChannel.close(); } catch (_e) {}
+        });
       }
       _winOn('storage', (ev) => {
         if (ev.key === 'mr_uitrol_typing_pkt_v1' && ev.newValue) {
@@ -2954,7 +2994,7 @@ export function mountUitrolRecentV3Runtime(
         const body = siteLang === 'nl' ? notif.bodyNl : notif.bodyUk;
         tEl.innerHTML = '<div class="flex items-center justify-between gap-2">'
           + '<span class="inline-flex items-center gap-1.5 font-bold text-[var(--foreground)]"><span class="px-1.5 py-[0.5px] rounded bg-[color-mix(in_srgb,var(--primary)_14%,transparent)] text-[var(--primary)] text-xs">📦 ' + esc(uiText('Оновлення', 'Updates')) + '</span><span>' + esc(title) + '</span></span>'
-          + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-toast-dismiss="true" aria-label="' + escAttr(uiText('Закрити сповіщення', 'Melding sluiten')) + '">✕</button>'
+          + '<button type="button" class="ut-p-act" data-toast-dismiss="true" aria-label="' + escAttr(uiText('Закрити сповіщення', 'Melding sluiten')) + '">✕</button>'
           + '</div>'
           + '<div class="text-[var(--muted-foreground)] leading-snug">' + esc(body) + '</div>'
           + '<div class="flex items-center justify-end gap-2 pt-0.5">'
@@ -3077,7 +3117,7 @@ export function mountUitrolRecentV3Runtime(
           + '<span class="text-sm font-bold">' + esc(uiText('Центр сповіщень сайту', 'Meldingencentrum van de site')) + '</span>'
           + '<div class="inline-flex items-center gap-1.5">'
           + '<button type="button" class="text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer" data-snotif-op="read-all">' + esc(uiText('Прочитати всі', 'Alles gelezen')) + '</button>'
-          + '<button type="button" class="ut-p-act" style="width:24px;height:24px" data-snotif-op="close" aria-label="' + escAttr(uiText('Закрити центр сповіщень', 'Meldingencentrum sluiten')) + '">✕</button>'
+          + '<button type="button" class="ut-p-act" data-snotif-op="close" aria-label="' + escAttr(uiText('Закрити центр сповіщень', 'Meldingencentrum sluiten')) + '">✕</button>'
           + '</div></div>';
         h += '<div class="flex flex-wrap gap-1">'
           + tabs.map((t) => '<button type="button" data-snotif-filter="' + t.id + '" class="px-2.5 py-1 rounded-full text-xs font-semibold cursor-pointer ' + (f === t.id ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]') + '">' + esc(uiText(t.uk, t.nl)) + '</button>').join('')
@@ -3261,7 +3301,7 @@ export function mountUitrolRecentV3Runtime(
         ];
         let h = '<div class="flex items-center justify-between gap-2">'
           + '<span class="text-sm font-bold">' + esc(uiText('Клавіатурні скорочення адміністратора', 'Sneltoetsen voor beheerders')) + '</span>'
-          + '<button type="button" class="ut-p-act" style="width:24px;height:24px" data-shelp-close="true" aria-label="' + escAttr(uiText('Закрити довідку', 'Hulp sluiten')) + '">✕</button>'
+          + '<button type="button" class="ut-p-act" data-shelp-close="true" aria-label="' + escAttr(uiText('Закрити довідку', 'Hulp sluiten')) + '">✕</button>'
           + '</div>'
           + '<p class="text-xs text-[var(--muted-foreground)] m-0">' + esc(uiText('Працюють, коли курсор не перебуває в полі введення тексту, без конфліктів зі скороченнями браузера.', 'Actief wanneer de cursor niet in een tekstveld staat, zonder conflict met browsersneltoetsen.')) + '</p>'
           + '<div class="space-y-1.5">'
@@ -7233,7 +7273,7 @@ export function mountUitrolRecentV3Runtime(
         let objUrl = '';
         try {
           if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && fileObj instanceof Blob) {
-            objUrl = URL.createObjectURL(fileObj);
+            objUrl = _trackObjectUrl(URL.createObjectURL(fileObj));
           }
         } catch (err) {
           objUrl = '';
@@ -7950,7 +7990,7 @@ export function mountUitrolRecentV3Runtime(
           const blob = new Blob([rawU8], { type: itemAtt.mime || 'application/octet-stream' });
           itemAtt.file = blob;
           if (!itemAtt.url) {
-            try { itemAtt.url = URL.createObjectURL(blob); } catch (_e) {}
+            try { itemAtt.url = _trackObjectUrl(URL.createObjectURL(blob)); } catch (_e) {}
           }
           const ext = String(itemAtt.ext || '').toLowerCase();
           const isTxt = itemAtt.kindLabel === 'Лог / код'
@@ -9555,7 +9595,7 @@ export function mountUitrolRecentV3Runtime(
               v.setInt16(44 + i * 2, Math.round(sample * 32767), true);
             }
           }
-          const blobUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+          const blobUrl = _trackObjectUrl(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
           _demoWavUrlCache.set(mode, blobUrl);
           return blobUrl;
         } catch (_e) {
@@ -9923,7 +9963,7 @@ export function mountUitrolRecentV3Runtime(
           : (att.previewSummary || ('Файл: ' + att.name + '\nТип: ' + att.kindLabel + '\nРозмір: ' + att.sizeLabel + '\nПідготовлено у Mijn Ruimte.'));
         try {
           const blob = new Blob([fallbackBody], { type: att.mime || 'text/plain;charset=utf-8' });
-          return URL.createObjectURL(blob);
+          return _trackObjectUrl(URL.createObjectURL(blob));
         } catch (_e) {
           return 'data:text/plain;charset=utf-8,' + encodeURIComponent(fallbackBody);
         }
@@ -10107,9 +10147,9 @@ export function mountUitrolRecentV3Runtime(
           sheetEl.innerHTML = headerHtml + innerPreview;
         }
         try {
-          if (sess.printDocUrl) URL.revokeObjectURL(sess.printDocUrl);
+          if (sess.printDocUrl) _revokeObjectUrl(sess.printDocUrl);
           const blob = new Blob([fullDoc], { type: 'text/html;charset=utf-8' });
-          sess.printDocUrl = URL.createObjectURL(blob);
+          sess.printDocUrl = _trackObjectUrl(URL.createObjectURL(blob));
           sess.printFallbackShown = true;
         } catch (_e) {
           sess.printDocUrl = '';
@@ -11755,6 +11795,10 @@ export function mountUitrolRecentV3Runtime(
         if (attPreviewSession && !attPreviewSession.streamError && (isVideoAttachment(attPreviewSession.att) || isAudioAttachment(attPreviewSession.att))) {
           saveSmartMediaCache(attPreviewSession);
         }
+        if (attPreviewSession && attPreviewSession.printDocUrl) {
+          _revokeObjectUrl(attPreviewSession.printDocUrl);
+          attPreviewSession.printDocUrl = '';
+        }
         stopMediaPreviewTimer();
         attPreviewSession = null;
         if (!attPreviewBackdropEl) return;
@@ -11975,7 +12019,7 @@ export function mountUitrolRecentV3Runtime(
         const imgTf = (att._imgTransform && typeof att._imgTransform === 'object') ? att._imgTransform : { rotateDeg: 0, flipX: false, cropPreset: 'free' };
         let innerPreviewHtml = '';
         if (isImgMode) {
-          const rot = Number(imgTf.rotateDeg || 0) % 360;
+          const rot = ((Number(imgTf.rotateDeg || 0) % 360) + 360) % 360;
           const sxTf = imgTf.flipX ? -1 : 1;
           const cropPreset = String(imgTf.cropPreset || 'free');
           const cropAspect = cropPreset === '1:1' ? '1 / 1' : cropPreset === '16:9' ? '16 / 9' : cropPreset === '4:3' ? '4 / 3' : '';
@@ -11984,8 +12028,8 @@ export function mountUitrolRecentV3Runtime(
           const imgClass = cropAspect
             ? 'block w-full h-full object-cover select-none pointer-events-none'
             : 'block max-w-full max-h-[54dvh] rounded-lg object-contain select-none pointer-events-none';
-          const imgStyle = cropAspect ? '' : 'min-width:min(280px,100%);height:auto';
-          innerPreviewHtml = '<div class="ut-ann-img-wrap" data-ann-img-wrap="true"' + (wrapStyle ? (' style="' + wrapStyle + '"') : '') + '>'
+          const imgStyle = cropAspect ? '' : 'height:auto';
+          innerPreviewHtml = '<div class="ut-ann-img-wrap" data-ann-img-wrap="true" data-rot="' + rot + '"' + (wrapStyle ? (' style="' + wrapStyle + '"') : '') + '>'
             + '<img src="' + escAttr(att.url) + '" alt="' + escAttr(att.name) + '" class="' + imgClass + '" style="' + imgStyle + '" draggable="false">'
             + '</div>';
         } else if (extLower === 'pdf' && att.url && !/^https?:\/\//i.test(att.url)) {
@@ -12297,13 +12341,13 @@ export function mountUitrolRecentV3Runtime(
                   + '<span class="text-xs text-[var(--muted-foreground)] ut-p-mono">' + esc(trDyn(an.when || '')) + '</span>'
                   + '</div>'
                   + '<div class="inline-flex items-center gap-1 shrink-0">'
-                  + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-ann-send-chat-id="' + escAttr(an.id) + '" data-tone="blue" aria-label="' + escAttr(uiText('Залишити коментар у чаті за цією міткою', 'Opmerking in chat plaatsen bij deze markering')) + '"'
+                  + '<button type="button" class="ut-p-act" data-ann-send-chat-id="' + escAttr(an.id) + '" data-tone="blue" aria-label="' + escAttr(uiText('Залишити коментар у чаті за цією міткою', 'Opmerking in chat plaatsen bij deze markering')) + '"'
                   + tipAttrs({ title: uiText('💬 Обговорити в чаті', '💬 Bespreken in chat'), meta: uiText('Вставить посилання на цю мітку й текст у поле коментаря випуску', 'Voegt verwijzing naar deze markering in het reactieveld in'), align: 'right', tone: 'blue' })
                   + '>' + ICONS.chatBubble + '</button>'
-                  + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-ann-edit-id="' + escAttr(an.id) + '" data-tone="blue" aria-label="' + escAttr(uiText('Редагувати мітку або змінити позицію', 'Markering bewerken of verplaatsen')) + '"'
+                  + '<button type="button" class="ut-p-act" data-ann-edit-id="' + escAttr(an.id) + '" data-tone="blue" aria-label="' + escAttr(uiText('Редагувати мітку або змінити позицію', 'Markering bewerken of verplaatsen')) + '"'
                   + tipAttrs({ title: uiText('✏️ Редагувати мітку', '✏️ Markering bewerken'), meta: uiText('Одразу відкриє форму редагування й рамку на полотні', 'Opent bewerkingsformulier en kader op canvas'), align: 'right', tone: 'blue' })
                   + '>' + ICONS.editPencil + '</button>'
-                  + '<button type="button" class="ut-p-act ut-dl-btn" style="width:22px;height:22px" data-media-hold="delete-ann" data-ann-id="' + escAttr(an.id) + '" data-tone="err" aria-label="' + escAttr(uiText('Видалити мітку полотна (утримувати 1.2 с)', 'Canvasmarkering verwijderen (1,2 s ingedrukt houden)')) + '"'
+                  + '<button type="button" class="ut-p-act ut-dl-btn" data-media-hold="delete-ann" data-ann-id="' + escAttr(an.id) + '" data-tone="err" aria-label="' + escAttr(uiText('Видалити мітку полотна (утримувати 1.2 с)', 'Canvasmarkering verwijderen (1,2 s ingedrukt houden)')) + '"'
                   + tipAttrs({ title: uiText('🗑 Видалити мітку (', '🗑 Markering verwijderen (') + actorDisplayShort(ac) + ')', meta: uiText('Натисніть і утримуйте 1.2 с', 'Houd 1,2 s ingedrukt'), align: 'right', tone: 'err', kind: 'hold' })
                   + '>' + circularRingSvg(0, '#dc2626', 1.8, '100', 'none', 'data-media-hold-ring="ann:' + escAttr(an.id) + '"') + ICONS.trash + '</button>'
                   + '</div>'
@@ -12464,7 +12508,7 @@ export function mountUitrolRecentV3Runtime(
                 : (isDeviceFullHit ? ('<span>💾 ' + esc(uiText('Пристрій · 0 KB', 'Apparaat · 0 KB')) + '</span>') : ('<span>✓ 💾 ' + esc(uiText('Збережено', 'Opgeslagen')) + '</span>'))))
             + '</span>'
             + ((isDeviceSaved || bufTotalPct > 0 || sess.cacheOrigin !== 'server')
-              ? ('<button type="button" class="ut-p-act ut-dl-btn" style="width:22px;height:22px" data-media-hold="clear-media-cache" data-tone="err" aria-label="' + escAttr(uiText('Очистити завантаження на пристрої (утримувати 1.2 с)', 'Apparaatcache wissen (1,2 s ingedrukt houden)')) + '"'
+              ? ('<button type="button" class="ut-p-act ut-dl-btn" data-media-hold="clear-media-cache" data-tone="err" aria-label="' + escAttr(uiText('Очистити завантаження на пристрої (утримувати 1.2 с)', 'Apparaatcache wissen (1,2 s ingedrukt houden)')) + '"'
                 + tipAttrs({ title: uiText('🧹 Очистити завантажений файл з пристрою', '🧹 Geladen bestand van apparaat wissen'), meta: uiText('Утримуйте 1.2 с — зітре кеш і почне завантаження заново з 0%', 'Houd 1,2 s ingedrukt — wist cache en herlaadt vanaf 0%'), align: 'center', tone: 'err', kind: 'hold' })
                 + '>' + circularRingSvg(0, '#dc2626', 1.8, '100', 'none', 'data-media-hold-ring="clear-cache"') + ICONS.trash + '</button>')
               : '')
@@ -12663,10 +12707,10 @@ export function mountUitrolRecentV3Runtime(
                 + '</div>'
                 + '<div class="inline-flex items-center gap-1 shrink-0">'
                 + '<button type="button" class="px-1.5 py-0.5 rounded-md border border-[color:color-mix(in_srgb,var(--primary)_35%,transparent)] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] text-xs font-semibold cursor-pointer" data-tc-insert-chat="' + escAttr(tc.id) + '" title="' + escAttr(uiText('Вставити цю мітку в чат', 'Dit tijdstempel invoegen in chat')) + '">💬 ' + esc(uiText('В чат', 'In chat')) + '</button>'
-                + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-tc-edit-id="' + escAttr(tc.id) + '" data-tone="blue" aria-label="' + escAttr(uiText('Редагувати мітку або пересунути час', 'Tijdstempel bewerken of verplaatsen')) + '"'
+                + '<button type="button" class="ut-p-act" data-tc-edit-id="' + escAttr(tc.id) + '" data-tone="blue" aria-label="' + escAttr(uiText('Редагувати мітку або пересунути час', 'Tijdstempel bewerken of verplaatsen')) + '"'
                 + tipAttrs({ title: uiText('✏️ Редагувати або перенести час мітки', '✏️ Tijdstempel bewerken of verplaatsen'), meta: esc(actorDisplayShort(tcActor)) + ' · ' + formatSecondsTimecode(segStart), align: 'right', tone: 'blue' })
                 + '>' + ICONS.editPencil + '</button>'
-                + '<button type="button" class="ut-p-act ut-dl-btn" style="width:22px;height:22px" data-media-hold="delete-tc" data-tc-id="' + escAttr(tc.id) + '" data-tone="err" aria-label="' + escAttr(uiText('Видалити мітку ', 'Tijdstempel verwijderen ') + actorDisplayShort(tcActor) + uiText(' (утримувати 1.2 с)', ' (1,2 s ingedrukt houden)')) + '"'
+                + '<button type="button" class="ut-p-act ut-dl-btn" data-media-hold="delete-tc" data-tc-id="' + escAttr(tc.id) + '" data-tone="err" aria-label="' + escAttr(uiText('Видалити мітку ', 'Tijdstempel verwijderen ') + actorDisplayShort(tcActor) + uiText(' (утримувати 1.2 с)', ' (1,2 s ingedrukt houden)')) + '"'
                 + tipAttrs({ title: uiText('🗑 Видалити мітку (', '🗑 Tijdstempel verwijderen (') + esc(actorDisplayShort(tcActor)) + ')', meta: uiText('Натисніть і утримуйте 1.2 с', 'Houd 1,2 s ingedrukt'), align: 'right', tone: 'err', kind: 'hold' })
                 + '>' + circularRingSvg(0, '#dc2626', 1.8, '100', 'none', 'data-media-hold-ring="tc:' + escAttr(tc.id) + '"') + ICONS.trash + '</button>'
                 + '</div></div>';
@@ -13279,7 +13323,7 @@ export function mountUitrolRecentV3Runtime(
         const cid = (opts && opts.cid) || '';
         let h = '<div class="ut-link-preview">';
         if (isDraft) {
-          h += '<button type="button" class="ut-p-act absolute top-1.5 right-1.5 z-10" style="width:20px;height:20px" data-action="dismiss-draft-link-preview" data-id="' + escAttr(itemId) + '" data-url="' + escAttr(meta.url) + '" title="' + escAttr(uiText('Прибрати картку посилання', 'Koppelingskaart verbergen')) + '">' + ICONS.closeX + '</button>';
+          h += '<button type="button" class="ut-p-act absolute top-1.5 right-1.5 z-10" data-action="dismiss-draft-link-preview" data-id="' + escAttr(itemId) + '" data-url="' + escAttr(meta.url) + '" title="' + escAttr(uiText('Прибрати картку посилання', 'Koppelingskaart verbergen')) + '">' + ICONS.closeX + '</button>';
         }
         h += '<div class="ut-link-preview-site">' + esc(meta.site) + '</div>';
         h += '<a href="' + escAttr(meta.url) + '" target="_blank" rel="noopener noreferrer" class="ut-link-preview-title">' + esc(trDyn(meta.title)) + '</a>';
@@ -15346,7 +15390,7 @@ export function mountUitrolRecentV3Runtime(
             + '<div class="text-xs font-bold flex items-center gap-1.5 truncate"><span>' + esc(trDyn(title || uiText('Учасники', 'Deelnemers'))) + '</span><span class="ut-p-badge-muted px-1.5 py-[0.5px] rounded-full text-xs tabular-nums">' + listRows.length + '</span></div>'
             + (subtitle ? ('<div class="text-xs text-[var(--muted-foreground)] truncate">' + esc(trDyn(subtitle)) + '</div>') : '')
             + '</div></div>'
-            + '<button type="button" class="ut-p-act shrink-0" style="width:20px;height:20px" data-react-who-close="true" aria-label="' + escAttr(uiText('Закрити список (Esc)', 'Lijst sluiten (Esc)')) + '">' + ICONS.closeX + '</button>'
+            + '<button type="button" class="ut-p-act shrink-0" data-react-who-close="true" aria-label="' + escAttr(uiText('Закрити список (Esc)', 'Lijst sluiten (Esc)')) + '">' + ICONS.closeX + '</button>'
             + '</div>';
           html += '<div class="ut-react-who-list" data-react-who-scroll="true">';
           for (const entry of listRows) {
@@ -15398,7 +15442,7 @@ export function mountUitrolRecentV3Runtime(
           + '</div></div>'
           + '<div class="inline-flex items-center gap-1.5 shrink-0">'
           + '<button type="button" class="px-2 py-0.5 rounded-full border text-xs font-semibold cursor-pointer ' + (isMine ? 'border-[color:color-mix(in_srgb,var(--primary)_55%,transparent)] bg-[color-mix(in_srgb,var(--primary)_14%,transparent)] text-[var(--primary)]' : 'border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]') + '" data-react-who-toggle="true">' + esc(isMine ? uiText('✓ Ви підтримали', '✓ Gereageerd') : uiText('+ Підтримати', '+ Meedoen')) + '</button>'
-          + '<button type="button" class="ut-p-act shrink-0" style="width:20px;height:20px" data-react-who-close="true" aria-label="' + escAttr(uiText('Закрити список реакцій', 'Reactielijst sluiten')) + '">' + ICONS.closeX + '</button>'
+          + '<button type="button" class="ut-p-act shrink-0" data-react-who-close="true" aria-label="' + escAttr(uiText('Закрити список реакцій', 'Reactielijst sluiten')) + '">' + ICONS.closeX + '</button>'
           + '</div></div>';
 
         html += '<div class="ut-react-who-list" data-react-who-scroll="true">';
@@ -15864,7 +15908,7 @@ export function mountUitrolRecentV3Runtime(
           + '<span class="text-[var(--primary)] shrink-0">' + ICONS.queueClock + '</span>'
           + '<span class="text-xs font-bold truncate">' + esc(uiText('Відкласти надсилання', 'Verzending plannen')) + '</span>'
           + '</div>'
-          + '<button type="button" class="ut-p-act shrink-0" style="width:20px;height:20px" data-sched-close="true" aria-label="' + escAttr(uiText('Закрити (Esc)', 'Sluiten (Esc)')) + '">' + ICONS.closeX + '</button>'
+          + '<button type="button" class="ut-p-act shrink-0" data-sched-close="true" aria-label="' + escAttr(uiText('Закрити (Esc)', 'Sluiten (Esc)')) + '">' + ICONS.closeX + '</button>'
           + '</div>';
 
         html += '<div class="flex flex-wrap gap-1">';
@@ -15916,9 +15960,9 @@ export function mountUitrolRecentV3Runtime(
           }
           html += '<div class="ut-sched-picker-card" data-sched-date-panel="true">'
             + '<div class="flex items-center justify-between gap-2">'
-            + '<button type="button" class="ut-p-act" style="width:24px;height:24px" data-sched-cal-nav="-1" aria-label="' + escAttr(uiText('Попередній місяць', 'Vorige maand')) + '">‹</button>'
+            + '<button type="button" class="ut-p-act" data-sched-cal-nav="-1" aria-label="' + escAttr(uiText('Попередній місяць', 'Vorige maand')) + '">‹</button>'
             + '<span class="text-xs font-bold">' + esc(mNames[viewMonth] + ' ' + viewYear) + '</span>'
-            + '<button type="button" class="ut-p-act" style="width:24px;height:24px" data-sched-cal-nav="1" aria-label="' + escAttr(uiText('Наступний місяць', 'Volgende maand')) + '">›</button>'
+            + '<button type="button" class="ut-p-act" data-sched-cal-nav="1" aria-label="' + escAttr(uiText('Наступний місяць', 'Volgende maand')) + '">›</button>'
             + '</div>'
             + '<div class="ut-cal-grid">' + cells + '</div>'
             + '<div class="ut-sched-apply-row">'
@@ -16111,6 +16155,7 @@ export function mountUitrolRecentV3Runtime(
       }
 
       _setInterval(() => {
+        if (scheduledComments.size === 0 || document.visibilityState !== 'visible') return;
         const nowMs = Date.now();
         let delivered = false;
         for (const [itemId, q] of Array.from(scheduledComments.entries())) {
@@ -16126,7 +16171,7 @@ export function mountUitrolRecentV3Runtime(
         }
         if (delivered) {
           setFooterNote('Відкладене повідомлення надіслано за розкладом.');
-          render();
+          scheduleRender();
         }
       }, 1000);
 
@@ -17496,7 +17541,7 @@ export function mountUitrolRecentV3Runtime(
             + '</div>'
             + '<div class="ut-pin-banner-sub">' + esc(pinSnip) + '</div>'
             + '</div>'
-            + '<button type="button" class="ut-p-act shrink-0" style="width:20px;height:20px" data-action="unpin-banner-comment" data-id="' + item.id + '" data-cid="' + escAttr(pinC.id) + '" aria-label="' + escAttr(uiText('Відкріпити повідомлення', 'Losmaken')) + '" title="' + escAttr(uiText('Відкріпити', 'Losmaken')) + '">' + ICONS.closeX + '</button>'
+            + '<button type="button" class="ut-p-act shrink-0" data-action="unpin-banner-comment" data-id="' + item.id + '" data-cid="' + escAttr(pinC.id) + '" aria-label="' + escAttr(uiText('Відкріпити повідомлення', 'Losmaken')) + '" title="' + escAttr(uiText('Відкріпити', 'Losmaken')) + '">' + ICONS.closeX + '</button>'
             + '</div>';
         }
 
@@ -17692,10 +17737,10 @@ export function mountUitrolRecentV3Runtime(
               html += '</div></div>';
               html += '<div class="ut-cmt-main">';
               const edToneCfg = COMMENT_TONES[editingCommentTone] || COMMENT_TONES.note;
-              html += '<button type="button" class="ut-p-act" style="width:22px;height:22px;background:' + edToneCfg.bg + ';border-color:' + edToneCfg.border + ';color:' + edToneCfg.fg + '" data-action="toggle-edit-tone-pop" data-id="' + item.id + '" data-cid="' + c.id + '" aria-label="' + escAttr(uiText('Тон і швидкі реакції', 'Toon en snelle reacties')) + '"'
+              html += '<button type="button" class="ut-p-act" style="background:' + edToneCfg.bg + ';border-color:' + edToneCfg.border + ';color:' + edToneCfg.fg + '" data-action="toggle-edit-tone-pop" data-id="' + item.id + '" data-cid="' + c.id + '" aria-label="' + escAttr(uiText('Тон і швидкі реакції', 'Toon en snelle reacties')) + '"'
                 + tipAttrs({ title: uiText('Тон: ', 'Toon: ') + edToneCfg.label, meta: uiText('Клік відкриє вибір кольору повідомлення', 'Klik om berichtkleur te kiezen'), align: 'left', tone: 'neutral' })
                 + '>' + ICONS.quickReactions + '</button>';
-              html += '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-action="attach-edit-insert" data-id="' + item.id + '" data-cid="' + c.id + '" data-tone="blue" aria-label="' + escAttr(uiText('Вставити @, #, /, ключ або посилання', '@, #, /, sleutel of link invoegen')) + '"'
+              html += '<button type="button" class="ut-p-act" data-action="attach-edit-insert" data-id="' + item.id + '" data-cid="' + c.id + '" data-tone="blue" aria-label="' + escAttr(uiText('Вставити @, #, /, ключ або посилання', '@, #, /, sleutel of link invoegen')) + '"'
                 + tipAttrs({ title: uiText('Вставити (📎)', 'Invoegen (📎)'), meta: uiText('Згадка @, випуск # чи /, ключ 🔐, файл, відео', 'Vermelding @, release # of /, sleutel 🔐, bestand, video'), align: 'center', tone: 'blue' })
                 + '><span class="text-xs leading-none">📎</span></button>';
               html += '<div contenteditable="true" role="textbox" aria-multiline="true" data-rich-editor="edit" data-edit-comment-input="' + cKey + '" data-placeholder="' + escAttr(uiText('Повідомлення', 'Bericht')) + '" class="ut-cmt-rich-input rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-0.5">' + renderCommentTextWithMentions(editingCommentText, true, { itemId: item.id, commentId: c.id, attachments: c.attachments || [] }) + '</div>';
@@ -18140,7 +18185,7 @@ export function mountUitrolRecentV3Runtime(
           html += '<button type="button" class="text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--primary)] cursor-pointer px-1.5 py-[1px]" data-action="dismiss-activity-kind" data-act-kind="all" data-id="' + item.id + '"'
             + tipAttrs({ title: uiText('Позначити всі сповіщення переглянутими', 'Alles als gelezen markeren'), align: 'right', tone: 'neutral' })
             + '>✓ ' + esc(uiText('Усе', 'Alles')) + '</button>';
-          html += '<button type="button" class="ut-p-act shrink-0" style="width:20px;height:20px" data-action="snooze-activity-bar" data-id="' + item.id + '" data-tone="neutral" aria-label="' + escAttr(uiText('Сховати панель на цей раз', 'Balk tijdelijk verbergen')) + '"'
+          html += '<button type="button" class="ut-p-act shrink-0" data-action="snooze-activity-bar" data-id="' + item.id + '" data-tone="neutral" aria-label="' + escAttr(uiText('Сховати панель на цей раз', 'Balk tijdelijk verbergen')) + '"'
             + tipAttrs({ title: uiText('Сховати на цей раз', 'Voorlopig verbergen'), meta: uiText('Тимчасово прибере панель із очей без скидання лічильників — повернути можна через 🔔 у шапці', 'Verbergt de balk tijdelijk zonder tellers te resetten — terug te halen via 🔔 in de koptekst'), align: 'right', tone: 'neutral' })
             + '>' + ICONS.closeX + '</button>';
           html += '</div>';
@@ -18259,7 +18304,7 @@ export function mountUitrolRecentV3Runtime(
         html += '<button type="button" class="ut-cmt-actor-btn" data-action="open-actor-switcher" data-id="' + item.id + '" data-open="' + (actorPopOpen ? 'true' : 'false') + '" aria-expanded="' + (actorPopOpen ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Змінити акаунт для відповіді (', 'Account voor antwoord wisselen (') + actorDisplayName(actor) + ')') + '"'
           + tipAttrs({ title: uiText('Відповідає: ', 'Antwoordt als: ') + actorDisplayName(actor) + ' (' + trDyn(actor.role) + ')', meta: uiText('Натисніть, щоб перемкнути акаунт (роль) прямо з чату', 'Klik om direct vanuit de chat van account (rol) te wisselen'), align: 'left', tone: 'blue' })
           + '>' + renderCommentAvatar(actor) + '<span class="text-xs font-semibold whitespace-nowrap text-[var(--foreground)]">' + esc(actorDisplayShort(actor)) + '</span><span class="text-xs px-1 rounded-full font-semibold" style="color:' + actor.color + ';background:color-mix(in srgb,' + actor.color + ' 11%,transparent)">' + esc(trDyn(actor.role)) + '</span><span class="ut-cmt-actor-caret" aria-hidden="true">▾</span></button>';
-        html += '<button type="button" class="ut-p-act relative" style="width:24px;height:24px;background:var(--background);border-color:' + selTone.border + ';color:' + selTone.fg + '" data-action="toggle-quick-bar" data-id="' + item.id + '" aria-expanded="' + (tonePopOpen ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Швидкі реакції та колір повідомлення', 'Snelle reacties en berichtkleur')) + '"'
+        html += '<button type="button" class="ut-p-act relative" style="background:var(--background);border-color:' + selTone.border + ';color:' + selTone.fg + '" data-action="toggle-quick-bar" data-id="' + item.id + '" aria-expanded="' + (tonePopOpen ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Швидкі реакції та колір повідомлення', 'Snelle reacties en berichtkleur')) + '"'
           + tipAttrs({
               title: hasReplyTargets ? (uiText('Швидкі реакції на ', 'Snelle reactie op ') + firstReplyActor.short + ' (' + selTone.label + ')') : (uiText('Швидкі реакції та тон · ', 'Snelle reacties en toon · ') + selTone.label),
               meta: uiText('Натисніть, щоб обрати швидкий кольоровий відгук або тон повідомлення', 'Klik om een snelle kleurreactie of berichttype te kiezen'),
@@ -18281,10 +18326,10 @@ export function mountUitrolRecentV3Runtime(
         html += '<div class="ut-cmt-composer-side">';
         const draftSendOpt = composerSendOpts.get(item.id) || { silent: false, effectEmoji: '' };
         html += '<span class="hidden sm:inline text-xs text-[var(--muted-foreground)] opacity-75 pr-1 select-none" title="' + escAttr(uiText('Enter — надіслати · Shift+Enter — новий рядок', 'Enter — verzenden · Shift+Enter — nieuwe regel')) + '">Enter ↵ · Shift+Enter</span>';
-        html += '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-action="toggle-composer-fit" data-id="' + item.id + '" data-tone="' + (isCompFit ? 'blue' : 'neutral') + '" aria-label="' + escAttr(isCompFit ? uiText('Згорнути поле тексту', 'Tekstveld inklappen') : uiText('Розгорнути поле на весь текст', 'Volledige teksthoogte tonen')) + '"'
+        html += '<button type="button" class="ut-p-act" data-action="toggle-composer-fit" data-id="' + item.id + '" data-tone="' + (isCompFit ? 'blue' : 'neutral') + '" aria-label="' + escAttr(isCompFit ? uiText('Згорнути поле тексту', 'Tekstveld inklappen') : uiText('Розгорнути поле на весь текст', 'Volledige teksthoogte tonen')) + '"'
           + tipAttrs({ title: isCompFit ? uiText('Згорнути поле тексту', 'Tekstveld verkleinen') : uiText('Розгорнути на весь текст', 'Volledige teksthoogte'), meta: uiText('Показує весь набраний текст без внутрішньої смуги прокручування', 'Toont de hele tekst zonder scrollbalk'), align: 'right', tone: isCompFit ? 'blue' : 'neutral' })
           + '>' + (isCompFit ? ICONS.rowsReset : ICONS.rows15) + '</button>';
-        html += '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-action="toggle-composer-fullscreen" data-id="' + item.id + '" data-tone="' + (isCompFull ? 'blue' : 'neutral') + '" aria-label="' + escAttr(isCompFull ? uiText('Вийти з повноекранного поля', 'Volledig scherm verlaten') : uiText('Поле вводу на весь екран', 'Invoerveld op volledig scherm')) + '"'
+        html += '<button type="button" class="ut-p-act" data-action="toggle-composer-fullscreen" data-id="' + item.id + '" data-tone="' + (isCompFull ? 'blue' : 'neutral') + '" aria-label="' + escAttr(isCompFull ? uiText('Вийти з повноекранного поля', 'Volledig scherm verlaten') : uiText('Поле вводу на весь екран', 'Invoerveld op volledig scherm')) + '"'
           + tipAttrs({ title: isCompFull ? uiText('Згорнути редактор (Esc)', 'Editor minimaliseren (Esc)') : uiText('Редактор тексту на весь екран', 'Teksteditor op volledig scherm'), meta: uiText('Максимум простору для великого тексту з нижньою панеллю кнопок', 'Maximale ruimte voor langere tekst met werkbalk onderaan'), align: 'right', tone: isCompFull ? 'blue' : 'neutral' })
           + '>' + (isCompFull ? ICONS.exitFullscreen : ICONS.fullscreen) + '</button>';
         html += '<div class="ut-send-split">';
@@ -18561,6 +18606,9 @@ export function mountUitrolRecentV3Runtime(
         return html;
       }
 
+      let _lastRenderedOrder: string[] = [];
+      const _lastRenderedHtmlByKey = new Map<string, string>();
+
       function render() {
         enforceSingleLiveOnSite();
         const liveItems = items.filter((x) => x.kind === 'bezig' || x.kind === 'wacht' || x.kind === 'pauze');
@@ -18616,66 +18664,145 @@ export function mountUitrolRecentV3Runtime(
         const railInfo = computeRollbackLinks(shownItems);
         const prevLiveItem = findPreviousLiveOnSite(shownItems);
         const units = buildDisplayUnits(shownItems);
-        let outHtml = '';
+        const unitEntries: Array<{ key: string; html: string }> = [];
         for (const u of units) {
           if (u.type === 'fail-group') {
-            outHtml += renderFailGroupRow(u, railInfo);
+            unitEntries.push({
+              key: 'fg:' + u.items.map((x) => x.id).join(','),
+              html: renderFailGroupRow(u, railInfo),
+            });
             if (u.isExpanded) {
               for (let k = 0; k < u.items.length; k++) {
                 const sIdx = u.startIdx + k;
-                outHtml += renderRow(u.items[k], sIdx, railInfo, railInfo.metaByIdx[sIdx], true, prevLiveItem);
+                unitEntries.push({
+                  key: 'fg-row:' + u.items[k].id,
+                  html: renderRow(u.items[k], sIdx, railInfo, railInfo.metaByIdx[sIdx], true, prevLiveItem),
+                });
               }
             }
           } else {
-            outHtml += renderRow(u.item, u.sourceIdx, railInfo, railInfo.metaByIdx[u.sourceIdx], false, prevLiveItem);
+            unitEntries.push({
+              key: 'row:' + u.item.id,
+              html: renderRow(u.item, u.sourceIdx, railInfo, railInfo.metaByIdx[u.sourceIdx], false, prevLiveItem),
+            });
           }
         }
-        for (const fEl of rowsContainer.querySelectorAll('[data-cmt-feed]')) {
-          const fid = fEl.getAttribute('data-cmt-feed');
-          if (fid && !feedAutoScrollLock.has(fid)) feedScrollPositions.set(fid, fEl.scrollTop);
+        const sameStructure =
+          _lastRenderedOrder.length === unitEntries.length
+          && rowsContainer.children.length === unitEntries.length
+          && _lastRenderedOrder.every((k, i) => k === unitEntries[i].key);
+        const changedIndices: number[] = [];
+        if (sameStructure) {
+          for (let i = 0; i < unitEntries.length; i++) {
+            if (_lastRenderedHtmlByKey.get(unitEntries[i].key) !== unitEntries[i].html) {
+              changedIndices.push(i);
+            }
+          }
         }
-        rowsContainer.setAttribute('data-skip-tray-anim', '1');
-        rowsContainer.innerHTML = outHtml;
-        for (const fEl of rowsContainer.querySelectorAll('[data-cmt-feed]')) {
-          const fid = fEl.getAttribute('data-cmt-feed');
-          if (!fid) continue;
-          if (pendingFeedScrollAction && pendingFeedScrollAction.itemId === fid) {
-            const act = pendingFeedScrollAction;
-            pendingFeedScrollAction = null;
-            if (act.kind === 'jump-cid' && act.cid) {
-              const rowTarget = fEl.querySelector('[data-cmt-row-id="' + act.cid + '"]');
-              if (rowTarget) {
-                const fragMark = act.fragment ? highlightCommentFragment(rowTarget, act.fragment) : null;
-                const focusEl = fragMark || rowTarget;
-                const elTop = relTopInFeed(fEl, focusEl);
-                const elH = focusEl.getBoundingClientRect().height || rowTarget.offsetHeight;
-                const topDest = Math.max(0, elTop - Math.max(12, Math.round((fEl.clientHeight - elH) / 2)));
-                executeFeedScrollTo(fEl, topDest, fragMark ? null : ('[data-cmt-row-id="' + act.cid + '"]'));
-                if (act.flashReactions) {
-                  const rxBar = rowTarget.querySelector('[data-cmt-reactions="' + act.cid + '"]');
-                  if (rxBar) {
-                    rxBar.setAttribute('data-rx-flash', 'true');
-                    setTimeout(() => {
-                      if (rxBar.isConnected) rxBar.removeAttribute('data-rx-flash');
-                    }, 2250);
+        const restoreFeedsInScope = (scopeEl: Element) => {
+          for (const fEl of scopeEl.querySelectorAll('[data-cmt-feed]')) {
+            const fid = fEl.getAttribute('data-cmt-feed');
+            if (!fid) continue;
+            if (pendingFeedScrollAction && pendingFeedScrollAction.itemId === fid) {
+              const act = pendingFeedScrollAction;
+              pendingFeedScrollAction = null;
+              if (act.kind === 'jump-cid' && act.cid) {
+                const rowTarget = fEl.querySelector('[data-cmt-row-id="' + act.cid + '"]');
+                if (rowTarget) {
+                  const fragMark = act.fragment ? highlightCommentFragment(rowTarget, act.fragment) : null;
+                  const focusEl = fragMark || rowTarget;
+                  const elTop = relTopInFeed(fEl, focusEl);
+                  const elH = focusEl.getBoundingClientRect().height || rowTarget.offsetHeight;
+                  const topDest = Math.max(0, elTop - Math.max(12, Math.round((fEl.clientHeight - elH) / 2)));
+                  executeFeedScrollTo(fEl, topDest, fragMark ? null : ('[data-cmt-row-id="' + act.cid + '"]'));
+                  if (act.flashReactions) {
+                    const rxBar = rowTarget.querySelector('[data-cmt-reactions="' + act.cid + '"]');
+                    if (rxBar) {
+                      rxBar.setAttribute('data-rx-flash', 'true');
+                      setTimeout(() => {
+                        if (rxBar.isConnected) rxBar.removeAttribute('data-rx-flash');
+                      }, 2250);
+                    }
                   }
                 }
+              } else if (act.kind === 'bottom') {
+                executeFeedScrollTo(fEl, fEl.scrollHeight, null);
               }
-            } else if (act.kind === 'bottom') {
-              executeFeedScrollTo(fEl, fEl.scrollHeight, null);
+            } else if (feedScrollPositions.has(fid)) {
+              fEl.scrollTop = feedScrollPositions.get(fid);
+            } else {
+              fEl.scrollTop = fEl.scrollHeight;
             }
-          } else if (feedScrollPositions.has(fid)) {
-            fEl.scrollTop = feedScrollPositions.get(fid);
-          } else {
-            fEl.scrollTop = fEl.scrollHeight;
+            updateFeedJumpBtnFor(fid);
           }
-          updateFeedJumpBtnFor(fid);
+        };
+
+        if (sameStructure && changedIndices.length === 0) {
+          if (pendingFeedScrollAction) restoreFeedsInScope(rowsContainer);
+        } else if (sameStructure && changedIndices.length > 0 && changedIndices.length < unitEntries.length) {
+          let patchedAll = true;
+          const replacedNodes: Element[] = [];
+          for (const i of changedIndices) {
+            const existingChild = rowsContainer.children[i];
+            if (!existingChild) { patchedAll = false; break; }
+            for (const fEl of existingChild.querySelectorAll('[data-cmt-feed]')) {
+              const fid = fEl.getAttribute('data-cmt-feed');
+              if (fid && !feedAutoScrollLock.has(fid)) feedScrollPositions.set(fid, fEl.scrollTop);
+            }
+            const tpl = document.createElement('template');
+            tpl.innerHTML = unitEntries[i].html;
+            const nextNode = tpl.content.firstElementChild;
+            if (!nextNode || tpl.content.childElementCount !== 1) { patchedAll = false; break; }
+            existingChild.replaceWith(nextNode);
+            replacedNodes.push(nextNode);
+            _lastRenderedHtmlByKey.set(unitEntries[i].key, unitEntries[i].html);
+          }
+          if (patchedAll) {
+            for (const node of replacedNodes) {
+              restoreFeedsInScope(node);
+              for (const cvEl of node.querySelectorAll('[data-canvas-el]')) {
+                const cid = cvEl.getAttribute('data-canvas-el');
+                if (cid) redrawLiveCanvas(cid);
+              }
+            }
+            if (pendingFeedScrollAction) restoreFeedsInScope(rowsContainer);
+          } else {
+            for (const fEl of rowsContainer.querySelectorAll('[data-cmt-feed]')) {
+              const fid = fEl.getAttribute('data-cmt-feed');
+              if (fid && !feedAutoScrollLock.has(fid)) feedScrollPositions.set(fid, fEl.scrollTop);
+            }
+            rowsContainer.setAttribute('data-skip-tray-anim', '1');
+            rowsContainer.innerHTML = unitEntries.map((u) => u.html).join('');
+            _lastRenderedOrder = unitEntries.map((u) => u.key);
+            _lastRenderedHtmlByKey.clear();
+            for (const u of unitEntries) _lastRenderedHtmlByKey.set(u.key, u.html);
+            restoreFeedsInScope(rowsContainer);
+            for (const cvEl of rowsContainer.querySelectorAll('[data-canvas-el]')) {
+              const cid = cvEl.getAttribute('data-canvas-el');
+              if (cid) redrawLiveCanvas(cid);
+            }
+            requestAnimationFrame(() => requestAnimationFrame(() => rowsContainer.removeAttribute('data-skip-tray-anim')));
+          }
+        } else {
+          for (const fEl of rowsContainer.querySelectorAll('[data-cmt-feed]')) {
+            const fid = fEl.getAttribute('data-cmt-feed');
+            if (fid && !feedAutoScrollLock.has(fid)) feedScrollPositions.set(fid, fEl.scrollTop);
+          }
+          const nextInner = unitEntries.map((u) => u.html).join('');
+          rowsContainer.setAttribute('data-skip-tray-anim', '1');
+          if (nextInner !== '' || rowsContainer.innerHTML !== '') {
+            rowsContainer.innerHTML = nextInner;
+          }
+          _lastRenderedOrder = unitEntries.map((u) => u.key);
+          _lastRenderedHtmlByKey.clear();
+          for (const u of unitEntries) _lastRenderedHtmlByKey.set(u.key, u.html);
+          restoreFeedsInScope(rowsContainer);
+          for (const cvEl of rowsContainer.querySelectorAll('[data-canvas-el]')) {
+            const cid = cvEl.getAttribute('data-canvas-el');
+            if (cid) redrawLiveCanvas(cid);
+          }
+          requestAnimationFrame(() => requestAnimationFrame(() => rowsContainer.removeAttribute('data-skip-tray-anim')));
         }
-        for (const cvEl of rowsContainer.querySelectorAll('[data-canvas-el]')) {
-          const cid = cvEl.getAttribute('data-canvas-el');
-          if (cid) redrawLiveCanvas(cid);
-        }
-        requestAnimationFrame(() => requestAnimationFrame(() => rowsContainer.removeAttribute('data-skip-tray-anim')));
         if (btnFullHistory) {
           const fhLbl = btnFullHistory.querySelector('.ut-hdr-lbl');
           if (fhLbl) fhLbl.textContent = isShowingAll ? (uiText('По ', 'Per ') + DEFAULT_VISIBLE_ROWS) : (uiText('Усі ', 'Alles ') + pg.total);
@@ -19659,6 +19786,7 @@ export function mountUitrolRecentV3Runtime(
           const prevPg = getPaginationState(fullLen);
           visibleRowLimit = Math.min(fullLen, Math.max(DEFAULT_VISIBLE_ROWS, prevPg.effSize + 5));
           showEarliestHistory = visibleRowLimit >= fullLen;
+          userToggledEarliestHistory = showEarliestHistory;
           currentPage = showEarliestHistory ? 1 : (Math.floor(prevPg.startIdx / visibleRowLimit) + 1);
           saveVisibleRowLimit(visibleRowLimit);
           const nextPg = getPaginationState(fullLen);
@@ -19672,6 +19800,7 @@ export function mountUitrolRecentV3Runtime(
         btnRowsCollapse.addEventListener('click', () => {
           visibleRowLimit = DEFAULT_VISIBLE_ROWS;
           showEarliestHistory = false;
+          userToggledEarliestHistory = false;
           currentPage = 1;
           saveVisibleRowLimit(DEFAULT_VISIBLE_ROWS);
           setFooterNote('Повернуто на 1-шу сторінку (по ' + DEFAULT_VISIBLE_ROWS + ' випусків).');
@@ -19684,6 +19813,7 @@ export function mountUitrolRecentV3Runtime(
           const fullLen = items.length + earliestItems.length;
           visibleRowLimit = fullLen;
           showEarliestHistory = true;
+          userToggledEarliestHistory = true;
           currentPage = 1;
           saveVisibleRowLimit(visibleRowLimit);
           setFooterNote('Показано всю історію (' + fullLen + ' випусків до #1) — збережено в пам’яті.');
@@ -19697,10 +19827,12 @@ export function mountUitrolRecentV3Runtime(
         if (currentlyAll) {
           visibleRowLimit = DEFAULT_VISIBLE_ROWS;
           showEarliestHistory = false;
+          userToggledEarliestHistory = false;
           currentPage = 1;
         } else {
           visibleRowLimit = fullLen;
           showEarliestHistory = true;
+          userToggledEarliestHistory = true;
           currentPage = 1;
         }
         saveVisibleRowLimit(visibleRowLimit);
@@ -20748,7 +20880,9 @@ export function mountUitrolRecentV3Runtime(
           const idx = Number(btn.getAttribute('data-att-idx') || '-1');
           const cur = commentDraftAttachments.get(item.id) || [];
           if (idx >= 0 && idx < cur.length) {
+            const removedAtt = cur[idx];
             cur.splice(idx, 1);
+            if (removedAtt && removedAtt.url) _revokeObjectUrl(removedAtt.url);
             if (cur.length) commentDraftAttachments.set(item.id, cur);
             else commentDraftAttachments.delete(item.id);
             render();
@@ -23970,7 +24104,7 @@ export function mountUitrolRecentV3Runtime(
         const draftAtts = commentDraftAttachments.get(sess.itemId) || [];
         let html = '<div class="flex items-center justify-between gap-2">'
           + '<span class="text-xs font-bold text-[var(--primary)] truncate">' + esc(sess.editPillEl ? uiText('Редагувати посилання / кнопку', 'Koppeling / knop bewerken') : uiText('Прив’язати посилання або кнопку', 'Koppeling of knop toevoegen')) + '</span>'
-          + '<button type="button" class="ut-p-act shrink-0" style="width:20px;height:20px" data-link-pop-close="true" aria-label="' + escAttr(uiText('Закрити', 'Sluiten')) + '">' + ICONS.closeX + '</button>'
+          + '<button type="button" class="ut-p-act shrink-0" data-link-pop-close="true" aria-label="' + escAttr(uiText('Закрити', 'Sluiten')) + '">' + ICONS.closeX + '</button>'
           + '</div>';
         html += '<div class="flex items-center gap-1">'
           + '<button type="button" class="flex-1 py-1 px-2 rounded-lg border text-xs font-semibold cursor-pointer ' + (curMode === 'url' ? 'border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-[var(--primary)]' : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]') + '" data-link-pop-mode="url">' + esc(uiText('Гіперпосилання', 'Hyperlink')) + '</button>'
@@ -24409,7 +24543,7 @@ export function mountUitrolRecentV3Runtime(
           + '<span class="text-xs font-bold truncate">✏️ ' + esc(uiText('Формат і редагування', 'Opmaak en bewerken')) + '</span>'
           + '<span class="ut-p-badge-muted px-1.5 py-[0.5px] rounded-full text-xs font-semibold tabular-nums">' + st.len + ' ' + esc(uiText('симв.', 'tekens')) + '</span>'
           + '</div>'
-          + '<button type="button" class="ut-p-act shrink-0" style="width:20px;height:20px" data-fmt-close="true" aria-label="' + escAttr(uiText('Закрити меню редагування', 'Opmaakmenu sluiten')) + '">' + ICONS.closeX + '</button>'
+          + '<button type="button" class="ut-p-act shrink-0" data-fmt-close="true" aria-label="' + escAttr(uiText('Закрити меню редагування', 'Opmaakmenu sluiten')) + '">' + ICONS.closeX + '</button>'
           + '</div>';
 
         html += '<div class="ut-fmt-group">';
@@ -24897,7 +25031,7 @@ export function mountUitrolRecentV3Runtime(
 
         let headerHtml = '<div class="flex items-center gap-1.5">'
           + '<input type="text" data-emoji-search="true" value="" placeholder="' + escAttr(uiText('Пошук емодзі (добре, вогонь, помилка, серце…)', 'Zoek emoji (ok, vuur, bug, hart…)')) + '" class="flex-1 min-w-0 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_srgb,var(--primary)_35%,transparent)]" />'
-          + '<button type="button" class="ut-p-act shrink-0" style="width:24px;height:24px" data-emoji-close="true" aria-label="' + escAttr(uiText('Закрити панель емодзі', 'Emojipaneel sluiten')) + '">' + ICONS.closeX + '</button>'
+          + '<button type="button" class="ut-p-act shrink-0" data-emoji-close="true" aria-label="' + escAttr(uiText('Закрити панель емодзі', 'Emojipaneel sluiten')) + '">' + ICONS.closeX + '</button>'
           + '</div>'
           + '<div class="ut-emoji-tabs">'
           + '<button type="button" class="ut-emoji-tab-btn" data-emoji-jump="recent">🕒 5</button>';
@@ -25083,7 +25217,7 @@ export function mountUitrolRecentV3Runtime(
 
         let html = '<div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--border)]">'
           + '<span class="inline-flex items-center gap-1.5 text-xs font-bold">' + ICONS.quickReactions + '<span>' + esc(isEdit ? uiText('Колір і тон відгуку', 'Kleur en toon van opmerking') : uiText('Швидкі реакції та тон', 'Snelle reacties en toon')) + '</span></span>'
-          + '<button type="button" class="ut-p-act shrink-0" style="width:20px;height:20px" data-tq-close="true" aria-label="' + escAttr(uiText('Закрити', 'Sluiten')) + '">' + ICONS.closeX + '</button>'
+          + '<button type="button" class="ut-p-act shrink-0" data-tq-close="true" aria-label="' + escAttr(uiText('Закрити', 'Sluiten')) + '">' + ICONS.closeX + '</button>'
           + '</div>';
 
         if (!isEdit) {
@@ -25397,7 +25531,7 @@ export function mountUitrolRecentV3Runtime(
           + attachHeaderIconSvg(sess.tab)
           + '<span class="text-xs font-bold truncate">' + esc(sess.tab === 'secret' ? uiText('Захищена передача ключа / секрету', 'Beveiligde sleuteloverdracht') : sess.tab === 'video' ? uiText('Додати відео або посилання з прев’ю', 'Video of link met voorbeeld toevoegen') : uiText('Прикріпити або процитувати із джерела', 'Bijvoegen of citeren uit bron')) + '</span>'
           + '</div>'
-          + '<button type="button" class="ut-p-act shrink-0" style="width:20px;height:20px" data-attach-pop-close="true" aria-label="' + escAttr(uiText('Закрити вибір джерела', 'Bronkiezer sluiten')) + '">' + ICONS.closeX + '</button>'
+          + '<button type="button" class="ut-p-act shrink-0" data-attach-pop-close="true" aria-label="' + escAttr(uiText('Закрити вибір джерела', 'Bronkiezer sluiten')) + '">' + ICONS.closeX + '</button>'
           + '</div>';
 
         html += '<div class="ut-att-src-tabs" role="tablist" aria-label="' + escAttr(uiText('Джерела вкладень', 'Bijlagebronnen')) + '">';
@@ -31531,7 +31665,7 @@ export function mountUitrolRecentV3Runtime(
         if (canAdd) {
           out += '<button type="button" class="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] text-xs font-semibold text-[var(--primary)] hover:border-[color:color-mix(in_srgb,var(--primary)_55%,transparent)] cursor-pointer" data-action="open-tasklist-modal" data-tl-mode="add" data-id="' + escAttr(itemId) + '" data-cid="' + escAttr(c.id) + '" title="' + escAttr(uiText('Додати задачі у цей список', 'Taken toevoegen')) + '">' + esc(uiText('+ Додати', '+ Toevoegen')) + '</button>';
         }
-        out += '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-action="open-tl-ctx" data-id="' + escAttr(itemId) + '" data-cid="' + escAttr(c.id) + '" data-tone="neutral" aria-label="' + escAttr(uiText('Меню списку задач', 'Menu takenlijst')) + '" title="' + escAttr(uiText('Меню дій: Додати задачі, Змінити, Відповісти', 'Acties: Taken toevoegen, Bewerken, Reageren')) + '">⋮</button>';
+        out += '<button type="button" class="ut-p-act" data-action="open-tl-ctx" data-id="' + escAttr(itemId) + '" data-cid="' + escAttr(c.id) + '" data-tone="neutral" aria-label="' + escAttr(uiText('Меню списку задач', 'Menu takenlijst')) + '" title="' + escAttr(uiText('Меню дій: Додати задачі, Змінити, Відповісти', 'Acties: Taken toevoegen, Bewerken, Reageren')) + '">⋮</button>';
         out += '</div></div>';
 
         out += '<div class="ut-tl-list">';
@@ -31725,9 +31859,9 @@ export function mountUitrolRecentV3Runtime(
           html += '<div class="ut-tl-edit-row">';
           html += '<span class="text-xs font-mono text-[var(--muted-foreground)] w-4 shrink-0 text-right">' + (idx + 1) + '.</span>';
           html += '<input type="text" data-tl-row-idx="' + idx + '" value="' + escAttr(r.text) + '" placeholder="' + escAttr(idx === s.rows.length - 1 ? uiText('Додати задачу...', 'Taak toevoegen...') : uiText('Опис задачі...', 'Taakomschrijving...')) + '" ' + (isLockedDone ? 'readonly ' : '') + 'class="ut-tl-edit-input" />';
-          html += '<button type="button" class="ut-p-act shrink-0" style="width:24px;height:24px" data-tl-emoji-row="' + idx + '" title="' + escAttr(uiText('Відкрити палітру емодзі для задачі', 'Emoji-kiezer voor taak openen')) + '">' + animatedSmileSvg + '</button>';
+          html += '<button type="button" class="ut-p-act shrink-0" data-tl-emoji-row="' + idx + '" title="' + escAttr(uiText('Відкрити палітру емодзі для задачі', 'Emoji-kiezer voor taak openen')) + '">' + animatedSmileSvg + '</button>';
           if (s.rows.length > 1 && !(idx === s.rows.length - 1 && !r.text.trim())) {
-            html += '<button type="button" class="ut-p-act shrink-0" style="width:22px;height:22px" data-tl-del-row="' + idx + '" aria-label="' + escAttr(uiText('Прибрати рядок', 'Regel verwijderen')) + '">×</button>';
+            html += '<button type="button" class="ut-p-act shrink-0" data-tl-del-row="' + idx + '" aria-label="' + escAttr(uiText('Прибрати рядок', 'Regel verwijderen')) + '">×</button>';
           }
           html += '</div>';
         });
@@ -32398,7 +32532,7 @@ export function mountUitrolRecentV3Runtime(
       }
 
       _setInterval(() => {
-        if (!rowsContainer) return;
+        if (!rowsContainer || document.visibilityState !== 'visible') return;
         const nodes = rowsContainer.querySelectorAll('[data-sched-countdown]');
         if (!nodes.length) return;
         for (const el of nodes) {
@@ -32659,7 +32793,7 @@ export function mountUitrolRecentV3Runtime(
           + '<button type="button" class="ut-hwr-lang-btn' + (st.lang === 'uk' ? ' is-on' : '') + '" data-canvas-lang="uk" data-id="' + escAttr(itemId) + '">' + flagUaSvg + '<span>УКР</span></button>'
           + '<button type="button" class="ut-hwr-lang-btn' + (st.lang === 'nl' ? ' is-on' : '') + '" data-canvas-lang="nl" data-id="' + escAttr(itemId) + '">' + flagNlSvg + '<span>NL</span></button>'
           + '<button type="button" class="ut-hwr-lang-btn' + (st.lang === 'auto' ? ' is-on' : '') + '" data-canvas-lang="auto" data-id="' + escAttr(itemId) + '"><span>UA+NL</span></button>'
-          + '<button type="button" class="ut-p-act" style="width:20px;height:20px" data-canvas-op="close" data-id="' + escAttr(itemId) + '" aria-label="' + escAttr(uiText('Закрити полотно', 'Canvas sluiten')) + '">' + ICONS.closeX + '</button>'
+          + '<button type="button" class="ut-p-act" data-canvas-op="close" data-id="' + escAttr(itemId) + '" aria-label="' + escAttr(uiText('Закрити полотно', 'Canvas sluiten')) + '">' + ICONS.closeX + '</button>'
           + '</div>';
         h += '</div>';
 
@@ -33669,7 +33803,7 @@ export function mountUitrolRecentV3Runtime(
         ];
         formulaModalEl.innerHTML = '<div class="ut-formula-head">'
           + '<span id="ut-formula-title" class="text-[13px] font-bold flex items-center gap-1.5">' + ICONS.formula + '<span>' + esc(uiText('Вставити формулу LaTeX', 'LaTeX-formule invoegen')) + '</span></span>'
-          + '<button type="button" class="ut-p-act" style="width:24px;height:24px" data-formula-close="true" aria-label="Закрити">' + ICONS.closeX + '</button>'
+          + '<button type="button" class="ut-p-act" data-formula-close="true" aria-label="Закрити">' + ICONS.closeX + '</button>'
           + '</div>'
           + '<div class="ut-formula-body">'
           + '<div class="flex flex-wrap gap-1.5">' + presets.map((p) => '<button type="button" class="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:border-[var(--primary)] cursor-pointer" data-formula-preset="' + escAttr(p.tex) + '">' + esc(p.lbl) + '</button>').join('') + '</div>'
@@ -33775,9 +33909,9 @@ export function mountUitrolRecentV3Runtime(
         }
         return '<div class="ut-cal-pop">'
           + '<div class="flex items-center justify-between gap-2 pb-2">'
-          + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-exp-cal-nav="-1">‹</button>'
+          + '<button type="button" class="ut-p-act" data-exp-cal-nav="-1">‹</button>'
           + '<span class="text-xs font-bold">' + mNames[month] + ' ' + year + '</span>'
-          + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-exp-cal-nav="1">›</button>'
+          + '<button type="button" class="ut-p-act" data-exp-cal-nav="1">›</button>'
           + '</div>'
           + '<div class="ut-cal-grid">' + cells + '</div>'
           + '<div class="flex items-center justify-between pt-2 mt-2 border-t border-[var(--border)]">'
@@ -34552,8 +34686,8 @@ export function mountUitrolRecentV3Runtime(
           + '<button type="button" class="text-xs font-bold text-left truncate hover:underline cursor-pointer" data-exp-dock-open="true">' + esc(statusTitle) + '</button>'
           + '<div class="flex items-center gap-1 shrink-0">'
           + '<span class="ut-p-mono text-xs font-bold" style="color:' + barCol + '">' + job.overallPct + '%</span>'
-          + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-exp-dock-open="true" title="' + escAttr(uiText('Відкрити вікно деталей експорту', 'Exportdetails openen')) + '">↗</button>'
-          + (job.phase === 'done' || job.phase === 'cancelled' ? '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-exp-dock-dismiss="true" title="' + escAttr(uiText('Сховати індикатор', 'Indicator verbergen')) + '">×</button>' : '')
+          + '<button type="button" class="ut-p-act" data-exp-dock-open="true" title="' + escAttr(uiText('Відкрити вікно деталей експорту', 'Exportdetails openen')) + '">↗</button>'
+          + (job.phase === 'done' || job.phase === 'cancelled' ? '<button type="button" class="ut-p-act" data-exp-dock-dismiss="true" title="' + escAttr(uiText('Сховати індикатор', 'Indicator verbergen')) + '">×</button>' : '')
           + '</div></div>';
         html += '<div class="ut-exp-bar-track"><div class="ut-exp-bar-fill" style="width:' + job.overallPct + '%;background:' + barCol + '"></div></div>';
         html += '<div class="flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]"><span class="truncate">' + esc(subLine) + '</span></div>';
@@ -34879,14 +35013,14 @@ export function mountUitrolRecentV3Runtime(
       }
       function triggerBlobFileDownload(filename, contentStr, mimeStr) {
         const blob = new Blob([contentStr], { type: mimeStr });
-        const dlUrl = URL.createObjectURL(blob);
+        const dlUrl = _trackObjectUrl(URL.createObjectURL(blob));
         const aEl = document.createElement('a');
         aEl.href = dlUrl;
         aEl.download = filename;
         document.body.appendChild(aEl);
         aEl.click();
         aEl.remove();
-        setTimeout(() => { try { URL.revokeObjectURL(dlUrl); } catch (_e) {} }, 2500);
+        _setTimeout(() => { _revokeObjectUrl(dlUrl); }, 2500);
       }
       async function writeExportToNativeHandleOrDownload(s, filename, contentStr, mimeStr) {
         if (s.dirHandle && typeof s.dirHandle.getFileHandle === 'function') {
@@ -36074,7 +36208,10 @@ export function mountUitrolRecentV3Runtime(
       }, true);
 
       _setInterval(() => {
-        checkOverdueSlaEscalations();
+        if (document.visibilityState === 'visible') checkOverdueSlaEscalations();
+      }, 60_000);
+      _setInterval(() => {
+        if (ephemeralTypingMap.size === 0 || document.visibilityState !== 'visible') return;
         const now = Date.now();
         let expiredTyping = false;
         for (const [k, rec] of Array.from(ephemeralTypingMap.entries())) {
@@ -36083,9 +36220,9 @@ export function mountUitrolRecentV3Runtime(
             expiredTyping = true;
           }
         }
-        if (expiredTyping && typeof render === 'function') render();
-      }, 1000);
-      setTimeout(() => { renderSiteNotifBellBadge(); checkOverdueSlaEscalations(); }, 60);
+        if (expiredTyping && typeof render === 'function') scheduleRender();
+      }, 5000);
+      _setTimeout(() => { renderSiteNotifBellBadge(); checkOverdueSlaEscalations(); }, 60);
 
       const restoredFeedbacks = bridge.isRealHubMode ? [] : restoreLiveContinuityIfAny();
       if (bridge.isRealHubMode) {
@@ -36506,7 +36643,7 @@ export function mountUitrolRecentV3Runtime(
           const nextDark = bridge.isDarkMode();
           if (!force && siteThemeState.dark === nextDark) return;
           siteThemeState.dark = nextDark;
-          render();
+          scheduleRender();
         },
         setCurrentUser(user) {
           if (!user) return;
@@ -36579,7 +36716,7 @@ export function mountUitrolRecentV3Runtime(
             actorPresenceMap.set(key, { online: idx === 0 || isAi, lastSeenMs: Date.now() - idx * 30000 });
           });
           if (!TEAM_ACCOUNTS[currentActorId]) currentActorId = 'owner';
-          render();
+          scheduleRender();
         },
         setServerReleases(serverItems) {
           if (!Array.isArray(serverItems)) return;
@@ -36599,7 +36736,10 @@ export function mountUitrolRecentV3Runtime(
           });
           earliestItems = [];
           nextSeq = items.length + 1;
-          render();
+          if (!userToggledEarliestHistory) {
+            showEarliestHistory = false;
+          }
+          scheduleRender();
         },
         setRunLogLines(itemId, logLines, stepTimesMap, stepDursMap) {
           const target = items.find((x) => x.id === itemId);
@@ -36616,10 +36756,15 @@ export function mountUitrolRecentV3Runtime(
             if (stepTimesMap.migraties || stepTimesMap.backup) target.stepTimes[6] = stepTimesMap.migraties || stepTimesMap.backup;
             if (stepTimesMap.actief) target.stepTimes[7] = stepTimesMap.actief;
           }
-          if (target.expanded) render();
+          if (target.expanded) scheduleRender();
         },
         mergeServerComments(itemId, srvComments, instellingen, concept) {
           if (!Array.isArray(srvComments)) return;
+          const prevComments = releaseComments.get(itemId) || [];
+          const prevEscalatedById = new Map<string, string>();
+          for (const pc of prevComments) {
+            if (pc && pc.id && pc._lastEscalatedRole) prevEscalatedById.set(pc.id, pc._lastEscalatedRole);
+          }
           const mapped = srvComments.map((sc) => {
             const rxMap = {};
             for (const r of (sc.reacties || [])) {
@@ -36631,6 +36776,8 @@ export function mountUitrolRecentV3Runtime(
             const actorId = bridge.isRealHubMode
               ? registerDynamicRealAuthor(sc.auteurId, sc.auteurNaam, sc.auteurFoto, sc.auteurRol)
               : (sc.auteurRol === 'admin' ? 'admin' : sc.auteurRol === 'moderator' ? 'moderator' : sc.auteurRol === 'user' ? 'user' : 'owner');
+            const prevEscalated = _escalatedCommentRoles.get(sc.id) || prevEscalatedById.get(sc.id) || sc.escalatieRol || '';
+            if (prevEscalated) _escalatedCommentRoles.set(sc.id, prevEscalated);
             return {
               id: sc.id,
               serverUuid: sc.id,
@@ -36648,6 +36795,7 @@ export function mountUitrolRecentV3Runtime(
               flaggedForReview: Boolean(sc.moderatieVlag),
               slaResolvedBy: sc.slaAfgehandeldDoor || null,
               slaResolvedAt: sc.slaAfgehandeldOp || null,
+              _lastEscalatedRole: prevEscalated || undefined,
               reactions: rxMap,
               readBy: (sc.gelezenDoor || []).map((g) => (g.gebruikerId === bridge.getCurrentUserId() ? 'owner' : g.gebruikerId)),
               attachments: Array.isArray(rijke.attachments) ? rijke.attachments : [],
@@ -36666,7 +36814,8 @@ export function mountUitrolRecentV3Runtime(
           if (instellingen && typeof threadSlowModeSec !== 'undefined') {
             threadSlowModeSec.set(itemId, Number(instellingen.vertraagdSeconden || 0));
           }
-          render();
+          if (document.visibilityState === 'visible') checkOverdueSlaEscalations();
+          scheduleRender();
         },
         mergeServerExploreArtifacts(srvArts) {
           if (!Array.isArray(srvArts) || !srvArts.length) return;
@@ -36714,6 +36863,23 @@ export function mountUitrolRecentV3Runtime(
           setActiveWorkspaceView('explore');
         },
         destroy() {
+          _destroyed = true;
+          if (_renderRafId !== null) {
+            if (typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(_renderRafId);
+            window.clearTimeout(_renderRafId);
+            _renderRafId = null;
+          }
+          for (const tid of _activeTimeouts) window.clearTimeout(tid);
+          _activeTimeouts.clear();
+          for (const blobUrl of Array.from(_objectUrls)) {
+            try { URL.revokeObjectURL(blobUrl); } catch (_e) {}
+          }
+          _objectUrls.clear();
+          _demoWavUrlCache.clear();
+          _escalatedCommentRoles.clear();
+          _lastRenderedOrder = [];
+          _lastRenderedHtmlByKey.clear();
+          try { delete window.__setProtoSlaThresholdMs; } catch (_e) { window.__setProtoSlaThresholdMs = undefined; }
           try { closeMobileExpandConfirm(); } catch (_e) {}
           if (mobExpandEl && mobExpandEl.parentNode) mobExpandEl.parentNode.removeChild(mobExpandEl);
           if (floatTipEl && floatTipEl.parentNode === document.body) floatTipEl.parentNode.removeChild(floatTipEl);

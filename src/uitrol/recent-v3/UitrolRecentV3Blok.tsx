@@ -3,13 +3,13 @@
 // вбудовуючи затверджений власником інтерфейс (R1–R14, 5.1–5.8, мобільне спливне розширення кнопок підтвердження #ut-mob-expand-confirm)
 // із підключенням до справжніх даних сервера, журналів встановлення, PostgreSQL 18.6 та єдиного реєстру логотипів <Merk>.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { CANONICAL_NOTICE_EVENT, publiceerPaginaSignaal, type CanonicalNoticeInput } from '../../canoniek-meldingen';
 import { api } from '../../platform/client';
 import { leesSha256 } from '../../../shared/bestand-lezen';
 import type { UitrolToon } from '../../../shared/uitrol-opmerkingen';
-import type { PogingUit, PogingenAntwoord } from '../../../shared/uitrol-pogingen';
-import { tr, type Lang, type Overzicht, type Run, type RunsAntwoord, type Voorstel } from '../types';
+import type { PogingUit } from '../../../shared/uitrol-pogingen';
+import { tr, type Lang, type Overzicht, type Run, type Voorstel } from '../types';
 import {
   bouwReeleDeelnemers,
   bouwServerReleaseItems,
@@ -46,7 +46,7 @@ function snelleBadgeKlas(it: RuntimeReleaseItem): string {
 }
 
 function tekenSnelleRijen(host: HTMLElement | null, items: readonly RuntimeReleaseItem[], lang: Lang, donker: boolean): void {
-  if (!host) return;
+  if (!host || host.dataset.utRuntimeActive === 'true') return;
   host.classList.toggle('dark', donker);
   host.setAttribute('data-dark', donker ? 'true' : 'false');
 
@@ -349,48 +349,13 @@ export default function UitrolRecentV3Blok({
   const handleRef = useRef<UitrolRecentV3Handle | null>(null);
   const loadedLogsRef = useRef<Set<string>>(new Set());
   const loadedCommentsRef = useRef<Set<string>>(new Set());
-  const [extraRuns, setExtraRuns] = useState<Run[]>([]);
-  const [extraPogingen, setExtraPogingen] = useState<PogingUit[]>([]);
-
-  useEffect(() => {
-    let stop = false;
-    const t = window.setTimeout(() => {
-      Promise.all([
-        api.post('/api/owner/uitrol/runs', { ...context, perPagina: 25 }).catch(() => null),
-        api.post('/api/owner/uitrol/pogingen', { ...context, limiet: 25 }).catch(() => null),
-      ]).then(([rRes, pRes]) => {
-        if (stop) return;
-        const rList = (rRes?.data as RunsAntwoord | undefined)?.runs;
-        const pList = (pRes?.data as PogingenAntwoord | undefined)?.pogingen;
-        if (Array.isArray(rList) && rList.length) setExtraRuns(rList);
-        if (Array.isArray(pList) && pList.length) setExtraPogingen(pList);
-      });
-    }, 600);
-    return () => {
-      stop = true;
-      window.clearTimeout(t);
-    };
-  }, [context]);
-
-  const samengevoegdRecent = useMemo(() => {
-    const map = new Map<string, Run>();
-    for (const r of recent) map.set(r.id, r);
-    for (const r of extraRuns) if (!map.has(r.id)) map.set(r.id, r);
-    return Array.from(map.values());
-  }, [recent, extraRuns]);
-
-  const samengevoegdPogingen = useMemo(() => {
-    const map = new Map<string, PogingUit>();
-    for (const p of pogingen) map.set(p.id, p);
-    for (const p of extraPogingen) if (!map.has(p.id)) map.set(p.id, p);
-    return Array.from(map.values());
-  }, [pogingen, extraPogingen]);
+  const blobUrlsRef = useRef<Map<string, number>>(new Map());
 
   const latestRef = useRef({
     lang,
     context,
     data,
-    recent: samengevoegdRecent,
+    recent,
     onOpenHistorie,
     onOpenStroom,
     onOpenRollback,
@@ -404,7 +369,7 @@ export default function UitrolRecentV3Blok({
     lang,
     context,
     data,
-    recent: samengevoegdRecent,
+    recent,
     onOpenHistorie,
     onOpenStroom,
     onOpenRollback,
@@ -418,8 +383,8 @@ export default function UitrolRecentV3Blok({
   const reeleDeelnemers = useMemo(() => bouwReeleDeelnemers(data), [data]);
 
   const serverItems = useMemo(
-    () => bouwServerReleaseItems({ lang, recent: samengevoegdRecent, pogingen: samengevoegdPogingen, data, actieveRun }),
-    [lang, samengevoegdRecent, samengevoegdPogingen, data, actieveRun],
+    () => bouwServerReleaseItems({ lang, recent, pogingen, data, actieveRun }),
+    [lang, recent, pogingen, data, actieveRun],
   );
   const serverItemsFingerprint = useMemo(
     () =>
@@ -547,7 +512,11 @@ export default function UitrolRecentV3Blok({
           document.body.appendChild(a);
           a.click();
           a.remove();
-          window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+          const tid = window.setTimeout(() => {
+            blobUrlsRef.current.delete(url);
+            URL.revokeObjectURL(url);
+          }, 10_000);
+          blobUrlsRef.current.set(url, tid);
           return { ok: true, naam: link.naam, grootteMb: blob.size / (1024 * 1024) };
         } catch (err) {
           const code = (err as { message?: string })?.message || '';
@@ -809,6 +778,7 @@ export default function UitrolRecentV3Blok({
         runtimeLaden = import('./uitrol-recent-v3-runtime')
           .then((mod) => {
             if (vernietigd) return null;
+            host.dataset.utRuntimeActive = 'true';
             host.innerHTML = WORKSPACE_SHELL_HTML;
             portalHost = document.createElement('div');
             portalHost.className = 'ut-recent-v3-portal';
@@ -937,6 +907,12 @@ export default function UitrolRecentV3Blok({
       const actieveHandle = handleRef.current;
       handleRef.current = null;
       actieveHandle?.destroy();
+      delete host.dataset.utRuntimeActive;
+      for (const [blobUrl, tid] of blobUrlsRef.current.entries()) {
+        window.clearTimeout(tid);
+        URL.revokeObjectURL(blobUrl);
+      }
+      blobUrlsRef.current.clear();
       host.innerHTML = '';
       if (portalHost && portalHost.parentNode) portalHost.parentNode.removeChild(portalHost);
     };

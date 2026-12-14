@@ -71,6 +71,8 @@ html body .google-mail-reader .lz-hulp dl>div{display:grid;grid-template-columns
 .google-mail-reader>section:not(.mra){min-width:0;min-height:0;overflow:auto}
 html body .google-mail-reader-backdrop[data-lees-modus='telefoon'] .google-mail-reader>header{grid-row:1;grid-column:1/-1;align-self:start;z-index:700;display:flex;align-items:center;padding:6px 12px;padding-right:12px;flex-wrap:nowrap;min-height:52px;background:var(--panel)}
 html body .google-mail-reader-backdrop[data-lees-modus='telefoon'] .google-mail-reader>section.mail-thread-content{grid-row:1/-1;grid-column:1/-1;padding-top:64px;padding-bottom:72px;scroll-padding-top:64px}
+html body .google-mail-reader-backdrop[data-lees-modus='telefoon'] .mail-thread-unread-divider,
+html body .google-mail-reader-backdrop[data-lees-modus='telefoon'] .mail-thread-message{scroll-margin-top:68px}
 html body .google-mail-reader-backdrop[data-lees-modus='telefoon'] .google-mail-reader>.mail-reader-onderbalk{grid-row:1/-1;grid-column:1/-1;align-self:end;z-index:685;background:var(--panel)}
 html body .google-mail-reader-backdrop[data-lees-modus='telefoon'] .mail-reader-toolbar>:is(.mail-reader-minimize,.mail-reader-close,.mail-reader-action-surface.surface-header){display:none}
 

@@ -1190,6 +1190,74 @@ export function useMeldingEcosysteem(opties: {
     [opties.scope, opties.ruimte],
   );
 
+  const wijzigGebeurtenissenStatusBulk = useCallback(
+    async (
+      items: ReadonlyArray<MeldingEcosysteemGebeurtenis>,
+      status: MeldingGebeurtenisStatus,
+      uitstelMinuten?: number,
+    ) => {
+      if (!items.length) return;
+      const nu = Date.now();
+      const uitgesteldTot = status === 'uitgesteld' ? nu + (uitstelMinuten || 30) * 60_000 : null;
+      const sleutelSet = new Set<string>();
+      for (const g of items) {
+        if (g.id) sleutelSet.add(g.id);
+        if (g.externeSleutel) sleutelSet.add(g.externeSleutel);
+      }
+      const sleutels = Array.from(sleutelSet);
+      if (sleutels.length) {
+        schrijfLokaleStatusOverride(opties.scope, opties.ruimte, sleutels, status, uitgesteldTot);
+        setOverrides(leesLokaleStatusOverrides(opties.scope, opties.ruimte));
+        if (status === 'gelezen' || status === 'opgelost') {
+          schrijfLokaleOntvangstOverrides(opties.scope, opties.ruimte, { gelezen: sleutels });
+        } else if (status === 'nieuw') {
+          schrijfLokaleOntvangstOverrides(opties.scope, opties.ruimte, { wisGelezen: sleutels });
+        } else {
+          schrijfLokaleOntvangstOverrides(opties.scope, opties.ruimte, { afgeleverd: sleutels });
+        }
+        setOntvangstOverrides(leesLokaleOntvangstOverrides(opties.scope, opties.ruimte));
+        setServerGebeurtenissen((lijst) =>
+          lijst.map((item) =>
+            sleutelSet.has(item.id) || (item.externeSleutel && sleutelSet.has(item.externeSleutel))
+              ? {
+                  ...item,
+                  status,
+                  uitgesteldTot,
+                  afgeleverdOp: item.afgeleverdOp || nu,
+                  gelezenOp:
+                    status === 'gelezen' || status === 'opgelost'
+                      ? item.gelezenOp || nu
+                      : status === 'nieuw'
+                        ? null
+                        : item.gelezenOp,
+                  bijgewerktOp: nu,
+                }
+              : item,
+          ),
+        );
+      }
+      const ecoIds = new Set(serverGebeurtenissen.flatMap((x) => [x.id, x.externeSleutel].filter(Boolean)));
+      const serverTeSyncen = items.filter((g) => ecoIds.has(g.id) || (g.externeSleutel && ecoIds.has(g.externeSleutel)));
+      for (let i = 0; i < serverTeSyncen.length; i += 40) {
+        await Promise.all(
+          serverTeSyncen.slice(i, i + 40).map((g) =>
+            voerEcosysteemActieUit({
+              scope: opties.scope,
+              ruimte: opties.ruimte,
+              id: g.id,
+              externeSleutel: g.externeSleutel,
+              actie: `status:${status}`,
+              status,
+              kanaal: g.kanaal,
+              uitstelMinuten,
+            }),
+          ),
+        );
+      }
+    },
+    [opties.scope, opties.ruimte, serverGebeurtenissen],
+  );
+
   const ontledenMetAi = useCallback(
     async (g: MeldingEcosysteemGebeurtenis, modus: 'intern' | 'extern', aanbieder?: string) => {
       const samenvatting = await vraagAiOntledingAan({
@@ -1292,6 +1360,7 @@ export function useMeldingEcosysteem(opties: {
     werkProfielBij,
     slaGeometrieOp,
     wijzigGebeurtenisStatus,
+    wijzigGebeurtenissenStatusBulk,
     registreerAfgeleverd,
     registreerGelezenBijZicht,
     allesGelezenEcosysteem,

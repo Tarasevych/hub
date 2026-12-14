@@ -22,6 +22,8 @@ import * as kern from '../deploy/goedkeuring/webauthn-kern.mjs';
 import { error, isOwnerEmail, json } from '../server/platform';
 import { auditToevoegen } from '../server/platform/audit';
 import { rateLimit } from '../server/platform/beveiliging';
+import { alsSysteem } from '../server/platform/context';
+import { db } from '../server/platform/db';
 import { getPool } from '../server/platform/pg';
 import type { RouterMiddleware } from '../server/platform/router';
 import { GOEDGEKEURD_WACHT_MINUTEN } from '../shared/uitrol-tijden';
@@ -1147,6 +1149,81 @@ export async function lopendeInstallatie(): Promise<LopendeInstallatie | null> {
   return null;
 }
 
+export async function markUitrolSiteNotificationsRead(userId: string, email?: string): Promise<number> {
+  const uid = String(userId || '').trim();
+  const rawEmail = String(email || '').trim();
+  const emailLower = rawEmail.toLowerCase();
+  if (!uid && !emailLower) return 0;
+  try {
+    return await alsSysteem(async () => {
+      const MAX_SCAN = 2000;
+      const PAGE_SIZE = 200;
+      const CHUNK_SIZE = 500;
+      const candidates = new Map<string, Record<string, unknown>>();
+
+      const verzamelMetFilter = async (filter: Record<string, unknown>) => {
+        let nextToken: string | undefined;
+        let scanned = 0;
+        do {
+          const res = await db.list<Record<string, unknown>>('site_notifications', {
+            filter,
+            limit: PAGE_SIZE,
+            nieuwsteEerst: true,
+            ...(nextToken ? { nextToken } : {}),
+          });
+          for (const item of res.items) {
+            const id = String(item.id ?? '').trim();
+            if (id && !candidates.has(id)) candidates.set(id, item);
+          }
+          scanned += res.items.length;
+          nextToken = res.nextToken;
+        } while (nextToken && scanned < MAX_SCAN);
+      };
+
+      if (uid) {
+        await verzamelMetFilter({ recipientUserId: uid, read: false });
+      }
+      if (emailLower) {
+        await verzamelMetFilter({ recipientEmail: emailLower, read: false });
+        if (rawEmail && rawEmail !== emailLower) {
+          await verzamelMetFilter({ recipientEmail: rawEmail, read: false });
+        }
+      }
+
+      const now = Date.now();
+      const updates: Array<{ id: string; record: Record<string, unknown> }> = [];
+      for (const [id, item] of candidates.entries()) {
+        const recUid = String(item.recipientUserId ?? '').trim();
+        const recEmail = String(item.recipientEmail ?? '').trim().toLowerCase();
+        const ontvangerMatch = (uid && recUid === uid) || (emailLower && recEmail === emailLower);
+        if (!ontvangerMatch) continue;
+        const kind = String(item.kind ?? '').trim();
+        const link = String(item.link ?? '').trim();
+        const isUitrol =
+          kind === 'uitrol'
+          || kind === 'uitrol.mislukt'
+          || link.includes('admin.tarasevych.com/updates')
+          || link.startsWith('/updates');
+        if (!isUitrol) continue;
+        const { id: _id, ...rest } = item;
+        updates.push({ id, record: { ...rest, read: true, readAt: now } });
+      }
+
+      if (!updates.length) return 0;
+      let gemarkeerd = 0;
+      for (let i = 0; i < updates.length; i += CHUNK_SIZE) {
+        const batch = updates.slice(i, i + CHUNK_SIZE);
+        const results = await db.update('site_notifications', batch);
+        gemarkeerd += results.filter(Boolean).length;
+      }
+      return gemarkeerd;
+    });
+  } catch (err) {
+    console.error('[uitrol-goedkeuring] markUitrolSiteNotificationsRead mislukt:', (err as Error).message);
+    return 0;
+  }
+}
+
 export async function goedkeuren(eigenaar: Eigenaar, input: { id?: unknown; uitdagingId?: unknown; assertie?: unknown; risicoBevestigd?: unknown }) {
   const assertie = assertieUit(input.assertie);
   const u = await uitdagingVerbruiken(eigenaar.id, input.uitdagingId, 'goedkeuren');
@@ -1201,6 +1278,7 @@ export async function goedkeuren(eigenaar: Eigenaar, input: { id?: unknown; uitd
     commit: String(v.bron_commit || ''),
     omvatVersies,
   })).catch(() => undefined);
+  await markUitrolSiteNotificationsRead(eigenaar.id, eigenaar.email);
   return { id: String(v.id), versie: String(v.versie), status: 'goedgekeurd', ...(omvatVersies.length ? { omvatVersies } : {}) };
 }
 
@@ -1255,6 +1333,7 @@ export async function afwijzen(eigenaar: Eigenaar, id: unknown, redenRuw: unknow
     commit: String(v.bron_commit || ''),
     reden,
   })).catch(() => undefined);
+  await markUitrolSiteNotificationsRead(eigenaar.id, eigenaar.email);
   return { id: String(id), status: 'afgewezen', reden, door, github };
 }
 
@@ -1622,6 +1701,9 @@ export async function overzicht(eigenaar?: { id: string; email?: string }, optie
     grantsLijst(),
     kandidaten(),
   ]);
+  if (eigenaar && opties?.forceer) {
+    await markUitrolSiteNotificationsRead(eigenaar.id, eigenaar.email);
+  }
   const actieveVersie = stand.versie || releaseInfo().versie || '';
   const voorstellen = slankVoorstellenVoorOverzicht(voorstelRows, actieveVersie);
   const gezet = voorstellen.filter((v) => v.status === 'geinstalleerd').map((v) => v.versie);
@@ -1962,6 +2044,7 @@ export function uitrolGoedkeuringRoutes(deps: UitrolRouteDeps): Record<string, R
       return goedkeuren(wie(auth), body(ctx.body));
     })],
     'POST /api/owner/uitrol/voorstel/afwijzen': [eigenaar({}, async (ctx, auth) => afwijzen(wie(auth), body(ctx.body).id, body(ctx.body).reden))],
+    'POST /api/owner/uitrol/meldingen/gelezen': [eigenaar({}, async (_ctx, auth) => ({ ok: true, gemarkeerd: await markUitrolSiteNotificationsRead(auth.user.id, auth.user.email) }))],
     // UITROL-001: lopende (of net goedgekeurde) installatie stoppen — step-up + reden; root honoreert tot vóór het overschakelen.
     'POST /api/owner/uitrol/run/stoppen': [eigenaar({ stepUp: true, reden: true }, async (ctx, auth) => stoppen(wie(auth), body(ctx.body)))],
     // UPD-011: персональні відкличні ключі адміністраторів і 3-чинникова синхронізація (GitHub ↔ MCP ШІ ↔ Сайт).

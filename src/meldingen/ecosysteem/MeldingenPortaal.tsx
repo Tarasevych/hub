@@ -111,6 +111,7 @@ const STANDAARD_COMPACT_HOOGTE = 660;
 const STANDAARD_KOLOM_BREUK = 0.477;
 const MIN_KOLOM_BREUK = 0.25;
 const MAX_KOLOM_BREUK = 0.75;
+const VISIBLE_BATCH = 25;
 
 const useIsomorfLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -284,6 +285,7 @@ type Props = {
   onRegistreerAfgeleverd?: (gebeurtenissen: ReadonlyArray<Pick<MeldingEcosysteemGebeurtenis, 'id' | 'externeSleutel' | 'afgeleverdOp'>>) => void;
   onRegistreerZichtGelezen?: (g: MeldingEcosysteemGebeurtenis) => void;
   onStatusWijzigen: (g: MeldingEcosysteemGebeurtenis, status: MeldingGebeurtenisStatus, uitstelMinuten?: number) => Promise<void>;
+  onBulkStatusWijzigen?: (items: ReadonlyArray<MeldingEcosysteemGebeurtenis>, status: MeldingGebeurtenisStatus, uitstelMinuten?: number) => Promise<void>;
   onOntleden: (g: MeldingEcosysteemGebeurtenis, modus: 'intern' | 'extern', aanbieder?: AiAanbiederKeuze) => Promise<MeldingAiSamenvatting>;
   onMarkAll: () => void;
   onSwitchToClassic: () => void;
@@ -324,6 +326,7 @@ export default function MeldingenPortaal({
   onRegistreerAfgeleverd,
   onRegistreerZichtGelezen,
   onStatusWijzigen,
+  onBulkStatusWijzigen,
   onOntleden,
   onMarkAll,
   onSwitchToClassic,
@@ -363,6 +366,7 @@ export default function MeldingenPortaal({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('actief');
   const [kanaalFilter, setKanaalFilter] = useState<PulsTypeFilterSleutel>('alle');
   const [sorteerVolgorde, setSorteerVolgorde] = useState<'tijd' | 'focus' | 'kanaal'>('tijd');
+  const [visibleCount, setVisibleCount] = useState<number>(VISIBLE_BATCH);
   const [gelezenInSessieIds, setGelezenInSessieIds] = useState<Set<string>>(() => new Set());
   const [handmatigOngelezenIds, setHandmatigOngelezenIds] = useState<Set<string>>(() => new Set());
   const [uitgevoerdeActieSleutels, setUitgevoerdeActieSleutels] = useState<Set<string>>(() => {
@@ -409,6 +413,10 @@ export default function MeldingenPortaal({
   const schuifSpoorRef = useRef<HTMLDivElement | null>(null);
   const schuifPointerIdRef = useRef<number | null>(null);
   const zoekInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    setVisibleCount(VISIBLE_BATCH);
+  }, [open, statusFilter, kanaalFilter, zoek, alleenDitSubdomein]);
 
   useEffect(() => {
     if (!open) {
@@ -496,21 +504,41 @@ export default function MeldingenPortaal({
       for (const geb of items) {
         if (doelStatus !== 'uitgesteld') slim.wisUitstelRegel(geb.id);
         if (doelStatus === 'archief' && items.length === 1) slim.meldSnelOpgeruimd(geb);
-        await onStatusWijzigen(geb, doelStatus, uitstelMinuten);
+      }
+      if (items.length > 1 && onBulkStatusWijzigen) {
+        await onBulkStatusWijzigen(items, doelStatus, uitstelMinuten);
+      } else {
+        for (const geb of items) {
+          await onStatusWijzigen(geb, doelStatus, uitstelMinuten);
+        }
       }
     },
-    [onStatusWijzigen, slim],
+    [onStatusWijzigen, onBulkStatusWijzigen, slim],
   );
 
   const voerOngedaanUit = useCallback(async () => {
     if (!ongedaan) return;
     const teHerstellen = ongedaan.vorigeItems;
     setOngedaan(null);
-    for (const { geb, vorigeStatus } of teHerstellen) {
+    for (const { geb } of teHerstellen) {
       slim.wisUitstelRegel(geb.id);
-      await onStatusWijzigen(geb, vorigeStatus);
     }
-  }, [ongedaan, onStatusWijzigen, slim]);
+    const perStatus = new Map<MeldingGebeurtenisStatus, MeldingEcosysteemGebeurtenis[]>();
+    for (const { geb, vorigeStatus } of teHerstellen) {
+      const lijst = perStatus.get(vorigeStatus) ?? [];
+      lijst.push(geb);
+      perStatus.set(vorigeStatus, lijst);
+    }
+    if (teHerstellen.length > 1 && onBulkStatusWijzigen) {
+      for (const [st, groep] of perStatus.entries()) {
+        await onBulkStatusWijzigen(groep, st);
+      }
+    } else {
+      for (const { geb, vorigeStatus } of teHerstellen) {
+        await onStatusWijzigen(geb, vorigeStatus);
+      }
+    }
+  }, [ongedaan, onStatusWijzigen, onBulkStatusWijzigen, slim]);
 
   // Синхронізуємо геометрію віконного режиму з профілем облікового запису (не збиваючи прив’язку компактної панелі до дзвіночка).
   useEffect(() => {
@@ -2233,25 +2261,44 @@ export default function MeldingenPortaal({
                         </span>
                       </div>
                     ) : (
-                      stroomEenheden.map((eenheid) =>
-                        eenheid.soort === 'keten' ? (
-                          <PulsOorzaakKetenKaart
-                            key={eenheid.keten.sleutel}
-                            lang={lang}
-                            keten={eenheid.keten}
-                            geluidContext={geluidContext}
-                            geselecteerd={isBreed && Boolean(geselecteerd && eenheid.keten.alleIds.includes(geselecteerd.id))}
-                            standaardUitgeklapt={Boolean(profiel.standaardUitgeklapt)}
-                            geforceerdOpen={globaalUitgeklapt !== null ? globaalUitgeklapt : undefined}
-                            onSelect={(wortel) => setGeselecteerdId(wortel.id)}
-                            onHerstelKeten={behandelKetenActie}
-                            renderLosseKaart={renderLosseKaart}
-                            alleGebeurtenissenMap={alleGebeurtenissenMap}
-                          />
-                        ) : (
-                          renderLosseKaart(eenheid.gebeurtenis)
-                        ),
-                      )
+                      <>
+                        {stroomEenheden.slice(0, visibleCount).map((eenheid) =>
+                          eenheid.soort === 'keten' ? (
+                            <PulsOorzaakKetenKaart
+                              key={eenheid.keten.sleutel}
+                              lang={lang}
+                              keten={eenheid.keten}
+                              geluidContext={geluidContext}
+                              geselecteerd={isBreed && Boolean(geselecteerd && eenheid.keten.alleIds.includes(geselecteerd.id))}
+                              standaardUitgeklapt={Boolean(profiel.standaardUitgeklapt)}
+                              geforceerdOpen={globaalUitgeklapt !== null ? globaalUitgeklapt : undefined}
+                              onSelect={(wortel) => setGeselecteerdId(wortel.id)}
+                              onHerstelKeten={behandelKetenActie}
+                              renderLosseKaart={renderLosseKaart}
+                              alleGebeurtenissenMap={alleGebeurtenissenMap}
+                            />
+                          ) : (
+                            renderLosseKaart(eenheid.gebeurtenis)
+                          ),
+                        )}
+                        {stroomEenheden.length > visibleCount && (
+                          <div className='puls-toon-meer-rij'>
+                            <button
+                              type='button'
+                              className='puls-toon-meer-knop'
+                              data-qa-id='puls-toon-meer'
+                              onClick={() => setVisibleCount((c) => c + VISIBLE_BATCH)}
+                            >
+                              <span>
+                                {t(
+                                  `Показати ще (${stroomEenheden.length - visibleCount})`,
+                                  `Meer tonen (${stroomEenheden.length - visibleCount})`,
+                                )}
+                              </span>
+                            </button>
+                          </div>
+                        )}
+                      </>
                     )}
                   </div>
 

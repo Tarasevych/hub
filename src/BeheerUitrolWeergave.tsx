@@ -102,38 +102,100 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
 
   const actiefGoedgekeurd = !!data?.voorstellen.some((v) => v.status === 'goedgekeurd');
   const heeftLopendeRun = recent.some((r) => r.staat === 'bezig') || actieveRun?.staat === 'bezig';
+  const heeftLopendeRunRef = useRef(false);
+  heeftLopendeRunRef.current = heeftLopendeRun;
+  const actiefGoedgekeurdRef = useRef(false);
+  actiefGoedgekeurdRef.current = actiefGoedgekeurd;
+  const herstartActiefRef = useRef(false);
+  herstartActiefRef.current = Boolean(notice?.herstart || herstartGaande);
+  const ladenInFlightRef = useRef<Promise<void> | null>(null);
+  const recenteInFlightRef = useRef<{ aantal: number; belofte: Promise<void> } | null>(null);
+  const laatsteGelezenSyncRef = useRef(0);
+  const gelezenInFlightRef = useRef(false);
 
-  const laden = useCallback(async (forceerSync = false) => {
-    const seq = ++ladenSeq.current;
+  const markUitrolMeldingenGelezen = useCallback(async (forceer = false) => {
+    const nu = Date.now();
+    if (gelezenInFlightRef.current) return;
+    if (!forceer && nu - laatsteGelezenSyncRef.current < 15_000) return;
+    gelezenInFlightRef.current = true;
     try {
-      const ov = (await neemVoorgeladenOverzicht(context, forceerSync)).data as Overzicht;
-      if (seq !== ladenSeq.current) return;
-      setData(ov);
-      wisPoging('admin|POST /api/owner/uitrol/overzicht');
-      setHerstartGaande(false);
-      setNotice((n) => (n?.herstart ? null : n));
-      // Стан Telegram-архіву потрібен лише коли є очікуючі пакети для перевірки блокування схвалення (або на вкладці Налаштування).
-      if (ov.voorstellen.some((v) => v.status === 'wacht-op-goedkeuring')) void tgStandLaden();
-    }
-    catch (c) {
-      if (seq !== ladenSeq.current) return;
-      const code = foutCode(c);
-      const herstart = isHerstart(code);
-      if (herstart && (heeftLopendeRun || actiefGoedgekeurd || leesActiefUitrolFeit()?.actief)) {
-        setHerstartGaande(true);
-        return;
+      const r = (await api.post('/api/owner/uitrol/meldingen/gelezen', context, { achtergrond: true })).data as { gemarkeerd?: number };
+      laatsteGelezenSyncRef.current = Date.now();
+      if (Number(r?.gemarkeerd || 0) > 0 && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('mijn-ruimte:meldingen-ververs'));
       }
-      setHerstartGaande(false);
-      setNotice({ ok: false, text: foutTekst(lang, code, feitenVan(c, code, 'POST /api/owner/uitrol/overzicht')), herstart });
-    }
-  }, [context, lang, tgStandLaden, heeftLopendeRun, actiefGoedgekeurd]);
+    } catch { /* опційно */ }
+    finally { gelezenInFlightRef.current = false; }
+  }, [context]);
+
+  const laden = useCallback((forceerSync = false): Promise<void> => {
+    if (!forceerSync && ladenInFlightRef.current) return ladenInFlightRef.current;
+    const seq = ++ladenSeq.current;
+    const p = (async () => {
+      try {
+        const ov = (await neemVoorgeladenOverzicht(context, forceerSync)).data as Overzicht;
+        if (seq !== ladenSeq.current) return;
+        setData(ov);
+        wisPoging('admin|POST /api/owner/uitrol/overzicht');
+        setHerstartGaande(false);
+        setNotice((n) => (n?.herstart ? null : n));
+        // Стан Telegram-архіву потрібен лише коли є очікуючі пакети для перевірки блокування схвалення (або на вкладці Налаштування).
+        if (ov.voorstellen.some((v) => v.status === 'wacht-op-goedkeuring')) void tgStandLaden();
+        if (forceerSync) void markUitrolMeldingenGelezen(false);
+      }
+      catch (c) {
+        if (seq !== ladenSeq.current) return;
+        const code = foutCode(c);
+        const herstart = isHerstart(code);
+        if (herstart && (heeftLopendeRunRef.current || actiefGoedgekeurdRef.current || leesActiefUitrolFeit()?.actief)) {
+          setHerstartGaande(true);
+          return;
+        }
+        setHerstartGaande(false);
+        setNotice({ ok: false, text: foutTekst(lang, code, feitenVan(c, code, 'POST /api/owner/uitrol/overzicht')), herstart });
+      } finally {
+        if (ladenInFlightRef.current === p) ladenInFlightRef.current = null;
+      }
+    })();
+    ladenInFlightRef.current = p;
+    return p;
+  }, [context, lang, tgStandLaden, markUitrolMeldingenGelezen]);
   useEffect(() => {
-    void laden();
-    const opZicht = () => { if (document.visibilityState === 'visible') { void laden(true); } };
+    let weg = false;
+    let t = 0;
+    const plan = () => {
+      if (weg) return;
+      window.clearTimeout(t);
+      const ms = herstartActiefRef.current ? 3000 : actiefGoedgekeurdRef.current ? 4000 : 25000;
+      t = window.setTimeout(() => {
+        if (weg) return;
+        if (!document.hidden) {
+          void laden().finally(plan);
+        } else {
+          plan();
+        }
+      }, ms);
+    };
+    void laden().finally(plan);
+    void markUitrolMeldingenGelezen(true);
+    const opZicht = () => {
+      if (document.visibilityState === 'visible') {
+        void laden(true);
+        void markUitrolMeldingenGelezen(false);
+      }
+    };
+    const opFocus = () => {
+      if (document.visibilityState === 'visible') void markUitrolMeldingenGelezen(false);
+    };
     document.addEventListener('visibilitychange', opZicht);
-    const t = window.setInterval(() => { if (!document.hidden) void laden(); }, notice?.herstart || herstartGaande ? 3000 : actiefGoedgekeurd ? 4000 : 25000);
-    return () => { document.removeEventListener('visibilitychange', opZicht); window.clearInterval(t); };
-  }, [laden, actiefGoedgekeurd, notice?.herstart, herstartGaande]);
+    window.addEventListener('focus', opFocus);
+    return () => {
+      weg = true;
+      window.clearTimeout(t);
+      document.removeEventListener('visibilitychange', opZicht);
+      window.removeEventListener('focus', opFocus);
+    };
+  }, [laden, markUitrolMeldingenGelezen]);
 
   // Een succesmelding verdwijnt na 12 s (gepauzeerd zolang de cursor of focus op .ut-notice staat); een herstartmelding (502) zodra de volgende poging slaagt.
   useEffect(() => {
@@ -142,26 +204,50 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     return () => window.clearTimeout(t);
   }, [notice, noticeHover]);
 
-  const recenteLaden = useCallback(async (aantal = 5) => {
+  const recenteLaden = useCallback((aantal = 5): Promise<void> => {
+    if (recenteInFlightRef.current && recenteInFlightRef.current.aantal === aantal) {
+      return recenteInFlightRef.current.belofte;
+    }
     const seq = ++recentSeq.current;
-    await Promise.all([
+    const belofte = Promise.all([
       neemVoorgeladenRuns(context, aantal)
         .then((r) => { if (seq === recentSeq.current) setRecent((r.data as RunsAntwoord).runs); })
         .catch(() => undefined),
       neemVoorgeladenPogingen(context, Math.max(5, aantal))
         .then((r) => { if (seq === recentSeq.current) setPogingen((r.data as PogingenAntwoord).pogingen); })
         .catch(() => undefined),
-    ]);
+    ]).then(() => undefined).finally(() => {
+      if (recenteInFlightRef.current?.belofte === belofte) recenteInFlightRef.current = null;
+    });
+    recenteInFlightRef.current = { aantal, belofte };
+    return belofte;
   }, [context]);
   useEffect(() => {
     const aantal = tab === 'log' ? 50 : 5;
-    void recenteLaden(aantal);
+    let weg = false;
+    let t = 0;
+    const plan = () => {
+      if (weg) return;
+      window.clearTimeout(t);
+      const ms = (heeftLopendeRunRef.current || actiefGoedgekeurdRef.current) ? 5000 : 30000;
+      t = window.setTimeout(() => {
+        if (weg) return;
+        if (!document.hidden) {
+          void recenteLaden(aantal).finally(plan);
+        } else {
+          plan();
+        }
+      }, ms);
+    };
+    void recenteLaden(aantal).finally(plan);
     const opZicht = () => { if (document.visibilityState === 'visible') void recenteLaden(aantal); };
     document.addEventListener('visibilitychange', opZicht);
-    const ms = heeftLopendeRun || actiefGoedgekeurd ? 5000 : 30000;
-    const t = window.setInterval(() => { if (!document.hidden) void recenteLaden(aantal); }, ms);
-    return () => { document.removeEventListener('visibilitychange', opZicht); window.clearInterval(t); };
-  }, [recenteLaden, tab, heeftLopendeRun, actiefGoedgekeurd]);
+    return () => {
+      weg = true;
+      window.clearTimeout(t);
+      document.removeEventListener('visibilitychange', opZicht);
+    };
+  }, [recenteLaden, tab]);
 
   const doe = useCallback(async (sleutel: string, run: () => Promise<string | void>) => {
     setBusy(sleutel); setNotice(null); setHerhaal(null); wisUitrolVoorlaad();
@@ -169,14 +255,14 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     catch (c) {
       const code = foutCode(c);
       const herstart = isHerstart(code);
-      if (herstart && (heeftLopendeRun || actiefGoedgekeurd || leesActiefUitrolFeit()?.actief)) {
+      if (herstart && (heeftLopendeRunRef.current || actiefGoedgekeurdRef.current || leesActiefUitrolFeit()?.actief)) {
         setHerstartGaande(true);
       } else {
         setNotice({ ok: false, text: foutTekst(lang, code, feitenVan(c, code, sleutel)), herstart });
       }
     }
     finally { setBusy(''); }
-  }, [laden, lang, heeftLopendeRun, actiefGoedgekeurd]);
+  }, [laden, lang]);
 
   const metPasskey = async <T,>(maak: () => Promise<T>, vervolg: (r: T) => Promise<string | void>) => {
     try { return await vervolg(await maak()); }
@@ -186,6 +272,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     const u = (await api.post('/api/owner/uitrol/voorstel/uitdaging', { ...context, id: v.id, ...(risicoBevestigd ? { risicoBevestigd: true } : {}) })).data as { uitdagingId: string; publicKey: { challenge: string; rpId: string; timeout: number; allowCredentials: Array<{ type: string; id: string }> } };
     return metPasskey(() => passkeyBevestigen(u.publicKey), async (assertie) => {
       await api.post('/api/owner/uitrol/voorstel/goedkeuren', { ...context, id: v.id, uitdagingId: u.uitdagingId, assertie, ...(risicoBevestigd ? { risicoBevestigd: true } : {}) });
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('mijn-ruimte:meldingen-ververs'));
       setTab('overzicht'); window.scrollTo({ top: 0, behavior: 'smooth' });
       return tr(lang, `Схвалено. Стежте за ходом встановлення версії ${v.versie} у картці вище — кожен крок і рядок терміналу з’являється в реальному часі.`, `Goedgekeurd. Volg de installatie van versie ${v.versie} in de kaart hierboven — elke stap en terminalregel verschijnt in real time.`);
     });
@@ -197,7 +284,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     if (r.modus === 'te-laat') return tr(lang, `Запит надійшов на ${r.pct} % — перемикання вже триває, тож сервер його не виконає. Результат вирішать перевірка здоров’я й автоматичний відкат.`, `Het verzoek kwam bij ${r.pct} % — het overschakelen loopt al, dus de server voert het niet uit. Gezondheidscontrole en automatische terugdraai beslissen.`);
     return tr(lang, `Запит на зупинку передано серверу (${r.pct} %). За кілька секунд встановлення перерветься; попередній випуск лишиться активним.`, `Het stopverzoek is aan de server doorgegeven (${r.pct} %). Binnen enkele seconden breekt de installatie af; de vorige release blijft actief.`);
   }); }, [context, doe, lang]);
-  const afwijzen = useCallback((v: Voorstel, reden: string) => { void doe(`nee-${v.id}`, async () => { await api.post('/api/owner/uitrol/voorstel/afwijzen', { ...context, id: v.id, reden }); return tr(lang, 'Відхилено.', 'Afgewezen.'); }); }, [context, doe, lang]);
+  const afwijzen = useCallback((v: Voorstel, reden: string) => { void doe(`nee-${v.id}`, async () => { await api.post('/api/owner/uitrol/voorstel/afwijzen', { ...context, id: v.id, reden }); if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('mijn-ruimte:meldingen-ververs')); return tr(lang, 'Відхилено.', 'Afgewezen.'); }); }, [context, doe, lang]);
   const grantGeven = useCallback((g: GevenInvoer) => { void doe('grant', async () => { await api.post('/api/owner/uitrol/voorbereiders/toevoegen', { ...context, ...g }); return tr(lang, 'Дозвіл надано.', 'Toestemming gegeven.'); }); }, [context, doe, lang]);
   const grantRechten = useCallback((g: Grant, r: RechtenWijzigInvoer) => { void doe(`rc-${g.id}`, async () => { await api.post('/api/owner/uitrol/voorbereiders/rechten', { ...context, id: g.id, ...r }); return tr(lang, 'Права агента оновлено й записано в журнал.', 'Rechten van de agent gewijzigd en in het logboek vastgelegd.'); }); }, [context, doe, lang]);
   const grantTermijn = useCallback((g: Grant, t: { dagen: number; onbepaald: boolean }) => { void doe(`tm-${g.id}`, async () => { await api.post('/api/owner/uitrol/voorbereiders/termijn', { ...context, id: g.id, ...t }); return tr(lang, 'Термін змінено й записано в журнал.', 'Termijn gewijzigd en in het logboek vastgelegd.'); }); }, [context, doe, lang]);
@@ -274,34 +361,49 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     broadcastUitrolStand();
   }, [broadcastUitrolStand]);
 
+  const broadcastStandRef = useRef(broadcastUitrolStand);
+  broadcastStandRef.current = broadcastUitrolStand;
+  const ladenRef = useRef(laden);
+  ladenRef.current = laden;
+  const recenteLadenRef = useRef(recenteLaden);
+  recenteLadenRef.current = recenteLaden;
+  const recentRef = useRef(recent);
+  recentRef.current = recent;
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+
   useEffect(() => {
+    let ankerTimer: number | null = null;
     const onNav = (ev: Event) => {
       const detail = (ev as CustomEvent<{ tab?: Tab; anker?: string; actie?: 'vernieuw' }>).detail;
       if (!detail) return;
       if (detail.actie === 'vernieuw') {
-        void laden(true);
-        void recenteLaden(tab === 'log' ? 50 : 5);
+        void ladenRef.current(true);
+        void recenteLadenRef.current(tabRef.current === 'log' ? 50 : 5);
         return;
       }
       if (detail.tab && ['overzicht', 'stroom', 'historie', 'log', 'diagnose', 'instellen'].includes(detail.tab)) {
-        if (detail.tab === 'log' && recent.some((r) => r.staat === 'bezig')) setLogRun('');
+        if (detail.tab === 'log' && recentRef.current.some((r) => r.staat === 'bezig')) setLogRun('');
         setTab(detail.tab);
       }
       if (detail.anker) {
         const target = detail.anker;
-        window.setTimeout(() => {
+        if (ankerTimer !== null) window.clearTimeout(ankerTimer);
+        ankerTimer = window.setTimeout(() => {
+          ankerTimer = null;
           document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 70);
       }
     };
-    const onVraag = () => broadcastUitrolStand();
+    const onVraag = () => broadcastStandRef.current();
     window.addEventListener('tsv:uitrol-nav', onNav);
     window.addEventListener('tsv:uitrol-vraag-stand', onVraag);
     return () => {
+      if (ankerTimer !== null) window.clearTimeout(ankerTimer);
       window.removeEventListener('tsv:uitrol-nav', onNav);
       window.removeEventListener('tsv:uitrol-vraag-stand', onVraag);
     };
-  }, [broadcastUitrolStand, laden, recenteLaden, recent, tab]);
+  }, []);
 
   // Поки дані не прийшли — той самий компактний індикатор, що й у консолі (src/beheer-laden.css); помилка — без обертання. · Zelfde compacte laadindicator; bij een fout zonder draaien.
   if (!data) return <div className='admin-laden' role='status' aria-busy={!notice || undefined} data-admin-uitrol data-fout={notice && !notice.ok ? '' : undefined}>{notice && !notice.ok ? <PackageCheck aria-hidden='true' /> : <RefreshCw className='spin' aria-hidden='true' />}<p>{notice?.text || tr(lang, 'Завантажуємо оновлення сервера…', 'Serverupdates worden geladen…')}</p></div>;

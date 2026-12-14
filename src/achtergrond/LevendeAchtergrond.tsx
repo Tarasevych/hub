@@ -100,7 +100,51 @@ function verborgenDoorPagina(el: HTMLElement | null): boolean {
 }
 
 const ZWAK_SLEUTEL = 'tsv:levende-achtergrond:zwak';
-const ZWAK_MS = 7;
+const ZWAK_TTL_SLEUTEL = 'tsv:levende-achtergrond:zwak-v1';
+const ZWAK_COOKIE = 'tsv_achtergrond_zwak';
+const ZWAK_MS = 18;
+const ZWAK_OPEENVOLGEND = 5;
+const ZWAK_TTL_MS = 24 * 60 * 60 * 1000;
+
+function leesZwakStatus(): { zwak: boolean; gemeldRecent: boolean } {
+  let ssZwak = false;
+  try { ssZwak = sessionStorage.getItem(ZWAK_SLEUTEL) === '1'; } catch { /* privémodus */ }
+  let lsGemeld = false;
+  try {
+    const raw = localStorage.getItem(ZWAK_TTL_SLEUTEL) || localStorage.getItem(ZWAK_SLEUTEL);
+    if (raw) {
+      if (raw === '1') lsGemeld = false;
+      else {
+        const parsed = JSON.parse(raw) as { ts?: unknown } | null;
+        const ts = Number(parsed?.ts || 0);
+        if (Number.isFinite(ts) && ts > 0 && Date.now() - ts < ZWAK_TTL_MS) {
+          lsGemeld = true;
+        }
+      }
+    }
+  } catch { /* privémodus */ }
+  let cookieGemeld = false;
+  try {
+    if (typeof document !== 'undefined') {
+      cookieGemeld = document.cookie.split(';').some((p) => p.trim().startsWith(`${ZWAK_COOKIE}=1`));
+    }
+  } catch { /* privémodus */ }
+  return { zwak: ssZwak || lsGemeld || cookieGemeld, gemeldRecent: lsGemeld || cookieGemeld };
+}
+
+function bewaarZwakStatus(): void {
+  const payload = JSON.stringify({ ts: Date.now() });
+  try { sessionStorage.setItem(ZWAK_SLEUTEL, '1'); } catch { /* privémodus */ }
+  try { localStorage.setItem(ZWAK_TTL_SLEUTEL, payload); } catch { /* privémodus */ }
+  try {
+    if (typeof document !== 'undefined' && typeof location !== 'undefined') {
+      const host = location.hostname;
+      const dom = host === 'tarasevych.com' || host.endsWith('.tarasevych.com') ? '; domain=.tarasevych.com' : '';
+      const sec = location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = `${ZWAK_COOKIE}=1; max-age=${Math.floor(ZWAK_TTL_MS / 1000)}; path=/${dom}; SameSite=Lax${sec}`;
+    }
+  } catch { /* privémodus */ }
+}
 
 export default function LevendeAchtergrond({ lang }: { lang: 'uk' | 'nl' }) {
   const { achtergrond } = useThemaStand();
@@ -108,7 +152,7 @@ export default function LevendeAchtergrond({ lang }: { lang: 'uk' | 'nl' }) {
   const doekRef = useRef<HTMLCanvasElement>(null);
   const motorRef = useRef<Motor | null>(null);
   const [omgevingSleutel, setOmgevingSleutel] = useState(0);
-  const [zwak, setZwak] = useState(() => { try { return sessionStorage.getItem(ZWAK_SLEUTEL) === '1'; } catch { return false; } });
+  const [zwak, setZwak] = useState(() => leesZwakStatus().zwak);
   const [isAanraak, setIsAanraak] = useState(aanraak);
   const [verborgen, setVerborgen] = useState(false);
   const [stil, setStil] = useState(() => minderBeweging());
@@ -167,17 +211,26 @@ export default function LevendeAchtergrond({ lang }: { lang: 'uk' | 'nl' }) {
     const doek = doekRef.current;
     if (!actief || !doek || !plan) return;
     let gemeld = false;
+    let trageStreak = 0;
     const opMeting = (ms: number) => {
-      // Слабкий пристрій: кадр довший за 7 мс у стані «Авто» — полегшений режим до кінця сеансу вкладки + запис у центр сповіщень.
-      if (ms <= ZWAK_MS || gemeld || inst.stand !== 'auto' || zuinig) return;
+      // Слабкий пристрій: >= 5 послідовних кадрів довше 18 мс у стані «Авто» — полегшений режим із TTL 24 год у localStorage.
+      if (inst.stand !== 'auto' || zuinig || gemeld) return;
+      if (ms <= ZWAK_MS) {
+        trageStreak = 0;
+        return;
+      }
+      trageStreak += 1;
+      if (trageStreak < ZWAK_OPEENVOLGEND) return;
       gemeld = true;
-      try { sessionStorage.setItem(ZWAK_SLEUTEL, '1'); } catch { /* privémodus */ }
+      const wasGemeldRecent = leesZwakStatus().gemeldRecent;
+      bewaarZwakStatus();
       setZwak(true);
+      if (wasGemeldRecent) return;
       emitCanonicalNotice({
         text: tr('Живий фон перейшов у полегшений режим: пристрій малював кадри повільно', 'Levende achtergrond staat in de lichte modus: dit apparaat tekende de beelden traag'),
-        kind: 'info', source: 'systeem.achtergrond', alleenPaneel: true, dedupeSeconds: 3600,
+        kind: 'info', source: 'systeem.achtergrond', alleenPaneel: true, dedupeSeconds: 86400,
         details: [{ title: tr('Що змінилося', 'Wat is er veranderd'), items: [
-          { icon: 'duration', label: tr('Причина', 'Reden'), value: tr(`середній кадр ${ms.toFixed(1)} мс (межа ${ZWAK_MS} мс)`, `gemiddeld beeld ${ms.toFixed(1)} ms (grens ${ZWAK_MS} ms)`) },
+          { icon: 'duration', label: tr('Причина', 'Reden'), value: tr(`серія ${trageStreak} кадрів, середній ${ms.toFixed(1)} мс (межа ${ZWAK_MS} мс)`, `reeks van ${trageStreak} beelden, gemiddeld ${ms.toFixed(1)} ms (grens ${ZWAK_MS} ms)`) },
           { icon: 'saved', label: tr('Тепер', 'Nu'), value: tr('до 4 плям, до 24 кадрів/с — менше навантаження й батареї', 'hoogstens 4 vlekken, 24 beelden/s — minder belasting en batterij') },
           { icon: 'scope', label: tr('Як повернути', 'Terugzetten'), value: tr('Налаштування → Вигляд і кольори → Тло і глибина → «Завжди повний»', 'Instellingen → Weergave en kleuren → Achtergrond en diepte → «Altijd volledig»') },
         ] }],

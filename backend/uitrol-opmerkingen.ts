@@ -597,7 +597,7 @@ export async function opmerkingPlaatsen(acteur: OpmerkingActeur, invoer: Record<
         'uitrol.mislukt',
         `Критичний коментар до випуску ${labelVersie} / Kritieke opmerking bij uitgave ${labelVersie}`,
         `${auteurNaam}: ${uiteindelijkeTekst.slice(0, 140)}`,
-        '/updates?tab=historie',
+        'https://admin.tarasevych.com/updates?tab=historie',
       ).catch(() => undefined);
     } else if (vermeldingen.heeftGroep || vermeldingen.termen.length > 0) {
       await meld(
@@ -605,7 +605,7 @@ export async function opmerkingPlaatsen(acteur: OpmerkingActeur, invoer: Record<
         'uitrol',
         `Нова згадка в обговоренні випуску ${labelVersie} / Nieuwe vermelding in uitgave ${labelVersie}`,
         `${auteurNaam}: ${uiteindelijkeTekst.slice(0, 140)}`,
-        '/updates?tab=historie',
+        'https://admin.tarasevych.com/updates?tab=historie',
       ).catch(() => undefined);
     }
   }
@@ -1055,7 +1055,7 @@ export async function opmerkingenEscalatieControle(
         'uitrol.mislukt',
         `Ескалація коментаря випуску (${sla.doelRol}) / Escalatie uitrolopmerking (${sla.doelRol})`,
         `${c.auteurNaam} (${c.versie || c.uitrolSleutel}): ${c.tekst.slice(0, 130)}`,
-        '/updates?tab=historie',
+        'https://admin.tarasevych.com/updates?tab=historie',
       ).catch(() => undefined);
     }
   }

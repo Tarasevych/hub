@@ -144,7 +144,7 @@ function normalizePayload(input: ComposeInput, requireRecipient: boolean): { ok:
   const bcc = parseAddressList(String(input.bcc ?? ''));
   if (to.invalid.length || cc.invalid.length || bcc.invalid.length) return { ok: false, code: 'MAIL_RECIPIENT_INVALID' };
   if (to.valid.length + cc.valid.length + bcc.valid.length > MAX_RECIPIENTS) return { ok: false, code: 'MAIL_TOO_MANY_RECIPIENTS' };
-  if (requireRecipient && !to.valid.length) return { ok: false, code: 'MAIL_RECIPIENT_REQUIRED' };
+  if (requireRecipient && !(to.valid.length + cc.valid.length + bcc.valid.length)) return { ok: false, code: 'MAIL_RECIPIENT_REQUIRED' };
   // SEC-002 (keten-config-04): een lichaam ver boven wat bewaard wordt (250 000 tekens na opschonen) wordt niet eens bewerkt.
   if (String(input.html ?? '').length > MAX_HTML_INVOER) return { ok: false, code: 'MAIL_BODY_TOO_LARGE' };
   const html = normalizeOutboundMailHtml(input.html ?? '');
@@ -275,15 +275,47 @@ const queueOf = (r: any): QueueRow => {
   const payload = (r.message_payload ?? {}) as Payload;
   return {
     id: r.id, accountId: r.account_id, sendAt: new Date(r.send_at).getTime(), status: r.status, attempts: r.attempts, lastError: r.last_error,
-    sentAt: r.sent_at ? new Date(r.sent_at).getTime() : null, to: (payload.to ?? []).join(', '), subject: payload.subject ?? '', preview: String(payload.plainText ?? '').slice(0, 160),
+    sentAt: r.sent_at ? new Date(r.sent_at).getTime() : null, to: (payload.to ?? []).join(', ') || (payload.cc ?? []).join(', ') || (payload.bcc ?? []).join(', '), subject: payload.subject ?? '', preview: String(payload.plainText ?? '').slice(0, 160),
   };
 };
 
 const MIN_DELAY_MS = 10_000;
 const MAX_DELAY_MS = 366 * 24 * 3600 * 1000;
 
-/** Zet een bericht in de wachtrij (idempotent op requestId). `sendAt` in het verleden of nu = meteen verzenden. */
-export async function enqueue(userId: string, input: ComposeInput, sendAt: number, requestId: string): Promise<{ item: QueueRow } | { error: string }> {
+function splitBccBranchPayloads(payload: Payload, rid: string): Array<{ payload: Payload; requestId: string }> {
+  const needsSplit = payload.bcc.length > 0 && (payload.bcc.length > 1 || payload.to.length + payload.cc.length > 0);
+  if (!needsSplit) return [{ payload, requestId: rid }];
+  const baseRid = rid.slice(0, 108);
+  const branches: Array<{ payload: Payload; requestId: string }> = [];
+  if (payload.to.length + payload.cc.length > 0) {
+    branches.push({
+      payload: { ...payload, bcc: [], draftLocalId: undefined },
+      requestId: baseRid ? `${baseRid}:main` : '',
+    });
+  }
+  payload.bcc.forEach((bccRecipient, index) => {
+    const isLast = index === payload.bcc.length - 1;
+    branches.push({
+      payload: { ...payload, to: [], cc: [], bcc: [bccRecipient], ...(isLast ? {} : { draftLocalId: undefined }) },
+      requestId: baseRid ? `${baseRid}:bcc:${index}` : '',
+    });
+  });
+  return branches;
+}
+
+async function enqueueSingle(userId: string, lade: Lade, accountId: string, payload: Payload, sendAtMs: number, rid: string): Promise<QueueRow | null> {
+  const ins = await systeem(
+    `INSERT INTO app.mail_queue (user_id, ruimte, account_id, message_payload, send_at, request_id) VALUES ($1,'${R(lade)}',$2,$3::jsonb,to_timestamp($4/1000.0),$5)
+     ON CONFLICT (user_id, ruimte, request_id) WHERE request_id <> '' DO NOTHING RETURNING *`,
+    [userId, accountId, jsonbTekst(payload), sendAtMs, rid]);
+  if (ins.rows[0]) return queueOf(ins.rows[0]);
+  const existing = await systeem(`SELECT * FROM app.mail_queue WHERE ${W(lade)} AND request_id=$2`, [userId, rid]);
+  return existing.rows[0] ? queueOf(existing.rows[0]) : null;
+}
+
+/** Zet een bericht in de wachtrij (idempotent op requestId). `sendAt` in het verleden of nu = meteen verzenden.
+ *  BCC-vertakkingen worden al bij het inplannen/verzenden opgesplitst in afzonderlijke wachtrij-items. */
+export async function enqueue(userId: string, input: ComposeInput, sendAt: number, requestId: string): Promise<{ item: QueueRow; items?: QueueRow[] } | { error: string }> {
   const lade = ladeVereist(userId);
   const normalized = normalizePayload(input, true);
   if (!normalized.ok) return { error: normalized.code };
@@ -291,13 +323,16 @@ export async function enqueue(userId: string, input: ComposeInput, sendAt: numbe
   if (when > Date.now() + MAX_DELAY_MS) return { error: 'MAIL_SCHEDULE_TOO_FAR' };
   const payload: Payload = { ...normalized.payload, ...(input.localId ? { draftLocalId: String(input.localId).slice(0, 80) } : {}) };
   const rid = String(requestId ?? '').trim().slice(0, 120);
-  const ins = await systeem(
-    `INSERT INTO app.mail_queue (user_id, ruimte, account_id, message_payload, send_at, request_id) VALUES ($1,'${R(lade)}',$2,$3::jsonb,to_timestamp($4/1000.0),$5)
-     ON CONFLICT (user_id, ruimte, request_id) WHERE request_id <> '' DO NOTHING RETURNING *`,
-    [userId, String(input.accountId ?? '').slice(0, 300), jsonbTekst(payload), Math.max(when, Date.now()), rid]);
-  if (ins.rows[0]) return { item: queueOf(ins.rows[0]) };
-  const existing = await systeem(`SELECT * FROM app.mail_queue WHERE ${W(lade)} AND request_id=$2`, [userId, rid]);
-  return existing.rows[0] ? { item: queueOf(existing.rows[0]) } : { error: 'MAIL_QUEUE_FAILED' };
+  const accountId = String(input.accountId ?? '').slice(0, 300);
+  const sendAtMs = Math.max(when, Date.now());
+  const branches = splitBccBranchPayloads(payload, rid);
+  const rows: QueueRow[] = [];
+  for (const branch of branches) {
+    const row = await enqueueSingle(userId, lade, accountId, branch.payload, sendAtMs, branch.requestId);
+    if (!row) return { error: 'MAIL_QUEUE_FAILED' };
+    rows.push(row);
+  }
+  return { item: rows[0], items: rows };
 }
 
 export const validScheduleTime = (sendAt: number, now = Date.now()) => Number.isFinite(sendAt) && sendAt >= now + MIN_DELAY_MS;
@@ -382,14 +417,20 @@ async function deliver(row: any): Promise<void> {
 }
 
 /** Direct verzenden = in de wachtrij met tijd "nu" en meteen uitvoeren: zo is er één pad, één logboek en echte idempotentie. */
-export async function sendNow(userId: string, input: ComposeInput, requestId: string): Promise<{ item: QueueRow } | { error: string }> {
+export async function sendNow(userId: string, input: ComposeInput, requestId: string): Promise<{ item: QueueRow; items?: QueueRow[] } | { error: string }> {
   const lade = ladeVereist(userId);
   const queued = await enqueue(userId, input, Date.now(), requestId);
   if ('error' in queued) return queued;
-  const claimed = await systeem(`UPDATE app.mail_queue SET status='sending', attempts=attempts+1, updated_at=now() WHERE id=$1 AND ${W(lade, 2)} AND status='scheduled' RETURNING *`, [queued.item.id, userId]);
-  if (claimed.rows[0]) await deliver(claimed.rows[0]);
-  const after = await systeem('SELECT * FROM app.mail_queue WHERE id=$1', [queued.item.id]);
-  return { item: queueOf(after.rows[0]) };
+  const targets = queued.items?.length ? queued.items : [queued.item];
+  const updated: QueueRow[] = [];
+  for (const target of targets) {
+    const claimed = await systeem(`UPDATE app.mail_queue SET status='sending', attempts=attempts+1, updated_at=now() WHERE id=$1 AND ${W(lade, 2)} AND status='scheduled' RETURNING *`, [target.id, userId]);
+    if (claimed.rows[0]) await deliver(claimed.rows[0]);
+    const after = await systeem('SELECT * FROM app.mail_queue WHERE id=$1', [target.id]);
+    if (after.rows[0]) updated.push(queueOf(after.rows[0]));
+  }
+  const primary = updated.find((r) => r.status === 'failed') || updated.find((r) => r.status !== 'sent') || updated[0] || queued.item;
+  return { item: primary, items: updated.length ? updated : targets };
 }
 
 /** Voor de cron-taak (elke minuut): claimt vervallen items met SKIP LOCKED (twee processen versturen nooit hetzelfde bericht) en verstuurt ze. */

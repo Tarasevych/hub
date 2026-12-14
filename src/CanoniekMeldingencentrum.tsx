@@ -1,5 +1,7 @@
 import { AppWindow, Archive, ArrowLeft, Bell, CheckCheck, ChevronDown, CircleCheck, Clock3, Cloud, Database, Ellipsis, History, Info, List, Mail, RefreshCw, RotateCcw, Save, Search, ShieldCheck, SlidersHorizontal, TriangleAlert, Undo2, Users, Volume2, VolumeX, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { api } from './platform/client';
+import { meldingLichaam } from './meldingen/sessie-context';
 import { readSharedPreferences, writeSharedPreferences } from './gedeelde-voorkeuren';
 import {
   CANONICAL_NOTICE_EVENT, MELDINGEN_OPENEN_EVENT, SAMENVOEG_MS, isBronDuplicaat, leesBijTonen, losOpEerdere, popupLevensduurMs, registerCanonicalNoticeAction, releaseCanonicalNoticeAction,
@@ -1052,12 +1054,106 @@ export default function CanonicalNotificationCenter(p: Props) {
   const historyCount = zichtbaarLokaal.length + server.length + events.length;
   const removeRetained = (id: string) => { releaseCanonicalNoticeAction(id); saveRetained((rows) => rows.filter((row) => row.id !== id)); };
   const markLocalRead = markRetainedRead;
+  const stuurServerBatchGelezen = async (serverIds: readonly string[]) => {
+    const uniek = Array.from(new Set(serverIds.filter((id) => Boolean(id) && !id.startsWith('ai-wacht-elders:'))));
+    if (!uniek.length) return;
+    for (let i = 0; i < uniek.length; i += 80) {
+      const chunk = uniek.slice(i, i + 80);
+      try {
+        await api.post('/api/owner/notifications/read', meldingLichaam({ notificationIds: chunk }));
+      } catch {
+        /* серверний стан узгодиться під час наступного оновлення */
+      }
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('mijn-ruimte:meldingen-ververs'));
+    }
+  };
+
+  const stuurV3BatchStatus = async (ids: readonly string[], status: 'nieuw' | 'gelezen' | 'archief' | 'opgelost', hoe: 'kaart' | 'bulk') => {
+    const uniek = Array.from(new Set(ids.filter(Boolean)));
+    if (!uniek.length) return;
+    const siteNotifs = uniek.filter((id) => id.startsWith('s:'));
+    const overig = uniek.filter((id) => !id.startsWith('s:'));
+    const chunks: string[][] = [];
+    for (let i = 0; i < siteNotifs.length; i += 40) {
+      chunks.push(siteNotifs.slice(i, i + 40));
+    }
+    if (overig.length) {
+      if (!chunks.length) {
+        for (let i = 0; i < overig.length; i += 40) chunks.push(overig.slice(i, i + 40));
+      } else {
+        chunks[0] = [...chunks[0], ...overig];
+      }
+    }
+    for (const chunk of chunks) {
+      await wijzigStatus({ ids: chunk, status, hoe });
+    }
+  };
+
+  const zichtV3WachtrijRef = useRef<Set<string>>(new Set());
+  const zichtServerWachtrijRef = useRef<Set<string>>(new Set());
+  const zichtActWachtrijRef = useRef<Set<string>>(new Set());
+  const zichtLokWachtrijRef = useRef<Set<string>>(new Set());
+  const zichtBatchTimerRef = useRef<number | undefined>(undefined);
+
+  const spoelZichtBatch = () => {
+    if (zichtBatchTimerRef.current !== undefined && typeof window !== 'undefined') {
+      window.clearTimeout(zichtBatchTimerRef.current);
+      zichtBatchTimerRef.current = undefined;
+    }
+    const v3Ids = Array.from(zichtV3WachtrijRef.current);
+    const serverIds = Array.from(zichtServerWachtrijRef.current);
+    const actIds = Array.from(zichtActWachtrijRef.current);
+    const lokIds = Array.from(zichtLokWachtrijRef.current);
+    zichtV3WachtrijRef.current.clear();
+    zichtServerWachtrijRef.current.clear();
+    zichtActWachtrijRef.current.clear();
+    zichtLokWachtrijRef.current.clear();
+    if (lokIds.length) markRetainedReadMany(lokIds);
+    for (const id of actIds) activityRef.current.markRead(id);
+    if (serverIds.length) void stuurServerBatchGelezen(serverIds);
+    if (v3Ids.length) void stuurV3BatchStatus(v3Ids, 'gelezen', 'kaart');
+  };
+
+  const planZichtBatch = () => {
+    if (typeof window === 'undefined') {
+      spoelZichtBatch();
+      return;
+    }
+    if (zichtBatchTimerRef.current !== undefined) window.clearTimeout(zichtBatchTimerRef.current);
+    zichtBatchTimerRef.current = window.setTimeout(() => {
+      zichtBatchTimerRef.current = undefined;
+      spoelZichtBatch();
+    }, 250);
+  };
+
+  useEffect(() => () => {
+    if (zichtBatchTimerRef.current !== undefined && typeof window !== 'undefined') {
+      window.clearTimeout(zichtBatchTimerRef.current);
+      zichtBatchTimerRef.current = undefined;
+    }
+  }, []);
+
   const markAll = async () => {
+    if (zichtBatchTimerRef.current !== undefined && typeof window !== 'undefined') {
+      window.clearTimeout(zichtBatchTimerRef.current);
+      zichtBatchTimerRef.current = undefined;
+    }
+    zichtV3WachtrijRef.current.clear();
+    zichtServerWachtrijRef.current.clear();
+    zichtActWachtrijRef.current.clear();
+    zichtLokWachtrijRef.current.clear();
     activity.markAllRead();
     if (localUnread) saveRetained((rows) => rows.map((row) => ({ ...row, read: true })));
     if (serverUnread) await p.onReadAllServer?.();
     if (menuTellerStaat.tellers.mail?.ongelezen) tellerWegklikken('mail');
+    const nieuwV3Ids = eco.stroom
+      .filter((g) => g.status === 'nieuw')
+      .map((g) => syncBronGelezen(g).v3Sleutel)
+      .filter(Boolean);
     await eco.allesGelezenEcosysteem();
+    if (nieuwV3Ids.length) void stuurV3BatchStatus(nieuwV3Ids, 'gelezen', 'bulk');
   };
   const resetPosition = () => {
     const klasse = plaatsStaat().ctx.klasse;
@@ -1079,7 +1175,7 @@ export default function CanonicalNotificationCenter(p: Props) {
     if (!lokaal.length && !serverIds.length && !eventIds.length) return;
     const timer = window.setTimeout(() => {
       markRetainedReadMany(lokaal);
-      for (const id of serverIds) void propsRef.current.onReadServer?.(id);
+      if (serverIds.length) void stuurServerBatchGelezen(serverIds);
       for (const id of eventIds) activity.markRead(id);
     }, 700);
     return () => window.clearTimeout(timer);
@@ -1107,9 +1203,10 @@ export default function CanonicalNotificationCenter(p: Props) {
    */
   const markeerIdsGelezen = (ids: readonly string[]) => {
     markRetainedReadMany(ids.filter((id) => id.startsWith('l:')).map((id) => id.slice(2)));
+    const serverIds = ids.filter((id) => id.startsWith('s:')).map((id) => id.slice(2));
+    if (serverIds.length) void stuurServerBatchGelezen(serverIds);
     for (const id of ids) {
-      if (id.startsWith('s:')) void propsRef.current.onReadServer?.(id.slice(2));
-      else if (id.startsWith('a:')) activityRef.current.markRead(id.slice(2));
+      if (id.startsWith('a:')) activityRef.current.markRead(id.slice(2));
     }
   };
   const ruimOp = (ids: readonly string[], beveiliging: readonly string[] = []) => {
@@ -1170,15 +1267,44 @@ export default function CanonicalNotificationCenter(p: Props) {
     }
   };
 
+  const wijzigEnSyncBulkStatus: NonNullable<Parameters<typeof MeldingenPortaalType>[0]['onBulkStatusWijzigen']> = async (items, status, uitstelMinuten) => {
+    if (status === 'archief' || status === 'opgelost') {
+      if (items.some((geb) => geb.id === 'teller:mail' || geb.externeSleutel === 'teller:mail')) {
+        tellerWegklikken('mail');
+      }
+    }
+    await eco.wijzigGebeurtenissenStatusBulk(items, status, uitstelMinuten);
+    const serverIds: string[] = [];
+    const lokIds: string[] = [];
+    const v3Ids: string[] = [];
+    for (const geb of items) {
+      const { serverId, actId, lokId, v3Sleutel } = syncBronGelezen(geb);
+      if (status !== 'nieuw') {
+        if (serverId) serverIds.push(serverId);
+        if (actId) activity.markRead(actId);
+        if (lokId) lokIds.push(lokId);
+      }
+      if (v3Sleutel && (status === 'archief' || status === 'opgelost' || status === 'nieuw' || status === 'gelezen')) {
+        v3Ids.push(v3Sleutel);
+      }
+    }
+    if (lokIds.length) markRetainedReadMany(lokIds);
+    if (serverIds.length) void stuurServerBatchGelezen(serverIds);
+    if (v3Ids.length) void stuurV3BatchStatus(v3Ids, status as 'nieuw' | 'gelezen' | 'archief' | 'opgelost', 'bulk');
+  };
+
   const behandelZichtGelezen = (geb: Parameters<typeof MeldingenPortaalType>[0]['stroom'][number]) => {
     eco.registreerGelezenBijZicht(geb);
     const { serverId, actId, lokId, v3Sleutel } = syncBronGelezen(geb);
-    if (serverId) void p.onReadServer?.(serverId);
-    if (actId) activity.markRead(actId);
-    if (lokId) markLocalRead(lokId);
+    let toegevoegd = false;
+    if (serverId) { zichtServerWachtrijRef.current.add(serverId); toegevoegd = true; }
+    if (actId) { zichtActWachtrijRef.current.add(actId); toegevoegd = true; }
+    if (lokId) { zichtLokWachtrijRef.current.add(lokId); toegevoegd = true; }
     if (v3Sleutel && geb.status === 'nieuw') {
-      void wijzigStatus({ ids: [v3Sleutel], status: 'gelezen', hoe: 'kaart' });
+      zichtV3WachtrijRef.current.add(v3Sleutel);
+      toegevoegd = true;
     }
+    if (toegevoegd) planZichtBatch();
   };
 
   return (
@@ -1673,6 +1799,7 @@ export default function CanonicalNotificationCenter(p: Props) {
             onRegistreerAfgeleverd={eco.registreerAfgeleverd}
             onRegistreerZichtGelezen={behandelZichtGelezen}
             onStatusWijzigen={wijzigEnSyncStatus}
+            onBulkStatusWijzigen={wijzigEnSyncBulkStatus}
             onOntleden={(g, modus, aanbieder) => eco.ontledenMetAi(g, modus, aanbieder)}
             onMarkAll={() => void markAll()}
             onSwitchToClassic={() => { zetEcosysteemModusActief(false); setPanelOpen(true); }}

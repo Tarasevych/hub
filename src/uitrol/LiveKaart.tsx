@@ -80,6 +80,10 @@ export default function LiveKaart({ actiefTab = true, lang, context, wachtendOpG
   const tikt = actief || overMs > 0;
   const actiefRef = useRef(actief);
   actiefRef.current = actief;
+  const overMsRef = useRef(overMs);
+  overMsRef.current = overMs;
+  const actiefTabRef = useRef(actiefTab);
+  actiefTabRef.current = actiefTab;
 
   const poll = useCallback(async () => {
     if (bezig.current) return;
@@ -118,13 +122,43 @@ export default function LiveKaart({ actiefTab = true, lang, context, wachtendOpG
   }, [context, lang, onRunVerandert]);
 
   useEffect(() => {
-    if (!actiefTab && !actiefRef.current) return undefined;
+    if (!actiefTab && !actief && overMs === 0) return undefined;
     let weg = false; let t = 0;
-    const lus = async () => { if (weg) return; if (!document.hidden && (actiefTab || actiefRef.current)) await poll(); if (!weg) t = window.setTimeout(lus, meer.current ? 50 : actiefRef.current ? 1500 : 20000); };
+    const plan = (delay: number) => {
+      if (weg || t) return;
+      t = window.setTimeout(() => { t = 0; void lus(); }, delay);
+    };
+    const lus = async () => {
+      if (weg) return;
+      if (!document.hidden && (actiefTabRef.current || actiefRef.current || overMsRef.current > 0)) {
+        await poll();
+      }
+      if (!weg && !document.hidden && (meer.current || actiefRef.current || overMsRef.current > 0)) {
+        plan(meer.current ? 50 : 1500);
+      }
+    };
+    const bijZichtbaar = () => {
+      if (weg || document.hidden) return;
+      if (actiefTabRef.current || actiefRef.current || overMsRef.current > 0) {
+        if (t) { window.clearTimeout(t); t = 0; }
+        void lus();
+      }
+    };
+    document.addEventListener('visibilitychange', bijZichtbaar);
     void lus();
-    return () => { weg = true; window.clearTimeout(t); };
-  }, [poll, actief, actiefTab]); // bij het wisselen van rust ↔ actief meteen opnieuw peilen
-  useEffect(() => { if (!tikt) return; const t = window.setInterval(() => setNu(Date.now()), 1000); return () => window.clearInterval(t); }, [tikt]);
+    return () => {
+      weg = true;
+      document.removeEventListener('visibilitychange', bijZichtbaar);
+      if (t) window.clearTimeout(t);
+    };
+  }, [poll, actief, actiefTab, overMs > 0]); // bij het wisselen van rust ↔ actief meteen opnieuw peilen
+  useEffect(() => {
+    if (!tikt) return undefined;
+    const t = window.setInterval(() => {
+      if (!document.hidden) setNu(Date.now());
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [tikt]);
 
   const wachtSec = goedgekeurd.length ? Math.max(0, Math.round((nu - Math.min(...goedgekeurd.map((g) => Date.parse(g.beslistOp)))) / 1000)) : 0;
   const rootStil = goedgekeurd.length > 0 && !(run && run.staat === 'bezig') && wachtSec > 60;

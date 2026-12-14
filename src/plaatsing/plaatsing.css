@@ -34,10 +34,11 @@
 .plaats-zijbalk-leeg{display:block;padding:8px 10px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:.75rem;line-height:1.3}
 .canonical-chrome:not(.sidebar-expanded) .plaats-zijbalk-leeg{display:none}
 
-.plaats-gniezdo{position:relative;display:grid;place-items:center;flex:none;box-sizing:border-box;margin:0}
+.plaats-gniezdo{position:relative;display:grid;place-items:center;flex:none;box-sizing:border-box;margin:0;overflow:visible}
 
 /* ---------------------------------------------------------------- knoppen in hun gniezdo */
 .canonical-chrome .plaats-gniezdo>:is(.canonical-notification-bell,.mail-compose-float,.canonical-scroll-top){position:relative;z-index:auto;inset:auto;transform:none;translate:none;margin:0;box-sizing:border-box;width:100%;height:100%;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;cursor:pointer;transition:background-color .14s ease,box-shadow .14s ease,opacity .14s ease}
+.canonical-chrome .plaats-gniezdo>.canonical-notification-bell{overflow:visible}
 .canonical-chrome .plaats-gniezdo>.canonical-scroll-top{width:44px;height:44px;animation:plaats-verschijnen .14s ease both}
 .canonical-chrome .plaats-gniezdo>.mail-compose-float{display:grid;place-items:center;border-radius:50%;box-shadow:0 10px 28px color-mix(in srgb,var(--shadow) 80%,transparent)}
 .canonical-chrome .plaats-gniezdo>.mail-compose-float svg{width:22px;height:22px}
@@ -53,7 +54,7 @@
 .canonical-chrome .plaats-gniezdo>[data-vorm='rij']>small{position:static;justify-self:end}
 .plaats-rij-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-weight:650}
 .canonical-chrome:not(.sidebar-expanded) .plaats-rij-label{visibility:hidden;width:0}
-.canonical-chrome:not(.sidebar-expanded) .plaats-gniezdo>[data-vorm='rij']>small{position:absolute;left:26px;top:3px}
+.canonical-chrome:not(.sidebar-expanded) .plaats-gniezdo>[data-vorm='rij']>small{position:absolute;left:auto;right:2px;top:2px;width:max-content;max-width:34px}
 
 /* ---------------------------------------------------------------- actiestapel: rechtsonder in het inhoudsvlak */
 .plaats-actiestapel{--plaats-gniezdo:48px;--plaats-rand:20px;--plaats-gat:12px;position:fixed;z-index:460;right:calc(var(--plaats-rand) + var(--veilig-rechts,0px) + var(--plaats-inzet,0px) + var(--plaats-rechts,0px));bottom:calc(var(--plaats-rand) + var(--veilig-onder,0px) + var(--plaats-inzet,0px) + var(--plaats-onder,0px));display:flex;flex-direction:column-reverse;align-items:center;gap:var(--plaats-gat);width:var(--plaats-gniezdo);pointer-events:none}

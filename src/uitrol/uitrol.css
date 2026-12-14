@@ -53,14 +53,18 @@ html.theme-dark .ut-root{--ut-bg:var(--panel,#111827);--ut-bg2:var(--surface,#0b
 @media (prefers-reduced-motion:reduce){.ut-draai,.spin{animation-duration:3s}}
 
 /* knoppen */
-.admin-uitrol .ut-knop,.ut-root a.ut-knop{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--tik-hoogte,40px);padding:7px 12px;border-radius:10px;border:1px solid var(--ut-line);background:var(--ut-bg);color:var(--ut-text);font:inherit;font-size:.9rem;cursor:pointer;text-decoration:none}
+.admin-uitrol .ut-knop,.ut-root a.ut-knop{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--tik-hoogte,40px);padding:7px 12px;border-radius:10px;border:1px solid var(--ut-line);background:var(--ut-bg);color:var(--ut-text);font:inherit;font-size:.9rem;cursor:pointer;text-decoration:none;transition:background-color 120ms ease,border-color 120ms ease,transform 100ms ease}
 .admin-uitrol .ut-knop:hover:not(:disabled){background:var(--ut-bg2)}
+.admin-uitrol .ut-knop:active:not(:disabled){transform:scale(0.98)}
 .admin-uitrol .ut-knop svg{width:16px;height:16px;flex:none}
 .admin-uitrol .ut-knop:disabled{opacity:.5;cursor:not-allowed}
 .admin-uitrol .ut-knop-primair{background:var(--ut-accent);border-color:var(--ut-accent);color:var(--text-on-accent);font-weight:600}
 .admin-uitrol .ut-knop-primair:hover:not(:disabled){background:var(--ut-accent);filter:brightness(1.08)}
 .admin-uitrol .ut-knop-gevaar{border-color:var(--ut-err);color:var(--ut-err)}
-.admin-uitrol .ut-icoon{display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border-radius:8px;border:1px solid var(--ut-line);background:transparent;color:inherit;cursor:pointer}
+.admin-uitrol .ut-icoon{display:inline-grid;place-items:center;min-width:32px;min-height:32px;width:32px;height:32px;padding:0;border-radius:8px;border:1px solid var(--ut-line);background:transparent;color:inherit;cursor:pointer}
+.admin-uitrol .ut-icoon:hover:not(:disabled){background:var(--ut-bg2)}
+.admin-uitrol .ut-icoon:active:not(:disabled){transform:scale(0.96)}
+.admin-uitrol .ut-icoon:disabled{opacity:.45;cursor:not-allowed}
 .admin-uitrol .ut-icoon svg{width:16px;height:16px}
 .ut-acties{display:flex;gap:8px;flex-wrap:wrap}
 .ut-snel{display:grid;gap:8px}

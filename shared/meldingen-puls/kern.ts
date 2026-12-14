@@ -262,9 +262,10 @@ export function kanaalVisueelAnker(kanaal: MeldingKanaal, lang: Taal): PulsVisue
  * Розпізнає точний візуальний якір (офіційний логотип з src/merk/ + семантичну піктограму + колірний тон).
  * Логотип бренду повертається лише тоді, коли бренд явно згадано у джерелі, метаданих або заголовку.
  */
-const EMAIL_ADRES_PATROON = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu;
+const EMAIL_ADRES_PATROON = /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]{1,128}@[\p{L}\p{N}-]{1,63}(?:\.[\p{L}\p{N}-]{1,63})*\.[\p{L}]{2,24}/gu;
 
 function zonderEmailAdressen(tekst: string): string {
+  if (!tekst.includes('@')) return tekst;
   return tekst.replace(EMAIL_ADRES_PATROON, ' ');
 }
 

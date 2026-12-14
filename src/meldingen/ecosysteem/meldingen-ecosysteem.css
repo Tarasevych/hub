@@ -434,12 +434,17 @@
   display: grid;
   gap: 3px;
   min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .mel-kaart-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-size: 11px;
   color: var(--muted);
 }
@@ -1299,6 +1304,9 @@
 
 /* Повітряна картка події з лівим світлофором рівня важливості */
 .puls-kaart {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   gap: 8px;
   padding: 11px 13px;
   border-radius: 14px;
@@ -1324,6 +1332,9 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   padding: 2px 7px;
   border-radius: 999px;
   text-transform: none;
@@ -4265,6 +4276,35 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   .mel-kolom-schot {
     display: none;
   }
+}
+
+.puls-toon-meer-rij {
+  display: flex;
+  justify-content: center;
+  padding: 8px 4px 12px;
+}
+
+.puls-toon-meer-knop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.puls-toon-meer-knop:hover,
+.puls-toon-meer-knop:focus-visible {
+  background: color-mix(in srgb, var(--mel-accent, var(--accent)) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--mel-accent, var(--accent)) 45%, var(--line));
 }
 
 
