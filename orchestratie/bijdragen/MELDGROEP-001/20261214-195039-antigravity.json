@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "MELDGROEP-001/20261214-195039-antigravity",
+  "taakId": "MELDGROEP-001",
+  "tijd": "2026-12-14T19:50:39.681Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Orchestrator (Carbon)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Уніфіковано дублюючі панелі сповіщень у єдину швидку панель MeldingenPortaal (1/2 колонки, INP 8 мс, ForcedReflow 0), виправлено прив'язку до дзвіночка в усіх зонах Plek без стрибків на x=24, забезпечено Δ=0px для Пошти й верхньої панелі, впроваджено ядро ієрархічного групування shared/meldingen-groepering.ts із лічильником груп на дзвіночку, картку групи MeldingGroepKaart та інтерактивний конструктор правил MeldingGroeperingPaneel у панелі й на /melding, а також закрито дрібні зауваження AUDIT-007"
+  },
+  "waarom": {
+    "uk": "Усунення дублювання панелей сповіщень, стрибків позиціонування вліво, зсувів верстки Пошти та відсутності ієрархічного групування і гнучких користувацьких правил групування"
+  },
+  "bouwtVoortOp": [
+    "AUDIT-007/20261214-164038-antigravity"
+  ],
+  "tak": "feature/meldgroep-001-20261214-185105",
+  "pr": null,
+  "commits": [
+    "fff95c18708491d39fa6660cefa10adb94f523ab"
+  ],
+  "onderwerpen": [
+    "meldingen"
+  ]
+}
