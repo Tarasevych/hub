@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "AUDIT-006",
+  "agent": "antigravity",
+  "tak": "fix/audit-006-20261214-123452",
+  "basisCommit": "8259a774f5656bad65fd06e26419c83a1eef2843",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-14T11:35:14.498Z",
+  "bijgewerkt": "2026-12-14T11:35:14.500Z",
+  "omschrijving": "AUDIT-006: аудит і виправлення /updates, системи сповіщень (+99), компактних карток і BCC-ізоляції та покрокового читання пошти",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}
