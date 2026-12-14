@@ -30,7 +30,9 @@ import {
   VENSTER_MODI,
   interneAiAnalyse,
   kanaalLabel,
+  normaliseerGebeurtenis,
   prioriteitLabel,
+  standaardGroeperingVoorkeuren,
   standaardProfiel,
   type AiAanbiederKeuze,
   type AiModus,
@@ -44,6 +46,7 @@ import {
   type VeegActie,
   type VensterModus,
 } from '../../../shared/meldingen-ecosysteem';
+import { isAnonMeldingScope } from '../../../shared/meldingen-ruimte';
 import {
   MELDINGEN_OPENEN_EVENT,
   emitCanonicalNotice,
@@ -52,6 +55,7 @@ import {
 import {
   MeldingAfleveringControle,
   MeldingBijlageSpeler,
+  MeldingGroeperingPaneel,
   MeldingVeegKaart,
   bewaarProfielOpServer,
   haalProfielVanServer,
@@ -61,6 +65,9 @@ import {
 } from '../../meldingen/ecosysteem';
 import MeldingModusKiezer from '../../meldingen/MeldingModusKiezer';
 import MeldingVoorkeurenPaneel from '../../meldingen/MeldingVoorkeurenPaneel';
+import { meldingLichaam } from '../../meldingen/sessie-context';
+import { useMeldingWeergaveKeuze, zetMeldingWeergaveKeuze } from '../../meldingen/weergave-keuze';
+import { api } from '../../platform/client';
 import { useHuidigeRuimte } from '../../tech/ruimtes/ruimte-signaal';
 import { useTech } from '../../tech/tech-opslag';
 import { useZijbalkVoorkeuren, zetZijbalk } from '../../zijbalk-voorkeuren'; // ДУБЛІ-001: одне сховище тихих годин
@@ -251,9 +258,16 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
   }, [magTechnisch, bewerkRuimte]);
 
   const ruimte: RuimteType = magTechnisch ? bewerkRuimte : 'prive';
-  const ecosysteemActief = useEcosysteemModusActief();
+  const { schaal } = useMeldingWeergaveKeuze();
+  const breedActief = useEcosysteemModusActief();
+  const ecosysteemActief = schaal ? schaal === 'breed' : breedActief;
+  const kiesPortaalSchaal = (breed: boolean) => {
+    zetMeldingWeergaveKeuze({ stijl: 'puls', schaal: breed ? 'breed' : 'compact' });
+    zetEcosysteemModusActief(breed);
+  };
 
   const [profiel, setProfiel] = useState<MeldingEcosysteemProfiel>(() => leesLokaalProfiel(scope, ruimte));
+  const [stroom, setStroom] = useState<MeldingEcosysteemGebeurtenis[]>([]);
   const [opslaanStatus, setOpslaanStatus] = useState<string>('');
   const [trainerStatus, setTrainerStatus] = useState<MeldingGebeurtenisStatus>('nieuw');
   const [trainerKritiek, setTrainerKritiek] = useState<boolean>(false);
@@ -267,6 +281,30 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
     void haalProfielVanServer(scope, ruimte).then((vanServer) => {
       if (levend) setProfiel(vanServer);
     });
+    return () => {
+      levend = false;
+    };
+  }, [scope, ruimte]);
+
+  // Підвантажуємо актуальні події для живого попереднього перегляду групування (лише в автентифікованій сесії).
+  useEffect(() => {
+    if (isAnonMeldingScope(scope)) {
+      setStroom([]);
+      return undefined;
+    }
+    let levend = true;
+    void api
+      .post('/api/owner/meldingen/ecosysteem/stroom', meldingLichaam({ ruimte, limiet: 60 }))
+      .then((r) => {
+        if (!levend) return;
+        if (r.data?.ruimte && r.data.ruimte !== ruimte) return;
+        if (Array.isArray(r.data?.gebeurtenissen)) {
+          setStroom(r.data.gebeurtenissen.map((x: Record<string, unknown>) => normaliseerGebeurtenis(x, ruimte)));
+        }
+      })
+      .catch(() => {
+        /* у разі недоступності мережі попередній перегляд використовує зразковий потік */
+      });
     return () => {
       levend = false;
     };
@@ -478,7 +516,7 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
             className='settings-primary'
             data-qa-id='mp-open-portaal'
             onClick={() => {
-              zetEcosysteemModusActief(true);
+              kiesPortaalSchaal(true);
               if (typeof window !== 'undefined') {
                 window.dispatchEvent(new CustomEvent(MELDINGEN_OPENEN_EVENT));
               }
@@ -489,17 +527,17 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
           </button>
         </div>
 
-        <div className='mp-keuze-rij' role='radiogroup' aria-label={t('Розмір Пульта уваги', 'Grootte van de Aandachtspuls')}>
+        <div className='mp-keuze-rij' role='radiogroup' aria-label={t('Масштаб єдиного Пульта уваги', 'Schaal van de ene Aandachtspuls')}>
           <button
             type='button'
             role='radio'
             aria-checked={ecosysteemActief}
             data-mp-modus='ecosysteem'
             className={`mp-keuze-kaart${ecosysteemActief ? ' is-actief' : ''}`}
-            onClick={() => zetEcosysteemModusActief(true)}
+            onClick={() => kiesPortaalSchaal(true)}
           >
-            <strong><Sparkles size={16} aria-hidden='true' />{t('Розгорнуте вікно з інспектором', 'Uitgeklapt venster met inspectie')}</strong>
-            <small>{t('Двоколонкове рухоме вікно поверх сторінок: граф першопричини, радіус повноважень ШІ, умовне відкладення та вкладення.', 'Tweekoloms zwevend venster boven alle pagina’s: oorzaakketen, AI-mandaatstraal, voorwaardelijk uitstel en bijlagen.')}</small>
+            <strong><Sparkles size={16} aria-hidden='true' />{t('Розгорнутий формат з інспектором (2 колонки)', 'Uitgeklapt formaat met inspectie (2 kolommen)')}</strong>
+            <small>{t('Єдина панель біля дзвіночка у двоколонковому масштабі: список груп ліворуч та інспектор події, вкладень і ШІ праворуч.', 'Eén paneel bij de bel in tweekoloms formaat: groepslijst links en inspectie, bijlagen en AI rechts.')}</small>
           </button>
           <button
             type='button'
@@ -507,10 +545,10 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
             aria-checked={!ecosysteemActief}
             data-mp-modus='klassiek'
             className={`mp-keuze-kaart${!ecosysteemActief ? ' is-actief' : ''}`}
-            onClick={() => zetEcosysteemModusActief(false)}
+            onClick={() => kiesPortaalSchaal(false)}
           >
-            <strong><Layers size={16} aria-hidden='true' />{t('Компактний пульт біля дзвіночка', 'Compacte puls bij de bel')}</strong>
-            <small>{t('Той самий Пульт уваги у повітряному компактному форматі під дзвіночком із перемикачем «Вікно» в один дотик.', 'Dezelfde Aandachtspuls in luchtig compact formaat onder de bel met één-klik-schakelaar «Venster».')}</small>
+            <strong><Layers size={16} aria-hidden='true' />{t('Компактний формат біля дзвіночка (1 колонка)', 'Compact formaat bij de bel (1 kolom)')}</strong>
+            <small>{t('Та сама єдина панель у компактному одноколонковому масштабі (~420 px) з миттєвим розширенням у 2 колонки.', 'Hetzelfde ene paneel in compact éénkoloms formaat (~420 px) met directe uitbreiding naar 2 kolommen.')}</small>
           </button>
         </div>
 
@@ -632,7 +670,26 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
         </div>
       </section>
 
-      {/* 2. Канали, тихі години й класичні типи (щоденний розділ — розгорнутий) */}
+      {/* 2. Ієрархічне групування та конструктор власних правил */}
+      <section id='melding-groepering' className='mp-sectie'>
+        <div className='mp-sectie-kop'>
+          <div className='mp-sectie-titel'>
+            <span className='mp-sectie-icoon'><Layers size={19} aria-hidden='true' /></span>
+            <div>
+              <h2>{t('Ієрархічне групування та правила поєднання', 'Hiërarchische groepering en combinatieregels')}</h2>
+              <p>{t('Збирайте однотипні події в групи, налаштовуйте лічильник на дзвіночку й об’єднуйте кілька сервісів в одну групу.', 'Bundel gelijkaardige meldingen in groepen, stel de bel-teller in en combineer diensten in eigen groepen.')}</p>
+            </div>
+          </div>
+        </div>
+        <MeldingGroeperingPaneel
+          lang={lang}
+          voorkeuren={profiel.groepering ?? standaardGroeperingVoorkeuren()}
+          stroom={stroom}
+          onWijzigVoorkeuren={(volgende) => slaProfielOp((c) => ({ ...c, groepering: volgende }))}
+        />
+      </section>
+
+      {/* 3. Канали, тихі години й класичні типи (щоденний розділ — розгорнутий) */}
       <section id='melding-kanalen' className='mp-sectie'>
         <div className='mp-sectie-kop'>
           <div className='mp-sectie-titel'>
@@ -1329,7 +1386,7 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
             <ChevronDown size={18} className='mp-uitklap-pijl' aria-hidden='true' />
           </summary>
           <div className='mp-uitklap-inhoud'>
-            <MeldingAfleveringControle lang={lang} ruimte={ruimte} />
+            <MeldingAfleveringControle lang={lang} ruimte={ruimte} scope={scope} fallbackStroom={stroom} />
           </div>
         </details>
       )}

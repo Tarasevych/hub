@@ -1,5 +1,6 @@
-import { AppWindow, Archive, ArrowLeft, Bell, CheckCheck, ChevronDown, CircleCheck, Clock3, Cloud, Database, Ellipsis, History, Info, List, Mail, RefreshCw, RotateCcw, Save, Search, ShieldCheck, SlidersHorizontal, TriangleAlert, Undo2, Users, Volume2, VolumeX, X } from 'lucide-react';
+import { Archive, Bell, CheckCheck, ChevronDown, CircleCheck, Clock3, Cloud, Database, History, Info, List, Mail, RefreshCw, Save, Search, ShieldCheck, TriangleAlert, Undo2, Users, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { api } from './platform/client';
 import { meldingLichaam } from './meldingen/sessie-context';
 import { readSharedPreferences, writeSharedPreferences } from './gedeelde-voorkeuren';
@@ -11,18 +12,10 @@ import {
 import './canoniek-meldingencentrum.css';
 import { historyKey, leesOpslag, normalizeDetails, normalizeLink, readRows, werkRijenBij, type BewaardeRij } from './meldingen/lokale-rijen';
 import { fractie, gepauzeerd, klaar, nieuweAftelling, pauze as pauzeAftelling, tik as tikAftelling, verleng, type Aftelling, type PauzeBron } from './meldingen/aftelling';
-// UI-007 (29.10.2026): vlag `meldingen-v2` (standaard UIT) — compact aandachtscentrum in hetzelfde paneel; zonder vlag alles zoals het was.
-const MeldingenV2 = lazy(() => import('./meldingen/v2/MeldingenV2'));
-import { useMeldingenV2, meldingenV2Nu } from './meldingen/v2/vlag';
 import { useLeverRegels, nietStorenActief, regelsNu, bewaarRegels } from './meldingen/v2/regels-opslag';
 import { geldendeRegel, zetNietStoren, zetRegel } from '../shared/meldingen-v2/beleid';
 import { dienstVan } from './meldingen/v2/omzetten';
-import { bouwModel } from './meldingen/v2/model';
 import { useStatusStand, wijzigStatus } from './meldingen/v2/status-opslag';
-import { pasStatusToe } from '../shared/meldingen-v2/status';
-import { belAantal } from '../shared/meldingen-v2/bel-teller';
-import { sectieLijst } from '../shared/meldingen-v2/secties';
-import NotificationPanelBody from './MeldingenpaneelInhoud';
 import { activiteitContext, activityTitle, sectieLink, useConnectorActivity } from './connector-activiteit';
 import { isAnonMeldingScope } from '../shared/meldingen-ruimte';
 import { activiteitenVanSfeer, type MeldingSfeer } from '../shared/meldingen-soorten';
@@ -38,17 +31,12 @@ import { stilAfronden, stilTellen } from './meldingen/stille-uren-opslag';
 // 25.10.2026: de bel staat in een ZONE van de pagina (shared/plaatsing.ts) — standaard rechts van de foto (computer: bovenbalk; telefoon:
 // kop van het menu). Geen eigen positie (x,y) meer vanaf de hoek van het scherm, geen eigen slepen: <Plek> en src/plaatsing/plaats-slepen.ts.
 import { Plek } from './plaatsing/Plek';
-import { plaatsStaat, usePlaatsStaat, zetBelTeller } from './plaatsing/plaatsing-staat';
-import { terugzetten } from '../shared/plaatsing';
-import { zetZijbalk } from './zijbalk-voorkeuren';
-import { focusbaar, focusVerloren, houdTab, menuToets } from './platform/toegankelijk';
-import './toegankelijk.css';
+import { usePlaatsStaat, zetBelTeller } from './plaatsing/plaatsing-staat';
 // Per type geluid/pop-up/tonen/blijft staan/duur (shared/melding-typen.ts) en de ene regel naar het technische paneel (shared/melding-soorten.ts).
 import { isKritiekType, typeInfo, voorkeurVoor, type MeldingType, type TypeVoorkeur } from '../shared/melding-typen';
 import { itemVanLink } from '../shared/menu-meldingen';
 import { tellerWegklikken, useMenuTellers } from './menu-meldingen-opslag';
 import { soortInfo, typeVanBron } from '../shared/melding-soorten';
-const MeldingVoorkeurenPaneel = lazy(() => import('./meldingen/MeldingVoorkeurenPaneel'));
 import { openTechMeldingen } from './meldingen/tech-meldingen-opslag';
 import { techSamenvattingTekst } from './meldingen/samenvatting';
 import { useTech } from './tech/tech-opslag';
@@ -57,14 +45,14 @@ import './meldingen/ecosysteem/meldingen-ecosysteem.css';
 import { useEcosysteemModusActief, useMeldingEcosysteem, zetEcosysteemModusActief } from './meldingen/ecosysteem/ecosysteem-opslag';
 import type MeldingenPortaalType from './meldingen/ecosysteem/MeldingenPortaal';
 const MeldingenPortaal = lazy(() => import('./meldingen/ecosysteem/MeldingenPortaal'));
-import { abonneerPaginaSignalen, haalPaginaSignalenOp, meldingInTaal, voerPaginaSignaalActieUit, type PaginaSignaal } from './canoniek-meldingen';
+import { abonneerPaginaSignalen, haalPaginaSignalenOp, meldingInTaal, type PaginaSignaal } from './canoniek-meldingen';
 import { dienstVanHostnaam } from '../shared/foutuitleg';
 import { SUBDOMEINEN, type MeldingSubdomein } from '../shared/meldingen-ecosysteem';
+import { berekenBelTeller } from '../shared/meldingen-groepering';
 import { detecteerLiveVoortgang, isInvoerElementActief, magToastNuTonen } from '../shared/meldingen-puls/kern';
-import { useVlag } from './functievlag-lezen';
 import { leesMeldingWeergaveKeuze, useMeldingWeergaveKeuze } from './meldingen/weergave-keuze';
 import Merk from './merk/Merk';
-import { controleerUitgaandePostOpSubdomein, UITGAANDE_POST_COOKIE, UITGAANDE_POST_EVENT } from './mail/uitgaande-post-achtergrond';
+import { controleerUitgaandePostOpSubdomein, leesUitgaandePostTaken, UITGAANDE_POST_COOKIE, UITGAANDE_POST_EVENT } from './mail/uitgaande-post-achtergrond';
 import { abonneerUitrolAchtergrond, getUitrolAchtergrondSnapshot } from './platform/uitrol-achtergrond-beheer';
 
 const naarMeldingSubdomein = (dienst: string): MeldingSubdomein => {
@@ -119,19 +107,13 @@ const DETAIL_ICON_COMPONENTS: Record<CanonicalNoticeDetailIcon, typeof Info> = {
   scope: ShieldCheck, query: Search, server: Database, provider: Mail, results: List, durable: History, request: Cloud, saved: Save, cursor: RefreshCw, duration: Clock3, accounts: Users, error: TriangleAlert,
 };
 
-/** Lagen met een eigen Esc-afhandeling: zit de focus daarin (of op een menu-item waarvan de «bel» open staat), dan laat het paneel Esc aan hen (één Esc = één laag). */
 const ANDERE_ESC_LAGEN = '.menu-bellen,.plaats-acties,.menu-acties,.zk-uitklap,[role="menu"],[role="listbox"]';
 
 export default function CanonicalNotificationCenter(p: Props) {
-  const vlagV2 = useVlag('meldingen-v2', false);
-  const vlagUitlegV3 = useVlag('meldingen-uitleg-v3', false);
   const weergaveKeuze = useMeldingWeergaveKeuze();
-  const oudeTestStand = typeof location !== 'undefined' && /[?&]v2=[01]\b/.test(location.search);
-  const eenheidPuls = !oudeTestStand && weergaveKeuze.stijl !== 'v2';
-  const v2 = useMeldingenV2() || (oudeTestStand ? vlagV2 : weergaveKeuze.stijl === 'v2' || vlagV2);
-  const uitlegV3Actief = weergaveKeuze.eigenUitleg ? weergaveKeuze.uitlegV3 : vlagUitlegV3;
+  const ecosysteemActief = true;
   const aangemeld = !isAnonMeldingScope(p.scope);
-  const v2Regels = useLeverRegels(aangemeld && (v2 || eenheidPuls));
+  const v2Regels = useLeverRegels(aangemeld && ecosysteemActief);
   // INTEG-001: de blijvende status (archief, opgelost) geldt nu voor elk paneel, niet alleen met de vlag meldingen-uitleg-v3: «Очистити»
   // en «Архів» moeten overal werken. Alleen voor een aangemeld account (anders is er geen server-status).
   const v3Status = useStatusStand(!isAnonMeldingScope(p.scope));
@@ -143,7 +125,6 @@ export default function CanonicalNotificationCenter(p: Props) {
   const [retained, setRetained] = useState<Retained[]>(() => readRows(p.scope));
   const [active, setActive] = useState<Active | null>(null);
   const vensterModusActief = useEcosysteemModusActief();
-  const ecosysteemActief = eenheidPuls || vensterModusActief;
   const [paginaSignalen, setPaginaSignalen] = useState<PaginaSignaal[]>(() => haalPaginaSignalenOp());
   const [toastVeegDx, setToastVeegDx] = useState(0);
   const toastVeegStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -153,17 +134,13 @@ export default function CanonicalNotificationCenter(p: Props) {
   const [vastgehoudenMetAanraking, setVastgehoudenMetAanraking] = useState(false);
   const [balkSegment, setBalkSegment] = useState<{ versie: number; duur: number; verstreken: number }>({ versie: 0, duur: 2000, verstreken: 0 });
   const [panelOpen, setPanelOpen] = useState(false);
-  const [instellingen, setInstellingen] = useState(false);
-  const [meer, setMeer] = useState(false);
-  const meerRef = useRef(false);
-  const meerKnopRef = useRef<HTMLButtonElement | null>(null);
   const tech = useTech();
   const ruimteNu = useHuidigeRuimte();
   const typenRef = useRef(p.typen);
-  const [panelPos, setPanelPos] = useState<{ left: number; top: number; maxHeight?: number }>({ left: 8, top: 8 });
   const toastRef = useRef<HTMLElement | null>(null);
   const barRef = useRef<HTMLElement | null>(null);
   const [toastPos, setToastPos] = useState<{ left: number; top: number; maxHeight: number } | null>(null);
+  const [pilPos, setPilPos] = useState<{ left?: number; right?: number; top: number } | null>(null);
   const [viewportRev, setViewportRev] = useState(0);
   const activeRef = useRef<Active | null>(null);
   const queueRef = useRef<Active[]>([]);
@@ -185,7 +162,6 @@ export default function CanonicalNotificationCenter(p: Props) {
   const unlocked = useRef(false);
   const serverKnown = useRef<Set<string> | null>(null);
   const bellRef = useRef<HTMLButtonElement | null>(null);
-  const panelRef = useRef<HTMLElement | null>(null);
   const soundRef = useRef(sound);
   const propsRef = useRef(p);
   propsRef.current = p;
@@ -198,43 +174,94 @@ export default function CanonicalNotificationCenter(p: Props) {
     zetTechActiviteit(activiteitenVanSfeer(activity.events, 'technisch'), activity.read, activity.markRead);
   }, [activity.events, activity.read, activity.markRead]);
 
-  /* Наглядач міждоменної фонової вихідної пошти (*.tarasevych.com): підхоплює незавершені відправлення та показує спливний бокс сповіщення на будь-якому піддомені. */
+  /* Наглядач міждоменної фонової вихідної пошти (*.tarasevych.com): подієво та з адаптивним очікуванням (без холостого 4-сек опитування на прихованій вкладці або без активних відправлень). */
   useEffect(() => {
     if (!aangemeld || typeof window === 'undefined') return;
-    const controleer = () => {
-      void controleerUitgaandePostOpSubdomein(propsRef.current.lang, aangemeld);
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    let timerId: number | undefined;
+    let backoffMs = 4000;
+
+    const wisTimer = () => {
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
+        timerId = undefined;
+      }
     };
-    controleer();
-    const timer = window.setInterval(controleer, 4000);
+
+    const planVolgende = () => {
+      wisTimer();
+      if (ctrl?.signal.aborted) return;
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const actiefBezig = leesUitgaandePostTaken().some((taak) => taak.status === 'verzenden');
+      if (!actiefBezig) return;
+      timerId = window.setTimeout(() => {
+        timerId = undefined;
+        backoffMs = Math.min(20_000, Math.round(backoffMs * 1.5));
+        void controleer(false);
+      }, backoffMs);
+    };
+
+    const controleer = async (resetBackoff = true) => {
+      if (ctrl?.signal.aborted) return;
+      if (typeof document !== 'undefined' && document.hidden) {
+        wisTimer();
+        return;
+      }
+      if (resetBackoff) backoffMs = 4000;
+      await controleerUitgaandePostOpSubdomein(propsRef.current.lang, aangemeld);
+      planVolgende();
+    };
+
+    const opSignaal = () => {
+      void controleer(true);
+    };
     const opZichtbaarheid = () => {
-      if (typeof document === 'undefined' || document.visibilityState === 'visible') controleer();
+      if (typeof document !== 'undefined' && document.hidden) {
+        wisTimer();
+      } else {
+        void controleer(true);
+      }
     };
-    window.addEventListener('focus', controleer);
-    window.addEventListener(UITGAANDE_POST_EVENT, controleer as EventListener);
+
+    void controleer(true);
+    window.addEventListener('focus', opSignaal);
+    window.addEventListener('storage', opSignaal);
+    window.addEventListener(UITGAANDE_POST_EVENT, opSignaal as EventListener);
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', opZichtbaarheid);
     let bc: BroadcastChannel | null = null;
     try {
       if (typeof BroadcastChannel === 'function') {
         bc = new BroadcastChannel(UITGAANDE_POST_COOKIE);
-        bc.onmessage = () => controleer();
+        bc.onmessage = opSignaal;
       }
     } catch { /* без BroadcastChannel */ }
     return () => {
-      window.clearInterval(timer);
-      window.removeEventListener('focus', controleer);
-      window.removeEventListener(UITGAANDE_POST_EVENT, controleer as EventListener);
+      ctrl?.abort();
+      wisTimer();
+      window.removeEventListener('focus', opSignaal);
+      window.removeEventListener('storage', opSignaal);
+      window.removeEventListener(UITGAANDE_POST_EVENT, opSignaal as EventListener);
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', opZichtbaarheid);
       try { bc?.close(); } catch { /* ігноруємо */ }
     };
   }, [aangemeld, p.lang]);
 
-  // Фонове попереднє підвантаження MeldingenPortaal після завершення першого відмальовування сторінки,
-  // щоб натискання на дзвоник розгортало панель миттєво без мережевої затримки чанка.
+  // Фонове попереднє підвантаження MeldingenPortaal у вільний час після першого відмальовування сторінки,
+  // щоб натискання на дзвоник розгортало єдину панель миттєво в тому ж кадрі (< 16–32 мс).
   useEffect(() => {
     if (!aangemeld || !ecosysteemActief || typeof window === 'undefined') return undefined;
-    const tId = window.setTimeout(() => {
+    const laadPortaal = () => {
       if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
-    }, 120);
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const idleId = w.requestIdleCallback(laadPortaal, { timeout: 1200 });
+      return () => w.cancelIdleCallback?.(idleId);
+    }
+    const tId = window.setTimeout(laadPortaal, 1200);
     return () => window.clearTimeout(tId);
   }, [aangemeld, ecosysteemActief]);
 
@@ -257,7 +284,7 @@ export default function CanonicalNotificationCenter(p: Props) {
   const markRetainedRead = (id: string) => markRetainedReadMany([id]);
 
   const chimeTypeRef = useRef<MeldingType | undefined>(undefined);
-  const v2OfPulsNu = () => meldingenV2Nu() || eenheidPuls || leesMeldingWeergaveKeuze().stijl === 'v2';
+  const v2OfPulsNu = () => ecosysteemActief || leesMeldingWeergaveKeuze().stijl === 'v2';
   const playChime = (type?: MeldingType) => {
     const effType = type ?? chimeTypeRef.current;
     chimeTypeRef.current = undefined;
@@ -358,8 +385,8 @@ export default function CanonicalNotificationCenter(p: Props) {
     const basis = vk(type);
     // INTEG-001 (oude fout): «Не турбувати» beloofde «без звуку й спливних вікон», maar alleen het geluid zweeg. Nu ook geen pop-up
     // (beveiliging blijft opduiken). En één gebeurtenis die uit twee bronnen binnenkomt (dienst + serveractiviteit) krijgt één pop-up.
-    const dnd = (meldingenV2Nu() || leesMeldingWeergaveKeuze().stijl === 'v2') && nietStorenActief() && !isKritiekType(type);
-    const pulsDnd = eenheidPuls && nietStorenActief() && !isKritiekType(type);
+    const dnd = ecosysteemActief && nietStorenActief() && !isKritiekType(type);
+    const pulsDnd = ecosysteemActief && nietStorenActief() && !isKritiekType(type);
     // Meldingen v2: een regel «Тихе»/«Вимкнене» voor deze bron maakt het stiller (geen pop-up, geen geluid); beveiliging nooit.
     const regel = v2OfPulsNu() ? geldendeRegel(regelsNu(), { dienst: dienstVan(notice.source || ''), categorie: String(notice.source || '').toLowerCase() }) : null;
     const regelStil = !!regel && (regel.modus === 'stil' || regel.modus === 'uit') && !isKritiekType(type);
@@ -570,9 +597,7 @@ export default function CanonicalNotificationCenter(p: Props) {
   };
 
   typenRef.current = p.typen;
-  meerRef.current = meer;
 
-  useEffect(() => { if (!panelOpen) { setInstellingen(false); setMeer(false); } }, [panelOpen]);
   useEffect(() => { soundRef.current = sound; }, [sound]);
 
   // Aftelling van de pop-up: de CSS-balk loopt vloeiend en stopt synchroon op animation-play-state: paused; voor verminderde beweging
@@ -649,38 +674,20 @@ export default function CanonicalNotificationCenter(p: Props) {
   }, []);
 
   useEffect(() => {
-    if (!panelOpen || ecosysteemActief) return;
-    /* 25.10.2026: in de vangfase (vóór de lade): Esc sluit eerst het paneel — de lade (waar de bel op de telefoon staat) blijft open en de focus gaat terug naar de bel */
+    if (!panelOpen) return;
+    /* 25.10.2026: in de vangfase: Esc sluit het paneel — behalve wanneer de focus in een andere laag met eigen Esc staat (één Esc = één laag). */
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
-      /* 25.10.2026: staat de focus in een ANDERE laag met een eigen Esc, dan sluit Esc eerst die laag — niet tegelijk ook het paneel (stand a11y-meldingen) */
       const doel = event.target instanceof Element ? event.target : null;
-      /* UI-007 meldingen-v2: een open laag in het paneel (zoeken, filters, menu, regels) sluit eerst zichzelf */
-      if (doel?.closest('[data-mv2-esc]')) return;
+      if (doel?.closest('.mel-ecosysteem-portaal,.mel-bijlage-portaal')) return;
       if (doel && !doel.closest('.canonical-notification-panel') && (doel.closest(ANDERE_ESC_LAGEN) || (doel.closest('[data-heeft-bellen]') && document.querySelector('.menu-bellen')))) return;
       event.preventDefault();
-      if (meerRef.current) { setMeer(false); meerKnopRef.current?.focus(); return; }
       setPanelOpen(false);
       bellRef.current?.focus();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [panelOpen, ecosysteemActief]);
-
-  /* WCAG 2.4.3 (recensie toegankelijkheid 21.10): bij openen gaat de focus IN het paneel, bij sluiten terug naar de bel — behalve als de mens elders klikte. */
-  useEffect(() => {
-    if (!panelOpen || ecosysteemActief) return;
-    const paneel = panelRef.current;
-    const r = requestAnimationFrame(() => { if (paneel && !paneel.contains(document.activeElement)) paneel.focus({ preventScroll: true }); });
-    return () => { cancelAnimationFrame(r); if (focusVerloren()) bellRef.current?.focus({ preventScroll: true }); };
-  }, [panelOpen, ecosysteemActief]);
-
-  /* «⋯» open (telefoon) → de eerste actie krijgt de focus: het menu staat onderaan in de DOM, Tab landde eerst in alle rijen. */
-  useEffect(() => {
-    if (!meer) return;
-    const r = requestAnimationFrame(() => focusbaar(document.getElementById('cnc-acties'))[0]?.focus());
-    return () => cancelAnimationFrame(r);
-  }, [meer]);
+  }, [panelOpen]);
 
   useEffect(() => {
     const rows = readRows(p.scope);
@@ -845,25 +852,6 @@ export default function CanonicalNotificationCenter(p: Props) {
     };
   }, []);
 
-  useEffect(() => {
-    if (!panelOpen || ecosysteemActief) return;
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Element) || target.closest('.canonical-notification-panel,.mel-ecosysteem-portaal,.mel-bijlage-portaal,.mel-minimale-pil') || target.closest('.canonical-notification-bell')) return;
-      const control = target.closest('button,a,input,select,textarea,[role="button"],[role="menuitem"],[role="checkbox"]');
-      const functional = Boolean(control && !control.matches('.google-mail-open'));
-      if (functional) { window.setTimeout(() => setPanelOpen(false), 0); return; }
-      const blockClick = (next: MouseEvent) => { next.preventDefault(); next.stopPropagation(); };
-      document.addEventListener('click', blockClick, { capture: true, once: true });
-      window.setTimeout(() => document.removeEventListener('click', blockClick, true), 450);
-      event.preventDefault();
-      event.stopPropagation();
-      setPanelOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown, true);
-    return () => document.removeEventListener('pointerdown', onPointerDown, true);
-  }, [panelOpen, ecosysteemActief]);
-
   /** Strook van het vensterdok (CSS-variabelen op <html>): het paneel en de pop-up komen er nooit onder (vroeger regelde de CSS dat met een vol blad). */
   const dokRanden = () => {
     try {
@@ -876,9 +864,7 @@ export default function CanonicalNotificationCenter(p: Props) {
   };
   const viewport = () => zonderDok(zichtbaarKader(bellRef.current || document.getElementById('root'), !bellRef.current), dokRanden());
 
-  /* INTEG-001: een pijltje maakt het paneel en de pop-up zichtbaar vast aan de bel (gemeten NA het plaatsen: op de telefoon zet de CSS
-     links/rechts tussen de veilige randen, dus de echte rechthoek telt). */
-  const [paneelPijl, setPaneelPijl] = useState<Pijl | null>(null);
+  /* INTEG-001: een pijltje maakt de pop-up zichtbaar vast aan de bel. */
   const [toastPijl, setToastPijl] = useState<Pijl | null>(null);
   const meetPijl = (el: HTMLElement | null): Pijl | null => {
     const bell = bellRef.current;
@@ -888,56 +874,6 @@ export default function CanonicalNotificationCenter(p: Props) {
     return pijlNaarBel({ left: r.left - v.kx, top: r.top - v.ky, width: r.width, height: r.height }, { left: b.left - v.kx, top: b.top - v.ky, width: b.width, height: b.height });
   };
   const zelfdePijl = (a: Pijl | null, b: Pijl | null) => (a === b) || (!!a && !!b && a.left === b.left && a.top === b.top && a.kant === b.kant);
-
-  useLayoutEffect(() => {
-    if (!panelOpen || ecosysteemActief) return;
-    const panel = panelRef.current;
-    const bell = bellRef.current;
-    if (!panel) return;
-    if (!bell || !bell.isConnected) {
-      /* bel niet in beeld (lade dicht): rechtsboven onder de balk */
-      const v = viewport();
-      const left = Math.max(v.left + 8, v.left + v.width - panel.offsetWidth - 8);
-      const top = v.top + 64;
-      setPanelPos((current) => (current.left === left && current.top === top ? current : { left, top }));
-      return;
-    }
-    const v = viewport();
-    const rect = bell.getBoundingClientRect();
-    const previous = panel.style.maxHeight;
-    panel.style.maxHeight = 'none';
-    const natural = Math.min(panel.offsetHeight, 760);
-    panel.style.maxHeight = previous;
-    const place = placeNear({ left: rect.left - v.kx, top: rect.top - v.ky, width: rect.width, height: rect.height }, { width: panel.offsetWidth, height: natural }, v);
-    /* boven de bel mag het paneel niet hoger worden dan waarmee de bovenkant berekend is — anders schoof de onderrand onder het scherm (stand 768×1024, 36 meldingen) */
-    const maxHeight = place.side === 'above' ? Math.min(place.maxHeight, Math.max(120, Math.round(natural))) : place.maxHeight;
-    setPanelPos((current) => (current.left === place.left && current.top === place.top && current.maxHeight === maxHeight ? current : { left: place.left, top: place.top, maxHeight }));
-  }, [panelOpen, ecosysteemActief, belPlek, viewportRev, retained.length, (p.serverItems || []).length]);
-
-  useEffect(() => {
-    if (!panelOpen || ecosysteemActief || typeof ResizeObserver === 'undefined') return;
-    const panel = panelRef.current;
-    if (!panel) return;
-    let raf = 0;
-    const observer = new ResizeObserver(() => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        setViewportRev((value) => value + 1);
-      });
-    });
-    observer.observe(panel);
-    return () => {
-      if (raf) cancelAnimationFrame(raf);
-      observer.disconnect();
-    };
-  }, [panelOpen, ecosysteemActief]);
-
-  useLayoutEffect(() => {
-    const volgende = panelOpen && !ecosysteemActief ? meetPijl(panelRef.current) : null;
-    setPaneelPijl((huidig) => (zelfdePijl(huidig, volgende) ? huidig : volgende));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [panelOpen, ecosysteemActief, panelPos, viewportRev]);
 
   /* De pop-up staat NAAST de bel (kant met de meeste ruimte, binnen het scherm) — nooit midden op het scherm. */
   useLayoutEffect(() => {
@@ -1001,13 +937,7 @@ export default function CanonicalNotificationCenter(p: Props) {
   const afgehandeld = (id: string) => { const s = v3Status.items[id]?.s; return s === 'archief' || s === 'opgelost' || s === 'gelezen'; };
   const serverUnread = server.filter((item) => !item.read && !afgehandeld(`s:${item.id}`)).length;
   const localUnread = zichtbaarLokaal.filter((item) => !item.read && !item.opgelost && !afgehandeld(`l:${item.id}`)).length;
-  const activityUnread = events.filter((event) => !activity.read.has(event.id) && !afgehandeld(`a:${event.id}`)).length;
-  const v2Model = useMemo(() => (!ecosysteemActief && v2
-    ? bouwModel({ lang: p.lang, local: zichtbaarLokaal as never, server: server as never, events, readEvents: activity.read }, v2Regels, undefined, (ms) => pasStatusToe(ms, v3Status))
-    : null), [ecosysteemActief, v2, v2Regels, v3Status, p.lang, zichtbaarLokaal, server, events, activity.read]);
-  /* MELDINGEN-UX-001 (16.11.2026): het zwevende venster krijgt dezelfde bronnen als de compacte panel — types die de gebruiker verbergt
-   * vallen weg, en wat op de server al gelezen/opgeruimd/opgelost is (status), is ook hier niet meer «нове». Zo telt elk paneel hetzelfde.
-   * Вікно бачить ті самі дані, що й компактна панель: приховані типи не показуються, оброблене не «нове». */
+  /* MELDINGEN-UX-001 + MELDGROEP-001: єдиний мемоізований потік і точний ієрархічний лічильник груп на дзвіночку (без дублювання v2Model). */
   /* eslint-disable react-hooks/exhaustive-deps */
   const ecoServerItems = useMemo(() => server.map((item) => (!item.read && afgehandeld(`s:${item.id}`) ? { ...item, read: true } : item)), [p.serverItems, p.typen, v3Status, ruimteNu]);
   const ecoLokaal = useMemo(() => zichtbaarLokaal.map((item) => (!item.read && afgehandeld(`l:${item.id}`) ? { ...item, read: true } : item)), [retained, p.typen, v3Status]);
@@ -1040,20 +970,53 @@ export default function CanonicalNotificationCenter(p: Props) {
     contextVanActiviteit: (ev) => activiteitContext(ev, p.lang) || '',
   });
   const liveVoortgang = useMemo(() => detecteerLiveVoortgang(eco.stroom, p.lang), [eco.stroom, p.lang]);
-  /* MELDINGEN-UX-001 + MELDPANEEL-002: één getal op de bel in beide groottes van het ene paneel. */
-  const [v2OpenNieuw, setV2OpenNieuw] = useState<number | null>(null);
-  useEffect(() => { if (!panelOpen || ecosysteemActief) setV2OpenNieuw(null); }, [panelOpen, ecosysteemActief]);
-  const vensterNieuw = eco.stroom.filter((g) => g.status === 'nieuw').length;
-  const compactSignaalExtra = !ecosysteemActief ? actieveRuimteSignalen.length : 0;
-  const compactNieuw = (v2Model ? sectieLijst(v2Model.groepen, 'nieuw', Date.now()).length : 0) + compactSignaalExtra;
-  const unreadCount = belAantal({
-    vorm: ecosysteemActief ? 'venster' : v2Model ? 'compact' : 'klassiek',
-    vensterNieuw, compactNieuw, compactOpenNieuw: panelOpen && v2OpenNieuw !== null ? v2OpenNieuw + compactSignaalExtra : null,
-    klassiekOngelezen: localUnread + serverUnread + activityUnread + compactSignaalExtra, tech: techRegel ? techUnread : 0,
-  });
-  const historyCount = zichtbaarLokaal.length + server.length + events.length;
-  const removeRetained = (id: string) => { releaseCanonicalNoticeAction(id); saveRetained((rows) => rows.filter((row) => row.id !== id)); };
+  const belTellerInfo = useMemo(
+    () => berekenBelTeller(eco.stroom, eco.profiel.groepering, { lang: p.lang }),
+    [eco.stroom, eco.profiel.groepering, p.lang],
+  );
+  const unreadCount = belTellerInfo.belTeller;
+  const historyCount = eco.stroom.length;
   const markLocalRead = markRetainedRead;
+
+  useLayoutEffect(() => {
+    const moetTonen = !panelOpen && !active && belPlek !== 'menulijst' && (Boolean(liveVoortgang) || wachtOpTypPauze > 0);
+    if (!moetTonen || typeof window === 'undefined') {
+      setPilPos((oud) => (oud === null ? oud : null));
+      return;
+    }
+    const bell = bellRef.current;
+    if (!bell || !bell.isConnected) {
+      setPilPos((oud) => (oud === null ? oud : null));
+      return;
+    }
+    const b = bell.getBoundingClientRect();
+    if (b.width <= 0 && b.height <= 0) {
+      setPilPos((oud) => (oud === null ? oud : null));
+      return;
+    }
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 800;
+    let volgende: { left?: number; right?: number; top: number };
+    if (belPlek === 'actiestapel') {
+      volgende = {
+        right: Math.max(8, Math.round(vw - b.left + 10)),
+        top: Math.max(20, Math.min(vh - 20, Math.round(b.top + b.height / 2))),
+      };
+    } else if (belPlek === 'zijbalk') {
+      const staatRechts = b.left > vw * 0.55;
+      volgende = staatRechts
+        ? { right: Math.max(8, Math.round(vw - b.left + 10)), top: Math.max(8, Math.min(vh - 36, Math.round(b.top + (b.height - 26) / 2))) }
+        : { left: Math.max(8, Math.min(vw - 248, Math.round(b.right + 10))), top: Math.max(8, Math.min(vh - 36, Math.round(b.top + (b.height - 26) / 2))) };
+    } else {
+      const top = Math.max(8, Math.min(vh - 36, Math.round(b.bottom + 6)));
+      volgende = b.left + b.width / 2 >= vw * 0.45
+        ? { right: Math.max(8, Math.round(vw - b.right)), top }
+        : { left: Math.max(8, Math.round(b.left)), top };
+    }
+    setPilPos((oud) =>
+      oud && oud.left === volgende.left && oud.right === volgende.right && oud.top === volgende.top ? oud : volgende,
+    );
+  }, [panelOpen, active, belPlek, liveVoortgang, wachtOpTypPauze, viewportRev]);
   const stuurServerBatchGelezen = async (serverIds: readonly string[]) => {
     if (!aangemeld) return;
     const uniek = Array.from(new Set(serverIds.filter((id) => Boolean(id) && !id.startsWith('ai-wacht-elders:'))));
@@ -1157,10 +1120,6 @@ export default function CanonicalNotificationCenter(p: Props) {
     await eco.allesGelezenEcosysteem();
     if (nieuwV3Ids.length) void stuurV3BatchStatus(nieuwV3Ids, 'gelezen', 'bulk');
   };
-  const resetPosition = () => {
-    const klasse = plaatsStaat().ctx.klasse;
-    zetZijbalk((v) => ({ ...v, plaatsing: terugzetten(v.plaatsing, klasse, 'bel') }));
-  };
   const toggleSound = () => {
     const next = !sound;
     setSound(next);
@@ -1168,27 +1127,9 @@ export default function CanonicalNotificationCenter(p: Props) {
     writeSharedPreferences({ notificationSound: next });
   };
 
-  /* Het paneel (legacy lijst): wat in het open paneel te zien is, telt als gelezen — na een korte weergave. */
-  useEffect(() => {
-    if (!aangemeld || !panelOpen || v2 || ecosysteemActief) return;
-    const lokaal = zichtbaarLokaal.filter((row) => !row.read).map((row) => row.id);
-    const serverIds = server.filter((item) => !item.read).map((item) => item.id);
-    const eventIds = events.filter((event) => !activity.read.has(event.id)).map((event) => event.id);
-    if (!lokaal.length && !serverIds.length && !eventIds.length) return;
-    const timer = window.setTimeout(() => {
-      markRetainedReadMany(lokaal);
-      if (serverIds.length) void stuurServerBatchGelezen(serverIds);
-      for (const id of eventIds) activity.markRead(id);
-    }, 700);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [panelOpen, v2, ecosysteemActief, retained, p.serverItems, activity.events]);
-
   /* ☰ toont de teller als de bel in het menu staat (telefoon) */
   useEffect(() => { zetBelTeller(unreadCount); }, [unreadCount]);
 
-  /* Telefoon (≤ 560 px): het paneel bedekt het scherm (meldingenpaneel.css) → modaal: Tab blijft erin, aria-modal. Computer: niet-modale popover. */
-  const paneelModaal = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 560px)').matches;
   const Icon = active?.kind === 'error' ? TriangleAlert : active?.kind === 'success' ? CircleCheck : active?.kind === 'warning' ? TriangleAlert : Info;
   const toastStijl = active ? styleOf(active.source || '', p.lang) : null;
   // INTEG-001: altijd een weg naar de plek waar u het oplost — de link van de melding, anders het onderdeel zelf («Відкрити: Пошта»).
@@ -1544,246 +1485,90 @@ export default function CanonicalNotificationCenter(p: Props) {
       {active && toastPijl ? <span className='cnc-pijl is-toast' data-kant={toastPijl.kant} style={{ left: toastPijl.left, top: toastPijl.top }} aria-hidden='true' /> : null}
 
       <Plek knop='bel'>
-        {(vorm, zone) => (
-          <>
-            <button
-              ref={bellRef}
-              data-qa-id='canonical-notification-bell'
-              type='button'
-              className='canonical-notification-bell'
-              data-vorm={vorm}
-              aria-expanded={panelOpen}
-              aria-label={unreadCount ? t(`Непрочитаних сповіщень: ${unreadCount}`, `Ongelezen meldingen: ${unreadCount}`) : historyCount ? t(`Історія сповіщень: ${historyCount}`, `Meldingsgeschiedenis: ${historyCount}`) : t('Сповіщення', 'Meldingen')}
-              onPointerEnter={() => {
-                if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
-              }}
-              onTouchStart={() => {
-                if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
-              }}
-              onFocus={() => {
-                if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
-              }}
-              onClick={toggleBell}
-            >
-              <Bell aria-hidden='true' />
-              {vorm === 'rij' && <span className='plaats-rij-label'>{t('Сповіщення', 'Meldingen')}</span>}
-              {unreadCount > 0 && <small>{unreadCount > 99 ? '99+' : unreadCount}</small>}
-            </button>
-
-            {vorm !== 'rij' && !panelOpen && !active && liveVoortgang ? (
-              <button
-                type='button'
-                className='puls-live-pil'
-                data-zone={zone}
-                data-qa-id='melding-live-pil'
-                onClick={toggleBell}
-                title={`${liveVoortgang.label} (${liveVoortgang.tijdTekst})`}
-              >
-                <span className='puls-live-ring' aria-hidden='true' />
-                {liveVoortgang.merkSleutel ? (
-                  <Merk merk={liveVoortgang.merkSleutel} naam={liveVoortgang.label} maat={14} vorm='rond' />
-                ) : null}
-                <span className='puls-live-tekst'>
-                  {liveVoortgang.label}
-                  {liveVoortgang.procent !== null ? ` · ${liveVoortgang.procent}%` : ''}
-                </span>
-              </button>
-            ) : vorm !== 'rij' && !panelOpen && !active && wachtOpTypPauze > 0 ? (
-              <span
-                className='puls-typ-wacht-pil'
-                data-zone={zone}
-                role='status'
-                title={t('Некритичне сповіщення чекає завершення набору тексту', 'Niet-kritieke melding wacht tot u klaar bent met typen')}
-              >
-                <i aria-hidden='true' />
-                <span>{t(`Чекає завершення набору (${wachtOpTypPauze})`, `Wacht op typen (${wachtOpTypPauze})`)}</span>
-              </span>
-            ) : null}
-          </>
+        {(vorm) => (
+          <button
+            ref={bellRef}
+            data-qa-id='canonical-notification-bell'
+            type='button'
+            className='canonical-notification-bell'
+            data-vorm={vorm}
+            aria-expanded={panelOpen}
+            aria-label={
+              unreadCount
+                ? eco.profiel.groepering.belTellerModus === 'meldingen'
+                  ? t(`Непрочитаних сповіщень: ${unreadCount}`, `Ongelezen meldingen: ${unreadCount}`)
+                  : t(`Непрочитаних груп сповіщень: ${unreadCount}`, `Ongelezen meldingsgroepen: ${unreadCount}`)
+                : historyCount
+                  ? t(`Історія сповіщень: ${historyCount}`, `Meldingsgeschiedenis: ${historyCount}`)
+                  : t('Сповіщення', 'Meldingen')
+            }
+            onPointerEnter={() => {
+              if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
+            }}
+            onTouchStart={() => {
+              if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
+            }}
+            onFocus={() => {
+              if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
+            }}
+            onClick={toggleBell}
+          >
+            <Bell aria-hidden='true' />
+            {vorm === 'rij' && <span className='plaats-rij-label'>{t('Сповіщення', 'Meldingen')}</span>}
+            {unreadCount > 0 && <small>{unreadCount > 99 ? '99+' : unreadCount}</small>}
+          </button>
         )}
       </Plek>
 
-      {panelOpen && !ecosysteemActief && (
-        <section
-          ref={panelRef}
-          data-qa-id='canonical-notification-panel'
-          className={`canonical-notification-panel${techRegel ? ' met-tech' : ''}${meer ? ' meer-open' : ''}${v2 ? ' is-v2' : ''}`}
-          role='dialog'
-          aria-modal={paneelModaal ? 'true' : undefined}
-          tabIndex={-1}
-          aria-label={t('Центр сповіщень', 'Meldingencentrum')}
-          style={panelPos}
-          onKeyDown={(event) => { if (paneelModaal) houdTab(event, focusbaar(event.currentTarget), { houder: event.currentTarget }); }}
-          onPointerDownCapture={(event) => { if (meer && event.target instanceof Element && !event.target.closest('#cnc-acties,[data-qa-id="melding-meer"]')) setMeer(false); }}
-        >
-          <Suspense fallback={null}>
-            {v2 ? (
-              <>
-                {actieveRuimteSignalen.length > 0 && (
-                  <div className='cnc-pagina-signalen' data-cnc-pagina-signalen='1'>
-                    {actieveRuimteSignalen.map((sig) => (
-                      <div key={sig.id} className='cnc-pagina-signaal' data-signaal-id={sig.id}>
-                        <div className='cnc-pagina-signaal-tekst'>
-                          <strong>{p.lang === 'nl' ? sig.titelNl : sig.titelUk}</strong>
-                          <small>{p.lang === 'nl' ? sig.berichtNl : sig.berichtUk}</small>
-                        </div>
-                        {sig.acties && sig.acties.length > 0 && (
-                          <div className='cnc-pagina-signaal-acties'>
-                            {sig.acties.map((a) => (
-                              <button
-                                key={a.id}
-                                type='button'
-                                className={`cnc-pagina-signaal-knop${a.primair ? ' is-primair' : ''}`}
-                                data-signaal-actie={a.id}
-                                onClick={() => {
-                                  void voerPaginaSignaalActieUit(sig.id, a.id);
-                                  if (a.sluitPaneel !== false) setPanelOpen(false);
-                                }}
-                              >
-                                {p.lang === 'nl' ? a.labelNl : a.labelUk}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-                <MeldingenV2
-                  lang={p.lang}
-                  onNieuwAantal={setV2OpenNieuw}
-                  local={zichtbaarLokaal as never}
-                  server={server as never}
-                  events={events}
-                  readEvents={activity.read}
-                  regels={v2Regels}
-                  onReadLocal={markLocalRead}
-                  onReadServer={p.onReadServer}
-                  onReadEvent={activity.markRead}
-                  onMarkAll={markAll}
-                  geluid={sound}
-                  onGeluid={toggleSound}
-                  onSluiten={() => setPanelOpen(false)}
-                  onVenster={() => { zetEcosysteemModusActief(true); }}
-                  uitlegV3={uitlegV3Actief}
-                  techTypen={!!tech.profiel}
-                  tech={techRegel ? { aantal: techUnread, open: () => { setPanelOpen(false); openTechMeldingen(); }, tekst: techSamenvattingTekst(p.lang, techUnread) } : null}
-                />
-              </>
-            ) : (
-              <>
-                <header>
-                  {instellingen && (
-                    <button type='button' className='cnc-terug' onClick={() => setInstellingen(false)} aria-label={t('До сповіщень', 'Terug naar meldingen')} title={t('До сповіщень', 'Terug naar meldingen')}>
-                      <ArrowLeft aria-hidden='true' />
-                    </button>
-                  )}
-                  <div>
-                    <strong>{t('Сповіщення', 'Meldingen')}</strong>
-                    <small><span role='status'>{t(`Непрочитаних: ${unreadCount}`, `Ongelezen: ${unreadCount}`)}</span>{t(` · Історія: ${historyCount}`, ` · Geschiedenis: ${historyCount}`)}</small>
-                  </div>
-                  <button type='button' ref={meerKnopRef} className='cnc-meer-knop' data-qa-id='melding-meer' aria-expanded={meer} aria-controls='cnc-acties' aria-label={t('Інші дії: звук, типи, позначити все, повернути дзвоник на типове місце', 'Meer acties: geluid, soorten, alles gelezen, bel terug naar de standaardplek')} title={t('Інші дії', 'Meer acties')} onClick={() => setMeer((v) => !v)}>
-                    <Ellipsis aria-hidden='true' />
-                  </button>
-                  <button
-                    type='button'
-                    className='cnc-ecosysteem-schakel mv2-vorm-schakel'
-                    data-qa-id='melding-ecosysteem-openen'
-                    onClick={() => { zetEcosysteemModusActief(true); }}
-                    title={t('Відкрити сповіщення у великому вікні. Повернутися — кнопкою «Компактно» у вікні.', 'Meldingen openen in een groot venster. Terug met de knop «Compact» in het venster.')}
-                  >
-                    <AppWindow aria-hidden='true' /><span>{t('Вікно', 'Venster')}</span>
-                  </button>
-                  <button type='button' onClick={() => setPanelOpen(false)} aria-label={t('Закрити панель сповіщень', 'Meldingenpaneel sluiten')} title={t('Закрити панель сповіщень', 'Meldingenpaneel sluiten')}><X /></button>
-                </header>
-                {techRegel && (
-                  <button type='button' className='canonical-notification-tech' data-qa-id='tech-meldingen-samenvatting' data-tech-aantal={techUnread} onClick={() => { setPanelOpen(false); openTechMeldingen(); }}>
-                    <ShieldCheck aria-hidden='true' />
-                    <span>
-                      {techSamenvattingTekst(p.lang, techUnread)}
-                      <small>{tech.activatie && tech.activatie.eind > Date.now() + tech.scheef ? t('Відкрити технічну панель', 'Technisch paneel openen') : t('Спершу увімкніть технічний профіль — потім панель відкриється сама', 'Zet eerst het technisch profiel aan — daarna opent het paneel vanzelf')}</small>
-                    </span>
-                    <b aria-hidden='true'>{techUnread > 99 ? '99+' : techUnread}</b>
-                  </button>
-                )}
-                {!instellingen && actieveRuimteSignalen.length > 0 && (
-                  <div className='cnc-pagina-signalen' data-cnc-pagina-signalen='1'>
-                    {actieveRuimteSignalen.map((sig) => (
-                      <div key={sig.id} className='cnc-pagina-signaal' data-signaal-id={sig.id}>
-                        <div className='cnc-pagina-signaal-tekst'>
-                          <strong>{p.lang === 'nl' ? sig.titelNl : sig.titelUk}</strong>
-                          <small>{p.lang === 'nl' ? sig.berichtNl : sig.berichtUk}</small>
-                        </div>
-                        {sig.acties && sig.acties.length > 0 && (
-                          <div className='cnc-pagina-signaal-acties'>
-                            {sig.acties.map((a) => (
-                              <button
-                                key={a.id}
-                                type='button'
-                                className={`cnc-pagina-signaal-knop${a.primair ? ' is-primair' : ''}`}
-                                data-signaal-actie={a.id}
-                                onClick={() => {
-                                  void voerPaginaSignaalActieUit(sig.id, a.id);
-                                  if (a.sluitPaneel !== false) setPanelOpen(false);
-                                }}
-                              >
-                                {p.lang === 'nl' ? a.labelNl : a.labelUk}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {instellingen ? (
-                  <Suspense fallback={null}>
-                    <MeldingVoorkeurenPaneel lang={p.lang} techTypen={!!tech.profiel} />
-                  </Suspense>
-                ) : (
-                  <NotificationPanelBody lang={p.lang} local={zichtbaarLokaal} server={server} events={events} readEvents={activity.read} onReadLocal={markLocalRead} onRemoveLocal={removeRetained} onRunAction={(id, action) => runAction(id, action)} onReadServer={p.onReadServer} onReadEvent={activity.markRead} detailIcons={DETAIL_ICON_COMPONENTS as never}
-                    status={v3Status} onOpruimen={ruimOp} onTerug={(ids) => { if (aangemeld) void wijzigStatus({ ids: [...ids], status: 'nieuw', hoe: ids.length > 1 ? 'bulk' : 'kaart' }); }} />
-                )}
-                <footer
-                  id='cnc-acties'
-                  className={meer ? 'is-open' : undefined}
-                  role='group'
-                  onKeyDown={(event) => {
-                    if (!meer) return;
-                    if (menuToets(event, focusbaar(event.currentTarget))) return;
-                    if (event.key === 'Tab') { setMeer(false); meerKnopRef.current?.focus(); }
-                  }}
-                  aria-label={t('Дії зі сповіщеннями', 'Acties voor meldingen')}
-                >
-                  <button type='button' onClick={toggleSound} data-tooltip={sound ? t('Звук увімкнено', 'Geluid aan') : t('Звук вимкнено', 'Geluid uit')}>
-                    {sound ? <Volume2 /> : <VolumeX />}
-                    <span className='cnc-actie-tekst'>{sound ? t('Звук увімкнено', 'Geluid aan') : t('Звук вимкнено', 'Geluid uit')}</span>
-                  </button>
-                  <button type='button' onClick={() => { setInstellingen((v) => !v); setMeer(false); }} aria-pressed={instellingen} data-qa-id='melding-typen' data-tooltip={t('Типи сповіщень', 'Soorten meldingen')}>
-                    <SlidersHorizontal />
-                    <span className='cnc-actie-tekst'>{instellingen ? t('До сповіщень', 'Terug naar meldingen') : t('Типи сповіщень', 'Soorten meldingen')}</span>
-                  </button>
-                  <button type='button' onClick={() => { resetPosition(); setMeer(false); }} data-tooltip={t('Повернути на типове місце', 'Terug naar de standaardplek')}>
-                    <RotateCcw />
-                    <span className='cnc-actie-tekst'>{t('Повернути на типове місце', 'Terug naar de standaardplek')}</span>
-                  </button>
-                  <button type='button' disabled={unreadCount === 0} onClick={() => { setMeer(false); void markAll(); }}>
-                    <CheckCheck />
-                    <span className='cnc-actie-tekst'>{t('Позначити все прочитаним', 'Alles als gelezen')}</span>
-                  </button>
-                </footer>
-              </>
-            )}
-          </Suspense>
-        </section>
-      )}
+      {typeof document !== 'undefined' &&
+        document.body &&
+        pilPos &&
+        belPlek !== 'menulijst' &&
+        !panelOpen &&
+        !active &&
+        (liveVoortgang || wachtOpTypPauze > 0) &&
+        createPortal(
+          liveVoortgang ? (
+            <button
+              type='button'
+              className='puls-live-pil'
+              data-zone={belPlek}
+              data-qa-id='melding-live-pil'
+              style={pilPos}
+              onClick={toggleBell}
+              title={`${liveVoortgang.label} (${liveVoortgang.tijdTekst})`}
+            >
+              <span className='puls-live-ring' aria-hidden='true' />
+              {liveVoortgang.merkSleutel ? (
+                <Merk merk={liveVoortgang.merkSleutel} naam={liveVoortgang.label} maat={14} vorm='rond' />
+              ) : null}
+              <span className='puls-live-tekst'>
+                {liveVoortgang.label}
+                {liveVoortgang.procent !== null ? ` · ${liveVoortgang.procent}%` : ''}
+              </span>
+            </button>
+          ) : (
+            <span
+              className='puls-typ-wacht-pil'
+              data-zone={belPlek}
+              style={pilPos}
+              role='status'
+              title={t('Некритичне сповіщення чекає завершення набору тексту', 'Niet-kritieke melding wacht tot u klaar bent met typen')}
+            >
+              <i aria-hidden='true' />
+              <span>{t(`Чекає завершення набору (${wachtOpTypPauze})`, `Wacht op typen (${wachtOpTypPauze})`)}</span>
+            </span>
+          ),
+          document.body,
+        )}
+
       {ecosysteemActief && (panelOpen || (vensterModusActief && !!eco.profiel?.geometrie?.minimalePil)) && (
         <Suspense fallback={null}>
           <MeldingenPortaal
             lang={p.lang}
             scope={p.scope}
             open={panelOpen}
-            compactBijBel={eenheidPuls && !vensterModusActief}
+            compactBijBel={weergaveKeuze.schaal ? weergaveKeuze.schaal === 'compact' : !vensterModusActief}
             ruimte={ecoRuimte}
             subdomeinNu={subdomeinNu}
             profiel={eco.profiel}
@@ -1792,6 +1577,19 @@ export default function CanonicalNotificationCenter(p: Props) {
             sound={sound}
             techTypen={!!tech.profiel}
             nietStorenTot={v2Regels.nietStoren?.tot ?? null}
+            actieveSignalen={actieveRuimteSignalen}
+            techBanner={
+              techRegel
+                ? {
+                    aantal: techUnread,
+                    tekst: techSamenvattingTekst(p.lang, techUnread),
+                    onOpen: () => {
+                      setPanelOpen(false);
+                      openTechMeldingen();
+                    },
+                  }
+                : null
+            }
             onZetNietStoren={(min) => { if (aangemeld) void bewaarRegels(zetNietStoren(v2Regels, min)); }}
             onStilVoorKanaal={(k) => { if (aangemeld) void bewaarRegels(zetRegel(v2Regels, { dienst: k }, 'stil')); }}
             onSluiten={() => setPanelOpen(false)}
@@ -1811,7 +1609,6 @@ export default function CanonicalNotificationCenter(p: Props) {
           />
         </Suspense>
       )}
-      {panelOpen && !ecosysteemActief && paneelPijl ? <span className='cnc-pijl' data-kant={paneelPijl.kant} data-qa-id='melding-paneel-pijl' style={{ left: paneelPijl.left, top: paneelPijl.top }} aria-hidden='true' /> : null}
     </>
   );
 }

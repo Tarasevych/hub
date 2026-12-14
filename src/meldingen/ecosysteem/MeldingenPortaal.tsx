@@ -15,7 +15,6 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  AppWindow,
   Archive,
   Bell,
   BellDot,
@@ -32,15 +31,13 @@ import {
   Layers,
   Maximize2,
   Minimize2,
-  Minus,
   Moon,
   Network,
   PanelRightClose,
-  Pin,
-  PinOff,
   RefreshCw,
   Search,
   Settings,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Undo2,
@@ -50,10 +47,10 @@ import {
 } from 'lucide-react';
 import {
   MELDING_KAPSEL_AFLEVERING_VLAG,
+  isMeldingOngelezen,
   kanaalLabel,
-  klemVenster,
-  maatVanModus,
   pasVensterMaatAan,
+  standaardGroeperingVoorkeuren,
   type AiAanbiederKeuze,
   type MeldingAiSamenvatting,
   type MeldingEcosysteemGebeurtenis,
@@ -65,13 +62,22 @@ import {
   type RandRichting,
   type RuimteType,
   type VensterGeometrie,
-  type VensterModus,
 } from '../../../shared/meldingen-ecosysteem';
+import {
+  berekenPaneelPositieBijBel,
+  type AnkerZone,
+  type BerekenPaneelPositieUitvoer,
+  type DockPositie,
+} from '../../../shared/meldingen-ankering';
+import {
+  berekenBelTeller,
+  groepeerMeldingen,
+  type MeldingGroep,
+} from '../../../shared/meldingen-groepering';
 import type { MeldingType, TypeVoorkeur } from '../../../shared/melding-typen';
 import {
   PULS_TYPE_FILTERS,
   bouwRustigOverzicht,
-  bundelOorzaakKetens,
   pasPulsTypeFilterToe,
   subdomeinMenselijkLabel,
   uitstelKeuzeLabel,
@@ -81,9 +87,11 @@ import {
   type PulsTypeFilterSleutel,
   type VoorwaardelijkUitstelSoort,
 } from '../../../shared/meldingen-puls/kern';
+import { voerPaginaSignaalActieUit, type PaginaSignaal } from '../../canoniek-meldingen';
 import { canonicalNavigationUrl } from '../../canoniek-navigatie';
 import { vertaalAanmeldMethode } from '../../../shared/meldingen-ecosysteem/tolk';
 import Merk from '../../merk/Merk';
+import { usePlaatsStaat } from '../../plaatsing/plaatsing-staat';
 import { useZijbalkVoorkeuren } from '../../zijbalk-voorkeuren';
 import IcoonActieKnop from '../IcoonActieKnop';
 import MeldingModusKiezer from '../MeldingModusKiezer';
@@ -100,14 +108,18 @@ import { usePulsSlimmeStaat } from '../puls/puls-opslag';
 import MeldingAfleveringControle from './MeldingAfleveringControle';
 import MeldingAiPaneel from './MeldingAiPaneel';
 import MeldingBijlageSpeler from './MeldingBijlageSpeler';
+import MeldingGroepKaart from './MeldingGroepKaart';
+import MeldingGroeperingPaneel from './MeldingGroeperingPaneel';
 import MeldingVeegKaart, { schoonKaartTitel } from './MeldingVeegKaart';
 
 const RANDEN: readonly RandRichting[] = ['n', 'z', 'w', 'o', 'nw', 'no', 'zw', 'zo'];
 const DND_KEUZES_MIN = [30, 60, 120, 480] as const;
 const COMPACT_MAAT_SLEUTEL = 'mr:puls:compact-maat:v1';
 const KOLOM_BREUK_SLEUTEL = 'mr:puls:kolom-breuk:v1';
-const STANDAARD_COMPACT_BREEDTE = 468;
-const STANDAARD_COMPACT_HOOGTE = 660;
+const STANDAARD_COMPACT_BREEDTE = 420;
+const STANDAARD_COMPACT_HOOGTE = 620;
+const STANDAARD_BREED_BREEDTE = 800;
+const STANDAARD_BREED_HOOGTE = 660;
 const STANDAARD_KOLOM_BREUK = 0.477;
 const MIN_KOLOM_BREUK = 0.25;
 const MAX_KOLOM_BREUK = 0.75;
@@ -145,14 +157,23 @@ function bewaarKolomBreuk(breuk: number) {
   }
 }
 
-function leesScherm(voorVolledig = false) {
-  if (typeof window === 'undefined') {
-    return { breedte: 1280, hoogte: 800, dokBoven: 0, dokOnder: 0, dokLinks: 0, dokRechts: 0 };
+type DokMatenCache = {
+  dokBoven: number;
+  dokOnder: number;
+  dokLinks: number;
+  dokRechts: number;
+  topOnder: number;
+};
+
+function leesDokMatenUitDom(): DokMatenCache {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return { dokBoven: 0, dokOnder: 0, dokLinks: 0, dokRechts: 0, topOnder: 0 };
   }
   let dokBoven = 0;
   let dokOnder = 0;
   let dokLinks = 0;
   let dokRechts = 0;
+  let topOnder = 0;
   try {
     const s = getComputedStyle(document.documentElement);
     const n = (k: string) => Math.max(0, parseFloat(s.getPropertyValue(k)) || 0);
@@ -160,27 +181,33 @@ function leesScherm(voorVolledig = false) {
     dokOnder = n('--venster-dok-onder');
     dokLinks = n('--venster-dok-links');
     dokRechts = n('--venster-dok-rechts');
-    if (voorVolledig) {
-      const bel = vindZichtbareBel();
-      const topAnker = document.querySelector<HTMLElement>('.canonical-account-anchor, .canonical-topbar');
-      const topOnder = Math.max(
-        bel ? Math.round(bel.bottom + 4) : 0,
-        topAnker ? Math.round(topAnker.getBoundingClientRect().bottom + 4) : 0,
-      );
-      if (topOnder > 0 && topOnder < 120) {
-        dokBoven = Math.max(dokBoven, topOnder);
-      }
+    const bel = vindZichtbareBel();
+    const topAnker = document.querySelector<HTMLElement>('.canonical-account-anchor, .canonical-topbar');
+    const maxTop = Math.max(
+      bel ? Math.round(bel.bottom + 4) : 0,
+      topAnker ? Math.round(topAnker.getBoundingClientRect().bottom + 4) : 0,
+    );
+    if (maxTop > 0 && maxTop < 120) {
+      topOnder = maxTop;
     }
   } catch {
     /* без обчислених змінних */
   }
+  return { dokBoven, dokOnder, dokLinks, dokRechts, topOnder };
+}
+
+function leesScherm(voorVolledig = false, dokCache?: DokMatenCache | null) {
+  if (typeof window === 'undefined') {
+    return { breedte: 1280, hoogte: 800, dokBoven: 0, dokOnder: 0, dokLinks: 0, dokRechts: 0 };
+  }
+  const dok = dokCache ?? leesDokMatenUitDom();
   return {
     breedte: window.innerWidth || 1280,
     hoogte: window.innerHeight || 800,
-    dokBoven,
-    dokOnder,
-    dokLinks,
-    dokRechts,
+    dokBoven: voorVolledig && dok.topOnder > 0 ? Math.max(dok.dokBoven, dok.topOnder) : dok.dokBoven,
+    dokOnder: dok.dokOnder,
+    dokLinks: dok.dokLinks,
+    dokRechts: dok.dokRechts,
   };
 }
 
@@ -274,6 +301,8 @@ type Props = {
   typeVoorkeuren?: Partial<Record<MeldingType, TypeVoorkeur>>;
   techTypen?: boolean;
   nietStorenTot?: number | null;
+  actieveSignalen?: PaginaSignaal[];
+  techBanner?: { aantal: number; onOpen: () => void; tekst: string } | null;
   onZetNietStoren?: (minuten: number | null) => void;
   onStilVoorKanaal?: (kanaal: MeldingKanaal) => void;
   onSluiten: () => void;
@@ -288,7 +317,7 @@ type Props = {
   onBulkStatusWijzigen?: (items: ReadonlyArray<MeldingEcosysteemGebeurtenis>, status: MeldingGebeurtenisStatus, uitstelMinuten?: number) => Promise<void>;
   onOntleden: (g: MeldingEcosysteemGebeurtenis, modus: 'intern' | 'extern', aanbieder?: AiAanbiederKeuze) => Promise<MeldingAiSamenvatting>;
   onMarkAll: () => void;
-  onSwitchToClassic: () => void;
+  onSwitchToClassic?: () => void;
   onOpenVensterModus?: () => void;
 };
 
@@ -315,10 +344,12 @@ export default function MeldingenPortaal({
   typeVoorkeuren,
   techTypen = false,
   nietStorenTot = null,
+  actieveSignalen = [],
+  techBanner = null,
   onZetNietStoren,
   onStilVoorKanaal,
   onSluiten,
-  onOpenen,
+  onOpenen: _onOpenen,
   onToggleSound,
   onVervers,
   onSlaGeometrieOp,
@@ -333,22 +364,85 @@ export default function MeldingenPortaal({
   onOpenVensterModus,
 }: Props) {
   const t = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
+  const plaatsStaatNu = usePlaatsStaat();
+  const belZone = (plaatsStaatNu.indeling.plek.bel || '') as AnkerZone | '';
 
-  const [geo, setGeo] = useState<VensterGeometrie>(() => {
-    const scherm = leesScherm(false);
-    if (compactBijBel) {
-      const m = leesCompactMaat();
-      const r = vindZichtbareBel();
-      const x = r ? r.right - m.breedte : scherm.breedte - m.breedte - 16;
-      const y = r ? r.bottom + 10 : 66;
-      return klemVenster({ ...profiel.geometrie, x, y, breedte: m.breedte, hoogte: m.hoogte, modus: 'normaal' }, scherm);
+  const [paneelSchaal, setPaneelSchaal] = useState<'compact' | 'breed' | 'volledig'>(() =>
+    compactBijBel ? 'compact' : profiel.geometrie.modus === 'volledig' ? 'volledig' : 'breed',
+  );
+  const paneelSchaalRef = useRef(paneelSchaal);
+  paneelSchaalRef.current = paneelSchaal;
+  const dokCacheRef = useRef<DokMatenCache | null>(null);
+  const prevCompactPropRef = useRef(compactBijBel);
+  useEffect(() => {
+    if (prevCompactPropRef.current !== compactBijBel) {
+      prevCompactPropRef.current = compactBijBel;
+      setPaneelSchaal(compactBijBel ? 'compact' : profiel.geometrie.modus === 'volledig' ? 'volledig' : 'breed');
     }
-    return klemVenster(profiel.geometrie, scherm);
-  });
-  const laatsteGeoRef = useRef<VensterGeometrie>(geo);
-  laatsteGeoRef.current = geo;
-  const vorigeVoorVolledigRef = useRef<VensterGeometrie | null>(null);
-  const compactMaatDoorGebruikerRef = useRef<{ breedte: number; hoogte: number } | null>(null);
+  }, [compactBijBel, profiel.geometrie.modus]);
+
+  const [compactMaat, setCompactMaat] = useState<{ breedte: number; hoogte: number }>(() => leesCompactMaat());
+  const compactMaatRef = useRef(compactMaat);
+  compactMaatRef.current = compactMaat;
+  const [breedMaat, setBreedMaat] = useState<{ breedte: number; hoogte: number }>(() => ({
+    breedte: profiel.geometrie.breedte >= 680 ? profiel.geometrie.breedte : STANDAARD_BREED_BREEDTE,
+    hoogte: profiel.geometrie.hoogte >= 360 ? profiel.geometrie.hoogte : STANDAARD_BREED_HOOGTE,
+  }));
+  const breedMaatRef = useRef(breedMaat);
+  breedMaatRef.current = breedMaat;
+  const [ankerRev, setAnkerRev] = useState(0);
+
+  const berekenAnkerNu = useCallback(
+    (schaalNu: 'compact' | 'breed' | 'volledig', maatNu: { breedte: number; hoogte: number }, verseDok = false): BerekenPaneelPositieUitvoer => {
+      const voorVolledig = schaalNu === 'volledig';
+      if (verseDok || !dokCacheRef.current) {
+        dokCacheRef.current = leesDokMatenUitDom();
+      }
+      const scherm = leesScherm(voorVolledig, dokCacheRef.current);
+      const belRect = vindZichtbareBel();
+      const dockAttr =
+        typeof document !== 'undefined'
+          ? (document.querySelector('.canonical-chrome')?.getAttribute('data-dock') as DockPositie | null)
+          : null;
+      const doelMaat = voorVolledig
+        ? {
+            breedte: Math.max(320, scherm.breedte - scherm.dokLinks - scherm.dokRechts - 16),
+            hoogte: Math.max(320, scherm.hoogte - scherm.dokBoven - scherm.dokOnder - 16),
+          }
+        : maatNu;
+      return berekenPaneelPositieBijBel({
+        belRect: belRect
+          ? {
+              left: belRect.left,
+              top: belRect.top,
+              right: belRect.right,
+              bottom: belRect.bottom,
+              width: belRect.width,
+              height: belRect.height,
+            }
+          : null,
+        paneelMaat: doelMaat,
+        viewport: {
+          width: scherm.breedte,
+          height: scherm.hoogte,
+          dokBoven: scherm.dokBoven,
+          dokOnder: scherm.dokOnder,
+          dokLinks: scherm.dokLinks,
+          dokRechts: scherm.dokRechts,
+        },
+        zone: belZone,
+        dock: dockAttr || 'links',
+      });
+    },
+    [belZone],
+  );
+
+  const actieveMaat = paneelSchaal === 'compact' ? compactMaat : breedMaat;
+  const [ankerPos, setAnkerPos] = useState<BerekenPaneelPositieUitvoer>(() => berekenAnkerNu(paneelSchaal, actieveMaat));
+  const laatstePosRef = useRef<BerekenPaneelPositieUitvoer>(ankerPos);
+  laatstePosRef.current = ankerPos;
+  const vorigeVoorVolledigRef = useRef<'compact' | 'breed' | null>(null);
+  const berekendeSleutelRef = useRef<string>('');
 
   const [kolomBreuk, setKolomBreuk] = useState<number>(() => leesKolomBreuk());
   const laatsteKolomBreukRef = useRef<number>(kolomBreuk);
@@ -359,7 +453,7 @@ export default function MeldingenPortaal({
   const schotSleepRef = useRef<{ pointerId: number } | null>(null);
   const lichaamRef = useRef<HTMLDivElement | null>(null);
 
-  const [schermBreedte, setSchermBreedte] = useState<number>(() => leesScherm().breedte);
+  const [schermBreedte, setSchermBreedte] = useState<number>(() => (typeof window === 'undefined' ? 1280 : window.innerWidth || 1280));
   const [zoek, setZoek] = useState('');
   const [filterOpen, setFilterOpen] = useState(false);
   const [typeFilterOpen, setTypeFilterOpen] = useState(false);
@@ -384,6 +478,7 @@ export default function MeldingenPortaal({
   });
   const [alleenDitSubdomein, setAlleenDitSubdomein] = useState(false);
   const [toonVoorkeuren, setToonVoorkeuren] = useState(false);
+  const [toonGroepering, setToonGroepering] = useState(false);
   const [dndMenuOpen, setDndMenuOpen] = useState(false);
   const [geselecteerdId, setGeselecteerdId] = useState<string>('');
   const [spatieOpenId, setSpatieOpenId] = useState<string>('');
@@ -393,7 +488,7 @@ export default function MeldingenPortaal({
   const [modaalBijlage, setModaalBijlage] = useState<{ gebeurtenis: MeldingEcosysteemGebeurtenis; index: number } | null>(null);
   const [ongedaan, setOngedaan] = useState<OngedaanMakenStaat | null>(null);
   const [ongedaanSec, setOngedaanSec] = useState(5);
-  const [bovenMaten, setBovenMaten] = useState<{ alleenKop: number; kopMetDnd: number; totaalBoven: number }>({
+  const bovenMatenRef = useRef<{ alleenKop: number; kopMetDnd: number; totaalBoven: number }>({
     alleenKop: 45,
     kopMetDnd: 45,
     totaalBoven: 82,
@@ -449,7 +544,7 @@ export default function MeldingenPortaal({
     [scope, ruimte],
   );
 
-  const isMobielLangscroll = open && schermBreedte <= 768 && !compactBijBel;
+  const isMobielLangscroll = open && schermBreedte <= 768 && paneelSchaal !== 'compact';
   const isAanraakScherm = leesIsAanraakApparaat() || schermBreedte <= 768;
   const isMobielLangscrollRef = useRef(isMobielLangscroll);
   isMobielLangscrollRef.current = isMobielLangscroll;
@@ -540,97 +635,112 @@ export default function MeldingenPortaal({
     }
   }, [ongedaan, onStatusWijzigen, onBulkStatusWijzigen, slim]);
 
-  // Синхронізуємо геометрію віконного режиму з профілем облікового запису (не збиваючи прив’язку компактної панелі до дзвіночка).
-  useEffect(() => {
-    if (compactBijBel) return;
-    const g = profiel.geometrie;
-    const scherm = leesScherm(g.modus === 'volledig');
-    if (g.modus !== 'volledig' && g.x === 24 && g.y === 72) {
-      const r = vindZichtbareBel();
-      if (r) {
-        const bijBel = klemVenster({ ...g, x: r.right - g.breedte, y: r.bottom + 10 }, scherm);
-        laatsteGeoRef.current = bijBel;
-        setGeo(bijBel);
-        return;
-      }
-    }
-    const geklemd = klemVenster(g, scherm);
-    laatsteGeoRef.current = geklemd;
-    setGeo(geklemd);
-  }, [
-    compactBijBel,
-    profiel.geometrie.x,
-    profiel.geometrie.y,
-    profiel.geometrie.breedte,
-    profiel.geometrie.hoogte,
-    profiel.geometrie.modus,
-    profiel.geometrie.vastgepind,
-    profiel.geometrie.minimalePil,
-  ]);
+  // MELDINGEN-UX-001 + MELDGROEP-001: і компактний (1 колонка), і розширений (2 колонки) режими ЗАВЖДИ прив’язані до видимого дзвіночка.
+  const pasDomGeoDirectToe = useCallback((volgende: BerekenPaneelPositieUitvoer) => {
+    const el = vensterRef.current;
+    if (!el) return;
+    const b = Math.max(240, Math.round(volgende.breedte));
+    const h = Math.max(180, Math.round(volgende.hoogte));
+    el.style.setProperty('--mel-x', `${Math.round(volgende.x)}px`);
+    el.style.setProperty('--mel-y', `${Math.round(volgende.y)}px`);
+    el.style.setProperty('--mel-w', `${b}px`);
+    el.style.setProperty('--mel-h', `${h}px`);
+    el.style.setProperty('--mel-pijl-offset', `${Math.round(volgende.pijlOffsetPx)}px`);
+    el.setAttribute('data-anker-kant', volgende.ankerKant);
+  }, []);
 
-  // MELDINGEN-UX-001 + MELDPANEEL-003: компактна панель ЗАВЖДИ відкривається рівно під видимим дзвіночком (праворуч),
-  // а віконний режим теж вирівнюється під дзвіночком, поки власник не перемістив його на власне місце (x 24 / y 72).
   useIsomorfLayoutEffect(() => {
-    if (!open) return;
-    const g = profiel.geometrie;
-    if (!compactBijBel && (g.modus === 'volledig' || g.x !== 24 || g.y !== 72)) return;
-    const m = compactBijBel ? leesCompactMaat() : null;
-    const scherm = leesScherm();
-    const r = vindZichtbareBel() || document.querySelector<HTMLElement>('.canonical-notification-bell')?.getBoundingClientRect();
-    setGeo((h0) => {
-      const h = m ? { ...h0, breedte: m.breedte, hoogte: m.hoogte, modus: 'normaal' as const } : h0;
-      const volgende = r && (r.width || r.height)
-        ? klemVenster({ ...h, x: r.right - h.breedte, y: r.bottom + 10 }, scherm)
-        : compactBijBel
-          ? klemVenster({ ...h, x: scherm.breedte - h.breedte - 16, y: 66 }, scherm)
-          : h0;
-      laatsteGeoRef.current = volgende;
-      return volgende;
-    });
-  }, [open, compactBijBel, profiel.geometrie.x, profiel.geometrie.y, profiel.geometrie.modus]);
+    if (!open) {
+      berekendeSleutelRef.current = '';
+      return;
+    }
+    const sleutel = `1:${paneelSchaal}:${compactMaat.breedte}:${compactMaat.hoogte}:${breedMaat.breedte}:${breedMaat.hoogte}:${belZone}:${ankerRev}`;
+    if (berekendeSleutelRef.current === sleutel) {
+      if (!isMobielLangscroll) {
+        pasDomGeoDirectToe(laatstePosRef.current);
+      }
+      return;
+    }
+    berekendeSleutelRef.current = sleutel;
+    const maatNu = paneelSchaal === 'compact' ? compactMaat : breedMaat;
+    const volgende = berekenAnkerNu(paneelSchaal, maatNu, ankerRev > 0);
+    laatstePosRef.current = volgende;
+    if (!isMobielLangscroll) {
+      pasDomGeoDirectToe(volgende);
+    }
+    setAnkerPos((oud) =>
+      oud.x === volgende.x &&
+      oud.y === volgende.y &&
+      oud.breedte === volgende.breedte &&
+      oud.hoogte === volgende.hoogte &&
+      oud.ankerKant === volgende.ankerKant &&
+      oud.pijlOffsetPx === volgende.pijlOffsetPx
+        ? oud
+        : volgende,
+    );
+  }, [open, paneelSchaal, compactMaat, breedMaat, belZone, berekenAnkerNu, ankerRev, isMobielLangscroll, pasDomGeoDirectToe]);
 
-  useEffect(() => {
-    const onResize = () => {
-      const basisScherm = leesScherm();
-      setSchermBreedte(basisScherm.breedte);
-      if (sleepStaat.current) return;
-      setGeo((h) => {
-        const scherm = leesScherm(!compactBijBel && h.modus === 'volledig');
-        if (compactBijBel) {
-          const m = compactMaatDoorGebruikerRef.current ?? leesCompactMaat();
-          const r = vindZichtbareBel();
-          if (r) {
-            const bijBel = klemVenster(
-              { ...h, breedte: m.breedte, hoogte: m.hoogte, modus: 'normaal', x: r.right - m.breedte, y: r.bottom + 10 },
-              scherm,
-            );
-            laatsteGeoRef.current = bijBel;
-            return bijBel;
-          }
-          if (scherm.breedte > 768) {
-            const hersteldCompact = klemVenster(
-              { ...h, breedte: m.breedte, hoogte: m.hoogte, modus: 'normaal', x: scherm.breedte - m.breedte - 16, y: 66 },
-              scherm,
-            );
-            laatsteGeoRef.current = hersteldCompact;
-            return hersteldCompact;
-          }
+  useIsomorfLayoutEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    let rafResizeId = 0;
+    const bijResize = () => {
+      // 1) Усі читання DOM в одному пакеті до записів стилів/стану.
+      dokCacheRef.current = leesDokMatenUitDom();
+      const breedteNu = window.innerWidth || 1280;
+      const schaalNu = paneelSchaalRef.current;
+      const nextMobielLangscroll = open && breedteNu <= 768 && schaalNu !== 'compact';
+      const maatNu = schaalNu === 'compact' ? compactMaatRef.current : breedMaatRef.current;
+      const volgende = sleepStaat.current ? null : berekenAnkerNu(schaalNu, maatNu, false);
+      if (volgende) {
+        berekendeSleutelRef.current = open
+          ? `1:${schaalNu}:${compactMaatRef.current.breedte}:${compactMaatRef.current.hoogte}:${breedMaatRef.current.breedte}:${breedMaatRef.current.hoogte}:${belZone}:${ankerRev}`
+          : '';
+        laatstePosRef.current = volgende;
+        // 2) Пряме оновлення стилю лише після завершення усіх читань.
+        if (!nextMobielLangscroll) {
+          pasDomGeoDirectToe(volgende);
         }
-        if (!compactBijBel && scherm.breedte > 768 && h.breedte < 620 && (h.modus === 'breed' || h.modus === 'volledig')) {
-          const m = maatVanModus(h.modus, scherm);
-          const hersteld = klemVenster({ ...h, breedte: m.breedte, hoogte: Math.max(h.hoogte, m.hoogte) }, scherm);
-          laatsteGeoRef.current = hersteld;
-          return hersteld;
-        }
-        const geklemd = klemVenster(h, scherm);
-        laatsteGeoRef.current = geklemd;
-        return geklemd;
-      });
+        setAnkerPos((oud) =>
+          oud.x === volgende.x &&
+          oud.y === volgende.y &&
+          oud.breedte === volgende.breedte &&
+          oud.hoogte === volgende.hoogte &&
+          oud.ankerKant === volgende.ankerKant &&
+          oud.pijlOffsetPx === volgende.pijlOffsetPx
+            ? oud
+            : volgende,
+        );
+      }
+      setSchermBreedte((oud) => (oud === breedteNu ? oud : breedteNu));
     };
-    onResize();
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [compactBijBel]);
+    bijResize();
+    window.addEventListener('resize', bijResize);
+    window.visualViewport?.addEventListener('resize', bijResize);
+
+    let obs: ResizeObserver | null = null;
+    if (open && !isMobielLangscroll && typeof ResizeObserver !== 'undefined') {
+      obs = new ResizeObserver(() => {
+        if (sleepStaat.current || isMobielLangscrollRef.current) return;
+        if (rafResizeId) cancelAnimationFrame(rafResizeId);
+        rafResizeId = requestAnimationFrame(() => {
+          rafResizeId = 0;
+          if (!sleepStaat.current && !isMobielLangscrollRef.current) {
+            setAnkerRev((v) => v + 1);
+          }
+        });
+      });
+      const belEl = document.querySelector<HTMLElement>('[data-bel-anker="maquette"], .canonical-notification-bell');
+      const chromeEl = document.querySelector<HTMLElement>('.canonical-chrome');
+      if (belEl) obs.observe(belEl);
+      if (chromeEl) obs.observe(chromeEl);
+    }
+    return () => {
+      if (rafResizeId) cancelAnimationFrame(rafResizeId);
+      window.removeEventListener('resize', bijResize);
+      window.visualViewport?.removeEventListener('resize', bijResize);
+      obs?.disconnect();
+    };
+  }, [open, belZone, isMobielLangscroll, berekenAnkerNu, pasDomGeoDirectToe]);
 
   // HERSTEL-001: на вузькому екрані (<= 768px) у розгорнутому режимі вмикаємо справжнє прокручування документа,
   // щоб системна кнопка смартфона Android «Довгий знімок екрана» (Scroll Capture) охоплювала всю стрічку карток.
@@ -692,36 +802,85 @@ export default function MeldingenPortaal({
 
   useEffect(() => {
     if (!open || typeof window === 'undefined') return undefined;
+    let rafMeetId = 0;
     const meetAlles = () => {
-      const alleenKop = Math.max(38, kopRef.current?.offsetHeight || 45);
-      const dndH = dndStrookRef.current?.offsetHeight || 0;
-      const filtH = filtersRef.current?.offsetHeight || 0;
+      rafMeetId = 0;
+      if (typeof window === 'undefined' || typeof document === 'undefined') return;
+      // 1) Пакетне читання усіх розмірів ДО будь-яких змін стилів або стану.
+      const kEl = kopRef.current;
+      const dEl = dndStrookRef.current;
+      const fEl = filtersRef.current;
+      const lEl = lijstRef.current;
+      const alleenKop = Math.max(38, kEl?.offsetHeight || 45);
+      const dndH = dEl?.offsetHeight || 0;
+      const filtH = fEl?.offsetHeight || 0;
+      let scrollHoogte = 0;
+      let zichtHoogte = 0;
+      let scrollTop = 0;
+      if (isMobielLangscrollRef.current) {
+        const sc = document.scrollingElement || document.documentElement;
+        scrollHoogte = sc?.scrollHeight || 0;
+        zichtHoogte = window.innerHeight || sc?.clientHeight || 0;
+        scrollTop = window.scrollY || sc?.scrollTop || 0;
+      } else if (lEl) {
+        scrollHoogte = lEl.scrollHeight || 0;
+        zichtHoogte = lEl.clientHeight || 0;
+        scrollTop = lEl.scrollTop || 0;
+      }
+
+      // 2) Пакетний запис CSS-змінних без примусового перемальовування карток.
       const kopMetDnd = alleenKop + dndH;
       const totaalBoven = kopMetDnd + filtH;
-      setBovenMaten((oud) =>
-        oud.alleenKop === alleenKop && oud.kopMetDnd === kopMetDnd && oud.totaalBoven === totaalBoven
-          ? oud
-          : { alleenKop, kopMetDnd, totaalBoven },
-      );
-      werkScrollStaatBij();
+      const oud = bovenMatenRef.current;
+      const vEl = vensterRef.current;
+      if (vEl && (oud.alleenKop !== alleenKop || oud.kopMetDnd !== kopMetDnd || oud.totaalBoven !== totaalBoven)) {
+        bovenMatenRef.current = { alleenKop, kopMetDnd, totaalBoven };
+        vEl.style.setProperty('--mel-alleen-kop-h', `${alleenKop}px`);
+        vEl.style.setProperty('--mel-kop-h', `${kopMetDnd}px`);
+        vEl.style.setProperty('--mel-boven-h', `${totaalBoven}px`);
+      }
+
+      const kanScrollen = scrollHoogte > zichtHoogte + 8 && zichtHoogte > 0;
+      if (!kanScrollen) {
+        setScrollStaat((vorige) => (vorige.kanScrollen ? { kanScrollen: false, voortgang: 0, duimHoogtePct: 0.25, duimTopPct: 0 } : vorige));
+      } else {
+        const maxScroll = Math.max(1, scrollHoogte - zichtHoogte);
+        const voortgang = Math.min(1, Math.max(0, scrollTop / maxScroll));
+        const duimHoogtePct = Math.min(0.9, Math.max(0.1, zichtHoogte / Math.max(1, scrollHoogte)));
+        const duimTopPct = voortgang * (1 - duimHoogtePct);
+        setScrollStaat((vorige) => {
+          if (
+            vorige.kanScrollen === kanScrollen &&
+            Math.abs(vorige.voortgang - voortgang) < 0.002 &&
+            Math.abs(vorige.duimHoogtePct - duimHoogtePct) < 0.002
+          ) {
+            return vorige;
+          }
+          return { kanScrollen, voortgang, duimHoogtePct, duimTopPct };
+        });
+      }
     };
-    const r = requestAnimationFrame(meetAlles);
+    const planMeet = () => {
+      if (rafMeetId) cancelAnimationFrame(rafMeetId);
+      rafMeetId = requestAnimationFrame(meetAlles);
+    };
+    planMeet();
     window.addEventListener('scroll', werkScrollStaatBij, { passive: true });
-    window.addEventListener('resize', meetAlles, { passive: true });
+    window.addEventListener('resize', planMeet, { passive: true });
     let obs: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
-      obs = new ResizeObserver(meetAlles);
+      obs = new ResizeObserver(planMeet);
       if (lijstRef.current) obs.observe(lijstRef.current);
       if (kopRef.current) obs.observe(kopRef.current);
       if (filtersRef.current) obs.observe(filtersRef.current);
     }
     return () => {
-      cancelAnimationFrame(r);
+      if (rafMeetId) cancelAnimationFrame(rafMeetId);
       window.removeEventListener('scroll', werkScrollStaatBij);
-      window.removeEventListener('resize', meetAlles);
+      window.removeEventListener('resize', planMeet);
       obs?.disconnect();
     };
-  }, [open, isMobielLangscroll, toonVoorkeuren, filterOpen, typeFilterOpen, zoek, statusFilter, kanaalFilter, stroom.length, geo.hoogte, geo.modus, werkScrollStaatBij]);
+  }, [open, isMobielLangscroll, toonVoorkeuren, toonGroepering, filterOpen, typeFilterOpen, zoek, statusFilter, kanaalFilter, stroom.length, paneelSchaal, werkScrollStaatBij]);
 
   const springSchuifNaarClientY = useCallback(
     (clientY: number) => {
@@ -821,7 +980,8 @@ export default function MeldingenPortaal({
           !doel.closest('.mel-ecosysteem-portaal') &&
           !doel.closest('.canonical-notification-bell') &&
           !doel.closest('[data-bel-anker="maquette"]') &&
-          doel.closest('[role="dialog"],[aria-modal="true"]')
+          (doel.closest('[role="dialog"],[aria-modal="true"],.menu-bellen,.plaats-acties,.menu-acties,.zk-uitklap,[role="menu"],[role="listbox"]') ||
+            (doel.closest('[data-heeft-bellen]') && document.querySelector('.menu-bellen')))
         ) {
           return;
         }
@@ -838,9 +998,9 @@ export default function MeldingenPortaal({
     return () => window.removeEventListener('keydown', onKey, true);
   }, [open, modaalBijlage, dndMenuOpen, ongedaan, voerOngedaanUit, onSluiten]);
 
-  // Автозакриття при натисканні зовні (коли вікно не закріплене або відкрите компактно біля дзвіночка; у повноекранному мобільному режимі закривається явно кнопкою ✕)
+  // Автозакриття при натисканні зовні (у повноекранному мобільному режимі закривається явно кнопкою ✕ або дотиком по завісі)
   useEffect(() => {
-    if (!open || isMobielLangscroll || (geo.vastgepind && !compactBijBel)) return;
+    if (!open || isMobielLangscroll) return;
     const onDown = (e: PointerEvent) => {
       if (sleepStaat.current || schuifPointerIdRef.current !== null) return;
       const el = e.target as Element | null;
@@ -857,27 +1017,17 @@ export default function MeldingenPortaal({
     };
     document.addEventListener('pointerdown', onDown, true);
     return () => document.removeEventListener('pointerdown', onDown, true);
-  }, [open, isMobielLangscroll, geo.vastgepind, compactBijBel, onSluiten]);
+  }, [open, isMobielLangscroll, onSluiten]);
 
   const sleepStaat = useRef<{
-    soort: 'verplaats' | 'maat';
-    richting?: RandRichting;
+    richting: RandRichting;
     pointerId: number;
     startX: number;
     startY: number;
     startGeo: VensterGeometrie;
-    compactModus: boolean;
+    schaalBijStart: 'compact' | 'breed' | 'volledig';
     scherm: ReturnType<typeof leesScherm>;
   } | null>(null);
-
-  const pasDomGeoDirectToe = useCallback((volgende: VensterGeometrie) => {
-    const el = vensterRef.current;
-    if (!el) return;
-    el.style.setProperty('--mel-x', `${volgende.x}px`);
-    el.style.setProperty('--mel-y', `${volgende.y}px`);
-    el.style.setProperty('--mel-w', `${volgende.breedte}px`);
-    el.style.setProperty('--mel-h', `${volgende.hoogte}px`);
-  }, []);
 
   const pasSleepBewegingToe = useCallback(
     (clientX: number, clientY: number, commitState = false) => {
@@ -885,46 +1035,51 @@ export default function MeldingenPortaal({
       if (!s) return null;
       const dx = clientX - s.startX;
       const dy = clientY - s.startY;
-      const scherm = s.scherm;
-      const volgende =
-        s.soort === 'verplaats'
-          ? klemVenster({ ...s.startGeo, x: s.startGeo.x + dx, y: s.startGeo.y + dy }, scherm)
-          : s.richting
-            ? pasVensterMaatAan(s.startGeo, s.richting, dx, dy, scherm)
-            : null;
-      if (volgende) {
-        const genormaliseerd = s.compactModus ? { ...volgende, modus: 'normaal' as const } : volgende;
-        const vorige = laatsteGeoRef.current;
-        laatsteGeoRef.current = genormaliseerd;
-        pasDomGeoDirectToe(genormaliseerd);
-        const wisselBreed =
-          (vorige.breedte >= 680) !== (genormaliseerd.breedte >= 680) || vorige.modus !== genormaliseerd.modus;
-        if (commitState || wisselBreed) {
-          setGeo(genormaliseerd);
-        }
-        return genormaliseerd;
+      const berekendMaat = pasVensterMaatAan(s.startGeo, s.richting, dx, dy, s.scherm);
+      const volgende = berekenAnkerNu(s.schaalBijStart, {
+        breedte: berekendMaat.breedte,
+        hoogte: berekendMaat.hoogte,
+      });
+      const vorige = laatstePosRef.current;
+      laatstePosRef.current = volgende;
+      pasDomGeoDirectToe(volgende);
+      const wisselBreed = (vorige.breedte >= 680) !== (volgende.breedte >= 680);
+      if (commitState || wisselBreed) {
+        setAnkerPos(volgende);
       }
-      return null;
+      return volgende;
     },
-    [pasDomGeoDirectToe],
+    [berekenAnkerNu, pasDomGeoDirectToe],
   );
 
   const rondSleepAf = useCallback(
     (clientX: number, clientY: number) => {
       const s = sleepStaat.current;
       if (!s) return;
-      const eindGeo = pasSleepBewegingToe(clientX, clientY, true) ?? laatsteGeoRef.current;
+      const eindPos = pasSleepBewegingToe(clientX, clientY, true) ?? laatstePosRef.current;
       sleepStaat.current = null;
       setVensterSleept(false);
-      setGeo(eindGeo);
-      if (s.compactModus) {
-        compactMaatDoorGebruikerRef.current = { breedte: Math.round(eindGeo.breedte), hoogte: Math.round(eindGeo.hoogte) };
-        bewaarCompactMaat(eindGeo.breedte, eindGeo.hoogte);
-      } else {
-        onSlaGeometrieOp(eindGeo, true);
+      setAnkerPos(eindPos);
+      if (s.schaalBijStart === 'compact') {
+        setCompactMaat({ breedte: eindPos.breedte, hoogte: eindPos.hoogte });
+        bewaarCompactMaat(eindPos.breedte, eindPos.hoogte);
+      } else if (s.schaalBijStart === 'breed') {
+        setBreedMaat({ breedte: eindPos.breedte, hoogte: eindPos.hoogte });
+        onSlaGeometrieOp(
+          {
+            ...profiel.geometrie,
+            x: eindPos.x,
+            y: eindPos.y,
+            breedte: eindPos.breedte,
+            hoogte: eindPos.hoogte,
+            modus: 'breed',
+            minimalePil: false,
+          },
+          true,
+        );
       }
     },
-    [pasSleepBewegingToe, onSlaGeometrieOp],
+    [pasSleepBewegingToe, onSlaGeometrieOp, profiel.geometrie],
   );
 
   useEffect(() => {
@@ -949,33 +1104,10 @@ export default function MeldingenPortaal({
     };
   }, [pasSleepBewegingToe, rondSleepAf]);
 
-  const startVerplaats = (e: ReactPointerEvent<HTMLElement>) => {
-    setVensterScherpVoorop(true);
-    if (isMobielLangscroll || compactBijBel || e.button > 0 || geo.modus === 'volledig') return;
-    const el = e.target as HTMLElement | null;
-    if (el?.closest('button,a,input,select')) return;
-    e.preventDefault();
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      /* без перехоплення вказівника */
-    }
-    setVensterSleept(true);
-    sleepStaat.current = {
-      soort: 'verplaats',
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      startGeo: laatsteGeoRef.current,
-      compactModus: false,
-      scherm: leesScherm(false),
-    };
-  };
-
-  // Гнучке розтягування працює за всі 8 країв і кутів як у віконному, так і в компактному режимі (крім повного екрана та мобільного потоку).
+  // Гнучке розтягування працює за всі 8 країв і кутів як у 1-колонковому, так і в 2-колонковому режимі з миттєвим перерахунком прив’язки до дзвіночка.
   const startMaat = (richting: RandRichting, e: ReactPointerEvent<HTMLElement>) => {
     setVensterScherpVoorop(true);
-    if (isMobielLangscroll || e.button > 0 || (!compactBijBel && geo.modus === 'volledig')) return;
+    if (isMobielLangscroll || e.button > 0 || paneelSchaal === 'volledig') return;
     e.preventDefault();
     e.stopPropagation();
     try {
@@ -984,15 +1116,22 @@ export default function MeldingenPortaal({
       /* без перехоплення вказівника */
     }
     setVensterSleept(true);
+    const posNu = laatstePosRef.current;
     sleepStaat.current = {
-      soort: 'maat',
       richting,
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
-      startGeo: laatsteGeoRef.current,
-      compactModus: compactBijBel,
-      scherm: leesScherm(false),
+      startGeo: {
+        ...profiel.geometrie,
+        x: posNu.x,
+        y: posNu.y,
+        breedte: posNu.breedte,
+        hoogte: posNu.hoogte,
+        modus: paneelSchaal === 'compact' ? 'normaal' : 'breed',
+      },
+      schaalBijStart: paneelSchaal,
+      scherm: leesScherm(false, dokCacheRef.current),
     };
   };
 
@@ -1072,85 +1211,36 @@ export default function MeldingenPortaal({
     }
   };
 
-  const pasModusToe = (modus: VensterModus) => {
-    const scherm = leesScherm(modus === 'volledig');
-    const huidige = laatsteGeoRef.current;
-
-    if (modus === 'volledig') {
-      if (huidige.modus !== 'volledig') {
-        vorigeVoorVolledigRef.current = huidige;
+  const wisselSchaal = (doel: 'compact' | 'breed' | 'volledig') => {
+    let targetSchaal: 'compact' | 'breed' | 'volledig' = doel;
+    let hersteldUitVolledig = false;
+    if (doel === 'volledig') {
+      if (paneelSchaal !== 'volledig') {
+        vorigeVoorVolledigRef.current = paneelSchaal;
       }
-      const vol = klemVenster({ ...huidige, modus: 'volledig', minimalePil: false }, scherm);
-      laatsteGeoRef.current = vol;
-      setGeo(vol);
-      onSlaGeometrieOp({ ...huidige, modus: 'volledig', minimalePil: false }, true);
-      return;
-    }
-
-    if (huidige.modus === 'volledig' && vorigeVoorVolledigRef.current) {
-      const herstel = klemVenster({ ...vorigeVoorVolledigRef.current, modus, minimalePil: false }, scherm);
+    } else if (paneelSchaal === 'volledig' && vorigeVoorVolledigRef.current && doel !== 'compact') {
+      targetSchaal = vorigeVoorVolledigRef.current;
       vorigeVoorVolledigRef.current = null;
-      laatsteGeoRef.current = herstel;
-      setGeo(herstel);
-      onSlaGeometrieOp(herstel, true);
-      return;
+      hersteldUitVolledig = true;
+    } else {
+      vorigeVoorVolledigRef.current = null;
     }
 
-    const { breedte, hoogte } = maatVanModus(modus, scherm);
-    const belRect = vindZichtbareBel();
-    const staatRechts = huidige.x + huidige.breedte > scherm.breedte * 0.55;
-    const doelX =
-      profiel.geometrie.x === 24 && profiel.geometrie.y === 72 && belRect
-        ? belRect.right - breedte
-        : staatRechts
-          ? huidige.x + huidige.breedte - breedte
-          : huidige.x;
-    const doelY =
-      profiel.geometrie.x === 24 && profiel.geometrie.y === 72 && belRect
-        ? belRect.bottom + 10
-        : huidige.y;
-    const volgende = klemVenster({ ...huidige, x: doelX, y: doelY, modus, breedte, hoogte, minimalePil: false }, scherm);
-    laatsteGeoRef.current = volgende;
-    setGeo(volgende);
-    onSlaGeometrieOp(volgende, true);
-  };
+    // Читаємо координати дзвіночка ДО мутації DOM у React, щоб перемикання масштабів не спричиняло forced reflow.
+    const maatNu = targetSchaal === 'compact' ? compactMaat : breedMaat;
+    const volgende = berekenAnkerNu(targetSchaal, maatNu, false);
+    berekendeSleutelRef.current = `1:${targetSchaal}:${compactMaat.breedte}:${compactMaat.hoogte}:${breedMaat.breedte}:${breedMaat.hoogte}:${belZone}:${ankerRev}`;
+    laatstePosRef.current = volgende;
+    setAnkerPos(volgende);
+    setPaneelSchaal(targetSchaal);
 
-  const openVensterVanuitCompact = () => {
-    const scherm = leesScherm();
-    const { breedte, hoogte } = maatVanModus('breed', scherm);
-    const belRect = vindZichtbareBel();
-    const opgeslagen = profiel.geometrie;
-    const nogOpStandaard = opgeslagen.x === 24 && opgeslagen.y === 72;
-    const doelX = nogOpStandaard
-      ? belRect
-        ? belRect.right - breedte
-        : scherm.breedte - breedte - 16
-      : opgeslagen.x;
-    const doelY = nogOpStandaard ? (belRect ? belRect.bottom + 10 : 66) : opgeslagen.y;
-    const volgende = klemVenster(
-      { ...opgeslagen, x: doelX, y: doelY, breedte, hoogte, modus: 'breed', minimalePil: false },
-      scherm,
-    );
-    laatsteGeoRef.current = volgende;
-    setGeo(volgende);
-    onSlaGeometrieOp(volgende, true);
-    onOpenVensterModus?.();
-  };
-
-  const toggleVastpinnen = () => {
-    const volgende = { ...geo, vastgepind: !geo.vastgepind };
-    laatsteGeoRef.current = volgende;
-    setGeo(volgende);
-    onSlaGeometrieOp(volgende, true);
-  };
-
-  const togglePil = (aan: boolean) => {
-    const volgende = { ...geo, minimalePil: aan };
-    laatsteGeoRef.current = volgende;
-    setGeo(volgende);
-    onSlaGeometrieOp(volgende, true);
-    if (aan) onSluiten();
-    else onOpenen();
+    if (doel !== 'volledig' && !hersteldUitVolledig) {
+      if (targetSchaal === 'breed') {
+        onOpenVensterModus?.();
+      } else if (targetSchaal === 'compact') {
+        onSwitchToClassic?.();
+      }
+    }
   };
 
   const alleGebeurtenissenMap = useMemo(
@@ -1167,7 +1257,6 @@ export default function MeldingenPortaal({
   }, [stroom, lang]);
 
   const gefilterd = useMemo(() => {
-    const q = zoek.trim().toLowerCase();
     const lijst = stroom.filter((g) => {
       if (statusFilter === 'actief') {
         if (g.status === 'archief' || g.status === 'opgelost' || g.status === 'uitgesteld') return false;
@@ -1176,16 +1265,12 @@ export default function MeldingenPortaal({
         const gelezenInDezeSessie = gelezenInSessieIds.has(g.id);
         if (g.status !== 'nieuw' && !vereistBevestiging && !gelezenInDezeSessie) return false;
       } else if (statusFilter === 'nieuw') {
-        if (g.status !== 'nieuw' && !gelezenInSessieIds.has(g.id)) return false;
+        if (g.status !== 'nieuw' && !gelezenInSessieIds.has(g.id) && !handmatigOngelezenIds.has(g.id)) return false;
       } else if (statusFilter !== 'alle' && g.status !== statusFilter) {
         return false;
       }
       if (kanaalFilter !== 'alle' && !pasPulsTypeFilterToe(g, kanaalFilter)) return false;
       if (alleenDitSubdomein && g.subdomein !== subdomeinNu) return false;
-      if (q) {
-        const hay = `${g.titel} ${g.bericht} ${g.contextLabel} ${g.subdomein} ${g.bron}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
       return true;
     });
 
@@ -1209,25 +1294,72 @@ export default function MeldingenPortaal({
       if (pDiff !== 0) return pDiff;
       return b.bijgewerktOp - a.bijgewerktOp;
     });
-  }, [stroom, verrijkingPerId, lang, statusFilter, kanaalFilter, alleenDitSubdomein, subdomeinNu, zoek, gelezenInSessieIds, sorteerVolgorde]);
+  }, [stroom, verrijkingPerId, lang, statusFilter, kanaalFilter, alleenDitSubdomein, subdomeinNu, gelezenInSessieIds, handmatigOngelezenIds, sorteerVolgorde]);
 
-  const stroomEenheden = useMemo(() => {
-    if (zoek.trim() || (statusFilter !== 'actief' && statusFilter !== 'nieuw')) {
-      return gefilterd.map((gebeurtenis) => ({ soort: 'los' as const, gebeurtenis }));
+  const effectieveGroepering = useMemo(
+    () => profiel.groepering ?? standaardGroeperingVoorkeuren(),
+    [profiel.groepering],
+  );
+
+  const gegroepeerdeStroom = useMemo(
+    () =>
+      groepeerMeldingen(gefilterd, effectieveGroepering, {
+        lang,
+        tab: statusFilter === 'nieuw' ? undefined : statusFilter,
+        zoek,
+        gebruikKeten: !zoek.trim() && (statusFilter === 'actief' || statusFilter === 'nieuw'),
+      }),
+    [gefilterd, effectieveGroepering, lang, statusFilter, zoek],
+  );
+
+  const gesorteerdeGroepen = useMemo(() => {
+    if (sorteerVolgorde === 'tijd') return gegroepeerdeStroom.groepen;
+    const lijst = [...gegroepeerdeStroom.groepen];
+    if (sorteerVolgorde === 'kanaal') {
+      return lijst.sort((a, b) => {
+        const cmp = String(a.typeSleutel).localeCompare(String(b.typeSleutel));
+        return cmp !== 0 ? cmp : b.laatstBijgewerktOp - a.laatstBijgewerktOp;
+      });
     }
-    return bundelOorzaakKetens(gefilterd, lang);
-  }, [gefilterd, statusFilter, zoek, lang]);
+    const prioRang: Record<string, number> = { kritiek: 0, hoog: 1, normaal: 2, laag: 3 };
+    return lijst.sort((a, b) => {
+      const aOng = a.heeftOngelezen ? 0 : 1;
+      const bOng = b.heeftOngelezen ? 0 : 1;
+      if (aOng !== bOng) return aOng - bOng;
+      const pDiff = (prioRang[a.hoogstePrioriteit] ?? 2) - (prioRang[b.hoogstePrioriteit] ?? 2);
+      return pDiff !== 0 ? pDiff : b.laatstBijgewerktOp - a.laatstBijgewerktOp;
+    });
+  }, [gegroepeerdeStroom.groepen, sorteerVolgorde]);
+
+  const gefilterdeGroepLeden = useMemo(() => {
+    const gezien = new Set<string>();
+    const uit: MeldingEcosysteemGebeurtenis[] = [];
+    for (const gr of gesorteerdeGroepen) {
+      for (const lid of gr.leden) {
+        if (!gezien.has(lid.id)) {
+          gezien.add(lid.id);
+          uit.push(lid);
+        }
+      }
+    }
+    return uit;
+  }, [gesorteerdeGroepen]);
+
+  const ongelezenSamenvatting = useMemo(
+    () => berekenBelTeller(stroom, effectieveGroepering, { lang }),
+    [stroom, effectieveGroepering, lang],
+  );
 
   const rustigOverzicht = useMemo(() => bouwRustigOverzicht(stroom, lang), [stroom, lang]);
 
   const geselecteerd = useMemo(() => {
-    if (!gefilterd.length) return null;
+    if (!gefilterdeGroepLeden.length) return null;
     if (geselecteerdId) {
-      const gevonden = gefilterd.find((g) => g.id === geselecteerdId);
+      const gevonden = gefilterdeGroepLeden.find((g) => g.id === geselecteerdId);
       if (gevonden) return gevonden;
     }
-    return stroom.find((g) => gefilterd.includes(g)) ?? gefilterd[0];
-  }, [gefilterd, geselecteerdId, stroom]);
+    return stroom.find((g) => gefilterdeGroepLeden.includes(g)) ?? gefilterdeGroepLeden[0];
+  }, [gefilterdeGroepLeden, geselecteerdId, stroom]);
 
   const geselecteerdVerrijkt = useMemo(
     () => (geselecteerd ? verrijkGebeurtenisVoorPuls(geselecteerd, lang) : null),
@@ -1236,13 +1368,13 @@ export default function MeldingenPortaal({
 
   const geselecteerdKeten = useMemo(() => {
     if (!geselecteerd) return null;
-    for (const eenheid of stroomEenheden) {
-      if (eenheid.soort === 'keten' && eenheid.keten.alleIds.includes(geselecteerd.id)) {
-        return eenheid.keten;
+    for (const groep of gesorteerdeGroepen) {
+      if (groep.soort === 'oorzaak-keten' && groep.keten && groep.keten.alleIds.includes(geselecteerd.id)) {
+        return groep.keten;
       }
     }
     return null;
-  }, [geselecteerd, stroomEenheden]);
+  }, [geselecteerd, gesorteerdeGroepen]);
 
   useEffect(() => {
     setDetailBijlageIdx(0);
@@ -1279,10 +1411,8 @@ export default function MeldingenPortaal({
     return { nieuw, kritiek, uitgesteld, totaal: stroom.length, actiefTotaal, perKanaal, perType, gelezenVoorOpruimen };
   }, [stroom]);
 
-  const isBreed =
-    !isMobielLangscroll &&
-    ((!compactBijBel && (geo.modus === 'breed' || geo.modus === 'volledig')) || geo.breedte >= 680) &&
-    !toonVoorkeuren;
+  const isCompactSchaal = paneelSchaal === 'compact';
+  const isBreed = !isMobielLangscroll && (paneelSchaal === 'breed' || paneelSchaal === 'volledig') && !toonVoorkeuren && !toonGroepering;
   const instellingenHref = canonicalNavigationUrl('identity', 'melding', lang);
   const registerHref = `${instellingenHref}#melding-register`;
   const dndActief = Boolean(nietStorenTot && nietStorenTot > Date.now());
@@ -1309,16 +1439,16 @@ export default function MeldingenPortaal({
       requestAnimationFrame(() => zoekInputRef.current?.focus());
       return;
     }
-    if (!gefilterd.length) return;
-    const idx = Math.max(0, gefilterd.findIndex((g) => g.id === geselecteerd?.id));
+    if (!gefilterdeGroepLeden.length) return;
+    const idx = Math.max(0, gefilterdeGroepLeden.findIndex((g) => g.id === geselecteerd?.id));
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      const volgende = gefilterd[Math.min(gefilterd.length - 1, idx + 1)];
+      const volgende = gefilterdeGroepLeden[Math.min(gefilterdeGroepLeden.length - 1, idx + 1)];
       if (volgende) setGeselecteerdId(volgende.id);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      const vorige = gefilterd[Math.max(0, idx - 1)];
+      const vorige = gefilterdeGroepLeden[Math.max(0, idx - 1)];
       if (vorige) setGeselecteerdId(vorige.id);
     } else if (e.key === ' ' && geselecteerd && !(doel && /^(BUTTON|A)$/.test(doel.tagName))) {
       e.preventDefault();
@@ -1391,6 +1521,45 @@ export default function MeldingenPortaal({
     [alleGebeurtenissenMap, slim, registreerActieMetOngedaan, lang],
   );
 
+  const behandelMarkeerGroepGelezen = useCallback(
+    async (groep: MeldingGroep) => {
+      const teMarkeren = groep.leden.filter((g) => isMeldingOngelezen(g));
+      if (!teMarkeren.length) return;
+      setGelezenInSessieIds((oud) => {
+        const volgende = new Set(oud);
+        for (const g of teMarkeren) volgende.add(g.id);
+        return volgende;
+      });
+      if (teMarkeren.length > 1 && onBulkStatusWijzigen) {
+        await onBulkStatusWijzigen(teMarkeren, 'gelezen');
+      } else {
+        for (const g of teMarkeren) {
+          await onStatusWijzigen(g, 'gelezen');
+        }
+      }
+    },
+    [onBulkStatusWijzigen, onStatusWijzigen],
+  );
+
+  const behandelArchiveerGroep = useCallback(
+    async (groep: MeldingGroep) => {
+      const teArchiveren = groep.leden.filter(
+        (g) => !(g.prioriteit === 'kritiek' && g.kanaal === 'beveiliging' && g.status === 'nieuw'),
+      );
+      if (!teArchiveren.length) return;
+      const groepNaam = lang === 'nl' ? groep.titelNl : groep.titelUk;
+      await registreerActieMetOngedaan(
+        teArchiveren,
+        'archief',
+        t(
+          `Групу «${groepNaam}» (${teArchiveren.length}) перенесено в архів`,
+          `Groep «${groepNaam}» (${teArchiveren.length}) gearchiveerd`,
+        ),
+      );
+    },
+    [lang, registreerActieMetOngedaan],
+  );
+
   useEffect(() => {
     setGlobaalUitgeklapt(null);
   }, [profiel.standaardUitgeklapt]);
@@ -1400,9 +1569,10 @@ export default function MeldingenPortaal({
     onRegistreerAfgeleverd(stroom);
   }, [open, stroom, onRegistreerAfgeleverd]);
 
-  if (!open && !geo.minimalePil && !modaalBijlage) return null;
+  if (!open && !modaalBijlage) return null;
 
   const effectiefAllesOpen = globaalUitgeklapt ?? Boolean(profiel.standaardUitgeklapt);
+  const zichtActief = open && !toonVoorkeuren && !toonGroepering;
 
   const renderLosseKaart = (geb: MeldingEcosysteemGebeurtenis) => (
     <MeldingVeegKaart
@@ -1419,7 +1589,7 @@ export default function MeldingenPortaal({
             ? globaalUitgeklapt
             : undefined
       }
-      zichtActief={open && !toonVoorkeuren}
+      zichtActief={zichtActief}
       handmatigOngelezen={handmatigOngelezenIds.has(geb.id)}
       uitgevoerdeActieSleutels={uitgevoerdeActieSleutels}
       stroomVoorBeschikbaarheid={stroom}
@@ -1469,47 +1639,7 @@ export default function MeldingenPortaal({
 
   const portalLaag = (
     <>
-      {!open && geo.minimalePil && (
-        <div
-          className='mel-minimale-pil'
-          data-no-edge-swipe='1'
-          data-testid='mel-minimale-pil'
-        >
-          <button
-            type='button'
-            className='mel-pil-hoofd'
-            onClick={() => togglePil(false)}
-            aria-label={t('Розгорнути екосистему сповіщень', 'Meldingsapp uitklappen')}
-          >
-            <Bell className={tellers.kritiek > 0 ? 'is-kritiek' : undefined} aria-hidden='true' />
-            <span className='mel-pil-tekst'>
-              <strong>{subdomeinMenselijkLabel(subdomeinNu, lang)}</strong>
-              <small>
-                {tellers.nieuw > 0
-                  ? t(`Нових: ${tellers.nieuw}`, `Nieuw: ${tellers.nieuw}`)
-                  : t(`Усі події (${tellers.totaal})`, `Alle gebeurtenissen (${tellers.totaal})`)}
-              </small>
-            </span>
-            {tellers.nieuw > 0 && <b className='mel-pil-teller'>{tellers.nieuw}</b>}
-          </button>
-          <button
-            type='button'
-            className='mel-ikoon-knop'
-            onClick={() => {
-              const v = { ...geo, minimalePil: false };
-              setGeo(v);
-              onSlaGeometrieOp(v, true);
-              onSluiten();
-            }}
-            aria-label={t('Прибрати рухому пігулку', 'Zwevende pil verbergen')}
-            title={t('Прибрати рухому пігулку', 'Zwevende pil verbergen')}
-          >
-            <X aria-hidden='true' />
-          </button>
-        </div>
-      )}
-
-      {open && compactBijBel && schermBreedte <= 768 && (
+      {open && isCompactSchaal && schermBreedte <= 768 && (
         <div
           className='mel-compact-sluier'
           data-qa-id='mel-compact-sluier'
@@ -1521,7 +1651,7 @@ export default function MeldingenPortaal({
       {open && (
         <section
           ref={vensterRef}
-          className={`mel-ecosysteem-portaal puls-portaal is-modus-${compactBijBel ? 'kompakt' : geo.modus}${isBreed ? ' is-tweekolom' : ''}${compactBijBel ? ' is-compact-bij-bel' : ''}${isMobielLangscroll ? ' is-mobiel-langscroll' : ''}${vensterSleept ? ' is-sleept' : ''}${schotActief ? ' is-schot-sleept' : ''}${vensterScherpVoorop ? ' is-voorop' : ''}${
+          className={`mel-ecosysteem-portaal puls-portaal is-modus-${isCompactSchaal ? 'kompakt' : paneelSchaal}${isBreed ? ' is-tweekolom' : ''}${isCompactSchaal ? ' is-compact-bij-bel' : ''}${isMobielLangscroll ? ' is-mobiel-langscroll' : ''}${vensterSleept ? ' is-sleept' : ''}${schotActief ? ' is-schot-sleept' : ''}${vensterScherpVoorop ? ' is-voorop' : ''}${
             isMobielLangscroll && typeof document !== 'undefined'
               ? (() => {
                   const bron = document.querySelector('.canonical-chrome') || document.documentElement;
@@ -1534,7 +1664,8 @@ export default function MeldingenPortaal({
           }`}
           data-qa-id='canonical-notification-panel'
           data-mel-eenheid='ecosysteem'
-          data-puls-vorm={compactBijBel ? 'compact' : 'venster'}
+          data-puls-vorm={isCompactSchaal ? 'compact' : 'venster'}
+          data-anker-kant={ankerPos.ankerKant}
           data-mel-langscroll={isMobielLangscroll ? '1' : undefined}
           data-no-edge-swipe='1'
           data-ruimte={ruimte}
@@ -1545,14 +1676,15 @@ export default function MeldingenPortaal({
           onPointerDownCapture={() => setVensterScherpVoorop(true)}
           onKeyDown={opPaneelToets}
           style={{
-            ['--mel-x' as string]: `${geo.x}px`,
-            ['--mel-y' as string]: `${geo.y}px`,
-            ['--mel-w' as string]: `${geo.breedte}px`,
-            ['--mel-h' as string]: `${geo.hoogte}px`,
+            ['--mel-x' as string]: `${ankerPos.x}px`,
+            ['--mel-y' as string]: `${ankerPos.y}px`,
+            ['--mel-w' as string]: `${ankerPos.breedte}px`,
+            ['--mel-h' as string]: `${ankerPos.hoogte}px`,
+            ['--mel-pijl-offset' as string]: `${ankerPos.pijlOffsetPx}px`,
             ['--mel-kolom-links' as string]: `${Math.round(kolomBreuk * 1000) / 10}%`,
-            ['--mel-alleen-kop-h' as string]: `${bovenMaten.alleenKop}px`,
-            ['--mel-kop-h' as string]: `${bovenMaten.kopMetDnd}px`,
-            ['--mel-boven-h' as string]: `${bovenMaten.totaalBoven}px`,
+            ['--mel-alleen-kop-h' as string]: `${bovenMatenRef.current.alleenKop}px`,
+            ['--mel-kop-h' as string]: `${bovenMatenRef.current.kopMetDnd}px`,
+            ['--mel-boven-h' as string]: `${bovenMatenRef.current.totaalBoven}px`,
           }}
         >
           {RANDEN.map((r) => (
@@ -1567,14 +1699,7 @@ export default function MeldingenPortaal({
             />
           ))}
 
-          <header
-            ref={kopRef}
-            className='mel-kop puls-kop'
-            onPointerDown={startVerplaats}
-            onPointerMove={beweegVenster}
-            onPointerUp={eindigVensterSleep}
-            onPointerCancel={eindigVensterSleep}
-          >
+          <header ref={kopRef} className='mel-kop puls-kop'>
             <div className='mel-kop-titel'>
               <span className='mel-kop-badge' aria-hidden='true'>
                 <Bell />
@@ -1582,7 +1707,7 @@ export default function MeldingenPortaal({
               <div>
                 <strong>{t('Сповіщення', 'Meldingen')}</strong>
                 <small>
-                  {compactBijBel
+                  {isCompactSchaal
                     ? `${subdomeinMenselijkLabel(subdomeinNu, lang)}${tellers.nieuw === 0 ? ` · ${t('спокійно', 'alles rustig')}` : ''}`
                     : `${t('Сповіщення Екосистеми', 'Ecosysteemmeldingen')} · ${subdomeinMenselijkLabel(subdomeinNu, lang)}${tellers.nieuw === 0 ? ` · ${t('спокійно', 'alles rustig')}` : ''}`}
                 </small>
@@ -1606,6 +1731,7 @@ export default function MeldingenPortaal({
                 aria-expanded={filterOpen}
                 onClick={() => {
                   setToonVoorkeuren(false);
+                  setToonGroepering(false);
                   setFilterOpen((v) => {
                     const volgende = !v;
                     if (volgende) requestAnimationFrame(() => zoekInputRef.current?.focus());
@@ -1615,12 +1741,31 @@ export default function MeldingenPortaal({
               />
 
               <IcoonActieKnop
+                className='puls-groepering-schakel'
+                toon={toonGroepering ? 'actief' : 'standaard'}
+                icoon={<Layers aria-hidden='true' />}
+                label={t('Налаштування та правила групування сповіщень', 'Instellingen en regels voor groepering')}
+                ariaLabel={t('Групування', 'Groepering')}
+                zichtbareTekst={t('Групування', 'Groepering')}
+                zichtbareTekstKlas='puls-vorm-tekst'
+                data-qa-id='puls-groepering-knop'
+                aria-pressed={toonGroepering}
+                onClick={() => {
+                  setToonVoorkeuren(false);
+                  setToonGroepering((v) => !v);
+                }}
+              />
+
+              <IcoonActieKnop
                 toon={toonVoorkeuren ? 'actief' : 'standaard'}
                 icoon={<SlidersHorizontal aria-hidden='true' />}
                 label={t('Швидкі налаштування типів сповіщень', 'Snelle instellingen per soort')}
                 ariaLabel={t('Типи сповіщень', 'Soorten meldingen')}
                 aria-pressed={toonVoorkeuren}
-                onClick={() => setToonVoorkeuren((v) => !v)}
+                onClick={() => {
+                  setToonGroepering(false);
+                  setToonVoorkeuren((v) => !v);
+                }}
               />
 
               {onZetNietStoren && (
@@ -1677,81 +1822,48 @@ export default function MeldingenPortaal({
                 </div>
               )}
 
-              {!compactBijBel && !isMobielLangscroll && (
-                <>
-                  <IcoonActieKnop
-                    className='puls-kop-alleen-pc'
-                    toon={geo.modus === 'breed' ? 'actief' : 'standaard'}
-                    icoon={<Columns2 aria-hidden='true' />}
-                    label={
-                      geo.modus === 'breed'
-                        ? t('Одна колонка', 'Eén kolom')
-                        : t('Дві колонки: список і подробиці поруч', 'Twee kolommen: lijst en details naast elkaar')
-                    }
-                    ariaLabel={geo.modus === 'breed' ? t('Одна колонка', 'Eén kolom') : t('Дві колонки', 'Twee kolommen')}
-                    aria-pressed={geo.modus === 'breed'}
-                    onClick={() => pasModusToe(geo.modus === 'breed' ? 'normaal' : 'breed')}
-                  />
-                  <IcoonActieKnop
-                    className='puls-kop-alleen-pc'
-                    toon={geo.modus === 'volledig' ? 'actief' : 'standaard'}
-                    icoon={geo.modus === 'volledig' ? <Minimize2 aria-hidden='true' /> : <Maximize2 aria-hidden='true' />}
-                    label={
-                      geo.modus === 'volledig'
-                        ? t('Повернути звичайний розмір вікна', 'Terug naar de gewone venstergrootte')
-                        : t('На весь екран', 'Volledig scherm')
-                    }
-                    ariaLabel={geo.modus === 'volledig' ? t('Звичайний розмір', 'Gewone grootte') : t('На весь екран', 'Volledig scherm')}
-                    aria-pressed={geo.modus === 'volledig'}
-                    onClick={() => pasModusToe(geo.modus === 'volledig' ? 'normaal' : 'volledig')}
-                  />
-
-                  <IcoonActieKnop
-                    className='puls-kop-alleen-pc'
-                    toon={geo.vastgepind ? 'actief' : 'standaard'}
-                    icoon={geo.vastgepind ? <Pin aria-hidden='true' /> : <PinOff aria-hidden='true' />}
-                    label={
-                      geo.vastgepind
-                        ? t('Відкріпити вікно', 'Venster losmaken')
-                        : t('Закріпити вікно поверх сайту', 'Vastpinnen boven de site')
-                    }
-                    aria-pressed={geo.vastgepind}
-                    onClick={toggleVastpinnen}
-                  />
-
-                  <IcoonActieKnop
-                    className='puls-kop-alleen-pc'
-                    icoon={<Minus aria-hidden='true' />}
-                    label={t('Згорнути в рухому кнопку з лічильником', 'Minimaliseren naar zwevende knop met teller')}
-                    ariaLabel={t('Згорнути в рухому кнопку', 'Minimaliseren naar zwevende knop')}
-                    onClick={() => togglePil(true)}
-                  />
-                </>
-              )}
-
-              {compactBijBel && onOpenVensterModus ? (
+              {isCompactSchaal ? (
                 <IcoonActieKnop
                   className='mel-vorm-schakel-icoon is-vorm-venster-knop'
                   toon='actief'
-                  icoon={<AppWindow aria-hidden='true' />}
-                  label={t('Розгорнути у широке вікно з інспектором', 'Uitklappen naar breed venster met inspectie')}
+                  icoon={<Columns2 aria-hidden='true' />}
+                  label={t('Розгорнути у дві колонки з інспектором біля дзвіночка', 'Uitklappen naar twee kolommen met inspectie bij de bel')}
                   srTekst={t('Вікно', 'Venster')}
                   zichtbareTekst={t('Вікно', 'Venster')}
                   zichtbareTekstKlas='puls-vorm-tekst'
                   data-qa-id='melding-vorm-venster-puls'
-                  onClick={openVensterVanuitCompact}
+                  onClick={() => wisselSchaal('breed')}
                 />
-              ) : null}
+              ) : (
+                <>
+                  {!isMobielLangscroll && (
+                    <IcoonActieKnop
+                      className='puls-kop-alleen-pc'
+                      toon={paneelSchaal === 'volledig' ? 'actief' : 'standaard'}
+                      icoon={paneelSchaal === 'volledig' ? <Minimize2 aria-hidden='true' /> : <Maximize2 aria-hidden='true' />}
+                      label={
+                        paneelSchaal === 'volledig'
+                          ? t('Повернути звичайний розмір вікна', 'Terug naar de gewone venstergrootte')
+                          : t('На весь екран', 'Volledig scherm')
+                      }
+                      ariaLabel={paneelSchaal === 'volledig' ? t('Звичайний розмір', 'Gewone grootte') : t('На весь екран', 'Volledig scherm')}
+                      aria-pressed={paneelSchaal === 'volledig'}
+                      onClick={() => wisselSchaal(paneelSchaal === 'volledig' ? 'breed' : 'volledig')}
+                    />
+                  )}
 
-              <IcoonActieKnop
-                className='mel-vorm-schakel-icoon'
-                style={compactBijBel && onOpenVensterModus ? { display: 'none' } : undefined}
-                icoon={<PanelRightClose aria-hidden='true' />}
-                label={t('Компактна панель. Повернутися до вікна — кнопкою «Вікно».', 'Compact paneel bij de bel. Terug met «Venster».')}
-                srTekst={t('Компактно', 'Compact')}
-                data-qa-id='melding-vorm-compact'
-                onClick={onSwitchToClassic}
-              />
+                  <IcoonActieKnop
+                    className='mel-vorm-schakel-icoon'
+                    icoon={<PanelRightClose aria-hidden='true' />}
+                    label={t('Компактна панель. Повернутися до вікна — кнопкою «Вікно».', 'Compact paneel bij de bel. Terug met «Venster».')}
+                    srTekst={t('Компактно', 'Compact')}
+                    zichtbareTekst={t('Компактно', 'Compact')}
+                    zichtbareTekstKlas='puls-vorm-tekst'
+                    data-qa-id='melding-vorm-compact'
+                    onClick={() => wisselSchaal('compact')}
+                  />
+                </>
+              )}
 
               <IcoonActieKnop
                 icoon={<X aria-hidden='true' />}
@@ -1777,7 +1889,7 @@ export default function MeldingenPortaal({
             </div>
           ) : null}
 
-          {!toonVoorkeuren && (
+          {!toonVoorkeuren && !toonGroepering && (
             <div ref={filtersRef} className='mel-filters puls-filters-slank' data-vlag={MELDING_KAPSEL_AFLEVERING_VLAG}>
               <div className='puls-tabs-rij'>
                 <div className='mel-tabs puls-tabs' role='tablist' aria-label={t('Стани подій', 'Gebeurtenisstatus')}>
@@ -1786,11 +1898,14 @@ export default function MeldingenPortaal({
                       ['actief', t('Увага · Потребують дії', 'Actief · Vragen aandacht'), t('Увага', 'Aandacht'), undefined],
                       [
                         'nieuw',
-                        tellers.nieuw > 0
-                          ? t(`Нові сповіщення (${tellers.nieuw})`, `Nieuwe meldingen (${tellers.nieuw})`)
+                        ongelezenSamenvatting.ongelezenGroepen > 0
+                          ? t(
+                              `Непрочитаних груп: ${ongelezenSamenvatting.ongelezenGroepen} (подій: ${ongelezenSamenvatting.ongelezenMeldingen})`,
+                              `Ongelezen groepen: ${ongelezenSamenvatting.ongelezenGroepen} (meldingen: ${ongelezenSamenvatting.ongelezenMeldingen})`,
+                            )
                           : t('Нові сповіщення', 'Nieuwe meldingen'),
                         t('Нові', 'Nieuw'),
-                        tellers.nieuw > 0 ? tellers.nieuw : undefined,
+                        ongelezenSamenvatting.ongelezenGroepen > 0 ? ongelezenSamenvatting.ongelezenGroepen : undefined,
                       ],
                       [
                         'uitgesteld',
@@ -1897,6 +2012,20 @@ export default function MeldingenPortaal({
                       )}
 
                       <div className='puls-sorteer-en-ruim'>
+                        <button
+                          type='button'
+                          className={`mel-kanaal-chip puls-chip puls-groepering-filter-knop${toonGroepering ? ' is-actief' : ''}`}
+                          data-qa-id='puls-groepering-knop'
+                          title={t('Правила групування та об’єднання типів', 'Groepeerregels en combinaties instellen')}
+                          onClick={() => {
+                            setToonVoorkeuren(false);
+                            setToonGroepering((v) => !v);
+                          }}
+                        >
+                          <Layers aria-hidden='true' />
+                          <span>{t('Групування', 'Groepering')}</span>
+                        </button>
+
                         <select
                           className='mel-kanaal-select puls-sorteer-select'
                           data-qa-id='puls-sorteer-select'
@@ -2097,7 +2226,20 @@ export default function MeldingenPortaal({
           )}
 
           <div ref={lichaamRef} className='mel-lichaam mel-inhoud'>
-            {toonVoorkeuren ? (
+            {toonGroepering ? (
+              <div className='mel-voorkeuren-kader'>
+                <MeldingGroeperingPaneel
+                  lang={lang}
+                  voorkeuren={effectieveGroepering}
+                  stroom={stroom}
+                  compact={isCompactSchaal}
+                  onWijzigVoorkeuren={(volgende) => {
+                    onWerkProfielBij?.((oud) => ({ ...oud, groepering: volgende }), true);
+                  }}
+                  onSluiten={() => setToonGroepering(false)}
+                />
+              </div>
+            ) : toonVoorkeuren ? (
               <div className='mel-voorkeuren-kader'>
                 <section className='puls-kapsel-voorkeuren' data-qa-id='puls-kapsel-voorkeuren'>
                   <div className='puls-kapsel-voorkeur-kop'>
@@ -2163,7 +2305,7 @@ export default function MeldingenPortaal({
                 <MeldingVoorkeurenPaneel lang={lang} techTypen={techTypen} />
 
                 {techTypen && (
-                  <MeldingAfleveringControle lang={lang} ruimte={ruimte} fallbackStroom={stroom} compact />
+                  <MeldingAfleveringControle lang={lang} ruimte={ruimte} scope={scope} fallbackStroom={stroom} compact />
                 )}
               </div>
             ) : (
@@ -2175,6 +2317,51 @@ export default function MeldingenPortaal({
                     className='mel-stroom-kolom mel-lijst'
                     onScroll={werkScrollStaatBij}
                   >
+                    {techBanner && techBanner.aantal > 0 && (
+                      <button
+                        type='button'
+                        className='canonical-notification-tech'
+                        data-qa-id='tech-meldingen-samenvatting'
+                        data-tech-aantal={techBanner.aantal}
+                        onClick={techBanner.onOpen}
+                      >
+                        <ShieldCheck aria-hidden='true' />
+                        <span>{techBanner.tekst}</span>
+                        <b aria-hidden='true'>{techBanner.aantal > 99 ? '99+' : techBanner.aantal}</b>
+                      </button>
+                    )}
+
+                    {actieveSignalen.length > 0 && (
+                      <div className='cnc-pagina-signalen' data-cnc-pagina-signalen='1'>
+                        {actieveSignalen.map((sig) => (
+                          <div key={sig.id} className='cnc-pagina-signaal' data-signaal-id={sig.id}>
+                            <div className='cnc-pagina-signaal-tekst'>
+                              <strong>{lang === 'nl' ? sig.titelNl : sig.titelUk}</strong>
+                              <small>{lang === 'nl' ? sig.berichtNl : sig.berichtUk}</small>
+                            </div>
+                            {sig.acties && sig.acties.length > 0 && (
+                              <div className='cnc-pagina-signaal-acties'>
+                                {sig.acties.map((a) => (
+                                  <button
+                                    key={a.id}
+                                    type='button'
+                                    className={`cnc-pagina-signaal-knop${a.primair ? ' is-primair' : ''}`}
+                                    data-signaal-actie={a.id}
+                                    onClick={() => {
+                                      void voerPaginaSignaalActieUit(sig.id, a.id);
+                                      if (a.sluitPaneel !== false) onSluiten();
+                                    }}
+                                  >
+                                    {lang === 'nl' ? a.labelNl : a.labelUk}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
                     {/* Компактна жива капсула завантаження зверху списку сповіщень (за аналогією з капсулою завантаження сторінки) */}
                     {laden && (
                       <div className='puls-laad-kapsel-rij' role='status' aria-live='polite'>
@@ -2249,7 +2436,7 @@ export default function MeldingenPortaal({
                       </div>
                     )}
 
-                    {stroomEenheden.length === 0 ? (
+                    {gesorteerdeGroepen.length === 0 ? (
                       <div className='mel-leeg-staat'>
                         <CheckCircle2 aria-hidden='true' />
                         <strong>{t('Спокій і порядок — активних питань за цим фільтром немає', 'Rust en overzicht — geen openstaande punten voor dit filter')}</strong>
@@ -2262,14 +2449,14 @@ export default function MeldingenPortaal({
                       </div>
                     ) : (
                       <>
-                        {stroomEenheden.slice(0, visibleCount).map((eenheid) =>
-                          eenheid.soort === 'keten' ? (
+                        {gesorteerdeGroepen.slice(0, visibleCount).map((groep) =>
+                          groep.soort === 'oorzaak-keten' && groep.keten ? (
                             <PulsOorzaakKetenKaart
-                              key={eenheid.keten.sleutel}
+                              key={groep.sleutel}
                               lang={lang}
-                              keten={eenheid.keten}
+                              keten={groep.keten}
                               geluidContext={geluidContext}
-                              geselecteerd={isBreed && Boolean(geselecteerd && eenheid.keten.alleIds.includes(geselecteerd.id))}
+                              geselecteerd={isBreed && Boolean(geselecteerd && groep.keten.alleIds.includes(geselecteerd.id))}
                               standaardUitgeklapt={Boolean(profiel.standaardUitgeklapt)}
                               geforceerdOpen={globaalUitgeklapt !== null ? globaalUitgeklapt : undefined}
                               onSelect={(wortel) => setGeselecteerdId(wortel.id)}
@@ -2278,10 +2465,64 @@ export default function MeldingenPortaal({
                               alleGebeurtenissenMap={alleGebeurtenissenMap}
                             />
                           ) : (
-                            renderLosseKaart(eenheid.gebeurtenis)
+                            <MeldingGroepKaart
+                              key={groep.sleutel}
+                              lang={lang}
+                              groep={groep}
+                              profiel={profiel}
+                              geluidContext={geluidContext}
+                              geselecteerdId={isBreed ? geselecteerd?.id : undefined}
+                              geforceerdOpen={globaalUitgeklapt !== null ? globaalUitgeklapt : undefined}
+                              zichtActief={zichtActief}
+                              handmatigOngelezenIds={handmatigOngelezenIds}
+                              uitgevoerdeActieSleutels={uitgevoerdeActieSleutels}
+                              stroomVoorBeschikbaarheid={stroom}
+                              onSelectGebeurtenis={(geb) => setGeselecteerdId(geb.id)}
+                              onMarkeerGroepGelezen={behandelMarkeerGroepGelezen}
+                              onArchiveerGroep={behandelArchiveerGroep}
+                              onGebeurtenisStatus={(geb, st, min) => {
+                                if (st === 'nieuw') {
+                                  setHandmatigOngelezenIds((oud) => {
+                                    const volgende = new Set(oud);
+                                    volgende.add(geb.id);
+                                    return volgende;
+                                  });
+                                }
+                                return behandelKaartStatus(geb, st, min);
+                              }}
+                              onVoorwaardelijkUitstel={behandelVoorwaardelijkUitstel}
+                              onZichtGelezen={(geb) => {
+                                if (handmatigOngelezenIds.has(geb.id)) return;
+                                setGelezenInSessieIds((oud) => {
+                                  if (oud.has(geb.id)) return oud;
+                                  const volgende = new Set(oud);
+                                  volgende.add(geb.id);
+                                  return volgende;
+                                });
+                                if (onRegistreerZichtGelezen) onRegistreerZichtGelezen(geb);
+                                else if (geb.status === 'nieuw') void behandelKaartStatus(geb, 'gelezen');
+                              }}
+                              onHandmatigOngelezen={(geb) => {
+                                setHandmatigOngelezenIds((oud) => {
+                                  const volgende = new Set(oud);
+                                  volgende.add(geb.id);
+                                  return volgende;
+                                });
+                                setGelezenInSessieIds((oud) => {
+                                  if (!oud.has(geb.id)) return oud;
+                                  const volgende = new Set(oud);
+                                  volgende.delete(geb.id);
+                                  return volgende;
+                                });
+                              }}
+                              onRegistreerUitgevoerdeActie={registreerUitgevoerdeActie}
+                              onOntleden={onOntleden}
+                              onOpenBijlageModaal={(geb, idx) => setModaalBijlage({ gebeurtenis: geb, index: idx })}
+                              onOpenActie={() => onSluiten()}
+                            />
                           ),
                         )}
-                        {stroomEenheden.length > visibleCount && (
+                        {gesorteerdeGroepen.length > visibleCount && (
                           <div className='puls-toon-meer-rij'>
                             <button
                               type='button'
@@ -2291,8 +2532,8 @@ export default function MeldingenPortaal({
                             >
                               <span>
                                 {t(
-                                  `Показати ще (${stroomEenheden.length - visibleCount})`,
-                                  `Meer tonen (${stroomEenheden.length - visibleCount})`,
+                                  `Показати ще (${gesorteerdeGroepen.length - visibleCount})`,
+                                  `Meer tonen (${gesorteerdeGroepen.length - visibleCount})`,
                                 )}
                               </span>
                             </button>
@@ -2517,12 +2758,20 @@ export default function MeldingenPortaal({
 
           <div className='mel-voet puls-voet' role='region' aria-label={t('Дії екосистеми', 'Ecosysteemacties')}>
             <span className='puls-voet-teller'>
-              {statusFilter === 'actief'
+              {ongelezenSamenvatting.ongelezenGroepen > 0
                 ? t(
-                    `Увага: ${gefilterd.length} · Усього: ${tellers.totaal}`,
-                    `Aandacht: ${gefilterd.length} · Totaal: ${tellers.totaal}`,
+                    `Непрочитаних груп: ${ongelezenSamenvatting.ongelezenGroepen} (подій: ${ongelezenSamenvatting.ongelezenMeldingen})`,
+                    `Ongelezen groepen: ${ongelezenSamenvatting.ongelezenGroepen} (meldingen: ${ongelezenSamenvatting.ongelezenMeldingen})`,
                   )
-                : t(`Подій: ${gefilterd.length}`, `Gebeurtenissen: ${gefilterd.length}`)}
+                : statusFilter === 'actief'
+                  ? t(
+                      `Груп: ${gegroepeerdeStroom.totaalGroepen} · Увага: ${gefilterdeGroepLeden.length} · Усього: ${tellers.totaal}`,
+                      `Groepen: ${gegroepeerdeStroom.totaalGroepen} · Aandacht: ${gefilterdeGroepLeden.length} · Totaal: ${tellers.totaal}`,
+                    )
+                  : t(
+                      `Груп: ${gegroepeerdeStroom.totaalGroepen} · Подій: ${gefilterdeGroepLeden.length}`,
+                      `Groepen: ${gegroepeerdeStroom.totaalGroepen} · Gebeurtenissen: ${gefilterdeGroepLeden.length}`,
+                    )}
             </span>
 
             {!isAanraakScherm && (

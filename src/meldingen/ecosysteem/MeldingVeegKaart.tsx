@@ -175,7 +175,7 @@ function vindApparaatIdVoorBevestiging(geb: MeldingEcosysteemGebeurtenis): strin
   return '';
 }
 
-type Props = {
+export type MeldingVeegKaartProps = {
   lang: 'uk' | 'nl';
   gebeurtenis: MeldingEcosysteemGebeurtenis;
   profiel: MeldingEcosysteemProfiel;
@@ -185,6 +185,8 @@ type Props = {
   geforceerdOpen?: boolean;
   zichtActief?: boolean;
   handmatigOngelezen?: boolean;
+  verbergHerhaalKapsel?: boolean;
+  inGroep?: boolean;
   uitgevoerdeActieSleutels?: ReadonlySet<string>;
   stroomVoorBeschikbaarheid?: ReadonlyArray<MeldingEcosysteemGebeurtenis>;
   bijlageVoorkeur: BijlageWeergaveVoorkeur;
@@ -209,6 +211,8 @@ export default function MeldingVeegKaart({
   geforceerdOpen,
   zichtActief = false,
   handmatigOngelezen = false,
+  verbergHerhaalKapsel = false,
+  inGroep = false,
   uitgevoerdeActieSleutels,
   stroomVoorBeschikbaarheid,
   bijlageVoorkeur,
@@ -221,7 +225,7 @@ export default function MeldingVeegKaart({
   onOntleden,
   onOpenBijlageModaal,
   onOpenActie,
-}: Props) {
+}: MeldingVeegKaartProps) {
   const t = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
   const [open, setOpen] = useState(() => standaardOpen || Boolean(profiel.standaardUitgeklapt));
   const [aiOpen, setAiOpen] = useState(Boolean(gebeurtenis.aiSamenvatting));
@@ -662,7 +666,7 @@ export default function MeldingVeegKaart({
 
   return (
     <div
-      className={`mel-veeg-houder${toonOnderKapsels ? ' heeft-onder-kapsels' : ''}${ongelezen ? ' is-houder-ongelezen' : ''} is-houder-staat-${kaartStaat}`}
+      className={`mel-veeg-houder${inGroep ? ' is-in-groep' : ''}${toonOnderKapsels ? ' heeft-onder-kapsels' : ''}${ongelezen ? ' is-houder-ongelezen' : ''} is-houder-staat-${kaartStaat}`}
       data-testid={`mel-kaart-${gebeurtenis.id}`}
     >
       <div className={`mel-veeg-kapsel-baan${open ? ' is-open' : ' is-ingeklapt'}`}>
@@ -728,7 +732,7 @@ export default function MeldingVeegKaart({
                   <Paperclip />
                 </span>
               )}
-              {tellerStaat.zichtbaar && (
+              {!verbergHerhaalKapsel && tellerStaat.zichtbaar && (
                 <PulsAantalKapsel
                   aantal={tellerStaat.aantal}
                   metGeluid={tellerStaat.toon === 'geluid'}
@@ -1192,7 +1196,11 @@ export default function MeldingVeegKaart({
                   {gebeurtenis.bijgewerktOp - gebeurtenis.aangemaaktOp >= 1000
                     ? ` · ${t('Тривалість', 'Duur')}: ${duurTekst(gebeurtenis.bijgewerktOp - gebeurtenis.aangemaaktOp, lang)}`
                     : ''}
-                  {gebeurtenis.herhalingen > 1 ? ` · ×${gebeurtenis.herhalingen}` : ''}
+                  {!verbergHerhaalKapsel &&
+                  gebeurtenis.herhalingen > 1 &&
+                  !verrijkt.emblemen.some((emb) => emb.waarde === `×${gebeurtenis.herhalingen}`)
+                    ? ` · ×${gebeurtenis.herhalingen}`
+                    : ''}
                 </p>
               )}
               {gebeurtenis.uitleg && gebeurtenis.uitleg !== gebeurtenis.bericht && (

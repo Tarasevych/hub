@@ -168,18 +168,15 @@ export async function main(): Promise<number> {
       kaartOpenHtml.includes('mel-ai-paneel'),
   );
 
-  // 4. Незалежний портал: згорнута пігулка + широке двоколонкове вікно з 8 краями змінення розмірів
-  const pilProfiel = {
-    ...profielBreed,
-    geometrie: { ...profielBreed.geometrie, minimalePil: true },
-  };
-  const pilHtml = renderToStaticMarkup(
+  // 4. Єдиний портал: компактний 1-кол режим біля дзвіночка + широке двоколонкове вікно з 8 краями змінення розмірів
+  const compactHtml = renderToStaticMarkup(
     createElement(MeldingenPortaal, {
       lang: 'uk',
-      open: false,
+      open: true,
+      compactBijBel: true,
       ruimte: 'prive',
       subdomeinNu: 'hub',
-      profiel: pilProfiel,
+      profiel: profielBreed,
       stroom: [gewoneGeb, bevGeb],
       laden: false,
       sound: true,
@@ -219,9 +216,12 @@ export async function main(): Promise<number> {
   const randen = ['n', 'z', 'w', 'o', 'nw', 'no', 'zw', 'zo'] as const;
   const alleRandenAanwezig = randen.every((r) => breedHtml.includes(`mel-rand mel-rand-${r}`));
   check(
-    '4a MeldingenPortaal відмальовує рухому пігулку та широке 2-колонкове вікно з 8 ручками розміру',
-    pilHtml.includes('data-testid="mel-minimale-pil"') &&
-      pilHtml.includes('mel-pil-teller') &&
+    '4a MeldingenPortaal відмальовує єдиний перемикач масштабу (1-кол ↔ 2-кол) та широке 2-колонкове вікно з 8 ручками розміру',
+    compactHtml.includes('data-puls-vorm="compact"') &&
+      compactHtml.includes('is-compact-bij-bel') &&
+      compactHtml.includes('data-qa-id="melding-vorm-venster-puls"') &&
+      breedHtml.includes('data-puls-vorm="venster"') &&
+      breedHtml.includes('data-qa-id="melding-vorm-compact"') &&
       breedHtml.includes('mel-ecosysteem-portaal') &&
       breedHtml.includes('is-modus-breed') &&
       breedHtml.includes('is-tweekolom') &&

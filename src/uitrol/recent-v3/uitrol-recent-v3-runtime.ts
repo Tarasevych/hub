@@ -31180,12 +31180,14 @@ export function mountUitrolRecentV3Runtime(
           continuityBc = new BroadcastChannel('ut_live_continuity_bc_v1');
         }
       } catch (_e) {}
+      _cleanups.push(() => {
+        if (continuitySaveTimer) {
+          clearTimeout(continuitySaveTimer);
+          continuitySaveTimer = null;
+        }
+      });
       if (continuityBc) {
         _cleanups.push(() => {
-          if (continuitySaveTimer) {
-            clearTimeout(continuitySaveTimer);
-            continuitySaveTimer = null;
-          }
           try { continuityBc.close(); } catch (_e) {}
         });
       }

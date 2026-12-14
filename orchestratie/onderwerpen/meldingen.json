@@ -294,6 +294,14 @@
       "model": "Orchestrator (Carbon)",
       "datum": "2026-12-14",
       "uk": "Усунення прогалин після аудиту AUDIT-006: 1) додано префіксну перевірку isAnonMeldingScope у shared/meldingen-ruimte.ts, щоб scope 'anon:technisch' ніколи не вважався автентифікованим у CanoniekMeldingencentrum (зокрема 4000 мс цикл вихідної пошти), connector-activiteit, ecosysteem-opslag та verbinding-bewijs-opslag; 2) нормалізовано LF у ecosysteem-opslag.ts (відновлено 18/18 у meldingen-bel-teller-20261116); 3) делеговано POST /api/owner/privacy/toestemming у syncAnalyticsToestemming (backend/privacy.ts) без дублювання логіки."
+    },
+    {
+      "taakId": "MELDGROEP-001",
+      "tak": "feature/meldgroep-001-20261214-185105",
+      "agent": "antigravity",
+      "model": "Orchestrator (Carbon)",
+      "datum": "2026-12-14",
+      "uk": "Єдина швидка панель сповіщень MeldingenPortaal vNext, сувора прив’язка до видимого дзвіночка без стрибків уліво, 0px зсуву верстки Пошти та ієрархічне групування з конструктором правил: 1) виведено з рендеру дзвіночка дублюючі MeldingenV2/NotificationPanelBody у CanoniekMeldingencentrum.tsx на користь єдиного MeldingenPortaal із двостороннім перемикачем 1↔2 колонки, лінивим прогрівом через requestIdleCallback та інтеграцією ontdubbelBronnen/RUIS у ecosysteem-opslag.ts; 2) реалізовано berekenPaneelPositieBijBel у shared/meldingen-ankering.ts для всіх 4 зон <Plek> і винесено .puls-live-pil/.puls-typ-wacht-pil у фіксований портал поза volgBovenbalk (Δ = 0px у Пошті); 3) створено рушій shared/meldingen-groepering.ts (14 типів, 4 режими, gap-кластеризація tijdVenster, захист критичної безпеки, власні комбінації, лічильник непрочитаних груп на дзвіночку), картку групи MeldingGroepKaart.tsx (ліниво по 15 карток, без ×2·×2) та конструктор MeldingGroeperingPaneel.tsx у панелі й на /melding#melding-groepering із збереженням у JSONB-профілі."
     }
   ],
   "mogelijkheden": [

@@ -189,7 +189,7 @@ const BEKENDE_MERKEN: ReadonlyArray<{ re: RegExp; merk: string; naam: string; to
   { re: /\bcline\b/i, merk: 'cline', naam: 'Cline', toon: 'ai', icoon: 'ai' },
   { re: /\bdevin\b/i, merk: 'devin', naam: 'Devin', toon: 'ai', icoon: 'ai' },
   { re: /\bopencode\b/i, merk: 'opencode', naam: 'OpenCode', toon: 'ai', icoon: 'ai' },
-  { re: /\btelegram\b/i, merk: 'telegram', naam: 'Telegram', toon: 'beveiliging', icoon: 'schild-ok' },
+  { re: /\b(?:telegram|uitrolbot)\b/i, merk: 'telegram', naam: 'Telegram', toon: 'beveiliging', icoon: 'schild-ok' },
   { re: /\b(?:passkey|webauthn|toegangssleutel)\b|ключ(?:і|а|ем)?\s+(?:доступу|входу)/i, merk: 'passkey', naam: 'Passkey', toon: 'beveiliging', icoon: 'sleutel' },
   { re: /\b(?:onedrive|microsoftonedrive)\b/i, merk: 'microsoftonedrive', naam: 'OneDrive', toon: 'wolk', icoon: 'wolk' },
   { re: /\b(?:outlook|microsoft\s*outlook|microsoftoutlook)\b/i, merk: 'microsoftoutlook', naam: 'Outlook', toon: 'post', icoon: 'post' },
@@ -1081,4 +1081,12 @@ export function pasPulsTypeFilterToe(
   }
   return g.kanaal === filter;
 }
+
+export type {
+  MeldingGegroepeerdeStroom,
+  MeldingGroep,
+  MeldingGroepSoort,
+  MeldingGroepStatusFilter,
+  MeldingGroepTypeMeta,
+} from '../meldingen-groepering';
 

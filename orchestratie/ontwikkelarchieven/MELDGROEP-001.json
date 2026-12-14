@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "taakId": "MELDGROEP-001",
+  "datum": "2026-12-14",
+  "taal": "uk",
+  "titel": {
+    "uk": "MELDGROEP-001 · Єдина швидка панель сповіщень, сувора прив’язка до дзвіночка (0px зсуву Пошти), ієрархічне групування та конструктор правил",
+    "nl": "MELDGROEP-001 · Eén snel meldingenpaneel, strikte belverankering (0px Mail-verschuiving), hiërarchische groepering en regelconstructor"
+  },
+  "opdracht": "Уніфікувати всі панелі сповіщень в єдину швидку панель MeldingenPortaal поверх сайту, усунути стрибки на координати x:24, y:72 суворою прив’язкою до видимого дзвіночка у всіх зонах <Plek>, гарантувати 0px зсуву верстки Пошти й верхньої панелі, впровадити ієрархічне групування сповіщень (включно з історією та архівом) з лічильником непрочитаних груп на дзвіночку й гнучким конструктором правил та власних комбінацій у JSONB-профілі, кумулятивно зберігаючи всі виправлення AUDIT-007.",
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних секретів, токенів, паролів, приватних ключів чи вмісту .env не додано до коду, тестів, маніфестів або архіву розробки; усі змінені й створені файли перевірено на формат LF і відсутність сторонніх літер."
+  },
+  "basis": {
+    "versie": "20261214-135004",
+    "bronCommit": "3e439bef0138485f141ec8ca64f2c4062830d75e"
+  },
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/meldgroep-001-20261214-185105",
+    "basisTak": "66491a3cd132117919f3f8738e9300ce8018c3b6",
+    "basisCommit": "66491a3cd132117919f3f8738e9300ce8018c3b6",
+    "basisVersie": "20261214-135004",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "модульні тести, матриця позиціонування (1050 випадків), Chrome DevTools та повна збірка",
+      "omschrijving": "Перевірка рушія групування (meldgroep-engine), геометричної прив’язки до дзвіночка у всіх зонах <Plek> (meldgroep-anchoring), UI-правил та ізоляції (meldgroep-ui-en-regels), сумісності з мелдпанеллю/поштою/ключами (meldpaneel, audit-006, audit-007, sleutel-001), а також живі вимірювання Chrome DevTools (INP = 8 мс, ForcedReflow = 0, Δ = 0px у Пошті).",
+      "bewijzen": [
+        "shared/meldingen-ecosysteem/model.ts",
+        "shared/meldingen-ecosysteem/index.ts",
+        "shared/meldingen-groepering.ts",
+        "shared/meldingen-ankering.ts",
+        "shared/meldingen-puls/kern.ts",
+        "src/CanoniekMeldingencentrum.tsx",
+        "src/canoniek-meldingencentrum.css",
+        "src/meldingen/ecosysteem/MeldingenPortaal.tsx",
+        "src/meldingen/ecosysteem/MeldingGroepKaart.tsx",
+        "src/meldingen/ecosysteem/MeldingGroeperingPaneel.tsx",
+        "src/meldingen/ecosysteem/MeldingVeegKaart.tsx",
+        "src/meldingen/ecosysteem/MeldingAfleveringControle.tsx",
+        "src/meldingen/ecosysteem/ecosysteem-opslag.ts",
+        "src/meldingen/ecosysteem/meldingen-ecosysteem.css",
+        "src/meldingen/weergave-keuze.ts",
+        "src/meldingen/MeldingModusKiezer.tsx",
+        "src/identiteit/melding/MeldingEcosysteemPagina.tsx",
+        "src/plaatsing/plaatsing-staat.ts",
+        "src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts",
+        "tests/eenheid/meldgroep-engine.test.ts",
+        "tests/eenheid/meldgroep-anchoring.test.ts",
+        "tests/eenheid/meldgroep-ui-en-regels.test.ts"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-14T17:51:06Z",
+      "gebeurtenis": "Зареєстровано задачу MELDGROEP-001 на гілці feature/meldgroep-001-20261214-185105 кумулятивно від AUDIT-007 (66491a3cd132117919f3f8738e9300ce8018c3b6) поверх живої версії 20261214-135004."
+    },
+    {
+      "tijd": "2026-12-14T18:13:00Z",
+      "gebeurtenis": "Трек A: розширено MeldingEcosysteemProfiel полем groepering: MeldingGroeperingVoorkeuren, реалізовано чистий рушій shared/meldingen-groepering.ts (14 типів, 4 режими, gap-кластеризація, власні об’єднання, berekenBelTeller), узгоджено shared/meldingen-puls/kern.ts, виправлено 3 TS2353 у audit-006 і пройдено 8/8 meldgroep-engine."
+    },
+    {
+      "tijd": "2026-12-14T19:05:00Z",
+      "gebeurtenis": "Треки B та C: створено berekenPaneelPositieBijBel (shared/meldingen-ankering.ts), уніфіковано CanoniekMeldingencentrum.tsx на єдиний MeldingenPortaal із фіксованими пігулками та ізоляцією volgBovenbalk (Δ = 0px), реалізовано MeldingGroepKaart.tsx і MeldingGroeperingPaneel.tsx (також на /melding#melding-groepering), усунуто ×2·×2 та інтегровано ontdubbelBronnen/RUIS."
+    },
+    {
+      "tijd": "2026-12-14T19:45:00Z",
+      "gebeurtenis": "Трек D і фінальна верифікація: пройдено всі модульні тести (meldgroep 19/19, meldpaneel 80/80, audit-006 20/20, audit-007 16/16, sleutel-001 12/12), 1050 випадків позиціонування (0 накладань), npm run build, npm run typecheck:server і живу перевірку в Chrome DevTools (INP = 8 ms, ForcedReflow = 0, Δ = 0px у Пошті)."
+    }
+  ],
+  "keuzes": [
+    {
+      "vraag": "Як зберегти персональні правила групування та власні комбінації типів між усіма піддоменами без ризикованих DDL-міграцій?",
+      "keuze": "Розширено наявний JSONB-профіль MeldingEcosysteemProfiel полем groepering: MeldingGroeperingVoorkeuren із повною зворотною нормалізацією в normaliseerProfiel (versie: 3, автоматичне збереження через /api/owner/meldingen/ecosysteem/profiel/opslaan під FORCE ROW LEVEL SECURITY).",
+      "reden": "Виключає конфлікти схем БД, гарантує миттєву гідратацію старих профілів без поля groepering і забезпечує синхронізацію правил на всіх піддоменах *.tarasevych.com."
+    },
+    {
+      "vraag": "Як об’єднати конкуруючі панелі та прибрати стрибки вліво на x:24 і зсуви верстки в Пошті?",
+      "keuze": "Виведено з рендеру дзвіночка MeldingenV2 та NotificationPanelBody, зроблено єдиний MeldingenPortaal із внутрішнім двостороннім перемикачем масштабу 1↔2 колонки, застосовано чисту функцію berekenPaneelPositieBijBel (при розширенні праворуч угорі панель росте вліво від дзвіночка), а .puls-live-pil і .puls-typ-wacht-pil винесено в createPortal(..., document.body) з ігноруванням оверлеїв у volgBovenbalk.",
+      "reden": "Забезпечує відкриття за 8 мс без подвійного обчислення v2Model, незмінну прив’язку до видимого дзвіночка в будь-якій зоні <Plek> і рівно 0px зсуву .google-mail-workspace та .google-mail-reader > header."
+    },
+    {
+      "vraag": "Як зменшити візуальне навантаження в потоці сповіщень, не втративши критичних попереджень безпеки?",
+      "keuze": "Запроваджено ієрархічне групування з бейджем непрочитаних у кожній групі та лічильником непрочитаних груп на дзвіночку (belTellerModus: 'groepen'), лінивим рендерингом дочірніх карток (0 DOM-вузлів у згорнутому стані, крок 15 при розгортанні), забороною autoGelezenBijZicht на згорнутих групах і примусовим виокремленням критичних запитів безпеки (beveiligingKritiekApart).",
+      "reden": "Запобігає перетворенню десятків однотипних подій на «99+» і гарантує, що запити «Це не я / Це я» ніколи не загубляться серед штатних розблокувань сховища ключів."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "shared/meldingen-groepering.ts, shared/meldingen-ankering.ts, src/meldingen/ecosysteem/MeldingGroepKaart.tsx, src/meldingen/ecosysteem/MeldingGroeperingPaneel.tsx, tests/eenheid/meldgroep-engine.test.ts, tests/eenheid/meldgroep-anchoring.test.ts, tests/eenheid/meldgroep-ui-en-regels.test.ts",
+      "omschrijving": "Створено рушій ієрархічного групування (14 типів, 4 режими, gap-кластеризація, власні комбінації, belTeller), чисту геометрію прив’язки до дзвіночка для всіх 4 зон <Plek>, картку групи з лінивим розгортанням по 15 елементів, інтерактивний конструктор правил групування та 3 набори модульних тестів."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/meldingen-ecosysteem/model.ts, shared/meldingen-ecosysteem/index.ts, shared/meldingen-puls/kern.ts, src/CanoniekMeldingencentrum.tsx, src/canoniek-meldingencentrum.css, scripts/plaatsing-vaste-elementen.json, src/plaatsing/plaatsing-staat.ts, src/meldingen/ecosysteem/MeldingenPortaal.tsx, src/meldingen/ecosysteem/MeldingVeegKaart.tsx, src/meldingen/ecosysteem/MeldingAfleveringControle.tsx, src/meldingen/ecosysteem/ecosysteem-opslag.ts, src/meldingen/ecosysteem/index.ts, src/meldingen/ecosysteem/meldingen-ecosysteem.css, src/meldingen/weergave-keuze.ts, src/meldingen/MeldingModusKiezer.tsx, src/identiteit/melding/MeldingEcosysteemPagina.tsx, src/identiteit/melding/melding-pagina.css, src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts",
+      "omschrijving": "Уніфіковано центр сповіщень на єдиний MeldingenPortaal із прогрівом requestIdleCallback, перенесено пігулки статусу в document.body, зафіксовано 0px зсуву в Пошті, інтегровано ontdubbelBronnen/RUIS і захист anon:technisch, додано конструктор групування на /melding#melding-groepering, прибрано ×2·×2 у картках і виправлено очищення continuitySaveTimer."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "tests/eenheid/audit-006-uitrol-meldingen-mail.test.ts, tests/eenheid/audit-007-herstel.test.ts, tests/eenheid/consolidatie-001-laag3-combinaties.test.ts, tests/eenheid/meldingen-bel-teller-20261116.test.ts, tests/eenheid/meldingen-beveiliging-bel-20261114.test.ts, tests/eenheid/meldingen-ecosysteem-ui.test.ts, tests/eenheid/meldingen-integ-20261103.test.ts, tests/eenheid/meldingen-mobiel-20261021.test.ts, tests/eenheid/meldingen-ux-001-20261115.test.ts, tests/eenheid/meldingen-v2-20261029.test.ts, tests/eenheid/sleutel-001-ontsleutel-en-meldingen.test.ts, shared/zoek-ui-knoppen.generated.ts, orchestratie/onderwerpen/meldingen.json",
+      "omschrijving": "Усунуто 3 помилки TS2353 у audit-006 та узгоджено набори тестів під єдину панель, оновлено індекс UI-пошуку та зафіксовано MELDGROEP-001 у досьє сповіщень."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "npm run build && npm run typecheck:server",
+      "uitkomst": "Код виходу 0 для обох команд: Vite-збірка, серверний бандл dist-server/, kaart-controle, meldingen-register-controle, plaatsing-controle, hulp-vraagtekens-controle, zoek-ui-catalogus та kleur-contrast-controle пройдені без помилок."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs (meldgroep, meldpaneel, audit-006, audit-007, sleutel-001 та суміжні набори)",
+      "uitkomst": "Пройдено 147 перевірок із 0 провалів: meldgroep 19/19, meldpaneel 80/80, audit-006 20/20, audit-007 16/16, sleutel-001 12/12; 1050 випадків матриці позиціонування мають 0 накладань; 2 БД-блоки пропущено без DATABASE_URL."
+    },
+    {
+      "opdracht": "Жива перевірка у Chrome DevTools (1440x900, 1024x768, 768x1024, 390x844, 360x640, Пошта)",
+      "uitkomst": "INP = 8 ms, ForcedReflow = 0, Δ = 0px зсуву для .google-mail-workspace та .google-mail-reader > header на всіх переходах (закрито → 1 колонка → 2 колонки → закрито); прив’язка біля дзвіночка в усіх зонах без стрибків на x:24."
+    }
+  ],
+  "beperkingen": [
+    "Схема бази даних, міграції, deploy/, .github/workflows/, package.json та package-lock.json не змінювалися.",
+    "БД-блоки тестів (privacy, mail-opstel) пропускаються без DATABASE_URL у локальному Windows-середовищі."
+  ],
+  "risicoUitleg": []
+}

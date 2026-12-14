@@ -25,6 +25,7 @@ import {
 import {
   interneAiAnalyse,
   interpreteerGebeurtenis,
+  standaardGroeperingVoorkeuren,
   standaardProfiel,
 } from '../../shared/meldingen-ecosysteem';
 import { bundelOorzaakKetens, herkenMerkEnAnker } from '../../shared/meldingen-puls/kern';
@@ -159,7 +160,6 @@ export async function main(): Promise<number> {
   // 1d. Синхронізація червоної крапки «Оновлення»: route POST /api/owner/uitrol/meldingen/gelezen + виклик із фронту
   const routes = uitrolGoedkeuringRoutes({
     requireSession: async () => ({ errorCode: 'UNAUTHORIZED' }),
-    audit: async () => undefined,
   });
   const gelezenRoute = routes['POST /api/owner/uitrol/meldingen/gelezen'];
   const unauthResp = gelezenRoute
@@ -250,6 +250,7 @@ export async function main(): Promise<number> {
 
   const profiel = {
     ...standaardProfiel('prive'),
+    groepering: { ...standaardGroeperingVoorkeuren(), modus: 'uit' as const },
     geometrie: {
       x: 20,
       y: 60,
@@ -270,7 +271,7 @@ export async function main(): Promise<number> {
         soort: 'info',
         titel: `Подія сповіщення #${idx + 1}`,
         bericht: `Опис події #${idx + 1} для перевірки вікна рендеру.`,
-        tijdMs: 1_700_000_000_000 - idx * 1000,
+        aangemaaktOp: 1_700_000_000_000 - idx * 1000,
       },
       'prive',
     );
@@ -319,13 +320,37 @@ export async function main(): Promise<number> {
       onSwitchToClassic: () => undefined,
     }),
   );
+  const portaalGegroepeerdHtml = renderToStaticMarkup(
+    createElement(MeldingenPortaal, {
+      lang: 'uk',
+      open: true,
+      ruimte: 'prive',
+      subdomeinNu: 'hub',
+      profiel: { ...profiel, groepering: standaardGroeperingVoorkeuren() },
+      stroom: veertigEvents,
+      laden: false,
+      sound: false,
+      onSluiten: () => undefined,
+      onOpenen: () => undefined,
+      onToggleSound: () => undefined,
+      onVervers: () => undefined,
+      onSlaGeometrieOp: () => undefined,
+      onStatusWijzigen: async () => undefined,
+      onOntleden: async () => veertigEvents[0].aiSamenvatting!,
+      onMarkAll: () => undefined,
+      onSwitchToClassic: () => undefined,
+    }),
+  );
   const renderedCardsCount = (portaalUkHtml.match(/data-testid="mel-kaart-/g) || []).length;
+  const renderedGroupsCount = (portaalGegroepeerdHtml.match(/data-testid="mel-groep-/g) || []).length;
   check(
-    `R2d. MeldingenPortaal (40 подій) рендерить обмежений пакет <= 25 карток (${renderedCardsCount}) і кнопку «Показати ще» / «Meer tonen»`,
+    `R2d. MeldingenPortaal (40 подій) рендерить обмежений пакет <= 25 карток (${renderedCardsCount}) із кнопкою «Показати ще» / «Meer tonen» і збирає однотипні події в згорнуту групу (${renderedGroupsCount})`,
     renderedCardsCount > 0 &&
       renderedCardsCount <= 25 &&
       portaalUkHtml.includes('Показати ще') &&
-      portaalNlHtml.includes('Meer tonen'),
+      portaalNlHtml.includes('Meer tonen') &&
+      renderedGroupsCount === 1 &&
+      portaalGegroepeerdHtml.includes('data-groep-open="0"'),
   );
 
   // 2e. Батчінг у CanoniekMeldingencentrum + геометрія бейджа «99+» і карток без обрізання
@@ -366,7 +391,7 @@ export async function main(): Promise<number> {
         soort: 'info',
         titel: `${longUnbreakableTitle}${idx}`,
         bericht: `${longUnbreakableTitle}details${idx}`,
-        tijdMs: 1_700_000_000_000 - idx * 500,
+        aangemaaktOp: 1_700_000_000_000 - idx * 500,
       },
       'prive',
     ),

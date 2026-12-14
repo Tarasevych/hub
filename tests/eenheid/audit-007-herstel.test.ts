@@ -666,9 +666,8 @@ export async function main(): Promise<number> {
       anonLsWrites === 0 &&
       centrumSliceLees.includes('if (!aangemeld) return;') &&
       centrumSrc.includes("const stuurV3BatchStatus = async (ids: readonly string[], status: 'nieuw' | 'gelezen' | 'archief' | 'opgelost', hoe: 'kaart' | 'bulk') => {\n    if (!aangemeld) return;") &&
-      centrumSrc.includes('if (!aangemeld || !panelOpen || v2 || ecosysteemActief) return;') &&
       centrumRuimSlice.includes('if (aangemeld) {\n      void wijzigStatus') &&
-      centrumSrc.includes('onTerug={(ids) => { if (aangemeld) void wijzigStatus') &&
+      centrumSrc.includes('if (aangemeld && v3Sleutel && (status ===') &&
       centrumSrc.includes('onZetNietStoren={(min) => { if (aangemeld) void bewaarRegels') &&
       centrumSrc.includes('onStilVoorKanaal={(k) => { if (aangemeld) void bewaarRegels'),
     JSON.stringify({ anonLsReads, anonLsWrites }),

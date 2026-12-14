@@ -148,6 +148,61 @@ export type StilleUrenEcosysteem = {
   kritiekStilOmzeilen: boolean;
 };
 
+export const GROEP_MODI = ['slim', 'per_dienst', 'aangepast', 'uit'] as const;
+export type MeldingGroepModus = (typeof GROEP_MODI)[number];
+
+export const BEL_TELLER_MODI = ['groepen', 'meldingen'] as const;
+export type BelTellerModus = (typeof BEL_TELLER_MODI)[number];
+
+export const GROEP_TIJD_VENSTERS = ['15m', '1u', '6u', '24u', 'alles'] as const;
+export type MeldingGroepTijdVenster = (typeof GROEP_TIJD_VENSTERS)[number];
+
+export const GROEP_DIMENSIES = ['dienst', 'soort', 'bronOfAccount', 'subdomein', 'ernst'] as const;
+export type MeldingGroepDimensie = (typeof GROEP_DIMENSIES)[number];
+
+export const GROEP_TYPESLEUTELS = [
+  'beveiliging',
+  'aanmelding',
+  'sleutelkluis',
+  'github',
+  'mail',
+  'telegram',
+  'uitrol',
+  'ai',
+  'cloud',
+  'mcp',
+  'huis',
+  'pc_agent',
+  'extensie',
+  'systeem',
+] as const;
+export type MeldingGroepTypeSleutel = (typeof GROEP_TYPESLEUTELS)[number];
+
+export type MeldingGroepPerTypeRegel = {
+  groeperen: boolean;
+  dimensies: MeldingGroepDimensie[];
+  tijdVenster: MeldingGroepTijdVenster;
+  customBundelId?: string;
+};
+
+export type MeldingAangepasteBundel = {
+  id: string; // sanitized [a-z0-9_-]{2,40}
+  naamUk: string; // max 80 chars
+  naamNl: string; // max 80 chars
+  icoon: string; // semantic icon id or merk key
+  types: MeldingGroepTypeSleutel[];
+};
+
+export type MeldingGroeperingVoorkeuren = {
+  modus: MeldingGroepModus; // default: 'slim'
+  belTellerModus: BelTellerModus; // default: 'groepen'
+  tijdVenster: MeldingGroepTijdVenster; // default: '24u'
+  beveiligingKritiekApart: boolean; // default: true
+  dimensies: MeldingGroepDimensie[]; // default: ['dienst', 'soort']
+  perTypeRegels: Partial<Record<MeldingGroepTypeSleutel, MeldingGroepPerTypeRegel>>;
+  aangepasteBundels: MeldingAangepasteBundel[];
+};
+
 export type MeldingEcosysteemProfiel = {
   versie: number;
   ruimte: RuimteType;
@@ -164,6 +219,7 @@ export type MeldingEcosysteemProfiel = {
   bijlageWeergave: BijlageWeergaveVoorkeur;
   ai: AiInstelling;
   kanalen: Record<MeldingKanaal, KanaalVoorkeur>;
+  groepering: MeldingGroeperingVoorkeuren;
   bijgewerktOp: number;
 };
 
@@ -246,6 +302,123 @@ export function standaardKanaalVoorkeuren(): Record<MeldingKanaal, KanaalVoorkeu
   };
 }
 
+export function standaardGroeperingVoorkeuren(): MeldingGroeperingVoorkeuren {
+  return {
+    modus: 'slim',
+    belTellerModus: 'groepen',
+    tijdVenster: '24u',
+    beveiligingKritiekApart: true,
+    dimensies: ['dienst', 'soort'],
+    perTypeRegels: {},
+    aangepasteBundels: [],
+  };
+}
+
+function uniekEnumLijst<T extends string>(raw: unknown, geldigeWaarden: readonly T[], maxAantal: number): T[] {
+  if (!Array.isArray(raw)) return [];
+  const gezien = new Set<T>();
+  for (const item of raw) {
+    if (typeof item === 'string' && (geldigeWaarden as readonly string[]).includes(item)) {
+      gezien.add(item as T);
+      if (gezien.size >= maxAantal) break;
+    }
+  }
+  return Array.from(gezien);
+}
+
+function schoonBundelId(raw: unknown, fallbackNr: number): string {
+  const basis = typeof raw === 'string'
+    ? raw
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '-')
+        .replace(/^[-_]+|[-_]+$/g, '')
+        .slice(0, 40)
+    : '';
+  if (basis.length >= 2 && /^[a-z0-9_-]{2,40}$/.test(basis)) return basis;
+  return `bundel-${fallbackNr}`;
+}
+
+export function normaliseerGroeperingVoorkeuren(raw: unknown): MeldingGroeperingVoorkeuren {
+  const def = standaardGroeperingVoorkeuren();
+  if (!isRecord(raw)) return def;
+
+  const modus = kiesEnum(raw.modus, GROEP_MODI, def.modus);
+  const belTellerModus = kiesEnum(raw.belTellerModus, BEL_TELLER_MODI, def.belTellerModus);
+  const tijdVenster = kiesEnum(raw.tijdVenster, GROEP_TIJD_VENSTERS, def.tijdVenster);
+  const beveiligingKritiekApart = raw.beveiligingKritiekApart !== false;
+
+  const ruweDimensies = Array.isArray(raw.dimensies)
+    ? uniekEnumLijst(raw.dimensies, GROEP_DIMENSIES, GROEP_DIMENSIES.length)
+    : [...def.dimensies];
+  const dimensies: MeldingGroepDimensie[] =
+    ruweDimensies.length === 0 && modus !== 'uit' ? ['dienst'] : ruweDimensies;
+
+  const aangepasteBundels: MeldingAangepasteBundel[] = [];
+  const gebruikteBundelIds = new Set<string>();
+  if (Array.isArray(raw.aangepasteBundels)) {
+    for (const item of raw.aangepasteBundels) {
+      if (aangepasteBundels.length >= 20) break;
+      if (!isRecord(item)) continue;
+      const ruwUk = typeof item.naamUk === 'string' ? item.naamUk.trim().slice(0, 80) : '';
+      const ruwNl = typeof item.naamNl === 'string' ? item.naamNl.trim().slice(0, 80) : '';
+      const naamUk = ruwUk || ruwNl;
+      const naamNl = ruwNl || ruwUk;
+      if (!naamUk && !naamNl) continue;
+      let id = schoonBundelId(item.id, aangepasteBundels.length + 1);
+      if (gebruikteBundelIds.has(id)) {
+        let teller = 2;
+        while (gebruikteBundelIds.has(`${id.slice(0, 35)}-${teller}`)) teller += 1;
+        id = `${id.slice(0, 35)}-${teller}`;
+      }
+      gebruikteBundelIds.add(id);
+      const ruwIcoon = typeof item.icoon === 'string' ? item.icoon.trim().slice(0, 40) : '';
+      const icoon = ruwIcoon && /^[a-z0-9_-]{1,40}$/i.test(ruwIcoon) ? ruwIcoon : 'layers';
+      const types = uniekEnumLijst(item.types, GROEP_TYPESLEUTELS, GROEP_TYPESLEUTELS.length);
+      aangepasteBundels.push({
+        id,
+        naamUk,
+        naamNl,
+        icoon,
+        types,
+      });
+    }
+  }
+
+  const perTypeRegels: Partial<Record<MeldingGroepTypeSleutel, MeldingGroepPerTypeRegel>> = {};
+  if (isRecord(raw.perTypeRegels)) {
+    for (const sleutel of GROEP_TYPESLEUTELS) {
+      const r = raw.perTypeRegels[sleutel];
+      if (!isRecord(r)) continue;
+      const groeperen = r.groeperen !== false;
+      const rDims = Array.isArray(r.dimensies)
+        ? uniekEnumLijst(r.dimensies, GROEP_DIMENSIES, GROEP_DIMENSIES.length)
+        : [...dimensies];
+      const normDims: MeldingGroepDimensie[] =
+        rDims.length === 0 && groeperen ? ['dienst'] : rDims;
+      const rVenster = kiesEnum(r.tijdVenster, GROEP_TIJD_VENSTERS, tijdVenster);
+      const ruwBundelId = typeof r.customBundelId === 'string' ? r.customBundelId.trim() : '';
+      const customBundelId = ruwBundelId && gebruikteBundelIds.has(ruwBundelId) ? ruwBundelId : undefined;
+      perTypeRegels[sleutel] = {
+        groeperen,
+        dimensies: normDims,
+        tijdVenster: rVenster,
+        ...(customBundelId ? { customBundelId } : {}),
+      };
+    }
+  }
+
+  return {
+    modus,
+    belTellerModus,
+    tijdVenster,
+    beveiligingKritiekApart,
+    dimensies,
+    perTypeRegels,
+    aangepasteBundels,
+  };
+}
+
 export function standaardProfiel(ruimte: RuimteType = 'prive'): MeldingEcosysteemProfiel {
   return {
     versie: 3,
@@ -292,6 +465,7 @@ export function standaardProfiel(ruimte: RuimteType = 'prive'): MeldingEcosystee
       alleenLokaalVoorBeveiliging: true,
     },
     kanalen: standaardKanaalVoorkeuren(),
+    groepering: standaardGroeperingVoorkeuren(),
     bijgewerktOp: 0,
   };
 }
@@ -373,6 +547,7 @@ export function normaliseerProfiel(raw: unknown, ruimte: RuimteType = 'prive'): 
       alleenLokaalVoorBeveiliging: aRaw.alleenLokaalVoorBeveiliging !== false,
     },
     kanalen,
+    groepering: normaliseerGroeperingVoorkeuren(raw.groepering),
     bijgewerktOp: begrensGetal(raw.bijgewerktOp, 0, Number.MAX_SAFE_INTEGER, 0),
   };
 }

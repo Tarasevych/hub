@@ -4,8 +4,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../platform/client';
+import { ecosystemSessionLikely } from '../../tab-context';
 import { meldingLichaam } from '../sessie-context';
 import { abonneerZijbalk, zetZijbalk, zijbalkVoorkeuren } from '../../zijbalk-voorkeuren';
+import { zetMeldingWeergaveKeuze } from '../weergave-keuze';
 import type { PaginaSignaal } from '../../canoniek-meldingen';
 import type { CanonicalServerNotification } from '../../canoniek-meldingen';
 import type { ActivityEvent } from '../../connector-activiteit';
@@ -119,9 +121,8 @@ function schrijfLokaalProfiel(scope: string, ruimte: RuimteType, profiel: Meldin
   }
 }
 
-// MELDINGEN-UX-001: de keuze «компактна панель / рухоме вікно» staat in de accountvoorkeuren (zijbalk `meldingen.paneel`,
-// server, alle subdomeinen en apparaten). localStorage per subdomein is alleen de terugval voor wie nog niets koos — vroeger was
-// het ALLEEN localStorage, waardoor op een ander subdomein (mcp., cloud.) ineens het andere paneel opensprong.
+// MELDINGEN-UX-001 + MELDGROEP-001: типова шкала єдиної панелі (1-колонкова компактна або 2-колонкова розширена)
+// зберігається в налаштуваннях облікового запису (zijbalk `meldingen.paneel`), із локальним резервом у localStorage.
 export function leesEcosysteemModusActief(): boolean {
   try {
     const keuze = zijbalkVoorkeuren().meldingen.paneel;
@@ -149,6 +150,11 @@ export function zetEcosysteemModusActief(actief: boolean): void {
   } catch {
     /* voorkeuren niet beschikbaar: alleen lokaal */
   }
+  try {
+    zetMeldingWeergaveKeuze({ stijl: 'puls', schaal: actief ? 'breed' : 'compact' });
+  } catch {
+    /* безпечний ігнор */
+  }
   verwittigStand(actief);
   try {
     kanaal?.postMessage({ soort: 'stand', actief });
@@ -157,7 +163,7 @@ export function zetEcosysteemModusActief(actief: boolean): void {
   }
 }
 
-/** Реактивна підписка на поточний режим панелі сповіщень (рухоме вікно чи компактна панель) між вкладками, піддоменами й компонентами. */
+/** Реактивна підписка на типовий масштаб єдиної панелі сповіщень (2 колонки чи 1 колонка) між вкладками й піддоменами. */
 export function useEcosysteemModusActief(): boolean {
   const [actief, setActief] = useState<boolean>(() => leesEcosysteemModusActief());
   useEffect(() => {
@@ -298,7 +304,10 @@ export type AfleveringOverzichtData = {
 export async function haalAfleveringOverzichtVanServer(opties: {
   ruimte?: RuimteType | 'alle';
   alleenOngelezen?: boolean;
+  scope?: string;
 }): Promise<AfleveringOverzichtData | null> {
+  if (opties.scope && isAnonMeldingScope(opties.scope)) return null;
+  if (!opties.scope && !ecosystemSessionLikely()) return null;
   try {
     const r = await api.post(
       '/api/owner/meldingen/ecosysteem/aflevering-overzicht',
@@ -505,6 +514,32 @@ export type UniformeStroomInvoer = {
 const APPARAAT_LINK_UUID_RE = /[?&]apparaat=([0-9a-f-]{36})/i;
 const ZUIVER_UUID_RE = /^[0-9a-f-]{36}$/i;
 
+/** Технічний шум, який у приватному просторі маршрутизується в технічний простір (якщо це не помилка з дією/посиланням). */
+const RUIS_PATROON =
+  /(herhaalpoging|retry|opnieuw geprobeerd|повторн[аі] спроб|extensie (ontgrendeld|geweigerd)|розширення (розблоковано|відхилено)|agent[- ]?service|служб[аи] агента|heartbeat|keepalive|tool[_ ]call|mcp[._]call)/i;
+const CODE_PATROON = /\b[A-Z][A-Z0-9]+(?:_[A-Z0-9]+){2,}\b/;
+const BRON_VENSTER_MS = 2 * 60_000;
+
+const normBronTitel = (titel: string): string =>
+  titel
+    .toLowerCase()
+    .replace(/[\d«»"'“”‘’.,:;!?()[\]{}%/#-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 60);
+
+function isTechnischeRuisVoorPrive(
+  geb: Pick<MeldingEcosysteemGebeurtenis, 'kanaal' | 'prioriteit' | 'titel' | 'acties'>,
+  extra: { bronSoort?: string; heeftLink?: boolean; isFout?: boolean } = {},
+): boolean {
+  if (geb.kanaal === 'beveiliging' || geb.prioriteit === 'kritiek') return false;
+  const tekst = `${extra.bronSoort || ''} ${geb.titel}`;
+  const isRuis = RUIS_PATROON.test(tekst) || CODE_PATROON.test(geb.titel);
+  if (!isRuis) return false;
+  const heeftActieOfLink = Boolean(extra.heeftLink) || geb.acties.some((a) => Boolean(a.href) || a.soort === 'api' || a.soort === 'status');
+  return !(extra.isFout && heeftActieOfLink);
+}
+
 const PRIO_RANG: Record<MeldingEcosysteemGebeurtenis['prioriteit'], number> = {
   kritiek: 0,
   hoog: 1,
@@ -524,8 +559,15 @@ const STATUS_RANG: Record<MeldingGebeurtenisStatus, number> = {
 export function bouwUniformeStroom(invoer: UniformeStroomInvoer): MeldingEcosysteemGebeurtenis[] {
   const nl = invoer.lang === 'nl';
   const result = new Map<string, MeldingEcosysteemGebeurtenis>();
+  const nietLokaleBronnen: Array<{
+    sleutel: string;
+    normTitel: string;
+    kanaal: MeldingEcosysteemGebeurtenis['kanaal'];
+    subdomein: MeldingSubdomein;
+    tijd: number;
+  }> = [];
 
-  const voegToe = (g: MeldingEcosysteemGebeurtenis) => {
+  const voegToe = (g: MeldingEcosysteemGebeurtenis, isNietLokaalBron = false) => {
     const sleutel = g.externeSleutel || g.id;
     const bestaand = result.get(sleutel);
     const ruwOv = invoer.overrides?.[g.id] || (g.externeSleutel ? invoer.overrides?.[g.externeSleutel] : undefined);
@@ -563,13 +605,34 @@ export function bouwUniformeStroom(invoer: UniformeStroomInvoer): MeldingEcosyst
     };
     if (!bestaand || verrijkt.bijgewerktOp >= bestaand.bijgewerktOp) {
       result.set(sleutel, verrijkt);
+      if (isNietLokaalBron) {
+        const nt = normBronTitel(verrijkt.titel);
+        if (nt) {
+          nietLokaleBronnen.push({
+            sleutel,
+            normTitel: nt,
+            kanaal: verrijkt.kanaal,
+            subdomein: verrijkt.subdomein,
+            tijd: verrijkt.aangemaaktOp,
+          });
+        }
+      }
     }
   };
 
   // 1. Події з серверної таблиці екосистеми (ПК-агент, розширення, ШІ, пошта, сховище, синхронізовані докази зв’язку)
   for (const g of invoer.serverGebeurtenissen) {
     if (g.ruimte !== invoer.ruimte) continue;
-    voegToe(g);
+    if (
+      invoer.ruimte === 'prive' &&
+      isTechnischeRuisVoorPrive(g, {
+        bronSoort: typeof g.meta?.actieCode === 'string' ? g.meta.actieCode : g.bron,
+        heeftLink: Boolean(g.meta?.link),
+      })
+    ) {
+      continue;
+    }
+    voegToe(g, true);
   }
 
   // 1б. Тривалий реєстр доказів і хронології перерв зв’язку з сервером (залишається в історії після відновлення)
@@ -679,7 +742,17 @@ export function bouwUniformeStroom(invoer: UniformeStroomInvoer): MeldingEcosyst
       },
       invoer.ruimte,
     );
-    voegToe({ ...geb, afgeleverdOp: geb.afgeleverdOp ?? s.createdAt });
+    if (
+      invoer.ruimte === 'prive' &&
+      isTechnischeRuisVoorPrive(geb, {
+        bronSoort: s.kind,
+        heeftLink: Boolean(s.link),
+        isFout: s.kind === 'error' || s.kind === 'security_warning',
+      })
+    ) {
+      continue;
+    }
+    voegToe({ ...geb, afgeleverdOp: geb.afgeleverdOp ?? s.createdAt }, true);
 
     if (isNieuwApparaatMelding) {
       serverNieuwApparaatLijst.push({
@@ -776,10 +849,20 @@ export function bouwUniformeStroom(invoer: UniformeStroomInvoer): MeldingEcosyst
       },
       invoer.ruimte,
     );
-    voegToe({ ...geb, afgeleverdOp: geb.afgeleverdOp ?? ts });
+    if (
+      invoer.ruimte === 'prive' &&
+      isTechnischeRuisVoorPrive(geb, {
+        bronSoort: `${ev.kind || ''} ${ev.type || ''}`.trim(),
+        heeftLink: Boolean(autoLink),
+        isFout: ev.status === 'failed',
+      })
+    ) {
+      continue;
+    }
+    voegToe({ ...geb, afgeleverdOp: geb.afgeleverdOp ?? ts }, true);
   }
 
-  // 5. Локальний журнал подій цієї служби (localRows)
+  // 5. Локальний журнал подій цієї служби (localRows) — із 2-хвилинною дедуплікацією проти серверних/активностей (ontdubbelBronnen)
   for (const row of invoer.localRows) {
     const sl = `l:${row.id}`;
     const vkl = row.kind === 'error' ? 'fout' : row.kind === 'warning' ? 'waarschuwing' : row.kind === 'success' ? 'succes' : 'info';
@@ -802,6 +885,44 @@ export function bouwUniformeStroom(invoer: UniformeStroomInvoer): MeldingEcosyst
       },
       invoer.ruimte,
     );
+    if (
+      invoer.ruimte === 'prive' &&
+      isTechnischeRuisVoorPrive(geb, {
+        bronSoort: row.source,
+        heeftLink: Boolean(row.link?.href),
+        isFout: row.kind === 'error',
+      })
+    ) {
+      continue;
+    }
+    const nt = normBronTitel(geb.titel);
+    const dubbelBron = nt
+      ? nietLokaleBronnen.find(
+          (b) =>
+            b.normTitel === nt &&
+            (b.kanaal === geb.kanaal || b.subdomein === geb.subdomein) &&
+            Math.abs(b.tijd - geb.aangemaaktOp) <= BRON_VENSTER_MS,
+        )
+      : undefined;
+    if (dubbelBron) {
+      const bestaand = result.get(dubbelBron.sleutel);
+      if (bestaand) {
+        const lokaalGelezen = Boolean(row.read || row.opgelost);
+        const herhalingen = Math.max(bestaand.herhalingen, row.count && row.count > 1 ? row.count : 1);
+        result.set(dubbelBron.sleutel, {
+          ...bestaand,
+          status:
+            bestaand.status === 'nieuw' && lokaalGelezen
+              ? row.opgelost
+                ? 'opgelost'
+                : 'gelezen'
+              : bestaand.status,
+          gelezenOp: lokaalGelezen ? bestaand.gelezenOp || row.createdAt : bestaand.gelezenOp,
+          herhalingen,
+        });
+      }
+      continue;
+    }
     if (row.opgelost) geb.status = 'opgelost';
     if (row.count && row.count > 1) geb.herhalingen = row.count;
     voegToe({ ...geb, afgeleverdOp: geb.afgeleverdOp ?? row.createdAt });
@@ -1001,9 +1122,11 @@ export function useMeldingEcosysteem(opties: {
 
   const ruimteRef = useRef<RuimteType>(opties.ruimte);
   ruimteRef.current = opties.ruimte;
+  const stroomAbortRef = useRef<AbortController | null>(null);
 
-  const verversStroom = useCallback(async (force = false) => {
+  const verversStroom = useCallback(async (force = false, externSignal?: AbortSignal) => {
     if (isAnonMeldingScope(opties.scope)) return;
+    if (externSignal?.aborted) return;
     const doelRuimte = opties.ruimte;
     const sleutel = `${opties.scope}:${doelRuimte}`;
     if (!force) {
@@ -1015,10 +1138,23 @@ export function useMeldingEcosysteem(opties: {
     }
     let req = !force ? stroomLopend.get(sleutel) : undefined;
     const zelfGestart = !req;
+    let eigenCtrl: AbortController | null = null;
     if (!req) {
       const gen = (stroomGeneratie.get(sleutel) ?? 0) + 1;
       stroomGeneratie.set(sleutel, gen);
-      const belofte = api.post('/api/owner/meldingen/ecosysteem/stroom', meldingLichaam({ ruimte: doelRuimte, limiet: 80 })).then(
+      eigenCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      if (eigenCtrl) {
+        stroomAbortRef.current?.abort();
+        stroomAbortRef.current = eigenCtrl;
+        if (externSignal) {
+          externSignal.addEventListener('abort', () => eigenCtrl?.abort(), { once: true });
+        }
+      }
+      const belofte = api.post(
+        '/api/owner/meldingen/ecosysteem/stroom',
+        meldingLichaam({ ruimte: doelRuimte, limiet: 80 }),
+        { ...(eigenCtrl ? { signal: eigenCtrl.signal } : {}), achtergrond: true },
+      ).then(
         (r) => {
           if (r.data?.ruimte && r.data.ruimte !== doelRuimte) return null;
           if (!Array.isArray(r.data?.gebeurtenissen)) return null;
@@ -1032,6 +1168,7 @@ export function useMeldingEcosysteem(opties: {
         () => null,
       ).finally(() => {
         if (stroomLopend.get(sleutel) === belofte) stroomLopend.delete(sleutel);
+        if (eigenCtrl && stroomAbortRef.current === eigenCtrl) stroomAbortRef.current = null;
       });
       stroomLopend.set(sleutel, belofte);
       req = belofte;
@@ -1039,7 +1176,7 @@ export function useMeldingEcosysteem(opties: {
     if (zelfGestart) setLaden(true);
     try {
       const lijst = await req;
-      if (!lijst || ruimteRef.current !== doelRuimte) return;
+      if (!lijst || ruimteRef.current !== doelRuimte || externSignal?.aborted) return;
       setServerGebeurtenissen(lijst);
       // Події реально доставлені по мережі у клієнтську шину сповіщень цього користувача (✓):
       const ongeregistreerd = lijst.filter((g: MeldingEcosysteemGebeurtenis) => !g.afgeleverdOp);
@@ -1050,6 +1187,11 @@ export function useMeldingEcosysteem(opties: {
       if (zelfGestart) setLaden(false);
     }
   }, [opties.scope, opties.ruimte, registreerAfgeleverd]);
+
+  useEffect(() => () => {
+    stroomAbortRef.current?.abort();
+    stroomAbortRef.current = null;
+  }, []);
 
   const syncVerbindingBewijzen = useCallback(async () => {
     if (isAnonMeldingScope(opties.scope)) return;
@@ -1097,13 +1239,67 @@ export function useMeldingEcosysteem(opties: {
   }, [opties.scope, opties.ruimte]);
 
   useEffect(() => {
-    if (!opties.actief && !profiel.geometrie.minimalePil) return;
-    void verversStroom();
-    const t = window.setInterval(() => {
-      if (!document.hidden) void verversStroom(true);
-    }, 35_000);
-    return () => window.clearInterval(t);
-  }, [opties.actief, profiel.geometrie.minimalePil, verversStroom]);
+    if ((!opties.actief && !profiel.geometrie.minimalePil) || isAnonMeldingScope(opties.scope)) return undefined;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    let timerId: number | undefined;
+    let backoffMs = 45_000;
+
+    const wisTimer = () => {
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
+        timerId = undefined;
+      }
+    };
+
+    const planVolgende = () => {
+      wisTimer();
+      if (typeof document !== 'undefined' && document.hidden) return;
+      timerId = window.setTimeout(() => {
+        timerId = undefined;
+        if (typeof document !== 'undefined' && document.hidden) return;
+        backoffMs = Math.min(120_000, Math.round(backoffMs * 1.5));
+        void verversStroom(true, ctrl?.signal).finally(() => {
+          if (!ctrl?.signal.aborted) planVolgende();
+        });
+      }, backoffMs);
+    };
+
+    const herstartActief = (force = false) => {
+      if (typeof document !== 'undefined' && document.hidden) {
+        wisTimer();
+        return;
+      }
+      backoffMs = 45_000;
+      void verversStroom(force, ctrl?.signal).finally(() => {
+        if (!ctrl?.signal.aborted) planVolgende();
+      });
+    };
+
+    const bijZichtbaarheid = () => {
+      if (typeof document !== 'undefined' && document.hidden) {
+        wisTimer();
+      } else {
+        herstartActief(true);
+      }
+    };
+    const bijSignaal = () => herstartActief(true);
+
+    herstartActief(false);
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', bijZichtbaarheid);
+    if (typeof window !== 'undefined') {
+      window.addEventListener('focus', bijSignaal);
+      window.addEventListener('mijn-ruimte:meldingen-ververs', bijSignaal);
+    }
+    return () => {
+      ctrl?.abort();
+      wisTimer();
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', bijZichtbaarheid);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('focus', bijSignaal);
+        window.removeEventListener('mijn-ruimte:meldingen-ververs', bijSignaal);
+      }
+    };
+  }, [opties.actief, opties.scope, profiel.geometrie.minimalePil, verversStroom]);
 
   useEffect(() => {
     if (opties.telVooraf) void verversStroom();

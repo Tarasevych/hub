@@ -15,6 +15,7 @@ import { haalAfleveringOverzichtVanServer, type AfleveringOverzichtData } from '
 type Props = {
   lang: 'uk' | 'nl';
   ruimte: RuimteType;
+  scope?: string;
   fallbackStroom?: MeldingEcosysteemGebeurtenis[];
   compact?: boolean;
 };
@@ -34,6 +35,7 @@ function tijdKort(ts: number | null | undefined, lang: 'uk' | 'nl'): string {
 export default function MeldingAfleveringControle({
   lang,
   ruimte,
+  scope,
   fallbackStroom = [],
   compact = false,
 }: Props) {
@@ -49,12 +51,13 @@ export default function MeldingAfleveringControle({
       const res = await haalAfleveringOverzichtVanServer({
         ruimte: alleRuimtes ? 'alle' : ruimte,
         alleenOngelezen: alleenAandacht,
+        scope,
       });
       if (res) setServerData(res);
     } finally {
       setLaden(false);
     }
-  }, [alleRuimtes, ruimte, alleenAandacht]);
+  }, [alleRuimtes, ruimte, alleenAandacht, scope]);
 
   useEffect(() => {
     void herlaad();

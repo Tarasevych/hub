@@ -187,13 +187,10 @@ html.theme-dark .mr-toast .mr-toast-hoofd{color:#04161d}
   .mr-toast .mr-toast-opruimen span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 }
 
-/* MELDPANEEL-002: тиха «Жива капсула перебігу» та індикатор поваги до набору тексту біля дзвіночка */
-.puls-live-pil,
-.puls-typ-wacht-pil {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: 25;
+/* MELDPANEEL-002 + MELDUNIF: тиха «Жива капсула перебігу» та індикатор поваги до набору тексту біля дзвіночка у незалежному fixed-шарі (0px зсуву верхньої смуги) */
+.puls-live-pil, .puls-typ-wacht-pil {
+  position: fixed;
+  z-index: 685;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -216,11 +213,12 @@ html.theme-dark .mr-toast .mr-toast-hoofd{color:#04161d}
   cursor: default;
   border-color: var(--line);
   color: var(--muted);
+  pointer-events: none;
 }
+.puls-live-pil[data-zone='actiestapel'],
+.puls-typ-wacht-pil[data-zone='actiestapel'],
 .puls-live-pil[data-zone='stapel'],
 .puls-typ-wacht-pil[data-zone='stapel'] {
-  top: 50%;
-  right: calc(100% + 10px);
   transform: translateY(-50%);
 }
 .puls-live-pil:hover,
