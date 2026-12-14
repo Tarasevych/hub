@@ -1,0 +1,7 @@
+{
+    "versie":  "20261214-164322",
+    "sha256":  "040e4b7653ca91b667617d509d2f82e0a4f7b99740c62abe9e81c6b571668787",
+    "bron":  "e6c8993080d9c25f7c47ee0bac1b664a26928a4f",
+    "titel":  "AUDIT-007 · Усунення регресії «5 з 50» на /updates, витоку anon:technisch, помилок TypeScript та крайніх випадків BCC",
+    "overdracht":  "mijn-ruimte-20261214-164322-antigravity-overdracht.zip"
+}
