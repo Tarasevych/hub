@@ -340,6 +340,20 @@ export function maakNieuwElement(soort: SiteElementSoort, taal: BouwerTaal, them
           straalPx: thema.straalPx,
         },
       };
+    default:
+      return {
+        id: maakId('el'),
+        soort,
+        naam: soort,
+        tekst: t(taal, 'Новий елемент', 'Nieuw element'),
+        stijl: {
+          achtergrond: thema.oppervlak,
+          tekstKleur: thema.tekst,
+          randKleur: thema.rand,
+          straalPx: thema.straalPx,
+          paddingPx: 14,
+        },
+      };
   }
 }
 

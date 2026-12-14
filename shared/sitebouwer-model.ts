@@ -8,16 +8,26 @@ import type { CmsRepeaterBinding } from './sitebouwer-cms';
 import type { AnimatieInstelling, SectieVerdeler, SiteLightbox } from './sitebouwer-animaties';
 import type { SeoUitgebreid } from './sitebouwer-seo';
 import type { MeertaligConfig } from './sitebouwer-meertalig';
+import type {
+  KnopPresetId,
+  KnopStaatNaam,
+  KnopStaatStijl,
+  MerkSysteemTokens,
+  TekstTransformSoort,
+  TypografieTokenId,
+} from './sitebouwer-merk';
+import type { GridContainerLayout, GridItemLayout } from './sitebouwer-rooster';
 
 export const SITEBOUWER_VLAG = 'sitebouwer-v1';
 export const SITEBOUWER_SCHEMA = 1;
+export const SITEBOUWER_SCHEMA_VNEXT = 2;
 
 export const SITEBOUWER_LIMIETEN = {
   maxDiepte: 6,
-  maxKnopenPerPagina: 500,
-  maxSectiesPerPagina: 40,
-  maxPaginasPerSite: 30,
-  maxBoomBytes: 524_288,
+  maxKnopenPerPagina: 1500,
+  maxSectiesPerPagina: 80,
+  maxPaginasPerSite: 100,
+  maxBoomBytes: 2_097_152,
   maxWidgetBytes: 65_536,
   maxTekstLengte: 12_000,
 } as const;
@@ -79,6 +89,25 @@ export type ElementStijlBasis = {
   hoverAchtergrond?: string;
   hoverTekstKleur?: string;
   hoverSchaal?: number;
+  rooster?: GridItemLayout;
+  lettertype?: string;
+  letterAfstandPx?: number;
+  tekstTransform?: TekstTransformSoort;
+  tekstSchaduw?: string;
+  tekstOmtrek?: string;
+  schriftRichting?: 'ltr' | 'rtl' | 'auto';
+  vastgezet?: boolean | 'boven' | 'onder';
+  maskerId?: string;
+  maskerFocus?: { x: number; y: number };
+  afbeeldingModus?: 'cover' | 'contain' | 'fill' | 'none';
+  knopStaten?: Partial<Record<KnopStaatNaam, KnopStaatStijl>>;
+  knopPreset?: KnopPresetId | string;
+  typografieToken?: TypografieTokenId;
+  handmatigeTypografieOverride?: boolean;
+  minBreedtePx?: number;
+  maxBreedtePx?: number;
+  marginBovenPx?: number;
+  achtergrondBlurPx?: number;
 };
 
 export interface ElementStijl extends ElementStijlBasis {
@@ -86,19 +115,36 @@ export interface ElementStijl extends ElementStijlBasis {
   perApparaat?: Partial<Record<'tablet' | 'telefoon', Partial<ElementStijlBasis>>>;
 }
 
-export type SiteElementSoort =
-  | 'kop'
-  | 'tekst'
-  | 'knop'
-  | 'afbeelding'
-  | 'vorm'
-  | 'container'
-  | 'kaart'
-  | 'menu'
-  | 'galerij'
-  | 'formulier'
-  | 'repeater'
-  | 'widget-zandbak';
+export const SITE_ELEMENT_SOORTEN = [
+  'kop',
+  'tekst',
+  'knop',
+  'afbeelding',
+  'vorm',
+  'container',
+  'kaart',
+  'menu',
+  'galerij',
+  'formulier',
+  'repeater',
+  'widget-zandbak',
+  'icoon',
+  'verdeler',
+  'diashow',
+  'tabs',
+  'accordeon',
+  'video',
+  'audio',
+  'lottie',
+  'kaart-osm',
+  'zoekbalk',
+  'sociaal',
+  'blog-lijst',
+  'aanbod',
+  'boeking',
+] as const;
+
+export type SiteElementSoort = (typeof SITE_ELEMENT_SOORTEN)[number];
 
 export interface FormulierVeld {
   id: string;
@@ -174,6 +220,10 @@ export interface SiteSectie {
   kinderen: SiteElement[];
   verborgenOp?: BouwerApparaat[];
   perApparaat?: Partial<Record<'tablet' | 'telefoon', SectieApparaatOverride>>;
+  roosterContainer?: GridContainerLayout;
+  achtergrondVideo?: string | { src: string; poster?: string; lus?: boolean; gedempt?: boolean };
+  categorie?: string;
+  isGlobaal?: boolean;
 }
 
 export interface SitePagina {
@@ -199,11 +249,12 @@ export interface SiteMeta {
   taal: BouwerTaal;
   status: SiteStatus;
   thema: SiteThemaTokens;
+  merkSysteem?: MerkSysteemTokens;
   versie: number;
 }
 
 export interface SiteDocument {
-  schema: typeof SITEBOUWER_SCHEMA;
+  schema: typeof SITEBOUWER_SCHEMA | typeof SITEBOUWER_SCHEMA_VNEXT;
   site: SiteMeta;
   paginas: SitePagina[];
   talen?: MeertaligConfig;
@@ -275,13 +326,16 @@ export function normaliseerSlug(invoer: string): string {
 export function stijlVoorApparaat(stijl: ElementStijl, apparaat: BouwerApparaat): ElementStijlBasis {
   const { verborgenOp: _v, perApparaat, ...basis } = stijl;
   if (apparaat === 'computer' || !perApparaat) return basis;
-  const ov = perApparaat[apparaat];
-  return ov ? { ...basis, ...ov } : basis;
+  const naTablet = perApparaat.tablet ? { ...basis, ...perApparaat.tablet } : basis;
+  if (apparaat === 'tablet') return naTablet;
+  return perApparaat.telefoon ? { ...naTablet, ...perApparaat.telefoon } : naTablet;
 }
 
 export function sectieVoorApparaat(sectie: SiteSectie, apparaat: BouwerApparaat): SiteSectie {
-  if (apparaat === 'computer' || !sectie.perApparaat?.[apparaat]) return sectie;
-  return { ...sectie, ...sectie.perApparaat[apparaat] };
+  if (apparaat === 'computer' || !sectie.perApparaat) return sectie;
+  const naTablet = sectie.perApparaat.tablet ? { ...sectie, ...sectie.perApparaat.tablet } : sectie;
+  if (apparaat === 'tablet') return naTablet;
+  return sectie.perApparaat.telefoon ? { ...naTablet, ...sectie.perApparaat.telefoon } : naTablet;
 }
 
 export function telKnopenInSecties(secties: readonly SiteSectie[]): number {
@@ -370,7 +424,7 @@ export function valideerPagina(pagina: SitePagina): { ok: boolean; fouten: strin
 
 export function valideerSiteDocument(doc: SiteDocument): { ok: boolean; fouten: string[] } {
   const fouten: string[] = [];
-  if (!doc || doc.schema !== SITEBOUWER_SCHEMA) fouten.push('SCHEMA_ONGELDIG');
+  if (!doc || (doc.schema !== SITEBOUWER_SCHEMA && doc.schema !== SITEBOUWER_SCHEMA_VNEXT)) fouten.push('SCHEMA_ONGELDIG');
   if (!doc?.site || !SLUG_RE.test(String(doc.site.slug || ''))) fouten.push('SITE_SLUG_ONGELDIG');
   if (!doc?.site?.titel || doc.site.titel.trim().length < 1) fouten.push('SITE_TITEL_ONTBREEKT');
   if (!Array.isArray(doc?.paginas) || doc.paginas.length === 0) {
@@ -391,6 +445,32 @@ export function valideerSiteDocument(doc: SiteDocument): { ok: boolean; fouten: 
   }
   if (homes === 0) fouten.push('GEEN_STARTPAGINA');
   return { ok: fouten.length === 0, fouten };
+}
+
+/** Без втрат оновлює документ конструктора зі схеми v1 до v2 (`SITEBOUWER_SCHEMA_VNEXT`) без мутації оригіналу. */
+export function migreerDocumentNaarVnext(doc: SiteDocument): SiteDocument {
+  const kopie = JSON.parse(JSON.stringify(doc)) as SiteDocument;
+  const migreerElement = (el: SiteElement): SiteElement => ({
+    ...el,
+    stijl: { ...el.stijl },
+    ...(el.kinderen ? { kinderen: el.kinderen.map(migreerElement) } : {}),
+  });
+  const migreerSectie = (sec: SiteSectie): SiteSectie => ({
+    ...sec,
+    kinderen: Array.isArray(sec.kinderen) ? sec.kinderen.map(migreerElement) : [],
+  });
+  return {
+    ...kopie,
+    schema: SITEBOUWER_SCHEMA_VNEXT,
+    site: { ...kopie.site, thema: { ...kopie.site.thema } },
+    paginas: Array.isArray(kopie.paginas)
+      ? kopie.paginas.map((p) => ({
+          ...p,
+          seo: { ...p.seo },
+          secties: Array.isArray(p.secties) ? p.secties.map(migreerSectie) : [],
+        }))
+      : [],
+  };
 }
 
 export function zoekElement(secties: readonly SiteSectie[], elementId: string): { sectie: SiteSectie; element: SiteElement } | null {

@@ -915,6 +915,22 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen herstelt de vorige kaart «Laatste uitrollen» zonder opgeslagen opmerkingen, bijlagen of aangepaste artefacten in de database te wissen.',
     ],
   },
+  // SITEBOUWER-008 (14.12.2026, міграція 0384): розширення SiteBouwer vNext (3 екрани, бренд-токени, CMS/блог, фотостудія, автоматизації, аналітика).
+  'sitebouwer-vnext-v1': {
+    naam: ['Розширений конструктор сайтів (SiteBouwer vNext)', 'Uitgebreide sitebouwer (SiteBouwer vNext)'],
+    wat: [
+      'Додає до конструктора SiteBouwer адаптивні стилі для 3 екранів, розширені налаштування бренду, блог із коментарями й динамічними сторінками колекцій, фотостудію з точкою фокуса й теками, умовні форми, візуальні потоки автоматизацій, власний код, карту сайту та приватну аналітику без збереження IP.',
+      'Voegt responsieve stijlen voor 3 apparaten, uitgebreide merkinstellingen, blog met reacties en dynamische collectiepagina’s, een fotostudio met focuspunt en mappen, voorwaardelijke formulieren, visuele automatiseringen, eigen code, sitemap en privacyvriendelijke statistiek zonder IP-opslag toe aan SiteBouwer.',
+    ],
+    wanneer: [
+      'Потребує ввімкненого прапорця «Візуальний конструктор сайтів» (sitebouwer-v1). Спершу ввімкніть для себе, перевірте перемикання 3 екранів, статті блогу, обробку зображень у медіатеці та запуск автоматизацій.',
+      'Vereist de schakelaar «Visuele site- en paginabouwer» (sitebouwer-v1). Zet eerst voor uzelf aan en test de 3 breekpunten, blogberichten, fotobewerking in de mediabibliotheek en het uitvoeren van automatiseringen.',
+    ],
+    gevolg: [
+      'Вимкнення приховує розширені панелі, маршрути блогу, автоматизацій і статистики, повертаючи поведінку базового SiteBouwer; усі збережені статті, налаштування бренду, правила та медіафайли залишаються в базі даних.',
+      'Uitschakelen verbergt de uitgebreide panelen en routes voor blog, automatiseringen en statistiek en herstelt de basiswerking van SiteBouwer; opgeslagen berichten, merkinstellingen, regels en mediabestanden blijven bewaard in de database.',
+    ],
+  },
 };
 
 
@@ -1664,6 +1680,12 @@ const VLAG_META: Record<string, VlagMeta> = {
     functie: ['Новий простір «Останні розгортання»', 'Nieuwe werkruimte «Laatste uitrollen»'],
     groep: 'tech-ai',
     status: 'experimenteel',
+  },
+  'sitebouwer-vnext-v1': {
+    functie: ['Конструктор сайтів і сторінок', 'Site- en paginabouwer'],
+    groep: 'schil',
+    status: 'experimenteel',
+    vereist: ['sitebouwer-v1'],
   },
 };
 

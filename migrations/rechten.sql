@@ -414,6 +414,22 @@ BEGIN
     IF to_regclass('app.sitebouwer_aanbod_items') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_aanbod_items TO mijnruimte_app;
     END IF;
+    -- 0384 (SITEBOUWER-008): blogberichten, blogreacties, automatiseringen, runs en privacyvriendelijke bezoekstatistiek onder strikte (user_id, ruimte) FORCE RLS.
+    IF to_regclass('app.sitebouwer_blog_berichten') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_blog_berichten TO mijnruimte_app;
+    END IF;
+    IF to_regclass('app.sitebouwer_blog_reacties') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_blog_reacties TO mijnruimte_app;
+    END IF;
+    IF to_regclass('app.sitebouwer_automatiseringen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_automatiseringen TO mijnruimte_app;
+    END IF;
+    IF to_regclass('app.sitebouwer_automatisering_runs') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_automatisering_runs TO mijnruimte_app;
+    END IF;
+    IF to_regclass('app.sitebouwer_bezoeken_statistiek') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_bezoeken_statistiek TO mijnruimte_app;
+    END IF;
     -- 0380 (kluis-wizard-herontwerp-v1): notities en conflicten van de kluis gaan uitsluitend via de systeemrol onder FORCE RLS.
     IF to_regclass('app.kluis_notities') IS NOT NULL THEN
       REVOKE ALL ON app.kluis_notities, app.kluis_conflicten FROM mijnruimte_app;
@@ -607,6 +623,22 @@ BEGIN
     END IF;
     IF to_regclass('app.sitebouwer_aanbod_items') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_aanbod_items TO mijnruimte_system;
+    END IF;
+    -- 0384 (SITEBOUWER-008): SiteBouwer vNext-tabellen ook voor de systeemrol (publieke blog, reacties, automatiseringen en privacyvriendelijke tellingen).
+    IF to_regclass('app.sitebouwer_blog_berichten') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_blog_berichten TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.sitebouwer_blog_reacties') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_blog_reacties TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.sitebouwer_automatiseringen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_automatiseringen TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.sitebouwer_automatisering_runs') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_automatisering_runs TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.sitebouwer_bezoeken_statistiek') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_bezoeken_statistiek TO mijnruimte_system;
     END IF;
     IF to_regclass('app.kluis_notities') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.kluis_notities, app.kluis_conflicten TO mijnruimte_system;

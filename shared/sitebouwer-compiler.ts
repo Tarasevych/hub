@@ -242,6 +242,8 @@ function verzamelCssEnRender(
         const h = Math.min(1200, Math.max(80, el.zandbak?.hoogtePx ?? 180));
         return `<iframe class="sb-zandbak ${kl}" sandbox="allow-scripts" title="${escHtml(el.naam || 'Widget')}" style="height:${h}px" srcdoc="${srcdoc}"></iframe>`;
       }
+      default:
+        return `<div class="${kl}" data-soort="${escHtml(el.soort)}"><h3>${escHtml(el.naam || el.tekst || el.soort)}</h3>${el.subtekst ? `<p>${escHtml(el.subtekst)}</p>` : ''}</div>`;
     }
   };
 
