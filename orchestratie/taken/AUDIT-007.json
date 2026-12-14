@@ -9,12 +9,12 @@
   "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
   "staat": "in_progress",
   "gestart": "2026-12-14T15:29:49.260Z",
-  "bijgewerkt": "2026-12-14T15:54:58.265Z",
+  "bijgewerkt": "2026-12-14T16:43:22.964Z",
   "omschrijving": "AUDIT-007: виправлення регресії «5 з 50» і ранніх кліків /updates, клієнтських помилок TypeScript, CRLF у ecosysteem-opslag, витоку anon:technisch, уніфікації syncAnalyticsToestemming та крайніх випадків pure-BCC Reply і /reply/reaction",
   "kanaal": "github_pr",
   "overdrachten": [],
-  "releaseVersie": "20261214-155458",
-  "releaseSha256": "1049ef1e42bbc9aed41b8628d223b69868810d3c3f884ae3f4bd9ed39aae419e",
-  "releaseCommit": "155e5cb9e9f6c5ae510ee8cb79527c0930a45687",
-  "releaseZip": "mijn-ruimte-20261214-155458-antigravity-overdracht.zip"
+  "releaseVersie": "20261214-164322",
+  "releaseSha256": "040e4b7653ca91b667617d509d2f82e0a4f7b99740c62abe9e81c6b571668787",
+  "releaseCommit": "e6c8993080d9c25f7c47ee0bac1b664a26928a4f",
+  "releaseZip": "mijn-ruimte-20261214-164322-antigravity-overdracht.zip"
 }
