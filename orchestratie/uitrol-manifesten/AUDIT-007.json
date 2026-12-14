@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "versie": "20261214-164500",
+  "aangemaakt": "2026-12-14T16:45:00Z",
+  "herkomst": "git: fix/audit-007-20261214-152935 (основа 20261214-135004 @ 3e439bef0138485f141ec8ca64f2c4062830d75e)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+      "rollen": [
+        "auteur",
+        "controle"
+      ]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Orchestrator (Carbon)",
+        "bron": "omgeving"
+      },
+      "rollen": [
+        "ontwikkeling",
+        "controle",
+        "testen",
+        "verpakken"
+      ]
+    }
+  ],
+  "zonderVlag": {
+    "reden": "herstel",
+    "toelichting": "AUDIT-007: виправлення регресій після AUDIT-006 — повернення пулу 50 елементів («5 з 50») і ранніх кліків opSnelleKlik на /updates, усунення помилок TypeScript (TS2454, TS2739, TS2353), нормалізація LF у ecosysteem-opslag.ts, блокування витоку anon:technisch, уніфікація syncAnalyticsToestemming і захист pure-BCC Reply та /reply/reaction"
+  },
+  "beschrijving": {
+    "uk": {
+      "titel": "AUDIT-007 · Усунення регресії «5 з 50» на /updates, витоку anon:technisch, помилок TypeScript та крайніх випадків BCC",
+      "samenvatting": "Точкове виправлення регресій і дефектів виявлених після випуску 20261214-135004 (AUDIT-006): на /updates повернено завантаження 50 випусків/спроб при активному v3-блоці (BeheerUitrolWeergave, uitrol-vlag, voorlaad) та збережено й відтворено кліки по пагінації/режиму черги до завантаження повного runtime (opSnelleKlik -> handle.triggerControl); усунено клієнтські помилки TypeScript TS2454, TS2739 і TS2353; нормалізовано LF в ecosysteem-opslag.ts та закрито неавтентифікований витік запитів при scope 'anon:technisch' через isAnonMeldingScope; уніфіковано /api/owner/privacy/toestemming на syncAnalyticsToestemming; захищено pure-BCC Sent Reply у MailGesprekInhoud.tsx і додано ізоляцію гілок BCC до POST /api/owner/mail/google-suite/reply/reaction.",
+      "wijzigingen": [
+        "Модуль /updates: BeheerUitrolWeergave.tsx запитує 50 елементів за active recentV3Aan або вкладки log і виправляє TS2454 через зовнішній .finally(); uitrol-vlag.ts і voorlaad.ts синхронно прелоадять 50 елементів при хінті v3 без дублювання запитів; UitrolRecentV3Blok.tsx та uitrol-recent-v3-runtime.ts показують панель «5 з 50» у швидкій оболонці, відтворюють ранні кліки включно з #page-jump-input через triggerControl(), фіксують serverItemsFingerprintRef і закривають continuityBc + таймер у destroy(); uitrol-recent-v3-adapter.ts додає doelVersie?: string для усунення TS2353.",
+        "Сповіщення та приватність: shared/meldingen-ruimte.ts експортує isAnonMeldingScope(), перекриваючи як 'anon', так і 'anon:technisch' у CanoniekMeldingencentrum.tsx (блокування 4000 мс циклу вихідної пошти й усіх викликів gelezen/status/regels при !aangemeld), menu-meldingen-opslag.ts (localStorage та лічильники), connector-activiteit.ts, ecosysteem-opslag.ts (також нормалізовано в LF) і verbinding-bewijs-opslag.ts; backend/index.ts делегує /api/owner/privacy/toestemming у syncAnalyticsToestemming.",
+        "Пошта (BCC): MailGesprekInhoud.tsx додає обов’язкові пропи density/loadingKey для MailAttachmentStrip (TS2739), блокує відповідь самому собі на pure-BCC Sent розсилки та передає branchAnchorId у uitgaande-post-achtergrond.ts; shared/mail-bcc-isolatie.ts експортує resolveIsolatedReplyContext(), який використовує POST /api/owner/mail/google-suite/reply у backend/google-suite-mail-browser.ts для суворої ізоляції відповіді з батьківської картки в межах відкритої гілки (mixed To+BCC і pure-BCC) та захисту /reply/reaction."
+      ],
+      "fixes": [
+        "Виправлено приховування панелі пагінації «5 з 50» і втрату першого кліку на /updates до монтування runtime.",
+        "Зупинено неавтентифіковані запити /api/owner/* при scope 'anon:technisch' і повернуто 18/18 проходження meldingen-bel-teller-20261116.",
+        "Унеможливлено помилкове надсилання pure-BCC Reply на власну адресу відправника (400 GOOGLE_MAIL_REPLY_RECIPIENT_INVALID) та витік BCC-адресатів у /reply/reaction."
+      ],
+      "beperkingen": [
+        "Файли в deploy/, migrations/, .github/workflows/, package.json і package-lock.json не змінювалися.",
+        "Остаточне встановлення архіву на бойовий сервер виконує виключно власник ключем доступу на сторінці «Адміністрування → Оновлення»."
+      ],
+      "instructies": "Відкрийте «Адміністрування → Оновлення» (https://admin.tarasevych.com/updates), перевірте картку випуску для AUDIT-007 та підтвердьте встановлення особистим ключем доступу."
+    },
+    "nl": {
+      "titel": "AUDIT-007 · Herstel van «5 van 50» op /updates, anon:technisch-lek, TypeScript-fouten en BCC-randgevallen",
+      "samenvatting": "Gerichte herstelrelease bovenop live versie 20261214-135004 (AUDIT-006): op /updates wordt weer een pool van 50 releases/pogingen geladen voor de actieve v3-sectie (BeheerUitrolWeergave, uitrol-vlag, voorlaad) met directe weergave van «5 van 50» en behoud van vroege paginerings-/wachtrijklikken via opSnelleKlik -> handle.triggerControl; TS2454, TS2739 en TS2353 zijn opgelost; ecosysteem-opslag.ts is genormaliseerd naar LF en alle meldingen-modules gebruiken isAnonMeldingScope om ongeauthenticeerde anon:technisch-oproepen te blokkeren; /api/owner/privacy/toestemming roept nu syncAnalyticsToestemming aan; pure-BCC Sent Reply en /reply/reaction in Mail zijn strenger geïsoleerd.",
+      "wijzigingen": [
+        "Module /updates: BeheerUitrolWeergave.tsx vraagt 50 items bij actieve recentV3Aan of tabblad log en verhelpt TS2454 met externe .finally(); uitrol-vlag.ts en voorlaad.ts laden bij v3-hint direct 50 items vooraf zonder dubbele requests; UitrolRecentV3Blok.tsx en uitrol-recent-v3-runtime.ts synchroniseren de paginatiebalk, herhalen vroege klikken incl. #page-jump-input via triggerControl(), gebruiken serverItemsFingerprintRef en sluiten continuityBc in destroy(); uitrol-recent-v3-adapter.ts voegt doelVersie?: string toe (TS2353).",
+        "Meldingen & privacy: shared/meldingen-ruimte.ts exporteert isAnonMeldingScope(), toegepast in CanoniekMeldingencentrum.tsx (inclusief blokkade van schrijfacties gelezen/status/regels bij !aangemeld), menu-meldingen-opslag.ts, connector-activiteit.ts, ecosysteem-opslag.ts (met LF-normalisatie) en verbinding-bewijs-opslag.ts; backend/index.ts gebruikt syncAnalyticsToestemming in /api/owner/privacy/toestemming.",
+        "Mail (BCC): MailGesprekInhoud.tsx vult density/loadingKey voor MailAttachmentStrip aan (TS2739), voorkomt zelf-adressering bij pure-BCC Sent en geeft anchorMessageId via uitgaande-post-achtergrond.ts door aan /api/owner/mail/google-suite/reply; shared/mail-bcc-isolatie.ts (resolveIsolatedReplyContext) en backend/google-suite-mail-browser.ts isoleren zowel /reply vanaf de gemaskeerde bovenliggende kaart als /reply/reaction strikt binnen de geopende ontvangerstak."
+      ],
+      "fixes": [
+        "Verborgen paginatiebalk («5 van 50») en verloren eerste pagineringsklik vóór runtime-lading op /updates verholpen.",
+        "Ongeauthenticeerde API-polllussen voor scope 'anon:technisch' gestopt en CRLF-testfout in meldingen-bel-teller-20261116 hersteld.",
+        "Zelf-adressering bij pure-BCC Sent Reply in MailGesprekInhoud en mogelijke BCC-lekkage in /reply/reaction geblokkeerd."
+      ],
+      "beperkingen": [
+        "Geen wijzigingen aan deploy/, migrations/, .github/workflows/, package.json of package-lock.json.",
+        "De uiteindelijke installatie op de productieserver wordt uitsluitend door de eigenaar met zijn passkey uitgevoerd via Beheer → Updates."
+      ],
+      "instructies": "Open Beheer → Updates (https://admin.tarasevych.com/updates), controleer het uitgavepakket voor AUDIT-007 en bevestig met uw passkey."
+    }
+  }
+}

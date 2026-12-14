@@ -837,6 +837,7 @@ export const uitrolOpmerkingenApi = {
       samenvattingUk?: string;
       samenvattingNl?: string;
       inhoud: string;
+      doelVersie?: string;
       etiketten?: string[];
     },
   ) {

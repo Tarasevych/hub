@@ -9,8 +9,12 @@
   "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
   "staat": "in_progress",
   "gestart": "2026-12-14T11:35:14.498Z",
-  "bijgewerkt": "2026-12-14T11:35:14.500Z",
+  "bijgewerkt": "2026-12-14T13:50:04.359Z",
   "omschrijving": "AUDIT-006: аудит і виправлення /updates, системи сповіщень (+99), компактних карток і BCC-ізоляції та покрокового читання пошти",
   "kanaal": "github_pr",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261214-135004",
+  "releaseSha256": "923e160521b3c289ecf27916a27eeba640c16cc78faa3a3368776ca772cf18a7",
+  "releaseCommit": "3e439bef0138485f141ec8ca64f2c4062830d75e",
+  "releaseZip": "mijn-ruimte-20261214-135004-antigravity-overdracht.zip"
 }

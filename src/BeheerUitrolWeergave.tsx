@@ -92,6 +92,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
   const v2 = useUitrolV2() === true;
   const opmerkingenAan = useUitrolOpmerkingen();
   const recentV3Aan = useUitrolRecentV3() || opmerkingenAan;
+  const recentAantal = (recentV3Aan || tab === 'log') ? 50 : 5;
 
   const tgStandLaden = useCallback(async () => {
     try {
@@ -153,10 +154,10 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
         }
         setHerstartGaande(false);
         setNotice({ ok: false, text: foutTekst(lang, code, feitenVan(c, code, 'POST /api/owner/uitrol/overzicht')), herstart });
-      } finally {
-        if (ladenInFlightRef.current === p) ladenInFlightRef.current = null;
       }
-    })();
+    })().finally(() => {
+      if (ladenInFlightRef.current === p) ladenInFlightRef.current = null;
+    });
     ladenInFlightRef.current = p;
     return p;
   }, [context, lang, tgStandLaden, markUitrolMeldingenGelezen]);
@@ -223,7 +224,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     return belofte;
   }, [context]);
   useEffect(() => {
-    const aantal = tab === 'log' ? 50 : 5;
+    const aantal = recentAantal;
     let weg = false;
     let t = 0;
     const plan = () => {
@@ -247,7 +248,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
       window.clearTimeout(t);
       document.removeEventListener('visibilitychange', opZicht);
     };
-  }, [recenteLaden, tab]);
+  }, [recenteLaden, recentAantal]);
 
   const doe = useCallback(async (sleutel: string, run: () => Promise<string | void>) => {
     setBusy(sleutel); setNotice(null); setHerhaal(null); wisUitrolVoorlaad();
@@ -371,6 +372,8 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
   recentRef.current = recent;
   const tabRef = useRef(tab);
   tabRef.current = tab;
+  const recentAantalRef = useRef(recentAantal);
+  recentAantalRef.current = recentAantal;
 
   useEffect(() => {
     let ankerTimer: number | null = null;
@@ -379,7 +382,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
       if (!detail) return;
       if (detail.actie === 'vernieuw') {
         void ladenRef.current(true);
-        void recenteLadenRef.current(tabRef.current === 'log' ? 50 : 5);
+        void recenteLadenRef.current(recentAantalRef.current);
         return;
       }
       if (detail.tab && ['overzicht', 'stroom', 'historie', 'log', 'diagnose', 'instellen'].includes(detail.tab)) {
@@ -419,7 +422,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     <header className='ut-hoofd'>
       <div><h2 className='ut-hoofd-titel'><PackageCheck aria-hidden='true' /> {tr(lang, 'Оновлення сервера', 'Serverupdates')}</h2>
         <p>{tr(lang, 'Завантажте архів випуску (.tar.gz) — навіть з телефона, схваліть ключем доступу і стежте за встановленням крок за кроком у реальному часі. Кожен запуск зберігається в історії з повним журналом.', 'Upload een release-archief (.tar.gz) — ook vanaf uw telefoon, keur goed met uw passkey en volg de installatie stap voor stap in real time. Elke run blijft met volledig logboek in de geschiedenis.')}</p></div>
-      <button type='button' className='ut-knop' onClick={() => { void laden(true); void recenteLaden(tab === 'log' ? 50 : 5); }}><RefreshCw aria-hidden='true' />{tr(lang, 'Оновити', 'Vernieuwen')}</button>
+      <button type='button' className='ut-knop' onClick={() => { void laden(true); void recenteLaden(recentAantal); }}><RefreshCw aria-hidden='true' />{tr(lang, 'Оновити', 'Vernieuwen')}</button>
     </header>
 
     {(notice || herhaal) && <div className='ut-melding' role='status' onMouseEnter={() => setNoticeHover(true)} onMouseLeave={() => setNoticeHover(false)} onFocus={() => setNoticeHover(true)} onBlur={() => setNoticeHover(false)}>
@@ -491,7 +494,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
                 }}
                 onChanged={() => {
                   void laden(true);
-                  void recenteLaden(5);
+                  void recenteLaden(50);
                 }}
                 onResumePackage={(hervat, voorstelId) => naarUploadPoging(hervat, voorstelId || '')}
                 onApproveVoorstel={(voorstelId) => goedkeurenId(voorstelId)}

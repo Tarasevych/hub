@@ -23,7 +23,8 @@ import { pasStatusToe } from '../shared/meldingen-v2/status';
 import { belAantal } from '../shared/meldingen-v2/bel-teller';
 import { sectieLijst } from '../shared/meldingen-v2/secties';
 import NotificationPanelBody from './MeldingenpaneelInhoud';
-import { sectieLink, useConnectorActivity } from './connector-activiteit';
+import { activiteitContext, activityTitle, sectieLink, useConnectorActivity } from './connector-activiteit';
+import { isAnonMeldingScope } from '../shared/meldingen-ruimte';
 import { activiteitenVanSfeer, type MeldingSfeer } from '../shared/meldingen-soorten';
 import { zetTechActiviteit } from './meldingen/tech-meldingen-opslag';
 import { pijlNaarBel, placeNear, zonderDok, type Pijl } from './melding-positie';
@@ -58,7 +59,6 @@ import type MeldingenPortaalType from './meldingen/ecosysteem/MeldingenPortaal';
 const MeldingenPortaal = lazy(() => import('./meldingen/ecosysteem/MeldingenPortaal'));
 import { abonneerPaginaSignalen, haalPaginaSignalenOp, meldingInTaal, voerPaginaSignaalActieUit, type PaginaSignaal } from './canoniek-meldingen';
 import { dienstVanHostnaam } from '../shared/foutuitleg';
-import { activityTitle, activiteitContext } from './connector-activiteit';
 import { SUBDOMEINEN, type MeldingSubdomein } from '../shared/meldingen-ecosysteem';
 import { detecteerLiveVoortgang, isInvoerElementActief, magToastNuTonen } from '../shared/meldingen-puls/kern';
 import { useVlag } from './functievlag-lezen';
@@ -130,11 +130,11 @@ export default function CanonicalNotificationCenter(p: Props) {
   const eenheidPuls = !oudeTestStand && weergaveKeuze.stijl !== 'v2';
   const v2 = useMeldingenV2() || (oudeTestStand ? vlagV2 : weergaveKeuze.stijl === 'v2' || vlagV2);
   const uitlegV3Actief = weergaveKeuze.eigenUitleg ? weergaveKeuze.uitlegV3 : vlagUitlegV3;
-  const aangemeld = !!p.scope && p.scope !== 'anon';
+  const aangemeld = !isAnonMeldingScope(p.scope);
   const v2Regels = useLeverRegels(aangemeld && (v2 || eenheidPuls));
   // INTEG-001: de blijvende status (archief, opgelost) geldt nu voor elk paneel, niet alleen met de vlag meldingen-uitleg-v3: «Очистити»
   // en «Архів» moeten overal werken. Alleen voor een aangemeld account (anders is er geen server-status).
-  const v3Status = useStatusStand(!!p.scope && p.scope !== 'anon');
+  const v3Status = useStatusStand(!isAnonMeldingScope(p.scope));
   const t = (uk: string, nl: string) => (p.lang === 'uk' ? uk : nl);
   const formatTime = (value: number) => new Date(value).toLocaleString(p.lang === 'uk' ? 'uk-UA' : 'nl-BE');
   const prefs = readSharedPreferences();
@@ -1055,6 +1055,7 @@ export default function CanonicalNotificationCenter(p: Props) {
   const removeRetained = (id: string) => { releaseCanonicalNoticeAction(id); saveRetained((rows) => rows.filter((row) => row.id !== id)); };
   const markLocalRead = markRetainedRead;
   const stuurServerBatchGelezen = async (serverIds: readonly string[]) => {
+    if (!aangemeld) return;
     const uniek = Array.from(new Set(serverIds.filter((id) => Boolean(id) && !id.startsWith('ai-wacht-elders:'))));
     if (!uniek.length) return;
     for (let i = 0; i < uniek.length; i += 80) {
@@ -1071,6 +1072,7 @@ export default function CanonicalNotificationCenter(p: Props) {
   };
 
   const stuurV3BatchStatus = async (ids: readonly string[], status: 'nieuw' | 'gelezen' | 'archief' | 'opgelost', hoe: 'kaart' | 'bulk') => {
+    if (!aangemeld) return;
     const uniek = Array.from(new Set(ids.filter(Boolean)));
     if (!uniek.length) return;
     const siteNotifs = uniek.filter((id) => id.startsWith('s:'));
@@ -1168,7 +1170,7 @@ export default function CanonicalNotificationCenter(p: Props) {
 
   /* Het paneel (legacy lijst): wat in het open paneel te zien is, telt als gelezen — na een korte weergave. */
   useEffect(() => {
-    if (!panelOpen || v2 || ecosysteemActief) return;
+    if (!aangemeld || !panelOpen || v2 || ecosysteemActief) return;
     const lokaal = zichtbaarLokaal.filter((row) => !row.read).map((row) => row.id);
     const serverIds = server.filter((item) => !item.read).map((item) => item.id);
     const eventIds = events.filter((event) => !activity.read.has(event.id)).map((event) => event.id);
@@ -1212,7 +1214,9 @@ export default function CanonicalNotificationCenter(p: Props) {
   const ruimOp = (ids: readonly string[], beveiliging: readonly string[] = []) => {
     if (!ids.length) return;
     markeerIdsGelezen(ids);
-    void wijzigStatus({ ids: [...ids], status: 'archief', hoe: ids.length > 1 ? 'bulk' : 'kaart', beveiliging: [...beveiliging] });
+    if (aangemeld) {
+      void wijzigStatus({ ids: [...ids], status: 'archief', hoe: ids.length > 1 ? 'bulk' : 'kaart', beveiliging: [...beveiliging] });
+    }
   };
   const ruimToastOp = () => {
     const huidig = activeRef.current;
@@ -1262,7 +1266,7 @@ export default function CanonicalNotificationCenter(p: Props) {
       if (actId) activity.markRead(actId);
       if (lokId) markLocalRead(lokId);
     }
-    if (v3Sleutel && (status === 'archief' || status === 'opgelost' || status === 'nieuw' || status === 'gelezen')) {
+    if (aangemeld && v3Sleutel && (status === 'archief' || status === 'opgelost' || status === 'nieuw' || status === 'gelezen')) {
       void wijzigStatus({ ids: [v3Sleutel], status, hoe: 'kaart' });
     }
   };
@@ -1738,7 +1742,7 @@ export default function CanonicalNotificationCenter(p: Props) {
                   </Suspense>
                 ) : (
                   <NotificationPanelBody lang={p.lang} local={zichtbaarLokaal} server={server} events={events} readEvents={activity.read} onReadLocal={markLocalRead} onRemoveLocal={removeRetained} onRunAction={(id, action) => runAction(id, action)} onReadServer={p.onReadServer} onReadEvent={activity.markRead} detailIcons={DETAIL_ICON_COMPONENTS as never}
-                    status={v3Status} onOpruimen={ruimOp} onTerug={(ids) => void wijzigStatus({ ids: [...ids], status: 'nieuw', hoe: ids.length > 1 ? 'bulk' : 'kaart' })} />
+                    status={v3Status} onOpruimen={ruimOp} onTerug={(ids) => { if (aangemeld) void wijzigStatus({ ids: [...ids], status: 'nieuw', hoe: ids.length > 1 ? 'bulk' : 'kaart' }); }} />
                 )}
                 <footer
                   id='cnc-acties'
@@ -1788,8 +1792,8 @@ export default function CanonicalNotificationCenter(p: Props) {
             sound={sound}
             techTypen={!!tech.profiel}
             nietStorenTot={v2Regels.nietStoren?.tot ?? null}
-            onZetNietStoren={(min) => void bewaarRegels(zetNietStoren(v2Regels, min))}
-            onStilVoorKanaal={(k) => void bewaarRegels(zetRegel(v2Regels, { dienst: k }, 'stil'))}
+            onZetNietStoren={(min) => { if (aangemeld) void bewaarRegels(zetNietStoren(v2Regels, min)); }}
+            onStilVoorKanaal={(k) => { if (aangemeld) void bewaarRegels(zetRegel(v2Regels, { dienst: k }, 'stil')); }}
             onSluiten={() => setPanelOpen(false)}
             onOpenen={() => setPanelOpen(true)}
             onToggleSound={toggleSound}
