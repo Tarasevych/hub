@@ -751,6 +751,7 @@ export function berekenSeoGereedheidScore(
 // ---------------------------------------------------------------------------
 
 export interface BlogBerichtVoorGeo {
+  id?: string;
   slug: string;
   titel: string;
   samenvatting?: string;
@@ -760,6 +761,8 @@ export interface BlogBerichtVoorGeo {
   categorie?: string;
   tags?: string[];
   leestijdMin?: number;
+  weergaven?: number;
+  likes?: number;
   status?: 'concept' | 'gepubliceerd';
   gepubliceerdOp?: string;
   bijgewerktOp?: string;

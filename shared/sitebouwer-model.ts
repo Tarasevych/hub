@@ -176,6 +176,7 @@ export interface SiteElement {
   tekst?: string;
   subtekst?: string;
   src?: string;
+  mediaId?: string;
   alt?: string;
   vorm?: 'rechthoek' | 'pil' | 'cirkel' | 'lijn';
   actie?: ElementActie;
@@ -221,7 +222,7 @@ export interface SiteSectie {
   verborgenOp?: BouwerApparaat[];
   perApparaat?: Partial<Record<'tablet' | 'telefoon', SectieApparaatOverride>>;
   roosterContainer?: GridContainerLayout;
-  achtergrondVideo?: string | { src: string; poster?: string; lus?: boolean; gedempt?: boolean };
+  achtergrondVideo?: string | { src: string; poster?: string; lus?: boolean; gedempt?: boolean; alt?: string; toonPauzeKnop?: boolean };
   categorie?: string;
   isGlobaal?: boolean;
 }

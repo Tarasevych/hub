@@ -23,7 +23,17 @@ export const DOMEIN_KAART_PAD = '/__domein-kaart.js';
 export const MTA_STS_PAD = '/.well-known/mta-sts.txt';
 
 const STRIKTE_LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
-const TOEGESTANE_INTERNE_HOSTS = new Set(['127.0.0.1:8080', 'localhost:8080']);
+const LOOPBACK_HOST_PATROON = /^(127\.0\.0\.1|localhost|\[::1\])(?::(\d{1,5}))?$/;
+const isToegestaneInterneHost = (ruweHost: unknown): boolean => {
+  const h = String(ruweHost || '').trim().toLowerCase();
+  const m = LOOPBACK_HOST_PATROON.exec(h);
+  if (!m) return false;
+  if (m[2] !== undefined) {
+    const poort = Number(m[2]);
+    return Number.isInteger(poort) && poort >= 1 && poort <= 65535;
+  }
+  return true;
+};
 const TUNNEL_KOPPEN = ['cf-connecting-ip', 'cf-ray', 'x-forwarded-for', 'cf-ipcountry', 'cdn-loop'];
 
 // ------------------------------------------------------------------------------------------------ сховище · register
@@ -113,7 +123,7 @@ export function tlsToestaanBeslissing(v: TlsVerzoek, register: EigenDomeinRegist
   if (v.methode !== 'GET') return { status: 405, code: 'METHODE' };
   if (!STRIKTE_LOOPBACK.has(String(v.remoteAddress || ''))) return { status: 403, code: 'NIET_LOKAAL' };
   for (const k of TUNNEL_KOPPEN) if (v.headers[k] !== undefined) return { status: 403, code: 'TUNNELKOP' };
-  if (!TOEGESTANE_INTERNE_HOSTS.has(String(v.headers.host || '').toLowerCase())) return { status: 403, code: 'HOST' };
+  if (!isToegestaneInterneHost(v.headers.host)) return { status: 403, code: 'HOST' };
   if (!vlagAan) return { status: 403, code: 'VLAG_UIT' };
   const domein = canoniekDomein(v.zoekParams.get('domain') ?? '');
   if (!domein.ok) return { status: 403, code: domein.code };

@@ -18,7 +18,7 @@
 
 ## 2. Підготовка змінних середовища
 
-1. Скопіюйте шаблон `zelf-hosten/.env.voorbeeld`:
+1. Скопіюйте шаблон `zelf-hosten/.env.example`:
    - для Docker Compose — у `zelf-hosten/.env`;
    - для `systemd` на Linux — у `/etc/mijn-ruimte/zelf-hosten.env` із правами `0600 root:root`.
 2. Задайте власний `PUBLIC_DOMAIN` (наприклад, `voorbeeld.lokaal` або ваш домен).
@@ -38,7 +38,7 @@ openssl rand -base64 32 # для TOTP_ENCRYPTION_KEY_V1, OWNER_VAULT_ENCRYPTION_
 ### Базовий запуск (застосунок + PostgreSQL 18)
 
 ```bash
-cp zelf-hosten/.env.voorbeeld zelf-hosten/.env
+cp zelf-hosten/.env.example zelf-hosten/.env
 # Відредагуйте паролі та ключі у zelf-hosten/.env
 docker compose -f zelf-hosten/docker-compose.zelf-hosten.yml --env-file zelf-hosten/.env up -d
 ```
@@ -85,7 +85,7 @@ sudo systemctl enable --now mijn-ruimte-zelf.service
 curl -fsS http://127.0.0.1:8080/__gezondheid
 ```
 
-5. Під’єднайте зворотний проксі (Caddy, Nginx або Cloudflare Tunnel) до `127.0.0.1:8080`.
+5. Під’єднайте зворотний проксі (наприклад, [`zelf-hosten/Caddyfile.zelf-hosten`](../../zelf-hosten/Caddyfile.zelf-hosten), Nginx або Cloudflare Tunnel) до `127.0.0.1:8080`.
 
 ---
 

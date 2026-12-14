@@ -1926,8 +1926,33 @@ export function renderCmsRepeaterHtml(
       const imgHtml = imgSrc
         ? `<img class="sb-cms-img" src="${escHtml(imgSrc)}" alt="${escHtml(titelStr)}" loading="lazy" style="width:100%;height:180px;object-fit:cover;border-radius:8px" />`
         : '';
-      const badgeHtml = badgeVal !== null && badgeVal !== undefined && badgeVal !== ''
-        ? `<span class="sb-cms-badge">${escHtml(badgeVal)}</span>`
+      const badgeTekst = badgeVal !== null && badgeVal !== undefined && badgeVal !== ''
+        ? (() => {
+            const s = String(badgeVal).trim();
+            const m: Record<string, { uk: string; nl: string }> = {
+              algemeen: { uk: 'Загальне', nl: 'Algemeen' },
+              gids: { uk: 'Посібник', nl: 'Gids' },
+              nieuws: { uk: 'Новини', nl: 'Nieuws' },
+              case: { uk: 'Кейс', nl: 'Case' },
+              tips: { uk: 'Поради', nl: 'Tips' },
+              betaling: { uk: 'Оплата', nl: 'Betaling' },
+              levering: { uk: 'Доставка', nl: 'Levering' },
+              support: { uk: 'Підтримка', nl: 'Support' },
+              keramiek: { uk: 'Кераміка', nl: 'Keramiek' },
+              decor: { uk: 'Декор', nl: 'Decor' },
+              cadeau: { uk: 'Подарунки', nl: 'Cadeau' },
+              nieuw: { uk: 'Новинки', nl: 'Nieuw' },
+              gemeenschap: { uk: 'Громада', nl: 'Gemeenschap' },
+              cultuur: { uk: 'Культура', nl: 'Cultuur' },
+              hulp: { uk: 'Допомога', nl: 'Hulp' },
+              onderwijs: { uk: 'Освіта', nl: 'Onderwijs' },
+            };
+            const hit = m[s.toLowerCase()];
+            return hit ? hit[taal] : s;
+          })()
+        : '';
+      const badgeHtml = badgeTekst
+        ? `<span class="sb-cms-badge">${escHtml(badgeTekst)}</span>`
         : '';
       const prijsHtml = prijsVal !== null && prijsVal !== undefined && prijsVal !== ''
         ? `<strong class="sb-cms-prijs">${escHtml(prijsVal)} ${escHtml(valuta)}</strong>`

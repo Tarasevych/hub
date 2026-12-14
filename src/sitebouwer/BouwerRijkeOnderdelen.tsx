@@ -109,7 +109,10 @@ export function RijkAfbeelding({
   const clipId = `sb-clip-${uid}`;
   const masker = vindAfbeeldingMasker(stijl.maskerId);
   const clipUrl = masker ? `url(#${clipId})` : undefined;
-  const veiligeSrc = veiligeAfbeeldingSrc(element.src);
+  const fallbackW = Math.max(24, Math.min(2400, Math.round(stijl.w ?? 1200)));
+  const fallbackH = Math.max(20, Math.min(2000, Math.round(stijl.minHoogte ?? 800)));
+  const veiligeSrc = veiligeAfbeeldingSrc(element.src)
+    || (element.mediaId ? `/api/vitrine/media/${encodeURIComponent(element.mediaId)}/v1/fill/w_${fallbackW},h_${fallbackH}` : '');
   const imgStijl = berekenAfbeeldingWeergaveStijl(stijl.afbeeldingModus, stijl.maskerFocus, clipUrl);
 
   return (

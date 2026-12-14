@@ -25,6 +25,10 @@ import {
   type SiteFormulierSchema,
 } from './sitebouwer-cms';
 import {
+  vertaalBlogCategorie,
+  type BlogReactie,
+} from './sitebouwer-blog-en-formulieren-v2';
+import {
   bouwLlmsTxt,
   bouwRobotsTxt,
   bouwRssXml,
@@ -153,8 +157,19 @@ function cssRegelsVoorEl(klasse: string, el: SiteElement): string[] {
     if (s.minBreedtePx !== undefined) decls.push(`min-width:${Math.max(0, s.minBreedtePx)}px`);
     if (s.maxBreedtePx !== undefined) decls.push(`max-width:${Math.max(24, s.maxBreedtePx)}px`);
     if (s.minHoogte !== undefined) decls.push(`min-height:${Math.max(20, s.minHoogte)}px`);
-    if (s.hoogte) decls.push(`height:${schoonCssDeel(s.hoogte)}`);
-    if (s.breedte) decls.push(`width:${schoonCssDeel(s.breedte)}`);
+    if (s.hoogte) {
+      decls.push(`height:${schoonCssDeel(s.hoogte)}`);
+    } else if (s.h !== undefined && Number.isFinite(s.h)) {
+      decls.push(`height:${Math.max(20, Math.min(2000, Math.round(s.h)))}px`);
+    } else if (el.soort === 'afbeelding' && s.w !== undefined && s.minHoogte !== undefined) {
+      decls.push(`height:${Math.max(20, Math.min(2000, Math.round(s.minHoogte)))}px`);
+    }
+    if (s.breedte) {
+      decls.push(`width:${schoonCssDeel(s.breedte)}`);
+    } else if (s.w !== undefined && Number.isFinite(s.w)) {
+      decls.push(`width:${Math.max(24, Math.min(1280, Math.round(s.w)))}px`);
+      decls.push('max-width:100%');
+    }
     if (s.doorzichtigheid !== undefined) decls.push(`opacity:${s.doorzichtigheid}`);
     if (s.achtergrondBlurPx && s.achtergrondBlurPx > 0) {
       const b = Math.min(40, Math.round(s.achtergrondBlurPx));
@@ -215,9 +230,11 @@ export interface CompileerOpties {
   formulieren?: readonly SiteFormulierSchema[];
   aanbodItems?: readonly AanbodKaartItem[];
   blogBerichten?: readonly BlogBerichtVoorGeo[];
+  blogReacties?: readonly BlogReactie[];
   dynamischeRoutes?: readonly DynamischeRouteVoorGeo[];
   aangepasteCode?: AangepasteCodeSlots;
   aangepasteRobotsTxt?: string;
+  analyticsBeacon?: boolean;
 }
 
 function renderIcoonSvg(naamRaw: unknown): string {
@@ -442,7 +459,8 @@ function verzamelCssEnRender(
         return `<div class="sb-blog-lijst ${kl}">${posts.map((post) => {
           const img = veiligeAfbeeldingSrc(post.omslagMediaUrl);
           const href = `${basisPad}/bericht/${encodeURIComponent(post.slug)}`;
-          return `<article class="sb-blog-kaart">${img ? `<img src="${escHtml(img)}" alt="${escHtml(post.titel)}" loading="lazy" />` : ''}${post.categorie ? `<span class="sb-cms-badge">${escHtml(post.categorie)}</span>` : ''}<h4><a href="${escHtml(href)}" style="color:inherit;text-decoration:none">${escHtml(post.titel)}</a></h4>${post.samenvatting ? `<p style="margin:0;opacity:.85">${escHtml(post.samenvatting)}</p>` : ''}<a class="sb-cms-link" href="${escHtml(href)}">${escHtml(taal === 'uk' ? 'Читати статтю' : 'Artikel lezen')}</a></article>`;
+          const catLbl = vertaalBlogCategorie(post.categorie, taal);
+          return `<article class="sb-blog-kaart">${img ? `<img src="${escHtml(img)}" alt="${escHtml(post.titel)}" loading="lazy" />` : ''}${catLbl ? `<span class="sb-cms-badge">${escHtml(catLbl)}</span>` : ''}<h4><a href="${escHtml(href)}" style="color:inherit;text-decoration:none">${escHtml(post.titel)}</a></h4>${post.samenvatting ? `<p style="margin:0;opacity:.85">${escHtml(post.samenvatting)}</p>` : ''}<a class="sb-cms-link" href="${escHtml(href)}">${escHtml(taal === 'uk' ? 'Читати статтю' : 'Artikel lezen')}</a></article>`;
         }).join('')}</div>`;
       }
       case 'aanbod': {
@@ -696,6 +714,10 @@ export function compileerSiteNaarStatisch(
       const headSlot = schoneCode.slots.head ? `\n${schoneCode.slots.head}` : '';
       const bodyStartSlot = schoneCode.slots.bodyStart ? `${schoneCode.slots.bodyStart}\n` : '';
       const bodyEndSlot = schoneCode.slots.bodyEnd ? `\n${schoneCode.slots.bodyEnd}` : '';
+      const beaconHref = basisPad ? `${basisPad}/assets/site.js` : `${relPrefix}assets/site.js`;
+      const beaconTag = opties.analyticsBeacon === true
+        ? `\n<script defer src="${escHtml(beaconHref)}" data-site-slug="${escHtml(taalDoc.site.slug)}" data-beacon-url="${escHtml(`${basisPad}/api/vitrine/statistieken/gebeurtenis`)}"></script>`
+        : '';
 
       const html = `<!DOCTYPE html>
 <html lang="${escHtml(actTaal)}">
@@ -710,7 +732,7 @@ ${seoMeta}
 <body>
 ${bodyStartSlot}${defsSvgHtml}<main>
 ${taalBalkHtml}${bodyHtml}
-</main>${bodyEndSlot}
+</main>${bodyEndSlot}${beaconTag}
 </body>
 </html>`;
       bestanden[padNaam] = html;
@@ -723,14 +745,22 @@ ${taalBalkHtml}${bodyHtml}
     const cssHref = basisPad ? `${basisPad}/assets/site.css` : '../assets/site.css';
     const kaarten = pubBlog.map((b) => {
       const img = veiligeAfbeeldingSrc(b.omslagMediaUrl);
-      return `<article class="sb-blog-kaart">${img ? `<img src="${escHtml(img)}" alt="${escHtml(b.titel)}" loading="lazy" />` : ''}<h2><a href="${escHtml(`${basisPad}/bericht/${encodeURIComponent(b.slug)}`)}" style="color:inherit;text-decoration:none">${escHtml(b.titel)}</a></h2>${b.samenvatting ? `<p>${escHtml(b.samenvatting)}</p>` : ''}</article>`;
+      const catLbl = vertaalBlogCategorie(b.categorie, doc.site.taal);
+      return `<article class="sb-blog-kaart">${img ? `<img src="${escHtml(img)}" alt="${escHtml(b.titel)}" loading="lazy" />` : ''}${catLbl ? `<span class="sb-cms-badge">${escHtml(catLbl)}</span>` : ''}<h2><a href="${escHtml(`${basisPad}/bericht/${encodeURIComponent(b.slug)}`)}" style="color:inherit;text-decoration:none">${escHtml(b.titel)}</a></h2>${b.samenvatting ? `<p>${escHtml(b.samenvatting)}</p>` : ''}</article>`;
     }).join('\n');
     bestanden['blog/index.html'] = `<!DOCTYPE html>\n<html lang="${escHtml(doc.site.taal)}">\n<head>\n<meta charset="utf-8" />\n<meta name="viewport" content="width=device-width, initial-scale=1" />\n<title>${escHtml(doc.site.titel)} — Blog</title>\n<link rel="stylesheet" href="${escHtml(cssHref)}" />\n</head>\n<body>\n<main style="max-width:1120px;margin:0 auto;padding:36px 24px">\n<h1>${escHtml(doc.site.taal === 'uk' ? 'Блог' : 'Blog')}</h1>\n<div class="sb-blog-lijst">\n${kaarten}\n</div>\n</main>\n</body>\n</html>`;
     for (const post of pubBlog) {
       const postCssHref = basisPad ? `${basisPad}/assets/site.css` : '../../assets/site.css';
       const img = veiligeAfbeeldingSrc(post.omslagMediaUrl);
       const inhoud = sanitiseerRijkTekst(post.inhoudHtml || post.samenvatting || '');
-      bestanden[`bericht/${post.slug}/index.html`] = `<!DOCTYPE html>\n<html lang="${escHtml(doc.site.taal)}">\n<head>\n<meta charset="utf-8" />\n<meta name="viewport" content="width=device-width, initial-scale=1" />\n<title>${escHtml(post.titel)} — ${escHtml(doc.site.titel)}</title>\n<link rel="stylesheet" href="${escHtml(postCssHref)}" />\n</head>\n<body>\n<main style="max-width:820px;margin:0 auto;padding:36px 24px">\n<article class="sb-kaart">\n<h1>${escHtml(post.titel)}</h1>\n${img ? `<img src="${escHtml(img)}" alt="${escHtml(post.titel)}" style="max-width:100%;border-radius:12px" />` : ''}\n<div>${inhoud}</div>\n</article>\n</main>\n</body>\n</html>`;
+      const catLbl = vertaalBlogCategorie(post.categorie, doc.site.taal);
+      const postReacties = (opties.blogReacties || []).filter(
+        (r) => r.status === 'goedgekeurd' && (post.id ? r.berichtId === post.id : false),
+      );
+      const reactiesLi = postReacties.length
+        ? postReacties.map((r) => `<li class="sb-blog-reactie-item"><strong>${escHtml(r.auteurNaam)}</strong> <time datetime="${escHtml(r.aangemaaktOp)}">${escHtml(r.aangemaaktOp.slice(0, 10))}</time><p>${escHtml(r.inhoud)}</p></li>`).join('')
+        : `<li class="sb-blog-reactie-leeg">${escHtml(doc.site.taal === 'uk' ? 'Поки що немає схвалених коментарів.' : 'Nog geen goedgekeurde reacties.')}</li>`;
+      bestanden[`bericht/${post.slug}/index.html`] = `<!DOCTYPE html>\n<html lang="${escHtml(doc.site.taal)}">\n<head>\n<meta charset="utf-8" />\n<meta name="viewport" content="width=device-width, initial-scale=1" />\n<title>${escHtml(post.titel)} — ${escHtml(doc.site.titel)}</title>\n<link rel="stylesheet" href="${escHtml(postCssHref)}" />\n</head>\n<body>\n<main style="max-width:820px;margin:0 auto;padding:36px 24px">\n<article class="sb-kaart">\n${catLbl ? `<span class="sb-cms-badge">${escHtml(catLbl)}</span>\n` : ''}<h1>${escHtml(post.titel)}</h1>\n${img ? `<img src="${escHtml(img)}" alt="${escHtml(post.titel)}" style="max-width:100%;border-radius:12px" />` : ''}\n<div>${inhoud}</div>\n</article>\n<section class="sb-blog-reacties" aria-live="polite">\n<h2>${escHtml(doc.site.taal === 'uk' ? 'Коментарі' : 'Reacties')} (${postReacties.length})</h2>\n<ul class="sb-blog-reacties-lijst">${reactiesLi}</ul>\n</section>\n</main>\n</body>\n</html>`;
     }
   }
 
@@ -748,6 +778,28 @@ ${taalBalkHtml}${bodyHtml}
   }
 
   bestanden['assets/site.css'] = [...cssDelen].join('\n');
+  if (opties.analyticsBeacon === true) {
+    bestanden['assets/site.js'] = [
+      '(function(){',
+      'try{',
+      'var s=document.currentScript;',
+      'var n=typeof navigator!=="undefined"?navigator:null;',
+      'if(!n)return;',
+      'var dnt=n.doNotTrack||window.doNotTrack;',
+      'if(dnt==="1"||dnt==="yes")return;',
+      'var u=(s&&s.getAttribute("data-beacon-url"))||"/api/vitrine/statistieken/gebeurtenis";',
+      'var slug=(s&&s.getAttribute("data-site-slug"))||"";',
+      'var body=JSON.stringify({siteSlug:slug,pad:location.pathname||"/",referrer:document.referrer||""});',
+      'if(typeof n.sendBeacon==="function"&&typeof Blob==="function"){',
+      'n.sendBeacon(u,new Blob([body],{type:"application/json"}));return;',
+      '}',
+      'if(typeof fetch==="function"){',
+      'fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:body,credentials:"omit",keepalive:true}).catch(function(){});',
+      '}',
+      '}catch(e){}',
+      '})();',
+    ].join('') + '\n';
+  }
   bestanden['robots.txt'] = bouwRobotsTxt({
     basisUrl: basisUrl || undefined,
     basisPad: basisPad || undefined,

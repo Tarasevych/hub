@@ -1011,6 +1011,15 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
           return verwerkVitrineWebhook(req, res, url);
         }
         const vMeth = String(req.method || 'GET').toUpperCase();
+        let vBody: unknown;
+        if (vMeth === 'POST' && url.pathname === '/api/vitrine/statistieken/gebeurtenis') {
+          const ip = clientIp(req);
+          const afwijzing = await rateLimitAfwijzingDetail(vMeth, '/api/vitrine/statistieken/gebeurtenis', ip);
+          if (afwijzing) return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }));
+          let ruw = '';
+          try { ruw = await readBody(req, '/api/vitrine/statistieken/gebeurtenis', ip); } catch (err) { return bodyWeigeren(req, res, err); }
+          try { vBody = ruw ? JSON.parse(ruw) : {}; } catch { vBody = {}; }
+        }
         const vAnt = await behandelVitrineVerzoek({
           host,
           pad: url.pathname,
@@ -1018,6 +1027,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
           hostDoel,
           queryParams: Object.fromEntries(url.searchParams.entries()),
           headers: req.headers as Record<string, string | string[] | undefined>,
+          body: vBody,
         });
         return send(res, vAnt.status, vAnt.headers, vMeth === 'HEAD' ? '' : (vAnt.bodyBuffer ?? vAnt.body));
       }
@@ -1146,19 +1156,32 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   }
   if (APP_HOSTS.has(host) && (url.pathname === '/s' || url.pathname.startsWith('/s/')) && await vlagPubliekActief(SITEBOUWER_VLAG)) {
     const method = String(req.method || 'GET').toUpperCase();
-    if (method !== 'GET' && method !== 'HEAD') return sendText(res, 405, 'Method not allowed');
-    const wacht = await rateLimitAfwijzing(method, '/s', clientIp(req));
-    if (wacht > 0) return send(res, 429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': String(wacht) }, 'Too many requests');
     const rest = url.pathname.replace(/^\/s\/?/, '');
     const [slug, ...sub] = rest.split('/').filter(Boolean);
+    const subPad = `/${sub.join('/')}`;
+    const isBeacon = method === 'POST' && subPad === '/api/vitrine/statistieken/gebeurtenis';
+    if (method !== 'GET' && method !== 'HEAD' && !isBeacon) return sendText(res, 405, 'Method not allowed');
+    let vBody: unknown;
+    if (isBeacon) {
+      const ip = clientIp(req);
+      const afwijzing = await rateLimitAfwijzingDetail(method, '/api/vitrine/statistieken/gebeurtenis', ip);
+      if (afwijzing) return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }));
+      let ruw = '';
+      try { ruw = await readBody(req, '/api/vitrine/statistieken/gebeurtenis', ip); } catch (err) { return bodyWeigeren(req, res, err); }
+      try { vBody = ruw ? JSON.parse(ruw) : {}; } catch { vBody = {}; }
+    } else {
+      const wacht = await rateLimitAfwijzing(method, '/s', clientIp(req));
+      if (wacht > 0) return send(res, 429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': String(wacht) }, 'Too many requests');
+    }
     if (!slug) return sendText(res, 404, 'Niet gevonden');
     const vAnt = await behandelVitrineVerzoek({
       host,
-      pad: `/${sub.join('/')}`,
+      pad: subPad,
       methode: method,
       slugFallback: slug,
       queryParams: Object.fromEntries(url.searchParams.entries()),
       headers: req.headers as Record<string, string | string[] | undefined>,
+      body: vBody,
     });
     return send(res, vAnt.status, vAnt.headers, method === 'HEAD' ? '' : (vAnt.bodyBuffer ?? vAnt.body));
   }

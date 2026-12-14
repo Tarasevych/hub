@@ -438,7 +438,7 @@ export async function main(): Promise<number> {
       subdomein: 'github',
       bron: 'github.push',
       titel: 'Збірка завершена',
-      tekst: 'Без назви репозиторію в тексті',
+      bericht: 'Без назви репозиторію в тексті',
       meta: { repo: 'tarasevych/mijn-ruimte-kern' },
       bijgewerktOp: nu,
     }),
@@ -447,7 +447,7 @@ export async function main(): Promise<number> {
       subdomein: 'id',
       bron: 'sleutelkluis.ontsleuteld',
       titel: 'Подія доступу',
-      tekst: 'Технічний запис',
+      bericht: 'Технічний запис',
       bijgewerktOp: nu - 1000,
     }),
   ];

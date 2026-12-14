@@ -33,7 +33,7 @@ import type { BlogBericht } from '../../shared/sitebouwer-blog-en-formulieren-v2
 import type { SiteBundelMediaInvoer, UitgepakteSiteBundel } from '../../shared/sitebouwer-bundel';
 import { maakSiteZip } from '../../shared/sitebouwer-compiler';
 import type { CmsCollectie, CmsItem, CmsRepeaterBinding, SiteFormulierSchema } from '../../shared/sitebouwer-cms';
-import { berekenSeoGereedheidScore } from '../../shared/sitebouwer-fotostudio-en-geo';
+import { berekenSeoGereedheidScore, normaliseerFotoBewerkingSpec } from '../../shared/sitebouwer-fotostudio-en-geo';
 import type { ElementCatalogusItem } from '../../shared/sitebouwer-maskers-en-catalogus';
 import { genereerSeoOptimalisatieVoorstellen, type RedirectRegel } from '../../shared/sitebouwer-seo';
 import { berekenAutoStapelVoorApparaat } from '../../shared/sitebouwer-rooster';
@@ -93,12 +93,6 @@ function uint8NaarBase64(bytes: Uint8Array): string {
     bin += String.fromCharCode(...bytes.subarray(i, i + stap));
   }
   return typeof btoa === 'function' ? btoa(bin) : '';
-}
-
-function dataUriNaarBase64(dataUri: string): string {
-  const s = String(dataUri || '');
-  const idx = s.indexOf(',');
-  return s.startsWith('data:') && idx > 0 ? s.slice(idx + 1) : '';
 }
 
 export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies, onTerug }: BouwerStudioProps) {
@@ -1265,6 +1259,7 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                     const nieuw: SiteElement = {
                       ...maakNieuwElement('afbeelding', taal, doc.site.thema),
                       src: item.dataUri,
+                      mediaId: item.id,
                       alt: item.altTekst || item.bestandsnaam,
                     };
                     const doelId = geselecteerdSectieId || actiefPagina.secties[0]?.id;
@@ -1326,7 +1321,7 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                     redirects: vitrineRedirects,
                     seoGeo: vitrineInstellingen
                       ? {
-                        robotsTxt: vitrineInstellingen.robotsTxt,
+                        aangepasteRobotsTxt: vitrineInstellingen.robotsTxt,
                         aangepasteCode: vitrineInstellingen.aangepasteCode,
                         privacyInstellingen: vitrineInstellingen.privacyInstellingen,
                       }
@@ -1336,7 +1331,7 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                       bestandsnaam: m.bestandsnaam,
                       mimeType: m.mimeType,
                       bytes: m.bytes,
-                      dataBase64: dataUriNaarBase64(m.dataUri || ''),
+                      dataUri: m.dataUri || undefined,
                       altTekst: m.altTekst,
                       mapPad: m.mapPad,
                       tags: m.tags,
@@ -1349,6 +1344,7 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                   onImporteerVolledigeBundel={async (bundel: UitgepakteSiteBundel) => {
                     try {
                       clearSaveTimer();
+                      if (!bundel.doc) return;
                       const ant = await siteBouwerKlant.importeerSite(tabContext, bundel.doc);
                       const nieuweSiteId = ant.doc.site.id;
 
@@ -1441,28 +1437,28 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                           isPrefix: red.isPrefix,
                         }).catch(() => null);
                       }
-                      if (bundel.seoGeo && (bundel.seoGeo.robotsTxt || bundel.seoGeo.aangepasteCode || bundel.seoGeo.privacyInstellingen)) {
+                      if (bundel.seoGeo && (bundel.seoGeo.aangepasteRobotsTxt || bundel.seoGeo.aangepasteCode || bundel.seoGeo.privacyInstellingen)) {
                         await api.post('/api/owner/sitebouwer/vitrine/instellingen/opslaan', {
                           service: 'hub',
                           tabContext,
                           siteId: nieuweSiteId,
                           aangepasteCode: bundel.seoGeo.aangepasteCode,
-                          robotsTxt: bundel.seoGeo.robotsTxt,
+                          robotsTxt: bundel.seoGeo.aangepasteRobotsTxt,
                           privacyInstellingen: bundel.seoGeo.privacyInstellingen,
                         }).catch(() => null);
                       }
-                      for (const mf of bundel.media) {
-                        const dataBase64 = uint8NaarBase64(mf.bytes);
+                      for (const mf of bundel.mediaBestanden || []) {
+                        const dataBase64 = uint8NaarBase64(mf.data);
                         if (!dataBase64) continue;
                         await siteBouwerKlant.mediaUploaden(tabContext, {
                           siteId: nieuweSiteId,
-                          bestandsnaam: mf.meta.bestandsnaam,
+                          bestandsnaam: mf.bestandsnaam,
                           dataBase64,
-                          altTekst: mf.meta.altTekst,
-                          mapPad: mf.meta.mapPad,
-                          tags: mf.meta.tags,
-                          focalPoint: mf.meta.focalPoint,
-                          bewerkingen: mf.meta.bewerkingen,
+                          altTekst: mf.altTekst,
+                          mapPad: mf.mapPad,
+                          tags: mf.tags,
+                          focalPoint: mf.focalPoint,
+                          bewerkingen: mf.bewerkingen ? normaliseerFotoBewerkingSpec(mf.bewerkingen) : undefined,
                         }).catch(() => null);
                       }
 

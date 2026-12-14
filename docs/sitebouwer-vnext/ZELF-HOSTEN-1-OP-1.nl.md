@@ -18,7 +18,7 @@ Deze handleiding legt uit hoe u een volledige 1:1-kopie van **Mijn Ruimte** en *
 
 ## 2. Omgevingsvariabelen voorbereiden
 
-1. Kopieer het voorbeeldbestand `zelf-hosten/.env.voorbeeld`:
+1. Kopieer het voorbeeldbestand `zelf-hosten/.env.example`:
    - voor Docker Compose naar `zelf-hosten/.env`;
    - voor `systemd` op Linux naar `/etc/mijn-ruimte/zelf-hosten.env` met rechten `0600 root:root`.
 2. Vul uw eigen `PUBLIC_DOMAIN` in (bijvoorbeeld `voorbeeld.lokaal` of uw eigen domeinnaam).
@@ -38,7 +38,7 @@ Alle diensten staan gedefinieerd in [`zelf-hosten/docker-compose.zelf-hosten.yml
 ### Standaardstapel (app + PostgreSQL 18)
 
 ```bash
-cp zelf-hosten/.env.voorbeeld zelf-hosten/.env
+cp zelf-hosten/.env.example zelf-hosten/.env
 # Pas wachtwoorden en sleutels aan in zelf-hosten/.env
 docker compose -f zelf-hosten/docker-compose.zelf-hosten.yml --env-file zelf-hosten/.env up -d
 ```
@@ -85,7 +85,7 @@ sudo systemctl enable --now mijn-ruimte-zelf.service
 curl -fsS http://127.0.0.1:8080/__gezondheid
 ```
 
-5. Plaats uw omgekeerde proxy (Caddy, Nginx of Cloudflare Tunnel) voor `127.0.0.1:8080`.
+5. Plaats uw omgekeerde proxy (bijv. [`zelf-hosten/Caddyfile.zelf-hosten`](../../zelf-hosten/Caddyfile.zelf-hosten), Nginx of Cloudflare Tunnel) voor `127.0.0.1:8080`.
 
 ---
 

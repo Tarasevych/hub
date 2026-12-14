@@ -23,6 +23,7 @@ import type { HostDoel } from '../shared/eigen-domeinen-model';
 import type { Lade } from '../shared/ruimte-scheiding';
 import type { AanbodKaartItem } from '../shared/sitebouwer-aanbod-model';
 import { sanitiseerRijkTekst, type CmsCollectie, type CmsItem, type FormulierInzending } from '../shared/sitebouwer-cms';
+import { vertaalBlogCategorie, type BlogReactie } from '../shared/sitebouwer-blog-en-formulieren-v2';
 import { compileerSiteNaarStatisch, escHtml } from '../shared/sitebouwer-compiler';
 import {
   berekenSeoGereedheidScore,
@@ -915,6 +916,7 @@ export interface VitrineVerzoekInvoer {
   queryParams?: Record<string, string>;
   headers?: Record<string, string | string[] | undefined>;
   bezoekZaad?: string;
+  body?: unknown;
 }
 
 export interface VitrineAntwoord {
@@ -1089,7 +1091,8 @@ function renderBlogLijstPaginaHtml(invoer: {
     ? posts.map((p) => {
         const img = veiligeAfbeeldingSrc(p.omslagMediaUrl);
         const href = `${basisPad}/bericht/${encodeURIComponent(p.slug)}`;
-        return `<article class="sb-blog-kaart">${img ? `<img src="${escHtml(img)}" alt="${escHtml(p.titel)}" loading="lazy" />` : ''}${p.categorie ? `<span class="sb-cms-badge">${escHtml(p.categorie)}</span>` : ''}<h2><a href="${escHtml(href)}" style="color:inherit;text-decoration:none">${escHtml(p.titel)}</a></h2>${p.samenvatting ? `<p>${escHtml(p.samenvatting)}</p>` : ''}<a class="sb-cms-link" href="${escHtml(href)}">${escHtml(uk ? 'Читати далі' : 'Lees verder')}</a></article>`;
+        const catLbl = vertaalBlogCategorie(p.categorie, doc.site.taal);
+        return `<article class="sb-blog-kaart">${img ? `<img src="${escHtml(img)}" alt="${escHtml(p.titel)}" loading="lazy" />` : ''}${catLbl ? `<span class="sb-cms-badge">${escHtml(catLbl)}</span>` : ''}<h2><a href="${escHtml(href)}" style="color:inherit;text-decoration:none">${escHtml(p.titel)}</a></h2>${p.samenvatting ? `<p>${escHtml(p.samenvatting)}</p>` : ''}<a class="sb-cms-link" href="${escHtml(href)}">${escHtml(uk ? 'Читати далі' : 'Lees verder')}</a></article>`;
       }).join('\n')
     : `<p>${escHtml(uk ? 'Публікацій поки немає.' : 'Nog geen gepubliceerde berichten.')}</p>`;
 
@@ -1118,15 +1121,21 @@ ${kaarten}
 function renderBlogArtikelPaginaHtml(invoer: {
   doc: SiteDocument;
   post: BlogBerichtVoorGeo;
+  reacties?: readonly BlogReactie[];
   basisPad: string;
   basisUrl?: string;
 }): string {
-  const { doc, post, basisPad, basisUrl } = invoer;
+  const { doc, post, reacties = [], basisPad, basisUrl } = invoer;
   const uk = doc.site.taal === 'uk';
   const cssHref = `${basisPad}/assets/site.css`;
   const canonical = basisUrl ? `${basisUrl}${basisPad}/bericht/${encodeURIComponent(post.slug)}` : '';
   const img = veiligeAfbeeldingSrc(post.omslagMediaUrl);
   const inhoud = sanitiseerRijkTekst(post.inhoudHtml || post.samenvatting || '');
+  const catLbl = vertaalBlogCategorie(post.categorie, doc.site.taal);
+  const goedgekeurd = reacties.filter((r) => r.status === 'goedgekeurd');
+  const reactiesHtml = goedgekeurd.length
+    ? goedgekeurd.map((r) => `<li class="sb-blog-reactie-item"><strong>${escHtml(r.auteurNaam)}</strong> <time datetime="${escHtml(r.aangemaaktOp)}">${escHtml(r.aangemaaktOp.slice(0, 10))}</time><p>${escHtml(r.inhoud)}</p></li>`).join('')
+    : `<li class="sb-blog-reactie-leeg">${escHtml(uk ? 'Поки що немає схвалених коментарів.' : 'Nog geen goedgekeurde reacties.')}</li>`;
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
@@ -1154,12 +1163,16 @@ ${canonical ? `<link rel="canonical" href="${escHtml(canonical)}" />` : ''}
 <main style="max-width:860px;margin:0 auto;padding:36px 24px">
 <p style="margin:0 0 18px"><a href="${escHtml(`${basisPad}/blog`)}">${escHtml(uk ? '← Усі статті блогу' : '← Alle blogartikelen')}</a></p>
 <article class="sb-kaart">
-${post.categorie ? `<span class="sb-cms-badge">${escHtml(post.categorie)}</span>` : ''}
+${catLbl ? `<span class="sb-cms-badge">${escHtml(catLbl)}</span>` : ''}
 <h1>${escHtml(post.titel)}</h1>
 <small style="opacity:.75">${[post.auteurNaam, post.gepubliceerdOp?.slice(0, 10), post.leestijdMin ? `${post.leestijdMin} ${uk ? 'хв читання' : 'min lezen'}` : ''].filter(Boolean).map(escHtml).join(' · ')}</small>
 ${img ? `<img src="${escHtml(img)}" alt="${escHtml(post.titel)}" style="width:100%;max-height:420px;object-fit:cover;border-radius:12px" />` : ''}
 <div class="sb-blog-inhoud">${inhoud}</div>
 </article>
+<section class="sb-blog-reacties" aria-live="polite" style="margin-top:24px">
+<h2>${escHtml(uk ? 'Коментарі' : 'Reacties')} (${goedgekeurd.length})</h2>
+<ul class="sb-blog-reacties-lijst">${reactiesHtml}</ul>
+</section>
 </main>
 </body>
 </html>`;
@@ -1219,7 +1232,13 @@ export async function behandelVitrineVerzoek(
     'Referrer-Policy': 'strict-origin-when-cross-origin',
   };
 
-  if (methode !== 'GET' && methode !== 'HEAD') {
+  // Відокремлюємо query-рядок для пошуку та Image-Proxy
+  const ruwVolPad = String(invoer.pad || '/');
+  const qIdx = ruwVolPad.indexOf('?');
+  const padZonderQ = qIdx >= 0 ? ruwVolPad.slice(0, qIdx) : ruwVolPad;
+  const isStatistiekBeacon = padZonderQ === '/api/vitrine/statistieken/gebeurtenis' && methode === 'POST';
+
+  if (methode !== 'GET' && methode !== 'HEAD' && !isStatistiekBeacon) {
     return {
       status: 405,
       headers: { ...basisKoppen, 'Content-Type': 'text/plain; charset=utf-8', Allow: 'GET, HEAD' },
@@ -1227,10 +1246,6 @@ export async function behandelVitrineVerzoek(
     };
   }
 
-  // Відокремлюємо query-рядок для пошуку та Image-Proxy
-  const ruwVolPad = String(invoer.pad || '/');
-  const qIdx = ruwVolPad.indexOf('?');
-  const padZonderQ = qIdx >= 0 ? ruwVolPad.slice(0, qIdx) : ruwVolPad;
   const parsedQuery: Record<string, string> = { ...(invoer.queryParams || {}) };
   if (qIdx >= 0) {
     const sp = new URLSearchParams(ruwVolPad.slice(qIdx + 1));
@@ -1345,6 +1360,7 @@ export async function behandelVitrineVerzoek(
   for (const b of extra.blogBerichten || []) voegBlogToe(b);
   for (const b of cmsBlogRes?.berichten || []) {
     voegBlogToe({
+      id: b.id,
       slug: b.slug,
       titel: b.titel,
       samenvatting: b.samenvatting || '',
@@ -1364,7 +1380,51 @@ export async function behandelVitrineVerzoek(
     blogBerichten.push(...cmsItemsAlsBlogBerichten(pubGegevens.cmsCollecties, pubGegevens.cmsItems));
   }
   const pubBlog = blogBerichten.filter((b) => b.status !== 'concept' && b.slug);
+  const reactieOpId = new Map<string, BlogReactie>();
+  const pubGegevensReacties = 'blogReacties' in pubGegevens && Array.isArray(pubGegevens.blogReacties)
+    ? pubGegevens.blogReacties
+    : [];
+  const cmsBlogReacties = cmsBlogRes?.reactiesPerBericht
+    ? Object.values(cmsBlogRes.reactiesPerBericht).flat()
+    : [];
+  for (const r of [...pubGegevensReacties, ...cmsBlogReacties]) {
+    if (r && r.status === 'goedgekeurd' && r.id && !reactieOpId.has(r.id)) {
+      reactieOpId.set(r.id, r);
+    }
+  }
+  const alleBlogReacties: BlogReactie[] = [...reactieOpId.values()];
   const dynamischeRoutes = bouwDynamischeRoutes(pubGegevens.cmsCollecties, pubGegevens.cmsItems, extra.collectieRoutes);
+
+  if (isStatistiekBeacon) {
+    const bodyObj = (invoer.body && typeof invoer.body === 'object' && !Array.isArray(invoer.body) ? invoer.body : {}) as Record<string, unknown>;
+    const beaconPad = normaliseerRedirectPad(String(bodyObj.pad || '/')) || '/';
+    const priv = extra.instellingen.privacyInstellingen;
+    const hdr = invoer.headers || {};
+    const dnt = String(hdr.dnt || hdr.DNT || '');
+    if (priv.analyticsAan && !(priv.dntRespecteren && dnt === '1') && vitrineOpslag.registreerBezoek) {
+      const ua = String(hdr['user-agent'] || hdr['User-Agent'] || '');
+      const ref = String(bodyObj.referrer || hdr.referer || hdr.Referer || '');
+      const dagIso = new Date().toISOString().slice(0, 10);
+      await vitrineOpslag.registreerBezoek({
+        siteId: doc.site.id,
+        pad: beaconPad,
+        apparaat: herkenApparaatUitUserAgent(ua),
+        verwijzerDomein: normaliseerVerwijzerDomein(ref, host),
+        sessieDagHash: hashBezoekerSessieDag({
+          siteId: doc.site.id,
+          dagIso,
+          bezoekZaad: invoer.bezoekZaad || 'anoniem',
+          userAgent: ua,
+        }),
+        dagIso,
+      }).catch(() => undefined);
+    }
+    return {
+      status: 202,
+      headers: { ...basisKoppen, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+      body: JSON.stringify({ ok: true }),
+    };
+  }
 
   // 2) Миттєвий пошук (/api/vitrine/zoek)
   if (normPad === '/api/vitrine/zoek') {
@@ -1394,6 +1454,7 @@ export async function behandelVitrineVerzoek(
     formulieren: pubGegevens.formulieren,
     aanbodItems: pubAanbod?.items ?? [],
     blogBerichten: pubBlog,
+    blogReacties: alleBlogReacties,
     dynamischeRoutes,
     aangepasteCode: extra.instellingen.aangepasteCode,
     aangepasteRobotsTxt: extra.instellingen.robotsTxt,
@@ -1405,6 +1466,14 @@ export async function behandelVitrineVerzoek(
       status: 200,
       headers: { ...basisKoppen, 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=120' },
       body: methode === 'HEAD' ? '' : (uitvoer.bestanden['assets/site.css'] || ''),
+    };
+  }
+
+  if (normPad === '/assets/site.js' && uitvoer.bestanden['assets/site.js']) {
+    return {
+      status: 200,
+      headers: { ...basisKoppen, 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=120' },
+      body: methode === 'HEAD' ? '' : uitvoer.bestanden['assets/site.js'],
     };
   }
 
@@ -1569,7 +1638,8 @@ export async function behandelVitrineVerzoek(
     const post = postSlug ? pubBlog.find((b) => b.slug === postSlug) : undefined;
     if (post) {
       await noteerBezoek();
-      const html = renderBlogArtikelPaginaHtml({ doc, post, basisPad, basisUrl });
+      const postReacties = alleBlogReacties.filter((r) => Boolean(post.id && r.berichtId === post.id));
+      const html = renderBlogArtikelPaginaHtml({ doc, post, reacties: postReacties, basisPad, basisUrl });
       return {
         status: 200,
         headers: { ...basisKoppen, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' },

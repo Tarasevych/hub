@@ -68,6 +68,25 @@ export function normaliseerBlogSlug(invoer: string, fallback = 'bericht'): strin
 export type BlogBerichtStatus = 'concept' | 'gepubliceerd';
 export type BlogReactieStatus = 'in_afwachting' | 'goedgekeurd' | 'spam';
 
+export const BLOG_CATEGORIE_LABELS: Readonly<Record<string, { uk: string; nl: string }>> = {
+  algemeen: { uk: 'Загальне', nl: 'Algemeen' },
+  gids: { uk: 'Посібник', nl: 'Gids' },
+  nieuws: { uk: 'Новини', nl: 'Nieuws' },
+  case: { uk: 'Кейс', nl: 'Case' },
+  tips: { uk: 'Поради', nl: 'Tips' },
+  betaling: { uk: 'Оплата', nl: 'Betaling' },
+  levering: { uk: 'Доставка', nl: 'Levering' },
+  support: { uk: 'Підтримка', nl: 'Support' },
+};
+
+/** Локалізує стандартні ключі категорій блогу (`algemeen`, `gids`, `nieuws`, `case`, `tips`) двома мовами. */
+export function vertaalBlogCategorie(categorie: unknown, taal: BouwerTaal = 'uk'): string {
+  const schoon = String(categorie ?? '').trim();
+  if (!schoon) return '';
+  const hit = BLOG_CATEGORIE_LABELS[schoon.toLowerCase()];
+  return hit ? hit[taal] : schoon;
+}
+
 export interface BlogBericht {
   id: string;
   siteId: string;
@@ -454,9 +473,10 @@ export function renderBlogOverzichtHtml(
       const tagsHtml = b.tags.length
         ? `<div class="sb-blog-tags">${b.tags.map((t) => `<span class="sb-blog-tag">${escHtml(t)}</span>`).join('')}</div>`
         : '';
+  const catLabel = vertaalBlogCategorie(b.categorie, taal);
       return `<article class="sb-blog-kaart" data-bericht-id="${escHtml(b.id)}">
   ${img ? `<a href="${escHtml(href)}"><img class="sb-blog-omslag" src="${escHtml(img)}" alt="${escHtml(b.titel)}" loading="lazy" /></a>` : ''}
-  <div class="sb-blog-meta">${b.categorie ? `<span class="sb-blog-cat">${escHtml(b.categorie)}</span>` : ''}<time datetime="${escHtml(datum)}">${escHtml(datum)}</time><span>${b.leestijdMin} ${uk ? 'хв читання' : 'min leestijd'}</span></div>
+  <div class="sb-blog-meta">${catLabel ? `<span class="sb-blog-cat">${escHtml(catLabel)}</span>` : ''}<time datetime="${escHtml(datum)}">${escHtml(datum)}</time><span>${b.leestijdMin} ${uk ? 'хв читання' : 'min leestijd'}</span></div>
   <h2><a href="${escHtml(href)}">${escHtml(b.titel)}</a></h2>
   <p>${escHtml(b.samenvatting)}</p>
   ${tagsHtml}
@@ -518,7 +538,7 @@ export function renderBlogBerichtHtml(
   ${jsonLdScript}
   <nav class="sb-blog-broodkruimels" aria-label="${escHtml(uk ? 'Навігація блогу' : 'Blognavigatie')}"><a href="${escHtml(terugHref)}">← ${escHtml(uk ? 'Усі публікації' : 'Alle artikelen')}</a></nav>
   <header class="sb-blog-artikel-kop">
-    ${bericht.categorie ? `<span class="sb-blog-cat">${escHtml(bericht.categorie)}</span>` : ''}
+    ${bericht.categorie ? `<span class="sb-blog-cat">${escHtml(vertaalBlogCategorie(bericht.categorie, taal))}</span>` : ''}
     <h1>${escHtml(bericht.titel)}</h1>
     <div class="sb-blog-meta">
       ${bericht.auteurNaam ? `<span>${escHtml(bericht.auteurNaam)}</span>` : ''}

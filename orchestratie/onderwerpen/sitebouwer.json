@@ -134,6 +134,15 @@
       "datum": "2026-12-14",
       "uk": "Спроєктовано й реалізовано платформу SiteBouwer vNext та HostEditorShell vNext (міграція 0384, прапорець sitebouwer-vnext-v1, 0 € без тарифних лімітів): 3 брейкпоінти (1280/768/390 на 1cqw з авто-стеком < 2 мс), система Бренд із WCAG-автовиправленням, ізольоване полотно з оверлеєм, лінійками, напрямними, Shift+Click / Marquee-мульти-виділенням та безфреймовим Inline RTE, 16 категорій елементів (45+ масок, 18 векторів, 22+ анімації, Slideshow/Tabs/Repeater/Пошук/OSM), 15 категорій розділів, виправлення HostDomApplicator, безлімітні CMS/Блог/Форми v4, DAG-автоматизації (анти-SSRF) та Aria-ШІ (Ollama/офлайн/BYOK), Фотостудія + Image-Proxy, SEO/GEO/llms.txt/WebMCP, приватна аналітика та паритет Self-Hosted 1:1 з .sitebouwer-bundel.zip.",
       "nl": "Platform SiteBouwer vNext en HostEditorShell vNext ontworpen en gerealiseerd (migratie 0384, vlag sitebouwer-vnext-v1, 0 € zonder betaalmuur): 3 breekpunten (1280/768/390 via 1cqw met auto-stapelaar < 2 ms), Huisstijl-systeem met WCAG-herstel, geïsoleerd canvas met overlay, linialen, hulplijnen, Shift+Click / Marquee-selectie en inline RTE zonder iframe, 16 elementcategorieën (45+ maskers, 18 vectoren, 22+ animaties, Slideshow/Tabs/Repeater/Zoekbalk/OSM), 15 sectiecategorieën, HostDomApplicator-herstel voor samengestelde koppen, onbeperkt CMS/Blog/Formulieren v4, DAG-automatiseringen en Aria-AI, Fotostudio + lokale Image-Proxy, SEO/GEO/llms.txt/WebMCP, privé-analyse en 1:1 Self-Hosted-pariteit met .sitebouwer-bundel.zip."
+    },
+    {
+      "taakId": "SITEBOUWER-010",
+      "tak": "fix/sitebouwer-010-unified-20261214-211200",
+      "agent": "antigravity",
+      "model": "Orchestrator (Carbon)",
+      "datum": "2026-12-14",
+      "uk": "Кумулятивний випуск поверх живої бази 20261214-184128 (790bc302) і MELDGROEP-001 (fb613037): усунуто причини відмови VOORCONTROLE (перенесено шаблони для власного хостингу в zelf-hosten/.env.example та zelf-hosten/Caddyfile.zelf-hosten без змін deploy/, прибрано дубль 0384), додано підтримку loopback-адрес у вітрині власних доменів, вирівняно розміри зображень і fallback через /api/vitrine/media/:id/v1/fill/... за mediaId, розведено оверлеї полотна й додано мобільний режим (<820 px), локалізовано категорії блогу й бейджі CMS, забезпечено рендер схвалених коментарів і маршрути /assets/site.js та POST /api/vitrine/statistieken/gebeurtenis з 0 помилок TypeScript.",
+      "nl": "Cumulatieve uitgave bovenop live basis 20261214-184128 (790bc302) en MELDGROEP-001 (fb613037): alle oorzaken van VOORCONTROLE-afwijzing opgelost (self-hosted sjablonen verplaatst naar zelf-hosten/.env.example en zelf-hosten/Caddyfile.zelf-hosten zonder wijzigingen in deploy/, dubbele 0384 verwijderd), loopback-domeinondersteuning in vitrine toegevoegd, afbeeldingsgroottes en mediaId-proxy-fallback hersteld, overlappende canvas-overlays gescheiden met mobiele lade (<820 px), blogcategorieën en CMS-badges gelokaliseerd, goedgekeurde reacties en routes /assets/site.js plus POST /api/vitrine/statistieken/gebeurtenis toegevoegd met 0 TypeScript-fouten."
     }
   ],
   "mogelijkheden": [

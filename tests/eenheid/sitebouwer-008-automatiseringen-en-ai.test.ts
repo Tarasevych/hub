@@ -311,7 +311,7 @@ export async function main(): Promise<number> {
       meldingSturenFn: async (x) => { uitgevoerdeActies.push(`meld:${x.titel}`); return { ok: true }; },
       werkbladBlokBijwerkenFn: async (x) => {
         const wbRes = await werkWerkbladBlokViaAutomatiseringBij({ lade: x.lade, blokId: x.blokId, titel: x.titel });
-        if (!wbRes.ok) throw new Error(wbRes.code);
+        if (wbRes.ok === false || !('blok' in wbRes)) throw new Error('code' in wbRes ? wbRes.code : 'WERKBLAD_FOUT');
         uitgevoerdeActies.push(`werkblad:${wbRes.blok.wortel.id}`);
         return { blokId: wbRes.blok.wortel.id };
       },
@@ -610,7 +610,7 @@ export async function main(): Promise<number> {
       event: { headers: {}, rawPath: '/api/vitrine/webhook/%E0%A4%A/abc', requestContext: { http: { method: 'POST', sourceIp: '203.0.113.9' } } },
       body: {},
     } as never,
-    { opslag, vlagPubliekAan: async () => true, rateLimitFn: async () => ({ ok: true, remaining: 5, retryAfter: 0 }) },
+    { opslag, vlagPubliekAan: async () => true, rateLimitFn: async () => ({ ok: true, hits: 1, limit: 100, remaining: 5, retryAfter: 0 }) },
   );
   check(
     'вихідні вебхуки генерують криптосекрет замість siteId, чернетковий сайт блокується, а битий %ZZ URL повертає 400/401 замість 500',

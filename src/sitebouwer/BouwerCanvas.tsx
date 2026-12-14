@@ -917,11 +917,14 @@ export default function BouwerCanvas({
         left: `${s.x ?? 24}px`,
         top: `${s.y ?? 24}px`,
         width: s.w ? `${s.w}px` : undefined,
+        maxWidth: '100%',
+        ...(s.hoogte ? { height: s.hoogte } : s.h !== undefined ? { height: `${Math.max(20, Math.min(2000, Math.round(s.h)))}px` } : el.soort === 'afbeelding' && s.w !== undefined && s.minHoogte !== undefined ? { height: `${Math.max(20, Math.min(2000, Math.round(s.minHoogte)))}px` } : {}),
         zIndex: s.z ?? 1,
       } : {
         position: s.vastgezet ? 'sticky' : 'relative',
         ...(s.vastgezet === 'onder' ? { bottom: 0 } : s.vastgezet ? { top: 0 } : {}),
-        ...(s.w ? { width: `${s.w}px` } : {}),
+        ...(s.w !== undefined ? { width: `${Math.max(24, Math.min(1280, Math.round(s.w)))}px`, maxWidth: '100%' } : {}),
+        ...(s.hoogte ? { height: s.hoogte } : s.h !== undefined ? { height: `${Math.max(20, Math.min(2000, Math.round(s.h)))}px` } : el.soort === 'afbeelding' && s.w !== undefined && s.minHoogte !== undefined ? { height: `${Math.max(20, Math.min(2000, Math.round(s.minHoogte)))}px` } : {}),
         ...(s.z !== undefined ? { zIndex: s.z } : {}),
       }),
     };

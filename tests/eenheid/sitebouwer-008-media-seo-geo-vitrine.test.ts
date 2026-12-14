@@ -96,12 +96,16 @@ function maakRouteDeps(opties: { vlag?: boolean; userId?: string } = {}) {
     vlagAan: async () => vlag,
     ladeFn: async (uid: string, body: unknown) => {
       const b = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
-      return { userId: uid, ruimte: typeof b.tabContext === 'string' && b.tabContext ? b.tabContext : 'prive' };
+      return {
+        userId: uid,
+        ruimte: (b.tabContext === 'technisch' ? 'technisch' : 'prive') as 'prive' | 'technisch',
+      };
     },
     auditFn: async (entry: { action: string; details?: Record<string, unknown> }) => {
       audits.push({ action: entry.action, details: entry.details });
+      return { id: `aud-${audits.length}`, seq: audits.length, hash: '0'.repeat(64) };
     },
-    rateLimitFn: async () => ({ ok: true as const, remaining: 99, resetAt: Date.now() + 60_000 }),
+    rateLimitFn: async () => ({ ok: true, hits: 1, limit: 100, retryAfter: 0 }),
   };
 }
 
@@ -212,8 +216,8 @@ test('SVG_MASKER_VORMEN містить рівно 45 унікальних век
 test('Медіатека підтримує 55+ легких файлів без старого блокування 50 файлів, папки, теги, фокус і кошик', async () => {
   assert.ok(MAX_MEDIA_PER_SITE_AANTAL >= 500);
   const opslag = geheugenSiteBouwerMediaOpslag();
-  const lade = { userId: 'u-media-1', ruimte: 'werk' };
-  const anderLade = { userId: 'u-media-2', ruimte: 'werk' };
+  const lade = { userId: 'u-media-1', ruimte: 'prive' as const };
+  const anderLade = { userId: 'u-media-2', ruimte: 'prive' as const };
   const siteId = 'site-media-008';
 
   const uploadedIds: string[] = [];
@@ -289,7 +293,7 @@ test('Медіатека підтримує 55+ легких файлів без
 
 test('Локальний Image-Proxy віддає 200, ETag, 304, Cache-Control, LQIP, дисковий кеш і 400 при виході за межі', async () => {
   const opslag = geheugenSiteBouwerMediaOpslag();
-  const lade = { userId: 'u-proxy', ruimte: 'werk' };
+  const lade = { userId: 'u-proxy', ruimte: 'prive' as const };
   const toegevoegd = await opslag.voegMediaToe(lade, {
     siteId: 'site-proxy',
     bestandsnaam: 'cover.webp',
@@ -494,7 +498,7 @@ test('Компілятор підтримує всі 26 видів елемен�
     titel: 'Студія Кераміки та Дизайну «Світанок»',
     slug: 'svitanok-studio',
     taal: 'uk',
-    sjabloonId: 'bedrijf',
+    sjabloonId: 'zakelijk',
   });
   docBasis.site.beschrijving = 'Авторська кераміка, онлайн-бронювання майстер-класів та блог про ремесло.';
 
@@ -552,14 +556,18 @@ test('Компілятор підтримує всі 26 видів елемен�
           {
             id: 'sec-alle-26',
             naam: 'Усі 26 елементів',
-            volgorde: 0,
+            semantiek: 'section',
+            indeling: 'kolom',
+            maxBreedtePx: 1200,
+            paddingX: 24,
+            gapPx: 16,
             achtergrond: '#ffffff',
             achtergrondVideo: {
               src: 'https://example.com/bg.mp4',
               alt: 'Фон студії',
               toonPauzeKnop: true,
             },
-            hoogtePx: 640,
+            minHoogtePx: 640,
             paddingY: 40,
             kinderen: alleElementen,
           },
@@ -694,11 +702,11 @@ test('Вітрина обслуговує sitemap_index, robots, llms.txt, WebMC
     },
   ];
 
-  const lade = { userId: 'u-vitrine-8', ruimte: 'prive' };
+  const lade = { userId: 'u-vitrine-8', ruimte: 'prive' as const };
   const gemaakt = await siteOpslag.maakSite(lade, {
     titel: 'Керамічна майстерня Олени',
     slug: 'olena-keramika',
-    sjabloonId: 'bedrijf',
+    sjabloonId: 'zakelijk',
     taal: 'uk',
   });
   const siteId = gemaakt.site.id;
@@ -799,18 +807,43 @@ test('Вітрина обслуговує sitemap_index, robots, llms.txt, WebMC
   assert.equal(redir.status, 301);
   assert.equal(redir.headers.Location, '/blog/yak-obraty-glinu');
 
-  // Прямий пост блогу з cmsOpslag.bewaarBlogBericht також відкривається за /bericht/:slug без 404
-  await cmsOpslag.bewaarBlogBericht(lade, {
+  // Прямий пост блогу з cmsOpslag.bewaarBlogBericht також відкривається за /bericht/:slug без 404,
+  // показує локалізовану категорію ('Загальне' замість 'algemeen') і схвалені коментарі
+  const cmsPost = await cmsOpslag.bewaarBlogBericht(lade, {
     siteId,
     slug: 'pryamyy-cms-post',
     titel: 'Прямий пост із CMS',
     samenvatting: 'Короткий опис',
     inhoudHtml: '<p>Текст поста</p>',
+    categorie: 'algemeen',
     status: 'gepubliceerd',
   });
+  await cmsOpslag.voegBlogReactieToe({
+    siteId,
+    berichtId: cmsPost.id,
+    auteurNaam: 'Тарас Читач',
+    auteurEmail: 'taras.reader@example.com',
+    inhoud: 'Схвалений коментар для вітрини!',
+    directGoedgekeurd: true,
+  });
+  await cmsOpslag.voegBlogReactieToe({
+    siteId,
+    berichtId: cmsPost.id,
+    auteurNaam: 'Спам Бот',
+    auteurEmail: 'spam.bot@example.com',
+    inhoud: 'Несхвалений коментар не має показуватися',
+  });
+  const blogNaCms = await behandelVitrineVerzoek({ host, pad: '/blog' }, deps);
+  assert.equal(blogNaCms.status, 200);
+  assert.ok(blogNaCms.body.includes('Загальне'));
+  assert.ok(!blogNaCms.body.includes('>algemeen<'));
+
   const cmsPostRes = await behandelVitrineVerzoek({ host, pad: '/bericht/pryamyy-cms-post' }, deps);
   assert.equal(cmsPostRes.status, 200);
   assert.ok(cmsPostRes.body.includes('Прямий пост із CMS'));
+  assert.ok(cmsPostRes.body.includes('Загальне'));
+  assert.ok(cmsPostRes.body.includes('Схвалений коментар для вітрини!'));
+  assert.ok(!cmsPostRes.body.includes('Несхвалений коментар не має показуватися'));
 
   // Миттєвий пошук
   const zoekRes = await behandelVitrineVerzoek({ host, pad: '/api/vitrine/zoek?q=глину' }, deps);
@@ -845,6 +878,25 @@ test('Вітрина обслуговує sitemap_index, robots, llms.txt, WebMC
   assert.ok(statJson.totaalWeergaven >= 1);
   assert.ok(statJson.rijen.some((r) => r.verwijzerDomein === 'google.com' && r.apparaat === 'telefoon'));
 
+  // Beacon POST /api/vitrine/statistieken/gebeurtenis фіксує подію (202) і збільшує лічильник переглядів
+  const weergavenVoorBeacon = statJson.totaalWeergaven;
+  const beaconRes = await behandelVitrineVerzoek(
+    {
+      host,
+      methode: 'POST',
+      pad: '/api/vitrine/statistieken/gebeurtenis',
+      headers: { referer: 'https://news.ycombinator.com/item?id=1', 'user-agent': 'Mozilla/5.0 (Windows NT 10.0)' },
+      body: { pad: '/bericht/pryamyy-cms-post', soort: 'paginaweergave' },
+      bezoekZaad: 'anon-beacon-2',
+    },
+    deps,
+  );
+  assert.equal(beaconRes.status, 202);
+  const statNaBeacon = await vitrineOpslag.lijstBezoekStatistiek!(lade, siteId, 30);
+  const totaalNaBeacon = statNaBeacon.reduce((acc, r) => acc + r.weergaven, 0);
+  assert.ok(totaalNaBeacon > weergavenVoorBeacon);
+  assert.ok(statNaBeacon.some((r) => r.pad === '/bericht/pryamyy-cms-post' && r.verwijzerDomein === 'news.ycombinator.com'));
+
   // DSAR експорт і видалення + аудит
   const dsarExp = await ownerRoutes['POST /api/owner/sitebouwer/vitrine/privacy/dsar'][0]({
     event: {},
@@ -864,7 +916,7 @@ test('Вітрина обслуговує sitemap_index, robots, llms.txt, WebMC
 });
 
 test('Оцінювач готовності SEO, приватна аналітика та інструменти AI/SKILL.md працюють коректно', () => {
-  const doc = bouwStartSiteDocument({ titel: 'Тестова майстерня дизайну та архітектури', slug: 'arch-test', taal: 'uk', sjabloonId: 'bedrijf' });
+  const doc = bouwStartSiteDocument({ titel: 'Тестова майстерня дизайну та архітектури', slug: 'arch-test', taal: 'uk', sjabloonId: 'zakelijk' });
   const score = berekenSeoGereedheidScore(doc, doc.paginas[0], 'uk');
   assert.ok(score.scorePct >= 0 && score.scorePct <= 100);
   assert.equal(score.punten.length, 8);

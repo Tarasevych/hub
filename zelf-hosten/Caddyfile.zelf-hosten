@@ -1,0 +1,30 @@
+# Caddy v2 зворотний проксі для автономного розгортання Mijn Ruimte + SiteBouwer vNext (Self-Hosted 1:1)
+# Caddy v2 reverse proxy voor Self-Hosted 1:1 (zonder domeinvergrendeling)
+{
+	on_demand_tls {
+		ask http://127.0.0.1:{$PORT:8080}/api/_intern/tls-toestaan
+	}
+}
+
+# Основний домен порталу та піддомени сервісів (hub, id, mail, mcp тощо)
+{$PUBLIC_DOMAIN:voorbeeld.lokaal}, *.{$PUBLIC_DOMAIN:voorbeeld.lokaal} {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:{$PORT:8080} {
+		flush_interval -1
+		header_up Host {host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+}
+
+# Власні домени клієнтських вітрин (випуск TLS лише після схвалення /api/_intern/tls-toestaan)
+https:// {
+	tls {
+		on_demand
+	}
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:{$PORT:8080} {
+		flush_interval -1
+		header_up Host {host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+}

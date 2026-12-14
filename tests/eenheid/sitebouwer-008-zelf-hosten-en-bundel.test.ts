@@ -251,11 +251,18 @@ export async function main(): Promise<number> {
   ];
   formulier.voorbeeldModus = true;
 
-  const automatisering = maakAutomatiseringVanSjabloon(
+  const autSjabloon = maakAutomatiseringVanSjabloon(
     AUTOMATISERING_SJABLONEN[0].id,
     docV2.site.id,
     'uk',
   );
+  if (!autSjabloon) throw new Error('AUTOMATISERING_SJABLOON_ONTBREEKT');
+  const automatisering = {
+    id: 'aut-zelf-hosten-1',
+    versie: 1,
+    uitvoeringenTeller: 0,
+    ...autSjabloon,
+  };
 
   const redirects: RedirectRegel[] = [
     {
@@ -629,24 +636,26 @@ export async function main(): Promise<number> {
   // -------------------------------------------------------------------------
   const composePad = join(WORTEL, 'zelf-hosten', 'docker-compose.zelf-hosten.yml');
   const servicePad = join(WORTEL, 'zelf-hosten', 'mijn-ruimte-zelf.service');
-  const envPad = join(WORTEL, 'zelf-hosten', '.env.voorbeeld');
+  const envPad = join(WORTEL, 'zelf-hosten', '.env.example');
+  const caddyPad = join(WORTEL, 'zelf-hosten', 'Caddyfile.zelf-hosten');
   const docUkPad = join(WORTEL, 'docs', 'sitebouwer-vnext', 'ZELF-HOSTEN-1-OP-1.uk.md');
   const docNlPad = join(WORTEL, 'docs', 'sitebouwer-vnext', 'ZELF-HOSTEN-1-OP-1.nl.md');
 
-  const alleZelfHostenBestanden = [composePad, servicePad, envPad, docUkPad, docNlPad];
+  const alleZelfHostenBestanden = [composePad, servicePad, envPad, caddyPad, docUkPad, docNlPad];
   const alleBestaan = alleZelfHostenBestanden.every((p) => existsSync(p));
 
   const composeTxt = alleBestaan ? readFileSync(composePad, 'utf8') : '';
   const serviceTxt = alleBestaan ? readFileSync(servicePad, 'utf8') : '';
   const envTxt = alleBestaan ? readFileSync(envPad, 'utf8') : '';
+  const caddyTxt = alleBestaan ? readFileSync(caddyPad, 'utf8') : '';
   const docUkTxt = alleBestaan ? readFileSync(docUkPad, 'utf8') : '';
   const docNlTxt = alleBestaan ? readFileSync(docNlPad, 'utf8') : '';
 
-  const geenHardcodedDomein = [composeTxt, serviceTxt, envTxt, docUkTxt, docNlTxt]
+  const geenHardcodedDomein = [composeTxt, serviceTxt, envTxt, caddyTxt, docUkTxt, docNlTxt]
     .every((t) => !/tarasevych\.com/i.test(t));
 
   check(
-    'SB-VNEXT-69 усі 5 файлів Self-Hosted 1:1 існують, узгоджені з PostgreSQL 18 / Node 24 / systemd і без tarasevych.com',
+    'SB-VNEXT-69 усі 6 файлів Self-Hosted 1:1 існують, узгоджені з PostgreSQL 18 / Node 24 / systemd / Caddy і без tarasevych.com',
     alleBestaan
       && geenHardcodedDomein
       && /image:\s*postgres:18/.test(composeTxt)
@@ -670,6 +679,8 @@ export async function main(): Promise<number> {
       && envTxt.includes('OLLAMA_URL=http://127.0.0.1:11434')
       && envTxt.includes('SITEBOUWER_VNEXT_ACTIEF=1')
       && !/(sk-ant-|sk-proj-|AIza[0-9A-Za-z_-]{20,}|ghp_[0-9A-Za-z]{20,})/.test(envTxt)
+      && caddyTxt.includes('/api/_intern/tls-toestaan')
+      && caddyTxt.includes('{$PUBLIC_DOMAIN:voorbeeld.lokaal}')
       && docUkTxt.includes(SITEBOUWER_BUNDEL_EXTENSIE)
       && docUkTxt.includes('voorbeeld.lokaal')
       && docNlTxt.includes(SITEBOUWER_BUNDEL_EXTENSIE)
@@ -685,7 +696,8 @@ export async function main(): Promise<number> {
     'src/sitebouwer/BouwerMeertaligEnImportPaneel.tsx',
     'zelf-hosten/docker-compose.zelf-hosten.yml',
     'zelf-hosten/mijn-ruimte-zelf.service',
-    'zelf-hosten/.env.voorbeeld',
+    'zelf-hosten/.env.example',
+    'zelf-hosten/Caddyfile.zelf-hosten',
     'docs/sitebouwer-vnext/ZELF-HOSTEN-1-OP-1.uk.md',
     'docs/sitebouwer-vnext/ZELF-HOSTEN-1-OP-1.nl.md',
     'tests/eenheid/sitebouwer-008-zelf-hosten-en-bundel.test.ts',

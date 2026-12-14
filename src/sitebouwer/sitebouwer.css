@@ -633,7 +633,7 @@
 .sb-doek-scroll {
   flex: 1;
   overflow: auto;
-  padding: 24px 68px 80px;
+  padding: 36px 76px 80px;
   display: flex;
   justify-content: center;
   align-items: flex-start;
@@ -685,9 +685,9 @@
 
 .sb-sec-badge {
   position: absolute;
-  top: 6px;
-  left: 8px;
-  z-index: 15;
+  top: -24px;
+  left: 0;
+  z-index: 20;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -710,9 +710,9 @@
 
 .sb-sec-rail {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 15;
+  top: -28px;
+  right: 0;
+  z-index: 20;
   display: inline-flex;
   gap: 4px;
   padding: 3px;
@@ -736,10 +736,10 @@
 
 .sb-tussen-toevoegen {
   position: absolute;
-  left: 50%;
-  bottom: -12px;
+  left: calc(50% + 92px);
+  bottom: -14px;
   transform: translateX(-50%);
-  z-index: 14;
+  z-index: 20;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -2414,7 +2414,7 @@
 
 .sb-sectie-hoogte-greep {
   position: absolute;
-  left: 50%;
+  left: calc(50% - 82px);
   bottom: -9px;
   transform: translateX(-50%);
   padding: 2px 14px;
