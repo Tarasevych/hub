@@ -1,0 +1,78 @@
+# /etc/systemd/system/mijn-ruimte.service — Self-hosted systemd-unit voor Mijn Ruimte + SiteBouwer vNext
+# Compatibel met Ubuntu 24.04 LTS / 26.04 LTS (systemd 255–259+, Node.js 24/26, PostgreSQL 16/18).
+# Geheimen en omgevingsvariabelen staan in /etc/mijn-ruimte/geheimen.env (0600 root:root).
+
+[Unit]
+Description=Mijn Ruimte + SiteBouwer vNext (Self-Hosted HTTP Server)
+Documentation=file:///srv/mijn-ruimte/current/deploy/selfhosted/README.md
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=mijnruimte
+Group=mijnruimte
+EnvironmentFile=/etc/mijn-ruimte/geheimen.env
+EnvironmentFile=-/etc/mijn-ruimte/siem.env
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=4179
+Environment=DIST_DIR=/srv/mijn-ruimte/current/dist
+Environment=MIGRATIONS_DIR=/srv/mijn-ruimte/current/migrations
+Environment=UPLOADS_DIR=/srv/data/uploads
+Environment=SITEBOUWER_MEDIA_DIR=/srv/data/sitebouwer-media
+Environment=SITEBOUWER_MEDIA_CACHE_DIR=/srv/data/sitebouwer-media-cache
+WorkingDirectory=/srv/mijn-ruimte/current
+ExecStart=/usr/bin/node /srv/mijn-ruimte/current/dist-server/start.mjs
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+LimitNOFILE=65536
+UMask=0027
+
+MemoryAccounting=yes
+MemoryHigh=60%
+MemoryMax=75%
+
+# --- Hardening (Ubuntu 24.04 / 26.04 LTS) ---
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/data/uploads
+ReadWritePaths=-/srv/data/sitebouwer-media
+ReadWritePaths=-/srv/data/sitebouwer-media-cache
+ReadWritePaths=-/srv/mijn-ruimte/goedkeur-inbox
+ReadWritePaths=-/srv/mijn-ruimte/proef-inbox
+ReadWritePaths=-/srv/mijn-ruimte/ssh-ca-inbox
+ReadWritePaths=-/srv/mijn-ruimte/besluit-inbox
+ReadWritePaths=-/srv/mijn-ruimte/pakketten
+ReadWritePaths=-/srv/mijn-ruimte/merk-eigen
+ReadWritePaths=-/srv/mijn-ruimte/orch-inbox
+ReadWritePaths=-/srv/mijn-ruimte/orch-repo
+ReadWritePaths=-/var/log/mijn-ruimte
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+# Verplicht op Ubuntu 24/26 (systemd 259 + GNU tar 1.35): seccomp met RestrictSUIDSGID=yes blokkeert openat2() met -ENOSYS.
+RestrictSUIDSGID=no
+LockPersonality=yes
+RemoveIPC=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+MemoryDenyWriteExecute=no
+
+[Install]
+WantedBy=multi-user.target

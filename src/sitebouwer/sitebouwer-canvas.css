@@ -1,0 +1,762 @@
+/* SITEBOUWER-009 — стилі ізольованого полотна, лінійок, гідів, ласо, RTE, меню, «Бренду» та адаптивної оболонки <820px. */
+/* Суворо без перевизначень пріоритету, без масштабування сторінки та без фіксованого позиціювання. */
+
+.sb-doek-kader {
+  container-type: inline-size;
+  --sb-ref-width: 1280;
+  --scaling-factor: 1cqw;
+  overflow-x: clip;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.sb-doek-kader.is-tablet {
+  --sb-ref-width: 768;
+}
+
+.sb-doek-kader.is-telefoon {
+  --sb-ref-width: 390;
+}
+
+@media (max-width: 1024px) {
+  .sb-doek-kader {
+    --sb-ref-width: 768;
+  }
+}
+
+@media (max-width: 560px) {
+  .sb-doek-kader {
+    --sb-ref-width: 390;
+  }
+}
+
+.sb-doek-kader *,
+.sb-sectie-inner,
+.sb-el {
+  overflow-wrap: break-word;
+  word-break: normal;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sb-sectie.is-vastgepind {
+  position: sticky;
+  top: 0;
+  z-index: 22;
+}
+
+.sb-el.is-vastgepind {
+  position: sticky;
+  top: 12px;
+  z-index: 18;
+}
+
+.sb-el.is-multi-geselecteerd {
+  outline: 2px solid #0ea5e9;
+  outline-offset: 2px;
+}
+
+/* Батьківські хлібні крихти над вибраним елементом */
+.sb-breadcrumbs {
+  position: absolute;
+  top: -26px;
+  left: 0;
+  z-index: 24;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.sb-breadcrumbs button {
+  border: 0;
+  background: transparent;
+  color: #93c5fd;
+  padding: 0 2px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sb-breadcrumbs button:hover {
+  text-decoration: underline;
+}
+
+/* Ручка обертання та нижня ручка drag-and-push висоти секції */
+.sb-rotatie-greep {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 2px solid #2563eb;
+  background: #ffffff;
+  color: #1e40af;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  z-index: 19;
+}
+
+.sb-sectie-hoogte-greep {
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  transform: translateX(-50%);
+  width: 64px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.72);
+  border: 1px solid #ffffff;
+  cursor: ns-resize;
+  z-index: 16;
+}
+
+/* Ласо мульти-вибору */
+.sb-marquee-lasso {
+  position: absolute;
+  pointer-events: none;
+  border: 1.5px dashed #2563eb;
+  background: rgba(37, 99, 235, 0.12);
+  border-radius: 4px;
+  z-index: 35;
+}
+
+/* Режими накладеної сітки (Overlay Grids) */
+.sb-overlay-rooster {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+}
+
+.sb-overlay-rooster.is-blokken {
+  background-image:
+    linear-gradient(to right, rgba(37, 99, 235, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 99, 235, 0.12) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.sb-overlay-rooster.is-stippen {
+  background-image: radial-gradient(rgba(37, 99, 235, 0.28) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Лінійки та користувацькі напрямні (Custom Guides) */
+.sb-lineaal-boven {
+  position: absolute;
+  top: 0;
+  left: 20px;
+  right: 0;
+  height: 20px;
+  background: var(--panel, #f8fafc);
+  border-bottom: 1px solid var(--line, #cbd5e1);
+  z-index: 26;
+  cursor: row-resize;
+  display: flex;
+  overflow: hidden;
+  user-select: none;
+}
+
+.sb-lineaal-links {
+  position: absolute;
+  top: 20px;
+  left: 0;
+  bottom: 0;
+  width: 20px;
+  background: var(--panel, #f8fafc);
+  border-right: 1px solid var(--line, #cbd5e1);
+  z-index: 26;
+  cursor: col-resize;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  user-select: none;
+}
+
+.sb-lineaal-tik {
+  flex: 0 0 50px;
+  font-size: 9px;
+  color: var(--muted, #64748b);
+  border-left: 1px solid var(--line, #cbd5e1);
+  padding-left: 2px;
+  line-height: 18px;
+}
+
+.sb-lineaal-links .sb-lineaal-tik {
+  border-left: 0;
+  border-top: 1px solid var(--line, #cbd5e1);
+  padding-left: 1px;
+  padding-top: 2px;
+  writing-mode: vertical-rl;
+}
+
+.sb-gids-lijn {
+  position: absolute;
+  z-index: 24;
+}
+
+.sb-gids-lijn.is-x {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #0ea5e9;
+  cursor: ew-resize;
+}
+
+.sb-gids-lijn.is-y {
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: #0ea5e9;
+  cursor: ns-resize;
+}
+
+.sb-gids-lijn span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: #0ea5e9;
+  color: #ffffff;
+  font-size: 9px;
+  pointer-events: none;
+}
+
+/* Контекстне меню */
+.sb-ctx-menu.sb-snelmenu {
+  position: absolute;
+  z-index: 60;
+  min-width: 224px;
+  max-width: 280px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--line, #cbd5e1);
+  background: var(--panel, #ffffff);
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.22);
+  display: grid;
+  gap: 3px;
+}
+
+.sb-snelmenu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text, #0f172a);
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sb-snelmenu button:hover:not(:disabled) {
+  background: var(--accent-soft, rgba(15, 118, 110, 0.1));
+}
+
+.sb-snelmenu button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sb-snelmenu button.is-gevaar {
+  color: #dc2626;
+}
+
+.sb-snelmenu-scheiding {
+  height: 1px;
+  margin: 3px 4px;
+  background: var(--line, #cbd5e1);
+}
+
+.sb-snelmenu-uitlijn {
+  padding: 4px 6px;
+  display: grid;
+  gap: 4px;
+}
+
+.sb-snelmenu-kop {
+  font-size: 0.7rem;
+  color: var(--muted, #64748b);
+}
+
+.sb-snelmenu-knoppenrij {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+}
+
+.sb-snelmenu-knoppenrij button {
+  justify-content: center;
+  padding: 4px;
+  border: 1px solid var(--line, #cbd5e1);
+}
+
+/* Інлайн RTE редактор */
+.sb-rte-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.sb-rte-balk {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  margin-bottom: 8px;
+  z-index: 45;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 340px;
+  max-width: 620px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--line, #cbd5e1);
+  background: var(--panel, #ffffff);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.2);
+}
+
+.sb-rte-select,
+.sb-rte-maat input,
+.sb-rte-num input {
+  padding: 3px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--line, #cbd5e1);
+  background: var(--surface, #f8fafc);
+  color: var(--text, #0f172a);
+  font-size: 0.75rem;
+}
+
+.sb-rte-maat,
+.sb-rte-num,
+.sb-rte-groep,
+.sb-rte-kleur {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.72rem;
+}
+
+.sb-rte-maat input,
+.sb-rte-num input {
+  width: 48px;
+}
+
+.sb-rte-groep button,
+.sb-rte-mini,
+.sb-rte-ok,
+.sb-rte-annul {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--line, #cbd5e1);
+  background: var(--surface, #f8fafc);
+  color: var(--text, #0f172a);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.sb-rte-mini.is-actief {
+  border-color: var(--accent, #0f766e);
+  background: var(--accent-soft, rgba(15, 118, 110, 0.12));
+}
+
+.sb-rte-ok {
+  background: var(--accent, #0f766e);
+  color: #ffffff;
+  border-color: var(--accent, #0f766e);
+}
+
+.sb-rte-kleur input[type='color'] {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.sb-rte-link-pop {
+  position: absolute;
+  top: -36px;
+  right: 0;
+  z-index: 46;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 6px;
+  border: 1px solid var(--line, #cbd5e1);
+  background: var(--panel, #ffffff);
+}
+
+.sb-rte-oppervlak {
+  outline: none;
+  min-height: 28px;
+}
+
+/* Студія Бренду (BouwerMerkPaneel) */
+.sb-merk-paneel {
+  width: 330px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--line, #cbd5e1);
+  background: var(--panel, #ffffff);
+  display: flex;
+  flex-direction: column;
+  max-height: 78vh;
+  overflow: auto;
+}
+
+.sb-merk-kop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line, #cbd5e1);
+}
+
+.sb-merk-titel {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sb-merk-kits {
+  padding: 10px 12px 0;
+}
+
+.sb-merk-kits label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.78rem;
+}
+
+.sb-merk-kits select {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line, #cbd5e1);
+  background: var(--surface, #f8fafc);
+  color: var(--text, #0f172a);
+}
+
+.sb-merk-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line, #cbd5e1);
+}
+
+.sb-merk-tabs button {
+  padding: 6px 4px;
+  border-radius: 6px;
+  border: 1px solid var(--line, #cbd5e1);
+  background: var(--surface, #f8fafc);
+  color: var(--text, #0f172a);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sb-merk-tabs button.is-actief {
+  border-color: var(--accent, #0f766e);
+  background: var(--accent-soft, rgba(15, 118, 110, 0.12));
+}
+
+.sb-merk-inhoud {
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+}
+
+.sb-merk-sectie {
+  display: grid;
+  gap: 10px;
+}
+
+.sb-merk-sectie h4 {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--muted, #64748b);
+}
+
+.sb-merk-kleur-kaart {
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line, #cbd5e1);
+  display: grid;
+  gap: 8px;
+}
+
+.sb-merk-kleur-basis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.sb-merk-tinten-rij {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.sb-merk-tint-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 6px;
+  border: 1px solid var(--line, #cbd5e1);
+  font-size: 0.68rem;
+}
+
+.sb-merk-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(15, 23, 42, 0.2);
+  flex-shrink: 0;
+}
+
+.sb-merk-lock {
+  border: 0;
+  background: transparent;
+  padding: 2px;
+  color: var(--text, #0f172a);
+  cursor: pointer;
+}
+
+.sb-merk-accenten-rij {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.sb-merk-accent-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line, #cbd5e1);
+  font-size: 0.72rem;
+}
+
+.sb-merk-opgeslagen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sb-merk-opg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line, #cbd5e1);
+  font-size: 0.7rem;
+}
+
+.sb-merk-opg-chip button {
+  border: 0;
+  background: transparent;
+  color: var(--muted, #64748b);
+  cursor: pointer;
+  padding: 0;
+}
+
+.sb-merk-opg-nieuw {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sb-merk-wcag-lijst {
+  display: grid;
+  gap: 6px;
+}
+
+.sb-merk-wcag-rij {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line, #cbd5e1);
+  font-size: 0.76rem;
+}
+
+.sb-merk-wcag-rij.is-laag {
+  border-color: #dc2626;
+  background: rgba(220, 38, 38, 0.08);
+}
+
+.sb-merk-wcag-badges {
+  display: flex;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 0.7rem;
+}
+
+.sb-merk-wcag-badges .is-pass {
+  color: #15803d;
+  font-weight: 600;
+}
+
+.sb-merk-wcag-badges .is-fail {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.sb-merk-typo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sb-merk-typo-chips button {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line, #cbd5e1);
+  background: var(--surface, #f8fafc);
+  color: var(--text, #0f172a);
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.sb-merk-typo-chips button.is-actief {
+  border-color: var(--accent, #0f766e);
+  background: var(--accent-soft, rgba(15, 118, 110, 0.14));
+}
+
+.sb-merk-knop-preview {
+  display: flex;
+  justify-content: center;
+  padding: 14px;
+  border-radius: 8px;
+  border: 1px dashed var(--line, #cbd5e1);
+  background: var(--surface, #f8fafc);
+}
+
+.sb-merk-accordeons {
+  display: grid;
+  gap: 6px;
+}
+
+.sb-merk-acc {
+  border: 1px solid var(--line, #cbd5e1);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.sb-merk-acc-kop {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border: 0;
+  background: var(--surface, #f8fafc);
+  color: var(--text, #0f172a);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sb-merk-acc-body {
+  padding: 8px 10px;
+  display: grid;
+  gap: 8px;
+}
+
+/* Інспектор масок і 6-осьового вирівнювання */
+.sb-masker-rooster {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  max-height: 210px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--line, #cbd5e1);
+  border-radius: 8px;
+}
+
+.sb-masker-knop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px;
+  border-radius: 6px;
+  border: 1px solid var(--line, #cbd5e1);
+  background: var(--surface, #f8fafc);
+  color: var(--text, #0f172a);
+  font-size: 0.65rem;
+  cursor: pointer;
+}
+
+.sb-masker-knop.is-actief {
+  border-color: var(--accent, #0f766e);
+  background: var(--accent-soft, rgba(15, 118, 110, 0.14));
+}
+
+.sb-insp-grid4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.sb-insp-grid4 input {
+  width: 100%;
+}
+
+/* Адаптивна оболонка редактора < 820px (висувні шухляди з абсолютним позиціюванням без блокування) */
+@media (max-width: 820px) {
+  .sb-werkzone {
+    position: relative;
+  }
+
+  .sb-inspecteur,
+  .sb-merk-paneel,
+  .sb-studio-paneel-lade {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(320px, 88%);
+    max-width: 100%;
+    z-index: 42;
+    box-shadow: -8px 0 28px rgba(15, 23, 42, 0.2);
+  }
+
+  .sb-toevoegen-lade {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: min(300px, 86%);
+    max-height: 75%;
+    z-index: 42;
+  }
+
+  .sb-doek-scroll {
+    padding: 14px 12px 56px;
+  }
+}

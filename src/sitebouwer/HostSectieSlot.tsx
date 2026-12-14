@@ -1,6 +1,6 @@
-// SITEBOUWER-006 — рендерер вставлених розділів (секцій, кнопок, карток, форм, CMS, ШІ-віджетів) наживо на сторінках Mijn Ruimte.
+// SITEBOUWER-006 / SITEBOUWER-009 — рендерер вставлених розділів (секцій, кнопок, карток, форм, CMS, ШІ-віджетів) наживо на сторінках Mijn Ruimte.
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, GripVertical, Plus, Sparkles, Trash2 } from 'lucide-react';
 import WidgetZandbak from './WidgetZandbak';
 import { HOST_SLOT_LABELS, type HostInvoegSectie, type HostSlotPlaats } from '../../shared/sitebouwer-host-model';
 import {
@@ -28,6 +28,7 @@ export interface HostSectieSlotProps {
   onSelectElement: (sectieId: string, elementId: string) => void;
   onCommitElementTekst: (sectieId: string, elementId: string, tekst: string) => void;
   onVerplaatsSectie: (sectieId: string, dir: -1 | 1) => void;
+  onHerordenSectie?: (bronSectieId: string, doelSectieId: string) => void;
   onVerwijderSectie: (sectieId: string) => void;
   onVerwijderElement: (sectieId: string, elementId: string) => void;
   onOpenToevoegenInSlot: (plaats: HostSlotPlaats, sectieId?: string) => void;
@@ -38,13 +39,15 @@ export default function HostSectieSlot({
   plaats, secties, taal, thema, apparaat, bewerkModus,
   geselecteerdSectieId, geselecteerdElementId,
   onSelectSectie, onSelectElement, onCommitElementTekst,
-  onVerplaatsSectie, onVerwijderSectie, onVerwijderElement,
+  onVerplaatsSectie, onHerordenSectie, onVerwijderSectie, onVerwijderElement,
   onOpenToevoegenInSlot, onOpenAiVoorSlot,
 }: HostSectieSlotProps) {
   const uk = taal === 'uk';
   const [inlineId, setInlineId] = useState<string | null>(null);
   const [inlineTekst, setInlineTekst] = useState('');
   const [verzondenForms, setVerzondenForms] = useState<Record<string, boolean>>({});
+  const [sleepBronId, setSleepBronId] = useState<string | null>(null);
+  const [sleepDoelId, setSleepDoelId] = useState<string | null>(null);
 
   const opPlaats = secties
     .filter((s) => s.plaats === plaats)
@@ -72,6 +75,10 @@ export default function HostSectieSlot({
       minHeight: s.minHoogte ? `${s.minHoogte}px` : undefined,
       opacity: verborgen ? 0.38 : s.doorzichtigheid,
       boxShadow: s.schaduw === 'zacht' ? '0 8px 22px rgba(15,23,42,.1)' : s.schaduw === 'sterk' ? '0 16px 38px rgba(15,23,42,.2)' : undefined,
+      minWidth: 0,
+      maxWidth: '100%',
+      overflowWrap: 'break-word',
+      wordBreak: 'normal',
       ...(sectie.indeling === 'vrij' ? { position: 'absolute', left: `${s.x ?? 24}px`, top: `${s.y ?? 24}px` } : { position: 'relative' }),
     };
 
@@ -93,16 +100,17 @@ export default function HostSectieSlot({
       );
     } else if (el.soort === 'kop') {
       const Tag = (`h${Math.min(6, Math.max(1, el.niveau ?? 2))}`) as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
-      body = <Tag style={{ margin: 0, fontFamily: thema.kopLettertype }}>{el.tekst}</Tag>;
+      body = <Tag style={{ margin: 0, fontFamily: thema.kopLettertype, overflowWrap: 'break-word' }}>{el.tekst}</Tag>;
     } else if (el.soort === 'tekst') {
-      body = <p style={{ margin: 0 }}>{el.tekst}</p>;
+      body = <p style={{ margin: 0, overflowWrap: 'break-word' }}>{el.tekst}</p>;
     } else if (el.soort === 'knop') {
       const href = el.actie?.doel ? veiligeHref(el.actie.doel) : '#';
       body = bewerkModus ? (
-        <span className='sb-canvas-knop-inner'>{el.tekst}</span>
+        <span className='sb-canvas-knop-inner' style={{ overflowWrap: 'break-word' }}>{el.tekst}</span>
       ) : (
         <a
           className='sb-canvas-knop-inner'
+          style={{ overflowWrap: 'break-word' }}
           href={href}
           target={el.actie?.nieuwTabblad ? '_blank' : undefined}
           rel={el.actie?.nieuwTabblad ? 'noreferrer' : undefined}
@@ -112,7 +120,7 @@ export default function HostSectieSlot({
       );
     } else if (el.soort === 'kaart') {
       body = (
-        <div className='sb-canvas-kaart'>
+        <div className='sb-canvas-kaart' style={{ overflowWrap: 'break-word', minWidth: 0 }}>
           <strong>{el.tekst}</strong>
           {el.subtekst && <span>{el.subtekst}</span>}
         </div>
@@ -121,7 +129,7 @@ export default function HostSectieSlot({
       body = (
         <div className='sb-canvas-galerij'>
           {(el.items || []).map((it) => (
-            <div key={it.id} className='sb-canvas-gal-item'>
+            <div key={it.id} className='sb-canvas-gal-item' style={{ overflowWrap: 'break-word', minWidth: 0 }}>
               <strong>{it.titel}</strong>
               {it.tekst && <small>{it.tekst}</small>}
             </div>
@@ -130,7 +138,7 @@ export default function HostSectieSlot({
       );
     } else if (el.soort === 'afbeelding') {
       const src = veiligeAfbeeldingSrc(el.src);
-      body = src ? <img src={src} alt={el.alt || ''} className='sb-canvas-img' /> : <div className='sb-canvas-img-placeholder'>{el.alt || 'Image'}</div>;
+      body = src ? <img src={src} alt={el.alt || ''} className='sb-canvas-img' /> : <div className='sb-canvas-img-placeholder'>{el.alt || (uk ? 'Зображення' : 'Afbeelding')}</div>;
     } else if (el.soort === 'formulier') {
       const alVerzonden = Boolean(verzondenForms[el.id]);
       if (bewerkModus) {
@@ -191,10 +199,10 @@ export default function HostSectieSlot({
         </nav>
       );
     } else if (el.soort === 'vorm') {
-      body = <span style={{ display: 'inline-block' }}>{el.tekst || el.naam}</span>;
+      body = <span style={{ display: 'inline-block', overflowWrap: 'break-word' }}>{el.tekst || el.naam}</span>;
     } else if (el.soort === 'container') {
       body = (
-        <div className='sb-canvas-container' style={{ gap: `${s.gapPx ?? 12}px` }}>
+        <div className='sb-canvas-container' style={{ gap: `${s.gapPx ?? 12}px`, minWidth: 0 }}>
           {(el.kinderen || []).map((k) => renderEl(sectie, k))}
         </div>
       );
@@ -210,7 +218,7 @@ export default function HostSectieSlot({
         />
       );
     } else {
-      body = <span>{el.tekst || el.naam || el.soort}</span>;
+      body = <span style={{ overflowWrap: 'break-word' }}>{el.tekst || el.naam || el.soort}</span>;
     }
 
     return (
@@ -251,17 +259,59 @@ export default function HostSectieSlot({
       {opPlaats.map((inv, idx) => {
         const s = sectieVoorApparaat(inv.sectie, apparaat);
         const selSect = bewerkModus && geselecteerdSectieId === s.id;
+        const isDragging = sleepBronId === s.id;
+        const isDragOver = sleepDoelId === s.id && sleepBronId !== s.id;
         return (
           <section
             key={inv.id}
             data-sb-host-ui='sectie'
-            className={`sb-sectie sb-host-sectie ${selSect ? 'is-geselecteerd' : ''}`}
+            draggable={bewerkModus}
+            className={`sb-sectie sb-host-sectie ${selSect ? 'is-geselecteerd' : ''} ${isDragging ? 'is-dragging' : ''} ${isDragOver ? 'is-drag-over' : ''}`}
             style={{
               background: s.verloop || s.achtergrond,
               color: s.tekstKleur,
               padding: `${s.paddingY}px ${s.paddingX ?? 24}px`,
               minHeight: s.minHoogtePx ? `${s.minHoogtePx}px` : undefined,
               borderRadius: '14px',
+              minWidth: 0,
+              maxWidth: '100%',
+              overflowWrap: 'break-word',
+              wordBreak: 'normal',
+            }}
+            onDragStart={(e) => {
+              if (!bewerkModus) return;
+              setSleepBronId(s.id);
+              e.dataTransfer.effectAllowed = 'move';
+              try { e.dataTransfer.setData('text/plain', s.id); } catch { /* ignore */ }
+            }}
+            onDragOver={(e) => {
+              if (!bewerkModus || !sleepBronId || sleepBronId === s.id) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'move';
+              if (sleepDoelId !== s.id) setSleepDoelId(s.id);
+            }}
+            onDragLeave={() => {
+              if (sleepDoelId === s.id) setSleepDoelId(null);
+            }}
+            onDrop={(e) => {
+              if (!bewerkModus) return;
+              e.preventDefault();
+              const bronId = sleepBronId || (() => { try { return e.dataTransfer.getData('text/plain'); } catch { return ''; } })();
+              setSleepBronId(null);
+              setSleepDoelId(null);
+              if (!bronId || bronId === s.id) return;
+              if (onHerordenSectie) {
+                onHerordenSectie(bronId, s.id);
+              } else {
+                const bronIdx = opPlaats.findIndex((x) => x.sectie.id === bronId);
+                if (bronIdx >= 0 && bronIdx !== idx) {
+                  onVerplaatsSectie(bronId, bronIdx < idx ? 1 : -1);
+                }
+              }
+            }}
+            onDragEnd={() => {
+              setSleepBronId(null);
+              setSleepDoelId(null);
             }}
             onClick={(e) => {
               if (!bewerkModus) return;
@@ -271,7 +321,10 @@ export default function HostSectieSlot({
           >
             {bewerkModus && (
               <div className='sb-sectie-kop' data-sb-host-ui='sectie-kop'>
-                <span>{s.naam}</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <GripVertical size={12} aria-hidden='true' />
+                  {s.naam}
+                </span>
                 <div className='sb-sectie-kop-acties'>
                   <button type='button' aria-label={uk ? 'Додати елемент сюди' : 'Element toevoegen'} title={uk ? 'Додати елемент сюди' : 'Element toevoegen'} onClick={(e) => { e.stopPropagation(); onOpenToevoegenInSlot(plaats, s.id); }}>
                     <Plus size={12} />
@@ -301,6 +354,8 @@ export default function HostSectieSlot({
                 maxWidth: `${s.maxBreedtePx}px`,
                 gap: `${s.gapPx}px`,
                 gridTemplateColumns: s.indeling === 'raster' ? `repeat(${s.kolommen ?? 3}, minmax(0, 1fr))` : undefined,
+                minWidth: 0,
+                overflowWrap: 'break-word',
               }}
             >
               {s.kinderen.map((el) => renderEl(s, el))}
@@ -315,6 +370,13 @@ export default function HostSectieSlot({
           </button>
           <button type='button' className='sb-invoeg-knop' onClick={() => onOpenAiVoorSlot(plaats)}>
             <Sparkles size={13} /> {uk ? 'Згенерувати через ШІ' : 'Met AI maken'}
+          </button>
+        </div>
+      )}
+      {bewerkModus && opPlaats.length > 0 && (
+        <div className='sb-host-slot-actie-voet' data-sb-host-ui='slot-voet'>
+          <button type='button' className='sb-invoeg-knop' onClick={() => onOpenToevoegenInSlot(plaats)}>
+            <Plus size={13} /> {uk ? `Додати ще секцію (${HOST_SLOT_LABELS[plaats]?.[taal] ?? plaats})` : `Sectie toevoegen (${HOST_SLOT_LABELS[plaats]?.[taal] ?? plaats})`}
           </button>
         </div>
       )}

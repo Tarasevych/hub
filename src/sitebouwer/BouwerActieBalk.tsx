@@ -1,10 +1,26 @@
-// SITEBOUWER-001 — контекстна верхня підпанель дій (ергономіка Wix Harmony: швидкі налаштування саме під вибраний розділ або елемент).
+// SITEBOUWER-001 + SITEBOUWER-009 — контекстна підпанель дій (групування/розгрупування, 6-осьове вирівнювання + розподіл,
+// режими накладеної сітки 4×2, лінійки, Авто-стек для мобільних екранів, швидкі налаштування стилю та WCAG-контраст).
 import {
-  AlignCenter, AlignLeft, AlignRight, CheckCircle2, ClipboardCopy, ClipboardPaste,
-  Columns3, LayoutGrid, Move, Paintbrush, Pencil, Rows3, SlidersHorizontal, Sparkles, Wand2,
+  AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical,
+  AlignHorizontalSpaceAround, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical,
+  AlignVerticalSpaceAround, CheckCircle2, ClipboardCopy, ClipboardPaste, Columns3, Grid3x3,
+  Group, LayoutGrid, Move, Paintbrush, Pencil, Rows3, Ruler, SlidersHorizontal, Sparkles,
+  Ungroup, Wand2,
 } from 'lucide-react';
 import { berekenContrast, kiesContrastKleur } from '../../shared/sitebouwer-audit';
-import { veiligeHref, type BouwerTaal, type ElementStijl, type SiteElement, type SiteSectie, type SiteThemaTokens } from '../../shared/sitebouwer-model';
+import {
+  veiligeHref,
+  type BouwerApparaat,
+  type BouwerTaal,
+  type ElementStijl,
+  type OverlayRasterModus,
+  type OverlayRasterZichtbaarheid,
+  type OverlayRoosterInstelling,
+  type SiteElement,
+  type SiteSectie,
+  type SiteThemaTokens,
+  type UitlijnAs,
+} from '../../shared/sitebouwer-model';
 
 export interface BouwerActieBalkProps {
   taal: BouwerTaal;
@@ -19,28 +35,84 @@ export interface BouwerActieBalkProps {
   onKopieerStijl: () => void;
   onPlakStijl: () => void;
   onOpenVolledigeInspecteur: () => void;
+  // vNext опційні розширення (зворотно сумісні з Wave 1)
+  apparaat?: BouwerApparaat;
+  geselecteerdeElementIds?: string[];
+  onGroepeer?: (sectieId: string, elementIds: string[]) => void;
+  onDegroepeer?: (containerId: string) => void;
+  onUitlijnen?: (sectieId: string, elementIds: string[], as: UitlijnAs) => void;
+  onAutoStack?: (sectieId: string, apparaat: 'tablet' | 'telefoon') => void;
+  overlayRooster?: OverlayRoosterInstelling;
+  onChangeOverlayRooster?: (r: OverlayRoosterInstelling) => void;
+  toonLinealen?: boolean;
+  onToggleLinealen?: () => void;
 }
 
 export default function BouwerActieBalk({
   taal, thema, sectie, element, heeftStijlKopie,
   onUpdateSectie, onUpdateElement, onStartInlineEdit,
   onOpenAiVoorSelectie, onKopieerStijl, onPlakStijl, onOpenVolledigeInspecteur,
+  apparaat = 'computer', geselecteerdeElementIds = [],
+  onGroepeer, onDegroepeer, onUitlijnen, onAutoStack,
+  overlayRooster, onChangeOverlayRooster, toonLinealen = false, onToggleLinealen,
 }: BouwerActieBalkProps) {
   const uk = taal === 'uk';
+  const multiIds = geselecteerdeElementIds.length > 0 ? geselecteerdeElementIds : (element ? [element.id] : []);
+
+  const renderGridEnLineaalKnoppen = () => (
+    <>
+      {onChangeOverlayRooster && overlayRooster && (
+        <div className='sb-actie-groep' title={uk ? 'Сітка полотна (4 режими × 2 видимості)' : 'Overlay-raster (4 modi × 2 zichtbaarheid)'}>
+          <Grid3x3 size={13} />
+          <select
+            className='sb-actie-select'
+            aria-label={uk ? 'Режим сітки' : 'Rastermodus'}
+            value={overlayRooster.modus}
+            onChange={(e) => onChangeOverlayRooster({ ...overlayRooster, modus: e.target.value as OverlayRasterModus })}
+          >
+            <option value='geen'>{uk ? 'Без сітки' : 'Geen raster'}</option>
+            <option value='kolommen'>{uk ? 'Колонки (12)' : 'Kolommen (12)'}</option>
+            <option value='blokken'>{uk ? 'Клітинка (24px)' : 'Blokken (24px)'}</option>
+            <option value='stippen'>{uk ? 'Крапки (16px)' : 'Stippen (16px)'}</option>
+          </select>
+          <select
+            className='sb-actie-select'
+            aria-label={uk ? 'Видимість сітки' : 'Rasterzichtbaarheid'}
+            value={overlayRooster.zichtbaarheid}
+            onChange={(e) => onChangeOverlayRooster({ ...overlayRooster, zichtbaarheid: e.target.value as OverlayRasterZichtbaarheid })}
+          >
+            <option value='altijd'>{uk ? 'Завжди' : 'Altijd'}</option>
+            <option value='tijdens_slepen'>{uk ? 'Під час перетягування' : 'Tijdens slepen'}</option>
+          </select>
+        </div>
+      )}
+      {onToggleLinealen && (
+        <button
+          type='button'
+          className={`sb-actie-icon ${toonLinealen ? 'is-actief' : ''}`}
+          title={uk ? 'Лінійки та напрямні (Rulers)' : 'Linialen en hulplijnen'}
+          onClick={onToggleLinealen}
+        >
+          <Ruler size={14} />
+        </button>
+      )}
+    </>
+  );
 
   if (!sectie && !element) {
     return (
       <div className='sb-actiebalk is-leeg'>
         <span className='sb-actiebalk-hint'>
           {uk
-            ? 'Клацніть будь-який розділ або елемент на полотні, щоб миттєво змінити стиль, колір, шрифт чи макет.'
-            : 'Klik op een sectie of element op het doek om stijl, kleur, lettertype of indeling direct te wijzigen.'}
+            ? 'Клацніть будь-який розділ або елемент на полотні (або протягніть ласо), щоб змінити стиль, сітку чи макет.'
+            : 'Klik op een sectie of element (of sleep een selectiekader) om stijl, raster of indeling te wijzigen.'}
         </span>
+        {renderGridEnLineaalKnoppen()}
       </div>
     );
   }
 
-  // Контекст вибраного елемента
+  // Контекст вибраного елемента (або групи елементів)
   if (element) {
     const bg = element.stijl.achtergrond && element.stijl.achtergrond !== 'transparent'
       ? element.stijl.achtergrond
@@ -136,6 +208,34 @@ export default function BouwerActieBalk({
           ><AlignRight size={14} /></button>
         </div>
 
+        {/* Групування / Розгрупування та 6-осьове вирівнювання + розподіл X/Y */}
+        {sectie && multiIds.length >= 2 && onGroepeer && (
+          <button type='button' className='sb-actie-btn' onClick={() => onGroepeer(sectie.id, multiIds)}>
+            <Group size={14} /> {uk ? `Група (${multiIds.length})` : `Groep (${multiIds.length})`}
+          </button>
+        )}
+        {element.soort === 'container' && onDegroepeer && (
+          <button type='button' className='sb-actie-btn' onClick={() => onDegroepeer(element.id)}>
+            <Ungroup size={14} /> {uk ? 'Розгрупувати' : 'Degroeperen'}
+          </button>
+        )}
+        {sectie && onUitlijnen && (
+          <div className='sb-actie-groep' role='group' aria-label={uk ? 'Вирівнювання і розподіл' : 'Uitlijnen en verdelen'}>
+            <button type='button' className='sb-actie-icon' title={uk ? 'Лівий край' : 'Links uitlijnen'} onClick={() => onUitlijnen(sectie.id, multiIds, 'links')}><AlignStartHorizontal size={13} /></button>
+            <button type='button' className='sb-actie-icon' title={uk ? 'Центр X' : 'Midden X'} onClick={() => onUitlijnen(sectie.id, multiIds, 'middenX')}><AlignCenterHorizontal size={13} /></button>
+            <button type='button' className='sb-actie-icon' title={uk ? 'Правий край' : 'Rechts uitlijnen'} onClick={() => onUitlijnen(sectie.id, multiIds, 'rechts')}><AlignEndHorizontal size={13} /></button>
+            <button type='button' className='sb-actie-icon' title={uk ? 'Верхній край' : 'Boven uitlijnen'} onClick={() => onUitlijnen(sectie.id, multiIds, 'boven')}><AlignStartVertical size={13} /></button>
+            <button type='button' className='sb-actie-icon' title={uk ? 'Центр Y' : 'Midden Y'} onClick={() => onUitlijnen(sectie.id, multiIds, 'middenY')}><AlignCenterVertical size={13} /></button>
+            <button type='button' className='sb-actie-icon' title={uk ? 'Нижній край' : 'Onder uitlijnen'} onClick={() => onUitlijnen(sectie.id, multiIds, 'onder')}><AlignEndVertical size={13} /></button>
+            {multiIds.length >= 2 && (
+              <>
+                <button type='button' className='sb-actie-icon' title={uk ? 'Розподілити по X' : 'Verdelen X'} onClick={() => onUitlijnen(sectie.id, multiIds, 'verdeelX')}><AlignHorizontalSpaceAround size={13} /></button>
+                <button type='button' className='sb-actie-icon' title={uk ? 'Розподілити по Y' : 'Verdelen Y'} onClick={() => onUitlijnen(sectie.id, multiIds, 'verdeelY')}><AlignVerticalSpaceAround size={13} /></button>
+              </>
+            )}
+          </div>
+        )}
+
         <label className='sb-actie-field' title={uk ? 'Скруглення кутів (px)' : 'Hoekradius (px)'}>
           <span>R</span>
           <input
@@ -170,6 +270,8 @@ export default function BouwerActieBalk({
             <ClipboardPaste size={14} />
           </button>
         )}
+
+        {renderGridEnLineaalKnoppen()}
 
         <button type='button' className='sb-actie-btn' onClick={onOpenVolledigeInspecteur}>
           <SlidersHorizontal size={14} /> {uk ? 'Усі варіанти' : 'Alle opties'}
@@ -232,6 +334,12 @@ export default function BouwerActieBalk({
         />
       </label>
 
+      {apparaat !== 'computer' && onAutoStack && (
+        <button type='button' className='sb-actie-btn' onClick={() => onAutoStack(sectie!.id, apparaat)}>
+          <Sparkles size={14} /> {uk ? 'Авто-стек' : 'Auto-stapel'}
+        </button>
+      )}
+
       <button
         type='button'
         className={`sb-actie-btn ${sectie!.verdelerOnder ? 'is-actief' : ''}`}
@@ -247,6 +355,8 @@ export default function BouwerActieBalk({
       >
         <Wand2 size={14} /> {uk ? 'Покращити макет' : 'Indeling verbeteren'}
       </button>
+
+      {renderGridEnLineaalKnoppen()}
 
       <button type='button' className='sb-actie-btn' onClick={onOpenVolledigeInspecteur}>
         <SlidersHorizontal size={14} /> {uk ? 'Усі варіанти' : 'Alle opties'}

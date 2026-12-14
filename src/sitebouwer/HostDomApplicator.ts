@@ -1,4 +1,4 @@
-// SITEBOUWER-006 — безпечне визначення стабільного ключа DOM-елемента й неруйнівне накладання стилів/текстів на живий сайт Mijn Ruimte.
+// SITEBOUWER-006 / SITEBOUWER-009 — безпечне визначення стабільного ключа DOM-елемента й неруйнівне накладання стилів/текстів на живий сайт Mijn Ruimte.
 import type { HostElementOverride, HostSiteOntwerp } from '../../shared/sitebouwer-host-model';
 import { stijlVoorApparaat, veiligeHref, type BouwerApparaat } from '../../shared/sitebouwer-model';
 
@@ -126,6 +126,23 @@ const NIET_TEKST_TAGS = new Set([
   'INPUT', 'TEXTAREA', 'SELECT', 'OPTION', 'IMG', 'SVG', 'IFRAME', 'VIDEO', 'AUDIO', 'CANVAS', 'SCRIPT', 'STYLE', 'BR', 'HR',
 ]);
 
+const COMPOSITE_PHRASING_TAGS = new Set([
+  'SPAN', 'EM', 'STRONG', 'B', 'I', 'SMALL', 'MARK', 'CODE', 'SUB', 'SUP',
+]);
+
+const COMPOSITE_ICON_TAGS = new Set([
+  'SVG', 'PATH', 'CIRCLE', 'RECT', 'LINE', 'POLYLINE', 'POLYGON', 'G', 'USE',
+]);
+
+const COMPOSITE_VERBODEN_TAGS = new Set([
+  'DIV', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'NAV', 'ASIDE', 'MAIN',
+  'BUTTON', 'A', 'INPUT', 'TEXTAREA', 'SELECT', 'OPTION', 'FORM',
+  'UL', 'OL', 'LI', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TD', 'TH',
+  'IFRAME', 'VIDEO', 'AUDIO', 'CANVAS', 'IMG', 'SCRIPT', 'STYLE',
+]);
+
+const COMPOSITE_TEKST_SNAPSHOTS = new WeakMap<HTMLElement, Array<{ node: Text; orig: string }>>();
+
 /** Перевіряє, чи безпечно перезаписувати текст (лише чистий текстовий лист без дочірніх DOM-елементів React). */
 export function magTekstInlineVervangen(el: HTMLElement): boolean {
   if (NIET_TEKST_TAGS.has(el.tagName)) return false;
@@ -133,13 +150,175 @@ export function magTekstInlineVervangen(el: HTMLElement): boolean {
   return true;
 }
 
+function controleerCompositeAfstammelingen(node: Element, binnenSvg: boolean): boolean {
+  const children = node.children ? Array.from(node.children) : [];
+  for (const child of children) {
+    const tag = String(child.tagName || '').toUpperCase();
+    if (COMPOSITE_VERBODEN_TAGS.has(tag)) return false;
+    if (binnenSvg) {
+      if (!COMPOSITE_ICON_TAGS.has(tag)) return false;
+      if (!controleerCompositeAfstammelingen(child, true)) return false;
+      continue;
+    }
+    if (tag === 'SVG') {
+      if (!controleerCompositeAfstammelingen(child, true)) return false;
+      continue;
+    }
+    if (!COMPOSITE_PHRASING_TAGS.has(tag)) return false;
+    if (!controleerCompositeAfstammelingen(child, false)) return false;
+  }
+  return true;
+}
+
+function verzamelNietSvgTekstKnopen(el: Element): Text[] {
+  const result: Text[] = [];
+  const walk = (node: Element) => {
+    const childNodes = node.childNodes ? Array.from(node.childNodes) : [];
+    for (const child of childNodes) {
+      if (child.nodeType === 3) {
+        result.push(child as Text);
+      } else if (child.nodeType === 1) {
+        const tag = String((child as Element).tagName || '').toUpperCase();
+        if (tag !== 'SVG' && COMPOSITE_PHRASING_TAGS.has(tag)) {
+          walk(child as Element);
+        }
+      }
+    }
+  };
+  walk(el);
+  return result;
+}
+
+function vindPrimaireTekstKnoop(el: HTMLElement): Text | null {
+  const childNodes = el.childNodes ? Array.from(el.childNodes) : [];
+  const directeTekstKnopen = childNodes.filter((n): n is Text => n.nodeType === 3);
+  const nietLegeDirecte = directeTekstKnopen.filter((n) => (n.nodeValue ?? '').trim().length > 0);
+  if (nietLegeDirecte.length > 0) {
+    return nietLegeDirecte.reduce((best, cur) =>
+      ((cur.nodeValue ?? '').trim().length > (best.nodeValue ?? '').trim().length ? cur : best));
+  }
+
+  for (const child of childNodes) {
+    if (child.nodeType !== 1) continue;
+    const tag = String((child as Element).tagName || '').toUpperCase();
+    if (tag === 'SVG' || !COMPOSITE_PHRASING_TAGS.has(tag)) continue;
+    const sub = vindPrimaireTekstKnoop(child as HTMLElement);
+    if (sub && (sub.nodeValue ?? '').trim().length > 0) return sub;
+  }
+
+  return directeTekstKnopen[0] ?? null;
+}
+
+/**
+ * Перевіряє, чи можна безпечно редагувати основний текстовий вузол у складеному заголовку або кнопці
+ * (наприклад `<h1><span>NEW</span> Заголовок</h1>` або `<button><svg/><span>Зберегти</span></button>`),
+ * не ламаючи сусідні іконки/бейджи React 19 та відхиляючи структурні чи інтерактивні нащадки.
+ */
+export function magCompositeTekstInlineVervangen(el: HTMLElement): boolean {
+  if (!el || NIET_TEKST_TAGS.has(String(el.tagName || '').toUpperCase())) return false;
+  if (!controleerCompositeAfstammelingen(el, false)) return false;
+  const childLen = el.children ? el.children.length : 0;
+  if (childLen === 0) return true;
+  if (el.childNodes && el.childNodes.length > 0) {
+    const knopen = verzamelNietSvgTekstKnopen(el);
+    return knopen.some((n) => (n.nodeValue ?? '').trim().length > 0);
+  }
+  return (el.textContent ?? '').trim().length > 0;
+}
+
+/** Зчитує поточний редагований текст з простого або складеного DOM-елемента. */
+export function leesCompositeHostTekst(el: HTMLElement): string {
+  if (magTekstInlineVervangen(el)) {
+    return (el.textContent || '').trim();
+  }
+  const primair = vindPrimaireTekstKnoop(el);
+  if (primair) {
+    return (primair.nodeValue ?? '').trim();
+  }
+  return (el.textContent || '').trim();
+}
+
+/**
+ * Неруйнівно оновлює лише основний `Text`-вузол складеного елемента (`nodeValue`),
+ * зберігаючи початкові значення у `WeakMap` та `data-sb-orig-tekst` для чистого відновлення.
+ */
+export function schrijfCompositeHostTekst(el: HTMLElement, nieuwTekst: string): boolean {
+  if (magTekstInlineVervangen(el)) {
+    if (!el.hasAttribute('data-sb-orig-tekst')) {
+      el.setAttribute('data-sb-orig-tekst', el.textContent ?? '');
+    }
+    if (el.textContent !== nieuwTekst) {
+      el.textContent = nieuwTekst;
+    }
+    return true;
+  }
+  if (!magCompositeTekstInlineVervangen(el)) return false;
+
+  const alleTekstKnopen = verzamelNietSvgTekstKnopen(el);
+  if (!COMPOSITE_TEKST_SNAPSHOTS.has(el)) {
+    COMPOSITE_TEKST_SNAPSHOTS.set(
+      el,
+      alleTekstKnopen.map((node) => ({ node, orig: node.nodeValue ?? '' })),
+    );
+  }
+  if (!el.hasAttribute('data-sb-orig-tekst')) {
+    el.setAttribute('data-sb-orig-tekst', leesCompositeHostTekst(el));
+  }
+
+  const primair = vindPrimaireTekstKnoop(el);
+  if (!primair) return false;
+  if (primair.nodeValue !== nieuwTekst) {
+    primair.nodeValue = nieuwTekst;
+  }
+  return true;
+}
+
+/** Точно відновлює початкові `Text`-вузли елемента з `WeakMap` або `data-sb-orig-tekst`. */
+export function herstelCompositeHostTekst(el: HTMLElement): boolean {
+  const snap = COMPOSITE_TEKST_SNAPSHOTS.get(el);
+  if (snap) {
+    for (const item of snap) {
+      if (item.node.nodeValue !== item.orig) {
+        item.node.nodeValue = item.orig;
+      }
+    }
+    COMPOSITE_TEKST_SNAPSHOTS.delete(el);
+    el.removeAttribute('data-sb-orig-tekst');
+    return true;
+  }
+  if (el.hasAttribute('data-sb-orig-tekst')) {
+    if (magTekstInlineVervangen(el)) {
+      el.textContent = el.getAttribute('data-sb-orig-tekst');
+    }
+    el.removeAttribute('data-sb-orig-tekst');
+    return true;
+  }
+  return false;
+}
+
+/** Скидає всі активні текстові патчі DOM-елементів у межах кореня (`document` за замовчуванням). */
+export function resetHostOverridesUitDom(root?: ParentNode): number {
+  const bron = root ?? (typeof document !== 'undefined' ? document : null);
+  if (!bron || typeof bron.querySelectorAll !== 'function') return 0;
+  const gemarkeerd = Array.from(bron.querySelectorAll<HTMLElement>('[data-sb-orig-tekst]')).filter((n) => !isHostUiElement(n));
+  let hersteld = 0;
+  for (const el of gemarkeerd) {
+    if (herstelCompositeHostTekst(el)) hersteld += 1;
+  }
+  return hersteld;
+}
+
 const THEMA_VAR_MAP: Array<[keyof NonNullable<HostSiteOntwerp['thema']>, string]> = [
   ['achtergrond', '--bg'],
   ['oppervlak', '--panel'],
+  ['oppervlak', '--surface'],
   ['tekst', '--text'],
   ['gedempt', '--muted'],
   ['primair', '--accent'],
+  ['primair', '--sb-primair'],
+  ['secundair', '--sb-secundair'],
   ['rand', '--line'],
+  ['kopLettertype', '--font-heading'],
 ];
 
 /** Застосовує глобальні змінні теми нашого сайту на `document.documentElement` і повертає очищувач. */
@@ -161,6 +340,15 @@ export function pasHostThemaToe(thema: HostSiteOntwerp['thema'] | undefined): ()
   if (typeof thema.tekstLettertype === 'string' && thema.tekstLettertype) {
     herstel.push(['--font-sans', root.style.getPropertyValue('--font-sans')]);
     root.style.setProperty('--font-sans', thema.tekstLettertype);
+  }
+  if (thema.schaduw) {
+    herstel.push(['--sb-schaduw', root.style.getPropertyValue('--sb-schaduw')]);
+    const schaduwWaarde = thema.schaduw === 'geen'
+      ? 'none'
+      : thema.schaduw === 'sterk'
+        ? '0 16px 38px rgba(15,23,42,.2)'
+        : '0 8px 22px rgba(15,23,42,.1)';
+    root.style.setProperty('--sb-schaduw', schaduwWaarde);
   }
   return () => {
     for (const [cssVar, oud] of herstel) {
@@ -189,8 +377,6 @@ export function pasHostOverridesOpDomToe(
     }
     for (const node of doelen) {
       const oudStyle = node.getAttribute('style');
-      const hadOrigTekst = node.hasAttribute('data-sb-orig-tekst');
-      const oudTekst = hadOrigTekst ? node.getAttribute('data-sb-orig-tekst') : node.textContent;
       const oudHref = node.tagName === 'A' ? node.getAttribute('href') : null;
 
       const s = ov.stijl ? stijlVoorApparaat({ ...ov.stijl }, apparaat) : undefined;
@@ -212,25 +398,34 @@ export function pasHostOverridesOpDomToe(
         }
         if (s.straalPx !== undefined) node.style.borderRadius = `${s.straalPx}px`;
         if (s.paddingPx !== undefined) node.style.padding = `${s.paddingPx}px`;
+        if (s.marginOnderPx !== undefined) node.style.marginBottom = `${s.marginOnderPx}px`;
         if (s.groottePx !== undefined) node.style.fontSize = `${s.groottePx}px`;
         if (s.gewicht !== undefined) node.style.fontWeight = String(s.gewicht);
         if (s.regelhoogte !== undefined) node.style.lineHeight = String(s.regelhoogte);
         if (s.tekstUitlijning) node.style.textAlign = s.tekstUitlijning;
         if (s.w !== undefined) node.style.width = `${s.w}px`;
         if (s.minHoogte !== undefined) node.style.minHeight = `${s.minHoogte}px`;
+        if (s.z !== undefined) node.style.zIndex = String(s.z);
         if (s.doorzichtigheid !== undefined && !isVerborgen) node.style.opacity = String(s.doorzichtigheid);
         if (s.schaduw === 'zacht') node.style.boxShadow = '0 8px 22px rgba(15,23,42,.1)';
         else if (s.schaduw === 'sterk') node.style.boxShadow = '0 16px 38px rgba(15,23,42,.2)';
+        const transformParts: string[] = [];
         if (s.x !== undefined || s.y !== undefined) {
-          node.style.transform = `translate(${Math.round(s.x ?? 0)}px, ${Math.round(s.y ?? 0)}px)`;
+          transformParts.push(`translate(${Math.round(s.x ?? 0)}px, ${Math.round(s.y ?? 0)}px)`);
+        }
+        if (s.rotatie !== undefined && s.rotatie !== 0) {
+          transformParts.push(`rotate(${s.rotatie}deg)`);
+        }
+        if (transformParts.length > 0) {
+          node.style.transform = transformParts.join(' ');
         }
       }
       if (ov.volgorde !== undefined) {
         node.style.order = String(ov.volgorde);
       }
-      if (ov.tekst !== undefined && magTekstInlineVervangen(node)) {
-        if (!hadOrigTekst && oudTekst !== null) node.setAttribute('data-sb-orig-tekst', oudTekst);
-        if (node.textContent !== ov.tekst) node.textContent = ov.tekst;
+      let tekstGepatcht = false;
+      if (ov.tekst !== undefined && (magTekstInlineVervangen(node) || magCompositeTekstInlineVervangen(node))) {
+        tekstGepatcht = schrijfCompositeHostTekst(node, ov.tekst);
       }
       if (ov.href !== undefined && node.tagName === 'A') {
         node.setAttribute('href', veiligeHref(ov.href));
@@ -239,9 +434,8 @@ export function pasHostOverridesOpDomToe(
       herstelLijst.push(() => {
         if (oudStyle === null) node.removeAttribute('style');
         else node.setAttribute('style', oudStyle);
-        if (node.hasAttribute('data-sb-orig-tekst')) {
-          node.textContent = node.getAttribute('data-sb-orig-tekst');
-          node.removeAttribute('data-sb-orig-tekst');
+        if (tekstGepatcht || COMPOSITE_TEKST_SNAPSHOTS.has(node) || node.hasAttribute('data-sb-orig-tekst')) {
+          herstelCompositeHostTekst(node);
         }
         if (oudHref !== null && node.tagName === 'A') {
           node.setAttribute('href', oudHref);

@@ -1,0 +1,41 @@
+# Caddy 2 Reverse Proxy voor Mijn Ruimte + SiteBouwer vNext (Self-Hosted)
+# Automatische HTTPS via ACME + on-demand TLS voor gekoppelde vitrinedomeinen.
+
+{
+	email {$ACME_EMAIL:beheer@example.com}
+	on_demand_tls {
+		ask http://{$APP_UPSTREAM:app:4179}/api/_intern/tls-toestaan
+	}
+}
+
+(app_proxy) {
+	encode zstd gzip
+	reverse_proxy {$APP_UPSTREAM:app:4179} {
+		header_up Host {host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+}
+
+{$SELFHOSTED_PUBLIC_DOMAIN:example.com},
+hub.{$SELFHOSTED_PUBLIC_DOMAIN:example.com},
+id.{$SELFHOSTED_PUBLIC_DOMAIN:example.com},
+mail.{$SELFHOSTED_PUBLIC_DOMAIN:example.com},
+cloud.{$SELFHOSTED_PUBLIC_DOMAIN:example.com},
+ai.{$SELFHOSTED_PUBLIC_DOMAIN:example.com},
+github.{$SELFHOSTED_PUBLIC_DOMAIN:example.com},
+crm.{$SELFHOSTED_PUBLIC_DOMAIN:example.com},
+huis.{$SELFHOSTED_PUBLIC_DOMAIN:example.com},
+api.{$SELFHOSTED_PUBLIC_DOMAIN:example.com},
+admin.{$SELFHOSTED_PUBLIC_DOMAIN:example.com},
+mcp.{$SELFHOSTED_PUBLIC_DOMAIN:example.com},
+dashboard.{$SELFHOSTED_PUBLIC_DOMAIN:example.com} {
+	import app_proxy
+}
+
+# Gekoppelde eigen vitrinedomeinen (SiteBouwer custom domains) met on-demand TLS
+https:// {
+	tls {
+		on_demand
+	}
+	import app_proxy
+}
