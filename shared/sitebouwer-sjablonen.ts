@@ -262,7 +262,7 @@ export function maakNieuwElement(soort: SiteElementSoort, taal: BouwerTaal, them
         tekst: t(taal, 'Добірка робіт', 'Selectie van werk'),
         items: [
           { id: maakId('gal'), titel: t(taal, 'Проєкт А', 'Project A'), tekst: t(taal, 'Сучасний дизайн і швидкість', 'Modern ontwerp en snelheid') },
-          { id: maakId('gal'), titel: t(taal, 'Проєкт Б', 'Project B'), tekst: t(taal, 'Адаптивна вітрина послуг', 'Responsieve dienstenetale') },
+          { id: maakId('gal'), titel: t(taal, 'Проєкт Б', 'Project B'), tekst: t(taal, 'Адаптивна вітрина послуг', 'Responsieve dienstenetalage') },
           { id: maakId('gal'), titel: t(taal, 'Проєкт В', 'Project C'), tekst: t(taal, 'Чистий код без зайвих трекерів', 'Zuivere code zonder trackers') },
         ],
         stijl: {
@@ -816,8 +816,8 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
       tekstKleur: thema.tekst,
       perApparaat: { telefoon: { kolommen: 1 } },
       kinderen: [
-        { id: maakId('el'), soort: 'kaart', tekst: '«Оновили вітрину за годину й одразу виклали на свій домен.»', subtekst: t(taal, 'Олена К., студія кераміки', 'Olena K., keramiekstudio'), stijl: { achtergrond: thema.achtergrond, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 22 } },
-        { id: maakId('el'), soort: 'kaart', tekst: '«Зручно, що кожну кнопку й колір можна підправити без програміста.»', subtekst: t(taal, 'Марко В., архітектурне бюро', 'Marco V., architectenbureau'), stijl: { achtergrond: thema.achtergrond, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 22 } },
+        { id: maakId('el'), soort: 'kaart', tekst: t(taal, '«Оновили вітрину за годину й одразу виклали на свій домен.»', '«Etalage binnen een uur vernieuwd en meteen op ons eigen domein gezet.»'), subtekst: t(taal, 'Олена К., студія кераміки', 'Olena K., keramiekstudio'), stijl: { achtergrond: thema.achtergrond, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 22 } },
+        { id: maakId('el'), soort: 'kaart', tekst: t(taal, '«Зручно, що кожну кнопку й колір можна підправити без програміста.»', '«Handig dat elke knop en kleur zonder programmeur aanpasbaar is.»'), subtekst: t(taal, 'Марко В., архітектурне бюро', 'Marco V., architectenbureau'), stijl: { achtergrond: thema.achtergrond, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 22 } },
       ],
     }),
   },
@@ -968,7 +968,7 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
       perApparaat: { telefoon: { kolommen: 1 } },
       kinderen: [
         { id: maakId('el'), soort: 'kaart', tekst: '99/100', subtekst: t(taal, 'Оцінка швидкодії Lighthouse і чистоти коду', 'Lighthouse-score voor snelheid en schone code'), stijl: { achtergrond: thema.achtergrond, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 20 } },
-        { id: maakId('el'), soort: 'kaart', tekst: '0 трекерів', subtekst: t(taal, 'Жодних сторонніх реп’яшків і прихованої телеметрії', 'Geen externe trackers of verborgen cookies'), stijl: { achtergrond: thema.achtergrond, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 20 } },
+        { id: maakId('el'), soort: 'kaart', tekst: t(taal, '0 трекерів', '0 trackers'), subtekst: t(taal, 'Жодних сторонніх реп’яшків і прихованої телеметрії', 'Geen externe trackers of verborgen cookies'), stijl: { achtergrond: thema.achtergrond, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 20 } },
         { id: maakId('el'), soort: 'kaart', tekst: '< 5 хв', subtekst: t(taal, 'Від ідеї до власного домену й автономного ZIP', 'Van idee naar eigen domein en zelfstandige ZIP'), stijl: { achtergrond: thema.achtergrond, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 20 } },
       ],
     }),
@@ -994,7 +994,7 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
       tekstKleur: thema.tekst,
       perApparaat: { tablet: { kolommen: 2 }, telefoon: { kolommen: 1 } },
       kinderen: [
-        { id: maakId('el'), soort: 'kaart', tekst: t(taal, '1. Оберіть формат', '1. Kies uw pakket'), subtekst: t(taal, 'Погодьте вимоги, терміни й обсяг завдань у короткому брифу.', 'Bepaal wensen, planning en omvang in een korte intake.'), stijl: { achtergrond: thema.oppervlak, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 20 } },
+        { id: maakId('el'), soort: 'kaart', tekst: t(taal, '1. Оберіть формат', '1. Kies uw pakket'), subtekst: t(taal, 'Погодьте вимоги, терміни й обсяг завдань у короткому брифі.', 'Bepaal wensen, planning en omvang in een korte intake.'), stijl: { achtergrond: thema.oppervlak, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 20 } },
         { id: maakId('el'), soort: 'kaart', tekst: t(taal, '2. Побудова й перевірка', '2. Ontwerp & controle'), subtekst: t(taal, 'Контроль доступності WCAG, SEO-структури та адаптивності.', 'Controle op WCAG-toegankelijkheid, SEO en mobiele weergave.'), stijl: { achtergrond: thema.oppervlak, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 20 } },
         { id: maakId('el'), soort: 'kaart', tekst: t(taal, '3. Запуск і супровід', '3. Lancering & beheer'), subtekst: t(taal, 'Публікація на власному домені й легке оновлення в один клік.', 'Livegang op eigen domein met eenvoudig onderhoud.'), stijl: { achtergrond: thema.oppervlak, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 20 } },
       ],

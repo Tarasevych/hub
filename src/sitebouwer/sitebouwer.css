@@ -1704,6 +1704,10 @@
   position: relative;
 }
 
+.sb-host-pagina-kern {
+  display: contents;
+}
+
 .sb-host-selectie-kader {
   position: absolute;
   box-sizing: border-box;
@@ -2484,6 +2488,12 @@
   border: 1px solid #0f766e;
   border-radius: 8px;
   background: var(--panel);
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: left;
 }
 
 .sb-rijk-balk {
@@ -2493,6 +2503,8 @@
   border-radius: 6px;
   background: var(--bg);
   border: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.25;
 }
 
 .sb-rijk-rij {
@@ -2529,11 +2541,29 @@
 }
 
 .sb-rijk-kleur {
-  width: 26px;
-  height: 24px;
-  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  height: 26px;
+  padding: 2px 5px;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 5px;
+  background: var(--panel);
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sb-rijk-kleur input[type="color"] {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
 .sb-rijk-knop {

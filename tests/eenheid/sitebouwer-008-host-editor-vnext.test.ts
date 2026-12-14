@@ -264,7 +264,18 @@ export async function main(): Promise<number> {
       naLosWijzig && naLosHerstel && (klikVanPath as unknown as MockEl) === btnNode,
     );
 
-    // 2. SB-VNEXT-19: підтримка всіх служб (paginaSleutel) та якоря .canonical-sidebar
+    // 2. SB-VNEXT-19: підтримка всіх служб (paginaSleutel), якорів .canonical-sidebar та ізоляції .sb-host-pagina-kern
+    const contentWrap = maakMockEl('div', [], { classes: ['canonical-content'] });
+    const slotSibling = maakMockEl('div', [], { classes: ['sb-host-slot'] });
+    const kernWrap = maakMockEl('div', [], { classes: ['sb-host-pagina-kern'] });
+    const innerH1 = maakMockEl('h1', [maakMockText('Робочий стіл')]);
+    kernWrap.appendChild(innerH1);
+    contentWrap.appendChild(slotSibling);
+    contentWrap.appendChild(kernWrap);
+    const kernSleutelVoor = berekenElementSleutel(innerH1 as unknown as HTMLElement);
+    contentWrap.appendChild(maakMockEl('div', [], { classes: ['sb-host-el-balk'] }));
+    const kernSleutelNa = berekenElementSleutel(innerH1 as unknown as HTMLElement);
+
     const sidebarContainer = maakMockEl('aside', [], { classes: ['canonical-sidebar'] });
     const navBtn = maakMockEl('button', [maakMockText('Нотатки')]);
     sidebarContainer.appendChild(navBtn);
@@ -273,10 +284,12 @@ export async function main(): Promise<number> {
     const sleutelAi = maakHostPaginaSleutel('ai', 'workspace');
     const sleutelAdmin = maakHostPaginaSleutel('admin', 'audit');
     check(
-      'SB-VNEXT-19: maakHostPaginaSleutel і berekenElementSleutel підтримують усі служби та якір .canonical-sidebar',
+      'SB-VNEXT-19: maakHostPaginaSleutel і berekenElementSleutel підтримують усі служби, .canonical-sidebar і .sb-host-pagina-kern',
       sleutelMail === 'mail:inbox'
         && sleutelAi === 'ai:workspace'
         && sleutelAdmin === 'admin:audit'
+        && kernSleutelVoor === '.sb-host-pagina-kern > h1'
+        && kernSleutelNa === kernSleutelVoor
         && sidebarSleutel.startsWith('.canonical-sidebar > button'),
     );
 

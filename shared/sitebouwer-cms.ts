@@ -1520,6 +1520,20 @@ export function standaardFormulierSchema(siteId: string, taal: BouwerTaal = 'uk'
   };
 }
 
+const NESTED_QUANTIFIER_RE = /\((?:[^()\\]|\\.)*(?:[+*]|\{\d+,?\d*\})(?:[^()\\]|\\.)*\)(?:[+*?]|\{\d+,?\d*\})/;
+const ALTERNATION_QUANTIFIER_RE = /\((?:[^()\\]|\\.)*\|(?:[^()\\]|\\.)*\)(?:[+*]|\{\d+,?\d*\})/;
+
+export function isVeiligFormulierPatroon(patroon: string): boolean {
+  if (!patroon || patroon.length > 250) return false;
+  if (NESTED_QUANTIFIER_RE.test(patroon) || ALTERNATION_QUANTIFIER_RE.test(patroon)) return false;
+  try {
+    new RegExp(patroon);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function valideerFormulierSchema(form: Partial<SiteFormulierSchema>): { ok: boolean; fouten: string[] } {
   const fouten: string[] = [];
   if (!form || typeof form !== 'object') return { ok: false, fouten: ['FORMULIER_ONGELDIG'] };
@@ -1549,12 +1563,15 @@ export function valideerFormulierSchema(form: Partial<SiteFormulierSchema>): { o
     if (v.patroon) {
       if (v.patroon.length > 250) {
         fouten.push(`PATROON_TE_LANG:${v.sleutel}`);
-      } else {
+      } else if (!isVeiligFormulierPatroon(v.patroon)) {
+        let geldigSyntaxis = false;
         try {
           new RegExp(v.patroon);
+          geldigSyntaxis = true;
         } catch {
-          fouten.push(`PATROON_ONGELDIG:${v.sleutel}`);
+          geldigSyntaxis = false;
         }
+        fouten.push(`${geldigSyntaxis ? 'PATROON_ONVEILIG' : 'PATROON_ONGELDIG'}:${v.sleutel}`);
       }
     }
   }
@@ -1686,23 +1703,24 @@ export function valideerFormulierInzending(
     switch (veld.soort) {
       case 'TEXT_INPUT':
       case 'TEXT_AREA': {
-        const s = String(raw).replace(CTRL_RE, '').trim();
+        const maxLen = veld.soort === 'TEXT_AREA' ? 12_000 : 1000;
+        const s = String(raw).replace(CTRL_RE, '').trim().slice(0, maxLen);
         if (veld.minLengte !== undefined && s.length < veld.minLengte) {
           fouten.push({ veld: veld.sleutel, code: 'TE_KORT', bericht: `${veld.label}: мін. ${veld.minLengte}` });
         }
         if (veld.maxLengte !== undefined && s.length > veld.maxLengte) {
           fouten.push({ veld: veld.sleutel, code: 'TE_LANG', bericht: `${veld.label}: макс. ${veld.maxLengte}` });
         }
-        if (veld.patroon) {
+        if (veld.patroon && isVeiligFormulierPatroon(veld.patroon)) {
           try {
-            if (!new RegExp(veld.patroon).test(s)) {
+            if (!new RegExp(veld.patroon).test(s.slice(0, 1000))) {
               fouten.push({ veld: veld.sleutel, code: 'PATROON', bericht: `${veld.label}: невідповідний формат / ongeldig formaat` });
             }
           } catch {
             /* ігноруємо некоректний regex у налаштуванні поля */
           }
         }
-        genormaliseerd[veld.sleutel] = s.slice(0, veld.soort === 'TEXT_AREA' ? 12_000 : 1000);
+        genormaliseerd[veld.sleutel] = s;
         break;
       }
       case 'EMAIL': {

@@ -281,7 +281,7 @@ export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaP
         <div className='sb-leeg-kaart'>
           <Globe size={28} />
           <strong>{uk ? 'Ще немає жодного сайту' : 'Nog geen sites'}</strong>
-          <p>{uk ? 'Натисніть «Створити сайт» або імпортуйте готовий .zip/.json/.html у студію Wix Harmony.' : 'Klik op «Nieuwe site» of importeer een bestaand .zip/.json/.html-pakket.'}</p>
+          <p>{uk ? 'Натисніть «Створити сайт» або імпортуйте готовий .zip/.json/.html у студію SiteBouwer.' : 'Klik op «Nieuwe site» of importeer een bestaand .zip/.json/.html-pakket.'}</p>
         </div>
       ) : (
         <div className='sb-sites-rooster'>

@@ -378,12 +378,12 @@ export default function BouwerActieBalk({
           ><AlignRight size={14} /></button>
         </div>
 
-        <label className='sb-actie-field' title={uk ? 'Скруглення кутів (px)' : 'Hoekradius (px)'}>
+        <label className='sb-actie-field' title={uk ? 'Заокруглення кутів (px)' : 'Hoekradius (px)'}>
           <span>R</span>
           <input
             type='number'
             className='sb-actie-num'
-            aria-label={uk ? 'Скруглення кутів (px)' : 'Hoekradius (px)'}
+            aria-label={uk ? 'Заокруглення кутів (px)' : 'Hoekradius (px)'}
             min={0}
             max={999}
             value={element.stijl.straalPx ?? 12}
@@ -445,12 +445,16 @@ export default function BouwerActieBalk({
             className='sb-actie-url'
             placeholder={uk ? 'Посилання (#contact або https://…)' : 'Link (#contact of https://…)'}
             value={element.actie?.doel ?? ''}
-            onChange={(e) => onUpdateElement({
-              actie: {
-                soort: e.target.value.startsWith('#') ? 'anker' : e.target.value.startsWith('/') ? 'pagina' : 'url',
-                doel: e.target.value.startsWith('http') ? veiligeHref(e.target.value) : e.target.value,
-              },
-            })}
+            onChange={(e) => {
+              const raw = e.target.value;
+              const schoon = /^\s*(?:javascript|data|vbscript)\s*:/i.test(raw) ? '' : raw;
+              onUpdateElement({
+                actie: {
+                  soort: schoon.startsWith('#') ? 'anker' : schoon.startsWith('/') ? 'pagina' : 'url',
+                  doel: schoon.startsWith('http') ? veiligeHref(schoon) : schoon,
+                },
+              });
+            }}
           />
         )}
 
@@ -585,7 +589,7 @@ export default function BouwerActieBalk({
         className={`sb-actie-btn ${sectie!.verdelerOnder ? 'is-actief' : ''}`}
         onClick={() => onUpdateSectie({ verdelerOnder: !sectie!.verdelerOnder })}
       >
-        {uk ? 'Розділювач' : 'Scheidingslijn'}
+        {uk ? 'Роздільник' : 'Scheidingslijn'}
       </button>
 
       <button

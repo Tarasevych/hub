@@ -335,11 +335,11 @@ export default function BouwerHulpPaneel(p: BouwerHulpPaneelProps) {
                         value={v.status}
                         onChange={(e) => void wijzigStatus(v.id, e.target.value as HulpVraagStatus)}
                       >
-                        <option value='nieuw'>nieuw</option>
-                        <option value='gelezen'>gelezen</option>
-                        <option value='beantwoord'>beantwoord</option>
-                        <option value='afgehandeld'>afgehandeld</option>
-                        <option value='spam'>spam</option>
+                        <option value='nieuw'>{taal === 'uk' ? 'нове' : 'nieuw'}</option>
+                        <option value='gelezen'>{taal === 'uk' ? 'прочитано' : 'gelezen'}</option>
+                        <option value='beantwoord'>{taal === 'uk' ? 'надано відповідь' : 'beantwoord'}</option>
+                        <option value='afgehandeld'>{taal === 'uk' ? 'опрацьовано' : 'afgehandeld'}</option>
+                        <option value='spam'>{taal === 'uk' ? 'спам' : 'spam'}</option>
                       </select>
                     </div>
                   </article>

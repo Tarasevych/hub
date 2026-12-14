@@ -268,6 +268,7 @@ export interface MediaOpslagOpties {
     maxAantal?: number;
     maxBytes?: number;
   };
+  isSiteGepubliceerd?: (siteId: string) => Promise<boolean> | boolean;
 }
 
 export interface MediaLijstResultaat {
@@ -507,6 +508,10 @@ export function geheugenSiteBouwerMediaOpslag(opties: MediaOpslagOpties = {}): S
     async haalPubliekeMediaOpId(mediaId) {
       const gevonden = opId.get(mediaId);
       if (!gevonden || gevonden.verwijderdOp) return null;
+      if (opties.isSiteGepubliceerd) {
+        const ok = await opties.isSiteGepubliceerd(gevonden.siteId);
+        if (!ok) return null;
+      }
       const bytes = decodeBase64NaarBytes(gevonden.dataUri);
       if (!bytes) return null;
       return { item: stripEigenaar(gevonden), bytes };
@@ -767,10 +772,12 @@ export function maakPgSiteBouwerMediaOpslag(opties: MediaOpslagOpties = {}): Sit
     async haalPubliekeMediaOpId(mediaId) {
       if (!UUID_RE.test(mediaId)) return null;
       const sys = getPool('systeem');
+      const mCols = MEDIA_COLS.split(',').map((c) => `m.${c.trim()}`).join(', ');
       const row = (await sys.query(
-        `SELECT ${MEDIA_COLS}
-         FROM app.sitebouwer_media
-         WHERE id = $1::uuid AND verwijderd_op IS NULL
+        `SELECT ${mCols}
+         FROM app.sitebouwer_media m
+         JOIN app.sitebouwer_sites s ON s.id = m.site_id
+         WHERE m.id = $1::uuid AND m.verwijderd_op IS NULL AND s.status = 'gepubliceerd'
          LIMIT 1`,
         [mediaId],
       )).rows[0];

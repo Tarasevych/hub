@@ -2,6 +2,7 @@
 // верхня панель (Бренд сайту, Масштаб, Undo/Redo, Автозбереження, Ревізії, Перегляд, Експорт ZIP, Опублікувати),
 // контекстна підпанель дій, полотно, плаваючий док «+ Додати» (Елементи/Розділи/Сторінки), Шари, Аудит WCAG та ШІ-майстер на льоту.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { api } from '../platform/client';
 import {
   ArrowLeft, Check, ClipboardList, Cloud, Code2, Columns3, Database, Download, Eye, Globe, HelpCircle, History,
   Image as ImageIcon, Languages, Layers, Palette, Plus, Redo2, Rocket, Save, Search, ShieldCheck,
@@ -27,11 +28,14 @@ import { siteBouwerKlant } from './sitebouwer-client';
 import { useVlag } from '../functievlag-lezen';
 import { formatteerAanbodPrijs, SITEBOUWER_AANBOD_VLAG, type AanbodKaartItem } from '../../shared/sitebouwer-aanbod-model';
 import { controleerPaginaKwaliteit, herstelPaginaAutomatisch } from '../../shared/sitebouwer-audit';
+import type { SiteAutomatisering } from '../../shared/sitebouwer-automatiseringen';
+import type { BlogBericht } from '../../shared/sitebouwer-blog-en-formulieren-v2';
+import type { SiteBundelMediaInvoer, UitgepakteSiteBundel } from '../../shared/sitebouwer-bundel';
 import { maakSiteZip } from '../../shared/sitebouwer-compiler';
 import type { CmsCollectie, CmsItem, CmsRepeaterBinding, SiteFormulierSchema } from '../../shared/sitebouwer-cms';
 import { berekenSeoGereedheidScore } from '../../shared/sitebouwer-fotostudio-en-geo';
 import type { ElementCatalogusItem } from '../../shared/sitebouwer-maskers-en-catalogus';
-import { genereerSeoOptimalisatieVoorstellen } from '../../shared/sitebouwer-seo';
+import { genereerSeoOptimalisatieVoorstellen, type RedirectRegel } from '../../shared/sitebouwer-seo';
 import { berekenAutoStapelVoorApparaat } from '../../shared/sitebouwer-rooster';
 import {
   TransactieGeschiedenis,
@@ -82,6 +86,21 @@ export interface BouwerStudioProps {
 
 const MAX_GESCHIEDENIS = 50;
 
+function uint8NaarBase64(bytes: Uint8Array): string {
+  let bin = '';
+  const stap = 0x8000;
+  for (let i = 0; i < bytes.length; i += stap) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + stap));
+  }
+  return typeof btoa === 'function' ? btoa(bin) : '';
+}
+
+function dataUriNaarBase64(dataUri: string): string {
+  const s = String(dataUri || '');
+  const idx = s.indexOf(',');
+  return s.startsWith('data:') && idx > 0 ? s.slice(idx + 1) : '';
+}
+
 export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies, onTerug }: BouwerStudioProps) {
   const uk = taal === 'uk';
   const [doc, setDoc] = useState<SiteDocument>(startDoc);
@@ -124,7 +143,15 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
   // Дані CMS, форм, вітрини пропозицій та медіатеки сайту для прев’ю, інспектора й ZIP-компіляції
   const [cmsCollecties, setCmsCollecties] = useState<CmsCollectie[]>([]);
   const [cmsItems, setCmsItems] = useState<CmsItem[]>([]);
+  const [blogBerichten, setBlogBerichten] = useState<BlogBericht[]>([]);
   const [formulieren, setFormulieren] = useState<SiteFormulierSchema[]>([]);
+  const [automatiseringen, setAutomatiseringen] = useState<SiteAutomatisering[]>([]);
+  const [vitrineRedirects, setVitrineRedirects] = useState<RedirectRegel[]>([]);
+  const [vitrineInstellingen, setVitrineInstellingen] = useState<{
+    aangepasteCode: { head?: string; bodyStart?: string; bodyEnd?: string };
+    robotsTxt: string;
+    privacyInstellingen: { analyticsAan: boolean; dntRespecteren: boolean };
+  } | undefined>(undefined);
   const [aanbodItems, setAanbodItems] = useState<AanbodKaartItem[]>([]);
   const [mediaItems, setMediaItems] = useState<MediaCatalogusItem[]>([]);
   const [mediaTotaalBytes, setMediaTotaalBytes] = useState<number>(0);
@@ -199,13 +226,16 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
 
   const herlaadStudioGegevens = useCallback(async () => {
     try {
-      const [cmsRes, formRes, mediaRes, aanbodRes] = await Promise.all([
+      const [cmsRes, formRes, mediaRes, aanbodRes, blogRes, autRes, vitrineRes] = await Promise.all([
         siteBouwerKlant.cmsCollectiesOverzicht(tabContext, doc.site.id).catch(() => ({ ok: false, collecties: [] as CmsCollectie[] })),
         siteBouwerKlant.formulierenOverzicht(tabContext, doc.site.id).catch(() => ({ ok: false, formulieren: [] as SiteFormulierSchema[] })),
         siteBouwerKlant.mediaLijst(tabContext, doc.site.id).catch(() => ({ ok: false, items: [] as MediaCatalogusItem[], totaalBytes: 0 })),
         aanbodAan
           ? siteBouwerKlant.aanbodLijst(tabContext, doc.site.id).catch(() => ({ ok: false, items: [] as AanbodKaartItem[] }))
           : Promise.resolve({ ok: false, items: [] as AanbodKaartItem[] }),
+        siteBouwerKlant.blogOverzicht(tabContext, doc.site.id).catch(() => ({ ok: false, berichten: [] as BlogBericht[] })),
+        siteBouwerKlant.automatiseringenOverzicht(tabContext, doc.site.id).catch(() => ({ ok: false, automatiseringen: [] as SiteAutomatisering[] })),
+        siteBouwerKlant.vitrineOverzicht(tabContext, doc.site.id).catch(() => ({ ok: false, redirects: [] as RedirectRegel[], domeinen: [], instellingen: undefined })),
       ]);
       if (cmsRes.ok) {
         setCmsCollecties(cmsRes.collecties);
@@ -222,6 +252,12 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
         setMediaTotaalBytes(mediaRes.totaalBytes);
       }
       if (aanbodRes.ok) setAanbodItems(aanbodRes.items);
+      if (blogRes.ok) setBlogBerichten(blogRes.berichten);
+      if (autRes.ok) setAutomatiseringen(autRes.automatiseringen);
+      if (vitrineRes.ok) {
+        setVitrineRedirects(vitrineRes.redirects || []);
+        if (vitrineRes.instellingen) setVitrineInstellingen(vitrineRes.instellingen);
+      }
     } catch {
       // Фонове оновлення не блокує редагування
     }
@@ -1281,7 +1317,169 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                   siteDoc={doc}
                   actiefPagina={actiefPagina}
                   meertalig={doc.talen ?? { hoofdTaal: doc.site.taal, talen: [doc.site.taal], varianten: {} }}
+                  bundelGegevens={{
+                    cmsCollecties,
+                    cmsItems,
+                    blogBerichten,
+                    formulieren,
+                    automatiseringen,
+                    redirects: vitrineRedirects,
+                    seoGeo: vitrineInstellingen
+                      ? {
+                        robotsTxt: vitrineInstellingen.robotsTxt,
+                        aangepasteCode: vitrineInstellingen.aangepasteCode,
+                        privacyInstellingen: vitrineInstellingen.privacyInstellingen,
+                      }
+                      : undefined,
+                    media: mediaItems.map((m): SiteBundelMediaInvoer => ({
+                      id: m.id,
+                      bestandsnaam: m.bestandsnaam,
+                      mimeType: m.mimeType,
+                      bytes: m.bytes,
+                      dataBase64: dataUriNaarBase64(m.dataUri || ''),
+                      altTekst: m.altTekst,
+                      mapPad: m.mapPad,
+                      tags: m.tags,
+                      focalPoint: m.focalPoint,
+                      bewerkingen: m.bewerkingen,
+                    })),
+                    aanbodItems,
+                  }}
                   onWijzigMeertalig={(next) => commitDoc((prev) => ({ ...prev, talen: next }), 'site')}
+                  onImporteerVolledigeBundel={async (bundel: UitgepakteSiteBundel) => {
+                    try {
+                      clearSaveTimer();
+                      const ant = await siteBouwerKlant.importeerSite(tabContext, bundel.doc);
+                      const nieuweSiteId = ant.doc.site.id;
+
+                      const colIdMap = new Map<string, string>();
+                      for (const col of bundel.cmsCollecties) {
+                        const colAnt = await api.post('/api/owner/sitebouwer/cms/collecties/maken', {
+                          service: 'hub',
+                          tabContext,
+                          siteId: nieuweSiteId,
+                          sleutel: col.sleutel,
+                          naam: col.naam,
+                          omschrijving: col.omschrijving,
+                          dynamischeRoute: col.dynamischeRoute,
+                          velden: col.velden,
+                          rechten: col.rechten,
+                        }).catch(() => null);
+                        const gemaaktId = (colAnt?.data as { collectie?: { id?: string } } | undefined)?.collectie?.id;
+                        if (gemaaktId) colIdMap.set(col.id, gemaaktId);
+                      }
+                      for (const it of bundel.cmsItems) {
+                        const doelColId = colIdMap.get(it.collectieId);
+                        if (!doelColId) continue;
+                        await api.post('/api/owner/sitebouwer/cms/items/maken', {
+                          service: 'hub',
+                          tabContext,
+                          siteId: nieuweSiteId,
+                          collectieId: doelColId,
+                          slug: it.slug,
+                          status: it.status,
+                          waarden: it.waarden,
+                          volgorde: it.volgorde,
+                        }).catch(() => null);
+                      }
+                      for (const post of bundel.blogBerichten) {
+                        await api.post('/api/owner/sitebouwer/cms/blog/bewaren', {
+                          service: 'hub',
+                          tabContext,
+                          siteId: nieuweSiteId,
+                          slug: post.slug,
+                          titel: post.titel,
+                          samenvatting: post.samenvatting,
+                          inhoudHtml: post.inhoudHtml,
+                          omslagMediaUrl: post.omslagMediaUrl,
+                          auteurNaam: post.auteurNaam,
+                          categorie: post.categorie,
+                          tags: post.tags,
+                          leestijdMin: post.leestijdMin,
+                          status: post.status,
+                        }).catch(() => null);
+                      }
+                      for (const form of bundel.formulieren) {
+                        await api.post('/api/owner/sitebouwer/formulieren/maken', {
+                          service: 'hub',
+                          tabContext,
+                          siteId: nieuweSiteId,
+                          sleutel: form.sleutel,
+                          titel: form.titel,
+                          omschrijving: form.omschrijving,
+                          velden: form.velden,
+                          stappen: form.stappen,
+                          voorwaardelijkeRegels: form.voorwaardelijkeRegels,
+                          voorbeeldModus: form.voorbeeldModus,
+                          instellingen: form.instellingen,
+                          actief: form.actief,
+                        }).catch(() => null);
+                      }
+                      for (const aut of bundel.automatiseringen) {
+                        await api.post('/api/owner/sitebouwer/automatiseringen/opslaan', {
+                          service: 'hub',
+                          tabContext,
+                          siteId: nieuweSiteId,
+                          naam: aut.naam,
+                          actief: aut.actief,
+                          triggerSoort: aut.triggerSoort,
+                          triggerConfig: aut.triggerConfig,
+                          knopen: aut.knopen,
+                          randen: aut.randen,
+                        }).catch(() => null);
+                      }
+                      for (const red of bundel.redirects) {
+                        await api.post('/api/owner/sitebouwer/vitrine/redirect/opslaan', {
+                          service: 'hub',
+                          tabContext,
+                          siteId: nieuweSiteId,
+                          vanPad: red.vanPad,
+                          naarPad: red.naarPad,
+                          statusCode: red.statusCode,
+                          taalCode: red.taalCode,
+                          actief: red.actief,
+                          isPrefix: red.isPrefix,
+                        }).catch(() => null);
+                      }
+                      if (bundel.seoGeo && (bundel.seoGeo.robotsTxt || bundel.seoGeo.aangepasteCode || bundel.seoGeo.privacyInstellingen)) {
+                        await api.post('/api/owner/sitebouwer/vitrine/instellingen/opslaan', {
+                          service: 'hub',
+                          tabContext,
+                          siteId: nieuweSiteId,
+                          aangepasteCode: bundel.seoGeo.aangepasteCode,
+                          robotsTxt: bundel.seoGeo.robotsTxt,
+                          privacyInstellingen: bundel.seoGeo.privacyInstellingen,
+                        }).catch(() => null);
+                      }
+                      for (const mf of bundel.media) {
+                        const dataBase64 = uint8NaarBase64(mf.bytes);
+                        if (!dataBase64) continue;
+                        await siteBouwerKlant.mediaUploaden(tabContext, {
+                          siteId: nieuweSiteId,
+                          bestandsnaam: mf.meta.bestandsnaam,
+                          dataBase64,
+                          altTekst: mf.meta.altTekst,
+                          mapPad: mf.meta.mapPad,
+                          tags: mf.meta.tags,
+                          focalPoint: mf.meta.focalPoint,
+                          bewerkingen: mf.meta.bewerkingen,
+                        }).catch(() => null);
+                      }
+
+                      txGeschiedenisRef.current = new TransactieGeschiedenis<SiteDocument>(ant.doc, { maxDiepte: MAX_GESCHIEDENIS, coalesceVensterMs: 300 });
+                      editSeqRef.current += 1;
+                      docRef.current = ant.doc;
+                      syncTxStand();
+                      setDoc(ant.doc);
+                      setActiefPagId(ant.doc.paginas[0]?.id || '');
+                      setStudioPaneel(null);
+                      setBewaarStatus('opgeslagen');
+                      setStatusMelding(uk ? 'Повний пакет сайту успішно імпортовано.' : 'Volledige sitebundel geïmporteerd.');
+                      await herlaadStudioGegevens();
+                    } catch (err) {
+                      setStatusMelding(err instanceof Error ? err.message : String(err));
+                    }
+                  }}
                   onImporteerDocument={async (geimporteerd) => {
                     try {
                       clearSaveTimer();

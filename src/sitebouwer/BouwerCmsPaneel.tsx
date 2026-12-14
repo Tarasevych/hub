@@ -567,7 +567,7 @@ export default function BouwerCmsPaneel({
           </button>
         ))}
         <button type='button' className={`sb-actie-btn ${tab === 'verticalen' ? 'is-actief' : ''}`} onClick={() => setTab('verticalen')}>
-          <Sparkles size={14} /> {uk ? '8 вертикалей Wix' : '8 Wix-presets'}
+          <Sparkles size={14} /> {uk ? '8 галузевих пресетів' : '8 branchepresets'}
         </button>
         <button type='button' className={`sb-actie-btn ${tab === 'blog' ? 'is-actief' : ''}`} onClick={() => setTab('blog')}>
           <BookOpen size={14} /> {uk ? 'Блог і коментарі' : 'Blog & reacties'}
@@ -585,7 +585,7 @@ export default function BouwerCmsPaneel({
 
       {(tab === 'verticalen' || (!actieveCollectie && !laden && tab !== 'blog')) && (
         <div className='sb-nieuw-kaart'>
-          <h3><Sparkles size={16} /> {uk ? 'Встановлення готових вертикалей у 1 клік' : 'Kant-en-klare Wix-presets in 1 klik'}</h3>
+          <h3><Sparkles size={16} /> {uk ? 'Встановлення готових вертикалей у 1 клік' : 'Kant-en-klare branchepresets in 1 klik'}</h3>
           <div className='sb-sjabloon-rooster'>
             {CMS_VERTICALEN.map((ver) => {
               const bestaand = collecties.find((c) => c.sleutel === ver.sleutel);
@@ -798,7 +798,7 @@ export default function BouwerCmsPaneel({
                 onChange={(e) => setSchemaRechten((r) => ({ ...r, lezen: e.target.value as CmsRechten['lezen'] }))}
               >
                 <option value='iedereen'>{uk ? 'Усі відвідувачі' : 'Iedereen'}</option>
-                <option value='ingelogd'>{uk ? 'Увійшли користувачі' : 'Ingelogde gebruikers'}</option>
+                <option value='ingelogd'>{uk ? 'Авторизовані користувачі' : 'Ingelogde gebruikers'}</option>
                 <option value='eigenaar'>{uk ? 'Лише власник' : 'Alleen eigenaar'}</option>
               </select>
             </label>
@@ -809,7 +809,7 @@ export default function BouwerCmsPaneel({
                 onChange={(e) => setSchemaRechten((r) => ({ ...r, aanmaken: e.target.value as CmsRechten['aanmaken'] }))}
               >
                 <option value='eigenaar'>{uk ? 'Лише власник' : 'Alleen eigenaar'}</option>
-                <option value='ingelogd'>{uk ? 'Увійшли користувачі' : 'Ingelogde gebruikers'}</option>
+                <option value='ingelogd'>{uk ? 'Авторизовані користувачі' : 'Ingelogde gebruikers'}</option>
                 <option value='iedereen'>{uk ? 'Усі відвідувачі' : 'Iedereen'}</option>
               </select>
             </label>
@@ -821,7 +821,7 @@ export default function BouwerCmsPaneel({
               >
                 <option value='eigenaar'>{uk ? 'Лише власник' : 'Alleen eigenaar'}</option>
                 <option value='auteur'>{uk ? 'Власник і автор' : 'Eigenaar & auteur'}</option>
-                <option value='ingelogd'>{uk ? 'Увійшли користувачі' : 'Ingelogde gebruikers'}</option>
+                <option value='ingelogd'>{uk ? 'Авторизовані користувачі' : 'Ingelogde gebruikers'}</option>
               </select>
             </label>
           </div>

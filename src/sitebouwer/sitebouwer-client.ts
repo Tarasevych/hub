@@ -2,6 +2,8 @@
 import { api } from '../platform/client';
 import type { AanbodBestelDoel, AanbodKaartItem, AanbodSoort } from '../../shared/sitebouwer-aanbod-model';
 import type { SiteAiVoorstel } from '../../shared/sitebouwer-ai-patch';
+import type { SiteAutomatisering } from '../../shared/sitebouwer-automatiseringen';
+import type { BlogBericht } from '../../shared/sitebouwer-blog-en-formulieren-v2';
 import type {
   CmsCollectie,
   CmsItem,
@@ -138,7 +140,22 @@ export const siteBouwerKlant = {
 
   // Vitrine / SEO / Domeinen / Redirects (Stage 3)
   vitrineOverzicht: (tabContext: string, siteId: string) =>
-    post<{ ok: boolean; redirects: RedirectRegel[]; domeinen: DomeinKoppeling[] }>('/api/owner/sitebouwer/vitrine/overzicht', tabContext, { siteId }),
+    post<{
+      ok: boolean;
+      redirects: RedirectRegel[];
+      domeinen: DomeinKoppeling[];
+      instellingen?: {
+        aangepasteCode: { head?: string; bodyStart?: string; bodyEnd?: string };
+        robotsTxt: string;
+        privacyInstellingen: { analyticsAan: boolean; dntRespecteren: boolean };
+      };
+    }>('/api/owner/sitebouwer/vitrine/overzicht', tabContext, { siteId }),
+
+  blogOverzicht: (tabContext: string, siteId: string) =>
+    post<{ ok: boolean; berichten: BlogBericht[] }>('/api/owner/sitebouwer/cms/blog/overzicht', tabContext, { siteId }),
+
+  automatiseringenOverzicht: (tabContext: string, siteId: string) =>
+    post<{ ok: boolean; automatiseringen: SiteAutomatisering[] }>('/api/owner/sitebouwer/automatiseringen/overzicht', tabContext, { siteId }),
 
   vitrineSeoOptimaliseren: (tabContext: string, invoer: { siteId: string; paginaId: string; pagina?: SitePagina; taal?: BouwerTaal; toepassen?: boolean; opslaan?: boolean }) =>
     post<{ ok: boolean; voorstellen: SeoVoorstel[]; toegepastAantal: number; pagina: SitePagina }>('/api/owner/sitebouwer/vitrine/seo/optimaliseren', tabContext, invoer),

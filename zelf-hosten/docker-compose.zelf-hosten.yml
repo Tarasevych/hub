@@ -1,0 +1,91 @@
+# Zelf-hosten 1:1 stapel voor Mijn Ruimte & SiteBouwer vNext (PostgreSQL 18 + Node 24 + optioneel Ollama 0 €)
+# Domeinonafhankelijk: stel PUBLIC_DOMAIN in via .env (standaard voorbeeld.lokaal).
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mijnruimte}
+      POSTGRES_USER: ${POSTGRES_USER:-mijnruimte}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vervang-door-sterk-db-wachtwoord}
+      PGDATA: /var/lib/postgresql/18/docker
+    volumes:
+      - pg_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-mijnruimte} -d $${POSTGRES_DB:-mijnruimte}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  app:
+    image: node:24-bookworm-slim
+    restart: unless-stopped
+    working_dir: /app
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ..:/app
+      - uploads_data:/srv/data/uploads
+    ports:
+      - "127.0.0.1:${PORT:-8080}:${PORT:-8080}"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: ${PORT:-8080}
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:-voorbeeld.lokaal}
+      DATABASE_URL: ${DATABASE_URL:-postgres://mijnruimte:vervang-door-sterk-db-wachtwoord@postgres:5432/mijnruimte}
+      DATABASE_URL_SYSTEM: ${DATABASE_URL_SYSTEM:-postgres://mijnruimte:vervang-door-sterk-db-wachtwoord@postgres:5432/mijnruimte}
+      DATABASE_URL_APP: ${DATABASE_URL_APP:-}
+      UPLOADS_DIR: /srv/data/uploads
+      DIST_DIR: /app/dist
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      SITEBOUWER_VNEXT_ACTIEF: ${SITEBOUWER_VNEXT_ACTIEF:-1}
+      SESSION_SECRET: ${SESSION_SECRET:-vervang-door-64-hex-tekens}
+      AUDIT_IP_PEPPER: ${AUDIT_IP_PEPPER:-vervang-door-64-hex-tekens}
+      RECOVERY_CODE_PEPPER: ${RECOVERY_CODE_PEPPER:-vervang-door-64-hex-tekens}
+      TOTP_ENCRYPTION_KEY_V1: ${TOTP_ENCRYPTION_KEY_V1:-vervang-door-32-bytes-sleutel}
+      OWNER_VAULT_ENCRYPTION_KEY_V1: ${OWNER_VAULT_ENCRYPTION_KEY_V1:-vervang-door-32-bytes-sleutel}
+      HOME: /tmp
+      npm_config_cache: /tmp/.npm
+    command:
+      - sh
+      - -lc
+      - "if [ ! -f dist-server/start.mjs ] || [ ! -f dist/index.html ]; then npm ci --omit=dev && npm run build; fi && node dist-server/migrate.mjs && node dist-server/start.mjs"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 8080) + '/__gezondheid').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\""
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 25s
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles:
+      - ollama
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  pg_data:
+  uploads_data:
+  ollama_data:

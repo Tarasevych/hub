@@ -32,6 +32,7 @@ import {
 import { BRAND_KITS, bouwStartSiteDocument, themaVoor } from '../../shared/sitebouwer-sjablonen';
 import { valideerPagina, type SitePagina, type SiteThemaTokens } from '../../shared/sitebouwer-model';
 import {
+  behandelPubliekeAutomatiseringWebhook,
   controleerVeiligeWebhookUrl,
   createSiteBouwerAutomatiseringRoutes,
   geheugenSiteBouwerAutomatiseringOpslag,
@@ -577,6 +578,47 @@ export async function main(): Promise<number> {
       && teruggaveTeller === 1
       && !wbPriveTechGeblokkeerd.ok
       && wbPriveOk.ok,
+  );
+
+  const uitgAut = await opslag.slaAutomatiseringOp(ladeA, {
+    siteId: 'site-1',
+    naam: 'Вихідний вебхук із секретом',
+    triggerSoort: 'formulier_inzending',
+    knopen: [
+      { id: 'n-t', soort: 'trigger', titel: 'Тригер' },
+      { id: 'n-w', soort: 'actie', titel: 'Вебхук', actieSoort: 'uitgaande_webhook', config: { url: 'https://hooks.example.org/test' } },
+    ],
+    randen: [{ id: 'r1', vanKnoopId: 'n-t', naarKnoopId: 'n-w' }],
+  });
+  const uitgKnoop = uitgAut.knopen.find((k) => k.id === 'n-w');
+  const gegenereerdGeheim = String(uitgKnoop?.config?.geheim || '');
+  const conceptAlleenAut = geheugenSiteBouwerAutomatiseringOpslag({ isSiteGepubliceerd: () => false });
+  const cAut = await conceptAlleenAut.slaAutomatiseringOp(ladeA, {
+    siteId: 'site-concept',
+    naam: 'Чернетка',
+    triggerSoort: 'inkomende_webhook',
+    knopen: [
+      { id: 'c-t', soort: 'trigger', titel: 'Вебхук' },
+      { id: 'n-m', soort: 'actie', titel: 'Сповіщення', actieSoort: 'melding_sturen', config: { titel: 'Тест' } },
+    ],
+    randen: [{ id: 'cr1', vanKnoopId: 'c-t', naarKnoopId: 'n-m' }],
+  });
+  const conceptGeblokkeerd = await conceptAlleenAut.vindPubliekeAutomatisering('site-concept', cAut.id);
+  const badUrlDecodeRes = await behandelPubliekeAutomatiseringWebhook(
+    {
+      params: {},
+      event: { headers: {}, rawPath: '/api/vitrine/webhook/%E0%A4%A/abc', requestContext: { http: { method: 'POST', sourceIp: '203.0.113.9' } } },
+      body: {},
+    } as never,
+    { opslag, vlagPubliekAan: async () => true, rateLimitFn: async () => ({ ok: true, remaining: 5, retryAfter: 0 }) },
+  );
+  check(
+    'вихідні вебхуки генерують криптосекрет замість siteId, чернетковий сайт блокується, а битий %ZZ URL повертає 400/401 замість 500',
+    gegenereerdGeheim.startsWith('sbout_')
+      && gegenereerdGeheim.length > 24
+      && gegenereerdGeheim !== 'sbout_site-1'
+      && conceptGeblokkeerd === null
+      && badUrlDecodeRes.statusCode === 400,
   );
 
   // 7. Статичні перевірки: мовний закон, чистота shared/*.ts, відсутність vlaggen у backend, CSS-правила

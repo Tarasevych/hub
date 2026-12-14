@@ -1240,6 +1240,8 @@ export function RijkKaartOsm({
         <iframe
           title={`OpenStreetMap: ${basis.label}`}
           src={embedUrl}
+          sandbox='allow-scripts allow-same-origin'
+          referrerPolicy='no-referrer'
           style={{ width: '100%', height: '210px', border: `1px solid ${thema.rand}`, borderRadius: `${thema.straalPx}px` }}
           loading='lazy'
         />

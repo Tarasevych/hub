@@ -1201,7 +1201,7 @@ export async function behandelVitrineVerzoek(
   deps: {
     vitrineOpslag?: SiteBouwerVitrineOpslag;
     siteOpslag?: SiteBouwerOpslag;
-    cmsOpslag?: Pick<SiteBouwerCmsOpslag, 'haalPubliekeSiteGegevens'>;
+    cmsOpslag?: Pick<SiteBouwerCmsOpslag, 'haalPubliekeSiteGegevens'> & Partial<Pick<SiteBouwerCmsOpslag, 'haalPubliekeBlogGegevens'>>;
     aanbodOpslag?: Pick<SiteBouwerAanbodOpslag, 'haalPubliekeLijst'>;
     mediaOpslag?: Pick<SiteBouwerMediaOpslag, 'haalPubliekeMediaOpId'>;
     blogBerichten?: readonly BlogBerichtVoorGeo[];
@@ -1332,11 +1332,34 @@ export async function behandelVitrineVerzoek(
   const extra = vitrineOpslag.haalVitrineExtraVoorSite
     ? await vitrineOpslag.haalVitrineExtraVoorSite(doc.site.id).catch(() => ({ instellingen: STANDAARD_INSTELLINGEN, blogBerichten: [], collectieRoutes: {} }))
     : { instellingen: STANDAARD_INSTELLINGEN, blogBerichten: [], collectieRoutes: {} };
+  const cmsBlogRes = cmsOpslag?.haalPubliekeBlogGegevens
+    ? await cmsOpslag.haalPubliekeBlogGegevens({ siteId: doc.site.id }).catch(() => null)
+    : null;
 
-  const blogBerichten: BlogBerichtVoorGeo[] = [
-    ...(deps.blogBerichten || []),
-    ...extra.blogBerichten,
-  ];
+  const blogOpSlug = new Map<string, BlogBerichtVoorGeo>();
+  const voegBlogToe = (b: BlogBerichtVoorGeo) => {
+    const sl = String(b.slug || '').trim();
+    if (sl && !blogOpSlug.has(sl)) blogOpSlug.set(sl, b);
+  };
+  for (const b of deps.blogBerichten || []) voegBlogToe(b);
+  for (const b of extra.blogBerichten || []) voegBlogToe(b);
+  for (const b of cmsBlogRes?.berichten || []) {
+    voegBlogToe({
+      slug: b.slug,
+      titel: b.titel,
+      samenvatting: b.samenvatting || '',
+      inhoudHtml: b.inhoudHtml || '',
+      omslagMediaUrl: b.omslagMediaUrl ?? undefined,
+      auteurNaam: b.auteurNaam ?? undefined,
+      categorie: b.categorie ?? undefined,
+      tags: b.tags,
+      leestijdMin: b.leestijdMin,
+      status: b.status,
+      gepubliceerdOp: b.gepubliceerdOp ?? undefined,
+      bijgewerktOp: b.bijgewerktOp ?? undefined,
+    });
+  }
+  const blogBerichten: BlogBerichtVoorGeo[] = [...blogOpSlug.values()];
   if (blogBerichten.length === 0) {
     blogBerichten.push(...cmsItemsAlsBlogBerichten(pubGegevens.cmsCollecties, pubGegevens.cmsItems));
   }
@@ -1532,10 +1555,18 @@ export async function behandelVitrineVerzoek(
     };
   }
 
+  const veiligDecodePad = (s: string): string | null => {
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      return null;
+    }
+  };
+
   const blogMatch = /^\/(?:bericht|post)\/([^/]+)$/.exec(normPad);
   if (blogMatch) {
-    const postSlug = decodeURIComponent(blogMatch[1]);
-    const post = pubBlog.find((b) => b.slug === postSlug);
+    const postSlug = veiligDecodePad(blogMatch[1]);
+    const post = postSlug ? pubBlog.find((b) => b.slug === postSlug) : undefined;
     if (post) {
       await noteerBezoek();
       const html = renderBlogArtikelPaginaHtml({ doc, post, basisPad, basisUrl });
@@ -1560,7 +1591,7 @@ export async function behandelVitrineVerzoek(
       };
     }
     if (normPad.startsWith(`${dyn.basisPad}/`)) {
-      const restSlug = decodeURIComponent(normPad.slice(dyn.basisPad.length + 1));
+      const restSlug = veiligDecodePad(normPad.slice(dyn.basisPad.length + 1));
       if (restSlug && !restSlug.includes('/')) {
         const matchItem = dyn.items.find((it) => it.slug === restSlug);
         if (matchItem) {

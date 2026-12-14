@@ -448,17 +448,39 @@ test('Префіксні перенаправлення 301/302 і захист 
 
 test('sanitiseerAangepasteCode очищує небезпечні скрипти й події, зберігаючи meta/link/style та JSON-LD', () => {
   const res = sanitiseerAangepasteCode({
-    head: '<meta name="author" content="Олена" /><script>alert(1)</script><script type="application/ld+json">{"@type":"Organization"}</script>',
-    bodyStart: '<div onclick="evil()" class="banner"><a href="javascript:alert(2)">Лінійка</a></div>',
+    head: '<meta name="author" content="Олена" /><meta http-equiv="refresh" content="0;url=https://evil.test" /><link rel="canonical" href="https://example.org/" /><link rel="stylesheet" href="https://evil.test/x.css" /><script>alert(1)</script><script type="application/ld+json">{"@type":"Organization"}</script>',
+    bodyStart: '<div onclick="evil()" style="background:url(javascript:alert(3))" class="banner"><a href="javascript:alert(2)">Лінійка</a><svg onload="alert(4)"></svg></div>',
     bodyEnd: '<style>.b{color:#111}</style><iframe src="https://evil.test"></iframe>',
   });
   assert.ok(res.slots.head.includes('meta name="author"'));
+  assert.ok(res.slots.head.includes('rel="canonical"'));
   assert.ok(res.slots.head.includes('application/ld+json'));
+  assert.ok(!res.slots.head.includes('http-equiv'));
+  assert.ok(!res.slots.head.includes('stylesheet'));
   assert.ok(!res.slots.head.includes('alert(1)'));
   assert.ok(!res.slots.bodyStart.includes('onclick'));
+  assert.ok(!res.slots.bodyStart.includes('style='));
+  assert.ok(!res.slots.bodyStart.includes('<svg'));
   assert.ok(!res.slots.bodyStart.includes('javascript:'));
-  assert.ok(!res.slots.bodyEnd.includes('<iframe'));
-  assert.ok(res.waarschuwingen.length >= 3);
+  assert.ok(res.slots.bodyEnd.indexOf('<iframe') === -1);
+  assert.ok(res.waarschuwingen.length >= 5);
+});
+
+test('Публічний Image-Proxy блокує медіафайли неопублікованих сайтів', async () => {
+  const ops = geheugenSiteBouwerMediaOpslag({ isSiteGepubliceerd: (id) => id === 'pub-site' });
+  const lade = { userId: 'u-1', ruimte: 'prive' as const };
+  const pubMedia = await ops.voegMediaToe(lade, { siteId: 'pub-site', bestandsnaam: 'pub.png', bytes: maakPngBytes(11) });
+  const draftMedia = await ops.voegMediaToe(lade, { siteId: 'draft-site', bestandsnaam: 'draft.png', bytes: maakPngBytes(12) });
+  const resPub = await behandelVitrineMediaProxyVerzoek(
+    { methode: 'GET', pad: pubMedia.proxyUrl },
+    { mediaOpslag: ops },
+  );
+  const resDraft = await behandelVitrineMediaProxyVerzoek(
+    { methode: 'GET', pad: draftMedia.proxyUrl },
+    { mediaOpslag: ops },
+  );
+  assert.equal(resPub.status, 200);
+  assert.equal(resDraft.status, 404);
 });
 
 // ---------------------------------------------------------------------------
@@ -776,6 +798,19 @@ test('Вітрина обслуговує sitemap_index, robots, llms.txt, WebMC
   const redir = await behandelVitrineVerzoek({ host, pad: '/staryj-blog/yak-obraty-glinu' }, deps);
   assert.equal(redir.status, 301);
   assert.equal(redir.headers.Location, '/blog/yak-obraty-glinu');
+
+  // Прямий пост блогу з cmsOpslag.bewaarBlogBericht також відкривається за /bericht/:slug без 404
+  await cmsOpslag.bewaarBlogBericht(lade, {
+    siteId,
+    slug: 'pryamyy-cms-post',
+    titel: 'Прямий пост із CMS',
+    samenvatting: 'Короткий опис',
+    inhoudHtml: '<p>Текст поста</p>',
+    status: 'gepubliceerd',
+  });
+  const cmsPostRes = await behandelVitrineVerzoek({ host, pad: '/bericht/pryamyy-cms-post' }, deps);
+  assert.equal(cmsPostRes.status, 200);
+  assert.ok(cmsPostRes.body.includes('Прямий пост із CMS'));
 
   // Миттєвий пошук
   const zoekRes = await behandelVitrineVerzoek({ host, pad: '/api/vitrine/zoek?q=глину' }, deps);

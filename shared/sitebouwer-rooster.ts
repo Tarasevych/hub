@@ -262,6 +262,12 @@ const formatAfstand = (v: BoxAfstand | number | undefined): string | null => {
   return `${Math.max(0, Math.round(v.boven))}px ${Math.max(0, Math.round(v.rechts))}px ${Math.max(0, Math.round(v.onder))}px ${Math.max(0, Math.round(v.links))}px`;
 };
 
+const schoonGridSpoorWaarde = (raw: unknown, fallback: string): string => {
+  const s = String(raw ?? '').replace(/[\u0000-\u001f\u007f{}<>;"'\\]/g, '').trim().slice(0, 180);
+  if (!s || /@import|expression\s*\(|url\s*\(|javascript\s*:/i.test(s)) return fallback;
+  return s;
+};
+
 function containerDecls(c: GridContainerLayoutBasis): string {
   const decls: string[] = [];
   if (c.vrijeModus || c.roosterMode === 'vrij') {
@@ -273,12 +279,12 @@ function containerDecls(c: GridContainerLayoutBasis): string {
   } else {
     const kol = typeof c.kolomSporen === 'number'
       ? `repeat(${Math.max(1, Math.min(24, Math.round(c.kolomSporen)))}, minmax(0, 1fr))`
-      : String(c.kolomSporen || 'repeat(3, minmax(0, 1fr))');
+      : schoonGridSpoorWaarde(c.kolomSporen, 'repeat(3, minmax(0, 1fr))');
     decls.push('display:grid', `grid-template-columns:${kol}`);
     if (c.rijSporen && c.rijSporen !== 'auto') {
       const rij = typeof c.rijSporen === 'number'
         ? `repeat(${Math.max(1, Math.round(c.rijSporen))}, auto)`
-        : String(c.rijSporen);
+        : schoonGridSpoorWaarde(c.rijSporen, 'auto');
       decls.push(`grid-template-rows:${rij}`);
     }
   }

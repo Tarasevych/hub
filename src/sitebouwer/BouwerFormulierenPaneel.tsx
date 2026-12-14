@@ -552,7 +552,7 @@ export default function BouwerFormulierenPaneel({
                 <div>
                   <strong>{v.label}</strong>
                   <small>
-                    {v.sleutel} · {FORMULIER_VELD_LABELS_V4[v.soort][taal]} · CRM: {v.contactMapping || 'geen'} ·{' '}
+                    {v.sleutel} · {FORMULIER_VELD_LABELS_V4[v.soort][taal]} · CRM: {v.contactMapping || (uk ? 'немає' : 'geen')} ·{' '}
                     {v.kolomBreedte ?? 12}/12
                   </small>
                 </div>
@@ -968,10 +968,10 @@ export default function BouwerFormulierenPaneel({
                         }
                       }}
                     >
-                      <option value='nieuw'>nieuw</option>
-                      <option value='gelezen'>gelezen</option>
-                      <option value='afgehandeld'>afgehandeld</option>
-                      <option value='spam'>spam</option>
+                      <option value='nieuw'>{uk ? 'нова' : 'nieuw'}</option>
+                      <option value='gelezen'>{uk ? 'прочитано' : 'gelezen'}</option>
+                      <option value='afgehandeld'>{uk ? 'опрацьовано' : 'afgehandeld'}</option>
+                      <option value='spam'>{uk ? 'спам' : 'spam'}</option>
                     </select>
                     <button
                       type='button'

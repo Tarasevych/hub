@@ -78,11 +78,18 @@ function veiligeMediaUrl(raw: unknown): string {
   return '';
 }
 
+function schoonCssToken(raw: unknown, fallback = 'inherit'): string {
+  const s = String(raw ?? '').replace(/[\u0000-\u001f\u007f{}<>;"\\]/g, '').trim().slice(0, 240);
+  if (!s) return fallback;
+  if (/@import|expression\s*\(|javascript\s*:/i.test(s)) return fallback;
+  return s;
+}
+
 /** Огортає кастомний HTML/CSS/JS віджет у самодостатній документ пісочниці зі суворим CSP та повідомленням про висоту. */
 export function bouwZandbakHtml(zandbak: { id: string; html: string; css: string; js: string }): string {
   const veiligId = escHtml(zandbak.id).replace(/[^a-zA-Z0-9_-]/g, '');
-  const veiligeCss = String(zandbak.css || '').replace(/<\/style>/gi, '<\\/style>');
-  const veiligeJs = String(zandbak.js || '').replace(/<\/script>/gi, '<\\/script>');
+  const veiligeCss = String(zandbak.css || '').replace(/<\/style\s*>/gi, '<\\/style>');
+  const veiligeJs = String(zandbak.js || '').replace(/<\/script\s*>/gi, '<\\/script>');
   return `<!DOCTYPE html>
 <html lang="uk">
 <head>
@@ -246,10 +253,10 @@ function verzamelCssEnRender(
   merkVariabelenCss?: string,
 ): { bodyHtml: string; defsSvgHtml: string; css: string } {
   const cssRegels: string[] = [
-    `:root{--sb-bg:${thema.achtergrond};--sb-surf:${thema.oppervlak};--sb-fg:${thema.tekst};--sb-muted:${thema.gedempt};--sb-pri:${thema.primair};--sb-sec:${thema.secundair};--sb-line:${thema.rand};--sb-r:${thema.straalPx}px}`,
+    `:root{--sb-bg:${schoonCssToken(thema.achtergrond, '#ffffff')};--sb-surf:${schoonCssToken(thema.oppervlak, '#f8fafc')};--sb-fg:${schoonCssToken(thema.tekst, '#0f172a')};--sb-muted:${schoonCssToken(thema.gedempt, '#475569')};--sb-pri:${schoonCssToken(thema.primair, '#0f766e')};--sb-sec:${schoonCssToken(thema.secundair, '#14b8a6')};--sb-line:${schoonCssToken(thema.rand, '#e2e8f0')};--sb-r:${Math.max(0, Math.min(999, Math.round(Number(thema.straalPx) || 0)))}px}`,
     ...(merkVariabelenCss ? [merkVariabelenCss] : []),
-    `*{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--sb-bg);color:var(--sb-fg);font-family:${thema.tekstLettertype};line-height:1.5}`,
-    `h1,h2,h3,h4,h5,h6{font-family:${thema.kopLettertype};margin:0}`,
+    `*{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--sb-bg);color:var(--sb-fg);font-family:${schoonCssToken(thema.tekstLettertype, 'system-ui, sans-serif')};line-height:1.5}`,
+    `h1,h2,h3,h4,h5,h6{font-family:${schoonCssToken(thema.kopLettertype, 'system-ui, sans-serif')};margin:0}`,
     bouwVeiligeTekstWrapCss('.sb-wrap, .sb-wrap > *, .sb-kaart, .sb-tekst-veilig, .sb-rooster-item'),
     `.sb-wrap{margin:0 auto;width:100%}.sb-knop{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer;transition:background .18s ease,color .18s ease,transform .18s ease}.sb-kaart{display:grid;gap:8px}`,
     `.sb-menu-wrap{position:relative;display:flex;align-items:center;gap:12px}.sb-menu{display:flex;flex-wrap:wrap;gap:16px}.sb-menu a{color:inherit;text-decoration:none}.sb-menu a:hover{text-decoration:underline}`,
@@ -516,8 +523,10 @@ function verzamelCssEnRender(
           ? `position:relative;min-height:${s.minHoogtePx}px`
           : `display:flex;flex-direction:column;align-items:flex-start;gap:${s.gapPx}px`;
     const dynCls = s.indeling === 'raster' ? 'sb-raster-dyn' : s.indeling === 'rij' ? 'sb-rij-dyn' : '';
-    const borderBottom = s.verdelerOnder === true ? `border-bottom:1px solid ${thema.rand};` : '';
-    cssRegels.push(`.${kl}{background:${s.verloop || s.achtergrond};color:${s.tekstKleur || thema.tekst};padding:${s.paddingY}px ${s.paddingX}px;${borderBottom}min-height:${s.minHoogtePx}px}`);
+    const borderBottom = s.verdelerOnder === true ? `border-bottom:1px solid ${schoonCssToken(thema.rand, '#e2e8f0')};` : '';
+    const secBg = schoonCssToken(s.verloop || s.achtergrond, 'transparent');
+    const secFg = schoonCssToken(s.tekstKleur || thema.tekst, '#0f172a');
+    cssRegels.push(`.${kl}{background:${secBg};color:${secFg};padding:${s.paddingY}px ${s.paddingX}px;${borderBottom}min-height:${s.minHoogtePx}px}`);
     cssRegels.push(`.${kl}-inner{max-width:${s.maxBreedtePx}px;${innerDisplay}}`);
 
     const roosterCss = bouwRoosterCssVoorSectie(s, `.${kl}-inner`);

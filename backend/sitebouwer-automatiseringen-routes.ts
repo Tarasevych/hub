@@ -268,8 +268,28 @@ const bereidTriggerConfig = (
   return basis;
 };
 
+const bereidKnopenVoorOpslag = (
+  knopen: readonly AutomatiseringKnoop[],
+  bestaandeKnopen: readonly AutomatiseringKnoop[] = [],
+): AutomatiseringKnoop[] => {
+  const oudOpId = new Map(bestaandeKnopen.map((k) => [k.id, k]));
+  return kloon([...knopen]).map((k) => {
+    if (k.soort !== 'actie' || k.actieSoort !== 'uitgaande_webhook') return k;
+    const cfg = { ...(k.config || {}) };
+    const oudCfg = (oudOpId.get(k.id)?.config || {}) as Record<string, unknown>;
+    const ruwGeheim = typeof cfg.geheim === 'string' ? cfg.geheim.trim() : '';
+    const vorigGeheim = typeof oudCfg.geheim === 'string' ? oudCfg.geheim.trim() : '';
+    cfg.geheim = ruwGeheim || vorigGeheim || `sbout_${randomBytes(24).toString('hex')}`;
+    return { ...k, config: cfg };
+  });
+};
+
+export interface AutomatiseringOpslagOpties {
+  isSiteGepubliceerd?: (siteId: string) => Promise<boolean> | boolean;
+}
+
 /** Сховище автоматизацій у пам’яті з ізоляцією за `(userId, ruimte)` для швидких модульних тестів. */
-export function geheugenSiteBouwerAutomatiseringOpslag(): SiteBouwerAutomatiseringOpslag {
+export function geheugenSiteBouwerAutomatiseringOpslag(opties: AutomatiseringOpslagOpties = {}): SiteBouwerAutomatiseringOpslag {
   type OpgeslagenAut = { eigenaar: string; userId: string; ruimte: string; data: SiteAutomatisering };
   type OpgeslagenRun = { eigenaar: string; userId: string; ruimte: string; data: SiteAutomatiseringRun };
 
@@ -328,13 +348,14 @@ export function geheugenSiteBouwerAutomatiseringOpslag(): SiteBouwerAutomatiseri
         if (typeof invoer.verwachteVersie === 'number' && bestaand.data.versie !== invoer.verwachteVersie) {
           throw new SiteBouwerFout('SITEBOUWER_VEROUDERD', 409, bestaand.data);
         }
+        const schoneKnopen = bereidKnopenVoorOpslag(invoer.knopen, bestaand.data.knopen);
         const bijgewerkt: SiteAutomatisering = {
           ...bestaand.data,
           naam,
           actief: invoer.actief !== undefined ? Boolean(invoer.actief) : bestaand.data.actief,
           triggerSoort: invoer.triggerSoort,
           triggerConfig: bereidTriggerConfig(invoer.triggerSoort, invoer.triggerConfig, bestaand.data.triggerConfig),
-          knopen: kloon(invoer.knopen),
+          knopen: schoneKnopen,
           randen: kloon(invoer.randen),
           versie: bestaand.data.versie + 1,
           bijgewerktOp: nu,
@@ -351,7 +372,7 @@ export function geheugenSiteBouwerAutomatiseringOpslag(): SiteBouwerAutomatiseri
         actief: invoer.actief !== false,
         triggerSoort: invoer.triggerSoort,
         triggerConfig: bereidTriggerConfig(invoer.triggerSoort, invoer.triggerConfig),
-        knopen: kloon(invoer.knopen),
+        knopen: bereidKnopenVoorOpslag(invoer.knopen),
         randen: kloon(invoer.randen),
         versie: 1,
         uitvoeringenTeller: 0,
@@ -402,6 +423,10 @@ export function geheugenSiteBouwerAutomatiseringOpslag(): SiteBouwerAutomatiseri
     async vindPubliekeAutomatisering(siteId, automatiseringId) {
       const r = automatiseringen.get(automatiseringId);
       if (!r || r.data.siteId !== siteId || !r.data.actief) return null;
+      if (opties.isSiteGepubliceerd) {
+        const ok = await opties.isSiteGepubliceerd(siteId);
+        if (!ok) return null;
+      }
       return {
         eigenaar: { userId: r.userId, ruimte: normRuimte(r.ruimte) },
         automatisering: kloon(r.data),
@@ -532,7 +557,9 @@ export function maakPgSiteBouwerAutomatiseringOpslag(opties: {
             const bestaandCfg = (cur.trigger_config_json && typeof cur.trigger_config_json === 'object'
               ? cur.trigger_config_json
               : {}) as Record<string, unknown>;
+            const bestaandeKnopen = (Array.isArray(cur.knopen_json) ? cur.knopen_json : []) as AutomatiseringKnoop[];
             const nextCfg = bereidTriggerConfig(invoer.triggerSoort, invoer.triggerConfig, bestaandCfg);
+            const nextKnopen = bereidKnopenVoorOpslag(invoer.knopen, bestaandeKnopen);
             const nextActief = invoer.actief !== undefined ? Boolean(invoer.actief) : cur.actief !== false;
 
             const upd = (await q(
@@ -550,7 +577,7 @@ export function maakPgSiteBouwerAutomatiseringOpslag(opties: {
                 nextActief,
                 invoer.triggerSoort,
                 jsonbTekst(nextCfg),
-                jsonbTekst(invoer.knopen),
+                jsonbTekst(nextKnopen),
                 jsonbTekst(invoer.randen),
               ],
             )).rows[0];
@@ -558,6 +585,7 @@ export function maakPgSiteBouwerAutomatiseringOpslag(opties: {
           }
 
           const cfg = bereidTriggerConfig(invoer.triggerSoort, invoer.triggerConfig);
+          const initKnopen = bereidKnopenVoorOpslag(invoer.knopen);
           const row = (await q(
             `INSERT INTO app.sitebouwer_automatiseringen
               (user_id, ruimte, site_id, naam, actief, trigger_soort, trigger_config_json, knopen_json, randen_json)
@@ -571,7 +599,7 @@ export function maakPgSiteBouwerAutomatiseringOpslag(opties: {
               invoer.actief !== false,
               invoer.triggerSoort,
               jsonbTekst(cfg),
-              jsonbTekst(invoer.knopen),
+              jsonbTekst(initKnopen),
               jsonbTekst(invoer.randen),
             ],
           )).rows[0];
@@ -663,8 +691,9 @@ export function maakPgSiteBouwerAutomatiseringOpslag(opties: {
     async vindPubliekeAutomatisering(siteId, automatiseringId) {
       if (!isUuid(siteId) || !isUuid(automatiseringId)) return null;
       const row = (await sysQ(
-        `SELECT * FROM app.sitebouwer_automatiseringen
-         WHERE id = $1 AND site_id = $2 AND actief = true
+        `SELECT a.* FROM app.sitebouwer_automatiseringen a
+         JOIN app.sitebouwer_sites s ON s.id = a.site_id
+         WHERE a.id = $1 AND a.site_id = $2 AND a.actief = true AND s.status = 'gepubliceerd'
          LIMIT 1`,
         [automatiseringId, siteId],
       )).rows[0];
@@ -813,6 +842,9 @@ async function standaardWerkbladActie(invoer: {
   bericht: string;
   testModus: boolean;
 }): Promise<Record<string, unknown>> {
+  if (invoer.testModus) {
+    return { gesimuleerd: true, blokId: invoer.blokId, titel: invoer.titel };
+  }
   const res = await werkWerkbladBlokViaAutomatiseringBij({
     lade: invoer.lade,
     blokId: invoer.blokId,
@@ -912,7 +944,9 @@ async function voerKnoopActieUit(
       if (!urlCheck.ok) {
         throw new Error(`${urlCheck.code}:${urlCheck.reden}`);
       }
-      const geheim = typeof cfg.geheim === 'string' && cfg.geheim ? cfg.geheim : `sbout_${invoer.siteId}`;
+      const geheim = typeof cfg.geheim === 'string' && cfg.geheim.trim()
+        ? cfg.geheim.trim()
+        : `sbout_${randomBytes(24).toString('hex')}`;
       const bodyStr = JSON.stringify({
         runId: invoer.runId,
         siteId: invoer.siteId,
@@ -1202,6 +1236,14 @@ function haalClientIp(event: Record<string, unknown>): string {
   return String(rc.http?.sourceIp || '').trim() || cf || xff || 'onbekend';
 }
 
+const veiligDecodeWebhookSegment = (s: string): string => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return '';
+  }
+};
+
 function haalWebhookParams(ctx: Ctx): { siteId: string; autId: string } {
   const p = ctx.params || {};
   if (p.siteId && p.autId) {
@@ -1211,7 +1253,7 @@ function haalWebhookParams(ctx: Ctx): { siteId: string; autId: string } {
   const pad = String(ctx.event.rawPath || rc.http?.path || '');
   const m = /^\/api\/vitrine\/webhook\/([^/]+)\/([^/]+)$/.exec(pad);
   if (m) {
-    return { siteId: decodeURIComponent(m[1]), autId: decodeURIComponent(m[2]) };
+    return { siteId: veiligDecodeWebhookSegment(m[1]), autId: veiligDecodeWebhookSegment(m[2]) };
   }
   return { siteId: '', autId: '' };
 }

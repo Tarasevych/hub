@@ -645,7 +645,7 @@ export const ELEMENT_CATALOGUS_ITEMS: readonly ElementCatalogusItem[] = [
     soort: 'knop',
     titel: { uk: 'Контурна кнопка зі значком', nl: 'Secundaire knop met icoon' },
     beschrijving: { uk: 'Другорядна кнопка з рамкою та текстом зі значком.', nl: 'Omlijnde knop met tekst en icoon.' },
-    zoekwoorden: 'кнопка контурна второрядна secundair knop',
+    zoekwoorden: 'кнопка контурна другорядна secundair knop',
     standaardPatch: { stijlPatch: { knopPreset: 'secundair' } },
   },
   {

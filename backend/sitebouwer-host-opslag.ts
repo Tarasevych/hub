@@ -489,7 +489,7 @@ export function maakPgHostOntwerpOpslag(
            RETURNING concept_json, gepubliceerd_json, status, versie`,
           [cur.id, jsonbTekst(basis), ookPublicatie, nextStatus, auteurId],
         )).rows[0];
-        const omschr = ookPublicatie ? 'Повний скид оформлення сайту до початкового вигляду' : 'Скид чернетки до стандартного вигляду';
+        const omschr = ookPublicatie ? 'Повне скидання оформлення сайту до початкового вигляду' : 'Скидання чернетки до стандартного вигляду';
         const revR = (await q(
           `INSERT INTO app.sitebouwer_host_revisies (ontwerp_id, bron, omschrijving, document_json, auteur_id)
            VALUES ($1, 'reset', $2, $3::jsonb, $4)

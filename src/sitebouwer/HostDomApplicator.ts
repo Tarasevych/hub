@@ -96,6 +96,10 @@ export function berekenElementSleutel(el: HTMLElement): string {
   let huidig: HTMLElement | null = el;
   let diepte = 0;
   while (huidig && huidig !== document.body && diepte < 32) {
+    if (huidig.classList.contains('sb-host-pagina-kern')) {
+      anchor = '.sb-host-pagina-kern';
+      break;
+    }
     if (huidig.classList.contains('canonical-content')) {
       anchor = '.canonical-content';
       break;

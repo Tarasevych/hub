@@ -1293,7 +1293,7 @@ export default function HostEditorOverlay({
                 : zijPaneel === 'thema' ? (uk ? 'Бренд, кольори й токени сайту' : 'Merk, kleuren en sitetokens')
                   : zijPaneel === 'paginas' ? (uk ? 'Власні сторінки порталу' : 'Eigen portaalpagina’s')
                     : zijPaneel === 'lagen' ? (uk ? 'Інспектор шарів «Правки»' : 'Lageninspecteur «Aanpassingen»')
-                      : zijPaneel === 'revisies' ? (uk ? 'Історія ревізій і скид' : 'Revisiegeschiedenis & reset')
+                      : zijPaneel === 'revisies' ? (uk ? 'Історія ревізій і скидання' : 'Revisiegeschiedenis & reset')
                         : (uk ? 'ШІ-майстер на льоту' : 'Live AI-assistent')}
             </strong>
             <button type='button' className='sb-icon-btn' aria-label={uk ? 'Закрити панель інструментів' : 'Paneel sluiten'} title={uk ? 'Закрити панель інструментів' : 'Paneel sluiten'} onClick={() => setZijPaneel(null)}><X size={14} /></button>
@@ -1428,7 +1428,7 @@ export default function HostEditorOverlay({
                   </select>
                 </label>
                 <label className='sb-veld'>
-                  <span>{uk ? `Скруглення (--radius): ${basisThema.straalPx}px` : `Hoekradius (--radius): ${basisThema.straalPx}px`}</span>
+                  <span>{uk ? `Заокруглення (--radius): ${basisThema.straalPx}px` : `Hoekradius (--radius): ${basisThema.straalPx}px`}</span>
                   <input
                     type='range'
                     min={0}
@@ -1667,7 +1667,7 @@ export default function HostEditorOverlay({
                   <RotateCcw size={13} /> {uk ? 'Скинути чернетку' : 'Concept resetten'}
                 </button>
                 <button type='button' className='secondary small' onClick={() => void resetNu(true)}>
-                  <Trash2 size={13} /> {uk ? 'Повний скид (і публікації)' : 'Volledig resetten'}
+                  <Trash2 size={13} /> {uk ? 'Повне скидання (і публікації)' : 'Volledig resetten'}
                 </button>
               </div>
               {revisies.length === 0 ? (
@@ -1795,12 +1795,12 @@ export default function HostEditorOverlay({
               <Wand2 size={12} /> {contrastRatio.toFixed(1)}:1
             </button>
           )}
-          <label className='sb-actie-field' title={uk ? 'Скруглення (px)' : 'Hoekradius'}>
+          <label className='sb-actie-field' title={uk ? 'Заокруглення (px)' : 'Hoekradius'}>
             <span>R</span>
             <input
               type='number'
               className='sb-actie-num'
-              aria-label={uk ? 'Скруглення кутів (px)' : 'Hoekradius (px)'}
+              aria-label={uk ? 'Заокруглення кутів (px)' : 'Hoekradius (px)'}
               min={0}
               max={99}
               value={geselecteerdDomOv?.stijl?.straalPx ?? 8}
@@ -2110,12 +2110,12 @@ export default function HostEditorOverlay({
                     <Wand2 size={12} /> {elRatio.toFixed(1)}:1
                   </button>
                 )}
-                <label className='sb-actie-field' title={uk ? 'Скруглення (px)' : 'Hoekradius'}>
+                <label className='sb-actie-field' title={uk ? 'Заокруглення (px)' : 'Hoekradius'}>
                   <span>R</span>
                   <input
                     type='number'
                     className='sb-actie-num'
-                    aria-label={uk ? 'Скруглення кутів (px)' : 'Hoekradius (px)'}
+                    aria-label={uk ? 'Заокруглення кутів (px)' : 'Hoekradius (px)'}
                     min={0}
                     max={99}
                     value={el.stijl.straalPx ?? 8}
@@ -2133,12 +2133,16 @@ export default function HostEditorOverlay({
                     className='sb-actie-url'
                     placeholder='https://… / #anker'
                     value={el.actie?.doel ?? ''}
-                    onChange={(e) => updateInvoegElement(sId, el.id, {
-                      actie: {
-                        soort: e.target.value.startsWith('#') ? 'anker' : e.target.value.startsWith('/') ? 'pagina' : 'url',
-                        doel: e.target.value.startsWith('http') ? veiligeHref(e.target.value) : e.target.value,
-                      },
-                    })}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      const schoon = /^\s*(?:javascript|data|vbscript)\s*:/i.test(raw) ? '' : raw;
+                      updateInvoegElement(sId, el.id, {
+                        actie: {
+                          soort: schoon.startsWith('#') ? 'anker' : schoon.startsWith('/') ? 'pagina' : 'url',
+                          doel: schoon.startsWith('http') ? veiligeHref(schoon) : schoon,
+                        },
+                      });
+                    }}
                   />
                 )}
                 {el.soort === 'afbeelding' && (
@@ -2372,7 +2376,9 @@ export default function HostEditorOverlay({
             {sectieSlots('boven-held')}
             {sectieSlots('onder-held')}
             {sectieSlots('boven-inhoud')}
-            {children}
+            <div className='sb-host-pagina-kern'>
+              {children}
+            </div>
             {sectieSlots('onder-inhoud')}
             {sectieSlots('voet')}
           </>

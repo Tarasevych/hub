@@ -14,6 +14,7 @@ import {
   standaardFormulierSchema,
   valideerCmsCollectie,
   valideerCmsItem,
+  valideerFormulierInzending,
   valideerFormulierSchema,
   veiligCsvCel,
   type CmsCollectie,
@@ -727,6 +728,30 @@ export async function main(): Promise<number> {
       && crmLeads.length === 1
       && auditLogs.length === 1
       && naLiveLijst.length === 1,
+  );
+
+  const reDosSchema = valideerFormulierSchema({
+    sleutel: 'redos_test',
+    titel: 'ReDoS перевірка',
+    velden: [
+      { id: 'v1', sleutel: 'code', soort: 'TEXT_INPUT', label: 'Код', verplicht: false, patroon: '(a+)+$' },
+    ],
+    stappen: [],
+  });
+  const longBad = `${'a'.repeat(1200)}!`;
+  const longCheckSchema = {
+    ...opgeslagenForm,
+    velden: [
+      { id: 'v2', sleutel: 'code', soort: 'TEXT_INPUT' as const, label: 'Код', verplicht: false, patroon: '^[a-z0-9]{1,20}$' },
+    ],
+    voorwaardelijkeRegels: [],
+  };
+  const longCheckRes = valideerFormulierInzending(longCheckSchema, { code: longBad });
+  check(
+    'захист від ReDoS відхиляє вкладені квантифікатори та обрізає рядок перед RegExp.test',
+    !reDosSchema.ok
+      && reDosSchema.fouten.includes('PATROON_ONVEILIG:code')
+      && !longCheckRes.ok,
   );
 
   // -------------------------------------------------------------------------

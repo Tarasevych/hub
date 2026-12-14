@@ -609,15 +609,37 @@ export function sanitiseerAangepasteCodeSlot(
     return '';
   });
 
-  if (/<\s*(iframe|object|embed|applet|base|form|input|button|textarea|select|template)\b/i.test(s)) {
+  if (/<\s*(iframe|object|embed|applet|base|form|input|button|textarea|select|template|svg)\b/i.test(s)) {
     waarschuwingen.push('STRIPPED_UNSAFE_TAG');
-    s = s.replace(/<\s*(iframe|object|embed|applet|base|form|textarea|select|template)\b[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, '');
-    s = s.replace(/<\s*\/?\s*(iframe|object|embed|applet|base|form|input|button|textarea|select|template)\b[^>]*\/?>/gi, '');
+    s = s.replace(/<\s*(iframe|object|embed|applet|base|form|textarea|select|template|svg)\b[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, '');
+    s = s.replace(/<\s*\/?\s*(iframe|object|embed|applet|base|form|input|button|textarea|select|template|svg)\b[^>]*\/?>/gi, '');
   }
+
+  if (/<\s*meta\b[^>]*\bhttp-equiv\s*=/i.test(s)) {
+    waarschuwingen.push('STRIPPED_HTTP_EQUIV');
+    s = s.replace(/<\s*meta\b[^>]*\bhttp-equiv\s*=[^>]*\/?>/gi, '');
+  }
+
+  s = s.replace(/<\s*link\b([^>]*)\/?>/gi, (hele: string, attrs: string) => {
+    const relMatch = /\brel\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
+    const rel = String(relMatch?.[1] ?? relMatch?.[2] ?? relMatch?.[3] ?? '').toLowerCase();
+    const tokens = rel.split(/\s+/).filter(Boolean);
+    const toegestaan = tokens.length > 0 && tokens.every((tk) => ['canonical', 'icon', 'shortcut', 'alternate', 'preconnect', 'dns-prefetch', 'apple-touch-icon'].includes(tk));
+    if (!toegestaan) {
+      waarschuwingen.push('STRIPPED_UNSAFE_LINK');
+      return '';
+    }
+    return hele;
+  });
 
   if (/(?:^|[\s"'/])on[a-z0-9_-]+\s*=/i.test(s)) {
     waarschuwingen.push('STRIPPED_EVENT_HANDLER');
     s = s.replace(/(^|[\s"'/])on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '$1');
+  }
+
+  if (/(?:^|[\s"'/])style\s*=/i.test(s)) {
+    waarschuwingen.push('STRIPPED_INLINE_STYLE');
+    s = s.replace(/(^|[\s"'/])style\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '$1');
   }
 
   s = s.replace(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi, (_m, cssInhoud: string) => {
