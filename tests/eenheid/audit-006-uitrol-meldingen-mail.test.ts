@@ -213,6 +213,7 @@ export async function main(): Promise<number> {
 
   // 2b. Ідемпотентність analyticsConsent (backend + ToestemmingBand) та батчінг notifications/read
   const backendIndexSrc = lees('backend/index.ts');
+  const backendPrivacySrc = lees('backend/privacy.ts');
   const toestemmingSrc = lees('src/toestemming/ToestemmingBand.tsx');
   const privacyRouteSlice = backendIndexSrc.slice(
     backendIndexSrc.indexOf("'POST /api/owner/privacy/toestemming'"),
@@ -224,10 +225,9 @@ export async function main(): Promise<number> {
   );
   check(
     'R2b. /api/owner/privacy/toestemming ідемпотентний при незмінному analyticsConsent, ToestemmingBand кешує стан у localStorage, а /api/owner/notifications/read приймає масив notificationIds',
-    privacyRouteSlice.includes('privacyVoorkeur(') &&
-      /analyticsConsent\s*===\s*current\.analyticsConsent|current\.analyticsConsent\s*===\s*b\.analyticsConsent|gewijzigd|unchanged/i.test(
-        privacyRouteSlice,
-      ) &&
+    privacyRouteSlice.includes('syncAnalyticsToestemming(') &&
+      backendPrivacySrc.includes('privacyVoorkeur(') &&
+      /gewijzigd/i.test(backendPrivacySrc) &&
       toestemmingSrc.includes('localStorage') &&
       notifReadSlice.includes('notificationIds'),
   );

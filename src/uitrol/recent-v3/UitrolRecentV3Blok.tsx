@@ -45,7 +45,7 @@ function snelleBadgeKlas(it: RuntimeReleaseItem): string {
   return 'ut-p-badge-muted';
 }
 
-function tekenSnelleRijen(host: HTMLElement | null, items: readonly RuntimeReleaseItem[], lang: Lang, donker: boolean): void {
+export function tekenSnelleRijen(host: HTMLElement | null, items: readonly RuntimeReleaseItem[], lang: Lang, donker: boolean): void {
   if (!host || host.dataset.utRuntimeActive === 'true') return;
   host.classList.toggle('dark', donker);
   host.setAttribute('data-dark', donker ? 'true' : 'false');
@@ -85,6 +85,37 @@ function tekenSnelleRijen(host: HTMLElement | null, items: readonly RuntimeRelea
   if (pgFill) {
     const pct = items.length ? Math.min(100, Math.round((getoond.length / items.length) * 100)) : 100;
     pgFill.style.width = `${pct}%`;
+  }
+  const pgBar = host.querySelector<HTMLElement>('#rows-pagination-bar');
+  if (pgBar) pgBar.classList.toggle('hidden', items.length <= 5);
+  const pgNav = host.querySelector<HTMLElement>('#rows-page-nav');
+  if (pgNav) pgNav.classList.toggle('hidden', totaalPaginas <= 1);
+  const bFirst = host.querySelector<HTMLButtonElement>('#btn-page-first');
+  const bPrev = host.querySelector<HTMLButtonElement>('#btn-page-prev');
+  const bNext = host.querySelector<HTMLButtonElement>('#btn-page-next');
+  const bLast = host.querySelector<HTMLButtonElement>('#btn-page-last');
+  if (bFirst) bFirst.disabled = true;
+  if (bPrev) bPrev.disabled = true;
+  if (bNext) bNext.disabled = totaalPaginas <= 1;
+  if (bLast) bLast.disabled = totaalPaginas <= 1;
+  const bMore = host.querySelector<HTMLElement>('#btn-rows-more');
+  if (bMore) {
+    const stepDelta = Math.min(5, Math.max(0, items.length - 5));
+    bMore.classList.toggle('hidden', stepDelta <= 0);
+    bMore.style.display = stepDelta > 0 ? '' : 'none';
+    if (stepDelta > 0) bMore.textContent = `+${stepDelta} ${nl ? 'p/pag' : 'на ст.'}`;
+  }
+  const bAll = host.querySelector<HTMLElement>('#btn-rows-all');
+  if (bAll) {
+    const toonAlles = items.length - 5 > 5;
+    bAll.classList.toggle('hidden', !toonAlles);
+    bAll.style.display = toonAlles ? '' : 'none';
+    if (toonAlles) bAll.textContent = `${nl ? 'Alles ' : 'Усі '}${items.length}`;
+  }
+  const bCol = host.querySelector<HTMLElement>('#btn-rows-collapse');
+  if (bCol) {
+    bCol.classList.add('hidden');
+    bCol.style.display = 'none';
   }
 
   const rowsEl = host.querySelector('#rows-container');
@@ -871,9 +902,17 @@ export default function UitrolRecentV3Blok({
       e.stopPropagation();
       const isExplore = doel.getAttribute('data-ws-tab') === 'explore';
       const toggleId = doel.getAttribute('data-id') || doel.closest<HTMLElement>('.ut-p-row')?.getAttribute('data-id') || '';
+      const queueModeAttr = doel.getAttribute('data-queue-mode') || '';
+      const controlId = doel.id || '';
       activeerVolledigeRuntime((h) => {
         if (isExplore) h.openExplore?.();
         else if (toggleId) h.expandItem?.(toggleId);
+        else if (queueModeAttr || controlId) {
+          h.triggerControl?.({
+            id: controlId || undefined,
+            queueMode: queueModeAttr || undefined,
+          });
+        }
       });
     };
     host.addEventListener('click', opSnelleKlik);

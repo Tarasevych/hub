@@ -9,6 +9,7 @@ import { abonneerZijbalk, zetZijbalk, zijbalkVoorkeuren } from '../../zijbalk-vo
 import type { PaginaSignaal } from '../../canoniek-meldingen';
 import type { CanonicalServerNotification } from '../../canoniek-meldingen';
 import type { ActivityEvent } from '../../connector-activiteit';
+import { isAnonMeldingScope } from '../../../shared/meldingen-ruimte';
 import { vertaalAanmeldMethode } from '../../../shared/meldingen-ecosysteem/tolk';
 import type { BewaardeRij } from '../lokale-rijen';
 import { vanTellers, type MenuMelding, type Tellers } from '../../../shared/menu-meldingen';
@@ -329,7 +330,7 @@ const stroomLopend = new Map<string, Promise<MeldingEcosysteemGebeurtenis[] | nu
 const stroomGeneratie = new Map<string, number>();
 
 export async function haalProfielVanServer(scope: string, ruimte: RuimteType, force = false): Promise<MeldingEcosysteemProfiel> {
-  if (!scope || scope === 'anon') return leesLokaalProfiel(scope, ruimte);
+  if (isAnonMeldingScope(scope)) return leesLokaalProfiel(scope, ruimte);
   const sleutel = `${scope}:${ruimte}`;
   if (!force) {
     const vers = profielSwr.get(sleutel);
@@ -368,7 +369,7 @@ export async function bewaarProfielOpServer(
 ): Promise<MeldingEcosysteemProfiel> {
   const genorm = normaliseerProfiel({ ...profiel, bijgewerktOp: Date.now() }, ruimte);
   schrijfLokaalProfiel(scope, ruimte, genorm);
-  if (!scope || scope === 'anon') return genorm;
+  if (isAnonMeldingScope(scope)) return genorm;
   const sleutel = `${scope}:${ruimte}`;
   const gen = (profielGeneratie.get(sleutel) ?? 0) + 1;
   profielGeneratie.set(sleutel, gen);
@@ -394,7 +395,7 @@ export async function publiceerGebeurtenisNaarServer(
   ruimte: RuimteType,
   invoer: Record<string, unknown>,
 ): Promise<MeldingEcosysteemGebeurtenis | null> {
-  if (!scope || scope === 'anon') return null;
+  if (isAnonMeldingScope(scope)) return null;
   try {
     const r = await api.post('/api/owner/meldingen/ecosysteem/gebeurtenis', meldingLichaam({ ruimte, ...invoer }));
     if (r.data?.gebeurtenis) return normaliseerGebeurtenis(r.data.gebeurtenis as Record<string, unknown>);
@@ -419,7 +420,7 @@ export async function voerEcosysteemActieUit(invoer: {
   if (invoer.status && sleutels.length) {
     schrijfLokaleStatusOverride(invoer.scope, invoer.ruimte, sleutels, invoer.status, uitgesteldTot);
   }
-  if (!invoer.scope || invoer.scope === 'anon') return true;
+  if (isAnonMeldingScope(invoer.scope)) return true;
   try {
     await api.post(
       '/api/owner/meldingen/ecosysteem/actie',
@@ -446,7 +447,7 @@ export async function vraagAiOntledingAan(invoer: {
   modus: 'intern' | 'extern';
   aanbieder?: string;
 }): Promise<MeldingAiSamenvatting> {
-  if (invoer.modus === 'intern' || !invoer.scope || invoer.scope === 'anon') {
+  if (invoer.modus === 'intern' || isAnonMeldingScope(invoer.scope)) {
     return interneAiAnalyse(invoer.gebeurtenis, invoer.lang);
   }
   try {
@@ -893,7 +894,7 @@ export function useMeldingEcosysteem(opties: {
   const wachtGelezenRef = useRef<Set<string>>(new Set());
 
   const spoelOntvangstNaarServer = useCallback(async () => {
-    if (!opties.scope || opties.scope === 'anon') {
+    if (isAnonMeldingScope(opties.scope)) {
       wachtAfgeleverdRef.current.clear();
       wachtGelezenRef.current.clear();
       return;
@@ -1002,7 +1003,7 @@ export function useMeldingEcosysteem(opties: {
   ruimteRef.current = opties.ruimte;
 
   const verversStroom = useCallback(async (force = false) => {
-    if (!opties.scope || opties.scope === 'anon') return;
+    if (isAnonMeldingScope(opties.scope)) return;
     const doelRuimte = opties.ruimte;
     const sleutel = `${opties.scope}:${doelRuimte}`;
     if (!force) {
@@ -1051,7 +1052,7 @@ export function useMeldingEcosysteem(opties: {
   }, [opties.scope, opties.ruimte, registreerAfgeleverd]);
 
   const syncVerbindingBewijzen = useCallback(async () => {
-    if (!opties.scope || opties.scope === 'anon') return;
+    if (isAnonMeldingScope(opties.scope)) return;
     const aantal = await synchroniseerVerbindingBewijzenNaarServer(
       opties.scope,
       (url, data) => api.post(url, data),
@@ -1344,7 +1345,7 @@ export function useMeldingEcosysteem(opties: {
           : item,
       ),
     );
-    if (!opties.scope || opties.scope === 'anon') return;
+    if (isAnonMeldingScope(opties.scope)) return;
     try {
       await api.post('/api/owner/meldingen/ecosysteem/actie', meldingLichaam({ ruimte: opties.ruimte, actie: 'allesGelezen' }));
     } catch {

@@ -11,6 +11,7 @@ import {
   type RuimteType,
 } from '../../shared/meldingen-ecosysteem';
 import { meldingLichaam } from '../meldingen/sessie-context';
+import { isAnonMeldingScope } from '../../shared/meldingen-ruimte';
 
 export const VERBINDING_INCIDENTEN_SLEUTEL = 'mr:verbinding:incidenten:v1';
 const MAX_INCIDENTEN = 60;
@@ -575,7 +576,7 @@ export async function synchroniseerVerbindingBewijzenNaarServer(
   apiPost: (url: string, data: unknown) => Promise<unknown>,
   lang: 'uk' | 'nl' = 'uk',
 ): Promise<number> {
-  if (!scope || scope === 'anon') return 0;
+  if (isAnonMeldingScope(scope)) return 0;
   if (actieveSyncBelofte) return actieveSyncBelofte;
 
   actieveSyncBelofte = (async () => {

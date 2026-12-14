@@ -241,6 +241,14 @@
       "model": "Orchestrator (Carbon)",
       "datum": "2026-12-14",
       "uk": "Комплексний аудит і виправлення трьох критичних контурів поверх 20261214-095813: 1) /updates: усунено 1000 мс SLA-поллінг та витік objectUrls у uitrol-recent-v3-runtime.ts, стабілізовано polling через ref-и в BeheerUitrolWeergave.tsx, прибрано дубльовані /runs+/pogingen в UitrolRecentV3Blok.tsx, пакетування render() через RAF, збережено _lastEscalatedRole та нормалізовано прев’ю зображень (низькоспецифічне :where(...) + ротація 90°/270°); 2) система сповіщень (+99): заглушено діагностичний шум у SITE_RUIS/RUIS_PATROON, додано ідепотентну згоду аналітики, сталий поріг LevendeAchtergrond, віконний рендер <= 25 карток у MeldingenPortaal, пагінацію та групове позначення прочитаним без кліпінгу «99+»; 3) Пошта (mail.tarasevych.com): впроваджено ізоляцію гілок BCC (shared/mail-bcc-isolatie.ts, backend/mail-mime.ts, mail-gmail.ts, google-suite-mail-browser.ts, mail-opstel.ts), компактні згорнуті картки прочитаних листів, кнопку Reply у кожній картці, розділювач «Нові повідомлення» та покрокове відстеження прочитання через IntersectionObserver без авто-читання всієї гілки при відкритті."
+    },
+    {
+      "taakId": "AUDIT-007",
+      "tak": "fix/audit-007-20261214-152935",
+      "agent": "antigravity",
+      "model": "Orchestrator (Carbon)",
+      "datum": "2026-12-14",
+      "uk": "Виправлення регресій після AUDIT-006 (20261214-135004): 1) /updates: відновлено пул 50 елементів («5 з 50») у BeheerUitrolWeergave, uitrol-vlag та voorlaad без дубльованих запитів і відтворення перших кліків пагінації/черги в opSnelleKlik -> handle.triggerControl; 2) клієнтський TypeScript: усунено TS2454 у BeheerUitrolWeergave.tsx:157, TS2739 у MailGesprekInhoud.tsx:929 (MailAttachmentStrip density/loadingKey) та TS2353 у verkennenOpslaan; 3) Пошта: заборонено підстановку власної адреси відправника для pure-BCC Sent у MailGesprekInhoud.tsx та впроваджено ізоляцію гілок BCC у POST /api/owner/mail/google-suite/reply/reaction."
     }
   ],
   "mogelijkheden": [
@@ -488,6 +496,12 @@
       "id": "uitrol-recent-zonder-sla-lek-en-mail-bcc-stapsgewijs-lezen",
       "uk": "Швидкодія /updates без витоку пам’яті й блокування Main Thread (uitrol-recent-v3-runtime.ts без 1000 мс SLA-поллінгу, RAF-рендер, очищення objectUrls, ref-стабілізація в BeheerUitrolWeergave, обмеження зображень та ротації) і вдосконалений читач пошти (ізоляція гілок BCC shared/mail-bcc-isolatie.ts без витоку адресатів і References, компактні згорнуті картки прочитаних листів, кнопка Reply у кожному листі, розділювач «Нові повідомлення» та покрокове відстеження прочитання через IntersectionObserver)",
       "sinds": "AUDIT-006",
+      "staat": "actief"
+    },
+    {
+      "id": "uitrol-recent-5-van-50-snelle-klik-en-pure-bcc-reactie-beveiliging",
+      "uk": "Стабільна пагінація «5 з 50» на /updates з випереджувальним завантаженням (voorlaad + uitrol-vlag) та збереженням ранніх кліків opSnelleKlik → triggerControl, а також захист pure-BCC Sent від помилкової відповіді самому собі й BCC-ізоляція поштових реакцій /reply/reaction",
+      "sinds": "AUDIT-007",
       "staat": "actief"
     }
   ],

@@ -286,6 +286,14 @@
       "model": "Orchestrator (Carbon)",
       "datum": "2026-12-14",
       "uk": "Аудит та виправлення нескінченного спаму сповіщень (+99), кліпінгу бейджів, зависання UI та синхронізації /updates і глобального дзвіночка: 1) придушено шумні діагностичні події owner.github.ai.sync_context та owner.tech.ruimte.weergave у SITE_RUIS/RUIS_PATROON; 2) додано ідепотентність POST /api/owner/privacy/toestemming і локальний кеш ToestemmingBand, а також групове оновлення /api/owner/notifications/read із чанкуванням <= 500; 3) стабілізовано поріг LevendeAchtergrond (>= 5 повільних кадрів + 24-год придушення у localStorage); 4) впроваджено віконне завантаження <= 25 карток із кнопкою «Показати ще» в MeldingenPortaal, пагінацію > 200 записів та POST /api/owner/uitrol/meldingen/gelezen у backend/uitrol-goedkeuring.ts із подією mijn-ruimte:meldingen-ververs; 5) прибрано кліпінг бейджів «99+» на дзвіночку й у гнізді (.canoniek-meldingen-knop / plaatsing.css) та забезпечено швидке (< 100 мс на 200 подій) злиття ланцюжків першопричин."
+    },
+    {
+      "taakId": "AUDIT-007",
+      "tak": "fix/audit-007-20261214-152935",
+      "agent": "antigravity",
+      "model": "Orchestrator (Carbon)",
+      "datum": "2026-12-14",
+      "uk": "Усунення прогалин після аудиту AUDIT-006: 1) додано префіксну перевірку isAnonMeldingScope у shared/meldingen-ruimte.ts, щоб scope 'anon:technisch' ніколи не вважався автентифікованим у CanoniekMeldingencentrum (зокрема 4000 мс цикл вихідної пошти), connector-activiteit, ecosysteem-opslag та verbinding-bewijs-opslag; 2) нормалізовано LF у ecosysteem-opslag.ts (відновлено 18/18 у meldingen-bel-teller-20261116); 3) делеговано POST /api/owner/privacy/toestemming у syncAnalyticsToestemming (backend/privacy.ts) без дублювання логіки."
     }
   ],
   "mogelijkheden": [
@@ -485,6 +493,12 @@
       "id": "meldingen-anti-spam-99plus-venster-en-batch-gelezen",
       "uk": "Захист від спаму сповіщень (+99), віконне завантаження та групове позначення прочитаним: фільтрація діагностичного шуму owner.github.ai.sync_context і owner.tech.ruimte.weergave у SITE_RUIS/RUIS_PATROON, ідемпотентна згода аналітики, групове позначення прочитаним (/api/owner/notifications/read та /api/owner/uitrol/meldingen/gelezen із синхронізацією mijn-ruimte:meldingen-ververs), віконне відображення <= 25 карток із «Показати ще», захист бейджів «99+» від кліпінгу та швидке злиття першопричин (< 100 мс)",
       "sinds": "AUDIT-006",
+      "staat": "actief"
+    },
+    {
+      "id": "meldingen-anon-technisch-prefix-en-sync-privacy",
+      "uk": "Префіксна ізоляція неавтентифікованого scope ('anon' та 'anon:technisch') через isAnonMeldingScope у центрі сповіщень, стрічці активності, екосистемі сповіщень та синхронізаторі інцидентів зв’язку, а також єдина ідепотентна обробка згоди аналітики через syncAnalyticsToestemming",
+      "sinds": "AUDIT-007",
       "staat": "actief"
     }
   ],

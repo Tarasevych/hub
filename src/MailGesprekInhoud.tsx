@@ -670,7 +670,15 @@ export default function MailThreadContent({
       }
       const plan = safeReplyTargetAndRecipients(thread, replyTargetMessageId || undefined, replyMode, mijnAdressen);
       const doelBericht = plan.target || replyTargetMessage || latest;
-      const aanTekst = plan.to || address(doelBericht.replyTo || doelBericht.from) || address(latest.to) || '';
+      if (!plan.to) {
+        setFailure(t(
+          'Для чистої прихованої розсилки (BCC) без вхідної відповіді не можна відповісти в цій гілці — оберіть вхідний лист учасника або створіть новий лист.',
+          'Op een zuivere BCC-verzending zonder inkomend antwoord kunt u niet in deze reeks antwoorden — kies een inkomend bericht van een deelnemer of stel een nieuw bericht op.',
+        ));
+        setSending(false);
+        return;
+      }
+      const aanTekst = plan.to;
       const uitkomst = await verzendAntwoordOpAchtergrond({
         lang,
         context: context as never,
@@ -708,9 +716,12 @@ export default function MailThreadContent({
     setSending(false);
   };
 
-  const replyRecipientsLabel = replyMode === 'all'
-    ? [activeReplyPlan.to, ...activeReplyPlan.cc].filter(Boolean).join(' · ')
-    : activeReplyPlan.to || address((replyTargetMessage || latest)?.replyTo || (replyTargetMessage || latest)?.from || '');
+  const hasValidReplyTarget = Boolean(activeReplyPlan.to);
+  const replyRecipientsLabel = !hasValidReplyTarget
+    ? t('Немає видимого отримувача (ізольована прихована копія BCC)', 'Geen zichtbare ontvanger (geïsoleerde BCC-kopie)')
+    : replyMode === 'all'
+      ? [activeReplyPlan.to, ...activeReplyPlan.cc].filter(Boolean).join(' · ')
+      : activeReplyPlan.to;
   const replyTargetName = replyTargetMessage
     ? splitsAfzender(replyTargetMessage.from).naam || address(replyTargetMessage.replyTo || replyTargetMessage.from)
     : '';
@@ -926,7 +937,7 @@ export default function MailThreadContent({
                         )}
                       </span>
                     )}
-                    {!open&&message.attachments.length>0&&<div className='mail-thread-collapsed-attachments' hidden onClick={event=>event.stopPropagation()}><MailAttachmentStrip items={message.attachments} cacheScope={cacheAccountId} messageId={message.id} cacheVersion={attachmentCacheVersion} hoverPreview hoverPreviewLang={lang} onHoverPreviewLoad={item=>loadMailAttachmentPreview({context,accountId,cacheAccountId,messageId:message.id,item}).then(r=>{window.dispatchEvent(new CustomEvent('tsv:mail-attachment-preview-ready',{detail:{cacheScope:cacheAccountId,messageId:message.id,attachmentId:item.providerAttachmentId}}));return r})} onOpen={item=>onOpenAttachment(message.id,item,message.attachments)}/></div>}
+                    {!open&&message.attachments.length>0&&<div className='mail-thread-collapsed-attachments' hidden onClick={event=>event.stopPropagation()}><MailAttachmentStrip items={message.attachments} density={density} loadingKey='' cacheScope={cacheAccountId} messageId={message.id} cacheVersion={attachmentCacheVersion} hoverPreview hoverPreviewLang={lang} onHoverPreviewLoad={item=>loadMailAttachmentPreview({context,accountId,cacheAccountId,messageId:message.id,item}).then(r=>{window.dispatchEvent(new CustomEvent('tsv:mail-attachment-preview-ready',{detail:{cacheScope:cacheAccountId,messageId:message.id,attachmentId:item.providerAttachmentId}}));return r})} onOpen={item=>onOpenAttachment(message.id,item,message.attachments)}/></div>}
                   </span>
                   {showSubject && open && <span className='mail-thread-message-subject'>{translatedMessageSubject}</span>}
                   <span className='mail-thread-message-chevron' aria-hidden='true'>{open ? <ChevronUp /> : <ChevronDown />}</span>
@@ -1105,6 +1116,14 @@ export default function MailThreadContent({
             </button>
           </header>
 
+          {!replyIngeklapt && !hasValidReplyTarget && (
+            <p className='mail-reply-eenrichting-waarschuwing' role='note'>
+              {t(
+                'Цей лист надіслано лише через приховану копію (BCC) без видимих отримувачів. Щоб уникнути змішування або відповіді самому собі, відповідь у корені розсилки вимкнено — відповідайте в ізольованій гілці конкретного учасника.',
+                'Dit bericht is alleen via BCC verzonden zonder zichtbare ontvangers. Om vermenging of antwoorden aan uzelf te voorkomen, is antwoorden op de verzendwortel uitgeschakeld — antwoord binnen de geïsoleerde reeks van een specifieke deelnemer.',
+              )}
+            </p>
+          )}
           {!replyIngeklapt && eenrichting && (
             <p className='mail-reply-eenrichting-waarschuwing' role='note'>
               {t('Це автоматична адреса для сповіщень — відправник може не прочитати відповідь.', 'Dit is een automatisch meldingsadres — mogelijk leest de afzender uw antwoord niet.')}
@@ -1164,7 +1183,7 @@ export default function MailThreadContent({
           <footer ref={footerRef} style={{ paddingBottom: footerPad }}>
             <MailInvoerHulpen lang={lang} context={context} onInsert={insertReplyText} onBackspace={backspaceReply} />
             <label><Upload /><span>{t('Додати файл', 'Bestand toevoegen')}</span><input type='file' multiple onChange={(event) => upload(event.target.files)} /></label>
-            <button className='primary' disabled={sending || (!reply.trim() && !draftAttachments.length)} onClick={() => void send()}>
+            <button className='primary' disabled={sending || !hasValidReplyTarget || (!reply.trim() && !draftAttachments.length)} onClick={() => void send()}>
               <Send />{sending ? t('Надсилаємо…', 'Verzenden…') : t('Надіслати', 'Verzenden')}
             </button>
           </footer>

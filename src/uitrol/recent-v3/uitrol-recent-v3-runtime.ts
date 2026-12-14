@@ -59,6 +59,7 @@ export type UitrolRecentV3Handle = {
   mergeServerExploreArtifacts: (arts: UitrolVerkennenArtefact[]) => void;
   expandItem?: (itemId: string) => void;
   openExplore?: () => void;
+  triggerControl?: (target: { id?: string; queueMode?: string }) => void;
   destroy: () => void;
 };
 
@@ -36861,6 +36862,21 @@ export function mountUitrolRecentV3Runtime(
         },
         openExplore() {
           setActiveWorkspaceView('explore');
+        },
+        triggerControl(target) {
+          if (_destroyed || !target) return;
+          render();
+          if (target.queueMode && /^[a-z0-9_-]+$/i.test(target.queueMode)) {
+            const btn = host.querySelector('#queue-mode-group button[data-queue-mode="' + target.queueMode + '"]');
+            if (btn && typeof (btn as HTMLElement).click === 'function') (btn as HTMLElement).click();
+            return;
+          }
+          if (target.id && /^[A-Za-z0-9_-]+$/.test(target.id)) {
+            const el = _findEl(target.id);
+            if (el && !el.disabled && !el.classList.contains('hidden')) {
+              el.click();
+            }
+          }
         },
         destroy() {
           _destroyed = true;
