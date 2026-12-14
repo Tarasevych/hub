@@ -21,7 +21,7 @@ export default function ExtensieTechAanbod({ tr, laden }: { tr: Tr; laden?: bool
         </div>
       </header>
       <section className='ag-kaart' data-paneel='extensie-aanbod' aria-busy={laden ? 'true' : undefined}>
-        <div className='ag-kaart-kop'><h3><ShieldCheck size={18} aria-hidden='true' /> {tr('Технічний профіль вимкнено', 'Technisch profiel staat uit')}</h3></div>
+        <div className='ag-kaart-kop'><h2><ShieldCheck size={18} aria-hidden='true' /> {tr('Технічний профіль вимкнено', 'Technisch profiel staat uit')}</h2></div>
         <p>{welkom
           ? tr('Увімкніть технічний профіль (з підтвердженням входу) — далі майстер сам підключить розширення й увімкне його для ШІ. Ви лишитеся на цій сторінці.', 'Zet het technisch profiel aan (met bevestiging van de aanmelding) — daarna koppelt de hulp de extensie zelf en zet hem aan voor de AI. U blijft op deze pagina.')
           : tr('Увімкніть технічний профіль — після підтвердження входу тут відкриються налаштування розширення. Ви лишитеся на цій сторінці.', 'Zet het technisch profiel aan — na bevestiging van de aanmelding verschijnen hier de instellingen van de extensie. U blijft op deze pagina.')}</p>

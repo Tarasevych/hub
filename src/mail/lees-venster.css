@@ -89,5 +89,6 @@ html body .google-mail-reader[data-scroll-verborgen='ja']>.mail-reader-onderbalk
   html body .google-mail-reader>header,
   html body .google-mail-reader>.mail-reader-onderbalk{transition:none}
 }
+html body .google-mail-reader-backdrop[data-lees-modus='volledig'] .mail-thread-content{padding-bottom:calc(24px + var(--lees-dock-onder,0px));scroll-padding-bottom:calc(24px + var(--lees-dock-onder,0px))}
 
 

@@ -1,0 +1,138 @@
+{
+  "schema": 1,
+  "taakId": "AUDIT-005",
+  "datum": "2026-12-14",
+  "taal": "uk",
+  "titel": {
+    "uk": "AUDIT-005 · Виправлення компактної шапки читача пошти, капсул інструментів, зазору нижнього доку та зауважень UX/UI/IA аудиту",
+    "nl": "AUDIT-005 · Herstel van maillezerkop, knoppencapsules, opening boven onderste dock en UX/UI/IA-auditbevindingen"
+  },
+  "opdracht": "Зібрати й перевірити оновлення поверх живої версії 20261214-002828 (c6d982bea9fd3c1271c8fe7d59791d29e0f4db9d), що усуває регресії напівекранного читача пошти (4-рядкова шапка 207 пкс, виступ кнопки закриття × на -13 пкс, квадратні рамки всередині закругленої капсули навігації, 80px білий зазор біля нижнього доку, переповнення футера швидкої відповіді) та аналогічні зауваження глибокого аудиту UX/UI/IA без змін схеми БД чи захищених каталогів і без перешкод фоновому погодинному аудиту.",
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних секретів, токенів, паролів, приватних ключів чи вмісту .env не додано до коду, тестів, журналу чи випускного архіву; змінені файли нормалізовано в LF і перевірено на відсутність сторонніх літер."
+  },
+  "basis": {
+    "versie": "20261214-002828",
+    "bronCommit": "c6d982bea9fd3c1271c8fe7d59791d29e0f4db9d"
+  },
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "fix/audit-005-20261214-100122",
+    "basisTak": "79a6d56eb1bce12111216b28812d98f4f04987f9",
+    "basisCommit": "c6d982bea9fd3c1271c8fe7d59791d29e0f4db9d",
+    "basisVersie": "20261214-002828",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "знімки власника з живої версії 20261214-002828, статичний аудит колізій та DOM-перевірка зібраного CSS у Chrome",
+      "omschrijving": "Знімки екрана власника (~902×891, напівекранний режим із нижнім доком), Цикл №9 статичного сканування колізій (39 знахідок) у T:\\mijn-ruimte\\tijdelijke-bestanden\\audit\\ та жива перевірка зібраних бандлів у Chrome на 1440×900, 960×900, 902×891 і 375×667.",
+      "bewijzen": [
+        "src/mail/VertaalStrook.tsx",
+        "src/mail/mail-lezer-compact-kop.css",
+        "src/mail/mail-lezer-opstel-maquette.css",
+        "src/mail/gesprek-opmaak.css",
+        "src/MailLezerWerkbalk.tsx",
+        "src/mail/LeesVenster.tsx",
+        "src/mail/lees-venster.css",
+        "src/bijlage-v2/bijlage-v2.css",
+        "src/github-weergave.css",
+        "src/maquette-kern/maquette-oppervlakken.css",
+        "src/VerenigdDienstApp.tsx",
+        "src/cloud-vnext/onderdelen/Overzicht.tsx",
+        "src/CloudFunctioneelWeergave.tsx",
+        "src/agenten/ExtensieTechAanbod.tsx",
+        "src/agenten/TechVerbindingen.tsx",
+        "backend/juridisch.ts",
+        "public/juridisch.css",
+        "src/dienst-tab-labels.ts",
+        "tests/eenheid/audit-005-werkbalken-en-rest.test.ts"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-14T08:50:00Z",
+      "gebeurtenis": "Додано сканер колізій панелей і капсул (39 знахідок) до конвеєра аудиту та оновлено Цикл №9 бази аудиту (17/17 тестів конвеєра)."
+    },
+    {
+      "tijd": "2026-12-14T09:05:00Z",
+      "gebeurtenis": "Створено гілку fix/audit-005-20261214-100122 поверх живої бази 20261214-002828 та зареєстровано задачу AUDIT-005."
+    },
+    {
+      "tijd": "2026-12-14T09:20:00Z",
+      "gebeurtenis": "Реалізовано варіант B у VertaalStrook.tsx і компактні стилі шапки, скинуто translateY(-13px)/рамку на ×, захищено капсули .mail-reader-navigatie та .bv2-pagina-onderpil через overflow: hidden, усунено 80px-зазор біля нижнього доку, додано flex-wrap футеру відповіді, вкладки Хмари, ієрархію h1->h2, кнопки >=40 пкс, SSR-тему /privacy та /terms і очищення міток."
+    },
+    {
+      "tijd": "2026-12-14T09:42:00Z",
+      "gebeurtenis": "Під час тестування мобільної емуляції 375×667 у Chrome виявлено порталювання .vertaal-strook у шапку при прямому передаванні kopHost і додано самозахист telefoon/smal (kopActief) у VertaalStrook.tsx."
+    },
+    {
+      "tijd": "2026-12-14T09:52:00Z",
+      "gebeurtenis": "Пройдено виробничу збірку npm run build, DOM-перевірку в Chrome на 1440×900, 960×900, 902×891 та 375×667, 239/239 перевірок у 12 модульних наборах і перевірку навичок/каталогу."
+    }
+  ],
+  "keuzes": [
+    {
+      "vraag": "Як зберегти видимість перекладу листа на середній ширині вікна (560–1099 пкс) без 4-рядкової шапки 207 пкс і без зайвого порталювання на телефоні?",
+      "keuze": "У VertaalStrook.tsx додано самозахист kopActief (вимкнуто портал для modus === 'telefoon' || breedte === 'smal'), а на breedte === 'midden' замість повної смуги монтується компактна пігулка EN→UK/NL→UK (.mail-kop-dropdown[data-kop-soort='taal']) із випадаючою панеллю .mail-kop-paneel.",
+      "reden": "Утримує однорядкову висоту шапки 59–65 пкс на середній ширині (як і на 902×891), зберігає швидкий перемикач перекладу в одному кліку й гарантує повноцінну смугу над текстом листа на 375×667 навіть при прямому передаванні kopHost."
+    },
+    {
+      "vraag": "Чому з'являвся 80px білий зазор під тлом повноекранного читача при нижньому доці та як його прибрано без зламу тестів відступів?",
+      "keuze": "У LeesVenster.tsx функція kaderStijl('volledig', r) не записує inline bottom для dock='onder', натомість передає '--lees-dock-onder': `${r.onder}px`, а .mail-thread-content у lees-venster.css додає var(--lees-dock-onder, 0px) до нижнього внутрішнього відступу.",
+      "reden": "Тло переглядача розтягується на всю висоту вікна (bottomGapPx = 0), нижній док не перекриває кінець листа, а існуючі тести left:60px і top:78px лишаються незмінними."
+    },
+    {
+      "vraag": "Як зупинити витікання квадратних рамок 10px усередині круглої капсули .mail-reader-navigatie?",
+      "keuze": "Додано overflow: hidden; padding: 1px; gap: 1px на .mail-reader-navigatie у mail-lezer-opstel-maquette.css і gesprek-opmaak.css та зроблено безрамковими дочірні кнопки > .mail-reader-icon-action, виключивши .mail-strook-sluit і .vertaal-strook-info із групових рамок.",
+      "reden": "Внутрішні кнопки чиста геометрія всередині 999px-капсули без квадратного зрізання чи обрізаної рамки."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "gewijzigd",
+      "pad": "src/mail/VertaalStrook.tsx, src/mail/mail-lezer-compact-kop.css, src/mail/mail-lezer-opstel-maquette.css, src/mail/gesprek-opmaak.css, src/MailLezerWerkbalk.tsx",
+      "omschrijving": "Реалізовано варіант B компактної пігулки мови на midden із самозахистом telefoon/smal у VertaalStrook.tsx, скинуто translateY(-13px)/рамку на ×, виправлено капсулу .mail-reader-navigatie, приховано дублікат кнопки перекладу, перенесено Вигляд/вікно у меню дій на midden і додано flex-wrap футеру відповіді."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/mail/LeesVenster.tsx, src/mail/lees-venster.css, src/bijlage-v2/bijlage-v2.css, src/github-weergave.css, src/maquette-kern/maquette-oppervlakken.css",
+      "omschrijving": "Усунено 80px-зазор під тлом читача через CSS-змінну --lees-dock-onder, додано overflow: hidden капсулі .bv2-pagina-onderpil та піднято цілі натискання .gh-icon й компактних кнопок .mq-held до >=40 пкс."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/VerenigdDienstApp.tsx, src/cloud-vnext/onderdelen/Overzicht.tsx, src/cloud-vnext/cloud-vnext.css, src/cloud-vnext/cloud-kern-maquette.css, src/cloud-vnext/cloud-delen-maquette.css, src/cloud-vnext/cloud-integraties-maquette.css, src/CloudFunctioneelWeergave.tsx, src/agenten/ExtensieTechAanbod.tsx, src/agenten/TechVerbindingen.tsx, backend/juridisch.ts, public/juridisch.css, src/dienst-tab-labels.ts, shared/zoek-ui-knoppen.generated.ts, orchestratie/geinstalleerd.json",
+      "omschrijving": "Додано вкладки Хмари google/onedrive/dropbox, вирівняно ієрархію заголовків h1->h2, додано серверне читання теми з tsv_ecosystem_preferences для /privacy та /terms, перекладено dashboard/roadmap/download і синхронізовано каталог пошуку та geinstalleerd.json."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "orchestratie/taken/AUDIT-005.json, orchestratie/uitrol-manifesten/AUDIT-005.json, orchestratie/ontwikkelarchieven/AUDIT-005.json, tests/eenheid/audit-005-werkbalken-en-rest.test.ts",
+      "omschrijving": "Зареєстровано задачу, маніфест випуску, архів розробки TRACE-001 і 11 модульних перевірок для AUDIT-005."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs (12 наборів) + node scripts/vaardigheden/valideer.mjs + node scripts/zoek-ui-catalogus.mjs --controle",
+      "uitkomst": "Пройдено 239/239 перевірок (audit-005-werkbalken-en-rest 11/11, audit-004-cyclus-1 11/11, lees-venster-20261024 46/46, upd-010-lezer-uitrol-rechten-20261119 16/16, stroken-sluiten-20261115 24/24, juridisch 12/12, site-001-cta 8/8, site-001-koppelingen 6/6, site-001-metadata 21/21, huis-001-oude-fouten-20261110 16/16, klassiek-009b-afstemming 14/14, orch-beoordeling-20261031 54/54; 1 системний крок tar --sparse пропущено на Windows), 15/15 навичок, 267 ключів довідки та 2752 елементи каталогу."
+    },
+    {
+      "opdracht": "npm run typecheck:server && npm run build",
+      "uitkomst": "Код виходу 0: 0 помилок серверних типів TypeScript, усі 11 статичних аудитів, клієнтська збірка Vite (901 відкритий + 30 технічних пакетів), складання макета та серверний бандл dist-server/ успішно завершені."
+    },
+    {
+      "opdracht": "Chrome DevTools DOM-перевірка зібраного CSS (1440×900, 960×900, 902×891, 375×667 touch/mobile) + node scripts/orch.mjs controleer && levende-basis && behoud",
+      "uitkomst": "Підтверджено 1-рядкову шапку 59–65 пкс, відкривання пігулки EN→UK без виходу за межі, bottomGapPx = 0, transform: none на ×, відсутність витікання меж капсул і горизонтального переповнення на 375×667 та чисті оркестраційні перевірки."
+    }
+  ],
+  "beperkingen": [
+    "Схема бази даних, міграції, deploy/, .github/workflows/, package.json та package-lock.json не змінювалися.",
+    "Кількість !important у src/google-mail-werkruimte.css лишилася незмінною (4).",
+    "Остаточне встановлення архіву на бойовий сервер виконує виключно власник ключем доступу на сторінці «Адміністрування → Оновлення»."
+  ],
+  "risicoUitleg": []
+}

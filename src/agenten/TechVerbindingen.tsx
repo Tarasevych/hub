@@ -97,6 +97,7 @@ export default function TechVerbindingen({ tr, ingebed = false }: { tr: Tr; inge
   const laadFout = ov.fout || tok.fout;
   const mag = !tok.data || tok.data.rechten.tokens !== false;
   const lang = uk ? 'uk' : 'nl';
+  const BlokKop = ingebed ? 'h3' : 'h2';
 
   // INTEG-001 (agpag2, 03.11.2026): elk onderdeel is een blok (.ag-blok, contract van agenten-pagina.css) met naam, één zin en de
   // knoppen in de kop. Ingebed in de hub (sectie «Технічне») vervalt de eigen h2: die naam staat al in de sectiekop.
@@ -110,7 +111,7 @@ export default function TechVerbindingen({ tr, ingebed = false }: { tr: Tr; inge
       )}
       <section className='ag-blok' data-ag-blok='tech-regels' aria-labelledby='ag2-tech-regels-kop'>
         <header className='ag-blok-kop'>
-          <h3 className='ag-blok-titel' id='ag2-tech-regels-kop'><Lock aria-hidden='true' /> {tr('Правила технічного простору', 'Regels van de technische ruimte')}</h3>
+          <BlokKop className='ag-blok-titel' id='ag2-tech-regels-kop'><Lock aria-hidden='true' /> {tr('Правила технічного простору', 'Regels van de technische ruimte')}</BlokKop>
           <p className='ag-blok-uitleg'>{tr('Що бачить і чого не бачить ШІ, підключений до технічного простору.', 'Wat een AI in de technische ruimte wel en niet ziet.')}</p>
         </header>
         <ul className='ag2-regels' aria-label={tr('Принципи', 'Regels')}>
@@ -135,7 +136,7 @@ export default function TechVerbindingen({ tr, ingebed = false }: { tr: Tr; inge
 
       <section className='ag-blok' data-ag-blok='tech-verbindingen' data-lijst='tech-verbindingen' aria-labelledby='ag2-tech-verb-kop'>
         <header className='ag-blok-kop'>
-          <h3 className='ag-blok-titel' id='ag2-tech-verb-kop'><ShieldCheck aria-hidden='true' /> {tr('Технічні підключення ШІ', 'Technische AI-verbindingen')}</h3>
+          <BlokKop className='ag-blok-titel' id='ag2-tech-verb-kop'><ShieldCheck aria-hidden='true' /> {tr('Технічні підключення ШІ', 'Technische AI-verbindingen')}</BlokKop>
           <p className='ag-blok-uitleg'>{tr('ШІ, підключені до технічного простору через OAuth або маркер доступу MCP; відкликання діє одразу.', 'AI die via OAuth of een MCP-token aan de technische ruimte gekoppeld zijn; intrekken werkt meteen.')}</p>
         </header>
         <Melding uitkomst={acties.uitkomst} tr={tr} onSluit={() => acties.setUitkomst(null)} />

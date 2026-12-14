@@ -6,7 +6,7 @@
 // Inhoud afgeleid van de code (zie SECURITY-NOTES.md, backend/privacy.ts, google-suite-inrichting.ts,
 // mail-platform.ts, server/platform/ai.ts, deploy/backup-maken.sh, deploy/cloud/cloud-reservekopie.ps1).
 // Bij wijzigingen in gegevensverwerking: deze tekst en BIJGEWERKT aanpassen.
-import type { RouterResponse, RouterRoutes } from '../server/platform/router';
+import type { RouterContext, RouterResponse, RouterRoutes } from '../server/platform/router';
 
 // 20.10.2026: de agenda vraagt nu ook de schrijfscope calendar.events, en externe agenda's kunnen via een
 // .ics-abonnement of CalDAV worden gelezen (een CalDAV-wachtwoord staat versleuteld op uw eigen server).
@@ -305,8 +305,68 @@ export const TERMS_HTML = pagina('Умови використання · Gebruik
 
 const html = (body: string): RouterResponse => ({ statusCode: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Content-Language': 'uk, nl' }, body });
 
+const DIENST_VAN_HOST: Record<string, string> = {
+  'hub.tarasevych.com': 'hub',
+  'ai.tarasevych.com': 'ai',
+  'mail.tarasevych.com': 'mail',
+  'cloud.tarasevych.com': 'cloud',
+  'github.tarasevych.com': 'github',
+  'crm.tarasevych.com': 'crm',
+  'huis.tarasevych.com': 'huis',
+  'id.tarasevych.com': 'identity',
+  'api.tarasevych.com': 'api',
+  'admin.tarasevych.com': 'admin',
+  'mcp.tarasevych.com': 'mcp',
+};
+
+const themaVanModus = (modus: unknown): 'theme-dark' | 'theme-light' | '' => {
+  if (modus === 'dark' || modus === 'plum-dark') return 'theme-dark';
+  if (modus === 'light' || modus === 'plum-light') return 'theme-light';
+  return '';
+};
+
+const themaKlasseUitCookie = (ctx?: RouterContext): 'theme-dark' | 'theme-light' | '' => {
+  const cookieHeader = String(ctx?.event?.headers?.cookie || ctx?.event?.headers?.Cookie || '');
+  if (!cookieHeader) return '';
+  const rawVal = cookieHeader
+    .split(/;\s*/)
+    .find((c) => c.startsWith('tsv_ecosystem_preferences='))
+    ?.slice('tsv_ecosystem_preferences='.length);
+  if (!rawVal) return '';
+  let raw: Record<string, unknown>;
+  try {
+    raw = JSON.parse(decodeURIComponent(rawVal)) as Record<string, unknown>;
+  } catch {
+    return '';
+  }
+  if (!raw || typeof raw !== 'object') return '';
+  if (Number(raw.versie) !== 3) return themaVanModus(raw.theme);
+  const host = String(ctx?.event?.headers?.host || ctx?.event?.headers?.Host || '').split(':')[0].toLowerCase();
+  const dienst = DIENST_VAN_HOST[host] || 'hub';
+  const kaart = (raw.accountPerDienst && typeof raw.accountPerDienst === 'object' ? raw.accountPerDienst : {}) as Record<string, unknown>;
+  const account = String(kaart[dienst] || kaart.hub || 'anon');
+  const ruimtes = (raw.ruimtes && typeof raw.ruimtes === 'object' ? raw.ruimtes : {}) as Record<string, unknown>;
+  const directeRuimte = ruimtes[`${account}|gebruiker`];
+  if (directeRuimte && typeof directeRuimte === 'object') {
+    const k = themaVanModus((directeRuimte as Record<string, unknown>).modus);
+    if (k) return k;
+  }
+  for (const [sleutel, rec] of Object.entries(ruimtes)) {
+    if (sleutel.endsWith('|gebruiker') && rec && typeof rec === 'object') {
+      const k = themaVanModus((rec as Record<string, unknown>).modus);
+      if (k) return k;
+    }
+  }
+  return '';
+};
+
+export const metJuridischThema = (basisHtml: string, ctx?: RouterContext): string => {
+  const kl = themaKlasseUitCookie(ctx);
+  return kl ? basisHtml.replace('<html lang="uk">', `<html lang="uk" class="${kl}">`) : basisHtml;
+};
+
 /** Publieke routes (zie PUBLIEKE_ROUTES in server/platform/auth-poort.ts). */
 export const juridischeRoutes: RouterRoutes = {
-  'GET /privacy': [() => html(PRIVACY_HTML)],
-  'GET /terms': [() => html(TERMS_HTML)],
+  'GET /privacy': [(ctx) => html(metJuridischThema(PRIVACY_HTML, ctx))],
+  'GET /terms': [(ctx) => html(metJuridischThema(TERMS_HTML, ctx))],
 };

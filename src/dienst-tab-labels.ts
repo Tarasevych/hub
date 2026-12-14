@@ -23,8 +23,8 @@ const LABELS: Record<string, Pair> = {
   import: ['Імпорт', 'Import'], reconciliation: ['Звірка', 'Afstemming'],
   contour: ['Секрети й ключі', 'Geheimen en sleutels'], updates: ['Оновлення', 'Updates'], ai: ['Доступ ШІ', 'AI-toegang'], apps: ['Застосунки', 'Apps'], devices: ['Пристрої', 'Apparaten'], sso: ['Єдиний вхід', 'Eenmalige aanmelding'], directories: ['Інтеграції', 'Integraties'], roles: ['Ролі', 'Rollen'],
   diagnostics: ['Діагностика', 'Diagnostiek'], audit: ['Аудит', 'Audit'],
-  dashboard: ['Панель розгортання', 'Deploy-dashboard'], services: ['Сервіси', 'Diensten'], tools: ['Інструменти', 'Hulpmiddelen'], board: ['Дошка', 'Bord'], playground: ['Пісочниця', 'Zandbak'], traffic: ['Трафік', 'Verkeer'],
-  connect: ['Підключення', 'Koppelen'], roadmap: ['Дорожня карта', 'Roadmap'], download: ['Завантаження', 'Download'],
+  dashboard: ['Панель розгортання', 'Uitroloverzicht'], services: ['Сервіси', 'Diensten'], tools: ['Інструменти', 'Hulpmiddelen'], board: ['Дошка', 'Bord'], playground: ['Пісочниця', 'Zandbak'], traffic: ['Трафік', 'Verkeer'],
+  connect: ['Підключення', 'Koppelen'], roadmap: ['Дорожня карта', 'Routekaart'], download: ['Завантаження', 'Ophalen'],
   // HUIS-001 (10.11.2026): ці вкладки не мали підпису — у чужому меню стояло англійське «Rooms», «Energy», «Files»…
   // Dezelfde paren als shared/huis-model.ts (HUIS_TAB_LABEL) en de tabstrook in VerenigdDienstApp.
   rooms: ['Кімнати', 'Kamers'], scenes: ['Сцени', 'Scènes'], automations: ['Автоматизації', 'Automatiseringen'], energy: ['Енергія', 'Energie'],

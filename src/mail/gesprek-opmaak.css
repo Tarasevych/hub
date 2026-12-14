@@ -84,8 +84,9 @@ html body .google-mail-reader[data-lezer-dichtheid='ruim'] .mail-thread-message-
 html body .google-mail-reader[data-lezer-dichtheid='ruim'] .mail-message-text-body pre{line-height:1.72}
 
 /* ---------------------------------------------------------------- kop van het leesvenster: ∧ N з M ∨, «Відповісти», Контекст, Вигляд */
-.mail-reader-navigatie{display:inline-flex;flex:0 0 auto;align-items:center;gap:2px}
-html body .google-mail-reader>header .mail-reader-navigatie>.mail-reader-icon-action{width:36px;height:36px}
+.mail-reader-navigatie{display:inline-flex;flex:0 0 auto;align-items:center;gap:1px;padding:1px;border-radius:999px;overflow:hidden}
+html body .google-mail-reader>header .mail-reader-navigatie>.mail-reader-icon-action{width:36px;height:36px;border-color:transparent;background:transparent;border-radius:999px;box-shadow:none}
+html body .google-mail-reader>header .mail-reader-navigatie>.mail-reader-icon-action:hover:not(:disabled){border-color:transparent;background:var(--surface)}
 .mail-reader-navigatie>.mail-reader-icon-action:disabled{opacity:.42;cursor:default}
 .mail-reader-navigatie-plaats{min-width:48px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;font-weight:650;text-align:center;white-space:nowrap}
 .mail-reader-primair-antwoord{display:inline-flex;flex:0 0 auto;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:1px solid var(--accent);border-radius:999px;background:var(--accent);color:var(--accentText);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
@@ -131,6 +132,7 @@ html body .google-mail-reader>header .mail-reader-context-knop[aria-expanded='tr
    «3 з 18» blijft in de naam van de groep. Met de muis 40 px (aanraken: 44 px). Vroeger schoof de kop links buiten het venster, over de
    lijst: «Назад» en ∧ waren niet aan te klikken (stand mail-lezer-rechts 740/768/852). */
 html body .google-mail-reader-backdrop[data-lees-breedte='smal'] .mail-reader-toolbar>:is(.mail-reader-weergave,.mail-reader-minimize,.mail-reader-venster){display:none!important}
+html body .google-mail-reader-backdrop[data-lees-breedte='midden'] .mail-reader-toolbar>:is(.mail-reader-weergave,.mail-reader-minimize,.mail-reader-venster){display:none}
 html body .google-mail-reader-backdrop[data-lees-breedte='smal'] .mail-reader-navigatie-plaats{display:none}
 @media (pointer:fine){
   html body .google-mail-reader-backdrop[data-lees-breedte='smal'] .google-mail-reader>header :is(.mail-reader-icon-action,.google-mail-reader-more>summary,.mail-reader-primair-antwoord){width:40px;min-width:40px;height:40px;min-height:40px}
@@ -222,7 +224,7 @@ html body .google-mail-reader .mail-thread-reply>header>div{flex:1 1 100%;min-wi
 html body .google-mail-reader .mail-thread-reply>header>button[type]:not(:disabled),
 html body .google-mail-reader .mail-thread-reply>header>button{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:0 1 auto;min-width:0;min-height:28px;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;line-height:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html body .google-mail-reader .mail-thread-reply>header>button svg{width:14px;height:14px;flex:0 0 auto}
-html body .google-mail-reader .mail-thread-reply>footer{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:5px;min-width:0;min-height:36px;padding:2px 0 0}
+html body .google-mail-reader .mail-thread-reply>footer{display:flex;flex-direction:row;flex-wrap:wrap;row-gap:6px;align-items:center;justify-content:flex-start;gap:5px;min-width:0;min-height:36px;padding:2px 0 0}
 html body .google-mail-reader .mail-thread-reply>footer>.mail-invoer-hulpen{display:contents}
 html body .google-mail-reader .mail-thread-reply>footer>.mail-invoer-hulpen>.mail-input-tools{flex:1 0 100%;order:-1;margin-bottom:4px}
 html body .google-mail-reader .mail-thread-reply>footer>:is(label,button[type]:not(:disabled),button),

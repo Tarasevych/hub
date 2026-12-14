@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "id": "AUDIT-005/20261214-095312-antigravity",
+  "taakId": "AUDIT-005",
+  "tijd": "2026-12-14T09:53:12.162Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Orchestrator (Carbon)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Усунено 4-рядкову шапку читача пошти (варіант B із компактною пігулкою EN→UK/NL→UK на midden і самозахистом telefoon/smal у VertaalStrook), виступ кнопки ×, кровотечу меж кнопок у капсулах .mail-reader-navigatie та .bv2-pagina-onderpil, 80px-зазор біля нижнього доку в LeesVenster, переповнення .mail-thread-reply>footer і решту знахідок UX/UI/IA аудиту (вкладки Хмари, h1->h2, >=40px у GitHub і макеті, SSR-тема /privacy і /terms, переклад dashboard/roadmap/download)",
+    "nl": "4-rijige maillezerkop (optie B met compacte EN→UK/NL→UK-pil op middenbreedte en telefoon/smal-beveiliging in VertaalStrook), uitsteek van ×, randlekkage in .mail-reader-navigatie en .bv2-pagina-onderpil, 80px-opening boven onderste dock in LeesVenster en resterende UX/UI/IA-auditbevindingen (Cloud-tabbladen, h1->h2, >=40px tikdoelen, SSR-thema /privacy en /terms, NL-labels) hersteld"
+  },
+  "waarom": {
+    "uk": "Скарги власника на 4-рядкову шапку 207px, виступ × (matrix -13px), квадратні рамки в круглій капсулі й 80px-зазор у напівекранному читачі 20261214-002828, а також аудит аналогічних колізій панелей, капсул і доступності",
+    "nl": "Klachten van de eigenaar over een 4-rijige kop van 207px, een uitstekende sluitknop × (-13px), vierkante randen binnen de afgeronde navigatiecapsule en een opening van 80px in 20261214-002828, plus gelijkaardige werkbalk-, capsule- en IA-bevindingen"
+  },
+  "bouwtVoortOp": [
+    "AUDIT-004/20261213-232800-antigravity"
+  ],
+  "tak": "fix/audit-005-20261214-100122",
+  "pr": null,
+  "commits": [
+    "79a6d56eb1bce12111216b28812d98f4f04987f9"
+  ]
+}

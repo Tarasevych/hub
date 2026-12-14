@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "AUDIT-005",
+  "agent": "antigravity",
+  "tak": "fix/audit-005-20261214-100122",
+  "basisCommit": "c6d982bea9fd3c1271c8fe7d59791d29e0f4db9d",
+  "basisVersie": "20261214-002828",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-14T10:01:22.000Z",
+  "bijgewerkt": "2026-12-14T10:01:22.000Z",
+  "omschrijving": "AUDIT-005: виправлення 4-рядкової шапки читача пошти (варіант B із компактною пігулкою NL→UK на середній ширині), виступу кнопки закриття, капсули навігації, 80px-зазору біля нижнього доку, футера відповіді та решти знахідок UX/UI/IA аудиту поверх 20261214-002828",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

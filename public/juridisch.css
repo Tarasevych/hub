@@ -20,3 +20,5 @@ hr{margin:40px 0;border:0;border-top:1px solid #dce1e6}
 .voet p{margin:4px 0}
 /* SITE-001 (пункт 13): темна тема наприкінці — раніше правило a{…} нижче перекривало її, і посилання мали контраст 2,6:1. */
 @media(prefers-color-scheme:dark){body{background:#14181d;color:#f3f6f8}a{color:#8dbab7}.kop,.voet{background:#20262d!important;border-color:#46515c!important}.kop nav>a.hoofdactie{background:#99c7c4;color:#14181d}code{background:#29313a!important}.datum{color:#a3adb7}}
+html.theme-dark body{background:#14181d;color:#f3f6f8}html.theme-dark a{color:#8dbab7}html.theme-dark .kop,html.theme-dark .voet{background:#20262d!important;border-color:#46515c!important}html.theme-dark .kop nav>a.hoofdactie{background:#99c7c4;color:#14181d}html.theme-dark code{background:#29313a!important}html.theme-dark .datum{color:#a3adb7}
+html.theme-light body{background:#f7f8fa;color:#17212b}html.theme-light a{color:#2f6f73}html.theme-light .kop,html.theme-light .voet{background:#fff!important;border-color:#dce1e6!important}html.theme-light .kop nav>a.hoofdactie{background:#23575a;color:#fff}html.theme-light code{background:#eef1f4!important}html.theme-light .datum{color:#5f6a75}
