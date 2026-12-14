@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "id": "SITEBOUWER-010/20261214-213605-antigravity",
+  "taakId": "SITEBOUWER-010",
+  "tijd": "2026-12-14T21:36:05.489Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Orchestrator (Carbon)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Зібрано кумулятивний випуск поверх живої бази 20261214-184128 (790bc302) і MELDGROEP-001 (fb613037), усунуто всі 3 причини відхилення 20261214-191800 без змін deploy/ чи migrations/, виправлено поля експорту/імпорту бундла у BouwerStudio та рендер блогу, коментарів і приватної аналітики вітрини"
+  },
+  "waarom": {
+    "uk": "Забезпечення чистого проходження VOORCONTROLE (0 помилок ризику/секретів/бази) та об’єднання єдиної панелі сповіщень MELDGROEP-001 із виправленнями SiteBouwer vNext і власного хостингу"
+  },
+  "bouwtVoortOp": [
+    "MELDGROEP-001/20261214-195039-antigravity"
+  ],
+  "tak": "fix/sitebouwer-010-unified-20261214-211200",
+  "pr": null,
+  "commits": [
+    "0aff07827784d875fa77cdb66a96452e0d635fcd",
+    "fb613037c29240486f167f6cc957b00365f3146b",
+    "a654ac7d07e37064bd01b5ff51eacec90af7ef8d",
+    "fdadacb27532caa3ce719ca2f5fee56b6f24e9cf"
+  ],
+  "onderwerpen": [
+    "sitebouwer",
+    "meldingen",
+    "eigen-domeinen"
+  ]
+}
