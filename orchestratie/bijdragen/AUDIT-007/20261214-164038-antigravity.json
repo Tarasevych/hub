@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "AUDIT-007/20261214-164038-antigravity",
+  "taakId": "AUDIT-007",
+  "tijd": "2026-12-14T16:40:38.174Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Orchestrator (Carbon)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Виправлено перехресний витік BCC та 400 при відповіді на замасковану батьківську картку через anchorMessageId -> resolveIsolatedReplyContext, перекрито записи й localStorage для anon:technisch у CanoniekMeldingencentrum та menu-meldingen-opslag, усунуто stale serverItemsFingerprintRef і витік continuityBc у destroy() та підтримано #page-jump-input"
+  },
+  "waarom": {
+    "uk": "Незалежна ревізія перед випуском виявила втрату anchorMessageId у /reply, неперекриті записи anon:technisch і не закритий BroadcastChannel при демонтуванні v3-рантайму"
+  },
+  "bouwtVoortOp": [
+    "AUDIT-007/20261214-155120-antigravity"
+  ],
+  "tak": "fix/audit-007-20261214-152935",
+  "pr": null,
+  "commits": [
+    "8403b806b6a527289ae8295487af4d0f3b113fb9",
+    "54d36da4c8087bbf32258e0ab5fc67303506a368",
+    "155e5cb9e9f6c5ae510ee8cb79527c0930a45687",
+    "1f2dac8929f5e97b0c1d118a04a426e033562326"
+  ],
+  "onderwerpen": [
+    "meldingen",
+    "prestatie-en-gebruikservaring"
+  ]
+}
