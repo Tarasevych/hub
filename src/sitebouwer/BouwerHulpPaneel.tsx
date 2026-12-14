@@ -49,8 +49,8 @@ export default function BouwerHulpPaneel(p: BouwerHulpPaneelProps) {
 
   const post = useCallback(
     async <T,>(pad: string, extra: Record<string, unknown> = {}): Promise<T> => {
-      const res = await api.post<T>(pad, { tabContext: p.tabContext, siteId: p.siteId, ...extra });
-      return res.data;
+      const res = await api.post(pad, { tabContext: p.tabContext, siteId: p.siteId, ...extra });
+      return res.data as T;
     },
     [p.tabContext, p.siteId],
   );

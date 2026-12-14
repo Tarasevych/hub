@@ -14,6 +14,8 @@ import {
 import { gegevensRuimteVeilig } from './ruimte-scheiding';
 import type { BouwerTaal, SiteDocument, SitePagina, SiteSectie, SiteThemaTokens } from '../shared/sitebouwer-model';
 import type { MeertaligConfig } from '../shared/sitebouwer-meertalig';
+import type { MerkSysteemTokens } from '../shared/sitebouwer-merk';
+import type { AriaActieSoort } from '../shared/sitebouwer-ai-patch';
 import { SITE_SJABLONEN, type SiteSjabloonId } from '../shared/sitebouwer-sjablonen';
 
 type SessionOk = {
@@ -152,6 +154,7 @@ export function createSiteBouwerRoutes(deps: SiteBouwerRouteDeps) {
           slug: typeof r.body.slug === 'string' ? r.body.slug : undefined,
           taal: r.body.taal === 'nl' ? 'nl' : r.body.taal === 'uk' ? 'uk' : undefined,
           thema: r.body.thema && typeof r.body.thema === 'object' ? (r.body.thema as SiteThemaTokens) : undefined,
+          merkSysteem: r.body.merkSysteem && typeof r.body.merkSysteem === 'object' ? (r.body.merkSysteem as MerkSysteemTokens) : undefined,
           talen: r.body.talen && typeof r.body.talen === 'object' ? (r.body.talen as MeertaligConfig) : undefined,
         });
         await audit(r.auth.user.id, 'owner.sitebouwer.site.bewaard', r.lade, { siteId: site.id, versie: site.versie });
@@ -269,6 +272,8 @@ export function createSiteBouwerRoutes(deps: SiteBouwerRouteDeps) {
           motorVoorkeur: (['auto', 'byok', 'ollama', 'offline'].includes(String(r.body.motorVoorkeur))
             ? String(r.body.motorVoorkeur)
             : 'auto') as 'auto' | 'byok' | 'ollama' | 'offline',
+          actieSoort: typeof r.body.actieSoort === 'string' ? (r.body.actieSoort as AriaActieSoort) : undefined,
+          ruimte: r.lade.ruimte,
           taal: (r.body.taal === 'nl' ? 'nl' : 'uk') as BouwerTaal,
         });
         await audit(r.auth.user.id, 'owner.sitebouwer.ai.voorstel', r.lade, { bron: uit.bron, modus: r.body.modus === 'zandbak' ? 'zandbak' : 'blokken' });

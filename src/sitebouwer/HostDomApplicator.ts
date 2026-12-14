@@ -1,6 +1,8 @@
-// SITEBOUWER-006 — безпечне визначення стабільного ключа DOM-елемента й неруйнівне накладання стилів/текстів на живий сайт Mijn Ruimte.
+// SITEBOUWER-008 — безпечне визначення стабільного ключа DOM-елемента й неруйнівне накладання стилів/текстів на живий сайт Mijn Ruimte.
 import type { HostElementOverride, HostSiteOntwerp } from '../../shared/sitebouwer-host-model';
-import { stijlVoorApparaat, veiligeHref, type BouwerApparaat } from '../../shared/sitebouwer-model';
+import { bouwMerkCssVariabelen, themaNaarMerkSysteem, type MerkSysteemTokens } from '../../shared/sitebouwer-merk';
+import { stijlVoorApparaat, veiligeHref, type BouwerApparaat, type SiteThemaTokens } from '../../shared/sitebouwer-model';
+import { themaVoor } from '../../shared/sitebouwer-sjablonen';
 
 const HOST_UI_SELECTORS = '[data-sb-host-ui], .sb-host-slot, .sb-beheer, .sb-studio';
 
@@ -62,6 +64,25 @@ export function bouwCustomPaginaUrl(href: string, customPagId: string | null): s
   return `${u.pathname}${u.search}${u.hash}`;
 }
 
+const SVG_BINNEN_TAGS = new Set([
+  'SVG', 'PATH', 'CIRCLE', 'RECT', 'LINE', 'POLYLINE', 'POLYGON', 'G', 'USE', 'ELLIPSE', 'DEFS', 'CLIPPATH', 'MASK',
+]);
+
+/** При кліку по SVG-іконці всередині кнопки/посилання піднімає ціль до самої кнопки або посилання. */
+export function vindKlikDoelElement(rawTarget: Element | null): HTMLElement | null {
+  if (!rawTarget) return null;
+  const tag = String(rawTarget.tagName || '').toUpperCase();
+  if (SVG_BINNEN_TAGS.has(tag) || rawTarget.closest('svg')) {
+    const actie = rawTarget.closest('button, a, label');
+    if (actie && !isHostUiElement(actie)) return actie as HTMLElement;
+    const svgEl = rawTarget.closest('svg');
+    if (svgEl?.parentElement && !isHostUiElement(svgEl.parentElement)) {
+      return svgEl.parentElement;
+    }
+  }
+  return rawTarget as HTMLElement;
+}
+
 /** Будує стабільний CSS-ключ елемента в межах живого DOM сторінки (без тимчасових класів стану). */
 export function berekenElementSleutel(el: HTMLElement): string {
   const expliciet = el.getAttribute('data-sb-sleutel');
@@ -81,6 +102,10 @@ export function berekenElementSleutel(el: HTMLElement): string {
     }
     if (huidig.classList.contains('canonical-topbar')) {
       anchor = '.canonical-topbar';
+      break;
+    }
+    if (huidig.classList.contains('canonical-sidebar')) {
+      anchor = '.canonical-sidebar';
       break;
     }
     if (huidig.id && /^[a-zA-Z][\w-]{1,60}$/.test(huidig.id) && !/^:r/.test(huidig.id)) {
@@ -123,14 +148,134 @@ export function leesElementLabel(el: HTMLElement): string {
 }
 
 const NIET_TEKST_TAGS = new Set([
-  'INPUT', 'TEXTAREA', 'SELECT', 'OPTION', 'IMG', 'SVG', 'IFRAME', 'VIDEO', 'AUDIO', 'CANVAS', 'SCRIPT', 'STYLE', 'BR', 'HR',
+  'INPUT', 'TEXTAREA', 'SELECT', 'OPTION', 'IMG', 'SVG', 'IFRAME', 'VIDEO', 'AUDIO', 'CANVAS',
+  'SCRIPT', 'STYLE', 'BR', 'HR', 'NOSCRIPT', 'TEMPLATE', 'OBJECT', 'EMBED',
 ]);
 
-/** Перевіряє, чи безпечно перезаписувати текст (лише чистий текстовий лист без дочірніх DOM-елементів React). */
-export function magTekstInlineVervangen(el: HTMLElement): boolean {
-  if (NIET_TEKST_TAGS.has(el.tagName)) return false;
-  if (el.children.length > 0) return false;
+const TOEGESTAAN_TEKST_TAGS = new Set([
+  'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'P', 'SPAN', 'A', 'BUTTON', 'LABEL',
+  'STRONG', 'EM', 'B', 'I', 'SMALL', 'LI', 'TD', 'TH', 'U', 'MARK', 'CODE',
+]);
+
+const VERBODEN_BINNEN_TAGS = new Set([
+  'SECTION', 'MAIN', 'HEADER', 'FOOTER', 'NAV', 'ASIDE', 'ARTICLE',
+  'UL', 'OL', 'TABLE', 'TBODY', 'THEAD', 'TFOOT', 'TR', 'FORM', 'FIELDSET', 'DIALOG', 'DIV',
+  'INPUT', 'TEXTAREA', 'SELECT', 'OPTION', 'IFRAME', 'VIDEO', 'AUDIO', 'CANVAS',
+  'SCRIPT', 'STYLE', 'OBJECT', 'EMBED', 'BUTTON', 'A',
+]);
+
+const SKIP_INNER_TEXT_TAGS = new Set([
+  'SVG', 'SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'IFRAME', 'CANVAS', 'VIDEO', 'AUDIO',
+]);
+
+function haalKindElementen(el: Element): Element[] {
+  const ch = (el as { children?: ArrayLike<Element> }).children;
+  if (ch && ch.length > 0) {
+    const out: Element[] = [];
+    for (let i = 0; i < ch.length; i += 1) {
+      if (ch[i]) out.push(ch[i]);
+    }
+    if (out.length > 0) return out;
+  }
+  const cn = (el as { childNodes?: ArrayLike<Node> }).childNodes;
+  if (!cn || cn.length === 0) return [];
+  const out: Element[] = [];
+  for (let i = 0; i < cn.length; i += 1) {
+    const n = cn[i];
+    if (n && n.nodeType === 1) out.push(n as Element);
+  }
+  return out;
+}
+
+/**
+ * Перевіряє, чи безпечно оновлювати текстові вузли елемента без розриву React Fiber:
+ * дозволяє заголовки H1-H6, P, SPAN, A, BUTTON, LABEL та форматування навіть із дочірніми `<span>`/`<em>`/`<svg>`,
+ * але суворо відхиляє технічні теги та будь-які структурні обгортки (`DIV`, `SECTION`, `FORM`, `INPUT` тощо).
+ */
+export function magTekstInlineVervangen(el: HTMLElement | null | undefined): boolean {
+  if (!el || !el.tagName) return false;
+  const tag = String(el.tagName).toUpperCase();
+  if (NIET_TEKST_TAGS.has(tag)) return false;
+  if (!TOEGESTAAN_TEKST_TAGS.has(tag)) return false;
+
+  const stack: Array<{ node: Element; diepte: number }> = haalKindElementen(el).map((k) => ({ node: k, diepte: 1 }));
+  let bezocht = 0;
+  while (stack.length > 0) {
+    const huidig = stack.pop()!;
+    bezocht += 1;
+    if (bezocht > 250 || huidig.diepte > 12) return false;
+    const kTag = String(huidig.node.tagName || '').toUpperCase();
+    if (!kTag) continue;
+    if (VERBODEN_BINNEN_TAGS.has(kTag)) return false;
+    if (kTag === 'SVG') continue;
+    const kleinkinderen = haalKindElementen(huidig.node);
+    for (let i = 0; i < kleinkinderen.length; i += 1) {
+      stack.push({ node: kleinkinderen[i], diepte: huidig.diepte + 1 });
+    }
+  }
   return true;
+}
+
+export interface TextNodeLike {
+  nodeType: number;
+  nodeValue: string | null;
+}
+
+function verzamelVeiligeTextNodes(wortel: Element, out: TextNodeLike[], diepte = 0): void {
+  if (diepte > 16) return;
+  const cn = (wortel as { childNodes?: ArrayLike<Node> }).childNodes;
+  if (!cn) return;
+  for (let i = 0; i < cn.length; i += 1) {
+    const child = cn[i];
+    if (!child) continue;
+    if (child.nodeType === 3) {
+      out.push(child as unknown as TextNodeLike);
+    } else if (child.nodeType === 1) {
+      const tag = String((child as Element).tagName || '').toUpperCase();
+      if (!SKIP_INNER_TEXT_TAGS.has(tag)) {
+        verzamelVeiligeTextNodes(child as Element, out, diepte + 1);
+      }
+    }
+  }
+}
+
+/**
+ * Безпечно замінює лише `Text`-листи (nodeType === 3) усередині дозволеного елемента,
+ * не видаляючи й не переміщуючи дочірні React-елементи (`<span>`, `<em>`, `<svg>`, `<br>`).
+ * Повертає 100% детермінований очищувач для точного відновлення початкових `nodeValue`.
+ */
+export function wijzigVeiligeTextNodes(el: Element, nieuwTekst: string): () => void {
+  const nodes: TextNodeLike[] = [];
+  verzamelVeiligeTextNodes(el, nodes);
+
+  if (nodes.length > 0) {
+    const snapshot = nodes.map((n) => ({ node: n, orig: n.nodeValue }));
+    let doelIdx = nodes.findIndex((n) => String(n.nodeValue ?? '').trim().length > 0);
+    if (doelIdx < 0) doelIdx = 0;
+
+    for (let i = 0; i < nodes.length; i += 1) {
+      nodes[i].nodeValue = i === doelIdx ? nieuwTekst : '';
+    }
+
+    return () => {
+      for (const item of snapshot) {
+        item.node.nodeValue = item.orig;
+      }
+    };
+  }
+
+  const doc = (el as { ownerDocument?: Document | null }).ownerDocument
+    ?? (typeof document !== 'undefined' ? document : null);
+  if (doc && typeof doc.createTextNode === 'function' && typeof (el as { appendChild?: unknown }).appendChild === 'function') {
+    const nieuwNode = doc.createTextNode(nieuwTekst);
+    el.appendChild(nieuwNode);
+    return () => {
+      if (nieuwNode.parentNode && typeof nieuwNode.parentNode.removeChild === 'function') {
+        nieuwNode.parentNode.removeChild(nieuwNode);
+      }
+    };
+  }
+  return () => {};
 }
 
 const THEMA_VAR_MAP: Array<[keyof NonNullable<HostSiteOntwerp['thema']>, string]> = [
@@ -142,31 +287,104 @@ const THEMA_VAR_MAP: Array<[keyof NonNullable<HostSiteOntwerp['thema']>, string]
   ['rand', '--line'],
 ];
 
-/** Застосовує глобальні змінні теми нашого сайту на `document.documentElement` і повертає очищувач. */
-export function pasHostThemaToe(thema: HostSiteOntwerp['thema'] | undefined): () => void {
-  if (typeof document === 'undefined' || !thema) return () => {};
-  const root = document.documentElement;
-  const herstel: Array<[string, string]> = [];
-  for (const [sleutel, cssVar] of THEMA_VAR_MAP) {
-    const val = thema[sleutel];
-    if (typeof val === 'string' && val) {
-      herstel.push([cssVar, root.style.getPropertyValue(cssVar)]);
-      root.style.setProperty(cssVar, val);
+/** Обчислює повний словник CSS-змінних теми порталу та розширеної бренд-системи `--sb-merk-*`. */
+export function berekenHostThemaCssVariabelen(
+  thema: HostSiteOntwerp['thema'] | undefined,
+  merkSysteem?: MerkSysteemTokens,
+): Record<string, string> {
+  const heeftThemaVelden = Boolean(thema && Object.keys(thema).length > 0);
+  if (!heeftThemaVelden && !merkSysteem) return {};
+
+  const vars: Record<string, string> = {};
+  if (thema) {
+    for (const [sleutel, cssVar] of THEMA_VAR_MAP) {
+      const val = thema[sleutel];
+      if (typeof val === 'string' && val) {
+        vars[cssVar] = val;
+      }
+    }
+    if (typeof thema.straalPx === 'number') {
+      vars['--radius'] = `${thema.straalPx}px`;
+    }
+    if (typeof thema.tekstLettertype === 'string' && thema.tekstLettertype) {
+      vars['--font-sans'] = thema.tekstLettertype;
+    }
+    if (typeof thema.kopLettertype === 'string' && thema.kopLettertype) {
+      vars['--sb-font-kop'] = thema.kopLettertype;
     }
   }
-  if (typeof thema.straalPx === 'number') {
-    herstel.push(['--radius', root.style.getPropertyValue('--radius')]);
-    root.style.setProperty('--radius', `${thema.straalPx}px`);
+
+  const volledigThema: SiteThemaTokens = {
+    ...themaVoor(thema?.merkId || merkSysteem?.merkId || 'harmony-warm'),
+    ...(thema || {}),
+  };
+  const effMerk = merkSysteem ?? themaNaarMerkSysteem(volledigThema);
+  const merkCss = bouwMerkCssVariabelen(effMerk);
+  const bodyMatch = /^:root\{([\s\S]*)\}$/.exec(merkCss.trim());
+  if (bodyMatch) {
+    const paren = bodyMatch[1].split(';');
+    for (const paar of paren) {
+      const colonIdx = paar.indexOf(':');
+      if (colonIdx <= 0) continue;
+      const naam = paar.slice(0, colonIdx).trim();
+      const waarde = paar.slice(colonIdx + 1).trim();
+      if (naam.startsWith('--sb-merk-') && waarde) {
+        vars[naam] = waarde;
+      }
+    }
   }
-  if (typeof thema.tekstLettertype === 'string' && thema.tekstLettertype) {
-    herstel.push(['--font-sans', root.style.getPropertyValue('--font-sans')]);
-    root.style.setProperty('--font-sans', thema.tekstLettertype);
+
+  return vars;
+}
+
+/** Застосовує глобальні змінні теми та бренд-токени `--sb-merk-*` на `document.documentElement` і повертає очищувач. */
+export function pasHostThemaToe(
+  thema: HostSiteOntwerp['thema'] | undefined,
+  merkSysteem?: MerkSysteemTokens,
+): () => void {
+  if (typeof document === 'undefined') return () => {};
+  const vars = berekenHostThemaCssVariabelen(thema, merkSysteem);
+  const entries = Object.entries(vars);
+  if (entries.length === 0) return () => {};
+
+  const root = document.documentElement;
+  const herstel: Array<[string, string]> = [];
+  for (const [cssVar, val] of entries) {
+    herstel.push([cssVar, root.style.getPropertyValue(cssVar)]);
+    root.style.setProperty(cssVar, val);
   }
   return () => {
     for (const [cssVar, oud] of herstel) {
       if (oud) root.style.setProperty(cssVar, oud);
       else root.style.removeProperty(cssVar);
     }
+  };
+}
+
+/** Підсвічує конкретний елемент у DOM при наведенні в інспекторі шарів «Правки». */
+export function pasHostHighlightToe(sleutel: string | null): () => void {
+  if (typeof document === 'undefined' || !sleutel) return () => {};
+  let nodes: HTMLElement[] = [];
+  try {
+    nodes = Array.from(document.querySelectorAll<HTMLElement>(sleutel)).filter((n) => !isHostUiElement(n));
+  } catch {
+    return () => {};
+  }
+  const herstel: Array<() => void> = [];
+  for (const n of nodes) {
+    const oudOutline = n.style.outline;
+    const oudOffset = n.style.outlineOffset;
+    n.setAttribute('data-sb-host-highlight', 'ja');
+    n.style.outline = '2px solid #2563eb';
+    n.style.outlineOffset = '2px';
+    herstel.push(() => {
+      n.removeAttribute('data-sb-host-highlight');
+      n.style.outline = oudOutline;
+      n.style.outlineOffset = oudOffset;
+    });
+  }
+  return () => {
+    for (const fn of herstel) fn();
   };
 }
 
@@ -180,7 +398,7 @@ export function pasHostOverridesOpDomToe(
   const herstelLijst: Array<() => void> = [];
 
   for (const ov of Object.values(overrides)) {
-    if (!ov?.sleutel) continue;
+    if (!ov?.sleutel || ov.uitgeschakeld) continue;
     let doelen: HTMLElement[] = [];
     try {
       doelen = Array.from(document.querySelectorAll<HTMLElement>(ov.sleutel)).filter((n) => !isHostUiElement(n));
@@ -189,9 +407,8 @@ export function pasHostOverridesOpDomToe(
     }
     for (const node of doelen) {
       const oudStyle = node.getAttribute('style');
-      const hadOrigTekst = node.hasAttribute('data-sb-orig-tekst');
-      const oudTekst = hadOrigTekst ? node.getAttribute('data-sb-orig-tekst') : node.textContent;
       const oudHref = node.tagName === 'A' ? node.getAttribute('href') : null;
+      let herstelTekst: (() => void) | null = null;
 
       const s = ov.stijl ? stijlVoorApparaat({ ...ov.stijl }, apparaat) : undefined;
       const isVerborgen = Boolean(ov.verborgen) || Boolean(ov.verborgenOp?.includes(apparaat));
@@ -207,7 +424,9 @@ export function pasHostOverridesOpDomToe(
       if (s) {
         if (s.achtergrond) node.style.background = s.achtergrond;
         if (s.tekstKleur) node.style.color = s.tekstKleur;
-        if (s.randKleur || s.randDiktePx !== undefined) {
+        if (s.randDiktePx === 0) {
+          node.style.border = 'none';
+        } else if (s.randKleur || s.randDiktePx !== undefined) {
           node.style.border = `${s.randDiktePx ?? 1}px solid ${s.randKleur || 'currentColor'}`;
         }
         if (s.straalPx !== undefined) node.style.borderRadius = `${s.straalPx}px`;
@@ -229,20 +448,16 @@ export function pasHostOverridesOpDomToe(
         node.style.order = String(ov.volgorde);
       }
       if (ov.tekst !== undefined && magTekstInlineVervangen(node)) {
-        if (!hadOrigTekst && oudTekst !== null) node.setAttribute('data-sb-orig-tekst', oudTekst);
-        if (node.textContent !== ov.tekst) node.textContent = ov.tekst;
+        herstelTekst = wijzigVeiligeTextNodes(node, ov.tekst);
       }
       if (ov.href !== undefined && node.tagName === 'A') {
         node.setAttribute('href', veiligeHref(ov.href));
       }
 
       herstelLijst.push(() => {
+        if (herstelTekst) herstelTekst();
         if (oudStyle === null) node.removeAttribute('style');
         else node.setAttribute('style', oudStyle);
-        if (node.hasAttribute('data-sb-orig-tekst')) {
-          node.textContent = node.getAttribute('data-sb-orig-tekst');
-          node.removeAttribute('data-sb-orig-tekst');
-        }
         if (oudHref !== null && node.tagName === 'A') {
           node.setAttribute('href', oudHref);
         }
@@ -251,6 +466,8 @@ export function pasHostOverridesOpDomToe(
   }
 
   return () => {
-    for (const fn of herstelLijst) fn();
+    for (let i = herstelLijst.length - 1; i >= 0; i -= 1) {
+      herstelLijst[i]();
+    }
   };
 }

@@ -1,18 +1,62 @@
-// SITEBOUWER-004 (Етап 4) — анімації появи, SVG-роздільники секцій, чисто-CSS спливні вікна (Lightbox),
-// напрямні прилипання Smart Guides (7 px) та 8-точкове масштабування прямокутника на полотні.
-// Чистий модуль: без node:*, без DOM, сумісний із базовою ES-бібліотекою, без !important.
+// SITEBOUWER-004 / 008 — 22+ анімації появи, Scroll Effects (IntersectionObserver + prefers-reduced-motion),
+// SVG-роздільники секцій, чисто-CSS спливні вікна (Lightbox), напрямні Smart Guides (7 px) та 8-точкове масштабування.
+// Pure module (без node:*, без DOM, без Array.at, без String.replaceAll, без імпорту vlaggen, без !important).
 import {
   isVeiligeKleur,
   veiligeHref,
   type BouwerTaal,
 } from './sitebouwer-model';
 
-export type AnimatieSoort = 'geen' | 'fade-in' | 'fade-up' | 'zoom-in' | 'slide-links' | 'slide-rechts';
+export type AnimatieSoort =
+  | 'geen'
+  | 'fade-in'
+  | 'fade-up'
+  | 'fade-down'
+  | 'fade-links'
+  | 'fade-rechts'
+  | 'zoom-in'
+  | 'zoom-uit'
+  | 'slide-links'
+  | 'slide-rechts'
+  | 'slide-omhoog'
+  | 'slide-omlaag'
+  | 'flip-x'
+  | 'flip-y'
+  | 'bounce-in'
+  | 'veer-op'
+  | 'zwaai-in'
+  | 'draai-in'
+  | 'onthul-links'
+  | 'onthul-omhoog'
+  | 'vervaag-scherp'
+  | 'pop-elastic'
+  | 'glijd-zacht';
+
+export type ScrollEffectSoort =
+  | 'geen'
+  | 'reveal-zichtbaar'
+  | 'parallax-subtiel'
+  | 'parallax-diep'
+  | 'schaal-op-scroll'
+  | 'sticky-kaart'
+  | 'vervaag-uit'
+  | 'draai-subtiel'
+  | 'horizontaal-glijden';
+
+export interface ScrollEffectInstelling {
+  soort: ScrollEffectSoort;
+  intensiteitPct?: number;
+  eenmalig?: boolean;
+  drempel?: number;
+}
 
 export interface AnimatieInstelling {
   soort: AnimatieSoort;
   duurMs: number;
   vertragingMs: number;
+  trigger?: 'direct' | 'scroll';
+  eenmalig?: boolean;
+  scrollEffect?: ScrollEffectInstelling;
 }
 
 export type VerdelerSoort = 'geen' | 'golf' | 'schuin' | 'boog' | 'zigzag';
@@ -70,19 +114,69 @@ const veiligeCssSelector = (raw: string): string => {
 const veiligId = (raw: string): string =>
   String(raw || '').replace(/[^a-zA-Z0-9_-]/g, '') || 'lb';
 
-const ANIMATIE_SOORTEN: ReadonlyArray<AnimatieSoort> = [
-  'geen', 'fade-in', 'fade-up', 'zoom-in', 'slide-links', 'slide-rechts',
+export const ANIMATIE_SOORTEN: ReadonlyArray<AnimatieSoort> = [
+  'geen',
+  'fade-in',
+  'fade-up',
+  'fade-down',
+  'fade-links',
+  'fade-rechts',
+  'zoom-in',
+  'zoom-uit',
+  'slide-links',
+  'slide-rechts',
+  'slide-omhoog',
+  'slide-omlaag',
+  'flip-x',
+  'flip-y',
+  'bounce-in',
+  'veer-op',
+  'zwaai-in',
+  'draai-in',
+  'onthul-links',
+  'onthul-omhoog',
+  'vervaag-scherp',
+  'pop-elastic',
+  'glijd-zacht',
+];
+
+export const SCROLL_EFFECT_SOORTEN: ReadonlyArray<ScrollEffectSoort> = [
+  'geen',
+  'reveal-zichtbaar',
+  'parallax-subtiel',
+  'parallax-diep',
+  'schaal-op-scroll',
+  'sticky-kaart',
+  'vervaag-uit',
+  'draai-subtiel',
+  'horizontaal-glijden',
 ];
 
 const VERDELER_SOORTEN: ReadonlyArray<VerdelerSoort> = [
   'geen', 'golf', 'schuin', 'boog', 'zigzag',
 ];
 
+export function normaliseerScrollEffect(effect?: Partial<ScrollEffectInstelling> | null): ScrollEffectInstelling {
+  const soort = effect?.soort && SCROLL_EFFECT_SOORTEN.includes(effect.soort) ? effect.soort : 'geen';
+  const intensiteitPct = Math.min(100, Math.max(0, Math.round(Number(effect?.intensiteitPct ?? 50))));
+  const drempel = Math.min(0.9, Math.max(0.02, Number(effect?.drempel ?? 0.12)));
+  return {
+    soort,
+    intensiteitPct,
+    eenmalig: effect?.eenmalig !== false,
+    drempel,
+  };
+}
+
 export function normaliseerAnimatie(instelling?: Partial<AnimatieInstelling> | null): AnimatieInstelling {
   const soort = instelling?.soort && ANIMATIE_SOORTEN.includes(instelling.soort) ? instelling.soort : 'geen';
   const duurMs = Math.min(3000, Math.max(120, Math.round(Number(instelling?.duurMs) || 550)));
   const vertragingMs = Math.min(3000, Math.max(0, Math.round(Number(instelling?.vertragingMs) || 0)));
-  return { soort, duurMs, vertragingMs };
+  const basis: AnimatieInstelling = { soort, duurMs, vertragingMs };
+  if (instelling?.trigger) basis.trigger = instelling.trigger;
+  if (instelling?.eenmalig !== undefined) basis.eenmalig = Boolean(instelling.eenmalig);
+  if (instelling?.scrollEffect) basis.scrollEffect = normaliseerScrollEffect(instelling.scrollEffect);
+  return basis;
 }
 
 export function normaliseerVerdeler(verdeler?: Partial<SectieVerdeler> | null): SectieVerdeler {
@@ -92,38 +186,140 @@ export function normaliseerVerdeler(verdeler?: Partial<SectieVerdeler> | null): 
   return { soort, kleur, hoogtePx, omgekeerd: Boolean(verdeler?.omgekeerd) };
 }
 
-/** Генерує детермінований CSS анімацій та повагу до prefers-reduced-motion без жодного !important. */
+const KEYFRAMES_22: readonly string[] = [
+  '@keyframes sb-fade-in{from{opacity:0}to{opacity:1}}',
+  '@keyframes sb-fade-up{from{opacity:0;transform:translate3d(0,24px,0)}to{opacity:1;transform:translate3d(0,0,0)}}',
+  '@keyframes sb-fade-down{from{opacity:0;transform:translate3d(0,-24px,0)}to{opacity:1;transform:translate3d(0,0,0)}}',
+  '@keyframes sb-fade-links{from{opacity:0;transform:translate3d(-24px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}',
+  '@keyframes sb-fade-rechts{from{opacity:0;transform:translate3d(24px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}',
+  '@keyframes sb-zoom-in{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}',
+  '@keyframes sb-zoom-uit{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:scale(1)}}',
+  '@keyframes sb-slide-links{from{opacity:0;transform:translate3d(-36px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}',
+  '@keyframes sb-slide-rechts{from{opacity:0;transform:translate3d(36px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}',
+  '@keyframes sb-slide-omhoog{from{opacity:0;transform:translate3d(0,36px,0)}to{opacity:1;transform:translate3d(0,0,0)}}',
+  '@keyframes sb-slide-omlaag{from{opacity:0;transform:translate3d(0,-36px,0)}to{opacity:1;transform:translate3d(0,0,0)}}',
+  '@keyframes sb-flip-x{from{opacity:0;transform:perspective(720px) rotateX(24deg)}to{opacity:1;transform:perspective(720px) rotateX(0)}}',
+  '@keyframes sb-flip-y{from{opacity:0;transform:perspective(720px) rotateY(-24deg)}to{opacity:1;transform:perspective(720px) rotateY(0)}}',
+  '@keyframes sb-bounce-in{0%{opacity:0;transform:scale(.85) translate3d(0,18px,0)}65%{opacity:1;transform:scale(1.03) translate3d(0,-4px,0)}100%{opacity:1;transform:scale(1) translate3d(0,0,0)}}',
+  '@keyframes sb-veer-op{0%{opacity:0;transform:translate3d(0,30px,0) scale(.96)}70%{opacity:1;transform:translate3d(0,-5px,0) scale(1.01)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}',
+  '@keyframes sb-zwaai-in{from{opacity:0;transform:rotate(-3deg) translate3d(0,16px,0)}to{opacity:1;transform:rotate(0) translate3d(0,0,0)}}',
+  '@keyframes sb-draai-in{from{opacity:0;transform:rotate(-6deg) scale(.95)}to{opacity:1;transform:rotate(0) scale(1)}}',
+  '@keyframes sb-onthul-links{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}',
+  '@keyframes sb-onthul-omhoog{from{opacity:0;clip-path:inset(100% 0 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}',
+  '@keyframes sb-vervaag-scherp{from{opacity:0;filter:blur(8px);transform:scale(.98)}to{opacity:1;filter:blur(0);transform:scale(1)}}',
+  '@keyframes sb-pop-elastic{0%{opacity:0;transform:scale(.78)}72%{opacity:1;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}',
+  '@keyframes sb-glijd-zacht{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:translate3d(0,0,0)}}',
+];
+
+/** Генерує детермінований CSS 22+ анімацій і Scroll Effects із повагою до prefers-reduced-motion без !important. */
 export function bouwAnimatiesCss(
   items: ReadonlyArray<{ selector: string; animatie?: Partial<AnimatieInstelling> | null }>,
 ): string {
-  const regels: string[] = [
-    '@keyframes sb-fade-in{from{opacity:0}to{opacity:1}}',
-    '@keyframes sb-fade-up{from{opacity:0;transform:translate3d(0,24px,0)}to{opacity:1;transform:translate3d(0,0,0)}}',
-    '@keyframes sb-zoom-in{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}',
-    '@keyframes sb-slide-links{from{opacity:0;transform:translate3d(-28px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}',
-    '@keyframes sb-slide-rechts{from{opacity:0;transform:translate3d(28px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}',
-  ];
+  const regels: string[] = [...KEYFRAMES_22];
 
   const actieveSelectors: string[] = [];
   const gezieneSelectors = new Set<string>();
+  let heeftScrollEffect = false;
+
   for (const item of items) {
     const norm = normaliseerAnimatie(item.animatie);
-    if (norm.soort === 'geen') continue;
     const sel = veiligeCssSelector(item.selector);
-    if (!gezieneSelectors.has(sel)) {
-      gezieneSelectors.add(sel);
-      actieveSelectors.push(sel);
+    if (norm.soort !== 'geen') {
+      if (!gezieneSelectors.has(sel)) {
+        gezieneSelectors.add(sel);
+        actieveSelectors.push(sel);
+      }
+      if (norm.trigger === 'scroll') {
+        regels.push(
+          `${sel}.sb-scroll-wacht{opacity:0}`,
+          `${sel}.sb-scroll-wacht.is-zichtbaar,${sel}.is-zichtbaar{opacity:1;animation:sb-${norm.soort} ${norm.duurMs}ms cubic-bezier(.22,.61,.36,1) ${norm.vertragingMs}ms both}`,
+        );
+        heeftScrollEffect = true;
+      } else {
+        regels.push(
+          `${sel}{animation:sb-${norm.soort} ${norm.duurMs}ms cubic-bezier(.22,.61,.36,1) ${norm.vertragingMs}ms both}`,
+        );
+      }
     }
-    regels.push(
-      `${sel}{animation:sb-${norm.soort} ${norm.duurMs}ms cubic-bezier(.22,.61,.36,1) ${norm.vertragingMs}ms both}`,
-    );
+    if (norm.scrollEffect && norm.scrollEffect.soort !== 'geen') {
+      heeftScrollEffect = true;
+      if (!gezieneSelectors.has(sel)) {
+        gezieneSelectors.add(sel);
+        actieveSelectors.push(sel);
+      }
+    }
+  }
+
+  if (heeftScrollEffect) {
+    regels.push(bouwScrollEffectenCss());
   }
 
   const reduceDoel = actieveSelectors.length ? actieveSelectors.join(',') : '.sb-anim';
   regels.push(
-    `@media (prefers-reduced-motion: reduce){${reduceDoel}{animation:none;transition:none;opacity:1;transform:none}}`,
+    `@media (prefers-reduced-motion: reduce){${reduceDoel},.sb-scroll-wacht{animation:none;transition:none;opacity:1;transform:none;filter:none;clip-path:none}}`,
   );
   return regels.join('\n');
+}
+
+/** Генерує чисті CSS-класи для ефектів прокручування (IntersectionObserver) без зависання при швидкій прокрутці. */
+export function bouwScrollEffectenCss(): string {
+  return [
+    '.sb-scroll-reveal{transition:opacity .48s cubic-bezier(.22,.61,.36,1),transform .48s cubic-bezier(.22,.61,.36,1)}',
+    '.sb-scroll-reveal.sb-scroll-wacht:not(.is-zichtbaar){opacity:0;transform:translate3d(0,22px,0)}',
+    '.sb-scroll-reveal.is-zichtbaar{opacity:1;transform:translate3d(0,0,0)}',
+    '.sb-scroll-parallax-subtiel{transition:transform .38s ease-out;transform:translate3d(0,var(--sb-parallax-y,0px),0)}',
+    '.sb-scroll-parallax-diep{transition:transform .32s ease-out;transform:translate3d(0,calc(var(--sb-parallax-y,0px) * 1.8),0)}',
+    '.sb-scroll-schaal{transition:opacity .46s ease,transform .46s cubic-bezier(.22,.61,.36,1)}',
+    '.sb-scroll-schaal.sb-scroll-wacht:not(.is-zichtbaar){opacity:0;transform:scale(.93)}',
+    '.sb-scroll-schaal.is-zichtbaar{opacity:1;transform:scale(1)}',
+    '.sb-scroll-sticky{position:sticky;top:18px;z-index:4}',
+    '.sb-scroll-vervaag{transition:opacity .45s ease}',
+    '.sb-scroll-vervaag.sb-scroll-wacht:not(.is-zichtbaar){opacity:.35}',
+    '.sb-scroll-vervaag.is-zichtbaar{opacity:1}',
+    '.sb-scroll-draai{transition:opacity .48s ease,transform .48s cubic-bezier(.22,.61,.36,1)}',
+    '.sb-scroll-draai.sb-scroll-wacht:not(.is-zichtbaar){opacity:0;transform:rotate(-2.5deg) translate3d(0,14px,0)}',
+    '.sb-scroll-draai.is-zichtbaar{opacity:1;transform:rotate(0) translate3d(0,0,0)}',
+    '.sb-scroll-glijden{transition:opacity .48s ease,transform .48s cubic-bezier(.16,1,.3,1)}',
+    '.sb-scroll-glijden.sb-scroll-wacht:not(.is-zichtbaar){opacity:0;transform:translate3d(-24px,0,0)}',
+    '.sb-scroll-glijden.is-zichtbaar{opacity:1;transform:translate3d(0,0,0)}',
+    '@media (prefers-reduced-motion: reduce){.sb-scroll-reveal,.sb-scroll-parallax-subtiel,.sb-scroll-parallax-diep,.sb-scroll-schaal,.sb-scroll-vervaag,.sb-scroll-draai,.sb-scroll-glijden{transition:none;transform:none;opacity:1}}',
+  ].join('\n');
+}
+
+/** Повертає налаштування IntersectionObserver для плавного виявлення без пропусків при швидкій прокрутці. */
+export function maakScrollObserverOpties(effect?: Partial<ScrollEffectInstelling> | null): {
+  rootMargin: string;
+  threshold: number[];
+} {
+  const norm = normaliseerScrollEffect(effect);
+  return {
+    rootMargin: '80px 0px 80px 0px',
+    threshold: [0, Math.min(0.5, norm.drempel ?? 0.12)],
+  };
+}
+
+/**
+ * Чистий оцінювач видимості для IntersectionObserver: позначає елементи як видимі не лише при перетині,
+ * але й якщо користувач швидко проскролив їх вище вьюпорту (top <= viewportHoogte), щоб уникнути зависання на opacity:0.
+ */
+export function bepaalScrollZichtbaarheid(
+  items: ReadonlyArray<{ id: string; top: number; bottom?: number; isIntersecting?: boolean }>,
+  viewportHoogte = 900,
+  alZichtbaar?: ReadonlySet<string>,
+  eenmalig = true,
+): Record<string, boolean> {
+  const uitkomst: Record<string, boolean> = {};
+  const grens = Math.max(100, Number(viewportHoogte) || 900);
+  for (let i = 0; i < items.length; i += 1) {
+    const it = items[i];
+    if (eenmalig && alZichtbaar?.has(it.id)) {
+      uitkomst[it.id] = true;
+      continue;
+    }
+    const voorbijOfInBeeld = Boolean(it.isIntersecting) || it.top <= grens * 1.05;
+    uitkomst[it.id] = voorbijOfInBeeld;
+  }
+  return uitkomst;
 }
 
 /** Генерує адаптивний декоративний SVG-роздільник на нижній межі секції. */

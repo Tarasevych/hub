@@ -39,6 +39,7 @@ export interface HostOntwerpStaat {
 export interface HostOntwerpOpslag {
   laadActief(omgevingSleutel?: string): Promise<HostOntwerpStaat>;
   haalGepubliceerd(omgevingSleutel?: string): Promise<HostSiteOntwerp | null>;
+  lijstRevisies?(omgevingSleutel?: string): Promise<HostRevisieInfo[]>;
   bewaarConcept(invoer: {
     omgevingSleutel?: string;
     doc: HostSiteOntwerp;
@@ -74,6 +75,7 @@ const normaliseerDoc = (raw: unknown, omgevingSleutel: string, fallbackVersie: n
     versie: Number.isFinite(Number(p.versie)) ? Number(p.versie) : fallbackVersie,
     status: p.status === 'gepubliceerd' ? 'gepubliceerd' : fallbackStatus,
     thema: p.thema && typeof p.thema === 'object' ? p.thema : {},
+    ...(p.merkSysteem && typeof p.merkSysteem === 'object' ? { merkSysteem: p.merkSysteem } : {}),
     paginas: p.paginas && typeof p.paginas === 'object' ? p.paginas : {},
     aangepastePaginas: Array.isArray(p.aangepastePaginas) ? p.aangepastePaginas : [],
   };
@@ -120,6 +122,10 @@ export function geheugenHostOntwerpOpslag(): HostOntwerpOpslag {
       const r = perOmgeving.get(omgevingSleutel || HOST_OMGEVING_HOOFD);
       return r?.gepubliceerd ? kloon(r.gepubliceerd) : null;
     },
+    async lijstRevisies(omgevingSleutel = HOST_OMGEVING_HOOFD) {
+      const r = zorgVoorRij(omgevingSleutel);
+      return r.revisies.slice().reverse().map(({ doc: _d, ...info }) => kloon(info));
+    },
     async bewaarConcept({ omgevingSleutel = HOST_OMGEVING_HOOFD, doc, verwachteVersie, auteurId, bron = 'handmatig', omschrijving }) {
       const r = zorgVoorRij(omgevingSleutel);
       if (r.concept.versie !== verwachteVersie) {
@@ -135,22 +141,21 @@ export function geheugenHostOntwerpOpslag(): HostOntwerpOpslag {
       const chk = valideerHostOntwerp(kandidaat);
       if (!chk.ok) throw new SiteBouwerFout('HOST_ONTWERP_ONGELDIG', 400, chk.fouten);
       r.concept = kandidaat;
-      let revisie: HostRevisieInfo | undefined;
-      if (bron === 'ai' || r.revisies.length % 5 === 0) {
-        const rev = {
-          id: randomUUID(),
-          ontwerpId: r.ontwerpId,
-          bron,
-          omschrijving: (omschrijving || (bron === 'ai' ? 'Зміна сайту через ШІ' : `Збереження версії #${kandidaat.versie}`)).slice(0, 200),
-          auteurId,
-          aangemaaktOp: new Date().toISOString(),
-          doc: kloon(kandidaat),
-        };
-        r.revisies.push(rev);
-        const { doc: _d, ...info } = rev;
-        revisie = info;
+      const rev = {
+        id: randomUUID(),
+        ontwerpId: r.ontwerpId,
+        bron,
+        omschrijving: (omschrijving || (bron === 'ai' ? 'Зміна сайту через ШІ' : `Збереження версії #${kandidaat.versie}`)).slice(0, 200),
+        auteurId,
+        aangemaaktOp: new Date().toISOString(),
+        doc: kloon(kandidaat),
+      };
+      r.revisies.push(rev);
+      if (r.revisies.length > 80) {
+        r.revisies.splice(0, r.revisies.length - 80);
       }
-      return { concept: kloon(r.concept), ...(revisie ? { revisie } : {}) };
+      const { doc: _d, ...revisie } = rev;
+      return { concept: kloon(r.concept), revisie };
     },
     async publiceer({ omgevingSleutel = HOST_OMGEVING_HOOFD, auteurId, omschrijving = 'Публікація оформлення сайту' }) {
       const r = zorgVoorRij(omgevingSleutel);
@@ -295,6 +300,25 @@ export function maakPgHostOntwerpOpslag(
       return normaliseerDoc(r.gepubliceerd_json, sl, Number(r.versie || 1), 'gepubliceerd');
     },
 
+    async lijstRevisies(omgevingSleutel = HOST_OMGEVING_HOOFD) {
+      return metTx(async (q) => {
+        const sl = omgevingSleutel || HOST_OMGEVING_HOOFD;
+        const r = await zorgVoorRijInTx(q, sl);
+        return (await q(
+          `SELECT id, ontwerp_id, bron, omschrijving, auteur_id, aangemaakt_op
+           FROM app.sitebouwer_host_revisies WHERE ontwerp_id = $1 ORDER BY aangemaakt_op DESC LIMIT 40`,
+          [r.id],
+        )).rows.map((x): HostRevisieInfo => ({
+          id: String(x.id),
+          ontwerpId: String(x.ontwerp_id),
+          bron: String(x.bron) as HostRevisieInfo['bron'],
+          omschrijving: String(x.omschrijving || ''),
+          auteurId: String(x.auteur_id || ''),
+          aangemaaktOp: new Date(String(x.aangemaakt_op)).toISOString(),
+        }));
+      });
+    },
+
     async bewaarConcept({ omgevingSleutel = HOST_OMGEVING_HOOFD, doc, verwachteVersie, auteurId, bron = 'handmatig', omschrijving }) {
       const sl = omgevingSleutel || HOST_OMGEVING_HOOFD;
       return metTx(async (q) => {
@@ -329,25 +353,23 @@ export function maakPgHostOntwerpOpslag(
 
         const opgeslagen = normaliseerDoc(upd.concept_json, sl, Number(upd.versie), status);
         let revisie: HostRevisieInfo | undefined;
-        const cnt = Number((await q(`SELECT COUNT(*)::int AS c FROM app.sitebouwer_host_revisies WHERE ontwerp_id = $1`, [cur.id])).rows[0]?.c || 0);
-        if (bron === 'ai' || cnt % 5 === 0) {
-          const omschr = (omschrijving || (bron === 'ai' ? 'Зміна сайту через ШІ' : `Збереження версії #${opgeslagen.versie}`)).slice(0, 200);
-          const revR = (await q(
-            `INSERT INTO app.sitebouwer_host_revisies (ontwerp_id, bron, omschrijving, document_json, auteur_id)
-             VALUES ($1, $2, $3, $4::jsonb, $5)
-             RETURNING id, ontwerp_id, bron, omschrijving, auteur_id, aangemaakt_op`,
-            [cur.id, bron, omschr, jsonbTekst(opgeslagen), auteurId],
-          )).rows[0];
-          if (revR) {
-            revisie = {
-              id: String(revR.id),
-              ontwerpId: String(revR.ontwerp_id),
-              bron: String(revR.bron) as HostRevisieInfo['bron'],
-              omschrijving: String(revR.omschrijving || omschr),
-              auteurId: String(revR.auteur_id || auteurId),
-              aangemaaktOp: new Date(String(revR.aangemaakt_op)).toISOString(),
-            };
-          }
+        await q(`SELECT COUNT(*)::int AS c FROM app.sitebouwer_host_revisies WHERE ontwerp_id = $1`, [cur.id]);
+        const omschr = (omschrijving || (bron === 'ai' ? 'Зміна сайту через ШІ' : `Збереження версії #${opgeslagen.versie}`)).slice(0, 200);
+        const revR = (await q(
+          `INSERT INTO app.sitebouwer_host_revisies (ontwerp_id, bron, omschrijving, document_json, auteur_id)
+           VALUES ($1, $2, $3, $4::jsonb, $5)
+           RETURNING id, ontwerp_id, bron, omschrijving, auteur_id, aangemaakt_op`,
+          [cur.id, bron, omschr, jsonbTekst(opgeslagen), auteurId],
+        )).rows[0];
+        if (revR) {
+          revisie = {
+            id: String(revR.id),
+            ontwerpId: String(revR.ontwerp_id),
+            bron: String(revR.bron) as HostRevisieInfo['bron'],
+            omschrijving: String(revR.omschrijving || omschr),
+            auteurId: String(revR.auteur_id || auteurId),
+            aangemaaktOp: new Date(String(revR.aangemaakt_op)).toISOString(),
+          };
         }
         return { concept: opgeslagen, ...(revisie ? { revisie } : {}) };
       });

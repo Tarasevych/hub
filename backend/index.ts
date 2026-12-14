@@ -77,13 +77,14 @@ import { ruimteScheidingRoutes } from './ruimte-scheiding-routes';
 import { sleutelkluisRoutes } from './sleutelkluis-routes';
 import { eigenDomeinDnsRoutes } from './eigen-domein-dns'; /* DOMEIN-001 Віха 4, частина 4.3 */
 import { createSiteBouwerRoutes } from './sitebouwer-routes'; /* SITEBOUWER-001..005: візуальний конструктор сайтів і сторінок */
-import { createSiteBouwerCmsRoutes } from './sitebouwer-cms-routes'; /* SITEBOUWER-002: CMS-колекції та форми v4 */
+import { createSiteBouwerCmsRoutes, createSiteBouwerPubliekeBlogRoutes } from './sitebouwer-cms-routes'; /* SITEBOUWER-002 + 008: CMS-колекції, блог і форми v4 */
 import { createSiteBouwerVitrineRoutes } from './sitebouwer-vitrine'; /* SITEBOUWER-003: власні домени, 301/302, SEO */
 import { createSiteBouwerWerkbladRoutes } from './sitebouwer-werkblad-brug'; /* SITEBOUWER-003: міст Werkblad v3 */
-import { createSiteBouwerMediaRoutes } from './sitebouwer-media'; /* SITEBOUWER-004: медіатека */
+import { createSiteBouwerMediaRoutes, createVitrineMediaProxyRoutes } from './sitebouwer-media'; /* SITEBOUWER-004 + 008: медіатека й Image-Proxy */
 import { createSiteBouwerHostRoutes } from './sitebouwer-host-routes'; /* SITEBOUWER-006: живий візуальний редактор нашого сайту */
 import { createSiteBouwerHulpRoutes, verwerkSiteBouwerCrmEnMeldingBrug } from './sitebouwer-hulp-brug'; /* HULPFORM-001: міні-довідка + CRM/сповіщення */
 import { createSiteBouwerAanbodRoutes } from './sitebouwer-aanbod'; /* AANBOD-001: картки товарів та послуг вітрини */
+import { createSiteBouwerAutomatiseringRoutes, pgSiteBouwerAutomatiseringOpslag, voerAutomatiseringUit } from './sitebouwer-automatiseringen-routes'; /* SITEBOUWER-008: DAG-автоматизації та вебхуки */
 import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
 import { createAfspraakOwnerRoutes, createAfspraakVitrineRoutes } from './afspraak-boeking'; /* AFSPRAAK-001: запис на зустріч */
 import { AFSPRAAK_BOEKING_VLAG } from '../shared/afspraak-boeking-model';
@@ -886,6 +887,49 @@ const hostSiteRoutesAll = createSiteBouwerHostRoutes({
 });
 const { 'POST /api/sitebouwer/host/actief': hostSiteActiefRoute, ...hostSiteOwnerRoutes } = hostSiteRoutesAll;
 
+const siteBouwerAutoRoutesAll = createSiteBouwerAutomatiseringRoutes({
+  requireSession: (event, body) => ownerRequireSession(event, body),
+  vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
+  vlagPubliekAan: () => vlagPubliekActief(SITEBOUWER_VLAG),
+});
+const { 'POST /api/vitrine/webhook/:siteId/:autId': vitrineWebhookRoute, ...siteBouwerAutoOwnerRoutes } = siteBouwerAutoRoutesAll;
+
+const vuurFormulierAutomatiseringen = async (payload: {
+  ownerUserId: string;
+  ruimte: 'prive' | 'technisch';
+  siteId: string;
+  formulierId: string;
+  formulierTitel: string;
+  inzendingId: string;
+  contact: Record<string, unknown>;
+  waarden: Record<string, unknown>;
+  bronPad: string;
+}) => {
+  try {
+    const lade = { userId: payload.ownerUserId, ruimte: payload.ruimte };
+    const actief = await pgSiteBouwerAutomatiseringOpslag.lijstActieveVoorTrigger(lade, payload.siteId, 'formulier_inzending');
+    for (let i = 0; i < actief.length; i += 1) {
+      await voerAutomatiseringUit({
+        lade,
+        automatisering: actief[i],
+        gebeurtenis: 'formulier_inzending',
+        payload: {
+          siteId: payload.siteId,
+          formulierId: payload.formulierId,
+          formulierTitel: payload.formulierTitel,
+          inzendingId: payload.inzendingId,
+          contact: payload.contact,
+          waarden: payload.waarden,
+          bronPad: payload.bronPad,
+        },
+        testModus: false,
+      }).catch(() => undefined);
+    }
+  } catch {
+    // Помилка фонової автоматизації не зриває прийом форми
+  }
+};
+
 const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte({ /* SEC-002: na een geslaagde aanmelding de eigen apparaatcookie meegeven (backend/apparaat-cookie.ts) */
   ...juridischeRoutes,
   'GET /api/_healthcheck': [async () => json({ message: 'Success' })],
@@ -1123,10 +1167,22 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
       ...createSiteBouwerCmsRoutes({
         requireSession: (event, body) => ownerRequireSession(event, body),
         vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
-        crmLeadFn: async (payload) =>
-          verwerkSiteBouwerCrmEnMeldingBrug({
+        crmLeadFn: async (payload) => {
+          const ruimte = payload.ruimte === 'technisch' ? 'technisch' : 'prive';
+          void vuurFormulierAutomatiseringen({
             ownerUserId: payload.ownerUserId,
-            ruimte: payload.ruimte === 'technisch' ? 'technisch' : 'prive',
+            ruimte,
+            siteId: payload.siteId,
+            formulierId: payload.formulierId,
+            formulierTitel: payload.formulierTitel,
+            inzendingId: payload.inzendingId,
+            contact: payload.contact as Record<string, unknown>,
+            waarden: payload.waarden || {},
+            bronPad: payload.bronPad ?? '/',
+          });
+          return verwerkSiteBouwerCrmEnMeldingBrug({
+            ownerUserId: payload.ownerUserId,
+            ruimte,
             bronSoort: 'formulier',
             bronId: payload.inzendingId,
             siteId: payload.siteId,
@@ -1137,9 +1193,10 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
               .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : String(v)}`)
               .join('\n')
               .slice(0, 4000) || payload.formulierTitel,
-            bronPad: payload.bronPad,
+            bronPad: payload.bronPad ?? '/',
             crmSync: payload.crmSync !== false,
-          }),
+          });
+        },
       }),
       ...createSiteBouwerHulpRoutes({
         requireSession: (event, body) => ownerRequireSession(event, body),
@@ -1168,6 +1225,7 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
           return res[0]?.value === true && res[1]?.value === true;
         },
       }),
+      ...siteBouwerAutoOwnerRoutes,
       ...hostSiteOwnerRoutes,
     },
     (event: Record<string, unknown>, body: unknown) => ownerRequireSession(event, body),
@@ -1178,14 +1236,22 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
       'POST /api/owner/sitebouwer/cms/collecties/overzicht',
       'POST /api/owner/sitebouwer/cms/items/overzicht',
       'POST /api/owner/sitebouwer/cms/items/exporteren',
+      'POST /api/owner/sitebouwer/cms/blog/overzicht',
+      'POST /api/owner/sitebouwer/cms/blog/reacties/overzicht',
+      'POST /api/owner/sitebouwer/cms/blog/rss-voorbeeld',
       'POST /api/owner/sitebouwer/formulieren/overzicht',
       'POST /api/owner/sitebouwer/formulieren/inzendingen/overzicht',
       'POST /api/owner/sitebouwer/formulieren/inzendingen/exporteren',
+      'POST /api/owner/sitebouwer/formulieren/voorbeeld-inzending',
       'POST /api/owner/sitebouwer/hulp/overzicht',
       'POST /api/owner/sitebouwer/vitrine/overzicht',
+      'POST /api/owner/sitebouwer/vitrine/statistiek/overzicht',
       'POST /api/owner/sitebouwer/media/lijst',
       'POST /api/owner/sitebouwer/media/voorraad',
       'POST /api/owner/sitebouwer/aanbod/lijst',
+      'POST /api/owner/sitebouwer/automatiseringen/overzicht',
+      'POST /api/owner/sitebouwer/automatiseringen/runs',
+      'POST /api/owner/sitebouwer/host/revisies',
     ]),
   ),
   'POST /api/ecosystem/auth/start': VEROUDERDE_ROUTE_WEG,
@@ -1209,6 +1275,9 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
   'POST /api/identity/security/location': VEROUDERDE_ROUTE_WEG,
   'GET /api/auth/methods': [async () => json({ providers: providerCatalog })],
   'POST /api/sitebouwer/host/actief': hostSiteActiefRoute,
+  'POST /api/vitrine/webhook/:siteId/:autId': vitrineWebhookRoute,
+  ...createSiteBouwerPubliekeBlogRoutes({ vlagPubliekAan: () => vlagPubliekActief(SITEBOUWER_VLAG) }),
+  ...(createVitrineMediaProxyRoutes() as unknown as Record<string, any>),
   'POST /api/auth/broker/request/create': VEROUDERDE_ROUTE_WEG,
   'POST /api/auth/broker/request/complete': VEROUDERDE_ROUTE_WEG,
   'POST /api/auth/broker/request/consume': VEROUDERDE_ROUTE_WEG,

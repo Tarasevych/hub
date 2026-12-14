@@ -1,6 +1,8 @@
-// SITEBOUWER-006 — повноцінний живий візуальний редактор нашого існуючого сайту Mijn Ruimte у стилі Wix Harmony.
-// Працює поверх будь-якої сторінки (hub, ai, mail, cloud, crm, huis…): клік по будь-якому блоку/кнопці/тексту,
-// перетягування, зміна кольорів/шрифтів/відступів/порядку/посилань, приховування, вставка секцій/форм/CMS/ШІ-віджетів і власних сторінок.
+// SITEBOUWER-008 — повноцінний живий візуальний редактор нашого існуючого сайту Mijn Ruimte (HostEditorShell vNext).
+// Працює поверх будь-якої служби та вкладки (hub, ai, mail, cloud, github, crm, huis, identity, api, admin, mcp…):
+// виправлене редагування складених заголовків і кнопок, 6-акордеонні швидкі стилі, перетягування X/Y, порядок volgorde,
+// 5 слотів вставки з каталогом секцій vNext, власні сторінки порталу, каскад бренд-токенів, інспектор шарів «Правки»,
+// історія ревізій та чистий режим «Очима відвідувача».
 import {
   useCallback,
   useEffect,
@@ -19,6 +21,7 @@ import {
   Check,
   Code2,
   Columns3,
+  Crosshair,
   Eye,
   EyeOff,
   History,
@@ -27,6 +30,7 @@ import {
   Monitor,
   Move,
   Paintbrush,
+  PanelLeft,
   Pencil,
   Plus,
   Redo2,
@@ -34,6 +38,7 @@ import {
   RotateCcw,
   Rows3,
   Save,
+  SlidersHorizontal,
   Smartphone,
   Sparkles,
   Tablet,
@@ -43,22 +48,34 @@ import {
   X,
 } from 'lucide-react';
 import { berekenContrast, kiesContrastKleur } from '../../shared/sitebouwer-audit';
+import { evalueerMerkContrast, herstelKleurContrastEenKlik, themaNaarMerkSysteem } from '../../shared/sitebouwer-merk';
 import { MENU_CATALOG } from '../menu-voorkeuren';
 import { serviceTabLabel } from '../dienst-tab-labels';
 import {
   HOST_SLOT_LABELS,
+  HOST_SLOT_VOLGORDE,
+  HOST_VNEXT_SECTIE_CATALOGUS,
   haalHostPagina,
   herstelHostPagina,
+  maakHostPaginaSleutel,
+  maakHostSectieVanCatalogus,
   maakLeegHostOntwerp,
-  normaliseerHostPaginaSleutel,
   pasHostElementOverrideToe,
+  pasHostThemaEnMerkToe,
+  schakelHostOverrideUit,
+  telHostWijzigingen,
+  updateHostAangepastePagina,
   updateHostSectie,
   verplaatsHostSectie,
+  verplaatsHostSectieNaarPlaats,
+  verwijderHostAangepastePagina,
   verwijderHostElementOverride,
   verwijderHostSectie,
+  voegHostAangepastePaginaToe,
   voegHostSectieToe,
   type HostElementOverride,
   type HostRevisieInfo,
+  type HostSectieCategorie,
   type HostSiteOntwerp,
   type HostSlotPlaats,
 } from '../../shared/sitebouwer-host-model';
@@ -75,15 +92,12 @@ import {
   type ElementStijl,
   type SiteElement,
   type SiteElementSoort,
-  type SitePagina,
   type SiteSectie,
   type SiteThemaTokens,
 } from '../../shared/sitebouwer-model';
 import {
   BRAND_KITS,
-  SECTIE_SJABLONEN,
   maakNieuwElement,
-  maakSectieVanSjabloon,
   themaVoor,
 } from '../../shared/sitebouwer-sjablonen';
 import {
@@ -95,8 +109,10 @@ import {
   isHostUiElement,
   leesElementLabel,
   magTekstInlineVervangen,
+  pasHostHighlightToe,
   pasHostOverridesOpDomToe,
   pasHostThemaToe,
+  vindKlikDoelElement,
 } from './HostDomApplicator';
 import HostSectieSlot from './HostSectieSlot';
 import { hostSiteKlant } from './sitebouwer-client';
@@ -116,6 +132,8 @@ export interface HostEditorOverlayProps {
 }
 
 type ZijPaneel = 'toevoegen' | 'lagen' | 'paginas' | 'thema' | 'revisies' | 'ai' | null;
+type StijlAccordeonId = 'vulling' | 'randen' | 'hoeken' | 'schaduw' | 'afstand' | 'indeling';
+type SelectieZone = 'inhoud' | 'topbar' | 'sidebar';
 
 const MAX_UNDO = 30;
 const ELEMENT_SOORTEN: Array<{ soort: SiteElementSoort; uk: string; nl: string }> = [
@@ -125,8 +143,42 @@ const ELEMENT_SOORTEN: Array<{ soort: SiteElementSoort; uk: string; nl: string }
   { soort: 'kaart', uk: 'Картка', nl: 'Kaart' },
   { soort: 'galerij', uk: 'Галерея', nl: 'Galerij' },
   { soort: 'formulier', uk: 'Форма', nl: 'Formulier' },
+  { soort: 'repeater', uk: 'CMS-повторювач', nl: 'CMS-repeater' },
+  { soort: 'blog-lijst', uk: 'Стрічка блогу', nl: 'Bloglijst' },
+  { soort: 'aanbod', uk: 'Пропозиція', nl: 'Aanbod' },
+  { soort: 'boeking', uk: 'Онлайн-запис', nl: 'Afspraak' },
+  { soort: 'accordeon', uk: 'Акордеон FAQ', nl: 'Accordeon' },
+  { soort: 'tabs', uk: 'Вкладки', nl: 'Tabbladen' },
+  { soort: 'zoekbalk', uk: 'Пошук по сайту', nl: 'Zoekbalk' },
+  { soort: 'verdeler', uk: 'Розділювач', nl: 'Verdeler' },
+  { soort: 'sociaal', uk: 'Соцмережі', nl: 'Sociaal' },
   { soort: 'afbeelding', uk: 'Зображення', nl: 'Afbeelding' },
   { soort: 'widget-zandbak', uk: 'ШІ-віджет HTML/CSS/JS', nl: 'AI-widget HTML/CSS/JS' },
+];
+
+const SECTIE_CATEGORIE_LABELS: ReadonlyArray<{ id: HostSectieCategorie; uk: string; nl: string }> = [
+  { id: 'alles', uk: 'Усі', nl: 'Alles' },
+  { id: 'held', uk: 'Шапка / CTA', nl: 'Kop / CTA' },
+  { id: 'inhoud', uk: 'Контент', nl: 'Inhoud' },
+  { id: 'formulieren', uk: 'Форми', nl: 'Formulieren' },
+  { id: 'blog_cms', uk: 'Блог і CMS', nl: 'Blog & CMS' },
+  { id: 'aanbod', uk: 'Вітрина', nl: 'Aanbod' },
+];
+
+const STIJL_ACCORDEONS: ReadonlyArray<{ id: StijlAccordeonId; uk: string; nl: string }> = [
+  { id: 'vulling', uk: '1. Заповнення', nl: '1. Vulling' },
+  { id: 'randen', uk: '2. Контури', nl: '2. Randen' },
+  { id: 'hoeken', uk: '3. Кути', nl: '3. Hoeken' },
+  { id: 'schaduw', uk: '4. Тінь', nl: '4. Schaduw' },
+  { id: 'afstand', uk: '5. Інтервал', nl: '5. Afstand' },
+  { id: 'indeling', uk: '6. Макет і порядок', nl: '6. Indeling & orde' },
+];
+
+const LETTERTYPE_OPTIES: ReadonlyArray<{ label: string; waarde: string }> = [
+  { label: 'Systeem / Segoe UI', waarde: '"Segoe UI", system-ui, -apple-system, sans-serif' },
+  { label: 'Georgia Serif', waarde: 'Georgia, "Times New Roman", serif' },
+  { label: 'Inter / Sans', waarde: 'Inter, system-ui, sans-serif' },
+  { label: 'Monospace', waarde: '"Cascadia Mono", ui-monospace, monospace' },
 ];
 
 export default function HostEditorOverlay({
@@ -135,14 +187,14 @@ export default function HostEditorOverlay({
 }: HostEditorOverlayProps) {
   const uk = lang === 'uk';
   const paginaSleutel = useMemo(
-    () => normaliseerHostPaginaSleutel(`${current || 'hub'}:${activeTab || 'overview'}`),
+    () => maakHostPaginaSleutel(current || 'hub', activeTab || 'overview'),
     [current, activeTab],
   );
   const paginaBadgeTekst = useMemo(() => {
     const dienstId = current || 'hub';
     const tabId = activeTab || 'overview';
     const dienstNaam = MENU_CATALOG.find((e) => e.id === dienstId || e.target === dienstId)?.[lang] || dienstId;
-    const tabNaam = serviceTabLabel(tabId, lang) || tabId;
+    const tabNaam = serviceTabLabel(tabId, lang, dienstId) || tabId;
     return tabNaam && tabNaam.toLowerCase() !== dienstNaam.toLowerCase() ? `${dienstNaam} · ${tabNaam}` : dienstNaam;
   }, [current, activeTab, lang]);
 
@@ -174,8 +226,15 @@ export default function HostEditorOverlay({
 
   // Режим редагування: вибір DOM-елемента або вставленої секції
   const [voorbeeldModus, setVoorbeeldModus] = useState(false);
+  const [bewerkZijbalk, setBewerkZijbalk] = useState(false);
+  const [doelScope, setDoelScope] = useState<'pagina' | 'globaal'>('pagina');
   const [apparaat, setApparaat] = useState<BouwerApparaat>('computer');
   const [zijPaneel, setZijPaneel] = useState<ZijPaneel>(null);
+  const [sectieCatFilter, setSectieCatFilter] = useState<HostSectieCategorie>('alles');
+  const [stijlAccordeonOpen, setStijlAccordeonOpen] = useState(false);
+  const [actiefStijlAccordeon, setActiefStijlAccordeon] = useState<StijlAccordeonId | null>('vulling');
+  const [lagenBereik, setLagenBereik] = useState<'pagina' | 'alle'>('pagina');
+  const [highlightSleutel, setHighlightSleutel] = useState<string | null>(null);
   const [doelSlot, setDoelSlot] = useState<HostSlotPlaats>('onder-held');
   const [doelSectieVoorEl, setDoelSectieVoorEl] = useState<string | null>(null);
 
@@ -186,6 +245,7 @@ export default function HostEditorOverlay({
   const [geselecteerdDom, setGeselecteerdDom] = useState<{
     sleutel: string;
     label: string;
+    zone: SelectieZone;
     inTopbar: boolean;
     rect: { left: number; top: number; width: number; height: number };
     kanTekst: boolean;
@@ -208,6 +268,9 @@ export default function HostEditorOverlay({
     return p || null;
   });
   const [nieuwePaginaTitel, setNieuwePaginaTitel] = useState('');
+  const [nieuwePaginaPad, setNieuwePaginaPad] = useState('');
+  const [nieuwePaginaSjabloon, setNieuwePaginaSjabloon] = useState('held-modern');
+  const [nieuwePaginaSeo, setNieuwePaginaSeo] = useState('');
 
   const kiesCustomPagina = useCallback((nextId: string | null) => {
     setActiefCustomPagId(nextId);
@@ -341,33 +404,50 @@ export default function HostEditorOverlay({
     const paginaOv = zichtbaarOntwerp.paginas[paginaSleutel]?.elementen ?? {};
     const alleOv = { ...globaalOv, ...paginaOv };
 
-    const cleanupThema = pasHostThemaToe(zichtbaarOntwerp.thema);
+    const cleanupThema = pasHostThemaToe(zichtbaarOntwerp.thema, zichtbaarOntwerp.merkSysteem);
     let cleanupDom = pasHostOverridesOpDomToe(alleOv, apparaat, bewerkModus && !voorbeeldModus);
 
     let raf = 0;
     const rootTarget = workspaceEl ?? document.body;
-    let obs: MutationObserver | null = null;
+    const topbarNode = document.querySelector<HTMLElement>('.canonical-topbar');
+    const sidebarNode = document.querySelector<HTMLElement>('.canonical-sidebar');
+    const observers: MutationObserver[] = [];
     const herpas = () => {
       raf = 0;
-      obs?.disconnect();
+      for (const o of observers) o.disconnect();
       cleanupDom();
       cleanupDom = pasHostOverridesOpDomToe(alleOv, apparaat, bewerkModus && !voorbeeldModus);
-      obs?.observe(rootTarget, { childList: true, subtree: true });
+      observeAlle();
     };
-    obs = Object.keys(alleOv).length > 0
-      ? new MutationObserver(() => {
+    const observeAlle = () => {
+      for (const o of observers) o.disconnect();
+      observers.length = 0;
+      if (Object.keys(alleOv).length === 0) return;
+      const targets = new Set<HTMLElement>([rootTarget]);
+      if (topbarNode) targets.add(topbarNode);
+      if (sidebarNode) targets.add(sidebarNode);
+      for (const target of targets) {
+        const obs = new MutationObserver(() => {
           if (!raf) raf = window.requestAnimationFrame(herpas);
-        })
-      : null;
-    obs?.observe(rootTarget, { childList: true, subtree: true });
+        });
+        obs.observe(target, { childList: true, subtree: true });
+        observers.push(obs);
+      }
+    };
+    observeAlle();
 
     return () => {
       if (raf) window.cancelAnimationFrame(raf);
-      obs?.disconnect();
+      for (const o of observers) o.disconnect();
       cleanupDom();
       cleanupThema();
     };
   }, [actief, zichtbaarOntwerp, paginaSleutel, apparaat, bewerkModus, voorbeeldModus, workspaceEl]);
+
+  useEffect(() => {
+    if (!bewerkModus || voorbeeldModus || !magBewerken) return () => {};
+    return pasHostHighlightToe(highlightSleutel);
+  }, [bewerkModus, voorbeeldModus, magBewerken, highlightSleutel]);
 
   const bewaarConceptNu = useCallback(async (doelDoc: HostSiteOntwerp, bron: 'handmatig' | 'ai' = 'handmatig', omschrijving?: string): Promise<boolean> => {
     if (!magBewerken) return false;
@@ -461,9 +541,9 @@ export default function HostEditorOverlay({
 
   useEffect(() => () => clearPendingSave(), [clearPendingSave]);
 
-  const berekenDomRect = useCallback((el: HTMLElement, inTopbar: boolean) => {
+  const berekenDomRect = useCallback((el: HTMLElement, zone: SelectieZone) => {
     const r = el.getBoundingClientRect();
-    if (!inTopbar) {
+    if (zone === 'inhoud') {
       const schil = inhoudSchilRef.current;
       if (schil) {
         const sr = schil.getBoundingClientRect();
@@ -477,27 +557,33 @@ export default function HostEditorOverlay({
       return { left: r.left, top: r.top, width: r.width, height: r.height };
     }
 
+    const zoneSelector = zone === 'sidebar' ? '.canonical-sidebar' : '.canonical-topbar';
+    const zoneClass = zone === 'sidebar' ? 'is-sidebar' : 'is-topbar';
     let container: HTMLElement | null = (
-      kaderRef.current?.classList.contains('is-topbar')
+      kaderRef.current?.classList.contains(zoneClass)
         ? (kaderRef.current.offsetParent as HTMLElement | null)
         : null
     ) ?? null;
     if (!container && typeof window !== 'undefined') {
-      let p = el.closest('.canonical-topbar')?.parentElement ?? null;
-      while (p && p !== document.documentElement) {
-        const cs = window.getComputedStyle(p);
-        const heeftContainingBlock = cs.position !== 'static'
-          || (cs.transform && cs.transform !== 'none')
-          || (cs.perspective && cs.perspective !== 'none')
-          || (cs.filter && cs.filter !== 'none')
-          || (cs.contain && /(layout|paint|strict|content)/.test(cs.contain));
-        if (heeftContainingBlock) {
-          container = p;
-          break;
+      if (zone === 'sidebar') {
+        container = el.closest<HTMLElement>('.canonical-sidebar') ?? document.documentElement;
+      } else {
+        let p = el.closest(zoneSelector)?.parentElement ?? null;
+        while (p && p !== document.documentElement) {
+          const cs = window.getComputedStyle(p);
+          const heeftContainingBlock = cs.position !== 'static'
+            || (cs.transform && cs.transform !== 'none')
+            || (cs.perspective && cs.perspective !== 'none')
+            || (cs.filter && cs.filter !== 'none')
+            || (cs.contain && /(layout|paint|strict|content)/.test(cs.contain));
+          if (heeftContainingBlock) {
+            container = p;
+            break;
+          }
+          p = p.parentElement;
         }
-        p = p.parentElement;
+        if (!container) container = document.documentElement;
       }
-      if (!container) container = document.documentElement;
     }
     if (container) {
       const cr = container.getBoundingClientRect();
@@ -511,6 +597,12 @@ export default function HostEditorOverlay({
     return { left: r.left, top: r.top, width: r.width, height: r.height };
   }, []);
 
+  const bepaalZone = useCallback((el: HTMLElement): SelectieZone => {
+    if (el.closest('.canonical-topbar')) return 'topbar';
+    if (el.closest('.canonical-sidebar')) return 'sidebar';
+    return 'inhoud';
+  }, []);
+
   // Перехоплювач кліків наживо по реальній сторінці у режимі редагування
   useEffect(() => {
     if (!bewerkModus || voorbeeldModus || !magBewerken) {
@@ -518,20 +610,33 @@ export default function HostEditorOverlay({
       setGeselecteerdDom(null);
       setInlineDomTekst(null);
       setDomHrefTekst(null);
+      setStijlAccordeonOpen(false);
+      setHighlightSleutel(null);
       return;
     }
+    const zoneSelector = bewerkZijbalk
+      ? '.canonical-content, .canonical-topbar, .canonical-sidebar'
+      : '.canonical-content, .canonical-topbar';
     const onKlik = (e: MouseEvent) => {
-      const doel = e.target as HTMLElement | null;
+      const doel = vindKlikDoelElement(e.target as Element | null);
       if (!doel || isHostUiElement(doel)) return;
-      if (!doel.closest('.canonical-content, .canonical-topbar')) return;
+      if (!doel.closest(zoneSelector)) return;
       e.preventDefault();
       e.stopPropagation();
 
       const sleutel = berekenElementSleutel(doel);
-      const inTopbar = Boolean(doel.closest('.canonical-topbar'));
+      const zone = bepaalZone(doel);
+      const inTopbar = zone === 'topbar';
       selectedElRef.current = doel;
-      const rect = berekenDomRect(doel, inTopbar);
-      const bestaande = haalHostPagina(concept, paginaSleutel).elementen[sleutel];
+      const rect = berekenDomRect(doel, zone);
+      const heeftPagOv = haalHostPagina(concept, paginaSleutel).elementen[sleutel];
+      const heeftGlobOv = haalHostPagina(concept, 'globaal').elementen[sleutel];
+      const bestaande = heeftPagOv ?? heeftGlobOv;
+      if (!heeftPagOv && heeftGlobOv) {
+        setDoelScope('globaal');
+      } else {
+        setDoelScope('pagina');
+      }
 
       setGeselecteerdSectieId(null);
       setGeselecteerdElementId(null);
@@ -542,6 +647,7 @@ export default function HostEditorOverlay({
       setGeselecteerdDom({
         sleutel,
         label: bestaande?.label || leesElementLabel(doel),
+        zone,
         inTopbar,
         rect,
         kanTekst: magTekstInlineVervangen(doel),
@@ -550,13 +656,14 @@ export default function HostEditorOverlay({
       });
     };
     const onDbl = (e: MouseEvent) => {
-      const doel = e.target as HTMLElement | null;
+      const doel = vindKlikDoelElement(e.target as Element | null);
       if (!doel || isHostUiElement(doel) || !magTekstInlineVervangen(doel)) return;
-      if (!doel.closest('.canonical-content, .canonical-topbar')) return;
+      if (!doel.closest(zoneSelector)) return;
       e.preventDefault();
       e.stopPropagation();
       const sleutel = berekenElementSleutel(doel);
-      const bestaande = haalHostPagina(concept, paginaSleutel).elementen[sleutel];
+      const bestaande = haalHostPagina(concept, paginaSleutel).elementen[sleutel]
+        ?? haalHostPagina(concept, 'globaal').elementen[sleutel];
       setInlineDomTekst(bestaande?.tekst ?? (doel.textContent || '').trim());
     };
     document.addEventListener('click', onKlik, true);
@@ -565,7 +672,7 @@ export default function HostEditorOverlay({
       document.removeEventListener('click', onKlik, true);
       document.removeEventListener('dblclick', onDbl, true);
     };
-  }, [bewerkModus, voorbeeldModus, magBewerken, concept, paginaSleutel, berekenDomRect]);
+  }, [bewerkModus, voorbeeldModus, magBewerken, bewerkZijbalk, concept, paginaSleutel, berekenDomRect, bepaalZone]);
 
   // Синхронізуємо координати рамки виділення DOM-елемента після змін, відкриття панелей, прокрутки або зміни вікна
   useLayoutEffect(() => {
@@ -587,12 +694,14 @@ export default function HostEditorOverlay({
     const herbereken = () => {
       const el = vindDoelEl();
       if (!el) return;
-      const inTopbar = Boolean(el.closest('.canonical-topbar'));
-      const nextRect = berekenDomRect(el, inTopbar);
+      const zone = bepaalZone(el);
+      const inTopbar = zone === 'topbar';
+      const nextRect = berekenDomRect(el, zone);
       setGeselecteerdDom((prev) => {
         if (!prev || prev.sleutel !== sleutel) return prev;
         if (
-          prev.inTopbar === inTopbar
+          prev.zone === zone
+          && prev.inTopbar === inTopbar
           && Math.abs(prev.rect.left - nextRect.left) < 1
           && Math.abs(prev.rect.top - nextRect.top) < 1
           && Math.abs(prev.rect.width - nextRect.width) < 1
@@ -600,7 +709,7 @@ export default function HostEditorOverlay({
         ) {
           return prev;
         }
-        return { ...prev, inTopbar, rect: nextRect };
+        return { ...prev, zone, inTopbar, rect: nextRect };
       });
     };
     herbereken();
@@ -623,20 +732,26 @@ export default function HostEditorOverlay({
       document.removeEventListener('scroll', herbereken, true);
       ro?.disconnect();
     };
-  }, [bewerkModus, voorbeeldModus, geselecteerdDom?.sleutel, geselecteerdDom?.inTopbar, concept, apparaat, zijPaneel, melding, aiPreview, actiefCustomPagId, workspaceEl, berekenDomRect]);
+  }, [bewerkModus, voorbeeldModus, geselecteerdDom?.sleutel, geselecteerdDom?.zone, concept, apparaat, zijPaneel, stijlAccordeonOpen, melding, aiPreview, actiefCustomPagId, workspaceEl, berekenDomRect, bepaalZone]);
 
   const pagOntwerp = useMemo(
     () => (zichtbaarOntwerp ? haalHostPagina(zichtbaarOntwerp, paginaSleutel) : null),
     [zichtbaarOntwerp, paginaSleutel],
   );
-  const geselecteerdDomOv = geselecteerdDom ? haalHostPagina(concept, paginaSleutel).elementen[geselecteerdDom.sleutel] : undefined;
+  const effectieveDoelSleutel = doelScope === 'globaal' ? 'globaal' : paginaSleutel;
+  const geselecteerdDomOv = geselecteerdDom
+    ? (haalHostPagina(concept, effectieveDoelSleutel).elementen[geselecteerdDom.sleutel]
+      ?? haalHostPagina(concept, paginaSleutel).elementen[geselecteerdDom.sleutel]
+      ?? haalHostPagina(concept, 'globaal').elementen[geselecteerdDom.sleutel])
+    : undefined;
 
   const updateDomOverride = (patch: Partial<HostElementOverride> & { stijlPatch?: Partial<ElementStijl> }) => {
     if (!geselecteerdDom) return;
     const { stijlPatch, ...rest } = patch;
-    commitConcept((prev) => pasHostElementOverrideToe(prev, paginaSleutel, {
+    commitConcept((prev) => pasHostElementOverrideToe(prev, effectieveDoelSleutel, {
       sleutel: geselecteerdDom.sleutel,
       label: geselecteerdDom.label,
+      scope: doelScope,
       ...rest,
       ...(stijlPatch ? { stijl: { ...(geselecteerdDomOv?.stijl ?? {}), ...stijlPatch } } : {}),
     }));
@@ -646,6 +761,8 @@ export default function HostEditorOverlay({
     if (!geselecteerdDom || ev.button !== 0) return;
     ev.preventDefault();
     ev.stopPropagation();
+    const knop = ev.currentTarget as HTMLElement;
+    try { knop.setPointerCapture(ev.pointerId); } catch { /* тестове середовище */ }
     const startX = ev.clientX;
     const startY = ev.clientY;
     const origDx = geselecteerdDomOv?.stijl?.x ?? 0;
@@ -662,9 +779,11 @@ export default function HostEditorOverlay({
           ?? document.querySelector<HTMLElement>(geselecteerdDom.sleutel);
         if (el) {
           el.style.transform = `translate(${laatstDx}px, ${laatstDy}px)`;
-          const inTopbar = Boolean(el.closest('.canonical-topbar'));
-          const nextRect = berekenDomRect(el, inTopbar);
-          setGeselecteerdDom((prev) => (prev && prev.sleutel === geselecteerdDom.sleutel ? { ...prev, inTopbar, rect: nextRect } : prev));
+          const zone = bepaalZone(el);
+          const nextRect = berekenDomRect(el, zone);
+          setGeselecteerdDom((prev) => (prev && prev.sleutel === geselecteerdDom.sleutel
+            ? { ...prev, zone, inTopbar: zone === 'topbar', rect: nextRect }
+            : prev));
         }
       } catch { /* ігноруємо тимчасово */ }
     };
@@ -760,8 +879,8 @@ export default function HostEditorOverlay({
     }
   };
 
-  const voegSectieInSlotToe = (sjabloonId: Parameters<typeof maakSectieVanSjabloon>[0]) => {
-    const sec = maakSectieVanSjabloon(sjabloonId, lang, basisThema);
+  const voegSectieInSlotToe = (sjabloonId: string) => {
+    const sec = maakHostSectieVanCatalogus(sjabloonId, lang, basisThema);
     if (actieveCustomPagina) {
       const targetId = actieveCustomPagina.id;
       commitConcept((prev) => ({
@@ -914,6 +1033,7 @@ export default function HostEditorOverlay({
         kinderen: s.kinderen.map((k) => (k.id === eId ? { ...k, tekst } : k)),
       })))}
       onVerplaatsSectie={(sId, dir) => commitConcept((prev) => verplaatsHostSectie(prev, paginaSleutel, sId, dir))}
+      onVerplaatsSectieNaarPlaats={(sId, nieuwePlaats) => commitConcept((prev) => verplaatsHostSectieNaarPlaats(prev, paginaSleutel, sId, nieuwePlaats))}
       onVerwijderSectie={(sId) => {
         commitConcept((prev) => verwijderHostSectie(prev, paginaSleutel, sId));
         if (geselecteerdSectieId === sId) { setGeselecteerdSectieId(null); setGeselecteerdElementId(null); }
@@ -940,15 +1060,47 @@ export default function HostEditorOverlay({
 
   const isEditVisueel = bewerkModus && magBewerken && !signedOut;
   const apparaatBreedte = apparaat === 'telefoon' ? '410px' : apparaat === 'tablet' ? '820px' : undefined;
-  const paginaOverridesLijst = Object.values(haalHostPagina(concept, paginaSleutel).elementen);
+  const wijzigingStats = useMemo(
+    () => telHostWijzigingen(concept, lagenBereik === 'pagina' ? paginaSleutel : undefined),
+    [concept, lagenBereik, paginaSleutel],
+  );
+  const paginaStats = useMemo(
+    () => telHostWijzigingen(concept, paginaSleutel),
+    [concept, paginaSleutel],
+  );
+  const lagenEntries = useMemo(() => {
+    if (lagenBereik === 'pagina') {
+      const pag = haalHostPagina(concept, paginaSleutel);
+      return Object.values(pag.elementen).map((ov) => ({ pagSleutel: paginaSleutel, ov }));
+    }
+    const uit: Array<{ pagSleutel: string; ov: HostElementOverride }> = [];
+    for (const [pSl, pag] of Object.entries(concept.paginas || {})) {
+      for (const ov of Object.values(pag?.elementen || {})) {
+        uit.push({ pagSleutel: pSl, ov });
+      }
+    }
+    return uit;
+  }, [concept, lagenBereik, paginaSleutel]);
+
   const contrastFg = geselecteerdDomOv?.stijl?.tekstKleur || basisThema.tekst;
   const contrastBg = geselecteerdDomOv?.stijl?.achtergrond || basisThema.achtergrond;
   const contrastRatio = berekenContrast(contrastFg, contrastBg);
+  const merkThemaPreview = useMemo(() => themaNaarMerkSysteem(basisThema), [basisThema]);
+  const themaContrast = useMemo(
+    () => evalueerMerkContrast(basisThema.tekst, basisThema.achtergrond, false),
+    [basisThema.tekst, basisThema.achtergrond],
+  );
+  const gefilterdeSecties = useMemo(
+    () => HOST_VNEXT_SECTIE_CATALOGUS.filter((s) => sectieCatFilter === 'alles' || s.categorie === sectieCatFilter),
+    [sectieCatFilter],
+  );
+
   const topbarEl = typeof document !== 'undefined' ? document.querySelector<HTMLElement>('.canonical-topbar') : null;
+  const sidebarEl = typeof document !== 'undefined' ? document.querySelector<HTMLElement>('.canonical-sidebar') : null;
   const selectieKaderNode = isEditVisueel && !voorbeeldModus && geselecteerdDom ? (
     <div
       ref={kaderRef}
-      className={`sb-host-selectie-kader${geselecteerdDom.inTopbar ? ' is-topbar' : ''}`}
+      className={`sb-host-selectie-kader${geselecteerdDom.zone === 'topbar' ? ' is-topbar' : ''}${geselecteerdDom.zone === 'sidebar' ? ' is-sidebar' : ''}`}
       data-sb-host-ui='selectie-kader'
       style={{
         left: `${geselecteerdDom.rect.left - 3}px`,
@@ -959,14 +1111,62 @@ export default function HostEditorOverlay({
     />
   ) : null;
 
+  const bronLabel = (bron: HostRevisieInfo['bron']) => {
+    if (bron === 'ai') return uk ? 'ШІ-майстер' : 'AI-assistent';
+    if (bron === 'publicatie') return uk ? 'Публікація' : 'Publicatie';
+    if (bron === 'reset') return uk ? 'Скидання' : 'Reset';
+    return uk ? 'Ручне збереження' : 'Handmatig';
+  };
+
+  const scrollEnSelecteerDom = (doelPagSleutel: string, ov: HostElementOverride) => {
+    setHighlightSleutel(ov.sleutel);
+    if (typeof document === 'undefined') return;
+    try {
+      const el = document.querySelector<HTMLElement>(ov.sleutel);
+      if (!el || isHostUiElement(el)) {
+        setMelding(uk
+          ? `Елемент належить сторінці «${doelPagSleutel}» і зараз поза поточним екраном.`
+          : `Element hoort bij pagina «${doelPagSleutel}» en is buiten dit scherm.`);
+        return;
+      }
+      el.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      const zone = bepaalZone(el);
+      selectedElRef.current = el;
+      setDoelScope(doelPagSleutel === 'globaal' ? 'globaal' : 'pagina');
+      setGeselecteerdSectieId(null);
+      setGeselecteerdElementId(null);
+      setGeselecteerdDom({
+        sleutel: ov.sleutel,
+        label: ov.label || leesElementLabel(el),
+        zone,
+        inTopbar: zone === 'topbar',
+        rect: berekenDomRect(el, zone),
+        kanTekst: magTekstInlineVervangen(el),
+        huidigTekst: (el.textContent || '').trim(),
+        huidigHref: el.tagName === 'A' ? (el.getAttribute('href') || '') : '',
+      });
+    } catch { /* ігноруємо невалідний селектор */ }
+  };
+
   return (
-    <div className={`sb-host-root ${isEditVisueel && !voorbeeldModus ? 'is-bewerken' : ''}`}>
+    <div
+      className={`sb-host-root ${isEditVisueel && !voorbeeldModus ? 'is-bewerken' : ''}`}
+      data-sb-bezoeker-modus={isEditVisueel && voorbeeldModus ? 'aan' : undefined}
+    >
       {/* Верхня студійна панель Wix Harmony усередині сайту (липка у межах робочої області) */}
       {isEditVisueel && (
-        <div className='sb-host-balk' data-sb-host-ui='balk' role='toolbar' aria-label={uk ? 'Редактор сайту Mijn Ruimte' : 'Site-editor Mijn Ruimte'}>
+        <div
+          className='sb-host-balk'
+          data-sb-host-ui={voorbeeldModus ? 'bezoeker-balk' : 'balk'}
+          role='toolbar'
+          aria-label={uk ? 'Редактор сайту Mijn Ruimte' : 'Site-editor Mijn Ruimte'}
+        >
           <div className='sb-host-balk-groep'>
             <span className='sb-host-merk'>
-              <Sparkles size={14} /> {uk ? 'Живий редактор сайту' : 'Live site-editor'}
+              <Sparkles size={14} />
+              {voorbeeldModus
+                ? (uk ? 'Очима відвідувача' : 'Als bezoeker bekijken')
+                : (uk ? 'Живий редактор сайту' : 'Live site-editor')}
             </span>
             <span className='sb-host-pagbadge' data-sb-pagina-sleutel={paginaSleutel}>{paginaBadgeTekst}</span>
           </div>
@@ -977,39 +1177,59 @@ export default function HostEditorOverlay({
             <button type='button' className={apparaat === 'telefoon' ? 'is-actief' : ''} aria-label={uk ? 'Перегляд для смартфона' : 'Mobiele weergave'} title={uk ? 'Смартфон' : 'Mobiel'} onClick={() => setApparaat('telefoon')}><Smartphone size={14} /></button>
           </div>
 
-          <div className='sb-host-balk-groep'>
-            <button type='button' className={zijPaneel === 'toevoegen' ? 'is-actief' : ''} onClick={() => setZijPaneel(zijPaneel === 'toevoegen' ? null : 'toevoegen')}>
-              <Plus size={14} /> {uk ? 'Додати' : 'Toevoegen'}
-            </button>
-            <button type='button' className={zijPaneel === 'thema' ? 'is-actief' : ''} onClick={() => setZijPaneel(zijPaneel === 'thema' ? null : 'thema')}>
-              <Paintbrush size={14} /> {uk ? 'Тема' : 'Thema'}
-            </button>
-            <button type='button' className={zijPaneel === 'paginas' ? 'is-actief' : ''} onClick={() => setZijPaneel(zijPaneel === 'paginas' ? null : 'paginas')}>
-              {uk ? `Сторінки (${customPaginas.length})` : `Pagina’s (${customPaginas.length})`}
-            </button>
-            <button type='button' className={zijPaneel === 'lagen' ? 'is-actief' : ''} onClick={() => setZijPaneel(zijPaneel === 'lagen' ? null : 'lagen')}>
-              <Layers size={14} /> {uk ? `Правки (${paginaOverridesLijst.length})` : `Aanpassingen (${paginaOverridesLijst.length})`}
-            </button>
-            <button type='button' className={zijPaneel === 'revisies' ? 'is-actief' : ''} onClick={() => setZijPaneel(zijPaneel === 'revisies' ? null : 'revisies')}>
-              <History size={14} /> {uk ? 'Історія' : 'Revisies'}
-            </button>
-            <button type='button' className={`sb-host-ai-knop ${zijPaneel === 'ai' ? 'is-actief' : ''}`} onClick={() => setZijPaneel(zijPaneel === 'ai' ? null : 'ai')}>
-              <Sparkles size={14} /> {uk ? 'ШІ-помічник' : 'AI-assistent'}
-            </button>
-          </div>
+          {!voorbeeldModus && (
+            <div className='sb-host-balk-groep'>
+              <button
+                type='button'
+                data-sb-host-ui='sidebar-edit-toggle'
+                className={bewerkZijbalk ? 'is-actief' : ''}
+                aria-pressed={bewerkZijbalk}
+                title={uk ? 'Дозволити редагування бічної панелі навігації' : 'Zijbalkbewerking in- of uitschakelen'}
+                onClick={() => setBewerkZijbalk((v) => !v)}
+              >
+                <PanelLeft size={14} /> {uk ? 'Бічна панель' : 'Zijbalk'}
+              </button>
+              <button type='button' className={zijPaneel === 'toevoegen' ? 'is-actief' : ''} onClick={() => setZijPaneel(zijPaneel === 'toevoegen' ? null : 'toevoegen')}>
+                <Plus size={14} /> {uk ? 'Додати' : 'Toevoegen'}
+              </button>
+              <button type='button' className={zijPaneel === 'thema' ? 'is-actief' : ''} onClick={() => setZijPaneel(zijPaneel === 'thema' ? null : 'thema')}>
+                <Paintbrush size={14} /> {uk ? 'Бренд і тема' : 'Merk & thema'}
+              </button>
+              <button type='button' className={zijPaneel === 'paginas' ? 'is-actief' : ''} onClick={() => setZijPaneel(zijPaneel === 'paginas' ? null : 'paginas')}>
+                {uk ? `Сторінки (${customPaginas.length})` : `Pagina’s (${customPaginas.length})`}
+              </button>
+              <button type='button' className={zijPaneel === 'lagen' ? 'is-actief' : ''} onClick={() => setZijPaneel(zijPaneel === 'lagen' ? null : 'lagen')}>
+                <Layers size={14} /> {uk ? `Правки (${paginaStats.paginaTotaal})` : `Aanpassingen (${paginaStats.paginaTotaal})`}
+              </button>
+              <button type='button' className={zijPaneel === 'revisies' ? 'is-actief' : ''} onClick={() => setZijPaneel(zijPaneel === 'revisies' ? null : 'revisies')}>
+                <History size={14} /> {uk ? `Історія (${revisies.length})` : `Revisies (${revisies.length})`}
+              </button>
+              <button type='button' className={`sb-host-ai-knop ${zijPaneel === 'ai' ? 'is-actief' : ''}`} onClick={() => setZijPaneel(zijPaneel === 'ai' ? null : 'ai')}>
+                <Sparkles size={14} /> {uk ? 'ШІ-помічник' : 'AI-assistent'}
+              </button>
+            </div>
+          )}
 
           <div className='sb-host-balk-groep'>
-            <button type='button' disabled={!undoStack.length} aria-label={uk ? 'Скасувати зміну' : 'Ongedaan maken'} title={uk ? 'Скасувати' : 'Ongedaan'} onClick={undo}><Undo2 size={14} /></button>
-            <button type='button' disabled={!redoStack.length} aria-label={uk ? 'Повторити зміну' : 'Opnieuw uitvoeren'} title={uk ? 'Повернути' : 'Opnieuw'} onClick={redo}><Redo2 size={14} /></button>
-            <button type='button' className={voorbeeldModus ? 'is-actief' : ''} onClick={() => setVoorbeeldModus((v) => !v)}>
-              <Eye size={14} /> {voorbeeldModus ? (uk ? 'Повернутися' : 'Bewerken') : (uk ? 'Перегляд' : 'Voorbeeld')}
+            {!voorbeeldModus && (
+              <>
+                <button type='button' disabled={!undoStack.length} aria-label={uk ? 'Скасувати зміну' : 'Ongedaan maken'} title={uk ? 'Скасувати' : 'Ongedaan'} onClick={undo}><Undo2 size={14} /></button>
+                <button type='button' disabled={!redoStack.length} aria-label={uk ? 'Повторити зміну' : 'Opnieuw uitvoeren'} title={uk ? 'Повернути' : 'Opnieuw'} onClick={redo}><Redo2 size={14} /></button>
+              </>
+            )}
+            <button type='button' data-sb-host-ui='bezoeker-toggle' className={voorbeeldModus ? 'is-actief' : ''} onClick={() => setVoorbeeldModus((v) => !v)}>
+              <Eye size={14} /> {voorbeeldModus ? (uk ? 'Повернутися до редагування' : 'Terug naar bewerken') : (uk ? 'Очима відвідувача' : 'Ogen van bezoeker')}
             </button>
-            <button type='button' onClick={() => void bewaarConceptNu(concept)}>
-              <Save size={14} /> {bewaarStatus === 'bezig' ? '…' : bewaarStatus === 'opgeslagen' ? (uk ? 'Збережено' : 'Opgeslagen') : (uk ? 'Зберегти' : 'Opslaan')}
-            </button>
-            <button type='button' className='primary' onClick={() => void publiceerNu()}>
-              <Rocket size={14} /> {uk ? 'Опублікувати' : 'Publiceren'}
-            </button>
+            {!voorbeeldModus && (
+              <>
+                <button type='button' onClick={() => void bewaarConceptNu(concept)}>
+                  <Save size={14} /> {bewaarStatus === 'bezig' ? '…' : bewaarStatus === 'opgeslagen' ? (uk ? 'Збережено' : 'Opgeslagen') : (uk ? 'Зберегти' : 'Opslaan')}
+                </button>
+                <button type='button' className='primary' onClick={() => void publiceerNu()}>
+                  <Rocket size={14} /> {uk ? 'Опублікувати' : 'Publiceren'}
+                </button>
+              </>
+            )}
             <button type='button' title={uk ? 'Закрити редактор' : 'Editor sluiten'} onClick={() => {
               setVoorbeeldModus(false);
               onSetBewerkModus(false);
@@ -1026,7 +1246,7 @@ export default function HostEditorOverlay({
         </div>
       )}
 
-      {isEditVisueel && melding && (
+      {isEditVisueel && !voorbeeldModus && melding && (
         <div className='sb-host-melding' data-sb-host-ui='melding'>
           <span>{melding}</span>
           <button type='button' aria-label={uk ? 'Закрити сповіщення' : 'Melding sluiten'} title={uk ? 'Закрити сповіщення' : 'Melding sluiten'} onClick={() => setMelding(null)}><X size={13} /></button>
@@ -1034,7 +1254,7 @@ export default function HostEditorOverlay({
       )}
 
       {/* Попередній перегляд ШІ наживо */}
-      {isEditVisueel && aiPreview && (
+      {isEditVisueel && !voorbeeldModus && aiPreview && (
         <div className='sb-host-ai-preview' data-sb-host-ui='ai-preview'>
           <span><Sparkles size={14} /> <strong>{aiPreview.bron}</strong> · {aiPreview.samenvatting}</span>
           <div className='sb-host-balk-groep'>
@@ -1070,10 +1290,10 @@ export default function HostEditorOverlay({
           <header className='sb-host-lade-kop'>
             <strong>
               {zijPaneel === 'toevoegen' ? (uk ? 'Додати на сторінку' : 'Toevoegen aan pagina')
-                : zijPaneel === 'thema' ? (uk ? 'Кольори й тема сайту' : 'Thema en kleuren')
-                  : zijPaneel === 'paginas' ? (uk ? 'Власні сторінки сайту' : 'Eigen pagina’s')
-                    : zijPaneel === 'lagen' ? (uk ? 'Змінені та приховані елементи' : 'Aangepaste en verborgen elementen')
-                      : zijPaneel === 'revisies' ? (uk ? 'Історія версій і скид' : 'Revisiegeschiedenis & reset')
+                : zijPaneel === 'thema' ? (uk ? 'Бренд, кольори й токени сайту' : 'Merk, kleuren en sitetokens')
+                  : zijPaneel === 'paginas' ? (uk ? 'Власні сторінки порталу' : 'Eigen portaalpagina’s')
+                    : zijPaneel === 'lagen' ? (uk ? 'Інспектор шарів «Правки»' : 'Lageninspecteur «Aanpassingen»')
+                      : zijPaneel === 'revisies' ? (uk ? 'Історія ревізій і скид' : 'Revisiegeschiedenis & reset')
                         : (uk ? 'ШІ-майстер на льоту' : 'Live AI-assistent')}
             </strong>
             <button type='button' className='sb-icon-btn' aria-label={uk ? 'Закрити панель інструментів' : 'Paneel sluiten'} title={uk ? 'Закрити панель інструментів' : 'Paneel sluiten'} onClick={() => setZijPaneel(null)}><X size={14} /></button>
@@ -1082,14 +1302,14 @@ export default function HostEditorOverlay({
           {zijPaneel === 'toevoegen' && (
             <div className='sb-host-lade-body'>
               <label className='sb-veld'>
-                <span>{uk ? 'Місце вставки на сторінці:' : 'Invoegplek op pagina:'}</span>
+                <span>{uk ? 'Місце вставки на сторінці (5 слотів):' : 'Invoegplek op pagina (5 slots):'}</span>
                 <select value={doelSlot} onChange={(e) => setDoelSlot(e.target.value as HostSlotPlaats)}>
-                  {(Object.keys(HOST_SLOT_LABELS) as HostSlotPlaats[]).map((pl) => (
+                  {HOST_SLOT_VOLGORDE.map((pl) => (
                     <option key={pl} value={pl}>{HOST_SLOT_LABELS[pl][lang]}</option>
                   ))}
                 </select>
               </label>
-              <h4>{uk ? 'Окремі елементи' : 'Losse elementen'}</h4>
+              <h4>{uk ? 'Окремі елементи vNext' : 'Losse elementen vNext'}</h4>
               <div className='sb-host-chipgrid'>
                 {ELEMENT_SOORTEN.map((item) => (
                   <button key={item.soort} type='button' className='secondary small' onClick={() => voegElementInSlotToe(item.soort)}>
@@ -1097,9 +1317,21 @@ export default function HostEditorOverlay({
                   </button>
                 ))}
               </div>
-              <h4>{uk ? 'Готові секції (16 шаблонів)' : 'Kant-en-klare secties'}</h4>
+              <h4>{uk ? `Готові секції vNext (${HOST_VNEXT_SECTIE_CATALOGUS.length})` : `Kant-en-klare secties vNext (${HOST_VNEXT_SECTIE_CATALOGUS.length})`}</h4>
+              <div className='sb-host-chipgrid'>
+                {SECTIE_CATEGORIE_LABELS.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type='button'
+                    className={sectieCatFilter === cat.id ? 'primary small' : 'secondary small'}
+                    onClick={() => setSectieCatFilter(cat.id)}
+                  >
+                    {uk ? cat.uk : cat.nl}
+                  </button>
+                ))}
+              </div>
               <div className='sb-host-sectielijst'>
-                {SECTIE_SJABLONEN.map((sj) => (
+                {gefilterdeSecties.map((sj) => (
                   <button key={sj.id} type='button' className='sb-host-sjabloon-knop' onClick={() => voegSectieInSlotToe(sj.id)}>
                     <strong>{sj.titel[lang]}</strong>
                     <small>{sj.beschrijving[lang]}</small>
@@ -1111,32 +1343,114 @@ export default function HostEditorOverlay({
 
           {zijPaneel === 'thema' && (
             <div className='sb-host-lade-body'>
-              <p>{uk ? 'Оберіть готову палітру або задайте власні кольори для всього сайту:' : 'Kies een merkset of eigen kleuren voor heel Mijn Ruimte:'}</p>
+              <p>{uk ? 'Оберіть фірмовий набір «Бренд» або налаштуйте палітру й токени CSS для всього сайту:' : 'Kies een merkset of pas het palet en CSS-tokens voor de hele site aan:'}</p>
               <div className='sb-merk-chips'>
                 {BRAND_KITS.map((k) => (
-                  <button key={k.merkId} type='button' className={basisThema.merkId === k.merkId ? 'is-actief' : ''} onClick={() => commitConcept((prev) => ({ ...prev, thema: k }))}>
+                  <button
+                    key={k.merkId}
+                    type='button'
+                    className={basisThema.merkId === k.merkId ? 'is-actief' : ''}
+                    onClick={() => commitConcept((prev) => pasHostThemaEnMerkToe(prev, k))}
+                  >
                     <i style={{ background: k.primair }} /> {k.naam.split('·')[uk ? 0 : 1]?.trim() || k.naam}
                   </button>
                 ))}
               </div>
+
               <div className='sb-host-kleuren'>
                 {([
-                  ['primair', uk ? 'Акцент / Кнопки' : 'Accent'],
+                  ['primair', uk ? 'Основний 1 (Акцент)' : 'Primair 1 (Accent)'],
+                  ['secundair', uk ? 'Основний 2' : 'Primair 2'],
                   ['achtergrond', uk ? 'Тло сайту' : 'Achtergrond'],
                   ['oppervlak', uk ? 'Панелі та картки' : 'Panelen'],
                   ['tekst', uk ? 'Основний текст' : 'Tekstkleur'],
+                  ['gedempt', uk ? 'Другорядний текст' : 'Gedempte tekst'],
+                  ['rand', uk ? 'Лінії та межі' : 'Randen'],
                 ] as const).map(([key, label]) => (
                   <label key={key} className='sb-host-kleurrij'>
                     <span>{label}</span>
                     <input
                       type='color'
                       value={/^#[0-9a-f]{6}$/i.test(String(basisThema[key] || '')) ? String(basisThema[key]) : '#1f2937'}
-                      onChange={(e) => commitConcept((prev) => ({ ...prev, thema: { ...prev.thema, [key]: e.target.value } }))}
+                      onChange={(e) => commitConcept((prev) => pasHostThemaEnMerkToe(prev, { [key]: e.target.value }))}
                     />
                   </label>
                 ))}
               </div>
-              <button type='button' className='secondary small' onClick={() => commitConcept((prev) => ({ ...prev, thema: {} }))}>
+
+              <div className='sb-host-rij'>
+                <span>{uk ? 'Похідні відтінки (--sb-merk-*):' : 'Afgeleide tinten (--sb-merk-*):'}</span>
+                <div className='sb-host-balk-groep'>
+                  <span style={{ display: 'inline-block', width: '16px', height: '16px', borderRadius: '50%', background: merkThemaPreview.palet.afgeleidLicht.kleur, border: '1px solid var(--line)' }} title={uk ? 'Світлий відтінок' : 'Lichte tint'} />
+                  <span style={{ display: 'inline-block', width: '16px', height: '16px', borderRadius: '50%', background: merkThemaPreview.palet.afgeleidZacht.kleur, border: '1px solid var(--line)' }} title={uk ? 'М’який відтінок' : 'Zachte tint'} />
+                  <span style={{ display: 'inline-block', width: '16px', height: '16px', borderRadius: '50%', background: merkThemaPreview.palet.afgeleidDonker.kleur, border: '1px solid var(--line)' }} title={uk ? 'Темний відтінок' : 'Donkere tint'} />
+                </div>
+              </div>
+
+              <div className='sb-host-rij'>
+                <span>
+                  {uk ? 'Контраст WCAG 2.2:' : 'WCAG 2.2-contrast:'} <strong>{themaContrast.label[lang]}</strong>
+                </span>
+                {!themaContrast.geldig && (
+                  <button
+                    type='button'
+                    className='sb-contrast-pil is-laag'
+                    onClick={() => {
+                      const hersteld = herstelKleurContrastEenKlik(basisThema.tekst, basisThema.achtergrond, 4.6);
+                      commitConcept((prev) => pasHostThemaEnMerkToe(prev, {
+                        tekst: hersteld.voorgrond,
+                        achtergrond: hersteld.achtergrond,
+                      }));
+                    }}
+                  >
+                    <Wand2 size={12} /> {uk ? 'Виправити в 1 клік' : 'In 1 klik herstellen'}
+                  </button>
+                )}
+              </div>
+
+              <div className='sb-host-kleuren'>
+                <label className='sb-veld'>
+                  <span>{uk ? 'Шрифт заголовків' : 'Koplettertype'}</span>
+                  <select
+                    value={basisThema.kopLettertype}
+                    onChange={(e) => commitConcept((prev) => pasHostThemaEnMerkToe(prev, { kopLettertype: e.target.value }))}
+                  >
+                    {LETTERTYPE_OPTIES.map((o) => <option key={o.waarde} value={o.waarde}>{o.label}</option>)}
+                  </select>
+                </label>
+                <label className='sb-veld'>
+                  <span>{uk ? 'Шрифт тексту (--font-sans)' : 'Tekstlettertype (--font-sans)'}</span>
+                  <select
+                    value={basisThema.tekstLettertype}
+                    onChange={(e) => commitConcept((prev) => pasHostThemaEnMerkToe(prev, { tekstLettertype: e.target.value }))}
+                  >
+                    {LETTERTYPE_OPTIES.map((o) => <option key={o.waarde} value={o.waarde}>{o.label}</option>)}
+                  </select>
+                </label>
+                <label className='sb-veld'>
+                  <span>{uk ? `Скруглення (--radius): ${basisThema.straalPx}px` : `Hoekradius (--radius): ${basisThema.straalPx}px`}</span>
+                  <input
+                    type='range'
+                    min={0}
+                    max={32}
+                    value={basisThema.straalPx ?? 14}
+                    onChange={(e) => commitConcept((prev) => pasHostThemaEnMerkToe(prev, { straalPx: Number(e.target.value) }))}
+                  />
+                </label>
+                <label className='sb-veld'>
+                  <span>{uk ? 'Тінь карток і кнопок' : 'Schaduwdiepte'}</span>
+                  <select
+                    value={basisThema.schaduw}
+                    onChange={(e) => commitConcept((prev) => pasHostThemaEnMerkToe(prev, { schaduw: e.target.value as SiteThemaTokens['schaduw'] }))}
+                  >
+                    <option value='geen'>{uk ? 'Без тіні' : 'Geen'}</option>
+                    <option value='zacht'>{uk ? 'М’яка тінь' : 'Zacht'}</option>
+                    <option value='sterk'>{uk ? 'Глибока тінь' : 'Sterk'}</option>
+                  </select>
+                </label>
+              </div>
+
+              <button type='button' className='secondary small' onClick={() => commitConcept((prev) => ({ ...prev, thema: {}, merkSysteem: undefined }))}>
                 <RotateCcw size={13} /> {uk ? 'Скинути тему сайту' : 'Thema resetten'}
               </button>
             </div>
@@ -1144,77 +1458,200 @@ export default function HostEditorOverlay({
 
           {zijPaneel === 'paginas' && (
             <div className='sb-host-lade-body'>
-              <div className='sb-host-pag-maken'>
-                <input
-                  value={nieuwePaginaTitel}
-                  placeholder={uk ? 'Назва нової сторінки…' : 'Titel nieuwe pagina…'}
-                  onChange={(e) => setNieuwePaginaTitel(e.target.value)}
-                />
-                <button type='button' className='primary small' onClick={() => {
-                  const titel = nieuwePaginaTitel.trim() || (uk ? `Сторінка ${customPaginas.length + 1}` : `Pagina ${customPaginas.length + 1}`);
-                  const id = maakId('cpg');
-                  const nieuw: SitePagina = {
-                    id,
-                    pad: `/${id}`,
-                    titel,
-                    volgorde: customPaginas.length,
-                    isHome: false,
-                    seo: { titel, beschrijving: '' },
-                    secties: [maakSectieVanSjabloon('hero-licht', lang, basisThema)],
-                    versie: 1,
-                  };
-                  commitConcept((prev) => ({ ...prev, aangepastePaginas: [...prev.aangepastePaginas, nieuw] }));
-                  setNieuwePaginaTitel('');
-                  kiesCustomPagina(id);
-                }}>
-                  <Plus size={13} /> {uk ? 'Створити' : 'Maken'}
-                </button>
+              <div className='sb-host-kleuren'>
+                <label className='sb-veld'>
+                  <span>{uk ? 'Назва нової сторінки' : 'Titel nieuwe pagina'}</span>
+                  <input
+                    value={nieuwePaginaTitel}
+                    placeholder={uk ? 'Наприклад: Послуги або Блог…' : 'Bijv. Diensten of Blog…'}
+                    onChange={(e) => setNieuwePaginaTitel(e.target.value)}
+                  />
+                </label>
+                <label className='sb-veld'>
+                  <span>{uk ? 'Шлях (необов’язково)' : 'Pad (optioneel)'}</span>
+                  <input
+                    value={nieuwePaginaPad}
+                    placeholder='/poslugy'
+                    onChange={(e) => setNieuwePaginaPad(e.target.value)}
+                  />
+                </label>
+                <label className='sb-veld'>
+                  <span>{uk ? 'Початковий макет' : 'Startindeling'}</span>
+                  <select value={nieuwePaginaSjabloon} onChange={(e) => setNieuwePaginaSjabloon(e.target.value)}>
+                    <option value='held-modern'>{uk ? 'Головний екран (Hero)' : 'Hoofdbanner (Hero)'}</option>
+                    <option value='blog'>{uk ? 'Сторінка блогу' : 'Blogpagina'}</option>
+                    <option value='contact'>{uk ? 'Контакти і форма' : 'Contactpagina'}</option>
+                    <option value='leeg'>{uk ? 'Порожня сторінка' : 'Lege pagina'}</option>
+                  </select>
+                </label>
+                <label className='sb-veld'>
+                  <span>{uk ? 'Короткий опис SEO' : 'SEO-beschrijving'}</span>
+                  <input
+                    value={nieuwePaginaSeo}
+                    placeholder={uk ? 'Опис для пошуковиків…' : 'Beschrijving voor zoekmachines…'}
+                    onChange={(e) => setNieuwePaginaSeo(e.target.value)}
+                  />
+                </label>
               </div>
+              <button type='button' className='primary small' onClick={() => {
+                const res = voegHostAangepastePaginaToe(conceptRef.current, {
+                  titel: nieuwePaginaTitel,
+                  pad: nieuwePaginaPad || undefined,
+                  sjabloonId: nieuwePaginaSjabloon,
+                  taal: lang,
+                  seoBeschrijving: nieuwePaginaSeo,
+                });
+                commitConcept(() => res.ontwerp);
+                setNieuwePaginaTitel('');
+                setNieuwePaginaPad('');
+                setNieuwePaginaSeo('');
+                kiesCustomPagina(res.pagina.id);
+              }}>
+                <Plus size={13} /> {uk ? 'Створити сторінку порталу' : 'Portaalpagina maken'}
+              </button>
+
               {customPaginas.map((p) => (
                 <div key={p.id} className='sb-host-rij'>
                   <button type='button' className={actiefCustomPagId === p.id ? 'is-actief' : ''} onClick={() => kiesCustomPagina(actiefCustomPagId === p.id ? null : p.id)}>
-                    {p.titel} ({p.pad})
+                    {p.titel} ({p.pad}) · {p.secties.length} {uk ? 'секц.' : 'sec.'}
                   </button>
-                  <button type='button' className='sb-icon-btn' title={uk ? 'Видалити сторінку' : 'Verwijderen'} onClick={() => {
-                    commitConcept((prev) => ({ ...prev, aangepastePaginas: prev.aangepastePaginas.filter((x) => x.id !== p.id) }));
+                  <button type='button' className='sb-icon-btn' aria-label={uk ? 'Видалити сторінку' : 'Verwijderen'} title={uk ? 'Видалити сторінку' : 'Verwijderen'} onClick={() => {
+                    commitConcept((prev) => verwijderHostAangepastePagina(prev, p.id));
                     if (actiefCustomPagId === p.id) kiesCustomPagina(null);
                   }}>
                     <Trash2 size={13} />
                   </button>
                 </div>
               ))}
-              {actiefCustomPagId && (
-                <button type='button' className='secondary small' onClick={() => kiesCustomPagina(null)}>
-                  {uk ? 'Повернутися до основної сторінки' : 'Terug naar hoofdpagina'}
-                </button>
+
+              {actieveCustomPagina && (
+                <div style={{ display: 'grid', gap: '6px', padding: '8px', border: '1px solid var(--line)', borderRadius: '8px' }}>
+                  <strong>{uk ? 'Налаштування відкритої сторінки' : 'Instellingen van actieve pagina'}</strong>
+                  <input
+                    aria-label={uk ? 'Заголовок сторінки' : 'Paginatitel'}
+                    value={actieveCustomPagina.titel}
+                    onChange={(e) => commitConcept((prev) => updateHostAangepastePagina(prev, actieveCustomPagina.id, { titel: e.target.value }))}
+                  />
+                  <button type='button' className='secondary small' onClick={() => kiesCustomPagina(null)}>
+                    {uk ? 'Повернутися до основної сторінки' : 'Terug naar hoofdpagina'}
+                  </button>
+                </div>
               )}
             </div>
           )}
 
           {zijPaneel === 'lagen' && (
             <div className='sb-host-lade-body'>
-              {paginaOverridesLijst.length === 0 ? (
+              <div className='sb-host-rij'>
+                <span>
+                  {uk
+                    ? `Елементів: ${wijzigingStats.elementen} · прихованих: ${wijzigingStats.verborgen} · призупинених: ${wijzigingStats.uitgeschakeld} · секцій: ${wijzigingStats.secties}`
+                    : `Elementen: ${wijzigingStats.elementen} · verborgen: ${wijzigingStats.verborgen} · gepauzeerd: ${wijzigingStats.uitgeschakeld} · secties: ${wijzigingStats.secties}`}
+                </span>
+                <div className='sb-host-balk-groep'>
+                  <button type='button' className={lagenBereik === 'pagina' ? 'primary small' : 'secondary small'} onClick={() => setLagenBereik('pagina')}>
+                    {uk ? 'Ця сторінка' : 'Deze pagina'}
+                  </button>
+                  <button type='button' className={lagenBereik === 'alle' ? 'primary small' : 'secondary small'} onClick={() => setLagenBereik('alle')}>
+                    {uk ? `Усі (${wijzigingStats.allePaginasTotaal})` : `Alle (${wijzigingStats.allePaginasTotaal})`}
+                  </button>
+                </div>
+              </div>
+
+              {lagenEntries.length === 0 && (!pagOntwerp || pagOntwerp.secties.length === 0) ? (
                 <p>{uk ? 'Натисніть на будь-який заголовок, кнопку, картку чи текст на сторінці, щоб відредагувати їх наживо.' : 'Klik op een kop, knop, kaart of tekst op de pagina om deze live te bewerken.'}</p>
               ) : (
                 <>
-                  {paginaOverridesLijst.map((ov) => (
-                    <div key={ov.sleutel} className='sb-host-rij'>
-                      <span>{ov.verborgen ? '👁‍🗨 ' : ''}{ov.label || ov.sleutel}</span>
-                      <div className='sb-host-balk-groep'>
-                        {ov.verborgen && (
-                          <button type='button' className='secondary small' onClick={() => commitConcept((prev) => pasHostElementOverrideToe(prev, paginaSleutel, { sleutel: ov.sleutel, verborgen: false }))}>
-                            <Eye size={12} /> {uk ? 'Показати' : 'Tonen'}
+                  {lagenEntries.map(({ pagSleutel: doelSl, ov }) => {
+                    const badges: string[] = [];
+                    if (ov.tekst !== undefined) badges.push(uk ? 'Текст' : 'Tekst');
+                    if (ov.stijl && Object.keys(ov.stijl).length > 0) badges.push(uk ? 'Стиль' : 'Stijl');
+                    if (ov.href !== undefined) badges.push(uk ? 'Посилання' : 'Link');
+                    if (ov.volgorde !== undefined) badges.push(`#${ov.volgorde}`);
+                    if (ov.verborgen) badges.push(uk ? 'Приховано' : 'Verborgen');
+                    if (ov.uitgeschakeld) badges.push(uk ? 'Призупинено' : 'Gepauzeerd');
+
+                    return (
+                      <div
+                        key={`${doelSl}::${ov.sleutel}`}
+                        className='sb-host-rij'
+                        style={ov.uitgeschakeld ? { opacity: 0.6 } : undefined}
+                        onMouseEnter={() => setHighlightSleutel(ov.sleutel)}
+                        onMouseLeave={() => setHighlightSleutel(null)}
+                      >
+                        <div style={{ display: 'grid', gap: '2px', minWidth: 0 }}>
+                          <strong style={{ fontSize: '0.8rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {ov.label || ov.sleutel}
+                          </strong>
+                          <small style={{ color: 'var(--muted)', fontSize: '0.72rem' }}>
+                            {doelSl} · {badges.join(' · ') || (uk ? 'Правка' : 'Aanpassing')}
+                          </small>
+                        </div>
+                        <div className='sb-host-balk-groep'>
+                          <button
+                            type='button'
+                            className='sb-icon-btn'
+                            aria-label={uk ? 'Знайти й підсвітити елемент' : 'Element zoeken en markeren'}
+                            title={uk ? 'Підсвітити на сторінці' : 'Op pagina markeren'}
+                            onClick={() => scrollEnSelecteerDom(doelSl, ov)}
+                          >
+                            <Crosshair size={12} />
                           </button>
-                        )}
-                        <button type='button' className='sb-icon-btn' aria-label={uk ? 'Скинути правку елемента' : 'Element resetten'} title={uk ? 'Скинути правку елемента' : 'Element resetten'} onClick={() => commitConcept((prev) => verwijderHostElementOverride(prev, paginaSleutel, ov.sleutel))}>
-                          <RotateCcw size={12} />
-                        </button>
+                          <button
+                            type='button'
+                            className={`sb-icon-btn ${ov.uitgeschakeld ? 'is-actief' : ''}`}
+                            aria-label={ov.uitgeschakeld ? (uk ? 'Увімкнути правку' : 'Aanpassing tonen') : (uk ? 'Тимчасово приховати правку' : 'Aanpassing pauzeren')}
+                            title={ov.uitgeschakeld ? (uk ? 'Показати правку' : 'Aanpassing tonen') : (uk ? 'Приховати правку' : 'Aanpassing pauzeren')}
+                            onClick={() => commitConcept((prev) => schakelHostOverrideUit(prev, doelSl, ov.sleutel))}
+                          >
+                            {ov.uitgeschakeld ? <EyeOff size={12} /> : <Eye size={12} />}
+                          </button>
+                          {ov.verborgen && (
+                            <button type='button' className='secondary small' onClick={() => commitConcept((prev) => pasHostElementOverrideToe(prev, doelSl, { sleutel: ov.sleutel, verborgen: false }))}>
+                              {uk ? 'Показати вузол' : 'Element tonen'}
+                            </button>
+                          )}
+                          <button type='button' className='sb-icon-btn' aria-label={uk ? 'Скинути правку елемента' : 'Element resetten'} title={uk ? 'Точкове скидання' : 'Element resetten'} onClick={() => commitConcept((prev) => verwijderHostElementOverride(prev, doelSl, ov.sleutel))}>
+                            <RotateCcw size={12} />
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                  <button type='button' className='secondary small' onClick={() => commitConcept((prev) => herstelHostPagina(prev, paginaSleutel))}>
-                    <RotateCcw size={13} /> {uk ? 'Скинути всі правки цієї сторінки' : 'Alle wijzigingen van deze pagina resetten'}
-                  </button>
+                    );
+                  })}
+
+                  {pagOntwerp && pagOntwerp.secties.length > 0 && (
+                    <>
+                      <h4 style={{ margin: '6px 0 0' }}>{uk ? `Вставлені секції (${pagOntwerp.secties.length})` : `Ingevoegde secties (${pagOntwerp.secties.length})`}</h4>
+                      {pagOntwerp.secties.map((inv) => (
+                        <div key={inv.id} className='sb-host-rij'>
+                          <div>
+                            <strong style={{ fontSize: '0.8rem' }}>{inv.sectie.naam}</strong>
+                            <small style={{ display: 'block', color: 'var(--muted)', fontSize: '0.72rem' }}>
+                              {HOST_SLOT_LABELS[inv.plaats]?.[lang] ?? inv.plaats}
+                            </small>
+                          </div>
+                          <div className='sb-host-balk-groep'>
+                            <button type='button' className='secondary small' onClick={() => {
+                              setGeselecteerdDom(null);
+                              setGeselecteerdSectieId(inv.sectie.id);
+                              setGeselecteerdElementId(null);
+                            }}>
+                              {uk ? 'Обрати' : 'Selecteren'}
+                            </button>
+                            <button type='button' className='sb-icon-btn' aria-label={uk ? 'Видалити секцію' : 'Sectie verwijderen'} onClick={() => commitConcept((prev) => verwijderHostSectie(prev, paginaSleutel, inv.sectie.id))}>
+                              <Trash2 size={12} />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </>
+                  )}
+
+                  {lagenEntries.length > 0 && (
+                    <button type='button' className='secondary small' onClick={() => commitConcept((prev) => herstelHostPagina(prev, paginaSleutel))}>
+                      <RotateCcw size={13} /> {uk ? 'Скинути всі правки цієї сторінки' : 'Alle wijzigingen van deze pagina resetten'}
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -1223,6 +1660,9 @@ export default function HostEditorOverlay({
           {zijPaneel === 'revisies' && (
             <div className='sb-host-lade-body'>
               <div className='sb-host-balk-groep'>
+                <button type='button' className='secondary small' onClick={() => void herlaad()}>
+                  <History size={13} /> {uk ? 'Оновити історію' : 'Geschiedenis vernieuwen'}
+                </button>
                 <button type='button' className='secondary small' onClick={() => void resetNu(false)}>
                   <RotateCcw size={13} /> {uk ? 'Скинути чернетку' : 'Concept resetten'}
                 </button>
@@ -1230,41 +1670,49 @@ export default function HostEditorOverlay({
                   <Trash2 size={13} /> {uk ? 'Повний скид (і публікації)' : 'Volledig resetten'}
                 </button>
               </div>
-              {revisies.map((rev) => (
-                <div key={rev.id} className='sb-host-rij'>
-                  <div>
-                    <strong>{rev.omschrijving}</strong>
-                    <small>{rev.bron} · {new Date(rev.aangemaaktOp).toLocaleString()}</small>
-                  </div>
-                  <button type='button' className='secondary small' onClick={async () => {
-                    clearPendingSave();
-                    setMelding(null);
-                    try {
-                      const ant = await hostSiteKlant.herstelRevisie(tabContext, rev.id);
-                      editSeqRef.current += 1;
-                      conceptRef.current = ant.concept;
-                      undoRef.current = [];
-                      redoRef.current = [];
-                      setUndoStack([]);
-                      setRedoStack([]);
-                      setConcept(ant.concept);
-                      setRevisies((r) => [ant.revisie, ...r]);
-                      setGeselecteerdDom(null);
-                      setGeselecteerdSectieId(null);
-                      setGeselecteerdElementId(null);
-                      if (actiefCustomPagId && !ant.concept.aangepastePaginas.some((p) => p.id === actiefCustomPagId || p.pad === actiefCustomPagId)) {
-                        kiesCustomPagina(null);
+              {revisies.length === 0 ? (
+                <p>{uk ? 'Ревізії з’являться одразу після першого збереження чи публікації.' : 'Revisies verschijnen zodra u wijzigingen opslaat of publiceert.'}</p>
+              ) : (
+                revisies.map((rev) => (
+                  <div key={rev.id} className='sb-host-rij'>
+                    <div>
+                      <strong>{rev.omschrijving}</strong>
+                      <small style={{ display: 'block', color: 'var(--muted)' }}>
+                        {bronLabel(rev.bron)} · {new Date(rev.aangemaaktOp).toLocaleString(uk ? 'uk-UA' : 'nl-NL')}
+                      </small>
+                    </div>
+                    <button type='button' className='secondary small' onClick={async () => {
+                      clearPendingSave();
+                      setMelding(null);
+                      try {
+                        const ant = await hostSiteKlant.herstelRevisie(tabContext, rev.id);
+                        editSeqRef.current += 1;
+                        conceptRef.current = ant.concept;
+                        undoRef.current = [];
+                        redoRef.current = [];
+                        setUndoStack([]);
+                        setRedoStack([]);
+                        setConcept(ant.concept);
+                        setRevisies((r) => [ant.revisie, ...r]);
+                        setGeselecteerdDom(null);
+                        setGeselecteerdSectieId(null);
+                        setGeselecteerdElementId(null);
+                        setHighlightSleutel(null);
+                        setStijlAccordeonOpen(false);
+                        if (actiefCustomPagId && !ant.concept.aangepastePaginas.some((p) => p.id === actiefCustomPagId || p.pad === actiefCustomPagId)) {
+                          kiesCustomPagina(null);
+                        }
+                        setBewaarStatus('opgeslagen');
+                        setMelding(uk ? 'Ревізію відновлено в чернетку.' : 'Revisie hersteld naar concept.');
+                      } catch (err) {
+                        setMelding(err instanceof Error ? err.message : String(err));
                       }
-                      setBewaarStatus('opgeslagen');
-                      setMelding(uk ? 'Ревізію відновлено в чернетку.' : 'Revisie hersteld naar concept.');
-                    } catch (err) {
-                      setMelding(err instanceof Error ? err.message : String(err));
-                    }
-                  }}>
-                    {uk ? 'Відновити' : 'Herstellen'}
-                  </button>
-                </div>
-              ))}
+                    }}>
+                      {uk ? 'Відновити' : 'Herstellen'}
+                    </button>
+                  </div>
+                ))
+              )}
             </div>
           )}
 
@@ -1297,8 +1745,17 @@ export default function HostEditorOverlay({
       {isEditVisueel && !voorbeeldModus && geselecteerdDom && (
         <div className='sb-host-el-balk' data-sb-host-ui='el-balk' role='toolbar' aria-label={uk ? 'Властивості елемента' : 'Elementeigenschappen'}>
           <strong className='sb-host-el-naam'>{geselecteerdDom.label}</strong>
+          <button
+            type='button'
+            className={`sb-actie-btn ${doelScope === 'globaal' ? 'is-actief' : ''}`}
+            title={uk ? 'Перемкнути область правки: поточна сторінка або весь сайт' : 'Bereik wisselen: deze pagina of hele site'}
+            onClick={() => setDoelScope((s) => (s === 'pagina' ? 'globaal' : 'pagina'))}
+          >
+            {doelScope === 'globaal' ? (uk ? 'Весь сайт' : 'Hele site') : (uk ? 'Ця сторінка' : 'Deze pagina')}
+          </button>
           <button type='button' className='sb-actie-btn' onPointerDown={startDomDrag} title={uk ? 'Затисніть і перетягніть елемент' : 'Vasthouden en slepen'}>
             <Move size={13} /> {uk ? 'Пересунути' : 'Verplaatsen'}
+            {(geselecteerdDomOv?.stijl?.x || geselecteerdDomOv?.stijl?.y) ? ` (${geselecteerdDomOv?.stijl?.x ?? 0}, ${geselecteerdDomOv?.stijl?.y ?? 0})` : ''}
           </button>
           {geselecteerdDom.kanTekst && (
             <button type='button' className='sb-actie-btn' onClick={() => setInlineDomTekst(geselecteerdDomOv?.tekst ?? geselecteerdDom.huidigTekst)}>
@@ -1379,17 +1836,221 @@ export default function HostEditorOverlay({
           )}
           <button type='button' className='sb-actie-icon' aria-label={uk ? 'Посунути раніше' : 'Eerder plaatsen'} title={uk ? 'Посунути раніше' : 'Eerder plaatsen'} onClick={() => updateDomOverride({ volgorde: (geselecteerdDomOv?.volgorde ?? 0) - 1 })}>↑</button>
           <button type='button' className='sb-actie-icon' aria-label={uk ? 'Посунути пізніше' : 'Later plaatsen'} title={uk ? 'Посунути пізніше' : 'Later plaatsen'} onClick={() => updateDomOverride({ volgorde: (geselecteerdDomOv?.volgorde ?? 0) + 1 })}>↓</button>
+          <button
+            type='button'
+            className={`sb-actie-btn ${stijlAccordeonOpen ? 'is-actief' : ''}`}
+            data-sb-host-ui='stijl-accordeon-knop'
+            onClick={() => setStijlAccordeonOpen((v) => !v)}
+          >
+            <SlidersHorizontal size={13} /> {uk ? 'Швидкі стилі (6)' : 'Snelle stijlen (6)'}
+          </button>
           <button type='button' className='sb-actie-btn' onClick={() => updateDomOverride({ verborgen: !geselecteerdDomOv?.verborgen })}>
             {geselecteerdDomOv?.verborgen ? <Eye size={13} /> : <EyeOff size={13} />}
             {geselecteerdDomOv?.verborgen ? (uk ? 'Показати' : 'Tonen') : (uk ? 'Сховати' : 'Verbergen')}
           </button>
           <button type='button' className='sb-actie-icon' aria-label={uk ? 'Скинути цей елемент' : 'Element resetten'} title={uk ? 'Скинути цей елемент' : 'Element resetten'} onClick={() => {
-            commitConcept((prev) => verwijderHostElementOverride(prev, paginaSleutel, geselecteerdDom.sleutel));
+            commitConcept((prev) => verwijderHostElementOverride(prev, effectieveDoelSleutel, geselecteerdDom.sleutel));
             setGeselecteerdDom(null);
           }}>
             <RotateCcw size={13} />
           </button>
           <button type='button' className='sb-actie-icon' aria-label={uk ? 'Зняти виділення елемента' : 'Selectie sluiten'} title={uk ? 'Зняти виділення елемента' : 'Selectie sluiten'} onClick={() => setGeselecteerdDom(null)}><X size={13} /></button>
+        </div>
+      )}
+
+      {/* 6-акордеонні швидкі стилі вибраного DOM-елемента */}
+      {isEditVisueel && !voorbeeldModus && geselecteerdDom && stijlAccordeonOpen && (
+        <div className='sb-host-tekst-editor' data-sb-host-ui='stijl-accordeon' role='region' aria-label={uk ? 'Швидкі стилі (6 секцій)' : 'Snelle stijlen (6 secties)'}>
+          <div className='sb-host-chipgrid'>
+            {STIJL_ACCORDEONS.map((acc) => (
+              <button
+                key={acc.id}
+                type='button'
+                className={actiefStijlAccordeon === acc.id ? 'primary small' : 'secondary small'}
+                onClick={() => setActiefStijlAccordeon(actiefStijlAccordeon === acc.id ? null : acc.id)}
+              >
+                {uk ? acc.uk : acc.nl}
+              </button>
+            ))}
+          </div>
+
+          {actiefStijlAccordeon === 'vulling' && (
+            <div className='sb-host-kleuren'>
+              <label className='sb-host-kleurrij'>
+                <span>{uk ? 'Тло елемента' : 'Achtergrond'}</span>
+                <input
+                  type='color'
+                  value={/^#[0-9a-f]{6}$/i.test(contrastBg) ? contrastBg : '#ffffff'}
+                  onChange={(e) => updateDomOverride({ stijlPatch: { achtergrond: e.target.value } })}
+                />
+              </label>
+              <label className='sb-host-kleurrij'>
+                <span>{uk ? 'Колір тексту' : 'Tekstkleur'}</span>
+                <input
+                  type='color'
+                  value={/^#[0-9a-f]{6}$/i.test(contrastFg) ? contrastFg : '#1f2937'}
+                  onChange={(e) => updateDomOverride({ stijlPatch: { tekstKleur: e.target.value } })}
+                />
+              </label>
+              <label className='sb-veld'>
+                <span>{uk ? `Прозорість: ${Math.round((geselecteerdDomOv?.stijl?.doorzichtigheid ?? 1) * 100)}%` : `Dekking: ${Math.round((geselecteerdDomOv?.stijl?.doorzichtigheid ?? 1) * 100)}%`}</span>
+                <input
+                  type='range'
+                  min={0.2}
+                  max={1}
+                  step={0.05}
+                  value={geselecteerdDomOv?.stijl?.doorzichtigheid ?? 1}
+                  onChange={(e) => updateDomOverride({ stijlPatch: { doorzichtigheid: Number(e.target.value) } })}
+                />
+              </label>
+            </div>
+          )}
+
+          {actiefStijlAccordeon === 'randen' && (
+            <div className='sb-host-kleuren'>
+              <label className='sb-veld'>
+                <span>{uk ? `Товщина рамки: ${geselecteerdDomOv?.stijl?.randDiktePx ?? 0}px` : `Randdikte: ${geselecteerdDomOv?.stijl?.randDiktePx ?? 0}px`}</span>
+                <input
+                  type='range'
+                  min={0}
+                  max={12}
+                  value={geselecteerdDomOv?.stijl?.randDiktePx ?? 0}
+                  onChange={(e) => updateDomOverride({ stijlPatch: { randDiktePx: Number(e.target.value) } })}
+                />
+              </label>
+              <label className='sb-host-kleurrij'>
+                <span>{uk ? 'Колір контуру' : 'Randkleur'}</span>
+                <input
+                  type='color'
+                  value={/^#[0-9a-f]{6}$/i.test(String(geselecteerdDomOv?.stijl?.randKleur || '')) ? String(geselecteerdDomOv?.stijl?.randKleur) : basisThema.rand}
+                  onChange={(e) => updateDomOverride({ stijlPatch: { randKleur: e.target.value, randDiktePx: geselecteerdDomOv?.stijl?.randDiktePx ?? 1 } })}
+                />
+              </label>
+            </div>
+          )}
+
+          {actiefStijlAccordeon === 'hoeken' && (
+            <div className='sb-host-kleuren'>
+              <label className='sb-veld'>
+                <span>{uk ? `Радіус кутів: ${geselecteerdDomOv?.stijl?.straalPx ?? 8}px` : `Hoekradius: ${geselecteerdDomOv?.stijl?.straalPx ?? 8}px`}</span>
+                <input
+                  type='range'
+                  min={0}
+                  max={64}
+                  value={geselecteerdDomOv?.stijl?.straalPx ?? 8}
+                  onChange={(e) => updateDomOverride({ stijlPatch: { straalPx: Number(e.target.value) } })}
+                />
+              </label>
+              <div className='sb-host-balk-groep'>
+                {[0, 8, 16, 99].map((rPx) => (
+                  <button key={rPx} type='button' className='secondary small' onClick={() => updateDomOverride({ stijlPatch: { straalPx: rPx } })}>
+                    {rPx}px
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {actiefStijlAccordeon === 'schaduw' && (
+            <div className='sb-host-chipgrid'>
+              {([
+                ['geen', uk ? 'Без тіні' : 'Geen schaduw'],
+                ['zacht', uk ? 'М’яка тінь' : 'Zachte schaduw'],
+                ['sterk', uk ? 'Глибока тінь' : 'Sterke schaduw'],
+              ] as const).map(([val, label]) => (
+                <button
+                  key={val}
+                  type='button'
+                  className={(geselecteerdDomOv?.stijl?.schaduw ?? 'geen') === val ? 'primary small' : 'secondary small'}
+                  onClick={() => updateDomOverride({ stijlPatch: { schaduw: val } })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {actiefStijlAccordeon === 'afstand' && (
+            <div className='sb-host-kleuren'>
+              <label className='sb-veld'>
+                <span>{uk ? `Внутрішній відступ: ${geselecteerdDomOv?.stijl?.paddingPx ?? 0}px` : `Binnenruimte: ${geselecteerdDomOv?.stijl?.paddingPx ?? 0}px`}</span>
+                <input
+                  type='range'
+                  min={0}
+                  max={64}
+                  value={geselecteerdDomOv?.stijl?.paddingPx ?? 0}
+                  onChange={(e) => updateDomOverride({ stijlPatch: { paddingPx: Number(e.target.value) } })}
+                />
+              </label>
+              <label className='sb-veld'>
+                <span>{uk ? `Мін. висота: ${geselecteerdDomOv?.stijl?.minHoogte ?? 0}px` : `Min. hoogte: ${geselecteerdDomOv?.stijl?.minHoogte ?? 0}px`}</span>
+                <input
+                  type='range'
+                  min={0}
+                  max={360}
+                  step={4}
+                  value={geselecteerdDomOv?.stijl?.minHoogte ?? 0}
+                  onChange={(e) => updateDomOverride({ stijlPatch: { minHoogte: Number(e.target.value) || undefined } })}
+                />
+              </label>
+              <label className='sb-veld'>
+                <span>{uk ? `Міжрядковий інтервал: ${geselecteerdDomOv?.stijl?.regelhoogte ?? 1.4}` : `Regelhoogte: ${geselecteerdDomOv?.stijl?.regelhoogte ?? 1.4}`}</span>
+                <input
+                  type='range'
+                  min={1}
+                  max={2.4}
+                  step={0.05}
+                  value={geselecteerdDomOv?.stijl?.regelhoogte ?? 1.4}
+                  onChange={(e) => updateDomOverride({ stijlPatch: { regelhoogte: Number(e.target.value) } })}
+                />
+              </label>
+            </div>
+          )}
+
+          {actiefStijlAccordeon === 'indeling' && (
+            <div className='sb-host-kleuren'>
+              <div className='sb-actie-groep'>
+                <button type='button' className={`sb-actie-icon ${geselecteerdDomOv?.stijl?.tekstUitlijning === 'left' ? 'is-actief' : ''}`} aria-label={uk ? 'Ліворуч' : 'Links'} onClick={() => updateDomOverride({ stijlPatch: { tekstUitlijning: 'left' } })}><AlignLeft size={13} /></button>
+                <button type='button' className={`sb-actie-icon ${geselecteerdDomOv?.stijl?.tekstUitlijning === 'center' ? 'is-actief' : ''}`} aria-label={uk ? 'По центру' : 'Gecentreerd'} onClick={() => updateDomOverride({ stijlPatch: { tekstUitlijning: 'center' } })}><AlignCenter size={13} /></button>
+                <button type='button' className={`sb-actie-icon ${geselecteerdDomOv?.stijl?.tekstUitlijning === 'right' ? 'is-actief' : ''}`} aria-label={uk ? 'Праворуч' : 'Rechts'} onClick={() => updateDomOverride({ stijlPatch: { tekstUitlijning: 'right' } })}><AlignRight size={13} /></button>
+              </div>
+              <label className='sb-veld'>
+                <span>{uk ? 'Насиченість шрифту' : 'Lettergewicht'}</span>
+                <select
+                  value={geselecteerdDomOv?.stijl?.gewicht ?? 400}
+                  onChange={(e) => updateDomOverride({ stijlPatch: { gewicht: Number(e.target.value) as ElementStijl['gewicht'] } })}
+                >
+                  {[400, 500, 600, 700, 800].map((w) => <option key={w} value={w}>{w}</option>)}
+                </select>
+              </label>
+              <label className='sb-veld'>
+                <span>{uk ? `Зсув X: ${geselecteerdDomOv?.stijl?.x ?? 0}px` : `Verschuiving X: ${geselecteerdDomOv?.stijl?.x ?? 0}px`}</span>
+                <input
+                  type='range'
+                  min={-240}
+                  max={240}
+                  value={geselecteerdDomOv?.stijl?.x ?? 0}
+                  onChange={(e) => updateDomOverride({ stijlPatch: { x: Number(e.target.value) } })}
+                />
+              </label>
+              <label className='sb-veld'>
+                <span>{uk ? `Зсув Y: ${geselecteerdDomOv?.stijl?.y ?? 0}px` : `Verschuiving Y: ${geselecteerdDomOv?.stijl?.y ?? 0}px`}</span>
+                <input
+                  type='range'
+                  min={-240}
+                  max={240}
+                  value={geselecteerdDomOv?.stijl?.y ?? 0}
+                  onChange={(e) => updateDomOverride({ stijlPatch: { y: Number(e.target.value) } })}
+                />
+              </label>
+              <div className='sb-host-balk-groep'>
+                <span style={{ fontSize: '0.78rem' }}>{uk ? `Порядок: ${geselecteerdDomOv?.volgorde ?? 0}` : `Volgorde: ${geselecteerdDomOv?.volgorde ?? 0}`}</span>
+                <button type='button' className='secondary small' onClick={() => updateDomOverride({ stijlPatch: { x: 0, y: 0 }, volgorde: undefined })}>
+                  {uk ? 'Скинути зсув' : 'Positie resetten'}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -1632,7 +2293,8 @@ export default function HostEditorOverlay({
         </nav>
       )}
 
-      {geselecteerdDom?.inTopbar && topbarEl && selectieKaderNode ? createPortal(selectieKaderNode, topbarEl) : null}
+      {geselecteerdDom?.zone === 'topbar' && topbarEl && selectieKaderNode ? createPortal(selectieKaderNode, topbarEl) : null}
+      {geselecteerdDom?.zone === 'sidebar' && sidebarEl && selectieKaderNode ? createPortal(selectieKaderNode, sidebarEl) : null}
 
       <div
         ref={inhoudSchilRef}
@@ -1640,10 +2302,10 @@ export default function HostEditorOverlay({
         style={isEditVisueel && apparaatBreedte ? { maxWidth: apparaatBreedte, margin: '0 auto' } : undefined}
       >
         {/* Рамка підсвітки вибраного елемента поверх сторінки */}
-        {!geselecteerdDom?.inTopbar ? selectieKaderNode : null}
+        {geselecteerdDom?.zone === 'inhoud' ? selectieKaderNode : null}
 
         {actieveCustomPagina ? (
-          <div className='sb-host-custom-pag' data-sb-host-ui='custom-page'>
+          <div className='sb-host-custom-pag' data-sb-host-ui={isEditVisueel && !voorbeeldModus ? 'custom-page' : undefined}>
             <HostSectieSlot
               plaats='boven-inhoud'
               secties={actieveCustomPagina.secties.map((sec, idx) => ({ id: sec.id, plaats: 'boven-inhoud', volgorde: idx, sectie: sec }))}

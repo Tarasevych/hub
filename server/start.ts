@@ -25,9 +25,22 @@ import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
 import { AFSPRAAK_BOEKING_VLAG } from '../shared/afspraak-boeking-model';
 import { behandelPubliekAfspraakBoek, behandelPubliekeAfspraakPagina, behandelPubliekeAfspraakSlots } from '../backend/afspraak-boeking';
 import { SITEBOUWER_HULP_VLAG } from '../shared/sitebouwer-hulp-model';
-import { behandelPubliekeFormulierInzending, type CrmLeadPayload } from '../backend/sitebouwer-cms-routes';
+import {
+  behandelPubliekeBlogLike,
+  behandelPubliekeBlogOverzicht,
+  behandelPubliekeBlogReactie,
+  behandelPubliekeBlogRss,
+  behandelPubliekeFormulierInzending,
+  type CrmLeadPayload,
+} from '../backend/sitebouwer-cms-routes';
 import { behandelPubliekeHulpInzending, verwerkSiteBouwerCrmEnMeldingBrug } from '../backend/sitebouwer-hulp-brug';
 import { behandelPubliekeAanbodBestelling, behandelPubliekeAanbodLijst } from '../backend/sitebouwer-aanbod';
+import {
+  behandelPubliekeAutomatiseringWebhook,
+  pgSiteBouwerAutomatiseringOpslag,
+  voerAutomatiseringUit,
+} from '../backend/sitebouwer-automatiseringen-routes';
+import { behandelVitrineMediaProxyVerzoek } from '../backend/sitebouwer-media';
 import { behandelVitrineVerzoek } from '../backend/sitebouwer-vitrine';
 import { handler } from '../backend/index';
 import { attachAgentGateway, closeAllAgents } from '../backend/connectors-gateway';
@@ -678,10 +691,39 @@ async function verwerkVitrineInzending(req: http.IncomingMessage, res: http.Serv
   }
   const parsed = parsePubliekFormLichaam(ruw, String(req.headers['content-type'] || ''));
   if (!parsed) return sendJson(res, 400, { error: 'JSON_ONGELDIG', reasonCode: 'JSON_ONGELDIG' });
-  const brugVoor = (payload: CrmLeadPayload) =>
-    verwerkSiteBouwerCrmEnMeldingBrug({
+  const brugVoor = async (payload: CrmLeadPayload) => {
+    const ruimte: 'prive' | 'technisch' = payload.ruimte === 'technisch' ? 'technisch' : 'prive';
+    if (payload.crmSync !== false) {
+      try {
+        const autLijst = await pgSiteBouwerAutomatiseringOpslag.lijstActieveVoorTrigger(
+          { userId: payload.ownerUserId, ruimte },
+          payload.siteId,
+          'formulier_inzending',
+        );
+        for (let i = 0; i < autLijst.length; i += 1) {
+          await voerAutomatiseringUit({
+            lade: { userId: payload.ownerUserId, ruimte },
+            automatisering: autLijst[i],
+            gebeurtenis: 'formulier_inzending',
+            payload: {
+              siteId: payload.siteId,
+              formulierId: payload.formulierId,
+              formulierTitel: payload.formulierTitel,
+              inzendingId: payload.inzendingId,
+              contact: payload.contact,
+              waarden: payload.waarden,
+              bronPad: payload.bronPad,
+            },
+            testModus: false,
+          }).catch(() => undefined);
+        }
+      } catch {
+        // Фоновий запуск DAG не зупиняє прийом форми
+      }
+    }
+    return verwerkSiteBouwerCrmEnMeldingBrug({
       ownerUserId: payload.ownerUserId,
-      ruimte: payload.ruimte === 'technisch' ? 'technisch' : 'prive',
+      ruimte,
       bronSoort: 'formulier',
       bronId: payload.inzendingId,
       siteId: payload.siteId,
@@ -691,6 +733,7 @@ async function verwerkVitrineInzending(req: http.IncomingMessage, res: http.Serv
       bronPad: payload.bronPad,
       crmSync: payload.crmSync !== false,
     });
+  };
   const response = await behandelPubliekeFormulierInzending(
     { event: buildEvent(req, url, ruw, ip) as never, body: parsed },
     {
@@ -796,6 +839,80 @@ async function verwerkVitrineAanbodBestelling(req: http.IncomingMessage, res: ht
   return writeRouterResponse(res, response);
 }
 
+async function verwerkVitrineMediaProxy(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
+  const method = String(req.method || 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') return sendText(res, 405, 'Method not allowed');
+  const wacht = await rateLimitAfwijzing(method, '/api/vitrine/media', clientIp(req));
+  if (wacht > 0) return send(res, 429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': String(wacht) }, 'Too many requests');
+  const vAnt = await behandelVitrineMediaProxyVerzoek({
+    pad: url.pathname,
+    methode: method as 'GET' | 'HEAD',
+    ifNoneMatch: String(req.headers['if-none-match'] || ''),
+    accept: String(req.headers.accept || ''),
+  });
+  return send(res, vAnt.status, vAnt.headers, method === 'HEAD' ? '' : vAnt.body);
+}
+
+async function verwerkVitrineBlog(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
+  const method = String(req.method || 'GET').toUpperCase();
+  const ip = clientIp(req);
+  const afwijzing = await rateLimitAfwijzingDetail(method, url.pathname, ip);
+  if (afwijzing) {
+    return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }));
+  }
+  let ruw = '';
+  let body: Record<string, unknown> = {};
+  if (method === 'POST') {
+    try { ruw = await readBody(req, url.pathname, ip); } catch (err) { return bodyWeigeren(req, res, err); }
+    body = parsePubliekFormLichaam(ruw, String(req.headers['content-type'] || '')) || {};
+  }
+  const ev = buildEvent(req, url, ruw, ip) as never;
+  const deps = { vlagPubliekAan: () => vlagPubliekActief(SITEBOUWER_VLAG) };
+  if (url.pathname === '/api/vitrine/blog/overzicht') {
+    return writeRouterResponse(res, await behandelPubliekeBlogOverzicht({ event: ev, body }, deps) as RouterResponse);
+  }
+  if (url.pathname === '/api/vitrine/blog/reactie' && method === 'POST') {
+    return writeRouterResponse(res, await behandelPubliekeBlogReactie({ event: ev, body }, deps) as RouterResponse);
+  }
+  if (url.pathname === '/api/vitrine/blog/like' && method === 'POST') {
+    return writeRouterResponse(res, await behandelPubliekeBlogLike({ event: ev, body }, deps) as RouterResponse);
+  }
+  if (url.pathname === '/api/vitrine/blog/rss' && (method === 'GET' || method === 'HEAD')) {
+    return writeRouterResponse(res, await behandelPubliekeBlogRss({ event: ev, body }, deps) as RouterResponse);
+  }
+  return sendText(res, 405, 'Method not allowed');
+}
+
+async function verwerkVitrineWebhook(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
+  const method = String(req.method || 'GET').toUpperCase();
+  if (method !== 'POST') return sendText(res, 405, 'Method not allowed');
+  const ip = clientIp(req);
+  const afwijzing = await rateLimitAfwijzingDetail(method, '/api/vitrine/webhook', ip);
+  if (afwijzing) {
+    return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }));
+  }
+  let ruw = '';
+  try { ruw = await readBody(req, '/api/vitrine/webhook', ip); } catch (err) { return bodyWeigeren(req, res, err); }
+  let parsed: Record<string, unknown> = {};
+  if (ruw.trim()) {
+    try {
+      const j = JSON.parse(ruw);
+      if (!j || typeof j !== 'object' || Array.isArray(j)) return sendJson(res, 400, { error: 'JSON_ONGELDIG' });
+      parsed = j as Record<string, unknown>;
+    } catch {
+      return sendJson(res, 400, { error: 'JSON_ONGELDIG' });
+    }
+  }
+  const delen = url.pathname.replace(/^\/api\/vitrine\/webhook\/?/, '').split('/').filter(Boolean);
+  const siteId = delen[0] || '';
+  const autId = delen[1] || '';
+  const response = await behandelPubliekeAutomatiseringWebhook(
+    { event: buildEvent(req, url, ruw, ip) as never, body: parsed, params: { siteId, autId } },
+    { vlagPubliekAan: () => vlagPubliekActief(SITEBOUWER_VLAG) },
+  ) as RouterResponse;
+  return writeRouterResponse(res, response);
+}
+
 async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   const host = hostOf(req);
   const url = new URL(req.url || '/', 'http://intern.invalid');
@@ -884,13 +1001,25 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
         if (url.pathname === '/api/vitrine/aanbod/bestellen' && await vlagPubliekActief('sitebouwer-aanbod-v1')) {
           return verwerkVitrineAanbodBestelling(req, res, url);
         }
+        if (url.pathname.startsWith('/api/vitrine/media/')) {
+          return verwerkVitrineMediaProxy(req, res, url);
+        }
+        if (url.pathname.startsWith('/api/vitrine/blog/')) {
+          return verwerkVitrineBlog(req, res, url);
+        }
+        if (url.pathname.startsWith('/api/vitrine/webhook/')) {
+          return verwerkVitrineWebhook(req, res, url);
+        }
+        const vMeth = String(req.method || 'GET').toUpperCase();
         const vAnt = await behandelVitrineVerzoek({
           host,
           pad: url.pathname,
-          methode: String(req.method || 'GET').toUpperCase(),
+          methode: vMeth,
           hostDoel,
+          queryParams: Object.fromEntries(url.searchParams.entries()),
+          headers: req.headers as Record<string, string | string[] | undefined>,
         });
-        return send(res, vAnt.status, vAnt.headers, vAnt.body);
+        return send(res, vAnt.status, vAnt.headers, vMeth === 'HEAD' ? '' : (vAnt.bodyBuffer ?? vAnt.body));
       }
       if (url.pathname.startsWith('/api/')) {
         if (!isCanoniekPad(url.pathname)) return sendJson(res, 404, { error: 'Not found', reasonCode: 'PATH_NOT_CANONICAL' });
@@ -1006,6 +1135,15 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   if (APP_HOSTS.has(host) && url.pathname === '/api/vitrine/aanbod/bestellen' && await vlagPubliekActief(SITEBOUWER_VLAG) && await vlagPubliekActief('sitebouwer-aanbod-v1')) {
     return verwerkVitrineAanbodBestelling(req, res, url);
   }
+  if (APP_HOSTS.has(host) && url.pathname.startsWith('/api/vitrine/media/') && await vlagPubliekActief(SITEBOUWER_VLAG)) {
+    return verwerkVitrineMediaProxy(req, res, url);
+  }
+  if (APP_HOSTS.has(host) && url.pathname.startsWith('/api/vitrine/blog/') && await vlagPubliekActief(SITEBOUWER_VLAG)) {
+    return verwerkVitrineBlog(req, res, url);
+  }
+  if (APP_HOSTS.has(host) && url.pathname.startsWith('/api/vitrine/webhook/') && await vlagPubliekActief(SITEBOUWER_VLAG)) {
+    return verwerkVitrineWebhook(req, res, url);
+  }
   if (APP_HOSTS.has(host) && (url.pathname === '/s' || url.pathname.startsWith('/s/')) && await vlagPubliekActief(SITEBOUWER_VLAG)) {
     const method = String(req.method || 'GET').toUpperCase();
     if (method !== 'GET' && method !== 'HEAD') return sendText(res, 405, 'Method not allowed');
@@ -1019,8 +1157,10 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
       pad: `/${sub.join('/')}`,
       methode: method,
       slugFallback: slug,
+      queryParams: Object.fromEntries(url.searchParams.entries()),
+      headers: req.headers as Record<string, string | string[] | undefined>,
     });
-    return send(res, vAnt.status, vAnt.headers, vAnt.body);
+    return send(res, vAnt.status, vAnt.headers, method === 'HEAD' ? '' : (vAnt.bodyBuffer ?? vAnt.body));
   }
 
   // Publieke juridische pagina's (backend/juridisch.ts): alleen deze exacte paden, zonder aanmelding, met de app-CSP.

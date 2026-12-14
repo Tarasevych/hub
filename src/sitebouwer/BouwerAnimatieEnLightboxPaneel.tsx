@@ -1,20 +1,28 @@
-// SITEBOUWER-004 (Етап 4) — конфігуратор SVG-роздільників секцій, анімацій появи (з prefers-reduced-motion)
-// та чисто-CSS спливних вікон (Lightbox), сумісних із суворим VITRINE_CSP без JavaScript.
+// SITEBOUWER-004 / 008 — конфігуратор SVG-роздільників секцій, 22 анімацій появи, ефектів прокручування
+// (IntersectionObserver + prefers-reduced-motion) та чисто-CSS / React Lightbox без трекерів і скриптів.
 import { useState } from 'react';
 import { Eye, Layers, Plus, Sparkles, Trash2, Wand2 } from 'lucide-react';
 import {
   bouwAnimatiesCss,
   bouwLightboxHtmlEnCss,
+  bouwScrollEffectenCss,
   bouwSectieVerdelerSvg,
   normaliseerAnimatie,
+  normaliseerScrollEffect,
   normaliseerVerdeler,
   type AnimatieInstelling,
   type AnimatieSoort,
+  type ScrollEffectSoort,
   type SectieVerdeler,
   type SiteLightbox,
   type VerdelerSoort,
 } from '../../shared/sitebouwer-animaties';
+import {
+  ANIMATIE_UITGEBREID_PRESETS,
+  SCROLL_EFFECT_PRESETS,
+} from '../../shared/sitebouwer-maskers-en-catalogus';
 import { maakId, type BouwerTaal } from '../../shared/sitebouwer-model';
+import { RijkLightboxWeergave } from './BouwerRijkeOnderdelen';
 
 export interface BouwerAnimatieEnLightboxPaneelProps {
   taal: BouwerTaal;
@@ -34,15 +42,6 @@ const VERDELER_OPTIES: ReadonlyArray<{ id: VerdelerSoort; uk: string; nl: string
   { id: 'zigzag', uk: 'Зигзаг', nl: 'Zigzag' },
 ];
 
-const ANIMATIE_OPTIES: ReadonlyArray<{ id: AnimatieSoort; uk: string; nl: string }> = [
-  { id: 'geen', uk: 'Без анімації', nl: 'Geen animatie' },
-  { id: 'fade-in', uk: 'Плавна поява (Fade In)', nl: 'Vervagen (Fade In)' },
-  { id: 'fade-up', uk: 'Виїзд знизу (Fade Up)', nl: 'Omhoog zweven (Fade Up)' },
-  { id: 'zoom-in', uk: 'Наближення (Zoom In)', nl: 'Inzoomen (Zoom In)' },
-  { id: 'slide-links', uk: 'Зсув зліва (Slide Left)', nl: 'Van links schuiven' },
-  { id: 'slide-rechts', uk: 'Зсув справа (Slide Right)', nl: 'Van rechts schuiven' },
-];
-
 const SVG_PADEN: Record<Exclude<VerdelerSoort, 'geen'>, string> = {
   golf: 'M0,48 C240,116 480,0 720,56 C960,112 1080,28 1200,52 L1200,120 L0,120 Z',
   schuin: 'M0,16 L1200,108 L1200,120 L0,120 Z',
@@ -60,13 +59,16 @@ export default function BouwerAnimatieEnLightboxPaneel({
   onWijzigLightboxes,
 }: BouwerAnimatieEnLightboxPaneelProps) {
   const uk = taal === 'uk';
-  const [tab, setTab] = useState<'verdeler' | 'animatie' | 'lightbox'>('verdeler');
+  const [tab, setTab] = useState<'verdeler' | 'animatie' | 'scroll' | 'lightbox'>('verdeler');
   const [previewActief, setPreviewActief] = useState(false);
+  const [liveLbOpen, setLiveLbOpen] = useState(false);
 
   const normVerdeler = normaliseerVerdeler(verdeler);
   const normAnimatie = normaliseerAnimatie(animatie);
+  const normScroll = normaliseerScrollEffect(normAnimatie.scrollEffect);
   const svgVoorbeeldCode = bouwSectieVerdelerSvg(normVerdeler);
   const animCssCode = bouwAnimatiesCss([{ selector: '.sb-el-actief', animatie: normAnimatie }]);
+  const scrollCssCode = bouwScrollEffectenCss();
   const lbUitvoer = bouwLightboxHtmlEnCss(lightboxes, taal);
 
   const voegLightboxToe = () => {
@@ -75,7 +77,7 @@ export default function BouwerAnimatieEnLightboxPaneel({
       naam: uk ? `Вікно ${lightboxes.length + 1}` : `Lightbox ${lightboxes.length + 1}`,
       titel: uk ? 'Спеціальна пропозиція' : 'Speciale aanbieding',
       tekst: uk
-        ? 'Це спливне вікно працює виключно на чистому CSS без скриптів і не порушує суворий CSP.'
+        ? 'Це спливне вікно працює на чистому CSS без скриптів і не порушує суворий CSP.'
         : 'Deze lightbox werkt volledig met pure CSS zonder scripts en voldoet aan een strikte CSP.',
       knopTekst: uk ? 'Дізнатися більше' : 'Meer informatie',
       knopHref: '#contact',
@@ -96,14 +98,14 @@ export default function BouwerAnimatieEnLightboxPaneel({
   };
 
   return (
-    <section className='sb-nieuw-kaart' aria-label={uk ? 'Анімації, роздільники та спливні вікна' : 'Animaties, verdelers en lightboxes'}>
+    <section className='sb-nieuw-kaart sb-anim-paneel' aria-label={uk ? 'Анімації, роздільники та спливні вікна' : 'Animaties, verdelers en lightboxes'} style={{ position: 'relative' }}>
       <header className='sb-beheer-kop'>
         <div>
           <h3><Wand2 size={18} /> {uk ? 'Ефекти, роздільники та Lightbox' : 'Effecten, verdelers en Lightbox'}</h3>
           <p>
             {uk
-              ? 'Плавні SVG-переходи між секціями, повага до prefers-reduced-motion і чисто-CSS вікна без <script>.'
-              : 'Vloeiende SVG-sectieovergangen, respect voor prefers-reduced-motion en pure-CSS lightboxes zonder <script>.'}
+              ? 'Плавні SVG-переходи, 22 анімації появи, Scroll Effects із повагою до prefers-reduced-motion і чисті вікна Lightbox.'
+              : 'Vloeiende SVG-overgangen, 22 ingangsanimaties, Scroll Effects met respect voor prefers-reduced-motion en Lightboxes.'}
           </p>
         </div>
         <div className='sb-insp-tabs'>
@@ -111,7 +113,10 @@ export default function BouwerAnimatieEnLightboxPaneel({
             <Layers size={14} /> {uk ? 'Роздільники' : 'Verdelers'}
           </button>
           <button type='button' className={tab === 'animatie' ? 'is-actief' : ''} onClick={() => setTab('animatie')}>
-            <Sparkles size={14} /> {uk ? 'Анімації' : 'Animaties'}
+            <Sparkles size={14} /> {uk ? 'Анімації (22)' : 'Animaties (22)'}
+          </button>
+          <button type='button' className={tab === 'scroll' ? 'is-actief' : ''} onClick={() => setTab('scroll')}>
+            {uk ? 'Прокручування' : 'Scroll'}
           </button>
           <button type='button' className={tab === 'lightbox' ? 'is-actief' : ''} onClick={() => setTab('lightbox')}>
             <Eye size={14} /> Lightbox ({lightboxes.length})
@@ -188,16 +193,38 @@ export default function BouwerAnimatieEnLightboxPaneel({
       {tab === 'animatie' && (
         <div className='sb-insp-veldengroep'>
           <label>
-            {uk ? 'Ефект появи елемента' : 'Ingangsanimatie van element'}
+            {uk ? 'Ефект появи елемента (22 пресети)' : 'Ingangsanimatie van element (22 presets)'}
             <select
               value={normAnimatie.soort}
               onChange={(e) => onWijzigAnimatie({ ...normAnimatie, soort: e.target.value as AnimatieSoort })}
             >
-              {ANIMATIE_OPTIES.map((o) => (
-                <option key={o.id} value={o.id}>{uk ? o.uk : o.nl}</option>
+              <option value='geen'>{uk ? 'Без анімації' : 'Geen animatie'}</option>
+              {ANIMATIE_UITGEBREID_PRESETS.map((o) => (
+                <option key={o.id} value={o.id}>{o.naam[taal]}</option>
               ))}
             </select>
           </label>
+
+          <div className='sb-insp-grid2'>
+            <label>
+              {uk ? 'Запуск ефекту' : 'Startmoment'}
+              <select
+                value={normAnimatie.trigger ?? 'direct'}
+                onChange={(e) => onWijzigAnimatie({ ...normAnimatie, trigger: e.target.value as 'direct' | 'scroll' })}
+              >
+                <option value='direct'>{uk ? 'Одразу при завантаженні' : 'Direct bij laden'}</option>
+                <option value='scroll'>{uk ? 'У полі зору (IntersectionObserver)' : 'In beeld (IntersectionObserver)'}</option>
+              </select>
+            </label>
+            <label className='sb-check'>
+              <input
+                type='checkbox'
+                checked={normAnimatie.eenmalig !== false}
+                onChange={(e) => onWijzigAnimatie({ ...normAnimatie, eenmalig: e.target.checked })}
+              />
+              <span>{uk ? 'Програвати одноразово' : 'Eenmalig afspelen'}</span>
+            </label>
+          </div>
 
           <div className='sb-insp-grid2'>
             <label>
@@ -230,8 +257,69 @@ export default function BouwerAnimatieEnLightboxPaneel({
               : 'WCAG-toegankelijkheid: @media (prefers-reduced-motion: reduce) schakelt beweging automatisch uit zonder geforceerde CSS-regels.'}
           </small>
 
-          <pre style={{ margin: 0, padding: '10px', borderRadius: '8px', background: 'var(--surface)', overflowX: 'auto', fontSize: '12px' }}>
+          <pre style={{ margin: 0, padding: '10px', borderRadius: '8px', background: 'var(--surface)', overflowX: 'auto', fontSize: '12px', maxHeight: '160px' }}>
             {animCssCode}
+          </pre>
+        </div>
+      )}
+
+      {tab === 'scroll' && (
+        <div className='sb-insp-veldengroep'>
+          <label>
+            {uk ? 'Ефект прокручування (Scroll Effect)' : 'Scrolleffect'}
+            <select
+              value={normScroll.soort}
+              onChange={(e) => onWijzigAnimatie({
+                ...normAnimatie,
+                trigger: e.target.value === 'geen' ? normAnimatie.trigger : 'scroll',
+                scrollEffect: { ...normScroll, soort: e.target.value as ScrollEffectSoort },
+              })}
+            >
+              {SCROLL_EFFECT_PRESETS.map((sc) => (
+                <option key={sc.id} value={sc.id}>{sc.naam[taal]}</option>
+              ))}
+            </select>
+          </label>
+
+          <div className='sb-insp-grid2'>
+            <label>
+              {uk ? `Інтенсивність: ${normScroll.intensiteitPct ?? 50}%` : `Intensiteit: ${normScroll.intensiteitPct ?? 50}%`}
+              <input
+                type='range'
+                min={10}
+                max={100}
+                step={5}
+                value={normScroll.intensiteitPct ?? 50}
+                onChange={(e) => onWijzigAnimatie({
+                  ...normAnimatie,
+                  scrollEffect: { ...normScroll, intensiteitPct: Number(e.target.value) },
+                })}
+              />
+            </label>
+            <label>
+              {uk ? `Поріг видимості: ${Math.round((normScroll.drempel ?? 0.12) * 100)}%` : `Drempel: ${Math.round((normScroll.drempel ?? 0.12) * 100)}%`}
+              <input
+                type='range'
+                min={5}
+                max={60}
+                step={5}
+                value={Math.round((normScroll.drempel ?? 0.12) * 100)}
+                onChange={(e) => onWijzigAnimatie({
+                  ...normAnimatie,
+                  scrollEffect: { ...normScroll, drempel: Number(e.target.value) / 100 },
+                })}
+              />
+            </label>
+          </div>
+
+          <small style={{ color: 'var(--muted)' }}>
+            {uk
+              ? 'Захист від швидкого скролу: елементи вище межі вікна миттєво отримують клас .is-zichtbaar і ніколи не зависають невидимими.'
+              : 'Bescherming tegen snel scrollen: elementen boven het zichtvenster krijgen direct .is-zichtbaar en blijven nooit onzichtbaar hangen.'}
+          </small>
+
+          <pre style={{ margin: 0, padding: '10px', borderRadius: '8px', background: 'var(--surface)', overflowX: 'auto', fontSize: '12px', maxHeight: '160px' }}>
+            {scrollCssCode}
           </pre>
         </div>
       )}
@@ -239,6 +327,11 @@ export default function BouwerAnimatieEnLightboxPaneel({
       {tab === 'lightbox' && (
         <div className='sb-insp-veldengroep'>
           <div className='sb-nieuw-acties'>
+            {lightboxes.length > 0 && (
+              <button type='button' className='secondary' onClick={() => setLiveLbOpen(true)}>
+                <Eye size={14} /> {uk ? 'Відкрити прев’ю Lightbox' : 'Lightbox voorvertonen'}
+              </button>
+            )}
             <button type='button' className='secondary' onClick={() => setPreviewActief((v) => !v)}>
               <Eye size={14} /> {previewActief ? (uk ? 'Сховати CSS-код' : 'CSS verbergen') : (uk ? 'Показати чистий CSS/HTML' : 'Pure CSS/HTML tonen')}
             </button>
@@ -312,6 +405,13 @@ export default function BouwerAnimatieEnLightboxPaneel({
           )}
         </div>
       )}
+
+      <RijkLightboxWeergave
+        open={liveLbOpen}
+        taal={taal}
+        lightboxes={lightboxes}
+        onSluiten={() => setLiveLbOpen(false)}
+      />
     </section>
   );
 }

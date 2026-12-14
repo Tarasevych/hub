@@ -1,4 +1,5 @@
-// SITEBOUWER-002 (Етап 2) — сховище CMS-колекцій, записів (чернетка/публікація), форм Schemas v4 і заявок у PostgreSQL (FORCE RLS за (user_id, ruimte)) + пам’яті.
+// SITEBOUWER-002 / SITEBOUWER-008 — сховище CMS-колекцій (16 полів), блогу (FORCE RLS), динамічних маршрутів,
+// безлімітних форм Schemas v4 v2 і заявок у PostgreSQL (FORCE RLS за (user_id, ruimte)) + пам’яті.
 import { randomUUID } from 'node:crypto';
 import { alsGebruiker } from './ai-toestemmingen';
 import { getPool } from '../server/platform/pg';
@@ -8,10 +9,23 @@ import { jsonbTekst } from '../shared/tekst-veilig';
 import { normaliseerSlug, type BouwerTaal } from '../shared/sitebouwer-model';
 import { klantHrefVoor, meldingHrefVoor } from '../shared/sitebouwer-hulp-model';
 import {
+  evalueerFormulierRegels,
+  filterBlogBerichten,
+  valideerBlogReactieInvoer,
+  valideerEnNormaliseerBlogBericht,
+  type BlogBericht,
+  type BlogBerichtStatus,
+  type BlogReactie,
+  type BlogReactieStatus,
+  type FormulierRegelEvaluatie,
+  type FormulierVoorwaardelijkeRegel,
+} from '../shared/sitebouwer-blog-en-formulieren-v2';
+import {
   STANDAARD_CMS_RECHTEN,
   bouwVerticalCollectieEnItems,
   filterEnSorteerCmsItems,
   normaliseerCmsSleutel,
+  normaliseerDynamischeRoute,
   parseerCmsCsv,
   parseerCmsJson,
   valideerCmsCollectie,
@@ -43,6 +57,7 @@ export interface SiteBouwerCmsOpslag {
       naam: string;
       omschrijving?: string;
       verticalId?: CmsVerticalId | null;
+      dynamischeRoute?: string;
       velden: CmsVeld[];
       rechten?: Partial<CmsRechten>;
     },
@@ -55,6 +70,7 @@ export interface SiteBouwerCmsOpslag {
       verwachteVersie: number;
       naam?: string;
       omschrijving?: string;
+      dynamischeRoute?: string;
       velden?: CmsVeld[];
       rechten?: Partial<CmsRechten>;
     },
@@ -115,6 +131,8 @@ export interface SiteBouwerCmsOpslag {
       omschrijving?: string;
       velden: FormulierVeldV4[];
       stappen?: FormulierStapV4[];
+      voorwaardelijkeRegels?: FormulierVoorwaardelijkeRegel[];
+      voorbeeldModus?: boolean;
       instellingen?: Partial<FormulierInstellingenV4>;
       actief?: boolean;
     },
@@ -129,6 +147,8 @@ export interface SiteBouwerCmsOpslag {
       omschrijving?: string;
       velden?: FormulierVeldV4[];
       stappen?: FormulierStapV4[];
+      voorwaardelijkeRegels?: FormulierVoorwaardelijkeRegel[];
+      voorbeeldModus?: boolean;
       instellingen?: Partial<FormulierInstellingenV4>;
       actief?: boolean;
     },
@@ -158,8 +178,30 @@ export interface SiteBouwerCmsOpslag {
     waarden: Record<string, unknown>;
     bronPad?: string;
     ipHash?: string;
+    voorbeeldModus?: boolean;
   }): Promise<
-    | { ok: true; inzending: FormulierInzending; formulier: SiteFormulierSchema; ownerUserId: string; ruimte: string }
+    | {
+        ok: true;
+        inzending: FormulierInzending;
+        formulier: SiteFormulierSchema;
+        ownerUserId: string;
+        ruimte: string;
+        voorbeeldModus?: boolean;
+        regelEvaluatie?: FormulierRegelEvaluatie;
+      }
+    | { ok: false; error: string; status: number; details?: unknown }
+  >;
+  valideerVoorbeeldFormulierInzending?(
+    lade: Lade,
+    invoer: { siteId: string; formulierId: string; waarden: Record<string, unknown>; bronPad?: string },
+  ): Promise<
+    | {
+        ok: true;
+        voorbeeldModus: true;
+        inzending: FormulierInzending;
+        formulier: SiteFormulierSchema;
+        regelEvaluatie: FormulierRegelEvaluatie;
+      }
     | { ok: false; error: string; status: number; details?: unknown }
   >;
   haalPubliekeCollectieItems(invoer: {
@@ -170,7 +212,78 @@ export interface SiteBouwerCmsOpslag {
     cmsCollecties: CmsCollectie[];
     cmsItems: CmsItem[];
     formulieren: SiteFormulierSchema[];
+    blogBerichten?: BlogBericht[];
+    blogReacties?: BlogReactie[];
   }>;
+
+  // Вбудований двигун Блогу (SB-VNEXT-49)
+  lijstBlogBerichten(
+    lade: Lade,
+    invoer: { siteId: string; status?: BlogBerichtStatus | 'alle'; categorie?: string; tag?: string; zoek?: string },
+  ): Promise<BlogBericht[]>;
+  bewaarBlogBericht(
+    lade: Lade,
+    invoer: {
+      siteId: string;
+      berichtId?: string;
+      verwachteVersie?: number;
+      slug?: string;
+      titel: string;
+      samenvatting?: string;
+      inhoudHtml?: string;
+      omslagMediaUrl?: string;
+      auteurNaam?: string;
+      categorie?: string;
+      tags?: string[];
+      leestijdMin?: number;
+      status?: BlogBerichtStatus;
+    },
+  ): Promise<BlogBericht>;
+  verwijderBlogBericht(lade: Lade, siteId: string, berichtId: string): Promise<boolean>;
+  lijstBlogReacties?(
+    lade: Lade,
+    invoer: { siteId: string; berichtId?: string; status?: BlogReactieStatus | 'alle' },
+  ): Promise<BlogReactie[]>;
+  voegBlogReactieToe(invoer: {
+    siteId?: string;
+    siteSlug?: string;
+    berichtId?: string;
+    berichtSlug?: string;
+    auteurNaam: string;
+    auteurEmail?: string;
+    inhoud: string;
+    __hp_website?: string;
+    directGoedgekeurd?: boolean;
+  }): Promise<
+    | { ok: true; reactie: BlogReactie; bericht: BlogBericht; ownerUserId: string; ruimte: string }
+    | { ok: false; error: string; status: number; details?: unknown }
+  >;
+  modereerBlogReactie(
+    lade: Lade,
+    invoer: { siteId: string; reactieId: string; status: BlogReactieStatus },
+  ): Promise<BlogReactie | null>;
+  verhoogBlogTeller(invoer: {
+    siteId?: string;
+    siteSlug?: string;
+    berichtId?: string;
+    berichtSlug?: string;
+    soort: 'weergave' | 'like';
+  }): Promise<
+    | { ok: true; weergaven: number; likes: number; bericht: BlogBericht }
+    | { ok: false; error: string; status: number }
+  >;
+  haalPubliekeBlogGegevens?(invoer: {
+    siteId?: string;
+    siteSlug?: string;
+    categorie?: string;
+    tag?: string;
+    zoek?: string;
+  }): Promise<{
+    siteId: string;
+    siteTitel?: string;
+    berichten: BlogBericht[];
+    reactiesPerBericht: Record<string, BlogReactie[]>;
+  } | null>;
 }
 
 const kloon = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -193,11 +306,15 @@ export function geheugenSiteBouwerCmsOpslag(opties: {
   type ItemRec = { eigenaar: string; userId: string; ruimte: string; data: CmsItem };
   type FormRec = { eigenaar: string; userId: string; ruimte: string; data: SiteFormulierSchema };
   type InzRec = { eigenaar: string; userId: string; ruimte: string; ipHash: string; data: FormulierInzending };
+  type BlogRec = { eigenaar: string; userId: string; ruimte: string; data: BlogBericht };
+  type BlogReactieRec = { eigenaar: string; userId: string; ruimte: string; data: BlogReactie };
 
   const collecties = new Map<string, ColRec>();
   const items = new Map<string, ItemRec>();
   const formulieren = new Map<string, FormRec>();
   const inzendingen = new Map<string, InzRec>();
+  const blogBerichten = new Map<string, BlogRec>();
+  const blogReacties = new Map<string, BlogReactieRec>();
 
   const mijnCol = (lade: Lade, siteId: string, collectieId: string) => {
     const r = collecties.get(collectieId);
@@ -228,6 +345,7 @@ export function geheugenSiteBouwerCmsOpslag(opties: {
         naam: String(invoer.naam || '').trim(),
         omschrijving: String(invoer.omschrijving || '').trim(),
         verticalId: invoer.verticalId ?? null,
+        dynamischeRoute: normaliseerDynamischeRoute(invoer.dynamischeRoute),
         velden: kloon(invoer.velden || []),
         rechten: { ...STANDAARD_CMS_RECHTEN, ...(invoer.rechten || {}) },
         versie: 1,
@@ -253,6 +371,9 @@ export function geheugenSiteBouwerCmsOpslag(opties: {
         ...r.data,
         naam: invoer.naam !== undefined ? invoer.naam.trim() || r.data.naam : r.data.naam,
         omschrijving: invoer.omschrijving !== undefined ? invoer.omschrijving.trim() : r.data.omschrijving,
+        dynamischeRoute: invoer.dynamischeRoute !== undefined
+          ? normaliseerDynamischeRoute(invoer.dynamischeRoute)
+          : (r.data.dynamischeRoute ?? ''),
         velden: invoer.velden ? kloon(invoer.velden) : r.data.velden,
         rechten: invoer.rechten ? { ...r.data.rechten, ...invoer.rechten } : r.data.rechten,
         versie: r.data.versie + 1,
@@ -460,6 +581,8 @@ export function geheugenSiteBouwerCmsOpslag(opties: {
         schemaVersie: 4,
         velden: kloon(invoer.velden || []),
         stappen: kloon(invoer.stappen || []),
+        voorwaardelijkeRegels: kloon(invoer.voorwaardelijkeRegels || []),
+        voorbeeldModus: invoer.voorbeeldModus === true,
         instellingen: {
           knopTekst: invoer.instellingen?.knopTekst || 'Надіслати',
           succesBericht: invoer.instellingen?.succesBericht || 'Дякуємо! Заявку отримано.',
@@ -496,6 +619,10 @@ export function geheugenSiteBouwerCmsOpslag(opties: {
         omschrijving: invoer.omschrijving !== undefined ? invoer.omschrijving.trim() : r.data.omschrijving,
         velden: invoer.velden ? kloon(invoer.velden) : r.data.velden,
         stappen: invoer.stappen ? kloon(invoer.stappen) : r.data.stappen,
+        voorwaardelijkeRegels: invoer.voorwaardelijkeRegels
+          ? kloon(invoer.voorwaardelijkeRegels)
+          : (r.data.voorwaardelijkeRegels ?? []),
+        voorbeeldModus: invoer.voorbeeldModus !== undefined ? invoer.voorbeeldModus : Boolean(r.data.voorbeeldModus),
         instellingen: invoer.instellingen ? { ...r.data.instellingen, ...invoer.instellingen } : r.data.instellingen,
         actief: invoer.actief !== undefined ? invoer.actief : r.data.actief,
         versie: r.data.versie + 1,
@@ -588,7 +715,12 @@ export function geheugenSiteBouwerCmsOpslag(opties: {
       if (!rec) return { ok: false, error: 'FORMULIER_NIET_GEVONDEN', status: 404 };
       if (!rec.data.actief) return { ok: false, error: 'FORMULIER_INACTIEF', status: 403 };
 
-      const val = valideerFormulierInzending(rec.data, invoer.waarden);
+      const regelEvaluatie = evalueerFormulierRegels(
+        rec.data.voorwaardelijkeRegels || [],
+        invoer.waarden || {},
+        rec.data.velden.map((v) => v.sleutel),
+      );
+      const val = valideerFormulierInzending(rec.data, invoer.waarden, { verborgenVelden: regelEvaluatie.verborgenVelden });
       if (val.isSpam) {
         return { ok: false, error: 'HONEYPOT_GETRIGGERD', status: 400, details: val.fouten };
       }
@@ -596,9 +728,10 @@ export function geheugenSiteBouwerCmsOpslag(opties: {
         return { ok: false, error: 'INZENDING_ONGELDIG', status: 400, details: val.fouten };
       }
 
+      const isVoorbeeld = invoer.voorbeeldModus === true || rec.data.voorbeeldModus === true;
       const nu = new Date().toISOString();
       const inzending: FormulierInzending = {
-        id: randomUUID(),
+        id: isVoorbeeld ? `voorbeeld-${randomUUID()}` : randomUUID(),
         formulierId: rec.data.id,
         siteId: rec.data.siteId,
         status: 'nieuw',
@@ -608,19 +741,61 @@ export function geheugenSiteBouwerCmsOpslag(opties: {
         aangemaaktOp: nu,
         bijgewerktOp: nu,
       };
-      inzendingen.set(inzending.id, {
-        eigenaar: rec.eigenaar,
-        userId: rec.userId,
-        ruimte: rec.ruimte,
-        ipHash: String(invoer.ipHash || ''),
-        data: inzending,
-      });
+      if (!isVoorbeeld) {
+        inzendingen.set(inzending.id, {
+          eigenaar: rec.eigenaar,
+          userId: rec.userId,
+          ruimte: rec.ruimte,
+          ipHash: String(invoer.ipHash || ''),
+          data: inzending,
+        });
+      }
       return {
         ok: true,
         inzending: kloon(inzending),
         formulier: kloon(rec.data),
         ownerUserId: rec.userId,
         ruimte: rec.ruimte,
+        voorbeeldModus: isVoorbeeld,
+        regelEvaluatie,
+      };
+    },
+
+    async valideerVoorbeeldFormulierInzending(lade, invoer) {
+      const k = eigenaarSleutel(lade);
+      const rec = formulieren.get(invoer.formulierId);
+      if (!rec || rec.eigenaar !== k || rec.data.siteId !== invoer.siteId) {
+        return { ok: false, error: 'FORMULIER_NIET_GEVONDEN', status: 404 };
+      }
+      const regelEvaluatie = evalueerFormulierRegels(
+        rec.data.voorwaardelijkeRegels || [],
+        invoer.waarden || {},
+        rec.data.velden.map((v) => v.sleutel),
+      );
+      const val = valideerFormulierInzending(rec.data, invoer.waarden, { verborgenVelden: regelEvaluatie.verborgenVelden });
+      if (val.isSpam) {
+        return { ok: false, error: 'HONEYPOT_GETRIGGERD', status: 400, details: val.fouten };
+      }
+      if (!val.ok) {
+        return { ok: false, error: 'INZENDING_ONGELDIG', status: 400, details: val.fouten };
+      }
+      const nu = new Date().toISOString();
+      return {
+        ok: true,
+        voorbeeldModus: true,
+        inzending: {
+          id: `voorbeeld-${randomUUID()}`,
+          formulierId: rec.data.id,
+          siteId: rec.data.siteId,
+          status: 'nieuw',
+          waarden: val.genormaliseerd,
+          contact: val.contact,
+          bronPad: String(invoer.bronPad || '/').slice(0, 240),
+          aangemaaktOp: nu,
+          bijgewerktOp: nu,
+        },
+        formulier: kloon(rec.data),
+        regelEvaluatie,
       };
     },
 
@@ -661,7 +836,242 @@ export function geheugenSiteBouwerCmsOpslag(opties: {
       const pubFormulieren = [...formulieren.values()]
         .filter((f) => f.data.siteId === siteId && f.data.actief)
         .map((f) => kloon(f.data));
-      return { cmsCollecties: pubCollecties, cmsItems: pubItems, formulieren: pubFormulieren };
+      const pubBerichten = filterBlogBerichten(
+        [...blogBerichten.values()].filter((b) => b.data.siteId === siteId).map((b) => kloon(b.data)),
+        { alleenGepubliceerd: true },
+      ).berichten;
+      const pubBerichtIds = new Set(pubBerichten.map((b) => b.id));
+      const pubReacties = [...blogReacties.values()]
+        .filter((r) => r.data.siteId === siteId && pubBerichtIds.has(r.data.berichtId) && r.data.status === 'goedgekeurd')
+        .map((r) => ({ ...kloon(r.data), auteurEmail: '' }));
+      return {
+        cmsCollecties: pubCollecties,
+        cmsItems: pubItems,
+        formulieren: pubFormulieren,
+        blogBerichten: pubBerichten,
+        blogReacties: pubReacties,
+      };
+    },
+
+    async lijstBlogBerichten(lade, invoer) {
+      const k = eigenaarSleutel(lade);
+      const alle = [...blogBerichten.values()]
+        .filter((r) => r.eigenaar === k && r.data.siteId === invoer.siteId)
+        .filter((r) => !invoer.status || invoer.status === 'alle' || r.data.status === invoer.status)
+        .map((r) => kloon(r.data));
+      return filterBlogBerichten(alle, {
+        alleenGepubliceerd: invoer.status === 'gepubliceerd',
+        categorie: invoer.categorie,
+        tag: invoer.tag,
+        zoek: invoer.zoek,
+      }).berichten;
+    },
+
+    async bewaarBlogBericht(lade, invoer) {
+      const k = eigenaarSleutel(lade);
+      const chk = valideerEnNormaliseerBlogBericht(invoer);
+      if (!chk.ok) throw new SiteBouwerFout('BLOG_BERICHT_ONGELDIG', 400, chk.fouten);
+      const g = chk.genormaliseerd;
+      const nu = new Date().toISOString();
+
+      if (invoer.berichtId) {
+        const cur = blogBerichten.get(invoer.berichtId);
+        if (!cur || cur.eigenaar !== k || cur.data.siteId !== invoer.siteId) {
+          throw new SiteBouwerFout('BLOG_BERICHT_NIET_GEVONDEN', 404);
+        }
+        if (invoer.verwachteVersie !== undefined && cur.data.versie !== invoer.verwachteVersie) {
+          throw new SiteBouwerFout('SITEBOUWER_VEROUDERD', 409, cur.data);
+        }
+        if ([...blogBerichten.values()].some((b) => b.data.id !== cur.data.id && b.data.siteId === invoer.siteId && b.data.slug === g.slug)) {
+          throw new SiteBouwerFout('BLOG_SLUG_BESTAAT', 409);
+        }
+        const gepubliceerdOp = g.status === 'gepubliceerd' ? (cur.data.gepubliceerdOp || nu) : cur.data.gepubliceerdOp;
+        cur.data = {
+          ...cur.data,
+          ...g,
+          gepubliceerdOp,
+          versie: cur.data.versie + 1,
+          bijgewerktOp: nu,
+        };
+        return kloon(cur.data);
+      }
+
+      if ([...blogBerichten.values()].some((b) => b.data.siteId === invoer.siteId && b.data.slug === g.slug)) {
+        throw new SiteBouwerFout('BLOG_SLUG_BESTAAT', 409);
+      }
+      const nieuw: BlogBericht = {
+        id: randomUUID(),
+        siteId: invoer.siteId,
+        slug: g.slug,
+        titel: g.titel,
+        samenvatting: g.samenvatting,
+        inhoudHtml: g.inhoudHtml,
+        omslagMediaUrl: g.omslagMediaUrl,
+        auteurNaam: g.auteurNaam,
+        categorie: g.categorie,
+        tags: g.tags,
+        leestijdMin: g.leestijdMin,
+        weergaven: 0,
+        likes: 0,
+        status: g.status,
+        gepubliceerdOp: g.status === 'gepubliceerd' ? nu : null,
+        versie: 1,
+        aangemaaktOp: nu,
+        bijgewerktOp: nu,
+      };
+      blogBerichten.set(nieuw.id, { eigenaar: k, userId: lade.userId, ruimte: lade.ruimte, data: nieuw });
+      return kloon(nieuw);
+    },
+
+    async verwijderBlogBericht(lade, siteId, berichtId) {
+      const k = eigenaarSleutel(lade);
+      const rec = blogBerichten.get(berichtId);
+      if (!rec || rec.eigenaar !== k || rec.data.siteId !== siteId) return false;
+      blogBerichten.delete(berichtId);
+      for (const [rid, rRec] of blogReacties.entries()) {
+        if (rRec.data.berichtId === berichtId) blogReacties.delete(rid);
+      }
+      return true;
+    },
+
+    async lijstBlogReacties(lade, invoer) {
+      const k = eigenaarSleutel(lade);
+      return [...blogReacties.values()]
+        .filter(
+          (r) =>
+            r.eigenaar === k
+            && r.data.siteId === invoer.siteId
+            && (!invoer.berichtId || r.data.berichtId === invoer.berichtId)
+            && (!invoer.status || invoer.status === 'alle' || r.data.status === invoer.status),
+        )
+        .map((r) => kloon(r.data))
+        .sort((a, b) => b.aangemaaktOp.localeCompare(a.aangemaaktOp));
+    },
+
+    async voegBlogReactieToe(invoer) {
+      let doelSiteId = invoer.siteId;
+      if (invoer.siteSlug && opties.vindSiteOpSlug) {
+        const site = await opties.vindSiteOpSlug(invoer.siteSlug);
+        if (!site || site.status !== 'gepubliceerd') {
+          return { ok: false, error: 'SITE_NIET_GEVONDEN', status: 404 };
+        }
+        if (doelSiteId && site.id !== doelSiteId) {
+          return { ok: false, error: 'BLOG_BERICHT_NIET_GEVONDEN', status: 404 };
+        }
+        doelSiteId = site.id;
+      }
+
+      const postRec = [...blogBerichten.values()].find((r) => {
+        if (invoer.berichtId && r.data.id !== invoer.berichtId) return false;
+        if (invoer.berichtSlug && r.data.slug !== invoer.berichtSlug) return false;
+        if (doelSiteId && r.data.siteId !== doelSiteId) return false;
+        return Boolean(invoer.berichtId || invoer.berichtSlug);
+      });
+      if (!postRec || postRec.data.status !== 'gepubliceerd') {
+        return { ok: false, error: 'BLOG_BERICHT_NIET_GEVONDEN', status: 404 };
+      }
+
+      const val = valideerBlogReactieInvoer(invoer);
+      if (val.isSpam) {
+        return { ok: false, error: 'HONEYPOT_GETRIGGERD', status: 400, details: val.fouten };
+      }
+      if (!val.ok) {
+        return { ok: false, error: 'REACTIE_ONGELDIG', status: 400, details: val.fouten };
+      }
+
+      const reactie: BlogReactie = {
+        id: randomUUID(),
+        siteId: postRec.data.siteId,
+        berichtId: postRec.data.id,
+        auteurNaam: val.genormaliseerd.auteurNaam,
+        auteurEmail: val.genormaliseerd.auteurEmail,
+        inhoud: val.genormaliseerd.inhoud,
+        status: invoer.directGoedgekeurd ? 'goedgekeurd' : 'in_afwachting',
+        aangemaaktOp: new Date().toISOString(),
+      };
+      blogReacties.set(reactie.id, {
+        eigenaar: postRec.eigenaar,
+        userId: postRec.userId,
+        ruimte: postRec.ruimte,
+        data: reactie,
+      });
+      return {
+        ok: true,
+        reactie: { ...kloon(reactie), auteurEmail: '' },
+        bericht: kloon(postRec.data),
+        ownerUserId: postRec.userId,
+        ruimte: postRec.ruimte,
+      };
+    },
+
+    async modereerBlogReactie(lade, invoer) {
+      const k = eigenaarSleutel(lade);
+      const rec = blogReacties.get(invoer.reactieId);
+      if (!rec || rec.eigenaar !== k || rec.data.siteId !== invoer.siteId) return null;
+      rec.data = { ...rec.data, status: invoer.status };
+      return kloon(rec.data);
+    },
+
+    async verhoogBlogTeller(invoer) {
+      let doelSiteId = invoer.siteId;
+      if (invoer.siteSlug && opties.vindSiteOpSlug) {
+        const site = await opties.vindSiteOpSlug(invoer.siteSlug);
+        if (!site || site.status !== 'gepubliceerd') {
+          return { ok: false, error: 'SITE_NIET_GEVONDEN', status: 404 };
+        }
+        doelSiteId = site.id;
+      }
+      const postRec = [...blogBerichten.values()].find((r) => {
+        if (invoer.berichtId && r.data.id !== invoer.berichtId) return false;
+        if (invoer.berichtSlug && r.data.slug !== invoer.berichtSlug) return false;
+        if (doelSiteId && r.data.siteId !== doelSiteId) return false;
+        return Boolean(invoer.berichtId || invoer.berichtSlug);
+      });
+      if (!postRec || postRec.data.status !== 'gepubliceerd') {
+        return { ok: false, error: 'BLOG_BERICHT_NIET_GEVONDEN', status: 404 };
+      }
+      postRec.data = {
+        ...postRec.data,
+        weergaven: invoer.soort === 'weergave' ? postRec.data.weergaven + 1 : postRec.data.weergaven,
+        likes: invoer.soort === 'like' ? postRec.data.likes + 1 : postRec.data.likes,
+      };
+      return {
+        ok: true,
+        weergaven: postRec.data.weergaven,
+        likes: postRec.data.likes,
+        bericht: kloon(postRec.data),
+      };
+    },
+
+    async haalPubliekeBlogGegevens(invoer) {
+      let doelSiteId = invoer.siteId || '';
+      if (invoer.siteSlug && opties.vindSiteOpSlug) {
+        const site = await opties.vindSiteOpSlug(invoer.siteSlug);
+        if (!site || site.status !== 'gepubliceerd') return null;
+        doelSiteId = site.id;
+      }
+      if (!doelSiteId) {
+        const eerste = [...blogBerichten.values()].find((b) => b.data.status === 'gepubliceerd');
+        if (!eerste) return null;
+        doelSiteId = eerste.data.siteId;
+      }
+      const { berichten } = filterBlogBerichten(
+        [...blogBerichten.values()].filter((b) => b.data.siteId === doelSiteId).map((b) => kloon(b.data)),
+        {
+          alleenGepubliceerd: true,
+          categorie: invoer.categorie,
+          tag: invoer.tag,
+          zoek: invoer.zoek,
+        },
+      );
+      const reactiesPerBericht: Record<string, BlogReactie[]> = {};
+      for (const b of berichten) {
+        reactiesPerBericht[b.id] = [...blogReacties.values()]
+          .filter((r) => r.data.berichtId === b.id && r.data.status === 'goedgekeurd')
+          .map((r) => ({ ...kloon(r.data), auteurEmail: '' }))
+          .sort((a, z) => a.aangemaaktOp.localeCompare(z.aangemaaktOp));
+      }
+      return { siteId: doelSiteId, berichten, reactiesPerBericht };
     },
   };
 }
@@ -684,6 +1094,7 @@ const mapCollectieRow = (r: Record<string, unknown>): CmsCollectie => ({
   naam: String(r.naam),
   omschrijving: String(r.omschrijving || ''),
   verticalId: r.vertical_id ? (String(r.vertical_id) as CmsVerticalId) : null,
+  dynamischeRoute: String(r.dynamische_route || ''),
   velden: (Array.isArray(r.velden_json) ? r.velden_json : []) as CmsVeld[],
   rechten: { ...STANDAARD_CMS_RECHTEN, ...(r.rechten_json && typeof r.rechten_json === 'object' ? (r.rechten_json as Partial<CmsRechten>) : {}) },
   versie: Number(r.versie || 1),
@@ -717,6 +1128,8 @@ const mapFormulierRow = (r: Record<string, unknown>): SiteFormulierSchema => ({
   schemaVersie: 4,
   velden: (Array.isArray(r.velden_json) ? r.velden_json : []) as FormulierVeldV4[],
   stappen: (Array.isArray(r.stappen_json) ? r.stappen_json : []) as FormulierStapV4[],
+  voorwaardelijkeRegels: (Array.isArray(r.voorwaardelijke_regels_json) ? r.voorwaardelijke_regels_json : []) as FormulierVoorwaardelijkeRegel[],
+  voorbeeldModus: r.voorbeeld_modus === true,
   instellingen: {
     knopTekst: 'Надіслати',
     succesBericht: 'Дякуємо! Заявку отримано.',
@@ -728,6 +1141,38 @@ const mapFormulierRow = (r: Record<string, unknown>): SiteFormulierSchema => ({
   versie: Number(r.versie || 1),
   aangemaaktOp: r.aangemaakt_op ? new Date(String(r.aangemaakt_op)).toISOString() : undefined,
   bijgewerktOp: r.bijgewerkt_op ? new Date(String(r.bijgewerkt_op)).toISOString() : undefined,
+});
+
+const mapBlogBerichtRow = (r: Record<string, unknown>): BlogBericht => ({
+  id: String(r.id),
+  siteId: String(r.site_id),
+  slug: String(r.slug || ''),
+  titel: String(r.titel || ''),
+  samenvatting: String(r.samenvatting || ''),
+  inhoudHtml: String(r.inhoud_html || ''),
+  omslagMediaUrl: String(r.omslag_media_url || ''),
+  auteurNaam: String(r.auteur_naam || ''),
+  categorie: String(r.categorie || ''),
+  tags: Array.isArray(r.tags_json) ? r.tags_json.map(String) : [],
+  leestijdMin: Number(r.leestijd_min ?? 1),
+  weergaven: Number(r.weergaven ?? 0),
+  likes: Number(r.likes ?? 0),
+  status: r.status === 'gepubliceerd' ? 'gepubliceerd' : 'concept',
+  gepubliceerdOp: r.gepubliceerd_op ? new Date(String(r.gepubliceerd_op)).toISOString() : null,
+  versie: Number(r.versie || 1),
+  aangemaaktOp: new Date(String(r.aangemaakt_op)).toISOString(),
+  bijgewerktOp: new Date(String(r.bijgewerkt_op)).toISOString(),
+});
+
+const mapBlogReactieRow = (r: Record<string, unknown>, verbergEmail = false): BlogReactie => ({
+  id: String(r.id),
+  siteId: String(r.site_id),
+  berichtId: String(r.bericht_id),
+  auteurNaam: String(r.auteur_naam || ''),
+  auteurEmail: verbergEmail ? '' : String(r.auteur_email || ''),
+  inhoud: String(r.inhoud || ''),
+  status: (['in_afwachting', 'goedgekeurd', 'spam'].includes(String(r.status)) ? String(r.status) : 'in_afwachting') as BlogReactieStatus,
+  aangemaaktOp: new Date(String(r.aangemaakt_op)).toISOString(),
 });
 
 const mapInzendingRow = (r: Record<string, unknown>): FormulierInzending => {
@@ -777,14 +1222,15 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
     if (!isUuid(invoer.siteId)) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
     const sleutel = normaliseerCmsSleutel(invoer.sleutel || invoer.naam);
     const rechten: CmsRechten = { ...STANDAARD_CMS_RECHTEN, ...(invoer.rechten || {}) };
-    const chk = valideerCmsCollectie({ sleutel, naam: invoer.naam, velden: invoer.velden, rechten });
+    const dynamischeRoute = normaliseerDynamischeRoute(invoer.dynamischeRoute);
+    const chk = valideerCmsCollectie({ sleutel, naam: invoer.naam, dynamischeRoute: invoer.dynamischeRoute, velden: invoer.velden, rechten });
     if (!chk.ok) throw new SiteBouwerFout('COLLECTIE_ONGELDIG', 400, chk.fouten);
 
     try {
       return await metLade(lade, async (q) => {
         const row = (await q(
-          `INSERT INTO app.sitebouwer_cms_collecties (site_id, user_id, ruimte, sleutel, naam, omschrijving, vertical_id, velden_json, rechten_json)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb)
+          `INSERT INTO app.sitebouwer_cms_collecties (site_id, user_id, ruimte, sleutel, naam, omschrijving, vertical_id, dynamische_route, velden_json, rechten_json)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb)
            RETURNING *`,
           [
             invoer.siteId,
@@ -794,6 +1240,7 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
             invoer.naam.trim(),
             String(invoer.omschrijving || '').trim(),
             invoer.verticalId ?? null,
+            dynamischeRoute,
             jsonbTekst(invoer.velden),
             jsonbTekst(rechten),
           ],
@@ -820,17 +1267,26 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
       }
       const nextNaam = invoer.naam !== undefined ? invoer.naam.trim() || String(cur.naam) : String(cur.naam);
       const nextOmschr = invoer.omschrijving !== undefined ? invoer.omschrijving.trim() : String(cur.omschrijving || '');
+      const nextRoute = invoer.dynamischeRoute !== undefined
+        ? normaliseerDynamischeRoute(invoer.dynamischeRoute)
+        : String(cur.dynamische_route || '');
       const nextVelden = invoer.velden ?? (cur.velden_json as CmsVeld[]);
       const nextRechten = invoer.rechten ? { ...(cur.rechten_json as CmsRechten), ...invoer.rechten } : (cur.rechten_json as CmsRechten);
-      const chk = valideerCmsCollectie({ sleutel: String(cur.sleutel), naam: nextNaam, velden: nextVelden, rechten: nextRechten });
+      const chk = valideerCmsCollectie({
+        sleutel: String(cur.sleutel),
+        naam: nextNaam,
+        dynamischeRoute: invoer.dynamischeRoute !== undefined ? invoer.dynamischeRoute : nextRoute,
+        velden: nextVelden,
+        rechten: nextRechten,
+      });
       if (!chk.ok) throw new SiteBouwerFout('COLLECTIE_ONGELDIG', 400, chk.fouten);
 
       const upd = (await q(
         `UPDATE app.sitebouwer_cms_collecties
-         SET naam = $5, omschrijving = $6, velden_json = $7::jsonb, rechten_json = $8::jsonb, versie = versie + 1, bijgewerkt_op = now()
+         SET naam = $5, omschrijving = $6, dynamische_route = $7, velden_json = $8::jsonb, rechten_json = $9::jsonb, versie = versie + 1, bijgewerkt_op = now()
          WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4
          RETURNING *`,
-        [invoer.collectieId, invoer.siteId, lade.userId, lade.ruimte, nextNaam, nextOmschr, jsonbTekst(nextVelden), jsonbTekst(nextRechten)],
+        [invoer.collectieId, invoer.siteId, lade.userId, lade.ruimte, nextNaam, nextOmschr, nextRoute, jsonbTekst(nextVelden), jsonbTekst(nextRechten)],
       )).rows[0];
       return mapCollectieRow(upd);
     });
@@ -1125,6 +1581,7 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
       titel: invoer.titel,
       velden: invoer.velden,
       stappen: invoer.stappen || [],
+      voorwaardelijkeRegels: invoer.voorwaardelijkeRegels || [],
       instellingen,
     });
     if (!chk.ok) throw new SiteBouwerFout('FORMULIER_ONGELDIG', 400, chk.fouten);
@@ -1132,8 +1589,8 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
     try {
       return await metLade(lade, async (q) => {
         const row = (await q(
-          `INSERT INTO app.sitebouwer_formulieren (site_id, user_id, ruimte, sleutel, titel, omschrijving, velden_json, stappen_json, instellingen_json, actief)
-           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10)
+          `INSERT INTO app.sitebouwer_formulieren (site_id, user_id, ruimte, sleutel, titel, omschrijving, velden_json, stappen_json, voorwaardelijke_regels_json, voorbeeld_modus, instellingen_json, actief)
+           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11::jsonb, $12)
            RETURNING *`,
           [
             invoer.siteId,
@@ -1144,6 +1601,8 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
             String(invoer.omschrijving || '').trim(),
             jsonbTekst(invoer.velden),
             jsonbTekst(invoer.stappen || []),
+            jsonbTekst(invoer.voorwaardelijkeRegels || []),
+            invoer.voorbeeldModus === true,
             jsonbTekst(instellingen),
             invoer.actief !== false,
           ],
@@ -1173,6 +1632,8 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
       const nextOmschr = invoer.omschrijving !== undefined ? invoer.omschrijving.trim() : curMapped.omschrijving;
       const nextVelden = invoer.velden ?? curMapped.velden;
       const nextStappen = invoer.stappen ?? curMapped.stappen;
+      const nextRegels = invoer.voorwaardelijkeRegels ?? (curMapped.voorwaardelijkeRegels || []);
+      const nextVoorbeeld = invoer.voorbeeldModus !== undefined ? invoer.voorbeeldModus : Boolean(curMapped.voorbeeldModus);
       const nextInst = invoer.instellingen ? { ...curMapped.instellingen, ...invoer.instellingen } : curMapped.instellingen;
       const nextActief = invoer.actief !== undefined ? invoer.actief : curMapped.actief;
 
@@ -1181,13 +1642,14 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
         titel: nextTitel,
         velden: nextVelden,
         stappen: nextStappen,
+        voorwaardelijkeRegels: nextRegels,
         instellingen: nextInst,
       });
       if (!chk.ok) throw new SiteBouwerFout('FORMULIER_ONGELDIG', 400, chk.fouten);
 
       const upd = (await q(
         `UPDATE app.sitebouwer_formulieren
-         SET titel = $5, omschrijving = $6, velden_json = $7::jsonb, stappen_json = $8::jsonb, instellingen_json = $9::jsonb, actief = $10, versie = versie + 1, bijgewerkt_op = now()
+         SET titel = $5, omschrijving = $6, velden_json = $7::jsonb, stappen_json = $8::jsonb, voorwaardelijke_regels_json = $9::jsonb, voorbeeld_modus = $10, instellingen_json = $11::jsonb, actief = $12, versie = versie + 1, bijgewerkt_op = now()
          WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4
          RETURNING *`,
         [
@@ -1199,6 +1661,8 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
           nextOmschr,
           jsonbTekst(nextVelden),
           jsonbTekst(nextStappen),
+          jsonbTekst(nextRegels),
+          nextVoorbeeld,
           jsonbTekst(nextInst),
           nextActief,
         ],
@@ -1232,7 +1696,7 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
         params.push(invoer.status);
         where += ` AND status = $${params.length}`;
       }
-      const { rows } = await q(`SELECT * FROM app.sitebouwer_inzendingen WHERE ${where} ORDER BY aangemaakt_op DESC LIMIT 500`, params);
+      const { rows } = await q(`SELECT * FROM app.sitebouwer_inzendingen WHERE ${where} ORDER BY aangemaakt_op DESC`, params);
       return rows.map(mapInzendingRow);
     });
   },
@@ -1322,7 +1786,12 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
     const form = mapFormulierRow(formRow);
     if (!form.actief) return { ok: false, error: 'FORMULIER_INACTIEF', status: 403 };
 
-    const val = valideerFormulierInzending(form, invoer.waarden);
+    const regelEvaluatie = evalueerFormulierRegels(
+      form.voorwaardelijkeRegels || [],
+      invoer.waarden || {},
+      form.velden.map((v) => v.sleutel),
+    );
+    const val = valideerFormulierInzending(form, invoer.waarden, { verborgenVelden: regelEvaluatie.verborgenVelden });
     if (val.isSpam) {
       return { ok: false, error: 'HONEYPOT_GETRIGGERD', status: 400, details: val.fouten };
     }
@@ -1330,10 +1799,33 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
       return { ok: false, error: 'INZENDING_ONGELDIG', status: 400, details: val.fouten };
     }
 
-    const sys = getPool('systeem');
-
     const ownerUserId = String(formRow.user_id);
     const ruimte = String(formRow.ruimte);
+    const isVoorbeeld = invoer.voorbeeldModus === true || Boolean(form.voorbeeldModus);
+    if (isVoorbeeld) {
+      const nu = new Date().toISOString();
+      return {
+        ok: true,
+        inzending: {
+          id: `voorbeeld-${randomUUID()}`,
+          formulierId: form.id,
+          siteId: form.siteId,
+          status: 'nieuw',
+          waarden: val.genormaliseerd,
+          contact: val.contact,
+          bronPad: String(invoer.bronPad || '/').slice(0, 240),
+          aangemaaktOp: nu,
+          bijgewerktOp: nu,
+        },
+        formulier: form,
+        ownerUserId,
+        ruimte,
+        voorbeeldModus: true,
+        regelEvaluatie,
+      };
+    }
+
+    const sys = getPool('systeem');
     const ins = (await sys.query(
       `INSERT INTO app.sitebouwer_inzendingen (formulier_id, site_id, user_id, ruimte, status, waarden_json, contact_json, bron_pad, ip_hash)
        VALUES ($1, $2, $3, $4, 'nieuw', $5::jsonb, $6::jsonb, $7, $8)
@@ -1356,6 +1848,45 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
       formulier: form,
       ownerUserId,
       ruimte,
+      voorbeeldModus: false,
+      regelEvaluatie,
+    };
+  },
+
+  async valideerVoorbeeldFormulierInzending(lade, invoer) {
+    const form = await this.laadFormulier(lade, invoer.siteId, invoer.formulierId);
+    if (!form) {
+      return { ok: false, error: 'FORMULIER_NIET_GEVONDEN', status: 404 };
+    }
+    const regelEvaluatie = evalueerFormulierRegels(
+      form.voorwaardelijkeRegels || [],
+      invoer.waarden || {},
+      form.velden.map((v) => v.sleutel),
+    );
+    const val = valideerFormulierInzending(form, invoer.waarden, { verborgenVelden: regelEvaluatie.verborgenVelden });
+    if (val.isSpam) {
+      return { ok: false, error: 'HONEYPOT_GETRIGGERD', status: 400, details: val.fouten };
+    }
+    if (!val.ok) {
+      return { ok: false, error: 'INZENDING_ONGELDIG', status: 400, details: val.fouten };
+    }
+    const nu = new Date().toISOString();
+    return {
+      ok: true,
+      voorbeeldModus: true,
+      inzending: {
+        id: `voorbeeld-${randomUUID()}`,
+        formulierId: form.id,
+        siteId: form.siteId,
+        status: 'nieuw',
+        waarden: val.genormaliseerd,
+        contact: val.contact,
+        bronPad: String(invoer.bronPad || '/').slice(0, 240),
+        aangemaaktOp: nu,
+        bijgewerktOp: nu,
+      },
+      formulier: form,
+      regelEvaluatie,
     };
   },
 
@@ -1375,8 +1906,7 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
     const itemRows = (await sys.query(
       `SELECT * FROM app.sitebouwer_cms_items
        WHERE collectie_id = $1 AND status = 'gepubliceerd'
-       ORDER BY volgorde, gepubliceerd_op DESC
-       LIMIT 200`,
+       ORDER BY volgorde, gepubliceerd_op DESC`,
       [collectie.id],
     )).rows;
     const { items } = filterEnSorteerCmsItems(itemRows.map(mapItemRow), {
@@ -1387,15 +1917,23 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
   },
 
   async haalPubliekeSiteGegevens(siteId) {
-    if (!isUuid(siteId)) return { cmsCollecties: [], cmsItems: [], formulieren: [] };
+    if (!isUuid(siteId)) return { cmsCollecties: [], cmsItems: [], formulieren: [], blogBerichten: [], blogReacties: [] };
     const sys = getPool('systeem');
-    const [colRes, itemRes, formRes] = await Promise.all([
+    const [colRes, itemRes, formRes, blogRes, reactieRes] = await Promise.all([
       sys.query(`SELECT * FROM app.sitebouwer_cms_collecties WHERE site_id = $1 ORDER BY aangemaakt_op`, [siteId]),
       sys.query(
-        `SELECT * FROM app.sitebouwer_cms_items WHERE site_id = $1 AND status = 'gepubliceerd' ORDER BY volgorde, gepubliceerd_op DESC LIMIT 500`,
+        `SELECT * FROM app.sitebouwer_cms_items WHERE site_id = $1 AND status = 'gepubliceerd' ORDER BY volgorde, gepubliceerd_op DESC`,
         [siteId],
       ),
       sys.query(`SELECT * FROM app.sitebouwer_formulieren WHERE site_id = $1 AND actief = true ORDER BY aangemaakt_op`, [siteId]),
+      sys.query(
+        `SELECT * FROM app.sitebouwer_blog_berichten WHERE site_id = $1 AND status = 'gepubliceerd' ORDER BY gepubliceerd_op DESC NULLS LAST, aangemaakt_op DESC`,
+        [siteId],
+      ),
+      sys.query(
+        `SELECT * FROM app.sitebouwer_blog_reacties WHERE site_id = $1 AND status = 'goedgekeurd' ORDER BY aangemaakt_op ASC`,
+        [siteId],
+      ),
     ]);
     const cmsCollecties = colRes.rows.map(mapCollectieRow).filter((c) => c.rechten.lezen === 'iedereen');
     const colIds = new Set(cmsCollecties.map((c) => c.id));
@@ -1404,6 +1942,290 @@ export const pgSiteBouwerCmsOpslag: SiteBouwerCmsOpslag = {
       { alleenGepubliceerd: true, gebruikGepubliceerdeWaarden: true },
     );
     const formulieren = formRes.rows.map(mapFormulierRow);
-    return { cmsCollecties, cmsItems, formulieren };
+    const blogBerichten = blogRes.rows.map(mapBlogBerichtRow);
+    const blogReacties = reactieRes.rows.map((r) => mapBlogReactieRow(r, true));
+    return { cmsCollecties, cmsItems, formulieren, blogBerichten, blogReacties };
+  },
+
+  async lijstBlogBerichten(lade, invoer) {
+    if (!isUuid(invoer.siteId)) return [];
+    return metLade(lade, async (q) => {
+      const { rows } = await q(
+        `SELECT * FROM app.sitebouwer_blog_berichten WHERE site_id = $1 AND user_id = $2 AND ruimte = $3 ORDER BY gepubliceerd_op DESC NULLS LAST, aangemaakt_op DESC`,
+        [invoer.siteId, lade.userId, lade.ruimte],
+      );
+      const alle = rows.map(mapBlogBerichtRow);
+      return filterBlogBerichten(alle, {
+        alleenGepubliceerd: invoer.status === 'gepubliceerd',
+        categorie: invoer.categorie,
+        tag: invoer.tag,
+        zoek: invoer.zoek,
+      }).berichten.filter((b) => !invoer.status || invoer.status === 'alle' || b.status === invoer.status);
+    });
+  },
+
+  async bewaarBlogBericht(lade, invoer) {
+    if (!isUuid(invoer.siteId)) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
+    const chk = valideerEnNormaliseerBlogBericht(invoer);
+    if (!chk.ok) throw new SiteBouwerFout('BLOG_BERICHT_ONGELDIG', 400, chk.fouten);
+    const g = chk.genormaliseerd;
+
+    try {
+      return await metLade(lade, async (q) => {
+        if (invoer.berichtId) {
+          if (!isUuid(invoer.berichtId)) throw new SiteBouwerFout('BLOG_BERICHT_NIET_GEVONDEN', 404);
+          const cur = (await q(
+            `SELECT * FROM app.sitebouwer_blog_berichten WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4 FOR UPDATE`,
+            [invoer.berichtId, invoer.siteId, lade.userId, lade.ruimte],
+          )).rows[0];
+          if (!cur) throw new SiteBouwerFout('BLOG_BERICHT_NIET_GEVONDEN', 404);
+          if (invoer.verwachteVersie !== undefined && Number(cur.versie) !== invoer.verwachteVersie) {
+            throw new SiteBouwerFout('SITEBOUWER_VEROUDERD', 409, mapBlogBerichtRow(cur));
+          }
+          const upd = (await q(
+            `UPDATE app.sitebouwer_blog_berichten
+             SET slug = $5, titel = $6, samenvatting = $7, inhoud_html = $8, omslag_media_url = $9,
+                 auteur_naam = $10, categorie = $11, tags_json = $12::jsonb, leestijd_min = $13, status = $14,
+                 gepubliceerd_op = CASE WHEN $14 = 'gepubliceerd' AND gepubliceerd_op IS NULL THEN now() ELSE gepubliceerd_op END,
+                 versie = versie + 1, bijgewerkt_op = now()
+             WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4
+             RETURNING *`,
+            [
+              invoer.berichtId,
+              invoer.siteId,
+              lade.userId,
+              lade.ruimte,
+              g.slug,
+              g.titel,
+              g.samenvatting,
+              g.inhoudHtml,
+              g.omslagMediaUrl,
+              g.auteurNaam,
+              g.categorie,
+              jsonbTekst(g.tags),
+              g.leestijdMin,
+              g.status,
+            ],
+          )).rows[0];
+          return mapBlogBerichtRow(upd);
+        }
+
+        const ins = (await q(
+          `INSERT INTO app.sitebouwer_blog_berichten
+             (user_id, ruimte, site_id, slug, titel, samenvatting, inhoud_html, omslag_media_url, auteur_naam, categorie, tags_json, leestijd_min, status, gepubliceerd_op)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13, CASE WHEN $13 = 'gepubliceerd' THEN now() ELSE NULL END)
+           RETURNING *`,
+          [
+            lade.userId,
+            lade.ruimte,
+            invoer.siteId,
+            g.slug,
+            g.titel,
+            g.samenvatting,
+            g.inhoudHtml,
+            g.omslagMediaUrl,
+            g.auteurNaam,
+            g.categorie,
+            jsonbTekst(g.tags),
+            g.leestijdMin,
+            g.status,
+          ],
+        )).rows[0];
+        return mapBlogBerichtRow(ins);
+      });
+    } catch (err) {
+      if (err instanceof SiteBouwerFout) throw err;
+      pgFout(err, 'BLOG_SLUG_BESTAAT');
+    }
+  },
+
+  async verwijderBlogBericht(lade, siteId, berichtId) {
+    if (!isUuid(siteId) || !isUuid(berichtId)) return false;
+    return metLade(lade, async (q) => {
+      const r = await q(
+        `DELETE FROM app.sitebouwer_blog_berichten WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4`,
+        [berichtId, siteId, lade.userId, lade.ruimte],
+      );
+      return (r.rowCount ?? 0) > 0;
+    });
+  },
+
+  async lijstBlogReacties(lade, invoer) {
+    if (!isUuid(invoer.siteId)) return [];
+    if (invoer.berichtId && !isUuid(invoer.berichtId)) return [];
+    return metLade(lade, async (q) => {
+      const params: unknown[] = [invoer.siteId, lade.userId, lade.ruimte];
+      let where = `site_id = $1 AND user_id = $2 AND ruimte = $3`;
+      if (invoer.berichtId) {
+        params.push(invoer.berichtId);
+        where += ` AND bericht_id = $${params.length}`;
+      }
+      if (invoer.status && invoer.status !== 'alle') {
+        params.push(invoer.status);
+        where += ` AND status = $${params.length}`;
+      }
+      const { rows } = await q(
+        `SELECT * FROM app.sitebouwer_blog_reacties WHERE ${where} ORDER BY aangemaakt_op DESC`,
+        params,
+      );
+      return rows.map((r) => mapBlogReactieRow(r, false));
+    });
+  },
+
+  async voegBlogReactieToe(invoer) {
+    const val = valideerBlogReactieInvoer(invoer);
+    if (val.isSpam) {
+      return { ok: false, error: 'HONEYPOT_GETRIGGERD', status: 400, details: val.fouten };
+    }
+    if (!val.ok) {
+      return { ok: false, error: 'REACTIE_ONGELDIG', status: 400, details: val.fouten };
+    }
+
+    const sys = getPool('systeem');
+    let postRow: Record<string, unknown> | undefined;
+    if (invoer.berichtId) {
+      if (!isUuid(invoer.berichtId)) return { ok: false, error: 'BLOG_BERICHT_NIET_GEVONDEN', status: 404 };
+      const params: unknown[] = [invoer.berichtId];
+      let extra = '';
+      if (invoer.siteId && isUuid(invoer.siteId)) {
+        params.push(invoer.siteId);
+        extra += ` AND b.site_id = $${params.length}`;
+      }
+      if (invoer.siteSlug?.trim()) {
+        params.push(normaliseerSlug(invoer.siteSlug));
+        extra += ` AND s.slug = $${params.length}`;
+      }
+      postRow = (await sys.query(
+        `SELECT b.* FROM app.sitebouwer_blog_berichten b
+         JOIN app.sitebouwer_sites s ON s.id = b.site_id
+         WHERE b.id = $1 AND b.status = 'gepubliceerd' AND s.status = 'gepubliceerd'${extra}
+         LIMIT 1`,
+        params,
+      )).rows[0];
+    } else if (invoer.berichtSlug?.trim() && invoer.siteSlug?.trim()) {
+      postRow = (await sys.query(
+        `SELECT b.* FROM app.sitebouwer_blog_berichten b
+         JOIN app.sitebouwer_sites s ON s.id = b.site_id
+         WHERE s.slug = $1 AND s.status = 'gepubliceerd' AND b.slug = $2 AND b.status = 'gepubliceerd'
+         LIMIT 1`,
+        [normaliseerSlug(invoer.siteSlug), invoer.berichtSlug.trim()],
+      )).rows[0];
+    } else {
+      return { ok: false, error: 'BLOG_BERICHT_NIET_GEVONDEN', status: 404 };
+    }
+
+    if (!postRow) return { ok: false, error: 'BLOG_BERICHT_NIET_GEVONDEN', status: 404 };
+    const bericht = mapBlogBerichtRow(postRow);
+    const ownerUserId = String(postRow.user_id);
+    const ruimte = String(postRow.ruimte);
+    const status: BlogReactieStatus = invoer.directGoedgekeurd ? 'goedgekeurd' : 'in_afwachting';
+
+    const ins = (await sys.query(
+      `INSERT INTO app.sitebouwer_blog_reacties (user_id, ruimte, site_id, bericht_id, auteur_naam, auteur_email, inhoud, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING *`,
+      [
+        ownerUserId,
+        ruimte,
+        bericht.siteId,
+        bericht.id,
+        val.genormaliseerd.auteurNaam,
+        val.genormaliseerd.auteurEmail,
+        val.genormaliseerd.inhoud,
+        status,
+      ],
+    )).rows[0];
+
+    return {
+      ok: true,
+      reactie: mapBlogReactieRow(ins, true),
+      bericht,
+      ownerUserId,
+      ruimte,
+    };
+  },
+
+  async modereerBlogReactie(lade, invoer) {
+    if (!isUuid(invoer.siteId) || !isUuid(invoer.reactieId)) return null;
+    return metLade(lade, async (q) => {
+      const row = (await q(
+        `UPDATE app.sitebouwer_blog_reacties SET status = $4
+         WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $5
+         RETURNING *`,
+        [invoer.reactieId, invoer.siteId, lade.userId, invoer.status, lade.ruimte],
+      )).rows[0];
+      return row ? mapBlogReactieRow(row, false) : null;
+    });
+  },
+
+  async verhoogBlogTeller(invoer) {
+    const sys = getPool('systeem');
+    const kolom = invoer.soort === 'like' ? 'likes' : 'weergaven';
+    let row: Record<string, unknown> | undefined;
+    if (invoer.berichtId && isUuid(invoer.berichtId)) {
+      row = (await sys.query(
+        `UPDATE app.sitebouwer_blog_berichten b
+         SET ${kolom} = b.${kolom} + 1
+         FROM app.sitebouwer_sites s
+         WHERE b.id = $1 AND b.site_id = s.id AND b.status = 'gepubliceerd' AND s.status = 'gepubliceerd'
+         RETURNING b.*`,
+        [invoer.berichtId],
+      )).rows[0];
+    } else if (invoer.siteSlug?.trim() && invoer.berichtSlug?.trim()) {
+      row = (await sys.query(
+        `UPDATE app.sitebouwer_blog_berichten b
+         SET ${kolom} = b.${kolom} + 1
+         FROM app.sitebouwer_sites s
+         WHERE s.slug = $1 AND b.site_id = s.id AND b.slug = $2 AND b.status = 'gepubliceerd' AND s.status = 'gepubliceerd'
+         RETURNING b.*`,
+        [normaliseerSlug(invoer.siteSlug), invoer.berichtSlug.trim()],
+      )).rows[0];
+    } else {
+      return { ok: false, error: 'BLOG_BERICHT_NIET_GEVONDEN', status: 404 };
+    }
+    if (!row) return { ok: false, error: 'BLOG_BERICHT_NIET_GEVONDEN', status: 404 };
+    const bericht = mapBlogBerichtRow(row);
+    return { ok: true, weergaven: bericht.weergaven, likes: bericht.likes, bericht };
+  },
+
+  async haalPubliekeBlogGegevens(invoer) {
+    const sys = getPool('systeem');
+    let siteRow: Record<string, unknown> | undefined;
+    if (invoer.siteId && isUuid(invoer.siteId)) {
+      siteRow = (await sys.query(
+        `SELECT id, titel FROM app.sitebouwer_sites WHERE id = $1 AND status = 'gepubliceerd' LIMIT 1`,
+        [invoer.siteId],
+      )).rows[0];
+    } else if (invoer.siteSlug?.trim()) {
+      siteRow = (await sys.query(
+        `SELECT id, titel FROM app.sitebouwer_sites WHERE slug = $1 AND status = 'gepubliceerd' LIMIT 1`,
+        [normaliseerSlug(invoer.siteSlug)],
+      )).rows[0];
+    }
+    if (!siteRow) return null;
+    const siteId = String(siteRow.id);
+    const siteTitel = String(siteRow.titel || '');
+    const [blogRes, reactieRes] = await Promise.all([
+      sys.query(
+        `SELECT * FROM app.sitebouwer_blog_berichten WHERE site_id = $1 AND status = 'gepubliceerd' ORDER BY gepubliceerd_op DESC NULLS LAST, aangemaakt_op DESC`,
+        [siteId],
+      ),
+      sys.query(
+        `SELECT * FROM app.sitebouwer_blog_reacties WHERE site_id = $1 AND status = 'goedgekeurd' ORDER BY aangemaakt_op ASC`,
+        [siteId],
+      ),
+    ]);
+    const { berichten } = filterBlogBerichten(blogRes.rows.map(mapBlogBerichtRow), {
+      alleenGepubliceerd: true,
+      categorie: invoer.categorie,
+      tag: invoer.tag,
+      zoek: invoer.zoek,
+    });
+    const reactiesPerBericht: Record<string, BlogReactie[]> = {};
+    for (const r of reactieRes.rows.map((row) => mapBlogReactieRow(row, true))) {
+      if (!reactiesPerBericht[r.berichtId]) reactiesPerBericht[r.berichtId] = [];
+      reactiesPerBericht[r.berichtId].push(r);
+    }
+    return { siteId, siteTitel, berichten, reactiesPerBericht };
   },
 };

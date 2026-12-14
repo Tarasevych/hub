@@ -1,13 +1,18 @@
-// SITEBOUWER-002 (Етап 2) — панель керування CMS-колекціями, 8 вертикалями Wix, записами (чернетка/публікація), CSV/JSON та репітерами.
+// SITEBOUWER-002 / SITEBOUWER-008 — панель керування безлімітними CMS-колекціями (16 типів полів),
+// динамічними маршрутами, правами доступу, рушієм Блогу з модерацією коментарів, CSV/JSON та репітерами.
 import { useCallback, useEffect, useState } from 'react';
 import {
+  BookOpen,
   CheckCircle2,
   Database,
   Download,
   Eye,
   LayoutGrid,
+  MessageSquare,
   Plus,
   Rocket,
+  Rss,
+  ShieldCheck,
   Sparkles,
   Trash2,
   Upload,
@@ -15,17 +20,30 @@ import {
 } from 'lucide-react';
 import { api } from '../platform/client';
 import {
+  berekenLeestijdMinuten,
+  genereerBlogAtomXml,
+  genereerBlogRssXml,
+  renderBlogBerichtHtml,
+  renderBlogOverzichtHtml,
+  type BlogBericht,
+  type BlogBerichtStatus,
+  type BlogReactie,
+  type BlogReactieStatus,
+} from '../../shared/sitebouwer-blog-en-formulieren-v2';
+import {
   CMS_VELD_LABELS,
   CMS_VELD_SOORTEN,
   CMS_VERTICALEN,
   exporteerCmsCsv,
   exporteerCmsJson,
   normaliseerCmsSleutel,
+  normaliseerDynamischeRoute,
   normaliseerVeldSleutel,
   renderCmsRepeaterHtml,
   type CmsCollectie,
   type CmsItem,
   type CmsItemStatus,
+  type CmsRechten,
   type CmsRepeaterBinding,
   type CmsVeld,
   type CmsVeldSoort,
@@ -42,7 +60,7 @@ export interface BouwerCmsPaneelProps {
   onSluiten?: () => void;
 }
 
-type CmsTab = 'items' | 'schema' | 'verticalen' | 'repeater' | 'import';
+type CmsTab = 'items' | 'schema' | 'verticalen' | 'repeater' | 'import' | 'blog';
 
 export default function BouwerCmsPaneel({
   taal,
@@ -69,12 +87,36 @@ export default function BouwerCmsPaneel({
   const [nieuweColNaam, setNieuweColNaam] = useState('');
   const [nieuweColSleutel, setNieuweColSleutel] = useState('');
 
-  // Редагування схеми полів
+  // Редагування схеми полів, динамічного маршруту і прав доступу
   const [schemaVelden, setSchemaVelden] = useState<CmsVeld[]>([]);
+  const [schemaRoute, setSchemaRoute] = useState('');
+  const [schemaRechten, setSchemaRechten] = useState<CmsRechten>({
+    lezen: 'iedereen',
+    aanmaken: 'eigenaar',
+    bewerken: 'eigenaar',
+    verwijderen: 'eigenaar',
+  });
   const [nieuwVeldLabel, setNieuwVeldLabel] = useState('');
   const [nieuwVeldSoort, setNieuwVeldSoort] = useState<CmsVeldSoort>('tekst');
   const [nieuwVeldOpties, setNieuwVeldOpties] = useState('');
   const [nieuwVeldDoel, setNieuwVeldDoel] = useState('');
+
+  // Вбудований двигун Блогу (SB-VNEXT-49)
+  const [blogBerichten, setBlogBerichten] = useState<BlogBericht[]>([]);
+  const [blogReacties, setBlogReacties] = useState<BlogReactie[]>([]);
+  const [bewerkBlogId, setBewerkBlogId] = useState<string | null>(null);
+  const [bewerkBlogVersie, setBewerkBlogVersie] = useState<number>(1);
+  const [blogTitel, setBlogTitel] = useState('');
+  const [blogSlug, setBlogSlug] = useState('');
+  const [blogCategorie, setBlogCategorie] = useState('');
+  const [blogTags, setBlogTags] = useState('');
+  const [blogAuteur, setBlogAuteur] = useState('');
+  const [blogOmslag, setBlogOmslag] = useState('');
+  const [blogSamenvatting, setBlogSamenvatting] = useState('');
+  const [blogInhoud, setBlogInhoud] = useState('');
+  const [blogStatus, setBlogStatus] = useState<BlogBerichtStatus>('concept');
+  const [reactieStatusFilter, setReactieStatusFilter] = useState<BlogReactieStatus | 'alle'>('alle');
+  const [blogVoorbeeldOpen, setBlogVoorbeeldOpen] = useState(false);
 
   // Додавання/редагування запису
   const [bewerkItemId, setBewerkItemId] = useState<string | null>(null);
@@ -152,6 +194,18 @@ export default function BouwerCmsPaneel({
     }
   }, [post, actieveColId, statusFilter, zoekTekst]);
 
+  const laadBlog = useCallback(async () => {
+    try {
+      const res = await post<{ ok: boolean; berichten: BlogBericht[]; reacties: BlogReactie[] }>(
+        '/api/owner/sitebouwer/cms/blog/overzicht',
+      );
+      setBlogBerichten(res.berichten || []);
+      setBlogReacties(res.reacties || []);
+    } catch (err) {
+      setFout(err instanceof Error ? err.message : String(err));
+    }
+  }, [post]);
+
   useEffect(() => {
     void laadCollecties();
   }, [laadCollecties]);
@@ -161,8 +215,14 @@ export default function BouwerCmsPaneel({
   }, [laadItems]);
 
   useEffect(() => {
+    if (tab === 'blog') void laadBlog();
+  }, [tab, laadBlog]);
+
+  useEffect(() => {
     if (actieveCollectie) {
       setSchemaVelden(actieveCollectie.velden);
+      setSchemaRoute(actieveCollectie.dynamischeRoute || '');
+      setSchemaRechten(actieveCollectie.rechten);
       const v0 = actieveCollectie.velden[0]?.sleutel ?? '';
       const vSub = actieveCollectie.velden.find((f) => f.soort === 'rijk_tekst' || f.sleutel === 'samenvatting')?.sleutel ?? '';
       const vImg = actieveCollectie.velden.find((f) => f.soort === 'afbeelding')?.sleutel ?? '';
@@ -262,13 +322,82 @@ export default function BouwerCmsPaneel({
       const res = await post<{ ok: boolean; collectie: CmsCollectie }>('/api/owner/sitebouwer/cms/collecties/bewaren', {
         collectieId: actieveCollectie.id,
         verwachteVersie: actieveCollectie.versie,
+        dynamischeRoute: normaliseerDynamischeRoute(schemaRoute),
+        rechten: schemaRechten,
         velden: schemaVelden,
       });
       setCollecties((prev) => prev.map((c) => (c.id === res.collectie.id ? res.collectie : c)));
-      setMelding(uk ? 'Схему колекції збережено.' : 'Collectieschema opgeslagen.');
+      setMelding(uk ? 'Схему колекції, маршрут і права доступу збережено.' : 'Collectieschema, route en rechten opgeslagen.');
     } catch (err) {
       setFout(err instanceof Error ? err.message : String(err));
     }
+  };
+
+  const resetBlogForm = () => {
+    setBewerkBlogId(null);
+    setBewerkBlogVersie(1);
+    setBlogTitel('');
+    setBlogSlug('');
+    setBlogCategorie('');
+    setBlogTags('');
+    setBlogAuteur('');
+    setBlogOmslag('');
+    setBlogSamenvatting('');
+    setBlogInhoud('');
+    setBlogStatus('concept');
+  };
+
+  const bewaarBlogPost = async () => {
+    if (!blogTitel.trim()) {
+      setFout(uk ? 'Вкажіть заголовок статті.' : 'Geef een artikeltitel op.');
+      return;
+    }
+    setFout(null);
+    setMelding(null);
+    try {
+      await post<{ ok: boolean; bericht: BlogBericht }>('/api/owner/sitebouwer/cms/blog/bewaren', {
+        ...(bewerkBlogId ? { berichtId: bewerkBlogId, verwachteVersie: bewerkBlogVersie } : {}),
+        titel: blogTitel.trim(),
+        slug: blogSlug.trim() || undefined,
+        categorie: blogCategorie.trim(),
+        tags: blogTags.split(/[;,]/).map((s) => s.trim()).filter(Boolean),
+        auteurNaam: blogAuteur.trim(),
+        omslagMediaUrl: blogOmslag.trim(),
+        samenvatting: blogSamenvatting.trim(),
+        inhoudHtml: blogInhoud,
+        status: blogStatus,
+      });
+      resetBlogForm();
+      await laadBlog();
+      setMelding(uk ? 'Статтю блогу збережено.' : 'Blogartikel opgeslagen.');
+    } catch (err) {
+      setFout(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const modereerReactie = async (reactieId: string, status: BlogReactieStatus) => {
+    setFout(null);
+    try {
+      await post('/api/owner/sitebouwer/cms/blog/reacties/modereren', { reactieId, status });
+      await laadBlog();
+    } catch (err) {
+      setFout(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const downloadBlogFeed = (formaat: 'rss' | 'atom') => {
+    const inhoud = formaat === 'atom'
+      ? genereerBlogAtomXml({ siteTitel: 'Блог сайту', siteUrl: window.location.origin, taal, berichten: blogBerichten })
+      : genereerBlogRssXml({ siteTitel: 'Блог сайту', siteUrl: window.location.origin, taal, berichten: blogBerichten });
+    const blob = new Blob([inhoud], { type: 'application/xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `blog-${formaat}.xml`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
 
   const bewaarItemNu = async () => {
@@ -370,15 +499,25 @@ export default function BouwerCmsPaneel({
     ? `<!DOCTYPE html><html lang="${taal}"><head><meta charset="utf-8"><style>body{margin:12px;font-family:system-ui,sans-serif;color:#0f172a;background:#fff}.sb-cms-kaart{border:1px solid #e2e8f0;border-radius:10px;padding:12px;display:grid;gap:6px}.sb-cms-badge{font-size:12px;color:#475569;font-weight:600}.sb-cms-titel{margin:0;font-size:16px}.sb-cms-tabel{width:100%;border-collapse:collapse}.sb-cms-tabel th,.sb-cms-tabel td{border:1px solid #e2e8f0;padding:6px 8px;text-align:left;font-size:13px}</style></head><body>${renderCmsRepeaterHtml(huidigeBinding, actieveCollectie, repeaterItemsBron, { taal, thema })}</body></html>`
     : '';
 
+  const blogPreviewSrcDoc = (() => {
+    const geselecteerd = bewerkBlogId ? blogBerichten.find((b) => b.id === bewerkBlogId) : null;
+    const htmlInhoud = geselecteerd
+      ? renderBlogBerichtHtml(geselecteerd, blogReacties, { taal, thema, voorbeeldModus: true })
+      : renderBlogOverzichtHtml(blogBerichten, { taal, thema, voorbeeldModus: true });
+    return `<!DOCTYPE html><html lang="${taal}"><head><meta charset="utf-8"><style>body{margin:14px;font-family:system-ui,sans-serif;color:#0f172a;background:#fff}.sb-blog-rooster{display:grid;gap:14px}.sb-blog-kaart,.sb-blog-artikel{border:1px solid #e2e8f0;border-radius:10px;padding:14px;display:grid;gap:8px}.sb-blog-meta{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:#475569}.sb-blog-tags{display:flex;flex-wrap:wrap;gap:6px}.sb-blog-tag,.sb-blog-cat{padding:2px 8px;border-radius:999px;background:#f1f5f9;font-size:12px}.sb-blog-omslag,.sb-blog-artikel-omslag{max-width:100%;max-height:220px;object-fit:cover;border-radius:8px}</style></head><body>${htmlInhoud}</body></html>`;
+  })();
+
+  const gefilterdeReacties = blogReacties.filter((r) => reactieStatusFilter === 'alle' || r.status === reactieStatusFilter);
+
   return (
     <section className='sb-beheer'>
       <header className='sb-beheer-kop'>
         <div>
-          <h2><Database size={20} /> {uk ? 'CMS-колекції та динамічні дані' : 'CMS-collecties & dynamische data'}</h2>
+          <h2><Database size={20} /> {uk ? 'Безлімітна CMS, динаміка та Блог' : 'Onbeperkt CMS, dynamiek & Blog'}</h2>
           <p>
             {uk
-              ? 'Встановіть готові бізнес-вертикалі у 1 клік, редагуйте схеми з 11 типів полів, керуйте чернетками й підключайте репітери.'
-              : 'Installeer kant-en-klare verticale presets met 1 klik, bewerk 11 veldtypes, beheer concepten/publicaties en verbind repeaters.'}
+              ? 'Створюйте необмежені колекції (16 типів полів), налаштовуйте динамічні сторінки, права доступу та повноцінний Блог із модерацією коментарів.'
+              : 'Maak onbeperkte collecties (16 veldtypes), configureer dynamische routes, toegangsrechten en het volledige Blog-systeem met reacties.'}
           </p>
         </div>
         <div className='sb-boven-rechts'>
@@ -430,18 +569,21 @@ export default function BouwerCmsPaneel({
         <button type='button' className={`sb-actie-btn ${tab === 'verticalen' ? 'is-actief' : ''}`} onClick={() => setTab('verticalen')}>
           <Sparkles size={14} /> {uk ? '8 вертикалей Wix' : '8 Wix-presets'}
         </button>
+        <button type='button' className={`sb-actie-btn ${tab === 'blog' ? 'is-actief' : ''}`} onClick={() => setTab('blog')}>
+          <BookOpen size={14} /> {uk ? 'Блог і коментарі' : 'Blog & reacties'}
+        </button>
       </div>
 
-      {actieveCollectie && (
+      {actieveCollectie && tab !== 'blog' && (
         <div className='sb-insp-tabs'>
           <button type='button' className={tab === 'items' ? 'is-actief' : ''} onClick={() => setTab('items')}>{uk ? 'Записи' : 'Items'}</button>
-          <button type='button' className={tab === 'schema' ? 'is-actief' : ''} onClick={() => setTab('schema')}>{uk ? 'Схема полів' : 'Schema'}</button>
-          <button type='button' className={tab === 'repeater' ? 'is-actief' : ''} onClick={() => setTab('repeater')}><LayoutGrid size={14} /> Repeater</button>
+          <button type='button' className={tab === 'schema' ? 'is-actief' : ''} onClick={() => setTab('schema')}>{uk ? 'Схема полів (16)' : 'Schema (16)'}</button>
+          <button type='button' className={tab === 'repeater' ? 'is-actief' : ''} onClick={() => setTab('repeater')}><LayoutGrid size={14} /> {uk ? 'Повторювач' : 'Repeater'}</button>
           <button type='button' className={tab === 'import' ? 'is-actief' : ''} onClick={() => setTab('import')}><Upload size={14} /> CSV / JSON</button>
         </div>
       )}
 
-      {(tab === 'verticalen' || (!actieveCollectie && !laden)) && (
+      {(tab === 'verticalen' || (!actieveCollectie && !laden && tab !== 'blog')) && (
         <div className='sb-nieuw-kaart'>
           <h3><Sparkles size={16} /> {uk ? 'Встановлення готових вертикалей у 1 клік' : 'Kant-en-klare Wix-presets in 1 klik'}</h3>
           <div className='sb-sjabloon-rooster'>
@@ -526,15 +668,43 @@ export default function BouwerCmsPaneel({
                         value={String(val ?? '')}
                         onChange={(e) => setItemWaarden((p) => ({ ...p, [v.sleutel]: e.target.value }))}
                       />
+                    ) : v.soort === 'galerij' ? (
+                      <textarea
+                        rows={2}
+                        placeholder={uk ? 'Адреси зображень через крапку з комою (;)' : 'Afbeeldingsadressen gescheiden door ;'}
+                        value={Array.isArray(val) ? val.join('; ') : String(val ?? '')}
+                        onChange={(e) => setItemWaarden((p) => ({ ...p, [v.sleutel]: e.target.value }))}
+                      />
+                    ) : v.soort === 'json' ? (
+                      <textarea
+                        rows={3}
+                        placeholder='{"sleutel": "waarde"}'
+                        value={typeof val === 'object' && val !== null ? JSON.stringify(val, null, 2) : String(val ?? '')}
+                        onChange={(e) => setItemWaarden((p) => ({ ...p, [v.sleutel]: e.target.value }))}
+                      />
                     ) : (
                       <input
-                        type={v.soort === 'getal' || v.soort === 'prijs' ? 'number' : v.soort === 'datum' ? 'date' : 'text'}
+                        type={
+                          v.soort === 'getal' || v.soort === 'prijs'
+                            ? 'number'
+                            : v.soort === 'datum'
+                              ? 'date'
+                              : v.soort === 'datum_tijd'
+                                ? 'datetime-local'
+                                : v.soort === 'email'
+                                  ? 'email'
+                                  : v.soort === 'url'
+                                    ? 'url'
+                                    : 'text'
+                        }
                         value={
                           Array.isArray(val)
                             ? val.join('; ')
                             : v.soort === 'datum' && typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val)
                               ? val.slice(0, 10)
-                              : String(val ?? '')
+                              : v.soort === 'datum_tijd' && typeof val === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(val)
+                                ? val.slice(0, 16)
+                                : String(val ?? '')
                         }
                         onChange={(e) => setItemWaarden((p) => ({ ...p, [v.sleutel]: e.target.value }))}
                       />
@@ -611,7 +781,50 @@ export default function BouwerCmsPaneel({
 
       {tab === 'schema' && actieveCollectie && (
         <div className='sb-nieuw-kaart'>
-          <h3>{uk ? 'Конструктор схеми полів (11 типів)' : 'Schemabouwer (11 veldtypes)'}</h3>
+          <h3>{uk ? 'Конструктор схеми полів (16 типів)' : 'Schemabouwer (16 veldtypes)'}</h3>
+          <div className='sb-insp-grid2'>
+            <label className='sb-veld'>
+              <span>{uk ? 'Шаблон динамічного маршруту' : 'Dynamische route'}</span>
+              <input
+                value={schemaRoute}
+                onChange={(e) => setSchemaRoute(e.target.value)}
+                placeholder={`/${actieveCollectie.sleutel}/{slug}`}
+              />
+            </label>
+            <label className='sb-veld'>
+              <span><ShieldCheck size={13} /> {uk ? 'Хто може читати' : 'Leestoegang'}</span>
+              <select
+                value={schemaRechten.lezen}
+                onChange={(e) => setSchemaRechten((r) => ({ ...r, lezen: e.target.value as CmsRechten['lezen'] }))}
+              >
+                <option value='iedereen'>{uk ? 'Усі відвідувачі' : 'Iedereen'}</option>
+                <option value='ingelogd'>{uk ? 'Увійшли користувачі' : 'Ingelogde gebruikers'}</option>
+                <option value='eigenaar'>{uk ? 'Лише власник' : 'Alleen eigenaar'}</option>
+              </select>
+            </label>
+            <label className='sb-veld'>
+              <span>{uk ? 'Хто може створювати записи' : 'Aanmaakrechten'}</span>
+              <select
+                value={schemaRechten.aanmaken}
+                onChange={(e) => setSchemaRechten((r) => ({ ...r, aanmaken: e.target.value as CmsRechten['aanmaken'] }))}
+              >
+                <option value='eigenaar'>{uk ? 'Лише власник' : 'Alleen eigenaar'}</option>
+                <option value='ingelogd'>{uk ? 'Увійшли користувачі' : 'Ingelogde gebruikers'}</option>
+                <option value='iedereen'>{uk ? 'Усі відвідувачі' : 'Iedereen'}</option>
+              </select>
+            </label>
+            <label className='sb-veld'>
+              <span>{uk ? 'Хто може редагувати' : 'Bewerkrechten'}</span>
+              <select
+                value={schemaRechten.bewerken}
+                onChange={(e) => setSchemaRechten((r) => ({ ...r, bewerken: e.target.value as CmsRechten['bewerken'] }))}
+              >
+                <option value='eigenaar'>{uk ? 'Лише власник' : 'Alleen eigenaar'}</option>
+                <option value='auteur'>{uk ? 'Власник і автор' : 'Eigenaar & auteur'}</option>
+                <option value='ingelogd'>{uk ? 'Увійшли користувачі' : 'Ingelogde gebruikers'}</option>
+              </select>
+            </label>
+          </div>
           <div className='sb-insp-veldengroep'>
             {schemaVelden.map((v, idx) => (
               <div key={v.id} className='sb-revisie-rij'>
@@ -719,6 +932,194 @@ export default function BouwerCmsPaneel({
               </button>
             </div>
           )}
+        </div>
+      )}
+
+      {tab === 'blog' && (
+        <div className='sb-nieuw-kaart'>
+          <div className='sb-beheer-kop'>
+            <h3><BookOpen size={16} /> {uk ? 'Блог сайту: статті, RSS/Atom і модерація коментарів' : 'Siteblog: berichten, RSS/Atom en reactiemoderatie'}</h3>
+            <div className='sb-boven-rechts'>
+              <button type='button' className='secondary' onClick={() => setBlogVoorbeeldOpen((v) => !v)}>
+                <Eye size={14} /> {uk ? 'Перегляд блогу' : 'Blogvoorbeeld'}
+              </button>
+              <button type='button' className='secondary' onClick={() => downloadBlogFeed('rss')}>
+                <Rss size={14} /> RSS 2.0
+              </button>
+              <button type='button' className='secondary' onClick={() => downloadBlogFeed('atom')}>
+                <Rss size={14} /> Atom
+              </button>
+            </div>
+          </div>
+
+          {blogVoorbeeldOpen && (
+            <iframe
+              sandbox=''
+              title='Blog Preview'
+              className='sb-zandbak-frame'
+              style={{ minHeight: 280, border: '1px solid var(--line)', borderRadius: 8 }}
+              srcDoc={blogPreviewSrcDoc}
+            />
+          )}
+
+          <div className='sb-insp-veldengroep'>
+            <h4>{bewerkBlogId ? (uk ? 'Редагувати статтю' : 'Artikel bewerken') : (uk ? 'Нова стаття блогу' : 'Nieuw blogartikel')}</h4>
+            <div className='sb-insp-grid2'>
+              <label className='sb-veld'>
+                <span>{uk ? 'Заголовок статті *' : 'Artikeltitel *'}</span>
+                <input value={blogTitel} onChange={(e) => setBlogTitel(e.target.value)} placeholder={uk ? 'Наприклад: Як вибрати палітру сайту' : 'Bijv. Een merkpalet kiezen'} />
+              </label>
+              <label className='sb-veld'>
+                <span>{uk ? 'Коротке посилання (адреса)' : 'Kort adres (slug)'}</span>
+                <input value={blogSlug} onChange={(e) => setBlogSlug(e.target.value)} placeholder='yak-vybraty-palitru' />
+              </label>
+              <label className='sb-veld'>
+                <span>{uk ? 'Рубрика' : 'Categorie'}</span>
+                <input value={blogCategorie} onChange={(e) => setBlogCategorie(e.target.value)} placeholder={uk ? 'Поради' : 'Tips'} />
+              </label>
+              <label className='sb-veld'>
+                <span>{uk ? 'Мітки (через кому)' : 'Labels (komma-gescheiden)'}</span>
+                <input value={blogTags} onChange={(e) => setBlogTags(e.target.value)} placeholder='дизайн, бренд, поради' />
+              </label>
+              <label className='sb-veld'>
+                <span>{uk ? 'Автор' : 'Auteur'}</span>
+                <input value={blogAuteur} onChange={(e) => setBlogAuteur(e.target.value)} placeholder={uk ? 'Редакція' : 'Redactie'} />
+              </label>
+              <label className='sb-veld'>
+                <span>{uk ? 'Зображення обкладинки' : 'Omslagafbeelding'}</span>
+                <input value={blogOmslag} onChange={(e) => setBlogOmslag(e.target.value)} placeholder='https://...' />
+              </label>
+              <label className='sb-veld'>
+                <span>{uk ? 'Стан публікації' : 'Publicatiestatus'}</span>
+                <select value={blogStatus} onChange={(e) => setBlogStatus(e.target.value === 'gepubliceerd' ? 'gepubliceerd' : 'concept')}>
+                  <option value='concept'>{uk ? 'Чернетка' : 'Concept'}</option>
+                  <option value='gepubliceerd'>{uk ? 'Опубліковано' : 'Gepubliceerd'}</option>
+                </select>
+              </label>
+              <div className='sb-veld'>
+                <span>{uk ? 'Розрахунковий час читання' : 'Geschatte leestijd'}</span>
+                <strong>{berekenLeestijdMinuten(blogInhoud)} {uk ? 'хв' : 'min'}</strong>
+              </div>
+            </div>
+            <label className='sb-veld'>
+              <span>{uk ? 'Короткий опис' : 'Samenvatting'}</span>
+              <input value={blogSamenvatting} onChange={(e) => setBlogSamenvatting(e.target.value)} />
+            </label>
+            <label className='sb-veld'>
+              <span>{uk ? 'Текст статті (HTML безпечно очищується)' : 'Artikelinhoud (HTML wordt gesaneerd)'}</span>
+              <textarea rows={5} value={blogInhoud} onChange={(e) => setBlogInhoud(e.target.value)} />
+            </label>
+            <div className='sb-nieuw-acties'>
+              {bewerkBlogId && (
+                <button type='button' className='secondary' onClick={resetBlogForm}>
+                  {uk ? 'Скасувати' : 'Annuleren'}
+                </button>
+              )}
+              <button type='button' className='primary' onClick={() => void bewaarBlogPost()}>
+                <Plus size={14} /> {bewerkBlogId ? (uk ? 'Оновити статтю' : 'Artikel bijwerken') : (uk ? 'Зберегти статтю' : 'Artikel opslaan')}
+              </button>
+            </div>
+          </div>
+
+          <div className='sb-blog-lijst'>
+            <h4>{uk ? 'Статті блогу' : 'Blogartikelen'} ({blogBerichten.length})</h4>
+            <div className='sb-sites-rooster'>
+              {blogBerichten.map((b) => (
+                <article key={b.id} className='sb-site-kaart sb-blog-kaart'>
+                  <div className='sb-site-kaart-kop'>
+                    <div>
+                      <strong>{b.titel}</strong>
+                      <code>/bericht/{b.slug}</code>
+                    </div>
+                    <span className={`sb-status-pil is-${b.status}`}>
+                      {b.status === 'gepubliceerd' ? (uk ? 'Опубліковано' : 'Gepubliceerd') : (uk ? 'Чернетка' : 'Concept')}
+                    </span>
+                  </div>
+                  <small>
+                    {b.categorie ? `${b.categorie} · ` : ''}{b.leestijdMin} {uk ? 'хв' : 'min'} · {uk ? 'Перегляди' : 'Weergaven'}: {b.weergaven} · ♥ {b.likes}
+                  </small>
+                  <div className='sb-site-kaart-acties'>
+                    <button
+                      type='button'
+                      className='secondary'
+                      onClick={() => {
+                        setBewerkBlogId(b.id);
+                        setBewerkBlogVersie(b.versie);
+                        setBlogTitel(b.titel);
+                        setBlogSlug(b.slug);
+                        setBlogCategorie(b.categorie);
+                        setBlogTags(b.tags.join(', '));
+                        setBlogAuteur(b.auteurNaam);
+                        setBlogOmslag(b.omslagMediaUrl);
+                        setBlogSamenvatting(b.samenvatting);
+                        setBlogInhoud(b.inhoudHtml);
+                        setBlogStatus(b.status);
+                      }}
+                    >
+                      {uk ? 'Змінити' : 'Bewerken'}
+                    </button>
+                    <button
+                      type='button'
+                      className='secondary'
+                      onClick={async () => {
+                        setFout(null);
+                        try {
+                          await post('/api/owner/sitebouwer/cms/blog/verwijderen', { berichtId: b.id });
+                          await laadBlog();
+                        } catch (err) {
+                          setFout(err instanceof Error ? err.message : String(err));
+                        }
+                      }}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+
+          <div className='sb-blog-reacties'>
+            <div className='sb-beheer-kop'>
+              <h4><MessageSquare size={15} /> {uk ? 'Модерація коментарів' : 'Reactiemoderatie'} ({gefilterdeReacties.length})</h4>
+              <select
+                className='sb-actie-select'
+                value={reactieStatusFilter}
+                onChange={(e) => setReactieStatusFilter(e.target.value as BlogReactieStatus | 'alle')}
+              >
+                <option value='alle'>{uk ? 'Усі' : 'Alle'}</option>
+                <option value='in_afwachting'>{uk ? 'Очікують схвалення' : 'In afwachting'}</option>
+                <option value='goedgekeurd'>{uk ? 'Схвалені' : 'Goedgekeurd'}</option>
+                <option value='spam'>{uk ? 'Спам' : 'Spam'}</option>
+              </select>
+            </div>
+            {gefilterdeReacties.length === 0 ? (
+              <p>{uk ? 'Коментарів для цього фільтра поки немає.' : 'Nog geen reacties voor dit filter.'}</p>
+            ) : (
+              <div className='sb-sites-rooster'>
+                {gefilterdeReacties.map((r) => (
+                  <article key={r.id} className='sb-site-kaart'>
+                    <div className='sb-site-kaart-kop'>
+                      <div>
+                        <strong>{r.auteurNaam}</strong>
+                        {r.auteurEmail && <code>{r.auteurEmail}</code>}
+                      </div>
+                      <span className='sb-status-pil'>{r.status}</span>
+                    </div>
+                    <p>{r.inhoud}</p>
+                    <div className='sb-site-kaart-acties'>
+                      <button type='button' className='primary' onClick={() => void modereerReactie(r.id, 'goedgekeurd')}>
+                        <CheckCircle2 size={14} /> {uk ? 'Схвалити' : 'Goedkeuren'}
+                      </button>
+                      <button type='button' className='secondary' onClick={() => void modereerReactie(r.id, 'spam')}>
+                        {uk ? 'Спам' : 'Spam'}
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 

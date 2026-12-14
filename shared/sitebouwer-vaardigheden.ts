@@ -14,7 +14,7 @@ export interface SiteBouwerAiHulpmiddel {
   methodName: string;
   displayName: { uk: string; nl: string };
   description: string;
-  categorie: 'site' | 'inhoud' | 'audit' | 'publicatie' | 'domein' | 'werkblad';
+  categorie: 'site' | 'inhoud' | 'audit' | 'publicatie' | 'domein' | 'werkblad' | 'media' | 'blog' | 'automatisering' | 'webmcp';
   endpoint: string;
   activated: boolean;
   veiligheidsKlasse: 'lezen' | 'schrijven' | 'publiceren';
@@ -357,19 +357,171 @@ export const SITEBOUWER_AI_HULPMIDDELEN: readonly SiteBouwerAiHulpmiddel[] = [
       },
     },
   },
+  {
+    methodName: 'manage-blog-posts',
+    displayName: { uk: 'Керувати блогом і коментарями', nl: 'Blog en reacties beheren' },
+    description:
+      'Creates, updates, publishes, lists, or moderates SiteBouwer blog posts (/blog, /bericht/:slug, /rss.xml) and reader comments. ' +
+      'Use this tool when writing articles, setting categories/tags, or approving comments. Requires siteId and actie.',
+    categorie: 'blog',
+    endpoint: '/api/owner/sitebouwer/blog/lijst',
+    activated: true,
+    veiligheidsKlasse: 'schrijven',
+    requestSchema: {
+      type: 'object',
+      properties: {
+        siteId: { type: 'string' },
+        actie: { type: 'string', enum: ['lijst', 'opslaan', 'publiceren', 'verwijderen', 'reacties'] },
+        slug: { type: 'string' },
+        titel: { type: 'string' },
+        samenvatting: { type: 'string' },
+        inhoudHtml: { type: 'string' },
+        categorie: { type: 'string' },
+        tags: { type: 'array', items: { type: 'string' } },
+      },
+      required: ['siteId', 'actie'],
+      additionalProperties: false,
+    },
+    responseSchema: {
+      type: 'object',
+      properties: {
+        ok: { type: 'boolean' },
+        berichten: { type: 'array', items: { type: 'object' } },
+      },
+    },
+  },
+  {
+    methodName: 'manage-media-fotostudio',
+    displayName: { uk: 'Медіатека, папки та Фотостудія', nl: 'Mediabibliotheek, mappen en Fotostudio' },
+    description:
+      'Organizes site media into folders, manages tags and focal points, saves non-destructive Photo Studio edits (crop ratio, rotation, flip, brightness/contrast/saturation/warmth, filters), moves items to/from trash, and builds local Image-Proxy URLs (/api/vitrine/media/:id/v1/fill/...).',
+    categorie: 'media',
+    endpoint: '/api/owner/sitebouwer/media/bijwerken',
+    activated: true,
+    veiligheidsKlasse: 'schrijven',
+    requestSchema: {
+      type: 'object',
+      properties: {
+        siteId: { type: 'string' },
+        mediaId: { type: 'string' },
+        actie: { type: 'string', enum: ['lijst', 'bijwerken', 'prullenbak', 'herstellen', 'legen'] },
+        mapPad: { type: 'string' },
+        tags: { type: 'array', items: { type: 'string' } },
+        focalPoint: { type: 'object', properties: { x: { type: 'number' }, y: { type: 'number' } } },
+        bewerkingen: { type: 'object' },
+      },
+      required: ['siteId', 'actie'],
+      additionalProperties: false,
+    },
+    responseSchema: {
+      type: 'object',
+      properties: {
+        ok: { type: 'boolean' },
+        item: { type: 'object' },
+        proxyUrl: { type: 'string' },
+      },
+    },
+  },
+  {
+    methodName: 'manage-automations',
+    displayName: { uk: 'Автоматизації та сценарії подій', nl: 'Automatiseringen en workflows' },
+    description:
+      'Creates, toggles, and inspects event-driven automation workflows (triggers such as form submissions, bookings, or blog posts) and execution logs under owner FORCE RLS.',
+    categorie: 'automatisering',
+    endpoint: '/api/owner/sitebouwer/automatiseringen/lijst',
+    activated: true,
+    veiligheidsKlasse: 'schrijven',
+    requestSchema: {
+      type: 'object',
+      properties: {
+        siteId: { type: 'string' },
+        actie: { type: 'string', enum: ['lijst', 'opslaan', 'verwijderen', 'test-run'] },
+        naam: { type: 'string' },
+        triggerSoort: { type: 'string' },
+        actief: { type: 'boolean' },
+      },
+      required: ['siteId', 'actie'],
+      additionalProperties: false,
+    },
+    responseSchema: {
+      type: 'object',
+      properties: {
+        ok: { type: 'boolean' },
+        automatiseringen: { type: 'array', items: { type: 'object' } },
+      },
+    },
+  },
+  {
+    methodName: 'inspect-webmcp-geo',
+    displayName: { uk: 'Перевірити WebMCP, llms.txt, sitemap_index і миттєвий пошук', nl: 'WebMCP, llms.txt, sitemap_index en zoeken controleren' },
+    description:
+      'Computes the 0..100 SEO/GEO readiness score, generates llms.txt, sitemap_index.xml, open robots.txt, /.well-known/mcp.json (WebMCP), and queries instant public site search (/api/vitrine/zoek).',
+    categorie: 'webmcp',
+    endpoint: '/.well-known/mcp.json',
+    activated: true,
+    veiligheidsKlasse: 'lezen',
+    requestSchema: {
+      type: 'object',
+      properties: {
+        siteId: { type: 'string' },
+        paginaId: { type: 'string' },
+        zoekVraag: { type: 'string' },
+      },
+      required: ['siteId'],
+      additionalProperties: false,
+    },
+    responseSchema: {
+      type: 'object',
+      properties: {
+        ok: { type: 'boolean' },
+        scorePct: { type: 'number' },
+        webMcpManifest: { type: 'object' },
+      },
+    },
+  },
+  {
+    methodName: 'privacy-analytics-dsar',
+    displayName: { uk: 'Приватна аналітика та DSAR (експорт / видалення)', nl: 'Privacyvriendelijke statistiek en DSAR' },
+    description:
+      'Reads cookie-less and IP-free daily site visit statistics or performs GDPR DSAR contact export/erasure for a given email address scoped strictly to the owner site.',
+    categorie: 'audit',
+    endpoint: '/api/owner/sitebouwer/vitrine/privacy/dsar',
+    activated: true,
+    veiligheidsKlasse: 'schrijven',
+    requestSchema: {
+      type: 'object',
+      properties: {
+        siteId: { type: 'string' },
+        actie: { type: 'string', enum: ['statistiek', 'exporteren', 'wissen'] },
+        email: { type: 'string' },
+      },
+      required: ['siteId', 'actie'],
+      additionalProperties: false,
+    },
+    responseSchema: {
+      type: 'object',
+      properties: {
+        ok: { type: 'boolean' },
+        gevondenAantal: { type: 'number' },
+        verwijderdAantal: { type: 'number' },
+      },
+    },
+  },
 ];
 
 /**
  * Генерує відкритий самодостатній SKILL.md для сайту власника:
- * будь-який зовнішній ШІ-асистент може керувати сайтом через відкриті маршрути без прив’язки до Wix.
+ * будь-який зовнішній ШІ-асистент може керувати сайтом через відкриті маршрути без прив’язки до сторонніх хмар.
  */
 export function genereerSiteBouwerSkillMd(
   doc: SiteDocument,
   taal: BouwerTaal = doc.site.taal,
-  opties: { publiekeUrl?: string; domeinHosts?: readonly string[] } = {},
+  opties: { publiekeUrl?: string; domeinHosts?: readonly string[]; webMcpEndpoint?: string; llmsTxtUrl?: string } = {},
 ): string {
   const uk = taal === 'uk';
   const publiekeUrl = opties.publiekeUrl || `/s/${doc.site.slug}`;
+  const webMcpEndpoint = opties.webMcpEndpoint || `${publiekeUrl === '/' ? '' : publiekeUrl}/.well-known/mcp.json`;
+  const llmsTxtUrl = opties.llmsTxtUrl || `${publiekeUrl === '/' ? '' : publiekeUrl}/llms.txt`;
   const domeinen = opties.domeinHosts?.length ? opties.domeinHosts.join(', ') : (uk ? '(власний домен ще не прив’язано)' : '(nog geen eigen domein gekoppeld)');
 
   const paginasTabel = doc.paginas
@@ -418,6 +570,8 @@ export function genereerSiteBouwerSkillMd(
       `- **Вітрина:** \`${publiekeUrl}\``,
       `- **Власні домени:** ${domeinen}`,
       `- **Активна тема:** \`${doc.site.thema.merkId}\` (основний колір \`${doc.site.thema.primair}\`, тло \`${doc.site.thema.achtergrond}\`)`,
+      `- **GEO та ШІ-відкритість:** \`${llmsTxtUrl}\` · WebMCP \`${webMcpEndpoint}\` · \`/sitemap_index.xml\` · \`/robots.txt\` · \`/rss.xml\``,
+      `- **Медіа-проксі (0 €):** \`/api/vitrine/media/:id/v1/fill/w_:w,h_:h,al_:x_:y,q_:q/:naam\``,
       '',
       '## Сторінки сайту',
       '| ID сторінки | Шлях | Назва | Версія | Секцій |',
@@ -427,8 +581,9 @@ export function genereerSiteBouwerSkillMd(
       '## Правила безпеки та якості',
       '1. **Ізоляція даних:** усі серверні операції виконуються під контролем `(user_id, ruimte)` і FORCE RLS; публічна вітрина (`VITRINE_CSP`) не містить жодних реп’яшків порталу.',
       '2. **Оптимістичне блокування:** перед збереженням передавайте актуальну `verwachteVersie` (конфлікт повертає `409 SITEBOUWER_VEROUDERD`).',
-      '3. **Незалежність від платформи:** сайт у будь-який момент компілюється у статичні HTML/CSS/XML/JSON та автономний ZIP-архів (`project.sitebouwer.json`).',
-      '4. **Перенаправлення та SEO:** завжди перевіряйте 301/302-правила на петлі й ланцюжки, а також запускайте `run-wcag-seo-audit` перед публікацією.',
+      '3. **Незалежність від платформи:** сайт у будь-який момент компілюється у статичні HTML/CSS/XML/JSON (`0 KB editor runtime`) та автономний ZIP-архів (`project.sitebouwer.json`).',
+      '4. **Перенаправлення, SEO/GEO та приватність:** перевіряйте точні та префіксні (`/*`) 301/302-правила на петлі, запускайте `run-wcag-seo-audit` і `inspect-webmcp-geo`, дотримуйтесь аналітики без cookie й без сирих IP та DSAR.',
+      '5. **Блог, Фотостудія та Автоматизації:** керуйте публікаціями блогу (`manage-blog-posts`), папками/фокусом/рецептами Фотостудії (`manage-media-fotostudio`) і сценаріями подій (`manage-automations`).',
       '',
       '## Каталог відкритих інструментів',
       '| Метод | Призначення | Маршрут | Клас |',
@@ -461,6 +616,8 @@ export function genereerSiteBouwerSkillMd(
     `- **Etalage:** \`${publiekeUrl}\``,
     `- **Eigen domeinen:** ${domeinen}`,
     `- **Actief thema:** \`${doc.site.thema.merkId}\` (primair \`${doc.site.thema.primair}\`, achtergrond \`${doc.site.thema.achtergrond}\`)`,
+    `- **GEO & AI-toegankelijkheid:** \`${llmsTxtUrl}\` · WebMCP \`${webMcpEndpoint}\` · \`/sitemap_index.xml\` · \`/robots.txt\` · \`/rss.xml\``,
+    `- **Image-Proxy (€ 0):** \`/api/vitrine/media/:id/v1/fill/w_:w,h_:h,al_:x_:y,q_:q/:naam\``,
     '',
     '## Pagina’s',
     '| Pagina-ID | Pad | Titel | Versie | Secties |',
@@ -470,8 +627,9 @@ export function genereerSiteBouwerSkillMd(
     '## Veiligheids- en kwaliteitsregels',
     '1. **Gegevensscheiding:** alle serveraanroepen lopen onder `(user_id, ruimte)` en FORCE RLS; de publieke etalage (`VITRINE_CSP`) bevat geen portaalcookies.',
     '2. **Optimistische vergrendeling:** geef altijd de huidige `verwachteVersie` mee (`409 SITEBOUWER_VEROUDERD` bij conflict).',
-    '3. **Geen lock-in:** de site compileert op elk moment naar statische HTML/CSS/XML/JSON en een zelfstandig ZIP-pakket (`project.sitebouwer.json`).',
-    '4. **Omleidingen en SEO:** voorkom lussen/ketens in 301/302-regels en draai `run-wcag-seo-audit` vóór publicatie.',
+    '3. **Geen lock-in:** de site compileert op elk moment naar statische HTML/CSS/XML/JSON (`0 KB editor runtime`) en een zelfstandig ZIP-pakket (`project.sitebouwer.json`).',
+    '4. **Omleidingen, SEO/GEO en privacy:** voorkom lussen/ketens in 301/302- en prefixregels (`/*`), draai `run-wcag-seo-audit` en `inspect-webmcp-geo`, en gebruik cookieloze/IP-vrije statistiek met DSAR.',
+    '5. **Blog, Fotostudio en Automatiseringen:** beheer blogartikelen (`manage-blog-posts`), mediamappen/focuspunt/Fotostudio (`manage-media-fotostudio`) en workflows (`manage-automations`).',
     '',
     '## Overzicht van open hulpmiddelen',
     '| Methode | Doel | Route | Klasse |',

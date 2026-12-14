@@ -1,18 +1,34 @@
-// SITEBOUWER-004 (Етап 4) — медіатека конструктора: перевірка magic-bytes (PNG/JPEG/GIF/WebP/AVIF),
-// квоти на сайт (50 файлів / 25 МБ), ізоляція за (user_id, ruimte), сховище в пам’яті/PostgreSQL і захищені маршрути.
+// SITEBOUWER-004 / SITEBOUWER-008 — медіатека конструктора: перевірка magic-bytes (PNG/JPEG/GIF/WebP/AVIF),
+// папки, кошик (soft-delete), теги, точка фокусу, рецепти Фотостудії, конфігуровані квоти без штучного ліміту 50 файлів,
+// ізоляція за (user_id, ruimte) і локальний Image-Proxy (0 €) з ETag, Cache-Control, LQIP і пам’яттєвим/дисковим кешем.
 // Без прямого імпорту `vlaggen` — `vlagAan` передається через `deps`.
 import { createHash, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { alsGebruiker } from './ai-toestemmingen';
 import { gegevensRuimteVeilig } from './ruimte-scheiding';
 import { SiteBouwerFout } from './sitebouwer-opslag';
 import { error, json } from '../server/platform';
 import { auditToevoegen } from '../server/platform/audit';
 import { rateLimit } from '../server/platform/beveiliging';
+import { getPool } from '../server/platform/pg';
 import type { Lade } from '../shared/ruimte-scheiding';
+import {
+  STANDAARD_FOCAL_POINT,
+  STANDAARD_FOTO_BEWERKING,
+  bouwVitrineMediaProxyUrl,
+  normaliseerFocalPoint,
+  normaliseerFotoBewerkingSpec,
+  normaliseerMapPad,
+  normaliseerMediaTags,
+  parseerVitrineMediaProxyPad,
+  type FocalPoint,
+  type FotoBewerkingSpec,
+} from '../shared/sitebouwer-fotostudio-en-geo';
 import { knipVeilig } from '../shared/tekst-veilig';
 
 export const MAX_MEDIA_BESTAND_BYTES = 2 * 1024 * 1024; // 2 МБ (відповідає CHECK у міграції 0373)
-export const MAX_MEDIA_PER_SITE_AANTAL = 50;
+export const MAX_MEDIA_PER_SITE_AANTAL = 500; // Безпечна межа без штучного SaaS-ліміту 50 файлів
 export const MAX_MEDIA_PER_SITE_BYTES = 25 * 1024 * 1024; // 25 МБ
 
 export type ToegestaneMediaMime =
@@ -38,6 +54,12 @@ export interface MediaBestandItem {
   dataUri: string;
   sha256: string;
   aangemaaktOp: string;
+  mapPad: string;
+  verwijderdOp: string | null;
+  tags: string[];
+  focalPoint: FocalPoint;
+  bewerkingen: FotoBewerkingSpec;
+  proxyUrl: string;
 }
 
 export interface MediaVoorraadKaart {
@@ -126,7 +148,6 @@ export function herkenAfbeeldingMagicBytes(bytes: Uint8Array): MagicBytesResulta
     return { ok: false, reden: 'BESTAND_TE_GROOT' };
   }
 
-  // Явно блокуємо текстові SVG/XML/HTML-підробки (початок буфера, щоб не хибно відхиляти JPEG/PNG із XMP-метаданими)
   const kopTekst = Buffer.from(bytes.subarray(0, Math.min(bytes.length, 256)))
     .toString('utf8')
     .replace(/^\uFEFF/, '')
@@ -142,7 +163,6 @@ export function herkenAfbeeldingMagicBytes(bytes: Uint8Array): MagicBytesResulta
     return { ok: false, reden: 'SVG_OF_HTML_NIET_TOEGESTAAN' };
   }
 
-  // Блокуємо виконувані файли MZ (PE/EXE) та ELF, а також ZIP/PDF
   if (bytes[0] === 0x4d && bytes[1] === 0x5a) {
     return { ok: false, reden: 'UITVOERBAAR_BESTAND_NIET_TOEGESTAAN' };
   }
@@ -153,7 +173,6 @@ export function herkenAfbeeldingMagicBytes(bytes: Uint8Array): MagicBytesResulta
     return { ok: false, reden: 'ZIP_NIET_TOEGESTAAN' };
   }
 
-  // PNG: 89 50 4E 47 0D 0A 1A 0A
   if (
     bytes[0] === 0x89
     && bytes[1] === 0x50
@@ -167,23 +186,19 @@ export function herkenAfbeeldingMagicBytes(bytes: Uint8Array): MagicBytesResulta
     return { ok: true, mime: 'image/png', extensie: 'png' };
   }
 
-  // JPEG: FF D8 FF
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
     return { ok: true, mime: 'image/jpeg', extensie: 'jpg' };
   }
 
-  // GIF87a / GIF89a
   const gifHdr = ascii(bytes, 0, 6);
   if (gifHdr === 'GIF87a' || gifHdr === 'GIF89a') {
     return { ok: true, mime: 'image/gif', extensie: 'gif' };
   }
 
-  // WebP: RIFF....WEBP
   if (ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 4) === 'WEBP') {
     return { ok: true, mime: 'image/webp', extensie: 'webp' };
   }
 
-  // AVIF: ISO BMFF ....ftypavif / ....ftypavis / ....ftypmif1...avif
   if (ascii(bytes, 4, 4) === 'ftyp') {
     const major = ascii(bytes, 8, 4);
     if (major === 'avif' || major === 'avis') {
@@ -230,15 +245,42 @@ const schoneBestandsnaam = (naam: string, extensie: string): string => {
   return basis || `afbeelding.${extensie}`;
 };
 
+const verrijkProxyUrl = (item: Omit<MediaBestandItem, 'proxyUrl'>): MediaBestandItem => ({
+  ...item,
+  proxyUrl: bouwVitrineMediaProxyUrl(item.id, {
+    w: item.breedte ?? 800,
+    h: item.hoogte ?? 600,
+    focusX: item.focalPoint.x,
+    focusY: item.focalPoint.y,
+    naam: item.bestandsnaam,
+  }),
+});
+
+export interface MediaLijstFilter {
+  mapPad?: string;
+  prullenbak?: 'actief' | 'alleen' | 'alle';
+  tag?: string;
+  zoek?: string;
+}
+
+export interface MediaOpslagOpties {
+  limieten?: {
+    maxAantal?: number;
+    maxBytes?: number;
+  };
+}
+
 export interface MediaLijstResultaat {
   items: MediaBestandItem[];
   totaalBytes: number;
   maxBytes: number;
   maxAantal: number;
+  mappen?: string[];
+  prullenbakAantal?: number;
 }
 
 export interface SiteBouwerMediaOpslag {
-  lijstMedia(lade: Lade, siteId: string): Promise<MediaLijstResultaat>;
+  lijstMedia(lade: Lade, siteId: string, filter?: MediaLijstFilter): Promise<MediaLijstResultaat>;
   voegMediaToe(
     lade: Lade,
     invoer: {
@@ -248,30 +290,92 @@ export interface SiteBouwerMediaOpslag {
       breedte?: number | null;
       hoogte?: number | null;
       altTekst?: string;
+      mapPad?: string;
+      tags?: string[] | string;
+      focalPoint?: Partial<FocalPoint>;
+      bewerkingen?: Partial<FotoBewerkingSpec> | null;
     },
   ): Promise<MediaBestandItem>;
   verwijderMedia(lade: Lade, invoer: { siteId: string; mediaId: string }): Promise<boolean>;
   werkAltTekstBij(lade: Lade, invoer: { siteId: string; mediaId: string; altTekst: string }): Promise<MediaBestandItem | null>;
+  werkMediaMetadataBij(
+    lade: Lade,
+    invoer: {
+      siteId: string;
+      mediaId: string;
+      altTekst?: string;
+      mapPad?: string;
+      tags?: string[] | string;
+      focalPoint?: Partial<FocalPoint>;
+      bewerkingen?: Partial<FotoBewerkingSpec> | null;
+    },
+  ): Promise<MediaBestandItem | null>;
+  naarPrullenbak(lade: Lade, invoer: { siteId: string; mediaId: string }): Promise<MediaBestandItem | null>;
+  herstelUitPrullenbak(lade: Lade, invoer: { siteId: string; mediaId: string }): Promise<MediaBestandItem | null>;
+  leegPrullenbak(lade: Lade, siteId: string): Promise<number>;
+  haalPubliekeMediaOpId?(mediaId: string): Promise<{ item: MediaBestandItem; bytes: Uint8Array } | null>;
 }
 
-/** Сховище медіафайлів у пам’яті з ізоляцією (userId, ruimte) і жорсткими квотами — для модульних тестів. */
-export function geheugenSiteBouwerMediaOpslag(): SiteBouwerMediaOpslag {
-  const items: Array<MediaBestandItem & { eigenaarKey: string }> = [];
+const filterItems = (alle: MediaBestandItem[], filter?: MediaLijstFilter): MediaBestandItem[] => {
+  const modus = filter?.prullenbak ?? 'actief';
+  const mapFilter = filter?.mapPad ? normaliseerMapPad(filter.mapPad) : null;
+  const tagFilter = filter?.tag ? filter.tag.trim().toLowerCase() : '';
+  const zoekFilter = filter?.zoek ? filter.zoek.trim().toLowerCase() : '';
+
+  return alle.filter((it) => {
+    const inPrul = Boolean(it.verwijderdOp);
+    if (modus === 'actief' && inPrul) return false;
+    if (modus === 'alleen' && !inPrul) return false;
+    if (mapFilter && mapFilter !== '/' && it.mapPad !== mapFilter && !it.mapPad.startsWith(`${mapFilter}/`)) {
+      return false;
+    }
+    if (tagFilter && !it.tags.some((t) => t.toLowerCase() === tagFilter)) {
+      return false;
+    }
+    if (zoekFilter) {
+      const matchNaam = it.bestandsnaam.toLowerCase().includes(zoekFilter);
+      const matchAlt = it.altTekst.toLowerCase().includes(zoekFilter);
+      const matchTag = it.tags.some((t) => t.toLowerCase().includes(zoekFilter));
+      if (!matchNaam && !matchAlt && !matchTag) return false;
+    }
+    return true;
+  });
+};
+
+/** Сховище медіафайлів у пам’яті з ізоляцією (userId, ruimte), папками, кошиком, тегами й Фотостудією. */
+export function geheugenSiteBouwerMediaOpslag(opties: MediaOpslagOpties = {}): SiteBouwerMediaOpslag {
+  type OpgeslagenMedia = MediaBestandItem & { eigenaarKey: string };
+  const perSite = new Map<string, OpgeslagenMedia[]>();
+  const opId = new Map<string, OpgeslagenMedia>();
   const sleutel = (l: Lade) => `${l.userId}::${l.ruimte}`;
+  const siteSleutel = (l: Lade, siteId: string) => `${sleutel(l)}::${siteId}`;
+  const effMaxAantal = opties.limieten?.maxAantal ?? MAX_MEDIA_PER_SITE_AANTAL;
+  const effMaxBytes = opties.limieten?.maxBytes ?? MAX_MEDIA_PER_SITE_BYTES;
+
+  const stripEigenaar = ({ eigenaarKey: _e, ...rest }: OpgeslagenMedia): MediaBestandItem => ({
+    ...rest,
+    tags: [...rest.tags],
+    focalPoint: { ...rest.focalPoint },
+    bewerkingen: { ...rest.bewerkingen, cropRect: { ...rest.bewerkingen.cropRect } },
+  });
 
   return {
-    async lijstMedia(lade, siteId) {
-      const k = sleutel(lade);
-      const gefilterd = items
-        .filter((it) => it.eigenaarKey === k && it.siteId === siteId)
+    async lijstMedia(lade, siteId, filter) {
+      const lijst = perSite.get(siteSleutel(lade, siteId)) ?? [];
+      const alle = lijst
+        .slice()
         .sort((a, b) => b.aangemaaktOp.localeCompare(a.aangemaaktOp))
-        .map(({ eigenaarKey: _e, ...rest }) => ({ ...rest }));
-      const totaalBytes = gefilterd.reduce((acc, it) => acc + it.bytes, 0);
+        .map(stripEigenaar);
+      const totaalBytes = alle.reduce((acc, it) => acc + it.bytes, 0);
+      const prullenbakAantal = alle.filter((it) => Boolean(it.verwijderdOp)).length;
+      const mappen = [...new Set(['/', ...alle.filter((it) => !it.verwijderdOp).map((it) => it.mapPad)])].sort();
       return {
-        items: gefilterd,
+        items: filterItems(alle, filter),
         totaalBytes,
-        maxBytes: MAX_MEDIA_PER_SITE_BYTES,
-        maxAantal: MAX_MEDIA_PER_SITE_AANTAL,
+        maxBytes: effMaxBytes,
+        maxAantal: Number.isFinite(effMaxAantal) ? effMaxAantal : 100_000,
+        mappen,
+        prullenbakAantal,
       };
     },
 
@@ -280,52 +384,132 @@ export function geheugenSiteBouwerMediaOpslag(): SiteBouwerMediaOpslag {
       const magic = herkenAfbeeldingMagicBytes(invoer.bytes);
       if (!magic.ok) throw new SiteBouwerFout(magic.reden, 400);
 
-      const k = sleutel(lade);
-      const huidige = items.filter((it) => it.eigenaarKey === k && it.siteId === invoer.siteId);
-      if (huidige.length >= MAX_MEDIA_PER_SITE_AANTAL) {
+      const sk = siteSleutel(lade, invoer.siteId);
+      let huidige = perSite.get(sk);
+      if (!huidige) {
+        huidige = [];
+        perSite.set(sk, huidige);
+      }
+
+      if (Number.isFinite(effMaxAantal) && huidige.length >= effMaxAantal) {
         throw new SiteBouwerFout('MEDIA_AANTAL_QUOTUM', 400);
       }
-      const huidigBytes = huidige.reduce((acc, it) => acc + it.bytes, 0);
-      if (huidigBytes + invoer.bytes.byteLength > MAX_MEDIA_PER_SITE_BYTES) {
+      let huidigBytes = 0;
+      for (let i = 0; i < huidige.length; i += 1) huidigBytes += huidige[i].bytes;
+      if (Number.isFinite(effMaxBytes) && huidigBytes + invoer.bytes.byteLength > effMaxBytes) {
         throw new SiteBouwerFout('MEDIA_QUOTUM_OVERSCHREDEN', 400);
       }
 
+      const id = randomUUID();
       const sha256 = createHash('sha256').update(invoer.bytes).digest('hex');
       const dataUri = `data:${magic.mime};base64,${Buffer.from(invoer.bytes).toString('base64')}`;
-      const nieuw: MediaBestandItem & { eigenaarKey: string } = {
-        eigenaarKey: k,
-        id: randomUUID(),
-        siteId: invoer.siteId,
-        bestandsnaam: schoneBestandsnaam(invoer.bestandsnaam, magic.extensie),
-        mimeType: magic.mime,
-        bytes: invoer.bytes.byteLength,
-        breedte: typeof invoer.breedte === 'number' && invoer.breedte > 0 ? Math.round(invoer.breedte) : null,
-        hoogte: typeof invoer.hoogte === 'number' && invoer.hoogte > 0 ? Math.round(invoer.hoogte) : null,
-        altTekst: knipVeilig(invoer.altTekst ?? '', 300),
-        dataUri,
-        sha256,
-        aangemaaktOp: new Date().toISOString(),
+      const bestandsnaam = schoneBestandsnaam(invoer.bestandsnaam, magic.extensie);
+      const breedte = typeof invoer.breedte === 'number' && invoer.breedte > 0 ? Math.round(invoer.breedte) : null;
+      const hoogte = typeof invoer.hoogte === 'number' && invoer.hoogte > 0 ? Math.round(invoer.hoogte) : null;
+      const focalPoint = normaliseerFocalPoint(invoer.focalPoint);
+      const bewerkingen = normaliseerFotoBewerkingSpec(invoer.bewerkingen);
+
+      const basis: OpgeslagenMedia = {
+        eigenaarKey: sleutel(lade),
+        ...verrijkProxyUrl({
+          id,
+          siteId: invoer.siteId,
+          bestandsnaam,
+          mimeType: magic.mime,
+          bytes: invoer.bytes.byteLength,
+          breedte,
+          hoogte,
+          altTekst: knipVeilig(invoer.altTekst ?? '', 300),
+          dataUri,
+          sha256,
+          aangemaaktOp: new Date().toISOString(),
+          mapPad: normaliseerMapPad(invoer.mapPad ?? '/'),
+          verwijderdOp: null,
+          tags: normaliseerMediaTags(invoer.tags),
+          focalPoint,
+          bewerkingen,
+        }),
       };
-      items.push(nieuw);
-      const { eigenaarKey: _e, ...pub } = nieuw;
-      return { ...pub };
+      huidige.push(basis);
+      opId.set(id, basis);
+      return stripEigenaar(basis);
     },
 
     async verwijderMedia(lade, invoer) {
-      const k = sleutel(lade);
-      const idx = items.findIndex((it) => it.eigenaarKey === k && it.siteId === invoer.siteId && it.id === invoer.mediaId);
+      const lijst = perSite.get(siteSleutel(lade, invoer.siteId));
+      if (!lijst) return false;
+      const idx = lijst.findIndex((it) => it.id === invoer.mediaId);
       if (idx < 0) return false;
-      items.splice(idx, 1);
+      lijst.splice(idx, 1);
+      opId.delete(invoer.mediaId);
       return true;
     },
 
     async werkAltTekstBij(lade, invoer) {
-      const k = sleutel(lade);
-      const gevonden = items.find((it) => it.eigenaarKey === k && it.siteId === invoer.siteId && it.id === invoer.mediaId);
+      return this.werkMediaMetadataBij(lade, {
+        siteId: invoer.siteId,
+        mediaId: invoer.mediaId,
+        altTekst: invoer.altTekst,
+      });
+    },
+
+    async werkMediaMetadataBij(lade, invoer) {
+      const lijst = perSite.get(siteSleutel(lade, invoer.siteId));
+      const gevonden = lijst?.find((it) => it.id === invoer.mediaId);
       if (!gevonden) return null;
-      gevonden.altTekst = knipVeilig(invoer.altTekst, 300);
-      const { eigenaarKey: _e, ...pub } = gevonden;
-      return { ...pub };
+      if (invoer.altTekst !== undefined) gevonden.altTekst = knipVeilig(invoer.altTekst, 300);
+      if (invoer.mapPad !== undefined) gevonden.mapPad = normaliseerMapPad(invoer.mapPad);
+      if (invoer.tags !== undefined) gevonden.tags = normaliseerMediaTags(invoer.tags);
+      if (invoer.focalPoint !== undefined) {
+        gevonden.focalPoint = normaliseerFocalPoint(invoer.focalPoint);
+        gevonden.proxyUrl = bouwVitrineMediaProxyUrl(gevonden.id, {
+          w: gevonden.breedte ?? 800,
+          h: gevonden.hoogte ?? 600,
+          focusX: gevonden.focalPoint.x,
+          focusY: gevonden.focalPoint.y,
+          naam: gevonden.bestandsnaam,
+        });
+      }
+      if (invoer.bewerkingen !== undefined) {
+        gevonden.bewerkingen = normaliseerFotoBewerkingSpec(invoer.bewerkingen);
+      }
+      return stripEigenaar(gevonden);
+    },
+
+    async naarPrullenbak(lade, invoer) {
+      const lijst = perSite.get(siteSleutel(lade, invoer.siteId));
+      const gevonden = lijst?.find((it) => it.id === invoer.mediaId);
+      if (!gevonden) return null;
+      if (!gevonden.verwijderdOp) {
+        gevonden.verwijderdOp = new Date().toISOString();
+      }
+      return stripEigenaar(gevonden);
+    },
+
+    async herstelUitPrullenbak(lade, invoer) {
+      const lijst = perSite.get(siteSleutel(lade, invoer.siteId));
+      const gevonden = lijst?.find((it) => it.id === invoer.mediaId);
+      if (!gevonden) return null;
+      gevonden.verwijderdOp = null;
+      return stripEigenaar(gevonden);
+    },
+
+    async leegPrullenbak(lade, siteId) {
+      const sk = siteSleutel(lade, siteId);
+      const lijst = perSite.get(sk);
+      if (!lijst) return 0;
+      const teWissen = lijst.filter((it) => Boolean(it.verwijderdOp));
+      for (const it of teWissen) opId.delete(it.id);
+      perSite.set(sk, lijst.filter((it) => !it.verwijderdOp));
+      return teWissen.length;
+    },
+
+    async haalPubliekeMediaOpId(mediaId) {
+      const gevonden = opId.get(mediaId);
+      if (!gevonden || gevonden.verwijderdOp) return null;
+      const bytes = decodeBase64NaarBytes(gevonden.dataUri);
+      if (!bytes) return null;
+      return { item: stripEigenaar(gevonden), bytes };
     },
   };
 }
@@ -338,130 +522,447 @@ const metLade = <T>(lade: Lade, fn: (q: Q) => Promise<T>): Promise<T> =>
     return fn(q);
   });
 
-const mapMediaRij = (r: Record<string, unknown>): MediaBestandItem => ({
-  id: String(r.id),
-  siteId: String(r.site_id),
-  bestandsnaam: String(r.bestandsnaam),
-  mimeType: String(r.mime_type) as ToegestaneMediaMime,
-  bytes: Number(r.bytes || 0),
-  breedte: r.breedte !== null && r.breedte !== undefined ? Number(r.breedte) : null,
-  hoogte: r.hoogte !== null && r.hoogte !== undefined ? Number(r.hoogte) : null,
-  altTekst: String(r.alt_tekst || ''),
-  dataUri: String(r.data_uri || ''),
-  sha256: String(r.sha256 || ''),
-  aangemaaktOp: new Date(String(r.aangemaakt_op)).toISOString(),
-});
+const parseJsonSafe = <T>(raw: unknown, fallback: T): T => {
+  if (raw === null || raw === undefined) return fallback;
+  if (typeof raw === 'object') return raw as T;
+  if (typeof raw === 'string') {
+    try { return JSON.parse(raw) as T; } catch { return fallback; }
+  }
+  return fallback;
+};
+
+const mapMediaRij = (r: Record<string, unknown>): MediaBestandItem => {
+  const fp = normaliseerFocalPoint(parseJsonSafe<Partial<FocalPoint>>(r.focal_point_json, STANDAARD_FOCAL_POINT));
+  const bewerkingen = normaliseerFotoBewerkingSpec(parseJsonSafe<Partial<FotoBewerkingSpec>>(r.bewerkingen_json, STANDAARD_FOTO_BEWERKING));
+  const tags = normaliseerMediaTags(parseJsonSafe<unknown[]>(r.tags_json, []));
+  return verrijkProxyUrl({
+    id: String(r.id),
+    siteId: String(r.site_id),
+    bestandsnaam: String(r.bestandsnaam),
+    mimeType: String(r.mime_type) as ToegestaneMediaMime,
+    bytes: Number(r.bytes || 0),
+    breedte: r.breedte !== null && r.breedte !== undefined ? Number(r.breedte) : null,
+    hoogte: r.hoogte !== null && r.hoogte !== undefined ? Number(r.hoogte) : null,
+    altTekst: String(r.alt_tekst || ''),
+    dataUri: String(r.data_uri || ''),
+    sha256: String(r.sha256 || ''),
+    aangemaaktOp: new Date(String(r.aangemaakt_op)).toISOString(),
+    mapPad: normaliseerMapPad(r.map_pad ?? '/'),
+    verwijderdOp: r.verwijderd_op ? new Date(String(r.verwijderd_op)).toISOString() : null,
+    tags,
+    focalPoint: fp,
+    bewerkingen,
+  });
+};
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MEDIA_COLS = `id, site_id, bestandsnaam, mime_type, bytes, breedte, hoogte, alt_tekst, data_uri, sha256, aangemaakt_op, map_pad, verwijderd_op, tags_json, focal_point_json, bewerkingen_json`;
 
-export const pgSiteBouwerMediaOpslag: SiteBouwerMediaOpslag = {
-  async lijstMedia(lade, siteId) {
-    if (!UUID_RE.test(siteId)) {
-      return { items: [], totaalBytes: 0, maxBytes: MAX_MEDIA_PER_SITE_BYTES, maxAantal: MAX_MEDIA_PER_SITE_AANTAL };
-    }
-    return metLade(lade, async (q) => {
-      const { rows } = await q(
-        `SELECT id, site_id, bestandsnaam, mime_type, bytes, breedte, hoogte, alt_tekst, data_uri, sha256, aangemaakt_op
+export function maakPgSiteBouwerMediaOpslag(opties: MediaOpslagOpties = {}): SiteBouwerMediaOpslag {
+  const effMaxAantal = opties.limieten?.maxAantal ?? Number.POSITIVE_INFINITY;
+  const effMaxBytes = opties.limieten?.maxBytes ?? MAX_MEDIA_PER_SITE_BYTES;
+
+  return {
+    async lijstMedia(lade, siteId, filter) {
+      if (!UUID_RE.test(siteId)) {
+        return {
+          items: [],
+          totaalBytes: 0,
+          maxBytes: effMaxBytes,
+          maxAantal: Number.isFinite(effMaxAantal) ? effMaxAantal : 100_000,
+          mappen: ['/'],
+          prullenbakAantal: 0,
+        };
+      }
+      return metLade(lade, async (q) => {
+        const { rows } = await q(
+          `SELECT ${MEDIA_COLS}
+           FROM app.sitebouwer_media
+           WHERE user_id = $1 AND ruimte = $2 AND site_id = $3
+           ORDER BY aangemaakt_op DESC
+           LIMIT 5000`,
+          [lade.userId, lade.ruimte, siteId],
+        );
+        const alle = rows.map(mapMediaRij);
+        const totaalBytes = alle.reduce((acc, it) => acc + it.bytes, 0);
+        const prullenbakAantal = alle.filter((it) => Boolean(it.verwijderdOp)).length;
+        const mappen = [...new Set(['/', ...alle.filter((it) => !it.verwijderdOp).map((it) => it.mapPad)])].sort();
+        return {
+          items: filterItems(alle, filter),
+          totaalBytes,
+          maxBytes: effMaxBytes,
+          maxAantal: Number.isFinite(effMaxAantal) ? effMaxAantal : 100_000,
+          mappen,
+          prullenbakAantal,
+        };
+      });
+    },
+
+    async voegMediaToe(lade, invoer) {
+      if (!invoer.siteId) throw new SiteBouwerFout('SITE_ID_ONTBREEKT', 400);
+      if (!UUID_RE.test(invoer.siteId)) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
+      const magic = herkenAfbeeldingMagicBytes(invoer.bytes);
+      if (!magic.ok) throw new SiteBouwerFout(magic.reden, 400);
+
+      const sha256 = createHash('sha256').update(invoer.bytes).digest('hex');
+      const dataUri = `data:${magic.mime};base64,${Buffer.from(invoer.bytes).toString('base64')}`;
+      const bestandsnaam = schoneBestandsnaam(invoer.bestandsnaam, magic.extensie);
+      const altTekst = knipVeilig(invoer.altTekst ?? '', 300);
+      const breedte = typeof invoer.breedte === 'number' && invoer.breedte > 0 ? Math.round(invoer.breedte) : null;
+      const hoogte = typeof invoer.hoogte === 'number' && invoer.hoogte > 0 ? Math.round(invoer.hoogte) : null;
+      const mapPad = normaliseerMapPad(invoer.mapPad ?? '/');
+      const tags = normaliseerMediaTags(invoer.tags);
+      const focalPoint = normaliseerFocalPoint(invoer.focalPoint);
+      const bewerkingen = normaliseerFotoBewerkingSpec(invoer.bewerkingen);
+
+      return metLade(lade, async (q) => {
+        const siteOk = (await q(
+          `SELECT 1 FROM app.sitebouwer_sites WHERE id = $1 AND user_id = $2 AND ruimte = $3 FOR UPDATE`,
+          [invoer.siteId, lade.userId, lade.ruimte],
+        )).rows[0];
+        if (!siteOk) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
+
+        const statRij = (await q(
+          `SELECT COUNT(*)::int AS cnt, COALESCE(SUM(bytes), 0)::bigint AS totaal
+           FROM app.sitebouwer_media WHERE user_id = $1 AND ruimte = $2 AND site_id = $3`,
+          [lade.userId, lade.ruimte, invoer.siteId],
+        )).rows[0];
+
+        if (Number.isFinite(effMaxAantal) && Number(statRij?.cnt || 0) >= effMaxAantal) {
+          throw new SiteBouwerFout('MEDIA_AANTAL_QUOTUM', 400);
+        }
+        if (Number.isFinite(effMaxBytes) && Number(statRij?.totaal || 0) + invoer.bytes.byteLength > effMaxBytes) {
+          throw new SiteBouwerFout('MEDIA_QUOTUM_OVERSCHREDEN', 400);
+        }
+
+        const ins = (await q(
+          `INSERT INTO app.sitebouwer_media
+             (user_id, ruimte, site_id, bestandsnaam, mime_type, bytes, breedte, hoogte, alt_tekst, data_uri, sha256, map_pad, tags_json, focal_point_json, bewerkingen_json)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14::jsonb, $15::jsonb)
+           RETURNING ${MEDIA_COLS}`,
+          [
+            lade.userId,
+            lade.ruimte,
+            invoer.siteId,
+            bestandsnaam,
+            magic.mime,
+            invoer.bytes.byteLength,
+            breedte,
+            hoogte,
+            altTekst,
+            dataUri,
+            sha256,
+            mapPad,
+            JSON.stringify(tags),
+            JSON.stringify(focalPoint),
+            JSON.stringify(bewerkingen),
+          ],
+        )).rows[0];
+        return mapMediaRij(ins);
+      });
+    },
+
+    async verwijderMedia(lade, invoer) {
+      if (!UUID_RE.test(invoer.siteId) || !UUID_RE.test(invoer.mediaId)) return false;
+      return metLade(lade, async (q) => {
+        const r = await q(
+          `DELETE FROM app.sitebouwer_media
+           WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4`,
+          [invoer.mediaId, invoer.siteId, lade.userId, lade.ruimte],
+        );
+        return (r.rowCount ?? 0) > 0;
+      });
+    },
+
+    async werkAltTekstBij(lade, invoer) {
+      return this.werkMediaMetadataBij(lade, {
+        siteId: invoer.siteId,
+        mediaId: invoer.mediaId,
+        altTekst: invoer.altTekst,
+      });
+    },
+
+    async werkMediaMetadataBij(lade, invoer) {
+      if (!UUID_RE.test(invoer.siteId) || !UUID_RE.test(invoer.mediaId)) return null;
+      return metLade(lade, async (q) => {
+        const cur = (await q(
+          `SELECT ${MEDIA_COLS}
+           FROM app.sitebouwer_media
+           WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4`,
+          [invoer.mediaId, invoer.siteId, lade.userId, lade.ruimte],
+        )).rows[0];
+        if (!cur) return null;
+        const huidig = mapMediaRij(cur);
+        const alt = invoer.altTekst !== undefined ? knipVeilig(invoer.altTekst, 300) : huidig.altTekst;
+        const mapPad = invoer.mapPad !== undefined ? normaliseerMapPad(invoer.mapPad) : huidig.mapPad;
+        const tags = invoer.tags !== undefined ? normaliseerMediaTags(invoer.tags) : huidig.tags;
+        const focal = invoer.focalPoint !== undefined ? normaliseerFocalPoint(invoer.focalPoint) : huidig.focalPoint;
+        const bew = invoer.bewerkingen !== undefined ? normaliseerFotoBewerkingSpec(invoer.bewerkingen) : huidig.bewerkingen;
+
+        const r = (await q(
+          `UPDATE app.sitebouwer_media
+           SET alt_tekst = $5,
+               map_pad = $6,
+               tags_json = $7::jsonb,
+               focal_point_json = $8::jsonb,
+               bewerkingen_json = $9::jsonb
+           WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4
+           RETURNING ${MEDIA_COLS}`,
+          [
+            invoer.mediaId,
+            invoer.siteId,
+            lade.userId,
+            lade.ruimte,
+            alt,
+            mapPad,
+            JSON.stringify(tags),
+            JSON.stringify(focal),
+            JSON.stringify(bew),
+          ],
+        )).rows[0];
+        return r ? mapMediaRij(r) : null;
+      });
+    },
+
+    async naarPrullenbak(lade, invoer) {
+      if (!UUID_RE.test(invoer.siteId) || !UUID_RE.test(invoer.mediaId)) return null;
+      return metLade(lade, async (q) => {
+        const r = (await q(
+          `UPDATE app.sitebouwer_media
+           SET verwijderd_op = COALESCE(verwijderd_op, now())
+           WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4
+           RETURNING ${MEDIA_COLS}`,
+          [invoer.mediaId, invoer.siteId, lade.userId, lade.ruimte],
+        )).rows[0];
+        return r ? mapMediaRij(r) : null;
+      });
+    },
+
+    async herstelUitPrullenbak(lade, invoer) {
+      if (!UUID_RE.test(invoer.siteId) || !UUID_RE.test(invoer.mediaId)) return null;
+      return metLade(lade, async (q) => {
+        const r = (await q(
+          `UPDATE app.sitebouwer_media
+           SET verwijderd_op = NULL
+           WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4
+           RETURNING ${MEDIA_COLS}`,
+          [invoer.mediaId, invoer.siteId, lade.userId, lade.ruimte],
+        )).rows[0];
+        return r ? mapMediaRij(r) : null;
+      });
+    },
+
+    async leegPrullenbak(lade, siteId) {
+      if (!UUID_RE.test(siteId)) return 0;
+      return metLade(lade, async (q) => {
+        const r = await q(
+          `DELETE FROM app.sitebouwer_media
+           WHERE site_id = $1 AND user_id = $2 AND ruimte = $3 AND verwijderd_op IS NOT NULL`,
+          [siteId, lade.userId, lade.ruimte],
+        );
+        return r.rowCount ?? 0;
+      });
+    },
+
+    async haalPubliekeMediaOpId(mediaId) {
+      if (!UUID_RE.test(mediaId)) return null;
+      const sys = getPool('systeem');
+      const row = (await sys.query(
+        `SELECT ${MEDIA_COLS}
          FROM app.sitebouwer_media
-         WHERE user_id = $1 AND ruimte = $2 AND site_id = $3
-         ORDER BY aangemaakt_op DESC
-         LIMIT 60`,
-        [lade.userId, lade.ruimte, siteId],
-      );
-      const items = rows.map(mapMediaRij);
-      const totaalBytes = items.reduce((acc, it) => acc + it.bytes, 0);
-      return {
-        items,
-        totaalBytes,
-        maxBytes: MAX_MEDIA_PER_SITE_BYTES,
-        maxAantal: MAX_MEDIA_PER_SITE_AANTAL,
-      };
-    });
+         WHERE id = $1::uuid AND verwijderd_op IS NULL
+         LIMIT 1`,
+        [mediaId],
+      )).rows[0];
+      if (!row) return null;
+      const item = mapMediaRij(row);
+      const bytes = decodeBase64NaarBytes(item.dataUri);
+      if (!bytes) return null;
+      return { item, bytes };
+    },
+  };
+}
+
+export const pgSiteBouwerMediaOpslag: SiteBouwerMediaOpslag = maakPgSiteBouwerMediaOpslag();
+
+// ---------------------------------------------------------------------------
+// Локальний Image-Proxy (0 €) з ETag, Cache-Control, LQIP і пам’яттєвим/дисковим кешем
+// ---------------------------------------------------------------------------
+
+export interface VitrineMediaProxyAntwoord {
+  status: number;
+  headers: Record<string, string>;
+  body: Buffer;
+}
+
+interface ProxyCacheEntry {
+  etag: string;
+  mimeType: string;
+  bytes: Buffer;
+  lqip: boolean;
+}
+
+const proxyGeheugenCache = new Map<string, ProxyCacheEntry>();
+const MAX_PROXY_CACHE_ITEMS = 128;
+
+function zetProxyGeheugenCache(sleutel: string, entry: ProxyCacheEntry): void {
+  if (proxyGeheugenCache.has(sleutel)) proxyGeheugenCache.delete(sleutel);
+  proxyGeheugenCache.set(sleutel, entry);
+  if (proxyGeheugenCache.size > MAX_PROXY_CACHE_ITEMS) {
+    const oudste = proxyGeheugenCache.keys().next().value;
+    if (oudste) proxyGeheugenCache.delete(oudste);
+  }
+}
+
+/** Обслуговує публічний маршрут `/api/vitrine/media/:id/v1/fill/:params/:naam` без зовнішніх платних сервісів. */
+export async function behandelVitrineMediaProxyVerzoek(
+  invoer: {
+    pad: string;
+    methode?: string;
+    ifNoneMatch?: string;
+    accept?: string;
+    lqip?: boolean;
   },
+  deps: {
+    mediaOpslag?: Pick<SiteBouwerMediaOpslag, 'haalPubliekeMediaOpId'>;
+    cacheDir?: string;
+  } = {},
+): Promise<VitrineMediaProxyAntwoord> {
+  const methode = String(invoer.methode || 'GET').toUpperCase();
+  const basisKoppen = {
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+  };
 
-  async voegMediaToe(lade, invoer) {
-    if (!invoer.siteId) throw new SiteBouwerFout('SITE_ID_ONTBREEKT', 400);
-    if (!UUID_RE.test(invoer.siteId)) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
-    const magic = herkenAfbeeldingMagicBytes(invoer.bytes);
-    if (!magic.ok) throw new SiteBouwerFout(magic.reden, 400);
+  if (methode !== 'GET' && methode !== 'HEAD') {
+    return {
+      status: 405,
+      headers: { ...basisKoppen, Allow: 'GET, HEAD', 'Content-Type': 'text/plain; charset=utf-8' },
+      body: Buffer.from('Method not allowed'),
+    };
+  }
 
-    const sha256 = createHash('sha256').update(invoer.bytes).digest('hex');
-    const dataUri = `data:${magic.mime};base64,${Buffer.from(invoer.bytes).toString('base64')}`;
-    const bestandsnaam = schoneBestandsnaam(invoer.bestandsnaam, magic.extensie);
-    const altTekst = knipVeilig(invoer.altTekst ?? '', 300);
-    const breedte = typeof invoer.breedte === 'number' && invoer.breedte > 0 ? Math.round(invoer.breedte) : null;
-    const hoogte = typeof invoer.hoogte === 'number' && invoer.hoogte > 0 ? Math.round(invoer.hoogte) : null;
+  const parsed = parseerVitrineMediaProxyPad(invoer.pad);
+  if (!parsed.ok) {
+    return {
+      status: 400,
+      headers: { ...basisKoppen, 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' },
+      body: Buffer.from(JSON.stringify({ ok: false, error: parsed.code })),
+    };
+  }
 
-    return metLade(lade, async (q) => {
-      const siteOk = (await q(
-        `SELECT 1 FROM app.sitebouwer_sites WHERE id = $1 AND user_id = $2 AND ruimte = $3 FOR UPDATE`,
-        [invoer.siteId, lade.userId, lade.ruimte],
-      )).rows[0];
-      if (!siteOk) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
+  const { mediaId, w, h, focusX, focusY, kwaliteit, formaat } = parsed.params;
+  const isLqip = Boolean(invoer.lqip || /[?&]lqip=1\b/i.test(invoer.pad) || kwaliteit <= 25);
+  const mediaOpslag = deps.mediaOpslag ?? pgSiteBouwerMediaOpslag;
+  const gevonden = mediaOpslag.haalPubliekeMediaOpId
+    ? await mediaOpslag.haalPubliekeMediaOpId(mediaId).catch(() => null)
+    : null;
 
-      const statRij = (await q(
-        `SELECT COUNT(*)::int AS cnt, COALESCE(SUM(bytes), 0)::bigint AS totaal
-         FROM app.sitebouwer_media WHERE user_id = $1 AND ruimte = $2 AND site_id = $3`,
-        [lade.userId, lade.ruimte, invoer.siteId],
-      )).rows[0];
+  if (!gevonden) {
+    return {
+      status: 404,
+      headers: { ...basisKoppen, 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' },
+      body: Buffer.from(JSON.stringify({ ok: false, error: 'MEDIA_NIET_GEVONDEN' })),
+    };
+  }
 
-      if (Number(statRij?.cnt || 0) >= MAX_MEDIA_PER_SITE_AANTAL) {
-        throw new SiteBouwerFout('MEDIA_AANTAL_QUOTUM', 400);
+  const paramSleutel = `${mediaId}:${w}x${h}:${focusX}_${focusY}:q${kwaliteit}:${formaat}:${isLqip ? 'lqip' : 'std'}:${gevonden.item.sha256}`;
+  const cacheHash = createHash('sha256').update(paramSleutel).digest('hex').slice(0, 24);
+  const etag = `"sb-${cacheHash}"`;
+
+  const reqEtag = String(invoer.ifNoneMatch || '').trim();
+  if (reqEtag && (reqEtag === etag || reqEtag === `W/${etag}` || reqEtag === '*')) {
+    return {
+      status: 304,
+      headers: {
+        ...basisKoppen,
+        ETag: etag,
+        'Cache-Control': 'public, max-age=86400',
+        Vary: 'Accept',
+      },
+      body: Buffer.alloc(0),
+    };
+  }
+
+  let cacheBron: 'HIT_MEM' | 'HIT_DISK' | 'MISS' = 'MISS';
+  let entry = proxyGeheugenCache.get(cacheHash);
+  if (entry && entry.etag === etag) {
+    cacheBron = 'HIT_MEM';
+  } else if (deps.cacheDir) {
+    const diskPad = join(deps.cacheDir, `${cacheHash}.bin`);
+    try {
+      if (existsSync(diskPad)) {
+        const buf = readFileSync(diskPad);
+        if (buf.byteLength > 0) {
+          entry = { etag, mimeType: gevonden.item.mimeType, bytes: buf, lqip: isLqip };
+          zetProxyGeheugenCache(cacheHash, entry);
+          cacheBron = 'HIT_DISK';
+        }
       }
-      if (Number(statRij?.totaal || 0) + invoer.bytes.byteLength > MAX_MEDIA_PER_SITE_BYTES) {
-        throw new SiteBouwerFout('MEDIA_QUOTUM_OVERSCHREDEN', 400);
+    } catch {
+      /* безпечний пропуск недоступного дискового кешу */
+    }
+  }
+
+  if (!entry) {
+    const rawBuf = Buffer.from(gevonden.bytes);
+    entry = { etag, mimeType: gevonden.item.mimeType, bytes: rawBuf, lqip: isLqip };
+    zetProxyGeheugenCache(cacheHash, entry);
+    if (deps.cacheDir) {
+      try {
+        mkdirSync(deps.cacheDir, { recursive: true });
+        writeFileSync(join(deps.cacheDir, `${cacheHash}.bin`), rawBuf);
+      } catch {
+        /* не блокуємо відповідь, якщо диск тимчасово недоступний */
       }
+    }
+  }
 
-      const ins = (await q(
-        `INSERT INTO app.sitebouwer_media
-           (user_id, ruimte, site_id, bestandsnaam, mime_type, bytes, breedte, hoogte, alt_tekst, data_uri, sha256)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-         RETURNING id, site_id, bestandsnaam, mime_type, bytes, breedte, hoogte, alt_tekst, data_uri, sha256, aangemaakt_op`,
-        [
-          lade.userId,
-          lade.ruimte,
-          invoer.siteId,
-          bestandsnaam,
-          magic.mime,
-          invoer.bytes.byteLength,
-          breedte,
-          hoogte,
-          altTekst,
-          dataUri,
-          sha256,
-        ],
-      )).rows[0];
-      return mapMediaRij(ins);
-    });
-  },
+  return {
+    status: 200,
+    headers: {
+      ...basisKoppen,
+      'Content-Type': entry.mimeType,
+      'Content-Length': String(entry.bytes.byteLength),
+      ETag: etag,
+      'Cache-Control': 'public, max-age=86400',
+      Vary: 'Accept',
+      'X-SiteBouwer-Proxy-Cache': cacheBron,
+      'X-SiteBouwer-Media-Dimensions': `${w}x${h}`,
+      'X-SiteBouwer-Media-Focus': `${focusX},${focusY}`,
+      ...(isLqip ? { 'X-SiteBouwer-LQIP': '1' } : {}),
+    },
+    body: methode === 'HEAD' ? Buffer.alloc(0) : entry.bytes,
+  };
+}
 
-  async verwijderMedia(lade, invoer) {
-    if (!UUID_RE.test(invoer.siteId) || !UUID_RE.test(invoer.mediaId)) return false;
-    return metLade(lade, async (q) => {
-      const r = await q(
-        `DELETE FROM app.sitebouwer_media
-         WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4`,
-        [invoer.mediaId, invoer.siteId, lade.userId, lade.ruimte],
-      );
-      return (r.rowCount ?? 0) > 0;
-    });
-  },
+export function createVitrineMediaProxyRoutes(deps: {
+  mediaOpslag?: Pick<SiteBouwerMediaOpslag, 'haalPubliekeMediaOpId'>;
+  cacheDir?: string;
+} = {}) {
+  const afhandelen = async (ctx: { event: Record<string, unknown> }, methode: 'GET' | 'HEAD') => {
+    const reqUrl = String(ctx.event.path || ctx.event.url || '');
+    const headers = (ctx.event.headers && typeof ctx.event.headers === 'object' ? ctx.event.headers : {}) as Record<string, unknown>;
+    const res = await behandelVitrineMediaProxyVerzoek(
+      {
+        pad: reqUrl,
+        methode,
+        ifNoneMatch: String(headers['if-none-match'] || headers['If-None-Match'] || ''),
+        accept: String(headers.accept || headers.Accept || ''),
+      },
+      deps,
+    );
+    return { statusCode: res.status, headers: res.headers, body: res.body };
+  };
+  return {
+    'GET /api/vitrine/media/:id/v1/fill/:params/:naam': [async (ctx: { event: Record<string, unknown> }) => afhandelen(ctx, 'GET')],
+    'HEAD /api/vitrine/media/:id/v1/fill/:params/:naam': [async (ctx: { event: Record<string, unknown> }) => afhandelen(ctx, 'HEAD')],
+  };
+}
 
-  async werkAltTekstBij(lade, invoer) {
-    if (!UUID_RE.test(invoer.siteId) || !UUID_RE.test(invoer.mediaId)) return null;
-    return metLade(lade, async (q) => {
-      const alt = knipVeilig(invoer.altTekst, 300);
-      const r = (await q(
-        `UPDATE app.sitebouwer_media
-         SET alt_tekst = $5
-         WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4
-         RETURNING id, site_id, bestandsnaam, mime_type, bytes, breedte, hoogte, alt_tekst, data_uri, sha256, aangemaakt_op`,
-        [invoer.mediaId, invoer.siteId, lade.userId, lade.ruimte, alt],
-      )).rows[0];
-      return r ? mapMediaRij(r) : null;
-    });
-  },
-};
+// ---------------------------------------------------------------------------
+// Захищені маршрути медіатеки власника (/api/owner/sitebouwer/media/*)
+// ---------------------------------------------------------------------------
 
 type SessionOk = {
   user: { id: string; email?: string; role?: string; name?: string };
@@ -548,13 +1049,19 @@ export function createSiteBouwerMediaRoutes(deps: SiteBouwerMediaRouteDeps) {
       try {
         const siteId = String(r.body.siteId || '');
         if (!siteId) return json({ ok: false, error: 'SITE_ID_ONTBREEKT' }, 400);
-        const res = await opslag.lijstMedia(r.lade, siteId);
+        const filter: MediaLijstFilter = {
+          mapPad: typeof r.body.mapPad === 'string' ? r.body.mapPad : undefined,
+          prullenbak: r.body.prullenbak === 'alleen' ? 'alleen' : r.body.prullenbak === 'alle' ? 'alle' : 'actief',
+          tag: typeof r.body.tag === 'string' ? r.body.tag : undefined,
+          zoek: typeof r.body.zoek === 'string' ? r.body.zoek : undefined,
+        };
+        const res = await opslag.lijstMedia(r.lade, siteId, filter);
         return json({ ok: true, ruimte: r.lade.ruimte, ...res });
       } catch (e) { return afhandelen(e); }
     }],
 
     'POST /api/owner/sitebouwer/media/uploaden': [async (ctx: Ctx) => {
-      const r = await toegang(ctx, 'uploaden', 30);
+      const r = await toegang(ctx, 'uploaden', 120);
       if ('fout' in r) return r.fout;
       try {
         const siteId = String(r.body.siteId || '');
@@ -569,6 +1076,10 @@ export function createSiteBouwerMediaRoutes(deps: SiteBouwerMediaRouteDeps) {
           breedte: typeof r.body.breedte === 'number' ? r.body.breedte : null,
           hoogte: typeof r.body.hoogte === 'number' ? r.body.hoogte : null,
           altTekst: typeof r.body.altTekst === 'string' ? r.body.altTekst : '',
+          mapPad: typeof r.body.mapPad === 'string' ? r.body.mapPad : '/',
+          tags: Array.isArray(r.body.tags) || typeof r.body.tags === 'string' ? (r.body.tags as string[] | string) : [],
+          focalPoint: r.body.focalPoint && typeof r.body.focalPoint === 'object' ? (r.body.focalPoint as Partial<FocalPoint>) : undefined,
+          bewerkingen: r.body.bewerkingen && typeof r.body.bewerkingen === 'object' ? (r.body.bewerkingen as Partial<FotoBewerkingSpec>) : undefined,
         });
         await audit(r.auth.user.id, 'owner.sitebouwer.media.geupload', r.lade, {
           siteId,
@@ -577,6 +1088,68 @@ export function createSiteBouwerMediaRoutes(deps: SiteBouwerMediaRouteDeps) {
           bytes: item.bytes,
         });
         return json({ ok: true, item });
+      } catch (e) { return afhandelen(e); }
+    }],
+
+    'POST /api/owner/sitebouwer/media/bijwerken': [async (ctx: Ctx) => {
+      const r = await toegang(ctx, 'bijwerken', 90);
+      if ('fout' in r) return r.fout;
+      try {
+        const siteId = String(r.body.siteId || '');
+        const mediaId = String(r.body.mediaId || '');
+        if (!siteId || !mediaId) return json({ ok: false, error: 'ONGELDIGE_INVOER' }, 400);
+        const bijgewerkt = await opslag.werkMediaMetadataBij(r.lade, {
+          siteId,
+          mediaId,
+          altTekst: typeof r.body.altTekst === 'string' ? r.body.altTekst : undefined,
+          mapPad: typeof r.body.mapPad === 'string' ? r.body.mapPad : undefined,
+          tags: Array.isArray(r.body.tags) || typeof r.body.tags === 'string' ? (r.body.tags as string[] | string) : undefined,
+          focalPoint: r.body.focalPoint && typeof r.body.focalPoint === 'object' ? (r.body.focalPoint as Partial<FocalPoint>) : undefined,
+          bewerkingen: r.body.bewerkingen && typeof r.body.bewerkingen === 'object' ? (r.body.bewerkingen as Partial<FotoBewerkingSpec>) : undefined,
+        });
+        if (!bijgewerkt) return json({ ok: false, error: 'MEDIA_NIET_GEVONDEN' }, 404);
+        await audit(r.auth.user.id, 'owner.sitebouwer.media.bewerkt', r.lade, { siteId, mediaId });
+        return json({ ok: true, item: bijgewerkt });
+      } catch (e) { return afhandelen(e); }
+    }],
+
+    'POST /api/owner/sitebouwer/media/prullenbak': [async (ctx: Ctx) => {
+      const r = await toegang(ctx, 'prullenbak', 60);
+      if ('fout' in r) return r.fout;
+      try {
+        const siteId = String(r.body.siteId || '');
+        const mediaId = String(r.body.mediaId || '');
+        if (!siteId || !mediaId) return json({ ok: false, error: 'ONGELDIGE_INVOER' }, 400);
+        const item = await opslag.naarPrullenbak(r.lade, { siteId, mediaId });
+        if (!item) return json({ ok: false, error: 'MEDIA_NIET_GEVONDEN' }, 404);
+        await audit(r.auth.user.id, 'owner.sitebouwer.media.prullenbak', r.lade, { siteId, mediaId });
+        return json({ ok: true, item });
+      } catch (e) { return afhandelen(e); }
+    }],
+
+    'POST /api/owner/sitebouwer/media/herstellen': [async (ctx: Ctx) => {
+      const r = await toegang(ctx, 'herstellen', 60);
+      if ('fout' in r) return r.fout;
+      try {
+        const siteId = String(r.body.siteId || '');
+        const mediaId = String(r.body.mediaId || '');
+        if (!siteId || !mediaId) return json({ ok: false, error: 'ONGELDIGE_INVOER' }, 400);
+        const item = await opslag.herstelUitPrullenbak(r.lade, { siteId, mediaId });
+        if (!item) return json({ ok: false, error: 'MEDIA_NIET_GEVONDEN' }, 404);
+        await audit(r.auth.user.id, 'owner.sitebouwer.media.hersteld', r.lade, { siteId, mediaId });
+        return json({ ok: true, item });
+      } catch (e) { return afhandelen(e); }
+    }],
+
+    'POST /api/owner/sitebouwer/media/prullenbak/legen': [async (ctx: Ctx) => {
+      const r = await toegang(ctx, 'prullenbak-legen', 30);
+      if ('fout' in r) return r.fout;
+      try {
+        const siteId = String(r.body.siteId || '');
+        if (!siteId) return json({ ok: false, error: 'SITE_ID_ONTBREEKT' }, 400);
+        const verwijderdAantal = await opslag.leegPrullenbak(r.lade, siteId);
+        await audit(r.auth.user.id, 'owner.sitebouwer.media.prullenbak_geledigd', r.lade, { siteId, verwijderdAantal });
+        return json({ ok: true, verwijderdAantal });
       } catch (e) { return afhandelen(e); }
     }],
 

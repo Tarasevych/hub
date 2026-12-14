@@ -112,8 +112,8 @@ export async function main(): Promise<number> {
     },
   );
   check(
-    'усі 11 типів полів CMS коректно нормалізуються, очищуються від XSS і відхиляють невалідні значення/дублікати',
-    CMS_VELD_SOORTEN.length === 11
+    'усі 16 типів полів CMS коректно нормалізуються, очищуються від XSS і відхиляють невалідні значення/дублікати',
+    CMS_VELD_SOORTEN.length === 16
       && colCheck.ok
       && geldig11.ok
       && geldig11.genormaliseerd.aantal === 42

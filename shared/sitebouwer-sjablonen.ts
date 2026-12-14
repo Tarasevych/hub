@@ -1,4 +1,5 @@
-// SITEBOUWER-005 — бренд-набори (6 гармонійних палітр + шрифтів), 16 готових двомовних секцій та 12 галузевих шаблонів сайтів.
+// SITEBOUWER-005 / 008 — бренд-набори (6 гармонійних палітр + шрифтів), готові двомовні секції (усі 15 категорій) та 12 галузевих шаблонів сайтів.
+import type { SectieCategorieId } from './sitebouwer-maskers-en-catalogus';
 import {
   SITEBOUWER_SCHEMA,
   maakId,
@@ -340,6 +341,269 @@ export function maakNieuwElement(soort: SiteElementSoort, taal: BouwerTaal, them
           straalPx: thema.straalPx,
         },
       };
+    case 'icoon':
+      return {
+        id: maakId('el'),
+        soort: 'icoon',
+        naam: t(taal, 'Векторний значок', 'Vectoricoon'),
+        tekst: 'schild-embleem',
+        subtekst: t(taal, 'Знак якості та довіри', 'Kwaliteits- en vertrouwensmerk'),
+        stijl: {
+          achtergrond: thema.oppervlak,
+          tekstKleur: thema.primair,
+          randKleur: thema.rand,
+          randDiktePx: 1,
+          straalPx: 999,
+          paddingPx: 14,
+          groottePx: 28,
+        },
+      };
+    case 'verdeler':
+      return {
+        id: maakId('el'),
+        soort: 'verdeler',
+        naam: t(taal, 'Роздільник лінією', 'Lijnverdeler'),
+        vorm: 'lijn',
+        tekst: 'golf-lijn',
+        stijl: {
+          achtergrond: 'transparent',
+          tekstKleur: thema.primair,
+          randKleur: thema.rand,
+          randDiktePx: 2,
+          breedte: '100%',
+          minHoogte: 28,
+          paddingPx: 8,
+        },
+      };
+    case 'diashow':
+      return {
+        id: maakId('el'),
+        soort: 'diashow',
+        naam: t(taal, 'Слайдшоу (SlideshowBox)', 'Diashow (SlideshowBox)'),
+        tekst: t(taal, 'Презентація проєктів', 'Projectpresentatie'),
+        items: [
+          { id: maakId('dia'), titel: t(taal, 'Слайд 1 · Сучасний інтерфейс', 'Dia 1 · Modern ontwerp'), tekst: t(taal, 'Швидкий перегляд ключових переваг і вітрини.', 'Direct overzicht van voordelen en etalage.') },
+          { id: maakId('dia'), titel: t(taal, 'Слайд 2 · Адаптивна сітка', 'Dia 2 · Responsief raster'), tekst: t(taal, 'Точне налаштування для комп’ютера, планшета й смартфона.', 'Afgestemd op computer, tablet en smartphone.') },
+          { id: maakId('dia'), titel: t(taal, 'Слайд 3 · Повна автономність', 'Dia 3 · Volledig eigendom'), tekst: t(taal, 'Власний домен і експорт у чистий HTML/CSS.', 'Eigen domein en export naar schone HTML/CSS.') },
+        ],
+        stijl: {
+          achtergrond: thema.oppervlak,
+          tekstKleur: thema.tekst,
+          randKleur: thema.rand,
+          randDiktePx: 1,
+          straalPx: thema.straalPx,
+          paddingPx: 20,
+          schaduw: thema.schaduw,
+        },
+      };
+    case 'tabs':
+      return {
+        id: maakId('el'),
+        soort: 'tabs',
+        naam: t(taal, 'Вкладки (TabsBox)', 'Tabbladen (TabsBox)'),
+        tekst: t(taal, 'Деталі рішення', 'Oplossingsdetails'),
+        items: [
+          { id: maakId('tab'), titel: t(taal, 'Можливості', 'Mogelijkheden'), tekst: t(taal, 'Візуальне складання сторінок, CMS-колекції та брендинг в одному місці.', 'Visueel bouwen, CMS-collecties en huisstijl op één plek.') },
+          { id: maakId('tab'), titel: t(taal, 'Безпека', 'Beveiliging'), tekst: t(taal, 'Без сторонніх трекерів і з жорсткою політикою безпеки CSP.', 'Zonder externe trackers en met een strikt CSP-beleid.') },
+          { id: maakId('tab'), titel: t(taal, 'Підтримка', 'Ondersteuning'), tekst: t(taal, 'Двомовний інтерфейс, підказки WCAG та історія ревізій.', 'Tweetalige interface, WCAG-audit en versiebeheer.') },
+        ],
+        stijl: {
+          achtergrond: thema.oppervlak,
+          tekstKleur: thema.tekst,
+          randKleur: thema.rand,
+          randDiktePx: 1,
+          straalPx: thema.straalPx,
+          paddingPx: 18,
+        },
+      };
+    case 'accordeon':
+      return {
+        id: maakId('el'),
+        soort: 'accordeon',
+        naam: t(taal, 'Акордеон / FAQ', 'Accordeon / FAQ'),
+        tekst: t(taal, 'Часті запитання', 'Veelgestelde vragen'),
+        items: [
+          { id: maakId('faq'), titel: t(taal, 'Як швидко можна запустити сайт?', 'Hoe snel kan ik een site lanceren?'), tekst: t(taal, 'Оберіть готовий шаблон або вставте потрібні розділи — публікація займає кілька хвилин.', 'Kies een sjabloon of voeg secties toe — publiceren duurt slechts enkele minuten.') },
+          { id: maakId('faq'), titel: t(taal, 'Чи можна налаштувати вигляд під смартфон?', 'Kan ik de mobiele weergave apart aanpassen?'), tekst: t(taal, 'Так, кожен елемент має незалежні параметри для планшета й телефона.', 'Ja, elk element ondersteunt aparte instellingen voor tablet en telefoon.') },
+          { id: maakId('faq'), titel: t(taal, 'Де зберігаються дані форм?', 'Waar worden formuliergegevens opgeslagen?'), tekst: t(taal, 'Заявки потрапляють безпосередньо у ваш захищений простір CRM.', 'Aanvragen komen direct in uw beveiligde CRM-omgeving terecht.') },
+        ],
+        stijl: {
+          achtergrond: thema.oppervlak,
+          tekstKleur: thema.tekst,
+          randKleur: thema.rand,
+          randDiktePx: 1,
+          straalPx: thema.straalPx,
+          paddingPx: 18,
+        },
+      };
+    case 'video':
+      return {
+        id: maakId('el'),
+        soort: 'video',
+        naam: t(taal, 'Відеоплеєр', 'Videospeler'),
+        tekst: t(taal, 'Презентаційне відео проєкту', 'Introductievideo van het project'),
+        subtekst: t(taal, 'Огляд ключових можливостей у короткому ролику', 'Kort overzicht van de mogelijkheden'),
+        src: '',
+        alt: t(taal, 'Постер відеоплеєра', 'Posterafbeelding van video'),
+        stijl: {
+          achtergrond: thema.oppervlak,
+          tekstKleur: thema.tekst,
+          randKleur: thema.rand,
+          randDiktePx: 1,
+          straalPx: thema.straalPx,
+          paddingPx: 16,
+          minHoogte: 220,
+        },
+      };
+    case 'audio':
+      return {
+        id: maakId('el'),
+        soort: 'audio',
+        naam: t(taal, 'Аудіоплеєр', 'Audiospeler'),
+        tekst: t(taal, 'Аудіогід або подкаст', 'Audiogids of podcast'),
+        subtekst: t(taal, 'Епізод 1 · Знайомство зі студією (02:45)', 'Aflevering 1 · Kennismaking (02:45)'),
+        src: '',
+        stijl: {
+          achtergrond: thema.oppervlak,
+          tekstKleur: thema.tekst,
+          randKleur: thema.rand,
+          randDiktePx: 1,
+          straalPx: thema.straalPx,
+          paddingPx: 16,
+        },
+      };
+    case 'lottie':
+      return {
+        id: maakId('el'),
+        soort: 'lottie',
+        naam: t(taal, 'Плеєр Lottie JSON', 'Lottie JSON-speler'),
+        tekst: 'puls-golf',
+        subtekst: t(taal, 'Плавна векторна анімація без важких бібліотек', 'Lichte vectoranimatie zonder zware bibliotheken'),
+        src: '',
+        stijl: {
+          achtergrond: thema.oppervlak,
+          tekstKleur: thema.primair,
+          randKleur: thema.rand,
+          randDiktePx: 1,
+          straalPx: thema.straalPx,
+          paddingPx: 18,
+          minHoogte: 180,
+        },
+      };
+    case 'kaart-osm':
+      return {
+        id: maakId('el'),
+        soort: 'kaart-osm',
+        naam: t(taal, 'Карта OpenStreetMap', 'OpenStreetMap-kaart'),
+        tekst: t(taal, 'Наше розташування на карті', 'Onze locatie op de kaart'),
+        subtekst: '52.3676, 4.9041 · 13 · Amsterdam',
+        stijl: {
+          achtergrond: thema.oppervlak,
+          tekstKleur: thema.tekst,
+          randKleur: thema.rand,
+          randDiktePx: 1,
+          straalPx: thema.straalPx,
+          paddingPx: 16,
+          minHoogte: 240,
+        },
+      };
+    case 'zoekbalk':
+      return {
+        id: maakId('el'),
+        soort: 'zoekbalk',
+        naam: t(taal, 'Миттєвий пошук', 'Direct zoeken'),
+        tekst: t(taal, 'Пошук по сайту', 'Zoek op deze site'),
+        subtekst: t(taal, 'Введіть ключове слово…', 'Typ een zoekwoord…'),
+        stijl: {
+          achtergrond: thema.oppervlak,
+          tekstKleur: thema.tekst,
+          randKleur: thema.rand,
+          randDiktePx: 1,
+          straalPx: thema.straalPx,
+          paddingPx: 14,
+        },
+      };
+    case 'sociaal':
+      return {
+        id: maakId('el'),
+        soort: 'sociaal',
+        naam: t(taal, 'Соцмережі та поширення', 'Sociaal delen'),
+        tekst: t(taal, 'Поділитися сторінкою', 'Deel deze pagina'),
+        items: [
+          { id: 'soc-mail', titel: t(taal, 'Пошта', 'E-mail'), tekst: 'mailto:?subject=Mijn%20Ruimte' },
+          { id: 'soc-tg', titel: 'Telegram', tekst: 'https://t.me/share/url?url=https://tarasevych.com' },
+          { id: 'soc-li', titel: 'LinkedIn', tekst: 'https://www.linkedin.com/sharing/share-offsite/' },
+        ],
+        stijl: {
+          achtergrond: thema.oppervlak,
+          tekstKleur: thema.tekst,
+          randKleur: thema.rand,
+          randDiktePx: 1,
+          straalPx: thema.straalPx,
+          paddingPx: 14,
+        },
+      };
+    case 'blog-lijst':
+      return {
+        id: maakId('el'),
+        soort: 'blog-lijst',
+        naam: t(taal, 'Стрічка блогу', 'Blogoverzicht'),
+        tekst: t(taal, 'Останні статті та нотатки', 'Recente artikelen'),
+        items: [
+          { id: maakId('art'), titel: t(taal, 'Як побудувати швидку вітрину послуг', 'Een snelle dienstenvitrine opzetten'), tekst: t(taal, 'Практичні поради щодо структури, контрасту WCAG і зрозумілих закликів до дії.', 'Praktische tips voor opbouw, WCAG-contrast en heldere actieknoppen.') },
+          { id: maakId('art'), titel: t(taal, 'Чому власний домен важливий для довіри', 'Waarom een eigen domein vertrouwen geeft'), tekst: t(taal, 'Незалежність від платформ і чистий експорт у статичний код.', 'Onafhankelijkheid van platforms en directe export naar schone code.') },
+        ],
+        stijl: {
+          achtergrond: thema.oppervlak,
+          tekstKleur: thema.tekst,
+          randKleur: thema.rand,
+          randDiktePx: 1,
+          straalPx: thema.straalPx,
+          paddingPx: 18,
+        },
+      };
+    case 'aanbod':
+      return {
+        id: maakId('el'),
+        soort: 'aanbod',
+        naam: t(taal, 'Вітрина пропозицій (AANBOD)', 'Aanbodkaarten (AANBOD)'),
+        tekst: t(taal, 'Наші пропозиції', 'Ons aanbod'),
+        aanbodSlug: 'basis-advies',
+        items: [
+          { id: maakId('anb'), titel: t(taal, 'Консультація зі запуску', 'Opstartconsult'), tekst: t(taal, '60 хвилин розбору структури та плану публікації.', '60 minuten analyse van structuur en publicatieplan.'), prijs: '€ 95,00' },
+          { id: maakId('anb'), titel: t(taal, 'Пакет оформлення бренду', 'Huisstijlpakket'), tekst: t(taal, 'Палітра, типографіка й адаптивні секції під ключ.', 'Palet, typografie en responsieve secties op maat.'), prijs: '€ 240,00' },
+        ],
+        stijl: {
+          achtergrond: thema.oppervlak,
+          tekstKleur: thema.tekst,
+          randKleur: thema.rand,
+          randDiktePx: 1,
+          straalPx: thema.straalPx,
+          paddingPx: 18,
+        },
+      };
+    case 'boeking':
+      return {
+        id: maakId('el'),
+        soort: 'boeking',
+        naam: t(taal, 'Бронювання зустрічі (AFSPRAAK)', 'Afspraak boeken (AFSPRAAK)'),
+        tekst: t(taal, 'Записатися на консультацію', 'Afspraak inplannen'),
+        subtekst: t(taal, '30 хв онлайн або в студії · Безкоштовна перша зустріч', '30 min online of op locatie · Vrijblijvende kennismaking'),
+        aanbodSlug: 'kennismaking',
+        items: [
+          { id: 'slot-1', titel: '10:00 · ' + t(taal, 'Вівторок', 'Dinsdag'), tekst: t(taal, 'Онлайн-дзвінок', 'Videogesprek') },
+          { id: 'slot-2', titel: '14:30 · ' + t(taal, 'Середа', 'Woensdag'), tekst: t(taal, 'Зустріч у студії', 'Op locatie') },
+          { id: 'slot-3', titel: '16:00 · ' + t(taal, 'Четвер', 'Donderdag'), tekst: t(taal, 'Онлайн-дзвінок', 'Videogesprek') },
+        ],
+        stijl: {
+          achtergrond: thema.oppervlak,
+          tekstKleur: thema.tekst,
+          randKleur: thema.rand,
+          randDiktePx: 1,
+          straalPx: thema.straalPx,
+          paddingPx: 18,
+        },
+      };
     default:
       return {
         id: maakId('el'),
@@ -359,6 +623,7 @@ export function maakNieuwElement(soort: SiteElementSoort, taal: BouwerTaal, them
 
 export interface SectieSjabloonDef {
   id: string;
+  categorie: SectieCategorieId;
   titel: { uk: string; nl: string };
   beschrijving: { uk: string; nl: string };
   maak: (taal: BouwerTaal, thema: SiteThemaTokens) => SiteSectie;
@@ -367,11 +632,13 @@ export interface SectieSjabloonDef {
 export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   {
     id: 'kop-nav',
+    categorie: 'kopbalk',
     titel: { uk: 'Верхня шапка і меню (Master)', nl: 'Kopbalk en menu (Master)' },
     beschrijving: { uk: 'Наскрізна шапка з назвою бренду, меню та кнопкою дії.', nl: 'Master-kopbalk met merknaam, menu en actieknop.' },
     maak: (taal, thema) => ({
       id: maakId('sec'),
       naam: t(taal, 'Шапка сайту', 'Kopbalk'),
+      categorie: 'kopbalk',
       semantiek: 'header',
       isMaster: true,
       indeling: 'rij',
@@ -392,11 +659,13 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'held-modern',
+    categorie: 'hero',
     titel: { uk: 'Головний екран (Hero)', nl: 'Hoofdbanner (Hero)' },
     beschrijving: { uk: 'Великий заголовок H1, підзаголовок і заклик до дії.', nl: 'Prominente H1-kop, subtekst en actieknop.' },
     maak: (taal, thema) => ({
       id: maakId('sec'),
       naam: t(taal, 'Головний банер', 'Hoofdbanner'),
+      categorie: 'hero',
       semantiek: 'section',
       indeling: 'kolom',
       maxBreedtePx: 1120,
@@ -431,11 +700,13 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'voordelen-drie',
+    categorie: 'diensten',
     titel: { uk: 'Три переваги', nl: 'Drie voordelen' },
     beschrijving: { uk: 'Сітка з 3 охайних карток із високим контрастом.', nl: 'Raster met 3 strakke kaarten met hoog contrast.' },
     maak: (taal, thema) => ({
       id: maakId('sec'),
       naam: t(taal, 'Переваги', 'Voordelen'),
+      categorie: 'diensten',
       semantiek: 'section',
       indeling: 'raster',
       kolommen: 3,
@@ -471,11 +742,13 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'over-ons',
+    categorie: 'over-ons',
     titel: { uk: 'Про компанію', nl: 'Over ons' },
     beschrijving: { uk: 'Текстовий розділ із коротким фактом і дією.', nl: 'Tekstsectie met profielschets en knop.' },
     maak: (taal, thema) => ({
       id: maakId('sec'),
       naam: t(taal, 'Про нас', 'Over ons'),
+      categorie: 'over-ons',
       semantiek: 'section',
       indeling: 'kolom',
       maxBreedtePx: 980,
@@ -497,11 +770,13 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'tarieven-drie',
+    categorie: 'tarieven',
     titel: { uk: 'Тарифи і пакети', nl: 'Tarieven en pakketten' },
     beschrijving: { uk: 'Три тарифні картки з прозорими цінами.', nl: 'Drie tariefkaarten met heldere prijzen.' },
     maak: (taal, thema) => ({
       id: maakId('sec'),
       naam: t(taal, 'Тарифи', 'Tarieven'),
+      categorie: 'tarieven',
       semantiek: 'section',
       indeling: 'raster',
       kolommen: 3,
@@ -522,11 +797,13 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'ervaringen',
+    categorie: 'ervaringen',
     titel: { uk: 'Відгуки клієнтів', nl: 'Ervaringen van klanten' },
     beschrijving: { uk: 'Дві картки відгуків із цитатами.', nl: 'Twee kaarten met klantervaringen.' },
     maak: (taal, thema) => ({
       id: maakId('sec'),
       naam: t(taal, 'Відгуки', 'Ervaringen'),
+      categorie: 'ervaringen',
       semantiek: 'section',
       indeling: 'raster',
       kolommen: 2,
@@ -546,11 +823,13 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'veelgestelde-vragen',
+    categorie: 'faq',
     titel: { uk: 'Часті запитання (FAQ)', nl: 'Veelgestelde vragen (FAQ)' },
     beschrijving: { uk: 'Відповіді на типові питання відвідувачів.', nl: 'Antwoorden op veelgestelde vragen.' },
     maak: (taal, thema) => ({
       id: maakId('sec'),
       naam: t(taal, 'Часті запитання', 'Veelgestelde vragen'),
+      categorie: 'faq',
       semantiek: 'section',
       indeling: 'kolom',
       maxBreedtePx: 980,
@@ -569,11 +848,13 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'galerij-raster',
+    categorie: 'portfolio',
     titel: { uk: 'Галерея проєктів', nl: 'Projectgalerij' },
     beschrijving: { uk: 'Демонстраційна галерея робіт або товарів.', nl: 'Overzichtsgalerij van werk of producten.' },
     maak: (taal, thema) => ({
       id: maakId('sec'),
       naam: t(taal, 'Галерея', 'Galerij'),
+      categorie: 'portfolio',
       semantiek: 'section',
       indeling: 'kolom',
       maxBreedtePx: 1140,
@@ -591,11 +872,13 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'contact-formulier',
+    categorie: 'contact',
     titel: { uk: 'Контактна форма', nl: 'Contactformulier' },
     beschrijving: { uk: 'Розділ із полями звернення.', nl: 'Sectie met contactformulier.' },
     maak: (taal, thema) => ({
       id: maakId('sec'),
       naam: t(taal, 'Контакти', 'Contact'),
+      categorie: 'contact',
       semantiek: 'section',
       indeling: 'kolom',
       maxBreedtePx: 760,
@@ -613,11 +896,13 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'voet-master',
+    categorie: 'voetbalk',
     titel: { uk: 'Нижній колонтитул (Master)', nl: 'Voettekst (Master)' },
     beschrijving: { uk: 'Акуратний футер з авторським правом і посиланнями.', nl: 'Strakke master-voettekst met copyright.' },
     maak: (taal, thema) => ({
       id: maakId('sec'),
       naam: t(taal, 'Футер', 'Voettekst'),
+      categorie: 'voetbalk',
       semantiek: 'footer',
       isMaster: true,
       indeling: 'rij',
@@ -636,11 +921,13 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'team-rooster',
+    categorie: 'team',
     titel: { uk: 'Команда експертів', nl: 'Ons team' },
     beschrijving: { uk: 'Сітка карток фахівців із ролями та коротким профілем.', nl: 'Raster met teamleden, rollen en korte profielen.' },
     maak: (taal, thema) => ({
       id: maakId('sec'),
       naam: t(taal, 'Команда', 'Ons team'),
+      categorie: 'team',
       semantiek: 'section',
       indeling: 'raster',
       kolommen: 3,
@@ -661,11 +948,13 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'statistieken',
+    categorie: 'over-ons',
     titel: { uk: 'Ключові цифри', nl: 'Cijfers & impact' },
     beschrijving: { uk: 'Три виразні показники довіри й результатів.', nl: 'Drie heldere kerncijfers die vertrouwen wekken.' },
     maak: (taal, thema) => ({
       id: maakId('sec'),
       naam: t(taal, 'Показники', 'Kerncijfers'),
+      categorie: 'over-ons',
       semantiek: 'section',
       indeling: 'raster',
       kolommen: 3,
@@ -686,11 +975,13 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'stappenplan',
+    categorie: 'diensten',
     titel: { uk: 'Як це працює (3 кроки)', nl: 'Hoe het werkt (3 stappen)' },
     beschrijving: { uk: 'Покроковий процес взаємодії з клієнтом.', nl: 'Duidelijk stappenplan van aanvraag tot resultaat.' },
     maak: (taal, thema) => ({
       id: maakId('sec'),
       naam: t(taal, 'Процес роботи', 'Stappenplan'),
+      categorie: 'diensten',
       semantiek: 'section',
       indeling: 'raster',
       kolommen: 3,
@@ -711,11 +1002,13 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'cta-banner',
+    categorie: 'contact',
     titel: { uk: 'Заклик до дії (CTA-банер)', nl: 'Actiebanner (CTA)' },
     beschrijving: { uk: 'Акцентний блок із заголовком і кнопкою переходу.', nl: 'Opvallend blok met koptekst en directe actieknop.' },
     maak: (taal, thema) => ({
       id: maakId('sec'),
       naam: t(taal, 'Заклик до дії', 'Actiebanner'),
+      categorie: 'contact',
       semantiek: 'section',
       indeling: 'kolom',
       maxBreedtePx: 1040,
@@ -734,11 +1027,13 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'cms-showcase',
+    categorie: 'aanbod',
     titel: { uk: 'Динамічна вітрина CMS', nl: 'Dynamische CMS-showcase' },
     beschrijving: { uk: 'Прив’язаний репітер колекції CMS (товари, події, статті).', nl: 'Gekoppelde CMS-repeater voor producten, blogs of evenementen.' },
     maak: (taal, thema) => ({
       id: maakId('sec'),
       naam: t(taal, 'Каталог CMS', 'CMS-catalogus'),
+      categorie: 'aanbod',
       semantiek: 'section',
       indeling: 'kolom',
       maxBreedtePx: 1140,
@@ -756,11 +1051,13 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
   },
   {
     id: 'afspraken-blok',
+    categorie: 'diensten',
     titel: { uk: 'Бронювання і запис', nl: 'Afspraken & boeking' },
     beschrijving: { uk: 'Секція консультацій із форматом зустрічей і записом.', nl: 'Consultatiesectie met afsprakenvormen en aanmeldformulier.' },
     maak: (taal, thema) => ({
       id: maakId('sec'),
       naam: t(taal, 'Запис на консультацію', 'Afspraak maken'),
+      categorie: 'diensten',
       semantiek: 'section',
       indeling: 'kolom',
       maxBreedtePx: 880,
@@ -773,6 +1070,189 @@ export const SECTIE_SJABLONEN: readonly SectieSjabloonDef[] = [
       kinderen: [
         { id: maakId('el'), soort: 'kop', niveau: 2, tekst: t(taal, 'Оберіть зручний час зустрічі', 'Plan uw kennismakingsgesprek'), stijl: { groottePx: 28, gewicht: 700, tekstKleur: thema.tekst } },
         { id: maakId('el'), soort: 'tekst', tekst: t(taal, 'Онлайн або в студії · 30 або 60 хвилин із підготовленим планом дій.', 'Online of op locatie · 30 of 60 minuten met een concreet actieplan.'), stijl: { groottePx: 16, tekstKleur: thema.gedempt } },
+        maakNieuwElement('formulier', taal, thema),
+      ],
+    }),
+  },
+  {
+    id: 'sticky-kaarten',
+    categorie: 'sticky-kaarten',
+    titel: { uk: 'Закріплені картки (Sticky Scroll Cards)', nl: 'Vastgezette kaarten (Sticky Scroll Cards)' },
+    beschrijving: { uk: 'Картки, що плавно накладаються й закріплюються під час прокручування.', nl: 'Gelaagde kaarten die tijdens het scrollen bovenaan vast blijven staan.' },
+    maak: (taal, thema) => ({
+      id: maakId('sec'),
+      naam: t(taal, 'Закріплені картки', 'Vastgezette kaarten'),
+      categorie: 'sticky-kaarten',
+      semantiek: 'section',
+      indeling: 'raster',
+      kolommen: 2,
+      maxBreedtePx: 1140,
+      minHoogtePx: 380,
+      paddingY: 60,
+      paddingX: 28,
+      gapPx: 24,
+      achtergrond: thema.oppervlak,
+      tekstKleur: thema.tekst,
+      perApparaat: { tablet: { kolommen: 1 }, telefoon: { kolommen: 1 } },
+      kinderen: [
+        {
+          id: maakId('el'),
+          soort: 'kop',
+          niveau: 2,
+          tekst: t(taal, 'Чому обирають наш підхід крок за кроком', 'Waarom onze stapsgewijze aanpak werkt'),
+          stijl: { groottePx: 30, gewicht: 700, tekstKleur: thema.tekst, vastgezet: 'boven' },
+          animatie: { soort: 'fade-up', duurMs: 550, vertragingMs: 0, scrollEffect: { soort: 'sticky-kaart', intensiteitPct: 60, eenmalig: true } },
+        },
+        {
+          id: maakId('el'),
+          soort: 'container',
+          naam: t(taal, 'Стек закріплених карток', 'Stapel vastgezette kaarten'),
+          stijl: { indeling: 'kolom', gapPx: 18, paddingPx: 0, achtergrond: 'transparent' },
+          kinderen: [
+            {
+              id: maakId('el'),
+              soort: 'kaart',
+              tekst: t(taal, '01 · Чітка структура', '01 · Heldere structuur'),
+              subtekst: t(taal, 'Фіксуємо головну думку зліва, поки відвідувач переглядає деталі праворуч.', 'Houd de kernboodschap vast terwijl de bezoeker door de details scrolt.'),
+              stijl: { achtergrond: thema.achtergrond, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 22, schaduw: thema.schaduw, vastgezet: 'boven' },
+            },
+            {
+              id: maakId('el'),
+              soort: 'kaart',
+              tekst: t(taal, '02 · Контраст і доступність', '02 · Contrast en toegankelijkheid'),
+              subtekst: t(taal, 'Перевірка WCAG AA/AAA, плавні переходи та підтримка prefers-reduced-motion.', 'WCAG AA/AAA-controle, vloeiende overgangen en ondersteuning voor prefers-reduced-motion.'),
+              stijl: { achtergrond: thema.achtergrond, tekstKleur: thema.tekst, randKleur: thema.rand, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 22, schaduw: thema.schaduw, vastgezet: 'boven' },
+            },
+            {
+              id: maakId('el'),
+              soort: 'kaart',
+              tekst: t(taal, '03 · Миттєвий результат', '03 · Direct resultaat'),
+              subtekst: t(taal, 'Власний домен і швидке оновлення кожної сторінки без програмістів.', 'Eigen domein en razendsnelle updates van elke pagina zonder maatwerkcode.'),
+              stijl: { achtergrond: thema.primair, tekstKleur: knopTekstVoor(thema.primair), randKleur: thema.primair, randDiktePx: 1, straalPx: thema.straalPx, paddingPx: 22, schaduw: thema.schaduw, vastgezet: 'boven' },
+            },
+          ],
+        },
+      ],
+    }),
+  },
+  {
+    id: 'aanbod-etalage',
+    categorie: 'aanbod',
+    titel: { uk: 'Вітрина пропозицій (AANBOD)', nl: 'Aanbodetalage (AANBOD)' },
+    beschrijving: { uk: 'Картки товарів і послуг із ціною та заявкою в CRM.', nl: 'Product- en dienstenkaarten met prijs en CRM-aanvraag.' },
+    maak: (taal, thema) => ({
+      id: maakId('sec'),
+      naam: t(taal, 'Вітрина пропозицій', 'Aanbodetalage'),
+      categorie: 'aanbod',
+      semantiek: 'section',
+      indeling: 'kolom',
+      maxBreedtePx: 1140,
+      minHoogtePx: 280,
+      paddingY: 50,
+      paddingX: 28,
+      gapPx: 18,
+      achtergrond: thema.achtergrond,
+      tekstKleur: thema.tekst,
+      kinderen: [
+        { id: maakId('el'), soort: 'kop', niveau: 2, tekst: t(taal, 'Пропозиції та пакети', 'Producten en diensten'), stijl: { groottePx: 28, gewicht: 700, tekstKleur: thema.tekst } },
+        maakNieuwElement('aanbod', taal, thema),
+      ],
+    }),
+  },
+  {
+    id: 'evenementen-agenda',
+    categorie: 'evenementen',
+    titel: { uk: 'Афіша подій та запис', nl: 'Evenementen & programma' },
+    beschrijving: { uk: 'Розклад найближчих подій і швидке бронювання місця.', nl: 'Overzicht van aankomende evenementen en directe reservering.' },
+    maak: (taal, thema) => ({
+      id: maakId('sec'),
+      naam: t(taal, 'Події та розклад', 'Evenementen'),
+      categorie: 'evenementen',
+      semantiek: 'section',
+      indeling: 'kolom',
+      maxBreedtePx: 1120,
+      minHoogtePx: 280,
+      paddingY: 50,
+      paddingX: 28,
+      gapPx: 18,
+      achtergrond: thema.oppervlak,
+      tekstKleur: thema.tekst,
+      kinderen: [
+        { id: maakId('el'), soort: 'kop', niveau: 2, tekst: t(taal, 'Найближчі події та зустрічі', 'Aankomende evenementen'), stijl: { groottePx: 28, gewicht: 700, tekstKleur: thema.tekst } },
+        maakNieuwElement('boeking', taal, thema),
+      ],
+    }),
+  },
+  {
+    id: 'blog-overzicht',
+    categorie: 'blog',
+    titel: { uk: 'Стрічка блогу', nl: 'Blogoverzicht' },
+    beschrijving: { uk: 'Редакційний розділ із останніми статтями й нотатками.', nl: 'Redactionele sectie met recente artikelen en notities.' },
+    maak: (taal, thema) => ({
+      id: maakId('sec'),
+      naam: t(taal, 'Блог', 'Blog'),
+      categorie: 'blog',
+      semantiek: 'section',
+      indeling: 'kolom',
+      maxBreedtePx: 1140,
+      minHoogtePx: 260,
+      paddingY: 48,
+      paddingX: 28,
+      gapPx: 18,
+      achtergrond: thema.achtergrond,
+      tekstKleur: thema.tekst,
+      kinderen: [
+        { id: maakId('el'), soort: 'kop', niveau: 2, tekst: t(taal, 'Журнал і корисні статті', 'Artikelen en inzichten'), stijl: { groottePx: 28, gewicht: 700, tekstKleur: thema.tekst } },
+        maakNieuwElement('blog-lijst', taal, thema),
+      ],
+    }),
+  },
+  {
+    id: 'faq-accordeon',
+    categorie: 'faq',
+    titel: { uk: 'Акордеон запитань (FAQ)', nl: 'Interactieve FAQ-accordeon' },
+    beschrijving: { uk: 'Компактний інтерактивний акордеон запитань і відповідей.', nl: 'Compacte interactieve accordeon voor vragen en antwoorden.' },
+    maak: (taal, thema) => ({
+      id: maakId('sec'),
+      naam: t(taal, 'Питання та відповіді', 'FAQ-accordeon'),
+      categorie: 'faq',
+      semantiek: 'section',
+      indeling: 'kolom',
+      maxBreedtePx: 920,
+      minHoogtePx: 260,
+      paddingY: 48,
+      paddingX: 28,
+      gapPx: 16,
+      achtergrond: thema.achtergrond,
+      tekstKleur: thema.tekst,
+      kinderen: [
+        { id: maakId('el'), soort: 'kop', niveau: 2, tekst: t(taal, 'Відповіді на часті запитання', 'Veelgestelde vragen'), stijl: { groottePx: 28, gewicht: 700, tekstKleur: thema.tekst } },
+        maakNieuwElement('accordeon', taal, thema),
+      ],
+    }),
+  },
+  {
+    id: 'contact-kaart-osm',
+    categorie: 'contact',
+    titel: { uk: 'Контакти і карта OpenStreetMap', nl: 'Contact & OpenStreetMap' },
+    beschrijving: { uk: 'Безкоштовна карта розташування поруч із контактною формою.', nl: 'Gratis locatiekaart naast een contactformulier.' },
+    maak: (taal, thema) => ({
+      id: maakId('sec'),
+      naam: t(taal, 'Локація та зв’язок', 'Locatie & contact'),
+      categorie: 'contact',
+      semantiek: 'section',
+      indeling: 'raster',
+      kolommen: 2,
+      maxBreedtePx: 1140,
+      minHoogtePx: 300,
+      paddingY: 50,
+      paddingX: 28,
+      gapPx: 24,
+      achtergrond: thema.oppervlak,
+      tekstKleur: thema.tekst,
+      perApparaat: { tablet: { kolommen: 1 }, telefoon: { kolommen: 1 } },
+      kinderen: [
+        maakNieuwElement('kaart-osm', taal, thema),
         maakNieuwElement('formulier', taal, thema),
       ],
     }),
