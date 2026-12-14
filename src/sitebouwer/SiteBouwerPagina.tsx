@@ -1,10 +1,11 @@
-// SITEBOUWER-005 — кабінет сайтів у вкладці «Мій простір → Сайти»: 12 галузевих шаблонів,
-// імпорт в один клік (.zip / .json / HTML), відкриття студії Wix Harmony, ZIP-експорт та публікація.
+// SITEBOUWER-005 + SITEBOUWER-009 — кабінет сайтів у вкладці «Мій простір → Сайти»: 12 галузевих шаблонів,
+// імпорт в один клік (.sitebouwer-bundel.zip / .zip / .json / HTML), відкриття студії, експорт портативного пакету й статичного ZIP.
 import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
-import { Download, ExternalLink, Globe, Paintbrush, Plus, Rocket, Sparkles, Trash2, Upload } from 'lucide-react';
+import { Archive, Download, ExternalLink, Globe, Paintbrush, Plus, Rocket, Sparkles, Trash2, Upload } from 'lucide-react';
 import BouwerStudio from './BouwerStudio';
 import { siteBouwerKlant, type SiteSamenvatting } from './sitebouwer-client';
 import './sitebouwer.css';
+import { pakSiteBundelZipUit } from '../../shared/sitebouwer-bundel';
 import { maakSiteZip } from '../../shared/sitebouwer-compiler';
 import {
   importeerSchoneHtmlNaarPagina,
@@ -26,12 +27,44 @@ export interface SiteBouwerPaginaProps {
   tabContext: string;
 }
 
+function base64NaarBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function bytesNaarBase64(bytes: Uint8Array): string {
+  let bin = '';
+  const blok = 0x8000;
+  for (let i = 0; i < bytes.length; i += blok) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + blok));
+  }
+  return btoa(bin);
+}
+
+function slaBestandOp(bytes: Uint8Array, naam: string, mime = 'application/zip'): void {
+  const blob = new Blob([bytes as unknown as BlobPart], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = naam;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
 export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaProps) {
   const uk = lang === 'uk';
   const [sites, setSites] = useState<SiteSamenvatting[]>([]);
   const [laden, setLaden] = useState(true);
   const [fout, setFout] = useState<string | null>(null);
-  const [actiefStudio, setActiefStudio] = useState<{ doc: SiteDocument; revisies: SiteRevisieInfo[] } | null>(null);
+  const [actiefStudio, setActiefStudio] = useState<{
+    doc: SiteDocument;
+    revisies: SiteRevisieInfo[];
+    signature?: string;
+  } | null>(null);
 
   // Майстер створення нового сайту (12 шаблонів × 6 бренд-наборів)
   const [nieuwOpen, setNieuwOpen] = useState(false);
@@ -60,7 +93,7 @@ export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaP
     setFout(null);
     try {
       const res = await siteBouwerKlant.laadSite(tabContext, siteId);
-      setActiefStudio({ doc: res.doc, revisies: res.revisies });
+      setActiefStudio({ doc: res.doc, revisies: res.revisies, signature: res.signature });
     } catch (err) {
       setFout(err instanceof Error ? err.message : String(err));
     }
@@ -93,14 +126,26 @@ export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaP
     setBezigImport(true);
     setFout(null);
     try {
-      let doc: SiteDocument | undefined;
       const naam = bestand.name.toLowerCase();
       if (naam.endsWith('.zip')) {
         const bytes = new Uint8Array(await bestand.arrayBuffer());
+        const bundelCheck = pakSiteBundelZipUit(bytes);
+        if (naam.endsWith('.sitebouwer-bundel.zip') || bundelCheck.ok) {
+          const ant = await siteBouwerKlant.bundelImporteren(tabContext, {
+            zipBase64: bytesNaarBase64(bytes),
+          });
+          setActiefStudio({ doc: ant.doc, revisies: [] });
+          return;
+        }
         const res = importeerSiteUitZip(bytes, { standaardTitel: bestand.name.replace(/\.zip$/i, ''), taal: lang });
         if (!res.ok || !res.doc) throw new Error(res.fouten.join(', ') || 'ZIP_ONGELDIG');
-        doc = res.doc;
-      } else if (naam.endsWith('.json')) {
+        const opgeslagen = await siteBouwerKlant.importeerSite(tabContext, res.doc);
+        setActiefStudio({ doc: opgeslagen.doc, revisies: [] });
+        return;
+      }
+
+      let doc: SiteDocument | undefined;
+      if (naam.endsWith('.json')) {
         const tekst = await bestand.text();
         const res = importeerSiteUitJson(tekst);
         if (!res.ok || !res.doc) throw new Error(res.fouten.join(', ') || 'JSON_ONGELDIG');
@@ -124,7 +169,7 @@ export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaP
           paginas: [pagina],
         };
       } else {
-        throw new Error(uk ? 'Підтримуються лише файли .zip, .json або .html' : 'Alleen .zip, .json of .html worden ondersteund');
+        throw new Error(uk ? 'Підтримуються лише файли .sitebouwer-bundel.zip, .zip, .json або .html' : 'Alleen .sitebouwer-bundel.zip, .zip, .json of .html worden ondersteund');
       }
       const opgeslagen = await siteBouwerKlant.importeerSite(tabContext, doc);
       setActiefStudio({ doc: opgeslagen.doc, revisies: [] });
@@ -138,17 +183,25 @@ export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaP
   const downloadZip = async (siteId: string, slug: string) => {
     setFout(null);
     try {
-      const res = await siteBouwerKlant.laadSite(tabContext, siteId);
-      const bytes = maakSiteZip(res.doc);
-      const blob = new Blob([bytes as unknown as BlobPart], { type: 'application/zip' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${slug}-sitebouwer.zip`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      try {
+        const res = await siteBouwerKlant.statischExporteren(tabContext, { siteId, inclusiefConcept: true });
+        slaBestandOp(base64NaarBytes(res.dataBase64), res.bestandsnaam || `${slug}-statisch.zip`);
+        return;
+      } catch {
+        const res = await siteBouwerKlant.laadSite(tabContext, siteId);
+        const bytes = maakSiteZip(res.doc);
+        slaBestandOp(bytes, `${slug}-sitebouwer.zip`);
+      }
+    } catch (err) {
+      setFout(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const downloadBundel = async (siteId: string, slug: string) => {
+    setFout(null);
+    try {
+      const res = await siteBouwerKlant.bundelExporteren(tabContext, siteId);
+      slaBestandOp(base64NaarBytes(res.dataBase64), res.bestandsnaam || `${slug}.sitebouwer-bundel.zip`);
     } catch (err) {
       setFout(err instanceof Error ? err.message : String(err));
     }
@@ -161,6 +214,7 @@ export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaP
         tabContext={tabContext}
         startDoc={actiefStudio.doc}
         startRevisies={actiefStudio.revisies}
+        startSiteSignature={actiefStudio.signature}
         onTerug={() => { setActiefStudio(null); void herlaad(); }}
       />
     );
@@ -173,13 +227,13 @@ export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaP
           <h2>{uk ? 'Конструктор сайтів і сторінок' : 'Site- en paginabouwer'}</h2>
           <p>
             {uk
-              ? 'Створюйте власні сайти з 12 галузевих шаблонів, налаштовуйте CMS-колекції, форми, SEO й власні домени або імпортуйте .zip/.json/.html в один клік.'
-              : 'Maak uw eigen sites vanuit 12 branchesjablonen, beheer CMS-collecties, formulieren, SEO en domeinen of importeer .zip/.json/.html met één klik.'}
+              ? 'Створюйте власні сайти з 12 галузевих шаблонів, налаштовуйте CMS-колекції, блог, форми, автоматизації, SEO й власні домени або імпортуйте .sitebouwer-bundel.zip / .zip / .json / HTML.'
+              : 'Maak uw eigen sites vanuit 12 branchesjablonen, beheer CMS-collecties, blog, formulieren, automatiseringen, SEO en domeinen of importeer .sitebouwer-bundel.zip / .zip / .json / HTML.'}
           </p>
         </div>
         <div className='sb-site-kaart-acties'>
           <label className='secondary sb-import-knop'>
-            <Upload size={15} /> {bezigImport ? (uk ? 'Імпорт…' : 'Importeren…') : (uk ? 'Імпортувати сайт (.zip / .json / HTML)' : 'Site importeren (.zip / .json / HTML)')}
+            <Upload size={15} /> {bezigImport ? (uk ? 'Імпорт…' : 'Importeren…') : (uk ? 'Імпортувати сайт (.bundel.zip / .zip / .json / HTML)' : 'Site importeren (.bundel.zip / .zip / .json / HTML)')}
             <input
               type='file'
               accept='.zip,.json,.html,.htm'
@@ -281,7 +335,7 @@ export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaP
         <div className='sb-leeg-kaart'>
           <Globe size={28} />
           <strong>{uk ? 'Ще немає жодного сайту' : 'Nog geen sites'}</strong>
-          <p>{uk ? 'Натисніть «Створити сайт» або імпортуйте готовий .zip/.json/.html у студію Wix Harmony.' : 'Klik op «Nieuwe site» of importeer een bestaand .zip/.json/.html-pakket.'}</p>
+          <p>{uk ? 'Натисніть «Створити сайт» або імпортуйте готовий .sitebouwer-bundel.zip / .zip / .json / .html.' : 'Klik op «Nieuwe site» of importeer een bestaand .sitebouwer-bundel.zip / .zip / .json / .html-pakket.'}</p>
         </div>
       ) : (
         <div className='sb-sites-rooster'>
@@ -306,8 +360,11 @@ export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaP
                     <ExternalLink size={14} /> {uk ? 'Відкрити' : 'Openen'}
                   </a>
                 )}
-                <button type='button' className='secondary' title={uk ? 'Експорт ZIP' : 'ZIP exporteren'} onClick={() => void downloadZip(s.id, s.slug)}>
+                <button type='button' className='secondary' title={uk ? 'Експорт статичного HTML/CSS/JS ZIP' : 'Statisch HTML/CSS/JS ZIP exporteren'} onClick={() => void downloadZip(s.id, s.slug)}>
                   <Download size={14} />
+                </button>
+                <button type='button' className='secondary' title={uk ? 'Портативний пакет (.sitebouwer-bundel.zip)' : 'Draagbare bundel (.sitebouwer-bundel.zip)'} onClick={() => void downloadBundel(s.id, s.slug)}>
+                  <Archive size={14} />
                 </button>
                 <button
                   type='button'

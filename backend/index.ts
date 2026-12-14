@@ -84,6 +84,10 @@ import { createSiteBouwerMediaRoutes } from './sitebouwer-media'; /* SITEBOUWER-
 import { createSiteBouwerHostRoutes } from './sitebouwer-host-routes'; /* SITEBOUWER-006: живий візуальний редактор нашого сайту */
 import { createSiteBouwerHulpRoutes, verwerkSiteBouwerCrmEnMeldingBrug } from './sitebouwer-hulp-brug'; /* HULPFORM-001: міні-довідка + CRM/сповіщення */
 import { createSiteBouwerAanbodRoutes } from './sitebouwer-aanbod'; /* AANBOD-001: картки товарів та послуг вітрини */
+import { createSiteBouwerBundelRoutes } from './sitebouwer-bundel-routes'; /* SITEBOUWER-009: портативний пакет та статичний ZIP */
+import { createSiteBouwerBlogRoutes } from './sitebouwer-blog'; /* SITEBOUWER-009: вбудований блог і коментарі */
+import { createSiteBouwerAutomatiseringRoutes } from './sitebouwer-automatisering'; /* SITEBOUWER-009: візуальні автоматизації DAG */
+import { createSiteBouwerStatistiekenRoutes } from './sitebouwer-statistieken'; /* SITEBOUWER-009: приватна аналітика та DSAR */
 import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
 import { createAfspraakOwnerRoutes, createAfspraakVitrineRoutes } from './afspraak-boeking'; /* AFSPRAAK-001: запис на зустріч */
 import { AFSPRAAK_BOEKING_VLAG } from '../shared/afspraak-boeking-model';
@@ -1168,6 +1172,22 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
           return res[0]?.value === true && res[1]?.value === true;
         },
       }),
+      ...createSiteBouwerBundelRoutes({
+        requireSession: (event, body) => ownerRequireSession(event, body),
+        vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
+      }),
+      ...createSiteBouwerBlogRoutes({
+        requireSession: (event, body) => ownerRequireSession(event, body),
+        vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
+      }),
+      ...createSiteBouwerAutomatiseringRoutes({
+        requireSession: (event, body) => ownerRequireSession(event, body),
+        vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
+      }),
+      ...createSiteBouwerStatistiekenRoutes({
+        requireSession: (event, body) => ownerRequireSession(event, body),
+        vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
+      }),
       ...hostSiteOwnerRoutes,
     },
     (event: Record<string, unknown>, body: unknown) => ownerRequireSession(event, body),
@@ -1175,6 +1195,7 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
     new Set([
       'POST /api/owner/sitebouwer/overzicht',
       'POST /api/owner/sitebouwer/site/laden',
+      'POST /api/owner/sitebouwer/voorvertoning',
       'POST /api/owner/sitebouwer/cms/collecties/overzicht',
       'POST /api/owner/sitebouwer/cms/items/overzicht',
       'POST /api/owner/sitebouwer/cms/items/exporteren',
@@ -1184,8 +1205,17 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
       'POST /api/owner/sitebouwer/hulp/overzicht',
       'POST /api/owner/sitebouwer/vitrine/overzicht',
       'POST /api/owner/sitebouwer/media/lijst',
+      'POST /api/owner/sitebouwer/media/mappen/lijst',
       'POST /api/owner/sitebouwer/media/voorraad',
       'POST /api/owner/sitebouwer/aanbod/lijst',
+      'POST /api/owner/sitebouwer/blog/overzicht',
+      'POST /api/owner/sitebouwer/blog/reacties/overzicht',
+      'POST /api/owner/sitebouwer/automatisering/overzicht',
+      'POST /api/owner/sitebouwer/automatisering/runs/overzicht',
+      'POST /api/owner/sitebouwer/statistieken/overzicht',
+      'POST /api/owner/sitebouwer/privacy/overzicht',
+      'POST /api/owner/sitebouwer/bundel/exporteren',
+      'POST /api/owner/sitebouwer/statisch/exporteren',
     ]),
   ),
   'POST /api/ecosystem/auth/start': VEROUDERDE_ROUTE_WEG,
@@ -1652,6 +1682,7 @@ export {eigenDomeinControleCron} from './eigen-domein-controle';
 export {huisRegelsCron} from './huis-regels-uitvoerder';
 export {ecosysteemBusCron} from './ecosysteem-webhooks';
 export {ecosysteemWerkstromenCron} from './ecosysteem-werkstromen';
+export {sitebouwerAutomatiseringCron} from './sitebouwer-automatisering';
 
 /** Cron-taak (elke minuut): uitgestelde mail uit app.mail_queue versturen. Zie backend/mail-opstel.ts en migratie 0016. */
 export const mailQueueCron = async (): Promise<{ statusCode: number; body: string }> => {

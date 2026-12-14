@@ -2069,3 +2069,115 @@
   font-size: 0.8rem;
   color: var(--muted);
 }
+
+/* ---------------- SITEBOUWER-009 Wave 3A: Студія vNext, Прев’ю /post/:slug, Конфлікт версій та Адаптивна оболонка <820px ---------------- */
+
+.sb-conflict-baner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  background: var(--fout-zacht, rgba(220, 38, 38, 0.1));
+  border-bottom: 1px solid var(--fout, #dc2626);
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.sb-voorvertoning-omlijsting {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--surface2);
+  padding: 12px;
+  gap: 10px;
+  overflow: auto;
+}
+
+.sb-voorvertoning-balk {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--straal-m);
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.sb-voorvertoning-routes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sb-voorvertoning-adres {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sb-voorvertoning-adres input {
+  min-width: 190px;
+  padding: 5px 8px;
+  border-radius: var(--straal-s);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.82rem;
+}
+
+.sb-voorvertoning-frame {
+  flex: 1;
+  min-height: 540px;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m);
+  background: #ffffff;
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.14);
+}
+
+.sb-lagen-rij.is-hover {
+  background: var(--surface2);
+}
+
+.sb-lagen-rij.is-kleinkind {
+  padding-left: 32px;
+  font-size: 0.78rem;
+}
+
+.sb-widget-live-preview {
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: var(--straal-s);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: grid;
+  gap: 6px;
+}
+
+@media (max-width: 820px) {
+  .sb-ai-lade,
+  .sb-onder-lade {
+    position: absolute;
+    max-width: calc(100% - 20px);
+    z-index: 42;
+  }
+
+  .sb-ai-lade {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(320px, 90%);
+  }
+
+  .sb-onder-lade {
+    left: 10px;
+    bottom: 52px;
+    width: min(320px, 92%);
+  }
+}

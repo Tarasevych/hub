@@ -1,34 +1,54 @@
-// SITEBOUWER-001 — повнофункціональна студія в стилі Wix Harmony:
-// верхня панель (Бренд сайту, Масштаб, Undo/Redo, Автозбереження, Ревізії, Перегляд, Експорт ZIP, Опублікувати),
-// контекстна підпанель дій, полотно, плаваючий док «+ Додати» (Елементи/Розділи/Сторінки), Шари, Аудит WCAG та ШІ-майстер на льоту.
+// SITEBOUWER-001 + SITEBOUWER-009 — повнофункціональна студія vNext:
+// верхня панель (Брейкпоїнти 1280/768/390, Масштаб 50/100/200/Fit, Бренд, Undo/Redo 200 кроків, Автозбереження + basedOnSignature,
+// Ревізії, Перегляд із /post/:slug, Експорт .sitebouwer-bundel.zip + статичного ZIP, Опублікувати),
+// повна інтеграція всіх панелей Wave 1–2 (Toevoegen, Merk, CMS, Blog, Formulieren, Automatisering, Media+FotoStudio, SEO+Stats+DSAR, Aria AI).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft, Check, ClipboardList, Cloud, Code2, Columns3, Database, Download, Eye, Globe, HelpCircle, History,
-  Image as ImageIcon, Languages, Layers, Palette, Plus, Redo2, Rocket, Save, Search, ShieldCheck,
-  Sparkles, Tag, Trash2, Undo2, Wand2, X,
+  Archive, ArrowLeft, BookOpen, Check, ClipboardList, Cloud, Code2, Columns3, Database,
+  Download, Eye, Globe, HelpCircle, History, Image as ImageIcon, Languages, Layers,
+  Monitor, Palette, Plus, Redo2, RefreshCw, Rocket, Ruler, Save, Search, ShieldCheck,
+  Smartphone, Sparkles, Tablet, Tag, Undo2, Wand2, Workflow, X,
 } from 'lucide-react';
 import BouwerAanbodPaneel from './BouwerAanbodPaneel';
 import BouwerActieBalk from './BouwerActieBalk';
+import BouwerAiAssistentPaneel from './BouwerAiAssistentPaneel';
 import BouwerAnimatieEnLightboxPaneel from './BouwerAnimatieEnLightboxPaneel';
+import BouwerAutomatiseringPaneel from './BouwerAutomatiseringPaneel';
+import BouwerBlogPaneel from './BouwerBlogPaneel';
 import BouwerCanvas from './BouwerCanvas';
 import BouwerCmsPaneel from './BouwerCmsPaneel';
 import BouwerFormulierenPaneel from './BouwerFormulierenPaneel';
 import BouwerHulpPaneel from './BouwerHulpPaneel';
 import BouwerInspecteur from './BouwerInspecteur';
-import BouwerMediaPaneel, { type MediaCatalogusItem, type MediaVoorraadPreset } from './BouwerMediaPaneel';
+import BouwerKaartRenderer from './BouwerKaartRenderer';
+import BouwerMediaPaneel, {
+  type MediaCatalogusItem,
+  type MediaMapCatalogusItem,
+  type MediaVoorraadPreset,
+} from './BouwerMediaPaneel';
 import BouwerMeertaligEnImportPaneel from './BouwerMeertaligEnImportPaneel';
+import BouwerMerkPaneel from './BouwerMerkPaneel';
 import BouwerSeoDomeinPaneel from './BouwerSeoDomeinPaneel';
+import BouwerToevoegenPaneel, { type ToevoegenTabId } from './BouwerToevoegenPaneel';
 import BouwerWerkbladEnSkillsModal from './BouwerWerkbladEnSkillsModal';
 import { siteBouwerKlant } from './sitebouwer-client';
 import { useVlag } from '../functievlag-lezen';
 import { formatteerAanbodPrijs, SITEBOUWER_AANBOD_VLAG, type AanbodKaartItem } from '../../shared/sitebouwer-aanbod-model';
+import {
+  commitAiTransactieNaarUndo,
+  type SiteAiPatchTransactie,
+} from '../../shared/sitebouwer-ai-patch';
 import { controleerPaginaKwaliteit, herstelPaginaAutomatisch } from '../../shared/sitebouwer-audit';
 import { maakSiteZip } from '../../shared/sitebouwer-compiler';
 import type { CmsCollectie, CmsItem, CmsRepeaterBinding, SiteFormulierSchema } from '../../shared/sitebouwer-cms';
-import { genereerSeoOptimalisatieVoorstellen } from '../../shared/sitebouwer-seo';
+import { genereerMerkCssVariabelen, maakStandaardMerkSysteem } from '../../shared/sitebouwer-merk';
 import {
+  autoStackSectieNaarApparaat,
+  degroepeerElementen,
   dupliceerElement,
   dupliceerSectie,
+  groepeerElementen,
+  lijnElementenUit,
   maakId,
   verplaatsSectie,
   verwijderElement,
@@ -37,112 +57,158 @@ import {
   wijzigElement,
   zoekElement,
   type BouwerApparaat,
+  type BouwerSelectieStaat,
   type BouwerTaal,
   type ElementStijl,
+  type OverlayRoosterInstelling,
+  type PaginasGidsLijn,
   type SiteDocument,
   type SiteElement,
-  type SiteElementSoort,
   type SitePagina,
   type SiteRevisieInfo,
-  type SiteThemaTokens,
+  type SiteSectie,
+  type UitlijnAs,
 } from '../../shared/sitebouwer-model';
+import { berekenSeoScorePercentage } from '../../shared/sitebouwer-seo';
+import { maakNieuwElement, maakSectieVanSjabloon } from '../../shared/sitebouwer-sjablonen';
 import {
-  BRAND_KITS,
-  SECTIE_SJABLONEN,
-  maakNieuwElement,
-  maakSectieVanSjabloon,
-} from '../../shared/sitebouwer-sjablonen';
+  doeOngedaan,
+  doeOpnieuw,
+  duwUndoStap,
+  kanOngedaanMaken,
+  kanOpnieuwDoen,
+  maakUndoStapel,
+  type UndoStapel,
+} from '../../shared/sitebouwer-undo';
 
 export interface BouwerStudioProps {
   taal: BouwerTaal;
   tabContext: string;
   startDoc: SiteDocument;
   startRevisies: SiteRevisieInfo[];
+  startSiteSignature?: string;
   onTerug: () => void;
 }
 
-const MAX_GESCHIEDENIS = 50;
+const MAX_UNDO_STAPPEN = 200;
 
-const ELEMENT_SOORTEN: ReadonlyArray<{ soort: SiteElementSoort; uk: string; nl: string }> = [
-  { soort: 'kop', uk: 'Заголовок', nl: 'Koptekst' },
-  { soort: 'tekst', uk: 'Текст / Абзац', nl: 'Alinea' },
-  { soort: 'knop', uk: 'Кнопка дії', nl: 'Knop' },
-  { soort: 'kaart', uk: 'Картка', nl: 'Kaart' },
-  { soort: 'afbeelding', uk: 'Зображення', nl: 'Afbeelding' },
-  { soort: 'vorm', uk: 'Фігура / Значок', nl: 'Vorm / Label' },
-  { soort: 'container', uk: 'Контейнер-група', nl: 'Container' },
-  { soort: 'menu', uk: 'Меню навігації', nl: 'Menu' },
-  { soort: 'galerij', uk: 'Галерея', nl: 'Galerij' },
-  { soort: 'formulier', uk: 'Форма заявки', nl: 'Formulier' },
-  { soort: 'repeater', uk: 'CMS-репітер (динаміка)', nl: 'CMS-repeater' },
-  { soort: 'widget-zandbak', uk: 'Віджет (пісочниця)', nl: 'Widget (zandbak)' },
-];
+function base64NaarBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
 
-export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies, onTerug }: BouwerStudioProps) {
+function downloadBytes(bytes: Uint8Array, naam: string): void {
+  const blob = new Blob([bytes as unknown as BlobPart], { type: 'application/zip' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = naam;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function kloonElementMetNieuwId(el: SiteElement): SiteElement {
+  return {
+    ...el,
+    id: maakId('el'),
+    stijl: {
+      ...el.stijl,
+      x: el.stijl.x !== undefined ? el.stijl.x + 18 : undefined,
+      y: el.stijl.y !== undefined ? el.stijl.y + 18 : undefined,
+    },
+    kinderen: el.kinderen?.map(kloonElementMetNieuwId),
+  };
+}
+
+export default function BouwerStudio({
+  taal,
+  tabContext,
+  startDoc,
+  startRevisies,
+  startSiteSignature,
+  onTerug,
+}: BouwerStudioProps) {
   const uk = taal === 'uk';
   const [doc, setDoc] = useState<SiteDocument>(startDoc);
   const [revisies, setRevisies] = useState<SiteRevisieInfo[]>(startRevisies);
   const [actiefPagId, setActiefPagId] = useState<string>(startDoc.paginas[0]?.id || '');
   const [apparaat, setApparaat] = useState<BouwerApparaat>('computer');
-  const [zoomPct, setZoomPct] = useState<number>(100);
-  const [toonLeidraden, setToonLeidraden] = useState(false);
-  const [voorbeeldModus, setVoorbeeldModus] = useState(false);
+  const [zoomOptie, setZoomOptie] = useState<'50' | '75' | '100' | '150' | '200' | 'fit'>('100');
+  const [fitBreedtePx, setFitBreedtePx] = useState<number>(1140);
 
-  const [geselecteerdSectieId, setGeselecteerdSectieId] = useState<string | null>(startDoc.paginas[0]?.secties[0]?.id ?? null);
-  const [geselecteerdElementId, setGeselecteerdElementId] = useState<string | null>(null);
+  const [overlayRooster, setOverlayRooster] = useState<OverlayRoosterInstelling>(
+    startDoc.paginas[0]?.overlayRooster ?? { modus: 'geen', zichtbaarheid: 'altijd' },
+  );
+  const [toonLinealen, setToonLinealen] = useState(false);
+  const [voorbeeldModus, setVoorbeeldModus] = useState(false);
+  const [previewPad, setPreviewPad] = useState<string>(startDoc.paginas[0]?.pad || '/');
+  const [previewData, setPreviewData] = useState<{ pad: string; html: string; status: number } | null>(null);
+  const [previewBezig, setPreviewBezig] = useState(false);
+
+  const [selectie, setSelectie] = useState<BouwerSelectieStaat>({
+    sectieId: startDoc.paginas[0]?.secties[0]?.id ?? null,
+    elementIds: [],
+    primairElementId: null,
+  });
+  const [hoverLaagId, setHoverLaagId] = useState<string | null>(null);
   const [inlineEditId, setInlineEditId] = useState<string | null>(null);
   const [inspecteurOpen, setInspecteurOpen] = useState(false);
   const [stijlKopie, setStijlKopie] = useState<ElementStijl | null>(null);
+  const [klembordElement, setKlembordElement] = useState<SiteElement | null>(null);
 
-  // Плаваючі панелі (Wix Harmony)
-  const [merkMenuOpen, setMerkMenuOpen] = useState(false);
-  const [toevoegenTab, setToevoegenTab] = useState<'elementen' | 'secties' | 'paginas' | null>(null);
-  const [zoekElementTerm, setZoekElementTerm] = useState('');
+  // Панелі студії
+  const [toevoegenOpen, setToevoegenOpen] = useState(false);
+  const [toevoegenTab, setToevoegenTab] = useState<ToevoegenTabId>('elementen');
   const [invoegIndex, setInvoegIndex] = useState<number | null>(null);
   const [onderPaneel, setOnderPaneel] = useState<'lagen' | 'audit' | 'revisies' | null>(null);
-  const [studioPaneel, setStudioPaneel] = useState<'cms' | 'formulieren' | 'aanbod' | 'media' | 'seo' | 'talen' | 'animatie' | 'hulp' | null>(null);
+  const [studioPaneel, setStudioPaneel] = useState<
+    'merk' | 'cms' | 'blog' | 'formulieren' | 'automatisering' | 'aanbod' | 'media' | 'seo' | 'talen' | 'animatie' | 'hulp' | null
+  >(null);
   const aanbodAan = useVlag(SITEBOUWER_AANBOD_VLAG, false);
   const [werkbladModalOpen, setWerkbladModalOpen] = useState(false);
 
-  // Дані CMS, форм, вітрини пропозицій та медіатеки сайту для прев’ю, інспектора й ZIP-компіляції
+  // Дані CMS, форм, вітрини та медіатеки
   const [cmsCollecties, setCmsCollecties] = useState<CmsCollectie[]>([]);
   const [cmsItems, setCmsItems] = useState<CmsItem[]>([]);
   const [formulieren, setFormulieren] = useState<SiteFormulierSchema[]>([]);
   const [aanbodItems, setAanbodItems] = useState<AanbodKaartItem[]>([]);
   const [mediaItems, setMediaItems] = useState<MediaCatalogusItem[]>([]);
+  const [mediaPrullenbak, setMediaPrullenbak] = useState<MediaCatalogusItem[]>([]);
+  const [mediaMappen, setMediaMappen] = useState<MediaMapCatalogusItem[]>([]);
   const [mediaTotaalBytes, setMediaTotaalBytes] = useState<number>(0);
+  const [mediaMaxBytes, setMediaMaxBytes] = useState<number | null>(null);
+  const [mediaMaxAantal, setMediaMaxAantal] = useState<number | null>(null);
   const [mediaBezig, setMediaBezig] = useState(false);
 
-  // ШІ-помічник на льоту з прев’ю
+  // ШІ Aria + живий прев’ю транзакцій
   const [aiOpen, setAiOpen] = useState(false);
-  const [aiModus, setAiModus] = useState<'blokken' | 'zandbak'>('blokken');
-  const [aiMotor, setAiMotor] = useState<'auto' | 'byok' | 'ollama' | 'offline'>('auto');
-  const [aiOpdracht, setAiOpdracht] = useState('');
-  const [aiBezig, setAiBezig] = useState(false);
-  const [aiPreview, setAiPreview] = useState<{
-    samenvatting: string;
-    bron: string;
-    origineelPagina: SitePagina;
-    origineelThema: SiteThemaTokens;
-    kandidaatPagina: SitePagina;
-    kandidaatThema: SiteThemaTokens;
-  } | null>(null);
+  const [aiPreviewTx, setAiPreviewTx] = useState<SiteAiPatchTransactie | null>(null);
 
-  // Історія Undo / Redo (50 кроків) і збереження
-  const [undoStack, setUndoStack] = useState<SiteDocument[]>([]);
-  const [redoStack, setRedoStack] = useState<SiteDocument[]>([]);
+  // Undo/Redo (200 кроків), підписи версій (basedOnSignature) та збереження
+  const [undoStapel, setUndoStapel] = useState<UndoStapel<SiteDocument>>(() => maakUndoStapel<SiteDocument>(MAX_UNDO_STAPPEN));
   const [bewaarStatus, setBewaarStatus] = useState<'opgeslagen' | 'bezig' | 'fout' | 'concept'>('opgeslagen');
   const [statusMelding, setStatusMelding] = useState<string | null>(null);
+  const [conflictMelding, setConflictMelding] = useState<string | null>(null);
+
+  const studioRef = useRef<HTMLDivElement>(null);
   const saveTimerRef = useRef<number | null>(null);
   const docRef = useRef<SiteDocument>(doc);
   const actiefPagIdRef = useRef<string>(actiefPagId);
-  const undoRef = useRef<SiteDocument[]>([]);
-  const redoRef = useRef<SiteDocument[]>([]);
+  const undoStapelRef = useRef<UndoStapel<SiteDocument>>(undoStapel);
   const editSeqRef = useRef(0);
+  const siteSigRef = useRef<string | undefined>(startSiteSignature);
+  const paginaSigRef = useRef<Record<string, string>>({});
+
   docRef.current = doc;
   actiefPagIdRef.current = actiefPagId;
-  undoRef.current = undoStack;
-  redoRef.current = redoStack;
+  undoStapelRef.current = undoStapel;
+
+  const geselecteerdSectieId = selectie.sectieId;
+  const geselecteerdElementId = selectie.primairElementId;
 
   const clearSaveTimer = useCallback(() => {
     if (saveTimerRef.current !== null) {
@@ -153,10 +219,34 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
 
   useEffect(() => () => clearSaveTimer(), [clearSaveTimer]);
 
+  // Обчислення ширини робочої зони для режиму Zoom = Fit
+  useEffect(() => {
+    const el = studioRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width ?? 1140;
+      setFitBreedtePx(Math.max(320, Math.round(w - 120)));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const zoomPct = useMemo(() => {
+    if (zoomOptie !== 'fit') return Number(zoomOptie);
+    const doel = apparaat === 'telefoon' ? 390 : apparaat === 'tablet' ? 768 : 1140;
+    return Math.max(45, Math.min(120, Math.round((fitBreedtePx / doel) * 100)));
+  }, [zoomOptie, apparaat, fitBreedtePx]);
+
   const actiefPagina = useMemo(
     () => doc.paginas.find((p) => p.id === actiefPagId) ?? doc.paginas[0],
     [doc.paginas, actiefPagId],
   );
+
+  useEffect(() => {
+    if (actiefPagina?.overlayRooster) {
+      setOverlayRooster(actiefPagina.overlayRooster);
+    }
+  }, [actiefPagina?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const geselecteerdSectie = useMemo(
     () => actiefPagina?.secties.find((s) => s.id === geselecteerdSectieId) ?? null,
@@ -168,23 +258,55 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
     return zoekElement(actiefPagina.secties, geselecteerdElementId)?.element ?? null;
   }, [actiefPagina, geselecteerdElementId]);
 
+  const merkSysteem = useMemo(
+    () => doc.site.merkSysteem ?? maakStandaardMerkSysteem(doc.site.thema),
+    [doc.site.merkSysteem, doc.site.thema],
+  );
+
+  const merkCssVariabelen = useMemo(
+    () => genereerMerkCssVariabelen(merkSysteem),
+    [merkSysteem],
+  );
+
   const kwaliteit = useMemo(
     () => (actiefPagina ? controleerPaginaKwaliteit(actiefPagina, doc.site.thema, taal) : null),
     [actiefPagina, doc.site.thema, taal],
   );
 
-  const seoVoorstellen = useMemo(
-    () => (actiefPagina ? genereerSeoOptimalisatieVoorstellen(doc, actiefPagina, taal) : []),
-    [doc, actiefPagina, taal],
+  const seoScorePct = useMemo(
+    () => (actiefPagina ? berekenSeoScorePercentage(doc, actiefPagina).scorePct : 100),
+    [doc, actiefPagina],
   );
-  const seoScorePct = Math.max(25, 100 - seoVoorstellen.length * 14);
+
+  const herlaadMedia = useCallback(async () => {
+    const [mediaRes, mappenRes] = await Promise.all([
+      siteBouwerKlant.mediaLijst(tabContext, doc.site.id).catch(() => ({
+        ok: false, items: [] as MediaCatalogusItem[], mappen: [] as MediaMapCatalogusItem[],
+        totaalBytes: 0, maxBytes: 0, maxAantal: 0,
+      })),
+      siteBouwerKlant.mediaMappenLijst(tabContext, doc.site.id).catch(() => ({
+        ok: false, mappen: [] as MediaMapCatalogusItem[],
+      })),
+    ]);
+    if (mediaRes.ok) {
+      setMediaItems(mediaRes.items as unknown as MediaCatalogusItem[]);
+      setMediaTotaalBytes(mediaRes.totaalBytes);
+      setMediaMaxBytes(mediaRes.maxBytes || null);
+      setMediaMaxAantal(mediaRes.maxAantal || null);
+      if (Array.isArray(mediaRes.mappen)) {
+        setMediaMappen(mediaRes.mappen as unknown as MediaMapCatalogusItem[]);
+      }
+    }
+    if (mappenRes.ok && Array.isArray(mappenRes.mappen)) {
+      setMediaMappen(mappenRes.mappen as unknown as MediaMapCatalogusItem[]);
+    }
+  }, [tabContext, doc.site.id]);
 
   const herlaadStudioGegevens = useCallback(async () => {
     try {
-      const [cmsRes, formRes, mediaRes, aanbodRes] = await Promise.all([
+      const [cmsRes, formRes, aanbodRes] = await Promise.all([
         siteBouwerKlant.cmsCollectiesOverzicht(tabContext, doc.site.id).catch(() => ({ ok: false, collecties: [] as CmsCollectie[] })),
         siteBouwerKlant.formulierenOverzicht(tabContext, doc.site.id).catch(() => ({ ok: false, formulieren: [] as SiteFormulierSchema[] })),
-        siteBouwerKlant.mediaLijst(tabContext, doc.site.id).catch(() => ({ ok: false, items: [] as MediaCatalogusItem[], totaalBytes: 0 })),
         aanbodAan
           ? siteBouwerKlant.aanbodLijst(tabContext, doc.site.id).catch(() => ({ ok: false, items: [] as AanbodKaartItem[] }))
           : Promise.resolve({ ok: false, items: [] as AanbodKaartItem[] }),
@@ -199,21 +321,22 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
         setCmsItems(itemBatches.flatMap((b) => (b.ok ? b.items : [])));
       }
       if (formRes.ok) setFormulieren(formRes.formulieren);
-      if (mediaRes.ok) {
-        setMediaItems(mediaRes.items);
-        setMediaTotaalBytes(mediaRes.totaalBytes);
-      }
       if (aanbodRes.ok) setAanbodItems(aanbodRes.items);
+      await herlaadMedia();
     } catch {
       // Фонове оновлення не блокує редагування
     }
-  }, [tabContext, doc.site.id, aanbodAan]);
+  }, [tabContext, doc.site.id, aanbodAan, herlaadMedia]);
 
   useEffect(() => {
     void herlaadStudioGegevens();
   }, [herlaadStudioGegevens]);
 
-  const bewaarNu = useCallback(async (huidigDoc: SiteDocument, alleen: 'pagina' | 'site' | 'alles' = 'pagina'): Promise<SiteDocument | null> => {
+  const bewaarNu = useCallback(async (
+    huidigDoc: SiteDocument,
+    alleen: 'pagina' | 'site' | 'alles' = 'pagina',
+    opties: { isAutosave?: boolean; negeerSignature?: boolean } = {},
+  ): Promise<SiteDocument | null> => {
     clearSaveTimer();
     const seqAtSend = editSeqRef.current;
     setBewaarStatus('bezig');
@@ -223,32 +346,43 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
         const ms = await siteBouwerKlant.bewaarSiteMeta(tabContext, {
           siteId: huidigDoc.site.id,
           verwachteVersie: huidigDoc.site.versie,
+          ...(opties.negeerSignature ? {} : { basedOnSignature: siteSigRef.current }),
           titel: huidigDoc.site.titel,
           beschrijving: huidigDoc.site.beschrijving,
           thema: huidigDoc.site.thema,
+          merkSysteem: huidigDoc.site.merkSysteem,
           talen: huidigDoc.talen,
         });
+        if (ms.signature) siteSigRef.current = ms.signature;
         nextDoc = { ...nextDoc, site: ms.site };
       }
       if (alleen === 'pagina' || alleen === 'alles') {
         const pagIdNu = actiefPagIdRef.current;
         const pag = nextDoc.paginas.find((p) => p.id === pagIdNu) ?? nextDoc.paginas[0];
         if (pag) {
-          const mp = await siteBouwerKlant.bewaarPagina(tabContext, {
+          const payload = {
             siteId: nextDoc.site.id,
             paginaId: pag.id,
             verwachteVersie: pag.versie,
+            ...(opties.negeerSignature ? {} : { basedOnSignature: paginaSigRef.current[pag.id] }),
             titel: pag.titel,
             seo: pag.seo,
             seoUitgebreid: pag.seoUitgebreid,
             lightboxen: pag.lightboxen,
             toegang: pag.toegang,
+            gidsLijnen: pag.gidsLijnen,
+            overlayRooster: pag.overlayRooster,
             secties: pag.secties,
-          });
+          };
+          const mp = opties.isAutosave
+            ? await siteBouwerKlant.autosavePagina(tabContext, payload)
+            : await siteBouwerKlant.bewaarPagina(tabContext, { ...payload, bron: 'handmatig', initiatorOrigin: 'handmatig' });
+          if (mp.signature) paginaSigRef.current[pag.id] = mp.signature;
           nextDoc = { ...nextDoc, paginas: nextDoc.paginas.map((p) => (p.id === mp.pagina.id ? mp.pagina : p)) };
           if (mp.revisie) setRevisies((r) => [mp.revisie!, ...r]);
         }
       }
+      setConflictMelding(null);
       if (editSeqRef.current === seqAtSend) {
         docRef.current = nextDoc;
         setDoc(nextDoc);
@@ -267,35 +401,46 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
         setDoc(merged);
         setBewaarStatus('concept');
         saveTimerRef.current = window.setTimeout(() => {
-          void bewaarNu(docRef.current, 'alles');
-        }, 450);
+          void bewaarNu(docRef.current, 'alles', { isAutosave: true });
+        }, 550);
       }
       return nextDoc;
     } catch (err) {
       setBewaarStatus('fout');
       const msg = err instanceof Error ? err.message : String(err);
-      setStatusMelding(msg.includes('409') || msg.includes('VEROUDERD')
-        ? (uk ? 'Сторінку змінено в іншому сеансі — оновіть студію перед повторним збереженням.' : 'Pagina elders gewijzigd — herlaad de studio.')
-        : msg);
+      if (msg.includes('409') || msg.includes('VEROUDERD')) {
+        setConflictMelding(uk
+          ? 'Виявлено конфлікт версій (basedOnSignature / 409): сторінку змінено в іншому сеансі.'
+          : 'Versieconflict gedetecteerd (basedOnSignature / 409): pagina is elders gewijzigd.');
+      } else {
+        setStatusMelding(msg);
+      }
       return null;
     }
   }, [clearSaveTimer, tabContext, uk]);
 
-  const commitDoc = useCallback((updater: (prev: SiteDocument) => SiteDocument, meta: 'pagina' | 'site' = 'pagina') => {
+  const commitDoc = useCallback((
+    updater: (prev: SiteDocument) => SiteDocument,
+    meta: 'pagina' | 'site' | 'alles' = 'pagina',
+    opties: { label?: string; bron?: 'handmatig' | 'ai' | 'systeem' } = {},
+  ) => {
     const prev = docRef.current;
     const next = updater(prev);
     editSeqRef.current += 1;
     docRef.current = next;
     setDoc(next);
-    const nextUndo = [...undoRef.current.slice(-(MAX_GESCHIEDENIS - 1)), prev];
-    undoRef.current = nextUndo;
-    redoRef.current = [];
-    setUndoStack(nextUndo);
-    setRedoStack([]);
+    const volgendeStapel = duwUndoStap(undoStapelRef.current, {
+      label: opties.label ?? (meta === 'site' ? 'Site-instelling' : 'Pagina-bewerking'),
+      bron: opties.bron ?? 'handmatig',
+      voor: prev,
+      na: next,
+    });
+    undoStapelRef.current = volgendeStapel;
+    setUndoStapel(volgendeStapel);
     setBewaarStatus('concept');
     clearSaveTimer();
     saveTimerRef.current = window.setTimeout(() => {
-      void bewaarNu(docRef.current, meta);
+      void bewaarNu(docRef.current, meta, { isAutosave: meta === 'pagina' });
     }, 650);
   }, [bewaarNu, clearSaveTimer]);
 
@@ -312,76 +457,141 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
   };
 
   const undo = useCallback(() => {
-    const u = undoRef.current;
-    if (!u.length) return;
-    const huidig = docRef.current;
-    const vorig = behoudLiveVersies(u[u.length - 1], huidig);
-    const nextUndo = u.slice(0, -1);
-    const nextRedo = [huidig, ...redoRef.current.slice(0, MAX_GESCHIEDENIS - 1)];
+    const res = doeOngedaan(undoStapelRef.current);
+    if (!res.hersteld) return;
+    const vorig = behoudLiveVersies(res.hersteld, docRef.current);
     editSeqRef.current += 1;
     docRef.current = vorig;
-    undoRef.current = nextUndo;
-    redoRef.current = nextRedo;
-    setUndoStack(nextUndo);
-    setRedoStack(nextRedo);
+    undoStapelRef.current = res.stapel;
+    setUndoStapel(res.stapel);
     setDoc(vorig);
     setBewaarStatus('concept');
     clearSaveTimer();
-    saveTimerRef.current = window.setTimeout(() => { void bewaarNu(docRef.current, 'alles'); }, 650);
+    saveTimerRef.current = window.setTimeout(() => { void bewaarNu(docRef.current, 'alles', { isAutosave: true }); }, 650);
   }, [bewaarNu, clearSaveTimer]);
 
   const redo = useCallback(() => {
-    const r = redoRef.current;
-    if (!r.length) return;
-    const huidig = docRef.current;
-    const volgend = behoudLiveVersies(r[0], huidig);
-    const nextRedo = r.slice(1);
-    const nextUndo = [...undoRef.current.slice(-(MAX_GESCHIEDENIS - 1)), huidig];
+    const res = doeOpnieuw(undoStapelRef.current);
+    if (!res.hersteld) return;
+    const volgend = behoudLiveVersies(res.hersteld, docRef.current);
     editSeqRef.current += 1;
     docRef.current = volgend;
-    undoRef.current = nextUndo;
-    redoRef.current = nextRedo;
-    setUndoStack(nextUndo);
-    setRedoStack(nextRedo);
+    undoStapelRef.current = res.stapel;
+    setUndoStapel(res.stapel);
     setDoc(volgend);
     setBewaarStatus('concept');
     clearSaveTimer();
-    saveTimerRef.current = window.setTimeout(() => { void bewaarNu(docRef.current, 'alles'); }, 650);
+    saveTimerRef.current = window.setTimeout(() => { void bewaarNu(docRef.current, 'alles', { isAutosave: true }); }, 650);
   }, [bewaarNu, clearSaveTimer]);
 
-  // Гарячі клавіші (Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y, Ctrl+S, Delete, Escape)
+  const groepeerSelectie = useCallback((sectieId: string, elementIds: string[]) => {
+    if (!actiefPagina || elementIds.length < 2) return;
+    commitDoc((prev) => ({
+      ...prev,
+      paginas: prev.paginas.map((p) => (p.id === actiefPagina.id ? { ...p, secties: groepeerElementen(p.secties, sectieId, elementIds) } : p)),
+    }), 'pagina', { label: 'Groeperen' });
+  }, [actiefPagina, commitDoc]);
+
+  const degroepeerSelectie = useCallback((containerId: string) => {
+    if (!actiefPagina) return;
+    commitDoc((prev) => ({
+      ...prev,
+      paginas: prev.paginas.map((p) => (p.id === actiefPagina.id ? { ...p, secties: degroepeerElementen(p.secties, containerId) } : p)),
+    }), 'pagina', { label: 'Degroeperen' });
+  }, [actiefPagina, commitDoc]);
+
+  const uitlijnenSelectie = useCallback((sectieId: string, elementIds: string[], as: UitlijnAs) => {
+    if (!actiefPagina || elementIds.length === 0) return;
+    commitDoc((prev) => ({
+      ...prev,
+      paginas: prev.paginas.map((p) => (p.id === actiefPagina.id ? { ...p, secties: lijnElementenUit(p.secties, sectieId, elementIds, as) } : p)),
+    }), 'pagina', { label: `Uitlijnen ${as}` });
+  }, [actiefPagina, commitDoc]);
+
+  const autoStackSectie = useCallback((sectieId: string, doelApparaat: 'tablet' | 'telefoon') => {
+    if (!actiefPagina) return;
+    commitDoc((prev) => ({
+      ...prev,
+      paginas: prev.paginas.map((p) => (p.id === actiefPagina.id
+        ? { ...p, secties: p.secties.map((s) => (s.id === sectieId ? autoStackSectieNaarApparaat(s, doelApparaat) : s)) }
+        : p)),
+    }), 'pagina', { label: `Auto-stack ${doelApparaat}` });
+    setStatusMelding(uk ? `Секцію автоматично складено під «${doelApparaat}».` : `Sectie automatisch gestapeld voor ${doelApparaat}.`);
+  }, [actiefPagina, commitDoc, uk]);
+
+  // Гарячі клавіші (Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y, Ctrl+S, Ctrl+G, Ctrl+C/X/V, Delete, Escape)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
-      const inInput = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT');
+      const inInput = target && (
+        target.tagName === 'INPUT'
+        || target.tagName === 'TEXTAREA'
+        || target.tagName === 'SELECT'
+        || target.isContentEditable
+      );
       if (inInput) return;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+      if (mod && key === 'z') {
         e.preventDefault();
         if (e.shiftKey) redo(); else undo();
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+      } else if (mod && key === 'y') {
         e.preventDefault();
         redo();
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      } else if (mod && key === 's') {
         e.preventDefault();
-        void bewaarNu(doc, 'alles');
-      } else if (e.key === 'Escape') {
-        setGeselecteerdElementId(null);
-        setToevoegenTab(null);
-        setMerkMenuOpen(false);
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && geselecteerdElementId && !voorbeeldModus) {
+        void bewaarNu(docRef.current, 'alles');
+      } else if (mod && key === 'g' && selectie.sectieId && selectie.elementIds.length >= 2 && !voorbeeldModus) {
         e.preventDefault();
+        groepeerSelectie(selectie.sectieId, selectie.elementIds);
+      } else if (mod && key === 'c' && geselecteerdElement && !voorbeeldModus) {
+        e.preventDefault();
+        setKlembordElement(kloonElementMetNieuwId(geselecteerdElement));
+      } else if (mod && key === 'x' && geselecteerdElement && actiefPagina && !voorbeeldModus) {
+        e.preventDefault();
+        setKlembordElement(kloonElementMetNieuwId(geselecteerdElement));
         commitDoc((prev) => ({
           ...prev,
-          paginas: prev.paginas.map((p) => (p.id === actiefPagina.id ? { ...p, secties: verwijderElement(p.secties, geselecteerdElementId) } : p)),
+          paginas: prev.paginas.map((p) => (p.id === actiefPagina.id ? { ...p, secties: verwijderElement(p.secties, geselecteerdElement.id) } : p)),
         }));
-        setGeselecteerdElementId(null);
+        setSelectie((s) => ({ ...s, elementIds: [], primairElementId: null }));
+      } else if (mod && key === 'v' && klembordElement && actiefPagina && !voorbeeldModus) {
+        e.preventDefault();
+        const doelSecId = geselecteerdSectieId || actiefPagina.secties[0]?.id;
+        if (doelSecId) {
+          const kopie = kloonElementMetNieuwId(klembordElement);
+          commitDoc((prev) => ({
+            ...prev,
+            paginas: prev.paginas.map((p) => (p.id === actiefPagina.id ? { ...p, secties: voegElementToeAanSectie(p.secties, doelSecId, kopie) } : p)),
+          }));
+          setSelectie({ sectieId: doelSecId, elementIds: [kopie.id], primairElementId: kopie.id });
+        }
+      } else if (e.key === 'Escape') {
+        setSelectie((s) => ({ ...s, elementIds: [], primairElementId: null }));
+        setToevoegenOpen(false);
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && geselecteerdElementId && actiefPagina && !voorbeeldModus) {
+        e.preventDefault();
+        const teWissen = selectie.elementIds.length ? selectie.elementIds : [geselecteerdElementId];
+        commitDoc((prev) => ({
+          ...prev,
+          paginas: prev.paginas.map((p) => {
+            if (p.id !== actiefPagina.id) return p;
+            let s = p.secties;
+            for (const id of teWissen) s = verwijderElement(s, id);
+            return { ...p, secties: s };
+          }),
+        }));
+        setSelectie((s) => ({ ...s, elementIds: [], primairElementId: null }));
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [undo, redo, doc, geselecteerdElementId, actiefPagina, voorbeeldModus, commitDoc]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [
+    undo, redo, bewaarNu, selectie, geselecteerdElement, geselecteerdElementId,
+    geselecteerdSectieId, klembordElement, actiefPagina, voorbeeldModus, commitDoc, groepeerSelectie,
+  ]);
 
-  const updateSectie = (sectieId: string, patch: Partial<SiteDocument['paginas'][0]['secties'][0]>) => {
+  const updateSectie = (sectieId: string, patch: Partial<SiteSectie>) => {
     commitDoc((prev) => ({
       ...prev,
       paginas: prev.paginas.map((p) =>
@@ -422,14 +632,12 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
         return { ...p, secties: next };
       }),
     }));
-    setGeselecteerdSectieId(nieuw.id);
-    setGeselecteerdElementId(null);
-    setToevoegenTab(null);
+    setSelectie({ sectieId: nieuw.id, elementIds: [], primairElementId: null });
+    setToevoegenOpen(false);
     setInvoegIndex(null);
   };
 
-  const voegElementToe = (soort: SiteElementSoort) => {
-    const nieuw = maakNieuwElement(soort, taal, doc.site.thema);
+  const voegGemaaktElementToe = (nieuw: SiteElement) => {
     let doelSectieId = geselecteerdSectieId || actiefPagina.secties[0]?.id;
     if (!doelSectieId) {
       const s = maakSectieVanSjabloon('over-ons', taal, doc.site.thema);
@@ -444,85 +652,8 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
         paginas: prev.paginas.map((p) => (p.id === actiefPagina.id ? { ...p, secties: voegElementToeAanSectie(p.secties, doelSectieId!, nieuw) } : p)),
       }));
     }
-    setGeselecteerdSectieId(doelSectieId);
-    setGeselecteerdElementId(nieuw.id);
-    setToevoegenTab(null);
-  };
-
-  const vraagAiVoorstel = async (aangepasteVraag?: string) => {
-    const prompt = (aangepasteVraag ?? aiOpdracht).trim();
-    if (!prompt || !actiefPagina) return;
-    setAiBezig(true);
-    try {
-      const basisPag = aiPreview ? aiPreview.origineelPagina : actiefPagina;
-      const basisThema = aiPreview ? aiPreview.origineelThema : doc.site.thema;
-      const ant = await siteBouwerKlant.aiVoorstel(tabContext, {
-        opdracht: prompt,
-        pagina: basisPag,
-        thema: basisThema,
-        geselecteerdSectieId,
-        geselecteerdElementId,
-        modus: aiModus,
-        motorVoorkeur: aiMotor,
-        taal,
-      });
-      setAiPreview({
-        samenvatting: ant.voorstel.samenvatting,
-        bron: ant.bron,
-        origineelPagina: basisPag,
-        origineelThema: basisThema,
-        kandidaatPagina: ant.voorbeeldPagina,
-        kandidaatThema: ant.voorbeeldThema,
-      });
-      setDoc((prev) => ({
-        ...prev,
-        site: { ...prev.site, thema: ant.voorbeeldThema },
-        paginas: prev.paginas.map((p) => (p.id === basisPag.id ? ant.voorbeeldPagina : p)),
-      }));
-    } catch (err) {
-      setStatusMelding(err instanceof Error ? err.message : String(err));
-    } finally {
-      setAiBezig(false);
-    }
-  };
-
-  const bevestigAiPreview = () => {
-    if (!aiPreview) return;
-    clearSaveTimer();
-    const { origineelPagina, origineelThema, kandidaatPagina, kandidaatThema } = aiPreview;
-    const huidig = docRef.current;
-    const origSnapshot: SiteDocument = {
-      ...huidig,
-      site: { ...huidig.site, thema: origineelThema },
-      paginas: huidig.paginas.map((p) => (p.id === origineelPagina.id ? origineelPagina : p)),
-    };
-    const nextUndo = [...undoRef.current.slice(-(MAX_GESCHIEDENIS - 1)), origSnapshot];
-    undoRef.current = nextUndo;
-    redoRef.current = [];
-    setUndoStack(nextUndo);
-    setRedoStack([]);
-    setAiPreview(null);
-    setAiOpdracht('');
-    const nextDoc: SiteDocument = {
-      ...huidig,
-      site: { ...huidig.site, thema: kandidaatThema },
-      paginas: huidig.paginas.map((p) => (p.id === kandidaatPagina.id ? { ...kandidaatPagina, versie: p.versie } : p)),
-    };
-    editSeqRef.current += 1;
-    docRef.current = nextDoc;
-    setDoc(nextDoc);
-    void bewaarNu(nextDoc, 'alles');
-  };
-
-  const annuleerAiPreview = () => {
-    if (!aiPreview) return;
-    const { origineelPagina, origineelThema } = aiPreview;
-    setDoc((prev) => ({
-      ...prev,
-      site: { ...prev.site, thema: origineelThema },
-      paginas: prev.paginas.map((p) => (p.id === origineelPagina.id ? origineelPagina : p)),
-    }));
-    setAiPreview(null);
+    setSelectie({ sectieId: doelSectieId, elementIds: [nieuw.id], primairElementId: nieuw.id });
+    setToevoegenOpen(false);
   };
 
   const updatePagina = (patch: Partial<SitePagina>) => {
@@ -533,21 +664,41 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
     }));
   };
 
+  const laadVoorvertoningPad = async (doelPad: string, huidigDoc = docRef.current) => {
+    setPreviewPad(doelPad);
+    setPreviewBezig(true);
+    try {
+      const ant = await siteBouwerKlant.voorvertoning(tabContext, {
+        siteId: huidigDoc.site.id,
+        doc: huidigDoc,
+        pad: doelPad,
+      });
+      setPreviewData({ pad: ant.pad || doelPad, html: ant.html || ant.body || '', status: ant.status || 200 });
+    } catch (err) {
+      setStatusMelding(err instanceof Error ? err.message : String(err));
+    } finally {
+      setPreviewBezig(false);
+    }
+  };
+
+  const wisselVoorbeeldModus = () => {
+    const volgend = !voorbeeldModus;
+    setVoorbeeldModus(volgend);
+    setInlineEditId(null);
+    if (volgend && actiefPagina) {
+      void laadVoorvertoningPad(actiefPagina.pad || '/');
+    } else {
+      setPreviewData(null);
+    }
+  };
+
   const plaatsRepeaterOpCanvas = (binding: CmsRepeaterBinding) => {
     const nieuw: SiteElement = {
       ...maakNieuwElement('repeater', taal, doc.site.thema),
       naam: binding.titel || binding.collectieSleutel,
       cmsBinding: binding,
     };
-    const doelId = geselecteerdSectieId || actiefPagina?.secties[0]?.id;
-    if (doelId) {
-      commitDoc((prev) => ({
-        ...prev,
-        paginas: prev.paginas.map((p) => (p.id === actiefPagina.id ? { ...p, secties: voegElementToeAanSectie(p.secties, doelId, nieuw) } : p)),
-      }));
-      setGeselecteerdSectieId(doelId);
-      setGeselecteerdElementId(nieuw.id);
-    }
+    voegGemaaktElementToe(nieuw);
     setStudioPaneel(null);
     void herlaadStudioGegevens();
     setStatusMelding(uk ? `CMS-репітер «${binding.collectieSleutel}» додано на полотно.` : `CMS-repeater «${binding.collectieSleutel}» geplaatst.`);
@@ -560,15 +711,7 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
       tekst: formulier.titel,
       formulierId: formulier.id,
     };
-    const doelId = geselecteerdSectieId || actiefPagina?.secties[0]?.id;
-    if (doelId) {
-      commitDoc((prev) => ({
-        ...prev,
-        paginas: prev.paginas.map((p) => (p.id === actiefPagina.id ? { ...p, secties: voegElementToeAanSectie(p.secties, doelId, nieuw) } : p)),
-      }));
-      setGeselecteerdSectieId(doelId);
-      setGeselecteerdElementId(nieuw.id);
-    }
+    voegGemaaktElementToe(nieuw);
     setStudioPaneel(null);
     void herlaadStudioGegevens();
     setStatusMelding(uk ? `Форму «${formulier.titel}» вставлено на сторінку.` : `Formulier «${formulier.titel}» ingevoegd.`);
@@ -582,36 +725,31 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
       subtekst: `${formatteerAanbodPrijs(item.prijsCent, item.valuta, taal)}${item.samenvatting ? ` · ${item.samenvatting}` : ''}`,
       aanbodSlug: item.slug,
     };
-    const doelId = geselecteerdSectieId || actiefPagina?.secties[0]?.id;
-    if (doelId) {
-      commitDoc((prev) => ({
-        ...prev,
-        paginas: prev.paginas.map((p) => (p.id === actiefPagina.id ? { ...p, secties: voegElementToeAanSectie(p.secties, doelId, nieuw) } : p)),
-      }));
-      setGeselecteerdSectieId(doelId);
-      setGeselecteerdElementId(nieuw.id);
-    }
+    voegGemaaktElementToe(nieuw);
     setStudioPaneel(null);
     setStatusMelding(uk ? `Картку вітрини «${item.titel}» додано на сторінку.` : `Aanbodkaart «${item.titel}» op pagina geplaatst.`);
   };
 
-  const exporteerZip = () => {
-    const bytes = maakSiteZip(doc, {
-      cmsCollecties,
-      cmsItems,
-      formulieren,
-      aanbodItems,
-    });
-    const blob = new Blob([bytes as unknown as BlobPart], { type: 'application/zip' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${doc.site.slug}-sitebouwer.zip`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-    setStatusMelding(uk ? 'Автономний ZIP-пакет завантажено.' : 'Zelfstandig ZIP-pakket gedownload.');
+  const exporteerZip = async () => {
+    try {
+      const res = await siteBouwerKlant.statischExporteren(tabContext, { siteId: doc.site.id, inclusiefConcept: true });
+      downloadBytes(base64NaarBytes(res.dataBase64), res.bestandsnaam || `${doc.site.slug}-statisch.zip`);
+      setStatusMelding(uk ? 'Статичний HTML/CSS/JS ZIP завантажено.' : 'Statisch HTML/CSS/JS ZIP gedownload.');
+    } catch {
+      const bytes = maakSiteZip(doc, { cmsCollecties, cmsItems, formulieren, aanbodItems });
+      downloadBytes(bytes, `${doc.site.slug}-sitebouwer.zip`);
+      setStatusMelding(uk ? 'Автономний ZIP-пакет завантажено.' : 'Zelfstandig ZIP-pakket gedownload.');
+    }
+  };
+
+  const exporteerBundel = async () => {
+    try {
+      const res = await siteBouwerKlant.bundelExporteren(tabContext, doc.site.id);
+      downloadBytes(base64NaarBytes(res.dataBase64), res.bestandsnaam || `${doc.site.slug}.sitebouwer-bundel.zip`);
+      setStatusMelding(uk ? 'Портативний пакет .sitebouwer-bundel.zip збережено.' : 'Draagbare .sitebouwer-bundel.zip gedownload.');
+    } catch (err) {
+      setStatusMelding(err instanceof Error ? err.message : String(err));
+    }
   };
 
   const publiceerNu = async () => {
@@ -641,8 +779,7 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
       const nieuwe = ant.pagina;
       setDoc((prev) => ({ ...prev, paginas: [...prev.paginas, nieuwe] }));
       setActiefPagId(nieuwe.id);
-      setGeselecteerdSectieId(null);
-      setGeselecteerdElementId(null);
+      setSelectie({ sectieId: null, elementIds: [], primairElementId: null });
     } catch (err) {
       setStatusMelding(err instanceof Error ? err.message : String(err));
     }
@@ -658,12 +795,24 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
     setStatusMelding(uk ? `Виправлено ${hersteldAantal} зауважень доступності.` : `${hersteldAantal} toegankelijkheidspunten hersteld.`);
   };
 
-  const gefilterdeElementen = ELEMENT_SOORTEN.filter((item) =>
-    `${item.uk} ${item.nl}`.toLowerCase().includes(zoekElementTerm.trim().toLowerCase()));
+  const herlaadVanServer = async () => {
+    try {
+      const res = await siteBouwerKlant.laadSite(tabContext, doc.site.id);
+      siteSigRef.current = res.signature;
+      paginaSigRef.current = {};
+      docRef.current = res.doc;
+      setDoc(res.doc);
+      setRevisies(res.revisies);
+      setConflictMelding(null);
+      setBewaarStatus('opgeslagen');
+    } catch (err) {
+      setStatusMelding(err instanceof Error ? err.message : String(err));
+    }
+  };
 
   return (
-    <div className='sb-studio'>
-      {/* 1. Головна верхня панель Wix Harmony */}
+    <div className='sb-studio' ref={studioRef}>
+      {/* 1. Головна верхня панель */}
       <header className='sb-bovenbalk'>
         <div className='sb-boven-links'>
           <button type='button' className='sb-btn-ghost' onClick={onTerug}>
@@ -675,34 +824,18 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
             value={doc.site.titel}
             onChange={(e) => commitDoc((prev) => ({ ...prev, site: { ...prev.site, titel: e.target.value } }), 'site')}
           />
+          <button
+            type='button'
+            className={`sb-btn-ghost ${studioPaneel === 'merk' ? 'is-actief' : ''}`}
+            onClick={() => setStudioPaneel((p) => (p === 'merk' ? null : 'merk'))}
+          >
+            <Palette size={15} /> {uk ? 'Бренд' : 'Merk'}
+          </button>
 
-          <div className='sb-dropdown-ank'>
-            <button type='button' className='sb-btn-ghost' onClick={() => setMerkMenuOpen((v) => !v)}>
-              <Palette size={15} /> {uk ? 'Бренд сайту' : 'Site-merk'}
-            </button>
-            {merkMenuOpen && (
-              <div className='sb-popover-merk'>
-                <strong>{uk ? 'Палітри та шрифти' : 'Merksets'}</strong>
-                {BRAND_KITS.map((kit) => (
-                  <button
-                    key={kit.merkId}
-                    type='button'
-                    className={`sb-merk-rij ${doc.site.thema.merkId === kit.merkId ? 'is-actief' : ''}`}
-                    onClick={() => {
-                      commitDoc((prev) => ({ ...prev, site: { ...prev.site, thema: kit } }), 'site');
-                      setMerkMenuOpen(false);
-                    }}
-                  >
-                    <span className='sb-merk-swatches'>
-                      <i style={{ background: kit.achtergrond }} />
-                      <i style={{ background: kit.primair }} />
-                      <i style={{ background: kit.tekst }} />
-                    </span>
-                    <span>{kit.naam}</span>
-                  </button>
-                ))}
-              </div>
-            )}
+          <div className='sb-browser-apparaten' role='group' aria-label={uk ? 'Брейкпоїнти' : 'Breekpunten'}>
+            <button type='button' className={apparaat === 'computer' ? 'is-actief' : ''} title={uk ? 'Комп’ютер (1280px)' : 'Desktop (1280px)'} onClick={() => setApparaat('computer')}><Monitor size={14} /></button>
+            <button type='button' className={apparaat === 'tablet' ? 'is-actief' : ''} title={uk ? 'Планшет (768px)' : 'Tablet (768px)'} onClick={() => setApparaat('tablet')}><Tablet size={14} /></button>
+            <button type='button' className={apparaat === 'telefoon' ? 'is-actief' : ''} title={uk ? 'Мобільний (390px)' : 'Mobiel (390px)'} onClick={() => setApparaat('telefoon')}><Smartphone size={14} /></button>
           </div>
         </div>
 
@@ -721,23 +854,26 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
           <select
             className='sb-zoom-select'
             aria-label={uk ? 'Масштаб полотна' : 'Zoomniveau'}
-            value={zoomPct}
-            onChange={(e) => setZoomPct(Number(e.target.value))}
+            value={zoomOptie}
+            onChange={(e) => setZoomOptie(e.target.value as typeof zoomOptie)}
           >
-            <option value={50}>50%</option>
-            <option value={75}>75%</option>
-            <option value={100}>100%</option>
+            <option value='50'>50%</option>
+            <option value='75'>75%</option>
+            <option value='100'>100%</option>
+            <option value='150'>150%</option>
+            <option value='200'>200%</option>
+            <option value='fit'>Fit ({zoomPct}%)</option>
           </select>
 
-          <button type='button' className='sb-icon-btn' disabled={undoStack.length === 0} title='Ctrl+Z' onClick={undo}><Undo2 size={15} /></button>
-          <button type='button' className='sb-icon-btn' disabled={redoStack.length === 0} title='Ctrl+Y' onClick={redo}><Redo2 size={15} /></button>
+          <button type='button' className='sb-icon-btn' disabled={!kanOngedaanMaken(undoStapel)} title='Ctrl+Z' onClick={undo}><Undo2 size={15} /></button>
+          <button type='button' className='sb-icon-btn' disabled={!kanOpnieuwDoen(undoStapel)} title='Ctrl+Shift+Z' onClick={redo}><Redo2 size={15} /></button>
 
           <button type='button' className='sb-btn-ghost' onClick={() => void bewaarNu(doc, 'alles')} title='Ctrl+S'>
             <Cloud size={15} />
             <span>
               {bewaarStatus === 'bezig' ? (uk ? 'Зберігаю…' : 'Opslaan…')
                 : bewaarStatus === 'fout' ? (uk ? 'Помилка' : 'Fout')
-                  : bewaarStatus === 'concept' ? (uk ? 'Зберегти' : 'Bewaren')
+                  : bewaarStatus === 'concept' ? (uk ? 'Автозбереження…' : 'Bewaren')
                     : (uk ? 'Збережено' : 'Opgeslagen')}
             </span>
           </button>
@@ -749,12 +885,16 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
           <button
             type='button'
             className={`sb-btn-ghost ${voorbeeldModus ? 'is-actief' : ''}`}
-            onClick={() => { setVoorbeeldModus((v) => !v); setInlineEditId(null); }}
+            onClick={wisselVoorbeeldModus}
           >
             <Eye size={15} /> {voorbeeldModus ? (uk ? 'До редактора' : 'Bewerken') : (uk ? 'Перегляд' : 'Voorbeeld')}
           </button>
 
-          <button type='button' className='sb-btn-ghost' onClick={exporteerZip} title={uk ? 'Експортувати чистий статичний ZIP' : 'Exporteer statisch ZIP-pakket'}>
+          <button type='button' className='sb-btn-ghost' onClick={() => void exporteerBundel()} title={uk ? 'Експортувати портативний пакет .sitebouwer-bundel.zip' : 'Exporteer draagbare .sitebouwer-bundel.zip'}>
+            <Archive size={15} /> {uk ? 'Пакет' : 'Bundel'}
+          </button>
+
+          <button type='button' className='sb-btn-ghost' onClick={() => void exporteerZip()} title={uk ? 'Експортувати чистий статичний HTML/CSS/JS ZIP' : 'Exporteer statisch HTML/CSS/JS ZIP'}>
             <Download size={15} /> ZIP
           </button>
 
@@ -764,26 +904,50 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
         </div>
       </header>
 
-      {/* 2. Контекстна підпанель (заміна важкої бічної шафи) */}
+      {/* Банер конфлікту версій (basedOnSignature / 409) */}
+      {conflictMelding && (
+        <div className='sb-conflict-baner' role='alert'>
+          <span>{conflictMelding}</span>
+          <div className='sb-ai-preview-knoppen'>
+            <button type='button' className='sb-btn-ghost' onClick={() => void herlaadVanServer()}>
+              <RefreshCw size={13} /> {uk ? 'Оновити з сервера' : 'Herladen van server'}
+            </button>
+            <button type='button' className='sb-btn-pub' onClick={() => void bewaarNu(docRef.current, 'alles', { negeerSignature: true })}>
+              {uk ? 'Перезаписати' : 'Overschrijven'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 2. Контекстна підпанель інструментів і дій */}
       {!voorbeeldModus && (
         <>
           <div className='sb-harmonie-tools' role='toolbar' aria-label={uk ? 'Інструменти SiteBouwer' : 'SiteBouwer-gereedschap'}>
+            <button type='button' className={studioPaneel === 'merk' ? 'is-actief' : ''} onClick={() => setStudioPaneel((p) => (p === 'merk' ? null : 'merk'))}>
+              <Palette size={14} /> {uk ? 'Бренд' : 'Merk'}
+            </button>
             <button type='button' className={studioPaneel === 'cms' ? 'is-actief' : ''} onClick={() => setStudioPaneel((p) => (p === 'cms' ? null : 'cms'))}>
               <Database size={14} /> CMS {cmsCollecties.length > 0 ? `(${cmsCollecties.length})` : ''}
+            </button>
+            <button type='button' className={studioPaneel === 'blog' ? 'is-actief' : ''} onClick={() => setStudioPaneel((p) => (p === 'blog' ? null : 'blog'))}>
+              <BookOpen size={14} /> {uk ? 'Блог' : 'Blog'}
             </button>
             <button type='button' className={studioPaneel === 'formulieren' ? 'is-actief' : ''} onClick={() => setStudioPaneel((p) => (p === 'formulieren' ? null : 'formulieren'))}>
               <ClipboardList size={14} /> {uk ? 'Форми' : 'Formulieren'} {formulieren.length > 0 ? `(${formulieren.length})` : ''}
             </button>
+            <button type='button' className={studioPaneel === 'automatisering' ? 'is-actief' : ''} onClick={() => setStudioPaneel((p) => (p === 'automatisering' ? null : 'automatisering'))}>
+              <Workflow size={14} /> {uk ? 'Автоматизації' : 'Automatisering'}
+            </button>
             {aanbodAan && (
               <button type='button' className={studioPaneel === 'aanbod' ? 'is-actief' : ''} onClick={() => setStudioPaneel((p) => (p === 'aanbod' ? null : 'aanbod'))}>
-                <Tag size={14} /> {taal === 'uk' ? 'Вітрина' : 'Aanbod'} {aanbodItems.length > 0 ? `(${aanbodItems.length})` : ''}
+                <Tag size={14} /> {uk ? 'Вітрина' : 'Aanbod'} {aanbodItems.length > 0 ? `(${aanbodItems.length})` : ''}
               </button>
             )}
             <button type='button' className={studioPaneel === 'media' ? 'is-actief' : ''} onClick={() => setStudioPaneel((p) => (p === 'media' ? null : 'media'))}>
               <ImageIcon size={14} /> {uk ? 'Медіа' : 'Media'} {mediaItems.length > 0 ? `(${mediaItems.length})` : ''}
             </button>
             <button type='button' className={studioPaneel === 'seo' ? 'is-actief' : ''} onClick={() => setStudioPaneel((p) => (p === 'seo' ? null : 'seo'))}>
-              <Globe size={14} /> SEO · {uk ? 'Домен · 301' : 'Domein · 301'}
+              <Globe size={14} /> SEO · {uk ? 'Аналітика · DSAR' : 'Statistiek · DSAR'}
             </button>
             <button type='button' className={studioPaneel === 'talen' ? 'is-actief' : ''} onClick={() => setStudioPaneel((p) => (p === 'talen' ? null : 'talen'))}>
               <Languages size={14} /> {uk ? 'Мови · Імпорт' : 'Talen · Import'}
@@ -792,46 +956,80 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
               <Sparkles size={14} /> Lightbox · SVG
             </button>
             <button type='button' className={studioPaneel === 'hulp' ? 'is-actief' : ''} onClick={() => setStudioPaneel((p) => (p === 'hulp' ? null : 'hulp'))}>
-              <HelpCircle size={14} /> {taal === 'uk' ? 'Міні-довідка SiteBouwer' : 'SiteBouwer-minihulp'}
+              <HelpCircle size={14} /> {uk ? 'Міні-довідка' : 'Minihulp'}
             </button>
             <button type='button' className={werkbladModalOpen ? 'is-actief' : ''} onClick={() => setWerkbladModalOpen(true)}>
-              <Code2 size={14} /> Werkblad v3 · SKILL.md
+              <Code2 size={14} /> Werkblad v3
             </button>
           </div>
 
           <BouwerActieBalk
-          taal={taal}
-          thema={doc.site.thema}
-          sectie={geselecteerdSectie}
-          element={geselecteerdElement}
-          heeftStijlKopie={Boolean(stijlKopie)}
-          onUpdateSectie={(patch) => geselecteerdSectie && updateSectie(geselecteerdSectie.id, patch)}
-          onUpdateElement={(patch) => geselecteerdElement && updateElement(geselecteerdElement.id, patch)}
-          onStartInlineEdit={() => geselecteerdElement && setInlineEditId(geselecteerdElement.id)}
-          onOpenAiVoorSelectie={(tekst) => {
-            setAiOpen(true);
-            if (tekst) {
-              setAiOpdracht(tekst);
-              void vraagAiVoorstel(tekst);
-            }
-          }}
-          onKopieerStijl={() => geselecteerdElement && setStijlKopie({ ...geselecteerdElement.stijl })}
-          onPlakStijl={() => geselecteerdElement && stijlKopie && updateElement(geselecteerdElement.id, { stijlPatch: stijlKopie })}
-          onOpenVolledigeInspecteur={() => setInspecteurOpen(true)}
-        />
+            taal={taal}
+            thema={doc.site.thema}
+            sectie={geselecteerdSectie}
+            element={geselecteerdElement}
+            heeftStijlKopie={Boolean(stijlKopie)}
+            apparaat={apparaat}
+            geselecteerdeElementIds={selectie.elementIds}
+            overlayRooster={overlayRooster}
+            toonLinealen={toonLinealen}
+            onUpdateSectie={(patch) => geselecteerdSectie && updateSectie(geselecteerdSectie.id, patch)}
+            onUpdateElement={(patch) => geselecteerdElement && updateElement(geselecteerdElement.id, patch)}
+            onStartInlineEdit={() => geselecteerdElement && setInlineEditId(geselecteerdElement.id)}
+            onOpenAiVoorSelectie={() => setAiOpen(true)}
+            onKopieerStijl={() => geselecteerdElement && setStijlKopie({ ...geselecteerdElement.stijl })}
+            onPlakStijl={() => geselecteerdElement && stijlKopie && updateElement(geselecteerdElement.id, { stijlPatch: stijlKopie })}
+            onOpenVolledigeInspecteur={() => setInspecteurOpen(true)}
+            onGroepeer={groepeerSelectie}
+            onDegroepeer={degroepeerSelectie}
+            onUitlijnen={uitlijnenSelectie}
+            onAutoStack={autoStackSectie}
+            onChangeOverlayRooster={(r) => {
+              setOverlayRooster(r);
+              updatePagina({ overlayRooster: r });
+            }}
+            onToggleLinealen={() => setToonLinealen((v) => !v)}
+          />
         </>
       )}
 
-      {/* Живий банер ШІ-прев’ю */}
-      {aiPreview && (
+      {/* Живий банер ШІ-прев’ю Aria */}
+      {aiPreviewTx && (
         <div className='sb-ai-preview-baner'>
           <Sparkles size={15} />
           <span>
-            <strong>{uk ? 'Живе прев’ю ШІ' : 'Live AI-voorbeeld'}</strong> ({aiPreview.bron}): {aiPreview.samenvatting}
+            <strong>{uk ? 'Живе прев’ю Aria' : 'Aria live voorbeeld'}</strong> ({aiPreviewTx.bronProvider}):{' '}
+            {uk ? aiPreviewTx.samenvatting.uk : aiPreviewTx.samenvatting.nl}
           </span>
           <div className='sb-ai-preview-knoppen'>
-            <button type='button' className='sb-btn-pub' onClick={bevestigAiPreview}><Check size={14} /> {uk ? 'Застосувати' : 'Toepassen'}</button>
-            <button type='button' className='sb-btn-ghost' onClick={annuleerAiPreview}><X size={14} /> {uk ? 'Відкотити' : 'Terugdraaien'}</button>
+            <button
+              type='button'
+              className='sb-btn-pub'
+              onClick={() => {
+                const res = commitAiTransactieNaarUndo(undoStapelRef.current, aiPreviewTx);
+                if (res.ok) {
+                  undoStapelRef.current = res.stapel;
+                  setUndoStapel(res.stapel);
+                  docRef.current = res.doc;
+                  setDoc(res.doc);
+                  setAiPreviewTx(null);
+                  void bewaarNu(res.doc, 'alles');
+                }
+              }}
+            >
+              <Check size={14} /> {uk ? 'Застосувати' : 'Toepassen'}
+            </button>
+            <button
+              type='button'
+              className='sb-btn-ghost'
+              onClick={() => {
+                docRef.current = aiPreviewTx.voor;
+                setDoc(aiPreviewTx.voor);
+                setAiPreviewTx(null);
+              }}
+            >
+              <X size={14} /> {uk ? 'Відкотити' : 'Terugdraaien'}
+            </button>
           </div>
         </div>
       )}
@@ -843,9 +1041,94 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
         </div>
       )}
 
-      {/* 3. Основна робоча площина */}
+      {/* 3. Основна робоча площина або Попередній перегляд (із /blog та /post/:slug) */}
       <div className='sb-werkzone'>
-        {actiefPagina && (
+        {voorbeeldModus ? (
+          <div className='sb-voorvertoning-omlijsting'>
+            <div className='sb-voorvertoning-balk'>
+              <div className='sb-voorvertoning-routes'>
+                {doc.paginas.map((p) => (
+                  <button
+                    key={p.id}
+                    type='button'
+                    className={`sb-actie-btn ${previewPad === p.pad ? 'is-actief' : ''}`}
+                    onClick={() => void laadVoorvertoningPad(p.pad)}
+                  >
+                    {p.titel} ({p.pad})
+                  </button>
+                ))}
+                <button
+                  type='button'
+                  className={`sb-actie-btn ${previewPad === '/blog' ? 'is-actief' : ''}`}
+                  onClick={() => void laadVoorvertoningPad('/blog')}
+                >
+                  /blog
+                </button>
+                <button
+                  type='button'
+                  className={`sb-actie-btn ${previewPad.startsWith('/post/') ? 'is-actief' : ''}`}
+                  onClick={() => void laadVoorvertoningPad('/post/demo-artikel')}
+                >
+                  /post/demo-artikel
+                </button>
+              </div>
+              <div className='sb-voorvertoning-adres'>
+                <input
+                  value={previewPad}
+                  aria-label={uk ? 'Маршрут попереднього перегляду' : 'Voorbeeldpad'}
+                  onChange={(e) => setPreviewPad(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void laadVoorvertoningPad(previewPad);
+                  }}
+                />
+                <button type='button' className='sb-btn-ghost' onClick={() => void laadVoorvertoningPad(previewPad)}>
+                  {previewBezig ? '…' : (uk ? 'Відкрити' : 'Openen')}
+                </button>
+              </div>
+            </div>
+            {previewData ? (
+              <iframe
+                title={uk ? 'Попередній перегляд сайту' : 'Sitevoorvertoning'}
+                className='sb-voorvertoning-frame'
+                sandbox='allow-scripts allow-forms'
+                srcDoc={previewData.html}
+                style={{ width: apparaat === 'telefoon' ? '390px' : apparaat === 'tablet' ? '768px' : '100%' }}
+              />
+            ) : (
+              actiefPagina && (
+                <BouwerCanvas
+                  taal={taal}
+                  slug={doc.site.slug}
+                  thema={doc.site.thema}
+                  paginas={doc.paginas}
+                  actiefPagina={actiefPagina}
+                  apparaat={apparaat}
+                  zoomPct={zoomPct}
+                  toonLeidraden={false}
+                  voorbeeldModus
+                  geselecteerdSectieId={null}
+                  geselecteerdElementId={null}
+                  inlineEditId={null}
+                  merkCssVariabelen={merkCssVariabelen}
+                  onSelectPagina={(id) => setActiefPagId(id)}
+                  onNieuwePagina={() => void voegPagina()}
+                  onChangeApparaat={setApparaat}
+                  onSelectSectie={() => undefined}
+                  onSelectElement={() => undefined}
+                  onStartInlineEdit={() => undefined}
+                  onCommitInlineEdit={() => undefined}
+                  onUpdateElementStijl={() => undefined}
+                  onInsertSectieNa={() => undefined}
+                  onVerplaatsSectie={() => undefined}
+                  onDupliceerSectie={() => undefined}
+                  onVerwijderSectie={() => undefined}
+                  onDupliceerElement={() => undefined}
+                  onVerwijderElement={() => undefined}
+                />
+              )
+            )}
+          </div>
+        ) : actiefPagina && (
           <BouwerCanvas
             taal={taal}
             slug={doc.site.slug}
@@ -854,23 +1137,43 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
             actiefPagina={actiefPagina}
             apparaat={apparaat}
             zoomPct={zoomPct}
-            toonLeidraden={toonLeidraden}
-            voorbeeldModus={voorbeeldModus}
+            toonLeidraden={overlayRooster.modus !== 'geen'}
+            voorbeeldModus={false}
             geselecteerdSectieId={geselecteerdSectieId}
             geselecteerdElementId={geselecteerdElementId}
             inlineEditId={inlineEditId}
-            onSelectPagina={(id) => { setActiefPagId(id); setGeselecteerdElementId(null); }}
+            selectie={selectie}
+            overlayRooster={overlayRooster}
+            toonLinealen={toonLinealen}
+            gidsLijnen={actiefPagina.gidsLijnen}
+            merkCssVariabelen={merkCssVariabelen}
+            heeftElementKopie={Boolean(klembordElement)}
+            heeftStijlKopie={Boolean(stijlKopie)}
+            onSelectPagina={(id) => { setActiefPagId(id); setSelectie({ sectieId: null, elementIds: [], primairElementId: null }); }}
             onNieuwePagina={() => void voegPagina()}
             onChangeApparaat={setApparaat}
-            onSelectSectie={(id) => { setGeselecteerdSectieId(id); setGeselecteerdElementId(null); setInlineEditId(null); }}
-            onSelectElement={(sId, eId) => { setGeselecteerdSectieId(sId); setGeselecteerdElementId(eId); }}
+            onSelectSectie={(id) => { setSelectie({ sectieId: id, elementIds: [], primairElementId: null }); setInlineEditId(null); }}
+            onSelectElement={(sId, eId) => setSelectie({ sectieId: sId, elementIds: [eId], primairElementId: eId })}
+            onSelectMeerdere={(sId, ids) => setSelectie({ sectieId: sId, elementIds: ids, primairElementId: ids[0] ?? null })}
             onStartInlineEdit={(id) => setInlineEditId(id)}
             onCommitInlineEdit={(id, tekst) => {
               setInlineEditId(null);
               updateElement(id, { tekst });
             }}
+            onCommitRijkeTekst={(id, payload) => {
+              setInlineEditId(null);
+              updateElement(id, {
+                tekst: payload.tekst,
+                rijkeTekstHtml: payload.rijkeTekstHtml,
+                tagNaam: payload.tagNaam,
+                niveau: payload.niveau,
+                stijlPatch: payload.stijlPatch,
+              });
+            }}
             onUpdateElementStijl={(id, patch) => updateElement(id, { stijlPatch: patch })}
-            onInsertSectieNa={(idx) => { setInvoegIndex(idx); setToevoegenTab('secties'); }}
+            onUpdateSectie={(sId, patch) => updateSectie(sId, patch)}
+            onUpdateGidsLijnen={(lijnen: PaginasGidsLijn[]) => updatePagina({ gidsLijnen: lijnen })}
+            onInsertSectieNa={(idx) => { setInvoegIndex(idx); setToevoegenTab('secties'); setToevoegenOpen(true); }}
             onVerplaatsSectie={(sId, dir) => commitDoc((p) => ({
               ...p,
               paginas: p.paginas.map((pg) => (pg.id === actiefPagina.id ? { ...pg, secties: verplaatsSectie(pg.secties, sId, dir) } : pg)),
@@ -880,11 +1183,12 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
               paginas: p.paginas.map((pg) => (pg.id === actiefPagina.id ? { ...pg, secties: dupliceerSectie(pg.secties, sId).secties } : pg)),
             }))}
             onVerwijderSectie={(sId) => {
+              if (actiefPagina.secties.length <= 1) return;
               commitDoc((p) => ({
                 ...p,
                 paginas: p.paginas.map((pg) => (pg.id === actiefPagina.id ? { ...pg, secties: verwijderSectie(pg.secties, sId) } : pg)),
               }));
-              if (geselecteerdSectieId === sId) { setGeselecteerdSectieId(null); setGeselecteerdElementId(null); }
+              if (geselecteerdSectieId === sId) setSelectie({ sectieId: null, elementIds: [], primairElementId: null });
             }}
             onDupliceerElement={(eId) => commitDoc((p) => ({
               ...p,
@@ -911,7 +1215,43 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                 ...p,
                 paginas: p.paginas.map((pg) => (pg.id === actiefPagina.id ? { ...pg, secties: verwijderElement(pg.secties, eId) } : pg)),
               }));
-              setGeselecteerdElementId(null);
+              setSelectie((s) => ({ ...s, elementIds: s.elementIds.filter((id) => id !== eId), primairElementId: null }));
+            }}
+            onGroepeer={groepeerSelectie}
+            onDegroepeer={degroepeerSelectie}
+            onUitlijnen={uitlijnenSelectie}
+            onKopieerElement={(eId) => {
+              const gev = zoekElement(actiefPagina.secties, eId);
+              if (gev) setKlembordElement(kloonElementMetNieuwId(gev.element));
+            }}
+            onKnipElement={(eId) => {
+              const gev = zoekElement(actiefPagina.secties, eId);
+              if (!gev) return;
+              setKlembordElement(kloonElementMetNieuwId(gev.element));
+              commitDoc((p) => ({
+                ...p,
+                paginas: p.paginas.map((pg) => (pg.id === actiefPagina.id ? { ...pg, secties: verwijderElement(pg.secties, eId) } : pg)),
+              }));
+            }}
+            onPlakElement={(sId) => {
+              if (!klembordElement) return;
+              const kopie = kloonElementMetNieuwId(klembordElement);
+              commitDoc((p) => ({
+                ...p,
+                paginas: p.paginas.map((pg) => (pg.id === actiefPagina.id ? { ...pg, secties: voegElementToeAanSectie(pg.secties, sId, kopie) } : pg)),
+              }));
+              setSelectie({ sectieId: sId, elementIds: [kopie.id], primairElementId: kopie.id });
+            }}
+            onKopieerStijl={(eId) => {
+              const gev = zoekElement(actiefPagina.secties, eId);
+              if (gev) setStijlKopie({ ...gev.element.stijl });
+            }}
+            onPlakStijl={(eId) => {
+              if (stijlKopie) updateElement(eId, { stijlPatch: stijlKopie });
+            }}
+            onOpenAiVoorSelectie={(sId, eId) => {
+              setSelectie({ sectieId: sId, elementIds: eId ? [eId] : [], primairElementId: eId ?? null });
+              setAiOpen(true);
             }}
           />
         )}
@@ -926,25 +1266,42 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
             actiefPagina={actiefPagina}
             cmsCollecties={cmsCollecties}
             formulieren={formulieren}
+            selectieIds={selectie.elementIds}
+            merkSysteem={merkSysteem}
             onUpdateSectie={(patch) => geselecteerdSectie && updateSectie(geselecteerdSectie.id, patch)}
             onUpdateElement={(patch) => geselecteerdElement && updateElement(geselecteerdElement.id, patch)}
             onUpdatePagina={updatePagina}
+            onAutoStack={autoStackSectie}
+            onGroepeer={groepeerSelectie}
+            onDegroepeer={degroepeerSelectie}
+            onUitlijnen={uitlijnenSelectie}
             onSluiten={() => setInspecteurOpen(false)}
           />
         )}
 
-        {studioPaneel && !voorbeeldModus && actiefPagina && (
+        {studioPaneel === 'merk' && !voorbeeldModus && (
+          <BouwerMerkPaneel
+            taal={taal}
+            doc={doc}
+            onUpdateDocument={(nieuwDoc) => commitDoc(() => nieuwDoc, 'site', { label: 'Merk bijgewerkt' })}
+            onSluiten={() => setStudioPaneel(null)}
+          />
+        )}
+
+        {studioPaneel && studioPaneel !== 'merk' && !voorbeeldModus && actiefPagina && (
           <aside className='sb-studio-paneel-lade' aria-label={uk ? 'Панель конструктора' : 'Studiopaneel'}>
             <div className='sb-studio-paneel-kop'>
               <strong>
                 {studioPaneel === 'cms' ? 'CMS'
-                  : studioPaneel === 'formulieren' ? (uk ? 'Форми v4 та заявки' : 'Formulieren v4')
-                    : studioPaneel === 'aanbod' ? (uk ? 'Вітрина товарів і послуг' : 'Aanbodkaarten')
-                      : studioPaneel === 'media' ? (uk ? 'Медіатека' : 'Mediabibliotheek')
-                        : studioPaneel === 'seo' ? (uk ? 'SEO · Домен · 301' : 'SEO · Domein · 301')
-                          : studioPaneel === 'talen' ? (uk ? 'Мови та Імпорт' : 'Talen & Import')
-                            : studioPaneel === 'hulp' ? (taal === 'uk' ? 'Міні-довідка та звернення' : 'Minihulp & aanvragen')
-                            : 'Lightbox · SVG · Анімації'}
+                  : studioPaneel === 'blog' ? (uk ? 'Блог і статті' : 'Blog & artikelen')
+                    : studioPaneel === 'formulieren' ? (uk ? 'Форми v4 та заявки' : 'Formulieren v4')
+                      : studioPaneel === 'automatisering' ? (uk ? 'Автоматизації (DAG)' : 'Automatiseringen (DAG)')
+                        : studioPaneel === 'aanbod' ? (uk ? 'Вітрина товарів і послуг' : 'Aanbodkaarten')
+                          : studioPaneel === 'media' ? (uk ? 'Медіатека та Фотостудія' : 'Mediabibliotheek & Fotostudio')
+                            : studioPaneel === 'seo' ? (uk ? 'SEO · GEO · Аналітика · DSAR' : 'SEO · GEO · Statistieken · DSAR')
+                              : studioPaneel === 'talen' ? (uk ? 'Мови та Імпорт' : 'Talen & Import')
+                                : studioPaneel === 'hulp' ? (uk ? 'Міні-довідка та звернення' : 'Minihulp & aanvragen')
+                                  : 'Lightbox · SVG · Анімації'}
               </strong>
               <button type='button' className='sb-icon-btn' onClick={() => setStudioPaneel(null)}><X size={15} /></button>
             </div>
@@ -959,6 +1316,15 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                   onSluiten={() => setStudioPaneel(null)}
                 />
               )}
+              {studioPaneel === 'blog' && (
+                <BouwerBlogPaneel
+                  taal={taal}
+                  tabContext={tabContext}
+                  siteId={doc.site.id}
+                  siteSlug={doc.site.slug}
+                  onSluiten={() => setStudioPaneel(null)}
+                />
+              )}
               {studioPaneel === 'formulieren' && (
                 <BouwerFormulierenPaneel
                   taal={taal}
@@ -966,6 +1332,14 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                   siteId={doc.site.id}
                   onPlaatsFormulier={(formulier) => plaatsFormulierOpCanvas(formulier)}
                   onSluiten={() => setStudioPaneel(null)}
+                />
+              )}
+              {studioPaneel === 'automatisering' && (
+                <BouwerAutomatiseringPaneel
+                  siteId={doc.site.id}
+                  taal={taal}
+                  tabContext={tabContext === 'desktop' ? 'desktop' : 'web'}
+                  onStatus={(tekst) => setStatusMelding(tekst)}
                 />
               )}
               {studioPaneel === 'aanbod' && (
@@ -984,43 +1358,68 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                   taal={taal}
                   siteId={doc.site.id}
                   items={mediaItems}
+                  prullenbakItems={mediaPrullenbak}
+                  mappen={mediaMappen}
                   totaalBytes={mediaTotaalBytes}
+                  maxBytes={mediaMaxBytes}
+                  maxAantal={mediaMaxAantal}
                   bezig={mediaBezig}
                   onUploaden={async (invoer) => {
                     setMediaBezig(true);
                     try {
                       await siteBouwerKlant.mediaUploaden(tabContext, invoer);
-                      await herlaadStudioGegevens();
-                      setStatusMelding(uk ? 'Зображення завантажено в медіатеку.' : 'Afbeelding geüpload.');
+                      await herlaadMedia();
+                      setStatusMelding(uk ? 'Файл завантажено в медіатеку.' : 'Bestand geüpload.');
                     } catch (err) {
                       setStatusMelding(err instanceof Error ? err.message : String(err));
                     } finally {
                       setMediaBezig(false);
                     }
                   }}
-                  onVerwijderen={async (mediaId) => {
+                  onVerwijderen={async (mediaId, definitief) => {
                     try {
-                      await siteBouwerKlant.mediaVerwijderen(tabContext, doc.site.id, mediaId);
-                      await herlaadStudioGegevens();
+                      await siteBouwerKlant.mediaVerwijderen(tabContext, doc.site.id, mediaId, Boolean(definitief));
+                      await herlaadMedia();
                     } catch (err) {
                       setStatusMelding(err instanceof Error ? err.message : String(err));
                     }
+                  }}
+                  onHerstellen={async (mediaId) => {
+                    await siteBouwerKlant.mediaHerstellen(tabContext, doc.site.id, mediaId);
+                    await herlaadMedia();
+                  }}
+                  onLaadPrullenbak={async () => {
+                    const res = await siteBouwerKlant.mediaLijst(tabContext, doc.site.id, { prullenbak: true });
+                    if (res.ok) setMediaPrullenbak(res.items as unknown as MediaCatalogusItem[]);
+                  }}
+                  onMaakMap={async (naam, bovenMapId) => {
+                    await siteBouwerKlant.mediaMappenMaken(tabContext, doc.site.id, naam, bovenMapId ?? null);
+                    await herlaadMedia();
+                  }}
+                  onVerwijderMap={async (mapId) => {
+                    await siteBouwerKlant.mediaMappenVerwijderen(tabContext, doc.site.id, mapId);
+                    await herlaadMedia();
+                  }}
+                  onVerplaatsNaarMap={async (mediaId, mapId) => {
+                    await siteBouwerKlant.mediaVerplaats(tabContext, doc.site.id, mediaId, mapId);
+                    await herlaadMedia();
+                  }}
+                  onStudioOpslaan={async (invoer) => {
+                    await siteBouwerKlant.mediaStudioOpslaan(tabContext, { siteId: doc.site.id, ...invoer });
+                    await herlaadMedia();
+                    setStatusMelding(uk ? 'Зміни фотостудії збережено.' : 'Fotostudio-bewerking opgeslagen.');
                   }}
                   onInvoegenAfbeelding={(item) => {
                     const nieuw: SiteElement = {
                       ...maakNieuwElement('afbeelding', taal, doc.site.thema),
                       src: item.dataUri,
                       alt: item.altTekst || item.bestandsnaam,
+                      stijl: {
+                        ...maakNieuwElement('afbeelding', taal, doc.site.thema).stijl,
+                        focalPoint: { x: item.focalX ?? 50, y: item.focalY ?? 50 },
+                      },
                     };
-                    const doelId = geselecteerdSectieId || actiefPagina.secties[0]?.id;
-                    if (doelId) {
-                      commitDoc((prev) => ({
-                        ...prev,
-                        paginas: prev.paginas.map((p) => (p.id === actiefPagina.id ? { ...p, secties: voegElementToeAanSectie(p.secties, doelId, nieuw) } : p)),
-                      }));
-                      setGeselecteerdSectieId(doelId);
-                      setGeselecteerdElementId(nieuw.id);
-                    }
+                    voegGemaaktElementToe(nieuw);
                     setStudioPaneel(null);
                   }}
                   onInvoegenVoorraad={(preset: MediaVoorraadPreset) => {
@@ -1035,13 +1434,7 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                         tekstKleur: preset.tekstKleur,
                       },
                     };
-                    const doelId = geselecteerdSectieId || actiefPagina.secties[0]?.id;
-                    if (doelId) {
-                      commitDoc((prev) => ({
-                        ...prev,
-                        paginas: prev.paginas.map((p) => (p.id === actiefPagina.id ? { ...p, secties: voegElementToeAanSectie(p.secties, doelId, nieuw) } : p)),
-                      }));
-                    }
+                    voegGemaaktElementToe(nieuw);
                     setStudioPaneel(null);
                   }}
                 />
@@ -1069,10 +1462,9 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                       const ant = await siteBouwerKlant.importeerSite(tabContext, geimporteerd);
                       editSeqRef.current += 1;
                       docRef.current = ant.doc;
-                      undoRef.current = [];
-                      redoRef.current = [];
-                      setUndoStack([]);
-                      setRedoStack([]);
+                      const leegStapel = maakUndoStapel<SiteDocument>(MAX_UNDO_STAPPEN);
+                      undoStapelRef.current = leegStapel;
+                      setUndoStapel(leegStapel);
                       setDoc(ant.doc);
                       setActiefPagId(ant.doc.paginas[0]?.id || '');
                       setStudioPaneel(null);
@@ -1129,108 +1521,73 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                 ...prev,
                 paginas: prev.paginas.map((p) => (p.id === actiefPagina.id ? { ...p, secties: [...p.secties, sectie] } : p)),
               }));
-              setGeselecteerdSectieId(sectie.id);
+              setSelectie({ sectieId: sectie.id, elementIds: [], primairElementId: null });
               setWerkbladModalOpen(false);
             }}
             onSluiten={() => setWerkbladModalOpen(false)}
           />
         )}
 
-        {/* Ліва плаваюча кнопка «+ Додати» */}
-        {!voorbeeldModus && (
+        {/* Ліва плаваюча кнопка «+ Додати» -> 16 категорій, 15+ розділів, сторінки */}
+        {!voorbeeldModus && actiefPagina && (
           <div className='sb-links-boven'>
             <button
               type='button'
               className='sb-fab-toevoegen'
-              onClick={() => setToevoegenTab((v) => (v ? null : 'elementen'))}
+              onClick={() => setToevoegenOpen((v) => !v)}
             >
               <Plus size={16} /> {uk ? 'Додати' : 'Toevoegen'}
             </button>
 
-            {toevoegenTab && (
-              <div className='sb-toevoegen-lade'>
-                <div className='sb-toevoegen-tabs'>
-                  <button type='button' className={toevoegenTab === 'elementen' ? 'is-actief' : ''} onClick={() => setToevoegenTab('elementen')}>{uk ? 'Елементи' : 'Elementen'}</button>
-                  <button type='button' className={toevoegenTab === 'secties' ? 'is-actief' : ''} onClick={() => setToevoegenTab('secties')}>{uk ? 'Розділи' : 'Secties'}</button>
-                  <button type='button' className={toevoegenTab === 'paginas' ? 'is-actief' : ''} onClick={() => setToevoegenTab('paginas')}>{uk ? 'Сторінки' : 'Pagina’s'}</button>
-                </div>
-
-                {toevoegenTab === 'elementen' && (
-                  <div className='sb-toevoegen-inhoud'>
-                    <input
-                      className='sb-zoek-invoer'
-                      placeholder={uk ? 'Пошук елементів…' : 'Elementen zoeken…'}
-                      value={zoekElementTerm}
-                      onChange={(e) => setZoekElementTerm(e.target.value)}
-                    />
-                    <div className='sb-element-rooster'>
-                      {gefilterdeElementen.map((item) => (
-                        <button key={item.soort} type='button' className='sb-element-tegel' onClick={() => voegElementToe(item.soort)}>
-                          <strong>{uk ? item.uk : item.nl}</strong>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {toevoegenTab === 'secties' && (
-                  <div className='sb-toevoegen-inhoud sb-sectie-lijst'>
-                    {SECTIE_SJABLONEN.map((sj) => (
-                      <button key={sj.id} type='button' className='sb-sectie-kaart' onClick={() => voegSectieToe(sj.id)}>
-                        <strong>{sj.titel[taal]}</strong>
-                        <span>{sj.beschrijving[taal]}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {toevoegenTab === 'paginas' && (
-                  <div className='sb-toevoegen-inhoud sb-pag-lijst'>
-                    {doc.paginas.map((p) => (
-                      <div key={p.id} className={`sb-pag-rij ${p.id === actiefPagina.id ? 'is-actief' : ''}`}>
-                        <button type='button' onClick={() => setActiefPagId(p.id)}>
-                          <strong>{p.titel}</strong>
-                          <small>{p.pad}</small>
-                        </button>
-                        {!p.isHome && (
-                          <button
-                            type='button'
-                            className='sb-icon-btn'
-                            aria-label={uk ? 'Видалити сторінку' : 'Pagina verwijderen'}
-                            onClick={async () => {
-                              try {
-                                await siteBouwerKlant.verwijderPagina(tabContext, { siteId: doc.site.id, paginaId: p.id });
-                                const rest = doc.paginas.filter((x) => x.id !== p.id);
-                                setDoc((prev) => ({ ...prev, paginas: rest }));
-                                setActiefPagId(rest[0]?.id || '');
-                              } catch (err) {
-                                setStatusMelding(err instanceof Error ? err.message : String(err));
-                              }
-                            }}
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                    <button type='button' className='primary' onClick={() => void voegPagina()}>
-                      <Plus size={14} /> {uk ? 'Нова сторінка' : 'Nieuwe pagina'}
-                    </button>
-                  </div>
-                )}
-              </div>
+            {toevoegenOpen && (
+              <BouwerToevoegenPaneel
+                taal={taal}
+                thema={doc.site.thema}
+                paginas={doc.paginas}
+                actiefPaginaId={actiefPagina.id}
+                actiefTab={toevoegenTab}
+                onChangeTab={setToevoegenTab}
+                onVoegElementToe={(el) => voegGemaaktElementToe(el)}
+                onVoegSectieToe={(sjId) => voegSectieToe(sjId)}
+                onSelectPagina={(id) => { setActiefPagId(id); setToevoegenOpen(false); }}
+                onNieuwePagina={() => void voegPagina()}
+                onVerwijderPagina={async (pagId) => {
+                  try {
+                    await siteBouwerKlant.verwijderPagina(tabContext, { siteId: doc.site.id, paginaId: pagId });
+                    const rest = doc.paginas.filter((x) => x.id !== pagId);
+                    setDoc((prev) => ({ ...prev, paginas: rest }));
+                    setActiefPagId(rest[0]?.id || '');
+                  } catch (err) {
+                    setStatusMelding(err instanceof Error ? err.message : String(err));
+                  }
+                }}
+                onSluiten={() => setToevoegenOpen(false)}
+              />
             )}
           </div>
         )}
 
-        {/* Нижня ліва рейка Harmony: Шари, Напрямні 12 колонок, Аудит WCAG */}
+        {/* Нижня ліва рейка: Шари, Сітка (4 режими), Лінійки, Аудит WCAG */}
         {!voorbeeldModus && (
           <div className='sb-links-onder'>
             <button type='button' className={onderPaneel === 'lagen' ? 'is-actief' : ''} onClick={() => setOnderPaneel(onderPaneel === 'lagen' ? null : 'lagen')}>
               <Layers size={14} /> {uk ? 'Шари' : 'Lagen'}
             </button>
-            <button type='button' className={toonLeidraden ? 'is-actief' : ''} onClick={() => setToonLeidraden((v) => !v)}>
-              <Columns3 size={14} /> {uk ? 'Напрямні' : 'Hulplijnen'}
+            <button
+              type='button'
+              className={overlayRooster.modus !== 'geen' ? 'is-actief' : ''}
+              onClick={() => {
+                const volgorde: OverlayRoosterInstelling['modus'][] = ['geen', 'kolommen', 'blokken', 'stippen'];
+                const idx = volgorde.indexOf(overlayRooster.modus);
+                const volgende: OverlayRoosterInstelling = { ...overlayRooster, modus: volgorde[(idx + 1) % volgorde.length] };
+                setOverlayRooster(volgende);
+                updatePagina({ overlayRooster: volgende });
+              }}
+            >
+              <Columns3 size={14} /> {uk ? 'Сітка' : 'Raster'} ({overlayRooster.modus})
+            </button>
+            <button type='button' className={toonLinealen ? 'is-actief' : ''} onClick={() => setToonLinealen((v) => !v)}>
+              <Ruler size={14} /> {uk ? 'Лінійки' : 'Linialen'}
             </button>
             <button type='button' className={onderPaneel === 'audit' ? 'is-actief' : ''} onClick={() => setOnderPaneel(onderPaneel === 'audit' ? null : 'audit')}>
               <ShieldCheck size={14} /> {uk ? 'Аудит' : 'Controle'} ({kwaliteit?.score ?? 100})
@@ -1255,25 +1612,47 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                   <div key={s.id} className='sb-lagen-sectie'>
                     <button
                       type='button'
-                      className={`sb-lagen-rij ${geselecteerdSectieId === s.id && !geselecteerdElementId ? 'is-actief' : ''}`}
-                      onClick={() => { setGeselecteerdSectieId(s.id); setGeselecteerdElementId(null); }}
+                      className={`sb-lagen-rij ${geselecteerdSectieId === s.id && !geselecteerdElementId ? 'is-actief' : ''} ${hoverLaagId === s.id ? 'is-hover' : ''}`}
+                      onMouseEnter={() => setHoverLaagId(s.id)}
+                      onMouseLeave={() => setHoverLaagId(null)}
+                      onClick={() => setSelectie({ sectieId: s.id, elementIds: [], primairElementId: null })}
                     >
                       <span>{s.naam}</span>
                       {s.isMaster && <em className='sb-master-pil'>Master</em>}
                     </button>
                     {s.kinderen.map((el) => (
-                      <button
-                        key={el.id}
-                        type='button'
-                        className={`sb-lagen-rij is-kind ${geselecteerdElementId === el.id ? 'is-actief' : ''}`}
-                        onClick={() => { setGeselecteerdSectieId(s.id); setGeselecteerdElementId(el.id); }}
-                      >
-                        <span>{el.tekst?.slice(0, 28) || el.naam || el.soort}</span>
-                        <small>{el.soort}</small>
-                      </button>
+                      <div key={el.id}>
+                        <button
+                          type='button'
+                          className={`sb-lagen-rij is-kind ${geselecteerdElementId === el.id ? 'is-actief' : ''} ${hoverLaagId === el.id ? 'is-hover' : ''}`}
+                          onMouseEnter={() => setHoverLaagId(el.id)}
+                          onMouseLeave={() => setHoverLaagId(null)}
+                          onClick={() => setSelectie({ sectieId: s.id, elementIds: [el.id], primairElementId: el.id })}
+                        >
+                          <span>{el.tekst?.slice(0, 28) || el.naam || el.soort}</span>
+                          <small>{el.variantSoort || el.soort}</small>
+                        </button>
+                        {(el.kinderen ?? []).map((kind) => (
+                          <button
+                            key={kind.id}
+                            type='button'
+                            className={`sb-lagen-rij is-kind is-kleinkind ${geselecteerdElementId === kind.id ? 'is-actief' : ''}`}
+                            onClick={() => setSelectie({ sectieId: s.id, elementIds: [kind.id], primairElementId: kind.id })}
+                          >
+                            <span>↳ {kind.tekst?.slice(0, 24) || kind.naam || kind.soort}</span>
+                            <small>{kind.variantSoort || kind.soort}</small>
+                          </button>
+                        ))}
+                      </div>
                     ))}
                   </div>
                 ))}
+                {geselecteerdElement && geselecteerdElement.variantSoort && (
+                  <div className='sb-widget-live-preview'>
+                    <small>{uk ? 'Живий віджет' : 'Live widget'}</small>
+                    <BouwerKaartRenderer element={geselecteerdElement} taal={taal} thema={doc.site.thema} paginas={doc.paginas} />
+                  </div>
+                )}
               </div>
             )}
 
@@ -1287,7 +1666,15 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                       <Wand2 size={14} /> {uk ? 'Автовиправити контраст і цілі' : 'Alles automatisch herstellen'}
                     </button>
                     {kwaliteit.bevindingen.map((b) => (
-                      <div key={b.id} className={`sb-audit-item is-${b.ernst}`} onClick={() => { if (b.sectieId) setGeselecteerdSectieId(b.sectieId); if (b.doelId) setGeselecteerdElementId(b.doelId); }}>
+                      <div
+                        key={b.id}
+                        className={`sb-audit-item is-${b.ernst}`}
+                        onClick={() => setSelectie({
+                          sectieId: b.sectieId ?? geselecteerdSectieId,
+                          elementIds: b.doelId ? [b.doelId] : [],
+                          primairElementId: b.doelId ?? null,
+                        })}
+                      >
                         <strong>{b.titel[taal]}</strong>
                         <span>{b.uitleg[taal]}</span>
                       </div>
@@ -1314,10 +1701,9 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                           const hersteld = await siteBouwerKlant.herstelRevisie(tabContext, { siteId: doc.site.id, revisieId: rev.id });
                           editSeqRef.current += 1;
                           docRef.current = hersteld.doc;
-                          undoRef.current = [];
-                          redoRef.current = [];
-                          setUndoStack([]);
-                          setRedoStack([]);
+                          const leegStapel = maakUndoStapel<SiteDocument>(MAX_UNDO_STAPPEN);
+                          undoStapelRef.current = leegStapel;
+                          setUndoStapel(leegStapel);
                           setDoc(hersteld.doc);
                           setActiefPagId(hersteld.doc.paginas[0]?.id || '');
                           setBewaarStatus('opgeslagen');
@@ -1336,66 +1722,47 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
           </div>
         )}
 
-        {/* Права нижня кнопка та висувна панель ШІ-майстра */}
-        {!voorbeeldModus && (
+        {/* Права нижня кнопка та ШІ-асистент класу Aria */}
+        {!voorbeeldModus && actiefPagina && (
           <>
             <button type='button' className='sb-fab-ai' onClick={() => setAiOpen((v) => !v)}>
-              <Sparkles size={16} /> {uk ? 'ШІ-майстер' : 'AI-assistent'}
+              <Sparkles size={16} /> {uk ? 'ШІ Aria' : 'AI Aria'}
             </button>
 
             {aiOpen && (
-              <aside className='sb-ai-lade' aria-label={uk ? 'ШІ-майстер на льоту' : 'AI-assistent'}>
-                <header className='sb-ai-kop'>
-                  <strong><Sparkles size={15} /> {uk ? 'ШІ-майстер на льоту' : 'AI-assistent ter plekke'}</strong>
-                  <button type='button' className='sb-icon-btn' onClick={() => setAiOpen(false)}><X size={15} /></button>
-                </header>
-
-                <div className='sb-ai-keuzes'>
-                  <div className='sb-ai-modus'>
-                    <button type='button' className={aiModus === 'blokken' ? 'is-actief' : ''} onClick={() => setAiModus('blokken')}>
-                      {uk ? 'Секції полотна' : 'Secties & blokken'}
-                    </button>
-                    <button type='button' className={aiModus === 'zandbak' ? 'is-actief' : ''} onClick={() => setAiModus('zandbak')}>
-                      {uk ? 'Код у пісочниці' : 'Code in zandbak'}
-                    </button>
-                  </div>
-
-                  <label className='sb-ai-motor'>
-                    <span>{uk ? 'Рушій:' : 'Motor:'}</span>
-                    <select value={aiMotor} onChange={(e) => setAiMotor(e.target.value as typeof aiMotor)}>
-                      <option value='auto'>{uk ? 'Авто (Ключ → Ollama → Локальний)' : 'Auto'}</option>
-                      <option value='byok'>{uk ? 'Власний ключ (BYOK)' : 'Eigen sleutel (BYOK)'}</option>
-                      <option value='ollama'>{uk ? 'Локальна Ollama' : 'Lokale Ollama'}</option>
-                      <option value='offline'>{uk ? 'Миттєвий офлайн-синтез' : 'Offline-synthese'}</option>
-                    </select>
-                  </label>
-                </div>
-
-                <div className='sb-ai-chips'>
-                  <button type='button' onClick={() => void vraagAiVoorstel(uk ? 'Додай розділ з 3 тарифами' : 'Voeg een tarievensectie toe')}>
-                    {uk ? '+ 3 тарифи' : '+ 3 tarieven'}
-                  </button>
-                  <button type='button' onClick={() => void vraagAiVoorstel(uk ? 'Додай інтерактивний калькулятор вартості' : 'Voeg een interactieve prijscalculator toe')}>
-                    {uk ? '+ Калькулятор (пісочниця)' : '+ Calculator (zandbak)'}
-                  </button>
-                  <button type='button' onClick={() => void vraagAiVoorstel(uk ? 'Перемкни на темну студійну палітру' : 'Zet om naar een donker studiothema')}>
-                    {uk ? 'Темна тема' : 'Donker thema'}
-                  </button>
-                </div>
-
-                <textarea
-                  rows={4}
-                  placeholder={uk
-                    ? 'Опишіть, що створити чи змінити на сторінці… (наприклад: «Додай розділ FAQ і кнопку зв’язку»)'
-                    : 'Beschrijf wat u wilt aanmaken of wijzigen op de pagina…'}
-                  value={aiOpdracht}
-                  onChange={(e) => setAiOpdracht(e.target.value)}
-                />
-
-                <button type='button' className='primary' disabled={aiBezig || !aiOpdracht.trim()} onClick={() => void vraagAiVoorstel()}>
-                  <Sparkles size={15} /> {aiBezig ? (uk ? 'Генерую прев’ю…' : 'Voorbeeld maken…') : (uk ? 'Показати зміни на місці' : 'Voorbeeld tonen op doek')}
-                </button>
-              </aside>
+              <BouwerAiAssistentPaneel
+                taal={taal}
+                tabContext={tabContext}
+                doc={aiPreviewTx ? aiPreviewTx.voor : doc}
+                actiefPagina={actiefPagina}
+                geselecteerdSectieId={geselecteerdSectieId}
+                geselecteerdElementId={geselecteerdElementId}
+                focusContext={studioPaneel === 'cms' ? 'cms' : studioPaneel === 'seo' ? 'seo' : null}
+                onPreviewTransactie={(tx) => {
+                  setAiPreviewTx(tx);
+                  docRef.current = tx.na;
+                  setDoc(tx.na);
+                }}
+                onToepassenTransactie={(tx) => {
+                  const res = commitAiTransactieNaarUndo(undoStapelRef.current, tx);
+                  if (res.ok) {
+                    undoStapelRef.current = res.stapel;
+                    setUndoStapel(res.stapel);
+                    docRef.current = res.doc;
+                    setDoc(res.doc);
+                    setAiPreviewTx(null);
+                    void bewaarNu(res.doc, 'alles');
+                  }
+                }}
+                onAnnulerenPreview={() => {
+                  if (aiPreviewTx) {
+                    docRef.current = aiPreviewTx.voor;
+                    setDoc(aiPreviewTx.voor);
+                    setAiPreviewTx(null);
+                  }
+                }}
+                onSluiten={() => setAiOpen(false)}
+              />
             )}
           </>
         )}

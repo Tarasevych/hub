@@ -414,6 +414,22 @@ BEGIN
     IF to_regclass('app.sitebouwer_aanbod_items') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_aanbod_items TO mijnruimte_app;
     END IF;
+    -- 0384/0385 (SITEBOUWER-009): blog, automatiseringen, mediamappen, statistieken en DSAR onder FORCE RLS.
+    IF to_regclass('app.sitebouwer_blog_berichten') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.sitebouwer_blog_berichten,
+        app.sitebouwer_blog_reacties,
+        app.sitebouwer_automatiseringen,
+        app.sitebouwer_automatisering_runs
+      TO mijnruimte_app;
+    END IF;
+    IF to_regclass('app.sitebouwer_media_mappen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.sitebouwer_media_mappen,
+        app.sitebouwer_statistieken,
+        app.sitebouwer_privacy_verzoeken
+      TO mijnruimte_app;
+    END IF;
     -- 0380 (kluis-wizard-herontwerp-v1): notities en conflicten van de kluis gaan uitsluitend via de systeemrol onder FORCE RLS.
     IF to_regclass('app.kluis_notities') IS NOT NULL THEN
       REVOKE ALL ON app.kluis_notities, app.kluis_conflicten FROM mijnruimte_app;
@@ -607,6 +623,21 @@ BEGIN
     END IF;
     IF to_regclass('app.sitebouwer_aanbod_items') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_aanbod_items TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.sitebouwer_blog_berichten') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.sitebouwer_blog_berichten,
+        app.sitebouwer_blog_reacties,
+        app.sitebouwer_automatiseringen,
+        app.sitebouwer_automatisering_runs
+      TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.sitebouwer_media_mappen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.sitebouwer_media_mappen,
+        app.sitebouwer_statistieken,
+        app.sitebouwer_privacy_verzoeken
+      TO mijnruimte_system;
     END IF;
     IF to_regclass('app.kluis_notities') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.kluis_notities, app.kluis_conflicten TO mijnruimte_system;

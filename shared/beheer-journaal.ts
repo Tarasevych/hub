@@ -975,6 +975,20 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.postkwantum.capsule.verzegeld': ['Запечатано постквантову капсулу даних (pqc1)', 'Postkwantumgegevenscapsule (pqc1) verzegeld'],
   'owner.postkwantum.capsule.geopend': ['Розшифровано постквантову капсулу даних (pqc1)', 'Postkwantumgegevenscapsule (pqc1) geopend'],
   'owner.postkwantum.geweigerd': ['Відхилено дію постквантового щита без потрібного підтвердження', 'Actie van het postkwantumschild geweigerd bij gebrek aan bevestiging'],
+  'owner.sitebouwer.automatisering.opslaan': ['Збережено потік автоматизації сайту SiteBouwer', 'SiteBouwer-automatisering opgeslagen'],
+  'owner.sitebouwer.automatisering.uitvoeren': ['Запущено потік автоматизації сайту SiteBouwer', 'SiteBouwer-automatisering uitgevoerd'],
+  'owner.sitebouwer.blog.bewaren': ['Збережено статтю або налаштування блогу SiteBouwer', 'Blogartikel of bloginstellingen in SiteBouwer opgeslagen'],
+  'owner.sitebouwer.blog.publiceren': ['Змінено стан публікації статті блогу SiteBouwer', 'Publicatiestatus van blogartikel in SiteBouwer gewijzigd'],
+  'owner.sitebouwer.blog.reactie': ['Оброблено або додано коментар у блозі SiteBouwer', 'Blogreactie in SiteBouwer ontvangen of gemodereerd'],
+  'owner.sitebouwer.bundel.exporteren': ['Експортовано портативний пакет сайту (.sitebouwer-bundel.zip)', 'Draagbare sitebundel geëxporteerd (.sitebouwer-bundel.zip)'],
+  'owner.sitebouwer.bundel.importeren': ['Імпортовано портативний пакет сайту (.sitebouwer-bundel.zip)', 'Draagbare sitebundel geïmporteerd (.sitebouwer-bundel.zip)'],
+  'owner.sitebouwer.formulieren.test': ['Виконано безпечну тестову перевірку форми у прев’ю SiteBouwer', 'Veilige testinzending van formulier in SiteBouwer-voorvertoning uitgevoerd'],
+  'owner.sitebouwer.media.bewerken': ['Збережено редагування та фокусну точку у Фотостудії SiteBouwer', 'Bewerking en focuspunt in SiteBouwer Fotostudio opgeslagen'],
+  'owner.sitebouwer.media.map': ['Упорядковано теки медіатеки SiteBouwer', 'Mappen in SiteBouwer-mediabibliotheek bijgewerkt'],
+  'owner.sitebouwer.media.prullenbak': ['Керування кошиком медіатеки SiteBouwer', 'Prullenbak van SiteBouwer-mediabibliotheek bijgewerkt'],
+  'owner.sitebouwer.privacy.dsar': ['Виконано запит конфіденційності (DSAR) у SiteBouwer', 'Privacyverzoek (DSAR) uitgevoerd in SiteBouwer'],
+  'owner.sitebouwer.statisch.exporteren': ['Експортовано статичний HTML/CSS/JS-архів сайту SiteBouwer', 'Statisch HTML/CSS/JS-archief van SiteBouwer geëxporteerd'],
+  'owner.sitebouwer.statistieken.lezen': ['Переглянуто приватну аналітику відвідувань SiteBouwer', 'Privéstatistieken van SiteBouwer bekeken'],
 };
 
 const TOKEN_UK: Record<string, string> = { owner: '', admin: 'Адмін', mcp: 'ШІ', tool: 'інструмент', grant: 'дозвіл', created: 'створено', updated: 'змінено', deleted: 'видалено', revoked: 'відкликано', approved: 'схвалено', denied: 'відхилено', opened: 'відкрито', closed: 'закрито', login: 'вхід', logout: 'вихід' };
