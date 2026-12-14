@@ -9,8 +9,12 @@
   "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
   "staat": "in_progress",
   "gestart": "2026-12-14T20:20:55.296Z",
-  "bijgewerkt": "2026-12-14T20:20:55.298Z",
+  "bijgewerkt": "2026-12-14T21:36:50.300Z",
   "omschrijving": "SITEBOUWER-010: unified TRACE-001 release atop 20261214-184128 (790bc302) + MELDGROEP-001 (fb613037) with self-hosted config, 0 TS errors, and SiteBouwer vNext UI/runtime fixes",
   "kanaal": "github_pr",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261214-213650",
+  "releaseSha256": "be714fda6c6ff042ca4cf04285f79f2fd1a1887e4795aec201c29b3a555cb402",
+  "releaseCommit": "24d3111d5a0da41e02e9f3dc0917ada56f6404c9",
+  "releaseZip": "mijn-ruimte-20261214-213650-antigravity-overdracht.zip"
 }
