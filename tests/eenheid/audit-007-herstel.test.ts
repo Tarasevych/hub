@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { isolateThreadForMessage, safeReplyTargetAndRecipients } from '../../shared/mail-bcc-isolatie';
+import { isolateThreadForMessage, resolveIsolatedReplyContext, safeReplyTargetAndRecipients } from '../../shared/mail-bcc-isolatie';
 import { isAnonMeldingScope, meldingScope } from '../../shared/meldingen-ruimte';
 import { standaardProfiel } from '../../shared/meldingen-ecosysteem';
 import { nepBrowser } from './hulp/nep-browser';
@@ -522,6 +522,169 @@ export async function main(): Promise<number> {
       rxIsolatedSent.bccNotice === 'bcc_broadcast_isolated',
   );
 
+  // 4c. anchorMessageId при відповіді на замасковану батьківську картку в ізольованій гілці (mixed To+BCC та pure-BCC)
+  const mixedBccThread = [
+    {
+      id: 'mix-sent',
+      threadId: 'thr-mix-1',
+      internetMessageId: '<mix-sent@own.com>',
+      inReplyTo: '',
+      references: '',
+      subject: 'Партнерське оновлення',
+      from: 'me@own.com',
+      to: 'partner@p.com',
+      cc: '',
+      bcc: 'alice@a.com, bob@b.com',
+      replyTo: '',
+      receivedAt: 1000,
+      labelIds: ['SENT'],
+    },
+    {
+      id: 'mix-alice',
+      threadId: 'thr-mix-1',
+      internetMessageId: '<mix-alice@a.com>',
+      inReplyTo: '<mix-sent@own.com>',
+      references: '<mix-sent@own.com>',
+      subject: 'Re: Партнерське оновлення',
+      from: 'alice@a.com',
+      to: 'me@own.com',
+      cc: '',
+      bcc: '',
+      replyTo: 'alice@a.com',
+      receivedAt: 2000,
+      labelIds: ['INBOX'],
+    },
+    {
+      id: 'mix-bob',
+      threadId: 'thr-mix-1',
+      internetMessageId: '<mix-bob@b.com>',
+      inReplyTo: '<mix-sent@own.com>',
+      references: '<mix-sent@own.com>',
+      subject: 'Re: Партнерське оновлення',
+      from: 'bob@b.com',
+      to: 'me@own.com',
+      cc: '',
+      bcc: '',
+      replyTo: 'bob@b.com',
+      receivedAt: 3000,
+      labelIds: ['INBOX'],
+    },
+  ];
+  const mixAliceFromParent = resolveIsolatedReplyContext(mixedBccThread, {
+    anchorMessageId: 'mix-alice',
+    replyToMessageId: 'mix-sent',
+    replyMode: 'sender',
+    ownEmails: ['me@own.com'],
+  });
+  const pureAliceFromParent = resolveIsolatedReplyContext(fullBccThread, {
+    anchorMessageId: 'rx-alice',
+    replyToMessageId: 'rx-sent',
+    replyMode: 'sender',
+    ownEmails: ['me@own.com'],
+  });
+  const crossBranchSpoof = resolveIsolatedReplyContext(mixedBccThread, {
+    anchorMessageId: 'mix-bob',
+    replyToMessageId: 'mix-alice',
+    replyMode: 'sender',
+    ownEmails: ['me@own.com'],
+  });
+  const staleBroadcastAnchor = resolveIsolatedReplyContext(mixedBccThread, {
+    anchorMessageId: 'mix-sent',
+    replyToMessageId: 'mix-alice',
+    replyMode: 'sender',
+    ownEmails: ['me@own.com'],
+  });
+  const pureBroadcastWithoutAnchor = resolveIsolatedReplyContext(fullBccThread, {
+    replyToMessageId: 'rx-sent',
+    replyMode: 'sender',
+    ownEmails: ['me@own.com'],
+  });
+  const achtergrondMailSrc = lees('src/mail/uitgaande-post-achtergrond.ts');
+  const replyStart = mailBrowserSrc.indexOf("'POST /api/owner/mail/google-suite/reply'");
+  const replyNext = mailBrowserSrc.indexOf("'POST /api/owner/mail/google-suite/", replyStart + 10);
+  const replyRouteSlice = mailBrowserSrc.slice(replyStart, replyNext > replyStart ? replyNext : replyStart + 4500);
+  check(
+    'R3-bcc-reply-anchor. Відповідь із батьківської картки BCC-гілки зберігає anchorMessageId клієнт->сервер та ізолює одержувача без витоку partner/інших BCC',
+    mixAliceFromParent.isolated.bccNotice === 'bcc_branch_isolated' &&
+      mixAliceFromParent.replyPlan.to === 'alice@a.com' &&
+      mixAliceFromParent.replyPlan.cc.length === 0 &&
+      !mixAliceFromParent.replyPlan.references.includes('<mix-bob@b.com>') &&
+      pureAliceFromParent.isolated.bccNotice === 'bcc_branch_isolated' &&
+      pureAliceFromParent.replyPlan.to === 'alice@a.com' &&
+      crossBranchSpoof.replyPlan.to === 'bob@b.com' &&
+      staleBroadcastAnchor.replyPlan.to === 'alice@a.com' &&
+      pureBroadcastWithoutAnchor.isolated.bccNotice === 'bcc_broadcast_isolated' &&
+      pureBroadcastWithoutAnchor.replyPlan.to === '' &&
+      gesprekSrc.includes('branchAnchorId') &&
+      achtergrondMailSrc.includes('anchorMessageId') &&
+      replyRouteSlice.includes('resolveIsolatedReplyContext('),
+    JSON.stringify({
+      mixNotice: mixAliceFromParent.isolated.bccNotice,
+      mixTo: mixAliceFromParent.replyPlan.to,
+      mixCc: mixAliceFromParent.replyPlan.cc,
+      pureNotice: pureAliceFromParent.isolated.bccNotice,
+      pureTo: pureAliceFromParent.replyPlan.to,
+      crossTo: crossBranchSpoof.replyPlan.to,
+      staleTo: staleBroadcastAnchor.replyPlan.to,
+      broadNotice: pureBroadcastWithoutAnchor.isolated.bccNotice,
+      broadTo: pureBroadcastWithoutAnchor.replyPlan.to,
+      hasRouteCall: replyRouteSlice.includes('resolveIsolatedReplyContext('),
+      routeLen: replyRouteSlice.length,
+    }),
+  );
+
+  // 4d. Блокування записів і localStorage у 'anon:technisch' для CanoniekMeldingencentrum та menu-meldingen-opslag
+  const { tellersScope, tellerWegklikken } = await import('../../src/menu-meldingen-opslag');
+  let anonLsReads = 0;
+  let anonLsWrites = 0;
+  const origLs = globalThis.localStorage;
+  try {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: () => { anonLsReads++; return '{"mail":4}'; },
+        setItem: () => { anonLsWrites++; },
+        removeItem: () => undefined,
+      },
+    });
+    tellersScope('anon:technisch');
+    tellerWegklikken('mail');
+  } finally {
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: origLs });
+  }
+  const centrumSliceLees = centrumSrc.slice(
+    centrumSrc.indexOf('const stuurServerBatchGelezen'),
+    centrumSrc.indexOf('const markAll'),
+  );
+  const centrumRuimSlice = centrumSrc.slice(
+    centrumSrc.indexOf('const ruimOp'),
+    centrumSrc.indexOf('const wijzigEnSyncStatus') + 900,
+  );
+  check(
+    'R2-anon-writes. tellersScope/tellerWegklikken не торкаються localStorage для anon:technisch, а CanoniekMeldingencentrum блокує POST gelezen/status/regels при !aangemeld',
+    anonLsReads === 0 &&
+      anonLsWrites === 0 &&
+      centrumSliceLees.includes('if (!aangemeld) return;') &&
+      centrumSrc.includes("const stuurV3BatchStatus = async (ids: readonly string[], status: 'nieuw' | 'gelezen' | 'archief' | 'opgelost', hoe: 'kaart' | 'bulk') => {\n    if (!aangemeld) return;") &&
+      centrumSrc.includes('if (!aangemeld || !panelOpen || v2 || ecosysteemActief) return;') &&
+      centrumRuimSlice.includes('if (aangemeld) {\n      void wijzigStatus') &&
+      centrumSrc.includes('onTerug={(ids) => { if (aangemeld) void wijzigStatus') &&
+      centrumSrc.includes('onZetNietStoren={(min) => { if (aangemeld) void bewaarRegels') &&
+      centrumSrc.includes('onStilVoorKanaal={(k) => { if (aangemeld) void bewaarRegels'),
+    JSON.stringify({ anonLsReads, anonLsWrites }),
+  );
+
+  // 4e. Узгодженість lifecycle у UitrolRecentV3Blok + закриття continuityBc у destroy() + #page-jump-input
+  check(
+    'R1-runtime-lifecycle. UitrolRecentV3Blok оновлює lastAppliedFingerprintRef через ref, перехоплює #page-jump-input, а runtime закриває continuityBc у destroy()',
+    v3BlokSrc.includes('serverItemsFingerprintRef.current = serverItemsFingerprint;') &&
+      v3BlokSrc.includes('lastAppliedFingerprintRef.current = serverItemsFingerprintRef.current;') &&
+      v3BlokSrc.includes('#page-jump-input') &&
+      v3BlokSrc.includes("const isJumpInput = controlId === 'page-jump-input';") &&
+      runtimeSrc.includes('continuityBc.close()') &&
+      runtimeSrc.includes("el.tagName === 'INPUT'"),
+  );
+
   // ------------------------------------------------------------------ 5. Мовна чистота та LF у всіх змінених файлах
   const gecontroleerdeBestanden = [
     'src/uitrol/uitrol-vlag.ts',
@@ -531,12 +694,15 @@ export async function main(): Promise<number> {
     'src/uitrol/recent-v3/UitrolRecentV3Blok.tsx',
     'src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts',
     'shared/meldingen-ruimte.ts',
+    'shared/mail-bcc-isolatie.ts',
     'src/CanoniekMeldingencentrum.tsx',
     'src/connector-activiteit.ts',
     'src/meldingen/ecosysteem/ecosysteem-opslag.ts',
+    'src/menu-meldingen-opslag.ts',
     'src/platform/verbinding-bewijs-opslag.ts',
     'backend/index.ts',
     'src/MailGesprekInhoud.tsx',
+    'src/mail/uitgaande-post-achtergrond.ts',
     'backend/google-suite-mail-browser.ts',
     'tests/eenheid/audit-006-uitrol-meldingen-mail.test.ts',
     'tests/eenheid/audit-007-herstel.test.ts',

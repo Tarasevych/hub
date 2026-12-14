@@ -430,6 +430,8 @@ export default function UitrolRecentV3Blok({
   const lastAppliedFingerprintRef = useRef<string>('');
   const serverItemsRef = useRef<RuntimeReleaseItem[]>(serverItems);
   serverItemsRef.current = serverItems;
+  const serverItemsFingerprintRef = useRef<string>(serverItemsFingerprint);
+  serverItemsFingerprintRef.current = serverItemsFingerprint;
 
   const laadDetailsVoorItem = async (item: RuntimeReleaseItem) => {
     const cur = latestRef.current;
@@ -821,7 +823,7 @@ export default function UitrolRecentV3Blok({
             handle.setRealAccounts(bouwReeleDeelnemers(latestRef.current.data));
             handle.setCurrentUser(latestRef.current.data.ik || null);
             handle.setLang(latestRef.current.lang);
-            lastAppliedFingerprintRef.current = serverItemsFingerprint;
+            lastAppliedFingerprintRef.current = serverItemsFingerprintRef.current;
             handle.setServerReleases(serverItemsRef.current);
 
             for (const topItem of serverItemsRef.current.slice(0, 3)) {
@@ -862,7 +864,7 @@ export default function UitrolRecentV3Blok({
     const opSnelleKlik = (e: Event) => {
       if (handleRef.current) return;
       const doel = (e.target as HTMLElement | null)?.closest<HTMLElement>(
-        '[data-action="copy-ver"], [data-quick-approve], [data-quick-resume], #btn-full-history, [data-ws-tab="explore"], [data-action="toggle"], #btn-site-notif-bell, #queue-mode-group button, #btn-group-fails, #rows-page-nav button, #btn-rows-more, #btn-rows-all, #btn-rows-collapse',
+        '[data-action="copy-ver"], [data-quick-approve], [data-quick-resume], #btn-full-history, [data-ws-tab="explore"], [data-action="toggle"], #btn-site-notif-bell, #queue-mode-group button, #btn-group-fails, #rows-page-nav button, #page-jump-input, #btn-rows-more, #btn-rows-all, #btn-rows-collapse',
       );
       if (!doel) return;
       if (doel.id === 'btn-full-history') {
@@ -898,12 +900,15 @@ export default function UitrolRecentV3Blok({
         latestRef.current.onResumePackage(true, resumeId);
         return;
       }
-      e.preventDefault();
-      e.stopPropagation();
       const isExplore = doel.getAttribute('data-ws-tab') === 'explore';
       const toggleId = doel.getAttribute('data-id') || doel.closest<HTMLElement>('.ut-p-row')?.getAttribute('data-id') || '';
       const queueModeAttr = doel.getAttribute('data-queue-mode') || '';
       const controlId = doel.id || '';
+      const isJumpInput = controlId === 'page-jump-input';
+      if (!isJumpInput) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
       activeerVolledigeRuntime((h) => {
         if (isExplore) h.openExplore?.();
         else if (toggleId) h.expandItem?.(toggleId);

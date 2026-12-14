@@ -679,12 +679,20 @@ export default function MailThreadContent({
         return;
       }
       const aanTekst = plan.to;
+      const branchAnchorId =
+        (anchorMessageId && thread.some((item) => item.id === anchorMessageId && !item.bccIsolatedContext)
+          ? anchorMessageId
+          : '')
+        || thread.find((item) => !item.bccIsolatedContext)?.id
+        || anchorMessageId
+        || '';
       const uitkomst = await verzendAntwoordOpAchtergrond({
         lang,
         context: context as never,
         accountId,
         threadId: latest.threadId,
         replyToMessageId: doelBericht.id || latest.id,
+        ...(branchAnchorId ? { anchorMessageId: branchAnchorId } : {}),
         aan: aanTekst,
         onderwerp: doelBericht.subject || latest.subject || '',
         plainText,

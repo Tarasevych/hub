@@ -39,12 +39,15 @@
         "src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts",
         "src/uitrol/recent-v3/uitrol-recent-v3-adapter.ts",
         "shared/meldingen-ruimte.ts",
+        "shared/mail-bcc-isolatie.ts",
         "src/CanoniekMeldingencentrum.tsx",
         "src/connector-activiteit.ts",
         "src/meldingen/ecosysteem/ecosysteem-opslag.ts",
+        "src/menu-meldingen-opslag.ts",
         "src/platform/verbinding-bewijs-opslag.ts",
         "backend/index.ts",
         "src/MailGesprekInhoud.tsx",
+        "src/mail/uitgaande-post-achtergrond.ts",
         "backend/google-suite-mail-browser.ts",
         "tests/eenheid/audit-007-herstel.test.ts"
       ]
@@ -61,7 +64,11 @@
     },
     {
       "tijd": "2026-12-14T15:51:00Z",
-      "gebeurtenis": "Пройдено npm run typecheck:server, перевірку змінених файлів прямим tsc --noEmit (0 помилок), npm run build та 352 модульні перевірки у 14 наборах; оформлено BIJDRAGE-001 і TRACE-001."
+      "gebeurtenis": "Первинний випуск AUDIT-007 (20261214-155458): пройдено збірку та модульні набори (13/13 audit-007-herstel)."
+    },
+    {
+      "tijd": "2026-12-14T16:40:00Z",
+      "gebeurtenis": "Незалежний аудит та доопрацювання: усунуто витік одержувача й 400 при відповіді на замасковану батьківську картку в ізольованій BCC-гілці через anchorMessageId -> resolveIsolatedReplyContext, перекрито записи й localStorage для 'anon:technisch' у CanoniekMeldingencentrum та menu-meldingen-opslag, усунуто stale serverItemsFingerprintRef і витік BroadcastChannel (continuityBc.close()) та підтримано #page-jump-input у UitrolRecentV3Blok/runtime; оновлено тести до 16/16 і повторно пройдено всі збірки та 14 наборів тестів."
     }
   ],
   "keuzes": [
@@ -76,41 +83,41 @@
       "reden": "Закриває запити до /api/owner/* (включно з 4000 мс опитуванням вихідної пошти) при роботі в неавтентифікованому технічному профілі, зберігаючи окремі локальні ключі сховища."
     },
     {
-      "vraag": "Як убезпечити pure-BCC Reply та маршрут /reply/reaction від відповіді самому собі чи змішування BCC-гілок?",
-      "keuze": "У MailGesprekInhoud прибрано підстановку власної адреси відправника при порожньому plan.to (кнопка надсилання вимкнена, показується пояснення, send() не відправляє запит), а в backend/google-suite-mail-browser.ts маршрут /reply/reaction завантажує тред і застосовує isolateThreadForMessage + safeReplyTargetAndRecipients із відхиленням BCC-розсилок кодом GOOGLE_MAIL_REACTION_BCC_ISOLATED (409).",
-      "reden": "Виключає як клієнтську помилку 400 GOOGLE_MAIL_REPLY_RECIPIENT_INVALID при спробі відповісти в чистому BCC Sent, так і витік сторонніх BCC-адресатів чи References при надсиланні реакції."
+      "vraag": "Як убезпечити pure-BCC Reply, відповідь на замасковану батьківську картку в ізольованій гілці та маршрут /reply/reaction від змішування BCC-гілок?",
+      "keuze": "У MailGesprekInhoud прибрано підстановку власної адреси відправника при порожньому plan.to (кнопка надсилання вимкнена, показується пояснення, send() не відправляє запит) і додано передачу anchorMessageId через uitgaande-post-achtergrond у POST /api/owner/mail/google-suite/reply; shared/mail-bcc-isolatie.ts надає resolveIsolatedReplyContext() з пріоритетом дійсного не-broadcast anchorMessageId (і захистом від підміни між гілками); маршрут /reply/reaction завантажує тред і застосовує isolateThreadForMessage + safeReplyTargetAndRecipients із відхиленням BCC-розсилок кодом GOOGLE_MAIL_REACTION_BCC_ISOLATED (409).",
+      "reden": "Виключає витік зовнішнього To-адресата у mixed To+BCC та помилку 400 GOOGLE_MAIL_REPLY_RECIPIENT_INVALID у pure-BCC при відповіді на батьківську картку відкритої гілки, перехресну підміну гілок, а також змішування BCC-адресатів чи References при реакціях."
     }
   ],
   "wijzigingen": [
     {
       "soort": "gewijzigd",
       "pad": "src/BeheerUitrolWeergave.tsx, src/uitrol/uitrol-vlag.ts, src/uitrol/voorlaad.ts, src/uitrol/recent-v3/UitrolRecentV3Blok.tsx, src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts, src/uitrol/recent-v3/uitrol-recent-v3-adapter.ts",
-      "omschrijving": "Відновлено 50-елементний пул («5 з 50»), синхронний прелоад 50 при v3-хінті, відображення пагінації у tekenSnelleRijen, відтворення ранніх кліків через triggerControl(), а також усунено TS2454 і TS2353."
+      "omschrijving": "Відновлено 50-елементний пул («5 з 50»), синхронний прелоад 50 при v3-хінті, відображення пагінації у tekenSnelleRijen, відтворення ранніх кліків включно з #page-jump-input через triggerControl(), фіксацію serverItemsFingerprintRef та очищення continuityBc у destroy(), а також усунено TS2454 і TS2353."
     },
     {
       "soort": "gewijzigd",
-      "pad": "shared/meldingen-ruimte.ts, src/CanoniekMeldingencentrum.tsx, src/connector-activiteit.ts, src/meldingen/ecosysteem/ecosysteem-opslag.ts, src/platform/verbinding-bewijs-opslag.ts, backend/index.ts",
-      "omschrijving": "Запроваджено isAnonMeldingScope для блокування неавтентифікованих запитів при scope 'anon:technisch', нормалізовано LF у ecosysteem-opslag.ts та уніфіковано /api/owner/privacy/toestemming на syncAnalyticsToestemming."
+      "pad": "shared/meldingen-ruimte.ts, src/CanoniekMeldingencentrum.tsx, src/connector-activiteit.ts, src/meldingen/ecosysteem/ecosysteem-opslag.ts, src/menu-meldingen-opslag.ts, src/platform/verbinding-bewijs-opslag.ts, backend/index.ts",
+      "omschrijving": "Запроваджено isAnonMeldingScope для блокування неавтентифікованих запитів та записів localStorage/status/regels при scope 'anon:technisch', нормалізовано LF у ecosysteem-opslag.ts та інших змінених файлах, уніфіковано /api/owner/privacy/toestemming на syncAnalyticsToestemming."
     },
     {
       "soort": "gewijzigd",
-      "pad": "src/MailGesprekInhoud.tsx, backend/google-suite-mail-browser.ts, tests/eenheid/audit-006-uitrol-meldingen-mail.test.ts",
-      "omschrijving": "Виправлено TS2739 у MailAttachmentStrip, заблоковано відповідь самому собі на pure-BCC Sent і додано ізоляцію BCC у /reply/reaction."
+      "pad": "shared/mail-bcc-isolatie.ts, src/MailGesprekInhoud.tsx, src/mail/uitgaande-post-achtergrond.ts, backend/google-suite-mail-browser.ts, tests/eenheid/audit-006-uitrol-meldingen-mail.test.ts",
+      "omschrijving": "Виправлено TS2739 у MailAttachmentStrip, заблоковано відповідь самому собі на pure-BCC Sent, додано наскрізну передачу anchorMessageId -> resolveIsolatedReplyContext для /reply і впроваджено BCC-ізоляцію в /reply/reaction."
     },
     {
       "soort": "toegevoegd",
       "pad": "tests/eenheid/audit-007-herstel.test.ts, orchestratie/taken/AUDIT-007.json, orchestratie/bijdragen/AUDIT-007/, orchestratie/uitrol-manifesten/AUDIT-007.json, orchestratie/ontwikkelarchieven/AUDIT-007.json",
-      "omschrijving": "Додано модульні тести audit-007-herstel (13/13), зареєстровано AUDIT-007, оновлено досьє функцій та оформлено BIJDRAGE-001 і TRACE-001."
+      "omschrijving": "Додано й розширено модульні тести audit-007-herstel (16/16), зареєстровано AUDIT-007, оновлено досьє функцій та оформлено BIJDRAGE-001 і TRACE-001."
     }
   ],
   "controles": [
     {
       "opdracht": "npm run typecheck:server && пряма перевірка tsc --noEmit на змінених файлах",
-      "uitkomst": "Код виходу 0 для typecheck:server; 0 помилок tsc у всіх 16 змінених і доданих файлах (TS2454, TS2739, TS2353, TS2339 усунуто; залишився лише незмінений попередній вихідний код поза межами правок)."
+      "uitkomst": "Код виходу 0 для typecheck:server; 0 помилок tsc у всіх 19 змінених і доданих файлах (TS2454, TS2739, TS2353 усунуто; у backend/* залишилися лише давні невикористані імпорти TS6133 на незмінених рядках)."
     },
     {
-      "opdracht": "node scripts/eenheidstests.mjs (14 наборів: audit-007-herstel, audit-006, meldingen-bel-teller-20261116, uitrol-004, uitrol-recent-v3, herstel-001-meldingen-tien-gebreken, meldingen-ecosysteem-kern, meldingen-ecosysteem-ui, uitrol-opmerkingen-r7-r14, ai-ruimte, mobiel-mail, orch-kern, orch-pakket, orch-levende-basis)",
-      "uitkomst": "Пройдено 352/352 перевірок (включно з 13/13 audit-007-herstel, 18/18 meldingen-bel-teller-20261116, 20/20 audit-006); БД-блоки пропускаються без DATABASE_URL."
+      "opdracht": "node scripts/eenheidstests.mjs (14 наборів: audit-007-herstel, audit-006, meldingen-bel-teller-20261116, uitrol-004, uitrol-recent-v3, herstel-001-meldingen-tien-gebreken, meldingen-ecosysteem-kern, meldingen-ecosysteem-ui, uitrol-opmerkingen-r7-r14, ai-ruimte, mobiel-mail, orch-kern, orch-pakket, orch-levende-basis) + node DOM/route probes",
+      "uitkomst": "Пройдено всі 14 наборів тестів (включно з 16/16 audit-007-herstel, 18/18 meldingen-bel-teller-20261116, 20/20 audit-006) + 7 HTTP route probe сценаріїв і DOM lifecycle перевірка mountUitrolRecentV3Runtime/BroadcastChannel.close(); БД-блоки пропускаються без DATABASE_URL."
     },
     {
       "opdracht": "npm run build && node scripts/orch.mjs controleer && levende-basis && behoud",

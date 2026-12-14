@@ -618,3 +618,60 @@ export function safeReplyTargetAndRecipients<T extends BccIsolatieBericht>(
     references: orderedRefs,
   };
 }
+
+/**
+ * Bepaalt zowel de geïsoleerde BCC-tak (met voorkeur voor de expliciete `anchorMessageId` van de geopende
+ * tak) als het veilige antwoorddoel en ontvangers binnen die tak. Voorkomt dat een antwoord op de
+ * gecensureerde ouderkaart een verkeerde hoofd-To-ontvanger kiest of op zuivere BCC faalt.
+ */
+export function resolveIsolatedReplyContext<T extends BccIsolatieBericht>(
+  messages: readonly T[],
+  options: {
+    anchorMessageId?: string;
+    replyToMessageId?: string;
+    replyMode?: 'sender' | 'all';
+    ownEmails?: readonly string[];
+  },
+): {
+  isolated: ReturnType<typeof isolateThreadForMessage<T>>;
+  replyPlan: ReturnType<typeof safeReplyTargetAndRecipients<T>>;
+} {
+  const ordered = [...messages].sort((a, b) => Number(a.receivedAt || 0) - Number(b.receivedAt || 0));
+  const ownEmails = options.ownEmails || [];
+  const ownSet = normalizeOwnSet(ownEmails, ordered);
+  const validAnchor = options.anchorMessageId && ordered.some((m) => m.id === options.anchorMessageId)
+    ? options.anchorMessageId
+    : '';
+  const validReply = options.replyToMessageId && ordered.some((m) => m.id === options.replyToMessageId)
+    ? options.replyToMessageId
+    : '';
+  let isolated = isolateThreadForMessage(ordered, validAnchor || validReply || undefined, ownEmails);
+  if (validAnchor && validReply && validAnchor !== validReply && isolated.bccNotice === 'bcc_broadcast_isolated') {
+    const byReply = isolateThreadForMessage(ordered, validReply, ownEmails);
+    if (byReply.bccNotice !== 'bcc_broadcast_isolated') {
+      isolated = byReply;
+    }
+  }
+  const branchMessages = isolated.messages;
+  const branchLastIncoming = [...branchMessages].reverse().find((m) => {
+    if (m.bccIsolatedContext) return false;
+    const addr = normEmail(m.replyTo || m.from);
+    return Boolean(addr && !ownSet.has(addr));
+  });
+  const globalLastIncoming = [...ordered].reverse().find((m) => {
+    const addr = normEmail(m.replyTo || m.from);
+    return Boolean(addr && !ownSet.has(addr));
+  });
+  const effectiveTargetId =
+    (validReply && branchMessages.some((m) => m.id === validReply) ? validReply : '') ||
+    (!isolated.bccIsolated && (branchLastIncoming || globalLastIncoming)
+      ? (branchLastIncoming || globalLastIncoming)!.id
+      : '');
+  const replyPlan = safeReplyTargetAndRecipients(
+    branchMessages,
+    effectiveTargetId || undefined,
+    options.replyMode || 'sender',
+    ownEmails,
+  );
+  return { isolated, replyPlan };
+}

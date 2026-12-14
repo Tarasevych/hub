@@ -31180,6 +31180,15 @@ export function mountUitrolRecentV3Runtime(
           continuityBc = new BroadcastChannel('ut_live_continuity_bc_v1');
         }
       } catch (_e) {}
+      if (continuityBc) {
+        _cleanups.push(() => {
+          if (continuitySaveTimer) {
+            clearTimeout(continuitySaveTimer);
+            continuitySaveTimer = null;
+          }
+          try { continuityBc.close(); } catch (_e) {}
+        });
+      }
 
       function serializeDownloadStatesForContinuity() {
         const out = {};
@@ -36874,7 +36883,12 @@ export function mountUitrolRecentV3Runtime(
           if (target.id && /^[A-Za-z0-9_-]+$/.test(target.id)) {
             const el = _findEl(target.id);
             if (el && !el.disabled && !el.classList.contains('hidden')) {
-              el.click();
+              if (el.tagName === 'INPUT') {
+                if (typeof el.focus === 'function') el.focus();
+                if (typeof (el as HTMLInputElement).select === 'function') (el as HTMLInputElement).select();
+              } else {
+                el.click();
+              }
             }
           }
         },
