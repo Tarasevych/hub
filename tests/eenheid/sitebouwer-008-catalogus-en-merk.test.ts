@@ -219,6 +219,15 @@ export async function main(): Promise<number> {
       onVoegSectieToe: () => undefined,
     }),
   );
+  const catSectiesHtml = renderToStaticMarkup(
+    React.createElement(BouwerElementenCatalogus, {
+      taal: 'uk',
+      thema,
+      actiefTab: 'secties',
+      onVoegElementToe: () => undefined,
+      onVoegSectieToe: () => undefined,
+    }),
+  );
 
   const knopEl = maakNieuwElement('knop', 'uk', thema);
   const imgEl: SiteElement = {
@@ -226,6 +235,25 @@ export async function main(): Promise<number> {
     src: 'https://cdn.example.com/foto.webp',
     stijl: { maskerId: 'ster-5', maskerFocus: { x: 40, y: 60 }, afbeeldingModus: 'cover' },
   };
+  const alle45MaskerRenders = AFBEELDING_MASKERS.map((m) =>
+    renderToStaticMarkup(
+      React.createElement(BouwerRijkOnderdeel, {
+        element: {
+          ...imgEl,
+          id: `img-mask-${m.id}`,
+          stijl: { ...imgEl.stijl, maskerId: m.id },
+        },
+        stijl: { ...imgEl.stijl, maskerId: m.id },
+        apparaat: 'computer',
+        taal: 'uk',
+        thema,
+        paginas: basisDoc.paginas,
+      }),
+    ),
+  );
+  const alle45MaskersInRijk = alle45MaskerRenders.every(
+    (h) => h.includes('clipPathUnits="objectBoundingBox"') && h.includes('<clipPath') && h.includes('url(#'),
+  );
   const rijkeSoorten = ['afbeelding', 'vorm', 'icoon', 'verdeler', 'diashow', 'tabs', 'accordeon', 'galerij', 'menu', 'zoekbalk', 'video', 'audio', 'lottie', 'kaart-osm', 'sociaal', 'blog-lijst', 'aanbod', 'boeking'] as const;
   const rijkeHtml = rijkeSoorten
     .map((s) => {
@@ -263,6 +291,42 @@ export async function main(): Promise<number> {
       onSluiten: () => undefined,
     }),
   );
+  const inspKnopPcUkHtml = renderToStaticMarkup(
+    React.createElement(BouwerInspecteur, {
+      taal: 'uk',
+      thema,
+      apparaat: 'computer',
+      sectie: basisDoc.paginas[0].secties[0],
+      element: knopEl,
+      onUpdateSectie: () => undefined,
+      onUpdateElement: () => undefined,
+      onSluiten: () => undefined,
+    }),
+  );
+  const inspSectieNlHtml = renderToStaticMarkup(
+    React.createElement(BouwerInspecteur, {
+      taal: 'nl',
+      thema,
+      apparaat: 'computer',
+      sectie: basisDoc.paginas[0].secties[0],
+      element: null,
+      onUpdateSectie: () => undefined,
+      onUpdateElement: () => undefined,
+      onSluiten: () => undefined,
+    }),
+  );
+  const inspKnopNlHtml = renderToStaticMarkup(
+    React.createElement(BouwerInspecteur, {
+      taal: 'nl',
+      thema,
+      apparaat: 'computer',
+      sectie: basisDoc.paginas[0].secties[0],
+      element: knopEl,
+      onUpdateSectie: () => undefined,
+      onUpdateElement: () => undefined,
+      onSluiten: () => undefined,
+    }),
+  );
   const animPaneelHtml = renderToStaticMarkup(
     React.createElement(BouwerAnimatieEnLightboxPaneel, {
       taal: 'nl',
@@ -276,18 +340,41 @@ export async function main(): Promise<number> {
   );
 
   const presetEl = maakElementUitCatalogus(ELEMENT_CATALOGUS_ITEMS[0], 'uk', thema);
+  const catBron = readFileSync(join(WORTEL, 'src/sitebouwer/BouwerElementenCatalogus.tsx'), 'utf8');
+  const inspBron = readFileSync(join(WORTEL, 'src/sitebouwer/BouwerInspecteur.tsx'), 'utf8');
+  const elPreviewAantal = (catHtml.match(/class="sb-cat-preview"/g) ?? []).length;
+  const elPreviewSvgAantal = (catHtml.match(/class="sb-cat-preview-svg"/g) ?? []).length;
+  const secPreviewAantal = (catSectiesHtml.match(/class="sb-cat-sectie-preview"/g) ?? []).length;
+  const secPreviewSvgAantal = (catSectiesHtml.match(/class="sb-cat-sectie-preview-svg"/g) ?? []).length;
 
   check(
     'усі нові та оновлені React-компоненти чисто рендеряться з потрібними ARIA-ролями та класами',
     merkHtml.includes('sb-merk-paneel') && merkHtml.includes('WCAG')
       && catHtml.includes('sb-cat-lade') && catHtml.includes('Elementen (16)') && catHtml.includes('Secties (15)')
+      && elPreviewAantal === ELEMENT_CATALOGUS_ITEMS.length
+      && elPreviewSvgAantal === ELEMENT_CATALOGUS_ITEMS.length
+      && secPreviewAantal === SECTIE_SJABLONEN.length
+      && secPreviewSvgAantal === SECTIE_SJABLONEN.length
+      && alle45MaskersInRijk
       && rijkeHtml.includes('clipPathUnits="objectBoundingBox"')
       && rijkeHtml.includes('aria-roledescription="carousel"')
       && rijkeHtml.includes('role="tablist"')
       && rijkeHtml.includes('aria-expanded="false"')
       && rijkeHtml.includes('OpenStreetMap')
       && lbHtml.includes('role="dialog"')
-      && inspKnopHtml.includes('sb-inspecteur') && inspKnopHtml.includes('Grid Col')
+      && inspKnopHtml.includes('sb-inspecteur')
+      && inspKnopHtml.includes('Стовпець сітки')
+      && !inspKnopHtml.includes('Grid Col')
+      && inspKnopPcUkHtml.includes('Комп’ютер')
+      && !inspKnopPcUkHtml.includes('knopКомп')
+      && inspSectieNlHtml.includes('Kolom')
+      && inspKnopNlHtml.includes('Kolomstart')
+      && inspBron.includes('AFBEELDING_MASKERS.map')
+      && inspBron.includes('sb-insp-masker-svg')
+      && inspBron.includes("clipPathUnits='objectBoundingBox'")
+      && !catBron.includes('knopКомп')
+      && !inspBron.includes('knopКомп')
+      && !inspBron.includes('Grid Col')
       && animPaneelHtml.includes('sb-anim-paneel') && animPaneelHtml.includes('Animaties (22)')
       && presetEl.niveau === 1,
   );
