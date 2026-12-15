@@ -9,8 +9,12 @@
   "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
   "staat": "in_progress",
   "gestart": "2026-12-15T15:38:01.670Z",
-  "bijgewerkt": "2026-12-15T15:38:01.671Z",
+  "bijgewerkt": "2026-12-15T19:27:49.274Z",
   "omschrijving": "Повне виправлення всіх дефектів SiteBouwer, HostEditorShell, сповіщень, оновлень та пошти за результатами криміналістичного аудиту",
   "kanaal": "github_pr",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261215-192749",
+  "releaseSha256": "6dee88aa09a7cb7e43475e445bd11bcaada35c5dda99b460033c0f09a4a483ec",
+  "releaseCommit": "7c892e1579e38fd3deec4a99d0167f169dabbf8e",
+  "releaseZip": "mijn-ruimte-20261215-192749-antigravity-overdracht.zip"
 }
