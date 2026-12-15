@@ -6,6 +6,13 @@
 import { api } from '../../platform/client';
 import { vertaalRegel } from '../../../shared/terminal-taal';
 import { regelTags } from '../../../shared/terminal-tags';
+import { leesToestelNetwerkSignalen, berekenAdaptiefProfiel } from '../adaptief-laden';
+import {
+  KETEN_STAGES,
+  normaliseerKetenDurenMs,
+  type KetenDurenMs,
+  type WachtrijStandAntwoord,
+} from '../../../shared/uitrol-wachtrij';
 import type {
   OndertekendLeesBewijs,
   UitrolDiscussieInstellingen,
@@ -85,7 +92,11 @@ export type RuntimeReleaseItem = {
   size: string;
   commit: string;
   commitRemote: boolean;
-  gitBranch: string;
+  gitBranch: string | null;
+  taakId?: string | null;
+  ketenDurenMs?: KetenDurenMs;
+  ketenDetailDurenMs?: Record<string, number | null>;
+  logRegelsTotaal?: number;
   sha256: string;
   tests: string;
   risk: string;
@@ -101,6 +112,65 @@ export type RuntimeReleaseItem = {
   expanded: boolean;
   attemptNumber?: number;
 };
+
+type RunMetKeten = Run & {
+  ketenDurenMs?: KetenDurenMs;
+  ketenDetailDurenMs?: Record<string, number | null>;
+  gitBranch?: string | null;
+  taakId?: string | null;
+};
+
+type VoorstelMetKeten = Voorstel & {
+  ketenDurenMs?: KetenDurenMs;
+  ketenDetailDurenMs?: Record<string, number | null>;
+  gitBranch?: string | null;
+  taakId?: string | null;
+};
+
+function formateerKetenDuur(ms: number | null | undefined, lang: Lang): string {
+  if (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0) return '—';
+  if (ms > 0 && ms < 1000) {
+    return `${(ms / 1000).toFixed(1)} ${lang === 'uk' ? 'с' : 's'}`;
+  }
+  return duur(ms, lang);
+}
+
+function bouwStepDursUitKeten(
+  keten: KetenDurenMs,
+  opts: { lang: Lang; foutIdx?: number; afgebrokenIdx?: number; actiefIdx?: number; wachtIdx?: number },
+): string[] {
+  return KETEN_STAGES.map((stageKey, idx) => {
+    const ms = keten[stageKey];
+    if (typeof ms === 'number' && Number.isFinite(ms) && ms >= 0) {
+      return formateerKetenDuur(ms, opts.lang);
+    }
+    if (opts.foutIdx === idx) return tr(opts.lang, 'помилка', 'fout');
+    if (opts.afgebrokenIdx === idx) return tr(opts.lang, 'обрив', 'afgebroken');
+    if (opts.wachtIdx === idx) return tr(opts.lang, 'чекає', 'wacht');
+    if (opts.actiefIdx === idx) return '';
+    return '—';
+  });
+}
+
+function leesMetaGitEnTaak(obj: unknown, pakketMeta?: unknown): { gitBranch: string | null; taakId: string | null } {
+  const o = obj && typeof obj === 'object' ? (obj as Record<string, unknown>) : null;
+  const pm = pakketMeta && typeof pakketMeta === 'object' ? (pakketMeta as Record<string, unknown>) : null;
+  const rawBranch = typeof o?.gitBranch === 'string'
+    ? o.gitBranch
+    : typeof pm?.gitBranch === 'string'
+      ? pm.gitBranch
+      : typeof pm?.tak === 'string'
+        ? pm.tak
+        : '';
+  const gitBranch = rawBranch.trim() || null;
+  const rawTaak = typeof o?.taakId === 'string'
+    ? o.taakId
+    : typeof pm?.taakId === 'string'
+      ? pm.taakId
+      : '';
+  const taakId = rawTaak.trim() || null;
+  return { gitBranch, taakId };
+}
 
 function bepaalBronMerk(voorbereider: string, methode: string, lang: Lang): { source: string; sourceBrand: string } {
   const v = `${voorbereider} ${methode}`.toLowerCase();
@@ -162,17 +232,29 @@ function tagUitLogTekst(tekst: string): string {
   return m ? m[1].toLowerCase() : 'installeer';
 }
 
+const MAX_VERTAAL_CACHE = 2048;
+const vertaalRegelCache = new Map<string, { tekst: string; vertaald: boolean }>();
+
 export function converteerServerRegels(regels: readonly Regel[], lang: Lang): RuntimeLogRegel[] {
   const alleTags = regelTags(regels.map((r) => r.tekst));
   return regels.map((r, idx) => {
-    const vert = vertaalRegel(r.tekst, lang);
+    const cacheKey = `${lang}\x00${r.tekst}`;
+    let vert = vertaalRegelCache.get(cacheKey);
+    if (!vert) {
+      vert = vertaalRegel(r.tekst, lang);
+      if (vertaalRegelCache.size >= MAX_VERTAAL_CACHE) {
+        vertaalRegelCache.clear();
+      }
+      vertaalRegelCache.set(cacheKey, vert);
+    }
     const tList = alleTags[idx] || [];
     const primaryTag = tList[tList.length - 1]?.id || tagUitLogTekst(r.tekst);
+    const rawLvl = r.niveau || (r as unknown as { lvl?: string }).lvl;
     return {
       nr: r.nr,
       time: r.tijd ? tijdKort(lang, r.tijd) : '--:--:--',
       tag: primaryTag,
-      lvl: r.niveau === 'ok' ? 'ok' : r.niveau === 'warn' ? 'warn' : r.niveau === 'error' ? 'error' : 'info',
+      lvl: rawLvl === 'ok' ? 'ok' : rawLvl === 'warn' ? 'warn' : rawLvl === 'error' ? 'error' : 'info',
       text: vert.tekst,
       rawText: r.tekst,
       vertaald: vert.vertaald,
@@ -358,12 +440,18 @@ export function bouwServerReleaseItems(opts: {
     const seq = Math.max(1, totaal - idx);
 
     if (entry.soort === 'voorstel') {
-      const v = entry.voorstel;
+      const v = entry.voorstel as VoorstelMetKeten;
       const meta = v.pakketMeta;
       const bron = bepaalBronMerk(v.voorbereider || '', 'passkey', lang);
       const ag = bepaalAgentMerk(meta?.agent || 'antigravity');
       const isGoedgekeurd = v.status === 'goedgekeurd';
       const stIdx = isGoedgekeurd ? 5 : 4;
+      const keten = normaliseerKetenDurenMs(v.ketenDurenMs);
+      const { gitBranch, taakId } = leesMetaGitEnTaak(v, meta);
+      const gevuldeKetenAantal = KETEN_STAGES.filter((k) => keten[k] !== null).length;
+      const echtePct = isGoedgekeurd
+        ? Math.max(58, Math.min(88, Math.round((Math.max(5, gevuldeKetenAantal) / KETEN_STAGES.length) * 100)))
+        : Math.max(25, Math.min(57, Math.round(((gevuldeKetenAantal > 0 ? gevuldeKetenAantal : (v.voorcontrole ? 3.5 : 3)) / KETEN_STAGES.length) * 100)));
       const testsTxt =
         meta && typeof v.tests?.geslaagd === 'number'
           ? `${v.tests.geslaagd}/${(v.tests.geslaagd || 0) + (v.tests.mislukt || 0)} ${tr(lang, 'пройдено', 'geslaagd')}`
@@ -380,6 +468,13 @@ export function bouwServerReleaseItems(opts: {
         `[voorcontrole] Пакет ${v.versie} (${v.bytes > 0 ? mb(v.bytes) : 'архів'}) підготовлено: ${v.voorbereider || 'GitHub'}`,
         `[voorcontrole] Pakket ${v.versie} (${v.bytes > 0 ? mb(v.bytes) : 'archief'}) voorbereid: ${v.voorbereider || 'GitHub'}`,
       );
+      const stepTimes = [tijdKort(lang, v.aangemaaktOp), '', '', '', isGoedgekeurd && v.beslistOp ? tijdKort(lang, v.beslistOp) : '', '', '', ''];
+      const stepDurs = bouwStepDursUitKeten(keten, {
+        lang,
+        foutIdx: v.voorcontrole?.ok === false ? 3 : undefined,
+        wachtIdx: isGoedgekeurd ? undefined : 4,
+        actiefIdx: isGoedgekeurd ? 5 : undefined,
+      });
       return {
         id: `voorstel-${v.id}`,
         uitrolSleutel: `voorstel:${v.id}`,
@@ -390,13 +485,13 @@ export function bouwServerReleaseItems(opts: {
         version: v.versie || '—',
         kind: isGoedgekeurd ? 'bezig' : 'wacht',
         statusLabel: isGoedgekeurd
-          ? tr(lang, 'Готується · 54%', 'Wordt voorbereid · 54%')
+          ? tr(lang, 'Схвалено · у черзі', 'Goedgekeurd · in wachtrij')
           : tr(lang, 'Чекає Passkey', 'Wacht op Passkey'),
         stageIndex: stIdx,
         stageSub: isGoedgekeurd
           ? tr(lang, 'Схвалено, очікує запуску служби встановлення', 'Goedgekeurd, wacht op installatieservice')
           : tr(lang, 'Очікує схвалення ключем доступу власника', 'Wacht op goedkeuring met passkey'),
-        pct: isGoedgekeurd ? 54 : 50,
+        pct: echtePct,
         source: bron.source,
         sourceBrand: bron.sourceBrand,
         method: 'Passkey',
@@ -410,13 +505,16 @@ export function bouwServerReleaseItems(opts: {
         size: v.bytes > 0 ? mb(v.bytes) : '—',
         commit: (v.commit || meta?.commit || '').slice(0, 12) || '—',
         commitRemote: true,
-        gitBranch: 'integratie',
+        gitBranch,
+        taakId,
+        ketenDurenMs: keten,
+        ketenDetailDurenMs: v.ketenDetailDurenMs,
         sha256: v.sha256 || '',
         tests: testsTxt,
         risk: riskTxt,
         summary: meta?.manifest?.beschrijving?.[lang]?.samenvatting || meta?.samenvatting || v.wijzigingen || '',
-        stepTimes: [tijdKort(lang, v.aangemaaktOp), '', '', '', '', '', '', ''],
-        stepDurs: ['✓', '✓', '✓', v.voorcontrole?.ok !== false ? '✓' : '!', '', '', '', ''],
+        stepTimes,
+        stepDurs,
         failedAt: -1,
         abortedAt: -1,
         selectedStage: stIdx,
@@ -446,9 +544,10 @@ export function bouwServerReleaseItems(opts: {
       const ag = bepaalAgentMerk(bewaardV?.pakketMeta?.agent || 'antigravity');
       const pct = Math.max(5, Math.min(95, Number(p.procent || 0) || (stIdx + 1) * 12));
       const stepTimes = ['', '', '', '', '', '', '', ''];
-      const stepDurs = ['', '', '', '', '', '', '', ''];
+      const pogingKeten = normaliseerKetenDurenMs((bewaardV as VoorstelMetKeten | undefined)?.ketenDurenMs);
+      const { gitBranch: pogBranch, taakId: pogTaak } = leesMetaGitEnTaak(bewaardV, bewaardV?.pakketMeta);
+      const stepDurs = bouwStepDursUitKeten(pogingKeten, { lang, afgebrokenIdx: stIdx });
       stepTimes[stIdx] = tijdKort(lang, p.tijd);
-      stepDurs[stIdx] = tr(lang, 'обрив', 'afgebroken');
       const rawLine = `[${p.etappe || 'poging'}] ${oorzaak.waarom}`;
       return {
         id: `poging-${p.id}`,
@@ -476,7 +575,9 @@ export function bouwServerReleaseItems(opts: {
         size: p.bytes > 0 ? mb(p.bytes) : '—',
         commit: (bewaardV?.commit || '').slice(0, 12) || '—',
         commitRemote: Boolean(bewaardV?.commit),
-        gitBranch: 'integratie',
+        gitBranch: pogBranch,
+        taakId: pogTaak,
+        ketenDurenMs: pogingKeten,
         sha256: bewaardV?.sha256 || '',
         tests: tr(lang, 'перевірку зупинено', 'controle gestopt'),
         risk: p.code || 'AFGEBROKEN',
@@ -503,8 +604,8 @@ export function bouwServerReleaseItems(opts: {
     }
 
     // soort === 'run'
-    const r = entry.run;
-    const v = voorstellen.find((x) => (r.voorstelId && x.id === r.voorstelId) || (r.versie && x.versie === r.versie));
+    const r = entry.run as RunMetKeten;
+    const v = voorstellen.find((x) => (r.voorstelId && x.id === r.voorstelId) || (r.versie && x.versie === r.versie)) as VoorstelMetKeten | undefined;
     const meta = v?.pakketMeta;
     const bron = bepaalBronMerk(r.voorbereider || v?.voorbereider || '', r.methode, lang);
     const ag = bepaalAgentMerk(meta?.agent || 'antigravity');
@@ -530,8 +631,13 @@ export function bouwServerReleaseItems(opts: {
       statusLabel = tr(lang, 'Помилка під час встановлення', 'Fout tijdens installatie');
     }
 
+    const runKeten = normaliseerKetenDurenMs(r.ketenDurenMs || v?.ketenDurenMs);
+    const metaRun = leesMetaGitEnTaak(r, meta);
+    const metaV = leesMetaGitEnTaak(v, meta);
+    const gitBranch = metaRun.gitBranch || metaV.gitBranch || null;
+    const taakId = metaRun.taakId || metaV.taakId || null;
+
     const stepTimes = ['', '', '', '', '', '', '', ''];
-    const stepDurs = ['', '', '', '', '', '', '', ''];
     for (const s of r.stappen || []) {
       const idxMap =
         s.stap === 'ontvangen'
@@ -545,13 +651,17 @@ export function bouwServerReleaseItems(opts: {
                 : -1;
       if (idxMap >= 0 && s.tijd) {
         stepTimes[idxMap] = tijdKort(lang, s.tijd);
-        stepDurs[idxMap] = s.staat === 'ok' ? '✓' : s.staat === 'fout' ? '!' : '…';
       }
     }
-    if (r.staat === 'klaar') {
-      for (let i = 0; i < 8; i++) if (!stepDurs[i]) stepDurs[i] = '✓';
-      if (r.geeindigd) stepTimes[7] = tijdKort(lang, r.geeindigd);
+    if (r.staat === 'klaar' && r.geeindigd) {
+      stepTimes[7] = tijdKort(lang, r.geeindigd);
     }
+    const stepDurs = bouwStepDursUitKeten(runKeten, {
+      lang,
+      foutIdx: kind === 'mislukt' ? stIdx : undefined,
+      afgebrokenIdx: kind === 'afgebroken' ? stIdx : undefined,
+      actiefIdx: kind === 'bezig' ? stIdx : undefined,
+    });
 
     const basisLogs: RuntimeLogRegel[] = [];
     if (r.reden) {
@@ -640,7 +750,11 @@ export function bouwServerReleaseItems(opts: {
       size: (r.bytes || r.pakket?.grootte || v?.bytes || 0) > 0 ? mb(r.bytes || r.pakket?.grootte || v?.bytes || 0) : '—',
       commit: (r.commit || v?.commit || meta?.commit || '').slice(0, 12) || '—',
       commitRemote: Boolean(r.github?.url || r.commit),
-      gitBranch: 'integratie',
+      gitBranch,
+      taakId,
+      ketenDurenMs: runKeten,
+      ketenDetailDurenMs: r.ketenDetailDurenMs || v?.ketenDetailDurenMs,
+      logRegelsTotaal: Number(r.logRegels || 0),
       sha256: r.sha256 || r.pakket?.sha256 || v?.sha256 || '',
       tests: testsTxt,
       risk: riskTxt,
@@ -668,40 +782,81 @@ export async function haalRunVolledigLogboek(
   runId: string,
   eindTijd: string | undefined,
   lang: Lang,
-): Promise<{ logLines: RuntimeLogRegel[]; stepTimes?: Record<string, string>; stepDurs?: Record<string, string> }> {
+  opties?: {
+    signal?: AbortSignal;
+    chunkSize?: number;
+    totaalVerwacht?: number;
+    onProgress?: (geladen: number, totaal: number, logLines: RuntimeLogRegel[]) => void;
+  },
+): Promise<{ logLines: RuntimeLogRegel[]; stepTimes?: Record<string, string>; stepDurs?: Record<string, string>; volledig: boolean }> {
+  const signal = opties?.signal;
+  const profiel = berekenAdaptiefProfiel(leesToestelNetwerkSignalen());
+  const limiet = Math.max(120, Math.min(2000, Number(opties?.chunkSize || profiel.logChunkSize || 2000)));
+  const maxChunks = Math.max(40, Math.min(500, Math.ceil(100_000 / limiet)));
   const alle: Regel[] = [];
+  const geconverteerd: RuntimeLogRegel[] = [];
   let cursor = -1;
-  for (let i = 0; i < 8; i++) {
-    const r = (await api.post('/api/owner/uitrol/run/regels', { ...context, id: runId, na: cursor })).data as {
+  let totaalVerwacht = Math.max(0, Math.trunc(Number(opties?.totaalVerwacht || 0)));
+  let laatsteProgressMs = 0;
+
+  for (let i = 0; i < maxChunks; i++) {
+    if (signal?.aborted) {
+      throw new DOMException('Aborted', 'AbortError');
+    }
+    const r = (
+      await api.post(
+        '/api/owner/uitrol/run/regels',
+        { ...context, id: runId, na: cursor, limiet },
+        { signal, achtergrond: true },
+      )
+    ).data as {
       regels?: Regel[];
     };
     const chunk = r?.regels ?? [];
     if (!chunk.length) break;
     cursor = chunk[chunk.length - 1].nr;
-    alle.push(...chunk);
-    if (chunk.length < 2000) break;
+    for (let k = 0; k < chunk.length; k++) alle.push(chunk[k]);
+    if (alle.length > totaalVerwacht) totaalVerwacht = alle.length;
+
+    const part = converteerServerRegels(chunk, lang);
+    for (let k = 0; k < part.length; k++) geconverteerd.push(part[k]);
+
+    const nuMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (opties?.onProgress && (i === 0 || nuMs - laatsteProgressMs >= 180)) {
+      laatsteProgressMs = nuMs;
+      opties.onProgress(geconverteerd.length, Math.max(totaalVerwacht, geconverteerd.length), geconverteerd);
+    }
+
+    if (chunk.length < limiet) break;
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
   }
+
   const subT = subTijden(alle, eindTijd);
   const stepDurs: Record<string, string> = {};
   const stepTimes: Record<string, string> = {};
   for (const [k, info] of Object.entries(subT)) {
     if (info.tijd) stepTimes[k] = tijdKort(lang, info.tijd);
-    if (info.duurMs !== null) stepDurs[k] = duur(info.duurMs, lang);
+    if (info.duurMs !== null) stepDurs[k] = formateerKetenDuur(info.duurMs, lang);
   }
   return {
-    logLines: converteerServerRegels(alle, lang),
+    logLines: geconverteerd,
     stepTimes,
     stepDurs,
+    volledig: true,
   };
 }
 
 export const uitrolOpmerkingenApi = {
-  async lijst(context: Record<string, unknown>, uitrolSleutel: string) {
+  async lijst(context: Record<string, unknown>, uitrolSleutel: string, opties?: { signal?: AbortSignal }) {
     return (
-      await api.post('/api/owner/uitrol/opmerkingen/lijst', {
-        ...context,
-        uitrolSleutel,
-      })
+      await api.post(
+        '/api/owner/uitrol/opmerkingen/lijst',
+        {
+          ...context,
+          uitrolSleutel,
+        },
+        { signal: opties?.signal, achtergrond: true },
+      )
     ).data as {
       uitrolSleutel: string;
       opmerkingen: UitrolOpmerking[];
@@ -811,19 +966,25 @@ export const uitrolOpmerkingenApi = {
     ).data as { waarde: string; ttlSeconden: number };
   },
 
-  async verkennenLijst(context: Record<string, unknown>) {
-    return (await api.post('/api/owner/uitrol/opmerkingen/verkennen', { ...context })).data as {
+  async verkennenLijst(context: Record<string, unknown>, opties?: { signal?: AbortSignal }) {
+    return (
+      await api.post('/api/owner/uitrol/opmerkingen/verkennen', { ...context }, { signal: opties?.signal, achtergrond: true })
+    ).data as {
       artefacten: UitrolVerkennenArtefact[];
     };
   },
 
-  async verkennenAanpassen(context: Record<string, unknown>, sleutel: string, uitrolSleutel: string) {
+  async verkennenAanpassen(context: Record<string, unknown>, sleutel: string, uitrolSleutel: string, opties?: { signal?: AbortSignal }) {
     return (
-      await api.post('/api/owner/uitrol/opmerkingen/verkennen-aanpassen', {
-        ...context,
-        sleutel,
-        uitrolSleutel,
-      })
+      await api.post(
+        '/api/owner/uitrol/opmerkingen/verkennen-aanpassen',
+        {
+          ...context,
+          sleutel,
+          uitrolSleutel,
+        },
+        { signal: opties?.signal },
+      )
     ).data as { ok: boolean; aanpassingenTeller: number };
   },
 
@@ -840,12 +1001,52 @@ export const uitrolOpmerkingenApi = {
       doelVersie?: string;
       etiketten?: string[];
     },
+    opties?: { signal?: AbortSignal },
   ) {
     return (
-      await api.post('/api/owner/uitrol/opmerkingen/verkennen-opslaan', {
-        ...context,
-        ...payload,
-      })
+      await api.post(
+        '/api/owner/uitrol/opmerkingen/verkennen-opslaan',
+        {
+          ...context,
+          ...payload,
+        },
+        { signal: opties?.signal },
+      )
     ).data as { ok: boolean; artefact: UitrolVerkennenArtefact };
+  },
+
+  async verkennenVerwijderen(
+    context: Record<string, unknown>,
+    payload: { id?: string; sleutel?: string; key?: string },
+    opties?: { signal?: AbortSignal },
+  ) {
+    return (
+      await api.post(
+        '/api/owner/uitrol/opmerkingen/verkennen-verwijderen',
+        {
+          ...context,
+          ...payload,
+        },
+        { signal: opties?.signal },
+      )
+    ).data as { ok: boolean; id: string; sleutel: string; verwijderdOp: string; bericht: { uk: string; nl: string } };
+  },
+};
+
+export const wachtrijApi = {
+  async stand(context: Record<string, unknown>, opties?: { signal?: AbortSignal }) {
+    return (
+      await api.post('/api/owner/uitrol/wachtrij/stand', { ...context }, { signal: opties?.signal, achtergrond: true })
+    ).data as WachtrijStandAntwoord;
+  },
+
+  async instellen(
+    context: Record<string, unknown>,
+    payload: Record<string, unknown>,
+    opties?: { signal?: AbortSignal },
+  ) {
+    return (
+      await api.post('/api/owner/uitrol/wachtrij/instellen', { ...context, ...payload }, { signal: opties?.signal })
+    ).data as WachtrijStandAntwoord & { bericht?: { uk: string; nl: string } };
   },
 };

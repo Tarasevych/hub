@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "UITROL-009/20261215-181939-antigravity",
+  "taakId": "UITROL-009",
+  "tijd": "2026-12-15T18:19:39.842Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Orchestrator (Carbon)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Завершено UITROL-009: рушій Вороного, розумна мобільна шапка (Δ=0px), 4 джерела запуску, БД-черга та артефакти, дзвіночок, 60 FPS дво­рівневий віртуальний термінал та виправлення minmax(0,1fr) мобільних сіток /updates"
+  },
+  "waarom": {
+    "uk": "Доведення інтерфейсу й продуктивності /updates до стандартів 2026 року поверх живої бази 20261214-213650 без змін міграцій і захищеної інфраструктури"
+  },
+  "bouwtVoortOp": [
+    "UITROL-009/20261215-105008-antigravity"
+  ],
+  "tak": "feature/uitrol-009-20261215-104600",
+  "pr": null,
+  "commits": [
+    "69f9fa81fbe38bbbb9cb55810106203dbccc9714",
+    "f699eed35a24c185d99071db9ee6f2c53f9ecc69",
+    "263d8ea3afc99910569550af6984d932685b211f",
+    "21beb101191085d794beafc5af99a47d87029172",
+    "30d955929ecab508d3f2d926072e45af02d29b9a"
+  ]
+}

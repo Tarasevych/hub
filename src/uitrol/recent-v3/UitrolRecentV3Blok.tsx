@@ -5,16 +5,18 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import { CANONICAL_NOTICE_EVENT, publiceerPaginaSignaal, type CanonicalNoticeInput } from '../../canoniek-meldingen';
-import { api } from '../../platform/client';
+import { api, isAfgebroken } from '../../platform/client';
 import { leesSha256 } from '../../../shared/bestand-lezen';
-import type { UitrolToon } from '../../../shared/uitrol-opmerkingen';
+import type { UitrolToon, UitrolVerkennenArtefact } from '../../../shared/uitrol-opmerkingen';
 import type { PogingUit } from '../../../shared/uitrol-pogingen';
+import { berekenAdaptiefProfiel, leesToestelNetwerkSignalen } from '../adaptief-laden';
 import { tr, type Lang, type Overzicht, type Run, type Voorstel } from '../types';
 import {
   bouwReeleDeelnemers,
   bouwServerReleaseItems,
   haalRunVolledigLogboek,
   uitrolOpmerkingenApi,
+  wachtrijApi,
   type RuntimeReleaseItem,
 } from './uitrol-recent-v3-adapter';
 import {
@@ -54,7 +56,7 @@ export function tekenSnelleRijen(host: HTMLElement | null, items: readonly Runti
   const heading = host.querySelector('#ut-recent-heading');
   if (heading) heading.textContent = nl ? 'Recente uitrollen' : 'Останні розгортання';
   const expLbl = host.querySelector('#ws-tab-explore-label');
-  if (expLbl) expLbl.textContent = nl ? '🧭 Verkennen · Werk van collega’s' : '🧭 Огляд · Напрацювання колег';
+  if (expLbl) expLbl.textContent = nl ? '🧭 Verkennen · Teamartefacten' : '🧭 Огляд · Напрацювання команди';
   const notifLbl = host.querySelector('#site-notif-btn-label');
   if (notifLbl) notifLbl.textContent = nl ? 'Meldingencentrum' : 'Центр сповіщень';
   const histLbl = host.querySelector('#btn-full-history .ut-hdr-lbl');
@@ -64,6 +66,29 @@ export function tekenSnelleRijen(host: HTMLElement | null, items: readonly Runti
 
   const relCount = host.querySelector('#ws-rel-count');
   if (relCount) relCount.textContent = String(items.length);
+
+  const actCount = items.filter((x) => x.kind === 'bezig' || x.kind === 'wacht' || x.kind === 'pauze').length;
+  const qCount = items.filter((x) => x.kind === 'wachtrij').length;
+  const actPill = host.querySelector<HTMLElement>('#active-counter-pill');
+  if (actPill) {
+    if (actCount > 0) {
+      actPill.textContent = `${nl ? 'Nu actief: ' : 'Активних зараз: '}${actCount}`;
+      actPill.classList.remove('hidden');
+    } else {
+      actPill.textContent = '';
+      actPill.classList.add('hidden');
+    }
+  }
+  const qPill = host.querySelector<HTMLElement>('#queued-counter-pill');
+  if (qPill) {
+    if (qCount > 0) {
+      qPill.textContent = `${nl ? 'In wachtrij: ' : 'У черзі: '}${qCount}`;
+      qPill.classList.remove('hidden');
+    } else {
+      qPill.textContent = '';
+      qPill.classList.add('hidden');
+    }
+  }
 
   const getoond = items.slice(0, 5);
   const visSummary = host.querySelector('#visible-summary');
@@ -179,7 +204,7 @@ export function tekenSnelleRijen(host: HTMLElement | null, items: readonly Runti
           ${actieKnop}
           <button type="button" data-action="toggle" data-id="${escHtml(it.id)}" aria-label="${escHtml(
             `${nl ? 'Details en bespreking openen voor' : 'Відкрити деталі й обговорення випуску'} ${it.version}`,
-          )}" class="ut-page-btn shrink-0">▾</button>
+          )}" class="ut-chev-btn shrink-0">▾</button>
         </div>
       </div>`;
     })
@@ -194,8 +219,8 @@ const WORKSPACE_SHELL_HTML = `
         <span id="ws-rel-count" class="ut-ws-badge">0</span>
       </button>
       <button type="button" role="tab" class="ut-ws-tab" data-ws-tab="explore" data-active="false" aria-selected="false">
-        <span id="ws-tab-explore-label">🧭 Огляд · Напрацювання колег</span>
-        <span id="ws-exp-count" class="ut-ws-badge">8</span>
+        <span id="ws-tab-explore-label">🧭 Огляд · Напрацювання команди</span>
+        <span id="ws-exp-count" class="ut-ws-badge">0</span>
       </button>
     </div>
     <div class="flex items-center gap-1.5 ml-auto">
@@ -232,7 +257,7 @@ const WORKSPACE_SHELL_HTML = `
             <span>Разом</span>
           </button>
         </div>
-        <button id="btn-group-fails" type="button" data-tip-align="center" data-tip-tone="err" data-tip-title="Групувати серії збоїв" data-tip-meta="Згортати 2+ сусідніх обірваних чи невдалих випуски в 1 рядок" class="ut-hdr-pill ut-tip-target">
+        <button id="btn-group-fails" type="button" data-active="false" data-tip-align="center" data-tip-tone="neutral" data-tip-title="Групувати серії збоїв" data-tip-meta="Згортати 2+ сусідніх обірваних чи невдалих випуски в 1 рядок" class="ut-hdr-pill ut-tip-target">
           <svg viewBox="0 0 24 24" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
           <span class="ut-hdr-lbl">Збої в групі</span>
         </button>
@@ -350,6 +375,7 @@ export type UitrolRecentV3BlokProps = {
   recent: readonly Run[];
   pogingen: readonly PogingUit[];
   actieveRun: Run | null;
+  syncTick?: number;
   onOpenHistorie: (openId?: string) => void;
   onOpenStroom?: (versie: string) => void;
   onOpenRollback?: (versie: string) => void;
@@ -360,6 +386,18 @@ export type UitrolRecentV3BlokProps = {
   onAfwijzen: (v: Voorstel, reden: string) => void;
 };
 
+function leesDeepLinkParams(): { uitrol: string | null; opmerking: string | null } {
+  if (typeof window === 'undefined') return { uitrol: null, opmerking: null };
+  try {
+    const sp = new URLSearchParams(window.location.search || '');
+    const uitrol = sp.get('uitrol')?.trim() || null;
+    const opmerking = sp.get('opmerking')?.trim() || null;
+    return { uitrol, opmerking };
+  } catch {
+    return { uitrol: null, opmerking: null };
+  }
+}
+
 export default function UitrolRecentV3Blok({
   lang,
   context,
@@ -367,6 +405,7 @@ export default function UitrolRecentV3Blok({
   recent,
   pogingen,
   actieveRun,
+  syncTick,
   onOpenHistorie,
   onOpenStroom,
   onOpenRollback,
@@ -380,7 +419,9 @@ export default function UitrolRecentV3Blok({
   const handleRef = useRef<UitrolRecentV3Handle | null>(null);
   const loadedLogsRef = useRef<Set<string>>(new Set());
   const loadedCommentsRef = useRef<Set<string>>(new Set());
+  const rowAbortControllersRef = useRef<Map<string, AbortController>>(new Map());
   const blobUrlsRef = useRef<Map<string, number>>(new Map());
+  const pendingDeepLinkRef = useRef<{ uitrol: string | null; opmerking: string | null }>(leesDeepLinkParams());
 
   const latestRef = useRef({
     lang,
@@ -433,34 +474,85 @@ export default function UitrolRecentV3Blok({
   const serverItemsFingerprintRef = useRef<string>(serverItemsFingerprint);
   serverItemsFingerprintRef.current = serverItemsFingerprint;
 
-  const laadDetailsVoorItem = async (item: RuntimeReleaseItem) => {
+  const abortRowFetches = (itemId: string) => {
+    const prev = rowAbortControllersRef.current.get(itemId);
+    if (prev) {
+      try {
+        prev.abort();
+      } catch {
+        /* ignore */
+      }
+      rowAbortControllersRef.current.delete(itemId);
+    }
+  };
+
+  const ensureRowAbortController = (itemId: string): AbortController => {
+    const existing = rowAbortControllersRef.current.get(itemId);
+    if (existing && !existing.signal.aborted) return existing;
+    const ctrl = new AbortController();
+    rowAbortControllersRef.current.set(itemId, ctrl);
+    return ctrl;
+  };
+
+  const laadDetailsVoorItem = async (item: RuntimeReleaseItem, forceLogs = false) => {
     const cur = latestRef.current;
     const h = handleRef.current;
     if (!h) return;
 
-    if (item.rawRunId && !loadedLogsRef.current.has(item.id)) {
+    const ctrl = ensureRowAbortController(item.id);
+    const signal = ctrl.signal;
+
+    if (item.rawRunId && (forceLogs || !loadedLogsRef.current.has(item.id))) {
       loadedLogsRef.current.add(item.id);
       const runObj = cur.recent.find((r) => r.id === item.rawRunId);
-      haalRunVolledigLogboek(cur.context, item.rawRunId, runObj?.geeindigd, cur.lang)
+      const profiel = berekenAdaptiefProfiel(leesToestelNetwerkSignalen());
+      const totaalVerwacht = Math.max(
+        item.logLines.length,
+        Number(runObj?.logRegels || item.logRegelsTotaal || 0),
+      );
+      if (totaalVerwacht > 0) {
+        h.setRunLogProgress?.(item.id, Math.min(item.logLines.length, totaalVerwacht), totaalVerwacht, undefined, true);
+      }
+      haalRunVolledigLogboek(cur.context, item.rawRunId, runObj?.geeindigd, cur.lang, {
+        signal,
+        chunkSize: profiel.logChunkSize,
+        totaalVerwacht,
+        onProgress: (geladen, totaal, partial) => {
+          if (signal.aborted) return;
+          handleRef.current?.setRunLogProgress?.(item.id, geladen, totaal, partial, true);
+        },
+      })
         .then((res) => {
+          if (signal.aborted) return;
+          handleRef.current?.setRunLogProgress?.(
+            item.id,
+            res.logLines.length,
+            res.logLines.length,
+            undefined,
+            false,
+          );
           if (res.logLines.length > 0) {
             handleRef.current?.setRunLogLines(item.id, res.logLines, res.stepTimes, res.stepDurs);
           }
         })
-        .catch(() => {
+        .catch((err) => {
           loadedLogsRef.current.delete(item.id);
+          handleRef.current?.setRunLogProgress?.(item.id, item.logLines.length, totaalVerwacht, undefined, false);
+          if (isAfgebroken(err) || signal.aborted) return;
         });
     }
 
     if (item.uitrolSleutel && !loadedCommentsRef.current.has(item.id)) {
       loadedCommentsRef.current.add(item.id);
       uitrolOpmerkingenApi
-        .lijst(cur.context, item.uitrolSleutel)
+        .lijst(cur.context, item.uitrolSleutel, { signal })
         .then((res) => {
+          if (signal.aborted) return;
           handleRef.current?.mergeServerComments(item.id, res.opmerkingen, res.instellingen, res.concept);
         })
-        .catch(() => {
+        .catch((err) => {
           loadedCommentsRef.current.delete(item.id);
+          if (isAfgebroken(err) || signal.aborted) return;
         });
     }
   };
@@ -649,7 +741,69 @@ export default function UitrolRecentV3Blok({
         }
       },
       onItemExpanded: (item) => {
-        void laadDetailsVoorItem(item);
+        void laadDetailsVoorItem(item, false);
+      },
+      onItemCollapsed: (itemId) => {
+        abortRowFetches(itemId);
+      },
+      onRefreshRunLogs: (item) => {
+        abortRowFetches(item.id);
+        loadedLogsRef.current.delete(item.id);
+        void laadDetailsVoorItem(item, true);
+      },
+      onQueueModeChange: async (mode) => {
+        try {
+          const res = await wachtrijApi.instellen(latestRef.current.context, { modus: mode });
+          handleRef.current?.setServerQueueStand?.(res);
+          return res;
+        } catch {
+          return null;
+        }
+      },
+      onQueueItemAction: async (item, payload) => {
+        try {
+          const res = await wachtrijApi.instellen(latestRef.current.context, {
+            ...payload,
+            itemSleutel: item.uitrolSleutel,
+            voorstelId: item.voorstelId || undefined,
+            versie: item.version,
+          });
+          handleRef.current?.setServerQueueStand?.(res);
+          return res;
+        } catch {
+          return null;
+        }
+      },
+      onRefreshQueueStand: async () => {
+        try {
+          const stand = await wachtrijApi.stand(latestRef.current.context);
+          handleRef.current?.setServerQueueStand?.(stand);
+        } catch {
+          /* ignore */
+        }
+      },
+      onExploreRefresh: async () => {
+        try {
+          const res = await uitrolOpmerkingenApi.verkennenLijst(latestRef.current.context);
+          handleRef.current?.mergeServerExploreArtifacts(res?.artefacten || [], true);
+        } catch {
+          /* ignore */
+        }
+      },
+      onExploreSave: async (payload) => {
+        try {
+          const res = await uitrolOpmerkingenApi.verkennenOpslaan(latestRef.current.context, payload);
+          if (res?.artefact) {
+            handleRef.current?.mergeServerExploreArtifacts([res.artefact], false);
+            return res.artefact as UitrolVerkennenArtefact;
+          }
+          return null;
+        } catch {
+          return null;
+        }
+      },
+      onExploreDelete: async (target) => {
+        return uitrolOpmerkingenApi.verkennenVerwijderen(latestRef.current.context, target);
       },
       onResumePackage: (hervat, voorstelId) => {
         latestRef.current.onResumePackage(hervat, voorstelId || undefined);
@@ -762,6 +916,11 @@ export default function UitrolRecentV3Blok({
         if (!UUID_RE.test(srvId)) return;
         void uitrolOpmerkingenApi.reactie(latestRef.current.context, srvId, emoji).catch(() => undefined);
       },
+      onCommentsMarkedRead: (opmerkingIds) => {
+        const validIds = Array.from(new Set(opmerkingIds.filter((id) => UUID_RE.test(String(id || '')))));
+        if (!validIds.length) return;
+        void uitrolOpmerkingenApi.gelezen(latestRef.current.context, validIds).catch(() => undefined);
+      },
       onRevealSecret: async (opmerkingId, bijlageId) => {
         if (!UUID_RE.test(opmerkingId)) return null;
         try {
@@ -797,6 +956,11 @@ export default function UitrolRecentV3Blok({
               doelVersie: relObj?.version || '',
               etiketten: Array.isArray(entry.tags) ? (entry.tags as string[]) : [],
             })
+            .then((res) => {
+              if (res?.artefact) {
+                handleRef.current?.mergeServerExploreArtifacts([res.artefact], false);
+              }
+            })
             .catch(() => undefined);
         }
       },
@@ -829,10 +993,13 @@ export default function UitrolRecentV3Blok({
             for (const topItem of serverItemsRef.current.slice(0, 3)) {
               if (topItem.uitrolSleutel && !loadedCommentsRef.current.has(topItem.id)) {
                 loadedCommentsRef.current.add(topItem.id);
+                const ctrl = ensureRowAbortController(topItem.id);
                 uitrolOpmerkingenApi
-                  .lijst(latestRef.current.context, topItem.uitrolSleutel)
+                  .lijst(latestRef.current.context, topItem.uitrolSleutel, { signal: ctrl.signal })
                   .then((res) => {
-                    handleRef.current?.mergeServerComments(topItem.id, res.opmerkingen, res.instellingen, res.concept);
+                    if (!ctrl.signal.aborted) {
+                      handleRef.current?.mergeServerComments(topItem.id, res.opmerkingen, res.instellingen, res.concept);
+                    }
                   })
                   .catch(() => {
                     loadedCommentsRef.current.delete(topItem.id);
@@ -843,11 +1010,23 @@ export default function UitrolRecentV3Blok({
             uitrolOpmerkingenApi
               .verkennenLijst(latestRef.current.context)
               .then((res) => {
-                if (res?.artefacten?.length) {
-                  handleRef.current?.mergeServerExploreArtifacts(res.artefacten);
-                }
+                handleRef.current?.mergeServerExploreArtifacts(res?.artefacten || [], true);
+              })
+              .catch(() => {
+                handleRef.current?.mergeServerExploreArtifacts([], true);
+              });
+
+            wachtrijApi
+              .stand(latestRef.current.context)
+              .then((stand) => {
+                handleRef.current?.setServerQueueStand?.(stand);
               })
               .catch(() => undefined);
+
+            const dl = pendingDeepLinkRef.current;
+            if (dl.uitrol || dl.opmerking) {
+              handle.focusDeepLink?.(dl.uitrol, dl.opmerking);
+            }
 
             return handle;
           })
@@ -943,11 +1122,39 @@ export default function UitrolRecentV3Blok({
       });
     }
 
+    const pasDeepLinkToe = () => {
+      const dl = leesDeepLinkParams();
+      pendingDeepLinkRef.current = dl;
+      if (!dl.uitrol && !dl.opmerking) return;
+      if (handleRef.current) {
+        handleRef.current.focusDeepLink?.(dl.uitrol, dl.opmerking);
+      } else {
+        activeerVolledigeRuntime((h) => {
+          h.focusDeepLink?.(dl.uitrol, dl.opmerking);
+        });
+      }
+    };
+    if (pendingDeepLinkRef.current.uitrol || pendingDeepLinkRef.current.opmerking) {
+      pasDeepLinkToe();
+    }
+    window.addEventListener('popstate', pasDeepLinkToe);
+    window.addEventListener('hashchange', pasDeepLinkToe);
+
     return () => {
       vernietigd = true;
+      window.removeEventListener('popstate', pasDeepLinkToe);
+      window.removeEventListener('hashchange', pasDeepLinkToe);
       host.removeEventListener('click', opSnelleKlik);
       mo.disconnect();
       stopMerken();
+      for (const ctrl of rowAbortControllersRef.current.values()) {
+        try {
+          ctrl.abort();
+        } catch {
+          /* ignore */
+        }
+      }
+      rowAbortControllersRef.current.clear();
       const actieveHandle = handleRef.current;
       handleRef.current = null;
       actieveHandle?.destroy();
@@ -973,22 +1180,36 @@ export default function UitrolRecentV3Blok({
   }, [reeleDeelnemers, data.ik]);
 
   useEffect(() => {
-    if (lastAppliedFingerprintRef.current !== serverItemsFingerprint) {
+    const changedItems = lastAppliedFingerprintRef.current !== serverItemsFingerprint;
+    if (changedItems) {
       lastAppliedFingerprintRef.current = serverItemsFingerprint;
       if (handleRef.current) {
         handleRef.current.setServerReleases(serverItems);
+        const dl = leesDeepLinkParams();
+        if (dl.uitrol || dl.opmerking) {
+          handleRef.current.focusDeepLink?.(dl.uitrol, dl.opmerking);
+        }
       } else {
         tekenSnelleRijen(hostRef.current, serverItems, lang, detecteerDonkereModus());
       }
+    }
+    if (handleRef.current && (changedItems || typeof syncTick === 'number')) {
+      wachtrijApi
+        .stand(context)
+        .then((stand) => handleRef.current?.setServerQueueStand?.(stand))
+        .catch(() => undefined);
     }
     if (handleRef.current) {
       for (const topItem of serverItems.slice(0, 2)) {
         if (topItem.uitrolSleutel && !loadedCommentsRef.current.has(topItem.id)) {
           loadedCommentsRef.current.add(topItem.id);
+          const ctrl = ensureRowAbortController(topItem.id);
           uitrolOpmerkingenApi
-            .lijst(context, topItem.uitrolSleutel)
+            .lijst(context, topItem.uitrolSleutel, { signal: ctrl.signal })
             .then((res) => {
-              handleRef.current?.mergeServerComments(topItem.id, res.opmerkingen, res.instellingen, res.concept);
+              if (!ctrl.signal.aborted) {
+                handleRef.current?.mergeServerComments(topItem.id, res.opmerkingen, res.instellingen, res.concept);
+              }
             })
             .catch(() => {
               loadedCommentsRef.current.delete(topItem.id);
@@ -996,7 +1217,7 @@ export default function UitrolRecentV3Blok({
         }
       }
     }
-  }, [serverItems, serverItemsFingerprint, context, lang]);
+  }, [serverItems, serverItemsFingerprint, syncTick, context, lang]);
 
   return (
     <div

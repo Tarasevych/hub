@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "versie": "20261215-120000",
-  "aangemaakt": "2026-12-15T12:00:00Z",
+  "versie": "20261215-191939",
+  "aangemaakt": "2026-12-15T18:19:39Z",
   "herkomst": "git: feature/uitrol-009-20261215-104600 (основа 20261214-213650 @ 24d3111d5a0da41e02e9f3dc0917ada56f6404c9)",
   "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
   "zonderAi": false,
@@ -46,6 +46,8 @@
       ],
       "fixes": [
         "Усунено просвічування й накладання мобільної шапки, помилку скріншота з прокручуванням на мобільному, зтиснену до 38px картку деталі етапу й візуальний шум зайвих рамок довкола шевронів і мета-міток.",
+        "Усунено зависання та стрибок нативної памʼяті Оглядача на вузьких екранах (<= 700px) завдяки явному grid-template-columns:minmax(0,1fr) на 12 вкладених одноколонкових CSS-сітках /updates (час подвійного reflow зменшено з 16.5 с до < 2 мс).",
+        "Прибрано залишкові константи ('87.4 MB', INTEGRATION_CATALOG_STATIC у бойовому режимі isRealHubMode) та виправлено адаптивний розмір чанків логів (chunkSize) у uitrol-recent-v3-adapter.ts.",
         "Замінено статичний каталог напрацювань і зашиті константи черги ('integratie', '54%', '50%') на реальні дані й керування в PostgreSQL.",
         "Прибрано фрізи при прокручуванні термінала та розкритті рядків історії завдяки віртуалізації, AbortController і єдиному адаптивному опитуванню."
       ],
@@ -65,6 +67,8 @@
       ],
       "fixes": [
         "Overlap van mobiele tekst onder de transparante kopbalk, scroll-screenshotfout en versmalde 38px-stapkaart opgelost.",
+        "Vastlopen en geheugenpiek op smalle schermen (<= 700px) verholpen door expliciet grid-template-columns:minmax(0,1fr) op 12 geneste enkelkoloms-grids (dubbele reflow teruggebracht van 16,5 s naar < 2 ms).",
+        "Resterende fallbacks ('87.4 MB', statische demo-catalogus in isRealHubMode) en chunkSize-ternaire bug in uitrol-recent-v3-adapter.ts opgelost.",
         "Statische artefactlijst en vaste mockwaarden ('integratie', '54%', '50%') vervangen door live PostgreSQL-data.",
         "Haperingen bij scrollen en uitklappen opgelost via virtualisatie, AbortController en een enkele adaptieve poll-lus."
       ],

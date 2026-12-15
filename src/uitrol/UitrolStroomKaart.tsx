@@ -87,7 +87,13 @@ export default function UitrolStroomKaart({ lang, context, versie, compact = fal
   }, [lopend, gecoordineerd, haalStand]);
 
   const g = stand?.gereedheid;
-  const openHandmatig = stand ? stand.controlelijst.filter((c) => c.handmatigBevestigen && c.status === 'open') : [];
+  const controlelijst = Array.isArray(stand?.controlelijst) ? stand.controlelijst : [];
+  const notitiesLijst = Array.isArray(stand?.notities) ? stand.notities : [];
+  const bewijzenLijst = Array.isArray(stand?.bewijzen) ? stand.bewijzen : [];
+  const ketenOk = Boolean(stand?.ketenIntegriteit?.ok ?? true);
+  const risico = stand?.duiding?.risico ?? 'normaal';
+  const risicoScore = stand?.duiding?.score ?? 0;
+  const openHandmatig = controlelijst.filter((c) => c.handmatigBevestigen && c.status === 'open');
   const heeftLopendeVoorstel = Boolean(
     stand?.voorstel && (stand.voorstel.status === 'wacht-op-goedkeuring' || stand.voorstel.status === 'goedgekeurd'),
   );
@@ -95,27 +101,27 @@ export default function UitrolStroomKaart({ lang, context, versie, compact = fal
     stand?.run && (stand.run.staat === 'bezig' || stand.run.staat === 'mislukt' || stand.run.staat === 'geweigerd'),
   );
   const actiefVoorstelBlokkade = Boolean(g && g.geblokkeerd && (lopend || heeftLopendeVoorstel));
-  const hoogRisico = Boolean(stand && (stand.duiding.risico === 'verhoogd' || stand.duiding.risico === 'kritiek'));
+  const hoogRisico = Boolean(risico === 'verhoogd' || risico === 'kritiek');
   const kritiekOfActief = Boolean(
     stand &&
       g &&
       (lopend ||
         runActiefOfFout ||
         actiefVoorstelBlokkade ||
-        !stand.ketenIntegriteit.ok ||
+        !ketenOk ||
         g.mislukt > 0 ||
         hoogRisico),
   );
   const vorigAlarmRef = useRef('');
   useEffect(() => {
     const sleutel = kritiekOfActief
-      ? `${stand?.duiding.risico || ''}:${stand?.ketenIntegriteit.ok ?? ''}:${g?.mislukt ?? 0}:${runActiefOfFout}:${actiefVoorstelBlokkade}`
+      ? `${risico}:${ketenOk}:${g?.mislukt ?? 0}:${runActiefOfFout}:${actiefVoorstelBlokkade}`
       : '';
     if (kritiekOfActief && sleutel !== vorigAlarmRef.current) {
       setGebruikerOpen(null);
     }
     vorigAlarmRef.current = sleutel;
-  }, [kritiekOfActief, stand?.duiding.risico, stand?.ketenIntegriteit.ok, g?.mislukt, runActiefOfFout, actiefVoorstelBlokkade]);
+  }, [kritiekOfActief, risico, ketenOk, g?.mislukt, runActiefOfFout, actiefVoorstelBlokkade]);
 
   if (!stand && !fout) {
     return (
@@ -138,7 +144,7 @@ export default function UitrolStroomKaart({ lang, context, versie, compact = fal
   }
 
   if (!stand || !g) return null;
-  const eigenNotities = stand.notities.filter((n) => n.soort === 'eigenaar');
+  const eigenNotities = notitiesLijst.filter((n) => n.soort === 'eigenaar');
   const isOpen = kritiekOfActief ? gebruikerOpen !== false : Boolean(gebruikerOpen);
 
   if (compact) {
@@ -146,13 +152,13 @@ export default function UitrolStroomKaart({ lang, context, versie, compact = fal
       <div className='ut-stroom-compact' data-ut-stroom-compact={stand.versie}>
         <div className='ut-stroom-compact-kop'>
           <div className='ut-stroom-punt-labels'>
-            <span className='ut-stroom-risico' data-risico={stand.duiding.risico}>
-              {stand.duiding.risico === 'kritiek' ? <ShieldAlert size={14} aria-hidden='true' /> : <ShieldCheck size={14} aria-hidden='true' />}
-              {risicoTekst(lang, stand.duiding.risico)} ({stand.duiding.score}/100)
+            <span className='ut-stroom-risico' data-risico={risico}>
+              {risico === 'kritiek' ? <ShieldAlert size={14} aria-hidden='true' /> : <ShieldCheck size={14} aria-hidden='true' />}
+              {risicoTekst(lang, risico)} ({risicoScore}/100)
             </span>
-            <span className='ut-stroom-status-pil' data-status={stand.ketenIntegriteit.ok ? 'geslaagd' : 'mislukt'}>
-              {stand.ketenIntegriteit.ok ? <FileCheck2 size={13} aria-hidden='true' /> : <ShieldAlert size={13} aria-hidden='true' />}
-              {stand.bewijzen.length} {tr(lang, 'доказів', 'bewijzen')} · {stand.ketenIntegriteit.ok ? tr(lang, 'ланцюг цілий', 'keten heel') : tr(lang, 'порушення хешів', 'ketenfout')}
+            <span className='ut-stroom-status-pil' data-status={ketenOk ? 'geslaagd' : 'mislukt'}>
+              {ketenOk ? <FileCheck2 size={13} aria-hidden='true' /> : <ShieldAlert size={13} aria-hidden='true' />}
+              {bewijzenLijst.length} {tr(lang, 'доказів', 'bewijzen')} · {ketenOk ? tr(lang, 'ланцюг цілий', 'keten heel') : tr(lang, 'порушення хешів', 'ketenfout')}
             </span>
           </div>
           {naarStroom && (
@@ -189,11 +195,11 @@ export default function UitrolStroomKaart({ lang, context, versie, compact = fal
             >
               <ClipboardCheck aria-hidden='true' className='ut-stroom-compact-icoon' />
               <span className='ut-stroom-compact-titel'>{tr(lang, 'Розумний потік розгортання', 'Slimme uitrolstroom')}</span>
-              <span className='ut-stroom-risico' data-risico={stand.duiding.risico}>
-                {risicoTekst(lang, stand.duiding.risico)} ({stand.duiding.score}/100)
+              <span className='ut-stroom-risico' data-risico={risico}>
+                {risicoTekst(lang, risico)} ({risicoScore}/100)
               </span>
               <span className='ut-stroom-compact-meta'>
-                {g.afgerond}/{g.totaal} · {stand.ketenIntegriteit.ok ? tr(lang, 'ланцюг цілий', 'keten heel') : tr(lang, 'порушення', 'afwijking')}
+                {g.afgerond}/{g.totaal} · {ketenOk ? tr(lang, 'ланцюг цілий', 'keten heel') : tr(lang, 'порушення', 'afwijking')}
               </span>
               <span className='ut-chevron-los' aria-hidden='true'>
                 <ChevronDown />
@@ -260,8 +266,8 @@ export default function UitrolStroomKaart({ lang, context, versie, compact = fal
         <div className='ut-stroom-tegel'>
           <span className='ut-stroom-tegel-label'>{tr(lang, 'Оцінка ризику', 'Risicobeoordeling')}</span>
           <div className='ut-stroom-tegel-waarde'>
-            <span className='ut-stroom-risico' data-risico={stand.duiding.risico}>{risicoTekst(lang, stand.duiding.risico)}</span>
-            <span>{stand.duiding.score}/100</span>
+            <span className='ut-stroom-risico' data-risico={risico}>{risicoTekst(lang, risico)}</span>
+            <span>{risicoScore}/100</span>
           </div>
         </div>
         <div className='ut-stroom-tegel'>
@@ -274,13 +280,13 @@ export default function UitrolStroomKaart({ lang, context, versie, compact = fal
         <div className='ut-stroom-tegel'>
           <span className='ut-stroom-tegel-label'>{tr(lang, 'Автоматичні докази', 'Automatisch bewijs')}</span>
           <div className='ut-stroom-tegel-waarde'>
-            {stand.ketenIntegriteit.ok ? <CheckCircle2 size={16} aria-hidden='true' /> : <AlertTriangle size={16} aria-hidden='true' />}
-            <span>{stand.bewijzen.length} · {stand.ketenIntegriteit.ok ? tr(lang, 'SHA-ланцюг цілий', 'SHA-keten heel') : tr(lang, 'є розбіжності', 'afwijking')}</span>
+            {ketenOk ? <CheckCircle2 size={16} aria-hidden='true' /> : <AlertTriangle size={16} aria-hidden='true' />}
+            <span>{bewijzenLijst.length} · {ketenOk ? tr(lang, 'SHA-ланцюг цілий', 'SHA-keten heel') : tr(lang, 'є розбіжності', 'afwijking')}</span>
           </div>
         </div>
       </div>
 
-      <p className='ut-sub'>{lang === 'uk' ? stand.duiding.samenvattingUk : stand.duiding.samenvattingNl}</p>
+      <p className='ut-sub'>{lang === 'uk' ? (stand.duiding?.samenvattingUk || '') : (stand.duiding?.samenvattingNl || '')}</p>
 
       {openHandmatig.length > 0 && (
         <div className='ut-stroom-compact'>

@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "taakId": "UITROL-009",
+  "datum": "2026-12-15",
+  "taal": "uk",
+  "titel": "UITROL-009 · Сучасний UI/UX, рушій Вороного, розумна мобільна шапка (Δ=0px), 4 джерела запуску, чесна БД-черга та 60 FPS віртуальний термінал на /updates",
+  "opdracht": "Комплексно модернізувати сторінку «Адміністрування → Оновлення» (/updates) поверх живої бази сайту 20261214-213650 (24d3111d5a0da41e02e9f3dc0917ada56f6404c9): запровадити тактильний рушій Вороного/Діріхле для компактних іконкових кнопок, непрозору розумну мобільну верхню панель із GPU-автоприховуванням (Δ = 0px резерву дзвіночка) та підтримкою довгих скриншотів, єдиний 4-джерельний пусковий блок (GitHub, Telegram із серверним розшифруванням, З пристрою, На сервері), згортувані пайплайни, чесну чергу й артефакти в PostgreSQL без нових SQL-міграцій, інтеграцію подій із дзвіночком, 60 FPS дво­рівневий віртуальний термінал на 50 000+ рядків та усунення мобільного блокування Blink NGGridLayoutAlgorithm на <= 700px.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/uitrol-009-20261215-104600",
+    "basisCommit": "24d3111d5a0da41e02e9f3dc0917ada56f6404c9",
+    "basisVersie": "20261214-213650",
+    "geinstalleerdeBasis": "24d3111d5a0da41e02e9f3dc0917ada56f6404c9",
+    "geinstalleerdeVersie": "20261214-213650",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "tijdlijn": [
+    {
+      "stap": "Звірено живу версію сервера через https://hub.tarasevych.com/api/version (20261214-213650 @ 24d3111d5a0da41e02e9f3dc0917ada56f6404c9), синхронізовано orchestratie/geinstalleerd.json і зареєстровано задачу UITROL-009 на ізольованій гілці feature/uitrol-009-20261215-104600.",
+      "resultaat": "Жива основа підтверджена без розбіжностей; робоче дерево в T:/mijn-ruimte/ontwikkeling/uitrol-009 ізольовано."
+    },
+    {
+      "stap": "Хвиля 1 — серверна правда та дзвіночок (backend/uitrol-wachtrij-beheer.ts, shared/uitrol-wachtrij.ts, backend/uitrol-telegram.ts, backend/uitrol-*.ts, MeldingVeegKaart.tsx) + оболонка й 4-джерельний пусковий інтерфейс (slim-raakvlak.ts, adaptief-laden.ts, CanoniekOmlijsting.tsx, Upload.tsx, LiveKaart.tsx, UitrolStroomKaart.tsx).",
+      "resultaat": "Черга розгортань і напрацювання команди працюють через PostgreSQL без жодного нового DDL; події доставляються в єдиний дзвіночок; тактильний рушій Вороного, розумна непрозора мобільна шапка (Δ=0px), 4 джерела та згортувані пайплайни інтегровані."
+    },
+    {
+      "stap": "Хвиля 2 та профілювання 50 000 рядків і вузьких екранів (<= 700px) у живому Chrome DevTools (1440×900, 1864×893, 768×1024, 390×844, 360×800).",
+      "resultaat": "Впроваджено 60 FPS дво­рівневий віртуальний термінал (virtuele-terminal.ts, <= 60 DOM-рядків на 50 000 рядків), кешований форматувальник часу (tijdzone.ts, 6.87 с -> < 5 мс), AbortController і IntersectionObserver. Діагностовано та усунено експоненційну рекурсію Blink NGGridLayoutAlgorithm на <= 700px шляхом явного grid-template-columns:minmax(0,1fr) у 12 вкладених сітках /updates (подвійний reflow прискорено з 16.5 с до 1.8 мс при стабільній памʼяті процесу без витоків)."
+    },
+    {
+      "stap": "Незалежний read-only аудит Gatekeeper (research субагент) та виправлення виявлених дрібних зауважень.",
+      "resultaat": "Прибрано резерв '87.4 MB' та статичний демо-каталог у режимі isRealHubMode, виправлено тернарний баг chunkSize в адаптері логів, пройдено 12/12 модульних тестових наборів (266/266 перевірок), npm run typecheck:server, npm run build та повторний вердикт Gatekeeper PASS."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Зберігання стану та налаштувань черги в наявній таблиці app.records (backend/uitrol-wachtrij-beheer.ts) без додавання нових SQL-міграцій.",
+      "reden": "Зберігає повну сумісність із живою базою 20261214-213650 без ризикових змін у migrations/ та deploy/."
+    },
+    {
+      "besluit": "Заміна 16 CSS-селекторів :has(...) у мобільній шапці (@media (max-width:700px) у src/canoniek-omlijsting.css) на O(1)-атрибути data-mob-doc-scroll='1', data-afgemeld та клас .is-mob-balk-verborgen із translate3d і збереженням --plaats-boven-reserve / --plaats-boven-onder (Δ=0px).",
+      "reden": "Виключає глобальний перерахунок стилів при кожній мутації DOM і забезпечує плавне автоприховування шапки на всіх сторінках адмінки без впливу на Пошту та форму входу."
+    },
+    {
+      "besluit": "Явне задання grid-template-columns:minmax(0,1fr) на всіх вкладених вертикальних одноколонкових CSS-сітках у src/beheer-uitrol.css, src/uitrol/uitrol.css і src/uitrol/upload.css.",
+      "reden": "Усуває 2^12 каскадний intrinsic-sizing перерахунок Blink NGGridLayoutAlgorithm і багатомільярдний нативний витік памʼяті на вузьких мобільних екранах (360×800 / 390×844) без зміни десктопної геометрії чи порушення тестів колізій CSS."
+    },
+    {
+      "besluit": "Дво­рівневий віртуалізований термінал (10–12 рядків превʼю L1 + віртуальне вікно L2 на ~20–60 DOM-нод для 50 000+ рядків) із AbortController при згортанні рядка.",
+      "reden": "Гарантує миттєве розгортання рядків історії, 60 FPS прокручування, низьке споживання DOM і відсутність фонових запитів після згортання."
+    }
+  ],
+  "wijzigingen": [
+    "backend/uitrol-wachtrij-beheer.ts, shared/uitrol-wachtrij.ts, backend/index.ts: серверна БД-черга (wachtrij/stand, wachtrij/instellen) із режимами smart/strict/parallel та збереженням ліміту паралельності.",
+    "backend/uitrol-runs.ts, backend/uitrol-telegram.ts, backend/uitrol-opmerkingen.ts, backend/uitrol-goedkeuring.ts, backend/uitrol-github-ontvangen.ts, backend/site-activiteit.ts, shared/meldingen-catalogus.ts, shared/meldingen-register-overzicht.ts, shared/beheer-journaal.ts: реальні 8-етапні тривалості ketenDurenMs і гілки, пряме перенесення архівів Telegram-каналу в пропозицію (POST /api/owner/uitrol/telegram/archief/:id/naar-voorstel), CRUD напрацювань команди в БД та інтеграція подій розгортань і коментарів у канонічний дзвіночок.",
+    "src/meldingen/ecosysteem/MeldingVeegKaart.tsx: чесна класифікація подій розблокування сховища ключів без хибного червоного стану fout.",
+    "src/uitrol/slim-raakvlak.ts, src/uitrol/adaptief-laden.ts, src/BeheerUitrolWeergave.tsx: тактильний рушій Вороного/еліпса дотику для компактних іконкових кнопок, адаптивне опитування й підвантаження чанків, єдина компактна смуга версії сервера.",
+    "src/CanoniekOmlijsting.tsx, src/canoniek-omlijsting.css: розумна непрозора мобільна шапка з GPU-автоприховуванням (Δ=0px) та безперешкодним прокручуванням документа для мобільних довгих скріншотів.",
+    "src/uitrol/Upload.tsx, src/uitrol/upload.css, src/uitrol/uitrol.css, src/beheer-uitrol.css, src/uitrol/LiveKaart.tsx, src/uitrol/UitrolStroomKaart.tsx, src/uitrol/Zijkant.tsx, src/uitrol/SelectiefTerugdraaien.tsx: 4-джерельний перемикач пуску без дублювання кнопок, згортувані пайплайни та усунення вкладеного grid-зависання на вузьких екранах (minmax(0,1fr)).",
+    "src/uitrol/recent-v3/virtuele-terminal.ts, UitrolRecentV3Blok.tsx, uitrol-recent-v3-adapter.ts, uitrol-recent-v3-runtime.ts, uitrol-recent-v3.css, src/uitrol/tijdzone.ts: 60 FPS віртуальний термінал, кешовані дати, AbortController, IntersectionObserver auto-read, повноширинна панель деталей етапу (290 px на 360 px екрані) та очищення бойових шляхів від моків.",
+    "tests/eenheid/uitrol-009-herontwerp-en-snelheid.test.ts та site-001-snelheid.test.ts: повне покриття рушія Вороного, віртуального термінала, адаптивного завантаження, черги, дзвіночка, LF/uk-гігієни та мобільних одноколонкових сіток."
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs (12 модульних наборів: uitrol-009-herontwerp-en-snelheid, uitrol-recent-v3, uitrol-opmerkingen-r7-r14, audit-006-uitrol-meldingen-mail, audit-007-herstel, meldgroep-ui-en-regels, uitrol-005-v4, ut-tabs-pijlen-20261019, uitrol-centrering-20261115, upd-007-ui-en-ruimte-20261119, site-001-snelheid, orch-kern)",
+      "resultaat": "Усі 12 модульних наборів (266/266 перевірок) пройдено на 100% без провалів після фінального редагування."
+    },
+    {
+      "opdracht": "npm run typecheck:server && npm run build && node scripts/plaatsing-controle.mjs && node scripts/zoek-ui-catalogus.mjs --controle && node scripts/orch.mjs levende-basis",
+      "resultaat": "Серверні типи чисті (код 0), повна збірка (vite + maquette + 30 tech / 899 public бандлів + extensie + dist-server) завершена успішно, каталог пошуку (2731 елемент) та жива основа 20261214-213650 підтверджені."
+    },
+    {
+      "opdracht": "Жива перевірка Chrome DevTools MCP (1440×900, 1864×893, 768×1024, 390×844, 360×800)",
+      "resultaat": "Нульовий горизонтальний перелив (overflow=0) на всіх 5 екранах, 0 помилок консолі, 50 000-рядковий віртуальний термінал рендерить 20 рядків (scrollHeight=1 100 000), мобільний подвійний reflow на 360×800 прискорено до 1.8 мс (було 16 566 мс), памʼять рендерера стабільна (<= 418 MB, Δ=+2.8 MB за 8 с)."
+    },
+    {
+      "opdracht": "Незалежний read-only аудит субагента Gatekeeper (research)",
+      "resultaat": "Вердикт PASS: 0 змін у deploy/, migrations/, .github/workflows/, package*.json, .env*, tech.css, maquette-oppervlakken.css; 0 байтів CR (LF-only); 0 російських літер; чиста гілка."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "GEMINI.md",
+    "orchestratie/beleid.json",
+    "shared/ontwikkelarchief.ts",
+    "shared/uitrol-wachtrij.ts",
+    "https://hub.tarasevych.com/api/version"
+  ],
+  "beperkingen": [
+    "Пакет випуску не встановлюється автоматично: остаточне схвалення та встановлення на бойовий сервер здійснює власник особистим ключем доступу на сторінці «Адміністрування → Оновлення» (/updates).",
+    "У локальному середовищі Windows тести БД/Playwright без PostgreSQL виконуються у памʼяті без змінених міграцій; на бойовому сервері використовується наявна схема PostgreSQL 20261214-213650."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true
+  }
+}

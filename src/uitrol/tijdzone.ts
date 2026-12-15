@@ -36,12 +36,48 @@ export const ianaVan = (z: ZoneKeuze = huidig): string | undefined => (z === 'lo
 
 const loc = (lang: 'uk' | 'nl') => (lang === 'uk' ? 'uk-UA' : 'nl-BE');
 
+const zoneNaamFormatters = new Map<string, Intl.DateTimeFormat>();
+const tijdFormatters = new Map<string, Intl.DateTimeFormat>();
+const datumFormatters = new Map<string, Intl.DateTimeFormat>();
+const MAX_TIJD_SECONDE_CACHE = 4096;
+const tijdSecondeCache = new Map<string, string>();
+
+function neemZoneNaamFormatter(tz?: string): Intl.DateTimeFormat {
+  const k = tz || 'lokaal';
+  let fmt = zoneNaamFormatters.get(k);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-GB', { timeZone: tz, timeZoneName: 'short' });
+    zoneNaamFormatters.set(k, fmt);
+  }
+  return fmt;
+}
+
+function neemTijdFormatter(lang: 'uk' | 'nl', tz?: string): Intl.DateTimeFormat {
+  const k = `${lang}|${tz || 'lokaal'}`;
+  let fmt = tijdFormatters.get(k);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(loc(lang), { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: tz });
+    tijdFormatters.set(k, fmt);
+  }
+  return fmt;
+}
+
+function neemDatumFormatter(lang: 'uk' | 'nl', stijl: 'short' | 'medium', tz?: string): Intl.DateTimeFormat {
+  const k = `${lang}|${stijl}|${tz || 'lokaal'}`;
+  let fmt = datumFormatters.get(k);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(loc(lang), { dateStyle: stijl, timeStyle: stijl, timeZone: tz });
+    datumFormatters.set(k, fmt);
+  }
+  return fmt;
+}
+
 /** Korte zone-naam (CEST, UTC, GMT+3 …) voor een tijdstip in de gekozen zone. */
 export function zoneAfkorting(d: Date, z: ZoneKeuze = huidig, lang: 'uk' | 'nl' = 'nl'): string {
   if (z === 'UTC') return 'UTC';
   try {
     // Engelse namen geven de bekende afkortingen (CEST/CET); voor Kyiv geeft Intl «GMT+3», ook duidelijk.
-    const p = new Intl.DateTimeFormat('en-GB', { timeZone: ianaVan(z), timeZoneName: 'short' }).formatToParts(d).find((x) => x.type === 'timeZoneName');
+    const p = neemZoneNaamFormatter(ianaVan(z)).formatToParts(d).find((x) => x.type === 'timeZoneName');
     return p?.value || '';
   } catch { return lang === 'uk' ? 'місц.' : 'lok.'; }
 }
@@ -49,9 +85,21 @@ export function zoneAfkorting(d: Date, z: ZoneKeuze = huidig, lang: 'uk' | 'nl' 
 /** HH:MM:SS in de gekozen zone; leeg bij ongeldige invoer. */
 export function tijdInZone(v: string | number | Date | undefined | null, z: ZoneKeuze = huidig, lang: 'uk' | 'nl' = 'nl'): string {
   if (v === undefined || v === null || v === '') return '';
-  const d = v instanceof Date ? v : new Date(v);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleTimeString(loc(lang), { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: ianaVan(z) });
+  let ms = v instanceof Date ? v.getTime() : typeof v === 'number' ? v : Date.parse(v);
+  if (!Number.isFinite(ms) && typeof v === 'string') {
+    ms = new Date(v).getTime();
+  }
+  if (!Number.isFinite(ms)) return '';
+  const sec = Math.floor(ms / 1000);
+  const secKey = `${lang}|${z}|${sec}`;
+  const cached = tijdSecondeCache.get(secKey);
+  if (cached !== undefined) return cached;
+  const out = neemTijdFormatter(lang, ianaVan(z)).format(new Date(sec * 1000));
+  if (tijdSecondeCache.size >= MAX_TIJD_SECONDE_CACHE) {
+    tijdSecondeCache.clear();
+  }
+  tijdSecondeCache.set(secKey, out);
+  return out;
 }
 
 /** Tijd met zone, bv. «05:41:47 CEST». */
@@ -67,5 +115,5 @@ export const datumInZone = (v: string | undefined, lang: 'uk' | 'nl', stijl: 'sh
   const d = new Date(v);
   if (Number.isNaN(d.getTime())) return '—';
   if (isOnbepaaldEinde(d)) return lang === 'uk' ? 'відкликання' : 'intrekking'; // leest als «до відкликання» / «tot intrekking»
-  return d.toLocaleString(loc(lang), { dateStyle: stijl, timeStyle: stijl, timeZone: ianaVan(z) });
+  return neemDatumFormatter(lang, stijl, ianaVan(z)).format(d);
 };

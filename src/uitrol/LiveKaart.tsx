@@ -106,18 +106,20 @@ export default function LiveKaart({ actiefTab = true, syncTick, lang, context, w
         const rVers = Boolean(r.run && (r.run.staat === 'bezig' || (Number.isFinite(rEind) && Date.now() + skew.current - rEind < OPSCHONEN_MS)));
         if (nieuwId && rVers) {
           const volledig = (await api.post('/api/owner/uitrol/live', { ...context, run: nieuwId, na: -1 })).data as LiveAntwoord;
-          setRun(volledig.run);
-          setRegels(volledig.regels);
-          meer.current = volledig.regels.length >= PAGINA;
-          cursor.current = volledig.regels.length ? volledig.regels[volledig.regels.length - 1].nr : -1;
-          onRunVerandert?.(volledig.run);
+          const vRegels = Array.isArray(volledig?.regels) ? volledig.regels : [];
+          setRun(volledig?.run ?? null);
+          setRegels(vRegels);
+          meer.current = vRegels.length >= PAGINA;
+          cursor.current = vRegels.length ? vRegels[vRegels.length - 1].nr : -1;
+          onRunVerandert?.(volledig?.run ?? null);
           setFout('');
           return;
         }
       }
-      setRun(r.run);
-      if (r.regels.length) { meer.current = r.regels.length >= PAGINA; cursor.current = r.regels[r.regels.length - 1].nr; setRegels((oud) => [...oud, ...r.regels].slice(-MAX_REGELS)); }
-      onRunVerandert?.(r.run);
+      const rRegels = Array.isArray(r?.regels) ? r.regels : [];
+      setRun(r?.run ?? null);
+      if (rRegels.length) { meer.current = rRegels.length >= PAGINA; cursor.current = rRegels[rRegels.length - 1].nr; setRegels((oud) => [...oud, ...rRegels].slice(-MAX_REGELS)); }
+      onRunVerandert?.(r?.run ?? null);
       setFout('');
     } catch { setFout(tr(lang, 'Немає зв’язку із сервером — повторюю…', 'Geen verbinding met de server — opnieuw proberen…')); }
     finally { bezig.current = false; }

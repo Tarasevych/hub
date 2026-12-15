@@ -35,57 +35,64 @@ button[aria-busy="true"]{cursor:progress;opacity:.72;pointer-events:none}
   .canonical-mobile-crumb strong{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--text);font-weight:650}
 }
 @media (max-width:700px){
-  /* Розумна непрозора мобільна верхня панель з апаратним автоприховуванням (Δ = 0px біля дзвіночка й без впливу на Пошту) · Slimme ondoorzichtige mobiele topbar */
-  .canonical-chrome .canonical-workspace,
-  .canonical-chrome.sidebar-pinned .canonical-workspace{
+  /* UITROL-009: Розумна непрозора мобільна верхня панель з апаратним автоприховуванням (Δ = 0px біля дзвіночка, O(1) без :has() і без впливу на Пошту) · Slimme ondoorzichtige mobiele topbar */
+  .canonical-chrome:not([data-active-service='mail']):not([data-afgemeld='1']) .canonical-workspace,
+  .canonical-chrome.sidebar-pinned:not([data-active-service='mail']):not([data-afgemeld='1']) .canonical-workspace{
     z-index:auto;
   }
-  .canonical-chrome:not([data-active-service='mail']):not(:has(.mr-sign-in)) .canonical-topbar{
+  .canonical-chrome:not([data-active-service='mail']):not([data-afgemeld='1']) .canonical-topbar{
     position:absolute;
     top:0;
     left:0;
     right:0;
-    z-index:50;
+    z-index:155;
     box-sizing:border-box;
     height:max(60px,calc(var(--plaats-boven-onder,52px) + 6px));
     background:var(--panel);
-    border-bottom:1px solid var(--border);
+    border-bottom:1px solid var(--line);
     transition:transform .18s cubic-bezier(.2,.8,.2,1);
   }
-  .canonical-chrome:not([data-active-service='mail']):not(:has(.mr-sign-in)) .canonical-mobile-crumb{
+  html[data-plaats-sleep] .canonical-chrome:not([data-active-service='mail']):not([data-afgemeld='1']) .canonical-topbar{
+    z-index:255;
+  }
+  .canonical-chrome:not([data-active-service='mail']):not([data-afgemeld='1']) .canonical-mobile-crumb{
     top:0;
     height:100%;
     box-sizing:border-box;
-    background:var(--panel);
-    border-bottom:1px solid var(--border);
+    background:transparent;
+    border-bottom:0;
+  }
+  html[data-tech='aan'] #root .canonical-chrome.sidebar-drawer-mode:not(.sidebar-drawer) .canonical-sidebar{
+    height:62px;
+    max-height:62px;
   }
   .canonical-chrome.sidebar-drawer-mode:not(.sidebar-drawer) .canonical-sidebar,
   .canonical-chrome.sidebar-drawer-mode:not(.sidebar-drawer) .mq-anker-onderbalk{
     transition:transform .18s cubic-bezier(.2,.8,.2,1)!important;
   }
-  .canonical-chrome:not([data-active-service='mail']):not(.sidebar-drawer):not(:has(.mr-sign-in)) .canonical-topbar.is-mob-balk-verborgen:not(:has(.canonical-notification-toast,.canonical-notification-panel,.canonical-account-panel,.zk-uitklap,.zk-scrim)),
-  .canonical-chrome.is-mob-balk-verborgen:not([data-active-service='mail']):not(.sidebar-drawer):not(:has(.mr-sign-in)) .canonical-topbar:not(:has(.canonical-notification-toast,.canonical-notification-panel,.canonical-account-panel,.zk-uitklap,.zk-scrim)){
+  .canonical-chrome:not([data-active-service='mail']):not(.sidebar-drawer):not([data-afgemeld='1']) .canonical-topbar.is-mob-balk-verborgen{
     transform:translate3d(0,calc(-100% - 8px),0);
     pointer-events:none;
   }
-  .canonical-chrome.sidebar-drawer-mode:not([data-active-service='mail']):not(.sidebar-drawer):has(> .canonical-topbar.is-mob-balk-verborgen:not(:has(.canonical-notification-toast,.canonical-notification-panel,.canonical-account-panel,.zk-uitklap,.zk-scrim))) .canonical-sidebar,
-  .canonical-chrome.sidebar-drawer-mode:not([data-active-service='mail']):not(.sidebar-drawer):has(> .canonical-topbar.is-mob-balk-verborgen:not(:has(.canonical-notification-toast,.canonical-notification-panel,.canonical-account-panel,.zk-uitklap,.zk-scrim))) .mq-anker-onderbalk{
-    transform:translate3d(0,calc(-100% - 18px),0);
+  .canonical-chrome.sidebar-drawer-mode:not([data-active-service='mail']):not(.sidebar-drawer):not([data-afgemeld='1']) .canonical-sidebar.is-mob-balk-verborgen,
+  .canonical-chrome.sidebar-drawer-mode:not([data-active-service='mail']):not(.sidebar-drawer):not([data-afgemeld='1']) .mq-anker-onderbalk.is-mob-balk-verborgen{
+    transform:translate3d(0,calc(-100% - var(--tech-band-h,0px) - 18px),0);
     pointer-events:none;
   }
   /* Розблоковуємо прокрутку документа на мобільних сторінках керування (знімки з прокручуванням Android) без зміни Пошти · Document-scroll voor beheerpagina's */
-  html:has(main.canonical-chrome[data-active-service='admin'],main.canonical-chrome[data-oppervlak='technisch'],[data-admin-uitrol],.admin-console,.admin-uitrol):not(:has(main.canonical-chrome[data-active-service='mail'],.mail-functional.google-workspace-active,.mr-sign-in)){
+  html[data-mob-doc-scroll='1']{
     height:auto;
     min-height:100%;
     overflow-x:clip;
-    overflow-y:auto;
+    overflow-y:visible;
   }
-  html:has(main.canonical-chrome[data-active-service='admin'],main.canonical-chrome[data-oppervlak='technisch'],[data-admin-uitrol],.admin-console,.admin-uitrol):not(:has(main.canonical-chrome[data-active-service='mail'],.mail-functional.google-workspace-active,.mr-sign-in)) body{
+  html[data-mob-doc-scroll='1'] body{
     height:auto;
     min-height:100%;
-    overflow:visible;
+    overflow-x:clip;
+    overflow-y:visible;
   }
-  html:has(main.canonical-chrome[data-active-service='admin'],main.canonical-chrome[data-oppervlak='technisch'],[data-admin-uitrol],.admin-console,.admin-uitrol):not(:has(main.canonical-chrome[data-active-service='mail'],.mail-functional.google-workspace-active,.mr-sign-in)) #root{
+  html[data-mob-doc-scroll='1'] #root{
     position:static;
     top:auto;
     left:auto;
@@ -97,47 +104,47 @@ button[aria-busy="true"]{cursor:progress;opacity:.72;pointer-events:none}
     overflow:visible;
     transform:none;
   }
-  html[data-tech='aan']:has(main.canonical-chrome[data-active-service='admin'],main.canonical-chrome[data-oppervlak='technisch'],[data-admin-uitrol],.admin-console,.admin-uitrol):not(:has(main.canonical-chrome[data-active-service='mail'],.mail-functional.google-workspace-active,.mr-sign-in)) .canonical-sidebar{
+  html[data-mob-doc-scroll='1'][data-tech='aan'] #root .canonical-chrome.sidebar-drawer-mode .canonical-sidebar{
     top:var(--tech-band-h,0px);
   }
-  html[data-tech='aan']:has(main.canonical-chrome.sidebar-drawer[data-active-service='admin'],main.canonical-chrome.sidebar-drawer[data-oppervlak='technisch'],main.canonical-chrome.sidebar-drawer [data-admin-uitrol],main.canonical-chrome.sidebar-drawer .admin-console,main.canonical-chrome.sidebar-drawer .admin-uitrol):not(:has(main.canonical-chrome[data-active-service='mail'],.mail-functional.google-workspace-active,.mr-sign-in)) .canonical-sidebar{
+  html[data-mob-doc-scroll='1'][data-tech='aan'] #root .canonical-chrome.sidebar-drawer-mode.sidebar-drawer .canonical-sidebar{
     height:calc(100dvh - var(--tech-band-h,0px));
     max-height:calc(100dvh - var(--tech-band-h,0px));
   }
-  html[data-tech='aan']:has(main.canonical-chrome[data-active-service='admin'],main.canonical-chrome[data-oppervlak='technisch'],[data-admin-uitrol],.admin-console,.admin-uitrol):not(:has(main.canonical-chrome[data-active-service='mail'],.mail-functional.google-workspace-active,.mr-sign-in)) .canonical-account-anchor.plaats-boven-telefoon{
+  html[data-mob-doc-scroll='1'][data-tech='aan'] .canonical-account-anchor.plaats-boven-telefoon{
     top:calc(var(--ruimte-2,8px) + var(--veilig-boven,0px) + var(--tech-band-h,0px));
   }
-  html[data-tech='aan']:has(main.canonical-chrome[data-active-service='admin'],main.canonical-chrome[data-oppervlak='technisch'],[data-admin-uitrol],.admin-console,.admin-uitrol):not(:has(main.canonical-chrome[data-active-service='mail'],.mail-functional.google-workspace-active,.mr-sign-in)) .mq-anker-onderbalk{
+  html[data-mob-doc-scroll='1'][data-tech='aan'] .mq-anker-onderbalk{
     top:calc(10px + var(--tech-band-h,0px));
   }
-  main.canonical-chrome:is([data-active-service='admin'],[data-oppervlak='technisch'],:has([data-admin-uitrol],.admin-console,.admin-uitrol)):not([data-active-service='mail']):not(:has(.mail-functional.google-workspace-active,.mr-sign-in)){
+  html[data-mob-doc-scroll='1'] main.canonical-chrome{
     position:relative;
     inset:auto;
     height:auto;
     min-height:100dvh;
     overflow:visible;
   }
-  main.canonical-chrome:is([data-active-service='admin'],[data-oppervlak='technisch'],:has([data-admin-uitrol],.admin-console,.admin-uitrol)):not([data-active-service='mail']):not(:has(.mail-functional.google-workspace-active,.mr-sign-in)) .canonical-workspace{
+  html[data-mob-doc-scroll='1'] main.canonical-chrome .canonical-workspace{
     position:static;
     inset:auto;
     height:auto;
     min-height:100dvh;
     overflow:visible;
   }
-  html[data-tech='aan'] main.canonical-chrome:is([data-active-service='admin'],[data-oppervlak='technisch'],:has([data-admin-uitrol],.admin-console,.admin-uitrol)):not([data-active-service='mail']):not(:has(.mail-functional.google-workspace-active,.mr-sign-in)) .canonical-workspace{
+  html[data-mob-doc-scroll='1'][data-tech='aan'] main.canonical-chrome .canonical-workspace{
     min-height:calc(100dvh - var(--tech-band-h,0px));
   }
-  main.canonical-chrome:is([data-active-service='admin'],[data-oppervlak='technisch'],:has([data-admin-uitrol],.admin-console,.admin-uitrol)):not([data-active-service='mail']):not(:has(.mail-functional.google-workspace-active,.mr-sign-in)) .canonical-topbar{
+  html[data-mob-doc-scroll='1'] main.canonical-chrome:not([data-active-service='mail']):not([data-afgemeld='1']) .canonical-topbar{
     position:sticky;
     top:0;
     margin-bottom:calc(-1 * max(60px,calc(var(--plaats-boven-onder,52px) + 6px)));
   }
-  html[data-tech='aan'] main.canonical-chrome:is([data-active-service='admin'],[data-oppervlak='technisch'],:has([data-admin-uitrol],.admin-console,.admin-uitrol)):not([data-active-service='mail']):not(:has(.mail-functional.google-workspace-active,.mr-sign-in)) .canonical-topbar{
+  html[data-mob-doc-scroll='1'][data-tech='aan'] main.canonical-chrome:not([data-active-service='mail']):not([data-afgemeld='1']) .canonical-topbar{
     padding-top:var(--tech-band-h,0px);
     height:max(calc(60px + var(--tech-band-h,0px)),calc(var(--plaats-boven-onder,52px) + 6px));
-    margin-bottom:calc(var(--tech-band-h,0px) - max(calc(60px + var(--tech-band-h,0px)),calc(var(--plaats-boven-onder,52px) + 6px)));
+    margin-bottom:calc(-1 * max(calc(60px + var(--tech-band-h,0px)),calc(var(--plaats-boven-onder,52px) + 6px)));
   }
-  html[data-tech='aan'] main.canonical-chrome:is([data-active-service='admin'],[data-oppervlak='technisch'],:has([data-admin-uitrol],.admin-console,.admin-uitrol)):not([data-active-service='mail']):not(:has(.mail-functional.google-workspace-active,.mr-sign-in)) .canonical-mobile-crumb{
+  html[data-mob-doc-scroll='1'][data-tech='aan'] main.canonical-chrome:not([data-active-service='mail']):not([data-afgemeld='1']) .canonical-mobile-crumb{
     top:var(--tech-band-h,0px);
     height:calc(100% - var(--tech-band-h,0px));
   }

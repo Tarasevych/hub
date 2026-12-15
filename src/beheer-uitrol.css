@@ -1,5 +1,6 @@
 /* Admin → «Оновлення» / «Updates» (passkey-goedkeuring) */
-.admin-uitrol{display:grid;gap:16px;min-width:0;max-width:100%}
+.admin-console{grid-template-columns:minmax(0,1fr)}
+.admin-uitrol{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;max-width:100%}
 /* 19.11.2026 (UPD-006), побажання власника: головне — строго по центру з адекватною шириною (940 px), щоб очі не бігали екраном і
    вміст ніколи не прилипав до лівого меню (раніше при 1180 px на 980–1280 px лівий відступ обнулявся до 0 px). Колонка центрується
    симетрично у просторі між лівим меню та бічною рейкою з гарантованим зазором 24 px. Картки зберігають власні заокруглення й рамки.
