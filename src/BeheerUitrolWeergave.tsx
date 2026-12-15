@@ -10,7 +10,9 @@ import { Deelnemers } from './uitrol/UitgaveBeschrijving';
 import { useUitrolOpmerkingen, useUitrolRecentV3, useUitrolV2 } from './uitrol/uitrol-vlag';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './platform/client';
-import { Bot, FolderArchive, PackageCheck, RefreshCw, Fingerprint, UserCheck, UserRound, X } from 'lucide-react';
+import { Bot, FolderArchive, PackageCheck, RefreshCw, Fingerprint, Server, UserCheck, UserRound, X } from 'lucide-react';
+import { koppelSlimRaakvlak } from './uitrol/slim-raakvlak';
+import { berekenAdaptiefProfiel, leesToestelNetwerkSignalen } from './uitrol/adaptief-laden';
 import { foutCode, kanPasskey as passkeyMogelijk, passkeyBevestigen } from './platform/webauthn';
 import { lazyTech } from './tech/tech-bundel';
 import { neemVoorgeladenOverzicht, neemVoorgeladenPogingen, neemVoorgeladenRuns, wisUitrolVoorlaad } from './uitrol/voorlaad';
@@ -88,6 +90,9 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
   const [tgBlokkade, setTgBlokkade] = useState<{ geblokkeerd: boolean; huidigeVersie?: string; huidigeRunId?: string; klaar?: boolean } | null>(null);
   const [actieveRun, setActieveRun] = useState<Run | null>(null);
   const [herstartGaande, setHerstartGaande] = useState(false);
+  const [syncTick, setSyncTick] = useState(0);
+  const [verversBezig, setVerversBezig] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const kanPasskey = passkeyMogelijk();
   const v2 = useUitrolV2() === true;
   const opmerkingenAan = useUitrolOpmerkingen();
@@ -161,42 +166,22 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     ladenInFlightRef.current = p;
     return p;
   }, [context, lang, tgStandLaden, markUitrolMeldingenGelezen]);
+
+  // Єдине адаптивне опитування сторінки оновлень: синхронізує огляд, список запусків і підпорядковані картки через syncTick,
+  // миттєво зупиняється при document.hidden === true і виконує чисте оновлення після повернення на вкладку.
+  const ladenCoordRef = useRef(laden);
+  ladenCoordRef.current = laden;
+  const markGelezenCoordRef = useRef(markUitrolMeldingenGelezen);
+  markGelezenCoordRef.current = markUitrolMeldingenGelezen;
+  const herplanCoordRef = useRef<(() => void) | null>(null);
+  const geladenMountRef = useRef(true);
   useEffect(() => {
-    let weg = false;
-    let t = 0;
-    const plan = () => {
-      if (weg) return;
-      window.clearTimeout(t);
-      const ms = herstartActiefRef.current ? 3000 : actiefGoedgekeurdRef.current ? 4000 : 25000;
-      t = window.setTimeout(() => {
-        if (weg) return;
-        if (!document.hidden) {
-          void laden().finally(plan);
-        } else {
-          plan();
-        }
-      }, ms);
-    };
-    void laden().finally(plan);
-    void markUitrolMeldingenGelezen(true);
-    const opZicht = () => {
-      if (document.visibilityState === 'visible') {
-        void laden(true);
-        void markUitrolMeldingenGelezen(false);
-      }
-    };
-    const opFocus = () => {
-      if (document.visibilityState === 'visible') void markUitrolMeldingenGelezen(false);
-    };
-    document.addEventListener('visibilitychange', opZicht);
-    window.addEventListener('focus', opFocus);
-    return () => {
-      weg = true;
-      window.clearTimeout(t);
-      document.removeEventListener('visibilitychange', opZicht);
-      window.removeEventListener('focus', opFocus);
-    };
-  }, [laden, markUitrolMeldingenGelezen]);
+    if (geladenMountRef.current) {
+      geladenMountRef.current = false;
+      return;
+    }
+    void laden();
+  }, [laden]);
 
   // Een succesmelding verdwijnt na 12 s (gepauzeerd zolang de cursor of focus op .ut-notice staat); een herstartmelding (502) zodra de volgende poging slaagt.
   useEffect(() => {
@@ -227,32 +212,77 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     const aantal = recentAantal;
     let weg = false;
     let t = 0;
+    const syncNu = (forceer = false) => Promise.all([
+      ladenCoordRef.current(forceer),
+      recenteLaden(aantal),
+    ]).finally(() => {
+      if (!weg) setSyncTick((n) => n + 1);
+    });
+    const berekenIntervalMs = (): number | null => {
+      if (typeof document !== 'undefined' && document.hidden) return null;
+      const profiel = berekenAdaptiefProfiel(leesToestelNetwerkSignalen());
+      if (profiel.gepauzeerd) return null;
+      const isActief = herstartActiefRef.current || actiefGoedgekeurdRef.current || heeftLopendeRunRef.current;
+      if (isActief) {
+        const actiefMs = Number(profiel.pollIntervalActiveMs || 4000);
+        return herstartActiefRef.current
+          ? Math.max(2500, Math.min(4000, actiefMs))
+          : Math.max(3000, Math.min(8000, actiefMs || 4000));
+      }
+      const rustMs = Number(profiel.pollIntervalIdleMs || 35_000);
+      return Math.max(30_000, Math.min(60_000, rustMs));
+    };
     const plan = () => {
       if (weg) return;
       window.clearTimeout(t);
-      const ms = (heeftLopendeRunRef.current || actiefGoedgekeurdRef.current) ? 5000 : 30000;
+      t = 0;
+      const ms = berekenIntervalMs();
+      if (ms === null) return;
       t = window.setTimeout(() => {
         if (weg) return;
-        if (!document.hidden) {
-          void recenteLaden(aantal).finally(plan);
-        } else {
-          plan();
-        }
+        if (document.hidden) return;
+        void syncNu(false).finally(plan);
       }, ms);
     };
-    void recenteLaden(aantal).finally(plan);
-    const opZicht = () => { if (document.visibilityState === 'visible') void recenteLaden(aantal); };
+    herplanCoordRef.current = plan;
+    if (typeof document === 'undefined' || !document.hidden) {
+      void syncNu(false).finally(plan);
+    }
+    void markGelezenCoordRef.current(true);
+    const opZicht = () => {
+      if (weg) return;
+      if (document.hidden) {
+        window.clearTimeout(t);
+        t = 0;
+        return;
+      }
+      if (document.visibilityState === 'visible') {
+        void syncNu(true).finally(plan);
+        void markGelezenCoordRef.current(false);
+      }
+    };
+    const opFocus = () => {
+      if (!weg && document.visibilityState === 'visible') void markGelezenCoordRef.current(false);
+    };
     document.addEventListener('visibilitychange', opZicht);
+    window.addEventListener('focus', opFocus);
     return () => {
       weg = true;
+      herplanCoordRef.current = null;
       window.clearTimeout(t);
       document.removeEventListener('visibilitychange', opZicht);
+      window.removeEventListener('focus', opFocus);
     };
   }, [recenteLaden, recentAantal]);
 
+  const actiefVoorInterval = Boolean(heeftLopendeRun || actiefGoedgekeurd || herstartGaande);
+  useEffect(() => {
+    herplanCoordRef.current?.();
+  }, [actiefVoorInterval]);
+
   const doe = useCallback(async (sleutel: string, run: () => Promise<string | void>) => {
     setBusy(sleutel); setNotice(null); setHerhaal(null); wisUitrolVoorlaad();
-    try { const ok = await run(); wisPoging(`admin|${sleutel}`); if (ok) setNotice({ ok: true, text: ok }); await laden(true); }
+    try { const ok = await run(); wisPoging(`admin|${sleutel}`); if (ok) setNotice({ ok: true, text: ok }); await laden(true); setSyncTick((n) => n + 1); }
     catch (c) {
       const code = foutCode(c);
       const herstart = isHerstart(code);
@@ -381,8 +411,9 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
       const detail = (ev as CustomEvent<{ tab?: Tab; anker?: string; actie?: 'vernieuw' }>).detail;
       if (!detail) return;
       if (detail.actie === 'vernieuw') {
-        void ladenRef.current(true);
-        void recenteLadenRef.current(recentAantalRef.current);
+        void Promise.all([ladenRef.current(true), recenteLadenRef.current(recentAantalRef.current)]).finally(() => {
+          setSyncTick((n) => n + 1);
+        });
         return;
       }
       if (detail.tab && ['overzicht', 'stroom', 'historie', 'log', 'diagnose', 'instellen'].includes(detail.tab)) {
@@ -408,6 +439,23 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     };
   }, []);
 
+  const hoeftSlimRaakvlak = Boolean(data);
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return undefined;
+    const opruim = koppelSlimRaakvlak(el, { selector: '[data-slim-doel], button:not(:disabled), a[href], summary, label' });
+    return () => {
+      if (typeof opruim === 'function') opruim();
+      else if (opruim && typeof opruim === 'object') {
+        const r = opruim as { cleanup?: () => void; destroy?: () => void; disconnect?: () => void; vernietig?: () => void };
+        r.cleanup?.();
+        r.destroy?.();
+        r.vernietig?.();
+        r.disconnect?.();
+      }
+    };
+  }, [hoeftSlimRaakvlak]);
+
   // Поки дані не прийшли — той самий компактний індикатор, що й у консолі (src/beheer-laden.css); помилка — без обертання. · Zelfde compacte laadindicator; bij een fout zonder draaien.
   if (!data) return <div className='admin-laden' role='status' aria-busy={!notice || undefined} data-admin-uitrol data-fout={notice && !notice.ok ? '' : undefined}>{notice && !notice.ok ? <PackageCheck aria-hidden='true' /> : <RefreshCw className='spin' aria-hidden='true' />}<p>{notice?.text || tr(lang, 'Завантажуємо оновлення сервера…', 'Serverupdates worden geladen…')}</p></div>;
 
@@ -418,12 +466,54 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
   const lopend = recent.find((r) => r.staat === 'bezig')?.id || '';
   const logId = logRun || lopend || lopendeRun.current || recent[0]?.id || '';
 
-  return <div className='admin-uitrol ut-root' data-admin-uitrol data-ut-tab={tab}>
+  const vActief = data.stand?.versie || data.actieveVersie || '';
+  const vCommit = data.stand?.commit || '';
+  const vTijd = data.stand?.tijd || data.rootStatus?.tijd || '';
+
+  return <div ref={rootRef} className='admin-uitrol ut-root' data-admin-uitrol data-ut-tab={tab}>
     <header className='ut-hoofd'>
       <div><h2 className='ut-hoofd-titel'><PackageCheck aria-hidden='true' /> {tr(lang, 'Оновлення сервера', 'Serverupdates')}</h2>
         <p>{tr(lang, 'Завантажте архів випуску (.tar.gz) — навіть з телефона, схваліть ключем доступу і стежте за встановленням крок за кроком у реальному часі. Кожен запуск зберігається в історії з повним журналом.', 'Upload een release-archief (.tar.gz) — ook vanaf uw telefoon, keur goed met uw passkey en volg de installatie stap voor stap in real time. Elke run blijft met volledig logboek in de geschiedenis.')}</p></div>
-      <button type='button' className='ut-knop' onClick={() => { void laden(true); void recenteLaden(recentAantal); }}><RefreshCw aria-hidden='true' />{tr(lang, 'Оновити', 'Vernieuwen')}</button>
+      <button
+        type='button'
+        className='ut-icoon-knop ut-hoofd-ververs'
+        disabled={verversBezig}
+        title={tr(lang, 'Оновити стан сторінки оновлень', 'Status van de updatepagina vernieuwen')}
+        aria-label={tr(lang, 'Оновити стан сторінки оновлень', 'Status van de updatepagina vernieuwen')}
+        onClick={() => {
+          setVerversBezig(true);
+          const p1 = laden(true);
+          void recenteLaden(recentAantal);
+          const p2 = recenteInFlightRef.current?.belofte ?? Promise.resolve();
+          void Promise.all([p1, p2]).finally(() => {
+            setVerversBezig(false);
+            setSyncTick((n) => n + 1);
+          });
+        }}
+      >
+        <RefreshCw className={verversBezig ? 'ut-draai' : undefined} aria-hidden='true' />
+      </button>
     </header>
+
+    <div className='ut-versie-strook' data-ut-versie-strook data-ut-actieve-versie={vActief || undefined}>
+      <span className='ut-versie-strook-hoofd'>
+        <Server aria-hidden='true' />
+        <span>{tr(lang, 'Активна версія сервера:', 'Actieve serverversie:')}</span>
+        <b className='ut-mono'>{vActief || '—'}</b>
+        {data.stand?.release && data.stand.release !== vActief ? <small className='ut-versie-strook-meta'>({data.stand.release})</small> : null}
+      </span>
+      <span className='ut-versie-strook-meta'>
+        {vCommit ? <code className='ut-mono'>{vCommit.slice(0, 7)}</code> : null}
+        {vTijd ? <span>{datum(lang, vTijd)}</span> : null}
+        {herstartGaande ? (
+          <span className='ut-versie-strook-staat' data-actief='true'>{tr(lang, 'Перезапуск служби…', 'Dienst herstart…')}</span>
+        ) : actieveRun?.staat === 'bezig' ? (
+          <span className='ut-versie-strook-staat' data-actief='true'>{tr(lang, `Розгортання: ${actieveRun.pct}%`, `Uitrol: ${actieveRun.pct}%`)}</span>
+        ) : wachtend > 0 ? (
+          <span className='ut-versie-strook-staat' data-wacht='true'>{tr(lang, `Чекає схвалення: ${wachtend}`, `Wacht op goedkeuring: ${wachtend}`)}</span>
+        ) : null}
+      </span>
+    </div>
 
     {(notice || herhaal) && <div className='ut-melding' role='status' onMouseEnter={() => setNoticeHover(true)} onMouseLeave={() => setNoticeHover(false)} onFocus={() => setNoticeHover(true)} onBlur={() => setNoticeHover(false)}>
       {notice && <p className='ut-notice' data-ok={notice.ok} data-herstart={notice.herstart || undefined}><span>{notice.text}</span><button type='button' className='ut-notice-x' aria-label={tr(lang, 'Закрити повідомлення', 'Melding sluiten')} onClick={() => setNotice(null)}><X aria-hidden='true' /></button></p>}
@@ -470,10 +560,10 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
             </section>
           )}
           {/* Eerst de handeling (uploaden); daarna de levende kaart en de goedkeuring, die alleen iets tonen als er echt iets loopt of wacht. */}
-          <Upload hervatVerzoek={hervatVerzoek} andereInstallatie={lopendeInstallatie} actieveRunPct={actieveRun?.staat === 'bezig' ? actieveRun.pct : undefined} tgGeblokkeerd={Boolean(tgBlokkade?.geblokkeerd)} lang={lang} context={context} data={data} busy={busy} klaar={klaar} kanPasskey={kanPasskey} doe={doe} laden={laden} goedkeurenId={goedkeurenId} onFlow={setFlow} onNieuwId={setNieuwId} naarLive={naarLive} />
-          <LiveKaart actiefTab={tab === 'overzicht'} lang={lang} context={context} wachtendOpGoedkeuring={wachtend} goedgekeurd={goedgekeurd} openLog={openLog} openDiagnose={() => setTab('diagnose')} onRunVerandert={onRunVerandert} flow={flow} stoppen={stoppen} busy={busy} />
+          <Upload hervatVerzoek={hervatVerzoek} andereInstallatie={lopendeInstallatie} actieveRunPct={actieveRun?.staat === 'bezig' ? actieveRun.pct : undefined} tgGeblokkeerd={Boolean(tgBlokkade?.geblokkeerd)} syncTick={syncTick} lang={lang} context={context} data={data} busy={busy} klaar={klaar} kanPasskey={kanPasskey} doe={doe} laden={laden} goedkeurenId={goedkeurenId} onFlow={setFlow} onNieuwId={setNieuwId} naarLive={naarLive} />
+          <LiveKaart actiefTab={tab === 'overzicht'} syncTick={syncTick} lang={lang} context={context} wachtendOpGoedkeuring={wachtend} goedgekeurd={goedgekeurd} openLog={openLog} openDiagnose={() => setTab('diagnose')} onRunVerandert={onRunVerandert} flow={flow} stoppen={stoppen} busy={busy} />
           <Goedkeuring lang={lang} data={data} busy={busy} klaar={klaar} goedkeuren={(v, risicoBevestigd) => void goedkeuren(v, risicoBevestigd)} afwijzen={afwijzen} verberg={nieuwId} naarStroom={naarStroom} lopend={lopendeInstallatie} tgGeblokkeerd={Boolean(tgBlokkade?.geblokkeerd)} />
-          <UitrolStroomKaart lang={lang} context={context} versie={actieveRun?.versie || data.voorstellen.find((v) => v.status === 'wacht-op-goedkeuring' || v.status === 'goedgekeurd')?.versie || data.actieveVersie || ''} lopend={Boolean(actieveRun?.staat === 'bezig' || actiefGoedgekeurd)} refreshSleutel={`${data.voorstellen.slice(0, 5).map((v) => `${v.id}:${v.status}`).join(',')}:${data.actieveVersie || ''}:${actieveRun?.id || ''}:${actieveRun?.staat || ''}:${actieveRun?.pct || 0}`} naarStroom={naarStroom} />
+          <UitrolStroomKaart lang={lang} context={context} versie={actieveRun?.versie || data.voorstellen.find((v) => v.status === 'wacht-op-goedkeuring' || v.status === 'goedgekeurd')?.versie || data.actieveVersie || ''} lopend={Boolean(actieveRun?.staat === 'bezig' || actiefGoedgekeurd)} syncTick={syncTick} refreshSleutel={`${data.voorstellen.slice(0, 5).map((v) => `${v.id}:${v.status}`).join(',')}:${data.actieveVersie || ''}:${actieveRun?.id || ''}:${actieveRun?.staat || ''}:${actieveRun?.pct || 0}`} naarStroom={naarStroom} />
           {recentV3Aan ? (
             <Suspense fallback={null}>
               <UitrolRecentV3Blok
@@ -534,7 +624,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
             </section>
           )}
         </div>
-        <Zijkant actiefTab={tab === 'overzicht'} lang={lang} context={context} data={data} kanPasskey={kanPasskey} naarUpload={naarUpload} naarLog={() => openLog(lopendeRun.current || recent[0]?.id || '')} naarDiagnose={() => setTab('diagnose')} naarInstellen={() => setTab('instellen')} naarToegang={naarToegang} />
+        <Zijkant actiefTab={tab === 'overzicht'} syncTick={syncTick} lang={lang} context={context} data={data} kanPasskey={kanPasskey} naarUpload={naarUpload} naarLog={() => openLog(lopendeRun.current || recent[0]?.id || '')} naarDiagnose={() => setTab('diagnose')} naarInstellen={() => setTab('instellen')} naarToegang={naarToegang} />
       </div>
 
       <Suspense fallback={<div className='admin-laden' role='status' aria-busy='true'><RefreshCw className='spin' aria-hidden='true' /><p>{tr(lang, 'Завантажуємо вкладку…', 'Tabblad wordt geladen…')}</p></div>}>

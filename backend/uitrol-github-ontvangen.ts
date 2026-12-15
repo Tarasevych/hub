@@ -8,8 +8,10 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { error, json } from '../server/platform';
 import { rateLimit } from '../server/platform/beveiliging';
-import { getPool } from '../server/platform/pg';
+import { getPool, poolUrl } from '../server/platform/pg';
 import type { RouterMiddleware } from '../server/platform/router';
+import { extraheerGitMetadata, leegKetenDurenMs } from '../shared/uitrol-wachtrij';
+import { slaGebeurtenisOp } from './meldingen-ecosysteem';
 import {
   apiPlatformVaultItems,
   ownerVaultBewarenIntern,
@@ -977,6 +979,7 @@ export async function haalGithubReleaseOp(invoer: {
   agentSlug?: string;
   bestaandeOntvangstId?: string;
 }) {
+  const ontvangstStartMs = Date.now();
   const inst = await githubOntvangstInstellingenVan(invoer.eigenaarId);
   const explicieteRepo = String(invoer.repo || '').trim();
   const ingesteldeRepo = String(inst.repo || '').trim();
@@ -1190,6 +1193,7 @@ export async function haalGithubReleaseOp(invoer: {
       },
     });
     actiefItem.hervatVanBytes = dl.hervatVanBytes;
+    const downloadEindMs = Date.now();
     actiefItem.ontvangenBytes = dl.bytes;
     actiefItem.totaalBytes = dl.bytes;
     actiefItem.pct = 100;
@@ -1260,6 +1264,7 @@ export async function haalGithubReleaseOp(invoer: {
     let toegepast: Set<string> | null = null;
     try { toegepast = new Set((await sys().query('SELECT version FROM app.schema_migrations')).rows.map((r: { version: string }) => String(r.version))); } catch { toegepast = null; }
     const proef = proefVoorArchief(dl.sha256);
+    const vcStartMs = Date.now();
     const vc = await pakketVoorcontrole(tmpPad, {
       versie,
       actieveVersie: releaseInfo().versie || undefined,
@@ -1273,11 +1278,31 @@ export async function haalGithubReleaseOp(invoer: {
         zetSubstap(st.id, st.uk, st.nl);
       },
     });
+    const vcEndMs = Date.now();
 
     const grant = agentGrant || await eigenaarVoorbereiderGrant(invoer.eigenaarId);
     const voorbereiderLabel = tekst(`GitHub (${invoer.bron}): ${repo}@${tag}`, 80);
     const beschrijving = (vc.meta.samenvatting || String(release.body || '')).slice(0, 8000);
     const commit = vc.meta.commit && /^[0-9a-f]{7,64}$/i.test(vc.meta.commit) ? vc.meta.commit.toLowerCase() : null;
+    const targetCommitish = typeof release.target_commitish === 'string' ? release.target_commitish.trim() : '';
+    const gitMeta = extraheerGitMetadata({
+      pakketMeta: vc.meta,
+      targetCommitish,
+      wijzigingen: beschrijving,
+      voorbereider: voorbereiderLabel,
+    });
+    const ketenDurenMs = {
+      ...leegKetenDurenMs(),
+      selected: Math.max(0, actiefItem.gestartOp - ontvangstStartMs),
+      transfer: Math.max(0, downloadEindMs - actiefItem.gestartOp),
+      verify: Math.max(0, vcEndMs - vcStartMs),
+    };
+    const verrijktMeta = {
+      ...vc.meta,
+      gitBranch: gitMeta.gitBranch,
+      taakId: gitMeta.taakId,
+      ketenDurenMs,
+    };
 
     if (!vc.resultaat.ok) {
       const foutLijst = vc.resultaat.controles.filter((c) => c.niveau === 'fout').map((c) => c.id).join(', ').slice(0, 200);
@@ -1292,7 +1317,7 @@ export async function haalGithubReleaseOp(invoer: {
                 SET status = 'afgebroken', bytes = $2, sha256 = $3, ontvangen = $2,
                     uitkomst_code = 'VOORCONTROLE_MISLUKT', voorcontrole = $4::jsonb, pakket_meta = $5::jsonb, bijgewerkt_op = now()
               WHERE id = $1 AND status NOT IN ('goedgekeurd', 'geinstalleerd')`,
-            [bewaardVoorstelId, dl.bytes, dl.sha256, JSON.stringify(vc.resultaat), JSON.stringify(vc.meta)],
+            [bewaardVoorstelId, dl.bytes, dl.sha256, JSON.stringify(vc.resultaat), JSON.stringify(verrijktMeta)],
           );
         } else {
           const insMislukt = await sys().query(
@@ -1300,7 +1325,7 @@ export async function haalGithubReleaseOp(invoer: {
                (versie, status, bytes, sha256, ontvangen, voorbereider_id, voorbereider_label, account_id, bron_commit, wijzigingen, tests, diff_samenvatting, uitkomst_code, voorcontrole, pakket_meta)
              VALUES ($1, 'afgebroken', $2, $3, $2, $4, $5, $6, $7, $8, '{}'::jsonb, '', 'VOORCONTROLE_MISLUKT', $9::jsonb, $10::jsonb)
              RETURNING id`,
-            [versie, dl.bytes, dl.sha256, grant.id, voorbereiderLabel, invoer.eigenaarId, commit, beschrijving, JSON.stringify(vc.resultaat), JSON.stringify(vc.meta)],
+            [versie, dl.bytes, dl.sha256, grant.id, voorbereiderLabel, invoer.eigenaarId, commit, beschrijving, JSON.stringify(vc.resultaat), JSON.stringify(verrijktMeta)],
           );
           bewaardVoorstelId = String(insMislukt.rows[0].id);
         }
@@ -1330,13 +1355,35 @@ export async function haalGithubReleaseOp(invoer: {
         pakketSha256: dl.sha256,
         bewijsData: { repo, tag, bron: invoer.bron, foutLijst, controles: vc.resultaat.controles.map((c) => ({ id: c.id, niveau: c.niveau })) },
       })).catch(() => undefined);
+      const misluktSleutel = bewaardVoorstelId ? `voorstel:${bewaardVoorstelId}` : versie;
+      const misluktLink = `https://admin.tarasevych.com/updates?uitrol=${encodeURIComponent(misluktSleutel)}`;
       await meld(
         invoer.eigenaarId,
         'uitrol.mislukt',
         `Випуск ${versie} з GitHub не пройшов перевірку / Release ${versie} uit GitHub geweigerd`,
         `Випуск ${repo}@${tag} завантажено, але попередня перевірка зупинила його (${foutLijst}). / Release ${repo}@${tag} is opgehaald, maar door de voorcontrole geweigerd (${foutLijst}).`,
-        'https://admin.tarasevych.com/updates',
+        misluktLink,
       ).catch(() => undefined);
+      if (poolUrl('systeem') || poolUrl('app')) {
+        await slaGebeurtenisOp(
+          { userId: invoer.eigenaarId, ruimte: 'technisch' },
+          {
+            externeSleutel: `uitrol:github:${versie}:voorcontrole_fout`,
+            kanaal: 'systeem',
+            subdomein: 'admin',
+            bron: 'uitrol.github.voorcontrole_mislukt',
+            soort: 'uitrol.mislukt',
+            ernst: 'kritiek',
+            titel: `Випуск ${versie} з GitHub не пройшов перевірку / Release ${versie} uit GitHub geweigerd`,
+            bericht: `Випуск ${repo}@${tag} зупинено перевіркою (${foutLijst}).`,
+            contextLabel: `GitHub · ${repo}`,
+            link: misluktLink,
+            meta: { uitrolSleutel: misluktSleutel, voorstelId: bewaardVoorstelId, versie, repo, tag, foutLijst },
+          },
+        ).catch((err) => {
+          console.warn('[uitrol-github-ontvangen] slaGebeurtenisOp waarschuwing:', (err as Error).message);
+        });
+      }
       return {
         ok: false,
         ontvangstId,
@@ -1366,7 +1413,7 @@ export async function haalGithubReleaseOp(invoer: {
           commit,
           beschrijving,
           JSON.stringify(vc.resultaat),
-          JSON.stringify(vc.meta),
+          JSON.stringify(verrijktMeta),
         ],
       );
       voorstelId = String(ins.rows[0].id);
@@ -1450,13 +1497,35 @@ export async function haalGithubReleaseOp(invoer: {
       ).catch(() => ({ rows: [] as any[] }))).rows[0],
     );
     if (!alVerder) {
+      const klaarSleutel = `voorstel:${voorstelId}`;
+      const klaarLink = `https://admin.tarasevych.com/updates?uitrol=${encodeURIComponent(klaarSleutel)}`;
       await meld(
         invoer.eigenaarId,
         'uitrol',
         `Випуск ${versie} із GitHub готовий до схвалення / Release ${versie} uit GitHub klaar voor goedkeuring`,
         `Отримано ${repo}@${tag} (${invoer.bron}). Перевірку пройдено — відкрийте «Оновлення» й схваліть passkey. / ${repo}@${tag} ontvangen (${invoer.bron}). Voorcontrole geslaagd — open «Updates» en keur goed met uw passkey.`,
-        'https://admin.tarasevych.com/updates',
+        klaarLink,
       ).catch(() => undefined);
+      if (poolUrl('systeem') || poolUrl('app')) {
+        await slaGebeurtenisOp(
+          { userId: invoer.eigenaarId, ruimte: 'technisch' },
+          {
+            externeSleutel: `uitrol:voorstel:${voorstelId}:wacht`,
+            kanaal: 'systeem',
+            subdomein: 'admin',
+            bron: 'uitrol.wacht',
+            soort: 'uitrol.wacht',
+            ernst: 'hoog',
+            titel: `Випуск ${versie} із GitHub готовий до схвалення / Release ${versie} uit GitHub klaar voor goedkeuring`,
+            bericht: `Отримано ${repo}@${tag} (${invoer.bron}). Перевірку пройдено — очікує схвалення passkey.`,
+            contextLabel: `GitHub · ${repo}`,
+            link: klaarLink,
+            meta: { uitrolSleutel: klaarSleutel, voorstelId, versie, repo, tag, gitBranch: gitMeta.gitBranch, taakId: gitMeta.taakId },
+          },
+        ).catch((err) => {
+          console.warn('[uitrol-github-ontvangen] slaGebeurtenisOp waarschuwing:', (err as Error).message);
+        });
+      }
     }
 
     return {

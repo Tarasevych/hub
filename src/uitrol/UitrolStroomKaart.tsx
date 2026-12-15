@@ -1,7 +1,7 @@
 // Компактна картка розумного потоку розгортання для «Огляду», очікуваних схвалень та деталей запуску.
 // Compacte kaart voor de slimme uitrolstroom in Overzicht, wachtende goedkeuringen en run-details.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ClipboardCheck, FileCheck2, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, ClipboardCheck, FileCheck2, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { api } from '../platform/client';
 import { foutCode } from '../platform/webauthn';
 import { VERSIE_RE, type StroomOverzicht, type StroomRisico } from '../../shared/uitrol-stroom';
@@ -15,6 +15,7 @@ type Props = {
   versie?: string;
   compact?: boolean;
   lopend?: boolean;
+  syncTick?: number;
   refreshSleutel?: unknown;
   naarStroom?: (versie: string) => void;
 };
@@ -26,16 +27,20 @@ export const risicoTekst = (lang: Lang, r: StroomRisico): string => {
   return tr(lang, 'Стандартний ризик', 'Normaal risico');
 };
 
-export default function UitrolStroomKaart({ lang, context, versie, compact = false, lopend = false, refreshSleutel, naarStroom }: Props) {
+export default function UitrolStroomKaart({ lang, context, versie, compact = false, lopend = false, syncTick, refreshSleutel, naarStroom }: Props) {
   const [stand, setStand] = useState<StroomOverzicht | null>(null);
   const [laden, setLaden] = useState(false);
   const [fout, setFout] = useState('');
+  const [gebruikerOpen, setGebruikerOpen] = useState<boolean | null>(null);
   const reqSeq = useRef(0);
+  const laatsteHaalRef = useRef(0);
+  const gecoordineerd = typeof syncTick === 'number';
 
   const geldigeVersie = versie && VERSIE_RE.test(versie) ? versie : '';
 
   const haalStand = useCallback(async () => {
     const seq = ++reqSeq.current;
+    laatsteHaalRef.current = Date.now();
     setLaden(true);
     setFout('');
     try {
@@ -55,8 +60,19 @@ export default function UitrolStroomKaart({ lang, context, versie, compact = fal
     void haalStand();
   }, [haalStand, refreshSleutel]);
 
+  const vorigSyncTick = useRef(syncTick);
   useEffect(() => {
-    if (!lopend) return undefined;
+    if (!gecoordineerd) return;
+    if (vorigSyncTick.current === syncTick) return;
+    vorigSyncTick.current = syncTick;
+    if (document.hidden) return;
+    const minIntervalMs = lopend ? 12_000 : 45_000;
+    if (Date.now() - laatsteHaalRef.current < minIntervalMs) return;
+    void haalStand();
+  }, [gecoordineerd, syncTick, lopend, haalStand]);
+
+  useEffect(() => {
+    if (!lopend || gecoordineerd) return undefined;
     const bijZichtbaar = () => {
       if (document.visibilityState === 'visible') void haalStand();
     };
@@ -68,7 +84,38 @@ export default function UitrolStroomKaart({ lang, context, versie, compact = fal
       document.removeEventListener('visibilitychange', bijZichtbaar);
       window.clearInterval(t);
     };
-  }, [lopend, haalStand]);
+  }, [lopend, gecoordineerd, haalStand]);
+
+  const g = stand?.gereedheid;
+  const openHandmatig = stand ? stand.controlelijst.filter((c) => c.handmatigBevestigen && c.status === 'open') : [];
+  const heeftLopendeVoorstel = Boolean(
+    stand?.voorstel && (stand.voorstel.status === 'wacht-op-goedkeuring' || stand.voorstel.status === 'goedgekeurd'),
+  );
+  const runActiefOfFout = Boolean(
+    stand?.run && (stand.run.staat === 'bezig' || stand.run.staat === 'mislukt' || stand.run.staat === 'geweigerd'),
+  );
+  const actiefVoorstelBlokkade = Boolean(g && g.geblokkeerd && (lopend || heeftLopendeVoorstel));
+  const hoogRisico = Boolean(stand && (stand.duiding.risico === 'verhoogd' || stand.duiding.risico === 'kritiek'));
+  const kritiekOfActief = Boolean(
+    stand &&
+      g &&
+      (lopend ||
+        runActiefOfFout ||
+        actiefVoorstelBlokkade ||
+        !stand.ketenIntegriteit.ok ||
+        g.mislukt > 0 ||
+        hoogRisico),
+  );
+  const vorigAlarmRef = useRef('');
+  useEffect(() => {
+    const sleutel = kritiekOfActief
+      ? `${stand?.duiding.risico || ''}:${stand?.ketenIntegriteit.ok ?? ''}:${g?.mislukt ?? 0}:${runActiefOfFout}:${actiefVoorstelBlokkade}`
+      : '';
+    if (kritiekOfActief && sleutel !== vorigAlarmRef.current) {
+      setGebruikerOpen(null);
+    }
+    vorigAlarmRef.current = sleutel;
+  }, [kritiekOfActief, stand?.duiding.risico, stand?.ketenIntegriteit.ok, g?.mislukt, runActiefOfFout, actiefVoorstelBlokkade]);
 
   if (!stand && !fout) {
     return (
@@ -90,10 +137,9 @@ export default function UitrolStroomKaart({ lang, context, versie, compact = fal
     );
   }
 
-  if (!stand) return null;
-  const g = stand.gereedheid;
-  const openHandmatig = stand.controlelijst.filter((c) => c.handmatigBevestigen && c.status === 'open');
+  if (!stand || !g) return null;
   const eigenNotities = stand.notities.filter((n) => n.soort === 'eigenaar');
+  const isOpen = kritiekOfActief ? gebruikerOpen !== false : Boolean(gebruikerOpen);
 
   if (compact) {
     return (
@@ -128,20 +174,68 @@ export default function UitrolStroomKaart({ lang, context, versie, compact = fal
     );
   }
 
+  if (!isOpen) {
+    return (
+      <section className='ut-kaart ut-stroom-kaart-compact' data-ut-stroom-kaart={stand.versie} data-ingeklapt='true' aria-labelledby='ut-stroom-kaart-titel'>
+        <div className='ut-stroom-compact-kop'>
+          <h2 id='ut-stroom-kaart-titel' className='ut-stroom-compact-kop-titel'>
+            <button
+              type='button'
+              className='ut-stroom-compact-schakelaar'
+              aria-expanded={false}
+              title={tr(lang, 'Розгорнути контрольний потік розгортання', 'Uitrolstroom en controlelijst uitklappen')}
+              aria-label={tr(lang, 'Розгорнути контрольний потік розгортання', 'Uitrolstroom en controlelijst uitklappen')}
+              onClick={() => setGebruikerOpen(true)}
+            >
+              <ClipboardCheck aria-hidden='true' className='ut-stroom-compact-icoon' />
+              <span className='ut-stroom-compact-titel'>{tr(lang, 'Розумний потік розгортання', 'Slimme uitrolstroom')}</span>
+              <span className='ut-stroom-risico' data-risico={stand.duiding.risico}>
+                {risicoTekst(lang, stand.duiding.risico)} ({stand.duiding.score}/100)
+              </span>
+              <span className='ut-stroom-compact-meta'>
+                {g.afgerond}/{g.totaal} · {stand.ketenIntegriteit.ok ? tr(lang, 'ланцюг цілий', 'keten heel') : tr(lang, 'порушення', 'afwijking')}
+              </span>
+              <span className='ut-chevron-los' aria-hidden='true'>
+                <ChevronDown />
+              </span>
+            </button>
+          </h2>
+          <div className='ut-stroom-compact-knoppen' data-slim-rij>
+            <button
+              type='button'
+              className='ut-icoon-knop'
+              disabled={laden}
+              title={tr(lang, 'Оновити контрольний потік і докази', 'Uitrolstroom en bewijs vernieuwen')}
+              aria-label={tr(lang, 'Оновити контрольний потік і докази', 'Uitrolstroom en bewijs vernieuwen')}
+              onClick={() => void haalStand()}
+            >
+              <RefreshCw className={laden ? 'ut-draai' : undefined} aria-hidden='true' />
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className='ut-kaart' data-ut-stroom-kaart={stand.versie} aria-labelledby='ut-stroom-kaart-titel'>
       <header className='ut-kaart-kop'>
         <div>
           <h2 id='ut-stroom-kaart-titel'><ClipboardCheck aria-hidden='true' /> {tr(lang, 'Розумний потік розгортання', 'Slimme uitrolstroom')}</h2>
           <p className='ut-sub'>
-            {tr(lang, `Аналіз ризиків, контекстний контрольний список і криптографічні докази для версії `, `Risicoduiding, contextafhankelijke controlelijst en cryptografisch bewijs voor versie `)}
-            <code className='ut-mono'>{stand.versie}</code>.
+            {tr(lang, 'Аналіз ризиків, контекстний контрольний список і криптографічні докази готовності.', 'Risicoduiding, contextafhankelijke controlelijst en cryptografisch bewijs.')}
           </p>
         </div>
-        <div className='ut-stroom-kop-acties'>
-          <button type='button' className='ut-knop' disabled={laden} onClick={() => void haalStand()}>
-            <RefreshCw size={15} className={laden ? 'ut-draai' : undefined} aria-hidden='true' />
-            {tr(lang, 'Оновити', 'Vernieuwen')}
+        <div className='ut-stroom-kop-acties' data-slim-rij>
+          <button
+            type='button'
+            className='ut-icoon-knop'
+            disabled={laden}
+            title={tr(lang, 'Оновити контрольний потік і докази', 'Uitrolstroom en bewijs vernieuwen')}
+            aria-label={tr(lang, 'Оновити контрольний потік і докази', 'Uitrolstroom en bewijs vernieuwen')}
+            onClick={() => void haalStand()}
+          >
+            <RefreshCw className={laden ? 'ut-draai' : undefined} aria-hidden='true' />
           </button>
           {naarStroom && (
             <button type='button' className='ut-knop ut-knop-primair' onClick={() => naarStroom(stand.versie)}>
@@ -149,6 +243,16 @@ export default function UitrolStroomKaart({ lang, context, versie, compact = fal
               {tr(lang, 'Керувати потоком і доказами', 'Stroom en bewijs beheren')}
             </button>
           )}
+          <button
+            type='button'
+            className='ut-chevron-knop'
+            aria-expanded={true}
+            title={tr(lang, 'Згорнути контрольний потік', 'Uitrolstroom inklappen')}
+            aria-label={tr(lang, 'Згорнути контрольний потік', 'Uitrolstroom inklappen')}
+            onClick={() => setGebruikerOpen(false)}
+          >
+            <ChevronUp aria-hidden='true' />
+          </button>
         </div>
       </header>
 

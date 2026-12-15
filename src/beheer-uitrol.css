@@ -67,3 +67,53 @@ html:not(.palet-maquette) .admin-console.mq-schil[data-mq-rail-zijde="onder"]:ha
 .admin-uitrol-intrek textarea{width:100%;box-sizing:border-box;font:inherit;padding:6px 8px;border-radius:8px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;resize:vertical}
 .admin-uitrol-intrek [data-teller=te-kort]{color:var(--warn)}
 /* Майстер «Розгортання з телефона»: zie src/uitrol/meester.css */
+
+/* UITROL-009 Stream 3: єдина смуга версії сервера, компактні контурні кнопки-іконки (22–32px), згорнуті картки та нейтральний монохромний режим у простої */
+.admin-uitrol.ut-root .ut-icoon-knop{position:relative;display:inline-grid;place-items:center;flex:none;box-sizing:border-box;width:28px;height:28px;min-width:28px;max-width:28px;min-height:0;padding:0;border-radius:999px;border:1px solid var(--ut-line);background:var(--ut-bg2);color:var(--ut-text);cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.admin-uitrol.ut-root .ut-icoon-knop svg{width:14px;height:14px}
+.admin-uitrol.ut-root .ut-icoon-knop:hover:not(:disabled),.admin-uitrol.ut-root .ut-icoon-knop:focus-visible:not(:disabled){border-color:var(--ut-info);background:var(--ut-info-bg);color:var(--ut-info)}
+.admin-uitrol.ut-root .ut-icoon-knop:disabled{opacity:.5;cursor:not-allowed}
+
+.admin-uitrol.ut-root .ut-chevron-knop,.admin-uitrol.ut-root .ut-chevron-los{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;min-width:28px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:var(--ut-muted);border-radius:8px;cursor:pointer}
+.admin-uitrol.ut-root .ut-chevron-knop:hover,.admin-uitrol.ut-root .ut-chevron-knop:focus-visible{color:var(--ut-text);background:color-mix(in srgb,currentColor 8%,transparent)}
+.admin-uitrol.ut-root .ut-chevron-knop svg,.admin-uitrol.ut-root .ut-chevron-los svg{width:17px;height:17px}
+
+.admin-uitrol.ut-root .ut-hoofd{flex-wrap:nowrap;align-items:flex-start}
+.admin-uitrol.ut-root .ut-hoofd>div{flex:1;min-width:0}
+.admin-uitrol.ut-root .ut-versie-strook{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;padding:8px 14px;border:1px solid var(--ut-line);border-radius:12px;background:var(--ut-bg2);font-size:.82rem;min-width:0;max-width:100%;box-sizing:border-box}
+.admin-uitrol.ut-root .ut-versie-strook-hoofd{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0;color:var(--ut-text)}
+.admin-uitrol.ut-root .ut-versie-strook-hoofd svg{width:15px;height:15px;color:var(--ut-ok);flex:none}
+.admin-uitrol.ut-root .ut-versie-strook-hoofd b{font-size:.86rem;overflow-wrap:anywhere}
+.admin-uitrol.ut-root .ut-versie-strook-meta{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 10px;color:var(--ut-muted);font-size:.78rem;min-width:0;overflow-wrap:anywhere}
+.admin-uitrol.ut-root .ut-versie-strook-meta code{font-size:.76rem;color:var(--ut-text)}
+.admin-uitrol.ut-root .ut-versie-strook-staat{font-weight:700;color:var(--ut-info)}
+.admin-uitrol.ut-root .ut-versie-strook-staat[data-wacht="true"]{color:var(--ut-warn)}
+
+.admin-uitrol.ut-root .ut-live.ut-live-compact{padding:0;min-height:44px;overflow:hidden}
+.admin-uitrol.ut-root .ut-live-compact-kop{margin:0;font-size:inherit;font-weight:inherit;min-width:0}
+.admin-uitrol.ut-root .ut-live-compact-balk{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 14px;border:0;border-radius:inherit;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;box-sizing:border-box}
+.admin-uitrol.ut-root .ut-live-compact-balk:hover{background:color-mix(in srgb,currentColor 4%,transparent)}
+.admin-uitrol.ut-root .ut-live-compact-punt{width:8px;height:8px;border-radius:50%;background:var(--ut-muted);opacity:.55;flex:none}
+.admin-uitrol.ut-root .ut-live-compact-tekst{flex:1;min-width:0;font-size:.88rem;font-weight:600;color:var(--ut-muted);overflow-wrap:anywhere}
+
+.admin-uitrol.ut-root .ut-live[data-monochroom="true"] [data-ut-conveyor]{filter:grayscale(1) saturate(.12);opacity:.82}
+.admin-uitrol.ut-root .ut-live[data-monochroom="true"] .ut-conv[data-leeg] .ut-conv-tekst{display:grid}
+.admin-uitrol.ut-root .ut-live[data-monochroom="true"] [data-ut-conveyor] *{box-shadow:none!important;animation:none!important}
+.admin-uitrol.ut-root .ut-live[data-monochroom="true"] .ut-conv-nu{color:var(--ut-muted)}
+
+.admin-uitrol.ut-root .ut-stroom-kaart-compact{padding:0;min-height:44px;overflow:hidden}
+.admin-uitrol.ut-root .ut-stroom-kaart-compact .ut-stroom-compact-kop{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px 4px 0;min-width:0}
+.admin-uitrol.ut-root .ut-stroom-compact-kop-titel{margin:0;flex:1;min-width:0;font-size:inherit;font-weight:inherit}
+.admin-uitrol.ut-root .ut-stroom-compact-schakelaar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;width:100%;min-width:0;min-height:44px;padding:6px 8px 6px 14px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;box-sizing:border-box}
+.admin-uitrol.ut-root .ut-stroom-compact-schakelaar:hover{background:color-mix(in srgb,currentColor 4%,transparent)}
+.admin-uitrol.ut-root .ut-stroom-compact-icoon{width:16px;height:16px;color:var(--ut-muted);flex:none}
+.admin-uitrol.ut-root .ut-stroom-compact-titel{font-size:.88rem;font-weight:650;min-width:0}
+.admin-uitrol.ut-root .ut-stroom-compact-meta{font-size:.78rem;color:var(--ut-muted);min-width:0}
+.admin-uitrol.ut-root .ut-stroom-compact-schakelaar .ut-chevron-los{margin-left:auto}
+.admin-uitrol.ut-root .ut-stroom-compact-knoppen{display:flex;align-items:center;gap:6px;flex:none}
+
+@media (max-width:640px){
+  .admin-uitrol.ut-root .ut-versie-strook{padding:8px 10px;gap:4px 10px}
+  .admin-uitrol.ut-root .ut-live-compact-balk{padding:8px 12px}
+  .admin-uitrol.ut-root .ut-stroom-compact-schakelaar{padding:6px 6px 6px 12px}
+}

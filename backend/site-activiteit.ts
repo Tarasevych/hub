@@ -116,6 +116,14 @@ export function siteEventsFromAudit(rows: Array<{ id: string; action: string; re
       if (!ev.subject && appLabel) ev.subject = appLabel;
       if (!ev.doel && appLabel) ev.doel = appLabel;
     }
+    if (/^owner\.uitrol\./.test(r.action) && r.details) {
+      const kort = (v: unknown, n: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : undefined);
+      const versie = kort(r.details.versie, 40);
+      const modus = kort(r.details.modus, 30);
+      const sleutel = kort(r.details.uitrolSleutel, 80) || kort(r.details.sleutel, 80) || kort(r.details.voorstelSleutel, 80);
+      if (!ev.subject) ev.subject = versie || modus || kort(r.details.titel, 60) || '';
+      if (!ev.doel) ev.doel = sleutel || versie || kort(r.details.archiefId, 60) || '';
+    }
     if (!ev.doel && afgeleidDoel?.naam) ev.doel = afgeleidDoel.naam.slice(0, 80);
     // Elke andere mislukte actie krijgt de foutcode uit het journaal (alleen een code), zodat de melding zegt waarom. Voor AI-acties staat dat hierboven.
     if (ev.code === undefined && r.action !== 'owner.mcp.tool') { const code = reasonOfAudit(r.details); if (code) ev.code = code; }
