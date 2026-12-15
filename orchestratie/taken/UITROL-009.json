@@ -9,8 +9,12 @@
   "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
   "staat": "in_progress",
   "gestart": "2026-12-15T10:49:52.365Z",
-  "bijgewerkt": "2026-12-15T10:49:52.369Z",
+  "bijgewerkt": "2026-12-15T18:36:43.764Z",
   "omschrijving": "UITROL-009: /updates modern UI/UX, Voronoi touch, smart mobile topbar, 4-source launcher, DB queue, live team artifacts, bell events & 60fps virtual terminal",
   "kanaal": "github_pr",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261215-191939",
+  "releaseSha256": "a42d953b84288e14085e8fb01c60d3700f85b30e8bb1cbd7783d3f7786bfb54d",
+  "releaseCommit": "046aa965397cc1176929dd12edbf111edd1bf44c",
+  "releaseZip": "mijn-ruimte-20261215-191939-antigravity-overdracht.zip"
 }
