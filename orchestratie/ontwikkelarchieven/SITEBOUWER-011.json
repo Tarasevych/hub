@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "taakId": "SITEBOUWER-011",
+  "datum": "2026-12-15",
+  "taal": "uk",
+  "titel": {
+    "uk": "SITEBOUWER-011 · Повне усунення дефектів SiteBouwer, HostEditorShell, сповіщень, пошти й оновлень за результатами криміналістичного аудиту",
+    "nl": "SITEBOUWER-011 · Volledig herstel van SiteBouwer, HostEditorShell, meldingen, mail en updates na forensische audit"
+  },
+  "opdracht": "Повністю виправити всі баги, заглушки, мовні огріхи, візуальні накладання, серверні помилки 409/405/500 і розбіжності паритету Хмара / Self-Hosted 1:1, зафіксовані у T:\\mijn-ruimte\\sitebouwer-forensic-audit\\00..05, зібрати єдиний випуск SITEBOUWER-011 поверх живої бази 20261214-213650 @ 24d3111d5a0da41e02e9f3dc0917ada56f6404c9 і перевірити все наживо під виробничим CSP у браузері.",
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних секретів, токенів, паролів або реальних ключів не додано в репозиторій чи архіви; підтверджено повним прогоном pakket-geheimen-20261116 (146/146) та безпосереднім сканом pakketGeheimInhoud (0 влучань)."
+  },
+  "basis": {
+    "versie": "20261214-213650",
+    "bronCommit": "24d3111d5a0da41e02e9f3dc0917ada56f6404c9"
+  },
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "fix/sitebouwer-011-volledig-20261215-153651",
+    "basisTak": "24d3111d5a0da41e02e9f3dc0917ada56f6404c9",
+    "basisCommit": "24d3111d5a0da41e02e9f3dc0917ada56f6404c9",
+    "basisVersie": "20261214-213650",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "криміналістичний аудит і поведінкова перевірка",
+      "omschrijving": "Усунуто всі дефекти зі звітів sitebouwer-forensic-audit/00..05 і 3 циклів живої перевірки на 127.0.0.1:4179 під суворим CSP (style-src 'self'; script-src 'self') із візуальною інспекцією всіх знімків екрана (1920×1080, 768×1024, 390×844).",
+      "bewijzen": [
+        "migrations/0385_sitebouwer_wachtrij_en_rls.sql",
+        "backend/sitebouwer-beeld-verwerker.ts",
+        "src/sitebouwer/BouwerStudio.tsx",
+        "src/sitebouwer/BouwerInlineRijkTekst.tsx",
+        "src/sitebouwer/HostEditorShell.tsx",
+        "src/meldingen/ecosysteem/MeldingenPortaal.tsx",
+        "backend/mail-opstel.ts"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-15T15:38:00Z",
+      "gebeurtenis": "Хвиля 0–1 (d653fe74, 21fd154e): створено ізольоване робоче дерево, міграцію 0385 + rechten.sql, виправлено MeldingenPortaal, Пошту (BCC), Оновлення (/updates), 45 SVG-масок, 1-кол. планшетний стек, Lottie і round-trip бундла."
+    },
+    {
+      "tijd": "2026-12-15T17:15:00Z",
+      "gebeurtenis": "Хвиля 2–3A (4e030163, f873a8ff): реалізовано pure-TS + node:zlib Image-Proxy, постійну чергу DAG, Self-Hosted 1:1, CSSStyleSheet-ізоляцію iframe, ProseMirror + DOMPurify, Selection/Range у HostEditorShell, мовну чистоту (0 російських літер) і поведінкові тести sitebouwer-008-*."
+    },
+    {
+      "tijd": "2026-12-15T19:12:00Z",
+      "gebeurtenis": "Хвиля 3B (7635c2d8, 53b80e38): у трьох ітераціях браузерної перевірки на http://127.0.0.1:4179 під виробничим CSP виправлено та підтверджено повноекранний портал студії, видимість тексту в активному ProseMirror без 409 при послідовних правках, векторний Lottie SVG, F5 на /sites?sb_site=..., маяк /api/vitrine/statistieken/gebeurtenis (202) та верстку 390×844."
+    }
+  ],
+  "keuzes": [
+    {
+      "vraag": "Як забезпечити 100% працездатність ProseMirror, CSS-ізоляції iframe та Image-Proxy без порушення суворого APP_CSP і без платних зовнішніх бібліотек?",
+      "keuze": "Використано adoptedStyleSheets + клон link[rel=stylesheet] замість inline <style>, відокремлено mount-вузол ProseMirror від SSR-прев’ю та перенесено обробку зображень у чистий pure-TS + node:zlib модуль backend/sitebouwer-beeld-verwerker.ts.",
+      "reden": "Відповідає APP_CSP (style-src 'self', нуль unsafe-inline), усуває конфлікт React reconciliation із DOM ProseMirror у iframe та дає нуль зовнішніх нативних залежностей."
+    },
+    {
+      "vraag": "Як прибрати зсув студії (+84px/+12px), конфлікти версій 409 та перенесення URL-пігулки на 390×844?",
+      "keuze": "Студію порталізовано напряму в main.canonical-chrome із позиціонуванням position: absolute; inset: 0 (без забороненого position: fixed), додано behoudLiveVersies у commitDoc + серіалізацію bewaarNu та flex: 0 0 auto; white-space: nowrap для рядка адреси.",
+      "reden": "Виводить полотно в повні межі вікна на 1920/768/390, зберігає актуальні версії сайту/сторінки після автозбереження і тримає скрипти plaatsing-controle зеленими."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0385_sitebouwer_wachtrij_en_rls.sql, backend/sitebouwer-beeld-verwerker.ts, orchestratie/uitrol-manifesten/SITEBOUWER-011.json, orchestratie/ontwikkelarchieven/SITEBOUWER-011.json",
+      "omschrijving": "Додано адитивну міграцію черги DAG-автоматизацій із FORCE RLS і sessie_hashes_json, чистий обробник зображень для Image-Proxy (0 €) та метадані TRACE-001."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "migrations/rechten.sql, backend/*, server/start.ts, public/canonical-service.js, shared/sitebouwer-*.ts, shared/meldingen-puls/kern.ts, shared/menu-meldingen.ts, src/meldingen/ecosysteem/*, src/sitebouwer/*, src/uitrol/recent-v3/uitrol-recent-v3.css, docs/sitebouwer-vnext/*, zelf-hosten/*, tests/eenheid/*",
+      "omschrijving": "Повний комплекс виправлень SiteBouwer vNext, HostEditorShell vNext, MeldingenPortaal, Пошти/Оновлень, маршрутизації loopback, документації Self-Hosted 1:1 та поведінкових модульних тестів."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node node_modules/typescript/bin/tsc -p tsconfig.server.json --noEmit && npm run build",
+      "uitkomst": "Код виходу 0: усі 15 передзбірних перевірок (укл. plaatsing-controle, l002-audit, klant-servergrens), Vite 4584 модулів, huis-maquette, tech-bundels, bouw-extensie та build:server пройшли без помилок."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs (sitebouwer-, domein-001-canoniek, zoek-route-tabblad-20261105, hulpform-001, meldgroep, meldpaneel, upd-013, audit-007, maquette-mobiel-prestatie, pakket-geheimen, orch-kern)",
+      "uitkomst": "Усі перевірені набори пройшли 100% після правок (sitebouwer-* 17/17 файлів, domein-001 33/33, zoek-route 10/10, hulpform-001 6/6, meldgroep 6/6+8/8+5/5, meldpaneel 54/54+20/20, upd-013 6/6, audit-007 16/16, maquette-mobiel 19/19, pakket-geheimen 146/146, orch-kern 78/78)."
+    },
+    {
+      "opdracht": "Три ітерації інтерактивної перевірки на http://127.0.0.1:4179 під виробничим CSP (1920×1080, 768×1024, 390×844)",
+      "uitkomst": "Пройдено 0 помилок 500/405/409/CSP; візуально інспектовано знімки екрана: повноекранна студія (0..1920), видимий ProseMirror RTE + дві послідовні правки, Lottie SVG, F5 на /sites?sb_site=..., вітрина /s/studiya-svitanok та мобільна студія 390×844."
+    }
+  ],
+  "beperkingen": [
+    "Жодних змін у deploy/, .github/workflows/, package.json чи package-lock.json не вносилося (нуль root-прапорців ризику).",
+    "POSIX-залежні тести orch та PostgreSQL-блоки без живої БД на Windows пропускаються; фінальний пакет перевірено через orch pakket-controleer та прямі функції VOORCONTROLE, а остаточне встановлення виконує власник ключем доступу."
+  ],
+  "risicoUitleg": []
+}

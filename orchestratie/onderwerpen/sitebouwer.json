@@ -143,6 +143,15 @@
       "datum": "2026-12-14",
       "uk": "Кумулятивний випуск поверх живої бази 20261214-184128 (790bc302) і MELDGROEP-001 (fb613037): усунуто причини відмови VOORCONTROLE (перенесено шаблони для власного хостингу в zelf-hosten/.env.example та zelf-hosten/Caddyfile.zelf-hosten без змін deploy/, прибрано дубль 0384), додано підтримку loopback-адрес у вітрині власних доменів, вирівняно розміри зображень і fallback через /api/vitrine/media/:id/v1/fill/... за mediaId, розведено оверлеї полотна й додано мобільний режим (<820 px), локалізовано категорії блогу й бейджі CMS, забезпечено рендер схвалених коментарів і маршрути /assets/site.js та POST /api/vitrine/statistieken/gebeurtenis з 0 помилок TypeScript.",
       "nl": "Cumulatieve uitgave bovenop live basis 20261214-184128 (790bc302) en MELDGROEP-001 (fb613037): alle oorzaken van VOORCONTROLE-afwijzing opgelost (self-hosted sjablonen verplaatst naar zelf-hosten/.env.example en zelf-hosten/Caddyfile.zelf-hosten zonder wijzigingen in deploy/, dubbele 0384 verwijderd), loopback-domeinondersteuning in vitrine toegevoegd, afbeeldingsgroottes en mediaId-proxy-fallback hersteld, overlappende canvas-overlays gescheiden met mobiele lade (<820 px), blogcategorieën en CMS-badges gelokaliseerd, goedgekeurde reacties en routes /assets/site.js plus POST /api/vitrine/statistieken/gebeurtenis toegevoegd met 0 TypeScript-fouten."
+    },
+    {
+      "taakId": "SITEBOUWER-011",
+      "tak": "fix/sitebouwer-011-volledig-20261215-153651",
+      "agent": "antigravity",
+      "model": "Gemini 4 Hydrogen",
+      "datum": "2026-12-15",
+      "uk": "Повне усунення дефектів SiteBouwer, HostEditorShell, сповіщень (MeldingenPortaal) і пошти/оновлень за криміналістичним аудитом: міграція 0385 (app.sitebouwer_automatisering_wachtrij з FORCE RLS), чиста двомовність (0 російських слів), повноекранна портальна студія на main.canonical-chrome (1920/768/390 без обрізання та перекриття), стабільний ProseMirror + DOMPurify у iframe без HTTP 409 при послідовних правках, 45 фотомасок SVG, векторний Lottie SVG у студії й вітрині, pure-TS Image-Proxy (0 €), beacon /api/vitrine/statistieken/gebeurtenis (202) та відновлення /sites?sb_site=... після F5.",
+      "nl": "Volledig herstel van SiteBouwer, HostEditorShell, meldingen (MeldingenPortaal) en mail/updates na forensische audit: migratie 0385 (app.sitebouwer_automatisering_wachtrij met FORCE RLS), zuivere tweetaligheid (0 Russische tekens), schermvullende studio via portaal naar main.canonical-chrome (1920/768/390 zonder clipping), stabiele ProseMirror + DOMPurify in iframe zonder HTTP 409 bij opeenvolgende bewerkingen, 45 SVG-fotomaskers, Lottie SVG-weergave in studio en vitrine, pure-TS Image-Proxy (0 €), beacon /api/vitrine/statistieken/gebeurtenis (202) en F5-herstel voor /sites?sb_site=...."
     }
   ],
   "mogelijkheden": [
