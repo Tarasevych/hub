@@ -248,10 +248,11 @@ function isMarkActief(state: EditorState, type?: MarkType): boolean {
   return state.doc.rangeHasMark(from, to, type);
 }
 
-function serializePmDoc(state: EditorState): string {
-  if (typeof document === 'undefined') return '';
-  const container = document.createElement('div');
-  const fragment = PmDOMSerializer.fromSchema(RIJK_SCHEMA).serializeFragment(state.doc.content, { document });
+function serializePmDoc(state: EditorState, docObj?: Document): string {
+  const d = docObj ?? (typeof document !== 'undefined' ? document : undefined);
+  if (!d) return '';
+  const container = d.createElement('div');
+  const fragment = PmDOMSerializer.fromSchema(RIJK_SCHEMA).serializeFragment(state.doc.content, { document: d });
   container.appendChild(fragment);
   return sanitiseerInlineRijkHtml(container.innerHTML);
 }
@@ -378,7 +379,7 @@ export default function BouwerInlineRijkTekst({
 
   const bouwResultaat = useCallback((): InlineRijkTekstResultaat => {
     const view = viewRef.current;
-    const ruw = view ? serializePmDoc(view.state) : htmlRef.current;
+    const ruw = view ? serializePmDoc(view.state, view.dom.ownerDocument) : htmlRef.current;
     const schoonHtml = sanitiseerInlineRijkHtml(ruw);
     const platteTekst = stripHtmlNaarPlatteTekst(schoonHtml) || element.tekst || '';
     const isKopTag = /^h[1-6]$/.test(semantischeTag);
@@ -479,7 +480,7 @@ export default function BouwerInlineRijkTekst({
         view.updateState(next);
         syncToolbarVanState(next);
         if (tr.docChanged) {
-          const nieuwHtml = serializePmDoc(next);
+          const nieuwHtml = serializePmDoc(next, view.dom.ownerDocument);
           htmlRef.current = nieuwHtml;
           setHtmlWaarde(nieuwHtml);
         }
@@ -489,10 +490,15 @@ export default function BouwerInlineRijkTekst({
     viewRef.current = view;
     setPmGemount(true);
     syncToolbarVanState(state);
-    view.focus();
-    herberekenBalkPositie();
+    const win = mount.ownerDocument?.defaultView ?? window;
+    const focusRaf = win.requestAnimationFrame(() => {
+      try { win.focus?.(); } catch { /* ігнор */ }
+      view.focus();
+      herberekenBalkPositie();
+    });
 
     return () => {
+      win.cancelAnimationFrame(focusRaf);
       view.destroy();
       viewRef.current = null;
       setPmGemount(false);
@@ -931,6 +937,20 @@ export default function BouwerInlineRijkTekst({
     ? ((document.querySelector('.sb-studio-volledig') as HTMLElement | null) ?? document.body ?? null)
     : null;
 
+  const editorStijl: CSSProperties = {
+    fontFamily: lettertype,
+    fontSize: `${groottePx}px`,
+    fontWeight: gewicht,
+    lineHeight: regelhoogte,
+    letterSpacing: `${letterAfstandPx}px`,
+    textTransform: tekstTransform,
+    padding: `${paddingPx}px`,
+    color: tekstKleur,
+    background: achtergrond !== 'transparent' ? achtergrond : undefined,
+    WebkitTextStroke: tekstOmtrek || undefined,
+    textShadow: schaduwCss,
+  };
+
   return (
     <div
       ref={rootRef}
@@ -943,28 +963,23 @@ export default function BouwerInlineRijkTekst({
       {portalBody ? createPortal(balkNode, portalBody) : balkNode}
 
       {/* Зона редагування ProseMirror без внутрішньої панелі інструментів */}
+      {!pmGemount && (
+        <div
+          className='sb-rijk-ssr-voorvertoning'
+          contentEditable
+          suppressContentEditableWarning
+          dir={schriftRichting}
+          style={editorStijl}
+        >
+          {stripHtmlNaarPlatteTekst(htmlWaarde)}
+        </div>
+      )}
       <div
         ref={mountRef}
         className='sb-rijk-inhoud'
-        contentEditable={!pmGemount}
-        suppressContentEditableWarning
         dir={schriftRichting}
-        style={{
-          fontFamily: lettertype,
-          fontSize: `${groottePx}px`,
-          fontWeight: gewicht,
-          lineHeight: regelhoogte,
-          letterSpacing: `${letterAfstandPx}px`,
-          textTransform: tekstTransform,
-          padding: `${paddingPx}px`,
-          color: tekstKleur,
-          background: achtergrond !== 'transparent' ? achtergrond : undefined,
-          WebkitTextStroke: tekstOmtrek || undefined,
-          textShadow: schaduwCss,
-        }}
-      >
-        {!pmGemount ? stripHtmlNaarPlatteTekst(htmlWaarde) : null}
-      </div>
+        style={pmGemount ? editorStijl : { ...editorStijl, display: 'none' }}
+      />
     </div>
   );
 }

@@ -410,27 +410,6 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
     });
   }, []);
 
-  const commitDoc = useCallback((
-    updater: (prev: SiteDocument) => SiteDocument,
-    meta: 'pagina' | 'site' | 'alles' = 'pagina',
-    coalesceSleutel?: string,
-  ) => {
-    const res = txGeschiedenisRef.current.uitvoeren({
-      label: meta,
-      coalesceSleutel,
-      pasToe: (prev) => synchroniseerGlobaleSecties(updater(prev), actiefPagIdRef.current),
-    });
-    editSeqRef.current += 1;
-    docRef.current = res.staat;
-    setDoc(res.staat);
-    syncTxStand();
-    setBewaarStatus('concept');
-    clearSaveTimer();
-    saveTimerRef.current = window.setTimeout(() => {
-      void bewaarNu(docRef.current, meta);
-    }, 650);
-  }, [bewaarNu, clearSaveTimer, syncTxStand]);
-
   const behoudLiveVersies = (doelDoc: SiteDocument, huidigDoc: SiteDocument): SiteDocument => {
     const livePagVersies = new Map(huidigDoc.paginas.map((p) => [p.id, p.versie]));
     return {
@@ -442,6 +421,28 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
       })),
     };
   };
+
+  const commitDoc = useCallback((
+    updater: (prev: SiteDocument) => SiteDocument,
+    meta: 'pagina' | 'site' | 'alles' = 'pagina',
+    coalesceSleutel?: string,
+  ) => {
+    const res = txGeschiedenisRef.current.uitvoeren({
+      label: meta,
+      coalesceSleutel,
+      pasToe: (prev) => synchroniseerGlobaleSecties(updater(prev), actiefPagIdRef.current),
+    });
+    const volgendeStaat = behoudLiveVersies(res.staat, docRef.current);
+    editSeqRef.current += 1;
+    docRef.current = volgendeStaat;
+    setDoc(volgendeStaat);
+    syncTxStand();
+    setBewaarStatus('concept');
+    clearSaveTimer();
+    saveTimerRef.current = window.setTimeout(() => {
+      void bewaarNu(docRef.current, meta);
+    }, 650);
+  }, [bewaarNu, clearSaveTimer, syncTxStand]);
 
   const undo = useCallback(() => {
     const res = txGeschiedenisRef.current.ongedaanMaken();
@@ -483,7 +484,7 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
         redo();
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        void bewaarNu(doc, 'alles');
+        void bewaarNu(docRef.current, 'alles');
       } else if (e.key === 'Escape') {
         setGeselecteerdElementId(null);
         setToevoegenTab(null);

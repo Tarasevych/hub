@@ -590,13 +590,23 @@
 
 .sb-browser-url {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--surface);
   border: 1px solid var(--line);
   font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.sb-browser-url code {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 240px;
 }
 
 .sb-domein-badge {
@@ -3985,13 +3995,28 @@ main.canonical-chrome:has(.sb-studio-volledig) > .canonical-workspace > .canonic
     overflow-y: hidden;
     scrollbar-width: none;
   }
+  .sb-studio-volledig .sb-top-row2 > *,
+  .sb-studio-volledig .sb-top-row2 .sb-actie-balk {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
   .sb-studio-volledig .sb-browser-balk {
     flex-wrap: nowrap;
+    min-height: 36px;
+    max-height: 42px;
     padding: 4px 8px;
     gap: 6px;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
+  }
+  .sb-studio-volledig .sb-browser-balk > * {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .sb-studio-volledig .sb-browser-url code {
+    max-width: 136px;
   }
   .sb-studio-volledig .sb-studio-lichaam {
     flex-direction: column;

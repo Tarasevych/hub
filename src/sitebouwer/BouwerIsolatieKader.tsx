@@ -378,8 +378,7 @@ export default function BouwerIsolatieKader({
             ref={iframeRef}
             className='sb-isolatie-iframe'
             title={uk ? 'Ізольоване полотно сайту' : 'Geïsoleerd sitedoek'}
-            src='about:blank'
-            style={{ width: `${breedtePx}px`, height: `${iframeHoogte}px` }}
+            style={{ display: iframeWortel ? 'block' : 'none', width: `${breedtePx}px`, height: `${iframeHoogte}px` }}
           />
           {iframeWortel
             ? createPortal(children, iframeWortel)

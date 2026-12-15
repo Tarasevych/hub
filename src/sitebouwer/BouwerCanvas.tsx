@@ -816,7 +816,10 @@ export default function BouwerCanvas({
     if (actie === 'sleep' && ev.button !== 0) return;
     ev.stopPropagation();
     const target = ev.currentTarget as HTMLElement;
-    try { target.setPointerCapture(ev.pointerId); } catch { /* тестове середовище */ }
+    let heeftCapture = actie !== 'sleep';
+    if (heeftCapture) {
+      try { target.setPointerCapture(ev.pointerId); } catch { /* тестове середовище */ }
+    }
 
     const startPt = naarParentViewport(ev.clientX, ev.clientY, target.ownerDocument);
     const startX = startPt.x;
@@ -832,7 +835,7 @@ export default function BouwerCanvas({
     dragCommitRef.current = null;
     dropTargetRef.current = null;
     dropUitContainerRef.current = null;
-    setIsSlepenActief(true);
+    if (heeftCapture) setIsSlepenActief(true);
 
     const anderenRects: ElementOverlegRect[] = verzamelSectieElementen(sectie.kinderen)
       .filter((o) => o.id !== el.id)
@@ -882,6 +885,11 @@ export default function BouwerCanvas({
       const dx = (pt.x - startX) / schaal;
       const dy = (pt.y - startY) / schaal;
       if (Math.abs(dx) < 3 && Math.abs(dy) < 3 && !dragCommitRef.current && !dropTargetRef.current && !dropUitContainerRef.current) return;
+      if (!heeftCapture) {
+        heeftCapture = true;
+        try { target.setPointerCapture(ev.pointerId); } catch { /* тестове середовище */ }
+        setIsSlepenActief(true);
+      }
 
       if (actie === 'sleep' && sectie.indeling === 'vrij') {
         const gids = berekenSmartGuidesMetCustom(
