@@ -40,7 +40,7 @@ export const AFBEELDING_MASKERS: readonly AfbeeldingMaskerDef[] = [
   {
     id: 'superellips',
     categorie: 'basis',
-    naam: { uk: 'М’який квадрат', nl: 'Superellips' },
+    naam: { uk: 'М’який квадрат', nl: 'Afgerond vierkant' },
     viewBox: '0 0 100 100',
     pathD: 'M50,0 C88,0 100,12 100,50 C100,88 88,100 50,100 C12,100 0,88 0,50 C0,12 12,0 50,0 Z',
   },
@@ -341,10 +341,49 @@ export const AFBEELDING_MASKERS: readonly AfbeeldingMaskerDef[] = [
   },
 ];
 
-/** Знаходить маску зображення за ідентифікатором. */
+/** Карта зворотної сумісності для старих псевдонімів ID масок до канонічних 45 ID. */
+export const MASKER_LEGACY_ALIASEN: Readonly<Record<string, string>> = {
+  ovaal: 'ovaal-horizontaal',
+  'ovaal-staand': 'ovaal-verticaal',
+  pil: 'pil-horizontaal',
+  squircle: 'superellips',
+  'boog-1': 'boog-klassiek',
+  'venster-hoog': 'portaal-venster',
+  'stadium-vert': 'pil-verticaal',
+  'afgerond-1': 'hoek-afgesneden-2',
+  'blob-1': 'organisch-vlek-1',
+  'blob-2': 'organisch-vlek-2',
+  'blob-3': 'wolk',
+  'blob-4': 'kiezel',
+  'blob-5': 'spat',
+  'blob-6': 'ovaal-horizontaal',
+  bloemblaadje: 'bloemblad',
+  'zeshoek-liggend': 'zeshoek-plat',
+  'driehoek-rechts': 'pijl-rechts',
+  'driehoek-links': 'diagonaal-links',
+  'parallellogram-rechts': 'diagonaal-rechts',
+  'parallellogram-links': 'diagonaal-links',
+  'ster-6': 'zegel-12',
+  'ster-8': 'ster-4',
+  'chevron-rechts': 'pijl-rechts',
+  ticket: 'lint-vlag',
+  'schuin-snit': 'diagonaal-hoek',
+  afgeschuind: 'hoek-afgesneden-4',
+  kruis: 'kruis-afgerond',
+};
+
+/** Повертає канонічний ідентифікатор маски (включно зі старими псевдонімами). */
+export function normaliseerMaskerId(maskerId?: string | null): string {
+  if (!maskerId) return '';
+  const schoon = String(maskerId).trim().toLowerCase();
+  return MASKER_LEGACY_ALIASEN[schoon] || schoon;
+}
+
+/** Знаходить маску зображення за ідентифікатором (підтримує всі 45 масок і застарілі псевдоніми). */
 export function vindAfbeeldingMasker(maskerId?: string | null): AfbeeldingMaskerDef | undefined {
-  if (!maskerId) return undefined;
-  return AFBEELDING_MASKERS.find((m) => m.id === maskerId);
+  const canon = normaliseerMaskerId(maskerId);
+  if (!canon) return undefined;
+  return AFBEELDING_MASKERS.find((m) => m.id === canon);
 }
 
 /** Перетворює координати SVG path (0..100) на нормалізовані 0..1 для `clipPathUnits="objectBoundingBox"`. */
@@ -355,13 +394,57 @@ export function maakNormalizedClipPathD(pathD: string): string {
   });
 }
 
+export type GeunificeerdeMaskerCategorie = 'basis' | 'organisch' | 'geometrie' | 'embleem' | 'kader';
+
+export interface GeunificeerdSvgMaskerVorm {
+  id: string;
+  naam: { uk: string; nl: string };
+  categorie: GeunificeerdeMaskerCategorie;
+  viewBox: string;
+  pathD: string;
+  clipPathInnerHtml: string;
+}
+
+const CATEGORIE_NAAR_VORM_CATEGORIE: Readonly<Record<MaskerCategorie, GeunificeerdeMaskerCategorie>> = {
+  basis: 'basis',
+  geometrie: 'geometrie',
+  organisch: 'organisch',
+  diagonaal: 'kader',
+  decoratief: 'embleem',
+};
+
+export function maakClipPathInnerHtmlVoorMasker(masker: AfbeeldingMaskerDef): string {
+  if (masker.id === 'cirkel') {
+    return '<circle cx="0.5" cy="0.5" r="0.5" />';
+  }
+  if (masker.id === 'zeshoek') {
+    return '<polygon points="0.5,0 0.933,0.25 0.933,0.75 0.5,1 0.067,0.75 0.067,0.25" />';
+  }
+  const normD = maakNormalizedClipPathD(masker.pathD);
+  return `<path d="${normD}" />`;
+}
+
+/** Повертає уніфіковане векторне визначення (`clipPathInnerHtml` + `pathD` + `viewBox="0 0 100 100"`) для будь-якої з 45 масок. */
+export function vindSvgMaskerVorm(maskerId?: string | null): GeunificeerdSvgMaskerVorm | undefined {
+  const masker = vindAfbeeldingMasker(maskerId);
+  if (!masker) return undefined;
+  return {
+    id: masker.id,
+    naam: masker.naam,
+    categorie: CATEGORIE_NAAR_VORM_CATEGORIE[masker.categorie],
+    viewBox: masker.viewBox,
+    pathD: masker.pathD,
+    clipPathInnerHtml: maakClipPathInnerHtmlVoorMasker(masker),
+  };
+}
+
 /** Генерує чистий inline SVG `<clipPath>` для заданої маски (без зовнішніх залежностей і DOM). */
 export function bouwMaskerClipPathSvg(maskerId: string, clipId: string): string {
   const masker = vindAfbeeldingMasker(maskerId);
   if (!masker) return '';
   const schoneClipId = String(clipId || 'sb-mask').replace(/[^a-zA-Z0-9_-]/g, '');
-  const normD = maakNormalizedClipPathD(masker.pathD);
-  return `<svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden"><defs><clipPath id="${schoneClipId}" clipPathUnits="objectBoundingBox"><path d="${normD}" /></clipPath></defs></svg>`;
+  const inner = maakClipPathInnerHtmlVoorMasker(masker);
+  return `<svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden"><defs><clipPath id="${schoneClipId}" clipPathUnits="objectBoundingBox">${inner}</clipPath></defs></svg>`;
 }
 
 export interface VormVectorPad {
@@ -910,9 +993,9 @@ export const SECTIE_CATEGORIEEN: readonly SectieCategorieDef[] = [
   { id: 'evenementen', naam: { uk: 'Події та розклад', nl: 'Evenementen & agenda' }, beschrijving: { uk: 'Афіша подій, програми й реєстрація', nl: 'Programma, sprekers en aanmelding' } },
   { id: 'contact', naam: { uk: 'Контакти й карта', nl: 'Contact & kaart' }, beschrijving: { uk: 'Форми звернення, CTA-банери й карта OSM', nl: 'Formulieren, actieblokken en OSM-kaart' } },
   { id: 'blog', naam: { uk: 'Блог і публікації', nl: 'Blog & publicaties' }, beschrijving: { uk: 'Стрічка статей і редакційних нотаток', nl: 'Redactioneel overzicht van artikelen' } },
-  { id: 'sticky-kaarten', naam: { uk: 'Закріплені картки (Sticky Scroll)', nl: 'Vastgezette kaarten (Sticky Scroll)' }, beschrijving: { uk: 'Ефектні картки з фіксацією під час прокручування', nl: 'Gelaagde kaarten die blijven kleven bij scrollen' } },
-  { id: 'kopbalk', naam: { uk: 'Шапки сайту (Master)', nl: 'Kopbalken (Master)' }, beschrijving: { uk: 'Наскрізний заголовок, навігація й пошук', nl: 'Globale kopbalk met menu en zoekbalk' } },
-  { id: 'voetbalk', naam: { uk: 'Нижні колонтитули (Master)', nl: 'Voetteksten (Master)' }, beschrijving: { uk: 'Футери з посиланнями, соцмережами й копірайтом', nl: 'Globale voettekst met links en copyright' } },
+  { id: 'sticky-kaarten', naam: { uk: 'Закріплені картки при прокручуванні', nl: 'Vastgezette kaarten bij scrollen' }, beschrijving: { uk: 'Ефектні картки з фіксацією під час прокручування', nl: 'Gelaagde kaarten die blijven kleven bij scrollen' } },
+  { id: 'kopbalk', naam: { uk: 'Шапки сайту (наскрізні)', nl: 'Globale kopbalken' }, beschrijving: { uk: 'Наскрізний заголовок, навігація й пошук', nl: 'Globale kopbalk met menu en zoekbalk' } },
+  { id: 'voetbalk', naam: { uk: 'Нижні колонтитули (наскрізні)', nl: 'Globale voetteksten' }, beschrijving: { uk: 'Футери з посиланнями, соцмережами й копірайтом', nl: 'Globale voettekst met links en copyright' } },
 ];
 
 export interface AnimatiePresetMeta {

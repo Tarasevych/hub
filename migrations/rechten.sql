@@ -430,6 +430,9 @@ BEGIN
     IF to_regclass('app.sitebouwer_bezoeken_statistiek') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_bezoeken_statistiek TO mijnruimte_app;
     END IF;
+    IF to_regclass('app.sitebouwer_automatisering_wachtrij') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_automatisering_wachtrij TO mijnruimte_app;
+    END IF;
     -- 0380 (kluis-wizard-herontwerp-v1): notities en conflicten van de kluis gaan uitsluitend via de systeemrol onder FORCE RLS.
     IF to_regclass('app.kluis_notities') IS NOT NULL THEN
       REVOKE ALL ON app.kluis_notities, app.kluis_conflicten FROM mijnruimte_app;
@@ -639,6 +642,9 @@ BEGIN
     END IF;
     IF to_regclass('app.sitebouwer_bezoeken_statistiek') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_bezoeken_statistiek TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.sitebouwer_automatisering_wachtrij') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_automatisering_wachtrij TO mijnruimte_system;
     END IF;
     IF to_regclass('app.kluis_notities') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.kluis_notities, app.kluis_conflicten TO mijnruimte_system;
