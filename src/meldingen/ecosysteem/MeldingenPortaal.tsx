@@ -1652,7 +1652,7 @@ export default function MeldingenPortaal({
         <section
           ref={vensterRef}
           className={`mel-ecosysteem-portaal puls-portaal is-modus-${isCompactSchaal ? 'kompakt' : paneelSchaal}${isBreed ? ' is-tweekolom' : ''}${isCompactSchaal ? ' is-compact-bij-bel' : ''}${isMobielLangscroll ? ' is-mobiel-langscroll' : ''}${vensterSleept ? ' is-sleept' : ''}${schotActief ? ' is-schot-sleept' : ''}${vensterScherpVoorop ? ' is-voorop' : ''}${
-            isMobielLangscroll && typeof document !== 'undefined'
+            typeof document !== 'undefined'
               ? (() => {
                   const bron = document.querySelector('.canonical-chrome') || document.documentElement;
                   for (const k of ['theme-plum-dark', 'theme-plum-light', 'theme-dark', 'theme-light']) {
@@ -1699,12 +1699,12 @@ export default function MeldingenPortaal({
             />
           ))}
 
-          <header ref={kopRef} className='mel-kop puls-kop'>
-            <div className='mel-kop-titel'>
+          <header ref={kopRef} className='mel-kop puls-kop' style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <div className='mel-kop-titel' style={{ minWidth: 0, flex: '1 1 auto' }}>
               <span className='mel-kop-badge' aria-hidden='true'>
                 <Bell />
               </span>
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <strong>{t('Сповіщення', 'Meldingen')}</strong>
                 <small>
                   {isCompactSchaal
@@ -1714,7 +1714,7 @@ export default function MeldingenPortaal({
               </div>
             </div>
 
-            <div className='mel-kop-gereedschap'>
+            <div className='mel-kop-gereedschap' style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', flexWrap: 'nowrap', gap: 4 }}>
               <IcoonActieKnop
                 className='puls-filter-schakel'
                 toon={filterOpen || heeftActiefFilter ? 'actief' : 'standaard'}
@@ -1746,10 +1746,10 @@ export default function MeldingenPortaal({
                 icoon={<Layers aria-hidden='true' />}
                 label={t('Налаштування та правила групування сповіщень', 'Instellingen en regels voor groepering')}
                 ariaLabel={t('Групування', 'Groepering')}
-                zichtbareTekst={t('Групування', 'Groepering')}
-                zichtbareTekstKlas='puls-vorm-tekst'
+                srTekst={t('Групування', 'Groepering')}
                 data-qa-id='puls-groepering-knop'
                 aria-pressed={toonGroepering}
+                style={{ flex: '0 0 auto', width: 30, minWidth: 30, padding: 0 }}
                 onClick={() => {
                   setToonVoorkeuren(false);
                   setToonGroepering((v) => !v);
@@ -1832,6 +1832,7 @@ export default function MeldingenPortaal({
                   zichtbareTekst={t('Вікно', 'Venster')}
                   zichtbareTekstKlas='puls-vorm-tekst'
                   data-qa-id='melding-vorm-venster-puls'
+                  style={{ flex: '0 0 auto', whiteSpace: 'nowrap' }}
                   onClick={() => wisselSchaal('breed')}
                 />
               ) : (
@@ -1853,13 +1854,14 @@ export default function MeldingenPortaal({
                   )}
 
                   <IcoonActieKnop
-                    className='mel-vorm-schakel-icoon'
+                    className='mel-vorm-schakel-icoon is-vorm-venster-knop'
                     icoon={<PanelRightClose aria-hidden='true' />}
                     label={t('Компактна панель. Повернутися до вікна — кнопкою «Вікно».', 'Compact paneel bij de bel. Terug met «Venster».')}
                     srTekst={t('Компактно', 'Compact')}
                     zichtbareTekst={t('Компактно', 'Compact')}
                     zichtbareTekstKlas='puls-vorm-tekst'
                     data-qa-id='melding-vorm-compact'
+                    style={{ flex: '0 0 auto', width: 'auto', whiteSpace: 'nowrap' }}
                     onClick={() => wisselSchaal('compact')}
                   />
                 </>
@@ -1869,6 +1871,7 @@ export default function MeldingenPortaal({
                 icoon={<X aria-hidden='true' />}
                 label={t('Закрити', 'Sluiten')}
                 aria-label={t('Закрити', 'Sluiten')}
+                style={{ flex: '0 0 auto' }}
                 onClick={onSluiten}
               />
             </div>
@@ -2012,20 +2015,6 @@ export default function MeldingenPortaal({
                       )}
 
                       <div className='puls-sorteer-en-ruim'>
-                        <button
-                          type='button'
-                          className={`mel-kanaal-chip puls-chip puls-groepering-filter-knop${toonGroepering ? ' is-actief' : ''}`}
-                          data-qa-id='puls-groepering-knop'
-                          title={t('Правила групування та об’єднання типів', 'Groepeerregels en combinaties instellen')}
-                          onClick={() => {
-                            setToonVoorkeuren(false);
-                            setToonGroepering((v) => !v);
-                          }}
-                        >
-                          <Layers aria-hidden='true' />
-                          <span>{t('Групування', 'Groepering')}</span>
-                        </button>
-
                         <select
                           className='mel-kanaal-select puls-sorteer-select'
                           data-qa-id='puls-sorteer-select'
@@ -2822,10 +2811,8 @@ export default function MeldingenPortaal({
   );
 
   if (typeof document !== 'undefined' && document.body) {
-    const portaalWortel = isMobielLangscroll
-      ? document.body
-      : document.querySelector<HTMLElement>('.canonical-chrome') || document.body;
-    return createPortal(portalLaag, portaalWortel);
+    // Портал завжди монтується в document.body, щоб не зсувати шари сповіщень (Δ = 0px).
+    return createPortal(portalLaag, document.body);
   }
   return portalLaag;
 }

@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "versie": "20261215-191939",
-  "aangemaakt": "2026-12-15T18:19:39Z",
-  "herkomst": "git: feature/uitrol-009-20261215-104600 (основа 20261214-213650 @ 24d3111d5a0da41e02e9f3dc0917ada56f6404c9)",
+  "versie": "20261215-204949",
+  "aangemaakt": "2026-12-15T20:49:49Z",
+  "herkomst": "git: feature/uitrol-009-20261215-104600 (основа 20261215-192749 @ 7c892e1579e38fd3deec4a99d0167f169dabbf8e)",
   "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
   "zonderAi": false,
   "deelnemers": [
@@ -33,12 +33,12 @@
   ],
   "zonderVlag": {
     "reden": "herstel",
-    "toelichting": "UITROL-009: комплексне оновлення /updates поверх живої бази 20261214-213650 — точний тактильний рушій Діріхле/Вороного для компактних кнопок, розумна непрозора мобільна шапка з авто-приховуванням (Δ = 0px), єдиний пусковий блок 4 джерел (з реальним Telegram-стрімінгом), згортувані пайплайни, чесна серверна черга, живі напрацювання команди в БД, інтеграція в єдиний дзвіночок і 60 FPS дво­рівневий віртуалізований термінал без жодного нового DDL"
+    "toelichting": "UITROL-009: комплексне оновлення /updates поверх живої бази 20261215-192749 (SITEBOUWER-011 @ 7c892e1579e3) — точний тактильний рушій Діріхле/Вороного для компактних кнопок, розумна непрозора мобільна шапка з авто-приховуванням (Δ = 0px), єдиний пусковий блок 4 джерел (з реальним Telegram-стрімінгом), згортувані пайплайни, чесна серверна черга, живі напрацювання команди в БД, інтеграція в єдиний дзвіночок і 60 FPS дво­рівневий віртуалізований термінал без втрати змін SITEBOUWER-011"
   },
   "beschrijving": {
     "uk": {
       "titel": "UITROL-009 · Сучасний UI/UX, рушій компактних кнопок, розумна мобільна шапка, єдиний запуск із 4 джерел, чесна БД-черга та 60 FPS віртуальний термінал на /updates",
-      "samenvatting": "Комплексне інженерне та UI/UX-оновлення сторінки «Адміністрування → Оновлення» (/updates) поверх живої бази 20261214-213650 @ 24d3111d5a0da41e02e9f3dc0917ada56f6404c9: точний тактильний рушій кліків Вороного/Діріхле для компактних іконкових кнопок без візуального роздування; непрозора розумна мобільна шапка з GPU-автоприховуванням при прокручуванні вниз і збереженням Δ = 0px резерву дзвіночка та підтримкою мобільного прокрученого скриншота; компактний єдиний перемикач 4 джерел завантаження (GitHub Releases, Канал Telegram із реальним серверним розшифруванням, З пристрою, На сервері) і згортувані пайплайни LiveKaart/UitrolStroomKaart; реальні черги та режими очікування/залежностей в PostgreSQL, жива вкладка «Напрацювання команди» з БД, події розгортань і коментарів у єдиний канонічний дзвіночок та дво­рівневий віртуалізований термінал (10–12 рядків миттєвого прев’ю + 60 FPS віртуальне вікно на 50 000+ рядків з AbortController і адаптивним опитуванням).",
+      "samenvatting": "Обʼєднане інженерне та UI/UX-оновлення сторінки «Адміністрування → Оновлення» (/updates) поверх живої бази сайту 20261215-192749 @ 7c892e1579e38fd3deec4a99d0167f169dabbf8e (SITEBOUWER-011), яке зберігає 100% усіх виправлень SITEBOUWER-011 та додає весь функціонал UITROL-009 без жодної втрати: точний тактильний рушій кліків Вороного/Діріхле для компактних іконкових кнопок без візуального роздування; непрозора розумна мобільна шапка з GPU-автоприховуванням при прокручуванні вниз і збереженням Δ = 0px резерву дзвіночка та підтримкою мобільного прокрученого скриншота; компактний єдиний перемикач 4 джерел завантаження (GitHub Releases, Канал Telegram із реальним серверним розшифруванням, З пристрою, На сервері) і згортувані пайплайни LiveKaart/UitrolStroomKaart; реальні черги та режими очікування/залежностей в PostgreSQL, жива вкладка «Напрацювання команди» з БД, події розгортань і коментарів у єдиний канонічний дзвіночок та дво­рівневий віртуалізований термінал (10–12 рядків миттєвого прев’ю + 60 FPS віртуальне вікно на 50 000+ рядків з AbortController і адаптивним опитуванням).",
       "wijzigingen": [
         "Серверна правда та інтеграція екосистеми: чесна БД-черга та вибір режимів/пріоритетів (backend/uitrol-wachtrij-beheer.ts), точний трекінг 8 етапів ketenDurenMs і реальних гілок/завдань без фейкових констант, реальний серверний маршрут перенесення архіву Telegram-каналу у пропозицію (POST /api/owner/uitrol/telegram/archief/:id/naar-voorstel), жива вкладка напрацювань команди з БД та доставка подій розгортань/коментарів у єдиний дзвіночок через slaGebeurtenisOp.",
         "Оболонка та мобільна ергономіка: рушій точкового розширення дотику Вороного/відбитка пальця (src/uitrol/slim-raakvlak.ts), адаптивний завантажувач (src/uitrol/adaptief-laden.ts), непрозора розумна мобільна шапка в CanoniekOmlijsting.tsx (Δ = 0px для зони дзвіночка, нуль накладання тексту, зняття контейнера блокування мобільних довгих скриншотів).",
@@ -59,7 +59,7 @@
     },
     "nl": {
       "titel": "UITROL-009 · Modern UI/UX, tactiele Voronoi-knoppen, slimme mobiele kopbalk, 4-bronnenstarter, echte DB-wachtrij en 60 FPS virtuele terminal",
-      "samenvatting": "Integrale vernieuwing van /updates bovenop live basis 20261214-213650 @ 24d3111d5a0da41e02e9f3dc0917ada56f6404c9: nauwkeurige Voronoi-aanrakingsuitbreiding voor compacte knopjes, ondoorzichtige slimme mobiele kopbalk met GPU-autohide (Δ = 0px belreserve), compacte 4-bronnenstarter met echte Telegram-overdracht, inklapbare LiveKaart/UitrolStroomKaart, echte PostgreSQL-wachtrijbesturing en teamartefacten, belkoppeling via slaGebeurtenisOp en tweelaags gevirtualiseerde 60 FPS-terminal.",
+      "samenvatting": "Gecombineerde vernieuwing van /updates bovenop de live basis 20261215-192749 @ 7c892e1579e38fd3deec4a99d0167f169dabbf8e (SITEBOUWER-011) met 100% behoud van alle wijzigingen uit SITEBOUWER-011 én UITROL-009: nauwkeurige Voronoi-aanrakingsuitbreiding voor compacte knopjes, ondoorzichtige slimme mobiele kopbalk met GPU-autohide (Δ = 0px belreserve), compacte 4-bronnenstarter met echte Telegram-overdracht, inklapbare LiveKaart/UitrolStroomKaart, echte PostgreSQL-wachtrijbesturing en teamartefacten, belkoppeling via slaGebeurtenisOp en tweelaags gevirtualiseerde 60 FPS-terminal.",
       "wijzigingen": [
         "Backend-waarheid en ecosysteemkoppeling: echte DB-wachtrij (backend/uitrol-wachtrij-beheer.ts), nauwkeurige 8-stappentijden en echte gitBranch/taakId zonder hardcodes, directe serverroute Telegram-archief naar voorstel, dynamisch teamartefacten-tabblad uit PostgreSQL en directe meldingen naar de bel.",
         "Shell en mobiele ergonomie: Voronoi-aanraakmotor (src/uitrol/slim-raakvlak.ts), adaptieve lader (src/uitrol/adaptief-laden.ts), ondoorzichtige mobiele kopbalk (Δ = 0px) en ondersteuning voor mobiele scroll-screenshots.",

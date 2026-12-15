@@ -38,6 +38,7 @@ export interface BouwerSeoDomeinPaneelProps {
   tabContext: string;
   doc: SiteDocument;
   actiefPagina: SitePagina;
+  runtimeOrigin?: string;
   onUpdatePagina: (patch: Partial<SitePagina>) => void;
   onSluiten?: () => void;
 }
@@ -49,6 +50,7 @@ export default function BouwerSeoDomeinPaneel({
   tabContext,
   doc,
   actiefPagina,
+  runtimeOrigin,
   onUpdatePagina,
   onSluiten,
 }: BouwerSeoDomeinPaneelProps) {
@@ -93,6 +95,33 @@ export default function BouwerSeoDomeinPaneel({
   const [dsarZoekterm, setDsarZoekterm] = useState('');
   const [dsarUitkomst, setDsarUitkomst] = useState<DsarVerzoekUitkomst | null>(null);
   const [dsarBezig, setDsarBezig] = useState(false);
+  const [configOrigin, setConfigOrigin] = useState<string>('');
+
+  useEffect(() => {
+    if (runtimeOrigin) return;
+    let actief = true;
+    void api
+      .get('/api/config')
+      .then((res) => {
+        if (!actief) return;
+        const d = (res?.data || {}) as {
+          publiekeBasisUrl?: string;
+          publicBaseUrl?: string;
+          siteOrigin?: string;
+          origin?: string;
+        };
+        const gevonden = d.publiekeBasisUrl || d.publicBaseUrl || d.siteOrigin || d.origin || '';
+        if (typeof gevonden === 'string' && gevonden.trim()) {
+          setConfigOrigin(gevonden.trim().replace(/\/+$/, ''));
+        }
+      })
+      .catch(() => {
+        // Fallback op window.location.origin als /api/config niet beschikbaar is
+      });
+    return () => {
+      actief = false;
+    };
+  }, [runtimeOrigin]);
 
   const seoExtra = useMemo(
     () => ({ ...actiefPagina.seo, ...(actiefPagina.seoUitgebreid ?? {}) }) as SitePagina['seo'] & SeoUitgebreid,
@@ -100,7 +129,13 @@ export default function BouwerSeoDomeinPaneel({
   );
   const primaireHost = domeinen.find((d) => d.isPrimair)?.domeinHost || domeinen[0]?.domeinHost || '';
   const basisUrl = seoExtra.canonicalBaseUrl || (primaireHost ? `https://${primaireHost}` : '');
-  const snippetBasis = basisUrl || `https://tarasevych.com/s/${doc.site.slug}`;
+  const runtimeBasis = (
+    runtimeOrigin
+    || configOrigin
+    || (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '')
+  ).replace(/\/+$/, '');
+  const fallbackSiteBasis = runtimeBasis ? `${runtimeBasis}/s/${doc.site.slug}` : `/s/${doc.site.slug}`;
+  const snippetBasis = basisUrl || fallbackSiteBasis;
 
   const laadOverzicht = useCallback(async () => {
     setLaden(true);
@@ -430,7 +465,7 @@ export default function BouwerSeoDomeinPaneel({
         return [data.koppeling, ...zonder.map((d) => (data.koppeling.isPrimair ? { ...d, isPrimair: false } : d))];
       });
       setDomeinHost('');
-      setMelding(uk ? `Домен ${data.koppeling.domeinHost} прив’язано до вітрини.` : `Domein ${data.koppeling.domeinHost} gekoppeld aan etalage.`);
+      setMelding(uk ? `Домен ${data.koppeling.domeinHost} прив’язано до сайту.` : `Domein ${data.koppeling.domeinHost} gekoppeld aan etalage.`);
     } catch (err) {
       setFout(err instanceof Error ? err.message : String(err));
     }
@@ -453,13 +488,13 @@ export default function BouwerSeoDomeinPaneel({
 
   const titelNu = actiefPagina.seo.titel || actiefPagina.titel || doc.site.titel;
   const beschrNu = actiefPagina.seo.beschrijving || doc.site.beschrijving;
-  const snippetUrl = `${basisUrl || `https://tarasevych.com/s/${doc.site.slug}`}${actiefPagina.pad === '/' ? '' : actiefPagina.pad}`;
+  const snippetUrl = `${snippetBasis}${actiefPagina.pad === '/' ? '' : actiefPagina.pad}`;
 
   return (
     <aside className='sb-inspecteur' aria-label={uk ? 'SEO, перенаправлення та домен' : 'SEO, omleidingen en domein'}>
       <header className='sb-insp-kop'>
         <div>
-          <strong>{uk ? 'SEO і вітрина' : 'SEO & Etalage'}</strong>
+          <strong>{uk ? 'SEO і домен сайту' : 'SEO & Etalage'}</strong>
           <small>{actiefPagina.pad}</small>
         </div>
         {onSluiten && (
@@ -827,7 +862,7 @@ export default function BouwerSeoDomeinPaneel({
       {tab === 'domein' && (
         <div className='sb-insp-veldengroep'>
           <div className='sb-insp-werkblad-kaart'>
-            <small>{uk ? 'Системна адреса вітрини:' : 'Systeemadres etalage:'}</small>
+            <small>{uk ? 'Системна адреса опублікованого сайту:' : 'Systeemadres etalage:'}</small>
             <a className='sb-link-btn' href={`/s/${doc.site.slug}`} target='_blank' rel='noreferrer'>
               <ExternalLink size={13} /> /s/{doc.site.slug}
             </a>
@@ -841,7 +876,7 @@ export default function BouwerSeoDomeinPaneel({
           </div>
 
           <label>
-            <span>{uk ? 'Власний домен або піддомен (DOMEIN-001 vitrine)' : 'Eigen domein of subdomein (vitrine)'}</span>
+            <span>{uk ? 'Власний домен або піддомен сайту' : 'Eigen domein of subdomein (etalage)'}</span>
             <input
               value={domeinHost}
               placeholder='studio.example.com'

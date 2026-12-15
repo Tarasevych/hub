@@ -14,6 +14,9 @@ import {
   bouwAnimatiesCss,
   bouwLightboxHtmlEnCss,
   bouwSectieVerdelerSvg,
+  genereerStatischeVitrineScript,
+  parseerLottieNaarSvgFrame,
+  STANDAARD_LOTTIE_JSON,
   type AnimatieInstelling,
 } from './sitebouwer-animaties';
 import {
@@ -34,11 +37,14 @@ import {
   bouwRssXml,
   bouwSitemapIndexXml,
   bouwSitemapXml,
+  bouwTransformStijlVoorFoto,
   bouwWebMcpManifest,
+  normaliseerFocalPoint,
   vindSvgMaskerVorm,
   type BlogBerichtVoorGeo,
   type DynamischeRouteVoorGeo,
 } from './sitebouwer-fotostudio-en-geo';
+import { VORM_VECTOR_BIBLIOTHEEK } from './sitebouwer-maskers-en-catalogus';
 import {
   bouwTaalWisselaarHtmlEnCss,
   pasTaalVariantToeOpDocument,
@@ -51,6 +57,7 @@ import {
   veiligeHref,
   type BouwerApparaat,
   type BouwerTaal,
+  type SemantischeTekstTag,
   type SiteDocument,
   type SiteElement,
   type SitePagina,
@@ -127,11 +134,160 @@ ${veiligeJs}
 const schoonCssDeel = (raw: unknown): string =>
   String(raw ?? '').replace(/[{};<>]/g, '').replace(/!important/gi, '').trim();
 
-function cssRegelsVoorEl(klasse: string, el: SiteElement): string[] {
+const TOEGESTANE_SEMANTISCHE_TAGS = new Set<SemantischeTekstTag>([
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'span', 'blockquote',
+]);
+
+const TOEGESTANE_RIJK_TAGS = new Set([
+  'strong', 'b', 'em', 'i', 'u', 's', 'del', 'a', 'ul', 'ol', 'li', 'p', 'br', 'span', 'blockquote',
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'code',
+]);
+
+const VEILIGE_RIJK_STIJL_PROPS = new Set([
+  'color',
+  'background-color',
+  'font-size',
+  'font-family',
+  'line-height',
+  'letter-spacing',
+  'text-decoration',
+  'text-shadow',
+  '-webkit-text-stroke',
+  'font-weight',
+  'font-style',
+  'text-align',
+]);
+
+function sanitiseerRijkStijlAttribuut(raw: string): string {
+  const delen = raw.split(';');
+  const veilig: string[] = [];
+  for (const deel of delen) {
+    const colonIdx = deel.indexOf(':');
+    if (colonIdx <= 0) continue;
+    const prop = deel.slice(0, colonIdx).trim().toLowerCase();
+    const val = deel.slice(colonIdx + 1).replace(/!important/gi, '').trim();
+    if (!VEILIGE_RIJK_STIJL_PROPS.has(prop)) continue;
+    if (!val || val.length > 240) continue;
+    if (/url\s*\(|expression\s*\(|@import|javascript\s*:|vbscript\s*:|-moz-binding|[{}<>\\]/i.test(val)) continue;
+    veilig.push(`${prop}:${val}`);
+  }
+  return veilig.join(';');
+}
+
+/**
+ * Безпечний санітизатор вбудованого форматованого тексту (`rijkTekstHtml`).
+ * Дозволяє лише безпечні теги форматування й підмножину стилів, вирізаючи `<script>`, `<iframe>`, `on*` та `javascript:`.
+ */
+export function sanitiseerRijkTekstHtml(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  let invoer = raw.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').slice(0, 50_000);
+  if (!invoer.trim()) return '';
+
+  const gevaarlijkBlokRe = /<(script|style|iframe|object|embed|svg|math|noscript|template|textarea|title)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+  for (let pass = 0; pass < 6; pass += 1) {
+    const volgende = invoer.replace(/<!--[\s\S]*?-->/g, '').replace(gevaarlijkBlokRe, '');
+    if (volgende === invoer) break;
+    invoer = volgende;
+  }
+  invoer = invoer.replace(/<(script|style|iframe|object|embed|svg|math|noscript|template)\b[^>]*>[\s\S]*$/gi, '');
+
+  const uit: string[] = [];
+  let pos = 0;
+  const tagRe = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)([^<>]*)>/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = tagRe.exec(invoer)) !== null) {
+    if (match.index > pos) {
+      uit.push(invoer.slice(pos, match.index).replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+    }
+    pos = match.index + match[0].length;
+    const isSluit = match[1] === '/';
+    const tag = match[2].toLowerCase();
+    const ruwAttrs = match[3] || '';
+
+    if (!TOEGESTANE_RIJK_TAGS.has(tag)) {
+      continue;
+    }
+    if (tag === 'br') {
+      if (!isSluit) uit.push('<br />');
+      continue;
+    }
+    if (isSluit) {
+      uit.push(`</${tag}>`);
+      continue;
+    }
+
+    const attrsOut: string[] = [];
+    let heeftHref = false;
+    let isBlank = false;
+    const attrRe = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+    let am: RegExpExecArray | null;
+    while ((am = attrRe.exec(ruwAttrs)) !== null) {
+      const aNaam = am[1].toLowerCase();
+      const aVal = am[2] ?? am[3] ?? am[4] ?? '';
+      if (aNaam.startsWith('on') || aNaam === 'srcdoc' || aNaam === 'formaction') continue;
+      if (tag === 'a' && aNaam === 'href') {
+        const trim = aVal.trim();
+        const veilige = /^\s*(javascript|vbscript|data)\s*:/i.test(trim) ? '#' : veiligeHref(trim);
+        attrsOut.push(`href="${escHtml(veilige)}"`);
+        heeftHref = true;
+      } else if (tag === 'a' && aNaam === 'target' && aVal.trim() === '_blank') {
+        attrsOut.push('target="_blank"');
+        isBlank = true;
+      } else if (aNaam === 'dir' && (aVal === 'ltr' || aVal === 'rtl' || aVal === 'auto')) {
+        attrsOut.push(`dir="${aVal}"`);
+      } else if (aNaam === 'style') {
+        const sCss = sanitiseerRijkStijlAttribuut(aVal);
+        if (sCss) attrsOut.push(`style="${escHtml(sCss)}"`);
+      }
+    }
+    if (tag === 'a') {
+      if (!heeftHref) attrsOut.push('href="#"');
+      if (isBlank) attrsOut.push('rel="noopener noreferrer"');
+    }
+    uit.push(`<${tag}${attrsOut.length ? ` ${attrsOut.join(' ')}` : ''}>`);
+  }
+
+  if (pos < invoer.length) {
+    uit.push(invoer.slice(pos).replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+  }
+  return uit.join('');
+}
+
+const scrollKlasseVoorEffect = (soort?: string | null): string => {
+  switch (soort) {
+    case 'reveal-zichtbaar':
+      return 'sb-scroll-reveal sb-scroll-wacht';
+    case 'parallax-subtiel':
+      return 'sb-scroll-parallax-subtiel';
+    case 'parallax-diep':
+      return 'sb-scroll-parallax-diep';
+    case 'schaal-op-scroll':
+      return 'sb-scroll-schaal sb-scroll-wacht';
+    case 'sticky-kaart':
+      return 'sb-scroll-sticky sb-sticky-kaart';
+    case 'vervaag-uit':
+      return 'sb-scroll-vervaag sb-scroll-wacht';
+    case 'draai-subtiel':
+      return 'sb-scroll-draai sb-scroll-wacht';
+    case 'horizontaal-glijden':
+      return 'sb-scroll-glijden sb-scroll-wacht';
+    default:
+      return '';
+  }
+};
+
+function cssRegelsVoorEl(klasse: string, el: SiteElement, opties: { isVrijCanvasChild?: boolean } = {}): string[] {
   const lijst: string[] = [];
   const vormCss = (app: BouwerApparaat) => {
     const s = app === 'computer' ? el.stijl : stijlVoorApparaat(el.stijl, app);
     const decls: string[] = [];
+    if (opties.isVrijCanvasChild && app === 'computer') {
+      decls.push('position:absolute', `left:${Math.round(s.x ?? 0)}px`, `top:${Math.round(s.y ?? 0)}px`);
+    } else if (opties.isVrijCanvasChild && (s.x !== undefined || s.y !== undefined)) {
+      if (s.x !== undefined) decls.push(`left:${Math.round(s.x)}px`);
+      if (s.y !== undefined) decls.push(`top:${Math.round(s.y)}px`);
+    }
     if (s.achtergrond) decls.push(`background:${schoonCssDeel(s.achtergrond)}`);
     if (s.verloop) decls.push(`background:${schoonCssDeel(s.verloop)}`);
     if (s.tekstKleur) decls.push(`color:${schoonCssDeel(s.tekstKleur)}`);
@@ -177,9 +333,9 @@ function cssRegelsVoorEl(klasse: string, el: SiteElement): string[] {
     }
     if (s.rotatie) decls.push(`transform:rotate(${s.rotatie}deg)`);
     if (s.z !== undefined) decls.push(`z-index:${Math.round(s.z)}`);
-    if (s.vastgezet === true || s.vastgezet === 'boven') {
+    if (!opties.isVrijCanvasChild && (s.vastgezet === true || s.vastgezet === 'boven')) {
       decls.push('position:sticky', 'top:0');
-    } else if (s.vastgezet === 'onder') {
+    } else if (!opties.isVrijCanvasChild && s.vastgezet === 'onder') {
       decls.push('position:sticky', 'bottom:0');
     }
     if (s.schaduw === 'zacht') decls.push('box-shadow:0 8px 24px rgba(15,23,42,.08)');
@@ -190,13 +346,28 @@ function cssRegelsVoorEl(klasse: string, el: SiteElement): string[] {
   const base = vormCss('computer');
   if (base) lijst.push(`.${klasse}{${base}}`);
   const zweven = el.stijl.knopStaten?.zweven;
-  if (el.stijl.hoverAchtergrond || el.stijl.hoverTekstKleur || el.stijl.hoverSchaal || zweven) {
+  const hoverObj = el.hoverStijl ?? el.stijl.hoverStijl;
+  const hBg = hoverObj?.achtergrond || el.stijl.hoverAchtergrond || zweven?.vulling?.achtergrond;
+  const hFg = hoverObj?.tekstKleur || el.stijl.hoverTekstKleur || zweven?.vulling?.tekstKleur;
+  const hRand = hoverObj?.randKleur || el.stijl.hoverRandKleur || zweven?.rand?.kleur;
+  const hRandDikte = hoverObj?.randDiktePx ?? zweven?.rand?.diktePx;
+  const hSchaduw = hoverObj?.schaduw || el.stijl.hoverSchaduw || zweven?.schaduw?.waarde || zweven?.schaduw?.soort;
+  const hSchaal = hoverObj?.schaal ?? el.stijl.hoverSchaal;
+  if (hBg || hFg || hRand || hSchaduw || hSchaal) {
     const h: string[] = [];
-    const hBg = el.stijl.hoverAchtergrond || zweven?.vulling?.achtergrond;
-    const hFg = el.stijl.hoverTekstKleur || zweven?.vulling?.tekstKleur;
     if (hBg) h.push(`background:${schoonCssDeel(hBg)}`);
     if (hFg) h.push(`color:${schoonCssDeel(hFg)}`);
-    if (el.stijl.hoverSchaal) h.push(`transform:scale(${el.stijl.hoverSchaal})`);
+    if (hRand) {
+      if (hRandDikte !== undefined) {
+        h.push(`border:${Math.max(0, hRandDikte)}px solid ${schoonCssDeel(hRand)}`);
+      } else {
+        h.push(`border-color:${schoonCssDeel(hRand)}`);
+      }
+    }
+    if (hSchaduw === 'zacht') h.push('box-shadow:0 8px 24px rgba(15,23,42,.14)');
+    else if (hSchaduw === 'sterk') h.push('box-shadow:0 16px 38px rgba(15,23,42,.24)');
+    else if (hSchaduw && hSchaduw !== 'geen') h.push(`box-shadow:${schoonCssDeel(hSchaduw)}`);
+    if (hSchaal !== undefined && Number.isFinite(hSchaal)) h.push(`transform:scale(${hSchaal})`);
     if (h.length) lijst.push(`.${klasse}:hover{${h.join(';')}}`);
   }
   const actief = el.stijl.knopStaten?.actief;
@@ -204,7 +375,16 @@ function cssRegelsVoorEl(klasse: string, el: SiteElement): string[] {
     const a: string[] = [];
     if (actief.vulling?.achtergrond) a.push(`background:${schoonCssDeel(actief.vulling.achtergrond)}`);
     if (actief.vulling?.tekstKleur) a.push(`color:${schoonCssDeel(actief.vulling.tekstKleur)}`);
+    if (actief.rand?.kleur) a.push(`border-color:${schoonCssDeel(actief.rand.kleur)}`);
     if (a.length) lijst.push(`.${klasse}:active{${a.join(';')}}`);
+  }
+  if (el.disabled || el.stijl.disabled) {
+    const uit = el.stijl.knopStaten?.uitgeschakeld;
+    const d: string[] = ['opacity:0.55', 'cursor:not-allowed', 'pointer-events:none'];
+    if (uit?.vulling?.achtergrond) d.push(`background:${schoonCssDeel(uit.vulling.achtergrond)}`);
+    if (uit?.vulling?.tekstKleur) d.push(`color:${schoonCssDeel(uit.vulling.tekstKleur)}`);
+    if (uit?.rand?.kleur) d.push(`border-color:${schoonCssDeel(uit.rand.kleur)}`);
+    lijst.push(`.${klasse}:disabled,.${klasse}[aria-disabled="true"]{${d.join(';')}}`);
   }
   if (el.stijl.perApparaat?.tablet) {
     const tab = vormCss('tablet');
@@ -237,27 +417,46 @@ export interface CompileerOpties {
   analyticsBeacon?: boolean;
 }
 
-function renderIcoonSvg(naamRaw: unknown): string {
+function renderIcoonSvg(naamRaw: unknown, maat = 24): string {
   const n = String(naamRaw ?? '').toLowerCase();
+  const s = Math.max(12, Math.min(48, Math.round(maat)));
   if (/hart|heart|серц/.test(n)) {
-    return '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.7-9.6-9C.9 8.7 3 5 6.8 5c2 0 3.7 1 5.2 2.7C13.5 6 15.2 5 17.2 5 21 5 23.1 8.7 21.6 12c-2.1 4.3-9.6 9-9.6 9z"/></svg>';
+    return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.7-9.6-9C.9 8.7 3 5 6.8 5c2 0 3.7 1 5.2 2.7C13.5 6 15.2 5 17.2 5 21 5 23.1 8.7 21.6 12c-2.1 4.3-9.6 9-9.6 9z"/></svg>`;
   }
   if (/vink|check|галоч/.test(n)) {
-    return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+    return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
   }
   if (/telefoon|phone|тел/.test(n)) {
-    return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 3.1 5.18 2 2 0 0 1 5.1 3h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L9.1 10.9a16 16 0 0 0 4 4l1.26-1.26a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+    return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 3.1 5.18 2 2 0 0 1 5.1 3h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L9.1 10.9a16 16 0 0 0 4 4l1.26-1.26a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`;
   }
   if (/mail|пошт/.test(n)) {
-    return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>';
+    return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>`;
   }
-  if (/locatie|map|карт|місц/.test(n)) {
-    return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>';
+  if (/locatie|mappin|map|карт|місц/.test(n)) {
+    return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>`;
+  }
+  if (/download|завантаж/.test(n)) {
+    return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
+  }
+  if (/calendar|agenda|календар|запис/.test(n)) {
+    return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
+  }
+  if (/extern|посилан|nieuw/.test(n)) {
+    return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`;
+  }
+  if (/play|пуск|відтвор/.test(n)) {
+    return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+  }
+  if (/shopping|bag|кошик|winkel/.test(n)) {
+    return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`;
   }
   if (/pijl|arrow|стріл/.test(n)) {
-    return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>';
+    return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>`;
   }
-  return '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15 9 22 9.5 16.8 14.2 18.4 21 12 17.3 5.6 21 7.2 14.2 2 9.5 9 9"/></svg>';
+  if (/sparkle|іскр|зірк/.test(n)) {
+    return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2z"/></svg>`;
+  }
+  return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="currentColor" aria-hidden="true"><polygon points="12 2 15 9 22 9.5 16.8 14.2 18.4 21 12 17.3 5.6 21 7.2 14.2 2 9.5 9 9"/></svg>`;
 }
 
 function verzamelCssEnRender(
@@ -278,7 +477,8 @@ function verzamelCssEnRender(
     `.sb-wrap{margin:0 auto;width:100%}.sb-knop{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer;transition:background .18s ease,color .18s ease,transform .18s ease}.sb-kaart{display:grid;gap:8px}`,
     `.sb-menu-wrap{position:relative;display:flex;align-items:center;gap:12px}.sb-menu{display:flex;flex-wrap:wrap;gap:16px}.sb-menu a{color:inherit;text-decoration:none}.sb-menu a:hover{text-decoration:underline}`,
     `.sb-mob-menu-chk{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}.sb-mob-menu-knop{display:none;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--sb-line);cursor:pointer;font-weight:700}.sb-mob-menu-dialoog{display:none}`,
-    `.sb-form{display:grid;gap:12px}.sb-form label{display:grid;gap:6px;font-size:14px;font-weight:600}.sb-form input,.sb-form textarea{padding:10px 12px;border-radius:8px;border:1px solid var(--sb-line);font:inherit;background:var(--sb-bg);color:var(--sb-fg)}.sb-gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}.sb-gal-item{border:1px solid var(--sb-line);border-radius:var(--sb-r);padding:16px;background:var(--sb-surf)}`,
+    `.sb-form{display:grid;gap:12px}.sb-form label{display:grid;gap:6px;font-size:14px;font-weight:600}.sb-form input,.sb-form textarea{padding:10px 12px;border-radius:8px;border:1px solid var(--sb-line);font:inherit;background:var(--sb-bg);color:var(--sb-fg)}.sb-gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;width:100%}.sb-gal-item{border:1px solid var(--sb-line);border-radius:var(--sb-r);padding:16px;background:var(--sb-surf)}.sb-gal-item img[data-sb-galerij-zoom]{cursor:zoom-in}.sb-gal-carrousel{display:grid;gap:12px;width:100%;overflow:hidden}.sb-gal-venster{overflow:hidden;border-radius:var(--sb-r)}.sb-gal-spoor{display:flex;transition:transform .34s cubic-bezier(.22,.61,.36,1)}.sb-gal-dia{flex:0 0 100%;min-width:100%}.sb-gal-bediening{display:flex;align-items:center;justify-content:space-between;gap:10px}.sb-gal-prev,.sb-gal-next{min-width:40px;min-height:40px;border-radius:999px;border:1px solid var(--sb-line);background:var(--sb-surf);color:inherit;font-size:20px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}`,
+    `.sb-lottie-svg{display:block;max-width:100%;height:auto}.sb-lottie-balk{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.sb-lottie-toggle{padding:5px 12px;border-radius:999px;border:1px solid var(--sb-line);background:var(--sb-bg);color:inherit;font-size:12px;font-weight:600;cursor:pointer}.sb-vorm-wrap{display:inline-flex;align-items:center;gap:10px}.sb-vorm-svg{display:block;max-width:100%;height:auto}`,
     `.sb-zandbak{width:100%;border:0;display:block;min-height:100px}`,
     `.sb-cms-repeater{width:100%;display:grid;gap:16px}.sb-cms-kaart{display:grid;gap:8px;padding:18px;border:1px solid var(--sb-line);border-radius:var(--sb-r);background:var(--sb-surf)}.sb-cms-badge{display:inline-block;justify-self:start;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--sb-pri);color:#fff}.sb-cms-prijs{font-size:16px;color:var(--sb-pri)}.sb-cms-link{justify-self:start;color:var(--sb-pri);font-weight:600;text-decoration:none}.sb-cms-tabel{width:100%;border-collapse:collapse}.sb-cms-tabel th,.sb-cms-tabel td{padding:10px 12px;border-bottom:1px solid var(--sb-line);text-align:left}`,
     `.sb-form-v4{display:grid;gap:14px}.sb-form-stap{border:1px solid var(--sb-line);border-radius:var(--sb-r);padding:16px;display:grid;gap:12px}.sb-form-veld{display:grid;gap:6px;font-size:14px;font-weight:600}.sb-form-veld input,.sb-form-veld textarea,.sb-form-veld select{padding:10px 12px;border-radius:8px;border:1px solid var(--sb-line);font:inherit;background:var(--sb-bg);color:var(--sb-fg)}.sb-form-groep{border:1px solid var(--sb-line);border-radius:8px;padding:12px;display:grid;gap:8px}.sb-form-optie,.sb-form-gdpr{display:flex;align-items:center;gap:8px;font-weight:500}.sb-form-submit{padding:12px 20px;border:0;border-radius:var(--sb-r);background:var(--sb-pri);color:#fff;font-weight:600;justify-self:start}`,
@@ -300,27 +500,94 @@ function verzamelCssEnRender(
   const gebruikteMaskers = new Map<string, string>();
   let imgIdx = 0;
 
-  const renderEl = (el: SiteElement): string => {
+  const renderEl = (el: SiteElement, isVrijCanvasChild = false, indexInSectie = 0, secStickyKaarten = false): string => {
     const cleanId = el.id.replace(/[^a-zA-Z0-9_-]/g, '') || 'el';
     const kl = `sb-el-${cleanId}`;
-    cssRegels.push(...cssRegelsVoorEl(kl, el));
-    if (el.animatie && el.animatie.soort !== 'geen') {
-      animItems.push({ selector: `.${kl}`, animatie: el.animatie });
+    cssRegels.push(...cssRegelsVoorEl(kl, el, { isVrijCanvasChild }));
+
+    const scrollEff = el.scrollEffect ?? el.animatie?.scrollEffect;
+    const isStickyKaart = Boolean(
+      secStickyKaarten
+      || (typeof el.stickyKaarten === 'boolean' ? el.stickyKaarten : el.stickyKaarten?.ingeschakeld)
+      || scrollEff?.soort === 'sticky-kaart',
+    );
+    const hasScroll = Boolean(
+      (scrollEff && scrollEff.soort !== 'geen')
+      || el.animatie?.trigger === 'scroll'
+      || isStickyKaart,
+    );
+    if ((el.animatie && el.animatie.soort !== 'geen') || hasScroll) {
+      const samengesteldeAnim: Partial<AnimatieInstelling> = {
+        soort: el.animatie?.soort ?? 'geen',
+        duurMs: el.animatie?.duurMs ?? 550,
+        vertragingMs: el.animatie?.vertragingMs ?? 0,
+        trigger: el.animatie?.trigger ?? el.scrollTrigger?.trigger === 'scroll' ? 'scroll' : el.animatie?.trigger,
+        eenmalig: el.animatie?.eenmalig ?? el.scrollTrigger?.eenmalig,
+        ...(scrollEff && scrollEff.soort !== 'geen'
+          ? { scrollEffect: scrollEff }
+          : isStickyKaart
+            ? { scrollEffect: { soort: 'sticky-kaart' } }
+            : {}),
+      };
+      animItems.push({ selector: `.${kl}`, animatie: samengesteldeAnim });
     }
+
+    const scrollClsDelen: string[] = [];
+    const effectCls = scrollKlasseVoorEffect(scrollEff?.soort);
+    if (effectCls) scrollClsDelen.push(effectCls);
+    if (isStickyKaart && !effectCls.includes('sb-sticky-kaart')) {
+      scrollClsDelen.push('sb-scroll-sticky', 'sb-sticky-kaart');
+    }
+    if (el.animatie?.trigger === 'scroll' && !scrollClsDelen.some((c) => c.includes('sb-scroll-wacht'))) {
+      scrollClsDelen.push('sb-scroll-wacht');
+    }
+    const elCls = scrollClsDelen.length ? `${kl} ${scrollClsDelen.join(' ')}` : kl;
+    const stickyTopPx = typeof el.stickyKaarten === 'object' && el.stickyKaarten?.topOffsetPx !== undefined
+      ? Math.max(0, Math.round(el.stickyKaarten.topOffsetPx))
+      : 18 + indexInSectie * 14;
+    const stickyStyleAttr = isStickyKaart ? `--sb-sticky-top:${stickyTopPx}px;--sb-sticky-z:${4 + indexInSectie};` : '';
+    const elAttr = hasScroll
+      ? ` data-sb-scroll="${escHtml(scrollEff?.soort || (isStickyKaart ? 'sticky-kaart' : 'reveal-zichtbaar'))}"`
+      : '';
 
     switch (el.soort) {
       case 'kop': {
-        const tag = `h${Math.min(6, Math.max(1, el.niveau ?? 2))}`;
-        return `<${tag} class="${kl}">${escHtml(el.tekst || '')}</${tag}>`;
+        const tag = el.semantischeTag && TOEGESTANE_SEMANTISCHE_TAGS.has(el.semantischeTag)
+          ? el.semantischeTag
+          : `h${Math.min(6, Math.max(1, el.niveau ?? 2))}`;
+        const inhoud = el.rijkTekstHtml && el.rijkTekstHtml.trim()
+          ? sanitiseerRijkTekstHtml(el.rijkTekstHtml)
+          : escHtml(el.tekst || '');
+        return `<${tag} class="sb-tekst-veilig ${elCls}"${elAttr}${stickyStyleAttr ? ` style="${stickyStyleAttr}"` : ''}>${inhoud}</${tag}>`;
       }
-      case 'tekst':
-        return `<p class="${kl}">${escHtml(el.tekst || '')}</p>`;
+      case 'tekst': {
+        const tag = el.semantischeTag && TOEGESTANE_SEMANTISCHE_TAGS.has(el.semantischeTag)
+          ? el.semantischeTag
+          : 'p';
+        const inhoud = el.rijkTekstHtml && el.rijkTekstHtml.trim()
+          ? sanitiseerRijkTekstHtml(el.rijkTekstHtml)
+          : escHtml(el.tekst || '');
+        return `<${tag} class="sb-tekst-veilig ${elCls}"${elAttr}${stickyStyleAttr ? ` style="${stickyStyleAttr}"` : ''}>${inhoud}</${tag}>`;
+      }
       case 'knop': {
+        const isDisabled = Boolean(el.disabled || el.stijl.disabled);
+        const indeling = el.stijl.knopStaten?.standaard?.indeling;
+        const icoonBron = el.knopIcoon || (indeling === 'icoon' || indeling === 'tekst_en_icoon' ? (el.naam || 'ArrowRight') : undefined);
+        const heeftIcoon = Boolean(icoonBron && icoonBron !== 'geen' && icoonBron !== 'none');
+        const icoonSvg = heeftIcoon ? renderIcoonSvg(icoonBron, 16) : '';
+        const label = escHtml(el.tekst || (taal === 'uk' ? 'Дія' : 'Actie'));
+        const inhoud = icoonSvg
+          ? (indeling === 'icoon' ? icoonSvg : `<span>${label}</span>${icoonSvg}`)
+          : label;
+        const ariaLabel = indeling === 'icoon' ? ` aria-label="${label}"` : '';
+        if (isDisabled) {
+          return `<button type="button" class="sb-knop ${elCls}"${elAttr}${ariaLabel} disabled aria-disabled="true">${inhoud}</button>`;
+        }
         const href = el.actie?.soort === 'pagina' && el.actie.doel
           ? `${basisPad}${el.actie.doel === '/' ? '' : el.actie.doel}`
           : veiligeHref(el.actie?.doel || '#');
         const ext = el.actie?.nieuwTabblad ? ' target="_blank" rel="noopener noreferrer"' : '';
-        return `<a class="sb-knop ${kl}" href="${escHtml(href)}"${ext}>${escHtml(el.tekst || (taal === 'uk' ? 'Дія' : 'Actie'))}</a>`;
+        return `<a class="sb-knop ${elCls}"${elAttr}${ariaLabel} href="${escHtml(href)}"${ext}>${inhoud}</a>`;
       }
       case 'afbeelding': {
         const src = veiligeAfbeeldingSrc(el.src);
@@ -333,35 +600,61 @@ function verzamelCssEnRender(
           }
           clipStijl = `;clip-path:url(#${clipId})`;
         }
-        const fx = el.stijl.maskerFocus?.x ?? 50;
-        const fy = el.stijl.maskerFocus?.y ?? 50;
+        const fp = normaliseerFocalPoint(el.focalPoint ?? el.stijl.maskerFocus);
+        const fotoTf = bouwTransformStijlVoorFoto(el.fotoBewerkingen, fp);
         const fit = el.stijl.afbeeldingModus ?? 'cover';
+        const verhoudingMap: Record<string, string> = {
+          '16:9': '16/9',
+          '4:3': '4/3',
+          '1:1': '1/1',
+          '3:4': '3/4',
+          '9:16': '9/16',
+        };
+        const cropAspect = el.fotoBewerkingen?.verhouding && verhoudingMap[el.fotoBewerkingen.verhouding]
+          ? `;aspect-ratio:${verhoudingMap[el.fotoBewerkingen.verhouding]}`
+          : '';
+        const extraTransform = fotoTf.transform !== 'none' ? `;transform:${fotoTf.transform}` : '';
+        const extraFilter = fotoTf.filter !== 'none' ? `;filter:${fotoTf.filter}` : '';
         if (!src) {
-          return `<div class="${kl}" role="img" aria-label="${escHtml(el.alt || 'Afbeelding')}" style="display:flex;align-items:center;justify-content:center;opacity:.65${clipStijl}">${escHtml(el.alt || (taal === 'uk' ? 'Зображення' : 'Afbeelding'))}</div>`;
+          return `<div class="${elCls}"${elAttr} role="img" aria-label="${escHtml(el.alt || 'Afbeelding')}" style="display:flex;align-items:center;justify-content:center;opacity:.65${clipStijl}">${escHtml(el.alt || (taal === 'uk' ? 'Зображення' : 'Afbeelding'))}</div>`;
         }
-        const attr = imgIdx === 0 ? 'fetchpriority="high" decoding="sync"' : 'loading="lazy" decoding="async"';
+        const isLcp = el.lcpPrioriteit === true || (el.lcpPrioriteit !== false && imgIdx === 0);
+        const attr = isLcp ? 'fetchpriority="high" decoding="sync" loading="eager"' : 'loading="lazy" decoding="async"';
         imgIdx += 1;
-        return `<img class="${kl}" src="${escHtml(src)}" alt="${escHtml(el.alt || '')}" ${attr} style="max-width:100%;object-fit:${fit};object-position:${fx}% ${fy}%${clipStijl}" />`;
+        return `<img class="${elCls}"${elAttr} src="${escHtml(src)}" alt="${escHtml(el.alt || '')}" ${attr} style="max-width:100%;object-fit:${fit};object-position:${fotoTf.objectPosition}${cropAspect}${extraTransform}${extraFilter}${clipStijl}" />`;
       }
       case 'vorm': {
-        const extra = el.vorm === 'cirkel'
-          ? 'border-radius:50%;aspect-ratio:1/1;display:inline-flex;align-items:center;justify-content:center'
-          : el.vorm === 'lijn'
-            ? 'display:block;width:100%;height:2px;padding:0'
-            : 'display:inline-block';
-        return `<span class="${kl}" style="${extra}">${el.vorm === 'lijn' ? '' : escHtml(el.tekst || '')}</span>`;
+        if (el.vorm === 'lijn') {
+          return `<span class="${elCls}"${elAttr} style="display:block;width:100%;height:2px;padding:0"></span>`;
+        }
+        const sleutel = String(el.tekst || el.naam || '').trim().toLowerCase();
+        const vormDef = VORM_VECTOR_BIBLIOTHEEK.find((v) => v.id === sleutel) || VORM_VECTOR_BIBLIOTHEEK[0];
+        const padenHtml = vormDef
+          ? vormDef.paden.map((p) => {
+              const fill = p.fillMode === 'currentColor' ? 'currentColor' : 'none';
+              const stroke = p.strokeMode === 'currentColor' ? 'currentColor' : 'none';
+              const sw = p.strokeWidth ? ` stroke-width="${p.strokeWidth}"` : '';
+              const op = p.opacity !== undefined && p.opacity < 1 ? ` opacity="${p.opacity}"` : '';
+              return `<path d="${escHtml(p.d)}" fill="${fill}" stroke="${stroke}"${sw} stroke-linecap="round" stroke-linejoin="round"${op} />`;
+            }).join('')
+          : '';
+        const extraTekst = el.tekst && !VORM_VECTOR_BIBLIOTHEEK.some((v) => v.id === sleutel)
+          ? `<span>${escHtml(el.tekst)}</span>`
+          : '';
+        const vormStyle = el.vorm === 'cirkel' ? 'border-radius:50%;aspect-ratio:1/1;justify-content:center' : '';
+        return `<span class="sb-vorm-wrap ${elCls}"${elAttr}${vormStyle ? ` style="${vormStyle}"` : ''}>${vormDef ? `<svg class="sb-vorm-svg" viewBox="${escHtml(vormDef.viewBox)}" width="64" height="40" aria-hidden="true">${padenHtml}</svg>` : ''}${extraTekst}</span>`;
       }
       case 'icoon': {
         const svg = renderIcoonSvg(el.tekst || el.naam);
-        return `<span class="sb-icoon ${kl}" aria-label="${escHtml(el.alt || el.naam || el.tekst || 'Icoon')}">${svg}${el.subtekst ? `<span>${escHtml(el.subtekst)}</span>` : ''}</span>`;
+        return `<span class="sb-icoon ${elCls}"${elAttr} aria-label="${escHtml(el.alt || el.naam || el.tekst || 'Icoon')}">${svg}${el.subtekst ? `<span>${escHtml(el.subtekst)}</span>` : ''}</span>`;
       }
       case 'verdeler':
-        return `<hr class="sb-el-verdeler ${kl}" />`;
+        return `<hr class="sb-el-verdeler ${elCls}"${elAttr} />`;
       case 'kaart': {
         if (el.aanbodSlug) {
           const aanbodItem = opties.aanbodItems?.find((it) => it.slug === el.aanbodSlug && it.actief !== false);
           if (aanbodItem) {
-            return `<div class="${kl}">${renderAanbodKaartHtml(aanbodItem, {
+            return `<div class="${elCls}"${elAttr} data-sb-zoek-item="1"${stickyStyleAttr ? ` style="${stickyStyleAttr}"` : ''}>${renderAanbodKaartHtml(aanbodItem, {
               taal,
               siteSlug,
               actieUrl: opties.actieUrlAanbod ?? '/api/vitrine/aanbod/bestellen',
@@ -369,7 +662,10 @@ function verzamelCssEnRender(
             })}</div>`;
           }
         }
-        return `<article class="sb-kaart ${kl}"><h3>${escHtml(el.tekst || '')}</h3>${el.subtekst ? `<p style="margin:0;opacity:.85">${escHtml(el.subtekst)}</p>` : ''}</article>`;
+        const kaartSub = el.rijkTekstHtml && el.rijkTekstHtml.trim()
+          ? sanitiseerRijkTekstHtml(el.rijkTekstHtml)
+          : (el.subtekst ? escHtml(el.subtekst) : '');
+        return `<article class="sb-kaart ${elCls}"${elAttr} data-sb-zoek-item="1"${stickyStyleAttr ? ` style="${stickyStyleAttr}"` : ''}><h3>${escHtml(el.tekst || '')}</h3>${kaartSub ? `<div style="margin:0;opacity:.85">${kaartSub}</div>` : ''}</article>`;
       }
       case 'menu': {
         const linksHtml = (el.items || []).map((it) => {
@@ -380,7 +676,7 @@ function verzamelCssEnRender(
         const chkId = veiligDomId(cleanId, 'sb-mob-nav');
         const openLbl = taal === 'uk' ? 'Відкрити меню' : 'Menu openen';
         const sluitLbl = taal === 'uk' ? 'Закрити меню' : 'Menu sluiten';
-        return `<div class="sb-menu-wrap ${kl}">` +
+        return `<div class="sb-menu-wrap ${elCls}"${elAttr}>` +
           `<input class="sb-mob-menu-chk" type="checkbox" id="${chkId}" />` +
           `<label class="sb-mob-menu-knop" for="${chkId}" aria-label="${escHtml(openLbl)}">☰</label>` +
           `<nav class="sb-menu" aria-label="${escHtml(el.tekst || 'Navigatie')}">${linksHtml}</nav>` +
@@ -390,11 +686,32 @@ function verzamelCssEnRender(
           `</div>` +
         `</div>`;
       }
-      case 'galerij':
-        return `<div class="sb-gal ${kl}">${(el.items || []).map((it) => {
+      case 'galerij': {
+        const galItems = el.items || [];
+        const naamL = (el.naam || '').toLowerCase();
+        const galModus = naamL.includes('карусел') || naamL.includes('carrousel') || el.stijl.indeling === 'rij'
+          ? 'carrousel'
+          : naamL.includes('мозаїк') || naamL.includes('mozaiek') || el.stijl.indeling === 'kolom'
+            ? 'mozaiek'
+            : 'rooster';
+        const renderGalKaart = (it: NonNullable<SiteElement['items']>[number], extraCls = '') => {
           const s = veiligeAfbeeldingSrc(it.src);
-          return `<article class="sb-gal-item">${s ? `<img src="${escHtml(s)}" alt="${escHtml(it.titel)}" loading="lazy" style="width:100%;height:160px;object-fit:cover;border-radius:8px;margin-bottom:8px" />` : ''}<strong>${escHtml(it.titel)}</strong>${it.tekst ? `<p style="margin:6px 0 0;opacity:.8">${escHtml(it.tekst)}</p>` : ''}</article>`;
-        }).join('')}</div>`;
+          return `<article class="sb-gal-item${extraCls}" data-sb-zoek-item="1">${s ? `<img src="${escHtml(s)}" alt="${escHtml(it.titel)}" data-sb-galerij-zoom="1" loading="lazy" style="width:100%;height:${galModus === 'mozaiek' ? 'auto' : '160px'};object-fit:cover;border-radius:8px;margin-bottom:8px" />` : ''}<strong>${escHtml(it.titel)}</strong>${it.tekst ? `<p style="margin:6px 0 0;opacity:.8">${escHtml(it.tekst)}</p>` : ''}</article>`;
+        };
+        if (galModus === 'carrousel' && galItems.length > 0) {
+          const prevLbl = taal === 'uk' ? 'Попередній слайд' : 'Vorige dia';
+          const nextLbl = taal === 'uk' ? 'Наступний слайд' : 'Volgende dia';
+          return `<div class="sb-gal sb-gal-carrousel ${elCls}"${elAttr} data-sb-slide-idx="0" role="region" aria-roledescription="carousel" aria-label="${escHtml(el.naam || 'Galerij')}">` +
+            `<div class="sb-gal-venster"><div class="sb-gal-spoor">${galItems.map((it, idx) => renderGalKaart(it, ` sb-gal-dia${idx === 0 ? ' is-actief' : ''}`)).join('')}</div></div>` +
+            `<div class="sb-gal-bediening"><button type="button" class="sb-gal-prev" aria-label="${escHtml(prevLbl)}">&#8249;</button><span>${galItems.length} ${escHtml(taal === 'uk' ? 'слайдів' : 'dia’s')}</span><button type="button" class="sb-gal-next" aria-label="${escHtml(nextLbl)}">&#8250;</button></div>` +
+          `</div>`;
+        }
+        if (galModus === 'mozaiek') {
+          const cols = Math.max(1, Math.min(4, el.stijl.kolommen ?? 2));
+          return `<div class="sb-gal sb-gal-mozaiek ${elCls}"${elAttr} style="display:block;column-count:${cols};column-gap:16px">${galItems.map((it) => renderGalKaart(it)).join('')}</div>`;
+        }
+        return `<div class="sb-gal sb-gal-raster ${elCls}"${elAttr}>${galItems.map((it) => renderGalKaart(it)).join('')}</div>`;
+      }
       case 'diashow': {
         const slides = (el.items && el.items.length ? el.items : [{ id: 's1', titel: el.tekst || (taal === 'uk' ? 'Слайд 1' : 'Dia 1'), tekst: el.subtekst || '' }]).slice(0, 6);
         const group = `sb-dia-${cleanId}`;
@@ -432,18 +749,22 @@ function verzamelCssEnRender(
       }
       case 'lottie': {
         const lSrc = veiligeMediaUrl(el.src);
-        return `<div class="sb-lottie ${kl}" role="img" aria-label="${escHtml(el.alt || el.tekst || 'Lottie')}" data-lottie-src="${escHtml(lSrc)}"><strong>${escHtml(el.tekst || 'Lottie')}</strong>${el.subtekst ? `<small>${escHtml(el.subtekst)}</small>` : ''}</div>`;
+        const ruwLottie = el.lottieJson || (el.src && el.src.trim().startsWith('{') ? el.src : '');
+        const frame = parseerLottieNaarSvgFrame(ruwLottie, undefined, { primair: thema.primair, secundair: thema.secundair });
+        const payload = ruwLottie && !frame.gebruiktStandaard ? ruwLottie.slice(0, 32_768) : STANDAARD_LOTTIE_JSON;
+        const toggleLabel = taal === 'uk' ? 'Пауза / Пуск' : 'Pauze / Start';
+        return `<div class="sb-lottie ${elCls}"${elAttr} role="img" aria-label="${escHtml(el.alt || el.tekst || 'Lottie')}" data-sb-lottie="${escHtml(payload)}" data-lottie-src="${escHtml(lSrc)}">${frame.svgHtml}<div class="sb-lottie-balk"><button type="button" class="sb-lottie-toggle" data-sb-lottie-toggle aria-pressed="true">${escHtml(toggleLabel)}</button>${el.tekst ? `<strong>${escHtml(el.tekst)}</strong>` : ''}${el.subtekst ? `<small>${escHtml(el.subtekst)}</small>` : ''}</div></div>`;
       }
       case 'kaart-osm': {
         const coords = escHtml(el.tekst || '50.8503, 4.3517');
         const osmHref = veiligeHref(el.actie?.doel || 'https://www.openstreetmap.org/');
-        return `<div class="sb-kaart-osm ${kl}">${renderIcoonSvg('locatie')}<strong>${escHtml(el.naam || (taal === 'uk' ? 'Карта (OpenStreetMap)' : 'Kaart (OpenStreetMap)'))}</strong><small>${coords}</small><a class="sb-knop" href="${escHtml(osmHref)}" target="_blank" rel="noopener noreferrer">${escHtml(taal === 'uk' ? 'Відкрити карту' : 'Kaart openen')}</a></div>`;
+        return `<div class="sb-kaart-osm ${elCls}"${elAttr}>${renderIcoonSvg('locatie')}<strong>${escHtml(el.naam || (taal === 'uk' ? 'Карта (OpenStreetMap)' : 'Kaart (OpenStreetMap)'))}</strong><small>${coords}</small><a class="sb-knop" href="${escHtml(osmHref)}" target="_blank" rel="noopener noreferrer">${escHtml(taal === 'uk' ? 'Відкрити карту' : 'Kaart openen')}</a></div>`;
       }
       case 'zoekbalk': {
         const ph = el.tekst || (taal === 'uk' ? 'Пошук по сайту…' : 'Zoeken op de site…');
         const btn = el.subtekst || (taal === 'uk' ? 'Знайти' : 'Zoeken');
         const zoekActie = `${basisPad}/api/vitrine/zoek`;
-        return `<search class="sb-zoekbalk-wrap ${kl}"><form class="sb-zoekbalk" method="get" action="${escHtml(zoekActie)}" role="search"><input type="search" name="q" placeholder="${escHtml(ph)}" aria-label="${escHtml(ph)}" /><input type="hidden" name="siteSlug" value="${escHtml(siteSlug)}" /><button type="submit">${escHtml(btn)}</button></form></search>`;
+        return `<search class="sb-zoekbalk-wrap ${elCls}"${elAttr}><form class="sb-zoekbalk" data-sb-zoek-form="1" method="get" action="${escHtml(zoekActie)}" role="search"><input class="sb-zoek-invoer" data-sb-zoek-invoer="1" type="search" name="q" placeholder="${escHtml(ph)}" aria-label="${escHtml(ph)}" /><input type="hidden" name="siteSlug" value="${escHtml(siteSlug)}" /><button type="submit">${escHtml(btn)}</button></form></search>`;
       }
       case 'sociaal': {
         const links = (el.items && el.items.length ? el.items : [{ id: 'soc1', titel: 'Website', tekst: '/' }])
@@ -517,7 +838,7 @@ function verzamelCssEnRender(
           : ind === 'kolom'
             ? `display:flex;flex-direction:column;gap:${el.stijl.gapPx ?? 14}px`
             : `display:flex;flex-wrap:wrap;gap:${el.stijl.gapPx ?? 14}px`;
-        return `<div class="${kl}" style="${cntStijl}">${(el.kinderen || []).map(renderEl).join('')}</div>`;
+        return `<div class="${elCls}"${elAttr} style="${cntStijl}">${(el.kinderen || []).map((k, kIdx) => renderEl(k, ind === 'vrij', kIdx, false)).join('')}</div>`;
       }
       case 'widget-zandbak': {
         const srcdoc = escHtml(bouwZandbakHtml({ id: el.id, html: el.zandbak?.html || '', css: el.zandbak?.css || '', js: el.zandbak?.js || '' }));
@@ -530,17 +851,40 @@ function verzamelCssEnRender(
   const renderSectie = (s: SiteSectie): string => {
     const cleanSecId = s.id.replace(/[^a-zA-Z0-9_-]/g, '') || 'sec';
     const kl = `sb-sec-${cleanSecId}`;
-    if (s.animatie && s.animatie.soort !== 'geen') {
-      animItems.push({ selector: `.${kl}`, animatie: s.animatie });
+    const secStickyKaarten = Boolean(typeof s.stickyKaarten === 'boolean' ? s.stickyKaarten : s.stickyKaarten?.ingeschakeld)
+      || s.categorie === 'sticky-kaarten';
+    const secScrollEff = s.animatie?.scrollEffect;
+    const secHasScroll = Boolean((secScrollEff && secScrollEff.soort !== 'geen') || s.animatie?.trigger === 'scroll' || secStickyKaarten);
+    if ((s.animatie && s.animatie.soort !== 'geen') || secHasScroll) {
+      animItems.push({
+        selector: `.${kl}`,
+        animatie: {
+          soort: s.animatie?.soort ?? 'geen',
+          duurMs: s.animatie?.duurMs ?? 550,
+          vertragingMs: s.animatie?.vertragingMs ?? 0,
+          trigger: s.animatie?.trigger,
+          eenmalig: s.animatie?.eenmalig,
+          ...(secScrollEff && secScrollEff.soort !== 'geen'
+            ? { scrollEffect: secScrollEff }
+            : secStickyKaarten
+              ? { scrollEffect: { soort: 'sticky-kaart' } }
+              : {}),
+        },
+      });
     }
-    const innerDisplay = s.indeling === 'raster'
-      ? `display:grid;grid-template-columns:repeat(${Math.max(1, s.kolommen ?? 3)},minmax(0,1fr));gap:${s.gapPx}px`
-      : s.indeling === 'rij'
-        ? `display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:${s.gapPx}px`
-        : s.indeling === 'vrij'
-          ? `position:relative;min-height:${s.minHoogtePx}px`
+    const isVrij = s.indeling === 'vrij' || s.roosterContainer?.vrijeModus === true || s.roosterContainer?.roosterMode === 'vrij';
+    const innerDisplay = isVrij
+      ? `position:relative;min-height:${s.minHoogtePx}px`
+      : s.indeling === 'raster'
+        ? `display:grid;grid-template-columns:repeat(${Math.max(1, s.kolommen ?? 3)},minmax(0,1fr));gap:${s.gapPx}px`
+        : s.indeling === 'rij'
+          ? `display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:${s.gapPx}px`
           : `display:flex;flex-direction:column;align-items:flex-start;gap:${s.gapPx}px`;
-    const dynCls = s.indeling === 'raster' ? 'sb-raster-dyn' : s.indeling === 'rij' ? 'sb-rij-dyn' : '';
+    const dynCls = !isVrij && s.indeling === 'raster'
+      ? 'sb-raster-dyn'
+      : !isVrij && s.indeling === 'rij'
+        ? 'sb-rij-dyn'
+        : '';
     const borderBottom = s.verdelerOnder === true ? `border-bottom:1px solid ${schoonCssToken(thema.rand, '#e2e8f0')};` : '';
     const secBg = schoonCssToken(s.verloop || s.achtergrond, 'transparent');
     const secFg = schoonCssToken(s.tekstKleur || thema.tekst, '#0f172a');
@@ -574,8 +918,11 @@ function verzamelCssEnRender(
         `<video class="sb-bgvid" autoplay muted loop playsinline${poster ? ` poster="${escHtml(poster)}"` : ''} src="${escHtml(bgVidSrc)}"></video>`;
     }
 
-    const innerContent = s.kinderen.map(renderEl).join('');
-    return `${bovenSvg}<${tag} class="${kl}${secExtraClass}">${bgVidHtml}<div class="sb-wrap ${kl}-inner ${dynCls} sb-bgvid-inhoud">${innerContent}</div></${tag}>${onderSvg}`;
+    const secScrollCls = scrollKlasseVoorEffect(secScrollEff?.soort);
+    if (secScrollCls) secExtraClass += ` ${secScrollCls}`;
+    const wrapStickyCls = secStickyKaarten ? ' sb-sticky-kaarten' : '';
+    const innerContent = s.kinderen.map((el, idx) => renderEl(el, isVrij, idx, secStickyKaarten)).join('');
+    return `${bovenSvg}<${tag} class="${kl}${secExtraClass}">${bgVidHtml}<div class="sb-wrap ${kl}-inner ${dynCls}${wrapStickyCls} sb-bgvid-inhoud">${innerContent}</div></${tag}>${onderSvg}`;
   };
 
   let bodyHtml = pagina.secties.map(renderSectie).join('\n');
@@ -600,16 +947,16 @@ function verzamelCssEnRender(
     }
   }
 
-  // 3 брейкпоінти (1280 / 768 / 390) + мобільне role="dialog" меню
+  // 3 брейкпоінти (1280 / 768 / 390) + низька специфічність фолбек-сітки (:where) + мобільне role="dialog" меню
   cssRegels.push(`@media(max-width:1280px){.sb-wrap{max-width:100%}}`);
   cssRegels.push(
-    `@media(max-width:768px){.sb-wrap.sb-raster-dyn{grid-template-columns:repeat(2,minmax(0,1fr))}` +
+    `@media(max-width:768px){:where(.sb-wrap.sb-raster-dyn){grid-template-columns:repeat(2,minmax(0,1fr))}` +
     `.sb-menu{display:none}.sb-mob-menu-knop{display:inline-flex}` +
     `.sb-mob-menu-chk:checked~.sb-mob-menu-dialoog{display:grid;position:fixed;inset:0;z-index:90;background:var(--sb-bg);color:var(--sb-fg);padding:24px;align-content:start;gap:18px}` +
     `.sb-mob-menu-sluit{justify-self:end;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--sb-line);border-radius:999px;font-size:22px;cursor:pointer}` +
     `.sb-mob-menu-links{display:grid;gap:12px;font-size:18px;font-weight:600}.sb-mob-menu-links a{color:inherit;text-decoration:none;padding:10px 0;border-bottom:1px solid var(--sb-line)}}`,
   );
-  cssRegels.push(`@media(max-width:390px){.sb-wrap.sb-raster-dyn{grid-template-columns:1fr}.sb-wrap.sb-rij-dyn{flex-direction:column;align-items:flex-start}}`);
+  cssRegels.push(`@media(max-width:390px){:where(.sb-wrap.sb-raster-dyn){grid-template-columns:1fr}:where(.sb-wrap.sb-rij-dyn){flex-direction:column;align-items:flex-start}}`);
   cssRegels.push(`@media(prefers-reduced-motion:reduce){.sb-bgvid{display:none}}`);
 
   const defsSvgHtml = gebruikteMaskers.size > 0
@@ -714,10 +1061,9 @@ export function compileerSiteNaarStatisch(
       const headSlot = schoneCode.slots.head ? `\n${schoneCode.slots.head}` : '';
       const bodyStartSlot = schoneCode.slots.bodyStart ? `${schoneCode.slots.bodyStart}\n` : '';
       const bodyEndSlot = schoneCode.slots.bodyEnd ? `\n${schoneCode.slots.bodyEnd}` : '';
-      const beaconHref = basisPad ? `${basisPad}/assets/site.js` : `${relPrefix}assets/site.js`;
-      const beaconTag = opties.analyticsBeacon === true
-        ? `\n<script defer src="${escHtml(beaconHref)}" data-site-slug="${escHtml(taalDoc.site.slug)}" data-beacon-url="${escHtml(`${basisPad}/api/vitrine/statistieken/gebeurtenis`)}"></script>`
-        : '';
+      const siteJsHref = basisPad ? `${basisPad}/assets/site.js` : '/assets/site.js';
+      const analyticsAttr = opties.analyticsBeacon === true ? ' data-sb-analytics="1"' : '';
+      const siteJsTag = `\n<script src="${escHtml(siteJsHref)}" defer></script>`;
 
       const html = `<!DOCTYPE html>
 <html lang="${escHtml(actTaal)}">
@@ -729,10 +1075,10 @@ ${seoMeta}
 <!-- sb:seo:end -->
 <link rel="stylesheet" href="${escHtml(cssHref)}" />${headSlot}
 </head>
-<body>
+<body data-sb-site-slug="${escHtml(taalDoc.site.slug)}" data-sb-basis-pad="${escHtml(basisPad)}"${analyticsAttr}>
 ${bodyStartSlot}${defsSvgHtml}<main>
 ${taalBalkHtml}${bodyHtml}
-</main>${bodyEndSlot}${beaconTag}
+</main>${bodyEndSlot}${siteJsTag}
 </body>
 </html>`;
       bestanden[padNaam] = html;
@@ -778,28 +1124,7 @@ ${taalBalkHtml}${bodyHtml}
   }
 
   bestanden['assets/site.css'] = [...cssDelen].join('\n');
-  if (opties.analyticsBeacon === true) {
-    bestanden['assets/site.js'] = [
-      '(function(){',
-      'try{',
-      'var s=document.currentScript;',
-      'var n=typeof navigator!=="undefined"?navigator:null;',
-      'if(!n)return;',
-      'var dnt=n.doNotTrack||window.doNotTrack;',
-      'if(dnt==="1"||dnt==="yes")return;',
-      'var u=(s&&s.getAttribute("data-beacon-url"))||"/api/vitrine/statistieken/gebeurtenis";',
-      'var slug=(s&&s.getAttribute("data-site-slug"))||"";',
-      'var body=JSON.stringify({siteSlug:slug,pad:location.pathname||"/",referrer:document.referrer||""});',
-      'if(typeof n.sendBeacon==="function"&&typeof Blob==="function"){',
-      'n.sendBeacon(u,new Blob([body],{type:"application/json"}));return;',
-      '}',
-      'if(typeof fetch==="function"){',
-      'fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:body,credentials:"omit",keepalive:true}).catch(function(){});',
-      '}',
-      '}catch(e){}',
-      '})();',
-    ].join('') + '\n';
-  }
+  bestanden['assets/site.js'] = `${genereerStatischeVitrineScript()}\n`;
   bestanden['robots.txt'] = bouwRobotsTxt({
     basisUrl: basisUrl || undefined,
     basisPad: basisPad || undefined,

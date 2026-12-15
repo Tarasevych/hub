@@ -7,7 +7,7 @@ import { adresVan as adresVanAfzender } from '../shared/mail-afzenders'; // SEC-
 import { meldingRegelsRoutes } from './meldingen-regels'
 import { meldingGelezenRoutes } from './meldingen-gelezen'
 import { meldingStatusRoutes } from './meldingen-status'
-import { meldingEcosysteemRoutes, verwerkAgentMelding } from './meldingen-ecosysteem'
+import { meldingEcosysteemRoutes, magSiteNotificatieAanmaken, verwerkAgentMelding } from './meldingen-ecosysteem'
 import { registreerMeldingHook } from './connectors-gateway'
 registreerMeldingHook(verwerkAgentMelding);
 import { juridischeRoutes } from './juridisch'
@@ -33,10 +33,11 @@ import { meldingenLade, meldingenVanLade, ruimteVoorNieuweMelding, sfeerVoorNieu
 import { meldingenInLade } from '../shared/meldingen-ruimte'
 import { auditControle, auditToevoegen, auditVoorWeergave, auditVerwijderen, ipHash as auditIpHash, zetAuditContextBron } from '../server/platform/audit';
 import { createHash, createHmac, createPublicKey, randomBytes, verify } from 'node:crypto';
+import path from 'node:path';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import {EIGEN_SESSIE_COOKIE,createEigenDomeinAanmeldenRoutes} from './eigen-domein-aanmelden'; /* DOMEIN-001 Віха 3 */
 import {EIGEN_KOPPEN} from './eigen-domein-brug'; /* DOMEIN-001 Віха 3, частина 3.5 */
-import {API_COOKIE_PATH, COOKIE_DOMAIN as OWNER_COOKIE_DOMAIN, COOKIE_SCOPE as OWNER_COOKIE_SCOPE, ECOSYSTEM_COOKIE, REDIRECT_COOKIE} from './deployment-identiteit';
+import {API_COOKIE_PATH, COOKIE_DOMAIN as OWNER_COOKIE_DOMAIN, COOKIE_SCOPE as OWNER_COOKIE_SCOPE, ECOSYSTEM_COOKIE, REDIRECT_COOKIE, bepaalPubliekDomein, bouwServiceHosts} from './deployment-identiteit';
 import {googleClientSecret,resolveGoogleContour} from './google-contour';
 import {MAIL_JOB_TYPES,MAIL_PROVIDER_SCOPES,decryptMailToken,encryptMailToken,mailGoogleAuthorizationUrl,mailGoogleStateParts,mailGoogleStateValue,mailJobIdempotencyKey,mailPlatformPolicySelfTest,mailProviderReadiness,type MailJobRecord,type MailProviderReadiness,type MailTokenEnvelope} from './mail-platform';
 import {isMailMeldingNiveau,mailMeldingSleutelGeldig} from '../shared/mail-melding-niveau';
@@ -84,7 +85,7 @@ import { createSiteBouwerMediaRoutes, createVitrineMediaProxyRoutes } from './si
 import { createSiteBouwerHostRoutes } from './sitebouwer-host-routes'; /* SITEBOUWER-006: живий візуальний редактор нашого сайту */
 import { createSiteBouwerHulpRoutes, verwerkSiteBouwerCrmEnMeldingBrug } from './sitebouwer-hulp-brug'; /* HULPFORM-001: міні-довідка + CRM/сповіщення */
 import { createSiteBouwerAanbodRoutes } from './sitebouwer-aanbod'; /* AANBOD-001: картки товарів та послуг вітрини */
-import { createSiteBouwerAutomatiseringRoutes, pgSiteBouwerAutomatiseringOpslag, voerAutomatiseringUit } from './sitebouwer-automatiseringen-routes'; /* SITEBOUWER-008: DAG-автоматизації та вебхуки */
+import { createSiteBouwerAutomatiseringRoutes, maakProductieAutomatiseringBruggen, pgSiteBouwerAutomatiseringOpslag, voerAutomatiseringUit } from './sitebouwer-automatiseringen-routes'; /* SITEBOUWER-008: DAG-автоматизації та вебхуки */
 import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
 import { createAfspraakOwnerRoutes, createAfspraakVitrineRoutes } from './afspraak-boeking'; /* AFSPRAAK-001: запис на зустріч */
 import { AFSPRAAK_BOEKING_VLAG } from '../shared/afspraak-boeking-model';
@@ -501,7 +502,7 @@ async function workspaceAccess(user: User, workspaceId: string, ruimte: AiRuimte
   const member = await activeMembership(user.id, workspaceId);
   return member ? { workspace, permission: member.permission, workspaceRole: member.workspaceRole, scopeBlockIds: member.scopeBlockIds || [] } : null;
 }
-async function notify(recipientUserId: string, recipientEmail: string, kind: string, title: string, message: string, link?: string) { /* melding voor (mogelijk) een ander account: bewuste systeemstap (RLS); link alleen na meldLink() */ await alsSysteem(() => db.add('site_notifications', [{ recipientUserId, recipientEmail, kind, title, message, ...(meldingLink(link, kind) ? { link: meldingLink(link, kind) } : {}), read: false, createdAt: Date.now(), ruimte: ruimteVoorNieuweMelding(recipientUserId, kind), sfeer: sfeerVoorNieuweMelding(recipientUserId, kind) }])); }/* Technische meldingen (shared/melding-soorten.ts) alleen voor wie een technisch profiel met de vereiste mogelijkheid heeft; de eigenaar alles. Fout bij het lezen van het profiel → geen technische meldingen (veilige richting). */export async function meldingOntvanger(user:User):Promise<MeldingOntvanger>{const eigenaar=techIsEigenaar(user);try{const p=await techProfielVan(user),actief=!!p&&!p.ingetrokkenOp;return{eigenaar,techProfiel:actief||eigenaar,mogelijkheden:actief&&p?techMogelijkhedenVan(p.rollen):[]}}catch{return{eigenaar,techProfiel:eigenaar,mogelijkheden:[]}}}export async function siteNotificationOverview(user:User,herkomst:{tabContext?:unknown}={}){/* sleutels in de kluis die bijna aflopen of verlopen zijn: één melding per sleutel en staat */try{await vaultTermijnMeldingen(user,(kind,title,message,link)=>notify(user.id,user.email,kind,title,message,link))}catch{/* meldingen mogen het overzicht niet breken */}const byId=await db.list<Record<string,unknown>>('site_notifications',{filter:{recipientUserId:user.id},limit:100,nieuwsteEerst:true})/* UI-014: vroeger de OUDSTE 100 (invoegvolgorde) — na 100 meldingen kwam niets nieuws meer in het paneel */,byEmail=await emailMeldingen(user,{},100),unique=new Map([...byId.items,...byEmail.items].map(item=>[item.id,item])),lade=await meldingenLade(user.id,{tabContext:herkomst.tabContext,rol:user.role}),values=meldingenVanLade(filterVoorOntvanger([...unique.values()],await meldingOntvanger(user)),lade.lade),notificationItems=values.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).slice(0,100).map(item=>({id:item.id,kind:String(item.kind||'info').slice(0,80),title:String(item.title||'').slice(0,220),message:String(item.message||'').slice(0,1200),createdAt:Number(item.createdAt||0),read:Boolean(item.read),readAt:Number(item.readAt||0)||undefined,ruimte:item.ruimte,sfeer:item.sfeer,...(meldingLink(item.link,String(item.kind||''))?{link:meldingLink(item.link,String(item.kind||''))}:{})}));/* ELDERS-001: AI-verzoek dat in de ANDERE ruimte van dezelfde mens wacht — alleen aantal + knop, geen inhoud; levend, niet opgeslagen */let elders=null;try{elders=await wachtEldersMelding(user.id,lade.ruimte)}catch{/* mag het overzicht niet breken */}const metElders=elders?[elders,...notificationItems].slice(0,100):notificationItems;return{notifications:values.filter(item=>item.read!==true).length+(elders?1:0),notificationItems:metElders,meldingenRuimte:lade.ruimte}}
+async function notify(recipientUserId: string, recipientEmail: string, kind: string, title: string, message: string, link?: string) { /* melding voor (mogelijk) een ander account: bewuste systeemstap (RLS) + 60s dedup (AUDIT-007 R2); link alleen na meldLink() */ const limiet = await magSiteNotificatieAanmaken({ userId: recipientUserId, kind, title, message, vensterMs: 60_000, maxPerVingerafdruk: 1 }).catch(() => ({ toegestaan: true })); if (!limiet.toegestaan) return; await alsSysteem(() => db.add('site_notifications', [{ recipientUserId, recipientEmail, kind, title, message, ...(meldingLink(link, kind) ? { link: meldingLink(link, kind) } : {}), read: false, createdAt: Date.now(), ruimte: ruimteVoorNieuweMelding(recipientUserId, kind), sfeer: sfeerVoorNieuweMelding(recipientUserId, kind) }])); }/* Technische meldingen (shared/melding-soorten.ts) alleen voor wie een technisch profiel met de vereiste mogelijkheid heeft; de eigenaar alles. Fout bij het lezen van het profiel → geen technische meldingen (veilige richting). */export async function meldingOntvanger(user:User):Promise<MeldingOntvanger>{const eigenaar=techIsEigenaar(user);try{const p=await techProfielVan(user),actief=!!p&&!p.ingetrokkenOp;return{eigenaar,techProfiel:actief||eigenaar,mogelijkheden:actief&&p?techMogelijkhedenVan(p.rollen):[]}}catch{return{eigenaar,techProfiel:eigenaar,mogelijkheden:[]}}}export async function siteNotificationOverview(user:User,herkomst:{tabContext?:unknown}={}){/* sleutels in de kluis die bijna aflopen of verlopen zijn: één melding per sleutel en staat */try{await vaultTermijnMeldingen(user,(kind,title,message,link)=>notify(user.id,user.email,kind,title,message,link))}catch{/* meldingen mogen het overzicht niet breken */}const byId=await db.list<Record<string,unknown>>('site_notifications',{filter:{recipientUserId:user.id},limit:100,nieuwsteEerst:true})/* UI-014: vroeger de OUDSTE 100 (invoegvolgorde) — na 100 meldingen kwam niets nieuws meer in het paneel */,byEmail=await emailMeldingen(user,{},100),unique=new Map([...byId.items,...byEmail.items].map(item=>[item.id,item])),lade=await meldingenLade(user.id,{tabContext:herkomst.tabContext,rol:user.role}),values=meldingenVanLade(filterVoorOntvanger([...unique.values()],await meldingOntvanger(user)),lade.lade),notificationItems=values.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).slice(0,100).map(item=>({id:item.id,kind:String(item.kind||'info').slice(0,80),title:String(item.title||'').slice(0,220),message:String(item.message||'').slice(0,1200),createdAt:Number(item.createdAt||0),read:Boolean(item.read),readAt:Number(item.readAt||0)||undefined,ruimte:item.ruimte,sfeer:item.sfeer,...(meldingLink(item.link,String(item.kind||''))?{link:meldingLink(item.link,String(item.kind||''))}:{})}));/* ELDERS-001: AI-verzoek dat in de ANDERE ruimte van dezelfde mens wacht — alleen aantal + knop, geen inhoud; levend, niet opgeslagen */let elders=null;try{elders=await wachtEldersMelding(user.id,lade.ruimte)}catch{/* mag het overzicht niet breken */}const metElders=elders?[elders,...notificationItems].slice(0,100):notificationItems;return{notifications:values.filter(item=>item.read!==true).length+(elders?1:0),notificationItems:metElders,meldingenRuimte:lade.ruimte}}
 /**
  * E-mailgeadresseerde uitnodigingen en meldingen (recipientEmail / workspace_members.email) zijn alleen
  * zichtbaar voor het OORSPRONKELIJKE account met dat e-mailadres: het eerst aangemaakte users-record
@@ -887,10 +888,12 @@ const hostSiteRoutesAll = createSiteBouwerHostRoutes({
 });
 const { 'POST /api/sitebouwer/host/actief': hostSiteActiefRoute, ...hostSiteOwnerRoutes } = hostSiteRoutesAll;
 
+const siteBouwerBruggen = maakProductieAutomatiseringBruggen();
 const siteBouwerAutoRoutesAll = createSiteBouwerAutomatiseringRoutes({
   requireSession: (event, body) => ownerRequireSession(event, body),
   vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
   vlagPubliekAan: () => vlagPubliekActief(SITEBOUWER_VLAG),
+  ...siteBouwerBruggen,
 });
 const { 'POST /api/vitrine/webhook/:siteId/:autId': vitrineWebhookRoute, ...siteBouwerAutoOwnerRoutes } = siteBouwerAutoRoutesAll;
 
@@ -909,21 +912,24 @@ const vuurFormulierAutomatiseringen = async (payload: {
     const lade = { userId: payload.ownerUserId, ruimte: payload.ruimte };
     const actief = await pgSiteBouwerAutomatiseringOpslag.lijstActieveVoorTrigger(lade, payload.siteId, 'formulier_inzending');
     for (let i = 0; i < actief.length; i += 1) {
-      await voerAutomatiseringUit({
-        lade,
-        automatisering: actief[i],
-        gebeurtenis: 'formulier_inzending',
-        payload: {
-          siteId: payload.siteId,
-          formulierId: payload.formulierId,
-          formulierTitel: payload.formulierTitel,
-          inzendingId: payload.inzendingId,
-          contact: payload.contact,
-          waarden: payload.waarden,
-          bronPad: payload.bronPad,
+      await voerAutomatiseringUit(
+        {
+          lade,
+          automatisering: actief[i],
+          gebeurtenis: 'formulier_inzending',
+          payload: {
+            siteId: payload.siteId,
+            formulierId: payload.formulierId,
+            formulierTitel: payload.formulierTitel,
+            inzendingId: payload.inzendingId,
+            contact: payload.contact,
+            waarden: payload.waarden,
+            bronPad: payload.bronPad,
+          },
+          testModus: false,
         },
-        testModus: false,
-      }).catch(() => undefined);
+        siteBouwerBruggen,
+      ).catch(() => undefined);
     }
   } catch {
     // Помилка фонової автоматизації не зриває прийом форми
@@ -933,6 +939,10 @@ const vuurFormulierAutomatiseringen = async (payload: {
 const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte({ /* SEC-002: na een geslaagde aanmelding de eigen apparaatcookie meegeven (backend/apparaat-cookie.ts) */
   ...juridischeRoutes,
   'GET /api/_healthcheck': [async () => json({ message: 'Success' })],
+  'GET /api/config': [async () => {
+    const domein = bepaalPubliekDomein();
+    return json({ publicDomain: domein, serviceHosts: bouwServiceHosts(domein) });
+  }],
   // P2-6 (QA-004): zonder sessie alleen versie + commit-herleidbaarheid (<200 B, geen e-mail of manifest); met goedgekeurde sessie de volledige releaseInfo.
   'GET /api/version': [async (ctx) => {
     const r = releaseInfo();
@@ -1278,7 +1288,9 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
   'POST /api/sitebouwer/host/actief': hostSiteActiefRoute,
   'POST /api/vitrine/webhook/:siteId/:autId': vitrineWebhookRoute,
   ...createSiteBouwerPubliekeBlogRoutes({ vlagPubliekAan: () => vlagPubliekActief(SITEBOUWER_VLAG) }),
-  ...(createVitrineMediaProxyRoutes() as unknown as Record<string, any>),
+  ...(createVitrineMediaProxyRoutes({
+    cacheDir: path.join((process.env.UPLOADS_DIR || '/srv/data/uploads').replace(/\/+$/, ''), 'sitebouwer-media-cache'),
+  }) as unknown as Record<string, any>),
   'POST /api/auth/broker/request/create': VEROUDERDE_ROUTE_WEG,
   'POST /api/auth/broker/request/complete': VEROUDERDE_ROUTE_WEG,
   'POST /api/auth/broker/request/consume': VEROUDERDE_ROUTE_WEG,

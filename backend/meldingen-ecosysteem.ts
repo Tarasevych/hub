@@ -2,6 +2,7 @@
 // Усі операції читання й запису виконуються через `alsGebruiker(lade.userId, ...)` із `WHERE user_id = $1 AND ruimte = $2`.
 // Сигнали від ПК-агента, розширення оглядача, ШІ, пошти, сховища та вебсайту проходять через `interpreteerGebeurtenis`.
 
+import { createHash } from 'node:crypto';
 import { error, json, rateLimit } from '../server/platform';
 import { auditToevoegen } from '../server/platform/audit';
 import { db } from '../server/platform/db';
@@ -49,6 +50,106 @@ class LimietFout extends Error {
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DEDUP_VENSTER_MS = 10 * 60 * 1000;
+const SITE_NOTIF_MAX_BRONS = 12;
+const siteNotifVenster = new Map<string, { vensterStart: number; telling: number }>();
+
+export type SiteNotifLimietResult = {
+  toegestaan: boolean;
+  telling: number;
+  vingerafdruk: string;
+};
+
+export function siteNotificatieVingerafdruk(invoer: {
+  userId: string;
+  kind: string;
+  title: string;
+  message?: string;
+  vensterMs?: number;
+}): string {
+  const vensterMs = Math.max(60_000, invoer.vensterMs ?? DEDUP_VENSTER_MS);
+  const bucket = Math.floor(Date.now() / vensterMs);
+  const hash = createHash('sha256')
+    .update(`${invoer.userId}|${invoer.kind}|${invoer.title}|${invoer.message ?? ''}|${bucket}`)
+    .digest('hex')
+    .slice(0, 32);
+  return `notif:${hash}`;
+}
+
+function schrijfLokaalVensterTelling(sleutel: string, max: number, vensterMs: number): { ok: boolean; telling: number } {
+  const nu = Date.now();
+  if (siteNotifVenster.size > 2000) {
+    for (const [k, v] of siteNotifVenster) {
+      if (nu - v.vensterStart >= vensterMs) siteNotifVenster.delete(k);
+    }
+    if (siteNotifVenster.size > 2000) siteNotifVenster.clear();
+  }
+  const bestaand = siteNotifVenster.get(sleutel);
+  if (!bestaand || nu - bestaand.vensterStart >= vensterMs) {
+    siteNotifVenster.set(sleutel, { vensterStart: nu, telling: 1 });
+    return { ok: true, telling: 1 };
+  }
+  bestaand.telling += 1;
+  return { ok: bestaand.telling <= max, telling: bestaand.telling };
+}
+
+/**
+ * Повторно використовуваний обмежувач і дедуплікатор для `site_notifications` (AUDIT-007 R2):
+ * глушить повтори однакових сповіщень і хвилі >N подій одного виду в межах 10-хвилинного вікна.
+ */
+export async function magSiteNotificatieAanmaken(invoer: {
+  userId: string;
+  kind: string;
+  title: string;
+  message?: string;
+  maxPerVingerafdruk?: number;
+  maxPerBron?: number;
+  vensterMs?: number;
+}): Promise<SiteNotifLimietResult> {
+  const vensterMs = Math.max(60_000, invoer.vensterMs ?? DEDUP_VENSTER_MS);
+  const vensterSec = Math.max(60, Math.round(vensterMs / 1000));
+  const maxFp = Math.max(1, invoer.maxPerVingerafdruk ?? 1);
+  const maxBron = Math.max(1, invoer.maxPerBron ?? SITE_NOTIF_MAX_BRONS);
+  const vingerafdruk = siteNotificatieVingerafdruk({ ...invoer, vensterMs });
+  const fpLokaal = schrijfLokaalVensterTelling(vingerafdruk, maxFp, vensterMs);
+  if (!fpLokaal.ok) {
+    return { toegestaan: false, telling: fpLokaal.telling, vingerafdruk };
+  }
+  const bronSleutel = `site-notif-bron:${invoer.userId}:${invoer.kind}`;
+  const bronLokaal = schrijfLokaalVensterTelling(bronSleutel, maxBron, vensterMs);
+  if (!bronLokaal.ok) {
+    return { toegestaan: false, telling: bronLokaal.telling, vingerafdruk };
+  }
+  try {
+    const [fpLim, bronLim] = await Promise.all([
+      rateLimit(vingerafdruk, maxFp, vensterSec),
+      rateLimit(bronSleutel, maxBron, vensterSec),
+    ]);
+    if (!fpLim.ok || !bronLim.ok) {
+      return { toegestaan: false, telling: Math.max(fpLokaal.telling, bronLokaal.telling), vingerafdruk };
+    }
+  } catch {
+    /* в ізольованих тестах без PG спираємося на вікно пам’яті */
+  }
+  return { toegestaan: true, telling: fpLokaal.telling, vingerafdruk };
+}
+
+function bouwDedupSleutelVoorGebeurtenis(
+  userId: string,
+  ruimte: RuimteType,
+  bron: string,
+  kanaal: string,
+  soort: string,
+  titel: string,
+  bericht: string,
+): string {
+  const venster = Math.floor(Date.now() / DEDUP_VENSTER_MS);
+  const digest = createHash('sha256')
+    .update(`${userId}|${ruimte}|${bron}|${kanaal}|${soort}|${titel}|${bericht}|${venster}`)
+    .digest('hex')
+    .slice(0, 40);
+  return `dedup:${digest}`;
+}
 
 export async function meldingLade(
   userId: string,
@@ -162,65 +263,92 @@ export async function slaGebeurtenisOp(
     autoGearchiveerd && geb.status === 'nieuw' ? 'archief' : geb.status;
   const aantalHerhalingen = Math.max(1, geb.herhalingen);
 
+  const effectieveSleutel =
+    geb.externeSleutel ||
+    bouwDedupSleutelVoorGebeurtenis(
+      lade.userId,
+      lade.ruimte,
+      geb.bron,
+      geb.kanaal,
+      ruweSoort || '',
+      geb.titel,
+      geb.bericht,
+    );
+
   const opgeslagen = await alsGebruiker(lade.userId, async (q) => {
-    if (geb.externeSleutel) {
-      const r = await q(
-        `INSERT INTO app.melding_ecosysteem_gebeurtenissen
-          (user_id, ruimte, externe_sleutel, kanaal, subdomein, bron, prioriteit, status, titel, bericht, uitleg, context_label, herhalingen, bijlagen, acties, meta, auto_gearchiveerd)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb, $15::jsonb, $16::jsonb, $17)
-           ON CONFLICT (user_id, ruimte, externe_sleutel) WHERE externe_sleutel <> ''
-           DO UPDATE SET
-             herhalingen = GREATEST(app.melding_ecosysteem_gebeurtenissen.herhalingen + 1, EXCLUDED.herhalingen),
-             prioriteit = CASE
-               WHEN EXCLUDED.prioriteit = 'kritiek' THEN 'kritiek'
-               ELSE app.melding_ecosysteem_gebeurtenissen.prioriteit
-             END,
-             status = CASE
-               WHEN EXCLUDED.status = 'opgelost' THEN 'opgelost'
-               WHEN app.melding_ecosysteem_gebeurtenissen.status = 'opgelost' THEN EXCLUDED.status
-               ELSE app.melding_ecosysteem_gebeurtenissen.status
-             END,
-             auto_gearchiveerd = app.melding_ecosysteem_gebeurtenissen.auto_gearchiveerd OR EXCLUDED.auto_gearchiveerd,
-             titel = CASE WHEN EXCLUDED.titel <> '' THEN EXCLUDED.titel ELSE app.melding_ecosysteem_gebeurtenissen.titel END,
-             bericht = CASE WHEN EXCLUDED.bericht <> '' THEN EXCLUDED.bericht ELSE app.melding_ecosysteem_gebeurtenissen.bericht END,
-             uitleg = CASE WHEN EXCLUDED.uitleg <> '' THEN EXCLUDED.uitleg ELSE app.melding_ecosysteem_gebeurtenissen.uitleg END,
-             context_label = CASE WHEN EXCLUDED.context_label <> '' THEN EXCLUDED.context_label ELSE app.melding_ecosysteem_gebeurtenissen.context_label END,
-             bijlagen = CASE WHEN jsonb_array_length(EXCLUDED.bijlagen) > 0 THEN EXCLUDED.bijlagen ELSE app.melding_ecosysteem_gebeurtenissen.bijlagen END,
-             acties = CASE WHEN jsonb_array_length(EXCLUDED.acties) > 0 THEN EXCLUDED.acties ELSE app.melding_ecosysteem_gebeurtenissen.acties END,
-             meta = app.melding_ecosysteem_gebeurtenissen.meta || EXCLUDED.meta,
-             bijgewerkt_op = now()
-           RETURNING ${KOLOMMEN}`,
+    if (!geb.externeSleutel) {
+      const coalesced = await q(
+        `UPDATE app.melding_ecosysteem_gebeurtenissen
+            SET herhalingen = COALESCE(herhalingen, 1) + 1,
+                prioriteit = CASE
+                  WHEN $6 = 'kritiek' THEN 'kritiek'
+                  ELSE prioriteit
+                END,
+                uitleg = CASE WHEN $7 <> '' THEN $7 ELSE uitleg END,
+                context_label = CASE WHEN $8 <> '' THEN $8 ELSE context_label END,
+                meta = meta || $9::jsonb,
+                bijgewerkt_op = now()
+          WHERE id = (
+            SELECT id
+              FROM app.melding_ecosysteem_gebeurtenissen
+             WHERE user_id = $1
+               AND ruimte = $2
+               AND bron = $3
+               AND titel = $4
+               AND bericht = $5
+               AND status = 'nieuw'
+               AND bijgewerkt_op >= now() - interval '10 minutes'
+             ORDER BY bijgewerkt_op DESC
+             LIMIT 1
+          )
+         RETURNING ${KOLOMMEN}`,
         [
           lade.userId,
           lade.ruimte,
-          geb.externeSleutel,
-          geb.kanaal,
-          geb.subdomein,
           geb.bron,
-          geb.prioriteit,
-          doelStatus,
           geb.titel,
           geb.bericht,
+          geb.prioriteit,
           geb.uitleg,
           geb.contextLabel,
-          aantalHerhalingen,
-          jsonbTekst(geb.bijlagen),
-          jsonbTekst(geb.acties),
           jsonbTekst(geb.meta),
-          autoGearchiveerd,
         ],
       );
-      return normaliseerGebeurtenis(r.rows[0] as Record<string, unknown>);
+      if (coalesced?.rows?.length) {
+        return normaliseerGebeurtenis(coalesced.rows[0] as Record<string, unknown>);
+      }
     }
 
     const r = await q(
       `INSERT INTO app.melding_ecosysteem_gebeurtenissen
         (user_id, ruimte, externe_sleutel, kanaal, subdomein, bron, prioriteit, status, titel, bericht, uitleg, context_label, herhalingen, bijlagen, acties, meta, auto_gearchiveerd)
-       VALUES ($1, $2, '', $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14::jsonb, $15::jsonb, $16)
-       RETURNING ${KOLOMMEN}`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb, $15::jsonb, $16::jsonb, $17)
+         ON CONFLICT (user_id, ruimte, externe_sleutel) WHERE externe_sleutel <> ''
+         DO UPDATE SET
+           herhalingen = GREATEST(app.melding_ecosysteem_gebeurtenissen.herhalingen + 1, EXCLUDED.herhalingen),
+           prioriteit = CASE
+             WHEN EXCLUDED.prioriteit = 'kritiek' THEN 'kritiek'
+             ELSE app.melding_ecosysteem_gebeurtenissen.prioriteit
+           END,
+           status = CASE
+             WHEN EXCLUDED.status = 'opgelost' THEN 'opgelost'
+             WHEN app.melding_ecosysteem_gebeurtenissen.status = 'opgelost' THEN EXCLUDED.status
+             ELSE app.melding_ecosysteem_gebeurtenissen.status
+           END,
+           auto_gearchiveerd = app.melding_ecosysteem_gebeurtenissen.auto_gearchiveerd OR EXCLUDED.auto_gearchiveerd,
+           titel = CASE WHEN EXCLUDED.titel <> '' THEN EXCLUDED.titel ELSE app.melding_ecosysteem_gebeurtenissen.titel END,
+           bericht = CASE WHEN EXCLUDED.bericht <> '' THEN EXCLUDED.bericht ELSE app.melding_ecosysteem_gebeurtenissen.bericht END,
+           uitleg = CASE WHEN EXCLUDED.uitleg <> '' THEN EXCLUDED.uitleg ELSE app.melding_ecosysteem_gebeurtenissen.uitleg END,
+           context_label = CASE WHEN EXCLUDED.context_label <> '' THEN EXCLUDED.context_label ELSE app.melding_ecosysteem_gebeurtenissen.context_label END,
+           bijlagen = CASE WHEN jsonb_array_length(EXCLUDED.bijlagen) > 0 THEN EXCLUDED.bijlagen ELSE app.melding_ecosysteem_gebeurtenissen.bijlagen END,
+           acties = CASE WHEN jsonb_array_length(EXCLUDED.acties) > 0 THEN EXCLUDED.acties ELSE app.melding_ecosysteem_gebeurtenissen.acties END,
+           meta = app.melding_ecosysteem_gebeurtenissen.meta || EXCLUDED.meta,
+           bijgewerkt_op = now()
+         RETURNING ${KOLOMMEN}`,
       [
         lade.userId,
         lade.ruimte,
+        effectieveSleutel,
         geb.kanaal,
         geb.subdomein,
         geb.bron,

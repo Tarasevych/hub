@@ -241,7 +241,7 @@ export async function main(): Promise<number> {
       paginaSrc.includes('<MeldingGroeperingPaneel'),
   );
 
-  // 3. MeldingenPortaal: єдиний перемикач 1-кол <-> 2-кол, дві кнопки puls-groepering-knop, подвійний лічильник груп/подій, групування на всіх вкладках
+  // 3. MeldingenPortaal: єдиний перемикач 1-кол <-> 2-кол, єдина кнопка puls-groepering-knop (без дубля), подвійний лічильник груп/подій, групування на всіх вкладках
   const gemengdeStroom = [
     maakGeb('p-gh-1', { kanaal: 'github', subdomein: 'github', bron: 'github.push', bijgewerktOp: nu }),
     maakGeb('p-gh-2', { kanaal: 'github', subdomein: 'github', bron: 'github.push', bijgewerktOp: nu - 2000 }),
@@ -296,12 +296,12 @@ export async function main(): Promise<number> {
   const portaalSrc = lees('src/meldingen/ecosysteem/MeldingenPortaal.tsx');
 
   check(
-    '3. MeldingenPortaal об’єднує 1-кол <-> 2-кол перемикач, має 2 кнопки puls-groepering-knop, подвійний лічильник груп/подій та захист zichtActief/isBreed',
+    '3. MeldingenPortaal об’єднує 1-кол <-> 2-кол перемикач, має єдину кнопку puls-groepering-knop, подвійний лічильник груп/подій та захист zichtActief/isBreed',
     portaalCompactHtml.includes('data-puls-vorm="compact"') &&
       portaalCompactHtml.includes('data-qa-id="melding-vorm-venster-puls"') &&
       portaalBreedNlHtml.includes('data-puls-vorm="venster"') &&
       portaalBreedNlHtml.includes('data-qa-id="melding-vorm-compact"') &&
-      knopGroeperingAantal === 2 &&
+      knopGroeperingAantal === 1 &&
       portaalCompactHtml.includes('Непрочитаних груп: 2 (подій: 4)') &&
       portaalBreedNlHtml.includes('Ongelezen groepen: 2 (meldingen: 4)') &&
       (portaalCompactHtml.match(/data-testid="mel-groep-/g) || []).length === 2 &&

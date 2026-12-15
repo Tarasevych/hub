@@ -164,7 +164,7 @@ export default function BouwerAanbodPaneel({
       });
       await laadItems();
       if (res.item) kiesItem(res.item);
-      setMelding(t('Картку вітрини збережено.', 'Aanbodkaart opgeslagen.'));
+      setMelding(t('Картку пропозиції збережено.', 'Aanbodkaart opgeslagen.'));
     } catch (err) {
       setFout(err instanceof Error ? err.message : String(err));
     } finally {
@@ -180,7 +180,7 @@ export default function BouwerAanbodPaneel({
       await siteBouwerKlant.aanbodVerwijderen(tabContext, siteId, itemId);
       if (bewerkId === itemId) resetFormulier();
       await laadItems();
-      setMelding(t('Картку вітрини видалено.', 'Aanbodkaart verwijderd.'));
+      setMelding(t('Картку пропозиції видалено.', 'Aanbodkaart verwijderd.'));
     } catch (err) {
       setFout(err instanceof Error ? err.message : String(err));
     } finally {
@@ -191,7 +191,7 @@ export default function BouwerAanbodPaneel({
   return (
     <div className='sb-aanbod-paneel'>
       <div className='sb-aanbod-paneel-kop'>
-        <h3>{t('Вітрина товарів і послуг', 'Aanbodkaarten voor producten en diensten')}</h3>
+        <h3>{t('Каталог товарів і послуг', 'Aanbodkaarten voor producten en diensten')}</h3>
         <p className='sb-aanbod-uitleg'>
           {t(
             'Прості картки товарів і послуг без окремого магазину: кнопка «Замовити» створює клієнта й угоду в CRM або переводить у бронювання.',
@@ -212,7 +212,7 @@ export default function BouwerAanbodPaneel({
       {melding && <div className='sb-aanbod-ok' role='status'>{melding}</div>}
 
       <div className='sb-aanbod-form-kaart'>
-        <h3>{bewerkId ? t('Редагування картки вітрини', 'Aanbodkaart bewerken') : t('Додати товар або послугу', 'Product of dienst toevoegen')}</h3>
+        <h3>{bewerkId ? t('Редагування картки пропозиції', 'Aanbodkaart bewerken') : t('Додати товар або послугу', 'Product of dienst toevoegen')}</h3>
         <div className='sb-aanbod-grid-2'>
           <label>
             <span>{t('Назва позиції', 'Titel')}</span>
@@ -293,7 +293,7 @@ export default function BouwerAanbodPaneel({
             </label>
           ) : (
             <label>
-              <span>{t('Порядок у вітрині', 'Volgorde')}</span>
+              <span>{t('Порядок у каталозі', 'Volgorde')}</span>
               <input
                 type='number'
                 value={volgorde}
@@ -305,12 +305,12 @@ export default function BouwerAanbodPaneel({
 
         <label className='sb-check'>
           <input type='checkbox' checked={actief} onChange={(e) => setActief(e.target.checked)} />
-          <span>{t('Показувати на вітрині (активна)', 'Actief tonen op etalage')}</span>
+          <span>{t('Показувати на опублікованому сайті (активна)', 'Actief tonen op etalage')}</span>
         </label>
 
         <div className='sb-aanbod-acties'>
           <button type='button' className='primary' disabled={bezig || !titel.trim()} onClick={() => void opslaan()}>
-            {t('Зберегти картку вітрини', 'Aanbodkaart opslaan')}
+            {t('Зберегти картку пропозиції', 'Aanbodkaart opslaan')}
           </button>
           {bewerkId && (
             <button type='button' className='sb-btn-ghost' onClick={resetFormulier}>
@@ -368,12 +368,12 @@ export default function BouwerAanbodPaneel({
 
       {/* Перелік збережених карток */}
       <div className='sb-aanbod-lijst-blok'>
-        <h3>{t('Збережені картки вітрини', 'Opgeslagen aanbodkaarten')} ({items.length})</h3>
+        <h3>{t('Збережені картки каталогу', 'Opgeslagen aanbodkaarten')} ({items.length})</h3>
         {laden ? (
           <p className='sb-aanbod-leeg'>{t('Завантаження…', 'Laden…')}</p>
         ) : items.length === 0 ? (
           <p className='sb-aanbod-leeg'>
-            {t('Ще немає карток вітрини. Додайте першу послугу чи товар вище.', 'Nog geen aanbodkaarten. Voeg er hierboven een toe.')}
+            {t('Ще немає карток у каталозі. Додайте першу послугу чи товар вище.', 'Nog geen aanbodkaarten. Voeg er hierboven een toe.')}
           </p>
         ) : (
           <div className='sb-aanbod-lijst'>
@@ -415,7 +415,7 @@ export default function BouwerAanbodPaneel({
                     <button
                       type='button'
                       className='sb-icon-btn'
-                      aria-label={t('Видалити картку вітрини', 'Aanbodkaart verwijderen')}
+                      aria-label={t('Видалити картку пропозиції', 'Aanbodkaart verwijderen')}
                       onClick={() => void verwijderen(it.id)}
                     >
                       <Trash2 size={13} />

@@ -871,10 +871,10 @@ export default function BouwerAutomatiseringenEnAiPaneel({
             <label className='sb-ai-motor'>
               <span>{uk ? 'Рушій:' : 'Motor:'}</span>
               <select value={aiMotor} onChange={(e) => setAiMotor(e.target.value as typeof aiMotor)}>
-                <option value='auto'>{uk ? 'Авто (Sleutelkluis → Ollama → Офлайн 0 €)' : 'Auto (Kluis → Ollama → Offline 0 €)'}</option>
-                <option value='ollama'>{uk ? 'Локальна Ollama (0 €)' : 'Lokale Ollama (0 €)'}</option>
-                <option value='offline'>{uk ? 'Офлайн-синтезатор (0 €)' : 'Offline-synthese (0 €)'}</option>
-                <option value='byok'>{uk ? 'Власний ключ (Sleutelkluis BYOK)' : 'Eigen sleutel (Sleutelkluis BYOK)'}</option>
+                <option value='auto'>{uk ? 'Авто (Сховище ключів → Локальний рушій → Офлайн 0 €)' : 'Auto (Kluis → Lokale motor → Offline € 0)'}</option>
+                <option value='ollama'>{uk ? 'Локальний рушій (0 €)' : 'Lokale motor (€ 0)'}</option>
+                <option value='offline'>{uk ? 'Офлайн-синтезатор (0 €)' : 'Offline-synthese (€ 0)'}</option>
+                <option value='byok'>{uk ? 'Власний ключ (ШІ)' : 'Eigen sleutel (AI)'}</option>
               </select>
             </label>
           </div>

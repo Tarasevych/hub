@@ -376,10 +376,12 @@ export function berekenAutoStapelVoorApparaat(
     1,
     typeof basisContainer.kolomSporen === 'number'
       ? Math.round(basisContainer.kolomSporen)
-      : (sectie.kolommen ?? (sectie.indeling === 'rij' ? Math.max(2, sectie.kinderen.length) : 3)),
+      : (sectie.kolommen ?? (sectie.indeling === 'kolom' ? 1 : sectie.indeling === 'rij' ? Math.max(2, sectie.kinderen.length) : 3)),
   );
   const doelKolommen = doelApparaat === 'tablet'
-    ? (sectie.indeling === 'kolom' && !sectie.roosterContainer?.kolomSporen ? 1 : Math.min(2, Math.max(2, desktopKolommen)))
+    ? (desktopKolommen <= 1 || (sectie.indeling === 'kolom' && !sectie.roosterContainer?.kolomSporen)
+        ? 1
+        : Math.min(2, desktopKolommen))
     : 1;
 
   const totaal = sectie.kinderen.length;
@@ -436,18 +438,41 @@ export function berekenAutoStapelVoorApparaat(
       continue;
     }
 
-    if (bezetteCellen) {
-      while (bezetteCellen.has(cursorRij * 64 + cursorKol)) {
-        cursorKol += 1;
-        if (cursorKol > doelKolommen) {
-          cursorKol = 1;
-          cursorRij += 1;
+    const oudRooster = el.stijl.rooster;
+    const desktopSpan = typeof oudRooster?.kolomSpan === 'number' ? Math.max(1, Math.round(oudRooster.kolomSpan)) : 1;
+    const isVolleBreedte = desktopSpan >= desktopKolommen && (desktopKolommen === 1 || desktopSpan > 1);
+    const doelSpan = isVolleBreedte
+      ? doelKolommen
+      : Math.max(1, Math.min(doelKolommen, desktopSpan));
+
+    while (true) {
+      if (cursorKol + doelSpan - 1 > doelKolommen) {
+        cursorKol = 1;
+        cursorRij += 1;
+        continue;
+      }
+      if (!bezetteCellen) break;
+      let botst = false;
+      for (let cc = cursorKol; cc < cursorKol + doelSpan; cc += 1) {
+        if (bezetteCellen.has(cursorRij * 64 + cc)) {
+          botst = true;
+          break;
         }
       }
-      bezetteCellen.add(cursorRij * 64 + cursorKol);
+      if (!botst) break;
+      cursorKol += 1;
+      if (cursorKol > doelKolommen) {
+        cursorKol = 1;
+        cursorRij += 1;
+      }
     }
 
-    const oudRooster = el.stijl.rooster;
+    if (bezetteCellen) {
+      for (let cc = cursorKol; cc < cursorKol + doelSpan; cc += 1) {
+        bezetteCellen.add(cursorRij * 64 + cc);
+      }
+    }
+
     const oudPerApp = oudRooster?.perApparaat;
     volgendeKinderen[origIdx] = {
       ...el,
@@ -460,7 +485,7 @@ export function berekenAutoStapelVoorApparaat(
             [doelApparaat]: {
               ...oudPerApp?.[doelApparaat],
               kolomStart: cursorKol,
-              kolomSpan: 1,
+              kolomSpan: doelSpan,
               rijStart: cursorRij,
               rijSpan: 1,
               volgorde: s + 1,
@@ -471,7 +496,7 @@ export function berekenAutoStapelVoorApparaat(
       },
     };
 
-    cursorKol += 1;
+    cursorKol += doelSpan;
     if (cursorKol > doelKolommen) {
       cursorKol = 1;
       cursorRij += 1;

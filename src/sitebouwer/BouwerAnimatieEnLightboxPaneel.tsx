@@ -370,11 +370,55 @@ export default function BouwerAnimatieEnLightboxPaneel({
                         value={lb.trigger}
                         onChange={(e) => werkLbBij(lb.id, { trigger: e.target.value as SiteLightbox['trigger'] })}
                       >
-                        <option value='knop'>{uk ? 'Після натискання кнопки (:target)' : 'Na klik op knop (:target)'}</option>
-                        <option value='tijd'>{uk ? 'Автоматично за таймером CSS' : 'Automatisch via CSS-timer'}</option>
+                        <option value='knop'>{uk ? 'Кнопка (натискання)' : 'Knop (klik)'}</option>
+                        <option value='tijd'>{uk ? 'Затримка часу (секунди)' : 'Tijdvertraging (sec)'}</option>
+                        <option value='uitgang'>{uk ? 'Намір виходу курсора' : 'Exit-intent (cursor)'}</option>
+                        <option value='scroll_pct'>{uk ? 'Відсоток прокручування' : 'Scrollpercentage'}</option>
                       </select>
                     </label>
                   </div>
+                  {(lb.trigger === 'tijd' || lb.trigger === 'scroll_pct') && (
+                    <div className='sb-insp-grid2'>
+                      {lb.trigger === 'tijd' && (
+                        <label>
+                          {uk ? 'Затримка (сек)' : 'Vertraging (sec)'}
+                          <input
+                            type='number'
+                            min={0}
+                            max={120}
+                            value={lb.vertragingSec ?? Math.round((lb.vertragingMs ?? 4000) / 1000)}
+                            onChange={(e) => {
+                              const sec = Math.max(0, Math.min(120, Number(e.target.value) || 0));
+                              werkLbBij(lb.id, { vertragingSec: sec, vertragingMs: sec * 1000 });
+                            }}
+                          />
+                        </label>
+                      )}
+                      {lb.trigger === 'scroll_pct' && (
+                        <label>
+                          {uk ? 'Поріг прокрутки (%)' : 'Scrolldrempel (%)'}
+                          <input
+                            type='number'
+                            min={5}
+                            max={100}
+                            value={lb.scrollPctDrempel ?? lb.scrollPct ?? 50}
+                            onChange={(e) => {
+                              const pct = Math.max(5, Math.min(100, Number(e.target.value) || 50));
+                              werkLbBij(lb.id, { scrollPctDrempel: pct, scrollPct: pct });
+                            }}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  )}
+                  <label className='sb-check'>
+                    <input
+                      type='checkbox'
+                      checked={Boolean(lb.eenmaligPerSessie)}
+                      onChange={(e) => werkLbBij(lb.id, { eenmaligPerSessie: e.target.checked })}
+                    />
+                    <span>{uk ? 'Показувати один раз за сесію' : 'Eenmaal per sessie tonen'}</span>
+                  </label>
                   <label>
                     {uk ? 'Заголовок вікна' : 'Titel van venster'}
                     <input value={lb.titel} onChange={(e) => werkLbBij(lb.id, { titel: e.target.value })} />

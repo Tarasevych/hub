@@ -12,12 +12,15 @@ import {
   migreerDocumentNaarVnext,
   sectieVoorApparaat,
   stijlVoorApparaat,
+  synchroniseerGlobaleSecties,
   valideerSiteDocument,
   type ElementStijl,
   type SiteDocument,
   type SiteElement,
   type SiteSectie,
 } from '../../shared/sitebouwer-model';
+import { compileerSiteNaarStatisch, sanitiseerRijkTekstHtml } from '../../shared/sitebouwer-compiler';
+import { verrijkGebeurtenisVoorPuls } from '../../shared/meldingen-puls/kern';
 import { BRAND_KITS, bouwStartSiteDocument } from '../../shared/sitebouwer-sjablonen';
 import {
   KNOP_PRESET_IDS,
@@ -600,7 +603,204 @@ export async function main(): Promise<number> {
       && geplakt.stijl.straalPx === 20,
   );
 
-  // 5. Мовний закон і чистота shared/sitebouwer-*.ts
+  // 5. Поведінкові перевірки компіляції rijkTekstHtml + semantischeTag, 'vrij', :where(.sb-wrap.sb-raster-dyn),
+  //    synchroniseerGlobaleSecties, MELDGROEP-001 і mail-opstel saveDraft BCC-ізоляція
+  const vuileRijkHtml = '<script>alert(1)</script><img src="x" onerror="evil()"><strong>Жирний</strong> <em>курсив</em> <a href="https://example.org" onclick="bad()">Посилання</a><ul><li>Пункт</li></ul>';
+  const schooneRijk = sanitiseerRijkTekstHtml(vuileRijkHtml);
+
+  const kolom1Sectie: SiteSectie = {
+    id: 'sec-kolom1',
+    naam: 'Одноколонна секція',
+    semantiek: 'section',
+    indeling: 'kolom',
+    kolommen: 1,
+    maxBreedtePx: 960,
+    minHoogtePx: 180,
+    paddingY: 24,
+    paddingX: 20,
+    gapPx: 12,
+    achtergrond: '#ffffff',
+    kinderen: [
+      { id: 'k1-a', soort: 'kop', niveau: 2, tekst: 'Перший', stijl: {} },
+      { id: 'k1-b', soort: 'tekst', tekst: 'Другий', stijl: {} },
+    ],
+  };
+  const kolom1TabletStapel = berekenAutoStapelVoorApparaat(kolom1Sectie, 'tablet');
+
+  const compilatieDoc: SiteDocument = {
+    ...docV2,
+    paginas: [
+      {
+        ...docV2.paginas[0],
+        secties: [
+          {
+            id: 'sec-rijk-vrij',
+            naam: 'Вільний блок',
+            semantiek: 'section',
+            indeling: 'vrij',
+            maxBreedtePx: 1200,
+            minHoogtePx: 320,
+            paddingY: 20,
+            paddingX: 20,
+            gapPx: 16,
+            achtergrond: '#ffffff',
+            kinderen: [
+              {
+                id: 'el-rijk-blockquote',
+                soort: 'tekst',
+                semantischeTag: 'blockquote',
+                tekst: 'Резервний текст',
+                rijkTekstHtml: vuileRijkHtml,
+                stijl: { x: 148, y: 76, w: 320, minHoogte: 90, rotatie: 15 },
+              },
+            ],
+          },
+          kolom1Sectie,
+          {
+            ...kolom1Sectie,
+            id: 'sec-raster-3',
+            naam: 'Сітка 3',
+            indeling: 'raster',
+            kolommen: 3,
+          },
+        ],
+      },
+    ],
+  };
+  const compiled = compileerSiteNaarStatisch(compilatieDoc);
+  const compHtml = compiled.bestanden['index.html'];
+  const compCss = compiled.bestanden['assets/site.css'];
+
+  check(
+    'sanitiseerRijkTekstHtml + rijkTekstHtml + semantischeTag та вільне полотно (position:absolute/rotate) й :where(.sb-wrap.sb-raster-dyn) компілюються чисто',
+    schooneRijk.includes('<strong>Жирний</strong>')
+      && schooneRijk.includes('<em>курсив</em>')
+      && schooneRijk.includes('<a href="https://example.org">Посилання</a>')
+      && schooneRijk.includes('<ul><li>Пункт</li></ul>')
+      && !schooneRijk.includes('<script')
+      && !schooneRijk.includes('onerror')
+      && !schooneRijk.includes('onclick')
+      && compHtml.includes('<blockquote class="sb-tekst-veilig sb-el-el-rijk-blockquote"')
+      && compHtml.includes('<strong>Жирний</strong>')
+      && compHtml.includes('<a href="https://example.org">Посилання</a>')
+      && compHtml.includes('<ul><li>Пункт</li></ul>')
+      && !compHtml.includes('onerror=')
+      && !compHtml.includes('alert(1)')
+      && compCss.includes('position:absolute;left:148px;top:76px')
+      && compCss.includes('transform:rotate(15deg)')
+      && compCss.includes(':where(.sb-wrap.sb-raster-dyn){grid-template-columns:repeat(2,minmax(0,1fr))}')
+      && kolom1TabletStapel.roosterContainer?.perApparaat?.tablet?.kolomSporen === 1,
+  );
+
+  // synchroniseerGlobaleSecties поширює зміни глобальних шапки та футера між сторінками зі збереженням унікальних ID
+  const globHeader: SiteSectie = {
+    ...docV2.paginas[0].secties[0],
+    id: 'sec-glob-head-p1',
+    naam: 'Глобальна шапка',
+    semantiek: 'header',
+    isMaster: true,
+    isGlobaal: true,
+    globaalSleutel: 'globaal-header',
+    kinderen: [{ id: 'hd-brand-1', soort: 'kop', niveau: 2, tekst: 'Оновлений бренд 2026', stijl: {} }],
+  };
+  const globFooter: SiteSectie = {
+    ...docV2.paginas[0].secties[0],
+    id: 'sec-glob-foot-p1',
+    naam: 'Глобальний футер',
+    semantiek: 'footer',
+    isMaster: true,
+    isGlobaal: true,
+    globaalSleutel: 'globaal-footer',
+    kinderen: [{ id: 'ft-copy-1', soort: 'tekst', tekst: '© 2026 Оновлений футер', stijl: {} }],
+  };
+  const tweePagDoc: SiteDocument = {
+    ...docV2,
+    paginas: [
+      { ...docV2.paginas[0], id: 'pag-home', pad: '/', isHome: true, secties: [globHeader, kolom1Sectie, globFooter] },
+      {
+        ...docV2.paginas[0],
+        id: 'pag-over',
+        titel: 'Про нас',
+        pad: '/over',
+        isHome: false,
+        secties: [
+          { ...globHeader, id: 'sec-glob-head-p2', kinderen: [{ id: 'hd-brand-2', soort: 'kop', niveau: 2, tekst: 'Старий бренд', stijl: {} }] },
+          { ...kolom1Sectie, id: 'sec-lok-p2', naam: 'Локальний контент', kinderen: [{ id: 'lok-2', soort: 'tekst', tekst: 'Власний текст сторінки 2', stijl: {} }] },
+          { ...globFooter, id: 'sec-glob-foot-p2', kinderen: [{ id: 'ft-copy-2', soort: 'tekst', tekst: 'Старий футер', stijl: {} }] },
+        ],
+      },
+    ],
+  };
+  const gesyncDoc = synchroniseerGlobaleSecties(tweePagDoc, 'pag-home');
+  const p2Secties = gesyncDoc.paginas[1].secties;
+  const p1HeaderKind = gesyncDoc.paginas[0].secties[0].kinderen[0];
+  const p2HeaderKind = p2Secties[0].kinderen[0];
+  const botsingDoc: SiteDocument = {
+    ...tweePagDoc,
+    paginas: [
+      tweePagDoc.paginas[0],
+      {
+        ...tweePagDoc.paginas[1],
+        secties: [
+          tweePagDoc.paginas[1].secties[0],
+          { ...kolom1Sectie, id: 'sec-lok-botsing', kinderen: [{ id: 'hd-brand-1', soort: 'tekst', tekst: 'Локальний ID', stijl: {} }] },
+          tweePagDoc.paginas[1].secties[2],
+        ],
+      },
+    ],
+  };
+  const botsingGesync = synchroniseerGlobaleSecties(botsingDoc, 'pag-home');
+  check(
+    'synchroniseerGlobaleSecties синхронізує глобальні Header і Footer між сторінками, не чіпаючи локальні секції та уникаючи колізій ID',
+    p2Secties[0].id === 'sec-glob-head-p2'
+      && p2Secties[0].globaalSleutel === 'globaal-header'
+      && p2HeaderKind?.tekst === 'Оновлений бренд 2026'
+      && p2HeaderKind !== p1HeaderKind
+      && p2Secties[1].kinderen[0]?.tekst === 'Власний текст сторінки 2'
+      && p2Secties[2].id === 'sec-glob-foot-p2'
+      && p2Secties[2].kinderen[0]?.tekst === '© 2026 Оновлений футер'
+      && botsingGesync.paginas[1].secties[0].kinderen[0]?.id !== 'hd-brand-1'
+      && botsingGesync.paginas[1].secties[1].kinderen[0]?.id === 'hd-brand-1',
+  );
+
+  // MELDGROEP-001 (без підстановки часу в емблему «Чому», коли reden порожній) + mail-opstel saveDraft BCC-ізоляція
+  const pulsZonderReden = verrijkGebeurtenisVoorPuls(
+    {
+      id: 'ev-zonder-reden',
+      ruimte: 'prive',
+      externeSleutel: 'ev-zonder-reden',
+      kanaal: 'mail',
+      subdomein: 'mail',
+      prioriteit: 'normaal',
+      titel: 'Новий лист без причини',
+      bericht: '',
+      uitleg: '',
+      bron: 'Пошта',
+      contextLabel: 'Вхідні',
+      herhalingen: 1,
+      status: 'nieuw',
+      uitgesteldTot: null,
+      aangemaaktOp: 1_765_000_000_000,
+      bijgewerktOp: 1_765_000_060_000,
+      bijlagen: [],
+      acties: [],
+      meta: {},
+      aiSamenvatting: null,
+    },
+    'uk',
+  );
+  const mailOpstelBron = readFileSync(join(WORTEL, 'backend/mail-opstel.ts'), 'utf8');
+  const saveDraftIdx = mailOpstelBron.indexOf('export async function saveDraft');
+  const saveDraftEinde = mailOpstelBron.indexOf('export async function listDrafts', saveDraftIdx);
+  const saveDraftSnit = saveDraftIdx >= 0 && saveDraftEinde > saveDraftIdx ? mailOpstelBron.slice(saveDraftIdx, saveDraftEinde) : '';
+  check(
+    'MELDGROEP-001 приховує емблему «Чому» без підстановки часу, а mail-opstel saveDraft використовує BCC-ізоляцію',
+    !pulsZonderReden.emblemen.some((e) => e.vraag === 'Чому' || e.vraag === 'Waarom')
+      && saveDraftSnit.includes('resolveIsolatedReplyContext')
+      && saveDraftSnit.includes('safeReplyTargetAndRecipients'),
+  );
+
+  // 6. Мовний закон і чистота shared/sitebouwer-*.ts
   const teScannen = [
     'shared/sitebouwer-model.ts',
     'shared/sitebouwer-merk.ts',

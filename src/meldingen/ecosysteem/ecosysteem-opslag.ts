@@ -330,7 +330,7 @@ export async function haalAfleveringOverzichtVanServer(opties: {
   return null;
 }
 
-const ECO_SWR_MS = 15_000;
+const ECO_SWR_MS = 20_000;
 const profielSwr = new Map<string, { waarde: MeldingEcosysteemProfiel; op: number }>();
 const profielLopend = new Map<string, Promise<MeldingEcosysteemProfiel>>();
 const profielGeneratie = new Map<string, number>();
@@ -338,15 +338,90 @@ const stroomSwr = new Map<string, { lijst: MeldingEcosysteemGebeurtenis[]; op: n
 const stroomLopend = new Map<string, Promise<MeldingEcosysteemGebeurtenis[] | null>>();
 const stroomGeneratie = new Map<string, number>();
 
+const ecoCacheSleutel = (scope: string, ruimte: RuimteType): string => {
+  const basis = (scope || '').replace(/:(prive|technisch)$/, '');
+  return `${basis}:${ruimte}`;
+};
+
+const STROOM_SESSIE_SLEUTEL = (scope: string, ruimte: RuimteType): string =>
+  `tsv:melding-ecosysteem:stroom:v1:${ecoCacheSleutel(scope, ruimte)}`;
+
+function leesStroomSessieCache(scope: string, ruimte: RuimteType): MeldingEcosysteemGebeurtenis[] {
+  if (isAnonMeldingScope(scope)) return [];
+  const sleutel = ecoCacheSleutel(scope, ruimte);
+  const mem = stroomSwr.get(sleutel);
+  if (mem) return mem.lijst;
+  if (typeof sessionStorage === 'undefined') return [];
+  try {
+    const raw = sessionStorage.getItem(STROOM_SESSIE_SLEUTEL(scope, ruimte));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((x) => normaliseerGebeurtenis((x || {}) as Record<string, unknown>, ruimte));
+  } catch {
+    return [];
+  }
+}
+
+function schrijfStroomCache(scope: string, ruimte: RuimteType, lijst: MeldingEcosysteemGebeurtenis[]): void {
+  if (isAnonMeldingScope(scope)) return;
+  const sleutel = ecoCacheSleutel(scope, ruimte);
+  stroomSwr.set(sleutel, { lijst, op: Date.now() });
+  if (typeof sessionStorage === 'undefined') return;
+  try {
+    sessionStorage.setItem(STROOM_SESSIE_SLEUTEL(scope, ruimte), JSON.stringify(lijst.slice(0, 80)));
+  } catch {
+    /* квота sessionStorage вичерпана */
+  }
+}
+
+export async function haalStroomVanServer(
+  scope: string,
+  ruimte: RuimteType,
+  force = false,
+  limiet = 80,
+): Promise<MeldingEcosysteemGebeurtenis[] | null> {
+  if (isAnonMeldingScope(scope)) return [];
+  const sleutel = ecoCacheSleutel(scope, ruimte);
+  if (!force) {
+    const vers = stroomSwr.get(sleutel);
+    if (vers && Date.now() - vers.op < ECO_SWR_MS) return vers.lijst;
+  }
+  const bezig = stroomLopend.get(sleutel);
+  if (bezig) return bezig;
+  const gen = (stroomGeneratie.get(sleutel) ?? 0) + 1;
+  stroomGeneratie.set(sleutel, gen);
+  const belofte = api
+    .post('/api/owner/meldingen/ecosysteem/stroom', meldingLichaam({ ruimte, limiet }), { achtergrond: true })
+    .then(
+      (r) => {
+        if (r.data?.ruimte && r.data.ruimte !== ruimte) return null;
+        if (!Array.isArray(r.data?.gebeurtenissen)) return null;
+        const lijst = r.data.gebeurtenissen.map((x: Record<string, unknown>) => normaliseerGebeurtenis(x, ruimte));
+        if (stroomGeneratie.get(sleutel) === gen) {
+          schrijfStroomCache(scope, ruimte, lijst);
+          return lijst;
+        }
+        return stroomSwr.get(sleutel)?.lijst ?? lijst;
+      },
+      () => null,
+    )
+    .finally(() => {
+      if (stroomLopend.get(sleutel) === belofte) stroomLopend.delete(sleutel);
+    });
+  stroomLopend.set(sleutel, belofte);
+  return belofte;
+}
+
 export async function haalProfielVanServer(scope: string, ruimte: RuimteType, force = false): Promise<MeldingEcosysteemProfiel> {
   if (isAnonMeldingScope(scope)) return leesLokaalProfiel(scope, ruimte);
-  const sleutel = `${scope}:${ruimte}`;
+  const sleutel = ecoCacheSleutel(scope, ruimte);
   if (!force) {
     const vers = profielSwr.get(sleutel);
     if (vers && Date.now() - vers.op < ECO_SWR_MS) return vers.waarde;
-    const bezig = profielLopend.get(sleutel);
-    if (bezig) return bezig;
   }
+  const bezig = profielLopend.get(sleutel);
+  if (bezig) return bezig;
   const gen = (profielGeneratie.get(sleutel) ?? 0) + 1;
   profielGeneratie.set(sleutel, gen);
   const req = (async () => {
@@ -379,7 +454,7 @@ export async function bewaarProfielOpServer(
   const genorm = normaliseerProfiel({ ...profiel, bijgewerktOp: Date.now() }, ruimte);
   schrijfLokaalProfiel(scope, ruimte, genorm);
   if (isAnonMeldingScope(scope)) return genorm;
-  const sleutel = `${scope}:${ruimte}`;
+  const sleutel = ecoCacheSleutel(scope, ruimte);
   const gen = (profielGeneratie.get(sleutel) ?? 0) + 1;
   profielGeneratie.set(sleutel, gen);
   profielSwr.set(sleutel, { waarde: genorm, op: Date.now() });
@@ -1003,7 +1078,9 @@ export function useMeldingEcosysteem(opties: {
   contextVanActiviteit?: (ev: ActivityEvent) => string;
 }) {
   const [profiel, setProfiel] = useState<MeldingEcosysteemProfiel>(() => leesLokaalProfiel(opties.scope, opties.ruimte));
-  const [serverGebeurtenissen, setServerGebeurtenissen] = useState<MeldingEcosysteemGebeurtenis[]>([]);
+  const [serverGebeurtenissen, setServerGebeurtenissen] = useState<MeldingEcosysteemGebeurtenis[]>(() =>
+    leesStroomSessieCache(opties.scope, opties.ruimte),
+  );
   const [verbindingIncidenten, setVerbindingIncidenten] = useState<VerbindingIncidentBewijs[]>(() => leesVerbindingIncidenten());
   const [overrides, setOverrides] = useState(() => leesLokaleStatusOverrides(opties.scope, opties.ruimte));
   const [ontvangstOverrides, setOntvangstOverrides] = useState(() => leesLokaleOntvangstOverrides(opties.scope, opties.ruimte));
@@ -1109,8 +1186,9 @@ export function useMeldingEcosysteem(opties: {
     setProfiel(leesLokaalProfiel(opties.scope, opties.ruimte));
     setOverrides(leesLokaleStatusOverrides(opties.scope, opties.ruimte));
     setOntvangstOverrides(leesLokaleOntvangstOverrides(opties.scope, opties.ruimte));
+    setServerGebeurtenissen(leesStroomSessieCache(opties.scope, opties.ruimte));
     const luister = (info: { scope: string; ruimte: RuimteType; profiel: MeldingEcosysteemProfiel }) => {
-      if (info.scope === opties.scope && info.ruimte === opties.ruimte) {
+      if (ecoCacheSleutel(info.scope, info.ruimte) === ecoCacheSleutel(opties.scope, opties.ruimte)) {
         setProfiel(info.profiel);
       }
     };
@@ -1122,61 +1200,23 @@ export function useMeldingEcosysteem(opties: {
 
   const ruimteRef = useRef<RuimteType>(opties.ruimte);
   ruimteRef.current = opties.ruimte;
-  const stroomAbortRef = useRef<AbortController | null>(null);
+  const scopeRef = useRef<string>(opties.scope);
+  scopeRef.current = opties.scope;
 
   const verversStroom = useCallback(async (force = false, externSignal?: AbortSignal) => {
     if (isAnonMeldingScope(opties.scope)) return;
     if (externSignal?.aborted) return;
     const doelRuimte = opties.ruimte;
-    const sleutel = `${opties.scope}:${doelRuimte}`;
-    if (!force) {
+    const doelScope = opties.scope;
+    const sleutel = ecoCacheSleutel(doelScope, doelRuimte);
+    const hadVers = !force && (() => {
       const vers = stroomSwr.get(sleutel);
-      if (vers && Date.now() - vers.op < ECO_SWR_MS) {
-        if (ruimteRef.current === doelRuimte) setServerGebeurtenissen(vers.lijst);
-        return;
-      }
-    }
-    let req = !force ? stroomLopend.get(sleutel) : undefined;
-    const zelfGestart = !req;
-    let eigenCtrl: AbortController | null = null;
-    if (!req) {
-      const gen = (stroomGeneratie.get(sleutel) ?? 0) + 1;
-      stroomGeneratie.set(sleutel, gen);
-      eigenCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      if (eigenCtrl) {
-        stroomAbortRef.current?.abort();
-        stroomAbortRef.current = eigenCtrl;
-        if (externSignal) {
-          externSignal.addEventListener('abort', () => eigenCtrl?.abort(), { once: true });
-        }
-      }
-      const belofte = api.post(
-        '/api/owner/meldingen/ecosysteem/stroom',
-        meldingLichaam({ ruimte: doelRuimte, limiet: 80 }),
-        { ...(eigenCtrl ? { signal: eigenCtrl.signal } : {}), achtergrond: true },
-      ).then(
-        (r) => {
-          if (r.data?.ruimte && r.data.ruimte !== doelRuimte) return null;
-          if (!Array.isArray(r.data?.gebeurtenissen)) return null;
-          const lijst = r.data.gebeurtenissen.map((x: Record<string, unknown>) => normaliseerGebeurtenis(x));
-          if (stroomGeneratie.get(sleutel) === gen) {
-            stroomSwr.set(sleutel, { lijst, op: Date.now() });
-            return lijst;
-          }
-          return stroomSwr.get(sleutel)?.lijst ?? null;
-        },
-        () => null,
-      ).finally(() => {
-        if (stroomLopend.get(sleutel) === belofte) stroomLopend.delete(sleutel);
-        if (eigenCtrl && stroomAbortRef.current === eigenCtrl) stroomAbortRef.current = null;
-      });
-      stroomLopend.set(sleutel, belofte);
-      req = belofte;
-    }
-    if (zelfGestart) setLaden(true);
+      return Boolean(vers && Date.now() - vers.op < ECO_SWR_MS);
+    })();
+    if (!hadVers) setLaden(true);
     try {
-      const lijst = await req;
-      if (!lijst || ruimteRef.current !== doelRuimte || externSignal?.aborted) return;
+      const lijst = await haalStroomVanServer(doelScope, doelRuimte, force, 80);
+      if (!lijst || ruimteRef.current !== doelRuimte || scopeRef.current !== doelScope || externSignal?.aborted) return;
       setServerGebeurtenissen(lijst);
       // Події реально доставлені по мережі у клієнтську шину сповіщень цього користувача (✓):
       const ongeregistreerd = lijst.filter((g: MeldingEcosysteemGebeurtenis) => !g.afgeleverdOp);
@@ -1184,14 +1224,9 @@ export function useMeldingEcosysteem(opties: {
         registreerAfgeleverd(ongeregistreerd);
       }
     } finally {
-      if (zelfGestart) setLaden(false);
+      if (!hadVers) setLaden(false);
     }
   }, [opties.scope, opties.ruimte, registreerAfgeleverd]);
-
-  useEffect(() => () => {
-    stroomAbortRef.current?.abort();
-    stroomAbortRef.current = null;
-  }, []);
 
   const syncVerbindingBewijzen = useCallback(async () => {
     if (isAnonMeldingScope(opties.scope)) return;
@@ -1279,24 +1314,25 @@ export function useMeldingEcosysteem(opties: {
       if (typeof document !== 'undefined' && document.hidden) {
         wisTimer();
       } else {
-        herstartActief(true);
+        herstartActief(false);
       }
     };
-    const bijSignaal = () => herstartActief(true);
+    const bijFocus = () => herstartActief(false);
+    const bijForceVervers = () => herstartActief(true);
 
     herstartActief(false);
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', bijZichtbaarheid);
     if (typeof window !== 'undefined') {
-      window.addEventListener('focus', bijSignaal);
-      window.addEventListener('mijn-ruimte:meldingen-ververs', bijSignaal);
+      window.addEventListener('focus', bijFocus);
+      window.addEventListener('mijn-ruimte:meldingen-ververs', bijForceVervers);
     }
     return () => {
       ctrl?.abort();
       wisTimer();
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', bijZichtbaarheid);
       if (typeof window !== 'undefined') {
-        window.removeEventListener('focus', bijSignaal);
-        window.removeEventListener('mijn-ruimte:meldingen-ververs', bijSignaal);
+        window.removeEventListener('focus', bijFocus);
+        window.removeEventListener('mijn-ruimte:meldingen-ververs', bijForceVervers);
       }
     };
   }, [opties.actief, opties.scope, profiel.geometrie.minimalePil, verversStroom]);
@@ -1534,19 +1570,24 @@ export function useMeldingEcosysteem(opties: {
       setOverrides(leesLokaleStatusOverrides(opties.scope, opties.ruimte));
       setOntvangstOverrides(leesLokaleOntvangstOverrides(opties.scope, opties.ruimte));
     }
-    setServerGebeurtenissen((lijst) =>
-      lijst.map((item) =>
+    setServerGebeurtenissen((lijst) => {
+      const volgende = lijst.map((item) =>
         item.status === 'nieuw'
-          ? { ...item, status: 'gelezen', afgeleverdOp: item.afgeleverdOp || nu, gelezenOp: item.gelezenOp || nu, bijgewerktOp: nu }
+          ? { ...item, status: 'gelezen' as const, afgeleverdOp: item.afgeleverdOp || nu, gelezenOp: item.gelezenOp || nu, bijgewerktOp: nu }
           : item,
-      ),
-    );
+      );
+      schrijfStroomCache(opties.scope, opties.ruimte, volgende);
+      return volgende;
+    });
     if (isAnonMeldingScope(opties.scope)) return;
     try {
       await api.post('/api/owner/meldingen/ecosysteem/actie', meldingLichaam({ ruimte: opties.ruimte, actie: 'allesGelezen' }));
     } catch {
       /* локальний стан уже оновлено */
     }
+    try {
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('mijn-ruimte:meldingen-ververs'));
+    } catch {}
   }, [opties.scope, opties.ruimte, stroom]);
 
   return {

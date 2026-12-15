@@ -21,7 +21,7 @@
 1. Скопіюйте шаблон `zelf-hosten/.env.example`:
    - для Docker Compose — у `zelf-hosten/.env`;
    - для `systemd` на Linux — у `/etc/mijn-ruimte/zelf-hosten.env` із правами `0600 root:root`.
-2. Задайте власний `PUBLIC_DOMAIN` (наприклад, `voorbeeld.lokaal` або ваш домен).
+2. Задайте власний `PUBLIC_DOMAIN` (наприклад, `voorbeeld.lokaal` або ваш домен), `OWNER_EMAIL` (пошта першого власника, усталено `eigenaar@voorbeeld.lokaal`) та заповніть рядки підключення `DATABASE_URL`, `DATABASE_URL_SYSTEM` і `DATABASE_URL_APP` (роль застосунку під `FORCE ROW LEVEL SECURITY`).
 3. Згенеруйте унікальні секретні ключі локально (ніколи не використовуйте значення-заглушки в робочому середовищі):
 
 ```bash
@@ -51,7 +51,8 @@ docker compose -f zelf-hosten/docker-compose.zelf-hosten.yml --env-file zelf-hos
 
 ### Перевірка стану
 
-- Служба `app` виконує міграції `node dist-server/migrate.mjs` і запускає сервер `node dist-server/start.mjs` під не-root користувачем.
+- Служба `uploads-init` одноразово налаштовує теки й права на томі `uploads_data` для UID/GID `1000` (щоб медіатека й кеш Image-Proxy записувалися на диск без root-прав у контейнері `app`).
+- Якщо готові артефакти `dist/` і `dist-server/` відсутні, контейнер `app` автоматично виконує повне складання `npm ci && npm run build && npm prune --omit=dev`, після чого запускає міграції `node dist-server/migrate.mjs` і сервер `node dist-server/start.mjs` під не-root користувачем.
 - Точка перевірки справності: `http://127.0.0.1:8080/__gezondheid` (повертає HTTP `200` і `{ "ok": true, "db": true }`).
 - Медіафайли та дані PostgreSQL зберігаються в іменованих томах `uploads_data` і `pg_data`.
 

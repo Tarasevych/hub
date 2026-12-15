@@ -8,7 +8,6 @@
 import {
   useRef,
   useState,
-  type MouseEvent as RMouseEvent,
   type PointerEvent as RPointerEvent,
 } from 'react';
 import {
@@ -518,6 +517,7 @@ export default function BouwerOverlegLaag({
   const uk = taal === 'uk';
   const [liveRotatie, setLiveRotatie] = useState<{ elId: string; graden: number } | null>(null);
   const [liveSectieHoogte, setLiveSectieHoogte] = useState<{ sectieId: string; px: number } | null>(null);
+  const [liveNieuweGids, setLiveNieuweGids] = useState<{ as: 'x' | 'y'; positiePx: number } | null>(null);
   const laagRef = useRef<HTMLDivElement>(null);
 
   if (voorbeeldModus) return null;
@@ -543,9 +543,27 @@ export default function BouwerOverlegLaag({
     if (rect.vergrendeld) return;
     ev.stopPropagation();
     ev.preventDefault();
+    try { (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId); } catch { /* noop */ }
     const startX = ev.clientX;
     const startY = ev.clientY;
     let laatstePatch: Partial<ElementStijl> | null = null;
+
+    const vindActiefEl = (lijst: SiteElement[]): SiteElement | undefined => {
+      for (const item of lijst) {
+        if (item.id === rect.id) return item;
+        if (item.kinderen?.length) {
+          const found = vindActiefEl(item.kinderen);
+          if (found) return found;
+        }
+      }
+      return undefined;
+    };
+    const actiefEl = actieveSectie ? vindActiefEl(actieveSectie.kinderen) : undefined;
+    const isRasterSectie = actieveSectie?.indeling === 'raster';
+    const sectieKol = Math.max(1, actieveSectie?.kolommen ?? 3);
+    const colPx = Math.max(60, breedtePx / sectieKol);
+    const origSpan = actiefEl?.stijl.rooster?.kolomSpan ?? 1;
+    const origRowSpan = actiefEl?.stijl.rooster?.rijSpan ?? 1;
 
     const onMove = (m: PointerEvent) => {
       const dx = (m.clientX - startX) / schaal;
@@ -564,11 +582,21 @@ export default function BouwerOverlegLaag({
           behoudVerhouding: rect.soort === 'afbeelding' || m.shiftKey,
         },
       );
+      const gridPatch: Partial<ElementStijl> = isRasterSectie
+        ? {
+            rooster: {
+              ...(actiefEl?.stijl.rooster ?? {}),
+              kolomSpan: Math.max(1, Math.min(sectieKol, Math.round(origSpan + (res.w - rect.w) / colPx))),
+              rijSpan: Math.max(1, Math.min(12, Math.round(origRowSpan + (res.h - rect.h) / 56))),
+            },
+          }
+        : {};
       laatstePatch = {
         w: res.w,
         minHoogte: res.h,
         ...(actieveSectie?.indeling === 'vrij' ? { x: res.x, y: res.y } : {}),
         ...(res.afbeeldingModus ? { afbeeldingModus: res.afbeeldingModus } : {}),
+        ...gridPatch,
       };
       onResizeElement(rect.id, laatstePatch);
     };
@@ -589,6 +617,7 @@ export default function BouwerOverlegLaag({
     if (rect.vergrendeld) return;
     ev.stopPropagation();
     ev.preventDefault();
+    try { (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId); } catch { /* noop */ }
     const box = laagRef.current?.getBoundingClientRect();
     const cx = (box?.left ?? 0) + (rect.x + rect.w / 2) * schaal;
     const cy = (box?.top ?? 0) + (rect.y + rect.h / 2) * schaal;
@@ -615,6 +644,7 @@ export default function BouwerOverlegLaag({
   const startSectieHoogteSlepen = (ev: RPointerEvent, secRect: SectieOverlegRect) => {
     ev.stopPropagation();
     ev.preventDefault();
+    try { (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId); } catch { /* noop */ }
     const startY = ev.clientY;
     const startH = Math.max(80, secRect.minHoogtePx);
     let laatsteH = startH;
@@ -641,6 +671,7 @@ export default function BouwerOverlegLaag({
   const startCustomGuideSlepen = (ev: RPointerEvent, gids: CustomGuideLijn) => {
     ev.stopPropagation();
     ev.preventDefault();
+    try { (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId); } catch { /* noop */ }
     const startPos = gids.as === 'x' ? ev.clientX : ev.clientY;
     const orig = gids.positiePx;
 
@@ -662,12 +693,36 @@ export default function BouwerOverlegLaag({
     window.addEventListener('pointercancel', onEnd);
   };
 
-  const handleLiniaalKlik = (ev: RMouseEvent<HTMLDivElement>, as: 'x' | 'y') => {
+  const startNieuweGidsUitLiniaal = (ev: RPointerEvent<HTMLDivElement>, as: 'x' | 'y') => {
+    if (ev.button !== 0) return;
     ev.stopPropagation();
-    const rect = ev.currentTarget.getBoundingClientRect();
-    const raw = as === 'x' ? (ev.clientX - rect.left) / schaal : (ev.clientY - rect.top) / schaal;
-    const limiet = as === 'x' ? breedtePx : hoogtePx;
-    onVoegCustomLijnToe(as, Math.max(0, Math.min(limiet, Math.round(raw))));
+    ev.preventDefault();
+    try { (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId); } catch { /* noop */ }
+    const refRect = laagRef.current?.getBoundingClientRect() ?? ev.currentTarget.getBoundingClientRect();
+    const berekenPos = (cx: number, cy: number) => {
+      const raw = as === 'x' ? (cx - refRect.left) / schaal : (cy - refRect.top) / schaal;
+      const limiet = as === 'x' ? breedtePx : hoogtePx;
+      return Math.max(0, Math.min(limiet, Math.round(raw)));
+    };
+    let laatstePos = berekenPos(ev.clientX, ev.clientY);
+    setLiveNieuweGids({ as, positiePx: laatstePos });
+
+    const onMove = (m: PointerEvent) => {
+      laatstePos = berekenPos(m.clientX, m.clientY);
+      setLiveNieuweGids({ as, positiePx: laatstePos });
+    };
+
+    const onEnd = () => {
+      setLiveNieuweGids(null);
+      onVoegCustomLijnToe(as, laatstePos);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
   };
 
   return (
@@ -676,6 +731,12 @@ export default function BouwerOverlegLaag({
       className='sb-overleg-laag'
       data-sb-overleg='actief'
       aria-label={uk ? 'Шар керування полотном' : 'Overleglaag van doek'}
+      style={{
+        width: `${breedtePx}px`,
+        height: `${Math.max(320, hoogtePx)}px`,
+        transform: schaal !== 1 ? `scale(${schaal})` : undefined,
+        transformOrigin: 'top center',
+      }}
     >
       {/* 1. Оверлейні сітки (4 види × 2 режими показу) */}
       {toonRasterNu && (
@@ -689,16 +750,16 @@ export default function BouwerOverlegLaag({
         </div>
       )}
 
-      {/* 2. Піксельні лінійки X та Y по краях полотна */}
+      {/* 2. Піксельні лінійки X та Y по краях полотна (натискання або перетягування створює напрямну) */}
       {toonLinialen && (
         <div className='sb-overleg-linialen'>
           <div
             className='sb-liniaal is-x'
             role='button'
             tabIndex={0}
-            title={uk ? 'Клацніть, щоб додати вертикальну напрямну' : 'Klik om een verticale hulplijn toe te voegen'}
-            onClick={(e) => handleLiniaalKlik(e, 'x')}
-            onKeyDown={(e) => { if (e.key === 'Enter') onVoegCustomLijnToe('x', Math.round(breedtePx / 2)); }}
+            title={uk ? 'Потягніть або клацніть, щоб створити вертикальну напрямну' : 'Sleep of klik om een verticale hulplijn te maken'}
+            onPointerDown={(e) => startNieuweGidsUitLiniaal(e, 'x')}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onVoegCustomLijnToe('x', Math.round(breedtePx / 2)); } }}
           >
             {xTeken.map((px) => (
               <span key={px} className='sb-liniaal-teken' style={{ left: `${px}px` }}>
@@ -710,9 +771,9 @@ export default function BouwerOverlegLaag({
             className='sb-liniaal is-y'
             role='button'
             tabIndex={0}
-            title={uk ? 'Клацніть, щоб додати горизонтальну напрямну' : 'Klik om een horizontale hulplijn toe te voegen'}
-            onClick={(e) => handleLiniaalKlik(e, 'y')}
-            onKeyDown={(e) => { if (e.key === 'Enter') onVoegCustomLijnToe('y', 120); }}
+            title={uk ? 'Потягніть або клацніть, щоб створити горизонтальну напрямну' : 'Sleep of klik om een horizontale hulplijn te maken'}
+            onPointerDown={(e) => startNieuweGidsUitLiniaal(e, 'y')}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onVoegCustomLijnToe('y', 120); } }}
           >
             {yTeken.map((px) => (
               <span key={px} className='sb-liniaal-teken' style={{ top: `${px}px` }}>
@@ -720,6 +781,17 @@ export default function BouwerOverlegLaag({
               </span>
             ))}
           </div>
+        </div>
+      )}
+
+      {liveNieuweGids && (
+        <div
+          className={`sb-custom-gids is-preview is-${liveNieuweGids.as}`}
+          data-sb-custom-gids-preview={liveNieuweGids.as}
+          style={liveNieuweGids.as === 'x' ? { left: `${liveNieuweGids.positiePx}px` } : { top: `${liveNieuweGids.positiePx}px` }}
+          aria-hidden='true'
+        >
+          <span className='sb-custom-gids-label'>{liveNieuweGids.positiePx}px</span>
         </div>
       )}
 

@@ -1,14 +1,16 @@
-// SITEBOUWER-001 / 008 — детальний інспектор із точним числовим режимом (Grid Row/Col/Span/Order по пристроях),
-// повним конструктором кнопок (4 стани × 6 акордеонів), вибором із 45 SVG-масок зображень, 22 анімаціями та Scroll Effects.
-import { useState } from 'react';
+// SITEBOUWER-011 — детальний інспектор із числовим макетом (сітка/ряди/стовпці по пристроях),
+// повним конструктором кнопок (4 стани × 6 акордеонів), 45 SVG-масками із живим прев’ю фото, 22 анімаціями та ефектами прокрутки.
+import { useId, useState } from 'react';
 import { Check, Layers, Monitor, Paintbrush, Pointer, X } from 'lucide-react';
 import {
   sectieNaarWerkbladBlok,
   stijlVoorApparaat,
+  veiligeAfbeeldingSrc,
   type BouwerApparaat,
   type BouwerTaal,
   type ElementStijl,
   type SiteElement,
+  type SiteElementSoort,
   type SitePagina,
   type SiteSectie,
   type SiteThemaTokens,
@@ -26,7 +28,9 @@ import {
   AFBEELDING_MASKERS,
   ANIMATIE_UITGEBREID_PRESETS,
   SCROLL_EFFECT_PRESETS,
+  maakNormalizedClipPathD,
 } from '../../shared/sitebouwer-maskers-en-catalogus';
+import { bouwVitrineMediaProxyUrl } from '../../shared/sitebouwer-fotostudio-en-geo';
 import {
   KNOP_INDELINGEN,
   KNOP_STATEN,
@@ -57,7 +61,7 @@ export interface BouwerInspecteurProps {
   onUpdateSectie: (patch: Partial<SiteSectie>) => void;
   onUpdateElement: (patch: Partial<SiteElement> & { stijlPatch?: Partial<ElementStijl> }) => void;
   onUpdatePagina?: (patch: Partial<SitePagina>) => void;
-  onSluiten: () => void;
+  onSluiten?: () => void;
 }
 
 type InspecteurTab = 'maket' | 'ontwerp' | 'staten' | 'apparaten';
@@ -81,6 +85,35 @@ const KNOP_INDELING_LABELS: Record<KnopIndelingModus, { uk: string; nl: string }
   tekst: { uk: 'Текст', nl: 'Tekst' },
   tekst_en_icoon: { uk: 'Текст і значок', nl: 'Tekst & icoon' },
   icoon: { uk: 'Значок', nl: 'Icoon' },
+};
+
+const SOORT_LABELS: Record<SiteElementSoort, { uk: string; nl: string }> = {
+  kop: { uk: 'Заголовок', nl: 'Kop' },
+  tekst: { uk: 'Текст', nl: 'Tekst' },
+  knop: { uk: 'Кнопка', nl: 'Knop' },
+  afbeelding: { uk: 'Зображення', nl: 'Afbeelding' },
+  vorm: { uk: 'Фігура', nl: 'Vorm' },
+  container: { uk: 'Контейнер', nl: 'Container' },
+  kaart: { uk: 'Картка', nl: 'Kaart' },
+  menu: { uk: 'Меню', nl: 'Menu' },
+  galerij: { uk: 'Галерея', nl: 'Galerij' },
+  formulier: { uk: 'Форма', nl: 'Formulier' },
+  repeater: { uk: 'Список даних', nl: 'Herhaler' },
+  'widget-zandbak': { uk: 'Віджет', nl: 'Widget' },
+  icoon: { uk: 'Значок', nl: 'Icoon' },
+  verdeler: { uk: 'Розділювач', nl: 'Verdeler' },
+  diashow: { uk: 'Слайдшоу', nl: 'Diashow' },
+  tabs: { uk: 'Вкладки', nl: 'Tabbladen' },
+  accordeon: { uk: 'Акордеон', nl: 'Accordeon' },
+  video: { uk: 'Відео', nl: 'Video' },
+  audio: { uk: 'Аудіо', nl: 'Audio' },
+  lottie: { uk: 'Векторна анімація', nl: 'Vectoranimatie' },
+  'kaart-osm': { uk: 'Карта', nl: 'Kaart' },
+  zoekbalk: { uk: 'Пошук', nl: 'Zoekbalk' },
+  sociaal: { uk: 'Соцмережі', nl: 'Sociaal' },
+  'blog-lijst': { uk: 'Блог', nl: 'Blog' },
+  aanbod: { uk: 'Пропозиції', nl: 'Aanbod' },
+  boeking: { uk: 'Бронювання', nl: 'Boeking' },
 };
 
 const veiligeHex = (raw: string | undefined, fallback: string): string => {
@@ -118,6 +151,7 @@ export default function BouwerInspecteur({
   onUpdateSectie, onUpdateElement, onUpdatePagina, onSluiten,
 }: BouwerInspecteurProps) {
   const uk = taal === 'uk';
+  const inspClipPrefix = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const [tab, setTab] = useState<InspecteurTab>('maket');
   const [knopStaat, setKnopStaat] = useState<KnopStaatNaam>('standaard');
   const [werkbladGekopieerd, setWerkbladGekopieerd] = useState(false);
@@ -168,12 +202,15 @@ export default function BouwerInspecteur({
       syncStijl.randDiktePx = volgend.rand.stijl === 'none' ? 0 : volgend.rand.diktePx;
       syncStijl.straalPx = volgend.hoeken.straalPx;
       syncStijl.schaduw = volgend.schaduw.soort;
-      syncStijl.paddingPx = volgend.afstand.paddingY;
+      syncStijl.paddingPx = Math.round((volgend.afstand.paddingY + volgend.afstand.paddingX) / 2);
       syncStijl.gapPx = volgend.afstand.gapPx;
       syncStijl.minHoogte = volgend.afstand.minHoogtePx;
     } else if (staat === 'zweven') {
       syncStijl.hoverAchtergrond = volgend.vulling.achtergrond;
       syncStijl.hoverTekstKleur = volgend.vulling.tekstKleur;
+      syncStijl.hoverRandKleur = volgend.rand.stijl === 'none' ? undefined : volgend.rand.kleur;
+    } else if (staat === 'uitgeschakeld') {
+      syncStijl.disabled = true;
     }
     onUpdateElement({ stijlPatch: syncStijl });
   };
@@ -198,10 +235,23 @@ export default function BouwerInspecteur({
     <aside className='sb-inspecteur' aria-label={uk ? 'Детальний інспектор' : 'Gedetailleerde inspecteur'}>
       <header className='sb-insp-kop'>
         <div>
-          <strong>{element ? (element.naam || element.soort) : sectie?.naam}</strong>
-          <small>{apparaat === 'computer' ? (uk ? 'Комп’ютер' : 'Computer') : apparaat === 'tablet' ? (uk ? 'Планшет' : 'Tablet') : (uk ? 'Телефон' : 'Telefoon')}</small>
+          <strong>
+            {element
+              ? (element.naam || SOORT_LABELS[element.soort]?.[taal] || element.soort)
+              : sectie?.naam}
+          </strong>
+          <small>
+            {' · '}
+            {apparaat === 'computer'
+              ? (uk ? 'Комп’ютер' : 'Computer')
+              : apparaat === 'tablet'
+                ? (uk ? 'Планшет' : 'Tablet')
+                : (uk ? 'Телефон' : 'Telefoon')}
+          </small>
         </div>
-        <button type='button' className='sb-icon-btn' aria-label={uk ? 'Закрити' : 'Sluiten'} onClick={onSluiten}><X size={16} /></button>
+        {onSluiten && (
+          <button type='button' className='sb-icon-btn' aria-label={uk ? 'Закрити' : 'Sluiten'} onClick={onSluiten}><X size={16} /></button>
+        )}
       </header>
 
       <div className='sb-insp-tabs'>
@@ -221,8 +271,8 @@ export default function BouwerInspecteur({
               <select value={sectie.indeling} onChange={(e) => onUpdateSectie({ indeling: e.target.value as SiteSectie['indeling'] })}>
                 <option value='kolom'>{uk ? 'Колонка (вертикально)' : 'Kolom'}</option>
                 <option value='rij'>{uk ? 'Рядок (горизонтально)' : 'Rij'}</option>
-                <option value='raster'>{uk ? 'Сітка (Grid)' : 'Raster'}</option>
-                <option value='vrij'>{uk ? 'Вільне полотно (Drag X/Y)' : 'Vrij canvas (X/Y)'}</option>
+                <option value='raster'>{uk ? 'Сітка' : 'Rooster'}</option>
+                <option value='vrij'>{uk ? 'Вільне полотно (перетягування X/Y)' : 'Vrij canvas (X/Y)'}</option>
               </select>
             </label>
             {sectie.indeling === 'raster' && (
@@ -231,40 +281,36 @@ export default function BouwerInspecteur({
               </label>
             )}
             <div className='sb-insp-grid2'>
-              <label>{uk ? 'Макс. ширина (px)' : 'Max. breedte (px)'}
+              <label>{uk ? 'Макс. ширина (пкс)' : 'Max. breedte (px)'}
                 <input type='number' min={320} max={1920} value={sectie.maxBreedtePx} onChange={(e) => onUpdateSectie({ maxBreedtePx: Number(e.target.value) || 1140 })} />
               </label>
-              <label>{uk ? 'Мін. висота (px)' : 'Min. hoogte (px)'}
+              <label>{uk ? 'Мін. висота (пкс)' : 'Min. hoogte (px)'}
                 <input type='number' min={60} max={1600} value={sectie.minHoogtePx} onChange={(e) => onUpdateSectie({ minHoogtePx: Number(e.target.value) || 120 })} />
               </label>
             </div>
             <div className='sb-insp-grid2'>
-              <label>{uk ? 'Відступ Y (px)' : 'Padding Y (px)'}
+              <label>{uk ? 'Відступ по вертикалі (пкс)' : 'Binnenruimte Y (px)'}
                 <input type='number' min={0} max={240} value={sectie.paddingY} onChange={(e) => onUpdateSectie({ paddingY: Math.max(0, Number(e.target.value) || 0) })} />
               </label>
-              <label>{uk ? 'Відступ X (px)' : 'Padding X (px)'}
+              <label>{uk ? 'Відступ по горизонталі (пкс)' : 'Binnenruimte X (px)'}
                 <input type='number' min={0} max={240} value={sectie.paddingX} onChange={(e) => onUpdateSectie({ paddingX: Math.max(0, Number(e.target.value) || 0) })} />
               </label>
             </div>
-            <label>{uk ? 'Проміжок між елементами (Gap px)' : 'Tussenruimte (Gap px)'}
+            <label>{uk ? 'Проміжок між елементами (пкс)' : 'Tussenruimte (px)'}
               <input type='number' min={0} max={120} value={sectie.gapPx} onChange={(e) => onUpdateSectie({ gapPx: Math.max(0, Number(e.target.value) || 0) })} />
             </label>
             <label className='sb-check'>
-              <input type='checkbox' checked={Boolean(sectie.isMaster)} onChange={(e) => onUpdateSectie({ isMaster: e.target.checked })} />
-              <span>{uk ? 'Позначити як Master-секцію' : 'Markeren als Master-sectie'}</span>
-            </label>
-            <label className='sb-check'>
-              <input type='checkbox' checked={Boolean(sectie.isGlobaal)} onChange={(e) => onUpdateSectie({ isGlobaal: e.target.checked })} />
-              <span>{uk ? 'Глобальний наскрізний розділ' : 'Globale sectie'}</span>
+              <input type='checkbox' checked={Boolean(sectie.isMaster || sectie.isGlobaal)} onChange={(e) => onUpdateSectie({ isMaster: e.target.checked, isGlobaal: e.target.checked })} />
+              <span>{uk ? 'Наскрізний блок (спільний для сторінок)' : 'Globaal blok (overal op de site)'}</span>
             </label>
           </div>
         )}
 
         {tab === 'maket' && element && stijl && rooster && (
           <div className='sb-insp-veldengroep'>
-            <strong className='sb-insp-subkop'>{uk ? 'Сітка і порядок (Grid)' : 'Rooster & volgorde'}</strong>
+            <strong className='sb-insp-subkop'>{uk ? 'Сітка і порядок' : 'Rooster & volgorde'}</strong>
             <div className='sb-insp-grid2'>
-              <label>{uk ? 'Колонка (Grid Col)' : 'Kolomstart'}
+              <label>{uk ? 'Стовпець сітки' : 'Kolomstart'}
                 <input
                   type='number'
                   min={1}
@@ -273,7 +319,7 @@ export default function BouwerInspecteur({
                   onChange={(e) => zetRooster({ kolomStart: Math.max(1, Math.min(12, Number(e.target.value) || 1)) })}
                 />
               </label>
-              <label>{uk ? 'Охоплення колонок (Span)' : 'Kolomspan'}
+              <label>{uk ? 'Ширина в клітинках' : 'Kolombreedte'}
                 <input
                   type='number'
                   min={1}
@@ -284,7 +330,7 @@ export default function BouwerInspecteur({
               </label>
             </div>
             <div className='sb-insp-grid2'>
-              <label>{uk ? 'Рядок (Grid Row)' : 'Rijstart'}
+              <label>{uk ? 'Рядок сітки' : 'Rijstart'}
                 <input
                   type='number'
                   min={1}
@@ -293,7 +339,7 @@ export default function BouwerInspecteur({
                   onChange={(e) => zetRooster({ rijStart: Math.max(1, Math.min(60, Number(e.target.value) || 1)) })}
                 />
               </label>
-              <label>{uk ? 'Охоплення рядків (Span)' : 'Rijspan'}
+              <label>{uk ? 'Висота в рядках' : 'Rijhoogte'}
                 <input
                   type='number'
                   min={1}
@@ -313,7 +359,7 @@ export default function BouwerInspecteur({
               />
             </label>
 
-            <strong className='sb-insp-subkop'>{uk ? 'Розміри (W / H / Min / Max)' : 'Afmetingen (B / H / Min / Max)'}</strong>
+            <strong className='sb-insp-subkop'>{uk ? 'Розміри (Ш / В / Мін / Макс)' : 'Afmetingen (B / H / Min / Max)'}</strong>
             <div className='sb-insp-grid2'>
               <label>{uk ? 'Ширина W (px)' : 'Breedte W (px)'}
                 <input
@@ -364,20 +410,20 @@ export default function BouwerInspecteur({
               <input value={stijl.breedte ?? ''} placeholder='auto' onChange={(e) => zetStijl({ breedte: e.target.value || undefined })} />
             </label>
 
-            <strong className='sb-insp-subkop'>{uk ? 'Відступи (Padding / Margin / Gap)' : 'Ruimte (Padding / Margin / Gap)'}</strong>
+            <strong className='sb-insp-subkop'>{uk ? 'Внутрішні та зовнішні відступи' : 'Binnen- en buitenruimte'}</strong>
             <div className='sb-insp-grid2'>
-              <label>{uk ? 'Внутр. відступ (px)' : 'Padding (px)'}
+              <label>{uk ? 'Внутр. відступ (пкс)' : 'Binnenruimte (px)'}
                 <input type='number' min={0} max={160} value={stijl.paddingPx ?? 0} onChange={(e) => zetStijl({ paddingPx: Math.max(0, Number(e.target.value) || 0) })} />
               </label>
-              <label>{uk ? 'Проміжок Gap (px)' : 'Gap (px)'}
+              <label>{uk ? 'Проміжок (пкс)' : 'Tussenruimte (px)'}
                 <input type='number' min={0} max={120} value={stijl.gapPx ?? 12} onChange={(e) => zetStijl({ gapPx: Math.max(0, Number(e.target.value) || 0) })} />
               </label>
             </div>
             <div className='sb-insp-grid2'>
-              <label>{uk ? 'Зовнішній зверху (px)' : 'Margin boven (px)'}
+              <label>{uk ? 'Зовнішній зверху (пкс)' : 'Buitenruimte boven (px)'}
                 <input type='number' min={0} max={160} value={stijl.marginBovenPx ?? 0} onChange={(e) => zetStijl({ marginBovenPx: Math.max(0, Number(e.target.value) || 0) })} />
               </label>
-              <label>{uk ? 'Зовнішній знизу (px)' : 'Margin onder (px)'}
+              <label>{uk ? 'Зовнішній знизу (пкс)' : 'Buitenruimte onder (px)'}
                 <input type='number' min={0} max={160} value={stijl.marginOnderPx ?? 0} onChange={(e) => zetStijl({ marginOnderPx: Math.max(0, Number(e.target.value) || 0) })} />
               </label>
             </div>
@@ -397,7 +443,7 @@ export default function BouwerInspecteur({
                   }}
                 />
               </label>
-              <label>Z-index
+              <label>{uk ? 'Шар (порядок накладання)' : 'Laagvolgorde'}
                 <input
                   type='number'
                   min={0}
@@ -411,7 +457,7 @@ export default function BouwerInspecteur({
                 />
               </label>
             </div>
-            <label>{uk ? 'Закріплення при скролі (Sticky)' : 'Vastzetten bij scrollen (Sticky)'}
+            <label>{uk ? 'Фіксовано при прокрутці' : 'Vastgezet bij scrollen'}
               <select
                 value={stijl.vastgezet === 'boven' ? 'boven' : stijl.vastgezet === 'onder' ? 'onder' : 'geen'}
                 onChange={(e) => {
@@ -420,8 +466,8 @@ export default function BouwerInspecteur({
                 }}
               >
                 <option value='geen'>{uk ? 'Звичайне положення' : 'Normaal'}</option>
-                <option value='boven'>{uk ? 'Закріпити згори (Sticky top)' : 'Vastzetten boven'}</option>
-                <option value='onder'>{uk ? 'Закріпити знизу (Sticky bottom)' : 'Vastzetten onder'}</option>
+                <option value='boven'>{uk ? 'Фіксовано згори' : 'Vastgezet boven'}</option>
+                <option value='onder'>{uk ? 'Фіксовано знизу' : 'Vastgezet onder'}</option>
               </select>
             </label>
 
@@ -509,18 +555,18 @@ export default function BouwerInspecteur({
                   </details>
 
                   <details className='sb-insp-accordeon'>
-                    <summary>{uk ? '5. Інтервал' : '5. Afstand'}</summary>
+                    <summary>{uk ? '5. Відступи кнопки' : '5. Knopafstand'}</summary>
                     <div className='sb-insp-grid2'>
-                      <label>{uk ? 'Відступ X (px)' : 'Padding X'}
+                      <label>{uk ? 'Горизонтальний відступ (пкс)' : 'Horizontale ruimte (px)'}
                         <input type='number' min={4} max={80} value={actiefKnop.afstand.paddingX} onChange={(e) => zetKnopStaat(knopStaat, (c) => ({ ...c, afstand: { ...c.afstand, paddingX: Math.max(4, Number(e.target.value) || 12) } }))} />
                       </label>
-                      <label>{uk ? 'Відступ Y (px)' : 'Padding Y'}
+                      <label>{uk ? 'Вертикальний відступ (пкс)' : 'Verticale ruimte (px)'}
                         <input type='number' min={4} max={48} value={actiefKnop.afstand.paddingY} onChange={(e) => zetKnopStaat(knopStaat, (c) => ({ ...c, afstand: { ...c.afstand, paddingY: Math.max(4, Number(e.target.value) || 8) } }))} />
                       </label>
-                      <label>{uk ? 'Проміжок (px)' : 'Gap (px)'}
+                      <label>{uk ? 'Проміжок (пкс)' : 'Tussenruimte (px)'}
                         <input type='number' min={0} max={32} value={actiefKnop.afstand.gapPx} onChange={(e) => zetKnopStaat(knopStaat, (c) => ({ ...c, afstand: { ...c.afstand, gapPx: Math.max(0, Number(e.target.value) || 0) } }))} />
                       </label>
-                      <label>{uk ? 'Мін. висота (px)' : 'Min. hoogte (px)'}
+                      <label>{uk ? 'Мін. висота (пкс)' : 'Min. hoogte (px)'}
                         <input type='number' min={36} max={96} value={actiefKnop.afstand.minHoogtePx} onChange={(e) => zetKnopStaat(knopStaat, (c) => ({ ...c, afstand: { ...c.afstand, minHoogtePx: Math.max(36, Number(e.target.value) || 44) } }))} />
                       </label>
                     </div>
@@ -538,80 +584,124 @@ export default function BouwerInspecteur({
               );
             })()}
 
-            {element.soort === 'afbeelding' && (
-              <div className='sb-insp-masker-blok'>
-                <strong>{uk ? `Маска зображення (${AFBEELDING_MASKERS.length} форм SVG)` : `Afbeeldingsmasker (${AFBEELDING_MASKERS.length} SVG-vormen)`}</strong>
-                <div className='sb-insp-grid2'>
+            {element.soort === 'afbeelding' && (() => {
+              const focusPunt = element.focalPoint ?? stijl.maskerFocus ?? { x: 50, y: 50 };
+              const thumbSrc = veiligeAfbeeldingSrc(element.src)
+                || (element.mediaId
+                  ? bouwVitrineMediaProxyUrl(element.mediaId, { w: 160, h: 160, focusX: focusPunt.x, focusY: focusPunt.y })
+                  : '');
+              return (
+                <div className='sb-insp-masker-blok'>
+                  <strong>{uk ? `Маска зображення (${AFBEELDING_MASKERS.length} форм)` : `Afbeeldingsmasker (${AFBEELDING_MASKERS.length} vormen)`}</strong>
                   <label>{uk ? 'Режим кадрування' : 'Uitsnedemodus'}
                     <select
                       value={stijl.afbeeldingModus ?? 'cover'}
                       onChange={(e) => zetStijl({ afbeeldingModus: e.target.value as ElementStijl['afbeeldingModus'] })}
                     >
-                      <option value='cover'>{uk ? 'Заповнити (cover)' : 'Vullen (cover)'}</option>
-                      <option value='contain'>{uk ? 'Умістити (contain)' : 'Passend (contain)'}</option>
+                      <option value='cover'>{uk ? 'Заповнити кадр' : 'Vullen'}</option>
+                      <option value='contain'>{uk ? 'Умістити повністю' : 'Passend'}</option>
                       <option value='none'>{uk ? 'Пропорційно' : 'Proportioneel'}</option>
                     </select>
                   </label>
-                  <label>{uk ? 'Активна маска' : 'Gekozen masker'}
-                    <select
-                      value={stijl.maskerId ?? ''}
-                      onChange={(e) => zetStijl({ maskerId: e.target.value || undefined })}
-                    >
-                      <option value=''>{uk ? 'Без маски (прямокутник)' : 'Geen masker'}</option>
-                      {AFBEELDING_MASKERS.map((m) => (
-                        <option key={m.id} value={m.id}>{m.naam[taal]}</option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
 
-                <div className='sb-insp-grid2'>
-                  <label>{uk ? 'Точка фокусу X (%)' : 'Focuspunt X (%)'}
-                    <input
-                      type='number'
-                      min={0}
-                      max={100}
-                      value={stijl.maskerFocus?.x ?? 50}
-                      onChange={(e) => zetStijl({ maskerFocus: { x: Math.max(0, Math.min(100, Number(e.target.value) || 0)), y: stijl.maskerFocus?.y ?? 50 } })}
-                    />
-                  </label>
-                  <label>{uk ? 'Точка фокусу Y (%)' : 'Focuspunt Y (%)'}
-                    <input
-                      type='number'
-                      min={0}
-                      max={100}
-                      value={stijl.maskerFocus?.y ?? 50}
-                      onChange={(e) => zetStijl({ maskerFocus: { x: stijl.maskerFocus?.x ?? 50, y: Math.max(0, Math.min(100, Number(e.target.value) || 0)) } })}
-                    />
-                  </label>
-                </div>
+                  <div className='sb-insp-grid2'>
+                    <label>{uk ? 'Точка фокусу X (%)' : 'Focuspunt X (%)'}
+                      <input
+                        type='number'
+                        min={0}
+                        max={100}
+                        value={focusPunt.x}
+                        onChange={(e) => {
+                          const volgende = { x: Math.max(0, Math.min(100, Number(e.target.value) || 0)), y: focusPunt.y };
+                          zetStijl({ maskerFocus: volgende });
+                          onUpdateElement({ focalPoint: volgende });
+                        }}
+                      />
+                    </label>
+                    <label>{uk ? 'Точка фокусу Y (%)' : 'Focuspunt Y (%)'}
+                      <input
+                        type='number'
+                        min={0}
+                        max={100}
+                        value={focusPunt.y}
+                        onChange={(e) => {
+                          const volgende = { x: focusPunt.x, y: Math.max(0, Math.min(100, Number(e.target.value) || 0)) };
+                          zetStijl({ maskerFocus: volgende });
+                          onUpdateElement({ focalPoint: volgende });
+                        }}
+                      />
+                    </label>
+                  </div>
 
-                <div className='sb-insp-masker-rooster'>
-                  <button
-                    type='button'
-                    className={!stijl.maskerId ? 'is-actief' : ''}
-                    title={uk ? 'Без маски' : 'Geen masker'}
-                    onClick={() => zetStijl({ maskerId: undefined })}
-                  >
-                    <span>×</span>
-                  </button>
-                  {AFBEELDING_MASKERS.map((m) => (
+                  <label className='sb-check'>
+                    <input
+                      type='checkbox'
+                      checked={Boolean(element.lcpPrioriteit)}
+                      onChange={(e) => onUpdateElement({ lcpPrioriteit: e.target.checked })}
+                    />
+                    <span>{uk ? 'Пріоритетне завантаження головного фото' : 'Prioriteit bij laden van hoofdfoto'}</span>
+                  </label>
+
+                  <div className='sb-insp-masker-rooster' role='radiogroup' aria-label={uk ? '45 фігурних масок фото' : '45 fotomaskers'}>
                     <button
-                      key={m.id}
                       type='button'
-                      className={stijl.maskerId === m.id ? 'is-actief' : ''}
-                      title={m.naam[taal]}
-                      aria-label={m.naam[taal]}
-                      onClick={() => zetStijl({ maskerId: m.id })}
+                      className={!stijl.maskerId ? 'is-actief' : ''}
+                      title={uk ? 'Без маски (прямокутник)' : 'Geen masker'}
+                      aria-label={uk ? 'Без маски' : 'Geen masker'}
+                      onClick={() => zetStijl({ maskerId: undefined })}
                     >
-                      <svg viewBox={m.viewBox} width='22' height='22' aria-hidden='true'>
-                        <path d={m.pathD} fill='currentColor' />
-                      </svg>
+                      {thumbSrc ? (
+                        <img src={thumbSrc} alt='' className='sb-insp-masker-thumb' />
+                      ) : (
+                        <span>×</span>
+                      )}
                     </button>
-                  ))}
+                    {AFBEELDING_MASKERS.map((m) => {
+                      const clipTileId = `sb-insp-clip-${inspClipPrefix}-${m.id}`;
+                      return (
+                        <button
+                          key={m.id}
+                          type='button'
+                          className={stijl.maskerId === m.id ? 'is-actief' : ''}
+                          title={m.naam[taal]}
+                          aria-label={m.naam[taal]}
+                          onClick={() => zetStijl({ maskerId: m.id })}
+                        >
+                          <svg viewBox='0 0 64 64' width='40' height='40' aria-hidden='true' className='sb-insp-masker-svg'>
+                            <defs>
+                              <clipPath id={clipTileId} clipPathUnits='objectBoundingBox'>
+                                <path d={maakNormalizedClipPathD(m.pathD)} />
+                              </clipPath>
+                            </defs>
+                            {thumbSrc ? (
+                              <image
+                                href={thumbSrc}
+                                x='0'
+                                y='0'
+                                width='64'
+                                height='64'
+                                preserveAspectRatio='xMidYMid slice'
+                                clipPath={`url(#${clipTileId})`}
+                              />
+                            ) : (
+                              <rect
+                                x='0'
+                                y='0'
+                                width='64'
+                                height='64'
+                                fill='currentColor'
+                                opacity='0.82'
+                                clipPath={`url(#${clipTileId})`}
+                              />
+                            )}
+                          </svg>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {(element.soort === 'kop' || element.soort === 'tekst') && (
               <>
@@ -650,14 +740,14 @@ export default function BouwerInspecteur({
                       onChange={(e) => zetStijl({ letterAfstandPx: Number(e.target.value) || 0, handmatigeTypografieOverride: true })}
                     />
                   </label>
-                  <label>{uk ? 'Напрямок письма' : 'Schriftrichting'}
+                  <label>{uk ? 'Напрямок письма' : 'Schrijfrichting'}
                     <select
                       value={stijl.schriftRichting ?? 'auto'}
                       onChange={(e) => zetStijl({ schriftRichting: e.target.value as 'ltr' | 'rtl' | 'auto' })}
                     >
-                      <option value='auto'>Auto</option>
-                      <option value='ltr'>LTR</option>
-                      <option value='rtl'>RTL</option>
+                      <option value='auto'>{uk ? 'Автоматично' : 'Automatisch'}</option>
+                      <option value='ltr'>{uk ? 'Зліва направо' : 'Links naar rechts'}</option>
+                      <option value='rtl'>{uk ? 'Справа наліво' : 'Rechts naar links'}</option>
                     </select>
                   </label>
                 </div>
@@ -778,10 +868,10 @@ export default function BouwerInspecteur({
 
         {tab === 'staten' && element && (
           <div className='sb-insp-veldengroep'>
-            <label>{uk ? 'Колір тла при наведенні (Hover)' : 'Hover-achtergrond'}
+            <label>{uk ? 'Колір тла при наведенні' : 'Achtergrond bij aanwijzen'}
               <input type='color' value={veiligeHex(element.stijl.hoverAchtergrond, thema.secundair)} onChange={(e) => onUpdateElement({ stijlPatch: { hoverAchtergrond: e.target.value } })} />
             </label>
-            <label>{uk ? 'Колір тексту при наведенні (Hover)' : 'Hover-tekstkleur'}
+            <label>{uk ? 'Колір тексту при наведенні' : 'Tekstkleur bij aanwijzen'}
               <input type='color' value={veiligeHex(element.stijl.hoverTekstKleur, '#ffffff')} onChange={(e) => onUpdateElement({ stijlPatch: { hoverTekstKleur: e.target.value } })} />
             </label>
             <label>{uk ? 'Анімація появи (22 ефекти)' : 'Elementanimatie (22 effecten)'}
@@ -799,7 +889,7 @@ export default function BouwerInspecteur({
                 ))}
               </select>
             </label>
-            <label>{uk ? 'Ефект прокручування (Scroll Effect)' : 'Scrolleffect'}
+            <label>{uk ? 'Ефект при прокрутці' : 'Scrolleffect'}
               <select
                 value={element.animatie?.scrollEffect?.soort ?? 'geen'}
                 onChange={(e) => {
@@ -831,9 +921,19 @@ export default function BouwerInspecteur({
                 </label>
               </>
             )}
-            {(element.soort === 'video' || element.soort === 'audio' || element.soort === 'lottie') && (
-              <label>{uk ? 'Джерело медіа або JSON Lottie' : 'Mediabron of Lottie JSON'}
+            {(element.soort === 'video' || element.soort === 'audio') && (
+              <label>{uk ? 'Джерело медіа (https://)' : 'Mediabron (https://)'}
                 <input value={element.src ?? ''} placeholder='https://…' onChange={(e) => onUpdateElement({ src: e.target.value })} />
+              </label>
+            )}
+            {element.soort === 'lottie' && (
+              <label>{uk ? 'Дані векторної анімації Lottie JSON' : 'Lottie-JSON-animatiegegevens'}
+                <textarea
+                  rows={5}
+                  value={element.lottieJson ?? element.src ?? ''}
+                  placeholder='{"v":"5.7.4","fr":30,"ip":0,"op":60,...}'
+                  onChange={(e) => onUpdateElement({ lottieJson: e.target.value, src: e.target.value })}
+                />
               </label>
             )}
             {element.soort === 'kaart-osm' && (
@@ -912,7 +1012,7 @@ export default function BouwerInspecteur({
                   <span>{uk ? `Приховати елемент на «${apparaat}»` : `Element verbergen op «${apparaat}»`}</span>
                 </label>
 
-                <label>{uk ? `Порядок колонок/елемента на «${apparaat}» (Order)` : `Kolomvolgorde op «${apparaat}» (Order)`}
+                <label>{uk ? `Порядок елемента (${apparaat})` : `Volgorde op «${apparaat}»`}
                   <input
                     type='number'
                     min={-12}
@@ -969,9 +1069,9 @@ export default function BouwerInspecteur({
             )}
             {sectie && (
               <div className='sb-insp-werkblad-kaart'>
-                <p>{uk ? 'Міст у робочий стіл Mijn Ruimte (Werkblad v3):' : 'Brug naar Mijn Ruimte Werkblad v3:'}</p>
+                <p>{uk ? 'Міст у робочий простір Mijn Ruimte:' : 'Koppeling naar Mijn Ruimte-werkblad:'}</p>
                 <button type='button' className='secondary' onClick={() => void kopieerWerkbladBlok()}>
-                  {werkbladGekopieerd ? <><Check size={14} /> {uk ? 'Скопійовано JSON для Werkblad v3' : 'JSON gekopieerd'}</> : (uk ? 'Експортувати блок для Werkblad v3' : 'Exporteren naar Werkblad v3')}
+                  {werkbladGekopieerd ? <><Check size={14} /> {uk ? 'Скопійовано структуру блоку' : 'Blokstructuur gekopieerd'}</> : (uk ? 'Експортувати блок для робочого аркуша' : 'Blok exporteren naar werkblad')}
                 </button>
               </div>
             )}

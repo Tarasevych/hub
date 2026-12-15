@@ -32,6 +32,7 @@ import {
   STANDAARD_FOTO_BEWERKING,
   berekenCropRectVoorVerhouding,
   bouwCanvasFilterCss,
+  bouwVitrineMediaProxyUrl,
   fotoStudioRedo,
   fotoStudioReset,
   fotoStudioUndo,
@@ -181,7 +182,7 @@ export default function BouwerMediaPaneel({
   siteId,
   items,
   totaalBytes,
-  maxBytes = 25 * 1024 * 1024,
+  maxBytes: _maxBytes = 25 * 1024 * 1024,
   maxAantal,
   voorraad = STANDAARD_VOORRAAD,
   bezig = false,
@@ -207,6 +208,7 @@ export default function BouwerMediaPaneel({
   const [lokaalMappen, setLokaalMappen] = useState<Record<string, string>>({});
   const [lokaalTags, setLokaalTags] = useState<Record<string, string[]>>({});
   const [lokaalFocus, setLokaalFocus] = useState<Record<string, FocalPoint>>({});
+  const [lokaalBewerkingen, setLokaalBewerkingen] = useState<Record<string, FotoBewerkingSpec>>({});
   const [lokaalPrullenbak, setLokaalPrullenbak] = useState<Record<string, boolean>>({});
   const [extraMappen, setExtraMappen] = useState<string[]>(['/', '/held', '/blog', '/producten']);
   const [actieveMap, setActieveMap] = useState<string>('/');
@@ -221,7 +223,6 @@ export default function BouwerMediaPaneel({
   const [studioStap, setStudioStap] = useState<FotoStudioStap>(() => maakFotoStudioGeschiedenis());
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  const quotumPct = Math.min(100, Math.round((totaalBytes / Math.max(1, maxBytes)) * 100));
   const heeftAantalLimiet = typeof maxAantal === 'number' && Number.isFinite(maxAantal) && maxAantal > 0;
 
   const verrijkteItems = useMemo(
@@ -231,10 +232,11 @@ export default function BouwerMediaPaneel({
         mapPad: lokaalMappen[it.id] ?? normaliseerMapPad(it.mapPad ?? '/'),
         tags: lokaalTags[it.id] ?? normaliseerMediaTags(it.tags ?? []),
         focalPoint: lokaalFocus[it.id] ?? normaliseerFocalPoint(it.focalPoint ?? STANDAARD_FOCAL_POINT),
+        bewerkingen: lokaalBewerkingen[it.id] ?? it.bewerkingen,
         inPrullenbak: lokaalPrullenbak[it.id] ?? Boolean(it.verwijderdOp),
         altTekst: bewerkteAlt[it.id] ?? it.altTekst,
       })),
-    [items, lokaalMappen, lokaalTags, lokaalFocus, lokaalPrullenbak, bewerkteAlt],
+    [items, lokaalMappen, lokaalTags, lokaalFocus, lokaalBewerkingen, lokaalPrullenbak, bewerkteAlt],
   );
 
   const alleMappen = useMemo(() => {
@@ -396,6 +398,7 @@ export default function BouwerMediaPaneel({
 
   const opslaanStudioRecept = async () => {
     if (!studioItem) return;
+    setLokaalBewerkingen((prev) => ({ ...prev, [studioItem.id]: studioStap.huidig }));
     await onWerkBij?.(studioItem.id, { bewerkingen: studioStap.huidig });
     setMelding(uk ? 'Налаштування Фотостудії збережено неруйнівно.' : 'Fotostudio-bewerkingen niet-destructief opgeslagen.');
   };
@@ -456,10 +459,9 @@ export default function BouwerMediaPaneel({
       <div className='sb-insp-veldengroep'>
         <small>
           {uk
-            ? `Використано: ${formatMb(totaalBytes)} з ${formatMb(maxBytes)} (${quotumPct}%) · Без обмеження на кількість файлів`
-            : `Gebruikt: ${formatMb(totaalBytes)} van ${formatMb(maxBytes)} (${quotumPct}%) · Geen kunstmatige limiet op aantal bestanden`}
+            ? `У медіатеці: ${formatMb(totaalBytes)} · Файлів: ${actieveItems.length} · Без обмеження на кількість файлів`
+            : `In mediabibliotheek: ${formatMb(totaalBytes)} · Bestanden: ${actieveItems.length} · Geen limiet op aantal bestanden`}
         </small>
-        <progress value={totaalBytes} max={maxBytes} style={{ width: '100%' }} />
       </div>
 
       {fout && (
@@ -572,7 +574,23 @@ export default function BouwerMediaPaneel({
                       title={focusAan ? (uk ? 'Клацніть на зображенні, щоб задати центр фокусу' : 'Klik om het focuspunt te verplaatsen') : undefined}
                     >
                       <img
-                        src={it.dataUri}
+                        src={
+                          it.proxyUrl
+                          || (it.id
+                            ? bouwVitrineMediaProxyUrl(it.id, {
+                                w: 320,
+                                h: 220,
+                                focusX: fp.x,
+                                focusY: fp.y,
+                                naam: it.bestandsnaam,
+                              })
+                            : it.dataUri)
+                        }
+                        onError={(ev) => {
+                          if (it.dataUri && ev.currentTarget.src !== it.dataUri) {
+                            ev.currentTarget.src = it.dataUri;
+                          }
+                        }}
                         alt={it.altTekst || it.bestandsnaam}
                         loading='lazy'
                         style={{

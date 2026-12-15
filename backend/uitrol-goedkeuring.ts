@@ -1647,12 +1647,40 @@ export async function markUitrolSiteNotificationsRead(userId: string, email?: st
         updates.push({ id, record: { ...rest, read: true, readAt: now } });
       }
 
-      if (!updates.length) return 0;
       let gemarkeerd = 0;
+      const markedSiteKeys: string[] = [];
       for (let i = 0; i < updates.length; i += CHUNK_SIZE) {
         const batch = updates.slice(i, i + CHUNK_SIZE);
         const results = await db.update('site_notifications', batch);
-        gemarkeerd += results.filter(Boolean).length;
+        batch.forEach((b, idx) => {
+          if (results[idx]) {
+            gemarkeerd += 1;
+            markedSiteKeys.push(`site_notif:${b.id}`);
+          }
+        });
+      }
+      if (uid) {
+        try {
+          const ecoRes = await sys().query(
+            `UPDATE app.melding_ecosysteem_gebeurtenissen
+                SET status = CASE WHEN status = 'nieuw' THEN 'gelezen' ELSE status END,
+                    gelezen_op = COALESCE(gelezen_op, now()),
+                    afgeleverd_op = COALESCE(afgeleverd_op, now()),
+                    bijgewerkt_op = now()
+              WHERE user_id = $1
+                AND (status = 'nieuw' OR gelezen_op IS NULL)
+                AND (
+                  externe_sleutel = ANY($2::text[])
+                  OR bron IN ('uitrol', 'uitrol.mislukt', 'updates')
+                  OR externe_sleutel LIKE 'uitrol%'
+                  OR (bron = 'systeem' AND (subdomein = 'admin' OR meta::text LIKE '%/updates%' OR context_label ILIKE '%uitrol%' OR context_label ILIKE '%оновлен%'))
+                )`,
+            [uid, markedSiteKeys],
+          );
+          gemarkeerd += ecoRes.rowCount ?? 0;
+        } catch {
+          /* ізольоване тестове середовище без PostgreSQL працює лише через db.update */
+        }
       }
       return gemarkeerd;
     });

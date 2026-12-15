@@ -64,6 +64,7 @@ export async function main(): Promise<number> {
   } = await import('../../src/sitebouwer/BouwerCanvas');
 
   const { default: BouwerActieBalk } = await import('../../src/sitebouwer/BouwerActieBalk');
+  const { default: BouwerStudio } = await import('../../src/sitebouwer/BouwerStudio');
 
   const startDoc = bouwStartSiteDocument({
     id: 'site-t2-1',
@@ -98,8 +99,10 @@ export async function main(): Promise<number> {
     ),
   );
 
+  const isolatieBron = readFileSync(join(WORTEL, 'src/sitebouwer/BouwerIsolatieKader.tsx'), 'utf8');
+
   check(
-    'SB-VNEXT-01 BouwerIsolatieKader обчислює 1280/768/390, --sb-schaal та рендерить режими container і iframe без витоку стилів',
+    'SB-VNEXT-01 BouwerIsolatieKader обчислює 1280/768/390, --sb-schaal та рендерить режими container і iframe без витоку стилів і без <style>',
     schaalPc.breedtePx === 1280 && schaalPc.schaalFactor === 1
       && schaalTab.breedtePx === 768 && schaalTab.schaalFactor === 0.6
       && schaalMob.breedtePx === 390 && schaalMob.schaalFactor < 0.35
@@ -110,9 +113,16 @@ export async function main(): Promise<number> {
       && containerHtml.includes('data-sb-isolatie="container"')
       && containerHtml.includes('width:768px')
       && containerHtml.includes('scale(0.75)')
+      && !containerHtml.includes('<style')
+      && !containerHtml.includes('data-sb-isolatie-stijl')
       && iframeHtml.includes('<iframe')
       && iframeHtml.includes('data-sb-isolatie-modus="iframe"')
-      && iframeHtml.includes('width:390px'),
+      && iframeHtml.includes('width:390px')
+      && !iframeHtml.includes('<style')
+      && !iframeHtml.includes('data-sb-isolatie-stijl')
+      && isolatieBron.includes('adoptedStyleSheets')
+      && isolatieBron.includes('CSSStyleSheet')
+      && !isolatieBron.includes('data-sb-isolatie-stijl'),
   );
 
   // 2. SB-VNEXT-02..06: BouwerOverlegLaag (8 маркерів, пропорції фото/кадрування, обертання 15°, хлібні крихти,
@@ -246,6 +256,16 @@ export async function main(): Promise<number> {
     }),
   );
 
+  const sbCssBron = readFileSync(join(WORTEL, 'src/sitebouwer/sitebouwer.css'), 'utf8');
+  const hoogteGreepCssIdx = sbCssBron.indexOf('.sb-sectie-hoogte-greep {');
+  const hoogteGreepCssBlok = hoogteGreepCssIdx >= 0
+    ? sbCssBron.slice(hoogteGreepCssIdx, sbCssBron.indexOf('}', hoogteGreepCssIdx) + 1)
+    : '';
+  const hoogteGreepHtmlIdx = overlegSingleHtml.indexOf('sb-sectie-hoogte-greep');
+  const hoogteGreepHtmlSnit = hoogteGreepHtmlIdx >= 0
+    ? overlegSingleHtml.slice(hoogteGreepHtmlIdx, hoogteGreepHtmlIdx + 220)
+    : '';
+
   check(
     'SB-VNEXT-02..06 BouwerOverlegLaag підтримує пропорції/кадрування, обертання 15°, хлібні крихти, 4 сітки, лінійки, Smart Guides та мульти-виділення',
     OVERLEG_RESIZE_GREPEN.length === 8
@@ -268,6 +288,10 @@ export async function main(): Promise<number> {
       && overlegSingleHtml.includes('sb-rotatie-handvat')
       && overlegSingleHtml.includes('sb-broodkruimels')
       && overlegSingleHtml.includes('sb-sectie-hoogte-greep')
+      && hoogteGreepHtmlSnit.includes('top:')
+      && !hoogteGreepHtmlSnit.includes('bottom:')
+      && hoogteGreepCssBlok.includes('position: absolute')
+      && !hoogteGreepCssBlok.includes('bottom:')
       && (overlegSingleHtml.match(/data-sb-greep="/g)?.length ?? 0) === 8
       && overlegMultiHtml.includes('sb-overleg-raster is-punten')
       && overlegMultiHtml.includes('sb-overleg-groep-kader')
@@ -379,6 +403,7 @@ export async function main(): Promise<number> {
     }),
   );
 
+  const rijkBron = readFileSync(join(WORTEL, 'src/sitebouwer/BouwerInlineRijkTekst.tsx'), 'utf8');
   const vnext11Ok = !schooneHtml.includes('<script>')
     && !schooneHtml.includes('javascript:')
     && !schooneHtml.includes('onclick')
@@ -392,11 +417,15 @@ export async function main(): Promise<number> {
     && /contenteditable/i.test(rijkEditorHtml)
     && rijkEditorHtml.includes('sb-rijk-balk')
     && rijkEditorHtml.includes('blockquote')
-    && rijkEditorHtml.includes('LTR')
-    && rijkEditorHtml.includes('Контур 1px')
-    && rijkEditorHtml.includes('М’яка тінь');
+    && rijkEditorHtml.includes('Зліва направо')
+    && !rijkEditorHtml.includes('LTR')
+    && rijkEditorHtml.includes('Контур 1пкс')
+    && rijkEditorHtml.includes('М’яка тінь')
+    && rijkBron.includes("from 'prosemirror-view'")
+    && rijkBron.includes('createPortal(balkNode, portalBody)')
+    && !rijkBron.includes('execCommand');
   check(
-    'SB-VNEXT-11 BouwerInlineRijkTekst очищує XSS, конвертує px/cqw і рендерить безфреймову панель із повним форматуванням',
+    'SB-VNEXT-11 BouwerInlineRijkTekst очищує XSS, конвертує px/cqw і рендерить порталізовану панель ProseMirror без document.execCommand',
     vnext11Ok,
   );
 
@@ -566,21 +595,44 @@ export async function main(): Promise<number> {
     }),
   );
 
+  const studioHtml = renderToStaticMarkup(
+    createElement(BouwerStudio, {
+      taal: 'uk',
+      tabContext: 'prive',
+      startDoc: { ...startDoc, paginas: [paginaMetMaster] },
+      startRevisies: [],
+      onTerug: () => undefined,
+    }),
+  );
+  const bovenbalkIdx = studioHtml.indexOf('class="sb-bovenbalk"');
+  const bovenbalkEinde = studioHtml.indexOf('</header>', bovenbalkIdx);
+  const bovenbalkSlice = bovenbalkIdx >= 0 && bovenbalkEinde > bovenbalkIdx ? studioHtml.slice(bovenbalkIdx, bovenbalkEinde) : '';
+  const browserBalkIdx = legacyCanvasHtml.indexOf('class="sb-browser-balk"');
+  const browserBalkSlice = browserBalkIdx >= 0 ? legacyCanvasHtml.slice(browserBalkIdx, browserBalkIdx + 1200) : '';
+
   check(
-    'SB-VNEXT-08/15/44 BouwerCanvas і BouwerActieBalk зберігають зворотну сумісність, показують 3 брейкпоінти (1280/768/390), авто-стек, Master-індикатори та адаптив < 820px',
+    'SB-VNEXT-08/15/44 BouwerStudio має єдиний перемикач 3 брейкпоінтів (1280/768/390) у .sb-bovenbalk, а BouwerCanvas і BouwerActieBalk рендерять «Наскрізний блок» і авто-стек',
     bepaalApparaatBreedtePx('computer') === APPARAAT_BREEDTES.computer
       && bepaalApparaatBreedtePx('tablet') === APPARAAT_BREEDTES.tablet
       && bepaalApparaatBreedtePx('telefoon') === APPARAAT_BREEDTES.telefoon
       && isSmalSchermBreedte(780) === true
       && isSmalSchermBreedte(1024) === false
-      && bepaalMasterSectieBadge(masterHeader, 'uk')?.includes('Master')
-      && bepaalMasterSectieBadge(masterFooter, 'nl')?.includes('Globale voettekst')
-      && legacyCanvasHtml.includes('1280')
-      && legacyCanvasHtml.includes('768')
-      && legacyCanvasHtml.includes('390')
+      && Boolean(bepaalMasterSectieBadge(masterHeader, 'uk')?.includes('Наскрізний блок'))
+      && Boolean(bepaalMasterSectieBadge(masterFooter, 'nl')?.includes('Globale voettekst'))
+      && Boolean(bepaalMasterSectieBadge(masterFooter, 'nl')?.includes('Globaal blok'))
+      && (studioHtml.match(/class="sb-top-breekpunten"/g) ?? []).length === 1
+      && (studioHtml.match(/class="sb-browser-balk"/g) ?? []).length === 1
+      && bovenbalkSlice.includes('sb-top-breekpunten')
+      && bovenbalkSlice.includes('1280')
+      && bovenbalkSlice.includes('768')
+      && bovenbalkSlice.includes('390')
+      && browserBalkSlice.includes('768px')
+      && !browserBalkSlice.includes('sb-top-breekpunten')
+      && !browserBalkSlice.includes('>1280<')
+      && !browserBalkSlice.includes('>390<')
       && legacyCanvasHtml.includes('Авто-стек')
-      && legacyCanvasHtml.includes('Глобальна шапка · Master')
-      && legacyCanvasHtml.includes('Глобальний футер · Master')
+      && legacyCanvasHtml.includes('Глобальна шапка · Наскрізний блок')
+      && legacyCanvasHtml.includes('Глобальний футер · Наскрізний блок')
       && legacyCanvasHtml.includes('sb-overleg-laag')
       && legacyActieBalkHtml.includes('sb-actiebalk')
       && vnextMultiActieBalkHtml.includes('3 elementen geselecteerd')
@@ -692,7 +744,7 @@ export async function main(): Promise<number> {
     'BouwerCanvas інтегрує BouwerInlineRijkTekst і режим перегляду, а BouwerActieBalk підтримує кадрування фото й захист єдиного розділу',
     canvasInlineEditHtml.includes('sb-rijk-editor-wortel')
       && canvasInlineEditHtml.includes('Auto-stapel')
-      && canvasInlineEditHtml.includes('Globale kop · Master')
+      && canvasInlineEditHtml.includes('Globale kop · Globaal blok')
       && !canvasVoorbeeldHtml.includes('sb-overleg-laag')
       && imgActieBalkHtml.includes('Кадрувати')
       && imgActieBalkHtml.includes('sb-actie-num')

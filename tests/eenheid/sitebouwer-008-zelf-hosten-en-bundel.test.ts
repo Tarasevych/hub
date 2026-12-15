@@ -5,10 +5,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { checker } from './hulp/nep-google';
+import type { AanbodKaartItem } from '../../shared/sitebouwer-aanbod-model';
 import {
   AUTOMATISERING_SJABLONEN,
   maakAutomatiseringVanSjabloon,
 } from '../../shared/sitebouwer-automatiseringen';
+import { bepaalPubliekDomein, bouwServiceHosts } from '../../backend/deployment-identiteit';
 import type { BlogBericht } from '../../shared/sitebouwer-blog-en-formulieren-v2';
 import {
   EDITOR_RUNTIME_PATRONEN,
@@ -292,6 +294,23 @@ export async function main(): Promise<number> {
     ],
   };
 
+  const aanbodItems: AanbodKaartItem[] = [
+    {
+      id: 'aanbod-self-1',
+      siteId: docV2.site.id,
+      slug: 'autonomnyy-paket',
+      titel: 'Автономне розгортання 1:1',
+      samenvatting: 'Повний перенос на власний сервер без прив’язки.',
+      soort: 'dienst',
+      prijsCent: 0,
+      valuta: 'EUR',
+      bestelDoel: 'afspraak',
+      afspraakSlug: 'konsultatsiya',
+      actief: true,
+      volgorde: 1,
+    },
+  ];
+
   const pngBytes = maakPngBytes(77);
   const webpBytes = maakWebpBytes(99);
   const kleineGifBase64 = 'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -304,6 +323,7 @@ export async function main(): Promise<number> {
     formulieren: [formulier],
     automatiseringen: [automatisering],
     redirects,
+    aanbodItems,
     seoGeo,
     media: [
       {
@@ -346,8 +366,10 @@ export async function main(): Promise<number> {
   const eersteSecId = docV2.paginas[0].secties[0].id;
 
   check(
-    'експортований .sitebouwer-bundel.zip містить усі 10 JSON-файлів, бінарні media/* та маніфест із CRC32/FNV',
+    'експортований .sitebouwer-bundel.zip містить усі 10 JSON-файлів, aanbod.json, бінарні media/* та маніфест із CRC32/FNV',
     SITEBOUWER_BUNDEL_BESTANDEN.every((naam) => Boolean(ruweZipInhoud[naam]))
+      && Boolean(ruweZipInhoud['cms/aanbod.json'])
+      && ruwManifest.teller.aanbodItems === 1
       && Boolean(ruweZipInhoud['media/logo.png'])
       && Boolean(ruweZipInhoud['media/hero.webp'])
       && Boolean(ruweZipInhoud['media/pixel.gif'])
@@ -410,6 +432,11 @@ export async function main(): Promise<number> {
       && uitgepakt.automatiseringen[0].knopen.length === automatisering.knopen.length
       && uitgepakt.redirects.length === 1
       && uitgepakt.redirects[0].isPrefix === true
+      && uitgepakt.aanbodItems.length === 1
+      && uitgepakt.aanbodItems[0].id === 'aanbod-self-1'
+      && uitgepakt.aanbodItems[0].slug === 'autonomnyy-paket'
+      && uitgepakt.aanbodItems[0].bestelDoel === 'afspraak'
+      && uitgepakt.aanbodItems[0].afspraakSlug === 'konsultatsiya'
       && uitgepakt.seoGeo.canonicalBaseUrl === 'https://voorbeeld.lokaal'
       && uitgepakt.seoGeo.aangepasteCode?.head?.includes('#0f766e') === true
       && bytesGelijk(mediaPngUit, pngBytes)
@@ -603,6 +630,7 @@ export async function main(): Promise<number> {
     cmsItems,
     blogBerichten,
     formulieren: [formulier],
+    aanbodItems,
     seoGeo,
   });
   const nulJsCheck = controleerNulEditorRuntimeInStatischeZip(nulJsZip);
@@ -654,13 +682,39 @@ export async function main(): Promise<number> {
   const geenHardcodedDomein = [composeTxt, serviceTxt, envTxt, caddyTxt, docUkTxt, docNlTxt]
     .every((t) => !/tarasevych\.com/i.test(t));
 
+  const g = globalThis as { __MR_PUBLIC_DOMAIN__?: unknown };
+  const hadGlobalDomein = Object.prototype.hasOwnProperty.call(g, '__MR_PUBLIC_DOMAIN__');
+  const origGlobalDomein = g.__MR_PUBLIC_DOMAIN__;
+  const origEnvDomein = process.env.PUBLIC_DOMAIN;
+  let domeinViaGlobal = '';
+  let domeinViaEnv = '';
+  let hubViaEnv = '';
+  try {
+    g.__MR_PUBLIC_DOMAIN__ = 'voorbeeld.lokaal';
+    domeinViaGlobal = bepaalPubliekDomein();
+    delete g.__MR_PUBLIC_DOMAIN__;
+    process.env.PUBLIC_DOMAIN = 'voorbeeld.lokaal';
+    domeinViaEnv = bepaalPubliekDomein();
+    hubViaEnv = bouwServiceHosts().hub;
+  } finally {
+    if (hadGlobalDomein) g.__MR_PUBLIC_DOMAIN__ = origGlobalDomein;
+    else delete g.__MR_PUBLIC_DOMAIN__;
+    if (origEnvDomein === undefined) delete process.env.PUBLIC_DOMAIN;
+    else process.env.PUBLIC_DOMAIN = origEnvDomein;
+  }
+
   check(
-    'SB-VNEXT-69 усі 6 файлів Self-Hosted 1:1 існують, узгоджені з PostgreSQL 18 / Node 24 / systemd / Caddy і без tarasevych.com',
+    'SB-VNEXT-69 усі 6 файлів Self-Hosted 1:1 існують, узгоджені з PostgreSQL 18 / Node 24 / systemd / Caddy, bepaalPubliekDomein() і без tarasevych.com',
     alleBestaan
       && geenHardcodedDomein
+      && domeinViaGlobal === 'voorbeeld.lokaal'
+      && domeinViaEnv === 'voorbeeld.lokaal'
+      && hubViaEnv === 'hub.voorbeeld.lokaal'
       && /image:\s*postgres:18/.test(composeTxt)
       && /image:\s*node:24/.test(composeTxt)
       && composeTxt.includes('dist-server/start.mjs')
+      && composeTxt.includes('npm ci && npm run build && npm prune --omit=dev')
+      && !composeTxt.includes('npm ci --omit=dev && npm run build')
       && composeTxt.includes('ollama:')
       && /profiles:\s*\r?\n\s*-\s*ollama/.test(composeTxt)
       && composeTxt.includes('${PUBLIC_DOMAIN:-voorbeeld.lokaal}')
@@ -674,8 +728,10 @@ export async function main(): Promise<number> {
       && serviceTxt.includes('dist-server/start.mjs')
       && serviceTxt.includes('Restart=on-failure')
       && envTxt.includes('PUBLIC_DOMAIN=voorbeeld.lokaal')
+      && envTxt.includes('OWNER_EMAIL=')
       && envTxt.includes('PORT=8080')
       && envTxt.includes('DATABASE_URL=')
+      && envTxt.includes('DATABASE_URL_APP=')
       && envTxt.includes('OLLAMA_URL=http://127.0.0.1:11434')
       && envTxt.includes('SITEBOUWER_VNEXT_ACTIEF=1')
       && !/(sk-ant-|sk-proj-|AIza[0-9A-Za-z_-]{20,}|ghp_[0-9A-Za-z]{20,})/.test(envTxt)

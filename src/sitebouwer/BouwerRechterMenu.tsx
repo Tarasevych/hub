@@ -181,7 +181,9 @@ export default function BouwerRechterMenu({
             ? (actiefElement.naam || actiefElement.soort)
             : (actieveSectie?.naam || (uk ? 'Розділ' : 'Sectie'))}
         </strong>
-        {actieveSectie?.isMaster && <em className='sb-master-pil'>Master</em>}
+        {(actieveSectie?.isMaster || actieveSectie?.isGlobaal) && (
+          <em className='sb-master-pil'>{uk ? 'Наскрізний блок' : 'Globaal blok'}</em>
+        )}
       </div>
 
       {menu.elementId && actiefElement ? (

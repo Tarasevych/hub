@@ -10,10 +10,10 @@
     "agent": "antigravity",
     "repo": "Tarasevych/hub",
     "tak": "feature/uitrol-009-20261215-104600",
-    "basisCommit": "24d3111d5a0da41e02e9f3dc0917ada56f6404c9",
-    "basisVersie": "20261214-213650",
-    "geinstalleerdeBasis": "24d3111d5a0da41e02e9f3dc0917ada56f6404c9",
-    "geinstalleerdeVersie": "20261214-213650",
+    "basisCommit": "7c892e1579e38fd3deec4a99d0167f169dabbf8e",
+    "basisVersie": "20261215-192749",
+    "geinstalleerdeBasis": "7c892e1579e38fd3deec4a99d0167f169dabbf8e",
+    "geinstalleerdeVersie": "20261215-192749",
     "regelsVersie": "1.9.8",
     "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
   },
@@ -33,6 +33,10 @@
     {
       "stap": "Незалежний read-only аудит Gatekeeper (research субагент) та виправлення виявлених дрібних зауважень.",
       "resultaat": "Прибрано резерв '87.4 MB' та статичний демо-каталог у режимі isRealHubMode, виправлено тернарний баг chunkSize в адаптері логів, пройдено 12/12 модульних тестових наборів (266/266 перевірок), npm run typecheck:server, npm run build та повторний вердикт Gatekeeper PASS."
+    },
+    {
+      "stap": "Злиття поверх нової живої версії сервера 20261215-192749 (SITEBOUWER-011 @ 7c892e1579e38fd3deec4a99d0167f169dabbf8e) без втрати змін обох гілок.",
+      "resultaat": "Виконано lossless merge 7c892e1579e3 -> feature/uitrol-009-20261215-104600: автоматично зведено backend/index.ts, backend/uitrol-goedkeuring.ts та uitrol-recent-v3.css; узгоджено єдиний імпорт у src/CanoniekOmlijsting.tsx (збережено synchroniseerUitrolGelezen і мобільне приховування шапки); перезібрано shared/zoek-ui-knoppen.generated.ts (2726 елементів); оновлено orchestratie/geinstalleerd.json і UITROL-009.json на 20261215-192749; підтверджено 0 втрачених змін у файлах SITEBOUWER-011 і UITROL-009."
     }
   ],
   "keuzes": [
@@ -79,6 +83,10 @@
     {
       "opdracht": "Незалежний read-only аудит субагента Gatekeeper (research)",
       "resultaat": "Вердикт PASS: 0 змін у deploy/, migrations/, .github/workflows/, package*.json, .env*, tech.css, maquette-oppervlakken.css; 0 байтів CR (LF-only); 0 російських літер; чиста гілка."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs (усі 21 модульні набори UITROL-009 + SITEBOUWER-011) && npm run typecheck:server && npm run build && node scripts/plaatsing-controle.mjs && node scripts/zoek-ui-catalogus.mjs --controle",
+      "resultaat": "Пройдено 21/21 без-БД тестових наборів (515/515 перевірок, укл. sitebouwer-008-*, zoek-route-tabblad-20261105 10/10, pakket-geheimen-20261116 146/146), серверні типи (0), виробничу збірку (30 tech / 900 public бандлів + dist-server/) та контрольні скрипти (0) після злиття з 20261215-192749."
     }
   ],
   "bronnen": [
@@ -91,7 +99,7 @@
   ],
   "beperkingen": [
     "Пакет випуску не встановлюється автоматично: остаточне схвалення та встановлення на бойовий сервер здійснює власник особистим ключем доступу на сторінці «Адміністрування → Оновлення» (/updates).",
-    "У локальному середовищі Windows тести БД/Playwright без PostgreSQL виконуються у памʼяті без змінених міграцій; на бойовому сервері використовується наявна схема PostgreSQL 20261214-213650."
+    "У локальному середовищі Windows тести БД/Playwright без PostgreSQL виконуються у памʼяті без змінених міграцій; на бойовому сервері використовується наявна схема PostgreSQL 20261215-192749 (разом із 0385_sitebouwer_wachtrij_en_rls.sql)."
   ],
   "privacy": {
     "geheimenUitgesloten": true

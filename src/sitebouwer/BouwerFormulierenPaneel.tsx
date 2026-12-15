@@ -14,6 +14,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import DOMPurify from 'dompurify';
 import { api } from '../platform/client';
 import BouwerHulpPaneel from './BouwerHulpPaneel';
 import { klantHrefVoor, meldingHrefVoor } from '../../shared/sitebouwer-hulp-model';
@@ -32,7 +33,6 @@ import {
   type SiteFormulierSchema,
 } from '../../shared/sitebouwer-cms';
 import {
-  bouwFormulierV2Css,
   evalueerFormulierRegels,
   maakStandaardVoorwaardelijkeRegel,
   renderFormulierV2Html,
@@ -389,15 +389,17 @@ export default function BouwerFormulierenPaneel({
     }
   };
 
-  const previewSrcDoc = concept
-    ? `<!DOCTYPE html><html lang="${taal}"><head><meta charset="utf-8"><style>body{margin:14px;font-family:system-ui,sans-serif;color:#0f172a;background:#fff}${bouwFormulierV2Css()}</style></head><body>${renderFormulierV2Html(concept, {
-        taal,
-        waarden: voorbeeldWaarden,
-        fouten: voorbeeldResultaat?.fouten,
-        staat: voorbeeldBezig ? 'loading' : voorbeeldResultaat ? (voorbeeldResultaat.ok ? 'success' : 'error') : 'default',
-        statusBericht: voorbeeldResultaat?.bericht,
-        voorbeeldModus: true,
-      })}</body></html>`
+  const previewHtml = concept
+    ? DOMPurify.sanitize(
+        renderFormulierV2Html(concept, {
+          taal,
+          waarden: voorbeeldWaarden,
+          fouten: voorbeeldResultaat?.fouten,
+          staat: voorbeeldBezig ? 'loading' : voorbeeldResultaat ? (voorbeeldResultaat.ok ? 'success' : 'error') : 'default',
+          statusBericht: voorbeeldResultaat?.bericht,
+          voorbeeldModus: true,
+        }),
+      )
     : '';
 
   return (
@@ -872,12 +874,12 @@ export default function BouwerFormulierenPaneel({
               </p>
             )}
           </div>
-          <iframe
-            sandbox=''
-            title={uk ? 'Попередній перегляд форми' : 'Formuliervoorbeeld'}
-            className='sb-zandbak-frame'
+          <div
+            role='region'
+            aria-label={uk ? 'Попередній перегляд форми' : 'Formuliervoorbeeld'}
+            className='sb-form-preview-kader'
             style={{ minHeight: 380, border: '1px solid var(--line)', borderRadius: 8 }}
-            srcDoc={previewSrcDoc}
+            dangerouslySetInnerHTML={{ __html: previewHtml }}
           />
         </div>
       )}

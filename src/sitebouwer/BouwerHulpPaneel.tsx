@@ -132,7 +132,7 @@ export default function BouwerHulpPaneel(p: BouwerHulpPaneelProps) {
               ? 'Картку клієнта в CRM пов’язано.'
               : 'CRM-klantkaart gekoppeld.'
             : taal === 'uk'
-              ? 'Розблокуйте Sleutelkluis у «Способах входу», щоб завершити запис у CRM.'
+              ? 'Розблокуйте «Сховище ключів» у «Способах входу», щоб завершити запис у CRM.'
               : 'Ontgrendel eerst de Sleutelkluis bij «Aanmeldmethoden» om in CRM op te slaan.',
         );
       }

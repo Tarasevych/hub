@@ -46,8 +46,11 @@ import {
   type RedirectRegel,
 } from '../../shared/sitebouwer-seo';
 import { compileerSiteNaarStatisch, maakSiteZip } from '../../shared/sitebouwer-compiler';
+import { AFBEELDING_MASKERS } from '../../shared/sitebouwer-maskers-en-catalogus';
+import { controleerNulEditorRuntimeInStatischeZip } from '../../shared/sitebouwer-bundel';
 import { SITEBOUWER_AI_HULPMIDDELEN, genereerSiteBouwerSkillMd } from '../../shared/sitebouwer-vaardigheden';
 import { bouwStartSiteDocument } from '../../shared/sitebouwer-sjablonen';
+import { decodeerAfbeelding, encodeerPngRgba } from '../../backend/sitebouwer-beeld-verwerker';
 import {
   MAX_MEDIA_PER_SITE_AANTAL,
   behandelVitrineMediaProxyVerzoek,
@@ -57,6 +60,7 @@ import {
 import { geheugenSiteBouwerOpslag } from '../../backend/sitebouwer-opslag';
 import { geheugenSiteBouwerCmsOpslag } from '../../backend/sitebouwer-cms-opslag';
 import {
+  VITRINE_CSP,
   behandelVitrineVerzoek,
   createSiteBouwerVitrineRoutes,
   geheugenSiteBouwerVitrineOpslag,
@@ -75,12 +79,27 @@ function maakPngBytes(seed = 1): Uint8Array {
   ]);
 }
 
-function maakWebpBytes(seed = 2): Uint8Array {
-  return new Uint8Array([
-    0x52, 0x49, 0x46, 0x46, 0x10, 0x00, 0x00, 0x00,
-    0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x20,
-    seed & 0xff, 0x00, 0x00, 0x00,
-  ]);
+function maakCheckerboardPng(width = 120, height = 90): Uint8Array {
+  const rgba = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const off = (y * width + x) * 4;
+      const blok = ((x >> 3) + (y >> 3)) & 1;
+      if (blok === 0) {
+        rgba[off] = 15;
+        rgba[off + 1] = 118;
+        rgba[off + 2] = 110;
+        rgba[off + 3] = 255;
+      } else {
+        rgba[off] = 248;
+        rgba[off + 1] = 250;
+        rgba[off + 2] = 252;
+        rgba[off + 3] = 255;
+      }
+    }
+  }
+  const png = encodeerPngRgba(rgba, width, height);
+  return new Uint8Array(png.buffer, png.byteOffset, png.byteLength);
 }
 
 function maakRouteDeps(opties: { vlag?: boolean; userId?: string } = {}) {
@@ -291,52 +310,72 @@ test('Медіатека підтримує 55+ легких файлів без
   );
 });
 
-test('Локальний Image-Proxy віддає 200, ETag, 304, Cache-Control, LQIP, дисковий кеш і 400 при виході за межі', async () => {
+test('Локальний Image-Proxy віддає 200 (реальний ресайз 64x48 WebP), ETag, 304, Cache-Control, LQIP <= 24px, дисковий кеш і 400 при виході за межі', async () => {
   const opslag = geheugenSiteBouwerMediaOpslag();
   const lade = { userId: 'u-proxy', ruimte: 'prive' as const };
+  const bronPng = maakCheckerboardPng(120, 90);
   const toegevoegd = await opslag.voegMediaToe(lade, {
     siteId: 'site-proxy',
-    bestandsnaam: 'cover.webp',
-    bytes: maakWebpBytes(99),
-    breedte: 1600,
-    hoogte: 900,
+    bestandsnaam: 'checker.png',
+    bytes: bronPng,
+    breedte: 120,
+    hoogte: 90,
     focalPoint: { x: 40, y: 60 },
   });
 
   const tmpCache = mkdtempSync(join(tmpdir(), 'sb-proxy-cache-'));
   try {
     const pad = bouwVitrineMediaProxyUrl(toegevoegd.id, {
-      w: 640,
-      h: 480,
+      w: 64,
+      h: 48,
       focusX: 40,
       focusY: 60,
       kwaliteit: 80,
-      naam: 'cover.webp',
+      naam: 'checker.webp',
     });
 
-    const r1 = await behandelVitrineMediaProxyVerzoek({ pad }, { mediaOpslag: opslag, cacheDir: tmpCache });
+    const r1 = await behandelVitrineMediaProxyVerzoek(
+      { pad, accept: 'image/webp' },
+      { mediaOpslag: opslag, cacheDir: tmpCache },
+    );
     assert.equal(r1.status, 200);
+    assert.equal(r1.headers['Content-Type'], 'image/webp');
     assert.equal(r1.headers['Cache-Control'], 'public, max-age=86400');
     assert.ok(r1.headers.ETag.startsWith('"sb-'));
     assert.equal(r1.headers['X-SiteBouwer-Proxy-Cache'], 'MISS');
-    assert.equal(r1.body.byteLength, 20);
+    assert.equal(r1.body.subarray(0, 4).toString('ascii'), 'RIFF');
+    assert.equal(r1.body.subarray(8, 16).toString('ascii'), 'WEBPVP8L');
+    const gedecodeerd = decodeerAfbeelding(r1.body);
+    assert.ok(gedecodeerd, 'WebP-відповідь проксі повинна успішно декодуватися');
+    assert.equal(gedecodeerd.width, 64);
+    assert.equal(gedecodeerd.height, 48);
     assert.equal(readdirSync(tmpCache).length, 1);
 
     const r2 = await behandelVitrineMediaProxyVerzoek(
-      { pad, ifNoneMatch: r1.headers.ETag },
+      { pad, ifNoneMatch: r1.headers.ETag, accept: 'image/webp' },
       { mediaOpslag: opslag, cacheDir: tmpCache },
     );
     assert.equal(r2.status, 304);
     assert.equal(r2.body.byteLength, 0);
 
-    const r3 = await behandelVitrineMediaProxyVerzoek({ pad }, { mediaOpslag: opslag, cacheDir: tmpCache });
+    const r3 = await behandelVitrineMediaProxyVerzoek(
+      { pad, accept: 'image/webp' },
+      { mediaOpslag: opslag, cacheDir: tmpCache },
+    );
     assert.equal(r3.status, 200);
     assert.equal(r3.headers['X-SiteBouwer-Proxy-Cache'], 'HIT_MEM');
 
     const padLqip = `${pad}?lqip=1`;
-    const rLqip = await behandelVitrineMediaProxyVerzoek({ pad: padLqip }, { mediaOpslag: opslag, cacheDir: tmpCache });
+    const rLqip = await behandelVitrineMediaProxyVerzoek(
+      { pad: padLqip, accept: 'image/webp' },
+      { mediaOpslag: opslag, cacheDir: tmpCache },
+    );
     assert.equal(rLqip.status, 200);
     assert.equal(rLqip.headers['X-SiteBouwer-LQIP'], '1');
+    const gedecodeerdLqip = decodeerAfbeelding(rLqip.body);
+    assert.ok(gedecodeerdLqip, 'LQIP-відповідь проксі повинна успішно декодуватися');
+    assert.ok(gedecodeerdLqip.width >= 1 && gedecodeerdLqip.width <= 24);
+    assert.ok(gedecodeerdLqip.height >= 1 && gedecodeerdLqip.height <= 24);
 
     const rBad = await behandelVitrineMediaProxyVerzoek(
       { pad: `/api/vitrine/media/${toegevoegd.id}/v1/fill/w_4000,h_300/bad.webp` },
@@ -576,7 +615,7 @@ test('Компілятор підтримує всі 26 видів елемен�
     ],
   };
 
-  const uitvoer = compileerSiteNaarStatisch(startDoc, {
+  const compileOpties = {
     basisUrl: 'https://svitanok.example.com',
     blogBerichten: [
       {
@@ -584,7 +623,7 @@ test('Компілятор підтримує всі 26 видів елемен�
         titel: 'Секрети поливи та випалу',
         samenvatting: 'Як обрати температуру для кам’яної маси.',
         inhoudHtml: '<p>Повний гід по глазуруванню.</p>',
-        status: 'gepubliceerd',
+        status: 'gepubliceerd' as const,
         gepubliceerdOp: '2026-12-10T10:00:00Z',
       },
     ],
@@ -602,20 +641,81 @@ test('Компілятор підтримує всі 26 видів елемен�
       bodyEnd: '<div class="end-note">2026</div>',
     },
     aangepasteRobotsTxt: 'User-agent: *\nAllow: /\nDisallow: /internal',
-  });
+  };
+
+  const uitvoer = compileerSiteNaarStatisch(startDoc, compileOpties);
 
   const html = uitvoer.bestanden['index.html'];
   const css = uitvoer.bestanden['assets/site.css'];
+  const siteJs = uitvoer.bestanden['assets/site.js'];
 
   assert.ok(html);
   assert.ok(css);
-  // Нуль виконання клієнтського JS (дозволено лише статичний JSON-LD application/ld+json)
-  assert.ok(
-    !/<script(?![^>]*type=["']application\/ld\+json["'])/i.test(html),
-    'Скомпільована сторінка не повинна містити виконуваний <script>',
-  );
+  assert.ok(siteJs && siteJs.trim().length > 500, 'assets/site.js повинен бути згенерований і непорожній');
+  for (const marker of ['IntersectionObserver', 'openLightbox', 'data-sb-lottie', 'data-sb-zoek-invoer', 'sendBeacon']) {
+    assert.ok(siteJs.includes(marker), `У assets/site.js відсутній обробник ${marker}`);
+  }
+
+  // Жодних інлайн виконуваних <script>...</script> (лише application/ld+json або зовнішній /assets/site.js)
+  for (const [pad, inhoud] of Object.entries(uitvoer.bestanden)) {
+    if (!pad.endsWith('.html')) continue;
+    const matches = [...inhoud.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
+    let restZonderScript = inhoud;
+    for (const m of matches) {
+      const attrs = m[1] || '';
+      const body = (m[2] || '').trim();
+      const isJsonLd = /\btype\s*=\s*["']application\/ld\+json["']/i.test(attrs);
+      const isSiteJs = /\bsrc\s*=\s*["']\/assets\/site\.js["']/i.test(attrs) && body === '';
+      assert.ok(isJsonLd || isSiteJs, `Неприпустимий <script> у ${pad}: ${m[0].slice(0, 120)}`);
+      restZonderScript = restZonderScript.split(m[0]).join('');
+    }
+    assert.equal(/<script\b/i.test(restZonderScript), false, `Незакритий <script> у ${pad}`);
+  }
   assert.ok(!css.includes('!important'));
   assert.ok(!/zoom\s*:/i.test(css));
+
+  // Усі 45/45 масок AFBEELDING_MASKERS генерують валідний <clipPath> та CSS-правила через compileerSiteNaarStatisch
+  assert.equal(AFBEELDING_MASKERS.length, 45);
+  const alle45MaskerElementen: SiteElement[] = AFBEELDING_MASKERS.map((m) => ({
+    id: `mask45-${m.id}`,
+    soort: 'afbeelding',
+    naam: m.naam.uk,
+    src: 'https://example.com/mask-test.webp',
+    alt: m.naam.uk,
+    stijl: { maskerId: m.id, straalPx: 4 },
+  }));
+  const mask45Doc: SiteDocument = {
+    ...docBasis,
+    paginas: [
+      {
+        ...docBasis.paginas[0],
+        secties: [
+          {
+            ...docBasis.paginas[0].secties[0],
+            id: 'sec-mask45',
+            kinderen: alle45MaskerElementen,
+          },
+        ],
+      },
+    ],
+  };
+  const mask45Uit = compileerSiteNaarStatisch(mask45Doc);
+  const mask45Html = mask45Uit.bestanden['index.html'];
+  const mask45Css = mask45Uit.bestanden['assets/site.css'];
+  for (const m of AFBEELDING_MASKERS) {
+    assert.ok(
+      mask45Html.includes(`<clipPath id="sb-clip-${m.id}" clipPathUnits="objectBoundingBox">`),
+      `Відсутній <clipPath> для маски ${m.id}`,
+    );
+    assert.ok(
+      mask45Html.includes(`clip-path:url(#sb-clip-${m.id})`),
+      `Відсутнє посилання clip-path для маски ${m.id}`,
+    );
+    assert.ok(
+      mask45Css.includes(`.sb-el-mask45-${m.id}{`),
+      `Відсутнє CSS-правило для елемента з маскою ${m.id}`,
+    );
+  }
 
   // Перевіряємо наявність ключових класів з 26 елементів та SVG масок
   for (const marker of [
@@ -661,8 +761,13 @@ test('Компілятор підтримує всі 26 видів елемен�
   assert.ok(uitvoer.bestanden['bericht/sekrety-glazuri/index.html']?.includes('Секрети поливи та випалу'));
   assert.ok(uitvoer.bestanden['proekty/kavyarnya-lviv/index.html']?.includes('Сервіз для кав’ярні'));
 
-  const zipBytes = maakSiteZip(startDoc);
+  const zipBytes = maakSiteZip(startDoc, compileOpties);
   assert.ok(zipBytes.byteLength > 500);
+  const zipNulCheck = controleerNulEditorRuntimeInStatischeZip(zipBytes);
+  assert.equal(zipNulCheck.ok, true, zipNulCheck.fouten.join(', '));
+  assert.ok(VITRINE_CSP.includes("script-src 'self'"));
+  assert.ok(VITRINE_CSP.includes("connect-src 'self'"));
+  assert.ok(!VITRINE_CSP.includes("script-src 'unsafe-inline'"));
 });
 
 // ---------------------------------------------------------------------------

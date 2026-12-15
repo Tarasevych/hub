@@ -15,6 +15,7 @@ import {
 import {
   compileerSiteNaarStatisch,
   maakSiteZip,
+  sanitiseerRijkTekstHtml,
   type CompileerOpties,
 } from './sitebouwer-compiler';
 import {
@@ -90,6 +91,11 @@ export const EDITOR_RUNTIME_PATRONEN = [
   'BouwerCanvas',
   'BouwerInspecteur',
   'BouwerMeertaligEnImportPaneel',
+  'BouwerOverlegLaag',
+  'BouwerRijkeOnderdelen',
+  'HostDomApplicator',
+  'ProseMirror',
+  '/api/owner/',
   '@vite',
   'react-dom/client',
   '/@react-refresh',
@@ -126,6 +132,7 @@ export interface SiteBundelManifest {
     automatiseringen: number;
     redirects: number;
     mediaBestanden: number;
+    aanbodItems?: number;
   };
   inhoudsopgave: SiteBundelInhoudsopgaveItem[];
 }
@@ -203,6 +210,7 @@ export interface SiteBundelInvoer {
   formulieren?: readonly SiteFormulierSchema[];
   automatiseringen?: readonly SiteAutomatisering[];
   redirects?: readonly RedirectRegel[];
+  aanbodItems?: readonly AanbodKaartItem[];
   seoGeo?: SiteBundelSeoGeoData;
   media?: readonly SiteBundelMediaInvoer[];
   geexporteerdOp?: string;
@@ -219,6 +227,7 @@ export interface UitgepakteSiteBundel {
   formulieren: SiteFormulierSchema[];
   automatiseringen: SiteAutomatisering[];
   redirects: RedirectRegel[];
+  aanbodItems: AanbodKaartItem[];
   seoGeo: SiteBundelSeoGeoData;
   mediaManifest: SiteBundelMediaBestand[];
   mediaBlobs: Record<string, Uint8Array>;
@@ -524,10 +533,17 @@ function saneerElementVoorBundel(el: SiteElement, waarschuwingen: string[]): Sit
       })
     : undefined;
 
+  const rijkTekstHtml = typeof el.rijkTekstHtml === 'string' && el.rijkTekstHtml.trim()
+    ? sanitiseerRijkTekstHtml(el.rijkTekstHtml)
+    : undefined;
+
   return {
     ...el,
     id: String(el.id || maakId('el')),
     tekst: typeof el.tekst === 'string' ? el.tekst.slice(0, SITEBOUWER_LIMIETEN.maxTekstLengte) : el.tekst,
+    ...(rijkTekstHtml !== undefined ? { rijkTekstHtml } : {}),
+    ...(el.fotoBewerkingen ? { fotoBewerkingen: normaliseerFotoBewerkingSpec(el.fotoBewerkingen) } : {}),
+    ...(el.focalPoint ? { focalPoint: normaliseerFocalPoint(el.focalPoint) } : {}),
     stijl: el.stijl && typeof el.stijl === 'object' ? { ...el.stijl } : {},
     ...(actie ? { actie } : {}),
     ...(src !== undefined ? { src } : {}),
@@ -637,6 +653,7 @@ export function maakSiteBouwerBundelZip(invoer: SiteBundelInvoer): Uint8Array {
   const formulieren = [...(invoer.formulieren ?? [])];
   const automatiseringen = [...(invoer.automatiseringen ?? [])];
   const redirects = [...(invoer.redirects ?? [])];
+  const aanbodItems = [...(invoer.aanbodItems ?? [])];
   const seoGeo: SiteBundelSeoGeoData = invoer.seoGeo ? { ...invoer.seoGeo } : {};
 
   const mediaManifest: SiteBundelMediaBestand[] = [];
@@ -686,6 +703,7 @@ export function maakSiteBouwerBundelZip(invoer: SiteBundelInvoer): Uint8Array {
   schrijfJson('formulieren.json', formulieren);
   schrijfJson('automatiseringen.json', automatiseringen);
   schrijfJson('redirects.json', redirects);
+  schrijfJson('cms/aanbod.json', aanbodItems);
   schrijfJson('seo-geo.json', seoGeo);
   schrijfJson('media-manifest.json', mediaManifest);
 
@@ -719,6 +737,7 @@ export function maakSiteBouwerBundelZip(invoer: SiteBundelInvoer): Uint8Array {
       automatiseringen: automatiseringen.length,
       redirects: redirects.length,
       mediaBestanden: mediaManifest.length,
+      aanbodItems: aanbodItems.length,
     },
     inhoudsopgave,
   };
@@ -838,6 +857,7 @@ function legeUitpakFout(fouten: string[], waarschuwingen: string[] = []): Uitgep
     formulieren: [],
     automatiseringen: [],
     redirects: [],
+    aanbodItems: [],
     seoGeo: {},
     mediaManifest: [],
     mediaBlobs: {},
@@ -921,9 +941,17 @@ export function pakSiteBouwerBundelUit(zipBytes: Uint8Array): UitgepakteSiteBund
   const formRes = leesJsonArray<SiteFormulierSchema>('formulieren.json');
   const autoRes = leesJsonArray<SiteAutomatisering>('automatiseringen.json');
   const redirRes = leesJsonArray<RedirectRegel>('redirects.json');
+  const aanbodPad = bestanden['cms/aanbod.json']
+    ? 'cms/aanbod.json'
+    : bestanden['site-bundel/cms/aanbod.json']
+      ? 'site-bundel/cms/aanbod.json'
+      : bestanden['aanbod.json']
+        ? 'aanbod.json'
+        : null;
+  const aanbodRes = aanbodPad ? leesJsonArray<AanbodKaartItem>(aanbodPad) : ({ ok: true, items: [] as AanbodKaartItem[] });
   const mediaManRes = leesJsonArray<SiteBundelMediaBestand>('media-manifest.json');
 
-  const jsonFouten = [cmsColRes, cmsItemsRes, blogRes, formRes, autoRes, redirRes, mediaManRes]
+  const jsonFouten = [cmsColRes, cmsItemsRes, blogRes, formRes, autoRes, redirRes, aanbodRes, mediaManRes]
     .filter((r): r is { ok: false; fout: string } => !r.ok)
     .map((r) => r.fout);
   if (jsonFouten.length > 0) {
@@ -1004,6 +1032,7 @@ export function pakSiteBouwerBundelUit(zipBytes: Uint8Array): UitgepakteSiteBund
     formulieren: (formRes as { ok: true; items: SiteFormulierSchema[] }).items,
     automatiseringen,
     redirects,
+    aanbodItems: (aanbodRes as { ok: true; items: AanbodKaartItem[] }).items,
     seoGeo,
     mediaManifest,
     mediaBlobs,
@@ -1093,11 +1122,12 @@ export function controleerNulEditorRuntimeInStatischeZip(zipBytes: Uint8Array): 
 
   for (const naam of namen) {
     const laag = naam.toLowerCase();
-    if (laag.endsWith('.js') || laag.endsWith('.mjs') || laag.endsWith('.jsx') || laag.endsWith('.tsx')) {
+    const isToegestaneStorefrontJs = laag === 'assets/site.js';
+    if (!isToegestaneStorefrontJs && (laag.endsWith('.js') || laag.endsWith('.mjs') || laag.endsWith('.jsx') || laag.endsWith('.tsx'))) {
       fouten.push(`VERBODEN_JS_BESTAND:${naam}`);
       continue;
     }
-    if (!/\.(html?|css|json|xml|txt|webmanifest)$/i.test(laag)) continue;
+    if (!isToegestaneStorefrontJs && !/\.(html?|css|json|xml|txt|webmanifest)$/i.test(laag)) continue;
 
     const tekst = strFromU8(gelezen.bestanden[naam]);
     for (const patroon of EDITOR_RUNTIME_PATRONEN) {
@@ -1114,10 +1144,29 @@ export function controleerNulEditorRuntimeInStatischeZip(zipBytes: Uint8Array): 
         alleHtmlHebbenViewport = false;
         fouten.push(`VIEWPORT_META_ONTBREEKT:${naam}`);
       }
-      const scriptRe = /<script\b([^>]*)>/gi;
-      let m: RegExpExecArray | null;
-      while ((m = scriptRe.exec(tekst)) !== null) {
-        const attrs = m[1] || '';
+      const scriptBlockRe = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+      let bm: RegExpExecArray | null;
+      let restZonderSluit = tekst;
+      while ((bm = scriptBlockRe.exec(tekst)) !== null) {
+        const attrs = bm[1] || '';
+        const body = (bm[2] || '').trim();
+        const isJsonLd = /type\s*=\s*["']application\/ld\+json["']/i.test(attrs);
+        const srcMatch = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(attrs);
+        const isSchoonSiteJs = Boolean(
+          srcMatch
+          && /^(?:(?:\.\.\/)*|\/(?:[a-zA-Z0-9_-]+\/)*)assets\/site\.js(?:[?#][^"']*)?$/i.test(srcMatch[1])
+          && !/\btype\s*=\s*["']?module["']?/i.test(attrs)
+          && body === '',
+        );
+        if (!isJsonLd && !isSchoonSiteJs) {
+          fouten.push(`UITVOERBAAR_SCRIPT_IN_HTML:${naam}`);
+        }
+        restZonderSluit = restZonderSluit.split(bm[0]).join('');
+      }
+      const openScriptRe = /<script\b([^>]*)>/gi;
+      let om: RegExpExecArray | null;
+      while ((om = openScriptRe.exec(restZonderSluit)) !== null) {
+        const attrs = om[1] || '';
         if (!/type\s*=\s*["']application\/ld\+json["']/i.test(attrs)) {
           fouten.push(`UITVOERBAAR_SCRIPT_IN_HTML:${naam}`);
         }
@@ -1154,5 +1203,7 @@ export function controleerNulEditorRuntimeInStatischeZip(zipBytes: Uint8Array): 
     gevondenEditorReferenties,
   };
 }
+
+export const importeerSiteBouwerBundelZip = pakSiteBouwerBundelUit;
 
 export { compileerSiteNaarStatisch };

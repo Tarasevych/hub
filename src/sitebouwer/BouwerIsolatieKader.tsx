@@ -1,9 +1,10 @@
 // SITEBOUWER-008 (`SB-VNEXT-01`) — дворівнева ізоляція полотна Same-Origin Canvas:
-// суворий контейнер-порт із `container-type: inline-size` (`1280px / 768px / 390px`),
-// пропорційним `--sb-schaal` та опційним ізольованим `iframe`-порталом без витоку стилів студії,
+// Same-Origin `iframe` (за замовчуванням) + суворий контейнер-порт із `container-type: inline-size` (`1280px / 768px / 390px`),
+// пропорційним `--sb-schaal` та нульовими ін’єкціями `<style>` (adoptedStyleSheets + клон `<link rel="stylesheet">` під APP_CSP),
 // плюс синхронізація розмірів через `ResizeObserver` для зовнішнього шару перекриття.
 import {
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -107,18 +108,74 @@ export function bouwIsolatieStijlBlok(opties: {
   return sanitiseerIsolatieCss(delen.join('\n'));
 }
 
-function bouwIframeBasisDocument(taal: BouwerTaal, stijlCss: string, thema: SiteThemaTokens): string {
-  return [
-    '<!DOCTYPE html>',
-    `<html lang="${taal}">`,
-    '<head>',
-    '<meta charset="utf-8" />',
-    `<style id="sb-iframe-basis-stijl">html,body{margin:0;padding:0;min-height:100%;background:${thema.achtergrond};color:${thema.tekst};font-family:${thema.tekstLettertype};}body{overflow-x:hidden;}</style>`,
-    `<style id="sb-iframe-isolatie-stijl">${stijlCss}</style>`,
-    '</head>',
-    '<body><div id="sb-iframe-wortel" class="sb-isolatie-poort is-iframe-wortel"></div></body>',
-    '</html>',
-  ].join('');
+function kloonParentStylesheetsNaarIframe(iframeDoc: Document): string {
+  const head = iframeDoc.head || iframeDoc.documentElement;
+  if (!head || typeof document === 'undefined') return '';
+
+  const bestaandeLinks = new Set<string>();
+  const alGekloond = head.querySelectorAll('link[data-sb-kloon-link]');
+  for (let i = 0; i < alGekloond.length; i++) {
+    const val = alGekloond[i].getAttribute('data-sb-kloon-link');
+    if (val) bestaandeLinks.add(val);
+  }
+
+  const parentLinks = document.querySelectorAll('link[rel="stylesheet"]');
+  for (let i = 0; i < parentLinks.length; i++) {
+    const bron = parentLinks[i] as HTMLLinkElement;
+    const href = bron.href || bron.getAttribute('href') || '';
+    if (!href || bestaandeLinks.has(href)) continue;
+    bestaandeLinks.add(href);
+    const nieuw = iframeDoc.createElement('link');
+    nieuw.rel = 'stylesheet';
+    nieuw.href = href;
+    nieuw.setAttribute('data-sb-kloon-link', href);
+    head.appendChild(nieuw);
+  }
+
+  // Fallback для dev-режиму (Vite HMR), де стилі можуть бути без href у parent.styleSheets
+  const inlineRegels: string[] = [];
+  try {
+    for (let i = 0; i < document.styleSheets.length; i++) {
+      const sheet = document.styleSheets[i];
+      if (sheet.href) continue;
+      const rules = sheet.cssRules;
+      for (let r = 0; r < rules.length; r++) {
+        inlineRegels.push(rules[r].cssText);
+      }
+    }
+  } catch {
+    // Ігноруємо cross-origin правила без помилок
+  }
+  return sanitiseerIsolatieCss(inlineRegels.join('\n'));
+}
+
+function pasCssViaAdoptedSheetsToe(
+  doc: Document | null | undefined,
+  win: (Window & typeof globalThis) | null | undefined,
+  sheetRef: { current: CSSStyleSheet | null },
+  cssRegels: string[],
+): boolean {
+  if (!doc || !win) return false;
+  const Ctor = (win as unknown as { CSSStyleSheet?: new () => CSSStyleSheet }).CSSStyleSheet
+    ?? (typeof CSSStyleSheet === 'function' ? CSSStyleSheet : undefined);
+  if (!Ctor || !('adoptedStyleSheets' in doc)) return false;
+
+  const gecombineerd = cssRegels.filter(Boolean).join('\n');
+  try {
+    let sheet = sheetRef.current;
+    if (!sheet) {
+      sheet = new Ctor();
+      sheetRef.current = sheet;
+    }
+    sheet.replaceSync(gecombineerd);
+    const huidige = Array.isArray(doc.adoptedStyleSheets) ? doc.adoptedStyleSheets : [];
+    if (!huidige.includes(sheet)) {
+      doc.adoptedStyleSheets = [...huidige, sheet];
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export default function BouwerIsolatieKader({
@@ -127,7 +184,7 @@ export default function BouwerIsolatieKader({
   zoomPct,
   thema,
   merkSysteem,
-  modus = 'container',
+  modus = 'iframe',
   referentieBreedtePx = STANDAARD_REFERENTIE_BREEDTE_PX,
   extraCss,
   onAfmetingChange,
@@ -136,9 +193,13 @@ export default function BouwerIsolatieKader({
   children,
 }: BouwerIsolatieKaderProps) {
   const uk = taal === 'uk';
+  const rawId = useId();
+  const poortScopeId = useMemo(() => `sb-poort-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`, [rawId]);
   const internePortRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const [iframeWortel, setIframeWortel] = useState<HTMLElement | null>(null);
+  const iframeSheetRef = useRef<CSSStyleSheet | null>(null);
+  const parentSheetRef = useRef<CSSStyleSheet | null>(null);
+  const [iframeWortel, setIframeWortel] = useState<HTMLDivElement | null>(null);
   const [iframeHoogte, setIframeHoogte] = useState<number>(620);
 
   const schaal = Math.max(0.35, Math.min(2, (Number(zoomPct) || 100) / 100));
@@ -153,24 +214,12 @@ export default function BouwerIsolatieKader({
       thema,
       merkSysteem,
       extraCss,
-      wortelSelector: '.sb-isolatie-poort',
+      wortelSelector: modus === 'iframe' ? '.sb-isolatie-poort' : `.sb-isolatie-poort[data-sb-poort-id="${poortScopeId}"]`,
     }),
-    [referentiePx, thema, merkSysteem, extraCss],
+    [referentiePx, thema, merkSysteem, extraCss, modus, poortScopeId],
   );
 
-  const basisIframeHtml = useMemo(
-    () => bouwIframeBasisDocument(taal, geisoleerdeCss, thema),
-    [taal, geisoleerdeCss, thema],
-  );
-
-  // Синхронізуємо переданий frameRef з портом контейнера
-  useEffect(() => {
-    if (frameRef && internePortRef.current) {
-      (frameRef as { current: HTMLDivElement | null }).current = internePortRef.current;
-    }
-  }, [frameRef, modus]);
-
-  // Ініціалізуємо портал усередині Same-Origin iframe
+  // Ініціалізуємо Same-Origin about:blank iframe без <style> і <script> тегів у DOM
   useEffect(() => {
     if (modus !== 'iframe') {
       setIframeWortel(null);
@@ -182,10 +231,35 @@ export default function BouwerIsolatieKader({
     const koppelWortel = () => {
       try {
         const doc = frameEl.contentDocument;
-        const mount = doc?.getElementById('sb-iframe-wortel') ?? null;
-        if (mount) {
-          setIframeWortel(mount);
+        const win = frameEl.contentWindow as (Window & typeof globalThis) | null;
+        if (!doc || !doc.body) return;
+
+        doc.documentElement.lang = taal;
+        if (doc.head && !doc.head.querySelector('meta[charset]')) {
+          const meta = doc.createElement('meta');
+          meta.setAttribute('charset', 'utf-8');
+          doc.head.appendChild(meta);
         }
+
+        let mount = doc.getElementById('sb-iframe-wortel') as HTMLDivElement | null;
+        if (!mount) {
+          mount = doc.createElement('div');
+          mount.id = 'sb-iframe-wortel';
+          mount.className = 'sb-isolatie-poort is-iframe-wortel';
+          doc.body.innerHTML = '';
+          doc.body.appendChild(mount);
+        }
+
+        const parentCssFallback = kloonParentStylesheetsNaarIframe(doc);
+        const basisCss = `html,body{margin:0;padding:0;height:auto;min-height:100%;background:${thema.achtergrond};color:${thema.tekst};font-family:${thema.tekstLettertype};}body{overflow-x:hidden;}#sb-iframe-wortel{width:100%;min-height:100%;height:auto;container-type:inline-size;container-name:sb-sectie;}`;
+        pasCssViaAdoptedSheetsToe(doc, win, iframeSheetRef, [parentCssFallback, basisCss, geisoleerdeCss]);
+
+        mount.style.setProperty('--sb-referentie-breedte', `${referentiePx}px`);
+        mount.style.setProperty('--sb-apparaat-breedte', `${breedtePx}px`);
+        mount.style.setProperty('--sb-schaal', schaalCss);
+        mount.style.setProperty('--sb-schaal-factor', String(schaalFactor));
+
+        setIframeWortel(mount);
       } catch {
         setIframeWortel(null);
       }
@@ -196,7 +270,30 @@ export default function BouwerIsolatieKader({
     return () => {
       frameEl.removeEventListener('load', koppelWortel);
     };
-  }, [modus, basisIframeHtml]);
+  }, [modus, taal, thema, geisoleerdeCss, breedtePx, referentiePx, schaalCss, schaalFactor]);
+
+  // Динамічні токени для container-режиму або fallback-порту через document.adoptedStyleSheets (0 <style> елементів)
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    if (modus === 'iframe' && iframeWortel) return;
+
+    const actief = pasCssViaAdoptedSheetsToe(document, window, parentSheetRef, [geisoleerdeCss]);
+    return () => {
+      if (!actief) return;
+      const sheet = parentSheetRef.current;
+      if (sheet && 'adoptedStyleSheets' in document && Array.isArray(document.adoptedStyleSheets)) {
+        document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
+      }
+      parentSheetRef.current = null;
+    };
+  }, [modus, iframeWortel, geisoleerdeCss]);
+
+  // Синхронізуємо переданий frameRef з активним вузлом полотна (iframeWortel або internePort)
+  useEffect(() => {
+    if (!frameRef) return;
+    const doel = modus === 'iframe' && iframeWortel ? iframeWortel : internePortRef.current;
+    (frameRef as { current: HTMLDivElement | null }).current = doel;
+  }, [frameRef, modus, iframeWortel]);
 
   // ResizeObserver синхронізація координат і розмірів для зовнішнього Host Overlay
   useEffect(() => {
@@ -206,9 +303,10 @@ export default function BouwerIsolatieKader({
     const meldAfmeting = () => {
       const rect = doel.getBoundingClientRect();
       const b = Math.max(breedtePx, Math.round(rect.width || breedtePx));
-      const h = Math.max(320, Math.round(doel.scrollHeight || rect.height || 520));
+      const inhoudHoogte = doel.scrollHeight || rect.height || 520;
+      const h = Math.max(420, Math.round(inhoudHoogte));
       if (modus === 'iframe') {
-        setIframeHoogte(h);
+        setIframeHoogte((prev) => (Math.abs(prev - h) >= 2 ? h : prev));
       }
       onAfmetingChange?.({
         breedte: b,
@@ -271,7 +369,7 @@ export default function BouwerIsolatieKader({
         <span>·</span>
         <span>{Math.round(schaal * 100)}%</span>
         <span>·</span>
-        <span>{modus === 'iframe' ? 'iframe' : (uk ? 'Ізольований порт' : 'Geïsoleerde poort')}</span>
+        <span>{modus === 'iframe' ? (uk ? 'Ізольований кадр' : 'Geïsoleerd kader') : (uk ? 'Ізольований порт' : 'Geïsoleerde poort')}</span>
       </div>
 
       {modus === 'iframe' ? (
@@ -280,8 +378,7 @@ export default function BouwerIsolatieKader({
             ref={iframeRef}
             className='sb-isolatie-iframe'
             title={uk ? 'Ізольоване полотно сайту' : 'Geïsoleerd sitedoek'}
-            srcDoc={basisIframeHtml}
-            style={{ width: `${breedtePx}px`, height: `${iframeHoogte}px` }}
+            style={{ display: iframeWortel ? 'block' : 'none', width: `${breedtePx}px`, height: `${iframeHoogte}px` }}
           />
           {iframeWortel
             ? createPortal(children, iframeWortel)
@@ -290,9 +387,9 @@ export default function BouwerIsolatieKader({
                 ref={internePortRef}
                 className={`sb-doek-kader sb-isolatie-poort is-${apparaat}`}
                 data-sb-isolatie='container-fallback'
+                data-sb-poort-id={poortScopeId}
                 style={poortStijl}
               >
-                <style data-sb-isolatie-stijl='1'>{geisoleerdeCss}</style>
                 {children}
               </div>
             )}
@@ -302,9 +399,9 @@ export default function BouwerIsolatieKader({
           ref={internePortRef}
           className={`sb-doek-kader sb-isolatie-poort is-${apparaat}`}
           data-sb-isolatie='container'
+          data-sb-poort-id={poortScopeId}
           style={poortStijl}
         >
-          <style data-sb-isolatie-stijl='1'>{geisoleerdeCss}</style>
           {children}
         </div>
       )}

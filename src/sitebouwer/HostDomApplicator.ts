@@ -1,13 +1,33 @@
 // SITEBOUWER-008 — безпечне визначення стабільного ключа DOM-елемента й неруйнівне накладання стилів/текстів на живий сайт Mijn Ruimte.
+import DOMPurify from 'dompurify';
+import { sanitiseerRijkTekstHtml } from '../../shared/sitebouwer-compiler';
 import type { HostElementOverride, HostSiteOntwerp } from '../../shared/sitebouwer-host-model';
 import { bouwMerkCssVariabelen, themaNaarMerkSysteem, type MerkSysteemTokens } from '../../shared/sitebouwer-merk';
-import { stijlVoorApparaat, veiligeHref, type BouwerApparaat, type SiteThemaTokens } from '../../shared/sitebouwer-model';
+import {
+  stijlVoorApparaat,
+  veiligeHref,
+  type BouwerApparaat,
+  type SemantischeTekstTag,
+  type SiteThemaTokens,
+} from '../../shared/sitebouwer-model';
 import { themaVoor } from '../../shared/sitebouwer-sjablonen';
 
-const HOST_UI_SELECTORS = '[data-sb-host-ui], .sb-host-slot, .sb-beheer, .sb-studio';
+const HOST_UI_SELECTORS = [
+  '[data-sb-host-ui]',
+  '.sb-host-slot',
+  '.sb-beheer',
+  '.sb-studio',
+  '.canonical-account-anchor',
+  '.mel-ecosysteem-portaal',
+  '.mel-bijlage-portaal',
+  '.mel-minimale-pil',
+  '.canonical-notification-panel',
+  '.menu-bellen',
+].join(', ');
 
 export function isHostUiElement(el: Element | null): boolean {
-  return Boolean(el?.closest(HOST_UI_SELECTORS));
+  if (!el || typeof el.closest !== 'function') return false;
+  return Boolean(el.closest(HOST_UI_SELECTORS));
 }
 
 export interface SelectieRect {
@@ -15,6 +35,11 @@ export interface SelectieRect {
   top: number;
   width: number;
   height: number;
+}
+
+export interface HostRijkOverride extends HostElementOverride {
+  rijkTekstHtml?: string;
+  semantischeTag?: SemantischeTekstTag;
 }
 
 /** Обчислює координати рамки виділення відносно фактичного контейнера позиціювання. */
@@ -64,31 +89,181 @@ export function bouwCustomPaginaUrl(href: string, customPagId: string | null): s
   return `${u.pathname}${u.search}${u.hash}`;
 }
 
+const TOEGESTAAN_INLINE_HTML_TAGS = [
+  'b', 'strong', 'i', 'em', 'u', 's', 'del', 'span', 'a', 'br', 'mark',
+  'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'blockquote',
+];
+
+const TOEGESTAAN_INLINE_HTML_ATTRS = ['href', 'target', 'rel', 'dir', 'class'];
+
+/** Видаляє HTML-розмітку й повертає чистий текст для зворотного збереження та сумісних текстових вузлів. */
+export function stripHtmlNaarPlatteTekst(html: string): string {
+  return String(html || '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|li|blockquote|h[1-6]|div)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/** Суворе двоетапне очищення HTML для інлайн-редагування (`sanitiseerRijkTekstHtml` + `DOMPurify`). */
+export function sanitiseerVeiligeRijkHtml(raw: unknown): string {
+  const voorSchoon = sanitiseerRijkTekstHtml(raw);
+  if (!voorSchoon) return '';
+  if (typeof window !== 'undefined' && typeof DOMPurify?.sanitize === 'function' && DOMPurify.isSupported) {
+    return String(DOMPurify.sanitize(voorSchoon, {
+      ALLOWED_TAGS: TOEGESTAAN_INLINE_HTML_TAGS,
+      ALLOWED_ATTR: TOEGESTAAN_INLINE_HTML_ATTRS,
+      ALLOW_DATA_ATTR: false,
+      ALLOWED_URI_REGEXP: /^(?:https?:|mailto:|tel:|#|\/)/i,
+    })).trim();
+  }
+  return voorSchoon.trim();
+}
+
 const SVG_BINNEN_TAGS = new Set([
   'SVG', 'PATH', 'CIRCLE', 'RECT', 'LINE', 'POLYLINE', 'POLYGON', 'G', 'USE', 'ELLIPSE', 'DEFS', 'CLIPPATH', 'MASK',
 ]);
 
-/** При кліку по SVG-іконці всередині кнопки/посилання піднімає ціль до самої кнопки або посилання. */
+const INLINE_KIND_TAGS = new Set([
+  'SPAN', 'EM', 'STRONG', 'B', 'I', 'U', 'S', 'DEL', 'MARK', 'SMALL', 'CODE', 'BR',
+]);
+
+const KOP_DOEL_TAGS = new Set(['H1', 'H2', 'H3', 'H4']);
+const ACTIE_DOEL_TAGS = new Set(['BUTTON', 'A', 'LABEL']);
+
+function haalElementKlassen(el: Element): string[] {
+  const attrCls = typeof el.getAttribute === 'function' ? (el.getAttribute('class') || '') : '';
+  const raw = attrCls || (typeof (el as { className?: unknown }).className === 'string' ? (el as { className: string }).className : '');
+  if (!raw) return [];
+  return raw.split(/\s+/).filter(Boolean);
+}
+
+function isKaartOfWerkbladElement(el: Element): boolean {
+  const klassen = haalElementKlassen(el);
+  for (let i = 0; i < klassen.length; i += 1) {
+    const k = klassen[i];
+    if (k === 'kaart' || k === 'werkblad' || k.startsWith('kaart-') || k.startsWith('werkblad-')) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function vindVoorouderKaart(start: Element | null, maxDiepte = 5): HTMLElement | null {
+  let cur: Element | null = start;
+  let diepte = 0;
+  while (cur && diepte < maxDiepte) {
+    const t = String(cur.tagName || '').toUpperCase();
+    if (t === 'BODY' || t === 'MAIN' || isHostUiElement(cur)) return null;
+    if (isKaartOfWerkbladElement(cur)) return cur as HTMLElement;
+    cur = cur.parentElement;
+    diepte += 1;
+  }
+  return null;
+}
+
+/**
+ * При кліку по вкладених `<span>` або `<svg>` всередині кнопок, посилань, заголовків `<h1>..<h4>`
+ * або карток `.kaart-*` / `.werkblad-*` піднімає ціль до семантичного елемента,
+ * пропускаючи захищені зони інтерфейсу порталу та панелі сповіщень.
+ */
 export function vindKlikDoelElement(rawTarget: Element | null): HTMLElement | null {
-  if (!rawTarget) return null;
+  if (!rawTarget || isHostUiElement(rawTarget)) return null;
   const tag = String(rawTarget.tagName || '').toUpperCase();
-  if (SVG_BINNEN_TAGS.has(tag) || rawTarget.closest('svg')) {
-    const actie = rawTarget.closest('button, a, label');
-    if (actie && !isHostUiElement(actie)) return actie as HTMLElement;
-    const svgEl = rawTarget.closest('svg');
+
+  const inSvg = SVG_BINNEN_TAGS.has(tag) || Boolean(typeof rawTarget.closest === 'function' && rawTarget.closest('svg'));
+  if (inSvg) {
+    let cur: Element | null = rawTarget;
+    let diepte = 0;
+    while (cur && diepte < 10) {
+      if (isHostUiElement(cur)) return null;
+      const curTag = String(cur.tagName || '').toUpperCase();
+      if (ACTIE_DOEL_TAGS.has(curTag)) return cur as HTMLElement;
+      if (KOP_DOEL_TAGS.has(curTag)) return cur as HTMLElement;
+      if (isKaartOfWerkbladElement(cur)) return cur as HTMLElement;
+      if (curTag === 'BODY' || curTag === 'MAIN') break;
+      cur = cur.parentElement;
+      diepte += 1;
+    }
+    const svgEl = typeof rawTarget.closest === 'function' ? rawTarget.closest('svg') : null;
     if (svgEl?.parentElement && !isHostUiElement(svgEl.parentElement)) {
       return svgEl.parentElement;
     }
   }
+
+  if (INLINE_KIND_TAGS.has(tag)) {
+    let cur: Element | null = rawTarget.parentElement;
+    let diepte = 0;
+    while (cur && diepte < 6) {
+      if (isHostUiElement(cur)) return null;
+      const curTag = String(cur.tagName || '').toUpperCase();
+      if (ACTIE_DOEL_TAGS.has(curTag) || KOP_DOEL_TAGS.has(curTag)) {
+        return cur as HTMLElement;
+      }
+      if (curTag === 'BODY' || curTag === 'MAIN' || curTag === 'SECTION' || curTag === 'NAV') break;
+      cur = cur.parentElement;
+      diepte += 1;
+    }
+  }
+
+  if (tag === 'DIV' || tag === 'ARTICLE') {
+    const kaart = vindVoorouderKaart(rawTarget, 4);
+    if (kaart && !isHostUiElement(kaart)) return kaart;
+  }
+
   return rawTarget as HTMLElement;
 }
 
-/** Будує стабільний CSS-ключ елемента в межах живого DOM сторінки (без тимчасових класів стану). */
+const VEILIGE_ATTR_WAARDE_RE = /^[a-zA-Z0-9:._-]{1,64}$/;
+const LANDMARK_TAGS = new Set(['MAIN', 'NAV', 'HEADER', 'FOOTER']);
+const LANDMARK_ROLES = new Set(['main', 'navigation', 'banner', 'contentinfo', 'region']);
+
+function cssEscapeVeilig(waarde: string): string {
+  if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') {
+    return CSS.escape(waarde);
+  }
+  return waarde.replace(/[^a-zA-Z0-9_-]/g, '\\$&');
+}
+
+function bouwSegmentVoorNode(node: HTMLElement): string {
+  const tag = node.tagName.toLowerCase();
+  const attrSleutel = node.getAttribute?.('data-menu-sleutel')
+    || node.getAttribute?.('data-service-id')
+    || node.getAttribute?.('data-local-tab');
+  if (attrSleutel && VEILIGE_ATTR_WAARDE_RE.test(attrSleutel)) {
+    const attrNaam = node.getAttribute?.('data-menu-sleutel')
+      ? 'data-menu-sleutel'
+      : node.getAttribute?.('data-service-id')
+        ? 'data-service-id'
+        : 'data-local-tab';
+    return `${tag}[${attrNaam}="${cssEscapeVeilig(attrSleutel)}"]`;
+  }
+
+  const kaartKlasse = haalElementKlassen(node).find((k) => k.startsWith('kaart-') || k.startsWith('werkblad-'));
+  const basisDeel = kaartKlasse && VEILIGE_ATTR_WAARDE_RE.test(kaartKlasse)
+    ? `${tag}.${cssEscapeVeilig(kaartKlasse)}`
+    : tag;
+
+  const parent: HTMLElement | null = node.parentElement;
+  if (!parent) return basisDeel;
+  const broers = Array.from(parent.children).filter((c) => c.tagName === node.tagName);
+  const idx = broers.indexOf(node) + 1;
+  return broers.length > 1 ? `${basisDeel}:nth-of-type(${idx})` : basisDeel;
+}
+
+/** Будує стабільний детермінований CSS-ключ елемента в межах живого DOM сторінки (без тимчасових класів стану). */
 export function berekenElementSleutel(el: HTMLElement): string {
-  const expliciet = el.getAttribute('data-sb-sleutel');
-  if (expliciet) return `[data-sb-sleutel="${CSS.escape(expliciet)}"]`;
+  const expliciet = el.getAttribute?.('data-sb-sleutel');
+  if (expliciet) return `[data-sb-sleutel="${cssEscapeVeilig(expliciet)}"]`;
   if (el.id && /^[a-zA-Z][\w-]{1,60}$/.test(el.id) && !/^:r/.test(el.id)) {
-    return `#${CSS.escape(el.id)}`;
+    return `#${cssEscapeVeilig(el.id)}`;
   }
 
   let anchor = '';
@@ -96,35 +271,34 @@ export function berekenElementSleutel(el: HTMLElement): string {
   let huidig: HTMLElement | null = el;
   let diepte = 0;
   while (huidig && huidig !== document.body && diepte < 32) {
-    if (huidig.classList.contains('sb-host-pagina-kern')) {
+    const nodeSleutel = huidig.getAttribute?.('data-sb-sleutel');
+    if (nodeSleutel && huidig !== el) {
+      anchor = `[data-sb-sleutel="${cssEscapeVeilig(nodeSleutel)}"]`;
+      break;
+    }
+    if (huidig.classList?.contains('sb-host-pagina-kern')) {
       anchor = '.sb-host-pagina-kern';
       break;
     }
-    if (huidig.classList.contains('canonical-content')) {
+    if (huidig.classList?.contains('canonical-content')) {
       anchor = '.canonical-content';
       break;
     }
-    if (huidig.classList.contains('canonical-topbar')) {
+    if (huidig.classList?.contains('canonical-topbar')) {
       anchor = '.canonical-topbar';
       break;
     }
-    if (huidig.classList.contains('canonical-sidebar')) {
+    if (huidig.classList?.contains('canonical-sidebar')) {
       anchor = '.canonical-sidebar';
       break;
     }
     if (huidig.id && /^[a-zA-Z][\w-]{1,60}$/.test(huidig.id) && !/^:r/.test(huidig.id)) {
-      anchor = `#${CSS.escape(huidig.id)}`;
+      anchor = `#${cssEscapeVeilig(huidig.id)}`;
       break;
     }
     const parent: HTMLElement | null = huidig.parentElement;
-    const tag = huidig.tagName.toLowerCase();
-    if (!parent) {
-      delen.unshift(tag);
-      break;
-    }
-    const broers = Array.from(parent.children).filter((c) => c.tagName === huidig!.tagName);
-    const idx = broers.indexOf(huidig) + 1;
-    delen.unshift(broers.length > 1 ? `${tag}:nth-of-type(${idx})` : tag);
+    delen.unshift(bouwSegmentVoorNode(huidig));
+    if (!parent) break;
     huidig = parent;
     diepte += 1;
   }
@@ -143,9 +317,56 @@ export function berekenElementSleutel(el: HTMLElement): string {
   return kort.slice(0, 300);
 }
 
-/** Короткий читабельний підпис для вибраного елемента у панелі «Шари» та інспекторі. */
+/** Будує нормалізований ключ маршруту + орієнтира (`route|role|tag|index`) для діагностики та резервного пошуку. */
+export function berekenRouteLandmerkSleutel(el: HTMLElement, routeSleutel = 'globaal'): string {
+  const expliciet = el.getAttribute?.('data-sb-sleutel');
+  if (expliciet) return `sb-lm:${routeSleutel}|sleutel|${expliciet}`;
+  let rol = 'inhoud';
+  let cur: HTMLElement | null = el;
+  let d = 0;
+  while (cur && d < 20) {
+    const r = cur.getAttribute?.('role');
+    if (r && LANDMARK_ROLES.has(r.toLowerCase())) {
+      rol = r.toLowerCase();
+      break;
+    }
+    if (LANDMARK_TAGS.has(cur.tagName.toUpperCase())) {
+      rol = cur.tagName.toLowerCase();
+      break;
+    }
+    if (cur.classList?.contains('canonical-topbar')) { rol = 'topbar'; break; }
+    if (cur.classList?.contains('canonical-sidebar')) { rol = 'sidebar'; break; }
+    if (cur.classList?.contains('canonical-content')) { rol = 'inhoud'; break; }
+    cur = cur.parentElement;
+    d += 1;
+  }
+  const tag = el.tagName.toLowerCase();
+  const parent = el.parentElement;
+  const idx = parent ? Array.from(parent.children).filter((c) => c.tagName === el.tagName).indexOf(el) + 1 : 1;
+  return `sb-lm:${routeSleutel}|${rol}|${tag}|${Math.max(1, idx)}`;
+}
+
+/** Знаходить цільові DOM-елементи за ключем селектора чи нормалізованим ключем орієнтира, пропускаючи інтерфейс редактора. */
+export function zoekDoelElementenOpSleutel(sleutel: string): HTMLElement[] {
+  if (typeof document === 'undefined' || !sleutel) return [];
+  if (sleutel.startsWith('sb-lm:')) {
+    const delen = sleutel.slice(6).split('|');
+    const tag = delen[2];
+    const idx = Math.max(1, Number(delen[3] || 1));
+    if (!tag || !/^[a-z0-9]+$/i.test(tag)) return [];
+    const lijst = Array.from(document.querySelectorAll<HTMLElement>(tag)).filter((n) => !isHostUiElement(n));
+    return lijst[idx - 1] ? [lijst[idx - 1]] : [];
+  }
+  try {
+    return Array.from(document.querySelectorAll<HTMLElement>(sleutel)).filter((n) => !isHostUiElement(n));
+  } catch {
+    return [];
+  }
+}
+
+/** Короткий читабельний підпис для вибраного елемента у панелі «Правки» та інспекторі. */
 export function leesElementLabel(el: HTMLElement): string {
-  const txt = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
+  const txt = (el.getAttribute?.('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
   const tag = el.tagName.toLowerCase();
   if (txt) return `${tag} · ${txt.slice(0, 34)}`;
   return tag;
@@ -192,7 +413,7 @@ function haalKindElementen(el: Element): Element[] {
 }
 
 /**
- * Перевіряє, чи безпечно оновлювати текстові вузли елемента без розриву React Fiber:
+ * Перевіряє, чи безпечно оновлювати текстові вузли елемента без розриву React-дерева:
  * дозволяє заголовки H1-H6, P, SPAN, A, BUTTON, LABEL та форматування навіть із дочірніми `<span>`/`<em>`/`<svg>`,
  * але суворо відхиляє технічні теги та будь-які структурні обгортки (`DIV`, `SECTION`, `FORM`, `INPUT` тощо).
  */
@@ -368,12 +589,7 @@ export function pasHostThemaToe(
 /** Підсвічує конкретний елемент у DOM при наведенні в інспекторі шарів «Правки». */
 export function pasHostHighlightToe(sleutel: string | null): () => void {
   if (typeof document === 'undefined' || !sleutel) return () => {};
-  let nodes: HTMLElement[] = [];
-  try {
-    nodes = Array.from(document.querySelectorAll<HTMLElement>(sleutel)).filter((n) => !isHostUiElement(n));
-  } catch {
-    return () => {};
-  }
+  const nodes = zoekDoelElementenOpSleutel(sleutel);
   const herstel: Array<() => void> = [];
   for (const n of nodes) {
     const oudOutline = n.style.outline;
@@ -401,17 +617,19 @@ export function pasHostOverridesOpDomToe(
   if (typeof document === 'undefined') return () => {};
   const herstelLijst: Array<() => void> = [];
 
-  for (const ov of Object.values(overrides)) {
+  for (const ovRaw of Object.values(overrides)) {
+    const ov = ovRaw as HostRijkOverride;
     if (!ov?.sleutel || ov.uitgeschakeld) continue;
-    let doelen: HTMLElement[] = [];
-    try {
-      doelen = Array.from(document.querySelectorAll<HTMLElement>(ov.sleutel)).filter((n) => !isHostUiElement(n));
-    } catch {
-      continue;
-    }
+    const doelen = zoekDoelElementenOpSleutel(ov.sleutel);
     for (const node of doelen) {
       const oudStyle = node.getAttribute('style');
       const oudHref = node.tagName === 'A' ? node.getAttribute('href') : null;
+      const ds = (node as HTMLElement & { dataset?: Record<string, string | undefined> }).dataset;
+      const hadOrigTransformDs = Boolean(ds && ds.sbOrigTransform !== undefined);
+      const oudOrigTransformAttr = node.getAttribute?.('data-sb-orig-transform') ?? null;
+      const hadInnerHtmlProp = 'innerHTML' in node;
+      const oudInnerHtml = hadInnerHtmlProp ? node.innerHTML : null;
+      const oudDataTag = node.getAttribute?.('data-sb-tag') ?? null;
       let herstelTekst: (() => void) | null = null;
 
       const s = ov.stijl ? stijlVoorApparaat({ ...ov.stijl }, apparaat) : undefined;
@@ -425,6 +643,9 @@ export function pasHostOverridesOpDomToe(
           node.style.display = 'none';
         }
       }
+      if (ov.semantischeTag) {
+        node.setAttribute?.('data-sb-tag', ov.semantischeTag);
+      }
       if (s) {
         if (s.achtergrond) node.style.background = s.achtergrond;
         if (s.tekstKleur) node.style.color = s.tekstKleur;
@@ -435,9 +656,12 @@ export function pasHostOverridesOpDomToe(
         }
         if (s.straalPx !== undefined) node.style.borderRadius = `${s.straalPx}px`;
         if (s.paddingPx !== undefined) node.style.padding = `${s.paddingPx}px`;
+        if (s.lettertype) node.style.fontFamily = s.lettertype;
         if (s.groottePx !== undefined) node.style.fontSize = `${s.groottePx}px`;
         if (s.gewicht !== undefined) node.style.fontWeight = String(s.gewicht);
         if (s.regelhoogte !== undefined) node.style.lineHeight = String(s.regelhoogte);
+        if (s.letterAfstandPx !== undefined) node.style.letterSpacing = `${s.letterAfstandPx}px`;
+        if (s.tekstTransform) node.style.textTransform = s.tekstTransform;
         if (s.tekstUitlijning) node.style.textAlign = s.tekstUitlijning;
         if (s.w !== undefined) node.style.width = `${s.w}px`;
         if (s.minHoogte !== undefined) node.style.minHeight = `${s.minHoogte}px`;
@@ -445,13 +669,41 @@ export function pasHostOverridesOpDomToe(
         if (s.schaduw === 'zacht') node.style.boxShadow = '0 8px 22px rgba(15,23,42,.1)';
         else if (s.schaduw === 'sterk') node.style.boxShadow = '0 16px 38px rgba(15,23,42,.2)';
         if (s.x !== undefined || s.y !== undefined) {
-          node.style.transform = `translate(${Math.round(s.x ?? 0)}px, ${Math.round(s.y ?? 0)}px)`;
+          let origTransform: string;
+          if (ds) {
+            if (ds.sbOrigTransform === undefined) {
+              ds.sbOrigTransform = node.style.transform || '';
+            }
+            origTransform = ds.sbOrigTransform || '';
+          } else {
+            origTransform = oudOrigTransformAttr ?? (node.style.transform || '');
+            if (oudOrigTransformAttr === null) {
+              node.setAttribute?.('data-sb-orig-transform', origTransform);
+            }
+          }
+          const dx = Math.round(s.x ?? 0);
+          const dy = Math.round(s.y ?? 0);
+          if (origTransform) {
+            node.style.transform = `${origTransform} translate3d(${dx}px, ${dy}px, 0)`;
+          } else if (ds) {
+            node.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+          } else {
+            node.style.transform = `translate(${dx}px, ${dy}px)`;
+          }
         }
       }
       if (ov.volgorde !== undefined) {
         node.style.order = String(ov.volgorde);
       }
-      if (ov.tekst !== undefined && magTekstInlineVervangen(node)) {
+      if (ov.rijkTekstHtml !== undefined && magTekstInlineVervangen(node)) {
+        const schoonHtml = sanitiseerVeiligeRijkHtml(ov.rijkTekstHtml);
+        if (schoonHtml && haalKindElementen(node).length === 0 && hadInnerHtmlProp) {
+          node.innerHTML = schoonHtml;
+        } else {
+          const plat = ov.tekst ?? stripHtmlNaarPlatteTekst(schoonHtml);
+          herstelTekst = wijzigVeiligeTextNodes(node, plat);
+        }
+      } else if (ov.tekst !== undefined && magTekstInlineVervangen(node)) {
         herstelTekst = wijzigVeiligeTextNodes(node, ov.tekst);
       }
       if (ov.href !== undefined && node.tagName === 'A') {
@@ -460,8 +712,18 @@ export function pasHostOverridesOpDomToe(
 
       herstelLijst.push(() => {
         if (herstelTekst) herstelTekst();
+        else if (hadInnerHtmlProp && oudInnerHtml !== null && node.innerHTML !== oudInnerHtml) {
+          node.innerHTML = oudInnerHtml;
+        }
         if (oudStyle === null) node.removeAttribute('style');
         else node.setAttribute('style', oudStyle);
+        if (ds && !hadOrigTransformDs) {
+          delete ds.sbOrigTransform;
+        } else if (!ds && oudOrigTransformAttr === null) {
+          node.removeAttribute?.('data-sb-orig-transform');
+        }
+        if (oudDataTag === null) node.removeAttribute?.('data-sb-tag');
+        else node.setAttribute?.('data-sb-tag', oudDataTag);
         if (oudHref !== null && node.tagName === 'A') {
           node.setAttribute('href', oudHref);
         }

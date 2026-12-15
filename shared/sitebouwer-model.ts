@@ -5,7 +5,8 @@ import {
   type Blok, type BlokInhoud, type Kleur, type Knoop, type Onderdeel,
 } from './werkblad-blokken';
 import type { CmsRepeaterBinding } from './sitebouwer-cms';
-import type { AnimatieInstelling, SectieVerdeler, SiteLightbox } from './sitebouwer-animaties';
+import type { AnimatieInstelling, ScrollEffectInstelling, SectieVerdeler, SiteLightbox } from './sitebouwer-animaties';
+import type { FocalPoint, FotoBewerkingSpec } from './sitebouwer-fotostudio-en-geo';
 import type { SeoUitgebreid } from './sitebouwer-seo';
 import type { MeertaligConfig } from './sitebouwer-meertalig';
 import type {
@@ -88,7 +89,11 @@ export type ElementStijlBasis = {
   tekstUitlijning?: 'left' | 'center' | 'right';
   hoverAchtergrond?: string;
   hoverTekstKleur?: string;
+  hoverRandKleur?: string;
+  hoverSchaduw?: 'geen' | 'zacht' | 'sterk' | string;
   hoverSchaal?: number;
+  hoverStijl?: HoverStijl;
+  disabled?: boolean;
   rooster?: GridItemLayout;
   lettertype?: string;
   letterAfstandPx?: number;
@@ -109,6 +114,39 @@ export type ElementStijlBasis = {
   marginBovenPx?: number;
   achtergrondBlurPx?: number;
 };
+
+export type SemantischeTekstTag =
+  | 'h1'
+  | 'h2'
+  | 'h3'
+  | 'h4'
+  | 'h5'
+  | 'h6'
+  | 'p'
+  | 'span'
+  | 'blockquote';
+
+export interface HoverStijl {
+  achtergrond?: string;
+  tekstKleur?: string;
+  randKleur?: string;
+  randDiktePx?: number;
+  schaduw?: 'geen' | 'zacht' | 'sterk' | string;
+  schaal?: number;
+}
+
+export interface ScrollTriggerInstelling {
+  trigger?: 'direct' | 'scroll' | 'sticky';
+  drempel?: number;
+  eenmalig?: boolean;
+  vertragingMs?: number;
+}
+
+export interface StickyKaartenInstelling {
+  ingeschakeld: boolean;
+  topOffsetPx?: number;
+  stapPx?: number;
+}
 
 export interface ElementStijl extends ElementStijlBasis {
   verborgenOp?: BouwerApparaat[];
@@ -174,10 +212,15 @@ export interface SiteElement {
   naam?: string;
   niveau?: 1 | 2 | 3 | 4 | 5 | 6;
   tekst?: string;
+  rijkTekstHtml?: string;
+  semantischeTag?: SemantischeTekstTag;
   subtekst?: string;
   src?: string;
   mediaId?: string;
   alt?: string;
+  fotoBewerkingen?: FotoBewerkingSpec;
+  focalPoint?: FocalPoint;
+  lcpPrioriteit?: boolean;
   vorm?: 'rechthoek' | 'pil' | 'cirkel' | 'lijn';
   actie?: ElementActie;
   velden?: FormulierVeld[];
@@ -187,6 +230,13 @@ export interface SiteElement {
   formulierId?: string;
   aanbodSlug?: string;
   animatie?: AnimatieInstelling;
+  scrollEffect?: ScrollEffectInstelling;
+  scrollTrigger?: ScrollTriggerInstelling;
+  stickyKaarten?: boolean | StickyKaartenInstelling;
+  hoverStijl?: HoverStijl;
+  disabled?: boolean;
+  knopIcoon?: string;
+  lottieJson?: string;
   stijl: ElementStijl;
   vergrendeld?: boolean;
   kinderen?: SiteElement[];
@@ -225,6 +275,8 @@ export interface SiteSectie {
   achtergrondVideo?: string | { src: string; poster?: string; lus?: boolean; gedempt?: boolean; alt?: string; toonPauzeKnop?: boolean };
   categorie?: string;
   isGlobaal?: boolean;
+  globaalSleutel?: string;
+  stickyKaarten?: boolean | StickyKaartenInstelling;
 }
 
 export interface SitePagina {
@@ -388,6 +440,9 @@ export function valideerPagina(pagina: SitePagina): { ok: boolean; fouten: strin
       if (el.tekst && el.tekst.length > SITEBOUWER_LIMIETEN.maxTekstLengte) {
         fouten.push(`TEKST_TE_LANG:${el.id}`);
       }
+      if (el.rijkTekstHtml && el.rijkTekstHtml.length > 50_000) {
+        fouten.push(`RIJK_TEKST_TE_LANG:${el.id}`);
+      }
       if (el.actie?.soort === 'url' && el.actie.doel && veiligeHref(el.actie.doel) !== el.actie.doel.trim()) {
         fouten.push(`ONVEILIGE_URL:${el.id}`);
       }
@@ -448,16 +503,142 @@ export function valideerSiteDocument(doc: SiteDocument): { ok: boolean; fouten: 
   return { ok: fouten.length === 0, fouten };
 }
 
+function kloonStijlBasis(basis: Partial<ElementStijlBasis>): Partial<ElementStijlBasis> {
+  return {
+    ...basis,
+    ...(basis.hoverStijl ? { hoverStijl: { ...basis.hoverStijl } } : {}),
+    ...(basis.rooster
+      ? {
+          rooster: {
+            ...basis.rooster,
+            ...(basis.rooster.perApparaat
+              ? {
+                  perApparaat: {
+                    ...(basis.rooster.perApparaat.tablet ? { tablet: { ...basis.rooster.perApparaat.tablet } } : {}),
+                    ...(basis.rooster.perApparaat.telefoon ? { telefoon: { ...basis.rooster.perApparaat.telefoon } } : {}),
+                  },
+                }
+              : {}),
+          },
+        }
+      : {}),
+    ...(basis.maskerFocus ? { maskerFocus: { ...basis.maskerFocus } } : {}),
+    ...(basis.knopStaten
+      ? {
+          knopStaten: Object.fromEntries(
+            Object.entries(basis.knopStaten).map(([k, v]) => [k, v ? { ...v } : v]),
+          ) as ElementStijlBasis['knopStaten'],
+        }
+      : {}),
+  };
+}
+
+function kloonElementStijl(stijl: ElementStijl): ElementStijl {
+  const gekloondBasis = kloonStijlBasis(stijl) as ElementStijl;
+  return {
+    ...gekloondBasis,
+    ...(stijl.verborgenOp ? { verborgenOp: [...stijl.verborgenOp] } : {}),
+    ...(stijl.perApparaat
+      ? {
+          perApparaat: {
+            ...(stijl.perApparaat.tablet ? { tablet: kloonStijlBasis(stijl.perApparaat.tablet) } : {}),
+            ...(stijl.perApparaat.telefoon ? { telefoon: kloonStijlBasis(stijl.perApparaat.telefoon) } : {}),
+          },
+        }
+      : {}),
+  };
+}
+
+function kloonElementDiep(el: SiteElement, offsetPos = false, overrideId?: string): SiteElement {
+  return {
+    ...el,
+    id: overrideId ?? el.id,
+    ...(el.fotoBewerkingen ? { fotoBewerkingen: { ...el.fotoBewerkingen } } : {}),
+    ...(el.focalPoint ? { focalPoint: { ...el.focalPoint } } : {}),
+    ...(el.actie ? { actie: { ...el.actie } } : {}),
+    ...(el.velden ? { velden: el.velden.map((v) => ({ ...v })) } : {}),
+    ...(el.items ? { items: el.items.map((it) => ({ ...it })) } : {}),
+    ...(el.zandbak ? { zandbak: { ...el.zandbak } } : {}),
+    ...(el.cmsBinding ? { cmsBinding: { ...el.cmsBinding } } : {}),
+    ...(el.animatie
+      ? {
+          animatie: {
+            ...el.animatie,
+            ...(el.animatie.scrollEffect ? { scrollEffect: { ...el.animatie.scrollEffect } } : {}),
+          },
+        }
+      : {}),
+    ...(el.scrollEffect ? { scrollEffect: { ...el.scrollEffect } } : {}),
+    ...(el.scrollTrigger ? { scrollTrigger: { ...el.scrollTrigger } } : {}),
+    ...(el.stickyKaarten && typeof el.stickyKaarten === 'object'
+      ? { stickyKaarten: { ...el.stickyKaarten } }
+      : {}),
+    ...(el.hoverStijl ? { hoverStijl: { ...el.hoverStijl } } : {}),
+    stijl: {
+      ...kloonElementStijl(el.stijl),
+      ...(offsetPos
+        ? {
+            x: el.stijl.x !== undefined ? el.stijl.x + 18 : undefined,
+            y: el.stijl.y !== undefined ? el.stijl.y + 18 : undefined,
+          }
+        : {}),
+    },
+    ...(el.kinderen ? { kinderen: el.kinderen.map((k) => kloonElementDiep(k, offsetPos)) } : {}),
+  };
+}
+
+function kloonSectieProps(sec: SiteSectie): Omit<SiteSectie, 'id' | 'kinderen'> {
+  const { id: _id, kinderen: _k, ...rest } = sec;
+  return {
+    ...rest,
+    ...(sec.animatie
+      ? {
+          animatie: {
+            ...sec.animatie,
+            ...(sec.animatie.scrollEffect ? { scrollEffect: { ...sec.animatie.scrollEffect } } : {}),
+          },
+        }
+      : {}),
+    ...(sec.verdelerBoven && typeof sec.verdelerBoven === 'object' ? { verdelerBoven: { ...sec.verdelerBoven } } : {}),
+    ...(sec.verdelerOnder && typeof sec.verdelerOnder === 'object' ? { verdelerOnder: { ...sec.verdelerOnder } } : {}),
+    ...(sec.verborgenOp ? { verborgenOp: [...sec.verborgenOp] } : {}),
+    ...(sec.perApparaat
+      ? {
+          perApparaat: {
+            ...(sec.perApparaat.tablet ? { tablet: { ...sec.perApparaat.tablet } } : {}),
+            ...(sec.perApparaat.telefoon ? { telefoon: { ...sec.perApparaat.telefoon } } : {}),
+          },
+        }
+      : {}),
+    ...(sec.roosterContainer
+      ? {
+          roosterContainer: {
+            ...sec.roosterContainer,
+            ...(sec.roosterContainer.perApparaat
+              ? {
+                  perApparaat: {
+                    ...(sec.roosterContainer.perApparaat.tablet ? { tablet: { ...sec.roosterContainer.perApparaat.tablet } } : {}),
+                    ...(sec.roosterContainer.perApparaat.telefoon ? { telefoon: { ...sec.roosterContainer.perApparaat.telefoon } } : {}),
+                  },
+                }
+              : {}),
+          },
+        }
+      : {}),
+    ...(sec.achtergrondVideo && typeof sec.achtergrondVideo === 'object'
+      ? { achtergrondVideo: { ...sec.achtergrondVideo } }
+      : {}),
+    ...(sec.stickyKaarten && typeof sec.stickyKaarten === 'object' ? { stickyKaarten: { ...sec.stickyKaarten } } : {}),
+  };
+}
+
 /** Без втрат оновлює документ конструктора зі схеми v1 до v2 (`SITEBOUWER_SCHEMA_VNEXT`) без мутації оригіналу. */
 export function migreerDocumentNaarVnext(doc: SiteDocument): SiteDocument {
   const kopie = JSON.parse(JSON.stringify(doc)) as SiteDocument;
-  const migreerElement = (el: SiteElement): SiteElement => ({
-    ...el,
-    stijl: { ...el.stijl },
-    ...(el.kinderen ? { kinderen: el.kinderen.map(migreerElement) } : {}),
-  });
+  const migreerElement = (el: SiteElement): SiteElement => kloonElementDiep(el, false);
   const migreerSectie = (sec: SiteSectie): SiteSectie => ({
-    ...sec,
+    ...kloonSectieProps(sec),
+    id: sec.id,
     kinderen: Array.isArray(sec.kinderen) ? sec.kinderen.map(migreerElement) : [],
   });
   return {
@@ -471,6 +652,163 @@ export function migreerDocumentNaarVnext(doc: SiteDocument): SiteDocument {
           secties: Array.isArray(p.secties) ? p.secties.map(migreerSectie) : [],
         }))
       : [],
+  };
+}
+
+function bepaalGlobaleSectieSleutel(s: SiteSectie): string {
+  if (s.globaalSleutel && s.globaalSleutel.trim()) return s.globaalSleutel.trim();
+  if (s.semantiek === 'header') return 'globaal:header';
+  if (s.semantiek === 'footer') return 'globaal:footer';
+  const schoonNaam = String(s.naam || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9\u0400-\u04ff-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  return `globaal:${s.semantiek}:${schoonNaam || s.id}`;
+}
+
+function verzamelElementIds(lijst: readonly SiteElement[], doel: Set<string>): void {
+  for (const el of lijst) {
+    if (el.id) doel.add(el.id);
+    if (el.kinderen?.length) verzamelElementIds(el.kinderen, doel);
+  }
+}
+
+function kloonElementenMetUniekeIds(
+  lijst: readonly SiteElement[],
+  gebruikteIds: Set<string>,
+  paginaSuffix: string,
+): SiteElement[] {
+  return lijst.map((el) => {
+    let nieuwId = el.id;
+    if (!nieuwId || gebruikteIds.has(nieuwId)) {
+      const schoonBasis = `${nieuwId || 'el'}-${paginaSuffix}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 30) || 'el';
+      let kandidaat = schoonBasis;
+      let teller = 2;
+      while (gebruikteIds.has(kandidaat)) {
+        kandidaat = `${schoonBasis.slice(0, 26)}-${teller}`;
+        teller += 1;
+      }
+      nieuwId = kandidaat;
+    }
+    gebruikteIds.add(nieuwId);
+    const kopie = kloonElementDiep(el, false, nieuwId);
+    if (kopie.kinderen?.length) {
+      kopie.kinderen = kloonElementenMetUniekeIds(kopie.kinderen, gebruikteIds, paginaSuffix);
+    }
+    return kopie;
+  });
+}
+
+/**
+ * Синхронізує глобальні секції (`isGlobaal` або `isMaster`) зі зміненої сторінки на всі відповідні
+ * глобальні секції інших сторінок документа, зберігаючи унікальні ID секцій кожної сторінки
+ * та вирівнюючи канонічний `globaalSleutel`.
+ */
+export function synchroniseerGlobaleSecties(doc: SiteDocument, gewijzigdePaginaId: string): SiteDocument {
+  if (!doc || !Array.isArray(doc.paginas)) return doc;
+  const bronPagina = doc.paginas.find((p) => p.id === gewijzigdePaginaId);
+  if (!bronPagina || !Array.isArray(bronPagina.secties)) return doc;
+
+  const globaleBronnen = bronPagina.secties
+    .filter((s) => Boolean(s.isGlobaal || s.isMaster))
+    .map((s) => ({
+      sectie: s,
+      sleutel: bepaalGlobaleSectieSleutel(s),
+    }));
+
+  if (globaleBronnen.length === 0) return doc;
+
+  return {
+    ...doc,
+    paginas: doc.paginas.map((pagina, pagIdx) => {
+      if (pagina.id === gewijzigdePaginaId) {
+        let gewijzigd = false;
+        const volgendeSecties = pagina.secties.map((sec) => {
+          if (!sec.isGlobaal && !sec.isMaster) return sec;
+          const sleutel = bepaalGlobaleSectieSleutel(sec);
+          if (sec.globaalSleutel === sleutel && sec.isGlobaal !== undefined) return sec;
+          gewijzigd = true;
+          return {
+            ...sec,
+            isGlobaal: sec.isGlobaal ?? Boolean(sec.isMaster),
+            globaalSleutel: sleutel,
+          };
+        });
+        return gewijzigd ? { ...pagina, secties: volgendeSecties } : pagina;
+      }
+
+      if (!Array.isArray(pagina.secties) || pagina.secties.length === 0) return pagina;
+
+      const koppelingPerBron = new Map<number, SiteSectie>();
+      const gebruikteDoelIndices = new Set<number>();
+
+      for (let doelIdx = 0; doelIdx < pagina.secties.length; doelIdx += 1) {
+        const doelSec = pagina.secties[doelIdx];
+        const doelIsGlobaal = Boolean(doelSec.isGlobaal || doelSec.isMaster);
+        const doelSleutel = doelSec.globaalSleutel?.trim() || (doelIsGlobaal ? bepaalGlobaleSectieSleutel(doelSec) : '');
+
+        let gematchteBron = globaleBronnen.find(
+          (b, i) => !koppelingPerBron.has(i) && Boolean(doelSec.globaalSleutel?.trim()) && b.sleutel === doelSec.globaalSleutel?.trim(),
+        );
+        if (!gematchteBron) {
+          gematchteBron = globaleBronnen.find((b, i) => !koppelingPerBron.has(i) && b.sectie.id === doelSec.id);
+        }
+        if (!gematchteBron && doelIsGlobaal) {
+          gematchteBron = globaleBronnen.find((b, i) => !koppelingPerBron.has(i) && b.sleutel === doelSleutel);
+        }
+        if (!gematchteBron && doelIsGlobaal && (doelSec.semantiek === 'header' || doelSec.semantiek === 'footer')) {
+          gematchteBron = globaleBronnen.find(
+            (b, i) => !koppelingPerBron.has(i) && b.sectie.semantiek === doelSec.semantiek,
+          );
+        }
+
+        if (gematchteBron) {
+          const bronIdx = globaleBronnen.indexOf(gematchteBron);
+          koppelingPerBron.set(bronIdx, doelSec);
+          gebruikteDoelIndices.add(doelIdx);
+        }
+      }
+
+      if (gebruikteDoelIndices.size === 0) return pagina;
+
+      const gebruikteIds = new Set<string>();
+      for (let i = 0; i < pagina.secties.length; i += 1) {
+        const sec = pagina.secties[i];
+        if (sec.id) gebruikteIds.add(sec.id);
+        if (!gebruikteDoelIndices.has(i)) {
+          verzamelElementIds(sec.kinderen, gebruikteIds);
+        }
+      }
+
+      const paginaSuffix = (pagina.id || `p${pagIdx + 1}`).replace(/[^a-zA-Z0-9_-]/g, '').slice(-8) || `p${pagIdx + 1}`;
+      const volgendeSecties = pagina.secties.map((doelSec, doelIdx) => {
+        if (!gebruikteDoelIndices.has(doelIdx)) return doelSec;
+        const doelIsGlobaal = Boolean(doelSec.isGlobaal || doelSec.isMaster);
+        const doelSleutel = doelSec.globaalSleutel?.trim() || (doelIsGlobaal ? bepaalGlobaleSectieSleutel(doelSec) : '');
+        const match =
+          globaleBronnen.find((b) => Boolean(doelSec.globaalSleutel?.trim()) && b.sleutel === doelSec.globaalSleutel?.trim()) ||
+          globaleBronnen.find((b) => b.sectie.id === doelSec.id) ||
+          (doelIsGlobaal ? globaleBronnen.find((b) => b.sleutel === doelSleutel) : undefined) ||
+          (doelIsGlobaal && (doelSec.semantiek === 'header' || doelSec.semantiek === 'footer')
+            ? globaleBronnen.find((b) => b.sectie.semantiek === doelSec.semantiek)
+            : undefined);
+        if (!match) return doelSec;
+
+        const bronProps = kloonSectieProps(match.sectie);
+        return {
+          ...bronProps,
+          id: doelSec.id,
+          isMaster: Boolean(match.sectie.isMaster),
+          isGlobaal: match.sectie.isGlobaal ?? Boolean(match.sectie.isMaster),
+          globaalSleutel: match.sleutel,
+          kinderen: kloonElementenMetUniekeIds(match.sectie.kinderen, gebruikteIds, paginaSuffix),
+        };
+      });
+
+      return { ...pagina, secties: volgendeSecties };
+    }),
   };
 }
 
@@ -515,16 +853,11 @@ export function verwijderElement(secties: readonly SiteSectie[], elementId: stri
 }
 
 function kloonElementNieuwId(el: SiteElement): SiteElement {
-  return {
-    ...el,
-    id: maakId('el'),
-    stijl: {
-      ...el.stijl,
-      x: el.stijl.x !== undefined ? el.stijl.x + 18 : undefined,
-      y: el.stijl.y !== undefined ? el.stijl.y + 18 : undefined,
-    },
-    kinderen: el.kinderen?.map(kloonElementNieuwId),
-  };
+  const gekloond = kloonElementDiep(el, true, maakId('el'));
+  if (el.kinderen?.length) {
+    gekloond.kinderen = el.kinderen.map(kloonElementNieuwId);
+  }
+  return gekloond;
 }
 
 export function dupliceerElement(secties: readonly SiteSectie[], elementId: string): { secties: SiteSectie[]; nieuwId: string | null } {

@@ -18,6 +18,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import DOMPurify from 'dompurify';
 import { api } from '../platform/client';
 import {
   berekenLeestijdMinuten,
@@ -495,16 +496,16 @@ export default function BouwerCmsPaneel({
     : null;
 
   const repeaterItemsBron = alleItems.length > 0 ? alleItems : items;
-  const repeaterPreviewSrcDoc = actieveCollectie && huidigeBinding
-    ? `<!DOCTYPE html><html lang="${taal}"><head><meta charset="utf-8"><style>body{margin:12px;font-family:system-ui,sans-serif;color:#0f172a;background:#fff}.sb-cms-kaart{border:1px solid #e2e8f0;border-radius:10px;padding:12px;display:grid;gap:6px}.sb-cms-badge{font-size:12px;color:#475569;font-weight:600}.sb-cms-titel{margin:0;font-size:16px}.sb-cms-tabel{width:100%;border-collapse:collapse}.sb-cms-tabel th,.sb-cms-tabel td{border:1px solid #e2e8f0;padding:6px 8px;text-align:left;font-size:13px}</style></head><body>${renderCmsRepeaterHtml(huidigeBinding, actieveCollectie, repeaterItemsBron, { taal, thema })}</body></html>`
+  const repeaterPreviewHtml = actieveCollectie && huidigeBinding
+    ? DOMPurify.sanitize(renderCmsRepeaterHtml(huidigeBinding, actieveCollectie, repeaterItemsBron, { taal, thema }))
     : '';
 
-  const blogPreviewSrcDoc = (() => {
+  const blogPreviewHtml = (() => {
     const geselecteerd = bewerkBlogId ? blogBerichten.find((b) => b.id === bewerkBlogId) : null;
     const htmlInhoud = geselecteerd
       ? renderBlogBerichtHtml(geselecteerd, blogReacties, { taal, thema, voorbeeldModus: true })
       : renderBlogOverzichtHtml(blogBerichten, { taal, thema, voorbeeldModus: true });
-    return `<!DOCTYPE html><html lang="${taal}"><head><meta charset="utf-8"><style>body{margin:14px;font-family:system-ui,sans-serif;color:#0f172a;background:#fff}.sb-blog-rooster{display:grid;gap:14px}.sb-blog-kaart,.sb-blog-artikel{border:1px solid #e2e8f0;border-radius:10px;padding:14px;display:grid;gap:8px}.sb-blog-meta{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:#475569}.sb-blog-tags{display:flex;flex-wrap:wrap;gap:6px}.sb-blog-tag,.sb-blog-cat{padding:2px 8px;border-radius:999px;background:#f1f5f9;font-size:12px}.sb-blog-omslag,.sb-blog-artikel-omslag{max-width:100%;max-height:220px;object-fit:cover;border-radius:8px}</style></head><body>${htmlInhoud}</body></html>`;
+    return DOMPurify.sanitize(htmlInhoud);
   })();
 
   const gefilterdeReacties = blogReacties.filter((r) => reactieStatusFilter === 'alle' || r.status === reactieStatusFilter);
@@ -917,12 +918,12 @@ export default function BouwerCmsPaneel({
           </div>
           <div>
             <small><Eye size={13} /> {uk ? 'Попередній перегляд (тільки опубліковані записи):' : 'Voorbeeld (alleen gepubliceerde items):'}</small>
-            <iframe
-              sandbox=''
-              title='CMS Repeater Preview'
-              className='sb-zandbak-frame'
+            <div
+              role='region'
+              aria-label={uk ? 'Попередній перегляд списку колекції' : 'Voorbeeld van collectieweergave'}
+              className='sb-cms-preview-kader'
               style={{ minHeight: 240, border: '1px solid var(--line)', borderRadius: 8 }}
-              srcDoc={repeaterPreviewSrcDoc}
+              dangerouslySetInnerHTML={{ __html: repeaterPreviewHtml }}
             />
           </div>
           {onPlaatsRepeater && (
@@ -953,12 +954,12 @@ export default function BouwerCmsPaneel({
           </div>
 
           {blogVoorbeeldOpen && (
-            <iframe
-              sandbox=''
-              title='Blog Preview'
-              className='sb-zandbak-frame'
+            <div
+              role='region'
+              aria-label={uk ? 'Попередній перегляд блогу' : 'Voorbeeld van blog'}
+              className='sb-cms-preview-kader'
               style={{ minHeight: 280, border: '1px solid var(--line)', borderRadius: 8 }}
-              srcDoc={blogPreviewSrcDoc}
+              dangerouslySetInnerHTML={{ __html: blogPreviewHtml }}
             />
           )}
 

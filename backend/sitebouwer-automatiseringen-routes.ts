@@ -2,21 +2,27 @@
 // сховище в пам’яті та PostgreSQL (alsGebruiker + FORCE RLS за (user_id, ruimte)),
 // жорсткий SSRF-захист вихідних вебхуків, мости екосистеми та маршрути `/api/owner/sitebouwer/automatiseringen/*`.
 // Без прямого імпорту `vlaggen` — `vlagAan` передається через `deps`.
-import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import { error, json } from '../server/platform';
 import { auditToevoegen } from '../server/platform/audit';
 import { rateLimit } from '../server/platform/beveiliging';
 import { getPool } from '../server/platform/pg';
+import { gebeurtenisAanmaken } from './agenda-google';
+import { spiegelLeg } from './agenda-spiegel';
 import { alsGebruiker } from './ai-toestemmingen';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { PUBLIC_DOMAIN, SERVICE_HOSTS } from './deployment-identiteit';
 import { schrijfKlantopdracht } from './klantrelatiebeheer-opslag';
+import { enqueue } from './mail-opstel';
 import { meld } from './melder';
 import { slaGebeurtenisOp } from './meldingen-ecosysteem';
+import { metLade as metAgendaLade } from './ruimte-cloud-agenda';
 import { gegevensRuimteVeilig } from './ruimte-scheiding';
+import { pgSiteBouwerCmsOpslag } from './sitebouwer-cms-opslag';
 import { SiteBouwerFout } from './sitebouwer-opslag';
 import { werkWerkbladBlokViaAutomatiseringBij } from './sitebouwer-werkblad-brug';
 import { pinnedFetch } from './veilige-fetch';
+import { normaliseerDeelnemers } from '../shared/agenda-model';
 import { adresSoort, ipv4Getal, ipv6Groepen } from '../shared/extern-bureaublad';
 import type { Lade } from '../shared/ruimte-scheiding';
 import {
@@ -235,6 +241,21 @@ export interface AutomatiseringOpslaanInvoer {
   verwachteVersie?: number;
 }
 
+export interface UitgesteldeAutomatiseringTaak {
+  id: string;
+  lade: Lade;
+  siteId: string;
+  automatiseringId: string;
+  knoopId: string;
+  actieSoort: string;
+  config: Record<string, unknown>;
+  payload: Record<string, unknown>;
+  uitvoerenOp: string;
+  status: 'wachtend' | 'bezig' | 'voltooid' | 'mislukt';
+  pogingen: number;
+  foutmelding: string;
+}
+
 export interface SiteBouwerAutomatiseringOpslag {
   lijstAutomatiseringen(lade: Lade, siteId: string): Promise<SiteAutomatisering[]>;
   haalAutomatisering(lade: Lade, siteId: string, automatiseringId: string): Promise<SiteAutomatisering | null>;
@@ -251,6 +272,20 @@ export interface SiteBouwerAutomatiseringOpslag {
     siteId: string,
     automatiseringId: string,
   ): Promise<{ eigenaar: Lade; automatisering: SiteAutomatisering } | null>;
+  planVertraging?(
+    lade: Lade,
+    invoer: {
+      siteId: string;
+      automatiseringId: string;
+      knoopId: string;
+      actieSoort: string;
+      config: Record<string, unknown>;
+      payload: Record<string, unknown>;
+      vertragingSec: number;
+    },
+  ): Promise<string>;
+  claimWachtendeTaken?(limiet?: number): Promise<UitgesteldeAutomatiseringTaak[]>;
+  rondWachtrijTaakAf?(id: string, status: 'voltooid' | 'mislukt', foutmelding?: string): Promise<void>;
 }
 
 const bereidTriggerConfig = (
@@ -295,6 +330,7 @@ export function geheugenSiteBouwerAutomatiseringOpslag(opties: AutomatiseringOps
 
   const automatiseringen = new Map<string, OpgeslagenAut>();
   const runs = new Map<string, OpgeslagenRun>();
+  const wachtrij = new Map<string, UitgesteldeAutomatiseringTaak & { uitvoerenOpMs: number }>();
   const sleutel = (l: Lade) => `${l.userId}::${l.ruimte}`;
 
   return {
@@ -431,6 +467,52 @@ export function geheugenSiteBouwerAutomatiseringOpslag(opties: AutomatiseringOps
         eigenaar: { userId: r.userId, ruimte: normRuimte(r.ruimte) },
         automatisering: kloon(r.data),
       };
+    },
+
+    async planVertraging(lade, invoer) {
+      const id = randomUUID();
+      const vertragingSec = Math.max(1, Math.min(86_400, Math.round(invoer.vertragingSec || 0)));
+      const uitvoerenOpMs = Date.now() + vertragingSec * 1000;
+      wachtrij.set(id, {
+        id,
+        lade: { userId: lade.userId, ruimte: normRuimte(lade.ruimte) },
+        siteId: invoer.siteId,
+        automatiseringId: invoer.automatiseringId,
+        knoopId: invoer.knoopId,
+        actieSoort: invoer.actieSoort,
+        config: kloon(invoer.config),
+        payload: kloon(invoer.payload),
+        uitvoerenOp: new Date(uitvoerenOpMs).toISOString(),
+        uitvoerenOpMs,
+        status: 'wachtend',
+        pogingen: 0,
+        foutmelding: '',
+      });
+      return id;
+    },
+
+    async claimWachtendeTaken(limiet = 20) {
+      const nu = Date.now();
+      const max = Math.max(1, Math.min(100, Math.round(limiet)));
+      const geclaimd: UitgesteldeAutomatiseringTaak[] = [];
+      const gesorteerd = [...wachtrij.values()]
+        .filter((t) => t.status === 'wachtend' && t.uitvoerenOpMs <= nu)
+        .sort((a, b) => a.uitvoerenOpMs - b.uitvoerenOpMs)
+        .slice(0, max);
+      for (const taak of gesorteerd) {
+        taak.status = 'bezig';
+        taak.pogingen += 1;
+        const { uitvoerenOpMs: _ms, ...pub } = taak;
+        geclaimd.push(kloon(pub));
+      }
+      return geclaimd;
+    },
+
+    async rondWachtrijTaakAf(id, status, foutmelding = '') {
+      const t = wachtrij.get(id);
+      if (!t) return;
+      t.status = status;
+      t.foutmelding = knipVeilig(foutmelding, 1000);
     },
   };
 }
@@ -702,6 +784,79 @@ export function maakPgSiteBouwerAutomatiseringOpslag(opties: {
         eigenaar: { userId: String(row.user_id), ruimte: normRuimte(String(row.ruimte)) },
         automatisering: mapAutomatiseringRij(row),
       };
+    },
+
+    async planVertraging(lade, invoer) {
+      if (!isUuid(invoer.siteId) || !isUuid(invoer.automatiseringId)) {
+        throw new SiteBouwerFout('ONGELDIG_ID', 400);
+      }
+      const ruimte = normRuimte(lade.ruimte);
+      const sec = Math.max(1, Math.min(86_400, Math.round(invoer.vertragingSec || 0)));
+      return metLade({ userId: lade.userId, ruimte }, async (q) => {
+        const row = (await q(
+          `INSERT INTO app.sitebouwer_automatisering_wachtrij
+             (user_id, ruimte, site_id, automatisering_id, knoop_id, actie_soort, config_json, payload_json, uitvoeren_op, status)
+           VALUES ($1, $2, $3::uuid, $4::uuid, $5, $6, $7::jsonb, $8::jsonb, now() + make_interval(secs => $9), 'wachtend')
+           RETURNING id`,
+          [
+            lade.userId,
+            ruimte,
+            invoer.siteId,
+            invoer.automatiseringId,
+            knipVeilig(invoer.knoopId, 120),
+            knipVeilig(invoer.actieSoort, 80),
+            jsonbTekst(invoer.config),
+            jsonbTekst(invoer.payload),
+            sec,
+          ],
+        )).rows[0];
+        return String(row.id);
+      });
+    },
+
+    async claimWachtendeTaken(limiet = 20) {
+      const safeLim = Math.max(1, Math.min(100, Math.round(limiet)));
+      const { rows } = await sysQ(
+        `UPDATE app.sitebouwer_automatisering_wachtrij
+         SET status = 'bezig',
+             pogingen = pogingen + 1
+         WHERE id IN (
+           SELECT id
+           FROM app.sitebouwer_automatisering_wachtrij
+           WHERE status = 'wachtend' AND uitvoeren_op <= now()
+           ORDER BY uitvoeren_op ASC
+           LIMIT $1
+           FOR UPDATE SKIP LOCKED
+         )
+         RETURNING *`,
+        [safeLim],
+      );
+      return rows.map((r: Record<string, unknown>): UitgesteldeAutomatiseringTaak => ({
+        id: String(r.id),
+        lade: { userId: String(r.user_id), ruimte: normRuimte(String(r.ruimte)) },
+        siteId: String(r.site_id),
+        automatiseringId: String(r.automatisering_id),
+        knoopId: String(r.knoop_id || ''),
+        actieSoort: String(r.actie_soort || 'vertraging_hervat'),
+        config: (r.config_json && typeof r.config_json === 'object' ? r.config_json : {}) as Record<string, unknown>,
+        payload: (r.payload_json && typeof r.payload_json === 'object' ? r.payload_json : {}) as Record<string, unknown>,
+        uitvoerenOp: r.uitvoeren_op ? new Date(String(r.uitvoeren_op)).toISOString() : new Date().toISOString(),
+        status: 'bezig',
+        pogingen: Number(r.pogingen || 1),
+        foutmelding: String(r.foutmelding || ''),
+      }));
+    },
+
+    async rondWachtrijTaakAf(id, status, foutmelding = '') {
+      if (!isUuid(id)) return;
+      await sysQ(
+        `UPDATE app.sitebouwer_automatisering_wachtrij
+         SET status = $2,
+             foutmelding = $3,
+             afgerond_op = now()
+         WHERE id = $1::uuid`,
+        [id, status, knipVeilig(foutmelding, 1000)],
+      );
     },
   };
 }
@@ -1008,6 +1163,8 @@ export async function voerAutomatiseringUit(
     payload: Record<string, unknown>;
     testModus?: boolean;
     stuurTestWebhook?: boolean;
+    hervatVanafKnoopIds?: string[];
+    bezochtVooraf?: string[];
   },
   deps: SiteBouwerAutomatiseringUitvoerDeps = {},
 ): Promise<SiteAutomatiseringRun> {
@@ -1062,11 +1219,14 @@ export async function voerAutomatiseringUit(
   }
 
   const startKnopen = aut.knopen.filter((k) => k.soort === 'trigger');
-  const wachtrij: string[] = startKnopen.map((k) => k.id);
-  const bezocht = new Set<string>();
+  const wachtrij: string[] = Array.isArray(invoer.hervatVanafKnoopIds) && invoer.hervatVanafKnoopIds.length > 0
+    ? [...invoer.hervatVanafKnoopIds]
+    : startKnopen.map((k) => k.id);
+  const bezocht = new Set<string>(Array.isArray(invoer.bezochtVooraf) ? invoer.bezochtVooraf : []);
   const ctx = { ...invoer.payload, payload: invoer.payload, gebeurtenis: invoer.gebeurtenis };
   let misluktAantal = 0;
   let uitgevoerdeActies = 0;
+  let uitgesteldeTakken = 0;
   let eersteFout = '';
 
   while (wachtrij.length > 0) {
@@ -1123,24 +1283,56 @@ export async function voerAutomatiseringUit(
 
     if (knoop.soort === 'vertraging') {
       const sec = Math.max(0, Math.min(86_400, Number(knoop.vertragingSec ?? 0) || 0));
-      const wachtMs = testModus ? Math.min(sec * 10, 20) : Math.min(sec * 1000, 2000);
-      if (wachtMs > 0) {
-        if (deps.slaapFn) {
+      const directUitvoeren = testModus || Boolean(deps.slaapFn) || sec <= 0;
+      if (directUitvoeren) {
+        const wachtMs = sec > 0 ? Math.min(sec * 10, 20) : 0;
+        if (wachtMs > 0 && deps.slaapFn) {
           await deps.slaapFn(wachtMs);
-        } else {
+        } else if (wachtMs > 0) {
           await new Promise<void>((resolve) => setTimeout(resolve, wachtMs));
         }
-      }
-      stappenLog.push({
-        knoopId: knoop.id,
-        soort: 'vertraging',
-        titel: knoop.titel || 'Затримка',
-        status: 'geslaagd',
-        duurMs: Date.now() - startMs,
-        uitkomst: { vertragingSec: sec },
-      });
-      for (let i = 0; i < randenVan.length; i += 1) {
-        wachtrij.push(randenVan[i].naarKnoopId);
+        stappenLog.push({
+          knoopId: knoop.id,
+          soort: 'vertraging',
+          titel: knoop.titel || 'Затримка',
+          status: 'geslaagd',
+          duurMs: Date.now() - startMs,
+          uitkomst: { vertragingSec: sec },
+        });
+        for (let i = 0; i < randenVan.length; i += 1) {
+          wachtrij.push(randenVan[i].naarKnoopId);
+        }
+      } else {
+        const volgendeKnopen = randenVan.map((r) => r.naarKnoopId);
+        let wachtrijId = '';
+        if (volgendeKnopen.length > 0) {
+          const queueOpslag = deps.opslag ?? pgSiteBouwerAutomatiseringOpslag;
+          if (queueOpslag.planVertraging) {
+            wachtrijId = await queueOpslag.planVertraging(invoer.lade, {
+              siteId: aut.siteId,
+              automatiseringId: aut.id,
+              knoopId: knoop.id,
+              actieSoort: 'vertraging_hervat',
+              config: {
+                vanafKnoopIds: volgendeKnopen,
+                gebeurtenis: invoer.gebeurtenis,
+                bezocht: [...bezocht],
+                runId,
+              },
+              payload: invoer.payload,
+              vertragingSec: sec,
+            });
+          }
+          uitgesteldeTakken += 1;
+        }
+        stappenLog.push({
+          knoopId: knoop.id,
+          soort: 'vertraging',
+          titel: knoop.titel || 'Затримка',
+          status: 'geslaagd',
+          duurMs: Date.now() - startMs,
+          uitkomst: { vertragingSec: sec, ingepland: true, ...(wachtrijId ? { wachtrijId } : {}) },
+        });
       }
       continue;
     }
@@ -1191,11 +1383,290 @@ export async function voerAutomatiseringUit(
 
   const eindStatus: AutomatiseringRunStatus = misluktAantal > 0
     ? 'mislukt'
-    : uitgevoerdeActies === 0
+    : uitgevoerdeActies === 0 && uitgesteldeTakken === 0
       ? 'overgeslagen'
       : 'geslaagd';
 
   return bewaarEnRetourneer(eindStatus, eersteFout);
+}
+
+/** Вибирає готові відкладені кроки з `app.sitebouwer_automatisering_wachtrij` (`FOR UPDATE SKIP LOCKED`) та продовжує їх DAG. */
+export async function verwerkWachtendeAutomatiseringen(
+  deps: SiteBouwerAutomatiseringUitvoerDeps & { limiet?: number } = {},
+): Promise<{ verwerkt: number; voltooid: number; mislukt: number }> {
+  const opslag = deps.opslag ?? pgSiteBouwerAutomatiseringOpslag;
+  if (!opslag.claimWachtendeTaken || !opslag.rondWachtrijTaakAf) {
+    return { verwerkt: 0, voltooid: 0, mislukt: 0 };
+  }
+  const taken = await opslag.claimWachtendeTaken(deps.limiet ?? 20).catch(() => []);
+  let voltooid = 0;
+  let mislukt = 0;
+  for (const taak of taken) {
+    try {
+      const aut = await opslag.haalAutomatisering(taak.lade, taak.siteId, taak.automatiseringId);
+      if (!aut || !aut.actief) {
+        await opslag.rondWachtrijTaakAf(taak.id, 'mislukt', 'AUTOMATISERING_NIET_BESCHIKBAAR');
+        mislukt += 1;
+        continue;
+      }
+      const vanaf = Array.isArray(taak.config.vanafKnoopIds)
+        ? taak.config.vanafKnoopIds.map((x) => String(x)).filter(Boolean)
+        : [];
+      const bezochtVooraf = Array.isArray(taak.config.bezocht)
+        ? taak.config.bezocht.map((x) => String(x)).filter(Boolean)
+        : [];
+      const gebeurtenis = String(taak.config.gebeurtenis || aut.triggerSoort || 'vertraging_hervat');
+      if (!vanaf.length) {
+        await opslag.rondWachtrijTaakAf(taak.id, 'voltooid', '');
+        voltooid += 1;
+        continue;
+      }
+      const run = await voerAutomatiseringUit(
+        {
+          lade: taak.lade,
+          automatisering: aut,
+          gebeurtenis,
+          payload: taak.payload,
+          testModus: false,
+          hervatVanafKnoopIds: vanaf,
+          bezochtVooraf,
+        },
+        { ...deps, opslag },
+      );
+      if (run.status === 'mislukt') {
+        await opslag.rondWachtrijTaakAf(taak.id, 'mislukt', run.foutTekst || 'RUN_MISLUKT');
+        mislukt += 1;
+      } else {
+        await opslag.rondWachtrijTaakAf(taak.id, 'voltooid', '');
+        voltooid += 1;
+      }
+    } catch (err) {
+      await opslag.rondWachtrijTaakAf(taak.id, 'mislukt', err instanceof Error ? err.message : String(err)).catch(() => undefined);
+      mislukt += 1;
+    }
+  }
+  return { verwerkt: taken.length, voltooid, mislukt };
+}
+
+/** Запускає неблокуючий інтервал обробки черги автоматизацій з `.unref()`, щоб не тримати Node-процес. */
+export function startAutomatiseringWachtrijLoper(
+  deps: SiteBouwerAutomatiseringUitvoerDeps & { intervalMs?: number } = {},
+): { stop: () => void } {
+  let bezig = false;
+  const tick = () => {
+    if (bezig) return;
+    bezig = true;
+    void verwerkWachtendeAutomatiseringen(deps)
+      .catch(() => undefined)
+      .finally(() => { bezig = false; });
+  };
+  const timer = setInterval(tick, Math.max(5_000, deps.intervalMs ?? 15_000));
+  timer.unref();
+  return {
+    stop: () => clearInterval(timer),
+  };
+}
+
+/** Виробничі мости екосистеми Mijn Ruimte для всіх 8 дій DAG-автоматизацій (без імітацій). */
+export function maakProductieAutomatiseringBruggen(): Pick<
+  SiteBouwerAutomatiseringUitvoerDeps,
+  'mailVersturenFn' | 'agendaBoekingFn' | 'taakAanmakenFn' | 'cmsItemBijwerkenFn' | 'werkbladBlokBijwerkenFn'
+> {
+  return {
+    mailVersturenFn: async (invoer) => {
+      if (invoer.testModus) {
+        return { gesimuleerd: true, aan: invoer.aan, onderwerp: invoer.onderwerp };
+      }
+      const ontvanger = String(invoer.aan || '').trim();
+      if (!ontvanger || !ontvanger.includes('@')) {
+        return { verzonden: false, wachtrij: false, reden: 'ONTVANGER_ONTBREEKT' };
+      }
+      const { rows } = await getPool('systeem').query(
+        `SELECT id, data->>'accountId' AS account_id, data->>'email' AS email
+         FROM app.records
+         WHERE tbl = 'mail_accounts_v1'
+           AND data->>'ownerUserId' = $1
+           AND data->>'status' IN ('connected', 'initial_sync', 'degraded')
+         LIMIT 1`,
+        [invoer.lade.userId],
+      ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+      const acc = rows[0];
+      if (!acc) {
+        return { verzonden: false, wachtrij: false, status: 'geen_gekoppelde_mailbox', reden: 'MAIL_ACCOUNT_NIET_GEKOPPELD' };
+      }
+      const reqId = `sb-auto-${createHash('sha256')
+        .update(`${invoer.siteId}:${ontvanger}:${invoer.onderwerp}:${Math.floor(Date.now() / 5000)}`)
+        .digest('hex')
+        .slice(0, 16)}`;
+      const out = await metAgendaLade(invoer.lade, 'mail', () =>
+        enqueue(
+          invoer.lade.userId,
+          {
+            to: ontvanger,
+            subject: invoer.onderwerp || 'Повідомлення з сайту',
+            plainText: invoer.tekst || invoer.onderwerp || '',
+            accountId: String(acc.account_id || acc.id || ''),
+          },
+          Date.now(),
+          reqId,
+        ),
+      );
+      if ('error' in out) {
+        return { verzonden: false, wachtrij: false, reden: out.error };
+      }
+      return { verzonden: true, wachtrij: true, wachtrijId: out.item.id, status: out.item.status };
+    },
+
+    agendaBoekingFn: async (invoer) => {
+      if (invoer.testModus) {
+        return { gesimuleerd: true, titel: invoer.titel, duurMin: invoer.duurMin, deelnemerEmail: invoer.deelnemerEmail };
+      }
+      const pStart = typeof invoer.payload.startTijd === 'string' && invoer.payload.startTijd.trim()
+        ? invoer.payload.startTijd.trim()
+        : typeof invoer.payload.datum === 'string' && invoer.payload.datum.trim()
+          ? invoer.payload.datum.trim()
+          : '';
+      const startMs = pStart && Number.isFinite(Date.parse(pStart)) ? Date.parse(pStart) : Date.now() + 86_400_000;
+      const startIso = new Date(startMs).toISOString();
+      const eindIso = new Date(startMs + invoer.duurMin * 60_000).toISOString();
+      const uid = `sb-${createHash('sha256').update(`${invoer.siteId}:${invoer.titel}:${startIso}:${randomUUID()}`).digest('hex').slice(0, 20)}`;
+
+      try {
+        const gRes = await metAgendaLade(invoer.lade, 'agenda', () =>
+          gebeurtenisAanmaken(
+            { ownerUserId: invoer.lade.userId, email: '' },
+            {
+              sleutel: `sb-auto-${uid}`,
+              meldDeelnemers: 'none',
+              vorm: {
+                agendaId: 'primary',
+                titel: invoer.titel,
+                beschrijving: `SiteBouwer (${invoer.siteId})`,
+                locatie: '',
+                heleDag: false,
+                begin: startIso,
+                einde: eindIso,
+                tijdzone: 'Europe/Amsterdam',
+                deelnemers: invoer.deelnemerEmail ? [{ email: invoer.deelnemerEmail, naam: '' }] : [],
+              },
+            },
+          ),
+        );
+        if (gRes.ok) {
+          return { geboekt: true, gebeurtenisId: gRes.gebeurtenisId || uid, bron: 'google' };
+        }
+      } catch {
+        /* безпечний перехід у локальне дзеркало календаря */
+      }
+
+      const spiegelId = await metAgendaLade(invoer.lade, 'agenda', () =>
+        spiegelLeg(invoer.lade.userId, {
+          ownerUserId: invoer.lade.userId,
+          ruimte: normRuimte(invoer.lade.ruimte),
+          principalId: `sitebouwer:${invoer.lade.userId}`,
+          calendarId: 'primary',
+          calendarNaam: 'SiteBouwer',
+          providerEventId: uid,
+          iCalUID: `${uid}@sitebouwer.${PUBLIC_DOMAIN}`,
+          etag: `"${uid}"`,
+          status: 'confirmed',
+          summary: invoer.titel,
+          description: `SiteBouwer (${invoer.siteId})${invoer.deelnemerEmail ? ` · ${invoer.deelnemerEmail}` : ''}`,
+          location: '',
+          start: startIso,
+          end: eindIso,
+          heleDag: false,
+          tijdzone: 'Europe/Amsterdam',
+          recurrence: '',
+          attendees: normaliseerDeelnemers(invoer.deelnemerEmail ? [{ email: invoer.deelnemerEmail, naam: '', antwoord: 'needsAction' }] : []),
+          organisator: '',
+          htmlLink: '',
+          lokaalId: uid,
+          updatedAt: Date.now(),
+          providerUpdatedAt: Date.now(),
+        }),
+      );
+      return { geboekt: true, gebeurtenisId: spiegelId || uid, bron: 'kalender_spiegel' };
+    },
+
+    taakAanmakenFn: async (invoer) => {
+      if (invoer.testModus) {
+        return { gesimuleerd: true, titel: invoer.titel, prioriteit: invoer.prioriteit };
+      }
+      const hubUrl = `https://${SERVICE_HOSTS.hub}/sites`;
+      const ernst = invoer.prioriteit === 'hoog' ? 'waarschuwing' : 'info';
+      const ev = await slaGebeurtenisOp(invoer.lade, {
+        kanaal: 'app',
+        subdomein: 'hub',
+        bron: 'sitebouwer.taak',
+        soort: 'sitebouwer.taak',
+        ernst,
+        titel: invoer.titel || 'Завдання із сайту',
+        bericht: invoer.beschrijving || `Пріоритет: ${invoer.prioriteit}`,
+        link: hubUrl,
+        meta: { siteId: invoer.siteId, prioriteit: invoer.prioriteit },
+      }).catch(() => null);
+      await meld(invoer.lade.userId, 'sitebouwer.taak', invoer.titel, invoer.beschrijving || `Пріоритет: ${invoer.prioriteit}`, hubUrl).catch(() => undefined);
+      return { taakEventId: ev?.id ?? null, status: 'aangemaakt', prioriteit: invoer.prioriteit };
+    },
+
+    cmsItemBijwerkenFn: async (invoer) => {
+      if (invoer.testModus) {
+        return { gesimuleerd: true, collectieSleutel: invoer.collectieSleutel, status: invoer.status };
+      }
+      const collecties = await pgSiteBouwerCmsOpslag.lijstCollecties(invoer.lade, invoer.siteId);
+      const col = collecties.find((c) => c.sleutel === invoer.collectieSleutel) ?? collecties[0];
+      if (!col) {
+        return { bijgewerkt: false, reden: 'CMS_COLLECTIE_NIET_GEVONDEN', collectieSleutel: invoer.collectieSleutel };
+      }
+      const contact = (invoer.payload.contact && typeof invoer.payload.contact === 'object' ? invoer.payload.contact : {}) as Record<string, unknown>;
+      const waardenSamengevoegd: Record<string, unknown> = { ...contact, ...invoer.waarden };
+      const itemId = typeof invoer.payload.itemId === 'string' && isUuid(invoer.payload.itemId)
+        ? invoer.payload.itemId
+        : typeof invoer.waarden.id === 'string' && isUuid(invoer.waarden.id)
+          ? invoer.waarden.id
+          : '';
+      const gewenstStatus = invoer.status === 'concept' ? 'concept' : 'gepubliceerd';
+      if (itemId) {
+        const lijst = await pgSiteBouwerCmsOpslag.lijstItems(invoer.lade, { siteId: invoer.siteId, collectieId: col.id, limiet: 200 });
+        const bestaand = lijst.items.find((it) => it.id === itemId);
+        if (bestaand) {
+          const bewaard = await pgSiteBouwerCmsOpslag.bewaarItem(invoer.lade, {
+            siteId: invoer.siteId,
+            collectieId: col.id,
+            itemId: bestaand.id,
+            waarden: { ...bestaand.waarden, ...waardenSamengevoegd },
+            verwachteVersie: bestaand.versie,
+          });
+          if (gewenstStatus === 'gepubliceerd' && bewaard.status !== 'gepubliceerd') {
+            await pgSiteBouwerCmsOpslag.publiceerCmsItems(invoer.lade, {
+              siteId: invoer.siteId,
+              collectieId: col.id,
+              itemIds: [bewaard.id],
+              actie: 'publiceer',
+            });
+          }
+          return { bijgewerkt: true, collectieId: col.id, itemId: bewaard.id, status: gewenstStatus };
+        }
+      }
+      const nieuw = await pgSiteBouwerCmsOpslag.maakItem(invoer.lade, {
+        siteId: invoer.siteId,
+        collectieId: col.id,
+        waarden: waardenSamengevoegd,
+        status: gewenstStatus,
+      });
+      return { bijgewerkt: true, collectieId: col.id, itemId: nieuw.id, status: nieuw.status };
+    },
+
+    werkbladBlokBijwerkenFn: async (invoer) =>
+      standaardWerkbladActie({
+        lade: invoer.lade,
+        blokId: invoer.blokId,
+        titel: invoer.titel,
+        bericht: invoer.bericht,
+        testModus: invoer.testModus,
+      }),
+  };
 }
 
 // ---------------------------------------------------------------------------

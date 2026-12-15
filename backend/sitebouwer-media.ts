@@ -3,8 +3,9 @@
 // ізоляція за (user_id, ruimte) і локальний Image-Proxy (0 €) з ETag, Cache-Control, LQIP і пам’яттєвим/дисковим кешем.
 // Без прямого імпорту `vlaggen` — `vlagAan` передається через `deps`.
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { verwerkAfbeeldingBytes } from './sitebouwer-beeld-verwerker';
 import { alsGebruiker } from './ai-toestemmingen';
 import { gegevensRuimteVeilig } from './ruimte-scheiding';
 import { SiteBouwerFout } from './sitebouwer-opslag';
@@ -269,6 +270,7 @@ export interface MediaOpslagOpties {
     maxBytes?: number;
   };
   isSiteGepubliceerd?: (siteId: string) => Promise<boolean> | boolean;
+  uploadsDir?: string;
 }
 
 export interface MediaLijstResultaat {
@@ -561,11 +563,48 @@ const mapMediaRij = (r: Record<string, unknown>): MediaBestandItem => {
 };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MEDIA_LIJST_COLS = `id, site_id, bestandsnaam, mime_type, bytes, breedte, hoogte, alt_tekst, sha256, aangemaakt_op, map_pad, verwijderd_op, tags_json, focal_point_json, bewerkingen_json`;
 const MEDIA_COLS = `id, site_id, bestandsnaam, mime_type, bytes, breedte, hoogte, alt_tekst, data_uri, sha256, aangemaakt_op, map_pad, verwijderd_op, tags_json, focal_point_json, bewerkingen_json`;
+
+const MIME_EXT: Record<ToegestaneMediaMime, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/webp': 'webp',
+  'image/avif': 'avif',
+  'image/gif': 'gif',
+};
+
+const veiligeGebruikerSegment = (userId: string): string => {
+  const s = String(userId || '').trim().replace(/[/\\]+/g, '_').replace(/\.\./g, '_');
+  return s || 'onbekend';
+};
+
+const resolveMediaUploadsDir = (optDir?: string): string => {
+  const raw = (optDir !== undefined ? optDir : process.env.UPLOADS_DIR || '').trim();
+  return raw ? raw.replace(/[/\\]+$/, '') : '';
+};
+
+const siteMediaBestandPad = (uploadsDir: string, userId: string, mediaId: string, ext: string): string =>
+  join(uploadsDir, 'sitebouwer-media', veiligeGebruikerSegment(userId), `${mediaId}.${ext}`);
+
+const probeerMediaBestandVerwijderen = (uploadsDir: string, userId: string, mediaId: string, mimeType: string): void => {
+  if (!uploadsDir) return;
+  const ext = MIME_EXT[mimeType as ToegestaneMediaMime];
+  const kandidaten = ext ? [ext] : Object.values(MIME_EXT);
+  for (const e of kandidaten) {
+    const pad = siteMediaBestandPad(uploadsDir, userId, mediaId, e);
+    try {
+      if (existsSync(pad)) unlinkSync(pad);
+    } catch {
+      /* negeer opschonen van niet-bestaand schijfbestand */
+    }
+  }
+};
 
 export function maakPgSiteBouwerMediaOpslag(opties: MediaOpslagOpties = {}): SiteBouwerMediaOpslag {
   const effMaxAantal = opties.limieten?.maxAantal ?? Number.POSITIVE_INFINITY;
   const effMaxBytes = opties.limieten?.maxBytes ?? MAX_MEDIA_PER_SITE_BYTES;
+  const uploadsDir = () => resolveMediaUploadsDir(opties.uploadsDir);
 
   return {
     async lijstMedia(lade, siteId, filter) {
@@ -581,7 +620,7 @@ export function maakPgSiteBouwerMediaOpslag(opties: MediaOpslagOpties = {}): Sit
       }
       return metLade(lade, async (q) => {
         const { rows } = await q(
-          `SELECT ${MEDIA_COLS}
+          `SELECT ${MEDIA_LIJST_COLS}
            FROM app.sitebouwer_media
            WHERE user_id = $1 AND ruimte = $2 AND site_id = $3
            ORDER BY aangemaakt_op DESC
@@ -589,7 +628,7 @@ export function maakPgSiteBouwerMediaOpslag(opties: MediaOpslagOpties = {}): Sit
           [lade.userId, lade.ruimte, siteId],
         );
         const alle = rows.map(mapMediaRij);
-        const totaalBytes = alle.reduce((acc, it) => acc + it.bytes, 0);
+        const totaalBytes = alle.filter((it) => !it.verwijderdOp).reduce((acc, it) => acc + it.bytes, 0);
         const prullenbakAantal = alle.filter((it) => Boolean(it.verwijderdOp)).length;
         const mappen = [...new Set(['/', ...alle.filter((it) => !it.verwijderdOp).map((it) => it.mapPad)])].sort();
         return {
@@ -609,8 +648,8 @@ export function maakPgSiteBouwerMediaOpslag(opties: MediaOpslagOpties = {}): Sit
       const magic = herkenAfbeeldingMagicBytes(invoer.bytes);
       if (!magic.ok) throw new SiteBouwerFout(magic.reden, 400);
 
+      const mediaId = randomUUID();
       const sha256 = createHash('sha256').update(invoer.bytes).digest('hex');
-      const dataUri = `data:${magic.mime};base64,${Buffer.from(invoer.bytes).toString('base64')}`;
       const bestandsnaam = schoneBestandsnaam(invoer.bestandsnaam, magic.extensie);
       const altTekst = knipVeilig(invoer.altTekst ?? '', 300);
       const breedte = typeof invoer.breedte === 'number' && invoer.breedte > 0 ? Math.round(invoer.breedte) : null;
@@ -620,63 +659,92 @@ export function maakPgSiteBouwerMediaOpslag(opties: MediaOpslagOpties = {}): Sit
       const focalPoint = normaliseerFocalPoint(invoer.focalPoint);
       const bewerkingen = normaliseerFotoBewerkingSpec(invoer.bewerkingen);
 
-      return metLade(lade, async (q) => {
-        const siteOk = (await q(
-          `SELECT 1 FROM app.sitebouwer_sites WHERE id = $1 AND user_id = $2 AND ruimte = $3 FOR UPDATE`,
-          [invoer.siteId, lade.userId, lade.ruimte],
-        )).rows[0];
-        if (!siteOk) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
-
-        const statRij = (await q(
-          `SELECT COUNT(*)::int AS cnt, COALESCE(SUM(bytes), 0)::bigint AS totaal
-           FROM app.sitebouwer_media WHERE user_id = $1 AND ruimte = $2 AND site_id = $3`,
-          [lade.userId, lade.ruimte, invoer.siteId],
-        )).rows[0];
-
-        if (Number.isFinite(effMaxAantal) && Number(statRij?.cnt || 0) >= effMaxAantal) {
-          throw new SiteBouwerFout('MEDIA_AANTAL_QUOTUM', 400);
+      const uDir = uploadsDir();
+      let schijfPad = '';
+      if (uDir) {
+        const doel = siteMediaBestandPad(uDir, lade.userId, mediaId, magic.extensie);
+        try {
+          mkdirSync(join(uDir, 'sitebouwer-media', veiligeGebruikerSegment(lade.userId)), { recursive: true });
+          writeFileSync(doel, invoer.bytes);
+          schijfPad = doel;
+        } catch {
+          schijfPad = '';
         }
-        if (Number.isFinite(effMaxBytes) && Number(statRij?.totaal || 0) + invoer.bytes.byteLength > effMaxBytes) {
-          throw new SiteBouwerFout('MEDIA_QUOTUM_OVERSCHREDEN', 400);
-        }
+      }
+      // Якщо оригінал збережено на диску, не роздуваємо таблицю БД багатомегабайтною base64-стрічкою
+      const dataUri = schijfPad
+        ? ''
+        : `data:${magic.mime};base64,${Buffer.from(invoer.bytes).toString('base64')}`;
 
-        const ins = (await q(
-          `INSERT INTO app.sitebouwer_media
-             (user_id, ruimte, site_id, bestandsnaam, mime_type, bytes, breedte, hoogte, alt_tekst, data_uri, sha256, map_pad, tags_json, focal_point_json, bewerkingen_json)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14::jsonb, $15::jsonb)
-           RETURNING ${MEDIA_COLS}`,
-          [
-            lade.userId,
-            lade.ruimte,
-            invoer.siteId,
-            bestandsnaam,
-            magic.mime,
-            invoer.bytes.byteLength,
-            breedte,
-            hoogte,
-            altTekst,
-            dataUri,
-            sha256,
-            mapPad,
-            JSON.stringify(tags),
-            JSON.stringify(focalPoint),
-            JSON.stringify(bewerkingen),
-          ],
-        )).rows[0];
-        return mapMediaRij(ins);
-      });
+      try {
+        return await metLade(lade, async (q) => {
+          const siteOk = (await q(
+            `SELECT 1 FROM app.sitebouwer_sites WHERE id = $1 AND user_id = $2 AND ruimte = $3 FOR UPDATE`,
+            [invoer.siteId, lade.userId, lade.ruimte],
+          )).rows[0];
+          if (!siteOk) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
+
+          const statRij = (await q(
+            `SELECT COUNT(*)::int AS cnt, COALESCE(SUM(bytes), 0)::bigint AS totaal
+             FROM app.sitebouwer_media WHERE user_id = $1 AND ruimte = $2 AND site_id = $3 AND verwijderd_op IS NULL`,
+            [lade.userId, lade.ruimte, invoer.siteId],
+          )).rows[0];
+
+          if (Number.isFinite(effMaxAantal) && Number(statRij?.cnt || 0) >= effMaxAantal) {
+            throw new SiteBouwerFout('MEDIA_AANTAL_QUOTUM', 400);
+          }
+          if (Number.isFinite(effMaxBytes) && Number(statRij?.totaal || 0) + invoer.bytes.byteLength > effMaxBytes) {
+            throw new SiteBouwerFout('MEDIA_QUOTUM_OVERSCHREDEN', 400);
+          }
+
+          const ins = (await q(
+            `INSERT INTO app.sitebouwer_media
+               (id, user_id, ruimte, site_id, bestandsnaam, mime_type, bytes, breedte, hoogte, alt_tekst, data_uri, sha256, map_pad, tags_json, focal_point_json, bewerkingen_json)
+             VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb, $15::jsonb, $16::jsonb)
+             RETURNING ${MEDIA_LIJST_COLS}`,
+            [
+              mediaId,
+              lade.userId,
+              lade.ruimte,
+              invoer.siteId,
+              bestandsnaam,
+              magic.mime,
+              invoer.bytes.byteLength,
+              breedte,
+              hoogte,
+              altTekst,
+              dataUri,
+              sha256,
+              mapPad,
+              JSON.stringify(tags),
+              JSON.stringify(focalPoint),
+              JSON.stringify(bewerkingen),
+            ],
+          )).rows[0];
+          return mapMediaRij(ins);
+        });
+      } catch (err) {
+        if (schijfPad) {
+          try { unlinkSync(schijfPad); } catch { /* negeer */ }
+        }
+        throw err;
+      }
     },
 
     async verwijderMedia(lade, invoer) {
       if (!UUID_RE.test(invoer.siteId) || !UUID_RE.test(invoer.mediaId)) return false;
-      return metLade(lade, async (q) => {
+      const gewist = await metLade(lade, async (q) => {
         const r = await q(
           `DELETE FROM app.sitebouwer_media
-           WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4`,
+           WHERE id = $1 AND site_id = $2 AND user_id = $3 AND ruimte = $4
+           RETURNING id, user_id, mime_type`,
           [invoer.mediaId, invoer.siteId, lade.userId, lade.ruimte],
         );
-        return (r.rowCount ?? 0) > 0;
+        return r.rows[0] as { id: string; user_id: string; mime_type: string } | undefined;
       });
+      if (!gewist) return false;
+      probeerMediaBestandVerwijderen(uploadsDir(), String(gewist.user_id || lade.userId), String(gewist.id), String(gewist.mime_type || ''));
+      return true;
     },
 
     async werkAltTekstBij(lade, invoer) {
@@ -759,14 +827,20 @@ export function maakPgSiteBouwerMediaOpslag(opties: MediaOpslagOpties = {}): Sit
 
     async leegPrullenbak(lade, siteId) {
       if (!UUID_RE.test(siteId)) return 0;
-      return metLade(lade, async (q) => {
+      const gewist = await metLade(lade, async (q) => {
         const r = await q(
           `DELETE FROM app.sitebouwer_media
-           WHERE site_id = $1 AND user_id = $2 AND ruimte = $3 AND verwijderd_op IS NOT NULL`,
+           WHERE site_id = $1 AND user_id = $2 AND ruimte = $3 AND verwijderd_op IS NOT NULL
+           RETURNING id, user_id, mime_type`,
           [siteId, lade.userId, lade.ruimte],
         );
-        return r.rowCount ?? 0;
+        return r.rows as Array<{ id: string; user_id: string; mime_type: string }>;
       });
+      const uDir = uploadsDir();
+      for (const row of gewist) {
+        probeerMediaBestandVerwijderen(uDir, String(row.user_id || lade.userId), String(row.id), String(row.mime_type || ''));
+      }
+      return gewist.length;
     },
 
     async haalPubliekeMediaOpId(mediaId) {
@@ -774,7 +848,7 @@ export function maakPgSiteBouwerMediaOpslag(opties: MediaOpslagOpties = {}): Sit
       const sys = getPool('systeem');
       const mCols = MEDIA_COLS.split(',').map((c) => `m.${c.trim()}`).join(', ');
       const row = (await sys.query(
-        `SELECT ${mCols}
+        `SELECT m.user_id, ${mCols}
          FROM app.sitebouwer_media m
          JOIN app.sitebouwer_sites s ON s.id = m.site_id
          WHERE m.id = $1::uuid AND m.verwijderd_op IS NULL AND s.status = 'gepubliceerd'
@@ -783,6 +857,24 @@ export function maakPgSiteBouwerMediaOpslag(opties: MediaOpslagOpties = {}): Sit
       )).rows[0];
       if (!row) return null;
       const item = mapMediaRij(row);
+      const uDir = uploadsDir();
+      if (uDir) {
+        const ext = MIME_EXT[item.mimeType];
+        const kandidaten = ext ? [ext] : Object.values(MIME_EXT);
+        for (const e of kandidaten) {
+          const pad = siteMediaBestandPad(uDir, String(row.user_id || ''), item.id, e);
+          try {
+            if (existsSync(pad)) {
+              const buf = readFileSync(pad);
+              if (buf.byteLength > 0) {
+                return { item, bytes: new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) };
+              }
+            }
+          } catch {
+            /* безпечний фолбек на data_uri */
+          }
+        }
+      }
       const bytes = decodeBase64NaarBytes(item.dataUri);
       if (!bytes) return null;
       return { item, bytes };
@@ -860,6 +952,12 @@ export async function behandelVitrineMediaProxyVerzoek(
 
   const { mediaId, w, h, focusX, focusY, kwaliteit, formaat } = parsed.params;
   const isLqip = Boolean(invoer.lqip || /[?&]lqip=1\b/i.test(invoer.pad) || kwaliteit <= 25);
+  const acceptL = String(invoer.accept || '').toLowerCase();
+  const doelFormaat: 'webp' | 'png' = formaat === 'png'
+    ? 'png'
+    : formaat === 'auto' && acceptL.includes('image/png') && !acceptL.includes('image/webp') && !acceptL.includes('image/*') && !acceptL.includes('*/*')
+      ? 'png'
+      : 'webp';
   const mediaOpslag = deps.mediaOpslag ?? pgSiteBouwerMediaOpslag;
   const gevonden = mediaOpslag.haalPubliekeMediaOpId
     ? await mediaOpslag.haalPubliekeMediaOpId(mediaId).catch(() => null)
@@ -873,9 +971,13 @@ export async function behandelVitrineMediaProxyVerzoek(
     };
   }
 
-  const paramSleutel = `${mediaId}:${w}x${h}:${focusX}_${focusY}:q${kwaliteit}:${formaat}:${isLqip ? 'lqip' : 'std'}:${gevonden.item.sha256}`;
+  const bewHash = createHash('sha256').update(JSON.stringify(gevonden.item.bewerkingen)).digest('hex').slice(0, 8);
+  const paramSleutel = `${mediaId}:${w}x${h}:${focusX}_${focusY}:q${kwaliteit}:${formaat}:${doelFormaat}:${isLqip ? 'lqip' : 'std'}:${bewHash}:${gevonden.item.sha256}`;
   const cacheHash = createHash('sha256').update(paramSleutel).digest('hex').slice(0, 24);
   const etag = `"sb-${cacheHash}"`;
+  const uitDim = isLqip
+    ? { w: Math.min(24, Math.max(1, w)), h: Math.max(1, Math.round((Math.min(24, Math.max(1, w)) * h) / Math.max(1, w))) }
+    : { w, h };
 
   const reqEtag = String(invoer.ifNoneMatch || '').trim();
   if (reqEtag && (reqEtag === etag || reqEtag === `W/${etag}` || reqEtag === '*')) {
@@ -901,7 +1003,9 @@ export async function behandelVitrineMediaProxyVerzoek(
       if (existsSync(diskPad)) {
         const buf = readFileSync(diskPad);
         if (buf.byteLength > 0) {
-          entry = { etag, mimeType: gevonden.item.mimeType, bytes: buf, lqip: isLqip };
+          const herkend = herkenAfbeeldingMagicBytes(buf);
+          const mimeType = herkend.ok ? herkend.mime : gevonden.item.mimeType;
+          entry = { etag, mimeType, bytes: buf, lqip: isLqip };
           zetProxyGeheugenCache(cacheHash, entry);
           cacheBron = 'HIT_DISK';
         }
@@ -912,13 +1016,24 @@ export async function behandelVitrineMediaProxyVerzoek(
   }
 
   if (!entry) {
-    const rawBuf = Buffer.from(gevonden.bytes);
-    entry = { etag, mimeType: gevonden.item.mimeType, bytes: rawBuf, lqip: isLqip };
+    const verwerkt = verwerkAfbeeldingBytes(gevonden.bytes, {
+      doelBreedte: w,
+      doelHoogte: h,
+      focusX,
+      focusY,
+      kwaliteit,
+      formaat: doelFormaat,
+      lqip: isLqip,
+      bewerkingen: gevonden.item.bewerkingen,
+    });
+    const outBuf = verwerkt ? verwerkt.bytes : Buffer.from(gevonden.bytes);
+    const outMime = verwerkt ? verwerkt.mimeType : gevonden.item.mimeType;
+    entry = { etag, mimeType: outMime, bytes: outBuf, lqip: isLqip };
     zetProxyGeheugenCache(cacheHash, entry);
     if (deps.cacheDir) {
       try {
         mkdirSync(deps.cacheDir, { recursive: true });
-        writeFileSync(join(deps.cacheDir, `${cacheHash}.bin`), rawBuf);
+        writeFileSync(join(deps.cacheDir, `${cacheHash}.bin`), outBuf);
       } catch {
         /* не блокуємо відповідь, якщо диск тимчасово недоступний */
       }
@@ -935,7 +1050,7 @@ export async function behandelVitrineMediaProxyVerzoek(
       'Cache-Control': 'public, max-age=86400',
       Vary: 'Accept',
       'X-SiteBouwer-Proxy-Cache': cacheBron,
-      'X-SiteBouwer-Media-Dimensions': `${w}x${h}`,
+      'X-SiteBouwer-Media-Dimensions': `${uitDim.w}x${uitDim.h}`,
       'X-SiteBouwer-Media-Focus': `${focusX},${focusY}`,
       ...(isLqip ? { 'X-SiteBouwer-LQIP': '1' } : {}),
     },
@@ -949,13 +1064,19 @@ export function createVitrineMediaProxyRoutes(deps: {
 } = {}) {
   const afhandelen = async (ctx: { event: Record<string, unknown> }, methode: 'GET' | 'HEAD') => {
     const reqUrl = String(ctx.event.path || ctx.event.url || '');
+    const qs = (ctx.event.queryStringParameters && typeof ctx.event.queryStringParameters === 'object'
+      ? ctx.event.queryStringParameters
+      : {}) as Record<string, unknown>;
+    const rawQ = String(ctx.event.rawQueryString || '');
+    const padMetQuery = rawQ && !reqUrl.includes('?') ? `${reqUrl}?${rawQ}` : reqUrl;
     const headers = (ctx.event.headers && typeof ctx.event.headers === 'object' ? ctx.event.headers : {}) as Record<string, unknown>;
     const res = await behandelVitrineMediaProxyVerzoek(
       {
-        pad: reqUrl,
+        pad: padMetQuery,
         methode,
         ifNoneMatch: String(headers['if-none-match'] || headers['If-None-Match'] || ''),
         accept: String(headers.accept || headers.Accept || ''),
+        lqip: String(qs.lqip || '') === '1',
       },
       deps,
     );

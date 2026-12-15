@@ -4,6 +4,12 @@
 // Pure module: без node:*, без DOM, без Array.prototype.at, без String.prototype.replaceAll, без імпорту vlaggen.
 import type { AanbodKaartItem } from './sitebouwer-aanbod-model';
 import type { CmsCollectie, CmsItem, FormulierInzending, SiteFormulierSchema } from './sitebouwer-cms';
+import {
+  AFBEELDING_MASKERS,
+  maakClipPathInnerHtmlVoorMasker,
+  vindSvgMaskerVorm,
+  type MaskerCategorie,
+} from './sitebouwer-maskers-en-catalogus';
 import { pasTaalVariantToeOpDocument, type BezoekerTaal } from './sitebouwer-meertalig';
 import {
   type BouwerTaal,
@@ -536,68 +542,23 @@ export interface SvgMaskerVorm {
   clipPathInnerHtml: string;
 }
 
-export const SVG_MASKER_VORMEN: readonly SvgMaskerVorm[] = [
-  // 1..10: Базові форми
-  { id: 'cirkel', naam: { uk: 'Коло', nl: 'Cirkel' }, categorie: 'basis', clipPathInnerHtml: '<circle cx="0.5" cy="0.5" r="0.49" />' },
-  { id: 'ovaal', naam: { uk: 'Овал горизонтальний', nl: 'Ovaal liggend' }, categorie: 'basis', clipPathInnerHtml: '<ellipse cx="0.5" cy="0.5" rx="0.49" ry="0.38" />' },
-  { id: 'ovaal-staand', naam: { uk: 'Овал вертикальний', nl: 'Ovaal staand' }, categorie: 'basis', clipPathInnerHtml: '<ellipse cx="0.5" cy="0.5" rx="0.38" ry="0.49" />' },
-  { id: 'pil', naam: { uk: 'Пігулка', nl: 'Pil' }, categorie: 'basis', clipPathInnerHtml: '<rect x="0.02" y="0.16" width="0.96" height="0.68" rx="0.34" ry="0.34" />' },
-  { id: 'squircle', naam: { uk: 'М’який квадрат', nl: 'Squircle' }, categorie: 'basis', clipPathInnerHtml: '<path d="M0.5,0.02 C0.88,0.02 0.98,0.12 0.98,0.5 C0.98,0.88 0.88,0.98 0.5,0.98 C0.12,0.98 0.02,0.88 0.02,0.5 C0.02,0.12 0.12,0.02 0.5,0.02 Z" />' },
-  { id: 'boog-1', naam: { uk: 'Арка класична', nl: 'Klassieke boog' }, categorie: 'basis', clipPathInnerHtml: '<path d="M0.05,0.98 L0.05,0.45 A0.45,0.43 0 0 1 0.95,0.45 L0.95,0.98 Z" />' },
-  { id: 'boog-omgekeerd', naam: { uk: 'Перевернута арка', nl: 'Omgekeerde boog' }, categorie: 'basis', clipPathInnerHtml: '<path d="M0.05,0.02 L0.95,0.02 L0.95,0.55 A0.45,0.43 0 0 1 0.05,0.55 Z" />' },
-  { id: 'venster-hoog', naam: { uk: 'Високе вікно', nl: 'Hoog boograam' }, categorie: 'basis', clipPathInnerHtml: '<path d="M0.12,0.98 L0.12,0.34 A0.38,0.32 0 0 1 0.88,0.34 L0.88,0.98 Z" />' },
-  { id: 'stadium-vert', naam: { uk: 'Вертикальний стадіон', nl: 'Verticaal stadion' }, categorie: 'basis', clipPathInnerHtml: '<rect x="0.18" y="0.02" width="0.64" height="0.96" rx="0.32" ry="0.32" />' },
-  { id: 'afgerond-1', naam: { uk: 'Асиметричні кути', nl: 'Asymmetrische hoeken' }, categorie: 'basis', clipPathInnerHtml: '<path d="M0.32,0.03 L0.97,0.03 L0.97,0.68 C0.97,0.86 0.86,0.97 0.68,0.97 L0.03,0.97 L0.03,0.32 C0.03,0.14 0.14,0.03 0.32,0.03 Z" />' },
+const NAAR_SVG_MASKER_CATEGORIE: Readonly<Record<MaskerCategorie, SvgMaskerVorm['categorie']>> = {
+  basis: 'basis',
+  geometrie: 'geometrie',
+  organisch: 'organisch',
+  diagonaal: 'kader',
+  decoratief: 'embleem',
+};
 
-  // 11..20: Органічні форми та краплі
-  { id: 'blob-1', naam: { uk: 'Органічна крапля 1', nl: 'Organische vorm 1' }, categorie: 'organisch', clipPathInnerHtml: '<path d="M0.54,0.03 C0.79,0.04 0.96,0.22 0.97,0.47 C0.98,0.74 0.81,0.95 0.52,0.97 C0.24,0.99 0.04,0.79 0.03,0.51 C0.02,0.24 0.25,0.02 0.54,0.03 Z" />' },
-  { id: 'blob-2', naam: { uk: 'Органічна крапля 2', nl: 'Organische vorm 2' }, categorie: 'organisch', clipPathInnerHtml: '<path d="M0.43,0.05 C0.68,-0.02 0.95,0.18 0.96,0.45 C0.97,0.71 0.78,0.96 0.49,0.96 C0.19,0.96 0.02,0.74 0.05,0.44 C0.08,0.17 0.21,0.11 0.43,0.05 Z" />' },
-  { id: 'blob-3', naam: { uk: 'Органічна хмара', nl: 'Organische wolk' }, categorie: 'organisch', clipPathInnerHtml: '<path d="M0.31,0.12 C0.48,0.01 0.77,0.05 0.89,0.24 C1.01,0.43 0.96,0.77 0.77,0.9 C0.58,1.02 0.25,0.96 0.11,0.78 C-0.02,0.59 0.08,0.26 0.31,0.12 Z" />' },
-  { id: 'blob-4', naam: { uk: 'М’яка галька', nl: 'Zachte kiezel' }, categorie: 'organisch', clipPathInnerHtml: '<path d="M0.26,0.06 C0.55,0.01 0.87,0.09 0.95,0.34 C1.02,0.59 0.85,0.92 0.56,0.96 C0.27,1.0 0.03,0.79 0.03,0.49 C0.03,0.22 0.09,0.1 0.26,0.06 Z" />' },
-  { id: 'blob-5', naam: { uk: 'Хвильова пляма', nl: 'Golfvlek' }, categorie: 'organisch', clipPathInnerHtml: '<path d="M0.5,0.04 C0.73,0.04 0.86,0.19 0.94,0.38 C1.01,0.57 0.93,0.85 0.71,0.93 C0.49,1.01 0.2,0.92 0.09,0.73 C-0.02,0.54 0.06,0.25 0.24,0.13 C0.34,0.06 0.42,0.04 0.5,0.04 Z" />' },
-  { id: 'blob-6', naam: { uk: 'Асиметричний овал', nl: 'Asymmetrisch ovaal' }, categorie: 'organisch', clipPathInnerHtml: '<path d="M0.62,0.04 C0.88,0.09 0.99,0.33 0.95,0.58 C0.91,0.83 0.69,0.97 0.43,0.96 C0.17,0.95 0.02,0.72 0.04,0.46 C0.06,0.21 0.35,-0.01 0.62,0.04 Z" />' },
-  { id: 'druppel', naam: { uk: 'Крапля води', nl: 'Waterdruppel' }, categorie: 'organisch', clipPathInnerHtml: '<path d="M0.5,0.02 C0.5,0.02 0.92,0.44 0.92,0.68 C0.92,0.87 0.73,0.98 0.5,0.98 C0.27,0.98 0.08,0.87 0.08,0.68 C0.08,0.44 0.5,0.02 0.5,0.02 Z" />' },
-  { id: 'blad', naam: { uk: 'Листок', nl: 'Blad' }, categorie: 'organisch', clipPathInnerHtml: '<path d="M0.95,0.05 C0.45,0.05 0.05,0.45 0.05,0.95 C0.55,0.95 0.95,0.55 0.95,0.05 Z" />' },
-  { id: 'wolk', naam: { uk: 'Хмаринка', nl: 'Wolk' }, categorie: 'organisch', clipPathInnerHtml: '<path d="M0.26,0.84 L0.76,0.84 C0.89,0.84 0.97,0.74 0.97,0.62 C0.97,0.51 0.89,0.42 0.79,0.4 C0.76,0.23 0.62,0.12 0.46,0.14 C0.33,0.15 0.23,0.25 0.2,0.38 C0.1,0.4 0.03,0.5 0.03,0.61 C0.03,0.74 0.13,0.84 0.26,0.84 Z" />' },
-  { id: 'bloemblaadje', naam: { uk: 'Пелюстка', nl: 'Bloemblad' }, categorie: 'organisch', clipPathInnerHtml: '<path d="M0.5,0.02 C0.82,0.18 0.96,0.46 0.82,0.76 C0.72,0.94 0.56,0.98 0.5,0.98 C0.44,0.98 0.28,0.94 0.18,0.76 C0.04,0.46 0.18,0.18 0.5,0.02 Z" />' },
+/** 45 векторних SVG-масок, єдино синхронізованих із каталогом `AFBEELDING_MASKERS` (0..1 objectBoundingBox). */
+export const SVG_MASKER_VORMEN: readonly SvgMaskerVorm[] = AFBEELDING_MASKERS.map((masker) => ({
+  id: masker.id,
+  naam: masker.naam,
+  categorie: NAAR_SVG_MASKER_CATEGORIE[masker.categorie],
+  clipPathInnerHtml: maakClipPathInnerHtmlVoorMasker(masker),
+}));
 
-  // 21..32: Геометрія та багатокутники
-  { id: 'ruit', naam: { uk: 'Ромб', nl: 'Ruit' }, categorie: 'geometrie', clipPathInnerHtml: '<polygon points="0.5,0.02 0.98,0.5 0.5,0.98 0.02,0.5" />' },
-  { id: 'zeshoek', naam: { uk: 'Шестикутник', nl: 'Zeshoek' }, categorie: 'geometrie', clipPathInnerHtml: '<polygon points="0.5,0.02 0.93,0.26 0.93,0.74 0.5,0.98 0.07,0.74 0.07,0.26" />' },
-  { id: 'zeshoek-liggend', naam: { uk: 'Горизонтальний шестикутник', nl: 'Liggende zeshoek' }, categorie: 'geometrie', clipPathInnerHtml: '<polygon points="0.25,0.06 0.75,0.06 0.98,0.5 0.75,0.94 0.25,0.94 0.02,0.5" />' },
-  { id: 'achthoek', naam: { uk: 'Восьмикутник', nl: 'Achthoek' }, categorie: 'geometrie', clipPathInnerHtml: '<polygon points="0.3,0.03 0.7,0.03 0.97,0.3 0.97,0.7 0.7,0.97 0.3,0.97 0.03,0.7 0.03,0.3" />' },
-  { id: 'driehoek-omhoog', naam: { uk: 'Трикутник вгору', nl: 'Driehoek omhoog' }, categorie: 'geometrie', clipPathInnerHtml: '<polygon points="0.5,0.04 0.96,0.95 0.04,0.95" />' },
-  { id: 'driehoek-omlaag', naam: { uk: 'Трикутник вниз', nl: 'Driehoek omlaag' }, categorie: 'geometrie', clipPathInnerHtml: '<polygon points="0.04,0.05 0.96,0.05 0.5,0.96" />' },
-  { id: 'driehoek-rechts', naam: { uk: 'Трикутник вправо', nl: 'Driehoek rechts' }, categorie: 'geometrie', clipPathInnerHtml: '<polygon points="0.06,0.04 0.96,0.5 0.06,0.96" />' },
-  { id: 'driehoek-links', naam: { uk: 'Трикутник вліво', nl: 'Driehoek links' }, categorie: 'geometrie', clipPathInnerHtml: '<polygon points="0.94,0.04 0.94,0.96 0.04,0.5" />' },
-  { id: 'parallellogram-rechts', naam: { uk: 'Паралелограм вправо', nl: 'Parallellogram rechts' }, categorie: 'geometrie', clipPathInnerHtml: '<polygon points="0.18,0.04 0.98,0.04 0.82,0.96 0.02,0.96" />' },
-  { id: 'parallellogram-links', naam: { uk: 'Паралелограм вліво', nl: 'Parallellogram links' }, categorie: 'geometrie', clipPathInnerHtml: '<polygon points="0.02,0.04 0.82,0.04 0.98,0.96 0.18,0.96" />' },
-  { id: 'trapezium', naam: { uk: 'Трапеція', nl: 'Trapezium' }, categorie: 'geometrie', clipPathInnerHtml: '<polygon points="0.18,0.06 0.82,0.06 0.98,0.94 0.02,0.94" />' },
-  { id: 'vijfhoek', naam: { uk: 'П’ятикутник', nl: 'Vijfhoek' }, categorie: 'geometrie', clipPathInnerHtml: '<polygon points="0.5,0.02 0.97,0.38 0.79,0.96 0.21,0.96 0.03,0.38" />' },
-
-  // 33..39: Зірки, емблеми, акценти
-  { id: 'ster-4', naam: { uk: 'Іскра (4 промені)', nl: 'Vonk (4-puntig)' }, categorie: 'embleem', clipPathInnerHtml: '<polygon points="0.5,0.02 0.64,0.36 0.98,0.5 0.64,0.64 0.5,0.98 0.36,0.64 0.02,0.5 0.36,0.36" />' },
-  { id: 'ster-5', naam: { uk: 'Зірка (5 променів)', nl: 'Ster (5-puntig)' }, categorie: 'embleem', clipPathInnerHtml: '<polygon points="0.5,0.02 0.62,0.36 0.98,0.36 0.69,0.58 0.8,0.95 0.5,0.73 0.2,0.95 0.31,0.58 0.02,0.36 0.38,0.36" />' },
-  { id: 'ster-6', naam: { uk: 'Зірка (6 променів)', nl: 'Ster (6-puntig)' }, categorie: 'embleem', clipPathInnerHtml: '<polygon points="0.5,0.02 0.63,0.27 0.91,0.26 0.76,0.5 0.91,0.74 0.63,0.73 0.5,0.98 0.37,0.73 0.09,0.74 0.24,0.5 0.09,0.26 0.37,0.27" />' },
-  { id: 'ster-8', naam: { uk: 'Значок (8 променів)', nl: 'Zegel (8-puntig)' }, categorie: 'embleem', clipPathInnerHtml: '<polygon points="0.5,0.02 0.61,0.22 0.84,0.16 0.78,0.39 0.98,0.5 0.78,0.61 0.84,0.84 0.61,0.78 0.5,0.98 0.39,0.78 0.16,0.84 0.22,0.61 0.02,0.5 0.22,0.39 0.16,0.16 0.39,0.22" />' },
-  { id: 'hart', naam: { uk: 'Серце', nl: 'Hart' }, categorie: 'embleem', clipPathInnerHtml: '<path d="M0.5,0.92 C0.5,0.92 0.04,0.64 0.04,0.34 C0.04,0.16 0.18,0.05 0.34,0.05 C0.43,0.05 0.48,0.11 0.5,0.17 C0.52,0.11 0.57,0.05 0.66,0.05 C0.82,0.05 0.96,0.16 0.96,0.34 C0.96,0.64 0.5,0.92 0.5,0.92 Z" />' },
-  { id: 'schild', naam: { uk: 'Щит', nl: 'Schild' }, categorie: 'embleem', clipPathInnerHtml: '<path d="M0.5,0.03 L0.92,0.16 L0.92,0.52 C0.92,0.76 0.73,0.91 0.5,0.97 C0.27,0.91 0.08,0.76 0.08,0.52 L0.08,0.16 Z" />' },
-  { id: 'zegel-12', naam: { uk: 'Розетка 12-кутна', nl: 'Rozet 12-puntig' }, categorie: 'embleem', clipPathInnerHtml: '<polygon points="0.5,0.02 0.59,0.14 0.74,0.08 0.77,0.23 0.92,0.26 0.86,0.41 0.98,0.5 0.86,0.59 0.92,0.74 0.77,0.77 0.74,0.92 0.59,0.86 0.5,0.98 0.41,0.86 0.26,0.92 0.23,0.77 0.08,0.74 0.14,0.59 0.02,0.5 0.14,0.41 0.08,0.26 0.23,0.23 0.26,0.08 0.41,0.14" />' },
-
-  // 40..45: Декоративні кадри та стрічки
-  { id: 'chevron-rechts', naam: { uk: 'Шеврон вправо', nl: 'Chevron rechts' }, categorie: 'kader', clipPathInnerHtml: '<polygon points="0.04,0.06 0.72,0.06 0.96,0.5 0.72,0.94 0.04,0.94 0.28,0.5" />' },
-  { id: 'pijl-rechts', naam: { uk: 'Стріла вправо', nl: 'Pijl rechts' }, categorie: 'kader', clipPathInnerHtml: '<polygon points="0.04,0.24 0.58,0.24 0.58,0.06 0.96,0.5 0.58,0.94 0.58,0.76 0.04,0.76" />' },
-  { id: 'ticket', naam: { uk: 'Квиток', nl: 'Kaartje' }, categorie: 'kader', clipPathInnerHtml: '<path d="M0.04,0.12 L0.96,0.12 L0.96,0.38 A0.12,0.12 0 0 0 0.96,0.62 L0.96,0.88 L0.04,0.88 L0.04,0.62 A0.12,0.12 0 0 0 0.04,0.38 Z" />' },
-  { id: 'schuin-snit', naam: { uk: 'Діагональний зріз', nl: 'Diagonale snede' }, categorie: 'kader', clipPathInnerHtml: '<polygon points="0.02,0.14 0.98,0.02 0.98,0.86 0.02,0.98" />' },
-  { id: 'afgeschuind', naam: { uk: 'Скошені кути', nl: 'Afgeschuinde hoeken' }, categorie: 'kader', clipPathInnerHtml: '<polygon points="0.14,0.03 0.86,0.03 0.97,0.18 0.97,0.82 0.86,0.97 0.14,0.97 0.03,0.82 0.03,0.18" />' },
-  { id: 'kruis', naam: { uk: 'Плюс / Хрест', nl: 'Plus / Kruis' }, categorie: 'kader', clipPathInnerHtml: '<polygon points="0.33,0.04 0.67,0.04 0.67,0.33 0.96,0.33 0.96,0.67 0.67,0.67 0.67,0.96 0.33,0.96 0.33,0.67 0.04,0.67 0.04,0.33 0.33,0.33" />' },
-];
-
-export function vindSvgMaskerVorm(maskerId: string | undefined): SvgMaskerVorm | undefined {
-  if (!maskerId) return undefined;
-  const schoon = String(maskerId).trim().toLowerCase();
-  return SVG_MASKER_VORMEN.find((m) => m.id === schoon);
-}
+export { vindSvgMaskerVorm };
 
 // ---------------------------------------------------------------------------
 // 4. Помічник готовності SEO/GEO (`berekenSeoGereedheidScore`)
@@ -1038,9 +999,38 @@ export function bouwWebMcpManifest(
     heeftBlog?: boolean;
     heeftAanbod?: boolean;
     formulieren?: readonly SiteFormulierSchema[];
+    webMcpIngeschakeld?: boolean;
+    instellingen?: { webMcpIngeschakeld?: boolean };
   } = {},
 ): WebMcpManifest {
+  const ingeschakeld =
+    opties.webMcpIngeschakeld !== false
+    && opties.instellingen?.webMcpIngeschakeld !== false;
   const urlVoor = (pad: string) => bouwAbsUrl(opties.basisUrl, opties.basisPad, pad);
+  if (!ingeschakeld) {
+    return {
+      specVersion: '1.0',
+      protocol: 'webmcp',
+      site: {
+        id: doc.site.id,
+        slug: doc.site.slug,
+        title: schoonRegel(doc.site.titel, 140),
+        description: schoonRegel(doc.site.beschrijving, 320),
+        language: doc.site.taal,
+        baseUrl: urlVoor('/'),
+        llmsTxtUrl: urlVoor('/llms.txt'),
+        sitemapIndexUrl: urlVoor('/sitemap_index.xml'),
+      },
+      capabilities: {
+        tools: false,
+        search: false,
+        forms: false,
+        blog: false,
+        readOnlyPublic: true,
+      },
+      tools: [],
+    };
+  }
   const tools: WebMcpHulpmiddel[] = [
     {
       name: 'site_get_overview',
@@ -1099,7 +1089,7 @@ export function bouwWebMcpManifest(
   }
 
   const actiefForms = (opties.formulieren || []).filter((f) => f.actief);
-  if (actiefForms.length > 0 || true) {
+  if (actiefForms.length > 0) {
     tools.push({
       name: 'site_submit_form',
       description: 'Submit a validated public contact or inquiry form on the website.',
@@ -1134,12 +1124,24 @@ export function bouwWebMcpManifest(
     capabilities: {
       tools: true,
       search: true,
-      forms: true,
+      forms: actiefForms.length > 0,
       blog: Boolean(opties.heeftBlog),
       readOnlyPublic: true,
     },
     tools,
   };
+}
+
+/** Псевдонім генератора WebMCP-маніфесту, що суворо поважає `instellingen.webMcpIngeschakeld`. */
+export function genereerWebMcpManifest(
+  doc: SiteDocument,
+  opties: Parameters<typeof bouwWebMcpManifest>[1] = {},
+): WebMcpManifest | null {
+  const ingeschakeld =
+    opties.webMcpIngeschakeld !== false
+    && opties.instellingen?.webMcpIngeschakeld !== false;
+  if (!ingeschakeld) return null;
+  return bouwWebMcpManifest(doc, opties);
 }
 
 export function bouwRssXml(
