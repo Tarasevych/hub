@@ -1,7 +1,6 @@
-// SITEBOUWER-008 (`SB-VNEXT-08`, `SB-VNEXT-15`, `SB-VNEXT-44`) — контекстна верхня підпанель дій
-// зі швидкими налаштуваннями вибраного розділу, елемента, мульти-виділення (Group/Ungroup, 6 осей вирівнювання,
-// розподіл X/Y), 3 брейкпоінтами (`1280px / 768px / 390px`) з авто-стеком, сітками/лінійками,
-// індикаторами глобальних `Master` Шапки/Футера, захистом видалення останнього розділу та адаптацією < 820px.
+// SITEBOUWER-011 — контекстна верхня підпанель дій (ряд 2 дворядкової шапки Wix Harmony)
+// зі швидкими налаштуваннями вибраного розділу, елемента, мульти-виділення (групування, 6 осей вирівнювання,
+// розподіл X/Y), авто-стеком, сітками/лінійками, індикаторами наскрізних блоків, захистом останнього розділу та адаптацією < 820px.
 import { useState } from 'react';
 import {
   AlignCenter,
@@ -23,7 +22,6 @@ import {
   Group,
   Layers,
   LayoutGrid,
-  Monitor,
   Move,
   Paintbrush,
   Pencil,
@@ -33,9 +31,7 @@ import {
   Rows3,
   Ruler,
   SlidersHorizontal,
-  Smartphone,
   Sparkles,
-  Tablet,
   Trash2,
   Ungroup,
   Wand2,
@@ -106,7 +102,7 @@ export default function BouwerActieBalk({
   onPlakStijl,
   onOpenVolledigeInspecteur,
   apparaat = 'computer',
-  onChangeApparaat,
+  onChangeApparaat: _onChangeApparaat,
   geselecteerdeElementen,
   rasterWeergave,
   onChangeRasterWeergave,
@@ -130,35 +126,6 @@ export default function BouwerActieBalk({
 
   const renderApparaatEnOverlayBalk = () => (
     <>
-      {onChangeApparaat && (
-        <div className='sb-actie-groep' role='group' aria-label={uk ? 'Екрани 1280 / 768 / 390' : 'Breekpunten 1280 / 768 / 390'}>
-          <button
-            type='button'
-            className={`sb-actie-icon ${apparaat === 'computer' ? 'is-actief' : ''}`}
-            title={uk ? `Комп’ютер (${APPARAAT_BREEDTES.computer}px)` : `Computer (${APPARAAT_BREEDTES.computer}px)`}
-            onClick={() => onChangeApparaat('computer')}
-          >
-            <Monitor size={13} />
-          </button>
-          <button
-            type='button'
-            className={`sb-actie-icon ${apparaat === 'tablet' ? 'is-actief' : ''}`}
-            title={uk ? `Планшет (${APPARAAT_BREEDTES.tablet}px)` : `Tablet (${APPARAAT_BREEDTES.tablet}px)`}
-            onClick={() => onChangeApparaat('tablet')}
-          >
-            <Tablet size={13} />
-          </button>
-          <button
-            type='button'
-            className={`sb-actie-icon ${apparaat === 'telefoon' ? 'is-actief' : ''}`}
-            title={uk ? `Телефон (${APPARAAT_BREEDTES.telefoon}px)` : `Telefoon (${APPARAAT_BREEDTES.telefoon}px)`}
-            onClick={() => onChangeApparaat('telefoon')}
-          >
-            <Smartphone size={13} />
-          </button>
-        </div>
-      )}
-
       {onChangeRasterWeergave && (
         <select
           className='sb-actie-select'
@@ -310,8 +277,8 @@ export default function BouwerActieBalk({
           </select>
         )}
 
-        <label className='sb-actie-field' title={uk ? 'Розмір тексту (px)' : 'Tekstgrootte (px)'}>
-          <span>px</span>
+        <label className='sb-actie-field' title={uk ? 'Розмір тексту (пкс)' : 'Tekstgrootte (px)'}>
+          <span>{uk ? 'пкс' : 'px'}</span>
           <input
             type='number'
             className='sb-actie-num'
@@ -415,9 +382,9 @@ export default function BouwerActieBalk({
                   value={element.stijl.afbeeldingModus ?? 'cover'}
                   onChange={(e) => onUpdateElement({ stijlPatch: { afbeeldingModus: e.target.value as ElementStijl['afbeeldingModus'] } })}
                 >
-                  <option value='cover'>{uk ? 'Кадрувати' : 'Cover'}</option>
-                  <option value='contain'>{uk ? 'Вмістити' : 'Contain'}</option>
-                  <option value='fill'>{uk ? 'Заповнити' : 'Fill'}</option>
+                  <option value='cover'>{uk ? 'Кадрувати' : 'Bijsnijden'}</option>
+                  <option value='contain'>{uk ? 'Вмістити' : 'Passend'}</option>
+                  <option value='fill'>{uk ? 'Заповнити' : 'Vullen'}</option>
                 </select>
               </label>
             )}
@@ -495,10 +462,10 @@ export default function BouwerActieBalk({
       {isMaster && (
         <span className='sb-master-pil'>
           {sectie!.semantiek === 'header'
-            ? (uk ? 'Шапка · Master' : 'Kop · Master')
+            ? (uk ? 'Наскрізна шапка' : 'Globale kop')
             : sectie!.semantiek === 'footer'
-              ? (uk ? 'Футер · Master' : 'Voettekst · Master')
-              : 'Master'}
+              ? (uk ? 'Наскрізний футер' : 'Globale voettekst')
+              : (uk ? 'Наскрізний блок' : 'Globaal blok')}
         </span>
       )}
 
@@ -531,7 +498,7 @@ export default function BouwerActieBalk({
 
       {sectie!.indeling === 'raster' && (
         <label className='sb-actie-field' title={uk ? 'Кількість колонок' : 'Aantal kolommen'}>
-          <span>{uk ? 'Кол.' : 'Kol.'}</span>
+          <span>{uk ? 'Стовп.' : 'Kol.'}</span>
           <select
             className='sb-actie-select'
             aria-label={uk ? 'Кількість колонок' : 'Aantal kolommen'}

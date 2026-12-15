@@ -18,6 +18,17 @@ services:
       retries: 10
       start_period: 15s
 
+  uploads-init:
+    image: node:24-bookworm-slim
+    restart: "no"
+    user: "0:0"
+    volumes:
+      - uploads_data:/srv/data/uploads
+    command:
+      - sh
+      - -lc
+      - "mkdir -p /srv/data/uploads/sitebouwer-media /srv/data/uploads/sitebouwer-media-cache && chown -R $${APP_UID:-1000}:$${APP_GID:-1000} /srv/data/uploads"
+
   app:
     image: node:24-bookworm-slim
     restart: unless-stopped
@@ -26,6 +37,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      uploads-init:
+        condition: service_completed_successfully
     volumes:
       - ..:/app
       - uploads_data:/srv/data/uploads
@@ -36,9 +49,10 @@ services:
       HOST: 0.0.0.0
       PORT: ${PORT:-8080}
       PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:-voorbeeld.lokaal}
+      OWNER_EMAIL: ${OWNER_EMAIL:-eigenaar@voorbeeld.lokaal}
       DATABASE_URL: ${DATABASE_URL:-postgres://mijnruimte:vervang-door-sterk-db-wachtwoord@postgres:5432/mijnruimte}
       DATABASE_URL_SYSTEM: ${DATABASE_URL_SYSTEM:-postgres://mijnruimte:vervang-door-sterk-db-wachtwoord@postgres:5432/mijnruimte}
-      DATABASE_URL_APP: ${DATABASE_URL_APP:-}
+      DATABASE_URL_APP: ${DATABASE_URL_APP:-postgres://mijnruimte:vervang-door-sterk-db-wachtwoord@postgres:5432/mijnruimte}
       UPLOADS_DIR: /srv/data/uploads
       DIST_DIR: /app/dist
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
@@ -53,7 +67,7 @@ services:
     command:
       - sh
       - -lc
-      - "if [ ! -f dist-server/start.mjs ] || [ ! -f dist/index.html ]; then npm ci --omit=dev && npm run build; fi && node dist-server/migrate.mjs && node dist-server/start.mjs"
+      - "if [ ! -f dist-server/start.mjs ] || [ ! -f dist/index.html ]; then npm ci && npm run build && npm prune --omit=dev; fi && node dist-server/migrate.mjs && node dist-server/start.mjs"
     security_opt:
       - no-new-privileges:true
     cap_drop:

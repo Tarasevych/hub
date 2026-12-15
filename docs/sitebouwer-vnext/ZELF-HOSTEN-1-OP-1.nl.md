@@ -21,7 +21,7 @@ Deze handleiding legt uit hoe u een volledige 1:1-kopie van **Mijn Ruimte** en *
 1. Kopieer het voorbeeldbestand `zelf-hosten/.env.example`:
    - voor Docker Compose naar `zelf-hosten/.env`;
    - voor `systemd` op Linux naar `/etc/mijn-ruimte/zelf-hosten.env` met rechten `0600 root:root`.
-2. Vul uw eigen `PUBLIC_DOMAIN` in (bijvoorbeeld `voorbeeld.lokaal` of uw eigen domeinnaam).
+2. Vul uw eigen `PUBLIC_DOMAIN` in (bijvoorbeeld `voorbeeld.lokaal` of uw eigen domeinnaam), `OWNER_EMAIL` (e-mailadres van de hoofdeigenaar, standaard `eigenaar@voorbeeld.lokaal`) en stel `DATABASE_URL`, `DATABASE_URL_SYSTEM` en `DATABASE_URL_APP` (app-rol met `FORCE ROW LEVEL SECURITY`) in.
 3. Genereer unieke cryptografische geheimen (gebruik nooit de voorbeeldwaarden in productie):
 
 ```bash
@@ -51,7 +51,8 @@ docker compose -f zelf-hosten/docker-compose.zelf-hosten.yml --env-file zelf-hos
 
 ### Controle
 
-- De `app`-container voert `node dist-server/migrate.mjs` uit en start daarna `node dist-server/start.mjs` onder een niet-rootgebruiker.
+- De eenmalige dienst `uploads-init` maakt de submappen aan en zet de rechten op het volume `uploads_data` goed voor UID/GID `1000`, zodat media-uploads en de Image-Proxy-cache schrijfbaar zijn zonder rootrechten op `app`.
+- Als `dist/` of `dist-server/` nog niet aanwezig zijn, bouwt `app` eerst via `npm ci && npm run build && npm prune --omit=dev` en voert daarna `node dist-server/migrate.mjs` en `node dist-server/start.mjs` uit als niet-rootgebruiker.
 - Gezondheidscontrole: `http://127.0.0.1:8080/__gezondheid` geeft HTTP `200` en `{ "ok": true, "db": true }` terug.
 - Mediabestanden en databasegegevens worden bewaard in benoemde volumes (`uploads_data` en `pg_data`).
 

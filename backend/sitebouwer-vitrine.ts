@@ -65,7 +65,7 @@ import {
 } from '../shared/sitebouwer-seo';
 
 export const VITRINE_CSP =
-  "default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; frame-src blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+  "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
 export interface DomeinKoppeling {
   id: string;
@@ -783,12 +783,25 @@ export const pgSiteBouwerVitrineOpslag: SiteBouwerVitrineOpslag = {
     )).rows[0];
     if (!siteRow) return;
     const dag = (invoer.dagIso || new Date().toISOString()).slice(0, 10);
+    const sessieHash = String(invoer.sessieDagHash || '').trim().slice(0, 64) || 'anon';
     await sys.query(
       `INSERT INTO app.sitebouwer_bezoeken_statistiek
-         (user_id, ruimte, site_id, dag, pad, apparaat, verwijzer_domein, weergaven_teller, unieke_sessies_hash_teller)
-       VALUES ($1, $2, $3::uuid, $4::date, $5, $6, $7, 1, 1)
+         (user_id, ruimte, site_id, dag, pad, apparaat, verwijzer_domein, weergaven_teller, unieke_sessies_hash_teller, sessie_hashes_json)
+       VALUES ($1, $2, $3::uuid, $4::date, $5, $6, $7, 1, 1, jsonb_build_array($8::text))
        ON CONFLICT (site_id, dag, pad, apparaat, verwijzer_domein) DO UPDATE
-         SET weergaven_teller = app.sitebouwer_bezoeken_statistiek.weergaven_teller + 1`,
+         SET weergaven_teller = app.sitebouwer_bezoeken_statistiek.weergaven_teller + 1,
+             unieke_sessies_hash_teller = app.sitebouwer_bezoeken_statistiek.unieke_sessies_hash_teller
+               + CASE
+                   WHEN app.sitebouwer_bezoeken_statistiek.sessie_hashes_json ? $8::text THEN 0
+                   ELSE 1
+                 END,
+             sessie_hashes_json = CASE
+               WHEN app.sitebouwer_bezoeken_statistiek.sessie_hashes_json ? $8::text
+                 THEN app.sitebouwer_bezoeken_statistiek.sessie_hashes_json
+               WHEN jsonb_array_length(app.sitebouwer_bezoeken_statistiek.sessie_hashes_json) < 5000
+                 THEN app.sitebouwer_bezoeken_statistiek.sessie_hashes_json || jsonb_build_array($8::text)
+               ELSE app.sitebouwer_bezoeken_statistiek.sessie_hashes_json
+             END`,
       [
         String(siteRow.user_id),
         String(siteRow.ruimte),
@@ -797,6 +810,7 @@ export const pgSiteBouwerVitrineOpslag: SiteBouwerVitrineOpslag = {
         invoer.pad.slice(0, 200),
         invoer.apparaat,
         invoer.verwijzerDomein.slice(0, 120),
+        sessieHash,
       ],
     );
   },
@@ -1458,6 +1472,7 @@ export async function behandelVitrineVerzoek(
     dynamischeRoutes,
     aangepasteCode: extra.instellingen.aangepasteCode,
     aangepasteRobotsTxt: extra.instellingen.robotsTxt,
+    analyticsBeacon: Boolean(extra.instellingen?.privacyInstellingen?.analyticsAan),
   });
 
   // 3) Статичні й GEO/WebMCP файли відкритості

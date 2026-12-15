@@ -12,7 +12,7 @@
 // - Fase B: CSRF-controle (Origin-allow-list) en rate limiting voor /api/* (zie SECURITY-NOTES.md).
 import http from 'node:http';
 import { agentPad, agentUitPadNaam, type AgentSlug } from '../shared/connector-v2/agenten';
-import { createReadStream, realpathSync } from 'node:fs';
+import { createReadStream, readFileSync, realpathSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
 import { COMPRIMEERBAAR, MIN_BYTES, gecomprimeerd, kiesCodering } from './platform/statisch-comprimeren';
@@ -37,7 +37,9 @@ import { behandelPubliekeHulpInzending, verwerkSiteBouwerCrmEnMeldingBrug } from
 import { behandelPubliekeAanbodBestelling, behandelPubliekeAanbodLijst } from '../backend/sitebouwer-aanbod';
 import {
   behandelPubliekeAutomatiseringWebhook,
+  maakProductieAutomatiseringBruggen,
   pgSiteBouwerAutomatiseringOpslag,
+  startAutomatiseringWachtrijLoper,
   voerAutomatiseringUit,
 } from '../backend/sitebouwer-automatiseringen-routes';
 import { behandelVitrineMediaProxyVerzoek } from '../backend/sitebouwer-media';
@@ -98,6 +100,8 @@ const DASHBOARD_MODE = process.env.DASHBOARD_MODE === 'static' ? 'static' : 'beh
 const DASHBOARD_NAAR = `https://${SERVICE_HOSTS.mcp}/dashboard`;
 
 const APP_HOSTS = new Set<string>(Object.values(SERVICE_HOSTS));
+const mediaProxyCacheDir = () => path.join(path.resolve(process.env.UPLOADS_DIR || '/srv/data/uploads'), 'sitebouwer-media-cache');
+const siteBouwerBruggen = maakProductieAutomatiseringBruggen();
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const LOKAAL_HTTP_RES = new WeakSet<http.ServerResponse>();
 const LOKAAL_ECOSYSTEM_COOKIE_NAAM = 'tsv_ecosystem_migrated-bg2v4h';
@@ -336,6 +340,20 @@ async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, fi
   }
   if (basisNaam === 'speculatie.json') headers['Content-Type'] = 'application/speculationrules+json';
   if (basisNaam === 'service-worker.js') headers['Service-Worker-Allowed'] = '/';
+  if (basisNaam === 'index.html' && PUBLIC_DOMAIN && PUBLIC_DOMAIN !== 'tarasevych.com') {
+    const domTag = `<meta name="mr-public-domain" content="${PUBLIC_DOMAIN}" />`;
+    const htmlBron = readFileSync(file, 'utf8');
+    const htmlMetDomein = htmlBron.includes('name="mr-public-domain"')
+      ? htmlBron
+      : htmlBron.replace('</head>', `${domTag}</head>`);
+    const outBuf = Buffer.from(htmlMetDomein, 'utf8');
+    const domEtag = `W/"${outBuf.byteLength.toString(16)}-${Math.floor(s.mtimeMs).toString(16)}"`;
+    headers.ETag = domEtag;
+    if (status === 200 && req.headers['if-none-match'] === domEtag) { send(res, 304, headers); return true; }
+    headers['Content-Length'] = String(outBuf.byteLength);
+    send(res, status, headers, req.method === 'HEAD' ? '' : outBuf);
+    return true;
+  }
   // PERF-001: tekstbestanden gecomprimeerd (brotli/gzip, één keer per bestand in het geheugen; zie server/platform/statisch-comprimeren.ts).
   if (COMPRIMEERBAAR.has(ext) && s.size >= MIN_BYTES) {
     headers.Vary = headers.Vary ? `${headers.Vary}, Accept-Encoding` : 'Accept-Encoding';
@@ -701,21 +719,24 @@ async function verwerkVitrineInzending(req: http.IncomingMessage, res: http.Serv
           'formulier_inzending',
         );
         for (let i = 0; i < autLijst.length; i += 1) {
-          await voerAutomatiseringUit({
-            lade: { userId: payload.ownerUserId, ruimte },
-            automatisering: autLijst[i],
-            gebeurtenis: 'formulier_inzending',
-            payload: {
-              siteId: payload.siteId,
-              formulierId: payload.formulierId,
-              formulierTitel: payload.formulierTitel,
-              inzendingId: payload.inzendingId,
-              contact: payload.contact,
-              waarden: payload.waarden,
-              bronPad: payload.bronPad,
+          await voerAutomatiseringUit(
+            {
+              lade: { userId: payload.ownerUserId, ruimte },
+              automatisering: autLijst[i],
+              gebeurtenis: 'formulier_inzending',
+              payload: {
+                siteId: payload.siteId,
+                formulierId: payload.formulierId,
+                formulierTitel: payload.formulierTitel,
+                inzendingId: payload.inzendingId,
+                contact: payload.contact,
+                waarden: payload.waarden,
+                bronPad: payload.bronPad,
+              },
+              testModus: false,
             },
-            testModus: false,
-          }).catch(() => undefined);
+            siteBouwerBruggen,
+          ).catch(() => undefined);
         }
       } catch {
         // Фоновий запуск DAG не зупиняє прийом форми
@@ -844,12 +865,16 @@ async function verwerkVitrineMediaProxy(req: http.IncomingMessage, res: http.Ser
   if (method !== 'GET' && method !== 'HEAD') return sendText(res, 405, 'Method not allowed');
   const wacht = await rateLimitAfwijzing(method, '/api/vitrine/media', clientIp(req));
   if (wacht > 0) return send(res, 429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': String(wacht) }, 'Too many requests');
-  const vAnt = await behandelVitrineMediaProxyVerzoek({
-    pad: url.pathname,
-    methode: method as 'GET' | 'HEAD',
-    ifNoneMatch: String(req.headers['if-none-match'] || ''),
-    accept: String(req.headers.accept || ''),
-  });
+  const vAnt = await behandelVitrineMediaProxyVerzoek(
+    {
+      pad: `${url.pathname}${url.search}`,
+      methode: method as 'GET' | 'HEAD',
+      ifNoneMatch: String(req.headers['if-none-match'] || ''),
+      accept: String(req.headers.accept || ''),
+      lqip: url.searchParams.get('lqip') === '1',
+    },
+    { cacheDir: mediaProxyCacheDir() },
+  );
   return send(res, vAnt.status, vAnt.headers, method === 'HEAD' ? '' : vAnt.body);
 }
 
@@ -908,7 +933,7 @@ async function verwerkVitrineWebhook(req: http.IncomingMessage, res: http.Server
   const autId = delen[1] || '';
   const response = await behandelPubliekeAutomatiseringWebhook(
     { event: buildEvent(req, url, ruw, ip) as never, body: parsed, params: { siteId, autId } },
-    { vlagPubliekAan: () => vlagPubliekActief(SITEBOUWER_VLAG) },
+    { vlagPubliekAan: () => vlagPubliekActief(SITEBOUWER_VLAG), ...siteBouwerBruggen },
   ) as RouterResponse;
   return writeRouterResponse(res, response);
 }
@@ -1028,6 +1053,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
           queryParams: Object.fromEntries(url.searchParams.entries()),
           headers: req.headers as Record<string, string | string[] | undefined>,
           body: vBody,
+          bezoekZaad: clientIp(req),
         });
         return send(res, vAnt.status, vAnt.headers, vMeth === 'HEAD' ? '' : (vAnt.bodyBuffer ?? vAnt.body));
       }
@@ -1182,6 +1208,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
       queryParams: Object.fromEntries(url.searchParams.entries()),
       headers: req.headers as Record<string, string | string[] | undefined>,
       body: vBody,
+      bezoekZaad: clientIp(req),
     });
     return send(res, vAnt.status, vAnt.headers, method === 'HEAD' ? '' : (vAnt.bodyBuffer ?? vAnt.body));
   }
@@ -1367,6 +1394,8 @@ if (isMain) {
     uitrolSynchroniseer(),
   ).catch((err) => console.error('[uitrol-sync] synchronisatie mislukt:', (err as Error).message));
   planPeriodiek(20_000 + jitter(5_000), 15_000, uitrolSyncRonde);
+  // SITEBOUWER-008: черга відкладених кроків DAG-автоматизацій (app.sitebouwer_automatisering_wachtrij) із `.unref()`.
+  startAutomatiseringWachtrijLoper({ ...siteBouwerBruggen, intervalMs: 15_000 });
   // TELEGRAM-AANMELDEN v1: statusdienst (getMe elke minuut), verlopen wijzigingen, opruimen. Doet niets zolang de vlag uit staat.
   const telegramRonde = () => achtergrond('telegram-aanmelden', () =>
     cronWerker.voerUit('telegram-status', () => telegramStatusRonde()),

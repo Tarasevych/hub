@@ -1,9 +1,8 @@
-// SITEBOUWER-008 (`SB-VNEXT-01`..`06`, `08`..`11`, `15`, `44`) — інтерактивне полотно конструктора:
-// дворівнева ізоляція `BouwerIsolatieKader` (`1280px / 768px / 390px`, `--sb-schaal`), зовнішній Host Overlay
-// `BouwerOverlegLaag` (8 маркерів, обертання, drag-and-push висоти розділу, хлібні крихти, мульти-виділення
-// `Shift+Click` + `Marquee Drag`, 4 сітки у 2 режимах, лінійки X/Y + користувацькі напрямні, Smart Guides з `px`),
-// повне ПКМ-меню `BouwerRechterMenu` із захистом останнього розділу, безфреймовий інлайн-редактор
-// `BouwerInlineRijkTekst`, глобальні індикатори `Master` Шапки/Футера та адаптивна оболонка < 820px.
+// SITEBOUWER-011 — інтерактивне полотно конструктора:
+// Same-Origin `iframe` ізоляція (`BouwerIsolatieKader`, `1280px / 768px / 390px`, `--sb-schaal`),
+// зовнішній Host Overlay `BouwerOverlegLaag` з точним вимірюванням обернених та масштабованих елементів,
+// перетягування по CSS Grid (kolomStart/rijStart), контейнерне вкладання/витягування,
+// HTML5 Drag & Drop з каталогу, рекурсивне виділення Marquee і ProseMirror-редагування.
 import {
   useCallback,
   useEffect,
@@ -11,6 +10,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type DragEvent as RDragEvent,
   type MouseEvent as RMouseEvent,
   type PointerEvent as RPointerEvent,
   type ReactNode,
@@ -25,19 +25,17 @@ import {
   Grid,
   Layers,
   Lock,
-  Monitor,
   Plus,
   Ruler,
   ShieldAlert,
   SlidersHorizontal,
-  Smartphone,
   Sparkles,
-  Tablet,
   Trash2,
   Wand2,
 } from 'lucide-react';
 import WidgetZandbak from './WidgetZandbak';
 import { BouwerRijkOnderdeel, SectieAchtergrondVideo } from './BouwerRijkeOnderdelen';
+import { SB_CATALOGUS_MIME, type CatalogusSleepPayload } from './BouwerElementenCatalogus';
 import BouwerIsolatieKader, { type IsolatieModus, type KaderAfmeting } from './BouwerIsolatieKader';
 import BouwerOverlegLaag, {
   berekenAfstandIndicatoren,
@@ -67,6 +65,7 @@ import {
 import type { MerkSysteemTokens } from '../../shared/sitebouwer-merk';
 import type { CmsCollectie, CmsItem } from '../../shared/sitebouwer-cms';
 import type { AanbodKaartItem } from '../../shared/sitebouwer-aanbod-model';
+import type { BlogBerichtVoorGeo } from '../../shared/sitebouwer-fotostudio-en-geo';
 import {
   maakId,
   sectieVoorApparaat,
@@ -152,6 +151,12 @@ export interface BouwerCanvasProps {
   cmsCollecties?: readonly CmsCollectie[];
   cmsItems?: readonly CmsItem[];
   aanbodItems?: readonly AanbodKaartItem[];
+  blogBerichten?: readonly BlogBerichtVoorGeo[];
+  onDropCatalogusItem?: (
+    payload: CatalogusSleepPayload,
+    doel: { sectieId: string; containerId?: string; kolomStart?: number; rijStart?: number },
+  ) => void;
+  onMoveUitContainer?: (sectieId: string, elId: string, roosterPatch?: { kolomStart?: number; rijStart?: number }) => void;
 }
 
 const RICHTLIJN_DREMPEL = 7;
@@ -174,24 +179,130 @@ export function isSmalSchermBreedte(breedtePx: number): boolean {
   return breedtePx > 0 && breedtePx < SMAL_SCHERM_DREMPEL_PX;
 }
 
-/** Формує підпис глобального розділу (`Master` Шапка / Футер) двома мовами. */
+/** Формує підпис глобального розділу (Наскрізна шапка / футер) двома мовами. */
 export function bepaalMasterSectieBadge(sectie: SiteSectie, taal: BouwerTaal): string | null {
   const uk = taal === 'uk';
   const isGlobaal = Boolean(sectie.isMaster || sectie.isGlobaal);
   if (sectie.semantiek === 'header') {
     return isGlobaal
-      ? (uk ? 'Глобальна шапка · Master' : 'Globale kop · Master')
+      ? (uk ? 'Глобальна шапка · Наскрізний блок' : 'Globale kop · Globaal blok')
       : (uk ? 'Шапка сторінки' : 'Paginakop');
   }
   if (sectie.semantiek === 'footer') {
     return isGlobaal
-      ? (uk ? 'Глобальний футер · Master' : 'Globale voettekst · Master')
+      ? (uk ? 'Глобальний футер · Наскрізний блок' : 'Globale voettekst · Globaal blok')
       : (uk ? 'Нижній колонтитул' : 'Voettekst');
   }
   if (isGlobaal) {
-    return uk ? 'Глобальний розділ · Master' : 'Globale sectie · Master';
+    return uk ? 'Глобальний розділ · Наскрізний блок' : 'Globale sectie · Globaal blok';
   }
   return null;
+}
+
+function verzamelSectieElementen(kinderen: SiteElement[]): SiteElement[] {
+  const lijst: SiteElement[] = [];
+  for (const k of kinderen) {
+    lijst.push(k);
+    if (k.kinderen?.length) {
+      lijst.push(...verzamelSectieElementen(k.kinderen));
+    }
+  }
+  return lijst;
+}
+
+function vindOuderContainerId(kinderen: SiteElement[], gezochtId: string): string | null {
+  for (const k of kinderen) {
+    if (k.soort === 'container' && k.kinderen?.some((sub) => sub.id === gezochtId)) {
+      return k.id;
+    }
+    if (k.kinderen?.length) {
+      const sub = vindOuderContainerId(k.kinderen, gezochtId);
+      if (sub) return sub;
+    }
+  }
+  return null;
+}
+
+function isVoorouder(container: SiteElement, mogelijkKindId: string): boolean {
+  if (!container.kinderen?.length) return false;
+  for (const k of container.kinderen) {
+    if (k.id === mogelijkKindId) return true;
+    if (isVoorouder(k, mogelijkKindId)) return true;
+  }
+  return false;
+}
+
+function verplaatsElementUitContainer(secties: SiteSectie[], sectieId: string, elId: string, roosterPatch?: { kolomStart?: number; rijStart?: number }): SiteSectie[] {
+  let verplaatst: SiteElement | null = null;
+  const knip = (lijst: SiteElement[]): SiteElement[] => lijst.reduce<SiteElement[]>((acc, item) => {
+    if (item.id === elId) {
+      verplaatst = roosterPatch
+        ? { ...item, stijl: { ...item.stijl, rooster: { ...(item.stijl.rooster ?? {}), ...roosterPatch } } }
+        : item;
+      return acc;
+    }
+    if (item.kinderen?.length) {
+      acc.push({ ...item, kinderen: knip(item.kinderen) });
+    } else {
+      acc.push(item);
+    }
+    return acc;
+  }, []);
+
+  return secties.map((s) => {
+    if (s.id !== sectieId) return s;
+    const zonder = knip(s.kinderen);
+    if (!verplaatst) return s;
+    return { ...s, kinderen: [...zonder, verplaatst] };
+  });
+}
+
+function verplaatsElementInContainer(secties: SiteSectie[], sectieId: string, elId: string, doelContainerId: string): SiteSectie[] {
+  let verplaatst: SiteElement | null = null;
+  const knip = (lijst: SiteElement[]): SiteElement[] => lijst.reduce<SiteElement[]>((acc, item) => {
+    if (item.id === elId) {
+      verplaatst = item;
+      return acc;
+    }
+    if (item.kinderen?.length) {
+      acc.push({ ...item, kinderen: knip(item.kinderen) });
+    } else {
+      acc.push(item);
+    }
+    return acc;
+  }, []);
+
+  const plak = (lijst: SiteElement[]): SiteElement[] => lijst.map((item) => {
+    if (item.id === doelContainerId && item.soort === 'container' && verplaatst) {
+      return { ...item, kinderen: [...(item.kinderen ?? []), verplaatst] };
+    }
+    if (item.kinderen?.length) {
+      return { ...item, kinderen: plak(item.kinderen) };
+    }
+    return item;
+  });
+
+  return secties.map((s) => {
+    if (s.id !== sectieId) return s;
+    const zonder = knip(s.kinderen);
+    if (!verplaatst) return s;
+    return { ...s, kinderen: plak(zonder) };
+  });
+}
+
+function naarParentViewport(clientX: number, clientY: number, sourceDoc?: Document | null): { x: number; y: number } {
+  if (sourceDoc && typeof document !== 'undefined' && sourceDoc !== document) {
+    const frameEl = sourceDoc.defaultView?.frameElement as HTMLElement | null;
+    if (frameEl) {
+      const fBox = frameEl.getBoundingClientRect();
+      const frameSchaal = frameEl.offsetWidth > 0 ? fBox.width / frameEl.offsetWidth : 1;
+      return {
+        x: fBox.left + clientX * frameSchaal,
+        y: fBox.top + clientY * frameSchaal,
+      };
+    }
+  }
+  return { x: clientX, y: clientY };
 }
 
 function SectieVerdelerPreview({ verdeler }: { verdeler?: SectieVerdeler | boolean | null }) {
@@ -246,7 +357,7 @@ export default function BouwerCanvas({
   inlineEditId,
   onSelectPagina,
   onNieuwePagina,
-  onChangeApparaat,
+  onChangeApparaat: _onChangeApparaat,
   onSelectSectie,
   onSelectElement,
   onStartInlineEdit,
@@ -281,6 +392,9 @@ export default function BouwerCanvas({
   cmsCollecties,
   cmsItems,
   aanbodItems,
+  blogBerichten,
+  onDropCatalogusItem,
+  onMoveUitContainer,
 }: BouwerCanvasProps) {
   const uk = taal === 'uk';
   const [pagMenuOpen, setPagMenuOpen] = useState(false);
@@ -293,11 +407,13 @@ export default function BouwerCanvas({
     w?: number;
     minHoogte?: number;
     rotatie?: number;
+    rooster?: ElementStijl['rooster'];
     afbeeldingModus?: ElementStijl['afbeeldingModus'];
     dropTargetId?: string;
   } | null>(null);
   const dragCommitRef = useRef<Partial<ElementStijl> | null>(null);
   const dropTargetRef = useRef<string | null>(null);
+  const dropUitContainerRef = useRef<{ containerId: string; rooster?: { kolomStart?: number; rijStart?: number } } | null>(null);
   const [isSlepenActief, setIsSlepenActief] = useState(false);
 
   // Мульти-виділення + Marquee Drag
@@ -305,7 +421,7 @@ export default function BouwerCanvas({
   const [marquee, setMarquee] = useState<MarqueeKader | null>(null);
 
   // Режими ізоляції, сіток, лінійок та користувацьких напрямних
-  const [internIsolatieModus, setInternIsolatieModus] = useState<IsolatieModus>('container');
+  const [internIsolatieModus, setInternIsolatieModus] = useState<IsolatieModus>('iframe');
   const [internRaster, setInternRaster] = useState<OverlegRasterSoort>(toonLeidraden ? 'kolommen' : 'geen');
   const [internRasterMoment, setInternRasterMoment] = useState<OverlegRasterMoment>('altijd');
   const [internLinialen, setInternLinialen] = useState<boolean>(false);
@@ -391,12 +507,14 @@ export default function BouwerCanvas({
     return () => window.removeEventListener('click', sluit);
   }, [ctxMenu]);
 
-  // Автоматичне вимірювання DOM-прямокутників для зовнішнього Host Overlay
+  // Автоматичне вимірювання DOM-прямокутників для зовнішнього Host Overlay (у т.ч. в iframe, при zoom != 100% та з обертанням)
   const meetOverlayRects = useCallback(() => {
     const root = doekPortRef.current;
     if (!root || typeof root.querySelectorAll !== 'function') return;
     const rootBox = root.getBoundingClientRect();
     const schaal = Math.max(0.35, zoomPct / 100);
+    const isInIframe = typeof document !== 'undefined' && root.ownerDocument !== document;
+    const domSchaal = isInIframe ? 1 : schaal;
     const rects: ElementOverlegRect[] = [];
 
     const nodes = root.querySelectorAll('[data-sb-element]');
@@ -409,16 +527,20 @@ export default function BouwerCanvas({
       const gevonden = zoekElement(actiefPagina.secties, elId);
       if (!gevonden) return;
       const box = htmlNode.getBoundingClientRect();
+      const cx = (box.left + box.width / 2 - rootBox.left) / domSchaal;
+      const cy = (box.top + box.height / 2 - rootBox.top) / domSchaal;
+      const ow = htmlNode.offsetWidth > 0 ? htmlNode.offsetWidth : (box.width / domSchaal);
+      const oh = htmlNode.offsetHeight > 0 ? htmlNode.offsetHeight : (box.height / domSchaal);
       const live = dragPreview?.elementId === elId ? dragPreview : null;
       rects.push({
         id: elId,
         sectieId: secId || gevonden.sectie.id,
         naam: gevonden.element.naam || gevonden.element.soort,
         soort: gevonden.element.soort,
-        x: live?.x ?? Math.round((box.left - rootBox.left) / schaal),
-        y: live?.y ?? Math.round((box.top - rootBox.top) / schaal),
-        w: live?.w ?? Math.max(24, Math.round(box.width / schaal)),
-        h: live?.minHoogte ?? Math.max(20, Math.round(box.height / schaal)),
+        x: live?.x ?? Math.round(cx - ow / 2),
+        y: live?.y ?? Math.round(cy - oh / 2),
+        w: live?.w ?? Math.max(24, Math.round(ow)),
+        h: live?.minHoogte ?? Math.max(20, Math.round(oh)),
         rotatie: live?.rotatie ?? gevonden.element.stijl.rotatie,
         vergrendeld: gevonden.element.vergrendeld,
         isGroep: gevonden.element.soort === 'container' && Boolean(gevonden.element.kinderen?.length),
@@ -434,8 +556,8 @@ export default function BouwerCanvas({
         secRect = {
           id: sec.id,
           naam: sec.naam,
-          y: Math.round((box.top - rootBox.top) / schaal),
-          h: Math.max(60, Math.round(box.height / schaal)),
+          y: Math.round((box.top - rootBox.top) / domSchaal),
+          h: Math.max(60, Math.round((secNode.offsetHeight > 0 ? secNode.offsetHeight : box.height / domSchaal))),
           minHoogtePx: sec.minHoogtePx,
           isMaster: Boolean(sec.isMaster || sec.isGlobaal),
         };
@@ -448,6 +570,25 @@ export default function BouwerCanvas({
   useEffect(() => {
     meetOverlayRects();
   }, [meetOverlayRects, apparaat, kaderAfmeting]);
+
+  useEffect(() => {
+    const root = doekPortRef.current;
+    if (!root || typeof MutationObserver !== 'function') return;
+    let rafId = 0;
+    const mo = new MutationObserver(() => {
+      if (typeof requestAnimationFrame === 'function') {
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(meetOverlayRects);
+      } else {
+        meetOverlayRects();
+      }
+    });
+    mo.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+    return () => {
+      if (rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
+      mo.disconnect();
+    };
+  }, [meetOverlayRects]);
 
   // Гарячі клавіші полотна (Alt+Shift+C копіювати стиль, Alt+Shift+V вставити стиль, Ctrl+C/X/V/D)
   useEffect(() => {
@@ -583,8 +724,13 @@ export default function BouwerCanvas({
     const rects = bouwRechthoekenVoorActie();
     if (rects.length < 2) return;
     const bijgewerkt = lijnElementenUit(rects, as);
+    const extraUitlijn = as === 'links' ? 'left' : as === 'midden_x' ? 'center' : as === 'rechts' ? 'right' : undefined;
     for (const r of bijgewerkt) {
-      onUpdateElementStijl(r.id, { x: Math.round(r.x), y: Math.round(r.y) });
+      onUpdateElementStijl(r.id, {
+        x: Math.round(r.x),
+        y: Math.round(r.y),
+        ...(actieveSectie?.indeling !== 'vrij' && extraUitlijn ? { tekstUitlijning: extraUitlijn } : {}),
+      });
     }
   };
 
@@ -670,18 +816,23 @@ export default function BouwerCanvas({
     const target = ev.currentTarget as HTMLElement;
     try { target.setPointerCapture(ev.pointerId); } catch { /* тестове середовище */ }
 
-    const startX = ev.clientX;
-    const startY = ev.clientY;
+    const startPt = naarParentViewport(ev.clientX, ev.clientY, target.ownerDocument);
+    const startX = startPt.x;
+    const startY = startPt.y;
     const schaal = Math.max(0.35, zoomPct / 100);
     const origX = el.stijl.x ?? 24;
     const origY = el.stijl.y ?? 24;
     const origW = el.stijl.w ?? 260;
     const origH = el.stijl.minHoogte ?? 64;
+    const origRooster = el.stijl.rooster ?? {};
+    const ouderContainerId = vindOuderContainerId(sectie.kinderen, el.id);
+    const portDoc = doekPortRef.current?.ownerDocument ?? (typeof document !== 'undefined' ? document : null);
     dragCommitRef.current = null;
     dropTargetRef.current = null;
+    dropUitContainerRef.current = null;
     setIsSlepenActief(true);
 
-    const anderenRects: ElementOverlegRect[] = sectie.kinderen
+    const anderenRects: ElementOverlegRect[] = verzamelSectieElementen(sectie.kinderen)
       .filter((o) => o.id !== el.id)
       .map((o) => {
         const gemeten = gemetenRects.elementen.find((g) => g.id === o.id);
@@ -697,10 +848,38 @@ export default function BouwerCanvas({
         };
       });
 
+    const berekenGridKolRij = (mParentX: number, mParentY: number): { kolomStart: number; rijStart: number } => {
+      const innerEl = doekPortRef.current?.querySelector(`[data-sb-sectie="${sectie.id}"] .sb-sectie-inner`) as HTMLElement | null;
+      const kolAantal = apparaat === 'telefoon' ? 1 : Math.max(1, sectie.kolommen ?? 3);
+      const colSpan = Math.max(1, Math.min(kolAantal, origRooster.kolomSpan ?? 1));
+      if (!innerEl) {
+        const dx = (mParentX - startX) / schaal;
+        const dy = (mParentY - startY) / schaal;
+        const colW = Math.max(100, apparaatBreedte / kolAantal);
+        return {
+          kolomStart: Math.max(1, Math.min(kolAantal - colSpan + 1, Math.round((origRooster.kolomStart ?? 1) + dx / colW))),
+          rijStart: Math.max(1, Math.min(24, Math.round((origRooster.rijStart ?? 1) + dy / 72))),
+        };
+      }
+      const box = innerEl.getBoundingClientRect();
+      const topLeft = naarParentViewport(box.left, box.top, innerEl.ownerDocument);
+      const isInIframe = typeof document !== 'undefined' && innerEl.ownerDocument !== document;
+      const domSchaal = isInIframe ? 1 : schaal;
+      const relX = Math.max(0, (mParentX - topLeft.x) / schaal);
+      const relY = Math.max(0, (mParentY - topLeft.y) / schaal);
+      const innerW = (innerEl.offsetWidth > 0 ? innerEl.offsetWidth : box.width / domSchaal);
+      const colW = Math.max(60, innerW / kolAantal);
+      const col = Math.max(1, Math.min(kolAantal - colSpan + 1, Math.floor(relX / colW) + 1));
+      const row = Math.max(1, Math.min(24, Math.floor(relY / 72) + 1));
+      return { kolomStart: col, rijStart: row };
+    };
+
     const onMove = (m: PointerEvent) => {
-      const dx = (m.clientX - startX) / schaal;
-      const dy = (m.clientY - startY) / schaal;
-      if (Math.abs(dx) < 3 && Math.abs(dy) < 3 && !dragCommitRef.current && !dropTargetRef.current) return;
+      const srcDoc = (m.currentTarget as Document | null)?.nodeType === 9 ? (m.currentTarget as Document) : m.view?.document;
+      const pt = naarParentViewport(m.clientX, m.clientY, srcDoc);
+      const dx = (pt.x - startX) / schaal;
+      const dy = (pt.y - startY) / schaal;
+      if (Math.abs(dx) < 3 && Math.abs(dy) < 3 && !dragCommitRef.current && !dropTargetRef.current && !dropUitContainerRef.current) return;
 
       if (actie === 'sleep' && sectie.indeling === 'vrij') {
         const gids = berekenSmartGuidesMetCustom(
@@ -722,15 +901,66 @@ export default function BouwerCanvas({
         dragCommitRef.current = { x: gids.x, y: gids.y };
         setDragPreview({ elementId: el.id, x: gids.x, y: gids.y });
       } else if (actie === 'sleep') {
-        const onder = typeof document !== 'undefined' && typeof document.elementsFromPoint === 'function'
-          ? document.elementsFromPoint(m.clientX, m.clientY)
+        let localX = pt.x;
+        let localY = pt.y;
+        if (portDoc && typeof document !== 'undefined' && portDoc !== document) {
+          const frameEl = portDoc.defaultView?.frameElement as HTMLElement | null;
+          if (frameEl) {
+            const fBox = frameEl.getBoundingClientRect();
+            const fSchaal = frameEl.offsetWidth > 0 ? fBox.width / frameEl.offsetWidth : 1;
+            localX = (pt.x - fBox.left) / fSchaal;
+            localY = (pt.y - fBox.top) / fSchaal;
+          }
+        }
+        const onder = portDoc && typeof portDoc.elementsFromPoint === 'function'
+          ? portDoc.elementsFromPoint(localX, localY)
           : [];
+        const containerNode = onder.find((n) => {
+          const id = (n as HTMLElement).dataset?.sbElement || (n as HTMLElement).dataset?.sbDropEl;
+          if (!id || id === el.id || isVoorouder(el, id)) return false;
+          const gevonden = zoekElement([sectie], id);
+          return gevonden?.element.soort === 'container';
+        }) as HTMLElement | undefined;
+
+        const containerDoelId = containerNode?.dataset?.sbElement || containerNode?.dataset?.sbDropEl;
+        if (containerDoelId && containerDoelId !== ouderContainerId) {
+          dropTargetRef.current = containerDoelId;
+          dropUitContainerRef.current = null;
+          dragCommitRef.current = null;
+          setDragPreview({ elementId: el.id, dropTargetId: containerDoelId });
+          return;
+        }
+
+        if (ouderContainerId && (!containerNode || containerDoelId !== ouderContainerId)) {
+          const opSectie = onder.some((n) => (n as HTMLElement).dataset?.sbSectie === sectie.id);
+          if (opSectie) {
+            const targetCell = sectie.indeling === 'raster' ? berekenGridKolRij(pt.x, pt.y) : undefined;
+            dropUitContainerRef.current = { containerId: ouderContainerId, rooster: targetCell };
+            dropTargetRef.current = null;
+            dragCommitRef.current = null;
+            setDragPreview({ elementId: el.id, rooster: targetCell });
+            return;
+          }
+        }
+
+        if (sectie.indeling === 'raster' && !ouderContainerId) {
+          const targetCell = berekenGridKolRij(pt.x, pt.y);
+          dropTargetRef.current = null;
+          dropUitContainerRef.current = null;
+          const roosterPatch = { ...origRooster, ...targetCell };
+          dragCommitRef.current = { rooster: roosterPatch };
+          setDragPreview({ elementId: el.id, rooster: roosterPatch });
+          return;
+        }
+
         const doelNode = onder.find((n) => {
           const id = (n as HTMLElement).dataset?.sbElement;
-          return id && id !== el.id && sectie.kinderen.some((k) => k.id === id);
+          return id && id !== el.id && !isVoorouder(el, id) && sectie.kinderen.some((k) => k.id === id);
         }) as HTMLElement | undefined;
         const doelId = doelNode?.dataset?.sbElement ?? undefined;
         dropTargetRef.current = doelId ?? null;
+        dropUitContainerRef.current = null;
+        dragCommitRef.current = null;
         setDragPreview({ elementId: el.id, dropTargetId: doelId });
       } else {
         const res = berekenProportioneleResize(
@@ -752,6 +982,15 @@ export default function BouwerCanvas({
           patch.x = res.x;
           patch.y = res.y;
         }
+        if (sectie.indeling === 'raster') {
+          const kolAantal = apparaat === 'telefoon' ? 1 : Math.max(1, sectie.kolommen ?? 3);
+          const colPx = Math.max(60, apparaatBreedte / kolAantal);
+          patch.rooster = {
+            ...origRooster,
+            kolomSpan: Math.max(1, Math.min(kolAantal, Math.round((origRooster.kolomSpan ?? 1) + (res.w - origW) / colPx))),
+            rijSpan: Math.max(1, Math.min(12, Math.round((origRooster.rijSpan ?? 1) + (res.h - origH) / 56))),
+          };
+        }
         if (res.afbeeldingModus) {
           patch.afbeeldingModus = res.afbeeldingModus;
         }
@@ -760,41 +999,72 @@ export default function BouwerCanvas({
       }
     };
 
+    let afgerond = false;
     const onEnd = () => {
+      if (afgerond) return;
+      afgerond = true;
       setIsSlepenActief(false);
       setSmartGidsen([]);
       setAfstandIndicatoren([]);
       setDragPreview(null);
-      if (dragCommitRef.current) {
+      if (dropUitContainerRef.current) {
+        const info = dropUitContainerRef.current;
+        if (onMoveUitContainer) {
+          onMoveUitContainer(sectie.id, el.id, info.rooster);
+        } else {
+          pasSectiesToe(verplaatsElementUitContainer(actiefPagina.secties, sectie.id, el.id, info.rooster), uk ? 'Вийняти з контейнера' : 'Uit container verplaatsen');
+        }
+      } else if (dragCommitRef.current) {
         onUpdateElementStijl(el.id, dragCommitRef.current);
-        dragCommitRef.current = null;
-      } else if (dropTargetRef.current && onVerplaatsElement) {
-        onVerplaatsElement(sectie.id, el.id, dropTargetRef.current);
+      } else if (dropTargetRef.current) {
+        const doelEl = zoekElement([sectie], dropTargetRef.current)?.element;
+        if (doelEl?.soort === 'container' && !onVerplaatsElement) {
+          pasSectiesToe(verplaatsElementInContainer(actiefPagina.secties, sectie.id, el.id, doelEl.id), uk ? 'Вкласти в контейнер' : 'In container plaatsen');
+        } else if (doelEl?.soort === 'container' && onReplaceSecties) {
+          onReplaceSecties(verplaatsElementInContainer(actiefPagina.secties, sectie.id, el.id, doelEl.id), uk ? 'Вкласти в контейнер' : 'In container plaatsen');
+        } else if (onVerplaatsElement) {
+          onVerplaatsElement(sectie.id, el.id, dropTargetRef.current);
+        }
       }
+      dragCommitRef.current = null;
       dropTargetRef.current = null;
+      dropUitContainerRef.current = null;
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onEnd);
       window.removeEventListener('pointercancel', onEnd);
+      if (portDoc && typeof document !== 'undefined' && portDoc !== document) {
+        portDoc.removeEventListener('pointermove', onMove);
+        portDoc.removeEventListener('pointerup', onEnd);
+        portDoc.removeEventListener('pointercancel', onEnd);
+      }
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onEnd);
     window.addEventListener('pointercancel', onEnd);
+    if (portDoc && typeof document !== 'undefined' && portDoc !== document) {
+      portDoc.addEventListener('pointermove', onMove);
+      portDoc.addEventListener('pointerup', onEnd);
+      portDoc.addEventListener('pointercancel', onEnd);
+    }
   };
 
-  // Прямокутне протягування (Marquee Drag) на порожній ділянці полотна
+  // Прямокутне протягування (Marquee Drag) на порожній ділянці полотна (включаючи вкладені діти контейнерів)
   const startMarqueeDrag = (ev: RPointerEvent, sectie: SiteSectie) => {
     if (voorbeeldModus || ev.button !== 0 || inlineEditId) return;
     const port = doekPortRef.current;
     if (!port) return;
-    const portBox = port.getBoundingClientRect();
+    const rawPortBox = port.getBoundingClientRect();
+    const portTopLeft = naarParentViewport(rawPortBox.left, rawPortBox.top, port.ownerDocument);
+    const startPt = naarParentViewport(ev.clientX, ev.clientY, (ev.target as HTMLElement | null)?.ownerDocument ?? port.ownerDocument);
     const schaal = Math.max(0.35, zoomPct / 100);
-    const startX = (ev.clientX - portBox.left) / schaal;
-    const startY = (ev.clientY - portBox.top) / schaal;
+    const startX = (startPt.x - portTopLeft.x) / schaal;
+    const startY = (startPt.y - portTopLeft.y) / schaal;
     const shiftWas = ev.shiftKey;
     const basisSelectie = [...actueleSelectieIds];
     let verplaatst = false;
+    const portDoc = port.ownerDocument;
 
-    const sectieElementRects: ElementRechthoek[] = sectie.kinderen.map((k) => {
+    const sectieElementRects: ElementRechthoek[] = verzamelSectieElementen(sectie.kinderen).map((k) => {
       const g = gemetenRects.elementen.find((r) => r.id === k.id);
       return g
         ? { id: g.id, x: g.x, y: g.y, w: g.w, h: g.h, vergrendeld: g.vergrendeld }
@@ -809,8 +1079,10 @@ export default function BouwerCanvas({
     });
 
     const onMove = (m: PointerEvent) => {
-      const curX = (m.clientX - portBox.left) / schaal;
-      const curY = (m.clientY - portBox.top) / schaal;
+      const srcDoc = (m.currentTarget as Document | null)?.nodeType === 9 ? (m.currentTarget as Document) : m.view?.document;
+      const pt = naarParentViewport(m.clientX, m.clientY, srcDoc);
+      const curX = (pt.x - portTopLeft.x) / schaal;
+      const curY = (pt.y - portTopLeft.y) / schaal;
       const w = curX - startX;
       const h = curY - startY;
       if (!verplaatst && Math.abs(w) < 6 && Math.abs(h) < 6) return;
@@ -832,19 +1104,30 @@ export default function BouwerCanvas({
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onEnd);
       window.removeEventListener('pointercancel', onEnd);
+      if (portDoc && typeof document !== 'undefined' && portDoc !== document) {
+        portDoc.removeEventListener('pointermove', onMove);
+        portDoc.removeEventListener('pointerup', onEnd);
+        portDoc.removeEventListener('pointercancel', onEnd);
+      }
     };
 
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onEnd);
     window.addEventListener('pointercancel', onEnd);
+    if (portDoc && typeof document !== 'undefined' && portDoc !== document) {
+      portDoc.addEventListener('pointermove', onMove);
+      portDoc.addEventListener('pointerup', onEnd);
+      portDoc.addEventListener('pointercancel', onEnd);
+    }
   };
 
   const commitRijkTekst = (el: SiteElement, res: InlineRijkTekstResultaat) => {
-    const isPuur = res.html === res.tekst || !/<[a-z]+[\s>]/i.test(res.html);
+    const schoonHtml = sanitiseerInlineRijkHtml(res.html);
+    const isPuur = res.html === res.tekst || !/<[a-z]+[\s>]/i.test(schoonHtml);
     if (!isPuur) {
       setRijkHtmlMap((prev) => ({
         ...prev,
-        [el.id]: { html: sanitiseerInlineRijkHtml(res.html), tag: res.semantischeTag },
+        [el.id]: { html: schoonHtml, tag: res.semantischeTag },
       }));
     } else {
       setRijkHtmlMap((prev) => {
@@ -858,6 +1141,8 @@ export default function BouwerCanvas({
     if (onUpdateElement) {
       onUpdateElement(el.id, {
         tekst: res.tekst,
+        rijkTekstHtml: isPuur ? undefined : schoonHtml,
+        semantischeTag: res.semantischeTag,
         ...(res.niveau !== undefined ? { niveau: res.niveau } : {}),
         ...(res.actie ? { actie: res.actie } : {}),
         stijlPatch: res.stijlPatch,
@@ -888,12 +1173,15 @@ export default function BouwerCanvas({
           ? s.tekstSchaduw
           : undefined;
 
+    const isInline = inlineEditId === el.id;
+    const isRijkeKnop = el.soort === 'knop' && !isInline;
+
     const stijlBox: CSSProperties = {
-      background: s.verloop || s.achtergrond,
+      background: isRijkeKnop ? undefined : (s.verloop || s.achtergrond),
       color: s.tekstKleur,
-      border: s.randKleur || s.randDiktePx !== undefined ? `${s.randDiktePx ?? 1}px solid ${s.randKleur || 'currentColor'}` : undefined,
-      borderRadius: s.straalPx !== undefined ? `${s.straalPx}px` : undefined,
-      padding: s.paddingPx !== undefined ? `${s.paddingPx}px` : undefined,
+      border: isRijkeKnop ? undefined : (s.randKleur || s.randDiktePx !== undefined ? `${s.randDiktePx ?? 1}px solid ${s.randKleur || 'currentColor'}` : undefined),
+      borderRadius: isRijkeKnop ? undefined : (s.straalPx !== undefined ? `${s.straalPx}px` : undefined),
+      padding: isRijkeKnop ? 0 : (s.paddingPx !== undefined ? `${s.paddingPx}px` : undefined),
       marginTop: s.marginBovenPx !== undefined ? `${s.marginBovenPx}px` : undefined,
       marginBottom: s.marginOnderPx !== undefined ? `${s.marginOnderPx}px` : undefined,
       minWidth: s.minBreedtePx !== undefined ? `${s.minBreedtePx}px` : 0,
@@ -923,14 +1211,28 @@ export default function BouwerCanvas({
       } : {
         position: s.vastgezet ? 'sticky' : 'relative',
         ...(s.vastgezet === 'onder' ? { bottom: 0 } : s.vastgezet ? { top: 0 } : {}),
+        ...(sectie.indeling === 'raster' && liveDrag?.rooster ? {
+          gridColumn: `${liveDrag.rooster.kolomStart ?? 1} / span ${liveDrag.rooster.kolomSpan ?? 1}`,
+          gridRow: `${liveDrag.rooster.rijStart ?? 1} / span ${liveDrag.rooster.rijSpan ?? 1}`,
+        } : {}),
         ...(s.w !== undefined ? { width: `${Math.max(24, Math.min(1280, Math.round(s.w)))}px`, maxWidth: '100%' } : {}),
         ...(s.hoogte ? { height: s.hoogte } : s.h !== undefined ? { height: `${Math.max(20, Math.min(2000, Math.round(s.h)))}px` } : el.soort === 'afbeelding' && s.w !== undefined && s.minHoogte !== undefined ? { height: `${Math.max(20, Math.min(2000, Math.round(s.minHoogte)))}px` } : {}),
         ...(s.z !== undefined ? { zIndex: s.z } : {}),
       }),
     };
 
-    const isInline = inlineEditId === el.id;
-    const rijk = rijkHtmlMap[el.id];
+    const leesCatalogusSleep = (e: RDragEvent<HTMLElement>): CatalogusSleepPayload | null => {
+      try {
+        const raw = e.dataTransfer.getData(SB_CATALOGUS_MIME);
+        if (!raw) return null;
+        return JSON.parse(raw) as CatalogusSleepPayload;
+      } catch {
+        return null;
+      }
+    };
+
+    const opgeslagenRijk = rijkHtmlMap[el.id]
+      ?? (el.rijkTekstHtml ? { html: el.rijkTekstHtml, tag: el.semantischeTag as SemantischeTekstTag | undefined } : undefined);
 
     let inhoud: ReactNode = null;
     if (isInline) {
@@ -940,19 +1242,19 @@ export default function BouwerCanvas({
           element={el}
           thema={thema}
           merkSysteem={merkSysteem}
-          beginHtml={rijk?.html}
-          beginTag={rijk?.tag}
+          beginHtml={opgeslagenRijk?.html}
+          beginTag={opgeslagenRijk?.tag}
           onCommit={(res) => commitRijkTekst(el, res)}
           onAnnuleer={() => onCommitInlineEdit(el.id, el.tekst || '')}
         />
       );
-    } else if (rijk?.html && (el.soort === 'kop' || el.soort === 'tekst' || el.soort === 'vorm')) {
-      const Tag = rijk.tag ?? (el.soort === 'kop' ? (`h${Math.min(6, Math.max(1, el.niveau ?? 2))}` as SemantischeTekstTag) : 'div');
+    } else if (opgeslagenRijk?.html && (el.soort === 'kop' || el.soort === 'tekst')) {
+      const Tag = opgeslagenRijk.tag ?? (el.soort === 'kop' ? (`h${Math.min(6, Math.max(1, el.niveau ?? 2))}` as SemantischeTekstTag) : 'div');
       inhoud = (
         <Tag
           className='sb-tekst-veilig'
           style={{ margin: 0, fontFamily: s.lettertype || (el.soort === 'kop' ? thema.kopLettertype : undefined) }}
-          dangerouslySetInnerHTML={{ __html: sanitiseerInlineRijkHtml(rijk.html) }}
+          dangerouslySetInnerHTML={{ __html: sanitiseerInlineRijkHtml(opgeslagenRijk.html) }}
         />
       );
     } else if (el.soort === 'kop') {
@@ -960,16 +1262,12 @@ export default function BouwerCanvas({
       inhoud = <Tag className='sb-tekst-veilig' style={{ margin: 0, fontFamily: s.lettertype || thema.kopLettertype }}>{el.tekst}</Tag>;
     } else if (el.soort === 'tekst') {
       inhoud = <p className='sb-tekst-veilig' style={{ margin: 0 }}>{el.tekst}</p>;
-    } else if (el.soort === 'knop') {
-      inhoud = <span className='sb-canvas-knop-inner'>{el.tekst}</span>;
-    } else if (el.soort === 'vorm') {
-      inhoud = <span style={{ display: 'inline-block' }}>{el.tekst}</span>;
     } else if (el.soort === 'kaart') {
       inhoud = (
         <div className='sb-canvas-kaart'>
           {el.aanbodSlug && (
             <span className='sb-domein-badge'>
-              {uk ? 'Вітрина' : 'Aanbod'}: {el.aanbodSlug}
+              {uk ? 'Каталог' : 'Aanbod'}: {el.aanbodSlug}
             </span>
           )}
           <strong>{el.tekst}</strong>
@@ -991,7 +1289,24 @@ export default function BouwerCanvas({
       );
     } else if (el.soort === 'container') {
       inhoud = (
-        <div className='sb-canvas-container' style={{ gap: `${s.gapPx ?? 12}px` }}>
+        <div
+          className='sb-canvas-container'
+          data-sb-drop-el={el.id}
+          style={{ gap: `${s.gapPx ?? 12}px`, minHeight: '64px' }}
+          onDragOver={(e) => {
+            if (voorbeeldModus) return;
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onDrop={(e) => {
+            if (voorbeeldModus) return;
+            const payload = leesCatalogusSleep(e);
+            if (!payload) return;
+            e.preventDefault();
+            e.stopPropagation();
+            onDropCatalogusItem?.(payload, { sectieId: sectie.id, containerId: el.id });
+          }}
+        >
           {(el.kinderen || []).map((k) => renderElement(sectie, k))}
         </div>
       );
@@ -1007,7 +1322,7 @@ export default function BouwerCanvas({
         />
       );
     } else if ([
-      'afbeelding', 'vorm', 'icoon', 'verdeler', 'diashow', 'tabs', 'accordeon',
+      'knop', 'afbeelding', 'vorm', 'icoon', 'verdeler', 'diashow', 'tabs', 'accordeon',
       'galerij', 'repeater', 'menu', 'zoekbalk', 'video', 'audio', 'lottie',
       'kaart-osm', 'sociaal', 'blog-lijst', 'aanbod', 'boeking',
     ].includes(el.soort)) {
@@ -1022,6 +1337,8 @@ export default function BouwerCanvas({
           cmsCollecties={cmsCollecties}
           cmsItems={cmsItems}
           aanbodItems={aanbodItems}
+          blogBerichten={blogBerichten}
+          onChangeLottieJson={(jsonTekst) => onUpdateElement?.(el.id, { lottieJson: jsonTekst })}
           renderKind={(kind) => renderElement(sectie, kind)}
         />
       );
@@ -1066,9 +1383,10 @@ export default function BouwerCanvas({
             zetSelectieIds(sectie.id, [el.id]);
           }
           const rect = frameRef.current?.getBoundingClientRect();
+          const vp = naarParentViewport(e.clientX, e.clientY, (e.target as HTMLElement | null)?.ownerDocument);
           setCtxMenu({
-            x: rect ? e.clientX - rect.left : 40,
-            y: rect ? e.clientY - rect.top : 40,
+            x: rect ? vp.x - rect.left : 40,
+            y: rect ? vp.y - rect.top : 40,
             sectieId: sectie.id,
             elementId: el.id,
           });
@@ -1173,46 +1491,14 @@ export default function BouwerCanvas({
         <div className='sb-browser-url'>
           <Globe size={13} />
           <code>/s/{slug}{actiefPagina.pad === '/' ? '' : actiefPagina.pad}</code>
-          <span className='sb-domein-badge'>vitrine</span>
+          <span className='sb-domein-badge'>{uk ? 'публікація' : 'etalage'}</span>
+          <span className='sb-domein-badge'>{apparaatBreedte}px</span>
           {Boolean(actiefPagina.lightboxen?.length) && (
             <span className='sb-domein-badge'><Sparkles size={11} /> {actiefPagina.lightboxen!.length} Lightbox</span>
           )}
           {actiefPagina.toegang?.modus && actiefPagina.toegang.modus !== 'iedereen' && (
             <span className='sb-domein-badge'><Lock size={11} /> {actiefPagina.toegang.modus}</span>
           )}
-        </div>
-
-        <div className='sb-browser-apparaten' role='group' aria-label={uk ? 'Брейкпоінти екранів' : 'Apparaat-breekpunten'}>
-          <button
-            type='button'
-            className={apparaat === 'computer' ? 'is-actief' : ''}
-            aria-pressed={apparaat === 'computer'}
-            title={uk ? `Комп’ютер (${APPARAAT_BREEDTES.computer}px)` : `Computer (${APPARAAT_BREEDTES.computer}px)`}
-            onClick={() => onChangeApparaat('computer')}
-          >
-            <Monitor size={14} />
-            <span className='sb-browser-breekpunt-pil'>{APPARAAT_BREEDTES.computer}</span>
-          </button>
-          <button
-            type='button'
-            className={apparaat === 'tablet' ? 'is-actief' : ''}
-            aria-pressed={apparaat === 'tablet'}
-            title={uk ? `Планшет (${APPARAAT_BREEDTES.tablet}px)` : `Tablet (${APPARAAT_BREEDTES.tablet}px)`}
-            onClick={() => onChangeApparaat('tablet')}
-          >
-            <Tablet size={14} />
-            <span className='sb-browser-breekpunt-pil'>{APPARAAT_BREEDTES.tablet}</span>
-          </button>
-          <button
-            type='button'
-            className={apparaat === 'telefoon' ? 'is-actief' : ''}
-            aria-pressed={apparaat === 'telefoon'}
-            title={uk ? `Телефон (${APPARAAT_BREEDTES.telefoon}px)` : `Telefoon (${APPARAAT_BREEDTES.telefoon}px)`}
-            onClick={() => onChangeApparaat('telefoon')}
-          >
-            <Smartphone size={14} />
-            <span className='sb-browser-breekpunt-pil'>{APPARAAT_BREEDTES.telefoon}</span>
-          </button>
         </div>
 
         {!voorbeeldModus && (apparaat === 'tablet' || apparaat === 'telefoon') && actieveSectie && (
@@ -1278,14 +1564,14 @@ export default function BouwerCanvas({
             <button
               type='button'
               className={`sb-actie-btn ${actieveIsolatieModus === 'iframe' ? 'is-actief' : ''}`}
-              title={uk ? 'Режим ізоляції полотна (Контейнер або Same-Origin Iframe)' : 'Isolatiemodus van doek (Container of Iframe)'}
+              title={uk ? 'Режим ізоляції полотна (Контейнер або Ізольований кадр)' : 'Isolatiemodus van doek (Poort of Kader)'}
               onClick={() => {
                 const next: IsolatieModus = actieveIsolatieModus === 'container' ? 'iframe' : 'container';
                 if (onChangeIsolatieModus) onChangeIsolatieModus(next);
                 else setInternIsolatieModus(next);
               }}
             >
-              {actieveIsolatieModus === 'iframe' ? 'Iframe' : (uk ? 'Порт' : 'Poort')}
+              {actieveIsolatieModus === 'iframe' ? (uk ? 'Кадр' : 'Kader') : (uk ? 'Порт' : 'Poort')}
             </button>
           </div>
         )}
@@ -1432,6 +1718,7 @@ export default function BouwerCanvas({
                 <section
                   key={s.id}
                   data-sb-sectie={s.id}
+                  data-sb-drop-sectie={s.id}
                   data-sb-semantiek={s.semantiek}
                   className={`sb-sectie ${geselecteerd ? 'is-geselecteerd' : ''} ${isMasterGlobaal ? 'is-master-sectie' : ''} ${masterKlasse}`.trim()}
                   style={{
@@ -1440,6 +1727,32 @@ export default function BouwerCanvas({
                     padding: `${s.paddingY}px ${s.paddingX}px`,
                     minHeight: `${s.minHoogtePx}px`,
                     borderBottom: s.verdelerOnder === true ? `1px solid ${thema.rand}` : undefined,
+                  }}
+                  onDragOver={(e) => {
+                    if (voorbeeldModus) return;
+                    if (e.dataTransfer?.types?.includes(SB_CATALOGUS_MIME)) {
+                      e.preventDefault();
+                    }
+                  }}
+                  onDrop={(e) => {
+                    if (voorbeeldModus) return;
+                    const raw = e.dataTransfer?.getData(SB_CATALOGUS_MIME);
+                    if (!raw) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    try {
+                      const payload = JSON.parse(raw) as CatalogusSleepPayload;
+                      let kolomStart = 1;
+                      if (s.indeling === 'raster') {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const kol = apparaat === 'telefoon' ? 1 : Math.max(1, s.kolommen ?? 3);
+                        const relX = Math.max(0, e.clientX - rect.left);
+                        kolomStart = Math.max(1, Math.min(kol, Math.floor((relX / Math.max(1, rect.width)) * kol) + 1));
+                      }
+                      onDropCatalogusItem?.(payload, { sectieId: s.id, kolomStart, rijStart: 1 });
+                    } catch {
+                      // Некоректний payload перетягування
+                    }
                   }}
                   onClick={(e) => {
                     if (voorbeeldModus) return;
@@ -1454,9 +1767,10 @@ export default function BouwerCanvas({
                     e.stopPropagation();
                     onSelectSectie(s.id);
                     const rect = frameRef.current?.getBoundingClientRect();
+                    const vp = naarParentViewport(e.clientX, e.clientY, (e.target as HTMLElement | null)?.ownerDocument);
                     setCtxMenu({
-                      x: rect ? e.clientX - rect.left : 40,
-                      y: rect ? e.clientY - rect.top : 40,
+                      x: rect ? vp.x - rect.left : 40,
+                      y: rect ? vp.y - rect.top : 40,
                       sectieId: s.id,
                     });
                   }}

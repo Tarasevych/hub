@@ -1,9 +1,9 @@
-// SITEBOUWER-008 — повний набір інтерактивних React-віджетів полотна (SB-VNEXT-27..42):
-// зображення з 45 SVG-масками й кадруванням без сплющування (focalPoint), перефарбовувані SVG-вектори, розділювачі,
-// Контейнер/Стек, SlideshowBox, TabsBox, Галереї (сітка/мозаїка/карусель), Акордеон/FAQ, синхронний CMS-репітер,
-// Меню + доступне мобільне меню (role="dialog", Escape, aria-expanded), Миттєвий пошук по сайту,
-// Відео/Фонове відео з постером і Play/Pause, Аудіо, легкий SVG Lottie JSON плеєр, безкоштовна карта OpenStreetMap,
-// панель Соцмереж без трекерів, Блог, Пропозиції (AANBOD), Бронювання (AFSPRAAK) та переглядач Lightbox.
+// SITEBOUWER-011 — повний набір інтерактивних React-віджетів полотна:
+// зображення з 45 SVG-масками, Фотостудією та точкою фокусу, перефарбовувані SVG-вектори, розділювачі,
+// Контейнер/Стек, слайдшоу, вкладки, галереї (сітка/мозаїка/карусель), акордеон/FAQ, синхронний CMS-репітер,
+// меню + доступне мобільне меню (role="dialog", Escape, aria-expanded), миттєвий пошук по сайту,
+// відео з постером і Play/Pause, аудіо, векторний Lottie JSON-плеєр, CSP-безпечна інтерактивна карта OpenStreetMap,
+// панель соцмереж без трекерів, блог, пропозиції (AANBOD), бронювання (AFSPRAAK) та переглядач Lightbox.
 import {
   useEffect,
   useId,
@@ -13,6 +13,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
+import DOMPurify from 'dompurify';
 import {
   Calendar,
   ChevronDown,
@@ -60,7 +61,16 @@ import {
   type SiteSectie,
   type SiteThemaTokens,
 } from '../../shared/sitebouwer-model';
-import type { SiteLightbox } from '../../shared/sitebouwer-animaties';
+import {
+  parseerLottieNaarSvgFrame,
+  STANDAARD_LOTTIE_JSON,
+  type SiteLightbox,
+} from '../../shared/sitebouwer-animaties';
+import {
+  bouwTransformStijlVoorFoto,
+  bouwVitrineMediaProxyUrl,
+  type BlogBerichtVoorGeo,
+} from '../../shared/sitebouwer-fotostudio-en-geo';
 
 export type AfbeeldingPasModus = 'cover' | 'contain' | 'fill' | 'none' | 'vullen' | 'passend' | 'proportioneel';
 
@@ -111,9 +121,26 @@ export function RijkAfbeelding({
   const clipUrl = masker ? `url(#${clipId})` : undefined;
   const fallbackW = Math.max(24, Math.min(2400, Math.round(stijl.w ?? 1200)));
   const fallbackH = Math.max(20, Math.min(2000, Math.round(stijl.minHoogte ?? 800)));
+  const focusPunt = element.focalPoint ?? stijl.maskerFocus;
   const veiligeSrc = veiligeAfbeeldingSrc(element.src)
-    || (element.mediaId ? `/api/vitrine/media/${encodeURIComponent(element.mediaId)}/v1/fill/w_${fallbackW},h_${fallbackH}` : '');
-  const imgStijl = berekenAfbeeldingWeergaveStijl(stijl.afbeeldingModus, stijl.maskerFocus, clipUrl);
+    || (element.mediaId
+      ? bouwVitrineMediaProxyUrl(element.mediaId, {
+          w: fallbackW,
+          h: fallbackH,
+          focusX: focusPunt?.x ?? 50,
+          focusY: focusPunt?.y ?? 50,
+          naam: element.naam || 'afbeelding.webp',
+        })
+      : '');
+  const fotoTransform = bouwTransformStijlVoorFoto(element.fotoBewerkingen, focusPunt);
+  const basisStijl = berekenAfbeeldingWeergaveStijl(stijl.afbeeldingModus, focusPunt, clipUrl);
+  const imgStijl: CSSProperties = {
+    ...basisStijl,
+    objectPosition: fotoTransform.objectPosition,
+    ...(fotoTransform.transform !== 'none' ? { transform: fotoTransform.transform } : {}),
+    ...(fotoTransform.filter !== 'none' ? { filter: fotoTransform.filter } : {}),
+    ...(onOpenLightbox ? { cursor: 'zoom-in' } : {}),
+  };
 
   return (
     <div className='sb-rijk-afbeelding-wrap' style={{ width: '100%', height: '100%', position: 'relative' }}>
@@ -131,6 +158,8 @@ export function RijkAfbeelding({
           src={veiligeSrc}
           alt={element.alt || ''}
           className='sb-rijk-afbeelding'
+          loading={element.lcpPrioriteit ? 'eager' : 'lazy'}
+          decoding='async'
           style={imgStijl}
           onClick={onOpenLightbox}
         />
@@ -487,7 +516,9 @@ export function RijkGalerij({
   const [carIdx, setCarIdx] = useState(0);
 
   if (modus === 'carrousel' && items.length > 0) {
-    const zichtbaar = items[carIdx % items.length];
+    const huidigIdx = carIdx % items.length;
+    const zichtbaar = items[huidigIdx];
+    const zichtbareSrc = zichtbaar.src ? veiligeAfbeeldingSrc(zichtbaar.src) : '';
     return (
       <div className='sb-rijk-galerij is-carrousel' style={{ display: 'grid', gap: '10px', width: '100%' }}>
         <article
@@ -501,12 +532,20 @@ export function RijkGalerij({
             border: `1px solid ${thema.rand}`,
             borderRadius: `${thema.straalPx}px`,
             padding: '16px',
+            cursor: onOpenLightboxItem ? 'zoom-in' : 'default',
           }}
         >
+          {zichtbareSrc && (
+            <img
+              src={zichtbareSrc}
+              alt={zichtbaar.titel}
+              style={{ width: '100%', height: '180px', objectFit: 'cover', borderRadius: `${Math.max(4, thema.straalPx - 4)}px`, marginBottom: '10px' }}
+            />
+          )}
           <strong>{zichtbaar.titel}</strong>
           {zichtbaar.tekst && <p style={{ margin: '6px 0 0', opacity: 0.85 }}>{zichtbaar.tekst}</p>}
         </article>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
           <button
             type='button'
             className='sb-icon-btn'
@@ -515,7 +554,27 @@ export function RijkGalerij({
           >
             <ChevronLeft size={14} />
           </button>
-          <small>{(carIdx % items.length) + 1} / {items.length}</small>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            {items.map((it, idx) => (
+              <button
+                key={it.id}
+                type='button'
+                aria-label={`${idx + 1}`}
+                aria-pressed={idx === huidigIdx}
+                onClick={(e) => { e.stopPropagation(); setCarIdx(idx); }}
+                style={{
+                  width: '8px',
+                  height: '8px',
+                  borderRadius: '999px',
+                  border: 0,
+                  padding: 0,
+                  cursor: 'pointer',
+                  background: idx === huidigIdx ? thema.primair : thema.rand,
+                }}
+              />
+            ))}
+            <small>{huidigIdx + 1} / {items.length}</small>
+          </div>
           <button
             type='button'
             className='sb-icon-btn'
@@ -1124,47 +1183,103 @@ export function parseerLottieJsonVeilig(ruwJson?: string): LottieVeiligModel {
   }
 }
 
-/** Легкий SVG Lottie JSON плеєр із кнопкою Відтворити / Пауза та повагою до prefers-reduced-motion. */
+/** Реальний векторний SVG Lottie JSON плеєр із ключовими кадрами `ip..op`, Play/Pause та завантаженням JSON. */
 export function RijkLottieSpeler({
   element,
   taal,
   thema,
+  onChangeLottieJson,
 }: {
   element: SiteElement;
   taal: BouwerTaal;
   thema: SiteThemaTokens;
+  onChangeLottieJson?: (jsonTekst: string) => void;
 }) {
   const uk = taal === 'uk';
+  const bronJson = useMemo(() => {
+    const raw = (element.lottieJson || element.src || '').trim();
+    return raw.startsWith('{') ? raw : STANDAARD_LOTTIE_JSON;
+  }, [element.lottieJson, element.src]);
+
+  const lottieMeta = useMemo(() => parseerLottieJsonVeilig(bronJson), [bronJson]);
+  const basisFrame = useMemo(
+    () => parseerLottieNaarSvgFrame(bronJson, undefined, { primair: thema.primair, secundair: thema.secundair, accent: thema.secundair }),
+    [bronJson, thema.primair, thema.secundair],
+  );
+
   const [speelt, setSpeelt] = useState(true);
-  const [fase, setFase] = useState(0);
-  const lottieMeta = useMemo(() => parseerLottieJsonVeilig(element.src), [element.src]);
+  const [frameNr, setFrameNr] = useState<number>(basisFrame.ip);
+  const [jsonEditorOpen, setJsonEditorOpen] = useState(false);
+  const [jsonInvoer, setJsonInvoer] = useState(bronJson);
+
+  useEffect(() => {
+    setFrameNr(basisFrame.ip);
+  }, [basisFrame.ip, bronJson]);
 
   useEffect(() => {
     if (!speelt) return;
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       return;
     }
+    const bereik = Math.max(1, basisFrame.op - basisFrame.ip);
+    const fps = Math.max(10, Math.min(120, basisFrame.fr));
     let id = 0;
-    const stap = () => {
-      setFase((f) => (f + 0.04) % (Math.PI * 2));
+    let startTijd = 0;
+
+    const stap = (nu: number) => {
+      if (!startTijd) startTijd = nu;
+      const verstrekenSec = (nu - startTijd) / 1000;
+      const volgende = basisFrame.ip + ((verstrekenSec * fps) % bereik);
+      setFrameNr(volgende);
       id = window.requestAnimationFrame(stap);
     };
     id = window.requestAnimationFrame(stap);
     return () => window.cancelAnimationFrame(id);
-  }, [speelt]);
+  }, [speelt, basisFrame.ip, basisFrame.op, basisFrame.fr]);
 
-  const r1 = 18 + Math.sin(fase) * 6;
-  const r2 = 30 + Math.cos(fase) * 5;
-  const cx2 = 80 + Math.sin(fase) * 18;
+  const frameResult = useMemo(
+    () => parseerLottieNaarSvgFrame(bronJson, frameNr, { primair: thema.primair, secundair: thema.secundair, accent: thema.secundair }),
+    [bronJson, frameNr, thema.primair, thema.secundair],
+  );
+
+  const veiligeSvgInner = useMemo(() => {
+    const ruw = frameResult.innerHtml;
+    if (typeof window !== 'undefined' && typeof DOMPurify?.sanitize === 'function' && DOMPurify.isSupported) {
+      return DOMPurify.sanitize(ruw, {
+        USE_PROFILES: { svg: true },
+        ALLOWED_TAGS: ['g', 'path', 'circle', 'ellipse', 'rect', 'polygon', 'polyline', 'line'],
+        ALLOWED_ATTR: ['d', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'width', 'height', 'points', 'transform', 'opacity'],
+        ALLOW_DATA_ATTR: false,
+      }) as string;
+    }
+    return ruw.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son[a-z]+\s*=\s*(['"])[\s\S]*?\1/gi, '');
+  }, [frameResult.innerHtml]);
+
+  const leesBestand = (file?: File | null) => {
+    if (!file || !onChangeLottieJson) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const tekst = String(reader.result || '').trim();
+      if (tekst.startsWith('{')) {
+        setJsonInvoer(tekst);
+        onChangeLottieJson(tekst);
+      }
+    };
+    reader.readAsText(file);
+  };
 
   return (
     <div className='sb-rijk-lottie' style={{ display: 'grid', gap: '8px', justifyItems: 'center', width: '100%' }}>
-      <svg viewBox='0 0 160 100' width='160' height='100' aria-hidden='true'>
-        <circle cx='80' cy='50' r={r2} fill={thema.primair} opacity='0.18' />
-        <circle cx='80' cy='50' r={r1} fill={thema.primair} opacity='0.75' />
-        <circle cx={cx2} cy='50' r='7' fill={thema.secundair} />
-      </svg>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <svg
+        className='sb-lottie-svg'
+        viewBox={`0 0 ${frameResult.breedte} ${frameResult.hoogte}`}
+        width={Math.min(260, frameResult.breedte)}
+        height={Math.min(180, frameResult.hoogte)}
+        role='img'
+        aria-label={uk ? 'Векторна анімація Lottie' : 'Vectoranimatie Lottie'}
+        dangerouslySetInnerHTML={{ __html: veiligeSvgInner }}
+      />
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
         <button
           type='button'
           aria-pressed={speelt}
@@ -1186,14 +1301,54 @@ export function RijkLottieSpeler({
           <span>{speelt ? (uk ? 'Пауза' : 'Pauze') : (uk ? 'Пуск' : 'Start')}</span>
         </button>
         <small style={{ opacity: 0.78 }}>
-          Lottie SVG{lottieMeta.geldig ? ` · ${lottieMeta.lagenAantal} ${uk ? 'шарів' : 'lagen'}` : ''}
+          {uk ? 'Векторна анімація' : 'Vectoranimatie'} · {frameResult.lagenAantal} {uk ? 'шарів' : 'lagen'} · {Math.round(frameNr)}/{Math.round(frameResult.op)} ({lottieMeta.fr} fps)
         </small>
+        {onChangeLottieJson && (
+          <button
+            type='button'
+            className='secondary'
+            onClick={(e) => { e.stopPropagation(); setJsonEditorOpen((v) => !v); }}
+            style={{ fontSize: '11px', padding: '4px 8px' }}
+          >
+            {uk ? 'Lottie JSON' : 'Lottie-JSON'}
+          </button>
+        )}
       </div>
+      {onChangeLottieJson && jsonEditorOpen && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          style={{ width: '100%', display: 'grid', gap: '6px', padding: '8px', border: `1px solid ${thema.rand}`, borderRadius: '8px', background: thema.achtergrond }}
+        >
+          <input
+            type='file'
+            accept='.json,application/json'
+            aria-label={uk ? 'Завантажити файл Lottie JSON' : 'Lottie-JSON-bestand uploaden'}
+            onChange={(e) => leesBestand(e.target.files?.[0])}
+          />
+          <textarea
+            rows={4}
+            value={jsonInvoer}
+            onChange={(e) => setJsonInvoer(e.target.value)}
+            aria-label={uk ? 'Код Lottie JSON' : 'Lottie-JSON-code'}
+            style={{ width: '100%', fontFamily: 'monospace', fontSize: '11px' }}
+          />
+          <button
+            type='button'
+            className='secondary'
+            onClick={() => {
+              onChangeLottieJson(jsonInvoer);
+              setJsonEditorOpen(false);
+            }}
+          >
+            {uk ? 'Застосувати анімацію' : 'Animatie toepassen'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
-/** Розбирає координати `lat, lon · масштаб · назва` для безкоштовної карти OpenStreetMap без API-ключів. */
+/** Розбирає координати `lat, lon · масштаб · назва` для карти OpenStreetMap без API-ключів. */
 export function parseerOsmCoordinaten(raw?: string): { lat: number; lon: number; schaalNiveau: number; label: string } {
   const s = String(raw || '').trim();
   const m = /(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)(?:\s*[·|]\s*(\d{1,2}))?(?:\s*[·|]\s*(.+))?/.exec(s);
@@ -1207,7 +1362,7 @@ export function parseerOsmCoordinaten(raw?: string): { lat: number; lon: number;
   return { lat: 52.3676, lon: 4.9041, schaalNiveau: 13, label: s || 'Amsterdam' };
 }
 
-/** Безкоштовна карта OpenStreetMap без жодних сторонніх API-ключів. */
+/** CSP-безпечна інтерактивна векторна карта координат OpenStreetMap без зовнішніх фреймів і API-ключів. */
 export function RijkKaartOsm({
   element,
   taal,
@@ -1220,67 +1375,100 @@ export function RijkKaartOsm({
   const uk = taal === 'uk';
   const basis = useMemo(() => parseerOsmCoordinaten(element.subtekst || element.src), [element.subtekst, element.src]);
   const [schaalNiveau, setSchaalNiveau] = useState(basis.schaalNiveau);
-  const [toonLiveIframe, setToonLiveIframe] = useState(false);
+  const [panOffset, setPanOffset] = useState<{ lat: number; lon: number }>({ lat: 0, lon: 0 });
 
-  const delta = 0.08 / Math.pow(2, Math.max(0, schaalNiveau - 11));
-  const bbox = `${(basis.lon - delta).toFixed(5)},${(basis.lat - delta * 0.6).toFixed(5)},${(basis.lon + delta).toFixed(5)},${(basis.lat + delta * 0.6).toFixed(5)}`;
-  const embedUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bbox)}&layer=mapnik&marker=${basis.lat},${basis.lon}`;
-  const openUrl = `https://www.openstreetmap.org/?mlat=${basis.lat}&mlon=${basis.lon}#map=${schaalNiveau}/${basis.lat}/${basis.lon}`;
+  useEffect(() => {
+    setSchaalNiveau(basis.schaalNiveau);
+    setPanOffset({ lat: 0, lon: 0 });
+  }, [basis.lat, basis.lon, basis.schaalNiveau]);
+
+  const actiefLat = Math.max(-85, Math.min(85, basis.lat + panOffset.lat));
+  const actiefLon = Math.max(-180, Math.min(180, basis.lon + panOffset.lon));
+  const stapGraad = 0.04 / Math.pow(2, Math.max(0, schaalNiveau - 12));
+  const openUrl = `https://www.openstreetmap.org/?mlat=${actiefLat.toFixed(5)}&mlon=${actiefLon.toFixed(5)}#map=${schaalNiveau}/${actiefLat.toFixed(5)}/${actiefLon.toFixed(5)}`;
+
+  // Псевдо-тайлова сітка OpenStreetMap на чистому SVG (нуль зовнішніх запитів і frame-src)
+  const pinX = Math.max(40, Math.min(380, 210 - (panOffset.lon / Math.max(0.0005, stapGraad)) * 60));
+  const pinY = Math.max(30, Math.min(170, 100 + (panOffset.lat / Math.max(0.0005, stapGraad)) * 50));
+  const rasterStapPx = Math.max(24, Math.min(58, 22 + (schaalNiveau % 6) * 6));
+  const kmSchaal = Math.max(0.1, Math.round((40075 / Math.pow(2, schaalNiveau)) * 10) / 10);
 
   return (
     <div className='sb-rijk-kaart-osm' style={{ display: 'grid', gap: '10px', width: '100%' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
         <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
           <MapPin size={15} /> {element.tekst || basis.label}
         </strong>
         <div style={{ display: 'inline-flex', gap: '4px' }}>
+          <button type='button' className='sb-icon-btn' aria-label={uk ? 'Вліво' : 'Naar links'} onClick={(e) => { e.stopPropagation(); setPanOffset((p) => ({ ...p, lon: p.lon - stapGraad * 0.4 })); }}>←</button>
+          <button type='button' className='sb-icon-btn' aria-label={uk ? 'Вгору' : 'Omhoog'} onClick={(e) => { e.stopPropagation(); setPanOffset((p) => ({ ...p, lat: p.lat + stapGraad * 0.4 })); }}>↑</button>
+          <button type='button' className='sb-icon-btn' aria-label={uk ? 'Вниз' : 'Omlaag'} onClick={(e) => { e.stopPropagation(); setPanOffset((p) => ({ ...p, lat: p.lat - stapGraad * 0.4 })); }}>↓</button>
+          <button type='button' className='sb-icon-btn' aria-label={uk ? 'Вправо' : 'Naar rechts'} onClick={(e) => { e.stopPropagation(); setPanOffset((p) => ({ ...p, lon: p.lon + stapGraad * 0.4 })); }}>→</button>
           <button type='button' className='sb-icon-btn' aria-label={uk ? 'Наблизити' : 'Inzoomen'} onClick={(e) => { e.stopPropagation(); setSchaalNiveau((z) => Math.min(18, z + 1)); }}>+</button>
           <button type='button' className='sb-icon-btn' aria-label={uk ? 'Віддалити' : 'Uitzoomen'} onClick={(e) => { e.stopPropagation(); setSchaalNiveau((z) => Math.max(3, z - 1)); }}>-</button>
         </div>
       </div>
 
-      {toonLiveIframe ? (
-        <iframe
-          title={`OpenStreetMap: ${basis.label}`}
-          src={embedUrl}
-          sandbox='allow-scripts allow-same-origin'
-          referrerPolicy='no-referrer'
-          style={{ width: '100%', height: '210px', border: `1px solid ${thema.rand}`, borderRadius: `${thema.straalPx}px` }}
-          loading='lazy'
-        />
-      ) : (
-        <div
-          className='sb-rijk-osm-kaartbeeld'
-          style={{
-            height: '170px',
-            borderRadius: `${thema.straalPx}px`,
-            border: `1px solid ${thema.rand}`,
-            background: 'linear-gradient(135deg, rgba(14,165,233,.12), rgba(15,118,110,.14))',
-            display: 'grid',
-            placeItems: 'center',
-            textAlign: 'center',
-            padding: '14px',
-          }}
+      <div
+        className='sb-rijk-osm-kaartbeeld'
+        style={{
+          borderRadius: `${thema.straalPx}px`,
+          border: `1px solid ${thema.rand}`,
+          overflow: 'hidden',
+          position: 'relative',
+          background: '#eef6f5',
+        }}
+      >
+        <svg
+          viewBox='0 0 420 200'
+          width='100%'
+          height='190'
+          role='img'
+          aria-label={uk ? `Інтерактивна карта OpenStreetMap: ${basis.label}` : `Interactieve OpenStreetMap-kaart: ${basis.label}`}
+          style={{ display: 'block', width: '100%', height: '190px' }}
         >
-          <div style={{ display: 'grid', gap: '4px' }}>
-            <MapPin size={22} style={{ margin: '0 auto', color: thema.primair }} />
-            <strong>OpenStreetMap · {basis.label}</strong>
-            <small style={{ opacity: 0.78 }}>{basis.lat.toFixed(4)}, {basis.lon.toFixed(4)} (z{schaalNiveau})</small>
-          </div>
-        </div>
-      )}
+          <rect x='0' y='0' width='420' height='200' fill='#eaf3f1' />
+          <path d='M-10,145 Q110,115 215,155 T430,130 L430,205 L-10,205 Z' fill='#d6ecf5' />
+          <rect x='48' y='28' width='88' height='58' rx='6' fill='#ddebe1' />
+          <rect x='262' y='34' width='112' height='64' rx='6' fill='#ddebe1' />
+          {Array.from({ length: 14 }, (_, idx) => {
+            const xPos = idx * rasterStapPx;
+            return <line key={`vx-${idx}`} x1={xPos} y1='0' x2={xPos} y2='200' stroke='#cbd5e1' strokeWidth='0.8' opacity='0.55' />;
+          })}
+          {Array.from({ length: 8 }, (_, idx) => {
+            const yPos = idx * rasterStapPx;
+            return <line key={`hy-${idx}`} x1='0' y1={yPos} x2='420' y2={yPos} stroke='#cbd5e1' strokeWidth='0.8' opacity='0.55' />;
+          })}
+          <path d='M0,104 L420,92 M198,0 L224,200 M78,0 L122,200' stroke='#ffffff' strokeWidth='4' strokeLinecap='round' />
+          <path d='M0,104 L420,92 M198,0 L224,200' stroke='#cbd5e1' strokeWidth='1.2' />
+          <circle cx={pinX} cy={pinY} r='16' fill={thema.primair} opacity='0.18' />
+          <path
+            d={`M${pinX} ${pinY} C${pinX - 10} ${pinY - 11} ${pinX - 11} ${pinY - 22} ${pinX} ${pinY - 25} C${pinX + 11} ${pinY - 22} ${pinX + 10} ${pinY - 11} ${pinX} ${pinY} Z`}
+            fill={thema.primair}
+          />
+          <circle cx={pinX} cy={pinY - 15} r='4' fill='#ffffff' />
+        </svg>
+      </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-        <button
-          type='button'
-          className='secondary'
-          onClick={(e) => { e.stopPropagation(); setToonLiveIframe((v) => !v); }}
-        >
-          {toonLiveIframe ? (uk ? 'Показати макет' : 'Voorbeeld tonen') : (uk ? 'Відкрити живу мапу OSM' : 'Live OSM-kaart laden')}
-        </button>
-        <a href={openUrl} target='_blank' rel='noopener noreferrer' onClick={(e) => e.stopPropagation()} style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: thema.primair, fontWeight: 600, fontSize: '13px' }}>
-          <span>OpenStreetMap</span> <ExternalLink size={13} />
-        </a>
+        <small style={{ opacity: 0.82 }}>
+          OpenStreetMap · {basis.label} ({actiefLat.toFixed(4)}, {actiefLon.toFixed(4)} · {uk ? `масштаб ${schaalNiveau}` : `zoom ${schaalNiveau}`} · ~{kmSchaal} км)
+        </small>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+          {(panOffset.lat !== 0 || panOffset.lon !== 0) && (
+            <button
+              type='button'
+              className='secondary'
+              onClick={(e) => { e.stopPropagation(); setPanOffset({ lat: 0, lon: 0 }); }}
+              style={{ fontSize: '12px', padding: '4px 8px' }}
+            >
+              {uk ? 'Центр' : 'Centreren'}
+            </button>
+          )}
+          <a href={openUrl} target='_blank' rel='noopener noreferrer' onClick={(e) => e.stopPropagation()} style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: thema.primair, fontWeight: 600, fontSize: '13px' }}>
+            <span>{uk ? 'Відкрити карту' : 'Kaart openen'}</span> <ExternalLink size={13} />
+          </a>
+        </div>
       </div>
     </div>
   );
@@ -1361,29 +1549,55 @@ export function RijkSociaalBalk({
   );
 }
 
-/** Віджет списку статей блогу. */
+/** Віджет списку статей блогу з живими даними або резервними картками. */
 export function RijkBlogLijst({
   element,
   taal,
   thema,
+  blogBerichten,
 }: {
   element: SiteElement;
   taal: BouwerTaal;
   thema: SiteThemaTokens;
+  blogBerichten?: readonly BlogBerichtVoorGeo[];
 }) {
+  const uk = taal === 'uk';
+  const liveBerichten = (blogBerichten ?? []).filter((b) => !b.status || b.status === 'gepubliceerd');
   const items = element.items ?? [];
+
   return (
     <div className='sb-rijk-blog' style={{ display: 'grid', gap: '12px', width: '100%' }}>
       <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-        <FileText size={15} /> {element.tekst || (taal === 'uk' ? 'Блог' : 'Blog')}
+        <FileText size={15} /> {element.tekst || (uk ? 'Блог' : 'Blog')}
       </strong>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
-        {items.map((it) => (
-          <article key={it.id} style={{ border: `1px solid ${thema.rand}`, borderRadius: `${thema.straalPx}px`, padding: '14px', display: 'grid', gap: '6px' }}>
-            <strong>{it.titel}</strong>
-            {it.tekst && <p style={{ margin: 0, opacity: 0.82 }}>{it.tekst}</p>}
-          </article>
-        ))}
+        {liveBerichten.length > 0
+          ? liveBerichten.slice(0, 6).map((b) => {
+              const omslag = b.omslagMediaUrl ? veiligeAfbeeldingSrc(b.omslagMediaUrl) : '';
+              return (
+                <article key={b.id || b.slug} style={{ border: `1px solid ${thema.rand}`, borderRadius: `${thema.straalPx}px`, padding: '14px', display: 'grid', gap: '6px' }}>
+                  {omslag && (
+                    <img
+                      src={omslag}
+                      alt={b.titel}
+                      style={{ width: '100%', height: '120px', objectFit: 'cover', borderRadius: `${Math.max(4, thema.straalPx - 4)}px` }}
+                    />
+                  )}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                    {b.categorie && <small style={{ color: thema.primair, fontWeight: 600 }}>{b.categorie}</small>}
+                    {b.leestijdMin ? <small style={{ opacity: 0.72 }}>{b.leestijdMin} {uk ? 'хв' : 'min'}</small> : null}
+                  </div>
+                  <strong>{b.titel}</strong>
+                  {b.samenvatting && <p style={{ margin: 0, opacity: 0.82 }}>{b.samenvatting}</p>}
+                </article>
+              );
+            })
+          : items.map((it) => (
+              <article key={it.id} style={{ border: `1px solid ${thema.rand}`, borderRadius: `${thema.straalPx}px`, padding: '14px', display: 'grid', gap: '6px' }}>
+                <strong>{it.titel}</strong>
+                {it.tekst && <p style={{ margin: 0, opacity: 0.82 }}>{it.tekst}</p>}
+              </article>
+            ))}
       </div>
     </div>
   );
@@ -1604,8 +1818,10 @@ export function BouwerRijkOnderdeel({
   cmsCollecties,
   cmsItems,
   aanbodItems,
+  blogBerichten,
   renderKind,
   onOpenLightboxItem,
+  onChangeLottieJson,
 }: {
   element: SiteElement;
   stijl: ElementStijlBasis;
@@ -1616,8 +1832,10 @@ export function BouwerRijkOnderdeel({
   cmsCollecties?: readonly CmsCollectie[];
   cmsItems?: readonly CmsItem[];
   aanbodItems?: readonly AanbodKaartItem[];
+  blogBerichten?: readonly BlogBerichtVoorGeo[];
   renderKind?: (kind: SiteElement) => ReactNode;
   onOpenLightboxItem?: (titel: string, tekst: string, src?: string) => void;
+  onChangeLottieJson?: (jsonTekst: string) => void;
 }) {
   switch (element.soort) {
     case 'afbeelding':
@@ -1646,13 +1864,13 @@ export function BouwerRijkOnderdeel({
     case 'audio':
       return <RijkAudioSpeler element={element} taal={taal} thema={thema} />;
     case 'lottie':
-      return <RijkLottieSpeler element={element} taal={taal} thema={thema} />;
+      return <RijkLottieSpeler element={element} taal={taal} thema={thema} onChangeLottieJson={onChangeLottieJson} />;
     case 'kaart-osm':
       return <RijkKaartOsm element={element} taal={taal} thema={thema} />;
     case 'sociaal':
       return <RijkSociaalBalk element={element} taal={taal} thema={thema} />;
     case 'blog-lijst':
-      return <RijkBlogLijst element={element} taal={taal} thema={thema} />;
+      return <RijkBlogLijst element={element} taal={taal} thema={thema} blogBerichten={blogBerichten} />;
     case 'aanbod':
       return <RijkAanbodWidget element={element} taal={taal} thema={thema} aanbodItems={aanbodItems} />;
     case 'boeking':
@@ -1667,6 +1885,7 @@ export function BouwerRijkOnderdeel({
             flexWrap: stijl.indeling === 'kolom' ? 'nowrap' : 'wrap',
             gap: `${stijl.gapPx ?? 14}px`,
             width: '100%',
+            minHeight: '64px',
           }}
         >
           {(element.kinderen ?? []).map((k) => (renderKind ? renderKind(k) : <div key={k.id}>{k.tekst || k.soort}</div>))}
@@ -1674,11 +1893,39 @@ export function BouwerRijkOnderdeel({
       );
     case 'knop': {
       const knopStaat = stijl.knopStaten?.standaard;
+      const hoverStaat = stijl.knopStaten?.zweven;
+      const activeStaat = stijl.knopStaten?.actief;
       const indeling = knopStaat?.indeling ?? 'tekst';
+      const isUitgeschakeld = Boolean(element.disabled || stijl.disabled);
+      const randDikte = knopStaat?.rand?.stijl === 'none' ? 0 : (knopStaat?.rand?.diktePx ?? stijl.randDiktePx ?? 0);
+      const randStijl = knopStaat?.rand?.stijl && knopStaat.rand.stijl !== 'none' ? knopStaat.rand.stijl : 'solid';
+      const knopVars = {
+        '--sb-knop-bg': knopStaat?.vulling?.verloop || knopStaat?.vulling?.achtergrond || stijl.verloop || stijl.achtergrond || thema.primair,
+        '--sb-knop-tekst': knopStaat?.vulling?.tekstKleur || stijl.tekstKleur || '#ffffff',
+        '--sb-knop-rand': knopStaat?.rand?.kleur || stijl.randKleur || 'transparent',
+        '--sb-knop-hover-bg': hoverStaat?.vulling?.achtergrond || stijl.hoverAchtergrond || thema.secundair || thema.primair,
+        '--sb-knop-hover-tekst': hoverStaat?.vulling?.tekstKleur || stijl.hoverTekstKleur || '#ffffff',
+        '--sb-knop-active-bg': activeStaat?.vulling?.achtergrond || hoverStaat?.vulling?.achtergrond || thema.primair,
+      } as CSSProperties;
       return (
-        <span className='sb-rijk-knop-inhoud' style={{ display: 'inline-flex', alignItems: 'center', gap: `${knopStaat?.afstand.gapPx ?? 8}px` }}>
+        <span
+          className={`sb-rijk-knop-inhoud${isUitgeschakeld ? ' is-uitgeschakeld' : ''}`}
+          aria-disabled={isUitgeschakeld ? 'true' : undefined}
+          style={{
+            ...knopVars,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: `${knopStaat?.afstand.gapPx ?? stijl.gapPx ?? 8}px`,
+            padding: `${knopStaat?.afstand.paddingY ?? stijl.paddingPx ?? 10}px ${knopStaat?.afstand.paddingX ?? 18}px`,
+            borderRadius: `${knopStaat?.hoeken?.straalPx ?? stijl.straalPx ?? thema.straalPx}px`,
+            border: randDikte > 0 ? `${randDikte}px ${randStijl} var(--sb-knop-rand)` : undefined,
+            minHeight: `${knopStaat?.afstand.minHoogtePx ?? stijl.minHoogte ?? 40}px`,
+            fontWeight: stijl.gewicht ?? 600,
+          }}
+        >
           {indeling !== 'icoon' && <span>{element.tekst || (taal === 'uk' ? 'Дія' : 'Actie')}</span>}
-          {indeling !== 'tekst' && <Sparkles size={14} />}
+          {indeling !== 'tekst' && <Sparkles size={14} aria-hidden='true' />}
         </span>
       );
     }
