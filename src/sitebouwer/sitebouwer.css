@@ -2487,6 +2487,8 @@
 
 .sb-rijk-editor-wortel {
   display: block;
+  width: 100%;
+  box-sizing: border-box;
   padding: 0;
   border: 0;
   outline: 2px solid #0f766e;
@@ -2496,7 +2498,11 @@
 }
 
 .sb-rijk-balk {
+  position: absolute;
   display: grid;
+  width: max-content;
+  max-width: min(780px, calc(100vw - 16px));
+  box-sizing: border-box;
   gap: 4px;
   padding: 6px 8px;
   border-radius: 10px;
@@ -2504,7 +2510,7 @@
   color: var(--text, #0f172a);
   border: 1px solid var(--line, #cbd5e1);
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
-  z-index: 1400;
+  z-index: 2600;
   font-size: 13px;
   line-height: 1.25;
   font-weight: 500;
@@ -2620,6 +2626,8 @@
   width: 100%;
   outline: none;
   overflow-wrap: break-word;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .sb-prosemirror-editor p {
@@ -3329,7 +3337,10 @@ main.canonical-chrome:has(.sb-studio-volledig) {
 main.canonical-chrome:has(.sb-studio-volledig) > .canonical-sidebar,
 main.canonical-chrome:has(.sb-studio-volledig) > .canonical-sidebar-edge-zone,
 main.canonical-chrome:has(.sb-studio-volledig) > .canonical-sidebar-scrim,
-main.canonical-chrome:has(.sb-studio-volledig) > .canonical-workspace > header.canonical-topbar,
+main.canonical-chrome:has(.sb-studio-volledig) > header.canonical-topbar,
+main.canonical-chrome:has(.sb-studio-volledig) > .canonical-workspace,
+main.canonical-chrome:has(.sb-studio-volledig) .canonical-topbar,
+main.canonical-chrome:has(.sb-studio-volledig) .canonical-mobile-crumb,
 main.canonical-chrome:has(.sb-studio-volledig) .canonical-scroll-top,
 main.canonical-chrome:has(.sb-studio-volledig) .canonical-account-anchor {
   display: none;
@@ -3346,13 +3357,15 @@ main.canonical-chrome:has(.sb-studio-volledig) > .canonical-workspace > .canonic
 }
 
 .sb-studio.sb-studio-volledig {
-  position: sticky;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  max-width: 100vw;
-  height: 100dvh;
-  min-height: 100dvh;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
   border: 0;
   border-radius: 0;
   z-index: 1200;
@@ -3364,10 +3377,14 @@ main.canonical-chrome:has(.sb-studio-volledig) > .canonical-workspace > .canonic
   padding: 6px 12px;
   gap: 8px;
   flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
 }
 
 .sb-studio-volledig .sb-boven-links,
 .sb-studio-volledig .sb-boven-rechts {
+  flex: 0 0 auto;
   flex-wrap: nowrap;
   gap: 6px;
 }
@@ -3932,22 +3949,53 @@ main.canonical-chrome:has(.sb-studio-volledig) > .canonical-workspace > .canonic
     grid-template-columns: minmax(0, 1fr);
   }
   .sb-studio-volledig .sb-bovenbalk {
-    padding: 6px 8px;
+    padding: 4px 8px;
     gap: 6px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    min-height: 44px;
+    max-height: 48px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
   }
   .sb-studio-volledig .sb-boven-links,
   .sb-studio-volledig .sb-boven-rechts {
-    flex-wrap: wrap;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .sb-studio-volledig .sb-titel-invoer {
+    min-width: 88px;
+    width: 108px;
+    padding: 4px 7px;
+    font-size: 0.78rem;
+  }
+  .sb-studio-volledig .sb-top-pagselect {
+    max-width: 112px;
+    min-height: 32px;
+    padding: 3px 6px;
+    font-size: 0.76rem;
   }
   .sb-studio-volledig .sb-top-row2 {
-    max-height: none;
-    padding: 4px 8px;
+    flex-wrap: nowrap;
+    min-height: 34px;
+    max-height: 38px;
+    padding: 3px 8px;
     overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .sb-studio-volledig .sb-browser-balk {
+    flex-wrap: nowrap;
+    padding: 4px 8px;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
   }
   .sb-studio-volledig .sb-studio-lichaam {
     flex-direction: column;
-    overflow-x: hidden;
+    overflow: hidden;
   }
   .sb-studio-volledig .sb-linker-rail {
     width: 100%;
@@ -3960,12 +4008,21 @@ main.canonical-chrome:has(.sb-studio-volledig) > .canonical-workspace > .canonic
     padding: 4px 8px;
     border-right: 0;
     border-bottom: 1px solid var(--line);
+    scrollbar-width: none;
   }
   .sb-studio-volledig .sb-canvas-host {
     flex: 1 1 auto;
     width: 100%;
     min-width: 0;
-    overflow-x: hidden;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .sb-studio-volledig .sb-doek-scroll {
+    padding: 10px 6px 56px;
+    justify-content: flex-start;
+  }
+  .sb-studio-volledig .sb-doek-scroll .sb-doek-podium {
+    margin-inline: auto;
   }
   .sb-studio-volledig .sb-studio-paneel-lade,
   .sb-studio-volledig .sb-rechter-kolom {

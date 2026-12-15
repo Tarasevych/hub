@@ -120,6 +120,7 @@ export interface BouwerCanvasProps {
   onSelectElement: (sectieId: string, elId: string) => void;
   onStartInlineEdit: (elId: string) => void;
   onCommitInlineEdit: (elId: string, tekst: string) => void;
+  onSluitInlineEdit?: () => void;
   onUpdateElementStijl: (elId: string, patch: Partial<ElementStijl>) => void;
   onInsertSectieNa: (index: number) => void;
   onVerplaatsSectie: (sectieId: string, richting: -1 | 1) => void;
@@ -362,6 +363,7 @@ export default function BouwerCanvas({
   onSelectElement,
   onStartInlineEdit,
   onCommitInlineEdit,
+  onSluitInlineEdit,
   onUpdateElementStijl,
   onInsertSectieNa,
   onVerplaatsSectie,
@@ -1147,12 +1149,12 @@ export default function BouwerCanvas({
         ...(res.actie ? { actie: res.actie } : {}),
         stijlPatch: res.stijlPatch,
       });
+      if (inlineEditId === el.id) {
+        onSluitInlineEdit?.();
+      }
     } else {
       onCommitInlineEdit(el.id, res.tekst);
       onUpdateElementStijl(el.id, res.stijlPatch);
-    }
-    if (inlineEditId === el.id) {
-      onCommitInlineEdit(el.id, res.tekst);
     }
   };
 
@@ -1215,7 +1217,11 @@ export default function BouwerCanvas({
           gridColumn: `${liveDrag.rooster.kolomStart ?? 1} / span ${liveDrag.rooster.kolomSpan ?? 1}`,
           gridRow: `${liveDrag.rooster.rijStart ?? 1} / span ${liveDrag.rooster.rijSpan ?? 1}`,
         } : {}),
-        ...(s.w !== undefined ? { width: `${Math.max(24, Math.min(1280, Math.round(s.w)))}px`, maxWidth: '100%' } : {}),
+        ...(s.w !== undefined
+          ? { width: `${Math.max(24, Math.min(1280, Math.round(s.w)))}px`, maxWidth: '100%' }
+          : isInline && (el.soort === 'kop' || el.soort === 'tekst')
+            ? { width: '100%' }
+            : {}),
         ...(s.hoogte ? { height: s.hoogte } : s.h !== undefined ? { height: `${Math.max(20, Math.min(2000, Math.round(s.h)))}px` } : el.soort === 'afbeelding' && s.w !== undefined && s.minHoogte !== undefined ? { height: `${Math.max(20, Math.min(2000, Math.round(s.minHoogte)))}px` } : {}),
         ...(s.z !== undefined ? { zIndex: s.z } : {}),
       }),

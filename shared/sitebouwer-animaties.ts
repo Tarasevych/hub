@@ -1373,8 +1373,10 @@ export function genereerStatischeVitrineScript(): string {
     var slug = bodyEl.getAttribute("data-sb-site-slug") || "";
     var basisPad = bodyEl.getAttribute("data-sb-basis-pad") || "";
     if (slug) {
-      var endpoint = (basisPad ? basisPad.replace(/\\/+$/, "") : "") + "/api/vitrine/" + encodeURIComponent(slug) + "/bezoek";
+      var endpoint = (basisPad ? basisPad.replace(/\\/+$/, "") : "") + "/api/vitrine/statistieken/gebeurtenis";
       var payload = JSON.stringify({
+        gebeurtenis: "paginaweergave",
+        slug: slug,
         pad: loc ? loc.pathname : "/",
         referrer: doc.referrer || "",
       });

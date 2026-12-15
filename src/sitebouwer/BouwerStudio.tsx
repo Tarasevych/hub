@@ -3,6 +3,7 @@
 // 48px вертикальна ліва рейка інструментів, 1 шухляда з єдиним [×], закріплена права колонка Інспектора / ШІ (340px),
 // синхронізація наскрізних шапки/футера, збереження стану ?sb_voorbeeld=1&sb_pad=... та передача blogBerichten/Фотостудії.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { api } from '../platform/client';
 import {
   ArrowLeft, Check, ClipboardList, Cloud, Code2, Database, Download, Eye, FileText, Globe, HelpCircle, History,
@@ -120,7 +121,9 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
   const [geselecteerdElementId, setGeselecteerdElementId] = useState<string | null>(null);
   const [geselecteerdeElementIds, setGeselecteerdeElementIds] = useState<string[]>([]);
   const [inlineEditId, setInlineEditId] = useState<string | null>(null);
-  const [rechterTab, setRechterTab] = useState<'inspecteur' | 'ai' | null>('inspecteur');
+  const [rechterTab, setRechterTab] = useState<'inspecteur' | 'ai' | null>(() => (
+    typeof window !== 'undefined' && window.innerWidth < 820 ? null : 'inspecteur'
+  ));
   const inspecteurOpen = rechterTab === 'inspecteur';
   const aiOpen = rechterTab === 'ai';
   const [stijlKopie, setStijlKopie] = useState<ElementStijlSnapshot | null>(null);
@@ -137,6 +140,15 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
     return () => window.removeEventListener('resize', onResize);
   }, []);
   const smalScherm = vensterBreedte < 820;
+  const vorigSmalRef = useRef(smalScherm);
+  useEffect(() => {
+    if (smalScherm && !vorigSmalRef.current) {
+      setRechterTab(null);
+    } else if (!smalScherm && vorigSmalRef.current) {
+      setRechterTab((huidig) => huidig ?? 'inspecteur');
+    }
+    vorigSmalRef.current = smalScherm;
+  }, [smalScherm]);
 
   // Плаваючі панелі (Wix Harmony)
   const [toevoegenTab, setToevoegenTab] = useState<'elementen' | 'secties' | 'paginas' | null>(null);
@@ -188,6 +200,8 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
   const docRef = useRef<SiteDocument>(doc);
   const actiefPagIdRef = useRef<string>(actiefPagId);
   const editSeqRef = useRef(0);
+  const bewaarInVluchtRef = useRef<Promise<SiteDocument | null> | null>(null);
+  const wachtendAlleenRef = useRef<'pagina' | 'site' | 'alles' | null>(null);
   const opgeslagenSectiesSnapshotRef = useRef<Map<string, string>>(
     new Map(startDoc.paginas.map((p) => [p.id, JSON.stringify(p.secties)])),
   );
@@ -286,78 +300,107 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
     void herlaadStudioGegevens();
   }, [herlaadStudioGegevens]);
 
-  const bewaarNu = useCallback(async (huidigDoc: SiteDocument, alleen: 'pagina' | 'site' | 'alles' = 'pagina'): Promise<SiteDocument | null> => {
+  const bewaarNu = useCallback(async (_huidigDoc: SiteDocument, alleen: 'pagina' | 'site' | 'alles' = 'pagina'): Promise<SiteDocument | null> => {
     clearSaveTimer();
-    const seqAtSend = editSeqRef.current;
-    setBewaarStatus('bezig');
-    try {
-      let nextDoc = huidigDoc;
-      if (alleen === 'site' || alleen === 'alles') {
-        const ms = await siteBouwerKlant.bewaarSiteMeta(tabContext, {
-          siteId: huidigDoc.site.id,
-          verwachteVersie: huidigDoc.site.versie,
-          titel: huidigDoc.site.titel,
-          beschrijving: huidigDoc.site.beschrijving,
-          thema: huidigDoc.site.thema,
-          merkSysteem: huidigDoc.site.merkSysteem,
-          talen: huidigDoc.talen,
-        });
-        nextDoc = { ...nextDoc, site: ms.site };
-      }
-      if (alleen === 'pagina' || alleen === 'alles') {
-        const pagIdNu = actiefPagIdRef.current;
-        const actief = nextDoc.paginas.find((p) => p.id === pagIdNu) ?? nextDoc.paginas[0];
-        const teBewaren = nextDoc.paginas.filter((p) => {
-          if (actief && p.id === actief.id) return true;
-          return opgeslagenSectiesSnapshotRef.current.get(p.id) !== JSON.stringify(p.secties);
-        });
-        for (const pag of teBewaren) {
-          const mp = await siteBouwerKlant.bewaarPagina(tabContext, {
-            siteId: nextDoc.site.id,
-            paginaId: pag.id,
-            verwachteVersie: pag.versie,
-            titel: pag.titel,
-            seo: pag.seo,
-            seoUitgebreid: pag.seoUitgebreid,
-            lightboxen: pag.lightboxen,
-            toegang: pag.toegang,
-            secties: pag.secties,
-          });
-          opgeslagenSectiesSnapshotRef.current.set(mp.pagina.id, JSON.stringify(mp.pagina.secties));
-          nextDoc = { ...nextDoc, paginas: nextDoc.paginas.map((p) => (p.id === mp.pagina.id ? mp.pagina : p)) };
-          if (mp.revisie) setRevisies((r) => [mp.revisie!, ...r]);
+    if (bewaarInVluchtRef.current) {
+      wachtendAlleenRef.current = wachtendAlleenRef.current && wachtendAlleenRef.current !== alleen
+        ? 'alles'
+        : alleen;
+      return bewaarInVluchtRef.current;
+    }
+
+    const voerUit = async (): Promise<SiteDocument | null> => {
+      let modus: 'pagina' | 'site' | 'alles' | null = alleen;
+      let laatsteDoc: SiteDocument | null = null;
+
+      while (modus !== null) {
+        const nuModus = modus;
+        modus = null;
+        const seqAtSend = editSeqRef.current;
+        setBewaarStatus('bezig');
+        try {
+          let nextDoc = docRef.current;
+          if (nuModus === 'site' || nuModus === 'alles') {
+            const ms = await siteBouwerKlant.bewaarSiteMeta(tabContext, {
+              siteId: nextDoc.site.id,
+              verwachteVersie: nextDoc.site.versie,
+              titel: nextDoc.site.titel,
+              beschrijving: nextDoc.site.beschrijving,
+              thema: nextDoc.site.thema,
+              merkSysteem: nextDoc.site.merkSysteem,
+              talen: nextDoc.talen,
+            });
+            nextDoc = { ...nextDoc, site: ms.site };
+          }
+          if (nuModus === 'pagina' || nuModus === 'alles') {
+            const pagIdNu = actiefPagIdRef.current;
+            const actief = nextDoc.paginas.find((p) => p.id === pagIdNu) ?? nextDoc.paginas[0];
+            const teBewaren = nextDoc.paginas.filter((p) => {
+              if (actief && p.id === actief.id) return true;
+              return opgeslagenSectiesSnapshotRef.current.get(p.id) !== JSON.stringify(p.secties);
+            });
+            for (const pag of teBewaren) {
+              const mp = await siteBouwerKlant.bewaarPagina(tabContext, {
+                siteId: nextDoc.site.id,
+                paginaId: pag.id,
+                verwachteVersie: pag.versie,
+                titel: pag.titel,
+                seo: pag.seo,
+                seoUitgebreid: pag.seoUitgebreid,
+                lightboxen: pag.lightboxen,
+                toegang: pag.toegang,
+                secties: pag.secties,
+              });
+              opgeslagenSectiesSnapshotRef.current.set(mp.pagina.id, JSON.stringify(mp.pagina.secties));
+              nextDoc = { ...nextDoc, paginas: nextDoc.paginas.map((p) => (p.id === mp.pagina.id ? mp.pagina : p)) };
+              if (mp.revisie) setRevisies((r) => [mp.revisie!, ...r]);
+            }
+          }
+
+          if (editSeqRef.current === seqAtSend) {
+            docRef.current = nextDoc;
+            setDoc(nextDoc);
+            setBewaarStatus('opgeslagen');
+          } else {
+            const livePagVersies = new Map(nextDoc.paginas.map((p) => [p.id, p.versie]));
+            const merged: SiteDocument = {
+              ...docRef.current,
+              site: { ...docRef.current.site, versie: nextDoc.site.versie },
+              paginas: docRef.current.paginas.map((p) => ({
+                ...p,
+                versie: livePagVersies.get(p.id) ?? p.versie,
+              })),
+            };
+            docRef.current = merged;
+            setDoc(merged);
+            wachtendAlleenRef.current = 'alles';
+          }
+          laatsteDoc = docRef.current;
+        } catch (err) {
+          wachtendAlleenRef.current = null;
+          setBewaarStatus('fout');
+          const msg = err instanceof Error ? err.message : String(err);
+          setStatusMelding(msg.includes('409') || msg.includes('VEROUDERD')
+            ? (uk ? 'Сторінку змінено в іншому сеансі — оновіть студію перед повторним збереженням.' : 'Pagina elders gewijzigd — herlaad de studio.')
+            : msg);
+          return null;
+        }
+
+        if (wachtendAlleenRef.current !== null) {
+          modus = wachtendAlleenRef.current;
+          wachtendAlleenRef.current = null;
         }
       }
-      if (editSeqRef.current === seqAtSend) {
-        docRef.current = nextDoc;
-        setDoc(nextDoc);
-        setBewaarStatus('opgeslagen');
-      } else {
-        const livePagVersies = new Map(nextDoc.paginas.map((p) => [p.id, p.versie]));
-        const merged: SiteDocument = {
-          ...docRef.current,
-          site: { ...docRef.current.site, versie: nextDoc.site.versie },
-          paginas: docRef.current.paginas.map((p) => ({
-            ...p,
-            versie: livePagVersies.get(p.id) ?? p.versie,
-          })),
-        };
-        docRef.current = merged;
-        setDoc(merged);
-        setBewaarStatus('concept');
-        saveTimerRef.current = window.setTimeout(() => {
-          void bewaarNu(docRef.current, 'alles');
-        }, 450);
+      return laatsteDoc;
+    };
+
+    const p = voerUit().finally(() => {
+      if (bewaarInVluchtRef.current === p) {
+        bewaarInVluchtRef.current = null;
       }
-      return nextDoc;
-    } catch (err) {
-      setBewaarStatus('fout');
-      const msg = err instanceof Error ? err.message : String(err);
-      setStatusMelding(msg.includes('409') || msg.includes('VEROUDERD')
-        ? (uk ? 'Сторінку змінено в іншому сеансі — оновіть студію перед повторним збереженням.' : 'Pagina elders gewijzigd — herlaad de studio.')
-        : msg);
-      return null;
-    }
+    });
+    bewaarInVluchtRef.current = p;
+    return p;
   }, [clearSaveTimer, tabContext, uk]);
 
   const syncTxStand = useCallback(() => {
@@ -951,7 +994,7 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
 
   const heeftLinkerLade = Boolean(!voorbeeldModus && actiefPagina && (toevoegenTab || studioPaneel || onderPaneel));
 
-  return (
+  const studioKnoop = (
     <div className='sb-studio sb-studio-volledig'>
       {/* 1. Компактна дворядкова верхня панель Wix Harmony (<= 88px на ПК) */}
       <header className='sb-bovenbalk'>
@@ -1040,7 +1083,7 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
           <button type='button' className='sb-icon-btn' aria-label={uk ? 'Скасувати' : 'Ongedaan maken'} disabled={txStand.undoAantal === 0} title='Ctrl+Z' onClick={undo}><Undo2 size={15} /></button>
           <button type='button' className='sb-icon-btn' aria-label={uk ? 'Повторити' : 'Opnieuw'} disabled={txStand.redoAantal === 0} title='Ctrl+Y' onClick={redo}><Redo2 size={15} /></button>
 
-          <button type='button' className='sb-btn-ghost' onClick={() => void bewaarNu(doc, 'alles')} title='Ctrl+S'>
+          <button type='button' className='sb-btn-ghost' onClick={() => void bewaarNu(docRef.current, 'alles')} title='Ctrl+S'>
             <Cloud size={15} />
             <span>
               {bewaarStatus === 'bezig' ? (uk ? 'Зберігаю…' : 'Opslaan…')
@@ -1931,6 +1974,7 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                 setInlineEditId(null);
                 updateElement(id, { tekst });
               }}
+              onSluitInlineEdit={() => setInlineEditId(null)}
               onUpdateElementStijl={(id, patch) => updateElement(id, { stijlPatch: patch })}
               onInsertSectieNa={(idx) => { setInvoegIndex(idx); openLinkerLade({ toevoegen: 'secties' }); }}
               onVerplaatsSectie={(sId, dir) => commitDoc((p) => ({
@@ -2117,4 +2161,9 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
       )}
     </div>
   );
+
+  const chromeWortel = typeof document !== 'undefined'
+    ? (document.querySelector('main.canonical-chrome') as HTMLElement | null)
+    : null;
+  return chromeWortel ? createPortal(studioKnoop, chromeWortel) : studioKnoop;
 }

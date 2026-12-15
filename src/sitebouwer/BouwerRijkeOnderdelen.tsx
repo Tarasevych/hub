@@ -1245,12 +1245,13 @@ export function RijkLottieSpeler({
   const veiligeSvgInner = useMemo(() => {
     const ruw = frameResult.innerHtml;
     if (typeof window !== 'undefined' && typeof DOMPurify?.sanitize === 'function' && DOMPurify.isSupported) {
-      return DOMPurify.sanitize(ruw, {
-        USE_PROFILES: { svg: true },
-        ALLOWED_TAGS: ['g', 'path', 'circle', 'ellipse', 'rect', 'polygon', 'polyline', 'line'],
-        ALLOWED_ATTR: ['d', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'width', 'height', 'points', 'transform', 'opacity'],
+      const gezuiverd = DOMPurify.sanitize(`<svg xmlns="http://www.w3.org/2000/svg">${ruw}</svg>`, {
+        USE_PROFILES: { svg: true, svgFilters: true },
+        ALLOWED_TAGS: ['svg', 'g', 'path', 'circle', 'ellipse', 'rect', 'polygon', 'polyline', 'line'],
+        ALLOWED_ATTR: ['xmlns', 'd', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'width', 'height', 'points', 'transform', 'opacity'],
         ALLOW_DATA_ATTR: false,
       }) as string;
+      return gezuiverd.replace(/^<svg[^>]*>/i, '').replace(/<\/svg>\s*$/i, '');
     }
     return ruw.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son[a-z]+\s*=\s*(['"])[\s\S]*?\1/gi, '');
   }, [frameResult.innerHtml]);

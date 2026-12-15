@@ -343,21 +343,29 @@ export default function BouwerInlineRijkTekst({
       vpLeft = fBox.left + rect.left * schaal;
     }
 
+    const portalDoel = (document.querySelector('.sb-studio-volledig') as HTMLElement | null) ?? document.body;
+    const doelBox = portalDoel ? portalDoel.getBoundingClientRect() : null;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
     const barRect = toolbarRef.current?.getBoundingClientRect();
-    const barW = Math.min(window.innerWidth - 16, Math.max(300, Math.round(barRect?.width || 560)));
+    const barW = Math.min(vw - 16, Math.max(300, Math.round(barRect?.width || 560)));
     const barH = Math.round(barRect?.height || 92);
-    const maxLeft = Math.max(8, window.innerWidth - barW - 8);
+    const maxLeft = Math.max(8, vw - barW - 8);
     const clampedLeft = Math.min(Math.max(8, Math.round(vpLeft)), maxLeft);
 
     const bovenTop = Math.round(vpTop - barH - 10);
     const onderTop = Math.round(vpBottom + 10);
-    const preferredTop = bovenTop >= 8 ? bovenTop : onderTop;
-    const maxTop = Math.max(8, window.innerHeight - barH - 8);
+    const preferredTop = bovenTop >= 56 ? bovenTop : (onderTop + barH <= vh - 8 ? onderTop : Math.max(56, bovenTop));
+    const maxTop = Math.max(8, vh - barH - 8);
     const clampedTop = Math.min(Math.max(8, preferredTop), maxTop);
 
+    const relTop = Math.round(clampedTop - (doelBox?.top ?? 0) + (portalDoel === document.body ? (window.scrollY || 0) : 0));
+    const relLeft = Math.round(clampedLeft - (doelBox?.left ?? 0) + (portalDoel === document.body ? (window.scrollX || 0) : 0));
+
     setBalkPos({
-      top: clampedTop + Math.round(window.scrollY || 0),
-      left: clampedLeft + Math.round(window.scrollX || 0),
+      top: Math.max(4, relTop),
+      left: Math.max(4, relLeft),
     });
   }, []);
 
@@ -510,12 +518,14 @@ export default function BouwerInlineRijkTekst({
     for (const d of docs) d.addEventListener('pointerdown', onOutsidePointerDown, true);
     window.addEventListener('resize', onRepos);
     window.addEventListener('scroll', onRepos, true);
+    const rafId = window.requestAnimationFrame(() => herberekenBalkPositie());
     return () => {
+      window.cancelAnimationFrame(rafId);
       for (const d of docs) d.removeEventListener('pointerdown', onOutsidePointerDown, true);
       window.removeEventListener('resize', onRepos);
       window.removeEventListener('scroll', onRepos, true);
     };
-  }, [herberekenBalkPositie, linkOpen, maatEenheid]);
+  }, [herberekenBalkPositie, linkOpen, maatEenheid, pmGemount]);
 
   const voerPmCommandoUit = (cmd: Command) => {
     const view = viewRef.current;
@@ -917,7 +927,9 @@ export default function BouwerInlineRijkTekst({
     </div>
   );
 
-  const portalBody = typeof document !== 'undefined' && document.body ? document.body : null;
+  const portalBody = typeof document !== 'undefined'
+    ? ((document.querySelector('.sb-studio-volledig') as HTMLElement | null) ?? document.body ?? null)
+    : null;
 
   return (
     <div
