@@ -1,10 +1,15 @@
 -- 0386 — Телеграм-центр, канали, ідеї, чеклисти, радар новин та автономний ШІ-бот (TELEGRAM-010).
 -- 0386 — Telegram-centrum, kanalen, ideeën, checklists, nieuwsradar en autonome AI-bot (TELEGRAM-010).
 
--- 1) Прапорець функції: типово ВИМКНЕНО для безпеки зворотного розгортання (VLAG-001).
-INSERT INTO app.feature_flags (naam, voor_iedereen, voor_beheerders)
-VALUES ('telegram-centrum-v1', false, false)
-ON CONFLICT (naam) DO NOTHING;
+-- 1) Прапорець функції: типово ВИМКНЕНО для безпеки зворотного розгортання (VLAG-001; omschrijving <= 300 символів згідно з 0038_feature_flags.sql).
+INSERT INTO app.feature_flags (sleutel, omschrijving, aan, standaard)
+VALUES (
+  'telegram-centrum-v1',
+  'Телеграм-центр: 24/7 вебхуки ботів, канали й гілки, чеклисти, радар новин і ШІ-бот. | Telegram-centrum: 24/7 botwebhooks, kanalen en onderwerpen, checklists, nieuwsradar en AI-bot.',
+  false,
+  false
+)
+ON CONFLICT (sleutel) DO NOTHING;
 
 -- 2) Боти Телеграм-центру (токени й секрети зашифровані 24/7 серверною обгорткою AES-256-GCM).
 CREATE TABLE IF NOT EXISTS app.tg_centrum_bots (

@@ -442,6 +442,9 @@ BEGIN
         app.tg_centrum_updates
       TO mijnruimte_app;
     END IF;
+    IF to_regclass('app.tg_centrum_updates_id_seq') IS NOT NULL THEN
+      GRANT USAGE, SELECT ON SEQUENCE app.tg_centrum_updates_id_seq TO mijnruimte_app;
+    END IF;
     -- 0380 (kluis-wizard-herontwerp-v1): notities en conflicten van de kluis gaan uitsluitend via de systeemrol onder FORCE RLS.
     IF to_regclass('app.kluis_notities') IS NOT NULL THEN
       REVOKE ALL ON app.kluis_notities, app.kluis_conflicten FROM mijnruimte_app;

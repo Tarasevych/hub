@@ -33,6 +33,10 @@
     {
       "stap": "Етап 4 — модульні перевірки, повна виробнича збірка та ізольована перевірка Chrome DevTools.",
       "resultaat": "Пройдено 16/16 без-БД тестових наборів (491/491 перевірок включно з 9/9 у telegram-010-centrum-en-ideeen.test.ts), npm run typecheck:server (0), orch controleer (0), npm run build (4591 модулів + dist-server) та 3-екранну перевірку в Chrome DevTools (1440×900, 390×844, 360×800 — 0 помилок, 0 горизонтального переливу)."
+    },
+    {
+      "stap": "Етап 5 — виправлення схеми app.feature_flags у migrations/0386_telegram_centrum_v1.sql після проби міграцій #95.",
+      "resultaat": "Оновлено вставку прапорця telegram-centrum-v1 під реальну схему 0038_feature_flags.sql (sleutel, omschrijving, aan, standaard) з ON CONFLICT (sleutel) DO NOTHING, додано права послідовності app.tg_centrum_updates_id_seq для mijnruimte_app у migrations/rechten.sql та посилено автотест T6."
     }
   ],
   "keuzes": [
@@ -51,7 +55,7 @@
   ],
   "wijzigingen": [
     "shared/telegram-ideeen-audit-2026.ts, docs/ideeen/TELEGRAM-IDEEEN-AUDIT-2026-12-16.{uk,nl}.md, orchestratie/onderwerpen/telegram-centrum.json: структурований аудит усіх 20 пунктів нотаток із доказами коду.",
-    "migrations/0386_telegram_centrum_v1.sql, migrations/rechten.sql: 4 таблиці FORCE RLS (app.tg_centrum_bots/kanalen/items/updates), права ролей та прапорець telegram-centrum-v1.",
+    "migrations/0386_telegram_centrum_v1.sql, migrations/rechten.sql: 4 таблиці FORCE RLS (app.tg_centrum_bots/kanalen/items/updates), права ролей і послідовності для mijnruimte_app/mijnruimte_system та прапорець telegram-centrum-v1 (sleutel, omschrijving, aan, standaard).",
     "shared/telegram-centrum-model.ts, backend/telegram-centrum.ts, server/platform/auth-poort.ts, backend/index.ts, server/start.ts: повний сервіс Телеграм-центру, публічний webhook ботів, ШІ-асистент, радар новин, детектор прогалин і фоновий цикл telegramCentrumRonde.",
     "shared/vlaggen.ts, shared/sleutelkluis.ts, shared/beheer-journaal.ts: реєстрація прапорця, ключа середовища та коду події аудиту owner.telegram-centrum.bot.opslaan.",
     "shared/connector-v2/catalogus.ts, shared/connector-v2/mogelijkheden-register.ts, backend/connector-v2-ecosysteem.ts: 3 двомовні MCP v2 інструменти tg_centrum_lezen, tg_centrum_post, tg_centrum_sync.",

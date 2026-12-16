@@ -49,6 +49,7 @@
         "Інтерфейс та навігація: 6-вкладкова сторінка TelegramCentrumPagina.tsx + telegram-centrum.css на ai.tarasevych.com/telegram, синхронізація 10 навігаційних модулів, каталог пошуку UI (2726 елементів) і мости з Social, KlantIntegratie та AgentTelegramBots."
       ],
       "fixes": [
+        "Виправлено SQL-вставку прапорця telegram-centrum-v1 у migrations/0386_telegram_centrum_v1.sql під схему 0038_feature_flags.sql (sleutel, omschrijving, aan, standaard + ON CONFLICT (sleutel) DO NOTHING) після проби міграцій #95 та вирівняно права послідовності в migrations/rechten.sql.",
         "Узгоджено єдину навігацію й реєстри прапорців, ключів та дій аудиту (owner.telegram-centrum.bot.opslaan).",
         "Забезпечено 0 горизонтального переливу (1440×900, 390×844, 360×800), 0 помилок консолі, чистий LF-формат і відсутність російських літер."
       ],
@@ -68,6 +69,7 @@
         "Interface en bruggen: TelegramCentrumPagina.tsx met 6 tabbladen, 10-bestands navigatiesynchronisatie, UI-catalogus en bruggen vanuit Social, Integraties en AgentTelegramBots."
       ],
       "fixes": [
+        "SQL-invoeging van vlag telegram-centrum-v1 in migrations/0386_telegram_centrum_v1.sql aangepast aan het schema van 0038_feature_flags.sql (sleutel, omschrijving, aan, standaard + ON CONFLICT (sleutel) DO NOTHING) na migratieproef #95 en sequentierechten in migrations/rechten.sql gelijkgetrokken.",
         "Volledige registratie van functievlag, kluissleutel en auditactie owner.telegram-centrum.bot.opslaan toegevoegd.",
         "Geverifieerd zonder horizontale overloop op 1440×900, 390×844 en 360×800 en zonder consolefouten."
       ],

@@ -179,7 +179,9 @@ test('TELEGRAM-010 T6: серверне AES-256-GCM шифрування бот�
   assert.ok(PUBLIEKE_ROUTES['POST /api/telegram-centrum/webhook/:botSleutel']);
 
   const sql = leesRepo('migrations/0386_telegram_centrum_v1.sql');
-  assert.match(sql, /'telegram-centrum-v1',\s*false,\s*false/);
+  assert.match(sql, /INSERT INTO app\.feature_flags\s*\(\s*sleutel,\s*omschrijving,\s*aan,\s*standaard\s*\)/);
+  assert.match(sql, /'telegram-centrum-v1'[\s\S]*?false,\s*false\s*\)\s*ON CONFLICT\s*\(sleutel\)\s*DO NOTHING/);
+  assert.doesNotMatch(sql, /feature_flags\s*\(\s*naam\b/);
   assert.match(sql, /FORCE ROW LEVEL SECURITY/);
   assert.equal((sql.match(/ENABLE ROW LEVEL SECURITY/g) || []).length, 4);
   const rechten = leesRepo('migrations/rechten.sql');
