@@ -36,6 +36,11 @@ import { huidigeRuimte } from './mcp-namens';
 import { notitiesLijst, notitieMaken, notitieWijzigen } from './notities-vnext';
 import { isGeslotenFout, sleutelOpen } from './sleutelkluis';
 import { zoek as zoekInIndex } from './zoek-index';
+import {
+  leesCentrumOverzicht,
+  tgCentrumPostVoorMcp,
+  tgCentrumSyncVoorMcp,
+} from './telegram-centrum';
 
 export const MCP_V2_ECOSYSTEEM_VLAG = 'mcp-v2-volledig-ecosysteem-v1';
 
@@ -297,6 +302,52 @@ export const ECO_V2_TOOLS: readonly EcoToolDef[] = [
     },
     annotations: WR_ANN,
   },
+  {
+    name: 'tg_centrum_lezen',
+    description: 'Read Telegram Hub bots, channels, topics, ideas, checklists, news radar and gap analysis in the active space.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        soort: { type: 'string', description: p('Необов’язковий фільтр типу записів: ідея, задача, публікація, новина або чеклист.', 'Optioneel filter op soort: idee, taak, publicatie, nieuws of checklist.') },
+        limiet: { type: 'number', description: p('Найбільша кількість записів у відповіді.', 'Maximaal aantal resultaten in het antwoord.') },
+      },
+    },
+    annotations: RO_ANN,
+  },
+  {
+    name: 'tg_centrum_post',
+    description: 'Create, schedule or send a formatted message or checklist to a connected Telegram channel/topic after owner confirmation.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        kanaalId: { type: 'string', description: p('Ідентифікатор цільового каналу або гілки.', 'Identificatie van het doelkanaal of onderwerp.') },
+        titel: { type: 'string', description: p('Заголовок публікації або чеклиста.', 'Titel van het bericht of de checklist.') },
+        inhoud: { type: 'string', description: p('Основний текст повідомлення без секретів.', 'Hoofdtekst van het bericht zonder geheimen.') },
+        checklist: { type: 'array', items: { type: 'string' }, description: p('Перелік пунктів чеклиста.', 'Lijst met checklistpunten.') },
+        geplandOp: { type: 'string', description: p('Необов’язковий час відкладеної публікації у форматі дати та часу.', 'Optioneel tijdstip voor geplande plaatsing.') },
+        publiceerNu: { type: 'boolean', description: p('Чи надіслати допис одразу після підтвердження власника.', 'Direct verzenden zodra de eigenaar bevestigt.') },
+      },
+      required: ['titel', 'inhoud'],
+    },
+    annotations: WR_ANN,
+  },
+  {
+    name: 'tg_centrum_sync',
+    description: 'Create, update or audit-import bilingual ideas, tasks and checklists in the Telegram Hub after owner confirmation.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        actie: { type: 'string', description: p('Операція: збереження, зміна стану або імпорт аудиту.', 'Bewerking: opslaan, status bijwerken of audit importeren.') },
+        id: { type: 'string', description: p('Ідентифікатор запису для оновлення стану.', 'Identificatie van het item voor statuswijziging.') },
+        titel: { type: 'string', description: p('Назва ідеї, задачі або чеклиста.', 'Titel van het idee, de taak of de checklist.') },
+        inhoud: { type: 'string', description: p('Опис або деталі виконання.', 'Beschrijving of uitvoeringsdetails.') },
+        soort: { type: 'string', description: p('Тип запису.', 'Soort item.') },
+        status: { type: 'string', description: p('Новий стан запису.', 'Nieuwe status van het item.') },
+        prioriteit: { type: 'string', description: p('Рівень важливості.', 'Prioriteit.') },
+      },
+    },
+    annotations: WR_ANN,
+  },
 ];
 
 export const ECO_V2_NAMEN: ReadonlySet<string> = new Set(ECO_V2_TOOLS.map((t) => t.name));
@@ -308,6 +359,8 @@ export const ECO_V2_WACHT: ReadonlySet<string> = new Set([
   'crm_schrijven',
   'geheugen_schrijven',
   'koppelingen_beheren',
+  'tg_centrum_post',
+  'tg_centrum_sync',
 ]);
 
 // ---------------------------------------------------------------- Реєстрація підтверджень ai-bevestiging
@@ -661,6 +714,92 @@ registreerBevestigSoort<EcoKoppelingParams>({
   },
 });
 
+type EcoTgPostParams = { kanaalId: string; titel: string; inhoud: string; checklist: string[]; geplandOp: string; publiceerNu: boolean };
+registreerBevestigSoort<EcoTgPostParams>({
+  soort: 'eco.tg-centrum.post',
+  dienst: 'ai',
+  ruimtes: ['prive', 'technisch'],
+  risico: 'midden',
+  valideer: (ruw) => {
+    const r = (ruw || {}) as Record<string, unknown>;
+    const titel = kort(r.titel, 240);
+    const inhoud = String(r.inhoud ?? '').trim().slice(0, 12_000);
+    if (!titel || !inhoud) return { ok: false, fout: 'TG_CENTRUM_INVOER_ONGELDIG' };
+    return {
+      ok: true,
+      params: {
+        kanaalId: kort(r.kanaalId, 80),
+        titel,
+        inhoud,
+        checklist: Array.isArray(r.checklist) ? r.checklist.map((x) => kort(x, 260)).filter(Boolean).slice(0, 40) : [],
+        geplandOp: kort(r.geplandOp, 64),
+        publiceerNu: r.publiceerNu === true,
+      },
+    };
+  },
+  beschrijf: (q): BevestigBeschrijving => ({
+    titel: { uk: 'Публікація в Телеграм-каналі через ШІ', nl: 'Bericht in Telegram-kanaal via AI' },
+    samenvatting: { uk: q.titel, nl: q.titel },
+    details: [
+      { label: { uk: 'Заголовок', nl: 'Titel' }, waarde: q.titel, nadruk: true },
+      { label: { uk: 'Режим', nl: 'Modus' }, waarde: q.publiceerNu ? 'Одразу в канал / Direct' : (q.geplandOp || 'Чернетка / Concept') },
+    ],
+  }),
+  voerUit: async ({ userId, lade, params: q }) => {
+    const uit = await tgCentrumPostVoorMcp({ userId, ruimte: lade.ruimte }, q);
+    return { ok: true, resultaat: uit, uitkomst: [{ label: { uk: uit.verzonden ? 'Надіслано' : 'Збережено', nl: uit.verzonden ? 'Verzonden' : 'Opgeslagen' }, waarde: uit.item.id }] };
+  },
+});
+
+type EcoTgSyncParams = { actie: 'opslaan' | 'status' | 'importeer_audit'; id: string; titel: string; inhoud: string; soort: string; status: string; prioriteit: string };
+registreerBevestigSoort<EcoTgSyncParams>({
+  soort: 'eco.tg-centrum.sync',
+  dienst: 'ai',
+  ruimtes: ['prive', 'technisch'],
+  risico: 'midden',
+  valideer: (ruw) => {
+    const r = (ruw || {}) as Record<string, unknown>;
+    const actieRaw = String(r.actie || 'opslaan').trim();
+    const actie: EcoTgSyncParams['actie'] = actieRaw === 'importeer_audit' ? 'importeer_audit' : actieRaw === 'status' ? 'status' : 'opslaan';
+    const id = kort(r.id, 80);
+    const titel = kort(r.titel, 240);
+    if (actie === 'opslaan' && !titel) return { ok: false, fout: 'TG_CENTRUM_TITEL_VEREIST' };
+    if (actie === 'status' && !id) return { ok: false, fout: 'TG_CENTRUM_ID_VEREIST' };
+    return {
+      ok: true,
+      params: {
+        actie,
+        id,
+        titel,
+        inhoud: String(r.inhoud ?? '').trim().slice(0, 12_000),
+        soort: kort(r.soort || 'idee', 30) || 'idee',
+        status: kort(r.status || 'open', 30) || 'open',
+        prioriteit: kort(r.prioriteit || 'normaal', 20) || 'normaal',
+      },
+    };
+  },
+  beschrijf: (q): BevestigBeschrijving => ({
+    titel: { uk: 'Синхронізація Телеграм-центру через ШІ', nl: 'Telegram-centrum synchroniseren via AI' },
+    samenvatting: { uk: q.titel || q.actie, nl: q.titel || q.actie },
+    details: [
+      { label: { uk: 'Дія', nl: 'Actie' }, waarde: q.actie, nadruk: true },
+      ...(q.titel ? [{ label: { uk: 'Назва', nl: 'Titel' }, waarde: q.titel }] : []),
+    ],
+  }),
+  voerUit: async ({ userId, lade, params: q }) => {
+    const uit = await tgCentrumSyncVoorMcp({ userId, ruimte: lade.ruimte }, {
+      actie: q.actie,
+      id: q.id || undefined,
+      titel: q.titel || undefined,
+      inhoud: q.inhoud || undefined,
+      soort: q.soort as never,
+      status: q.status as never,
+      prioriteit: q.prioriteit as never,
+    });
+    return { ok: true, resultaat: uit, uitkomst: [{ label: { uk: 'Виконано', nl: 'Uitgevoerd' }, waarde: String(uit.actie || q.actie) }] };
+  },
+});
+
 // ---------------------------------------------------------------- Виконавець інструментів
 
 export async function roepEcoV2Tool(
@@ -818,6 +957,30 @@ export async function roepEcoV2Tool(
       case 'koppelingen_beheren': {
         return agentTekst(await vraagEnWacht({
           wachtMs, userId, ruimte, soort: 'eco.koppeling.beheren', params: args, tool: name,
+        }));
+      }
+      case 'tg_centrum_lezen': {
+        const ov = await leesCentrumOverzicht(lade);
+        const filterSoort = args.soort ? kort(args.soort, 30) : '';
+        const limiet = Math.min(100, Math.max(1, Number(args.limiet) || 35));
+        const gefilterdeItems = (filterSoort ? ov.items.filter((i) => i.soort === filterSoort) : ov.items).slice(0, limiet);
+        return tekstUit({
+          ruimte,
+          bots: ov.bots,
+          kanalen: ov.kanalen,
+          items: gefilterdeItems,
+          hiaten: ov.hiaten,
+          auditAantal: ov.auditAantal,
+        });
+      }
+      case 'tg_centrum_post': {
+        return agentTekst(await vraagEnWacht({
+          wachtMs, userId, ruimte, soort: 'eco.tg-centrum.post', params: args, tool: name,
+        }));
+      }
+      case 'tg_centrum_sync': {
+        return agentTekst(await vraagEnWacht({
+          wachtMs, userId, ruimte, soort: 'eco.tg-centrum.sync', params: args, tool: name,
         }));
       }
       default:

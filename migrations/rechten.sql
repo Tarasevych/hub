@@ -433,6 +433,15 @@ BEGIN
     IF to_regclass('app.sitebouwer_automatisering_wachtrij') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_automatisering_wachtrij TO mijnruimte_app;
     END IF;
+    -- 0386 (TELEGRAM-010): Телеграм-центр, канали, ідеї, чеклисти та історія вебхуків (під FORCE RLS за user_id та ruimte).
+    IF to_regclass('app.tg_centrum_bots') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.tg_centrum_bots,
+        app.tg_centrum_kanalen,
+        app.tg_centrum_items,
+        app.tg_centrum_updates
+      TO mijnruimte_app;
+    END IF;
     -- 0380 (kluis-wizard-herontwerp-v1): notities en conflicten van de kluis gaan uitsluitend via de systeemrol onder FORCE RLS.
     IF to_regclass('app.kluis_notities') IS NOT NULL THEN
       REVOKE ALL ON app.kluis_notities, app.kluis_conflicten FROM mijnruimte_app;
@@ -645,6 +654,18 @@ BEGIN
     END IF;
     IF to_regclass('app.sitebouwer_automatisering_wachtrij') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.sitebouwer_automatisering_wachtrij TO mijnruimte_system;
+    END IF;
+    -- 0386 (TELEGRAM-010): Телеграм-центр (вебхуки та розклад працюють через mijnruimte_system і користувача під FORCE RLS).
+    IF to_regclass('app.tg_centrum_bots') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.tg_centrum_bots,
+        app.tg_centrum_kanalen,
+        app.tg_centrum_items,
+        app.tg_centrum_updates
+      TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.tg_centrum_updates_id_seq') IS NOT NULL THEN
+      GRANT USAGE, SELECT ON SEQUENCE app.tg_centrum_updates_id_seq TO mijnruimte_system;
     END IF;
     IF to_regclass('app.kluis_notities') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.kluis_notities, app.kluis_conflicten TO mijnruimte_system;

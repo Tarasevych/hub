@@ -51,6 +51,7 @@ import { purgeExpiredDiagnostics } from '../backend/browser-diag-archief';
 import { neemRootGebeurtenissenOp } from '../backend/server-beheer';
 import { synchroniseer as uitrolSynchroniseer } from '../backend/uitrol-goedkeuring';
 import { statusRonde as telegramStatusRonde } from '../backend/telegram-aanmelden/status';
+import { verwerkGeplandeTelegramCentrumTaken } from '../backend/telegram-centrum';
 import { siemConfig, siemRonde } from '../backend/siem';
 import { TECH_ASSET_KOPPEN, assetToegestaan } from '../backend/tech-bundels';
 import { diepAntwoord } from '../backend/diepe-gezondheid';
@@ -1401,6 +1402,11 @@ if (isMain) {
     cronWerker.voerUit('telegram-status', () => telegramStatusRonde()),
   ).catch((err) => console.error('[telegram-aanmelden] ronde mislukt:', (err as Error).message));
   planPeriodiek(55_000 + jitter(10_000), 60_000, telegramRonde);
+  // TELEGRAM-010: планувальник відкладених публікацій і періодичних звітів у Telegram-каналах (при вимкненому прапорці неактивний).
+  const telegramCentrumRonde = () => achtergrond('telegram-centrum', () =>
+    verwerkGeplandeTelegramCentrumTaken(),
+  ).catch((err) => console.error('[telegram-centrum] ronde mislukt:', (err as Error).message));
+  planPeriodiek(85_000 + jitter(10_000), 60_000, telegramCentrumRonde);
   // APPARAAT-001: verlopen verzoeken «Це ви?» sluiten en oude rijen (30 dagen) opruimen. Niets anders.
   const apparaatRonde = () => achtergrond('apparaat-bevestiging', () =>
     cronWerker.voerUit('apparaat-opruimen', () => apparaatOpruimen()),

@@ -931,6 +931,21 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen verbergt de uitgebreide panelen en routes voor blog, automatiseringen en statistiek en herstelt de basiswerking van SiteBouwer; opgeslagen berichten, merkinstellingen, regels en mediabestanden blijven bewaard in de database.',
     ],
   },
+  'telegram-centrum-v1': {
+    naam: ['Телеграм-центр, канали та ШІ-бот', 'Telegram-centrum, kanalen en AI-bot'],
+    wat: [
+      'Додає єдиний центр керування ботами, каналами/гілками Telegram, двосторонньою синхронізацією ідей і чеклистів, радаром новин та автономним ШІ-агентом на ai.tarasevych.com/telegram.',
+      'Voegt het uniforme Telegram-centrum toe voor bots, kanalen/topics, tweerichtingssynchronisatie van ideeën en checklists, nieuwsradar en autonome AI-agent op ai.tarasevych.com/telegram.',
+    ],
+    wanneer: [
+      'Спершу ввімкніть для себе, відкрийте ai.tarasevych.com/telegram, додайте токен бота, підключіть канал або гілку та перевірте синхронізацію чеклистів і радар новин.',
+      'Schakel eerst voor uzelf in, open ai.tarasevych.com/telegram, voeg een bottoken toe, koppel een kanaal of topic en test de synchronisatie en nieuwsradar.',
+    ],
+    gevolg: [
+      'Вимкнення приховує вкладку «Телеграм-центр» і вимикає його маршрути; усі підключені канали, ідеї, боти та історія вебхуків зберігаються в базі даних.',
+      'Uitschakelen verbergt het tabblad «Telegram-centrum» en schakelt de routes uit; opgeslagen kanalen, ideeën, bots en webhookhistorie blijven bewaard in de database.',
+    ],
+  },
 };
 
 
@@ -1686,6 +1701,11 @@ const VLAG_META: Record<string, VlagMeta> = {
     groep: 'schil',
     status: 'experimenteel',
     vereist: ['sitebouwer-v1'],
+  },
+  'telegram-centrum-v1': {
+    functie: ['Телеграм-центр, канали та ШІ-бот', 'Telegram-centrum, kanalen en AI-bot'],
+    groep: 'tech-ai',
+    status: 'experimenteel',
   },
 };
 

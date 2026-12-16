@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "TELEGRAM-010",
+  "agent": "antigravity",
+  "tak": "feature/telegram-010-20261216-084056",
+  "basisCommit": "ad044fae758fec0a4c88ee3d95e1d535b1fd1247",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-16T07:42:21.472Z",
+  "bijgewerkt": "2026-12-16T07:42:21.473Z",
+  "omschrijving": "Повний 20-пунктний аудит ідей із Telegram-гілки «💭Ідеї / побажання», синхронізація NAHADUVANNYA.md і гілки ideeen на GitHub та новий екосистемний сервіс «Телеграм-центр» (ai.tarasevych.com/telegram) із автономним ШІ-ботом, чеклистами, радаром новин, виявленням прогалин і 3 MCP v2 інструментами поверх живої бази 20261215-204949.",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

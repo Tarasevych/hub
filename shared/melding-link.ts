@@ -20,7 +20,7 @@ export const LINK_DIENSTEN = Object.keys(SERVICE_HOSTS) as LinkDienst[];
 
 /** Kopie van TAB_SLUG uit public/canonical-service.js (id → Nederlandse slug in de adresbalk). */
 export const TAB_SLUG: Readonly<Record<string, string>> = {
-  overview: 'overzicht', tasks: 'taken', calendar: 'agenda', notes: 'notities', workspace: 'werkgebied', agents: 'agenten', runs: 'processen', workflows: 'werkstromen',
+  overview: 'overzicht', tasks: 'taken', calendar: 'agenda', notes: 'notities', workspace: 'werkgebied', agents: 'agenten', runs: 'processen', workflows: 'werkstromen', telegram: 'telegram',
   inbox: 'postvak-in', starred: 'met-ster', snoozed: 'uitgesteld', sent: 'verzonden', drafts: 'concepten', labels: 'etiketten', local: 'prive', unread: 'ongelezen',
   mailboxes: 'postbussen', all: 'alles', trash: 'prullenbak', scheduled: 'gepland', settings: 'instellingen', subscriptions: 'abonnementen', contacts: 'contacten', archive: 'archief',
   important: 'belangrijk', workspaces: 'werkruimtes', capture: 'vastleggen', search: 'zoeken', photos: 'fotos', code: 'code', issues: 'vraagstukken', pulls: 'samenvoegingen',
