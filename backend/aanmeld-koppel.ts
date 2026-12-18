@@ -835,19 +835,19 @@ async function oauthTerug(id: ExternOAuthId, query: Record<string, string>, rij:
     if (!ghId || !/^\d{1,25}$/.test(ghId)) fout('TOKEN_ONGELDIG');
     const login = str(mij.login).trim();
     let email = str(mij.email).trim().toLowerCase();
-    let emailVerified = Boolean(email);
-    if (!email) {
-      const er = await fetchMetLimiet(gh.emails, {
-        headers: { authorization: `Bearer ${toegang}`, accept: 'application/json', 'user-agent': 'MijnRuimte-Auth' },
-      });
-      if (er && er.ok) {
-        const lijst = (await er.json().catch(() => null)) as Array<{ email?: string; primary?: boolean; verified?: boolean }> | null;
-        if (Array.isArray(lijst)) {
-          const primair = lijst.find((e) => e.primary && e.verified) || lijst.find((e) => e.verified) || lijst[0];
-          if (primair?.email) {
-            email = String(primair.email).trim().toLowerCase();
-            emailVerified = Boolean(primair.verified);
-          }
+    let emailVerified = false;
+    // Завжди звіряємо verified через /user/emails, а не довіряємо публічному полю /user.email.
+    const er = await fetchMetLimiet(gh.emails, {
+      headers: { authorization: `Bearer ${toegang}`, accept: 'application/json', 'user-agent': 'MijnRuimte-Auth' },
+    });
+    if (er && er.ok) {
+      const lijst = (await er.json().catch(() => null)) as Array<{ email?: string; primary?: boolean; verified?: boolean }> | null;
+      if (Array.isArray(lijst)) {
+        const exact = email ? lijst.find((e) => String(e.email || '').trim().toLowerCase() === email && e.verified) : undefined;
+        const primair = exact || lijst.find((e) => e.primary && e.verified) || lijst.find((e) => e.verified);
+        if (primair?.email) {
+          email = String(primair.email).trim().toLowerCase();
+          emailVerified = true;
         }
       }
     }
@@ -902,13 +902,14 @@ async function oauthTerug(id: ExternOAuthId, query: Record<string, string>, rij:
     }
     const sub = str(inhoud.sub);
     const msEmail = (str(inhoud.email) || str(inhoud.preferred_username)).trim().toLowerCase();
+    const isConsumers = tid.toLowerCase() === MS_CONSUMERS_TID;
     const emailVerified =
-      inhoud.xms_edov !== undefined
-        ? inhoud.xms_edov === true ||
-          inhoud.xms_edov === 1 ||
-          inhoud.xms_edov === '1' ||
-          String(inhoud.xms_edov).toLowerCase() === 'true'
-        : Boolean(msEmail.includes('@'));
+      inhoud.xms_edov === true ||
+      inhoud.xms_edov === 1 ||
+      inhoud.xms_edov === '1' ||
+      String(inhoud.xms_edov ?? '').toLowerCase() === 'true' ||
+      // Особисті акаунти Microsoft (consumers) мають підтверджену адресу; для організаційних tenant вимагаємо xms_edov.
+      (isConsumers && inhoud.xms_edov === undefined && Boolean(msEmail.includes('@')));
     return {
       subject: `${tid}:${sub}`,
       label: maskLabel(msEmail || sub),

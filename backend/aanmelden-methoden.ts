@@ -107,10 +107,30 @@ const fout = (code: string, status = 400, extra: Record<string, unknown> = {}): 
   if (status === 429 && Number(extra.retryAfter) > 0) r.headers['Retry-After'] = String(Math.ceil(Number(extra.retryAfter)));
   return r;
 };
-const ipVan = (rc: RouterContext): string => {
-  const h = ((rc.event as unknown as { headers?: Record<string, string> }).headers || {});
-  const f = String(h['x-forwarded-for'] || h['X-Forwarded-For'] || '').split(',')[0].trim();
-  return limietSleutel(f || String((rc.event as unknown as { requestContext?: { http?: { sourceIp?: string } } }).requestContext?.http?.sourceIp || '')) || 'onbekend';
+const TRUSTED_PROXY_IPS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+const headerLower = (rc: RouterContext, name: string): string => {
+  const h = ((rc.event as unknown as { headers?: Record<string, unknown> }).headers || {});
+  for (const [k, v] of Object.entries(h)) {
+    if (k.toLowerCase() === name) return String(v ?? '').trim();
+  }
+  return '';
+};
+export const ipVan = (rc: RouterContext): string => {
+  const sourceIp = String(
+    (rc.event as unknown as { requestContext?: { http?: { sourceIp?: string } } }).requestContext?.http?.sourceIp || '',
+  ).trim().toLowerCase();
+  if (TRUSTED_PROXY_IPS.has(sourceIp)) {
+    const cfIp = headerLower(rc, 'cf-connecting-ip');
+    if (cfIp) return limietSleutel(cfIp) || 'onbekend';
+    const xff = headerLower(rc, 'x-forwarded-for')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    // Останній (найправіший) IP, доданий довіреним проксі, а не перший клієнтський.
+    const rightMost = xff.length ? xff[xff.length - 1] : '';
+    if (rightMost) return limietSleutel(rightMost) || 'onbekend';
+  }
+  return limietSleutel(sourceIp) || 'onbekend';
 };
 const audit = (userId: string | null, action: string, result: string, details: Record<string, unknown> = {}) =>
   auditToevoegen({ ownerId: userId || 'anonymous', actorId: userId || 'anonymous', action, type: 'identity', result, details, service: 'identity' }).catch(() => undefined);

@@ -10,8 +10,9 @@ const OWNER_IDLE_MS=7*24*60*60*1000;
 const OWNER_ABSOLUTE_MS=30*24*60*60*1000;
 const SERVICE_ORIGINS={hub:'https://hub.tarasevych.com',identity:'https://id.tarasevych.com',ai:'https://ai.tarasevych.com',mail:'https://mail.tarasevych.com',cloud:'https://cloud.tarasevych.com',github:'https://github.tarasevych.com',crm:'https://crm.tarasevych.com',huis:'https://huis.tarasevych.com',api:'https://api.tarasevych.com',admin:'https://admin.tarasevych.com',mcp:'https://mcp.tarasevych.com'} as const;
 type ServiceId=keyof typeof SERVICE_ORIGINS;
-type SessionAuth={errorCode:string}|{user:{id:string;status:string};session?:{grantId?:string};tabSession?:{grantId?:string}|null};
-type HandoffRecord={id:string;codeHash:string;userId:string;service:string;expiresAt:number;createdAt?:number;browserGrantId?:string;bindingHash?:string};
+type SessionMeta={grantId?:string;authenticatedAt?:number;absoluteExpiresAt?:number;authMethod?:string};
+type SessionAuth={errorCode:string}|{user:{id:string;status:string};session?:SessionMeta;tabSession?:SessionMeta|null};
+type HandoffRecord={id:string;codeHash:string;userId:string;service:string;expiresAt:number;createdAt?:number;browserGrantId?:string;bindingHash?:string;sourceAuthenticatedAt?:number;sourceAbsoluteExpiresAt?:number;sourceAuthMethod?:string};
 const OWNER_REVOCATION_TABLE='owner_revocation_state_v1';
 /** Audit-fix 10: huidige intrekkingsstand (epoch + tijdstip) van een account; nieuwe sessies krijgen die epoch. */
 async function intrekkingsstand(userId:string):Promise<{epoch:number;updatedAt:number}>{
@@ -46,10 +47,28 @@ export function createOwnerHandoffRoutes(deps:{
       const tab=String(deps.body(ctx.body).tab||'');
       const safeTab=/^[a-z][a-z0-9_-]{0,40}$/.test(tab)?tab:'';
       const code=randomBytes(32).toString('base64url');
+      // Успадковуємо час первинної автентифікації, абсолютний TTL та метод входу вихідної сесії.
+      const src=auth.tabSession||auth.session;
       const grantId=auth.session?.grantId||auth.tabSession?.grantId||'';
+      const nowCreate=Date.now();
+      const sourceAbsoluteExpiresAt=Number(src?.absoluteExpiresAt||0);
+      if(sourceAbsoluteExpiresAt&&sourceAbsoluteExpiresAt<=nowCreate)return deps.fail('OWNER_SESSION_EXPIRED',410);
+      const sourceAuthenticatedAt=Number(src?.authenticatedAt||nowCreate);
+      const sourceAuthMethod=String(src?.authMethod||'unknown');
       // Login-CSRF: de code werkt alleen in de browser die hem aanmaakte (zie overdracht-binding.ts).
       const binding=handoffBindingVoorAanmaken(ctx.event);
-      const[id]=await db.add('service_handoffs',[{codeHash:sha(code),userId:auth.user.id,service:target,expiresAt:Date.now()+HANDOFF_MS,createdAt:Date.now(),browserGrantId:grantId,bindingHash:binding.bindingHash}]);
+      const[id]=await db.add('service_handoffs',[{
+        codeHash:sha(code),
+        userId:auth.user.id,
+        service:target,
+        expiresAt:nowCreate+HANDOFF_MS,
+        createdAt:nowCreate,
+        browserGrantId:grantId,
+        bindingHash:binding.bindingHash,
+        sourceAuthenticatedAt,
+        sourceAbsoluteExpiresAt:sourceAbsoluteExpiresAt||nowCreate+OWNER_ABSOLUTE_MS,
+        sourceAuthMethod,
+      }]);
       if(!id)return deps.fail('Unable to create service handoff',500);
       const url=new URL(SERVICE_ORIGINS[target]);
       url.searchParams.set('handoff',code);
@@ -82,21 +101,38 @@ export function createOwnerHandoffRoutes(deps:{
       if(!('errorCode'in existing))return deps.fail('OWNER_HANDOFF_ACCOUNT_MISMATCH',409);
       const[raw]=await db.get<{email:string;name?:string;role:string;status:string}>('users',[handoff.userId]);
       if(!raw)return deps.fail('OWNER_USER_NOT_FOUND',404);
-      if(raw.status==='blocked'||raw.status==='deleted'||Number((raw as {retiredAt?:number}).retiredAt||0)>0)return deps.fail('OWNER_HANDOFF_INVALID',401);
+      // Allowlist: для всіх сервісів, окрім identity, потрібен статус approved.
+      if(
+        raw.status==='blocked'||
+        raw.status==='deleted'||
+        Number((raw as {retiredAt?:number}).retiredAt||0)>0||
+        (raw.status!=='approved'&&service!=='identity')
+      )return deps.fail('OWNER_HANDOFF_INVALID',401);
       // Audit-fix 10: echte revocationEpoch (vroeger 0) en geen inwisseling van codes van vóór "overal afmelden".
       const stand=await intrekkingsstand(handoff.userId);
       if(stand.updatedAt&&Number(handoff.createdAt||0)<=stand.updatedAt)return deps.fail('OWNER_HANDOFF_INVALID',401);
       const now=Date.now();
+      const absoluteExpiresAt=Math.min(
+        now+OWNER_ABSOLUTE_MS,
+        Number(handoff.sourceAbsoluteExpiresAt||now+OWNER_ABSOLUTE_MS),
+      );
+      if(absoluteExpiresAt<=now)return deps.fail('OWNER_HANDOFF_INVALID',401);
+      const idleExpiresAt=Math.min(now+OWNER_IDLE_MS,absoluteExpiresAt);
+      const authenticatedAt=Math.min(now,Number(handoff.sourceAuthenticatedAt||now));
+      const authMethod=String(handoff.sourceAuthMethod||'unknown');
       const token=randomBytes(32).toString('base64url');
-      const sessionRecord={tokenHash:sha(token),userId:handoff.userId,service,sourceOrigin:SERVICE_ORIGINS[service],tabHash:sha('ecosystem'),grantId:handoff.browserGrantId||'',createdAt:now,authenticatedAt:now,lastSeenAt:now,idleExpiresAt:now+OWNER_IDLE_MS,absoluteExpiresAt:now+OWNER_ABSOLUTE_MS,rotation:0,version:1,revocationEpoch:stand.epoch,authMethod:'google',scope:'ecosystem' as const};
+      const sessionRecord={tokenHash:sha(token),userId:handoff.userId,service,sourceOrigin:SERVICE_ORIGINS[service],tabHash:sha('ecosystem'),grantId:handoff.browserGrantId||'',createdAt:now,authenticatedAt,lastSeenAt:now,idleExpiresAt,absoluteExpiresAt,rotation:0,version:1,revocationEpoch:stand.epoch,authMethod,scope:'ecosystem' as const};
       const[sessionId]=await db.add(OWNER_SESSION_TABLE,[sessionRecord]);
       if(!sessionId)return deps.fail('OWNER_SESSION_CREATE_FAILED',500);
       const tab=String(deps.body(ctx.body).tabContext||'');
       if(/^[a-f0-9]{48}$/.test(tab)){
-        try{await db.add(OWNER_TAB_SESSION_TABLE,[{anchorSessionId:sessionId,tabHash:sha(tab),userId:handoff.userId,service,sourceOrigin:SERVICE_ORIGINS[service],grantId:handoff.browserGrantId||'',authMethod:'google',status:'active',createdAt:now,authenticatedAt:now,lastSeenAt:now,idleExpiresAt:now+OWNER_IDLE_MS,absoluteExpiresAt:now+OWNER_ABSOLUTE_MS,revokedAt:0,revocationEpoch:stand.epoch}]);}catch{}
+        try{await db.add(OWNER_TAB_SESSION_TABLE,[{anchorSessionId:sessionId,tabHash:sha(tab),userId:handoff.userId,service,sourceOrigin:SERVICE_ORIGINS[service],grantId:handoff.browserGrantId||'',authMethod,status:'active',createdAt:now,authenticatedAt,lastSeenAt:now,idleExpiresAt,absoluteExpiresAt,revokedAt:0,revocationEpoch:stand.epoch}]);}catch{}
       }
       await deps.audit(handoff.userId,'owner.session.handoff.redeemed','success',{service,sessionId,sharedAcrossServices:true});
-      return {statusCode:200,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Set-Cookie':cookie(token,Math.floor(OWNER_ABSOLUTE_MS/1000),sessionId)},body:JSON.stringify({ok:true,user:{id:handoff.userId,...raw}})};
+      // Явний перелік безпечних полів замість ...raw (запобігає витоку внутрішніх атрибутів користувача).
+      const publicUser={id:handoff.userId,email:raw.email,name:raw.name||'',role:raw.role,status:raw.status};
+      const maxAgeSec=Math.max(1,Math.floor((absoluteExpiresAt-now)/1000));
+      return {statusCode:200,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Set-Cookie':cookie(token,maxAgeSec,sessionId)},body:JSON.stringify({ok:true,user:publicUser})};
     }]
   };
 }
