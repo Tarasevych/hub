@@ -187,9 +187,23 @@ async function lopend(u: Gebruiker, tab: string, id: string) {
   if (!ID_RE.test(id)) fout('ID_ONGELDIG');
   if (!TAB_RE.test(tab)) fout('TAB_ONGELDIG');
   await opruimen();
-  const v = (await sys().query(`${MET_NAMEN} WHERE s.id = $1`, [id])).rows[0];
+  const v = (await sys().query(
+    `SELECT s.*, COALESCE(b.data->>'email', '') AS beheerder_email, COALESCE(b.data->>'name', '') AS beheerder_naam,
+            COALESCE(d.data->>'email', '') AS doel_email, COALESCE(d.data->>'name', '') AS doel_naam,
+            d.data->>'role' AS doel_role, d.data->>'status' AS doel_status,
+            COALESCE((d.data->>'deletedAt')::numeric, 0) AS doel_deleted
+       FROM app.impersonatie_sessies s
+       LEFT JOIN app.records b ON b.tbl = 'users' AND b.id = s.beheerder_id
+       LEFT JOIN app.records d ON d.tbl = 'users' AND d.id = s.doel_id
+      WHERE s.id = $1`,
+    [id],
+  )).rows[0];
   if (!v || v.beheerder_id !== u.id) fout('IMPERSONATIE_NIET_GEVONDEN', 404);
   if (v.status !== 'actief' || ms(v.eind_op)! <= Date.now()) fout('IMPERSONATIE_BEEINDIGD', 403);
+  // Перевірка актуального статусу та ролі цільового користувача під час активної сесії.
+  if (v.doel_status !== 'approved' || Number(v.doel_deleted) > 0 || isEigenaar({ id: v.doel_id, email: v.doel_email, role: v.doel_role })) {
+    fout('IMPERSONATIE_BEEINDIGD', 403);
+  }
   if (v.beheerder_tab !== tabHash(tab)) fout('ANDER_TABBLAD', 403);
   await vereisTech(u, tab);
   return v;
@@ -239,10 +253,14 @@ export async function aanroep(u: Gebruiker & { email?: string }, tab: string, in
 }
 
 /** Journaal van één sessie: wat de beheerder deed. Voor de gebruiker (doel) en de beheerder zelf. */
-export async function sessieJournaal(u: Gebruiker, id: string) {
+export async function sessieJournaal(u: Gebruiker, id: string, tab = '') {
   if (!ID_RE.test(id)) fout('ID_ONGELDIG');
   const v = (await sys().query(`${MET_NAMEN} WHERE s.id = $1`, [id])).rows[0];
   if (!v || (v.doel_id !== u.id && v.beheerder_id !== u.id)) fout('IMPERSONATIE_NIET_GEVONDEN', 404);
+  if (v.doel_id !== u.id) {
+    // Доступ адміністратора до чужого журналу — лише в активному техпрофілі з чинним правом.
+    await vereisTech(u, tab);
+  }
   const rows = (await sys().query(`SELECT action, result, actor_id, details, service, (extract(epoch FROM created_at) * 1000)::bigint AS ms FROM app.audit
      WHERE owner_id = $1 AND ctx_namens = $2 ORDER BY id ASC LIMIT 500`, [v.doel_id, id])).rows;
   const regels = rows.map((r) => ({

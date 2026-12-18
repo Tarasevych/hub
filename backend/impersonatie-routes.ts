@@ -38,6 +38,6 @@ export function impersonatieRoutes(requireSession: RequireSession, deps: { stepU
     'POST /api/impersonatie/weigeren': [gate({}, (b, a) => im.weigeren(a.user, id(b), deps.meld))],
     // beide
     'POST /api/impersonatie/beeindigen': [gate({}, (b, a) => im.beeindigen(a.user, id(b), deps.meld))],
-    'POST /api/impersonatie/journaal': [gate({}, (b, a) => im.sessieJournaal(a.user, id(b)))],
+    'POST /api/impersonatie/journaal': [gate({}, (b, a) => im.sessieJournaal(a.user, id(b), tab(b)))],
   };
 }

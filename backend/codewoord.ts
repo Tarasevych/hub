@@ -15,7 +15,13 @@ type Rij = { userId: string; salt: string; hash: string; n: number; r: number; p
 
 export const peperActief = () => !!process.env.CODEWOORD_PEPER;
 
-const materiaal = (woord: string) => `${normaliseerCodewoord(woord)}\0${process.env.CODEWOORD_PEPER || ''}`;
+const materiaal = (woord: string) => {
+  const peper = process.env.CODEWOORD_PEPER || '';
+  if (!peper && process.env.NODE_ENV === 'production') {
+    throw new Error('CODEWOORD_PEPER_ONTBREEKT');
+  }
+  return `${normaliseerCodewoord(woord)}\0${peper}`;
+};
 const idVan = (userId: string) => `codewoord:${userId}`;
 
 async function lees(userId: string): Promise<Rij | null> {
@@ -45,7 +51,8 @@ export async function codewoordZetten(userId: string, woord: string, email: stri
   }
   const salt = randomBytes(16);
   const hash = await scryptAsync(materiaal(woord), salt, 32, { N, r: R, p: P });
-  await schrijf({ userId, salt: salt.toString('base64url'), hash: hash.toString('base64url'), n: N, r: R, p: P, mislukt: 0, geblokkeerdTot: 0, updatedAt: Date.now(), loginSessies: bestaand?.loginSessies });
+  // Скидаємо старі розблоковані сесії при зміні кодового слова; поточну сесію додає codewoordLoginVastleggen нижче.
+  await schrijf({ userId, salt: salt.toString('base64url'), hash: hash.toString('base64url'), n: N, r: R, p: P, mislukt: 0, geblokkeerdTot: 0, updatedAt: Date.now(), loginSessies: {} });
   return 'OK';
 }
 
@@ -115,19 +122,20 @@ export async function codewoordPoortOpen(userId: string, sessieId: string): Prom
 export async function codewoordLoginVastleggen(userId: string, sessieId: string, extraSessieId = ''): Promise<void> {
   const ids = [sessieId, extraSessieId].filter(Boolean);
   if (!ids.length) return;
-  const rij = await lees(userId);
-  if (!rij) return;
   const nu = Date.now();
-  const bijgewerkt: Record<string, number> = { ...(rij.loginSessies || {}) };
-  for (const id of ids) bijgewerkt[id] = nu;
-  const loginSessies = Object.fromEntries(
-    Object.entries(bijgewerkt).filter(([, at]) => loginVers(Number(at), nu)).slice(-40),
-  );
-  // SEC-002 (aanmelden-03): лише поле loginSessies, не весь рядок — інакше одночасна спроба губила б лічильник помилок (і навпаки).
+  const patch = Object.fromEntries(ids.map((id) => [id, nu]));
+  // Атомарне додавання сесій у JSONB без проміжного читання-перезапису (запобігає стану гонитви).
   await getPool().query(
-    `UPDATE app.records SET data = jsonb_set(data, '{loginSessies}', $3::jsonb, true) || jsonb_build_object('updatedAt', $4::bigint), updated_at = now()
-      WHERE tbl = $1 AND id = $2`,
-    [TBL, idVan(userId), JSON.stringify(loginSessies), nu],
+    `UPDATE app.records
+        SET data = jsonb_set(
+              data,
+              '{loginSessies}',
+              COALESCE(data->'loginSessies', '{}'::jsonb) || $3::jsonb,
+              true
+            ) || jsonb_build_object('updatedAt', $4::bigint),
+            updated_at = now()
+      WHERE tbl = $1 AND id = $2 AND COALESCE(data->>'hash', '') <> ''`,
+    [TBL, idVan(userId), JSON.stringify(patch), nu],
   );
 }
 
@@ -196,6 +204,7 @@ export function codewoordRoutes(deps: {
     'POST /api/owner/session/codewoord': [async (ctx: Ctx) => {
       const auth = await deps.requireSession(ctx.event, ctx.body);
       if ('errorCode' in auth) return deps.fail(auth.errorCode, 401);
+      if (auth.user.status !== 'approved') return deps.fail('ACCOUNT_NOT_APPROVED', 403);
       const vol = auth as VolAuth;
       const c = await codewoordControleren(vol.user.id, String(deps.body(ctx.body).woord || ''));
       if (!c.ok) return deps.fail(c.code === 'NIET_INGESTELD' ? 'CODEWOORD_NIET_INGESTELD' : c.code === 'GEBLOKKEERD' ? 'CODEWOORD_GEBLOKKEERD' : 'CODEWOORD_ONJUIST', 403);

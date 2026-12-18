@@ -214,10 +214,23 @@ export function kiesKanoniekeKluisRij<
 
 export async function vaultEncryptionReady(){return(await resolveVaultSecret()).ready;}
 export async function apiPlatformVaultItems(ownerUserId:string){
-  const rows=await db.list<Omit<OwnerVaultRecord,'id'>>(OWNER_VAULT_TABLE,{filter:{ownerUserId},limit:100});
-  return(rows.items as OwnerVaultRecord[]).sort((a,b)=>b.updatedAt-a.updatedAt);
+  const {rows}=await getPool('systeem').query(
+    `SELECT id, data FROM app.records
+      WHERE tbl = $1 AND data->>'ownerUserId' = $2
+      ORDER BY COALESCE((data->>'updatedAt')::bigint, 0) DESC
+      LIMIT $3`,
+    [OWNER_VAULT_TABLE, ownerUserId, MAX_ITEMS + 50],
+  );
+  return rows.map((r)=>({id:String(r.id),...(r.data as Omit<OwnerVaultRecord,'id'>)})) as OwnerVaultRecord[];
 }
-export async function apiPlatformVaultCount(ownerUserId:string){return(await apiPlatformVaultItems(ownerUserId)).length;}
+export async function apiPlatformVaultCount(ownerUserId:string){
+  const {rows}=await getPool('systeem').query(
+    `SELECT COUNT(*)::int AS cnt FROM app.records
+      WHERE tbl = $1 AND data->>'ownerUserId' = $2`,
+    [OWNER_VAULT_TABLE, ownerUserId],
+  );
+  return Number(rows[0]?.cnt||0);
+}
 export async function readOwnerVaultPlaintext(ownerUserId:string,keyName:string,expectedPurpose?:OwnerVaultPurpose){
   const name=normalizeName(keyName);
   const items=await apiPlatformVaultItems(ownerUserId);
