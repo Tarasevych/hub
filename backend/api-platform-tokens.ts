@@ -160,7 +160,7 @@ export async function resolveApiMachineToken(event:Record<string,unknown>,query:
 export function apiPlatformMePayload(token:PatRecord){return{actor:'machine-token',ownerId:token.ownerUserId,ruimte:'prive' as const,scopes:token.scopes,prefix:token.prefix,expiresAt:token.expiresAt,tokenId:token.id}}
 
 const begrensdeLimiet=(raw:unknown,standaard=25,max=50)=>{const n=Number(raw);return Number.isFinite(n)&&n>=1?Math.min(max,Math.floor(n)):standaard};
-const schoonTekst=(raw:unknown,max=280)=>maskeerGeheimen(String(raw??'').replace(/<[^>]*>/g,' ').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,max)).tekst;
+export const schoonTekst=(raw:unknown,max=280)=>maskeerGeheimen(String(raw??'').replace(/<[^>]*>/g,' ').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim()).tekst.slice(0,max);
 const veiligTijdstip=(raw:unknown)=>{const n=typeof raw==='number'?raw:Date.parse(String(raw??''));return Number.isFinite(n)&&n>0?Math.floor(n):0};
 const lijstStrings=(raw:unknown,maxItems=20,maxLen=80)=>Array.isArray(raw)?raw.map(x=>schoonTekst(x,maxLen)).filter(Boolean).slice(0,maxItems):[];
 

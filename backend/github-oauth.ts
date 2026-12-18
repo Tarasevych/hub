@@ -18,10 +18,11 @@ import {
 } from '../shared/github-koppeling';
 import {
   isGeslotenFout, isKoppelingKluisGesloten, koppelingBewaren, koppelingLezen, koppelingToken, koppelingVerversToken, koppelingWissen, oauthApp,
-  stateBewaren, stateVerbruiken, stateVerifier, statesOpruimen, verzegelVoor, bijnaVerlopen, zegelPad,
+  stateBewaren, stateInzien, stateVerbruiken, stateVerifier, statesOpruimen, verzegelVoor, bijnaVerlopen, zegelPad,
   type KoppelingRecord,
 } from './github-koppeling-opslag';
 import { ruimteOf, type AiRuimte } from '../shared/ai-ruimte';
+import { SERVICE_HOSTS } from './deployment-identiteit';
 
 const GITHUB = 'https://github.com';
 const API = 'https://api.github.com';
@@ -39,7 +40,12 @@ const foutCodeVan = (waarde: unknown): string => {
 };
 
 /** De terugkeeradres van DEZE installatie, gerekend uit de host waarop de flow loopt (nooit een vast domein). */
-export const callbackUrlVoor = (host: string): string => `https://${String(host).trim().toLowerCase()}${GITHUB_OAUTH_CALLBACK_PAD}`;
+const TOEGESTANE_HOSTS = new Set(Object.values(SERVICE_HOSTS).map((h) => h.toLowerCase()));
+export const callbackUrlVoor = (host: string): string => {
+  const clean = String(host || '').trim().toLowerCase();
+  if (!TOEGESTANE_HOSTS.has(clean)) throw new Error('GITHUB_OAUTH_HOST_ONJUIST');
+  return `https://${clean}${GITHUB_OAUTH_CALLBACK_PAD}`;
+};
 
 // ------------------------------------------------------------------------------------------------ 1. starten
 
@@ -53,7 +59,7 @@ export async function oauthStarten(userId: string, opties: { sessieToken: string
   // (backend/ruimte-scheiding.ts → gegevensLade, dienst 'github'); hier wordt zij alleen meegedragen tot de terugkeer.
   const ruimte = ruimteOf(opties.ruimte);
   const host = String(opties.host || '').trim().toLowerCase();
-  if (!host) return mis('GITHUB_OAUTH_HOST_ONJUIST', 400);
+  if (!TOEGESTANE_HOSTS.has(host)) return mis('GITHUB_OAUTH_HOST_ONJUIST', 400);
   // Controleer vooraf of de persoonlijke sleutelkluis open is: zo voorkomt de start al dat de terugkeer straks op het
   // verzegelen van de token strandt.
   if (await isKoppelingKluisGesloten(userId, ruimte)) return mis('SLEUTELKLUIS_GESLOTEN', 423);
@@ -120,13 +126,18 @@ const gelijk = (a: string, b: string): boolean => {
  * Pas daarna wordt de code ingewisseld en de scope gecontroleerd.
  */
 export async function oauthTerugkeer(invoer: { state: string; code: string; fout?: string; host: string; sessieToken: string; userId: string }): Promise<OauthUitkomst<{ login: string; scopes: string[]; verlooptOp: number; ruimte: AiRuimte }>> {
-  const rij = await stateVerbruiken(String(invoer.state || ''));
-  if (!rij) return mis('GITHUB_OAUTH_STATE_ONBEKEND', 400);
+  // Спершу перевіряємо прив'язку хоста, сесії та користувача без списання state.
+  const stateStr = String(invoer.state || '');
+  const preview = await stateInzien(stateStr);
+  if (!preview) return mis('GITHUB_OAUTH_STATE_ONBEKEND', 400);
 
   const host = String(invoer.host || '').trim().toLowerCase();
-  if (!host || host !== rij.host) return mis('GITHUB_OAUTH_HOST_ONJUIST', 400);
-  if (!invoer.sessieToken || !gelijk(createHash('sha256').update(invoer.sessieToken).digest('hex'), rij.sessieHash)) return mis('GITHUB_OAUTH_STATE_ANDERE_SESSIE', 403);
-  if (!invoer.userId || invoer.userId !== rij.userId) return mis('GITHUB_OAUTH_STATE_ANDERE_SESSIE', 403);
+  if (!TOEGESTANE_HOSTS.has(host) || host !== preview.host) return mis('GITHUB_OAUTH_HOST_ONJUIST', 400);
+  if (!invoer.sessieToken || !gelijk(createHash('sha256').update(invoer.sessieToken).digest('hex'), preview.sessieHash)) return mis('GITHUB_OAUTH_STATE_ANDERE_SESSIE', 403);
+  if (!invoer.userId || invoer.userId !== preview.userId) return mis('GITHUB_OAUTH_STATE_ANDERE_SESSIE', 403);
+
+  const rij = await stateVerbruiken(stateStr);
+  if (!rij) return mis('GITHUB_OAUTH_STATE_ONBEKEND', 400);
   if (invoer.fout) return mis(invoer.fout === 'access_denied' ? 'GITHUB_OAUTH_GEWEIGERD' : foutCodeVan(invoer.fout) || 'GITHUB_OAUTH_AFGEWEZEN', 400);
   if (!invoer.code) return mis('GITHUB_OAUTH_CODE_ONTBREEKT', 400);
 
