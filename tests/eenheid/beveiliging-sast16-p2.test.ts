@@ -199,8 +199,8 @@ export async function main(): Promise<number> {
 
     // ---------------- #15: /vnext/sleutels перевіряє auth.service і isOwnerEmail ----------------
     {
-      const prevOwner = process.env.OWNER_EMAILS;
-      process.env.OWNER_EMAILS = 'echte-eigenaar@tarasevych.com';
+      const prevOwner = process.env.OWNER_EMAIL;
+      process.env.OWNER_EMAIL = 'echte-eigenaar@tarasevych.com';
       try {
         const routesWrongSvc = aanmeldKoppelRoutes(
           async () => ({
@@ -228,7 +228,7 @@ export async function main(): Promise<number> {
         } as unknown as RouterContext);
         check(r2.statusCode === 403 && String(r2.body).includes('ALLEEN_EIGENAAR'), '#15 /vnext/sleutels відхиляє не-власника за isOwnerEmail');
       } finally {
-        if (prevOwner === undefined) delete process.env.OWNER_EMAILS; else process.env.OWNER_EMAILS = prevOwner;
+        if (prevOwner === undefined) delete process.env.OWNER_EMAIL; else process.env.OWNER_EMAIL = prevOwner;
       }
     }
 

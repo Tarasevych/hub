@@ -1,6 +1,7 @@
 // Тести безпеки SAST-16 (група P1: #5, #6, #7, #8).
 import pg from 'pg';
 import { createHash } from 'node:crypto';
+import { db } from '../../server/platform';
 import { codewoordLoginVastleggen, codewoordRoutes, codewoordZetten } from '../../backend/codewoord';
 import { createApiPlatformRoutes, apiPlatformLiveTokenCount, apiPlatformTokensForOwner } from '../../backend/api-platform-tokens';
 import { apiPlatformVaultCount, apiPlatformVaultItems } from '../../backend/api-platform-kluis';
@@ -57,15 +58,17 @@ export async function main(): Promise<number> {
       const prevPeper = process.env.CODEWOORD_PEPER;
       process.env.NODE_ENV = 'production';
       delete process.env.CODEWOORD_PEPER;
+      process.env.CODEWOORD_PEPER_VEREIST = '1';
       let peperFout = '';
       try {
         await codewoordZetten('u-1', 'МоєДовгеСлово2026!', 'u@test.be');
       } catch (e) {
         peperFout = (e as Error).message;
       }
+      delete process.env.CODEWOORD_PEPER_VEREIST;
       process.env.NODE_ENV = prevNodeEnv;
       if (prevPeper === undefined) delete process.env.CODEWOORD_PEPER; else process.env.CODEWOORD_PEPER = prevPeper;
-      check(peperFout === 'CODEWOORD_PEPER_ONTBREEKT', '#5 у production без CODEWOORD_PEPER викидається помилка');
+      check(peperFout === 'CODEWOORD_PEPER_ONTBREEKT', '#5 у строгому режимі CODEWOORD_PEPER_VEREIST=1 без перцю викидається помилка');
 
       // #5c: codewoordZetten скидає старі loginSessies (порожній об'єкт {})
       process.env.CODEWOORD_PEPER = 'test-peper';
@@ -97,13 +100,20 @@ export async function main(): Promise<number> {
         // Порожня таблиця підтверджень step-up -> gevoelig має відмовити
         return { rows: [], rowCount: 0 };
       };
-      const prevOwner = process.env.OWNER_EMAILS;
-      process.env.OWNER_EMAILS = 'owner@tarasevych.com';
+      const prevOwner = process.env.OWNER_EMAIL;
+      const origList = db.list;
+      const origConnect = pg.Pool.prototype.connect;
+      process.env.OWNER_EMAIL = 'owner@tarasevych.com';
+      (db as unknown as Record<string, unknown>).list = async () => ({ items: [] });
+      (pg.Pool.prototype as unknown as Record<string, unknown>).connect = async () => ({
+        query: async () => ({ rows: [], rowCount: 0 }),
+        release: () => undefined,
+      });
       try {
         const routes = createApiPlatformRoutes({
           requireSession: async () => ({
             user: { id: 'u-owner', email: 'owner@tarasevych.com', role: 'owner', status: 'approved' },
-            service: 'admin',
+            service: 'api',
             session: { id: 's-1', authenticatedAt: Date.now() - 3600_000, authMethod: 'google' },
           }),
           respond: (data, status = 200) => ({ statusCode: status, headers: {}, body: JSON.stringify(data) }),
@@ -115,9 +125,11 @@ export async function main(): Promise<number> {
           event: {},
           body: { label: 'Атака без step-up', scopes: ['identity.me.read'] },
         });
-        check(res.statusCode === 403, '#6 створення PAT без свіжого step-up блокується 403');
+        check(res.statusCode === 403 && res.body.includes('STEP_UP'), '#6 створення PAT без свіжого step-up блокується 403 із кодом STEP_UP_* (а не API_RECHT_VEREIST)');
       } finally {
-        if (prevOwner === undefined) delete process.env.OWNER_EMAILS; else process.env.OWNER_EMAILS = prevOwner;
+        (db as unknown as Record<string, unknown>).list = origList;
+        pg.Pool.prototype.connect = origConnect;
+        if (prevOwner === undefined) delete process.env.OWNER_EMAIL; else process.env.OWNER_EMAIL = prevOwner;
       }
     }
 

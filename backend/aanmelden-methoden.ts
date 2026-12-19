@@ -107,7 +107,39 @@ const fout = (code: string, status = 400, extra: Record<string, unknown> = {}): 
   if (status === 429 && Number(extra.retryAfter) > 0) r.headers['Retry-After'] = String(Math.ceil(Number(extra.retryAfter)));
   return r;
 };
-const TRUSTED_PROXY_IPS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+// У продакшені cloudflared підключається до 127.0.0.1:8080 (deploy/cloudflared-config.yml, server/start.ts:186).
+// Додаткові IP або IPv4-підмережі проксі/Docker-мосту можна задати через TRUSTED_PROXY_IPS (через кому).
+const DEFAULT_TRUSTED_PROXY_IPS = ['127.0.0.1', '::1', '::ffff:127.0.0.1'];
+const ipv4NaarInt = (ip: string): number | null => {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip.replace(/^::ffff:/, ''));
+  if (!m) return null;
+  const parts = m.slice(1).map(Number);
+  if (parts.some((n) => n < 0 || n > 255)) return null;
+  return (((parts[0] << 24) >>> 0) + (parts[1] << 16) + (parts[2] << 8) + parts[3]) >>> 0;
+};
+export const isTrustedProxyIp = (ip: string): boolean => {
+  const norm = ip.trim().toLowerCase();
+  if (!norm) return false;
+  const extra = String(process.env.TRUSTED_PROXY_IPS || '')
+    .split(',')
+    .map((x) => x.trim().toLowerCase())
+    .filter(Boolean);
+  const entries = [...DEFAULT_TRUSTED_PROXY_IPS, ...extra];
+  const ipNum = ipv4NaarInt(norm);
+  for (const entry of entries) {
+    if (entry === norm || entry === norm.replace(/^::ffff:/, '')) return true;
+    if (entry.includes('/') && ipNum !== null) {
+      const [base, bitsStr] = entry.split('/');
+      const bits = Number(bitsStr);
+      const baseNum = ipv4NaarInt(base);
+      if (baseNum !== null && Number.isInteger(bits) && bits >= 0 && bits <= 32) {
+        const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
+        if ((ipNum & mask) === (baseNum & mask)) return true;
+      }
+    }
+  }
+  return false;
+};
 const headerLower = (rc: RouterContext, name: string): string => {
   const h = ((rc.event as unknown as { headers?: Record<string, unknown> }).headers || {});
   for (const [k, v] of Object.entries(h)) {
@@ -119,7 +151,7 @@ export const ipVan = (rc: RouterContext): string => {
   const sourceIp = String(
     (rc.event as unknown as { requestContext?: { http?: { sourceIp?: string } } }).requestContext?.http?.sourceIp || '',
   ).trim().toLowerCase();
-  if (TRUSTED_PROXY_IPS.has(sourceIp)) {
+  if (isTrustedProxyIp(sourceIp)) {
     const cfIp = headerLower(rc, 'cf-connecting-ip');
     if (cfIp) return limietSleutel(cfIp) || 'onbekend';
     const xff = headerLower(rc, 'x-forwarded-for')

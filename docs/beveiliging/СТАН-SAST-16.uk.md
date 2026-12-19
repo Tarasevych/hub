@@ -75,3 +75,27 @@
 1. **Резервна копія на `R:\`:** на цьому робочому вузлі немає дисків `T:\` та `R:\` ПК користувача; резервну копію поточної версії на `R:\` слід створити на ПК `T` перед розгортанням.
 2. **Інтерактивна перевірка в живому Chrome із PostgreSQL:** на робочому вузлі немає запущеного сервера PostgreSQL, тому інтеграційні сценарії входу з живою БД і зовнішніми OAuth-провайдерами (passkey, Google, Microsoft, GitHub, Telegram, кодове слово, handoff, імперсонація, PAT) потрібно додатково прогнати на тестовому середовищі з БД перед фінальним випуском.
 3. **Підпис та затвердження випуску:** архів випуску підписує власник на ПК `T`, а встановлення затверджується через `admin.tarasevych.com/updates` власним passkey.
+
+
+## Закриття 8 зауважень незалежного аудитора (Етап 2)
+1. **`CODEWOORD_PEPER` (`backend/codewoord.ts`):**
+   - *Стан на живому сервері:* доступні інструменти читання не мають доступу до `/etc/mijn-ruimte/*.env`; у `deploy/Д-безпека-облікового-запису.uk.md:31` прямо зазначено, що `CODEWOORD_PEPER` може бути порожнім.
+   - *Виправлення:* прибрано безумовне блокування входу без `CODEWOORD_PEPER` (залишено попередження в лог та opt-in `CODEWOORD_PEPER_VEREIST=1`); додано поле `peperVersie` (0/відсутнє = legacy без перцю, 1 = з перцем) і прозору міграцію legacy-хешів на `peperVersie: 1` при успішному вході після ввімкнення `CODEWOORD_PEPER`.
+2. **`TRUSTED_PROXY_IPS` (`backend/aanmelden-methoden.ts`):**
+   - *Продакшн-топологія:* за `deploy/cloudflared-config.yml`, `deploy/mijn-ruimte.service` та `server/start.ts:186–261`, `cloudflared` підключається на `127.0.0.1:8080`, а `buildEvent` записує реальний IP із `cf-connecting-ip` у `sourceIp`.
+   - *Виправлення:* додано `isTrustedProxyIp` із підтримкою loopback за замовчуванням та змінної `process.env.TRUSTED_PROXY_IPS` (точні IP та IPv4 CIDR через кому, напр. Docker-міст `172.18.0.0/16`).
+3. **Сумісність фронтенду зі step-up для PAT (`src/ApiPlatformWeergave.tsx`, `shared/stap-op-acties.ts`, `shared/stap-op-beschrijving.ts`):**
+   - `src/platform/client.ts:424` автоматично перехоплює `403 STEP_UP_STRONG_REQUIRED`, відкриває внутрішньосторінкове вікно `BevestigToegang` і повторює POST після підтвердження.
+   - Додано явне правило `/api-platform/tokens/create` у `shared/stap-op-acties.ts` (`'onbekend'` — ніколи не запам’ятовується на 12 год), двомовний опис uk+nl у `shared/stap-op-beschrijving.ts`, і виведення точного тексту помилки через `foutTekst` у `src/ApiPlatformWeergave.tsx`.
+4. **Бекап при видаленні секрету (`backend/kluis-reservekopie.ts`, `backend/api-platform-kluis.ts`):**
+   - Перевірено `maakKluisReservekopie` (рядки 134–144): приймає `plaintext: null` без помилок і шифрує `envelope` ключем age. Додано тест із викликом реальної `maakKluisReservekopie` та маршруту `vault/:id/delete` без заглушок бекапу (перевірено створення `.json.age`, статус 200 і відсутність `backupPath`).
+5. **Доступ жертви до журналу імперсонації (`backend/impersonatie.ts`, `backend/impersonatie-routes.ts`):**
+   - Підтверджено і перевірено тестом через реальний `impersonatieRoutes` (`POST /api/impersonatie/journaal` з передачею `tab(b)`): `vereisTech` вимагається лише при `v.doel_id !== u.id`; жертва (`doel_id === u.id`) отримує 200 без техпрофілю, а колишній адміністратор без техпрофілю — 403.
+6. **Handoff `retiredAt`, `stand.updatedAt` та обмеження `Max-Age` (`backend/eigenaar-sessie-overdracht.ts`):**
+   - Додано явні тести у `beveiliging-sast16-auditor.test.ts`: `retiredAt > 0` → 401, `stand.updatedAt >= createdAt` → 401, `Set-Cookie Max-Age` обмежено залишком `absoluteExpiresAt - now`.
+7. **Очищення `aanmeld_tg_replay_v1` та аудит TOCTOU для 5 точок списання:**
+   - У `neemTelegramHashIn` (`backend/aanmeld-koppel.ts`) додано `DELETE FROM app.records WHERE tbl = 'aanmeld_tg_replay_v1' AND COALESCE((data->>'verlooptOp')::bigint, 0) < $1`.
+   - У `stateVerbruiken` (`backend/github-koppeling-opslag.ts`) виявлено неатомарну пару `db.list` + `db.delete` і замінено на атомарний `db.takeOne` (`DELETE ... RETURNING`). Інші 4 точки в `aanmelden-methoden.ts` уже використовують атомарний `UPDATE ... WHERE gebruikt_op IS NULL / gebruiktOp = 0 RETURNING`.
+8. **Чесний аудит тестів:**
+   - У `beveiliging-sast16-p1.test.ts` (#6) виявлено й виправлено слабкий тест: раніше використовував `OWNER_EMAILS` і `service: 'admin'`, отримуючи 403 ще на `ownerGate`; тепер використовує `OWNER_EMAIL` і `service: 'api'` і перевіряє саме `STEP_UP_*`.
+   - Усі тести ганялися без живого PostgreSQL (із підміною `pg.Pool.prototype.query`, `db.*` та `globalThis.fetch`), за винятком чистих функцій (`ipVan`, `isTrustedProxyIp`, `vaultKey`, `externKeuzeSleutel`, `fotoVeilig`, `callbackUrlVoor`, `schoonTekst`, `actieVoorPad`, `beschrijfStapOp`) та реальної `maakKluisReservekopie` (запис реального файлу `.json.age` на диск).

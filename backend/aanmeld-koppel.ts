@@ -751,6 +751,10 @@ function startToegestaan(userId: string, aanbieder: string): { ok: boolean; retr
 // ------------------------------------------------------------------------------------------------ telegram-handtekening + replay-bescherming
 const TELEGRAM_VELDEN = ['auth_date', 'first_name', 'id', 'last_name', 'photo_url', 'username'] as const;
 export async function neemTelegramHashIn(hashHex: string, nuMs = Date.now()): Promise<boolean> {
+  // Прибираємо прострочені записи захисту від повтору, щоб таблиця aanmeld_tg_replay_v1 не розросталася безмежно.
+  await getPool('systeem')
+    .query(`DELETE FROM app.records WHERE tbl = 'aanmeld_tg_replay_v1' AND COALESCE((data->>'verlooptOp')::bigint, 0) < $1`, [nuMs])
+    .catch(() => undefined);
   const sleutel = `tg-replay:${sha256hex(hashHex)}`;
   const r = await getPool('systeem').query(
     `INSERT INTO app.records (tbl, id, data)

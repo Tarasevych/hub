@@ -328,10 +328,8 @@ export async function stateInzien(state: string): Promise<StateRecord | null> {
 export async function stateVerbruiken(state: string): Promise<StateRecord | null> {
   if (!state || state.length > 200) return null;
   const gezocht = hash(state);
-  const uit = await db.list<StateRecord>(STATE_TABEL, { filter: { stateHash: gezocht }, limit: 5 });
-  const rijen = uit.items as Array<StateRecord & { id: string }>;
-  const rij = rijen.find((r) => r.stateHash === gezocht) ?? null;
-  if (rij) await db.delete(STATE_TABEL, [rij.id]);
+  // Атомарне одноразове списання (DELETE ... RETURNING), щоб виключити TOCTOU при паралельних запитах.
+  const rij = await db.takeOne<StateRecord>(STATE_TABEL, { stateHash: gezocht });
   if (!rij || rij.verlooptOp <= Date.now()) return null;
   return rij;
 }

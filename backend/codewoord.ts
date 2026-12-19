@@ -11,16 +11,24 @@ const scryptAsync = promisify(scrypt) as (password: string, salt: Buffer, keylen
 const TBL = 'codewoord_v1';
 const N = 16384, R = 8, P = 1;
 
-type Rij = { userId: string; salt: string; hash: string; n: number; r: number; p: number; mislukt: number; geblokkeerdTot: number; updatedAt: number; loginSessies?: Record<string, number> };
+type Rij = { userId: string; salt: string; hash: string; n: number; r: number; p: number; mislukt: number; geblokkeerdTot: number; updatedAt: number; peperVersie?: number; loginSessies?: Record<string, number> };
 
-export const peperActief = () => !!process.env.CODEWOORD_PEPER;
+export const peperActief = () => !!String(process.env.CODEWOORD_PEPER || '').trim();
 
-const materiaal = (woord: string) => {
-  const peper = process.env.CODEWOORD_PEPER || '';
-  if (!peper && process.env.NODE_ENV === 'production') {
-    throw new Error('CODEWOORD_PEPER_ONTBREEKT');
+let peperWaarschuwingGemeld = false;
+const materiaal = (woord: string, metPeper: boolean) => {
+  const peper = String(process.env.CODEWOORD_PEPER || '');
+  if (metPeper && !peper) {
+    if (process.env.CODEWOORD_PEPER_VEREIST === '1') {
+      throw new Error('CODEWOORD_PEPER_ONTBREEKT');
+    }
+    if (process.env.NODE_ENV === 'production' && !peperWaarschuwingGemeld) {
+      peperWaarschuwingGemeld = true;
+      console.warn('[codewoord] WAARSCHUWING: CODEWOORD_PEPER ontbreekt in production; legacy-hashes blijven werken tot de variabele is ingesteld.');
+    }
+    return `${normaliseerCodewoord(woord)}\0`;
   }
-  return `${normaliseerCodewoord(woord)}\0${peper}`;
+  return `${normaliseerCodewoord(woord)}\0${metPeper ? peper : ''}`;
 };
 const idVan = (userId: string) => `codewoord:${userId}`;
 
@@ -50,9 +58,10 @@ export async function codewoordZetten(userId: string, woord: string, email: stri
     if (!c.ok) return c.code === 'GEBLOKKEERD' ? 'GEBLOKKEERD' : 'ONJUIST';
   }
   const salt = randomBytes(16);
-  const hash = await scryptAsync(materiaal(woord), salt, 32, { N, r: R, p: P });
+  const heeftPeper = peperActief();
+  const hash = await scryptAsync(materiaal(woord, true), salt, 32, { N, r: R, p: P });
   // Скидаємо старі розблоковані сесії при зміні кодового слова; поточну сесію додає codewoordLoginVastleggen нижче.
-  await schrijf({ userId, salt: salt.toString('base64url'), hash: hash.toString('base64url'), n: N, r: R, p: P, mislukt: 0, geblokkeerdTot: 0, updatedAt: Date.now(), loginSessies: {} });
+  await schrijf({ userId, salt: salt.toString('base64url'), hash: hash.toString('base64url'), n: N, r: R, p: P, mislukt: 0, geblokkeerdTot: 0, updatedAt: Date.now(), peperVersie: heeftPeper ? 1 : 0, loginSessies: {} });
   return 'OK';
 }
 
@@ -68,10 +77,36 @@ export async function codewoordControleren(userId: string, woord: string): Promi
     const poort = pogingToegestaan(staat.mislukt, staat.geblokkeerdTot, nu);
     return { ok: false, code: 'GEBLOKKEERD', wachtMs: poort.ok ? CODEWOORD_BLOK_MS : poort.wachtMs };
   }
-  const hash = await scryptAsync(materiaal(woord), Buffer.from(rij.salt, 'base64url'), 32, { N: rij.n || N, r: rij.r || R, p: rij.p || P });
   const verwacht = Buffer.from(rij.hash, 'base64url');
-  const gelijk = hash.length === verwacht.length && timingSafeEqual(hash, verwacht);
+  const opts = { N: rij.n || N, r: rij.r || R, p: rij.p || P };
+  const saltBuf = Buffer.from(rij.salt, 'base64url');
+  const heeftPeper = peperActief();
+  const hash = await scryptAsync(materiaal(woord, true), saltBuf, 32, opts);
+  let gelijk = hash.length === verwacht.length && timingSafeEqual(hash, verwacht);
+  let migreerNaarPeper = false;
+  // Безпечна міграція старих хешів без перцю: якщо CODEWOORD_PEPER увімкнено, а запис ще не має peperVersie === 1,
+  // перевіряємо старий формат і після успіху прозоро перехешовуємо з перцем.
+  if (!gelijk && heeftPeper && Number(rij.peperVersie || 0) < 1) {
+    const legacyHash = await scryptAsync(materiaal(woord, false), saltBuf, 32, opts);
+    if (legacyHash.length === verwacht.length && timingSafeEqual(legacyHash, verwacht)) {
+      gelijk = true;
+      migreerNaarPeper = true;
+    }
+  }
   if (!gelijk) return { ok: false, code: 'ONJUIST' }; // спробу вже пораховано вище
+  if (migreerNaarPeper) {
+    const nieuwSalt = randomBytes(16);
+    const nieuwHash = await scryptAsync(materiaal(woord, true), nieuwSalt, 32, { N, r: R, p: P });
+    await getPool().query(
+      `UPDATE app.records SET data = data || jsonb_build_object(
+          'salt', $5::text, 'hash', $6::text, 'n', $7::int, 'r', $8::int, 'p', $9::int,
+          'peperVersie', 1, 'mislukt', 0, 'geblokkeerdTot', 0, 'updatedAt', $3::bigint
+        ), updated_at = now()
+        WHERE tbl = $1 AND id = $2 AND data->>'hash' = $4`,
+      [TBL, idVan(userId), nu, rij.hash, nieuwSalt.toString('base64url'), nieuwHash.toString('base64url'), N, R, P],
+    );
+    return { ok: true };
+  }
   // Успіх скидає лише лічильник (решта рядка, зокрема loginSessies, лишається) і лише якщо слово тим часом не змінили.
   await getPool().query(
     `UPDATE app.records SET data = data || jsonb_build_object('mislukt', 0, 'geblokkeerdTot', 0, 'updatedAt', $3::bigint), updated_at = now()
