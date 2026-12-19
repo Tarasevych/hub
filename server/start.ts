@@ -46,6 +46,7 @@ import { behandelVitrineMediaProxyVerzoek } from '../backend/sitebouwer-media';
 import { behandelVitrineVerzoek } from '../backend/sitebouwer-vitrine';
 import { handler } from '../backend/index';
 import { attachAgentGateway, closeAllAgents } from '../backend/connectors-gateway';
+import { isTrustedProxyIp } from '../backend/aanmelden-methoden';
 import { verouderdeEigenarenIntrekken } from '../backend/eigenaar-opschonen';
 import { purgeExpiredDiagnostics } from '../backend/browser-diag-archief';
 import { neemRootGebeurtenissenOp } from '../backend/server-beheer';
@@ -185,9 +186,9 @@ const hostOf = (req: http.IncomingMessage) => String(req.headers.host || '').toL
 const LOOPBACK_SOCKET = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 /** Client-IP: alleen cf-connecting-ip wanneer het verzoek via de lokale tunnel (loopback) binnenkomt; anders het socket-adres. */
 export function clientIp(req: http.IncomingMessage): string {
-  const rawRemote = String(req.socket?.remoteAddress || '');
+  const rawRemote = String(req.socket?.remoteAddress || '').trim();
   const cf = String(req.headers['cf-connecting-ip'] || '').trim();
-  if (cf && LOOPBACK_SOCKET.has(rawRemote) && /^[0-9a-fA-F:.]{2,45}$/.test(cf)) return cf;
+  if (cf && isTrustedProxyIp(rawRemote) && /^[0-9a-fA-F:.]{2,45}$/.test(cf)) return cf.replace(/^::ffff:/, '');
   return (rawRemote || 'unknown').replace(/^::ffff:/, '');
 }
 
@@ -247,6 +248,7 @@ function buildEvent(req: http.IncomingMessage, url: URL, body: string, ip: strin
   delete headers['x-forwarded-host'];
   delete headers['forwarded'];
   delete headers['x-real-ip'];
+  delete headers['cf-connecting-ip'];
   headers['x-forwarded-for'] = ip;
   headers['x-forwarded-proto'] = 'https';
   const query: Record<string, string> = {};

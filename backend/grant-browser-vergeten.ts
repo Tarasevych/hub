@@ -13,6 +13,7 @@
 // інших браузерів не зачіпаються. Нічого не відновлюється: це лише посилює відкликання.
 // Account op dit apparaat vergeten: ook oudere «hint»-grants van hetzelfde account in deze browser verdwijnen uit snel aanmelden.
 import { createHash } from 'node:crypto';
+import { gelijkeTijdVeilig } from './tijd-gelijk';
 
 export const GRANT_COOKIE_VOORVOEGSEL = 'tsv_ot_grant_';
 export type GrantRij = Record<string, unknown> & { userId?: unknown; tokenHash?: unknown; revokedAt?: unknown; hintOnlyAt?: unknown; menuHiddenAt?: unknown };
@@ -44,11 +45,11 @@ export function teVergetenGrants(o: { cookies: Iterable<[string, string]>; doelI
   const inBrowser = grantCookiesVanBrowser(o.cookies);
   const doel = inBrowser.find((c) => c.id === o.doelId);
   const doelRij = o.rijen.get(o.doelId);
-  if (!doel || !doelRij || String(doelRij.userId) !== o.userId || doelRij.tokenHash !== sha(doel.token)) return [];
+  if (!doel || !doelRij || String(doelRij.userId) !== o.userId || !gelijkeTijdVeilig(doelRij.tokenHash, sha(doel.token))) return [];
   const uit: Array<{ id: string; record: GrantRij }> = [];
   for (const c of inBrowser) {
     const r = o.rijen.get(c.id);
-    if (!r || String(r.userId) !== o.userId || r.tokenHash !== sha(c.token)) continue;
+    if (!r || String(r.userId) !== o.userId || !gelijkeTijdVeilig(r.tokenHash, sha(c.token))) continue;
     const alVergeten = Number(r.revokedAt) > 0 && !(Number(r.hintOnlyAt) > 0) && Number(r.menuHiddenAt) > 0;
     if (alVergeten) continue;
     uit.push({ id: c.id, record: vergetenGrant(r, o.nu) });

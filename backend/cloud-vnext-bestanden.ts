@@ -1,4 +1,5 @@
 // Cloud vNext — EIGEN BESTANDEN (vlag cloud-vnext, migratie 0130): mappen, labels, favorieten, prullenbak (30 dagen), versies,
+import { metEigenaarSlot } from './eigenaar-slot';
 // upload in stukken en download, bovenop de BESTAANDE opslag (app.records: cloud_items_v1 + nieuwe collectie cloud_mappen_v1;
 // bytes via server/platform/opslag.ts). Het contract staat in shared/cloud-vnext-model.ts; de browserkant is
 // src/cloud-vnext/cloud-client.ts. De oude pagina blijft DEZELFDE records lezen: vNext voegt alleen velden toe
@@ -281,7 +282,7 @@ export function quotaOordeel(stand: QuotaStand | null, userId: string, extra: nu
  * null = mag; anders de cijfers voor het antwoord QUOTA_BEREIKT.
  */
 export async function eigenQuotaWeigering(userId: string, rol: string | undefined, extra: number): Promise<QuotaWeigering | null> {
-  return quotaOordeel(await eigenQuotaStand(userId, rol), userId, extra);
+  return metEigenaarSlot('cloud_quota_v1', userId, async () => quotaOordeel(await eigenQuotaStand(userId, rol), userId, extra));
 }
 
 /** sessie.json atomisch wegschrijven; schrijfacties per sessie geserialiseerd via de slot-keten. */

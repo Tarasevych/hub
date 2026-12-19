@@ -1,4 +1,5 @@
 // TELEGRAM-002 — het beveiligde Telegram-venster (Mini App; dezelfde pagina opent ook in de browser via de ondertekende verwijzing).
+import { ipVan } from '../aanmelden-methoden';
 // Wat het doet: toont WIE (account), WAT (aanmelden of de handeling), WAARVANDAAN (officiële logo's van browser en systeem,
 // vlag + plaats) en WANNEER; de gebruiker kiest uit 4 tegels HETZELFDE pictogram dat de vragende browser toont (één poging) en
 // vult daarna — als hij een geheime code heeft — die code hier in. Nooit in de chat.
@@ -46,8 +47,7 @@ function bevestigContextVan(rc?: RouterContext): BevestigContextMeta | undefined
   const h: Record<string, string> = {};
   for (const [k, v] of Object.entries(ev?.headers || {})) if (typeof v === 'string') h[k.toLowerCase()] = v;
   const ua = String(ev?.requestContext?.http?.userAgent || h['user-agent'] || '');
-  const ipRuw = h['cf-connecting-ip'] || h['x-real-ip'] || (h['x-forwarded-for'] ? h['x-forwarded-for'].split(',')[0] : '') || ev?.requestContext?.http?.sourceIp || '';
-  const ip = String(ipRuw || '').trim().slice(0, 64);
+  const ip = ipVan(rc).slice(0, 64);
   const hk = herkenning(ua, (ev?.headers || {}) as Record<string, unknown>);
   const cookie = apparaatCookieHash(rc.event as unknown as Record<string, unknown>);
   if (!ua && !ip && !hk.toestel && !hk.plaats && !hk.land && !cookie) return undefined;

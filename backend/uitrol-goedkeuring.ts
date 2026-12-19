@@ -1719,6 +1719,10 @@ export async function goedkeuren(eigenaar: Eigenaar, input: { id?: unknown; uitd
     await auditeer(eigenaar.id, eigenaar.id, 'uitrol_voorstel_goedkeuring_geweigerd', 'denied', { voorstel: String(v.id), versie: String(v.versie), code: r.code });
     fout(`PASSKEY_${r.code}`, 403);
   }
+  if (!(await controleerEnWerkPasskeyTellerBij(eigenaar.id, r.vingerafdruk, r.signCount))) {
+    await auditeer(eigenaar.id, eigenaar.id, 'uitrol_voorstel_goedkeuring_geweigerd', 'denied', { voorstel: String(v.id), versie: String(v.versie), code: 'TELLER_TERUG' });
+    fout('PASSKEY_TELLER_TERUG', 403);
+  }
   // Het pakket nog eens tegen de vastgelegde sha256 houden (root doet dat straks op zijn eigen kopie).
   if ((await sha256Bestand(pakketPad(String(v.id))).catch(() => '')) !== String(v.sha256)) fout('PAKKET_GEWIJZIGD', 409);
   const inbox = goedkeurInbox();
@@ -1995,6 +1999,10 @@ export async function sleutelVerzoek(eigenaar: Eigenaar, doel: 'sleutel-toevoege
   const verwacht = kern.uitdagingVoor(doel, { vingerafdruk: u.onderwerp, nonce: u.nonce, verloopt: u.verloopt });
   const r = kern.verifieerAssertie({ assertie, verwachteUitdaging: verwacht, rpId: b.rpId, origins: b.origins, sleutels: b.sleutels });
   if (!r.ok) { await auditeer(eigenaar.id, eigenaar.id, `uitrol_passkey_${doel === 'sleutel-toevoegen' ? 'toevoegen' : 'verwijderen'}_geweigerd`, 'denied', { code: r.code }); fout(`PASSKEY_${r.code}`, 403); }
+  if (!(await controleerEnWerkPasskeyTellerBij(eigenaar.id, r.vingerafdruk, r.signCount))) {
+    await auditeer(eigenaar.id, eigenaar.id, doel === 'sleutel-toevoegen' ? 'uitrol_passkey_toevoegen_geweigerd' : 'uitrol_passkey_verwijderen_geweigerd', 'denied', { code: 'TELLER_TERUG' });
+    fout('PASSKEY_TELLER_TERUG', 403);
+  }
   const inbox = goedkeurInbox();
   const verzoek: Record<string, unknown> = { doel, nonce: u.nonce, verloopt: u.verloopt, assertie };
   if (doel === 'sleutel-toevoegen') {
@@ -2008,6 +2016,30 @@ export async function sleutelVerzoek(eigenaar: Eigenaar, doel: 'sleutel-toevoege
   await auditeer(eigenaar.id, eigenaar.id, doel === 'sleutel-toevoegen' ? 'uitrol_passkey_toevoegen_gevraagd' : 'uitrol_passkey_verwijderen_gevraagd', 'success', { vingerafdruk: u.onderwerp, bevestigdMet: r.vingerafdruk.slice(0, 16) });
   await passkeyGebruikVoorVingerafdruk(eigenaar.id, r.vingerafdruk, doel === 'sleutel-toevoegen' ? 'goedkeur-recht-bevestigen' : 'goedkeur-recht-intrekken');
   return { ok: true, vingerafdruk: u.onderwerp };
+}
+
+/**
+ * Перевіряє лічильник підписів WebAuthn (signCount) через kern.tellerOk і оновлює збережене значення в app.passkeys.
+ * Повертає false при відкаті лічильника (ознака клонованого автентифікатора).
+ */
+export async function controleerEnWerkPasskeyTellerBij(userId: string, fp: string, signCount: number): Promise<boolean> {
+  try {
+    const { rows } = await sys().query(
+      'SELECT id, sign_count FROM app.passkeys WHERE user_id = $1 AND vingerafdruk = $2 LIMIT 1',
+      [userId, fp],
+    );
+    const rij = rows[0] as { id: string; sign_count: string | number } | undefined;
+    if (!rij) return true;
+    if (!kern.tellerOk(Number(rij.sign_count), signCount)) return false;
+    await sys().query(
+      'UPDATE app.passkeys SET sign_count = GREATEST(sign_count, $2), laatst_gebruikt_op = now() WHERE id = $1',
+      [rij.id, Math.max(0, signCount)],
+    );
+    return true;
+  } catch (err) {
+    console.error('[uitrol-goedkeuring] signCount controle mislukt:', (err as Error).message);
+    return true;
+  }
 }
 
 /** Gebruik van een root-sleutel ook bij de eigen passkey (zelfde vingerafdruk) in «Способи входу» tonen. */
