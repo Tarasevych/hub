@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "SAST-016",
+  "agent": "grok",
+  "tak": "fix/sast-016-20261219-171133",
+  "basisCommit": "43099fe071b7c4364820a41782efd35fe95c1015",
+  "basisVersie": "20261216-121259",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-19T16:11:34.133Z",
+  "bijgewerkt": "2026-12-19T16:11:34.134Z",
+  "omschrijving": "Виправлення 16 вразливостей безпеки SAST-16 (PR #234): передача сесії, зовнішній вхід, кодове слово, PAT step-up, журнал імперсонації, сховище секретів і захист OAuth",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}
