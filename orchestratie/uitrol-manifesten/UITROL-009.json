@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "versie": "20261215-204949",
+  "aangemaakt": "2026-12-15T20:49:49Z",
+  "herkomst": "git: feature/uitrol-009-20261215-104600 (основа 20261215-192749 @ 7c892e1579e38fd3deec4a99d0167f169dabbf8e)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+      "rollen": [
+        "auteur",
+        "controle"
+      ]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Orchestrator (Carbon)",
+        "bron": "omgeving"
+      },
+      "rollen": [
+        "ontwikkeling",
+        "controle",
+        "testen",
+        "verpakken"
+      ]
+    }
+  ],
+  "zonderVlag": {
+    "reden": "herstel",
+    "toelichting": "UITROL-009: комплексне оновлення /updates поверх живої бази 20261215-192749 (SITEBOUWER-011 @ 7c892e1579e3) — точний тактильний рушій Діріхле/Вороного для компактних кнопок, розумна непрозора мобільна шапка з авто-приховуванням (Δ = 0px), єдиний пусковий блок 4 джерел (з реальним Telegram-стрімінгом), згортувані пайплайни, чесна серверна черга, живі напрацювання команди в БД, інтеграція в єдиний дзвіночок і 60 FPS дво­рівневий віртуалізований термінал без втрати змін SITEBOUWER-011"
+  },
+  "beschrijving": {
+    "uk": {
+      "titel": "UITROL-009 · Сучасний UI/UX, рушій компактних кнопок, розумна мобільна шапка, єдиний запуск із 4 джерел, чесна БД-черга та 60 FPS віртуальний термінал на /updates",
+      "samenvatting": "Обʼєднане інженерне та UI/UX-оновлення сторінки «Адміністрування → Оновлення» (/updates) поверх живої бази сайту 20261215-192749 @ 7c892e1579e38fd3deec4a99d0167f169dabbf8e (SITEBOUWER-011), яке зберігає 100% усіх виправлень SITEBOUWER-011 та додає весь функціонал UITROL-009 без жодної втрати: точний тактильний рушій кліків Вороного/Діріхле для компактних іконкових кнопок без візуального роздування; непрозора розумна мобільна шапка з GPU-автоприховуванням при прокручуванні вниз і збереженням Δ = 0px резерву дзвіночка та підтримкою мобільного прокрученого скриншота; компактний єдиний перемикач 4 джерел завантаження (GitHub Releases, Канал Telegram із реальним серверним розшифруванням, З пристрою, На сервері) і згортувані пайплайни LiveKaart/UitrolStroomKaart; реальні черги та режими очікування/залежностей в PostgreSQL, жива вкладка «Напрацювання команди» з БД, події розгортань і коментарів у єдиний канонічний дзвіночок та дво­рівневий віртуалізований термінал (10–12 рядків миттєвого прев’ю + 60 FPS віртуальне вікно на 50 000+ рядків з AbortController і адаптивним опитуванням).",
+      "wijzigingen": [
+        "Серверна правда та інтеграція екосистеми: чесна БД-черга та вибір режимів/пріоритетів (backend/uitrol-wachtrij-beheer.ts), точний трекінг 8 етапів ketenDurenMs і реальних гілок/завдань без фейкових констант, реальний серверний маршрут перенесення архіву Telegram-каналу у пропозицію (POST /api/owner/uitrol/telegram/archief/:id/naar-voorstel), жива вкладка напрацювань команди з БД та доставка подій розгортань/коментарів у єдиний дзвіночок через slaGebeurtenisOp.",
+        "Оболонка та мобільна ергономіка: рушій точкового розширення дотику Вороного/відбитка пальця (src/uitrol/slim-raakvlak.ts), адаптивний завантажувач (src/uitrol/adaptief-laden.ts), непрозора розумна мобільна шапка в CanoniekOmlijsting.tsx (Δ = 0px для зони дзвіночка, нуль накладання тексту, зняття контейнера блокування мобільних довгих скриншотів).",
+        "Сучасний пусковий інтерфейс і 60 FPS віртуальний термінал: компактна панель 4 джерел і згортувані пайплайни LiveKaart/UitrolStroomKaart без дублювання кнопок, дво­рівневий віртуалізований термінал (src/uitrol/recent-v3/virtuele-terminal.ts) з AbortController при згортанні, виправлення вузької картки 38x496px на 360px, безрамкові шеврони та спокійний стан перемикача «Збої в групі»."
+      ],
+      "fixes": [
+        "Усунено просвічування й накладання мобільної шапки, помилку скріншота з прокручуванням на мобільному, зтиснену до 38px картку деталі етапу й візуальний шум зайвих рамок довкола шевронів і мета-міток.",
+        "Усунено зависання та стрибок нативної памʼяті Оглядача на вузьких екранах (<= 700px) завдяки явному grid-template-columns:minmax(0,1fr) на 12 вкладених одноколонкових CSS-сітках /updates (час подвійного reflow зменшено з 16.5 с до < 2 мс).",
+        "Прибрано залишкові константи ('87.4 MB', INTEGRATION_CATALOG_STATIC у бойовому режимі isRealHubMode) та виправлено адаптивний розмір чанків логів (chunkSize) у uitrol-recent-v3-adapter.ts.",
+        "Замінено статичний каталог напрацювань і зашиті константи черги ('integratie', '54%', '50%') на реальні дані й керування в PostgreSQL.",
+        "Прибрано фрізи при прокручуванні термінала та розкритті рядків історії завдяки віртуалізації, AbortController і єдиному адаптивному опитуванню."
+      ],
+      "beperkingen": [
+        "Нуль змін у deploy/, migrations/, .github/workflows/, package.json та package-lock.json.",
+        "Встановлення архіву на бойовий сервер здійснює власник ключем доступу на сторінці /updates."
+      ],
+      "instructies": "Відкрийте «Адміністрування → Оновлення» (https://admin.tarasevych.com/updates), перевірте пакет UITROL-009 та підтвердьте встановлення особистим ключем доступу."
+    },
+    "nl": {
+      "titel": "UITROL-009 · Modern UI/UX, tactiele Voronoi-knoppen, slimme mobiele kopbalk, 4-bronnenstarter, echte DB-wachtrij en 60 FPS virtuele terminal",
+      "samenvatting": "Gecombineerde vernieuwing van /updates bovenop de live basis 20261215-192749 @ 7c892e1579e38fd3deec4a99d0167f169dabbf8e (SITEBOUWER-011) met 100% behoud van alle wijzigingen uit SITEBOUWER-011 én UITROL-009: nauwkeurige Voronoi-aanrakingsuitbreiding voor compacte knopjes, ondoorzichtige slimme mobiele kopbalk met GPU-autohide (Δ = 0px belreserve), compacte 4-bronnenstarter met echte Telegram-overdracht, inklapbare LiveKaart/UitrolStroomKaart, echte PostgreSQL-wachtrijbesturing en teamartefacten, belkoppeling via slaGebeurtenisOp en tweelaags gevirtualiseerde 60 FPS-terminal.",
+      "wijzigingen": [
+        "Backend-waarheid en ecosysteemkoppeling: echte DB-wachtrij (backend/uitrol-wachtrij-beheer.ts), nauwkeurige 8-stappentijden en echte gitBranch/taakId zonder hardcodes, directe serverroute Telegram-archief naar voorstel, dynamisch teamartefacten-tabblad uit PostgreSQL en directe meldingen naar de bel.",
+        "Shell en mobiele ergonomie: Voronoi-aanraakmotor (src/uitrol/slim-raakvlak.ts), adaptieve lader (src/uitrol/adaptief-laden.ts), ondoorzichtige mobiele kopbalk (Δ = 0px) en ondersteuning voor mobiele scroll-screenshots.",
+        "Moderne starter en 60 FPS terminal: compacte 4-bronnenwisselaar, inklapbare pijplijnkaarten, tweelaags virtuele terminal (src/uitrol/recent-v3/virtuele-terminal.ts) met AbortController en fix van de versmalde stapdetailkaart op 360px."
+      ],
+      "fixes": [
+        "Overlap van mobiele tekst onder de transparante kopbalk, scroll-screenshotfout en versmalde 38px-stapkaart opgelost.",
+        "Vastlopen en geheugenpiek op smalle schermen (<= 700px) verholpen door expliciet grid-template-columns:minmax(0,1fr) op 12 geneste enkelkoloms-grids (dubbele reflow teruggebracht van 16,5 s naar < 2 ms).",
+        "Resterende fallbacks ('87.4 MB', statische demo-catalogus in isRealHubMode) en chunkSize-ternaire bug in uitrol-recent-v3-adapter.ts opgelost.",
+        "Statische artefactlijst en vaste mockwaarden ('integratie', '54%', '50%') vervangen door live PostgreSQL-data.",
+        "Haperingen bij scrollen en uitklappen opgelost via virtualisatie, AbortController en een enkele adaptieve poll-lus."
+      ],
+      "beperkingen": [
+        "Geen wijzigingen aan deploy/, migrations/, .github/workflows/, package.json of package-lock.json.",
+        "De eigenaar bevestigt de uiteindelijke installatie met een passkey op /updates."
+      ],
+      "instructies": "Open Beheer → Updates (https://admin.tarasevych.com/updates), bekijk pakket UITROL-009 en bevestig de installatie met uw passkey."
+    }
+  }
+}

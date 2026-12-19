@@ -1,4 +1,5 @@
-// SITEBOUWER-001 (Етап 3) — безпечний двосторонній міст між SiteBouwer і робочим столом Mijn Ruimte (Werkblad v3).
+// SITEBOUWER-001 (Етап 3) + SITEBOUWER-008 (`SB-VNEXT-55`, `66`) — безпечний двосторонній міст
+// між SiteBouwer і робочим столом Mijn Ruimte (Werkblad v3), включно з оновленням блоків через DAG-автоматизації.
 // Виконує сувору валідацію обох напрямків (valideerBlok + REGISTER_V3_HAKEN + valideerPagina), перевірку прапорця та аудит.
 import { error, json } from '../server/platform';
 import { auditToevoegen } from '../server/platform/audit';
@@ -13,7 +14,7 @@ import {
   type SitePagina,
   type SiteSectie,
 } from '../shared/sitebouwer-model';
-import type { BlokInhoud } from '../shared/werkblad-blokken';
+import { BLOKKEN_SCHEMA, MAAT_AUTO, STANDAARD_INDELING, type BlokInhoud } from '../shared/werkblad-blokken';
 import { valideerBlok } from '../shared/werkblad-blokken-boom';
 import { REGISTER_V3_HAKEN, zonderTechDeuren } from '../shared/werkblad-register';
 import type { ItemSoort, WerkbladRuimte } from '../shared/werkblad-v3-types';
@@ -32,6 +33,7 @@ export interface SiteBouwerWerkbladBrugDeps {
   auditFn?: typeof auditToevoegen;
   rateLimitFn?: typeof rateLimit;
   techToegangFn?: (user: { id: string }) => Promise<boolean>;
+  schrijfBlokFn?: (lade: Lade, blok: BlokInhoud) => Promise<void>;
 }
 
 const bObj = (b: unknown): Record<string, unknown> => (b && typeof b === 'object' ? (b as Record<string, unknown>) : {});
@@ -126,6 +128,81 @@ export function converteerWerkbladBlokNaarSectie(
   return { ok: true, sectie };
 }
 
+const veiligBlokKnoopId = (raw: unknown, fallback: string): string => {
+  const s = String(raw || '').toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  return s || fallback;
+};
+
+/**
+ * Безпечно оновлює або формує контейнер Werkblad v3 за результатом DAG-автоматизації SiteBouwer.
+ * Дотримується ізоляції `(userId, ruimte)` та перевірки дозволів `REGISTER_V3_HAKEN` / `valideerBlok`.
+ */
+export async function werkWerkbladBlokViaAutomatiseringBij(invoer: {
+  lade: Lade;
+  blokId?: string;
+  titel?: string;
+  bericht?: string;
+  itemId?: string;
+  sectie?: unknown;
+  techToegang?: boolean;
+  schrijfBlokFn?: (lade: Lade, blok: BlokInhoud) => Promise<void>;
+}): Promise<{ ok: true; ruimte: Lade['ruimte']; blok: BlokInhoud } | { ok: false; code: string; fouten: string[] }> {
+  const ruimte: WerkbladRuimte = invoer.lade.ruimte === 'technisch' ? 'technisch' : 'prive';
+  const techToegang = invoer.techToegang === true || ruimte === 'technisch';
+
+  if (invoer.sectie) {
+    const uit = converteerSectieNaarWerkbladBlok(invoer.sectie, { ruimte, techToegang });
+    if (!uit.ok) return uit;
+    if (invoer.schrijfBlokFn) {
+      await invoer.schrijfBlokFn(invoer.lade, uit.blok);
+    }
+    return { ok: true, ruimte: invoer.lade.ruimte, blok: uit.blok };
+  }
+
+  const schoonId = veiligBlokKnoopId(invoer.blokId, 'sb-auto-blok');
+  const schoonTitel = String(invoer.titel || 'SiteBouwer Автоматизація').replace(/[<>]/g, '').trim().slice(0, 60) || 'SiteBouwer';
+  const schoonBericht = String(invoer.bericht || '').replace(/[<>]/g, '').trim().slice(0, 60);
+  const itemId = typeof invoer.itemId === 'string' && invoer.itemId.trim() ? invoer.itemId.trim() : 'svc:hub';
+
+  const kandidaat: BlokInhoud = {
+    schema: BLOKKEN_SCHEMA,
+    bron: 'eigen',
+    wortel: {
+      soort: 'blok',
+      id: schoonId,
+      titel: schoonTitel,
+      volgorde: 1,
+      afmeting: { breedte: MAAT_AUTO, hoogte: MAAT_AUTO },
+      indeling: { ...STANDAARD_INDELING, modus: 'kolom', tussenruimte: 10, binnenrand: 14 },
+      kinderen: [
+        {
+          soort: 'onderdeel',
+          id: `${schoonId}-item`.slice(0, 40),
+          itemId,
+          volgorde: 1,
+          afmeting: { breedte: MAAT_AUTO, hoogte: MAAT_AUTO },
+          label: {
+            tonen: 'ja',
+            plaats: 'onder',
+            grootte: 'normaal',
+            tekst: schoonBericht || schoonTitel,
+          },
+        },
+      ],
+    },
+  };
+
+  const toegestaan = maakToegestaanHaak(ruimte, techToegang);
+  const check = valideerBlok(kandidaat, toegestaan);
+  if (!check.ok) {
+    return { ok: false, code: 'WERKBLAD_BLOK_ONGELDIG', fouten: check.fouten };
+  }
+  if (invoer.schrijfBlokFn) {
+    await invoer.schrijfBlokFn(invoer.lade, check.waarde);
+  }
+  return { ok: true, ruimte: invoer.lade.ruimte, blok: check.waarde };
+}
+
 export function createSiteBouwerWerkbladRoutes(deps: SiteBouwerWerkbladBrugDeps) {
   const ladeFn = deps.ladeFn ?? standaardLade;
   const auditFn = deps.auditFn ?? auditToevoegen;
@@ -204,6 +281,29 @@ export function createSiteBouwerWerkbladRoutes(deps: SiteBouwerWerkbladBrugDeps)
         kinderen: uit.sectie.kinderen.length,
       });
       return json({ ok: true, ruimte: r.lade.ruimte, sectie: uit.sectie });
+    }],
+
+    'POST /api/owner/sitebouwer/werkblad/blok-bijwerken': [async (ctx: Ctx) => {
+      const r = await toegang(ctx, 'bijwerken');
+      if ('fout' in r) return r.fout;
+      const uit = await werkWerkbladBlokViaAutomatiseringBij({
+        lade: r.lade,
+        blokId: typeof r.body.blokId === 'string' ? r.body.blokId : undefined,
+        titel: typeof r.body.titel === 'string' ? r.body.titel : undefined,
+        bericht: typeof r.body.bericht === 'string' ? r.body.bericht : undefined,
+        itemId: typeof r.body.itemId === 'string' ? r.body.itemId : undefined,
+        sectie: r.body.sectie,
+        techToegang: r.techToegang,
+        schrijfBlokFn: deps.schrijfBlokFn,
+      });
+      if (!uit.ok) {
+        return json({ ok: false, error: uit.code, fouten: uit.fouten }, 400);
+      }
+      await audit(r.auth.user.id, 'owner.sitebouwer.werkblad.sturen', r.lade, {
+        blokId: uit.blok.wortel.id,
+        bron: 'automatisering',
+      });
+      return json({ ok: true, ruimte: r.lade.ruimte, blok: uit.blok });
     }],
   };
 }

@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "versie": "20261213-222000",
+  "aangemaakt": "2026-12-13T22:20:00+01:00",
+  "herkomst": "git: fix/qa-004-20261213-212500 (основа 20261213-172000 @ ae4a5156767f8978ee8218aeda02ef3de924dcf9)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+      "rollen": [
+        "auteur",
+        "controle"
+      ]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Orchestrator (Carbon)",
+        "bron": "omgeving"
+      },
+      "rollen": [
+        "ontwikkeling",
+        "controle",
+        "testen",
+        "verpakken"
+      ]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Claude Opus 5.5 (High)",
+        "bron": "omgeving"
+      },
+      "rollen": [
+        "controle",
+        "testen"
+      ]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Gemini 4 Neon (Medium)",
+        "bron": "omgeving"
+      },
+      "rollen": [
+        "ontwikkeling",
+        "controle"
+      ]
+    }
+  ],
+  "zonderVlag": {
+    "reden": "herstel",
+    "toelichting": "Виправлення функціональних, безпекових, доступнісних і напівекранних дефектів Циклу №7 автономної оцінки якості інтерфейсу (QA-004) поверх живої версії 20261213-172000 без нових міграцій чи нових можливостей."
+  },
+  "beschrijving": {
+    "uk": {
+      "titel": "QA-004 · Усунення дефектів Циклу №7 автономної оцінки якості інтерфейсу та напівекранного режиму ПК",
+      "samenvatting": "Комплексне усунення дефектів якості інтерфейсу, серверної надійності, безпеки, доступності та напівекранного подання на комп’ютері (960×940 пкс), виявлених у Циклі №7 автономної оцінки (QA-004) поверх живої основи 20261213-172000: відновлено правдиві стани у віджеті «Статус служб» та стан завантаження «Системної інформації» (P1-1, P3-13), підвищено поріг семантичної подібності гібридного векторного пошуку до 0,34 з чесним відсотком для суто векторних збігів (P1-2), усунено збій HTTP 500 календаря без під’єднаного маркера Google та подвійний заголовок h1 (P1-22, P3-24), передано контекст служби у клієнті зв’язків екосистеми в особистому просторі (P1-26), переведено читання глобальної політики способів входу під системний контекст RLS (P1-27) і серіалізовано одночасні запити на клієнті транзакції pg у дозволах ШІ (P3-12), класифіковано зачинене сховище ключів як стан «не перевірено» замість хибного збою служби (P2-3), прибрано витік парних слухачів потоку під час отримання архівів випуску (P2-4), зменшено фонове опитування у вкладках простою (P2-5), звужено анонімну відповідь /api/version до <200 байтів без електронної пошти й маніфесту та захищено /api/owner/system/manifest сеансом власника (P2-6, P2-28), уточнено лічильник приватних сховищ GitHub (P2-7), прибрано помилки мережі з живої капсули перебігу біля дзвіночка (P2-30), вимкнено дії створення нотаток при непід’єднаній службі (P2-23), виправлено локалізацію підказок пошуку, імен системного суб’єкта, множини пристроїв, переліку піддоменів для реп’яшків (cookie) та скасованих ключів API (P3-11, P3-14, P3-16..P3-18), додано атрибути id/name і доступні підписи всім полям форм на сторінках адміністрування й налаштувань (P2-29, P3-32) та перебудовано адаптивні розкладки карток сесій, відомих пристроїв, Telegram, діагностики, таблиць API, робочого столу й вікна сховища ключів для напівекранного режиму ПК (P1-33, P2-9, P3-15).",
+      "wijzigingen": [
+        "Сервер і спільна логіка (P1-2, P1-22, P1-27, P2-3, P2-4, P2-6, P2-7, P2-28, P2-30, P3-11, P3-12): читання глобальної політики входу через alsSysteem, послідовна черга запитів у alsGebruiker без паралельних викликів pg client.query(), м’яка обробка відсутнього маркера Google у календарі без HTTP 500, поріг векторної подібності 0,34 і чесний відсоток (≤95 %) для суто семантичних збігів, очищення слухачів drain/error під час завантаження архіву, компактна анонімна відповідь /api/version і обов’язковий сеанс на /api/owner/system/manifest, стан onbekend для SLEUTELKLUIS_GESLOTEN, відсікання мережевих помилок у живій капсулі перебігу та коректне ім’я «Система» у зведеннях адміністрування.",
+        "Клієнтська логіка, локалізація та доступність (P1-1, P1-26, P2-5, P2-23, P2-29, P3-11, P3-13, P3-14, P3-16..P3-18, P3-24, P3-32): мапування всіх значень Conclusie у віджеті «Статус служб», передавання service/tabContext/sourceOrigin у клієнті зв’язків екосистеми, сповільнення фонового опитування до 300 с / 60 с, вимкнення кнопок створення нотаток при закритій службі, українські назви підказок пошуку при латинському запиті, відмінювання «пристрій / пристрої / пристроїв», доповнення переліку піддоменів github та api зі збереженням терміна «реп’яшки (cookie)», повернення фокусу на дзвіночок сповіщень після Escape та стабільні id/name/aria-label на всіх полях форм.",
+        "Напівекранний режим ПК 960×940 пкс, вузькі вікна та цілі дотику ≥24 пкс (P1-33, P2-9, P3-15): гнучке перенесення карток відомих пристроїв і списку розміщення Telegram без стискання тексту, поріг колонки 23,5 rem і гнучкі пари dt/dd на сторінці сесій, безпечний відступ переходу до секцій налаштувань під верхньою групою кнопок, відступ вікна сховища ключів під технічною смугою, контейнерні запити для карток діагностики та розділеного перегляду GitHub, горизонтальне прокручування таблиці прав API від 620 пкс, усунення від’ємного поля робочого столу (+12 пкс) і підрізання нижніх виносних елементів літер у плитках блоків, а також підняття висоти дрібних інтерактивних елементів до ≥24 пкс."
+      ],
+      "fixes": [
+        "Усунено хибне відображення «Не перевірено» для всіх служб на головній сторінці, випадкові збіги пошуку зі значенням «100 %» на беззмістовні рядки, помилку HTTP 500 календаря без гранту Google та помилку 403 при читанні зв’язків екосистеми в особистому просторі.",
+        "Усунено попередження pg DeprecationWarning про паралельні запити в одній транзакції, витік слухачів потоку при завантаженні архівів та зайве розкриття електронної пошти автора й 42 КБ маніфесту анонімним запитам.",
+        "Усунено стискання колонок і розривання слів у напівекранному режимі ПК (960×940 пкс) на сторінках сесій, способів входу, адміністрування SSO, діагностики, GitHub, API, оселі й робочого столу, перекриття вікна сховища ключів технічною смугою та всі виявлені зауваження доступності полів форм і цілей дотику."
+      ],
+      "beperkingen": [
+        "Схема бази даних і чинні міграції не змінювалися; випуск працює безпосередньо поверх живої основи 20261213-172000.",
+        "Агент не схвалює та не встановлює випускний пакунок самостійно; остаточне встановлення на бойовий сервер виконує виключно власник особистим ключем доступу на сторінці «Адміністрування → Оновлення»."
+      ],
+      "instructies": "Відкрийте «Адміністрування → Оновлення» (https://admin.tarasevych.com/updates), перевірте картку випуску 20261213-222000 і за потреби підтвердьте встановлення особистим ключем доступу."
+    },
+    "nl": {
+      "titel": "QA-004 · Herstel van gebreken uit autonome kwaliteitsbeoordeling cyclus #7 en halfschermweergave op pc",
+      "samenvatting": "Volledig herstel van de functionele, beveiligings-, toegankelijkheids- en halfschermgebreken (960×940 px) uit cyclus #7 van de autonome kwaliteitsbeoordeling (QA-004) boven op live versie 20261213-172000: juiste conclusiestatussen in de widget «Status van diensten» en laadstatus bij «Systeeminformatie» (P1-1, P3-13), drempel voor semantische vectorovereenkomst verhoogd naar 0,34 met eerlijk percentage voor puur semantische treffers (P1-2), HTTP 500 bij ontbrekende Google-agendakoppeling en dubbele h1 opgelost (P1-22, P3-24), dienstcontext meegestuurd in ecosysteemkoppelingen in de persoonlijke ruimte (P1-26), lezing van globaal aanmeldbeleid onder systeemcontext geplaatst voor strikte RLS (P1-27) en gelijktijdige pg-queries binnen één transactie geserialiseerd (P3-12), gesloten sleutelkluis als «onbekend» beoordeeld in plaats van storing (P2-3), gekoppelde drain/error-luisteraars opgeruimd bij pakketontvangst (P2-4), achtergrondpeiling vertraagd bij inactieve tabbladen (P2-5), anonieme /api/version beperkt tot <200 bytes zonder e-mail of manifest en /api/owner/system/manifest achter eigenaarssessie geplaatst (P2-6, P2-28), teller voor privérepository’s verfijnd (P2-7), netwerkfouten geweerd uit de live voortgangspil bij de bel (P2-30), aanmaakacties voor notities uitgeschakeld bij gesloten dienst (P2-23), lokalisatie van zoeksuggesties, systeemactor, meervoudsvormen en subdomeinenlijst aangevuld (P3-11, P3-14, P3-16..P3-18), id/name/aria-label toegevoegd aan alle beheer- en instellingenvelden (P2-29, P3-32) en responsieve indelingen hersteld voor halfschermgebruik op pc (P1-33, P2-9, P3-15).",
+      "wijzigingen": [
+        "Server en gedeelde kern (P1-2, P1-22, P1-27, P2-3, P2-4, P2-6, P2-7, P2-28, P2-30, P3-11, P3-12): globaal toegangsbeleid via alsSysteem, sequentiële wachtrij in alsGebruiker tegen overlappende pg-queries, zachte foutafhandeling zonder HTTP 500 in Google Agenda, vectordrempel 0,34 en begrensd percentage (≤95 %) voor puur semantische treffers, opruimen van drain/error-luisteraars, compacte anonieme /api/version en sessieplicht op /api/owner/system/manifest, stand onbekend bij SLEUTELKLUIS_GESLOTEN, filtering van netwerkfouten in de live voortgangspil en correcte weergave «Systeem».",
+        "Clientlogica, taalzuiverheid en toegankelijkheid (P1-1, P1-26, P2-5, P2-23, P2-29, P3-11, P3-13, P3-14, P3-16..P3-18, P3-24, P3-32): volledige Conclusie-vertaling in DienstenWidget, service/tabContext/sourceOrigin in ecosysteemkoppelingen, rustigere achtergrondpeiling (300 s / 60 s), uitgeschakelde aanmaakknoppen bij gesloten notitiedienst, lokalisatie van zoeksuggesties bij Latijnse invoer, aanvulling van github en api bij subdomeinen, focusterugkeer naar de meldingsbel na Escape en stabiele id/name/aria-label op alle formuliervelden.",
+        "Halfschermweergave op pc (960×940 px), smalle vensters en tikdoelen ≥24 px (P1-33, P2-9, P3-15): vloeibare flex-omloop voor bekende apparaten en Telegram-plaatsing zonder samengedrukte tekstkolommen, kolomgrens 23,5 rem en omlopende dt/dd-paren op de sessiepagina, veilige scrollmarge onder de bovenbalk, afstand van het sleutelkluisvenster onder de technische strook, container-queries voor diagnostiekkaarten en GitHub-splitweergave, horizontale scroll vanaf 620 px voor de API-rechtentabel, geen negatieve marge (+12 px) op het werkblad, volledige staartletters in bloktegels en tikhoogte ≥24 px."
+      ],
+      "fixes": [
+        "Onterechte status «Niet gecontroleerd» voor alle diensten op het startscherm, valse 100%-zoektreffers op onzinstrings, HTTP 500 in de agenda zonder Google-koppeling en 403 bij ecosysteemkoppelingen in de persoonlijke ruimte verholpen.",
+        "pg DeprecationWarning door gelijktijdige queries op één transactieclient, lek van streamluisteraars bij pakketdownload en onnodige blootstelling van auteursmail en manifest aan anonieme verzoeken opgelost.",
+        "Samengedrukte tekstkolommen bij halfschermgebruik op pc (960×940 px) op sessies, aanmeldmethoden, SSO-beheer, diagnostiek, GitHub, API, woning en werkblad, overlapping van het sleutelkluisvenster met de technische strook en alle vastgestelde formulier- en tikdoelgebreken verholpen."
+      ],
+      "beperkingen": [
+        "Geen wijzigingen aan het databaseschema of bestaande migraties; deze uitgave bouwt rechtstreeks voort op live basis 20261213-172000.",
+        "De agent keurt niets zelf goed en installeert het uitrolpakket niet zelfstandig; installatie op de productieserver gebeurt uitsluitend door de eigenaar met passkey via «Beheer → Updates»."
+      ],
+      "instructies": "Open «Beheer → Updates» (https://admin.tarasevych.com/updates), controleer uitgavekaart 20261213-222000 en bevestig de installatie desgewenst met uw persoonlijke toegangssleutel (passkey)."
+    }
+  }
+}

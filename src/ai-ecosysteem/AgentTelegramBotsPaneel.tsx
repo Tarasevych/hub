@@ -19,7 +19,9 @@ import {
 import { api } from '../platform/client';
 import { ecosystemTabContext } from '../tab-context';
 import { foutCode } from '../agenten/fouten';
-import { routeLang } from '../canoniek-navigatie';
+import { canonicalNavigationUrl, routeLang } from '../canoniek-navigatie';
+import { useVlag } from '../functievlag-lezen';
+import { TELEGRAM_CENTRUM_VLAG } from '../../shared/telegram-centrum-model';
 import {
   AGENT_PROFIEL_CATALOGUS,
   BERICHT_SOORT_META,
@@ -102,6 +104,7 @@ const kleurKlas = (kleur: string): string => {
 };
 
 export default function AgentTelegramBotsPaneel({ tr, onStroomBijgewerkt }: Props) {
+  const telegramCentrumAan = useVlag(TELEGRAM_CENTRUM_VLAG, false);
   const lang = routeLang();
   const [data, setData] = useState<OverzichtAntwoord | null>(null);
   const [laden, setLaden] = useState(true);
@@ -444,6 +447,16 @@ export default function AgentTelegramBotsPaneel({ tr, onStroomBijgewerkt }: Prop
               'Elke assistent kan een eigen bot en onderwerp in een forumgroep krijgen. Sleutels worden via de sleutelkluis versleuteld, nooit teruggetoond en geven agenten geen extra rechten op de site.',
             )}
           </p>
+          {telegramCentrumAan ? (
+            <p style={{ margin: '8px 0 0', fontSize: '0.84rem' }}>
+              <a
+                href={canonicalNavigationUrl('ai', 'telegram', routeLang())}
+                style={{ fontWeight: 600, color: 'var(--text)', textDecoration: 'underline', textUnderlineOffset: '3px' }}
+              >
+                {tr('Повний 6-вкладковий Телеграм-центр (канали, ідеї, 20-пунктний аудит, радар новин) →', 'Volledig Telegram-centrum met 6 tabbladen (kanalen, ideeën, audit, nieuwsradar) →')}
+              </a>
+            </p>
+          ) : null}
         </div>
       </div>
 

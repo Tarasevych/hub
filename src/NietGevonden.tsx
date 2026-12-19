@@ -20,6 +20,7 @@ const DIENST_NAAM: Record<string, { uk: string; nl: string }> = {
   api: { uk: 'Програмні інтерфейси', nl: 'Koppelingen' },
   admin: { uk: 'Адміністрування', nl: 'Beheer' },
   mcp: { uk: 'Координація агентів', nl: 'Agentcoördinatie' },
+  crm: { uk: 'Клієнтські взаємини', nl: 'Klantrelatiebeheer' },
 };
 
 /**
@@ -46,7 +47,7 @@ export default function NietGevonden({ lang, los = false }: { lang: 'uk' | 'nl';
   }, [uk, dienst]);
   useEffect(() => { if (los) releaseBootShell(); }, [los]);
   const kaart = (
-    <section className='niet-gevonden' role='main' aria-labelledby='niet-gevonden-kop' data-niet-gevonden={pad}>
+    <section className='niet-gevonden' role={los ? 'main' : undefined} aria-labelledby='niet-gevonden-kop' data-niet-gevonden={pad}>
       {isMaquette && (
         <div className='mq-niet-gevonden-sfeer' aria-hidden='true'>
           <span className='mq-niet-gevonden-halo' />

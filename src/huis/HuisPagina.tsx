@@ -506,7 +506,7 @@ export default function HuisPagina({ lang, tab, onNavigateTab }: { lang: Lang; t
         <section className='hv-foutkaart' role='alert' data-hv-fout-kaart='1'>
           <CloudOff aria-hidden='true' />
           <div>
-            <h3>{tr(lang, 'Розумний будинок зараз не відповідає', 'Het slimme huis antwoordt nu niet')}</h3>
+            <h2>{tr(lang, 'Розумний будинок зараз не відповідає', 'Het slimme huis antwoordt nu niet')}</h2>
             <p>{lijstFout} {tr(lang, 'Ваші дані в безпеці — нічого не змінено.', 'Uw gegevens zijn veilig — er is niets gewijzigd.')}</p>
           </div>
           <button type='button' className='hv-knop' onClick={() => { setLijstFout(''); void laadWoningen(); }} data-hv-opnieuw='1'><RefreshCw aria-hidden='true' />{tr(lang, 'Спробувати ще раз', 'Opnieuw proberen')}</button>
@@ -517,14 +517,14 @@ export default function HuisPagina({ lang, tab, onNavigateTab }: { lang: Lang; t
       {!publiek && woningen && !woningen.length ? (
         <section id='hv-start' className='hv-start' data-hv-start='1' aria-labelledby='hv-start-kop'>
           <div className='hv-start-kop'>
-            <h3 id='hv-start-kop'>{tr(lang, 'Ваш розумний будинок — в одному місці', 'Uw slimme huis — op één plek')}</h3>
+            <h2 id='hv-start-kop'>{tr(lang, 'Ваш розумний будинок — в одному місці', 'Uw slimme huis — op één plek')}</h2>
             <p>{tr(lang, 'Кімнати, пристрої, сцени й події. Показуємо лише те, що справді повідомив ваш шлюз, — без вигаданих станів.', 'Kamers, apparaten, scènes en gebeurtenissen. We tonen alleen wat uw gateway echt meldt — geen verzonnen toestanden.')}</p>
           </div>
           <UitnodigingenVoorMij lang={lang} toon={toon} naAanvaarden={async (id) => { kiesWoning(id); setWoningId(id); await laadWoningen(); }} />
           <div className='hv-start-acties'>
             <div className='hv-start-actie is-hoofd' data-hv-actie='woning'>
               <span className='hv-start-icoon' aria-hidden='true'><Home /></span>
-              <h4>{tr(lang, 'Створити оселю', 'Woning aanmaken')}</h4>
+              <h3>{tr(lang, 'Створити оселю', 'Woning aanmaken')}</h3>
               <p>{tr(lang, 'Дайте їй назву — далі додасте кімнати.', 'Geef haar een naam — daarna voegt u kamers toe.')}</p>
               <form onSubmit={(e) => { e.preventDefault(); void maakWoning(); }} className='hv-start-vorm'>
                 <input ref={naamVeld} value={nieuweNaam} maxLength={80} placeholder={tr(lang, 'Напр. «Дім у Генті»', 'Bv. «Huis in Gent»')} aria-label={tr(lang, 'Назва оселі', 'Naam van de woning')} onChange={(e) => setNieuweNaam(e.target.value)} data-hv-woning-naam='1' />
@@ -533,14 +533,14 @@ export default function HuisPagina({ lang, tab, onNavigateTab }: { lang: Lang; t
             </div>
             <div className='hv-start-actie' data-hv-actie='platform'>
               <span className='hv-start-icoon' aria-hidden='true'><Plug /></span>
-              <h4>{tr(lang, 'Підключити платформу', 'Platform koppelen')}</h4>
+              <h3>{tr(lang, 'Підключити платформу', 'Platform koppelen')}</h3>
               <p>{tr(lang, 'Home Assistant: пристрої та їхні справжні стани.', 'Home Assistant: apparaten en hun echte toestanden.')}</p>
               <button type='button' className='hv-knop' onClick={() => { setNaPlatform(true); naamVeld.current?.focus(); }} data-hv-platform='1'>{tr(lang, 'Підключити', 'Koppelen')}</button>
               {naPlatform ? <p className='hv-start-uitleg' role='status' data-hv-platform-uitleg='1'>{tr(lang, 'Спершу назвіть оселю ліворуч — одразу після цього відкриється підключення.', 'Geef eerst de woning een naam — daarna opent het koppelen meteen.')}</p> : null}
             </div>
             <div className='hv-start-actie' data-hv-actie='demo'>
               <span className='hv-start-icoon' aria-hidden='true'><Eye /></span>
-              <h4>{tr(lang, 'Переглянути демонстрацію', 'Demonstratie bekijken')}</h4>
+              <h3>{tr(lang, 'Переглянути демонстрацію', 'Demonstratie bekijken')}</h3>
               <p>{tr(lang, 'Приклад оселі з вигаданими даними, без ваших пристроїв.', 'Een voorbeeldwoning met verzonnen gegevens, zonder uw apparaten.')}</p>
               <button type='button' className='hv-knop' onClick={() => naarTab('showroom')} data-hv-demo='1'>{tr(lang, 'Відкрити демо', 'Demo openen')}</button>
             </div>

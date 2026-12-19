@@ -56,6 +56,20 @@ export async function zetAnalyticsToestemming(userId: string, waarde: boolean): 
   return { analyticsConsent: data.analyticsConsent, updatedAt: nu };
 }
 
+/** Ідемпотентне оновлення згоди: записує новий стан лише коли він ще не заданий або реально змінився. */
+export async function syncAnalyticsToestemming(
+  userId: string,
+  waarde: boolean,
+): Promise<{ analyticsConsent: boolean; updatedAt: number; gewijzigd: boolean }> {
+  const huidige = await privacyVoorkeur(userId);
+  const gewenst = waarde === true;
+  if (Number.isFinite(huidige.updatedAt) && huidige.updatedAt > 0 && huidige.analyticsConsent === gewenst) {
+    return { analyticsConsent: huidige.analyticsConsent, updatedAt: huidige.updatedAt, gewijzigd: false };
+  }
+  const nieuw = await zetAnalyticsToestemming(userId, gewenst);
+  return { ...nieuw, gewijzigd: true };
+}
+
 /** Telt één anonieme gebeurtenis, alleen met toestemming. De teller bevat geen verwijzing naar het account. */
 export async function analyticsTellen(userId: string, naam: unknown): Promise<'geteld' | 'geen-toestemming' | 'ongeldig'> {
   const n = String(naam || '').trim().toLowerCase();

@@ -12,7 +12,7 @@
 // - Fase B: CSRF-controle (Origin-allow-list) en rate limiting voor /api/* (zie SECURITY-NOTES.md).
 import http from 'node:http';
 import { agentPad, agentUitPadNaam, type AgentSlug } from '../shared/connector-v2/agenten';
-import { createReadStream, realpathSync } from 'node:fs';
+import { createReadStream, readFileSync, realpathSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
 import { COMPRIMEERBAAR, MIN_BYTES, gecomprimeerd, kiesCodering } from './platform/statisch-comprimeren';
@@ -25,9 +25,24 @@ import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
 import { AFSPRAAK_BOEKING_VLAG } from '../shared/afspraak-boeking-model';
 import { behandelPubliekAfspraakBoek, behandelPubliekeAfspraakPagina, behandelPubliekeAfspraakSlots } from '../backend/afspraak-boeking';
 import { SITEBOUWER_HULP_VLAG } from '../shared/sitebouwer-hulp-model';
-import { behandelPubliekeFormulierInzending, type CrmLeadPayload } from '../backend/sitebouwer-cms-routes';
+import {
+  behandelPubliekeBlogLike,
+  behandelPubliekeBlogOverzicht,
+  behandelPubliekeBlogReactie,
+  behandelPubliekeBlogRss,
+  behandelPubliekeFormulierInzending,
+  type CrmLeadPayload,
+} from '../backend/sitebouwer-cms-routes';
 import { behandelPubliekeHulpInzending, verwerkSiteBouwerCrmEnMeldingBrug } from '../backend/sitebouwer-hulp-brug';
 import { behandelPubliekeAanbodBestelling, behandelPubliekeAanbodLijst } from '../backend/sitebouwer-aanbod';
+import {
+  behandelPubliekeAutomatiseringWebhook,
+  maakProductieAutomatiseringBruggen,
+  pgSiteBouwerAutomatiseringOpslag,
+  startAutomatiseringWachtrijLoper,
+  voerAutomatiseringUit,
+} from '../backend/sitebouwer-automatiseringen-routes';
+import { behandelVitrineMediaProxyVerzoek } from '../backend/sitebouwer-media';
 import { behandelVitrineVerzoek } from '../backend/sitebouwer-vitrine';
 import { handler } from '../backend/index';
 import { attachAgentGateway, closeAllAgents } from '../backend/connectors-gateway';
@@ -36,6 +51,7 @@ import { purgeExpiredDiagnostics } from '../backend/browser-diag-archief';
 import { neemRootGebeurtenissenOp } from '../backend/server-beheer';
 import { synchroniseer as uitrolSynchroniseer } from '../backend/uitrol-goedkeuring';
 import { statusRonde as telegramStatusRonde } from '../backend/telegram-aanmelden/status';
+import { verwerkGeplandeTelegramCentrumTaken } from '../backend/telegram-centrum';
 import { siemConfig, siemRonde } from '../backend/siem';
 import { TECH_ASSET_KOPPEN, assetToegestaan } from '../backend/tech-bundels';
 import { diepAntwoord } from '../backend/diepe-gezondheid';
@@ -85,6 +101,8 @@ const DASHBOARD_MODE = process.env.DASHBOARD_MODE === 'static' ? 'static' : 'beh
 const DASHBOARD_NAAR = `https://${SERVICE_HOSTS.mcp}/dashboard`;
 
 const APP_HOSTS = new Set<string>(Object.values(SERVICE_HOSTS));
+const mediaProxyCacheDir = () => path.join(path.resolve(process.env.UPLOADS_DIR || '/srv/data/uploads'), 'sitebouwer-media-cache');
+const siteBouwerBruggen = maakProductieAutomatiseringBruggen();
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const LOKAAL_HTTP_RES = new WeakSet<http.ServerResponse>();
 const LOKAAL_ECOSYSTEM_COOKIE_NAAM = 'tsv_ecosystem_migrated-bg2v4h';
@@ -323,6 +341,20 @@ async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, fi
   }
   if (basisNaam === 'speculatie.json') headers['Content-Type'] = 'application/speculationrules+json';
   if (basisNaam === 'service-worker.js') headers['Service-Worker-Allowed'] = '/';
+  if (basisNaam === 'index.html' && PUBLIC_DOMAIN && PUBLIC_DOMAIN !== 'tarasevych.com') {
+    const domTag = `<meta name="mr-public-domain" content="${PUBLIC_DOMAIN}" />`;
+    const htmlBron = readFileSync(file, 'utf8');
+    const htmlMetDomein = htmlBron.includes('name="mr-public-domain"')
+      ? htmlBron
+      : htmlBron.replace('</head>', `${domTag}</head>`);
+    const outBuf = Buffer.from(htmlMetDomein, 'utf8');
+    const domEtag = `W/"${outBuf.byteLength.toString(16)}-${Math.floor(s.mtimeMs).toString(16)}"`;
+    headers.ETag = domEtag;
+    if (status === 200 && req.headers['if-none-match'] === domEtag) { send(res, 304, headers); return true; }
+    headers['Content-Length'] = String(outBuf.byteLength);
+    send(res, status, headers, req.method === 'HEAD' ? '' : outBuf);
+    return true;
+  }
   // PERF-001: tekstbestanden gecomprimeerd (brotli/gzip, één keer per bestand in het geheugen; zie server/platform/statisch-comprimeren.ts).
   if (COMPRIMEERBAAR.has(ext) && s.size >= MIN_BYTES) {
     headers.Vary = headers.Vary ? `${headers.Vary}, Accept-Encoding` : 'Accept-Encoding';
@@ -678,10 +710,42 @@ async function verwerkVitrineInzending(req: http.IncomingMessage, res: http.Serv
   }
   const parsed = parsePubliekFormLichaam(ruw, String(req.headers['content-type'] || ''));
   if (!parsed) return sendJson(res, 400, { error: 'JSON_ONGELDIG', reasonCode: 'JSON_ONGELDIG' });
-  const brugVoor = (payload: CrmLeadPayload) =>
-    verwerkSiteBouwerCrmEnMeldingBrug({
+  const brugVoor = async (payload: CrmLeadPayload) => {
+    const ruimte: 'prive' | 'technisch' = payload.ruimte === 'technisch' ? 'technisch' : 'prive';
+    if (payload.crmSync !== false) {
+      try {
+        const autLijst = await pgSiteBouwerAutomatiseringOpslag.lijstActieveVoorTrigger(
+          { userId: payload.ownerUserId, ruimte },
+          payload.siteId,
+          'formulier_inzending',
+        );
+        for (let i = 0; i < autLijst.length; i += 1) {
+          await voerAutomatiseringUit(
+            {
+              lade: { userId: payload.ownerUserId, ruimte },
+              automatisering: autLijst[i],
+              gebeurtenis: 'formulier_inzending',
+              payload: {
+                siteId: payload.siteId,
+                formulierId: payload.formulierId,
+                formulierTitel: payload.formulierTitel,
+                inzendingId: payload.inzendingId,
+                contact: payload.contact,
+                waarden: payload.waarden,
+                bronPad: payload.bronPad,
+              },
+              testModus: false,
+            },
+            siteBouwerBruggen,
+          ).catch(() => undefined);
+        }
+      } catch {
+        // Фоновий запуск DAG не зупиняє прийом форми
+      }
+    }
+    return verwerkSiteBouwerCrmEnMeldingBrug({
       ownerUserId: payload.ownerUserId,
-      ruimte: payload.ruimte === 'technisch' ? 'technisch' : 'prive',
+      ruimte,
       bronSoort: 'formulier',
       bronId: payload.inzendingId,
       siteId: payload.siteId,
@@ -691,6 +755,7 @@ async function verwerkVitrineInzending(req: http.IncomingMessage, res: http.Serv
       bronPad: payload.bronPad,
       crmSync: payload.crmSync !== false,
     });
+  };
   const response = await behandelPubliekeFormulierInzending(
     { event: buildEvent(req, url, ruw, ip) as never, body: parsed },
     {
@@ -796,6 +861,84 @@ async function verwerkVitrineAanbodBestelling(req: http.IncomingMessage, res: ht
   return writeRouterResponse(res, response);
 }
 
+async function verwerkVitrineMediaProxy(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
+  const method = String(req.method || 'GET').toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') return sendText(res, 405, 'Method not allowed');
+  const wacht = await rateLimitAfwijzing(method, '/api/vitrine/media', clientIp(req));
+  if (wacht > 0) return send(res, 429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': String(wacht) }, 'Too many requests');
+  const vAnt = await behandelVitrineMediaProxyVerzoek(
+    {
+      pad: `${url.pathname}${url.search}`,
+      methode: method as 'GET' | 'HEAD',
+      ifNoneMatch: String(req.headers['if-none-match'] || ''),
+      accept: String(req.headers.accept || ''),
+      lqip: url.searchParams.get('lqip') === '1',
+    },
+    { cacheDir: mediaProxyCacheDir() },
+  );
+  return send(res, vAnt.status, vAnt.headers, method === 'HEAD' ? '' : vAnt.body);
+}
+
+async function verwerkVitrineBlog(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
+  const method = String(req.method || 'GET').toUpperCase();
+  const ip = clientIp(req);
+  const afwijzing = await rateLimitAfwijzingDetail(method, url.pathname, ip);
+  if (afwijzing) {
+    return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }));
+  }
+  let ruw = '';
+  let body: Record<string, unknown> = {};
+  if (method === 'POST') {
+    try { ruw = await readBody(req, url.pathname, ip); } catch (err) { return bodyWeigeren(req, res, err); }
+    body = parsePubliekFormLichaam(ruw, String(req.headers['content-type'] || '')) || {};
+  }
+  const ev = buildEvent(req, url, ruw, ip) as never;
+  const deps = { vlagPubliekAan: () => vlagPubliekActief(SITEBOUWER_VLAG) };
+  if (url.pathname === '/api/vitrine/blog/overzicht') {
+    return writeRouterResponse(res, await behandelPubliekeBlogOverzicht({ event: ev, body }, deps) as RouterResponse);
+  }
+  if (url.pathname === '/api/vitrine/blog/reactie' && method === 'POST') {
+    return writeRouterResponse(res, await behandelPubliekeBlogReactie({ event: ev, body }, deps) as RouterResponse);
+  }
+  if (url.pathname === '/api/vitrine/blog/like' && method === 'POST') {
+    return writeRouterResponse(res, await behandelPubliekeBlogLike({ event: ev, body }, deps) as RouterResponse);
+  }
+  if (url.pathname === '/api/vitrine/blog/rss' && (method === 'GET' || method === 'HEAD')) {
+    return writeRouterResponse(res, await behandelPubliekeBlogRss({ event: ev, body }, deps) as RouterResponse);
+  }
+  return sendText(res, 405, 'Method not allowed');
+}
+
+async function verwerkVitrineWebhook(req: http.IncomingMessage, res: http.ServerResponse, url: URL) {
+  const method = String(req.method || 'GET').toUpperCase();
+  if (method !== 'POST') return sendText(res, 405, 'Method not allowed');
+  const ip = clientIp(req);
+  const afwijzing = await rateLimitAfwijzingDetail(method, '/api/vitrine/webhook', ip);
+  if (afwijzing) {
+    return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }));
+  }
+  let ruw = '';
+  try { ruw = await readBody(req, '/api/vitrine/webhook', ip); } catch (err) { return bodyWeigeren(req, res, err); }
+  let parsed: Record<string, unknown> = {};
+  if (ruw.trim()) {
+    try {
+      const j = JSON.parse(ruw);
+      if (!j || typeof j !== 'object' || Array.isArray(j)) return sendJson(res, 400, { error: 'JSON_ONGELDIG' });
+      parsed = j as Record<string, unknown>;
+    } catch {
+      return sendJson(res, 400, { error: 'JSON_ONGELDIG' });
+    }
+  }
+  const delen = url.pathname.replace(/^\/api\/vitrine\/webhook\/?/, '').split('/').filter(Boolean);
+  const siteId = delen[0] || '';
+  const autId = delen[1] || '';
+  const response = await behandelPubliekeAutomatiseringWebhook(
+    { event: buildEvent(req, url, ruw, ip) as never, body: parsed, params: { siteId, autId } },
+    { vlagPubliekAan: () => vlagPubliekActief(SITEBOUWER_VLAG), ...siteBouwerBruggen },
+  ) as RouterResponse;
+  return writeRouterResponse(res, response);
+}
+
 async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   const host = hostOf(req);
   const url = new URL(req.url || '/', 'http://intern.invalid');
@@ -884,13 +1027,36 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
         if (url.pathname === '/api/vitrine/aanbod/bestellen' && await vlagPubliekActief('sitebouwer-aanbod-v1')) {
           return verwerkVitrineAanbodBestelling(req, res, url);
         }
+        if (url.pathname.startsWith('/api/vitrine/media/')) {
+          return verwerkVitrineMediaProxy(req, res, url);
+        }
+        if (url.pathname.startsWith('/api/vitrine/blog/')) {
+          return verwerkVitrineBlog(req, res, url);
+        }
+        if (url.pathname.startsWith('/api/vitrine/webhook/')) {
+          return verwerkVitrineWebhook(req, res, url);
+        }
+        const vMeth = String(req.method || 'GET').toUpperCase();
+        let vBody: unknown;
+        if (vMeth === 'POST' && url.pathname === '/api/vitrine/statistieken/gebeurtenis') {
+          const ip = clientIp(req);
+          const afwijzing = await rateLimitAfwijzingDetail(vMeth, '/api/vitrine/statistieken/gebeurtenis', ip);
+          if (afwijzing) return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }));
+          let ruw = '';
+          try { ruw = await readBody(req, '/api/vitrine/statistieken/gebeurtenis', ip); } catch (err) { return bodyWeigeren(req, res, err); }
+          try { vBody = ruw ? JSON.parse(ruw) : {}; } catch { vBody = {}; }
+        }
         const vAnt = await behandelVitrineVerzoek({
           host,
           pad: url.pathname,
-          methode: String(req.method || 'GET').toUpperCase(),
+          methode: vMeth,
           hostDoel,
+          queryParams: Object.fromEntries(url.searchParams.entries()),
+          headers: req.headers as Record<string, string | string[] | undefined>,
+          body: vBody,
+          bezoekZaad: clientIp(req),
         });
-        return send(res, vAnt.status, vAnt.headers, vAnt.body);
+        return send(res, vAnt.status, vAnt.headers, vMeth === 'HEAD' ? '' : (vAnt.bodyBuffer ?? vAnt.body));
       }
       if (url.pathname.startsWith('/api/')) {
         if (!isCanoniekPad(url.pathname)) return sendJson(res, 404, { error: 'Not found', reasonCode: 'PATH_NOT_CANONICAL' });
@@ -1006,21 +1172,46 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   if (APP_HOSTS.has(host) && url.pathname === '/api/vitrine/aanbod/bestellen' && await vlagPubliekActief(SITEBOUWER_VLAG) && await vlagPubliekActief('sitebouwer-aanbod-v1')) {
     return verwerkVitrineAanbodBestelling(req, res, url);
   }
+  if (APP_HOSTS.has(host) && url.pathname.startsWith('/api/vitrine/media/') && await vlagPubliekActief(SITEBOUWER_VLAG)) {
+    return verwerkVitrineMediaProxy(req, res, url);
+  }
+  if (APP_HOSTS.has(host) && url.pathname.startsWith('/api/vitrine/blog/') && await vlagPubliekActief(SITEBOUWER_VLAG)) {
+    return verwerkVitrineBlog(req, res, url);
+  }
+  if (APP_HOSTS.has(host) && url.pathname.startsWith('/api/vitrine/webhook/') && await vlagPubliekActief(SITEBOUWER_VLAG)) {
+    return verwerkVitrineWebhook(req, res, url);
+  }
   if (APP_HOSTS.has(host) && (url.pathname === '/s' || url.pathname.startsWith('/s/')) && await vlagPubliekActief(SITEBOUWER_VLAG)) {
     const method = String(req.method || 'GET').toUpperCase();
-    if (method !== 'GET' && method !== 'HEAD') return sendText(res, 405, 'Method not allowed');
-    const wacht = await rateLimitAfwijzing(method, '/s', clientIp(req));
-    if (wacht > 0) return send(res, 429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': String(wacht) }, 'Too many requests');
     const rest = url.pathname.replace(/^\/s\/?/, '');
     const [slug, ...sub] = rest.split('/').filter(Boolean);
+    const subPad = `/${sub.join('/')}`;
+    const isBeacon = method === 'POST' && subPad === '/api/vitrine/statistieken/gebeurtenis';
+    if (method !== 'GET' && method !== 'HEAD' && !isBeacon) return sendText(res, 405, 'Method not allowed');
+    let vBody: unknown;
+    if (isBeacon) {
+      const ip = clientIp(req);
+      const afwijzing = await rateLimitAfwijzingDetail(method, '/api/vitrine/statistieken/gebeurtenis', ip);
+      if (afwijzing) return send(res, 429, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(afwijzing.retryAfter) }, JSON.stringify({ error: 'RATE_LIMITED', reasonCode: 'RATE_LIMITED', retryAfter: afwijzing.retryAfter }));
+      let ruw = '';
+      try { ruw = await readBody(req, '/api/vitrine/statistieken/gebeurtenis', ip); } catch (err) { return bodyWeigeren(req, res, err); }
+      try { vBody = ruw ? JSON.parse(ruw) : {}; } catch { vBody = {}; }
+    } else {
+      const wacht = await rateLimitAfwijzing(method, '/s', clientIp(req));
+      if (wacht > 0) return send(res, 429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': String(wacht) }, 'Too many requests');
+    }
     if (!slug) return sendText(res, 404, 'Niet gevonden');
     const vAnt = await behandelVitrineVerzoek({
       host,
-      pad: `/${sub.join('/')}`,
+      pad: subPad,
       methode: method,
       slugFallback: slug,
+      queryParams: Object.fromEntries(url.searchParams.entries()),
+      headers: req.headers as Record<string, string | string[] | undefined>,
+      body: vBody,
+      bezoekZaad: clientIp(req),
     });
-    return send(res, vAnt.status, vAnt.headers, vAnt.body);
+    return send(res, vAnt.status, vAnt.headers, method === 'HEAD' ? '' : (vAnt.bodyBuffer ?? vAnt.body));
   }
 
   // Publieke juridische pagina's (backend/juridisch.ts): alleen deze exacte paden, zonder aanmelding, met de app-CSP.
@@ -1204,11 +1395,18 @@ if (isMain) {
     uitrolSynchroniseer(),
   ).catch((err) => console.error('[uitrol-sync] synchronisatie mislukt:', (err as Error).message));
   planPeriodiek(20_000 + jitter(5_000), 15_000, uitrolSyncRonde);
+  // SITEBOUWER-008: черга відкладених кроків DAG-автоматизацій (app.sitebouwer_automatisering_wachtrij) із `.unref()`.
+  startAutomatiseringWachtrijLoper({ ...siteBouwerBruggen, intervalMs: 15_000 });
   // TELEGRAM-AANMELDEN v1: statusdienst (getMe elke minuut), verlopen wijzigingen, opruimen. Doet niets zolang de vlag uit staat.
   const telegramRonde = () => achtergrond('telegram-aanmelden', () =>
     cronWerker.voerUit('telegram-status', () => telegramStatusRonde()),
   ).catch((err) => console.error('[telegram-aanmelden] ronde mislukt:', (err as Error).message));
   planPeriodiek(55_000 + jitter(10_000), 60_000, telegramRonde);
+  // TELEGRAM-010: планувальник відкладених публікацій і періодичних звітів у Telegram-каналах (при вимкненому прапорці неактивний).
+  const telegramCentrumRonde = () => achtergrond('telegram-centrum', () =>
+    verwerkGeplandeTelegramCentrumTaken(),
+  ).catch((err) => console.error('[telegram-centrum] ronde mislukt:', (err as Error).message));
+  planPeriodiek(85_000 + jitter(10_000), 60_000, telegramCentrumRonde);
   // APPARAAT-001: verlopen verzoeken «Це ви?» sluiten en oude rijen (30 dagen) opruimen. Niets anders.
   const apparaatRonde = () => achtergrond('apparaat-bevestiging', () =>
     cronWerker.voerUit('apparaat-opruimen', () => apparaatOpruimen()),

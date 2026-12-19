@@ -11,6 +11,7 @@ import { siteToolOorzaak, siteToolStatus, siteToolTitel } from '../shared/mcp-ac
 import { activiteitNaamUitJournaal } from '../shared/meldingen-soorten';
 import { vertaalAanmeldMethode } from '../shared/meldingen-ecosysteem/tolk';
 import { abonneerGelezen, stuurGelezen } from './meldingen/gelezen-sync';
+import { isAnonMeldingScope } from '../shared/meldingen-ruimte';
 export { vertaalAanmeldMethode };
 
 export type ActivityEvent = {
@@ -236,10 +237,10 @@ export function useConnectorActivity(scope: string, lang: Lang, toast: (notice: 
   const ref = useRef({ lang, toast });
   ref.current = { lang, toast };
 
-  useEffect(() => { setRead(loadRead(scope)); known.current = null; baselined.current = false; stopped.current = !scope || scope === 'anon'; setEvents([]); setAvailable(false); }, [scope]);
+  useEffect(() => { setRead(loadRead(scope)); known.current = null; baselined.current = false; stopped.current = isAnonMeldingScope(scope); setEvents([]); setAvailable(false); }, [scope]);
 
   const poll = useCallback(async () => {
-    if (stopped.current) return;
+    if (stopped.current || isAnonMeldingScope(scopeRef.current)) return;
     try {
       const res = await api.post('/api/owner/agents/activity', { service: sessieDienst(), tabContext: ecosystemTabContext(), sourceOrigin: location.origin });
       const list: ActivityEvent[] = res.data?.events ?? [];
@@ -283,8 +284,9 @@ export function useConnectorActivity(scope: string, lang: Lang, toast: (notice: 
   }, []);
 
   useEffect(() => {
+    if (isAnonMeldingScope(scope)) return undefined;
     let alive = true;
-    const tick = () => { if (alive && !document.hidden) void poll(); };
+    const tick = () => { if (alive && !stopped.current && !document.hidden) void poll(); };
     tick();
     // Op de MCP-pagina (waar de gebruiker op beslissingen wacht) elke 10 s (HUB-04: nooit sneller); elders (bijv. de mail op een telefoon) zeldzamer: minder netwerk, batterij en CPU.
     const timer = window.setInterval(tick, serviceFromLocation() === 'mcp' ? 10000 : 30000);
@@ -297,12 +299,12 @@ export function useConnectorActivity(scope: string, lang: Lang, toast: (notice: 
   useEffect(() => {
     const opOpslag = (ev: StorageEvent) => { if (ev.key === READ_KEY(scope)) setRead((current) => mergeRead(current, loadRead(scope))); };
     window.addEventListener('storage', opOpslag);
-    if (!scope || scope === 'anon') return () => { window.removeEventListener('storage', opOpslag); };
+    if (isAnonMeldingScope(scope)) return () => { window.removeEventListener('storage', opOpslag); };
     const stop = abonneerGelezen((ids) => setRead((current) => { const next = mergeRead(current, ids); if (next.size === current.size) return current; saveRead(scope, next); return next; }));
     return () => { window.removeEventListener('storage', opOpslag); stop(); };
   }, [scope]);
-  const markRead = (id: string) => { if (scope && scope !== 'anon') stuurGelezen([id]); setRead((current) => { if (current.has(id)) return current; const next = new Set(current); next.add(id); return saveRead(scope, next); }); };
-  const markAllRead = () => { if (scope && scope !== 'anon') stuurGelezen(events.map((e) => e.id)); setRead((current) => { const next = new Set(current); for (const e of events) next.add(e.id); return saveRead(scope, next); }); };
+  const markRead = (id: string) => { if (!isAnonMeldingScope(scope)) stuurGelezen([id]); setRead((current) => { if (current.has(id)) return current; const next = new Set(current); next.add(id); return saveRead(scope, next); }); };
+  const markAllRead = () => { if (!isAnonMeldingScope(scope)) stuurGelezen(events.map((e) => e.id)); setRead((current) => { const next = new Set(current); for (const e of events) next.add(e.id); return saveRead(scope, next); }); };
   return { events, read, available, markRead, markAllRead, refresh: poll };
 }
 

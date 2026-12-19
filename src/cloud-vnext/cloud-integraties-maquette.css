@@ -75,14 +75,14 @@ html.palet-maquette body :is(.cvi > .cvn-blok, section.cvn-blok.cvi) {
     var(--mq-schaduw-zacht);
 }
 
-html.palet-maquette body .cvi > .cvn-blok > h3 {
+html.palet-maquette body .cvi > .cvn-blok > :is(h2, h3) {
   font-size: 1.08rem;
   font-weight: 640;
   letter-spacing: -0.02em;
   color: var(--mq-tekst);
 }
 
-html.palet-maquette body .cvi > .cvn-blok > h3 svg {
+html.palet-maquette body .cvi > .cvn-blok > :is(h2, h3) svg {
   color: var(--mq-accent);
 }
 

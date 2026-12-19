@@ -49,7 +49,7 @@ import './github/github-overzicht-maquette.css';
 type Tr = (uk: string, nl: string) => string;
 type Repo = { fullName: string; name: string; description: string; language: string; stars: number; forks: number; openIssues: number; private: boolean; archived: boolean; pushedAt: string; url: string; defaultBranch: string; fork: boolean; homepage?: string; topics?: string[] };
 type Item = { number: number; title: string; state: string; isPull: boolean; draft: boolean; author: string; comments: number; labels: { name: string; color: string }[]; updatedAt: string; url: string; body: string };
-type Status = { connected: boolean; login?: string; name?: string; avatar?: string; url?: string; publicRepos?: number; privateRepos?: number; followers?: number; eenklik?: GithubEenklikFeiten };
+type Status = { connected: boolean; login?: string; name?: string; avatar?: string; url?: string; publicRepos?: number; privateRepos?: number | null; followers?: number; eenklik?: GithubEenklikFeiten };
 type Rate = { remaining: number; reset: number } | undefined;
 
 const ctx = () => ({ service: 'github', tabContext: ecosystemTabContext(), sourceOrigin: location.origin });
@@ -154,7 +154,7 @@ function RepoDetail({ repo, tr, onNavigeer }: { repo: string; tr: Tr; onNavigeer
   const [composer, setComposer] = useState(false);
   return <section className="gh-detail" aria-label={repo}>
     <header className="gh-detail-head">
-      <h3>{repo}</h3>
+      <h2>{repo}</h2>
       <div className="gh-actions">
         {onNavigeer ? (
           <>
@@ -417,7 +417,7 @@ function KoppelKaart({ tr, invoer, onHerlaad, ruimte, rate, eigenaar = false, he
       <a href={feiten?.url || `https://github.com/${staat.login}`} target='_blank' rel='noopener noreferrer'>@{staat.login}</a>
       {staat.via ? <span className='gh-chip'>{uk ? VIA_NAAM[staat.via][0] : VIA_NAAM[staat.via][1]}</span> : null}
       {feiten?.name ? <span className='gh-sub'>{feiten.name}</span> : null}
-      <span className='gh-sub'>{feiten?.publicRepos ?? 0} {tr('публічних', 'publiek')} · {feiten?.privateRepos ?? 0} {tr('приватних', 'privé')} · {feiten?.followers ?? 0} {tr('підписників', 'volgers')}</span>
+      <span className='gh-sub'>{feiten?.publicRepos ?? 0} {tr('публічних', 'publiek')} · {feiten?.privateRepos ?? '—'} {tr('приватних', 'privé')} · {feiten?.followers ?? 0} {tr('підписників', 'volgers')}</span>
     </p> : null}
 
     {staat.reden ? <Notice kind='error'>{codeTekst(staat.reden, tr)}</Notice> : null}
@@ -661,7 +661,7 @@ function AccountProfielenEnRechtenKaart({
   return (
     <section className="gh-card gh-rechten-en-profielen" aria-label={tr('Профілі облікових записів та матриця дозволів', 'Accountprofielen en rechtenmatrix')}>
       <header className="gh-detail-head">
-        <h3><ShieldCheck size={17} /> {tr('Облікові записи простору, дозволені сховища та матриця прав', 'Ruimte-accounts, toegestane opslagplaatsen en rechtenmatrix')}</h3>
+        <h2><ShieldCheck size={17} /> {tr('Облікові записи простору, дозволені сховища та матриця прав', 'Ruimte-accounts, toegestane opslagplaatsen en rechtenmatrix')}</h2>
         <button type="button" className="gh-btn" onClick={overzicht.reload}>
           <RefreshCw size={14} /> {tr('Оновити права', 'Rechten vernieuwen')}
         </button>
@@ -672,7 +672,7 @@ function AccountProfielenEnRechtenKaart({
 
       <div className="gh-koppel-blok">
         <div className="gh-detail-head">
-          <h4><Users size={15} /> {tr('Збережені облікові записи в цьому просторі', 'Opgeslagen accounts in deze ruimte')}</h4>
+          <h3><Users size={15} /> {tr('Збережені облікові записи в цьому просторі', 'Opgeslagen accounts in deze ruimte')}</h3>
           {gekoppeld ? (
             <button type="button" className="gh-btn gh-primary" disabled={Boolean(bezig)} onClick={() => void bewaarHuidigProfiel()}>
               {bezig === 'bewaar' ? <Loader2 size={14} className="gh-spin" /> : <Plus size={14} />}
@@ -722,7 +722,7 @@ function AccountProfielenEnRechtenKaart({
 
       {gekoppeld ? (
         <div className="gh-koppel-blok">
-          <h4><FolderGit2 size={15} /> {tr('Вибір дозволених сховищ для цього простору', 'Selectie van toegestane opslagplaatsen voor deze ruimte')}</h4>
+          <h3><FolderGit2 size={15} /> {tr('Вибір дозволених сховищ для цього простору', 'Selectie van toegestane opslagplaatsen voor deze ruimte')}</h3>
           <p className="gh-sub">
             {tr(
               'Якщо жодне сховище не позначено окремо — у просторі доступні всі сховища вашого підключення. Якщо обрати конкретні сховища — і інтерфейс, і ШІ працюватимуть винятково з ними.',
@@ -773,7 +773,7 @@ function AccountProfielenEnRechtenKaart({
 
       {matrix ? (
         <div className="gh-koppel-blok">
-          <h4><ShieldCheck size={15} /> {tr('Єдина 7-рівнева матриця дозволів GitHub у Моєму просторі', 'Uniforme 7-laagse GitHub-rechtenmatrix in Mijn Ruimte')}</h4>
+          <h3><ShieldCheck size={15} /> {tr('Єдина 7-рівнева матриця дозволів GitHub у Моєму просторі', 'Uniforme 7-laagse GitHub-rechtenmatrix in Mijn Ruimte')}</h3>
           <div className="gh-rechten-tabel-wikkel" data-no-edge-swipe>
             <table className="gh-rechten-matrix-tabel">
               <thead>
@@ -1630,6 +1630,18 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
     [alleRepos],
   );
 
+  const geladenPriveAantal = useMemo(
+    () => alleRepos.filter((r) => r.private).length,
+    [alleRepos],
+  );
+  const effectiefPriveRepos = useCallback(
+    (apiWaarde?: number | null): number | string => {
+      if (alleRepos.length > 0) return Math.max(apiWaarde ?? 0, geladenPriveAantal);
+      return apiWaarde === null || apiWaarde === undefined ? '—' : apiWaarde;
+    },
+    [alleRepos.length, geladenPriveAantal],
+  );
+
   const bekendAantalRepos = useMemo(() => {
     if (alleRepos.length > 0) return alleRepos.length;
     const somStatus = (status.data?.publicRepos ?? 0) + (status.data?.privateRepos ?? 0);
@@ -1778,7 +1790,7 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
     if (!d?.connected) return [];
     const lijst: MaquetteHeldStatistiek[] = [
       { waarde: d.publicRepos ?? 0, label: GH_STAT_LABEL.openbaar[taalIdx] },
-      { waarde: d.privateRepos ?? 0, label: GH_STAT_LABEL.besloten[taalIdx] },
+      { waarde: effectiefPriveRepos(d.privateRepos), label: GH_STAT_LABEL.besloten[taalIdx] },
     ];
     if (repos.data) {
       lijst.push({ waarde: totaalOpenZaken, label: GH_STAT_LABEL.openZaken[taalIdx] });
@@ -1791,14 +1803,14 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
       label: GH_STAT_LABEL.verbinding[taalIdx],
     });
     return lijst;
-  }, [status.data, status.rate, repos.data, totaalOpenZaken, taalIdx]);
+  }, [status.data, status.rate, repos.data, totaalOpenZaken, taalIdx, effectiefPriveRepos]);
 
   const accountsStatistieken = useMemo<ReadonlyArray<MaquetteHeldStatistiek>>(() => {
     const kd = koppeling.data;
     if (kd?.connected) {
       const lijst: MaquetteHeldStatistiek[] = [
         { waarde: kd.publicRepos ?? 0, label: GH_STAT_LABEL.openbaar[taalIdx] },
-        { waarde: kd.privateRepos ?? 0, label: GH_STAT_LABEL.besloten[taalIdx] },
+        { waarde: effectiefPriveRepos(kd.privateRepos), label: GH_STAT_LABEL.besloten[taalIdx] },
       ];
       if (koppeling.rate) {
         lijst.push({ waarde: koppeling.rate.remaining, label: GH_STAT_LABEL.aanvragen[taalIdx] });
@@ -1817,7 +1829,7 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
       { waarde: 3, label: GH_STAT_LABEL.koppelwegen[taalIdx] },
       { waarde: GH_STAT_LABEL.geisoleerd[taalIdx], label: GH_STAT_LABEL.sleutelkluis[taalIdx] },
     ];
-  }, [koppeling.data, koppeling.loading, koppeling.rate, taalIdx]);
+  }, [koppeling.data, koppeling.loading, koppeling.rate, taalIdx, effectiefPriveRepos]);
 
   const nietGekoppeldStatistieken = useMemo<ReadonlyArray<MaquetteHeldStatistiek>>(
     () => [
@@ -1977,7 +1989,7 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
   </div></GhMaquetteSchil>;
 
   const s = status.data as Status;
-  const Header = <header className="gh-me">{s.avatar ? <img src={s.avatar} alt="" width={40} height={40} /> : <Github size={40} />}<div><strong>{s.name || s.login}</strong><span className="gh-sub">@{s.login} · {s.publicRepos} {tr('публічних', 'publiek')} · {s.privateRepos} {tr('приватних', 'privé')}</span></div>
+  const Header = <header className="gh-me">{s.avatar ? <img src={s.avatar} alt="" width={40} height={40} /> : <Github size={40} />}<div><strong>{s.name || s.login}</strong><span className="gh-sub">@{s.login} · {s.publicRepos ?? 0} {tr('публічних', 'publiek')} · {effectiefPriveRepos(s.privateRepos)} {tr('приватних', 'privé')}</span></div>
     {status.rate && <span className="gh-sub gh-rate" title={tr('Залишок запитів до GitHub API', 'Resterende GitHub API-aanvragen')}>API: {status.rate.remaining}</span>}</header>;
 
   const repoList = <>
@@ -2062,7 +2074,7 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
         onVraagAi={(v) => setAiVooringevuld(v)}
       />
       <div className="gh-grid">
-        <section id="gh-ov-repos" className="gh-card"><h3>{tr('Останні репозиторії', 'Recente repositories')}</h3>{repos.loading && !repos.data ? <Busy tr={tr} /> : <div className="gh-repos">{alleRepos.slice(0, 6).map((r) => <RepoRow key={r.fullName} r={r} active={selected === r.fullName} onPick={() => pick(r.fullName)} tr={tr} />)}</div>}</section>
+        <section id="gh-ov-repos" className="gh-card"><h2>{tr('Останні репозиторії', 'Recente repositories')}</h2>{repos.loading && !repos.data ? <Busy tr={tr} /> : <div className="gh-repos">{alleRepos.slice(0, 6).map((r) => <RepoRow key={r.fullName} r={r} active={selected === r.fullName} onPick={() => pick(r.fullName)} tr={tr} />)}</div>}</section>
         <ActivityCard id="gh-ov-activity" tr={tr} limit={6} />
         {selected && <section id="gh-ov-detail" className="gh-card gh-wide"><RepoDetail repo={selected} tr={tr} onNavigeer={gaNaarTab} /></section>}
       </div>
@@ -2192,7 +2204,7 @@ function VolledigOverzichtSectie({
       {d.aandacht.length > 0 ? (
         <section className="gh-card gh-aandacht-paneel" aria-label={tr('Події, що потребують уваги', 'Gebeurtenissen die aandacht vragen')}>
           <header className="gh-detail-head">
-            <h3><Bell size={16} /> {tr('Потребує уваги зараз', 'Vraagt nu aandacht')} ({d.aandacht.length})</h3>
+            <h2><Bell size={16} /> {tr('Потребує уваги зараз', 'Vraagt nu aandacht')} ({d.aandacht.length})</h2>
             {cs ? (
               <div className="gh-actions">
                 <span className="gh-chip gh-ok">{tr(`Успішних перевірок: ${cs.geslaagd}`, `Geslaagde controles: ${cs.geslaagd}`)}</span>
@@ -2242,7 +2254,7 @@ function VolledigOverzichtSectie({
       <div className="gh-grid">
         <section className="gh-card">
           <header className="gh-detail-head">
-            <h3><GitPullRequest size={16} /> {tr('Відкриті запити на злиття', 'Open samenvoegingsverzoeken')} ({d.openPulls.length})</h3>
+            <h2><GitPullRequest size={16} /> {tr('Відкриті запити на злиття', 'Open samenvoegingsverzoeken')} ({d.openPulls.length})</h2>
             <button type="button" className="gh-btn" onClick={() => onNavigeer('pulls')}>
               {tr('Усі злиття', 'Alle samenvoegingen')}
             </button>
@@ -2269,7 +2281,7 @@ function VolledigOverzichtSectie({
 
         <section className="gh-card">
           <header className="gh-detail-head">
-            <h3><CircleDot size={16} /> {tr('Відкриті задачі у фокусі', 'Open vraagstukken in focus')} ({d.openIssues.length})</h3>
+            <h2><CircleDot size={16} /> {tr('Відкриті задачі у фокусі', 'Open vraagstukken in focus')} ({d.openIssues.length})</h2>
             <button type="button" className="gh-btn" onClick={() => onNavigeer('issues')}>
               {tr('Усі задачі', 'Alle vraagstukken')}
             </button>
@@ -2296,7 +2308,7 @@ function VolledigOverzichtSectie({
 
         <section className="gh-card">
           <header className="gh-detail-head">
-            <h3><GitCommit size={16} /> {tr('Останні фіксації змін і випуски', 'Recente vastleggingen en uitgaven')}</h3>
+            <h2><GitCommit size={16} /> {tr('Останні фіксації змін і випуски', 'Recente vastleggingen en uitgaven')}</h2>
             <button type="button" className="gh-btn" onClick={() => onNavigeer('releases')}>
               {tr('Випуски', 'Uitgaven')} ({d.recentReleases.length})
             </button>
@@ -2326,7 +2338,7 @@ function VolledigOverzichtSectie({
 
         <section className="gh-card">
           <header className="gh-detail-head">
-            <h3><Bot size={16} /> {tr('Активність ШІ та події Календаря', 'AI-activiteit en Agendagebeurtenissen')}</h3>
+            <h2><Bot size={16} /> {tr('Активність ШІ та події Календаря', 'AI-activiteit en Agendagebeurtenissen')}</h2>
           </header>
           {d.aiActiviteit.length === 0 && d.agendaKoppelingen.length === 0 ? (
             <p className="gh-sub">{tr('Записів спільного контексту ШІ та запланованих строків у Календарі ще немає.', 'Nog geen gedeelde AI-context of geplande termijnen in de Agenda.')}</p>
@@ -2360,7 +2372,7 @@ function VolledigOverzichtSectie({
 
 function ActivityCard({ id, tr, limit }: { id?: string; tr: Tr; limit: number }) {
   const a = useCall<{ events: { id: string; type: string; repo: string; createdAt: string; summary: string }[] }>('activity', {}, tr, []);
-  return <section id={id} className="gh-card"><h3>{tr('Активність', 'Activiteit')} <button className="gh-icon" onClick={a.reload} aria-label={tr('Оновити', 'Vernieuwen')}><RefreshCw size={14} /></button></h3>
+  return <section id={id} className="gh-card"><h2>{tr('Активність', 'Activiteit')} <button className="gh-icon" onClick={a.reload} aria-label={tr('Оновити', 'Vernieuwen')}><RefreshCw size={14} /></button></h2>
     {a.error ? <Notice kind="error">{a.error}</Notice> : a.loading && !a.data ? <Busy tr={tr} /> : (a.data?.events ?? []).length ? <ul className="gh-list">{a.data!.events.slice(0, limit).map((e) => <li key={e.id} className="gh-item"><span className="gh-item-main"><strong>{e.summary}</strong><span className="gh-sub">{e.repo} · {ago(e.createdAt, tr)}</span></span></li>)}</ul> : <Empty>{tr('Подій ще немає.', 'Nog geen gebeurtenissen.')}</Empty>}</section>;
 }
 
@@ -2483,7 +2495,7 @@ function ProjectsCard({ id, selectedRepo, tr }: { id?: string; selectedRepo?: st
   return (
     <section id={id} className="gh-card">
       <header className="gh-detail-head">
-        <h3>{tr('Проєкти GitHub', 'GitHub-projecten')}</h3>
+        <h2>{tr('Проєкти GitHub', 'GitHub-projecten')}</h2>
         <button type="button" className="gh-btn" onClick={() => { p.reload(); if (actiefProjectId) detail.reload(); }}>
           <RefreshCw size={14} /> {tr('Оновити', 'Vernieuwen')}
         </button>
@@ -2691,14 +2703,14 @@ function ProjectsCard({ id, selectedRepo, tr }: { id?: string; selectedRepo?: st
 
 function Readme({ repo, tr }: { repo: string; tr: Tr }) {
   const r = useCall<{ name: string; text: string; truncated: boolean; url: string }>('readme', { repo }, tr, [repo]);
-  return <section><header className="gh-detail-head"><h3>{repo} · README</h3>{r.data && <a href={r.data.url} className="gh-btn" target="_blank" rel="noopener noreferrer"><ExternalLink size={14} />GitHub</a>}</header>{r.error ? <Notice kind="error">{r.error}</Notice> : r.loading ? <Busy tr={tr} /> : <pre className="gh-readme" data-no-edge-swipe>{r.data?.text}{r.data?.truncated ? `\n\n… ${tr('(скорочено)', '(ingekort)')}` : ''}</pre>}</section>;
+  return <section><header className="gh-detail-head"><h2>{repo} · README</h2>{r.data && <a href={r.data.url} className="gh-btn" target="_blank" rel="noopener noreferrer"><ExternalLink size={14} />GitHub</a>}</header>{r.error ? <Notice kind="error">{r.error}</Notice> : r.loading ? <Busy tr={tr} /> : <pre className="gh-readme" data-no-edge-swipe>{r.data?.text}{r.data?.truncated ? `\n\n… ${tr('(скорочено)', '(ingekort)')}` : ''}</pre>}</section>;
 }
 
 function SearchCard({ id, tr, onPick }: { id?: string; tr: Tr; onPick: (full: string) => void }) {
   const [q, setQ] = useState(''); const [type, setType] = useState<'repositories' | 'issues' | 'code'>('repositories');
   const [state, setState] = useState<{ loading: boolean; error: string; data: any | null }>({ loading: false, error: '', data: null });
   const run = async () => { setState({ loading: true, error: '', data: null }); try { setState({ loading: false, error: '', data: await call('search', { q, type }) }); } catch (e) { setState({ loading: false, error: errorText(e, tr), data: null }); } };
-  return <section id={id} className="gh-card"><h3>{tr('Пошук у GitHub', 'Zoeken op GitHub')}</h3>
+  return <section id={id} className="gh-card"><h2>{tr('Пошук у GitHub', 'Zoeken op GitHub')}</h2>
     <form className="gh-searchbar" onSubmit={(e) => { e.preventDefault(); void run(); }}>
       <label className="gh-search"><Search size={14} /><input name='gh_q_21' value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Що шукаємо?', 'Wat zoeken we?')} aria-label={tr('Пошук', 'Zoeken')} /></label>
       <select name='gh_type_22' value={type} onChange={(e) => setType(e.target.value as typeof type)} aria-label={tr('Тип', 'Type')}><option value="repositories">{tr('Репозиторії', 'Repositories')}</option><option value="issues">{tr('Задачі та злиття', 'Vraagstukken en PR')}</option><option value="code">{tr('Код', 'Code')}</option></select>

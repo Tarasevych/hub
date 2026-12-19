@@ -58,6 +58,7 @@ function googleStand(g: GoogleDienstFeit | undefined, prefix: string): { stand: 
   if (g.status === 'configuration_missing') return r('onbekend', 'SERVER_NIET_INGESTELD');
   if (g.status === 'consent_required' || g.status === 'waiting_previous_consent') return r('let-op', `${prefix}_NIET_GEKOPPELD`);
   if (!g.gebonden) return r('fout', `${prefix}_KOPPELING_ZONDER_TOESTEMMING`);
+  if (g.token === 'fout' && g.tokenCode === 'SLEUTELKLUIS_GESLOTEN') return r('onbekend', 'SLEUTELKLUIS_GESLOTEN');
   if (g.token === 'fout') return r('fout', /^[A-Z0-9_]{1,40}$/.test(g.tokenCode || '') ? String(g.tokenCode) : `${prefix}_TOKEN_ONGELDIG`);
   return r('ok');
 }
@@ -109,6 +110,7 @@ export const CODE_ADVIES: Record<string, { wat: Tekst; doe: Tekst }> = {
   APPARAAT_STIL: { wat: ['Деякі пристрої давно не подавали сигнал.', 'Sommige apparaten gaven al lang geen signaal.'], doe: ['Перезапустіть агента на цьому пристрої.', 'Herstart de agent op dat apparaat.'] },
   ACCOUNT_GEBLOKKEERD: { wat: ['Обліковий запис не активний (очікує схвалення або заблокований).', 'Het account is niet actief (wacht op goedkeuring of geblokkeerd).'], doe: ['Зверніться до власника сайту.', 'Neem contact op met de eigenaar van de site.'] },
   INSTELLINGEN_ONLEESBAAR: { wat: ['Ваші налаштування не вдалося прочитати.', 'Uw instellingen konden niet worden gelezen.'], doe: ['Оновіть сторінку; якщо повторюється — повідомте власника.', 'Vernieuw de pagina; blijft het, meld het de eigenaar.'] },
+  SLEUTELKLUIS_GESLOTEN: { wat: ['Сховище ключів зачинене на сервері — перевірити маркер доступу без розблокування неможливо.', 'De sleutelkluis is op de server gesloten — het toegangstoken kan niet zonder ontgrendeling worden getest.'], doe: ['Розблокуйте сховище ключів у браузері та повторіть перевірку.', 'Ontgrendel de sleutelkluis in de browser en herhaal de controle.'] },
 };
 export const adviesVoor = (code: string): { wat: Tekst; doe: Tekst } | null => (code ? CODE_ADVIES[code] ?? { wat: [`Код: ${code}`, `Code: ${code}`], doe: ['Повторіть перевірку; якщо не минає — повідомте власника.', 'Probeer opnieuw; blijft het, meld het de eigenaar.'] } : null);
 

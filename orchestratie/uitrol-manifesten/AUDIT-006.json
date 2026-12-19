@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "versie": "20261214-134800",
+  "aangemaakt": "2026-12-14T13:48:00+01:00",
+  "herkomst": "git: fix/audit-006-20261214-123452 (основа 20261214-095813 @ b3425a885fc8e6543e558980bbe6ce252e674187)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+      "rollen": [
+        "auteur",
+        "controle"
+      ]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Orchestrator (Carbon)",
+        "bron": "omgeving"
+      },
+      "rollen": [
+        "ontwikkeling",
+        "controle",
+        "testen",
+        "verpakken"
+      ]
+    }
+  ],
+  "zonderVlag": {
+    "reden": "herstel",
+    "toelichting": "AUDIT-006: усунення витоку пам'яті та блокування Main Thread на /updates, нескінченного спаму сповіщень (+99), кліпінгу бейджів, а також впровадження компактних карток, кнопки Reply у кожному листі, ізоляції гілок BCC і покрокового читання пошти"
+  },
+  "beschrijving": {
+    "uk": {
+      "titel": "AUDIT-006 · Виправлення /updates, системи сповіщень (+99), компактних карток і BCC-ізоляції та покрокового читання пошти",
+      "samenvatting": "Комплексне усунення дефектів продуктивності, сповіщень і пошти поверх живої версії 20261214-095813 (b3425a885fc8e6543e558980bbe6ce252e674187): на /updates усунено 1000 мс SLA-поллінг, витік objectUrls, дубльовані запити /runs+/pogingen, нестабільний polling у BeheerUitrolWeergave та перевищення розміру прев’ю зображень (із ротацією 90°/270° і RAF-рендером); у системі сповіщень приглушено шумні події owner.github.ai.sync_context та owner.tech.ruimte.weergave, додано ідепотентну згоду аналітики, сталий поріг LevendeAchtergrond, віконний рендер <= 25 карток у MeldingenPortaal, пагінацію і POST /api/owner/uitrol/meldingen/gelezen із синхронізацією дзвіночка без кліпінгу «99+»; у Пошті впроваджено ізоляцію гілок BCC (shared/mail-bcc-isolatie.ts, backend/mail-mime.ts, mail-gmail.ts, google-suite-mail-browser.ts, mail-opstel.ts), компактні згорнуті картки прочитаних листів, кнопку Reply у кожному листі, розділювач «Нові повідомлення» та покрокове відстеження прочитання через IntersectionObserver без авто-позначення всієї гілки при відкритті.",
+      "wijzigingen": [
+        "Модуль /updates: uitrol-recent-v3-runtime.ts вилучає 1000 мс SLA-поллінг, зберігає _lastEscalatedRole у mergeServerComments, пакетує render() через RAF і звільняє objectUrls у destroy(); BeheerUitrolWeergave.tsx стабілізує polling через ref-и; UitrolRecentV3Blok.tsx прибирає дублі /runs+/pogingen і захищає tekenSnelleRijen; uitrol-recent-v3.css додає низькоспецифічні обмеження :where(...) для прев’ю зображень і ротації 90°/270°.",
+        "Система сповіщень (+99) і глобальне меню: SITE_RUIS (backend/site-activiteit.ts) та RUIS_PATROON (shared/beheer-journaal.ts) глушать owner.github.ai.sync_context і owner.tech.ruimte.weergave; backend/privacy.ts і ToestemmingBand.tsx роблять згоду аналітики ідепотентною; LevendeAchtergrond.tsx вимагає >= 5 повільних кадрів + 24 год кеш; MeldingenPortaal.tsx обмежує рендер <= 25 картками; CanoniekMeldingencentrum.tsx, backend/index.ts і backend/uitrol-goedkeuring.ts додають чанкований batch-read <= 500, пагінацію > 200 записів та синхронізацію дзвіночка без кліпінгу «99+».",
+        "Пошта (mail.tarasevych.com): shared/mail-bcc-isolatie.ts, backend/mail-mime.ts, mail-gmail.ts, google-suite-mail-browser.ts та mail-opstel.ts ізолюють гілки BCC за адресатом і References без витоку; MailGesprekInhoud.tsx і gesprek-opmaak.css роблять прочитані картки компактними, додають кнопку Reply у кожній картці та розділювач «Нові повідомлення»; GoogleMailWerkruimte.tsx прибирає авто-позначення гілки при відкритті й вмикає покрокове прочитання через IntersectionObserver."
+      ],
+      "fixes": [
+        "Усунено блокування Main Thread і витік пам’яті на /updates (1000 мс SLA-таймер, objectUrls, подвійні запити) та пошкодження прев’ю зображень.",
+        "Зупинено нескінченний спам сповіщень (+99), гальмування порталу сповіщень на великих списках і обрізання бейджа «99+» на дзвіночку.",
+        "Усунено змішування відповідей різних BCC-отримувачів в одній гілці та передчасне позначення всієї нечитаної гілки прочитаною при її відкритті."
+      ],
+      "beperkingen": [
+        "Файли в deploy/, migrations/, .github/workflows/, package.json і package-lock.json не змінювалися.",
+        "Остаточне встановлення архіву на бойовий сервер виконує виключно власник ключем доступу на сторінці «Адміністрування → Оновлення»."
+      ],
+      "instructies": "Відкрийте «Адміністрування → Оновлення» (https://admin.tarasevych.com/updates), перевірте картку випуску для AUDIT-006 та підтвердьте встановлення особистим ключем доступу."
+    },
+    "nl": {
+      "titel": "AUDIT-006 · Herstel van /updates, meldingensysteem (+99), compacte kaarten, BCC-isolatie en stapsgewijs lezen in Mail",
+      "samenvatting": "Uitgebreid herstel van prestatie-, meldings- en mailgebreken bovenop live versie 20261214-095813 (b3425a885fc8e6543e558980bbe6ce252e674187): op /updates zijn de 1000ms SLA-polling, het objectUrls-lek, dubbele /runs+/pogingen-oproepen, timerherstarts in BeheerUitrolWeergave en afbeeldingsuitrekking (inclusief 90°/270°-rotatie en RAF-render) verholpen; in het meldingensysteem worden luidruchtige gebeurtenissen owner.github.ai.sync_context en owner.tech.ruimte.weergave onderdrukt, zijn analysetoestemming idempotent en LevendeAchtergrond stabiel gemaakt, rendert MeldingenPortaal max. 25 kaarten per venster met batch-gelezen en 99+-badge zonder clipping; in Mail zorgen shared/mail-bcc-isolatie.ts en backend-mailmodules voor strikte BCC-takisolatie, hebben gelezen kaarten een compacte weergave, krijgt elke kaart een Reply-knop plus scheidingsteken «Нові повідомлення» en gebeurt gelezen-markering stapsgewijs via IntersectionObserver zonder de hele thread bij openen als gelezen te markeren.",
+      "wijzigingen": [
+        "Module /updates: uitrol-recent-v3-runtime.ts verwijdert 1000ms SLA-polling, behoudt _lastEscalatedRole in mergeServerComments, bundelt render() via RAF en ruimt objectUrls op in destroy(); BeheerUitrolWeergave.tsx stabiliseert polling met refs; UitrolRecentV3Blok.tsx voorkomt dubbele /runs+/pogingen; uitrol-recent-v3.css begrensd voorvertoningsafbeeldingen met :where(...) en rotatieondersteuning.",
+        "Meldingensysteem (+99) en globaal menu: SITE_RUIS en RUIS_PATROON onderdrukken owner.github.ai.sync_context en owner.tech.ruimte.weergave; /api/owner/privacy/toestemming en ToestemmingBand zijn idempotent; LevendeAchtergrond vereist >= 5 trage frames + 24u-onderdrukking; MeldingenPortaal toont <= 25 kaarten; /api/owner/notifications/read en /api/owner/uitrol/meldingen/gelezen ondersteunen batching/paginering en houden de bel «99+» zonder clipping.",
+        "Mail (mail.tarasevych.com): shared/mail-bcc-isolatie.ts, backend/mail-mime.ts, mail-gmail.ts, google-suite-mail-browser.ts en mail-opstel.ts isoleren BCC-takken per ontvanger en References; MailGesprekInhoud.tsx en gesprek-opmaak.css maken ingeklapte kaarten compact, geven elk bericht een Reply-knop en tonen «Нові повідомлення»; GoogleMailWerkruimte.tsx vervangt auto-read bij openen door stapsgewijze IntersectionObserver-tracking."
+      ],
+      "fixes": [
+        "Main-thread-blokkade en geheugenlekken op /updates (1000ms SLA-interval, objectUrls, dubbele requests) en afbeeldingsvervorming opgelost.",
+        "Eindeloze meldingsruis (+99), traagheid bij grote meldingslijsten en afkapping van de «99+»-badge opgelost.",
+        "Vermenging van antwoorden tussen BCC-ontvangers en voortijdig als gelezen markeren van hele ongelezen mailthreads bij openen verholpen."
+      ],
+      "beperkingen": [
+        "Geen wijzigingen aan deploy/, migrations/, .github/workflows/, package.json of package-lock.json.",
+        "De uiteindelijke installatie op de productieserver wordt uitsluitend door de eigenaar met zijn passkey uitgevoerd via Beheer → Updates."
+      ],
+      "instructies": "Open Beheer → Updates (https://admin.tarasevych.com/updates), controleer het uitgavepakket voor AUDIT-006 en bevestig met uw passkey."
+    }
+  }
+}

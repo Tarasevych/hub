@@ -116,7 +116,7 @@ html.palet-maquette .canonical-content .cvn.mq-schil section.cvn-blok {
   box-shadow: var(--mq-schaduw-zacht), inset 0 1px 0 var(--mq-oppervlak-zacht);
 }
 
-html.palet-maquette .cvn.mq-schil .cvn-blok > h3 {
+html.palet-maquette .cvn.mq-schil .cvn-blok > :is(h2, h3) {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -128,7 +128,7 @@ html.palet-maquette .cvn.mq-schil .cvn-blok > h3 {
   color: var(--mq-tekst);
 }
 
-html.palet-maquette .cvn.mq-schil .cvn-blok > h3 > svg {
+html.palet-maquette .cvn.mq-schil .cvn-blok > :is(h2, h3) > svg {
   width: 18px;
   height: 18px;
   color: var(--mq-accent);
@@ -1461,7 +1461,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] .cvn.mq-schil .cvn-uploads {
   backdrop-filter: none;
 }
 
-html.palet-maquette[data-maquette-stijl="klassiek"] .cvn.mq-schil .cvn-blok > h3 > svg {
+html.palet-maquette[data-maquette-stijl="klassiek"] .cvn.mq-schil .cvn-blok > :is(h2, h3) > svg {
   color: var(--mq-gedempt);
 }
 

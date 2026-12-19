@@ -7,7 +7,7 @@ import { adresVan as adresVanAfzender } from '../shared/mail-afzenders'; // SEC-
 import { meldingRegelsRoutes } from './meldingen-regels'
 import { meldingGelezenRoutes } from './meldingen-gelezen'
 import { meldingStatusRoutes } from './meldingen-status'
-import { meldingEcosysteemRoutes, verwerkAgentMelding } from './meldingen-ecosysteem'
+import { meldingEcosysteemRoutes, magSiteNotificatieAanmaken, verwerkAgentMelding } from './meldingen-ecosysteem'
 import { registreerMeldingHook } from './connectors-gateway'
 registreerMeldingHook(verwerkAgentMelding);
 import { juridischeRoutes } from './juridisch'
@@ -33,10 +33,11 @@ import { meldingenLade, meldingenVanLade, ruimteVoorNieuweMelding, sfeerVoorNieu
 import { meldingenInLade } from '../shared/meldingen-ruimte'
 import { auditControle, auditToevoegen, auditVoorWeergave, auditVerwijderen, ipHash as auditIpHash, zetAuditContextBron } from '../server/platform/audit';
 import { createHash, createHmac, createPublicKey, randomBytes, verify } from 'node:crypto';
+import path from 'node:path';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import {EIGEN_SESSIE_COOKIE,createEigenDomeinAanmeldenRoutes} from './eigen-domein-aanmelden'; /* DOMEIN-001 Віха 3 */
 import {EIGEN_KOPPEN} from './eigen-domein-brug'; /* DOMEIN-001 Віха 3, частина 3.5 */
-import {API_COOKIE_PATH, COOKIE_DOMAIN as OWNER_COOKIE_DOMAIN, COOKIE_SCOPE as OWNER_COOKIE_SCOPE, ECOSYSTEM_COOKIE, REDIRECT_COOKIE} from './deployment-identiteit';
+import {API_COOKIE_PATH, COOKIE_DOMAIN as OWNER_COOKIE_DOMAIN, COOKIE_SCOPE as OWNER_COOKIE_SCOPE, ECOSYSTEM_COOKIE, REDIRECT_COOKIE, bepaalPubliekDomein, bouwServiceHosts} from './deployment-identiteit';
 import {googleClientSecret,resolveGoogleContour} from './google-contour';
 import {MAIL_JOB_TYPES,MAIL_PROVIDER_SCOPES,decryptMailToken,encryptMailToken,mailGoogleAuthorizationUrl,mailGoogleStateParts,mailGoogleStateValue,mailJobIdempotencyKey,mailPlatformPolicySelfTest,mailProviderReadiness,type MailJobRecord,type MailProviderReadiness,type MailTokenEnvelope} from './mail-platform';
 import {isMailMeldingNiveau,mailMeldingSleutelGeldig} from '../shared/mail-melding-niveau';
@@ -77,13 +78,14 @@ import { ruimteScheidingRoutes } from './ruimte-scheiding-routes';
 import { sleutelkluisRoutes } from './sleutelkluis-routes';
 import { eigenDomeinDnsRoutes } from './eigen-domein-dns'; /* DOMEIN-001 Віха 4, частина 4.3 */
 import { createSiteBouwerRoutes } from './sitebouwer-routes'; /* SITEBOUWER-001..005: візуальний конструктор сайтів і сторінок */
-import { createSiteBouwerCmsRoutes } from './sitebouwer-cms-routes'; /* SITEBOUWER-002: CMS-колекції та форми v4 */
+import { createSiteBouwerCmsRoutes, createSiteBouwerPubliekeBlogRoutes } from './sitebouwer-cms-routes'; /* SITEBOUWER-002 + 008: CMS-колекції, блог і форми v4 */
 import { createSiteBouwerVitrineRoutes } from './sitebouwer-vitrine'; /* SITEBOUWER-003: власні домени, 301/302, SEO */
 import { createSiteBouwerWerkbladRoutes } from './sitebouwer-werkblad-brug'; /* SITEBOUWER-003: міст Werkblad v3 */
-import { createSiteBouwerMediaRoutes } from './sitebouwer-media'; /* SITEBOUWER-004: медіатека */
+import { createSiteBouwerMediaRoutes, createVitrineMediaProxyRoutes } from './sitebouwer-media'; /* SITEBOUWER-004 + 008: медіатека й Image-Proxy */
 import { createSiteBouwerHostRoutes } from './sitebouwer-host-routes'; /* SITEBOUWER-006: живий візуальний редактор нашого сайту */
 import { createSiteBouwerHulpRoutes, verwerkSiteBouwerCrmEnMeldingBrug } from './sitebouwer-hulp-brug'; /* HULPFORM-001: міні-довідка + CRM/сповіщення */
 import { createSiteBouwerAanbodRoutes } from './sitebouwer-aanbod'; /* AANBOD-001: картки товарів та послуг вітрини */
+import { createSiteBouwerAutomatiseringRoutes, maakProductieAutomatiseringBruggen, pgSiteBouwerAutomatiseringOpslag, voerAutomatiseringUit } from './sitebouwer-automatiseringen-routes'; /* SITEBOUWER-008: DAG-автоматизації та вебхуки */
 import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
 import { createAfspraakOwnerRoutes, createAfspraakVitrineRoutes } from './afspraak-boeking'; /* AFSPRAAK-001: запис на зустріч */
 import { AFSPRAAK_BOEKING_VLAG } from '../shared/afspraak-boeking-model';
@@ -158,7 +160,7 @@ import { sshCaRoutes } from './ssh-ca-routes';
 import { beheerJournaalRoutes } from './beheer-journaal-routes'; import { eenKeerPer as journaalEenKeerPer, maskeerDetailsVoorKijker } from './beheer-journaal';
 // 21.10.2026 — «Запити ШІ на підтвердження» (één wachtrij, migratie 0098) en de zes privé-rechten die «у розробці» stonden.
 import { aiBevestigingRoutes } from './ai-bevestiging-routes'; import { devRechtenGebruikerRoutes } from './dev-rechten-gebruiker';
-import { uitrolGoedkeuringRoutes, isEigenaar as uitrolIsEigenaar } from './uitrol-goedkeuring'; import { uitrolStroomRoutes } from './uitrol-stroom'; import { uitrolDiagnoseRunRoutes } from './uitrol-diagnose-run'; import { uitrolBronRoutes } from './uitrol-bron'; import { uitrolGithubRoutes } from './uitrol-github'; import { uitrolTelegramRoutes } from './uitrol-telegram'; import { uitrolGithubOntvangenRoutes } from './uitrol-github-ontvangen';
+import { uitrolGoedkeuringRoutes, isEigenaar as uitrolIsEigenaar } from './uitrol-goedkeuring'; import { uitrolStroomRoutes } from './uitrol-stroom'; import { uitrolWachtrijRoutes } from './uitrol-wachtrij-beheer'; import { uitrolDiagnoseRunRoutes } from './uitrol-diagnose-run'; import { uitrolBronRoutes } from './uitrol-bron'; import { uitrolGithubRoutes } from './uitrol-github'; import { uitrolTelegramRoutes } from './uitrol-telegram'; import { uitrolGithubOntvangenRoutes } from './uitrol-github-ontvangen';
 import { aiBeleidRoutes } from './ai-beleid';
 import { eigenaarBesluitRoutes } from './eigenaar-besluit'; // besluiten van de eigenaar met passkey (zone B 22.10.2026, §15)
 import { orchRoutes } from './orch-routes'; // ORCH-001 етап 3 (31.10.2026): координація агентів через сайт — /api/owner/orch/*
@@ -190,6 +192,11 @@ import { geheugenStroomRoutes } from './geheugen-stroom';
 import { geheugenAgentBotsRoutes } from './geheugen-agent-bots';
 import { geheugenTakenRoutes } from './geheugen-taken';
 import { agentenSysteemRoutes } from './agenten-systeem';
+import {
+  zetTelegramCentrumVlagResolver,
+  telegramCentrumRoutes,
+} from './telegram-centrum';
+import { TELEGRAM_CENTRUM_VLAG } from '../shared/telegram-centrum-model';
 import { ecosysteemWerkstromenRoutes } from './ecosysteem-werkstromen';
 import { AGENTEN_SYSTEEM_VLAG } from '../shared/agenten-systeem-model';
 import { passkeyRoutes } from './toegangssleutels';
@@ -241,7 +248,7 @@ import {sluitStromenVan as sluitApparaatStromenVan} from './apparaat-bevestiging
 import {blokkenNaarEigenaar,magBlokSchrijven} from './blok-toegang';
 import {isEmailAdres,veiligeWebUrl} from '../shared/adres-controle'; /* SEC-002 aanv-gat-c-02 (g11) */
 import {alleenVerzoekSluiten,toegangsBesluitFout,toegangsVerzoekClaimen,TOEGANGSBESLUIT_HTTP} from './toegangsverzoek-besluit'; /* SEC-002 aanv-gat-a-01 (g11) */
-import {createMailHandwritingRoutes} from './mail-handschrift';import {metMailRuimte,postRecordsVanLade,postRecordVanLade,postRecordVelden} from './mail-ruimte';import {mailRuimteRoutes} from './mail-ruimte-routes';import {apiPlatformOwnerContract} from './api-platform-tokens';import {createApiPlatformRoutes} from './api-platform-tokens';import {createApiPlatformVaultRoutes,vaultTermijnMeldingen} from './api-platform-kluis';import {createApiPlatformConnectionRoutes} from './api-platform-verbindingen';import {kluisSleutelStatusRoutes} from './kluis-sleutel-status';import {kluisConflictenRoutes} from './kluis-conflicten';import {kluisNotitiesRoutes} from './kluis-notities';import {rateLimit} from '../server/platform';import {privacyVoorkeur,zetAnalyticsToestemming,analyticsTellen,analyseOverzicht,persoonsgegevensExport,persoonsgegevensZip,ZIP_FORMAAT} from './privacy';import {codewoordEis,codewoordHeeft,codewoordLoginVastleggen,codewoordPoortOpen,codewoordRoutes,codewoordRouteVrij,codewoordSessieId} from './codewoord';import {accountMeteenWissen} from './account-wissen';import {kritiekeActie} from '../shared/kritieke-acties';import {werkruimteRol,magDelen,magRolBeheren,scopeBlokkenControleren,ledenVoorWeergave,uitnodigingVerlopen,hoogsteRol,UITNODIGING_GELDIG_MS,rollenUitLidmaatschappen,deelMeldingTekst,deelWie,type DeelMeldingSoort} from './werkruimte-delen';import {can,canManageRole,canonicalWorkspaceRole,denyMutation,grantFromDecision,metSchrijfwacht,permissionsFor,rbacLab,rejectForeignOwnerUserId,shareRoleFromInput,wrapFactoryMutations} from './rbac';import {KijkerWeigering,kijkerAlleenEigen,kijkerControle,kijkerWacht} from './kijker-alleen-lezen';
+import {createMailHandwritingRoutes} from './mail-handschrift';import {metMailRuimte,postRecordsVanLade,postRecordVanLade,postRecordVelden} from './mail-ruimte';import {mailRuimteRoutes} from './mail-ruimte-routes';import {apiPlatformOwnerContract} from './api-platform-tokens';import {createApiPlatformRoutes} from './api-platform-tokens';import {createApiPlatformVaultRoutes,vaultTermijnMeldingen} from './api-platform-kluis';import {createApiPlatformConnectionRoutes} from './api-platform-verbindingen';import {kluisSleutelStatusRoutes} from './kluis-sleutel-status';import {kluisConflictenRoutes} from './kluis-conflicten';import {kluisNotitiesRoutes} from './kluis-notities';import {rateLimit} from '../server/platform';import {privacyVoorkeur,syncAnalyticsToestemming,analyticsTellen,analyseOverzicht,persoonsgegevensExport,persoonsgegevensZip,ZIP_FORMAAT} from './privacy';import {codewoordEis,codewoordHeeft,codewoordLoginVastleggen,codewoordPoortOpen,codewoordRoutes,codewoordRouteVrij,codewoordSessieId} from './codewoord';import {accountMeteenWissen} from './account-wissen';import {kritiekeActie} from '../shared/kritieke-acties';import {werkruimteRol,magDelen,magRolBeheren,scopeBlokkenControleren,ledenVoorWeergave,uitnodigingVerlopen,hoogsteRol,UITNODIGING_GELDIG_MS,rollenUitLidmaatschappen,deelMeldingTekst,deelWie,type DeelMeldingSoort} from './werkruimte-delen';import {can,canManageRole,canonicalWorkspaceRole,denyMutation,grantFromDecision,metSchrijfwacht,permissionsFor,rbacLab,rejectForeignOwnerUserId,shareRoleFromInput,wrapFactoryMutations} from './rbac';import {KijkerWeigering,kijkerAlleenEigen,kijkerControle,kijkerWacht} from './kijker-alleen-lezen';
 import {fotoVanLink} from './profielfoto-link';import {normaliseerMeldingen} from '../shared/menu-meldingen-voorkeuren'; // IDENTITEIT-015 (herstel): перемикач «Нагадувати про резервний доступ»
 import {overdrachtHerstelNodig,overdrachtKandidaten,overdrachtMeldingTekst,werkruimteLezen,werkruimteOverdragen} from './werkruimte-overdracht'; // IDENTITEIT-015 (profiel-blokken)
 
@@ -500,7 +507,7 @@ async function workspaceAccess(user: User, workspaceId: string, ruimte: AiRuimte
   const member = await activeMembership(user.id, workspaceId);
   return member ? { workspace, permission: member.permission, workspaceRole: member.workspaceRole, scopeBlockIds: member.scopeBlockIds || [] } : null;
 }
-async function notify(recipientUserId: string, recipientEmail: string, kind: string, title: string, message: string, link?: string) { /* melding voor (mogelijk) een ander account: bewuste systeemstap (RLS); link alleen na meldLink() */ await alsSysteem(() => db.add('site_notifications', [{ recipientUserId, recipientEmail, kind, title, message, ...(meldingLink(link, kind) ? { link: meldingLink(link, kind) } : {}), read: false, createdAt: Date.now(), ruimte: ruimteVoorNieuweMelding(recipientUserId, kind), sfeer: sfeerVoorNieuweMelding(recipientUserId, kind) }])); }/* Technische meldingen (shared/melding-soorten.ts) alleen voor wie een technisch profiel met de vereiste mogelijkheid heeft; de eigenaar alles. Fout bij het lezen van het profiel → geen technische meldingen (veilige richting). */export async function meldingOntvanger(user:User):Promise<MeldingOntvanger>{const eigenaar=techIsEigenaar(user);try{const p=await techProfielVan(user),actief=!!p&&!p.ingetrokkenOp;return{eigenaar,techProfiel:actief||eigenaar,mogelijkheden:actief&&p?techMogelijkhedenVan(p.rollen):[]}}catch{return{eigenaar,techProfiel:eigenaar,mogelijkheden:[]}}}export async function siteNotificationOverview(user:User,herkomst:{tabContext?:unknown}={}){/* sleutels in de kluis die bijna aflopen of verlopen zijn: één melding per sleutel en staat */try{await vaultTermijnMeldingen(user,(kind,title,message,link)=>notify(user.id,user.email,kind,title,message,link))}catch{/* meldingen mogen het overzicht niet breken */}const byId=await db.list<Record<string,unknown>>('site_notifications',{filter:{recipientUserId:user.id},limit:100,nieuwsteEerst:true})/* UI-014: vroeger de OUDSTE 100 (invoegvolgorde) — na 100 meldingen kwam niets nieuws meer in het paneel */,byEmail=await emailMeldingen(user,{},100),unique=new Map([...byId.items,...byEmail.items].map(item=>[item.id,item])),lade=await meldingenLade(user.id,{tabContext:herkomst.tabContext,rol:user.role}),values=meldingenVanLade(filterVoorOntvanger([...unique.values()],await meldingOntvanger(user)),lade.lade),notificationItems=values.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).slice(0,100).map(item=>({id:item.id,kind:String(item.kind||'info').slice(0,80),title:String(item.title||'').slice(0,220),message:String(item.message||'').slice(0,1200),createdAt:Number(item.createdAt||0),read:Boolean(item.read),readAt:Number(item.readAt||0)||undefined,ruimte:item.ruimte,sfeer:item.sfeer,...(meldingLink(item.link,String(item.kind||''))?{link:meldingLink(item.link,String(item.kind||''))}:{})}));/* ELDERS-001: AI-verzoek dat in de ANDERE ruimte van dezelfde mens wacht — alleen aantal + knop, geen inhoud; levend, niet opgeslagen */let elders=null;try{elders=await wachtEldersMelding(user.id,lade.ruimte)}catch{/* mag het overzicht niet breken */}const metElders=elders?[elders,...notificationItems].slice(0,100):notificationItems;return{notifications:values.filter(item=>item.read!==true).length+(elders?1:0),notificationItems:metElders,meldingenRuimte:lade.ruimte}}
+async function notify(recipientUserId: string, recipientEmail: string, kind: string, title: string, message: string, link?: string) { /* melding voor (mogelijk) een ander account: bewuste systeemstap (RLS) + 60s dedup (AUDIT-007 R2); link alleen na meldLink() */ const limiet = await magSiteNotificatieAanmaken({ userId: recipientUserId, kind, title, message, vensterMs: 60_000, maxPerVingerafdruk: 1 }).catch(() => ({ toegestaan: true })); if (!limiet.toegestaan) return; await alsSysteem(() => db.add('site_notifications', [{ recipientUserId, recipientEmail, kind, title, message, ...(meldingLink(link, kind) ? { link: meldingLink(link, kind) } : {}), read: false, createdAt: Date.now(), ruimte: ruimteVoorNieuweMelding(recipientUserId, kind), sfeer: sfeerVoorNieuweMelding(recipientUserId, kind) }])); }/* Technische meldingen (shared/melding-soorten.ts) alleen voor wie een technisch profiel met de vereiste mogelijkheid heeft; de eigenaar alles. Fout bij het lezen van het profiel → geen technische meldingen (veilige richting). */export async function meldingOntvanger(user:User):Promise<MeldingOntvanger>{const eigenaar=techIsEigenaar(user);try{const p=await techProfielVan(user),actief=!!p&&!p.ingetrokkenOp;return{eigenaar,techProfiel:actief||eigenaar,mogelijkheden:actief&&p?techMogelijkhedenVan(p.rollen):[]}}catch{return{eigenaar,techProfiel:eigenaar,mogelijkheden:[]}}}export async function siteNotificationOverview(user:User,herkomst:{tabContext?:unknown}={}){/* sleutels in de kluis die bijna aflopen of verlopen zijn: één melding per sleutel en staat */try{await vaultTermijnMeldingen(user,(kind,title,message,link)=>notify(user.id,user.email,kind,title,message,link))}catch{/* meldingen mogen het overzicht niet breken */}const byId=await db.list<Record<string,unknown>>('site_notifications',{filter:{recipientUserId:user.id},limit:100,nieuwsteEerst:true})/* UI-014: vroeger de OUDSTE 100 (invoegvolgorde) — na 100 meldingen kwam niets nieuws meer in het paneel */,byEmail=await emailMeldingen(user,{},100),unique=new Map([...byId.items,...byEmail.items].map(item=>[item.id,item])),lade=await meldingenLade(user.id,{tabContext:herkomst.tabContext,rol:user.role}),values=meldingenVanLade(filterVoorOntvanger([...unique.values()],await meldingOntvanger(user)),lade.lade),notificationItems=values.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).slice(0,100).map(item=>({id:item.id,kind:String(item.kind||'info').slice(0,80),title:String(item.title||'').slice(0,220),message:String(item.message||'').slice(0,1200),createdAt:Number(item.createdAt||0),read:Boolean(item.read),readAt:Number(item.readAt||0)||undefined,ruimte:item.ruimte,sfeer:item.sfeer,...(meldingLink(item.link,String(item.kind||''))?{link:meldingLink(item.link,String(item.kind||''))}:{})}));/* ELDERS-001: AI-verzoek dat in de ANDERE ruimte van dezelfde mens wacht — alleen aantal + knop, geen inhoud; levend, niet opgeslagen */let elders=null;try{elders=await wachtEldersMelding(user.id,lade.ruimte)}catch{/* mag het overzicht niet breken */}const metElders=elders?[elders,...notificationItems].slice(0,100):notificationItems;return{notifications:values.filter(item=>item.read!==true).length+(elders?1:0),notificationItems:metElders,meldingenRuimte:lade.ruimte}}
 /**
  * E-mailgeadresseerde uitnodigingen en meldingen (recipientEmail / workspace_members.email) zijn alleen
  * zichtbaar voor het OORSPRONKELIJKE account met dat e-mailadres: het eerst aangemaakte users-record
@@ -873,6 +880,7 @@ zetMailPijplijnVlagResolver((userId) => aanmeldVlagAan(userId, 'crm-ecosysteem-d
 zetTelegramActieKaartVlagResolver((userId) => aanmeldVlagAan(userId, 'crm-ecosysteem-dossier-v1'));
 zetConnectorV2EcoVlagResolver((userId) => aanmeldVlagAan(userId, 'mcp-v2-volledig-ecosysteem-v1'));
 zetMcpKlantOauthVlagResolver((userId) => aanmeldVlagAan(userId, 'mcp-klant-oauth-v1'));
+zetTelegramCentrumVlagResolver((userId) => aanmeldVlagAan(userId, TELEGRAM_CENTRUM_VLAG));
 const hostSiteRoutesAll = createSiteBouwerHostRoutes({
   requireSession: (event, body) => ownerRequireSession(event, body),
   vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
@@ -886,11 +894,68 @@ const hostSiteRoutesAll = createSiteBouwerHostRoutes({
 });
 const { 'POST /api/sitebouwer/host/actief': hostSiteActiefRoute, ...hostSiteOwnerRoutes } = hostSiteRoutesAll;
 
+const siteBouwerBruggen = maakProductieAutomatiseringBruggen();
+const siteBouwerAutoRoutesAll = createSiteBouwerAutomatiseringRoutes({
+  requireSession: (event, body) => ownerRequireSession(event, body),
+  vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
+  vlagPubliekAan: () => vlagPubliekActief(SITEBOUWER_VLAG),
+  ...siteBouwerBruggen,
+});
+const { 'POST /api/vitrine/webhook/:siteId/:autId': vitrineWebhookRoute, ...siteBouwerAutoOwnerRoutes } = siteBouwerAutoRoutesAll;
+
+const vuurFormulierAutomatiseringen = async (payload: {
+  ownerUserId: string;
+  ruimte: 'prive' | 'technisch';
+  siteId: string;
+  formulierId: string;
+  formulierTitel: string;
+  inzendingId: string;
+  contact: Record<string, unknown>;
+  waarden: Record<string, unknown>;
+  bronPad: string;
+}) => {
+  try {
+    const lade = { userId: payload.ownerUserId, ruimte: payload.ruimte };
+    const actief = await pgSiteBouwerAutomatiseringOpslag.lijstActieveVoorTrigger(lade, payload.siteId, 'formulier_inzending');
+    for (let i = 0; i < actief.length; i += 1) {
+      await voerAutomatiseringUit(
+        {
+          lade,
+          automatisering: actief[i],
+          gebeurtenis: 'formulier_inzending',
+          payload: {
+            siteId: payload.siteId,
+            formulierId: payload.formulierId,
+            formulierTitel: payload.formulierTitel,
+            inzendingId: payload.inzendingId,
+            contact: payload.contact,
+            waarden: payload.waarden,
+            bronPad: payload.bronPad,
+          },
+          testModus: false,
+        },
+        siteBouwerBruggen,
+      ).catch(() => undefined);
+    }
+  } catch {
+    // Помилка фонової автоматизації не зриває прийом форми
+  }
+};
+
 const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte({ /* SEC-002: na een geslaagde aanmelding de eigen apparaatcookie meegeven (backend/apparaat-cookie.ts) */
   ...juridischeRoutes,
   'GET /api/_healthcheck': [async () => json({ message: 'Success' })],
-  // Прозорість випуску: будь-хто (агент чи людина) бачить, яка версія/коміт зараз на живому сайті.
-  'GET /api/version': [async () => json(releaseInfo())],
+  'GET /api/config': [async () => {
+    const domein = bepaalPubliekDomein();
+    return json({ publicDomain: domein, serviceHosts: bouwServiceHosts(domein) });
+  }],
+  // P2-6 (QA-004): zonder sessie alleen versie + commit-herleidbaarheid (<200 B, geen e-mail of manifest); met goedgekeurde sessie de volledige releaseInfo.
+  'GET /api/version': [async (ctx) => {
+    const r = releaseInfo();
+    const auth = await ownerRequireSession(ctx.event, {});
+    if (!('errorCode' in auth) && (auth.user.status === 'approved' || auth.user.role === 'owner')) return json(r);
+    return json({ versie: r.versie, commit: r.commit, commitStatus: r.commitStatus, zonderGitReden: r.zonderGitReden, releaseCommit: r.releaseCommit });
+  }],
   ...mcpConsoleRoutes(ownerRequireSession as never, { stepUp: stapOpVereist as never }),
   ...notitiesRoutes(ownerRequireSession as never),
   ...huisRoutes(ownerRequireSession as never, { stepUp: stapOpVereist as never }),
@@ -999,6 +1064,7 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
     zoekPersonen: async (q) => { const t = q.trim().toLowerCase(); if (t.length < 2) return []; const rows = (await db.list<User>('users', { limit: 500, nieuwsteEerst: true })).items as User[]; return rows.filter((u) => String(u.email || '').toLowerCase().includes(t) || String(u.name || '').toLowerCase().includes(t)).map((u) => u.id).filter(Boolean).slice(0, 50); },
   }),
   ...uitrolGoedkeuringRoutes({ requireSession: ownerRequireSession as never, stepUp: stapOpVereist as never, sterkeStapOp: sterkeStapOpVereist as never }),
+  ...uitrolWachtrijRoutes({ requireSession: ownerRequireSession as never, isEigenaar: uitrolIsEigenaar }),
   ...uitrolStroomRoutes({ requireSession: ownerRequireSession as never, isEigenaar: uitrolIsEigenaar, stepUp: stapOpVereist as never }),
   // Bevestigen of weigeren wat een AI voorstelde (mail verzenden, delen, …): alleen de mens zelf, in de ruimte van het verzoek; hoog risico = verse passkey.
   ...aiBevestigingRoutes({ requireSession: ownerRequireSession as never, sterkeStapOp: sterkeStapOpVereist as never, stapOp: stapOpVereist as never }),
@@ -1034,6 +1100,7 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
   ...geheugenAgentBotsRoutes({ requireSession: ownerRequireSession as never }),
   ...geheugenTakenRoutes({ requireSession: ownerRequireSession as never }),
   ...agentenSysteemRoutes({ requireSession: ownerRequireSession as never, vlagAan: async (u) => (await flagsBerekenen(u as never, [AGENTEN_SYSTEEM_VLAG]))[0]?.value === true }),
+  ...telegramCentrumRoutes({ requireSession: ownerRequireSession as never, vlagAan: async (u) => (await flagsBerekenen(u as never, [TELEGRAM_CENTRUM_VLAG]))[0]?.value === true }),
   ...ecosysteemWerkstromenRoutes(ownerRequireSession as never),
   ...codewoordRoutes({ requireSession: ownerRequireSession as never, fail: error as never, ok: ownerResponse as never, body: ownerBody as never, stepUp: stapOpVereist as never }),
   ...passkeyRoutes({ requireSession: ownerRequireSession as never, stepUp: stapOpVereist as never, sterkeStapOp: sterkeStapOpVereist as never }),
@@ -1118,10 +1185,22 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
       ...createSiteBouwerCmsRoutes({
         requireSession: (event, body) => ownerRequireSession(event, body),
         vlagAan: async (u) => (await flagsBerekenen(u as never, [SITEBOUWER_VLAG]))[0]?.value === true,
-        crmLeadFn: async (payload) =>
-          verwerkSiteBouwerCrmEnMeldingBrug({
+        crmLeadFn: async (payload) => {
+          const ruimte = payload.ruimte === 'technisch' ? 'technisch' : 'prive';
+          void vuurFormulierAutomatiseringen({
             ownerUserId: payload.ownerUserId,
-            ruimte: payload.ruimte === 'technisch' ? 'technisch' : 'prive',
+            ruimte,
+            siteId: payload.siteId,
+            formulierId: payload.formulierId,
+            formulierTitel: payload.formulierTitel,
+            inzendingId: payload.inzendingId,
+            contact: payload.contact as Record<string, unknown>,
+            waarden: payload.waarden || {},
+            bronPad: payload.bronPad ?? '/',
+          });
+          return verwerkSiteBouwerCrmEnMeldingBrug({
+            ownerUserId: payload.ownerUserId,
+            ruimte,
             bronSoort: 'formulier',
             bronId: payload.inzendingId,
             siteId: payload.siteId,
@@ -1132,9 +1211,10 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
               .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : String(v)}`)
               .join('\n')
               .slice(0, 4000) || payload.formulierTitel,
-            bronPad: payload.bronPad,
+            bronPad: payload.bronPad ?? '/',
             crmSync: payload.crmSync !== false,
-          }),
+          });
+        },
       }),
       ...createSiteBouwerHulpRoutes({
         requireSession: (event, body) => ownerRequireSession(event, body),
@@ -1163,6 +1243,7 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
           return res[0]?.value === true && res[1]?.value === true;
         },
       }),
+      ...siteBouwerAutoOwnerRoutes,
       ...hostSiteOwnerRoutes,
     },
     (event: Record<string, unknown>, body: unknown) => ownerRequireSession(event, body),
@@ -1173,14 +1254,22 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
       'POST /api/owner/sitebouwer/cms/collecties/overzicht',
       'POST /api/owner/sitebouwer/cms/items/overzicht',
       'POST /api/owner/sitebouwer/cms/items/exporteren',
+      'POST /api/owner/sitebouwer/cms/blog/overzicht',
+      'POST /api/owner/sitebouwer/cms/blog/reacties/overzicht',
+      'POST /api/owner/sitebouwer/cms/blog/rss-voorbeeld',
       'POST /api/owner/sitebouwer/formulieren/overzicht',
       'POST /api/owner/sitebouwer/formulieren/inzendingen/overzicht',
       'POST /api/owner/sitebouwer/formulieren/inzendingen/exporteren',
+      'POST /api/owner/sitebouwer/formulieren/voorbeeld-inzending',
       'POST /api/owner/sitebouwer/hulp/overzicht',
       'POST /api/owner/sitebouwer/vitrine/overzicht',
+      'POST /api/owner/sitebouwer/vitrine/statistiek/overzicht',
       'POST /api/owner/sitebouwer/media/lijst',
       'POST /api/owner/sitebouwer/media/voorraad',
       'POST /api/owner/sitebouwer/aanbod/lijst',
+      'POST /api/owner/sitebouwer/automatiseringen/overzicht',
+      'POST /api/owner/sitebouwer/automatiseringen/runs',
+      'POST /api/owner/sitebouwer/host/revisies',
     ]),
   ),
   'POST /api/ecosystem/auth/start': VEROUDERDE_ROUTE_WEG,
@@ -1204,6 +1293,11 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
   'POST /api/identity/security/location': VEROUDERDE_ROUTE_WEG,
   'GET /api/auth/methods': [async () => json({ providers: providerCatalog })],
   'POST /api/sitebouwer/host/actief': hostSiteActiefRoute,
+  'POST /api/vitrine/webhook/:siteId/:autId': vitrineWebhookRoute,
+  ...createSiteBouwerPubliekeBlogRoutes({ vlagPubliekAan: () => vlagPubliekActief(SITEBOUWER_VLAG) }),
+  ...(createVitrineMediaProxyRoutes({
+    cacheDir: path.join((process.env.UPLOADS_DIR || '/srv/data/uploads').replace(/\/+$/, ''), 'sitebouwer-media-cache'),
+  }) as unknown as Record<string, any>),
   'POST /api/auth/broker/request/create': VEROUDERDE_ROUTE_WEG,
   'POST /api/auth/broker/request/complete': VEROUDERDE_ROUTE_WEG,
   'POST /api/auth/broker/request/consume': VEROUDERDE_ROUTE_WEG,
@@ -1472,7 +1566,8 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
   'POST /api/service/security/sessions/revoke-all': VEROUDERDE_ROUTE_WEG,
   'POST /api/service/security/location': VEROUDERDE_ROUTE_WEG,
   'POST /api/service/auth/logout': VEROUDERDE_ROUTE_WEG,
-  'GET /api/owner/system/manifest': [async()=>ownerResponse({release:'canonical-v194-identity-first-click-hub-cookie-cutover',accountMenuArchitecture:'canonical_model_v1_identity_mru_visibility_photo_contract',domains:Object.values(SERVICE_ORIGINS),serviceAuthorityCutover:'shared_session_pending_real_browser_acceptance',customDomainOriginBinding:'strict',stableTabBinding:'window_name_plus_session_storage_per_browsing_context',authTransactionLifecycle:'automated_backend_confirmed',ecosystemSession:'api_host_partitioned_shared',hubCanonicalSessionBackend:'confirmed',hubUiCanary:false,hubUiCutover:true,ownerBrowserGoogle:'confirmed_real_chrome_2026_07_31',googleUx:'single_create_same_tab_google_redirect_identity_callback_session_commit_return',googleClientId:CLIENT_ID,googleRedirectUri:OWNER_GOOGLE_CALLBACK,googleCallbackTransport:'identity_root_query_single_server_complete',googleCallbackProcessing:'hashed_state_processing_lease_retry_and_terminal_replay_safe',oauthStateLookup:'direct_transaction_record_id_plus_full_state_hash_with_legacy_fallback',callbackLocale:'state_bound_uk_nl_before_api_response',returnToPolicy:'exact_initiating_service_origin_and_allowlisted_path_only',googleCloudConsole:'root_redirect_uri_confirmed_by_owner_2026_07_31',hubAuthorityCutover:'confirmed_cookie_only_hub_identity_client',productionSecretChanged:false,settingsArchitecture:'identity_domain_settings_center_account_only_boundary_workspace_actions_outside_main_chrome',themePolicy:'explicit_light_dark_plum_light_plum_dark_entitlement_only_no_owner_implicit_grant',iconPolicy:'lucide_menu_glyphs_with_persistent_local_tab_icons_and_fixed_box_css_language_flags',sidebarBehavior:'safe_hover_dwell_transient_overlay_explicit_pinned_reflow_touch_drawer_swipe_manual_submenu_persistence_keyboard_supported',mailArchitecture:'documented_target_v1',mailRuntime:'phase1_plus_provider_foundation',mailTokenVault:'aes_256_gcm_contract_self_tested',mailUnifiedApi:'owner_scoped_foundation_v1',mailProviderOauth:'google_microsoft_live_probe_gated',mailPush:'google_authenticated_ingress_live_probe_gated',mailSync:'gmail_read_pipeline_source_gated_unverified',mailMutations:'provider_labels_and_prepare_confirm_send_source_gated',mailMicrosoft:'oauth_webhook_delta_live_probe_gated',mailLifecycle:'disconnect_health_scheduled_maintenance_migration_inventory_v2',rollbackVersion:'1785990729174',stage1:{ownerRememberedSwitch:'effective_current_account_follows_active_tab_overlay',firstClickAuth:'production_one_click_same_tab_google_redirect'},stage2:{languagePriority:'tab_explicit_account_browser_last_browser_locale',accountSwitch:'preserve_explicit_tab_language',oauthHl:'effective_tab_language',controller:'shared_hub_and_service_shell'},sessionPolicy:{idleDays:7,absoluteDays:30,previousRefreshGraceSeconds:15,raceStrategy:'deterministic idempotent rotation',cookie:'HttpOnly Secure SameSite=Lax Domain=.tarasevych.com',apiPath:OWNER_API_COOKIE_PATH},revocation:'current-tab overlay or explicit all-session revocation',audit:'tamper-evident append-only hash chain v2',i18n:{locales:['uk','nl'],fallback:'visible marker'}})],
+  // P2-28 (QA-004): /api/owner/system/manifest eist voortaan een goedgekeurde sessie (geen publieke lekkage van interne architectuur en Google clientId).
+  'GET /api/owner/system/manifest': [async(ctx)=>{const auth=await ownerRequireSession(ctx.event,{});if('errorCode'in auth)return error('OWNER_SESSION_REQUIRED',401);if(auth.user.status!=='approved'&&auth.user.role!=='owner')return error('OWNER_APPROVED_SESSION_REQUIRED',403);return ownerResponse({release:'canonical-v194-identity-first-click-hub-cookie-cutover',accountMenuArchitecture:'canonical_model_v1_identity_mru_visibility_photo_contract',domains:Object.values(SERVICE_ORIGINS),serviceAuthorityCutover:'shared_session_pending_real_browser_acceptance',customDomainOriginBinding:'strict',stableTabBinding:'window_name_plus_session_storage_per_browsing_context',authTransactionLifecycle:'automated_backend_confirmed',ecosystemSession:'api_host_partitioned_shared',hubCanonicalSessionBackend:'confirmed',hubUiCanary:false,hubUiCutover:true,ownerBrowserGoogle:'confirmed_real_chrome_2026_07_31',googleUx:'single_create_same_tab_google_redirect_identity_callback_session_commit_return',googleClientId:CLIENT_ID,googleRedirectUri:OWNER_GOOGLE_CALLBACK,googleCallbackTransport:'identity_root_query_single_server_complete',googleCallbackProcessing:'hashed_state_processing_lease_retry_and_terminal_replay_safe',oauthStateLookup:'direct_transaction_record_id_plus_full_state_hash_with_legacy_fallback',callbackLocale:'state_bound_uk_nl_before_api_response',returnToPolicy:'exact_initiating_service_origin_and_allowlisted_path_only',googleCloudConsole:'root_redirect_uri_confirmed_by_owner_2026_07_31',hubAuthorityCutover:'confirmed_cookie_only_hub_identity_client',productionSecretChanged:false,settingsArchitecture:'identity_domain_settings_center_account_only_boundary_workspace_actions_outside_main_chrome',themePolicy:'explicit_light_dark_plum_light_plum_dark_entitlement_only_no_owner_implicit_grant',iconPolicy:'lucide_menu_glyphs_with_persistent_local_tab_icons_and_fixed_box_css_language_flags',sidebarBehavior:'safe_hover_dwell_transient_overlay_explicit_pinned_reflow_touch_drawer_swipe_manual_submenu_persistence_keyboard_supported',mailArchitecture:'documented_target_v1',mailRuntime:'phase1_plus_provider_foundation',mailTokenVault:'aes_256_gcm_contract_self_tested',mailUnifiedApi:'owner_scoped_foundation_v1',mailProviderOauth:'google_microsoft_live_probe_gated',mailPush:'google_authenticated_ingress_live_probe_gated',mailSync:'gmail_read_pipeline_source_gated_unverified',mailMutations:'provider_labels_and_prepare_confirm_send_source_gated',mailMicrosoft:'oauth_webhook_delta_live_probe_gated',mailLifecycle:'disconnect_health_scheduled_maintenance_migration_inventory_v2',rollbackVersion:'1785990729174',stage1:{ownerRememberedSwitch:'effective_current_account_follows_active_tab_overlay',firstClickAuth:'production_one_click_same_tab_google_redirect'},stage2:{languagePriority:'tab_explicit_account_browser_last_browser_locale',accountSwitch:'preserve_explicit_tab_language',oauthHl:'effective_tab_language',controller:'shared_hub_and_service_shell'},sessionPolicy:{idleDays:7,absoluteDays:30,previousRefreshGraceSeconds:15,raceStrategy:'deterministic idempotent rotation',cookie:'HttpOnly Secure SameSite=Lax Domain=.tarasevych.com',apiPath:OWNER_API_COOKIE_PATH},revocation:'current-tab overlay or explicit all-session revocation',audit:'tamper-evident append-only hash chain v2',i18n:{locales:['uk','nl'],fallback:'visible marker'}})}],
   'POST /api/owner/access/request': [async(ctx)=>{const auth=await ownerRequireSession(ctx.event,ctx.body);if('errorCode'in auth)return error('OWNER_SESSION_REQUIRED',401);if(auth.user.status==='approved'||auth.user.role==='owner')return ownerResponse(await ownerPayload(auth.session,auth.user,auth.tabSession,auth.tab));if(auth.user.status==='blocked'||auth.user.status==='deleted')return error('OWNER_ACCESS_REQUEST_NOT_ALLOWED',403);/* SEC-002 (autorisatie-06): limiet per account/IP */if(!await toegangAanvraagToegestaan(auth.user.id,ctx.event))return error('RATE_LIMITED',429);const existing=await listOne<Record<string,unknown>>('access_requests',{userId:auth.user.id,status:'pending'});if(!existing)await db.add('access_requests',[{userId:auth.user.id,email:auth.user.email,name:auth.user.name,picture:auth.user.picture,status:'pending',requestedAt:Date.now()}]);const next:User={...auth.user,status:'pending',updatedAt:Date.now()};/* SEC-002 (autorisatie-02/-06): alleen status new→pending (voorwaardelijk, niet het hele record uit de momentopname); alleen die overgang meldt de eigenaar */const{overgang}=await toegangAanvraagStatus(next.id);const owner=overgang?await listOne<User>('users',{email:OWNER}):null;if(owner)await notify(owner.id,owner.email,'access_request','Новий запит на доступ',`${next.name} (${next.email}) просить створити простір.`);/* systeemwachtrij zonder eigenaar: bewuste systeemstap (RLS 0007) */if(overgang)await alsSysteem(()=>db.add('notification_jobs',[{channel:'email',recipient:OWNER,kind:'access_request',status:'waiting_integration',createdAt:Date.now(),payload:{userId:next.id,email:next.email}},{channel:'telegram',recipient:'owner',kind:'access_request',status:'waiting_integration',createdAt:Date.now(),payload:{userId:next.id,email:next.email}}]));await ownerAudit(next.id,'owner.access.requested','success',{service:auth.service});return ownerResponse(await ownerPayload(auth.session,next,auth.tabSession,auth.tab))}],
   'POST /api/owner/api-platform/contract': [async(ctx)=>{const auth=await ownerRequireSession(ctx.event,ctx.body);if('errorCode'in auth||auth.service!=='api'||auth.user.status!=='approved')return error('OWNER_API_SESSION_REQUIRED',403);const vlagwaarden=await flagsBerekenen(auth.user as never,['api-platform-lees-v1','api-v1-schrijf-en-webhooks-v1']);return ownerResponse(await apiPlatformOwnerContract({id:auth.user.id,email:auth.user.email,role:auth.user.role},{leesScopesAan:vlagwaarden[0]?.value===true,schrijfEnWebhooksAan:vlagwaarden[1]?.value===true}))}],
   'POST /api/owner/ui/preferences': [async(ctx)=>{const auth=await ownerRequireSession(ctx.event,ctx.body);if('errorCode'in auth||auth.user.status!=='approved')return error('OWNER_APPROVED_SESSION_REQUIRED',403);return ownerResponse(await ownerUiPreferences(auth.user.id))}],
@@ -1577,7 +1672,7 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
   
   
   
-  'POST /api/owner/notifications/read': [async(ctx)=>{const auth=await ownerRequireSession(ctx.event,ctx.body);if('errorCode'in auth||auth.user.status!=='approved')return error('OWNER_APPROVED_SESSION_REQUIRED',403);const body=ownerBody(ctx.body),notificationId=String(body.notificationId||'');/* ELDERS-001: levende regel, niet opgeslagen — verdwijnt pas als het verzoek is afgehandeld */if(notificationId.startsWith('ai-wacht-elders:'))return json({ok:true,levend:true});const enkel=notificationId?await eigenMeldingOpId(auth.user,notificationId):null,byId=notificationId?{items:enkel||[]}:await db.list<Record<string,unknown>>('site_notifications',{filter:{recipientUserId:auth.user.id,read:false},limit:MELDING_LEES_MAX,nieuwsteEerst:true}),byEmail=notificationId?{items:[]}:await emailMeldingen(auth.user,{read:false}),unique=new Map([...byId.items,...byEmail.items].map(item=>[item.id,item])),wie=await meldingOntvanger(auth.user),lade=await meldingenLade(auth.user.id,{tabContext:auth.tab,rol:auth.user.role}),selected=meldingenInLade((notificationId?(unique.has(notificationId)?[unique.get(notificationId)!]:[]):[...unique.values()]).filter(item=>zichtbaarVoor(item.kind,wie)),lade.ruimte);if(notificationId&&(enkel===null||!selected.length))return error('OWNER_NOTIFICATION_NOT_FOUND',404);/* UI-014: al gelezen = ok (idempotent), niet langer 404; buiten deze lade/ruimte blijft 404 */const teSchrijven=selected.filter(item=>item.read!==true);if(teSchrijven.length)await db.update('site_notifications',teSchrijven.map(item=>{const{id,...record}=item;return{id,record:{...record,read:true,readAt:Date.now()}}}));await ownerAudit(auth.user.id,'owner.notifications.read','success',{count:teSchrijven.length,single:Boolean(notificationId)});return ownerResponse({ok:true,notificationId:notificationId||undefined})}],
+  'POST /api/owner/notifications/read': [async(ctx)=>{const auth=await ownerRequireSession(ctx.event,ctx.body);if('errorCode'in auth||auth.user.status!=='approved')return error('OWNER_APPROVED_SESSION_REQUIRED',403);const body=ownerBody(ctx.body),notificationId=String(body.notificationId||'');/* ELDERS-001: levende regel, niet opgeslagen — verdwijnt pas als het verzoek is afgehandeld */if(notificationId.startsWith('ai-wacht-elders:'))return json({ok:true,levend:true});if(!notificationId&&Array.isArray(body.notificationIds)){const uniqueIds=Array.from(new Set(body.notificationIds.map((x:unknown)=>String(x||'').trim()).filter((x:string)=>/^[\w-]{1,80}$/.test(x)&&!x.startsWith('ai-wacht-elders:')))).slice(0,MELDING_LEES_MAX);if(!uniqueIds.length)return ownerResponse({ok:true,notificationIds:[]});const rijen:Array<Record<string,unknown>|null>=[];for(let i=0;i<uniqueIds.length;i+=500){const deel=await db.get<Record<string,unknown>>('site_notifications',uniqueIds.slice(i,i+500));rijen.push(...deel)}let emailEigenaar:boolean|null=null;const eigenRijen:Array<Record<string,unknown>&{id:string}>=[];for(let i=0;i<uniqueIds.length;i++){const rij=rijen[i];if(!rij)continue;if(rij.recipientUserId===auth.user.id)eigenRijen.push({...rij,id:uniqueIds[i]});else if(auth.user.email&&rij.recipientEmail===auth.user.email){if(emailEigenaar===null)emailEigenaar=await isEmailEigenaar(auth.user);if(emailEigenaar)eigenRijen.push({...rij,id:uniqueIds[i]})}}const wie=await meldingOntvanger(auth.user),lade=await meldingenLade(auth.user.id,{tabContext:auth.tab,rol:auth.user.role}),selected=meldingenInLade(eigenRijen.filter(item=>zichtbaarVoor(item.kind,wie)),lade.ruimte),teSchrijven=selected.filter(item=>item.read!==true);if(teSchrijven.length){const nu=Date.now(),updates=teSchrijven.map(item=>{const{id,...record}=item;return{id,record:{...record,read:true,readAt:nu}}});for(let i=0;i<updates.length;i+=500)await db.update('site_notifications',updates.slice(i,i+500))}await ownerAudit(auth.user.id,'owner.notifications.read','success',{count:teSchrijven.length,single:false,batch:true});return ownerResponse({ok:true,notificationIds:selected.map(item=>item.id)})}const enkel=notificationId?await eigenMeldingOpId(auth.user,notificationId):null,byId=notificationId?{items:enkel||[]}:await db.list<Record<string,unknown>>('site_notifications',{filter:{recipientUserId:auth.user.id,read:false},limit:MELDING_LEES_MAX,nieuwsteEerst:true}),byEmail=notificationId?{items:[]}:await emailMeldingen(auth.user,{read:false}),unique=new Map([...byId.items,...byEmail.items].map(item=>[item.id,item])),wie=await meldingOntvanger(auth.user),lade=await meldingenLade(auth.user.id,{tabContext:auth.tab,rol:auth.user.role}),selected=meldingenInLade((notificationId?(unique.has(notificationId)?[unique.get(notificationId)!]:[]):[...unique.values()]).filter(item=>zichtbaarVoor(item.kind,wie)),lade.ruimte);if(notificationId&&(enkel===null||!selected.length))return error('OWNER_NOTIFICATION_NOT_FOUND',404);/* UI-014: al gelezen = ok (idempotent), niet langer 404; buiten deze lade/ruimte blijft 404 */const teSchrijven=selected.filter(item=>item.read!==true);if(teSchrijven.length){const nu=Date.now(),updates=teSchrijven.map(item=>{const{id,...record}=item;return{id,record:{...record,read:true,readAt:nu}}});for(let i=0;i<updates.length;i+=500)await db.update('site_notifications',updates.slice(i,i+500))}await ownerAudit(auth.user.id,'owner.notifications.read','success',{count:teSchrijven.length,single:Boolean(notificationId)});return ownerResponse({ok:true,notificationId:notificationId||undefined})}],
   // Fase 3: beveiligingslog (app.audit) in het beheeroverzicht. Nieuwste eerst, filters, cursor (paging).
 'POST /api/owner/audit/beheer/lijst': [async(ctx)=>{const auth=await adminContext(ctx.event,ctx.body,'audit.read');if('errorCode'in auth)return error(String(auth.errorCode),403);const b=ownerBody(ctx.body),str=(v:unknown,max=200)=>String(v??'').trim().slice(0,max);let ownerId=str(b.userId);const email=str(b.email).toLowerCase();if(!ownerId&&email){const u=(await db.list<User>('users',{filter:{email},limit:1})).items[0];if(!u)return ownerResponse({items:[],filters:{email}});ownerId=u.id}const filter={ownerId:ownerId||undefined,actorId:str(b.actorId)||undefined,type:str(b.type,40)||undefined,action:str(b.action,120)||undefined,ipHash:str(b.ip)?auditIpHash(str(b.ip,64))||undefined:str(b.ipHash,64)||undefined,device:str(b.device,60)||undefined,service:str(b.service,40)||undefined,van:Number(b.van)||undefined,tot:Number(b.tot)||undefined,voor:str(b.cursor,20)||undefined,limit:Math.min(200,Number(b.limit)||50)};const page=await auditVoorWeergave(filter);const ids=[...new Set(page.items.flatMap((i:any)=>[i.userId,i.actorId]).filter(Boolean))].slice(0,500) as string[];const users=ids.length?await db.get<User>('users',ids):[];const emailVan=new Map(ids.map((id,n)=>[id,String(users[n]?.email||'')]));if(journaalEenKeerPer(`audit.viewed:${auth.user.id}`))await ownerAudit(auth.user.id,'owner.admin.audit.viewed','success',{filters:Object.keys(filter).filter(k=>(filter as any)[k]!==undefined&&k!=='limit')});return ownerResponse({items:page.items.map((i:any)=>({...i,email:emailVan.get(i.userId)||'',actorEmail:emailVan.get(i.actorId)||'',/* SEC-002 (privacy-logboek-05): privéregels van andere accounts gemaskeerd voor wie geen eigenaar is */details:adminSafeDetails(maskeerDetailsVoorKijker(i,{id:auth.user.id,rol:auth.adminRole}))})),nextCursor:page.nextCursor||null,newestFirst:true})}],
 'POST /api/owner/audit/beheer/controle': [async(ctx)=>{const auth=await adminContext(ctx.event,ctx.body,'audit.read');if('errorCode'in auth)return error(String(auth.errorCode),403);const userId=String(ownerBody(ctx.body).userId||'').slice(0,200)||null;return ownerResponse({userId,...await auditControle(userId)})}],
@@ -1600,7 +1695,7 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
   'POST /api/owner/identity/admin/users/:id/recover': [async()=>error('ADMIN_DOMAIN_REQUIRED',403)],
   // Fase 3 — privacy: analytics-toestemming (standaard uit), anonieme tellers, export van eigen gegevens.
   'POST /api/owner/privacy/status': [async(ctx)=>{const auth=await ownerRequireSession(ctx.event,ctx.body);if('errorCode'in auth)return error(String(auth.errorCode),401);const v=await privacyVoorkeur(auth.user.id);return ownerResponse({analyticsConsent:v.analyticsConsent,updatedAt:v.updatedAt,standaard:false,accountRecoveryDays:ACCOUNT_RECOVERY_DAYS})}],
-  'POST /api/owner/privacy/toestemming': [async(ctx)=>{const auth=await ownerRequireSession(ctx.event,ctx.body);if('errorCode'in auth||auth.user.status!=='approved')return error('OWNER_SESSION_REQUIRED',401);const b=ownerBody(ctx.body);if(typeof b.analyticsConsent!=='boolean')return error('PRIVACY_CONSENT_BOOLEAN_REQUIRED',400);const v=await zetAnalyticsToestemming(auth.user.id,b.analyticsConsent);await ownerAudit(auth.user.id,'owner.privacy.analytics_consent','success',{analyticsConsent:v.analyticsConsent});return ownerResponse(v)}],
+  'POST /api/owner/privacy/toestemming': [async(ctx)=>{const auth=await ownerRequireSession(ctx.event,ctx.body);if('errorCode'in auth||auth.user.status!=='approved')return error('OWNER_SESSION_REQUIRED',401);const b=ownerBody(ctx.body);if(typeof b.analyticsConsent!=='boolean')return error('PRIVACY_CONSENT_BOOLEAN_REQUIRED',400);const v=await syncAnalyticsToestemming(auth.user.id,b.analyticsConsent);if(!v.gewijzigd)return ownerResponse(v);await ownerAudit(auth.user.id,'owner.privacy.analytics_consent','success',{analyticsConsent:v.analyticsConsent});return ownerResponse(v)}],
   /* SITE-001 (punt 19): anonieme dagtellers voor de beheerder, alleen lezen (admin.read); geen account-, IP- of apparaatgegevens */
   'POST /api/owner/admin/analyse-overzicht': [async(ctx)=>{const auth=await adminContext(ctx.event,ctx.body,'admin.read');if('errorCode'in auth)return error(auth.errorCode as string,403);return ownerResponse(await analyseOverzicht(ownerBody(ctx.body).dagen))}],
   /* GITHUB-001 (Розділ 15): відокремлений адміністративний контур огляду стану інтеграції GitHub і аварійного відкликання доступу */

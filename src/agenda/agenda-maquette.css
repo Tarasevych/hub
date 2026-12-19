@@ -821,7 +821,7 @@ html.palet-maquette .agv-kop {
   box-shadow: var(--mq-schaduw-zacht);
 }
 
-html.palet-maquette .agv-kop-titel h1 {
+html.palet-maquette .agv-kop-titel :is(h1, h2) {
   font-size: 25px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -1232,7 +1232,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] .agv-kop {
 }
 
 html.palet-maquette[data-maquette-stijl="klassiek"] .agenda-kop h2,
-html.palet-maquette[data-maquette-stijl="klassiek"] .agv-kop-titel h1 {
+html.palet-maquette[data-maquette-stijl="klassiek"] .agv-kop-titel :is(h1, h2) {
   font-size: 1.08rem;
   font-weight: 650;
   letter-spacing: -0.015em;

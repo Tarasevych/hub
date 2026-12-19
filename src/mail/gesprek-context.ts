@@ -9,7 +9,7 @@ import { splitsAfzender } from '../mail-afzender-weergave';
 export type CtxBijlage = { providerAttachmentId: string; filename: string; contentType: string; sizeBytes: number };
 export type CtxDetails = { authentication?: { spf?: string; dkim?: string; dmarc?: string }; transport?: { status?: string } };
 export type CtxBericht = {
-  id: string; threadId: string; from: string; to?: string; cc?: string; subject: string; snippet?: string; receivedAt: number;
+  id: string; threadId: string; from: string; to?: string; cc?: string; bcc?: string; subject: string; snippet?: string; receivedAt: number;
   attachments: CtxBijlage[]; details?: CtxDetails;
 };
 
@@ -53,10 +53,10 @@ export function adressenUit(veld?: string): Array<{ naam: string; adres: string 
 }
 
 /** «кому: мені · копія: Bart Peeters»: wie de brief kreeg, met «ik» apart (mijn adressen = de gekoppelde accounts). */
-export function ontvangers(b: Pick<CtxBericht, 'to' | 'cc'>, mijnAdressen: string[]): { aan: Array<{ naam: string; adres: string; ik: boolean }>; cc: Array<{ naam: string; adres: string; ik: boolean }> } {
+export function ontvangers(b: Pick<CtxBericht, 'to' | 'cc' | 'bcc'>, mijnAdressen: string[]): { aan: Array<{ naam: string; adres: string; ik: boolean }>; cc: Array<{ naam: string; adres: string; ik: boolean }>; bcc: Array<{ naam: string; adres: string; ik: boolean }> } {
   const ik = new Set(mijnAdressen.map((a) => normalizeMailAddress(a)).filter(Boolean));
   const merk = (l: Array<{ naam: string; adres: string }>) => l.map((x) => ({ ...x, ik: ik.has(x.adres) }));
-  return { aan: merk(adressenUit(b.to)), cc: merk(adressenUit(b.cc)) };
+  return { aan: merk(adressenUit(b.to)), cc: merk(adressenUit(b.cc)), bcc: merk(adressenUit(b.bcc)) };
 }
 
 // ------------------------------------------------------------------ versies van bijlagen

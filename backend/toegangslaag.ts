@@ -176,7 +176,8 @@ async function verifyPassword(record:PasswordRecord,password:string){
 }
 
 async function policyOf(){
-  const rows=await db.list<Omit<PolicyRecord,'id'>>(POLICY,{filter:{tenantKey:'global'},limit:5});
+  // P1-27 (QA-004): globale aanmeldbeleidsrij (tenantKey='global') hoort niet bij één userId; lees via alsSysteem zodat strikte RLS niet weigert.
+  const rows=await alsSysteem(()=>db.list<Omit<PolicyRecord,'id'>>(POLICY,{filter:{tenantKey:'global'},limit:5}));
   const row=(rows.items as PolicyRecord[])[0];
   return{enabled:{...DEFAULT_ENABLED,...(row?.enabled||{}),webauthn:false},mfa:row?.mfa||'optional' as const,updatedAt:row?.updatedAt||0,id:row?.id||''};
 }

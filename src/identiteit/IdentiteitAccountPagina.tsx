@@ -249,6 +249,8 @@ export function IdentiteitAccountPagina({ lang, actief, secties, onKies, gebruik
           <div className='ia-zoek-veld'>
             <Search className='ia-zoek-icoon' aria-hidden='true' />
             <input
+              id='ia-zoek-veld'
+              name='identiteitZoek'
               ref={zoekRef}
               type='search'
               value={zoekvraag}

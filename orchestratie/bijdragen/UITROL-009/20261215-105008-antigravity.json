@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "UITROL-009/20261215-105008-antigravity",
+  "taakId": "UITROL-009",
+  "tijd": "2026-12-15T10:50:08.353Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Orchestrator (Carbon)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "begin",
+  "wat": {
+    "uk": "Початок UITROL-009 поверх живої версії 20261214-213650: тактильний рушій Вороного, розумна мобільна шапка (Δ=0px), 4 джерела запуску, БД-черга й напрацювання, інтеграція з дзвіночком і 60fps віртуальний термінал",
+    "nl": "Start UITROL-009 bovenop live versie 20261214-213650: Voronoi-aanraakmotor, slimme mobiele kopbalk (Δ=0px), 4-bronnenstarter, DB-wachtrij en artefacten, belkoppeling en 60fps virtuele terminal"
+  },
+  "tak": "feature/uitrol-009-20261215-104600",
+  "pr": null,
+  "commits": [
+    "263d8ea3afc99910569550af6984d932685b211f",
+    "21beb101191085d794beafc5af99a47d87029172",
+    "30d955929ecab508d3f2d926072e45af02d29b9a"
+  ]
+}

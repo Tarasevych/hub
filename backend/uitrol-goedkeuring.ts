@@ -22,11 +22,14 @@ import * as kern from '../deploy/goedkeuring/webauthn-kern.mjs';
 import { error, isOwnerEmail, json } from '../server/platform';
 import { auditToevoegen } from '../server/platform/audit';
 import { rateLimit } from '../server/platform/beveiliging';
-import { getPool } from '../server/platform/pg';
+import { alsSysteem } from '../server/platform/context';
+import { db } from '../server/platform/db';
+import { getPool, poolUrl } from '../server/platform/pg';
 import type { RouterMiddleware } from '../server/platform/router';
 import { GOEDGEKEURD_WACHT_MINUTEN } from '../shared/uitrol-tijden';
 import { bronCommit } from '../shared/bron-commit';
 import { meld, meldingenSluiten } from './melder';
+import { slaGebeurtenisOp } from './meldingen-ecosysteem';
 import { ruimteOf } from '../shared/ai-ruimte';
 import { V2_AGENTEN, isAgentSlug } from '../shared/connector-v2/agenten';
 import { parseRootGebeurtenissen, toonbareInstallaties } from './server-beheer';
@@ -46,10 +49,13 @@ import { p } from '../shared/hulpmiddel-teksten';
 import { ToegangFout, gebruikVastleggen, redenVan, viaAppIngetrokken, wijzigingVastleggen } from './toegang-context';
 import {
   bouwCumulatieveWachtrij,
+  extraheerGitMetadata,
   isGrantUitgeput,
   normaliseerGrantRechten,
+  normaliseerKetenDurenMs,
   rechtenSamenvatting,
   resterendAantal,
+  type KetenDurenMs,
   type LimietModus,
   type ToegangNiveau,
 } from '../shared/uitrol-wachtrij';
@@ -100,6 +106,7 @@ import {
   verkennenArtefactAanpassen,
   verkennenArtefactenLijst,
   verkennenArtefactOpslaan,
+  verkennenArtefactVerwijderen,
 } from './uitrol-opmerkingen';
 
 export const UITROL_LIMIETEN = Object.freeze({
@@ -143,6 +150,75 @@ async function auditeer(ownerId: string | null, actorId: string | null, action: 
   // Een mislukte auditregel mag de actie zelf niet breken, maar mag ook nooit stil verdwijnen: altijd in het servicelogboek.
   await auditToevoegen({ ownerId, actorId, action, type: 'beveiliging', result, details, service: 'admin' })
     .catch((err) => { console.error(`[uitrol-goedkeuring] AUDIT MISLUKT (${action}):`, (err as Error).message); });
+}
+
+const preflightTijden = new Map<string, { gestartMs: number; duurMs: number | null }>();
+const PREFLIGHT_VENSTER_MS = 2 * 60 * 60_000;
+
+function registreerPreflightStart(accountId: string) {
+  const uid = String(accountId || '').trim();
+  if (!uid) return;
+  preflightTijden.set(uid, { gestartMs: Date.now(), duurMs: null });
+}
+
+function registreerPreflightEind(accountId: string) {
+  const uid = String(accountId || '').trim();
+  if (!uid) return;
+  const huidig = preflightTijden.get(uid);
+  if (!huidig) return;
+  if (huidig.duurMs === null) {
+    huidig.duurMs = Math.max(1, Date.now() - huidig.gestartMs);
+  }
+}
+
+function neemPreflightDuurMs(accountId: string): number | null {
+  const uid = String(accountId || '').trim();
+  if (!uid) return null;
+  const huidig = preflightTijden.get(uid);
+  if (!huidig) return null;
+  if (Date.now() - huidig.gestartMs > PREFLIGHT_VENSTER_MS) {
+    preflightTijden.delete(uid);
+    return null;
+  }
+  if (typeof huidig.duurMs === 'number' && Number.isFinite(huidig.duurMs)) {
+    return Math.max(0, Math.round(huidig.duurMs));
+  }
+  return Math.max(1, Date.now() - huidig.gestartMs);
+}
+
+async function uitrolGoedkeuringBelMelden(invoer: {
+  eigenaarId: string;
+  externeSleutel: string;
+  bron: string;
+  soort: string;
+  ernst: 'info' | 'waarschuwing' | 'kritiek';
+  titel: string;
+  bericht: string;
+  uitrolSleutel: string;
+  meta?: Record<string, unknown>;
+}) {
+  if (!poolUrl('systeem') && !poolUrl('app')) return;
+  const uid = String(invoer.eigenaarId || '').trim();
+  if (!uid) return;
+  const link = `https://admin.tarasevych.com/updates?uitrol=${encodeURIComponent(invoer.uitrolSleutel)}`;
+  await slaGebeurtenisOp(
+    { userId: uid, ruimte: 'technisch' },
+    {
+      externeSleutel: invoer.externeSleutel,
+      kanaal: 'systeem',
+      subdomein: 'admin',
+      bron: invoer.bron,
+      soort: invoer.soort,
+      ernst: invoer.ernst,
+      titel: invoer.titel,
+      bericht: invoer.bericht,
+      contextLabel: 'Admin · Оновлення',
+      link,
+      meta: { uitrolSleutel: invoer.uitrolSleutel, ...(invoer.meta || {}) },
+    },
+  ).catch((err) => {
+    console.warn('[uitrol-goedkeuring] slaGebeurtenisOp waarschuwing:', (err as Error).message);
+  });
 }
 
 // ------------------------------------------------------------------------------------------------ root-bestanden (alleen lezen)
@@ -518,15 +594,26 @@ async function kandidaten(zoek = '') {
 async function metPakketAanwezig<T extends { id: string; status: string; bytes: number }>(lijst: T[]): Promise<Array<T & { pakketAanwezig: boolean }>> {
   return Promise.all(lijst.map(async (v) => ({ ...v, pakketAanwezig: HERVAT_STATUSSEN.has(v.status) && !!(await stat(pakketPad(v.id)).then((s) => s.isFile() && s.size === v.bytes).catch(() => false)) })));
 }
-const voorstelUit = (r: any) => ({
-  id: String(r.id), versie: String(r.versie), status: String(r.status), bytes: Number(r.bytes), sha256: String(r.sha256), ontvangen: Number(r.ontvangen),
-  voorbereider: String(r.voorbereider_label), voorbereiderId: String(r.voorbereider_id), commit: r.bron_commit ? String(r.bron_commit) : '',
-  wijzigingen: String(r.wijzigingen || ''), tests: r.tests || {}, diffSamenvatting: String(r.diff_samenvatting || ''),
-  aangemaaktOp: iso(r.aangemaakt_op), bijgewerktOp: iso(r.bijgewerkt_op), beslistOp: iso(r.beslist_op), beslistDoor: r.beslist_door ? String(r.beslist_door) : '',
-  uitkomstCode: r.uitkomst_code ? String(r.uitkomst_code) : '', uitkomst: r.uitkomst || null,
-  ingehaaldDoor: r.ingehaald_door_versie ? String(r.ingehaald_door_versie) : '',
-  voorcontrole: r.voorcontrole || null, pakketMeta: r.pakket_meta || null,
-});
+const voorstelUit = (r: any) => {
+  const pakketMeta = r.pakket_meta && typeof r.pakket_meta === 'object' ? (r.pakket_meta as Record<string, unknown>) : null;
+  const gitMeta = extraheerGitMetadata({
+    pakketMeta,
+    voorbereider: r.voorbereider_label,
+    wijzigingen: r.wijzigingen,
+  });
+  return {
+    id: String(r.id), versie: String(r.versie), status: String(r.status), bytes: Number(r.bytes), sha256: String(r.sha256), ontvangen: Number(r.ontvangen),
+    voorbereider: String(r.voorbereider_label), voorbereiderId: String(r.voorbereider_id), commit: r.bron_commit ? String(r.bron_commit) : '',
+    wijzigingen: String(r.wijzigingen || ''), tests: r.tests || {}, diffSamenvatting: String(r.diff_samenvatting || ''),
+    aangemaaktOp: iso(r.aangemaakt_op), bijgewerktOp: iso(r.bijgewerkt_op), beslistOp: iso(r.beslist_op), beslistDoor: r.beslist_door ? String(r.beslist_door) : '',
+    uitkomstCode: r.uitkomst_code ? String(r.uitkomst_code) : '', uitkomst: r.uitkomst || null,
+    ingehaaldDoor: r.ingehaald_door_versie ? String(r.ingehaald_door_versie) : '',
+    voorcontrole: r.voorcontrole || null, pakketMeta,
+    ketenDurenMs: normaliseerKetenDurenMs(pakketMeta?.ketenDurenMs),
+    gitBranch: gitMeta.gitBranch,
+    taakId: gitMeta.taakId,
+  };
+};
 function testsSchoon(v: unknown) {
   const t = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
   const getal = (x: unknown) => (Number.isInteger(Number(x)) && Number(x) >= 0 && Number(x) < 1e6 ? Number(x) : null);
@@ -632,19 +719,62 @@ async function afrondenNaUpload(grant: GrantRij, row: any, deel: string, hervatV
     bekendeInstallaties = (await sys().query(`SELECT versie, bron_commit, pakket_meta FROM app.uitrol_voorstellen WHERE status = 'geinstalleerd' ORDER BY bijgewerkt_op DESC LIMIT 20`)).rows
       .map((r: any) => ({ versie: String(r.versie), commit: r.bron_commit ? String(r.bron_commit) : '', beschrijvingHash: r.pakket_meta?.manifest ? beschrijvingHash(r.pakket_meta.manifest) : '' }));
   } catch { bekendeInstallaties = []; }
+  const vcStartMs = Date.now();
   const vc = await pakketVoorcontrole(deel, { versie: String(row.versie), bekendeInstallaties, actieveVersie: releaseInfo().versie || undefined, actieveCommit: releaseInfo().commit || undefined, toegepasteMigraties: toegepast, tests: row.tests || null, archiefToken, proef, geinstalleerd: geinstalleerdeRelease() });
+  const vcEndMs = Date.now();
+  const aangemaaktMs = Date.parse(String(row.aangemaakt_op || ''));
+  const vorigeMeta = row.pakket_meta && typeof row.pakket_meta === 'object' ? (row.pakket_meta as Record<string, unknown>) : null;
+  const vorigeKeten = normaliseerKetenDurenMs(vorigeMeta?.ketenDurenMs);
+  const transferMs = hervatVan
+    ? vorigeKeten.transfer
+    : Number.isFinite(aangemaaktMs) && vcStartMs >= aangemaaktMs
+      ? Math.max(0, vcStartMs - aangemaaktMs)
+      : null;
+  const verifyMs = Math.max(1, vcEndMs - vcStartMs);
+  const preflightMs = neemPreflightDuurMs(grant.accountId);
+  const ketenDurenMs: KetenDurenMs = {
+    ...vorigeKeten,
+    ...(preflightMs !== null ? { preflight: preflightMs } : {}),
+    ...(transferMs !== null ? { transfer: transferMs } : {}),
+    verify: verifyMs,
+  };
+  const gitMeta = extraheerGitMetadata({
+    pakketMeta: vc.meta,
+    manifest: vc.meta.manifest,
+    voorbereider: grant.label,
+    wijzigingen: vc.meta.samenvatting || row.wijzigingen,
+  });
+  const verrijktMeta: Record<string, unknown> = {
+    ...vc.meta,
+    gitBranch: gitMeta.gitBranch,
+    taakId: gitMeta.taakId,
+    ketenDurenMs,
+  };
+  const voorstelSleutel = `voorstel:${String(row.id)}`;
+  const voorstelLink = `https://admin.tarasevych.com/updates?uitrol=${encodeURIComponent(voorstelSleutel)}`;
   // De beschrijving komt uit het pakket zelf (SAMENVATTING): wat de voorbereider bij het begin opgaf, is niet leidend.
   const beschrijving = vc.meta.samenvatting.slice(0, 8000);
   if (!vc.resultaat.ok) {
     const foutLijst = vc.resultaat.controles.filter((c) => c.niveau === 'fout');
-    await sys().query(`UPDATE app.uitrol_voorstellen SET voorcontrole = $2::jsonb, pakket_meta = $3::jsonb WHERE id = $1`, [row.id, JSON.stringify(vc.resultaat), JSON.stringify(vc.meta)]);
+    await sys().query(`UPDATE app.uitrol_voorstellen SET voorcontrole = $2::jsonb, pakket_meta = $3::jsonb WHERE id = $1`, [row.id, JSON.stringify(vc.resultaat), JSON.stringify(verrijktMeta)]);
     await copyFile(deel, pakketPad(row.id)).catch(() => undefined);
     await afbreken(row.id, 'VOORCONTROLE_MISLUKT');
     await auditeer(grant.accountId, grant.accountId, 'uitrol_voorstel_voorcontrole_mislukt', 'denied', { voorstel: row.id, versie: row.versie, fouten: foutLijst.map((c) => c.id), voorbereider: grant.label });
     // UI-014: een geweigerd pakket (o.a. «versie niet nieuwer») gaf geen melding; nu wel, met de controles die faalden.
     await meld(grant.accountId, 'uitrol.mislukt', `Пакет ${tekst(row.versie, 40)} відхилено перевіркою / Pakket ${tekst(row.versie, 40)} geweigerd door de controle`,
       `Не пройшли перевірки: ${foutLijst.map((c) => c.id).join(', ').slice(0, 300)}. Завантажив: «${grant.label}». / Niet geslaagd: ${foutLijst.map((c) => c.id).join(', ').slice(0, 300)}. Geüpload door: «${grant.label}».`,
-      'https://admin.tarasevych.com/updates');
+      voorstelLink);
+    await uitrolGoedkeuringBelMelden({
+      eigenaarId: grant.accountId,
+      externeSleutel: `uitrol:voorstel:${String(row.id)}:voorcontrole_mislukt`,
+      bron: 'uitrol.voorstel.voorcontrole_mislukt',
+      soort: 'uitrol.mislukt',
+      ernst: 'kritiek',
+      titel: `Пакет ${tekst(row.versie, 40)} відхилено перевіркою / Pakket ${tekst(row.versie, 40)} geweigerd`,
+      bericht: `Не пройшли перевірки: ${foutLijst.map((c) => c.id).join(', ').slice(0, 260)}. Завантажив: «${grant.label}».`,
+      uitrolSleutel: voorstelSleutel,
+      meta: { voorstelId: String(row.id), versie: String(row.versie), fouten: foutLijst.map((c) => c.id) },
+    });
     await import('./uitrol-stroom').then((m) => m.stroomVastleggenVanVoorstel(String(row.id), 'voorcontrole-mislukt', grant.accountId)).catch(() => undefined);
     void import('./uitrol-telegram').then((m) => m.stuurTelegramUitrolGebeurtenis({
       soort: 'voorcontrole_mislukt',
@@ -656,12 +786,12 @@ async function afrondenNaUpload(grant: GrantRij, row: any, deel: string, hervatV
       commit: String(vc.meta.commit || row.bron_commit || ''),
       fouten: foutLijst.map((c) => `${c.id}${c.uk ? ` — ${c.uk}` : ''}`),
     })).catch(() => undefined);
-    return { id: String(row.id), versie: String(row.versie), status: 'afgebroken', code: 'VOORCONTROLE_MISLUKT', voorcontrole: vc.resultaat };
+    return { id: String(row.id), versie: String(row.versie), status: 'afgebroken', code: 'VOORCONTROLE_MISLUKT', voorcontrole: vc.resultaat, ketenDurenMs, ...gitMeta };
   }
   await rename(deel, pakketPad(row.id));
   await sys().query(`UPDATE app.uitrol_voorstellen SET status = 'wacht-op-goedkeuring', bijgewerkt_op = now(), voorcontrole = $2::jsonb, pakket_meta = $3::jsonb,
     wijzigingen = CASE WHEN length($4) >= 20 THEN $4 ELSE wijzigingen END, bron_commit = COALESCE(NULLIF($5, ''), bron_commit)
-    WHERE id = $1 AND status = 'uploaden'`, [row.id, JSON.stringify(vc.resultaat), JSON.stringify(vc.meta), beschrijving, vc.meta.commit]);
+    WHERE id = $1 AND status = 'uploaden'`, [row.id, JSON.stringify(vc.resultaat), JSON.stringify(verrijktMeta), beschrijving, vc.meta.commit]);
   await verbruiktGrantEenheid(grant.id);
   const manifestObj = (vc.meta.manifest || null) as Record<string, any> | null;
   let tgDrieFactoren: { volledig?: boolean; aantalOk?: number; totaal?: number } | null = null;
@@ -717,7 +847,18 @@ async function afrondenNaUpload(grant: GrantRij, row: any, deel: string, hervatV
   // UI-014: nieuw pakket wacht op goedkeuring → melding (vroeger alleen zichtbaar als men zelf /updates opende).
   await meld(grant.accountId, 'uitrol', `Оновлення ${tekst(row.versie, 40)} чекає схвалення / Update ${tekst(row.versie, 40)} wacht op goedkeuring`,
     `Завантажив: «${grant.label}». Перевірку пройдено. Схвалити чи відхилити — на сторінці оновлень (з passkey). / Geüpload door: «${grant.label}». Controle geslaagd. Goedkeuren of afwijzen op de updatepagina (met passkey).`,
-    'https://admin.tarasevych.com/updates');
+    voorstelLink);
+  await uitrolGoedkeuringBelMelden({
+    eigenaarId: grant.accountId,
+    externeSleutel: `uitrol:voorstel:${String(row.id)}:wacht`,
+    bron: 'uitrol.voorstel.wacht',
+    soort: 'uitrol.wacht',
+    ernst: 'waarschuwing',
+    titel: `Оновлення ${tekst(row.versie, 40)} чекає схвалення / Update ${tekst(row.versie, 40)} wacht op goedkeuring`,
+    bericht: `Завантажив: «${grant.label}». Передпускову перевірку пройдено; потрібне схвалення passkey.`,
+    uitrolSleutel: voorstelSleutel,
+    meta: { voorstelId: String(row.id), versie: String(row.versie), sha256: String(row.sha256), voorbereider: grant.label },
+  });
   await import('./uitrol-stroom').then((m) => m.stroomVastleggenVanVoorstel(String(row.id), 'klaar', grant.accountId)).catch(() => undefined);
   void import('./uitrol-telegram').then((m) => m.stuurTelegramUitrolGebeurtenis({
     soort: 'voorstel_klaar',
@@ -732,7 +873,262 @@ async function afrondenNaUpload(grant: GrantRij, row: any, deel: string, hervatV
     migraties: tgMigraties,
     drieFactoren: tgDrieFactoren,
   })).catch(() => undefined);
-  return { id: String(row.id), versie: String(row.versie), status: 'wacht-op-goedkeuring', voorcontrole: vc.resultaat, ...(hervatVan ? { hervat: true, hervatVan: hervatVan.id } : {}) };
+  return { id: String(row.id), versie: String(row.versie), status: 'wacht-op-goedkeuring', voorcontrole: vc.resultaat, ketenDurenMs, ...gitMeta, ...(hervatVan ? { hervat: true, hervatVan: hervatVan.id } : {}) };
+}
+
+/** UITROL-009: спільна реєстрація локально перевіреного .tar.gz пакета (Telegram-бот або відновлення архіву) як пропозиції з VOORCONTROLE. */
+export async function registreerLokaalPakketAlsVoorstel(invoer: {
+  eigenaarId: string;
+  versie: string;
+  bronPad: string;
+  sha256?: string;
+  voorbereiderLabel: string;
+  kanaal: HerkomstKanaal | 'telegram';
+  sleutelId?: string;
+  bestandsnaam?: string;
+  selectedMs?: number | null;
+  transferMs?: number | null;
+  herkomstBron?: string;
+  bestaandeLiveToestaan?: boolean;
+  onderdrukEcosysteemMelding?: boolean;
+}) {
+  const versie = String(invoer.versie || '').trim();
+  if (!VERSIE.test(versie)) fout('VERSIE_ONGELDIG', 400);
+  const st = await stat(invoer.bronPad).catch(() => null);
+  if (!st || !st.isFile() || st.size < 32 || st.size > UITROL_LIMIETEN.maxBytes) fout('GROOTTE_ONGELDIG', 400);
+  const fh = await open(invoer.bronPad, 'r');
+  const kop = Buffer.alloc(2);
+  try { await fh.read(kop, 0, 2, 0); } finally { await fh.close(); }
+  if (kop[0] !== 0x1f || kop[1] !== 0x8b) fout('GEEN_GZIP', 400);
+
+  const sha256 = invoer.sha256 && SHA.test(invoer.sha256.toLowerCase())
+    ? invoer.sha256.toLowerCase()
+    : await sha256Bestand(invoer.bronPad);
+
+  let toegepast: Set<string> | null = null;
+  try { toegepast = new Set((await sys().query('SELECT version FROM app.schema_migrations')).rows.map((r: { version: string }) => String(r.version))); } catch { toegepast = null; }
+  const archiefToken = await uitrolArchiefToken(invoer.eigenaarId).catch(() => undefined);
+  const proef = proefVoorArchief(sha256);
+  let bekendeInstallaties: Array<{ versie: string; commit: string; beschrijvingHash: string }> = [];
+  try {
+    const { beschrijvingHash } = await import('./uitrol-voorcontrole');
+    bekendeInstallaties = (await sys().query(`SELECT versie, bron_commit, pakket_meta FROM app.uitrol_voorstellen WHERE status = 'geinstalleerd' ORDER BY bijgewerkt_op DESC LIMIT 20`)).rows
+      .map((r: any) => ({ versie: String(r.versie), commit: r.bron_commit ? String(r.bron_commit) : '', beschrijvingHash: r.pakket_meta?.manifest ? beschrijvingHash(r.pakket_meta.manifest) : '' }));
+  } catch { bekendeInstallaties = []; }
+
+  const vcStartMs = Date.now();
+  const vc = await pakketVoorcontrole(invoer.bronPad, {
+    versie,
+    bekendeInstallaties,
+    actieveVersie: releaseInfo().versie || undefined,
+    actieveCommit: releaseInfo().commit || undefined,
+    toegepasteMigraties: toegepast,
+    archiefToken,
+    proef,
+    geinstalleerd: geinstalleerdeRelease(),
+  });
+  const vcEndMs = Date.now();
+
+  const uRes = await sys().query(`SELECT data->>'email' AS email FROM app.records WHERE tbl = 'users' AND id = $1 LIMIT 1`, [invoer.eigenaarId]).catch(() => ({ rows: [] as any[] }));
+  const ownerEmailLabel = tekst(uRes.rows[0]?.email || 'eigenaar', 80);
+  const gRes = await sys().query(
+    `SELECT id FROM app.uitrol_voorbereiders WHERE soort = 'account' AND onderwerp = $1 AND account_id = $1 AND ingetrokken_op IS NULL AND verloopt_op > now() ORDER BY verloopt_op DESC LIMIT 1`,
+    [invoer.eigenaarId],
+  ).catch(() => ({ rows: [] as any[] }));
+  let grantId = gRes.rows[0] ? String(gRes.rows[0].id) : '';
+  if (!grantId) {
+    const insG = await sys().query(
+      `INSERT INTO app.uitrol_voorbereiders (soort, onderwerp, account_id, label, gegeven_door, verloopt_op, onbepaald, bron)
+       VALUES ('account', $1, $1, $2, 'telegram-bot', now() + interval '7 days', false, 'handmatig') RETURNING id`,
+      [invoer.eigenaarId, ownerEmailLabel],
+    );
+    grantId = String(insG.rows[0].id);
+  }
+
+  const voorbereiderLabel = tekst(invoer.voorbereiderLabel, 80);
+  const beschrijving = (vc.meta.samenvatting || '').slice(0, 8000);
+  const commit = vc.meta.commit && /^[0-9a-f]{7,64}$/i.test(vc.meta.commit) ? vc.meta.commit.toLowerCase() : null;
+  const gitMeta = extraheerGitMetadata({
+    pakketMeta: vc.meta,
+    manifest: vc.meta.manifest,
+    voorbereider: voorbereiderLabel,
+    wijzigingen: beschrijving,
+  });
+  const preflightMs = neemPreflightDuurMs(invoer.eigenaarId);
+  const ketenDurenMs: KetenDurenMs = normaliseerKetenDurenMs({
+    selected: typeof invoer.selectedMs === 'number' && Number.isFinite(invoer.selectedMs) ? invoer.selectedMs : null,
+    preflight: preflightMs,
+    transfer: typeof invoer.transferMs === 'number' && Number.isFinite(invoer.transferMs) ? invoer.transferMs : null,
+    verify: Math.max(1, vcEndMs - vcStartMs),
+  });
+  const verrijktMeta: Record<string, unknown> = {
+    ...vc.meta,
+    gitBranch: gitMeta.gitBranch,
+    taakId: gitMeta.taakId,
+    ketenDurenMs,
+    ...(invoer.herkomstBron ? { herkomstBron: invoer.herkomstBron } : {}),
+  };
+
+  const nieuwStatus: 'wacht-op-goedkeuring' | 'afgebroken' = vc.resultaat.ok ? 'wacht-op-goedkeuring' : 'afgebroken';
+  const uitkomstCode = vc.resultaat.ok ? '' : 'VOORCONTROLE_MISLUKT';
+
+  const best = await sys().query(
+    `SELECT id, status FROM app.uitrol_voorstellen
+      WHERE versie = $1
+      ORDER BY (status IN ('goedgekeurd', 'wacht-op-goedkeuring', 'uploaden', 'geinstalleerd')) DESC, bijgewerkt_op DESC
+      LIMIT 1`,
+    [versie],
+  ).catch(() => ({ rows: [] as any[] }));
+
+  let voorstelId = '';
+  const bestRij = best.rows[0] as { id?: string; status?: string } | undefined;
+  if (bestRij?.status === 'goedgekeurd') {
+    fout('UITROL_BEZIG', 409);
+  }
+  if (bestRij && (bestRij.status === 'uploaden' || bestRij.status === 'wacht-op-goedkeuring')) {
+    voorstelId = String(bestRij.id);
+    await sys().query(
+      `UPDATE app.uitrol_voorstellen
+          SET status = $2, bytes = $3, sha256 = $4, ontvangen = $3, voorbereider_label = $5,
+              bron_commit = COALESCE($6, bron_commit), wijzigingen = CASE WHEN length($7) >= 20 THEN $7 ELSE wijzigingen END,
+              uitkomst_code = $8, voorcontrole = $9::jsonb, pakket_meta = $10::jsonb, bijgewerkt_op = now()
+        WHERE id = $1`,
+      [voorstelId, nieuwStatus, st.size, sha256, voorbereiderLabel, commit, beschrijving, uitkomstCode, JSON.stringify(vc.resultaat), JSON.stringify(verrijktMeta)],
+    );
+  } else if (bestRij?.status === 'geinstalleerd' && vc.resultaat.ok) {
+    if (invoer.bestaandeLiveToestaan) {
+      voorstelId = String(bestRij.id);
+    } else {
+      fout('VERSIE_BESTAAT_AL', 409);
+    }
+  } else {
+    try {
+      const insV = await sys().query(
+        `INSERT INTO app.uitrol_voorstellen
+           (versie, status, bytes, sha256, ontvangen, voorbereider_id, voorbereider_label, account_id, bron_commit, wijzigingen, tests, diff_samenvatting, uitkomst_code, voorcontrole, pakket_meta)
+         VALUES ($1, $2, $3, $4, $3, $5, $6, $7, $8, $9, '{}'::jsonb, '', $10, $11::jsonb, $12::jsonb)
+         RETURNING id`,
+        [versie, nieuwStatus, st.size, sha256, grantId, voorbereiderLabel, invoer.eigenaarId, commit, beschrijving, uitkomstCode, JSON.stringify(vc.resultaat), JSON.stringify(verrijktMeta)],
+      );
+      voorstelId = String(insV.rows[0].id);
+    } catch (err) {
+      if (String((err as { code?: string }).code) === '23505') fout('VERSIE_BESTAAT_AL', 409);
+      throw err;
+    }
+  }
+
+  await mkdir(voorstelDir(), { recursive: true, mode: 0o750 });
+  if (!(bestRij?.status === 'geinstalleerd' && vc.resultaat.ok)) {
+    await copyFile(invoer.bronPad, pakketPad(voorstelId));
+  }
+
+  const sleutel = await actieveSleutelStand(invoer.eigenaarId).catch(() => null);
+  const manifestObj = (vc.meta.manifest || null) as Record<string, any> | null;
+  const tgMigraties = Array.isArray(manifestObj?.migraties) ? manifestObj.migraties.map(String) : [];
+  const tgWijzUk = String(manifestObj?.titel?.uk || manifestObj?.samenvatting?.uk || beschrijving || '').slice(0, 500);
+  const tgWijzNl = String(manifestObj?.titel?.nl || manifestObj?.samenvatting?.nl || beschrijving || '').slice(0, 500);
+  const traceOk = vc.resultaat.controles.some((c) => c.id === 'ontwikkelarchief' && c.niveau === 'ok');
+  const effectiefKanaal: HerkomstKanaal = invoer.kanaal === 'telegram' ? 'site' : normaliseerHerkomst(invoer.kanaal);
+  const drieFactoren = sleutel?.drieFactoren || evalueerDrieFactoren({
+    githubKoppeling: vc.meta.ontwikkelArchiefUrl ? ONTWIKKELARCHIEF_REPO : '',
+    githubGeverifieerd: traceOk,
+    traceOk,
+    mcpKoppelingId: '',
+    mcpAgentSlug: vc.meta.agent || '',
+    mcpGeverifieerd: effectiefKanaal === 'mcp',
+    regelsGeldig: true,
+    siteAccountActief: true,
+    siteGrantActief: true,
+    siteSleutelActief: Boolean(sleutel),
+    siteToegangNiveau: 'uploaden',
+  });
+  await sys().query(
+    `UPDATE app.uitrol_voorstellen
+        SET herkomst_kanaal = $2, herkomst_sleutel_id = $3, drie_factoren = $4::jsonb
+      WHERE id = $1`,
+    [voorstelId, effectiefKanaal, invoer.sleutelId || sleutel?.id || '', JSON.stringify(drieFactoren)],
+  ).catch(() => undefined);
+
+  if (vc.resultaat.ok) {
+    try {
+      await releaseWijzigingVastleggen({
+        versie,
+        voorstelId,
+        commitSha: commit || undefined,
+        herkomstKanaal: effectiefKanaal,
+        herkomstSleutelId: invoer.sleutelId || sleutel?.id || '',
+        auteur: String(vc.meta.auteur || manifestObj?.auteur || voorbereiderLabel),
+        agent: String(vc.meta.agent || ''),
+        taakId: String(gitMeta.taakId || ''),
+        samenvattingUk: tgWijzUk,
+        samenvattingNl: tgWijzNl,
+        drieFactoren,
+        bestanden: Array.isArray(manifestObj?.bestanden) ? manifestObj.bestanden : [],
+        migraties: tgMigraties,
+        commits: commit ? [commit] : [],
+        status: 'wacht',
+      });
+    } catch { /* необов’язково */ }
+  }
+
+  await import('./uitrol-stroom').then((m) => m.stroomVastleggenVanVoorstel(
+    voorstelId,
+    vc.resultaat.ok ? 'klaar' : 'voorcontrole-mislukt',
+    invoer.eigenaarId,
+  )).catch(() => undefined);
+
+  const voorstelSleutel = `voorstel:${voorstelId}`;
+  const link = `https://admin.tarasevych.com/updates?uitrol=${encodeURIComponent(voorstelSleutel)}`;
+  if (vc.resultaat.ok) {
+    await meld(invoer.eigenaarId, 'uitrol', `Оновлення ${versie} чекає схвалення / Update ${versie} wacht op goedkeuring`,
+      `Джерело: «${voorbereiderLabel}». Перевірку пройдено. / Bron: «${voorbereiderLabel}». Controle geslaagd.`, link).catch(() => undefined);
+    if (!invoer.onderdrukEcosysteemMelding) {
+      await uitrolGoedkeuringBelMelden({
+        eigenaarId: invoer.eigenaarId,
+        externeSleutel: `uitrol:voorstel:${voorstelId}:wacht`,
+        bron: 'uitrol.voorstel.wacht',
+        soort: 'uitrol.wacht',
+        ernst: 'waarschuwing',
+        titel: `Оновлення ${versie} чекає схвалення / Update ${versie} wacht op goedkeuring`,
+        bericht: `Джерело: «${voorbereiderLabel}». Передпускову перевірку пройдено; потрібне схвалення passkey.`,
+        uitrolSleutel: voorstelSleutel,
+        meta: { voorstelId, versie, sha256, kanaal: invoer.kanaal },
+      });
+    }
+  } else {
+    const foutLijst = vc.resultaat.controles.filter((c) => c.niveau === 'fout').map((c) => c.id);
+    await meld(invoer.eigenaarId, 'uitrol.mislukt', `Пакет ${versie} відхилено перевіркою / Pakket ${versie} geweigerd door de controle`,
+      `Джерело: «${voorbereiderLabel}». Не пройшли перевірки: ${foutLijst.join(', ').slice(0, 260)}. / Bron: «${voorbereiderLabel}». Mislukt: ${foutLijst.join(', ').slice(0, 260)}.`,
+      link).catch(() => undefined);
+    if (!invoer.onderdrukEcosysteemMelding) {
+      await uitrolGoedkeuringBelMelden({
+        eigenaarId: invoer.eigenaarId,
+        externeSleutel: `uitrol:voorstel:${voorstelId}:voorcontrole_mislukt`,
+        bron: 'uitrol.voorstel.voorcontrole_mislukt',
+        soort: 'uitrol.mislukt',
+        ernst: 'kritiek',
+        titel: `Пакет ${versie} відхилено перевіркою / Pakket ${versie} geweigerd`,
+        bericht: `Джерело: «${voorbereiderLabel}». Помилки: ${foutLijst.join(', ').slice(0, 240)}.`,
+        uitrolSleutel: voorstelSleutel,
+        meta: { voorstelId, versie, sha256, kanaal: invoer.kanaal, fouten: foutLijst },
+      });
+    }
+  }
+
+  return {
+    ok: vc.resultaat.ok,
+    voorstelId,
+    voorstelSleutel,
+    versie,
+    status: nieuwStatus,
+    bytes: st.size,
+    sha256,
+    bestandsnaam: invoer.bestandsnaam || `mijn-ruimte-${versie}.tar.gz`,
+    voorcontrole: vc.resultaat,
+    pakketMeta: verrijktMeta,
+    ketenDurenMs,
+    ...gitMeta,
+  };
 }
 /**
  * UITROL-002: hervatten zonder upload. De voorbereider koos hetzelfde bestand (de browser rekende de sha256 lokaal uit) en het archief
@@ -890,13 +1286,27 @@ export async function sluitIngehaaldeVoorstellen(geinstalleerdeVersie: string): 
               bijgewerkt_op = now()
         WHERE status = 'wacht-op-goedkeuring'
           AND versie < $1
-        RETURNING id, versie`,
+        RETURNING id, versie, account_id`,
       [geinstalleerdeVersie, JSON.stringify({ uk, nl, ingehaaldDoor: geinstalleerdeVersie, tijd })],
     );
     for (const r of rows) {
       await rm(pakketPad(String(r.id)), { force: true });
       await rm(`${pakketPad(String(r.id))}.deel`, { force: true });
       await wachtMeldingSluiten(r.versie);
+      if (r.account_id) {
+        const sl = `voorstel:${String(r.id)}`;
+        await uitrolGoedkeuringBelMelden({
+          eigenaarId: String(r.account_id),
+          externeSleutel: `uitrol:voorstel:${String(r.id)}:ingehaald`,
+          bron: 'uitrol.voorstel.ingehaald',
+          soort: 'uitrol.klaar',
+          ernst: 'info',
+          titel: `Пропозицію ${String(r.versie)} включено до ${geinstalleerdeVersie} / Voorstel ${String(r.versie)} opgenomen in ${geinstalleerdeVersie}`,
+          bericht: uk,
+          uitrolSleutel: sl,
+          meta: { voorstelId: String(r.id), versie: String(r.versie), ingehaaldDoor: geinstalleerdeVersie },
+        });
+      }
     }
     return rows.map((r) => String(r.versie));
   } catch {
@@ -1062,27 +1472,57 @@ export async function rootUitkomstenOpnemen() {
  * (shared/melding-soorten.ts): alleen zichtbaar met een technisch profiel; geluid/opduiken mag uit, verbergen niet. Nooit fataal.
  */
 /** UI-014: geslaagde installatie → melding «uitrol» (geregistreerde soort) aan wie goedkeurde. Nooit fataal. */
-async function meldGeinstalleerd(v: { versie?: unknown; beslist_door?: unknown }) {
+async function meldGeinstalleerd(v: { id?: unknown; versie?: unknown; beslist_door?: unknown }) {
   try {
     const wie = String(v.beslist_door || '').trim();
     if (!wie) return;
     const { rows } = await sys().query(`SELECT id FROM app.records WHERE tbl = 'users' AND (id = $1 OR lower(data->>'email') = lower($1)) ORDER BY (data->>'role') = 'owner' DESC LIMIT 1`, [wie]);
     if (!rows[0]) return;
+    const eigenaarId = String(rows[0].id);
     const versie = tekst(v.versie, 40);
+    const voorstelId = v.id ? String(v.id) : '';
+    const sleutel = voorstelId ? `voorstel:${voorstelId}` : versie;
+    const link = `https://admin.tarasevych.com/updates?uitrol=${encodeURIComponent(sleutel)}`;
     await releaseWijzigingVastleggen({ versie, status: 'geinstalleerd', geinstalleerdOp: new Date().toISOString() }).catch(() => undefined);
-    await meld(String(rows[0].id), 'uitrol', `Оновлення ${versie} встановлено / Update ${versie} geïnstalleerd`,
-      `Схвалив: ${wie}. Якщо щось не так — на сторінці оновлень є відкат. / Goedgekeurd door: ${wie}. Gaat er iets mis: op de updatepagina kunt u terugdraaien.`, 'https://admin.tarasevych.com/updates');
+    await meld(eigenaarId, 'uitrol', `Оновлення ${versie} встановлено / Update ${versie} geïnstalleerd`,
+      `Схвалив: ${wie}. Якщо щось не так — на сторінці оновлень є відкат. / Goedgekeurd door: ${wie}. Gaat er iets mis: op de updatepagina kunt u terugdraaien.`, link);
+    await uitrolGoedkeuringBelMelden({
+      eigenaarId,
+      externeSleutel: `uitrol:voorstel:${voorstelId || versie}:klaar`,
+      bron: 'uitrol.voorstel.geinstalleerd',
+      soort: 'uitrol.klaar',
+      ernst: 'info',
+      titel: `Оновлення ${versie} встановлено / Update ${versie} geïnstalleerd`,
+      bericht: `Схвалив: ${wie}. Якщо щось піде не так, на сторінці оновлень доступний відкат.`,
+      uitrolSleutel: sleutel,
+      meta: { ...(voorstelId ? { voorstelId } : {}), versie, door: wie },
+    });
   } catch (err) { console.error('[uitrol-goedkeuring] melding geslaagde uitrol:', (err as Error).message); }
 }
-async function meldMislukt(v: { versie?: unknown; beslist_door?: unknown }, uk: string, nl: string) {
+async function meldMislukt(v: { id?: unknown; versie?: unknown; beslist_door?: unknown }, uk: string, nl: string) {
   try {
     const wie = String(v.beslist_door || '').trim();
     if (!wie) return;
     const { rows } = await sys().query(`SELECT id FROM app.records WHERE tbl = 'users' AND (id = $1 OR lower(data->>'email') = lower($1)) ORDER BY (data->>'role') = 'owner' DESC LIMIT 1`, [wie]);
     if (!rows[0]) return;
+    const eigenaarId = String(rows[0].id);
     const versie = tekst(v.versie, 40);
-    await meld(String(rows[0].id), 'uitrol.mislukt', `Оновлення ${versie} не встановлено / Update ${versie} niet geïnstalleerd`,
-      `${tekst(uk, 300) || 'Встановлення не вдалося.'} / ${tekst(nl, 300) || 'De installatie is mislukt.'}`, 'https://admin.tarasevych.com/updates');
+    const voorstelId = v.id ? String(v.id) : '';
+    const sleutel = voorstelId ? `voorstel:${voorstelId}` : versie;
+    const link = `https://admin.tarasevych.com/updates?uitrol=${encodeURIComponent(sleutel)}`;
+    await meld(eigenaarId, 'uitrol.mislukt', `Оновлення ${versie} не встановлено / Update ${versie} niet geïnstalleerd`,
+      `${tekst(uk, 300) || 'Встановлення не вдалося.'} / ${tekst(nl, 300) || 'De installatie is mislukt.'}`, link);
+    await uitrolGoedkeuringBelMelden({
+      eigenaarId,
+      externeSleutel: `uitrol:voorstel:${voorstelId || versie}:mislukt`,
+      bron: 'uitrol.voorstel.mislukt',
+      soort: 'uitrol.mislukt',
+      ernst: 'kritiek',
+      titel: `Оновлення ${versie} не встановлено / Update ${versie} niet geïnstalleerd`,
+      bericht: `${tekst(uk, 300) || 'Встановлення не вдалося.'}`,
+      uitrolSleutel: sleutel,
+      meta: { ...(voorstelId ? { voorstelId } : {}), versie, door: wie },
+    });
   } catch (err) { console.error('[uitrol-goedkeuring] melding mislukte uitrol:', (err as Error).message); }
 }
 
@@ -1147,6 +1587,109 @@ export async function lopendeInstallatie(): Promise<LopendeInstallatie | null> {
   return null;
 }
 
+export async function markUitrolSiteNotificationsRead(userId: string, email?: string): Promise<number> {
+  const uid = String(userId || '').trim();
+  const rawEmail = String(email || '').trim();
+  const emailLower = rawEmail.toLowerCase();
+  if (!uid && !emailLower) return 0;
+  try {
+    return await alsSysteem(async () => {
+      const MAX_SCAN = 2000;
+      const PAGE_SIZE = 200;
+      const CHUNK_SIZE = 500;
+      const candidates = new Map<string, Record<string, unknown>>();
+
+      const verzamelMetFilter = async (filter: Record<string, unknown>) => {
+        let nextToken: string | undefined;
+        let scanned = 0;
+        do {
+          const res = await db.list<Record<string, unknown>>('site_notifications', {
+            filter,
+            limit: PAGE_SIZE,
+            nieuwsteEerst: true,
+            ...(nextToken ? { nextToken } : {}),
+          });
+          for (const item of res.items) {
+            const id = String(item.id ?? '').trim();
+            if (id && !candidates.has(id)) candidates.set(id, item);
+          }
+          scanned += res.items.length;
+          nextToken = res.nextToken;
+        } while (nextToken && scanned < MAX_SCAN);
+      };
+
+      if (uid) {
+        await verzamelMetFilter({ recipientUserId: uid, read: false });
+      }
+      if (emailLower) {
+        await verzamelMetFilter({ recipientEmail: emailLower, read: false });
+        if (rawEmail && rawEmail !== emailLower) {
+          await verzamelMetFilter({ recipientEmail: rawEmail, read: false });
+        }
+      }
+
+      const now = Date.now();
+      const updates: Array<{ id: string; record: Record<string, unknown> }> = [];
+      for (const [id, item] of candidates.entries()) {
+        const recUid = String(item.recipientUserId ?? '').trim();
+        const recEmail = String(item.recipientEmail ?? '').trim().toLowerCase();
+        const ontvangerMatch = (uid && recUid === uid) || (emailLower && recEmail === emailLower);
+        if (!ontvangerMatch) continue;
+        const kind = String(item.kind ?? '').trim();
+        const link = String(item.link ?? '').trim();
+        const isUitrol =
+          kind === 'uitrol'
+          || kind === 'uitrol.mislukt'
+          || link.includes('admin.tarasevych.com/updates')
+          || link.startsWith('/updates');
+        if (!isUitrol) continue;
+        const { id: _id, ...rest } = item;
+        updates.push({ id, record: { ...rest, read: true, readAt: now } });
+      }
+
+      let gemarkeerd = 0;
+      const markedSiteKeys: string[] = [];
+      for (let i = 0; i < updates.length; i += CHUNK_SIZE) {
+        const batch = updates.slice(i, i + CHUNK_SIZE);
+        const results = await db.update('site_notifications', batch);
+        batch.forEach((b, idx) => {
+          if (results[idx]) {
+            gemarkeerd += 1;
+            markedSiteKeys.push(`site_notif:${b.id}`);
+          }
+        });
+      }
+      if (uid) {
+        try {
+          const ecoRes = await sys().query(
+            `UPDATE app.melding_ecosysteem_gebeurtenissen
+                SET status = CASE WHEN status = 'nieuw' THEN 'gelezen' ELSE status END,
+                    gelezen_op = COALESCE(gelezen_op, now()),
+                    afgeleverd_op = COALESCE(afgeleverd_op, now()),
+                    bijgewerkt_op = now()
+              WHERE user_id = $1
+                AND (status = 'nieuw' OR gelezen_op IS NULL)
+                AND (
+                  externe_sleutel = ANY($2::text[])
+                  OR bron IN ('uitrol', 'uitrol.mislukt', 'updates')
+                  OR externe_sleutel LIKE 'uitrol%'
+                  OR (bron = 'systeem' AND (subdomein = 'admin' OR meta::text LIKE '%/updates%' OR context_label ILIKE '%uitrol%' OR context_label ILIKE '%оновлен%'))
+                )`,
+            [uid, markedSiteKeys],
+          );
+          gemarkeerd += ecoRes.rowCount ?? 0;
+        } catch {
+          /* ізольоване тестове середовище без PostgreSQL працює лише через db.update */
+        }
+      }
+      return gemarkeerd;
+    });
+  } catch (err) {
+    console.error('[uitrol-goedkeuring] markUitrolSiteNotificationsRead mislukt:', (err as Error).message);
+    return 0;
+  }
+}
+
 export async function goedkeuren(eigenaar: Eigenaar, input: { id?: unknown; uitdagingId?: unknown; assertie?: unknown; risicoBevestigd?: unknown }) {
   const assertie = assertieUit(input.assertie);
   const u = await uitdagingVerbruiken(eigenaar.id, input.uitdagingId, 'goedkeuren');
@@ -1158,6 +1701,14 @@ export async function goedkeuren(eigenaar: Eigenaar, input: { id?: unknown; uitd
   const risicoVraag = vraagtRisicoBevestiging(v.voorcontrole);
   if (risicoVraag && input.risicoBevestigd !== true) fout('RISICO_NIET_BEVESTIGD', 409);
   if (await lopendeInstallatie()) fout('UITROL_BEZIG', 409);
+  const wachtrijInst = await import('./uitrol-wachtrij-beheer').then((m) => m.leesWachtrijInstellingen()).catch(() => null);
+  if (wachtrijInst?.items) {
+    const itemInst =
+      wachtrijInst.items[`voorstel:${String(v.id)}`] ||
+      wachtrijInst.items[String(v.id)] ||
+      wachtrijInst.items[String(v.versie || '')];
+    if (itemInst?.geblokkeerd) fout('WACHTRIJ_GEBLOKKEERD', 409);
+  }
   const tgBlok = await import('./uitrol-telegram').then((m) => m.controleerTelegramBlokkade(eigenaar.id));
   if (tgBlok.geblokkeerd) fout('TELEGRAM_ARCHIEF_VEREIST', 409);
   // Opnieuw uitrekenen uit de HUIDIGE gegevens: een gewijzigd voorstel (andere sha/versie) past niet meer bij de challenge.
@@ -1186,12 +1737,39 @@ export async function goedkeuren(eigenaar: Eigenaar, input: { id?: unknown; uitd
     [String(v.id), String(v.versie)],
   ).catch(() => ({ rows: [] as Array<{ versie: string }> }));
   const omvatVersies = omvatRows.rows.map((x) => String(x.versie));
-  await sys().query(`UPDATE app.uitrol_voorstellen SET status = 'goedgekeurd', beslist_op = now(), beslist_door = $2, bijgewerkt_op = now() WHERE id = $1`, [String(v.id), eigenaar.email || eigenaar.id]);
+  const basisMeta = v.pakket_meta && typeof v.pakket_meta === 'object' ? (v.pakket_meta as Record<string, unknown>) : {};
+  const vcTijdRaw = (v.voorcontrole && typeof v.voorcontrole === 'object' ? (v.voorcontrole as Record<string, unknown>).tijd : undefined) ?? '';
+  const klaarTijdMs = Date.parse(String(vcTijdRaw || v.bijgewerkt_op || v.aangemaakt_op || ''));
+  const goedkeurDuren: KetenDurenMs = normaliseerKetenDurenMs({
+    ...normaliseerKetenDurenMs(basisMeta.ketenDurenMs),
+    ...(Number.isFinite(klaarTijdMs) && Date.now() >= klaarTijdMs ? { approval: Date.now() - klaarTijdMs } : {}),
+  });
+  await sys().query(
+    `UPDATE app.uitrol_voorstellen
+        SET status = 'goedgekeurd',
+            beslist_op = now(),
+            beslist_door = $2,
+            pakket_meta = jsonb_set(COALESCE(pakket_meta, '{}'::jsonb), '{ketenDurenMs}', $3::jsonb, true),
+            bijgewerkt_op = now()
+      WHERE id = $1`,
+    [String(v.id), eigenaar.email || eigenaar.id, JSON.stringify(goedkeurDuren)],
+  );
   await wachtMeldingSluiten(v.versie);
   for (const ov of omvatVersies) await wachtMeldingSluiten(ov);
   await auditeer(eigenaar.id, eigenaar.id, 'uitrol_voorstel_goedgekeurd', 'success', { voorstel: String(v.id), versie: String(v.versie), sha256: String(v.sha256), passkey: r.vingerafdruk.slice(0, 16), voorbereider: String(v.voorbereider_label), ...(omvatVersies.length ? { omvatVersies } : {}), ...(risicoVraag ? { rodeVlaggenBevestigd: (v.voorcontrole?.controles?.find((c: { id: string }) => c.id === 'risico')?.details?.length ?? 0) } : {}) });
   await passkeyGebruikVoorVingerafdruk(eigenaar.id, r.vingerafdruk, 'uitrol-goedkeuren', 'admin');
   await import('./uitrol-stroom').then((m) => m.stroomVastleggenVanVoorstel(String(v.id), 'goedgekeurd', eigenaar.id)).catch(() => undefined);
+  await uitrolGoedkeuringBelMelden({
+    eigenaarId: eigenaar.id,
+    externeSleutel: `uitrol:voorstel:${String(v.id)}:goedgekeurd`,
+    bron: 'uitrol.voorstel.goedgekeurd',
+    soort: 'uitrol.goedgekeurd',
+    ernst: 'info',
+    titel: `Схвалено оновлення ${String(v.versie)} / Update ${String(v.versie)} goedgekeurd`,
+    bericht: `Підтвердив passkey: ${eigenaar.email || eigenaar.id}. Пакет передано на встановлення.`,
+    uitrolSleutel: `voorstel:${String(v.id)}`,
+    meta: { voorstelId: String(v.id), versie: String(v.versie), omvatVersies },
+  });
   void import('./uitrol-telegram').then((m) => m.stuurTelegramUitrolGebeurtenis({
     soort: 'goedgekeurd',
     eigenaarId: eigenaar.id,
@@ -1201,6 +1779,7 @@ export async function goedkeuren(eigenaar: Eigenaar, input: { id?: unknown; uitd
     commit: String(v.bron_commit || ''),
     omvatVersies,
   })).catch(() => undefined);
+  await markUitrolSiteNotificationsRead(eigenaar.id, eigenaar.email);
   return { id: String(v.id), versie: String(v.versie), status: 'goedgekeurd', ...(omvatVersies.length ? { omvatVersies } : {}) };
 }
 
@@ -1237,9 +1816,24 @@ export async function afwijzen(eigenaar: Eigenaar, id: unknown, redenRuw: unknow
   await wachtMeldingSluiten(v.versie);
   // Автоматична публікація: центр сповіщень того, хто відхилив, і автора пакета. Automatisch melden aan beslisser en maker.
   const titel = `Оновлення ${versie} відхилено / Update ${versie} afgewezen`;
+  const voorstelSleutel = `voorstel:${String(id)}`;
+  const afwijsLink = `https://admin.tarasevych.com/updates?uitrol=${encodeURIComponent(voorstelSleutel)}`;
   const tekstMelding = `Причина: «${reden}». Відхилив: ${wieTekst}. Автор: «${tekst(v.voorbereider_label, 80)}». / Reden: «${reden}». Afgewezen door: ${wieTekst}. Maker: «${tekst(v.voorbereider_label, 80)}».`;
   const ontvangers = [...new Set([eigenaar.id, String(v.account_id ?? '')].map((x) => x.trim()).filter((x) => x && x !== 'null'))];
-  for (const ontvanger of ontvangers) await meld(ontvanger, 'uitrol', titel, tekstMelding, 'https://admin.tarasevych.com/updates').catch((err) => console.error('[uitrol-goedkeuring] melding afwijzing:', (err as Error).message));
+  for (const ontvanger of ontvangers) {
+    await meld(ontvanger, 'uitrol', titel, tekstMelding, afwijsLink).catch((err) => console.error('[uitrol-goedkeuring] melding afwijzing:', (err as Error).message));
+    await uitrolGoedkeuringBelMelden({
+      eigenaarId: ontvanger,
+      externeSleutel: `uitrol:voorstel:${String(id)}:afgewezen:${ontvanger}`,
+      bron: 'uitrol.voorstel.afgewezen',
+      soort: 'uitrol.afgewezen',
+      ernst: 'waarschuwing',
+      titel,
+      bericht: `Причина: «${reden}». Відхилив: ${wieTekst}.`,
+      uitrolSleutel: voorstelSleutel,
+      meta: { voorstelId: String(id), versie, reden, door: wieTekst },
+    });
+  }
   await import('./uitrol-stroom').then((m) => m.stroomVastleggenVanVoorstel(String(id), 'afgewezen', eigenaar.id)).catch(() => undefined);
   // Автоматично й на GitHub (власник 16.11.2026: «GitHub також джерело»): коментар до коміту пакета. Результат — у записі пропозиції.
   const github = await afwijzingOpGithub(eigenaar.id, { versie, commit: String(v.bron_commit || ''), reden, naam: door.naam, email: door.email, tijd }, ONTWIKKELARCHIEF_REPO)
@@ -1255,6 +1849,7 @@ export async function afwijzen(eigenaar: Eigenaar, id: unknown, redenRuw: unknow
     commit: String(v.bron_commit || ''),
     reden,
   })).catch(() => undefined);
+  await markUitrolSiteNotificationsRead(eigenaar.id, eigenaar.email);
   return { id: String(id), status: 'afgewezen', reden, door, github };
 }
 
@@ -1302,6 +1897,17 @@ export async function stoppen(eigenaar: Eigenaar, input: { id?: unknown; versie?
   }
   await wachtMeldingSluiten(versie);
   await auditeer(eigenaar.id, eigenaar.id, 'uitrol_stop_aangevraagd', 'success', { voorstel: String(v.id), versie, modus, pct, reden: tekst(reden, 200), run: run?.id || '' });
+  await uitrolGoedkeuringBelMelden({
+    eigenaarId: eigenaar.id,
+    externeSleutel: `uitrol:${run ? `run:${run.id}` : `voorstel:${String(v.id)}`}:gestopt`,
+    bron: 'uitrol.voorstel.gestopt',
+    soort: 'uitrol.afgebroken',
+    ernst: 'waarschuwing',
+    titel: `Зупинено встановлення ${versie} / Installatie ${versie} gestopt`,
+    bericht: `Режим: ${modus}. Причина: ${tekst(reden, 260)}.`,
+    uitrolSleutel: run ? `run:${run.id}` : `voorstel:${String(v.id)}`,
+    meta: { voorstelId: String(v.id), runId: run?.id || '', versie, modus, pct },
+  });
   void import('./uitrol-telegram').then((m) => m.stuurTelegramUitrolGebeurtenis({
     soort: 'gestopt',
     eigenaarId: eigenaar.id,
@@ -1562,7 +2168,15 @@ export function slankVoorstellenVoorOverzicht<
 
     return voorcontrole === v.voorcontrole && pakketMeta === v.pakketMeta && wijzigingen === v.wijzigingen
       ? v
-      : { ...v, voorcontrole, pakketMeta, ...(wijzigingen !== undefined ? { wijzigingen } : {}) };
+      : {
+          ...v,
+          voorcontrole,
+          pakketMeta,
+          ketenDurenMs: (v as Record<string, unknown>).ketenDurenMs,
+          gitBranch: (v as Record<string, unknown>).gitBranch,
+          taakId: (v as Record<string, unknown>).taakId,
+          ...(wijzigingen !== undefined ? { wijzigingen } : {}),
+        };
   });
 }
 
@@ -1622,6 +2236,9 @@ export async function overzicht(eigenaar?: { id: string; email?: string }, optie
     grantsLijst(),
     kandidaten(),
   ]);
+  if (eigenaar && opties?.forceer) {
+    await markUitrolSiteNotificationsRead(eigenaar.id, eigenaar.email);
+  }
   const actieveVersie = stand.versie || releaseInfo().versie || '';
   const voorstellen = slankVoorstellenVoorOverzicht(voorstelRows, actieveVersie);
   const gezet = voorstellen.filter((v) => v.status === 'geinstalleerd').map((v) => v.versie);
@@ -1931,7 +2548,10 @@ export function uitrolGoedkeuringRoutes(deps: UitrolRouteDeps): Record<string, R
       if (!limiet.ok) fout('RATE_LIMITED', 429);
       const b = await leesSleutels().catch(() => null);
       const omg = standaardOmgeving({ passkeyKlaar: async () => (await schakelaarAan()) && !!b?.sleutels.length, archiefToken: () => uitrolArchiefToken(auth.user.id) });
-      return vereistenStarten(auth.user.id, body(ctx.body), omg);
+      registreerPreflightStart(auth.user.id);
+      const uit = await vereistenStarten(auth.user.id, body(ctx.body), omg);
+      if ((uit as { staat?: string })?.staat === 'klaar') registreerPreflightEind(auth.user.id);
+      return uit;
     })],
     // SEC-002 (server-uitrol-04): de proef laat root SQL uit de browser uitvoeren (op een wegwerpkopie, onder een eenmalige rol).
     // Dat is een handeling, geen inzage: een gestolen sessie zonder herbevestiging mag haar niet kunnen starten → step-up (zoals
@@ -1940,9 +2560,17 @@ export function uitrolGoedkeuringRoutes(deps: UitrolRouteDeps): Record<string, R
     'POST /api/owner/uitrol/vereisten/proef': [eigenaar({ stepUp: true }, async (ctx, auth) => {
       const limiet = await rateLimit(`uitrol-proef:${auth.user.id}`, 12, 600);
       if (!limiet.ok) fout('RATE_LIMITED', 429);
+      registreerPreflightStart(auth.user.id);
       return proefAanvragen(auth.user.id, body(ctx.body));
     })],
-    'POST /api/owner/uitrol/vereisten/stand': [eigenaar({}, async (ctx, auth) => vereistenStand(auth.user.id, body(ctx.body)))],
+    'POST /api/owner/uitrol/vereisten/stand': [eigenaar({}, async (ctx, auth) => {
+      const uit = await vereistenStand(auth.user.id, body(ctx.body));
+      const standRec = uit as { staat?: string; proef?: { staat?: string } };
+      if (standRec?.staat === 'klaar' || standRec?.proef?.staat === 'klaar' || standRec?.proef?.staat === 'fout') {
+        registreerPreflightEind(auth.user.id);
+      }
+      return uit;
+    })],
     'POST /api/owner/uitrol/voorbereiders/toevoegen': [eigenaar({ stepUp: true }, async (ctx, auth) => {
       const invoer = body(ctx.body);
       if (invoer.toegangNiveau === 'installeren' && deps.sterkeStapOp) {
@@ -1962,6 +2590,7 @@ export function uitrolGoedkeuringRoutes(deps: UitrolRouteDeps): Record<string, R
       return goedkeuren(wie(auth), body(ctx.body));
     })],
     'POST /api/owner/uitrol/voorstel/afwijzen': [eigenaar({}, async (ctx, auth) => afwijzen(wie(auth), body(ctx.body).id, body(ctx.body).reden))],
+    'POST /api/owner/uitrol/meldingen/gelezen': [eigenaar({}, async (_ctx, auth) => ({ ok: true, gemarkeerd: await markUitrolSiteNotificationsRead(auth.user.id, auth.user.email) }))],
     // UITROL-001: lopende (of net goedgekeurde) installatie stoppen — step-up + reden; root honoreert tot vóór het overschakelen.
     'POST /api/owner/uitrol/run/stoppen': [eigenaar({ stepUp: true, reden: true }, async (ctx, auth) => stoppen(wie(auth), body(ctx.body)))],
     // UPD-011: персональні відкличні ключі адміністраторів і 3-чинникова синхронізація (GitHub ↔ MCP ШІ ↔ Сайт).
@@ -1976,6 +2605,18 @@ export function uitrolGoedkeuringRoutes(deps: UitrolRouteDeps): Record<string, R
     'POST /api/owner/uitrol/releases/selectief-aanvragen': [eigenaar({ sterk: true, reden: true }, async (ctx, auth) => {
       const invoer = body(ctx.body);
       const uit = await releaseSelectiefAanvragen(wie(auth), invoer);
+      const selVersie = String(invoer.versie || '');
+      await uitrolGoedkeuringBelMelden({
+        eigenaarId: auth.user.id,
+        externeSleutel: `uitrol:selectief:${selVersie}:${Date.now()}`,
+        bron: 'uitrol.voorstel.teruggedraaid',
+        soort: 'uitrol.teruggedraaid',
+        ernst: 'waarschuwing',
+        titel: `Запитано вибірковий відкат випуску ${selVersie} / Selectieve rollback ${selVersie} aangevraagd`,
+        bericht: `Причина: ${tekst(invoer.reden, 260)}. Виконавець: ${auth.user.email || auth.user.id}.`,
+        uitrolSleutel: selVersie,
+        meta: { versie: selVersie, methode: 'selectief', door: auth.user.email || auth.user.id },
+      });
       void import('./uitrol-telegram').then((m) => m.stuurTelegramUitrolGebeurtenis({
         soort: 'teruggedraaid',
         eigenaarId: auth.user.id,
@@ -2013,6 +2654,7 @@ export function uitrolGoedkeuringRoutes(deps: UitrolRouteDeps): Record<string, R
     'POST /api/owner/uitrol/opmerkingen/verkennen': [eigenaar({}, async () => verkennenArtefactenLijst())],
     'POST /api/owner/uitrol/opmerkingen/verkennen-aanpassen': [eigenaar({}, async (ctx, auth) => verkennenArtefactAanpassen({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
     'POST /api/owner/uitrol/opmerkingen/verkennen-opslaan': [eigenaar({}, async (ctx, auth) => verkennenArtefactOpslaan({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
+    'POST /api/owner/uitrol/opmerkingen/verkennen-verwijderen': [eigenaar({}, async (ctx, auth) => verkennenArtefactVerwijderen({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
     // Passkeys (registreren, «Може схвалювати оновлення сервера», intrekken): backend/toegangssleutels.ts → Instellingen → «Способи входу».
     // Voorbereiden met een gewone sessie (account-grant). Agents gebruiken de MCP-hulpmiddelen hierboven.
     'POST /api/uitrol/voorstel/begin': [voorbereider(voorstelBegin)],

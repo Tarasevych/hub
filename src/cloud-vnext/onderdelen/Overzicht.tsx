@@ -48,7 +48,7 @@ export default function Overzicht({ lang, ov, naarTab }: OnderdeelProps) {
       ) : (
         <>
           <section id='cvn-ov-statistiek' className='cvn-blok' aria-label={tr(lang, 'Сховище', 'Opslag')}>
-            <h3>{tr(lang, 'Сховище', 'Opslag')}</h3>
+            <h2>{tr(lang, 'Сховище', 'Opslag')}</h2>
             <div className='cvn-tegels' data-cvn-tegels=''>
               <button type='button' className='cvn-tegel' onClick={() => naarTab('files')} data-cvn-tegel='bestanden'>
                 <strong>{ov.stats.aantal}</strong><span>{tr(lang, 'файлів у сховищі', 'bestanden in de opslag')}</span>
@@ -81,7 +81,7 @@ export default function Overzicht({ lang, ov, naarTab }: OnderdeelProps) {
           </section>
 
           <section id='cvn-ov-acties' className='cvn-blok' aria-label={tr(lang, 'Швидкі дії', 'Snelle acties')}>
-            <h3>{tr(lang, 'Швидкі дії', 'Snelle acties')}</h3>
+            <h2>{tr(lang, 'Швидкі дії', 'Snelle acties')}</h2>
             <div className='cvn-snel' data-cvn-snel=''>
               <button type='button' className='cvn-knop is-hoofd' onClick={() => naarTab('files')}><Upload aria-hidden='true' />{tr(lang, 'Завантажити', 'Uploaden')}</button>
               <button type='button' className='cvn-knop' data-cvn-nieuwe-map='overzicht' onClick={nieuweMap}><FolderPlus aria-hidden='true' />{tr(lang, 'Нова тека', 'Nieuwe map')}</button>
@@ -93,9 +93,9 @@ export default function Overzicht({ lang, ov, naarTab }: OnderdeelProps) {
 
           <div className='cvn-overzicht-lijsten'>
             <section id='cvn-ov-recent' className='cvn-blok' aria-label={tr(lang, 'Останні', 'Recent')}>
-              <h3><Clock3 aria-hidden='true' />{tr(lang, 'Останні', 'Recent')}
+              <h2><Clock3 aria-hidden='true' />{tr(lang, 'Останні', 'Recent')}
                 <button type='button' className='cvn-knop is-klein is-stil' onClick={() => naarTab('recent')}>{tr(lang, 'Усі', 'Alle')}</button>
-              </h3>
+              </h2>
               {ov.recent.length ? (
                 <ul className='cvn-mini-lijst' data-cvn-recent=''>
                   {ov.recent.slice(0, 8).map((b) => {
@@ -114,7 +114,7 @@ export default function Overzicht({ lang, ov, naarTab }: OnderdeelProps) {
             </section>
 
             <section id='cvn-ov-favorieten' className='cvn-blok' aria-label={tr(lang, 'Обрані', 'Favorieten')}>
-              <h3><Star aria-hidden='true' />{tr(lang, 'Обрані', 'Favorieten')}</h3>
+              <h2><Star aria-hidden='true' />{tr(lang, 'Обрані', 'Favorieten')}</h2>
               {ov.favorieten.length ? (
                 <ul className='cvn-mini-lijst' data-cvn-favoriet='overzicht'>
                   {ov.favorieten.slice(0, 8).map((b) => {

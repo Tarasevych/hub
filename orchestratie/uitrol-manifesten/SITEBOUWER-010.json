@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "versie": "20261214-214000",
+  "aangemaakt": "2026-12-14T21:40:00Z",
+  "herkomst": "git: fix/sitebouwer-010-unified-20261214-211200 (основа 20261214-184128 @ 790bc302018b385edf3173266765b31bbfeb38c0, кумулятивно з MELDGROEP-001 @ fb613037c29240486f167f6cc957b00365f3146b)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+      "rollen": [
+        "auteur",
+        "controle"
+      ]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Orchestrator (Carbon)",
+        "bron": "omgeving"
+      },
+      "rollen": [
+        "ontwikkeling",
+        "controle",
+        "testen",
+        "verpakken"
+      ]
+    }
+  ],
+  "zonderVlag": {
+    "reden": "herstel",
+    "toelichting": "SITEBOUWER-010 + MELDGROEP-001: кумулятивний випуск поверх живої основи 20261214-184128 @ 790bc302, що поєднує єдину швидку панель сповіщень з ієрархічним групуванням (0px зсуву Пошти) та виправлення причин відмови VOORCONTROLE випуску 20261214-191800, адаптивну студію SiteBouwer, локалізацію блогу/CMS, коментарі та приватний beacon аналітики без змін deploy/ чи migrations/"
+  },
+  "beschrijving": {
+    "uk": {
+      "titel": "SITEBOUWER-010 · Кумулятивне оновлення: єдина панель сповіщень (MELDGROEP-001) і допрацювання SiteBouwer vNext",
+      "samenvatting": "Єдиний кумулятивний реліз поверх живої версії сервера 20261214-184128 @ 790bc302018b385edf3173266765b31bbfeb38c0: включає повний функціонал MELDGROEP-001 (уніфікована панель сповіщень MeldingenPortaal з перемикачем 1↔2 колонки, сувора прив’язка до дзвіночка в усіх зонах Plek без стрибка на x:24, 0px зсуву Пошти, ієрархічне групування 14 типів із лічильником груп і конструктором правил у JSONB-профілі) та виправлення зауважень після відхилення пакета 20261214-191800 (перенесено шаблони власного хостингу до zelf-hosten/ без змін deploy/, прибрано застарілу базу й повтор 0384, додано loopback-підтримку доменів вітрини, вирівняно розміри й mediaId-fallback зображень у BouwerCanvas та BouwerRijkeOnderdelen, розведено оверлеї секцій і додано мобільну шухляду <820px, виправлено поля експорту/імпорту .sitebouwer-bundel.zip у BouwerStudio, локалізовано категорії блогу й бейджі CMS, додано схвалені коментарі на сторінку статті, маршрут /assets/site.js і POST /api/vitrine/statistieken/gebeurtenis).",
+      "wijzigingen": [
+        "Єдина система сповіщень і групування (MELDGROEP-001): MeldingenPortaal у CanoniekMeldingencentrum.tsx, геометрія прив’язки shared/meldingen-ankering.ts, ізоляція портальних пігулок від volgBovenbalk (Δ = 0px Пошти), рушій shared/meldingen-groepering.ts (14 типів, 4 режими, часові вікна, власні об’єднання, бейдж груп на дзвіночку), MeldingGroepKaart.tsx і MeldingGroeperingPaneel.tsx.",
+        "Усунення відхилення VOORCONTROLE (20261214-191800) та Self-Hosted: реліз перебудовано безпосередньо на живій основі 20261214-184128 @ 790bc302, шаблони конфігурації перенесено з deploy/ до zelf-hosten/.env.example і zelf-hosten/Caddyfile.zelf-hosten із оновленими посібниками docs/sitebouwer-vnext/, додано підтримку loopback-хостів у server/platform/eigen-domein-poort.ts.",
+        "Студія SiteBouwer, бундл-обмін, блог і вітрина: BouwerCanvas.tsx і BouwerRijkeOnderdelen.tsx зберігають mediaId та використовують /api/vitrine/media/:id/v1/fill/... як fallback; BouwerStudio.tsx виправляє поля aangepasteRobotsTxt, dataUri і mediaBestanden під час експорту/імпорту .sitebouwer-bundel.zip; sitebouwer.css розводить оверлеї секцій та забезпечує адаптивність <820px; backend/sitebouwer-vitrine.ts, shared/sitebouwer-compiler.ts і server/start.ts локалізують категорії блогу, рендерять схвалені коментарі й обслуговують /assets/site.js та beacon POST /api/vitrine/statistieken/gebeurtenis."
+      ],
+      "fixes": [
+        "Повністю усунуто всі 3 причини серверної відмови 20261214-191800 (BASIS_VEROUDERD, дубль MIGRATIES_ONTBREKEN: 0384 та 2 root-прапорці без пояснення).",
+        "Ліквідовано реальні розбіжності полів експорту/імпорту .sitebouwer-bundel.zip у BouwerStudio.tsx (раніше губилися media та robotsTxt), помилки TS2339 у sitebouwer-vitrine.ts та накладання оверлеїв на полотні студії.",
+        "Усунуто дублювання панелей сповіщень, стрибок 2-колонкової панелі вліво та зсуви верстки в Пошті, а також забезпечено рендер схвалених коментарів і приватної статистики у вітрині."
+      ],
+      "beperkingen": [
+        "Файли в deploy/, migrations/, .github/workflows/, package.json і package-lock.json не змінювалися (нуль нових SQL DDL-міграцій і нуль root-прапорців ризику).",
+        "Дві POSIX-залежні перевірки orch (zip у orch-site-20261031 та flock у orch-uitrol-basis) на Windows не застосовуються, тоді як решта модульних тестів, typecheck, build та симуляція VOORCONTROLE пройшли без жодної помилки; остаточне встановлення виконує виключно власник ключем доступу."
+      ],
+      "instructies": "Відкрийте «Адміністрування → Оновлення» (https://admin.tarasevych.com/updates), перевірте картку випуску SITEBOUWER-010 (кумулятивно поверх 20261214-184128 із MELDGROEP-001) та підтвердьте встановлення особистим ключем доступу."
+    },
+    "nl": {
+      "titel": "SITEBOUWER-010 · Cumulatieve uitgave: één meldingenpaneel (MELDGROEP-001) en SiteBouwer vNext-herstel",
+      "samenvatting": "Cumulatieve uitgave bovenop de live serverversie 20261214-184128 @ 790bc302018b385edf3173266765b31bbfeb38c0: combineert MELDGROEP-001 (het uniforme MeldingenPortaal met 1↔2 kolommen, strikte belverankering in alle Plek-zones zonder sprong naar x:24, 0px Mail-verschuiving en hiërarchische groepering van 14 types met regelconstructor) met volledige oplossing van alle oorzaken achter de afwijzing van 20261214-191800 (self-hosted sjablonen verplaatst naar zelf-hosten/ zonder wijzigingen in deploy/, verouderde basis en dubbele migratie 0384 hersteld, loopback-domeinen ondersteund in vitrine, afbeeldingsgroottes en mediaId-fallback toegevoegd, canvas-overlays gescheiden met mobiele lade <820px, export/import van .sitebouwer-bundel.zip in BouwerStudio hersteld, blogcategorieën en goedgekeurde reacties toegevoegd plus /assets/site.js en POST /api/vitrine/statistieken/gebeurtenis).",
+      "wijzigingen": [
+        "Uniform meldingenpaneel en groepering (MELDGROEP-001): MeldingenPortaal in CanoniekMeldingencentrum.tsx, verankeringsgeometrie shared/meldingen-ankering.ts, isolatie van portaalpillen tegenover volgBovenbalk (Δ = 0px Mail), groeperingsengine shared/meldingen-groepering.ts (14 types, 4 modi, tijdvensters, eigen bundels, groepteller op de bel), MeldingGroepKaart.tsx en MeldingGroeperingPaneel.tsx.",
+        "Herstel VOORCONTROLE-afwijzing (20261214-191800) & Self-Hosted: pakket opnieuw opgebouwd vanaf de live basis 20261214-184128 @ 790bc302, self-hosted sjablonen verplaatst van deploy/ naar zelf-hosten/.env.example en zelf-hosten/Caddyfile.zelf-hosten met bijgewerkte handleidingen in docs/sitebouwer-vnext/, plus loopback-ondersteuning in server/platform/eigen-domein-poort.ts.",
+        "SiteBouwer Studio, bundel-uitwisseling, blog en vitrine: BouwerCanvas.tsx en BouwerRijkeOnderdelen.tsx bewaren mediaId met /api/vitrine/media/:id/v1/fill/... als fallback; BouwerStudio.tsx herstelt de velden aangepasteRobotsTxt, dataUri en mediaBestanden in .sitebouwer-bundel.zip; sitebouwer.css scheidt canvas-overlays met mobiele weergave <820px; backend/sitebouwer-vitrine.ts, shared/sitebouwer-compiler.ts en server/start.ts lokaliseren blogcategorieën, tonen goedgekeurde reacties en bedienen /assets/site.js plus POST /api/vitrine/statistieken/gebeurtenis."
+      ],
+      "fixes": [
+        "Alle 3 oorzaken van de serverafwijzing van 20261214-191800 weggenomen (BASIS_VEROUDERD, dubbele 0384 en 2 onverklaarde root-vlaggen).",
+        "Werkelijke veld-mismatches in .sitebouwer-bundel.zip export/import (BouwerStudio.tsx), TS2339-fouten in sitebouwer-vitrine.ts en overlappende canvas-knoppen opgelost.",
+        "Concurrerende meldingenpanelen, x:24-sprongen en Mail-verschuiving geëlimineerd en blogreacties plus privacystatistieken in vitrine aangesloten."
+      ],
+      "beperkingen": [
+        "Geen wijzigingen aan deploy/, migrations/, .github/workflows/, package.json of package-lock.json (nul nieuwe SQL DDL-migraties en nul root-risicovlaggen).",
+        "Twee POSIX-afhankelijke orch-checks (zip en flock) draaien niet op Windows; alle overige eenheidstests, TypeScript, npm run build en VOORCONTROLE-simulatie zijn zonder fouten geslaagd. Definitieve installatie geschiedt uitsluitend door de eigenaar met zijn passkey."
+      ],
+      "instructies": "Open Beheer → Updates (https://admin.tarasevych.com/updates), controleer pakket SITEBOUWER-010 (cumulatief bovenop 20261214-184128 met MELDGROEP-001) en bevestig met uw passkey."
+    }
+  }
+}

@@ -1,6 +1,6 @@
 // SITEBOUWER-005 — кабінет сайтів у вкладці «Мій простір → Сайти»: 12 галузевих шаблонів,
 // імпорт в один клік (.zip / .json / HTML), відкриття студії Wix Harmony, ZIP-експорт та публікація.
-import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Download, ExternalLink, Globe, Paintbrush, Plus, Rocket, Sparkles, Trash2, Upload } from 'lucide-react';
 import BouwerStudio from './BouwerStudio';
 import { siteBouwerKlant, type SiteSamenvatting } from './sitebouwer-client';
@@ -32,6 +32,7 @@ export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaP
   const [laden, setLaden] = useState(true);
   const [fout, setFout] = useState<string | null>(null);
   const [actiefStudio, setActiefStudio] = useState<{ doc: SiteDocument; revisies: SiteRevisieInfo[] } | null>(null);
+  const autoOpenRef = useRef(false);
 
   // Майстер створення нового сайту (12 шаблонів × 6 бренд-наборів)
   const [nieuwOpen, setNieuwOpen] = useState(false);
@@ -56,15 +57,34 @@ export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaP
 
   useEffect(() => { void herlaad(); }, [herlaad]);
 
-  const openSite = async (siteId: string) => {
+  const openSite = useCallback(async (siteId: string) => {
     setFout(null);
     try {
       const res = await siteBouwerKlant.laadSite(tabContext, siteId);
       setActiefStudio({ doc: res.doc, revisies: res.revisies });
+      if (typeof window !== 'undefined') {
+        const u = new URL(window.location.href);
+        u.searchParams.set('sb_site', siteId);
+        window.history.replaceState(null, '', u.toString());
+      }
     } catch (err) {
       setFout(err instanceof Error ? err.message : String(err));
     }
-  };
+  }, [tabContext]);
+
+  // Автоматичне відновлення відкритої студії після F5 (за ?sb_site=... або ?sb_voorbeeld=1)
+  useEffect(() => {
+    if (autoOpenRef.current || actiefStudio || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const doelSiteId = params.get('sb_site');
+    if (doelSiteId) {
+      autoOpenRef.current = true;
+      void openSite(doelSiteId);
+    } else if (params.get('sb_voorbeeld') === '1' && sites.length > 0) {
+      autoOpenRef.current = true;
+      void openSite(sites[0].id);
+    }
+  }, [actiefStudio, openSite, sites]);
 
   const maakSiteNu = async () => {
     setBezigMaken(true);
@@ -161,7 +181,17 @@ export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaP
         tabContext={tabContext}
         startDoc={actiefStudio.doc}
         startRevisies={actiefStudio.revisies}
-        onTerug={() => { setActiefStudio(null); void herlaad(); }}
+        onTerug={() => {
+          setActiefStudio(null);
+          if (typeof window !== 'undefined') {
+            const u = new URL(window.location.href);
+            u.searchParams.delete('sb_site');
+            u.searchParams.delete('sb_voorbeeld');
+            u.searchParams.delete('sb_pad');
+            window.history.replaceState(null, '', u.toString());
+          }
+          void herlaad();
+        }}
       />
     );
   }
@@ -281,7 +311,7 @@ export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaP
         <div className='sb-leeg-kaart'>
           <Globe size={28} />
           <strong>{uk ? 'Ще немає жодного сайту' : 'Nog geen sites'}</strong>
-          <p>{uk ? 'Натисніть «Створити сайт» або імпортуйте готовий .zip/.json/.html у студію Wix Harmony.' : 'Klik op «Nieuwe site» of importeer een bestaand .zip/.json/.html-pakket.'}</p>
+          <p>{uk ? 'Натисніть «Створити сайт» або імпортуйте готовий .zip/.json/.html у студію SiteBouwer.' : 'Klik op «Nieuwe site» of importeer een bestaand .zip/.json/.html-pakket.'}</p>
         </div>
       ) : (
         <div className='sb-sites-rooster'>

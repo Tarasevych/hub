@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "id": "TELEGRAM-010/20261216-121153-antigravity",
+  "taakId": "TELEGRAM-010",
+  "tijd": "2026-12-16T12:11:53.472Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Orchestrator (Carbon)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Виправлено колонки таблиці app.feature_flags (sleutel, omschrijving, aan, standaard) у міграції 0386_telegram_centrum_v1.sql після проби міграцій #95 та синхронізовано права послідовності у rechten.sql.",
+    "nl": "Kolommen van app.feature_flags (sleutel, omschrijving, aan, standaard) in migratie 0386_telegram_centrum_v1.sql hersteld na migratieproef #95 en sequentierechten in rechten.sql gelijkgesteld."
+  },
+  "waarom": {
+    "uk": "Таблиця app.feature_flags (0038_feature_flags.sql) має первинний ключ sleutel і прапорці aan/standaard замість naam/voor_iedereen.",
+    "nl": "Tabel app.feature_flags gebruikt sleutel, omschrijving, aan en standaard conform 0038_feature_flags.sql."
+  },
+  "bouwtVoortOp": [
+    {
+      "beschrijving": "TELEGRAM-010/20261216-082619-antigravity (первинна версія 0386_telegram_centrum_v1.sql)"
+    }
+  ],
+  "tak": "feature/telegram-010-20261216-084056",
+  "pr": null,
+  "onderwerpen": [
+    "telegram-centrum"
+  ]
+}

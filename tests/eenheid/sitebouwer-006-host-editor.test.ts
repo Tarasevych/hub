@@ -448,12 +448,34 @@ export async function main(): Promise<number> {
   check('Повний скид очищує чернетку й публікацію до стандартного вигляду сайту',
     rstAnt.status === 200 && rstAnt.data.gepubliceerd === null);
 
-  // 4b. Захист React-вузлів у magTekstInlineVervangen
-  const leafEl = { tagName: 'H1', children: { length: 0 } } as unknown as HTMLElement;
-  const parentWithChildEl = { tagName: 'H1', children: { length: 1 } } as unknown as HTMLElement;
-  const inputEl = { tagName: 'INPUT', children: { length: 0 } } as unknown as HTMLElement;
-  check('magTekstInlineVervangen дозволяє лише чисті текстові листи без дочірніх DOM-елементів',
-    magTekstInlineVervangen(leafEl) && !magTekstInlineVervangen(parentWithChildEl) && !magTekstInlineVervangen(inputEl));
+  // 4b. Захист React-вузлів і підтримка складених заголовків/кнопок у magTekstInlineVervangen (SB-VNEXT-18)
+  const leafEl = { tagName: 'H1', children: [] } as unknown as HTMLElement;
+  const samengesteldeKopEl = {
+    tagName: 'H1',
+    children: [{ tagName: 'EM', children: [] }],
+  } as unknown as HTMLElement;
+  const knopMetSvgEl = {
+    tagName: 'BUTTON',
+    children: [{ tagName: 'SVG', children: [{ tagName: 'PATH', children: [] }] }, { tagName: 'SPAN', children: [] }],
+  } as unknown as HTMLElement;
+  const wrapperMetDivEl = {
+    tagName: 'DIV',
+    children: [{ tagName: 'SPAN', children: [] }],
+  } as unknown as HTMLElement;
+  const kopMetStructuurEl = {
+    tagName: 'H1',
+    children: [{ tagName: 'SECTION', children: [] }],
+  } as unknown as HTMLElement;
+  const inputEl = { tagName: 'INPUT', children: [] } as unknown as HTMLElement;
+  check(
+    'magTekstInlineVervangen дозволяє текстові листи та складені заголовки/кнопки з <em>/<span>/<svg>, відхиляючи структурні блоки й input',
+    magTekstInlineVervangen(leafEl)
+      && magTekstInlineVervangen(samengesteldeKopEl)
+      && magTekstInlineVervangen(knopMetSvgEl)
+      && !magTekstInlineVervangen(wrapperMetDivEl)
+      && !magTekstInlineVervangen(kopMetStructuurEl)
+      && !magTekstInlineVervangen(inputEl),
+  );
 
   // 4c. Координати рамки виділення відносно .sb-host-inhoud-schil / topbar та синхронізація URL ?sb_pag
   const schilBox = berekenSelectieKaderRect(

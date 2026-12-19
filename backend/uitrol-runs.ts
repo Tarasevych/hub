@@ -9,11 +9,18 @@
 // Daardoor overleeft de geschiedenis een volgende installatie, een SSH-installatie en het inkorten van de bestanden.
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { getPool } from '../server/platform/pg';
+import { getPool, poolUrl } from '../server/platform/pg';
 import { parseRootGebeurtenissen, type RootGebeurtenis } from './server-beheer';
 import { RUN_STIL_MINUTEN } from '../shared/uitrol-tijden';
 import { stapDurenUitRegels, verwachtUitRuns, type VerwachtDuren } from '../shared/uitrol-duur';
-import { ketenPctVoorSub, ketenSubVanRegel, type KetenSub } from '../shared/uitrol-keten';
+import { INSTALLEER_KETEN_ONDERDELEN, ketenPctVoorSub, ketenSubVanRegel, type KetenSub } from '../shared/uitrol-keten';
+import {
+  extraheerGitMetadata,
+  leegKetenDurenMs,
+  normaliseerKetenDurenMs,
+  type KetenDurenMs,
+} from '../shared/uitrol-wachtrij';
+import { slaGebeurtenisOp } from './meldingen-ecosysteem';
 
 const statusDir = () => process.env.OPDRACHT_STATUS_DIR || '/var/lib/mijn-ruimte-uitrol-status';
 const sys = () => getPool('systeem');
@@ -93,6 +100,75 @@ const eindEvent = (events: RootGebeurtenis[], run: { versie: string; methode: Me
   return events.filter((g) => g.bron === 'uitrol' && g.tag === run.versie && (!g.herkomst || g.herkomst === run.methode)
     && Date.parse(g.tijd) >= van && Date.parse(g.tijd) <= tot && (g.code === 'OK' || g.code === 'INSTALLATIE_MISLUKT' || g.niveau !== 'info')).pop();
 };
+
+const belGemeldSleutels = new Set<string>();
+const belGemeldInVlucht = new Set<string>();
+let cachedEigenaarId = '';
+let cachedEigenaarTijd = 0;
+
+async function vindEigenaarIdVoorRuns(): Promise<string> {
+  if (cachedEigenaarId && Date.now() - cachedEigenaarTijd < 60_000) return cachedEigenaarId;
+  if (!poolUrl('systeem')) return '';
+  try {
+    const { rows } = await sys().query(
+      `SELECT id
+         FROM app.records
+        WHERE tbl = 'users'
+          AND data->>'role' = 'owner'
+          AND COALESCE(data->>'status', '') NOT IN ('deleted', 'blocked')
+        ORDER BY id ASC
+        LIMIT 1`,
+    );
+    cachedEigenaarId = rows[0]?.id ? String(rows[0].id) : '';
+    cachedEigenaarTijd = Date.now();
+    return cachedEigenaarId;
+  } catch {
+    return '';
+  }
+}
+
+async function uitrolRunBelMelden(invoer: {
+  externeSleutel: string;
+  bron: string;
+  soort: 'uitrol.gestart' | 'uitrol.klaar' | 'uitrol.afgebroken' | 'uitrol.teruggedraaid' | 'uitrol.mislukt';
+  ernst: 'info' | 'warning' | 'hoog' | 'kritiek';
+  titel: string;
+  bericht: string;
+  runId: string;
+  versie: string;
+  meta?: Record<string, unknown>;
+}): Promise<void> {
+  if (belGemeldSleutels.has(invoer.externeSleutel) || belGemeldInVlucht.has(invoer.externeSleutel)) return;
+  if (!poolUrl('systeem') && !poolUrl('app')) return;
+  belGemeldInVlucht.add(invoer.externeSleutel);
+  try {
+    const eigenaarId = await vindEigenaarIdVoorRuns();
+    if (!eigenaarId) return;
+    const sleutel = `run:${invoer.runId}`;
+    await slaGebeurtenisOp(
+      { userId: eigenaarId, ruimte: 'technisch' },
+      {
+        externeSleutel: invoer.externeSleutel,
+        kanaal: 'systeem',
+        subdomein: 'admin',
+        bron: invoer.bron,
+        soort: invoer.soort,
+        ernst: invoer.ernst,
+        titel: invoer.titel,
+        bericht: invoer.bericht,
+        contextLabel: `Оновлення · ${invoer.versie || invoer.runId}`,
+        link: `https://admin.tarasevych.com/updates?uitrol=${encodeURIComponent(sleutel)}`,
+        meta: { uitrolSleutel: sleutel, runId: invoer.runId, versie: invoer.versie, ...(invoer.meta || {}) },
+      },
+    );
+    belGemeldSleutels.add(invoer.externeSleutel);
+    if (belGemeldSleutels.size > 1000) belGemeldSleutels.clear();
+  } catch (err) {
+    console.warn('[uitrol-runs] slaGebeurtenisOp waarschuwing:', (err as Error).message);
+  } finally {
+    belGemeldInVlucht.delete(invoer.externeSleutel);
+  }
+}
 
 // ------------------------------------------------------------------------------------------------ opnemen (root → database)
 const gezienLog = new Map<string, { size: number; mtimeMs: number }>();
@@ -201,15 +277,60 @@ async function synchroniseerEcht(force = false) {
         pct = GREATEST(app.uitrol_runs.pct, EXCLUDED.pct), code = EXCLUDED.code, uk = EXCLUDED.uk, nl = EXCLUDED.nl, stappen = EXCLUDED.stappen,
         bijgewerkt_op = EXCLUDED.bijgewerkt_op, geeindigd_op = EXCLUDED.geeindigd_op, reden = EXCLUDED.reden, context = EXCLUDED.context
       WHERE app.uitrol_runs.staat IN ('bezig', 'afgebroken') OR app.uitrol_runs.stappen IS DISTINCT FROM EXCLUDED.stappen OR app.uitrol_runs.reden IS DISTINCT FROM EXCLUDED.reden
-      RETURNING id`,
+      RETURNING id, (xmax = 0) AS nieuw`,
       [id, s.methode, s.versie, staat, s.stap, s.pct, tekst(code, 40), tekst(uk, 300), tekst(nl, 300), JSON.stringify(s.stappen), s.gestart, s.laatsteTijd, klaarTijd, reden, context]);
     if (staat !== 'bezig') {
       klaarRunVinger.set(runSleutel, runVinger);
       if (klaarRunVinger.size > 500) klaarRunVinger.clear();
     }
+    if (upd.rows[0] && upd.rows[0].nieuw && staat === 'bezig' && Date.now() - Date.parse(s.gestart) < 30 * 60_000) {
+      await uitrolRunBelMelden({
+        externeSleutel: `uitrol:run:${id}:gestart`,
+        bron: 'uitrol.gestart',
+        soort: 'uitrol.gestart',
+        ernst: 'info',
+        titel: `Розпочато встановлення ${s.versie || id} / Installatie ${s.versie || id} gestart`,
+        bericht: uk || nl || `Запуск ${s.versie || id} (${s.methode}) розпочато на сервері.`,
+        runId: id,
+        versie: s.versie,
+        meta: { methode: s.methode, stap: s.stap, pct: s.pct },
+      });
+    }
     if (upd.rows[0] && staat !== 'bezig') {
       afgerondeRuns.push(id);
       if (klaarTijd && Date.now() - Date.parse(klaarTijd) < 30 * 60_000) {
+        const isTerugdraai = code === 'TERUG_OK' || code === 'SSH_TERUG';
+        const isKlaar = !isTerugdraai && staat === 'klaar';
+        const isAfgebroken = !isTerugdraai && staat === 'afgebroken';
+        await uitrolRunBelMelden({
+          externeSleutel: `uitrol:run:${id}:${staat}:${code || 'eind'}`,
+          bron: isTerugdraai
+            ? 'uitrol.teruggedraaid'
+            : isKlaar
+              ? 'uitrol.klaar'
+              : isAfgebroken
+                ? 'uitrol.afgebroken'
+                : 'uitrol.mislukt',
+          soort: isTerugdraai
+            ? 'uitrol.teruggedraaid'
+            : isKlaar
+              ? 'uitrol.klaar'
+              : isAfgebroken
+                ? 'uitrol.afgebroken'
+                : 'uitrol.mislukt',
+          ernst: isKlaar ? 'info' : isTerugdraai || isAfgebroken ? 'warning' : 'kritiek',
+          titel: isTerugdraai
+            ? `Виконано відкат випуску ${s.versie || id} / Terugdraaien van uitgave ${s.versie || id} uitgevoerd`
+            : isKlaar
+              ? `Оновлення ${s.versie || id} встановлено / Update ${s.versie || id} geïnstalleerd`
+              : isAfgebroken
+                ? `Встановлення ${s.versie || id} перервано / Installatie van ${s.versie || id} afgebroken`
+                : `Помилка встановлення ${s.versie || id} / Installatie van ${s.versie || id} mislukt`,
+          bericht: tekst(reden || uk || nl || code || staat, 400),
+          runId: id,
+          versie: s.versie,
+          meta: { staat, code, methode: s.methode },
+        });
         afgerondeTelegram.push({
           versie: s.versie,
           staat,
@@ -382,9 +503,24 @@ async function oudeUitkomstenOpnemen(events: RootGebeurtenis[], perRun: Map<stri
       verwerkteEvents.add(evSleutel);
       if (insOud.rows[0] && Date.now() - Date.parse(tijd) < 30 * 60_000) {
         const isTerug = g.code === 'SSH_TERUG' || Boolean(terug);
+        const runOudId = `${terug || 'ssh'}-${g.id}`;
+        const versieOud = g.pakket || g.release || g.tag || '';
+        await uitrolRunBelMelden({
+          externeSleutel: `uitrol:run:${runOudId}:${g.code}`,
+          bron: isTerug ? 'uitrol.teruggedraaid' : 'uitrol.klaar',
+          soort: isTerug ? 'uitrol.teruggedraaid' : 'uitrol.klaar',
+          ernst: isTerug ? 'warning' : 'info',
+          titel: isTerug
+            ? `Виконано відкат випуску ${versieOud || runOudId} / Terugdraaien van uitgave ${versieOud || runOudId} uitgevoerd`
+            : `Оновлення ${versieOud || runOudId} встановлено / Update ${versieOud || runOudId} geïnstalleerd`,
+          bericht: tekst(g.uk || g.nl || '', 300),
+          runId: runOudId,
+          versie: versieOud,
+          meta: { methode: terug || 'ssh', code: g.code },
+        });
         void import('./uitrol-telegram').then((t) => t.stuurTelegramUitrolGebeurtenis({
           soort: isTerug ? 'teruggedraaid' : 'geinstalleerd',
-          versie: g.pakket || g.release || g.tag || '',
+          versie: versieOud,
           methode: terug || 'ssh',
           code: g.code,
           commit: g.bronCommit || g.commit || '',
@@ -437,20 +573,250 @@ export type RunTelegramStand = {
   voltooidOp: string;
 };
 
-const runUit = (r: any, tg?: RunTelegramStand | null) => ({
-  id: String(r.id), methode: String(r.methode) as Methode, versie: String(r.versie), release: String(r.release || ''), staat: String(r.staat) as RunStaat,
-  stap: String(r.stap), sub: String(r.sub || ''), pct: Number(r.pct), code: String(r.code), uk: String(r.uk), nl: String(r.nl), stappen: (r.stappen || []) as RunStap[],
-  voorstelId: r.voorstel_id ? String(r.voorstel_id) : '', sha256: String(r.sha256 || ''), bytes: Number(r.bytes || 0), commit: String(r.bron_commit || ''),
-  voorbereider: String(r.voorbereider || ''), goedgekeurdDoor: String(r.goedgekeurd_door || ''), wijzigingen: String(r.wijzigingen || ''), wie: String(r.wie || ''), adres: String(r.adres || ''),
-  logRegels: Number(r.log_regels || 0), gestart: iso(r.gestart_op), bijgewerkt: iso(r.bijgewerkt_op), geeindigd: iso(r.geeindigd_op),
-  reden: String(r.reden || ''), context: (Array.isArray(r.context) ? r.context : []).map(String) as string[],
-  // Archief (punt 4): alleen of het er is, de sha256 en de grootte — nooit het pad op de server.
-  // 29.10.2026: sha256 van het geleverde archief en de herkomst van het bewaarde bestand ('' = oude rij, onbekend).
-  pakket: { bewaard: Boolean(r.pakket_pad), sha256: String(r.pakket_sha256 || ''), grootte: Number(r.pakket_grootte || 0), geleverdSha256: String(r.pakket_geleverd_sha256 || ''), herkomst: String(r.pakket_herkomst || '') as '' | 'geleverd' | 'opnieuw-ingepakt' },
-  github: { url: String(r.github_release_url || ''), fout: String(r.github_fout || ''), pogingen: Number(r.github_pogingen || 0), op: iso(r.github_op) },
-  telegram: tg || null,
-});
+const BUILD_ONDERDELEN = INSTALLEER_KETEN_ONDERDELEN.filter((o) => o.knoop === 'voorbereiding').map((o) => o.id);
+const DB_ONDERDELEN = INSTALLEER_KETEN_ONDERDELEN.filter((o) => o.knoop === 'database').map((o) => o.id);
+const ACTIVATE_ONDERDELEN = INSTALLEER_KETEN_ONDERDELEN.filter((o) => o.knoop === 'overschakelen' || o.knoop === 'gezondheid').map((o) => o.id);
+
+function somOnderdelenMs(duren: Record<string, number>, ids: readonly string[]): number | null {
+  let som = 0;
+  let gevonden = false;
+  for (const id of ids) {
+    const val = duren[id];
+    if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
+      som += val;
+      gevonden = true;
+    }
+  }
+  return gevonden ? Math.round(som) : null;
+}
+
+type RunVerrijkingExtra = {
+  regels?: Array<{ tijd: string; tekst: string }>;
+  voorstel?: {
+    id?: string;
+    aangemaaktOp?: string;
+    bijgewerktOp?: string;
+    beslistOp?: string;
+    voorcontroleTijd?: string;
+    pakketMeta?: unknown;
+    wijzigingen?: string;
+  } | null;
+  preflightMs?: number | null;
+};
+
+function berekenRunKetenEnMeta(r: any, extra?: RunVerrijkingExtra): {
+  ketenDurenMs: KetenDurenMs;
+  ketenDetailDurenMs: {
+    root: Record<'ontvangen' | 'kopie' | 'echtheid' | 'inhoud', number | null>;
+    installeer: Record<string, number>;
+    totaalMs: number | null;
+  };
+  gitBranch: string | null;
+  taakId: string | null;
+} {
+  const stappen = Array.isArray(r.stappen) ? (r.stappen as RunStap[]) : [];
+  const stapTijd = (naam: string): number => {
+    const s = stappen.find((x) => x && x.stap === naam && x.tijd);
+    const t = s ? Date.parse(String(s.tijd)) : NaN;
+    return Number.isFinite(t) ? t : NaN;
+  };
+  const staat = String(r.staat || '');
+  const tGestart = Date.parse(iso(r.gestart_op));
+  const tEindRaw = r.geeindigd_op ? Date.parse(iso(r.geeindigd_op)) : staat === 'bezig' ? Date.now() : Date.parse(iso(r.bijgewerkt_op));
+  const tEind = Number.isFinite(tEindRaw) ? tEindRaw : NaN;
+
+  const tOntvangen = stapTijd('ontvangen');
+  const tKopie = stapTijd('kopie');
+  const tEchtheid = stapTijd('echtheid');
+  const tInhoud = stapTijd('inhoud');
+  const instStap = stappen.find((x) => x && x.stap === 'installeren');
+  const tInstallerenEind = stapTijd('installeren');
+  const tKlaar = stapTijd('klaar');
+
+  // ВАЖЛИВО: r.stappen зберігає ОСТАННЮ подію кожного stap (тобто tInstallerenEind — час ЗАВЕРШЕННЯ встановлення, не початку!).
+  // Початок етапу «installeren» беремо з першого [installeer]-запису в app.uitrol_run_regels, щоб час встановлення не затікав у rootInhoud/verifyMs.
+  const eersteInstalleerRegel = extra?.regels?.find((reg) => /^\[installeer\]\s+/i.test(reg.tekst));
+  const tInstalleerStartRegel = eersteInstalleerRegel ? Date.parse(eersteInstalleerRegel.tijd) : NaN;
+  const tInstallerenStart = Number.isFinite(tInstalleerStartRegel)
+    ? tInstalleerStartRegel
+    : instStap?.staat === 'bezig' && Number.isFinite(tInstallerenEind)
+      ? tInstallerenEind
+      : NaN;
+
+  const diff = (van: number, tot: number): number | null =>
+    Number.isFinite(van) && Number.isFinite(tot) && tot >= van ? Math.round(tot - van) : null;
+
+  const rootOntvangen = diff(tOntvangen, Number.isFinite(tKopie) ? tKopie : tEchtheid);
+  const rootKopie = diff(tKopie, Number.isFinite(tEchtheid) ? tEchtheid : tInhoud);
+  const rootEchtheid = diff(tEchtheid, Number.isFinite(tInhoud) ? tInhoud : tInstallerenStart);
+  const inhoudEind = Number.isFinite(tInstallerenStart)
+    ? tInstallerenStart
+    : staat === 'geweigerd' && !Number.isFinite(tInstallerenEind)
+      ? tEind
+      : NaN;
+  const rootInhoud = diff(tInhoud, inhoudEind);
+
+  const instDuren = extra?.regels?.length
+    ? stapDurenUitRegels(extra.regels, Number.isFinite(tKlaar) ? new Date(tKlaar).toISOString() : Number.isFinite(tEind) ? new Date(tEind).toISOString() : '')
+    : {};
+
+  const voorstel = extra?.voorstel || null;
+  const vDuren = normaliseerKetenDurenMs((voorstel?.pakketMeta as { ketenDurenMs?: unknown } | undefined)?.ketenDurenMs);
+
+  const transferDelen = [vDuren.transfer, rootOntvangen].filter((x): x is number => x !== null);
+  const transferMs = transferDelen.length ? Math.round(transferDelen.reduce((a, b) => a + b, 0)) : null;
+
+  const verifyDelen = [vDuren.verify, rootKopie, rootEchtheid, rootInhoud].filter((x): x is number => x !== null);
+  const verifyMs = verifyDelen.length ? Math.round(verifyDelen.reduce((a, b) => a + b, 0)) : null;
+
+  let approvalMs = vDuren.approval;
+  if (approvalMs === null && voorstel?.beslistOp) {
+    const beslistTs = Date.parse(voorstel.beslistOp);
+    const refStr = voorstel.voorcontroleTijd || voorstel.aangemaaktOp || '';
+    const refTs = Date.parse(refStr);
+    if (Number.isFinite(beslistTs) && Number.isFinite(refTs) && beslistTs >= refTs) {
+      approvalMs = Math.round(beslistTs - refTs);
+    } else if (Number.isFinite(beslistTs) && Number.isFinite(tGestart) && tGestart >= beslistTs) {
+      approvalMs = Math.round(tGestart - beslistTs);
+    }
+  }
+
+  const buildMs = somOnderdelenMs(instDuren, BUILD_ONDERDELEN);
+  const databaseMs = somOnderdelenMs(instDuren, DB_ONDERDELEN);
+  let activateMs = somOnderdelenMs(instDuren, ACTIVATE_ONDERDELEN);
+  if (activateMs === null && Number.isFinite(tKlaar) && extra?.regels?.length) {
+    const actRegel = extra.regels.find((reg) => /^\[installeer\] stap: (?:activeren|gezondheid)\b/.test(reg.tekst));
+    if (actRegel) {
+      const tAct = Date.parse(actRegel.tijd);
+      if (Number.isFinite(tAct) && tKlaar >= tAct) activateMs = Math.round(tKlaar - tAct);
+    }
+  }
+
+  const ketenDurenMs: KetenDurenMs = {
+    ...leegKetenDurenMs(),
+    selected: vDuren.selected,
+    preflight: vDuren.preflight ?? extra?.preflightMs ?? null,
+    transfer: transferMs,
+    verify: verifyMs,
+    approval: approvalMs,
+    build: buildMs,
+    database: databaseMs,
+    activate: activateMs,
+  };
+
+  const totaalMs = Number.isFinite(tGestart) && Number.isFinite(tEind) && tEind >= tGestart ? Math.round(tEind - tGestart) : null;
+  const meta = extraheerGitMetadata({
+    pakketMeta: voorstel?.pakketMeta,
+    voorbereider: r.voorbereider,
+    wijzigingen: r.wijzigingen || voorstel?.wijzigingen,
+    context: r.context,
+  });
+
+  return {
+    ketenDurenMs,
+    ketenDetailDurenMs: {
+      root: {
+        ontvangen: rootOntvangen,
+        kopie: rootKopie,
+        echtheid: rootEchtheid,
+        inhoud: rootInhoud,
+      },
+      installeer: instDuren,
+      totaalMs,
+    },
+    gitBranch: meta.gitBranch,
+    taakId: meta.taakId,
+  };
+}
+
+const runUit = (r: any, tg?: RunTelegramStand | null, extra?: RunVerrijkingExtra) => {
+  const keten = berekenRunKetenEnMeta(r, extra);
+  return {
+    id: String(r.id), methode: String(r.methode) as Methode, versie: String(r.versie), release: String(r.release || ''), staat: String(r.staat) as RunStaat,
+    stap: String(r.stap), sub: String(r.sub || ''), pct: Number(r.pct), code: String(r.code), uk: String(r.uk), nl: String(r.nl), stappen: (r.stappen || []) as RunStap[],
+    voorstelId: r.voorstel_id ? String(r.voorstel_id) : '', sha256: String(r.sha256 || ''), bytes: Number(r.bytes || 0), commit: String(r.bron_commit || ''),
+    voorbereider: String(r.voorbereider || ''), goedgekeurdDoor: String(r.goedgekeurd_door || ''), wijzigingen: String(r.wijzigingen || ''), wie: String(r.wie || ''), adres: String(r.adres || ''),
+    logRegels: Number(r.log_regels || 0), gestart: iso(r.gestart_op), bijgewerkt: iso(r.bijgewerkt_op), geeindigd: iso(r.geeindigd_op),
+    reden: String(r.reden || ''), context: (Array.isArray(r.context) ? r.context : []).map(String) as string[],
+    // Archief (punt 4): alleen of het er is, de sha256 en de grootte — nooit het pad op de server.
+    // 29.10.2026: sha256 van het geleverde archief en de herkomst van het bewaarde bestand ('' = oude rij, onbekend).
+    pakket: { bewaard: Boolean(r.pakket_pad), sha256: String(r.pakket_sha256 || ''), grootte: Number(r.pakket_grootte || 0), geleverdSha256: String(r.pakket_geleverd_sha256 || ''), herkomst: String(r.pakket_herkomst || '') as '' | 'geleverd' | 'opnieuw-ingepakt' },
+    github: { url: String(r.github_release_url || ''), fout: String(r.github_fout || ''), pogingen: Number(r.github_pogingen || 0), op: iso(r.github_op) },
+    telegram: tg || null,
+    ketenDurenMs: keten.ketenDurenMs,
+    ketenDetailDurenMs: keten.ketenDetailDurenMs,
+    gitBranch: keten.gitBranch,
+    taakId: keten.taakId,
+  };
+};
 export type RunUit = ReturnType<typeof runUit>;
+
+async function haalRunVerrijking(rows: any[]): Promise<Map<string, RunVerrijkingExtra>> {
+  const map = new Map<string, RunVerrijkingExtra>();
+  if (!rows.length || !poolUrl('systeem')) return map;
+  const runIds = [...new Set(rows.map((r) => String(r.id || '')).filter(Boolean))];
+  const voorstelIds = [...new Set(rows.map((r) => String(r.voorstel_id || '')).filter(Boolean))];
+  const versies = [...new Set(rows.map((r) => String(r.versie || '')).filter(Boolean))];
+
+  const [regelsRes, voorstellenRes] = await Promise.all([
+    sys().query(
+      `SELECT run_id, tijd, tekst
+         FROM app.uitrol_run_regels
+        WHERE run_id = ANY($1::text[])
+          AND tekst LIKE '[installeer] stap: %'
+        ORDER BY run_id, nr ASC`,
+      [runIds],
+    ).catch(() => ({ rows: [] as Array<{ run_id: string; tijd: unknown; tekst: string }> })),
+    voorstelIds.length || versies.length
+      ? sys().query(
+          `SELECT id, versie, aangemaakt_op, bijgewerkt_op, beslist_op, voorcontrole, pakket_meta, wijzigingen
+             FROM app.uitrol_voorstellen
+            WHERE ($1::text[] <> '{}'::text[] AND id::text = ANY($1::text[]))
+               OR ($2::text[] <> '{}'::text[] AND versie = ANY($2::text[]))
+            ORDER BY (beslist_op IS NOT NULL) DESC, aangemaakt_op DESC`,
+          [voorstelIds, versies],
+        ).catch(() => ({ rows: [] as any[] }))
+      : Promise.resolve({ rows: [] as any[] }),
+  ]);
+
+  const regelsPerRun = new Map<string, Array<{ tijd: string; tekst: string }>>();
+  for (const reg of regelsRes.rows) {
+    const rid = String(reg.run_id || '');
+    const t = iso(reg.tijd);
+    if (!rid || !t) continue;
+    const arr = regelsPerRun.get(rid) || [];
+    arr.push({ tijd: t, tekst: String(reg.tekst || '') });
+    regelsPerRun.set(rid, arr);
+  }
+
+  const voorstelOpId = new Map<string, NonNullable<RunVerrijkingExtra['voorstel']>>();
+  const voorstelOpVersie = new Map<string, NonNullable<RunVerrijkingExtra['voorstel']>>();
+  for (const v of voorstellenRes.rows) {
+    const item: NonNullable<RunVerrijkingExtra['voorstel']> = {
+      id: String(v.id || ''),
+      aangemaaktOp: iso(v.aangemaakt_op),
+      bijgewerktOp: iso(v.bijgewerkt_op),
+      beslistOp: iso(v.beslist_op),
+      voorcontroleTijd: typeof v.voorcontrole?.tijd === 'string' ? v.voorcontrole.tijd : undefined,
+      pakketMeta: v.pakket_meta || null,
+      wijzigingen: String(v.wijzigingen || ''),
+    };
+    if (item.id && !voorstelOpId.has(item.id)) voorstelOpId.set(item.id, item);
+    const ver = String(v.versie || '');
+    if (ver && !voorstelOpVersie.has(ver)) voorstelOpVersie.set(ver, item);
+  }
+
+  for (const r of rows) {
+    const rid = String(r.id || '');
+    const vid = r.voorstel_id ? String(r.voorstel_id) : '';
+    const ver = String(r.versie || '');
+    map.set(rid, {
+      regels: regelsPerRun.get(rid) || [],
+      voorstel: (vid ? voorstelOpId.get(vid) : undefined) || (ver ? voorstelOpVersie.get(ver) : undefined) || null,
+    });
+  }
+  return map;
+}
 
 async function haalTelegramStandVoorVersies(versies: string[]): Promise<Map<string, RunTelegramStand>> {
   const uniek = [...new Set(versies.filter(Boolean))];
@@ -506,8 +872,11 @@ export async function runsLijst(f: RunFilter) {
   const metStaat = staten.length ? `${basis ? `${basis} AND` : 'WHERE'} staat = ANY(${bind(staten)}::text[])` : basis;
   const totaal = Number((await sys().query(`SELECT count(*)::int AS n FROM app.uitrol_runs ${metStaat}`, p)).rows[0].n);
   const { rows } = await sys().query(`SELECT * FROM app.uitrol_runs ${metStaat} ORDER BY gestart_op DESC, id DESC LIMIT ${bind(perPagina)} OFFSET ${bind((pagina - 1) * perPagina)}`, p);
-  const tgMap = await haalTelegramStandVoorVersies(rows.map((r) => String(r.versie || '')));
-  return { totaal, pagina, perPagina, paginas: Math.max(1, Math.ceil(totaal / perPagina)), runs: rows.map((r) => runUit(r, tgMap.get(String(r.versie || '')) || null)), tellers: Object.fromEntries(tellers.map((t) => [t.staat, t.n])) };
+  const [tgMap, extraMap] = await Promise.all([
+    haalTelegramStandVoorVersies(rows.map((r) => String(r.versie || ''))),
+    haalRunVerrijking(rows),
+  ]);
+  return { totaal, pagina, perPagina, paginas: Math.max(1, Math.ceil(totaal / perPagina)), runs: rows.map((r) => runUit(r, tgMap.get(String(r.versie || '')) || null, extraMap.get(String(r.id || '')))), tellers: Object.fromEntries(tellers.map((t) => [t.staat, t.n])) };
 }
 
 export async function runDetail(id: unknown) {
@@ -516,8 +885,11 @@ export async function runDetail(id: unknown) {
   if (!/^[A-Za-z0-9T:.-]{3,80}$/.test(rid)) return null;
   const { rows } = await sys().query('SELECT * FROM app.uitrol_runs WHERE id = $1', [rid]);
   if (!rows[0]) return null;
-  const tgMap = await haalTelegramStandVoorVersies([String(rows[0].versie || '')]);
-  const run = runUit(rows[0], tgMap.get(String(rows[0].versie || '')) || null);
+  const [tgMap, extraMap] = await Promise.all([
+    haalTelegramStandVoorVersies([String(rows[0].versie || '')]),
+    haalRunVerrijking([rows[0]]),
+  ]);
+  const run = runUit(rows[0], tgMap.get(String(rows[0].versie || '')) || null, extraMap.get(String(rows[0].id || '')));
   const ev = parseRootGebeurtenissen(await leesTekst('gebeurtenissen.jsonl'));
   const van = Date.parse(run.gestart) - 60_000, tot = Date.parse(run.geeindigd || run.bijgewerkt) + 180_000;
   const gebeurtenissen = run.methode === 'ssh' ? [] : ev.filter((g) => g.bron === 'uitrol' && (!run.versie || g.tag === run.versie) && Date.parse(g.tijd) >= van && Date.parse(g.tijd) <= tot)
@@ -585,7 +957,11 @@ export async function liveStand(runId: unknown, na: unknown) {
   if (!id) return { run: null, regels: [] as Awaited<ReturnType<typeof runRegels>>, nu: new Date().toISOString() };
   const { rows } = await sys().query('SELECT * FROM app.uitrol_runs WHERE id = $1', [id]);
   if (!rows[0]) return { run: null, regels: [], nu: new Date().toISOString() };
-  return { run: runUit(rows[0]), regels: await runRegels(id, na, LIVE_PAGINA), nu: new Date().toISOString(), verwacht: await verwachteDuren().catch(() => null) };
+  const [tgMap, extraMap] = await Promise.all([
+    haalTelegramStandVoorVersies([String(rows[0].versie || '')]),
+    haalRunVerrijking([rows[0]]),
+  ]);
+  return { run: runUit(rows[0], tgMap.get(String(rows[0].versie || '')) || null, extraMap.get(String(rows[0].id || ''))), regels: await runRegels(id, na, LIVE_PAGINA), nu: new Date().toISOString(), verwacht: await verwachteDuren().catch(() => null) };
 }
 
 export type Diagnose = { tijd: string; leeftijdSec: number; gezond: boolean; problemen: Array<{ code: string; uk: string; nl: string }>; [k: string]: unknown };

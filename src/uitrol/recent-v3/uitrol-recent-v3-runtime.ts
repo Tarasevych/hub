@@ -8,8 +8,16 @@ import type {
   UitrolOpmerking,
   UitrolVerkennenArtefact,
 } from '../../../shared/uitrol-opmerkingen';
+import type { WachtrijStandAntwoord } from '../../../shared/uitrol-wachtrij';
 import type { Lang } from '../types';
 import type { ReeleDeelnemer, RuntimeLogRegel, RuntimeReleaseItem } from './uitrol-recent-v3-adapter';
+import {
+  berekenVirtueelVenster,
+  filterTerminalRegels,
+  kiesTerminalPreviewRegels,
+  STANDAARD_PREVIEW_AANTAL,
+  STANDAARD_RIJ_HOOGTE_PX,
+} from './virtuele-terminal';
 
 export type UitrolRecentV3Bridge = {
   getLang: () => Lang;
@@ -22,6 +30,24 @@ export type UitrolRecentV3Bridge = {
   onOpenHistorie?: () => void;
   onOpenStroom?: (versie: string) => void;
   onItemExpanded?: (item: RuntimeReleaseItem) => void;
+  onItemCollapsed?: (itemId: string) => void;
+  onRefreshRunLogs?: (item: RuntimeReleaseItem) => void;
+  onQueueModeChange?: (mode: 'smart' | 'strict' | 'parallel') => Promise<WachtrijStandAntwoord | null>;
+  onQueueItemAction?: (item: RuntimeReleaseItem, payload: Record<string, unknown>) => Promise<WachtrijStandAntwoord | null>;
+  onRefreshQueueStand?: () => Promise<void>;
+  onExploreRefresh?: () => Promise<void>;
+  onExploreSave?: (payload: {
+    sleutel?: string;
+    soort?: string;
+    titelUk: string;
+    titelNl?: string;
+    samenvattingUk?: string;
+    samenvattingNl?: string;
+    inhoud: string;
+    doelVersie?: string;
+    etiketten?: string[];
+  }) => Promise<UitrolVerkennenArtefact | null>;
+  onExploreDelete?: (target: { id?: string; sleutel?: string }) => Promise<{ ok: boolean; bericht?: { uk: string; nl: string } }>;
   onResumePackage?: (hervat: boolean, voorstelId: string) => void;
   onApproveVoorstel?: (voorstelId: string) => void;
   onStopOrReject?: (item: RuntimeReleaseItem, holdKind: string) => void;
@@ -34,6 +60,7 @@ export type UitrolRecentV3Bridge = {
   onCommentsDeleted?: (item: RuntimeReleaseItem, comments: Array<Record<string, unknown>>) => void;
   onCommentPinned?: (item: RuntimeReleaseItem, comment: Record<string, unknown>, pinned: boolean) => void;
   onReactionToggled?: (item: RuntimeReleaseItem, comment: Record<string, unknown>, emoji: string) => void;
+  onCommentsMarkedRead?: (opmerkingIds: string[]) => void;
   onRevealSecret?: (opmerkingId: string, bijlageId: string) => Promise<{ waarde: string; ttlSeconden: number } | null>;
   onExploreAdapted?: (entry: Record<string, unknown>, sourceArt: Record<string, unknown>, relObj: RuntimeReleaseItem | null) => void;
 };
@@ -44,6 +71,14 @@ export type UitrolRecentV3Handle = {
   setCurrentUser: (user?: { id?: string; email?: string; naam?: string; foto?: string } | null) => void;
   setRealAccounts: (accounts: ReeleDeelnemer[]) => void;
   setServerReleases: (items: RuntimeReleaseItem[]) => void;
+  setRunLogProgress?: (
+    itemId: string,
+    geladen: number,
+    totaal: number,
+    partialLines?: RuntimeLogRegel[],
+    actief?: boolean,
+  ) => void;
+  setServerQueueStand?: (stand: WachtrijStandAntwoord | null) => void;
   setRunLogLines: (
     itemId: string,
     logLines: RuntimeLogRegel[],
@@ -56,9 +91,11 @@ export type UitrolRecentV3Handle = {
     instellingen?: UitrolDiscussieInstellingen,
     concept?: string,
   ) => void;
-  mergeServerExploreArtifacts: (arts: UitrolVerkennenArtefact[]) => void;
+  mergeServerExploreArtifacts: (arts: UitrolVerkennenArtefact[], replace?: boolean) => void;
   expandItem?: (itemId: string) => void;
+  focusDeepLink?: (uitrolSleutel?: string | null, opmerkingId?: string | null) => void;
   openExplore?: () => void;
+  triggerControl?: (target: { id?: string; queueMode?: string }) => void;
   destroy: () => void;
 };
 
@@ -68,6 +105,21 @@ export function mountUitrolRecentV3Runtime(
   bridge: UitrolRecentV3Bridge,
 ): UitrolRecentV3Handle {
   const _cleanups: Array<() => void> = [];
+  const _activeTimeouts = new Set<number>();
+  const _objectUrls = new Set<string>();
+  const _escalatedCommentRoles = new Map<string, string>();
+  let _destroyed = false;
+  let _renderRafId: number | null = null;
+  const _trackObjectUrl = (u: string): string => {
+    if (u && u.startsWith('blob:')) _objectUrls.add(u);
+    return u;
+  };
+  const _revokeObjectUrl = (u?: string | null): void => {
+    if (!u || !String(u).startsWith('blob:')) return;
+    const s = String(u);
+    _objectUrls.delete(s);
+    try { URL.revokeObjectURL(s); } catch (_e) {}
+  };
   const _findEl = (id: string): HTMLElement | null => {
     if (host.id === id) return host;
     return (
@@ -97,6 +149,24 @@ export function mountUitrolRecentV3Runtime(
     const id = window.setInterval(handler, timeout);
     _cleanups.push(() => window.clearInterval(id));
     return id;
+  };
+  const _setTimeout = (handler: () => void, timeout?: number) => {
+    const id = window.setTimeout(() => {
+      _activeTimeouts.delete(id);
+      if (!_destroyed) handler();
+    }, timeout);
+    _activeTimeouts.add(id);
+    return id;
+  };
+  const scheduleRender = () => {
+    if (_destroyed || _renderRafId !== null) return;
+    const rafFn = typeof window.requestAnimationFrame === 'function'
+      ? window.requestAnimationFrame.bind(window)
+      : (cb: FrameRequestCallback) => window.setTimeout(cb, 16);
+    _renderRafId = rafFn(() => {
+      _renderRafId = null;
+      if (!_destroyed && typeof render === 'function') render();
+    });
   };
 
       const SITE_LANG_STORAGE_KEY = 'ut_proto_site_lang_v1';
@@ -870,7 +940,6 @@ export function mountUitrolRecentV3Runtime(
         }
       ];
 
-      const STEP_DURATIONS = ['0.4 с', '4 с', '14 с', '6 с', '8 с', '3 хв 18 с', '42 с', '19 с'];
       const RB_DURATIONS = ['0.5 с', '2 с', '0.4 с', '3 с', '4 с'];
 
       const TAG_COLORS = {
@@ -947,6 +1016,7 @@ export function mountUitrolRecentV3Runtime(
         table: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>',
         formula: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 4H6l6 8-6 8h12"/></svg>',
         silent: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><line x1="2" y1="2" x2="22" y2="22"/></svg>',
+        refresh: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/></svg>',
         wand: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 4-1 1 4 4 1-1a2.83 2.83 0 1 0-4-4Z"/><path d="m13 6-8.5 8.5a2.12 2.12 0 1 0 3 3L16 9"/><path d="M5 3v4M19 17v4M3 5h4M17 19h4"/></svg>'
       };
 
@@ -1089,7 +1159,7 @@ export function mountUitrolRecentV3Runtime(
       };
 
       const GITHUB_REPO_URL = 'https://github.com/Tarasevych/hub';
-      const GITHUB_DEFAULT_BRANCH = 'integratie';
+      const GITHUB_DEFAULT_BRANCH = '';
 
       const TEAM_ACCOUNTS = {
         owner: {
@@ -1832,10 +1902,10 @@ export function mountUitrolRecentV3Runtime(
 
       function resolveGitProvenance(item) {
         const c = String(item.commit || '').trim();
-        const branch = item.gitBranch || GITHUB_DEFAULT_BRANCH;
+        const branch = String(item.gitBranch || '').trim();
         const tag = item.gitTag || '';
         const isCommitRemote = item.commitRemote === true && c && c !== '—';
-        const branchUrl = GITHUB_REPO_URL + '/tree/' + encodeURIComponent(branch);
+        const branchUrl = branch ? (GITHUB_REPO_URL + '/tree/' + encodeURIComponent(branch)) : '';
         const tagUrl = tag ? (GITHUB_REPO_URL + '/releases/tag/' + encodeURIComponent(tag)) : '';
         const commitUrl = item.commitUrl || (isCommitRemote ? (GITHUB_REPO_URL + '/commit/' + encodeURIComponent(c)) : '');
         return { commit: c, isCommitRemote, commitUrl, branch, branchUrl, tag, tagUrl };
@@ -2048,7 +2118,8 @@ export function mountUitrolRecentV3Runtime(
       let items = createInitialItems();
       let earliestItems = createEarliestArchivedItems();
       let visibleRowLimit = loadSavedVisibleRowLimit();
-      let showEarliestHistory = visibleRowLimit >= (items.length + earliestItems.length);
+      let userToggledEarliestHistory = false;
+      let showEarliestHistory = !bridge.isRealHubMode && items.length > 0 && visibleRowLimit >= (items.length + earliestItems.length);
       let currentPage = 1;
       function getPaginationState(fullLen) {
         const total = Math.max(0, Number(fullLen) || 0);
@@ -2194,6 +2265,159 @@ export function mountUitrolRecentV3Runtime(
       }
 
       let autoReadScanRafId = 0;
+      let _cmtReadObserver: IntersectionObserver | null = null;
+      const _observedUnreadCapsules = new Set<Element>();
+      const _pendingServerReadIds = new Set<string>();
+      let _pendingReadFlushTimer: number | null = null;
+
+      function flushPendingServerReads() {
+        _pendingReadFlushTimer = null;
+        if (_destroyed || _pendingServerReadIds.size === 0) return;
+        const ids = Array.from(_pendingServerReadIds);
+        _pendingServerReadIds.clear();
+        if (bridge.onCommentsMarkedRead) {
+          bridge.onCommentsMarkedRead(ids);
+        }
+      }
+
+      function queueServerReadSync(commentId: string) {
+        if (!commentId || _destroyed) return;
+        _pendingServerReadIds.add(commentId);
+        if (_pendingReadFlushTimer === null) {
+          _pendingReadFlushTimer = window.setTimeout(flushPendingServerReads, 120);
+        }
+      }
+
+      function markObservedCommentRead(capEl: Element) {
+        if (!capEl || !capEl.isConnected) return;
+        const feedEl = capEl.closest('[data-cmt-feed]');
+        const itemId = feedEl ? feedEl.getAttribute('data-cmt-feed') : capEl.getAttribute('data-id');
+        const cid = capEl.getAttribute('data-cmt-row-id');
+        if (!itemId || !cid) return;
+        const list = releaseComments.get(itemId) || [];
+        const c = list.find((x) => x && x.id === cid);
+        if (!c || c.deleted || c.deliveryState === 'sent') return;
+        const viewer = currentActor();
+        const viewerId = viewer ? viewer.id : 'owner';
+
+        let updatedThis = false;
+        if (!Array.isArray(c.readBy)) c.readBy = [];
+        if (c.actorId !== viewerId && !c.readBy.includes(viewerId)) {
+          c.readBy.push(viewerId);
+          updatedThis = true;
+        }
+        const unreadBefore = capEl.getAttribute('data-unread') === 'true';
+        if (c.actorId !== viewerId) {
+          const rSet = getParticipantReadSet(viewerId, itemId);
+          if (!rSet.has(cid)) {
+            rSet.add(cid);
+            updatedThis = true;
+          }
+          if (updatedThis || unreadBefore) {
+            queueServerReadSync(String(c.serverUuid || c.id || ''));
+          }
+        }
+        if (unreadBefore) {
+          capEl.setAttribute('data-unread', 'false');
+        }
+        if (updatedThis) {
+          const rcEl = capEl.querySelector('[data-receipt-for="' + itemId + ':' + cid + '"]');
+          if (rcEl) updateReceiptElInDom(rcEl, itemId, c);
+        }
+        if (!updatedThis && !unreadBefore) return;
+
+        const unreadId = commentUnreadStartId.get(itemId) || null;
+        const unreadIdx = unreadId ? list.findIndex((x) => x.id === unreadId) : -1;
+        let remainingUnread = 0;
+        if (unreadIdx >= 0) {
+          for (let ui = unreadIdx; ui < list.length; ui++) {
+            const uc = list[ui];
+            if (uc && !uc.deleted && isCommentUnreadForViewer(itemId, list, uc, ui, viewerId)) {
+              remainingUnread += 1;
+            }
+          }
+        }
+
+        const boardEl = feedEl ? feedEl.closest('.ut-cmt-board') : capEl.closest('.ut-cmt-board');
+        if (boardEl) {
+          const hdrPill = boardEl.querySelector('[data-board-unread-pill="' + itemId + '"]') as HTMLElement | null;
+          if (hdrPill) {
+            if (remainingUnread > 0) {
+              hdrPill.textContent = remainingUnread + ' ' + uiText('непр.', hdrPill.closest('.ut-cmt-collapsed-strip') ? 'ongel.' : 'ongelezen');
+            } else {
+              hdrPill.style.display = 'none';
+            }
+          }
+          const divEl = boardEl.querySelector('[data-unread-divider="true"][data-id="' + itemId + '"]') as HTMLElement | null;
+          if (divEl && remainingUnread <= 0) {
+            divEl.style.display = 'none';
+          }
+          const jumpBtn = boardEl.querySelector('[data-action="jump-down-feed"][data-id="' + itemId + '"]');
+          if (jumpBtn) {
+            jumpBtn.setAttribute('data-unread-count', String(remainingUnread));
+            updateFeedJumpBtnFor(itemId);
+          }
+          const activeList = list.filter((x) => !x.deleted);
+          const refreshedParts = collectBoardParticipants(activeList, list, itemId, viewerId);
+          for (const p of refreshedParts) {
+            const pBtn = boardEl.querySelector('[data-action="cycle-participant-comment"][data-actor-id="' + p.actorId + '"]');
+            if (!pBtn) continue;
+            const bSpan = pBtn.querySelector('[data-part-unread]') as HTMLElement | null;
+            if (bSpan) {
+              if (p.unreadCount > 0) {
+                bSpan.setAttribute('data-part-unread', 'true');
+                bSpan.textContent = String(p.unreadCount);
+                bSpan.style.backgroundColor = p.actor.color;
+                bSpan.style.color = '#ffffff';
+              } else {
+                bSpan.setAttribute('data-part-unread', 'false');
+                bSpan.textContent = '✓';
+                bSpan.style.backgroundColor = '';
+                bSpan.style.color = '';
+                bSpan.className = 'inline-flex items-center justify-center min-w-[15px] h-[15px] px-1 rounded-full text-xs font-semibold leading-none bg-[var(--border)]/60 text-[var(--muted-foreground)]';
+              }
+            }
+          }
+        }
+      }
+
+      function ensureCmtReadObserver(): IntersectionObserver | null {
+        if (_cmtReadObserver || typeof IntersectionObserver === 'undefined') return _cmtReadObserver;
+        _cmtReadObserver = new IntersectionObserver(
+          (entries) => {
+            if (_destroyed) return;
+            for (const entry of entries) {
+              if (entry.isIntersecting && entry.intersectionRatio >= 0.15) {
+                _cmtReadObserver?.unobserve(entry.target);
+                _observedUnreadCapsules.delete(entry.target);
+                markObservedCommentRead(entry.target);
+              }
+            }
+          },
+          { threshold: [0.15, 0.5] },
+        );
+        return _cmtReadObserver;
+      }
+
+      function observeUnreadCommentsInScope(scopeEl: Element | null) {
+        if (!scopeEl) return;
+        const obs = ensureCmtReadObserver();
+        if (!obs) return;
+        for (const el of Array.from(_observedUnreadCapsules)) {
+          if (!el.isConnected || el.getAttribute('data-unread') !== 'true') {
+            obs.unobserve(el);
+            _observedUnreadCapsules.delete(el);
+          }
+        }
+        const caps = scopeEl.querySelectorAll('.ut-cmt-capsule[data-cmt-row-id][data-unread="true"]');
+        for (const capEl of caps) {
+          if (!_observedUnreadCapsules.has(capEl)) {
+            _observedUnreadCapsules.add(capEl);
+            obs.observe(capEl);
+          }
+        }
+      }
+
       function scheduleAutoReadScan() {
         if (autoReadScanRafId) return;
         autoReadScanRafId = requestAnimationFrame(() => {
@@ -2203,122 +2427,8 @@ export function mountUitrolRecentV3Runtime(
       }
 
       function scanVisibleFeedsForAutoRead() {
-        if (!rowsContainer) return;
-        const viewer = currentActor();
-        const viewerId = viewer ? viewer.id : 'owner';
-        const vh = window.innerHeight || document.documentElement.clientHeight || 800;
-        const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
-
-        for (const feedEl of rowsContainer.querySelectorAll('[data-cmt-feed]')) {
-          if (!feedEl.isConnected) continue;
-          const itemId = feedEl.getAttribute('data-cmt-feed');
-          if (!itemId) continue;
-          const fRect = feedEl.getBoundingClientRect();
-          const visTop = Math.max(0, fRect.top);
-          const visBot = Math.min(vh, fRect.bottom);
-          const visLeft = Math.max(0, fRect.left);
-          const visRight = Math.min(vw, fRect.right);
-          if ((visBot - visTop) < 20 || (visRight - visLeft) < 40) continue;
-
-          const list = releaseComments.get(itemId) || [];
-          if (!list.length) continue;
-          const byId = new Map();
-          for (const c of list) {
-            if (c && c.id) byId.set(c.id, c);
-          }
-
-          let anyMarked = false;
-          for (const capEl of feedEl.querySelectorAll('.ut-cmt-capsule[data-cmt-row-id]')) {
-            const cid = capEl.getAttribute('data-cmt-row-id');
-            if (!cid) continue;
-            const c = byId.get(cid);
-            if (!c || c.deleted || c.deliveryState === 'sent') continue;
-            const cRect = capEl.getBoundingClientRect();
-            const overlapY = Math.min(cRect.bottom, visBot) - Math.max(cRect.top, visTop);
-            const neededY = Math.min(20, Math.max(10, cRect.height * 0.45));
-            if (overlapY < neededY) continue;
-
-            let updatedThis = false;
-            if (!Array.isArray(c.readBy)) c.readBy = [];
-            if (c.actorId !== viewerId && !c.readBy.includes(viewerId)) {
-              c.readBy.push(viewerId);
-              updatedThis = true;
-            }
-            const unreadBefore = capEl.getAttribute('data-unread') === 'true';
-            if (c.actorId !== viewerId) {
-              const rSet = getParticipantReadSet(viewerId, itemId);
-              if (!rSet.has(cid)) {
-                rSet.add(cid);
-                updatedThis = true;
-              }
-            }
-            if (unreadBefore) {
-              capEl.setAttribute('data-unread', 'false');
-            }
-            if (updatedThis) {
-              anyMarked = true;
-              const rcEl = capEl.querySelector('[data-receipt-for="' + itemId + ':' + cid + '"]');
-              if (rcEl) updateReceiptElInDom(rcEl, itemId, c);
-            }
-          }
-
-          if (!anyMarked) continue;
-
-          // Sync board unread badge, divider & participant badges cleanly in-place
-          const unreadId = commentUnreadStartId.get(itemId) || null;
-          const unreadIdx = unreadId ? list.findIndex((x) => x.id === unreadId) : -1;
-          let remainingUnread = 0;
-          if (unreadIdx >= 0) {
-            for (let ui = unreadIdx; ui < list.length; ui++) {
-              const uc = list[ui];
-              if (uc && !uc.deleted && isCommentUnreadForViewer(itemId, list, uc, ui, viewerId)) {
-                remainingUnread += 1;
-              }
-            }
-          }
-
-          const boardEl = feedEl.closest('.ut-cmt-board');
-          if (boardEl) {
-            const hdrPill = boardEl.querySelector('[data-board-unread-pill="' + itemId + '"]');
-            if (hdrPill) {
-              if (remainingUnread > 0) {
-                hdrPill.textContent = remainingUnread + ' ' + uiText('непр.', hdrPill.closest('.ut-cmt-collapsed-strip') ? 'ongel.' : 'ongelezen');
-              } else {
-                hdrPill.style.display = 'none';
-              }
-            }
-            const divEl = boardEl.querySelector('[data-unread-divider="true"][data-id="' + itemId + '"]');
-            if (divEl && remainingUnread <= 0) {
-              divEl.style.display = 'none';
-            }
-            const jumpBtn = boardEl.querySelector('[data-action="jump-down-feed"][data-id="' + itemId + '"]');
-            if (jumpBtn) {
-              jumpBtn.setAttribute('data-unread-count', String(remainingUnread));
-              updateFeedJumpBtnFor(itemId);
-            }
-            const activeList = list.filter((x) => !x.deleted);
-            const refreshedParts = collectBoardParticipants(activeList, list, itemId, viewerId);
-            for (const p of refreshedParts) {
-              const pBtn = boardEl.querySelector('[data-action="cycle-participant-comment"][data-actor-id="' + p.actorId + '"]');
-              if (!pBtn) continue;
-              const bSpan = pBtn.querySelector('[data-part-unread]');
-              if (bSpan) {
-                if (p.unreadCount > 0) {
-                  bSpan.setAttribute('data-part-unread', 'true');
-                  bSpan.textContent = String(p.unreadCount);
-                  bSpan.style.backgroundColor = p.actor.color;
-                  bSpan.style.color = '#ffffff';
-                } else {
-                  bSpan.setAttribute('data-part-unread', 'false');
-                  bSpan.textContent = '✓';
-                  bSpan.style.backgroundColor = '';
-                  bSpan.style.color = '';
-                  bSpan.className = 'inline-flex items-center justify-center min-w-[15px] h-[15px] px-1 rounded-full text-xs font-semibold leading-none bg-[var(--border)]/60 text-[var(--muted-foreground)]';
-                }
-              }
-            }
-          }
-        }
+        if (!rowsContainer || _destroyed) return;
+        observeUnreadCommentsInScope(rowsContainer);
       }
       const feedScrollPositions = new Map();
       const feedAutoScrollLock = new Map();
@@ -2617,9 +2727,10 @@ export function mountUitrolRecentV3Runtime(
           for (const c of list) {
             const st = evaluateCommentSlaStatus(rel, c, list);
             if (st && st.overdue) {
-              const prevRole = c._lastEscalatedRole || '';
+              const prevRole = c._lastEscalatedRole || _escalatedCommentRoles.get(c.id) || '';
               if (prevRole !== st.targetRole) {
                 c._lastEscalatedRole = st.targetRole;
+                _escalatedCommentRoles.set(c.id, st.targetRole);
                 const a = accountById(c.actorId);
                 pushSiteNotification({
                   id: 'sn-sla-' + rel.id + '-' + c.id + '-' + st.targetRole,
@@ -2839,18 +2950,23 @@ export function mountUitrolRecentV3Runtime(
               commentDraftText.set(pkt.itemId, pkt.draftText);
             }
           }
-          if (typeof render === 'function') render();
-          setTimeout(() => {
+          if (typeof render === 'function') scheduleRender();
+          _setTimeout(() => {
             const cur = ephemeralTypingMap.get(pkt.tabId + ':' + pkt.itemId);
             if (cur && Date.now() - cur.ts >= 3200) {
               ephemeralTypingMap.delete(pkt.tabId + ':' + pkt.itemId);
-              if (typeof render === 'function') render();
+              if (typeof render === 'function') scheduleRender();
             }
           }, 3450);
         }
       }
       if (chatBroadcastChannel) {
-        chatBroadcastChannel.addEventListener('message', (ev) => handleIncomingCrossTabPacket(ev.data));
+        const onBcMsg = (ev: MessageEvent) => handleIncomingCrossTabPacket(ev.data);
+        chatBroadcastChannel.addEventListener('message', onBcMsg);
+        _cleanups.push(() => {
+          try { chatBroadcastChannel.removeEventListener('message', onBcMsg); } catch (_e) {}
+          try { chatBroadcastChannel.close(); } catch (_e) {}
+        });
       }
       _winOn('storage', (ev) => {
         if (ev.key === 'mr_uitrol_typing_pkt_v1' && ev.newValue) {
@@ -2954,7 +3070,7 @@ export function mountUitrolRecentV3Runtime(
         const body = siteLang === 'nl' ? notif.bodyNl : notif.bodyUk;
         tEl.innerHTML = '<div class="flex items-center justify-between gap-2">'
           + '<span class="inline-flex items-center gap-1.5 font-bold text-[var(--foreground)]"><span class="px-1.5 py-[0.5px] rounded bg-[color-mix(in_srgb,var(--primary)_14%,transparent)] text-[var(--primary)] text-xs">📦 ' + esc(uiText('Оновлення', 'Updates')) + '</span><span>' + esc(title) + '</span></span>'
-          + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-toast-dismiss="true" aria-label="' + escAttr(uiText('Закрити сповіщення', 'Melding sluiten')) + '">✕</button>'
+          + '<button type="button" class="ut-p-act" data-toast-dismiss="true" aria-label="' + escAttr(uiText('Закрити сповіщення', 'Melding sluiten')) + '">✕</button>'
           + '</div>'
           + '<div class="text-[var(--muted-foreground)] leading-snug">' + esc(body) + '</div>'
           + '<div class="flex items-center justify-end gap-2 pt-0.5">'
@@ -3077,7 +3193,7 @@ export function mountUitrolRecentV3Runtime(
           + '<span class="text-sm font-bold">' + esc(uiText('Центр сповіщень сайту', 'Meldingencentrum van de site')) + '</span>'
           + '<div class="inline-flex items-center gap-1.5">'
           + '<button type="button" class="text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer" data-snotif-op="read-all">' + esc(uiText('Прочитати всі', 'Alles gelezen')) + '</button>'
-          + '<button type="button" class="ut-p-act" style="width:24px;height:24px" data-snotif-op="close" aria-label="' + escAttr(uiText('Закрити центр сповіщень', 'Meldingencentrum sluiten')) + '">✕</button>'
+          + '<button type="button" class="ut-p-act" data-snotif-op="close" aria-label="' + escAttr(uiText('Закрити центр сповіщень', 'Meldingencentrum sluiten')) + '">✕</button>'
           + '</div></div>';
         h += '<div class="flex flex-wrap gap-1">'
           + tabs.map((t) => '<button type="button" data-snotif-filter="' + t.id + '" class="px-2.5 py-1 rounded-full text-xs font-semibold cursor-pointer ' + (f === t.id ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]') + '">' + esc(uiText(t.uk, t.nl)) + '</button>').join('')
@@ -3261,7 +3377,7 @@ export function mountUitrolRecentV3Runtime(
         ];
         let h = '<div class="flex items-center justify-between gap-2">'
           + '<span class="text-sm font-bold">' + esc(uiText('Клавіатурні скорочення адміністратора', 'Sneltoetsen voor beheerders')) + '</span>'
-          + '<button type="button" class="ut-p-act" style="width:24px;height:24px" data-shelp-close="true" aria-label="' + escAttr(uiText('Закрити довідку', 'Hulp sluiten')) + '">✕</button>'
+          + '<button type="button" class="ut-p-act" data-shelp-close="true" aria-label="' + escAttr(uiText('Закрити довідку', 'Hulp sluiten')) + '">✕</button>'
           + '</div>'
           + '<p class="text-xs text-[var(--muted-foreground)] m-0">' + esc(uiText('Працюють, коли курсор не перебуває в полі введення тексту, без конфліктів зі скороченнями браузера.', 'Actief wanneer de cursor niet in een tekstveld staat, zonder conflict met browsersneltoetsen.')) + '</p>'
           + '<div class="space-y-1.5">'
@@ -3310,6 +3426,7 @@ export function mountUitrolRecentV3Runtime(
           h += '<button type="button" class="ut-tg-ctx-item" data-cmore-op="resolve-sla"><span>✅ ' + esc(uiText('Позначити SLA опрацьованим', 'SLA als afgehandeld markeren')) + '</span></button>';
         }
         h += '<button type="button" class="ut-tg-ctx-item" data-cmore-op="flag"><span>⚑ ' + esc(c.flaggedForReview ? uiText('Зняти позначку перевірки', 'Beoordelingsvlag wissen') : uiText('Позначити на перевірку модератора', 'Markeren voor moderatie')) + '</span></button>';
+        h += '<button type="button" class="ut-tg-ctx-item" data-cmore-op="save-explore"><span>🧭 ' + esc(uiText('Зберегти в напрацювання', 'Opslaan bij artefacten')) + '</span></button>';
         if (c.actorId !== actor.id && ROLE_RANK[actor.id] >= 2) {
           h += '<button type="button" class="ut-tg-ctx-item" data-cmore-op="mute-author"><span>🔇 ' + esc(isTargetMuted ? uiText('Зняти приглушення учасника в гілці', 'Dempen van deelnemer opheffen') : uiText('Приглушити учасника в цій гілці', 'Deelnemer dempen in deze bespreking')) + '</span></button>';
         }
@@ -3596,20 +3713,28 @@ export function mountUitrolRecentV3Runtime(
       const TERM_COLLAPSED_STORAGE_KEY = 'ut_term_block_collapsed_v1';
       const CONVEYOR_COLLAPSED_STORAGE_KEY = 'ut_conveyor_block_collapsed_v1';
       const ATTEMPTS_COLLAPSED_STORAGE_KEY = 'ut_attempts_block_collapsed_v1';
-      function loadBlockCollapsedPref(key) {
+      function loadBlockCollapsedPref(key, defaultVal = false) {
         try {
-          return Boolean(window.localStorage && window.localStorage.getItem(key) === '1');
+          if (!window.localStorage) return defaultVal;
+          const v = window.localStorage.getItem(key);
+          if (v === null) return defaultVal;
+          return v === '1';
         } catch (_e) {}
-        return false;
+        return defaultVal;
       }
       function saveBlockCollapsedPref(key, val) {
         try {
           if (!window.localStorage) return;
-          if (val) window.localStorage.setItem(key, '1');
-          else window.localStorage.removeItem(key);
+          if (key === META_COLLAPSED_STORAGE_KEY) {
+            window.localStorage.setItem(key, val ? '1' : '0');
+          } else if (val) {
+            window.localStorage.setItem(key, '1');
+          } else {
+            window.localStorage.removeItem(key);
+          }
         } catch (_e) {}
       }
-      let metaBlockCollapsed = loadBlockCollapsedPref(META_COLLAPSED_STORAGE_KEY);
+      let metaBlockCollapsed = loadBlockCollapsedPref(META_COLLAPSED_STORAGE_KEY, true);
       let termBlockCollapsed = loadBlockCollapsedPref(TERM_COLLAPSED_STORAGE_KEY);
       let conveyorBlockCollapsed = loadBlockCollapsedPref(CONVEYOR_COLLAPSED_STORAGE_KEY);
       let attemptsBlockCollapsed = loadBlockCollapsedPref(ATTEMPTS_COLLAPSED_STORAGE_KEY);
@@ -3812,12 +3937,110 @@ export function mountUitrolRecentV3Runtime(
         if (termTheme === 'auto') return detectSiteDarkTheme() ? 'donker' : 'licht';
         return termTheme;
       }
-      const TERM_15_ROWS_PX = 304;
-      const TERM_MIN_H_PX = 112;
+      const TERM_15_ROWS_PX = 308;
+      const TERM_MIN_H_PX = 132;
       const termHeights = new Map();
+      const termLevel2Ids = new Set();
+      const termSearchQueries = new Map();
+      const termLevelFilters = new Map();
+      const termScrollPositions = new Map();
+      const termLoadProgress = new Map();
+      const _termScrollRafs = new Map();
       let termFullscreenId = null;
+      let serverQueueStand = null;
+      let _lastQueueStandJson = '';
+      let pendingDeepLink: { uitrol: string | null; opmerking: string | null } | null = null;
       let autoTimer = null;
       let spawnCount = 0;
+
+      const _termFilterCache = new Map<string, { ref: unknown; searchQ: string; lvl: string; raw: boolean; result: RuntimeLogRegel[] }>();
+      const _termRawDiffCache = new WeakMap<object, boolean>();
+
+      function getFilteredTermLines(item, searchQ: string, lvlFilter: 'all' | 'error' | 'warn') {
+        const lines = Array.isArray(item.logLines) ? item.logLines : [];
+        const raw = Boolean(item._showRawTerm);
+        const cached = _termFilterCache.get(item.id);
+        if (cached && cached.ref === lines && cached.searchQ === searchQ && cached.lvl === lvlFilter && cached.raw === raw) {
+          return cached.result;
+        }
+        const result = filterTerminalRegels(lines, searchQ, lvlFilter, raw);
+        _termFilterCache.set(item.id, { ref: lines, searchQ, lvl: lvlFilter, raw, result });
+        return result;
+      }
+
+      function hasItemRawTermDiff(item): boolean {
+        if (siteLang !== 'uk' || !Array.isArray(item.logLines) || !item.logLines.length) return false;
+        const cached = _termRawDiffCache.get(item.logLines);
+        if (cached !== undefined) return cached;
+        const diff = item.logLines.some((l) => l && l.rawText && l.rawText !== l.text);
+        _termRawDiffCache.set(item.logLines, diff);
+        return diff;
+      }
+
+      function renderTermLineHtml(item, l, isVirtual) {
+        const cleanTag = String(l.tag || '').replace(/^\[|\]$/g, '');
+        const tCol = TAG_COLORS[cleanTag] || TAG_COLORS[l.tag] || '#94a3b8';
+        const rawLogOut = siteLang === 'nl'
+          ? (item._showRawTerm && l.rawText ? l.rawText : (l.rawText ? trDyn(l.rawText) : trDyn(l.text)))
+          : (item._showRawTerm && l.rawText ? l.rawText : l.text);
+        const logTxtOut = String(rawLogOut || '').replace(/^\s*\[([a-z0-9_.-]+)\]\s*/i, (m, g1) => (
+          g1.toLowerCase() === cleanTag.toLowerCase() || g1.toLowerCase() === 'installeer' ? '' : m
+        ));
+        return '<div class="ut-term-line' + (isVirtual ? ' ut-term-line-v' : '') + '" data-lvl="' + l.lvl + '" title="' + escAttr(logTxtOut) + '">'
+          + '<span class="ut-term-nr">' + String(l.nr).padStart(4, '0') + '</span>'
+          + '<span class="ut-term-time">' + l.time + '</span>'
+          + '<span class="ut-term-tag" style="color:' + tCol + '">[' + cleanTag + ']</span>'
+          + '<span class="min-w-0 ' + (isVirtual ? 'ut-term-txt-v' : 'break-words') + '">' + colorizeText(logTxtOut) + '</span>'
+          + '</div>';
+      }
+
+      function renderVirtualTermInnerHtml(item, bodyHeightPx) {
+        const searchQ = termSearchQueries.get(item.id) || '';
+        const lvlFilter = termLevelFilters.get(item.id) || 'all';
+        const filtered = getFilteredTermLines(item, searchQ, lvlFilter);
+        const total = filtered.length;
+        const scrollTopPx = Number(termScrollPositions.get(item.id) || 0);
+        const vpH = Math.max(STANDAARD_RIJ_HOOGTE_PX * 6, bodyHeightPx || 264);
+        const venster = berekenVirtueelVenster({
+          totaalRegels: total,
+          scrollTopPx,
+          viewportHoogtePx: vpH,
+          rijHoogtePx: STANDAARD_RIJ_HOOGTE_PX,
+          overscan: 8,
+        });
+        let inner = '';
+        if (total === 0) {
+          inner += '<div class="px-3 py-4 text-xs text-[#94a3b8]">' + esc(uiText('Збігів за фільтром не знайдено.', 'Geen regels gevonden voor dit filter.')) + '</div>';
+        } else {
+          inner += '<div class="ut-term-v-spacer" style="height:' + venster.topSpacerPx + 'px" aria-hidden="true"></div>';
+          for (let i = venster.startIdx; i < venster.eindIdx; i++) {
+            inner += renderTermLineHtml(item, filtered[i], true);
+          }
+          inner += '<div class="ut-term-v-spacer" style="height:' + venster.bottomSpacerPx + 'px" aria-hidden="true"></div>';
+        }
+        if (item.kind === 'bezig') {
+          inner += '<div class="ut-term-line ut-term-line-v"><span class="ut-term-nr"></span><span class="ut-term-time"></span><span></span><span class="ut-p-cursor text-[#94a3b8]">▍</span></div>';
+        }
+        return { inner, total };
+      }
+
+      function patchVirtualTerminalViewport(itemId, bodyEl) {
+        if (!bodyEl || !bodyEl.isConnected) return;
+        const item = [...items, ...earliestItems].find((x) => x.id === itemId);
+        if (!item) return;
+        termScrollPositions.set(itemId, bodyEl.scrollTop);
+        const vpH = bodyEl.clientHeight || Number(termHeights.get(itemId) || 264);
+        const { inner, total } = renderVirtualTermInnerHtml(item, vpH);
+        bodyEl.innerHTML = inner;
+        const termCard = bodyEl.closest('.ut-term');
+        const matchBadge = termCard ? termCard.querySelector('[data-term-match-count="' + itemId + '"]') : null;
+        if (matchBadge) {
+          const allCount = (item.logLines || []).length;
+          matchBadge.textContent = total === allCount
+            ? (allCount + ' ' + uiText('рядк.', 'r.'))
+            : (total + ' / ' + allCount + ' ' + uiText('рядк.', 'r.'));
+        }
+      }
 
       const rowsContainer = _findEl('rows-container');
       const simEventDesc = _findEl('sim-event-desc');
@@ -5399,7 +5622,12 @@ export function mountUitrolRecentV3Runtime(
 
       function parseSizeMb(sizeStr) {
         const m = String(sizeStr || '').match(/([\d.]+)/);
-        return m ? Math.max(12, parseFloat(m[1])) : 87.4;
+        if (m) {
+          const parsed = parseFloat(m[1]);
+          if (!Number.isFinite(parsed)) return bridge.isRealHubMode ? 0 : 88.0;
+          return bridge.isRealHubMode ? parsed : Math.max(12, parsed);
+        }
+        return bridge.isRealHubMode ? 0 : 88.0;
       }
 
       function dlColorForPct(pct) {
@@ -5457,24 +5685,29 @@ export function mountUitrolRecentV3Runtime(
         if (!dl || dl.state === 'idle') {
           return 'Завантажити випуск на пристрій (' + item.size + ')';
         }
+        const dlPct = Number.isFinite(Number(dl.pct)) ? Number(dl.pct) : 0;
+        const dlTotalMb = Number.isFinite(Number(dl.totalMb)) ? Number(dl.totalMb) : parseSizeMb(item?.size);
+        const dlLoadedMb = Number.isFinite(Number(dl.loadedMb)) ? Number(dl.loadedMb) : (dlPct / 100) * dlTotalMb;
+        const dlSpeedMbps = Number.isFinite(Number(dl.speedMbps)) ? Number(dl.speedMbps) : 0;
+        const dlEtaSec = Number.isFinite(Number(dl.etaSec)) ? Number(dl.etaSec) : 0;
         const stats = dlStatsSummary(dl);
         const statsSuffix = stats ? (' · ' + stats) : '';
         if (dl.state === 'downloading') {
-          return 'Призупинити завантаження · ' + dl.pct + '% (' + dl.loadedMb.toFixed(1) + ' / ' + dl.totalMb.toFixed(1) + ' MB · ' + dl.speedMbps.toFixed(1) + ' MB/с · ' + formatEta(dl.etaSec) + ')' + statsSuffix;
+          return 'Призупинити завантаження · ' + dlPct + '% (' + dlLoadedMb.toFixed(1) + ' / ' + dlTotalMb.toFixed(1) + ' MB · ' + dlSpeedMbps.toFixed(1) + ' MB/с · ' + formatEta(dlEtaSec) + ')' + statsSuffix;
         }
         if (dl.state === 'paused') {
-          return 'Завантаження на паузі · ' + dl.pct + '% (' + dl.loadedMb.toFixed(1) + ' / ' + dl.totalMb.toFixed(1) + ' MB)' + statsSuffix + ' · Натисніть, щоб продовжити з місця зупинки';
+          return 'Завантаження на паузі · ' + dlPct + '% (' + dlLoadedMb.toFixed(1) + ' / ' + dlTotalMb.toFixed(1) + ' MB)' + statsSuffix + ' · Натисніть, щоб продовжити з місця зупинки';
         }
         if (dl.state === 'error') {
           const failTxt = 'Збоїв: ' + (dl.failCount || 1) + ' · Спроб: ' + (dl.attemptCount || 1);
           if (dl.resumable) {
-            return 'Обрив на ' + dl.pct + '% (' + dl.loadedMb.toFixed(1) + ' / ' + dl.totalMb.toFixed(1) + ' MB) · ' + failTxt + ' · Натисніть, щоб продовжити з місця зупинки';
+            return 'Обрив на ' + dlPct + '% (' + dlLoadedMb.toFixed(1) + ' / ' + dlTotalMb.toFixed(1) + ' MB) · ' + failTxt + ' · Натисніть, щоб продовжити з місця зупинки';
           }
           return 'Продовження неможливе (пакет або буфер видалено) · ' + failTxt + ' · Натисніть, щоб завантажити спочатку (0%)';
         }
-        if (dl.state === 'done') {
+        if (dl.state === 'done' || dl.state === 'saved') {
           const whenStr = dl.savedAt ? (' ' + dl.savedAt) : '';
-          return 'Збережено' + whenStr + ' (' + dl.totalMb.toFixed(1) + ' MB)' + statsSuffix + ' · Натисніть, щоб завантажити ще раз';
+          return 'Збережено' + whenStr + ' (' + dlTotalMb.toFixed(1) + ' MB)' + statsSuffix + ' · Натисніть, щоб завантажити ще раз';
         }
         return 'Завантажити випуск на пристрій (' + item.size + ')';
       }
@@ -5483,6 +5716,11 @@ export function mountUitrolRecentV3Runtime(
         if (!dl || dl.state === 'idle') {
           return uiText('Завантажити випуск на пристрій (', 'Release downloaden naar apparaat (') + item.size + ')';
         }
+        const dlPct = Number.isFinite(Number(dl.pct)) ? Number(dl.pct) : 0;
+        const dlTotalMb = Number.isFinite(Number(dl.totalMb)) ? Number(dl.totalMb) : parseSizeMb(item?.size);
+        const dlLoadedMb = Number.isFinite(Number(dl.loadedMb)) ? Number(dl.loadedMb) : (dlPct / 100) * dlTotalMb;
+        const dlSpeedMbps = Number.isFinite(Number(dl.speedMbps)) ? Number(dl.speedMbps) : 0;
+        const dlEtaSec = Number.isFinite(Number(dl.etaSec)) ? Number(dl.etaSec) : 0;
         const ok = dl.downloadCount || 0;
         const fail = dl.failCount || 0;
         const att = dl.attemptCount || Math.max(1, ok + fail);
@@ -5491,36 +5729,36 @@ export function mountUitrolRecentV3Runtime(
           : '';
 
         if (dl.state === 'downloading') {
-          const pct = Math.max(0, Math.min(100, dl.pct));
+          const pct = Math.max(0, Math.min(100, dlPct));
           const col = dlColorForPct(pct);
           return '<span data-dl-tip-title="' + item.id + '">' + esc(uiText('Призупинити завантаження · ', 'Download pauzeren · ')) + pct + '%</span>'
-            + '<span class="ut-p-tip-meta ut-p-mono" data-dl-tip-meta="' + item.id + '">' + dl.loadedMb.toFixed(1) + ' / ' + dl.totalMb.toFixed(1) + ' MB · ' + dl.speedMbps.toFixed(1) + ' ' + uiText('MB/с', 'MB/s') + ' · ' + formatEta(dl.etaSec) + '</span>'
+            + '<span class="ut-p-tip-meta ut-p-mono" data-dl-tip-meta="' + item.id + '">' + dlLoadedMb.toFixed(1) + ' / ' + dlTotalMb.toFixed(1) + ' MB · ' + dlSpeedMbps.toFixed(1) + ' ' + uiText('MB/с', 'MB/s') + ' · ' + formatEta(dlEtaSec) + '</span>'
             + (priorInfo ? ('<span class="ut-p-tip-meta">' + esc(priorInfo) + '</span>') : '')
             + '<span class="ut-p-tip-bar"><span class="ut-p-tip-bar-fill" data-dl-tip-bar="' + item.id + '" style="width:' + pct + '%;background:' + col + '"></span></span>';
         }
         if (dl.state === 'paused') {
-          return '<span>' + esc(uiText('На паузі · ', 'Gepauzeerd · ')) + dl.pct + '% (' + dl.loadedMb.toFixed(1) + ' / ' + dl.totalMb.toFixed(1) + ' MB)</span>'
+          return '<span>' + esc(uiText('На паузі · ', 'Gepauzeerd · ')) + dlPct + '% (' + dlLoadedMb.toFixed(1) + ' / ' + dlTotalMb.toFixed(1) + ' MB)</span>'
             + (priorInfo ? ('<span class="ut-p-tip-meta">' + esc(priorInfo) + '</span>') : '')
             + '<span class="ut-p-tip-meta">' + esc(uiText('Натисніть, щоб продовжити з місця зупинки', 'Klik om te hervatten vanaf onderbreking')) + '</span>';
         }
         if (dl.state === 'error') {
-          const lastErrLine = '<span style="color:#ef4444">' + esc(uiText('Останній: Обрив на ', 'Laatste: Afgebroken op ')) + dl.pct + '% (' + dl.loadedMb.toFixed(1) + ' / ' + dl.totalMb.toFixed(1) + ' MB)' + (dl.lastFailAt ? (' · ' + formatFullWhenWithWeekday(dl.lastFailAt)) : '') + '</span>';
+          const lastErrLine = '<span style="color:#ef4444">' + esc(uiText('Останній: Обрив на ', 'Laatste: Afgebroken op ')) + dlPct + '% (' + dlLoadedMb.toFixed(1) + ' / ' + dlTotalMb.toFixed(1) + ' MB)' + (dl.lastFailAt ? (' · ' + formatFullWhenWithWeekday(dl.lastFailAt)) : '') + '</span>';
           const prevOkLine = (ok >= 1 ? (uiText('Попередніх збережень: ', 'Eerder opgeslagen: ') + ok + ' · ') : '') + uiText('Збоїв: ', 'Fouten: ') + Math.max(1, fail) + ' · ' + uiText('Усього спроб: ', 'Totaal pogingen: ') + att;
           if (dl.resumable) {
             return lastErrLine
               + '<span class="ut-p-tip-meta">' + esc(prevOkLine) + '</span>'
-              + '<span class="ut-p-tip-meta">' + esc(uiText('Натисніть, щоб продовжити з ', 'Klik om te hervatten vanaf ')) + dl.pct + '%</span>';
+              + '<span class="ut-p-tip-meta">' + esc(uiText('Натисніть, щоб продовжити з ', 'Klik om te hervatten vanaf ')) + dlPct + '%</span>';
           }
           return '<span style="color:#ef4444">' + esc(uiText('Останній: Пакет або буфер видалено з сервера', 'Laatste: Pakket of buffer verwijderd van server')) + (dl.lastFailAt ? (' · ' + formatFullWhenWithWeekday(dl.lastFailAt)) : '') + '</span>'
             + '<span class="ut-p-tip-meta">' + esc(prevOkLine) + '</span>'
             + '<span class="ut-p-tip-meta">' + esc(uiText('Натисніть, щоб завантажити спочатку (0%)', 'Klik om opnieuw te downloaden (0%)')) + '</span>';
         }
-        if (dl.state === 'done') {
+        if (dl.state === 'done' || dl.state === 'saved') {
           const whenStr = dl.savedAt ? (' (' + formatFullWhenWithWeekday(dl.savedAt) + ')') : '';
           const prevFailLine = fail >= 1
             ? (uiText('Раніше було збоїв: ', 'Eerdere fouten: ') + fail + (dl.lastFailAt ? (' · ' + formatFullWhenWithWeekday(dl.lastFailAt)) : '') + ' · ' + uiText('Усього спроб: ', 'Totaal pogingen: ') + att)
             : (ok >= 2 ? (uiText('Завантажено ', 'Gedownload: ') + ok + '×') : '');
-          return '<span>' + esc(uiText('Останній: Збережено', 'Laatste: Opgeslagen')) + whenStr + ' · ' + dl.totalMb.toFixed(1) + ' MB</span>'
+          return '<span>' + esc(uiText('Останній: Збережено', 'Laatste: Opgeslagen')) + whenStr + ' · ' + dlTotalMb.toFixed(1) + ' MB</span>'
             + (prevFailLine ? ('<span class="ut-p-tip-meta">' + esc(prevFailLine) + '</span>') : '')
             + '<span class="ut-p-tip-meta">' + esc(uiText('Натисніть, щоб завантажити ще раз', 'Klik om nogmaals te downloaden')) + '</span>';
         }
@@ -5628,7 +5866,10 @@ export function mountUitrolRecentV3Runtime(
         const trayBtn = rowsContainer.querySelector('.ut-tray-trigger[data-id="' + itemId + '"]');
         if (trayBtn) {
           const isPinned = pinnedTrayIds.has(itemId);
-          trayBtn.setAttribute('data-tip-meta', 'Завантаження ' + pct + '% (' + dl.loadedMb.toFixed(1) + '/' + dl.totalMb.toFixed(1) + ' MB · ' + dl.speedMbps.toFixed(1) + ' MB/с)');
+          const dlTotalMb = Number.isFinite(Number(dl.totalMb)) ? Number(dl.totalMb) : parseSizeMb(item?.size);
+          const dlLoadedMb = Number.isFinite(Number(dl.loadedMb)) ? Number(dl.loadedMb) : (pct / 100) * dlTotalMb;
+          const dlSpeedMbps = Number.isFinite(Number(dl.speedMbps)) ? Number(dl.speedMbps) : 0;
+          trayBtn.setAttribute('data-tip-meta', 'Завантаження ' + pct + '% (' + dlLoadedMb.toFixed(1) + '/' + dlTotalMb.toFixed(1) + ' MB · ' + dlSpeedMbps.toFixed(1) + ' MB/с)');
           if (isPinned) trayBtn.setAttribute('data-tip-title', 'Дії закріплено (клік — згорнути)');
           refreshFloatTipFor(trayBtn);
         }
@@ -5677,7 +5918,7 @@ export function mountUitrolRecentV3Runtime(
           const jitter = (Math.random() - 0.45) * 3.4;
           cur.speedMbps = Math.max(6.8, Math.min(18.5, cur.speedMbps + jitter));
           cur.loadedMb = Math.min(cur.totalMb, cur.loadedMb + cur.speedMbps * 0.28);
-          cur.pct = Math.min(100, Math.round((cur.loadedMb / cur.totalMb) * 100));
+          cur.pct = cur.totalMb > 0 ? Math.min(100, Math.round((cur.loadedMb / cur.totalMb) * 100)) : 100;
           cur.etaSec = Math.max(0, Math.ceil((cur.totalMb - cur.loadedMb) / Math.max(1, cur.speedMbps)));
 
           if (cur.pct >= 100) {
@@ -6111,7 +6352,7 @@ export function mountUitrolRecentV3Runtime(
         }
 
         const expandTip = item.expanded ? 'Згорнути деталі' : 'Розгорнути деталі';
-        const chevronBtn = '<button type="button" class="ut-p-act" data-action="toggle" data-id="' + item.id + '" data-tone="neutral" aria-label="' + escAttr(expandTip) + '" aria-expanded="' + (item.expanded ? 'true' : 'false') + '"'
+        const chevronBtn = '<button type="button" class="ut-p-act ut-chev-btn" data-action="toggle" data-id="' + item.id + '" data-tone="neutral" aria-label="' + escAttr(expandTip) + '" aria-expanded="' + (item.expanded ? 'true' : 'false') + '"'
           + tipAttrs({ title: expandTip, align: 'right', tone: 'neutral' })
           + '>'
           + '<svg class="ut-p-chevron w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
@@ -6176,7 +6417,10 @@ export function mountUitrolRecentV3Runtime(
         for (let i = 0; i < stages.length; i++) {
           const st = stageNodeState(item, i);
           const isSel = item.selectedStage === i;
-          const dur = item.stepDurs[i] ? nlDur(item.stepDurs[i]) : (st === 'active' ? uiText('триває…', 'bezig…') : st === 'pause' ? uiText('на паузі', 'gepauzeerd') : st === 'wait' ? uiText('чекає…', 'wacht…') : st === 'fail' ? uiText('помилка', 'fout') : st === 'warn' ? uiText('обрив', 'onderbroken') : uiText('очікує', 'wacht'));
+          const rawStepDur = item.stepDurs[i];
+          const dur = (rawStepDur && rawStepDur !== '✓' && rawStepDur !== '—')
+            ? nlDur(rawStepDur)
+            : (st === 'active' ? uiText('триває…', 'bezig…') : st === 'pause' ? uiText('на паузі', 'gepauzeerd') : st === 'wait' ? uiText('чекає…', 'wacht…') : st === 'fail' ? uiText('помилка', 'fout') : st === 'warn' ? uiText('обрив', 'onderbroken') : (rawStepDur === '—' || st === 'done' ? '—' : uiText('очікує', 'wacht')));
           const labelColor = st === 'fail' || st === 'warn' ? 'text-[var(--fout)]' : st === 'active' ? 'text-[var(--primary)]' : st === 'pause' ? 'text-[var(--info)]' : st === 'wait' ? 'text-[#f59e0b]' : st === 'done' ? 'text-[var(--foreground)]' : 'text-[var(--muted-foreground)]';
           const stageQuick = resolveStageQuickAction(item, i, st);
           const btnExtraCls = stageQuick ? ' ut-conv-node-quick' : '';
@@ -6197,14 +6441,17 @@ export function mountUitrolRecentV3Runtime(
         const selDef = stages[selIdx];
         const selSt = stageNodeState(item, selIdx);
         const selTime = item.stepTimes[selIdx] || '—';
-        const selDur = item.stepDurs[selIdx] ? nlDur(item.stepDurs[selIdx]) : (selSt === 'active' ? uiText('виконується зараз', 'nu actief') : selSt === 'pause' ? uiText('на паузі', 'gepauzeerd') : uiText('очікує', 'wacht'));
+        const rawSelDur = item.stepDurs[selIdx];
+        const selDur = (rawSelDur && rawSelDur !== '✓' && rawSelDur !== '—')
+          ? nlDur(rawSelDur)
+          : (selSt === 'active' ? uiText('виконується зараз', 'nu actief') : selSt === 'pause' ? uiText('на паузі', 'gepauzeerd') : (rawSelDur === '—' || selSt === 'done' ? '—' : uiText('очікує', 'wacht')));
         const selBadgeCls = selSt === 'done' ? 'ut-p-badge-ok' : selSt === 'active' || selSt === 'pause' || selSt === 'wait' ? 'ut-p-badge-blue' : selSt === 'fail' || selSt === 'warn' ? 'ut-p-badge-red' : 'ut-p-badge-muted';
         const selWord = selSt === 'done' ? uiText('успішно', 'geslaagd') : selSt === 'active' ? uiText('триває', 'bezig') : selSt === 'pause' ? uiText('стоїть на паузі', 'gepauzeerd') : selSt === 'wait' ? uiText('очікує підтвердження', 'wacht op goedkeuring') : selSt === 'fail' ? uiText('помилка', 'mislukt') : selSt === 'warn' ? uiText('обрив', 'afgebroken') : uiText('очікує черги', 'in wachtrij');
         const selQuick = resolveStageQuickAction(item, selIdx, selSt);
 
         const isStageCopied = stageCopiedKey === (item.id + ':' + selIdx);
-        html += '<div class="rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">';
-        html += '<div class="space-y-0.5 min-w-0 flex-1">';
+        html += '<div class="ut-conv-detail rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">';
+        html += '<div class="space-y-0.5 min-w-0">';
         html += '<div class="flex flex-wrap items-center gap-2"><span class="font-semibold">' + (selIdx + 1) + '. ' + selDef.title + '</span><span class="' + selBadgeCls + ' px-2 py-0.5 rounded-full text-xs font-semibold">' + selWord + '</span>';
         if (selQuick) {
           const ctaColor = selQuick.tone === 'warn' ? 'border-[#d97706]/45 bg-[#d97706]/14 text-[var(--warn)]' : selQuick.tone === 'err' ? 'border-[#dc2626]/45 bg-[#dc2626]/12 text-[var(--fout)]' : selQuick.tone === 'rb' ? 'border-[#8b5cf6]/45 bg-[#8b5cf6]/12 text-[var(--st-purple)]' : selQuick.tone === 'pause' ? 'border-[#0284c7]/45 bg-[#0284c7]/14 text-[var(--info)]' : 'border-[color:color-mix(in_srgb,var(--primary)_45%,transparent)] bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-[var(--primary)]';
@@ -6290,14 +6537,29 @@ export function mountUitrolRecentV3Runtime(
         let html = isFullscreen ? ('<div class="ut-term-backdrop" data-action="term-fullscreen-exit" data-id="' + item.id + '"></div>') : '';
         html += '<div class="ut-term" data-thema="' + effectiveTheme + '" data-fullscreen="' + (isFullscreen ? 'true' : 'false') + '">';
 
+        const isLevel2 = isFullscreen || termLevel2Ids.has(item.id);
+        const totalLines = Array.isArray(item.logLines) ? item.logLines.length : 0;
+        const loadProg = termLoadProgress.get(item.id);
+        const searchQ = termSearchQueries.get(item.id) || '';
+        const lvlFilter = termLevelFilters.get(item.id) || 'all';
+        const filteredLines = isLevel2
+          ? getFilteredTermLines(item, searchQ, lvlFilter)
+          : (item.logLines || []);
+
         html += '<div class="ut-term-bar">';
-        html += '<div class="flex items-center gap-2 text-xs font-semibold">';
+        html += '<div class="flex items-center gap-2 text-xs font-semibold flex-wrap">';
         html += '<span class="w-2.5 h-2.5 rounded-full ' + (isLive ? 'bg-[#22c55e] ut-p-term-dot-live' : 'bg-[#64748b]') + '" aria-hidden="true"></span>';
         html += '<span>' + termTitle + '</span>';
         if (isLive) {
           html += '<span class="px-2 py-0.5 rounded-full bg-[#15803d] text-white text-xs font-bold uppercase tracking-wider">' + esc(uiText('Наживо', 'Live')) + '</span>';
         }
-        html += '<span class="ut-p-mono text-xs opacity-70">' + esc(uiText('час: EET', 'tijd: CET/EET')) + ' · ' + item.logLines.length + ' ' + esc(uiText('рядк.', 'r.')) + '<span data-term-hbadge="' + item.id + '">' + ((approxRows || isFullscreen) ? (' · ' + heightLabel) : '') + '</span></span>';
+        if (loadProg && loadProg.actief && loadProg.totaal > 0) {
+          html += '<span class="ut-term-prog-pill" data-term-progress="' + item.id + '">' + esc(loadProg.geladen + ' ' + uiText('з', 'van') + ' ' + loadProg.totaal) + '</span>';
+        }
+        const countLabel = isLevel2 && (searchQ || lvlFilter !== 'all')
+          ? (filteredLines.length + ' / ' + totalLines + ' ' + esc(uiText('рядк.', 'r.')))
+          : (totalLines + ' ' + esc(uiText('рядк.', 'r.')));
+        html += '<span class="ut-p-mono text-xs opacity-70">' + esc(uiText('час: EET', 'tijd: CET/EET')) + ' · <span data-term-match-count="' + item.id + '">' + countLabel + '</span><span data-term-hbadge="' + item.id + '">' + (isLevel2 && (approxRows || isFullscreen) ? (' · ' + heightLabel) : '') + '</span></span>';
         html += '</div>';
         html += '<div class="flex items-center gap-1.5 flex-wrap">';
         const termRunBtns = [];
@@ -6313,7 +6575,7 @@ export function mountUitrolRecentV3Runtime(
         if (termRunBtns.length > 0) {
           html += '<div class="inline-flex items-center gap-1 pr-1.5 mr-0.5 border-r border-current/20" data-term-run-controls="' + item.id + '">' + termRunBtns.join('') + '</div>';
         }
-        const hasRawDiff = siteLang === 'uk' && Array.isArray(item.logLines) && item.logLines.some((l) => l.rawText && l.rawText !== l.text);
+        const hasRawDiff = hasItemRawTermDiff(item);
         if (hasRawDiff) {
           const origOn = Boolean(item._showRawTerm);
           html += '<button type="button" class="px-2 py-0.5 rounded-full border text-[11px] font-semibold cursor-pointer transition-colors ' + (origOn ? 'border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_18%,transparent)] text-[var(--primary)]' : 'border-current/25 opacity-80 hover:opacity-100') + '" data-action="term-orig-toggle" data-id="' + item.id + '" aria-pressed="' + (origOn ? 'true' : 'false') + '"'
@@ -6321,13 +6583,21 @@ export function mountUitrolRecentV3Runtime(
             + '>Оригінал</button>';
         }
         html += iconBtn({
+          action: 'term-refresh',
+          id: item.id,
+          tone: loadProg && loadProg.actief ? 'blue' : 'neutral',
+          tip: uiText('Оновити журнал поточного розгортання', 'Logboek van deze uitrol vernieuwen'),
+          tipHtml: uiText('Оновити журнал поточного розгортання<span class="ut-p-tip-meta">Перечитати свіжі рядки із сервера для цього випуску</span>', 'Logboek van deze uitrol vernieuwen<span class="ut-p-tip-meta">Recente regels opnieuw ophalen van de server</span>'),
+          svg: ICONS.refresh,
+        });
+        html += iconBtn({
           action: 'term-copy',
           id: item.id,
           tone: isTermCopied ? 'ok' : 'neutral',
           tip: isTermCopied ? uiText('Скопійовано журнал терміналу', 'Terminallogboek gekopieerd') : uiText('Копіювати весь журнал', 'Volledig logboek kopiëren'),
           tipHtml: isTermCopied
-            ? (uiText('Скопійовано журнал терміналу<span class="ut-p-tip-meta">', 'Terminallogboek gekopieerd<span class="ut-p-tip-meta">') + item.logLines.length + uiText(' рядк. у буфері</span>', ' regels op klembord</span>'))
-            : (uiText('Копіювати весь журнал<span class="ut-p-tip-meta">', 'Volledig logboek kopiëren<span class="ut-p-tip-meta">') + item.logLines.length + uiText(' рядк.</span>', ' regels</span>')),
+            ? (uiText('Скопійовано журнал терміналу<span class="ut-p-tip-meta">', 'Terminallogboek gekopieerd<span class="ut-p-tip-meta">') + totalLines + uiText(' рядк. у буфері</span>', ' regels op klembord</span>'))
+            : (uiText('Копіювати весь журнал<span class="ut-p-tip-meta">', 'Volledig logboek kopiëren<span class="ut-p-tip-meta">') + totalLines + uiText(' рядк.</span>', ' regels</span>')),
           svg: isTermCopied ? ICONS.check : ICONS.copy
         });
         html += iconBtn({
@@ -6336,7 +6606,7 @@ export function mountUitrolRecentV3Runtime(
           tone: isTall && !isFullscreen ? 'blue' : 'neutral',
           tip: isTall ? uiText('Згорнути термінал', 'Terminal inklappen') : uiText('Розгорнути до 15 рядків', 'Uitklappen tot 15 regels'),
           tipHtml: isTall
-            ? uiText('Згорнути до стандартної висоти<span class="ut-p-tip-meta">Повернути компактне вікно (~10 рядків)</span>', 'Standaardhoogte herstellen<span class="ut-p-tip-meta">Compact venster (~10 regels)</span>')
+            ? uiText('Згорнути до стандартної висоти<span class="ut-p-tip-meta">Повернути компактне вікно</span>', 'Standaardhoogte herstellen<span class="ut-p-tip-meta">Compact venster</span>')
             : uiText('Розгорнути термінал до 15 рядків<span class="ut-p-tip-meta">Або потягніть за нижній край екрана</span>', 'Uitklappen tot 15 regels<span class="ut-p-tip-meta">Of sleep aan de onderrand</span>'),
           svg: isTall ? ICONS.rowsReset : ICONS.rows15
         });
@@ -6387,6 +6657,16 @@ export function mountUitrolRecentV3Runtime(
         html += '</div>';
         html += '</div>';
 
+        if (isLevel2) {
+          html += '<div class="ut-term-filter-bar">';
+          html += '<input type="search" class="ut-term-search-inp" data-term-search="' + item.id + '" value="' + escAttr(searchQ) + '" placeholder="' + escAttr(uiText('Пошук у журналі (команда, помилка, тег)…', 'Zoeken in logboek (commando, fout, tag)…')) + '" aria-label="' + escAttr(uiText('Пошук у журналі термінала', 'Zoeken in terminallogboek')) + '" />';
+          html += '<div class="inline-flex items-center gap-1 shrink-0">';
+          html += '<button type="button" class="ut-term-lvl-btn" data-action="term-lvl-filter" data-id="' + item.id + '" data-lvl="all" aria-pressed="' + (lvlFilter === 'all' ? 'true' : 'false') + '">' + esc(uiText('Усі', 'Alle')) + '</button>';
+          html += '<button type="button" class="ut-term-lvl-btn" data-action="term-lvl-filter" data-id="' + item.id + '" data-lvl="error" aria-pressed="' + (lvlFilter === 'error' ? 'true' : 'false') + '">' + esc(uiText('Помилки', 'Fouten')) + '</button>';
+          html += '<button type="button" class="ut-term-lvl-btn" data-action="term-lvl-filter" data-id="' + item.id + '" data-lvl="warn" aria-pressed="' + (lvlFilter === 'warn' ? 'true' : 'false') + '">' + esc(uiText('Попередж.', 'Waarsch.')) + '</button>';
+          html += '</div></div>';
+        }
+
         html += '<div class="ut-term-prog space-y-1.5">';
         html += '<div class="w-full h-1 rounded-full bg-slate-700/40 overflow-hidden"><div class="h-full rounded-full transition-all duration-300" style="width:' + Math.round(item.pct) + '%;background:' + progColor + '"></div></div>';
         html += '<div class="flex flex-wrap items-center justify-between gap-2">';
@@ -6394,33 +6674,38 @@ export function mountUitrolRecentV3Runtime(
         html += '<span class="ut-p-mono opacity-75">' + esc(uiText('тривалість: ', 'duur: ')) + esc(nlDur(item.duration)) + '</span>';
         html += '</div></div>';
 
-        const bodyStyle = !isFullscreen && typeof customH === 'number'
-          ? (' style="height:' + customH + 'px;max-height:none"')
-          : '';
-        html += '<div class="ut-term-body ut-p-mono" data-term-body="' + item.id + '" role="log"' + bodyStyle + '>';
-        for (const l of item.logLines) {
-          const cleanTag = String(l.tag || '').replace(/^\[|\]$/g, '');
-          const tCol = TAG_COLORS[cleanTag] || TAG_COLORS[l.tag] || '#94a3b8';
-          const rawLogOut = siteLang === 'nl'
-            ? (l.rawText ? trDyn(l.rawText) : trDyn(l.text))
-            : (item._showRawTerm && l.rawText ? l.rawText : l.text);
-          const logTxtOut = String(rawLogOut || '').replace(/^\s*\[([a-z0-9_.-]+)\]\s*/i, (m, g1) => (
-            g1.toLowerCase() === cleanTag.toLowerCase() || g1.toLowerCase() === 'installeer' ? '' : m
-          ));
-          html += '<div class="ut-term-line" data-lvl="' + l.lvl + '">';
-          html += '<span class="ut-term-nr">' + String(l.nr).padStart(4, '0') + '</span>';
-          html += '<span class="ut-term-time">' + l.time + '</span>';
-          html += '<span class="ut-term-tag" style="color:' + tCol + '">[' + cleanTag + ']</span>';
-          html += '<span class="min-w-0 break-words">' + colorizeText(logTxtOut) + '</span>';
+        if (!isLevel2) {
+          const previewLimit = Math.min(10, STANDAARD_PREVIEW_AANTAL);
+          const prevSel = kiesTerminalPreviewRegels(item.logLines || [], previewLimit);
+          html += '<div class="ut-term-body ut-term-l1-preview ut-p-mono" data-term-body="' + item.id + '" role="log">';
+          if (!prevSel.regels.length) {
+            html += '<div class="px-3 py-3 text-xs text-[#94a3b8]">' + esc(uiText('Рядки журналу завантажуються…', 'Logregels worden geladen…')) + '</div>';
+          } else {
+            for (const l of prevSel.regels) {
+              html += renderTermLineHtml(item, l, false);
+            }
+          }
+          if (isLive) {
+            html += '<div class="ut-term-line"><span class="ut-term-nr"></span><span class="ut-term-time"></span><span></span><span class="ut-p-cursor text-[#94a3b8]">▍</span></div>';
+          }
           html += '</div>';
+          html += '<button type="button" class="ut-term-l1-bar" data-action="term-enter-l2" data-id="' + item.id + '">'
+            + '<span class="font-semibold">' + esc(uiText('Відкрити термінал для прокрутки й пошуку', 'Terminal openen om te scrollen en zoeken')) + '</span>'
+            + '<span class="ut-p-mono text-xs opacity-80" data-term-l1-count="' + item.id + '">' + totalLines + ' ' + esc(uiText('рядк.', 'r.')) + '</span>'
+            + '</button>';
+        } else {
+          const vpH = isFullscreen ? Math.max(440, Math.round((window.innerHeight || 900) * 0.78)) : Number(customH || 264);
+          const bodyStyle = !isFullscreen
+            ? (' style="height:' + vpH + 'px;max-height:none"')
+            : '';
+          const vRes = renderVirtualTermInnerHtml(item, vpH);
+          html += '<div class="ut-term-body ut-term-vscroll ut-p-mono" data-term-body="' + item.id + '" data-term-vscroll="true" data-id="' + item.id + '" role="log"' + bodyStyle + '>';
+          html += vRes.inner;
+          html += '</div>';
+          html += '<div class="ut-term-resize-handle" data-term-resize="' + item.id + '" role="separator" aria-orientation="horizontal"'
+            + tipAttrs({ title: uiText('Змінити висоту термінала', 'Terminalhoogte wijzigen'), meta: uiText('Потягніть вниз або вгору за край (понад стандарт до ~75% екрана)', 'Sleep omhoog of omlaag'), align: 'center', tone: 'blue' })
+            + '><span class="ut-term-resize-grip" aria-hidden="true"></span></div>';
         }
-        if (isLive) {
-          html += '<div class="ut-term-line"><span class="ut-term-nr"></span><span class="ut-term-time"></span><span></span><span class="ut-p-cursor text-[#94a3b8]">▍</span></div>';
-        }
-        html += '</div>';
-        html += '<div class="ut-term-resize-handle" data-term-resize="' + item.id + '" role="separator" aria-orientation="horizontal"'
-          + tipAttrs({ title: uiText('Змінити висоту термінала', 'Terminalhoogte wijzigen'), meta: uiText('Потягніть вниз або вгору за край (понад стандарт до ~75% екрана)', 'Sleep omhoog of omlaag'), align: 'center', tone: 'blue' })
-          + '><span class="ut-term-resize-grip" aria-hidden="true"></span></div>';
         html += '</div>';
         return html;
       }
@@ -6853,8 +7138,8 @@ export function mountUitrolRecentV3Runtime(
             const approverShort = isAppPendingOrNone ? trDyn(cleanApprover) : (isAppAuto ? uiText('Авто', 'Auto') : (trDyn(cleanApprover.split(' ')[0]) + ' · ' + trDyn(appMethodLabel)));
             html += '<button type="button" class="ut-meta-summary-collapsed" data-action="toggle-meta-block-collapse" data-id="' + item.id + '" aria-expanded="false"'
               + tipAttrs({
-                  title: uiText('Деталі випуску #', 'Details van release #') + item.seq + ' (' + gitProv.branch + ')',
-                  meta: uiText('Джерело: ', 'Bron: ') + trDyn(item.preparer) + ' (' + trDyn(item.source) + ') · Agent: ' + item.agentLabel + ' · ' + uiText('Схвалив: ', 'Goedgekeurd: ') + approverShort + ' · Commit: ' + (gitProv.commit || '—') + uiText(' · Клік розгорне повні 4 картки (стан пам’ятається)', ' · Klik om alle 4 kaarten te tonen'),
+                  title: uiText('Деталі випуску #', 'Details van release #') + item.seq + (gitProv.branch ? (' (' + gitProv.branch + ')') : ''),
+                  meta: uiText('Джерело: ', 'Bron: ') + trDyn(item.preparer) + ' (' + trDyn(item.source) + ') · Agent: ' + item.agentLabel + ' · ' + uiText('Схвалив: ', 'Goedgekeurd: ') + approverShort + ' · Commit: ' + (gitProv.commit || '—') + (item.taakId ? (' · ' + item.taakId) : '') + uiText(' · Клік розгорне повні 4 картки (стан пам’ятається)', ' · Klik om alle 4 kaarten te tonen'),
                   align: 'center',
                   tone: 'blue'
                 })
@@ -6867,7 +7152,7 @@ export function mountUitrolRecentV3Runtime(
               + '<span class="text-[var(--foreground)] shrink-0 hidden sm:inline">' + esc(item.agentLabel) + '</span>'
               + '<span class="text-[var(--muted-foreground)] shrink-0 hidden sm:inline">·</span>'
               + '<span class="ut-p-badge-muted px-1.5 py-[0.5px] rounded-full text-xs font-semibold shrink-0">' + esc(approverShort) + '</span>'
-              + '<span class="ut-p-mono text-xs text-[var(--foreground)] shrink-0">' + esc((gitProv.commit || '—') + ' · ' + gitProv.branch) + '</span>'
+              + '<span class="ut-p-mono text-xs text-[var(--foreground)] shrink-0">' + esc((gitProv.commit || '—') + (gitProv.branch ? (' · ' + gitProv.branch) : '') + (item.taakId ? (' · ' + item.taakId) : '')) + '</span>'
               + '<span class="ut-p-mono text-xs text-[var(--muted-foreground)] shrink-0 hidden md:inline">· ' + esc(item.size) + ' · ' + esc(trDyn(item.tests)) + ' · ' + esc(trDyn(item.risk)) + '</span>'
               + (shortMetaSummary ? ('<span class="text-[var(--muted-foreground)] truncate hidden xl:inline">— ' + esc(shortMetaSummary) + '</span>') : '')
               + '</span>'
@@ -6924,18 +7209,24 @@ export function mountUitrolRecentV3Runtime(
 
             const commitEl = gitProv.isCommitRemote
               ? ('<a href="' + escAttr(gitProv.commitUrl) + '" target="_blank" rel="noopener noreferrer" data-stop-prop="1" class="ut-meta-link"'
-                + tipAttrs({ title: uiText('Перевірений коміт ', 'Geverifieerde commit ') + gitProv.commit + ' op GitHub', meta: uiText('Гілка: ', 'Branch: ') + gitProv.branch + ' · ' + gitProv.commitUrl, align: 'right', tone: 'neutral' })
+                + tipAttrs({ title: uiText('Перевірений коміт ', 'Geverifieerde commit ') + gitProv.commit + ' op GitHub', meta: (gitProv.branch ? (uiText('Гілка: ', 'Branch: ') + gitProv.branch + ' · ') : '') + gitProv.commitUrl, align: 'right', tone: 'neutral' })
                 + '>' + esc(gitProv.commit) + ICONS.extLink + '</a>')
               : ('<span class="ut-tip-target inline-flex items-center gap-1 text-[var(--muted-foreground)]"'
-                + tipAttrs({ title: uiText('Локальний коміт ', 'Lokale commit ') + (gitProv.commit || '—'), meta: uiText('Ще не відправлено в origin — гілка ', 'Nog niet gepusht naar origin — branch ') + gitProv.branch, align: 'right', tone: 'warn' })
+                + tipAttrs({ title: uiText('Локальний коміт ', 'Lokale commit ') + (gitProv.commit || '—'), meta: gitProv.branch ? (uiText('Ще не відправлено в origin — гілка ', 'Nog niet gepusht naar origin — branch ') + gitProv.branch) : uiText('Коміт пакета без зовнішнього посилання', 'Pakketcommit zonder externe koppeling'), align: 'right', tone: 'warn' })
                 + '><span>' + esc(gitProv.commit || '—') + '</span><span class="font-sans text-xs px-1 py-[0.5px] rounded border border-[var(--border)]">' + esc(uiText('локальний', 'lokaal')) + '</span></span>');
-            const branchEl = '<button type="button" data-action="open-branch-preview" data-id="' + item.id + '" data-branch="' + escAttr(gitProv.branch) + '" class="ut-meta-link text-xs font-sans font-medium text-[var(--ok)] cursor-pointer"'
-              + tipAttrs({ title: uiText('Гілка випуску: ', 'Releasebranch: ') + gitProv.branch, meta: uiText('Клік відкриє огляд гілки, коміти та посилання', 'Klik opent branch-overzicht, commits en links'), align: 'right', tone: 'ok' })
-              + '>' + ICONS.gitBranch + '<span>' + esc(gitProv.branch) + '</span>' + ICONS.eye + '</button>';
+            const branchEl = gitProv.branch
+              ? ('<button type="button" data-action="open-branch-preview" data-id="' + item.id + '" data-branch="' + escAttr(gitProv.branch) + '" class="ut-meta-link text-xs font-sans font-medium text-[var(--ok)] cursor-pointer"'
+                + tipAttrs({ title: uiText('Гілка випуску: ', 'Releasebranch: ') + gitProv.branch, meta: uiText('Клік відкриє огляд гілки, коміти та посилання', 'Klik opent branch-overzicht, commits en links'), align: 'right', tone: 'ok' })
+                + '>' + ICONS.gitBranch + '<span>' + esc(gitProv.branch) + '</span>' + ICONS.eye + '</button>')
+              : '<span class="text-xs text-[var(--muted-foreground)]">—</span>';
+            const taakEl = item.taakId
+              ? '<span class="ut-p-badge-muted px-1.5 py-[0.5px] rounded-md text-xs font-semibold">' + esc(item.taakId) + '</span>'
+              : '';
             html += '<div class="space-y-1"><div class="text-[var(--muted-foreground)]">' + esc(uiText('Коміт, гілка, розмір і ризик', 'Commit, branch, grootte en risico')) + '</div>'
               + '<div class="ut-p-mono font-medium flex items-center gap-1.5 flex-wrap">'
               + commitEl
               + branchEl
+              + taakEl
               + '<span>· ' + esc(item.size) + '</span></div>'
               + '<div class="text-[var(--muted-foreground)]">' + esc(trDyn(item.tests)) + ' · ' + esc(trDyn(item.risk)) + '</div></div>';
 
@@ -7233,7 +7524,7 @@ export function mountUitrolRecentV3Runtime(
         let objUrl = '';
         try {
           if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && fileObj instanceof Blob) {
-            objUrl = URL.createObjectURL(fileObj);
+            objUrl = _trackObjectUrl(URL.createObjectURL(fileObj));
           }
         } catch (err) {
           objUrl = '';
@@ -7950,7 +8241,7 @@ export function mountUitrolRecentV3Runtime(
           const blob = new Blob([rawU8], { type: itemAtt.mime || 'application/octet-stream' });
           itemAtt.file = blob;
           if (!itemAtt.url) {
-            try { itemAtt.url = URL.createObjectURL(blob); } catch (_e) {}
+            try { itemAtt.url = _trackObjectUrl(URL.createObjectURL(blob)); } catch (_e) {}
           }
           const ext = String(itemAtt.ext || '').toLowerCase();
           const isTxt = itemAtt.kindLabel === 'Лог / код'
@@ -8924,8 +9215,8 @@ export function mountUitrolRecentV3Runtime(
           {
             id: 'gh-branch-main',
             name: 'main',
-            subtitle: 'Гілка GitHub · Tarasevych/hub · 8f4c21a9e3b0 · 374/374 пройдено',
-            sizeLabel: 'Захищена',
+            subtitle: 'Гілка GitHub · Tarasevych/hub',
+            sizeLabel: 'Основна',
             kindLabel: 'Гілка GitHub',
             ext: 'branch',
             color: '#16a34a',
@@ -8935,55 +9226,7 @@ export function mountUitrolRecentV3Runtime(
             srcKind: 'gh-branch',
             ghGroup: 'branches',
             url: 'https://github.com/Tarasevych/hub/tree/main',
-            previewText: 'Репозиторій: Tarasevych/hub\nГілка: main (основна)\nHEAD коміт: 8f4c21a9e3b0 — Постквантовий щит PQC-001\nОстанні коміти:\n• 8f4c21a9e3b0  PQC-001 тунель і щит (Павло Т.)\n• d18c4430ab22  Стабілізація symlink atomic switch\n• b194bf4a37ca  UITROL-004 прискорення /runs'
-          },
-          {
-            id: 'gh-branch-pqc',
-            name: 'feat/pqc-schild-v1',
-            subtitle: 'Гілка GitHub · Tarasevych/hub · OpenSSH 10.2 + age1pq1',
-            sizeLabel: '+412/-64',
-            kindLabel: 'Гілка GitHub',
-            ext: 'branch',
-            color: '#2563eb',
-            icon: '🌿',
-            isBranch: true,
-            sourceBrand: 'github',
-            srcKind: 'gh-branch',
-            ghGroup: 'branches',
-            url: 'https://github.com/Tarasevych/hub/tree/feat/pqc-schild-v1',
-            previewText: 'Репозиторій: Tarasevych/hub\nГілка: feat/pqc-schild-v1\nСтан: змерджено в main через PR #142\nЗміни: deploy/ssh-ca/20-mijn-ruimte-postkwantum.conf, cloudflared --post-quantum'
-          },
-          {
-            id: 'gh-branch-integratie',
-            name: 'integratie',
-            subtitle: 'Гілка GitHub · Tarasevych/hub · CI перевірки перед релізом',
-            sizeLabel: 'CI OK',
-            kindLabel: 'Гілка GitHub',
-            ext: 'branch',
-            color: '#0d9488',
-            icon: '🌿',
-            isBranch: true,
-            sourceBrand: 'github',
-            srcKind: 'gh-branch',
-            ghGroup: 'branches',
-            url: 'https://github.com/Tarasevych/hub/tree/integratie',
-            previewText: 'Репозиторій: Tarasevych/hub\nГілка: integratie\nАвтоматична збірка й smoke-тести перед публікацією GitHub Releases.'
-          },
-          {
-            id: 'gh-branch-rollback',
-            name: 'hotfix/symlink-rollback',
-            subtitle: 'Гілка GitHub · Tarasevych/hub · виправлення перемикання current',
-            sizeLabel: 'Hotfix',
-            kindLabel: 'Гілка GitHub',
-            ext: 'branch',
-            color: '#d97706',
-            icon: '🌿',
-            isBranch: true,
-            sourceBrand: 'github',
-            srcKind: 'gh-branch',
-            ghGroup: 'branches',
-            url: 'https://github.com/Tarasevych/hub/tree/hotfix/symlink-rollback',
-            previewText: 'Репозиторій: Tarasevych/hub\nГілка: hotfix/symlink-rollback\nПатч атомарної звірки БД після перемикання symlink.'
+            previewText: 'Репозиторій: Tarasevych/hub\nГілка: main (основна)'
           }
         ],
         githubContribs: [
@@ -9006,7 +9249,7 @@ export function mountUitrolRecentV3Runtime(
             id: 'gh-contrib-artifact',
             name: 'hub-build-linux-amd64-374.tar.gz',
             subtitle: 'Артефакт GitHub Actions · Workflow #891',
-            sizeLabel: '87.4 MB',
+            sizeLabel: '—',
             kindLabel: 'Архів GitHub',
             ext: 'tar.gz',
             color: '#d97706',
@@ -9103,7 +9346,7 @@ export function mountUitrolRecentV3Runtime(
       };
 
       function getDynamicBranchCatalogEntries() {
-        const out = [...INTEGRATION_CATALOG_STATIC.githubBranches];
+        const out = bridge.isRealHubMode ? [] : [...INTEGRATION_CATALOG_STATIC.githubBranches];
         const seen = new Set(out.map((b) => String(b.name || '').toLowerCase()));
         for (const rel of allReleasesPool()) {
           const br = String(rel && rel.gitBranch ? rel.gitBranch : '').trim();
@@ -9138,14 +9381,14 @@ export function mountUitrolRecentV3Runtime(
         for (const rel of allReleasesPool()) {
           if (!rel || !rel.version || seenVer.has(rel.version)) continue;
           seenVer.add(rel.version);
-          const br = rel.gitBranch || GITHUB_DEFAULT_BRANCH;
+          const br = String(rel.gitBranch || '').trim() || '—';
           out.push({
             id: 'gh-rel-' + rel.version,
             targetReleaseId: rel.id,
-            gitBranch: br,
+            gitBranch: rel.gitBranch || '',
             name: 'v' + rel.version + ' (#' + rel.seq + ')',
             subtitle: uiText('Випуск на GitHub Releases · гілка ', 'Release op GitHub Releases · branch ') + br + ' · ' + trDyn(rel.statusLabel),
-            sizeLabel: rel.size || '87 MB',
+            sizeLabel: rel.size || '—',
             kindLabel: uiText('Випуск GitHub', 'GitHub-release'),
             ext: 'tag',
             color: '#16a34a',
@@ -9163,21 +9406,25 @@ export function mountUitrolRecentV3Runtime(
 
       function allSourceCatalogEntries() {
         const list = [];
-        for (const s of INTEGRATION_CATALOG_STATIC.server) list.push(s);
-        for (const c of INTEGRATION_CATALOG_STATIC.cloud) list.push(c);
-        for (const m of INTEGRATION_CATALOG_STATIC.mail) {
-          list.push(m);
-          for (const a1 of (m.nestedAttachments || [])) {
-            list.push({ ...a1, parentId: m.id, parentName: m.name });
-            for (const a2 of (a1.nestedAttachments || [])) {
-              list.push({ ...a2, parentId: a1.id, parentName: a1.name });
+        if (!bridge.isRealHubMode) {
+          for (const s of INTEGRATION_CATALOG_STATIC.server) list.push(s);
+          for (const c of INTEGRATION_CATALOG_STATIC.cloud) list.push(c);
+          for (const m of INTEGRATION_CATALOG_STATIC.mail) {
+            list.push(m);
+            for (const a1 of (m.nestedAttachments || [])) {
+              list.push({ ...a1, parentId: m.id, parentName: m.name });
+              for (const a2 of (a1.nestedAttachments || [])) {
+                list.push({ ...a2, parentId: a1.id, parentName: a1.name });
+              }
             }
           }
         }
         for (const b of getDynamicBranchCatalogEntries()) list.push(b);
         for (const r of getGithubReleaseCatalogEntries()) list.push(r);
-        for (const ct of INTEGRATION_CATALOG_STATIC.githubContribs) list.push(ct);
-        for (const v of (INTEGRATION_CATALOG_STATIC.video || [])) list.push(v);
+        if (!bridge.isRealHubMode) {
+          for (const ct of INTEGRATION_CATALOG_STATIC.githubContribs) list.push(ct);
+          for (const v of (INTEGRATION_CATALOG_STATIC.video || [])) list.push(v);
+        }
         return list;
       }
 
@@ -9186,10 +9433,10 @@ export function mountUitrolRecentV3Runtime(
       }
 
       function resolveBranchCatalogEntry(branchName) {
-        const clean = String(branchName || GITHUB_DEFAULT_BRANCH).trim();
+        const clean = String(branchName || '').trim() || 'main';
         const found = getDynamicBranchCatalogEntries().find((b) => b.name === clean);
         if (found) return found;
-        const related = allReleasesPool().filter((r) => String(r.gitBranch || GITHUB_DEFAULT_BRANCH) === clean);
+        const related = allReleasesPool().filter((r) => String(r.gitBranch || '').trim() === clean);
         const relLines = related.slice(0, 5).map((r) => '• #' + r.seq + ' · ' + r.version + ' (' + r.statusLabel + ')').join('\n');
         return {
           id: 'gh-branch-' + clean.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
@@ -9555,7 +9802,7 @@ export function mountUitrolRecentV3Runtime(
               v.setInt16(44 + i * 2, Math.round(sample * 32767), true);
             }
           }
-          const blobUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+          const blobUrl = _trackObjectUrl(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
           _demoWavUrlCache.set(mode, blobUrl);
           return blobUrl;
         } catch (_e) {
@@ -9923,7 +10170,7 @@ export function mountUitrolRecentV3Runtime(
           : (att.previewSummary || ('Файл: ' + att.name + '\nТип: ' + att.kindLabel + '\nРозмір: ' + att.sizeLabel + '\nПідготовлено у Mijn Ruimte.'));
         try {
           const blob = new Blob([fallbackBody], { type: att.mime || 'text/plain;charset=utf-8' });
-          return URL.createObjectURL(blob);
+          return _trackObjectUrl(URL.createObjectURL(blob));
         } catch (_e) {
           return 'data:text/plain;charset=utf-8,' + encodeURIComponent(fallbackBody);
         }
@@ -10107,9 +10354,9 @@ export function mountUitrolRecentV3Runtime(
           sheetEl.innerHTML = headerHtml + innerPreview;
         }
         try {
-          if (sess.printDocUrl) URL.revokeObjectURL(sess.printDocUrl);
+          if (sess.printDocUrl) _revokeObjectUrl(sess.printDocUrl);
           const blob = new Blob([fullDoc], { type: 'text/html;charset=utf-8' });
-          sess.printDocUrl = URL.createObjectURL(blob);
+          sess.printDocUrl = _trackObjectUrl(URL.createObjectURL(blob));
           sess.printFallbackShown = true;
         } catch (_e) {
           sess.printDocUrl = '';
@@ -11755,6 +12002,10 @@ export function mountUitrolRecentV3Runtime(
         if (attPreviewSession && !attPreviewSession.streamError && (isVideoAttachment(attPreviewSession.att) || isAudioAttachment(attPreviewSession.att))) {
           saveSmartMediaCache(attPreviewSession);
         }
+        if (attPreviewSession && attPreviewSession.printDocUrl) {
+          _revokeObjectUrl(attPreviewSession.printDocUrl);
+          attPreviewSession.printDocUrl = '';
+        }
         stopMediaPreviewTimer();
         attPreviewSession = null;
         if (!attPreviewBackdropEl) return;
@@ -11975,7 +12226,7 @@ export function mountUitrolRecentV3Runtime(
         const imgTf = (att._imgTransform && typeof att._imgTransform === 'object') ? att._imgTransform : { rotateDeg: 0, flipX: false, cropPreset: 'free' };
         let innerPreviewHtml = '';
         if (isImgMode) {
-          const rot = Number(imgTf.rotateDeg || 0) % 360;
+          const rot = ((Number(imgTf.rotateDeg || 0) % 360) + 360) % 360;
           const sxTf = imgTf.flipX ? -1 : 1;
           const cropPreset = String(imgTf.cropPreset || 'free');
           const cropAspect = cropPreset === '1:1' ? '1 / 1' : cropPreset === '16:9' ? '16 / 9' : cropPreset === '4:3' ? '4 / 3' : '';
@@ -11984,8 +12235,8 @@ export function mountUitrolRecentV3Runtime(
           const imgClass = cropAspect
             ? 'block w-full h-full object-cover select-none pointer-events-none'
             : 'block max-w-full max-h-[54dvh] rounded-lg object-contain select-none pointer-events-none';
-          const imgStyle = cropAspect ? '' : 'min-width:min(280px,100%);height:auto';
-          innerPreviewHtml = '<div class="ut-ann-img-wrap" data-ann-img-wrap="true"' + (wrapStyle ? (' style="' + wrapStyle + '"') : '') + '>'
+          const imgStyle = cropAspect ? '' : 'height:auto';
+          innerPreviewHtml = '<div class="ut-ann-img-wrap" data-ann-img-wrap="true" data-rot="' + rot + '"' + (wrapStyle ? (' style="' + wrapStyle + '"') : '') + '>'
             + '<img src="' + escAttr(att.url) + '" alt="' + escAttr(att.name) + '" class="' + imgClass + '" style="' + imgStyle + '" draggable="false">'
             + '</div>';
         } else if (extLower === 'pdf' && att.url && !/^https?:\/\//i.test(att.url)) {
@@ -12297,13 +12548,13 @@ export function mountUitrolRecentV3Runtime(
                   + '<span class="text-xs text-[var(--muted-foreground)] ut-p-mono">' + esc(trDyn(an.when || '')) + '</span>'
                   + '</div>'
                   + '<div class="inline-flex items-center gap-1 shrink-0">'
-                  + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-ann-send-chat-id="' + escAttr(an.id) + '" data-tone="blue" aria-label="' + escAttr(uiText('Залишити коментар у чаті за цією міткою', 'Opmerking in chat plaatsen bij deze markering')) + '"'
+                  + '<button type="button" class="ut-p-act" data-ann-send-chat-id="' + escAttr(an.id) + '" data-tone="blue" aria-label="' + escAttr(uiText('Залишити коментар у чаті за цією міткою', 'Opmerking in chat plaatsen bij deze markering')) + '"'
                   + tipAttrs({ title: uiText('💬 Обговорити в чаті', '💬 Bespreken in chat'), meta: uiText('Вставить посилання на цю мітку й текст у поле коментаря випуску', 'Voegt verwijzing naar deze markering in het reactieveld in'), align: 'right', tone: 'blue' })
                   + '>' + ICONS.chatBubble + '</button>'
-                  + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-ann-edit-id="' + escAttr(an.id) + '" data-tone="blue" aria-label="' + escAttr(uiText('Редагувати мітку або змінити позицію', 'Markering bewerken of verplaatsen')) + '"'
+                  + '<button type="button" class="ut-p-act" data-ann-edit-id="' + escAttr(an.id) + '" data-tone="blue" aria-label="' + escAttr(uiText('Редагувати мітку або змінити позицію', 'Markering bewerken of verplaatsen')) + '"'
                   + tipAttrs({ title: uiText('✏️ Редагувати мітку', '✏️ Markering bewerken'), meta: uiText('Одразу відкриє форму редагування й рамку на полотні', 'Opent bewerkingsformulier en kader op canvas'), align: 'right', tone: 'blue' })
                   + '>' + ICONS.editPencil + '</button>'
-                  + '<button type="button" class="ut-p-act ut-dl-btn" style="width:22px;height:22px" data-media-hold="delete-ann" data-ann-id="' + escAttr(an.id) + '" data-tone="err" aria-label="' + escAttr(uiText('Видалити мітку полотна (утримувати 1.2 с)', 'Canvasmarkering verwijderen (1,2 s ingedrukt houden)')) + '"'
+                  + '<button type="button" class="ut-p-act ut-dl-btn" data-media-hold="delete-ann" data-ann-id="' + escAttr(an.id) + '" data-tone="err" aria-label="' + escAttr(uiText('Видалити мітку полотна (утримувати 1.2 с)', 'Canvasmarkering verwijderen (1,2 s ingedrukt houden)')) + '"'
                   + tipAttrs({ title: uiText('🗑 Видалити мітку (', '🗑 Markering verwijderen (') + actorDisplayShort(ac) + ')', meta: uiText('Натисніть і утримуйте 1.2 с', 'Houd 1,2 s ingedrukt'), align: 'right', tone: 'err', kind: 'hold' })
                   + '>' + circularRingSvg(0, '#dc2626', 1.8, '100', 'none', 'data-media-hold-ring="ann:' + escAttr(an.id) + '"') + ICONS.trash + '</button>'
                   + '</div>'
@@ -12464,7 +12715,7 @@ export function mountUitrolRecentV3Runtime(
                 : (isDeviceFullHit ? ('<span>💾 ' + esc(uiText('Пристрій · 0 KB', 'Apparaat · 0 KB')) + '</span>') : ('<span>✓ 💾 ' + esc(uiText('Збережено', 'Opgeslagen')) + '</span>'))))
             + '</span>'
             + ((isDeviceSaved || bufTotalPct > 0 || sess.cacheOrigin !== 'server')
-              ? ('<button type="button" class="ut-p-act ut-dl-btn" style="width:22px;height:22px" data-media-hold="clear-media-cache" data-tone="err" aria-label="' + escAttr(uiText('Очистити завантаження на пристрої (утримувати 1.2 с)', 'Apparaatcache wissen (1,2 s ingedrukt houden)')) + '"'
+              ? ('<button type="button" class="ut-p-act ut-dl-btn" data-media-hold="clear-media-cache" data-tone="err" aria-label="' + escAttr(uiText('Очистити завантаження на пристрої (утримувати 1.2 с)', 'Apparaatcache wissen (1,2 s ingedrukt houden)')) + '"'
                 + tipAttrs({ title: uiText('🧹 Очистити завантажений файл з пристрою', '🧹 Geladen bestand van apparaat wissen'), meta: uiText('Утримуйте 1.2 с — зітре кеш і почне завантаження заново з 0%', 'Houd 1,2 s ingedrukt — wist cache en herlaadt vanaf 0%'), align: 'center', tone: 'err', kind: 'hold' })
                 + '>' + circularRingSvg(0, '#dc2626', 1.8, '100', 'none', 'data-media-hold-ring="clear-cache"') + ICONS.trash + '</button>')
               : '')
@@ -12663,10 +12914,10 @@ export function mountUitrolRecentV3Runtime(
                 + '</div>'
                 + '<div class="inline-flex items-center gap-1 shrink-0">'
                 + '<button type="button" class="px-1.5 py-0.5 rounded-md border border-[color:color-mix(in_srgb,var(--primary)_35%,transparent)] bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] text-[var(--primary)] text-xs font-semibold cursor-pointer" data-tc-insert-chat="' + escAttr(tc.id) + '" title="' + escAttr(uiText('Вставити цю мітку в чат', 'Dit tijdstempel invoegen in chat')) + '">💬 ' + esc(uiText('В чат', 'In chat')) + '</button>'
-                + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-tc-edit-id="' + escAttr(tc.id) + '" data-tone="blue" aria-label="' + escAttr(uiText('Редагувати мітку або пересунути час', 'Tijdstempel bewerken of verplaatsen')) + '"'
+                + '<button type="button" class="ut-p-act" data-tc-edit-id="' + escAttr(tc.id) + '" data-tone="blue" aria-label="' + escAttr(uiText('Редагувати мітку або пересунути час', 'Tijdstempel bewerken of verplaatsen')) + '"'
                 + tipAttrs({ title: uiText('✏️ Редагувати або перенести час мітки', '✏️ Tijdstempel bewerken of verplaatsen'), meta: esc(actorDisplayShort(tcActor)) + ' · ' + formatSecondsTimecode(segStart), align: 'right', tone: 'blue' })
                 + '>' + ICONS.editPencil + '</button>'
-                + '<button type="button" class="ut-p-act ut-dl-btn" style="width:22px;height:22px" data-media-hold="delete-tc" data-tc-id="' + escAttr(tc.id) + '" data-tone="err" aria-label="' + escAttr(uiText('Видалити мітку ', 'Tijdstempel verwijderen ') + actorDisplayShort(tcActor) + uiText(' (утримувати 1.2 с)', ' (1,2 s ingedrukt houden)')) + '"'
+                + '<button type="button" class="ut-p-act ut-dl-btn" data-media-hold="delete-tc" data-tc-id="' + escAttr(tc.id) + '" data-tone="err" aria-label="' + escAttr(uiText('Видалити мітку ', 'Tijdstempel verwijderen ') + actorDisplayShort(tcActor) + uiText(' (утримувати 1.2 с)', ' (1,2 s ingedrukt houden)')) + '"'
                 + tipAttrs({ title: uiText('🗑 Видалити мітку (', '🗑 Tijdstempel verwijderen (') + esc(actorDisplayShort(tcActor)) + ')', meta: uiText('Натисніть і утримуйте 1.2 с', 'Houd 1,2 s ingedrukt'), align: 'right', tone: 'err', kind: 'hold' })
                 + '>' + circularRingSvg(0, '#dc2626', 1.8, '100', 'none', 'data-media-hold-ring="tc:' + escAttr(tc.id) + '"') + ICONS.trash + '</button>'
                 + '</div></div>';
@@ -13279,7 +13530,7 @@ export function mountUitrolRecentV3Runtime(
         const cid = (opts && opts.cid) || '';
         let h = '<div class="ut-link-preview">';
         if (isDraft) {
-          h += '<button type="button" class="ut-p-act absolute top-1.5 right-1.5 z-10" style="width:20px;height:20px" data-action="dismiss-draft-link-preview" data-id="' + escAttr(itemId) + '" data-url="' + escAttr(meta.url) + '" title="' + escAttr(uiText('Прибрати картку посилання', 'Koppelingskaart verbergen')) + '">' + ICONS.closeX + '</button>';
+          h += '<button type="button" class="ut-p-act absolute top-1.5 right-1.5 z-10" data-action="dismiss-draft-link-preview" data-id="' + escAttr(itemId) + '" data-url="' + escAttr(meta.url) + '" title="' + escAttr(uiText('Прибрати картку посилання', 'Koppelingskaart verbergen')) + '">' + ICONS.closeX + '</button>';
         }
         h += '<div class="ut-link-preview-site">' + esc(meta.site) + '</div>';
         h += '<a href="' + escAttr(meta.url) + '" target="_blank" rel="noopener noreferrer" class="ut-link-preview-title">' + esc(trDyn(meta.title)) + '</a>';
@@ -15346,7 +15597,7 @@ export function mountUitrolRecentV3Runtime(
             + '<div class="text-xs font-bold flex items-center gap-1.5 truncate"><span>' + esc(trDyn(title || uiText('Учасники', 'Deelnemers'))) + '</span><span class="ut-p-badge-muted px-1.5 py-[0.5px] rounded-full text-xs tabular-nums">' + listRows.length + '</span></div>'
             + (subtitle ? ('<div class="text-xs text-[var(--muted-foreground)] truncate">' + esc(trDyn(subtitle)) + '</div>') : '')
             + '</div></div>'
-            + '<button type="button" class="ut-p-act shrink-0" style="width:20px;height:20px" data-react-who-close="true" aria-label="' + escAttr(uiText('Закрити список (Esc)', 'Lijst sluiten (Esc)')) + '">' + ICONS.closeX + '</button>'
+            + '<button type="button" class="ut-p-act shrink-0" data-react-who-close="true" aria-label="' + escAttr(uiText('Закрити список (Esc)', 'Lijst sluiten (Esc)')) + '">' + ICONS.closeX + '</button>'
             + '</div>';
           html += '<div class="ut-react-who-list" data-react-who-scroll="true">';
           for (const entry of listRows) {
@@ -15398,7 +15649,7 @@ export function mountUitrolRecentV3Runtime(
           + '</div></div>'
           + '<div class="inline-flex items-center gap-1.5 shrink-0">'
           + '<button type="button" class="px-2 py-0.5 rounded-full border text-xs font-semibold cursor-pointer ' + (isMine ? 'border-[color:color-mix(in_srgb,var(--primary)_55%,transparent)] bg-[color-mix(in_srgb,var(--primary)_14%,transparent)] text-[var(--primary)]' : 'border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]') + '" data-react-who-toggle="true">' + esc(isMine ? uiText('✓ Ви підтримали', '✓ Gereageerd') : uiText('+ Підтримати', '+ Meedoen')) + '</button>'
-          + '<button type="button" class="ut-p-act shrink-0" style="width:20px;height:20px" data-react-who-close="true" aria-label="' + escAttr(uiText('Закрити список реакцій', 'Reactielijst sluiten')) + '">' + ICONS.closeX + '</button>'
+          + '<button type="button" class="ut-p-act shrink-0" data-react-who-close="true" aria-label="' + escAttr(uiText('Закрити список реакцій', 'Reactielijst sluiten')) + '">' + ICONS.closeX + '</button>'
           + '</div></div>';
 
         html += '<div class="ut-react-who-list" data-react-who-scroll="true">';
@@ -15864,7 +16115,7 @@ export function mountUitrolRecentV3Runtime(
           + '<span class="text-[var(--primary)] shrink-0">' + ICONS.queueClock + '</span>'
           + '<span class="text-xs font-bold truncate">' + esc(uiText('Відкласти надсилання', 'Verzending plannen')) + '</span>'
           + '</div>'
-          + '<button type="button" class="ut-p-act shrink-0" style="width:20px;height:20px" data-sched-close="true" aria-label="' + escAttr(uiText('Закрити (Esc)', 'Sluiten (Esc)')) + '">' + ICONS.closeX + '</button>'
+          + '<button type="button" class="ut-p-act shrink-0" data-sched-close="true" aria-label="' + escAttr(uiText('Закрити (Esc)', 'Sluiten (Esc)')) + '">' + ICONS.closeX + '</button>'
           + '</div>';
 
         html += '<div class="flex flex-wrap gap-1">';
@@ -15916,9 +16167,9 @@ export function mountUitrolRecentV3Runtime(
           }
           html += '<div class="ut-sched-picker-card" data-sched-date-panel="true">'
             + '<div class="flex items-center justify-between gap-2">'
-            + '<button type="button" class="ut-p-act" style="width:24px;height:24px" data-sched-cal-nav="-1" aria-label="' + escAttr(uiText('Попередній місяць', 'Vorige maand')) + '">‹</button>'
+            + '<button type="button" class="ut-p-act" data-sched-cal-nav="-1" aria-label="' + escAttr(uiText('Попередній місяць', 'Vorige maand')) + '">‹</button>'
             + '<span class="text-xs font-bold">' + esc(mNames[viewMonth] + ' ' + viewYear) + '</span>'
-            + '<button type="button" class="ut-p-act" style="width:24px;height:24px" data-sched-cal-nav="1" aria-label="' + escAttr(uiText('Наступний місяць', 'Volgende maand')) + '">›</button>'
+            + '<button type="button" class="ut-p-act" data-sched-cal-nav="1" aria-label="' + escAttr(uiText('Наступний місяць', 'Volgende maand')) + '">›</button>'
             + '</div>'
             + '<div class="ut-cal-grid">' + cells + '</div>'
             + '<div class="ut-sched-apply-row">'
@@ -16111,6 +16362,7 @@ export function mountUitrolRecentV3Runtime(
       }
 
       _setInterval(() => {
+        if (scheduledComments.size === 0 || document.visibilityState !== 'visible') return;
         const nowMs = Date.now();
         let delivered = false;
         for (const [itemId, q] of Array.from(scheduledComments.entries())) {
@@ -16126,7 +16378,7 @@ export function mountUitrolRecentV3Runtime(
         }
         if (delivered) {
           setFooterNote('Відкладене повідомлення надіслано за розкладом.');
-          render();
+          scheduleRender();
         }
       }, 1000);
 
@@ -16224,13 +16476,15 @@ export function mountUitrolRecentV3Runtime(
 
       function isCommentUnreadForViewer(itemId, list, c, cIdx, viewerId) {
         if (!c || c.deleted) return false;
+        const curHubUid = bridge.getCurrentUserId();
+        if (c.actorId === viewerId || (curHubUid && c.actorId === curHubUid)) return false;
+        if (Array.isArray(c.readBy) && (c.readBy.includes(viewerId) || (curHubUid && c.readBy.includes(curHubUid)))) return false;
+        const readSet = participantReadCids.get((viewerId || 'owner') + ':' + itemId);
+        if (readSet && readSet.has(c.id)) return false;
         const unreadId = commentUnreadStartId.get(itemId) || null;
         if (!unreadId) return false;
         const unreadIdx = list.findIndex((x) => x.id === unreadId);
         if (unreadIdx < 0 || cIdx < unreadIdx) return false;
-        if (c.actorId === viewerId) return false;
-        const readSet = participantReadCids.get((viewerId || 'owner') + ':' + itemId);
-        if (readSet && readSet.has(c.id)) return false;
         return true;
       }
 
@@ -17496,7 +17750,7 @@ export function mountUitrolRecentV3Runtime(
             + '</div>'
             + '<div class="ut-pin-banner-sub">' + esc(pinSnip) + '</div>'
             + '</div>'
-            + '<button type="button" class="ut-p-act shrink-0" style="width:20px;height:20px" data-action="unpin-banner-comment" data-id="' + item.id + '" data-cid="' + escAttr(pinC.id) + '" aria-label="' + escAttr(uiText('Відкріпити повідомлення', 'Losmaken')) + '" title="' + escAttr(uiText('Відкріпити', 'Losmaken')) + '">' + ICONS.closeX + '</button>'
+            + '<button type="button" class="ut-p-act shrink-0" data-action="unpin-banner-comment" data-id="' + item.id + '" data-cid="' + escAttr(pinC.id) + '" aria-label="' + escAttr(uiText('Відкріпити повідомлення', 'Losmaken')) + '" title="' + escAttr(uiText('Відкріпити', 'Losmaken')) + '">' + ICONS.closeX + '</button>'
             + '</div>';
         }
 
@@ -17679,7 +17933,7 @@ export function mountUitrolRecentV3Runtime(
             const isUnreadItem = unreadIdx >= 0 && idx >= unreadIdx;
 
             if (isEditing) {
-              html += '<div class="ut-cmt-capsule" data-cmt-row-id="' + escAttr(c.id) + '" style="--cmt-bg:' + tCfg.bg + ';--cmt-border:' + tCfg.border + ';--cmt-fg:' + tCfg.fg + ';--cmt-line:' + (tCfg.id === 'note' ? 'var(--border)' : tCfg.fg) + '">';
+              html += '<div class="ut-cmt-capsule" data-cmt-row-id="' + escAttr(c.id) + '" data-opmerking-id="' + escAttr(c.id) + '" style="--cmt-bg:' + tCfg.bg + ';--cmt-border:' + tCfg.border + ';--cmt-fg:' + tCfg.fg + ';--cmt-line:' + (tCfg.id === 'note' ? 'var(--border)' : tCfg.fg) + '">';
               html += '<div class="ut-cmt-top">';
               html += '<span class="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0">' + renderCommentAvatar(a) + '<span class="text-xs font-semibold whitespace-nowrap text-[var(--foreground)]">' + esc(uiText('Редагування · ', 'Bewerken · ')) + esc(a.short) + '</span></span>';
               html += '<div class="ut-cmt-actions">';
@@ -17692,10 +17946,10 @@ export function mountUitrolRecentV3Runtime(
               html += '</div></div>';
               html += '<div class="ut-cmt-main">';
               const edToneCfg = COMMENT_TONES[editingCommentTone] || COMMENT_TONES.note;
-              html += '<button type="button" class="ut-p-act" style="width:22px;height:22px;background:' + edToneCfg.bg + ';border-color:' + edToneCfg.border + ';color:' + edToneCfg.fg + '" data-action="toggle-edit-tone-pop" data-id="' + item.id + '" data-cid="' + c.id + '" aria-label="' + escAttr(uiText('Тон і швидкі реакції', 'Toon en snelle reacties')) + '"'
+              html += '<button type="button" class="ut-p-act" style="background:' + edToneCfg.bg + ';border-color:' + edToneCfg.border + ';color:' + edToneCfg.fg + '" data-action="toggle-edit-tone-pop" data-id="' + item.id + '" data-cid="' + c.id + '" aria-label="' + escAttr(uiText('Тон і швидкі реакції', 'Toon en snelle reacties')) + '"'
                 + tipAttrs({ title: uiText('Тон: ', 'Toon: ') + edToneCfg.label, meta: uiText('Клік відкриє вибір кольору повідомлення', 'Klik om berichtkleur te kiezen'), align: 'left', tone: 'neutral' })
                 + '>' + ICONS.quickReactions + '</button>';
-              html += '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-action="attach-edit-insert" data-id="' + item.id + '" data-cid="' + c.id + '" data-tone="blue" aria-label="' + escAttr(uiText('Вставити @, #, /, ключ або посилання', '@, #, /, sleutel of link invoegen')) + '"'
+              html += '<button type="button" class="ut-p-act" data-action="attach-edit-insert" data-id="' + item.id + '" data-cid="' + c.id + '" data-tone="blue" aria-label="' + escAttr(uiText('Вставити @, #, /, ключ або посилання', '@, #, /, sleutel of link invoegen')) + '"'
                 + tipAttrs({ title: uiText('Вставити (📎)', 'Invoegen (📎)'), meta: uiText('Згадка @, випуск # чи /, ключ 🔐, файл, відео', 'Vermelding @, release # of /, sleutel 🔐, bestand, video'), align: 'center', tone: 'blue' })
                 + '><span class="text-xs leading-none">📎</span></button>';
               html += '<div contenteditable="true" role="textbox" aria-multiline="true" data-rich-editor="edit" data-edit-comment-input="' + cKey + '" data-placeholder="' + escAttr(uiText('Повідомлення', 'Bericht')) + '" class="ut-cmt-rich-input rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-0.5">' + renderCommentTextWithMentions(editingCommentText, true, { itemId: item.id, commentId: c.id, attachments: c.attachments || [] }) + '</div>';
@@ -17706,7 +17960,7 @@ export function mountUitrolRecentV3Runtime(
             const isPinnedCmt = Boolean(c.pinned || (pinnedCommentsMap.get(item.id) || []).includes(c.id));
             const editHistCount = Array.isArray(c.editHistory) ? c.editHistory.length : 0;
             const isKbdFocused = kbdFocusedCommentKey === cKey;
-            html += '<div class="ut-cmt-capsule" data-cmt-capsule="true" data-cmt-row-id="' + escAttr(c.id) + '" data-id="' + item.id + '" data-cid="' + c.id + '" data-tone="' + escAttr(tCfg.id) + '" data-kbd-focus="' + (isKbdFocused ? 'true' : 'false') + '" tabindex="-1" data-selected="' + (isSelected ? 'true' : 'false') + '" data-unread="' + (isUnreadItem ? 'true' : 'false') + '" data-tone-accent="' + (tCfg.id !== 'note' ? 'true' : 'false') + '" style="--cmt-bg:' + tCfg.bg + ';--cmt-border:' + tCfg.border + ';--cmt-fg:' + tCfg.fg + ';--cmt-line:' + (tCfg.id === 'note' ? 'var(--border)' : tCfg.fg) + '">';
+            html += '<div class="ut-cmt-capsule" data-cmt-capsule="true" data-cmt-row-id="' + escAttr(c.id) + '" data-opmerking-id="' + escAttr(c.id) + '" data-id="' + item.id + '" data-cid="' + c.id + '" data-tone="' + escAttr(tCfg.id) + '" data-kbd-focus="' + (isKbdFocused ? 'true' : 'false') + '" tabindex="-1" data-selected="' + (isSelected ? 'true' : 'false') + '" data-unread="' + (isUnreadItem ? 'true' : 'false') + '" data-tone-accent="' + (tCfg.id !== 'note' ? 'true' : 'false') + '" style="--cmt-bg:' + tCfg.bg + ';--cmt-border:' + tCfg.border + ';--cmt-fg:' + tCfg.fg + ';--cmt-line:' + (tCfg.id === 'note' ? 'var(--border)' : tCfg.fg) + '">';
             html += '<div class="ut-cmt-top">';
             html += '<div class="ut-cmt-main">';
             html += '<span class="inline-flex items-center gap-2 whitespace-nowrap shrink-0">';
@@ -18140,7 +18394,7 @@ export function mountUitrolRecentV3Runtime(
           html += '<button type="button" class="text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--primary)] cursor-pointer px-1.5 py-[1px]" data-action="dismiss-activity-kind" data-act-kind="all" data-id="' + item.id + '"'
             + tipAttrs({ title: uiText('Позначити всі сповіщення переглянутими', 'Alles als gelezen markeren'), align: 'right', tone: 'neutral' })
             + '>✓ ' + esc(uiText('Усе', 'Alles')) + '</button>';
-          html += '<button type="button" class="ut-p-act shrink-0" style="width:20px;height:20px" data-action="snooze-activity-bar" data-id="' + item.id + '" data-tone="neutral" aria-label="' + escAttr(uiText('Сховати панель на цей раз', 'Balk tijdelijk verbergen')) + '"'
+          html += '<button type="button" class="ut-p-act shrink-0" data-action="snooze-activity-bar" data-id="' + item.id + '" data-tone="neutral" aria-label="' + escAttr(uiText('Сховати панель на цей раз', 'Balk tijdelijk verbergen')) + '"'
             + tipAttrs({ title: uiText('Сховати на цей раз', 'Voorlopig verbergen'), meta: uiText('Тимчасово прибере панель із очей без скидання лічильників — повернути можна через 🔔 у шапці', 'Verbergt de balk tijdelijk zonder tellers te resetten — terug te halen via 🔔 in de koptekst'), align: 'right', tone: 'neutral' })
             + '>' + ICONS.closeX + '</button>';
           html += '</div>';
@@ -18259,7 +18513,7 @@ export function mountUitrolRecentV3Runtime(
         html += '<button type="button" class="ut-cmt-actor-btn" data-action="open-actor-switcher" data-id="' + item.id + '" data-open="' + (actorPopOpen ? 'true' : 'false') + '" aria-expanded="' + (actorPopOpen ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Змінити акаунт для відповіді (', 'Account voor antwoord wisselen (') + actorDisplayName(actor) + ')') + '"'
           + tipAttrs({ title: uiText('Відповідає: ', 'Antwoordt als: ') + actorDisplayName(actor) + ' (' + trDyn(actor.role) + ')', meta: uiText('Натисніть, щоб перемкнути акаунт (роль) прямо з чату', 'Klik om direct vanuit de chat van account (rol) te wisselen'), align: 'left', tone: 'blue' })
           + '>' + renderCommentAvatar(actor) + '<span class="text-xs font-semibold whitespace-nowrap text-[var(--foreground)]">' + esc(actorDisplayShort(actor)) + '</span><span class="text-xs px-1 rounded-full font-semibold" style="color:' + actor.color + ';background:color-mix(in srgb,' + actor.color + ' 11%,transparent)">' + esc(trDyn(actor.role)) + '</span><span class="ut-cmt-actor-caret" aria-hidden="true">▾</span></button>';
-        html += '<button type="button" class="ut-p-act relative" style="width:24px;height:24px;background:var(--background);border-color:' + selTone.border + ';color:' + selTone.fg + '" data-action="toggle-quick-bar" data-id="' + item.id + '" aria-expanded="' + (tonePopOpen ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Швидкі реакції та колір повідомлення', 'Snelle reacties en berichtkleur')) + '"'
+        html += '<button type="button" class="ut-p-act relative" style="background:var(--background);border-color:' + selTone.border + ';color:' + selTone.fg + '" data-action="toggle-quick-bar" data-id="' + item.id + '" aria-expanded="' + (tonePopOpen ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Швидкі реакції та колір повідомлення', 'Snelle reacties en berichtkleur')) + '"'
           + tipAttrs({
               title: hasReplyTargets ? (uiText('Швидкі реакції на ', 'Snelle reactie op ') + firstReplyActor.short + ' (' + selTone.label + ')') : (uiText('Швидкі реакції та тон · ', 'Snelle reacties en toon · ') + selTone.label),
               meta: uiText('Натисніть, щоб обрати швидкий кольоровий відгук або тон повідомлення', 'Klik om een snelle kleurreactie of berichttype te kiezen'),
@@ -18281,10 +18535,10 @@ export function mountUitrolRecentV3Runtime(
         html += '<div class="ut-cmt-composer-side">';
         const draftSendOpt = composerSendOpts.get(item.id) || { silent: false, effectEmoji: '' };
         html += '<span class="hidden sm:inline text-xs text-[var(--muted-foreground)] opacity-75 pr-1 select-none" title="' + escAttr(uiText('Enter — надіслати · Shift+Enter — новий рядок', 'Enter — verzenden · Shift+Enter — nieuwe regel')) + '">Enter ↵ · Shift+Enter</span>';
-        html += '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-action="toggle-composer-fit" data-id="' + item.id + '" data-tone="' + (isCompFit ? 'blue' : 'neutral') + '" aria-label="' + escAttr(isCompFit ? uiText('Згорнути поле тексту', 'Tekstveld inklappen') : uiText('Розгорнути поле на весь текст', 'Volledige teksthoogte tonen')) + '"'
+        html += '<button type="button" class="ut-p-act" data-action="toggle-composer-fit" data-id="' + item.id + '" data-tone="' + (isCompFit ? 'blue' : 'neutral') + '" aria-label="' + escAttr(isCompFit ? uiText('Згорнути поле тексту', 'Tekstveld inklappen') : uiText('Розгорнути поле на весь текст', 'Volledige teksthoogte tonen')) + '"'
           + tipAttrs({ title: isCompFit ? uiText('Згорнути поле тексту', 'Tekstveld verkleinen') : uiText('Розгорнути на весь текст', 'Volledige teksthoogte'), meta: uiText('Показує весь набраний текст без внутрішньої смуги прокручування', 'Toont de hele tekst zonder scrollbalk'), align: 'right', tone: isCompFit ? 'blue' : 'neutral' })
           + '>' + (isCompFit ? ICONS.rowsReset : ICONS.rows15) + '</button>';
-        html += '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-action="toggle-composer-fullscreen" data-id="' + item.id + '" data-tone="' + (isCompFull ? 'blue' : 'neutral') + '" aria-label="' + escAttr(isCompFull ? uiText('Вийти з повноекранного поля', 'Volledig scherm verlaten') : uiText('Поле вводу на весь екран', 'Invoerveld op volledig scherm')) + '"'
+        html += '<button type="button" class="ut-p-act" data-action="toggle-composer-fullscreen" data-id="' + item.id + '" data-tone="' + (isCompFull ? 'blue' : 'neutral') + '" aria-label="' + escAttr(isCompFull ? uiText('Вийти з повноекранного поля', 'Volledig scherm verlaten') : uiText('Поле вводу на весь екран', 'Invoerveld op volledig scherm')) + '"'
           + tipAttrs({ title: isCompFull ? uiText('Згорнути редактор (Esc)', 'Editor minimaliseren (Esc)') : uiText('Редактор тексту на весь екран', 'Teksteditor op volledig scherm'), meta: uiText('Максимум простору для великого тексту з нижньою панеллю кнопок', 'Maximale ruimte voor langere tekst met werkbalk onderaan'), align: 'right', tone: isCompFull ? 'blue' : 'neutral' })
           + '>' + (isCompFull ? ICONS.exitFullscreen : ICONS.fullscreen) + '</button>';
         html += '<div class="ut-send-split">';
@@ -18538,7 +18792,7 @@ export function mountUitrolRecentV3Runtime(
           + (isGroupCopied ? ICONS.check : ICONS.copy)
           + '</button>';
         const grpTip = unit.isExpanded ? (uiText('Згорнути серію (', 'Reeks inklappen (') + unit.items.length + ')') : (uiText('Розгорнути серію (', 'Reeks uitklappen (') + unit.items.length + ')');
-        html += '<button type="button" class="ut-p-act" data-action="toggle-fail-group" data-gid="' + unit.gid + '" data-tone="neutral" aria-label="' + escAttr(grpTip) + '" aria-expanded="' + (unit.isExpanded ? 'true' : 'false') + '"'
+        html += '<button type="button" class="ut-p-act ut-chev-btn" data-action="toggle-fail-group" data-gid="' + unit.gid + '" data-tone="neutral" aria-label="' + escAttr(grpTip) + '" aria-expanded="' + (unit.isExpanded ? 'true' : 'false') + '"'
           + tipAttrs({ title: grpTip, align: 'right', tone: 'neutral' })
           + '>'
           + '<svg class="ut-p-chevron w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
@@ -18561,18 +18815,85 @@ export function mountUitrolRecentV3Runtime(
         return html;
       }
 
+      let _lastRenderedOrder: string[] = [];
+      const _lastRenderedHtmlByKey = new Map<string, string>();
+      const _closedRowHtmlCache = new Map<string, { sig: string; html: string }>();
+
+      function closedRowCacheSig(item, rowIndex, railInfo, linkMeta, inFailGroup, prevLiveItem): string {
+        if (!item || item.expanded) return '';
+        const cList = releaseComments.get(item.id) || [];
+        const dlSt = downloadStates.get(item.id);
+        const dlStr = dlSt ? (dlSt.state + ':' + Math.round(dlSt.pct || 0)) : '';
+        const isPrev = Boolean(prevLiveItem && prevLiveItem.id === item.id);
+        const arcKey = linkMeta
+          ? (linkMeta.primaryArcs.map((a) => a.gid).join(',') + '|' + linkMeta.startArcs.length + ':' + linkMeta.endArcs.length + ':' + linkMeta.passArcs.length)
+          : '';
+        return [
+          siteLang,
+          siteThemeState.dark ? '1' : '0',
+          rowIndex,
+          inFailGroup ? '1' : '0',
+          isPrev ? '1' : '0',
+          railInfo && railInfo.anyRail ? railInfo.gutterW : 0,
+          arcKey,
+          item.seq,
+          item.version,
+          item.kind,
+          item.statusLabel,
+          item.stageIndex,
+          item.stageSub,
+          Math.round(item.pct || 0),
+          item.duration,
+          item.when,
+          verCopiedId === item.id ? '1' : '0',
+          copiedId === item.id ? '1' : '0',
+          pinnedTrayIds.has(item.id) ? '1' : '0',
+          item.archiveDeletedInfo ? '1' : '0',
+          item.queuePriority || '',
+          item.bypassQueue ? '1' : '0',
+          item.attemptNumber || 1,
+          item.failCount || 0,
+          dlStr,
+          cList.length,
+        ].join('|');
+      }
+
+      function renderRowCached(item, rowIndex, railInfo, linkMeta, inFailGroup, prevLiveItem): string {
+        if (!item.expanded) {
+          const sig = closedRowCacheSig(item, rowIndex, railInfo, linkMeta, inFailGroup, prevLiveItem);
+          const prev = _closedRowHtmlCache.get(item.id);
+          if (prev && prev.sig === sig) return prev.html;
+          const html = renderRow(item, rowIndex, railInfo, linkMeta, inFailGroup, prevLiveItem);
+          _closedRowHtmlCache.set(item.id, { sig, html });
+          return html;
+        }
+        return renderRow(item, rowIndex, railInfo, linkMeta, inFailGroup, prevLiveItem);
+      }
+
       function render() {
         enforceSingleLiveOnSite();
         const liveItems = items.filter((x) => x.kind === 'bezig' || x.kind === 'wacht' || x.kind === 'pauze');
         const queuedItems = items.filter((x) => x.kind === 'wachtrij');
-        if (liveItems.length > 0) {
-          activeCounterPill.textContent = (queueMode === 'parallel' ? uiText('Одночасно: ', 'Tegelijk actief: ') : uiText('Активних зараз: ', 'Nu actief: ')) + liveItems.length;
+        const srvMetrieken = serverQueueStand && serverQueueStand.metrieken ? serverQueueStand.metrieken : null;
+        const activeCountDisplay = srvMetrieken ? Number(srvMetrieken.actieveRuns || 0) : liveItems.length;
+        const waitingFromServer = srvMetrieken
+          ? Math.max(
+              Number(srvMetrieken.goedgekeurdWachtend || 0) + Number(srvMetrieken.wachtOpGoedkeuring || 0) + Number(srvMetrieken.lopendeUploads || 0),
+              Math.max(0, Number(srvMetrieken.totaalInWachtrij || 0) - Number(srvMetrieken.actieveRuns || 0)),
+            )
+          : 0;
+        const queuedCountDisplay = srvMetrieken ? waitingFromServer : queuedItems.length;
+        if (activeCountDisplay > 0) {
+          activeCounterPill.textContent = (queueMode === 'parallel' ? uiText('Одночасно: ', 'Tegelijk actief: ') : uiText('Активних зараз: ', 'Nu actief: ')) + activeCountDisplay;
           activeCounterPill.classList.remove('hidden');
         } else {
           activeCounterPill.classList.add('hidden');
         }
-        if (queuedItems.length > 0) {
-          queuedCounterPill.textContent = uiText('У черзі: ', 'In wachtrij: ') + queuedItems.length;
+        if (queuedCountDisplay > 0) {
+          const waitSec = srvMetrieken && typeof srvMetrieken.gemiddeldeWachttijdSec === 'number'
+            ? (' · ~' + Math.max(0, Math.round(srvMetrieken.gemiddeldeWachttijdSec)) + uiText(' с', ' s'))
+            : '';
+          queuedCounterPill.textContent = uiText('У черзі: ', 'In wachtrij: ') + queuedCountDisplay + waitSec;
           queuedCounterPill.classList.remove('hidden');
         } else {
           queuedCounterPill.classList.add('hidden');
@@ -18580,17 +18901,21 @@ export function mountUitrolRecentV3Runtime(
         if (queueModeGroup) {
           for (const b of queueModeGroup.querySelectorAll('button[data-queue-mode]')) {
             const on = b.getAttribute('data-queue-mode') === queueMode;
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
             b.style.backgroundColor = on ? 'var(--primary)' : 'transparent';
             b.style.color = on ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
           }
         }
         if (btnGroupFails) {
           btnGroupFails.style.backgroundColor = groupConsecutiveFailures
-            ? 'color-mix(in srgb, #dc2626 11%, var(--background))'
+            ? 'color-mix(in srgb, var(--primary) 10%, var(--background))'
             : 'color-mix(in srgb, var(--background) 82%, var(--card))';
-          btnGroupFails.style.borderColor = groupConsecutiveFailures ? 'rgba(220, 38, 38, 0.42)' : 'var(--border)';
-          btnGroupFails.style.color = groupConsecutiveFailures ? '#ef4444' : 'var(--muted-foreground)';
+          btnGroupFails.style.borderColor = groupConsecutiveFailures
+            ? 'color-mix(in srgb, var(--primary) 42%, var(--border))'
+            : 'var(--border)';
+          btnGroupFails.style.color = groupConsecutiveFailures ? 'var(--primary)' : 'var(--muted-foreground)';
           btnGroupFails.setAttribute('data-active', groupConsecutiveFailures ? 'true' : 'false');
+          btnGroupFails.setAttribute('data-tip-tone', groupConsecutiveFailures ? 'blue' : 'neutral');
           const gfLbl = btnGroupFails.querySelector('.ut-hdr-lbl');
           if (gfLbl) gfLbl.textContent = groupConsecutiveFailures ? uiText('Збої в групі', 'Fouten groeperen') : uiText('Без груп', 'Niet groeperen');
           btnGroupFails.setAttribute('data-tip-title', groupConsecutiveFailures ? uiText('Групування серій збоїв: увімкнено', 'Foutenreeksen groeperen: aan') : uiText('Групування серій збоїв: вимкнено', 'Foutenreeksen groeperen: uit'));
@@ -18616,66 +18941,182 @@ export function mountUitrolRecentV3Runtime(
         const railInfo = computeRollbackLinks(shownItems);
         const prevLiveItem = findPreviousLiveOnSite(shownItems);
         const units = buildDisplayUnits(shownItems);
-        let outHtml = '';
+        const unitEntries: Array<{ key: string; html: string }> = [];
         for (const u of units) {
           if (u.type === 'fail-group') {
-            outHtml += renderFailGroupRow(u, railInfo);
+            unitEntries.push({
+              key: 'fg:' + u.items.map((x) => x.id).join(','),
+              html: renderFailGroupRow(u, railInfo),
+            });
             if (u.isExpanded) {
               for (let k = 0; k < u.items.length; k++) {
                 const sIdx = u.startIdx + k;
-                outHtml += renderRow(u.items[k], sIdx, railInfo, railInfo.metaByIdx[sIdx], true, prevLiveItem);
+                unitEntries.push({
+                  key: 'fg-row:' + u.items[k].id,
+                  html: renderRowCached(u.items[k], sIdx, railInfo, railInfo.metaByIdx[sIdx], true, prevLiveItem),
+                });
               }
             }
           } else {
-            outHtml += renderRow(u.item, u.sourceIdx, railInfo, railInfo.metaByIdx[u.sourceIdx], false, prevLiveItem);
+            unitEntries.push({
+              key: 'row:' + u.item.id,
+              html: renderRowCached(u.item, u.sourceIdx, railInfo, railInfo.metaByIdx[u.sourceIdx], false, prevLiveItem),
+            });
           }
         }
-        for (const fEl of rowsContainer.querySelectorAll('[data-cmt-feed]')) {
-          const fid = fEl.getAttribute('data-cmt-feed');
-          if (fid && !feedAutoScrollLock.has(fid)) feedScrollPositions.set(fid, fEl.scrollTop);
+        const sameStructure =
+          _lastRenderedOrder.length === unitEntries.length
+          && rowsContainer.children.length === unitEntries.length
+          && _lastRenderedOrder.every((k, i) => k === unitEntries[i].key);
+        const changedIndices: number[] = [];
+        if (sameStructure) {
+          for (let i = 0; i < unitEntries.length; i++) {
+            if (_lastRenderedHtmlByKey.get(unitEntries[i].key) !== unitEntries[i].html) {
+              changedIndices.push(i);
+            }
+          }
         }
-        rowsContainer.setAttribute('data-skip-tray-anim', '1');
-        rowsContainer.innerHTML = outHtml;
-        for (const fEl of rowsContainer.querySelectorAll('[data-cmt-feed]')) {
-          const fid = fEl.getAttribute('data-cmt-feed');
-          if (!fid) continue;
-          if (pendingFeedScrollAction && pendingFeedScrollAction.itemId === fid) {
-            const act = pendingFeedScrollAction;
-            pendingFeedScrollAction = null;
-            if (act.kind === 'jump-cid' && act.cid) {
-              const rowTarget = fEl.querySelector('[data-cmt-row-id="' + act.cid + '"]');
-              if (rowTarget) {
-                const fragMark = act.fragment ? highlightCommentFragment(rowTarget, act.fragment) : null;
-                const focusEl = fragMark || rowTarget;
-                const elTop = relTopInFeed(fEl, focusEl);
-                const elH = focusEl.getBoundingClientRect().height || rowTarget.offsetHeight;
-                const topDest = Math.max(0, elTop - Math.max(12, Math.round((fEl.clientHeight - elH) / 2)));
-                executeFeedScrollTo(fEl, topDest, fragMark ? null : ('[data-cmt-row-id="' + act.cid + '"]'));
-                if (act.flashReactions) {
-                  const rxBar = rowTarget.querySelector('[data-cmt-reactions="' + act.cid + '"]');
-                  if (rxBar) {
-                    rxBar.setAttribute('data-rx-flash', 'true');
+        const restoreFeedsInScope = (scopeEl: Element) => {
+          for (const vEl of scopeEl.querySelectorAll('[data-term-vscroll="true"]')) {
+            const tid = vEl.getAttribute('data-id');
+            if (tid && termScrollPositions.has(tid)) {
+              const savedScroll = Number(termScrollPositions.get(tid) || 0);
+              if (Math.abs((vEl as HTMLElement).scrollTop - savedScroll) > 1) {
+                (vEl as HTMLElement).scrollTop = savedScroll;
+              }
+            }
+          }
+          for (const fEl of scopeEl.querySelectorAll('[data-cmt-feed]')) {
+            const fid = fEl.getAttribute('data-cmt-feed');
+            if (!fid) continue;
+            if (pendingFeedScrollAction && pendingFeedScrollAction.itemId === fid) {
+              const act = pendingFeedScrollAction;
+              pendingFeedScrollAction = null;
+              if (act.kind === 'jump-cid' && act.cid) {
+                const rowTarget = fEl.querySelector('[data-cmt-row-id="' + act.cid + '"]');
+                if (rowTarget) {
+                  const fragMark = act.fragment ? highlightCommentFragment(rowTarget, act.fragment) : null;
+                  const focusEl = fragMark || rowTarget;
+                  const elTop = relTopInFeed(fEl, focusEl);
+                  const elH = focusEl.getBoundingClientRect().height || (rowTarget as HTMLElement).offsetHeight;
+                  const topDest = Math.max(0, elTop - Math.max(12, Math.round((fEl.clientHeight - elH) / 2)));
+                  executeFeedScrollTo(fEl, topDest, fragMark ? null : ('[data-cmt-row-id="' + act.cid + '"]'));
+                  if (act.flashDeepLink) {
+                    rowTarget.setAttribute('data-deeplink-flash', 'true');
+                    if (typeof (rowTarget as HTMLElement).scrollIntoView === 'function') {
+                      try { (rowTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_e) {}
+                    }
                     setTimeout(() => {
-                      if (rxBar.isConnected) rxBar.removeAttribute('data-rx-flash');
-                    }, 2250);
+                      if (rowTarget.isConnected) rowTarget.removeAttribute('data-deeplink-flash');
+                    }, 2400);
+                  }
+                  if (act.flashReactions) {
+                    const rxBar = rowTarget.querySelector('[data-cmt-reactions="' + act.cid + '"]');
+                    if (rxBar) {
+                      rxBar.setAttribute('data-rx-flash', 'true');
+                      setTimeout(() => {
+                        if (rxBar.isConnected) rxBar.removeAttribute('data-rx-flash');
+                      }, 2250);
+                    }
                   }
                 }
+              } else if (act.kind === 'bottom') {
+                executeFeedScrollTo(fEl, fEl.scrollHeight, null);
               }
-            } else if (act.kind === 'bottom') {
-              executeFeedScrollTo(fEl, fEl.scrollHeight, null);
+            } else if (feedScrollPositions.has(fid)) {
+              fEl.scrollTop = feedScrollPositions.get(fid);
+            } else {
+              fEl.scrollTop = fEl.scrollHeight;
             }
-          } else if (feedScrollPositions.has(fid)) {
-            fEl.scrollTop = feedScrollPositions.get(fid);
-          } else {
-            fEl.scrollTop = fEl.scrollHeight;
+            updateFeedJumpBtnFor(fid);
           }
-          updateFeedJumpBtnFor(fid);
+        };
+
+        if (sameStructure && changedIndices.length === 0) {
+          if (pendingFeedScrollAction) restoreFeedsInScope(rowsContainer);
+        } else if (sameStructure && changedIndices.length > 0 && changedIndices.length < unitEntries.length) {
+          let patchedAll = true;
+          const replacedNodes: Element[] = [];
+          for (const i of changedIndices) {
+            const existingChild = rowsContainer.children[i];
+            if (!existingChild) { patchedAll = false; break; }
+            for (const fEl of existingChild.querySelectorAll('[data-cmt-feed]')) {
+              const fid = fEl.getAttribute('data-cmt-feed');
+              if (fid && !feedAutoScrollLock.has(fid)) feedScrollPositions.set(fid, fEl.scrollTop);
+            }
+            const tpl = document.createElement('template');
+            tpl.innerHTML = unitEntries[i].html;
+            const nextNode = tpl.content.firstElementChild;
+            if (!nextNode || tpl.content.childElementCount !== 1) { patchedAll = false; break; }
+            existingChild.replaceWith(nextNode);
+            replacedNodes.push(nextNode);
+            _lastRenderedHtmlByKey.set(unitEntries[i].key, unitEntries[i].html);
+          }
+          if (patchedAll) {
+            for (const node of replacedNodes) {
+              restoreFeedsInScope(node);
+              for (const cvEl of node.querySelectorAll('[data-canvas-el]')) {
+                const cid = cvEl.getAttribute('data-canvas-el');
+                if (cid) redrawLiveCanvas(cid);
+              }
+            }
+            if (pendingFeedScrollAction) restoreFeedsInScope(rowsContainer);
+          } else {
+            for (const fEl of rowsContainer.querySelectorAll('[data-cmt-feed]')) {
+              const fid = fEl.getAttribute('data-cmt-feed');
+              if (fid && !feedAutoScrollLock.has(fid)) feedScrollPositions.set(fid, fEl.scrollTop);
+            }
+            rowsContainer.setAttribute('data-skip-tray-anim', '1');
+            rowsContainer.innerHTML = unitEntries.map((u) => u.html).join('');
+            _lastRenderedOrder = unitEntries.map((u) => u.key);
+            _lastRenderedHtmlByKey.clear();
+            for (const u of unitEntries) _lastRenderedHtmlByKey.set(u.key, u.html);
+            restoreFeedsInScope(rowsContainer);
+            for (const cvEl of rowsContainer.querySelectorAll('[data-canvas-el]')) {
+              const cid = cvEl.getAttribute('data-canvas-el');
+              if (cid) redrawLiveCanvas(cid);
+            }
+            requestAnimationFrame(() => requestAnimationFrame(() => rowsContainer.removeAttribute('data-skip-tray-anim')));
+          }
+        } else {
+          const isStrictAppend =
+            _lastRenderedOrder.length > 0
+            && rowsContainer.children.length === _lastRenderedOrder.length
+            && unitEntries.length > _lastRenderedOrder.length
+            && _lastRenderedOrder.every((k, i) => k === unitEntries[i].key && _lastRenderedHtmlByKey.get(k) === unitEntries[i].html);
+          if (isStrictAppend) {
+            const tpl = document.createElement('template');
+            tpl.innerHTML = unitEntries.slice(_lastRenderedOrder.length).map((u) => u.html).join('');
+            const addedNodes = Array.from(tpl.content.children);
+            rowsContainer.appendChild(tpl.content);
+            _lastRenderedOrder = unitEntries.map((u) => u.key);
+            for (const u of unitEntries) _lastRenderedHtmlByKey.set(u.key, u.html);
+            for (const node of addedNodes) {
+              if (node.getAttribute('data-expanded') === 'true') {
+                restoreFeedsInScope(node);
+              }
+            }
+          } else {
+            for (const fEl of rowsContainer.querySelectorAll('[data-cmt-feed]')) {
+              const fid = fEl.getAttribute('data-cmt-feed');
+              if (fid && !feedAutoScrollLock.has(fid)) feedScrollPositions.set(fid, fEl.scrollTop);
+            }
+            const nextInner = unitEntries.map((u) => u.html).join('');
+            rowsContainer.setAttribute('data-skip-tray-anim', '1');
+            if (nextInner !== '' || rowsContainer.innerHTML !== '') {
+              rowsContainer.innerHTML = nextInner;
+            }
+            _lastRenderedOrder = unitEntries.map((u) => u.key);
+            _lastRenderedHtmlByKey.clear();
+            for (const u of unitEntries) _lastRenderedHtmlByKey.set(u.key, u.html);
+            restoreFeedsInScope(rowsContainer);
+            for (const cvEl of rowsContainer.querySelectorAll('[data-canvas-el]')) {
+              const cid = cvEl.getAttribute('data-canvas-el');
+              if (cid) redrawLiveCanvas(cid);
+            }
+            requestAnimationFrame(() => requestAnimationFrame(() => rowsContainer.removeAttribute('data-skip-tray-anim')));
+          }
         }
-        for (const cvEl of rowsContainer.querySelectorAll('[data-canvas-el]')) {
-          const cid = cvEl.getAttribute('data-canvas-el');
-          if (cid) redrawLiveCanvas(cid);
-        }
-        requestAnimationFrame(() => requestAnimationFrame(() => rowsContainer.removeAttribute('data-skip-tray-anim')));
         if (btnFullHistory) {
           const fhLbl = btnFullHistory.querySelector('.ut-hdr-lbl');
           if (fhLbl) fhLbl.textContent = isShowingAll ? (uiText('По ', 'Per ') + DEFAULT_VISIBLE_ROWS) : (uiText('Усі ', 'Alles ') + pg.total);
@@ -18774,21 +19215,6 @@ export function mountUitrolRecentV3Runtime(
         if (autoplayLabel && !autoTimer) autoplayLabel.textContent = uiText('Авто-прогін', 'Auto-uitrol');
         if (typeof syncSimActorBarUi === 'function') syncSimActorBarUi();
         if (activeTipTarget && !activeTipTarget.isConnected) hideFloatTip();
-        const appRoot = _findEl('ut-app');
-        if (appRoot) {
-          for (const el of appRoot.querySelectorAll('[aria-label]')) {
-            const cur = el.getAttribute('aria-label') || '';
-            if (siteLang === 'nl') {
-              if (/[А-Яа-яІіЇїЄєҐґ]/.test(cur)) {
-                if (!el.hasAttribute('data-uk-aria')) el.setAttribute('data-uk-aria', cur);
-                el.setAttribute('aria-label', trDyn(nlDur(cur)));
-              }
-            } else if (el.hasAttribute('data-uk-aria')) {
-              el.setAttribute('aria-label', el.getAttribute('data-uk-aria'));
-              el.removeAttribute('data-uk-aria');
-            }
-          }
-        }
         scheduleAutoReadScan();
         if (typeof scheduleContinuitySave === 'function') scheduleContinuitySave(true);
       }
@@ -18900,7 +19326,7 @@ export function mountUitrolRecentV3Runtime(
           bg.stageIndex += 1;
           bg.selectedStage = bg.stageIndex;
           bg.stepTimes[bg.stageIndex] = nowTimeStr();
-          if (bg.stageIndex >= 1) bg.stepDurs[bg.stageIndex - 1] = STEP_DURATIONS[bg.stageIndex - 1];
+          if (bg.stageIndex >= 1) bg.stepDurs[bg.stageIndex - 1] = '—';
           bg.pct = bg.stageIndex === 1 ? 20 : bg.stageIndex === 2 ? 34 : 48;
           bg.statusLabel = bg.stageIndex === 1 ? 'Довантажується · 2/8' : bg.stageIndex === 2 ? 'Передається · 64%' : 'Готово до збірки · 4/8';
           bg.stageSub = bg.stageIndex === 3
@@ -19020,7 +19446,7 @@ export function mountUitrolRecentV3Runtime(
           target.stageSub = 'Root підхопив · npm ci та vite build';
           target.pct = 62;
           target.duration = '1 хв 14 с';
-          target.stepDurs[4] = STEP_DURATIONS[4];
+          target.stepDurs[4] = '—';
           target.stepTimes[5] = nowTimeStr();
           target.logLines.push(
             { nr: nextNr, time: nowTimeStr(), tag: 'passkey', lvl: 'ok', text: '[passkey] Схвалено: ' + actNow.name + ' (' + actNow.role + ') · TTL 5 хв OK' },
@@ -19038,7 +19464,7 @@ export function mountUitrolRecentV3Runtime(
           target.stageSub = 'Проба міграцій і місце на диску';
           target.pct = 20;
           target.duration = '5 с';
-          target.stepDurs[0] = STEP_DURATIONS[0];
+          target.stepDurs[0] = '—';
           target.stepTimes[1] = nowTimeStr();
           target.sha256 = '7a81c49d20b56f18e34d9210c558ab74e019c23f88a124d67e5091b3c42a8810';
           target.logLines.push({ nr: nextNr, time: nowTimeStr(), tag: 'proef', lvl: 'ok', text: '[vereisten] Вільно 3.7 GB · проба міграцій PostgreSQL OK' });
@@ -19050,7 +19476,7 @@ export function mountUitrolRecentV3Runtime(
           target.stageSub = 'Потік з GitHub Releases (56 / 87.5 MB)';
           target.pct = 34;
           target.duration = '19 с';
-          target.stepDurs[1] = STEP_DURATIONS[1];
+          target.stepDurs[1] = '—';
           target.stepTimes[2] = nowTimeStr();
           target.logLines.push({ nr: nextNr, time: nowTimeStr(), tag: 'kopie', lvl: 'info', text: '[github] Передавання архіву частинами: 56.0 / 87.5 MB (64%)' });
           setNotice('Подія 3/8: триває передавання архіву на сервер (64%).');
@@ -19061,7 +19487,7 @@ export function mountUitrolRecentV3Runtime(
           target.stageSub = 'TRACE-001 + тести + оцінка ризиків';
           target.pct = 48;
           target.duration = '26 с';
-          target.stepDurs[2] = STEP_DURATIONS[2];
+          target.stepDurs[2] = '—';
           target.stepTimes[3] = nowTimeStr();
           target.tests = '374/374 пройдено';
           target.risk = 'Низький · 21/100';
@@ -19079,9 +19505,9 @@ export function mountUitrolRecentV3Runtime(
             target.stageSub = 'Схвалено · збірка Vite і сервера';
             target.pct = 66;
             target.duration = '1 хв 18 с';
-            target.stepDurs[3] = STEP_DURATIONS[3];
+            target.stepDurs[3] = '—';
             target.stepTimes[4] = nowTimeStr();
-            target.stepDurs[4] = STEP_DURATIONS[4];
+            target.stepDurs[4] = '—';
             target.stepTimes[5] = nowTimeStr();
             target.logLines.push(
               { nr: nextNr, time: nowTimeStr(), tag: 'passkey', lvl: 'ok', text: '[passkey] Схвалено: ' + actNow.name + ' (' + actNow.role + ') OK' },
@@ -19096,7 +19522,7 @@ export function mountUitrolRecentV3Runtime(
             target.stageSub = 'Потрібне схвалення (діє 5 хв)';
             target.pct = 52;
             target.duration = '31 с';
-            target.stepDurs[3] = STEP_DURATIONS[3];
+            target.stepDurs[3] = '—';
             target.stepTimes[4] = nowTimeStr();
             target.logLines.push({ nr: nextNr, time: nowTimeStr(), tag: 'passkey', lvl: 'warn', text: '[goedkeuring] Очікує схвалення ключем доступу власника' });
             setNotice('Подія 5/8: очікує вашого Passkey — натисніть зелену піктограму праворуч.');
@@ -19112,7 +19538,7 @@ export function mountUitrolRecentV3Runtime(
           target.stageSub = 'Root: npm ci + ізольована збірка';
           target.pct = 68;
           target.duration = '2 хв 10 с';
-          target.stepDurs[4] = STEP_DURATIONS[4];
+          target.stepDurs[4] = '—';
           target.stepTimes[5] = nowTimeStr();
           target.logLines.push({ nr: nextNr, time: nowTimeStr(), tag: 'vite', lvl: 'ok', text: '[installeer] stap: bouwen (68%) — ✓ зібрано за 2 хв 04 с OK' });
           setNotice('Подія 6/8: збірка завершується в ізольованій теці.');
@@ -19123,7 +19549,7 @@ export function mountUitrolRecentV3Runtime(
           target.stageSub = 'Резервна копія PostgreSQL і міграції';
           target.pct = 84;
           target.duration = '4 хв 05 с';
-          target.stepDurs[5] = STEP_DURATIONS[5];
+          target.stepDurs[5] = '—';
           target.stepTimes[6] = nowTimeStr();
           target.logLines.push(
             { nr: nextNr, time: nowTimeStr(), tag: 'backup', lvl: 'ok', text: '[installeer] stap: backup (80%) — резервна копія PostgreSQL OK' },
@@ -19137,7 +19563,7 @@ export function mountUitrolRecentV3Runtime(
           target.stageSub = 'Перемикання symlink і перевірка /api/version';
           target.pct = 94;
           target.duration = '4 хв 40 с';
-          target.stepDurs[6] = STEP_DURATIONS[6];
+          target.stepDurs[6] = '—';
           target.stepTimes[7] = nowTimeStr();
           target.logLines.push({ nr: nextNr, time: nowTimeStr(), tag: 'activeren', lvl: 'info', text: '[installeer] stap: activeren (94%) — systemctl restart mijn-ruimte' });
           setNotice('Подія 8/8 (>=90%): перемикання на новий випуск і перевірка здоров’я.');
@@ -19152,7 +19578,7 @@ export function mountUitrolRecentV3Runtime(
           target.stageSub = 'Активна версія на сервері';
           target.pct = 100;
           target.duration = '5 хв 01 с';
-          target.stepDurs[7] = STEP_DURATIONS[7];
+          target.stepDurs[7] = '—';
           target.logLines.push({ nr: nextNr, time: nowTimeStr(), tag: 'gezondheid', lvl: 'ok', text: '[health] GET /api/version OK · Нова версія ' + target.version + ' працює (12 ms)' });
           recordAttemptOutcome(target, {
             replaceActive: true,
@@ -19230,7 +19656,7 @@ export function mountUitrolRecentV3Runtime(
         t.sha256 = t.sha256 || '7a81c49d20b56f18e34d9210c558ab74e019c23f88a124d67e5091b3c42a8810';
         t.tests = '374/374 пройдено';
         t.risk = 'Низький · 19/100';
-        t.stepDurs = [STEP_DURATIONS[0], STEP_DURATIONS[1], STEP_DURATIONS[2], STEP_DURATIONS[3], 'чекає', '', '', ''];
+        t.stepDurs = ['—', '—', '—', '—', 'чекає', '', '', ''];
         t.stepTimes[4] = nowTimeStr();
         t.logLines.push({ nr: t.logLines.length + 1, time: nowTimeStr(), tag: 'passkey', lvl: 'warn', text: '[goedkeuring] Очікує схвалення ключем доступу власника' });
         setNotice('Зімітовано очікування Passkey для ' + t.version + '.');
@@ -19256,7 +19682,7 @@ export function mountUitrolRecentV3Runtime(
         t.stageSub = 'Зв’язок обірвався під час передавання';
         t.pct = 64;
         t.resumable = true;
-        t.stepDurs = [STEP_DURATIONS[0], STEP_DURATIONS[1], 'обірвано', '', '', '', '', ''];
+        t.stepDurs = ['—', '—', 'обірвано', '', '', '', '', ''];
         t.logLines.push(
           { nr: t.logLines.length + 1, time: nowTimeStr(), tag: 'kopie', lvl: 'warn', text: '[upload] Завантажено 56.0 / 87.5 MB (64%)' },
           { nr: t.logLines.length + 2, time: nowTimeStr(), tag: 'stop', lvl: 'error', text: '[upload] Обрив мережі: потік перервано, частину збережено на сервері' }
@@ -19289,7 +19715,7 @@ export function mountUitrolRecentV3Runtime(
         target.pct = sc.pct;
         target.resumable = sc.resumable;
         for (let i = 0; i < 8; i++) {
-          target.stepDurs[i] = i < sc.stageIndex ? (STEP_DURATIONS[i] || '3 с') : (i === sc.stageIndex ? sc.durTag : '');
+          target.stepDurs[i] = i < sc.stageIndex ? '—' : (i === sc.stageIndex ? sc.durTag : '');
           if (i <= sc.stageIndex && !target.stepTimes[i]) target.stepTimes[i] = nowTimeStr();
         }
         recordAttemptOutcome(target, {
@@ -19349,7 +19775,7 @@ export function mountUitrolRecentV3Runtime(
           approver: isAutoRecovery ? 'Автоматично' : formatApproverBadgeLabel(actor),
           when: 'щойно',
           duration: '1 с',
-          size: targetRelease.size || '87.4 MB',
+          size: targetRelease.size || '—',
           commit: targetRelease.commit || '8f4c21a9e3b0',
           sha256: targetRelease.sha256 || '',
           tests: 'попередній стабільний реліз',
@@ -19401,7 +19827,7 @@ export function mountUitrolRecentV3Runtime(
         t.pct = 96;
         t.approver = currentActor().name;
         t.executedBy = currentActor().name;
-        t.stepDurs = [STEP_DURATIONS[0], STEP_DURATIONS[1], STEP_DURATIONS[2], STEP_DURATIONS[3], STEP_DURATIONS[4], STEP_DURATIONS[5], STEP_DURATIONS[6], 'помилка'];
+        t.stepDurs = ['—', '—', '—', '—', '—', '—', '—', 'помилка'];
         t.logLines.push(
           { nr: t.logLines.length + 1, time: nowTimeStr(), tag: 'activeren', lvl: 'info', text: '[installeer] stap: activeren (96%) — перевірка /api/version…' },
           { nr: t.logLines.length + 2, time: nowTimeStr(), tag: 'gezondheid', lvl: 'error', text: '[gezondheid] FOUT: служба не відповіла за 15 с (status=502)' },
@@ -19415,8 +19841,14 @@ export function mountUitrolRecentV3Runtime(
       btnToggleAll?.addEventListener('click', () => {
         const shown = getShownReleases();
         const allExpanded = shown.length > 0 && shown.every((x) => x.expanded);
-        for (const it of shown) it.expanded = !allExpanded;
+        for (const it of shown) {
+          it.expanded = !allExpanded;
+          if (!it.expanded) bridge.onItemCollapsed?.(it.id);
+        }
         render();
+        if (!allExpanded && bridge.onItemExpanded) {
+          for (const it of shown) bridge.onItemExpanded(it);
+        }
       });
 
       _findEl('btn-sim-rb-fail')?.addEventListener('click', () => {
@@ -19433,7 +19865,7 @@ export function mountUitrolRecentV3Runtime(
         rb.selectedStage = 2;
         rb.statusLabel = 'Не відкотилося · 3/5';
         rb.stageSub = 'Не вдалося перемкнути symlink / звірити БД';
-        rb.pct = 54;
+        rb.pct = Math.max(10, Math.min(95, Math.round((rb.stageIndex / Math.max(1, stagesFor(rb).length)) * 100)));
         rb.stepDurs = [RB_DURATIONS[0], RB_DURATIONS[1], 'помилка', '', ''];
         recordRollbackFailure(rb.targetId, nowDateTimeStr());
         const st = rollbackStats.get(rb.targetId);
@@ -19449,7 +19881,7 @@ export function mountUitrolRecentV3Runtime(
           showActionResultNearItem(rb, {
             tone: 'err',
             icon: 'warn',
-            pill: '!' + rb.failCount + ' · ' + Math.round(rb.pct || 54) + '%',
+            pill: '!' + rb.failCount + ' · ' + Math.round(rb.pct) + '%',
             tag: 'Збій відкочування',
             title: 'Не вдалося відкотитися',
             detail: '#' + (rb.seq || '') + ' · ' + rb.version + ' · не вдалося перемкнути symlink / звірити БД'
@@ -19581,16 +20013,22 @@ export function mountUitrolRecentV3Runtime(
         queueModeGroup.addEventListener('click', (e) => {
           const btn = e.target.closest('button[data-queue-mode]');
           if (!btn) return;
-          queueMode = btn.getAttribute('data-queue-mode') || 'smart';
-          reconcileQueue();
+          const nextMode = (btn.getAttribute('data-queue-mode') || 'smart') as 'smart' | 'strict' | 'parallel';
+          queueMode = nextMode;
           const modeTxt = queueMode === 'smart'
-            ? 'Розумна черга: довантаження нової версії дозволено, поки поточна на CPU/збірці.'
+            ? uiText('Розумна черга: довантаження нової версії дозволено, поки поточна на CPU/збірці.', 'Slimme wachtrij: achtergrondoverdracht toegestaan terwijl huidige bouwt.')
             : queueMode === 'strict'
-              ? 'Сувора черга (по 1): одночасно виконується лише один випуск.'
-              : 'Паралельний режим: на вибір адміністратора розблоковано одночасну роботу всіх випусків.';
+              ? uiText('Сувора черга (по 1): одночасно виконується лише один випуск.', 'Strikte wachtrij (per 1): slechts één release tegelijk actief.')
+              : uiText('Паралельний режим: на вибір адміністратора розблоковано одночасну роботу всіх випусків.', 'Parallelle modus: alle releases worden gelijktijdig uitgevoerd.');
           setNotice(modeTxt);
           setFooterNote(modeTxt);
-          render();
+          if (bridge.isRealHubMode && bridge.onQueueModeChange) {
+            render();
+            void bridge.onQueueModeChange(nextMode);
+          } else {
+            reconcileQueue();
+            render();
+          }
         });
       }
 
@@ -19659,6 +20097,7 @@ export function mountUitrolRecentV3Runtime(
           const prevPg = getPaginationState(fullLen);
           visibleRowLimit = Math.min(fullLen, Math.max(DEFAULT_VISIBLE_ROWS, prevPg.effSize + 5));
           showEarliestHistory = visibleRowLimit >= fullLen;
+          userToggledEarliestHistory = showEarliestHistory;
           currentPage = showEarliestHistory ? 1 : (Math.floor(prevPg.startIdx / visibleRowLimit) + 1);
           saveVisibleRowLimit(visibleRowLimit);
           const nextPg = getPaginationState(fullLen);
@@ -19672,6 +20111,7 @@ export function mountUitrolRecentV3Runtime(
         btnRowsCollapse.addEventListener('click', () => {
           visibleRowLimit = DEFAULT_VISIBLE_ROWS;
           showEarliestHistory = false;
+          userToggledEarliestHistory = false;
           currentPage = 1;
           saveVisibleRowLimit(DEFAULT_VISIBLE_ROWS);
           setFooterNote('Повернуто на 1-шу сторінку (по ' + DEFAULT_VISIBLE_ROWS + ' випусків).');
@@ -19684,6 +20124,7 @@ export function mountUitrolRecentV3Runtime(
           const fullLen = items.length + earliestItems.length;
           visibleRowLimit = fullLen;
           showEarliestHistory = true;
+          userToggledEarliestHistory = true;
           currentPage = 1;
           saveVisibleRowLimit(visibleRowLimit);
           setFooterNote('Показано всю історію (' + fullLen + ' випусків до #1) — збережено в пам’яті.');
@@ -19697,10 +20138,12 @@ export function mountUitrolRecentV3Runtime(
         if (currentlyAll) {
           visibleRowLimit = DEFAULT_VISIBLE_ROWS;
           showEarliestHistory = false;
+          userToggledEarliestHistory = false;
           currentPage = 1;
         } else {
           visibleRowLimit = fullLen;
           showEarliestHistory = true;
+          userToggledEarliestHistory = true;
           currentPage = 1;
         }
         saveVisibleRowLimit(visibleRowLimit);
@@ -20069,6 +20512,9 @@ export function mountUitrolRecentV3Runtime(
 
         if (action === 'toggle') {
           item.expanded = !item.expanded;
+          if (!item.expanded) {
+            bridge.onItemCollapsed?.(item.id);
+          }
           render();
           if (item.expanded && bridge.onItemExpanded) bridge.onItemExpanded(item);
           return;
@@ -20247,6 +20693,43 @@ export function mountUitrolRecentV3Runtime(
           });
           return;
         }
+        if (action === 'term-enter-l2') {
+          if (e) e.stopPropagation();
+          termLevel2Ids.add(item.id);
+          render();
+          requestAnimationFrame(() => {
+            if (_destroyed || !rowsContainer) return;
+            const vEl = rowsContainer.querySelector('[data-term-vscroll="true"][data-id="' + item.id + '"]') as HTMLElement | null;
+            if (vEl) patchVirtualTerminalViewport(item.id, vEl);
+          });
+          return;
+        }
+        if (action === 'term-lvl-filter') {
+          if (e) e.stopPropagation();
+          const nextLvl = (btn.getAttribute('data-lvl') || 'all') as 'all' | 'error' | 'warn';
+          termLevelFilters.set(item.id, nextLvl);
+          termScrollPositions.set(item.id, 0);
+          const bodyEl = rowsContainer.querySelector('[data-term-vscroll="true"][data-id="' + item.id + '"]') as HTMLElement | null;
+          if (bodyEl) {
+            bodyEl.scrollTop = 0;
+            patchVirtualTerminalViewport(item.id, bodyEl);
+            const termEl = bodyEl.closest('.ut-term');
+            if (termEl) {
+              for (const fb of termEl.querySelectorAll('[data-action="term-lvl-filter"]')) {
+                fb.setAttribute('aria-pressed', fb.getAttribute('data-lvl') === nextLvl ? 'true' : 'false');
+              }
+            }
+          } else {
+            render();
+          }
+          return;
+        }
+        if (action === 'term-refresh') {
+          if (e) e.stopPropagation();
+          setFooterNote(uiText('Оновлюємо журнал цього розгортання…', 'Logboek van deze uitrol wordt vernieuwd…'));
+          bridge.onRefreshRunLogs?.(item);
+          return;
+        }
         if (action === 'term-orig-toggle') {
           if (e) e.stopPropagation();
           item._showRawTerm = !item._showRawTerm;
@@ -20271,10 +20754,11 @@ export function mountUitrolRecentV3Runtime(
           const isTall = typeof curH === 'number' && curH >= TERM_15_ROWS_PX - 6;
           if (isTall) {
             termHeights.delete(item.id);
-            setFooterNote('Термінал ' + item.version + ' згорнуто до стандартної висоти (~10 рядків).');
+            setFooterNote(uiText('Термінал ' + item.version + ' згорнуто до стандартної висоти.', 'Terminal ' + item.version + ' naar standaardhoogte gezet.'));
           } else {
+            termLevel2Ids.add(item.id);
             termHeights.set(item.id, TERM_15_ROWS_PX);
-            setFooterNote('Термінал ' + item.version + ' розгорнуто до 15 рядків.');
+            setFooterNote(uiText('Термінал ' + item.version + ' розгорнуто до 15 рядків.', 'Terminal ' + item.version + ' uitgebreid tot 15 regels.'));
           }
           render();
           return;
@@ -20283,6 +20767,11 @@ export function mountUitrolRecentV3Runtime(
           termFullscreenId = termFullscreenId === item.id ? null : item.id;
           setFooterNote(termFullscreenId ? ('Термінал ' + item.version + ' розгорнуто на весь екран (Esc або кнопка — згорнути).') : ('Термінал ' + item.version + ' згорнуто з повного екрана.'));
           render();
+          requestAnimationFrame(() => {
+            if (_destroyed || !rowsContainer) return;
+            const vEl = rowsContainer.querySelector('[data-term-vscroll="true"][data-id="' + item.id + '"]') as HTMLElement | null;
+            if (vEl) patchVirtualTerminalViewport(item.id, vEl);
+          });
           return;
         }
         if (action === 'term-fullscreen-exit') {
@@ -20748,7 +21237,9 @@ export function mountUitrolRecentV3Runtime(
           const idx = Number(btn.getAttribute('data-att-idx') || '-1');
           const cur = commentDraftAttachments.get(item.id) || [];
           if (idx >= 0 && idx < cur.length) {
+            const removedAtt = cur[idx];
             cur.splice(idx, 1);
+            if (removedAtt && removedAtt.url) _revokeObjectUrl(removedAtt.url);
             if (cur.length) commentDraftAttachments.set(item.id, cur);
             else commentDraftAttachments.delete(item.id);
             render();
@@ -21916,10 +22407,18 @@ export function mountUitrolRecentV3Runtime(
           return;
         }
         if (action === 'set-priority') {
-          item.queuePriority = btn.getAttribute('data-prio') || 'normal';
-          if (item.queuePriority === 'urgent') item.queueOrder = 0;
-          reconcileQueue();
-          setFooterNote('Пріоритет для ' + item.version + ' оновлено.');
+          const prioStr = btn.getAttribute('data-prio') || 'normal';
+          item.queuePriority = prioStr;
+          if (prioStr === 'urgent') item.queueOrder = 0;
+          if (bridge.isRealHubMode && bridge.onQueueItemAction) {
+            void bridge.onQueueItemAction(item, {
+              actie: 'prioriteit',
+              prioriteit: prioStr === 'urgent' ? 10 : prioStr === 'high' ? 5 : 0,
+            });
+          } else {
+            reconcileQueue();
+          }
+          setFooterNote(uiText('Пріоритет для ' + item.version + ' оновлено.', 'Prioriteit voor ' + item.version + ' bijgewerkt.'));
           render();
           return;
         }
@@ -21928,16 +22427,25 @@ export function mountUitrolRecentV3Runtime(
           const capVal = Number(btn.getAttribute('data-cap'));
           if (capVal === 7) {
             item.bypassQueue = true;
-            item.kind = 'bezig';
-            item.isOverlapTransfer = false;
-            item.statusLabel = (stagesFor(item)[item.stageIndex]?.short || 'В роботі') + ' · ' + ((item.stageIndex || 0) + 1) + '/' + stagesFor(item).length;
-            item.stageSub = 'Працює одночасно (поза чергою за рішенням адміна)';
-            setNotice('Адмін дозволив ' + item.version + ' пройти всі етапи одночасно (поза чергою).');
+            if (!bridge.isRealHubMode) {
+              item.kind = 'bezig';
+              item.isOverlapTransfer = false;
+              item.statusLabel = (stagesFor(item)[item.stageIndex]?.short || 'В роботі') + ' · ' + ((item.stageIndex || 0) + 1) + '/' + stagesFor(item).length;
+              item.stageSub = 'Працює одночасно (поза чергою за рішенням адміна)';
+            }
+            if (bridge.isRealHubMode && bridge.onQueueItemAction) {
+              void bridge.onQueueItemAction(item, { buitenWachtrij: true, faseLimiet: null });
+            }
+            setNotice(uiText('Дозволено ' + item.version + ' пройти всі етапи поза чергою.', item.version + ' mag alle fasen buiten wachtrij doorlopen.'));
           } else {
             item.bypassQueue = false;
             item.queueStageCap = capVal;
-            reconcileQueue();
-            setNotice('Поріг черги для ' + item.version + ': ' + stageCapLabel(item) + '.');
+            if (bridge.isRealHubMode && bridge.onQueueItemAction) {
+              void bridge.onQueueItemAction(item, { buitenWachtrij: false, faseLimiet: capVal >= 0 ? capVal : null });
+            } else {
+              reconcileQueue();
+            }
+            setNotice(uiText('Поріг черги для ' + item.version + ': ' + stageCapLabel(item) + '.', 'Wachtrijlimiet voor ' + item.version + ': ' + stageCapLabel(item) + '.'));
           }
           render();
           return;
@@ -21968,13 +22476,16 @@ export function mountUitrolRecentV3Runtime(
           if ((bridge.isRealHubMode || item.isRealServerItem) && bridge.onDownloadRelease) {
             const cur = downloadStates.get(item.id);
             if (cur && cur.state === 'downloading') return;
-            downloadStates.set(item.id, { state: 'downloading', pct: 38, savedCount: (cur && cur.savedCount) || 0, resumable: false });
+            const estTotalMb = parseSizeMb(item.size);
+            const curCnt = (cur && (cur.downloadCount || cur.savedCount)) || 0;
+            downloadStates.set(item.id, { state: 'downloading', pct: 38, totalMb: estTotalMb, loadedMb: Number((estTotalMb * 0.38).toFixed(1)), speedMbps: 12.0, etaSec: 3, downloadCount: curCnt, savedCount: curCnt, resumable: false });
             setFooterNote(uiText('Запитуємо підписане посилання та перевіряємо SHA-256 архіву ' + item.version + '…', 'Ondertekende link ophalen en SHA-256 van archief ' + item.version + ' controleren…'));
             render();
             bridge.onDownloadRelease(item).then((res) => {
               if (res && res.ok) {
-                const prevCnt = (downloadStates.get(item.id) && downloadStates.get(item.id).savedCount) || 0;
-                downloadStates.set(item.id, { state: 'saved', pct: 100, savedCount: prevCnt + 1, justDone: true, resumable: false });
+                const stNow = downloadStates.get(item.id);
+                const prevCnt = (stNow && (stNow.downloadCount || stNow.savedCount)) || 0;
+                downloadStates.set(item.id, { state: 'done', pct: 100, totalMb: estTotalMb, loadedMb: estTotalMb, speedMbps: 0, etaSec: 0, downloadCount: prevCnt + 1, savedCount: prevCnt + 1, savedAt: nowDateTimeStr(), showSavedBanner: true, justDone: true, resumable: false });
                 setFooterNote(uiText('✓ Завантажено ' + (res.naam || (item.version + '.tar.gz')) + ' (SHA-256 підтверджено).', '✓ ' + (res.naam || (item.version + '.tar.gz')) + ' gedownload (SHA-256 bevestigd).'));
               } else {
                 downloadStates.delete(item.id);
@@ -23970,7 +24481,7 @@ export function mountUitrolRecentV3Runtime(
         const draftAtts = commentDraftAttachments.get(sess.itemId) || [];
         let html = '<div class="flex items-center justify-between gap-2">'
           + '<span class="text-xs font-bold text-[var(--primary)] truncate">' + esc(sess.editPillEl ? uiText('Редагувати посилання / кнопку', 'Koppeling / knop bewerken') : uiText('Прив’язати посилання або кнопку', 'Koppeling of knop toevoegen')) + '</span>'
-          + '<button type="button" class="ut-p-act shrink-0" style="width:20px;height:20px" data-link-pop-close="true" aria-label="' + escAttr(uiText('Закрити', 'Sluiten')) + '">' + ICONS.closeX + '</button>'
+          + '<button type="button" class="ut-p-act shrink-0" data-link-pop-close="true" aria-label="' + escAttr(uiText('Закрити', 'Sluiten')) + '">' + ICONS.closeX + '</button>'
           + '</div>';
         html += '<div class="flex items-center gap-1">'
           + '<button type="button" class="flex-1 py-1 px-2 rounded-lg border text-xs font-semibold cursor-pointer ' + (curMode === 'url' ? 'border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] text-[var(--primary)]' : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]') + '" data-link-pop-mode="url">' + esc(uiText('Гіперпосилання', 'Hyperlink')) + '</button>'
@@ -24409,7 +24920,7 @@ export function mountUitrolRecentV3Runtime(
           + '<span class="text-xs font-bold truncate">✏️ ' + esc(uiText('Формат і редагування', 'Opmaak en bewerken')) + '</span>'
           + '<span class="ut-p-badge-muted px-1.5 py-[0.5px] rounded-full text-xs font-semibold tabular-nums">' + st.len + ' ' + esc(uiText('симв.', 'tekens')) + '</span>'
           + '</div>'
-          + '<button type="button" class="ut-p-act shrink-0" style="width:20px;height:20px" data-fmt-close="true" aria-label="' + escAttr(uiText('Закрити меню редагування', 'Opmaakmenu sluiten')) + '">' + ICONS.closeX + '</button>'
+          + '<button type="button" class="ut-p-act shrink-0" data-fmt-close="true" aria-label="' + escAttr(uiText('Закрити меню редагування', 'Opmaakmenu sluiten')) + '">' + ICONS.closeX + '</button>'
           + '</div>';
 
         html += '<div class="ut-fmt-group">';
@@ -24607,6 +25118,7 @@ export function mountUitrolRecentV3Runtime(
           activeSelectionQuote = { kind: 'term-quote', itemId: termItemId, cid: 'term:' + termItemId, actorId: currentActor().id, fragment: rawText };
           quoteSelPopEl.innerHTML = ''
             + '<button type="button" class="ut-quote-sel-btn" data-sel-act="quote">✂ ' + esc(uiText('Цитувати з термінала', 'Citeren uit terminal')) + (relObj ? (' · #' + relObj.seq) : '') + '</button>'
+            + '<button type="button" class="ut-quote-sel-btn" data-sel-act="save-explore">🧭 ' + esc(uiText('У напрацювання', 'Naar artefacten')) + '</button>'
             + '<button type="button" class="ut-quote-sel-btn" data-sel-act="copy" data-tone="neutral">📋 ' + esc(uiText('Копіювати', 'Kopiëren')) + '</button>'
             + '<button type="button" class="ut-quote-sel-close" data-sel-act="close" aria-label="' + escAttr(uiText('Сховати панель (Esc)', 'Verbergen (Esc)')) + '" title="' + escAttr(uiText('Закрити (Esc)', 'Sluiten (Esc)')) + '">×</button>';
           quoteSelPopEl.setAttribute('data-open', 'true');
@@ -24643,6 +25155,7 @@ export function mountUitrolRecentV3Runtime(
         activeSelectionQuote = { kind: 'quote', itemId, cid, actorId: targetC.actorId, fragment: rawText };
         quoteSelPopEl.innerHTML = ''
           + '<button type="button" class="ut-quote-sel-btn" data-sel-act="quote">✂ ' + esc(uiText('Цитувати виділене', 'Selectie citeren')) + ' · ' + esc(targetActor.short) + '</button>'
+          + '<button type="button" class="ut-quote-sel-btn" data-sel-act="save-explore">🧭 ' + esc(uiText('У напрацювання', 'Naar artefacten')) + '</button>'
           + '<button type="button" class="ut-quote-sel-btn" data-sel-act="copy" data-tone="neutral">📋 ' + esc(uiText('Копіювати', 'Kopiëren')) + '</button>'
           + '<button type="button" class="ut-quote-sel-close" data-sel-act="close" aria-label="' + escAttr(uiText('Сховати панель (Esc)', 'Verbergen (Esc)')) + '" title="' + escAttr(uiText('Закрити (Esc)', 'Sluiten (Esc)')) + '">×</button>';
         quoteSelPopEl.setAttribute('data-open', 'true');
@@ -24679,6 +25192,22 @@ export function mountUitrolRecentV3Runtime(
               if (ok) setFooterNote(uiText('📋 Скопійовано виділений фрагмент («', '📋 Selectie gekopieerd («') + (q.fragment.length > 42 ? (q.fragment.slice(0, 40) + '…') : q.fragment) + '»).');
             });
             hideQuoteSelPop();
+            return;
+          }
+          if (selAct === 'save-explore') {
+            const relObj = allReleasesPool().find((r) => r.id === q.itemId) || items[0] || null;
+            const kindGuess = q.kind === 'term-quote' ? 'log' : 'config';
+            const titleGuess = (q.fragment.split(/\r?\n/)[0] || '').trim().slice(0, 64) || uiText('Фрагмент випуску', 'Releasefragment');
+            hideQuoteSelPop();
+            const sel = window.getSelection();
+            if (sel) sel.removeAllRanges();
+            openCreateExploreModal({
+              title: titleGuess,
+              content: q.fragment,
+              kind: kindGuess,
+              targetRelId: relObj ? relObj.id : '',
+              note: relObj ? (uiText('Збережено з випуску ', 'Opgeslagen uit release ') + '#' + relObj.seq + ' (' + relObj.version + ')') : '',
+            });
             return;
           }
           if (selAct === 'open-format' && q.kind === 'attach-link') {
@@ -24897,7 +25426,7 @@ export function mountUitrolRecentV3Runtime(
 
         let headerHtml = '<div class="flex items-center gap-1.5">'
           + '<input type="text" data-emoji-search="true" value="" placeholder="' + escAttr(uiText('Пошук емодзі (добре, вогонь, помилка, серце…)', 'Zoek emoji (ok, vuur, bug, hart…)')) + '" class="flex-1 min-w-0 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_srgb,var(--primary)_35%,transparent)]" />'
-          + '<button type="button" class="ut-p-act shrink-0" style="width:24px;height:24px" data-emoji-close="true" aria-label="' + escAttr(uiText('Закрити панель емодзі', 'Emojipaneel sluiten')) + '">' + ICONS.closeX + '</button>'
+          + '<button type="button" class="ut-p-act shrink-0" data-emoji-close="true" aria-label="' + escAttr(uiText('Закрити панель емодзі', 'Emojipaneel sluiten')) + '">' + ICONS.closeX + '</button>'
           + '</div>'
           + '<div class="ut-emoji-tabs">'
           + '<button type="button" class="ut-emoji-tab-btn" data-emoji-jump="recent">🕒 5</button>';
@@ -25083,7 +25612,7 @@ export function mountUitrolRecentV3Runtime(
 
         let html = '<div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--border)]">'
           + '<span class="inline-flex items-center gap-1.5 text-xs font-bold">' + ICONS.quickReactions + '<span>' + esc(isEdit ? uiText('Колір і тон відгуку', 'Kleur en toon van opmerking') : uiText('Швидкі реакції та тон', 'Snelle reacties en toon')) + '</span></span>'
-          + '<button type="button" class="ut-p-act shrink-0" style="width:20px;height:20px" data-tq-close="true" aria-label="' + escAttr(uiText('Закрити', 'Sluiten')) + '">' + ICONS.closeX + '</button>'
+          + '<button type="button" class="ut-p-act shrink-0" data-tq-close="true" aria-label="' + escAttr(uiText('Закрити', 'Sluiten')) + '">' + ICONS.closeX + '</button>'
           + '</div>';
 
         if (!isEdit) {
@@ -25397,7 +25926,7 @@ export function mountUitrolRecentV3Runtime(
           + attachHeaderIconSvg(sess.tab)
           + '<span class="text-xs font-bold truncate">' + esc(sess.tab === 'secret' ? uiText('Захищена передача ключа / секрету', 'Beveiligde sleuteloverdracht') : sess.tab === 'video' ? uiText('Додати відео або посилання з прев’ю', 'Video of link met voorbeeld toevoegen') : uiText('Прикріпити або процитувати із джерела', 'Bijvoegen of citeren uit bron')) + '</span>'
           + '</div>'
-          + '<button type="button" class="ut-p-act shrink-0" style="width:20px;height:20px" data-attach-pop-close="true" aria-label="' + escAttr(uiText('Закрити вибір джерела', 'Bronkiezer sluiten')) + '">' + ICONS.closeX + '</button>'
+          + '<button type="button" class="ut-p-act shrink-0" data-attach-pop-close="true" aria-label="' + escAttr(uiText('Закрити вибір джерела', 'Bronkiezer sluiten')) + '">' + ICONS.closeX + '</button>'
           + '</div>';
 
         html += '<div class="ut-att-src-tabs" role="tablist" aria-label="' + escAttr(uiText('Джерела вкладень', 'Bijlagebronnen')) + '">';
@@ -25500,7 +26029,7 @@ export function mountUitrolRecentV3Runtime(
             + '<button type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold cursor-pointer hover:border-[color:color-mix(in_srgb,var(--primary)_55%,transparent)]" data-attach-pop-device="true">' + icoFolderBtn + '<span>' + esc(uiText('Обрати відео з пристрою…', 'Video kiezen vanaf apparaat…')) + '</span></button>'
             + '<button type="button" class="px-2.5 py-1 rounded-lg bg-[#dc2626] text-white text-xs font-semibold cursor-pointer hover:opacity-90" data-video-add-url="true">' + esc(uiText('+ Додати відео з прев’ю', '+ Video met voorbeeld toevoegen')) + '</button>'
             + '</div></div>';
-          const vRows = (INTEGRATION_CATALOG_STATIC.video || []).filter(matchEntry);
+          const vRows = (bridge.isRealHubMode ? [] : (INTEGRATION_CATALOG_STATIC.video || [])).filter(matchEntry);
           if (vRows.length) {
             html += '<div class="text-xs font-semibold text-[var(--muted-foreground)] px-0.5 pt-1">' + esc(uiText('Швидка вставка з платформ або сервера:', 'Snel invoegen vanaf platform of server:')) + '</div>';
             html += vRows.map((r) => renderSourcePickerRowHtml(r)).join('');
@@ -25533,14 +26062,15 @@ export function mountUitrolRecentV3Runtime(
             + '</div>'
             + '</div>';
         } else if (sess.tab === 'server') {
-          const rows = INTEGRATION_CATALOG_STATIC.server.filter(matchEntry);
+          const rows = (bridge.isRealHubMode ? [] : INTEGRATION_CATALOG_STATIC.server).filter(matchEntry);
           html += rows.length ? rows.map((r) => renderSourcePickerRowHtml(r)).join('') : '<div class="text-xs text-[var(--muted-foreground)] p-2">' + esc(uiText('На сервері нічого не знайдено за запитом.', 'Niets gevonden op de server.')) + '</div>';
         } else if (sess.tab === 'cloud') {
-          const rows = INTEGRATION_CATALOG_STATIC.cloud.filter(matchEntry);
+          const rows = (bridge.isRealHubMode ? [] : INTEGRATION_CATALOG_STATIC.cloud).filter(matchEntry);
           html += rows.length ? rows.map((r) => renderSourcePickerRowHtml(r)).join('') : '<div class="text-xs text-[var(--muted-foreground)] p-2">' + esc(uiText('У прикріплених сервісах обміну нічого не знайдено.', 'Niets gevonden in clouddiensten.')) + '</div>';
         } else if (sess.tab === 'mail') {
           let mailRowsHtml = '';
-          for (const m of INTEGRATION_CATALOG_STATIC.mail) {
+          const mailCatalog = bridge.isRealHubMode ? [] : INTEGRATION_CATALOG_STATIC.mail;
+          for (const m of mailCatalog) {
             const matchedNested = (m.nestedAttachments || []).some((a1) => matchEntry(a1) || (a1.nestedAttachments || []).some(matchEntry));
             if (matchEntry(m) || matchedNested) {
               mailRowsHtml += renderSourcePickerRowHtml(m, { indent: 0 });
@@ -25562,7 +26092,7 @@ export function mountUitrolRecentV3Runtime(
           const pool = [
             ...(sess.ghGroup === 'all' || sess.ghGroup === 'branches' ? getDynamicBranchCatalogEntries() : []),
             ...(sess.ghGroup === 'all' || sess.ghGroup === 'releases' ? getGithubReleaseCatalogEntries() : []),
-            ...(sess.ghGroup === 'all' || sess.ghGroup === 'contribs' ? INTEGRATION_CATALOG_STATIC.githubContribs : [])
+            ...(!bridge.isRealHubMode && (sess.ghGroup === 'all' || sess.ghGroup === 'contribs') ? INTEGRATION_CATALOG_STATIC.githubContribs : [])
           ].filter(matchEntry);
           html += pool.length ? pool.map((r) => renderSourcePickerRowHtml(r)).join('') : '<div class="text-xs text-[var(--muted-foreground)] p-2">' + esc(uiText('У GitHub Tarasevych/hub нічого не знайдено.', 'Niets gevonden in GitHub Tarasevych/hub.')) + '</div>';
         }
@@ -26168,7 +26698,7 @@ export function mountUitrolRecentV3Runtime(
           approver: 'Павло Тарасевич (Passkey)',
           when: whenTxt,
           duration: '10 с',
-          size: targetRel.size || '87.4 MB',
+          size: targetRel.size || '—',
           commit: targetRel.commit || '8f4c21a9e3b0',
           sha256: targetRel.sha256 || '',
           tests: 'попередній стабільний реліз',
@@ -26221,14 +26751,14 @@ export function mountUitrolRecentV3Runtime(
           approver: 'Павло Тарасевич',
           when: '10.12.26, 08:12',
           duration: '4 хв 11 с',
-          size: '87.6 MB',
+          size: '—',
           commit: 'a19d4402cc11',
           sha256: '',
-          tests: '374/374 пройдено',
+          tests: 'перевірку пройдено',
           risk: 'Помірний · 28/100',
           summary: 'Проміжна невдала спроба між першим і другим відкатом.',
           stepTimes: ['08:08:00', '08:08:04', '08:08:18', '08:08:25', '08:08:36', '08:11:10', '08:11:48', '08:12:00'],
-          stepDurs: [STEP_DURATIONS[0], STEP_DURATIONS[1], STEP_DURATIONS[2], STEP_DURATIONS[3], STEP_DURATIONS[4], STEP_DURATIONS[5], STEP_DURATIONS[6], 'помилка'],
+          stepDurs: ['—', '—', '—', '—', '—', '—', '—', 'помилка'],
           failedAt: 7,
           abortedAt: -1,
           note: 'Обійдено другим відкатом до стабільнішої версії.',
@@ -26280,10 +26810,10 @@ export function mountUitrolRecentV3Runtime(
             approver: stIdx >= 5 ? 'Павло Тарасевич' : '—',
             when: whenTxt,
             duration: '1 с',
-            size: '87.5 MB',
+            size: '—',
             commit: 'e41a90bc12' + seqVal,
             sha256: '6c90e12a' + seqVal + '4b8c9d2e10a7f63e8d91c5b34a207719f8c04d12a6b5e99c1304f8',
-            tests: stIdx >= 3 ? '374/374 пройдено' : 'перервано',
+            tests: stIdx >= 3 ? 'перевірку пройдено' : 'перервано',
             risk: kind === 'mislukt' ? 'Збій · ' + reason : 'Обрив зв’язку',
             summary: reason,
             stepTimes: ['19:12', '19:13', '19:14', '', '', '', '', ''],
@@ -26726,10 +27256,10 @@ export function mountUitrolRecentV3Runtime(
           return {
             tone: 'ok',
             icon: 'trash-ok',
-            pill: '-' + (info.size || '87.4 MB'),
+            pill: info.size ? ('-' + info.size) : '—',
             tag: uiText('Пам’ять сервера очищено', 'Serveropslag vrijgemaakt'),
             title: uiText('Архів видалено з сервера', 'Archief van server verwijderd'),
-            detail: seqTxt + uiText('звільнено ', 'vrijgemaakt: ') + (info.size || '87.4 MB') + uiText(' · запис збережено', ' · record bewaard')
+            detail: seqTxt + uiText('звільнено ', 'vrijgemaakt: ') + (info.size || '—') + uiText(' · запис збережено', ' · record bewaard')
           };
         }
         if (holdKind === 'delete-comment') {
@@ -27248,7 +27778,7 @@ export function mountUitrolRecentV3Runtime(
           if (!item || item.archiveDeletedInfo) return;
           const actor = currentActor();
           if (!ensureActorCapability(actor, 'delete_server_archive', item)) return;
-          const freedSize = item.size || '87.4 MB';
+          const freedSize = item.size || '—';
           const whenStr = nowDateTimeStr();
           const prevDl = downloadStates.get(item.id);
           if (prevDl && prevDl.timer) clearInterval(prevDl.timer);
@@ -28469,12 +28999,12 @@ export function mountUitrolRecentV3Runtime(
       });
       _docOn('focusout', (e) => {
         if (!activeTipTarget) return;
-        if (!e.relatedTarget || !activeTipTarget.contains(e.relatedTarget)) {
+        if (!(e.relatedTarget instanceof Node) || !activeTipTarget.contains(e.relatedTarget)) {
           hideFloatTip();
         }
       });
       _winOn('scroll', (e) => {
-        if (e.target && floatTipEl && floatTipEl.contains(e.target)) return;
+        if (e.target instanceof Node && floatTipEl && floatTipEl.contains(e.target)) return;
         if (activeTipTarget) positionFloatTip(activeTipTarget);
         scheduleAutoReadScan();
       }, { passive: true, capture: true });
@@ -28584,6 +29114,41 @@ export function mountUitrolRecentV3Runtime(
       };
       _winOn('pointerup', endTermDrag);
       _winOn('pointercancel', endTermDrag);
+
+      if (rowsContainer) {
+        rowsContainer.addEventListener(
+          'scroll',
+          (e) => {
+            const targetEl = e.target as HTMLElement | null;
+            if (!targetEl || !targetEl.matches || !targetEl.matches('[data-term-vscroll="true"]')) return;
+            const tid = targetEl.getAttribute('data-id');
+            if (!tid) return;
+            termScrollPositions.set(tid, targetEl.scrollTop);
+            if (_termScrollRafs.has(tid)) return;
+            const rafId = requestAnimationFrame(() => {
+              _termScrollRafs.delete(tid);
+              if (!_destroyed && targetEl.isConnected) {
+                patchVirtualTerminalViewport(tid, targetEl);
+              }
+            });
+            _termScrollRafs.set(tid, rafId);
+          },
+          { capture: true, passive: true },
+        );
+        rowsContainer.addEventListener('input', (e) => {
+          const inp = e.target as HTMLInputElement | null;
+          if (!inp || !inp.matches || !inp.matches('input[data-term-search]')) return;
+          const tid = inp.getAttribute('data-term-search');
+          if (!tid) return;
+          termSearchQueries.set(tid, inp.value || '');
+          termScrollPositions.set(tid, 0);
+          const bodyEl = rowsContainer.querySelector('[data-term-vscroll="true"][data-id="' + tid + '"]') as HTMLElement | null;
+          if (bodyEl) {
+            bodyEl.scrollTop = 0;
+            patchVirtualTerminalViewport(tid, bodyEl);
+          }
+        });
+      }
 
       if (attPreviewBackdropEl) {
         attPreviewBackdropEl.addEventListener('click', (e) => {
@@ -31045,6 +31610,17 @@ export function mountUitrolRecentV3Runtime(
           continuityBc = new BroadcastChannel('ut_live_continuity_bc_v1');
         }
       } catch (_e) {}
+      _cleanups.push(() => {
+        if (continuitySaveTimer) {
+          clearTimeout(continuitySaveTimer);
+          continuitySaveTimer = null;
+        }
+      });
+      if (continuityBc) {
+        _cleanups.push(() => {
+          try { continuityBc.close(); } catch (_e) {}
+        });
+      }
 
       function serializeDownloadStatesForContinuity() {
         const out = {};
@@ -31054,7 +31630,7 @@ export function mountUitrolRecentV3Runtime(
             state: st.state,
             resumable: Boolean(st.resumable),
             pct: Number(st.pct || 0),
-            totalMb: Number(st.totalMb || 87.4),
+            totalMb: Number(st.totalMb || 0),
             loadedMb: Number(st.loadedMb || 0),
             speedMbps: Number(st.speedMbps || 11.6),
             downloadCount: Number(st.downloadCount || 0),
@@ -31068,7 +31644,7 @@ export function mountUitrolRecentV3Runtime(
       }
 
       function saveLiveContinuitySnapshot() {
-        if (isRestoringContinuity) return;
+        if (isRestoringContinuity || bridge.isRealHubMode) return;
         continuityLastSavedAt = Date.now();
         try {
           const payload = {
@@ -31080,7 +31656,10 @@ export function mountUitrolRecentV3Runtime(
             activeItemId,
             autoPlayActive: Boolean(autoTimer),
             autoPlayIsRollback: Boolean(autoTimer && items.some((x) => x.id === activeItemId && x.isRollback)),
-            items: items.slice(0, 18),
+            items: items.slice(0, 18).map((it) => ({
+              ...it,
+              logLines: Array.isArray(it.logLines) ? it.logLines.slice(-20) : [],
+            })),
             downloadStates: serializeDownloadStatesForContinuity()
           };
           const json = JSON.stringify(payload);
@@ -31168,7 +31747,7 @@ export function mountUitrolRecentV3Runtime(
                 state: st.state,
                 resumable: Boolean(st.resumable),
                 pct: Number(st.pct || 0),
-                totalMb: Number(st.totalMb || 87.4),
+                totalMb: Number(st.totalMb || 0),
                 loadedMb: Number(st.loadedMb || 0),
                 speedMbps: Number(st.speedMbps || 11.6),
                 etaSec: 0,
@@ -31531,7 +32110,7 @@ export function mountUitrolRecentV3Runtime(
         if (canAdd) {
           out += '<button type="button" class="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] text-xs font-semibold text-[var(--primary)] hover:border-[color:color-mix(in_srgb,var(--primary)_55%,transparent)] cursor-pointer" data-action="open-tasklist-modal" data-tl-mode="add" data-id="' + escAttr(itemId) + '" data-cid="' + escAttr(c.id) + '" title="' + escAttr(uiText('Додати задачі у цей список', 'Taken toevoegen')) + '">' + esc(uiText('+ Додати', '+ Toevoegen')) + '</button>';
         }
-        out += '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-action="open-tl-ctx" data-id="' + escAttr(itemId) + '" data-cid="' + escAttr(c.id) + '" data-tone="neutral" aria-label="' + escAttr(uiText('Меню списку задач', 'Menu takenlijst')) + '" title="' + escAttr(uiText('Меню дій: Додати задачі, Змінити, Відповісти', 'Acties: Taken toevoegen, Bewerken, Reageren')) + '">⋮</button>';
+        out += '<button type="button" class="ut-p-act" data-action="open-tl-ctx" data-id="' + escAttr(itemId) + '" data-cid="' + escAttr(c.id) + '" data-tone="neutral" aria-label="' + escAttr(uiText('Меню списку задач', 'Menu takenlijst')) + '" title="' + escAttr(uiText('Меню дій: Додати задачі, Змінити, Відповісти', 'Acties: Taken toevoegen, Bewerken, Reageren')) + '">⋮</button>';
         out += '</div></div>';
 
         out += '<div class="ut-tl-list">';
@@ -31725,9 +32304,9 @@ export function mountUitrolRecentV3Runtime(
           html += '<div class="ut-tl-edit-row">';
           html += '<span class="text-xs font-mono text-[var(--muted-foreground)] w-4 shrink-0 text-right">' + (idx + 1) + '.</span>';
           html += '<input type="text" data-tl-row-idx="' + idx + '" value="' + escAttr(r.text) + '" placeholder="' + escAttr(idx === s.rows.length - 1 ? uiText('Додати задачу...', 'Taak toevoegen...') : uiText('Опис задачі...', 'Taakomschrijving...')) + '" ' + (isLockedDone ? 'readonly ' : '') + 'class="ut-tl-edit-input" />';
-          html += '<button type="button" class="ut-p-act shrink-0" style="width:24px;height:24px" data-tl-emoji-row="' + idx + '" title="' + escAttr(uiText('Відкрити палітру емодзі для задачі', 'Emoji-kiezer voor taak openen')) + '">' + animatedSmileSvg + '</button>';
+          html += '<button type="button" class="ut-p-act shrink-0" data-tl-emoji-row="' + idx + '" title="' + escAttr(uiText('Відкрити палітру емодзі для задачі', 'Emoji-kiezer voor taak openen')) + '">' + animatedSmileSvg + '</button>';
           if (s.rows.length > 1 && !(idx === s.rows.length - 1 && !r.text.trim())) {
-            html += '<button type="button" class="ut-p-act shrink-0" style="width:22px;height:22px" data-tl-del-row="' + idx + '" aria-label="' + escAttr(uiText('Прибрати рядок', 'Regel verwijderen')) + '">×</button>';
+            html += '<button type="button" class="ut-p-act shrink-0" data-tl-del-row="' + idx + '" aria-label="' + escAttr(uiText('Прибрати рядок', 'Regel verwijderen')) + '">×</button>';
           }
           html += '</div>';
         });
@@ -31938,130 +32517,17 @@ export function mountUitrolRecentV3Runtime(
         });
       }
 
-      // ==================== Explore · Пошук та адаптація артефактів колег ====================
-      const EXPLORE_ARTIFACTS_CATALOG = [
-        {
-          id: 'exp-pqc-sshd',
-          title: 'Постквантовий OpenSSH 10.2 KEX + безпечний fallback',
-          kind: 'config',
-          kindLabel: 'Скрипти / Конфіги',
-          authorId: 'admin',
-          service: 'Core Infra',
-          sourceRelease: '#46 · 20261210-071000',
-          desc: 'Гібридна схема mlkem768x25519-sha256 разом із сумісним curve25519-sha256 для Windows CLI клієнтів та rollback-таймер.',
-          tags: ['ssh', 'pqc', 'openssh', 'security'],
-          adaptsCount: 14,
-          content: '# /etc/ssh/sshd_config.d/20-mijn-ruimte-postkwantum.conf\nKexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,curve25519-sha256\nCiphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com\n# Перевірка для {{VM_IP}} ({{DOMAIN}})'
-        },
-        {
-          id: 'exp-checklist-pqc',
-          title: 'Список перевірки ротації age1pq1 та тунелю',
-          kind: 'tasklist',
-          kindLabel: 'Списки задач',
-          authorId: 'moderator',
-          service: 'Security',
-          sourceRelease: '#46 · PQC-001',
-          desc: 'Готовий інтерактивний список перевірки команди перед активацією нового постквантового ключа запасних копій.',
-          tags: ['checklist', 'age', 'backup', 'passkey'],
-          adaptsCount: 9,
-          presetItems: [
-            'Перевірити sshd -T та KEX mlkem768 на {{VM_IP}}',
-            'Звірити cloudflared readyConnections=4 для {{DOMAIN}}',
-            'Оновити /etc/mijn-ruimte/backup-ontvanger.age.pub',
-            'Підтвердити тестове відновлення SHA256SUMS'
-          ],
-          content: '☐ Перевірити sshd -T та KEX mlkem768 на {{VM_IP}}\n☐ Звірити cloudflared readyConnections=4 для {{DOMAIN}}\n☐ Оновити /etc/mijn-ruimte/backup-ontvanger.age.pub\n☐ Підтвердити тестове відновлення SHA256SUMS'
-        },
-        {
-          id: 'exp-gemini-search',
-          title: 'Промпт + індекс: утримання TTFB /api/search < 15 мс',
-          kind: 'prompt',
-          kindLabel: 'ШІ-промпти',
-          authorId: 'moderator',
-          service: 'AI / Search',
-          sourceRelease: '#46 · Зоок PostgreSQL 18',
-          desc: 'Шаблон перевірки VACUUM/REINDEX CONCURRENTLY та верифікації RLS плану запиту без блокування читання.',
-          tags: ['postgresql', 'reindex', 'search', 'gemini'],
-          adaptsCount: 11,
-          content: 'Проаналізуй EXPLAIN (ANALYZE, BUFFERS) для таблиці app.zoek_objecten на {{VM_IP}} ({{BRANCH}}):\n1. Перевірити n_dead_tup == 0\n2. Упевнитися, що індекси indisvalid = true\n3. Цільовий час відповіді < 15 мс.'
-        },
-        {
-          id: 'exp-cf-tunnel',
-          title: 'Конфіг Cloudflared Post-Quantum X25519MLKEM768',
-          kind: 'config',
-          kindLabel: 'Скрипти / Конфіги',
-          authorId: 'owner',
-          service: 'Edge / Tunnel',
-          sourceRelease: '#46 · cloudflared',
-          desc: 'Атомарна конфігурація тунелю з post-quantum: true та перевіркою root CNAME + .well-known.',
-          tags: ['cloudflared', 'pqc', 'dns', 'workers'],
-          adaptsCount: 18,
-          content: 'tunnel: mijn-ruimte-edge\npost-quantum: true\ningress:\n  - hostname: {{DOMAIN}}\n    service: http://127.0.0.1:8080\n  - service: http_status:404'
-        },
-        {
-          id: 'exp-claude-review',
-          title: 'Промпт Claude для zero-downtime аудиту релізу',
-          kind: 'prompt',
-          kindLabel: 'ШІ-промпти',
-          authorId: 'admin',
-          service: 'Hub / Audit',
-          sourceRelease: 'Гілка {{BRANCH}}',
-          desc: 'Перевіряє WebAuthn/Passkey, права доступу, міграції БД та план миттєвого відкату current symlink.',
-          tags: ['claude', 'audit', 'rollback', 'passkey'],
-          adaptsCount: 22,
-          content: 'Виконай рев’ю релізу {{BRANCH}} перед перемиканням current на {{DOMAIN}}:\n- Сумісність міграцій PostgreSQL зі старим білдом\n- Перевірка ліміту дисків /srv/data\n- Тригер авто-відкату при HTTP 5xx > 2%.'
-        },
-        {
-          id: 'exp-gpt-wal',
-          title: 'Авто-контроль pg_wal та журналу journald (Ubuntu 26.04)',
-          kind: 'log',
-          kindLabel: 'Логи / Патчі',
-          authorId: 'owner',
-          service: 'Database / Sys',
-          sourceRelease: 'Сервер 10.77.0.10',
-          desc: 'Однорядкова діагностика диску, резервних копій bewaar-limiet і pg_stat_archiver для вузла.',
-          tags: ['postgres', 'journald', 'systemd', 'gpt'],
-          adaptsCount: 7,
-          content: 'df -h / /srv/data && sudo journalctl --vacuum-size=200M && psql -d mijnruimte -c "SELECT failed_count FROM pg_stat_archiver;" # {{VM_IP}}'
-        },
-        {
-          id: 'exp-ping-svg',
-          title: 'SVG-графік затримок тунелю + інтерактивні мітки',
-          kind: 'diagram',
-          kindLabel: 'Скріншоти / Схеми',
-          authorId: 'user',
-          service: 'Monitoring',
-          sourceRelease: '#46 · ping-11ms-graph.svg',
-          desc: 'Шаблон візуалізації затримок (RTT) для звітів у стрічці випусків із підтримкою анотацій.',
-          tags: ['svg', 'затримка', 'моніторинг'],
-          adaptsCount: 6,
-          content: 'Таймінг тунелю ({{DOMAIN}}):\n• min: 10 ms\n• avg: 11 ms\n• max: 12 ms\n• packet loss: 0% після увімкнення PQC.'
-        },
-        {
-          id: 'exp-diag-bundle',
-          title: 'Маніфест діагностичного архіву pqc-001-diag-bundle.tar.gz',
-          kind: 'archive',
-          kindLabel: 'Архіви',
-          authorId: 'admin',
-          service: 'Diagnostics',
-          sourceRelease: '#46 · 148 KB',
-          desc: 'Набір еталонних файлів перевірки здоров’я для швидкого порівняння на новому релізі.',
-          tags: ['archive', 'bundle', 'diag'],
-          adaptsCount: 5,
-          content: 'README.md\nconfigs/cloudflared-probe.json\nconfigs/sshd-pqc-kex.txt\nlogs/systemd-status.log\nkeys/backup-ontvanger.age.pub'
-        }
-      ];
-
+      // ==================== Explore · Напрацювання команди (PostgreSQL) ====================
       let activeWorkspaceView = 'releases';
       const exploreState = { query: '', kind: 'all', author: 'all', onlyMine: false };
+      let exploreLoaded = !bridge.isRealHubMode;
       const adaptedArtifacts = [];
       const adaptModalBackdropEl = _findEl('ut-adapt-backdrop');
       const adaptModalEl = _findEl('ut-adapt-modal');
       let adaptSession = null;
 
       function getExplorePool() {
-        if (bridge.isRealHubMode) return [...adaptedArtifacts];
-        return [...adaptedArtifacts, ...EXPLORE_ARTIFACTS_CATALOG];
+        return [...adaptedArtifacts];
       }
 
       function renderExploreView() {
@@ -32077,7 +32543,7 @@ export function mountUitrolRecentV3Runtime(
           const au = accountById(art.authorId);
           const tOut = (siteLang === 'nl' && art.titleNl) ? art.titleNl : art.title;
           const dOut = (siteLang === 'nl' && art.descNl) ? art.descNl : art.desc;
-          return (tOut + ' ' + dOut + ' ' + art.content + ' ' + art.tags.join(' ') + ' ' + au.name + ' ' + art.service).toLowerCase().includes(q);
+          return (tOut + ' ' + dOut + ' ' + art.content + ' ' + (art.tags || []).join(' ') + ' ' + au.name + ' ' + art.service).toLowerCase().includes(q);
         });
 
         const kinds = [
@@ -32093,10 +32559,12 @@ export function mountUitrolRecentV3Runtime(
 
         let html = '<div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">';
         html += '<div class="flex flex-wrap items-center justify-between gap-2">';
-        html += '<div><h2 class="text-[15px] font-bold m-0">' + esc(uiText('🧭 Огляд · Напрацювання та артефакти колег', '🧭 Verkennen · Artefacten van collega’s')) + '</h2>'
-          + '<p class="text-xs text-[var(--muted-foreground)] m-0">' + esc(uiText('Знаходьте перевірені конфіги, чеклисти й промпти команди та адаптуйте під свій випуск у кілька кліків.', 'Vind geverifieerde configuraties, takenlijsten en prompts van het team en pas ze aan.')) + '</p></div>';
-        html += '<div class="flex items-center gap-2">'
-          + '<button type="button" data-exp-toggle-mine="true" class="px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer ' + (exploreState.onlyMine ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]') + '">✨ ' + esc(uiText('Мої адаптації', 'Mijn aanpassingen')) + ' (' + adaptedArtifacts.length + ')</button>'
+        html += '<div><h2 class="text-[15px] font-bold m-0">' + esc(uiText('🧭 Огляд · Напрацювання команди', '🧭 Verkennen · Teamartefacten')) + '</h2>'
+          + '<p class="text-xs text-[var(--muted-foreground)] m-0">' + esc(uiText('Збережені в PostgreSQL конфіги, чеклисти, команди та ШІ-промпти команди з прямим створенням, редагуванням і видаленням.', 'In PostgreSQL opgeslagen teamconfigs, checklists, commando’s en AI-prompts met direct aanmaken, bewerken en verwijderen.')) + '</p></div>';
+        html += '<div class="flex flex-wrap items-center gap-2">'
+          + '<button type="button" data-exp-new="true" class="px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer">+ ' + esc(uiText('Нове напрацювання', 'Nieuw artefact')) + '</button>'
+          + '<button type="button" data-exp-refresh="true" class="px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-semibold cursor-pointer">' + esc(uiText('Оновити', 'Vernieuwen')) + '</button>'
+          + '<button type="button" data-exp-toggle-mine="true" class="px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer ' + (exploreState.onlyMine ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]') + '">✨ ' + esc(uiText('Мої адаптації', 'Mijn aanpassingen')) + ' (' + adaptedArtifacts.filter((x) => x.isAdapted).length + ')</button>'
           + '</div>';
         html += '</div>';
 
@@ -32119,12 +32587,21 @@ export function mountUitrolRecentV3Runtime(
         html += '</div>';
 
         if (!filtered.length) {
-          html += '<div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-8 text-center text-xs text-[var(--muted-foreground)]">' + esc(uiText('За запитом «', 'Geen artefacten gevonden voor «')) + esc(exploreState.query) + esc(uiText('» артефактів не знайдено. Спробуйте очистити фільтри.', '». Probeer de filters te wissen.')) + '</div>';
+          html += '<div class="ut-exp-empty bg-[var(--card)] border border-[var(--border)] rounded-2xl p-8 text-center space-y-2 text-xs text-[var(--muted-foreground)]">';
+          if (!exploreLoaded) {
+            html += '<div class="font-semibold text-[var(--foreground)]">' + esc(uiText('Завантажуємо напрацювання команди з PostgreSQL…', 'Teamartefacten laden uit PostgreSQL…')) + '</div>';
+          } else if (pool.length === 0) {
+            html += '<div class="font-semibold text-sm text-[var(--foreground)]">' + esc(uiText('У базі даних поки немає збережених напрацювань команди', 'Er zijn nog geen teamartefacten opgeslagen in de database')) + '</div>'
+              + '<p class="m-0 max-w-md mx-auto">' + esc(uiText('Виділіть корисний рядок у терміналі чи коментар або натисніть «+ Нове напрацювання», щоб зберегти шаблон у PostgreSQL.', 'Selecteer een nuttige regel in de terminal of een opmerking, of klik op «+ Nieuw artefact» om in PostgreSQL op te slaan.')) + '</p>';
+          } else {
+            html += '<div>' + esc(uiText('За запитом «', 'Geen artefacten gevonden voor «')) + esc(exploreState.query) + esc(uiText('» артефактів не знайдено. Спробуйте очистити фільтри.', '». Probeer de filters te wissen.')) + '</div>';
+          }
+          html += '</div>';
         } else {
           html += '<div class="ut-exp-grid">';
           for (const art of filtered) {
             const au = accountById(art.authorId);
-            html += '<article class="ut-exp-card">';
+            html += '<article class="ut-exp-card" data-exp-card="' + escAttr(art.id) + '">';
             html += '<div class="flex items-start justify-between gap-2">';
             html += '<div class="flex items-center gap-2 min-w-0">' + renderCommentAvatar(au) + '<div class="min-w-0">'
               + '<div class="flex items-center gap-1.5 flex-wrap"><span class="text-xs font-bold truncate">' + esc(au.short) + '</span></div>'
@@ -32134,7 +32611,7 @@ export function mountUitrolRecentV3Runtime(
             html += '</div>';
 
             if (art.adaptedFromTitle) {
-              html += '<div class="text-xs font-semibold text-[var(--ok)]">🔀 ' + esc(uiText('Адаптовано з: ', 'Aangepast van: ')) + esc(trDyn(art.adaptedFromTitle)) + ' (' + esc(art.targetReleaseLabel || '#1') + ')</div>';
+              html += '<div class="text-xs font-semibold text-[var(--ok)]">🔀 ' + esc(uiText('Адаптовано з: ', 'Aangepast van: ')) + esc(trDyn(art.adaptedFromTitle)) + ' (' + esc(art.targetReleaseLabel || '—') + ')</div>';
             }
             const artTitleOut = (siteLang === 'nl' && art.titleNl) ? art.titleNl : trDyn(art.title);
             const artDescOut = (siteLang === 'nl' && art.descNl) ? art.descNl : trDyn(art.desc);
@@ -32142,7 +32619,7 @@ export function mountUitrolRecentV3Runtime(
             html += '<p class="text-xs text-[var(--muted-foreground)] m-0 leading-relaxed">' + esc(artDescOut) + '</p>';
             html += '<pre class="ut-exp-code-pre">' + esc(art.content) + '</pre>';
             html += '<div class="flex flex-wrap items-center gap-1">';
-            for (const tag of art.tags) {
+            for (const tag of (art.tags || [])) {
               html += '<span class="px-1.5 py-0.5 rounded-md text-xs bg-[var(--surface)] text-[var(--muted-foreground)] border border-[var(--border)]">#' + esc(tag) + '</span>';
             }
             html += '<span class="ml-auto text-xs text-[var(--muted-foreground)]">⚡ ' + esc(uiText('Адаптацій: ', 'Gebruik: ')) + (art.adaptsCount || 0) + '</span>';
@@ -32150,7 +32627,9 @@ export function mountUitrolRecentV3Runtime(
 
             html += '<div class="pt-2 border-t border-[var(--border)] flex flex-wrap items-center gap-1.5 mt-auto">';
             html += '<button type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:opacity-90 cursor-pointer" data-exp-copy="' + escAttr(art.id) + '">📋 ' + esc(uiText('Копіювати', 'Kopiëren')) + '</button>';
+            html += '<button type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:opacity-90 cursor-pointer" data-exp-edit="' + escAttr(art.id) + '">✏️ ' + esc(uiText('Змінити', 'Bewerken')) + '</button>';
             html += '<button type="button" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-95 cursor-pointer" data-exp-adapt="' + escAttr(art.id) + '">⚡ ' + esc(uiText('Адаптувати', 'Aanpassen')) + '</button>';
+            html += '<button type="button" class="ml-auto px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--fout)] hover:border-[var(--fout)] cursor-pointer" data-exp-delete="' + escAttr(art.id) + '" aria-label="' + escAttr(uiText('Видалити напрацювання', 'Artefact verwijderen')) + '">🗑</button>';
             html += '</div>';
             html += '</article>';
           }
@@ -32174,16 +32653,25 @@ export function mountUitrolRecentV3Runtime(
         if (!adaptModalBackdropEl || !adaptModalEl || !adaptSession) return;
         const s = adaptSession;
         const relPool = allReleasesPool();
+        const selRel = relPool.find((r) => r.id === s.targetRelId) || relPool[0] || null;
+        const realBranch = String(selRel?.gitBranch || '').trim();
+        const isEdit = s.mode === 'edit';
+        const isCreate = s.mode === 'create';
+        const modalHeading = isEdit
+          ? uiText('✏️ Редагувати напрацювання', '✏️ Artefact bewerken')
+          : isCreate
+            ? uiText('🧭 Зберегти в напрацювання команди', '🧭 Opslaan bij teamartefacten')
+            : uiText('⚡ Адаптувати артефакт під свої задачі', '⚡ Artefact aanpassen voor eigen taken');
         let html = '<div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">';
-        html += '<div><h3 id="ut-adapt-modal-title" class="text-[14.5px] font-bold m-0">⚡ ' + esc(uiText('Адаптувати артефакт під свої задачі', 'Artefact aanpassen voor eigen taken')) + '</h3>'
+        html += '<div><h3 id="ut-adapt-modal-title" class="text-[14.5px] font-bold m-0">' + modalHeading + '</h3>'
           + '<p class="text-xs text-[var(--muted-foreground)] m-0">' + esc(uiText('Джерело: ', 'Bron: ')) + esc(actorDisplayName(accountById(s.sourceArt.authorId))) + ' · ' + esc(trDyn(s.sourceArt.kindLabel)) + '</p></div>';
         html += '<button type="button" class="ut-p-act" data-adapt-close="true" aria-label="' + escAttr(uiText('Закрити вікно адаптації', 'Aanpassingsvenster sluiten')) + '">' + ICONS.closeX + '</button>';
         html += '</div>';
 
         html += '<div class="p-4 space-y-3 overflow-y-auto">';
         html += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">'
-          + '<label class="space-y-1 text-xs font-semibold ut-d-block"><span>' + esc(uiText('Назва адаптованої версії', 'Titel van aangepaste versie')) + '</span><input type="text" data-adapt-title="true" value="' + escAttr(s.title) + '" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs" /></label>'
-          + '<label class="space-y-1 text-xs font-semibold ut-d-block"><span>' + esc(uiText('Цільовий випуск для вставки', 'Doelrelease om in te voegen')) + '</span><select data-adapt-rel="true" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs">'
+          + '<label class="space-y-1 text-xs font-semibold ut-d-block"><span>' + esc(uiText('Назва напрацювання', 'Titel van artefact')) + '</span><input type="text" data-adapt-title="true" value="' + escAttr(s.title) + '" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs" /></label>'
+          + '<label class="space-y-1 text-xs font-semibold ut-d-block"><span>' + esc(uiText('Цільовий випуск', 'Doelrelease')) + '</span><select data-adapt-rel="true" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs">'
           + relPool.slice(0, 8).map((r) => '<option value="' + escAttr(r.id) + '"' + (s.targetRelId === r.id ? ' selected' : '') + '>#' + r.seq + ' · ' + esc(r.version) + '</option>').join('')
           + '</select></label></div>';
 
@@ -32191,19 +32679,19 @@ export function mountUitrolRecentV3Runtime(
           + '<span class="text-[var(--muted-foreground)] font-semibold">' + esc(uiText('Підставити змінні:', 'Variabelen invullen:')) + '</span>'
           + '<button type="button" class="px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--surface)] font-mono cursor-pointer hover:border-[var(--primary)]" data-adapt-var="DOMAIN=hub.tarasevych.com">DOMAIN=hub.tarasevych.com</button>'
           + '<button type="button" class="px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--surface)] font-mono cursor-pointer hover:border-[var(--primary)]" data-adapt-var="VM_IP=10.77.0.10">VM_IP=10.77.0.10</button>'
-          + '<button type="button" class="px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--surface)] font-mono cursor-pointer hover:border-[var(--primary)]" data-adapt-var="BRANCH=integratie">BRANCH=integratie</button>'
+          + '<button type="button" class="px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--surface)] font-mono cursor-pointer hover:border-[var(--primary)]" data-adapt-var="BRANCH=' + escAttr(realBranch) + '">BRANCH=' + esc(realBranch) + '</button>'
           + '<button type="button" class="px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--surface)] font-semibold cursor-pointer text-[var(--primary)]" data-adapt-sub-all="true">✨ ' + esc(uiText('Автопідставити все', 'Alles automatisch invullen')) + '</button>'
           + '</div>';
 
         html += '<label class="space-y-1 text-xs font-semibold ut-d-block"><span>' + esc(uiText('Редагований вміст / конфіг / пункти', 'Bewerkbare inhoud / config / items')) + '</span>'
           + '<textarea rows="7" data-adapt-content="true" class="w-full ut-p-mono text-xs p-2.5 rounded-xl border border-[var(--border)] resize-y">' + esc(s.content) + '</textarea></label>';
-        html += '<label class="space-y-1 text-xs font-semibold ut-d-block"><span>' + esc(uiText('Нотатка адаптації (необов’язково)', 'Aanpassingsnotitie (optioneel)')) + '</span>'
-          + '<input type="text" data-adapt-note="true" value="' + escAttr(s.note) + '" placeholder="' + escAttr(uiText('Напр. Адаптовано під Ubuntu 26.04 і порт 8080', 'Bijv. Aangepast voor Ubuntu 26.04 en poort 8080')) + '" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs" /></label>';
+        html += '<label class="space-y-1 text-xs font-semibold ut-d-block"><span>' + esc(uiText('Опис / нотатка', 'Beschrijving / notitie')) + '</span>'
+          + '<input type="text" data-adapt-note="true" value="' + escAttr(s.note) + '" placeholder="' + escAttr(uiText('Коротке пояснення для команди', 'Korte uitleg voor het team')) + '" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-xs" /></label>';
         html += '</div>';
 
         html += '<div class="px-4 py-3 border-t border-[var(--border)] flex flex-wrap items-center justify-end gap-2 bg-[var(--card)]">';
         html += '<div class="flex flex-wrap items-center gap-2">'
-          + '<button type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold cursor-pointer" data-adapt-save="true">💾 ' + esc(uiText('Зберегти у «Мої адаптації»', 'Opslaan bij «Mijn aanpassingen»')) + '</button>'
+          + '<button type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold cursor-pointer" data-adapt-save="true">💾 ' + esc(isEdit ? uiText('Зберегти зміни в БД', 'Wijzigingen opslaan in DB') : uiText('Зберегти в напрацювання', 'Opslaan bij artefacten')) + '</button>'
           + '<button type="button" class="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold cursor-pointer" data-adapt-publish="true">💬 ' + esc(uiText('Вставити в чат випуску', 'Invoegen in releasechat')) + '</button>'
           + '</div></div>';
 
@@ -32212,16 +32700,41 @@ export function mountUitrolRecentV3Runtime(
         adaptModalBackdropEl.setAttribute('aria-hidden', 'false');
       }
 
-      function openAdaptModal(artId) {
+      function openAdaptModal(artId, mode = 'adapt') {
         const art = getExplorePool().find((a) => a.id === artId);
         if (!art) return;
         const firstRel = items[0];
         adaptSession = {
+          mode,
+          editSleutel: mode === 'edit' ? art.id : undefined,
           sourceArt: art,
-          title: trDyn(art.title) + uiText(' (моя версія)', ' (mijn versie)'),
-          targetRelId: firstRel ? firstRel.id : 'run-20261210-071000',
+          title: mode === 'edit' ? trDyn(art.title) : (trDyn(art.title) + uiText(' (моя версія)', ' (mijn versie)')),
+          targetRelId: firstRel ? firstRel.id : '',
           content: art.content,
-          note: ''
+          note: mode === 'edit' ? trDyn(art.desc || '') : ''
+        };
+        renderAdaptModal();
+      }
+
+      function openCreateExploreModal(opts) {
+        const o = opts || {};
+        const cur = currentActor();
+        const kindStr = o.kind || 'config';
+        const firstRel = items[0];
+        adaptSession = {
+          mode: 'create',
+          sourceArt: {
+            id: '',
+            authorId: cur.id,
+            kind: kindStr,
+            kindLabel: kindStr,
+            tags: ['team'],
+            title: o.title || '',
+          },
+          title: o.title || '',
+          targetRelId: o.targetRelId || (firstRel ? firstRel.id : ''),
+          content: o.content || '',
+          note: o.note || '',
         };
         renderAdaptModal();
       }
@@ -32250,75 +32763,145 @@ export function mountUitrolRecentV3Runtime(
             return;
           }
           if (e.target.closest('[data-adapt-sub-all="true"]')) {
+            const relPool = allReleasesPool();
+            const selRel = relPool.find((r) => r.id === adaptSession.targetRelId) || relPool[0] || null;
+            const realBranch = String(selRel?.gitBranch || '').trim();
             adaptSession.content = adaptSession.content
               .replaceAll('{{DOMAIN}}', 'hub.tarasevych.com')
               .replaceAll('{{VM_IP}}', '10.77.0.10')
-              .replaceAll('{{BRANCH}}', 'integratie');
+              .replaceAll('{{BRANCH}}', realBranch);
             renderAdaptModal();
             return;
           }
-          const saveAndCreate = () => {
+          const buildExplorePayload = () => {
             const cur = currentActor();
-            const relObj = allReleasesPool().find((r) => r.id === adaptSession.targetRelId);
-            adaptSession.sourceArt.adaptsCount = (adaptSession.sourceArt.adaptsCount || 0) + 1;
-            const entry = {
-              id: 'exp-adapt-' + Date.now(),
-              isAdapted: true,
-              adaptedFromTitle: adaptSession.sourceArt.title,
-              targetReleaseLabel: relObj ? ('#' + relObj.seq) : '#46',
-              title: adaptSession.title.trim() || adaptSession.sourceArt.title,
-              kind: adaptSession.sourceArt.kind,
-              kindLabel: adaptSession.sourceArt.kindLabel,
-              authorId: cur.id,
-              service: 'Моя адаптація',
-              sourceRelease: relObj ? ('#' + relObj.seq + ' · ' + relObj.version) : '#46',
-              desc: adaptSession.note.trim() || ('Адаптовано від ' + accountById(adaptSession.sourceArt.authorId).short),
-              tags: [...(adaptSession.sourceArt.tags || []), 'adapted'],
-              adaptsCount: 1,
-              content: adaptSession.content
+            const relObj = allReleasesPool().find((r) => r.id === adaptSession.targetRelId) || null;
+            const sleutel = adaptSession.editSleutel || ('exp-' + Date.now().toString(36));
+            const titleStr = adaptSession.title.trim() || adaptSession.sourceArt.title || uiText('Напрацювання команди', 'Teamartefact');
+            const noteStr = adaptSession.note.trim() || (adaptSession.mode === 'adapt' ? (uiText('Адаптовано від ', 'Aangepast van ') + accountById(adaptSession.sourceArt.authorId).short) : uiText('Збережено в робочому просторі', 'Opgeslagen in werkruimte'));
+            const rawKind = adaptSession.sourceArt.kind || 'config';
+            const soort = rawKind === 'tasklist' ? 'checklist' : (rawKind === 'prompt' || rawKind === 'log' || rawKind === 'diagram' || rawKind === 'archive' ? rawKind : 'config');
+            return { cur, relObj, sleutel, titleStr, noteStr, rawKind, soort };
+          };
+          const commitExploreLocal = (savedArg: Record<string, any>) => {
+            const idx = adaptedArtifacts.findIndex(
+              (x) => x.id === savedArg.id || (savedArg.serverId && x.serverId === savedArg.serverId),
+            );
+            if (idx >= 0) adaptedArtifacts[idx] = savedArg;
+            else adaptedArtifacts.unshift(savedArg);
+            const bEl = _findEl('ws-exp-count');
+            if (bEl) bEl.textContent = String(getExplorePool().length);
+          };
+          const buildLocalExploreEntry = (p: ReturnType<typeof buildExplorePayload> & { adaptMode: string }) => {
+            if (p.adaptMode === 'adapt') {
+              adaptSession.sourceArt.adaptsCount = (adaptSession.sourceArt.adaptsCount || 0) + 1;
+            }
+            const existingIdx = p.adaptMode === 'edit' ? adaptedArtifacts.findIndex((x) => x.id === p.sleutel) : -1;
+            return {
+              ...(existingIdx >= 0 ? adaptedArtifacts[existingIdx] : {}),
+              id: p.sleutel,
+              isAdapted: p.adaptMode !== 'edit' ? true : (existingIdx >= 0 ? adaptedArtifacts[existingIdx].isAdapted : true),
+              adaptedFromTitle: p.adaptMode === 'adapt' ? adaptSession.sourceArt.title : undefined,
+              targetReleaseLabel: p.relObj ? ('#' + p.relObj.seq) : '—',
+              title: p.titleStr,
+              titleUk: p.titleStr,
+              titleNl: p.titleStr,
+              kind: p.rawKind,
+              kindLabel: adaptSession.sourceArt.kindLabel || p.rawKind,
+              authorId: p.cur.id,
+              service: p.adaptMode === 'adapt' ? uiText('Моя адаптація', 'Mijn aanpassing') : 'Mijn Ruimte',
+              sourceRelease: p.relObj ? ('#' + p.relObj.seq + ' · ' + p.relObj.version) : (existingIdx >= 0 ? adaptedArtifacts[existingIdx].sourceRelease : 'Mijn Ruimte'),
+              desc: p.noteStr,
+              descUk: p.noteStr,
+              descNl: p.noteStr,
+              tags: Array.isArray(adaptSession.sourceArt.tags) ? [...adaptSession.sourceArt.tags] : ['team'],
+              adaptsCount: p.adaptMode === 'adapt' ? 1 : 0,
+              content: adaptSession.content,
             };
-            adaptedArtifacts.unshift(entry);
-            if (bridge.onExploreAdapted) bridge.onExploreAdapted(entry, adaptSession.sourceArt, relObj || null);
-            return entry;
+          };
+          const persistExploreToServer = async (p: ReturnType<typeof buildExplorePayload>) => {
+            if (p.adaptMode === 'adapt') {
+              const entry = buildLocalExploreEntry(p);
+              if (bridge.onExploreAdapted) bridge.onExploreAdapted(entry, adaptSession.sourceArt, p.relObj);
+              return { ok: true, entry };
+            }
+            const entry = buildLocalExploreEntry(p);
+            if (!bridge.onExploreSave) return { ok: true, entry };
+            const srv = await bridge.onExploreSave({
+              sleutel: p.sleutel,
+              soort: p.soort,
+              titelUk: p.titleStr,
+              titelNl: p.titleStr,
+              samenvattingUk: p.noteStr,
+              samenvattingNl: p.noteStr,
+              inhoud: adaptSession.content,
+              doelVersie: p.relObj?.version || '',
+              etiketten: Array.isArray(entry.tags) ? entry.tags : [],
+            });
+            if (!srv) return { ok: false, entry };
+            entry.serverId = srv.id || entry.serverId;
+            entry.id = srv.sleutel || entry.id;
+            return { ok: true, entry };
           };
           if (e.target.closest('[data-adapt-save="true"]')) {
-            const saved = saveAndCreate();
-            closeAdaptModal();
-            exploreState.onlyMine = true;
-            setFooterNote('✨ ' + uiText('Адаптований артефакт', 'Aangepast artefact') + ' «' + saved.title + '» ' + uiText('збережено в Огляді.', 'opgeslagen in Verkennen.'));
-            renderExploreView();
+            const p = { ...buildExplorePayload(), adaptMode: adaptSession.mode };
+            const saveBtn = e.target.closest('[data-adapt-save="true"]') as HTMLButtonElement | null;
+            if (saveBtn) saveBtn.disabled = true;
+            void persistExploreToServer(p).then((res) => {
+              if (_destroyed) return;
+              if (saveBtn && saveBtn.isConnected) saveBtn.disabled = false;
+              if (!res.ok) {
+                setFooterNote('⚠ ' + uiText('Не вдалося зберегти напрацювання в PostgreSQL.', 'Opslaan in PostgreSQL mislukt.'));
+                return;
+              }
+              commitExploreLocal(res.entry);
+              closeAdaptModal();
+              setFooterNote('✨ ' + uiText('Напрацювання', 'Artefact') + ' «' + res.entry.title + '» ' + uiText('збережено в PostgreSQL.', 'opgeslagen in PostgreSQL.'));
+              renderExploreView();
+            });
             return;
           }
           if (e.target.closest('[data-adapt-publish="true"]')) {
-            const saved = saveAndCreate();
+            const p = { ...buildExplorePayload(), adaptMode: adaptSession.mode };
             const targetRelId = adaptSession.targetRelId;
             const isChecklist = adaptSession.sourceArt.kind === 'tasklist';
-            const linesArr = saved.content.split(/\r?\n/).map((x) => x.replace(/^\s*[☐☑\-*]\s*/, '').trim()).filter(Boolean);
-            closeAdaptModal();
-            if (isChecklist && linesArr.length > 0) {
-              publishCommentFromPayload(targetRelId, {
-                actorId: currentActor().id,
-                tone: 'idea',
-                text: '🔀 ' + uiText('Адаптовано з Огляду', 'Aangepast uit Verkennen') + ' (' + saved.adaptedFromTitle + '):',
-                taskList: {
-                  id: 'tl-adapt-' + Date.now(),
-                  title: saved.title,
-                  othersCanAdd: true,
-                  othersCanToggle: true,
-                  items: linesArr.map((txt, idx) => ({ id: 'ti-ad-' + idx, text: txt, doneBy: null, doneAt: null }))
+            void persistExploreToServer(p).then((res) => {
+              if (_destroyed) return;
+              if (!res.ok) {
+                setFooterNote('⚠ ' + uiText('Не вдалося зберегти напрацювання в PostgreSQL.', 'Opslaan in PostgreSQL mislukt.'));
+                return;
+              }
+              const saved = res.entry;
+              commitExploreLocal(saved);
+              const linesArr = saved.content.split(/\r?\n/).map((x) => x.replace(/^\s*[☐☑\-*]\s*/, '').trim()).filter(Boolean);
+              closeAdaptModal();
+              if (targetRelId) {
+                if (isChecklist && linesArr.length > 0) {
+                  publishCommentFromPayload(targetRelId, {
+                    actorId: currentActor().id,
+                    tone: 'idea',
+                    text: '🔀 ' + uiText('Адаптовано з Огляду', 'Aangepast uit Verkennen') + ' (' + (saved.adaptedFromTitle || saved.title) + '):',
+                    taskList: {
+                      id: 'tl-adapt-' + Date.now(),
+                      title: saved.title,
+                      othersCanAdd: true,
+                      othersCanToggle: true,
+                      items: linesArr.map((txt, idx) => ({ id: 'ti-ad-' + idx, text: txt, doneBy: null, doneAt: null }))
+                    }
+                  });
+                } else {
+                  publishCommentFromPayload(targetRelId, {
+                    actorId: currentActor().id,
+                    tone: 'ok',
+                    text: '🔀 ' + uiText('Додано напрацювання', 'Artefact toegevoegd') + ' «' + saved.title + '»:\n' + saved.content
+                  });
                 }
-              });
-            } else {
-              publishCommentFromPayload(targetRelId, {
-                actorId: currentActor().id,
-                tone: 'ok',
-                text: '🔀 Адаптовано артефакт «' + saved.title + '»:\n' + saved.content
-              });
-            }
-            expandedIds.add(targetRelId);
-            collapsedCommentBoards.delete(targetRelId);
-            setActiveWorkspaceView('releases');
-            setFooterNote('💬 Адаптований артефакт додано в обговорення випуску.');
+                expandedIds.add(targetRelId);
+                collapsedCommentBoards.delete(targetRelId);
+                setActiveWorkspaceView('releases');
+                setFooterNote('💬 ' + uiText('Напрацювання додано в обговорення випуску.', 'Artefact toegevoegd aan releasediscussie.'));
+              }
+            });
             return;
           }
         });
@@ -32347,6 +32930,15 @@ export function mountUitrolRecentV3Runtime(
             renderExploreView();
             return;
           }
+          if (e.target.closest('[data-exp-new="true"]')) {
+            openCreateExploreModal({ title: '', content: '', kind: 'config' });
+            return;
+          }
+          if (e.target.closest('[data-exp-refresh="true"]')) {
+            setFooterNote(uiText('Оновлюємо список напрацювань із PostgreSQL…', 'Teamartefacten vernieuwen uit PostgreSQL…'));
+            void bridge.onExploreRefresh?.();
+            return;
+          }
           if (e.target.closest('[data-exp-toggle-mine="true"]')) {
             exploreState.onlyMine = !exploreState.onlyMine;
             renderExploreView();
@@ -32355,12 +32947,45 @@ export function mountUitrolRecentV3Runtime(
           const copyBtn = e.target.closest('[data-exp-copy]');
           if (copyBtn) {
             const art = getExplorePool().find((x) => x.id === copyBtn.getAttribute('data-exp-copy'));
-            if (art) copyTextReliable(art.content).then((ok) => setFooterNote(ok ? ('📋 Скопійовано «' + art.title + '».') : 'Готово.'));
+            if (art) copyTextReliable(art.content).then((ok) => setFooterNote(ok ? ('📋 ' + uiText('Скопійовано', 'Gekopieerd') + ' «' + art.title + '».') : uiText('Готово.', 'Klaar.')));
+            return;
+          }
+          const editBtn = e.target.closest('[data-exp-edit]');
+          if (editBtn) {
+            openAdaptModal(editBtn.getAttribute('data-exp-edit'), 'edit');
+            return;
+          }
+          const delBtn = e.target.closest('[data-exp-delete]');
+          if (delBtn) {
+            const artId = delBtn.getAttribute('data-exp-delete');
+            const art = getExplorePool().find((x) => x.id === artId);
+            if (!art) return;
+            const idx = adaptedArtifacts.findIndex((x) => x.id === artId);
+            if (idx >= 0) adaptedArtifacts.splice(idx, 1);
+            renderExploreView();
+            if (bridge.onExploreDelete) {
+              void bridge.onExploreDelete({ id: art.serverId || undefined, sleutel: art.id })
+                .then((res) => {
+                  if (res && res.ok === false) {
+                    if (idx >= 0) adaptedArtifacts.splice(idx, 0, art);
+                    renderExploreView();
+                    setFooterNote(uiText('Не вдалося видалити напрацювання (перевірте права доступу).', 'Verwijderen mislukt (controleer rechten).'));
+                    return;
+                  }
+                  const msg = res?.bericht ? (siteLang === 'nl' ? res.bericht.nl : res.bericht.uk) : '';
+                  setFooterNote(msg || uiText('Напрацювання видалено з PostgreSQL.', 'Artefact verwijderd uit PostgreSQL.'));
+                })
+                .catch(() => {
+                  if (idx >= 0) adaptedArtifacts.splice(idx, 0, art);
+                  renderExploreView();
+                  setFooterNote(uiText('Не вдалося видалити напрацювання (перевірте права доступу).', 'Verwijderen mislukt (controleer rechten).'));
+                });
+            }
             return;
           }
           const adaptBtn = e.target.closest('[data-exp-adapt]');
           if (adaptBtn) {
-            openAdaptModal(adaptBtn.getAttribute('data-exp-adapt'));
+            openAdaptModal(adaptBtn.getAttribute('data-exp-adapt'), 'adapt');
           }
         });
       }
@@ -32398,7 +33023,7 @@ export function mountUitrolRecentV3Runtime(
       }
 
       _setInterval(() => {
-        if (!rowsContainer) return;
+        if (!rowsContainer || document.visibilityState !== 'visible') return;
         const nodes = rowsContainer.querySelectorAll('[data-sched-countdown]');
         if (!nodes.length) return;
         for (const el of nodes) {
@@ -32659,7 +33284,7 @@ export function mountUitrolRecentV3Runtime(
           + '<button type="button" class="ut-hwr-lang-btn' + (st.lang === 'uk' ? ' is-on' : '') + '" data-canvas-lang="uk" data-id="' + escAttr(itemId) + '">' + flagUaSvg + '<span>УКР</span></button>'
           + '<button type="button" class="ut-hwr-lang-btn' + (st.lang === 'nl' ? ' is-on' : '') + '" data-canvas-lang="nl" data-id="' + escAttr(itemId) + '">' + flagNlSvg + '<span>NL</span></button>'
           + '<button type="button" class="ut-hwr-lang-btn' + (st.lang === 'auto' ? ' is-on' : '') + '" data-canvas-lang="auto" data-id="' + escAttr(itemId) + '"><span>UA+NL</span></button>'
-          + '<button type="button" class="ut-p-act" style="width:20px;height:20px" data-canvas-op="close" data-id="' + escAttr(itemId) + '" aria-label="' + escAttr(uiText('Закрити полотно', 'Canvas sluiten')) + '">' + ICONS.closeX + '</button>'
+          + '<button type="button" class="ut-p-act" data-canvas-op="close" data-id="' + escAttr(itemId) + '" aria-label="' + escAttr(uiText('Закрити полотно', 'Canvas sluiten')) + '">' + ICONS.closeX + '</button>'
           + '</div>';
         h += '</div>';
 
@@ -33669,7 +34294,7 @@ export function mountUitrolRecentV3Runtime(
         ];
         formulaModalEl.innerHTML = '<div class="ut-formula-head">'
           + '<span id="ut-formula-title" class="text-[13px] font-bold flex items-center gap-1.5">' + ICONS.formula + '<span>' + esc(uiText('Вставити формулу LaTeX', 'LaTeX-formule invoegen')) + '</span></span>'
-          + '<button type="button" class="ut-p-act" style="width:24px;height:24px" data-formula-close="true" aria-label="Закрити">' + ICONS.closeX + '</button>'
+          + '<button type="button" class="ut-p-act" data-formula-close="true" aria-label="Закрити">' + ICONS.closeX + '</button>'
           + '</div>'
           + '<div class="ut-formula-body">'
           + '<div class="flex flex-wrap gap-1.5">' + presets.map((p) => '<button type="button" class="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:border-[var(--primary)] cursor-pointer" data-formula-preset="' + escAttr(p.tex) + '">' + esc(p.lbl) + '</button>').join('') + '</div>'
@@ -33775,9 +34400,9 @@ export function mountUitrolRecentV3Runtime(
         }
         return '<div class="ut-cal-pop">'
           + '<div class="flex items-center justify-between gap-2 pb-2">'
-          + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-exp-cal-nav="-1">‹</button>'
+          + '<button type="button" class="ut-p-act" data-exp-cal-nav="-1">‹</button>'
           + '<span class="text-xs font-bold">' + mNames[month] + ' ' + year + '</span>'
-          + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-exp-cal-nav="1">›</button>'
+          + '<button type="button" class="ut-p-act" data-exp-cal-nav="1">›</button>'
           + '</div>'
           + '<div class="ut-cal-grid">' + cells + '</div>'
           + '<div class="flex items-center justify-between pt-2 mt-2 border-t border-[var(--border)]">'
@@ -33937,7 +34562,7 @@ export function mountUitrolRecentV3Runtime(
           };
         });
 
-        const releaseArchiveBytes = s.include.files && item ? Math.round((parseSizeMb(item.size || '12 MB') || 12) * 1024 * 1024) : 0;
+        const releaseArchiveBytes = s.include.files && item ? Math.round((parseSizeMb(bridge.isRealHubMode ? item.size : (item.size || '12 MB')) || 0) * 1024 * 1024) : 0;
         const predictedMediaTotal = rawMediaBytes + (attachmentsCount > 0 || s.include.video || s.include.voice ? Math.max(28 * 1024, Math.round(rawMediaBytes)) : 0);
         const rawEstimateBytes = releaseArchiveBytes + predictedMediaTotal;
         const limitTrimmed = rawEstimateBytes > maxBytesAllowed;
@@ -34552,8 +35177,8 @@ export function mountUitrolRecentV3Runtime(
           + '<button type="button" class="text-xs font-bold text-left truncate hover:underline cursor-pointer" data-exp-dock-open="true">' + esc(statusTitle) + '</button>'
           + '<div class="flex items-center gap-1 shrink-0">'
           + '<span class="ut-p-mono text-xs font-bold" style="color:' + barCol + '">' + job.overallPct + '%</span>'
-          + '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-exp-dock-open="true" title="' + escAttr(uiText('Відкрити вікно деталей експорту', 'Exportdetails openen')) + '">↗</button>'
-          + (job.phase === 'done' || job.phase === 'cancelled' ? '<button type="button" class="ut-p-act" style="width:22px;height:22px" data-exp-dock-dismiss="true" title="' + escAttr(uiText('Сховати індикатор', 'Indicator verbergen')) + '">×</button>' : '')
+          + '<button type="button" class="ut-p-act" data-exp-dock-open="true" title="' + escAttr(uiText('Відкрити вікно деталей експорту', 'Exportdetails openen')) + '">↗</button>'
+          + (job.phase === 'done' || job.phase === 'cancelled' ? '<button type="button" class="ut-p-act" data-exp-dock-dismiss="true" title="' + escAttr(uiText('Сховати індикатор', 'Indicator verbergen')) + '">×</button>' : '')
           + '</div></div>';
         html += '<div class="ut-exp-bar-track"><div class="ut-exp-bar-fill" style="width:' + job.overallPct + '%;background:' + barCol + '"></div></div>';
         html += '<div class="flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]"><span class="truncate">' + esc(subLine) + '</span></div>';
@@ -34879,14 +35504,14 @@ export function mountUitrolRecentV3Runtime(
       }
       function triggerBlobFileDownload(filename, contentStr, mimeStr) {
         const blob = new Blob([contentStr], { type: mimeStr });
-        const dlUrl = URL.createObjectURL(blob);
+        const dlUrl = _trackObjectUrl(URL.createObjectURL(blob));
         const aEl = document.createElement('a');
         aEl.href = dlUrl;
         aEl.download = filename;
         document.body.appendChild(aEl);
         aEl.click();
         aEl.remove();
-        setTimeout(() => { try { URL.revokeObjectURL(dlUrl); } catch (_e) {} }, 2500);
+        _setTimeout(() => { _revokeObjectUrl(dlUrl); }, 2500);
       }
       async function writeExportToNativeHandleOrDownload(s, filename, contentStr, mimeStr) {
         if (s.dirHandle && typeof s.dirHandle.getFileHandle === 'function') {
@@ -35786,6 +36411,16 @@ export function mountUitrolRecentV3Runtime(
           } else if (op === 'flag') {
             c.flaggedForReview = c.flaggedForReview ? null : { by: currentActor().id, at: nowDateTimeStr() };
             render();
+          } else if (op === 'save-explore') {
+            const plain = stripRichTokensForPlainText(c.text || '').trim();
+            const titleGuess = (plain.split(/\r?\n/)[0] || '').trim().slice(0, 64) || uiText('Нотатка випуску', 'Releasenotitie');
+            openCreateExploreModal({
+              title: titleGuess,
+              content: plain || c.text || '',
+              kind: 'config',
+              targetRelId: rel.id,
+              note: uiText('Із коментаря у випуску ', 'Uit opmerking bij release ') + '#' + rel.seq + ' (' + rel.version + ')',
+            });
           } else if (op === 'mute-author') {
             let set = threadMutedParticipantsMap.get(itemId);
             if (!set) { set = new Set(); threadMutedParticipantsMap.set(itemId, set); }
@@ -36074,7 +36709,10 @@ export function mountUitrolRecentV3Runtime(
       }, true);
 
       _setInterval(() => {
-        checkOverdueSlaEscalations();
+        if (document.visibilityState === 'visible') checkOverdueSlaEscalations();
+      }, 60_000);
+      _setInterval(() => {
+        if (ephemeralTypingMap.size === 0 || document.visibilityState !== 'visible') return;
         const now = Date.now();
         let expiredTyping = false;
         for (const [k, rec] of Array.from(ephemeralTypingMap.entries())) {
@@ -36083,9 +36721,9 @@ export function mountUitrolRecentV3Runtime(
             expiredTyping = true;
           }
         }
-        if (expiredTyping && typeof render === 'function') render();
-      }, 1000);
-      setTimeout(() => { renderSiteNotifBellBadge(); checkOverdueSlaEscalations(); }, 60);
+        if (expiredTyping && typeof render === 'function') scheduleRender();
+      }, 5000);
+      _setTimeout(() => { renderSiteNotifBellBadge(); checkOverdueSlaEscalations(); }, 60);
 
       const restoredFeedbacks = bridge.isRealHubMode ? [] : restoreLiveContinuityIfAny();
       if (bridge.isRealHubMode) {
@@ -36506,7 +37144,7 @@ export function mountUitrolRecentV3Runtime(
           const nextDark = bridge.isDarkMode();
           if (!force && siteThemeState.dark === nextDark) return;
           siteThemeState.dark = nextDark;
-          render();
+          scheduleRender();
         },
         setCurrentUser(user) {
           if (!user) return;
@@ -36579,10 +37217,12 @@ export function mountUitrolRecentV3Runtime(
             actorPresenceMap.set(key, { online: idx === 0 || isAi, lastSeenMs: Date.now() - idx * 30000 });
           });
           if (!TEAM_ACCOUNTS[currentActorId]) currentActorId = 'owner';
-          render();
+          scheduleRender();
         },
         setServerReleases(serverItems) {
           if (!Array.isArray(serverItems)) return;
+          _closedRowHtmlCache.clear();
+          _termFilterCache.clear();
           const prevById = new Map(items.map((it) => [it.id, it]));
           items = serverItems.map((srv) => {
             const prev = prevById.get(srv.id);
@@ -36590,6 +37230,7 @@ export function mountUitrolRecentV3Runtime(
             return {
               ...srv,
               expanded: Boolean(prev.expanded),
+              _showRawTerm: Boolean(prev._showRawTerm),
               selectedStage: typeof prev.selectedStage === 'number' ? prev.selectedStage : srv.selectedStage,
               logLines: (prev._fullLogsLoaded && Array.isArray(prev.logLines) && prev.logLines.length > srv.logLines.length)
                 ? prev.logLines
@@ -36599,27 +37240,190 @@ export function mountUitrolRecentV3Runtime(
           });
           earliestItems = [];
           nextSeq = items.length + 1;
-          render();
+          if (!userToggledEarliestHistory) {
+            showEarliestHistory = false;
+          }
+          scheduleRender();
+          if (pendingDeepLink && (pendingDeepLink.uitrol || pendingDeepLink.opmerking)) {
+            const dl = pendingDeepLink;
+            setTimeout(() => {
+              if (!_destroyed) this.focusDeepLink(dl.uitrol, dl.opmerking);
+            }, 0);
+          }
+        },
+        setRunLogProgress(itemId, geladen, totaal, partialLines, actief = true) {
+          termLoadProgress.set(itemId, {
+            geladen: Math.max(0, Number(geladen || 0)),
+            totaal: Math.max(0, Number(totaal || 0)),
+            actief: Boolean(actief),
+          });
+          const target = items.find((x) => x.id === itemId);
+          if (target && Array.isArray(partialLines) && (partialLines === target.logLines || partialLines.length >= target.logLines.length)) {
+            target.logLines = partialLines;
+            _termFilterCache.delete(itemId);
+          }
+          if (!target || !target.expanded) return;
+          if (rowsContainer) {
+            const rowEl = rowsContainer.querySelector('.ut-p-row[data-id="' + itemId + '"]');
+            const termEl = rowEl ? rowEl.querySelector('.ut-term') : null;
+            if (termEl) {
+              let progEl = termEl.querySelector('[data-term-progress="' + itemId + '"]') as HTMLElement | null;
+              if (actief && totaal > 0) {
+                const progText = geladen + ' ' + uiText('з', 'van') + ' ' + totaal;
+                if (progEl) {
+                  if (progEl.textContent !== progText) progEl.textContent = progText;
+                } else {
+                  const barLeft = termEl.querySelector('.ut-term-bar > div');
+                  if (barLeft) {
+                    progEl = document.createElement('span');
+                    progEl.className = 'ut-term-prog-pill';
+                    progEl.setAttribute('data-term-progress', itemId);
+                    progEl.textContent = progText;
+                    barLeft.appendChild(progEl);
+                  }
+                }
+              } else if (progEl) {
+                progEl.remove();
+              }
+              const allLen = (target.logLines || []).length;
+              const countTxt = allLen + ' ' + uiText('рядк.', 'r.');
+              const matchBadge = termEl.querySelector('[data-term-match-count="' + itemId + '"]');
+              if (matchBadge && matchBadge.textContent !== countTxt) matchBadge.textContent = countTxt;
+              const l1CountBadge = termEl.querySelector('[data-term-l1-count="' + itemId + '"]');
+              if (l1CountBadge && l1CountBadge.textContent !== countTxt) l1CountBadge.textContent = countTxt;
+              const vBody = termEl.querySelector('[data-term-vscroll="true"][data-id="' + itemId + '"]') as HTMLElement | null;
+              if (vBody) {
+                if (Array.isArray(partialLines)) patchVirtualTerminalViewport(itemId, vBody);
+                return;
+              }
+              const l1Body = termEl.querySelector('[data-term-body="' + itemId + '"]') as HTMLElement | null;
+              if (l1Body) {
+                if (actief && l1Body.getAttribute('data-l1-rendered') === '1') {
+                  return;
+                }
+                const previewLimit = Math.min(10, STANDAARD_PREVIEW_AANTAL);
+                const prevSel = kiesTerminalPreviewRegels(target.logLines || [], previewLimit);
+                let l1Html = '';
+                if (!prevSel.regels.length) {
+                  l1Html = '<div class="px-3 py-3 text-xs text-[#94a3b8]">' + esc(uiText('Рядки журналу завантажуються…', 'Logregels worden geladen…')) + '</div>';
+                } else {
+                  for (const l of prevSel.regels) l1Html += renderTermLineHtml(target, l, false);
+                }
+                if (target.kind === 'bezig') {
+                  l1Html += '<div class="ut-term-line"><span class="ut-term-nr"></span><span class="ut-term-time"></span><span></span><span class="ut-p-cursor text-[#94a3b8]">▍</span></div>';
+                }
+                if (l1Body.innerHTML !== l1Html) {
+                  l1Body.innerHTML = l1Html;
+                }
+                l1Body.setAttribute('data-l1-rendered', actief ? '1' : '2');
+                return;
+              }
+              return;
+            }
+            if (rowEl && rowEl.querySelector('.ut-block-collapsed-bar[data-action="toggle-term-collapse"][data-id="' + itemId + '"]')) {
+              return;
+            }
+          }
+          scheduleRender();
+        },
+        setServerQueueStand(stand) {
+          const nextJson = JSON.stringify(stand ?? null);
+          if (nextJson === _lastQueueStandJson) return;
+          _lastQueueStandJson = nextJson;
+          serverQueueStand = stand || null;
+          if (stand && stand.uiModus) {
+            queueMode = stand.uiModus;
+          }
+          if (stand && Array.isArray(stand.items)) {
+            const byKey = new Map<string, any>();
+            for (const si of stand.items) {
+              if (!si) continue;
+              if (si.sleutel) byKey.set(String(si.sleutel), si);
+              if (si.soort && si.id) byKey.set(si.soort + ':' + si.id, si);
+            }
+            for (const it of items) {
+              const matched = (it.uitrolSleutel && byKey.get(it.uitrolSleutel))
+                || (it.voorstelId && byKey.get('voorstel:' + it.voorstelId))
+                || (it.rawRunId && byKey.get('run:' + it.rawRunId));
+              if (!matched) continue;
+              it.queuePriority = matched.prioriteit >= 100 ? 'urgent' : matched.prioriteit >= 10 ? 'high' : 'normal';
+              it.bypassQueue = Boolean(matched.buitenWachtrij);
+              it.stageCapOverride = typeof matched.faseLimiet === 'number' ? matched.faseLimiet : null;
+              it.queueBlocked = Boolean(matched.geblokkeerd);
+              it.queueBlockedReason = matched.blokReden || '';
+              _closedRowHtmlCache.delete(it.id);
+            }
+          }
+          scheduleRender();
         },
         setRunLogLines(itemId, logLines, stepTimesMap, stepDursMap) {
+          termLoadProgress.set(itemId, {
+            geladen: Array.isArray(logLines) ? logLines.length : 0,
+            totaal: Array.isArray(logLines) ? logLines.length : 0,
+            actief: false,
+          });
           const target = items.find((x) => x.id === itemId);
-          if (!target || !Array.isArray(logLines) || !logLines.length) return;
-          target.logLines = logLines;
-          target._fullLogsLoaded = true;
+          if (!target) return;
+          if (Array.isArray(logLines) && logLines.length) {
+            target.logLines = logLines;
+            target._fullLogsLoaded = true;
+            _termFilterCache.delete(itemId);
+          }
+          let stageMetaChanged = false;
           if (stepDursMap) {
-            if (stepDursMap.bouwen) target.stepDurs[5] = stepDursMap.bouwen;
-            if (stepDursMap.migraties || stepDursMap.backup) target.stepDurs[6] = stepDursMap.migraties || stepDursMap.backup;
-            if (stepDursMap.actief) target.stepDurs[7] = stepDursMap.actief;
+            if (stepDursMap.bouwen && (!target.stepDurs[5] || target.stepDurs[5] === '—')) { target.stepDurs[5] = stepDursMap.bouwen; stageMetaChanged = true; }
+            const dbDur = stepDursMap.migraties || stepDursMap.backup;
+            if (dbDur && (!target.stepDurs[6] || target.stepDurs[6] === '—')) { target.stepDurs[6] = dbDur; stageMetaChanged = true; }
+            if (stepDursMap.actief && (!target.stepDurs[7] || target.stepDurs[7] === '—')) { target.stepDurs[7] = stepDursMap.actief; stageMetaChanged = true; }
           }
           if (stepTimesMap) {
-            if (stepTimesMap.bouwen) target.stepTimes[5] = stepTimesMap.bouwen;
-            if (stepTimesMap.migraties || stepTimesMap.backup) target.stepTimes[6] = stepTimesMap.migraties || stepTimesMap.backup;
-            if (stepTimesMap.actief) target.stepTimes[7] = stepTimesMap.actief;
+            if (stepTimesMap.bouwen && !target.stepTimes[5]) { target.stepTimes[5] = stepTimesMap.bouwen; stageMetaChanged = true; }
+            const dbTime = stepTimesMap.migraties || stepTimesMap.backup;
+            if (dbTime && !target.stepTimes[6]) { target.stepTimes[6] = dbTime; stageMetaChanged = true; }
+            if (stepTimesMap.actief && !target.stepTimes[7]) { target.stepTimes[7] = stepTimesMap.actief; stageMetaChanged = true; }
           }
-          if (target.expanded) render();
+          if (!target.expanded) return;
+          if (!stageMetaChanged && rowsContainer) {
+            rowsContainer.querySelector('[data-term-progress="' + itemId + '"]')?.remove();
+            const countTxt = (target.logLines || []).length + ' ' + uiText('рядк.', 'r.');
+            const matchBadge = rowsContainer.querySelector('[data-term-match-count="' + itemId + '"]');
+            if (matchBadge && matchBadge.textContent !== countTxt) matchBadge.textContent = countTxt;
+            const l1CountBadge = rowsContainer.querySelector('[data-term-l1-count="' + itemId + '"]');
+            if (l1CountBadge && l1CountBadge.textContent !== countTxt) l1CountBadge.textContent = countTxt;
+            const vBody = rowsContainer.querySelector('[data-term-vscroll="true"][data-id="' + itemId + '"]') as HTMLElement | null;
+            if (vBody) {
+              patchVirtualTerminalViewport(itemId, vBody);
+              return;
+            }
+            const l1Body = rowsContainer.querySelector('[data-term-body="' + itemId + '"]') as HTMLElement | null;
+            if (l1Body) {
+              const previewLimit = Math.min(10, STANDAARD_PREVIEW_AANTAL);
+              const prevSel = kiesTerminalPreviewRegels(target.logLines || [], previewLimit);
+              let l1Html = '';
+              if (!prevSel.regels.length) {
+                l1Html = '<div class="px-3 py-3 text-xs text-[#94a3b8]">' + esc(uiText('Рядки журналу завантажуються…', 'Logregels worden geladen…')) + '</div>';
+              } else {
+                for (const l of prevSel.regels) l1Html += renderTermLineHtml(target, l, false);
+              }
+              if (target.kind === 'bezig') {
+                l1Html += '<div class="ut-term-line"><span class="ut-term-nr"></span><span class="ut-term-time"></span><span></span><span class="ut-p-cursor text-[#94a3b8]">▍</span></div>';
+              }
+              if (l1Body.innerHTML !== l1Html) {
+                l1Body.innerHTML = l1Html;
+              }
+              l1Body.setAttribute('data-l1-rendered', '2');
+              return;
+            }
+          }
+          scheduleRender();
         },
         mergeServerComments(itemId, srvComments, instellingen, concept) {
           if (!Array.isArray(srvComments)) return;
+          const prevComments = releaseComments.get(itemId) || [];
+          const prevEscalatedById = new Map<string, string>();
+          for (const pc of prevComments) {
+            if (pc && pc.id && pc._lastEscalatedRole) prevEscalatedById.set(pc.id, pc._lastEscalatedRole);
+          }
           const mapped = srvComments.map((sc) => {
             const rxMap = {};
             for (const r of (sc.reacties || [])) {
@@ -36631,6 +37435,8 @@ export function mountUitrolRecentV3Runtime(
             const actorId = bridge.isRealHubMode
               ? registerDynamicRealAuthor(sc.auteurId, sc.auteurNaam, sc.auteurFoto, sc.auteurRol)
               : (sc.auteurRol === 'admin' ? 'admin' : sc.auteurRol === 'moderator' ? 'moderator' : sc.auteurRol === 'user' ? 'user' : 'owner');
+            const prevEscalated = _escalatedCommentRoles.get(sc.id) || prevEscalatedById.get(sc.id) || sc.escalatieRol || '';
+            if (prevEscalated) _escalatedCommentRoles.set(sc.id, prevEscalated);
             return {
               id: sc.id,
               serverUuid: sc.id,
@@ -36648,6 +37454,7 @@ export function mountUitrolRecentV3Runtime(
               flaggedForReview: Boolean(sc.moderatieVlag),
               slaResolvedBy: sc.slaAfgehandeldDoor || null,
               slaResolvedAt: sc.slaAfgehandeldOp || null,
+              _lastEscalatedRole: prevEscalated || undefined,
               reactions: rxMap,
               readBy: (sc.gelezenDoor || []).map((g) => (g.gebruikerId === bridge.getCurrentUserId() ? 'owner' : g.gebruikerId)),
               attachments: Array.isArray(rijke.attachments) ? rijke.attachments : [],
@@ -36658,6 +37465,22 @@ export function mountUitrolRecentV3Runtime(
             };
           });
           releaseComments.set(itemId, mapped);
+          const curViewer = currentActor();
+          const curViewerId = curViewer ? curViewer.id : 'owner';
+          const curHubUid = bridge.getCurrentUserId();
+          const firstUnreadSrv = mapped.find(
+            (x) =>
+              x &&
+              !x.deleted &&
+              x.actorId !== curViewerId &&
+              (!curHubUid || x.actorId !== curHubUid) &&
+              !(Array.isArray(x.readBy) && (x.readBy.includes(curViewerId) || (curHubUid && x.readBy.includes(curHubUid)))),
+          );
+          if (firstUnreadSrv) {
+            commentUnreadStartId.set(itemId, firstUnreadSrv.id);
+          } else {
+            commentUnreadStartId.delete(itemId);
+          }
           const pinnedIds = mapped.filter((x) => x.pinned && !x.deleted).map((x) => x.id);
           if (pinnedIds.length) pinnedCommentsMap.set(itemId, pinnedIds);
           if (concept && !commentDraftText.get(itemId)) {
@@ -36666,21 +37489,42 @@ export function mountUitrolRecentV3Runtime(
           if (instellingen && typeof threadSlowModeSec !== 'undefined') {
             threadSlowModeSec.set(itemId, Number(instellingen.vertraagdSeconden || 0));
           }
-          render();
+          if (pendingDeepLink && pendingDeepLink.opmerking) {
+            const matchC = mapped.find((m) => m.id === pendingDeepLink?.opmerking);
+            if (matchC) {
+              const cidTarget = matchC.id;
+              pendingDeepLink = null;
+              commentVisibleLimit.set(itemId, Math.max(DEFAULT_COMMENT_LIMIT, mapped.length));
+              collapsedCommentBoards.delete(itemId);
+              pendingFeedScrollAction = { kind: 'jump-cid', itemId, cid: cidTarget, flashDeepLink: true };
+            }
+          }
+          if (document.visibilityState === 'visible') checkOverdueSlaEscalations();
+          scheduleRender();
         },
-        mergeServerExploreArtifacts(srvArts) {
-          if (!Array.isArray(srvArts) || !srvArts.length) return;
-          const existingIds = new Set(adaptedArtifacts.map((x) => x.id));
+        mergeServerExploreArtifacts(srvArts, replace = false) {
+          exploreLoaded = true;
+          if (!Array.isArray(srvArts)) {
+            if (replace) adaptedArtifacts.length = 0;
+            const bEl = _findEl('ws-exp-count');
+            if (bEl) bEl.textContent = String(getExplorePool().length);
+            if (activeWorkspaceView === 'explore') renderExploreView();
+            return;
+          }
+          if (replace) {
+            adaptedArtifacts.length = 0;
+          }
+          const byId = new Map(adaptedArtifacts.map((x, idx) => [x.id, idx]));
           for (const sa of srvArts) {
             const artId = sa.sleutel || sa.id;
-            if (existingIds.has(artId)) continue;
             const nl = siteLang === 'nl';
             const mappedAuthorId = bridge.isRealHubMode
               ? registerDynamicRealAuthor(sa.auteurId || 'owner', sa.auteurNaam || 'Mijn Ruimte', '', 'owner')
               : (sa.auteurId === 'admin' || sa.auteurId === 'moderator' || sa.auteurId === 'user' ? sa.auteurId : 'owner');
-            adaptedArtifacts.push({
+            const obj = {
               id: artId,
-              isAdapted: false,
+              serverId: sa.id,
+              isAdapted: sa.auteurId === bridge.getCurrentUserId() || sa.auteurId === 'owner',
               title: (nl ? sa.titelNl : sa.titelUk) || sa.titelUk || artId,
               titleUk: sa.titelUk || artId,
               titleNl: sa.titelNl || sa.titelUk || artId,
@@ -36695,8 +37539,14 @@ export function mountUitrolRecentV3Runtime(
               tags: Array.isArray(sa.etiketten) ? sa.etiketten : [],
               adaptsCount: Number(sa.aanpassingenTeller || 0),
               content: sa.inhoud || '',
-            });
-            existingIds.add(artId);
+            };
+            const existingIdx = byId.get(artId);
+            if (typeof existingIdx === 'number') {
+              adaptedArtifacts[existingIdx] = obj;
+            } else {
+              adaptedArtifacts.push(obj);
+              byId.set(artId, adaptedArtifacts.length - 1);
+            }
           }
           const badgeEl = _findEl('ws-exp-count');
           if (badgeEl) badgeEl.textContent = String(getExplorePool().length);
@@ -36710,10 +37560,117 @@ export function mountUitrolRecentV3Runtime(
           render();
           if (bridge.onItemExpanded) bridge.onItemExpanded(target);
         },
+        focusDeepLink(uitrolSleutel, opmerkingId) {
+          const cleanU = String(uitrolSleutel || '').trim() || null;
+          const cleanO = String(opmerkingId || '').trim() || null;
+          if (!cleanU && !cleanO) return;
+          pendingDeepLink = { uitrol: cleanU, opmerking: cleanO };
+          const fullPool = [...items, ...earliestItems];
+          let targetIdx = fullPool.findIndex((it) => (
+            cleanU && (
+              it.uitrolSleutel === cleanU ||
+              it.id === cleanU ||
+              it.rawRunId === cleanU ||
+              it.voorstelId === cleanU ||
+              it.version === cleanU
+            )
+          ));
+          if (targetIdx < 0 && cleanO) {
+            targetIdx = fullPool.findIndex((it) => (releaseComments.get(it.id) || []).some((c) => c && c.id === cleanO));
+          }
+          if (targetIdx < 0) return;
+          const target = fullPool[targetIdx];
+          setActiveWorkspaceView('releases');
+          const pg = getPaginationState(fullPool.length);
+          if (targetIdx < pg.startIdx || targetIdx >= pg.endIdx) {
+            currentPage = Math.floor(targetIdx / pg.effSize) + 1;
+          }
+          target.expanded = true;
+          activeItemId = target.id;
+          collapsedCommentBoards.delete(target.id);
+          const curComments = releaseComments.get(target.id) || [];
+          if (cleanO) {
+            commentVisibleLimit.set(target.id, Math.max(DEFAULT_COMMENT_LIMIT, curComments.length));
+            if (curComments.some((c) => c && c.id === cleanO)) {
+              pendingFeedScrollAction = { kind: 'jump-cid', itemId: target.id, cid: cleanO, flashDeepLink: true };
+              pendingDeepLink = null;
+            }
+          } else {
+            pendingDeepLink = null;
+          }
+          render();
+          if (bridge.onItemExpanded) bridge.onItemExpanded(target);
+          requestAnimationFrame(() => {
+            if (!rowsContainer) return;
+            const rowEl = rowsContainer.querySelector('.ut-p-row[data-id="' + target.id + '"]') as HTMLElement | null;
+            if (rowEl && typeof rowEl.scrollIntoView === 'function') {
+              try { rowEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_e) {}
+            }
+            if (!cleanO && rowEl) {
+              rowEl.setAttribute('data-deeplink-flash', 'true');
+              setTimeout(() => {
+                if (rowEl.isConnected) rowEl.removeAttribute('data-deeplink-flash');
+              }, 2400);
+            }
+          });
+        },
         openExplore() {
           setActiveWorkspaceView('explore');
         },
+        triggerControl(target) {
+          if (_destroyed || !target) return;
+          render();
+          if (target.queueMode && /^[a-z0-9_-]+$/i.test(target.queueMode)) {
+            const btn = host.querySelector('#queue-mode-group button[data-queue-mode="' + target.queueMode + '"]');
+            if (btn && typeof (btn as HTMLElement).click === 'function') (btn as HTMLElement).click();
+            return;
+          }
+          if (target.id && /^[A-Za-z0-9_-]+$/.test(target.id)) {
+            const el = _findEl(target.id);
+            if (el && !el.disabled && !el.classList.contains('hidden')) {
+              if (el.tagName === 'INPUT') {
+                if (typeof el.focus === 'function') el.focus();
+                if (typeof (el as HTMLInputElement).select === 'function') (el as HTMLInputElement).select();
+              } else {
+                el.click();
+              }
+            }
+          }
+        },
         destroy() {
+          _destroyed = true;
+          if (_renderRafId !== null) {
+            if (typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(_renderRafId);
+            window.clearTimeout(_renderRafId);
+            _renderRafId = null;
+          }
+          for (const rafId of _termScrollRafs.values()) {
+            try { window.cancelAnimationFrame(rafId); } catch (_e) {}
+          }
+          _termScrollRafs.clear();
+          if (_cmtReadObserver) {
+            try { _cmtReadObserver.disconnect(); } catch (_e) {}
+            _cmtReadObserver = null;
+          }
+          if (_pendingReadFlushTimer !== null) {
+            window.clearTimeout(_pendingReadFlushTimer);
+            _pendingReadFlushTimer = null;
+          }
+          _pendingServerReadIds.clear();
+          _observedUnreadCapsules.clear();
+          _termFilterCache.clear();
+          _closedRowHtmlCache.clear();
+          for (const tid of _activeTimeouts) window.clearTimeout(tid);
+          _activeTimeouts.clear();
+          for (const blobUrl of Array.from(_objectUrls)) {
+            try { URL.revokeObjectURL(blobUrl); } catch (_e) {}
+          }
+          _objectUrls.clear();
+          _demoWavUrlCache.clear();
+          _escalatedCommentRoles.clear();
+          _lastRenderedOrder = [];
+          _lastRenderedHtmlByKey.clear();
+          try { delete window.__setProtoSlaThresholdMs; } catch (_e) { window.__setProtoSlaThresholdMs = undefined; }
           try { closeMobileExpandConfirm(); } catch (_e) {}
           if (mobExpandEl && mobExpandEl.parentNode) mobExpandEl.parentNode.removeChild(mobExpandEl);
           if (floatTipEl && floatTipEl.parentNode === document.body) floatTipEl.parentNode.removeChild(floatTipEl);

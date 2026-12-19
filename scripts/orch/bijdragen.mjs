@@ -119,8 +119,18 @@ export function valideerBijdrage(b, { pad, bekendeIds } = {}) {
       }
     }
     const ju = c?.uitvoerder;
-    if (!isObj(ju) || ju.soort !== 'ai' || !/^[a-z][a-z0-9-]{1,30}$/.test(String(ju.agent || '')) || !tekst(ju.platform, 80) || !tekst(ju.model?.id, 120) || ALLEEN_FAMILIE.test(tekst(ju.model?.id, 120)) || !MODEL_BRONNEN.includes(ju.model?.bron)) {
-      z.push(fout('BIJDRAGE_CORRIGEERT_UITVOERDER', `${p}: corrigeert.uitvoerder — правильний виконавець { soort: «ai», agent, platform, model: { id (конкретна модель), bron } }`, `${p}: corrigeert.uitvoerder — juiste uitvoerder met concreet model`));
+    const heeftOp = Array.isArray(c?.bouwtVoortOp) && c.bouwtVoortOp.length > 0;
+    if (c?.bouwtVoortOp !== undefined) {
+      if (!heeftOp) z.push(fout('BIJDRAGE_CORRIGEERT', `${p}: corrigeert.bouwtVoortOp — непорожній список попередників`, `${p}: corrigeert.bouwtVoortOp — niet-lege lijst met voorgangers`));
+      else for (const [i, v] of c.bouwtVoortOp.entries()) {
+        if (typeof v === 'string') { if (bekendeIds && !bekendeIds.has(v)) z.push(fout('BIJDRAGE_VOORGANGER_ONBEKEND', `${p}: corrigeert.bouwtVoortOp[${i}] «${v}» — такого запису немає в ${BIJDRAGEN_MAP}`, `${p}: corrigeert.bouwtVoortOp[${i}] «${v}» bestaat niet`)); }
+        else if (!isObj(v) || tekst(v.beschrijving).length < 10 || (v.commit && !SHA.test(v.commit))) z.push(fout('BIJDRAGE_VOORGANGER', `${p}: corrigeert.bouwtVoortOp[${i}] — ідентифікатор запису або { beschrijving (≥ 10), tak?, commit?, pr? }`, `${p}: corrigeert.bouwtVoortOp[${i}] — id of { beschrijving, tak?, commit?, pr? }`));
+      }
+    }
+    if (ju !== undefined || !heeftOp) {
+      if (!isObj(ju) || ju.soort !== 'ai' || !/^[a-z][a-z0-9-]{1,30}$/.test(String(ju.agent || '')) || !tekst(ju.platform, 80) || !tekst(ju.model?.id, 120) || ALLEEN_FAMILIE.test(tekst(ju.model?.id, 120)) || !MODEL_BRONNEN.includes(ju.model?.bron)) {
+        z.push(fout('BIJDRAGE_CORRIGEERT_UITVOERDER', `${p}: corrigeert.uitvoerder — правильний виконавець { soort: «ai», agent, platform, model: { id (конкретна модель), bron } }`, `${p}: corrigeert.uitvoerder — juiste uitvoerder met concreet model`));
+      }
     }
   }
   if (pad && b.taakId && !pad.startsWith(`${BIJDRAGEN_MAP}/${b.taakId}/`)) z.push(fout('BIJDRAGE_PAD', `${p}: файл має лежати в ${BIJDRAGEN_MAP}/${b.taakId}/`, `${p}: bestand hoort in ${BIJDRAGEN_MAP}/${b.taakId}/`));
@@ -260,14 +270,29 @@ export function pasCorrectiesToe(bijdragen) {
   const lijst = [...bijdragen];
   const juist = new Map();
   for (const b of [...lijst].sort((a, c) => String(a.tijd).localeCompare(String(c.tijd)))) {
-    if (b?.soort !== 'correctie' || !isObj(b.corrigeert) || !isObj(b.corrigeert.uitvoerder)) continue;
-    for (const id of b.corrigeert.bijdragen ?? []) juist.set(id, { uitvoerder: b.corrigeert.uitvoerder, door: b.id });
+    if (b?.soort !== 'correctie' || !isObj(b.corrigeert)) continue;
+    const heeftU = isObj(b.corrigeert.uitvoerder);
+    const heeftOp = Array.isArray(b.corrigeert.bouwtVoortOp) && b.corrigeert.bouwtVoortOp.length > 0;
+    if (!heeftU && !heeftOp) continue;
+    for (const id of b.corrigeert.bijdragen ?? []) {
+      const prev = juist.get(id) ?? {};
+      juist.set(id, {
+        uitvoerder: heeftU ? b.corrigeert.uitvoerder : prev.uitvoerder,
+        bouwtVoortOp: heeftOp ? b.corrigeert.bouwtVoortOp : prev.bouwtVoortOp,
+        door: b.id,
+      });
+    }
   }
   if (!juist.size) return lijst;
   return lijst.map((b) => {
     const j = juist.get(b?.id);
     if (!j) return b;
-    return { ...b, uitvoerder: j.uitvoerder, eerderGeregistreerd: b.uitvoerder, gecorrigeerdDoor: j.door };
+    return {
+      ...b,
+      ...(j.uitvoerder ? { uitvoerder: j.uitvoerder, eerderGeregistreerd: b.uitvoerder } : {}),
+      ...(j.bouwtVoortOp ? { bouwtVoortOp: j.bouwtVoortOp } : {}),
+      gecorrigeerdDoor: j.door,
+    };
   });
 }
 

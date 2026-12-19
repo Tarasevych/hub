@@ -40,6 +40,7 @@ const EIGEN: Record<string, Bescherming> = {
   '/api/github/webhook/:sleutel': { waarom: 'обов’язковий підпис HMAC-SHA256', bestand: 'server/platform/auth-poort.ts', merk: /github\/webhook\/:sleutel': 'inkomende GitHub-webhook \(verplichte HMAC-SHA256/ },
   '/api/uitrol/github/webhook': { waarom: 'обов’язковий підпис HMAC', bestand: 'server/platform/auth-poort.ts', merk: /uitrol\/github\/webhook': 'inkomende GitHub-release-webhook voor uitrolvoorstellen \(verplichte HM/ },
   '/api/uitrol/telegram/webhook': { waarom: 'таємний заголовок + власна межа 180/хв', bestand: 'backend/uitrol-telegram.ts', merk: /rateLimit\('uitrol-tg-webhook', 180, 60/ },
+  '/api/telegram-centrum/webhook/:botSleutel': { waarom: 'таємний заголовок X-Telegram-Bot-Api-Secret-Token + власна межа 180/хв', bestand: 'backend/telegram-centrum.ts', merk: /rateLimit\('tg-centrum-webhook', 180, 60/ },
   '/api/gast/uitloggen': { waarom: 'завершення гостьового сеансу (ідемпотентно)', bestand: 'server/platform/auth-poort.ts', merk: /gast\/uitloggen': 'gastsessie beëindigen \(idempotent/ },
   '/api/cloud/gedeeld/info': { waarom: 'код 192 біти + власна межа 120/хв на IP і 10 спроб пароля за 5 хв', bestand: 'backend/bestanden-delen.ts', merk: /rateLimit\(`cloud-gedeeld:\$\{ipBucket\}`, 120, 60\)[\s\S]*cloud-gedeeld-ww:/ },
   '/api/cloud/gedeeld/inhoud': { waarom: 'той самий захист, що й info', bestand: 'backend/bestanden-delen.ts', merk: /rateLimit\(`cloud-gedeeld:\$\{ipBucket\}`/ },

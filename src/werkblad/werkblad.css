@@ -5,7 +5,7 @@
    Achtergronden: neutrale verlopen uit de tokens (geen foto's van anderen); 'eigen' = afbeelding van de gebruiker (--wb-eigen). */
 
 .werkblad{--wb-rij:96px;--wb-kier:12px;--wb-glas:color-mix(in srgb,var(--panel) 86%,transparent);--wb-glas-rand:color-mix(in srgb,var(--line) 70%,transparent);
-  position:relative;display:grid;gap:var(--ruimte-3);margin:calc(-1 * var(--ruimte-3)) calc(-1 * var(--ruimte-3)) var(--ruimte-4);padding:var(--ruimte-4);border-radius:var(--straal-xl);min-height:0;isolation:isolate;overflow:hidden;
+  position:relative;display:grid;gap:var(--ruimte-3);width:100%;max-width:100%;box-sizing:border-box;margin:0 0 var(--ruimte-4);padding:var(--ruimte-4);border-radius:var(--straal-xl);min-height:0;isolation:isolate;overflow:hidden;
   /* zelfde lettertype als de schil (src/canoniek-omlijsting.css); de koppen van index.css (Georgia) gelden hier niet */
   font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--text)}
 .werkblad :is(h2,h3,h4){font-family:inherit;letter-spacing:-.01em}
@@ -92,7 +92,7 @@ html.theme-dark .canonical-chrome[data-achtergrond='eigen'],html.theme-plum-dark
 .wb-maat:hover{opacity:1;border-color:var(--accent)}
 @media (max-width:1100px){.wb-raster{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media (max-width:700px){
-  .werkblad{margin:calc(-1 * var(--ruimte-2)) calc(-1 * var(--ruimte-2)) var(--ruimte-4);padding:var(--ruimte-3);border-radius:var(--straal-l)}
+  .werkblad{margin:0 0 var(--ruimte-4);padding:var(--ruimte-3);border-radius:var(--straal-l)}
   /* Telefoon: één kolom in de volgorde van de lijst; elke tegel zo hoog als haar inhoud (min. één rij) — geen vaste rijhoogtes,
      dus niets wordt afgeknipt (stand 23.10: knoppen van snelle toegang 5 px hoog). */
   .wb-raster{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}

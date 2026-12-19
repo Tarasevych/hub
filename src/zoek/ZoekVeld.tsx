@@ -103,7 +103,7 @@ export default function ZoekVeld({ lang, value, onChange, onSubmit, onKies, sugg
       <label htmlFor={`${uid}-in`} className='zk-sr'>{label}</label>
       <div className='zk-box'>
         <Search aria-hidden='true' className='zk-box-ic' />
-        <input id={`${uid}-in`} ref={ref} type='text' inputMode='search' enterKeyHint='search' role='combobox' aria-expanded={toon} aria-controls={lb} aria-autocomplete='list' aria-haspopup='listbox'
+        <input id={`${uid}-in`} name='zoekVeld' ref={ref} type='text' inputMode='search' enterKeyHint='search' role='combobox' aria-expanded={toon} aria-controls={lb} aria-autocomplete='list' aria-haspopup='listbox'
           aria-activedescendant={toon && actief >= 0 ? `${uid}-o${actief}` : undefined} aria-describedby={beschrijvingId} autoComplete='off' autoCorrect='off' autoCapitalize='off' spellCheck={false} maxLength={300}
           value={value} placeholder={placeholder} autoFocus={autoFocus} onFocus={() => setOpen(true)} onBlur={() => { if (!vast) window.setTimeout(() => setOpen(false), 120); }}
           onChange={e => { onChange(e.target.value); setOpen(true); setActief(-1); }} onKeyDown={onKey} />

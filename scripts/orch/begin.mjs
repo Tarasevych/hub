@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import {
-  BIJDRAGEN_MAP, ONDERWERPEN_MAP, SOORTEN, behoudVergelijk, bijdragenTijdlijn, kiesOnderwerpen, maakBijdrage, valideerBijdrage, valideerOnderwerp,
+  BIJDRAGEN_MAP, ONDERWERPEN_MAP, SOORTEN, behoudVergelijk, bijdragenTijdlijn, kiesOnderwerpen, maakBijdrage, pasCorrectiesToe, valideerBijdrage, valideerOnderwerp,
 } from './bijdragen.mjs';
 import { VERWIJZINGEN_MAP, bouwVerwijzingen, maakGebeurtenis, valideerGebeurtenis } from './verwijzingen.mjs';
 
@@ -60,9 +60,17 @@ export function leesVerwijzingRegister(wortel) {
 /** Перевірка всіх записів і досьє (частина `orch controleer`). */
 export function controleerBijdragenEnOnderwerpen(wortel) {
   const z = []; const b = leesBijdragen(wortel);
-  const ids = new Set([...b.values()].map((x) => x.obj?.id).filter(Boolean));
+  const padPerId = new Map();
+  const geldigeObjs = [];
   for (const [pad, { obj }] of b) {
     if (!obj) { z.push({ code: 'BIJDRAGE_JSON', ernst: 'fout', uk: `${pad}: недійсний JSON`, nl: `${pad}: ongeldige JSON` }); continue; }
+    if (obj.id) padPerId.set(obj.id, pad);
+    geldigeObjs.push([pad, obj]);
+  }
+  const ids = new Set(geldigeObjs.map(([, o]) => o.id).filter(Boolean));
+  const gepatcht = new Map(pasCorrectiesToe(geldigeObjs.map(([, o]) => o)).map((o) => [o.id, o]));
+  for (const [pad, orig] of geldigeObjs) {
+    const obj = gepatcht.get(orig.id) ?? orig;
     z.push(...valideerBijdrage(obj, { pad, bekendeIds: ids }));
   }
   for (const [pad, { obj }] of leesVerwijzingRegister(wortel)) {

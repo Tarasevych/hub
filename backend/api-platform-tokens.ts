@@ -10,7 +10,7 @@ import {
   API_PAT_V2_WRITE_SCOPES,
   apiPlatformContractPayload,
 } from './api-platform-contract';
-import { apiPlatformVaultCount, vaultEncryptionReady } from './api-platform-kluis';
+import { apiPlatformVaultCount, gevoelig, vaultEncryptionReady } from './api-platform-kluis';
 import { apiPlatformConnectionsConfiguredCount } from './api-platform-verbindingen';
 import { createOwnerHandoffRoutes } from './eigenaar-sessie-overdracht';
 import { createApiV1SchrijfRoutes } from './api-v1-schrijven';
@@ -45,8 +45,27 @@ const headerMap=(event:Record<string,unknown>)=>{const raw=((event.headers||{})a
 const bearerToken=(event:Record<string,unknown>)=>{const match=/^Bearer\s+(tsv_[A-Za-z0-9_-]+)$/i.exec(headerMap(event).authorization||'');return match?.[1]||''};
 const publicToken=(item:PatRecord)=>({id:item.id,prefix:item.prefix,display:`${API_PAT_PREFIX}${item.prefix}_…`,scopes:item.scopes,label:item.label,createdAt:item.createdAt,expiresAt:item.expiresAt,lastUsedAt:item.lastUsedAt||null,revokedAt:item.revokedAt||null,status:item.revokedAt?'revoked':item.expiresAt<=Date.now()?'expired':'active'});
 
-export async function apiPlatformTokensForOwner(ownerUserId:string){const rows=await db.list<Omit<PatRecord,'id'>>(API_MACHINE_TOKEN_TABLE,{filter:{ownerUserId},limit:100});return(rows.items as PatRecord[]).sort((a,b)=>b.createdAt-a.createdAt)}
-export async function apiPlatformLiveTokenCount(ownerUserId:string){const now=Date.now();return(await apiPlatformTokensForOwner(ownerUserId)).filter(item=>!item.revokedAt&&item.expiresAt>now).length}
+export async function apiPlatformTokensForOwner(ownerUserId:string){
+  const {rows}=await getPool('systeem').query(
+    `SELECT id, data FROM app.records
+      WHERE tbl = $1 AND data->>'ownerUserId' = $2
+      ORDER BY (COALESCE((data->>'revokedAt')::bigint, 0) = 0) DESC,
+               COALESCE((data->>'createdAt')::bigint, 0) DESC
+      LIMIT 500`,
+    [API_MACHINE_TOKEN_TABLE, ownerUserId],
+  );
+  return rows.map((r)=>({id:String(r.id),...(r.data as Omit<PatRecord,'id'>)})) as PatRecord[];
+}
+export async function apiPlatformLiveTokenCount(ownerUserId:string){
+  const {rows}=await getPool('systeem').query(
+    `SELECT COUNT(*)::int AS cnt FROM app.records
+      WHERE tbl = $1 AND data->>'ownerUserId' = $2
+        AND COALESCE((data->>'revokedAt')::bigint, 0) = 0
+        AND COALESCE((data->>'expiresAt')::bigint, 0) > $3`,
+    [API_MACHINE_TOKEN_TABLE, ownerUserId, Date.now()],
+  );
+  return Number(rows[0]?.cnt||0);
+}
 
 export function normalizeScopes(input: unknown, opties: { schrijfEnWebhooksAan?: boolean } = {}): string[] {
   const requested = [...new Set((Array.isArray(input) ? input : [input]).map((item) => String(item || '').trim()).filter(Boolean))];
@@ -141,7 +160,7 @@ export async function resolveApiMachineToken(event:Record<string,unknown>,query:
 export function apiPlatformMePayload(token:PatRecord){return{actor:'machine-token',ownerId:token.ownerUserId,ruimte:'prive' as const,scopes:token.scopes,prefix:token.prefix,expiresAt:token.expiresAt,tokenId:token.id}}
 
 const begrensdeLimiet=(raw:unknown,standaard=25,max=50)=>{const n=Number(raw);return Number.isFinite(n)&&n>=1?Math.min(max,Math.floor(n)):standaard};
-const schoonTekst=(raw:unknown,max=280)=>maskeerGeheimen(String(raw??'').replace(/<[^>]*>/g,' ').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,max)).tekst;
+export const schoonTekst=(raw:unknown,max=280)=>maskeerGeheimen(String(raw??'').replace(/<[^>]*>/g,' ').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim()).tekst.slice(0,max);
 const veiligTijdstip=(raw:unknown)=>{const n=typeof raw==='number'?raw:Date.parse(String(raw??''));return Number.isFinite(n)&&n>0?Math.floor(n):0};
 const lijstStrings=(raw:unknown,maxItems=20,maxLen=80)=>Array.isArray(raw)?raw.map(x=>schoonTekst(x,maxLen)).filter(Boolean).slice(0,maxItems):[];
 
@@ -316,7 +335,7 @@ export function createApiPlatformRoutes(deps:{requireSession:(event:Record<strin
     'GET /api/v1/calendar/events':[async(ctx: any)=>{const resolved=await resolveApiMachineToken(ctx.event,ctx.query||{});if('errorCode'in resolved)return error(resolved.errorCode as string,resolved.status);if(!(await leesMag({id:resolved.token.ownerUserId})))return error('VLAG_UIT',404);if(!resolved.token.scopes.includes('calendar.read'))return error('API_TOKEN_SCOPE_MISSING',403);const items=await leesAgendaGebeurtenissenVoorToken(resolved.token.ownerUserId,ctx.query||{});return json({actor:'machine-token',scope:'calendar.read',ownerId:resolved.token.ownerUserId,items,count:items.length})}],
     'GET /api/v1/files/metadata':[async(ctx: any)=>{const resolved=await resolveApiMachineToken(ctx.event,ctx.query||{});if('errorCode'in resolved)return error(resolved.errorCode as string,resolved.status);if(!(await leesMag({id:resolved.token.ownerUserId})))return error('VLAG_UIT',404);if(!resolved.token.scopes.includes('files.metadata.read'))return error('API_TOKEN_SCOPE_MISSING',403);const items=await leesBestandMetadataVoorToken(resolved.token.ownerUserId,ctx.query||{});return json({actor:'machine-token',scope:'files.metadata.read',ownerId:resolved.token.ownerUserId,items,count:items.length})}],
     'POST /api/owner/api-platform/tokens':[async(ctx: any)=>{const auth=await ownerGate(ctx.event,ctx.body);if(!auth||'errorCode'in auth)return deps.fail(weigerCode(auth),403);const items=await apiPlatformTokensForOwner(auth.user.id);return deps.respond({items:items.map(publicToken),liveCount:items.filter(item=>!item.revokedAt&&item.expiresAt>Date.now()).length})} ],
-    'POST /api/owner/api-platform/tokens/create':[async(ctx: any)=>{const auth=await ownerGate(ctx.event,ctx.body);if(!auth||'errorCode'in auth)return deps.fail(weigerCode(auth),403);const body=deps.body(ctx.body);const schrijfAan=await schrijfMag(auth.user);let scopes:string[];try{scopes=normalizeScopes(body.scopes,{schrijfEnWebhooksAan:schrijfAan})}catch(caught){const code=caught instanceof Error?caught.message:'API_TOKEN_SCOPE_INVALID';await deps.audit(auth.user.id,'owner.api.token.created','denied',{reason:code}).catch(()=>undefined);return deps.fail(code,403)}if(scopes.some(s=>s!=='identity.me.read')&&!(await leesMag(auth.user))){await deps.audit(auth.user.id,'owner.api.token.created','denied',{reason:'VLAG_UIT'}).catch(()=>undefined);return deps.fail('VLAG_UIT',403)}const live=await apiPlatformLiveTokenCount(auth.user.id);if(live>=MAX_LIVE)return deps.fail('API_TOKEN_LIMIT_REACHED',400);const days=Number(body.expiresInDays);const ttl=Number.isFinite(days)&&days>0?Math.min(MAX_TTL_MS,Math.max(24*60*60*1000,Math.floor(days)*24*60*60*1000)):DEFAULT_TTL_MS;const prefix=randomBytes(4).toString('hex');const secret=randomBytes(32).toString('base64url');const plaintext=`${API_PAT_PREFIX}${prefix}_${secret}`;const now=Date.now();const record={ownerUserId:auth.user.id,prefix,tokenHash:sha(plaintext),scopes,label:String(body.label||'Ключ API').trim().slice(0,80)||'Ключ API',createdAt:now,expiresAt:now+ttl,lastUsedAt:0,revokedAt:0,rateWindowStart:0,rateCount:0};const[id]=await db.add(API_MACHINE_TOKEN_TABLE,[record]);if(!id)return deps.fail('API_TOKEN_CREATE_FAILED',500);await deps.audit(auth.user.id,'owner.api.token.created','success',{tokenId:id,prefix,scopes,expiresAt:record.expiresAt});return deps.respond({plaintext,shownOnce:true,item:publicToken({id,...record})})} ],
+    'POST /api/owner/api-platform/tokens/create':[async(ctx: any)=>{const auth=await ownerGate(ctx.event,ctx.body);if(!auth||'errorCode'in auth)return deps.fail(weigerCode(auth),403);const body=deps.body(ctx.body);const schrijfAan=await schrijfMag(auth.user);let scopes:string[];try{scopes=normalizeScopes(body.scopes,{schrijfEnWebhooksAan:schrijfAan})}catch(caught){const code=caught instanceof Error?caught.message:'API_TOKEN_SCOPE_INVALID';await deps.audit(auth.user.id,'owner.api.token.created','denied',{reason:code}).catch(()=>undefined);return deps.fail(code,403)}if(scopes.some(s=>s!=='identity.me.read')&&!(await leesMag(auth.user))){await deps.audit(auth.user.id,'owner.api.token.created','denied',{reason:'VLAG_UIT'}).catch(()=>undefined);return deps.fail('VLAG_UIT',403)}const live=await apiPlatformLiveTokenCount(auth.user.id);if(live>=MAX_LIVE)return deps.fail('API_TOKEN_LIMIT_REACHED',400);const stap=await gevoelig(auth);if(stap.fout){await deps.audit(auth.user.id,'owner.api.token.created','denied',{reason:stap.fout}).catch(()=>undefined);return deps.fail(stap.fout,403);}const days=Number(body.expiresInDays);const ttl=Number.isFinite(days)&&days>0?Math.min(MAX_TTL_MS,Math.max(24*60*60*1000,Math.floor(days)*24*60*60*1000)):DEFAULT_TTL_MS;const prefix=randomBytes(4).toString('hex');const secret=randomBytes(32).toString('base64url');const plaintext=`${API_PAT_PREFIX}${prefix}_${secret}`;const now=Date.now();const record={ownerUserId:auth.user.id,prefix,tokenHash:sha(plaintext),scopes,label:String(body.label||'Ключ API').trim().slice(0,80)||'Ключ API',createdAt:now,expiresAt:now+ttl,lastUsedAt:0,revokedAt:0,rateWindowStart:0,rateCount:0};const[id]=await db.add(API_MACHINE_TOKEN_TABLE,[record]);if(!id)return deps.fail('API_TOKEN_CREATE_FAILED',500);await deps.audit(auth.user.id,'owner.api.token.created','success',{tokenId:id,prefix,scopes,expiresAt:record.expiresAt});return deps.respond({plaintext,shownOnce:true,item:publicToken({id,...record})})} ],
     'POST /api/owner/api-platform/tokens/:id/revoke':[async(ctx: any)=>{const auth=await ownerGate(ctx.event,ctx.body);if(!auth||'errorCode'in auth)return deps.fail(weigerCode(auth),403);const[raw]=await db.get<Omit<PatRecord,'id'>>(API_MACHINE_TOKEN_TABLE,[ctx.params.id]);if(!raw||raw.ownerUserId!==auth.user.id)return deps.fail('API_TOKEN_NOT_FOUND',404);if(raw.ownerUserId!==auth.user.id)return deps.fail('API_TOKEN_FOREIGN_WORKSPACE',403);const now=Date.now();if(!raw.revokedAt){await db.update(API_MACHINE_TOKEN_TABLE,[{id:ctx.params.id,record:{...raw,revokedAt:now}}]);await deps.audit(auth.user.id,'owner.api.token.revoked','success',{tokenId:ctx.params.id,prefix:raw.prefix})}return deps.respond({ok:true,item:publicToken({id:ctx.params.id,...raw,revokedAt:raw.revokedAt||now})})} ],
     'POST /api/owner/api-platform/tokens/verify':[async(ctx: any)=>{const auth=await ownerGate(ctx.event,ctx.body);if(!auth||'errorCode'in auth)return deps.fail(weigerCode(auth),403);const plaintext=String(deps.body(ctx.body).plaintext||'');if(!plaintext.startsWith(API_PAT_PREFIX))return deps.fail('API_TOKEN_INVALID',401);const record=await findByHash(sha(plaintext));if(!record||record.ownerUserId!==auth.user.id)return deps.fail('API_TOKEN_INVALID',401);if(record.revokedAt)return deps.fail('API_TOKEN_REVOKED',401);if(record.expiresAt<=Date.now())return deps.fail('API_TOKEN_EXPIRED',401);return deps.respond({ok:true,...apiPlatformMePayload(record)})}],
     ...createApiV1SchrijfRoutes({

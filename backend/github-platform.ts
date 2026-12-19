@@ -154,7 +154,8 @@ export async function ghStatus(wie: GhWie) {
     const eenklik = await eenklikFeiten(userId, ruimte).catch(() => undefined);
     return { ok: true, data: { connected: false, ...(eenklik ? { eenklik } : {}) } } as GhResult<any>;
   }
-  return { ok: true, data: { connected: true, login: s(me.data.login, 60), name: s(me.data.name, 100), avatar: s(me.data.avatar_url, 200), url: s(me.data.html_url, 200), publicRepos: n(me.data.public_repos), privateRepos: n(me.data.total_private_repos), followers: n(me.data.followers) }, rate: me.rate } as GhResult<any>;
+  const rawPriv = me.data.total_private_repos ?? me.data.owned_private_repos;
+  return { ok: true, data: { connected: true, login: s(me.data.login, 60), name: s(me.data.name, 100), avatar: s(me.data.avatar_url, 200), url: s(me.data.html_url, 200), publicRepos: n(me.data.public_repos), privateRepos: rawPriv === undefined || rawPriv === null ? null : n(rawPriv), followers: n(me.data.followers) }, rate: me.rate } as GhResult<any>;
 }
 /**
  * De sleutel achter de koppeling, zonder waarde: naam, doel en termijn uit de metadata van de kluis. Elk veld wordt hier

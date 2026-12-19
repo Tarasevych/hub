@@ -1,8 +1,9 @@
-// Єдиний блок налаштування подання центру сповіщень у Пульті уваги, компактному списку v2 та на сторінці /melding.
-// Забезпечує прозорий вибір між типовим «Пультом уваги» (MELDPANEEL-003), компактним списком v2 та розширеними поясненнями uitleg-v3.
+// Єдиний блок налаштування масштабу та пояснень єдиної панелі сповіщень (усередині панелі та на сторінці /melding).
+// Забезпечує миттєвий вибір початкового масштабу тієї самої панелі (1 колонка біля дзвіночка ↔ 2 колонки з інспектором)
+// та розширених пояснень карток (uitleg-v3).
 
-import { BookOpenCheck, Layers, List, Sparkles } from 'lucide-react';
-import { zetEcosysteemModusActief } from './ecosysteem/ecosysteem-opslag';
+import { BookOpenCheck, Columns2, Layers, PanelTop } from 'lucide-react';
+import { useEcosysteemModusActief, zetEcosysteemModusActief } from './ecosysteem/ecosysteem-opslag';
 import { useMeldingWeergaveKeuze, zetMeldingWeergaveKeuze } from './weergave-keuze';
 
 type Props = {
@@ -11,31 +12,31 @@ type Props = {
 
 export default function MeldingModusKiezer({ lang }: Props) {
   const t = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
-  const { stijl, uitlegV3 } = useMeldingWeergaveKeuze();
+  const { schaal, uitlegV3 } = useMeldingWeergaveKeuze();
+  const breedActief = useEcosysteemModusActief();
+  const gekozenSchaal: 'compact' | 'breed' = schaal ?? (breedActief ? 'breed' : 'compact');
 
-  const kiesStijl = (volgende: 'puls' | 'v2') => {
-    zetMeldingWeergaveKeuze({ stijl: volgende });
-    if (volgende === 'v2') {
-      zetEcosysteemModusActief(false);
-    }
+  const kiesSchaal = (volgende: 'compact' | 'breed') => {
+    zetMeldingWeergaveKeuze({ stijl: 'puls', schaal: volgende });
+    zetEcosysteemModusActief(volgende === 'breed');
   };
 
   return (
     <section
       className='mvk-kaart mel-modus-kiezer'
       data-melding-modus-kiezer='1'
-      aria-label={t('Режим панелі сповіщень та пояснень', 'Modus van het meldingenpaneel en uitleg')}
+      aria-label={t('Масштаб єдиної панелі сповіщень та пояснень', 'Schaal van het meldingenpaneel en uitleg')}
     >
       <header className='mvk-kaart-kop'>
         <span className='mvk-tegel is-groot' data-kleur='teal' aria-hidden='true'>
           <Layers />
         </span>
         <span className='mvk-kaart-titel'>
-          <strong>{t('Подання центру сповіщень', 'Weergave van het meldingencentrum')}</strong>
+          <strong>{t('Масштаб єдиної панелі сповіщень', 'Schaal van het meldingenpaneel')}</strong>
           <small>
             {t(
-              'Типовим є єдиний Пульт уваги; за потреби можна увімкнути компактний список або розширені пояснення.',
-              'Standaard is de ene Aandachtspuls actief; u kunt altijd kiezen voor de compacte lijst of uitgebreide uitleg.',
+              'Обидва розміри працюють у тій самій панелі біля дзвіночка й миттєво перемикаються у шапці.',
+              'Beide formaten werken in hetzelfde paneel bij de bel en wisselen direct in de kopbalk.',
             )}
           </small>
         </span>
@@ -44,35 +45,35 @@ export default function MeldingModusKiezer({ lang }: Props) {
       <div
         className='mvk-segment'
         role='radiogroup'
-        aria-label={t('Вигляд біля дзвіночка', 'Weergave bij de bel')}
+        aria-label={t('Типовий масштаб панелі біля дзвіночка', 'Standaardschaal bij de bel')}
       >
         <button
           type='button'
           role='radio'
-          aria-checked={stijl === 'puls'}
-          data-melding-stijl-keuze='puls'
-          onClick={() => kiesStijl('puls')}
+          aria-checked={gekozenSchaal === 'compact'}
+          data-melding-schaal-keuze='compact'
+          onClick={() => kiesSchaal('compact')}
           title={t(
-            'Типовий єдиний Пульт уваги з логотипами служб, графом першопричини та перемиканням у широке вікно',
-            'Standaard Aandachtspuls met dienstlogo’s, oorzaakketens en wissel naar breed venster',
+            'Компактна 1-колонкова панель (~420 px) біля дзвіночка для швидкого перегляду груп',
+            'Compact paneel met 1 kolom (~420 px) bij de bel voor snel overzicht van groepen',
           )}
         >
-          <Sparkles aria-hidden='true' />
-          <span>{t('Пульт уваги (типово)', 'Aandachtspuls (standaard)')}</span>
+          <PanelTop aria-hidden='true' />
+          <span>{t('Компактно (1 колонка)', 'Compact (1 kolom)')}</span>
         </button>
         <button
           type='button'
           role='radio'
-          aria-checked={stijl === 'v2'}
-          data-melding-stijl-keuze='v2'
-          onClick={() => kiesStijl('v2')}
+          aria-checked={gekozenSchaal === 'breed'}
+          data-melding-schaal-keuze='breed'
+          onClick={() => kiesSchaal('breed')}
           title={t(
-            'Стислий класичний список сповіщень із вкладками «Нові», «Прочитані» та «Архів»',
-            'Beknopte klassieke lijst met de delen «Nieuw», «Gelezen» en «Archief»',
+            'Розширена 2-колонкова панель (~800 px): групи ліворуч та інспектор деталей і ШІ праворуч',
+            'Uitgebreid paneel met 2 kolommen (~800 px): groepen links en detailinspectie en AI rechts',
           )}
         >
-          <List aria-hidden='true' />
-          <span>{t('Компактний список', 'Compacte lijst')}</span>
+          <Columns2 aria-hidden='true' />
+          <span>{t('Розширено (2 колонки)', 'Uitgebreid (2 kolommen)')}</span>
         </button>
       </div>
 

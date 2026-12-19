@@ -27,7 +27,7 @@
 .cvn-inhoud { display: grid; gap: var(--ruimte-4); min-width: 0; }
 .cvn-inhoud > * { min-width: 0; }
 .cvn-blok { display: grid; gap: var(--ruimte-3); padding: var(--ruimte-4); border: 1px solid var(--line); border-radius: var(--straal-l); background: var(--panel); min-width: 0; }
-.cvn-blok > h3 { display: flex; align-items: center; gap: var(--ruimte-2); margin: 0; font-size: var(--tekst-basis); font-weight: 650; }
+.cvn-blok > :is(h2, h3) { display: flex; align-items: center; gap: var(--ruimte-2); margin: 0; font-size: var(--tekst-basis); font-weight: 650; }
 .cvn-knop, .cvn-icoonknop { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--tik-hoogte); padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--straal-m); background: var(--panel); color: var(--text); }
 .cvn-knop:hover, .cvn-icoonknop:hover { background: var(--surface); }
 .cvn-knop.is-hoofd { background: var(--accent); color: var(--accentText); border-color: var(--accent); font-weight: 650; }

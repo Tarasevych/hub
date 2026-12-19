@@ -8,8 +8,9 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { error, fileDownload, json } from '../server/platform';
 import { rateLimit } from '../server/platform/beveiliging';
-import { getPool } from '../server/platform/pg';
+import { getPool, poolUrl } from '../server/platform/pg';
 import type { RouterMiddleware } from '../server/platform/router';
+import { slaGebeurtenisOp } from './meldingen-ecosysteem';
 import {
   apiPlatformVaultItems,
   ownerVaultBewarenIntern,
@@ -581,7 +582,7 @@ export async function telegramStand(eigenaarId: string) {
   let archieven: Array<Record<string, unknown>> = [];
   try {
     const { rows } = await sys().query(
-      `SELECT id, versie, run_id, chat_id, message_thread_id, origineel_sha256, origineel_bytes,
+      `SELECT id, versie, run_id, voorstel_id, chat_id, message_thread_id, origineel_sha256, origineel_bytes,
               versleuteld_sha256, versleuteld_bytes, algoritme, aantal_delen, delen, manifest_msg_id,
               status, fout_code, pogingen, aangemaakt_op, voltooid_op
          FROM app.uitrol_telegram_archief
@@ -594,6 +595,7 @@ export async function telegramStand(eigenaarId: string) {
       id: String(r.id),
       versie: String(r.versie),
       runId: String(r.run_id || ''),
+      voorstelId: r.voorstel_id ? String(r.voorstel_id) : null,
       chatId: String(r.chat_id),
       messageThreadId: r.message_thread_id != null ? Number(r.message_thread_id) : null,
       origineelSha256: String(r.origineel_sha256),
@@ -1397,6 +1399,112 @@ export async function gebruikHerstelDownload(eigenaarId: string, archiefId: stri
   return item;
 }
 
+/** UITROL-009: розшифрувати архів із каналу Telegram (потоково, з перевіркою SHA-256), виконати VOORCONTROLE і зареєструвати як пропозицію. */
+export async function telegramArchiefNaarVoorstel(eigenaar: { id: string; email?: string }, archiefId: string) {
+  const herstelStartMs = Date.now();
+  const hersteld = await herstelTelegramArchief(eigenaar, archiefId);
+  const herstelDuurMs = Math.max(0, Date.now() - herstelStartMs);
+  const item = await gebruikHerstelDownload(eigenaar.id, archiefId, hersteld.downloadId);
+  if (!item) throw new TelegramArchiefFout('TELEGRAM_HERSTEL_INTEGRITEIT', 422);
+
+  try {
+    const { registreerLokaalPakketAlsVoorstel } = await import('./uitrol-goedkeuring');
+    const reg = await registreerLokaalPakketAlsVoorstel({
+      eigenaarId: eigenaar.id,
+      versie: hersteld.versie,
+      bronPad: item.pad,
+      sha256: item.sha256,
+      voorbereiderLabel: `Telegram-архів ${hersteld.versie}`,
+      kanaal: 'telegram',
+      bestandsnaam: item.naam,
+      selectedMs: 0,
+      transferMs: herstelDuurMs,
+      herkomstBron: `telegram-archief:${archiefId}`,
+      onderdrukEcosysteemMelding: true,
+    });
+
+    await sys().query(
+      `UPDATE app.uitrol_telegram_archief
+          SET voorstel_id = $2, bijgewerkt_op = now()
+        WHERE id = $1 AND user_id = $3`,
+      [archiefId, reg.voorstelId, eigenaar.id],
+    ).catch(() => undefined);
+
+    await schrijfBeheerAudit({
+      actor: eigenaar,
+      actie: 'owner.uitrol.telegram.naar_voorstel',
+      doel: { soort: 'release', id: hersteld.versie },
+      details: {
+        archiefId,
+        voorstelId: reg.voorstelId,
+        voorstelSleutel: reg.voorstelSleutel,
+        sha256: item.sha256,
+        bytes: item.bytes,
+        voorcontroleOk: reg.voorcontrole.ok,
+      },
+      service: 'admin',
+    });
+
+    const link = `https://admin.tarasevych.com/updates?uitrol=${encodeURIComponent(reg.voorstelSleutel)}`;
+    if (poolUrl('systeem') || poolUrl('app')) {
+      await slaGebeurtenisOp(
+        { userId: eigenaar.id, ruimte: 'technisch' },
+        {
+          externeSleutel: `uitrol:telegram:archief:${archiefId}:naar_voorstel`,
+          kanaal: 'systeem',
+          subdomein: 'admin',
+          bron: 'uitrol.telegram.naar_voorstel',
+          soort: reg.voorcontrole.ok ? 'uitrol.telegram.naar_voorstel' : 'uitrol.mislukt',
+          ernst: reg.voorcontrole.ok ? 'waarschuwing' : 'kritiek',
+          titel: reg.voorcontrole.ok
+            ? `Архів ${hersteld.versie} з Telegram підготовлено як пропозицію / Archief ${hersteld.versie} uit Telegram als voorstel klaargezet`
+            : `Архів ${hersteld.versie} з Telegram не пройшов перевірку / Archief ${hersteld.versie} uit Telegram geweigerd door voorcontrole`,
+          bericht: reg.voorcontrole.ok
+            ? `Файл ${item.naam} (${item.bytes} байт) розшифровано та перевірено; очікує схвалення passkey.`
+            : `Файл ${item.naam} розшифровано, але передпускова перевірка виявила зауваження.`,
+          contextLabel: 'Telegram · Архів випусків',
+          link,
+          meta: {
+            uitrolSleutel: reg.voorstelSleutel,
+            archiefId,
+            voorstelId: reg.voorstelId,
+            versie: hersteld.versie,
+            sha256: item.sha256,
+            grootteBytes: item.bytes,
+          },
+        },
+      ).catch((err) => {
+        console.warn('[uitrol-telegram] slaGebeurtenisOp waarschuwing:', (err as Error).message);
+      });
+    }
+
+    const bericht = reg.voorcontrole.ok
+      ? {
+          uk: `Архів ${item.naam} розшифровано (SHA-256 підтверджено), перевірено (voorcontrole) та зареєстровано як пропозицію ${reg.voorstelSleutel}.`,
+          nl: `Archief ${item.naam} is ontsleuteld (SHA-256 geverifieerd), gecontroleerd (voorcontrole) en geregistreerd als voorstel ${reg.voorstelSleutel}.`,
+        }
+      : {
+          uk: `Архів ${item.naam} розшифровано та перевірено, але передпускова перевірка (voorcontrole) виявила помилки; збережено як ${reg.voorstelSleutel}.`,
+          nl: `Archief ${item.naam} is ontsleuteld en gecontroleerd, maar voorcontrole vond fouten; bewaard als ${reg.voorstelSleutel}.`,
+        };
+
+    return {
+      ok: true as const,
+      voorstelSleutel: reg.voorstelSleutel,
+      voorstelId: reg.voorstelId,
+      versie: hersteld.versie,
+      status: reg.status,
+      bestandsnaam: item.naam,
+      grootteBytes: item.bytes,
+      sha256: item.sha256,
+      voorcontrole: reg.voorcontrole,
+      bericht,
+    };
+  } finally {
+    await rm(item.pad, { force: true }).catch(() => undefined);
+  }
+}
+
 // ------------------------------------------------------------------------------------------------ повний цикл подій бота випусків (лише інформування та читання стану)
 export type TelegramUitrolGebeurtenisSoort =
   | 'voorstel_klaar'
@@ -2094,6 +2202,7 @@ async function verwerkTelegramPakketUpload(invoer: {
   const tmpPad = path.join(voorstelDir, `tg-upload-${versie}-${randomBytes(6).toString('hex')}.tar.gz`);
 
   try {
+    const downloadStartMs = Date.now();
     const res = await doFetch(`${telegramBasis()}/file/bot${invoer.botToken}/${filePath.replace(/^\/+/, '')}`, {
       signal: AbortSignal.timeout(120_000),
     });
@@ -2110,97 +2219,43 @@ async function verwerkTelegramPakketUpload(invoer: {
     }
     await writeFile(tmpPad, buf, { mode: 0o600 });
     const sha256 = createHash('sha256').update(buf).digest('hex');
+    const transferMs = Math.max(0, Date.now() - downloadStartMs);
 
-    const [{ pakketVoorcontrole }, { geinstalleerdeRelease }, { proefVoorArchief }, { uitrolArchiefToken }] = await Promise.all([
-      import('./uitrol-voorcontrole'),
-      import('./uitrol-risico'),
-      import('./uitrol-vereisten'),
-      import('./uitrol-github'),
-    ]);
-    let toegepast: Set<string> | null = null;
-    try {
-      toegepast = new Set((await sys().query('SELECT version FROM app.schema_migrations')).rows.map((r: { version: string }) => String(r.version)));
-    } catch { toegepast = null; }
-    const token = await uitrolArchiefToken(invoer.eigenaarId).catch(() => undefined);
-    const vc = await pakketVoorcontrole(tmpPad, {
+    const { registreerLokaalPakketAlsVoorstel } = await import('./uitrol-goedkeuring');
+    const reg = await registreerLokaalPakketAlsVoorstel({
+      eigenaarId: invoer.eigenaarId,
       versie,
-      actieveVersie: releaseInfo().versie || undefined,
-      actieveCommit: releaseInfo().commit || undefined,
-      toegepasteMigraties: toegepast,
-      archiefToken: token,
-      geinstalleerd: geinstalleerdeRelease(),
-      proef: proefVoorArchief(sha256),
+      bronPad: tmpPad,
+      sha256,
+      voorbereiderLabel: `Telegram-бот (ID ${invoer.afzenderTgId || 'власник'})`,
+      kanaal: 'telegram',
+      bestandsnaam,
+      transferMs,
+      herkomstBron: 'telegram-bot',
+      bestaandeLiveToestaan: true,
     });
-
-    const uRes = await sys().query(`SELECT data->>'email' AS email FROM app.records WHERE tbl = 'users' AND id = $1 LIMIT 1`, [invoer.eigenaarId]).catch(() => ({ rows: [] as any[] }));
-    const label = schoonRegel(uRes.rows[0]?.email || 'eigenaar', 80);
-    const gRes = await sys().query(
-      `SELECT id FROM app.uitrol_voorbereiders WHERE soort = 'account' AND onderwerp = $1 AND account_id = $1 AND ingetrokken_op IS NULL AND verloopt_op > now() ORDER BY verloopt_op DESC LIMIT 1`,
-      [invoer.eigenaarId],
-    ).catch(() => ({ rows: [] as any[] }));
-    let grantId = gRes.rows[0] ? String(gRes.rows[0].id) : '';
-    if (!grantId) {
-      const insG = await sys().query(
-        `INSERT INTO app.uitrol_voorbereiders (soort, onderwerp, account_id, label, gegeven_door, verloopt_op, onbepaald, bron)
-         VALUES ('account', $1, $1, $2, 'telegram-bot', now() + interval '7 days', false, 'handmatig') RETURNING id`,
-        [invoer.eigenaarId, label],
-      );
-      grantId = String(insG.rows[0].id);
-    }
-
-    const voorbereiderLabel = `Telegram-бот (ID ${invoer.afzenderTgId || 'власник'})`;
-    const commit = vc.meta.commit && /^[0-9a-f]{7,64}$/i.test(vc.meta.commit) ? vc.meta.commit.toLowerCase() : null;
-    const status = vc.resultaat.ok ? 'wacht-op-goedkeuring' : 'afgebroken';
-    const uitkomstCode = vc.resultaat.ok ? '' : 'VOORCONTROLE_MISLUKT';
-
-    let voorstelId = '';
-    const best = await sys().query(`SELECT id, status FROM app.uitrol_voorstellen WHERE versie = $1 LIMIT 1`, [versie]).catch(() => ({ rows: [] as any[] }));
-    if (best.rows[0]) {
-      voorstelId = String(best.rows[0].id);
-      if (best.rows[0].status !== 'goedgekeurd' && best.rows[0].status !== 'geinstalleerd') {
-        await sys().query(
-          `UPDATE app.uitrol_voorstellen
-              SET status = $2, bytes = $3, sha256 = $4, ontvangen = $3, voorbereider_label = $5,
-                  uitkomst_code = $6, voorcontrole = $7::jsonb, pakket_meta = $8::jsonb, bijgewerkt_op = now()
-            WHERE id = $1`,
-          [voorstelId, status, buf.length, sha256, voorbereiderLabel, uitkomstCode, JSON.stringify(vc.resultaat), JSON.stringify(vc.meta)],
-        );
-      }
-    } else {
-      const insV = await sys().query(
-        `INSERT INTO app.uitrol_voorstellen
-           (versie, status, bytes, sha256, ontvangen, voorbereider_id, voorbereider_label, account_id, bron_commit, wijzigingen, tests, diff_samenvatting, uitkomst_code, voorcontrole, pakket_meta)
-         VALUES ($1, $2, $3, $4, $3, $5, $6, $7, $8, $9, '{}'::jsonb, '', $10, $11::jsonb, $12::jsonb)
-         RETURNING id`,
-        [versie, status, buf.length, sha256, grantId, voorbereiderLabel, invoer.eigenaarId, commit, (vc.meta.samenvatting || '').slice(0, 8000), uitkomstCode, JSON.stringify(vc.resultaat), JSON.stringify(vc.meta)],
-      );
-      voorstelId = String(insV.rows[0].id);
-    }
-
-    const doelPakketPad = path.join(voorstelDir, `${voorstelId}.tar.gz`);
-    await writeFile(doelPakketPad, buf, { mode: 0o600 });
 
     await schrijfBeheerAudit({
       actor: null,
       eigenaar: invoer.eigenaarId,
       actie: 'owner.uitrol.telegram.pakket_ontvangen',
       doel: { soort: 'release', id: versie },
-      details: { voorstelId, sha256, bytes: buf.length, voorcontroleOk: vc.resultaat.ok, afzenderTgId: invoer.afzenderTgId },
+      details: { voorstelId: reg.voorstelId, sha256, bytes: buf.length, voorcontroleOk: reg.voorcontrole.ok, afzenderTgId: invoer.afzenderTgId },
       service: 'admin',
     });
 
-    const foutControles = vc.resultaat.controles.filter((c) => c.niveau === 'fout').map((c) => c.id);
+    const foutControles = reg.voorcontrole.controles.filter((c) => c.niveau === 'fout').map((c) => c.id);
     await tgApi(invoer.botToken, 'sendMessage', {
       chat_id: invoer.doelChat,
       ...invoer.threadOpt,
       disable_notification: true,
-      text: vc.resultaat.ok
+      text: reg.voorcontrole.ok
         ? [
             `✅ Архів ${bestandsnaam} прийнято та перевірено!`,
             `• Версія / Versie: ${versie}`,
             `• Розмір / Grootte: ${(buf.length / (1024 * 1024)).toFixed(2)} МБ`,
             `• Контрольна сума (SHA-256): ${sha256}`,
-            `• Передпускова перевірка (voorcontrole): УСПІШНО (${vc.resultaat.controles.length} перевірок)`,
+            `• Передпускова перевірка (voorcontrole): УСПІШНО (${reg.voorcontrole.controles.length} перевірок)`,
             `• Стан пропозиції: Чекає схвалення ключем доступу (wacht-op-goedkeuring)`,
             '',
             '🔐 Натисніть кнопку нижче, щоб відкрити сторінку оновлень і підписати встановлення ключем доступу:',
@@ -2219,7 +2274,7 @@ async function verwerkTelegramPakketUpload(invoer: {
         ],
       },
     });
-    return { ok: vc.resultaat.ok, versie, voorstelId };
+    return { ok: reg.voorcontrole.ok, versie, voorstelId: reg.voorstelId };
   } finally {
     await rm(tmpPad, { force: true }).catch(() => undefined);
   }
@@ -2712,6 +2767,12 @@ export function uitrolTelegramRoutes(deps: TelegramRouteDeps): Record<string, Ro
       return uit && typeof uit === 'object' && 'statusCode' in (uit as object) ? uit as Resp : json(uit);
     } catch (e) {
       if (e instanceof TelegramArchiefFout) return error(e.code, e.status >= 400 && e.status < 500 ? e.status : 400);
+      if (e instanceof Error && e.constructor?.name === 'UitrolFout') {
+        const uf = e as unknown as { code?: unknown; status?: unknown };
+        const code = typeof uf.code === 'string' && uf.code ? uf.code : 'UITROL_FOUT';
+        const status = typeof uf.status === 'number' && uf.status >= 400 && uf.status < 500 ? uf.status : 400;
+        return error(code, status);
+      }
       console.error('[uitrol-telegram] route:', (e as Error).message);
       return error('TELEGRAM_BOT_FOUT', 500);
     }
@@ -2776,6 +2837,11 @@ export function uitrolTelegramRoutes(deps: TelegramRouteDeps): Record<string, Ro
       const r = fileDownload(item.pad, item.naam, 'application/gzip');
       r.headers = { ...r.headers, 'X-Pakket-Sha256': item.sha256 };
       return r;
+    })],
+    'POST /api/owner/uitrol/telegram/archief/:id/naar-voorstel': [eigenaar({ sterk: true }, async (c, a) => {
+      const limiet = await rateLimit(`uitrol-telegram-naar-voorstel:${a.user.id}`, 10, 3600);
+      if (!limiet.ok) return error('RATE_LIMITED', 429);
+      return telegramArchiefNaarVoorstel(wie(a), String(c.params?.id || ''));
     })],
     'POST /api/uitrol/telegram/webhook': [async (raw) => {
       const ctx = raw as unknown as Ctx;

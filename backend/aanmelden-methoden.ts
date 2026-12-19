@@ -107,10 +107,66 @@ const fout = (code: string, status = 400, extra: Record<string, unknown> = {}): 
   if (status === 429 && Number(extra.retryAfter) > 0) r.headers['Retry-After'] = String(Math.ceil(Number(extra.retryAfter)));
   return r;
 };
-const ipVan = (rc: RouterContext): string => {
-  const h = ((rc.event as unknown as { headers?: Record<string, string> }).headers || {});
-  const f = String(h['x-forwarded-for'] || h['X-Forwarded-For'] || '').split(',')[0].trim();
-  return limietSleutel(f || String((rc.event as unknown as { requestContext?: { http?: { sourceIp?: string } } }).requestContext?.http?.sourceIp || '')) || 'onbekend';
+// У продакшені cloudflared підключається до 127.0.0.1:8080 (deploy/cloudflared-config.yml, server/start.ts:186).
+// Додаткові IP або IPv4-підмережі проксі/Docker-мосту можна задати через TRUSTED_PROXY_IPS (через кому).
+const DEFAULT_TRUSTED_PROXY_IPS = ['127.0.0.1', '::1', '::ffff:127.0.0.1'];
+const ipv4NaarInt = (ip: string): number | null => {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip.replace(/^::ffff:/, ''));
+  if (!m) return null;
+  const parts = m.slice(1).map(Number);
+  if (parts.some((n) => n < 0 || n > 255)) return null;
+  return (((parts[0] << 24) >>> 0) + (parts[1] << 16) + (parts[2] << 8) + parts[3]) >>> 0;
+};
+export const isTrustedProxyIp = (ip: string): boolean => {
+  const norm = ip.trim().toLowerCase().replace(/^::ffff:/, '');
+  if (!norm) return false;
+  const extra = String(process.env.TRUSTED_PROXY_IPS || '')
+    .split(',')
+    .map((x) => x.trim().toLowerCase())
+    .filter(Boolean);
+  const entries = [...DEFAULT_TRUSTED_PROXY_IPS, ...extra];
+  const ipNum = ipv4NaarInt(norm);
+  for (const entry of entries) {
+    const cleanEntry = entry.replace(/^::ffff:/, '');
+    if (cleanEntry === norm) return true;
+    if (cleanEntry.includes('/') && ipNum !== null) {
+      const parts = cleanEntry.split('/');
+      // Сувора перевірка CIDR: рівно 2 частини, префікс 1–2 цифри, діапазон /1../32 (заборонено /0 і порожній префікс).
+      if (parts.length === 2 && /^\d{1,2}$/.test(parts[1])) {
+        const bits = Number(parts[1]);
+        const baseNum = ipv4NaarInt(parts[0]);
+        if (baseNum !== null && bits >= 1 && bits <= 32) {
+          const mask = (0xffffffff << (32 - bits)) >>> 0;
+          if ((ipNum & mask) === (baseNum & mask)) return true;
+        }
+      }
+    }
+  }
+  return false;
+};
+const headerLower = (rc: RouterContext, name: string): string => {
+  const h = ((rc.event as unknown as { headers?: Record<string, unknown> }).headers || {});
+  for (const [k, v] of Object.entries(h)) {
+    if (k.toLowerCase() === name) return String(v ?? '').trim();
+  }
+  return '';
+};
+export const ipVan = (rc: RouterContext): string => {
+  const sourceIp = String(
+    (rc.event as unknown as { requestContext?: { http?: { sourceIp?: string } } }).requestContext?.http?.sourceIp || '',
+  ).trim().toLowerCase();
+  if (isTrustedProxyIp(sourceIp)) {
+    const cfIp = headerLower(rc, 'cf-connecting-ip');
+    if (cfIp) return limietSleutel(cfIp) || 'onbekend';
+    const xff = headerLower(rc, 'x-forwarded-for')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    // Останній (найправіший) IP, доданий довіреним проксі, а не перший клієнтський.
+    const rightMost = xff.length ? xff[xff.length - 1] : '';
+    if (rightMost) return limietSleutel(rightMost) || 'onbekend';
+  }
+  return limietSleutel(sourceIp) || 'onbekend';
 };
 const audit = (userId: string | null, action: string, result: string, details: Record<string, unknown> = {}) =>
   auditToevoegen({ ownerId: userId || 'anonymous', actorId: userId || 'anonymous', action, type: 'identity', result, details, service: 'identity' }).catch(() => undefined);
@@ -150,11 +206,14 @@ async function uitdagingBestaat(soort: string, sleutel: string, aanbieder: strin
   return (r.rowCount || 0) > 0;
 }
 
-function externKeuzeSleutel(): Buffer {
-  const bron = String(process.env.SESSION_SECRET || process.env.OWNER_VAULT_ENCRYPTION_KEY_V1 || '').trim();
+const devEphemeralKey = randomBytes(32); // випадковий ключ на процес, ніколи не захардкоджений
+export function externKeuzeSleutel(): Buffer {
+  const bron = String(process.env.SESSION_SECRET || '').trim();
   if (!bron) {
-    if (process.env.NODE_ENV === 'production') throw new Error('EXTERN_KEUZE_SLEUTEL_ONTBREEKT');
-    return createHash('sha256').update('extern-keuze:mijn-ruimte-dev-keuze').digest();
+    if (process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'staging') {
+      throw new Error('EXTERN_KEUZE_SLEUTEL_ONTBREEKT');
+    }
+    return devEphemeralKey;
   }
   return createHash('sha256').update(`extern-keuze:${bron}`).digest();
 }
@@ -341,10 +400,12 @@ export function aanmeldMethodenRoutes(deps: AanmeldWegDeps): Record<string, Rout
       const veld = (v: unknown, max: number) => { const t = str(v, max + 1); return t && t.length <= max && B64U.test(t) ? t : ''; };
       const assertie = { credentialId: veld(a.credentialId, 1400), clientDataJSON: veld(a.clientDataJSON, 8192), authenticatorData: veld(a.authenticatorData, 8192), signature: veld(a.signature, 2048) };
       if (!uitdagingId || Object.values(assertie).some((x) => !x)) return fout('PASSKEY_ANTWOORD_ONGELDIG', 400);
+      // Спершу перевіряємо прив'язку браузера без списання виклику, щоб сторонній клієнт не міг зірвати вхід.
+      const preview = await uitdagingInzien('passkey', uitdagingId);
+      if (!preview) return fout('UITDAGING_ONGELDIG', 403);
+      if (!(await deps.bindingKlopt(rc, preview.transactie_id, 'passkey'))) { await audit(null, 'aanmelden.passkey', 'denied', { reden: 'LOGIN_BINDING_MISMATCH' }); return fout('LOGIN_BINDING_MISMATCH', 403); }
       const rij = await uitdagingInnemen('passkey', uitdagingId);
       if (!rij) return fout('UITDAGING_ONGELDIG', 403);
-      // Бінд-кукі транзакції ДО будь-якої перевірки ключа: чужий браузер із підглянутим uitdagingId нічого не отримає.
-      if (!(await deps.bindingKlopt(rc, rij.transactie_id, 'passkey'))) { await audit(null, 'aanmelden.passkey', 'denied', { reden: 'LOGIN_BINDING_MISMATCH' }); return fout('LOGIN_BINDING_MISMATCH', 403); }
       const k = (await sys().query('SELECT id, user_id, credential_id, alg, jwk, vingerafdruk, naam, sign_count FROM app.passkeys WHERE credential_id = $1 AND rp_id = \'tarasevych.com\' LIMIT 2', [assertie.credentialId])).rows as Array<{ id: string; user_id: string; credential_id: string; alg: number; jwk: kern.Jwk; vingerafdruk: string; naam: string; sign_count: string | number }>;
       if (k.length !== 1) { await audit(null, 'aanmelden.passkey', 'denied', { reden: 'SLEUTEL_ONBEKEND' }); return fout('PASSKEY_ONBEKEND', 403); }
       const sleutel = k[0];
@@ -385,9 +446,12 @@ export function aanmeldMethodenRoutes(deps: AanmeldWegDeps): Record<string, Rout
     'POST /api/aanmelden/wachtwoord/voltooien': r(async (rc) => {
       { const l = await ipLimiet(rc, 'wachtwoord', 20); if (l) return l; }
       const d = lichaam(rc);
-      const rij = await uitdagingInnemen('wachtwoord', str(d.pogingId, 64));
+      const pogingId = str(d.pogingId, 64);
+      const preview = await uitdagingInzien('wachtwoord', pogingId);
+      if (!preview) return fout('UITDAGING_ONGELDIG', 403);
+      if (!(await deps.bindingKlopt(rc, preview.transactie_id, 'password'))) { await audit(null, 'aanmelden.password', 'denied', { reden: 'LOGIN_BINDING_MISMATCH' }); return fout('LOGIN_BINDING_MISMATCH', 403); }
+      const rij = await uitdagingInnemen('wachtwoord', pogingId);
       if (!rij) return fout('UITDAGING_ONGELDIG', 403);
-      if (!(await deps.bindingKlopt(rc, rij.transactie_id, 'password'))) { await audit(null, 'aanmelden.password', 'denied', { reden: 'LOGIN_BINDING_MISMATCH' }); return fout('LOGIN_BINDING_MISMATCH', 403); }
       const code = str(d.code || d.totp, 40).replace(/\s+/g, '');
       // IDENTITEIT-015 (herstel): межа на АДРЕСУ, а не лише на IP — цей шлях видає повний сеанс. Рахуються всі спроби з усіх адрес
       // (і для неіснуючих адрес — відповідь нічого не розкриває). Наслідок для власника: при атаці вхід паролем на годину зачиняється,
@@ -504,10 +568,17 @@ export function aanmeldMethodenRoutes(deps: AanmeldWegDeps): Record<string, Rout
       const b = lichaam(rc);
       const keuzeId = str(b.id, 200);
       const actie = b.actie === 'nieuw' ? 'nieuw' : 'bestaand';
-      const rij = keuzeId ? await externKeuzeInnemen(keuzeId) : null;
+      const preview = keuzeId ? await externKeuzeInzien(keuzeId) : null;
+      if (!preview) return fout('UITDAGING_ONGELDIG', 404);
+      const aanbieder = preview.aanbieder as Extern;
+      if (!(await deps.bindingKlopt(rc, preview.transactie_id, aanbieder))) return fout('ANDERE_BROWSER', 403);
+      if (!(await isAanbiederVoorGebruikers(aanbieder))) return fout('AANBIEDER_UITGESCHAKELD', 403);
+      if (actie === 'nieuw') {
+        const slimActief = await deps.vlagPubliek(WEG_VLAG.github).catch(() => false);
+        if (!slimActief || !deps.nieuwExternProfiel) return fout('REGISTRATIE_UITGESCHAKELD', 403);
+      }
+      const rij = await externKeuzeInnemen(keuzeId);
       if (!rij) return fout('UITDAGING_ONGELDIG', 404);
-      const aanbieder = rij.aanbieder as Extern;
-      if (!(await deps.bindingKlopt(rc, rij.transactie_id, aanbieder))) return fout('ANDERE_BROWSER', 403);
       const pakket = rij.pakket;
 
       let userId = '';
@@ -517,8 +588,7 @@ export function aanmeldMethodenRoutes(deps: AanmeldWegDeps): Record<string, Rout
         if (!match) return fout('NIET_GEKOPPELD', 403);
         userId = match.ownerUserId;
       } else {
-        if (!deps.nieuwExternProfiel) return fout('REGISTRATIE_UITGESCHAKELD', 403);
-        const aangemaakt = await deps.nieuwExternProfiel(rc, {
+        const aangemaakt = await deps.nieuwExternProfiel!(rc, {
           aanbieder,
           subject: pakket.uit.subject,
           email: pakket.uit.email,
@@ -541,24 +611,29 @@ export function aanmeldMethodenRoutes(deps: AanmeldWegDeps): Record<string, Rout
         }
       }
 
-      if (aanbieder === 'github' && pakket.bereik === 'aanmelden-en-code' && pakket.uit.accessToken) {
-        await koppelingVoorProfielBewaren({
-          ownerUserId: userId,
-          aanbieder,
-          uit: pakket.uit,
-          bereik: pakket.bereik,
-          meervoudig: true,
-          ip: ipVan(rc),
-        }).catch(() => undefined);
-      }
-      await raaktProfielActief(userId).catch(() => undefined);
-      return afronden(deps, rc, {
+      // Спершу afronden() (перевірка прапорців і статусу акаунта), і лише після успіху — побічні записи.
+      const antwoord = await afronden(deps, rc, {
         transactieId: rij.transactie_id,
         userId,
         methode: aanbieder,
         tweedeFactor: false,
         details: { label: pakket.uit.label, actie },
       });
+      if (antwoord.statusCode < 300) {
+        // Для actie === 'nieuw' прив'язку вже збережено вище; повторний виклик потрібен лише для actie === 'bestaand'.
+        if (actie !== 'nieuw' && aanbieder === 'github' && pakket.bereik === 'aanmelden-en-code' && pakket.uit.accessToken) {
+          await koppelingVoorProfielBewaren({
+            ownerUserId: userId,
+            aanbieder,
+            uit: pakket.uit,
+            bereik: pakket.bereik,
+            meervoudig: true,
+            ip: ipVan(rc),
+          }).catch(() => undefined);
+        }
+        await raaktProfielActief(userId).catch(() => undefined);
+      }
+      return antwoord;
     }),
   };
 }
@@ -584,10 +659,18 @@ export function externTerugVoor(deps: AanmeldWegDeps) {
     if (!state || !(await uitdagingBestaat('extern', state, aanbieder))) return null;
     const naar = (pad: string, code: string) => ({ statusCode: 302, headers: { Location: `${pad}${pad.includes('?') ? '&' : '?'}aanmeld_fout=${encodeURIComponent(code)}`, 'Cache-Control': 'no-store' }, body: '' } as RouterResponse);
     const basis = `${aanmeldTerugBasis()}/`;
+    const preview = await uitdagingInzien('extern', state);
+    if (!preview || preview.aanbieder !== aanbieder) return naar(basis, 'UITDAGING_ONGELDIG');
+    const terug = (await deps.terugAdres?.(preview.transactie_id).catch(() => '')) || basis;
+    if (!(await deps.bindingKlopt(rc, preview.transactie_id, aanbieder as Weg))) { await audit(null, `aanmelden.${aanbieder}`, 'denied', { reden: 'LOGIN_BINDING_MISMATCH' }); return naar(terug, 'ANDERE_BROWSER'); }
+    // Атомарне списання лише після підтвердження прив'язки браузера.
     const rij = await uitdagingInnemen('extern', state, aanbieder);
-    if (!rij) return naar(basis, 'UITDAGING_ONGELDIG');
-    const terug = (await deps.terugAdres?.(rij.transactie_id).catch(() => '')) || basis;
-    if (!(await deps.bindingKlopt(rc, rij.transactie_id, aanbieder as Weg))) { await audit(null, `aanmelden.${aanbieder}`, 'denied', { reden: 'LOGIN_BINDING_MISMATCH' }); return naar(terug, 'ANDERE_BROWSER'); }
+    if (!rij) return naar(terug, 'UITDAGING_ONGELDIG');
+    if (!(await isAanbiederVoorGebruikers(aanbieder))) {
+      await audit(null, `aanmelden.${aanbieder}`, 'denied', { reden: 'AANBIEDER_UITGESCHAKELD' });
+      await deps.afbreken?.(rij.transactie_id).catch(() => undefined);
+      return naar(terug, 'AANBIEDER_UITGESCHAKELD');
+    }
     let bereik: GithubAanmeldBereik | undefined;
     if (rij.uitdaging) {
       try {
@@ -602,6 +685,12 @@ export function externTerugVoor(deps: AanmeldWegDeps) {
     const gebonden = await koppelingEigenaren(aanbieder, wie.subject);
     if (gebonden.length === 1) {
       const userId = gebonden[0].ownerUserId;
+      // Спершу afronden() перевіряє права та статус, і лише при успіху виконуємо побічні записи.
+      const antwoord = await afronden(deps, rc, { transactieId: rij.transactie_id, userId, methode: aanbieder as Weg, tweedeFactor: false, details: { label: wie.label } });
+      if (antwoord.statusCode >= 300) {
+        let code = 'AANMELDEN_MISLUKT'; try { code = String(JSON.parse(String(antwoord.body || '{}')).reasonCode || code); } catch { /* standaard */ }
+        return naar(terug, code.replace(/[^A-Z_]/g, '').slice(0, 40) || 'AANMELDEN_MISLUKT');
+      }
       if (aanbieder === 'github' && bereik === 'aanmelden-en-code' && wie.accessToken) {
         await koppelingVoorProfielBewaren({ ownerUserId: userId, aanbieder, uit: wie, bereik, meervoudig: true, ip: ipVan(rc) }).catch(() => undefined);
       } else {
@@ -612,11 +701,6 @@ export function externTerugVoor(deps: AanmeldWegDeps) {
         ]).catch(() => undefined);
       }
       await raaktProfielActief(userId).catch(() => undefined);
-      const antwoord = await afronden(deps, rc, { transactieId: rij.transactie_id, userId, methode: aanbieder as Weg, tweedeFactor: false, details: { label: wie.label } });
-      if (antwoord.statusCode >= 300) {
-        let code = 'AANMELDEN_MISLUKT'; try { code = String(JSON.parse(String(antwoord.body || '{}')).reasonCode || code); } catch { /* standaard */ }
-        return naar(terug, code.replace(/[^A-Z_]/g, '').slice(0, 40) || 'AANMELDEN_MISLUKT');
-      }
       let doel = terug; try { const b = JSON.parse(String(antwoord.body || '{}')) as { returnTo?: string }; if (b.returnTo) doel = b.returnTo; } catch { /* terug */ }
       const cookie = Object.entries(antwoord.headers || {}).find(([k]) => k.toLowerCase() === 'set-cookie')?.[1] || '';
       return { statusCode: 302, headers: { Location: doel, 'Cache-Control': 'no-store', ...(cookie ? { 'Set-Cookie': cookie } : {}) }, body: '' };

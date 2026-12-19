@@ -83,16 +83,31 @@ export async function alsGebruiker<T>(userId: string, fn: (q: Q) => Promise<T>, 
   if (!userId) throw new Error('GEEN_GEBRUIKER');
   // systeem: alleen voor beheerstappen die ook systeemtabellen raken (blokkeren trekt ook MCP-OAuth-tokens in).
   const client = await getPool(appRolActief() && !opts.systeem ? 'app' : 'systeem').connect();
+  let keten: Promise<unknown> = Promise.resolve();
+  let gesloten = false;
+  // P3-12 (QA-004): serialiseer gelijktijdige q()-aanroepen (zoals Promise.all) op deze ene transactieclient zodat pg nooit overlappende queries ziet.
+  const q: Q = (sql, params = []) => {
+    const volgende = keten.then(async () => {
+      if (gesloten) throw new Error('TRANSACTIE_GESLOTEN');
+      return client.query(sql, params) as Promise<{ rows: any[]; rowCount: number | null }>;
+    });
+    keten = volgende.then(() => undefined, () => undefined);
+    return volgende;
+  };
   try {
     await client.query('BEGIN');
     const ctx = huidigeContext();
     if (ctx?.alleenLezen && !opts.systeem) await client.query('SET LOCAL transaction_read_only = on');
     await client.query("SELECT set_config('app.user_id', $1, true), set_config('app.service', 'ai-grants', true)", [userId]);
     if (ctx?.ruimte && !opts.systeem) await client.query("SELECT set_config('app.ruimte', $1, true)", [ctx.ruimte]);
-    const out = await fn((sql, params = []) => client.query(sql, params) as Promise<{ rows: any[]; rowCount: number | null }>);
+    const out = await fn(q);
+    gesloten = true;
+    await keten;
     await client.query('COMMIT');
     return out;
   } catch (err) {
+    gesloten = true;
+    await keten;
     await client.query('ROLLBACK').catch(() => undefined);
     if ((err as { code?: string })?.code === '25006') { const imp = huidigeContext()?.impersonatie; if (imp) imp.geblokkeerd = true; throw new Error('IMPERSONATIE_ALLEEN_LEZEN'); }
     throw err;

@@ -115,11 +115,11 @@ const dienstNaam = (dienst: string): { uk: string; nl: string } => {
   const m = UI_DIENSTEN.find((x) => x.id === dienst);
   return m ? { uk: m.uk, nl: m.nl } : { uk: dienst, nl: dienst };
 };
-const tabNaam = (tab: string): { uk: string; nl: string } => ({ uk: serviceTabLabel(tab, 'uk'), nl: serviceTabLabel(tab, 'nl') });
+const tabNaam = (tab: string, dienst?: string): { uk: string; nl: string } => ({ uk: serviceTabLabel(tab, 'uk', dienst), nl: serviceTabLabel(tab, 'nl', dienst) });
 const route = (host: string, pad: string, extra: { hash?: string; focus?: string } = {}): ZoekRoute =>
   ({ host: host as ZoekRoute['host'], pad, ...(extra.hash ? { hash: `#${extra.hash}` } : {}), ...(extra.focus ? { params: { focus: extra.focus } } : {}) });
 const padVan = (dienst: string, tab: string, sectie?: { uk: string; nl: string } | null) => {
-  const d = dienstNaam(dienst), t = tabNaam(tab);
+  const d = dienstNaam(dienst), t = tabNaam(tab, dienst);
   return { uk: [d.uk, t.uk, sectie?.uk].filter(Boolean).join(' › '), nl: [d.nl, t.nl, sectie?.nl].filter(Boolean).join(' › ') };
 };
 /** Trefwoorden uit een sleutel als 'toegang.beleid.max-dagen' of een id als 'pg:mail/accounts'. */
@@ -141,7 +141,7 @@ function bouw(): UiObject[] {
   }
   for (const dienst of DIENST_IDS) {
     for (const tab of MENU_PAGINAS[dienst] || []) {
-      const t = tabNaam(tab), d = dienstNaam(dienst);
+      const t = tabNaam(tab, dienst), d = dienstNaam(dienst);
       voeg({
         id: `pagina:${dienst}/${tab}`, bron: 'pagina', soort: 'pagina', toegang: dienstToegang(dienst, tab),
         titels: t, omschrijving: { uk: `Сторінка «${t.uk}» у розділі «${d.uk}»`, nl: `Pagina «${t.nl}» in «${d.nl}»` },
@@ -163,7 +163,7 @@ function bouw(): UiObject[] {
       titels: { uk: e.uk, nl: e.nl },
       omschrijving: { uk: `${wat.uk} «${e.uk}» — ${p.uk}`, nl: `${wat.nl} «${e.nl}» — ${p.nl}` },
       pad: p, route: route(e.dienst, e.tab, { hash: e.hash, focus: e.hulp }),
-      trefwoorden: [e.soort, e.dienst, e.tab, ...(e.hash ? [e.hash] : []), tabNaam(e.tab).uk, tabNaam(e.tab).nl, ...(e.soort === 'sectie' || e.soort === 'tab' || e.soort === 'dialoog' ? intenties(e.dienst, e.tab, e.id) : INTENTIES[e.id] || [])],
+      trefwoorden: [e.soort, e.dienst, e.tab, ...(e.hash ? [e.hash] : []), tabNaam(e.tab, e.dienst).uk, tabNaam(e.tab, e.dienst).nl, ...(e.soort === 'sectie' || e.soort === 'tab' || e.soort === 'dialoog' ? intenties(e.dienst, e.tab, e.id) : INTENTIES[e.id] || [])],
       extra: { element: e.soort, bestand: e.bestand, ...(e.hash ? { hash: e.hash } : {}) },
     });
   }

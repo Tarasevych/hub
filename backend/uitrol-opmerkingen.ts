@@ -9,7 +9,8 @@
 
 import { createHash, randomUUID } from 'node:crypto';
 import { auditToevoegen } from '../server/platform/audit';
-import { getPool } from '../server/platform/pg';
+import { getPool, poolUrl } from '../server/platform/pg';
+import { slaGebeurtenisOp } from './meldingen-ecosysteem';
 import {
   berekenSlaEnEscalatie,
   bouwCanoniekeLeesbewijsString,
@@ -80,6 +81,77 @@ const geheugenVersies = new Map<string, UitrolOpmerkingVersie[]>();
 const geheugenGeheimWaarden = new Map<string, string>();
 const geheugenDiscussies = new Map<string, UitrolDiscussieInstellingen & { concepten: Record<string, string> }>();
 const geheugenVerkennen = new Map<string, UitrolVerkennenArtefact>();
+let geheugenVerkennenGeinitialiseerd = false;
+
+async function markeerVerkennenSeedVoltooid(): Promise<void> {
+  if (!poolUrl('systeem')) {
+    geheugenVerkennenGeinitialiseerd = true;
+    return;
+  }
+  await sys()
+    .query(
+      `INSERT INTO app.records (tbl, id, data)
+       VALUES ('uitrol_verkennen_beheer_v1', 'seed-status', $1::jsonb)
+       ON CONFLICT (tbl, id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
+      [JSON.stringify({ seedVoltooid: true, bijgewerktOp: new Date().toISOString() })],
+    )
+    .catch(() => undefined);
+}
+
+async function isVerkennenSeedVoltooid(): Promise<boolean> {
+  if (!poolUrl('systeem')) return geheugenVerkennenGeinitialiseerd;
+  try {
+    const { rows } = await sys().query(
+      `SELECT data FROM app.records WHERE tbl = 'uitrol_verkennen_beheer_v1' AND id = 'seed-status' LIMIT 1`,
+    );
+    return Boolean(rows[0]?.data?.seedVoltooid);
+  } catch {
+    return false;
+  }
+}
+
+async function opmerkingBelMelden(invoer: {
+  userId: string;
+  externeSleutel: string;
+  bron: string;
+  soort: 'uitrol.opmerking' | 'uitrol.opmerking.vermelding' | 'uitrol.opmerking.escalatie';
+  ernst: 'info' | 'hoog' | 'warning' | 'kritiek';
+  titel: string;
+  bericht: string;
+  uitrolSleutel: string;
+  opmerkingId: string;
+  versie?: string;
+  meta?: Record<string, unknown>;
+}): Promise<void> {
+  if (!poolUrl('systeem') && !poolUrl('app')) return;
+  if (!invoer.userId) return;
+  try {
+    const link = `https://admin.tarasevych.com/updates?uitrol=${encodeURIComponent(invoer.uitrolSleutel)}&opmerking=${encodeURIComponent(invoer.opmerkingId)}`;
+    await slaGebeurtenisOp(
+      { userId: invoer.userId, ruimte: 'technisch' },
+      {
+        externeSleutel: invoer.externeSleutel,
+        kanaal: 'systeem',
+        subdomein: 'admin',
+        bron: invoer.bron,
+        soort: invoer.soort,
+        ernst: invoer.ernst,
+        titel: invoer.titel,
+        bericht: invoer.bericht,
+        contextLabel: `Оновлення · ${invoer.versie || invoer.uitrolSleutel}`,
+        link,
+        meta: {
+          uitrolSleutel: invoer.uitrolSleutel,
+          versie: invoer.versie || '',
+          opmerkingId: invoer.opmerkingId,
+          ...(invoer.meta || {}),
+        },
+      },
+    );
+  } catch (err) {
+    console.warn('[uitrol-opmerkingen] slaGebeurtenisOp waarschuwing:', (err as Error).message);
+  }
+}
 
 function normaliseerRijkeStaat(raw: unknown): Record<string, unknown> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
@@ -93,7 +165,7 @@ function normaliseerRijkeStaat(raw: unknown): Record<string, unknown> {
 }
 
 async function heeftRijkeStaatKolom(): Promise<boolean> {
-  if (!process.env.DATABASE_URL) return false;
+  if (!poolUrl('systeem')) return false;
   try {
     const { rows } = await sys().query(
       `SELECT 1 FROM information_schema.columns WHERE table_schema = 'app' AND table_name = 'uitrol_opmerkingen' AND column_name = 'rijke_staat'`,
@@ -105,7 +177,7 @@ async function heeftRijkeStaatKolom(): Promise<boolean> {
 }
 
 async function heeftVerkennenTabel(): Promise<boolean> {
-  if (!process.env.DATABASE_URL) return false;
+  if (!poolUrl('systeem')) return false;
   try {
     const { rows } = await sys().query(`SELECT to_regclass('app.uitrol_verkennen_artefacten') AS tbl`);
     return Boolean(rows[0]?.tbl);
@@ -115,7 +187,7 @@ async function heeftVerkennenTabel(): Promise<boolean> {
 }
 
 async function heeftPgTabel(): Promise<boolean> {
-  if (!process.env.DATABASE_URL) return false;
+  if (!poolUrl('systeem')) return false;
   try {
     const { rows } = await sys().query(`SELECT to_regclass('app.uitrol_opmerkingen') AS tbl`);
     return Boolean(rows[0]?.tbl);
@@ -587,27 +659,47 @@ export async function opmerkingPlaatsen(acteur: OpmerkingActeur, invoer: Record<
     gepland: Boolean(geplandVoor),
   });
 
-  // R12: Запис у загальносайтовий центр сповіщень при новій згадці або критичному коментарі.
+  // R12: Запис у загальносайтовий центр сповіщень (legacy site_notifications + єдиний дзвіночок slaGebeurtenisOp).
   if (!geplandVoor) {
     const vermeldingen = vindVermeldingenInTekst(uiteindelijkeTekst);
     const labelVersie = versie || uitrolSleutel;
+    const opmerkingDeepLink = `https://admin.tarasevych.com/updates?uitrol=${encodeURIComponent(uitrolSleutel)}&opmerking=${encodeURIComponent(id)}`;
+    const heeftVermelding = vermeldingen.heeftGroep || vermeldingen.termen.length > 0;
     if (toon === 'danger') {
       await meld(
         acteur.id,
         'uitrol.mislukt',
         `Критичний коментар до випуску ${labelVersie} / Kritieke opmerking bij uitgave ${labelVersie}`,
         `${auteurNaam}: ${uiteindelijkeTekst.slice(0, 140)}`,
-        '/updates?tab=historie',
+        opmerkingDeepLink,
       ).catch(() => undefined);
-    } else if (vermeldingen.heeftGroep || vermeldingen.termen.length > 0) {
+    } else if (heeftVermelding) {
       await meld(
         acteur.id,
         'uitrol',
         `Нова згадка в обговоренні випуску ${labelVersie} / Nieuwe vermelding in uitgave ${labelVersie}`,
         `${auteurNaam}: ${uiteindelijkeTekst.slice(0, 140)}`,
-        '/updates?tab=historie',
+        opmerkingDeepLink,
       ).catch(() => undefined);
     }
+    await opmerkingBelMelden({
+      userId: acteur.id,
+      externeSleutel: `uitrol:opmerking:${id}`,
+      bron: toon === 'danger' ? 'uitrol.opmerking.kritiek' : heeftVermelding ? 'uitrol.opmerking.vermelding' : 'uitrol.opmerking',
+      soort: heeftVermelding ? 'uitrol.opmerking.vermelding' : 'uitrol.opmerking',
+      ernst: toon === 'danger' ? 'kritiek' : heeftVermelding ? 'hoog' : 'info',
+      titel:
+        toon === 'danger'
+          ? `Критичний коментар до випуску ${labelVersie} / Kritieke opmerking bij uitgave ${labelVersie}`
+          : heeftVermelding
+            ? `Згадка @ в обговоренні випуску ${labelVersie} / Vermelding in uitgave ${labelVersie}`
+            : `Новий коментар до випуску ${labelVersie} / Nieuwe opmerking bij uitgave ${labelVersie}`,
+      bericht: `${auteurNaam}: ${uiteindelijkeTekst.slice(0, 180)}`,
+      uitrolSleutel,
+      opmerkingId: id,
+      versie,
+      meta: { toon, heeftVermelding, vermeldingen: vermeldingen.termen },
+    });
   }
 
   const lijst = await laadOpmerkingenUitOpslag(uitrolSleutel);
@@ -1050,13 +1142,27 @@ export async function opmerkingenEscalatieControle(
         }
       }
       geescaleerd.push({ opmerkingId: c.id, uitrolSleutel: c.uitrolSleutel, doelRol: sla.doelRol });
+      const escLink = `https://admin.tarasevych.com/updates?uitrol=${encodeURIComponent(c.uitrolSleutel)}&opmerking=${encodeURIComponent(c.id)}`;
       await meld(
         acteur.id,
         'uitrol.mislukt',
         `Ескалація коментаря випуску (${sla.doelRol}) / Escalatie uitrolopmerking (${sla.doelRol})`,
         `${c.auteurNaam} (${c.versie || c.uitrolSleutel}): ${c.tekst.slice(0, 130)}`,
-        '/updates?tab=historie',
+        escLink,
       ).catch(() => undefined);
+      await opmerkingBelMelden({
+        userId: acteur.id,
+        externeSleutel: `uitrol:opmerking:${c.id}:escalatie:${sla.doelRol}`,
+        bron: 'uitrol.opmerking.escalatie',
+        soort: 'uitrol.opmerking.escalatie',
+        ernst: 'kritiek',
+        titel: `Ескалація коментаря випуску (${sla.doelRol}) / Escalatie uitrolopmerking (${sla.doelRol})`,
+        bericht: `${c.auteurNaam} (${c.versie || c.uitrolSleutel}): ${c.tekst.slice(0, 160)}`,
+        uitrolSleutel: c.uitrolSleutel,
+        opmerkingId: c.id,
+        versie: c.versie,
+        meta: { doelRol: sla.doelRol },
+      });
     }
   }
 
@@ -1190,7 +1296,7 @@ export async function verkennenArtefactenLijst(): Promise<{ artefacten: UitrolVe
   const nuIso = new Date().toISOString();
   if (await heeftVerkennenTabel()) {
     const { rows: cntRows } = await sys().query(`SELECT count(*)::int AS cnt FROM app.uitrol_verkennen_artefacten`);
-    if (Number(cntRows[0]?.cnt || 0) === 0) {
+    if (Number(cntRows[0]?.cnt || 0) === 0 && !(await isVerkennenSeedVoltooid())) {
       for (const st of STANDAARD_VERKENNEN_ARTEFACTEN) {
         await sys().query(
           `INSERT INTO app.uitrol_verkennen_artefacten
@@ -1212,6 +1318,7 @@ export async function verkennenArtefactenLijst(): Promise<{ artefacten: UitrolVe
           ],
         );
       }
+      await markeerVerkennenSeedVoltooid();
     }
     const { rows } = await sys().query(
       `SELECT * FROM app.uitrol_verkennen_artefacten ORDER BY aanpassingen_teller DESC, aangemaakt_op ASC`,
@@ -1240,7 +1347,7 @@ export async function verkennenArtefactenLijst(): Promise<{ artefacten: UitrolVe
       })),
     };
   }
-  if (geheugenVerkennen.size === 0) {
+  if (geheugenVerkennen.size === 0 && !geheugenVerkennenGeinitialiseerd) {
     for (const st of STANDAARD_VERKENNEN_ARTEFACTEN) {
       geheugenVerkennen.set(st.sleutel, {
         ...st,
@@ -1248,6 +1355,7 @@ export async function verkennenArtefactenLijst(): Promise<{ artefacten: UitrolVe
         bijgewerktOp: nuIso,
       });
     }
+    geheugenVerkennenGeinitialiseerd = true;
   }
   return { artefacten: [...geheugenVerkennen.values()] };
 }
@@ -1363,6 +1471,105 @@ export async function verkennenArtefactOpslaan(
   };
 }
 
+/** UITROL-009: Видалення напрацювання команди з БД: POST /api/owner/uitrol/opmerkingen/verkennen-verwijderen */
+export async function verkennenArtefactVerwijderen(
+  acteur: OpmerkingActeur,
+  invoer: Record<string, unknown>,
+): Promise<{
+  ok: true;
+  id: string;
+  sleutel: string;
+  verwijderdOp: string;
+  bericht: { uk: string; nl: string };
+}> {
+  const idRuw = schoon(invoer.id, 64);
+  const sleutelRuw = schoon(invoer.sleutel ?? invoer.key, 120);
+  if (idRuw && !UUID_RE.test(idRuw) && !sleutelRuw) fout('ONGELDIGE_INVOER', 400);
+  if (!idRuw && !sleutelRuw) fout('ONGELDIGE_INVOER', 400);
+  const nuIso = new Date().toISOString();
+
+  let verwijderdId = '';
+  let verwijderdSleutel = '';
+  let verwijderdSoort = '';
+  let titelUk = '';
+  let titelNl = '';
+  let auteurId = '';
+
+  if (await heeftVerkennenTabel()) {
+    const { rows } = UUID_RE.test(idRuw)
+      ? await sys().query(
+          `SELECT id, sleutel, soort, titel_uk, titel_nl, auteur_id FROM app.uitrol_verkennen_artefacten WHERE id = $1 LIMIT 1`,
+          [idRuw],
+        )
+      : await sys().query(
+          `SELECT id, sleutel, soort, titel_uk, titel_nl, auteur_id FROM app.uitrol_verkennen_artefacten WHERE sleutel = $1 LIMIT 1`,
+          [sleutelRuw],
+        );
+    const cur = rows[0];
+    if (!cur) fout('NIET_GEVONDEN', 404);
+    const magVerwijderen =
+      acteur.rol === 'owner' ||
+      String(cur.auteur_id || '') === acteur.id;
+    if (!magVerwijderen) fout('GEEN_TOEGANG', 403);
+
+    verwijderdId = String(cur.id);
+    verwijderdSleutel = String(cur.sleutel);
+    verwijderdSoort = String(cur.soort || '');
+    titelUk = String(cur.titel_uk || '');
+    titelNl = String(cur.titel_nl || '');
+    auteurId = String(cur.auteur_id || '');
+
+    await markeerVerkennenSeedVoltooid();
+    await sys().query(`DELETE FROM app.uitrol_verkennen_artefacten WHERE id = $1`, [verwijderdId]);
+  } else {
+    let targetKey = sleutelRuw;
+    let found = targetKey ? geheugenVerkennen.get(targetKey) : undefined;
+    if (!found && idRuw) {
+      for (const [k, v] of geheugenVerkennen.entries()) {
+        if (v.id === idRuw) {
+          targetKey = k;
+          found = v;
+          break;
+        }
+      }
+    }
+    if (!found) fout('NIET_GEVONDEN', 404);
+    const magVerwijderen =
+      acteur.rol === 'owner' ||
+      found.auteurId === acteur.id;
+    if (!magVerwijderen) fout('GEEN_TOEGANG', 403);
+
+    verwijderdId = found.id;
+    verwijderdSleutel = found.sleutel;
+    verwijderdSoort = found.soort;
+    titelUk = found.titelUk;
+    titelNl = found.titelNl;
+    auteurId = found.auteurId;
+    geheugenVerkennenGeinitialiseerd = true;
+    geheugenVerkennen.delete(targetKey || found.sleutel);
+  }
+
+  await auditeer(acteur.id, 'owner.uitrol.verkennen.verwijderen', {
+    id: verwijderdId,
+    sleutel: verwijderdSleutel,
+    soort: verwijderdSoort,
+    titelUk,
+    titelNl,
+    auteurId,
+  });
+
+  return {
+    ok: true,
+    id: verwijderdId,
+    sleutel: verwijderdSleutel,
+    verwijderdOp: nuIso,
+    bericht: {
+      uk: `Напрацювання «${titelUk || verwijderdSleutel}» видалено.`,
+      nl: `Teamartefact «${titelNl || verwijderdSleutel}» verwijderd.`,
+    },
+  };
+}
+
 /** Допоміжне очищення пам’яті для модульних випробувань. */
 export function resetUitrolOpmerkingenGeheugenVoorTests(): void {
   aanwezigheidGeheugen.clear();
@@ -1374,4 +1581,5 @@ export function resetUitrolOpmerkingenGeheugenVoorTests(): void {
   geheugenGeheimWaarden.clear();
   geheugenDiscussies.clear();
   geheugenVerkennen.clear();
+  geheugenVerkennenGeinitialiseerd = false;
 }

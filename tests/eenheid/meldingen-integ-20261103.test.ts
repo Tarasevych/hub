@@ -133,7 +133,7 @@ export async function main(): Promise<number> {
 
   // A4. Servermelding in de gewone én de technische lijst.
   check('A4 uniekOpId: per id één keer (één pop-up, geen «+1» voor dezelfde melding)', uniekOpId([{ id: 'a' }, { id: 'b' }, { id: 'a' }]).map((x) => x.id).join() === 'a,b' && bel.includes('uniekOpId([...(p.serverItems || []), ...(p.techItems || [])])'));
-  check('A4 «Не турбувати»: ook geen pop-up meer (beveiliging wel), niet alleen geen geluid', /const dnd = \(meldingenV2Nu\(\) \|\| leesMeldingWeergaveKeuze\(\)\.stijl === 'v2'\) && nietStorenActief\(\) && !isKritiekType\(type\);/.test(bel) && bel.includes('opduiken: basis.opduiken && !dnd && !dubbel'));
+  check('A4 «Не турбувати»: ook geen pop-up meer (beveiliging wel), niet alleen geen geluid', /const dnd = ecosysteemActief && nietStorenActief\(\) && !isKritiekType\(type\);/.test(bel) && bel.includes('opduiken: basis.opduiken && !dnd && !dubbel'));
 
   // ------------------------------------------------------------------ B. pop-up: standaard 2000 ms (2 s), pauze met muis en aanraking, balk, niet vast
   const ms = (kind: 'success' | 'info' | 'warning' | 'error', tekst = 'kort', uitleg?: string) => popupLevensduurMs({ vast: false, seconden: 0 }, tekst, uitleg, kind)!;
@@ -238,8 +238,9 @@ export async function main(): Promise<number> {
     !/\.canonical-notification-panel\.is-v2\{inset:0 0 0 auto!important/.test(v2css) && !/is-v2-volledig\{inset:0!important/.test(v2css) && /\.is-v2-volledig\{width:min\(760px,calc\(100vw - 16px\)\)/.test(v2css));
   check('D3 CSS telefoon/liggend/dok: geen vaste top/bottom van rand tot rand meer (het venster hangt aan de bel)',
     !/canonical-notification-panel\{[^}]*top:calc\(var\(--ruimte-2\) \+ var\(--veilig-boven\)\)!important/.test(npcss) && !/canonical-notification-panel\{[^}]*bottom:calc/.test(vcss) && !/canonical-notification-panel\{left:auto!important/.test(npcss));
-  check('D4 bron: pijltje voor paneel én pop-up, gemeten na het plaatsen; de dokstrook gaat uit het kader',
-    belB.includes("className='cnc-pijl' data-kant={paneelPijl.kant}") && belB.includes("className='cnc-pijl is-toast'") && belB.includes('const viewport = () => zonderDok(zichtbaarKader(') && lees('scripts/plaatsing-vaste-elementen.json').includes('canoniek-meldingencentrum.css :: .cnc-pijl'));
+  const portaalB = code(lees('src/meldingen/ecosysteem/MeldingenPortaal.tsx'));
+  check('D4 bron: pijltje voor pop-up én anker-pijl voor het verenigde paneel, gemeten na het plaatsen; de dokstrook gaat uit het kader',
+    portaalB.includes('berekenPaneelPositieBijBel({') && portaalB.includes('data-anker-kant={ankerPos.ankerKant}') && belB.includes("className='cnc-pijl is-toast'") && belB.includes('const viewport = () => zonderDok(zichtbaarKader(') && lees('scripts/plaatsing-vaste-elementen.json').includes('canoniek-meldingencentrum.css :: .cnc-pijl'));
 
   // ------------------------------------------------------------------ E. «Нові» / «Прочитані» / «Архів»; gezien = gelezen
   const DAG = 86400_000;
@@ -305,7 +306,7 @@ export async function main(): Promise<number> {
   }
   const belE = code(lees('src/CanoniekMeldingencentrum.tsx'));
   check('E5 bron: de status (opgeruimd/opgelost) geldt nu altijd, ook zonder vlag v3; afgehandeld telt niet als ongelezen in de bel',
-    belE.includes("const v3Status = useStatusStand(!!p.scope && p.scope !== 'anon');") && belE.includes('(ms) => pasStatusToe(ms, v3Status))') && belE.includes("!afgehandeld(`s:${item.id}`)"));
+    belE.includes('const v3Status = useStatusStand(!isAnonMeldingScope(p.scope));') && belE.includes('afgehandeld(`s:${item.id}`)') && belE.includes('berekenBelTeller('));
 
   // ------------------------------------------------------------------ F. elke melding zegt wat, over wie/wat, en waar u het oplost
   const herstelF = nepBrowser();

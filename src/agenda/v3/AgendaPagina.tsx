@@ -102,7 +102,8 @@ export default function AgendaPagina({ lang, ownerUserId }: { lang: Lang; ownerU
   const kleur = (s: string) => kalenders.find((k) => k.sleutel === s)?.kleur || kleurVoor(s);
   const metPunt = (dag: string) => itemsOpDag(items, dag).length > 0;
 
-  const geenKoppeling = Boolean(data) && !t?.lezen && !data?.abonnementen.ics.length && !data?.abonnementen.caldav.length && !alle.length;
+  const googleNietGekoppeld = !t?.lezen || data?.agendasFout === 'GOOGLE_SUITE_GRANT_UNAVAILABLE' || data?.agendasFout === 'GOOGLE_SUITE_PRIMARY_PRINCIPAL_NOT_FOUND' || data?.agendasFout === 'AGENDA_LEESRECHT_ONTBREEKT';
+  const geenKoppeling = Boolean(data) && googleNietGekoppeld && !data?.abonnementen.ics.length && !data?.abonnementen.caldav.length && !alle.length;
 
   const bewerkbareAgendas = useMemo<client.AgendaKop[]>(() => {
     const googleAgendas = (data?.agendas || []).map((a) => ({ ...a, schrijfbaar: a.schrijfbaar && schrijfrecht }));

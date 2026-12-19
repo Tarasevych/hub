@@ -58,7 +58,7 @@
 .agv-midden { min-width: 0; display: grid; gap: 12px; }
 .agv-kop { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .agv-kop-titel { display: grid; gap: 0; min-width: 0; }
-.agv-kop-titel h1 { margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -.01em; line-height: 1.2; }
+.agv-kop-titel :is(h1, h2) { margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -.01em; line-height: 1.2; }
 .agv-kop-acties { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .agv-zoek { position: relative; display: flex; align-items: center; }
 .agv-zoek svg { position: absolute; left: 10px; width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
@@ -71,7 +71,7 @@
 .agv-segment { display: inline-flex; padding: 3px; gap: 2px; border-radius: 11px; background: var(--surface); border: 1px solid var(--line); }
 .agv-segment button { min-height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; color: var(--muted); font-weight: 500; }
 .agv-segment button[aria-pressed='true'], .agv-segment button[aria-current] { background: var(--panel); color: var(--text); box-shadow: var(--schaduw-1); }
-.is-smal .agv-kop-titel h1 { font-size: 20px; }
+.is-smal .agv-kop-titel :is(h1, h2) { font-size: 20px; }
 .is-smal .agv-zoek { flex: 1 1 100%; order: 3; }
 .is-smal .agv-zoek input { width: 100%; min-height: 44px; }
 .is-smal .agv-werkbalk-rechts { margin-left: 0; width: 100%; }

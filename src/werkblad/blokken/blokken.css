@@ -10,7 +10,7 @@
   font-family:inherit;cursor:pointer;transition:background .15s ease,box-shadow .15s ease}
 .blk-tegel:hover{background:var(--blk-achtergrond,var(--surface2))}
 .blk-tegel:focus-visible{outline:2px solid var(--focus,var(--accent));outline-offset:2px;z-index:2}
-.blk-krap{gap:4px;padding:4px 2px}
+.blk-krap{--blk-icoon-px:26px;--blk-tekening-px:16px;gap:3px;padding:3px 4px}
 .blk-krap .blk-naam{-webkit-line-clamp:1;white-space:nowrap}
 .blk-label-rechts{flex-direction:row;justify-content:flex-start;padding:4px 8px}
 .blk-label-links{flex-direction:row-reverse;justify-content:flex-end;padding:4px 8px}
@@ -19,7 +19,7 @@
 .blk-icoon-los .blk-icoon{background:transparent}
 .blk-icoon-rond .blk-icoon{border-radius:50%}
 .blk-icoon svg,.blk-icoon .menu-lucide-glyph{width:var(--blk-tekening-px,20px);height:var(--blk-tekening-px,20px)}
-.blk-naam{min-width:0;max-width:100%;font-weight:600;line-height:1.2;text-align:center;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:normal;hyphens:auto}
+.blk-naam{min-width:0;max-width:100%;font-weight:600;line-height:1.25;padding-bottom:1px;text-align:center;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:normal;hyphens:auto}
 .blk-label-rechts .blk-naam,.blk-label-links .blk-naam{text-align:start;-webkit-line-clamp:1}
 .blk-gekozen{outline:2px solid var(--accent);outline-offset:1px;z-index:1}
 .blk-bewerken .blk-tegel{cursor:grab;touch-action:none}

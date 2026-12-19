@@ -82,7 +82,10 @@ export function randStijl(r: Randen): CSSProperties | undefined {
 }
 
 function kaderStijl(modus: LeesModus, r: Randen): CSSProperties | undefined {
-  if (modus === 'volledig') return randStijl(r);
+  if (modus === 'volledig') {
+    if (!r.onder) return randStijl(r);
+    return { ...(randStijl({ ...r, onder: 0 }) || {}), '--lees-dock-onder': `${r.onder}px` } as CSSProperties;
+  }
   // onder: de bovenkant volgt de lijst (CSS: top auto, 52vh hoog)
   if (modus === 'onder') return randStijl({ ...r, boven: 0 });
   // rechts: tegen de rechterrand (of het menu rechts), NOOIT met een linkerrand — vroeger zette de rechterkant van de zijbalk als

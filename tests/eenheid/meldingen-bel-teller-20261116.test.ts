@@ -20,10 +20,11 @@ export async function main(): Promise<number> {
   check('onzin (negatief, NaN) wordt 0', belAantal({ vorm: 'venster', vensterNieuw: -2, compactNieuw: NaN, compactOpenNieuw: null, klassiekOngelezen: 0, tech: 0 }) === 0);
 
   const centrum = lees('src/CanoniekMeldingencentrum.tsx');
-  check('centrum: de bel gebruikt belAantal — geen losse optelsom meer', centrum.includes('const unreadCount = belAantal({') && !centrum.includes('ecoExtraUnread') && !centrum.includes('unreadCountOud'));
-  check('centrum: venster telt de hele stroom «nieuw»', centrum.includes("const vensterNieuw = eco.stroom.filter((g) => g.status === 'nieuw').length;"));
-  check('centrum: compact telt de sectie «Нові» (zelfde functie als de panel)', centrum.includes("sectieLijst(v2Model.groepen, 'nieuw', Date.now()).length"));
-  check('centrum: open compacte panel meldt haar «Нові»; bij sluiten of venster weer leeg', centrum.includes('onNieuwAantal={setV2OpenNieuw}') && centrum.includes('if (!panelOpen || ecosysteemActief) setV2OpenNieuw(null);'));
+  const portaal = lees('src/meldingen/ecosysteem/MeldingenPortaal.tsx');
+  check('centrum: de bel gebruikt berekenBelTeller — geen losse optelsom meer', centrum.includes('const belTellerInfo = useMemo(') && centrum.includes('berekenBelTeller(eco.stroom, eco.profiel.groepering') && centrum.includes('const unreadCount = belTellerInfo.belTeller;') && !centrum.includes('ecoExtraUnread') && !centrum.includes('unreadCountOud'));
+  check('centrum: belTeller telt ongelezen groepen of meldingen uit eco.stroom volgens profiel.groepering', centrum.includes('berekenBelTeller(eco.stroom, eco.profiel.groepering, { lang: p.lang })'));
+  check('portaal: gebruikt dezelfde berekenBelTeller-functie voor tab «Нові» en voettekst', portaal.includes('berekenBelTeller(stroom, effectieveGroepering, { lang })'));
+  check('centrum: één verenigde MeldingenPortaal bij de bel (geen dubbele MeldingenV2-vertakking)', !centrum.includes('<MeldingenV2') && centrum.includes('<MeldingenPortaal'));
   check('centrum: venster krijgt dezelfde gefilterde bronnen (verborgen types weg, afgehandeld = gelezen)', centrum.includes('serverItems: ecoServerItems,') && centrum.includes('localRows: ecoLokaal,') && centrum.includes('activityRead: ecoActiviteitGelezen,') && /ecoServerItems = useMemo\(\(\) => server\.map\(/.test(centrum));
   check('centrum: stroom vooraf laden als het venster de gekozen vorm is', centrum.includes('telVooraf: ecosysteemActief,'));
 

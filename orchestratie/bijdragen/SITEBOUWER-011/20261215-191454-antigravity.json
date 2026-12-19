@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "id": "SITEBOUWER-011/20261215-191454-antigravity",
+  "taakId": "SITEBOUWER-011",
+  "tijd": "2026-12-15T19:14:54.500Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Hydrogen",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Повне усунення всіх дефектів SiteBouwer vNext, HostEditorShell, MeldingenPortaal, Пошти й Оновлень за криміналістичним аудитом поверх 20261214-213650 @ 24d3111d із перевіркою в живому браузері під виробничим CSP",
+    "nl": "Volledig herstel van alle gebreken in SiteBouwer vNext, HostEditorShell, MeldingenPortaal, Mail en Updates na forensische audit bovenop 20261214-213650 @ 24d3111d met live browsercontrole onder productie-CSP"
+  },
+  "waarom": {
+    "uk": "Забезпечення 100% працездатності конструктора сайтів, видимого ProseMirror без конфліктів 409, чистої мови (0 російських літер), 45 SVG-масок, pure-TS Image-Proxy 0 €, Lottie SVG і адаптивності 1920/768/390",
+    "nl": "Zorgen voor een foutloze sitebouwer met zichtbare ProseMirror zonder 409-conflicten, zuivere taal, 45 SVG-maskers, pure-TS Image-Proxy (0 €), Lottie SVG en responsieve weergave op 1920/768/390"
+  },
+  "bouwtVoortOp": [
+    "SITEBOUWER-010/20261214-213605-antigravity"
+  ],
+  "tak": "fix/sitebouwer-011-volledig-20261215-153651",
+  "pr": null,
+  "commits": [
+    "53b80e3891a55afacd45b742deec455d1cc9f972",
+    "7635c2d8226f41f88d6f1251773808cc7db6ac86",
+    "f873a8ffaab8d64e8081e0a9d42d78c6ee4bdab0",
+    "4e030163f17a61b6d2b305097d3b411b1e2999b9",
+    "21fd154e571839dd04d7acb2f7ffcbd7f63ff323",
+    "d653fe74f3b17127ad7eae21f744cf09de22f289",
+    "b969ea4876c18f98be94be2821fa220b198d8ccd"
+  ],
+  "onderwerpen": [
+    "sitebouwer",
+    "meldingen",
+    "eigen-domeinen"
+  ]
+}

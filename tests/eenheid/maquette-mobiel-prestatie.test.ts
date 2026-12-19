@@ -129,12 +129,14 @@ export async function main(): Promise<number> {
     /const UnifiedServiceApp\s*=\s*lazyZoek\(\(\)\s*=>\s*import\('\.\/VerenigdDienstApp'\)\)/.test(app)
       && app.includes('<Suspense fallback={null}><UnifiedServiceApp active/></Suspense>'),
   );
+  const portaal = lees('src/meldingen/ecosysteem/MeldingenPortaal.tsx');
   check(
-    'CanoniekMeldingencentrum.tsx ліниво підвантажує MeldingenV2, MeldingVoorkeurenPaneel і MeldingenPortaal у Suspense',
-    cnc.includes("const MeldingenV2 = lazy(() => import('./meldingen/v2/MeldingenV2'))")
-      && cnc.includes("const MeldingVoorkeurenPaneel = lazy(() => import('./meldingen/MeldingVoorkeurenPaneel'))")
-      && cnc.includes("const MeldingenPortaal = lazy(() => import('./meldingen/ecosysteem/MeldingenPortaal'))")
-      && (cnc.match(/<Suspense fallback=\{null\}>/g) || []).length >= 3,
+    'CanoniekMeldingencentrum.tsx ліниво підвантажує MeldingenPortaal у Suspense, який інтегрує MeldingVoorkeurenPaneel',
+    cnc.includes("const MeldingenPortaal = lazy(() => import('./meldingen/ecosysteem/MeldingenPortaal'))")
+      && cnc.includes('<Suspense fallback={null}>')
+      && cnc.includes('<MeldingenPortaal')
+      && portaal.includes("import MeldingVoorkeurenPaneel from '../MeldingVoorkeurenPaneel'")
+      && portaal.includes('<MeldingVoorkeurenPaneel'),
   );
 
   // 4. Усі піддомени використовують єдиний спостерігач abonneerOpenLaag без власних некерованих MutationObserver.
@@ -206,8 +208,8 @@ export async function main(): Promise<number> {
       && omlijsting.includes('requestAnimationFrame(zet)'),
   );
   check(
-    'main.tsx відкладає registration.update() у requestIdleCallback за межами naActivering',
-    (mainTsx.includes('registration.update()') || mainTsx.includes('registration?.update?.()')) && mainTsx.includes('requestIdleCallback') && (mainTsx.match(/createRoot\(/g) || []).length === 6,
+    'main.tsx відкладає registration.update() у requestIdleCallback і монтує єдиний SPA createRoot(rootEl)',
+    (mainTsx.includes('registration.update()') || mainTsx.includes('registration?.update?.()')) && mainTsx.includes('requestIdleCallback') && (mainTsx.match(/createRoot\(/g) || []).length === 1,
   );
 
   // 7. Скасування важких backdrop-filter та перемикання плавної прокрутки на auto для смартфонів.

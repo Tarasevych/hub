@@ -100,7 +100,7 @@ html.palet-maquette :is([data-mq-paneel="zaken"], [data-mq-paneel="acties"], [da
   min-width: 0;
 }
 
-html.palet-maquette :is([data-mq-paneel="zaken"], [data-mq-paneel="acties"], [data-mq-paneel="spiegel"]) .gh-card h3 {
+html.palet-maquette :is([data-mq-paneel="zaken"], [data-mq-paneel="acties"], [data-mq-paneel="spiegel"]) .gh-card :is(h2, h3) {
   display: inline-flex;
   align-items: center;
   gap: 8px;

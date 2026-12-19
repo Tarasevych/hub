@@ -43,10 +43,11 @@ export type OwnerVaultRecord={id:string;ownerUserId:string;keyName:string;purpos
 type SessionAuth={errorCode:string}|{user:{id:string;email:string;name?:string;role:string;status:string};service:string};
 
 const aad=(ownerUserId:string,keyName:string)=>`owner-vault-v1|${ownerUserId}|${keyName}`;
+const STRICT_B64_32_RE=/^[A-Za-z0-9+/]{43}=$/;
 export const vaultKey=(secret:string)=>{
   const normalized=secret.trim();
   if(/^[a-f0-9]{64}$/i.test(normalized))return Buffer.from(normalized,'hex');
-  try{const decoded=Buffer.from(normalized,'base64');if(decoded.length===32)return decoded;}catch{/* ignore */}
+  if(STRICT_B64_32_RE.test(normalized)){const decoded=Buffer.from(normalized,'base64');if(decoded.length===32)return decoded;}
   if(normalized.length>=32)return createHash('sha256').update(normalized).digest();
   throw new Error('OWNER_VAULT_ENCRYPTION_KEY_INVALID');
 };
@@ -214,10 +215,23 @@ export function kiesKanoniekeKluisRij<
 
 export async function vaultEncryptionReady(){return(await resolveVaultSecret()).ready;}
 export async function apiPlatformVaultItems(ownerUserId:string){
-  const rows=await db.list<Omit<OwnerVaultRecord,'id'>>(OWNER_VAULT_TABLE,{filter:{ownerUserId},limit:100});
-  return(rows.items as OwnerVaultRecord[]).sort((a,b)=>b.updatedAt-a.updatedAt);
+  const {rows}=await getPool('systeem').query(
+    `SELECT id, data FROM app.records
+      WHERE tbl = $1 AND data->>'ownerUserId' = $2
+      ORDER BY COALESCE((data->>'updatedAt')::bigint, 0) DESC
+      LIMIT $3`,
+    [OWNER_VAULT_TABLE, ownerUserId, MAX_ITEMS + 50],
+  );
+  return rows.map((r)=>({id:String(r.id),...(r.data as Omit<OwnerVaultRecord,'id'>)})) as OwnerVaultRecord[];
 }
-export async function apiPlatformVaultCount(ownerUserId:string){return(await apiPlatformVaultItems(ownerUserId)).length;}
+export async function apiPlatformVaultCount(ownerUserId:string){
+  const {rows}=await getPool('systeem').query(
+    `SELECT COUNT(*)::int AS cnt FROM app.records
+      WHERE tbl = $1 AND data->>'ownerUserId' = $2`,
+    [OWNER_VAULT_TABLE, ownerUserId],
+  );
+  return Number(rows[0]?.cnt||0);
+}
 export async function readOwnerVaultPlaintext(ownerUserId:string,keyName:string,expectedPurpose?:OwnerVaultPurpose){
   const name=normalizeName(keyName);
   const items=await apiPlatformVaultItems(ownerUserId);
@@ -469,6 +483,7 @@ export function createApiPlatformVaultRoutes(deps:{
       const{id,...stored}=record;
       const[ok]=await db.update(OWNER_VAULT_TABLE,[{id,record:stored}]);
       if(!ok)return deps.fail('OWNER_VAULT_WRITE_FAILED',500);
+      kluisCacheWissen();
       await deps.audit(auth.user.id,'owner.api.vault.renamed','success',{vaultId:id,keyName:nextName,from:current.keyName,to:nextName,methode:stapRename.methode});
       return deps.respond({ok:true,item:publicItem(record),plaintextReturned:false});
     }],
@@ -537,12 +552,7 @@ export function createApiPlatformVaultRoutes(deps:{
       if(!current)return deps.fail('OWNER_VAULT_NOT_FOUND',404);
       const stapDelete=await gevoelig(auth);
       if(stapDelete.fout){await geweigerd(auth.user.id,'delete',current.keyName,stapDelete.fout,current.id);return deps.fail(stapDelete.fout,403);}
-      const resolved=await resolveVaultSecret();
-      let plaintext:string|null=null;
-      let decryptError=false;
-      if(resolved.ready){
-        try{plaintext=decryptValue(current,resolved.secret,auth.user.id,current.keyName);}catch{decryptError=true;}
-      }else{decryptError=true;}
+      // Резервна копія зберігає лише зашифрований envelope (без розшифрування у відкритий текст) і не розкриває шлях ФС.
       const clusterKey=current.clusterId||normaliseerClusterSleutel({purpose:current.purpose,keyName:current.keyName,usedBy:current.usedBy});
       const backup=await maakKluisReservekopie({
         ownerUserId:auth.user.id,
@@ -563,8 +573,8 @@ export function createApiPlatformVaultRoutes(deps:{
           deprecated:current.deprecated,
           canonicalId:current.canonicalId,
           meta:current.meta,
-          plaintext,
-          decryptError,
+          plaintext:null,
+          decryptError:false,
           envelope:{
             algorithm:current.algorithm,
             keyVersion:current.keyVersion,
@@ -579,8 +589,8 @@ export function createApiPlatformVaultRoutes(deps:{
       await db.delete(OWNER_VAULT_TABLE,[current.id]);
       laatsteControle.delete(auth.user.id);
       kluisCacheWissen();
-      await deps.audit(auth.user.id,'owner.api.vault.deleted','success',{vaultId:current.id,keyName:current.keyName,purpose:current.purpose,methode:stapDelete.methode,backupPath:backup.backupPath});
-      return deps.respond({ok:true,deletedId:current.id,backupPath:backup.backupPath,plaintextReturned:false});
+      await deps.audit(auth.user.id,'owner.api.vault.deleted','success',{vaultId:current.id,keyName:current.keyName,purpose:current.purpose,methode:stapDelete.methode});
+      return deps.respond({ok:true,deletedId:current.id,plaintextReturned:false});
     }]
   };
 }

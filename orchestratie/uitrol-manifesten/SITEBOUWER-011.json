@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "versie": "20261215-192000",
+  "aangemaakt": "2026-12-15T19:20:00Z",
+  "herkomst": "git: fix/sitebouwer-011-volledig-20261215-153651 (основа 20261214-213650 @ 24d3111d5a0da41e02e9f3dc0917ada56f6404c9, SITEBOUWER-010)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+      "rollen": [
+        "auteur",
+        "controle"
+      ]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Gemini 4 Hydrogen",
+        "bron": "omgeving"
+      },
+      "rollen": [
+        "ontwikkeling",
+        "controle",
+        "testen",
+        "verpakken"
+      ]
+    }
+  ],
+  "zonderVlag": {
+    "reden": "herstel",
+    "toelichting": "SITEBOUWER-011: кумулятивне виправлення дефектів аудиту (міграція 0385 з FORCE RLS для черги автоматизацій і хешів сесій, чистий pure-TS+zlib Image-Proxy 0 €, повноекранна студія на 1920/768/390, видимий ProseMirror RTE без 409, 45 масок SVG, Lottie SVG, HostEditorShell без execCommand і виправлення MeldingenPortaal/Пошти/Оновлень без змін deploy/ чи package.json)"
+  },
+  "beschrijving": {
+    "uk": {
+      "titel": "SITEBOUWER-011 · Повне усунення дефектів SiteBouwer, HostEditorShell, сповіщень та пошти за криміналістичним аудитом",
+      "samenvatting": "Єдиний кумулятивний випуск поверх живої бази 20261214-213650 @ 24d3111d5a0da41e02e9f3dc0917ada56f6404c9: усуває всі виявлені баги, заглушки й невідповідності UX у SiteBouwer, HostEditorShell, Медіа/Image-Proxy, DAG-автоматизаціях, Центрі сповіщень (MeldingenPortaal), Пошті/Оновленнях та Self-Hosted 1:1, із наскрізною перевіркою під виробничим CSP у браузері (1920×1080, 768×1024, 390×844).",
+      "wijzigingen": [
+        "БД, безпека та сервер (`migrations/0385_sitebouwer_wachtrij_en_rls.sql`, `migrations/rechten.sql`, `backend/sitebouwer-*`): додано таблицю черги DAG-автоматизацій з FORCE RLS, sessie_hashes_json, чистий pure-TS + node:zlib обробник зображень для Image-Proxy (WebP/PNG 0 €), постійний цикл черги, прив’язку createSiteBouwerCmsRoutes і пакетне дедуплікування сповіщень.",
+        "Повноекранна студія, ProseMirror RTE та Lottie SVG (`src/sitebouwer/*`): студія порталізована в main.canonical-chrome (0..1920 px без зсуву), ізольована в iframe через CSSStyleSheet/adoptedStyleSheets, виправлено видимість тексту активного ProseMirror + DOMPurify, синхронізовано версії commitDoc (0 HTTP 409), додано обгортку <svg> для Lottie у студії та компактну однорядну мобільну верстку на 390 px, а також 45 фотомасок SVG і 1-кол. планшетний стек.",
+        "HostEditorShell, сповіщення, пошта, маршрутизація та Self-Hosted (`HostEditorShell.tsx`, `MeldingenPortaal.tsx`, `mail-opstel.ts`, `canonical-service.js`, `shared/sitebouwer-animaties.ts`, `zelf-hosten/*`): замінено execCommand на Selection/Range, прибрано дубль кнопок і HH:MM-годинник із бейджа «Чому», усунуто витік BCC в авточернетці пошти, виправлено /sites?sb_site=... на loopback, маяк /api/vitrine/statistieken/gebeurtenis (202) та інструкції Self-Hosted 1:1 без сторонніх доменів."
+      ],
+      "fixes": [
+        "Ліквідовано HTTP 409 при послідовних правках (behoudLiveVersies у commitDoc + серіалізація bewaarNu), порожній білий редактор ProseMirror (відокремлений mount-вузол) і порожній 620 px розрив iframe при відкритті студії.",
+        "Усунуто обрізання інспектора/кнопки «Опублікувати» на 1920×1080, вертикальне стискання /s/studiya-svitanok на 390×844, порожній SVG Lottie у студії, HTTP 405 на маяку аналітики, перекриття заголовка MeldingenPortaal і мовні огріхи (0 російських літер).",
+        "Замінено всі імітації/заглушки Image-Proxy та SVG-масок (45/45) і виправлено 5 модулів поведінкових тестів sitebouwer-008-*."
+      ],
+      "beperkingen": [
+        "Файли deploy/, .github/workflows/, package.json і package-lock.json не змінювалися (0 root-прапорців VOORCONTROLE).",
+        "БД-блоки тестів на Windows і два POSIX-тести (zip/flock) не запускаються локально без PostgreSQL/Linux; натомість міграцію 0385 перевірено на відкатність і FORCE RLS, а весь сайт перевірено наживо під виробничим APP_CSP у Chromium (1920×1080, 768×1024, 390×844)."
+      ],
+      "instructies": "Відкрийте «Адміністрування → Оновлення» (https://admin.tarasevych.com/updates), перевірте картку випуску SITEBOUWER-011 поверх 20261214-213650 та підтвердьте встановлення особистим ключем доступу."
+    },
+    "nl": {
+      "titel": "SITEBOUWER-011 · Volledig herstel van SiteBouwer, HostEditorShell, meldingen en mail na forensische audit",
+      "samenvatting": "Cumulatieve uitgave bovenop live basis 20261214-213650 @ 24d3111d5a0da41e02e9f3dc0917ada56f6404c9: verhelpt alle gevonden bugs, stubs en UX-gebreken in SiteBouwer, HostEditorShell, Media/Image-Proxy, DAG-automatiseringen, MeldingenPortaal, Mail/Updates en Self-Hosted 1:1, geverifieerd in een echte browser onder productie-CSP (1920×1080, 768×1024, 390×844).",
+      "wijzigingen": [
+        "DB, beveiliging en server (`migrations/0385_sitebouwer_wachtrij_en_rls.sql`, `migrations/rechten.sql`, `backend/sitebouwer-*`): wachtrijtabel voor DAG-automatiseringen met FORCE RLS, sessie_hashes_json, pure-TS + node:zlib beeldverwerker (0 €), doorlopende wachtrijloper en deduplicatie van meldingen.",
+        "Schermvullende studio, ProseMirror RTE en Lottie SVG (`src/sitebouwer/*`): portaal naar main.canonical-chrome (0..1920 px), iframe-isolatie via CSSStyleSheet/adoptedStyleSheets, zichtbare ProseMirror + DOMPurify-editor zonder HTTP 409 (`behoudLiveVersies` in `commitDoc`), Lottie `<svg>`-zuivering, mobiele indeling op 390 px, 45 SVG-fotomaskers en 1-koloms tabletstapeling.",
+        "HostEditorShell, meldingen, mail, routering en Self-Hosted (`HostEditorShell.tsx`, `MeldingenPortaal.tsx`, `mail-opstel.ts`, `canonical-service.js`, `shared/sitebouwer-animaties.ts`, `zelf-hosten/*`): execCommand vervangen door Selection/Range, dubbele groeperingsknop en HH:MM-tijdstamp in redenbadge verwijderd, BCC-isolatie bij conceptopslaan, F5-herstel voor `/sites?sb_site=...` op loopback, beacon `/api/vitrine/statistieken/gebeurtenis` (202) en 1:1 Self-Hosted."
+      ],
+      "fixes": [
+        "HTTP 409 bij opeenvolgende bewerkingen, leeg ProseMirror-invoervak en de lege 620 px-ruimte bij openen van het canvas opgelost.",
+        "Afkapping van de zijbalk/knop «Опублікувати» op 1920×1080, verticale URL-pilbreuk op 390×844, lege Lottie-SVG in de studio, HTTP 405 op de statistiekbeacon, overlapping in MeldingenPortaal en taallekken (0 Russische tekens) verholpen.",
+        "Alle stubs voor Image-Proxy en 45 SVG-maskers vervangen door echte implementaties met gedragstests."
+      ],
+      "beperkingen": [
+        "Geen wijzigingen aan deploy/, .github/workflows/, package.json of package-lock.json (0 VOORCONTROLE-risicovlaggen).",
+        "PostgreSQL- en POSIX-afhankelijke testblokken zijn op Windows overgeslagen; migratie 0385 is gecontroleerd op terugdraaibaarheid en FORCE RLS en de volledige UI is live getest onder productie-CSP."
+      ],
+      "instructies": "Open Beheer → Updates (https://admin.tarasevych.com/updates), controleer pakket SITEBOUWER-011 bovenop 20261214-213650 en bevestig met uw passkey."
+    }
+  }
+}

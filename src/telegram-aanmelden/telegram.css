@@ -75,14 +75,14 @@
 .tga-pil-geblokkeerd,.tga-pil-uitgeschakeld{background:var(--fout-zacht,rgba(220,38,38,.14));color:var(--fout,#b91c1c)}
 .tga-pil-sleutel{background:var(--accent-soft,rgba(37,99,235,.14));color:var(--accent,#2563eb)}
 
-.tga-vergelijk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tga-vergelijk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
 .tga-bron-kaart{border-radius:12px;padding:12px;display:grid;gap:8px;align-content:start;border:1px solid var(--line,rgba(128,128,128,.22));background:var(--surface,rgba(128,128,128,.04));min-width:0}
 .tga-bron-tg{border-color:color-mix(in srgb,#2AABEE 40%,var(--line));background:color-mix(in srgb,#2AABEE 6%,var(--surface,transparent))}
 .tga-bron-label{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.01em;color:var(--text)}
-.tga-identiteit{display:flex;gap:12px;align-items:flex-start;min-width:0}
+.tga-identiteit{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;min-width:0}
 .tga-identiteit img,.tga-foto-rond,.tga-geen-foto{width:56px;height:56px;aspect-ratio:1/1;border-radius:50%;object-fit:cover;flex:0 0 56px}
 .tga-geen-foto{display:grid;place-items:center;background:#2AABEE;color:#fff;font-weight:700;font-size:1.35rem}
-.tga-identiteit dl,.tga-dl{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:4px 12px;margin:0;font-size:13px;min-width:0;flex:1 1 200px}
+.tga-identiteit dl,.tga-dl{display:grid;grid-template-columns:minmax(6.5rem,11rem) minmax(min(100%,9.5rem),1fr);gap:4px 12px;margin:0;font-size:13px;min-width:0;flex:1 1 200px}
 .tga-identiteit dt,.tga-dl dt{color:var(--muted)}
 .tga-identiteit dd,.tga-dl dd{margin:0;min-width:0}
 .tga-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;word-break:break-word;overflow-wrap:anywhere}
@@ -92,7 +92,7 @@
 /* Права та тактильні перемикачі: специфічність (0,2,1) перемагає .settings-center label / input (0,1,1). */
 .tga-rechten{border:1px solid var(--line,rgba(128,128,128,.22));border-radius:var(--straal-m,10px);padding:10px;display:grid;gap:6px;margin:0;min-width:0}
 .tga-rechten legend{padding:0 6px;font-size:12px;font-weight:650;color:var(--muted)}
-.tga-vinkje{display:flex;gap:8px;align-items:flex-start;font-size:13.5px}
+.tga-vinkje{display:flex;gap:8px;align-items:center;min-height:24px;font-size:13.5px}
 .tga-sectie label.tga-schakel-rij,.tga-sectie label.tga-vinkje{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--straal-m,10px);background:var(--panel);font-weight:400;cursor:pointer;min-width:0}
 /* TELEGRAM-004: uitleg onder een schakelaar — kort dicht, de rest onder «Докладніше». */
 .tga-uitleg summary{font-size:.9rem;cursor:pointer;color:var(--muted,inherit)}.tga-uitleg ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}
@@ -118,8 +118,8 @@
 .tga-schakel-tekst{display:grid;gap:2px;flex:1 1 auto;min-width:0}
 .tga-schakel-tekst strong{font-size:13.5px;font-weight:650;line-height:1.25}
 .tga-schakel-tekst small{font-size:12px;color:var(--muted);font-weight:400;line-height:1.35}
-.tga-sectie input[type='checkbox'].tga-schakel-invoer,.tga-sectie label.tga-vinkje input[type='checkbox']{appearance:none;-webkit-appearance:none;position:relative;flex:0 0 40px;width:40px;min-width:40px;height:22px;min-height:22px;margin:0;padding:0;border-radius:999px;border:1px solid var(--line);background:var(--surface2);cursor:pointer;transition:background-color .16s ease,border-color .16s ease}
-.tga-sectie input[type='checkbox'].tga-schakel-invoer::after,.tga-sectie label.tga-vinkje input[type='checkbox']::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--panel);box-shadow:0 1px 2px rgba(0,0,0,.22);transition:transform .16s ease,background-color .16s ease}
+.tga-sectie input[type='checkbox'].tga-schakel-invoer,.tga-sectie label.tga-vinkje input[type='checkbox']{appearance:none;-webkit-appearance:none;position:relative;flex:0 0 40px;width:40px;min-width:40px;height:24px;min-height:24px;margin:0;padding:0;border-radius:999px;border:1px solid var(--line);background:var(--surface2);cursor:pointer;transition:background-color .16s ease,border-color .16s ease}
+.tga-sectie input[type='checkbox'].tga-schakel-invoer::after,.tga-sectie label.tga-vinkje input[type='checkbox']::after{content:'';position:absolute;top:3px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--panel);box-shadow:0 1px 2px rgba(0,0,0,.22);transition:transform .16s ease,background-color .16s ease}
 .tga-sectie input[type='checkbox'].tga-schakel-invoer:checked,.tga-sectie label.tga-vinkje input[type='checkbox']:checked{background:var(--accent);border-color:var(--accent)}
 .tga-sectie input[type='checkbox'].tga-schakel-invoer:checked::after,.tga-sectie label.tga-vinkje input[type='checkbox']:checked::after{transform:translateX(18px);background:var(--accentText,var(--text-on-accent))}
 .tga-sectie input[type='checkbox'].tga-schakel-invoer:focus-visible,.tga-sectie label.tga-vinkje input[type='checkbox']:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -159,7 +159,7 @@
 .tga-verschil,.tga-matrix table,.tga-blok table,.tga-beheer table{width:100%;border-collapse:collapse;font-size:13px}
 .tga-verschil td,.tga-verschil th,.tga-matrix td,.tga-matrix th,.tga-blok td,.tga-blok th,.tga-beheer td,.tga-beheer th{padding:7px 6px;border-bottom:1px solid var(--line,rgba(128,128,128,.16));text-align:left;vertical-align:top}
 .tga-nieuw{font-weight:700}
-.tga-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
+.tga-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));gap:10px}
 .tga-tegel{border:1px solid var(--line,rgba(128,128,128,.22));border-radius:10px;padding:10px 12px;background:var(--panel,transparent);display:grid;gap:2px}
 .tga-tegel strong{font-size:1.3rem}
 .tga-tegel span{font-size:12px;color:var(--muted)}
@@ -176,19 +176,20 @@
 .tga-scherm{position:fixed;inset:0;background:rgba(0,0,0,.52);display:grid;place-items:center;z-index:1200;padding:16px}
 .tga-venster{background:var(--panel,#fff);color:var(--text,#111);border:1px solid var(--line);border-radius:16px;max-width:460px;width:100%;padding:20px;display:grid;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .tga-venster h2{display:flex;gap:10px;align-items:center;margin:0;font-size:1.1rem}
-.tga-talen input{width:100%}
+.tga-talen td{min-width:0}
+.tga-talen input{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
 .tga-actie-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));align-items:stretch;gap:8px}
 .tga-actie-form .tga-vinkje{grid-column:1 / -1}
 .tga-matrix select{display:block;width:100%;min-width:12rem;min-height:38px;padding:6px 10px;border-radius:8px;border:1px solid var(--line,rgba(128,128,128,.3));background:var(--panel,transparent);color:inherit;font:inherit;font-size:13px}
 .tga-plaatsing-lijst{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px}
-.tga-plaatsing-lijst li{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,21rem) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line,rgba(128,128,128,.22));border-radius:10px;background:var(--panel,transparent);transition:border-color .15s ease,background-color .15s ease,opacity .15s ease}
+.tga-plaatsing-lijst li{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;padding:10px 12px;border:1px solid var(--line,rgba(128,128,128,.22));border-radius:10px;background:var(--panel,transparent);transition:border-color .15s ease,background-color .15s ease,opacity .15s ease}
 .tga-plaatsing-lijst li[data-sleep-actief='true']{opacity:.58;border-style:dashed}
 .tga-plaatsing-lijst li[data-sleep-doel='true']{border-color:var(--accent,#2563eb);background:var(--accent-soft,rgba(37,99,235,.08));box-shadow:0 0 0 1px var(--accent,#2563eb)}
 .tga-plaatsing-greep{display:inline-flex;align-items:center;justify-content:center;width:28px;height:36px;color:var(--muted);cursor:grab;border-radius:6px;touch-action:none}
 .tga-plaatsing-greep:hover{color:var(--text);background:var(--surface2,rgba(128,128,128,.12))}
-.tga-plaatsing-naam{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tga-plaatsing-naam{display:flex;flex-direction:column;gap:2px;flex:1 1 220px;min-width:min(100%,220px)}
 .tga-plaatsing-naam small{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
-.tga-plaatsing-lijst select{width:100%;max-width:100%;min-width:0;min-height:38px;padding:6px 10px;border-radius:8px;border:1px solid var(--line,rgba(128,128,128,.3));background:var(--panel,transparent);color:inherit;font:inherit;font-size:13px}
+.tga-plaatsing-lijst select{flex:1 1 210px;width:auto;max-width:100%;min-width:min(100%,200px);min-height:38px;padding:6px 10px;border-radius:8px;border:1px solid var(--line,rgba(128,128,128,.3));background:var(--panel,transparent);color:inherit;font:inherit;font-size:13px}
 .tga-plaatsing-lijst select option{color:var(--text,#17212b);background:var(--panel,#fff)}
 .tga-plaatsing-pijlen{display:flex;gap:4px}
 .tga-plaatsing-voorbeeld{margin:8px 0;padding:12px 14px;border-radius:12px;border:1px dashed var(--line,rgba(128,128,128,.35));display:grid;gap:8px;max-width:min(100%,380px);width:100%}
@@ -401,8 +402,7 @@ html.palet-puur .tg2-info-medaillon{border:1px solid var(--mr-login-border,curre
   :is(.tga-talen,.tga-acties-tabel,.tga-koppelingen-tabel,.tga-journaal-tabel) td.tga-talen-naam{font-weight:700;font-size:13.5px}
   :is(.tga-talen,.tga-acties-tabel,.tga-koppelingen-tabel,.tga-journaal-tabel) td.tga-tabel-actie:empty{display:none}
   :is(.tga-talen,.tga-acties-tabel,.tga-koppelingen-tabel,.tga-journaal-tabel) td.tga-tabel-actie .tga-knop{width:100%}
-  .tga-plaatsing-lijst li{grid-template-columns:auto minmax(0,1fr) auto}
-  .tga-plaatsing-lijst select{grid-column:1/-1;grid-row:2}
+  .tga-plaatsing-lijst select{flex:1 1 100%;width:100%}
   .tga-knop,.tga-veld input,.tga-veld select{min-height:42px}
 }
 @media (max-width:440px){

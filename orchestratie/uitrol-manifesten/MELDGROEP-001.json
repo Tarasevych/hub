@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "versie": "20261214-195200",
+  "aangemaakt": "2026-12-14T19:52:00Z",
+  "herkomst": "git: feature/meldgroep-001-20261214-185105 (основа 20261214-184128 @ 790bc302018b385edf3173266765b31bbfeb38c0, SITEBOUWER-008 + AUDIT-007)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+      "rollen": [
+        "auteur",
+        "controle"
+      ]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Orchestrator (Carbon)",
+        "bron": "omgeving"
+      },
+      "rollen": [
+        "ontwikkeling",
+        "controle",
+        "testen",
+        "verpakken"
+      ]
+    }
+  ],
+  "zonderVlag": {
+    "reden": "herstel",
+    "toelichting": "MELDGROEP-001: уніфікація дублюючих панелей сповіщень у єдину швидку панель MeldingenPortaal, сувора прив'язка до дзвіночка без стрибків уліво, 0px зсуву верстки Пошти, ієрархічне групування з лічильником груп на дзвіночку, конструктор правил групування в JSONB-профілі та кумулятивне збереження всіх виправлень AUDIT-007"
+  },
+  "beschrijving": {
+    "uk": {
+      "titel": "MELDGROEP-001 · Єдина швидка панель сповіщень, сувора прив’язка до дзвіночка (0px зсуву Пошти), ієрархічне групування та конструктор правил",
+      "samenvatting": "Комплексне оновлення системи сповіщень поверх живої основи 20261214-184128 @ 790bc302018b385edf3173266765b31bbfeb38c0 (SITEBOUWER-008 + AUDIT-007): виведено з експлуатації конкуруючі вікна в CanoniekMeldingencentrum.tsx на користь єдиної уніфікованої панелі MeldingenPortaal із двостороннім перемикачем масштабу 1↔2 колонки, лінивим прогрівом через requestIdleCallback та без 4-секундних холостих опитувань; запроваджено детерміновану прив’язку berekenPaneelPositieBijBel у shared/meldingen-ankering.ts для всіх 4 зон <Plek> та мобільного листа без стрибка на x:24; винесено .puls-live-pil і .puls-typ-wacht-pil у фіксований портал і відфільтровано спостерігач volgBovenbalk для гарантованого 0px зсуву верстки Пошти; створено рушій ієрархічного групування shared/meldingen-groepering.ts (14 типів, 4 режими, gap-кластеризація часових вікон, захист критичної безпеки, власні комбінації, лічильник непрочитаних груп на дзвіночку), картки груп MeldingGroepKaart.tsx з лінивим розгортанням (15 елементів) і без подвійних ×2·×2 та інтерактивний конструктор MeldingGroeperingPaneel.tsx у панелі й на /melding#melding-groepering.",
+      "wijzigingen": [
+        "Рушій групування та модель: shared/meldingen-ecosysteem/model.ts розширює MeldingEcosysteemProfiel полем groepering: MeldingGroeperingVoorkeuren (зі зворотною сумісністю в normaliseerProfiel без SQL DDL); shared/meldingen-groepering.ts реалізує classificeerTypeSleutel (14 канонічних типів), isKritiekBeveiliging, groepeerMeldingen для всіх вкладок (включно з історією та архівом) й пошуком (zoekHits), gap-кластеризацію tijdVenster, власні об’єднані групи та berekenBelTeller; shared/meldingen-puls/kern.ts узгоджено з uitrolbot і типами групування.",
+        "Єдина панель, прив’язка та 0px зсуву: shared/meldingen-ankering.ts реалізує чисту функцію berekenPaneelPositieBijBel; CanoniekMeldingencentrum.tsx рендерить лише MeldingenPortaal, прибирає подвійний v2Model, показує кількість непрочитаних груп на дзвіночку та виносить пігулки в document.body; plaatsing-staat.ts ігнорує портальні пігулки/оверлеї у volgBovenbalk; ecosysteem-opslag.ts інтегрує ontdubbelBronnen, RUIS та захист anon:technisch у haalAfleveringOverzichtVanServer; uitrol-recent-v3-runtime.ts очищує continuitySaveTimer поза гілкою BroadcastChannel.",
+        "Картки груп і конструктор правил: MeldingGroepKaart.tsx показує найновішу подію, бейдж непрочитаних у групі, 1-клікові групові дії з Ctrl+Z та ліниве розгортання історії по 15 карток без автопрочитання згорнутих груп; MeldingGroeperingPaneel.tsx надає швидкі режими, перемикач лічильника дзвіночка, матрицю типів із логотипами <Merk>, конструктор власних об’єднань і живий попередній перегляд у панелі та на id.tarasevych.com/melding#melding-groepering; у MeldingVeegKaart.tsx усунуто подвійний ×2·×2."
+      ],
+      "fixes": [
+        "Повністю усунуто дублювання панелей сповіщень, розсинхронізацію станів прочитання/архіву та затримку відкриття (INP = 8 мс, ForcedReflow = 0).",
+        "Ліквідовано стрибок 2-колонкової панелі на ліві координати x:24, y:72 та гарантовано Δ = 0px зсуву верстки Пошти на всіх роздільностях.",
+        "Замінено хаотичний потік однотипних рядків на прозору ієрархію груп із лічильником груп на дзвіночку, гнучким конструктором правил і фіксом 3 помилок TS2353 у audit-006."
+      ],
+      "beperkingen": [
+        "Файли в deploy/, migrations/, .github/workflows/, package.json і package-lock.json не змінювалися (нуль нових SQL DDL-міграцій).",
+        "Остаточне встановлення архіву на бойовий сервер виконує виключно власник ключем доступу на сторінці «Адміністрування → Оновлення»."
+      ],
+      "instructies": "Відкрийте «Адміністрування → Оновлення» (https://admin.tarasevych.com/updates), перевірте картку випуску MELDGROEP-001 (кумулятивно поверх AUDIT-007) та підтвердьте встановлення особистим ключем доступу."
+    },
+    "nl": {
+      "titel": "MELDGROEP-001 · Eén snel meldingenpaneel, strikte belverankering (0px Mail-verschuiving), hiërarchische groepering en regelconstructor",
+      "samenvatting": "Volledige vernieuwing van het meldingenpaneel bovenop live versie 20261214-184128 @ 790bc302018b385edf3173266765b31bbfeb38c0 (SITEBOUWER-008 + AUDIT-007): concurrerende vensters in CanoniekMeldingencentrum.tsx zijn uitgefaseerd ten gunste van één uniform MeldingenPortaal met bidirectionele schaalknop 1↔2 kolommen, idle-prewarm via requestIdleCallback en zonder 4s achtergrondpoll-spam; berekenPaneelPositieBijBel in shared/meldingen-ankering.ts verankert elk paneel in alle 4 <Plek>-zones zonder ooit naar x:24 te springen; .puls-live-pil en .puls-typ-wacht-pil staan in een fixed portaal en volgBovenbalk negeert meldingenlagen voor exact 0px Mail-layoutverschuiving; shared/meldingen-groepering.ts levert 14 types, 4 modi, gap-tijdvensters, beveiligingsisolatie, eigen bundels en groepteller op de bel, samen met MeldingGroepKaart.tsx (lui uitklappen per 15, geen dubbele ×2·×2) en MeldingGroeperingPaneel.tsx in het paneel en op /melding#melding-groepering.",
+      "wijzigingen": [
+        "Groeperingsengine & model: shared/meldingen-ecosysteem/model.ts breidt MeldingEcosysteemProfiel uit met groepering: MeldingGroeperingVoorkeuren (volledig achterwaarts compatibel in normaliseerProfiel zonder SQL DDL); shared/meldingen-groepering.ts implementeert classificeerTypeSleutel (14 types), isKritiekBeveiliging, groepeerMeldingen voor alle tabbladen incl. geschiedenis/archief en zoekacties (zoekHits), gap-clustering op tijdVenster, eigen gecombineerde bundels en berekenBelTeller; shared/meldingen-puls/kern.ts is uitgelijnd met uitrolbot en de groeperingstypes.",
+        "Eén paneel, verankering & 0px verschuiving: shared/meldingen-ankering.ts levert berekenPaneelPositieBijBel; CanoniekMeldingencentrum.tsx rendert uitsluitend MeldingenPortaal, verwijdert v2Model, toont het aantal ongelezen groepen op de bel en plaatst statuspillen buiten .canonical-account-anchor; plaatsing-staat.ts sluit meldingenoverlays uit in volgBovenbalk; ecosysteem-opslag.ts integreert ontdubbelBronnen, RUIS en isAnonMeldingScope-bewaking in haalAfleveringOverzichtVanServer; uitrol-recent-v3-runtime.ts ruimt continuitySaveTimer altijd op bij destroy().",
+        "Groepskaarten & regelconstructor: MeldingGroepKaart.tsx toont het nieuwste item, groepsbadge voor ongelezen items, 1-klik groepsacties met Ctrl+Z en lui uitklappen per 15 zonder stil automatisch lezen op ingeklapte groepen; MeldingGroeperingPaneel.tsx biedt snelle modi, beltellerkeuze, typematrix met <Merk>-logo's, eigen bundelbouwer en live voorbeeld in het paneel en op /melding#melding-groepering; MeldingVeegKaart.tsx elimineert dubbele ×2·×2 tellers."
+      ],
+      "fixes": [
+        "Dubbele meldingenpanelen, statusdesynchronisatie en openingsvertraging volledig weggenomen (INP = 8 ms, ForcedReflow = 0).",
+        "Sprong van tweekolomspaneel naar x:24, y:72 geëlimineerd en exact Δ = 0px layoutverschuiving in Mail gegarandeerd.",
+        "Overvolle vlakke lijsten vervangen door hiërarchische groepen met belteller per groep, regelconstructor en herstel van 3 TS2353-fouten in audit-006."
+      ],
+      "beperkingen": [
+        "Geen wijzigingen aan deploy/, migrations/, .github/workflows/, package.json of package-lock.json (nul SQL DDL-migraties).",
+        "De definitieve installatie op de productieserver wordt uitsluitend door de eigenaar met zijn passkey uitgevoerd via Beheer → Updates."
+      ],
+      "instructies": "Open Beheer → Updates (https://admin.tarasevych.com/updates), controleer het uitgavepakket MELDGROEP-001 (cumulatief bovenop AUDIT-007) en bevestig met uw passkey."
+    }
+  }
+}

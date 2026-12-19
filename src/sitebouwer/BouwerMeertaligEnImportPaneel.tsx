@@ -1,7 +1,21 @@
-// SITEBOUWER-004 (Етап 4) — панель багатомовних відвідувацьких сайтів (hreflang + переклад сторінки)
-// та відкритий імпортер .zip / project.sitebouwer.json / статичного HTML із санітизацією небезпечних тегів.
+// SITEBOUWER-004 / SITEBOUWER-008 (Етап 4 + Трек 8A: SB-VNEXT-67, SB-VNEXT-68) — панель багатомовних
+// відвідувацьких сайтів (hreflang + переклад сторінки), портативного пакета `.sitebouwer-bundel.zip`,
+// експорту статичного HTML/CSS без JS-редактора та безпечного відкритого імпортера.
 import { useState, type ChangeEvent } from 'react';
-import { AlertTriangle, Check, FileArchive, Globe, Languages, Upload } from 'lucide-react';
+import { AlertTriangle, Check, Download, FileArchive, FileCode, Globe, Languages, Package, Upload } from 'lucide-react';
+import type { AanbodKaartItem } from '../../shared/sitebouwer-aanbod-model';
+import type { SiteAutomatisering } from '../../shared/sitebouwer-automatiseringen';
+import type { BlogBericht } from '../../shared/sitebouwer-blog-en-formulieren-v2';
+import {
+  SITEBOUWER_BUNDEL_EXTENSIE,
+  controleerNulEditorRuntimeInStatischeZip,
+  maakNulJsStatischeSiteZipVanBundel,
+  maakSiteBouwerBundelZip,
+  type SiteBundelMediaInvoer,
+  type SiteBundelSeoGeoData,
+  type UitgepakteSiteBundel,
+} from '../../shared/sitebouwer-bundel';
+import type { CmsCollectie, CmsItem, SiteFormulierSchema } from '../../shared/sitebouwer-cms';
 import {
   importeerSchoneHtmlNaarPagina,
   importeerSiteUitJson,
@@ -19,6 +33,19 @@ import {
   type SiteTaalVariant,
 } from '../../shared/sitebouwer-meertalig';
 import { SITEBOUWER_SCHEMA, maakId, normaliseerSlug, type BouwerTaal, type SiteDocument, type SitePagina } from '../../shared/sitebouwer-model';
+import type { RedirectRegel } from '../../shared/sitebouwer-seo';
+
+export interface SiteBundelExportGegevens {
+  cmsCollecties?: readonly CmsCollectie[];
+  cmsItems?: readonly CmsItem[];
+  blogBerichten?: readonly BlogBericht[];
+  formulieren?: readonly SiteFormulierSchema[];
+  automatiseringen?: readonly SiteAutomatisering[];
+  redirects?: readonly RedirectRegel[];
+  seoGeo?: SiteBundelSeoGeoData;
+  media?: readonly SiteBundelMediaInvoer[];
+  aanbodItems?: readonly AanbodKaartItem[];
+}
 
 export interface BouwerMeertaligEnImportPaneelProps {
   taal: BouwerTaal;
@@ -28,6 +55,31 @@ export interface BouwerMeertaligEnImportPaneelProps {
   onWijzigMeertalig: (next: MeertaligConfig) => void;
   onImporteerDocument: (doc: SiteDocument) => void;
   onImporteerPagina?: (pagina: SitePagina) => void;
+  bundelGegevens?: SiteBundelExportGegevens;
+  onImporteerVolledigeBundel?: (bundel: UitgepakteSiteBundel) => void | Promise<void>;
+  onImporteerBundel?: (bundel: UitgepakteSiteBundel) => void | Promise<void>;
+  onVervangDocument?: (doc: SiteDocument) => void;
+}
+
+function downloadZipBestand(bytes: Uint8Array, bestandsnaam: string): void {
+  const kopie = new Uint8Array(bytes.byteLength);
+  kopie.set(bytes);
+  const blob = new Blob([kopie], { type: 'application/zip' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = bestandsnaam;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function formateerGrootteKb(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  return kb >= 1024 ? `${(kb / 1024).toFixed(2)} MB` : `${kb.toFixed(1)} KB`;
 }
 
 export default function BouwerMeertaligEnImportPaneel({
@@ -38,6 +90,10 @@ export default function BouwerMeertaligEnImportPaneel({
   onWijzigMeertalig,
   onImporteerDocument,
   onImporteerPagina,
+  bundelGegevens,
+  onImporteerVolledigeBundel,
+  onImporteerBundel,
+  onVervangDocument,
 }: BouwerMeertaligEnImportPaneelProps) {
   const uk = taal === 'uk';
   const [tab, setTab] = useState<'talen' | 'import'>('talen');
@@ -51,6 +107,8 @@ export default function BouwerMeertaligEnImportPaneel({
   const [importRes, setImportRes] = useState<ImportResultaat | null>(null);
   const [importPaginaPreview, setImportPaginaPreview] = useState<SitePagina | null>(null);
   const [importFout, setImportFout] = useState<string | null>(null);
+  const [exportStatus, setExportStatus] = useState<string | null>(null);
+  const [bezigBundel, setBezigBundel] = useState(false);
 
   const toggleTaal = (t: BezoekerTaal) => {
     if (t === meertalig.hoofdTaal) return;
@@ -94,6 +152,86 @@ export default function BouwerMeertaligEnImportPaneel({
         ? `Перенесено та підготовлено ${res.tekstLijst.length} текстових полів для «${TAAL_LABELS[doelTaal].naam}».`
         : `${res.tekstLijst.length} tekstvelden voorbereid voor «${TAAL_LABELS[doelTaal].naam}».`,
     );
+  };
+
+  const exporteerBundelZip = () => {
+    setImportFout(null);
+    const docMetTalen: SiteDocument = { ...siteDoc, talen: meertalig };
+    const zipBytes = maakSiteBouwerBundelZip({
+      doc: docMetTalen,
+      cmsCollecties: bundelGegevens?.cmsCollecties,
+      cmsItems: bundelGegevens?.cmsItems,
+      blogBerichten: bundelGegevens?.blogBerichten,
+      formulieren: bundelGegevens?.formulieren,
+      automatiseringen: bundelGegevens?.automatiseringen,
+      redirects: bundelGegevens?.redirects,
+      seoGeo: bundelGegevens?.seoGeo,
+      media: bundelGegevens?.media,
+    });
+    const slug = normaliseerSlug(siteDoc.site.slug || siteDoc.site.titel || 'site');
+    const bestandsnaam = `${slug}${SITEBOUWER_BUNDEL_EXTENSIE}`;
+    downloadZipBestand(zipBytes, bestandsnaam);
+    setExportStatus(
+      uk
+        ? `Зібрано та завантажено портативний пакет «${bestandsnaam}» (${formateerGrootteKb(zipBytes.byteLength)}).`
+        : `Draagbare bundel «${bestandsnaam}» gedownload (${formateerGrootteKb(zipBytes.byteLength)}).`,
+    );
+  };
+
+  const downloadStatischeNulJsZip = () => {
+    setImportFout(null);
+    const docMetTalen: SiteDocument = { ...siteDoc, talen: meertalig };
+    const zipBytes = maakNulJsStatischeSiteZipVanBundel({
+      doc: docMetTalen,
+      cmsCollecties: bundelGegevens?.cmsCollecties,
+      cmsItems: bundelGegevens?.cmsItems,
+      blogBerichten: bundelGegevens?.blogBerichten,
+      formulieren: bundelGegevens?.formulieren,
+      seoGeo: bundelGegevens?.seoGeo,
+      aanbodItems: bundelGegevens?.aanbodItems,
+    });
+    const controle = controleerNulEditorRuntimeInStatischeZip(zipBytes);
+    const slug = normaliseerSlug(siteDoc.site.slug || siteDoc.site.titel || 'site');
+    const bestandsnaam = `${slug}-statisch.zip`;
+    downloadZipBestand(zipBytes, bestandsnaam);
+    if (!controle.ok) {
+      setImportFout(
+        uk
+          ? `Попередження статичної збірки: ${controle.fouten.slice(0, 3).join(', ')}`
+          : `Waarschuwing statische uitvoer: ${controle.fouten.slice(0, 3).join(', ')}`,
+      );
+      return;
+    }
+    setExportStatus(
+      uk
+        ? `Завантажено статичний сайт «${bestandsnaam}» (${controle.aantalHtmlPaginas} HTML-стор., 0 КБ JS редактора, ${formateerGrootteKb(zipBytes.byteLength)}).`
+        : `Statische site «${bestandsnaam}» gedownload (${controle.aantalHtmlPaginas} HTML-pag., 0 KB editor-JS, ${formateerGrootteKb(zipBytes.byteLength)}).`,
+    );
+  };
+
+  const pasVolledigeBundelToe = async (bundel: UitgepakteSiteBundel) => {
+    if (!bundel.doc) return;
+    setImportFout(null);
+    setBezigBundel(true);
+    try {
+      const bundelHandler = onImporteerVolledigeBundel ?? onImporteerBundel;
+      if (bundelHandler) {
+        await bundelHandler(bundel);
+      } else if (onVervangDocument) {
+        onVervangDocument(bundel.doc);
+      } else {
+        onImporteerDocument(bundel.doc);
+      }
+      setExportStatus(
+        uk
+          ? `Пакет «${bundel.doc.site.titel}» успішно застосовано.`
+          : `Bundel «${bundel.doc.site.titel}» toegepast.`,
+      );
+    } catch (err) {
+      setImportFout(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBezigBundel(false);
+    }
   };
 
   const verwerkBestand = async (ev: ChangeEvent<HTMLInputElement>) => {
@@ -173,7 +311,7 @@ export default function BouwerMeertaligEnImportPaneel({
             <Languages size={14} /> {uk ? `Мови (${meertalig.talen.length})` : `Talen (${meertalig.talen.length})`}
           </button>
           <button type='button' className={tab === 'import' ? 'is-actief' : ''} onClick={() => setTab('import')}>
-            <FileArchive size={14} /> {uk ? 'Імпорт ZIP / HTML' : 'Import ZIP / HTML'}
+            <FileArchive size={14} /> {uk ? 'Пакет і імпорт ZIP' : 'Bundel & import ZIP'}
           </button>
         </div>
       </header>
@@ -255,16 +393,39 @@ export default function BouwerMeertaligEnImportPaneel({
 
       {tab === 'import' && (
         <div className='sb-insp-veldengroep'>
-          <label className='sb-sjabloon-optie' style={{ cursor: 'pointer' }}>
-            <strong><Upload size={15} /> {uk ? 'Імпорт із файлу (.zip, .json, .html)' : 'Importeren uit bestand (.zip, .json, .html)'}</strong>
+          <div className='sb-sjabloon-optie'>
+            <strong><Package size={15} /> {uk ? 'Експорт без прив’язки до постачальника' : 'Export zonder lock-in'}</strong>
             <span>
               {uk
-                ? 'Автоматично відновлює project.sitebouwer.json або конвертує чистий HTML без скриптів.'
-                : 'Herstelt project.sitebouwer.json of zet schone HTML om zonder scripts.'}
+                ? 'Завантажте повний портативний пакет проєкту (.sitebouwer-bundel.zip) для перенесення на власний сервер або чистий статичний HTML/CSS без JS-редактора.'
+                : 'Download de volledige draagbare projectbundel (.sitebouwer-bundel.zip) voor verhuizing naar een eigen server of een zuiver statische HTML/CSS-export zonder editor-JS.'}
+            </span>
+            <div className='sb-nieuw-acties'>
+              <button type='button' className='primary' onClick={exporteerBundelZip}>
+                <Download size={14} /> {uk ? 'Експортувати .sitebouwer-bundel.zip' : 'Exporteer .sitebouwer-bundel.zip'}
+              </button>
+              <button type='button' className='secondary' onClick={downloadStatischeNulJsZip}>
+                <FileCode size={14} /> {uk ? 'Статичний HTML/CSS ZIP (0 JS)' : 'Statische HTML/CSS ZIP (0 JS)'}
+              </button>
+            </div>
+          </div>
+
+          {exportStatus && (
+            <div className='sb-sjabloon-optie is-actief'>
+              <strong><Check size={14} /> {exportStatus}</strong>
+            </div>
+          )}
+
+          <label className='sb-sjabloon-optie' style={{ cursor: 'pointer' }}>
+            <strong><Upload size={15} /> {uk ? 'Імпорт із файлу (.sitebouwer-bundel.zip, .zip, .json, .html)' : 'Importeren uit bestand (.sitebouwer-bundel.zip, .zip, .json, .html)'}</strong>
+            <span>
+              {uk
+                ? 'Автоматично розпізнає повний пакет .sitebouwer-bundel.zip, project.sitebouwer.json або чистий HTML без скриптів.'
+                : 'Herkent automatisch .sitebouwer-bundel.zip, project.sitebouwer.json of schone HTML zonder scripts.'}
             </span>
             <input
               type='file'
-              accept='.zip,.json,.html,.htm,application/zip,application/json,text/html'
+              accept='.zip,.sitebouwer-bundel.zip,.json,.html,.htm,application/zip,application/json,text/html'
               onChange={(e) => void verwerkBestand(e)}
               style={{ display: 'none' }}
             />
@@ -302,7 +463,35 @@ export default function BouwerMeertaligEnImportPaneel({
                 </small>
               )}
 
-              {importRes.doc && (
+              {importRes.doc && importRes.isBundel && importRes.bundel?.manifest ? (
+                <div className='sb-insp-veldengroep'>
+                  <strong>
+                    {uk
+                      ? `Портативний пакет: «${importRes.bundel.manifest.titel}» (${importRes.bundel.manifest.formaat})`
+                      : `Draagbare bundel: «${importRes.bundel.manifest.titel}» (${importRes.bundel.manifest.formaat})`}
+                  </strong>
+                  <div className='sb-insp-grid2'>
+                    <span>{uk ? `Сторінки: ${importRes.bundel.manifest.teller.paginas}` : `Pagina’s: ${importRes.bundel.manifest.teller.paginas}`}</span>
+                    <span>{uk ? `Колекції CMS: ${importRes.bundel.manifest.teller.cmsCollecties}` : `CMS-collecties: ${importRes.bundel.manifest.teller.cmsCollecties}`}</span>
+                    <span>{uk ? `Записи CMS: ${importRes.bundel.manifest.teller.cmsItems}` : `CMS-items: ${importRes.bundel.manifest.teller.cmsItems}`}</span>
+                    <span>{uk ? `Статті блогу: ${importRes.bundel.manifest.teller.blogBerichten}` : `Blogberichten: ${importRes.bundel.manifest.teller.blogBerichten}`}</span>
+                    <span>{uk ? `Форми: ${importRes.bundel.manifest.teller.formulieren}` : `Formulieren: ${importRes.bundel.manifest.teller.formulieren}`}</span>
+                    <span>{uk ? `Автоматизації: ${importRes.bundel.manifest.teller.automatiseringen}` : `Automatiseringen: ${importRes.bundel.manifest.teller.automatiseringen}`}</span>
+                    <span>{uk ? `Перенаправлення: ${importRes.bundel.manifest.teller.redirects}` : `Omleidingen: ${importRes.bundel.manifest.teller.redirects}`}</span>
+                    <span>{uk ? `Медіафайли: ${importRes.bundel.manifest.teller.mediaBestanden}` : `Mediabestanden: ${importRes.bundel.manifest.teller.mediaBestanden}`}</span>
+                  </div>
+                  <div className='sb-nieuw-acties'>
+                    <button
+                      type='button'
+                      className='primary'
+                      disabled={bezigBundel}
+                      onClick={() => importRes.bundel && void pasVolledigeBundelToe(importRes.bundel)}
+                    >
+                      <Check size={14} /> {uk ? 'Застосувати весь пакет' : 'Volledige bundel toepassen'}
+                    </button>
+                  </div>
+                </div>
+              ) : importRes.doc ? (
                 <div className='sb-nieuw-acties'>
                   <span>
                     {uk
@@ -312,12 +501,12 @@ export default function BouwerMeertaligEnImportPaneel({
                   <button
                     type='button'
                     className='primary'
-                    onClick={() => importRes.doc && onImporteerDocument(importRes.doc)}
+                    onClick={() => importRes.doc && (onVervangDocument ?? onImporteerDocument)(importRes.doc)}
                   >
                     <Check size={14} /> {uk ? 'Застосувати проєкт' : 'Project toepassen'}
                   </button>
                 </div>
-              )}
+              ) : null}
 
               {importPaginaPreview && (
                 <div className='sb-nieuw-acties'>

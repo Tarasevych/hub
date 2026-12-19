@@ -12,13 +12,13 @@ export default function KalenderKop({ lang, zoek, onZoek, onVerbindingen, smal, 
     <header className='agv-kop'>
       <div className='agv-kop-titel'>
         <small className='agv-bovenregel'>{tr(lang, 'Мій простір · Планування', 'Mijn ruimte · Planning')}</small>
-        <h1 id='agv-titel'>{tr(lang, 'Календар', 'Agenda')}</h1>
+        <h2 id='agv-titel'>{tr(lang, 'Календар', 'Agenda')}</h2>
       </div>
       <div className='agv-kop-acties'>
         {toonVeld ? (
-          <label className='agv-zoek'>
+          <label className='agv-zoek' htmlFor='agv-zoek-veld'>
             <Search aria-hidden='true' />
-            <input ref={veld} type='search' value={zoek} onChange={(e) => onZoek(e.target.value)} placeholder={tr(lang, 'Знайти подію…', 'Afspraak zoeken…')}
+            <input id='agv-zoek-veld' name='agendaZoek' ref={veld} type='search' value={zoek} onChange={(e) => onZoek(e.target.value)} placeholder={tr(lang, 'Знайти подію…', 'Afspraak zoeken…')}
               aria-label={tr(lang, 'Пошук подій за назвою, місцем або календарем', 'Afspraken zoeken op titel, plaats of agenda')} data-agenda-v3-zoek='1'
               onKeyDown={(e) => { if (e.key === 'Escape') { onZoek(''); setZoekOpen(false); } }} autoFocus={smal && zoekOpen} />
             {zoek ? <button type='button' className='agv-icoonknop is-klein' onClick={() => { onZoek(''); veld.current?.focus(); }} aria-label={tr(lang, 'Очистити пошук', 'Zoeken wissen')}><X aria-hidden='true' /></button> : null}

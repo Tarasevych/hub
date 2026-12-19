@@ -630,7 +630,7 @@ html.palet-maquette body .cvn-werkruimtes > .cvn-blok {
   box-shadow: var(--mq-schaduw-zacht);
 }
 
-html.palet-maquette body .cvn-werkruimtes > .cvn-blok > h3 {
+html.palet-maquette body .cvn-werkruimtes > .cvn-blok > :is(h2, h3) {
   justify-content: space-between;
   flex-wrap: wrap;
 }

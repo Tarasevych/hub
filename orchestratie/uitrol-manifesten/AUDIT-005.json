@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "versie": "20261214-101500",
+  "aangemaakt": "2026-12-14T10:15:00+01:00",
+  "herkomst": "git: fix/audit-005-20261214-100122 (основа 20261214-002828 @ c6d982bea9fd3c1271c8fe7d59791d29e0f4db9d)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+      "rollen": [
+        "auteur",
+        "controle"
+      ]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Orchestrator (Carbon)",
+        "bron": "omgeving"
+      },
+      "rollen": [
+        "ontwikkeling",
+        "controle",
+        "testen",
+        "verpakken"
+      ]
+    }
+  ],
+  "zonderVlag": {
+    "reden": "herstel",
+    "toelichting": "Виправлення 4-рядкової шапки читача пошти, виступу кнопки закриття, капсули навігації, 80px-зазору біля нижнього доку та супутніх зауважень UX/UI/IA аудиту поверх живої версії 20261214-002828 без змін БД чи міграцій."
+  },
+  "beschrijving": {
+    "uk": {
+      "titel": "AUDIT-005 · Виправлення компактної шапки читача пошти, капсул інструментів, зазору нижнього доку та зауважень UX/UI/IA аудиту",
+      "samenvatting": "Усунення візуальних і геометричних дефектів на живій версії 20261214-002828 (c6d982bea9fd3c1271c8fe7d59791d29e0f4db9d) у читачі пошти та супутніх вузлах екосистеми: адаптивна смуга перекладу (варіант B у VertaalStrook.tsx із компактною пігулкою EN→UK/NL→UK на середній ширині 560–1099 пкс, самозахистом telefoon/smal і однорядковою шапкою 59–65 пкс), скидання зсуву translateY(-13px) та рамки на кнопці ×, приховування витікання меж у капсулах .mail-reader-navigatie та .bv2-pagina-onderpil, усунення 80px-зазору біля нижнього доку через змінну --lees-dock-onder, перенесення блоку «Вигляд» та віконних дій у меню дій на midden, гнучке перенесення .mail-thread-reply>footer, паритет вкладок Хмари (google, onedrive, dropbox), відновлення ієрархії h1->h2, цілі дотику >=40 пкс у GitHub та макетному герої, серверне підхоплення темної/світлої теми для /privacy та /terms і переклад міток dashboard/roadmap/download.",
+      "wijzigingen": [
+        "Читач пошти і компактна шапка (варіант B): VertaalStrook.tsx рендерить компактну пігулку .mail-kop-dropdown[data-kop-soort='taal'] з випадаючою панеллю на midden, інлайн-портал на breed і вбудовану смугу над листом на telefoon/smal (із власним самозахистом від порталювання); mail-lezer-compact-kop.css скидає position/inset/transform/border на .mail-strook-sluit і тримає однорядковий header без ламання priority+.",
+        "Капсули, докувальний відступ і панель дій: .mail-reader-navigatie та .bv2-pagina-onderpil ізольовані через overflow: hidden і безрамкові дочірні кнопки; MailLezerWerkbalk.tsx переносить «Вигляд» і віконні дії в overflow на midden; LeesVenster.tsx та lees-venster.css переносять 80px-відступ нижнього доку у --lees-dock-onder без розриву тла; .mail-thread-reply>footer підтримує flex-wrap.",
+        "IA, заголовки, цілі дотику та публічні маршрути: VerenigdDienstApp.tsx додає вкладки google/onedrive/dropbox у cloud; Cloud Overzicht, CloudFunctioneelWeergave, ExtensieTechAanbod та TechVerbindingen вирівнюють h1->h2; .gh-icon і .mq-held-wissel/кнопки піднято до >=40 пкс; backend/juridisch.ts і public/juridisch.css застосовують html.theme-dark/theme-light із реп'яшка (cookie) без скриптів; dienst-tab-labels.ts очищає dashboard/roadmap/download."
+      ],
+      "fixes": [
+        "Усунено розтягування шапки читача пошти до 207 пкс (4 ряди) та виступ кнопки × на -13 пкс у напівекранному й вузькому вікнах.",
+        "Усунено проступання квадратних меж усередині закруглених капсул .mail-reader-navigatie та .bv2-pagina-onderpil і 80px білий зазор під тлом повноекранного читача при нижньому доці.",
+        "Усунено обрізання кнопок у футері швидкої відповіді, розбіжність вкладок Хмари, пропуски рівнів h1->h3 та світлий спалах /privacy і /terms у темній темі."
+      ],
+      "beperkingen": [
+        "Файли в deploy/, migrations/, .github/workflows/, package.json і package-lock.json не змінювалися (нуль червоних прапорців попередньої перевірки).",
+        "Агент не схвалює і не встановлює пакет на бойовий сервер; встановлення виконує виключно власник ключем доступу на сторінці «Адміністрування → Оновлення»."
+      ],
+      "instructies": "Відкрийте «Адміністрування → Оновлення» (https://admin.tarasevych.com/updates), перевірте картку випуску для AUDIT-005 та підтвердьте встановлення особистим ключем доступу."
+    },
+    "nl": {
+      "titel": "AUDIT-005 · Herstel van maillezerkop, knoppencapsules, opening boven onderste dock en UX/UI/IA-auditbevindingen",
+      "samenvatting": "Herstel van visuele en geometrische gebreken op live versie 20261214-002828 (c6d982bea9fd3c1271c8fe7d59791d29e0f4db9d) in de maillezer en aanverwante onderdelen: adaptieve vertaalstrook (optie B in VertaalStrook.tsx met compacte pil EN→UK/NL→UK op middenbreedte 560–1099 px, zelfbeveiliging op telefoon/smal en eenregelige kop van 59–65 px), reset van translateY(-13px) en rand op sluitknop ×, overflow: hidden op capsules .mail-reader-navigatie en .bv2-pagina-onderpil, verplaatsing van de 80px-dockmarge naar --lees-dock-onder zonder achtergrondspleet, overflow-verhuizing van Weergave/venster op middenbreedte, flex-wrap op .mail-thread-reply>footer, Cloud-tabbladen google/onedrive/dropbox, h1->h2-koppen, >=40px tikdoelen in GitHub en maquette-held, SSR-thema op /privacy en /terms zonder scripts en NL-labels voor dashboard/roadmap/download.",
+      "wijzigingen": [
+        "Maillezer en compacte kop (optie B): VertaalStrook.tsx rendert de compacte taalknop .mail-kop-dropdown[data-kop-soort='taal'] op middenbreedte, inline-kopportaal op breed en rechtstreekse balk boven de tekst op telefoon/smal; mail-lezer-compact-kop.css herstelt position/inset/transform/border op .mail-strook-sluit.",
+        "Capsules, dockmarge en werkbalk: .mail-reader-navigatie en .bv2-pagina-onderpil krijgen overflow: hidden en randloze knoppen; MailLezerWerkbalk.tsx verplaatst Weergave en vensteracties naar het actiemenu op middenbreedte; LeesVenster.tsx gebruikt --lees-dock-onder zodat de achtergrond altijd tot onderaan doorloopt; .mail-thread-reply>footer wikkelt netjes.",
+        "IA, koppen, tikdoelen en juridische pagina’s: Cloud-tabbladen google/onedrive/dropbox toegevoegd, kophiërarchie h1->h2 hersteld in Cloud Overzicht/CloudFunctioneelWeergave/ExtensieTechAanbod/TechVerbindingen, .gh-icon en .mq-held-knoppen naar >=40 px gezet, /privacy en /terms server-side van html.theme-dark/theme-light voorzien uit de voorkeurencookie en dashboard/roadmap/download naar het Nederlands omgezet."
+      ],
+      "fixes": [
+        "4-rijige maillezerkop van 207 px en uitstekende ×-knop (-13 px) verholpen.",
+        "Vierkante randlekkage in ronde capsules en 80px-opening onder de volledig scherm-achtergrond bij onderste dock opgeheven.",
+        "Afkapping in antwoordfooter, ontbrekende Cloud-tabbladen, overgeslagen h2-koppen en wit flitsen op /privacy en /terms in donker thema hersteld."
+      ],
+      "beperkingen": [
+        "Geen wijzigingen aan deploy/, migrations/, .github/workflows/, package.json of package-lock.json.",
+        "De agent keurt de uitgave niet goed en installeert niet zelfstandig; alleen de eigenaar installeert met zijn passkey via Beheer → Updates."
+      ],
+      "instructies": "Open Beheer → Updates (https://admin.tarasevych.com/updates), controleer het uitgavepakket voor AUDIT-005 en bevestig desgewenst met uw passkey."
+    }
+  }
+}

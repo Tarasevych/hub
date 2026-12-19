@@ -256,7 +256,7 @@ export default function ZoekPagina({ lang }: { lang: Lang }) {
       </section>
 
       <div className={`zk-raster${mobiel ? ' is-mobiel' : ''}`}>
-        <main id={`${uid}-res`} role='tabpanel' aria-labelledby={`${uid}-tab-${cat}`} className='zk-resultaten' aria-busy={loading || meerLaden}>
+        <div id={`${uid}-res`} role='tabpanel' aria-labelledby={`${uid}-tab-${cat}`} className='zk-resultaten' aria-busy={loading || meerLaden}>
           <div className='zk-balk'>
             <h2 className='zk-balk-h'>{t.resultaten}</h2>
             <p role='status' aria-live='polite' className='zk-status'>{loading && <Loader2 className='zk-spin' aria-hidden='true' />}{statusTekst}</p>
@@ -323,7 +323,7 @@ export default function ZoekPagina({ lang }: { lang: Lang }) {
             <div className='zk-meer'><span className='zk-meer-n'>{t.vanTotaal(items.length, antwoord.totaal)}</span><button type='button' className='knop knop-secundair' onClick={meer} disabled={meerLaden}>{meerLaden ? <Loader2 className='zk-spin' aria-hidden='true' /> : <ChevronDown aria-hidden='true' />}{t.meer}</button></div>)}
           {toonResultaten && <VerwanteKennisBlok lang={lang} q={serverQ} />}
           <p id={`${uid}-tip`} className='zk-tip'><Info aria-hidden='true' />{t.tip}</p>
-        </main>
+        </div>
         <div className='zk-zij'>
           <ZoekFilters lang={lang} f={f} setF={setF} facets={antwoord?.facets} stand={stand} mobiel={mobiel} open={drawer} onClose={() => setDrawer(false)} openerRef={filterKnop} alleDiensten={alleDienstenAan} />
           {!mobiel && <Geschiedenis lang={lang} t={t} rijen={geschiedenis} fout={geschFout} onOpen={openRij} onWis={wisRij} onWisAlles={wisAlles} />}

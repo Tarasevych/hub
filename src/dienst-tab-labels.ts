@@ -6,7 +6,7 @@ const LABELS: Record<string, Pair> = {
   klanten: ['Клієнти', 'Klanten'], overeenkomsten: ['Угоди', 'Overeenkomsten'], inzichten: ['Показники', 'Inzichten'],
   assistenten: ['Помічники', 'Assistenten'], koppelingen: ['Підключення', 'Koppelingen'],
   overview: ['Огляд', 'Overzicht'], recent: ['Останні', 'Recent'], tasks: ['Завдання', 'Taken'], calendar: ['Календар', 'Agenda'], notes: ['Нотатки', 'Notities'], zoek: ['Пошук', 'Zoeken'], sites: ['Сайти', 'Sites'],
-  workspace: ['Робочий простір', 'Werkruimte'], agents: ['Агенти', 'Agenten'], runs: ['Запуски', 'Runs'], workflows: ['Процеси', 'Workflows'], verbindingen: ['Підключення ШІ', 'AI-koppelingen'],
+  workspace: ['Робочий простір', 'Werkruimte'], agents: ['Агенти', 'Agenten'], runs: ['Запуски', 'Runs'], workflows: ['Процеси', 'Workflows'], telegram: ['Телеграм-центр', 'Telegram-centrum'], verbindingen: ['Підключення ШІ', 'AI-koppelingen'],
   mailboxes: ['Усі поштові скриньки', 'Alle postbussen'], inbox: ['Вхідні', 'Postvak IN'], starred: ['З зірочкою', 'Met ster'], snoozed: ['Відкладені', 'Gesnoozed'], sent: ['Надіслані', 'Verzonden'], drafts: ['Чернетки', 'Concepten'],
   archive: ['Архів', 'Archief'], labels: ['Мітки', 'Labels'], accounts: ['Облікові записи', 'Accounts'], local: ['Локальні', 'Lokaal'], unread: ['Непрочитані', 'Ongelezen'],
   all: ['Усі', 'Alle'], important: ['Важливі', 'Belangrijk'], spam: ['Спам', 'Spam'], trash: ['Кошик', 'Prullenbak'], subscriptions: ['Підписки', 'Abonnementen'],
@@ -23,8 +23,8 @@ const LABELS: Record<string, Pair> = {
   import: ['Імпорт', 'Import'], reconciliation: ['Звірка', 'Afstemming'],
   contour: ['Секрети й ключі', 'Geheimen en sleutels'], updates: ['Оновлення', 'Updates'], ai: ['Доступ ШІ', 'AI-toegang'], apps: ['Застосунки', 'Apps'], devices: ['Пристрої', 'Apparaten'], sso: ['Єдиний вхід', 'Eenmalige aanmelding'], directories: ['Інтеграції', 'Integraties'], roles: ['Ролі', 'Rollen'],
   diagnostics: ['Діагностика', 'Diagnostiek'], audit: ['Аудит', 'Audit'],
-  dashboard: ['Панель розгортання', 'Deploy-dashboard'], services: ['Сервіси', 'Diensten'], tools: ['Інструменти', 'Hulpmiddelen'], board: ['Дошка', 'Bord'], playground: ['Пісочниця', 'Zandbak'], traffic: ['Трафік', 'Verkeer'],
-  connect: ['Підключення', 'Koppelen'], roadmap: ['Дорожня карта', 'Roadmap'], download: ['Завантаження', 'Download'],
+  dashboard: ['Панель розгортання', 'Uitroloverzicht'], services: ['Сервіси', 'Diensten'], tools: ['Інструменти', 'Hulpmiddelen'], board: ['Дошка', 'Bord'], playground: ['Пісочниця', 'Zandbak'], traffic: ['Трафік', 'Verkeer'],
+  connect: ['Підключення', 'Koppelen'], roadmap: ['Дорожня карта', 'Routekaart'], download: ['Завантаження', 'Ophalen'],
   // HUIS-001 (10.11.2026): ці вкладки не мали підпису — у чужому меню стояло англійське «Rooms», «Energy», «Files»…
   // Dezelfde paren als shared/huis-model.ts (HUIS_TAB_LABEL) en de tabstrook in VerenigdDienstApp.
   rooms: ['Кімнати', 'Kamers'], scenes: ['Сцени', 'Scènes'], automations: ['Автоматизації', 'Automatiseringen'], energy: ['Енергія', 'Energie'],
@@ -33,9 +33,46 @@ const LABELS: Record<string, Pair> = {
   shared: ['Спільний доступ', 'Gedeeld'],
 };
 
+/** Контекстні підписи вкладок (усувають розбіжності між боковим меню, пошуком і самою сторінкою сервісу). */
+const DIENST_TAB_LABELS: Record<string, Pair> = {
+  'ai/workspace': ['Робоча область', 'Werkgebied'],
+  'ai/runs': ['Запуски', 'Uitvoeringen'],
+  'ai/workflows': ['Сценарії', 'Werkstromen'],
+  'ai/telegram': ['Телеграм-центр', 'Telegram-centrum'],
+  'ai/verbindingen': ['Підключення ШІ', 'AI-koppelingen'],
+  'mail/starred': ['Із зірочкою', 'Met ster'],
+  'mail/snoozed': ['Відкладені', 'Uitgesteld'],
+  'mail/all': ['Уся пошта', 'Alle e-mail'],
+  'mail/subscriptions': ['Керування підписками', 'Abonnementen beheren'],
+  'mail/local': ['Приватні', 'Privé'],
+  'cloud/workspaces': ['Робочі простори', 'Werkruimtes'],
+  'cloud/capture': ['Швидко зберегти', 'Snel opslaan'],
+  'cloud/inbox': ['Швидкий вхід', 'Snelle invoer'],
+  'github/research': ['Пошук', 'Onderzoek'],
+  'github/accounts': ['Підключення', 'Accounts'],
+  'huis/activity': ['Події', 'Gebeurtenissen'],
+  'identity/widgets': ['Блоки', 'Blokken'],
+  'identity/melding': ['Сповіщення', 'Meldingen'],
+  'identity/sharing': ['Доступ', 'Toegang'],
+  'api/verbindingen': ['Підключення до API', 'API-koppelingen'],
+  'api/vault': ['Сховище секретів', 'Geheimenkluis'],
+  'api/access': ['API-доступ', 'API-toegang'],
+  'api/reconciliation': ['Фактична реалізація', 'Feitelijke implementatie'],
+  'admin/access': ['Користувачі та доступ', 'Gebruikers en toegang'],
+  'admin/apps': ['Додатки та OAuth', 'Apps en OAuth'],
+  'admin/directories': ['Інтеграції', 'Integraties'],
+  'admin/audit': ['Журнал', 'Logboek'],
+  'mcp/agents': ['Підключення ШІ', 'AI-koppelingen'],
+  'mcp/apps': ['Додатки', 'Apps'],
+  'mcp/connect': ['Підключити', 'Verbinden'],
+  'mcp/roadmap': ['Що далі', 'Wat hierna'],
+  'mcp/download': ['Архів на ПК', 'Archief op de pc'],
+  'mcp/verbindingen': ['Технічні підключення', 'Technische verbindingen'],
+};
+
 const titleCase = (id: string) => id.charAt(0).toUpperCase() + id.slice(1).replace(/[-_]+/g, ' ');
 
-export function serviceTabLabel(tab: string, lang: 'uk' | 'nl'): string {
-  const pair = LABELS[tab];
+export function serviceTabLabel(tab: string, lang: 'uk' | 'nl', dienst?: string): string {
+  const pair = (dienst ? DIENST_TAB_LABELS[`${dienst}/${tab}`] : undefined) || LABELS[tab];
   return pair ? pair[lang === 'uk' ? 0 : 1] : titleCase(tab);
 }

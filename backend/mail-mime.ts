@@ -70,6 +70,7 @@ export function buildMime(input: MimeInput): string {
   const headers: string[] = [];
   if (input.from) headers.push(`From: ${input.from}`);
   if (input.to.length) headers.push(`To: ${input.to.join(', ')}`);
+  else if (!input.cc?.length && input.bcc?.length) headers.push('To: undisclosed-recipients:;');
   if (input.cc?.length) headers.push(`Cc: ${input.cc.join(', ')}`);
   if (input.bcc?.length) headers.push(`Bcc: ${input.bcc.join(', ')}`);
   headers.push(`Subject: ${encodeWord(input.subject || '')}`);

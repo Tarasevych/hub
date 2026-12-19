@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "taakId": "AUDIT-004",
+  "datum": "2026-12-13",
+  "taal": "uk",
+  "titel": {
+    "uk": "AUDIT-004 · Виправлення блокерів Циклу №1 глибокого аудиту UX/UI, доступності та ІА",
+    "nl": "AUDIT-004 · Herstel van blokkerende bevindingen uit cyclus #1 van de diepgaande UX/UI-, toegankelijkheids- en IA-audit"
+  },
+  "opdracht": "Зібрати й перевірити повне оновлення поверх живої версії 20261213-222000 (43714755b9cb2b1c6d069bf784944a9ac7c2bec6), що усуває зауваження Циклу №1 глибокого аудиту UX/UI, типографіки, доступності (<main>, єдиний h1, ієрархія заголовків, id/name полів форм, Passkey AbortController і таймаут 45 с, очікування прапорця CRM) та інформаційної архітектури (контекстні назви вкладок serviceTabLabel, відсутні вкладки пошти, локальна навігація [ТЕХ], каталог MCP і підказки майбутніх налаштувань) без жодних червоних прапорців і без втручання у роботу фонового погодинного аудиту.",
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних секретів, токенів, паролів, приватних ключів чи вмісту .env не додано до коду, тестів, журналу чи випускного архіву; змінені файли перевірено на відсутність сторонніх символів."
+  },
+  "basis": {
+    "versie": "20261213-222000",
+    "bronCommit": "43714755b9cb2b1c6d069bf784944a9ac7c2bec6"
+  },
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "fix/audit-004-20261213-223912",
+    "basisTak": "43714755b9cb2b1c6d069bf784944a9ac7c2bec6",
+    "basisCommit": "43714755b9cb2b1c6d069bf784944a9ac7c2bec6",
+    "basisVersie": "20261213-222000",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "звіт Циклу №1 глибокого аудиту UX/UI та ІА і живий браузерний аудит",
+      "omschrijving": "Звіти T:\\mijn-ruimte\\tijdelijke-bestanden\\audit\\ux-ui\\UX-UI-IA-RAPPORT.md, live-browser-audit.json та T:\\mijn-ruimte\\tijdelijke-bestanden\\audit\\report\\AUDIT-RAPPORT-MIJN-RUIMTE.md, звірені з живою основою https://hub.tarasevych.com/api/version (20261213-222000 @ 43714755b9cb2b1c6d069bf784944a9ac7c2bec6).",
+      "bewijzen": [
+        "src/CanoniekOmlijsting.tsx",
+        "src/VerenigdDienstApp.tsx",
+        "src/dienst-tab-labels.ts",
+        "src/mcp-catalogus.ts",
+        "src/InstellingencentrumWeergave.tsx",
+        "src/aanmelden/AanmeldZonderGoogle.tsx",
+        "src/maquette-kern/MaquetteHeld.tsx",
+        "src/MailFunctioneelWeergave.tsx",
+        "src/GoogleMailWerkruimte.tsx",
+        "src/GitHubWeergave.tsx",
+        "backend/juridisch.ts",
+        "backend/zoek/catalogus-ui.ts",
+        "scripts/klant-servergrens-controle.mjs",
+        "tests/eenheid/audit-004-cyclus-1.test.ts"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-13T22:39:12Z",
+      "gebeurtenis": "Створено ізольовану робочу копію T:\\mijn-ruimte\\ontwikkeling\\audit-001 поверх живої версії 20261213-222000 (43714755b9cb2b1c6d069bf784944a9ac7c2bec6) та уточнено посилання попередника для QA-004."
+    },
+    {
+      "tijd": "2026-12-13T22:55:00Z",
+      "gebeurtenis": "Уніфіковано CSS-типографіку на Inter, піднято мітки <12 пкс, збільшено настільні цілі дотику до >=40 пкс та запроваджено 4-рівневу ієрархію карток із проходженням перевірок контрасту й верстки."
+    },
+    {
+      "tijd": "2026-12-13T23:05:00Z",
+      "gebeurtenis": "Усунено вкладені <main>, подвійні <h1>, пропуски h1->h3 і поля без name/id; додано AbortController + таймаут 45 с + кнопку скасування для Passkey та очікування прапорця klantrelatiebeheer-v1 у CRM."
+    },
+    {
+      "tijd": "2026-12-13T23:15:00Z",
+      "gebeurtenis": "Узгоджено IA-мітки вкладок (serviceTabLabel із контекстом dienst), додано поштові вкладки unread/scheduled/settings, відновлено локальні сторінки в режимі [ТЕХ], оновлено пошуковий каталог (2753 елементи) та виправлено fileURLToPath у scripts/klant-servergrens-controle.mjs."
+    },
+    {
+      "tijd": "2026-12-13T23:25:00Z",
+      "gebeurtenis": "Пройдено модульний набір tests/eenheid/audit-004-cyclus-1.test.ts (11/11), регресійні та оркестраційні тести (265/265), typecheck:server і повну виробничу збірку npm run build."
+    }
+  ],
+  "keuzes": [
+    {
+      "vraag": "Як уникнути дублювання назв «Процеси» та «Зовнішні сервіси і підключення» у меню вкладок і пошуку, не зламавши сумісність старих викликів serviceTabLabel(tab, lang)?",
+      "keuze": "Додано необовʼязковий третій параметр dienst у serviceTabLabel(tab, lang, dienst) та окрему мапу DIENST_TAB_LABELS для контекстних пар (ai/runs, ai/workflows, ai/verbindingen, api/verbindingen, mcp/verbindingen), передано dienst із CanoniekOmlijsting.tsx, VerenigdDienstApp.tsx і backend/zoek/catalogus-ui.ts та збережено плоский словник для зворотної сумісності.",
+      "reden": "Зберігає 100 % сумісність наявних тестів (зокрема huis-001) і водночас чітко розрізняє вкладки різних піддоменів у навігації й глобальному пошуку."
+    },
+    {
+      "vraag": "Як прибрати подвійні заголовки <h1> на поштових сторінках зі збереженням зовнішнього вигляду MaquetteHeld?",
+      "keuze": "Додано необовʼязкову властивість kopNiveau?: 1 | 2 до MaquetteHeld.tsx (усі три гілки рендера) й передано kopNiveau={2} у GoogleMailWerkruimte.tsx і contacts у MailFunctioneelWeergave.tsx, а також перетворено вкладений заголовок у MailFunctioneelWeergave на <h2> за наявності активного MaquetteHeld.",
+      "reden": "Кожен екран зберігає рівно один семантичний <h1> для читачів екрана без зміни візуальної верстки."
+    },
+    {
+      "vraag": "Чому перевірка клієнт-серверної межі падала на Windows у режимі CLI та як це виправлено без змін package.json?",
+      "keuze": "У scripts/klant-servergrens-controle.mjs використано fileURLToPath(import.meta.url) замість new URL(import.meta.url).pathname у перевірці isHoofd.",
+      "reden": "На Windows URL.pathname починається з '/T:/...', що давало хибний шлях після resolve() і приглушувало код виходу 1 при запуску скрипта напряму."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "gewijzigd",
+      "pad": "src/index.css, src/ecosysteem-productie.css, src/mail-lezer-verbeteringen.css, src/mail-minimum-rij.css, src/canoniek-omlijsting.css, src/maquette-kern/maquette-oppervlakken.css, src/meldingen/ecosysteem/meldingen-ecosysteem.css, src/tech/tech-maquette.css, src/github-weergave.css, src/uitrol/uitrol.css, src/ontwerp/primitieven.css, src/agenten/centraal/agenten-centraal.css",
+      "omschrijving": "Уніфіковано шрифти на Inter, піднято мітки <12 пкс до --tekst-mini, забезпечено мінімальну висоту настільних кнопок >= --tik-hoogte (GitHub, адмінка оновлень) та впроваджено 4-рівневу візуальну ієрархію карток (.kaart-kpi, .kaart-actie, акценти панелей)."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/NietGevonden.tsx, src/BeheerConsoleWeergave.tsx, src/zoek/ZoekPagina.tsx, src/CloudFunctioneelWeergave.tsx, src/MailInstellingenGeraamte.tsx, src/mail-instellingen-geraamte.css, src/mail/mail-panelen-maquette.css, backend/juridisch.ts, public/juridisch.css, src/maquette-kern/MaquetteHeld.tsx, src/GoogleMailWerkruimte.tsx, src/MailFunctioneelWeergave.tsx, src/mail-functioneel.css, src/overzicht/Dashboard.tsx, src/overzicht/overzicht.css, src/overzicht/overzicht-maquette.css, src/klantrelatiebeheer/Klantrelatiebeheer.tsx, src/klantrelatiebeheer/klantrelatiebeheer.css, src/huis/HuisPagina.tsx, src/huis/onderdelen/Overzicht.tsx, src/huis/huis.css, src/huis/huis-kern-maquette.css, src/GitHubWeergave.tsx, src/github/github-overzicht-maquette.css, src/github/github-werkstroom-maquette.css, src/aanmelden/AanmeldZonderGoogle.tsx, src/McpDienstWeergave.tsx",
+      "omschrijving": "Усунено вкладені <main> і дубльовані <h1>, прибрано рядок «Inbox Functional», відновлено ієрархію h1->h2, додано атрибути id/name полям форм та реалізовано AbortController, таймаут 45 с і кнопку скасування для Passkey."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/CanoniekOmlijsting.tsx, src/VerenigdDienstApp.tsx, src/dienst-tab-labels.ts, backend/zoek/catalogus-ui.ts, shared/zoek-ui-knoppen.generated.ts, src/mcp-catalogus.ts, src/InstellingencentrumWeergave.tsx, scripts/klant-servergrens-controle.mjs",
+      "omschrijving": "Реалізовано контекстні мітки serviceTabLabel(tab, lang, dienst), додано поштові вкладки unread/scheduled/settings, очікування прапорця klantrelatiebeheer-v1 для CRM, показ локальних сторінок активного піддомену в профілі [ТЕХ], оновлено каталог пошуку, очищено тексти mcp-catalogus й settings-future та виправлено fileURLToPath у перевірці клієнт-серверної межі."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "orchestratie/taken/AUDIT-004.json, orchestratie/bijdragen/AUDIT-004/20261213-232800-antigravity.json, orchestratie/uitrol-manifesten/AUDIT-004.json, orchestratie/ontwikkelarchieven/AUDIT-004.json, tests/eenheid/audit-004-cyclus-1.test.ts",
+      "omschrijving": "Зареєстровано задачу, облік авторства, маніфест випуску, журнал розробки TRACE-001 для AUDIT-004, оновлено geinstalleerd.json на живу версію 20261213-222000, додано запис correctie для QA-004/20261213-221800 і створено набір із 11 модульних перевірок audit-004-cyclus-1.test.ts."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs audit-004-cyclus-1 + uitrol-recent-v3 + klimop-018 + orch-kern + orch-cli + orch-levende-basis + orch-pakket + orch-beoordeling + mcp-orch-integratie",
+      "uitkomst": "Пройдено 265/265 перевірок: audit-004-cyclus-1 (11/11), uitrol-recent-v3 (24/24), klimop-018 (34/34), orch-kern (78/78), orch-cli (20/20), orch-levende-basis (9/9), orch-pakket (25/25), orch-beoordeling (54/54), mcp-orch-integratie (10/10; DB-частину пропущено без локальної БД)."
+    },
+    {
+      "opdracht": "node scripts/vaardigheden/valideer.mjs && npm run typecheck:server && npm run build",
+      "uitkomst": "Код виходу 0: 15 навичок / 267 ключів довідки дійсні, 0 помилок серверних типів TypeScript, клієнтська збірка Vite (901 відкритий + 30 технічних пакетів) і серверна збірка dist-server/ успішно завершені."
+    },
+    {
+      "opdracht": "node scripts/orch.mjs controleer && node scripts/orch.mjs levende-basis && node scripts/orch.mjs behoud --tegen 43714755b9cb2b1c6d069bf784944a9ac7c2bec6",
+      "uitkomst": "Пройдено з кодом виходу 0: повний збіг із живою версією 20261213-222000 @ 43714755b9cb2b1c6d069bf784944a9ac7c2bec6, нуль втрат обліку, нуль змін у deploy/, migrations/, .github/workflows/, package.json та нуль заборонених символів."
+    }
+  ],
+  "beperkingen": [
+    "Схема бази даних, міграції, deploy/, .github/workflows/, package.json та package-lock.json не змінювалися.",
+    "Лінукс-специфічні shell-тести root-скриптів (orch-uitrol-basis, orch-besluit-root, orch-acceptatie без Info-ZIP) на Windows не замінюють серверну перевірку під Linux.",
+    "Остаточне встановлення архіву на бойовий сервер виконує виключно власник ключем доступу на сторінці «Адміністрування → Оновлення»."
+  ],
+  "risicoUitleg": []
+}

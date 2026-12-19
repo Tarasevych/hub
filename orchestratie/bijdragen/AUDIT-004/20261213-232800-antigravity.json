@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "AUDIT-004/20261213-232800-antigravity",
+  "taakId": "AUDIT-004",
+  "tijd": "2026-12-13T23:28:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Orchestrator (Carbon)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "herstel",
+  "bouwtVoortOp": [
+    "QA-004/20261213-224000-antigravity"
+  ],
+  "wat": {
+    "uk": "Усунено зауваження Циклу №1 глибокого аудиту UX/UI, доступності й інформаційної архітектури (типографіка Inter, >=12px, цілі дотику >=40px, 4-рівнева ієрархія карток, єдині main/h1 та h1->h2, атрибути name/id, таймаут/скасування Passkey, очікування прапорця CRM, контекстні мітки вкладок і локальна навігація [ТЕХ]) та виправлено шлях Windows у klant-servergrens-controle.mjs",
+    "nl": "Bevindingen uit cyclus #1 van de diepgaande UX/UI-, toegankelijkheids- en IA-audit verholpen (Inter-typografie, >=12px labels, >=40px tikdoelen, 4-laagse kaartopbouw, unieke main/h1 en h1->h2, formulierattributen name/id, Passkey AbortController en 45s time-out met annulering, CRM-vlagwachtrij, contextuele tablabels en lokale navigatie in technisch profiel) en Windows-padafhandeling in klant-servergrens-controle.mjs hersteld"
+  },
+  "waarom": {
+    "uk": "Цикл №1 глибокого аудиту екосистеми та живого браузера виявив застарілі системні шрифти, дрібні підписи <12px, вкладені орієнтири main, дубльовані h1, пропуски рівнів h1->h3, форми без id/name, зависання Passkey без таймауту, колізії назв вкладок ai/runs, workflows та verbindingen і зникнення локальної навігації піддоменів у режимі [ТЕХ]",
+    "nl": "Cyclus #1 van de diepgaande ecosysteem- en browseraudit toonde verouderde systeemlettertypes, kleine labels <12px, geneste main-elementen, dubbele h1-koppen, overgeslagen h1->h3-niveaus, velden zonder id/name, ontbrekende Passkey-time-out, naamconflicten op tabbladen en ontbrekende lokale subdomeinnavigatie in de technische weergave"
+  },
+  "tak": "fix/audit-004-20261213-223912",
+  "pr": null
+}

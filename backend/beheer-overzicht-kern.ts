@@ -130,7 +130,9 @@ export function weergaveNaam(g: Gebruiker | undefined, id: string, taal: 'uk' | 
     const l = (g.email || '').split('@')[0];
     if (l) return l.slice(0, 40);
   }
-  return id ? `${taal === 'uk' ? 'Невідомий' : 'Onbekend'} ${id.slice(0, 6)}` : (taal === 'uk' ? 'Система' : 'Systeem');
+  const schoon = (id || '').trim();
+  if (!schoon || /^(systeem|system)([:._-]|$)/i.test(schoon)) return taal === 'uk' ? 'Система' : 'Systeem';
+  return `${taal === 'uk' ? 'Невідомий' : 'Onbekend'} ${schoon.slice(0, 6)}`;
 }
 /** Alleen een https-afbeelding van redelijke lengte (geen data-URL's van MB's in elk antwoord). */
 export const veiligeFoto = (u: unknown): string => (typeof u === 'string' && /^https:\/\/[^\s"'<>]{4,300}$/.test(u) ? u : '');

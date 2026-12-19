@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "taakId": "QA-004",
+  "datum": "2026-12-13",
+  "taal": "uk",
+  "titel": {
+    "uk": "QA-004 · Усунення дефектів Циклу №7 автономної оцінки якості інтерфейсу та напівекранного режиму ПК",
+    "nl": "QA-004 · Herstel van gebreken uit autonome kwaliteitsbeoordeling cyclus #7 en halfschermweergave op pc"
+  },
+  "opdracht": "Виконати повний комплекс виправлень функціональних, серверних, безпекових, доступнісних і адаптивних дефектів Циклу №7 автономної оцінки якості інтерфейсу (QA-004) та зауважень власника щодо напівекранного режиму комп’ютера (960×940 пкс) поверх живої версії 20261213-172000 (ae4a5156767f8978ee8218aeda02ef3de924dcf9), зберегти український термін «реп’яшки (cookie)», підтвердити всі зміни модульними випробуваннями, перевіркою типів і виробничим складанням без жодних витоків секретів і оприлюднити готовий випускний пакунок у GitHub Releases для особистого схвалення власником ключем доступу на сторінці «Адміністрування → Оновлення».",
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних секретів, ключів, маркерів доступу, відкритого тексту записів сховища ключів чи персональних даних не включено до коду, журналу або випускного архіву; модульна перевірка pakket-geheimen та перевірка пакунка підтвердили відсутність витоків."
+  },
+  "basis": {
+    "versie": "20261213-172000",
+    "bronCommit": "ae4a5156767f8978ee8218aeda02ef3de924dcf9"
+  },
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "fix/qa-004-20261213-212500",
+    "basisTak": "ae4a5156767f8978ee8218aeda02ef3de924dcf9",
+    "basisCommit": "ae4a5156767f8978ee8218aeda02ef3de924dcf9",
+    "basisVersie": "20261213-172000",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "звіт автономної оцінки якості інтерфейсу Циклу №7 (QA-004), знімок власника id.tarasevych.com/sessions у напівекранному режимі 960×940 пкс та кодова база",
+      "omschrijving": "Звірка живої основи https://hub.tarasevych.com/api/version (20261213-172000 @ ae4a5156767f8978ee8218aeda02ef3de924dcf9), трасування попереджень сервера 10.77.0.10, аудит інтерфейсу на 1280×900, 960×940, 820×900, 768×900 і 390×844 пкс та виправлення першопричин у серверних, спільних і клієнтських модулях.",
+      "bewijzen": [
+        "AGENTS.md",
+        "orchestratie/geinstalleerd.json",
+        "backend/toegangslaag.ts",
+        "backend/ai-toestemmingen.ts",
+        "backend/agenda-google.ts",
+        "backend/zoek/vectoren.ts",
+        "backend/zoek-index.ts",
+        "backend/uitrol-github-ontvangen.ts",
+        "backend/index.ts",
+        "server/platform/auth-poort.ts",
+        "backend/github-platform.ts",
+        "backend/beheer-overzicht-kern.ts",
+        "shared/diagnostiek-account.ts",
+        "shared/meldingen-puls/kern.ts",
+        "src/werkblad/widgets/Overig.tsx",
+        "src/ecosysteem/ecosysteem-koppelingen-client.ts",
+        "src/sessies/sessies.css",
+        "src/bekende-apparaten.css",
+        "src/telegram-aanmelden/telegram.css",
+        "src/diagnostiek/diagnostiek.css",
+        "tests/eenheid/qa-004-cyclus-7.test.ts"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-13T18:25:00Z",
+      "gebeurtenis": "Виконано повний живий аудит Циклу №7 (QA-004) на всіх піддоменах *.tarasevych.com у технічному, особистому й анонімному режимах, на ширинах 1280×900, 960×940 (напівекран ПК власника), 820×900, 768×900 і 390×844 пкс, відновлено резервне копіювання на диск R:\\ і Google Drive та зібрано стек попередження pg DeprecationWarning на сервері 10.77.0.10 із подальшим прибиранням тимчасового трасування."
+    },
+    {
+      "tijd": "2026-12-13T20:25:00Z",
+      "gebeurtenis": "Зареєстровано задачу QA-004 на гілці fix/qa-004-20261213-212500 поверх живої основи 20261213-172000 (ae4a5156767f8978ee8218aeda02ef3de924dcf9) та виконано всі серверні й спільні виправлення (P1-2, P1-22, P1-27, P2-3, P2-4, P2-6, P2-7, P2-28, P2-30, P3-11, P3-12)."
+    },
+    {
+      "tijd": "2026-12-13T20:55:00Z",
+      "gebeurtenis": "Виконано клієнтські виправлення станів, локалізації, доступності полів форм і напівекранної адаптивності (P1-1, P1-26, P1-33, P2-5, P2-9, P2-23, P2-29, P3-13..P3-18, P3-24, P3-32) зі збереженням терміна «реп’яшки (cookie)»."
+    },
+    {
+      "tijd": "2026-12-13T21:15:00Z",
+      "gebeurtenis": "Створено модульний набір tests/eenheid/qa-004-cyclus-7.test.ts (15/15 перевірок пройдено), пройдено регресійні модульні набори, перевірку навичок, перевірку типів сервера та виробниче складання застосунку."
+    }
+  ],
+  "keuzes": [
+    {
+      "vraag": "Як усунути стискання текстових колонок і розривання слів у напівекранному режимі ПК (960×940 пкс) без ламання вигляду на широких моніторах і телефонах?",
+      "keuze": "Переведено жорсткі три- та чотириколонкові рядки (.bekende-apparaten-lijst li, .tga-plaatsing-lijst li, .gh-item) на гнучкий flex-wrap із мінімальною шириною текстового блока (220–240 пкс), піднято мінімальну ширину карток .sessie-diensten із 17 rem до 23,5 rem з align-content: start і гнучкими парами dt/dd, переведено картки діагностики й розділений перегляд GitHub на контейнерні запити (@container), додано горизонтальне прокручування таблиці прав API від 620 пкс та прибрано від’ємне поле (-12 пкс) у .werkblad.",
+      "reden": "При будь-якій ширині контейнера (розділений екран 960 пкс, розгорнута бічна панель, планшет чи телефон) текст зберігає повноцінну ширину рядка, а кнопки дій автоматично переходять нижче замість здавлювання слів по 2–4 літери."
+    },
+    {
+      "vraag": "Як прибрати випадкові збіги векторного пошуку на беззмістовні рядки зі значенням «100 %» (P1-2), зберігши повноцінну роботу семантичного пошуку?",
+      "keuze": "Типовий поріг косинусної подібності для 384-вимірних хеш-векторів у semantischeBurenInLaden піднято з 0,05 до 0,34 (випадковий шум лежить у межах 0,18–0,24), а в fusieHybrideTreffers для суто векторних збігів без лексичного чи триграмного підтвердження показано реальну косинусну подібність (не вище 95 %) замість нормалізованих 100 %.",
+      "reden": "Повністю відсікає випадковий хеш-шум на неіснуючі слова й чесно розрізняє точний текстовий збіг (100 %) та семантичну близькість."
+    },
+    {
+      "vraag": "Як усунути попередження pg DeprecationWarning про одночасні виклики client.query() у дозволах ШІ (P3-12) та відмови RLS для глобальної політики входу (P1-27)?",
+      "keuze": "У функції alsGebruiker додано послідовну чергу промісів keten із прапорцем завершення транзакції перед COMMIT/ROLLBACK, а читання глобального запису access_method_policy_v1 (tenantKey='global') у toegangslaag.ts обгорнуто в alsSysteem().",
+      "reden": "Гарантує суворо послідовне виконання запитів на спільному клієнті транзакції навіть усередині Promise.all() і стабільний доступ до глобальної політики способів входу за суворого RLS."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/toegangslaag.ts, backend/ai-toestemmingen.ts, backend/agenda-google.ts, backend/uitrol-github-ontvangen.ts, backend/index.ts, server/platform/auth-poort.ts, backend/github-platform.ts, backend/beheer-overzicht-kern.ts, backend/beheer-overzicht.ts",
+      "omschrijving": "P1-22, P1-27, P2-4, P2-6, P2-7, P2-28, P3-11, P3-12: читання глобальної політики входу через alsSysteem, черга запитів у alsGebruiker, перехоплення помилок маркера Google у календарі без HTTP 500, очищення слухачів drain/error, компактний анонімний /api/version, захист /api/owner/system/manifest сеансом власника, врахування owned_private_repos та відображення імені «Система»."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/zoek/vectoren.ts, backend/zoek-index.ts, shared/diagnostiek-account.ts, shared/meldingen-puls/kern.ts",
+      "omschrijving": "P1-2, P2-3, P2-30: поріг семантичної подібності 0,34 і чесний відсоток для суто векторних збігів, стан onbekend при зачиненому сховищі ключів SLEUTELKLUIS_GESLOTEN та виключення мережевих помилок із живої капсули перебігу біля дзвіночка."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/werkblad/widgets/Overig.tsx, src/ecosysteem/ecosysteem-koppelingen-client.ts, src/VerenigdDienstApp.tsx, src/tech/ruimtes/ruimtes-opslag.ts, src/GitHubWeergave.tsx, src/overzicht/widgets.tsx, src/zoek/zoek-menu.ts, src/zoek/ZoekGlobaal.tsx, src/zoek/ZoekVeld.tsx, src/agenda/v3/AgendaPagina.tsx, src/agenda/v3/onderdelen/KalenderKop.tsx, src/agenda/v3/onderdelen/VerbindingenLade.tsx, src/agenda/abonnement-fouten.ts, src/notities/NotitiesPagina.tsx, src/InstellingencentrumWeergave.tsx, src/ApiPlatformWeergave.tsx",
+      "omschrijving": "P1-1, P1-26, P2-5, P2-7, P2-23, P3-11, P3-13, P3-14, P3-17, P3-18, P3-24: правдиві стани служб і пам’яті на робочому столі, контекст авторизації у клієнті зв’язків екосистеми, сповільнення фонового опитування, локалізація підказок пошуку, множини пристроїв, переліку піддоменів для реп’яшків (cookie), вимкнення кнопок нотаток при закритій службі та єдиний заголовок h1 на сторінці календаря."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/identiteit/IdentiteitAccountPagina.tsx, src/thema/WeergaveVoorkeuren.tsx, src/platform/kluis-poort.tsx, src/CanoniekOmlijsting.tsx, src/meldingen/ecosysteem/MeldingenPortaal.tsx, src/geheimen/GeheimFormulier.tsx, src/telegram-aanmelden/TelegramBeheer.tsx, src/telegram-aanmelden/PlaatsingBeheer.tsx, src/BeheerConsoleWeergave.tsx, src/apparaat-bevestiging/BeheerSectie.tsx, src/audit/AuditPagina.tsx, src/audit/Mensen.tsx, src/diagnostiek/Diagnostiek.tsx, src/SessiesOverzicht.tsx, src/aanmeld-vnext/onderdelen/AanbiederSleutelFormulier.tsx, src/aanmeld-vnext/onderdelen/SlimmeProfielenSectie.tsx",
+      "omschrijving": "P2-29, P3-16, P3-32: стабільні id, name та доступні підписи для всіх полів форм в адмініструванні SSO, аудиті, діагностиці, сесіях, сховищі секретів і налаштуваннях вигляду, узгоджені aria-label з видимим текстом кнопок та повернення фокусу на дзвіночок сповіщень після закриття панелі клавішею Escape."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/bekende-apparaten.css, src/sessies/sessies.css, src/telegram-aanmelden/telegram.css, src/apparaat-bevestiging/apparaat.css, src/aanmeld-vnext/slimme-profielen.css, src/diagnostiek/diagnostiek.css, src/api-platform-weergave.css, src/github-weergave.css, src/huis/huis.css, src/agenten/centraal/agenten-centraal.css, src/overzicht/overzicht.css, src/meldingen/ecosysteem/meldingen-ecosysteem.css, src/werkblad/blokken/blokken.css, src/werkblad/werkblad.css, src/platform/kluis-poort.css, src/tech/strook.css, src/tech/tech.css, src/identiteit/identiteit-account.css, src/agenda/v3/agenda-v3.css, src/agenda/agenda-maquette.css",
+      "omschrijving": "P1-33, P2-9, P3-15: адаптивні розкладки для напівекранного режиму ПК (960×940 пкс) і вузьких вікон без стискання текстових колонок, відступ вікна сховища ключів під технічною смугою, усунення горизонтального переповнення робочого столу й підрізання літер у плитках блоків та збільшення висоти інтерактивних цілей дотику до ≥24 пкс."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "tests/eenheid/qa-004-cyclus-7.test.ts",
+      "omschrijving": "Модульний набір із 15 перевірок усіх ключових виправлень Циклу №7 (QA-004) і дотримання мовного закону."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs qa-004-cyclus-7 + nieuwe-versie + uitgave-info + zoek-kennis-hybride + zoek-menu-20261103 + beheer-diagnostiek + meldpaneel-002-aandachtspuls-20261122 + sec-002-afwerking-a-20261112 + pakket-geheimen + orch-kern + orch-levende-basis-20261203 + plaatsing-controle",
+      "uitkomst": "Пройдено 100 % перевірок у всіх модульних наборах (включно з 15/15 qa-004-cyclus-7, 27/27 nieuwe-versie, 22/22 zoek-kennis-hybride, 72/72 zoek-menu-20261103, 146/146 pakket-geheimen та orch-kern; 0 помилок)."
+    },
+    {
+      "opdracht": "node scripts/vaardigheden/valideer.mjs && npm run typecheck:server && NODE_ENV=production npm run build",
+      "uitkomst": "Пройдено з кодом виходу 0: усі навички дійсні, 0 помилок типів TypeScript, усі сторожі складання (vlaggen-bestuur-controle, meldingen-register-controle, plaatsing-controle) пройдено без зауважень, зібрано виробничі клієнтський і серверний пакунки."
+    },
+    {
+      "opdracht": "node scripts/orch.mjs levende-basis && node scripts/orch.mjs pakket-controleer",
+      "uitkomst": "Підтверджено повний збіг основи з живим сайтом 20261213-172000 @ ae4a5156767f8978ee8218aeda02ef3de924dcf9, цілісність архіву SHA-256, облік авторства та відсутність секретів."
+    }
+  ],
+  "beperkingen": [
+    "Схема бази даних і чинні міграції не змінювалися.",
+    "Встановлення підготовленого випуску 20261213-222000 на бойовий сервер виконує виключно власник особистим ключем доступу на сторінці «Адміністрування → Оновлення»."
+  ],
+  "risicoUitleg": []
+}

@@ -32,10 +32,20 @@ export function useUitrolV2(): boolean | null {
 
 export const UITROL_OPMERKINGEN_VLAG = 'uitrol-opmerkingen-v1';
 
+function leesVlagHint(sleutel: string): boolean | null {
+  try {
+    if (typeof sessionStorage === 'undefined') return null;
+    const c = sessionStorage.getItem(`mr-vlag:${sleutel}`);
+    return c === '1' ? true : c === '0' ? false : null;
+  } catch {
+    return null;
+  }
+}
+
 /** UITROL-006 (міграція 0382): прапорець адміністративного чату коментарів випусків R1–R14 (типово вимкнений). */
 export function useUitrolOpmerkingen(): boolean {
   const { aan, klaar } = useVlagStaat(UITROL_OPMERKINGEN_VLAG, false);
-  if (!klaar) return vlaggenBekend() ? vlagNu(UITROL_OPMERKINGEN_VLAG, false) : false;
+  if (!klaar) return vlaggenBekend() ? vlagNu(UITROL_OPMERKINGEN_VLAG, false) : leesVlagHint(UITROL_OPMERKINGEN_VLAG) === true;
   return aan;
 }
 
@@ -44,6 +54,14 @@ export const UITROL_RECENT_V3_VLAG = 'uitrol-recent-v3';
 /** UITROL-007 (міграція 0383): повна заміна розділу «Останні розгортання» за еталоном власника (типово вимкнений). */
 export function useUitrolRecentV3(): boolean {
   const { aan, klaar } = useVlagStaat(UITROL_RECENT_V3_VLAG, false);
-  if (!klaar) return vlaggenBekend() ? vlagNu(UITROL_RECENT_V3_VLAG, false) : false;
+  if (!klaar) return vlaggenBekend() ? vlagNu(UITROL_RECENT_V3_VLAG, false) : leesVlagHint(UITROL_RECENT_V3_VLAG) === true;
   return aan;
+}
+
+/** Чи очікує огляд «Останніх розгортань» v3 повний пул із 50 випусків (для випереджувального завантаження). */
+export function gebruiktRecentV3Pool(): boolean {
+  if (vlaggenBekend()) {
+    return vlagNu(UITROL_RECENT_V3_VLAG, false) || vlagNu(UITROL_OPMERKINGEN_VLAG, false);
+  }
+  return leesVlagHint(UITROL_RECENT_V3_VLAG) === true || leesVlagHint(UITROL_OPMERKINGEN_VLAG) === true;
 }

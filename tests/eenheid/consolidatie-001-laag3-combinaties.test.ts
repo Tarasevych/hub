@@ -896,20 +896,21 @@ test('L3-C09: Пульт уваги MeldingenPortaal разом із meldingen-v
   assert.equal(ecoOpslag.leesEcosysteemModusActief(), true, 'Користувач може повернутися до вікна Пульта уваги');
 
   const centrumBron = lees('src/CanoniekMeldingencentrum.tsx');
+  const portaalBron = lees('src/meldingen/ecosysteem/MeldingenPortaal.tsx');
   const v2Bron = lees('src/meldingen/v2/MeldingenV2.tsx');
   const uitlegBestand = existsSync(resolve(process.cwd(), 'src/meldingen/v2/MeldingUitleg.tsx'));
 
   assert.ok(
-    centrumBron.includes('MeldingenPortaal') && centrumBron.includes('MeldingenV2'),
-    'CanoniekMeldingencentrum має підтримувати обидва подання: MeldingenPortaal та MeldingenV2',
+    centrumBron.includes('MeldingenPortaal') && !centrumBron.includes('<MeldingenV2'),
+    'CanoniekMeldingencentrum має рендерити єдиний уніфікований MeldingenPortaal без дублювання MeldingenV2',
   );
   assert.ok(
-    (centrumBron.includes('Вікно') && centrumBron.includes('Venster')) || (v2Bron.includes('Вікно') && v2Bron.includes('Venster')),
-    'У компактному режимі має бути двомовна кнопка повернення у вікно екосистеми («Вікно» / «Venster»)',
+    portaalBron.includes('Вікно') && portaalBron.includes('Venster') && portaalBron.includes('Компактно') && portaalBron.includes('Compact'),
+    'У єдиній панелі MeldingenPortaal має бути двомовне перемикання масштабу («Вікно» / «Venster» ↔ «Компактно» / «Compact»)',
   );
   assert.ok(
     uitlegBestand && v2Bron.includes('useUitlegV3'),
-    'Розгорнуті пояснення MeldingUitleg.tsx (uitleg-v3) мають залишатися підключеними до MeldingenV2',
+    'Розгорнуті пояснення MeldingUitleg.tsx (uitleg-v3) мають залишатися збереженими у репозиторії',
   );
 });
 

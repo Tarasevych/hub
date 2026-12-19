@@ -24,7 +24,7 @@ html body .mail-reader-toolbar:not(.layout-editing) > .mail-reader-kop-opties {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   flex-wrap: nowrap;
   gap: 6px;
   min-width: 0;
@@ -35,13 +35,8 @@ html body .mail-reader-toolbar:not(.layout-editing) > .mail-reader-kop-opties:em
   display: none;
 }
 
-/* Коли в центрі є опції, права група дій займає лише свою природну ширину */
-html body .mail-reader-toolbar:not(.layout-editing):has(> .mail-reader-kop-opties:not(:empty)) > .mail-reader-action-surface.surface-header {
-  flex: 0 1 auto;
-}
-
-/* Прибрати дублювання кнопки перекладу в правій частині панелі, коли смуга перекладу вже у верхній панелі */
-html body .mail-reader-toolbar:not(.layout-editing):has(> .mail-reader-kop-opties [data-vertaal-strook]) .surface-header [data-reader-action-id='translate'] {
+/* Прибрати дублювання кнопки перекладу в правій частині панелі, коли смуга або пілюля мови вже у верхній панелі */
+html body .mail-reader-toolbar:not(.layout-editing):has(> .mail-reader-kop-opties :is([data-vertaal-strook], [data-kop-soort='taal'])) .surface-header [data-reader-action-id='translate'] {
   display: none;
 }
 
@@ -106,20 +101,77 @@ html body .mail-reader-kop-opties > .vertaal-strook[data-in-kop='ja'] .vertaal-s
   height: 15px;
 }
 
+html body .mail-reader-kop-opties > .vertaal-strook[data-in-kop='ja'] {
+  padding-right: 6px;
+}
+
 html body .mail-reader-kop-opties > .vertaal-strook[data-in-kop='ja'] > button.mail-strook-sluit[data-strook-sluit]:not(:disabled) {
   position: static;
+  inset: auto;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  transform: none;
   flex: 0 0 auto;
   margin-left: 2px;
   width: 26px;
   height: 26px;
   min-width: 26px;
   min-height: 26px;
+  border: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
 }
 
-/* 4. Компактні неширокі поля з піктограмою та випадаючою панеллю («Що від вас потрібно?», «Зовнішні зображення») */
+/* 4. Компактні неширокі поля з піктограмою та випадаючою панеллю («Мова», «Що від вас потрібно?», «Зовнішні зображення») */
 .mail-kop-dropdown {
   position: relative;
   flex: 0 0 auto;
+}
+
+.mail-kop-dropdown[data-kop-soort='taal'] {
+  order: 0;
+}
+
+.mail-kop-pil[data-kop-soort='taal'] {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.mail-kop-pil-code {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.mail-kop-pil[data-kop-soort='taal'].is-actief {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.mail-kop-paneel[data-kop-soort='taal'] {
+  width: min(460px, calc(100vw - 24px));
+  padding: 10px;
+}
+
+.mail-kop-paneel[data-kop-soort='taal'] .vertaal-strook[data-in-paneel='ja'] {
+  margin: 0;
+  padding: 2px 34px 2px 2px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mail-kop-paneel[data-kop-soort='taal'] .vertaal-strook[data-in-paneel='ja'] > button.mail-strook-sluit[data-strook-sluit]:not(:disabled) {
+  top: 2px;
+  right: 2px;
+  transform: none;
 }
 
 .mail-kop-dropdown[data-kop-soort='beelden'] {
@@ -264,19 +316,16 @@ html.palet-maquette body .mail-kop-paneel {
 @media (max-width: 960px) {
   html body .google-mail-reader-backdrop:not([data-lees-modus='telefoon']) .google-mail-reader > header {
     margin-top: 0;
-    flex-wrap: wrap;
-    row-gap: 6px;
+    flex-wrap: nowrap;
   }
 
   html body .google-mail-reader-backdrop:not([data-lees-modus='telefoon']) .mail-reader-toolbar:not(.layout-editing) {
-    flex-wrap: wrap;
-    row-gap: 6px;
+    flex-wrap: nowrap;
   }
 
   html body .mail-reader-toolbar:not(.layout-editing) > .mail-reader-kop-opties {
     flex: 0 1 auto;
-    overflow-x: auto;
-    scrollbar-width: none;
+    overflow: visible;
     margin-inline: 2px;
   }
 

@@ -773,7 +773,7 @@ function KluisKaart() {
 
         {toonCode && (
           <form className='kluis-poort-code' onSubmit={(e) => { e.preventDefault(); void ontgrendelCode(); }}>
-            <input type='text' autoComplete='off' spellCheck={false} autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder='XXXX-XXXX-XXXX-XXXX-XXXX' aria-label={tr('Код відновлення', 'Herstelcode')} />
+            <input id='kluis-poort-herstelcode' name='kluisPoortHerstelcode' type='text' autoComplete='off' spellCheck={false} autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder='XXXX-XXXX-XXXX-XXXX-XXXX' aria-label={tr('Код відновлення', 'Herstelcode')} />
             <button type='submit' className='kluis-poort-primair' disabled={!!bezig || code.replace(/[^A-Za-z2-9]/g, '').length < 20}>
               <LockOpen aria-hidden='true' />
               <span>{bezig === 'code' ? tr('Перевіряємо…', 'Controleren…') : tr('Розшифрувати', 'Ontsleutelen')}</span>
@@ -781,9 +781,9 @@ function KluisKaart() {
           </form>
         )}
 
-        <label className='kluis-poort-onthoud' title={tr('Оглядач збереже свою половину ключа (неекспортовану), сервер — другу. Окремо жодна не відкриває дані. Діє 30 днів без використання (не довше 90), забути можна в налаштуваннях; «Вийти всюди» забуває всі пристрої.',
+        <label className='kluis-poort-onthoud' htmlFor='kluis-poort-onthoud-apparaat' title={tr('Оглядач збереже свою половину ключа (неекспортовану), сервер — другу. Окремо жодна не відкриває дані. Діє 30 днів без використання (не довше 90), забути можна в налаштуваннях; «Вийти всюди» забуває всі пристрої.',
           'De browser bewaart zijn helft van de sleutel (niet-exporteerbaar), de server de andere. Apart opent geen van beide iets. Geldt 30 dagen zonder gebruik (hoogstens 90); vergeten kan in de instellingen; «Overal afmelden» vergeet alle apparaten.')}>
-          <input type='checkbox' checked={onthouden} onChange={(e) => { setOnthouden(e.target.checked); zetKeuze(e.target.checked); }} />
+          <input id='kluis-poort-onthoud-apparaat' name='kluisPoortOnthoudApparaat' type='checkbox' checked={onthouden} onChange={(e) => { setOnthouden(e.target.checked); zetKeuze(e.target.checked); }} />
           <MonitorSmartphone aria-hidden='true' />
           <span>{tr('Пам’ятати цей пристрій: після повторного входу й оновлень розшифровувати самостійно', 'Dit apparaat onthouden: na opnieuw aanmelden en updates vanzelf ontsleutelen')}</span>
         </label>
@@ -810,7 +810,7 @@ function KluisKaart() {
             <button type='button' className='kluis-poort-tweede' onClick={downloaden}><Download aria-hidden='true' /><span>{tr('Завантажити', 'Downloaden')}</span></button>
             <button type='button' className='kluis-poort-tweede' onClick={() => void kopieren()}><Copy aria-hidden='true' /><span>{tr('Копіювати', 'Kopiëren')}</span></button>
           </div>
-          <label className='kluis-poort-onthoud'><input type='checkbox' checked={bewaard} onChange={(e) => setBewaard(e.target.checked)} /><span>{tr('Код збережено', 'Ik heb de code bewaard')}</span></label>
+          <label className='kluis-poort-onthoud' htmlFor='kluis-poort-code-bewaard'><input id='kluis-poort-code-bewaard' name='kluisPoortCodeBewaard' type='checkbox' checked={bewaard} onChange={(e) => setBewaard(e.target.checked)} /><span>{tr('Код збережено', 'Ik heb de code bewaard')}</span></label>
           {klaar && fout && <p className='kluis-poort-fout' role='alert'>{fout}</p>}
         </div>
       )}

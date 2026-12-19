@@ -37,7 +37,7 @@ export const TAAL_BUNDELS: Readonly<Record<'uk' | 'nl', MovnyiNabir>> = Object.f
       overview: 'огляд', inbox: 'вхідні', sent: 'надіслані', drafts: 'чернетки', archive: 'архів', trash: 'кошик', starred: 'з-зіркою',
       spam: 'спам', settings: 'налаштування', contacts: 'контакти', files: 'файли', shared: 'спільні', photos: 'фото',
       calendar: 'календар', notes: 'нотатки', tasks: 'завдання', search: 'пошук', domeinen: 'домени', security: 'безпека',
-      sessions: 'сеанси', themes: 'теми', languages: 'мови', workspace: 'робоча-область', agents: 'агенти',
+      sessions: 'сеанси', themes: 'теми', languages: 'мови', workspace: 'робоча-область', agents: 'агенти', telegram: 'телеграм',
     },
   },
   nl: {
@@ -46,7 +46,7 @@ export const TAAL_BUNDELS: Readonly<Record<'uk' | 'nl', MovnyiNabir>> = Object.f
       overview: 'overzicht', inbox: 'postvak-in', sent: 'verzonden', drafts: 'concepten', archive: 'archief', trash: 'prullenbak',
       starred: 'met-ster', settings: 'instellingen', contacts: 'contacten', files: 'bestanden', shared: 'gedeeld', photos: 'fotos',
       calendar: 'agenda', notes: 'notities', tasks: 'taken', search: 'zoeken', domeinen: 'domeinen', security: 'beveiliging',
-      sessions: 'sessies', themes: 'themas', languages: 'talen', workspace: 'werkgebied', agents: 'agenten',
+      sessions: 'sessies', themes: 'themas', languages: 'talen', workspace: 'werkgebied', agents: 'agenten', telegram: 'telegram',
     },
   },
 });

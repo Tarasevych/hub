@@ -1,6 +1,7 @@
 import { api } from '../platform/client';
 import { ecosystemTabContext } from '../tab-context';
-import { canonicalNavigationUrl, type CanonicalLang, type TargetService } from '../canoniek-navigatie';
+import { canonicalNavigationUrl, sessieDienst, type CanonicalLang, type TargetService } from '../canoniek-navigatie';
+import { zijbalkServerDienst } from '../zijbalk-voorkeuren';
 import {
   mrUriNaarRoute,
   parseMrUri,
@@ -42,6 +43,15 @@ function resolveTabContext(tabContext?: string | null): string {
   return typeof tabContext === 'string' && tabContext.trim() ? tabContext : ecosystemTabContext();
 }
 
+// P1-26 (QA-004): stuur altijd service + sourceOrigin + tabContext mee, zodat ownerRequireSession ook in de persoonlijke ruimte slaagt.
+function resolveAuthVelden(tabContext?: string | null): { service: string; tabContext: string; sourceOrigin: string } {
+  return {
+    service: zijbalkServerDienst() || sessieDienst(),
+    tabContext: resolveTabContext(tabContext),
+    sourceOrigin: typeof location !== 'undefined' ? location.origin : '',
+  };
+}
+
 export async function lijstEcosysteemKoppelingenClient(params: {
   dienst: string;
   soort: string;
@@ -50,14 +60,14 @@ export async function lijstEcosysteemKoppelingenClient(params: {
   limit?: number;
   signal?: AbortSignal;
 }): Promise<LijstKoppelingenUitkomst> {
-  const tabContext = resolveTabContext(params.tabContext);
+  const auth = resolveAuthVelden(params.tabContext);
   const res = await api.post(
     '/api/owner/ecosysteem/koppelingen/lijst',
     {
+      ...auth,
       dienst: params.dienst,
       soort: params.soort,
       id: params.id,
-      tabContext,
       ...(params.limit ? { limit: params.limit } : {}),
     },
     { signal: params.signal, achtergrond: true },
@@ -79,13 +89,13 @@ export async function voegEcosysteemKoppelingToeClient(params: {
   titel?: string;
   tabContext?: string | null;
 }): Promise<{ ok: boolean; item?: EcosysteemKoppelingItemClient }> {
-  const tabContext = resolveTabContext(params.tabContext);
+  const auth = resolveAuthVelden(params.tabContext);
   const res = await api.post('/api/owner/ecosysteem/koppelingen/toevoegen', {
+    ...auth,
     bron: params.bron,
     doel: params.doel,
     relatie: params.relatie,
     ...(params.titel ? { titel: params.titel } : {}),
-    tabContext,
   });
   const d = (res?.data ?? {}) as Record<string, unknown>;
   return {
@@ -99,11 +109,11 @@ export async function verwijderEcosysteemKoppelingClient(params: {
   bronUri?: string;
   tabContext?: string | null;
 }): Promise<boolean> {
-  const tabContext = resolveTabContext(params.tabContext);
+  const auth = resolveAuthVelden(params.tabContext);
   const res = await api.post('/api/owner/ecosysteem/koppelingen/verwijderen', {
+    ...auth,
     id: params.id,
     ...(params.bronUri ? { bronUri: params.bronUri } : {}),
-    tabContext,
   });
   return (res?.data as Record<string, unknown> | undefined)?.ok === true;
 }

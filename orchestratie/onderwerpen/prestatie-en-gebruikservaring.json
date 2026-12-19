@@ -150,7 +150,8 @@
     "src/uitrol/Zijkant.tsx",
     "backend/uitrol-beleid-sync.ts",
     "backend/uitrol-stroom.ts",
-    "src/uitrol/voorlaad.ts"
+    "src/uitrol/voorlaad.ts",
+    "shared/mail-bcc-isolatie.ts"
   ],
   "werk": [
     {
@@ -232,6 +233,22 @@
       "model": "claude-opus-4-6 (Google Antigravity)",
       "datum": "2026-12-09",
       "uk": "Усунення 11–14-секундної затримки екрана «Завантажуємо оновлення сервера…» на admin.tarasevych.com/updates за живими замірами Chrome DevTools поверх UITROL-003 (20261209-192500 @ a60ccaaf): 1) зменшено обсяг POST /api/owner/uitrol/overzicht із 5,52 МБ до ~150 КБ (−97 %) шляхом вилучення сирих 139 КБ git-diff (controles[risico].vlaggen) і старих списків verwijzingen із закритих історичних/перерваних пропозицій (OVERZICHT_VOORSTELLEN_SQL + slankVoorstellenVoorOverzicht) при повному збереженні їх для активних/очікуючих пропозицій і чинної версії; 2) прискорено runsSynchroniseren() у простої з 1,8–3,3 с до < 2 мс через перевірку відбитка stat() файлів root, перевірку stat() перед readFile() у logregelsOpnemen() та кеш завершених запусків і подій; 3) розірвано 2,77 с клієнтський каскад перед стартом /overzicht через ранній паралельний префетч (src/uitrol/voorlaad.ts) і відкладення стартового /uitrol/achtergrond на 2,5 с."
+    },
+    {
+      "taakId": "AUDIT-006",
+      "tak": "fix/audit-006-20261214-123452",
+      "agent": "antigravity",
+      "model": "Orchestrator (Carbon)",
+      "datum": "2026-12-14",
+      "uk": "Комплексний аудит і виправлення трьох критичних контурів поверх 20261214-095813: 1) /updates: усунено 1000 мс SLA-поллінг та витік objectUrls у uitrol-recent-v3-runtime.ts, стабілізовано polling через ref-и в BeheerUitrolWeergave.tsx, прибрано дубльовані /runs+/pogingen в UitrolRecentV3Blok.tsx, пакетування render() через RAF, збережено _lastEscalatedRole та нормалізовано прев’ю зображень (низькоспецифічне :where(...) + ротація 90°/270°); 2) система сповіщень (+99): заглушено діагностичний шум у SITE_RUIS/RUIS_PATROON, додано ідепотентну згоду аналітики, сталий поріг LevendeAchtergrond, віконний рендер <= 25 карток у MeldingenPortaal, пагінацію та групове позначення прочитаним без кліпінгу «99+»; 3) Пошта (mail.tarasevych.com): впроваджено ізоляцію гілок BCC (shared/mail-bcc-isolatie.ts, backend/mail-mime.ts, mail-gmail.ts, google-suite-mail-browser.ts, mail-opstel.ts), компактні згорнуті картки прочитаних листів, кнопку Reply у кожній картці, розділювач «Нові повідомлення» та покрокове відстеження прочитання через IntersectionObserver без авто-читання всієї гілки при відкритті."
+    },
+    {
+      "taakId": "AUDIT-007",
+      "tak": "fix/audit-007-20261214-152935",
+      "agent": "antigravity",
+      "model": "Orchestrator (Carbon)",
+      "datum": "2026-12-14",
+      "uk": "Виправлення регресій після AUDIT-006 (20261214-135004): 1) /updates: відновлено пул 50 елементів («5 з 50») у BeheerUitrolWeergave, uitrol-vlag та voorlaad без дубльованих запитів і відтворення перших кліків пагінації/черги в opSnelleKlik -> handle.triggerControl; 2) клієнтський TypeScript: усунено TS2454 у BeheerUitrolWeergave.tsx:157, TS2739 у MailGesprekInhoud.tsx:929 (MailAttachmentStrip density/loadingKey) та TS2353 у verkennenOpslaan; 3) Пошта: заборонено підстановку власної адреси відправника для pure-BCC Sent у MailGesprekInhoud.tsx та впроваджено ізоляцію гілок BCC у POST /api/owner/mail/google-suite/reply/reaction."
     }
   ],
   "mogelijkheden": [
@@ -473,6 +490,18 @@
       "id": "identiteit-account-eenheid-drie-groepen-en-enkel-actief-onderdeel",
       "uk": "Єдине узгоджене оформлення сторінки налаштувань облікового запису id.tarasevych.com (src/identiteit/IdentiteitAccountPagina.tsx, identiteit-groepen.ts, identiteit-account.css, InstellingencentrumWeergave.tsx, ToegangslaagWeergave.tsx): повне видалення застарілих макетів («Макет», «Студія», перемикачі, генератори) із безпечним очищенням старих ключів і параметрів (ruimVerouderdeVormgevingOp), логічне групування всіх 13 канонічних розділів у 3 тематичні групи («Ваш простір», «Профіль і дані», «Вхід і захист») з 16 неповторними значками без нумерації, вбудованим пошуком, довідковими картками «?» (<InfoTip>) біля заголовків та монтуванням лише одного активного розділу без фонових спостерігачів прокрутки",
       "sinds": "IDENTITEIT-016",
+      "staat": "actief"
+    },
+    {
+      "id": "uitrol-recent-zonder-sla-lek-en-mail-bcc-stapsgewijs-lezen",
+      "uk": "Швидкодія /updates без витоку пам’яті й блокування Main Thread (uitrol-recent-v3-runtime.ts без 1000 мс SLA-поллінгу, RAF-рендер, очищення objectUrls, ref-стабілізація в BeheerUitrolWeergave, обмеження зображень та ротації) і вдосконалений читач пошти (ізоляція гілок BCC shared/mail-bcc-isolatie.ts без витоку адресатів і References, компактні згорнуті картки прочитаних листів, кнопка Reply у кожному листі, розділювач «Нові повідомлення» та покрокове відстеження прочитання через IntersectionObserver)",
+      "sinds": "AUDIT-006",
+      "staat": "actief"
+    },
+    {
+      "id": "uitrol-recent-5-van-50-snelle-klik-en-pure-bcc-reactie-beveiliging",
+      "uk": "Стабільна пагінація «5 з 50» на /updates з випереджувальним завантаженням (voorlaad + uitrol-vlag) та збереженням ранніх кліків opSnelleKlik → triggerControl, а також захист pure-BCC Sent від помилкової відповіді самому собі й BCC-ізоляція поштових реакцій /reply/reaction",
+      "sinds": "AUDIT-007",
       "staat": "actief"
     }
   ],
@@ -850,5 +879,5 @@
   "open": [
     "Подальше винесення інтерфейсу швидких налаштувань (MailSnelleInstellingen) та локального перегляду вкладених файлів із основного ядра GoogleMailWerkruimte.tsx за потреби подальшого зменшення нижче 500 кБ."
   ],
-  "bijgewerkt": "2026-12-09"
+  "bijgewerkt": "2026-12-14"
 }

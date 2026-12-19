@@ -72,10 +72,22 @@
     "backend/sitebouwer-media.ts",
     "backend/sitebouwer-host-opslag.ts",
     "backend/sitebouwer-host-routes.ts",
+    "backend/sitebouwer-automatiseringen-routes.ts",
     "backend/index.ts",
     "server/start.ts",
     "src/CanoniekOmlijsting.tsx",
-    "src/sitebouwer/"
+    "src/sitebouwer/",
+    "migrations/0384_sitebouwer_vnext_v1.sql",
+    "shared/sitebouwer-merk.ts",
+    "shared/sitebouwer-rooster.ts",
+    "shared/sitebouwer-transacties.ts",
+    "shared/sitebouwer-maskers-en-catalogus.ts",
+    "shared/sitebouwer-blog-en-formulieren-v2.ts",
+    "shared/sitebouwer-automatiseringen.ts",
+    "shared/sitebouwer-fotostudio-en-geo.ts",
+    "shared/sitebouwer-bundel.ts",
+    "docs/sitebouwer-vnext/",
+    "zelf-hosten/"
   ],
   "werk": [
     {
@@ -113,6 +125,33 @@
       "datum": "2026-12-10",
       "uk": "Перенесено кнопку «Редактор сайту» (.sb-host-topbar-knop) праворуч усередину .canonical-account-anchor поруч із пошуком (без перекриття закріпленим лівим меню .zijbalk-werkbalk 303 px і без появи над аватаром пошти на телефоні) та розширено числові поля шрифту px, скруглення R і відступу Y (.sb-actie-num: 58 px із скинутим padding/min-height) у плаваючій панелі вибраного елемента.",
       "nl": "De knop «Site-editor» (.sb-host-topbar-knop) naar rechts binnen .canonical-account-anchor naast zoeken verplaatst (niet meer bedekt door de vastgezette zijbalk 303 px) en de numerieke invoervelden px, R en Y (.sb-actie-num: 58 px met strakke padding) in de zwevende eigenschappenbalk verbreed."
+    },
+    {
+      "taakId": "SITEBOUWER-008",
+      "tak": "feature/sitebouwer-008-20261214-151000",
+      "agent": "antigravity",
+      "model": "Orchestrator (Carbon)",
+      "datum": "2026-12-14",
+      "uk": "Спроєктовано й реалізовано платформу SiteBouwer vNext та HostEditorShell vNext (міграція 0384, прапорець sitebouwer-vnext-v1, 0 € без тарифних лімітів): 3 брейкпоінти (1280/768/390 на 1cqw з авто-стеком < 2 мс), система Бренд із WCAG-автовиправленням, ізольоване полотно з оверлеєм, лінійками, напрямними, Shift+Click / Marquee-мульти-виділенням та безфреймовим Inline RTE, 16 категорій елементів (45+ масок, 18 векторів, 22+ анімації, Slideshow/Tabs/Repeater/Пошук/OSM), 15 категорій розділів, виправлення HostDomApplicator, безлімітні CMS/Блог/Форми v4, DAG-автоматизації (анти-SSRF) та Aria-ШІ (Ollama/офлайн/BYOK), Фотостудія + Image-Proxy, SEO/GEO/llms.txt/WebMCP, приватна аналітика та паритет Self-Hosted 1:1 з .sitebouwer-bundel.zip.",
+      "nl": "Platform SiteBouwer vNext en HostEditorShell vNext ontworpen en gerealiseerd (migratie 0384, vlag sitebouwer-vnext-v1, 0 € zonder betaalmuur): 3 breekpunten (1280/768/390 via 1cqw met auto-stapelaar < 2 ms), Huisstijl-systeem met WCAG-herstel, geïsoleerd canvas met overlay, linialen, hulplijnen, Shift+Click / Marquee-selectie en inline RTE zonder iframe, 16 elementcategorieën (45+ maskers, 18 vectoren, 22+ animaties, Slideshow/Tabs/Repeater/Zoekbalk/OSM), 15 sectiecategorieën, HostDomApplicator-herstel voor samengestelde koppen, onbeperkt CMS/Blog/Formulieren v4, DAG-automatiseringen en Aria-AI, Fotostudio + lokale Image-Proxy, SEO/GEO/llms.txt/WebMCP, privé-analyse en 1:1 Self-Hosted-pariteit met .sitebouwer-bundel.zip."
+    },
+    {
+      "taakId": "SITEBOUWER-010",
+      "tak": "fix/sitebouwer-010-unified-20261214-211200",
+      "agent": "antigravity",
+      "model": "Orchestrator (Carbon)",
+      "datum": "2026-12-14",
+      "uk": "Кумулятивний випуск поверх живої бази 20261214-184128 (790bc302) і MELDGROEP-001 (fb613037): усунуто причини відмови VOORCONTROLE (перенесено шаблони для власного хостингу в zelf-hosten/.env.example та zelf-hosten/Caddyfile.zelf-hosten без змін deploy/, прибрано дубль 0384), додано підтримку loopback-адрес у вітрині власних доменів, вирівняно розміри зображень і fallback через /api/vitrine/media/:id/v1/fill/... за mediaId, розведено оверлеї полотна й додано мобільний режим (<820 px), локалізовано категорії блогу й бейджі CMS, забезпечено рендер схвалених коментарів і маршрути /assets/site.js та POST /api/vitrine/statistieken/gebeurtenis з 0 помилок TypeScript.",
+      "nl": "Cumulatieve uitgave bovenop live basis 20261214-184128 (790bc302) en MELDGROEP-001 (fb613037): alle oorzaken van VOORCONTROLE-afwijzing opgelost (self-hosted sjablonen verplaatst naar zelf-hosten/.env.example en zelf-hosten/Caddyfile.zelf-hosten zonder wijzigingen in deploy/, dubbele 0384 verwijderd), loopback-domeinondersteuning in vitrine toegevoegd, afbeeldingsgroottes en mediaId-proxy-fallback hersteld, overlappende canvas-overlays gescheiden met mobiele lade (<820 px), blogcategorieën en CMS-badges gelokaliseerd, goedgekeurde reacties en routes /assets/site.js plus POST /api/vitrine/statistieken/gebeurtenis toegevoegd met 0 TypeScript-fouten."
+    },
+    {
+      "taakId": "SITEBOUWER-011",
+      "tak": "fix/sitebouwer-011-volledig-20261215-153651",
+      "agent": "antigravity",
+      "model": "Gemini 4 Hydrogen",
+      "datum": "2026-12-15",
+      "uk": "Повне усунення дефектів SiteBouwer, HostEditorShell, сповіщень (MeldingenPortaal) і пошти/оновлень за криміналістичним аудитом: міграція 0385 (app.sitebouwer_automatisering_wachtrij з FORCE RLS), чиста двомовність (0 російських слів), повноекранна портальна студія на main.canonical-chrome (1920/768/390 без обрізання та перекриття), стабільний ProseMirror + DOMPurify у iframe без HTTP 409 при послідовних правках, 45 фотомасок SVG, векторний Lottie SVG у студії й вітрині, pure-TS Image-Proxy (0 €), beacon /api/vitrine/statistieken/gebeurtenis (202) та відновлення /sites?sb_site=... після F5.",
+      "nl": "Volledig herstel van SiteBouwer, HostEditorShell, meldingen (MeldingenPortaal) en mail/updates na forensische audit: migratie 0385 (app.sitebouwer_automatisering_wachtrij met FORCE RLS), zuivere tweetaligheid (0 Russische tekens), schermvullende studio via portaal naar main.canonical-chrome (1920/768/390 zonder clipping), stabiele ProseMirror + DOMPurify in iframe zonder HTTP 409 bij opeenvolgende bewerkingen, 45 SVG-fotomaskers, Lottie SVG-weergave in studio en vitrine, pure-TS Image-Proxy (0 €), beacon /api/vitrine/statistieken/gebeurtenis (202) en F5-herstel voor /sites?sb_site=...."
     }
   ],
   "mogelijkheden": [
@@ -162,6 +201,30 @@
       "id": "live-host-site-editor",
       "uk": "Живий візуальний редактор самого існуючого сайту Mijn Ruimte на місці для власника, адміністратора та уповноважених осіб з правом diensten.beheren: редагування будь-якого елемента на місці, теми, приховування, переміщення, вставка секцій/форм/ШІ-віджетів, власні сторінки, чернетка/публікація та історія ревізій.",
       "nl": "Live visuele in-place editor voor de bestaande Mijn Ruimte-site voor eigenaar, beheerder en gemachtigden met diensten.beheren: elementen op de plek aanpassen, thema, verbergen, verplaatsen, secties/formulieren/AI-widgets, eigen pagina’s, concept/publicatie en revisies.",
+      "staat": "actief"
+    },
+    {
+      "id": "vnext-doek-rooster-3-schermen",
+      "uk": "SiteBouwer vNext: ізольоване полотно + зовнішній оверлей (8 ручок, обертання, drag-and-push, лінійки/напрямні, Shift+Click і Marquee, Групування, ПКМ-меню, Inline RTE без iframe), сітковий рушій 1cqw на 3 екранах (1280/768/390) з авто-стеком < 2 мс, глобальна система Бренд (WCAG AA/AAA) та 16 категорій елементів (45+ масок, 15 категорій розділів).",
+      "nl": "SiteBouwer vNext: geïsoleerd canvas met externe overlay (8 grepen, rotatie, drag-and-push, linialen/hulplijnen, Shift+Click en Marquee, groeperen, contextmenu, inline RTE zonder iframe), 1cqw-rooster over 3 schermen (1280/768/390) met auto-stapelaar < 2 ms, Huisstijl (WCAG AA/AAA) en 16 elementcategorieën (45+ maskers, 15 sectiecategorieën).",
+      "staat": "actief"
+    },
+    {
+      "id": "dag-automatiseringen-en-aria-ai",
+      "uk": "Візуальний конструктор DAG-автоматизацій (Тригер → Умова / Затримка → Дія, мости CRM/Пошта/Календар/Завдання/Сповіщення/Werkblad/Вебхуки з анти-SSRF), безлімітні Блог і Форми v4 (12-кол. сітка, умовна логіка, тестовий режим Preview) та безкоштовний контекстний ШІ-помічник рівня Aria (Ollama/офлайн/BYOK) з Undo/Redo.",
+      "nl": "Visuele DAG-automatiseringsbouwer (Trigger → Voorwaarde / Vertraging / Actie, bruggen CRM/Mail/Agenda/Taken/Meldingen/Werkblad/Webhooks met anti-SSRF), onbeperkte Blog en Formulieren v4 (12-koloms, voorwaarden, Preview-testmodus) en kosteloze contextuele Aria-AI (Ollama/offline/BYOK) met Undo/Redo.",
+      "staat": "actief"
+    },
+    {
+      "id": "fotostudio-image-proxy-geo-webmcp",
+      "uk": "Неруйнівна браузерна Фотостудія + локальний серверний Image-Proxy (/api/vitrine/media/:id/v1/fill/..., WebP/AVIF, focalPoint, LQIP, 0 €), SEO/GEO-помічник, відкриті robots.txt / sitemap_index.xml / llms.txt / SKILL.md, WebMCP (/.well-known/mcp.json) та приватна аналітика без cookie.",
+      "nl": "Niet-destructieve Fotostudio in de browser + lokale server-Image-Proxy (/api/vitrine/media/:id/v1/fill/..., WebP/AVIF, focalPoint, LQIP, 0 €), SEO/GEO-assistent, open robots.txt / sitemap_index.xml / llms.txt / SKILL.md, WebMCP (/.well-known/mcp.json) en cookieloze privé-analyse.",
+      "staat": "actief"
+    },
+    {
+      "id": "zelf-hosten-1-op-1-en-bundel",
+      "uk": "Повний 1:1 паритет Хмара (FORCE RLS) ↔ Власне залізо (Self-Hosted Docker Compose + systemd без прив'язки до домену), портативний експорт/імпорт .sitebouwer-bundel.zip (з анти-zip-slip/бомбами) і чистий статичний HTML/CSS ZIP без редакторського JS.",
+      "nl": "Volledige 1:1-pariteit tussen Wolk (FORCE RLS) en Eigen Server (Self-Hosted Docker Compose + systemd zonder domeinbinding), draagbare export/import .sitebouwer-bundel.zip (met anti-zip-slip/bombeveiliging) en schone statische HTML/CSS ZIP zonder editor-JS.",
       "staat": "actief"
     }
   ],

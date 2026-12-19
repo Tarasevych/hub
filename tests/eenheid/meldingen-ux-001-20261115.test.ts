@@ -36,13 +36,13 @@ export async function main(): Promise<number> {
   check('compact: geen «Згорнути»-knop met Minimize2 meer als sluitknop', !/Minimize2/.test(v2));
   check('venster: knop «Компактно» vlak voor ✕', /data-qa-id='melding-vorm-compact'[\s\S]{0,900}aria-label=\{t\('Закрити', 'Sluiten'\)\}/.test(portaal));
   check('venster: oude knop «Компактно біля дзвоника» onderaan weg', !portaal.includes('Компактно біля дзвоника'));
-  check('centrum: compacte panel krijgt onVenster', /onVenster=\{\(\) => \{ zetEcosysteemModusActief\(true\); \}\}/.test(centrum));
-  check('klassiek paneel: zelfde «Вікно» in plaats van ✨', !/Sparkles/.test(centrum) && centrum.includes("className='cnc-ecosysteem-schakel mv2-vorm-schakel'"));
+  check('centrum: verenigde MeldingenPortaal krijgt compactBijBel en schaal-callbacks', /compactBijBel=\{weergaveKeuze\.schaal \? weergaveKeuze\.schaal === 'compact' : !vensterModusActief\}/.test(centrum) && centrum.includes('onOpenVensterModus={() => { zetEcosysteemModusActief(true); setPanelOpen(true); }}'));
+  check('portaal: «Вікно» en «Компактно» wisselen intern zonder dubbel venster', portaal.includes("data-qa-id='melding-vorm-venster-puls'") && portaal.includes("data-qa-id='melding-vorm-compact'"));
   check('wissel heeft uitleg hoe terug te gaan (uk)', v2.includes('Повернутися — кнопкою «Компактно» у вікні') && portaal.includes('Повернутися до вікна — кнопкою «Вікно»'));
 
   // 4. Venster: korte titel, twee groottes in plaats van vier, opent onder de bel.
   check('venster: titel «Сповіщення» (geen afgekapte lange titel)', portaal.includes("<strong>{t('Сповіщення', 'Meldingen')}</strong>") && !portaal.includes('Центр подій і сповіщень'));
-  check('venster: standaardplek → onder de bel', /g\.x !== 24 \|\| g\.y !== 72[\s\S]{0,300}canonical-notification-bell[\s\S]{0,300}r\.right - h\.breedte, y: r\.bottom \+ 10/.test(portaal));
+  check('venster: standaardplek → altijd verankerd aan de zichtbare bel via berekenPaneelPositieBijBel', portaal.includes('berekenPaneelPositieBijBel({') && portaal.includes('vindZichtbareBel()') && !portaal.includes('g.x !== 24 || g.y !== 72'));
 
   // 5. CSS: kaarten krimpen niet, tabs/chips zonder eigen horizontale schuifbalk.
   const css = lees('src/meldingen/ecosysteem/meldingen-ecosysteem.css');

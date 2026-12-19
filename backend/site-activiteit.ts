@@ -22,7 +22,7 @@ export type SiteEvent = { id: string; source: string; platform: string; kind: 's
 // client.ts); in de bel/het paneel was het herhaalruis («Дія на сайті: ruimte geweigerd · виконано»). Het journaal houdt elke regel.
 // 23.10: owner.extensie.zijpaneel.chat = elk chatbericht in het zijpaneel van de extensie (zone E) — geen melding, wel in het journaal.
 // MELDINGEN-REGISTER-001: owner.meldingen.ecosysteem.(actie|profiel) = klik in het meldingenpaneel zelf — mag nooit een nieuwe melding over zichzelf maken.
-export const SITE_RUIS = /^(owner\.ruimte\.geweigerd$|owner\.extensie\.zijpaneel\.chat$|owner\.meldingen\.(ecosysteem\.(actie|profiel|ontvangst|aflevering_overzicht)|bijlage\.telegram)$|owner\.mcp\.tools\.list$|owner\.extensie\.beheer\.bekeken$|owner\.terminal\.opdrachten\.bekeken$|klimop_(overzicht|dubbel_logboek|quorum_logboek|spiegel_logboek)$|owner\.notifications\.|owner\.session\.(rotated|refresh|migrated\.to-ecosystem|restored\.remembered)|telegram\.venster\.geopend$|owner\.ui\.|owner\.tab\.|owner\.mail\.(item\.|send\.prepared)|owner\.admin\.(audit\.viewed|diagnostics)|owner\.redirect\.|owner\.auth\.transaction\.(created|started)|owner\.browser\.grant\.(used|cookie))/;
+export const SITE_RUIS = /^(owner\.ruimte\.geweigerd$|owner\.extensie\.zijpaneel\.chat$|owner\.meldingen\.(ecosysteem\.(actie|profiel|ontvangst|aflevering_overzicht)|bijlage\.telegram)$|owner\.mcp\.tools\.list$|owner\.extensie\.beheer\.bekeken$|owner\.terminal\.opdrachten\.bekeken$|klimop_(overzicht|dubbel_logboek|quorum_logboek|spiegel_logboek)$|owner\.notifications\.|owner\.session\.(rotated|refresh|migrated\.to-ecosystem|restored\.remembered)|telegram\.venster\.geopend$|owner\.ui\.|owner\.tab\.|owner\.mail\.(item\.|send\.prepared)|owner\.admin\.(audit\.viewed|diagnostics)|owner\.redirect\.|owner\.auth\.transaction\.(created|started)|owner\.browser\.grant\.(used|cookie)|owner\.github\.ai\.sync_context$|owner\.tech\.ruimte\.weergave$)/;
 const SKIP = SITE_RUIS;
 const RULES: Array<[RegExp, string]> = [
   [/^owner\.mail\.microsoft|^mail\.microsoft/, 'mail:microsoft'],
@@ -66,9 +66,16 @@ export function reasonOfAudit(details?: Record<string, unknown>): string {
 }
 export function siteEventsFromAudit(rows: Array<{ id: string; action: string; result: string; createdAt: number; details?: Record<string, unknown>; context?: { profiel?: string; activatie?: string } }>): SiteEvent[] {
   const out: SiteEvent[] = [];
+  const laatstGezienPerSleutel = new Map<string, number>();
+  let vorigAnalyticsConsent: string | undefined;
   for (const r of rows) {
     const basis = sourceOfAudit(r.action);
     if (!basis) continue;
+    if (r.action === 'owner.privacy.analytics_consent') {
+      const waarde = typeof r.details?.analyticsConsent === 'boolean' ? String(r.details.analyticsConsent) : 'onbekend';
+      if (vorigAnalyticsConsent !== undefined && vorigAnalyticsConsent === waarde) continue;
+      vorigAnalyticsConsent = waarde;
+    }
     // AGENTSCHEIDING-001: AI-koppelingen tonen het logo en de naam van DE AI die het deed (agent/klant uit het journaal), niet altijd «Claude».
     const source = basis === 'claude' ? aiBron(r.details) : basis;
     const afgeleidDoel = doelVan(r.details, r.action);
@@ -109,9 +116,21 @@ export function siteEventsFromAudit(rows: Array<{ id: string; action: string; re
       if (!ev.subject && appLabel) ev.subject = appLabel;
       if (!ev.doel && appLabel) ev.doel = appLabel;
     }
+    if (/^owner\.uitrol\./.test(r.action) && r.details) {
+      const kort = (v: unknown, n: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : undefined);
+      const versie = kort(r.details.versie, 40);
+      const modus = kort(r.details.modus, 30);
+      const sleutel = kort(r.details.uitrolSleutel, 80) || kort(r.details.sleutel, 80) || kort(r.details.voorstelSleutel, 80);
+      if (!ev.subject) ev.subject = versie || modus || kort(r.details.titel, 60) || '';
+      if (!ev.doel) ev.doel = sleutel || versie || kort(r.details.archiefId, 60) || '';
+    }
     if (!ev.doel && afgeleidDoel?.naam) ev.doel = afgeleidDoel.naam.slice(0, 80);
     // Elke andere mislukte actie krijgt de foutcode uit het journaal (alleen een code), zodat de melding zegt waarom. Voor AI-acties staat dat hierboven.
     if (ev.code === undefined && r.action !== 'owner.mcp.tool') { const code = reasonOfAudit(r.details); if (code) ev.code = code; }
+    const dedupeSleutel = `${ev.type}|${ev.status}|${ev.source}|${ev.subject}|${ev.code || ''}|${ev.doel || ''}|${ev.ruimte || ''}`;
+    const eerderTs = laatstGezienPerSleutel.get(dedupeSleutel);
+    if (eerderTs !== undefined && Math.abs(eerderTs - ev.createdAt) < 600_000) continue;
+    laatstGezienPerSleutel.set(dedupeSleutel, ev.createdAt);
     out.push(ev);
   }
   return out;

@@ -70,7 +70,7 @@ export default function SelectiefTerugdraaien({ lang, context, initVersie }: Pro
         aiOpdrachtUk: string;
         aiOpdrachtNl: string;
       };
-      setVergelijk(r);
+      if (r && r.plan) setVergelijk(r);
     } catch {
       setFout(tr(lang, 'Не вдалося побудувати пофайлове порівняння цього випуску.', 'Bestandsvergelijking voor deze release kon niet worden opgebouwd.'));
     }
@@ -167,7 +167,7 @@ export default function SelectiefTerugdraaien({ lang, context, initVersie }: Pro
         ))}
       </ul>
 
-      {vergelijk && (
+      {vergelijk?.plan && (
         <div className='ut-sel-plan' data-ut-sel-plan={vergelijk.plan.doelVersie}>
           <h3>
             <GitBranch aria-hidden='true' />

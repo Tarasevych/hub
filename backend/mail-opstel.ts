@@ -21,6 +21,11 @@ import { ladeVereist } from './mail-ruimte';
 import { sqlLadeWaar, type Lade } from '../shared/ruimte-scheiding';
 import { jsonbTekst } from '../shared/tekst-veilig';
 import { SERVICE_HOSTS } from './deployment-identiteit';
+import {
+  resolveIsolatedReplyContext,
+  safeReplyTargetAndRecipients,
+  type BccIsolatieBericht,
+} from '../shared/mail-bcc-isolatie';
 
 const systeem = (sql: string, params: unknown[] = []) => getPool('systeem').query(sql, params);
 
@@ -36,7 +41,7 @@ const R = (lade: Lade) => (lade.ruimte === 'technisch' ? 'technisch' : 'prive');
 export type ComposeInput = {
   to?: string; cc?: string; bcc?: string; subject?: string; html?: string; plainText?: string; accountId?: string; threadId?: string; localId?: string;
   /** Antwoordconcept: id van het Gmail-bericht waarop geantwoord wordt (dan komt het concept in Gmail in dezelfde conversatie). */
-  replyToMessageId?: string; replyAll?: boolean;
+  replyToMessageId?: string; replyAll?: boolean; anchorMessageId?: string;
   /** Bijlagen bij verzenden/plannen (base64). Concepten in Gmail krijgen ze niet mee. */
   attachments?: Array<{ filename?: string; contentType?: string; data?: string }>;
 };
@@ -59,10 +64,15 @@ export interface MailTransport {
   draftUpsert(userId: string, accountId: string, gmailDraftId: string, rawMime: string, threadId?: string): Promise<{ id: string }>;
   /** Kopregels van het bericht waarop geantwoord wordt (optioneel; zonder: het concept staat los in Gmail). */
   replyHeaders?(userId: string, accountId: string, messageId: string): Promise<ReplyKop | null>;
+  /** Optionele volledige threadberichten voor strikte BCC-isolatie bij het opslaan van antwoordconcepten. */
+  threadMessages?(userId: string, accountId: string, threadId: string): Promise<BccIsolatieBericht[] | null>;
   draftDelete(userId: string, accountId: string, gmailDraftId: string): Promise<void>;
 }
 
-export type ReplyKop = { messageIdHeader: string; references: string; subject: string; from: string; replyTo: string; to: string; cc: string };
+export type ReplyKop = {
+  messageIdHeader: string; references: string; inReplyTo?: string; subject: string; from: string; replyTo: string; to: string; cc: string;
+  bcc?: string; receivedAt?: number; labelIds?: string[];
+};
 
 export class ProviderError extends Error {
   constructor(message: string, readonly status = 0, readonly permanent = false) { super(message); }
@@ -92,12 +102,16 @@ export const gmailTransport: MailTransport = {
   },
   async replyHeaders(userId, accountId, messageId) {
     const token = await tokenFor(userId, accountId);
-    const namen = ['Message-ID', 'References', 'Subject', 'From', 'Reply-To', 'To', 'Cc'];
+    const namen = ['Message-ID', 'References', 'In-Reply-To', 'Subject', 'From', 'Reply-To', 'To', 'Cc', 'Bcc'];
     const res = await gmail(token, `/messages/${encodeURIComponent(messageId)}?format=metadata&${namen.map((n) => `metadataHeaders=${encodeURIComponent(n)}`).join('&')}`);
     if (!res.ok) return null;
     const body: any = await res.json().catch(() => ({}));
     const kop = (n: string) => String((body?.payload?.headers || []).find((h: any) => String(h?.name || '').toLowerCase() === n.toLowerCase())?.value || '');
-    return { messageIdHeader: kop('Message-ID'), references: kop('References'), subject: kop('Subject'), from: kop('From'), replyTo: kop('Reply-To'), to: kop('To'), cc: kop('Cc') };
+    return {
+      messageIdHeader: kop('Message-ID'), references: kop('References'), inReplyTo: kop('In-Reply-To'),
+      subject: kop('Subject'), from: kop('From'), replyTo: kop('Reply-To'), to: kop('To'), cc: kop('Cc'), bcc: kop('Bcc'),
+      labelIds: Array.isArray(body?.labelIds) ? body.labelIds.map((l: unknown) => String(l)) : undefined,
+    };
   },
   async draftUpsert(userId, accountId, gmailDraftId, rawMime, threadId) {
     const token = await tokenFor(userId, accountId);
@@ -144,7 +158,7 @@ function normalizePayload(input: ComposeInput, requireRecipient: boolean): { ok:
   const bcc = parseAddressList(String(input.bcc ?? ''));
   if (to.invalid.length || cc.invalid.length || bcc.invalid.length) return { ok: false, code: 'MAIL_RECIPIENT_INVALID' };
   if (to.valid.length + cc.valid.length + bcc.valid.length > MAX_RECIPIENTS) return { ok: false, code: 'MAIL_TOO_MANY_RECIPIENTS' };
-  if (requireRecipient && !to.valid.length) return { ok: false, code: 'MAIL_RECIPIENT_REQUIRED' };
+  if (requireRecipient && !(to.valid.length + cc.valid.length + bcc.valid.length)) return { ok: false, code: 'MAIL_RECIPIENT_REQUIRED' };
   // SEC-002 (keten-config-04): een lichaam ver boven wat bewaard wordt (250 000 tekens na opschonen) wordt niet eens bewerkt.
   if (String(input.html ?? '').length > MAX_HTML_INVOER) return { ok: false, code: 'MAIL_BODY_TOO_LARGE' };
   const html = normalizeOutboundMailHtml(input.html ?? '');
@@ -214,21 +228,93 @@ export async function saveDraft(userId: string, input: ComposeInput): Promise<{ 
       const version = row.version;
       let to = parseAddressList(String(input.to ?? '')).valid; // een concept mag zonder (geldige) ontvanger
       let cc = p.cc, subject = p.subject, inReplyTo = '', references = '';
-      // Antwoordconcept: in Gmail in DEZELFDE conversatie (map «Чернетки» toont het bij de juiste brief) — Re:-onderwerp,
-      // In-Reply-To/References en de geadresseerde(n) van het originele bericht.
+      let doelThreadId = p.threadId || undefined;
+      // Antwoordconcept: strikte BCC-isolatie via resolveIsolatedReplyContext + safeReplyTargetAndRecipients,
+      // zodat BCC-ontvangers en kruistak-headers nooit in een bewaard concept terechtkomen.
       const replyId = String(input.replyToMessageId ?? '');
       if (p.threadId && /^[A-Za-z0-9_-]{6,120}$/.test(replyId) && transport.replyHeaders) {
         const kop = await antwoordKop(userId, account.accountId, replyId);
         if (kop) {
-          inReplyTo = kop.messageIdHeader; references = [kop.references, kop.messageIdHeader].filter(Boolean).join(' ').slice(-1900);
-          if (!subject) subject = /^re:/i.test(kop.subject.trim()) ? kop.subject : `Re: ${kop.subject}`.slice(0, MAX_SUBJECT);
+          const basisBericht: BccIsolatieBericht = {
+            id: replyId,
+            threadId: p.threadId,
+            accountId: account.accountId,
+            sourceAccountId: account.accountId,
+            sourceAccountEmail: account.email,
+            internetMessageId: kop.messageIdHeader,
+            inReplyTo: kop.inReplyTo || '',
+            references: kop.references,
+            subject: kop.subject,
+            from: kop.from,
+            replyTo: kop.replyTo,
+            to: kop.to,
+            cc: kop.cc,
+            bcc: kop.bcc || '',
+            receivedAt: kop.receivedAt,
+            labelIds: kop.labelIds,
+          };
+          const threadBerichten = transport.threadMessages
+            ? await transport.threadMessages(userId, account.accountId, p.threadId).catch(() => null)
+            : null;
+          const berichten = threadBerichten && threadBerichten.length > 0 ? threadBerichten : [basisBericht];
+          const anchorId = String(input.anchorMessageId ?? '').trim();
+          const replyMode = input.replyAll ? 'all' : 'sender';
+          const { isolated, replyPlan } = resolveIsolatedReplyContext(berichten, {
+            anchorMessageId: anchorId || replyId,
+            replyToMessageId: replyId,
+            replyMode,
+            ownEmails: [account.email],
+          });
+          const effectiefPlan = replyPlan.target
+            ? replyPlan
+            : safeReplyTargetAndRecipients(isolated.messages, replyId, replyMode, [account.email]);
+
+          inReplyTo = effectiefPlan.inReplyTo || kop.messageIdHeader;
+          if (berichten.length > 1) {
+            references = effectiefPlan.references.join(' ').slice(-1900);
+          } else {
+            const toegestaan = new Set(effectiefPlan.references.map((r) => r.toLowerCase()));
+            const ouderRefs = kop.references
+              .split(/\s+/)
+              .map((s) => s.trim())
+              .filter((s) => s && (!toegestaan.size || toegestaan.has(s.toLowerCase())));
+            references = [...ouderRefs, ...(inReplyTo ? [inReplyTo] : [])]
+              .filter((v, i, arr) => v && arr.indexOf(v) === i)
+              .join(' ')
+              .slice(-1900);
+          }
+
+          const bronSubj = String(effectiefPlan.target?.subject || kop.subject || '');
+          if (!subject && bronSubj) {
+            subject = /^re:/i.test(bronSubj.trim()) ? bronSubj : `Re: ${bronSubj}`.slice(0, MAX_SUBJECT);
+          }
+          if (isolated.bccNotice === 'bcc_broadcast_isolated') {
+            doelThreadId = undefined;
+          }
+
+          const bareEmail = (raw: string) => (/<([^>]+)>/.exec(raw)?.[1] || raw).trim().toLowerCase();
+          const zichtbareBron = [kop.replyTo, kop.from, kop.to, kop.cc].filter(Boolean).join(', ');
+          const zichtbareAdressen = parseAddressList(zichtbareBron).valid;
+          const formaatVoor = (email: string) => {
+            const norm = email.trim().toLowerCase();
+            return zichtbareAdressen.find((a) => bareEmail(a) === norm) || norm;
+          };
+
           const eigen = account.email.toLowerCase();
-          if (!to.length) to = parseAddressList(kop.replyTo || kop.from).valid;
-          if (input.replyAll && !cc.length) cc = parseAddressList([kop.to, kop.cc].filter(Boolean).join(', ')).valid.filter((a) => !a.toLowerCase().includes(eigen) && !to.includes(a));
+          if (!to.length && effectiefPlan.to) {
+            to = [formaatVoor(effectiefPlan.to)];
+          }
+          if (input.replyAll && !cc.length && !effectiefPlan.target?.bccIsolatedContext) {
+            const alInTo = new Set(to.map(bareEmail));
+            cc = effectiefPlan.cc
+              .map((a) => a.trim().toLowerCase())
+              .filter((a) => a && a !== eigen && !alInTo.has(a))
+              .map(formaatVoor);
+          }
         }
       }
       const raw = buildMime({ from: fromHeader(account), to, cc, bcc: p.bcc, subject, html: p.html, plainText: p.plainText, ...(inReplyTo ? { inReplyTo, references } : {}) });
-      const synced = await transport.draftUpsert(userId, account.accountId, row.gmail_draft_id, raw, p.threadId || undefined);
+      const synced = await transport.draftUpsert(userId, account.accountId, row.gmail_draft_id, raw, doelThreadId);
       // alleen bijwerken als er intussen geen nieuwere versie is opgeslagen (twee snelle opslagen mogen elkaar niet overschrijven)
       const upd = await systeem(`UPDATE app.mail_drafts SET gmail_draft_id=$3, sync_status='synced', sync_error='' WHERE ${W(lade)} AND local_id=$2 AND version=$4 RETURNING *`, [userId, localId, synced.id, version]);
       row = upd.rows[0] ?? (await systeem(`SELECT * FROM app.mail_drafts WHERE ${W(lade)} AND local_id=$2`, [userId, localId])).rows[0];
@@ -275,15 +361,47 @@ const queueOf = (r: any): QueueRow => {
   const payload = (r.message_payload ?? {}) as Payload;
   return {
     id: r.id, accountId: r.account_id, sendAt: new Date(r.send_at).getTime(), status: r.status, attempts: r.attempts, lastError: r.last_error,
-    sentAt: r.sent_at ? new Date(r.sent_at).getTime() : null, to: (payload.to ?? []).join(', '), subject: payload.subject ?? '', preview: String(payload.plainText ?? '').slice(0, 160),
+    sentAt: r.sent_at ? new Date(r.sent_at).getTime() : null, to: (payload.to ?? []).join(', ') || (payload.cc ?? []).join(', ') || (payload.bcc ?? []).join(', '), subject: payload.subject ?? '', preview: String(payload.plainText ?? '').slice(0, 160),
   };
 };
 
 const MIN_DELAY_MS = 10_000;
 const MAX_DELAY_MS = 366 * 24 * 3600 * 1000;
 
-/** Zet een bericht in de wachtrij (idempotent op requestId). `sendAt` in het verleden of nu = meteen verzenden. */
-export async function enqueue(userId: string, input: ComposeInput, sendAt: number, requestId: string): Promise<{ item: QueueRow } | { error: string }> {
+function splitBccBranchPayloads(payload: Payload, rid: string): Array<{ payload: Payload; requestId: string }> {
+  const needsSplit = payload.bcc.length > 0 && (payload.bcc.length > 1 || payload.to.length + payload.cc.length > 0);
+  if (!needsSplit) return [{ payload, requestId: rid }];
+  const baseRid = rid.slice(0, 108);
+  const branches: Array<{ payload: Payload; requestId: string }> = [];
+  if (payload.to.length + payload.cc.length > 0) {
+    branches.push({
+      payload: { ...payload, bcc: [], draftLocalId: undefined },
+      requestId: baseRid ? `${baseRid}:main` : '',
+    });
+  }
+  payload.bcc.forEach((bccRecipient, index) => {
+    const isLast = index === payload.bcc.length - 1;
+    branches.push({
+      payload: { ...payload, to: [], cc: [], bcc: [bccRecipient], ...(isLast ? {} : { draftLocalId: undefined }) },
+      requestId: baseRid ? `${baseRid}:bcc:${index}` : '',
+    });
+  });
+  return branches;
+}
+
+async function enqueueSingle(userId: string, lade: Lade, accountId: string, payload: Payload, sendAtMs: number, rid: string): Promise<QueueRow | null> {
+  const ins = await systeem(
+    `INSERT INTO app.mail_queue (user_id, ruimte, account_id, message_payload, send_at, request_id) VALUES ($1,'${R(lade)}',$2,$3::jsonb,to_timestamp($4/1000.0),$5)
+     ON CONFLICT (user_id, ruimte, request_id) WHERE request_id <> '' DO NOTHING RETURNING *`,
+    [userId, accountId, jsonbTekst(payload), sendAtMs, rid]);
+  if (ins.rows[0]) return queueOf(ins.rows[0]);
+  const existing = await systeem(`SELECT * FROM app.mail_queue WHERE ${W(lade)} AND request_id=$2`, [userId, rid]);
+  return existing.rows[0] ? queueOf(existing.rows[0]) : null;
+}
+
+/** Zet een bericht in de wachtrij (idempotent op requestId). `sendAt` in het verleden of nu = meteen verzenden.
+ *  BCC-vertakkingen worden al bij het inplannen/verzenden opgesplitst in afzonderlijke wachtrij-items. */
+export async function enqueue(userId: string, input: ComposeInput, sendAt: number, requestId: string): Promise<{ item: QueueRow; items?: QueueRow[] } | { error: string }> {
   const lade = ladeVereist(userId);
   const normalized = normalizePayload(input, true);
   if (!normalized.ok) return { error: normalized.code };
@@ -291,13 +409,16 @@ export async function enqueue(userId: string, input: ComposeInput, sendAt: numbe
   if (when > Date.now() + MAX_DELAY_MS) return { error: 'MAIL_SCHEDULE_TOO_FAR' };
   const payload: Payload = { ...normalized.payload, ...(input.localId ? { draftLocalId: String(input.localId).slice(0, 80) } : {}) };
   const rid = String(requestId ?? '').trim().slice(0, 120);
-  const ins = await systeem(
-    `INSERT INTO app.mail_queue (user_id, ruimte, account_id, message_payload, send_at, request_id) VALUES ($1,'${R(lade)}',$2,$3::jsonb,to_timestamp($4/1000.0),$5)
-     ON CONFLICT (user_id, ruimte, request_id) WHERE request_id <> '' DO NOTHING RETURNING *`,
-    [userId, String(input.accountId ?? '').slice(0, 300), jsonbTekst(payload), Math.max(when, Date.now()), rid]);
-  if (ins.rows[0]) return { item: queueOf(ins.rows[0]) };
-  const existing = await systeem(`SELECT * FROM app.mail_queue WHERE ${W(lade)} AND request_id=$2`, [userId, rid]);
-  return existing.rows[0] ? { item: queueOf(existing.rows[0]) } : { error: 'MAIL_QUEUE_FAILED' };
+  const accountId = String(input.accountId ?? '').slice(0, 300);
+  const sendAtMs = Math.max(when, Date.now());
+  const branches = splitBccBranchPayloads(payload, rid);
+  const rows: QueueRow[] = [];
+  for (const branch of branches) {
+    const row = await enqueueSingle(userId, lade, accountId, branch.payload, sendAtMs, branch.requestId);
+    if (!row) return { error: 'MAIL_QUEUE_FAILED' };
+    rows.push(row);
+  }
+  return { item: rows[0], items: rows };
 }
 
 export const validScheduleTime = (sendAt: number, now = Date.now()) => Number.isFinite(sendAt) && sendAt >= now + MIN_DELAY_MS;
@@ -382,14 +503,20 @@ async function deliver(row: any): Promise<void> {
 }
 
 /** Direct verzenden = in de wachtrij met tijd "nu" en meteen uitvoeren: zo is er één pad, één logboek en echte idempotentie. */
-export async function sendNow(userId: string, input: ComposeInput, requestId: string): Promise<{ item: QueueRow } | { error: string }> {
+export async function sendNow(userId: string, input: ComposeInput, requestId: string): Promise<{ item: QueueRow; items?: QueueRow[] } | { error: string }> {
   const lade = ladeVereist(userId);
   const queued = await enqueue(userId, input, Date.now(), requestId);
   if ('error' in queued) return queued;
-  const claimed = await systeem(`UPDATE app.mail_queue SET status='sending', attempts=attempts+1, updated_at=now() WHERE id=$1 AND ${W(lade, 2)} AND status='scheduled' RETURNING *`, [queued.item.id, userId]);
-  if (claimed.rows[0]) await deliver(claimed.rows[0]);
-  const after = await systeem('SELECT * FROM app.mail_queue WHERE id=$1', [queued.item.id]);
-  return { item: queueOf(after.rows[0]) };
+  const targets = queued.items?.length ? queued.items : [queued.item];
+  const updated: QueueRow[] = [];
+  for (const target of targets) {
+    const claimed = await systeem(`UPDATE app.mail_queue SET status='sending', attempts=attempts+1, updated_at=now() WHERE id=$1 AND ${W(lade, 2)} AND status='scheduled' RETURNING *`, [target.id, userId]);
+    if (claimed.rows[0]) await deliver(claimed.rows[0]);
+    const after = await systeem('SELECT * FROM app.mail_queue WHERE id=$1', [target.id]);
+    if (after.rows[0]) updated.push(queueOf(after.rows[0]));
+  }
+  const primary = updated.find((r) => r.status === 'failed') || updated.find((r) => r.status !== 'sent') || updated[0] || queued.item;
+  return { item: primary, items: updated.length ? updated : targets };
 }
 
 /** Voor de cron-taak (elke minuut): claimt vervallen items met SKIP LOCKED (twee processen versturen nooit hetzelfde bericht) en verstuurt ze. */

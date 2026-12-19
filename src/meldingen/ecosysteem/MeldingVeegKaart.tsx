@@ -77,24 +77,39 @@ export function schoonKaartTitel(titel: string): string {
 
 /** Визначає семантичний колір стану картки (--staat-goed, --staat-let, --staat-fout) за змістом події та рівнем. */
 export function bepaalKaartStaat(
-  geb: Pick<MeldingEcosysteemGebeurtenis, 'titel' | 'bericht' | 'prioriteit' | 'status'>,
+  geb: Pick<MeldingEcosysteemGebeurtenis, 'titel' | 'bericht' | 'prioriteit' | 'status'> &
+    Partial<Pick<MeldingEcosysteemGebeurtenis, 'bron' | 'externeSleutel' | 'meta'>>,
   niveau: MeldingNiveau,
 ): PulsKaartStaat {
   const ruw = `${geb.titel} ${geb.bericht}`;
+  const sleutelTekst = `${geb.bron || ''} ${geb.externeSleutel || ''} ${String(geb.meta?.actieCode || '')}`;
   const zonderOntkenning = ruw.replace(
     /(?:без\s+(?:помилок|помилки|збоїв|збою|тривог)|zonder\s+(?:fout(?:en)?|storing(?:en)?)|geen\s+(?:fout(?:en)?|storing(?:en)?))/giu,
     ' ',
   );
   const heeftFoutWoord =
-    /(тривога|заблоковано|відхилено|збій|помилка|не працює|недоступн|не вдалося|alarm|geblokkeerd|geweigerd|storing|fout|werkt niet|mislukt)/iu.test(
-      zonderOntkenning,
+    /(тривога|(?<![\p{L}])заблоковано|відхилено|збій|помилка|не працює|недоступн|не вдалося|невдал|невірн|зачинен[аеио]?|закрит[аеио]|затримало|перевищен|alarm|(?<![\p{L}])geblokkeerd|geweigerd|storing|fout|werkt niet|mislukt|ongeldig|onjuist|verkeerd|gesloten|te_vaak)/iu.test(
+      `${zonderOntkenning} ${String(geb.meta?.foutCode || '')}`,
+    );
+  const heeftEchteFout =
+    /(тривога|відхилено|збій|помилка|не працює|недоступн|не вдалося|невдал|невірн|перевищен|alarm|geweigerd|storing|fout|werkt niet|mislukt|ongeldig|onjuist|verkeerd|te_vaak)/iu.test(
+      `${zonderOntkenning} ${String(geb.meta?.foutCode || '')}`,
+    ) || Boolean(geb.meta?.foutCode);
+  const isSleutelkluisStatus =
+    /(?:сховищ(?:[еаіу]|ем)\s+ключів|ключ[іа]?\s+(?:(?:сховищ(?:[аеіу]|ем)|доступу|сеансу|даних)\s+)?(?:розблокован|відкрит|активован|відновлен|розшифрован|увімкнен|оновлен)|sleutelkluis)/iu.test(`${ruw} ${sleutelTekst}`) &&
+    /(?:розблокован[оі]?|відкрит[оі]?|відімкнен[оі]?|відімкнут[оі]?|увімкнен[оі]?|активован[оі]?|відновлен[оі]?|перешифрован[оі]?|перевірен[оі]?|створен[оі]?|додан[оі]?|прив’язан[оі]?|приєднан[оі]?|оновлен[оі]?|розшифрован[оі]?|скинут[оі]?|ontgrendeld|ontsleuteld|geopend|ingeschakeld|hersteld|herversleuteld|geverifieerd|aangemaakt|onthouden|gekoppeld|sleutelkluis\.(?:ontgrendeld|wachtwoord_opent|ingeschakeld|herversleuteld|herstelcode_bevestigd|herstelcode_vernieuwd|apparaat_onthouden|apparaat_vergeten|passkey_gekoppeld|zonder_omslag_hersteld))/iu.test(
+      `${ruw} ${sleutelTekst}`,
     );
   const heeftHerstelWoord =
-    !heeftFoutWoord &&
-    /(зв’язок відновлено|знову працює|прив’язано|успішно|виконано|завершено|синхронізовано|verbinding hersteld|werkt weer|gekoppeld|geslaagd|voltooid|gesynchroniseerd)/iu.test(
-      ruw,
-    );
+    (!heeftFoutWoord &&
+      /(зв’язок відновлено|знову працює|прив’язано|розблоковано|успішно|виконано|завершено|синхронізовано|verbinding hersteld|werkt weer|gekoppeld|ontgrendeld|ontsleuteld|geslaagd|voltooid|gesynchroniseerd)/iu.test(
+        ruw,
+      )) ||
+    (!heeftEchteFout && isSleutelkluisStatus);
   if (heeftHerstelWoord || geb.status === 'opgelost') return 'goed';
+  if (!heeftFoutWoord && /(?:сховищ(?:[еаіу]|ем)\s+ключів|ключ[іа]?\s+(?:доступу|сеансу)|sleutelkluis)/iu.test(`${ruw} ${sleutelTekst}`) && geb.prioriteit !== 'kritiek') {
+    return niveau === 'besluit' || geb.prioriteit === 'hoog' ? 'let' : 'neutraal';
+  }
   if (niveau === 'gevaar' || geb.prioriteit === 'kritiek' || heeftFoutWoord) return 'fout';
   if (niveau === 'besluit' || geb.prioriteit === 'hoog') return 'let';
   return 'neutraal';
@@ -175,7 +190,7 @@ function vindApparaatIdVoorBevestiging(geb: MeldingEcosysteemGebeurtenis): strin
   return '';
 }
 
-type Props = {
+export type MeldingVeegKaartProps = {
   lang: 'uk' | 'nl';
   gebeurtenis: MeldingEcosysteemGebeurtenis;
   profiel: MeldingEcosysteemProfiel;
@@ -185,6 +200,8 @@ type Props = {
   geforceerdOpen?: boolean;
   zichtActief?: boolean;
   handmatigOngelezen?: boolean;
+  verbergHerhaalKapsel?: boolean;
+  inGroep?: boolean;
   uitgevoerdeActieSleutels?: ReadonlySet<string>;
   stroomVoorBeschikbaarheid?: ReadonlyArray<MeldingEcosysteemGebeurtenis>;
   bijlageVoorkeur: BijlageWeergaveVoorkeur;
@@ -209,6 +226,8 @@ export default function MeldingVeegKaart({
   geforceerdOpen,
   zichtActief = false,
   handmatigOngelezen = false,
+  verbergHerhaalKapsel = false,
+  inGroep = false,
   uitgevoerdeActieSleutels,
   stroomVoorBeschikbaarheid,
   bijlageVoorkeur,
@@ -221,7 +240,7 @@ export default function MeldingVeegKaart({
   onOntleden,
   onOpenBijlageModaal,
   onOpenActie,
-}: Props) {
+}: MeldingVeegKaartProps) {
   const t = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
   const [open, setOpen] = useState(() => standaardOpen || Boolean(profiel.standaardUitgeklapt));
   const [aiOpen, setAiOpen] = useState(Boolean(gebeurtenis.aiSamenvatting));
@@ -662,7 +681,7 @@ export default function MeldingVeegKaart({
 
   return (
     <div
-      className={`mel-veeg-houder${toonOnderKapsels ? ' heeft-onder-kapsels' : ''}${ongelezen ? ' is-houder-ongelezen' : ''} is-houder-staat-${kaartStaat}`}
+      className={`mel-veeg-houder${inGroep ? ' is-in-groep' : ''}${toonOnderKapsels ? ' heeft-onder-kapsels' : ''}${ongelezen ? ' is-houder-ongelezen' : ''} is-houder-staat-${kaartStaat}`}
       data-testid={`mel-kaart-${gebeurtenis.id}`}
     >
       <div className={`mel-veeg-kapsel-baan${open ? ' is-open' : ' is-ingeklapt'}`}>
@@ -728,7 +747,7 @@ export default function MeldingVeegKaart({
                   <Paperclip />
                 </span>
               )}
-              {tellerStaat.zichtbaar && (
+              {!verbergHerhaalKapsel && tellerStaat.zichtbaar && (
                 <PulsAantalKapsel
                   aantal={tellerStaat.aantal}
                   metGeluid={tellerStaat.toon === 'geluid'}
@@ -1192,7 +1211,11 @@ export default function MeldingVeegKaart({
                   {gebeurtenis.bijgewerktOp - gebeurtenis.aangemaaktOp >= 1000
                     ? ` · ${t('Тривалість', 'Duur')}: ${duurTekst(gebeurtenis.bijgewerktOp - gebeurtenis.aangemaaktOp, lang)}`
                     : ''}
-                  {gebeurtenis.herhalingen > 1 ? ` · ×${gebeurtenis.herhalingen}` : ''}
+                  {!verbergHerhaalKapsel &&
+                  gebeurtenis.herhalingen > 1 &&
+                  !verrijkt.emblemen.some((emb) => emb.waarde === `×${gebeurtenis.herhalingen}`)
+                    ? ` · ×${gebeurtenis.herhalingen}`
+                    : ''}
                 </p>
               )}
               {gebeurtenis.uitleg && gebeurtenis.uitleg !== gebeurtenis.bericht && (
