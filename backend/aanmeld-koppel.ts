@@ -1409,7 +1409,7 @@ export function aanmeldKoppelRoutes(requireSession: RequireSession, opties: Kopp
     }),
     'POST /api/owner/aanmeld/vnext/aanbieders/:id/beleid': route(async (c, auth, d) => {
       if (!['admin', 'identity'].includes(auth.service)) return error('OWNER_ADMIN_SESSION_REQUIRED', 403);
-      if (auth.user.role !== 'owner') return error('ALLEEN_EIGENAAR', 403);
+      if (auth.user.role !== 'owner' || !isOwnerEmail(auth.user.email)) return error('ALLEEN_EIGENAAR', 403);
       {
         const stap = await stapOp(c, auth);
         if (stap) return stap;

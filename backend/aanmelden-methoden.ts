@@ -118,7 +118,7 @@ const ipv4NaarInt = (ip: string): number | null => {
   return (((parts[0] << 24) >>> 0) + (parts[1] << 16) + (parts[2] << 8) + parts[3]) >>> 0;
 };
 export const isTrustedProxyIp = (ip: string): boolean => {
-  const norm = ip.trim().toLowerCase();
+  const norm = ip.trim().toLowerCase().replace(/^::ffff:/, '');
   if (!norm) return false;
   const extra = String(process.env.TRUSTED_PROXY_IPS || '')
     .split(',')
@@ -127,14 +127,18 @@ export const isTrustedProxyIp = (ip: string): boolean => {
   const entries = [...DEFAULT_TRUSTED_PROXY_IPS, ...extra];
   const ipNum = ipv4NaarInt(norm);
   for (const entry of entries) {
-    if (entry === norm || entry === norm.replace(/^::ffff:/, '')) return true;
-    if (entry.includes('/') && ipNum !== null) {
-      const [base, bitsStr] = entry.split('/');
-      const bits = Number(bitsStr);
-      const baseNum = ipv4NaarInt(base);
-      if (baseNum !== null && Number.isInteger(bits) && bits >= 0 && bits <= 32) {
-        const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
-        if ((ipNum & mask) === (baseNum & mask)) return true;
+    const cleanEntry = entry.replace(/^::ffff:/, '');
+    if (cleanEntry === norm) return true;
+    if (cleanEntry.includes('/') && ipNum !== null) {
+      const parts = cleanEntry.split('/');
+      // Сувора перевірка CIDR: рівно 2 частини, префікс 1–2 цифри, діапазон /1../32 (заборонено /0 і порожній префікс).
+      if (parts.length === 2 && /^\d{1,2}$/.test(parts[1])) {
+        const bits = Number(parts[1]);
+        const baseNum = ipv4NaarInt(parts[0]);
+        if (baseNum !== null && bits >= 1 && bits <= 32) {
+          const mask = (0xffffffff << (32 - bits)) >>> 0;
+          if ((ipNum & mask) === (baseNum & mask)) return true;
+        }
       }
     }
   }
@@ -616,7 +620,8 @@ export function aanmeldMethodenRoutes(deps: AanmeldWegDeps): Record<string, Rout
         details: { label: pakket.uit.label, actie },
       });
       if (antwoord.statusCode < 300) {
-        if (aanbieder === 'github' && pakket.bereik === 'aanmelden-en-code' && pakket.uit.accessToken) {
+        // Для actie === 'nieuw' прив'язку вже збережено вище; повторний виклик потрібен лише для actie === 'bestaand'.
+        if (actie !== 'nieuw' && aanbieder === 'github' && pakket.bereik === 'aanmelden-en-code' && pakket.uit.accessToken) {
           await koppelingVoorProfielBewaren({
             ownerUserId: userId,
             aanbieder,

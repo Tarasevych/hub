@@ -101,10 +101,10 @@ export async function main(): Promise<number> {
 
     // ---------------- #10: state не списується до перевірки прив'язки браузера / сесії ----------------
     {
-      // #10a: github-oauth oauthTerugkeer не викликає db.delete при чужій сесії
+      // #10a: github-oauth oauthTerugkeer не викликає db.takeOne при чужій сесії
       const origList = db.list;
-      const origDel = db.delete;
-      let deleteCalled = 0;
+      const origTakeOne = db.takeOne;
+      let takeOneCalled = 0;
       const stateVal = 'st-test-123';
       const stateHash = createHash('sha256').update(stateVal).digest('hex');
       const goodSessHash = createHash('sha256').update('echte-sessie').digest('hex');
@@ -123,9 +123,9 @@ export async function main(): Promise<number> {
           verlooptOp: Date.now() + 60_000,
         }],
       });
-      (db as unknown as Record<string, unknown>).delete = async () => {
-        deleteCalled += 1;
-        return 1;
+      (db as unknown as Record<string, unknown>).takeOne = async () => {
+        takeOneCalled += 1;
+        return null;
       };
       try {
         const resOther = await oauthTerugkeer({
@@ -135,10 +135,10 @@ export async function main(): Promise<number> {
           sessieToken: 'vreemde-sessie',
           userId: 'u-slachtoffer',
         });
-        check(!resOther.ok && resOther.fout === 'GITHUB_OAUTH_STATE_ANDERE_SESSIE' && deleteCalled === 0, '#10 github-oauth: чужа сесія не списує state жертви');
+        check(!resOther.ok && resOther.fout === 'GITHUB_OAUTH_STATE_ANDERE_SESSIE' && takeOneCalled === 0, '#10 github-oauth: чужа сесія не списує state жертви (db.takeOne не викликано)');
       } finally {
         (db as unknown as Record<string, unknown>).list = origList;
-        (db as unknown as Record<string, unknown>).delete = origDel;
+        (db as unknown as Record<string, unknown>).takeOne = origTakeOne;
       }
 
       // #10b: aanmelden-methoden wachtwoord/voltooien не списує виклик при чужому браузері
@@ -156,7 +156,7 @@ export async function main(): Promise<number> {
       const mRoutes = aanmeldMethodenRoutes({
         vlagPubliek: async () => true,
         vlagAan: async () => true,
-        startTransactie: async () => ({ transactieId: 'tx-1', setCookie: '' }),
+        start: async () => ({ transactieId: 'tx-1', setCookie: '' }),
         bindingKlopt: async () => false,
         voltooien: async () => ({ statusCode: 200, headers: {}, body: '{}' }),
       });
@@ -182,7 +182,7 @@ export async function main(): Promise<number> {
         const terugHandler = externTerugVoor({
           vlagPubliek: async () => true,
           vlagAan: async () => true,
-          startTransactie: async () => ({ transactieId: 'tx-e1', setCookie: '' }),
+          start: async () => ({ transactieId: 'tx-e1', setCookie: '' }),
           bindingKlopt: async () => true,
           voltooien: async () => ({ statusCode: 200, headers: {}, body: '{}' }),
         });

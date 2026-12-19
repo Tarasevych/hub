@@ -11,7 +11,8 @@ const OWNER_ABSOLUTE_MS=30*24*60*60*1000;
 const SERVICE_ORIGINS={hub:'https://hub.tarasevych.com',identity:'https://id.tarasevych.com',ai:'https://ai.tarasevych.com',mail:'https://mail.tarasevych.com',cloud:'https://cloud.tarasevych.com',github:'https://github.tarasevych.com',crm:'https://crm.tarasevych.com',huis:'https://huis.tarasevych.com',api:'https://api.tarasevych.com',admin:'https://admin.tarasevych.com',mcp:'https://mcp.tarasevych.com'} as const;
 type ServiceId=keyof typeof SERVICE_ORIGINS;
 type SessionMeta={grantId?:string;authenticatedAt?:number;absoluteExpiresAt?:number;authMethod?:string};
-type SessionAuth={errorCode:string}|{user:{id:string;status:string};session?:SessionMeta;tabSession?:SessionMeta|null};
+type SessionAuth={errorCode:string}|{user:{id:string;email?:string;name?:string;role?:string;status:string};session?:SessionMeta;tabSession?:SessionMeta|null};
+const toPublicUser=(id:string,u:{email?:string;name?:string;role?:string;status?:string})=>({id,email:u.email||'',name:u.name||'',role:u.role||'',status:u.status||''});
 type HandoffRecord={id:string;codeHash:string;userId:string;service:string;expiresAt:number;createdAt?:number;browserGrantId?:string;bindingHash?:string;sourceAuthenticatedAt?:number;sourceAbsoluteExpiresAt?:number;sourceAuthMethod?:string};
 const OWNER_REVOCATION_TABLE='owner_revocation_state_v1';
 /** Audit-fix 10: huidige intrekkingsstand (epoch + tijdstip) van een account; nieuwe sessies krijgen die epoch. */
@@ -94,7 +95,7 @@ export function createOwnerHandoffRoutes(deps:{
       const existing=await deps.requireSession(ctx.event,ctx.body);
       if(!('errorCode'in existing)&&existing.user.id===handoff.userId){
         await deps.audit(existing.user.id,'owner.session.handoff.reused','success',{service});
-        return deps.respond({ok:true,reused:true,user:existing.user});
+        return deps.respond({ok:true,reused:true,user:toPublicUser(existing.user.id,existing.user)});
       }
       // Geen stille accountwissel: een browser met een geldige sessie van een ánder account wisselt geen
       // handoff-code in (beperkt login-CSRF/sessiewissel via een ondergeschoven ?handoff=-link).
@@ -130,7 +131,7 @@ export function createOwnerHandoffRoutes(deps:{
       }
       await deps.audit(handoff.userId,'owner.session.handoff.redeemed','success',{service,sessionId,sharedAcrossServices:true});
       // Явний перелік безпечних полів замість ...raw (запобігає витоку внутрішніх атрибутів користувача).
-      const publicUser={id:handoff.userId,email:raw.email,name:raw.name||'',role:raw.role,status:raw.status};
+      const publicUser=toPublicUser(handoff.userId,raw);
       const maxAgeSec=Math.max(1,Math.floor((absoluteExpiresAt-now)/1000));
       return {statusCode:200,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Set-Cookie':cookie(token,maxAgeSec,sessionId)},body:JSON.stringify({ok:true,user:publicUser})};
     }]

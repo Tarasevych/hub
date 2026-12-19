@@ -3,7 +3,7 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { getPool } from '../server/platform/pg';
 import { CODEWOORD_BLOK_MS, CODEWOORD_MAX_MISLUKT, codewoordSterk, normaliseerCodewoord, pogingToegestaan } from '../shared/codewoord';
-import { codewoordSessieId, loginVers } from '../shared/codewoord-poort';
+import { CODEWOORD_LOGIN_MS, codewoordSessieId, loginVers } from '../shared/codewoord-poort';
 import type { RouterMiddleware, RouterResponse } from '../server/platform/router';
 import { codewoordStapOpVastleggen, type StapOpAuth } from './stap-op';
 
@@ -17,7 +17,7 @@ export const peperActief = () => !!String(process.env.CODEWOORD_PEPER || '').tri
 
 let peperWaarschuwingGemeld = false;
 const materiaal = (woord: string, metPeper: boolean) => {
-  const peper = String(process.env.CODEWOORD_PEPER || '');
+  const peper = String(process.env.CODEWOORD_PEPER || '').trim();
   if (metPeper && !peper) {
     if (process.env.CODEWOORD_PEPER_VEREIST === '1') {
       throw new Error('CODEWOORD_PEPER_ONTBREEKT');
@@ -158,19 +158,29 @@ export async function codewoordLoginVastleggen(userId: string, sessieId: string,
   const ids = [sessieId, extraSessieId].filter(Boolean);
   if (!ids.length) return;
   const nu = Date.now();
+  const grens = nu - CODEWOORD_LOGIN_MS;
   const patch = Object.fromEntries(ids.map((id) => [id, nu]));
-  // Атомарне додавання сесій у JSONB без проміжного читання-перезапису (запобігає стану гонитви).
+  // Атомарне додавання сесій у JSONB з одночасним очищенням прострочених (>30 діб) та обмеженням до 40 найсвіжіших записів.
   await getPool().query(
     `UPDATE app.records
         SET data = jsonb_set(
               data,
               '{loginSessies}',
-              COALESCE(data->'loginSessies', '{}'::jsonb) || $3::jsonb,
+              COALESCE((
+                SELECT jsonb_object_agg(k, to_jsonb(ts))
+                  FROM (
+                    SELECT key AS k, (value)::bigint AS ts
+                      FROM jsonb_each_text(COALESCE(data->'loginSessies', '{}'::jsonb) || $3::jsonb)
+                     WHERE value ~ '^[0-9]+$' AND (value)::bigint > $5::bigint
+                     ORDER BY (value)::bigint DESC
+                     LIMIT 40
+                  ) sub
+              ), '{}'::jsonb),
               true
             ) || jsonb_build_object('updatedAt', $4::bigint),
             updated_at = now()
       WHERE tbl = $1 AND id = $2 AND COALESCE(data->>'hash', '') <> ''`,
-    [TBL, idVan(userId), JSON.stringify(patch), nu],
+    [TBL, idVan(userId), JSON.stringify(patch), nu, grens],
   );
 }
 

@@ -5,16 +5,17 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash, randomBytes, scryptSync } from 'node:crypto';
 import { db } from '../../server/platform';
-import { codewoordControleren, codewoordZetten } from '../../backend/codewoord';
+import { codewoordControleren, codewoordLoginVastleggen, codewoordZetten } from '../../backend/codewoord';
+import { CODEWOORD_LOGIN_MS } from '../../shared/codewoord-poort';
 import { normaliseerCodewoord } from '../../shared/codewoord';
-import { ipVan, isTrustedProxyIp } from '../../backend/aanmelden-methoden';
+import { aanmeldMethodenRoutes, ipVan, isTrustedProxyIp } from '../../backend/aanmelden-methoden';
 import { actieVoorPad } from '../../shared/stap-op-acties';
 import { beschrijfStapOp } from '../../shared/stap-op-beschrijving';
 import { maakKluisReservekopie, VERWACHTE_AGE_ONTVANGER } from '../../backend/kluis-reservekopie';
 import { createApiPlatformVaultRoutes, encryptValue } from '../../backend/api-platform-kluis';
 import { impersonatieRoutes } from '../../backend/impersonatie-routes';
 import { createOwnerHandoffRoutes } from '../../backend/eigenaar-sessie-overdracht';
-import { neemTelegramHashIn } from '../../backend/aanmeld-koppel';
+import { aanmeldKoppelRoutes, neemTelegramHashIn } from '../../backend/aanmeld-koppel';
 import { stateVerbruiken } from '../../backend/github-koppeling-opslag';
 import type { RouterContext } from '../../server/platform/router';
 
@@ -175,6 +176,13 @@ export async function main(): Promise<number> {
       try {
         const envl = encryptValue('geheim-test-waarde', 'a'.repeat(64), 'u-own', 'TEST_SLEUTEL');
         // 4a: прямий виклик РЕАЛЬНОГО maakKluisReservekopie з plaintext: null
+        const prevPoolQ = pg.Pool.prototype.query;
+        (pg.Pool.prototype as unknown as Record<string, unknown>).query = async (sql: string) => {
+          if (typeof sql === 'string' && sql.includes('app.audit_toevoegen')) {
+            return { rows: [{ id: 'audit-1', seq: 1, hash: 'h1' }], rowCount: 1 };
+          }
+          return { rows: [], rowCount: 1 };
+        };
         const directRes = await maakKluisReservekopie({
           ownerUserId: 'u-own',
           actorUserId: 'u-own',
@@ -191,6 +199,7 @@ export async function main(): Promise<number> {
           }],
         });
         check(directRes.ok === true && existsSync(directRes.backupPath), 'Зауваження 4: реальний maakKluisReservekopie приймає plaintext:null і створює .json.age');
+        pg.Pool.prototype.query = prevPoolQ;
         if (directRes.ok) {
           const rawAge = readFileSync(directRes.backupPath, 'utf8');
           check(rawAge.startsWith('age-encryption.org/v1') && !rawAge.includes('geheim-test-waarde'),
@@ -245,6 +254,9 @@ export async function main(): Promise<number> {
               }],
               rowCount: 1,
             };
+          }
+          if (sql.includes('app.audit_toevoegen')) {
+            return { rows: [{ id: 'audit-1', seq: 1, hash: 'h1' }], rowCount: 1 };
           }
           return { rows: [], rowCount: 1 };
         };
@@ -424,6 +436,262 @@ export async function main(): Promise<number> {
       try {
         const [r1, r2] = await Promise.all([stateVerbruiken(stateVal), stateVerbruiken(stateVal)]);
         check(takeOneCalls === 2 && Boolean(r1) && r2 === null, 'Зауваження 7: stateVerbruiken використовує атомарний db.takeOne (лише 1 із 2 паралельних викликів перемагає)');
+      } finally {
+        (db as unknown as Record<string, unknown>).takeOne = origTakeOne;
+      }
+    }
+
+    // ---------------- Раунд 2: критичний баг isTrustedProxyIp ----------------
+    {
+      const prevTrust = process.env.TRUSTED_PROXY_IPS;
+      try {
+        // Порожній префікс "172.18.0.0/", /0 "0.0.0.0/0", зайві сегменти "172.18.0.0/16/abc" НЕ дають довіри
+        process.env.TRUSTED_PROXY_IPS = '172.18.0.0/,0.0.0.0/0,172.18.0.0/16/abc';
+        check(
+          isTrustedProxyIp('203.0.113.50') === false && isTrustedProxyIp('172.18.0.5') === false && isTrustedProxyIp('10.0.0.1') === false,
+          'Раунд 2 (критичний): "172.18.0.0/", "0.0.0.0/0" і "172.18.0.0/16/abc" НЕ дають довіри',
+        );
+
+        // Симетрична нормалізація ::ffff: з обох боків
+        process.env.TRUSTED_PROXY_IPS = '::ffff:172.18.0.2,::ffff:10.20.0.0/16';
+        check(
+          isTrustedProxyIp('172.18.0.2') === true &&
+          isTrustedProxyIp('::ffff:172.18.0.2') === true &&
+          isTrustedProxyIp('10.20.5.9') === true &&
+          isTrustedProxyIp('::ffff:10.20.5.9') === true &&
+          isTrustedProxyIp('172.18.0.3') === false,
+          'Раунд 2 (критичний): ::ffff:172.18.0.2 та ::ffff:10.20.0.0/16 працюють симетрично для IPv4 і IPv4-mapped IPv6',
+        );
+      } finally {
+        if (prevTrust === undefined) delete process.env.TRUSTED_PROXY_IPS; else process.env.TRUSTED_PROXY_IPS = prevTrust;
+      }
+    }
+
+    // ---------------- Раунд 2 (#3.4): CODEWOORD_PEPER з пробілами на краях (.trim() узгоджено) ----------------
+    {
+      const prevPeper = process.env.CODEWOORD_PEPER;
+      let storedRow: Record<string, unknown> | null = null;
+      (pg.Pool.prototype as unknown as Record<string, unknown>).query = async (sql: string, params: unknown[] = []) => {
+        if (sql.includes('INSERT INTO app.records')) {
+          storedRow = JSON.parse(String(params[2])) as Record<string, unknown>;
+          return { rows: [], rowCount: 1 };
+        }
+        if (sql.includes('SELECT data FROM app.records') || (sql.includes('UPDATE app.records') && sql.includes('RETURNING data'))) {
+          return { rows: storedRow ? [{ data: storedRow }] : [], rowCount: storedRow ? 1 : 0 };
+        }
+        return { rows: [], rowCount: 0 };
+      };
+      try {
+        process.env.CODEWOORD_PEPER = '   peper-trim-test-999   ';
+        const setRes = await codewoordZetten('u-trim', 'МоєДовгеСлово2026!', 'trim@example.com');
+        // Перевіряємо з чистим (без пробілів) CODEWOORD_PEPER — має збігтися, бо обидва використовують .trim()
+        process.env.CODEWOORD_PEPER = 'peper-trim-test-999';
+        const okTrim = await codewoordControleren('u-trim', 'МоєДовгеСлово2026!');
+        check(setRes === 'OK' && okTrim.ok === true, 'Раунд 2 (#3.4): CODEWOORD_PEPER з пробілами на краях узгоджено обрізається через .trim()');
+      } finally {
+        if (prevPeper === undefined) delete process.env.CODEWOORD_PEPER; else process.env.CODEWOORD_PEPER = prevPeper;
+      }
+    }
+
+    // ---------------- Раунд 2 (#3.5): codewoordLoginVastleggen атомарно чистить прострочені та обмежує до 40 ----------------
+    {
+      let capturedSql = '';
+      let capturedParams: unknown[] = [];
+      // Симуляція JSONB loginSessies із 45 свіжими + 2 простроченими записами
+      const nu = Date.now();
+      const fakeSessies: Record<string, number> = {
+        'old-expired-1': nu - CODEWOORD_LOGIN_MS - 10_000,
+        'old-expired-2': nu - CODEWOORD_LOGIN_MS - 50_000,
+      };
+      for (let i = 1; i <= 45; i++) {
+        fakeSessies[`sess-${i}`] = nu - (50 - i) * 1000;
+      }
+      let resultSessies: Record<string, number> = {};
+      (pg.Pool.prototype as unknown as Record<string, unknown>).query = async (sql: string, params: unknown[] = []) => {
+        capturedSql = sql;
+        capturedParams = params;
+        // Виконуємо точну семантику SQL-запиту над fakeSessies
+        const patch = JSON.parse(String(params[2])) as Record<string, number>;
+        const grens = Number(params[4]);
+        const merged = { ...fakeSessies, ...patch };
+        const kept = Object.entries(merged)
+          .filter(([, ts]) => Number.isFinite(ts) && ts > grens)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 40);
+        resultSessies = Object.fromEntries(kept);
+        return { rows: [], rowCount: 1 };
+      };
+      await codewoordLoginVastleggen('u-cap', 'sess-new-1');
+      check(
+        capturedSql.includes('jsonb_each_text') &&
+        capturedSql.includes('jsonb_object_agg') &&
+        capturedSql.includes('LIMIT 40') &&
+        capturedSql.includes('$5::bigint') &&
+        typeof capturedParams[4] === 'number' &&
+        Object.keys(resultSessies).length === 40 &&
+        !('old-expired-1' in resultSessies) &&
+        !('old-expired-2' in resultSessies) &&
+        'sess-new-1' in resultSessies,
+        'Раунд 2 (#3.5): codewoordLoginVastleggen в одному атомарному UPDATE чистить прострочені (>30 діб) та обмежує loginSessies до 40 записів',
+      );
+    }
+
+    // ---------------- Раунд 2 (#3.6): рівно 1 виклик koppelingVoorProfielBewaren для actie=nieuw + github + aanmelden-en-code ----------------
+    {
+      let koppelingWrites = 0;
+      const { createCipheriv } = await import('node:crypto');
+      const { externKeuzeSleutel } = await import('../../backend/aanmelden-methoden');
+      const sleutel = externKeuzeSleutel();
+      const iv = randomBytes(12);
+      const cipher = createCipheriv('aes-256-gcm', sleutel, iv);
+      cipher.setAAD(Buffer.from('aanmelden-extern-keuze-v1', 'utf8'));
+      const pakketObj = {
+        aanbieder: 'github',
+        bereik: 'aanmelden-en-code',
+        uit: {
+          subject: 'gh-sub-999',
+          email: 'new-gh@example.com',
+          emailVerified: true,
+          naam: 'Новий Гітхаб',
+          label: 'newgh',
+          accessToken: 'gho_fake_test_token_123',
+        },
+        gebonden: [],
+      };
+      const enc = Buffer.concat([cipher.update(JSON.stringify(pakketObj), 'utf8'), cipher.final()]);
+      const tag = cipher.getAuthTag();
+      const payloadStr = `${iv.toString('base64url')}.${enc.toString('base64url')}.${tag.toString('base64url')}`;
+      let keuzeRow: { aanbieder: string; transactieId: string; pakket: string } | null = {
+        aanbieder: 'github',
+        transactieId: 'tx-r2-1',
+        pakket: payloadStr,
+      };
+
+      const origList = db.list;
+      const origAdd = db.add;
+      const origUpdate = db.update;
+      (db as unknown as Record<string, unknown>).list = async () => ({ items: [] });
+      (db as unknown as Record<string, unknown>).add = async (tbl: string) => {
+        if (tbl === 'aanmeld_koppelingen_v1') koppelingWrites += 1;
+        return [{ id: 'kop-1' }];
+      };
+      (db as unknown as Record<string, unknown>).update = async (tbl: string) => {
+        if (tbl === 'aanmeld_koppelingen_v1') koppelingWrites += 1;
+        return [true];
+      };
+      (pg.Pool.prototype as unknown as Record<string, unknown>).query = async (sql: string) => {
+        if (sql.includes("data->>'keuzeHash'") && sql.includes('SELECT data FROM app.records')) {
+          return { rows: keuzeRow ? [{ data: keuzeRow }] : [], rowCount: keuzeRow ? 1 : 0 };
+        }
+        if (sql.includes("data->>'keuzeHash'") && sql.includes('UPDATE app.records')) {
+          const r = keuzeRow;
+          keuzeRow = null;
+          return { rows: r ? [{ data: r }] : [], rowCount: r ? 1 : 0 };
+        }
+        return { rows: [], rowCount: 0 };
+      };
+      try {
+        const mRoutes = aanmeldMethodenRoutes({
+          vlagPubliek: async () => true,
+          vlagAan: async () => true,
+          start: async () => ({ transactieId: 'tx-r2-1', setCookie: '' }),
+          bindingKlopt: async () => true,
+          voltooien: async () => ({ antwoord: { statusCode: 200, headers: {}, body: JSON.stringify({ ok: true }) }, sessieId: 's-r2-1' }),
+          nieuwExternProfiel: async () => ({ userId: 'u-new-gh', status: 'approved' }),
+        });
+        const res = await mRoutes['POST /api/aanmelden/extern/voltooien'][0]({
+          event: { headers: {}, requestContext: { http: { sourceIp: '198.51.100.77' } } },
+          body: { id: 'keuze-r2-1', actie: 'nieuw' },
+        } as unknown as Parameters<typeof mRoutes['POST /api/aanmelden/extern/voltooien'][0]>[0]);
+        check(
+          res.statusCode === 200 && koppelingWrites === 1,
+          `Раунд 2 (#3.6): actie=nieuw + github + aanmelden-en-code + approved викликає koppelingVoorProfielBewaren рівно 1 раз (факт=${koppelingWrites})`,
+        );
+      } finally {
+        (db as unknown as Record<string, unknown>).list = origList;
+        (db as unknown as Record<string, unknown>).add = origAdd;
+        (db as unknown as Record<string, unknown>).update = origUpdate;
+      }
+    }
+
+    // ---------------- Раунд 2 (#3.7): /vnext/aanbieders/:id/beleid вимагає isOwnerEmail ----------------
+    {
+      const prevOwnerEmail = process.env.OWNER_EMAIL;
+      process.env.OWNER_EMAIL = 'echte-eigenaar@tarasevych.com';
+      try {
+        const kRoutes = aanmeldKoppelRoutes(
+          async () => ({
+            user: { id: 'u-fake-owner', email: 'ander@example.com', role: 'owner', status: 'approved' },
+            service: 'admin',
+          }),
+          { stepUp: async () => null },
+        );
+        const beleidRes = await kRoutes['POST /api/owner/aanmeld/vnext/aanbieders/:id/beleid'][0]({
+          event: { headers: { host: 'admin.tarasevych.com' } },
+          params: { id: 'github' },
+          body: { voorGebruikers: true },
+        } as unknown as Parameters<typeof kRoutes['POST /api/owner/aanmeld/vnext/aanbieders/:id/beleid'][0]>[0]);
+        const beleidBody = JSON.parse(beleidRes.body) as { error?: string };
+        check(
+          beleidRes.statusCode === 403 && beleidBody.error === 'ALLEEN_EIGENAAR',
+          'Раунд 2 (#3.7): /vnext/aanbieders/:id/beleid відхиляє 403 ALLEEN_EIGENAAR для role=owner із чужою поштою',
+        );
+      } finally {
+        if (prevOwnerEmail === undefined) delete process.env.OWNER_EMAIL; else process.env.OWNER_EMAIL = prevOwnerEmail;
+      }
+    }
+
+    // ---------------- Раунд 2 (#3.8): eigenaar-sessie-overdracht reused:true фільтрує existing.user через publicUser allowlist ----------------
+    {
+      const origTakeOne = db.takeOne;
+      const code = 'handoff-reused-code-123';
+      const codeHash = createHash('sha256').update(code).digest('hex');
+      const { handoffBindingVoorAanmaken } = await import('../../backend/overdracht-binding');
+      const bindInfo = handoffBindingVoorAanmaken({ headers: {} });
+      const bindingHash = bindInfo.bindingHash;
+      const bindCookie = String(bindInfo.setCookie || '').split(';')[0];
+      (db as unknown as Record<string, unknown>).takeOne = async () => ({
+        id: 'hf-1',
+        codeHash,
+        userId: 'u-reused',
+        service: 'hub',
+        expiresAt: Date.now() + 60_000,
+        bindingHash,
+      });
+      try {
+        const hRoutes = createOwnerHandoffRoutes({
+          requireSession: async () => ({
+            user: {
+              id: 'u-reused',
+              email: 'reused@tarasevych.com',
+              name: 'Павло',
+              role: 'owner',
+              status: 'approved',
+              passwordHash: 'SECRET_HASH_MUST_NOT_LEAK',
+              totpSecret: 'SECRET_TOTP_MUST_NOT_LEAK',
+              recoveryCodes: ['code1', 'code2'],
+            } as unknown as { id: string; email?: string; name?: string; role?: string; status: string },
+          }),
+          respond: (data, status = 200) => ({ statusCode: status, headers: {}, body: JSON.stringify(data) }),
+          fail: (msg, status = 400) => ({ statusCode: status, headers: {}, body: JSON.stringify({ ok: false, error: msg }) }),
+          audit: async () => undefined,
+          body: (b) => (b && typeof b === 'object' ? b as Record<string, unknown> : {}),
+        });
+        const rRes = await hRoutes['POST /api/owner/session/handoff/redeem'][0]({
+          event: { headers: { host: 'hub.tarasevych.com', cookie: bindCookie } },
+          body: { code },
+        });
+        const rBody = JSON.parse(rRes.body) as { ok?: boolean; reused?: boolean; user?: Record<string, unknown> };
+        const userKeys = Object.keys(rBody.user || {}).sort().join(',');
+        check(
+          rRes.statusCode === 200 &&
+          rBody.reused === true &&
+          userKeys === 'email,id,name,role,status' &&
+          !('passwordHash' in (rBody.user || {})) &&
+          !('totpSecret' in (rBody.user || {})) &&
+          !('recoveryCodes' in (rBody.user || {})),
+          `Раунд 2 (#3.8): handoff reused:true повертає лише allowlist-поля (факт: ${userKeys}) без чутливих полів`,
+        );
       } finally {
         (db as unknown as Record<string, unknown>).takeOne = origTakeOne;
       }

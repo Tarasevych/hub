@@ -27,7 +27,7 @@
 
 ### Група P1 — Високий пріоритет
 5. **Відсутність перевірки `status === 'approved'` у `POST /api/owner/session/codewoord`, застарілі `loginSessies`, стан гонитви та перець** (`backend/codewoord.ts`).
-   - *Зміни:* додано перевірку `auth.user.status !== 'approved'` (403 `ACCOUNT_NOT_APPROVED`); `codewoordZetten` скидає `loginSessies: {}` при зміні кодового слова; `codewoordLoginVastleggen` виконує атомарний `jsonb_set` із `||`; у `production` без `CODEWOORD_PEPER` викидається помилка `CODEWOORD_PEPER_ONTBREEKT`.
+   - *Зміни:* додано перевірку `auth.user.status !== 'approved'` (403 `ACCOUNT_NOT_APPROVED`); `codewoordZetten` скидає `loginSessies: {}` при зміні кодового слова; `codewoordLoginVastleggen` виконує атомарний `jsonb_set` із очищенням прострочених (>30 діб) та обмеженням до 40 найсвіжіших записів; `CODEWOORD_PEPER` узгоджено обрізається через `.trim()` у `peperActief()` і `materiaal()`, підтримує безпечну міграцію legacy-хешів (`peperVersie: 0 → 1`) з попередженням у `production` та суворий opt-in режим `CODEWOORD_PEPER_VEREIST=1` (`CODEWOORD_PEPER_ONTBREEKT`).
    - *Тест:* `tests/eenheid/beveiliging-sast16-p1.test.ts`.
 6. **Відсутність сильного підтвердження (step-up) при випуску довгострокових токенів API (PAT)** (`backend/api-platform-tokens.ts`).
    - *Зміни:* перед створенням токена у `POST /api/owner/api-platform/tokens/create` викликається `gevoelig(auth)` із `backend/api-platform-kluis.ts`, із записом відмови в аудит.
@@ -67,7 +67,7 @@
 
 ## Результати перевірок
 - **Типізація сервера (`npm run typecheck:server`):** 0 помилок.
-- **Тести безпеки SAST-16 (`p0`, `p1`, `p2`):** 52 перевірки з 52 пройдено успішно (включно з прогоном із розпакованого архіву).
+- **Тести безпеки SAST-16 (`p0`, `p1`, `p2`, `auditor`):** 78 перевірок із 78 пройдено успішно (21 P0 + 14 P1 + 17 P2 + 26 аудиторських; `TOTAL_EXIT_CODE=0`).
 - **Повна виробнича збірка з розпакованого архіву (`git archive HEAD` → `NODE_ENV=production npm run build`):** успішно, включно з `scripts/plaatsing-controle.mjs` (перевірка накладання), `scripts/stap-op-register-controle.mjs`, `vite build`, `scripts/tech-bundels-controle.mjs`, `scripts/bouw-extensie.mjs` і `npm run build:server`.
 - **Перевірка в Chrome на робочому вузлі:** встановлено Google Chrome 157.0.8103.78, однак автономний запуск `--headless=new --dump-dom` без живого сервера й БД завершився за таймаутом; інтерактивну перевірку всіх сценаріїв у Chrome потрібно виконати на тестовому середовищі з PostgreSQL перед випуском.
 
@@ -99,3 +99,22 @@
 8. **Чесний аудит тестів:**
    - У `beveiliging-sast16-p1.test.ts` (#6) виявлено й виправлено слабкий тест: раніше використовував `OWNER_EMAILS` і `service: 'admin'`, отримуючи 403 ще на `ownerGate`; тепер використовує `OWNER_EMAIL` і `service: 'api'` і перевіряє саме `STEP_UP_*`.
    - Усі тести ганялися без живого PostgreSQL (із підміною `pg.Pool.prototype.query`, `db.*` та `globalThis.fetch`), за винятком чистих функцій (`ipVan`, `isTrustedProxyIp`, `vaultKey`, `externKeuzeSleutel`, `fotoVeilig`, `callbackUrlVoor`, `schoonTekst`, `actieVoorPad`, `beschrijfStapOp`) та реальної `maakKluisReservekopie` (запис реального файлу `.json.age` на диск).
+
+## Закриття зауважень раунду 2 незалежного аудиту
+
+1. **Три відсутні файли додано в пакет доказів повністю:**
+   - `src/platform/client.ts` (рядки 422–431): перехоплення `403 STEP_UP_REQUIRED` / `STEP_UP_STRONG_REQUIRED`, виклик `stapOpVragen(...)` (відкриває `BevestigToegang`) та одноразове повторення вихідного `POST` після підтвердження.
+   - `backend/kluis-reservekopie.ts` (рядки 134–144): з’ясовано причину `[beheer-journaal] LOGREGEL MISLUKT (owner.kluis.backup.created): Cannot read properties of undefined (reading 'id')` — це був артефакт тестового моку `pg.Pool.prototype.query`, який не повертав рядок `{ id, seq, hash }` для `SELECT id, seq, hash FROM app.audit_toevoegen(...)` (`server/platform/audit.ts:110`); у реальному PostgreSQL функція завжди повертає рядок. Мок виправлено, помилка з логів зникла.
+   - `server/platform/db.ts` (рядки 343–356): підтверджено, що `db.takeOne` виконує один атомарний SQL-оператор `DELETE FROM app.records WHERE (tbl, id) = (SELECT tbl, id FROM app.records WHERE tbl = $1 AND data @> $2::jsonb ORDER BY seq LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING id, data, owner_id`.
+2. **Критичний баг у `isTrustedProxyIp` (`backend/aanmelden-methoden.ts`):**
+   - Заборонено порожній або нечисловий префікс (`"172.18.0.0/"`), зайві сегменти (`"172.18.0.0/16/abc"`) та `/0` (`"0.0.0.0/0"`) через сувору перевірку `parts.length === 2 && /^\d{1,2}$/.test(parts[1])` і діапазон `bits >= 1 && bits <= 32`.
+   - Запроваджено симетричну нормалізацію `::ffff:` з обох боків порівняння (як для точних IP, так і для CIDR).
+   - Додано явні перевірки в `beveiliging-sast16-auditor.test.ts`.
+3. **Усі 9 регресій і недоробок виправлено:**
+   - `src/ApiPlatformWeergave.tsx`: замінено `caught instanceof Error ? caught.message : ''` на `apiFout(caught)` та додано `lang` у залежності `useCallback`.
+   - `tests/eenheid/beveiliging-sast16-p2.test.ts`: шпигун тесту `#10a` переведено з `db.delete` на `db.takeOne`; неіснуюче поле `startTransactie` у моках замінено на `start`.
+   - `backend/codewoord.ts`: узгоджено `.trim()` у `peperActief()` і `materiaal()`; у `codewoordLoginVastleggen` повернено очищення прострочених (>30 діб) та обмеження до 40 найсвіжіших записів `loginSessies` всередині одного атомарного SQL `UPDATE`.
+   - `backend/aanmelden-methoden.ts`: прибрано подвійний виклик `koppelingVoorProfielBewaren` для `actie === 'nieuw'` + GitHub `aanmelden-en-code` + `approved`.
+   - `backend/aanmeld-koppel.ts`: уніфіковано перевірку власника на `/vnext/aanbieders/:id/beleid` — додано `!isOwnerEmail(auth.user.email)`.
+   - `backend/eigenaar-sessie-overdracht.ts`: у гілці `reused: true` застосовано той самий `toPublicUser` allowlist полів, що й у Redeem.
+   - `docs/beveiliging/СТАН-SAST-16.uk.md`: актуалізовано опис `CODEWOORD_PEPER` та кількість перевірок (78 із 78).
