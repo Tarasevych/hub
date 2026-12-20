@@ -67,7 +67,7 @@ const fout = (code: string, status = 400, extra: Record<string, unknown> = {}): 
   if (sec) antw.headers['Retry-After'] = String(sec);
   return antw;
 };
-const STATUS: Record<string, number> = { VLAG_UIT: 404, NIET_GEVONDEN: 404, VERZOEK_ONBEKEND: 404, KOPPELING_ONBEKEND: 404, ONBEKENDE_ACTIE: 400, RATE_LIMITED: 429, NIET_TOEGESTAAN: 403, UITGESCHAKELD: 409, LIMIET_BEREIKT: 409, GEEN_WERKENDE_METHODE: 409 };
+const STATUS: Record<string, number> = { VLAG_UIT: 404, NIET_GEVONDEN: 404, VERZOEK_ONBEKEND: 404, KOPPELING_ONBEKEND: 404, ONBEKENDE_ACTIE: 400, RATE_LIMITED: 429, NIET_TOEGESTAAN: 403, UITGESCHAKELD: 409, LIMIET_BEREIKT: 409, GEEN_WERKENDE_METHODE: 409, LAST_LOGIN_METHOD_PROTECTED: 409, BEVEILIGING_MELDING_VERPLICHT: 409 };
 const lichaam = (rc: RouterContext): Record<string, unknown> => (rc.body && typeof rc.body === 'object' ? rc.body as Record<string, unknown> : {});
 const str = (v: unknown, max = 200): string => (typeof v === 'string' ? v.slice(0, max) : '');
 const isBeheerder = (u: { role?: string }): boolean => u.role === 'owner' || u.role === 'admin';
@@ -355,7 +355,7 @@ export function telegramRoutes(deps: TelegramDeps): Record<string, RouterMiddlew
     }),
     'POST /api/owner/telegram/ontkoppelen': bewaakt('ontkoppelen', async (_rc, a, d) => {
       const r = await ontkoppelen(str(d.koppelingId, 40), { userId: a.user.id }, 'site');
-      return r === 'ok' ? json({ ok: true }) : fout(r === 'laatste' ? 'LAATSTE_METHODE' : 'KOPPELING_ONBEKEND', r === 'laatste' ? 409 : 404);
+      return r === 'ok' ? json({ ok: true }) : fout(r === 'laatste' ? 'LAST_LOGIN_METHOD_PROTECTED' : 'KOPPELING_ONBEKEND', r === 'laatste' ? 409 : 404);
     }),
     'POST /api/owner/telegram/koppeling': bewaakt('koppeling-wijzigen', async (_rc, a, d) => { await koppelingAanpassen(a.user.id, str(d.koppelingId, 40), { naam: d.naam, rechten: d.rechten }); return json({ ok: true }); }),
     // Een geblokkeerd apparaat weer toelaten: zelfde poort als naam/rechten van een koppeling (verse toegangssleutel).

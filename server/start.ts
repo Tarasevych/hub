@@ -529,6 +529,9 @@ const STRIKTE_LIMIETEN: Array<[RegExp, string, number, boolean]> = [
   // IDENTITEIT-015 (aanmelden): aanmelden zonder Google — strikt per IP, faalt dicht (daarbovenop lockout per e-mail+IP en een grens per e-mailadres over alle IP's — backend/aanmelden-methoden.ts WACHTWOORD_PER_ADRES).
   [/^\/api\/aanmelden\/(passkey\/(opties|voltooien)|extern\/start|wachtwoord\/start)$/, 'aanmelden-zonder-google', 30, true],
   [/^\/api\/aanmelden\/wachtwoord\/voltooien$/, 'wachtwoord', 10, true],
+  // ADR-001 (Етап 1, §2.2): публічні маршрути поштового коду в STRIKTE_LIMIETEN для ліміту за IP та приховування Server-Timing.
+  [/^\/api\/aanmelden\/email-code\/(start|versturen|bevestigen|voltooien)$/, 'email-code', 10, true],
+  [/^\/api\/email-actie(\/|$)/, 'email-actie', 20, true],
   // SEC-002 (aanmelden-09): de geheime code bij het bevestigen van een actie (met sessie) viel alleen onder de algemene 600/min.
   [/^\/api\/owner\/telegram\/bevestiging\/code$/, 'telegram-bevestig-code', 20, true],
   [/^\/api\/owner\/identity\/transactions\/(create|attach)$/, 'login-start', 20, true],

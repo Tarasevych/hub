@@ -16,6 +16,13 @@ export class BevestigingNodig extends Error { constructor(public nodig: Nodig) {
 export const foutCode = (e: unknown): string => (e instanceof ApiError ? e.message : e instanceof Error ? e.message : 'NETWORK_ERROR');
 const data = (e: unknown): Record<string, unknown> => (e instanceof ApiError && e.response?.data && typeof e.response.data === 'object' ? e.response.data as Record<string, unknown> : {});
 
+/** ADR-001 §2.2: розпізнає універсальну відмову захисту останнього способу входу (409 LAST_LOGIN_METHOD_PROTECTED / LAATSTE_METHODE). */
+export function isLaatsteAanmeldMethodeFout(e: unknown): boolean {
+  const d = data(e);
+  const c = String(d.error || d.reasonCode || foutCode(e) || '').trim();
+  return c === 'LAST_LOGIN_METHOD_PROTECTED' || c === 'LAATSTE_METHODE';
+}
+
 const PAUZE_CODES = new Set([
   'RATE_LIMITED',
   'LOGIN_RATE_LIMITED',
@@ -204,7 +211,7 @@ export async function openbaarPost<T = unknown>(pad: string, body: Record<string
 export async function openbaarGet<T = unknown>(pad: string): Promise<T> { return (await api.get(pad)).data as T; }
 
 /** Leesbare tekst voor elke foutcode van de server; één taal tegelijk (de taal van de pagina). */
-const FOUTEN: Record<string, [string, string]> = {
+export const FOUTEN: Record<string, [string, string]> = {
   VLAG_UIT: ['Вхід через Telegram ще не ввімкнено для вашого облікового запису.', 'Aanmelden met Telegram staat nog niet aan voor uw account.'],
   NIET_GEVONDEN: ['Вхід через Telegram ще не ввімкнено для вашого облікового запису.', 'Aanmelden met Telegram staat nog niet aan voor uw account.'],
   UITGESCHAKELD: ['Адміністратор тимчасово вимкнув вхід через Telegram для всіх.', 'De beheerder heeft aanmelden met Telegram tijdelijk voor iedereen uitgezet.'],
@@ -220,7 +227,11 @@ const FOUTEN: Record<string, [string, string]> = {
   AL_GEBRUIKT: ['Цей запит уже використано. Почніть знову.', 'Dit verzoek is al gebruikt. Begin opnieuw.'],
   NOG_NIET_KLAAR: ['Спершу завершіть кроки в Telegram.', 'Rond eerst de stappen in Telegram af.'],
   KOPPELING_ONBEKEND: ['Прив’язку не знайдено.', 'Koppeling niet gevonden.'],
-  LAATSTE_METHODE: ['Це ваш останній спосіб входу — спершу додайте інший.', 'Dit is uw laatste aanmeldmethode — voeg eerst een andere toe.'],
+  LAATSTE_METHODE: ['Це ваш єдиний активний спосіб входу — спершу додайте інший спосіб входу (ключ доступу, пароль або електронну пошту).', 'Dit is uw enige actieve aanmeldmethode — voeg eerst een andere aanmeldmethode toe (toegangssleutel, wachtwoord of e-mail).'],
+  LAST_LOGIN_METHOD_PROTECTED: ['Це ваш єдиний активний спосіб входу — вимкнення заблоковано, щоб ви не втратили доступ. Спершу додайте інший спосіб входу.', 'Dit is uw enige actieve aanmeldmethode — uitschakelen is geblokkeerd zodat u de toegang niet verliest. Voeg eerst een andere aanmeldmethode toe.'],
+  BEVEILIGING_MELDING_VERPLICHT: ['Сповіщення безпеки в Telegram не можна повністю вимкнути, доки Telegram прив’язано до облікового запису.', 'Beveiligingsmeldingen in Telegram kunnen niet volledig worden uitgeschakeld zolang Telegram aan het account is gekoppeld.'],
+  PLAATS_NODIG: ['Цей обліковий запис вимагає підтвердження місця пристрою — надайте доступ до місця, щоб завершити вхід.', 'Dit account vereist bevestiging van de apparaatlocatie — deel uw locatie om het aanmelden af te ronden.'],
+  WACHT_OP_PLAATS: ['Очікуємо підтвердження місця пристрою для завершення входу.', 'Wachten op bevestiging van de apparaatlocatie om het aanmelden af te ronden.'],
   PASSKEY_GEANNULEERD: ['Підтвердження ключем доступу скасовано — нічого не змінено.', 'Bevestiging met toegangssleutel geannuleerd — er is niets gewijzigd.'],
   TE_SNEL: ['Зачекайте, доки закінчиться відлік, і прочитайте пояснення.', 'Wacht tot het aftellen klaar is en lees de uitleg.'],
   NIET_BEGREPEN: ['Позначте, що ви розумієте наслідки.', 'Vink aan dat u de gevolgen begrijpt.'],

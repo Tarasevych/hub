@@ -90,6 +90,8 @@ type InlogRij = {
   ip_lat?: string | number | null; ip_lon?: string | number | null; geo_lat?: string | number | null; geo_lon?: string | number | null; geo_nauwkeurig?: number | null; geo_stand?: GeoStand;
   /** 0299: het gekozen account eist de plaats van het toestel en die ontbreekt nog. */
   geo_vereist?: boolean;
+  /** 0387 (ADR-001 §8): серверне збереження обраної позиції й прив'язки під час підтвердження геолокації у WebView. */
+  gekozen_pos?: number | null; gekozen_acc?: string | null; plaats_bevestigd_op?: Date | null; stap?: string | null;
 };
 const inlog = async (id: string): Promise<InlogRij | null> => (ID_RE.test(id) ? (await sql<InlogRij>('SELECT * FROM app.tg_inlog_verzoeken WHERE id = $1', [id]))[0] ?? null : null);
 const verlopen = (r: InlogRij): boolean => new Date(r.verloopt_op).getTime() < Date.now();
@@ -577,7 +579,7 @@ export function vergelijkInlogEnBevestigContext(
 }
 
 /** Wat het venster toont (geen geheimen: de kandidaten zijn openbaar, welk pictogram juist is NIET). */
-export async function inlogVoorVenster(id: string, tg: string, bevestigCtx?: BevestigContextMeta): Promise<{ stand: string; apparaat: string; toestel: string; plaats: string; land: string; ip: string; dienst: string; terugUrl: string; ipPunt: Punt | null; geoPunt: Punt | null; geoStand: GeoStand; geoNauwkeurig: number | null; kandidaten: number[]; aangemaaktOp: string; verlooptOp: string; codeNodig: boolean; symboolOk: boolean; codeOk: boolean; zelfdeToestel: boolean; anderToestelOfIp: boolean } | null> {
+export async function inlogVoorVenster(id: string, tg: string, bevestigCtx?: BevestigContextMeta): Promise<{ stand: string; apparaat: string; toestel: string; plaats: string; land: string; ip: string; dienst: string; terugUrl: string; ipPunt: Punt | null; geoPunt: Punt | null; geoStand: GeoStand; geoNauwkeurig: number | null; kandidaten: number[]; aangemaaktOp: string; verlooptOp: string; codeNodig: boolean; symboolOk: boolean; codeOk: boolean; zelfdeToestel: boolean; anderToestelOfIp: boolean; gekozenPos: number | null; gekozenAcc: string; vensterStap: string } | null> {
   const r = await inlog(id);
   if (!r || r.telegram_id !== tg || !r.kandidaten) return null;
   const stand = (r.stand === 'wacht' || r.stand === 'goedgekeurd') && verlopen(r) ? 'verlopen' : r.stand;
@@ -587,26 +589,29 @@ export async function inlogVoorVenster(id: string, tg: string, bevestigCtx?: Bev
   return { stand, apparaat: r.apparaat, toestel: r.toestel, plaats: r.plaats, land: r.land, ip: String(r.ip || ''), dienst: paginaWeergave(r), terugUrl,
     ipPunt: geldigPunt(r.ip_lat, r.ip_lon), geoPunt: r.geo_stand === 'gegeven' ? geldigPunt(r.geo_lat, r.geo_lon) : null, geoStand: r.geo_stand || '', geoNauwkeurig: r.geo_nauwkeurig ?? null,
     kandidaten: r.kandidaten.map(Number), aangemaaktOp, verlooptOp: new Date(r.verloopt_op).toISOString(), codeNodig: r.code_nodig, symboolOk: r.symbool_ok, codeOk: r.code_ok,
-    zelfdeToestel: vgl.zelfdeToestel, anderToestelOfIp: vgl.anderToestelOfIp };
+    zelfdeToestel: vgl.zelfdeToestel, anderToestelOfIp: vgl.anderToestelOfIp,
+    gekozenPos: typeof r.gekozen_pos === 'number' ? r.gekozen_pos : null, gekozenAcc: String(r.gekozen_acc || ''), vensterStap: String(r.stap || 'wacht') };
 }
 
 /**
  * Дозволяє передати місце пристрою безпосередньо із захищеного вікна підтвердження Telegram (за підписаним токеном вікна),
  * щоб користувачеві на тому самому пристрої не потрібно було повертатися на початкову вкладку для надання геолокації.
  */
-export async function inlogVensterPlaats(id: string, tg: string, d: { stand?: unknown; lat?: unknown; lon?: unknown; nauwkeurig?: unknown }): Promise<{ ok: boolean; stand: GeoStand }> {
+export async function inlogVensterPlaats(id: string, tg: string, d: { stand?: unknown; lat?: unknown; lon?: unknown; nauwkeurig?: unknown }): Promise<{ ok: boolean; stand: GeoStand; gekozenPos: number | null; gekozenAcc: string; stap: string }> {
   const r = await inlog(id);
-  if (!r || r.telegram_id !== tg || verlopen(r)) return { ok: false, stand: '' };
-  if (r.stand !== 'wacht' || r.geo_stand === 'gegeven') return { ok: r.geo_stand === 'gegeven', stand: r.geo_stand || '' };
+  if (!r || r.telegram_id !== tg || verlopen(r)) return { ok: false, stand: '', gekozenPos: null, gekozenAcc: '', stap: 'verlopen' };
+  const gekozenPos = typeof r.gekozen_pos === 'number' ? r.gekozen_pos : null;
+  const gekozenAcc = String(r.gekozen_acc || '');
+  if (r.stand !== 'wacht' || r.geo_stand === 'gegeven') return { ok: r.geo_stand === 'gegeven', stand: r.geo_stand || '', gekozenPos, gekozenAcc, stap: String(r.stap || r.stand) };
   const punt = d.stand === 'gegeven' ? geldigPunt(typeof d.lat === 'number' ? d.lat : NaN, typeof d.lon === 'number' ? d.lon : NaN) : null;
   const stand: GeoStand = punt ? 'gegeven' : d.stand === 'geweigerd' ? 'geweigerd' : 'mislukt';
   const nauwkeurig = punt && typeof d.nauwkeurig === 'number' && Number.isFinite(d.nauwkeurig) ? Math.max(0, Math.min(1_000_000, Math.round(d.nauwkeurig))) : null;
   const rijen = await sql<{ id: string }>(
-    "UPDATE app.tg_inlog_verzoeken SET geo_stand = $2, geo_lat = $3, geo_lon = $4, geo_nauwkeurig = $5 WHERE id = $1 AND stand = 'wacht' AND geo_stand <> 'gegeven' RETURNING id",
+    "UPDATE app.tg_inlog_verzoeken SET geo_stand = $2, geo_lat = $3, geo_lon = $4, geo_nauwkeurig = $5, plaats_bevestigd_op = CASE WHEN $2 = 'gegeven' THEN now() ELSE plaats_bevestigd_op END WHERE id = $1 AND stand = 'wacht' AND geo_stand <> 'gegeven' RETURNING id",
     [id, stand, punt ? Math.round(punt.lat * 100) / 100 : null, punt ? Math.round(punt.lon * 100) / 100 : null, nauwkeurig],
   );
   if (rijen.length) await audit(r.user_id, 'inlog.plaats', 'success', { stand, bron: 'venster' }).catch(() => undefined);
-  return { ok: rijen.length > 0, stand: rijen.length ? stand : r.geo_stand || '' };
+  return { ok: rijen.length > 0, stand: rijen.length ? stand : r.geo_stand || '', gekozenPos, gekozenAcc, stap: String(r.stap || 'wacht') };
 }
 
 export type VensterKeuze = 'ok' | 'code' | 'passkey-nodig' | 'verlopen' | 'geweigerd' | 'fout-symbool' | 'plaats-nodig';
@@ -634,7 +639,7 @@ export async function inlogVensterKiezen(id: string, tg: string, koppelingId: st
   // TELEGRAM-004 (0299) + HERSTEL-001 (TG-7): eist het account de plaats van het toestel en gaf de browser die niet, dan gaat het niet door.
   // Het verzoek blijft open en de juiste pictogramkeuze is bevestigd zonder het verzoek te sluiten.
   if (r.geo_stand !== 'gegeven' && (await plaatsVerplicht(k.user_id))) {
-    await sql("UPDATE app.tg_inlog_verzoeken SET geo_vereist = true WHERE id = $1 AND stand = 'wacht'", [id]);
+    await sql("UPDATE app.tg_inlog_verzoeken SET geo_vereist = true, gekozen_pos = $2, gekozen_acc = $3, stap = 'plaats_nodig' WHERE id = $1 AND stand = 'wacht'", [id, pos, k.id]);
     await audit(k.user_id, 'aanmelden.plaats-nodig', 'denied', { koppeling: k.id, apparaat: r.apparaat, geo: r.geo_stand || 'niet-gevraagd', bron });
     return 'plaats-nodig';
   }
@@ -645,7 +650,7 @@ export async function inlogVensterKiezen(id: string, tg: string, koppelingId: st
     return 'passkey-nodig';
   }
   const codeNodig = e.code || (await codeActief(k.user_id));
-  const upd = await sql("UPDATE app.tg_inlog_verzoeken SET stand = 'goedgekeurd', user_id = $2, koppeling_id = $3, code_nodig = $4, symbool_ok = true, code_plek = 'venster', methode = 'miniapp', afgehandeld_op = now() WHERE id = $1 AND stand = 'wacht' RETURNING id", [id, k.user_id, k.id, codeNodig]);
+  const upd = await sql("UPDATE app.tg_inlog_verzoeken SET stand = 'goedgekeurd', user_id = $2, koppeling_id = $3, code_nodig = $4, symbool_ok = true, code_plek = 'venster', methode = 'miniapp', gekozen_pos = $5, gekozen_acc = $3, stap = $6, afgehandeld_op = now() WHERE id = $1 AND stand = 'wacht' RETURNING id", [id, k.user_id, k.id, codeNodig, pos, codeNodig ? 'code_nodig' : 'goedgekeurd']);
   if (!upd.length) return 'verlopen';
   const vgl = vergelijkInlogEnBevestigContext(r, bevestigCtx);
   const bevLoc = bevestigCtx ? [bevestigCtx.land, bevestigCtx.plaats].filter(Boolean).join(', ') : '';

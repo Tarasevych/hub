@@ -946,6 +946,21 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen verbergt het tabblad «Telegram-centrum» en schakelt de routes uit; opgeslagen kanalen, ideeën, bots en webhookhistorie blijven bewaard in de database.',
     ],
   },
+  'aanmelden-email-code': {
+    naam: ['Вхід за одноразовим кодом електронної пошти', 'Aanmelden met eenmalige e-mailcode'],
+    wat: [
+      'Додає 9-й спосіб автентифікації (email_code): вхід і підтвердження дій за одноразовим 6-значним кодом на попередньо підтверджену електронну адресу з окремими серверними ключами та чергою профілів доставки.',
+      'Voegt de 9e aanmeldmethode (email_code) toe: aanmelden en bevestigen met een eenmalige 6-cijferige code op een vooraf bevestigd e-mailadres met afzonderlijke serversleutels en bezorgingswachtrij.',
+    ],
+    wanneer: [
+      'Коли на сервері задано секрети EMAIL_CODE_HMAC_PEPPER_V1 та EMAIL_CODE_ENC_KEY_V1 і основний профіль доставки netcup_smtp_relay успішно пройшов перевірку пробним листом.',
+      'Wanneer op de server de geheimen EMAIL_CODE_HMAC_PEPPER_V1 en EMAIL_CODE_ENC_KEY_V1 zijn ingesteld en het hoofdprofiel netcup_smtp_relay een geslaagde proefverzending heeft voltooid.',
+    ],
+    gevolg: [
+      'Вимкнення приховує поштовий спосіб входу на екрані входу; усі наявні ключі доступу, Google, пароль і прив’язки Telegram працюють без змін.',
+      'Uitschakelen verbergt aanmelden per e-mailcode op het aanmeldscherm; bestaande toegangssleutels, Google, wachtwoord en Telegram-koppelingen blijven ongewijzigd werken.',
+    ],
+  },
 };
 
 
@@ -1705,6 +1720,11 @@ const VLAG_META: Record<string, VlagMeta> = {
   'telegram-centrum-v1': {
     functie: ['Телеграм-центр, канали та ШІ-бот', 'Telegram-centrum, kanalen en AI-bot'],
     groep: 'tech-ai',
+    status: 'experimenteel',
+  },
+  'aanmelden-email-code': {
+    functie: ['Способи входу', 'Aanmeldmethoden'],
+    groep: 'identiteit',
     status: 'experimenteel',
   },
 };

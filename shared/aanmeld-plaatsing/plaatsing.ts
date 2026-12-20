@@ -6,7 +6,7 @@
 
 // IDENTITEIT-015 (aanmelden): 'discord' en 'wachtwoord' achteraan — een opgeslagen plaatsing zonder deze twee krijgt ze bij het
 // normaliseren gewoon achteraan met hun standaardplek (oude rijen blijven geldig).
-export const METHODEN = ['google', 'telegram', 'github', 'apple', 'microsoft', 'passkey', 'discord', 'wachtwoord'] as const;
+export const METHODEN = ['google', 'telegram', 'github', 'apple', 'microsoft', 'passkey', 'discord', 'wachtwoord', 'email_code'] as const;
 export type MethodeId = typeof METHODEN[number];
 export const PLEKKEN = ['hoofd', 'andere', 'verborgen'] as const;
 export type Plek = typeof PLEKKEN[number];
@@ -21,6 +21,7 @@ export const METHODE_NAMEN: Record<MethodeId, [string, string]> = {
   passkey: ['Ключ доступу', 'Toegangssleutel'],
   discord: ['Discord', 'Discord'],
   wachtwoord: ['Пароль', 'Wachtwoord'],
+  email_code: ['Електронна пошта', 'E-mailcode'],
 };
 export const PLEK_NAMEN: Record<Plek, [string, string]> = {
   hoofd: ['На головній (поруч з іншими головними)', 'Op het hoofdscherm (naast de andere hoofdknoppen)'],
@@ -31,7 +32,7 @@ export const PLEK_NAMEN: Record<Plek, [string, string]> = {
 /** Gedrag van vóór deze functie: Google en Telegram op het hoofdscherm, de rest onder «Інші способи входу». */
 export const STANDAARD_PLAATSING: Plaatsing = Object.freeze({
   volgorde: [...METHODEN],
-  plek: { google: 'hoofd', telegram: 'hoofd', github: 'andere', apple: 'andere', microsoft: 'andere', passkey: 'andere', discord: 'andere', wachtwoord: 'andere' },
+  plek: { google: 'hoofd', telegram: 'hoofd', github: 'andere', apple: 'andere', microsoft: 'andere', passkey: 'andere', discord: 'andere', wachtwoord: 'andere', email_code: 'andere' },
 }) as Plaatsing;
 
 const isMethode = (v: unknown): v is MethodeId => typeof v === 'string' && (METHODEN as readonly string[]).includes(v);
@@ -61,7 +62,7 @@ export function plaatsingControleren(p: Plaatsing, werkend: readonly MethodeId[]
 
 /** Methoden zonder eerlijke «niet beschikbaar»-regel: werken ze niet (bv. geen botsleutel), dan zijn ze gewoon onzichtbaar. */
 // IDENTITEIT-015 (aanmelden): Discord en wachtwoord hebben geen vaste «недоступно»-regel op het aanmeldscherm — onzichtbaar tot ze werken.
-export const STIL_ALS_ONBESCHIKBAAR: readonly MethodeId[] = ['telegram', 'discord', 'wachtwoord'];
+export const STIL_ALS_ONBESCHIKBAAR: readonly MethodeId[] = ['telegram', 'discord', 'wachtwoord', 'email_code'];
 
 export type Indeling = { hoofd: MethodeId[]; andere: MethodeId[]; noodGoogle: boolean };
 

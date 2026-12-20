@@ -103,7 +103,8 @@ export async function naarTelegrams(userId: string, inhoud: (taal: 'uk' | 'nl' |
   let n = 0;
   for (const k of await koppelingenVanGebruiker(userId)) {
     if (alleenKoppeling && k.id !== alleenKoppeling) continue;
-    if (!k.rechten.includes('meldingen') && !alleenKoppeling) continue;
+    const verplicht = (k as { beveiliging_melding_verplicht?: boolean }).beveiliging_melding_verplicht !== false;
+    if (!verplicht && !k.rechten.includes('meldingen') && !alleenKoppeling) continue;
     try {
       const { taal } = await taalVoor(k.telegram_id);
       const extra = knoppen ? await knoppen(k.telegram_id, taal) : [[{ url: `${SITE_BASIS()}/aanmeldmethoden`, tekst: t(TEKST.knopOpenSite, taal) }]];

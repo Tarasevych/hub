@@ -7,7 +7,7 @@ import { ChevronDown, Fingerprint, KeyRound, MapPin, ShieldAlert } from 'lucide-
 import MethodeMerk from '../merk/MethodeMerk';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { leesBewaard } from '../lees-cache';
-import { foutTekst, identiteitCtx, tgPost, type Ctx } from './api';
+import { foutTekst, identiteitCtx, isLaatsteAanmeldMethodeFout, tgPost, type Ctx } from './api';
 import { AftelKnop, useBevestiging, useEenmalig } from './Bevestigen';
 import TelegramLogo from './TelegramLogo';
 import { inlogStandNaam, koppelStandNaam, redenNaam, statusNaam } from './namen';
@@ -116,11 +116,12 @@ const tijdVolledig = (iso: string | null | undefined, lang: Lang) =>
     : '—';
 
 const leesSiteReserve = (): SiteProfiel => {
-  const snap = leesBewaard<{ bindings?: Array<{ email?: string }>; phone?: { value?: string } }>('/api/owner/access/snapshot', { service: 'identity' });
+  const snap = leesBewaard<{ bindings?: Array<{ email?: string }>; phone?: { value?: string }; usableCount?: number; lockout?: { protected?: boolean } }>('/api/owner/access/snapshot', { service: 'identity' });
   const email = snap?.bindings?.find((b) => typeof b.email === 'string' && b.email)?.email || '';
   const tel = typeof snap?.phone?.value === 'string' ? snap.phone.value : '';
   return { naam: '', email, telefoon: tel };
 };
+const leesLockoutBeschermd = (): boolean => Boolean(leesBewaard<{ lockout?: { protected?: boolean } }>('/api/owner/access/snapshot', { service: 'identity' })?.lockout?.protected);
 
 export default function TelegramSectie({ lang }: { lang: Lang }) {
   const ctx = useMemo<Ctx>(() => identiteitCtx(), []);
@@ -128,6 +129,7 @@ export default function TelegramSectie({ lang }: { lang: Lang }) {
   const [inlogStijl, zetInlogStijl] = useTelegramInlogStijl();
   const [mijn, setMijn] = useState<Mijn | null>(null);
   const [fout, setFout] = useState('');
+  const [laatsteMethodeBlok, setLaatsteMethodeBlok] = useState(false);
   const [melding, setMelding] = useState('');
   const [wizard, setWizard] = useState(false);
   const { uitvoeren, venster } = useBevestiging(ctx, lang);
@@ -149,8 +151,13 @@ export default function TelegramSectie({ lang }: { lang: Lang }) {
   }, [ctx, lang]);
   useEffect(() => { void laden(); }, [laden]);
   const doeMet = async (fn: () => Promise<unknown>, ok: string) => {
-    setMelding(''); setFout('');
-    try { await uitvoeren(fn); setMelding(ok); await laden(); } catch (e) { if ((e as Error).message !== 'GEANNULEERD') setFout(foutTekst(lang, e)); }
+    setMelding(''); setFout(''); setLaatsteMethodeBlok(false);
+    try { await uitvoeren(fn); setMelding(ok); await laden(); } catch (e) {
+      if ((e as Error).message !== 'GEANNULEERD') {
+        if (isLaatsteAanmeldMethodeFout(e)) setLaatsteMethodeBlok(true);
+        setFout(foutTekst(lang, e));
+      }
+    }
   };
 
   if (!mijn) {
@@ -193,6 +200,13 @@ export default function TelegramSectie({ lang }: { lang: Lang }) {
         'Tijdelijke vertraging bij Telegram. Meestal is dat binnen enkele minuten voorbij.')}</p>}
     {melding && <p className='tga-ok' role='status'>{melding}</p>}
     {fout && <p className='tga-fout' role='alert'>{fout}</p>}
+    {(laatsteMethodeBlok || (actieveAantal === 1 && leesLockoutBeschermd())) && (
+      <details className='tga-uitleg' open={laatsteMethodeBlok} data-laatste-aanmeld-methode='1'>
+        <summary>{tr(lang, 'Чому не можна вимкнути цей останній спосіб входу?', 'Waarom kan deze laatste aanmeldmethode niet worden uitgeschakeld?')}</summary>
+        <p className='tga-klein'>{tr(lang, 'Ця прив’язка Telegram наразі є вашим єдиним активним способом входу. Щоб вимкнути право входу або відв’язати її без втрати доступу до облікового запису, спершу налаштуйте інший спосіб.', 'Deze Telegram-koppeling is momenteel uw enige actieve aanmeldmethode. Stel eerst een andere methode in voordat u het aanmeldrecht uitzet of ontkoppelt.')}</p>
+        <a className='tga-knop tga-knop-hoofd tga-knop-klein' href='#aanmeldmethoden-sleutels'>{tr(lang, 'Додати інший спосіб входу', 'Andere aanmeldmethode toevoegen')}</a>
+      </details>
+    )}
 
     {mijn.wijzigingen.map((w) => <WijzigingKaart key={w.id} ctx={ctx} lang={lang} w={w} k={mijn.koppelingen.find((x) => x.id === w.koppelingId)} klaar={laden} />)}
 
