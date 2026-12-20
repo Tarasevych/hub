@@ -9,8 +9,12 @@
   "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
   "staat": "in_progress",
   "gestart": "2026-12-20T18:12:53.269Z",
-  "bijgewerkt": "2026-12-20T18:12:53.271Z",
+  "bijgewerkt": "2026-12-20T18:13:22.310Z",
   "omschrijving": "",
   "kanaal": "github_pr",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261220-191253",
+  "releaseSha256": "99c7bcf883ce857bdb405dcc2d22b03a9d59b0a74bf7ff23f800ef3a56fe97c0",
+  "releaseCommit": "47d94554daa2f9bf99ea9368d9872692e6548ee1",
+  "releaseZip": "mijn-ruimte-20261220-191253-grok-overdracht.zip"
 }
