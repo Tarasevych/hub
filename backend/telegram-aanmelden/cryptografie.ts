@@ -10,14 +10,16 @@
 //  • Geheime code: Argon2id (als deze Node het heeft) anders scrypt N=2^15; per gebruiker een eigen zout + serverpeper.
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import * as nodeCrypto from 'node:crypto';
+import { gelijkeHash } from '../tijd-gelijk';
 
 export const VERS_SECONDEN = 5 * 60;
 const SPELING_SECONDEN = 60;
 
 export const gelijk = (a: string | Buffer, b: string | Buffer): boolean => {
+  if (typeof a === 'string' && typeof b === 'string') return gelijkeHash(a, b);
   const x = Buffer.isBuffer(a) ? a : Buffer.from(String(a));
   const y = Buffer.isBuffer(b) ? b : Buffer.from(String(b));
-  if (x.length !== y.length) { timingSafeEqual(x, x); return false; }
+  if (x.length !== y.length) return false;
   return timingSafeEqual(x, y);
 };
 export const sha256hex = (v: string | Buffer): string => createHash('sha256').update(v).digest('hex');

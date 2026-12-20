@@ -45,8 +45,16 @@ type VoltooidAntwoord = {
   user?: { id?: string; picture?: string | null } | null;
 };
 const OPSLAG = 'mr-tg-inlog';
-const bewaar = (l: Lopend | null) => { try { if (l) sessionStorage.setItem(OPSLAG, JSON.stringify(l)); else sessionStorage.removeItem(OPSLAG); } catch { /* privévenster */ } };
-const lees = (): Lopend | null => { try { const v = JSON.parse(sessionStorage.getItem(OPSLAG) || 'null'); return v && typeof v.id === 'string' && typeof v.geheim === 'string' ? v : null; } catch { return null; } };
+const bewaar = (l: Lopend | null) => {
+  try { if (l) sessionStorage.setItem(OPSLAG, JSON.stringify(l)); else sessionStorage.removeItem(OPSLAG); } catch { /* privévenster */ }
+  try { if (l) localStorage.setItem(OPSLAG, JSON.stringify(l)); else localStorage.removeItem(OPSLAG); } catch { /* privévenster */ }
+};
+const lees = (): Lopend | null => {
+  for (const bron of [() => sessionStorage.getItem(OPSLAG), () => localStorage.getItem(OPSLAG)]) {
+    try { const v = JSON.parse(bron() || 'null'); if (v && typeof v.id === 'string' && typeof v.geheim === 'string' && new Date(v.verlooptOp).getTime() > Date.now()) return v; } catch { /* volgende opslag */ }
+  }
+  return null;
+};
 
 const schoonTerugAdres = (): string => {
   try {
@@ -269,6 +277,12 @@ export default function AanmeldTelegram({
       location.assign(veiligTerugAdres(r?.returnTo));
     } catch (e) {
       klaar.current = false;
+      const c = foutCode(e);
+      if (c === 'PLAATS_NODIG' || c === 'WACHT_OP_PLAATS') {
+        setGeoVereist(true);
+        setFout('');
+        return;
+      }
       bewaar(null);
       setLopend(null);
       const p = pauze.vangPauze(e);
@@ -307,7 +321,13 @@ export default function AanmeldTelegram({
   // HERSTEL-001 (TG-1): запит місця пристрою викликається виключно з прямого натискання кнопки на видимій вкладці.
   const stuurPlaats = (l: Lopend, body: Record<string, unknown>, nieuwStand: 'gegeven' | 'geweigerd' | 'mislukt') =>
     void openbaarPost('/api/aanmelden/telegram/plaats', { id: l.id, geheim: l.geheim, ...body, stand: nieuwStand })
-      .then(() => setGeo(nieuwStand))
+      .then(() => {
+        setGeo(nieuwStand);
+        if (nieuwStand === 'gegeven') {
+          setGeoVereist(false);
+          if (stand === 'goedgekeurd' && (!codeNodig || code === '')) void voltooien(l);
+        }
+      })
       .catch(() => setGeo('mislukt'));
 
   const plaatsDelen = (l: Lopend) => {

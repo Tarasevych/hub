@@ -175,6 +175,11 @@ export function AccessPlanePanels(p:Props){
             <span className='access-plane-row-title'><strong>{tr(lang,'Електронна пошта та Google','E-mail en Google')}</strong>
               <span className={`access-plane-badge tone-${statusTone(googleMethod.status)}`}>{statusLabel(lang,googleMethod.status)}</span></span>
             <small>{googleBinding?.email||tr(lang,'Обліковий запис Google','Google-account')}{data.lockout.protected?` · ${tr(lang,'єдиний спосіб входу','enige aanmeldmethode')}`:''}</small>
+            {data.lockout.protected&&googleMethod.bound&&<details className='access-plane-lockout-uitleg' data-laatste-aanmeld-methode='1'>
+              <summary>{tr(lang,'Чому цей спосіб входу захищено від вимкнення?','Waarom is deze aanmeldmethode beschermd tegen uitschakelen?')}</summary>
+              <small>{tr(lang,'Це ваш єдиний активний спосіб входу (залишився 1 робочий шлях). Спершу налаштуйте інший спосіб, щоб не втратити доступ до облікового запису.','Dit is uw enige actieve aanmeldmethode (er is nog 1 werkende weg). Stel eerst een andere methode in zodat u de toegang niet verliest.')}</small>
+              <a className='access-plane-button secondary' href='#aanmeldmethoden-wachtwoord'>{tr(lang,'Додати інший спосіб входу','Andere aanmeldmethode toevoegen')}</a>
+            </details>}
           </div>
           <div className='access-plane-row-actions'>
             <a className='access-plane-button secondary' href='https://myaccount.google.com/security' target='_blank' rel='noopener noreferrer'><ExternalLink/>{tr(lang,'Керувати','Beheren')}</a>
@@ -197,6 +202,11 @@ export function AccessPlanePanels(p:Props){
               <button type='button' disabled={busy||!wachtwoordGeldig} onClick={()=>void write('/api/owner/access/password/set',{password})}><Check/>{tr(lang,'Зберегти','Opslaan')}</button>
               {heeftWachtwoord&&<button type='button' className='secondary' disabled={busy||data.lockout.protected} onClick={()=>setWachtwoordWeg(true)}><Trash2/>{tr(lang,'Прибрати пароль','Wachtwoord verwijderen')}</button>}
             </div>}
+            {heeftWachtwoord&&data.lockout.protected&&<details className='access-plane-lockout-uitleg' data-laatste-aanmeld-methode='1'>
+              <summary>{tr(lang,'Чому пароль зараз не можна прибрати?','Waarom kan het wachtwoord nu niet worden verwijderd?')}</summary>
+              <small>{tr(lang,'Пароль є вашим єдиним активним способом входу. Спершу додайте інший спосіб входу (ключ доступу або іншу прив’язку).','Het wachtwoord is uw enige actieve aanmeldmethode. Voeg eerst een andere aanmeldmethode toe (toegangssleutel of andere koppeling).')}</small>
+              <a className='access-plane-button secondary' href='#aanmeldmethoden-sleutels'>{tr(lang,'Додати інший спосіб входу','Andere aanmeldmethode toevoegen')}</a>
+            </details>}
           </div>
           <div className='access-plane-row-actions'>
             {!wachtwoordUit&&<button type='button' className='secondary' disabled={laden} data-wachtwoord-knop onClick={()=>setWachtwoordOpen(v=>!v)}>{wachtwoordOpen?<X/>:heeftWachtwoord?<Pencil/>:<Plus/>}{wachtwoordOpen?tr(lang,'Закрити','Sluiten'):heeftWachtwoord?tr(lang,'Керувати','Beheren'):tr(lang,'Задати пароль','Wachtwoord instellen')}</button>}

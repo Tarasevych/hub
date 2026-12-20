@@ -1,5 +1,6 @@
 import {createHash,createHmac,randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
-import { gelijkeTijdVeilig } from './tijd-gelijk';
+import { gelijkeHash, gelijkeTijdVeilig } from './tijd-gelijk';
+import {EMAIL_CODE_VLAG,isEmailAdresBevestigdVoorAanmelden,leesEmailKanaalGereedheid,methodenInAfkoeling} from './email-bevestiging-kern';
 import {promisify} from 'node:util';
 import {limietSleutel} from '../shared/ip-limiet';
 import {db,clearLoginFailures,envKey32,isOwnerEmail,openWithEnvKey,pepperedHash,pogingReserveren,rateLimit,sealWithEnvKey} from '../server/platform';
@@ -35,9 +36,9 @@ const getSysPool=()=>getPool('systeem');
 const smsCodeHash=(userId:string,phone:string,code:string)=>createHmac('sha256',String(process.env.RECOVERY_CODE_PEPPER||'sms-v1')).update(`sms:v1:${userId}:${phone}:${code}`).digest('hex');
 
 const scryptAsync=promisify(scrypt) as (password:string,salt:Buffer|string,keylen:number,options?:import('node:crypto').ScryptOptions)=>Promise<Buffer>;
-export const METHOD_IDS=['google','password','microsoft','apple','facebook','phone','totp','recovery','webauthn','push'] as const;
+export const METHOD_IDS=['google','password','email_code','microsoft','apple','facebook','phone','totp','recovery','webauthn','push'] as const;
 export type MethodId=typeof METHOD_IDS[number];
-export type LoginMethodId='google'|'password'|'microsoft'|'apple'|'facebook'|'phone';
+export type LoginMethodId='google'|'password'|'email_code'|'microsoft'|'apple'|'facebook'|'phone';
 /** Fase 3: ontkoppeld = uitgeschakeld met ontkoppeldAt/herstelTot (7 dagen terug te zetten), niet verwijderd. */
 /** ontkoppeldDoor: userId van wie ontkoppelde; ontkoppeldDoorBeheer: door beheerder (niet zelf terug te zetten). */
 type Ontkoppeld={ontkoppeldAt?:number;herstelTot?:number;ontkoppeldDoor?:string;ontkoppeldDoorBeheer?:boolean};
@@ -65,8 +66,8 @@ const PHONES='identity_phones_v1';
 const WEBAUTHN='identity_webauthn_v1';
 const POLICY='access_method_policy_v1';
 const IDENTITIES='account_identities';
-const LOGIN_METHODS:LoginMethodId[]=['google','password','microsoft','apple','facebook','phone'];
-const DEFAULT_ENABLED:Partial<Record<MethodId,boolean>>={google:true,password:true,microsoft:false,apple:false,facebook:false,phone:false,totp:true,recovery:true,webauthn:false,push:false};
+const LOGIN_METHODS:LoginMethodId[]=['google','password','email_code','microsoft','apple','facebook','phone'];
+const DEFAULT_ENABLED:Partial<Record<MethodId,boolean>>={google:true,password:true,email_code:true,microsoft:false,apple:false,facebook:false,phone:false,totp:true,recovery:true,webauthn:false,push:false};
 // Legacy (AppDeploy): vaste HMAC-sleutel in de broncode; alleen nog om oude herstelcodes te controleren.
 const sha=(value:string)=>createHmac('sha256','mij-prostir-access-v1').update(value).digest('hex');
 // Fase B: TOTP-geheim versleuteld met TOTP_ENCRYPTION_KEY_V1 (AES-256-GCM, gebonden aan userId);
@@ -341,9 +342,11 @@ async function usableLoginMethods(
   const nextIdentities=identities.filter(item=>item.id!==skip?.identityId&&skip?.method!=='google');
   const nextPassword=skip?.method==='password'?null:password;
   const nextPhone=skip?.method==='phone'?null:phone;
+  const inAfkoeling=await methodenInAfkoeling(userId);
   const usable:Array<{id:string;bound:boolean}>=[];
   for(const method of LOGIN_METHODS){
     if(policy.enabled[method]===false)continue;
+    if(inAfkoeling.has(method))continue;
     if(method==='google'&&contour.credentialsConfigured){
       const bound=nextIdentities.length>0||nextBindings.some(item=>item.method==='google'&&item.status==='active');
       if(bound)usable.push({id:'google',bound:true});
@@ -353,6 +356,13 @@ async function usableLoginMethods(
        Раніше пароль рахувався завжди, хоча сеансу не давав: людина могла «спертися» на нього й відв'язати Google — і лишитися без входу. */
     /* IDENTITEIT-015 (herstel): тимчасовий пароль від адміністратора (mustChange) сеансу теж не дає (ACCESS_PASSWORD_MUST_CHANGE) — він не рятує від блокування. */
     if(method==='password'){if(nextPassword&&!nextPassword.mustChange&&await aanmeldVlagVoor(userId,'aanmelden-wachtwoord'))usable.push({id:'password',bound:true});continue;}
+    if(method==='email_code'){
+      if(skip?.method==='email_code')continue;
+      const emailVlag=await aanmeldVlagVoor(userId,EMAIL_CODE_VLAG);
+      const emailKanaal=emailVlag?await leesEmailKanaalGereedheid(true):null;
+      if(emailKanaal?.klaar&&await isEmailAdresBevestigdVoorAanmelden(userId,_email))usable.push({id:'email_code',bound:true});
+      continue;
+    }
     /* IDENTITEIT-015 (aanmelden): підтверджений номер — лише другий канал (код із SMS), входу за номером немає. Тому НЕ рахується як шлях входу
        (раніше рахувався й «рятував» від захисту останнього способу, хоча увійти ним не можна). */
     if(method==='phone')continue;
@@ -360,6 +370,7 @@ async function usableLoginMethods(
   }
   /* IDENTITEIT-015 (aanmelden): ключ доступу і прив'язані Microsoft/Discord/Apple — коли вхід ними справді працює для цієї людини. */
   for(const id of await extraAanmeldWegen(userId,skip?.method)){
+    if(inAfkoeling.has(id))continue;
     if(['github','microsoft','discord','apple'].includes(id)&&!(await isAanbiederVoorGebruikers(id)))continue;
     if(!usable.some(u=>u.id===id))usable.push({id,bound:true});
   }
@@ -387,12 +398,15 @@ export async function accessSnapshot(user:{id:string;email:string;role:string},a
   const passkeys=await passkeyAantal(user.id);
   const smsVlag=await aanmeldVlagVoor(user.id,'aanmelden-sms');
   const smsKlaar=smsVlag&&Boolean(await smsAanbieder().catch(()=>null));
+  const emailVlag=await aanmeldVlagVoor(user.id,EMAIL_CODE_VLAG);
+  const emailBevestiging=await leesEmailKanaalGereedheid(emailVlag);
+  const emailAdresBevestigd=await isEmailAdresBevestigdVoorAanmelden(user.id,user.email);
   const googleBound=identities.length>0||usable.some(item=>item.id==='google');
   const catalog=LOGIN_METHODS.map(id=>{
-    const bound=id==='google'?googleBound:id==='password'?Boolean(password):id==='phone'?Boolean(phone?.verified):bindings.some(item=>item.method===id&&item.status==='active');
+    const bound=id==='google'?googleBound:id==='password'?Boolean(password):id==='email_code'?(emailAdresBevestigd&&emailBevestiging.klaar):id==='phone'?Boolean(phone?.verified):bindings.some(item=>item.method===id&&item.status==='active');
     const enabled=policy.enabled[id]!==false;
-    const configured=methodConfigured(id,contour,password,phone);
-    const honest=id==='microsoft'||id==='apple'||id==='facebook'?'needs_provider_contour':id==='phone'&&!phone?'needs_sms_contour':'';
+    const configured=id==='email_code'?(emailBevestiging.klaar&&emailAdresBevestigd):methodConfigured(id,contour,password,phone);
+    const honest=id==='email_code'&&!emailAdresBevestigd?'needs_verified_email':id==='email_code'&&!emailBevestiging.klaar?'needs_email_contour':id==='microsoft'||id==='apple'||id==='facebook'?'needs_provider_contour':id==='phone'&&!phone?'needs_sms_contour':'';
     return{id,kind:'login' as const,enabled,configured:id==='google'?contour.credentialsConfigured:configured,bound,status:!enabled?'disabled':bound?'active':id==='phone'&&phone&&!phone.verified?'pending':configured?'ready':'not_configured',honest};
   });
   const factors=[
@@ -418,6 +432,7 @@ export async function accessSnapshot(user:{id:string;email:string;role:string},a
     phone:{configured:Boolean(phone),verified:Boolean(phone?.verified),pending:Boolean(phone&&!phone.verified),value:phone?.phone||'',
       /* IDENTITEIT-015 (aanmelden): чи можна зараз надіслати код (прапорець + провайдер власника), точна передумова й чи код уже надіслано. */
       sms:{vlag:smsVlag,klaar:smsKlaar,voorwaarde:smsKlaar?null:SMS_VOORWAARDE,codeTot:phone&&!phone.verified&&Number(phone.smsCodeTot||0)>Date.now()?Number(phone.smsCodeTot):0}},
+    emailBevestiging:{...emailBevestiging,adresBevestigd:emailAdresBevestigd},
     herstelbaar:await herstelbaar(user.id),
     /* IDENTITEIT-015 (aanmelden): які шляхи входу без Google власник увімкнув САМЕ цій людині (для чесних текстів у «Способах входу»). */
     aanmeldWegen:{passkey:await aanmeldVlagVoor(user.id,'aanmelden-passkey'),wachtwoord:await aanmeldVlagVoor(user.id,'aanmelden-wachtwoord'),extern:await aanmeldVlagVoor(user.id,'aanmelden-extern')},
@@ -911,8 +926,7 @@ export function createAccessPlaneRoutes(deps:{
       if(!rec.smsCodeHash||Number(rec.smsCodeTot||0)<=Date.now())return deps.fail('SMS_CODE_VERLOPEN',400);
       const pogingen=Number(rec.smsPogingen||0);
       if(pogingen>=5)return deps.fail('SMS_CODE_TE_VEEL',400);
-      const a=Buffer.from(smsCodeHash(auth.user.id,rec.phone,code)),b=Buffer.from(String(rec.smsCodeHash));
-      if(a.length!==b.length||!timingSafeEqual(a,b)){
+      if(!gelijkeHash(smsCodeHash(auth.user.id,rec.phone,code),String(rec.smsCodeHash))){
         /* IDENTITEIT-015 (herstel): атомарний приріст лічильника (лише поки рядок має ТОЙ САМИЙ код і не підтверджений). Раніше тут
            записувався весь знімок, прочитаний до перевірки: одночасний правильний код (verified=true) відкочувався, а приріст губився. */
         const telling=await alsSysteem(()=>getSysPool().query(`UPDATE app.records SET data=data||jsonb_build_object('smsPogingen',COALESCE((data->>'smsPogingen')::int,0)+1,'updatedAt',$3::bigint),updated_at=now()
@@ -1072,10 +1086,28 @@ export function createAccessPlaneRoutes(deps:{
       const stap=await stapOp(auth);if(stap)return stap;
       const body=deps.body(ctx.body);
       const enabled=(body.enabled&&typeof body.enabled==='object'?body.enabled:{}) as Partial<Record<MethodId,boolean>>;
-      const mfa=body.mfa==='required'?'required':'optional';
+      const mfa:'required'|'optional'=body.mfa==='required'?'required':'optional';
       /* IDENTITEIT-015: правило «другий чинник обов'язковий» діє під час входу. Вмикає його лише той, хто сам має другий чинник
          (TOTP або ключ доступу): інакше власник одразу втратив би перевірку, яку вимагає від інших. Is.: alleen met een eigen tweede factor. */
-      const vorig=(await policyOf()).mfa;
+      const huidigBeleid=await policyOf();
+      const kandidaatBeleid={...huidigBeleid,enabled:{...DEFAULT_ENABLED,...huidigBeleid.enabled,...enabled,webauthn:false},mfa};
+      if(enabled.email_code===true&&!(await leesEmailKanaalGereedheid(true)).klaar){
+        await deps.audit(auth.user.id,'access.policy.save','denied',{reden:'EMAIL_KANAAL_NIET_KLAAR'});
+        return deps.fail('EMAIL_KANAAL_NIET_KLAAR',409);
+      }
+      const contourNu=await resolveGoogleContour();
+      const alleGebruikers=await alsSysteem(()=>db.list<{id:string;email:string;role:string;status:string;retiredAt?:number}>('users',{limit:500}));
+      const actieveGebruikers=(alleGebruikers.items as Array<{id:string;email:string;role:string;status:string;retiredAt?:number}>).filter(u=>!Number(u.retiredAt||0)&&(u.status==='approved'||u.role==='owner'));
+      for(const doel of actieveGebruikers){
+        const[pw,bd,ph,idn]=await Promise.all([alsSysteem(()=>passwordFor(doel.id)),alsSysteem(()=>bindingsFor(doel.id)),alsSysteem(()=>phoneFor(doel.id)),alsSysteem(()=>googleIdentities(doel.id))]);
+        const voor=await usableLoginMethods(doel.id,doel.email,contourNu,huidigBeleid,pw,bd,ph,idn);
+        const na=await usableLoginMethods(doel.id,doel.email,contourNu,kandidaatBeleid,pw,bd,ph,idn);
+        if((voor.length>0||doel.id===auth.user.id)&&na.length<1){
+          await deps.audit(auth.user.id,'access.policy.save','denied',{reden:'LAST_LOGIN_METHOD_PROTECTED',doelUserId:doel.id});
+          return deps.fail('LAST_LOGIN_METHOD_PROTECTED',409);
+        }
+      }
+      const vorig=huidigBeleid.mfa;
       if(mfa==='required'&&vorig!=='required'){const[t,p]=await Promise.all([totpFor(auth.user.id),passkeyAantal(auth.user.id).catch(()=>0)]);if(!t?.confirmed&&p<=0){await deps.audit(auth.user.id,'access.policy.save','denied',{mfa,reden:'geen-eigen-tweede-factor'});return deps.fail('ACCESS_MFA_EIGEN_FACTOR_VEREIST',409);}}
       const next=await writePolicy(enabled,mfa);
       tweedeFactorBeleidVergeten();

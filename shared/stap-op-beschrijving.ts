@@ -84,6 +84,7 @@ function termijnTekst(v: VerzoekKern): [string, string] {
 
 /** Specifieke paden (vóór de algemene code): de knoppen die een AI of een apparaat rechten of uitvoering geven. */
 const PER_PAD: readonly Regel[] = [
+  [/\/owner\/identity\/security\/emergency-revoke$/, 'Аварійно відкликати доступ і активні сеанси', 'Toegang en actieve sessies met spoed intrekken', 'У повному режимі завершить усі активні сеанси, відкличе коди входу поштою та скине довірені пристрої; у точковому — скасує лише підозрілу спробу й заблокує її IP на 24 год.', 'In volledige modus worden alle actieve sessies beëindigd, e-mailcodes ingetrokken en bekende apparaten gewist; in gerichte modus wordt alleen de verdachte poging geannuleerd en het IP 24 uur geblokkeerd.', true],
   [/\/agents\/commands\/[^/]+\/approve$/, 'Дозволити дію на вашому пристрої (команда, запис файлу, дія в браузері)', 'Een actie op uw apparaat toestaan (commando, bestand schrijven, actie in de browser)',
     'Пристрій виконає саме ту дію, яку показано в списку «Очікують рішення».', 'Het apparaat voert precies de actie uit die in de lijst «Wacht op beslissing» staat.', true],
   [/\/mcp-connector\/approvals\/[^/]+\/approve$/, 'Дозволити виклик інструмента, про який просить ШІ', 'Een aanroep van een hulpmiddel toestaan waar een AI om vraagt',

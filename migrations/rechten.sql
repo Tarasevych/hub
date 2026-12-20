@@ -462,6 +462,16 @@ BEGIN
     IF to_regclass('app.uitrol_verkennen_artefacten') IS NOT NULL THEN
       REVOKE ALL ON app.uitrol_verkennen_artefacten FROM mijnruimte_app;
     END IF;
+    -- 0387 (ADR-001 Етап 1): таблиці підтвердження входу електронною поштою та вікна охолодження — виключно через mijnruimte_system під FORCE RLS.
+    IF to_regclass('app.email_aanmeld_codes') IS NOT NULL THEN
+      REVOKE ALL ON
+        app.email_bezorging_profielen,
+        app.email_aanmeld_codes,
+        app.email_wachtrij,
+        app.email_code_blokkades,
+        app.kritieke_wijziging_verzoeken
+      FROM mijnruimte_app;
+    END IF;
     GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA app TO mijnruimte_app;
     IF to_regclass('app.rls_instellingen') IS NOT NULL THEN GRANT SELECT ON app.rls_instellingen, app.rls_gedeelde_tabellen TO mijnruimte_app; END IF;
     -- 0033: RLS-groepen: de app leest, schakelen doet alleen root (db-rollen-instellen.sh rls-groep).
@@ -684,6 +694,15 @@ BEGIN
     END IF;
     IF to_regclass('app.uitrol_verkennen_artefacten') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON app.uitrol_verkennen_artefacten TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.email_aanmeld_codes') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.email_bezorging_profielen,
+        app.email_aanmeld_codes,
+        app.email_wachtrij,
+        app.email_code_blokkades,
+        app.kritieke_wijziging_verzoeken
+      TO mijnruimte_system;
     END IF;
     REVOKE INSERT, UPDATE, DELETE ON app.schema_migrations FROM mijnruimte_system;
     -- De RLS-stand en de allowlist wijzigt alleen het rollenscript (postgres/migrator), nooit de app zelf.

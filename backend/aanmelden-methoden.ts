@@ -53,13 +53,15 @@ import { registreerExtraWerkend } from './telegram-aanmelden/plaatsing';
 import { aanmeldTokenGebruiken, naPasskeyAanmelding, naWachtwoordAanmelding } from './sleutelkluis-aanmelden';
 import { SleutelkluisFout } from './sleutelkluis';
 import { AANMELD_PRF_ZOUT } from '../shared/sleutelkluis';
+import { EMAIL_CODE_VLAG, isEmailAdresBevestigdVoorAanmelden, leesEmailKanaalGereedheid } from './email-bevestiging-kern';
 
-export type Weg = 'passkey' | 'password' | 'github' | 'microsoft' | 'discord' | 'apple';
+export type Weg = 'passkey' | 'password' | 'email_code' | 'github' | 'microsoft' | 'discord' | 'apple';
 type Extern = 'github' | 'microsoft' | 'discord' | 'apple';
 const EXTERN: readonly Extern[] = ['github', 'microsoft', 'discord', 'apple'];
 export const WEG_VLAG: Readonly<Record<Weg, string>> = Object.freeze({
   passkey: 'aanmelden-passkey',
   password: 'aanmelden-wachtwoord',
+  email_code: EMAIL_CODE_VLAG,
   github: 'aanmelden-github-en-kluis-v1',
   microsoft: 'aanmelden-extern',
   discord: 'aanmelden-extern',
@@ -68,6 +70,7 @@ export const WEG_VLAG: Readonly<Record<Weg, string>> = Object.freeze({
 const WEG_NAAM: Readonly<Record<Weg, readonly [string, string]>> = Object.freeze({
   passkey: ['ключ доступу', 'toegangssleutel'],
   password: ['пароль', 'wachtwoord'],
+  email_code: ['електронна пошта', 'e-mailcode'],
   github: ['GitHub', 'GitHub'],
   microsoft: ['Microsoft', 'Microsoft'],
   discord: ['Discord', 'Discord'],
@@ -314,6 +317,17 @@ function ontzegelKeuze<T>(pak: string): T | null {
 export async function extraWegenVoor(deps: Pick<AanmeldWegDeps, 'vlagAan'>, userId: string, zonder?: string): Promise<string[]> {
   const uit: string[] = [];
   if (zonder !== 'passkey' && (await deps.vlagAan(userId, WEG_VLAG.passkey).catch(() => false)) && (await passkeyAantal(userId)) > 0) uit.push('passkey');
+  if (zonder !== 'telegram' && (await deps.vlagAan(userId, 'telegram-aanmelden-v1').catch(() => false))) {
+    const tg = await sys().query("SELECT 1 FROM app.tg_koppelingen WHERE user_id = $1 AND stand = 'actief' AND 'aanmelden' = ANY(rechten) LIMIT 1", [userId]).catch(() => ({ rowCount: 0 }));
+    if ((tg.rowCount || 0) > 0) uit.push('telegram');
+  }
+  if (zonder !== 'email_code' && (await deps.vlagAan(userId, WEG_VLAG.email_code).catch(() => false))) {
+    const kanaal = await leesEmailKanaalGereedheid(true);
+    if (kanaal.klaar) {
+      const u = await sys().query<{ email: string }>("SELECT COALESCE(data->>'email','') AS email FROM app.records WHERE tbl = 'users' AND id = $1 LIMIT 1", [userId]).catch(() => ({ rows: [] as Array<{ email: string }> }));
+      if (u.rows[0]?.email && (await isEmailAdresBevestigdVoorAanmelden(userId, u.rows[0].email))) uit.push('email_code');
+    }
+  }
   const externAan = await deps.vlagAan(userId, 'aanmelden-extern').catch(() => false);
   const ghAan = externAan && (await deps.vlagAan(userId, WEG_VLAG.github).catch(() => false));
   for (const id of EXTERN) {
@@ -332,6 +346,10 @@ export async function werkendePubliek(deps: Pick<AanmeldWegDeps, 'vlagPubliek'>)
   const uit: AanmeldMethodeId[] = [];
   if (await deps.vlagPubliek(WEG_VLAG.passkey).catch(() => false)) uit.push('passkey');
   if (await deps.vlagPubliek(WEG_VLAG.password).catch(() => false)) uit.push('wachtwoord');
+  if (await deps.vlagPubliek(WEG_VLAG.email_code).catch(() => false)) {
+    const kanaal = await leesEmailKanaalGereedheid(true);
+    if (kanaal.klaar) uit.push('email_code');
+  }
   const externPub = await deps.vlagPubliek('aanmelden-extern').catch(() => false);
   const ghPub = externPub && (await deps.vlagPubliek(WEG_VLAG.github).catch(() => false));
   for (const id of EXTERN) {

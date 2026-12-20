@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "taakId": "EMAIL-001",
+  "datum": "2026-12-20",
+  "taal": "uk",
+  "titel": "EMAIL-001 · Реалізація та верифікація фундаменту Етапу 1 підтвердження входу поштою за ADR-001",
+  "opdracht": "Реалізувати та верифікувати Етап 1 специфікації docs/email-bevestiging/ADR-001-email-bevestiging.uk.md (коміт 27d7ce7bc9910652aa80bbab4e3b221c4f51866e): 9-й спосіб автентифікації email_code із блокуванням до підтвердження адреси, підключення ownerAllesIntrekken у POST /api/owner/identity/security/emergency-revoke з двома рівнями реакції, універсальний захист LAST_LOGIN_METHOD_PROTECTED (HTTP 409), міграцію 0387 (5 таблиць із FORCE RLS і key_version), виправлення геолокації Telegram та окремі секрети EMAIL_CODE_HMAC_PEPPER_V1 / EMAIL_CODE_ENC_KEY_V1 із ротацією і gelijkeHash.",
+  "herkomst": {
+    "tak": "fix/adr-001-etap1-20261220-174237",
+    "basisCommit": "27d7ce7bc9910652aa80bbab4e3b221c4f51866e",
+    "basisVersie": "20261220-091445",
+    "liveCommit": "2f23921bfbd5f0026fbe2a78d6e3eae54ba00905"
+  },
+  "tijdlijn": [
+    "2026-12-20: Отримано затверджений пакет Етапу 1 ADR-001 із Google Диска (email-bevestiging-etap1-code-20261220, 11 файлів, усі SHA-256 звірено).",
+    "2026-12-20: Виконано red-run тесту tests/eenheid/adr-001-etappe1-email-bevestiging.test.ts на базовому коміті 27d7ce7b — підтверджено очікуване падіння (Could not resolve backend/email-bevestiging-kern).",
+    "2026-12-20: Застосовано латку 01-unified-diff-alle-bestanden.diff.txt (22 файли: 3 нові + 19 змінених) на чистий checkout гілки voornaamst у робочу гілку fix/adr-001-etap1-20261220-174237.",
+    "2026-12-20: Виявлено та виправлено 6 дефектів компіляції, реєстру step-up і тестового середовища: імпорт getPool у backend/index.ts, додавання email_code до AanmeldMethode/METHODE у backend/nieuw-apparaat.ts, звуження типу mfa у backend/toegangslaag.ts, додавання опису POST /api/owner/identity/security/emergency-revoke у shared/stap-op-beschrijving.ts, адаптацію тесту під Node/scripts/eenheidstests.mjs (export async function main).",
+    "2026-12-20: Пройдено повну верифікацію: npm run typecheck:server (0), 6/6 тестів adr-001-etappe1, регресія (beveiliging-sast16, raund-5-beveiliging, identiteit-010), npm audit (0 вразливостей), усі 6 скриптів-сторожів, мовна перевірка rg (0 порушень) та NODE_ENV=production npm run build (0)."
+  ],
+  "keuzes": [
+    "Збережено суворе розділення секретів EMAIL_CODE_HMAC_PEPPER_V1 та EMAIL_CODE_ENC_KEY_V1 без запасних статичних значень і з підтримкою версіонування key_version для ротації без простою.",
+    "Розведено два рівні реакції в POST /api/owner/identity/security/emergency-revoke: точковий режим (modus: 'gericht', до 3/добу, скасування коду і блокування IP на 24 год) та повний вимикач (modus: 'volledig', виклик ownerAllesIntrekken).",
+    "Додано обов'язковий двомовний опис для POST /api/owner/identity/security/emergency-revoke у shared/stap-op-beschrijving.ts, щоб пройдено сторож scripts/stap-op-register-controle.mjs.",
+    "Додано 'email_code' до AanmeldMethode та METHODE у backend/nieuw-apparaat.ts для повної типобезпеки сповіщень про новий пристрій."
+  ],
+  "wijzigingen": [
+    "migrations/0387_email_bevestiging_etappe1_v1.sql — 5 нових таблиць (email_bezorging_profielen, email_wachtrij, email_aanmeld_codes, email_code_blokkades, kritieke_wijziging_verzoeken) із FORCE ROW LEVEL SECURITY, key_version та beveiliging_melding_verplicht.",
+    "migrations/rechten.sql — права доступу для нових таблиць Етапу 1.",
+    "backend/email-bevestiging-kern.ts — криптографічне ядро HMAC-SHA-256 + AES-256-GCM із ротацією ключів, перевіркою підтвердженої адреси, фільтрацією деталей аудиту та gelijkeHash.",
+    "backend/index.ts — підключення getPool, 9-й спосіб email_code, двоступеневий emergency-revoke з ownerAllesIntrekken.",
+    "backend/nieuw-apparaat.ts — підтримка email_code у типі AanmeldMethode та мапі підписів METHODE.",
+    "backend/toegangslaag.ts — перевірка LAST_LOGIN_METHOD_PROTECTED (HTTP 409) у policy/save, реєстрація email_code, звуження типу mfa.",
+    "backend/aanmelden-methoden.ts, shared/aanmeld-plaats-eis.ts, shared/aanmeld-plaatsing/plaatsing.ts, shared/vlaggen.ts, server/start.ts — реєстрація email_code та прапорця aanmelden-email-code.",
+    "shared/stap-op-beschrijving.ts — двомовний опис (uk/nl) із наслідком для POST /api/owner/identity/security/emergency-revoke.",
+    "backend/telegram-aanmelden/{cryptografie,inloggen,meldingen,ontkoppelen,routes,venster}.ts та src/telegram-aanmelden/{AanmeldTelegram,TelegramSectie,api}.ts — уніфікація LAST_LOGIN_METHOD_PROTECTED і збереження стану геолокації Telegram.",
+    "src/ToegangslaagWeergave.tsx, src/toegangslaag-panelen.tsx — інтерфейс захисту останнього способу входу та 9-го методу email_code.",
+    "tests/eenheid/adr-001-etappe1-email-bevestiging.test.ts — 6 red-green тестів Етапу 1 під стандартний раннер scripts/eenheidstests.mjs."
+  ],
+  "controles": [
+    "red-run до латки: node scripts/eenheidstests.mjs adr-001-etappe1 -> EXIT 1 (очікуване падіння: Could not resolve backend/email-bevestiging-kern).",
+    "npm run typecheck:server -> EXIT 0 (0 помилок).",
+    "node scripts/eenheidstests.mjs adr-001-etappe1 -> EXIT 0 (6/6 geslaagd).",
+    "Регресія: beveiliging-sast16 (EXIT 0), raund-5-beveiliging (EXIT 0, 12/12), identiteit-010 (EXIT 0, 20/20).",
+    "npm audit -> EXIT 0 (found 0 vulnerabilities).",
+    "Сторожі: vaardigheden/valideer, kaart-controle, vlaggen-bestuur-controle, meldingen-register-controle, stap-op-register-controle (139 маршрутів), plaatsing-controle -> усі EXIT 0.",
+    "Мовна перевірка rg по всіх змінених і нових файлах: 0 літер літер поза українською абеткою, 0 активних дієприкметників.",
+    "NODE_OPTIONS=--max-old-space-size=4096 NODE_ENV=production npm run build -> EXIT 0 (vite build + huis-maquette + tech-assets + extensie + build:server)."
+  ],
+  "bronnen": [
+    "docs/email-bevestiging/ADR-001-email-bevestiging.uk.md (коміт 27d7ce7bc9910652aa80bbab4e3b221c4f51866e)",
+    "Google Диск: https://drive.google.com/drive/folders/1-uOrCL5mV9rd3Rcg8iPV-gjgRIlMCwoG (email-bevestiging-etap1-code-20261220)"
+  ],
+  "beperkingen": [
+    "Встановлення на продакшн-вузол 10.77.0.10 та додавання змінних EMAIL_CODE_HMAC_PEPPER_V1 / EMAIL_CODE_ENC_KEY_V1 у /etc/mijn-ruimte/geheimen.env виконується виключно після підтвердження власника.",
+    "Інтеграційні тести бази даних, що потребують підключення DATABASE_URL, запускаються в середовищі з налаштованим PostgreSQL під час випуску."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true
+  }
+}

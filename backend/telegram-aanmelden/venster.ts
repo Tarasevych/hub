@@ -88,7 +88,7 @@ export async function vensterKiezen(d: Record<string, unknown>, bevestigCtx?: Be
   const r = await bevestigingSymbool(`${a.tok.id}:${b.koppelingId}:${Number.isInteger(pos) ? pos : -1}`, a.tok.tg, { venster: true });
   return { uitkomst: r === 'bevestigd' ? 'ok' : r };
 }
-export async function vensterPlaats(d: Record<string, unknown>): Promise<{ ok: boolean; stand: GeoStand }> {
+export async function vensterPlaats(d: Record<string, unknown>): Promise<{ ok: boolean; stand: GeoStand; gekozenPos?: number | null; gekozenAcc?: string; stap?: string }> {
   const a = await toegang(d);
   if (!a || a.tok.soort !== 'i') return { ok: false, stand: '' };
   return inlogVensterPlaats(a.tok.id, a.tok.tg, { stand: d.stand, lat: d.lat, lon: d.lon, nauwkeurig: d.nauwkeurig });
@@ -118,6 +118,7 @@ type Weergave = {
   /** TELEGRAM-002: de Telegram-account die dit venster opent (naam, @naam, foto) — visueel kenmerk naast het site-account. */
   telegram?: { naam: string; gebruikersnaam: string; foto: string; letter: string } | null;
   kandidaten: number[]; aangemaaktOp?: string; verlooptOp: string; stap: 'kiezen' | 'code' | 'klaar' | 'verlopen' | 'geweigerd';
+  gekozenPos?: number | null; gekozenAcc?: string; vensterStap?: string;
 };
 
 async function tgBeeld(tg: string): Promise<Weergave['telegram']> {
@@ -139,7 +140,8 @@ async function weergave(tok: VensterToken, taal: Taal, bevestigCtx?: BevestigCon
       bevestigPlaats: bevestigCtx?.plaats || '',
       bevestigLand: bevestigCtx?.land || '',
       bevestigIp: bevestigCtx?.ip || '',
-      kandidaten: r.kandidaten, aangemaaktOp: r.aangemaaktOp, verlooptOp: r.verlooptOp, stap, telegram: await tgBeeld(tok.tg) };
+      kandidaten: r.kandidaten, aangemaaktOp: r.aangemaaktOp, verlooptOp: r.verlooptOp, stap,
+      gekozenPos: r.gekozenPos, gekozenAcc: r.gekozenAcc, vensterStap: r.vensterStap, telegram: await tgBeeld(tok.tg) };
   }
   const b = await bevestigingVoorVenster(tok.id, tok.tg);
   if (!b) return null;
@@ -289,7 +291,8 @@ ${wieDetail}
 ${bevestigRij}
 ${geoRij}
 </div></details></section>`;
-  const kiezen = `<section class="kaart" id="stap-kiezen"${w.stap === 'kiezen' ? '' : ' hidden'}><h2>${t('Яку піктограму показує сайт?', 'Welk pictogram toont de site?')}</h2>
+  const serverKeuzeAttr = `${typeof w.gekozenPos === 'number' && w.gekozenPos >= 0 ? ` data-gekozen-pos="${w.gekozenPos}"` : ''}${w.gekozenAcc ? ` data-gekozen-acc="${esc(w.gekozenAcc)}"` : ''}${w.vensterStap === 'plaats_nodig' ? ' data-venster-stap="plaats_nodig"' : ''}`;
+  const kiezen = `<section class="kaart" id="stap-kiezen"${serverKeuzeAttr}${w.stap === 'kiezen' ? '' : ' hidden'}><h2>${t('Яку піктограму показує сайт?', 'Welk pictogram toont de site?')}</h2>
 ${accounts}<div class="raster">${tegels}</div>
 <p class="zacht" style="text-align:center">${t('Одна спроба · якщо хтось підказує піктограму — це шахрайство.', 'Eén poging · zegt iemand welk pictogram u moet kiezen, dan is het oplichting.')}</p></section>`;
   const code = `<section class="kaart" id="stap-code"${w.stap === 'code' ? '' : ' hidden'}><h2>${t('Ваш таємний код', 'Uw geheime code')}</h2>
@@ -343,9 +346,9 @@ export const VENSTER_JS = `(()=>{'use strict';
 const q=new URLSearchParams(location.search),t=q.get('t')||'';
 let init='';try{init=new URLSearchParams(location.hash.slice(1)).get('tgWebAppData')||''}catch(e){}
 const opslagSleutel='mr_tg_venster_'+(t?t.slice(0,24):(location.hash?location.hash.slice(1,25):'standaard'));
-const bewaarKeuze=(pos,acc)=>{try{sessionStorage.setItem(opslagSleutel,JSON.stringify({pos:pos,acc:acc}))}catch(e){}};
-const leesKeuze=()=>{try{const v=JSON.parse(sessionStorage.getItem(opslagSleutel)||'null');return v&&typeof v==='object'?v:null}catch(e){return null}};
-const wisKeuze=()=>{try{sessionStorage.removeItem(opslagSleutel)}catch(e){}};
+const bewaarKeuze=(pos,acc)=>{const p=JSON.stringify({pos:pos,acc:acc,tot:Date.now()+180000});try{sessionStorage.setItem(opslagSleutel,p)}catch(e){}try{localStorage.setItem(opslagSleutel,p)}catch(e){}};
+const leesKeuze=()=>{for(const st of [()=>{try{return sessionStorage.getItem(opslagSleutel)}catch(e){return null}},()=>{try{return localStorage.getItem(opslagSleutel)}catch(e){return null}}]){try{const v=JSON.parse(st()||'null');if(v&&typeof v==='object'&&(!v.tot||v.tot>Date.now()))return v}catch(e){}}return null};
+const wisKeuze=()=>{try{sessionStorage.removeItem(opslagSleutel)}catch(e){}try{localStorage.removeItem(opslagSleutel)}catch(e){}};
 const tgGebeurtenis=(ev,data)=>{try{const p=JSON.stringify(data||{});if(window.TelegramWebviewProxy&&window.TelegramWebviewProxy.postEvent)window.TelegramWebviewProxy.postEvent(ev,p);else if(window.external&&'notify'in window.external)window.external.notify(JSON.stringify({eventType:ev,eventData:data||{}}));else if(window.parent!==window)window.parent.postMessage(JSON.stringify({eventType:ev,eventData:data||{}}),'https://web.telegram.org')}catch(e){}};
 tgGebeurtenis('web_app_ready');tgGebeurtenis('web_app_expand');
 const $=(id)=>document.getElementById(id);
@@ -367,7 +370,8 @@ const kiesUitvoeren=async(pos,accVal,knopEl)=>{
 };
 const sk=$('stap-kiezen');
 if(sk&&!sk.hidden){
-  const opgeslagen=leesKeuze();
+  const srvPos=sk.dataset.gekozenPos!==undefined?Number(sk.dataset.gekozenPos):NaN,srvAcc=sk.dataset.gekozenAcc||'';
+  const opgeslagen=Number.isInteger(srvPos)&&srvPos>=0&&srvAcc?{pos:srvPos,acc:srvAcc}:leesKeuze();
   if(opgeslagen&&Number.isInteger(opgeslagen.pos)&&opgeslagen.pos>=0&&typeof opgeslagen.acc==='string'&&opgeslagen.acc){
     const kEl=document.querySelector('.keuze[data-pos="'+opgeslagen.pos+'"]');
     const rEl=Array.from(document.querySelectorAll('input[type=radio][name=account]')).find(x=>x.value===opgeslagen.acc);
@@ -388,7 +392,9 @@ const ph=$('plaats-hier');if(ph)ph.addEventListener('click',()=>{
   navigator.geolocation.getCurrentPosition(async(p)=>{
     const pr=await api('plaats',{stand:'gegeven',lat:p.coords.latitude,lon:p.coords.longitude,nauwkeurig:p.coords.accuracy});
     bezig=false;ph.disabled=false;
-    if(pr&&pr.ok&&laatstePos>=0&&laatsteAcc){void kiesUitvoeren(laatstePos,laatsteAcc,document.querySelector('.keuze[data-pos="'+laatstePos+'"]'));}
+    const herstelPos=laatstePos>=0?laatstePos:(pr&&Number.isInteger(pr.gekozenPos)&&pr.gekozenPos>=0?pr.gekozenPos:-1);
+    const herstelAcc=laatsteAcc||(pr&&typeof pr.gekozenAcc==='string'?pr.gekozenAcc:'');
+    if(pr&&pr.ok&&herstelPos>=0&&herstelAcc){void kiesUitvoeren(herstelPos,herstelAcc,document.querySelector('.keuze[data-pos="'+herstelPos+'"]'));}
   },async(err)=>{
     await api('plaats',{stand:err&&err.code===1?'geweigerd':'mislukt'});
     bezig=false;ph.disabled=false;
