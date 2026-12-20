@@ -2020,7 +2020,7 @@ export async function sleutelVerzoek(eigenaar: Eigenaar, doel: 'sleutel-toevoege
 
 /**
  * Перевіряє лічильник підписів WebAuthn (signCount) через kern.tellerOk і оновлює збережене значення в app.passkeys.
- * Повертає false при відкаті лічильника (ознака клонованого автентифікатора).
+ * Повертає false при відкаті лічильника (ознака клонованого автентифікатора) та при помилці БД (fail-closed).
  */
 export async function controleerEnWerkPasskeyTellerBij(userId: string, fp: string, signCount: number): Promise<boolean> {
   try {
@@ -2037,8 +2037,9 @@ export async function controleerEnWerkPasskeyTellerBij(userId: string, fp: strin
     );
     return true;
   } catch (err) {
+    // Fail-closed: een databasefout mag een handtekening nooit doorlaten.
     console.error('[uitrol-goedkeuring] signCount controle mislukt:', (err as Error).message);
-    return true;
+    return false;
   }
 }
 

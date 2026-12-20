@@ -7,6 +7,7 @@ import { wsClientIp } from '../../backend/ws-voorauth';
 import { isTrustedProxyIp, ipVan } from '../../backend/aanmelden-methoden';
 import { haalFotoBytes, isPriveOfGereserveerdIp, _zetFotoNet } from '../../backend/telegram-aanmelden/beeld-decode';
 import { schoonTekst } from '../../backend/api-platform-tokens';
+import { heeftPemBlok } from '../../backend/api-platform-kluis';
 import { eigenaarSlotSleutel, metEigenaarSlot } from '../../backend/eigenaar-slot';
 import * as kern from '../../deploy/goedkeuring/webauthn-kern.mjs';
 
@@ -186,6 +187,30 @@ export async function main(): Promise<number> {
 
     const pvBron = readFileSync('backend/profiel-verwantschap.ts', 'utf8');
     assert.ok(pvBron.includes('db.takeOne<Record<string, unknown>>(PROFIEL_BEWIJS_TABEL'), 'consumeerProfielBewijs має використовувати атомарний db.takeOne');
+  });
+
+  await test('Раунд 6: heeftPemBlok розпізнає повний PEM-блок і працює лінійно на ReDoS-навантаженні', () => {
+    const begin = '-----BEGIN ' + 'PRIVATE KEY-----';
+    const eind = '-----END ' + 'PRIVATE KEY-----';
+    assert.equal(heeftPemBlok(begin + '\nTESTDATA\n' + eind), true, 'повний тестовий блок має бути розпізнано');
+    assert.equal(heeftPemBlok('звичайний текст без блоку'), false);
+    assert.equal(heeftPemBlok(begin + '\nTESTDATA\n'), false, 'незакритий блок не приймається');
+    assert.equal(heeftPemBlok('-----BEGIN CERTIFICATE-----\nTESTDATA'), false, 'незакритий сертифікат не приймається');
+    const last = '-----BEGIN '.repeat(100_000);
+    const t0 = performance.now();
+    assert.equal(heeftPemBlok(last), false);
+    const duur = performance.now() - t0;
+    assert.ok(duur < 50, 'heeftPemBlok має бути лінійною (< 50 мс), факт: ' + duur.toFixed(1) + ' мс');
+  });
+
+  await test('Раунд 6: controleerEnWerkPasskeyTellerBij у блоці catch повертає false (fail-closed)', () => {
+    const bron = readFileSync('backend/uitrol-goedkeuring.ts', 'utf8');
+    const start = bron.indexOf('export async function controleerEnWerkPasskeyTellerBij');
+    assert.ok(start !== -1, 'функцію має бути знайдено');
+    const romp = bron.slice(start, bron.indexOf('\n}\n', start));
+    const vangBlok = romp.slice(romp.indexOf('} catch'));
+    assert.ok(vangBlok.includes('return false;'), 'catch має повертати false');
+    assert.ok(!vangBlok.includes('return true;'), 'catch не може повертати true');
   });
 
   console.log(`Усі ${geslaagd} тестів Раунду 5 успішно пройдено.`);

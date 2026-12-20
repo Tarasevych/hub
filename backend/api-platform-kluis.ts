@@ -90,18 +90,6 @@ function valideerGithubAppWaarde(value:string):string|null{
     if(!mApp)return 'GITHUB_APP_ID_ONGELDIG';
     if(isGithubOauthClientId(mApp[1]))return 'GITHUB_APP_OAUTH_ID_VERKEERD_VELD';
     if(!isGithubAppIdentifier(mApp[1]))return 'GITHUB_APP_ID_ONGELDIG';
-    const heeftPemBlok=(s:string)=>{
-      for(const soort of ['PRIVATE KEY','RSA PRIVATE KEY']){
-        const start='-----BEGIN '+soort+'-----';
-        const eind='-----END '+soort+'-----';
-        const i=s.indexOf(start);
-        if(i!==-1){
-          const j=s.indexOf(eind,i+start.length+1);
-          if(j!==-1)return true;
-        }
-      }
-      return false;
-    };
     return !heeftPemBlok(normRaw)?'GITHUB_APP_PEM_ONGELDIG':'GITHUB_APP_SLEUTEL_ONLEESBAAR';
   }
   try{
@@ -118,6 +106,19 @@ function valideerGithubAppWaarde(value:string):string|null{
  * zodra een sterkere manier bestaat) en de bevestiging geldt voor ÉÉN actie: na gebruik moet de volgende opnieuw bevestigd worden.
  * Aanroepen pas NA de invoercontrole en vlak vóór de actie, zodat een typefout geen bevestiging kost.
  */
+/** Lineaire controle (indexOf, zonder regex) op een volledig PEM-blok met privésleutel: geen ReDoS. */
+export function heeftPemBlok(s:string):boolean{
+  for(const soort of ['PRIVATE KEY','RSA PRIVATE KEY']){
+    const start='-----BEGIN '+soort+'-----';
+    const eind='-----END '+soort+'-----';
+    const i=s.indexOf(start);
+    if(i!==-1){
+      const j=s.indexOf(eind,i+start.length+1);
+      if(j!==-1)return true;
+    }
+  }
+  return false;
+}
 export const gevoelig=async(auth:unknown):Promise<{fout:string;methode:string}>=>{
   // SEC-002 (g06): controleren en verbruiken in één ondeelbare stap per account: twee gelijktijdige acties op één bevestiging kan niet meer.
   const methode=await stapOpMethode(auth as StapOpAuth);
