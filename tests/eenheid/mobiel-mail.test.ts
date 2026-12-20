@@ -89,7 +89,7 @@ export async function main(): Promise<number> {
   // ---------------- F10/F11 (lezer): verouderde draad-cache, ⓘ-popover
   {
     const ws = lees(`${W}/src/GoogleMailWerkruimte.tsx`), draad = lees(`${W}/src/MailGesprekInhoud.tsx`), balk = lees(`${W}/src/MailLezerWerkbalk.tsx`);
-    check('F10: gecachete draad zonder het geopende bericht (nieuw antwoord) wordt niet gebruikt → live ophalen', /mustInclude=''\)=>/.test(ws) && /\(!mustInclude\|\|cached\.some\(item=>item\.id===mustInclude\)\)/.test(ws) && /loadThread\(threadId,targetAccountId,false,request,messageId\)/.test(ws) && /loadThread\(detail\.threadId,currentDetailAccountId,false,detailRequest\.current,detail\.id\)/.test(ws));
+    check('F10: gecachete draad zonder het geopende bericht (nieuw antwoord) wordt niet gebruikt → live ophalen', /mustInclude=''(?:,\s*anchorMessageId='')?\)=>/.test(ws) && /\(!mustInclude\|\|cached\.some\(item=>item\.id===mustInclude\)\)/.test(ws) && /loadThread\(threadId,targetAccountId,false,request,messageId(?:,[^)]+)?\)/.test(ws) && /loadThread\(detail\.threadId,currentDetailAccountId,false,detailRequest\.current,detail\.id(?:,[^)]+)?\)/.test(ws));
     check('F11: ⓘ-popover staat bij de knop (rect.left) i.p.v. rechts uitgelijnd (altijd «links vast»); Esc sluit alleen de popover (capture + preventDefault) en de lezer negeert Esc zolang de popover open is', /Math\.max\(minLeft,rect\.left\)\)/.test(draad) && /event\.key==='Escape'&&!event\.defaultPrevented\)\{event\.preventDefault\(\);event\.stopPropagation\(\);closeDetails\(\)/.test(draad) && balk.includes(".mail-thread-message-details-popover,.mail-new-message-backdrop"));
   }
   // ---------------- F12 instellingen: twee koppen «Відправники»

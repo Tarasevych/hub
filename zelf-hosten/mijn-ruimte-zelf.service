@@ -1,0 +1,60 @@
+# /etc/systemd/system/mijn-ruimte-zelf.service — verharde systemd-eenheid voor Mijn Ruimte (Zelf-Hosted 1:1).
+# Luistert standaard op 127.0.0.1:8080 achter uw omgekeerde proxy (Caddy, Nginx of Cloudflare Tunnel).
+# Omgevingsvariabelen en geheimen: /etc/mijn-ruimte/zelf-hosten.env (0600 root:root).
+[Unit]
+Description=Mijn Ruimte (zelf-gehoste 1:1 server)
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=mijnruimte
+Group=mijnruimte
+EnvironmentFile=/etc/mijn-ruimte/zelf-hosten.env
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=8080
+Environment=UPLOADS_DIR=/srv/data/uploads
+WorkingDirectory=/srv/mijn-ruimte/current
+ExecStart=/usr/bin/node /srv/mijn-ruimte/current/dist-server/start.mjs
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+LimitNOFILE=65536
+UMask=0027
+
+MemoryAccounting=yes
+MemoryHigh=60%
+MemoryMax=75%
+
+# --- Beveiliging en isolatie ---
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/data/uploads
+ReadWritePaths=-/var/log/mijn-ruimte
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=no
+LockPersonality=yes
+RemoveIPC=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+MemoryDenyWriteExecute=no
+
+[Install]
+WantedBy=multi-user.target

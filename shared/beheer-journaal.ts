@@ -22,7 +22,7 @@ export const CATEGORIEEN: readonly Categorie[] = [
   { id: 'uitrol', uk: 'Оновлення сайту', nl: 'Uitrol', patroon: '^(uitrol_|uitrol\\.|owner\\.uitrol\\.|goedkeur_|owner\\.admin\\.updates|mcp_server_opdracht_|server\\.)' },
   { id: 'tech', uk: 'Технічний профіль', nl: 'Technisch profiel', patroon: '^(owner\\.tech\\.|owner\\.ruimte\\.|owner\\.flags\\.|owner\\.ondersteuning\\.|owner\\.impersonatie\\.|klimop_|verdeelde_opslag\\.|orch_|eigenaar_besluit_|owner\\.beleid\\.|owner\\.domein\\.(dns|rdap)\\.)' },
   { id: 'geheimen', uk: 'Секрети та ключі', nl: 'Geheimen en sleutels', patroon: '(^secret\\.|^sleutelkluis\\.|vault|google-contour|owner\\.app\\.geheim|owner\\.api\\.|owner\\.kluis\\.|api-platform|mcp_(console|backup|archive)|owner\\.postkwantum\\.)' },
-  { id: 'ai', uk: 'ШІ та агенти', nl: 'AI en agenten', patroon: '^(ai_|owner\\.mcp\\.|externe-mcp\\.|owner\\.ai\\.|owner\\.agent\\.|agent\\.(grant|policy)\\.|owner\\.connector|agent_|agent\\.|beheer\\.agent\\.|browser\\.invoke|ai_beleid|owner\\.extensie\\.|owner\\.vaardigheden\\.|koppeling_gewijzigd$)' },
+  { id: 'ai', uk: 'ШІ та агенти', nl: 'AI en agenten', patroon: '^(ai_|owner\\.mcp\\.|externe-mcp\\.|owner\\.ai\\.|owner\\.agent\\.|agent\\.(grant|policy)\\.|owner\\.connector|agent_|agent\\.|beheer\\.agent\\.|browser\\.invoke|ai_beleid|owner\\.extensie\\.|owner\\.telegram-centrum\\.|owner\\.vaardigheden\\.|koppeling_gewijzigd$)' },
   { id: 'apparaten', uk: 'Пристрої та термінал', nl: 'Apparaten en terminal', patroon: '^(owner\\.terminal\\.|owner\\.remote\\.|owner\\.apparaat\\.|apparaat\\.|owner\\.ssh-ca\\.|owner\\.browser\\.(enabled|grant)|owner\\.admin\\.device)' },
   { id: 'diagnose', uk: 'Діагностика', nl: 'Diagnose', patroon: '^(diag\\.|admin\\.diagnostiek|owner\\.diagnose|owner\\.admin\\.diagnostics|owner\\.siem|zoek\\.index\\.|owner\\.zoek\\.|owner\\.systeem\\.verbinding\\.|server_storing$|netwerk_offline$|verbinding_hersteld$)' },
   { id: 'beheer', uk: 'Адміністрування', nl: 'Beheer', patroon: '^(admin_|admin\\.|rbac\\.|account_|workspace_|owner_role|owner\\.rol\\.|owner\\.admin\\.|owner\\.role\\.|owner\\.identity\\.|owner\\.access\\.requested|account\\.definitief)' },
@@ -49,7 +49,7 @@ export function categorieSql(kolom = 'action'): string {
 }
 
 /** Technische ruis: gebeurtenissen die elke paginalading of aanmeldstap schrijft. Standaard verborgen, nooit verwijderd. */
-export const RUIS_PATROON = '^(owner\\.admin\\.bootstrap|owner\\.admin\\.audit\\.viewed|owner\\.notifications\\.read|owner\\.meldingen\\.(ecosysteem\\.(actie|profiel|ontvangst|aflevering_overzicht)|bijlage\\.telegram)|owner\\.session\\.(rotated|refresh|migrated\\.to-ecosystem|restored\\.remembered)|telegram\\.venster\\.geopend|owner\\.browser\\.grant\\.(used|cookie)|owner\\.diagnose\\.gelezen|owner\\.admin\\.diagnostics\\.read|owner\\.mcp\\.tools\\.list|owner\\.extensie\\.beheer\\.bekeken|owner\\.terminal\\.opdrachten\\.bekeken|klimop_(overzicht|dubbel_logboek|quorum_logboek|spiegel_logboek)|owner\\.ui\\.|GOOGLE_REDIRECT|GOOGLE_CALLBACK|LOGIN_CLICK|POPUP_|PRIMARY_REDIRECT_|TRANSACTION_|IDENTITY_LOADED|SERVICE_SESSION_CREATED|owner\\.redirect\\.session)';
+export const RUIS_PATROON = '^(owner\\.admin\\.bootstrap|owner\\.admin\\.audit\\.viewed|owner\\.notifications\\.read|owner\\.meldingen\\.(ecosysteem\\.(actie|profiel|ontvangst|aflevering_overzicht)|bijlage\\.telegram)|owner\\.session\\.(rotated|refresh|migrated\\.to-ecosystem|restored\\.remembered)|telegram\\.venster\\.geopend|owner\\.browser\\.grant\\.(used|cookie)|owner\\.diagnose\\.gelezen|owner\\.admin\\.diagnostics\\.read|owner\\.mcp\\.tools\\.list|owner\\.extensie\\.beheer\\.bekeken|owner\\.terminal\\.opdrachten\\.bekeken|klimop_(overzicht|dubbel_logboek|quorum_logboek|spiegel_logboek)|owner\\.ui\\.|owner\\.github\\.ai\\.sync_context$|owner\\.tech\\.ruimte\\.weergave$|GOOGLE_REDIRECT|GOOGLE_CALLBACK|LOGIN_CLICK|POPUP_|PRIMARY_REDIRECT_|TRANSACTION_|IDENTITY_LOADED|SERVICE_SESSION_CREATED|owner\\.redirect\\.session)';
 const RUIS_RE = new RegExp(RUIS_PATROON);
 export const isRuis = (action: string) => RUIS_RE.test(action);
 
@@ -148,6 +148,8 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.uitrol.opmerking.geheim_tonen': ['Тимчасово розкрито замасковане значення в обговоренні випуску', 'Gemaskeerde waarde in uitrolbespreking tijdelijk getoond'],
   'owner.uitrol.verkennen.aanpassen': ['Адаптовано напрацювання з огляду до випуску оновлення', 'Artefact uit verkenning aangepast voor uitrol'],
   'owner.uitrol.verkennen.opslaan': ['Збережено напрацювання в каталозі огляду оновлень', 'Artefact opgeslagen in de verkenningscatalogus van uitrol'],
+  'owner.uitrol.verkennen.verwijderen': ['Видалено напрацювання з каталогу огляду оновлень', 'Artefact uit verkenningscatalogus van uitrol verwijderd'],
+  'owner.uitrol.wachtrij.ingesteld': ['Змінено режим, пріоритет або блокування черги розгортань', 'Modus, prioriteit of blokkering van uitrolwachtrij gewijzigd'],
   'owner.uitrol.pakket.gedownload': ['Завантажено архів випуску', 'Release-archief gedownload'],
   'owner.uitrol.pakket.opgeruimd': ['Видалено старі архіви випусків', 'Oude release-archieven verwijderd'],
   'owner.uitrol.github.gepubliceerd': ['Випуск опубліковано на GitHub', 'Release gepubliceerd op GitHub'],
@@ -210,6 +212,7 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.ai.agenten.automatisering.opslaan': ['Збережено потік автоматизації агента', 'Automatiseringsstroom van agent opgeslagen'],
   'owner.ai.agenten.automatisering.uitvoeren': ['Виконано потік автоматизації агента', 'Automatiseringsstroom van agent uitgevoerd'],
   'owner.ai.agenten.automatisering.stoppen': ['Зупинено або змінено стан автоматизації агента', 'Automatisering van agent gestopt of gewijzigd'],
+  'owner.telegram-centrum.bot.opslaan': ['Збережено або оновлено бота Телеграм-центру', 'Bot van Telegram-centrum opgeslagen of bijgewerkt'],
   'agent.namens.aangemaakt': ['Власник дозволив агенту діяти від свого імені (passkey)', 'Eigenaar gaf een agent toestemming namens hem (passkey)'],
   'agent.namens.ingetrokken': ['Дозвіл агенту діяти від імені власника відкликано', 'Toestemming voor agent namens de eigenaar ingetrokken'],
   'agent.namens.geweigerd': ['Спробу видати дозвіл «від імені» відхилено', 'Poging tot toestemming «namens» geweigerd'],
@@ -648,6 +651,7 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.uitrol.telegram.hersteld': ['Відновлено пакунок оновлення з архіву Telegram', 'Uitrolpakket uit Telegram-archief hersteld'],
   'owner.uitrol.telegram.instellingen': ['Змінено налаштування приймання пакунків через Telegram', 'Telegram-ontvangstinstellingen voor uitrol gewijzigd'],
   'owner.uitrol.telegram.mislukt': ['Не вдалося прийняти пакунок оновлення через Telegram', 'Ontvangst van uitrolpakket via Telegram mislukt'],
+  'owner.uitrol.telegram.naar_voorstel': ['Розшифровано архів Telegram і підготовлено як пропозицію оновлення', 'Telegram-archief ontsleuteld en klaargezet als uitrolvoorstel'],
   'owner.uitrol.telegram.pakket_ontvangen': ['Прийнято та перевірено архів випуску через Telegram-бота', 'Uitgavearchief via Telegram-bot ontvangen en gecontroleerd'],
   'owner.uitrol.telegram.test': ['Виконано перевірку каналу оновлень у Telegram', 'Telegram-uitrolkanaal getest'],
   'owner.uitrol.telegram.vreemde_chat_geblokkeerd': ['Заблоковано несанкціонований чат або канал у боті випусків Telegram', 'Ongeautoriseerde chat of kanaal in Telegram-uitrolbot geblokkeerd'],
@@ -966,6 +970,21 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.sitebouwer.aanbod.verwijderd': ['Видалено картку вітрини товарів/послуг у SiteBouwer', 'Aanbodkaart verwijderd uit SiteBouwer'],
   'vitrine.aanbod.bestelling': ['Оформлено замовлення з картки вітрини в CRM', 'Bestelling via aanbodkaart vastgelegd in CRM'],
   'vitrine.aanbod.afspraak_doorverwezen': ['Переведено відвідувача з картки вітрини на бронювання зустрічі', 'Bezoeker vanuit aanbodkaart doorgestuurd naar afspraak'],
+  'owner.sitebouwer.automatisering.opgeslagen': ['Збережено автоматизацію конструктора сайтів', 'SiteBouwer-automatisering opgeslagen'],
+  'owner.sitebouwer.automatisering.uitgevoerd': ['Запущено симуляцію автоматизації сайту', 'SiteBouwer-automatiseringssimulatie uitgevoerd'],
+  'owner.sitebouwer.automatisering.verwijderd': ['Видалено автоматизацію конструктора сайтів', 'SiteBouwer-automatisering verwijderd'],
+  'owner.sitebouwer.automatisering.webhook': ['Оброблено вхідний вебхук автоматизації сайту', 'Inkomende webhook van site-automatisering verwerkt'],
+  'owner.sitebouwer.cms.blog.bewaard': ['Збережено статтю блогу в SiteBouwer', 'Blogbericht opgeslagen in SiteBouwer'],
+  'owner.sitebouwer.cms.blog.verwijderd': ['Видалено статтю блогу в SiteBouwer', 'Blogbericht verwijderd in SiteBouwer'],
+  'owner.sitebouwer.cms.blog.reactie_gemodereerd': ['Промодеровано коментар до статті блогу в SiteBouwer', 'Blogreactie gemodereerd in SiteBouwer'],
+  'owner.sitebouwer.cms.blog.reactie_ontvangen': ['Отримано новий коментар до статті блогу на вітрині', 'Nieuwe blogreactie ontvangen op etalage'],
+  'owner.sitebouwer.host.pagina.gemaakt': ['Створено власну сторінку порталу в живому редакторі', 'Eigen portaalpagina aangemaakt in live-editor'],
+  'owner.sitebouwer.media.bewerkt': ['Оновлено зображення та параметри Фотостудії в SiteBouwer', 'Afbeelding en Fotostudio-instellingen bijgewerkt in SiteBouwer'],
+  'owner.sitebouwer.media.hersteld': ['Відновлено зображення з кошика медіатеки SiteBouwer', 'Afbeelding hersteld uit prullenbak van SiteBouwer'],
+  'owner.sitebouwer.media.prullenbak': ['Переміщено зображення до кошика медіатеки SiteBouwer', 'Afbeelding naar prullenbak van SiteBouwer verplaatst'],
+  'owner.sitebouwer.media.prullenbak_geledigd': ['Очищено кошик медіатеки SiteBouwer', 'Prullenbak van SiteBouwer-mediabibliotheek geleegd'],
+  'owner.sitebouwer.vitrine.instellingen': ['Збережено налаштування коду, robots.txt та приватності вітрини', 'Code-, robots.txt- en privacy-instellingen van etalage opgeslagen'],
+  'owner.sitebouwer.vitrine.privacy_dsar': ['Виконано запит приватності DSAR для вітрини SiteBouwer', 'DSAR-privacyverzoek uitgevoerd voor SiteBouwer-etalage'],
   'owner.meldingen.kritiek.telegram': ['Надіслано критичне сповіщення в Telegram (за згодою)', 'Kritieke melding naar Telegram verzonden (opt-in)'],
   'owner.postkwantum.audit.uitgevoerd': ['Виконано паралельний постквантовий аудит піддоменів і вузлів', 'Parallelle postkwantum-audit van subdomeinen en knooppunten uitgevoerd'],
   'owner.postkwantum.beleid.opgeslagen': ['Оновлено політику постквантового захисту сайту', 'Postkwantum-beveiligingsbeleid van de site bijgewerkt'],

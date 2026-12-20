@@ -75,8 +75,10 @@ textarea { min-height:calc(var(--tik-hoogte) * 2); resize:vertical; }
 /* ---------------------------------------------------------------- картки */
 :where(.kaart, .kaart-zacht) { min-width:0; max-width:100%; padding:var(--ruimte-4); border:1px solid var(--line); border-radius:var(--straal-l); background:var(--panel); color:var(--text); box-shadow:var(--schaduw-1); }
 :where(.kaart-zacht) { background:var(--surface); box-shadow:none; }
-:where(.kaart > :first-child, .kaart-zacht > :first-child) { margin-top:0; }
-:where(.kaart > :last-child, .kaart-zacht > :last-child) { margin-bottom:0; }
+:where(.kaart-kpi) { min-width:0; max-width:100%; padding:var(--ruimte-4); border:1px solid color-mix(in srgb, var(--accent) 28%, var(--line)); border-inline-start:3px solid var(--accent); border-radius:var(--straal-l); background:var(--panel); color:var(--text); box-shadow:var(--schaduw-1); }
+:where(.kaart-actie) { min-width:0; max-width:100%; padding:var(--ruimte-4); border:1px solid color-mix(in srgb, var(--accent) 42%, var(--line)); border-radius:var(--straal-l); background:color-mix(in srgb, var(--accent-soft) 38%, var(--panel)); color:var(--text); box-shadow:var(--schaduw-1); }
+:where(.kaart > :first-child, .kaart-zacht > :first-child, .kaart-kpi > :first-child, .kaart-actie > :first-child) { margin-top:0; }
+:where(.kaart > :last-child, .kaart-zacht > :last-child, .kaart-kpi > :last-child, .kaart-actie > :last-child) { margin-bottom:0; }
 
 /* ---------------------------------------------------------------- бейджі / пілюлі */
 /* WOORDBREUK-001 (15.11.2026): overflow-wrap:break-word, а не anywhere. Із anywhere мінімальна ширина пілюлі = одна літера,

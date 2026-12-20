@@ -1,4 +1,7 @@
 // UPD-011: легкий серверний декодер PNG та Baseline JPEG без сторонніх пакетів для накладання
+import { lookup as dnsLookup } from 'node:dns/promises';
+import * as https from 'node:https';
+import { isIP } from 'node:net';
 // круглого фото конкретного облікового запису на фірмову картку дії Telegram (kaarten.ts).
 // Lichte PNG- en Baseline JPEG-decoder op de server zonder externe pakketten.
 import { inflateSync } from 'node:zlib';
@@ -362,10 +365,133 @@ export function decodeBeeld(buf: Buffer | null | undefined): GedecodeerdBeeld | 
 
 // Короткий кеш завантажених аватарів (10 хв, до 64 записів) без зберігання на диск.
 const fotoCache = new Map<string, { tot: number; bytes: Buffer | null }>();
+const MAX_OMLEIDINGEN = 3;
+const FOTO_TIMEOUT_MS = 2500;
+
+/** Перевіряє, чи належить IP до приватних, loopback, link-local, CGNAT, ULA чи зарезервованих діапазонів (SSRF-захист). */
+export function isPriveOfGereserveerdIp(ipRuw: string): boolean {
+  const ip = ipRuw.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!ip) return true;
+  if (ip.startsWith('::ffff:')) {
+    const v4 = ip.slice(7);
+    if (isIP(v4) === 4) return isPriveOfGereserveerdIp(v4);
+    const hexMatch = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(v4);
+    if (hexMatch) {
+      const hi = parseInt(hexMatch[1], 16), lo = parseInt(hexMatch[2], 16);
+      return isPriveOfGereserveerdIp(((hi >> 8) & 255) + '.' + (hi & 255) + '.' + ((lo >> 8) & 255) + '.' + (lo & 255));
+    }
+    return true;
+  }
+  const fam = isIP(ip);
+  if (fam === 4) {
+    const d = ip.split('.').map(Number);
+    if (d.length !== 4 || d.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+    const [a, b] = d;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a === 192 && b === 0 && (d[2] === 0 || d[2] === 2)) return true;
+    if (a === 198 && (b === 18 || b === 19)) return true;
+    if (a >= 224) return true;
+    return false;
+  }
+  if (fam === 6) {
+    if (ip === '::' || ip === '::1') return true;
+    const eerste = ip.split(':')[0] || '';
+    if (/^f[cd]/i.test(eerste)) return true; // RFC 4193 ULA fc00::/7
+    if (/^fe[89ab]/i.test(eerste)) return true; // link-local fe80::/10
+    if (/^ff/i.test(eerste)) return true; // multicast ff00::/8
+    return false;
+  }
+  return true;
+}
+
+export type FotoNet = {
+  adressen(host: string): Promise<Array<{ address: string; family: number }>>;
+  verzoek?: (u: URL, adres: string, maxBytes: number) => Promise<{ status: number; locatie: string; bytes: Buffer }>;
+};
+
+function httpsVerzoekGepind(u: URL, adres: string, maxBytes: number): Promise<{ status: number; locatie: string; bytes: Buffer }> {
+  return new Promise((resolve, reject) => {
+    const host = u.hostname.replace(/^\[|\]$/g, '');
+    const poort = u.port ? Number(u.port) : 443;
+    const familie = isIP(adres) || 4;
+    let klaar = false;
+    const af = (err: Error | null, val?: { status: number; locatie: string; bytes: Buffer }) => {
+      if (klaar) return;
+      klaar = true;
+      clearTimeout(klok);
+      if (err) reject(err);
+      else resolve(val!);
+    };
+    const req = https.request({
+      protocol: 'https:',
+      host,
+      port: poort,
+      path: u.pathname + u.search,
+      method: 'GET',
+      servername: isIP(host) ? undefined : host,
+      // DNS-pinning: сокет з'єднується саме з перевіреним публічним IP (захист від DNS rebinding / TOCTOU).
+      lookup: ((_h: string, o: unknown, cb: (e: Error | null, a: unknown, f?: number) => void) => {
+        if (o && typeof o === 'object' && (o as { all?: boolean }).all) cb(null, [{ address: adres, family: familie }]);
+        else cb(null, adres, familie);
+      }) as never,
+      agent: false,
+      timeout: FOTO_TIMEOUT_MS,
+    }, (res) => {
+      const status = res.statusCode || 0;
+      const locatie = String(res.headers.location || '');
+      if (status === 301 || status === 302 || status === 303 || status === 307 || status === 308) {
+        res.resume();
+        return af(null, { status, locatie, bytes: Buffer.alloc(0) });
+      }
+      if (status < 200 || status >= 300) {
+        res.resume();
+        return af(null, { status, locatie: '', bytes: Buffer.alloc(0) });
+      }
+      const cl = Number(res.headers['content-length'] || 0);
+      if (Number.isFinite(cl) && cl > maxBytes) {
+        res.destroy();
+        return af(new Error('TE_GROOT'));
+      }
+      const delen: Buffer[] = [];
+      let totaal = 0;
+      res.on('data', (chunk: Buffer) => {
+        totaal += chunk.length;
+        if (totaal > maxBytes) {
+          res.destroy();
+          af(new Error('TE_GROOT'));
+          return;
+        }
+        delen.push(chunk);
+      });
+      res.on('end', () => af(null, { status, locatie: '', bytes: Buffer.concat(delen) }));
+      res.on('error', (e) => af(e));
+    });
+    const klok = setTimeout(() => req.destroy(new Error('TIJD_OM')), FOTO_TIMEOUT_MS);
+    (klok as { unref?: () => void }).unref?.();
+    req.on('timeout', () => req.destroy(new Error('TIJD_OM')));
+    req.on('error', (e) => af(e));
+    req.end();
+  });
+}
+
+const standaardFotoNet: FotoNet = {
+  adressen: (host) => dnsLookup(host, { all: true, verbatim: true }),
+};
+let fotoNet: FotoNet = standaardFotoNet;
+/** Лише для тестів: підміна DNS/HTTPS та очищення кешу. null = повернути стандартну мережу. */
+export function _zetFotoNet(n: Partial<FotoNet> | null): void {
+  fotoCache.clear();
+  fotoNet = n ? { ...standaardFotoNet, ...n } : standaardFotoNet;
+}
 
 /**
  * Отримує байти фото конкретного облікового запису (data-URI або дозволена https-адреса Google).
- * Ніколи не кидає помилок; при відмові повертає null (картка намалює ініціал).
+ * Захищено від SSRF, DNS rebinding і OOM: ручна обробка 301/302/303/307/308, перевірка всіх IP перед кожним кроком,
+ * DNS-pinning і потоковий ліміт 512 КБ. Ніколи не кидає помилок; при відмові повертає null.
  */
 export async function haalFotoBytes(foto: string | undefined): Promise<Buffer | null> {
   const schoon = veiligeFoto(foto);
@@ -380,14 +506,29 @@ export async function haalFotoBytes(foto: string | undefined): Promise<Buffer | 
   const hit = fotoCache.get(schoon);
   if (hit && hit.tot > nu) return hit.bytes;
   try {
-    const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), 2500);
-    (timer as { unref?: () => void }).unref?.();
-    const res = await fetch(schoon, { signal: ac.signal, redirect: 'follow' });
-    clearTimeout(timer);
-    if (!res.ok) return null;
-    const arr = Buffer.from(await res.arrayBuffer());
-    const ok = arr.length >= 16 && arr.length <= MAX_FOTO_BYTES ? arr : null;
+    let huidigeUrl = schoon;
+    let ok: Buffer | null = null;
+    for (let stap = 0; stap <= MAX_OMLEIDINGEN; stap++) {
+      const u = new URL(huidigeUrl);
+      if (u.protocol !== 'https:' || !veiligeFoto(u.toString())) return null;
+      const host = u.hostname.replace(/^\[|\]$/g, '');
+      const lijst = isIP(host)
+        ? [{ address: host, family: isIP(host) }]
+        : await fotoNet.adressen(host);
+      if (!lijst.length || lijst.some((a) => isPriveOfGereserveerdIp(a.address))) return null;
+      const gepindAdres = lijst[0].address;
+      const res = fotoNet.verzoek
+        ? await fotoNet.verzoek(u, gepindAdres, MAX_FOTO_BYTES)
+        : await httpsVerzoekGepind(u, gepindAdres, MAX_FOTO_BYTES);
+      if (res.status === 301 || res.status === 302 || res.status === 303 || res.status === 307 || res.status === 308) {
+        if (!res.locatie || stap >= MAX_OMLEIDINGEN) return null;
+        huidigeUrl = new URL(res.locatie, u).toString();
+        continue;
+      }
+      if (res.status < 200 || res.status >= 300) return null;
+      ok = res.bytes.length >= 16 && res.bytes.length <= MAX_FOTO_BYTES ? res.bytes : null;
+      break;
+    }
     if (fotoCache.size >= 64) fotoCache.clear();
     fotoCache.set(schoon, { tot: nu + 10 * 60_000, bytes: ok });
     return ok;

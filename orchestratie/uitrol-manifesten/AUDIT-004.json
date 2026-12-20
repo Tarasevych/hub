@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "versie": "20261213-233000",
+  "aangemaakt": "2026-12-14T00:30:00+01:00",
+  "herkomst": "git: fix/audit-004-20261213-223912 (основа 20261213-222000 @ 43714755b9cb2b1c6d069bf784944a9ac7c2bec6)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+      "rollen": [
+        "auteur",
+        "controle"
+      ]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Orchestrator (Carbon)",
+        "bron": "omgeving"
+      },
+      "rollen": [
+        "ontwikkeling",
+        "controle",
+        "testen",
+        "verpakken"
+      ]
+    }
+  ],
+  "zonderVlag": {
+    "reden": "herstel",
+    "toelichting": "Виправлення блокерів та UX/UI/IA/доступнісних зауважень Циклу №1 глибокого аудиту поверх живої версії 20261213-222000 без змін бази даних чи нових міграцій."
+  },
+  "beschrijving": {
+    "uk": {
+      "titel": "AUDIT-004 · Виправлення Циклу №1 глибокого аудиту UX/UI, доступності та інформаційної архітектури",
+      "samenvatting": "Комплексне усунення зауважень Циклу №1 глибокого аудиту екосистеми «Мій простір» поверх живої версії 20261213-222000 (43714755b9cb2b1c6d069bf784944a9ac7c2bec6): уніфіковано шрифти на Inter і піднято дрібні підписи до >=12 пкс, збільшено настільні кнопки GitHub/випуску до >=40 пкс, запроваджено 4-рівневу ієрархію карток, прибрано вкладені <main> та дубльовані <h1> у MaquetteHeld, поштових поданнях і юридичних документах, виправлено ієрархію h1->h2 у Dashboard, CRM, Huis і GitHub, додано атрибути id/name усім полям форм, захищено Passkey через AbortController, таймаут 45 с і кнопку скасування, синхронізовано очікування прапорця klantrelatiebeheer-v1 у CRM, усунено колізії назв вкладок ai/runs, ai/workflows і verbindingen у serviceTabLabel, додано вкладки пошти unread/scheduled/settings та локальну навігацію піддоменів у режимі [ТЕХ].",
+      "wijzigingen": [
+        "Типографіка, доступність і картки (CSS): уніфіковано шрифти в базових та поштових таблицях на Inter, піднято мітки <12 пкс до токена --tekst-mini, забезпечено висоту настільних кнопок >= --tik-hoogte у github-weergave.css і uitrol.css, додано базові рівні карток :where(.kaart-kpi) та :where(.kaart-actie).",
+        "Орієнтири <main>, заголовки, форми й Passkey: усунено вкладені <main> у BeheerConsoleWeergave, ZoekPagina, CloudFunctioneelWeergave й MailInstellingenGeraamte, додано параметр kopNiveau до MaquetteHeld (єдиний <h1> на сторінці та прибрано «Inbox Functional»), відновлено послідовність h1->h2 у Dashboard, CRM, Huis і GitHub, додано id/name полям форм у CanoniekOmlijsting, AanmeldZonderGoogle, McpDienstWeergave й InstellingencentrumWeergave, додано AbortController + 45 с таймаут + скасування для Passkey та очікування useVlagStaat('klantrelatiebeheer-v1', false) у CRM.",
+        "Інформаційна архітектура, навігація [ТЕХ] і каталог: розведено назви вкладок ai/runs, ai/workflows та ai/api/mcp verbindingen у serviceTabLabel(tab, lang, dienst), додано вкладки unread/scheduled/settings у пошту, збережено локальні сторінки активного піддомену в режимі [ТЕХ] у CanoniekOmlijsting, оновлено каталог пошуку (2753 елементи) й перенесено візуальні мітки в mcp-catalogus і settings-future."
+      ],
+      "fixes": [
+        "Усунено вкладені орієнтири <main>, подвійні заголовки <h1> на поштових/юридичних сторінках, пропуски рівнів h1->h3 та поля форм без атрибутів name/id.",
+        "Усунено зависання кнопки Passkey без таймауту й можливості скасування та перегони читання прапорця CRM до його завантаження.",
+        "Усунено колізії назв вкладок («Процеси», «Зовнішні сервіси і підключення»), приховування локальної навігації піддомену в профілі [ТЕХ] та помилкове спрацювання isHoofd на Windows у scripts/klant-servergrens-controle.mjs."
+      ],
+      "beperkingen": [
+        "Файли в deploy/, migrations/, .github/workflows/, package.json і package-lock.json не змінювалися (нуль червоних прапорців попередньої перевірки).",
+        "Агент не схвалює і не встановлює пакет на бойовий сервер; встановлення виконує виключно власник ключем доступу на сторінці «Адміністрування → Оновлення»."
+      ],
+      "instructies": "Відкрийте «Адміністрування → Оновлення» (https://admin.tarasevych.com/updates), перевірте картку випуску для AUDIT-004 та підтвердьте встановлення особистим ключем доступу."
+    },
+    "nl": {
+      "titel": "AUDIT-004 · Herstel van bevindingen uit cyclus #1 van de diepgaande UX/UI-, toegankelijkheids- en IA-audit",
+      "samenvatting": "Volledig herstel van de bevindingen uit cyclus #1 van de diepgaande ecosysteemaudit boven op live versie 20261213-222000 (43714755b9cb2b1c6d069bf784944a9ac7c2bec6): typografie gelijkgetrokken naar Inter en kleine labels verhoogd naar >=12 px, bureaubladknoppen op GitHub en in uitrol verhoogd naar >=40 px, 4-laagse kaarthierarchie toegevoegd, geneste <main>-elementen en dubbele <h1>-koppen in MaquetteHeld, mail en juridische pagina’s opgeruimd, kophiërarchie h1->h2 hersteld in Dashboard, CRM, Huis en GitHub, id/name-attributen toegevoegd aan formuliervelden, Passkey voorzien van AbortController, 45s time-out en annulering, CRM-vlag klantrelatiebeheer-v1 afgewacht met laadstatus, naamconflicten op tabbladen ai/runs, ai/workflows en verbindingen opgelost in serviceTabLabel, mailtabbladen unread/scheduled/settings toegevoegd en lokale subdomeinnavigatie in technisch profiel behouden.",
+      "wijzigingen": [
+        "Typografie, toegankelijkheid en kaarten (CSS): lettertypes in kern- en mailstijlen naar Inter omgezet, kleine labels <12 px naar token --tekst-mini verhoogd, minimale knoophoogte --tik-hoogte op GitHub- en uitrolknoppen gezet en :where(.kaart-kpi) / :where(.kaart-actie) gedefinieerd.",
+        "<main>-oriëntatie, koppen, formulieren en Passkey: geneste <main> vervangen in BeheerConsoleWeergave, ZoekPagina, CloudFunctioneelWeergave en MailInstellingenGeraamte, kopNiveau-parameter toegevoegd aan MaquetteHeld, «Inbox Functional» vervangen, h1->h2 hersteld in Dashboard, CRM, Huis en GitHub, id/name aangevuld op formuliervelden, Passkey-time-out/annulering ingebouwd en useVlagStaat('klantrelatiebeheer-v1', false) toegepast.",
+        "Informatiearchitectuur, technische navigatie en catalogus: serviceTabLabel(tab, lang, dienst) onderscheidt ai/runs van ai/workflows en verbindingen per dienst, mail kreeg unread/scheduled/settings, CanoniekOmlijsting behoudt lokale pagina’s van het actieve subdomein in het technisch profiel en de zoekindex (2753 elementen) is bijgewerkt."
+      ],
+      "fixes": [
+        "Geneste <main>-landmarks, dubbele <h1>-koppen, overgeslagen h1->h3-niveaus en invoervelden zonder name/id verholpen.",
+        "Blokkerend Passkey-venster zonder time-out/annulering en voorbarige rendering zonder geladen CRM-vlag opgelost.",
+        "Naamconflicten tussen tabbladen, verdwijnende lokale subdomeinnavigatie in technisch profiel en Windows-padfout in scripts/klant-servergrens-controle.mjs verholpen."
+      ],
+      "beperkingen": [
+        "Geen wijzigingen aan deploy/, migrations/, .github/workflows/, package.json of package-lock.json.",
+        "De agent keurt de uitgave niet goed en installeert niet zelfstandig; alleen de eigenaar installeert met zijn passkey via Beheer → Updates."
+      ],
+      "instructies": "Open Beheer → Updates (https://admin.tarasevych.com/updates), controleer het uitgavepakket voor AUDIT-004 en bevestig desgewenst met uw passkey."
+    }
+  }
+}

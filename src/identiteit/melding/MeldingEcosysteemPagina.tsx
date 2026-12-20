@@ -31,6 +31,7 @@ import {
   interneAiAnalyse,
   kanaalLabel,
   prioriteitLabel,
+  standaardGroeperingVoorkeuren,
   standaardProfiel,
   type AiAanbiederKeuze,
   type AiModus,
@@ -44,6 +45,7 @@ import {
   type VeegActie,
   type VensterModus,
 } from '../../../shared/meldingen-ecosysteem';
+import { isAnonMeldingScope } from '../../../shared/meldingen-ruimte';
 import {
   MELDINGEN_OPENEN_EVENT,
   emitCanonicalNotice,
@@ -52,6 +54,7 @@ import {
 import {
   MeldingAfleveringControle,
   MeldingBijlageSpeler,
+  MeldingGroeperingPaneel,
   MeldingVeegKaart,
   bewaarProfielOpServer,
   haalProfielVanServer,
@@ -61,6 +64,8 @@ import {
 } from '../../meldingen/ecosysteem';
 import MeldingModusKiezer from '../../meldingen/MeldingModusKiezer';
 import MeldingVoorkeurenPaneel from '../../meldingen/MeldingVoorkeurenPaneel';
+import { haalStroomVanServer } from '../../meldingen/ecosysteem/ecosysteem-opslag';
+import { useMeldingWeergaveKeuze, zetMeldingWeergaveKeuze } from '../../meldingen/weergave-keuze';
 import { useHuidigeRuimte } from '../../tech/ruimtes/ruimte-signaal';
 import { useTech } from '../../tech/tech-opslag';
 import { useZijbalkVoorkeuren, zetZijbalk } from '../../zijbalk-voorkeuren'; // ДУБЛІ-001: одне сховище тихих годин
@@ -251,9 +256,16 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
   }, [magTechnisch, bewerkRuimte]);
 
   const ruimte: RuimteType = magTechnisch ? bewerkRuimte : 'prive';
-  const ecosysteemActief = useEcosysteemModusActief();
+  const { schaal } = useMeldingWeergaveKeuze();
+  const breedActief = useEcosysteemModusActief();
+  const ecosysteemActief = schaal ? schaal === 'breed' : breedActief;
+  const kiesPortaalSchaal = (breed: boolean) => {
+    zetMeldingWeergaveKeuze({ stijl: 'puls', schaal: breed ? 'breed' : 'compact' });
+    zetEcosysteemModusActief(breed);
+  };
 
   const [profiel, setProfiel] = useState<MeldingEcosysteemProfiel>(() => leesLokaalProfiel(scope, ruimte));
+  const [stroom, setStroom] = useState<MeldingEcosysteemGebeurtenis[]>([]);
   const [opslaanStatus, setOpslaanStatus] = useState<string>('');
   const [trainerStatus, setTrainerStatus] = useState<MeldingGebeurtenisStatus>('nieuw');
   const [trainerKritiek, setTrainerKritiek] = useState<boolean>(false);
@@ -266,6 +278,22 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
     setProfiel(leesLokaalProfiel(scope, ruimte));
     void haalProfielVanServer(scope, ruimte).then((vanServer) => {
       if (levend) setProfiel(vanServer);
+    });
+    return () => {
+      levend = false;
+    };
+  }, [scope, ruimte]);
+
+  // Підвантажуємо актуальні події для живого попереднього перегляду групування (лише в автентифікованій сесії).
+  useEffect(() => {
+    if (isAnonMeldingScope(scope)) {
+      setStroom([]);
+      return undefined;
+    }
+    let levend = true;
+    void haalStroomVanServer(scope, ruimte, false, 60).then((lijst) => {
+      if (!levend || !lijst) return;
+      setStroom(lijst);
     });
     return () => {
       levend = false;
@@ -464,7 +492,7 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
       </div>
 
       {/* 1. Режим порталу й загальна щоденна поведінка */}
-      <section id='melding-modus' className='mp-sectie'>
+      <section id='melding-modus' className='mp-sectie' data-mp-modus={ecosysteemActief ? 'ecosysteem' : 'klassiek'}>
         <div className='mp-sectie-kop'>
           <div className='mp-sectie-titel'>
             <span className='mp-sectie-icoon'><Sparkles size={19} aria-hidden='true' /></span>
@@ -478,7 +506,7 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
             className='settings-primary'
             data-qa-id='mp-open-portaal'
             onClick={() => {
-              zetEcosysteemModusActief(true);
+              kiesPortaalSchaal(true);
               if (typeof window !== 'undefined') {
                 window.dispatchEvent(new CustomEvent(MELDINGEN_OPENEN_EVENT));
               }
@@ -489,36 +517,13 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
           </button>
         </div>
 
-        <div className='mp-keuze-rij' role='radiogroup' aria-label={t('Розмір Пульта уваги', 'Grootte van de Aandachtspuls')}>
-          <button
-            type='button'
-            role='radio'
-            aria-checked={ecosysteemActief}
-            data-mp-modus='ecosysteem'
-            className={`mp-keuze-kaart${ecosysteemActief ? ' is-actief' : ''}`}
-            onClick={() => zetEcosysteemModusActief(true)}
-          >
-            <strong><Sparkles size={16} aria-hidden='true' />{t('Розгорнуте вікно з інспектором', 'Uitgeklapt venster met inspectie')}</strong>
-            <small>{t('Двоколонкове рухоме вікно поверх сторінок: граф першопричини, радіус повноважень ШІ, умовне відкладення та вкладення.', 'Tweekoloms zwevend venster boven alle pagina’s: oorzaakketen, AI-mandaatstraal, voorwaardelijk uitstel en bijlagen.')}</small>
-          </button>
-          <button
-            type='button'
-            role='radio'
-            aria-checked={!ecosysteemActief}
-            data-mp-modus='klassiek'
-            className={`mp-keuze-kaart${!ecosysteemActief ? ' is-actief' : ''}`}
-            onClick={() => zetEcosysteemModusActief(false)}
-          >
-            <strong><Layers size={16} aria-hidden='true' />{t('Компактний пульт біля дзвіночка', 'Compacte puls bij de bel')}</strong>
-            <small>{t('Той самий Пульт уваги у повітряному компактному форматі під дзвіночком із перемикачем «Вікно» в один дотик.', 'Dezelfde Aandachtspuls in luchtig compact formaat onder de bel met één-klik-schakelaar «Venster».')}</small>
-          </button>
-        </div>
-
         <MeldingModusKiezer lang={lang} />
 
         <div className='mp-schakel-raster'>
-          <label className='mp-schakel'>
+          <label className='mp-schakel' htmlFor='mp-standaard-uitgeklapt'>
             <input
+              id='mp-standaard-uitgeklapt'
+              name='mp-standaard-uitgeklapt'
               type='checkbox'
               checked={Boolean(profiel.standaardUitgeklapt)}
               onChange={(e) => slaProfielOp((c) => ({ ...c, standaardUitgeklapt: e.target.checked }))}
@@ -533,8 +538,10 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
               </small>
             </span>
           </label>
-          <label className='mp-schakel'>
+          <label className='mp-schakel' htmlFor='mp-auto-gelezen-bij-zicht'>
             <input
+              id='mp-auto-gelezen-bij-zicht'
+              name='mp-auto-gelezen-bij-zicht'
               type='checkbox'
               checked={profiel.autoGelezenBijZicht !== false}
               onChange={(e) => slaProfielOp((c) => ({ ...c, autoGelezenBijZicht: e.target.checked }))}
@@ -549,8 +556,10 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
               </small>
             </span>
           </label>
-          <label className='mp-schakel'>
+          <label className='mp-schakel' htmlFor='mp-context-adaptatie'>
             <input
+              id='mp-context-adaptatie'
+              name='mp-context-adaptatie'
               type='checkbox'
               checked={profiel.contextAdaptatie}
               onChange={(e) => slaProfielOp((c) => ({ ...c, contextAdaptatie: e.target.checked }))}
@@ -560,8 +569,10 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
               <small>{t('Підлаштовує колірний акцент і швидкі фільтри під поточну службу (Пошта, Хмара, Дім, Безпека).', 'Past accent en snelfilters automatisch aan de huidige dienst aan.')}</small>
             </span>
           </label>
-          <label className='mp-schakel'>
+          <label className='mp-schakel' htmlFor='mp-toon-banners'>
             <input
+              id='mp-toon-banners'
+              name='mp-toon-banners'
               type='checkbox'
               checked={profiel.toonBannersInCentrum}
               onChange={(e) => slaProfielOp((c) => ({ ...c, toonBannersInCentrum: e.target.checked }))}
@@ -571,8 +582,10 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
               <small>{t('Направляє попередження інтерфейсу, оновлення розширення та зв’язок безпосередньо в єдиний потік.', 'Verzamelt statusbalken, updates en verbindingsmeldingen in één stroom.')}</small>
             </span>
           </label>
-          <label className='mp-schakel'>
+          <label className='mp-schakel' htmlFor='mp-geluid-globaal'>
             <input
+              id='mp-geluid-globaal'
+              name='mp-geluid-globaal'
               type='checkbox'
               checked={profiel.geluidGlobaal}
               onChange={(e) => slaProfielOp((c) => ({ ...c, geluidGlobaal: e.target.checked }))}
@@ -585,9 +598,11 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
         </div>
 
         <div className='mp-velden-raster'>
-          <label>
+          <label htmlFor='mp-toast-seconden'>
             {t('Тривалість спливного сповіщення, с (2–30)', 'Duur van pop-up, s (2–30)')}
             <input
+              id='mp-toast-seconden'
+              name='mp-toast-seconden'
               type='number'
               min={2}
               max={30}
@@ -600,9 +615,11 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
               }
             />
           </label>
-          <label>
+          <label htmlFor='mp-bewaar-dagen'>
             {t('Зберігати журнал подій, днів (1–365)', 'Bewaartermijn in dagen (1–365)')}
             <input
+              id='mp-bewaar-dagen'
+              name='mp-bewaar-dagen'
               type='number'
               min={1}
               max={365}
@@ -632,7 +649,26 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
         </div>
       </section>
 
-      {/* 2. Канали, тихі години й класичні типи (щоденний розділ — розгорнутий) */}
+      {/* 2. Ієрархічне групування та конструктор власних правил */}
+      <section id='melding-groepering' className='mp-sectie'>
+        <div className='mp-sectie-kop'>
+          <div className='mp-sectie-titel'>
+            <span className='mp-sectie-icoon'><Layers size={19} aria-hidden='true' /></span>
+            <div>
+              <h2>{t('Ієрархічне групування та правила поєднання', 'Hiërarchische groepering en combinatieregels')}</h2>
+              <p>{t('Збирайте однотипні події в групи, налаштовуйте лічильник на дзвіночку й об’єднуйте кілька сервісів в одну групу.', 'Bundel gelijkaardige meldingen in groepen, stel de bel-teller in en combineer diensten in eigen groepen.')}</p>
+            </div>
+          </div>
+        </div>
+        <MeldingGroeperingPaneel
+          lang={lang}
+          voorkeuren={profiel.groepering ?? standaardGroeperingVoorkeuren()}
+          stroom={stroom}
+          onWijzigVoorkeuren={(volgende) => slaProfielOp((c) => ({ ...c, groepering: volgende }))}
+        />
+      </section>
+
+      {/* 3. Канали, тихі години й класичні типи (щоденний розділ — розгорнутий) */}
       <section id='melding-kanalen' className='mp-sectie'>
         <div className='mp-sectie-kop'>
           <div className='mp-sectie-titel'>
@@ -645,8 +681,10 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
         </div>
 
         <div className='mp-schakel-raster' data-stille-uren>
-          <label className='mp-schakel' data-meld-schakel='stil'>
+          <label className='mp-schakel' data-meld-schakel='stil' htmlFor='mp-stil-aan'>
             <input
+              id='mp-stil-aan'
+              name='mp-stil-aan'
               type='checkbox'
               checked={stil.aan}
               onChange={(e) => zetStil({ aan: e.target.checked })}
@@ -658,8 +696,10 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
                 : t('Вимкнено: сповіщення спливають і звучать у будь-який час.', 'Uit: meldingen verschijnen en klinken op elk moment.')}</small>
             </span>
           </label>
-          <label className='mp-schakel'>
+          <label className='mp-schakel' htmlFor='mp-stil-kritiek-omzeilen'>
             <input
+              id='mp-stil-kritiek-omzeilen'
+              name='mp-stil-kritiek-omzeilen'
               type='checkbox'
               checked={profiel.stilleUren.kritiekStilOmzeilen}
               onChange={(e) =>
@@ -677,18 +717,22 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
         </div>
 
         <div className='mp-velden-raster' data-stille-tijden>
-          <label>
+          <label htmlFor='mp-stil-van'>
             {t('Початок тиші', 'Start stille uren')}
             <input
+              id='mp-stil-van'
+              name='mp-stil-van'
               type='time'
               value={stil.van}
               disabled={!stil.aan}
               onChange={(e) => zetStil({ van: e.target.value })}
             />
           </label>
-          <label>
+          <label htmlFor='mp-stil-tot'>
             {t('Кінець тиші', 'Einde stille uren')}
             <input
+              id='mp-stil-tot'
+              name='mp-stil-tot'
               type='time'
               value={stil.tot}
               disabled={!stil.aan}
@@ -719,8 +763,10 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
                   <strong>{kanaalLabel(k, lang)}</strong>
                   <small>{kanaalOmschrijving(k)}</small>
                 </div>
-                <label className='mp-kanaal-check'>
+                <label className='mp-kanaal-check' htmlFor={`mp-kanaal-${k}-actief`}>
                   <input
+                    id={`mp-kanaal-${k}-actief`}
+                    name={`mp-kanaal-${k}-actief`}
                     type='checkbox'
                     checked={vk.actief}
                     disabled={isBeveiliging}
@@ -728,16 +774,20 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
                   />
                   {t('Активний', 'Actief')}
                 </label>
-                <label className='mp-kanaal-check'>
+                <label className='mp-kanaal-check' htmlFor={`mp-kanaal-${k}-popup`}>
                   <input
+                    id={`mp-kanaal-${k}-popup`}
+                    name={`mp-kanaal-${k}-popup`}
                     type='checkbox'
                     checked={vk.popUp}
                     onChange={(e) => patchKanaal({ popUp: e.target.checked })}
                   />
                   {t('Спливання', 'Pop-up')}
                 </label>
-                <label className='mp-kanaal-check'>
+                <label className='mp-kanaal-check' htmlFor={`mp-kanaal-${k}-geluid`}>
                   <input
+                    id={`mp-kanaal-${k}-geluid`}
+                    name={`mp-kanaal-${k}-geluid`}
                     type='checkbox'
                     checked={vk.geluid}
                     onChange={(e) => patchKanaal({ geluid: e.target.checked })}
@@ -745,6 +795,8 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
                   {t('Звук', 'Geluid')}
                 </label>
                 <select
+                  id={`mp-kanaal-${k}-prioriteit`}
+                  name={`mp-kanaal-${k}-prioriteit`}
                   aria-label={`${kanaalLabel(k, lang)}: ${t('мінімальна важливість', 'drempelprioriteit')}`}
                   value={vk.drempelPrioriteit}
                   onChange={(e) => patchKanaal({ drempelPrioriteit: e.target.value as MeldingPrioriteit })}
@@ -793,9 +845,11 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
         </summary>
         <div className='mp-uitklap-inhoud'>
           <div className='mp-velden-raster'>
-            <label>
+            <label htmlFor='mp-geometrie-modus'>
               {t('Стандартний режим розміру', 'Standaard venstermodus')}
               <select
+                id='mp-geometrie-modus'
+                name='mp-geometrie-modus'
                 value={profiel.geometrie.modus}
                 onChange={(e) =>
                   slaProfielOp((c) => ({
@@ -811,9 +865,11 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
                 ))}
               </select>
             </label>
-            <label>
+            <label htmlFor='mp-geometrie-breedte'>
               {t('Ширина вікна, px (310–1600)', 'Vensterbreedte, px (310–1600)')}
               <input
+                id='mp-geometrie-breedte'
+                name='mp-geometrie-breedte'
                 type='number'
                 min={310}
                 max={1600}
@@ -830,9 +886,11 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
                 }
               />
             </label>
-            <label>
+            <label htmlFor='mp-geometrie-hoogte'>
               {t('Висота вікна, px (300–1400)', 'Vensterhoogte, px (300–1400)')}
               <input
+                id='mp-geometrie-hoogte'
+                name='mp-geometrie-hoogte'
                 type='number'
                 min={300}
                 max={1400}
@@ -852,8 +910,10 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
           </div>
 
           <div className='mp-schakel-raster'>
-            <label className='mp-schakel'>
+            <label className='mp-schakel' htmlFor='mp-geometrie-vastgepind'>
               <input
+                id='mp-geometrie-vastgepind'
+                name='mp-geometrie-vastgepind'
                 type='checkbox'
                 checked={profiel.geometrie.vastgepind}
                 onChange={(e) =>
@@ -868,8 +928,10 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
                 <small>{t('Вікно не закривається при натисканні поза межами — зручно для безперервної роботи.', 'Het venster sluit niet bij klikken buiten het kader.')}</small>
               </span>
             </label>
-            <label className='mp-schakel'>
+            <label className='mp-schakel' htmlFor='mp-geometrie-minimale-pil'>
               <input
+                id='mp-geometrie-minimale-pil'
+                name='mp-geometrie-minimale-pil'
                 type='checkbox'
                 checked={profiel.geometrie.minimalePil}
                 onChange={(e) =>
@@ -902,8 +964,10 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
         </summary>
         <div className='mp-uitklap-inhoud'>
           <div className='mp-schakel-raster'>
-            <label className='mp-schakel'>
+            <label className='mp-schakel' htmlFor='mp-veeg-actief'>
               <input
+                id='mp-veeg-actief'
+                name='mp-veeg-actief'
                 type='checkbox'
                 checked={profiel.veeg.actief}
                 onChange={(e) => slaProfielOp((c) => ({ ...c, veeg: { ...c.veeg, actief: e.target.checked } }))}
@@ -913,8 +977,10 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
                 <small>{t('Працює дотиком і мишею всередині порталу екосистеми.', 'Werkt zowel met aanraking als met muisbeweging.')}</small>
               </span>
             </label>
-            <label className='mp-schakel'>
+            <label className='mp-schakel' htmlFor='mp-veeg-trilling'>
               <input
+                id='mp-veeg-trilling'
+                name='mp-veeg-trilling'
                 type='checkbox'
                 checked={profiel.veeg.trilling}
                 onChange={(e) => slaProfielOp((c) => ({ ...c, veeg: { ...c.veeg, trilling: e.target.checked } }))}
@@ -927,9 +993,11 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
           </div>
 
           <div className='mp-velden-raster'>
-            <label>
+            <label htmlFor='mp-veeg-links'>
               {t('Змах ліворуч', 'Veeg naar links')}
               <select
+                id='mp-veeg-links'
+                name='mp-veeg-links'
                 value={profiel.veeg.links}
                 onChange={(e) =>
                   slaProfielOp((c) => ({ ...c, veeg: { ...c.veeg, links: e.target.value as VeegActie } }))
@@ -942,9 +1010,11 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
                 ))}
               </select>
             </label>
-            <label>
+            <label htmlFor='mp-veeg-rechts'>
               {t('Змах праворуч', 'Veeg naar rechts')}
               <select
+                id='mp-veeg-rechts'
+                name='mp-veeg-rechts'
                 value={profiel.veeg.rechts}
                 onChange={(e) =>
                   slaProfielOp((c) => ({ ...c, veeg: { ...c.veeg, rechts: e.target.value as VeegActie } }))
@@ -957,9 +1027,11 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
                 ))}
               </select>
             </label>
-            <label>
+            <label htmlFor='mp-veeg-drempel-px'>
               {t('Поріг спрацювання, px (48–180)', 'Veegdrempel, px (48–180)')}
               <input
+                id='mp-veeg-drempel-px'
+                name='mp-veeg-drempel-px'
                 type='number'
                 min={48}
                 max={180}
@@ -1051,8 +1123,10 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
         </summary>
         <div className='mp-uitklap-inhoud'>
           <div className='mp-schakel-raster'>
-            <label className='mp-schakel'>
+            <label className='mp-schakel' htmlFor='mp-bijlage-inline-speler'>
               <input
+                id='mp-bijlage-inline-speler'
+                name='mp-bijlage-inline-speler'
                 type='checkbox'
                 checked={profiel.bijlageWeergave.inlineSpeler}
                 onChange={(e) =>
@@ -1067,8 +1141,10 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
                 <small>{t('Дозволяє розгортати фото, відео, аудіо й документи одразу під текстом сповіщення.', 'Toont afbeeldingen, video, audio en documenten direct in de kaart.')}</small>
               </span>
             </label>
-            <label className='mp-schakel'>
+            <label className='mp-schakel' htmlFor='mp-bijlage-auto-metadata'>
               <input
+                id='mp-bijlage-auto-metadata'
+                name='mp-bijlage-auto-metadata'
                 type='checkbox'
                 checked={profiel.bijlageWeergave.autoMetadata}
                 onChange={(e) =>
@@ -1083,8 +1159,10 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
                 <small>{t('Аналізує типи даних, таблиці, події .ics, контакти .vcf, підписи .p7s і архіви.', 'Analyseert MIME, tabellen, .ics, .vcf, .p7s en archieven.')}</small>
               </span>
             </label>
-            <label className='mp-schakel'>
+            <label className='mp-schakel' htmlFor='mp-bijlage-hex-fallback'>
               <input
+                id='mp-bijlage-hex-fallback'
+                name='mp-bijlage-hex-fallback'
                 type='checkbox'
                 checked={profiel.bijlageWeergave.hexFallback}
                 onChange={(e) =>
@@ -1102,9 +1180,11 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
           </div>
 
           <div className='mp-velden-raster'>
-            <label>
+            <label htmlFor='mp-bijlage-max-voorbeeld-mb'>
               {t('Межа розміру для автоперегляду, МБ (1–100)', 'Limiet voor voorvertoning, MB (1–100)')}
               <input
+                id='mp-bijlage-max-voorbeeld-mb'
+                name='mp-bijlage-max-voorbeeld-mb'
                 type='number'
                 min={1}
                 max={100}
@@ -1156,9 +1236,11 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
         </summary>
         <div className='mp-uitklap-inhoud'>
           <div className='mp-velden-raster'>
-            <label>
+            <label htmlFor='mp-ai-modus'>
               {t('Режим аналізу ШІ', 'AI-analysemodus')}
               <select
+                id='mp-ai-modus'
+                name='mp-ai-modus'
                 value={profiel.ai.modus}
                 onChange={(e) =>
                   slaProfielOp((c) => ({ ...c, ai: { ...c.ai, modus: e.target.value as AiModus } }))
@@ -1171,9 +1253,11 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
                 ))}
               </select>
             </label>
-            <label>
+            <label htmlFor='mp-ai-aanbieder'>
               {t('Переважний зовнішній постачальник', 'Voorkeursaanbieder voor externe AI')}
               <select
+                id='mp-ai-aanbieder'
+                name='mp-ai-aanbieder'
                 value={profiel.ai.aanbieder}
                 disabled={profiel.ai.modus === 'intern' || profiel.ai.modus === 'uit'}
                 onChange={(e) =>
@@ -1193,8 +1277,10 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
           </div>
 
           <div className='mp-schakel-raster'>
-            <label className='mp-schakel'>
+            <label className='mp-schakel' htmlFor='mp-ai-auto-samenvatting'>
               <input
+                id='mp-ai-auto-samenvatting'
+                name='mp-ai-auto-samenvatting'
                 type='checkbox'
                 checked={profiel.ai.autoSamenvatting}
                 onChange={(e) =>
@@ -1206,8 +1292,10 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
                 <small>{t('Одразу формує причину та план дій для критичних або багаторядкових сповіщень.', 'Vat oorzaak en aanbevolen stappen automatisch samen.')}</small>
               </span>
             </label>
-            <label className='mp-schakel'>
+            <label className='mp-schakel' htmlFor='mp-ai-alleen-lokaal'>
               <input
+                id='mp-ai-alleen-lokaal'
+                name='mp-ai-alleen-lokaal'
                 type='checkbox'
                 checked={profiel.ai.alleenLokaalVoorBeveiliging}
                 onChange={(e) =>
@@ -1241,9 +1329,11 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
         </summary>
         <div className='mp-uitklap-inhoud'>
           <div className='mp-velden-raster'>
-            <label>
+            <label htmlFor='mp-zandbak-kanaal'>
               {t('Канал тестової події', 'Kanaal van proefmelding')}
               <select
+                id='mp-zandbak-kanaal'
+                name='mp-zandbak-kanaal'
                 value={zandbakKanaal}
                 onChange={(e) => setZandbakKanaal(e.target.value as MeldingKanaal)}
               >
@@ -1254,9 +1344,11 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
                 ))}
               </select>
             </label>
-            <label>
+            <label htmlFor='mp-zandbak-prioriteit'>
               {t('Важливість', 'Prioriteit')}
               <select
+                id='mp-zandbak-prioriteit'
+                name='mp-zandbak-prioriteit'
                 value={zandbakPrioriteit}
                 onChange={(e) => setZandbakPrioriteit(e.target.value as MeldingPrioriteit)}
               >
@@ -1267,9 +1359,11 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
                 ))}
               </select>
             </label>
-            <label>
+            <label htmlFor='mp-zandbak-tekst'>
               {t('Власний заголовок (необов’язково)', 'Eigen titel (optioneel)')}
               <input
+                id='mp-zandbak-tekst'
+                name='mp-zandbak-tekst'
                 type='text'
                 maxLength={140}
                 value={zandbakTekst}
@@ -1329,7 +1423,7 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
             <ChevronDown size={18} className='mp-uitklap-pijl' aria-hidden='true' />
           </summary>
           <div className='mp-uitklap-inhoud'>
-            <MeldingAfleveringControle lang={lang} ruimte={ruimte} />
+            <MeldingAfleveringControle lang={lang} ruimte={ruimte} scope={scope} fallbackStroom={stroom} />
           </div>
         </details>
       )}

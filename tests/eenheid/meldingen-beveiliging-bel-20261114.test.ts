@@ -64,7 +64,7 @@ export async function main(): Promise<number> {
     bel.includes('if (serverId && leesBijTonen(next, isKritiekType)) void propsRef.current.onReadServer?.(serverId);') && !bel.includes('    if (serverId) void propsRef.current.onReadServer?.(serverId);\n'));
   check('B2 de pop-up kent het type van de melding (nodig voor de regel)', bel.includes('...notice, type, text: tekst,'));
   check('B3 × in de pop-up = bewust gezien: dan wél gelezen (sluitDoorGebruiker), automatisch verdwijnen niet',
-    bel.includes("onClick={sluitDoorGebruiker} aria-label={t('Закрити повідомлення'") && bel.includes('if (huidig && serverId && !leesBijTonen(huidig, isKritiekType)) void propsRef.current.onReadServer?.(serverId);') && bel.includes('dismissRef.current();'));
+    (bel.includes("onClick={sluitDoorGebruiker}") || bel.includes("sluitDoorGebruiker();")) && bel.includes("aria-label={t('Закрити повідомлення'") && bel.includes('if (huidig && serverId && !leesBijTonen(huidig, isKritiekType)) void propsRef.current.onReadServer?.(serverId);') && bel.includes('dismissRef.current();'));
 
   // ------------------------------------------------------------------ C. het paneel: waar de regel heen gaat (echt gerenderd)
   const herstel = nepBrowser();

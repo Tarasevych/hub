@@ -245,7 +245,7 @@ html.palet-maquette[data-tech="aan"] .tech-band:not(.is-ingeklapt) .rw-schakel[a
 }
 
 html.palet-maquette[data-tech="aan"] .tech-band:not(.is-ingeklapt) .rw-compact .rw-aanuit {
-  font-size: 0.6875rem;
+  font-size: var(--tekst-mini, 0.75rem);
 }
 
 /* Хмаринка назви кнопки при наведенні */

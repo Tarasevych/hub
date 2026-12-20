@@ -265,12 +265,14 @@ export async function main(): Promise<number> {
       sectieTsx.includes('GeheimInvoer'),
   );
 
+  const portaalTsx = lees('src/meldingen/ecosysteem/MeldingenPortaal.tsx');
   check(
-    '5c усі три панелі сповіщень (Пульт уваги, Технічні сповіщення, Компактна/Класична панель) показують активні сигнали простору з кнопкою «Розшифрувати»',
+    '5c панелі сповіщень (Пульт уваги та Технічні сповіщення) показують активні сигнали простору з кнопкою «Розшифрувати»',
     techMeldTsx.includes('abonneerPaginaSignalen') &&
       techMeldTsx.includes('voerPaginaSignaalActieUit') &&
       centrumTsx.includes('actieveRuimteSignalen') &&
-      centrumTsx.includes("data-cnc-pagina-signalen='1'") &&
+      centrumTsx.includes('actieveSignalen={actieveRuimteSignalen}') &&
+      portaalTsx.includes("data-cnc-pagina-signalen='1'") &&
       veegTsx.includes("sigId === 'band:sleutelkluis'") &&
       veegTsx.includes('onOpenActie?.(actie)'),
   );

@@ -13,8 +13,9 @@ export function PersoonAvatar({ p, id, maat = 28 }: { p?: Persoon; id?: string |
   return <span className='aj-av aj-av-mono' aria-hidden='true' style={{ width: maat, height: maat, fontSize: maat * 0.44, background: `linear-gradient(140deg,hsl(${h} 58% 30%),hsl(${(h + 50) % 360} 62% 26%))` }}>{[...String(naam).trim()][0]?.toUpperCase() || '?'}</span>;
 }
 
-/** Naam van een persoon: eerst naam, dan e-mail; onbekend id → «систему» (geen id's tonen aan de gebruiker). */
-export const persoonNaam = (p: Persoon | undefined, id: string | null | undefined, systeem: string) => p?.naam || p?.email || (id ? `${id.slice(0, 8)}…` : systeem);
+/** Naam van een persoon: eerst naam, dan e-mail; systeem-actor → «Система»/«Systeem»; onbekend id → korte prefix. */
+export const persoonNaam = (p: Persoon | undefined, id: string | null | undefined, systeem: string) =>
+  p?.naam || p?.email || (!id || /^(systeem|system)([:._-]|$)/i.test(id.trim()) ? systeem : `${id.slice(0, 8)}…`);
 
 export function Wie({ id, personen, agent, systeem, lang }: { id: string | null; personen: Record<string, Persoon>; agent: string; systeem: string; lang: 'uk' | 'nl' }) {
   const p = id ? personen[id] : undefined;

@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "id": "UITROL-009/20261215-205031-antigravity",
+  "taakId": "UITROL-009",
+  "tijd": "2026-12-15T20:50:31.511Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Orchestrator (Carbon)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Обʼєднано UITROL-009 поверх живої версії сервера 20261215-192749 (SITEBOUWER-011 @ 7c892e1579e3) без втрати жодної зміни, узгоджено CanoniekOmlijsting.tsx і каталог UI-пошуку, пройдено 21/21 модульний набір та зібрано обʼєднаний випуск"
+  },
+  "waarom": {
+    "uk": "На сервері було встановлено паралельний випуск 20261215-192749 (SITEBOUWER-011) від старої бази 20261214-213650, до якого UITROL-009 не входив"
+  },
+  "bouwtVoortOp": [
+    "UITROL-009/20261215-181939-antigravity"
+  ],
+  "tak": "feature/uitrol-009-20261215-104600",
+  "pr": null,
+  "commits": [
+    "3afedafa98f8de781805627966cda6d6320e218e",
+    "046aa965397cc1176929dd12edbf111edd1bf44c",
+    "69f9fa81fbe38bbbb9cb55810106203dbccc9714",
+    "f699eed35a24c185d99071db9ee6f2c53f9ecc69",
+    "263d8ea3afc99910569550af6984d932685b211f",
+    "21beb101191085d794beafc5af99a47d87029172"
+  ]
+}

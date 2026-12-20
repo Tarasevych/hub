@@ -15,7 +15,7 @@ import {
   verify as cryptoVerify,
   type KeyObject,
 } from 'node:crypto';
-import { db, error, json } from '../server/platform';
+import { db, error, json, isOwnerEmail } from '../server/platform';
 import { auditToevoegen } from '../server/platform/audit';
 import { alsSysteem } from '../server/platform/context';
 import { getPool } from '../server/platform/pg';
@@ -750,17 +750,20 @@ function startToegestaan(userId: string, aanbieder: string): { ok: boolean; retr
 
 // ------------------------------------------------------------------------------------------------ telegram-handtekening + replay-bescherming
 const TELEGRAM_VELDEN = ['auth_date', 'first_name', 'id', 'last_name', 'photo_url', 'username'] as const;
-const gebruikteTelegramHashes = new Map<string, number>();
-
-function neemTelegramHashIn(hashHex: string, nuMs = Date.now()): boolean {
-  for (const [k, tot] of gebruikteTelegramHashes) {
-    if (tot <= nuMs) gebruikteTelegramHashes.delete(k);
-  }
-  const sleutel = sha256hex(hashHex);
-  const bestaand = gebruikteTelegramHashes.get(sleutel);
-  if (bestaand && bestaand > nuMs) return false;
-  gebruikteTelegramHashes.set(sleutel, nuMs + STATE_TTL_MS);
-  return true;
+export async function neemTelegramHashIn(hashHex: string, nuMs = Date.now()): Promise<boolean> {
+  // Прибираємо прострочені записи захисту від повтору, щоб таблиця aanmeld_tg_replay_v1 не розросталася безмежно.
+  await getPool('systeem')
+    .query(`DELETE FROM app.records WHERE tbl = 'aanmeld_tg_replay_v1' AND COALESCE((data->>'verlooptOp')::bigint, 0) < $1`, [nuMs])
+    .catch(() => undefined);
+  const sleutel = `tg-replay:${sha256hex(hashHex)}`;
+  const r = await getPool('systeem').query(
+    `INSERT INTO app.records (tbl, id, data)
+     VALUES ('aanmeld_tg_replay_v1', $1, $2::jsonb)
+     ON CONFLICT (tbl, id) DO NOTHING
+     RETURNING id`,
+    [sleutel, JSON.stringify({ verlooptOp: nuMs + TELEGRAM_VERS_SEC * 1000 + 60_000 })],
+  );
+  return (r.rowCount || 0) > 0;
 }
 
 /** Перевірка підпису та свіжості вікна входу Telegram (відхиляє як застарілі > 10 хв, так і майбутні auth_date > +60 с). */
@@ -835,19 +838,19 @@ async function oauthTerug(id: ExternOAuthId, query: Record<string, string>, rij:
     if (!ghId || !/^\d{1,25}$/.test(ghId)) fout('TOKEN_ONGELDIG');
     const login = str(mij.login).trim();
     let email = str(mij.email).trim().toLowerCase();
-    let emailVerified = Boolean(email);
-    if (!email) {
-      const er = await fetchMetLimiet(gh.emails, {
-        headers: { authorization: `Bearer ${toegang}`, accept: 'application/json', 'user-agent': 'MijnRuimte-Auth' },
-      });
-      if (er && er.ok) {
-        const lijst = (await er.json().catch(() => null)) as Array<{ email?: string; primary?: boolean; verified?: boolean }> | null;
-        if (Array.isArray(lijst)) {
-          const primair = lijst.find((e) => e.primary && e.verified) || lijst.find((e) => e.verified) || lijst[0];
-          if (primair?.email) {
-            email = String(primair.email).trim().toLowerCase();
-            emailVerified = Boolean(primair.verified);
-          }
+    let emailVerified = false;
+    // Завжди звіряємо verified через /user/emails, а не довіряємо публічному полю /user.email.
+    const er = await fetchMetLimiet(gh.emails, {
+      headers: { authorization: `Bearer ${toegang}`, accept: 'application/json', 'user-agent': 'MijnRuimte-Auth' },
+    });
+    if (er && er.ok) {
+      const lijst = (await er.json().catch(() => null)) as Array<{ email?: string; primary?: boolean; verified?: boolean }> | null;
+      if (Array.isArray(lijst)) {
+        const exact = email ? lijst.find((e) => String(e.email || '').trim().toLowerCase() === email && e.verified) : undefined;
+        const primair = exact || lijst.find((e) => e.primary && e.verified) || lijst.find((e) => e.verified);
+        if (primair?.email) {
+          email = String(primair.email).trim().toLowerCase();
+          emailVerified = true;
         }
       }
     }
@@ -902,13 +905,14 @@ async function oauthTerug(id: ExternOAuthId, query: Record<string, string>, rij:
     }
     const sub = str(inhoud.sub);
     const msEmail = (str(inhoud.email) || str(inhoud.preferred_username)).trim().toLowerCase();
+    const isConsumers = tid.toLowerCase() === MS_CONSUMERS_TID;
     const emailVerified =
-      inhoud.xms_edov !== undefined
-        ? inhoud.xms_edov === true ||
-          inhoud.xms_edov === 1 ||
-          inhoud.xms_edov === '1' ||
-          String(inhoud.xms_edov).toLowerCase() === 'true'
-        : Boolean(msEmail.includes('@'));
+      inhoud.xms_edov === true ||
+      inhoud.xms_edov === 1 ||
+      inhoud.xms_edov === '1' ||
+      String(inhoud.xms_edov ?? '').toLowerCase() === 'true' ||
+      // Особисті акаунти Microsoft (consumers) мають підтверджену адресу; для організаційних tenant вимагаємо xms_edov.
+      (isConsumers && inhoud.xms_edov === undefined && Boolean(msEmail.includes('@')));
     return {
       subject: `${tid}:${sub}`,
       label: maskLabel(msEmail || sub),
@@ -1311,8 +1315,9 @@ export function aanmeldKoppelRoutes(requireSession: RequireSession, opties: Kopp
 
   const terug: RouterMiddleware = async (rc: RouterContext): Promise<RouterResponse> => {
     const id = String(rc.params.aanbieder || '');
+    const safeId = /^[a-z0-9_-]{1,32}$/i.test(id) ? id : 'onbekend';
     const a = aanmeldAanbieder(id);
-    if (!a || a.stand !== 'sleutels-nodig') return redirect(paginaUrl(`${id || 'onbekend'}-fout&reden=AANBIEDER_ONBEKEND`));
+    if (!a || a.stand !== 'sleutels-nodig') return redirect(paginaUrl(`${encodeURIComponent(safeId)}-fout&reden=AANBIEDER_ONBEKEND`));
     const q = paramsUitVerzoek(rc);
     if (opties.inloggen && id !== 'telegram') {
       const r = await opties.inloggen(rc, id, q).catch((err) => {
@@ -1338,7 +1343,7 @@ export function aanmeldKoppelRoutes(requireSession: RequireSession, opties: Kopp
         if (!c.vers) fout('VERLOPEN');
         const tgId = str(q.id);
         if (!/^\d{1,20}$/.test(tgId)) fout('TOKEN_ONGELDIG');
-        if (!neemTelegramHashIn(str(q.hash))) fout('STATE_ONGELDIG');
+        if (!(await neemTelegramHashIn(str(q.hash)))) fout('STATE_ONGELDIG');
         uit = { subject: tgId, label: maskLabel(str(q.username) ? `@${str(q.username)}` : tgId) };
       } else {
         uit = await oauthTerug(id as ExternOAuthId, q, rij);
@@ -1404,7 +1409,7 @@ export function aanmeldKoppelRoutes(requireSession: RequireSession, opties: Kopp
     }),
     'POST /api/owner/aanmeld/vnext/aanbieders/:id/beleid': route(async (c, auth, d) => {
       if (!['admin', 'identity'].includes(auth.service)) return error('OWNER_ADMIN_SESSION_REQUIRED', 403);
-      if (auth.user.role !== 'owner') return error('ALLEEN_EIGENAAR', 403);
+      if (auth.user.role !== 'owner' || !isOwnerEmail(auth.user.email)) return error('ALLEEN_EIGENAAR', 403);
       {
         const stap = await stapOp(c, auth);
         if (stap) return stap;
@@ -1441,7 +1446,8 @@ export function aanmeldKoppelRoutes(requireSession: RequireSession, opties: Kopp
       return json({ id: a.id, ...uit });
     }),
     'POST /api/owner/aanmeld/vnext/sleutels': route(async (c, auth, d) => {
-      if (auth.user.role !== 'owner') return error('ALLEEN_EIGENAAR', 403);
+      if (!['admin', 'identity'].includes(auth.service)) return error('OWNER_ADMIN_SESSION_REQUIRED', 403);
+      if (auth.user.role !== 'owner' || !isOwnerEmail(auth.user.email)) return error('ALLEEN_EIGENAAR', 403);
       const id = str(d.id);
       if (!['github', 'microsoft', 'apple', 'discord'].includes(id)) fout('AANBIEDER_ONBEKEND');
       const a = aanmeldAanbieder(id)!;
@@ -1501,7 +1507,7 @@ export function aanmeldKoppelRoutes(requireSession: RequireSession, opties: Kopp
         a.id === 'github'
           ? (d.bereik === 'aanmelden-en-code' ? 'aanmelden-en-code' : 'alleen-aanmelden')
           : undefined;
-      const meervoudig = d.meervoudig === true || a.id === 'github';
+      const meervoudig = a.id === 'github' || (d.meervoudig === true && a.id !== 'telegram');
       const { state, verifier, nonce, setCookie } = await stateNieuw(auth.user.id, a.id, { bereik, meervoudig });
       const challenge = b64url(createHash('sha256').update(verifier).digest());
       if (a.id === 'telegram') {
@@ -1533,6 +1539,10 @@ export function aanmeldKoppelRoutes(requireSession: RequireSession, opties: Kopp
         if (stap) return stap;
       }
       await db.delete(KOPPELINGEN, [koppeling.id]);
+      if (a.id === 'github' && koppeling.bereik === 'aanmelden-en-code') {
+        const { oauthOntkoppelen } = await import('./github-oauth');
+        await oauthOntkoppelen(auth.user.id, 'prive').catch(() => undefined);
+      }
       await auditToevoegen({
         ownerId: auth.user.id,
         actorId: auth.user.id,

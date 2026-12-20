@@ -80,3 +80,9 @@ export const meldingSfeer = (m: object | null | undefined): MeldingSfeer => sfee
 
 /** Opslagsleutel voor lokale meldingen en «gezien»-stand: per account én per ruimte, zodat ze elkaar niet raken. */
 export const meldingScope = (basis: string, ruimte: MeldingRuimte) => (ruimte === 'technisch' ? `${basis}:technisch` : basis);
+
+/** Чи належить scope сповіщень до неавтентифікованого стану («anon» або «anon:technisch»). */
+export const isAnonMeldingScope = (scope: unknown): boolean => {
+  const s = String(scope || '').trim();
+  return !s || s === 'anon' || s.startsWith('anon:');
+};

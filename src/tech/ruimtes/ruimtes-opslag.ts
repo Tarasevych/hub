@@ -20,7 +20,8 @@ const zet = (x: Partial<RuimtesToestand>, meldSignaal = true) => { toestand = { 
 export const ruimtesToestand = () => toestand;
 export const useRuimtes = () => useSyncExternalStore((f) => { luisteraars.add(f); return () => { luisteraars.delete(f); }; }, () => toestand, () => toestand);
 
-export const POLL_MS = 15_000;
+  // P2-5 (QA-004): een stil tabblad hoort geen 20 achtergrondverzoeken per minuut te sturen; BroadcastChannel, focus en mr-ruimte-antwoord vangen wissels meteen op.
+  export const POLL_MS = 60_000;
 let kanaal: BroadcastChannel | null = null;
 let ruimtesVolgnummer = 0;
 let laatsteRuimtesSync = 0;

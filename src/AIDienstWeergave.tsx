@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   MessageSquare,
   PlugZap,
+  Send,
   Server,
   Sparkles,
   Workflow,
@@ -25,6 +26,7 @@ import { useIsMaquette } from './thema/useThema';
 import { useVlag } from './functievlag-lezen';
 import { useAgentAnkers } from './agenten/anker-bron';
 import { AGENTEN_SYSTEEM_VLAG } from '../shared/agenten-systeem-model';
+import { TELEGRAM_CENTRUM_VLAG } from '../shared/telegram-centrum-model';
 import './agenten/agenten.css';
 import './ai-werkruimte-maquette.css';
 import './agenten/ai-ingangen-pictogrammen.css';
@@ -33,10 +35,11 @@ import './agenten/ai-ingangen-pictogrammen.css';
 const AiWerkruimte = lazy(() => import('./AiWerkruimte'));
 const AiEcosysteemPaneel = lazy(() => import('./ai-ecosysteem/AiEcosysteemPaneel'));
 const AgentenCentraalSysteem = lazy(() => import('./agenten/centraal/AgentenCentraalSysteem'));
+const TelegramCentrumPagina = lazy(() => import('./telegram-centrum/TelegramCentrumPagina'));
 
 type Tr = (uk: string, nl: string) => string;
 type Props = { tab: string; tr: Tr; userName: string; workspaceName: string; /** AI-02: alleen de eigenaar beheert de sleutelkluis (api.*); anderen gaan naar de hub. */ eigenaar?: boolean };
-type AiWerkTab = 'workspace' | 'agents' | 'runs' | 'workflows';
+type AiWerkTab = 'workspace' | 'agents' | 'runs' | 'workflows' | 'telegram';
 
 const AI_MODAAL_SELECTOR =
   "[data-mq-laag-open='1'], .venster-achter, .venster:not([hidden]), .modal-backdrop, dialog[open], [role='dialog'][aria-modal='true']";
@@ -81,6 +84,15 @@ const AI_HELD_TEKSTEN: Record<AiWerkTab, {
     beschrijving: [
       'Налаштовуйте швидкі наскрізні потоки дій між службами вашого облікового запису та керуйте пакетом для незалежного розгортання на власному обладнанні.',
       'Richt doorlopende werkstromen in tussen de diensten van uw account en beheer het open pakket voor zelfstandige plaatsing op eigen apparatuur.',
+    ],
+  },
+  telegram: {
+    boven: ['ТЕЛЕГРАМ-ЦЕНТР · AI.TARASEVYCH.COM', 'TELEGRAM-CENTRUM · AI.TARASEVYCH.COM'],
+    voor: ['Канали, ідеї та', 'Kanalen, ideeën en'],
+    cursief: ['автономний ШІ-бот.', 'autonome AI-bot.'],
+    beschrijving: [
+      'Підключайте ботів (24/7 серверне шифрування), канали й гілки, синхронізуйте ідеї, чеклисти та 20 пунктів аудиту, запускайте ШІ з конекторами й радар новин.',
+      'Koppel bots (24/7 serverversleuteling), kanalen en topics, synchroniseer ideeën, checklists en 20 auditpunten, draai de AI-bot en volg nieuws.',
     ],
   },
 };
@@ -169,11 +181,13 @@ function AIServiceInhoud({
   tr,
   eigenaar,
   agentenSysteemAan,
+  telegramCentrumAan,
 }: {
   tab: string;
   tr: Tr;
   eigenaar?: boolean;
   agentenSysteemAan?: boolean;
+  telegramCentrumAan?: boolean;
 }) {
   const isMaquette = useIsMaquette();
   const koppelScheiding = useVlag('koppel-scheiding-v1', false);
@@ -186,7 +200,7 @@ function AIServiceInhoud({
   const lang: 'uk' | 'nl' = routeLang() === 'nl' ? 'nl' : 'uk';
   const uk = lang !== 'nl';
   const isOnderdeel = tab === 'agents' || tab === 'runs' || tab === 'workflows';
-  const actieveTab: AiWerkTab = isOnderdeel ? tab : 'workspace';
+  const actieveTab: AiWerkTab = tab === 'telegram' ? 'telegram' : isOnderdeel ? tab : 'workspace';
 
   const gaNaarAiTab = useCallback((doel: string) => {
     const huidigeTaal = routeLang();
@@ -397,9 +411,10 @@ function AIServiceInhoud({
       { id: 'agents', label: tr('Агенти', 'Agenten'), icoon: Cpu, badge: zichtbareV2Agenten().length },
       { id: 'runs', label: tr('Процеси', 'Processen'), icoon: ArrowRightLeft },
       { id: 'workflows', label: tr('Сценарії', 'Werkstromen'), icoon: Workflow },
+      ...(telegramCentrumAan ? [{ id: 'telegram', label: tr('Телеграм-центр', 'Telegram-centrum'), icoon: Send }] : []),
       { id: 'verbindingen', label: tr('Підключення ШІ', 'AI-koppelingen'), icoon: PlugZap },
     ];
-  }, [actieveTab, springNaarSectie, stuurWerkWeergave, tr]);
+  }, [actieveTab, springNaarSectie, stuurWerkWeergave, telegramCentrumAan, tr]);
 
   const actiefAnker =
     actieveTab === 'workspace'
@@ -448,6 +463,13 @@ function AIServiceInhoud({
       );
     }
     if (tab === 'agents' || tab === 'runs' || tab === 'workflows') return <AiOnderdeel tab={tab} tr={tr} />;
+    if (tab === 'telegram') {
+      return (
+        <Suspense fallback={null}>
+          <TelegramCentrumPagina tr={tr} />
+        </Suspense>
+      );
+    }
     // Etap 3: altijd zichtbaar in welke richting deze dienst werkt (site → AI), met een verwijzing naar de brug AI → site.
     const band = <div className='ai-richting'><RichtingBand richting='ai' uk={uk} /></div>;
     return (
@@ -520,6 +542,10 @@ function AIServiceInhoud({
               {koppelScheiding ? <a href={canonicalNavigationUrl('hub', 'integrations', lang)}>{tr('Усі підключення в хабі', 'Alle koppelingen in de hub')}</a> : null}
             </div>
           </>
+        ) : tab === 'telegram' ? (
+          <Suspense fallback={null}>
+            <TelegramCentrumPagina tr={tr} />
+          </Suspense>
         ) : isOnderdeel ? (
           <AiOnderdeel tab={tab} tr={tr} />
         ) : (
@@ -534,6 +560,7 @@ function AIServiceInhoud({
 
 export default function AIServiceView({ tab, tr, eigenaar }: Props) {
   const agentenSysteemAan = useVlag(AGENTEN_SYSTEEM_VLAG, false);
+  const telegramCentrumAan = useVlag(TELEGRAM_CENTRUM_VLAG, false);
   if (tab === 'verbindingen') return <NaarHub tr={tr} />;
-  return <AIServiceInhoud tab={tab} tr={tr} eigenaar={eigenaar} agentenSysteemAan={agentenSysteemAan} />;
+  return <AIServiceInhoud tab={tab} tr={tr} eigenaar={eigenaar} agentenSysteemAan={agentenSysteemAan} telegramCentrumAan={telegramCentrumAan} />;
 }

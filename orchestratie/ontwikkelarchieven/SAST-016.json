@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "taakId": "SAST-016",
+  "datum": "2026-12-19",
+  "taal": "uk",
+  "titel": "SAST-016 · Виправлення 16 вразливостей безпеки та 8+1+9 зауважень незалежного аудиту (PR #234)",
+  "opdracht": "Усунути 16 вразливостей безпеки (4 критичні P0, 4 високі P1, 8 зміцнення P2), 8 додаткових зауважень раунду 1, критичний дефект isTrustedProxyIp і 9 регресій раунду 2 у репозиторії Tarasevych/hub, підтвердити всі виправлення модульними тестами (78/78) та живим прогоном 6 сценаріїв у Chrome з PostgreSQL 18.6.",
+  "herkomst": {
+    "tak": "fix/sast-016-20261219-171133",
+    "basisCommit": "43099fe071b7c4364820a41782efd35fe95c1015",
+    "basisVersie": "20261216-121259",
+    "codeCommit": "b55efa0c48ccfc6666a20ead034a36b4a2a2910b",
+    "pr": 234
+  },
+  "tijdlijn": [
+    "2026-12-18: Виправлено P0 (#1–#4, коміт f0f32e22), P1 (#5–#8, коміт a01b1f89) і P2 (#9–#16, коміт c595a453) на гілці PR #234.",
+    "2026-12-19: Раунд 1 незалежного аудиту — закрито 8 зауважень (коміт dfac8ad5): міграція CODEWOORD_PEPER, CIDR у TRUSTED_PROXY_IPS, step-up для PAT, очищення tg-replay, атомарний stateVerbruiken.",
+    "2026-12-19: Раунд 2 незалежного аудиту — закрито критичний дефект isTrustedProxyIp та 9 регресій (коміт b55efa0c48ccfc6666a20ead034a36b4a2a2910b); 78/78 тестів, typecheck:server і виробниче складання пройшли без помилок.",
+    "2026-12-19: Виконано живий прогін усіх 6 сценаріїв у Chrome з реальним PostgreSQL 18.6 на ПК T — 6/6 пройдено, 0 помилок [beheer-journaal].",
+    "2026-12-19: Створено гілку fix/sast-016-20261219-171133 від b55efa0c без жодних змін робочого коду для оформлення TRACE-001 і публікації випуску через GitHub Actions."
+  ],
+  "keuzes": [
+    "Успадкування абсолютного TTL, authenticatedAt і authMethod при передачі сесії (handoff) без продовження терміну дії та без витоку внутрішніх полів користувача.",
+    "Fail-closed перевірка emailVerified для Microsoft (xms_edov з винятком consumers) і GitHub (/user/emails) для блокування захоплення акаунту (nOAuth).",
+    "Зворотна сумісність кодових слів: прозора міграція старих scrypt-хешів без перцю (peperVersie 0 -> 1) та атомарне очищення loginSessies <= 40 у JSONB.",
+    "Збереження нульового diff робочого коду між перевіреним комітом b55efa0c48ccfc6666a20ead034a36b4a2a2910b і комітом випуску TRACE-001."
+  ],
+  "wijzigingen": [
+    "backend/eigenaar-sessie-overdracht.ts — успадкування TTL/authenticatedAt/authMethod, перевірка status === 'approved', явний allowlist toPublicUser у всіх гілках включно з reused: true.",
+    "backend/aanmeld-koppel.ts — захист Microsoft nOAuth (fail-closed xms_edov), обов'язкова перевірка verified у GitHub /user/emails, санітизація callback-параметрів, атомарне споживання state.",
+    "backend/aanmelden-methoden.ts — перевірка TRUSTED_PROXY_IPS (включно з CIDR та IPv4-mapped IPv6) перед довірою X-Forwarded-For / CF-Connecting-IP, захист від обходу лімітів IP і захист replay Telegram.",
+    "backend/codewoord.ts — перевірка status === 'approved', скидання loginSessies при зміні слова, атомарне очищення прострочених (>30 діб) і ліміт <= 40, scrypt із перцем CODEWOORD_PEPER та прозора міграція.",
+    "backend/api-platform-tokens.ts, src/ApiPlatformWeergave.tsx, shared/stap-op-acties.ts, shared/stap-op-beschrijving.ts — обов'язковий сильний step-up (BevestigToegang) перед випуском PAT із автоматичним повтором запиту.",
+    "backend/impersonatie.ts, backend/impersonatie-routes.ts — блокування доступу колишніх адміністраторів без активного техпрофілю до чужого журналу імперсонації (403) зі збереженням доступу жертви (200), перевірка цілі в lopend().",
+    "backend/api-platform-kluis.ts, backend/geheimen.ts — вилучення поля backupPath із відповіді API при видаленні секрету, коректний аудит owner.kluis.backup.created без помилок [beheer-journaal], очищення буферів секретів.",
+    "backend/github-oauth.ts, backend/github-koppeling-opslag.ts — атомарне споживання OAuth state (stateVerbruiken) та захист збережених токенів GitHub.",
+    "tests/eenheid/beveiliging-sast16-p0.test.ts, p1.test.ts, p2.test.ts, auditor.test.ts — 78 модульних тестів на всі вразливості та регресії."
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "backend/eigenaar-sessie-overdracht.ts",
+      "uk": "До виправлення передача сесії (handoff) скидала абсолютний TTL, підміняла authenticatedAt і authMethod (вектор: нескінченне продовження вкраденої сесії через повторні handoff) та повертала спред ...raw користувача разом із внутрішніми полями (passwordHash, totpSecret) у гілках redeem і reused: true. Після виправлення успадковуються вихідні TTL/час/метод, перевіряється status === 'approved' і повертається лише allowlist toPublicUser.",
+      "nl": "Vóór de fix resette handoff de absolute TTL en lekte interne gebruikersvelden via ...raw; nu worden TTL/authenticatedAt/authMethod geërfd, wordt status === 'approved' gecontroleerd en stuurt redeem/reused alleen de toPublicUser-allowlist terug."
+    },
+    {
+      "pad": "backend/aanmeld-koppel.ts",
+      "uk": "До виправлення можлива була атака захоплення облікового запису Microsoft nOAuth (відсутність fail-closed перевірки xms_edov для організаційних tenant) та підміна непідтвердженого публічного email у GitHub (без звірки /user/emails), а також ін'єкція параметрів у callback-редиректі. Після виправлення обидві перевірки працюють fail-closed, а callback-параметри суворо санітизуються.",
+      "nl": "Vóór de fix waren Microsoft nOAuth zonder xms_edov, ongeverifieerde GitHub-e-mails en callback-parameterinjectie mogelijk; nu zijn beide controles fail-closed en worden callback-parameters gesaneerd."
+    },
+    {
+      "pad": "backend/aanmelden-methoden.ts",
+      "uk": "До виправлення ipVan довіряв заголовкам X-Forwarded-For / CF-Connecting-IP від будь-якого клієнта (вектор: обхід rate-limit і блокування підбору паролів підміною заголовка), а функція isTrustedProxyIp мала дефект розбору CIDR і IPv4-mapped IPv6. Після виправлення довіра до проксі-заголовків обмежена лише перевіреними IP/CIDR із TRUSTED_PROXY_IPS і додано очищення replay-таблиці Telegram.",
+      "nl": "Vóór de fix kon X-Forwarded-For door elke client worden vervalst om rate-limits te omzeilen en bevatte isTrustedProxyIp een CIDR/IPv6-fout; nu worden proxyheaders alleen vanaf TRUSTED_PROXY_IPS vertrouwd en wordt Telegram-replay opgeschoond."
+    },
+    {
+      "pad": "backend/codewoord.ts",
+      "uk": "До виправлення POST /api/owner/session/codewoord не перевіряв status === 'approved', не скидав loginSessies при зміні кодового слова, допускав необмежене зростання JSONB loginSessies (вектор DoS) і використовував scrypt без перцю. Після виправлення додано перевірку approved, атомарне очищення >30 діб із лімітом <= 40 записів та scrypt із CODEWOORD_PEPER із прозорою міграцією старих хешів.",
+      "nl": "Vóór de fix miste codewoord de approved-controle, sessie-reset bij wijziging, atomische limiet op loginSessies en peper; nu is dit volledig afgedwongen met transparante migratie naar peperVersie 1."
+    },
+    {
+      "pad": "backend/api-platform-tokens.ts",
+      "uk": "До виправлення випуск довгострокового API-токена (PAT) через POST /api/owner/api-platform/tokens/create не вимагав свіжого сильного підтвердження (вектор: створення постійного бекдор-токена через викрадену сесію без TOTP/passkey). Після виправлення викликається gevoelig(auth) із поверненням 403 STEP_UP_STRONG_REQUIRED та автоматичним повтором після підтвердження в BevestigToegang.",
+      "nl": "Vóór de fix vereiste het aanmaken van een langdurige PAT-sleutel geen sterke step-up; nu dwingt gevoelig(auth) een verse TOTP/passkey-bevestiging af (403 STEP_UP_STRONG_REQUIRED)."
+    },
+    {
+      "pad": "backend/impersonatie.ts",
+      "uk": "До виправлення колишній адміністратор після втрати або вимкнення технічного профілю зберігав доступ до чужого журналу імперсонації, а lopend() не перевіряв ціль сесії. Після виправлення доступ адміністратора вимагає активного техпрофілю (403 TECH_IMPERSONATIE_VEREIST), тоді як жертва (doel_id === u.id) зберігає доступ 200 до власного журналу.",
+      "nl": "Vóór de fix hield een ex-beheerder zonder technisch profiel toegang tot andermans impersonatiejournaal; nu geeft dat 403 TECH_IMPERSONATIE_VEREIST terwijl het doelwit (200) toegang behoudt."
+    },
+    {
+      "pad": "backend/api-platform-kluis.ts",
+      "uk": "До виправлення відповідь POST /api/owner/api-platform/vault/:id/delete розкривала внутрішній шлях файлової системи сервера у полі backupPath, а аудит видалення міг фіксувати помилки [beheer-journaal]. Після виправлення backupPath прибрано з API-відповіді, а створення зашифрованої резервної копії .age фіксується в app.audit (owner.kluis.backup.created) без помилок.",
+      "nl": "Vóór de fix lekte vault/:id/delete het interne serverpad via backupPath; nu is backupPath verwijderd uit de API-respons en wordt owner.kluis.backup.created foutloos in app.audit gelogd."
+    },
+    {
+      "pad": "backend/github-oauth.ts",
+      "uk": "До виправлення перевірка OAuth state не була атомарною (вектор: стан гонитви та повторне використання OAuth-виклику). Після виправлення state споживається атомарно через stateVerbruiken (DELETE ... RETURNING), що виключає повторне використання.",
+      "nl": "Vóór de fix was de OAuth state-controle niet atomisch; nu wordt state atomisch verbruikt via stateVerbruiken om replay en race-condities te blokkeren."
+    }
+  ],
+  "controles": [
+    "78/78 модульних тестів безпеки (beveiliging-sast16-p0/p1/p2/auditor.test.ts) — пройдено на коміті b55efa0c.",
+    "npm run typecheck:server і повне виробниче складання NODE_ENV=production npm run build (включно з scripts/plaatsing-controle.mjs) — exit 0.",
+    "Живий прогін 6 критичних сценаріїв у Chrome з реальним PostgreSQL 18.6 на ПК T — 6/6 пройдено, 0 помилок [beheer-journaal].",
+    "Гейт нульового diff робочого коду між b55efa0c48ccfc6666a20ead034a36b4a2a2910b і HEAD коміту випуску TRACE-001."
+  ],
+  "bronnen": [
+    "docs/beveiliging/СТАН-SAST-16.uk.md",
+    "PR #234 (Tarasevych/hub)",
+    "tests/eenheid/beveiliging-sast16-p0.test.ts",
+    "tests/eenheid/beveiliging-sast16-p1.test.ts",
+    "tests/eenheid/beveiliging-sast16-p2.test.ts",
+    "tests/eenheid/beveiliging-sast16-auditor.test.ts"
+  ],
+  "beperkingen": [
+    "Повна інтерактивна авторизація OAuth на зовнішніх доменах (Google, GitHub, Microsoft, Telegram) перевіряється власником після встановлення на робочому сервері.",
+    "Встановлення на продакшен виконує виключно власник після підписання архіву власним ключем uitrol-sleutel на ПК T і підтвердження через passkey."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true
+  }
+}

@@ -7,6 +7,7 @@ import { ACTIE_LABELS, ALLE_CATEGORIEEN, categorieVan, isRuis, type CategorieId 
 import {
   MELDINGEN,
   MELDING_SCHEMAS,
+  UITROL_ECOSYSTEEM_MELDINGEN,
   type MeldingNiveau,
   type MeldingSchemaId,
 } from './meldingen-catalogus';
@@ -108,8 +109,8 @@ export function bouwMeldingRegisterOverzicht(): {
   const rijen: MeldingRegisterRij[] = [];
   const gezieneActieCodes = new Set<string>();
 
-  // 1. Усі зареєстровані прямі сповіщення з MELDINGEN (shared/meldingen-catalogus.ts)
-  for (const m of MELDINGEN) {
+  // 1. Усі зареєстровані прямі сповіщення з MELDINGEN та подій екосистеми UITROL-009 (shared/meldingen-catalogus.ts)
+  for (const m of [...MELDINGEN, ...UITROL_ECOSYSTEEM_MELDINGEN]) {
     const schema = MELDING_SCHEMAS[m.schema] || MELDING_SCHEMAS.S13;
     const cat = categorieVan(m.soort) !== 'overig'
       ? categorieVan(m.soort)

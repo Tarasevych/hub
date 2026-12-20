@@ -17,6 +17,7 @@ import {
   type SiteThemaTokens,
 } from '../shared/sitebouwer-model';
 import type { MeertaligConfig } from '../shared/sitebouwer-meertalig';
+import type { MerkSysteemTokens } from '../shared/sitebouwer-merk';
 import { bouwStartSiteDocument, themaVoor, type SiteSjabloonId } from '../shared/sitebouwer-sjablonen';
 
 export class SiteBouwerFout extends Error {
@@ -42,7 +43,7 @@ export interface SiteBouwerOpslag {
   maakSite(lade: Lade, invoer: { titel: string; slug?: string; sjabloonId?: SiteSjabloonId; merkId?: string; taal?: BouwerTaal }): Promise<SiteDocument>;
   importeerSite?(lade: Lade, doc: SiteDocument): Promise<SiteDocument>;
   laadSite(lade: Lade, siteId: string): Promise<{ doc: SiteDocument; revisies: SiteRevisieInfo[] } | null>;
-  bewaarSiteMeta(lade: Lade, invoer: { siteId: string; verwachteVersie: number; titel?: string; beschrijving?: string; slug?: string; taal?: BouwerTaal; thema?: SiteThemaTokens; talen?: MeertaligConfig }): Promise<SiteMeta>;
+  bewaarSiteMeta(lade: Lade, invoer: { siteId: string; verwachteVersie: number; titel?: string; beschrijving?: string; slug?: string; taal?: BouwerTaal; thema?: SiteThemaTokens; merkSysteem?: MerkSysteemTokens; talen?: MeertaligConfig }): Promise<SiteMeta>;
   bewaarPagina(lade: Lade, invoer: {
     siteId: string;
     paginaId: string;
@@ -185,6 +186,7 @@ export function geheugenSiteBouwerOpslag(): SiteBouwerOpslag {
       if (invoer.beschrijving !== undefined) r.doc.site.beschrijving = invoer.beschrijving.trim();
       if (invoer.taal) r.doc.site.taal = invoer.taal;
       if (invoer.thema) r.doc.site.thema = kloon(invoer.thema);
+      if (invoer.merkSysteem !== undefined) r.doc.site.merkSysteem = kloon(invoer.merkSysteem);
       if (invoer.talen) r.doc.talen = kloon(invoer.talen);
       r.doc.site.versie += 1;
       r.bijgewerktOp = new Date().toISOString();
@@ -333,6 +335,8 @@ const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-
 
 const mapSiteRow = (r: Record<string, unknown>): SiteMeta => {
   const themaRaw = parseJsonb<Record<string, unknown>>(r.thema_json, {});
+  const merkRaw = parseJsonb<Record<string, unknown>>(r.merk_tokens_json, {});
+  const heeftMerk = merkRaw && typeof merkRaw === 'object' && Object.keys(merkRaw).length > 0;
   return {
     id: String(r.id),
     slug: String(r.slug),
@@ -341,6 +345,7 @@ const mapSiteRow = (r: Record<string, unknown>): SiteMeta => {
     taal: (r.taal === 'nl' ? 'nl' : 'uk') as BouwerTaal,
     status: (['concept', 'gepubliceerd', 'gearchiveerd'].includes(String(r.status)) ? String(r.status) : 'concept') as SiteMeta['status'],
     thema: (themaRaw && typeof themaRaw === 'object' && Object.keys(themaRaw).length ? themaRaw : themaVoor('harmony-warm')) as SiteThemaTokens,
+    ...(heeftMerk ? { merkSysteem: merkRaw as unknown as MerkSysteemTokens } : {}),
     versie: Number(r.versie || 1),
   };
 };
@@ -401,7 +406,7 @@ export function maakPgSiteBouwerOpslag(
   async function laadSiteInTx(q: Q, lade: Lade, siteId: string): Promise<{ doc: SiteDocument; revisies: SiteRevisieInfo[] } | null> {
     if (!isUuid(siteId)) return null;
     const s = (await q(
-      `SELECT id, slug, titel, beschrijving, taal, status, thema_json, talen_json, versie
+      `SELECT id, slug, titel, beschrijving, taal, status, thema_json, talen_json, merk_tokens_json, versie
        FROM app.sitebouwer_sites WHERE id = $1 AND user_id = $2 AND ruimte = $3`,
       [siteId, lade.userId, lade.ruimte],
     )).rows[0];
@@ -518,10 +523,11 @@ export function maakPgSiteBouwerOpslag(
       return metLadeExec(lade, async (q) => {
         const basisSlug = normaliseerSlug(invoerDoc.site.slug || invoerDoc.site.titel || 'geimporteerd');
         const talenJson = invoerDoc.talen && typeof invoerDoc.talen === 'object' ? invoerDoc.talen : {};
+        const merkJson = invoerDoc.site.merkSysteem && typeof invoerDoc.site.merkSysteem === 'object' ? invoerDoc.site.merkSysteem : {};
         const siteR = await insertSiteMetUniekSlug(q, basisSlug, async (slug) => (await q(
-          `INSERT INTO app.sitebouwer_sites (user_id, ruimte, slug, titel, beschrijving, taal, thema_json, talen_json)
-           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb)
-           RETURNING id, slug, titel, beschrijving, taal, status, thema_json, talen_json, versie`,
+          `INSERT INTO app.sitebouwer_sites (user_id, ruimte, slug, titel, beschrijving, taal, thema_json, talen_json, merk_tokens_json)
+           VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb)
+           RETURNING id, slug, titel, beschrijving, taal, status, thema_json, talen_json, merk_tokens_json, versie`,
           [
             lade.userId,
             lade.ruimte,
@@ -531,6 +537,7 @@ export function maakPgSiteBouwerOpslag(
             invoerDoc.site.taal === 'nl' ? 'nl' : 'uk',
             jsonbTekst(invoerDoc.site.thema),
             jsonbTekst(talenJson),
+            jsonbTekst(merkJson),
           ],
         )).rows[0]);
 
@@ -577,7 +584,7 @@ export function maakPgSiteBouwerOpslag(
       if (!isUuid(invoer.siteId)) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
       return metLadeExec(lade, async (q) => {
         const cur = (await q(
-          `SELECT id, slug, titel, beschrijving, taal, status, thema_json, talen_json, versie
+          `SELECT id, slug, titel, beschrijving, taal, status, thema_json, talen_json, merk_tokens_json, versie
            FROM app.sitebouwer_sites WHERE id = $1 AND user_id = $2 AND ruimte = $3 FOR UPDATE`,
           [invoer.siteId, lade.userId, lade.ruimte],
         )).rows[0];
@@ -590,16 +597,17 @@ export function maakPgSiteBouwerOpslag(
         const nextTaal = invoer.taal ?? (cur.taal === 'nl' ? 'nl' : 'uk');
         const nextThema = invoer.thema ?? parseJsonb(cur.thema_json, themaVoor('harmony-warm'));
         const nextTalen = invoer.talen ?? parseJsonb(cur.talen_json, {});
+        const nextMerk = invoer.merkSysteem !== undefined ? invoer.merkSysteem : parseJsonb(cur.merk_tokens_json, {});
         const nextSlug = invoer.slug ? normaliseerSlug(invoer.slug) : String(cur.slug);
 
         await q('SAVEPOINT sb_meta_upd');
         try {
           const upd = (await q(
             `UPDATE app.sitebouwer_sites
-             SET titel = $4, beschrijving = $5, slug = $6, taal = $7, thema_json = $8::jsonb, talen_json = $9::jsonb, versie = versie + 1, bijgewerkt_op = now()
+             SET titel = $4, beschrijving = $5, slug = $6, taal = $7, thema_json = $8::jsonb, talen_json = $9::jsonb, merk_tokens_json = $10::jsonb, versie = versie + 1, bijgewerkt_op = now()
              WHERE id = $1 AND user_id = $2 AND ruimte = $3
-             RETURNING id, slug, titel, beschrijving, taal, status, thema_json, talen_json, versie`,
-            [invoer.siteId, lade.userId, lade.ruimte, nextTitel, nextBeschr, nextSlug, nextTaal, jsonbTekst(nextThema), jsonbTekst(nextTalen)],
+             RETURNING id, slug, titel, beschrijving, taal, status, thema_json, talen_json, merk_tokens_json, versie`,
+            [invoer.siteId, lade.userId, lade.ruimte, nextTitel, nextBeschr, nextSlug, nextTaal, jsonbTekst(nextThema), jsonbTekst(nextTalen), jsonbTekst(nextMerk)],
           )).rows[0];
           await q('RELEASE SAVEPOINT sb_meta_upd');
           return mapSiteRow(upd);
@@ -736,11 +744,12 @@ export function maakPgSiteBouwerOpslag(
         if (!doc || !doc.site || !Array.isArray(doc.paginas)) throw new SiteBouwerFout('REVISIE_ONGELDIG', 400);
 
         const talenJson = doc.talen && typeof doc.talen === 'object' ? doc.talen : {};
+        const merkJson = doc.site.merkSysteem && typeof doc.site.merkSysteem === 'object' ? doc.site.merkSysteem : {};
         await q(
           `UPDATE app.sitebouwer_sites
-           SET titel = $4, beschrijving = $5, taal = $6, thema_json = $7::jsonb, talen_json = $8::jsonb, versie = versie + 1, bijgewerkt_op = now()
+           SET titel = $4, beschrijving = $5, taal = $6, thema_json = $7::jsonb, talen_json = $8::jsonb, merk_tokens_json = $9::jsonb, versie = versie + 1, bijgewerkt_op = now()
            WHERE id = $1 AND user_id = $2 AND ruimte = $3`,
-          [invoer.siteId, lade.userId, lade.ruimte, doc.site.titel, doc.site.beschrijving || '', doc.site.taal === 'nl' ? 'nl' : 'uk', jsonbTekst(doc.site.thema), jsonbTekst(talenJson)],
+          [invoer.siteId, lade.userId, lade.ruimte, doc.site.titel, doc.site.beschrijving || '', doc.site.taal === 'nl' ? 'nl' : 'uk', jsonbTekst(doc.site.thema), jsonbTekst(talenJson), jsonbTekst(merkJson)],
         );
 
         const padenSet = doc.paginas.map((p) => padNorm(p.pad));
@@ -793,7 +802,7 @@ export function maakPgSiteBouwerOpslag(
         const siteR = (await q(
           `UPDATE app.sitebouwer_sites SET status = 'gepubliceerd', gepubliceerde_revisie_id = $4, versie = versie + 1, bijgewerkt_op = now()
            WHERE id = $1 AND user_id = $2 AND ruimte = $3
-           RETURNING id, slug, titel, beschrijving, taal, status, thema_json, talen_json, versie`,
+           RETURNING id, slug, titel, beschrijving, taal, status, thema_json, talen_json, merk_tokens_json, versie`,
           [siteId, lade.userId, lade.ruimte, revR.id],
         )).rows[0];
         return {

@@ -261,8 +261,10 @@ export default function AanmeldZonderGoogle({ id, lang, remember = true, hoofd =
   const [wachtwoord, setWachtwoord] = useState('');
   const [code, setCode] = useState('');
   const loopt = useRef(false);
+  const passkeyAbortRef = useRef<AbortController | null>(null);
   const [geenPlaats, setGeenPlaats] = useState(false); // TELEGRAM-004: сервер відмовив, бо обліковий запис вимагає місце пристрою
   const opnieuw = useRef<(() => void) | null>(null);
+  useEffect(() => () => { passkeyAbortRef.current?.abort(); passkeyAbortRef.current = null; }, []);
   /* SITE-001 (пункт 17): помилку пов'язано з полями (aria-describedby), після відмови фокус повертається в поле пароля. */
   const foutId = `${useId()}-fout`;
   const wachtwoordId = `${foutId}-wachtwoord`;
@@ -282,8 +284,25 @@ export default function AanmeldZonderGoogle({ id, lang, remember = true, hoofd =
   const passkey = () => { opnieuw.current = () => void passkey(); return doe(async () => {
     if (!kanPasskey()) throw alsFout('NotAllowedError');
     const o = (await api.post('/api/aanmelden/passkey/opties', await ctx(lang, remember, intent))).data as { uitdagingId: string; publicKey: PrfAssertieOpties };
+    const ctrl = new AbortController();
+    passkeyAbortRef.current = ctrl;
+    const timeoutMs = Math.min(Number(o.publicKey?.timeout) || 45000, 45000);
+    const abortTimer = window.setTimeout(() => ctrl.abort(), timeoutMs + 2000);
+    let raceTimer: number | undefined;
     let a;
-    try { a = await passkeyAanmeldenMetPrf(o.publicKey); } catch (e) { throw alsFout(foutCode(e) || 'NotAllowedError'); }
+    try {
+      a = await Promise.race([
+        passkeyAanmeldenMetPrf({ ...o.publicKey, timeout: timeoutMs }, ctrl.signal),
+        new Promise<never>((_, reject) => {
+          raceTimer = window.setTimeout(() => reject(alsFout('TimeoutError')), timeoutMs + 2500);
+        }),
+      ]);
+    } catch (e) { throw alsFout(foutCode(e) || 'NotAllowedError'); }
+    finally {
+      window.clearTimeout(abortTimer);
+      if (raceTimer !== undefined) window.clearTimeout(raceTimer);
+      if (passkeyAbortRef.current === ctrl) passkeyAbortRef.current = null;
+    }
     const { prf, prf2: _p2, ...assertie } = a;
     const r = (await api.post('/api/aanmelden/passkey/voltooien', { uitdagingId: o.uitdagingId, assertie })).data as Voltooid;
     if (r?.ok === false || r?.sessionCreated === false) throw alsFout(String(r?.reasonCode || 'AANMELDEN_MISLUKT'));
@@ -312,11 +331,11 @@ export default function AanmeldZonderGoogle({ id, lang, remember = true, hoofd =
       </button>
       {open && <form className='mr-sign-in-wachtwoord-form' onSubmit={wachtwoordInloggen} aria-busy={bezig}>
         <label><span>{tr(lang, 'Електронна пошта', 'E-mailadres')}</span>
-          <input type='email' autoComplete='username' required aria-invalid={fout ? true : undefined} aria-describedby={fout ? foutId : undefined} value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} autoFocus /></label>
+          <input type='email' name='email' autoComplete='username' required aria-invalid={fout ? true : undefined} aria-describedby={fout ? foutId : undefined} value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} autoFocus /></label>
         <label><span>{tr(lang, 'Пароль', 'Wachtwoord')}</span>
           <GeheimInvoer lang={lang} id={wachtwoordId} value={wachtwoord} onChange={setWachtwoord} autoComplete='current-password' required max={1024} soort='wachtwoord' ariaInvalid={!!fout} ariaDescribedBy={fout ? foutId : undefined} /></label>
         <label><span>{tr(lang, 'Код із застосунку або код відновлення (якщо налаштовано)', 'App-code of herstelcode (als ingesteld)')}</span>
-          <input inputMode='text' autoComplete='one-time-code' aria-invalid={fout && code ? true : undefined} aria-describedby={fout ? foutId : undefined} value={code} onChange={(e) => setCode(e.target.value.slice(0, 40))} maxLength={40} /></label>
+          <input name='code' inputMode='text' autoComplete='one-time-code' aria-invalid={fout && code ? true : undefined} aria-describedby={fout ? foutId : undefined} value={code} onChange={(e) => setCode(e.target.value.slice(0, 40))} maxLength={40} /></label>
         <small className='mr-sign-in-hint'>{tr(lang, 'Після кількох помилок спроби тимчасово блокуються — це захищає ваш обліковий запис від підбору пароля.', 'Na enkele fouten worden pogingen tijdelijk geblokkeerd — dat beschermt uw account tegen raden.')}</small>
         <button type='submit' className='mr-sign-in-optie-actie' disabled={bezig || !email || !wachtwoord}><LogIn aria-hidden='true' />{bezig ? tr(lang, 'Перевіряємо…', 'Controleren…') : tr(lang, 'Увійти', 'Aanmelden')}</button>
         {foutRegel}
@@ -356,6 +375,11 @@ export default function AanmeldZonderGoogle({ id, lang, remember = true, hoofd =
         : <span className={hoofd ? 'mr-sign-in-main-tekst' : 'mr-sign-in-optie-tekst'}><strong>{bezig ? tr(lang, 'Зачекайте…', 'Even geduld…') : tr(lang, k.uk, k.nl)}</strong>{!hoofd && <small>{tr(lang, k.uitleg[0], k.uitleg[1])}</small>}</span>}
       {pil && <span className='mr-sign-in-arrow' aria-hidden='true'><ArrowRight aria-hidden='true' /></span>}
     </button>
+    {id === 'passkey' && bezig ? (
+      <button type='button' className='mr-sign-in-scope-annuleer' onClick={() => { passkeyAbortRef.current?.abort(); setFout(''); }}>
+        {tr(lang, 'Скасувати вхід ключем', 'Aanmelden met toegangssleutel annuleren')}
+      </button>
+    ) : null}
     {foutRegel}
   </div>;
 }

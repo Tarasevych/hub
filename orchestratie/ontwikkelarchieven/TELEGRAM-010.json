@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "taakId": "TELEGRAM-010",
+  "datum": "2026-12-16",
+  "taal": "uk",
+  "titel": "TELEGRAM-010 · Аудит 20 ідей із Telegram, синхронізація NAHADUVANNYA.md / GitHub ideeen і сервіс «Телеграм-центр» (ai.tarasevych.com/telegram)",
+  "opdracht": "Провести повний кодовий аудит усіх 20 пунктів нотаток власника з Telegram-гілки «💭Ідеї / побажання», синхронізувати пам’ять нагадувань NAHADUVANNYA.md та GitHub-гілки ideeen, і реалізувати повноцінний екосистемний сервіс «Телеграм-центр» (ai.tarasevych.com/telegram під прапорцем telegram-centrum-v1) поверх живої бази сайту 20261215-204949 (ad044fae758fec0a4c88ee3d95e1d535b1fd1247) без регресій.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/telegram-010-20261216-084056",
+    "basisCommit": "ad044fae758fec0a4c88ee3d95e1d535b1fd1247",
+    "basisVersie": "20261215-204949",
+    "geinstalleerdeBasis": "ad044fae758fec0a4c88ee3d95e1d535b1fd1247",
+    "geinstalleerdeVersie": "20261215-204949",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "tijdlijn": [
+    {
+      "stap": "Етап 1 — повний аудит 20 ідей із Telegram-гілки «💭Ідеї / побажання» за реальним кодом бази 20261215-204949 та синхронізація пам’яті нагадувань.",
+      "resultaat": "Створено каталог shared/telegram-ideeen-audit-2026.ts (усі 20 пунктів із доказами файлів, включно з п.15 KingSpec XG7000-2TB-FB), двомовні звіти docs/ideeen/TELEGRAM-IDEEEN-AUDIT-2026-12-16.{uk,nl}.md, досьє теми orchestratie/onderwerpen/telegram-centrum.json та оновлено NAHADUVANNYA.md (9 активних і 4 виконаних пункти)."
+    },
+    {
+      "stap": "Етап 2 — міграція PostgreSQL 0386, прапорець telegram-centrum-v1, реєстри та ядро бекенду Телеграм-центру.",
+      "resultaat": "Додано migrations/0386_telegram_centrum_v1.sql (4 таблиці з FORCE ROW LEVEL SECURITY, прапорець типово вимкнено false/false), оновлено migrations/rechten.sql, shared/vlaggen.ts, shared/sleutelkluis.ts, shared/beheer-journaal.ts та створено shared/telegram-centrum-model.ts і backend/telegram-centrum.ts (24/7 AES-256-GCM серверні боти, канали й гілки, двосторонні команди/чеклисти, автономний ШІ-асистент runChat + навички + конектори v2, SSRF-безпечний радар новин і планувальник)."
+    },
+    {
+      "stap": "Етап 3 — інструменти MCP v2, 10-файлова навігаційна синхронізація, 6-вкладковий інтерфейс Maquette і мости сервісів.",
+      "resultaat": "Додано 3 двомовні MCP v2 інструменти (tg_centrum_lezen, tg_centrum_post, tg_centrum_sync), підключено піддомен ai.tarasevych.com/telegram у 10 навігаційних файлах (перезібрано 2726 елементів UI-каталогу), створено TelegramCentrumPagina.tsx + telegram-centrum.css та мости в Social, KlantIntegratie і AgentTelegramBots."
+    },
+    {
+      "stap": "Етап 4 — модульні перевірки, повна виробнича збірка та ізольована перевірка Chrome DevTools.",
+      "resultaat": "Пройдено 16/16 без-БД тестових наборів (491/491 перевірок включно з 9/9 у telegram-010-centrum-en-ideeen.test.ts), npm run typecheck:server (0), orch controleer (0), npm run build (4591 модулів + dist-server) та 3-екранну перевірку в Chrome DevTools (1440×900, 390×844, 360×800 — 0 помилок, 0 горизонтального переливу)."
+    },
+    {
+      "stap": "Етап 5 — виправлення схеми app.feature_flags у migrations/0386_telegram_centrum_v1.sql після проби міграцій #95.",
+      "resultaat": "Оновлено вставку прапорця telegram-centrum-v1 під реальну схему 0038_feature_flags.sql (sleutel, omschrijving, aan, standaard) з ON CONFLICT (sleutel) DO NOTHING, додано права послідовності app.tg_centrum_updates_id_seq для mijnruimte_app у migrations/rechten.sql та посилено автотест T6."
+    }
+  ],
+  "keuzes": [
+    {
+      "besluit": "Додано чотири окремі таблиці з FORCE ROW LEVEL SECURITY у migrations/0386_telegram_centrum_v1.sql та типово вимкнений прапорець telegram-centrum-v1 (false, false).",
+      "reden": "Відповідає інваріантам VLAG-001 і FORCE RLS: дані різних просторів (prive/technisch) і користувачів жорстко ізольовані, а нова функція не активується без рішення власника."
+    },
+    {
+      "besluit": "Серверне конвертне шифрування токенів ботів і секретів webhook (AES-256-GCM з fallback-переходом до окремого ключа середовища TELEGRAM_CENTRUM_SLEUTEL_V1).",
+      "reden": "Забезпечує цілодобову автономну роботу webhook і планувальника публікацій/радару без відкритого браузера."
+    },
+    {
+      "besluit": "Повторне використання наявних механізмів екосистеми (agentRuntimePoort, runChat, leesVaardighedenVoorMcp, AI-підтвердження, Notities/Taken-федерація, pinnedFetch, slaGebeurtenisOp).",
+      "reden": "Усуває дублювання інфраструктури й забезпечує єдині правила безпеки, анти-SSRF захисту та сповіщень."
+    }
+  ],
+  "wijzigingen": [
+    "shared/telegram-ideeen-audit-2026.ts, docs/ideeen/TELEGRAM-IDEEEN-AUDIT-2026-12-16.{uk,nl}.md, orchestratie/onderwerpen/telegram-centrum.json: структурований аудит усіх 20 пунктів нотаток із доказами коду.",
+    "migrations/0386_telegram_centrum_v1.sql, migrations/rechten.sql: 4 таблиці FORCE RLS (app.tg_centrum_bots/kanalen/items/updates), права ролей і послідовності для mijnruimte_app/mijnruimte_system та прапорець telegram-centrum-v1 (sleutel, omschrijving, aan, standaard).",
+    "shared/telegram-centrum-model.ts, backend/telegram-centrum.ts, server/platform/auth-poort.ts, backend/index.ts, server/start.ts: повний сервіс Телеграм-центру, публічний webhook ботів, ШІ-асистент, радар новин, детектор прогалин і фоновий цикл telegramCentrumRonde.",
+    "shared/vlaggen.ts, shared/sleutelkluis.ts, shared/beheer-journaal.ts: реєстрація прапорця, ключа середовища та коду події аудиту owner.telegram-centrum.bot.opslaan.",
+    "shared/connector-v2/catalogus.ts, shared/connector-v2/mogelijkheden-register.ts, backend/connector-v2-ecosysteem.ts: 3 двомовні MCP v2 інструменти tg_centrum_lezen, tg_centrum_post, tg_centrum_sync.",
+    "shared/menu-model.ts, public/canonical-service.js, shared/melding-link.ts, shared/eigen-domeinen-model.ts, src/menu-voorkeuren.tsx, shared/werkblad-register.ts, src/dienst-tab-labels.ts, src/CanoniekOmlijsting.tsx, src/AIDienstWeergave.tsx, shared/zoek-ui-knoppen.generated.ts: 10-файлова навігаційна узгодженість ai.tarasevych.com/telegram.",
+    "src/telegram-centrum/TelegramCentrumPagina.tsx, telegram-centrum.css, src/social/SocialOverzicht.tsx, src/integraties/KlantIntegratieOverzicht.tsx, src/ai-ecosysteem/AgentTelegramBotsPaneel.tsx: 6-вкладковий інтерфейс Maquette і крос-сервісні переходи.",
+    "tests/eenheid/telegram-010-centrum-en-ideeen.test.ts, site-001-spam.test.ts, consolidatie-001-laag2-grenzen.test.ts: модульні й контрактні перевірки T1–T9."
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs (16 без-БД наборів: telegram-010-centrum-en-ideeen 9/9 + 15 регресійних наборів)",
+      "resultaat": "Усі 16 наборів (491/491 перевірок) пройдено з кодом 0; L2-B56a підтвердила 0 російських літер. (Локальні тести БД не виконувались через відсутність DATABASE_URL.)"
+    },
+    {
+      "opdracht": "npm run typecheck:server && node scripts/orch.mjs controleer && node scripts/orch.mjs levende-basis && npm run build",
+      "resultaat": "Серверна типізація (0), orch controleer (0, regelsVersie 1.9.8), levende-basis (20261215-204949 @ ad044fae758f), усі 11 сторожів збірки, Vite (4591 модулів), huis-maquette, 30 tech / 902 public бандлів і dist-server/ пройшли з кодом 0."
+    },
+    {
+      "opdracht": "Ізольована перевірка Chrome DevTools (pageId=61, isolatedContext=tg010-verify)",
+      "resultaat": "Усі 6 вкладок перевірено на 1440×900, 390×844 і 360×800: overflowX=false (scrollWidth <= innerWidth) і 0 помилок консолі/мережі."
+    }
+  ],
+  "bronnen": [
+    "AGENTS.md",
+    "GEMINI.md",
+    "orchestratie/beleid.json",
+    "shared/telegram-ideeen-audit-2026.ts",
+    "migrations/0386_telegram_centrum_v1.sql",
+    "https://hub.tarasevych.com/api/version"
+  ],
+  "beperkingen": [
+    "Пакет випуску не встановлюється автоматично: остаточне схвалення та міграцію 0386 на бойовому сервері виконує власник ключем доступу на сторінці «Адміністрування → Оновлення» (/updates).",
+    "Прапорець telegram-centrum-v1 додано типово вимкненим (aan=false, standaard=false) — після встановлення власник може ввімкнути його для себе або для всіх у консолі прапорців.",
+    "Модульні тести, що потребують підключення до PostgreSQL (sleutelkluis-20261020, account-wissen з БД), у локальному середовищі Windows не мають DATABASE_URL; DDL і права 0386 + rechten.sql перевірено статично."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true
+  }
+}

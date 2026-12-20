@@ -104,7 +104,7 @@ export default function Overzicht({ lang, smal, woningId, ov, vernieuw, toon, na
       {geenIntegratie ? (
         <section className='hv-leeg' data-hv-leeg='geen-integratie'>
           <Plug aria-hidden='true' />
-          <h3>{tr(lang, 'Шлюз ще не підключено', 'Nog geen gateway gekoppeld')}</h3>
+          <h2>{tr(lang, 'Шлюз ще не підключено', 'Nog geen gateway gekoppeld')}</h2>
           <p>{tr(lang, 'Ця сторінка не показує вигаданих температур чи станів. Підключіть Home Assistant — єдиний адаптер цього випуску — і пристрої з’являться з реальними, датованими значеннями.', 'Deze pagina toont geen verzonnen temperaturen of toestanden. Koppel Home Assistant — de enige adapter van deze release — en apparaten verschijnen met echte, gedateerde waarden.')}</p>
           <button type='button' className='hv-knop is-hoofd' onClick={() => naarTab('integrations')} data-hv-cta='integraties'><Plug aria-hidden='true' />{tr(lang, 'Налаштувати перший шлюз', 'Eerste gateway instellen')}</button>
         </section>

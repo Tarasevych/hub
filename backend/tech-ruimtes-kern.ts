@@ -279,8 +279,11 @@ export async function wisselen(u: tp.Gebruiker, s: SiteSessie, tab: string, naar
   if (!rij) { if (naar === 'prive') return; fout('GEEN_TECH_SESSIE', 409); }
   // RUIMTE-WEERGAVE-001: wisselen verandert ALLEEN wat dit tabblad toont. De sessie, AI-verbindingen en andere tabbladen lopen door;
   // pauzeren en beëindigen zijn eigen, bewuste acties (pauzeren/beeindigen). Geen stap-op: de sessie hangt al aan DEZE aanmelding.
+  const vorige = await weergaveVan(String(rij!.id), tab);
   await zetWeergave(u.id, String(rij!.id), tab, naar as Ruimte);
-  await audit(u.id, 'owner.tech.ruimte.weergave', { ruimteSessie: rij!.id, sessie: sid, weergave: naar });
+  if (vorige !== naar) {
+    await audit(u.id, 'owner.tech.ruimte.weergave', { ruimteSessie: rij!.id, sessie: sid, weergave: naar });
+  }
   // Terug naar technisch terwijl de sessie op pauze staat = de gebruiker wil verder werken: pauze opheffen.
   if (naar === 'technisch' && rij!.actief === 'prive') await zetPauze(u, sid, rij!, false);
 }

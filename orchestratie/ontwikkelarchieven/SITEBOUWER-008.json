@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "taakId": "SITEBOUWER-008",
+  "datum": "2026-12-14",
+  "taal": "uk",
+  "titel": "SITEBOUWER-008 · Повна платформа візуального конструювання та живого редагування сайтів SiteBouwer vNext і HostEditorShell vNext",
+  "opdracht": "Спроєктувати, розбити на 8 паралельних треків, реалізувати у фронтенді, бекенді та PostgreSQL 18 (FORCE RLS), перевірити наживо в браузері та підготувати до випуску платформу SiteBouwer vNext і HostEditorShell vNext (без комерційних paywall-обмежень, 0 € витрат, зі 100% паритетом хмарного режиму та автономного розгортання на власному залізі Self-Hosted 1:1) на базі емпіричного реверс-аудиту Wix Harmony (wix-reverse-blueprint/00..04, 54 скріншоти) і фундаменту SITEBOUWER-001..007.",
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Приватні ключі, паролі, токени, вміст листів та робочі .env не потрапили в код, тести, журнал чи пакет; у zelf-hosten/.env.voorbeeld містяться виключно демонстраційні заповнювачі для самостійної заміни власником."
+  },
+  "basis": {
+    "versie": "20261214-164322",
+    "bronCommit": "e6c8993080d9c25f7c47ee0bac1b664a26928a4f"
+  },
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/sitebouwer-008-20261214-151000",
+    "basisTak": "3e439bef0138485f141ec8ca64f2c4062830d75e",
+    "basisCommit": "e6c8993080d9c25f7c47ee0bac1b664a26928a4f",
+    "basisVersie": "20261214-164322",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "еталонний аудит Wix Harmony та кодова база Mijn Ruimte",
+      "omschrijving": "Емпіричний аудит Wix Harmony (wix-reverse-blueprint/00_EXECUTIVE_SUMMARY.md .. 04_TECHNICAL_ARCHITECTURE_BLUEPRINT.md + 54 знімки екрана), досьє orchestratie/onderwerpen/sitebouwer.json та існуюча база SITEBOUWER-001..007 і AUDIT-007.",
+      "bewijzen": [
+        "docs/sitebouwer-vnext/MASTER_TRACEABILITY_MATRIX.md",
+        "docs/sitebouwer-vnext/ZELF-HOSTEN-1-OP-1.uk.md",
+        "docs/sitebouwer-vnext/ZELF-HOSTEN-1-OP-1.nl.md",
+        "migrations/0384_sitebouwer_vnext_v1.sql",
+        "shared/vlaggen.ts",
+        "orchestratie/onderwerpen/sitebouwer.json",
+        "AGENTS.md"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-14T14:15:00Z",
+      "gebeurtenis": "Етап 0 (7162d27e): створено ізольоване робоче дерево T:\\mijn-ruimte\\ontwikkeling\\sitebouwer-vnext на гілці feature/sitebouwer-008-20261214-151000, сформовано матрицю трасування MASTER_TRACEABILITY_MATRIX.md (72 вимоги SB-VNEXT-01..72) та затверджено Майстер-План."
+    },
+    {
+      "tijd": "2026-12-14T14:55:00Z",
+      "gebeurtenis": "Хвиля 1 (b9692140): реалізовано Трек 1 (shared/sitebouwer-merk.ts, sitebouwer-rooster.ts, sitebouwer-transacties.ts, sitebouwer-model.ts) та Трек 5A (зворотна SQL-міграція 0384_sitebouwer_vnext_v1.sql з FORCE RLS і вимкненим прапорцем sitebouwer-vnext-v1, rechten.sql, shared/vlaggen.ts)."
+    },
+    {
+      "tijd": "2026-12-14T16:10:00Z",
+      "gebeurtenis": "Хвиля 2 (f6425fe2): паралельно реалізовано та інтегровано Треки 2–7 (ізольоване полотно й зовнішній оверлей з лінійками/напрямними/Shift+Click/Marquee/Inline RTE, 16 категорій елементів і 45 масок + 15 категорій розділів, виправлення HostDomApplicator у HostEditorShell vNext, безлімітні CMS/Блог/Форми v4, візуальні DAG-автоматизації та Aria-ШІ, Фотостудія + Image-Proxy + SEO/GEO/llms.txt/WebMCP + приватна аналітика без cookie)."
+    },
+    {
+      "tijd": "2026-12-14T17:45:00Z",
+      "gebeurtenis": "Хвиля 3 (bfee3679): завершено Трек 8A (.sitebouwer-bundel.zip, статичний компілятор без редакторського JS, Docker Compose / systemd Self-Hosted 1:1), незалежну ревізію Треку 8B (усунуто всі 2 високі, 5 середніх і 6 низьких зауважень безпеки/мови/UI) та живу перевірку в браузері на http://127.0.0.1:4177/ (1920px, 768px, 390px, 760px, усі 4 крайні випадки Wix, вітрина /blog, /bericht/..., /llms.txt, /.well-known/mcp.json)."
+    },
+    {
+      "tijd": "2026-12-14T18:35:00Z",
+      "gebeurtenis": "Хвиля 4: виконано безконфліктне злиття --no-ff з живою основою AUDIT-007 (20261214-164322 @ e6c8993080d9c25f7c47ee0bac1b664a26928a4f), синхронізовано orchestratie/geinstalleerd.json (levende-basis = 0), пройдено 521/521 модульних перевірок, typecheck:server і NODE_ENV=production npm run build."
+    }
+  ],
+  "keuzes": [
+    {
+      "vraag": "Як забезпечити ізоляцію полотна та усунути збої Wix Harmony на Shift+Click і вузьких вікнах < 820 px?",
+      "keuze": "Дворівнева архітектура BouwerIsolatieKader (@container 1cqw, 1280/768/390) + зовнішній шар BouwerOverlegLaag на pointer-подіях батьківського документа з Shift+Click, Marquee-протягуванням, піксельними лінійками, магнітними напрямними та адаптивними шухлядами замість блокувальної модалки < 820 px.",
+      "reden": "Прибирає крос-фреймове перехоплення подій, дозволяє одночасне виділення/групування та робить редактор працездатним навіть на екранах 760 px."
+    },
+    {
+      "vraag": "Як обійтися без платної хмарної ML-служби адаптації макетів та зовнішнього CDN зображень при 0 € витрат?",
+      "keuze": "Детермінований клієнтський авто-стек buildResponsiveStackLayout (< 2 мс на 30 елементах) у shared/sitebouwer-rooster.ts + власний локальний HTTP Image-Proxy /api/vitrine/media/:id/v1/fill/w_:w,h_:h,al_:fp,q_:q/:naam із focalPoint, LQIP і дисковим кешем + підтримка Ollama/офлайн-синтезу для Aria-ШІ.",
+      "reden": "Забезпечує нульові зовнішні витрати та повний паритет між нашим сервером і автономним розгортанням у теці zelf-hosten/."
+    },
+    {
+      "vraag": "Як безпечно виправити живе редагування складених заголовків і кнопок нашого існуючого сайту без конфлікту з React?",
+      "keuze": "Введено якір <div className='sb-host-pagina-kern'> в HostEditorShell.tsx і безпечну точкову заміну першого/цільового текстового вузла зі збереженням вкладених <span>/<em>/<svg> у HostDomApplicator.ts + автоматичне відновлення при скиді.",
+      "reden": "Запобігає затиранню структури DOM під час React reconciliation та втраті редакторських правок при перемиканні швидких стилів."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0384_sitebouwer_vnext_v1.sql, migrations/rechten.sql, shared/vlaggen.ts, shared/beheer-journaal.ts",
+      "omschrijving": "Аддитивна зворотна міграція БД з FORCE RLS за (user_id, ruimte) для таблиць бренд-токенів, журналу блогу/коментарів, DAG-автоматизацій, переглядів вітрини та хост-редактора під типово вимкненим прапорцем sitebouwer-vnext-v1."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "shared/sitebouwer-merk.ts, shared/sitebouwer-rooster.ts, shared/sitebouwer-transacties.ts, shared/sitebouwer-maskers-en-catalogus.ts, shared/sitebouwer-blog-en-formulieren-v2.ts, shared/sitebouwer-automatiseringen.ts, shared/sitebouwer-fotostudio-en-geo.ts, shared/sitebouwer-bundel.ts",
+      "omschrijving": "Повний набір спільних рушіїв vNext: дизайн-система Бренд із WCAG, сітка 1cqw на 3 екранах (1280/768/390), транзакції RFC 6902 Undo/Redo, 45 масок SVG і 16 категорій, Блог і безлімітні Форми v4 (з анти-ReDoS), DAG-автоматизації, Фотостудія/GEO/llms.txt/WebMCP, переносні .sitebouwer-bundel.zip і статичний компілятор."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/sitebouwer/* (BouwerStudio, BouwerCanvas, BouwerInspecteur, BouwerActieBalk, HostEditorShell, HostDomApplicator, HostSectieSlot, SiteBouwerPagina, BouwerCmsPaneel, BouwerFormulierenPaneel, BouwerMediaPaneel, BouwerSeoDomeinPaneel, BouwerMeertaligEnImportPaneel, BouwerHulpPaneel, sitebouwer-client.ts, sitebouwer.css) + 8 нових компонентів vNext",
+      "omschrijving": "Нове ізольоване полотно й зовнішній оверлей, лінійки й напрямні, ПКМ-меню, Inline RTE без iframe, 16 категорій елементів, 15 категорій секцій, Фотостудія, менеджер безлімітних CMS/Блогу/Форм v4, конструктор DAG і Aria-ШІ, експорт/імпорт .sitebouwer-bundel.zip та модернізований HostEditorShell vNext."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/sitebouwer-opslag.ts, backend/sitebouwer-routes.ts, backend/sitebouwer-cms-opslag.ts, backend/sitebouwer-cms-routes.ts, backend/sitebouwer-media.ts, backend/sitebouwer-vitrine.ts, backend/sitebouwer-automatiseringen-routes.ts, backend/sitebouwer-ai.ts, backend/sitebouwer-host-opslag.ts, backend/sitebouwer-host-routes.ts, backend/sitebouwer-werkblad-brug.ts, backend/index.ts, server/start.ts",
+      "omschrijving": "Серверні маршрути та сховища PG/пам'яті для vNext: перевірка status='gepubliceerd' на публічних ендпоінтах медіа й вебхуків, анти-SSRF, Image-Proxy, /blog, /bericht/:slug, /llms.txt, /sitemap_index.xml, /.well-known/mcp.json, приватна аналітика та збереження після AUDIT-007."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "zelf-hosten/ (docker-compose.zelf-hosten.yml, mijn-ruimte-zelf.service, .env.voorbeeld), docs/sitebouwer-vnext/* та tests/eenheid/sitebouwer-008-*.test.ts",
+      "omschrijving": "Пакет автономного розгортання 1:1 без жорсткої прив'язки до домену (RestrictSUIDSGID=no), двомовна документація ZELF-HOSTEN-1-OP-1.{uk,nl}.md, матриця трасування та 9 нових наборів модульних тестів vNext."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs (sitebouwer 218/218 + audit-007 16/16 + migraties-terugdraaibaar 90/90 + vlag-001-pakket 11/11 + orch-kern/cli/beoordeling/levende-basis/pakket 186/186)",
+      "uitkomst": "Пройдено 521/521 перевірок у всіх 25 прогнаних модульних наборах (0 збоїв; БД-підтести PostgreSQL без DATABASE_URL на Windows пропускалися штатно)."
+    },
+    {
+      "opdracht": "npm run typecheck:server && NODE_ENV=production npm run build",
+      "uitkomst": "Код виходу 0 для typecheck:server і виробничої збірки (kaart-controle, stap-op-register, meldingen-register-controle, vlaggen-bestuur-controle 100%, plaatsing-controle, l002-audit, kleur-contrast-controle, vite build, huis-maquette, tech-bundels-controle, bouw-extensie, build:server)."
+    },
+    {
+      "opdracht": "Жива перевірка у браузері http://127.0.0.1:4177/ (1920x1080, 768x1024, 390x844, 760x900)",
+      "uitkomst": "0 помилок консолі/HMR; підтверджено роботу студії, 4 крайніх випадків Wix, 390px Inline RTE [A/BG], HostEditorShell vNext на /overzicht?sb_edit=1 та вітрини /blog, /bericht/nova-versiya-sitebouwer-vnext, /llms.txt, /.well-known/mcp.json (host-перевірені скріншоти final_step_103.png і final_step_143.png)."
+    }
+  ],
+  "beperkingen": [
+    "БД-блоки тестів, що потребують підключення до PostgreSQL (DATABASE_URL), у локальному середовищі Windows не запускалися (проходять перевірку на копії схеми на сервері).",
+    "Оприлюднення виконується через release/* гілку (B-031); установлення на бойовий сервер виконує виключно власник ключем доступу."
+  ],
+  "risicoUitleg": []
+}

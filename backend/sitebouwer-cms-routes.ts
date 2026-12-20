@@ -12,6 +12,13 @@ import {
   type SiteBouwerCmsOpslag,
 } from './sitebouwer-cms-opslag';
 import {
+  genereerBlogAtomXml,
+  genereerBlogRssXml,
+  type BlogBerichtStatus,
+  type BlogReactieStatus,
+  type FormulierVoorwaardelijkeRegel,
+} from '../shared/sitebouwer-blog-en-formulieren-v2';
+import {
   CMS_VERTICALEN,
   exporteerCmsCsv,
   exporteerCmsJson,
@@ -33,7 +40,7 @@ type SessionOk = {
   service?: string;
 };
 type RequireSession = (event: Record<string, unknown>, body: unknown) => Promise<SessionOk | { errorCode: string }>;
-type Ctx = { event: Record<string, unknown>; body: unknown };
+type Ctx = { event: Record<string, unknown>; body: unknown; query?: Record<string, string> };
 
 export interface CrmLeadUitkomst {
   klantId?: string;
@@ -152,6 +159,7 @@ export function createSiteBouwerCmsRoutes(deps: SiteBouwerCmsRouteDeps) {
           naam: String(r.body.naam || ''),
           omschrijving: typeof r.body.omschrijving === 'string' ? r.body.omschrijving : undefined,
           verticalId: typeof r.body.verticalId === 'string' ? (r.body.verticalId as CmsVerticalId) : undefined,
+          dynamischeRoute: typeof r.body.dynamischeRoute === 'string' ? r.body.dynamischeRoute : undefined,
           velden: Array.isArray(r.body.velden) ? (r.body.velden as CmsVeld[]) : [],
           rechten: r.body.rechten && typeof r.body.rechten === 'object' ? (r.body.rechten as Partial<CmsRechten>) : undefined,
         });
@@ -170,6 +178,7 @@ export function createSiteBouwerCmsRoutes(deps: SiteBouwerCmsRouteDeps) {
           verwachteVersie: parseVersie(r.body.verwachteVersie),
           naam: typeof r.body.naam === 'string' ? r.body.naam : undefined,
           omschrijving: typeof r.body.omschrijving === 'string' ? r.body.omschrijving : undefined,
+          dynamischeRoute: typeof r.body.dynamischeRoute === 'string' ? r.body.dynamischeRoute : undefined,
           velden: Array.isArray(r.body.velden) ? (r.body.velden as CmsVeld[]) : undefined,
           rechten: r.body.rechten && typeof r.body.rechten === 'object' ? (r.body.rechten as Partial<CmsRechten>) : undefined,
         });
@@ -362,6 +371,10 @@ export function createSiteBouwerCmsRoutes(deps: SiteBouwerCmsRouteDeps) {
           omschrijving: typeof r.body.omschrijving === 'string' ? r.body.omschrijving : undefined,
           velden: Array.isArray(r.body.velden) ? (r.body.velden as FormulierVeldV4[]) : [],
           stappen: Array.isArray(r.body.stappen) ? (r.body.stappen as FormulierStapV4[]) : [],
+          voorwaardelijkeRegels: Array.isArray(r.body.voorwaardelijkeRegels)
+            ? (r.body.voorwaardelijkeRegels as FormulierVoorwaardelijkeRegel[])
+            : undefined,
+          voorbeeldModus: r.body.voorbeeldModus === true,
           instellingen: r.body.instellingen && typeof r.body.instellingen === 'object'
             ? (r.body.instellingen as Partial<FormulierInstellingenV4>)
             : undefined,
@@ -384,6 +397,10 @@ export function createSiteBouwerCmsRoutes(deps: SiteBouwerCmsRouteDeps) {
           omschrijving: typeof r.body.omschrijving === 'string' ? r.body.omschrijving : undefined,
           velden: Array.isArray(r.body.velden) ? (r.body.velden as FormulierVeldV4[]) : undefined,
           stappen: Array.isArray(r.body.stappen) ? (r.body.stappen as FormulierStapV4[]) : undefined,
+          voorwaardelijkeRegels: Array.isArray(r.body.voorwaardelijkeRegels)
+            ? (r.body.voorwaardelijkeRegels as FormulierVoorwaardelijkeRegel[])
+            : undefined,
+          voorbeeldModus: typeof r.body.voorbeeldModus === 'boolean' ? r.body.voorbeeldModus : undefined,
           instellingen: r.body.instellingen && typeof r.body.instellingen === 'object'
             ? (r.body.instellingen as Partial<FormulierInstellingenV4>)
             : undefined,
@@ -507,6 +524,167 @@ export function createSiteBouwerCmsRoutes(deps: SiteBouwerCmsRouteDeps) {
         });
       } catch (e) { return afhandelen(e); }
     }],
+
+    'POST /api/owner/sitebouwer/formulieren/voorbeeld-inzending': [async (ctx: Ctx) => {
+      const r = await toegang(ctx, 'form-voorbeeld', 90);
+      if ('fout' in r) return r.fout;
+      try {
+        if (!opslag.valideerVoorbeeldFormulierInzending) {
+          return json({ ok: false, error: 'NIET_ONDERSTEUND' }, 501);
+        }
+        const siteId = String(r.body.siteId || '');
+        const formulierId = String(r.body.formulierId || '');
+        const waarden = r.body.waarden && typeof r.body.waarden === 'object' && !Array.isArray(r.body.waarden)
+          ? (r.body.waarden as Record<string, unknown>)
+          : {};
+        const sim = await opslag.valideerVoorbeeldFormulierInzending(r.lade, {
+          siteId,
+          formulierId,
+          waarden,
+          bronPad: typeof r.body.bronPad === 'string' ? r.body.bronPad : '/voorbeeld',
+        });
+        if (!sim.ok) {
+          return json({ ok: false, error: sim.error, details: sim.details ?? null, voorbeeldModus: true }, sim.status);
+        }
+        return json({
+          ok: true,
+          voorbeeldModus: true,
+          simulatie: true,
+          inzendingId: sim.inzending.id,
+          bericht: sim.formulier.instellingen.succesBericht,
+          contact: sim.inzending.contact,
+          waarden: sim.inzending.waarden,
+          verborgenVelden: [...sim.regelEvaluatie.verborgenVelden],
+          gesprongenNaarStapId: sim.regelEvaluatie.gesprongenNaarStapId,
+        });
+      } catch (e) { return afhandelen(e); }
+    }],
+
+    // Двигун Блогу (SB-VNEXT-49)
+    'POST /api/owner/sitebouwer/cms/blog/overzicht': [async (ctx: Ctx) => {
+      const r = await toegang(ctx, 'blog-overzicht', 120);
+      if ('fout' in r) return r.fout;
+      try {
+        const siteId = String(r.body.siteId || '');
+        const status = r.body.status === 'concept' || r.body.status === 'gepubliceerd' ? (r.body.status as BlogBerichtStatus) : 'alle';
+        const berichten = await opslag.lijstBlogBerichten(r.lade, {
+          siteId,
+          status,
+          categorie: typeof r.body.categorie === 'string' ? r.body.categorie : undefined,
+          tag: typeof r.body.tag === 'string' ? r.body.tag : undefined,
+          zoek: typeof r.body.zoek === 'string' ? r.body.zoek : undefined,
+        });
+        const reacties = opslag.lijstBlogReacties
+          ? await opslag.lijstBlogReacties(r.lade, { siteId })
+          : [];
+        return json({ ok: true, ruimte: r.lade.ruimte, berichten, reacties });
+      } catch (e) { return afhandelen(e); }
+    }],
+
+    'POST /api/owner/sitebouwer/cms/blog/bewaren': [async (ctx: Ctx) => {
+      const r = await toegang(ctx, 'blog-bewaren', 60);
+      if ('fout' in r) return r.fout;
+      try {
+        const siteId = String(r.body.siteId || '').trim();
+        if (!siteId) return json({ ok: false, error: 'SITE_ID_ONTBREEKT' }, 400);
+        const bericht = await opslag.bewaarBlogBericht(r.lade, {
+          siteId,
+          berichtId: typeof r.body.berichtId === 'string' && r.body.berichtId.trim() ? r.body.berichtId.trim() : undefined,
+          verwachteVersie: r.body.verwachteVersie !== undefined && r.body.verwachteVersie !== '' ? Number(r.body.verwachteVersie) : undefined,
+          slug: typeof r.body.slug === 'string' ? r.body.slug : undefined,
+          titel: String(r.body.titel || ''),
+          samenvatting: typeof r.body.samenvatting === 'string' ? r.body.samenvatting : undefined,
+          inhoudHtml: typeof r.body.inhoudHtml === 'string' ? r.body.inhoudHtml : undefined,
+          omslagMediaUrl: typeof r.body.omslagMediaUrl === 'string' ? r.body.omslagMediaUrl : undefined,
+          auteurNaam: typeof r.body.auteurNaam === 'string' ? r.body.auteurNaam : undefined,
+          categorie: typeof r.body.categorie === 'string' ? r.body.categorie : undefined,
+          tags: Array.isArray(r.body.tags)
+            ? r.body.tags.map(String)
+            : typeof r.body.tags === 'string'
+              ? String(r.body.tags).split(/[;,]/).map((s) => s.trim()).filter(Boolean)
+              : undefined,
+          leestijdMin: typeof r.body.leestijdMin === 'number' ? r.body.leestijdMin : undefined,
+          status: r.body.status === 'gepubliceerd' ? 'gepubliceerd' : 'concept',
+        });
+        await audit(r.auth.user.id, 'owner.sitebouwer.cms.blog.bewaard', r.lade, {
+          siteId: bericht.siteId,
+          berichtId: bericht.id,
+          status: bericht.status,
+        });
+        return json({ ok: true, bericht });
+      } catch (e) { return afhandelen(e); }
+    }],
+
+    'POST /api/owner/sitebouwer/cms/blog/verwijderen': [async (ctx: Ctx) => {
+      const r = await toegang(ctx, 'blog-verwijderen', 30);
+      if ('fout' in r) return r.fout;
+      try {
+        const siteId = String(r.body.siteId || '');
+        const berichtId = String(r.body.berichtId || '');
+        const gewist = await opslag.verwijderBlogBericht(r.lade, siteId, berichtId);
+        if (gewist) {
+          await audit(r.auth.user.id, 'owner.sitebouwer.cms.blog.verwijderd', r.lade, { siteId, berichtId });
+        }
+        return json({ ok: gewist });
+      } catch (e) { return afhandelen(e); }
+    }],
+
+    'POST /api/owner/sitebouwer/cms/blog/reacties/overzicht': [async (ctx: Ctx) => {
+      const r = await toegang(ctx, 'blog-reacties-overzicht', 120);
+      if ('fout' in r) return r.fout;
+      try {
+        const siteId = String(r.body.siteId || '');
+        const status = (['in_afwachting', 'goedgekeurd', 'spam', 'alle'].includes(String(r.body.status))
+          ? String(r.body.status)
+          : 'alle') as BlogReactieStatus | 'alle';
+        const reacties = opslag.lijstBlogReacties
+          ? await opslag.lijstBlogReacties(r.lade, {
+              siteId,
+              berichtId: typeof r.body.berichtId === 'string' ? r.body.berichtId : undefined,
+              status,
+            })
+          : [];
+        return json({ ok: true, reacties });
+      } catch (e) { return afhandelen(e); }
+    }],
+
+    'POST /api/owner/sitebouwer/cms/blog/reacties/modereren': [async (ctx: Ctx) => {
+      const r = await toegang(ctx, 'blog-reactie-modereren', 60);
+      if ('fout' in r) return r.fout;
+      try {
+        const siteId = String(r.body.siteId || '');
+        const reactieId = String(r.body.reactieId || '');
+        const status = String(r.body.status || '') as BlogReactieStatus;
+        if (!['in_afwachting', 'goedgekeurd', 'spam'].includes(status)) {
+          return json({ ok: false, error: 'ONGELDIGE_STATUS' }, 400);
+        }
+        const reactie = await opslag.modereerBlogReactie(r.lade, { siteId, reactieId, status });
+        if (!reactie) return json({ ok: false, error: 'REACTIE_NIET_GEVONDEN' }, 404);
+        await audit(r.auth.user.id, 'owner.sitebouwer.cms.blog.reactie_gemodereerd', r.lade, {
+          siteId,
+          reactieId,
+          status,
+        });
+        return json({ ok: true, reactie });
+      } catch (e) { return afhandelen(e); }
+    }],
+
+    'POST /api/owner/sitebouwer/cms/blog/rss-voorbeeld': [async (ctx: Ctx) => {
+      const r = await toegang(ctx, 'blog-rss-voorbeeld', 60);
+      if ('fout' in r) return r.fout;
+      try {
+        const siteId = String(r.body.siteId || '');
+        const siteTitel = typeof r.body.siteTitel === 'string' && r.body.siteTitel.trim() ? r.body.siteTitel.trim() : 'Блог сайту';
+        const siteUrl = typeof r.body.siteUrl === 'string' && r.body.siteUrl.trim() ? r.body.siteUrl.trim() : 'https://example.com';
+        const taal = (r.body.taal === 'nl' ? 'nl' : 'uk') as BouwerTaal;
+        const berichten = await opslag.lijstBlogBerichten(r.lade, { siteId, status: 'gepubliceerd' });
+        return json({
+          ok: true,
+          rssXml: genereerBlogRssXml({ siteTitel, siteUrl, taal, berichten }),
+          atomXml: genereerBlogAtomXml({ siteTitel, siteUrl, taal, berichten }),
+        });
+      } catch (e) { return afhandelen(e); }
+    }],
   };
 }
 
@@ -558,6 +736,7 @@ export async function behandelPubliekeFormulierInzending(
   const waarden = body.waarden && typeof body.waarden === 'object' && !Array.isArray(body.waarden)
     ? (body.waarden as Record<string, unknown>)
     : body;
+  const isVoorbeeld = body.voorbeeldModus === true || body.isVoorbeeldModus === true;
   const res = await opslag.noteerPubliekeInzending({
     siteId: typeof body.siteId === 'string' ? body.siteId : undefined,
     siteSlug: typeof body.siteSlug === 'string' ? body.siteSlug : undefined,
@@ -566,10 +745,30 @@ export async function behandelPubliekeFormulierInzending(
     waarden,
     bronPad: typeof body.bronPad === 'string' ? body.bronPad : '/',
     ipHash,
+    voorbeeldModus: isVoorbeeld,
   });
 
   if (!res.ok) {
     return json({ ok: false, error: res.error, details: res.details ?? null }, res.status);
+  }
+
+  const rawDoorstuur = res.formulier.instellingen.doorstuurUrl?.trim();
+  const veiligeDoorstuur = rawDoorstuur ? veiligeHref(rawDoorstuur) : '';
+
+  // Безпечний тестовий режим Preview (SB-VNEXT-54): не створюємо бойовий лід у CRM і не засмічуємо заявки.
+  if (res.voorbeeldModus) {
+    return json({
+      ok: true,
+      voorbeeldModus: true,
+      simulatie: true,
+      inzendingId: res.inzending.id,
+      bericht: res.formulier.instellingen.succesBericht,
+      doorstuurUrl: veiligeDoorstuur && veiligeDoorstuur !== '#' ? veiligeDoorstuur : null,
+      contact: res.inzending.contact,
+      waarden: res.inzending.waarden,
+      verborgenVelden: res.regelEvaluatie ? [...res.regelEvaluatie.verborgenVelden] : [],
+      gesprongenNaarStapId: res.regelEvaluatie?.gesprongenNaarStapId ?? null,
+    });
   }
 
   const leadPayload: CrmLeadPayload = {
@@ -614,12 +813,179 @@ export async function behandelPubliekeFormulierInzending(
     },
   }).catch(() => undefined);
 
-  const rawDoorstuur = res.formulier.instellingen.doorstuurUrl?.trim();
-  const veiligeDoorstuur = rawDoorstuur ? veiligeHref(rawDoorstuur) : '';
   return json({
     ok: true,
     inzendingId: res.inzending.id,
     bericht: res.formulier.instellingen.succesBericht,
     doorstuurUrl: veiligeDoorstuur && veiligeDoorstuur !== '#' ? veiligeDoorstuur : null,
   });
+}
+
+function leesPubliekeQuery(ctx: Ctx): Record<string, string> {
+  const q1 = ctx.query && typeof ctx.query === 'object' ? ctx.query : {};
+  const q2 = (ctx.event.queryStringParameters && typeof ctx.event.queryStringParameters === 'object'
+    ? (ctx.event.queryStringParameters as Record<string, string>)
+    : {});
+  return { ...q2, ...q1 };
+}
+
+export interface PubliekeBlogDeps {
+  opslag?: SiteBouwerCmsOpslag;
+  rateLimitFn?: typeof rateLimit;
+  auditFn?: typeof auditToevoegen;
+  vlagPubliekAan?: () => Promise<boolean>;
+}
+
+/** Публічний список опублікованих статей блогу та схвалених коментарів `GET/POST /api/vitrine/blog/overzicht`. */
+export async function behandelPubliekeBlogOverzicht(ctx: Ctx, deps: PubliekeBlogDeps = {}) {
+  if (deps.vlagPubliekAan) {
+    const aan = await deps.vlagPubliekAan().catch(() => false);
+    if (!aan) return json({ ok: false, error: 'VLAG_UIT' }, 403);
+  }
+  const opslag = deps.opslag ?? pgSiteBouwerCmsOpslag;
+  const rlFn = deps.rateLimitFn ?? rateLimit;
+  const ipHash = createHash('sha256').update(haalClientIp(ctx.event)).digest('hex').slice(0, 24);
+  const lim = await rlFn(`vitrine:blog-lezen:${ipHash}`, 120, 60);
+  if (!lim.ok) return json({ ok: false, error: 'RATE_LIMITED', retryAfter: lim.retryAfter }, 429);
+
+  const q = leesPubliekeQuery(ctx);
+  const body = bObj(ctx.body);
+  const siteId = typeof body.siteId === 'string' ? body.siteId : q.siteId;
+  const siteSlug = typeof body.siteSlug === 'string' ? body.siteSlug : q.siteSlug;
+  const categorie = typeof body.categorie === 'string' ? body.categorie : q.categorie;
+  const tag = typeof body.tag === 'string' ? body.tag : q.tag;
+  const zoek = typeof body.zoek === 'string' ? body.zoek : q.zoek;
+
+  const res = opslag.haalPubliekeBlogGegevens
+    ? await opslag.haalPubliekeBlogGegevens({ siteId, siteSlug, categorie, tag, zoek })
+    : null;
+  if (!res) return json({ ok: false, error: 'BLOG_NIET_GEVONDEN' }, 404);
+  return json({ ok: true, ...res });
+}
+
+/** Публічний прийом коментаря до статті блогу `POST /api/vitrine/blog/reactie` (honeypot + премодерація). */
+export async function behandelPubliekeBlogReactie(ctx: Ctx, deps: PubliekeBlogDeps = {}) {
+  if (deps.vlagPubliekAan) {
+    const aan = await deps.vlagPubliekAan().catch(() => false);
+    if (!aan) return json({ ok: false, error: 'VLAG_UIT' }, 403);
+  }
+  const opslag = deps.opslag ?? pgSiteBouwerCmsOpslag;
+  const rlFn = deps.rateLimitFn ?? rateLimit;
+  const auditFn = deps.auditFn ?? auditToevoegen;
+  const body = bObj(ctx.body);
+  const ipHash = createHash('sha256').update(haalClientIp(ctx.event)).digest('hex').slice(0, 24);
+  const lim = await rlFn(`vitrine:blog-reactie:${ipHash}`, 15, 60);
+  if (!lim.ok) return json({ ok: false, error: 'RATE_LIMITED', retryAfter: lim.retryAfter }, 429);
+
+  const res = await opslag.voegBlogReactieToe({
+    siteId: typeof body.siteId === 'string' ? body.siteId : undefined,
+    siteSlug: typeof body.siteSlug === 'string' ? body.siteSlug : undefined,
+    berichtId: typeof body.berichtId === 'string' ? body.berichtId : undefined,
+    berichtSlug: typeof body.berichtSlug === 'string' ? body.berichtSlug : undefined,
+    auteurNaam: String(body.auteurNaam || ''),
+    auteurEmail: typeof body.auteurEmail === 'string' ? body.auteurEmail : '',
+    inhoud: String(body.inhoud || ''),
+    __hp_website: typeof body.__hp_website === 'string' ? body.__hp_website : undefined,
+  });
+
+  if (!res.ok) {
+    return json({ ok: false, error: res.error, details: res.details ?? null }, res.status);
+  }
+
+  await auditFn({
+    ownerId: res.ownerUserId,
+    actorId: 'vitrine-bezoeker',
+    action: 'owner.sitebouwer.cms.blog.reactie_ontvangen',
+    type: 'sitebouwer',
+    result: 'success',
+    details: {
+      siteId: res.bericht.siteId,
+      berichtId: res.bericht.id,
+      reactieId: res.reactie.id,
+      ruimte: res.ruimte,
+    },
+  }).catch(() => undefined);
+
+  return json({
+    ok: true,
+    reactie: res.reactie,
+    wachtOpModeratie: res.reactie.status === 'in_afwachting',
+  });
+}
+
+/** Публічний лічильник переглядів / вподобань `POST /api/vitrine/blog/like`. */
+export async function behandelPubliekeBlogLike(ctx: Ctx, deps: PubliekeBlogDeps = {}) {
+  if (deps.vlagPubliekAan) {
+    const aan = await deps.vlagPubliekAan().catch(() => false);
+    if (!aan) return json({ ok: false, error: 'VLAG_UIT' }, 403);
+  }
+  const opslag = deps.opslag ?? pgSiteBouwerCmsOpslag;
+  const rlFn = deps.rateLimitFn ?? rateLimit;
+  const body = bObj(ctx.body);
+  const ipHash = createHash('sha256').update(haalClientIp(ctx.event)).digest('hex').slice(0, 24);
+  const lim = await rlFn(`vitrine:blog-like:${ipHash}`, 40, 60);
+  if (!lim.ok) return json({ ok: false, error: 'RATE_LIMITED', retryAfter: lim.retryAfter }, 429);
+
+  const soort = body.soort === 'weergave' ? 'weergave' : 'like';
+  const res = await opslag.verhoogBlogTeller({
+    siteId: typeof body.siteId === 'string' ? body.siteId : undefined,
+    siteSlug: typeof body.siteSlug === 'string' ? body.siteSlug : undefined,
+    berichtId: typeof body.berichtId === 'string' ? body.berichtId : undefined,
+    berichtSlug: typeof body.berichtSlug === 'string' ? body.berichtSlug : undefined,
+    soort,
+  });
+  if (!res.ok) return json({ ok: false, error: res.error }, res.status);
+  return json({ ok: true, weergaven: res.weergaven, likes: res.likes });
+}
+
+/** Публічна стрічка RSS 2.0 / Atom XML блогу `GET /api/vitrine/blog/rss`. */
+export async function behandelPubliekeBlogRss(ctx: Ctx, deps: PubliekeBlogDeps = {}) {
+  if (deps.vlagPubliekAan) {
+    const aan = await deps.vlagPubliekAan().catch(() => false);
+    if (!aan) return json({ ok: false, error: 'VLAG_UIT' }, 403);
+  }
+  const opslag = deps.opslag ?? pgSiteBouwerCmsOpslag;
+  const q = leesPubliekeQuery(ctx);
+  const siteId = q.siteId;
+  const siteSlug = q.siteSlug;
+  const formaat = q.formaat === 'atom' ? 'atom' : 'rss';
+  const taal = (q.taal === 'nl' ? 'nl' : 'uk') as BouwerTaal;
+
+  const data = opslag.haalPubliekeBlogGegevens
+    ? await opslag.haalPubliekeBlogGegevens({ siteId, siteSlug })
+    : null;
+  if (!data) {
+    return {
+      statusCode: 404,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+      body: 'Blog niet gevonden',
+    };
+  }
+
+  const headers = (ctx.event.headers || {}) as Record<string, string | undefined>;
+  const host = String(headers.host || headers.Host || 'tarasevych.com').replace(/[^a-zA-Z0-9.:-]/g, '');
+  const siteUrl = `https://${host}`;
+  const xml = formaat === 'atom'
+    ? genereerBlogAtomXml({ siteTitel: data.siteTitel || 'Блог', siteUrl, taal, berichten: data.berichten })
+    : genereerBlogRssXml({ siteTitel: data.siteTitel || 'Блог', siteUrl, taal, berichten: data.berichten });
+
+  return {
+    statusCode: 200,
+    headers: {
+      'Content-Type': formaat === 'atom' ? 'application/atom+xml; charset=utf-8' : 'application/rss+xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=120',
+      'X-Content-Type-Options': 'nosniff',
+    },
+    body: xml,
+  };
+}
+
+export function createSiteBouwerPubliekeBlogRoutes(deps: PubliekeBlogDeps = {}) {
+  return {
+    'GET /api/vitrine/blog/overzicht': [async (ctx: Ctx) => behandelPubliekeBlogOverzicht(ctx, deps)],
+    'POST /api/vitrine/blog/overzicht': [async (ctx: Ctx) => behandelPubliekeBlogOverzicht(ctx, deps)],
+    'POST /api/vitrine/blog/reactie': [async (ctx: Ctx) => behandelPubliekeBlogReactie(ctx, deps)],
+    'POST /api/vitrine/blog/like': [async (ctx: Ctx) => behandelPubliekeBlogLike(ctx, deps)],
+    'GET /api/vitrine/blog/rss': [async (ctx: Ctx) => behandelPubliekeBlogRss(ctx, deps)],
+  };
 }

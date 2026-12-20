@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "SITEBOUWER-008",
+  "agent": "antigravity",
+  "tak": "feature/sitebouwer-008-20261214-151000",
+  "basisCommit": "3e439bef0138485f141ec8ca64f2c4062830d75e",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-14T18:38:11.744Z",
+  "bijgewerkt": "2026-12-14T18:38:11.746Z",
+  "omschrijving": "SITEBOUWER-008: SiteBouwer vNext та HostEditorShell vNext — 3 екрани (1280/768/390, 1cqw), система Бренд, ізольоване полотно з оверлеєм і Inline RTE, 16 категорій елементів і 43+ маски, безлімітні CMS/Блог/Форми v4, DAG-автоматизації, Aria-ШІ, Фотостудія, Image-Proxy, SEO/GEO/llms.txt/WebMCP, приватна аналітика та паритет Self-Hosted 1:1 під прапорцем sitebouwer-vnext-v1",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

@@ -1,7 +1,7 @@
 // Kaart «Поточне розгортання»: leest elke ~1,5 s /api/owner/uitrol/live (database app.uitrol_runs + app.uitrol_run_regels, door de app gevuld uit de
 // bestanden die root schrijft) en toont fasen, deelstappen, voortgang, verstreken tijd en de echte terminaluitvoer — niet alleen een percentage.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, CircleDashed, Clock, Fingerprint, Link2, Loader2, OctagonX, ScrollText, ShieldCheck, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, CircleDashed, Clock, Fingerprint, Link2, Loader2, OctagonX, ScrollText, ShieldCheck, XCircle } from 'lucide-react';
 import Conveyor from './Conveyor';
 import { conveyorStand } from './conveyor-stand';
 import { api } from '../platform/client';
@@ -14,6 +14,7 @@ import { DEELSTAPPEN, FASEN, deelStanden, duur, methodeTekst, runDuur, staatTeks
 export type WachtOpRoot = { id: string; versie: string; beslistOp: string };
 type Props = {
   actiefTab?: boolean;
+  syncTick?: number;
   lang: Lang; context: Record<string, unknown>; wachtendOpGoedkeuring: number; goedgekeurd: WachtOpRoot[];
   openLog: (runId: string) => void; openDiagnose: () => void; onRunVerandert?: (run: Run | null) => void;
   /** Stand van de wizard «Нове оновлення»: bij een nieuw bestand beginnen de vier fases opnieuw, los van de vorige run. */
@@ -57,8 +58,9 @@ export function isOudeRun(run: Run | null, goedgekeurd: WachtOpRoot[]): boolean 
   return Number.isFinite(eerst) && Date.parse(run.gestart) < eerst - 2000;
 }
 
-export default function LiveKaart({ actiefTab = true, lang, context, wachtendOpGoedkeuring, goedgekeurd, openLog, openDiagnose, onRunVerandert, flow, stoppen, busy }: Props) {
+export default function LiveKaart({ actiefTab = true, syncTick, lang, context, wachtendOpGoedkeuring, goedgekeurd, openLog, openDiagnose, onRunVerandert, flow, stoppen, busy }: Props) {
   const [laatsteRun, setRun] = useState<Run | null>(null);
+  const [handmatigOpen, setHandmatigOpen] = useState(false);
   const [stopVeld, setStopVeld] = useState(false);
   const [stopReden, setStopReden] = useState('');
   // De wizard (stap 5) kan het stopveld openen: één plek voor de knop, bereikbaar vanuit beide kaarten.
@@ -80,6 +82,10 @@ export default function LiveKaart({ actiefTab = true, lang, context, wachtendOpG
   const tikt = actief || overMs > 0;
   const actiefRef = useRef(actief);
   actiefRef.current = actief;
+  const overMsRef = useRef(overMs);
+  overMsRef.current = overMs;
+  const actiefTabRef = useRef(actiefTab);
+  actiefTabRef.current = actiefTab;
 
   const poll = useCallback(async () => {
     if (bezig.current) return;
@@ -100,31 +106,89 @@ export default function LiveKaart({ actiefTab = true, lang, context, wachtendOpG
         const rVers = Boolean(r.run && (r.run.staat === 'bezig' || (Number.isFinite(rEind) && Date.now() + skew.current - rEind < OPSCHONEN_MS)));
         if (nieuwId && rVers) {
           const volledig = (await api.post('/api/owner/uitrol/live', { ...context, run: nieuwId, na: -1 })).data as LiveAntwoord;
-          setRun(volledig.run);
-          setRegels(volledig.regels);
-          meer.current = volledig.regels.length >= PAGINA;
-          cursor.current = volledig.regels.length ? volledig.regels[volledig.regels.length - 1].nr : -1;
-          onRunVerandert?.(volledig.run);
+          const vRegels = Array.isArray(volledig?.regels) ? volledig.regels : [];
+          setRun(volledig?.run ?? null);
+          setRegels(vRegels);
+          meer.current = vRegels.length >= PAGINA;
+          cursor.current = vRegels.length ? vRegels[vRegels.length - 1].nr : -1;
+          onRunVerandert?.(volledig?.run ?? null);
           setFout('');
           return;
         }
       }
-      setRun(r.run);
-      if (r.regels.length) { meer.current = r.regels.length >= PAGINA; cursor.current = r.regels[r.regels.length - 1].nr; setRegels((oud) => [...oud, ...r.regels].slice(-MAX_REGELS)); }
-      onRunVerandert?.(r.run);
+      const rRegels = Array.isArray(r?.regels) ? r.regels : [];
+      setRun(r?.run ?? null);
+      if (rRegels.length) { meer.current = rRegels.length >= PAGINA; cursor.current = rRegels[rRegels.length - 1].nr; setRegels((oud) => [...oud, ...rRegels].slice(-MAX_REGELS)); }
+      onRunVerandert?.(r?.run ?? null);
       setFout('');
     } catch { setFout(tr(lang, 'Немає зв’язку із сервером — повторюю…', 'Geen verbinding met de server — opnieuw proberen…')); }
     finally { bezig.current = false; }
   }, [context, lang, onRunVerandert]);
 
+  const gecoordineerd = typeof syncTick === 'number';
+  const leesPaginaKetens = useCallback(async () => {
+    await poll();
+    let bewaker = 0;
+    while (meer.current && !document.hidden && bewaker < 8) {
+      bewaker += 1;
+      await poll();
+    }
+  }, [poll]);
+
+  const liveMoetLaden = actiefTab || actief || overMs > 0;
+  const vorigLiveSyncTickRef = useRef(syncTick);
+  const vorigLiveMoetLadenRef = useRef(false);
   useEffect(() => {
-    if (!actiefTab && !actiefRef.current) return undefined;
+    if (!gecoordineerd) return undefined;
+    const syncVeranderd = vorigLiveSyncTickRef.current !== syncTick;
+    vorigLiveSyncTickRef.current = syncTick;
+    const werdActief = liveMoetLaden && !vorigLiveMoetLadenRef.current;
+    vorigLiveMoetLadenRef.current = liveMoetLaden;
+    if (!liveMoetLaden || document.hidden) return undefined;
+    if (syncVeranderd || werdActief) {
+      void leesPaginaKetens();
+    }
+    return undefined;
+  }, [gecoordineerd, syncTick, liveMoetLaden, leesPaginaKetens]); // синхронізовано з координатором опитування (syncTick)
+
+  useEffect(() => {
+    if (gecoordineerd || !liveMoetLaden) return undefined;
     let weg = false; let t = 0;
-    const lus = async () => { if (weg) return; if (!document.hidden && (actiefTab || actiefRef.current)) await poll(); if (!weg) t = window.setTimeout(lus, meer.current ? 50 : actiefRef.current ? 1500 : 20000); };
+    const plan = (delay: number) => {
+      if (weg || t) return;
+      t = window.setTimeout(() => { t = 0; void lus(); }, delay);
+    };
+    const lus = async () => {
+      if (weg) return;
+      if (!document.hidden && (actiefTabRef.current || actiefRef.current || overMsRef.current > 0)) {
+        await poll();
+      }
+      if (!weg && !document.hidden && (meer.current || actiefRef.current || overMsRef.current > 0)) {
+        plan(meer.current ? 50 : 4000);
+      }
+    };
+    const bijZichtbaar = () => {
+      if (weg || document.hidden) return;
+      if (actiefTabRef.current || actiefRef.current || overMsRef.current > 0) {
+        if (t) { window.clearTimeout(t); t = 0; }
+        void lus();
+      }
+    };
+    document.addEventListener('visibilitychange', bijZichtbaar);
     void lus();
-    return () => { weg = true; window.clearTimeout(t); };
-  }, [poll, actief, actiefTab]); // bij het wisselen van rust ↔ actief meteen opnieuw peilen
-  useEffect(() => { if (!tikt) return; const t = window.setInterval(() => setNu(Date.now()), 1000); return () => window.clearInterval(t); }, [tikt]);
+    return () => {
+      weg = true;
+      document.removeEventListener('visibilitychange', bijZichtbaar);
+      if (t) window.clearTimeout(t);
+    };
+  }, [gecoordineerd, liveMoetLaden, poll]);
+  useEffect(() => {
+    if (!tikt) return undefined;
+    const t = window.setInterval(() => {
+      if (!document.hidden) setNu(Date.now());
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [tikt]);
 
   const wachtSec = goedgekeurd.length ? Math.max(0, Math.round((nu - Math.min(...goedgekeurd.map((g) => Date.parse(g.beslistOp)))) / 1000)) : 0;
   const rootStil = goedgekeurd.length > 0 && !(run && run.staat === 'bezig') && wachtSec > 60;
@@ -148,7 +212,7 @@ export default function LiveKaart({ actiefTab = true, lang, context, wachtendOpG
   const vast = rustig && !!laatsteFasen.current && !eindstand(laatsteFasen.current.f) && Date.now() - laatsteFasen.current.ts < 180_000
     && (Object.values(laatsteFasen.current.f) as FaseStand[]).some((x) => x !== 'wacht');
   const [, setVastTik] = useState(0);
-  useEffect(() => { if (!vast) return; const i = window.setInterval(() => setVastTik((x) => x + 1), 2000); return () => window.clearInterval(i); }, [vast]);
+  useEffect(() => { if (!vast) return; const i = window.setInterval(() => { if (!document.hidden) setVastTik((x) => x + 1); }, 2000); return () => window.clearInterval(i); }, [vast]);
   const fasen = useMemo<Record<Fase, FaseStand>>(() => {
     if (!vast || !laatsteFasen.current) return fasenBasis;
     const l = { ...laatsteFasen.current.f };
@@ -171,7 +235,43 @@ export default function LiveKaart({ actiefTab = true, lang, context, wachtendOpG
     return lopendeDeel ? tr(lang, lopendeDeel.uk, lopendeDeel.nl) : '';
   };
 
-  return <section className='ut-kaart ut-live' data-ut-live data-staat={run?.staat || 'leeg'} data-idle={(!nieuweFlow && !run && goedgekeurd.length === 0 && wachtendOpGoedkeuring === 0) || undefined} aria-labelledby='ut-live-titel'>
+  const isIdle = !nieuweFlow && !run && goedgekeurd.length === 0 && wachtendOpGoedkeuring === 0 && !fout && !vast;
+  const vorigNietIdleRef = useRef(false);
+  useEffect(() => {
+    if (!isIdle) {
+      vorigNietIdleRef.current = true;
+    } else if (vorigNietIdleRef.current) {
+      vorigNietIdleRef.current = false;
+      setHandmatigOpen(false);
+    }
+  }, [isIdle]);
+
+  if (isIdle && !handmatigOpen) {
+    return (
+      <section className='ut-kaart ut-live ut-live-compact' data-ut-live data-staat='leeg' data-idle='true' data-ingeklapt='true' aria-labelledby='ut-live-titel'>
+        <h2 id='ut-live-titel' className='ut-live-compact-kop'>
+          <button
+            type='button'
+            className='ut-live-compact-balk'
+            aria-expanded={false}
+            aria-label={tr(lang, 'Розгорнути етапи розгортання', 'Uitrolfasen uitklappen')}
+            title={tr(lang, 'Розгорнути конвеєр етапів встановлення', 'Installatiefasen uitklappen')}
+            onClick={() => setHandmatigOpen(true)}
+          >
+            <span className='ut-live-compact-punt' aria-hidden='true' />
+            <span className='ut-live-compact-tekst'>
+              {tr(lang, 'Нічого не відбувається · готово до нового розгортання', 'Er draait niets · klaar voor nieuwe uitrol')}
+            </span>
+            <span className='ut-chevron-los' aria-hidden='true'>
+              <ChevronDown />
+            </span>
+          </button>
+        </h2>
+      </section>
+    );
+  }
+
+  return <section className='ut-kaart ut-live' data-ut-live data-staat={run?.staat || 'leeg'} data-idle={isIdle || undefined} data-monochroom={(isIdle && handmatigOpen) || undefined} aria-labelledby='ut-live-titel'>
     <header className='ut-kaart-kop'>
       <div>
         <h2 id='ut-live-titel'>{nieuweFlow ? <>{tr(lang, 'Нове оновлення', 'Nieuwe update')}{flow!.versie ? <> · <span className='ut-mono'>{flow!.versie}</span></> : null}</>
@@ -181,10 +281,22 @@ export default function LiveKaart({ actiefTab = true, lang, context, wachtendOpG
         {nieuweFlow && <p className='ut-sub'>{tr(lang, 'Етапи нижче стосуються лише вибраного файлу й починаються заново.', 'De fasen hieronder gelden alleen voor het gekozen bestand en beginnen opnieuw.')}</p>}
         {!nieuweFlow && run && toon && <p className='ut-sub'>{methodeTekst(lang, run.methode)}{run.wie ? ` · ${run.wie}` : ''}{run.adres ? ` · ${run.adres}` : ''} · {tr(lang, 'початок', 'start')} {tijdKort(lang, run.gestart)}</p>}
       </div>
-      <div className='ut-kop-rechts'>
+      <div className='ut-kop-rechts' data-slim-rij>
         {!nieuweFlow && run && toon && <span className='ut-badge' data-staat={run.code === 'GESTOPT' ? 'gestopt' : run.staat}>{run.code === 'GESTOPT' ? tr(lang, 'Зупинено', 'Gestopt') : staatTekst(lang, run.staat)}</span>}
         {!nieuweFlow && run && toon && <span className='ut-tijd' title={tr(lang, 'Минуло часу', 'Verstreken tijd')}><Clock aria-hidden='true' />{run.staat === 'bezig' ? duur(nu - Date.parse(run.gestart), lang) : runDuur(run, lang)}</span>}
         {!nieuweFlow && run && toon && <button type='button' className='ut-knop' onClick={() => openLog(run.id)}><ScrollText aria-hidden='true' />{tr(lang, 'Переглянути журнал', 'Logboek bekijken')}</button>}
+        {isIdle && (
+          <button
+            type='button'
+            className='ut-chevron-knop'
+            aria-expanded={true}
+            aria-label={tr(lang, 'Згорнути панель етапів', 'Fasenpaneel inklappen')}
+            title={tr(lang, 'Згорнути панель етапів', 'Fasenpaneel inklappen')}
+            onClick={() => setHandmatigOpen(false)}
+          >
+            <ChevronUp aria-hidden='true' />
+          </button>
+        )}
       </div>
     </header>
 
@@ -245,7 +357,7 @@ export default function LiveKaart({ actiefTab = true, lang, context, wachtendOpG
           ['root', tr(lang, 'Root перевірив сам', 'Root controleerde zelf'), tr(lang, 'Root перерахував sha256 своєї копії й перевірив підпис ключа доступу власним ключем — сайт нічого не може схвалити.', 'Root berekende de sha256 van zijn eigen kopie en controleerde de passkey met eigen sleutels — de site kan niets goedkeuren.'), run.stappen.some((s) => s.stap === 'echtheid' && s.staat === 'ok')],
           ['terugdraai', tr(lang, 'Відкат напоготові', 'Terugdraai staat klaar'), tr(lang, 'Резервна копія бази й попередній випуск лишаються; збій перевірки здоров’я → автоматичний відкат.', 'Back-up van de database en de vorige release blijven; mislukt de gezondheidscontrole → automatische terugdraai.'), true],
         ];
-        return <details className='ut-keten' data-ut-keten><summary><Link2 aria-hidden='true' />{tr(lang, 'Ланцюг довіри', 'Vertrouwensketen')}{kort ? <code className='ut-mono'>{kort}</code> : null}<small>{tr(lang, 'кожна ланка перевіряє попередню — підмінити пакет непомітно неможливо', 'elke schakel controleert de vorige — een pakket ongemerkt verwisselen kan niet')}</small></summary>
+        return <details className='ut-keten' data-ut-keten><summary data-slim-doel='live-keten'><Link2 aria-hidden='true' />{tr(lang, 'Ланцюг довіри', 'Vertrouwensketen')}{kort ? <code className='ut-mono'>{kort}</code> : null}<small>{tr(lang, 'кожна ланка перевіряє попередню — підмінити пакет непомітно неможливо', 'elke schakel controleert de vorige — een pakket ongemerkt verwisselen kan niet')}</small></summary>
           <ol>{schakels.map(([id, naam, uitleg, ok]) => <li key={id} data-ok={ok}>{id === 'passkey' ? <Fingerprint aria-hidden='true' /> : ok ? <CheckCircle2 aria-hidden='true' /> : <CircleDashed aria-hidden='true' />}<div><b>{naam}</b><p>{uitleg}</p></div></li>)}</ol>
         </details>; })()}
       {run.staat === 'klaar' && <div className='ut-uitkomst' data-staat='klaar'><CheckCircle2 aria-hidden='true' /><div><b>{tr(lang, 'Розгортання завершено', 'Uitrol voltooid')}{run.release ? ` · ${run.release}` : ''}</b><p>{lang === 'uk' ? run.uk : run.nl}</p></div></div>}

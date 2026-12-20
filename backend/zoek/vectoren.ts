@@ -388,7 +388,8 @@ export async function semantischeBurenInLaden(
   opties: { limiet?: number; minSimilariteit?: number; sluitUitBronId?: { bron: ZoekBron; bronId: string } } = {},
 ): Promise<{ items: VectorKandidaat[]; modus: VectorModus }> {
   const limiet = Math.max(1, Math.min(100, Number(opties.limiet) || 24));
-  const minSim = Number.isFinite(opties.minSimilariteit) ? Number(opties.minSimilariteit) : 0.05;
+  // P1-2 (QA-004): bij 384-d hash-embeddings ligt toevalsruis van onzinstrings rond 0.18–0.24; drempel 0.34 filtert ruis weg en behoudt echte overeenkomsten.
+  const minSim = Number.isFinite(opties.minSimilariteit) ? Number(opties.minSimilariteit) : 0.34;
   const alle: VectorKandidaat[] = [];
   let gebruikteModus: VectorModus = 'js_fallback';
 

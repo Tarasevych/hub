@@ -12,13 +12,15 @@
 .nieuw-apparaat-keuze label>span{display:grid;gap:2px;min-width:0}
 .nieuw-apparaat-keuze small{color:var(--muted);font-size:.83rem;line-height:1.4;font-weight:400;overflow-wrap:anywhere}
 .nieuw-apparaat-uitroep{display:inline-grid;place-items:center;width:18px;height:18px;margin-right:6px;border-radius:50%;background:var(--danger);color:var(--surface);font-size:12px;font-weight:800}
-.bekende-apparaten-lijst{display:grid;gap:8px;margin:0;padding:0;list-style:none}
-.bekende-apparaten-lijst li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.bekende-apparaten-lijst{container-type:inline-size;display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.bekende-apparaten-lijst li{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 .bekende-apparaten-lijst li[data-dit-apparaat]{border-color:var(--accent)}
-.bekend-apparaat-tekst{display:grid;gap:2px;min-width:0}
+.bekend-apparaat-tekst{display:grid;gap:2px;flex:1 1 240px;min-width:min(100%,240px)}
 .bekend-apparaat-tekst small{display:flex;align-items:center;gap:4px;color:var(--muted);overflow-wrap:anywhere}
 .bekend-apparaat-tekst small svg{width:14px;height:14px;flex:none;color:var(--success,var(--accent))}
 .bekend-apparaat-dit{margin-left:8px;font-style:normal;font-size:12px;padding:1px 6px;border-radius:999px;border:1px solid var(--accent)}
-.bekend-apparaat-acties{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
-@media (max-width:640px){.bekende-apparaten-lijst li{grid-template-columns:auto minmax(0,1fr)}.bekend-apparaat-acties{grid-column:1/-1;justify-content:flex-start}}
+.bekend-apparaat-acties{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-left:auto}
+.bekend-apparaat-acties button,.bekend-apparaat-acties .security-revoke{width:auto}
+@container (max-width:520px){.bekend-apparaat-acties{width:100%;justify-content:flex-start;margin-left:0}}
+@media (max-width:640px){.bekend-apparaat-acties{width:100%;justify-content:flex-start;margin-left:0}}
 .bekende-apparaten-lijst li[data-uit-melding]{outline:2px solid var(--accent);outline-offset:2px}

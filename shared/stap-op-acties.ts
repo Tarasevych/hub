@@ -21,6 +21,7 @@ export const ACTIE_PER_PAD: ReadonlyArray<readonly [RegExp, string]> = [
   [/export/, 'export'], [/(account|user)s?\/(delete|verwijder)/, 'account-verwijderen'], [/\/admin\b|\/beheer\b/, 'beheer'],
   [/\/(geheim|geheimen|secret|secrets|vault|sleutel|sleutels|sleutelkluis)\b/, 'onbekend'],
   [/\/api-platform\/vault\/[^/]+\/edit$/, 'onbekend'],
+  [/\/api-platform\/tokens\/create$/, 'onbekend'],
   [/\/kluis\/conflicten\/(oplossen|vergelijk)$/, 'onbekend'],
   [/\/postkwantum\/(sleutel-roteren|sleutel-maken|capsule-openen)\b/, 'onbekend'],
   [/\/profiel\/(verwantschap\/(samenvoegen|herstellen|verwijder-extra)|inactiviteit\/instellen)$/, 'onbekend'],

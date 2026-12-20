@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "versie": "20261216-093000",
+  "aangemaakt": "2026-12-16T08:30:00Z",
+  "herkomst": "git: feature/telegram-010-20261216-084056 (основа 20261215-204949 @ ad044fae758fec0a4c88ee3d95e1d535b1fd1247)",
+  "auteur": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+      "rollen": [
+        "auteur",
+        "controle"
+      ]
+    },
+    {
+      "soort": "ai",
+      "naam": "antigravity",
+      "platform": "Google Antigravity",
+      "tool": "Google Antigravity",
+      "model": {
+        "id": "Orchestrator (Carbon)",
+        "versie": null,
+        "bron": "omgeving"
+      },
+      "rollen": [
+        "ontwikkeling",
+        "controle",
+        "testen",
+        "verpakken"
+      ]
+    }
+  ],
+  "functievlaggen": [
+    {
+      "sleutel": "telegram-centrum-v1",
+      "migratie": "0386_telegram_centrum_v1.sql"
+    }
+  ],
+  "beschrijving": {
+    "uk": {
+      "titel": "TELEGRAM-010 · Телеграм-центр, 20-пунктний аудит ідей, автономний ШІ-бот і радар новин",
+      "samenvatting": "Повний 20-пунктний аудит ідей із Telegram-гілки «💭Ідеї / побажання» поверх живої бази 20261215-204949 @ ad044fae758fec0a4c88ee3d95e1d535b1fd1247, синхронізація NAHADUVANNYA.md та гілок ideeen на GitHub, і впровадження єдиного екосистемного сервісу «Телеграм-центр» (https://ai.tarasevych.com/telegram, типово вимкнений прапорець telegram-centrum-v1): міграція 0386 з 4 таблицями під FORCE RLS, 24/7 серверне AES-256-GCM шифрування ботів і webhook-команд, канали й форум-гілки, двосторонні чеклисти з Федерацією задач, автономний ШІ-бот із базою навичок і конекторами v2, анти-SSRF радар новин, детектор прогалин, 3 двомовні MCP v2 інструменти та 6-вкладковий інтерфейс Maquette з мостами в Social, Інтеграції та Ботах агентів.",
+      "wijzigingen": [
+        "Аудит 20 пунктів і пам’ять проєкту: shared/telegram-ideeen-audit-2026.ts, двомовні звіти docs/ideeen/TELEGRAM-IDEEEN-AUDIT-2026-12-16.{uk,nl}.md, досьє orchestratie/onderwerpen/telegram-centrum.json, оновлення NAHADUVANNYA.md і синхронізація гілок ideeen / ideeen/telegram-ideeen-en-taken.",
+        "База даних і прапорець: міграція migrations/0386_telegram_centrum_v1.sql (telegram-centrum-v1 false/false, 4 таблиці FORCE RLS) та права у migrations/rechten.sql без змін deploy/, package*.json і .github/workflows/.",
+        "Бекенд і автономний ШІ-бот: shared/telegram-centrum-model.ts, backend/telegram-centrum.ts (серверні боти AES-256-GCM, двосторонній webhook /idee /taak /klaar /status /rapport /post /nieuws /ai, автономний ШІ runChat із навичками й конекторами, радар RSS/t.me/s/, детектор прогалин, цикл telegramCentrumRonde) і 3 MCP v2 інструменти (tg_centrum_lezen, tg_centrum_post, tg_centrum_sync).",
+        "Інтерфейс та навігація: 6-вкладкова сторінка TelegramCentrumPagina.tsx + telegram-centrum.css на ai.tarasevych.com/telegram, синхронізація 10 навігаційних модулів, каталог пошуку UI (2726 елементів) і мости з Social, KlantIntegratie та AgentTelegramBots."
+      ],
+      "fixes": [
+        "Виправлено SQL-вставку прапорця telegram-centrum-v1 у migrations/0386_telegram_centrum_v1.sql під схему 0038_feature_flags.sql (sleutel, omschrijving, aan, standaard + ON CONFLICT (sleutel) DO NOTHING) після проби міграцій #95 та вирівняно права послідовності в migrations/rechten.sql.",
+        "Узгоджено єдину навігацію й реєстри прапорців, ключів та дій аудиту (owner.telegram-centrum.bot.opslaan).",
+        "Забезпечено 0 горизонтального переливу (1440×900, 390×844, 360×800), 0 помилок консолі, чистий LF-формат і відсутність російських літер."
+      ],
+      "beperkingen": [
+        "Прапорець telegram-centrum-v1 типово вимкнено (false, false) і не змінює поведінку сайту до ввімкнення власником.",
+        "Нуль змін у deploy/, .github/workflows/, package.json, package-lock.json, src/tech/tech.css і src/maquette-kern/maquette-oppervlakken.css."
+      ],
+      "instructies": "Відкрийте «Адміністрування → Оновлення» (https://admin.tarasevych.com/updates), встановіть випуск ключем доступу та ввімкніть прапорець «telegram-centrum-v1» у консолі прапорців для доступу до https://ai.tarasevych.com/telegram."
+    },
+    "nl": {
+      "titel": "TELEGRAM-010 · Telegram-centrum, 20-punts ideeënaudit, autonome AI-bot en nieuwsradar",
+      "samenvatting": "Volledige 20-punts code-audit van het Telegram-onderwerp op de live basis 20261215-204949 @ ad044fae758fec0a4c88ee3d95e1d535b1fd1247, synchronisatie van NAHADUVANNYA.md en GitHub-takken ideeen, plus het nieuwe ecosysteemonderdeel Telegram-centrum (https://ai.tarasevych.com/telegram onder de standaard uitgeschakelde vlag telegram-centrum-v1): migratie 0386 met 4 FORCE RLS-tabellen, 24/7 AES-256-GCM botenveloppen en webhooks, kanalen en forumonderwerpen, tweerichtingschecklists met Takenfederatie, autonome AI-bot met vaardigheden en v2-connectoren, anti-SSRF nieuwsradar, hiaatdetector, 3 tweetalige MCP v2-tools en een Maquette-interface met 6 tabbladen.",
+      "wijzigingen": [
+        "20-punts audit en herinneringen: shared/telegram-ideeen-audit-2026.ts, tweetalige rapporten docs/ideeen/TELEGRAM-IDEEEN-AUDIT-2026-12-16.{uk,nl}.md, onderwerpdossier telegram-centrum.json en synchronisatie van NAHADUVANNYA.md en GitHub ideeen.",
+        "Database en vlag: migrations/0386_telegram_centrum_v1.sql (telegram-centrum-v1 standaard uit, 4 FORCE RLS-tabellen) en rechten in migrations/rechten.sql zonder wijzigingen aan deploy/, package*.json of workflows.",
+        "Backend en AI-bot: shared/telegram-centrum-model.ts, backend/telegram-centrum.ts (AES-256-GCM botenvelop, webhooks, autonome AI runChat, RSS/t.me/s/-radar, hiaten en geplande taken) en 3 MCP v2-hulpmiddelen (tg_centrum_lezen, tg_centrum_post, tg_centrum_sync).",
+        "Interface en bruggen: TelegramCentrumPagina.tsx met 6 tabbladen, 10-bestands navigatiesynchronisatie, UI-catalogus en bruggen vanuit Social, Integraties en AgentTelegramBots."
+      ],
+      "fixes": [
+        "SQL-invoeging van vlag telegram-centrum-v1 in migrations/0386_telegram_centrum_v1.sql aangepast aan het schema van 0038_feature_flags.sql (sleutel, omschrijving, aan, standaard + ON CONFLICT (sleutel) DO NOTHING) na migratieproef #95 en sequentierechten in migrations/rechten.sql gelijkgetrokken.",
+        "Volledige registratie van functievlag, kluissleutel en auditactie owner.telegram-centrum.bot.opslaan toegevoegd.",
+        "Geverifieerd zonder horizontale overloop op 1440×900, 390×844 en 360×800 en zonder consolefouten."
+      ],
+      "beperkingen": [
+        "Functievlag telegram-centrum-v1 staat standaard uit (false, false) totdat de eigenaar deze inschakelt.",
+        "Geen wijzigingen aan deploy/, .github/workflows/, package.json of package-lock.json."
+      ],
+      "instructies": "Open Beheer → Updates (https://admin.tarasevych.com/updates), keur het pakket goed met uw passkey en schakel desgewenst de vlag telegram-centrum-v1 in."
+    }
+  }
+}

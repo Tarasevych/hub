@@ -198,6 +198,13 @@ export interface RedirectRegel {
   statusCode: 301 | 302;
   taalCode?: string;
   actief: boolean;
+  isPrefix?: boolean;
+}
+
+export interface AangepasteCodeSlots {
+  head?: string;
+  bodyStart?: string;
+  bodyEnd?: string;
 }
 
 export type RedirectValidatieUitkomst =
@@ -215,68 +222,153 @@ export function normaliseerRedirectPad(raw: unknown): string {
   return collapsed.replace(/\/+$/, '');
 }
 
+const isPrefixInvoer = (r: Partial<RedirectRegel>): boolean =>
+  r.isPrefix === true || String(r.vanPad ?? '').trim().endsWith('/*');
+
+function normaliseerPrefixVanPad(raw: unknown, isPrefix: boolean): { pad: string; basis: string } {
+  const s = String(raw ?? '').replace(CONTROL_RE, '').trim().split('?')[0].split('#')[0];
+  if (!s || !s.startsWith('/') || s.startsWith('//')) return { pad: '', basis: '' };
+  const hadWildcard = s.endsWith('/*');
+  const ruwBasis = hadWildcard ? (s.slice(0, -2) || '/') : s;
+  const normBasis = normaliseerRedirectPad(ruwBasis);
+  if (!normBasis) return { pad: '', basis: '' };
+  if (isPrefix && normBasis === '/') {
+    // Префікс «/*» на корінь заборонено, щоб уникнути самопетлі на всьому сайті
+    return { pad: '', basis: '' };
+  }
+  const pad = isPrefix && hadWildcard ? `${normBasis}/*` : normBasis;
+  return { pad, basis: normBasis };
+}
+
 function normaliseerRedirectDoel(raw: unknown): string {
   const s = String(raw ?? '').replace(CONTROL_RE, '').trim();
   if (!s) return '';
-  if (s.startsWith('/') && !s.startsWith('//')) {
-    return normaliseerRedirectPad(s);
+  const hadWildcard = s.endsWith('/*');
+  const kern = hadWildcard ? (s.slice(0, -2) || '/') : s;
+  if (kern.startsWith('/') && !kern.startsWith('//')) {
+    const norm = normaliseerRedirectPad(kern);
+    if (!norm) return '';
+    return hadWildcard ? `${norm === '/' ? '' : norm}/*` : norm;
   }
-  if (/^https?:\/\//i.test(s)) {
-    const veilig = veiligeHref(s);
-    return veilig === '#' ? '' : veilig;
+  if (/^https?:\/\//i.test(kern)) {
+    const veilig = veiligeHref(kern);
+    if (veilig === '#') return '';
+    return hadWildcard ? `${veilig.replace(/\/+$/, '')}/*` : veilig;
   }
   return '';
+}
+
+const stripWildcard = (s: string): string => (s.endsWith('/*') ? (s.slice(0, -2) || '/') : s);
+
+function losVolgendDoelOp(
+  pad: string,
+  exacteKaart: Map<string, { doel: string; isPrefix: boolean }>,
+  prefixLijst: Array<{ basis: string; doelBasis: string; rawDoel: string }>,
+): string | null {
+  const exact = exacteKaart.get(pad);
+  if (exact) return exact.doel;
+  for (const p of prefixLijst) {
+    if (pad === p.basis || pad.startsWith(`${p.basis}/`)) {
+      const staart = pad.slice(p.basis.length);
+      if (p.doelBasis.startsWith('/')) {
+        return p.doelBasis === '/' ? (staart || '/') : `${p.doelBasis}${staart}`;
+      }
+      return `${p.doelBasis.replace(/\/+$/, '')}${staart}`;
+    }
+  }
+  return null;
 }
 
 function vindLusOfKeten(
   kandidaat: RedirectRegel,
   bestaande: readonly RedirectRegel[],
 ): { soort: 'ok' } | { soort: 'lus' | 'keten' | 'dubbel'; eindDoel?: string } {
+  const kandBasis = stripWildcard(kandidaat.vanPad);
+  const kandDoelBasis = stripWildcard(kandidaat.naarPad);
+  const kandPrefix = Boolean(kandidaat.isPrefix || kandidaat.vanPad.endsWith('/*'));
   const anderen = bestaande.filter((r) => r.id !== kandidaat.id && r.actief);
-  if (anderen.some((r) => normaliseerRedirectPad(r.vanPad) === kandidaat.vanPad)) {
+
+  if (anderen.some((r) => stripWildcard(normaliseerPrefixVanPad(r.vanPad, isPrefixInvoer(r)).basis) === kandBasis && isPrefixInvoer(r) === kandPrefix)) {
     return { soort: 'dubbel' };
   }
   if (!kandidaat.actief) return { soort: 'ok' };
 
-  const kaart = new Map<string, string>();
-  for (const r of anderen) {
-    kaart.set(normaliseerRedirectPad(r.vanPad), normaliseerRedirectDoel(r.naarPad));
-  }
-  kaart.set(kandidaat.vanPad, kandidaat.naarPad);
+  const exacteKaart = new Map<string, { doel: string; isPrefix: boolean }>();
+  const prefixLijst: Array<{ basis: string; doelBasis: string; rawDoel: string }> = [];
 
-  // Перевірка на цикл від kandidaat.vanPad і виявлення ланцюжка A -> B -> C
-  const bezocht = new Set<string>([kandidaat.vanPad]);
-  let cur = kandidaat.naarPad;
+  const registreer = (van: string, naar: string, pref: boolean) => {
+    const basis = stripWildcard(van);
+    const doelBasis = stripWildcard(naar);
+    if (pref) {
+      prefixLijst.push({ basis, doelBasis, rawDoel: naar });
+    } else {
+      exacteKaart.set(basis, { doel: doelBasis, isPrefix: false });
+    }
+  };
+
+  for (const r of anderen) {
+    const pref = isPrefixInvoer(r);
+    const vp = normaliseerPrefixVanPad(r.vanPad, pref);
+    const np = normaliseerRedirectDoel(r.naarPad);
+    if (vp.basis && np) registreer(vp.basis, np, pref);
+  }
+  registreer(kandBasis, kandidaat.naarPad, kandPrefix);
+  prefixLijst.sort((a, b) => b.basis.length - a.basis.length);
+
+  // Перевірка на цикл і ланцюжок від kandBasis (або тестового підшляху для префікса)
+  const startTestPad = kandPrefix ? `${kandBasis}/test-item` : kandBasis;
+  const bezocht = new Set<string>([kandBasis, startTestPad]);
+  let cur = kandPrefix && kandDoelBasis.startsWith('/')
+    ? (kandDoelBasis === '/' ? '/test-item' : `${kandDoelBasis}/test-item`)
+    : kandDoelBasis;
   let stappen = 0;
-  while (cur.startsWith('/') && kaart.has(cur) && stappen < 20) {
-    if (bezocht.has(cur)) return { soort: 'lus' };
+
+  while (cur.startsWith('/') && stappen < 20) {
+    if (bezocht.has(cur) || (kandPrefix && (cur === kandBasis || cur.startsWith(`${kandBasis}/`)))) {
+      return { soort: 'lus' };
+    }
+    const volgende = losVolgendDoelOp(cur, exacteKaart, prefixLijst);
+    if (!volgende) break;
     bezocht.add(cur);
-    cur = kaart.get(cur) || '';
+    cur = volgende;
     stappen += 1;
+    if (bezocht.has(cur) || (kandPrefix && (cur === kandBasis || cur.startsWith(`${kandBasis}/`)))) {
+      return { soort: 'lus' };
+    }
   }
   if (stappen > 0) {
     return { soort: 'keten', eindDoel: cur };
   }
-  // Перевірка, чи інше правило веде на vanPad (тоді виникає ланцюжок X -> A -> B)
-  if (anderen.some((r) => normaliseerRedirectDoel(r.naarPad) === kandidaat.vanPad)) {
-    return { soort: 'keten', eindDoel: kandidaat.naarPad };
+  // Перевірка, чи інше правило веде на kandBasis (або в межі префікса kandBasis/*)
+  if (
+    anderen.some((r) => {
+      const doelBasis = stripWildcard(normaliseerRedirectDoel(r.naarPad));
+      return doelBasis === kandBasis || (kandPrefix && doelBasis.startsWith(`${kandBasis}/`));
+    })
+  ) {
+    return { soort: 'keten', eindDoel: kandidaat.vanPad };
   }
   return { soort: 'ok' };
 }
 
-/** Перевіряє правило перенаправлення та виявляє самопетлі, цикли й ланцюжки. */
+/** Перевіряє правило перенаправлення (точне або групове префіксне `/*`) та блокує самопетлі, цикли й ланцюжки. */
 export function valideerRedirectRegel(
   invoer: Partial<RedirectRegel>,
   bestaande: readonly RedirectRegel[] = [],
 ): RedirectValidatieUitkomst {
-  const vanPad = normaliseerRedirectPad(invoer.vanPad);
-  if (!vanPad || /\s/.test(vanPad)) {
+  const isPrefix = isPrefixInvoer(invoer);
+  const vanParsed = normaliseerPrefixVanPad(invoer.vanPad, isPrefix);
+  if (!vanParsed.pad || !vanParsed.basis || /\s/.test(vanParsed.pad)) {
     return {
       ok: false,
       code: 'REDIRECT_PAD_ONGELDIG',
       fout: {
-        uk: 'Вихідний шлях має починатися з «/» і не містити пробілів.',
-        nl: 'Het bronpad moet beginnen met «/» en mag geen spaties bevatten.',
+        uk: isPrefix
+          ? 'Префіксний шлях має починатися з «/» і містити щонайменше один сегмент (напр. /staryj-blog/*).'
+          : 'Вихідний шлях має починатися з «/» і не містити пробілів.',
+        nl: isPrefix
+          ? 'Een prefixpad moet beginnen met «/» en minstens één segment bevatten (bijv. /oud-blog/*).'
+          : 'Het bronpad moet beginnen met «/» en mag geen spaties bevatten.',
       },
     };
   }
@@ -291,24 +383,29 @@ export function valideerRedirectRegel(
       },
     };
   }
-  if (vanPad === naarPad) {
+  const naarBasis = stripWildcard(naarPad);
+  if (
+    vanParsed.basis === naarBasis
+    || (isPrefix && naarBasis.startsWith(`${vanParsed.basis}/`))
+  ) {
     return {
       ok: false,
       code: 'REDIRECT_ZELFLUS',
       fout: {
-        uk: 'Вихідний і цільовий шляхи збігаються (самопетля заборонена).',
-        nl: 'Bron- en doelpad zijn gelijk (zelflus is niet toegestaan).',
+        uk: 'Вихідний і цільовий шляхи збігаються або вкладаються один в одного (самопетля заборонена).',
+        nl: 'Bron- en doelpad zijn gelijk of overlappen elkaar (zelflus is niet toegestaan).',
       },
     };
   }
   const statusCode: 301 | 302 = invoer.statusCode === 302 ? 302 : 301;
   const regel: RedirectRegel = {
     id: typeof invoer.id === 'string' && invoer.id.trim() ? invoer.id.trim() : maakId('rdr'),
-    vanPad,
+    vanPad: vanParsed.pad,
     naarPad,
     statusCode,
     taalCode: typeof invoer.taalCode === 'string' ? SCHOON_TEKST(invoer.taalCode, 16).replace(/[^a-zA-Z0-9-]/g, '') : '',
     actief: invoer.actief !== false,
+    ...(isPrefix ? { isPrefix: true } : {}),
   };
 
   const chk = vindLusOfKeten(regel, bestaande);
@@ -317,8 +414,8 @@ export function valideerRedirectRegel(
       ok: false,
       code: 'REDIRECT_DUBBEL_PAD',
       fout: {
-        uk: `Для шляху «${vanPad}» уже існує активне перенаправлення.`,
-        nl: `Voor het pad «${vanPad}» bestaat al een actieve omleiding.`,
+        uk: `Для шляху «${vanParsed.pad}» уже існує активне перенаправлення.`,
+        nl: `Voor het pad «${vanParsed.pad}» bestaat al een actieve omleiding.`,
       },
     };
   }
@@ -327,8 +424,8 @@ export function valideerRedirectRegel(
       ok: false,
       code: 'REDIRECT_LUS',
       fout: {
-        uk: `Виявлено циклічне перенаправлення (петля через «${vanPad}»).`,
-        nl: `Cyclische omleiding gedetecteerd (lus via «${vanPad}»).`,
+        uk: `Виявлено циклічне перенаправлення (петля через «${vanParsed.pad}»).`,
+        nl: `Cyclische omleiding gedetecteerd (lus via «${vanParsed.pad}»).`,
       },
     };
   }
@@ -337,8 +434,8 @@ export function valideerRedirectRegel(
       ok: false,
       code: 'REDIRECT_KETEN',
       fout: {
-        uk: `Ланцюжок перенаправлень через «${vanPad}» → «${naarPad}» погіршує SEO. Вкажіть кінцевий шлях напряму.`,
-        nl: `Omleidingsketen via «${vanPad}» → «${naarPad}» schaadt SEO. Verwijs direct naar het einddoel.`,
+        uk: `Ланцюжок перенаправлень через «${vanParsed.pad}» → «${naarPad}» погіршує SEO. Вкажіть кінцевий шлях напряму.`,
+        nl: `Omleidingsketen via «${vanParsed.pad}» → «${naarPad}» schaadt SEO. Verwijs direct naar het einddoel.`,
       },
     };
   }
@@ -360,32 +457,41 @@ export function voegRedirectVeiligToe(
     return { ok: false, code: res.code, fout: res.fout };
   }
 
-  // Режим випрямлення ланцюжка A -> B + B -> C => A -> C
-  const vanPad = normaliseerRedirectPad(nieuw.vanPad);
+  // Режим випрямлення ланцюжка A -> B + B -> C => A -> C (для точних і префіксних правил)
+  const isPrefix = isPrefixInvoer(nieuw);
+  const vanParsed = normaliseerPrefixVanPad(nieuw.vanPad, isPrefix);
   let naarPad = normaliseerRedirectDoel(nieuw.naarPad);
   const statusCode: 301 | 302 = nieuw.statusCode === 302 ? 302 : 301;
   const id = typeof nieuw.id === 'string' && nieuw.id.trim() ? nieuw.id.trim() : maakId('rdr');
   const anderen = bestaande.filter((r) => r.id !== id);
   const kaart = new Map<string, string>();
   for (const r of anderen) {
-    if (r.actief) kaart.set(normaliseerRedirectPad(r.vanPad), normaliseerRedirectDoel(r.naarPad));
+    if (r.actief) {
+      const rp = normaliseerPrefixVanPad(r.vanPad, isPrefixInvoer(r));
+      const rd = normaliseerRedirectDoel(r.naarPad);
+      if (rp.basis && rd) kaart.set(rp.basis, rd);
+    }
   }
-  const bezocht = new Set<string>([vanPad]);
-  while (naarPad.startsWith('/') && kaart.has(naarPad)) {
-    if (bezocht.has(naarPad)) {
+  const bezocht = new Set<string>([vanParsed.basis]);
+  while (stripWildcard(naarPad).startsWith('/') && kaart.has(stripWildcard(naarPad))) {
+    const doelBasis = stripWildcard(naarPad);
+    if (bezocht.has(doelBasis)) {
       return {
         ok: false,
         code: 'REDIRECT_LUS',
         fout: {
-          uk: `Виявлено цикл перенаправлень для «${vanPad}».`,
-          nl: `Omleidingslus gedetecteerd voor «${vanPad}».`,
+          uk: `Виявлено цикл перенаправлень для «${vanParsed.pad}».`,
+          nl: `Omleidingslus gedetecteerd voor «${vanParsed.pad}».`,
         },
       };
     }
-    bezocht.add(naarPad);
-    naarPad = kaart.get(naarPad) || naarPad;
+    bezocht.add(doelBasis);
+    const volgende = kaart.get(doelBasis) || naarPad;
+    naarPad = isPrefix && !volgende.endsWith('/*') && nieuw.naarPad?.trim().endsWith('/*')
+      ? `${stripWildcard(volgende)}/*`
+      : volgende;
   }
-  if (vanPad === naarPad) {
+  if (vanParsed.basis === stripWildcard(naarPad)) {
     return {
       ok: false,
       code: 'REDIRECT_LUS',
@@ -397,30 +503,180 @@ export function voegRedirectVeiligToe(
   }
   const platRegel: RedirectRegel = {
     id,
-    vanPad,
+    vanPad: vanParsed.pad,
     naarPad,
     statusCode,
     taalCode: typeof nieuw.taalCode === 'string' ? SCHOON_TEKST(nieuw.taalCode, 16).replace(/[^a-zA-Z0-9-]/g, '') : '',
     actief: nieuw.actief !== false,
+    ...(isPrefix ? { isPrefix: true } : {}),
   };
   const bijgewerkt = anderen.map((r) =>
-    r.actief && normaliseerRedirectDoel(r.naarPad) === vanPad
+    r.actief && stripWildcard(normaliseerRedirectDoel(r.naarPad)) === vanParsed.basis
       ? { ...r, naarPad }
       : r,
   );
   return { ok: true, regels: [...bijgewerkt, platRegel], regel: platRegel, ketenAfgeplat: true };
 }
 
-/** Шукає активне перенаправлення для вхідного шляху. */
+/** Шукає активне перенаправлення (спочатку точне, потім найдовше префіксне `/*`) для вхідного шляху. */
 export function zoekRedirectVoorPad(redirects: readonly RedirectRegel[], pad: string): RedirectRegel | null {
   const norm = normaliseerRedirectPad(pad);
   if (!norm) return null;
+
+  // 1. Точний збіг має вищий пріоритет
   for (const r of redirects) {
-    if (r.actief && normaliseerRedirectPad(r.vanPad) === norm) {
+    if (!r.actief || isPrefixInvoer(r)) continue;
+    if (normaliseerRedirectPad(r.vanPad) === norm) {
       return r;
     }
   }
+
+  // 2. Префіксне зіставлення (сортуємо за спаданням довжини префікса)
+  const prefixRegels = redirects
+    .filter((r) => r.actief && isPrefixInvoer(r))
+    .map((r) => ({
+      regel: r,
+      parsed: normaliseerPrefixVanPad(r.vanPad, true),
+    }))
+    .filter((x) => Boolean(x.parsed.basis))
+    .sort((a, b) => b.parsed.basis.length - a.parsed.basis.length);
+
+  for (const { regel, parsed } of prefixRegels) {
+    if (norm === parsed.basis || norm.startsWith(`${parsed.basis}/`)) {
+      const staart = norm.slice(parsed.basis.length);
+      const ruwDoel = normaliseerRedirectDoel(regel.naarPad);
+      if (!ruwDoel) continue;
+      const doelBasis = stripWildcard(ruwDoel);
+      const berekend = doelBasis === '/' && staart
+        ? staart
+        : `${doelBasis.replace(/\/+$/, '')}${staart}` || '/';
+      return {
+        ...regel,
+        naarPad: berekend,
+      };
+    }
+  }
+
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// Санітизовані слоти власного коду (`head`, `bodyStart`, `bodyEnd`) без платних заглушок
+// ---------------------------------------------------------------------------
+
+function schoonCssInSlot(cssRaw: string): string {
+  return cssRaw
+    .replace(/<\/style/gi, '')
+    .replace(/@import\b[^;]*;?/gi, '')
+    .replace(/expression\s*\([^)]*\)/gi, '')
+    .replace(/javascript\s*:/gi, '')
+    .replace(/!important/gi, '')
+    .trim();
+}
+
+/** Очищує користувацький слот коду (`head` / `bodyStart` / `bodyEnd`) від XSS без жодних тарифних блоків. */
+export function sanitiseerAangepasteCodeSlot(
+  raw: unknown,
+  plaats: 'head' | 'bodyStart' | 'bodyEnd',
+): { html: string; waarschuwingen: string[] } {
+  const waarschuwingen: string[] = [];
+  let s = String(raw ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').slice(0, 24_000);
+  if (!s.trim()) return { html: '', waarschuwingen };
+
+  // Зберігаємо валідний JSON-LD лише у head
+  const jsonLdBlokken: string[] = [];
+  if (plaats === 'head') {
+    s = s.replace(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi, (_hele, attrs: string, inhoud: string) => {
+      if (/type\s*=\s*["']application\/ld\+json["']/i.test(attrs)) {
+        try {
+          const parsed = JSON.parse(inhoud.trim());
+          jsonLdBlokken.push(`<script type="application/ld+json">${veiligJsonLd(parsed)}</script>`);
+        } catch {
+          waarschuwingen.push('INVALID_JSON_LD');
+        }
+      } else {
+        waarschuwingen.push('STRIPPED_SCRIPT');
+      }
+      return '';
+    });
+  } else if (/<script\b/i.test(s)) {
+    waarschuwingen.push('STRIPPED_SCRIPT');
+    s = s.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '');
+  }
+
+  s = s.replace(/<script\b[^>]*\/?>/gi, () => {
+    waarschuwingen.push('STRIPPED_SCRIPT');
+    return '';
+  });
+
+  if (/<\s*(iframe|object|embed|applet|base|form|input|button|textarea|select|template|svg)\b/i.test(s)) {
+    waarschuwingen.push('STRIPPED_UNSAFE_TAG');
+    s = s.replace(/<\s*(iframe|object|embed|applet|base|form|textarea|select|template|svg)\b[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, '');
+    s = s.replace(/<\s*\/?\s*(iframe|object|embed|applet|base|form|input|button|textarea|select|template|svg)\b[^>]*\/?>/gi, '');
+  }
+
+  if (/<\s*meta\b[^>]*\bhttp-equiv\s*=/i.test(s)) {
+    waarschuwingen.push('STRIPPED_HTTP_EQUIV');
+    s = s.replace(/<\s*meta\b[^>]*\bhttp-equiv\s*=[^>]*\/?>/gi, '');
+  }
+
+  s = s.replace(/<\s*link\b([^>]*)\/?>/gi, (hele: string, attrs: string) => {
+    const relMatch = /\brel\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
+    const rel = String(relMatch?.[1] ?? relMatch?.[2] ?? relMatch?.[3] ?? '').toLowerCase();
+    const tokens = rel.split(/\s+/).filter(Boolean);
+    const toegestaan = tokens.length > 0 && tokens.every((tk) => ['canonical', 'icon', 'shortcut', 'alternate', 'preconnect', 'dns-prefetch', 'apple-touch-icon'].includes(tk));
+    if (!toegestaan) {
+      waarschuwingen.push('STRIPPED_UNSAFE_LINK');
+      return '';
+    }
+    return hele;
+  });
+
+  if (/(?:^|[\s"'/])on[a-z0-9_-]+\s*=/i.test(s)) {
+    waarschuwingen.push('STRIPPED_EVENT_HANDLER');
+    s = s.replace(/(^|[\s"'/])on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '$1');
+  }
+
+  if (/(?:^|[\s"'/])style\s*=/i.test(s)) {
+    waarschuwingen.push('STRIPPED_INLINE_STYLE');
+    s = s.replace(/(^|[\s"'/])style\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '$1');
+  }
+
+  s = s.replace(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi, (_m, cssInhoud: string) => {
+    const schoon = schoonCssInSlot(cssInhoud);
+    return schoon ? `<style>${schoon}</style>` : '';
+  });
+
+  s = s.replace(/(^|[\s"'/])(href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi, (_m, pfx: string, attr: string, q1?: string, q2?: string, q3?: string) => {
+    const val = (q1 ?? q2 ?? q3 ?? '').trim();
+    if (attr.toLowerCase() === 'src') {
+      const veilig = veiligeAfbeeldingSrc(val);
+      if (!veilig) waarschuwingen.push('STRIPPED_SRC');
+      return `${pfx}src="${escHtml(veilig)}"`;
+    }
+    const veilig = veiligeHref(val);
+    if (val && veilig === '#' && !val.startsWith('#')) waarschuwingen.push('STRIPPED_HREF');
+    return `${pfx}href="${escHtml(veilig)}"`;
+  });
+
+  const delen = [s.trim(), ...jsonLdBlokken].filter(Boolean);
+  return { html: delen.join('\n'), waarschuwingen: [...new Set(waarschuwingen)] };
+}
+
+export function sanitiseerAangepasteCode(
+  invoer?: AangepasteCodeSlots | null,
+): { slots: Required<AangepasteCodeSlots>; waarschuwingen: string[] } {
+  const head = sanitiseerAangepasteCodeSlot(invoer?.head ?? '', 'head');
+  const bodyStart = sanitiseerAangepasteCodeSlot(invoer?.bodyStart ?? '', 'bodyStart');
+  const bodyEnd = sanitiseerAangepasteCodeSlot(invoer?.bodyEnd ?? '', 'bodyEnd');
+  return {
+    slots: {
+      head: head.html,
+      bodyStart: bodyStart.html,
+      bodyEnd: bodyEnd.html,
+    },
+    waarschuwingen: [...new Set([...head.waarschuwingen, ...bodyStart.waarschuwingen, ...bodyEnd.waarschuwingen])],
+  };
 }
 
 // ---------------------------------------------------------------------------

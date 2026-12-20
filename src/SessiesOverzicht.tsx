@@ -55,8 +55,8 @@ export default function SessiesOverzicht(p:Props){
       <h3>{tr('Збереження облікового запису на цьому пристрої','Dit account op dit apparaat bewaren')}</h3>
       {/* ID-06 (klacht 20.10): dezelfde schakelaar als elders op de site (.zijbalk-schakel, zie src/ZijbalkInstellingen.tsx),
           niet het reuzen-vinkje van de browser. role='switch' + de eigen spoor/knop; het vinkje zelf is onzichtbaar maar bedienbaar. */}
-      <label className='zijbalk-schakel' data-sessies-onthoud-schakel='1'>
-        <input type='checkbox' role='switch' checked={onthouden} disabled={bezig} onChange={event=>void wisselOnthouden(event.target.checked)}/>
+      <label className='zijbalk-schakel' htmlFor='sessies-onthoud-schakel' data-sessies-onthoud-schakel='1'>
+        <input id='sessies-onthoud-schakel' name='sessiesOnthouden' type='checkbox' role='switch' checked={onthouden} disabled={bezig} onChange={event=>void wisselOnthouden(event.target.checked)}/>
         <span className='zijbalk-schakel-spoor' aria-hidden='true'><i/></span>
         <span><strong>{tr('Зберегти цей обліковий запис для наступних сеансів','Dit account bewaren voor volgende sessies')}</strong>
         <small>{tr('Цей вибір діє на цьому пристрої й показується на екрані входу. Якщо вимкнути, сервер одразу забуде цей оглядач: наступного разу потрібно буде увійти знову, приватне локальне проміжне сховище пошти буде видалено після виходу, а обліковий запис не залишиться у списку для швидкого входу.','Deze keuze geldt op dit apparaat en is zichtbaar op het aanmeldscherm. Uitzetten laat de server deze browser meteen vergeten: de volgende keer meldt u opnieuw aan, de privé lokale mailcache wordt na afmelden gewist en het account blijft niet in de lijst voor snel aanmelden.')}</small></span>

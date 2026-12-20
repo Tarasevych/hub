@@ -216,11 +216,11 @@ export default function Klantrelatiebeheer({ lang, tab, naarTab, tabContext, sou
         <div className="kr-kluis-kop">
           <span className="kr-kluis-icoon" aria-hidden="true"><Lock size={22} /></span>
           <div>
-            <h3 id="kr-kluis-titel">
+            <h2 id="kr-kluis-titel">
               {kluisUit
                 ? t('Увімкніть сховище ключів для CRM', 'Sleutelkluis inschakelen voor CRM')
                 : t('Дані клієнтів захищено сховищем ключів', 'Klantgegevens beschermd door de Sleutelkluis')}
-            </h3>
+            </h2>
             <p className="kr-kluis-uitleg">
               {kluisUit
                 ? t(
@@ -264,7 +264,7 @@ export default function Klantrelatiebeheer({ lang, tab, naarTab, tabContext, sou
       {pagina === 'overzicht' && <Werkoverzicht lang={lang} overzicht={overzicht} naarTab={naarTab} naarKlant={naarKlant} afronden={afronden} bezig={bezig}/>}
       {pagina === 'koppelingen' && <Koppelingen lang={lang} tabContext={tabContext} magSchrijven={overzicht.magSchrijven}/>}
       {(pagina === 'klanten' || pagina === 'assistenten') && <div className="kr-dossierraam"><aside className="kr-klantkeuze">
-        <h3>{t('Список клієнтів', 'Klantenlijst')} <span>{klanten.length}</span></h3><label className="kr-zoek"><Search size={17} aria-hidden="true"/><input type="search" name="klantZoek" value={zoek}
+        <h2>{t('Список клієнтів', 'Klantenlijst')} <span>{klanten.length}</span></h2><label className="kr-zoek"><Search size={17} aria-hidden="true"/><input type="search" name="klantZoek" value={zoek}
           onChange={e => zoekNaar(e.target.value)} placeholder={t('Знайти клієнта', 'Klant zoeken')} aria-label={t('Знайти клієнта', 'Klant zoeken')}/></label>
         {gevonden.length ? <ul>{gevonden.map(k => <li key={k.id}><button type="button" onClick={() => kies(k.id)} aria-pressed={k.id === klant?.id}>
           <span className="kr-monogram" aria-hidden="true">{k.naam.trim().slice(0, 1).toLocaleUpperCase(land(lang))}</span><span><strong>{k.naam}</strong>{k.organisatie && <small>{k.organisatie}</small>}</span>

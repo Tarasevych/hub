@@ -34,7 +34,7 @@
 .adg-melding button:hover{background:var(--surface2);color:var(--text)}
 
 /* samenvatting */
-.adg-samenvatting{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.adg-samenvatting{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px}
 .adg-samenvatting>div{display:grid;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);border-left:4px solid var(--adg-unk)}
 .adg-samenvatting>div b{font-size:1.5rem;line-height:1}
 .adg-samenvatting>div span{color:var(--muted);font-size:.78rem}
@@ -44,7 +44,6 @@
 .adg-samenvatting [data-stand='nooit']{border-left-style:dashed}
 .adg-balk{grid-column:1/-1;display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--surface2)}
 .adg-balk u{display:block;text-decoration:none;min-width:4px}
-@media (max-width:720px){.adg-samenvatting{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* pil */
 .adg-pil{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;font-size:.75rem;font-weight:700;white-space:nowrap;background:var(--surface2);color:var(--muted)}
@@ -124,7 +123,7 @@
 .adg-rooster{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;align-items:start}
 
 /* kaart */
-.adg-kaart{display:grid;gap:6px;padding:12px;border:1px solid var(--line);border-left:4px solid var(--adg-unk);border-radius:12px;background:var(--panel);min-width:0}
+.adg-kaart{container-type:inline-size;display:grid;gap:6px;padding:12px;border:1px solid var(--line);border-left:4px solid var(--adg-unk);border-radius:12px;background:var(--panel);min-width:0}
 .adg-kaart[data-stand='ok']{border-left-color:var(--adg-ok)}
 .adg-kaart[data-stand='let-op']{border-left-color:var(--adg-warn)}
 .adg-kaart[data-stand='fout']{border-left-color:var(--adg-err);background:color-mix(in srgb,var(--adg-err) 5%,var(--panel))}
@@ -138,6 +137,7 @@
 .adg-kaart[data-open='1'] .adg-pijl{transform:rotate(180deg)}
 .adg-kaart-samenvatting{margin:0;color:var(--muted);font-size:.8rem;overflow-wrap:anywhere}
 .adg-kaart-voet{display:flex;justify-content:flex-end}
+@container (max-width:460px){.adg-kaart-kop{grid-template-columns:auto minmax(0,1fr) auto}.adg-kaart-kop .adg-pil{grid-column:2;justify-self:start}.adg-pijl{grid-row:1;grid-column:3}}
 @media (max-width:420px){.adg-kaart-kop{grid-template-columns:auto minmax(0,1fr) auto}.adg-kaart-kop .adg-pil{grid-column:2;justify-self:start}.adg-pijl{grid-row:1;grid-column:3}}
 
 .adg-details{display:grid;gap:12px;padding-top:10px;border-top:1px solid var(--line)}

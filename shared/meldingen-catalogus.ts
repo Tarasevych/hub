@@ -803,6 +803,35 @@ export const MELDINGEN: readonly MeldingItem[] = [
     titel: ['Нове замовлення або запис із вітрини SiteBouwer', 'Nieuwe bestelling of afspraakaanvraag via SiteBouwer-aanbod'] },
 ];
 
+export const UITROL_ECOSYSTEEM_MELDINGEN: readonly MeldingItem[] = [
+  { id: 'eco.uitrol.gestart', kanaal: 'bel', soort: 'uitrol.gestart', bestand: 'backend/uitrol-runs.ts', type: 'tech.uitrol', niveau: 'gewoon', schema: 'S14',
+    titel: ['Розпочато встановлення випуску', 'Uitrol gestart'] },
+  { id: 'eco.uitrol.wacht', kanaal: 'bel', soort: 'uitrol.wacht', bestand: 'backend/uitrol-goedkeuring.ts', type: 'tech.uitrol', niveau: 'besluit', schema: 'S14',
+    titel: ['Оновлення чекає схвалення passkey', 'Update wacht op goedkeuring met passkey'] },
+  { id: 'eco.uitrol.goedgekeurd', kanaal: 'bel', soort: 'uitrol.goedgekeurd', bestand: 'backend/uitrol-goedkeuring.ts', type: 'tech.uitrol', niveau: 'gewoon', schema: 'S14',
+    titel: ['Оновлення схвалено власником для встановлення', 'Update goedgekeurd door eigenaar'] },
+  { id: 'eco.uitrol.afgewezen', kanaal: 'bel', soort: 'uitrol.afgewezen', bestand: 'backend/uitrol-goedkeuring.ts', type: 'tech.uitrol', niveau: 'besluit', schema: 'S14',
+    titel: ['Оновлення відхилено із зазначенням причини', 'Update afgewezen met reden'] },
+  { id: 'eco.uitrol.klaar', kanaal: 'bel', soort: 'uitrol.klaar', bestand: 'backend/uitrol-runs.ts', type: 'tech.uitrol', niveau: 'gewoon', schema: 'S14',
+    titel: ['Оновлення успішно встановлено', 'Update succesvol geïnstalleerd'] },
+  { id: 'eco.uitrol.mislukt', kanaal: 'bel', soort: 'uitrol.mislukt', bestand: 'backend/uitrol-runs.ts', type: 'tech.uitrol-mislukt', niveau: 'gevaar', schema: 'S14',
+    titel: ['Не вдалося виконати оновлення', 'Uitrol mislukt'] },
+  { id: 'eco.uitrol.afgebroken', kanaal: 'bel', soort: 'uitrol.afgebroken', bestand: 'backend/uitrol-runs.ts', type: 'tech.uitrol-mislukt', niveau: 'besluit', schema: 'S14',
+    titel: ['Встановлення зупинено або скасовано', 'Uitrol gestopt of afgebroken'] },
+  { id: 'eco.uitrol.teruggedraaid', kanaal: 'bel', soort: 'uitrol.teruggedraaid', bestand: 'backend/uitrol-runs.ts', type: 'tech.uitrol-mislukt', niveau: 'besluit', schema: 'S14',
+    titel: ['Виконано або запитано відкат версії', 'Terugdraaien van versie uitgevoerd of aangevraagd'] },
+  { id: 'eco.uitrol.opmerking', kanaal: 'bel', soort: 'uitrol.opmerking', bestand: 'backend/uitrol-opmerkingen.ts', type: 'tech.uitrol', niveau: 'gewoon', schema: 'S14',
+    titel: ['Новий коментар в обговоренні випуску', 'Nieuwe opmerking in releasebespreking'] },
+  { id: 'eco.uitrol.opmerking.vermelding', kanaal: 'bel', soort: 'uitrol.opmerking.vermelding', bestand: 'backend/uitrol-opmerkingen.ts', type: 'tech.uitrol', niveau: 'besluit', schema: 'S14',
+    titel: ['Вас згадано в обговоренні випуску', 'U bent vermeld in de releasebespreking'] },
+  { id: 'eco.uitrol.opmerking.escalatie', kanaal: 'bel', soort: 'uitrol.opmerking.escalatie', bestand: 'backend/uitrol-opmerkingen.ts', type: 'tech.uitrol-mislukt', niveau: 'gevaar', schema: 'S14',
+    titel: ['SLA-ескалація обговорення випуску', 'SLA-escalatie van releasebespreking'] },
+  { id: 'eco.uitrol.wachtrij', kanaal: 'bel', soort: 'uitrol.wachtrij', bestand: 'backend/uitrol-wachtrij-beheer.ts', type: 'tech.uitrol', niveau: 'gewoon', schema: 'S14',
+    titel: ['Оновлено режим або пріоритет черги розгортань', 'Uitrolwachtrij-modus of -prioriteit bijgewerkt'] },
+  { id: 'eco.uitrol.telegram.naar_voorstel', kanaal: 'bel', soort: 'uitrol.telegram.naar_voorstel', bestand: 'backend/uitrol-telegram.ts', type: 'tech.uitrol', niveau: 'besluit', schema: 'S14',
+    titel: ['Архів Telegram переведено в пропозицію оновлення', 'Telegram-archief omgezet naar uitrolvoorstel'] },
+];
+
 export const MELDING_SOORTEN_IN_RESERVE: readonly string[] = [
   'uitrol_voorstel',
   'release',

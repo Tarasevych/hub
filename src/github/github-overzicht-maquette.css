@@ -299,8 +299,8 @@ html.palet-maquette .gh-maquette-wikkel .gh-card {
   box-shadow: var(--mq-schaduw-zacht), inset 0 1px 0 var(--mq-oppervlak-zacht);
 }
 
-html.palet-maquette .gh-maquette-wikkel .gh-card > h3,
-html.palet-maquette .gh-maquette-wikkel .gh-detail h3 {
+html.palet-maquette .gh-maquette-wikkel .gh-card > :is(h2, h3),
+html.palet-maquette .gh-maquette-wikkel .gh-detail :is(h2, h3) {
   font-size: 1.04rem;
   font-weight: 640;
   letter-spacing: -0.02em;
@@ -308,8 +308,8 @@ html.palet-maquette .gh-maquette-wikkel .gh-detail h3 {
   color: var(--mq-tekst);
 }
 
-html.palet-maquette .gh-maquette-wikkel .gh-card > h3 > svg,
-html.palet-maquette .gh-maquette-wikkel .gh-detail h3 > svg {
+html.palet-maquette .gh-maquette-wikkel .gh-card > :is(h2, h3) > svg,
+html.palet-maquette .gh-maquette-wikkel .gh-detail :is(h2, h3) > svg {
   color: var(--mq-gh-indigo);
 }
 

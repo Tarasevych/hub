@@ -3,8 +3,17 @@
 // Чистий модуль: без node:*, без DOM, сумісний із базовою ES-бібліотекою.
 import { strFromU8, unzipSync } from 'fflate';
 import {
+  SITEBOUWER_BUNDEL_LIMIETEN,
+  controleerVeiligZipPad,
+  isSiteBouwerBundelZip,
+  ontsmetJsonWaarde,
+  pakSiteBouwerBundelUit,
+  type UitgepakteSiteBundel,
+} from './sitebouwer-bundel';
+import {
   SITEBOUWER_LIMIETEN,
   SITEBOUWER_SCHEMA,
+  SITEBOUWER_SCHEMA_VNEXT,
   maakId,
   normaliseerSlug,
   valideerPagina,
@@ -24,6 +33,8 @@ export interface ImportResultaat {
   ok: boolean;
   bron: 'json' | 'zip' | 'html';
   doc?: SiteDocument;
+  bundel?: UitgepakteSiteBundel;
+  isBundel?: boolean;
   waarschuwingen: string[];
   fouten: string[];
 }
@@ -400,27 +411,30 @@ function saneerElementVoorImport(el: SiteElement, waarschuwingen: string[]): Sit
   };
 }
 
-/** Відновлює та валідує повний SiteDocument із відкритого JSON-файлу `project.sitebouwer.json`. */
+/** Відновлює та валідує повний SiteDocument із відкритого JSON-файлу `project.sitebouwer.json` (v1 або v2). */
 export function importeerSiteUitJson(rawJson: string | unknown): ImportResultaat {
   const waarschuwingen: string[] = [];
   let parsed: unknown = rawJson;
   if (typeof rawJson === 'string') {
     try {
-      parsed = JSON.parse(rawJson);
+      parsed = JSON.parse(rawJson, (sleutel, waarde) => (
+        sleutel === '__proto__' || sleutel === 'constructor' || sleutel === 'prototype' ? undefined : waarde
+      ));
     } catch {
       return { ok: false, bron: 'json', waarschuwingen, fouten: ['JSON_ONGELDIG'] };
     }
   }
+  parsed = ontsmetJsonWaarde(parsed);
   if (!parsed || typeof parsed !== 'object') {
     return { ok: false, bron: 'json', waarschuwingen, fouten: ['DOCUMENT_ONGELDIG'] };
   }
   const obj = parsed as Partial<SiteDocument>;
-  if (obj.schema !== SITEBOUWER_SCHEMA || !obj.site || !Array.isArray(obj.paginas)) {
+  if ((obj.schema !== SITEBOUWER_SCHEMA && obj.schema !== SITEBOUWER_SCHEMA_VNEXT) || !obj.site || !Array.isArray(obj.paginas)) {
     return { ok: false, bron: 'json', waarschuwingen, fouten: ['SCHEMA_OF_STRUCTUUR_ONGELDIG'] };
   }
 
   const gesaneerd: SiteDocument = {
-    schema: SITEBOUWER_SCHEMA,
+    schema: obj.schema === SITEBOUWER_SCHEMA_VNEXT ? SITEBOUWER_SCHEMA_VNEXT : SITEBOUWER_SCHEMA,
     site: {
       id: String(obj.site.id || maakId('site')),
       slug: normaliseerSlug(String(obj.site.slug || obj.site.titel || 'geimporteerd')),
@@ -429,6 +443,7 @@ export function importeerSiteUitJson(rawJson: string | unknown): ImportResultaat
       taal: obj.site.taal === 'nl' ? 'nl' : 'uk',
       status: 'concept',
       thema: obj.site.thema && typeof obj.site.thema === 'object' ? obj.site.thema : BRAND_KITS[0],
+      ...(obj.site.merkSysteem && typeof obj.site.merkSysteem === 'object' ? { merkSysteem: obj.site.merkSysteem } : {}),
       versie: 1,
     },
     paginas: obj.paginas.map((p, idx) => ({
@@ -439,6 +454,9 @@ export function importeerSiteUitJson(rawJson: string | unknown): ImportResultaat
       isHome: Boolean(p.isHome || p.pad === '/'),
       is404: Boolean(p.is404),
       seo: p.seo && typeof p.seo === 'object' ? p.seo : { titel: String(p.titel || ''), beschrijving: '' },
+      ...(p.seoUitgebreid && typeof p.seoUitgebreid === 'object' ? { seoUitgebreid: p.seoUitgebreid } : {}),
+      ...(Array.isArray(p.lightboxen) ? { lightboxen: p.lightboxen } : {}),
+      ...(p.toegang && typeof p.toegang === 'object' ? { toegang: p.toegang } : {}),
       secties: Array.isArray(p.secties)
         ? p.secties.map((s) => ({
             ...s,
@@ -448,6 +466,7 @@ export function importeerSiteUitJson(rawJson: string | unknown): ImportResultaat
         : [],
       versie: 1,
     })),
+    ...(obj.talen && typeof obj.talen === 'object' ? { talen: obj.talen } : {}),
   };
 
   if (gesaneerd.paginas.length > 0 && !gesaneerd.paginas.some((p) => p.isHome)) {
@@ -475,12 +494,42 @@ function padVanZipHtmlNaam(naam: string): string {
   return delen.length ? `/${delen.join('/')}` : '/';
 }
 
-/** Імпортує сайт із ZIP-архіву (project.sitebouwer.json або набір статичних HTML-сторінок) через fflate. */
+/** Імпортує сайт із ZIP-архіву (`.sitebouwer-bundel.zip`, `project.sitebouwer.json` або набір статичних HTML-сторінок) через fflate. */
 export function importeerSiteUitZip(
   zipBytes: Uint8Array,
   opties: { standaardTitel?: string; taal?: BouwerTaal } = {},
 ): ImportResultaat {
   const waarschuwingen: string[] = [];
+  if (!(zipBytes instanceof Uint8Array) || zipBytes.byteLength === 0) {
+    return { ok: false, bron: 'zip', waarschuwingen, fouten: ['ZIP_LEEG'] };
+  }
+  if (zipBytes.byteLength > SITEBOUWER_BUNDEL_LIMIETEN.maxArchiefBytes) {
+    return { ok: false, bron: 'zip', waarschuwingen, fouten: ['ZIP_TE_GROOT'] };
+  }
+
+  if (isSiteBouwerBundelZip(zipBytes)) {
+    const bundel = pakSiteBouwerBundelUit(zipBytes);
+    if (!bundel.ok || !bundel.doc) {
+      return {
+        ok: false,
+        bron: 'zip',
+        isBundel: true,
+        bundel,
+        waarschuwingen: bundel.waarschuwingen,
+        fouten: bundel.fouten,
+      };
+    }
+    return {
+      ok: true,
+      bron: 'zip',
+      isBundel: true,
+      doc: bundel.doc,
+      bundel,
+      waarschuwingen: bundel.waarschuwingen,
+      fouten: [],
+    };
+  }
+
   let uitgepakt: Record<string, Uint8Array>;
   try {
     uitgepakt = unzipSync(zipBytes);
@@ -498,6 +547,10 @@ export function importeerSiteUitZip(
 
   let totaalBytes = 0;
   for (const n of namen) {
+    const padCheck = controleerVeiligZipPad(n);
+    if (!padCheck.ok) {
+      return { ok: false, bron: 'zip', waarschuwingen, fouten: [`ZIP_ONVEILIG_PAD:${padCheck.reden}`] };
+    }
     totaalBytes += uitgepakt[n]?.byteLength ?? 0;
     if (totaalBytes > MAX_ZIP_TEKST_BYTES) {
       return { ok: false, bron: 'zip', waarschuwingen, fouten: ['ZIP_TE_GROOT'] };

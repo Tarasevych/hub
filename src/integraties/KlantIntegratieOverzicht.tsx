@@ -3,6 +3,8 @@ import { ArrowUpRight, RefreshCw, ShieldCheck } from 'lucide-react';
 import { canonicalNavigationUrl, type TargetService } from '../canoniek-navigatie';
 import MerkLogo from '../merk/MerkLogo';
 import { api } from '../platform/client';
+import { useVlag } from '../functievlag-lezen';
+import { TELEGRAM_CENTRUM_VLAG } from '../../shared/telegram-centrum-model';
 import { ecosystemTabContext } from '../tab-context';
 import './integraties.css';
 
@@ -76,6 +78,7 @@ function doelAdres(doel: KlantItem['doel'], lang: Lang): string {
 }
 
 export default function KlantIntegratieOverzicht({ lang }: { lang: Lang }) {
+  const telegramCentrumAan = useVlag(TELEGRAM_CENTRUM_VLAG, false);
   const [data, setData] = useState<KlantOverzichtAntwoord | null>(null);
   const [laden, setLaden] = useState(true);
   const [fout, setFout] = useState<string | null>(null);
@@ -313,6 +316,52 @@ export default function KlantIntegratieOverzicht({ lang }: { lang: Lang }) {
           </section>
         );
       })}
+
+      {telegramCentrumAan ? (
+        <section
+          aria-label={tr(lang, 'Телеграм-центр', 'Telegram-centrum')}
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            padding: '16px 20px',
+            borderRadius: '14px',
+            border: '1px solid var(--border)',
+            background: 'var(--surface)',
+          }}
+        >
+          <div style={{ display: 'grid', gap: '4px' }}>
+            <strong style={{ fontSize: '0.98rem', color: 'var(--text)' }}>
+              {tr(lang, 'Телеграм-центр, канали та автономний ШІ-бот', 'Telegram-centrum, kanalen & autonome AI-bot')}
+            </strong>
+            <span style={{ fontSize: '0.86rem', color: 'var(--muted)' }}>
+              {tr(
+                lang,
+                '24/7 вебхуки ботів, канали й гілки, двосторонні ідеї та чеклисти, радар новин і зв’язок із ШІ-агентами.',
+                '24/7 botwebhooks, kanalen en topics, tweerichtings-ideeën & checklists, nieuwsradar en AI-agenten.',
+              )}
+            </span>
+          </div>
+          <a
+            href={canonicalNavigationUrl('ai', 'telegram', lang)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '0.88rem',
+              fontWeight: 600,
+              color: 'var(--text)',
+              textDecoration: 'underline',
+              textUnderlineOffset: '3px',
+            }}
+          >
+            <span>{tr(lang, 'Відкрити Телеграм-центр', 'Telegram-centrum openen')}</span>
+            <ArrowUpRight size={15} />
+          </a>
+        </section>
+      ) : null}
 
       {data?.kanBeheer ? (
         <aside

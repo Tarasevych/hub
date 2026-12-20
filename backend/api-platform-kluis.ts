@@ -1,4 +1,5 @@
 import {createCipheriv,createDecipheriv,createHash,createPrivateKey,randomBytes} from 'node:crypto';
+import { metEigenaarSlot } from './eigenaar-slot';
 import {db,isOwnerEmail,secrets} from '../server/platform';
 import {getPool} from '../server/platform/pg';
 import {stapOpMethode,stapOpVerbruikIndienGeldig,type StapOpAuth} from './stap-op';
@@ -43,10 +44,11 @@ export type OwnerVaultRecord={id:string;ownerUserId:string;keyName:string;purpos
 type SessionAuth={errorCode:string}|{user:{id:string;email:string;name?:string;role:string;status:string};service:string};
 
 const aad=(ownerUserId:string,keyName:string)=>`owner-vault-v1|${ownerUserId}|${keyName}`;
+const STRICT_B64_32_RE=/^[A-Za-z0-9+/]{43}=$/;
 export const vaultKey=(secret:string)=>{
   const normalized=secret.trim();
   if(/^[a-f0-9]{64}$/i.test(normalized))return Buffer.from(normalized,'hex');
-  try{const decoded=Buffer.from(normalized,'base64');if(decoded.length===32)return decoded;}catch{/* ignore */}
+  if(STRICT_B64_32_RE.test(normalized)){const decoded=Buffer.from(normalized,'base64');if(decoded.length===32)return decoded;}
   if(normalized.length>=32)return createHash('sha256').update(normalized).digest();
   throw new Error('OWNER_VAULT_ENCRYPTION_KEY_INVALID');
 };
@@ -88,8 +90,7 @@ function valideerGithubAppWaarde(value:string):string|null{
     if(!mApp)return 'GITHUB_APP_ID_ONGELDIG';
     if(isGithubOauthClientId(mApp[1]))return 'GITHUB_APP_OAUTH_ID_VERKEERD_VELD';
     if(!isGithubAppIdentifier(mApp[1]))return 'GITHUB_APP_ID_ONGELDIG';
-    const pemRe=new RegExp('-----BEGIN (?:RSA )?PRIVATE'+' KEY-----[\\s\\S]+?-----END (?:RSA )?PRIVATE'+' KEY-----');
-    return !pemRe.test(normRaw)?'GITHUB_APP_PEM_ONGELDIG':'GITHUB_APP_SLEUTEL_ONLEESBAAR';
+    return !heeftPemBlok(normRaw)?'GITHUB_APP_PEM_ONGELDIG':'GITHUB_APP_SLEUTEL_ONLEESBAAR';
   }
   try{
     const keyObj=createPrivateKey({key:parsed.privateKey,format:'pem'});
@@ -105,6 +106,19 @@ function valideerGithubAppWaarde(value:string):string|null{
  * zodra een sterkere manier bestaat) en de bevestiging geldt voor ÉÉN actie: na gebruik moet de volgende opnieuw bevestigd worden.
  * Aanroepen pas NA de invoercontrole en vlak vóór de actie, zodat een typefout geen bevestiging kost.
  */
+/** Lineaire controle (indexOf, zonder regex) op een volledig PEM-blok met privésleutel: geen ReDoS. */
+export function heeftPemBlok(s:string):boolean{
+  for(const soort of ['PRIVATE KEY','RSA PRIVATE KEY']){
+    const start='-----BEGIN '+soort+'-----';
+    const eind='-----END '+soort+'-----';
+    const i=s.indexOf(start);
+    if(i!==-1){
+      const j=s.indexOf(eind,i+start.length+1);
+      if(j!==-1)return true;
+    }
+  }
+  return false;
+}
 export const gevoelig=async(auth:unknown):Promise<{fout:string;methode:string}>=>{
   // SEC-002 (g06): controleren en verbruiken in één ondeelbare stap per account: twee gelijktijdige acties op één bevestiging kan niet meer.
   const methode=await stapOpMethode(auth as StapOpAuth);
@@ -214,10 +228,23 @@ export function kiesKanoniekeKluisRij<
 
 export async function vaultEncryptionReady(){return(await resolveVaultSecret()).ready;}
 export async function apiPlatformVaultItems(ownerUserId:string){
-  const rows=await db.list<Omit<OwnerVaultRecord,'id'>>(OWNER_VAULT_TABLE,{filter:{ownerUserId},limit:100});
-  return(rows.items as OwnerVaultRecord[]).sort((a,b)=>b.updatedAt-a.updatedAt);
+  const {rows}=await getPool('systeem').query(
+    `SELECT id, data FROM app.records
+      WHERE tbl = $1 AND data->>'ownerUserId' = $2
+      ORDER BY COALESCE((data->>'updatedAt')::bigint, 0) DESC
+      LIMIT $3`,
+    [OWNER_VAULT_TABLE, ownerUserId, MAX_ITEMS + 50],
+  );
+  return rows.map((r)=>({id:String(r.id),...(r.data as Omit<OwnerVaultRecord,'id'>)})) as OwnerVaultRecord[];
 }
-export async function apiPlatformVaultCount(ownerUserId:string){return(await apiPlatformVaultItems(ownerUserId)).length;}
+export async function apiPlatformVaultCount(ownerUserId:string){
+  const {rows}=await getPool('systeem').query(
+    `SELECT COUNT(*)::int AS cnt FROM app.records
+      WHERE tbl = $1 AND data->>'ownerUserId' = $2`,
+    [OWNER_VAULT_TABLE, ownerUserId],
+  );
+  return Number(rows[0]?.cnt||0);
+}
 export async function readOwnerVaultPlaintext(ownerUserId:string,keyName:string,expectedPurpose?:OwnerVaultPurpose){
   const name=normalizeName(keyName);
   const items=await apiPlatformVaultItems(ownerUserId);
@@ -321,7 +348,14 @@ export function createApiPlatformVaultRoutes(deps:{
         return deps.respond({ok:true,rotated:true,item:publicItem(record),plaintextReturned:false});
       }
       const record={ownerUserId:auth.user.id,keyName,purpose,usedBy,...envelope,keySource:resolved.keySource,encryptionKeyName:resolved.keySource,encryptionFallback:false,storageLocation:'owner_vault_v1' as const,clusterId:clusterKey,lastEditedBy:editor,version:1,deprecated:false,meta:metaUit.meta,gemeld:{},createdAt:now,updatedAt:now,rotatedAt:now};
-      const[id]=await db.add(OWNER_VAULT_TABLE,[record]);
+      const toegevoegd=await metEigenaarSlot('owner_vault_limit_v1',auth.user.id,async()=>{
+        const actueel=await apiPlatformVaultItems(auth.user.id);
+        if(actueel.length>=MAX_ITEMS)return{limiet:true as const};
+        const[nieuwId]=await db.add(OWNER_VAULT_TABLE,[record]);
+        return{limiet:false as const,id:nieuwId};
+      });
+      if(toegevoegd.limiet)return deps.fail('OWNER_VAULT_LIMIT_REACHED',400);
+      const id=toegevoegd.id;
       if(!id)return deps.fail('OWNER_VAULT_WRITE_FAILED',500);
       laatsteControle.delete(auth.user.id);
       kluisCacheWissen();
@@ -469,6 +503,7 @@ export function createApiPlatformVaultRoutes(deps:{
       const{id,...stored}=record;
       const[ok]=await db.update(OWNER_VAULT_TABLE,[{id,record:stored}]);
       if(!ok)return deps.fail('OWNER_VAULT_WRITE_FAILED',500);
+      kluisCacheWissen();
       await deps.audit(auth.user.id,'owner.api.vault.renamed','success',{vaultId:id,keyName:nextName,from:current.keyName,to:nextName,methode:stapRename.methode});
       return deps.respond({ok:true,item:publicItem(record),plaintextReturned:false});
     }],
@@ -537,12 +572,7 @@ export function createApiPlatformVaultRoutes(deps:{
       if(!current)return deps.fail('OWNER_VAULT_NOT_FOUND',404);
       const stapDelete=await gevoelig(auth);
       if(stapDelete.fout){await geweigerd(auth.user.id,'delete',current.keyName,stapDelete.fout,current.id);return deps.fail(stapDelete.fout,403);}
-      const resolved=await resolveVaultSecret();
-      let plaintext:string|null=null;
-      let decryptError=false;
-      if(resolved.ready){
-        try{plaintext=decryptValue(current,resolved.secret,auth.user.id,current.keyName);}catch{decryptError=true;}
-      }else{decryptError=true;}
+      // Резервна копія зберігає лише зашифрований envelope (без розшифрування у відкритий текст) і не розкриває шлях ФС.
       const clusterKey=current.clusterId||normaliseerClusterSleutel({purpose:current.purpose,keyName:current.keyName,usedBy:current.usedBy});
       const backup=await maakKluisReservekopie({
         ownerUserId:auth.user.id,
@@ -563,8 +593,8 @@ export function createApiPlatformVaultRoutes(deps:{
           deprecated:current.deprecated,
           canonicalId:current.canonicalId,
           meta:current.meta,
-          plaintext,
-          decryptError,
+          plaintext:null,
+          decryptError:false,
           envelope:{
             algorithm:current.algorithm,
             keyVersion:current.keyVersion,
@@ -579,8 +609,8 @@ export function createApiPlatformVaultRoutes(deps:{
       await db.delete(OWNER_VAULT_TABLE,[current.id]);
       laatsteControle.delete(auth.user.id);
       kluisCacheWissen();
-      await deps.audit(auth.user.id,'owner.api.vault.deleted','success',{vaultId:current.id,keyName:current.keyName,purpose:current.purpose,methode:stapDelete.methode,backupPath:backup.backupPath});
-      return deps.respond({ok:true,deletedId:current.id,backupPath:backup.backupPath,plaintextReturned:false});
+      await deps.audit(auth.user.id,'owner.api.vault.deleted','success',{vaultId:current.id,keyName:current.keyName,purpose:current.purpose,methode:stapDelete.methode});
+      return deps.respond({ok:true,deletedId:current.id,plaintextReturned:false});
     }]
   };
 }
@@ -631,7 +661,14 @@ export async function ownerVaultBewarenIntern(ownerUserId:string,keyNameIn:strin
     return{id,keyName,rotated:true};
   }
   const record={ownerUserId,keyName,purpose,usedBy:usedBy.slice(0,80)||purpose,...envelope,keySource:resolved.keySource,meta:{...leegMeta(),geldigVan:vandaag(now)},gemeld:{},createdAt:now,updatedAt:now,rotatedAt:now};
-  const[id]=await db.add(OWNER_VAULT_TABLE,[record]);
+  const toegevoegd=await metEigenaarSlot('owner_vault_limit_v1',ownerUserId,async()=>{
+    const actueel=await apiPlatformVaultItems(ownerUserId);
+    if(actueel.length>=MAX_ITEMS)return{limiet:true as const};
+    const[nieuwId]=await db.add(OWNER_VAULT_TABLE,[record]);
+    return{limiet:false as const,id:nieuwId};
+  });
+  if(toegevoegd.limiet)throw new Error('OWNER_VAULT_LIMIT_REACHED');
+  const id=toegevoegd.id;
   if(!id)throw new Error('OWNER_VAULT_WRITE_FAILED');
   laatsteControle.delete(ownerUserId);
   return{id,keyName,rotated:false};

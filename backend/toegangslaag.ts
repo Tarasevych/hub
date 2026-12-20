@@ -1,4 +1,5 @@
 import {createHash,createHmac,randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
+import { gelijkeTijdVeilig } from './tijd-gelijk';
 import {promisify} from 'node:util';
 import {limietSleutel} from '../shared/ip-limiet';
 import {db,clearLoginFailures,envKey32,isOwnerEmail,openWithEnvKey,pepperedHash,pogingReserveren,rateLimit,sealWithEnvKey} from '../server/platform';
@@ -151,11 +152,11 @@ const herstelCodeSleutel=(r:{createdAt?:number}|null,nr:number)=>`${herstelSetSl
 async function herstelcodeGebruiken(userId:string,code:string,actie:unknown='bevestigen',dienst?:string,melden=true):Promise<string>{
   const recovery=await recoveryFor(userId);
   const hashed=recovery&&!recovery.ingetrokkenOp?recoveryMatches(recovery,herstelNorm(code)):'';
-  if(!recovery||!hashed||!recovery.hashes.includes(hashed))return'';
+  if(!recovery||!hashed||!recovery.hashes.some(h=>gelijkeTijdVeilig(h,hashed)))return'';
   if(!await db.takeArrayValue(RECOVERY,recovery.id,'hashes',hashed,'remaining'))return'';
   // Alleen voor het overzicht (doorgestreept + datum); atomisch en los van de hashes.
   await db.zetEenmaligInMap(RECOVERY,recovery.id,'gebruikt',hashed,Date.now()).catch(()=>false);
-  const nr=(recovery.overzicht||[]).find(x=>x.hash===hashed)?.nr||0;
+  const nr=(recovery.overzicht||[]).find(x=>gelijkeTijdVeilig(x.hash,hashed))?.nr||0;
   const sleutel=nr?herstelCodeSleutel(recovery,nr):`${herstelSetSleutel(recovery)}:0`;
   await gebruikVastleggen(userId,'herstelcode',sleutel,actie,dienst?{dienst}:{});
   /* UI-014 fase 2A (vlag v3): melding bij inloggen/TOTP-wijzigen met herstelcode; de step-up-route meldt al zelf (melden=false) */
@@ -176,7 +177,8 @@ async function verifyPassword(record:PasswordRecord,password:string){
 }
 
 async function policyOf(){
-  const rows=await db.list<Omit<PolicyRecord,'id'>>(POLICY,{filter:{tenantKey:'global'},limit:5});
+  // P1-27 (QA-004): globale aanmeldbeleidsrij (tenantKey='global') hoort niet bij één userId; lees via alsSysteem zodat strikte RLS niet weigert.
+  const rows=await alsSysteem(()=>db.list<Omit<PolicyRecord,'id'>>(POLICY,{filter:{tenantKey:'global'},limit:5}));
   const row=(rows.items as PolicyRecord[])[0];
   return{enabled:{...DEFAULT_ENABLED,...(row?.enabled||{}),webauthn:false},mfa:row?.mfa||'optional' as const,updatedAt:row?.updatedAt||0,id:row?.id||''};
 }

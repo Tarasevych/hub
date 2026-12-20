@@ -1,0 +1,441 @@
+/* Телеграм-центр (TELEGRAM-010 · ai.tarasevych.com/telegram)
+   Сумісний із поверхнями Макета (Maquette) та адаптивний для 320px–1440px+ */
+
+.tgc-wikkel {
+  display: grid;
+  gap: 18px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 4px 0 32px;
+  min-width: 0;
+  color: var(--text);
+}
+
+.tgc-kop-kaart {
+  display: grid;
+  gap: 14px;
+  padding: clamp(16px, 2.4vw, 24px);
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.tgc-kop-boven {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.tgc-kop-merk {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tgc-titel {
+  margin: 0;
+  font-size: clamp(1.22rem, 2.1vw, 1.65rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.tgc-ondertitel {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--muted);
+  max-width: 72ch;
+}
+
+.tgc-acties-rij {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.tgc-knop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, transform 120ms ease;
+  text-decoration: none;
+}
+
+.tgc-knop:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+}
+
+.tgc-knop:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tgc-knop.is-primair {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg, #ffffff);
+}
+
+.tgc-knop.is-primair:hover:not(:disabled) {
+  filter: brightness(1.06);
+  background: var(--accent);
+}
+
+.tgc-knop.is-gevaar {
+  color: #b91c1c;
+  border-color: color-mix(in srgb, #dc2626 35%, var(--border));
+}
+
+.tgc-kpi-raster {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.tgc-kpi {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  min-width: 0;
+}
+
+.tgc-kpi strong {
+  font-size: 1.28rem;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.tgc-kpi span {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.tgc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.tgc-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 7px 13px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tgc-tab.is-actief {
+  background: var(--bg);
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.tgc-tab-teller {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--text);
+}
+
+.tgc-boodschap {
+  padding: 12px 15px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.tgc-boodschap.is-fout {
+  border-color: color-mix(in srgb, #dc2626 48%, var(--border));
+  background: color-mix(in srgb, #dc2626 7%, var(--surface));
+}
+
+.tgc-boodschap.is-ok {
+  border-color: color-mix(in srgb, #059669 45%, var(--border));
+  background: color-mix(in srgb, #059669 7%, var(--surface));
+}
+
+.tgc-twee-kolom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.tgc-kaart {
+  display: grid;
+  gap: 14px;
+  padding: clamp(14px, 2vw, 20px);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.tgc-kaart-kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tgc-kaart-kop h2,
+.tgc-kaart-kop h3 {
+  margin: 0;
+  font-size: 1.04rem;
+  color: var(--text);
+}
+
+.tgc-form {
+  display: grid;
+  gap: 11px;
+}
+
+.tgc-form-rij {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tgc-veld {
+  display: grid;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  min-width: 0;
+}
+
+.tgc-veld input,
+.tgc-veld select,
+.tgc-veld textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 38px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.tgc-veld textarea {
+  min-height: 82px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.tgc-check-rij {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: center;
+}
+
+.tgc-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.84rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.tgc-lijst {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tgc-item-kaart {
+  display: grid;
+  gap: 9px;
+  padding: 13px 14px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tgc-item-kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tgc-item-titel {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.tgc-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.tgc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.tgc-badge.is-groen {
+  border-color: color-mix(in srgb, #059669 45%, var(--border));
+  background: color-mix(in srgb, #059669 10%, var(--surface));
+}
+
+.tgc-badge.is-warm {
+  border-color: color-mix(in srgb, #d97706 45%, var(--border));
+  background: color-mix(in srgb, #d97706 10%, var(--surface));
+}
+
+.tgc-badge.is-kritiek {
+  border-color: color-mix(in srgb, #dc2626 48%, var(--border));
+  background: color-mix(in srgb, #dc2626 10%, var(--surface));
+}
+
+.tgc-checklist {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.tgc-checklist-punt {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  background: transparent;
+  border: none;
+  padding: 3px 0;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.tgc-checklist-punt.is-klaar {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.tgc-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow-x: auto;
+  word-break: break-all;
+}
+
+.tgc-meta {
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.tgc-score-balk {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 60%, transparent);
+  overflow: hidden;
+}
+
+.tgc-score-vulling {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.tgc-leeg {
+  padding: 20px 16px;
+  border-radius: 13px;
+  border: 1px dashed var(--border);
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+@media (max-width: 860px) {
+  .tgc-twee-kolom {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .tgc-form-rij {
+    grid-template-columns: 1fr;
+  }
+
+  .tgc-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tgc-tab {
+    justify-content: flex-start;
+    padding: 7px 10px;
+    font-size: 0.82rem;
+  }
+}

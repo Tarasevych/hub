@@ -323,7 +323,7 @@ export default function Dashboard({ lang, context, bron, codes = false }: { lang
                     ><GripVertical aria-hidden="true" /></button>
                   )}
                   <span className="ov-w-ic">{WIDGET_ICOON[it.id]}</span>
-                  <h3 id={`ov-t-${it.id}`} title={tr(lang, d.uitleg[0], d.uitleg[1])}>{titel(it.id)}</h3>
+                  <h2 id={`ov-t-${it.id}`} title={tr(lang, d.uitleg[0], d.uitleg[1])}>{titel(it.id)}</h2>
                   {bewerken && (
                     <div className="ov-w-act">
                       <span className="ov-maat" aria-label={tr(lang, 'Ширина', 'Breedte')}>

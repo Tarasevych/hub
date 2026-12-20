@@ -637,9 +637,25 @@ html.palet-maquette body :is(.mail-reader-toolbar, .mail-lezer-werkbalk) .mail-r
 }
 
 html.palet-maquette body .mail-reader-navigatie {
+  overflow: hidden;
+  padding: 1px;
+  gap: 1px;
   border: 1px solid var(--mq-rand);
   border-radius: 999px;
   background: var(--mq-oppervlak-zacht);
+}
+
+html.palet-maquette:not([data-maquette-stijl="klassiek"]) body .mail-reader-navigatie > .mail-reader-icon-action {
+  border: 0;
+  border-color: transparent;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+}
+
+html.palet-maquette:not([data-maquette-stijl="klassiek"]) body .mail-reader-navigatie > .mail-reader-icon-action:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--mq-oppervlak-hover);
 }
 
 html.palet-maquette body .mail-reader-navigatie-plaats {
@@ -823,7 +839,7 @@ html.palet-maquette body :is(
   .mail-vertaling-balk,
   .ai-vertaling-balk,
   .vertaal-strook
-) :is(select, button) {
+) :is(select, button:not(.mail-strook-sluit):not(.vertaal-strook-info)) {
   border-color: var(--mq-rand-sterk);
   border-radius: 10px;
   background: var(--mq-oppervlak);
@@ -1654,14 +1670,20 @@ html.palet-maquette[data-maquette-stijl="klassiek"] body :is(.mail-reader-toolba
 }
 
 html.palet-maquette[data-maquette-stijl="klassiek"] body .mail-reader-navigatie {
+  overflow: hidden;
+  padding: 1px;
+  gap: 1px;
   border: 1px solid var(--mq-rand);
   border-radius: 11px;
   background: var(--mq-oppervlak-2);
 }
 
 html.palet-maquette[data-maquette-stijl="klassiek"] body .mail-reader-navigatie > .mail-reader-icon-action {
+  border: 0;
   border-color: transparent;
+  border-radius: 9px;
   background: transparent;
+  box-shadow: none;
 }
 
 html.palet-maquette[data-maquette-stijl="klassiek"] body .mail-reader-navigatie > .mail-reader-icon-action:hover:not(:disabled) {
@@ -1844,7 +1866,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] body :is(
   .mail-vertaling-balk,
   .ai-vertaling-balk,
   .vertaal-strook
-) :is(select, button) {
+) :is(select, button:not(.mail-strook-sluit):not(.vertaal-strook-info)) {
   border: 1px solid var(--mq-rand-sterk);
   border-radius: 11px;
   background: var(--mq-oppervlak);

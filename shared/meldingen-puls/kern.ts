@@ -189,7 +189,7 @@ const BEKENDE_MERKEN: ReadonlyArray<{ re: RegExp; merk: string; naam: string; to
   { re: /\bcline\b/i, merk: 'cline', naam: 'Cline', toon: 'ai', icoon: 'ai' },
   { re: /\bdevin\b/i, merk: 'devin', naam: 'Devin', toon: 'ai', icoon: 'ai' },
   { re: /\bopencode\b/i, merk: 'opencode', naam: 'OpenCode', toon: 'ai', icoon: 'ai' },
-  { re: /\btelegram\b/i, merk: 'telegram', naam: 'Telegram', toon: 'beveiliging', icoon: 'schild-ok' },
+  { re: /\b(?:telegram|uitrolbot)\b/i, merk: 'telegram', naam: 'Telegram', toon: 'beveiliging', icoon: 'schild-ok' },
   { re: /\b(?:passkey|webauthn|toegangssleutel)\b|ключ(?:і|а|ем)?\s+(?:доступу|входу)/i, merk: 'passkey', naam: 'Passkey', toon: 'beveiliging', icoon: 'sleutel' },
   { re: /\b(?:onedrive|microsoftonedrive)\b/i, merk: 'microsoftonedrive', naam: 'OneDrive', toon: 'wolk', icoon: 'wolk' },
   { re: /\b(?:outlook|microsoft\s*outlook|microsoftoutlook)\b/i, merk: 'microsoftoutlook', naam: 'Outlook', toon: 'post', icoon: 'post' },
@@ -262,9 +262,10 @@ export function kanaalVisueelAnker(kanaal: MeldingKanaal, lang: Taal): PulsVisue
  * Розпізнає точний візуальний якір (офіційний логотип з src/merk/ + семантичну піктограму + колірний тон).
  * Логотип бренду повертається лише тоді, коли бренд явно згадано у джерелі, метаданих або заголовку.
  */
-const EMAIL_ADRES_PATROON = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu;
+const EMAIL_ADRES_PATROON = /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]{1,128}@[\p{L}\p{N}-]{1,63}(?:\.[\p{L}\p{N}-]{1,63})*\.[\p{L}]{2,24}/gu;
 
 function zonderEmailAdressen(tekst: string): string {
+  if (!tekst.includes('@')) return tekst;
   return tekst.replace(EMAIL_ADRES_PATROON, ' ');
 }
 
@@ -511,28 +512,125 @@ export function verrijkGebeurtenisVoorPuls(geb: MeldingEcosysteemGebeurtenis, la
   const schoonCtx = /^[a-z_]+\s*·\s*[a-z_]+$/i.test(ruwCtx) ? '' : ruwCtx;
   const kanaalBasis = KANAAL_ANKERS[geb.kanaal] || KANAAL_ANKERS.app;
   const menselijkOnderdeelKanaal = `${subdomeinMenselijkLabel(geb.subdomein, lang)} · ${lang === 'nl' ? kanaalBasis.nl : kanaalBasis.uk}`;
+  const gebMeta = (geb.meta && typeof geb.meta === 'object' ? geb.meta : {}) as Record<string, unknown>;
+  const gebExtra = geb as MeldingEcosysteemGebeurtenis & { reden?: string; samenvatting?: string };
+
+  const leesMetaTekst = (...sleutels: string[]): string => {
+    for (const s of sleutels) {
+      const val = gebMeta[s];
+      if (typeof val === 'string' && val.trim()) return val.trim();
+    }
+    return '';
+  };
+
+  const korteOmschrijving = (tekst: string, max = 96): string => {
+    const schoon = tekst.replace(/\s+/g, ' ').trim();
+    if (!schoon) return '';
+    return schoon.length > max ? `${schoon.slice(0, max - 1).trimEnd()}…` : schoon;
+  };
+
+  const herhalingOfAantal = geb.bijlagen.length > 0
+    ? `${geb.bijlagen.length} (${bestandVisueelAnker(geb.bijlagen[0], lang).kortLabel})`
+    : geb.herhalingen > 1
+      ? `×${geb.herhalingen}`
+      : (leesMetaTekst('aantal', 'hoeveel', 'gevonden', 'wijzigingen') || (lang === 'nl' ? 'Gecontroleerd' : 'Перевірено'));
+
+  const staatLabel = klimopKernZegel
+    ? (lang === 'nl' ? 'Klimop-kernzegel' : 'Підпис ядра «Плющ»')
+    : geb.status === 'nieuw'
+      ? (lang === 'nl' ? 'Nieuw' : 'Нове')
+      : (lang === 'nl' ? 'Bijgewerkt' : 'Оновлено');
+
+  const prioriteitLabel = lang === 'nl'
+    ? ({ kritiek: 'Kritiek', hoog: 'Hoog', normaal: 'Normaal', laag: 'Laag' }[geb.prioriteit] || geb.prioriteit)
+    : ({ kritiek: 'Критичний', hoog: 'Високий', normaal: 'Звичайний', laag: 'Низький' }[geb.prioriteit] || geb.prioriteit);
+
+  const redenWaarde = korteOmschrijving(
+    leesMetaTekst('reden', 'oorzaak', 'why', 'reason', 'fout', 'foutmelding', 'error')
+      || (typeof gebExtra.reden === 'string' ? gebExtra.reden : '')
+      || geb.aiSamenvatting?.oorzaak
+      || geb.aiSamenvatting?.samenvatting
+      || (typeof gebExtra.samenvatting === 'string' ? gebExtra.samenvatting : '')
+      || geb.uitleg
+      || geb.bericht
+      || '',
+  );
 
   const ruweWaarden: string[] = [
     anker.label.split(' · ')[0] || subdomeinMenselijkLabel(geb.subdomein, lang),
     subdomeinMenselijkLabel(geb.subdomein, lang),
     schoonCtx || menselijkOnderdeelKanaal,
-    korteTijd(geb.bijgewerktOp, lang) || '—',
-    geb.bijlagen.length > 0
-      ? `${geb.bijlagen.length} (${bestandVisueelAnker(geb.bijlagen[0], lang).kortLabel})`
-      : geb.herhalingen > 1
-        ? `×${geb.herhalingen}`
-        : (lang === 'nl' ? 'Gecontroleerd' : 'Перевірено'),
-    klimopKernZegel
-      ? (lang === 'nl' ? 'Klimop-kernzegel' : 'Підпис ядра «Плющ»')
-      : geb.status === 'nieuw'
-        ? (lang === 'nl' ? 'Nieuw' : 'Нове')
-        : (lang === 'nl' ? 'Bijgewerkt' : 'Оновлено'),
+    schoonCtx || menselijkOnderdeelKanaal,
+    herhalingOfAantal,
+    staatLabel,
   ];
 
-  const emblemen: PulsEmbleemPaar[] = schema.emblemen.map((vraagTekst, i) => ({
-    vraag: vraagTekst[idx],
-    waarde: ruweWaarden[i] || '—',
-  }));
+  const semantischeWaarde = (vraagNl: string, slotIdx: number): string | null => {
+    switch (vraagNl) {
+      case 'Waarom':
+        // Зчитуємо семантичну причину; порожній значок «Чому» приховуємо замість підстановки часу.
+        return redenWaarde || null;
+      case 'Wanneer':
+        return korteTijd(geb.bijgewerktOp, lang) || '—';
+      case 'Apparaat':
+        return leesMetaTekst('apparaat', 'toestel', 'device') || anker.label.split(' · ')[0] || subdomeinMenselijkLabel(geb.subdomein, lang);
+      case 'Systeem':
+      case 'Dienst':
+        return leesMetaTekst('systeem', 'os', 'dienst', 'service') || subdomeinMenselijkLabel(geb.subdomein, lang);
+      case 'Browser':
+        return leesMetaTekst('browser') || schoonCtx || menselijkOnderdeelKanaal;
+      case 'Plaats':
+        return leesMetaTekst('plaats', 'locatie', 'stad', 'land', 'ip') || schoonCtx || menselijkOnderdeelKanaal;
+      case 'Netwerk':
+        return leesMetaTekst('netwerk', 'ip', 'subnet') || (geb.herhalingen > 1 ? `×${geb.herhalingen}` : (lang === 'nl' ? 'Gecontroleerd' : 'Перевірено'));
+      case 'Wat':
+      case 'Actie':
+        return leesMetaTekst('wat', 'actie', 'onderwerp') || korteOmschrijving(geb.titel, 64) || ruweWaarden[slotIdx] || '—';
+      case 'Onderwerp':
+        return leesMetaTekst('onderwerp', 'thema', 'subject') || korteOmschrijving(geb.titel, 64) || '—';
+      case 'Wie':
+      case 'Agent':
+      case 'Van':
+        return leesMetaTekst('wie', 'agent', 'afzender', 'from', 'auteur', 'gebruiker') || anker.label.split(' · ')[0] || subdomeinMenselijkLabel(geb.subdomein, lang);
+      case 'Aan':
+        return leesMetaTekst('aan', 'ontvanger', 'to', 'account') || schoonCtx || menselijkOnderdeelKanaal;
+      case 'Waar':
+      case 'Vanwaar':
+      case 'Waarheen':
+      case 'Ruimte':
+        return leesMetaTekst('waar', 'vanwaar', 'waarheen', 'pad', 'bestand', 'ruimte') || schoonCtx || menselijkOnderdeelKanaal;
+      case 'Hoeveel':
+      case 'Wijzigingen':
+      case 'Gevonden':
+      case 'Bijlagen':
+        return herhalingOfAantal;
+      case 'Termijn':
+      case 'Geldig tot':
+      case 'Duur':
+        return leesMetaTekst('duur', 'termijn', 'geldigTot', 'verlooptOp') || korteTijd(geb.uitgesteldTot ?? geb.bijgewerktOp, lang) || '—';
+      case 'Risico':
+        return leesMetaTekst('risico') || prioriteitLabel;
+      case 'Staat':
+      case 'Aanmelding':
+      case 'Controle':
+      case 'Logboek':
+      case 'Bescherming':
+        return leesMetaTekst('staat', 'controle', 'bescherming') || staatLabel;
+      default:
+        return ruweWaarden[slotIdx] || '—';
+    }
+  };
+
+  const emblemen: PulsEmbleemPaar[] = schema.emblemen
+    .map((vraagTekst, i): PulsEmbleemPaar | null => {
+      const waarde = semantischeWaarde(vraagTekst[1], i);
+      if (!waarde) return null;
+      return {
+        vraag: vraagTekst[idx],
+        waarde,
+      };
+    })
+    .filter((item): item is PulsEmbleemPaar => item !== null);
 
   let gevolgHint: string;
   if (niveau === 'gevaar') {
@@ -924,8 +1022,13 @@ export function detecteerLiveVoortgang(
   for (const g of stroom) {
     if (g.status === 'archief' || g.status === 'opgelost') continue;
     if (nu - g.bijgewerktOp > versVensterMs) continue;
-    const pctMeta = typeof g.meta?.voortgangPct === 'number' ? Math.max(1, Math.min(99, Math.round(g.meta.voortgangPct))) : null;
     const t = `${g.bron} ${g.titel}`.toLowerCase();
+    // P2-30 (QA-004): fout- en netwerkstoringmeldingen zijn geen lopende achtergrondtaak en mogen niet 45 min in de kop blijven hangen.
+    const isFout =
+      g.prioriteit === 'kritiek' ||
+      /(fout|error|mislukt|storing|geweigerd|помилка|збій|перерва зв|відхилено|network_error)/i.test(t);
+    if (isFout) continue;
+    const pctMeta = typeof g.meta?.voortgangPct === 'number' ? Math.max(1, Math.min(99, Math.round(g.meta.voortgangPct))) : null;
     const isStart = /(розпочато|триває|складання|виконується|резервування|\.start|bezig|gestart)/i.test(t);
     const isEinde = /(завершено|виконано|готово|\.einde|\.klaar|voltooid|klaar)/i.test(t);
     if (!pctMeta && (!isStart || isEinde)) continue;
@@ -945,9 +1048,10 @@ export function detecteerLiveVoortgang(
 
     const anker = herkenMerkEnAnker(g, lang);
     const verstrekenMin = Math.max(1, Math.round((nu - g.aangemaaktOp) / 60_000));
+    const schoonLabel = g.titel.length <= 72 ? g.titel : `${g.titel.slice(0, 72).replace(/\s+\S*$/, '')}…`;
     return {
       id: g.id,
-      label: g.titel.slice(0, 48),
+      label: schoonLabel,
       procent: pctMeta,
       tijdTekst: lang === 'nl' ? `${verstrekenMin} min bezig` : `триває ${verstrekenMin} хв`,
       merkSleutel: anker.merkSleutel,
@@ -1074,4 +1178,12 @@ export function pasPulsTypeFilterToe(
   }
   return g.kanaal === filter;
 }
+
+export type {
+  MeldingGegroepeerdeStroom,
+  MeldingGroep,
+  MeldingGroepSoort,
+  MeldingGroepStatusFilter,
+  MeldingGroepTypeMeta,
+} from '../meldingen-groepering';
 

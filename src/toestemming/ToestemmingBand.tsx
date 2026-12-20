@@ -30,20 +30,42 @@ const TEKST = {
 const taal = (): 'uk' | 'nl' => (document.documentElement.lang === 'nl' ? 'nl' : 'uk');
 const context = (): Context => ({ service: sessieDienst(), tabContext: ecosystemTabContext(), sourceOrigin: location.origin });
 const post = (u: string, b: unknown) => api.post(u, b);
+const GEMELD_SS = 'mr-toestemming-gemeld';
+const GEMELD_LS = 'mr-toestemming-gemeld-v1';
+
+function isAlGemeld(keuze: { analyse: boolean; tijd: number }): boolean {
+  try {
+    if (sessionStorage.getItem(GEMELD_SS) === String(keuze.tijd)) return true;
+  } catch { /* немає сховища сеансу */ }
+  try {
+    const raw = localStorage.getItem(GEMELD_LS);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as { analyse?: unknown; tijd?: unknown } | null;
+    if (!parsed || typeof parsed.analyse !== 'boolean') return false;
+    const opgeslagenTijd = Number(parsed.tijd || 0);
+    return parsed.analyse === keuze.analyse && (opgeslagenTijd === keuze.tijd || opgeslagenTijd > 0);
+  } catch {
+    return false;
+  }
+}
+
+function markeerGemeld(keuze: { analyse: boolean; tijd: number }): void {
+  try { sessionStorage.setItem(GEMELD_SS, String(keuze.tijd)); } catch { /* немає сховища сеансу */ }
+  try { localStorage.setItem(GEMELD_LS, JSON.stringify({ analyse: keuze.analyse, tijd: keuze.tijd })); } catch { /* немає localStorage */ }
+}
 
 export default function ToestemmingBand() {
   const [open, setOpen] = useState(() => bandNodig(leesKeuze()));
   const [lang, setLang] = useState(taal);
 
   useEffect(() => {
-    // Вибір, зроблений ще до входу (без сеансу), передаємо серверу один раз за сеанс вкладки; далі —
+    // Вибір, зроблений ще до входу (без сеансу), передаємо серверу один раз; далі —
     // одна знеособлена подія відвідування (сервер рахує тільки схвалені облікові записи зі згодою).
     const keuze = leesKeuze();
     if (sessieBekend() && keuze) {
-      let gemeld = false;
-      try { gemeld = sessionStorage.getItem('mr-toestemming-gemeld') === String(keuze.tijd); } catch { /* немає сховища сеансу */ }
+      const gemeld = isAlGemeld(keuze);
       const melden = gemeld ? Promise.resolve(true) : meldKeuzeAanServer(keuze, post, context()).then((ok) => {
-        try { if (ok) sessionStorage.setItem('mr-toestemming-gemeld', String(keuze.tijd)); } catch { /* немає сховища сеансу */ }
+        if (ok) markeerGemeld(keuze);
         return ok;
       });
       void melden.then(() => telBezoek(sessieDienst(), post, context()));
@@ -54,6 +76,9 @@ export default function ToestemmingBand() {
       const detail = (e as CustomEvent<{ analyticsConsent?: boolean | null; analyticsConsentUpdatedAt?: number | null }>)?.detail;
       if (detail) {
         syncKeuzeUitBootstrap(detail.analyticsConsent, detail.analyticsConsentUpdatedAt);
+        if (typeof detail.analyticsConsent === 'boolean' && Number(detail.analyticsConsentUpdatedAt) > 0) {
+          markeerGemeld({ analyse: detail.analyticsConsent, tijd: Number(detail.analyticsConsentUpdatedAt) });
+        }
         setOpen(bandNodig(leesKeuze()));
       }
     };
@@ -82,7 +107,10 @@ export default function ToestemmingBand() {
     const keuze = bewaarKeuze(analyse);
     setOpen(false);
     if (sessieBekend()) {
-      void meldKeuzeAanServer(keuze, post, context()).then(() => { if (analyse) void telBezoek(sessieDienst(), post, context()); });
+      void meldKeuzeAanServer(keuze, post, context()).then((ok) => {
+        if (ok) markeerGemeld(keuze);
+        if (analyse) void telBezoek(sessieDienst(), post, context());
+      });
     }
   };
   return (

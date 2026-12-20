@@ -88,13 +88,13 @@ export default function BouwerWerkbladEnSkillsModal({
       const data = res.data as { blok: BlokInhoud };
       setUitgevoerdBlok(data.blok);
       setImportJson(JSON.stringify(data.blok, null, 2));
-      setMelding(uk ? 'Секцію перевірено та підготовлено для Werkblad v3.' : 'Sectie gevalideerd en klaargezet voor Werkblad v3.');
+      setMelding(uk ? 'Секцію перевірено та підготовлено для експорту структури.' : 'Sectie gevalideerd en klaargezet voor structuurexport.');
     } catch {
       // Безпечний локальний перегляд через канонічний адаптер
       const lokaal = sectieNaarWerkbladBlok(sectie);
       setUitgevoerdBlok(lokaal);
       setImportJson(JSON.stringify(lokaal, null, 2));
-      setMelding(uk ? 'Підготовлено локальний контейнер Werkblad v3.' : 'Lokaal Werkblad v3-blok gegenereerd.');
+      setMelding(uk ? 'Підготовлено локальний структурований блок.' : 'Lokaal structuurblok gegenereerd.');
     } finally {
       setBezig(false);
     }
@@ -107,7 +107,7 @@ export default function BouwerWerkbladEnSkillsModal({
     try {
       parsed = JSON.parse(importJson);
     } catch {
-      setFout(uk ? 'Некоректний JSON блоку Werkblad v3.' : 'Ongeldige JSON voor Werkblad v3-blok.');
+      setFout(uk ? 'Некоректний JSON структурованого блока.' : 'Ongeldige JSON voor het structuurblok.');
       return;
     }
     setBezig(true);
@@ -154,14 +154,14 @@ export default function BouwerWerkbladEnSkillsModal({
       className='sb-nieuw-kaart'
       role='dialog'
       aria-modal='true'
-      aria-label={uk ? 'Міст Werkblad v3 та відкриті AI Skills' : 'Werkblad v3-brug en Open AI Skills'}
+      aria-label={uk ? 'Експорт структури та відкриті інструкції ШІ' : 'Structuurexport en open AI-instructies'}
       style={{ position: 'absolute', inset: '16px', zIndex: 45, overflow: 'auto', boxShadow: '0 24px 60px rgba(15,23,42,0.28)' }}
     >
       <header className='sb-insp-kop'>
         <div>
           <h3>
             <Sparkles size={16} />{' '}
-            {uk ? 'Werkblad v3 і відкриті AI Skills (без lock-in)' : 'Werkblad v3 & Open AI Skills (zonder lock-in)'}
+            {uk ? 'Структура блоків та відкриті ШІ-інструкції (без прив’язки до платформи)' : 'Blokstructuur & open AI-instructies (zonder lock-in)'}
           </h3>
           <small>{doc.site.titel} · /s/{doc.site.slug}</small>
         </div>
@@ -172,10 +172,10 @@ export default function BouwerWerkbladEnSkillsModal({
 
       <div className='sb-ai-modus'>
         <button type='button' className={tab === 'werkblad' ? 'is-actief' : ''} onClick={() => setTab('werkblad')}>
-          <Layers size={14} /> {uk ? 'Міст із Werkblad v3' : 'Brug met Werkblad v3'}
+          <Layers size={14} /> {uk ? 'Обмін структурою блоків' : 'Blokstructuur uitwisselen'}
         </button>
         <button type='button' className={tab === 'skills' ? 'is-actief' : ''} onClick={() => setTab('skills')}>
-          <FileCode2 size={14} /> {uk ? 'Open AI Skills (SKILL.md)' : 'Open AI Skills (SKILL.md)'}
+          <FileCode2 size={14} /> {uk ? 'Відкрита інструкція ШІ' : 'Open AI-instructies'}
         </button>
       </div>
 
@@ -185,7 +185,7 @@ export default function BouwerWerkbladEnSkillsModal({
       {tab === 'werkblad' && (
         <div className='sb-insp-veldengroep'>
           <div className='sb-insp-werkblad-kaart'>
-            <strong>{uk ? '1. Надіслати вибрану секцію у Werkblad v3' : '1. Geselecteerde sectie naar Werkblad v3 sturen'}</strong>
+            <strong>{uk ? '1. Експортувати вибрану секцію у структурований блок' : '1. Geselecteerde sectie als structuurblok exporteren'}</strong>
             <p style={{ margin: 0 }}>
               {sectie
                 ? (uk ? `Вибрана секція: «${sectie.naam}» (${sectie.kinderen.length} елементів).` : `Geselecteerde sectie: «${sectie.naam}» (${sectie.kinderen.length} elementen).`)
@@ -193,7 +193,7 @@ export default function BouwerWerkbladEnSkillsModal({
             </p>
             <div className='sb-site-kaart-acties'>
               <button type='button' className='primary' disabled={!sectie || bezig} onClick={() => void stuurSectieNaarWerkblad()}>
-                <Send size={14} /> {uk ? 'Перетворити в BlokInhoud' : 'Naar Werkblad v3 sturen'}
+                <Send size={14} /> {uk ? 'Експортувати у формат блока' : 'Naar blokformaat exporteren'}
               </button>
               {uitgevoerdBlok && (
                 <button type='button' className='secondary' onClick={() => void kopieerTekst(JSON.stringify(uitgevoerdBlok, null, 2))}>
@@ -204,11 +204,11 @@ export default function BouwerWerkbladEnSkillsModal({
           </div>
 
           <div className='sb-insp-werkblad-kaart'>
-            <strong>{uk ? '2. Імпортувати блок Werkblad v3 на сторінку' : '2. Werkblad v3-blok importeren als sectie'}</strong>
+            <strong>{uk ? '2. Імпортувати структурований блок на сторінку' : '2. Structuurblok importeren als sectie'}</strong>
             <textarea
               rows={8}
               value={importJson}
-              placeholder={uk ? 'Вставте JSON об’єкта BlokInhoud (schema: 1, wortel: ...)' : 'Plak hier JSON van BlokInhoud (schema: 1, wortel: ...)'}
+              placeholder={uk ? 'Вставте JSON структурованого блока (schema: 1, wortel: ...)' : 'Plak hier JSON van het structuurblok (schema: 1, wortel: ...)'}
               onChange={(e) => setImportJson(e.target.value)}
               style={{ width: '100%', fontFamily: 'monospace', fontSize: '0.78rem', padding: 10, borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--text)' }}
             />
@@ -225,10 +225,10 @@ export default function BouwerWerkbladEnSkillsModal({
         <div className='sb-insp-veldengroep'>
           <div className='sb-site-kaart-acties'>
             <button type='button' className='primary' onClick={downloadSkillMd}>
-              <Download size={14} /> {uk ? 'Завантажити SKILL.md' : 'SKILL.md downloaden'}
+              <Download size={14} /> {uk ? 'Завантажити інструкцію (.md)' : 'Instructie downloaden (.md)'}
             </button>
             <button type='button' className='secondary' onClick={() => void kopieerTekst(skillMd)}>
-              {gekopieerd ? <Check size={14} /> : <Copy size={14} />} {uk ? 'Копіювати SKILL.md' : 'SKILL.md kopiëren'}
+              {gekopieerd ? <Check size={14} /> : <Copy size={14} />} {uk ? 'Копіювати інструкцію' : 'Instructie kopiëren'}
             </button>
           </div>
 
@@ -262,7 +262,7 @@ export default function BouwerWerkbladEnSkillsModal({
 
           <details>
             <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
-              {uk ? 'Повний відкритий файл SKILL.md' : 'Volledige open SKILL.md bekijken'}
+              {uk ? 'Повний відкритий файл інструкції' : 'Volledige open AI-instructie bekijken'}
             </summary>
             <pre style={{ marginTop: 8, padding: 10, borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--line)', fontSize: '0.74rem', overflow: 'auto', maxHeight: 240 }}>
               {skillMd}

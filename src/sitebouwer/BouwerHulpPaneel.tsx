@@ -49,8 +49,8 @@ export default function BouwerHulpPaneel(p: BouwerHulpPaneelProps) {
 
   const post = useCallback(
     async <T,>(pad: string, extra: Record<string, unknown> = {}): Promise<T> => {
-      const res = await api.post<T>(pad, { tabContext: p.tabContext, siteId: p.siteId, ...extra });
-      return res.data;
+      const res = await api.post(pad, { tabContext: p.tabContext, siteId: p.siteId, ...extra });
+      return res.data as T;
     },
     [p.tabContext, p.siteId],
   );
@@ -132,7 +132,7 @@ export default function BouwerHulpPaneel(p: BouwerHulpPaneelProps) {
               ? 'Картку клієнта в CRM пов’язано.'
               : 'CRM-klantkaart gekoppeld.'
             : taal === 'uk'
-              ? 'Розблокуйте Sleutelkluis у «Способах входу», щоб завершити запис у CRM.'
+              ? 'Розблокуйте «Сховище ключів» у «Способах входу», щоб завершити запис у CRM.'
               : 'Ontgrendel eerst de Sleutelkluis bij «Aanmeldmethoden» om in CRM op te slaan.',
         );
       }
@@ -335,11 +335,11 @@ export default function BouwerHulpPaneel(p: BouwerHulpPaneelProps) {
                         value={v.status}
                         onChange={(e) => void wijzigStatus(v.id, e.target.value as HulpVraagStatus)}
                       >
-                        <option value='nieuw'>nieuw</option>
-                        <option value='gelezen'>gelezen</option>
-                        <option value='beantwoord'>beantwoord</option>
-                        <option value='afgehandeld'>afgehandeld</option>
-                        <option value='spam'>spam</option>
+                        <option value='nieuw'>{taal === 'uk' ? 'нове' : 'nieuw'}</option>
+                        <option value='gelezen'>{taal === 'uk' ? 'прочитано' : 'gelezen'}</option>
+                        <option value='beantwoord'>{taal === 'uk' ? 'надано відповідь' : 'beantwoord'}</option>
+                        <option value='afgehandeld'>{taal === 'uk' ? 'опрацьовано' : 'afgehandeld'}</option>
+                        <option value='spam'>{taal === 'uk' ? 'спам' : 'spam'}</option>
                       </select>
                     </div>
                   </article>

@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "id": "QA-004/20261213-224000-antigravity",
+  "taakId": "QA-004",
+  "tijd": "2026-12-13T22:40:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Orchestrator (Carbon)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "correctie",
+  "bouwtVoortOp": [
+    "QA-004/20261213-221800-antigravity",
+    "QA-003/20261213-104500-antigravity"
+  ],
+  "corrigeert": {
+    "bijdragen": [
+      "QA-004/20261213-221800-antigravity"
+    ],
+    "bouwtVoortOp": [
+      "QA-003/20261213-104500-antigravity"
+    ],
+    "uitvoerder": {
+      "soort": "ai",
+      "agent": "antigravity",
+      "platform": "Google Antigravity",
+      "model": {
+        "id": "Orchestrator (Carbon)",
+        "bron": "omgeving"
+      }
+    }
+  },
+  "wat": {
+    "uk": "Уточнено посилання на попередника (bouwtVoortOp) для запису QA-004/20261213-221800-antigravity без редагування первинного файлу",
+    "nl": "Voorgangerverwijzing (bouwtVoortOp) voor registratie QA-004/20261213-221800-antigravity aangevuld zonder het oorspronkelijke bestand te wijzigen"
+  },
+  "waarom": {
+    "uk": "Первинний запис «herstel» для QA-004 мав порожній масив bouwtVoortOp, через що orch:controleer видавав BIJDRAGE_VOORGANGER; доповнено через append-only запис correctie",
+    "nl": "De oorspronkelijke herstel-registratie van QA-004 had een lege bouwtVoortOp-lijst waardoor orch:controleer BIJDRAGE_VOORGANGER gaf; aangevuld via een alleen-toevoegen correctie"
+  },
+  "tak": "fix/audit-004-20261213-223912",
+  "pr": null
+}

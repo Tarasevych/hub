@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "id": "AUDIT-006/20261214-134710-antigravity",
+  "taakId": "AUDIT-006",
+  "tijd": "2026-12-14T13:47:10.362Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Orchestrator (Carbon)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Аудит і виправлення трьох підсистем поверх 20261214-095813: усунено 1000мс SLA-поллінг, витік objectUrls та дубльоване опитування на /updates; заглушено спам сповіщень (+99), додано віконний рендер <= 25 карток, групове прочитання та захист бейджів від кліпінгу; впроваджено ізоляцію гілок BCC, компактні згорнуті картки, кнопку Reply у кожному листі й покрокове читання пошти через IntersectionObserver",
+    "nl": "Audit en herstel van drie subsystemen op basis van 20261214-095813: 1000ms SLA-polling, objectUrls-lek en dubbele polls op /updates verwijderd; meldingsruis (+99) onderdrukt, <= 25 kaarten per venster en batch-gelezen zonder badge-clipping toegevoegd; BCC-takisolatie, compacte ingeklapte kaarten, Reply-knop per bericht en stapsgewijs lezen via IntersectionObserver ingevoerd"
+  },
+  "waarom": {
+    "uk": "Скарги власника на підвисання й витік пам'яті на /updates, нескінченний спам сповіщень (+99) із кліпінгом бейджів, а також змішування гілок BCC і втрату контексту при відкритті ланцюжка листів у Пошті",
+    "nl": "Meldingen van de eigenaar over vastlopen en geheugenlekken op /updates, eindeloze meldingsruis (+99) met badge-clipping, en vermenging van BCC-takken plus verlies van ongelezen-context bij het openen van mailthreads"
+  },
+  "bouwtVoortOp": [
+    "AUDIT-005/20261214-095312-antigravity"
+  ],
+  "tak": "fix/audit-006-20261214-123452",
+  "pr": null,
+  "commits": [
+    "285ab7f60bc9b8bdd374366c7261b9d23a5b0e24"
+  ],
+  "onderwerpen": [
+    "meldingen",
+    "prestatie-en-gebruikservaring"
+  ]
+}

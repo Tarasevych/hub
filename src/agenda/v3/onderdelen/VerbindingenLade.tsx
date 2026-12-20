@@ -29,7 +29,8 @@ export default function VerbindingenLade({ lang, data, smal, deel, laatstGelukt,
   const [icloud, setIcloud] = useState(false);
   const [bezig, setBezig] = useState('');
   const [wis, setWis] = useState('');
-  const google: Stand = !data ? 'uit' : data.agendasFout ? 'fout' : t?.schrijven ? 'aan' : t?.lezen ? 'lezen' : 'uit';
+  const nietGekoppeldFout = data?.agendasFout === 'GOOGLE_SUITE_GRANT_UNAVAILABLE' || data?.agendasFout === 'GOOGLE_SUITE_PRIMARY_PRINCIPAL_NOT_FOUND' || data?.agendasFout === 'AGENDA_LEESRECHT_ONTBREEKT';
+  const google: Stand = !data || nietGekoppeldFout ? 'uit' : data.agendasFout ? 'fout' : t?.schrijven ? 'aan' : t?.lezen ? 'lezen' : 'uit';
   const doe = async (naam: string, f: () => Promise<unknown>) => { setBezig(naam); try { await f(); } finally { setBezig(''); onVerversen(); } };
   const googleDoel = AGENDA_AANBIEDERS.find((a) => a.id === 'google-calendar')?.doel;
   const gekoppeld = { calendar: t ? t.lezen : null, ics: data ? (data.abonnementen.ics.some((r) => r.actief) || null) : null, caldav: data ? (data.abonnementen.caldav.some((r) => r.actief) || null) : null };

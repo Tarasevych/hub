@@ -655,3 +655,22 @@
     justify-content: center;
   }
 }
+
+/* Інтеграція конструктора групування всередині /melding */
+#melding-groepering .mel-groepering-paneel {
+  gap: 14px;
+}
+
+#melding-groepering .mel-gp-kop {
+  justify-content: flex-end;
+}
+
+#melding-groepering .mel-gp-kop-titel {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  #melding-groepering .mel-gp-modi {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

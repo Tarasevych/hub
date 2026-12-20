@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "taakId": "AUDIT-006",
+  "datum": "2026-12-14",
+  "taal": "uk",
+  "titel": {
+    "uk": "AUDIT-006 · Виправлення /updates, системи сповіщень (+99), компактних карток і BCC-ізоляції та покрокового читання пошти",
+    "nl": "AUDIT-006 · Herstel van /updates, meldingensysteem (+99), compacte kaarten, BCC-isolatie en stapsgewijs lezen in Mail"
+  },
+  "opdracht": "Виконати повний аудит і виправлення трьох критичних підсистем поверх живої версії 20261214-095813 (b3425a885fc8e6543e558980bbe6ce252e674187): 1) усунути витік пам’яті, 1000 мс SLA-поллінг, блокування Main Thread та дефекти прев’ю зображень на /updates; 2) зупинити нескінченний спам сповіщень (+99), кліпінг бейджа «99+», зайві перемалювання LevendeAchtergrond і навантаження MeldingenPortaal; 3) впровадити сувору ізоляцію гілок BCC, компактні згорнуті картки листів, кнопку Reply у кожному листі, розділювач «Нові повідомлення» та покрокове відстеження прочитання листів у Пошті.",
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних секретів, токенів, паролів, приватних ключів чи вмісту .env не додано до коду, тестів, архіву чи журналу розробки; змінені файли перевірено на відсутність сторонніх літер."
+  },
+  "basis": {
+    "versie": "20261214-095813",
+    "bronCommit": "b3425a885fc8e6543e558980bbe6ce252e674187"
+  },
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "fix/audit-006-20261214-123452",
+    "basisTak": "8259a774f5656bad65fd06e26419c83a1eef2843",
+    "basisCommit": "b3425a885fc8e6543e558980bbe6ce252e674187",
+    "basisVersie": "20261214-095813",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "аудит і модульні/браузерні перевірки живих потоків /updates, сповіщень та пошти поверх 20261214-095813",
+      "omschrijving": "Перевірка поведінки runtime /updates (SLA-таймери, objectUrls, RAF, polling refs, ротація прев’ю), каналів сповіщень (+99, SITE_RUIS/RUIS_PATROON, batch-read, LevendeAchtergrond) та BCC-ізоляції й покрокового читання в MailGesprekInhoud / GoogleMailWerkruimte.",
+      "bewijzen": [
+        "src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts",
+        "src/BeheerUitrolWeergave.tsx",
+        "src/uitrol/recent-v3/UitrolRecentV3Blok.tsx",
+        "backend/uitrol-goedkeuring.ts",
+        "backend/site-activiteit.ts",
+        "shared/beheer-journaal.ts",
+        "src/CanoniekMeldingencentrum.tsx",
+        "src/meldingen/ecosysteem/MeldingenPortaal.tsx",
+        "shared/mail-bcc-isolatie.ts",
+        "src/MailGesprekInhoud.tsx",
+        "src/GoogleMailWerkruimte.tsx",
+        "tests/eenheid/audit-006-uitrol-meldingen-mail.test.ts"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-14T11:35:00Z",
+      "gebeurtenis": "Створено гілку fix/audit-006-20261214-123452, синхронізовано orchestratie/geinstalleerd.json із живим випуском 20261214-095813 та зареєстровано задачу AUDIT-006."
+    },
+    {
+      "tijd": "2026-12-14T12:00:00Z",
+      "gebeurtenis": "Виконано виправлення M1 (/updates: вилучення 1000 мс SLA-поллінгу, RAF-рендер, очищення objectUrls, ref-стабілізація polling, ротація прев’ю), M2 (сповіщення +99, SITE_RUIS/RUIS_PATROON, ідемпотентна згода, віконний рендер <= 25, batch-read <= 500, фікс кліпінгу 99+) та M3 (BCC-ізоляція в shared/mail-bcc-isolatie.ts і бекенді, компактні картки, Reply у кожній картці, IntersectionObserver)."
+    },
+    {
+      "tijd": "2026-12-14T13:25:00Z",
+      "gebeurtenis": "Усунено зауваження Gate 1 + Gate 2 (низькоспецифічні :where(...) стилі прев’ю, захист showEarliestHistory у isRealHubMode, прискорення bundelOorzaakKetens < 100 мс, змішаний BCC/To+Cc та Send-As у shared/mail-bcc-isolatie.ts, однорядковий тег <EerdereBrieven lang={lang} у MailGesprekInhoud.tsx)."
+    },
+    {
+      "tijd": "2026-12-14T13:46:00Z",
+      "gebeurtenis": "Пройдено виробничу збірку npm run typecheck:server && npm run build, 181/181 модульних перевірок Gate 1 у 7 наборах, усі 5 рецензій Gate 2, оформлено BIJDRAGE-001 і TRACE-001 та зібрано пакет випуску."
+    }
+  ],
+  "keuzes": [
+    {
+      "vraag": "Як усунути витоки пам’яті та блокування Main Thread на /updates без втрати SLA-статусів та живого оновлення?",
+      "keuze": "У uitrol-recent-v3-runtime.ts вилучено 1000 мс SLA-інтервал і замінено точкові DOM-оновлення на пакетний RAF-рендер із відстеженням і відкликанням objectUrls у destroy(), а в BeheerUitrolWeergave.tsx стабілізовано polling через ref-и без перезапуску таймерів при зміні станів.",
+      "reden": "Усуває постійне навантаження на Main Thread і витік Blob-посилань, зберігаючи актуальність коментарів, запусків і прев’ю зображень (зокрема з ротацією 90°/270°)."
+    },
+    {
+      "vraag": "Як зупинити каскад сповіщень (+99) і обрізання лічильника без втрати важливих системних подій?",
+      "keuze": "Технічний шум owner.github.ai.sync_context і owner.tech.ruimte.weergave перенесено до SITE_RUIS / RUIS_PATROON зі збереженням ACTIE_LABELS; згода аналітики зроблена ідепотентною; MeldingenPortaal обмежує рендер <= 25 картками з «Показати ще»; читання й оновлення чанкуються <= 500, а бейдж «99+» захищено overflow: visible + max-content.",
+      "reden": "Припиняє генерацію фонового спаму, утримує миттєву роботу порталу сповіщень і повну видимість лічильника «99+» без втрати жодної значущої події аудиту."
+    },
+    {
+      "vraag": "Як ізолювати відповіді BCC-отримувачів і позбутися передчасного прочитання всієї гілки?",
+      "keuze": "Винесено чисту логіку classifyThreadBranches, isolateThreadForMessage і safeReplyTargetAndRecipients у shared/mail-bcc-isolatie.ts, підключено її в backend/mail-mime.ts, mail-gmail.ts, google-suite-mail-browser.ts і mail-opstel.ts; у MailGesprekInhoud.tsx і GoogleMailWerkruimte.tsx прочитані картки згорнуті з кнопкою Reply у кожній картці, а авто-позначення при відкритті замінено на IntersectionObserver із розділювачем «Нові повідомлення».",
+      "reden": "Унеможливлює витік BCC-адресатів і сторонніх Message-ID у References при відповідях та зберігає непрочитані листи видимими, доки користувач справді до них не прокрутить."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "gewijzigd",
+      "pad": "src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts, src/uitrol/recent-v3/uitrol-recent-v3.css, src/uitrol/recent-v3/UitrolRecentV3Blok.tsx, src/BeheerUitrolWeergave.tsx, src/uitrol/LiveKaart.tsx, src/uitrol/UitrolStroomKaart.tsx, src/uitrol/Zijkant.tsx, src/uitrol/uitrol.css, src/uitrol/uitrol-maquette.css, backend/uitrol-goedkeuring.ts, backend/uitrol-opmerkingen.ts",
+      "omschrijving": "Усунено 1000 мс SLA-поллінг, витік objectUrls, дубльовані /runs+/pogingen і перезапуск таймерів на /updates; додано RAF-рендер, обмеження прев’ю :where(...) з ротацією 90°/270°, пагінацію > 200 записів та POST /api/owner/uitrol/meldingen/gelezen."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/site-activiteit.ts, shared/beheer-journaal.ts, backend/privacy.ts, backend/index.ts, backend/tech-ruimtes-kern.ts, shared/meldingen-puls/kern.ts, src/toestemming/ToestemmingBand.tsx, src/achtergrond/LevendeAchtergrond.tsx, src/CanoniekMeldingencentrum.tsx, src/canoniek-meldingencentrum.css, src/CanoniekOmlijsting.tsx, src/plaatsing/plaatsing.css, src/zijbalk-voorkeuren.ts, src/meldingen/ecosysteem/MeldingenPortaal.tsx, src/meldingen/ecosysteem/ecosysteem-opslag.ts, src/meldingen/ecosysteem/meldingen-ecosysteem.css",
+      "omschrijving": "Заглушено шум у SITE_RUIS/RUIS_PATROON, додано ідепотентну згоду аналітики, сталий поріг LevendeAchtergrond, віконний рендер <= 25 карток, батчінг прочитання <= 500, захист бейджа «99+» від кліпінгу та прискорення bundelOorzaakKetens."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "shared/mail-bcc-isolatie.ts, tests/eenheid/audit-006-uitrol-meldingen-mail.test.ts",
+      "omschrijving": "Створено модуль чистої ізоляції BCC-гілок і безпечного підбору отримувачів/References та 20 чорноскринькових і регресійних тестів R1–R4 для AUDIT-006."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/mail-mime.ts, backend/mail-gmail.ts, backend/google-suite-mail-browser.ts, backend/mail-opstel.ts, backend/mail-zoek-duurzaam.ts, src/GoogleMailWerkruimte.tsx, src/MailGesprekInhoud.tsx, src/mail/gesprek-context.ts, src/mail/gesprek-opmaak.css, src/mail/lees-venster.css, src/mail/uitgaande-post-achtergrond.ts, tests/eenheid/lezer-context-20261024.test.ts, tests/eenheid/mobiel-mail.test.ts",
+      "omschrijving": "Впроваджено ізоляцію BCC на бекенді й клієнті, компактні згорнуті картки прочитаних листів, кнопку Reply у кожному листі, розділювач «Нові повідомлення» та покрокове прочитання через IntersectionObserver."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "orchestratie/taken/AUDIT-006.json, orchestratie/bijdragen/AUDIT-006/, orchestratie/uitrol-manifesten/AUDIT-006.json, orchestratie/ontwikkelarchieven/AUDIT-006.json, orchestratie/onderwerpen/meldingen.json, orchestratie/onderwerpen/prestatie-en-gebruikservaring.json, orchestratie/geinstalleerd.json",
+      "omschrijving": "Зареєстровано задачу AUDIT-006 поверх живої бази 20261214-095813, оновлено досьє функцій і записано облік авторства BIJDRAGE-001 та архів розробки TRACE-001."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs (7 наборів Gate 1: audit-006, uitrol-recent-v3, meldingen-ecosysteem, mobiel-mail, mail-geminimaliseerd-20261025, audit-005-werkbalken-en-rest, audit-004-cyclus-1)",
+      "uitkomst": "Пройдено 181/181 перевірок (audit-006-uitrol-meldingen-mail 20/20, uitrol-recent-v3 24/24, meldingen-ecosysteem 29/29, mobiel-mail 47/47, mail-geminimaliseerd-20261025 39/39, audit-005 11/11, audit-004 11/11); lezer-context-20261024 53/54 (D gesprek пройдено після фіксу однорядкового <EerdereBrieven lang={lang}; 1 давня невідповідність D werkbalk у незміненому MailLezerWerkbalk.tsx з AUDIT-005)."
+    },
+    {
+      "opdracht": "npm run typecheck:server && npm run build && node scripts/orch.mjs controleer && levende-basis && behoud",
+      "uitkomst": "Код виходу 0: 0 помилок серверних типів TypeScript, усі статичні та оркестраційні сторожі, клієнтська збірка Vite, складання макета та серверний бандл dist-server/ пройдені успішно."
+    }
+  ],
+  "beperkingen": [
+    "Схема бази даних, міграції, deploy/, .github/workflows/, package.json та package-lock.json не змінювалися.",
+    "Модульна частина БД у mail-opstel пропускається без DATABASE_URL і виконується в середовищі з PostgreSQL.",
+    "Остаточне встановлення архіву на бойовий сервер виконує виключно власник ключем доступу на сторінці «Адміністрування → Оновлення»."
+  ],
+  "risicoUitleg": []
+}

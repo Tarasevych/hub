@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "id": "SITEBOUWER-008/20261214-183838-antigravity",
+  "taakId": "SITEBOUWER-008",
+  "tijd": "2026-12-14T18:38:38.971Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Orchestrator (Carbon)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Спроєктовано, реалізовано у 8 треках і перевірено в браузері SiteBouwer vNext та HostEditorShell vNext (міграція 0384, прапорець sitebouwer-vnext-v1, 3 брейкпоінти, система Бренд, ізольоване полотно й Inline RTE, 16 категорій елементів і 43+ маски, безлімітні CMS/Блог/Форми v4, DAG-автоматизації та ШІ, Фотостудія й Image-Proxy, SEO/GEO/llms.txt/WebMCP, .sitebouwer-bundel.zip та Self-Hosted 1:1)"
+  },
+  "waarom": {
+    "uk": "Створення повноцінної платформи візуального конструювання та живого редагування сайтів з нульовими витратами (0 €) та 100% паритетом хмарного сервісу і розгортання на власному залізі"
+  },
+  "tak": "feature/sitebouwer-008-20261214-151000",
+  "pr": null,
+  "commits": [
+    "931356033168d2a6a7089623cae5cac6d116caf5",
+    "bfee3679a37df67d725e833b15d50facf9659d29",
+    "e6c8993080d9c25f7c47ee0bac1b664a26928a4f",
+    "8403b806b6a527289ae8295487af4d0f3b113fb9",
+    "f6425fe24e6d40cd9283435903addb2a37171e05",
+    "54d36da4c8087bbf32258e0ab5fc67303506a368",
+    "155e5cb9e9f6c5ae510ee8cb79527c0930a45687",
+    "1f2dac8929f5e97b0c1d118a04a426e033562326",
+    "b969214041e55191360be2af3920d0f7a102f4c1",
+    "7162d27ea4489da161e658d803981f2915a91c5e",
+    "2837664da6376a7546c7c4dce87f4a9f354bc308"
+  ],
+  "onderwerpen": [
+    "sitebouwer"
+  ]
+}

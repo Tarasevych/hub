@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "taakId": "AUDIT-007",
+  "datum": "2026-12-14",
+  "taal": "uk",
+  "titel": {
+    "uk": "AUDIT-007 · Усунення регресії «5 з 50» на /updates, витоку anon:technisch, помилок TypeScript та крайніх випадків BCC",
+    "nl": "AUDIT-007 · Herstel van «5 van 50» op /updates, anon:technisch-lek, TypeScript-fouten en BCC-randgevallen"
+  },
+  "opdracht": "Усунути всі регресії та зауваження перевірки DeepInvestigator поверх живої версії 20261214-135004 (3e439bef0138485f141ec8ca64f2c4062830d75e): відновити пул 50 записів («5 з 50») і перехоплення ранніх кліків на /updates, виправити клієнтські помилки tsc (TS2454, TS2739, TS2353), нормалізувати LF у ecosysteem-opslag.ts, закрити витік запитів при scope 'anon:technisch', уніфікувати /api/owner/privacy/toestemming через syncAnalyticsToestemming та убезпечити pure-BCC Reply і маршрут /reply/reaction.",
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних секретів, токенів, паролів, приватних ключів чи вмісту .env не додано до коду, тестів, архіву чи журналу розробки; змінені файли перевірено на LF і відсутність сторонніх літер."
+  },
+  "basis": {
+    "versie": "20261214-135004",
+    "bronCommit": "3e439bef0138485f141ec8ca64f2c4062830d75e"
+  },
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "fix/audit-007-20261214-152935",
+    "basisTak": "2837664da6376a7546c7c4dce87f4a9f354bc308",
+    "basisCommit": "2837664da6376a7546c7c4dce87f4a9f354bc308",
+    "basisVersie": "20261214-135004",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "модульна, статична та TypeScript перевірка виправлень поверх 20261214-135004",
+      "omschrijving": "Перевірка регресії «5 з 50» та ранніх кліків opSnelleKlik, повної ізоляції scope 'anon:technisch', уніфікації syncAnalyticsToestemming, обмежень pure-BCC Reply та BCC-ізоляції /reply/reaction, а також виробничого складання Vite і серверного бандла.",
+      "bewijzen": [
+        "src/BeheerUitrolWeergave.tsx",
+        "src/uitrol/uitrol-vlag.ts",
+        "src/uitrol/voorlaad.ts",
+        "src/uitrol/recent-v3/UitrolRecentV3Blok.tsx",
+        "src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts",
+        "src/uitrol/recent-v3/uitrol-recent-v3-adapter.ts",
+        "shared/meldingen-ruimte.ts",
+        "shared/mail-bcc-isolatie.ts",
+        "src/CanoniekMeldingencentrum.tsx",
+        "src/connector-activiteit.ts",
+        "src/meldingen/ecosysteem/ecosysteem-opslag.ts",
+        "src/menu-meldingen-opslag.ts",
+        "src/platform/verbinding-bewijs-opslag.ts",
+        "backend/index.ts",
+        "src/MailGesprekInhoud.tsx",
+        "src/mail/uitgaande-post-achtergrond.ts",
+        "backend/google-suite-mail-browser.ts",
+        "tests/eenheid/audit-007-herstel.test.ts"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-14T15:29:35Z",
+      "gebeurtenis": "Створено гілку fix/audit-007-20261214-152935 від 2837664da6376a7546c7c4dce87f4a9f354bc308, звірено живий /api/version (20261214-135004 @ 3e439bef0138485f141ec8ca64f2c4062830d75e), синхронізовано orchestratie/geinstalleerd.json і зареєстровано AUDIT-007."
+    },
+    {
+      "tijd": "2026-12-14T15:40:00Z",
+      "gebeurtenis": "Відновлено пул 50 елементів («5 з 50») і відтворення ранніх кліків opSnelleKlik -> triggerControl, виправлено TS2454/TS2739/TS2353, усунено витік scope 'anon:technisch' через isAnonMeldingScope, уніфіковано /api/owner/privacy/toestemming на syncAnalyticsToestemming та додано BCC-захист pure-BCC Reply і /reply/reaction."
+    },
+    {
+      "tijd": "2026-12-14T15:51:00Z",
+      "gebeurtenis": "Первинний випуск AUDIT-007 (20261214-155458): пройдено збірку та модульні набори (13/13 audit-007-herstel)."
+    },
+    {
+      "tijd": "2026-12-14T16:40:00Z",
+      "gebeurtenis": "Незалежний аудит та доопрацювання: усунуто витік одержувача й 400 при відповіді на замасковану батьківську картку в ізольованій BCC-гілці через anchorMessageId -> resolveIsolatedReplyContext, перекрито записи й localStorage для 'anon:technisch' у CanoniekMeldingencentrum та menu-meldingen-opslag, усунуто stale serverItemsFingerprintRef і витік BroadcastChannel (continuityBc.close()) та підтримано #page-jump-input у UitrolRecentV3Blok/runtime; оновлено тести до 16/16 і повторно пройдено всі збірки та 14 наборів тестів."
+    }
+  ],
+  "keuzes": [
+    {
+      "vraag": "Як повернути режим «5 з 50» і перші кліки пагінації на /updates без зайвих мережевих запитів?",
+      "keuze": "BeheerUitrolWeergave обчислює recentAantal = (recentV3Aan || tab === 'log') ? 50 : 5, uitrol-vlag читає sessionStorage-хінт для випереджувального запиту 50 у voorlaadUitrolGegevens (зі збереженням 5 при порожньому сховищі), а opSnelleKlik передає id і data-queue-mode у handle.triggerControl(), що синхронно викликає render() перед .click().",
+      "reden": "Прибирає приховування #rows-pagination-bar, подвійне завантаження 5 потім 50 при cached v3 і втрату першого кліку до монтування повного runtime."
+    },
+    {
+      "vraag": "Як надійно зупинити мережеві запити для неавтентифікованого scope 'anon:technisch'?",
+      "keuze": "Винесено чистий предикат isAnonMeldingScope(scope) у shared/meldingen-ruimte.ts (!s || s === 'anon' || s.startsWith('anon:')) і замінено сирі перевірки === 'anon' / !== 'anon' у CanoniekMeldingencentrum, connector-activiteit, ecosysteem-opslag і verbinding-bewijs-opslag.",
+      "reden": "Закриває запити до /api/owner/* (включно з 4000 мс опитуванням вихідної пошти) при роботі в неавтентифікованому технічному профілі, зберігаючи окремі локальні ключі сховища."
+    },
+    {
+      "vraag": "Як убезпечити pure-BCC Reply, відповідь на замасковану батьківську картку в ізольованій гілці та маршрут /reply/reaction від змішування BCC-гілок?",
+      "keuze": "У MailGesprekInhoud прибрано підстановку власної адреси відправника при порожньому plan.to (кнопка надсилання вимкнена, показується пояснення, send() не відправляє запит) і додано передачу anchorMessageId через uitgaande-post-achtergrond у POST /api/owner/mail/google-suite/reply; shared/mail-bcc-isolatie.ts надає resolveIsolatedReplyContext() з пріоритетом дійсного не-broadcast anchorMessageId (і захистом від підміни між гілками); маршрут /reply/reaction завантажує тред і застосовує isolateThreadForMessage + safeReplyTargetAndRecipients із відхиленням BCC-розсилок кодом GOOGLE_MAIL_REACTION_BCC_ISOLATED (409).",
+      "reden": "Виключає витік зовнішнього To-адресата у mixed To+BCC та помилку 400 GOOGLE_MAIL_REPLY_RECIPIENT_INVALID у pure-BCC при відповіді на батьківську картку відкритої гілки, перехресну підміну гілок, а також змішування BCC-адресатів чи References при реакціях."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "gewijzigd",
+      "pad": "src/BeheerUitrolWeergave.tsx, src/uitrol/uitrol-vlag.ts, src/uitrol/voorlaad.ts, src/uitrol/recent-v3/UitrolRecentV3Blok.tsx, src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts, src/uitrol/recent-v3/uitrol-recent-v3-adapter.ts",
+      "omschrijving": "Відновлено 50-елементний пул («5 з 50»), синхронний прелоад 50 при v3-хінті, відображення пагінації у tekenSnelleRijen, відтворення ранніх кліків включно з #page-jump-input через triggerControl(), фіксацію serverItemsFingerprintRef та очищення continuityBc у destroy(), а також усунено TS2454 і TS2353."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/meldingen-ruimte.ts, src/CanoniekMeldingencentrum.tsx, src/connector-activiteit.ts, src/meldingen/ecosysteem/ecosysteem-opslag.ts, src/menu-meldingen-opslag.ts, src/platform/verbinding-bewijs-opslag.ts, backend/index.ts",
+      "omschrijving": "Запроваджено isAnonMeldingScope для блокування неавтентифікованих запитів та записів localStorage/status/regels при scope 'anon:technisch', нормалізовано LF у ecosysteem-opslag.ts та інших змінених файлах, уніфіковано /api/owner/privacy/toestemming на syncAnalyticsToestemming."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/mail-bcc-isolatie.ts, src/MailGesprekInhoud.tsx, src/mail/uitgaande-post-achtergrond.ts, backend/google-suite-mail-browser.ts, tests/eenheid/audit-006-uitrol-meldingen-mail.test.ts",
+      "omschrijving": "Виправлено TS2739 у MailAttachmentStrip, заблоковано відповідь самому собі на pure-BCC Sent, додано наскрізну передачу anchorMessageId -> resolveIsolatedReplyContext для /reply і впроваджено BCC-ізоляцію в /reply/reaction."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "tests/eenheid/audit-007-herstel.test.ts, orchestratie/taken/AUDIT-007.json, orchestratie/bijdragen/AUDIT-007/, orchestratie/uitrol-manifesten/AUDIT-007.json, orchestratie/ontwikkelarchieven/AUDIT-007.json",
+      "omschrijving": "Додано й розширено модульні тести audit-007-herstel (16/16), зареєстровано AUDIT-007, оновлено досьє функцій та оформлено BIJDRAGE-001 і TRACE-001."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "npm run typecheck:server && пряма перевірка tsc --noEmit на змінених файлах",
+      "uitkomst": "Код виходу 0 для typecheck:server; 0 помилок tsc у всіх 19 змінених і доданих файлах (TS2454, TS2739, TS2353 усунуто; у backend/* залишилися лише давні невикористані імпорти TS6133 на незмінених рядках)."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs (14 наборів: audit-007-herstel, audit-006, meldingen-bel-teller-20261116, uitrol-004, uitrol-recent-v3, herstel-001-meldingen-tien-gebreken, meldingen-ecosysteem-kern, meldingen-ecosysteem-ui, uitrol-opmerkingen-r7-r14, ai-ruimte, mobiel-mail, orch-kern, orch-pakket, orch-levende-basis) + node DOM/route probes",
+      "uitkomst": "Пройдено всі 14 наборів тестів (включно з 16/16 audit-007-herstel, 18/18 meldingen-bel-teller-20261116, 20/20 audit-006) + 7 HTTP route probe сценаріїв і DOM lifecycle перевірка mountUitrolRecentV3Runtime/BroadcastChannel.close(); БД-блоки пропускаються без DATABASE_URL."
+    },
+    {
+      "opdracht": "npm run build && node scripts/orch.mjs controleer && levende-basis && behoud",
+      "uitkomst": "Усі статичні аудити, клієнтська збірка Vite, збірка макета, серверний бандл dist-server/ та оркестраційні сторожі пройдені успішно."
+    }
+  ],
+  "beperkingen": [
+    "Схема бази даних, міграції, deploy/, .github/workflows/, package.json та package-lock.json не змінювалися.",
+    "БД-блоки тестів (privacy, mail-opstel) пропускаються без DATABASE_URL у локальному Windows-середовищі.",
+    "Повна перевірка node node_modules/typescript/bin/tsc --noEmit повертає код 2 лише через давні помилки в незмінених файлах поза колом AUDIT-007; усі файли AUDIT-007 мають 0 помилок."
+  ],
+  "risicoUitleg": []
+}

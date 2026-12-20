@@ -1032,8 +1032,8 @@ export default function McpServiceView({ lang, tab }: Props) {
                   <button type="button" aria-pressed={kind === "note"} onClick={() => setKind("note")}>{t("Нотатка", "Notitie")}</button>
                 </div>
               </div>
-              <input className="mcp-input" value={title} onChange={(event) => setTitle(event.target.value)} placeholder={t("Назва", "Naam")} disabled={permsReady && !flags.board} />
-              <textarea className="mcp-input" data-concept="mcp-bord" value={body} onChange={(event) => setBody(event.target.value)} placeholder={t("Текст", "Tekst")} disabled={permsReady && !flags.board} />
+              <input name="boardTitle" className="mcp-input" value={title} onChange={(event) => setTitle(event.target.value)} placeholder={t("Назва", "Naam")} disabled={permsReady && !flags.board} />
+              <textarea name="boardBody" className="mcp-input" data-concept="mcp-bord" value={body} onChange={(event) => setBody(event.target.value)} placeholder={t("Текст", "Tekst")} disabled={permsReady && !flags.board} />
               <div className="mcp-compose-row">
                 <button type="submit" className="mcp-btn" disabled={(permsReady && !flags.board) || Boolean(busy)}>{t("Записати", "Opslaan")}</button>
               </div>
@@ -1112,7 +1112,7 @@ export default function McpServiceView({ lang, tab }: Props) {
             </Block>
             <Block id="mcp-blok-aanroep" icon={<Activity />} title={tool} hint={t("Змініть аргументи як JSON і викличте інструмент.", "Pas de argumenten aan als JSON en roep het hulpmiddel aan.")}>
               <form className="mcp-compose" onSubmit={(event) => { event.preventDefault(); void run(tool, async () => { const gate = toolGate(tool); if (permsReady && !flags[gate]) throw new Error(`PERMISSION_OFF:${gate}`); const parsed = args.trim() ? JSON.parse(args) : {}; const res = await api.post("/api/mcp/call", { ...ctx(), name: tool, arguments: parsed }); setOut(JSON.stringify(res.data, null, 2)); }); }}>
-                <textarea className="mcp-input" value={args} onChange={(event) => setArgs(event.target.value)} aria-label={t("Argumenten (JSON)", "Argumenten (JSON)")} />
+                <textarea name="toolArgs" className="mcp-input" value={args} onChange={(event) => setArgs(event.target.value)} aria-label={t("Argumenten (JSON)", "Argumenten (JSON)")} />
                 <div className="mcp-compose-row">
                   <button type="submit" className="mcp-btn" disabled={Boolean(busy) || (permsReady && !flags[toolGate(tool)])}>{t("Викликати", "Aanroepen")}</button>
                 </div>

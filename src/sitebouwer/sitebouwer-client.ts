@@ -2,6 +2,8 @@
 import { api } from '../platform/client';
 import type { AanbodBestelDoel, AanbodKaartItem, AanbodSoort } from '../../shared/sitebouwer-aanbod-model';
 import type { SiteAiVoorstel } from '../../shared/sitebouwer-ai-patch';
+import type { SiteAutomatisering } from '../../shared/sitebouwer-automatiseringen';
+import type { BlogBericht } from '../../shared/sitebouwer-blog-en-formulieren-v2';
 import type {
   CmsCollectie,
   CmsItem,
@@ -9,6 +11,8 @@ import type {
   SiteFormulierSchema,
 } from '../../shared/sitebouwer-cms';
 import type { MeertaligConfig } from '../../shared/sitebouwer-meertalig';
+import type { MerkSysteemTokens } from '../../shared/sitebouwer-merk';
+import type { FocalPoint, FotoBewerkingSpec } from '../../shared/sitebouwer-fotostudio-en-geo';
 import type {
   BouwerTaal,
   SiteDocument,
@@ -69,6 +73,7 @@ export const siteBouwerKlant = {
       slug?: string;
       taal?: BouwerTaal;
       thema?: SiteThemaTokens;
+      merkSysteem?: MerkSysteemTokens;
       talen?: MeertaligConfig;
     },
   ) => post<{ ok: boolean; site: SiteMeta }>('/api/owner/sitebouwer/site/bewaren', tabContext, invoer),
@@ -135,7 +140,22 @@ export const siteBouwerKlant = {
 
   // Vitrine / SEO / Domeinen / Redirects (Stage 3)
   vitrineOverzicht: (tabContext: string, siteId: string) =>
-    post<{ ok: boolean; redirects: RedirectRegel[]; domeinen: DomeinKoppeling[] }>('/api/owner/sitebouwer/vitrine/overzicht', tabContext, { siteId }),
+    post<{
+      ok: boolean;
+      redirects: RedirectRegel[];
+      domeinen: DomeinKoppeling[];
+      instellingen?: {
+        aangepasteCode: { head?: string; bodyStart?: string; bodyEnd?: string };
+        robotsTxt: string;
+        privacyInstellingen: { analyticsAan: boolean; dntRespecteren: boolean };
+      };
+    }>('/api/owner/sitebouwer/vitrine/overzicht', tabContext, { siteId }),
+
+  blogOverzicht: (tabContext: string, siteId: string) =>
+    post<{ ok: boolean; berichten: BlogBericht[] }>('/api/owner/sitebouwer/cms/blog/overzicht', tabContext, { siteId }),
+
+  automatiseringenOverzicht: (tabContext: string, siteId: string) =>
+    post<{ ok: boolean; automatiseringen: SiteAutomatisering[] }>('/api/owner/sitebouwer/automatiseringen/overzicht', tabContext, { siteId }),
 
   vitrineSeoOptimaliseren: (tabContext: string, invoer: { siteId: string; paginaId: string; pagina?: SitePagina; taal?: BouwerTaal; toepassen?: boolean; opslaan?: boolean }) =>
     post<{ ok: boolean; voorstellen: SeoVoorstel[]; toegepastAantal: number; pagina: SitePagina }>('/api/owner/sitebouwer/vitrine/seo/optimaliseren', tabContext, invoer),
@@ -151,8 +171,43 @@ export const siteBouwerKlant = {
   mediaLijst: (tabContext: string, siteId: string) =>
     post<{ ok: boolean; items: MediaBestandItem[]; totaalBytes: number; maxBytes: number; maxAantal: number }>('/api/owner/sitebouwer/media/lijst', tabContext, { siteId }),
 
-  mediaUploaden: (tabContext: string, invoer: { siteId: string; bestandsnaam: string; dataBase64: string; altTekst?: string; breedte?: number | null; hoogte?: number | null }) =>
-    post<{ ok: boolean; item: MediaBestandItem }>('/api/owner/sitebouwer/media/uploaden', tabContext, invoer),
+  mediaUploaden: (
+    tabContext: string,
+    invoer: {
+      siteId: string;
+      bestandsnaam: string;
+      dataBase64: string;
+      altTekst?: string;
+      breedte?: number | null;
+      hoogte?: number | null;
+      mapPad?: string;
+      tags?: string[];
+      focalPoint?: FocalPoint;
+      bewerkingen?: FotoBewerkingSpec;
+    },
+  ) => post<{ ok: boolean; item: MediaBestandItem }>('/api/owner/sitebouwer/media/uploaden', tabContext, invoer),
+
+  mediaBijwerken: (
+    tabContext: string,
+    invoer: {
+      siteId: string;
+      mediaId: string;
+      altTekst?: string;
+      mapPad?: string;
+      tags?: string[];
+      focalPoint?: FocalPoint;
+      bewerkingen?: FotoBewerkingSpec;
+    },
+  ) => post<{ ok: boolean; item: MediaBestandItem }>('/api/owner/sitebouwer/media/bijwerken', tabContext, invoer),
+
+  mediaNaarPrullenbak: (tabContext: string, siteId: string, mediaId: string) =>
+    post<{ ok: boolean; item: MediaBestandItem }>('/api/owner/sitebouwer/media/prullenbak', tabContext, { siteId, mediaId }),
+
+  mediaHerstellen: (tabContext: string, siteId: string, mediaId: string) =>
+    post<{ ok: boolean; item: MediaBestandItem }>('/api/owner/sitebouwer/media/herstellen', tabContext, { siteId, mediaId }),
+
+  mediaPrullenbakLegen: (tabContext: string, siteId: string) =>
+    post<{ ok: boolean; verwijderdAantal: number }>('/api/owner/sitebouwer/media/prullenbak/legen', tabContext, { siteId }),
 
   mediaVerwijderen: (tabContext: string, siteId: string, mediaId: string) =>
     post<{ ok: boolean }>('/api/owner/sitebouwer/media/verwijderen', tabContext, { siteId, mediaId }),

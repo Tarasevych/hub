@@ -45,7 +45,7 @@ html[data-tech-patroon=stippen] .tech-band{background-image:radial-gradient(rgba
 
 /* «?» */
 .tech-vraag{position:relative;display:inline-flex;vertical-align:middle;margin-left:4px}
-.tech-vraag-knop{width:22px;height:22px;min-width:22px;padding:0;border-radius:50%;border:1.5px solid currentColor;background:transparent;color:inherit;font:700 13px/1 Inter,system-ui,sans-serif;cursor:help;opacity:.8}
+.tech-vraag-knop{width:24px;height:24px;min-width:24px;min-height:24px;padding:0;border-radius:50%;border:1.5px solid currentColor;background:transparent;color:inherit;font:700 13px/1 Inter,system-ui,sans-serif;cursor:help;opacity:.8}
 .tech-vraag-knop:hover,.tech-vraag-knop[aria-expanded=true]{opacity:1}
 .tech-vraag-uitleg{position:fixed;z-index:2147483000;width:min(340px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;box-sizing:border-box;display:grid;gap:8px;padding:12px 14px;border-radius:10px;
   background:var(--panel);color:var(--text,#1b1f24);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.22);font:400 13.5px/1.45 Inter,system-ui,sans-serif;text-align:left;white-space:normal}

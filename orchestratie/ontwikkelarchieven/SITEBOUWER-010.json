@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "taakId": "SITEBOUWER-010",
+  "datum": "2026-12-14",
+  "taal": "uk",
+  "titel": {
+    "uk": "SITEBOUWER-010 · Єдина панель сповіщень (MELDGROEP-001) та виправлення SiteBouwer vNext поверх живої основи 20261214-184128",
+    "nl": "SITEBOUWER-010 · Eén meldingenpaneel (MELDGROEP-001) en SiteBouwer vNext-herstel bovenop live 20261214-184128"
+  },
+  "opdracht": "З’ясувати точні причини відхилення сервером попереднього випуску 20261214-191800 (SITEBOUWER-009) у таблиці app.uitrol_voorstellen та зібрати єдиний кумулятивний випуск TRACE-001 (SITEBOUWER-010) безпосередньо поверх живої версії 20261214-184128 @ 790bc302018b385edf3173266765b31bbfeb38c0 (SITEBOUWER-008 + AUDIT-007) із повним включенням MELDGROEP-001 (fb613037), усуненням root-прапорців без змін deploy/ чи migrations/, виправленням бундл-експорту/імпорту в BouwerStudio, локалізацією блогу й рендером схвалених коментарів та beacon аналітики.",
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних секретів, токенів, паролів, приватних ключів чи вмісту .env не додано до коду, тестів, маніфестів або архіву розробки; шаблон zelf-hosten/.env.example містить виключно знешкоджені заповнювачі, що підтверджено pakket-geheimen (146/146) і симуляцією VOORCONTROLE (GEHEIM_HITS=0)."
+  },
+  "basis": {
+    "versie": "20261214-184128",
+    "bronCommit": "790bc302018b385edf3173266765b31bbfeb38c0"
+  },
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "fix/sitebouwer-010-unified-20261214-211200",
+    "basisTak": "790bc302018b385edf3173266765b31bbfeb38c0",
+    "basisCommit": "790bc302018b385edf3173266765b31bbfeb38c0",
+    "basisVersie": "20261214-184128",
+    "regelsVersie": "1.9.8",
+    "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323"
+  },
+  "bronnen": [
+    {
+      "soort": "журнал серверних перевірок PostgreSQL app.uitrol_voorstellen",
+      "omschrijving": "Перевірка записів попереднього відхиленого пакета 20261214-191800 на 10.77.0.10 підтвердила status=afgebroken, fouten=3: BASIS_VEROUDERD (база 20261214-095813 замість живої 20261214-184128 @ 790bc302), MIGRATIES_ONTBREKEN: 0384_sitebouwer_vnext_v1 (уже застосованої в 790bc302) та risico=fout (ontbreekt=2 для deploy/selfhosted/.env.example і deploy/selfhosted/Caddyfile без risicoUitleg).",
+      "bewijzen": [
+        "orchestratie/geinstalleerd.json",
+        "backend/uitrol-risico.ts",
+        "shared/geheim-patronen.ts"
+      ]
+    },
+    {
+      "soort": "модульні тести, TypeScript, повна збірка та симуляція VOORCONTROLE",
+      "omschrijving": "Усі зміни обох гілок (MELDGROEP-001 @ fb613037 + SITEBOUWER-010) перевірено серверним і клієнтським TypeScript, наборами sitebouwer- (17/17 файлів), meldgroep (3/3), meldpaneel (3/3), audit-006/007, pakket-geheimen, domein-001, migraties-terugdraaibaar та прямим прогоном функцій risicoVlaggen і pakketGeheimInhoud.",
+      "bewijzen": [
+        "src/sitebouwer/BouwerStudio.tsx",
+        "src/sitebouwer/BouwerCanvas.tsx",
+        "src/sitebouwer/BouwerRijkeOnderdelen.tsx",
+        "src/sitebouwer/sitebouwer.css",
+        "backend/sitebouwer-vitrine.ts",
+        "server/platform/eigen-domein-poort.ts",
+        "server/start.ts",
+        "shared/sitebouwer-compiler.ts",
+        "shared/sitebouwer-model.ts",
+        "shared/sitebouwer-blog-en-formulieren-v2.ts",
+        "shared/sitebouwer-cms.ts",
+        "shared/sitebouwer-fotostudio-en-geo.ts",
+        "tests/eenheid/sitebouwer-008-media-seo-geo-vitrine.test.ts",
+        "tests/eenheid/sitebouwer-008-zelf-hosten-en-bundel.test.ts",
+        "tests/eenheid/domein-001-poort.test.ts"
+      ]
+    }
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-14T20:10:00Z",
+      "gebeurtenis": "Витягнуто точну причину відхилення 20261214-191800 з app.uitrol_voorstellen на сервері (BASIS_VEROUDERD, повторна 0384_sitebouwer_vnext_v1, 2 root-файли в deploy/selfhosted/ без risicoUitleg) і відгалужено fix/sitebouwer-010-unified-20261214-211200 поверх fb613037 (MELDGROEP-001 поверх живої основи 790bc302)."
+    },
+    {
+      "tijd": "2026-12-14T20:50:00Z",
+      "gebeurtenis": "Виправлено типізацію в backend/sitebouwer-vitrine.ts (звуження pubGegevens.blogReacties та читання cmsBlogRes?.reactiesPerBericht) і виявлено через tsc -p tsconfig.json розбіжності полів бундла в BouwerStudio.tsx (aangepasteRobotsTxt, dataUri, mediaBestanden)."
+    },
+    {
+      "tijd": "2026-12-14T21:35:00Z",
+      "gebeurtenis": "Додано покриття категорії блогу, схвалених коментарів і beacon POST /api/vitrine/statistieken/gebeurtenis у тестах, пройдено всі перевірки TypeScript (0 помилок), модульні набори, npm run build та симуляцію VOORCONTROLE (GEHEIM_HITS=0, RAW_RISICO_FLAGS=0, ONTBREEKT=0, SENSITIVE_CHANGES=0)."
+    }
+  ],
+  "keuzes": [
+    {
+      "vraag": "Як об’єднати MELDGROEP-001 і виправлення SiteBouwer vNext без конфліктів баз чи прапорців VOORCONTROLE?",
+      "keuze": "Побудовано єдину гілку fix/sitebouwer-010-unified-20261214-211200 поверх перебазованого коміту fb613037 (на основі 790bc302 @ 20261214-184128), шаблони власного хостингу винесено з deploy/ у zelf-hosten/.env.example та zelf-hosten/Caddyfile.zelf-hosten без жодної правки deploy/, migrations/, package.json чи .github/workflows/.",
+      "reden": "Гарантує єдиний сумісний кумулятивний реліз, виключає BASIS_VEROUDERD, прибирає повтор уже виконаної міграції 0384 і дає 0 root-прапорців ризику в VOORCONTROLE."
+    },
+    {
+      "vraag": "Чи треба додавати клієнтський JS у скомпільовані сторінки за замовчуванням для приватної аналітики вітрини?",
+      "keuze": "Збережено політику нульового JS за замовчуванням у VITRINE_CSP (SSR noteerBezoek уже фіксує візити без cookie), а /assets/site.js та POST /api/vitrine/statistieken/gebeurtenis увімкнено як opt-in через прапорець analyticsBeacon і маршрути вітрини.",
+      "reden": "Не порушує контракту нульового runtime JS для типових сторінок та водночас надає робочий маршрут beacon-аналітики там, де його явно підключено."
+    },
+    {
+      "vraag": "Як виправити експорт і імпорт .sitebouwer-bundel.zip у BouwerStudio.tsx без зміни формату бундла?",
+      "keuze": "Узгоджено виклики BouwerStudio.tsx зі схемою shared/sitebouwer-bundel.ts: використано aangepasteRobotsTxt, dataUri у SiteBundelMediaInvoer, захисну перевірку if (!bundel.doc) і цикл по bundel.mediaBestanden з нормалізацією через normaliseerFotoBewerkingSpec.",
+      "reden": "Попередній код губив robots.txt і медіафайли при UI-експорті та звертався до неіснуючого поля bundel.media при імпорті."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "zelf-hosten/.env.example, zelf-hosten/Caddyfile.zelf-hosten, orchestratie/taken/SITEBOUWER-010.json, orchestratie/uitrol-manifesten/SITEBOUWER-010.json, orchestratie/ontwikkelarchieven/SITEBOUWER-010.json",
+      "omschrijving": "Перенесено приклади конфігурації власного хостингу поза deploy/ (з урахуванням заборони .env.voorbeeld у pakket-geheimen) та оформлено метадані TRACE-001 для SITEBOUWER-010 поверх 20261214-184128 @ 790bc302."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/sitebouwer/BouwerStudio.tsx, src/sitebouwer/BouwerCanvas.tsx, src/sitebouwer/BouwerRijkeOnderdelen.tsx, src/sitebouwer/sitebouwer.css",
+      "omschrijving": "Додано збереження mediaId при вставці зображень і proxy-fallback у прев’ю, явні width/maxWidth/height на полотні, розведення оверлеїв секцій та адаптивний режим <820px, а також виправлено експорт/імпорт .sitebouwer-bundel.zip."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/sitebouwer-vitrine.ts, server/platform/eigen-domein-poort.ts, server/start.ts, shared/sitebouwer-blog-en-formulieren-v2.ts, shared/sitebouwer-cms.ts, shared/sitebouwer-compiler.ts, shared/sitebouwer-fotostudio-en-geo.ts, shared/sitebouwer-model.ts",
+      "omschrijving": "Додано підтримку loopback-доменів у вітрині, локалізовано категорії блогу й бейджі CMS (uk/nl), підтримано рендер схвалених коментарів, збереження CSS w/h і статичних маршрутів /assets/site.js та POST /api/vitrine/statistieken/gebeurtenis, виправлено TS2339 та розширено тип achtergrondVideo."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "docs/sitebouwer-vnext/MASTER_TRACEABILITY_MATRIX.md, docs/sitebouwer-vnext/ZELF-HOSTEN-1-OP-1.nl.md, docs/sitebouwer-vnext/ZELF-HOSTEN-1-OP-1.uk.md, tests/eenheid/domein-001-poort.test.ts, tests/eenheid/meldgroep-ui-en-regels.test.ts, tests/eenheid/sitebouwer-008-automatiseringen-en-ai.test.ts, tests/eenheid/sitebouwer-008-media-seo-geo-vitrine.test.ts, tests/eenheid/sitebouwer-008-zelf-hosten-en-bundel.test.ts, orchestratie/onderwerpen/sitebouwer.json",
+      "omschrijving": "Оновлено документацію self-hosted під zelf-hosten/, узгоджено тести й додано перевірки локалізації категорії блогу, схвалених коментарів, POST /api/vitrine/statistieken/gebeurtenis та loopback-хостів."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "npm run typecheck:server && tsc --noEmit -p tsconfig.json (скоуп SiteBouwer/Meldgroep) && tsc --strict --noEmit --module esnext (тести й BouwerHulpPaneel.tsx)",
+      "uitkomst": "Код виходу 0: typecheck:server без помилок, SCOPED_CLIENT_TS_ERRS=0, SCOPED_DIRECT_TS_ERRS=0."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs (sitebouwer-, meldgroep, meldpaneel, audit-006, audit-007, pakket-geheimen, domein-001, migraties-terugdraaibaar, orch-*)",
+      "uitkomst": "sitebouwer- 206/206 (17 файлів), meldgroep 19/19 (3 файли), meldpaneel 80/80 (3 файли), audit-006 20/20 (DB-блок пропущено), audit-007 16/16 (DB-блок пропущено), pakket-geheimen 146/146, migraties-terugdraaibaar 90/90, domein-001 усі тести пройдено (DB-блоки пропущено), orch-kern 78/78, orch-pakket 25/25, orch-levende-basis 9/9, orch-cli 20/20, orch-beoordeling 54/54, mcp-orch-integratie 10/10 (DB-блок пропущено)."
+    },
+    {
+      "opdracht": "npm run build && симуляція серверного VOORCONTROLE проти 790bc302018b385edf3173266765b31bbfeb38c0",
+      "uitkomst": "npm run build пройшов з кодом 0 (vite build, huis-maquette, tech-bundels-controle, bouw-extensie, build:server). Симуляція VOORCONTROLE: GEHEIM_HITS=0, VERGELEKEN=true, RAW_RISICO_FLAGS=0, ONTBREEKT=0, SENSITIVE_CHANGES=0, NIEUWE_MIGRATIES=0, LIVE_MATCH=true."
+    }
+  ],
+  "beperkingen": [
+    "Жодних змін у deploy/, migrations/, .github/workflows/, package.json та package-lock.json не вносилося.",
+    "БД-блоки модульних тестів пропущено на Windows за відсутності DATABASE_URL; два POSIX-тести (zip у orch-site-20261031 та flock у orch-uitrol-basis) не підтримуються у Git Bash Windows, тоді як orch pakket використовує вбудований резервний шлях Python zipfile.",
+    "Остаточне встановлення пакета виконує виключно власник ключем доступу на сторінці Адміністрування → Оновлення."
+  ],
+  "risicoUitleg": []
+}

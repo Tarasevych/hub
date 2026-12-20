@@ -13,6 +13,7 @@
 import type { IncomingMessage } from 'node:http';
 import type { WebSocket } from 'ws';
 import { limietSleutel } from '../shared/ip-limiet';
+import { isTrustedProxyIp } from './aanmelden-methoden';
 
 const getal = (v: unknown, standaard: number) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.floor(n) : standaard; };
 export const VOORAUTH = {
@@ -21,12 +22,11 @@ export const VOORAUTH = {
   perIp: getal(process.env.AGENT_WS_VOORAUTH_PER_IP, 10),
 };
 
-const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1', '']);
-/** Zelfde regel als clientIp() in server/start.ts: cf-connecting-ip alleen als het verzoek via de lokale tunnel (loopback) komt. */
+/** Єдина перевірка довіреного проксі (isTrustedProxyIp): cf-connecting-ip приймається лише від довіреного проксі. */
 export function wsClientIp(req: IncomingMessage): string {
-  const rauw = String(req.socket?.remoteAddress || '');
+  const rauw = String(req.socket?.remoteAddress || '').trim();
   const cf = String(req.headers['cf-connecting-ip'] || '').trim();
-  if (cf && LOOPBACK.has(rauw) && /^[0-9a-fA-F:.]{2,45}$/.test(cf)) return cf;
+  if (cf && isTrustedProxyIp(rauw) && /^[0-9a-fA-F:.]{2,45}$/.test(cf)) return cf.replace(/^::ffff:/, '');
   return (rauw || 'unknown').replace(/^::ffff:/, '');
 }
 

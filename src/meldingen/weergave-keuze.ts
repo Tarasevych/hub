@@ -1,15 +1,16 @@
-// Взаємосумісний вибір подання сповіщень біля дзвіночка (MELDPANEEL-003 + meldingen-v2 + meldingen-uitleg-v3).
-// За затвердженим рішенням власника типовим є єдиний «Пульт уваги» (`puls`), водночас користувач у налаштуваннях
-// має явний вибір компактного списку (`v2`) та розширених пояснень і швидких дій (`uitleg-v3`).
-// Keuze tussen de standaard Aandachtspuls (`puls`), de compacte lijst (`v2`) en uitgebreide uitleg (`uitleg-v3`).
+// Єдині налаштування масштабу та пояснень єдиної панелі сповіщень (MELDGROEP-001).
+// Керує масштабом за замовчуванням (компактна 1-колонкова або розширена 2-колонкова панель) і розширеними поясненнями (uitleg-v3).
+// Voorkeur voor de standaardschaal (1-kolom compact of 2-kolommen uitgebreid) en uitgebreide uitleg (uitleg-v3).
 
 import { useEffect, useState } from 'react';
 import { useVlag } from '../functievlag-lezen';
 
 export type MeldingWeergaveStijl = 'puls' | 'v2';
+export type MeldingPaneelSchaalVoorkeur = 'compact' | 'breed';
 
 export type MeldingWeergaveStaat = {
   stijl: MeldingWeergaveStijl;
+  schaal: MeldingPaneelSchaalVoorkeur | null;
   uitlegV3: boolean | null;
 };
 
@@ -26,22 +27,25 @@ const kanaal: BroadcastChannel | null = (() => {
 })();
 
 function normaliseer(raw: unknown): MeldingWeergaveStaat {
-  if (!raw || typeof raw !== 'object') return { stijl: 'puls', uitlegV3: null };
-  const r = raw as { stijl?: unknown; uitlegV3?: unknown };
+  if (!raw || typeof raw !== 'object') return { stijl: 'puls', schaal: null, uitlegV3: null };
+  const r = raw as { stijl?: unknown; schaal?: unknown; uitlegV3?: unknown };
+  const schaal: MeldingPaneelSchaalVoorkeur | null =
+    r.schaal === 'breed' ? 'breed' : r.schaal === 'compact' ? 'compact' : r.stijl === 'v2' ? 'compact' : null;
   return {
-    stijl: r.stijl === 'v2' ? 'v2' : 'puls',
+    stijl: 'puls',
+    schaal,
     uitlegV3: typeof r.uitlegV3 === 'boolean' ? r.uitlegV3 : null,
   };
 }
 
 export function leesMeldingWeergaveKeuze(): MeldingWeergaveStaat {
-  if (typeof window === 'undefined') return { stijl: 'puls', uitlegV3: null };
+  if (typeof window === 'undefined') return { stijl: 'puls', schaal: null, uitlegV3: null };
   try {
     const tekst = window.localStorage.getItem(OPSLAG_SLEUTEL);
-    if (!tekst) return { stijl: 'puls', uitlegV3: null };
+    if (!tekst) return { stijl: 'puls', schaal: null, uitlegV3: null };
     return normaliseer(JSON.parse(tekst));
   } catch {
-    return { stijl: 'puls', uitlegV3: null };
+    return { stijl: 'puls', schaal: null, uitlegV3: null };
   }
 }
 
@@ -76,7 +80,13 @@ if (typeof window !== 'undefined') {
 export function zetMeldingWeergaveKeuze(wijziging: Partial<MeldingWeergaveStaat>): MeldingWeergaveStaat {
   const huidig = leesMeldingWeergaveKeuze();
   const nieuw: MeldingWeergaveStaat = {
-    stijl: wijziging.stijl !== undefined ? (wijziging.stijl === 'v2' ? 'v2' : 'puls') : huidig.stijl,
+    stijl: 'puls',
+    schaal:
+      wijziging.schaal !== undefined
+        ? wijziging.schaal
+        : wijziging.stijl === 'v2'
+          ? 'compact'
+          : huidig.schaal,
     uitlegV3: wijziging.uitlegV3 !== undefined ? wijziging.uitlegV3 : huidig.uitlegV3,
   };
   if (typeof window !== 'undefined') {
@@ -114,6 +124,7 @@ export function useMeldingWeergaveKeuze() {
 
   return {
     stijl: staat.stijl,
+    schaal: staat.schaal,
     uitlegV3,
     eigenUitleg,
     vlagV2,

@@ -162,12 +162,51 @@ export function zijbalkVanServer(raw: unknown, ctx: Server) {
 
 /** De technische indeling staat NIET in de bootstrap: die vraagt een lopend technisch profiel in dit tabblad. */
 let techBezig = false;
+const TECH_COOLDOWN_MS = 60_000;
+const TECH_COOLDOWN_SS = 'tsv-tech-zijbalk-cooldown-v1';
+const techCooldownPerScope = new Map<string, number>();
+
+function leesTechCooldown(s: string): number {
+  const mem = techCooldownPerScope.get(s) || 0;
+  try {
+    const raw = sessionStorage.getItem(`${TECH_COOLDOWN_SS}:${s}`);
+    const ss = Number(raw || 0);
+    return Math.max(mem, Number.isFinite(ss) ? ss : 0);
+  } catch {
+    return mem;
+  }
+}
+
+function zetTechCooldown(s: string): void {
+  const tot = Date.now() + TECH_COOLDOWN_MS;
+  techCooldownPerScope.set(s, tot);
+  try { sessionStorage.setItem(`${TECH_COOLDOWN_SS}:${s}`, String(tot)); } catch { /* privémodus */ }
+}
+
+function wisTechCooldown(s: string): void {
+  techCooldownPerScope.delete(s);
+  try { sessionStorage.removeItem(`${TECH_COOLDOWN_SS}:${s}`); } catch { /* privémodus */ }
+}
+
+/** Скидає тимчасовий відкат технічної панелі після свіжої активації техсесії у цій вкладці. */
+export function wisTechZijbalkCooldown(doelScope?: string): void {
+  wisTechCooldown(String(doelScope || scope || 'anon'));
+}
+
 async function technischOphalen(): Promise<void> {
   if (!server || techBezig || typeof window === 'undefined') return;
   const ctx = server, s = scope;
+  if (Date.now() < leesTechCooldown(s)) {
+    if (ruimte === 'technisch') {
+      ruimte = 'gebruiker';
+      melden();
+    }
+    return;
+  }
   techBezig = true;
   try {
     const r = await api.post('/api/owner/ui/sidebar', { service: ctx.service, tabContext: ecosystemTabContext(), sourceOrigin: location.origin, ruimte: 'technisch' });
+    wisTechCooldown(s);
     if (scope !== s) return; // ander account tijdens het wachten: dit antwoord is niet van hem
     if (wachtenden.has(`${s}|technisch`)) return; // er wacht al een eigen wijziging: die mag niet door dit antwoord worden overschreven
     const rawTech = (r.data as { sidebar?: unknown }).sidebar;
@@ -175,7 +214,17 @@ async function technischOphalen(): Promise<void> {
     const v = normaliseerZijbalk(rawTech), j = JSON.stringify(v);
     laatsteServer.technisch = j;
     if (j !== JSON.stringify(alles.technisch)) { alles = { ...alles, technisch: v }; schrijfLokaal(); melden(); }
-  } catch { /* geen technisch profiel of offline: de lokale stand blijft gelden */ }
+  } catch (err) {
+    const e = err as { status?: number; code?: string } | null;
+    if (e?.status === 403 || e?.code === 'TECH_PROFIEL_VEREIST') {
+      zetTechCooldown(s);
+      if (scope === s && ruimte === 'technisch') {
+        ruimte = 'gebruiker';
+        melden();
+      }
+    }
+    /* geen technisch profiel of offline: de lokale stand blijft gelden */
+  }
   finally { techBezig = false; }
 }
 
@@ -275,5 +324,13 @@ export function __zijbalkReset(v: ZijbalkVoorkeuren = standaardZijbalk()) {
   eigenNamen = { gebruiker: {}, technisch: {} };
   alles = { versie: 2, gebruiker: v, technisch: standaardZijbalk() };
   ruimte = 'gebruiker'; scope = 'anon'; server = null; laatsteServer = { gebruiker: '', technisch: '' }; lokaalGezet = false; techBezig = false;
+  techCooldownPerScope.clear();
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      for (const k of Object.keys(sessionStorage)) {
+        if (k.startsWith(`${TECH_COOLDOWN_SS}:`)) sessionStorage.removeItem(k);
+      }
+    }
+  } catch { /* privémodus */ }
   melden();
 }

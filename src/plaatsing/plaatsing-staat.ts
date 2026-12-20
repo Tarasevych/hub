@@ -143,12 +143,37 @@ function volgBovenbalk(el: HTMLElement): () => void {
   // grootte: volgorde en aantal knoppen, tekstgrootte, open plek tijdens het slepen
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(plan) : null;
   ro?.observe(el);
+  const isMeldingOverlayNode = (n: Node): boolean => {
+    if (n.nodeType !== 1) return false;
+    const node = n as Element;
+    return node.matches('.mel-ecosysteem-portaal, .mel-compact-sluier, .mel-bijlage-portaal, .mel-minimale-pil, .puls-live-pil, .puls-typ-wacht-pil, .canonical-notification-toast, .cnc-pijl');
+  };
+  const raaktBovenbalkRelevant = (records: readonly MutationRecord[]): boolean => {
+    for (const rec of records) {
+      if (rec.type === 'attributes') return true;
+      for (const n of rec.addedNodes) if (!isMeldingOverlayNode(n)) return true;
+      for (const n of rec.removedNodes) if (!isMeldingOverlayNode(n)) return true;
+    }
+    return false;
+  };
+  const raaktAccountPortaal = (records: readonly MutationRecord[]): boolean => {
+    const isAccountPortaal = (n: Node) =>
+      n.nodeType === 1 &&
+      ((n as Element).matches('.canonical-account-portal, .canonical-account-panel') ||
+        (n as Element).querySelector('.canonical-account-portal, .canonical-account-panel') !== null);
+    for (const rec of records) {
+      if (rec.type === 'attributes') return true;
+      for (const n of rec.addedNodes) if (isAccountPortaal(n)) return true;
+      for (const n of rec.removedNodes) if (isAccountPortaal(n)) return true;
+    }
+    return false;
+  };
   // inhoud (accountpaneel open/dicht) en plaats (menu rechts, uitgeklapt menu, iframe-inzet: klassen van de omlijsting)
-  const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(plan) : null;
+  const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver((records) => { if (raaktBovenbalkRelevant(records)) plan(); }) : null;
   mo?.observe(el, { childList: true, subtree: true });
   const omlijsting = el.closest('.canonical-chrome');
   if (omlijsting) mo?.observe(omlijsting, { attributes: true, attributeFilter: ['class', 'data-dock', 'data-plaats-iframe'] });
-  const moPortaal = typeof MutationObserver !== 'undefined' ? new MutationObserver(plan) : null;
+  const moPortaal = typeof MutationObserver !== 'undefined' ? new MutationObserver((records) => { if (raaktAccountPortaal(records)) plan(); }) : null;
   if (omlijsting) moPortaal?.observe(omlijsting, { attributes: true, attributeFilter: ['data-account-menu-open'] });
   moPortaal?.observe(document.body, { childList: true });
   // zoom en schermmaat

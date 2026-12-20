@@ -1,4 +1,5 @@
 // TELEGRAM-AANMELDEN v1 — HTTP-routes. Drie soorten, elk zichtbaar gemarkeerd (tests/eenheid/telegram-routes.test.ts):
+import { ipVan } from '../aanmelden-methoden';
 //   OPENBAAR      — vóór de sessie (aanmeldscherm, widget, webhook); elk heeft zijn eigen sleutel (geheim, handtekening, kop).
 //   ALLEEN_SESSIE — eigen gegevens lezen of iets starten dat zelf nog niets toekent.
 //   BEWAAKT       — alles wat iets verandert: loopt door poort() (beleid-poort.ts) met de handeling uit de bevestigingstabel.
@@ -108,8 +109,7 @@ function contextMetaVan(rc: RouterContext): Required<Pick<InlogContextMeta, 'ua'
   const h: Record<string, string> = {};
   for (const [k, v] of Object.entries(ev?.headers || {})) if (typeof v === 'string') h[k.toLowerCase()] = v;
   const ua = String(ev?.requestContext?.http?.userAgent || h['user-agent'] || '');
-  const ipRuw = h['cf-connecting-ip'] || h['x-real-ip'] || (h['x-forwarded-for'] ? h['x-forwarded-for'].split(',')[0] : '') || ev?.requestContext?.http?.sourceIp || '';
-  const ip = String(ipRuw || '').trim().slice(0, 64);
+  const ip = ipVan(rc).slice(0, 64);
   const land = (h['cf-ipcountry'] || h['x-country-code'] || '').trim().toUpperCase();
   const stad = (h['cf-ipcity'] || '').trim();
   const regio = (h['cf-region'] || '').trim();

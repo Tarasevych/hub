@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "AUDIT-007/20261214-155120-antigravity",
+  "taakId": "AUDIT-007",
+  "tijd": "2026-12-14T15:51:20.005Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Orchestrator (Carbon)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Усунено регресії після випуску AUDIT-006 (20261214-135004): відновлено пул 50 елементів («5 з 50») та перехоплення ранніх кліків opSnelleKlik через triggerControl на /updates, виправлено клієнтські помилки TypeScript (TS2454, TS2739, TS2353), нормалізовано LF в ecosysteem-opslag, закрито витік запитів при scope anon:technisch через isAnonMeldingScope, уніфіковано /api/owner/privacy/toestemming через syncAnalyticsToestemming, а також заблоковано pure-BCC Reply у MailGesprekInhoud та впроваджено BCC-ізоляцію маршруту /reply/reaction"
+  },
+  "waarom": {
+    "uk": "Перевірка DeepInvestigator виявила регресію пагінації «5 з 50» на /updates, 2+ клієнтські помилки tsc, 1369 CRLF у ecosysteem-opslag (падіння meldingen-bel-teller-20261116), витік запитів із scope anon:technisch, невикористаний syncAnalyticsToestemming та вразливі крайні випадки pure-BCC Reply і /reply/reaction"
+  },
+  "bouwtVoortOp": [
+    "AUDIT-006/20261214-134710-antigravity"
+  ],
+  "tak": "fix/audit-007-20261214-152935",
+  "pr": null,
+  "commits": [
+    "1f2dac8929f5e97b0c1d118a04a426e033562326"
+  ],
+  "onderwerpen": [
+    "meldingen",
+    "prestatie-en-gebruikservaring"
+  ]
+}

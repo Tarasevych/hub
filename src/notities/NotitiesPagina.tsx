@@ -119,17 +119,20 @@ export default function NotitiesPagina({ lang }: { lang: Lang }) {
     catch (e) { setFout(foutTekst(lang, e instanceof NotitiesFout ? e.code : 'FOUT')); }
   };
 
+  const dienstUit = Boolean(gesloten);
+  const dienstUitTitel = dienstUit ? tr(lang, 'Спочатку під’єднайте або увімкніть службу нотаток у цьому просторі', 'Schakel eerst de notitiedienst in voor deze ruimte') : undefined;
+
   // Toetsen op de hele pagina (niet in een veld, niet in een laag).
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
       if (laag.soort !== 'geen') return;
       const mod = e.ctrlKey || e.metaKey;
       // Ctrl/Cmd+K is van het ZOEKPALET van de chrome (GlobaalZoekPaneel) — die laten we met rust; hier alleen «/» en Ctrl+N.
-      if (mod && (e.key === 'n' || e.key === 'N') && !inVeld(document.activeElement)) { e.preventDefault(); setLaag({ soort: 'nieuw' }); return; }
+      if (!dienstUit && mod && (e.key === 'n' || e.key === 'N') && !inVeld(document.activeElement)) { e.preventDefault(); setLaag({ soort: 'nieuw' }); return; }
       if (e.key === '/' && !inVeld(document.activeElement)) { e.preventDefault(); zoekVeld.current?.focus(); }
     };
     window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f);
-  }, [laag.soort]);
+  }, [laag.soort, dienstUit]);
 
   const kies = (s: Scherm) => { setScherm(s); if (s !== 'bronnen') { setMapId(null); } };
   const filterActief = Boolean(vraag.trim() || etiket || soort || mapId);
@@ -173,7 +176,7 @@ export default function NotitiesPagina({ lang }: { lang: Lang }) {
         ); })}
         <li><button type='button' className={scherm === 'bronnen' ? 'is-actief' : ''} aria-current={scherm === 'bronnen' ? 'page' : undefined} onClick={() => kies('bronnen')} data-vn-weergave='bronnen'><Plug aria-hidden='true' />{tr(lang, 'Інтеграції', 'Integraties')}</button></li>
       </ul>
-      <div className='vn-rail-kop'><span>{tr(lang, 'Теки', 'Mappen')}</span><button type='button' className='vn-icoonknop' onClick={() => setNieuweMap('')} aria-label={tr(lang, 'Нова тека', 'Nieuwe map')} title={tr(lang, 'Нова тека', 'Nieuwe map')} data-vn-map-nieuw='1'><FolderPlus /></button></div>
+      <div className='vn-rail-kop'><span>{tr(lang, 'Теки', 'Mappen')}</span><button type='button' className='vn-icoonknop' disabled={dienstUit} onClick={() => setNieuweMap('')} aria-label={tr(lang, 'Нова тека', 'Nieuwe map')} title={dienstUitTitel || tr(lang, 'Нова тека', 'Nieuwe map')} data-vn-map-nieuw='1'><FolderPlus /></button></div>
       {nieuweMap !== null ? (
         <form className='vn-rail-vorm' onSubmit={(e) => { e.preventDefault(); void mapNieuw(); }}>
           <input autoFocus value={nieuweMap} maxLength={80} placeholder={tr(lang, 'назва теки', 'mapnaam')} aria-label={tr(lang, 'Назва нової теки', 'Naam van de nieuwe map')} onChange={(e) => setNieuweMap(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setNieuweMap(null); }} />
@@ -231,7 +234,7 @@ export default function NotitiesPagina({ lang }: { lang: Lang }) {
         <strong><CalendarDays aria-hidden='true' />{tr(lang, 'Нотатка ↔ подія', 'Notitie ↔ afspraak')}</strong>
         <small className='vn-hint'>{tr(lang, 'Двостороння прив’язка нотатки до події календаря в цьому просторі з підтвердженням запису, завданнями та файлами Сховища.', 'Tweerichtingskoppeling tussen notitie en agenda-afspraak in deze ruimte met bevestiging, ruimtetaken en Opslag-bestanden.')}</small>
         <div className='vn-knoppen'>
-          <button type='button' className='vn-knop is-klein' onClick={() => setLaag({ soort: 'nieuw' })}>{tr(lang, 'Нотатка до зустрічі', 'Gespreksnotitie')}</button>
+          <button type='button' className='vn-knop is-klein' disabled={dienstUit} title={dienstUitTitel} onClick={() => setLaag({ soort: 'nieuw' })}>{tr(lang, 'Нотатка до зустрічі', 'Gespreksnotitie')}</button>
           <a className='vn-knop is-klein' href={canonicalNavigationUrl('hub', 'calendar', lang)}>{tr(lang, 'Відкрити календар', 'Agenda openen')}</a>
         </div>
       </div>
@@ -245,7 +248,7 @@ export default function NotitiesPagina({ lang }: { lang: Lang }) {
         <div className='vn-werkbalk-pagina' role='search'>
           <label className='vn-zoekveld'>
             <Search aria-hidden='true' />
-            <input ref={zoekVeld} type='search' value={vraag} placeholder={tr(lang, 'Знайти нотатку, тег або ідею…', 'Zoek een notitie, etiket of idee…')} aria-label={tr(lang, 'Шукати в нотатках', 'In notities zoeken')} onChange={(e) => setVraag(e.target.value)} data-vn-zoek='1' />
+            <input id='vn-zoek-veld' name='notitiesZoek' ref={zoekVeld} type='search' value={vraag} placeholder={tr(lang, 'Знайти нотатку, тег або ідею…', 'Zoek een notitie, etiket of idee…')} aria-label={tr(lang, 'Шукати в нотатках', 'In notities zoeken')} onChange={(e) => setVraag(e.target.value)} data-vn-zoek='1' />
             {!smal ? <kbd title={tr(lang, 'Клавіша «/» ставить курсор сюди', 'Toets «/» zet de cursor hier')}>/</kbd> : null}
           </label>
           <div className='vn-chips' role='group' aria-label={tr(lang, 'Тип', 'Soort')}>
@@ -258,7 +261,7 @@ export default function NotitiesPagina({ lang }: { lang: Lang }) {
             <button type='button' className={`vn-icoonknop${voorkeur.indeling === 'kaarten' ? ' is-actief' : ''}`} aria-pressed={voorkeur.indeling === 'kaarten'} onClick={() => zetVoorkeur({ indeling: 'kaarten' })} aria-label={tr(lang, 'Картки', 'Kaarten')} title={tr(lang, 'Картки', 'Kaarten')}><LayoutGrid /></button>
             <button type='button' className={`vn-icoonknop${voorkeur.indeling === 'lijst' ? ' is-actief' : ''}`} aria-pressed={voorkeur.indeling === 'lijst'} onClick={() => zetVoorkeur({ indeling: 'lijst' })} aria-label={tr(lang, 'Список', 'Lijst')} title={tr(lang, 'Список', 'Lijst')}><List /></button>
             <label className='vn-sorteer' title={tr(lang, 'Сортування', 'Sortering')}><ArrowDownUp aria-hidden='true' /><span className='vn-verborgen'>{tr(lang, 'Сортування', 'Sortering')}</span>
-              <select value={voorkeur.volgorde} onChange={(e) => zetVoorkeur({ volgorde: e.target.value as Voorkeuren['volgorde'] })}>
+              <select id='vn-sorteer-veld' name='notitiesSorteer' value={voorkeur.volgorde} onChange={(e) => zetVoorkeur({ volgorde: e.target.value as Voorkeuren['volgorde'] })}>
                 <option value='gewijzigd'>{tr(lang, 'за зміною', 'op wijziging')}</option><option value='aangemaakt'>{tr(lang, 'за створенням', 'op aanmaak')}</option><option value='titel'>{tr(lang, 'за назвою', 'op titel')}</option>
               </select></label>
             {!smal ? <button type='button' className='vn-icoonknop' onClick={() => zetVoorkeur({ zijkolom: !voorkeur.zijkolom })} aria-pressed={voorkeur.zijkolom} aria-label={tr(lang, 'Колонка «Сьогодні»', 'Kolom «Vandaag»')} title={tr(lang, 'Колонка «Сьогодні»', 'Kolom «Vandaag»')}>{voorkeur.zijkolom ? <PanelRightClose /> : <PanelRightOpen />}</button> : null}
@@ -280,7 +283,7 @@ export default function NotitiesPagina({ lang }: { lang: Lang }) {
                     : tr(lang, 'У цьому розділі ще немає нотаток.', 'In dit onderdeel staan nog geen notities.')}
               actie={filterActief
                 ? { label: tr(lang, 'Скинути фільтри', 'Filters wissen'), icoon: <X />, onClick: () => { setVraag(''); setEtiket(''); setSoort(''); setMapId(null); } }
-                : weergave !== 'prullenbak' && weergave !== 'archief'
+                : !dienstUit && weergave !== 'prullenbak' && weergave !== 'archief'
                   ? { label: tr(lang, 'Нова нотатка', 'Nieuwe notitie'), icoon: <Plus />, onClick: () => setLaag({ soort: 'nieuw' }) }
                   : undefined}
             />
@@ -305,8 +308,8 @@ export default function NotitiesPagina({ lang }: { lang: Lang }) {
         </div>
         {!smal ? (
           <div className='vn-kop-acties'>
-            <button type='button' className='vn-knop' onClick={() => setLaag({ soort: 'import' })} data-vn-knop='import'><Upload aria-hidden='true' />{tr(lang, 'Імпорт / експорт', 'Import / export')}</button>
-            <button type='button' className='vn-knop is-hoofd' onClick={() => setLaag({ soort: 'nieuw' })} data-vn-knop='nieuw'><Plus aria-hidden='true' />{tr(lang, 'Нова нотатка', 'Nieuwe notitie')}<kbd>Ctrl N</kbd></button>
+            <button type='button' className='vn-knop' disabled={dienstUit} title={dienstUitTitel} onClick={() => setLaag({ soort: 'import' })} data-vn-knop='import'><Upload aria-hidden='true' />{tr(lang, 'Імпорт / експорт', 'Import / export')}</button>
+            <button type='button' className='vn-knop is-hoofd' disabled={dienstUit} title={dienstUitTitel} onClick={() => setLaag({ soort: 'nieuw' })} data-vn-knop='nieuw'><Plus aria-hidden='true' />{tr(lang, 'Нова нотатка', 'Nieuwe notitie')}<kbd>Ctrl N</kbd></button>
           </div>
         ) : null}
       </header>
@@ -325,7 +328,7 @@ export default function NotitiesPagina({ lang }: { lang: Lang }) {
             {([['alle', NotebookPen, tr(lang, 'Нотатки', 'Notities')], ['vandaag', CalendarDays, tr(lang, 'Сьогодні', 'Vandaag')]] as Array<[Scherm, typeof NotebookPen, string]>).map(([s, I, l]) => (
               <button key={s} type='button' className={scherm === s ? 'is-actief' : ''} aria-current={scherm === s ? 'page' : undefined} onClick={() => kies(s)} data-vn-onderbalk={s}><I aria-hidden='true' /><span>{l}</span></button>
             ))}
-            <button type='button' className='vn-plus' onClick={() => setLaag({ soort: 'nieuw' })} aria-label={tr(lang, 'Нова нотатка', 'Nieuwe notitie')} data-vn-knop='nieuw'><Plus aria-hidden='true' /></button>
+            <button type='button' className='vn-plus' disabled={dienstUit} title={dienstUitTitel} onClick={() => setLaag({ soort: 'nieuw' })} aria-label={tr(lang, 'Нова нотатка', 'Nieuwe notitie')} data-vn-knop='nieuw'><Plus aria-hidden='true' /></button>
             {([['lijsten', ListChecks, tr(lang, 'Списки', 'Lijsten')], ['bronnen', Plug, tr(lang, 'Сервіси', 'Diensten')]] as Array<[Scherm, typeof NotebookPen, string]>).map(([s, I, l]) => (
               <button key={s} type='button' className={scherm === s ? 'is-actief' : ''} aria-current={scherm === s ? 'page' : undefined} onClick={() => kies(s)} data-vn-onderbalk={s}><I aria-hidden='true' /><span>{l}</span></button>
             ))}

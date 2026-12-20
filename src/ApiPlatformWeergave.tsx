@@ -194,7 +194,7 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
       return volgende.length?volgende:['identity.me.read'];
     });
   };
-  const create=useCallback(async()=>{if(busy)return;setBusy(true);setNotice('');try{const toegestaan=gekozenScopes.filter(s=>apiLeesVlagAan||s==='identity.me.read');const scopes=toegestaan.length?toegestaan:['identity.me.read'];const response=await api.post('/api/owner/api-platform/tokens/create',{...sessionBody,label:tr('Ключ API','API-sleutel'),scopes,expiresInDays:90});const key=String(response?.data?.plaintext||'');if(!key)throw new Error('empty');setPlaintext(key);setLaatstUitgegevenScopes(Array.isArray(response?.data?.item?.scopes)?response.data.item.scopes:scopes);setNotice(tr('Ключ показано один раз. Скопіюйте зараз. Сервер зберіг лише незворотний відбиток.','Sleutel één keer getoond. Kopieer nu. De server bewaart alleen de onomkeerbare vingerafdruk.'));await load();}catch{setNotice(tr('Не вдалося створити ключ.','Sleutel aanmaken mislukt.'))}setBusy(false);},[apiLeesVlagAan,busy,gekozenScopes,load,sessionBody,tr]);
+  const create=useCallback(async()=>{if(busy)return;setBusy(true);setNotice('');try{const toegestaan=gekozenScopes.filter(s=>apiLeesVlagAan||s==='identity.me.read');const scopes=toegestaan.length?toegestaan:['identity.me.read'];const response=await api.post('/api/owner/api-platform/tokens/create',{...sessionBody,label:tr('Ключ API','API-sleutel'),scopes,expiresInDays:90});const key=String(response?.data?.plaintext||'');if(!key)throw new Error('empty');setPlaintext(key);setLaatstUitgegevenScopes(Array.isArray(response?.data?.item?.scopes)?response.data.item.scopes:scopes);setNotice(tr('Ключ показано один раз. Скопіюйте зараз. Сервер зберіг лише незворотний відбиток.','Sleutel één keer getoond. Kopieer nu. De server bewaart alleen de onomkeerbare vingerafdruk.'));await load();}catch(caught){setNotice(foutTekst(apiFout(caught),lang)||tr('Не вдалося створити ключ.','Sleutel aanmaken mislukt.'))}setBusy(false);},[apiLeesVlagAan,busy,gekozenScopes,lang,load,sessionBody,tr]);
   const ankerItems=useMemo<ReadonlyArray<MaquetteAnkerItem>>(()=>{
     const ververs:MaquetteAnkerItem={id:'api-actie-vernieuw',label:tr('Оновити дані','Gegevens verversen'),icoon:RefreshCw,soort:'actie',onActie:()=>void load()};
     if(actieveTab==='vault'){
@@ -406,7 +406,7 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
       </div>:null}
       <ul className='api-platform-tokens'>{tokens.map(item=><li key={item.id} data-api-token-id={item.id} data-api-token-status={item.status}>
         <div><code>{item.display}</code> · {item.label} · {item.scopes.join(', ')}</div>
-        <small>{tr('Статус','Status')}: {tokenStatusLabel(item.status,tr)} · {tr('Діє до','Geldig tot')}: {when(item.expiresAt)} · {tr('Останнє використання','Laatst gebruikt')}: {when(item.lastUsedAt)}</small>
+        <small>{tr('Статус','Status')}: {tokenStatusLabel(item.status,tr)}{item.status==='revoked'?'':` · ${tr('Діє до','Geldig tot')}: ${when(item.expiresAt)}`} · {tr('Останнє використання','Laatst gebruikt')}: {when(item.lastUsedAt)}</small>
         {item.status==='active'?<button type='button' onClick={()=>void revoke(item.id)} disabled={busy}>{tr('Відкликати','Intrekken')}</button>:null}
       </li>)}</ul>
     </article>:null}

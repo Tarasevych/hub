@@ -44,6 +44,11 @@ export async function main() {
   check('tls: leeg socketadres → 403', tlsToestaanBeslissing(verzoek(A('мійдомен.укр'), { remote: '' }), reg, lim(), true).code === 'NIET_LOKAAL');
   check('tls: ::1 toegestaan', tlsToestaanBeslissing(verzoek(A('мійдомен.укр'), { remote: '::1' }), reg, lim(), true).status === 200);
   check('tls: verkeerde Host → 403', tlsToestaanBeslissing(verzoek(A('мійдомен.укр'), { headers: { host: 'hub.tarasevych.com' } }), reg, lim(), true).code === 'HOST');
+  check('tls: zelf-gehoste loopbackpoort (127.0.0.1:4179 / [::1]:4179) toegestaan, externe poort geweigerd',
+    tlsToestaanBeslissing(verzoek(A('мійдомен.укр'), { headers: { host: '127.0.0.1:4179' } }), reg, lim(), true).status === 200
+    && tlsToestaanBeslissing(verzoek(A('мійдомен.укр'), { headers: { host: '[::1]:4179' } }), reg, lim(), true).status === 200
+    && tlsToestaanBeslissing(verzoek(A('мійдомен.укр'), { headers: { host: 'evil.example:4179' } }), reg, lim(), true).code === 'HOST'
+    && tlsToestaanBeslissing(verzoek(A('мійдомен.укр'), { headers: { host: '127.0.0.1:99999' } }), reg, lim(), true).code === 'HOST');
   check('tls: POST → 405', tlsToestaanBeslissing(verzoek(A('мійдомен.укр'), { methode: 'POST' }), reg, lim(), true).status === 405);
   check('tls: niet bevestigd domein → 403', tlsToestaanBeslissing(verzoek('wacht.nl'), reg, lim(), true).code === 'ONBEKEND_OF_NIET_BEVESTIGD');
   check('tls: systeemdomein → 403', tlsToestaanBeslissing(verzoek('hub.tarasevych.com'), reg, lim(), true).code === 'DOMEIN_SYSTEEM');

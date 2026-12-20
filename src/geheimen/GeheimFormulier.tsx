@@ -291,7 +291,9 @@ export function GeheimFormulier({
         <label>
           <span>{tr(lang, 'Тип секрету / сервіс', 'Type geheim / dienst')} <HulpVraag k='geheimen.doel' lang={lang} /></span>
           <select
+            id={`gm-kluis-doel-${formulierNaam}`}
             name='kluisDoel'
+            aria-label={tr(lang, 'Тип секрету / сервіс', 'Type geheim / dienst')}
             data-kluis-veld='doel'
             data-hulp='geheimen.doel'
             value={doel}

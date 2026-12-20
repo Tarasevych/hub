@@ -1,4 +1,5 @@
 // AANBOD-001 — вітрина товарів та послуг у SiteBouwer без окремого магазину або кошика.
+import { isTrustedProxyIp } from './aanmelden-methoden';
 // Захищені маршрути власника `/api/owner/sitebouwer/aanbod/*` (FORCE RLS за (user_id, ruimte))
 // та публічні маршрути `/api/vitrine/aanbod/{lijst,bestellen}` з прямим мостом у CRM і бронювання `/afspraak/<slug>`.
 import { createHash, randomUUID } from 'node:crypto';
@@ -569,14 +570,19 @@ function haalClientIp(event: Record<string, unknown>): string {
   const h = (naam: string) => String(headers[naam] || headers[naam.toLowerCase()] || headers[naam.toUpperCase()] || '');
   const rc = (event.requestContext || {}) as { http?: { sourceIp?: string } };
   const sourceIp = String(rc.http?.sourceIp || '').trim();
-  const cf = h('cf-connecting-ip').trim();
-  const xff = h('x-forwarded-for').split(',')[0].trim();
-  return sourceIp || cf || xff || 'onbekend';
+  if (isTrustedProxyIp(sourceIp)) {
+    const cf = h('cf-connecting-ip').trim();
+    if (cf) return cf.replace(/^::ffff:/, '');
+    const xffParts = h('x-forwarded-for').split(',').map((s) => s.trim()).filter(Boolean);
+    const rightMost = xffParts.length ? xffParts[xffParts.length - 1] : '';
+    if (rightMost) return rightMost.replace(/^::ffff:/, '');
+  }
+  return sourceIp.replace(/^::ffff:/, '') || 'onbekend';
 }
 
 function haalHostUitEvent(event: Record<string, unknown>): string {
   const headers = (event.headers || {}) as Record<string, string | undefined>;
-  return String(headers['x-forwarded-host'] || headers.host || headers.Host || '').trim();
+  return String(headers.host || headers.Host || '').trim();
 }
 
 export interface AanbodCrmVerbinding {

@@ -5,6 +5,11 @@ type Lang = 'uk' | 'nl';
 export const ABONNEMENT_FOUT: Record<string, [string, string]> = {
   // Sleutelkluis (0092): de gegevenssleutel van de mens is dicht — geen fout van de koppeling, synchronisatie volgt na ontgrendelen.
   SLEUTELKLUIS_GESLOTEN: ['Ваші дані зараз зашифровані: синхронізація продовжиться, щойно ви натиснете «Розшифрувати» в картці вгорі сторінки.', 'Uw gegevens zijn nu versleuteld: synchronisatie gaat verder zodra u op «Ontsleutelen» klikt in de kaart bovenaan de pagina.'],
+  GOOGLE_SUITE_GRANT_UNAVAILABLE: ['Календар Google не під’єднано в цьому просторі. Відкрийте «Календарі та сервіси» й натисніть «Підключити Google».', 'Google Calendar is niet gekoppeld in deze ruimte. Open «Agenda’s en diensten» en klik op «Google koppelen».'],
+  GOOGLE_SUITE_PRIMARY_PRINCIPAL_NOT_FOUND: ['Календар Google ще не під’єднано в цьому просторі.', 'Google Calendar is nog niet gekoppeld in deze ruimte.'],
+  AGENDA_LEESRECHT_ONTBREEKT: ['Доступ на читання календаря Google ще не надано в цьому просторі.', 'Leestoegang tot Google Calendar is nog niet verleend in deze ruimte.'],
+  AGENDA_GEEN_TOKEN: ['Не вдалося отримати маркер доступу Google Calendar. Перепідключіть календар.', 'Kon geen toegangstoken voor Google Calendar ophalen. Koppel de agenda opnieuw.'],
+  AGENDA_TOKEN_FOUT: ['Google відхилив або не видав маркер доступу для календаря в цьому просторі. Перепідключіть календар.', 'Google weigerde of gaf geen toegangstoken voor de agenda in deze ruimte. Koppel de agenda opnieuw.'],
   ICS_ADRES_LEEG: ['Введіть адресу .ics.', 'Vul een .ics-adres in.'],
   ICS_ADRES_ONGELDIG: ['Адреса не схожа на посилання.', 'Het adres lijkt geen link.'],
   ICS_SCHEMA_NIET_TOEGESTAAN: ['Дозволено лише https (webcal:// перетворюється на https автоматично).', 'Alleen https is toegestaan (webcal:// wordt automatisch https).'],

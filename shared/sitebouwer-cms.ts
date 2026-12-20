@@ -1,6 +1,7 @@
-// SITEBOUWER-002 (Етап 2) — чистий рушій CMS-колекцій, Wix-вертикалей, репітерів та форм Schemas v4.
+// SITEBOUWER-002 / SITEBOUWER-008 — чистий рушій CMS-колекцій (16 типів полів), Wix-вертикалей, репітерів та безлімітних форм Schemas v4.
 // Pure module (geen node:*, geen DOM, geen Array.at, geen String.replaceAll, geen vlaggen-import).
 import { escHtml } from './sitebouwer-compiler';
+import type { FormulierVoorwaardelijkeRegel } from './sitebouwer-blog-en-formulieren-v2';
 import {
   isVeiligeKleur,
   maakId,
@@ -17,11 +18,16 @@ export const CMS_VELD_SOORTEN = [
   'prijs',
   'boolean',
   'datum',
+  'datum_tijd',
   'afbeelding',
+  'galerij',
   'url',
+  'email',
   'keuze',
+  'tags',
   'referentie',
   'meervoudige_referentie',
+  'json',
 ] as const;
 
 export type CmsVeldSoort = (typeof CMS_VELD_SOORTEN)[number];
@@ -33,11 +39,16 @@ export const CMS_VELD_LABELS: Record<CmsVeldSoort, { uk: string; nl: string }> =
   prijs: { uk: 'Ціна', nl: 'Prijs' },
   boolean: { uk: 'Так / Ні', nl: 'Ja / Nee' },
   datum: { uk: 'Дата', nl: 'Datum' },
+  datum_tijd: { uk: 'Дата й час', nl: 'Datum & tijd' },
   afbeelding: { uk: 'Зображення', nl: 'Afbeelding' },
+  galerij: { uk: 'Галерея зображень', nl: 'Afbeeldingengalerij' },
   url: { uk: 'Посилання (URL)', nl: 'URL-link' },
+  email: { uk: 'Ел. пошта', nl: 'E-mailadres' },
   keuze: { uk: 'Список вибору', nl: 'Keuzelijst' },
+  tags: { uk: 'Мітки', nl: 'Tags' },
   referentie: { uk: 'Посилання на запис', nl: 'Referentie' },
   meervoudige_referentie: { uk: 'Кілька посилань', nl: 'Meervoudige referentie' },
+  json: { uk: 'Дані JSON', nl: 'JSON-gegevens' },
 };
 
 export type CmsVerticalId =
@@ -71,8 +82,8 @@ export interface CmsVeld {
 export interface CmsRechten {
   lezen: 'iedereen' | 'ingelogd' | 'eigenaar';
   aanmaken: 'eigenaar' | 'ingelogd' | 'iedereen';
-  bewerken: 'eigenaar' | 'auteur';
-  verwijderen: 'eigenaar';
+  bewerken: 'eigenaar' | 'auteur' | 'ingelogd';
+  verwijderen: 'eigenaar' | 'ingelogd';
 }
 
 export const STANDAARD_CMS_RECHTEN: CmsRechten = {
@@ -89,6 +100,7 @@ export interface CmsCollectie {
   naam: string;
   omschrijving: string;
   verticalId?: CmsVerticalId | null;
+  dynamischeRoute?: string;
   velden: CmsVeld[];
   rechten: CmsRechten;
   versie: number;
@@ -144,7 +156,9 @@ export interface CmsRepeaterBinding {
 const SLEUTEL_RE = /^[a-z0-9]([a-z0-9_-]{0,46}[a-z0-9])?$/;
 const VELD_SLEUTEL_RE = /^[a-z][a-z0-9_]{0,47}$/;
 const CTRL_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+const FORMULA_PREFIX_RE = /^(?:[=+\-@\t\r\n]| +[=+\-@])/;
+const CMS_EMAIL_RE = /^[^\s@<>()[\]\\,;:"']+@[^\s@<>()[\]\\,;:"']+\.[^\s@<>()[\]\\,;:"']{2,}$/;
+const GEVAARLIJKE_JSON_SLEUTELS = new Set(['__proto__', 'constructor', 'prototype']);
 const UK_TRANSLIT: Record<string, string> = {
   а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'g', д: 'd', е: 'e', є: 'ye', ж: 'zh', з: 'z',
   и: 'y', і: 'i', ї: 'yi', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p',
@@ -219,7 +233,44 @@ export function sanitiseerRijkTekst(raw: unknown): string {
 
 const GELDIG_RECHT_LEZEN = new Set(['iedereen', 'ingelogd', 'eigenaar']);
 const GELDIG_RECHT_AANMAKEN = new Set(['eigenaar', 'ingelogd', 'iedereen']);
-const GELDIG_RECHT_BEWERKEN = new Set(['eigenaar', 'auteur']);
+const GELDIG_RECHT_BEWERKEN = new Set(['eigenaar', 'auteur', 'ingelogd']);
+const GELDIG_RECHT_VERWIJDEREN = new Set(['eigenaar', 'ingelogd']);
+
+export function normaliseerDynamischeRoute(raw: unknown): string {
+  const s = String(raw ?? '').replace(CTRL_RE, '').trim();
+  if (!s) return '';
+  if (/\s|\.\./.test(s)) return '';
+  const zonderQuery = s.split('?')[0].split('#')[0];
+  const metSlash = zonderQuery.startsWith('/') ? zonderQuery : `/${zonderQuery}`;
+  if (metSlash.startsWith('//')) return '';
+  return metSlash.replace(/\/{2,}/g, '/').slice(0, 180);
+}
+
+/** Перевіряє гранулярні права колекції CMS (`iedereen` / `ingelogd` / `auteur` / `eigenaar`). */
+export function magCmsActieUitvoeren(
+  rechten: CmsRechten,
+  actie: 'lezen' | 'aanmaken' | 'bewerken' | 'verwijderen',
+  rol: 'bezoeker' | 'ingelogd' | 'auteur' | 'eigenaar',
+): boolean {
+  if (rol === 'eigenaar') return true;
+  if (actie === 'lezen') {
+    if (rechten.lezen === 'iedereen') return true;
+    if (rechten.lezen === 'ingelogd') return rol === 'ingelogd' || rol === 'auteur';
+    return false;
+  }
+  if (actie === 'aanmaken') {
+    if (rechten.aanmaken === 'iedereen') return true;
+    if (rechten.aanmaken === 'ingelogd') return rol === 'ingelogd' || rol === 'auteur';
+    return false;
+  }
+  if (actie === 'bewerken') {
+    if (rechten.bewerken === 'ingelogd') return rol === 'ingelogd' || rol === 'auteur';
+    if (rechten.bewerken === 'auteur') return rol === 'auteur';
+    return false;
+  }
+  if (rechten.verwijderen === 'ingelogd') return rol === 'ingelogd' || rol === 'auteur';
+  return false;
+}
 
 export function valideerCmsCollectie(collectie: Partial<CmsCollectie>): { ok: boolean; fouten: string[] } {
   const fouten: string[] = [];
@@ -227,17 +278,22 @@ export function valideerCmsCollectie(collectie: Partial<CmsCollectie>): { ok: bo
   const sleutel = String(collectie.sleutel || '');
   if (!SLEUTEL_RE.test(sleutel)) fouten.push(`COLLECTIE_SLEUTEL_ONGELDIG:${sleutel}`);
   if (!String(collectie.naam || '').trim()) fouten.push('COLLECTIE_NAAM_ONTBREEKT');
+  if (collectie.dynamischeRoute !== undefined && collectie.dynamischeRoute !== '') {
+    const norm = normaliseerDynamischeRoute(collectie.dynamischeRoute);
+    if (!norm || norm === '/' || /javascript:/i.test(norm)) {
+      fouten.push('DYNAMISCHE_ROUTE_ONGELDIG');
+    }
+  }
   if (collectie.rechten) {
     if (!GELDIG_RECHT_LEZEN.has(collectie.rechten.lezen)) fouten.push('RECHTEN_LEZEN_ONGELDIG');
     if (!GELDIG_RECHT_AANMAKEN.has(collectie.rechten.aanmaken)) fouten.push('RECHTEN_AANMAKEN_ONGELDIG');
     if (!GELDIG_RECHT_BEWERKEN.has(collectie.rechten.bewerken)) fouten.push('RECHTEN_BEWERKEN_ONGELDIG');
-    if (collectie.rechten.verwijderen !== 'eigenaar') fouten.push('RECHTEN_VERWIJDEREN_ONGELDIG');
+    if (!GELDIG_RECHT_VERWIJDEREN.has(collectie.rechten.verwijderen)) fouten.push('RECHTEN_VERWIJDEREN_ONGELDIG');
   }
   if (!Array.isArray(collectie.velden) || collectie.velden.length === 0) {
     fouten.push('COLLECTIE_VELDEN_ONTBREKEN');
     return { ok: false, fouten };
   }
-  if (collectie.velden.length > 60) fouten.push(`TE_VEEL_VELDEN:${collectie.velden.length}`);
   const gezieneSleutels = new Set<string>();
   for (const v of collectie.velden) {
     if (!v || typeof v !== 'object') {
@@ -270,6 +326,31 @@ function isLeegWaarde(w: unknown): boolean {
   return false;
 }
 
+function sanitiseerJsonWaarde(val: unknown, diepte = 0): unknown {
+  if (diepte > 16 || val === null || val === undefined) return null;
+  if (typeof val === 'string') return val.replace(CTRL_RE, '').slice(0, 20_000);
+  if (typeof val === 'number' || typeof val === 'boolean') return val;
+  if (Array.isArray(val)) return val.map((x) => sanitiseerJsonWaarde(x, diepte + 1));
+  if (typeof val === 'object') {
+    const uit: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+      if (GEVAARLIJKE_JSON_SLEUTELS.has(k)) continue;
+      uit[k] = sanitiseerJsonWaarde(v, diepte + 1);
+    }
+    return uit;
+  }
+  return null;
+}
+
+function splitGalerijTekst(tekst: string): string[] {
+  const s = String(tekst || '').trim();
+  if (!s) return [];
+  if (/[;\n|]/.test(s) || /data:image\//i.test(s)) {
+    return s.split(/[;\n|]+/).map((x) => x.trim()).filter(Boolean);
+  }
+  return s.split(',').map((x) => x.trim()).filter(Boolean);
+}
+
 export function valideerCmsItem(
   collectie: CmsCollectie,
   waarden: Record<string, unknown>,
@@ -290,8 +371,11 @@ export function valideerCmsItem(
         fouten.push(`VERPLICHT_VELD_ONTBREEKT:${veld.sleutel}`);
       }
       if (veld.soort === 'boolean') genormaliseerd[veld.sleutel] = false;
-      else if (veld.soort === 'meervoudige_referentie') genormaliseerd[veld.sleutel] = [];
-      else genormaliseerd[veld.sleutel] = null;
+      else if (veld.soort === 'meervoudige_referentie' || veld.soort === 'galerij' || veld.soort === 'tags') {
+        genormaliseerd[veld.sleutel] = [];
+      } else {
+        genormaliseerd[veld.sleutel] = null;
+      }
       continue;
     }
 
@@ -349,11 +433,44 @@ export function valideerCmsItem(
         }
         break;
       }
+      case 'datum_tijd': {
+        const s = String(raw).trim();
+        const ms = Date.parse(s);
+        const geldigVorm = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.test(s);
+        if (!geldigVorm || Number.isNaN(ms)) {
+          fouten.push(`ONGELDIGE_DATUM_TIJD:${veld.sleutel}`);
+        } else {
+          genormaliseerd[veld.sleutel] = new Date(ms).toISOString();
+        }
+        break;
+      }
       case 'afbeelding': {
         const orig = String(raw).trim();
         const veilig = veiligeAfbeeldingSrc(orig);
         if (!veilig) fouten.push(`ONVEILIGE_AFBEELDING:${veld.sleutel}`);
         else genormaliseerd[veld.sleutel] = veilig;
+        break;
+      }
+      case 'galerij': {
+        const ruweBronnen = Array.isArray(raw)
+          ? raw
+              .map((x) => (x && typeof x === 'object' && 'src' in (x as Record<string, unknown>) ? String((x as Record<string, unknown>).src ?? '') : String(x ?? '')))
+              .map((x) => x.trim())
+              .filter(Boolean)
+          : splitGalerijTekst(String(raw));
+        const veiligeLijst: string[] = [];
+        let heeftOnveilig = false;
+        for (const itemBron of ruweBronnen) {
+          const veilig = veiligeAfbeeldingSrc(itemBron);
+          if (!veilig) {
+            heeftOnveilig = true;
+            break;
+          }
+          veiligeLijst.push(veilig);
+        }
+        if (heeftOnveilig) fouten.push(`ONVEILIGE_AFBEELDING:${veld.sleutel}`);
+        else if (veld.verplicht && veiligeLijst.length === 0) fouten.push(`VERPLICHT_VELD_ONTBREEKT:${veld.sleutel}`);
+        else genormaliseerd[veld.sleutel] = [...new Set(veiligeLijst)];
         break;
       }
       case 'url': {
@@ -363,6 +480,15 @@ export function valideerCmsItem(
         else genormaliseerd[veld.sleutel] = veilig;
         break;
       }
+      case 'email': {
+        const s = String(raw).replace(CTRL_RE, '').trim().toLowerCase();
+        if (!CMS_EMAIL_RE.test(s) || s.length > 254) {
+          fouten.push(`ONGELDIGE_EMAIL:${veld.sleutel}`);
+        } else {
+          genormaliseerd[veld.sleutel] = s;
+        }
+        break;
+      }
       case 'keuze': {
         const s = String(raw).trim();
         if (veld.opties?.length && !veld.opties.includes(s)) {
@@ -370,6 +496,14 @@ export function valideerCmsItem(
         } else {
           genormaliseerd[veld.sleutel] = s;
         }
+        break;
+      }
+      case 'tags': {
+        const lijst = (Array.isArray(raw) ? raw.map((x) => String(x)) : String(raw).split(/[;|,]/))
+          .map((x) => x.replace(CTRL_RE, '').replace(/[<>]/g, '').trim().slice(0, 64))
+          .filter(Boolean);
+        if (veld.verplicht && lijst.length === 0) fouten.push(`VERPLICHT_VELD_ONTBREEKT:${veld.sleutel}`);
+        else genormaliseerd[veld.sleutel] = [...new Set(lijst)];
         break;
       }
       case 'referentie': {
@@ -384,6 +518,25 @@ export function valideerCmsItem(
           : String(raw).split(/[;|,]/).map((x) => x.trim()).filter(Boolean);
         if (!lijst.length && veld.verplicht) fouten.push(`VERPLICHT_VELD_ONTBREEKT:${veld.sleutel}`);
         else genormaliseerd[veld.sleutel] = [...new Set(lijst)];
+        break;
+      }
+      case 'json': {
+        let geparseerd: unknown = raw;
+        if (typeof raw === 'string') {
+          try {
+            geparseerd = JSON.parse(raw);
+          } catch {
+            fouten.push(`ONGELDIGE_JSON:${veld.sleutel}`);
+            break;
+          }
+        }
+        const gesaneerd = sanitiseerJsonWaarde(geparseerd);
+        const jsonStr = JSON.stringify(gesaneerd);
+        if (jsonStr && jsonStr.length > 100_000) {
+          fouten.push(`JSON_TE_GROOT:${veld.sleutel}`);
+        } else {
+          genormaliseerd[veld.sleutel] = gesaneerd;
+        }
         break;
       }
     }
@@ -458,7 +611,9 @@ export function filterEnSorteerCmsItems(
             if (w === regel.waarde || String(w ?? '') === String(regel.waarde ?? '')) return false;
             break;
           case 'contains':
-            if (!String(w ?? '').toLowerCase().includes(String(regel.waarde ?? '').toLowerCase())) return false;
+            if (Array.isArray(w)) {
+              if (!w.some((x) => String(x ?? '').toLowerCase().includes(String(regel.waarde ?? '').toLowerCase()))) return false;
+            } else if (!String(w ?? '').toLowerCase().includes(String(regel.waarde ?? '').toLowerCase())) return false;
             break;
           case 'gt':
             if (Number(w) <= Number(regel.waarde)) return false;
@@ -494,7 +649,13 @@ export function filterEnSorteerCmsItems(
   if (zoek) {
     lijst = lijst.filter((it) => {
       if (it.slug.toLowerCase().includes(zoek)) return true;
-      return Object.values(it.waarden).some((v) => String(v ?? '').toLowerCase().includes(zoek));
+      return Object.values(it.waarden).some((v) =>
+        Array.isArray(v)
+          ? v.some((x) => String(x ?? '').toLowerCase().includes(zoek))
+          : typeof v === 'object' && v !== null
+            ? JSON.stringify(v).toLowerCase().includes(zoek)
+            : String(v ?? '').toLowerCase().includes(zoek),
+      );
     });
   }
 
@@ -1256,6 +1417,8 @@ export interface FormulierVeldV4 {
   helptekst?: string;
   verplicht?: boolean;
   stapId?: string;
+  kolomBreedte?: number;
+  mobielVolleBreedte?: boolean;
   opties?: FormulierVeldOptieV4[];
   min?: number;
   max?: number;
@@ -1290,6 +1453,8 @@ export interface SiteFormulierSchema {
   schemaVersie: 4;
   velden: FormulierVeldV4[];
   stappen: FormulierStapV4[];
+  voorwaardelijkeRegels?: FormulierVoorwaardelijkeRegel[];
+  voorbeeldModus?: boolean;
   instellingen: FormulierInstellingenV4;
   actief: boolean;
   versie: number;
@@ -1334,12 +1499,14 @@ export function standaardFormulierSchema(siteId: string, taal: BouwerTaal = 'uk'
       { id: 'stap-2', titel: uk ? 'Деталі звернення' : 'Bericht & toestemming' },
     ],
     velden: [
-      { id: 'fv-naam', sleutel: 'naam', soort: 'TEXT_INPUT', label: uk ? 'Ім’я та прізвище' : 'Naam', verplicht: true, stapId: 'stap-1', contactMapping: 'naam' },
-      { id: 'fv-email', sleutel: 'email', soort: 'EMAIL', label: uk ? 'Електронна пошта' : 'E-mailadres', verplicht: true, stapId: 'stap-1', contactMapping: 'email' },
-      { id: 'fv-tel', sleutel: 'telefoon', soort: 'PHONE', label: uk ? 'Телефон' : 'Telefoon', verplicht: false, stapId: 'stap-1', contactMapping: 'telefoon' },
-      { id: 'fv-bericht', sleutel: 'bericht', soort: 'TEXT_AREA', label: uk ? 'Повідомлення' : 'Bericht', verplicht: true, stapId: 'stap-2', contactMapping: 'notitie', maxLengte: 4000 },
-      { id: 'fv-gdpr', sleutel: 'gdpr', soort: 'GDPR_CONSENT', label: uk ? 'Згода на обробку даних' : 'Privacytoestemming', verplicht: true, stapId: 'stap-2', gdprTekst: uk ? 'Погоджуюся на обробку вказаних контактних даних.' : 'Ik ga akkoord met de verwerking van mijn gegevens.' },
+      { id: 'fv-naam', sleutel: 'naam', soort: 'TEXT_INPUT', label: uk ? 'Ім’я та прізвище' : 'Naam', verplicht: true, stapId: 'stap-1', kolomBreedte: 6, mobielVolleBreedte: true, contactMapping: 'naam' },
+      { id: 'fv-email', sleutel: 'email', soort: 'EMAIL', label: uk ? 'Електронна пошта' : 'E-mailadres', verplicht: true, stapId: 'stap-1', kolomBreedte: 6, mobielVolleBreedte: true, contactMapping: 'email' },
+      { id: 'fv-tel', sleutel: 'telefoon', soort: 'PHONE', label: uk ? 'Телефон' : 'Telefoon', verplicht: false, stapId: 'stap-1', kolomBreedte: 12, mobielVolleBreedte: true, contactMapping: 'telefoon' },
+      { id: 'fv-bericht', sleutel: 'bericht', soort: 'TEXT_AREA', label: uk ? 'Повідомлення' : 'Bericht', verplicht: true, stapId: 'stap-2', kolomBreedte: 12, mobielVolleBreedte: true, contactMapping: 'notitie', maxLengte: 4000 },
+      { id: 'fv-gdpr', sleutel: 'gdpr', soort: 'GDPR_CONSENT', label: uk ? 'Згода на обробку даних' : 'Privacytoestemming', verplicht: true, stapId: 'stap-2', kolomBreedte: 12, mobielVolleBreedte: true, gdprTekst: uk ? 'Погоджуюся на обробку вказаних контактних даних.' : 'Ik ga akkoord met de verwerking van mijn gegevens.' },
     ],
+    voorwaardelijkeRegels: [],
+    voorbeeldModus: false,
     instellingen: {
       knopTekst: uk ? 'Надіслати заявку' : 'Aanvraag verzenden',
       succesBericht: uk ? 'Дякуємо! Вашу заявку отримано.' : 'Bedankt! Uw aanvraag is ontvangen.',
@@ -1351,6 +1518,20 @@ export function standaardFormulierSchema(siteId: string, taal: BouwerTaal = 'uk'
     aangemaaktOp: nu,
     bijgewerktOp: nu,
   };
+}
+
+const NESTED_QUANTIFIER_RE = /\((?:[^()\\]|\\.)*(?:[+*]|\{\d+,?\d*\})(?:[^()\\]|\\.)*\)(?:[+*?]|\{\d+,?\d*\})/;
+const ALTERNATION_QUANTIFIER_RE = /\((?:[^()\\]|\\.)*\|(?:[^()\\]|\\.)*\)(?:[+*]|\{\d+,?\d*\})/;
+
+export function isVeiligFormulierPatroon(patroon: string): boolean {
+  if (!patroon || patroon.length > 250) return false;
+  if (NESTED_QUANTIFIER_RE.test(patroon) || ALTERNATION_QUANTIFIER_RE.test(patroon)) return false;
+  try {
+    new RegExp(patroon);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function valideerFormulierSchema(form: Partial<SiteFormulierSchema>): { ok: boolean; fouten: string[] } {
@@ -1376,16 +1557,35 @@ export function valideerFormulierSchema(form: Partial<SiteFormulierSchema>): { o
     if ((v.soort === 'DROPDOWN' || v.soort === 'RADIO_GROUP' || v.soort === 'CHECKBOX_GROUP') && (!Array.isArray(v.opties) || v.opties.length === 0)) {
       fouten.push(`OPTIES_ONTBREKEN:${v.sleutel}`);
     }
+    if (v.kolomBreedte !== undefined && (!Number.isFinite(v.kolomBreedte) || v.kolomBreedte < 1 || v.kolomBreedte > 12)) {
+      fouten.push(`KOLOM_BREEDTE_ONGELDIG:${v.sleutel}`);
+    }
     if (v.patroon) {
       if (v.patroon.length > 250) {
         fouten.push(`PATROON_TE_LANG:${v.sleutel}`);
-      } else {
+      } else if (!isVeiligFormulierPatroon(v.patroon)) {
+        let geldigSyntaxis = false;
         try {
           new RegExp(v.patroon);
+          geldigSyntaxis = true;
         } catch {
-          fouten.push(`PATROON_ONGELDIG:${v.sleutel}`);
+          geldigSyntaxis = false;
         }
+        fouten.push(`${geldigSyntaxis ? 'PATROON_ONVEILIG' : 'PATROON_ONGELDIG'}:${v.sleutel}`);
       }
+    }
+  }
+  if (Array.isArray(form.voorwaardelijkeRegels)) {
+    const geldigeOps = new Set(['is_gelijk', 'is_niet_gelijk', 'bevat', 'is_leeg', 'is_niet_leeg', 'groter_dan', 'kleiner_dan']);
+    const geldigeActies = new Set(['toon', 'verberg', 'spring_naar_stap']);
+    for (const r of form.voorwaardelijkeRegels) {
+      if (!r || typeof r !== 'object') {
+        fouten.push('REGEL_ONGELDIG');
+        continue;
+      }
+      if (!String(r.bronVeldSleutel || '').trim()) fouten.push(`REGEL_BRON_ONTBREEKT:${String(r.id || '')}`);
+      if (!geldigeOps.has(String(r.operator || ''))) fouten.push(`REGEL_OPERATOR_ONGELDIG:${String(r.id || '')}`);
+      if (!geldigeActies.has(String(r.actie || ''))) fouten.push(`REGEL_ACTIE_ONGELDIG:${String(r.id || '')}`);
     }
   }
   if (form.instellingen?.doorstuurUrl) {
@@ -1453,6 +1653,7 @@ const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 export function valideerFormulierInzending(
   form: SiteFormulierSchema,
   rawInvoer: Record<string, unknown>,
+  opties: { verborgenVelden?: ReadonlySet<string> } = {},
 ): {
   ok: boolean;
   fouten: Array<{ veld: string; code: string; bericht: string }>;
@@ -1474,8 +1675,13 @@ export function valideerFormulierInzending(
 
   const fouten: Array<{ veld: string; code: string; bericht: string }> = [];
   const genormaliseerd: Record<string, unknown> = {};
+  const verborgen = opties.verborgenVelden;
 
   for (const veld of form.velden) {
+    if (verborgen?.has(veld.sleutel)) {
+      genormaliseerd[veld.sleutel] = veld.soort === 'CHECKBOX_GROUP' ? [] : null;
+      continue;
+    }
     const raw = invoer[veld.sleutel];
     if (veld.soort === 'GDPR_CONSENT') {
       const akkoord = raw === true || raw === 'true' || raw === '1' || raw === 'on' || raw === 'ja';
@@ -1497,23 +1703,24 @@ export function valideerFormulierInzending(
     switch (veld.soort) {
       case 'TEXT_INPUT':
       case 'TEXT_AREA': {
-        const s = String(raw).replace(CTRL_RE, '').trim();
+        const maxLen = veld.soort === 'TEXT_AREA' ? 12_000 : 1000;
+        const s = String(raw).replace(CTRL_RE, '').trim().slice(0, maxLen);
         if (veld.minLengte !== undefined && s.length < veld.minLengte) {
           fouten.push({ veld: veld.sleutel, code: 'TE_KORT', bericht: `${veld.label}: мін. ${veld.minLengte}` });
         }
         if (veld.maxLengte !== undefined && s.length > veld.maxLengte) {
           fouten.push({ veld: veld.sleutel, code: 'TE_LANG', bericht: `${veld.label}: макс. ${veld.maxLengte}` });
         }
-        if (veld.patroon) {
+        if (veld.patroon && isVeiligFormulierPatroon(veld.patroon)) {
           try {
-            if (!new RegExp(veld.patroon).test(s)) {
+            if (!new RegExp(veld.patroon).test(s.slice(0, 1000))) {
               fouten.push({ veld: veld.sleutel, code: 'PATROON', bericht: `${veld.label}: невідповідний формат / ongeldig formaat` });
             }
           } catch {
             /* ігноруємо некоректний regex у налаштуванні поля */
           }
         }
-        genormaliseerd[veld.sleutel] = s.slice(0, veld.soort === 'TEXT_AREA' ? 12_000 : 1000);
+        genormaliseerd[veld.sleutel] = s;
         break;
       }
       case 'EMAIL': {
@@ -1653,7 +1860,7 @@ export function renderCmsRepeaterHtml(
     gebruikGepubliceerdeWaarden: alleenPub,
     filter: binding.filter,
     sorteer: binding.sorteer,
-    limiet: Math.max(1, Math.min(200, binding.limiet ?? 24)),
+    limiet: binding.limiet && binding.limiet > 0 ? Math.floor(binding.limiet) : undefined,
   });
 
   const titelKop = binding.titel ? `<h3 class="sb-cms-kop">${escHtml(binding.titel)}</h3>` : '';
@@ -1681,6 +1888,13 @@ export function renderCmsRepeaterHtml(
             if (f.soort === 'afbeelding') {
               const s = veiligeAfbeeldingSrc(val);
               return `<td>${s ? `<img src="${escHtml(s)}" alt="${escHtml(f.label)}" loading="lazy" style="width:48px;height:48px;object-fit:cover;border-radius:6px" />` : '—'}</td>`;
+            }
+            if (f.soort === 'galerij' && Array.isArray(val)) {
+              const eerste = val.map((u) => veiligeAfbeeldingSrc(u)).find(Boolean);
+              return `<td>${eerste ? `<img src="${escHtml(eerste)}" alt="${escHtml(f.label)}" loading="lazy" style="width:48px;height:48px;object-fit:cover;border-radius:6px" /> (${val.length})` : '—'}</td>`;
+            }
+            if (f.soort === 'json' && val && typeof val === 'object') {
+              return `<td><code>${escHtml(JSON.stringify(val))}</code></td>`;
             }
             return `<td>${escHtml(Array.isArray(val) ? val.join(', ') : val ?? '—')}</td>`;
           })
@@ -1712,8 +1926,33 @@ export function renderCmsRepeaterHtml(
       const imgHtml = imgSrc
         ? `<img class="sb-cms-img" src="${escHtml(imgSrc)}" alt="${escHtml(titelStr)}" loading="lazy" style="width:100%;height:180px;object-fit:cover;border-radius:8px" />`
         : '';
-      const badgeHtml = badgeVal !== null && badgeVal !== undefined && badgeVal !== ''
-        ? `<span class="sb-cms-badge">${escHtml(badgeVal)}</span>`
+      const badgeTekst = badgeVal !== null && badgeVal !== undefined && badgeVal !== ''
+        ? (() => {
+            const s = String(badgeVal).trim();
+            const m: Record<string, { uk: string; nl: string }> = {
+              algemeen: { uk: 'Загальне', nl: 'Algemeen' },
+              gids: { uk: 'Посібник', nl: 'Gids' },
+              nieuws: { uk: 'Новини', nl: 'Nieuws' },
+              case: { uk: 'Кейс', nl: 'Case' },
+              tips: { uk: 'Поради', nl: 'Tips' },
+              betaling: { uk: 'Оплата', nl: 'Betaling' },
+              levering: { uk: 'Доставка', nl: 'Levering' },
+              support: { uk: 'Підтримка', nl: 'Support' },
+              keramiek: { uk: 'Кераміка', nl: 'Keramiek' },
+              decor: { uk: 'Декор', nl: 'Decor' },
+              cadeau: { uk: 'Подарунки', nl: 'Cadeau' },
+              nieuw: { uk: 'Новинки', nl: 'Nieuw' },
+              gemeenschap: { uk: 'Громада', nl: 'Gemeenschap' },
+              cultuur: { uk: 'Культура', nl: 'Cultuur' },
+              hulp: { uk: 'Допомога', nl: 'Hulp' },
+              onderwijs: { uk: 'Освіта', nl: 'Onderwijs' },
+            };
+            const hit = m[s.toLowerCase()];
+            return hit ? hit[taal] : s;
+          })()
+        : '';
+      const badgeHtml = badgeTekst
+        ? `<span class="sb-cms-badge">${escHtml(badgeTekst)}</span>`
         : '';
       const prijsHtml = prijsVal !== null && prijsVal !== undefined && prijsVal !== ''
         ? `<strong class="sb-cms-prijs">${escHtml(prijsVal)} ${escHtml(valuta)}</strong>`

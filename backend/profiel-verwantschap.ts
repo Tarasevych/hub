@@ -2,6 +2,7 @@
 // криптографічне підтвердження володіння, безвтратне об’єднання з 1-разовим вибором вигляду,
 // відновлення видаленого профілю, негайне очищення зайвих дублів та 8-рівневе автовидалення за неактивністю.
 import { createHmac, randomBytes } from 'node:crypto';
+import { gelijkeTijdVeilig } from './tijd-gelijk';
 import { db, error, json } from '../server/platform';
 import { auditToevoegen } from '../server/platform/audit';
 import { alsSysteem } from '../server/platform/context';
@@ -335,13 +336,20 @@ async function consumeerProfielBewijs(
   }
   if (!bewijsToken || !bewijsToken.includes('.')) return false;
   const [id, secret] = bewijsToken.split('.');
-  const hash = createHmac('sha256', signaalSleutel()).update(secret || '').digest('hex');
-  const [rij] = await alsSysteem(() => db.get<Record<string, unknown>>(PROFIEL_BEWIJS_TABEL, [id]));
+  if (!id || !secret) return false;
+  const hash = createHmac('sha256', signaalSleutel()).update(secret).digest('hex');
+  // Атомарне списання одноразового токена (FOR UPDATE SKIP LOCKED) усуває гонитву TOCTOU при паралельних запитах.
+  const rij = await alsSysteem(() =>
+    db.takeOne<Record<string, unknown>>(PROFIEL_BEWIJS_TABEL, {
+      doorUserId: huidigeUserId,
+      doelProfielId,
+      secretHash: hash,
+      gebruiktOp: 0,
+    }),
+  );
   if (!rij) return false;
-  if (rij.doorUserId !== huidigeUserId || rij.doelProfielId !== doelProfielId) return false;
+  if (rij.id !== id || !gelijkeTijdVeilig(rij.secretHash, hash)) return false;
   if (Number(rij.gebruiktOp || 0) > 0 || Number(rij.verlooptOp || 0) <= Date.now()) return false;
-  if (rij.secretHash !== hash) return false;
-  await alsSysteem(() => db.update(PROFIEL_BEWIJS_TABEL, [{ id, record: { ...rij, gebruiktOp: Date.now() } }]));
   return true;
 }
 

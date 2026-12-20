@@ -9,23 +9,63 @@
 // ============================================================================
 export const APP_ID = 'migrated-bg2v4h';
 
+const DOMEIN_GELDIG_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
+
+function normaliseerDomeinWaarde(raw: unknown): string {
+  const s = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  return s && DOMEIN_GELDIG_RE.test(s) ? s : '';
+}
+
+/**
+ * Bepaalt het actieve publieke domein zonder Node-built-ins (geschikt voor zowel server als browser).
+ * Volgorde: globalThis.__MR_PUBLIC_DOMAIN__ -> meta[name="mr-public-domain"] -> process.env.PUBLIC_DOMAIN -> 'tarasevych.com'.
+ */
+export function bepaalPubliekDomein(): string {
+  const g = globalThis as {
+    __MR_PUBLIC_DOMAIN__?: unknown;
+    document?: { querySelector?: (sel: string) => { getAttribute?: (attr: string) => string | null } | null };
+    process?: { env?: Record<string, string | undefined> };
+  };
+  const viaGlobal = normaliseerDomeinWaarde(g.__MR_PUBLIC_DOMAIN__);
+  if (viaGlobal) return viaGlobal;
+
+  try {
+    const meta = g.document?.querySelector?.('meta[name="mr-public-domain"]')?.getAttribute?.('content');
+    const viaMeta = normaliseerDomeinWaarde(meta);
+    if (viaMeta) return viaMeta;
+  } catch {
+    /* negeer in omgevingen zonder DOM */
+  }
+
+  const viaEnv = normaliseerDomeinWaarde(g.process?.env?.PUBLIC_DOMAIN);
+  if (viaEnv) return viaEnv;
+
+  return 'tarasevych.com';
+}
+
+/** Bouwt alle canonieke dienst-hostnamen voor het opgegeven domein. */
+export function bouwServiceHosts(domein = bepaalPubliekDomein()) {
+  const schoon = normaliseerDomeinWaarde(domein) || 'tarasevych.com';
+  return {
+    hub: `hub.${schoon}`,
+    identity: `id.${schoon}`,
+    ai: `ai.${schoon}`,
+    mail: `mail.${schoon}`,
+    cloud: `cloud.${schoon}`,
+    github: `github.${schoon}`,
+    crm: `crm.${schoon}`,
+    huis: `huis.${schoon}`,
+    api: `api.${schoon}`,
+    admin: `admin.${schoon}`,
+    mcp: `mcp.${schoon}`,
+  } as const;
+}
+
 /** Publiek domein waaronder alle diensten draaien. */
-export const PUBLIC_DOMAIN = 'tarasevych.com';
+export const PUBLIC_DOMAIN = bepaalPubliekDomein();
 
 /** Hostnamen die de app (SPA + same-origin /api) bedient. */
-export const SERVICE_HOSTS = {
-  hub: `hub.${PUBLIC_DOMAIN}`,
-  identity: `id.${PUBLIC_DOMAIN}`,
-  ai: `ai.${PUBLIC_DOMAIN}`,
-  mail: `mail.${PUBLIC_DOMAIN}`,
-  cloud: `cloud.${PUBLIC_DOMAIN}`,
-  github: `github.${PUBLIC_DOMAIN}`,
-  crm: `crm.${PUBLIC_DOMAIN}`,
-  huis: `huis.${PUBLIC_DOMAIN}`,
-  api: `api.${PUBLIC_DOMAIN}`,
-  admin: `admin.${PUBLIC_DOMAIN}`,
-  mcp: `mcp.${PUBLIC_DOMAIN}`,
-} as const;
+export const SERVICE_HOSTS = bouwServiceHosts(PUBLIC_DOMAIN);
 
 /** Losse statische dashboard-site (geen API, geen sessie); wordt later gevuld. */
 export const DASHBOARD_HOST = `dashboard.${PUBLIC_DOMAIN}`;

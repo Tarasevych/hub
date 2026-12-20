@@ -4,6 +4,7 @@
 // staan per gebruiker op de server (geldt op elk subdomein en toestel) met localStorage als snelle kopie (alleen het weggeklikte
 // aantal; bij MEER ongelezen komt de badge terug).
 import { useSyncExternalStore } from 'react';
+import { isAnonMeldingScope } from '../shared/meldingen-ruimte';
 import type { Tellers } from '../shared/menu-meldingen';
 import { api } from './platform/client';
 import { ecosystemTabContext } from './tab-context';
@@ -23,7 +24,7 @@ const ctx = () => ({ service: zijbalkServerDienst(), tabContext: ecosystemTabCon
 export function tellersScope(scope: string) {
   if (scope === staat.scope) return;
   let weg: Record<string, number> = {};
-  try { const r = scope && scope !== 'anon' ? JSON.parse(localStorage.getItem(WEG + scope) || '{}') : {}; if (r && typeof r === 'object') for (const [k, v] of Object.entries(r)) if (Number.isFinite(Number(v))) weg[k] = Number(v); } catch { weg = {}; }
+  try { const r = !isAnonMeldingScope(scope) ? JSON.parse(localStorage.getItem(WEG + scope) || '{}') : {}; if (r && typeof r === 'object') for (const [k, v] of Object.entries(r)) if (Number.isFinite(Number(v))) weg[k] = Number(v); } catch { weg = {}; }
   zet({ scope, tellers: {}, weg });
 }
 let laatsteOphaal = 0, bezig = false;
@@ -47,7 +48,7 @@ export function publiceerMailTeller(ongelezen: number) {
 export function tellerWegklikken(bron: 'mail') {
   const n = staat.tellers[bron]?.ongelezen ?? 0, weg = { ...staat.weg, [bron]: n };
   zet({ weg });
-  try { if (staat.scope && staat.scope !== 'anon') localStorage.setItem(WEG + staat.scope, JSON.stringify(weg)); } catch { /* privémodus */ }
+  try { if (!isAnonMeldingScope(staat.scope)) localStorage.setItem(WEG + staat.scope, JSON.stringify(weg)); } catch { /* privémodus */ }
   // ook op de server: localStorage is per subdomein, dus zonder dit kwam de melding op hub/id/… of na F5 terug
   if (zijbalkServerDienst()) void api.post('/api/owner/menu/tellers/weg', { ...ctx(), bron, aantal: n }).catch(() => undefined);
 }

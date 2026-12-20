@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "naam": "telegram-centrum",
+  "titel": {
+    "uk": "Telegram-центр: канали, ідеї, автономний ШІ-бот і радар новин",
+    "nl": "Telegram-centrum: kanalen, ideeën, autonome AI-bot en nieuwsradar"
+  },
+  "samenvatting": {
+    "uk": "Повноцінний сервіс екосистеми на https://ai.tarasevych.com/telegram (прапорець telegram-centrum-v1): 24/7 вебхуки ботів із серверним шифруванням, двостороння синхронізація ідей і чеклистів з Федерацією задач та GitHub-гілкою ideeen, автономний ШІ-бот через конектор сайту з базою навичок БД, студія запланованих постів, радар новин і виявлення прогалин.",
+    "nl": "Volledige ecosysteemdienst op https://ai.tarasevych.com/telegram (vlag telegram-centrum-v1): 24/7 botwebhooks met serverenvelop, tweerichtingssynchronisatie met Takenfederatie en GitHub-tak ideeen, autonome AI-bot via siteconnectoren en PG-vaardighedenbank, poststudio, nieuwsradar en hiaatdetectie."
+  },
+  "termen": {
+    "uk": [
+      "telegram-центр",
+      "автономний бот",
+      "канали telegram",
+      "ідеї та побажання",
+      "радар новин",
+      "чеклисти"
+    ],
+    "nl": [
+      "telegram-centrum",
+      "autonome bot",
+      "telegram-kanalen",
+      "ideeen en wensen",
+      "nieuwsradar"
+    ]
+  },
+  "paden": [
+    "migrations/0386_telegram_centrum_v1.sql",
+    "shared/telegram-ideeen-audit-2026.ts",
+    "shared/telegram-centrum-model.ts",
+    "backend/telegram-centrum.ts",
+    "src/telegram-centrum/TelegramCentrumPagina.tsx",
+    "docs/ideeen/TELEGRAM-IDEEEN-AUDIT-2026-12-16.uk.md"
+  ],
+  "werk": [
+    {
+      "taakId": "TELEGRAM-010",
+      "datum": "2026-12-16",
+      "uk": "Аудит усіх 20 пунктів гілки «💭Ідеї / побажання», синхронізація NAHADUVANNYA.md і GitHub-гілки ideeen, міграція 0386 (4 RLS-таблиці + telegram-centrum-v1), автономний ШІ-бот із конекторами та база навичок, радар новин і веб-інтерфейс на ai.tarasevych.com/telegram."
+    }
+  ],
+  "mogelijkheden": [
+    {
+      "id": "bot-webhooks-en-envelop",
+      "uk": "Підключення власних Telegram-ботів із 24/7 вебхуками, AES-256-GCM серверним шифруванням токенів та миттєвою перевіркою getMe.",
+      "nl": "Eigen Telegram-bots met 24/7 webhooks, AES-256-GCM serverenvelopversleuteling en directe getMe-controle.",
+      "staat": "actief"
+    },
+    {
+      "id": "kanalen-en-onderwerpen",
+      "uk": "Реєстрація каналів, супергруп і окремих гілок/топіків (t.me/c/..., @канал, thread_id) із незалежними ролями та маршрутизацією.",
+      "nl": "Kanalen, supergroepen en afzonderlijke onderwerpen (t.me/c/..., @kanaal, thread_id) met eigen rollen en routering.",
+      "staat": "actief"
+    },
+    {
+      "id": "ideeen-checklists-en-audit20",
+      "uk": "Двосторонній парсер команд (/idee, /taak, /klaar, 💭) і живих чеклистів із синхронізацією у Федерацію задач та імпортом 20 пунктів аудиту.",
+      "nl": "Tweerichtingsparser voor opdrachten en checklists met Takenfederatie-sync en import van alle 20 auditpunten.",
+      "staat": "actief"
+    },
+    {
+      "id": "autonome-ai-assistent",
+      "uk": "Автономний ШІ-бот у межах політики agentRuntimePoort із конекторами сайту v2, базою навичок PostgreSQL та підтвердженням чутливих дій.",
+      "nl": "Autonome AI-bot binnen agentRuntimePoort met v2-connectoren, PG-vaardighedenbank en bevestiging voor gevoelige acties.",
+      "staat": "actief"
+    },
+    {
+      "id": "nieuwsradar-en-hiaten",
+      "uk": "SSRF-безпечний радар новин (RSS і публічні t.me/s/), оцінка релевантності до 20 ідей, детектор прогалин і планувальник публікацій.",
+      "nl": "SSRF-veilige nieuwsradar (RSS en t.me/s/), relevantiescore t.o.v. 20 ideeën, hiaatdetector en geplande berichten.",
+      "staat": "actief"
+    },
+    {
+      "id": "mcp-v2-hulpmiddelen",
+      "uk": "Три двомовні MCP v2 інструменти (tg_centrum_lezen, tg_centrum_post, tg_centrum_sync) і крос-сервісні мости з Поштою, Social і Сповіщеннями.",
+      "nl": "Drie tweetalige MCP v2-tools (tg_centrum_lezen, tg_centrum_post, tg_centrum_sync) en bruggen naar Social, Integraties en Botbeheer.",
+      "staat": "actief"
+    }
+  ],
+  "opmerkingenEigenaar": []
+}

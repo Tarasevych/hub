@@ -15,7 +15,16 @@ const SOORT_DOEL: Record<string, [string, MeldingCategorie]> = {
   workspace_role_changed: ['pg:hub/overview', 'delen'], workspace_access_revoked: ['pg:hub/overview', 'delen'], workspace_invite_accepted: ['pg:hub/overview', 'delen'], workspace_share_link_revoked: ['pg:hub/overview', 'delen'], workspace_member_left: ['pg:hub/overview', 'delen'], /* IDENTITEIT-015 */ workspace_share_link_created: ['pg:hub/overview', 'delen'], // IDENTITEIT-014
   workspace_ownership_transferred: ['pg:hub/overview', 'delen'], // IDENTITEIT-015 (profiel-blokken)
   account_email_conflict: ['pg:identity/account', 'beveiliging'], google_login_config: ['pg:admin/contour', 'systeem'],
+  uitrol: ['pg:admin/updates', 'systeem'], 'uitrol.mislukt': ['pg:admin/updates', 'systeem'],
 };
+export function isUitrolMenuMelding(m: Pick<MenuMelding, 'item' | 'link'>): boolean {
+  return m.item === 'pg:admin/updates' || Boolean(m.link && (m.link.includes('admin.tarasevych.com/updates') || m.link.startsWith('/updates')));
+}
+export function isUitrolServerMelding(m: Pick<ServerMelding, 'kind' | 'link'>): boolean {
+  const k = String(m.kind || '').trim().toLowerCase();
+  const l = String(m.link || '').trim();
+  return k === 'uitrol' || k === 'uitrol.mislukt' || l.includes('admin.tarasevych.com/updates') || l.startsWith('/updates');
+}
 function categorieVanSoort(soort: string): MeldingCategorie {
   if (/^(security|beveiliging|passkey|login|session|sessie|herstel|recovery|toegang_wijziging)/.test(soort)) return 'beveiliging';
   if (/^(access|toegang|invite|uitnodig)/.test(soort)) return 'toegang';

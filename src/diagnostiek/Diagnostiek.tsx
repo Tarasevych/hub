@@ -266,9 +266,9 @@ export default function Diagnostiek({ lang, sourceOrigin, tabContext, techniek }
       {tab !== 'tech' && tab !== 'historie' && tab !== 'gebruiker' && tab !== 'account' && tab !== 'zekering' && tab !== 'bezoek' && tab !== 'postkwantum' && (
         <>
           <div className='adg-gereedschap'>
-            <label className='adg-zoek'>
+            <label className='adg-zoek' htmlFor='adg-zoek-veld'>
               <Search aria-hidden='true' />
-              <input type='search' value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder={tr(lang, 'Пошук: сервіс, сторінка, код помилки…', 'Zoeken: dienst, pagina, foutcode…')} aria-label={tr(lang, 'Пошук серед перевірок', 'Zoeken in controles')} />
+              <input id='adg-zoek-veld' name='diagnostiekZoek' type='search' value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder={tr(lang, 'Пошук: сервіс, сторінка, код помилки…', 'Zoeken: dienst, pagina, foutcode…')} aria-label={tr(lang, 'Пошук серед перевірок', 'Zoeken in controles')} />
               {zoek && <button type='button' aria-label={tr(lang, 'Очистити пошук', 'Zoekopdracht wissen')} onClick={() => setZoek('')}><X /></button>}
             </label>
             <div className='adg-chips' role='group' aria-label={tr(lang, 'Фільтр за станом', 'Filter op toestand')}>

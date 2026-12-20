@@ -4,7 +4,9 @@
 // Повністю безпечна для статичного відмальовування (renderToStaticMarkup) двома мовами (uk + nl).
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, ExternalLink, FileText, Globe, Images, Pencil, Plus, RefreshCw, Rss, Share2, ShieldCheck, Trash2 } from 'lucide-react';
-import type { TargetService } from '../canoniek-navigatie';
+import { canonicalNavigationUrl, type TargetService } from '../canoniek-navigatie';
+import { useVlag } from '../functievlag-lezen';
+import { TELEGRAM_CENTRUM_VLAG } from '../../shared/telegram-centrum-model';
 import Merk from '../merk/Merk';
 import {
   bewaarSocialBericht,
@@ -116,6 +118,7 @@ export function SocialOverzicht({
   sourceOrigin,
   onNavigate,
 }: SocialOverzichtProps) {
+  const telegramCentrumAan = useVlag(TELEGRAM_CENTRUM_VLAG, false);
   const [data, setData] = useState<SocialOverzichtData | null>(null);
   const [bezig, setBezig] = useState(false);
   const [fout, setFout] = useState('');
@@ -435,6 +438,16 @@ export function SocialOverzicht({
                 {tr(lang, 'Налаштування бота та сповіщень доступні в розділі «Способи входу».', 'De bot- en meldingsinstellingen vindt u bij «Aanmeldmethoden».')}
               </p>
             )}
+            {telegramCentrumAan ? (
+              <p style={{ margin: '10px 0 0', fontSize: '0.84rem' }}>
+                <a
+                  href={canonicalNavigationUrl('ai', 'telegram', lang)}
+                  style={{ fontWeight: 600, color: 'var(--text)', textDecoration: 'underline', textUnderlineOffset: '3px' }}
+                >
+                  {tr(lang, 'Відкрити Телеграм-центр (боти, канали, ідеї, ШІ) →', 'Telegram-centrum openen (bots, kanalen, ideeën, AI) →')}
+                </a>
+              </p>
+            ) : null}
           </article>
 
           <article className='soc-kanaal-kaart' data-social-kanaal='discord'>

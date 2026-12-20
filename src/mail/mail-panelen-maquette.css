@@ -920,7 +920,7 @@ html.palet-maquette :is(.mail-settings-scaffold, .mail-instellingen-geraamte) na
   color: var(--mq-tekst);
 }
 
-html.palet-maquette :is(.mail-settings-scaffold, .mail-instellingen-geraamte) main {
+html.palet-maquette :is(.mail-settings-scaffold, .mail-instellingen-geraamte) :is(main, .mail-settings-main) {
   padding: 18px 22px;
   border-radius: var(--mq-straal-kaart);
   border: 1px solid var(--mq-rand);
@@ -2153,7 +2153,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] :is(
   .mail-instellingen-geraamte > header,
   .mail-settings-scaffold nav,
   .mail-instellingen-geraamte nav,
-  .mail-settings-scaffold main,
+  .mail-settings-scaffold :is(main, .mail-settings-main),
   .mail-instellingen-geraamte main
 ) {
   border-radius: 16px;
@@ -2517,7 +2517,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] :is(
    ═══════════════════════════════════════════════════════════════════════════ */
 
 @media (max-width: 1023px) {
-  html.palet-maquette :is(.mail-settings-scaffold, .mail-instellingen-geraamte) main {
+  html.palet-maquette :is(.mail-settings-scaffold, .mail-instellingen-geraamte) :is(main, .mail-settings-main) {
     padding: 16px 18px;
   }
 }
@@ -2554,7 +2554,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] :is(
     padding: 10px 12px;
   }
 
-  html.palet-maquette :is(.mail-settings-scaffold, .mail-instellingen-geraamte) main {
+  html.palet-maquette :is(.mail-settings-scaffold, .mail-instellingen-geraamte) :is(main, .mail-settings-main) {
     padding: 14px 16px;
   }
 

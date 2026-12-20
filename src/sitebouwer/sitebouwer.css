@@ -590,13 +590,23 @@
 
 .sb-browser-url {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--surface);
   border: 1px solid var(--line);
   font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.sb-browser-url code {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 240px;
 }
 
 .sb-domein-badge {
@@ -633,7 +643,7 @@
 .sb-doek-scroll {
   flex: 1;
   overflow: auto;
-  padding: 24px 68px 80px;
+  padding: 36px 76px 80px;
   display: flex;
   justify-content: center;
   align-items: flex-start;
@@ -685,9 +695,9 @@
 
 .sb-sec-badge {
   position: absolute;
-  top: 6px;
-  left: 8px;
-  z-index: 15;
+  top: -24px;
+  left: 0;
+  z-index: 20;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -710,9 +720,9 @@
 
 .sb-sec-rail {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 15;
+  top: -28px;
+  right: 0;
+  z-index: 20;
   display: inline-flex;
   gap: 4px;
   padding: 3px;
@@ -736,10 +746,10 @@
 
 .sb-tussen-toevoegen {
   position: absolute;
-  left: 50%;
-  bottom: -12px;
+  left: calc(50% + 92px);
+  bottom: -14px;
   transform: translateX(-50%);
-  z-index: 14;
+  z-index: 20;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1704,6 +1714,10 @@
   position: relative;
 }
 
+.sb-host-pagina-kern {
+  display: contents;
+}
+
 .sb-host-selectie-kader {
   position: absolute;
   box-sizing: border-box;
@@ -2068,4 +2082,2019 @@
   margin: 0;
   font-size: 0.8rem;
   color: var(--muted);
+}
+
+/* ============================================================================
+   SITEBOUWER-008 (SiteBouwer vNext): полотно, оверлей, лінійки, 3 брейкпоінти,
+   Бренд, Каталог 16×15, Багаті віджети, Фотостудія, Блог/CMS, Автоматизації, SEO/GEO
+   ============================================================================ */
+
+/* Ізольоване полотно та подіум 1280px / 768px / 390px */
+.sb-isolatie-omhulsel {
+  position: relative;
+  margin: 0 auto;
+  max-width: 100%;
+  transition: width 160ms ease;
+}
+
+.sb-isolatie-omhulsel.is-computer { width: min(100%, 1280px); }
+.sb-isolatie-omhulsel.is-tablet { width: min(100%, 768px); }
+.sb-isolatie-omhulsel.is-telefoon { width: min(100%, 390px); }
+
+.sb-isolatie-poort {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  container-type: inline-size;
+}
+
+.sb-isolatie-iframe {
+  display: block;
+  width: 100%;
+  min-height: 480px;
+  border: 0;
+  background: #ffffff;
+}
+
+.sb-isolatie-badge {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 4;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.sb-doek-podium {
+  position: relative;
+  margin: 0 auto;
+  max-width: 100%;
+}
+
+/* Перекриття Host Overlay, 4 сітки, лінійки X/Y, напрямні, Marquee і групи */
+.sb-overleg-laag {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+}
+
+.sb-overleg-raster {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sb-overleg-raster.is-kolommen {
+  background-image: repeating-linear-gradient(
+    to right,
+    rgba(15, 118, 110, 0.08) 0,
+    rgba(15, 118, 110, 0.08) calc(100% / 12 - 10px),
+    transparent calc(100% / 12 - 10px),
+    transparent calc(100% / 12)
+  );
+}
+
+.sb-overleg-raster.is-blokken {
+  background-image:
+    linear-gradient(to right, rgba(15, 118, 110, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 118, 110, 0.09) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.sb-overleg-raster.is-punten {
+  background-image: radial-gradient(rgba(15, 118, 110, 0.28) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.sb-overleg-raster.is-slepen-modus {
+  opacity: 0.85;
+}
+
+.sb-overleg-linialen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sb-liniaal {
+  position: absolute;
+  background: rgba(15, 23, 42, 0.86);
+  color: #e2e8f0;
+  font-size: 0.65rem;
+  pointer-events: auto;
+  user-select: none;
+}
+
+.sb-liniaal.is-x {
+  top: 0;
+  left: 20px;
+  right: 0;
+  height: 20px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.sb-liniaal.is-y {
+  top: 20px;
+  left: 0;
+  bottom: 0;
+  width: 20px;
+  border-right: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.sb-liniaal-teken {
+  position: absolute;
+  opacity: 0.8;
+}
+
+.sb-liniaal-label {
+  position: absolute;
+  font-size: 0.62rem;
+  line-height: 1;
+}
+
+.sb-custom-gids {
+  position: absolute;
+  pointer-events: auto;
+  background: rgba(14, 165, 233, 0.82);
+}
+
+.sb-custom-gids.is-x {
+  width: 1px;
+  top: 0;
+  bottom: 0;
+  cursor: ew-resize;
+}
+
+.sb-custom-gids.is-y {
+  height: 1px;
+  left: 0;
+  right: 0;
+  cursor: ns-resize;
+}
+
+.sb-custom-gids-label {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #0284c7;
+  color: #ffffff;
+  font-size: 0.64rem;
+  font-weight: 600;
+}
+
+.sb-smart-custom-x,
+.sb-smart-custom-y {
+  position: absolute;
+  background: #ec4899;
+  pointer-events: none;
+}
+
+.sb-smart-custom-x { width: 1px; top: 0; bottom: 0; }
+.sb-smart-custom-y { height: 1px; left: 0; right: 0; }
+
+.sb-afstand-indicator {
+  position: absolute;
+  border: 1px dashed #f59e0b;
+  pointer-events: none;
+}
+
+.sb-afstand-indicator.is-x { border-left: 0; border-right: 0; }
+.sb-afstand-indicator.is-y { border-top: 0; border-bottom: 0; }
+
+.sb-afstand-label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #b45309;
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sb-marquee-kader {
+  position: absolute;
+  border: 1px solid #0284c7;
+  background: rgba(14, 165, 233, 0.14);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.sb-overleg-selectie {
+  position: absolute;
+  border: 2px solid #0f766e;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.sb-broodkruimels {
+  position: absolute;
+  top: -24px;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 0.68rem;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+
+.sb-broodkruimel-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sb-broodkruimel-knop {
+  border: 0;
+  background: transparent;
+  color: #f8fafc;
+  font-size: 0.68rem;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.sb-broodkruimel-sep {
+  opacity: 0.55;
+}
+
+.sb-rotatie-steel {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  width: 2px;
+  height: 18px;
+  background: #0f766e;
+  transform: translateX(-50%);
+}
+
+.sb-rotatie-handvat {
+  position: absolute;
+  top: -32px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid #ffffff;
+  background: #0f766e;
+  transform: translateX(-50%);
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.sb-rotatie-hoek-pil {
+  position: absolute;
+  top: -54px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
+.sb-overleg-groep-kader {
+  position: absolute;
+  border: 2px dashed #0284c7;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.sb-groep-balk {
+  position: absolute;
+  top: -28px;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #0369a1;
+  color: #ffffff;
+  font-size: 0.7rem;
+  pointer-events: auto;
+}
+
+.sb-groep-teller {
+  font-weight: 700;
+}
+
+.sb-groep-knop {
+  border: 0;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  padding: 2px 5px;
+  cursor: pointer;
+  font-size: 0.68rem;
+}
+
+.sb-groep-scheider {
+  width: 1px;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.sb-overleg-ontgroepeer {
+  position: absolute;
+  top: -24px;
+  right: 0;
+  pointer-events: auto;
+}
+
+.sb-sectie-hoogte-greep {
+  position: absolute;
+  left: calc(50% - 82px);
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  transform: translateX(-50%);
+  padding: 2px 14px;
+  border-radius: 999px;
+  background: #0f766e;
+  color: #ffffff;
+  font-size: 0.68rem;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: ns-resize;
+  pointer-events: auto;
+}
+
+.sb-sectie-hoogte-pil {
+  font-weight: 600;
+}
+
+/* ПКМ-меню vNext та безфреймовий інлайн Rich Text Editor */
+.sb-ctx-menu.is-vnext {
+  min-width: 220px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+  display: grid;
+  gap: 3px;
+}
+
+.sb-ctx-kop {
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sb-ctx-scheider {
+  height: 1px;
+  margin: 3px 0;
+  background: var(--line);
+}
+
+.sb-ctx-korting {
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.sb-ctx-rij-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.sb-ctx-geblokkeerd {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sb-ctx-waarschuwing {
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #fffbeb;
+  color: #78350f;
+  font-size: 0.72rem;
+}
+
+.sb-rijk-editor-wortel {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+  border-radius: 4px;
+  background: rgba(15, 118, 110, 0.04);
+}
+
+.sb-rijk-balk {
+  position: absolute;
+  display: grid;
+  width: max-content;
+  max-width: min(780px, calc(100vw - 16px));
+  box-sizing: border-box;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--panel, #ffffff);
+  color: var(--text, #0f172a);
+  border: 1px solid var(--line, #cbd5e1);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+  z-index: 2600;
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: left;
+}
+
+.sb-rijk-rij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.sb-rijk-groep {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sb-rijk-select,
+.sb-rijk-num,
+.sb-rijk-url-invoer {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  padding: 3px 6px;
+  font-size: 0.74rem;
+}
+
+.sb-rijk-maat-veld,
+.sb-rijk-mini-veld {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.sb-rijk-kleur {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  height: 26px;
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel);
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sb-rijk-kleur input[type="color"] {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sb-rijk-knop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.sb-rijk-knop.is-actief,
+.sb-rijk-knop.is-bevestig {
+  background: #0f766e;
+  color: #ffffff;
+  border-color: #0f766e;
+}
+
+.sb-rijk-acties {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.sb-rijk-url-rij {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sb-rijk-url-invoer {
+  flex: 1;
+}
+
+.sb-rijk-inhoud {
+  min-height: 1.2em;
+  width: 100%;
+  outline: none;
+  overflow-wrap: break-word;
+}
+
+.sb-prosemirror-editor {
+  min-height: 1.2em;
+  width: 100%;
+  outline: none;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.sb-prosemirror-editor p {
+  margin: 0;
+}
+
+.sb-prosemirror-editor ul,
+.sb-prosemirror-editor ol {
+  margin: 0.25em 0;
+  padding-inline-start: 1.3em;
+}
+
+/* Елементи полотна, Master-секції та адаптивність < 820px */
+.sb-browser-breekpunt-pil {
+  font-size: 0.68rem;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.sb-browser-autostapel,
+.sb-browser-overleg-groep {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sb-sectie.is-master-sectie {
+  box-shadow: inset 0 0 0 1px rgba(14, 165, 233, 0.35);
+}
+
+.sb-sectie.is-globaal-header { border-top: 2px solid #0284c7; }
+.sb-sectie.is-globaal-footer { border-bottom: 2px solid #0284c7; }
+
+.sb-master-indicatie {
+  display: inline-flex;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #075985;
+  font-size: 0.7rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.sb-el.is-vastgezet {
+  box-shadow: 0 4px 14px rgba(15, 118, 110, 0.22);
+}
+
+.sb-canvas-melding {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #ecfdf5;
+  color: #065f46;
+  font-size: 0.78rem;
+  border: 1px solid #a7f3d0;
+}
+
+.sb-doek-leeg {
+  padding: 36px 20px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+
+.sb-canvas-knop-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sb-canvas-repeater-kop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.sb-rooster-item {
+  min-width: 0;
+}
+
+.sb-tekst-veilig {
+  overflow-wrap: break-word;
+  word-break: break-word;
+  max-width: 100%;
+}
+
+.sb-actie-multigroep,
+.sb-actie-smal-schakelaar,
+.sb-smal-schakelaar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.sb-smal-lade {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.sb-smal-lade-lijst {
+  display: grid;
+  gap: 6px;
+}
+
+.sb-smal-lade-rij {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sb-host-selectie-kader.is-sidebar {
+  border-color: #0284c7;
+}
+
+/* Дизайн-система «Бренд» (палітра WCAG + типографіка H1–P3 + пресети) */
+.sb-merk-paneel,
+.sb-cat-lade,
+.sb-auto-ai-paneel {
+  display: grid;
+  gap: 12px;
+}
+
+.sb-merk-kop,
+.sb-cat-kop,
+.sb-auto-kop,
+.sb-merk-afgeleid-kop,
+.sb-merk-preset-kop,
+.sb-cat-groepkop,
+.sb-cat-sectie-kop,
+.sb-fotostudio-kop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sb-merk-tabs,
+.sb-cat-tabs,
+.sb-auto-tabs,
+.sb-merk-chips,
+.sb-cat-chips,
+.sb-media-tags,
+.sb-media-mappen,
+.sb-seo-geo-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sb-merk-tabs button.is-actief,
+.sb-cat-tabs button.is-actief,
+.sb-auto-tabs button.is-actief,
+.sb-media-map-knop.is-actief {
+  background: #0f766e;
+  color: #ffffff;
+  border-color: #0f766e;
+}
+
+.sb-merk-melding {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #ecfdf5;
+  color: #065f46;
+  font-size: 0.78rem;
+}
+
+.sb-merk-sectie,
+.sb-merk-blok,
+.sb-merk-wcag,
+.sb-seo-score-kaart,
+.sb-seo-geo-blok,
+.sb-dsar-kaart,
+.sb-fotostudio,
+.sb-aria-preview-kaart {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.sb-merk-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sb-merk-grid3,
+.sb-insp-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sb-merk-grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sb-merk-grid5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+
+.sb-merk-kleurveld,
+.sb-insp-veld {
+  display: grid;
+  gap: 4px;
+  font-size: 0.76rem;
+}
+
+.sb-merk-kleurrij,
+.sb-merk-opgeslagen-lijst,
+.sb-merk-cascade-acties,
+.sb-merk-staten-rij,
+.sb-merk-token-knoppen,
+.sb-merk-wcag-acties,
+.sb-media-map-nieuw,
+.sb-media-tag-invoer,
+.sb-fotostudio-acties,
+.sb-auto-sjablonen,
+.sb-auto-lijst,
+.sb-aria-snelacties {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.sb-merk-afgeleid-kaart,
+.sb-merk-preset-kaart,
+.sb-cat-sectie-kaart,
+.sb-blog-kaart,
+.sb-auto-sjabloon-kaart,
+.sb-auto-knoop {
+  display: grid;
+  gap: 5px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.sb-merk-kleurchip,
+.sb-media-tag-chip,
+.sb-wcag-badge,
+.sb-cat-badge,
+.sb-seo-prefix-badge,
+.sb-cms-badge,
+.sb-auto-nul-badge,
+.sb-aria-context-chip,
+.sb-aria-patch-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.sb-merk-wcag-lijst,
+.sb-merk-presets-lijst,
+.sb-cat-groepen,
+.sb-cat-sectie-lijst,
+.sb-blog-lijst,
+.sb-blog-reacties,
+.sb-auto-runs,
+.sb-seo-score-lijst {
+  display: grid;
+  gap: 6px;
+}
+
+.sb-merk-wcag-rij,
+.sb-auto-rij,
+.sb-auto-run-rij {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.sb-merk-wcag-info {
+  display: grid;
+  gap: 2px;
+  font-size: 0.76rem;
+}
+
+.sb-merk-typo-voorbeeld,
+.sb-merk-knop-voorbeeld {
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px dashed var(--line);
+  text-align: center;
+}
+
+.sb-merk-hint,
+.sb-aria-uitleg {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.sb-merk-voet {
+  display: grid;
+  gap: 4px;
+}
+
+.sb-merk-css-code {
+  display: block;
+  max-height: 110px;
+  overflow: auto;
+  padding: 8px;
+  border-radius: 6px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 0.7rem;
+}
+
+/* Каталог елементів (16) і розділів (15) */
+.sb-cat-zoekvak {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.sb-cat-zoek {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.82rem;
+  outline: none;
+}
+
+.sb-cat-inhoud {
+  display: grid;
+  gap: 10px;
+}
+
+.sb-cat-leeg {
+  padding: 18px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.sb-cat-groep {
+  display: grid;
+  gap: 6px;
+}
+
+.sb-cat-rooster {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sb-cat-tegel {
+  display: grid;
+  gap: 3px;
+  padding: 8px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.sb-cat-tegel:hover {
+  border-color: #0f766e;
+}
+
+/* Багаті віджети полотна */
+.sb-rijk-afbeelding-wrap {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+}
+
+.sb-rijk-afbeelding {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}
+
+.sb-rijk-afbeelding-leeg {
+  min-height: 110px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.sb-rijk-vorm {
+  display: inline-grid;
+  place-items: center;
+}
+
+.sb-rijk-vorm-svg {
+  display: block;
+  max-width: 100%;
+}
+
+.sb-rijk-verdeler {
+  width: 100%;
+  padding: 8px 0;
+}
+
+.sb-rijk-verdeler-lijn {
+  width: 100%;
+  border-top: 2px solid currentColor;
+}
+
+.sb-rijk-diashow,
+.sb-rijk-tabs,
+.sb-rijk-accordeon,
+.sb-rijk-galerij,
+.sb-rijk-repeater,
+.sb-rijk-menu,
+.sb-rijk-zoekbalk,
+.sb-rijk-video,
+.sb-rijk-audio,
+.sb-rijk-lottie,
+.sb-rijk-kaart-osm,
+.sb-rijk-sociaal,
+.sb-rijk-blog,
+.sb-rijk-aanbod,
+.sb-rijk-boeking,
+.sb-rijk-container {
+  width: 100%;
+  min-width: 0;
+}
+
+.sb-rijk-diashow-scherm,
+.sb-rijk-video-kader,
+.sb-rijk-osm-kaartbeeld {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.sb-rijk-diashow-balk,
+.sb-rijk-tabs-lijst,
+.sb-rijk-menu-rij,
+.sb-rijk-diashow-punten {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.sb-rijk-tab-knop,
+.sb-rijk-accordeon-knop,
+.sb-rijk-menu-knop,
+.sb-rijk-media-knop,
+.sb-sectie-video-knop {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.sb-rijk-tabs-paneel,
+.sb-rijk-accordeon-item,
+.sb-rijk-galerij-kaart,
+.sb-rijk-repeater-kaart,
+.sb-rijk-zoek-resultaten {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.sb-rijk-galerij,
+.sb-rijk-repeater-rooster {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.sb-rijk-mobiel-lade {
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  display: grid;
+  gap: 6px;
+}
+
+.sb-sectie-bg-video {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sb-sectie-video-knop {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
+
+.sb-rijk-lightbox-overlay {
+  padding: 14px;
+  border: 1px solid #0f766e;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #ffffff;
+}
+
+.sb-rijk-lightbox-kaart {
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  display: grid;
+  gap: 8px;
+}
+
+/* Інспектор кнопок, масок, анімацій та Scroll Effects */
+.sb-insp-subkop {
+  margin: 6px 0 2px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sb-insp-knop-bouwer,
+.sb-insp-masker-blok,
+.sb-anim-paneel {
+  display: grid;
+  gap: 8px;
+}
+
+.sb-insp-knop-staten,
+.sb-insp-masker-rooster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sb-insp-accordeon {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
+.sb-scroll-wacht { opacity: 0.15; }
+.sb-scroll-reveal { opacity: 1; transition: opacity 280ms ease, transform 280ms ease; }
+.sb-scroll-sticky { position: sticky; top: 12px; }
+
+/* Фотостудія та Медіатека */
+.sb-media-focus-doek {
+  position: relative;
+  height: 120px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  cursor: crosshair;
+}
+
+.sb-media-focus-stip {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid #ffffff;
+  background: #0f766e;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.sb-fotostudio-canvas-wrap {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #0f172a;
+}
+
+.sb-fotostudio-canvas {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* SEO / GEO / Приватна статистика / CMS-таблиці */
+.sb-seo-score-balk {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.sb-seo-score-vulling {
+  height: 100%;
+  background: #0f766e;
+  border-radius: 999px;
+}
+
+.sb-seo-waarschuwing {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #78350f;
+  border: 1px solid #fde68a;
+  font-size: 0.76rem;
+}
+
+.sb-privacy-tabel,
+.sb-cms-tabel {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.76rem;
+}
+
+.sb-privacy-tabel th,
+.sb-privacy-tabel td,
+.sb-cms-tabel th,
+.sb-cms-tabel td {
+  border-bottom: 1px solid var(--line);
+  padding: 5px 6px;
+  text-align: left;
+}
+
+/* Автоматизації DAG та ШІ Aria */
+.sb-auto-dag-status {
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.sb-auto-dag-status.is-ok {
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.sb-auto-dag-status.is-fout {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.sb-auto-keten {
+  display: grid;
+  gap: 6px;
+}
+
+.sb-auto-knoop.is-actief { border-color: #0f766e; }
+.sb-auto-knoop-trigger { border-left: 3px solid #0284c7; }
+.sb-auto-knoop-voorwaarde { border-left: 3px solid #d97706; }
+.sb-auto-knoop-vertraging { border-left: 3px solid #7c3aed; }
+.sb-auto-knoop-actie { border-left: 3px solid #0f766e; }
+
+.sb-auto-verbinding,
+.sb-auto-randen-lijst,
+.sb-auto-simulatie,
+.sb-aria-paneel {
+  display: grid;
+  gap: 6px;
+}
+
+.sb-aria-snelknop {
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+/* ============================================================================
+   WIX HARMONY WORKSPACE (Track 2B: повноекранна студія, 2-рядкова шапка,
+   48px панель інструментів, докована колонка праворуч, прев’ю каталогу,
+   45 масок фото, стани кнопок, Lottie SVG, CSP-безпечні перегляди CMS і Форм)
+   ============================================================================ */
+
+body:has(.sb-studio-volledig) {
+  position: relative;
+  overflow: hidden;
+}
+
+main.canonical-chrome:has(.sb-studio-volledig) {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+main.canonical-chrome:has(.sb-studio-volledig) > .canonical-sidebar,
+main.canonical-chrome:has(.sb-studio-volledig) > .canonical-sidebar-edge-zone,
+main.canonical-chrome:has(.sb-studio-volledig) > .canonical-sidebar-scrim,
+main.canonical-chrome:has(.sb-studio-volledig) > header.canonical-topbar,
+main.canonical-chrome:has(.sb-studio-volledig) > .canonical-workspace,
+main.canonical-chrome:has(.sb-studio-volledig) .canonical-topbar,
+main.canonical-chrome:has(.sb-studio-volledig) .canonical-mobile-crumb,
+main.canonical-chrome:has(.sb-studio-volledig) .canonical-scroll-top,
+main.canonical-chrome:has(.sb-studio-volledig) .canonical-account-anchor {
+  display: none;
+}
+
+main.canonical-chrome:has(.sb-studio-volledig) > .canonical-workspace,
+main.canonical-chrome:has(.sb-studio-volledig) > .canonical-workspace > .canonical-content {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.sb-studio.sb-studio-volledig {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 0;
+  z-index: 1200;
+  overflow: hidden;
+}
+
+.sb-studio-volledig .sb-bovenbalk {
+  min-height: 44px;
+  padding: 6px 12px;
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.sb-studio-volledig .sb-boven-links,
+.sb-studio-volledig .sb-boven-rechts {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.sb-top-pagselect {
+  max-width: 180px;
+  padding: 5px 8px;
+  border-radius: var(--straal-s);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.82rem;
+}
+
+.sb-top-breekpunten {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: var(--straal-s);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.sb-top-breekpunten button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.74rem;
+}
+
+.sb-top-breekpunten button.is-actief {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sb-top-row2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  max-height: 40px;
+  padding: 3px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  overflow-x: auto;
+}
+
+.sb-studio-lichaam {
+  position: relative;
+  display: flex;
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sb-linker-rail {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 4px;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+  overflow-y: auto;
+  z-index: 28;
+}
+
+.sb-rail-knop {
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.sb-rail-knop:hover {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+.sb-rail-knop.is-actief {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.sb-studio-volledig .sb-studio-paneel-lade {
+  position: relative;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  flex: 0 0 auto;
+  width: clamp(320px, 28vw, 460px);
+  max-width: 100%;
+  height: 100%;
+  border-radius: 0;
+  border: 0;
+  border-right: 1px solid var(--line);
+  box-shadow: none;
+  z-index: 26;
+}
+
+.sb-studio-volledig .sb-studio-paneel-inhoud .sb-inspecteur,
+.sb-studio-volledig .sb-studio-paneel-inhoud .sb-toevoegen-lade,
+.sb-studio-volledig .sb-studio-paneel-inhoud .sb-cat-lade {
+  width: 100%;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.sb-canvas-host {
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.sb-canvas-host .sb-canvas-gebied {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sb-rechter-kolom {
+  flex: 0 0 340px;
+  width: 340px;
+  min-width: 340px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+  overflow: hidden;
+  z-index: 24;
+}
+
+.sb-rechter-kolom.is-ingeklapt {
+  flex: 0 0 42px;
+  width: 42px;
+  min-width: 42px;
+  align-items: center;
+  padding: 8px 4px;
+}
+
+.sb-rechter-kop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.sb-rechter-tabs {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.sb-rechter-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sb-rechter-tabs button.is-actief {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.sb-rechter-inhoud {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sb-studio-volledig .sb-rechter-inhoud .sb-inspecteur,
+.sb-studio-volledig .sb-rechter-inhoud .sb-ai-lade,
+.sb-studio-volledig .sb-rechter-inhoud .sb-insp-inhoud {
+  width: 100%;
+  padding: 0;
+  border-left: 0;
+  overflow: visible;
+  background: transparent;
+}
+
+.sb-rechter-leeg {
+  padding: 16px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+  display: grid;
+  gap: 6px;
+  font-size: 0.84rem;
+}
+
+.sb-ai-lade-inhoud {
+  display: grid;
+  gap: 10px;
+}
+
+.sb-ai-keuzes {
+  display: grid;
+  gap: 6px;
+}
+
+.sb-hulp-met-werkblad {
+  display: grid;
+  gap: 12px;
+}
+
+.sb-hulp-extra-blok {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.sb-lagen-boom,
+.sb-pag-lijst,
+.sb-revisie-lijst,
+.sb-audit-lijst {
+  display: grid;
+  gap: 6px;
+}
+
+.sb-lagen-sectie {
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.sb-audit-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--ok-zacht, #ecfdf5);
+  color: #065f46;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+/* Каталог: візуальні SVG-прев’ю елементів та секцій */
+.sb-cat-preview {
+  width: 100%;
+  height: 54px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.sb-cat-preview-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sb-cat-sectie-preview {
+  width: 100%;
+  height: 74px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+
+.sb-cat-sectie-preview-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 45 масок фотографій у вигляді мініатюр із реальним обрізанням */
+.sb-insp-masker-thumb {
+  width: 48px;
+  height: 48px;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.sb-insp-masker-thumb.is-actief {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.sb-insp-masker-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Інтерактивні стани кнопки (:hover / :active / disabled) без <style> */
+.sb-rijk-knop-inhoud {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--sb-knop-bg, var(--accent, #0f766e));
+  color: var(--sb-knop-tekst, #ffffff);
+  border: var(--sb-knop-rand, 0);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 100ms ease, box-shadow 140ms ease;
+}
+
+.sb-rijk-knop-inhoud:hover {
+  background: var(--sb-knop-hover-bg, var(--sb-knop-bg, var(--accent, #0f766e)));
+  color: var(--sb-knop-hover-tekst, var(--sb-knop-tekst, #ffffff));
+}
+
+.sb-rijk-knop-inhoud:active {
+  background: var(--sb-knop-active-bg, var(--sb-knop-hover-bg, var(--sb-knop-bg, var(--accent, #0f766e))));
+  transform: translateY(1px);
+}
+
+.sb-rijk-knop-inhoud.is-uitgeschakeld,
+.sb-rijk-knop-inhoud[aria-disabled='true'] {
+  opacity: 0.48;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Візуальний плеєр Lottie SVG, iFrame-корінь і прев’ю кастомної напрямної */
+.sb-lottie-svg {
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+  display: block;
+}
+
+.sb-iframe-wortel {
+  min-height: 100%;
+  width: 100%;
+}
+
+.sb-custom-gids.is-preview,
+.sb-custom-gids-preview {
+  border-style: dashed;
+  opacity: 0.85;
+}
+
+.sb-rijk-accordeon-inhoud,
+.sb-rijk-menu-mobiel,
+.sb-rijk-repeater-kop {
+  display: grid;
+  gap: 6px;
+}
+
+.sb-rijk-basis {
+  width: 100%;
+}
+
+/* CSP-безпечні прев’ю CMS-репітера, Блогу та Форм без srcDoc і inline <style> */
+.sb-cms-preview-kader,
+.sb-form-preview-kader {
+  padding: 14px;
+  background: #ffffff;
+  color: #0f172a;
+  overflow: auto;
+}
+
+.sb-cms-preview-kader .sb-cms-kaart {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+  display: grid;
+  gap: 6px;
+}
+
+.sb-cms-preview-kader .sb-cms-badge {
+  font-size: 12px;
+  color: #475569;
+  font-weight: 600;
+}
+
+.sb-cms-preview-kader .sb-cms-titel {
+  margin: 0;
+  font-size: 16px;
+}
+
+.sb-cms-preview-kader .sb-cms-tabel {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sb-cms-preview-kader .sb-cms-tabel th,
+.sb-cms-preview-kader .sb-cms-tabel td {
+  border: 1px solid #e2e8f0;
+  padding: 6px 8px;
+  text-align: left;
+  font-size: 13px;
+}
+
+.sb-cms-preview-kader .sb-blog-rooster {
+  display: grid;
+  gap: 14px;
+}
+
+.sb-cms-preview-kader .sb-blog-kaart,
+.sb-cms-preview-kader .sb-blog-artikel {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.sb-cms-preview-kader .sb-blog-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.sb-cms-preview-kader .sb-blog-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sb-cms-preview-kader .sb-blog-tag,
+.sb-cms-preview-kader .sb-blog-cat {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  font-size: 12px;
+}
+
+.sb-cms-preview-kader .sb-blog-omslag,
+.sb-cms-preview-kader .sb-blog-artikel-omslag {
+  max-width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.sb-form-preview-kader .sb-form-v4-rooster {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+  width: 100%;
+}
+
+.sb-form-preview-kader .sb-form-kol-1 { grid-column: span 1 / span 1; min-width: 0; }
+.sb-form-preview-kader .sb-form-kol-2 { grid-column: span 2 / span 2; min-width: 0; }
+.sb-form-preview-kader .sb-form-kol-3 { grid-column: span 3 / span 3; min-width: 0; }
+.sb-form-preview-kader .sb-form-kol-4 { grid-column: span 4 / span 4; min-width: 0; }
+.sb-form-preview-kader .sb-form-kol-5 { grid-column: span 5 / span 5; min-width: 0; }
+.sb-form-preview-kader .sb-form-kol-6 { grid-column: span 6 / span 6; min-width: 0; }
+.sb-form-preview-kader .sb-form-kol-7 { grid-column: span 7 / span 7; min-width: 0; }
+.sb-form-preview-kader .sb-form-kol-8 { grid-column: span 8 / span 8; min-width: 0; }
+.sb-form-preview-kader .sb-form-kol-9 { grid-column: span 9 / span 9; min-width: 0; }
+.sb-form-preview-kader .sb-form-kol-10 { grid-column: span 10 / span 10; min-width: 0; }
+.sb-form-preview-kader .sb-form-kol-11 { grid-column: span 11 / span 11; min-width: 0; }
+.sb-form-preview-kader .sb-form-kol-12 { grid-column: span 12 / span 12; min-width: 0; }
+
+.sb-form-preview-kader .sb-form-veld-fout {
+  margin: 2px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b91c1c;
+}
+
+.sb-form-preview-kader .sb-form-live {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sb-form-preview-kader .sb-form-live.is-loading { background: #eff6ff; color: #1e40af; border: 1px solid #93c5fd; }
+.sb-form-preview-kader .sb-form-live.is-success { background: #ecfdf5; color: #065f46; border: 1px solid #6ee7b7; }
+.sb-form-preview-kader .sb-form-live.is-error { background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; }
+
+.sb-form-preview-kader .sb-form-voorbeeld-banner {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fffbeb;
+  border: 1px dashed #d97706;
+  color: #92400e;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .sb-form-preview-kader .sb-form-mobiel-12 {
+    grid-column: span 12 / span 12;
+  }
+}
+
+/* Адаптивність самого редактора на вузьких вікнах < 820px (без блокувальної модалки) */
+@media (max-width: 819px) {
+  .sb-werkzone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sb-studio-volledig .sb-bovenbalk {
+    padding: 4px 8px;
+    gap: 6px;
+    flex-wrap: nowrap;
+    min-height: 44px;
+    max-height: 48px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .sb-studio-volledig .sb-boven-links,
+  .sb-studio-volledig .sb-boven-rechts {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .sb-studio-volledig .sb-titel-invoer {
+    min-width: 88px;
+    width: 108px;
+    padding: 4px 7px;
+    font-size: 0.78rem;
+  }
+  .sb-studio-volledig .sb-top-pagselect {
+    max-width: 112px;
+    min-height: 32px;
+    padding: 3px 6px;
+    font-size: 0.76rem;
+  }
+  .sb-studio-volledig .sb-top-row2 {
+    flex-wrap: nowrap;
+    min-height: 34px;
+    max-height: 38px;
+    padding: 3px 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .sb-studio-volledig .sb-top-row2 > *,
+  .sb-studio-volledig .sb-top-row2 .sb-actie-balk {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .sb-studio-volledig .sb-browser-balk {
+    flex-wrap: nowrap;
+    min-height: 36px;
+    max-height: 42px;
+    padding: 4px 8px;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .sb-studio-volledig .sb-browser-balk > * {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .sb-studio-volledig .sb-browser-url code {
+    max-width: 136px;
+  }
+  .sb-studio-volledig .sb-studio-lichaam {
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .sb-studio-volledig .sb-linker-rail {
+    width: 100%;
+    flex: 0 0 auto;
+    height: auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 4px 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    scrollbar-width: none;
+  }
+  .sb-studio-volledig .sb-canvas-host {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .sb-studio-volledig .sb-doek-scroll {
+    padding: 10px 6px 56px;
+    justify-content: flex-start;
+  }
+  .sb-studio-volledig .sb-doek-scroll .sb-doek-podium {
+    margin-inline: auto;
+  }
+  .sb-studio-volledig .sb-studio-paneel-lade,
+  .sb-studio-volledig .sb-rechter-kolom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    max-height: 58dvh;
+    border-left: 0;
+    border-right: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -12px 32px rgba(15, 23, 42, 0.22);
+    z-index: 42;
+  }
+  .sb-studio-volledig .sb-rechter-kolom.is-ingeklapt {
+    position: static;
+    width: 100%;
+    height: auto;
+    flex: 0 0 auto;
+    flex-direction: row;
+    justify-content: flex-end;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
+    padding: 4px 8px;
+  }
+  .sb-studio-paneel-lade,
+  .sb-inspecteur,
+  .sb-toevoegen-lade {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    left: auto;
+    right: auto;
+    top: auto;
+  }
+  .sb-merk-grid4,
+  .sb-merk-grid5,
+  .sb-merk-grid3,
+  .sb-insp-grid3,
+  .sb-cat-rooster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

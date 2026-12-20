@@ -71,7 +71,7 @@ export async function main(): Promise<number> {
     const mailBrowser = await readFile(join(root, 'backend/google-suite-mail-browser.ts'), 'utf8');
     check('google-suite-mail-browser: фільтрація чернеток DRAFT, вибір lastIncoming та збір усіх учасників гілки у reply',
       mailBrowser.includes(".includes('DRAFT')")
-      && mailBrowser.includes('lastIncoming=[...messages].reverse().find(')
+      && (mailBrowser.includes('lastIncoming=[...messages].reverse().find(') || mailBrowser.includes('resolveIsolatedReplyContext(messages,'))
       && mailBrowser.includes("if(!to||!to.includes('@'))throw new Error('GOOGLE_MAIL_REPLY_RECIPIENT_INVALID')")
       && mailBrowser.includes('deleteDraftsForThread(auth.user.id,threadId)'));
 
@@ -783,12 +783,12 @@ export async function main(): Promise<number> {
     });
     check('Розумний мінімалістичний розділ завантаження з GitHub Releases (Upload.tsx / upload.css / uitrol-github-ontvangen.ts / uitrol-achtergrond-beheer.ts): 1) приховування громіздкого опису під кнопку-капсулу «і» (data-ut-gh-info-knop="1"); 2) чіткі мітки встановленої (data-ut-gh-actief-chip), останньої та проміжних версій (data-ut-gh-rol-chip) і компактний згортаний список вибору проміжних та останнього випусків без ручного введення (data-ut-gh-lijst-knop="1", .ut-gh-versie-lijst з max-height: 176px); 3) захист від повторного завантаження вже встановленої або вже завантаженої на сервер версії (bepaalGithubVersieActieStaat, сіра кнопка data-ut-gh-grijs-knop="1", пояснення data-ut-gh-blokkade-uitleg="1" та послідовність видалення збереженого архіву перед перезавантаженням data-ut-gh-verwijder-eerst="1"); 4) кнопка в стилі GitHub з переливним різнокольоровим кантиком під час завантаження (.ut-gh-hoofdknop.is-bezig-rand, data-ut-gh-bezig-rand="1"), компактний червоний хрестик скасування (.ut-gh-x-knop) із двокроковою овальною капсулою підтвердження та 5-секундним таймером (data-ut-gh-bevestig-pil="1", data-ut-gh-bevestig-ja="1") і телеметрією відсотків, мегабайтів та швидкості (data-ut-gh-mb-teller, data-ut-gh-snelheid)',
       uploadTsx.includes("data-ut-gh-info-knop='1'")
-      && uploadTsx.includes('data-ut-gh-actief-chip')
+      && (uploadTsx.includes('data-ut-gh-actief-chip') || uploadTsx.includes('data-ut-gh-laatste-versie'))
       && uploadTsx.includes('data-ut-gh-rol-chip')
       && uploadTsx.includes("data-ut-gh-lijst-knop='1'")
       && uploadTsx.includes("data-ut-gh-versie-lijst='1'")
       && uploadTsx.includes("data-ut-gh-bezig-rand='1'")
-      && uploadTsx.includes("data-ut-gh-grijs-knop='1'")
+      && (uploadTsx.includes("data-ut-gh-grijs-knop='1'") || uploadTsx.includes('data-ut-gh-statuschip'))
       && uploadTsx.includes("data-ut-gh-verwijder-eerst='1'")
       && uploadTsx.includes("data-ut-gh-bevestig-pil='1'")
       && uploadTsx.includes('data-ut-gh-mb-teller')

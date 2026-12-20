@@ -98,16 +98,15 @@ export async function main(): Promise<number> {
   const veiligBron = lees('src/platform/veilige-rand.ts');
   check('B veiligeRand meet env(safe-area-inset-*) via CSSOM (geen style-attribuut, CSP)', veiligBron.includes("s.paddingBottom = 'env(safe-area-inset-bottom, 0px)'") && !veiligBron.includes("setAttribute('style'"));
 
-  // ------------------------------------------------------------------ C. paneel: kop met «⋯», acties één keer in de DOM
-  // Vergelijking zonder witruimte (de bron is leesbare code, geen geminificeerde regels).
-  const heeft = (bron: string, patroon: string) => bron.replace(/\s+/g, '').includes(patroon.replace(/\s+/g, ''));
-  check('C kop: «⋯» (data-qa-id melding-meer) met aria-expanded + aria-controls=cnc-acties, vóór de knop inklappen',
-    heeft(bel, "className='cnc-meer-knop' data-qa-id='melding-meer' aria-expanded={meer} aria-controls='cnc-acties'") && bel.indexOf("data-qa-id='melding-meer'") < bel.indexOf('onClick={() => setPanelOpen(false)}'));
-  check('C acties: één <footer id=cnc-acties> (computer: balk onderaan; telefoon: menu), elke actie sluit het menu', heeft(bel, "<footer id='cnc-acties' className={meer ? 'is-open' : undefined}") && (bel.match(/<footer/g) || []).length === 1
-    && heeft(bel, 'onClick={() => { resetPosition(); setMeer(false); }}') && heeft(bel, 'onClick={() => { setMeer(false); void markAll(); }}') && heeft(bel, 'onClick={() => { setInstellingen((v) => !v); setMeer(false); }}'));
-  check('C Escape sluit eerst het menu (focus terug op «⋯»), daarna pas het paneel', heeft(bel, 'if (meerRef.current) { setMeer(false); meerKnopRef.current?.focus(); return; }'));
-  check('C tik buiten het menu (in het paneel) sluit het; paneel dicht → menu dicht', heeft(bel, "!event.target.closest('#cnc-acties,[data-qa-id=\"melding-meer\"]')) setMeer(false)") && heeft(bel, 'if (!panelOpen) { setInstellingen(false); setMeer(false); }'));
-  check('C in «Типи сповіщень» een terugknop in de kop', heeft(bel, "{instellingen && (<button type='button' className='cnc-terug' onClick={() => setInstellingen(false)}"));
+  // ------------------------------------------------------------------ C. verenigd paneel: kop en voettekst in MeldingenPortaal, Escape in centrum
+  const portaalMob = lees('src/meldingen/ecosysteem/MeldingenPortaal.tsx');
+  check('C verenigde paneel: schaalwissel en sluitknop zitten in de kop van MeldingenPortaal',
+    portaalMob.includes("data-qa-id='melding-vorm-venster-puls'") && portaalMob.includes("data-qa-id='melding-vorm-compact'") && portaalMob.indexOf("data-qa-id='melding-vorm-compact'") < portaalMob.indexOf("aria-label={t('Закрити', 'Sluiten')}"));
+  check('C acties: voettekst met markeer-alle, register en voorkeuren in MeldingenPortaal',
+    portaalMob.includes("data-qa-id='puls-markeer-alle'") && portaalMob.includes("data-qa-id='puls-open-register'") && portaalMob.includes("data-qa-id='puls-open-regels'"));
+  check('C Escape sluit het paneel en geeft focus terug aan de bel', bel.includes("if (event.key !== 'Escape' || event.defaultPrevented) return;") && bel.includes('bellRef.current?.focus();'));
+  check('C klik buiten het verenigde paneel sluit het paneel netjes', portaalMob.includes("document.addEventListener('pointerdown', onDown, true)") && portaalMob.includes('onSluiten();'));
+  check('C in «Типи сповіщень» / «Групування» is een terugknop aanwezig', portaalMob.includes("data-qa-id='gp-sluit'") || lees('src/meldingen/ecosysteem/MeldingGroeperingPaneel.tsx').includes("data-qa-id='gp-sluit'"));
 
   // ------------------------------------------------------------------ D. paneel: één chiprij + «Фільтри» (render)
   const herstel = nepBrowser();

@@ -26,8 +26,9 @@ export async function main(): Promise<number> {
   const ecoCss = lees('src/meldingen/ecosysteem/meldingen-ecosysteem.css');
 
   check(
-    'thema-1: MeldingenPortaal та MeldingBijlageSpeler монтуються у .canonical-chrome для успадкування теми',
-    portaalTsx.includes("document.querySelector<HTMLElement>('.canonical-chrome') || document.body") &&
+    'thema-1: MeldingenPortaal монтується у document.body з успадкуванням класу теми .canonical-chrome, а MeldingBijlageSpeler — у .canonical-chrome',
+    portaalTsx.includes('return createPortal(portalLaag, document.body);') &&
+      portaalTsx.includes("document.querySelector('.canonical-chrome')") &&
       spelerTsx.includes("document.querySelector<HTMLElement>('.canonical-chrome') || document.body"),
   );
   check(

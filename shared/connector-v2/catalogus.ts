@@ -722,6 +722,15 @@ const DEFS: readonly Def[] = [
   { id: 'koppelingen_beheren', essentie: 'beheren_koppelingen', sub: 'ai', kanten: BEIDE, soort: 'schrijven', groep: 'apps', risico: 'midden',
     uk: ['Створювати й вилучати семантичні зв’язки', 'Додає або видаляє міжсервісний семантичний зв’язок у поточному просторі.', 'Зміна графа зв’язків завжди вимагає підтвердження власника на сайті.'],
     nl: ['Semantische koppelingen beheren', 'Maakt een semantische koppeling aan of verwijdert deze in de actieve ruimte.', 'Wijziging van de koppelingsgraaf vraagt altijd bevestiging op de site.'] },
+  { id: 'tg_centrum_lezen', essentie: 'lezen_tg_centrum', weergave: 'lezen telegram-centrum', sub: 'ai', kanten: BEIDE, soort: 'lezen', groep: 'apps', risico: 'laag',
+    uk: ['Читати Телеграм-центр, канали й прогалини', 'Показує ботів, канали, ідеї, чеклисти, новини та виявлені прогалини активного простору.', 'Лише читання без надсилання повідомлень і без змін у каналах.'],
+    nl: ['Telegram-centrum, kanalen en hiaten lezen', 'Toont bots, kanalen, ideeën, checklists, nieuws en gedetecteerde hiaten in de actieve ruimte.', 'Strikt alleen lezen zonder berichten te versturen of kanalen te wijzigen.'] },
+  { id: 'tg_centrum_post', essentie: 'plannen_tg_post', weergave: 'plannen telegram-bericht', sub: 'ai', kanten: BEIDE, soort: 'schrijven', groep: 'apps', risico: 'midden',
+    uk: ['Планувати й надсилати дописи в Телеграм', 'Створює чернетку, заплановану публікацію або миттєвий допис із чеклистом у канал чи гілку.', 'Кожне відправлення чи планування чекає на підтвердження власника на сайті.'],
+    nl: ['Berichten plannen en plaatsen in Telegram', 'Maakt een concept, gepland bericht of directe publicatie met checklist voor een kanaal of onderwerp.', 'Elke verzending of planning wacht op bevestiging van de eigenaar op de site.'] },
+  { id: 'tg_centrum_sync', essentie: 'sync_tg_taak', weergave: 'synchroniseren telegram-taak', sub: 'ai', kanten: BEIDE, soort: 'schrijven', groep: 'apps', risico: 'midden',
+    uk: ['Синхронізувати ідеї й чеклисти з Телеграм', 'Створює або оновлює ідею, задачу чи чеклист із двостороннім зв’язком та імпортом 20 пунктів аудиту.', 'Будь-яка зміна списку ідей чи задач вимагає підтвердження власника на сайті.'],
+    nl: ['Ideeën en checklists met Telegram synchroniseren', 'Maakt of werkt een idee, taak of checklist met tweerichtingssync en 20-puntsaudit bij.', 'Elke wijziging aan de lijst vraagt bevestiging van de eigenaar op de site.'] },
 ];
 
 /**

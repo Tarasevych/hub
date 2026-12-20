@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "SITEBOUWER-011",
+  "agent": "antigravity",
+  "tak": "fix/sitebouwer-011-volledig-20261215-153651",
+  "basisCommit": "30d955929ecab508d3f2d926072e45af02d29b9a",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-15T15:38:01.670Z",
+  "bijgewerkt": "2026-12-15T15:38:01.671Z",
+  "omschrijving": "Повне виправлення всіх дефектів SiteBouwer, HostEditorShell, сповіщень, оновлень та пошти за результатами криміналістичного аудиту",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

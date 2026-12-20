@@ -546,9 +546,14 @@ export function upgrade(req: IncomingMessage, socket: Duplex, head: Buffer) {
     wss.handleUpgrade(req, socket, head, (ws) => tunnelVerbinding(ws, uid));
   };
   const host = String(req.headers.host || '').toLowerCase();
-  let origin = '';
-  try { origin = new URL(String(req.headers.origin || '')).host.toLowerCase(); } catch { origin = ''; }
-  if (!origin || origin !== host) { socket.write(WEIGER_403); socket.destroy(); return; }
+  let originOk = false;
+  try {
+    const u = new URL(String(req.headers.origin || ''));
+    const lokaal = u.hostname === '127.0.0.1' || u.hostname === 'localhost';
+    const protoOk = u.protocol === 'https:' || (lokaal && u.protocol === 'http:');
+    originOk = protoOk && !!host && u.host.toLowerCase() === host;
+  } catch { originOk = false; }
+  if (!originOk) { socket.write(WEIGER_403); socket.destroy(); return; }
   const cookie = typeof req.headers.cookie === 'string' ? req.headers.cookie : undefined;
   const sleutel = sleutelUitCookie(cookie);
   if (!sleutel) { onbekend('geen geldige tech-cookie'); return; }

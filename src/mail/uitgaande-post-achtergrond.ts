@@ -49,6 +49,7 @@ export type UitgaandePostTaak = {
   accountId: string;
   threadId?: string;
   replyToMessageId?: string;
+  anchorMessageId?: string;
   replyMode?: 'sender' | 'all';
   draftLocalId: string;
   aan: string;
@@ -121,6 +122,7 @@ const schrijfCookieTaken = (taken: UitgaandePostTaak[]) => {
         accountId: t.accountId,
         threadId: t.threadId || '',
         replyToMessageId: t.replyToMessageId || '',
+        ...(t.anchorMessageId ? { anchorMessageId: t.anchorMessageId } : {}),
         replyMode: t.replyMode || 'sender',
         draftLocalId: t.draftLocalId,
         aan: String(t.aan || '').slice(0, 140),
@@ -370,6 +372,8 @@ async function voerVerzendingUit(
           ...ctx,
           accountId: volledig.accountId,
           threadId: volledig.threadId,
+          ...(volledig.replyToMessageId ? { replyToMessageId: volledig.replyToMessageId } : {}),
+          ...(volledig.anchorMessageId ? { anchorMessageId: volledig.anchorMessageId } : {}),
           plainText: volledig.plainText || '',
           html: volledig.html || '',
           attachments: volledig.attachments || [],
@@ -455,6 +459,7 @@ export async function verzendAntwoordOpAchtergrond(invoer: {
   accountId: string;
   threadId: string;
   replyToMessageId?: string;
+  anchorMessageId?: string;
   aan: string;
   onderwerp: string;
   plainText: string;
@@ -473,6 +478,7 @@ export async function verzendAntwoordOpAchtergrond(invoer: {
     accountId: invoer.accountId,
     threadId: invoer.threadId,
     replyToMessageId: invoer.replyToMessageId || invoer.threadId,
+    ...(invoer.anchorMessageId ? { anchorMessageId: invoer.anchorMessageId } : {}),
     replyMode: invoer.replyMode,
     draftLocalId,
     aan: invoer.aan,

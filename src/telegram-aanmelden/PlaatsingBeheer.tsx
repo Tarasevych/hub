@@ -68,7 +68,7 @@ export default function PlaatsingBeheer({ ctx, lang, uitvoeren }: { ctx: Ctx; la
         onDragEnd={() => { setGesleept(null); setDoel(null); }}>
         <span className='tga-plaatsing-greep' aria-hidden='true' title={tr(lang, 'Перетягніть для зміни порядку', 'Sleep om te herschikken')}><GripVertical size={16} /></span>
         <span className='tga-plaatsing-naam'><strong>{kies(lang, METHODE_NAMEN[m])}</strong><small>{stand(m)}</small></span>
-        <select value={p.plek[m]} onChange={(e) => zet(m, e.target.value as Plek)} aria-label={tr(lang, `Де показувати: ${kies(lang, METHODE_NAMEN[m])}`, `Waar tonen: ${kies(lang, METHODE_NAMEN[m])}`)}>
+        <select id={`tga-plaatsing-${m}`} name={`tgPlaatsing_${m}`} value={p.plek[m]} onChange={(e) => zet(m, e.target.value as Plek)} aria-label={tr(lang, `Де показувати: ${kies(lang, METHODE_NAMEN[m])}`, `Waar tonen: ${kies(lang, METHODE_NAMEN[m])}`)}>
           {PLEKKEN.map((pl) => <option key={pl} value={pl}>{kies(lang, PLEK_NAMEN[pl])}</option>)}
         </select>
         <span className='tga-plaatsing-pijlen'>

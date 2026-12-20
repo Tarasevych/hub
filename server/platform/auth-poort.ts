@@ -18,12 +18,11 @@ import { telPoort401 } from './antwoord-teller';
 /** Routes die zonder sessie mogen slagen (patroon zoals in de routetabel) → reden. */
 export const PUBLIEKE_ROUTES: Readonly<Record<string, string>> = {
   'GET /api/_healthcheck': 'gezondheidscontrole',
-  'GET /api/version': 'welke release nu draait (versie, commit, auteur, agent, samenvatting) — openbaar voor transparantie',
+  'GET /api/version': 'welke release nu draait (versie en commit openbaar; auteur en manifest alleen met sessie)',
   // Exacte paden (geen prefix): server/start.ts stuurt alleen precies /privacy en /terms naar de router.
   'GET /privacy': 'privacybeleid (statische HTML, Google OAuth-merkverificatie)',
   'GET /terms': 'gebruiksvoorwaarden (statische HTML)',
   'GET /api/auth/methods': 'welke aanmeldmethoden bestaan (aanmeldscherm)',
-  'GET /api/owner/system/manifest': 'release- en menumanifest voor de frontend, geen accountgegevens',
   'POST /api/owner/access/catalog': 'lijst aanmeldmethoden (aanmeldscherm)',
   'POST /api/owner/access/password/login': 'aanmelden met wachtwoord (referentie in de body)',
   'POST /api/owner/auth/password/login': 'aanmelden met wachtwoord (referentie in de body)',
@@ -103,6 +102,7 @@ export const PUBLIEKE_ROUTES: Readonly<Record<string, string>> = {
   'POST /api/github/webhook/:sleutel': 'inkomende GitHub-webhook (verplichte HMAC-SHA256-handtekening in X-Hub-Signature-256)',
   'POST /api/uitrol/github/webhook': 'inkomende GitHub-release-webhook voor uitrolvoorstellen (verplichte HMAC-SHA256-handtekening in X-Hub-Signature-256)',
   'POST /api/uitrol/telegram/webhook': 'inkomende Telegram-webhook van de uitrolbot (verplichte controle van X-Telegram-Bot-Api-Secret-Token met timingSafeEqual; alleen /status en /help in ingestelde groep/topic)',
+  'POST /api/telegram-centrum/webhook/:botSleutel': 'inkomende Telegram-webhook van een ingestelde bot van het Telegram-centrum (verplichte controle van X-Telegram-Bot-Api-Secret-Token met timingSafeEqual)',
   // Toegangscodes voor anderen (§13.11): inwisselen heeft (nog) geen sessie; de code zelf is de referentie (alleen hash-opzoeking,
   // strikt per IP begrensd + blokkade). Uitloggen is idempotent. De overige /api/gast/*-routes eisen de gastcookie.
   'POST /api/gast/inwisselen': 'toegangscode inwisselen voor een beperkte gastsessie (code in de body, gehasht opgezocht)',

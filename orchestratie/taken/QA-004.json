@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "QA-004",
+  "agent": "antigravity",
+  "tak": "fix/qa-004-20261213-212500",
+  "basisCommit": "ae4a5156767f8978ee8218aeda02ef3de924dcf9",
+  "basisVersie": "20261213-172000",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-13T20:25:22.187Z",
+  "bijgewerkt": "2026-12-13T21:20:56.071Z",
+  "omschrijving": "QA-004: комплексне усунення дефектів Циклу №7 автономної оцінки якості інтерфейсу (P1-1, P1-2, P1-22, P1-26, P1-27, P1-33, P2-3..P2-9, P2-23, P2-28..P2-31, P3-10..P3-24, P3-32)",
+  "kanaal": "github_pr",
+  "overdrachten": [],
+  "releaseVersie": "20261213-222000",
+  "releaseSha256": "d857d6dd1e09d90aa379749a58f6abd4ded311b37d3ab179e4a01988835b71ad",
+  "releaseCommit": "43714755b9cb2b1c6d069bf784944a9ac7c2bec6",
+  "releaseZip": "mijn-ruimte-20261213-222000-antigravity-overdracht.zip"
+}

@@ -209,6 +209,9 @@ const ROUTE_EN_BRON: Readonly<Record<string, { route: string; bron: string; resu
   github_release_notes_context: { route: 'POST /api/owner/github/werkruimte/uitgave/context', bron: 'backend/github-bruggen.ts', resultaat: 'json:github_uitgave_context' },
   github_review_pull: { route: 'Bevestiging + POST /api/owner/github/werkruimte/pr/beoordelen', bron: 'backend/github-bruggen.ts', resultaat: 'json:github_beoordeling' },
   github_prepare_release: { route: 'Bevestiging + POST /api/owner/github/werkruimte/uitgave/concept', bron: 'backend/github-bruggen.ts', resultaat: 'json:github_uitgave_concept' },
+  tg_centrum_lezen: { route: 'POST /api/owner/telegram-centrum/overzicht', bron: 'backend/telegram-centrum.ts', resultaat: 'json:tg_centrum_overzicht' },
+  tg_centrum_post: { route: 'Bevestiging + POST /api/owner/telegram-centrum/items/publiceer', bron: 'backend/telegram-centrum.ts', resultaat: 'json:tg_centrum_post' },
+  tg_centrum_sync: { route: 'Bevestiging + POST /api/owner/telegram-centrum/items/opslaan', bron: 'backend/telegram-centrum.ts', resultaat: 'json:tg_centrum_sync' },
 });
 
 function leidRouteEnBronAf(o: V2Optie): { route: string; bron: string; resultaat: string } {

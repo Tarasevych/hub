@@ -1,4 +1,5 @@
 // Terminals in de browser (architectuur 13.10.2026). De browser praat via WSS /terminal/ws met DEZE server; de server praat via het
+import { gelijkeHash } from './tijd-gelijk';
 // bestaande agentkanaal met de agent op een EIGEN apparaat; de agent draait een wegwerpcontainer (agent.mjs termArgs: geen netwerk,
 // geen capabilities, alleen-lezen systeem, root op /werk standaard alleen-lezen, geheime plekken afgedekt).
 // Regels (hier, op de server): actief technisch profiel met terminal.servers (elk eigen apparaat) of terminal.test (alleen testmachines); ALLEEN eigen apparaten; verse
@@ -196,7 +197,7 @@ function browserVerbinding(ws: WebSocket, eigenaar: string) {
     if (!s) {
       if (msg?.t !== 'auth' || typeof msg.ticket !== 'string' || msg.ticket.length > 200) { sluit(4401, 'auth required'); return; }
       const h = sha256(msg.ticket);
-      const x = [...sessies.values()].find((y) => y.ticketHash === h);
+      const x = [...sessies.values()].find((y) => gelijkeHash(y.ticketHash, h));
       if (!x || x.browser || x.ticketExp < Date.now() || x.userId !== eigenaar) { sluit(4403, 'invalid ticket'); return; }
       vrij();
       clearTimeout(t);

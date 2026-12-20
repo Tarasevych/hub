@@ -16,7 +16,10 @@ import {
   HOST_SITE_SCHEMA,
   haalHostPagina,
   normaliseerHostPaginaSleutel,
+  pasHostThemaEnMerkToe,
+  telHostWijzigingen,
   valideerHostOntwerp,
+  voegHostAangepastePaginaToe,
   type HostInvoegSectie,
   type HostSiteOntwerp,
 } from '../shared/sitebouwer-host-model';
@@ -123,6 +126,10 @@ export function createSiteBouwerHostRoutes(deps: SiteBouwerHostRouteDeps) {
         return json({ ok: true, actief: true, magBewerken: false, gepubliceerd });
       }
       const staat = await opslag.laadActief(HOST_OMGEVING_HOOFD);
+      const body = bObj(ctx.body);
+      const pagSl = typeof body.paginaSleutel === 'string' && body.paginaSleutel
+        ? normaliseerHostPaginaSleutel(body.paginaSleutel)
+        : undefined;
       return json({
         ok: true,
         actief: true,
@@ -131,6 +138,7 @@ export function createSiteBouwerHostRoutes(deps: SiteBouwerHostRouteDeps) {
         gepubliceerd: staat.gepubliceerd,
         revisies: staat.revisies,
         status: staat.status,
+        wijzigingen: telHostWijzigingen(staat.concept, pagSl),
       });
     }],
 
@@ -152,7 +160,13 @@ export function createSiteBouwerHostRoutes(deps: SiteBouwerHostRouteDeps) {
 
         const verwachteVersie = Number(r.body.verwachteVersie ?? doc.versie ?? 1);
         const bron = r.body.bron === 'ai' ? 'ai' : 'handmatig';
-        const omschrijving = typeof r.body.omschrijving === 'string' ? r.body.omschrijving.slice(0, 200) : undefined;
+        const stats = telHostWijzigingen(doc);
+        const autoOmschrijving = bron === 'ai'
+          ? 'Оновлення сайту через ШІ-майстер'
+          : `Правки: ${stats.allePaginasTotaal} · сторінки: ${stats.aangepastePaginas}`;
+        const omschrijving = typeof r.body.omschrijving === 'string' && r.body.omschrijving.trim()
+          ? r.body.omschrijving.trim().slice(0, 200)
+          : autoOmschrijving;
         const uit = await opslag.bewaarConcept({
           omgevingSleutel: HOST_OMGEVING_HOOFD,
           doc,
@@ -168,6 +182,49 @@ export function createSiteBouwerHostRoutes(deps: SiteBouwerHostRouteDeps) {
           aantalAangepastePaginas: uit.concept.aangepastePaginas.length,
         });
         return json({ ok: true, ...uit });
+      } catch (e) { return afhandelen(e); }
+    }],
+
+    'POST /api/owner/sitebouwer/host/revisies': [async (ctx: Ctx) => {
+      const r = await bewerkerToegang(ctx, 'revisies', 60);
+      if ('fout' in r) return r.fout;
+      try {
+        const revisies = opslag.lijstRevisies
+          ? await opslag.lijstRevisies(HOST_OMGEVING_HOOFD)
+          : (await opslag.laadActief(HOST_OMGEVING_HOOFD)).revisies;
+        return json({ ok: true, revisies });
+      } catch (e) { return afhandelen(e); }
+    }],
+
+    'POST /api/owner/sitebouwer/host/pagina/maken': [async (ctx: Ctx) => {
+      const r = await bewerkerToegang(ctx, 'pagina-maken', 40);
+      if ('fout' in r) return r.fout;
+      try {
+        const titel = String(r.body.titel || '').trim();
+        if (!titel) return json({ ok: false, error: 'PAGINA_TITEL_VEREIST' }, 400);
+        const staat = await opslag.laadActief(HOST_OMGEVING_HOOFD);
+        const taal = (r.body.taal === 'nl' ? 'nl' : 'uk') as BouwerTaal;
+        const gemaakt = voegHostAangepastePaginaToe(staat.concept, {
+          titel,
+          pad: typeof r.body.pad === 'string' ? r.body.pad : undefined,
+          sjabloonId: typeof r.body.sjabloonId === 'string' ? r.body.sjabloonId : undefined,
+          taal,
+          seoBeschrijving: typeof r.body.seoBeschrijving === 'string' ? r.body.seoBeschrijving : undefined,
+        });
+        const uit = await opslag.bewaarConcept({
+          omgevingSleutel: HOST_OMGEVING_HOOFD,
+          doc: gemaakt.ontwerp,
+          verwachteVersie: staat.concept.versie,
+          auteurId: r.auth.user.id,
+          bron: 'handmatig',
+          omschrijving: `Створено власну сторінку «${gemaakt.pagina.titel}»`,
+        });
+        await audit(r.auth.user.id, 'owner.sitebouwer.host.pagina.gemaakt', {
+          paginaId: gemaakt.pagina.id,
+          pad: gemaakt.pagina.pad,
+          versie: uit.concept.versie,
+        });
+        return json({ ok: true, pagina: gemaakt.pagina, ...uit });
       } catch (e) { return afhandelen(e); }
     }],
 
@@ -299,9 +356,12 @@ export function createSiteBouwerHostRoutes(deps: SiteBouwerHostRouteDeps) {
         }
 
         let kandidaatDoc: HostSiteOntwerp;
+        const bijgewerktThemaEnMerk = Object.keys(volgendeThema).length > 0
+          ? pasHostThemaEnMerkToe(ontwerp, volgendeThema)
+          : ontwerp;
         if (customPag) {
           kandidaatDoc = {
-            ...ontwerp,
+            ...bijgewerktThemaEnMerk,
             schema: HOST_SITE_SCHEMA,
             thema: volgendeThema,
             aangepastePaginas: (ontwerp.aangepastePaginas || []).map((pg) => (pg.id === customPag.id ? aiUit.voorbeeldPagina : pg)),
@@ -313,7 +373,7 @@ export function createSiteBouwerHostRoutes(deps: SiteBouwerHostRouteDeps) {
             return oud ? { ...oud, sectie: sec } : { id: sec.id, plaats, volgorde: i, sectie: sec };
           });
           kandidaatDoc = {
-            ...ontwerp,
+            ...bijgewerktThemaEnMerk,
             schema: HOST_SITE_SCHEMA,
             thema: volgendeThema,
             paginas: {

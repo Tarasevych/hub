@@ -502,6 +502,10 @@
   {
    "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: #ut-mob-expand-confirm",
    "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+  },
+  {
+   "sleutel": "src/canoniek-meldingencentrum.css :: .puls-live-pil, .puls-typ-wacht-pil",
+   "reden": "MELDGROEP-001: тиха «Жива капсула перебігу» та індикатор очікування набору винесені у незалежний фіксований портал біля видимого дзвіночка поза .canonical-account-anchor, щоб не змінювати --plaats-boven-reserve / --plaats-boven-onder і не зсувати верхню смугу Пошти."
   }
  ],
  "kopReserves": [
