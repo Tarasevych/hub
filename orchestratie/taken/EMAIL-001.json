@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "EMAIL-001",
+  "agent": "grok",
+  "tak": "release/email-001-20261220-191253",
+  "basisCommit": "2f23921bfbd5f0026fbe2a78d6e3eae54ba00905",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-20T18:12:53.269Z",
+  "bijgewerkt": "2026-12-20T18:12:53.271Z",
+  "omschrijving": "",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}
