@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "taakId": "RAUND-005",
+  "datum": "2026-12-20",
+  "taal": "uk",
+  "titel": "RAUND-005 · Пакет виправлень безпеки Раунду 5–6 та оновлення залежностей (PR #235)",
+  "opdracht": "Впровадити єдиний пакет безпекових виправлень Раунду 5 (А.1–А.5, Б.1, Б.7, Б.11, Б.12) і доопрацювань Раунду 6 у репозиторії Tarasevych/hub (PR #235), усунути 4 відомі вразливості npm-залежностей до 0 вразливостей за npm audit і підтвердити зміни модульними тестами, живою перевіркою WebSocket у Chrome та повним виробничим складанням.",
+  "herkomst": {
+    "tak": "fix/raund-5-20261220-091445",
+    "basisCommit": "6e0377e6369c0f1e2b0f6de208d4a9f702e3420d",
+    "basisVersie": "20261219-161327",
+    "codeCommit": "6de89e6fff774516986947d0fa233b1259998381",
+    "pr": 235
+  },
+  "tijdlijn": [
+    "2026-12-19: Підготовлено єдиний пакет патчів безпеки Раунду 5 (коміт 6d72ed77b2) та доопрацювання Раунду 6 (коміт 344c98b872) на гілці PR #235.",
+    "2026-12-20: Отримано подвійний вердикт «ГО» за результатами код-аудиту та опонентської перевірки; усі перевірки CI на PR #235 пройшли зелено.",
+    "2026-12-20: Підтверджено стан бойової ВМ (PostgreSQL 18.7, один процес Node без PM2 cluster), проведено живу перевірку WebSocket у Chrome на hub.tarasevych.com і злито PR #235 у voornaamst (коміт 6de89e6fff774516986947d0fa233b1259998381).",
+    "2026-12-20: На ПК T виконано npm ci та npm audit (0 вразливостей), створено гілку fix/raund-5-20261220-091445 від 6de89e6fff774516986947d0fa233b1259998381 без змін робочого коду для оформлення TRACE-001 та публікації GitHub Release."
+  ],
+  "keuzes": [
+    "Fail-closed обробка помилки лічильника ключів доступу в backend/uitrol-goedkeuring.ts, щоб тимчасова помилка БД не могла послабити вимогу підтвердження.",
+    "Перевірка PEM-блоків (heeftPemBlok) у backend/api-platform-kluis.ts із прямим модульним тестом.",
+    "Винесення блокування слотів власника в backend/eigenaar-slot.ts і порівняння секретів за сталий час у backend/tijd-gelijk.ts.",
+    "Оновлення залежностей dompurify, ws, vite і semver до безпечних версій (0 вразливостей за npm audit) без сторонніх реєстрів.",
+    "Збереження нульового diff робочого коду між перевіреним комітом 6de89e6fff774516986947d0fa233b1259998381 і комітом досьє TRACE-001."
+  ],
+  "wijzigingen": [
+    "backend/ws-voorauth.ts, backend/terminal.ts, backend/remote-bureaublad.ts — зміцнення перед-авторизації WebSocket, терміналу й тунелю віддаленого робочого столу.",
+    "backend/uitrol-goedkeuring.ts — fail-closed обробка винятку в лічильнику ключів доступу власника.",
+    "backend/api-platform-kluis.ts, backend/api-platform-tokens.ts — перевірка PEM-блоків (heeftPemBlok) та зміцнення токенів API-платформи.",
+    "backend/eigenaar-slot.ts, backend/tijd-gelijk.ts — нові модулі блокування слотів власника й порівняння за сталий час.",
+    "backend/telegram-aanmelden/beeld-decode.ts, routes.ts, venster.ts — безпечне декодування зображень у модулі входу через Telegram.",
+    "backend/cloud-vnext-bestanden.ts, backend/grant-browser-vergeten.ts, backend/index.ts, backend/profiel-verwantschap.ts, backend/sitebouwer-aanbod.ts, backend/toegangslaag.ts, server/start.ts — точкові виправлення безпеки Раунду 5.",
+    "package.json, package-lock.json — оновлення dompurify (^3.5.1), ws (^8.23.4), vite (^6.4.6) і транзитивного semver (6.3.2); npm audit дає 0 вразливостей.",
+    "tests/eenheid/raund-5-beveiliging-20261219.test.ts — модульні тести на виправлення Раунду 5–6 включно з прямим тестом heeftPemBlok."
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "npm:dompurify",
+      "uk": "Планове оновлення безпеки dompurify з ^3.4.17 до ^3.5.1 із офіційного реєстру registry.npmjs.org для закриття відомої вразливості санітизації HTML. Підтверджено npm audit (0 вразливостей) і повним виробничим складанням.",
+      "nl": "Geplande beveiligingsupdate van dompurify (^3.4.17 naar ^3.5.1) uit het officiële registry.npmjs.org om een bekende HTML-saneringskwetsbaarheid te verhelpen; geverifieerd met npm audit (0 kwetsbaarheden) en productiebouw."
+    },
+    {
+      "pad": "npm:ws",
+      "uk": "Планове оновлення безпеки ws з ^8.22.0 до ^8.23.4 із офіційного реєстру registry.npmjs.org для закриття відомої вразливості обробки WebSocket-кадрів. Підтверджено живою перевіркою WebSocket у Chrome та npm audit (0 вразливостей).",
+      "nl": "Geplande beveiligingsupdate van ws (^8.22.0 naar ^8.23.4) uit registry.npmjs.org voor een bekende WebSocket-kwetsbaarheid; geverifieerd met live Chrome WebSocket-controle en npm audit (0 kwetsbaarheden)."
+    },
+    {
+      "pad": "npm:vite",
+      "uk": "Планове оновлення безпеки dev-залежності vite з ^6.4.5 до ^6.4.6 із офіційного реєстру registry.npmjs.org (використовується лише під час збірки, не в рантаймі сервера). Підтверджено NODE_ENV=production npm run build і npm audit (0 вразливостей).",
+      "nl": "Geplande beveiligingsupdate van dev-afhankelijkheid vite (^6.4.5 naar ^6.4.6) uit registry.npmjs.org (alleen gebruikt tijdens de bouw, niet in serverruntime); geverifieerd met NODE_ENV=production npm run build en npm audit."
+    },
+    {
+      "pad": "backend/uitrol-goedkeuring.ts",
+      "uk": "Посилення перевірки схвалення випусків: помилка підрахунку ключів доступу тепер обробляється fail-closed, щоб збій запиту не міг обійти обов'язкову перевірку ключа доступу власника.",
+      "nl": "Versterking van uitrol-goedkeuring: fouten bij het tellen van passkeys worden nu fail-closed afgehandeld zodat een databasefout de passkey-verplichting niet kan omzeilen."
+    },
+    {
+      "pad": "backend/ws-voorauth.ts",
+      "uk": "Зміцнення перед-авторизації WebSocket-з'єднань: сувора перевірка власника, обмеження maxPayload і таймауту неактивності. Підтверджено живою перевіркою в Chrome на hub.tarasevych.com.",
+      "nl": "Versterkte WebSocket-voorauthenticatie met strikte eigenaarscontrole, maxPayload-limiet en inactiviteitstime-out; geverifieerd met live Chrome-controle op hub.tarasevych.com."
+    }
+  ],
+  "controles": [
+    "Модульний тест npx tsx --test tests/eenheid/raund-5-beveiliging-20261219.test.ts — пройдено (pass 1, fail 0).",
+    "npm ci --include=dev та npm audit — 0 вразливостей (dompurify 3.5.1, semver 6.3.2, vite 6.4.6, ws 8.23.4).",
+    "Повне виробниче складання NODE_ENV=production npm run build і node scripts/plaatsing-controle.mjs із розпакованого архіву — exit 0.",
+    "Жива перевірка WebSocket у Chrome на hub.tarasevych.com (відмова чужому ownerUserId, maxPayload 1009, доавторизаційний захист 4401, auth timeout 4401)."
+  ],
+  "bronnen": [
+    "PR #235 (Tarasevych/hub)",
+    "tests/eenheid/raund-5-beveiliging-20261219.test.ts",
+    "Issue #236 і Issue #237 (беклог наступного циклу)"
+  ],
+  "beperkingen": [
+    "Встановлення на робочий сервер виконує виключно власник після підписання архіву власним ключем uitrol-sleutel на ПК T і підтвердження ключем доступу."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true
+  }
+}
