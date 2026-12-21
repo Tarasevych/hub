@@ -9,8 +9,12 @@
   "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
   "staat": "in_progress",
   "gestart": "2026-12-09T14:15:00.000Z",
-  "bijgewerkt": "2026-12-09T14:40:00.000Z",
+  "bijgewerkt": "2026-12-09T15:12:05.268Z",
   "omschrijving": "Консолідація Етапів 1–4 SiteBouwer (SITEBOUWER-005): CMS і 8 вертикалей, форми Schemas v4, SEO/JSON-LD і перенаправлення 301/302, власні домени vitrine, міст Werkblad v3, SKILL.md, медіатека з magic-bytes, SVG-роздільники, анімації, чисто-CSS Lightbox, 8-точкове масштабування і Smart Guides 7 px, багатомовність, відкритий імпортер ZIP/HTML та Wix Harmony Editor (12 шаблонів сайтів і 16 секцій).",
   "kanaal": "github_pr",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261209-151205",
+  "releaseSha256": "fe16e37268dc19d9062e1f2116c6978c8d38fc2c2d853bf4d7b2a68288452bac",
+  "releaseCommit": "c0514d03cd64f08d85ec739e7d683c663d07048f",
+  "releaseZip": "mijn-ruimte-20261209-151205-antigravity-overdracht.zip"
 }
