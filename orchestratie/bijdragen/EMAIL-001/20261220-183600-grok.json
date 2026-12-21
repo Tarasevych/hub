@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "id": "EMAIL-001/20261220-183600-grok",
+  "taakId": "EMAIL-001",
+  "tijd": "2026-12-20T18:36:00.471Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "grok",
+    "platform": "grok-bot",
+    "model": {
+      "id": "Grok Bot",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "controle",
+  "wat": {
+    "uk": "Верифікація, виправлення шести дефектів, повний маніфест і підготовка випуску Етапу 1 ADR-001 (PR #238)"
+  },
+  "tak": "release/email-001-20261220-193600",
+  "pr": 238,
+  "commits": [
+    "9b55a84bc8c42c5d68fefc26c7347b1a674fe1a5",
+    "c95879580f7ef703e757b6dfa51b5567f1470e4f",
+    "27d7ce7bc9910652aa80bbab4e3b221c4f51866e",
+    "76150cc38635ce2ab8020b84f99aab5dea9a3fb7",
+    "04a7829bccb0521baffcc93aea50f65f70096f25",
+    "1a53b0f1bbc5ded446c20d3392b2544c30c354ff",
+    "a88ad4697310f14d02999ea5fe944f34d66bde0f",
+    "aa06ad6de5c0c781662bb9715f5a78938e1debbd",
+    "c3ace02b79b77836077be5e98349f12f84e7622f",
+    "86da92ecc5d335398f61930df6f3f3bf00f37aee",
+    "c6d25c1223e597688a285d6ad03443cb59aeb94d",
+    "891b256b85daecc3d3ce47f780b8d5f1cd87d017",
+    "7bad4419bdc8c5ba3ead5def3fd7782322814c8d",
+    "41a2113f2245931198eefd6c3267e6a940b47446",
+    "2a881477eed0dd288beacd5c9cbce5e20b1a4d7a",
+    "9fd05646a0af69c8c7151015e990cfda7eb6bcdd",
+    "af7f45cb4e5df1ca8de22b8692fc0d4da50d38fd",
+    "51c9dfecda5c83c1145506d3e0c5d60f74cff925",
+    "f39e736e1768ece03e33c522ca05c9dbaa19f0e2",
+    "338330d85cd39c5892df6ad05bdd96b83cb6884b",
+    "10e5003c30b671f492518d345486ad1b9c8386f0"
+  ]
+}
