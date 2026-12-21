@@ -1,3 +1,4 @@
+import { encode as encodeHtml } from 'html-entities';
 // ADR-001 (Етап 3, §3.2, §4.2–4.3): двомовні шаблони листів підтвердження (uk/nl),
 // multipart/alternative (text/plain -> text/x-amp-html -> text/html), маскування коду 12**89
 // та єдиний брендинг «Мій простір» / «Mijn Ruimte» без важких зовнішніх зображень.
@@ -35,13 +36,7 @@ export type GebouwdEmailSjabloon = {
   sessiesUrl: string;
 };
 
-const htmlEsc = (s: string): string =>
-  String(s || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+const htmlEsc = (s: string): string => encodeHtml(String(s || ''), { level: 'html5' });
 
 /** Маскує 6-значний код для центру сповіщень сайту: видимі лише перші 2 й останні 2 цифри (12**89, ADR-001 §4.3). */
 export function maskeerEmailCode(code: string): string {

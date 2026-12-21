@@ -102,7 +102,11 @@ test('Етап 3.3: безпечна сторінка GET /email-actie, суво
   assert.ok(html.includes('<form method="post" action="https://id.tarasevych.com/api/email-actie/verbruik">'));
   assert.doesNotMatch(html, /<script/i);
   assert.doesNotMatch(html, /<style/i);
-  assert.ok(html.includes('https://id.tarasevych.com/sessions'));
+  const sessiesLink = html.match(/<a href="([^"]+)">/);
+  assert.ok(sessiesLink);
+  const sessiesUrl = new URL(sessiesLink[1]);
+  assert.equal(sessiesUrl.origin, 'https://id.tarasevych.com');
+  assert.equal(sessiesUrl.pathname, '/sessions');
 });
 
 test('Етап 3.4: моніторинг атак (поріг 3 недійсні токени за 5 хв) із /64 IPv6 та аудитом', async () => {

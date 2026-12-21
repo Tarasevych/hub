@@ -1,3 +1,4 @@
+import { encode as encodeHtml } from 'html-entities';
 // ADR-001 (Етап 3, §3.2, §4.1–4.3): легка сторінка підтвердження GET /email-actie,
 // моніторинг атак (поріг 3 недійсні токени / 5 хв), журналювання 3 подій життєвого циклу,
 // контроль завислого відкриття > 5 хв, дублювання коду в сповіщення з show-on-demand і вибір каналів.
@@ -118,13 +119,7 @@ export class EmailActieAanvalMonitor {
 export const standaardActieAanvalMonitor = new EmailActieAanvalMonitor();
 
 // ------------------------------------------------------------------------------------------------ безпечна сторінка GET /email-actie
-const htmlEsc = (s: string): string =>
-  String(s || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+const htmlEsc = (s: string): string => encodeHtml(String(s || ''), { level: 'html5' });
 
 /**
  * Рендерить легку WCAG 2.2 AA сторінку підтвердження для безпечного GET /email-actie (ADR-001 §3.2):
