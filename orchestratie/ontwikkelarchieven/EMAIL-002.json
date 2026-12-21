@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "taakId": "EMAIL-002",
+  "datum": "2026-12-21",
+  "taal": "uk",
+  "titel": "EMAIL-002 · Етапи 2–3 підтвердження входу поштою за ADR-001 (доставка, ліміти, UI та безпечна сторінка /email-actie)",
+  "opdracht": "Реалізувати та верифікувати Етап 2 (доставка SMTP із requireTLS та rejectUnauthorized, чергова система app.email_wachtrij із пріоритетами та резервними каналами, Cloudflare Email Worker із HMAC-SHA-256, 6-значні коди з TTL 10 хв, атомарною перевіркою, ідемпотентністю 60 с, лімітами без глобальної квоти вузла, недоторканним резервом власника, експоненційним блокуванням до 24 год і 256-бітними одноразовими токенами) та Етап 3 (двомовні 3-частинні шаблони, безпечна сторінка GET /email-actie із суворим CSP і монітором атак, події життєвого циклу, показ коду за вимогою, єдині налаштування каналів, беззвучні сповіщення Telegram, доступний мобільний екран введення коду WCAG 2.2 AA та декларативна інфраструктура DNS/AMP4EMAIL) специфікації docs/email-bevestiging/ADR-001-email-bevestiging.uk.md.",
+  "herkomst": {
+    "tak": "feat/adr-001-etap2-20261221",
+    "basisCommit": "9b55a84b76e9fc7b5b49b17b3f9cc002e2e04251",
+    "basisVersie": "20261220-193600",
+    "liveCommit": "0b206d4ac906dcf993f56589a15f4e7da1358b63"
+  },
+  "tijdlijn": [
+    "2026-12-21: Відгалужено feat/adr-001-etap2-20261221 від origin/voornaamst (9b55a84b) та виконано повну реалізацію Етапу 2 (коміт f6d49941): доставка SMTP/Cloudflare Worker, черга з пріоритетами, служба 6-значних кодів, ліміти й експоненційні блокування, маршрути, заборона для агентів у backend/agent-namens.ts, журналювання і 8 модульних тестів.",
+    "2026-12-21: Виконано повну реалізацію Етапу 3 (коміт 42385256): двомовні шаблони листів із маскуванням коду 12**89, ідемпотентна сторінка /email-actie із суворим CSP і монітором атак, події життєвого циклу, показ коду за вимогою, беззвучні сповіщення Telegram, мобільний екран WCAG 2.2 AA із прозорими попередженнями про конфлікти, декларативні DNS-записи та 7 модульних тестів.",
+    "2026-12-21: Пройдено повну локальну верифікацію: npm run typecheck:server (0), adr-001-etappe3 (7/7), adr-001-etappe2 (8/8), adr-001-etappe1 (6/6), beveiliging-sast16 (0), identiteit-010 (20/20), pakket-geheimen (146/146), kleur-contrast-controle (alles >= eis), мовна перевірка rg (0 порушень) та NODE_ENV=production npm run build (EXIT 0 з усіма 11 скриптами-сторожами)."
+  ],
+  "keuzes": [
+    "Реалізовано SMTP-клієнт на вбудованих модулях node:net і node:tls без сторонніх залежностей, із примусовим requireTLS: true та rejectUnauthorized: true; local_smtp_relay дозволено виключно для перевірених адрес власника.",
+    "Для черги доставки та лімітів усунуто будь-яку глобальну квоту вузла на користь індивідуальних лімітів на обліковий запис і префікс /64 IPv6, із недоторканним резервом власника за підписаним cookie довіреного пристрою __Secure-tsv_apparaat.",
+    "Сторінка GET /email-actie не змінює стан облікового запису (захист від сканерів посилань поштових провайдерів), має суворий CSP без unsafe-inline/unsafe-eval і вимагає явного підтвердження натисканням кнопки POST.",
+    "Вузький виняток AMP4EMAIL у csrfAfwijzing обмежено єдиним маршрутом POST /api/auth/email-code/actie за наявності обох заголовків AMP-Email-Sender та AMP-Same-Origin і підписаного одноразового токена.",
+    "Налаштування дублювання коду в інші канали інтегровано в наявний розділ способів входу без створення дубльованих сторінок чи заглушок, із розгортуваними поясненнями конфліктів."
+  ],
+  "controles": [
+    "npm run typecheck:server -> EXIT 0 (0 помилок).",
+    "node scripts/eenheidstests.mjs adr-001-etappe3-email-ui-actie -> EXIT 0 (7/7 geslaagd).",
+    "node scripts/eenheidstests.mjs adr-001-etappe2-email-bezorging -> EXIT 0 (8/8 geslaagd).",
+    "node scripts/eenheidstests.mjs adr-001-etappe1-email-bevestiging -> EXIT 0 (6/6 geslaagd).",
+    "Регресія: beveiliging-sast16 (EXIT 0), identiteit-010 (EXIT 0, 20/20), pakket-geheimen (EXIT 0, 146/146).",
+    "node scripts/kleur-contrast-controle.mjs -> EXIT 0 (alles >= eis, WCAG 2.2 AA).",
+    "Мовна перевірка rg по всіх змінених і нових файлах (включно з EMAIL-002.json): 0 заборонених літер, 0 активних дієприкметників.",
+    "NODE_ENV=production NODE_OPTIONS='--max-old-space-size=4096' npm run build -> EXIT 0 (усі 11 скриптів-сторожів + vite + build:server)."
+  ],
+  "bronnen": [
+    "docs/email-bevestiging/ADR-001-email-bevestiging.uk.md (коміт 27d7ce7bc9910652aa80bbab4e3b221c4f51866e)",
+    "Попередній випуск Етапу 1: release/email-001-20261220-193600 (PR #238, коміт 0b206d4ac906dcf993f56589a15f4e7da1358b63)"
+  ],
+  "beperkingen": [
+    "Спосіб входу email_code лишається типово вимкненим прапорцем aanmelden-email-code до налаштування секретів і каналу доставки на сервері.",
+    "Встановлення на продакшн-вузол 10.77.0.10 виконує виключно власник через admin.tarasevych.com/updates після підтвердження ключем доступу."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true
+  }
+}

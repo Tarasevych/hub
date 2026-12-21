@@ -18,6 +18,7 @@ import { ecosystemTabContext, setEcosystemSessionLikely } from '../tab-context';
 import { aanmeldWeigering } from '../weigeringen';
 import { plaatsVoorStart, plaatsVragen } from './plaats';
 import MethodeMerk from '../merk/MethodeMerk';
+import EmailCodeInvoer from './EmailCodeInvoer';
 import './aanmelden-zonder-google.css';
 
 type Lang = 'uk' | 'nl';
@@ -43,8 +44,8 @@ async function kluisMeteenOpenen(prf: ArrayBuffer | null, k: Voltooid['kluis']):
 import * as AanmeldReact from 'react';
 import { GITHUB_AANMELD_BEREIKEN, type GithubAanmeldBereik } from '../../shared/profiel-slim-model';
 
-export type ZonderGoogleId = 'passkey' | 'wachtwoord' | 'github' | 'microsoft' | 'discord' | 'apple';
-export const ZONDER_GOOGLE: readonly ZonderGoogleId[] = ['passkey', 'wachtwoord', 'github', 'microsoft', 'discord', 'apple'];
+export type ZonderGoogleId = 'passkey' | 'wachtwoord' | 'email_code' | 'github' | 'microsoft' | 'discord' | 'apple';
+export const ZONDER_GOOGLE: readonly ZonderGoogleId[] = ['passkey', 'wachtwoord', 'email_code', 'github', 'microsoft', 'discord', 'apple'];
 
 /** Дані запиту «почати вхід»; місце пристрою додається лише якщо браузер уже має дозвіл (TELEGRAM-004, без нового запитання). */
 const ctx = async (lang: Lang, remember: boolean, intent: 'login' | 'replace-tab' = 'login') => {
@@ -127,7 +128,7 @@ export function useTerugFout(lang: Lang): string {
   return fout;
 }
 
-const KNOP: Record<Exclude<ZonderGoogleId, 'wachtwoord'>, { uk: string; nl: string; merk: string; uitleg: [string, string] }> = {
+const KNOP: Record<Exclude<ZonderGoogleId, 'wachtwoord' | 'email_code'>, { uk: string; nl: string; merk: string; uitleg: [string, string] }> = {
   passkey: { uk: 'Увійти ключем доступу', nl: 'Aanmelden met toegangssleutel', merk: '', uitleg: ['Відбиток, обличчя, PIN або телефон, на якому збережено ключ. Google не потрібен.', 'Vingerafdruk, gezicht, pincode of de telefoon met de sleutel. Google is niet nodig.'] },
   github: { uk: 'Увійти через GitHub', nl: 'Aanmelden met GitHub', merk: 'github', uitleg: ['Вхід або швидка реєстрація через GitHub із вибором: лише профіль чи також доступ до сховищ коду.', 'Aanmelden of snel registreren met GitHub, met keuze tussen alleen profiel of ook codeopslag.'] },
   microsoft: { uk: 'Увійти через Microsoft', nl: 'Aanmelden met Microsoft', merk: 'microsoft', uitleg: ['Особистий, робочий або навчальний обліковий запис Microsoft.', 'Persoonlijk, werk- of schoolaccount van Microsoft.'] },
@@ -323,6 +324,25 @@ export default function AanmeldZonderGoogle({ id, lang, remember = true, hoofd =
   }); };
 
   const foutRegel = fout ? <><p id={foutId} className='mr-sign-in-fout' role='alert' data-aanmeld-zonder-google-fout={id}>{fout}</p>{geenPlaats && <PlaatsNodig lang={lang} daarna={() => opnieuw.current?.()} />}</> : null;
+  if (id === 'email_code') {
+    return <div className='mr-sign-in-wachtwoord' data-aanmeld-zonder-google='email_code'>
+      <button type='button' className={hoofd ? 'mr-sign-in-main-optie' : 'mr-sign-in-optie'} aria-expanded={open} onClick={() => { setOpen((v) => !v); setFout(''); }}>
+        <span className='mr-sign-in-optie-ico' aria-hidden='true'><LogIn /></span>
+        <span className={hoofd ? 'mr-sign-in-main-tekst' : 'mr-sign-in-optie-tekst'}><strong>{tr(lang, 'Увійти кодом на пошту', 'Aanmelden met e-mailcode')}</strong>{!hoofd && <small>{tr(lang, '6-значний одноразовий код на підтверджену електронну пошту.', '6-cijferige eenmalige code naar uw bevestigde e-mailadres.')}</small>}</span>
+      </button>
+      {open && <EmailCodeInvoer lang={lang} remember={remember} intent={intent} onVoltooid={(r) => {
+        if (r.user?.id) {
+          zetWeergaveAccount(r.user.id);
+          rememberViewAccountEverywhere(r.user.id);
+          if (r.user.picture) rememberAvatarUrl(r.user.picture, r.user.id);
+          else clearCachedAvatar(r.user.id);
+        }
+        setEcosystemSessionLikely(true);
+        broadcastCanonicalAuthChange('login', r.user?.id || undefined);
+        window.location.replace(cleanRedirectReturnTo(r.returnTo || returnTo || '/', window.location.origin));
+      }} />}
+    </div>;
+  }
   if (id === 'wachtwoord') {
     return <div className='mr-sign-in-wachtwoord' data-aanmeld-zonder-google='wachtwoord'>
       <button type='button' className={klas} aria-expanded={open} onClick={() => setOpen((v) => !v)}>

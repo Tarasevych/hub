@@ -1,0 +1,14 @@
+# ADR-001 (Етап 2, §1.1–1.2): Cloudflare Worker для резервного профілю cloudflare_worker_email.
+# Налаштування секрету перед розгортанням:
+#   wrangler secret put EMAIL_WORKER_HMAC_SECRET
+#   wrangler secret put VERIFIED_OWNER_EMAILS
+name = "mijn-ruimte-email-bevestiging"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_FROM_DOMAIN = "bevestiging.id.tarasevych.com"
+
+# Нативне надсилання Cloudflare Email Routing (лише для попередньо верифікованих адрес власника).
+[[send_email]]
+name = "EMAIL_SEND"

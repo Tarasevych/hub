@@ -53,7 +53,9 @@ export async function stuur(chatId: string, tekst: string, taal: BotTaal, opties
   /** TELEGRAM-002: foto van het site-account dat vraagt (visueel kenmerk); mislukt het versturen ervan, dan de gewone kaart. */
   accountFoto?: string;
   /** UPD-011: фірмова PNG-картка конкретної дії з круглим фото облікового запису прямо на зображенні. */
-  actieKaart?: ActieKaartInvoer } = {}): Promise<Verzonden> {
+  actieKaart?: ActieKaartInvoer;
+  /** ADR-001 §4.1: тихе сповіщення без звуку (disable_notification: true). */
+  stil?: boolean } = {}): Promise<Verzonden> {
   const sleutel = await botSleutel();
   const inst = await instellingen();
   const inhoud = metVoet(tekst, taal);
@@ -72,7 +74,7 @@ export async function stuur(chatId: string, tekst: string, taal: BotTaal, opties
   if (opties.actieKaart && inst.afbeeldingen && inhoud.length <= 1000) {
     try {
       const png = await bouwActieKaartMetFoto(opties.actieKaart);
-      const r = await botAanroep<{ message_id: number }>(sleutel, 'sendPhoto', { chat_id: chatId, caption: inhoud, ...(reply_markup ? { reply_markup } : {}) },
+      const r = await botAanroep<{ message_id: number }>(sleutel, 'sendPhoto', { chat_id: chatId, caption: inhoud, ...(opties.stil ? { disable_notification: true } : {}), ...(reply_markup ? { reply_markup } : {}) },
         { bestand: { veld: 'photo', naam: 'account.png', type: 'image/png', inhoud: png } });
       v = { chatId, berichtId: r.message_id, isFoto: true };
     } catch { v = null; }
@@ -92,7 +94,7 @@ export async function stuur(chatId: string, tekst: string, taal: BotTaal, opties
       { bestand: { veld: 'photo', naam: `kaart-${opties.kaart}.png`, type: 'image/png', inhoud: kaartPng(opties.kaart) } });
     v = { chatId, berichtId: r.message_id, isFoto: true };
   } else {
-    const r = await botAanroep<{ message_id: number }>(sleutel, 'sendMessage', { chat_id: chatId, text: inhoud, disable_web_page_preview: true, ...(reply_markup ? { reply_markup } : {}) });
+    const r = await botAanroep<{ message_id: number }>(sleutel, 'sendMessage', { chat_id: chatId, text: inhoud, disable_web_page_preview: true, ...(opties.stil ? { disable_notification: true } : {}), ...(reply_markup ? { reply_markup } : {}) });
     v = { chatId, berichtId: r.message_id, isFoto: false };
   }
   const klaar: Verzonden = v;
