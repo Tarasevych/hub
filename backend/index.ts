@@ -67,6 +67,7 @@ import { afstemmingKoppelRoutes } from './afstemming-koppel';
 import { afstemmingUitbreidingRoutes } from './afstemming-uitbreiding';
 import { aanmeldKoppelRoutes, maskLabel } from './aanmeld-koppel';
 import { aanmeldMethodenRoutes, externTerugVoor, type AanmeldWegDeps } from './aanmelden-methoden'; /* IDENTITEIT-015 (aanmelden): вхід ключем доступу, паролем, GitHub/Microsoft/Discord/Apple */
+import { emailBevestigingRoutes } from './email-bevestiging-routes'; /* ADR-001 (Етап 2): поштова доставка, 6-значні коди, блокування, URL-токени */
 import { profielVerwantschapRoutes, raaktProfielActief } from './profiel-verwantschap';
 import { verifyPasswordLogin } from './toegangslaag';
 import { registreerAanmeldVlag } from './aanmeld-wegen';
@@ -990,6 +991,7 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
   ...afstemmingUitbreidingRoutes(ownerRequireSession as never, { isVlagAan: async (u) => (await flagsBerekenen(u as never, ['afstemming-volledig-v1']))[0]?.value === true }),
   ...aanmeldKoppelRoutes(ownerRequireSession as never, { stepUp: stapOpVereist as never, inloggen: externTerugVoor(aanmeldWegDeps) /* IDENTITEIT-015: вхід через прив'язку — той самий redirect */ }),
   ...aanmeldMethodenRoutes(aanmeldWegDeps), /* IDENTITEIT-015 (aanmelden): /api/aanmelden/{passkey,wachtwoord,extern}/* */
+  ...emailBevestigingRoutes({ aanmeld: aanmeldWegDeps, requireSession: ownerRequireSession as never, stepUp: stapOpVereist as never }), /* ADR-001 (Етап 2): /api/aanmelden/email-code/*, /api/email-actie/verbruik, /api/owner/email-bevestiging/* */
   ...profielVerwantschapRoutes(ownerRequireSession as never, {
     stepUp: stapOpVereist as never,
     herstelAccount: async (targetId, mode) => {

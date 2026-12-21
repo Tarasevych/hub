@@ -260,6 +260,9 @@ const PER_PAD: readonly Regel[] = [
     'Буде зафіксовано канонічний запис, позначено або очищено застарілі дублікати та попередньо збережено зашифровану резервну копію розділу сховища на R:\\.', 'Het canonieke record wordt vastgelegd, verouderde duplicaten worden gemarkeerd of verwijderd en vooraf wordt een versleutelde .age-reservekopie van het kluisdeel opgeslagen.', true],
   [/\/uitrol\/opmerkingen\/geheim-tonen$/, 'Тимчасово розкрити замаскований секрет у коментарі випуску', 'Een gemaskeerd geheim in een uitrolopmerking tijdelijk tonen',
     'Значення буде показано лише на 15 секунд у поточній вкладці та записано в журнал аудиту безпеки.', 'De waarde wordt slechts 15 seconden in dit tabblad getoond en vastgelegd in het beveiligingslogboek.', true],
+  // ADR-001 (Етап 2): ручне розблокування експоненціального блокування входу за email-кодом.
+  [/\/email-bevestiging\/blokkades\/ontgrendelen$/, 'Зняти блокування входу за email-кодом для обраної пари (користувач, IP)', 'Blokkade voor aanmelden met e-mailcode opheffen voor het gekozen paar (gebruiker, IP)',
+    'Обрана IP-адреса знову зможе запитувати й вводити 6-значні коди підтвердження для цього облікового запису; дія записується в журнал аудиту.', 'Het gekozen IP-adres kan opnieuw 6-cijferige bevestigingscodes aanvragen en invoeren voor dit account; de handeling wordt vastgelegd in het auditlogboek.', true],
 ];
 
 /** Per code van actieVoorPad (dezelfde lijst als de server). */
