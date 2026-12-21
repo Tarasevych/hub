@@ -530,7 +530,6 @@ interface CompileerContext {
   cmsGegevens: Record<string, Array<Record<string, unknown>>>;
   formulierActie: string;
   heeftZandbak: boolean;
-  eersteAfbeeldingGezien: boolean;
   taal: BouwerTaal;
 }
 
@@ -564,10 +563,7 @@ function renderKnoopHtml(knoop: BouwerKnoop, ctx: CompileerContext): string {
       if (!src) {
         return `<div class="${kl} pb-afbeelding-leeg" role="img" aria-label="${escapeHtml(knoop.inhoud.alt ?? 'Afbeelding')}"></div>`;
       }
-      const isLcp = !ctx.eersteAfbeeldingGezien;
-      ctx.eersteAfbeeldingGezien = true;
-      const laadAttr = isLcp ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
-      return `<img class="${kl} pb-afbeelding" src="${escapeHtml(src)}" alt="${escapeHtml(knoop.inhoud.alt ?? '')}" ${laadAttr} />`;
+      return `<img class="${kl} pb-afbeelding" src="${escapeHtml(src)}" alt="${escapeHtml(knoop.inhoud.alt ?? '')}" loading="lazy" />`;
     }
     case 'vorm': {
       const vorm = knoop.inhoud.vorm ?? 'rechthoek';
@@ -777,7 +773,6 @@ export function compileerBladNaarHtml(invoer: {
     cmsGegevens: invoer.cmsGegevens ?? {},
     formulierActie: invoer.formulierActie ?? '#',
     heeftZandbak: false,
-    eersteAfbeeldingGezien: false,
     taal: invoer.taal,
   };
 

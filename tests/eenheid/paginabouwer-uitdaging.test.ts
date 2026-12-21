@@ -719,7 +719,7 @@ export async function main(): Promise<number> {
       && !heeftEenzaamSurrogaat(zbOut!.js),
   );
 
-  // Scan alle gewijzigde en nieuwe bestanden op Russische letters (U+0401..U+044D)
+  // Scan alle gewijzigde en nieuwe bestanden op Russische letters (ЁёЪъЫыЭэ)
   const statusUit = execSync('git status --porcelain', { encoding: 'utf8' });
   const paden: string[] = [];
   for (const regel of statusUit.split('\n')) {
@@ -736,7 +736,7 @@ export async function main(): Promise<number> {
   }
   const metRussisch = paden.filter((p) => existsSync(p) && RUSSISCHE_LETTERS_RE.test(readFileSync(p, 'utf8')));
   check(
-    '5b: Nul Russische letters (U+0401..U+044D) in alle gewijzigde en nieuwe bestanden',
+    '5b: Nul Russische letters (ЁёЪъЫыЭэ) in alle gewijzigde en nieuwe bestanden',
     metRussisch.length === 0,
     metRussisch.length ? `Gevonden in: ${metRussisch.join(', ')}` : '',
   );

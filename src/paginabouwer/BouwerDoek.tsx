@@ -2,7 +2,7 @@
 // magneetlijnen (8px drempel), adaptieve containers, dubbelklik-tekstbewerking,
 // live CMS-herhaler en zandbakvensters.
 import { useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, Globe, Lock, Plus, Sparkles, Trash2, Unlock } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, Lock, Plus, Trash2, Unlock } from 'lucide-react';
 import {
   PAGINABOUWER_APPARAAT_BREEDTE,
   isVeiligeKleur,
@@ -160,13 +160,6 @@ export interface BouwerDoekProps {
   onToggleVergrendel: (knoopId: string) => void;
   onVerwijder: (knoopId: string) => void;
   onVoegEersteSectieToe: () => void;
-  toonLeidraden?: boolean;
-  actiefBladTitel?: string;
-  siteSlug?: string;
-  eigenDomein?: string | null;
-  onOpenPublicatie?: () => void;
-  onOpenAiVoorKnoop?: (knoopId: string) => void;
-  onVoegSectieNa?: (wortelId: string) => void;
 }
 
 export default function BouwerDoek({
@@ -188,13 +181,6 @@ export default function BouwerDoek({
   onToggleVergrendel,
   onVerwijder,
   onVoegEersteSectieToe,
-  toonLeidraden = false,
-  actiefBladTitel,
-  siteSlug,
-  eigenDomein,
-  onOpenPublicatie,
-  onOpenAiVoorKnoop,
-  onVoegSectieNa,
 }: BouwerDoekProps) {
   const doekRef = useRef<HTMLDivElement>(null);
   const [inlijnBewerk, setInlijnBewerk] = useState<{ id: string; veld: 'tekst' | 'label'; waarde: string } | null>(null);
@@ -203,18 +189,6 @@ export default function BouwerDoek({
 
   const canvasBreedte = PAGINABOUWER_APPARAAT_BREEDTE[apparaat];
   const schaal = Math.max(0.5, Math.min(1.5, zoom / 100));
-
-  const parentMap = useMemo(() => {
-    const map = new Map<string, string>();
-    const loop = (lijst: BouwerKnoop[], ouderId?: string) => {
-      for (const k of lijst) {
-        if (ouderId) map.set(k.id, ouderId);
-        if (k.kinderen?.length) loop(k.kinderen, k.id);
-      }
-    };
-    loop(boom.wortels);
-    return map;
-  }, [boom.wortels]);
 
   const cmsPerSlug = useMemo(() => {
     const map: Record<string, Array<Record<string, unknown>>> = {};
@@ -579,8 +553,6 @@ export default function BouwerDoek({
     if (verborgen && voorvertoning) return null;
 
     const isGeselecteerd = !voorvertoning && geselecteerdId === knoop.id;
-    const ouderId = parentMap.get(knoop.id) ?? null;
-    const isWortelSectie = ouderId === null;
     const css = stijlNaarCss(stijl, thema, voorvertoning, verborgen);
 
     return (
@@ -598,7 +570,7 @@ export default function BouwerDoek({
         onPointerDown={(e) => {
           if (voorvertoning || !magBewerken || knoop.vergrendeld) return;
           // Niet slepen als er een greep of snelactie is aangeklikt
-          if ((e.target as HTMLElement).closest('.pb-greep, .pb-snelacties, .pb-inlijn-invoer, .pb-sectie-tussen-rij')) return;
+          if ((e.target as HTMLElement).closest('.pb-greep, .pb-snelacties, .pb-inlijn-invoer')) return;
           onSelecteer(knoop.id);
           startSleep(e, knoop, 'verplaats');
         }}
@@ -613,41 +585,11 @@ export default function BouwerDoek({
       >
         {isGeselecteerd && magBewerken ? (
           <div className="pb-snelacties" role="toolbar" aria-label={tr(taal, 'Швидкі дії елемента', 'Snelle elementacties')}>
-            {ouderId ? (
-              <button
-                type="button"
-                className="pb-knop-pil-klein"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSelecteer(ouderId);
-                }}
-                title={tr(taal, 'До батьківського розділу', 'Naar bovenliggende sectie')}
-                data-pb-snel="ouder"
-              >
-                <ArrowLeft size={12} aria-hidden="true" />
-                <span>{tr(taal, 'Розділ', 'Sectie')}</span>
-              </button>
-            ) : null}
-            {onOpenAiVoorKnoop ? (
-              <button
-                type="button"
-                className="pb-knop-pil-klein is-accent"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpenAiVoorKnoop(knoop.id);
-                }}
-                title={tr(taal, 'Запитати ШІ про цей блок', 'Vraag AI over dit blok')}
-                data-pb-snel="ai"
-              >
-                <Sparkles size={12} aria-hidden="true" />
-                <span>{tr(taal, 'ШІ', 'AI')}</span>
-              </button>
-            ) : null}
             <button
               type="button"
               className="pb-ikoon-knop"
               onClick={(e) => { e.stopPropagation(); onDupliceer(knoop.id); }}
-              title={tr(taal, 'Дублювати (Ctrl+D)', 'Dupliceren (Ctrl+D)')}
+              title={tr(taal, 'Дублювати', 'Dupliceren')}
               data-pb-snel="dupliceer"
             >
               <Copy size={13} aria-hidden="true" />
@@ -703,61 +645,11 @@ export default function BouwerDoek({
           : null}
 
         {renderInhoud(knoop, stijl)}
-
-        {isWortelSectie && isGeselecteerd && magBewerken && !voorvertoning && onVoegSectieNa ? (
-          <div className="pb-sectie-tussen-rij">
-            <button
-              type="button"
-              className="pb-sectie-tussen-knop"
-              onClick={(e) => {
-                e.stopPropagation();
-                onVoegSectieNa(knoop.id);
-              }}
-              data-pb-sectie-onder-toevoegen="1"
-            >
-              <Plus size={13} aria-hidden="true" />
-              <span>{tr(taal, 'Додати розділ тут', 'Sectie hieronder toevoegen')}</span>
-            </button>
-            <div className="pb-segment pb-hoogte-schakelaar" role="group" aria-label={tr(taal, 'Висота розділу', 'Sectiehoogte')}>
-              <button
-                type="button"
-                className={stijl.minHoogte === 180 ? 'is-actief' : ''}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onPatchStijl(knoop.id, { minHoogte: 180 });
-                }}
-              >
-                {tr(taal, 'Компакт', 'Compact')}
-              </button>
-              <button
-                type="button"
-                className={stijl.minHoogte === 360 ? 'is-actief' : ''}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onPatchStijl(knoop.id, { minHoogte: 360 });
-                }}
-              >
-                {tr(taal, 'Стандарт', 'Normaal')}
-              </button>
-              <button
-                type="button"
-                className={stijl.minHoogte === 620 ? 'is-actief' : ''}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onPatchStijl(knoop.id, { minHoogte: 620 });
-                }}
-              >
-                {tr(taal, 'Високий', 'Hoog')}
-              </button>
-            </div>
-          </div>
-        ) : null}
       </div>
     );
   };
 
   const paginaBg = kleurVlakNaarCss(boom.achtergrond) ?? thema.achtergrond;
-  const zichtbareUrl = eigenDomein || (siteSlug ? `/p/${siteSlug}` : '/p/site');
 
   return (
     <div
@@ -771,34 +663,6 @@ export default function BouwerDoek({
         className="pb-doek-schaal-drager"
         style={{ width: `${Math.round(canvasBreedte * schaal)}px` }}
       >
-        {!voorvertoning ? (
-          <div className="pb-doek-vensterbalk" data-pb-vensterbalk="1" onClick={(e) => e.stopPropagation()}>
-            <div className="pb-venster-knoppen" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
-            <span className="pb-venster-pagina" title={actiefBladTitel || ''}>
-              {tr(taal, 'Сторінка', 'Pagina')}: <strong>{actiefBladTitel || tr(taal, 'Головна', 'Start')}</strong>
-            </span>
-            <span className="pb-venster-adres" title={zichtbareUrl}>
-              {zichtbareUrl}
-            </span>
-            {onOpenPublicatie ? (
-              <button
-                type="button"
-                className="pb-knop-pil-klein"
-                onClick={onOpenPublicatie}
-                data-pb-venster-domein="1"
-              >
-                <Globe size={12} aria-hidden="true" />
-                <span>{eigenDomein ? eigenDomein : tr(taal, 'Підключити домен', 'Domein koppelen')}</span>
-              </button>
-            ) : null}
-            <span className="pb-badge">{canvasBreedte} px</span>
-          </div>
-        ) : null}
-
         <div
           ref={doekRef}
           className="pb-doek"
@@ -812,14 +676,6 @@ export default function BouwerDoek({
             fontFamily: thema.tekstFont,
           }}
         >
-          {toonLeidraden && !voorvertoning ? (
-            <div className="pb-leidraden-laag" data-pb-leidraden="1" aria-hidden="true">
-              {Array.from({ length: 12 }).map((_, i) => (
-                <div key={i} className="pb-leidraad-kol" />
-              ))}
-            </div>
-          ) : null}
-
           {magneetX !== null ? (
             <div className="pb-magneet-lijn-x" style={{ left: `${magneetX}px` }} aria-hidden="true" />
           ) : null}

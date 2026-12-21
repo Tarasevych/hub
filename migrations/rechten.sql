@@ -353,13 +353,13 @@ BEGIN
         app.ai_automatisering_runs
       TO mijnruimte_app;
     END IF;
+<<<<<<< HEAD
     -- 0368 (AANMELD-001): profiellevenscyclus en gehashte verwantschapssignalen onder FORCE RLS.
     IF to_regclass('app.profiel_levenscyclus') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON
         app.profiel_levenscyclus,
         app.profiel_signalen
-      TO mijnruimte_app;
-    END IF;
+=======
     -- 0369 (BOUWER-001): Paginabouwer (ruimtes, bladen, opnamen, collecties, gegevens) onder strikte (user_id, ruimte) FORCE RLS.
     IF to_regclass('app.paginabouwer_ruimtes') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON
@@ -368,6 +368,7 @@ BEGIN
         app.paginabouwer_opnamen,
         app.paginabouwer_collecties,
         app.paginabouwer_gegevens
+>>>>>>> 8af5bdfb (feat(BOUWER-001): відкритий візуальний конструктор сайтів і сторінок Paginabouwer (Етапи 1–4))
       TO mijnruimte_app;
     END IF;
     GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA app TO mijnruimte_app;
@@ -489,13 +490,13 @@ BEGIN
         app.ai_automatisering_runs
       TO mijnruimte_system;
     END IF;
+<<<<<<< HEAD
     -- 0368 (AANMELD-001): profiellevenscyclus en gehashte verwantschapssignalen.
     IF to_regclass('app.profiel_levenscyclus') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON
         app.profiel_levenscyclus,
         app.profiel_signalen
-      TO mijnruimte_system;
-    END IF;
+=======
     -- 0369 (BOUWER-001): Paginabouwer-tabellen ook voor de systeemrol (publicatie, publiek lezen en formulieren).
     IF to_regclass('app.paginabouwer_ruimtes') IS NOT NULL THEN
       GRANT SELECT, INSERT, UPDATE, DELETE ON
@@ -504,6 +505,7 @@ BEGIN
         app.paginabouwer_opnamen,
         app.paginabouwer_collecties,
         app.paginabouwer_gegevens
+>>>>>>> 8af5bdfb (feat(BOUWER-001): відкритий візуальний конструктор сайтів і сторінок Paginabouwer (Етапи 1–4))
       TO mijnruimte_system;
     END IF;
     REVOKE INSERT, UPDATE, DELETE ON app.schema_migrations FROM mijnruimte_system;

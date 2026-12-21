@@ -50,118 +50,6 @@ import type {
 
 const tr = (taal: BouwerTaal, uk: string, nl: string) => (taal === 'uk' ? uk : nl);
 
-interface MerkPakket {
-  id: string;
-  uk: string;
-  nl: string;
-  thema: SiteThema;
-}
-
-const MERK_PAKKETTEN: MerkPakket[] = [
-  {
-    id: 'oceaan',
-    uk: 'Мій простір · Океан',
-    nl: 'Mijn Ruimte · Oceaan',
-    thema: {
-      modus: 'licht',
-      primair: '#0f766e',
-      secundair: '#0ea5e9',
-      achtergrond: '#ffffff',
-      oppervlak: '#f8fafc',
-      tekst: '#0f172a',
-      gedempt: '#475569',
-      kopFont: 'Inter, system-ui, -apple-system, sans-serif',
-      tekstFont: 'Inter, system-ui, -apple-system, sans-serif',
-      basisStraal: 12,
-    },
-  },
-  {
-    id: 'harmonie',
-    uk: 'Редакційна гармонія',
-    nl: 'Redactionele harmonie',
-    thema: {
-      modus: 'licht',
-      primair: '#12824c',
-      secundair: '#47b07d',
-      achtergrond: '#ffffff',
-      oppervlak: '#f4f8f5',
-      tekst: '#111827',
-      gedempt: '#4b5563',
-      kopFont: "Georgia, 'Times New Roman', serif",
-      tekstFont: 'Inter, system-ui, -apple-system, sans-serif',
-      basisStraal: 10,
-    },
-  },
-  {
-    id: 'smaragd',
-    uk: 'Смарагдова студія',
-    nl: 'Smaragden studio',
-    thema: {
-      modus: 'licht',
-      primair: '#047857',
-      secundair: '#10b981',
-      achtergrond: '#fcfdfb',
-      oppervlak: '#ecfdf5',
-      tekst: '#064e3b',
-      gedempt: '#374151',
-      kopFont: 'Inter, system-ui, -apple-system, sans-serif',
-      tekstFont: 'Inter, system-ui, -apple-system, sans-serif',
-      basisStraal: 16,
-    },
-  },
-  {
-    id: 'grafiet',
-    uk: 'Графітовий мінімалізм',
-    nl: 'Grafiet minimalisme',
-    thema: {
-      modus: 'licht',
-      primair: '#18181b',
-      secundair: '#3f3f46',
-      achtergrond: '#ffffff',
-      oppervlak: '#f4f4f5',
-      tekst: '#09090b',
-      gedempt: '#52525b',
-      kopFont: 'Inter, system-ui, -apple-system, sans-serif',
-      tekstFont: 'Inter, system-ui, -apple-system, sans-serif',
-      basisStraal: 6,
-    },
-  },
-  {
-    id: 'terracotta',
-    uk: 'Тепла теракота',
-    nl: 'Warme terracotta',
-    thema: {
-      modus: 'licht',
-      primair: '#b45309',
-      secundair: '#d97706',
-      achtergrond: '#fffdf9',
-      oppervlak: '#fef3c7',
-      tekst: '#292524',
-      gedempt: '#57534e',
-      kopFont: "Georgia, 'Times New Roman', serif",
-      tekstFont: 'Inter, system-ui, -apple-system, sans-serif',
-      basisStraal: 14,
-    },
-  },
-  {
-    id: 'nacht',
-    uk: 'Нічний індиго',
-    nl: 'Nachtelijk indigo',
-    thema: {
-      modus: 'donker',
-      primair: '#38bdf8',
-      secundair: '#818cf8',
-      achtergrond: '#0f172a',
-      oppervlak: '#1e293b',
-      tekst: '#f8fafc',
-      gedempt: '#cbd5e1',
-      kopFont: 'Inter, system-ui, -apple-system, sans-serif',
-      tekstFont: 'Inter, system-ui, -apple-system, sans-serif',
-      basisStraal: 14,
-    },
-  },
-];
-
 export type LinkerTab = 'elementen' | 'secties' | 'paginas' | 'thema' | 'lagen' | 'cms' | 'ai';
 
 const KNOOP_LABELS: Record<BouwerKnoopSoort, { uk: string; nl: string }> = {
@@ -551,8 +439,6 @@ export default function BouwerLinkerBalk({
   const [nieuweRijPrijs, setNieuweRijPrijs] = useState('');
 
   const [aiOpdracht, setAiOpdracht] = useState('');
-  const [aiCategorie, setAiCategorie] = useState<'genereer' | 'toevoegen' | 'ontwerp' | 'zandbak'>('genereer');
-  const [aiHistorie, setAiHistorie] = useState<string[]>([]);
 
   const actieveCollectie = useMemo(
     () => collecties.find((c) => c.id === actieveCollectieId) ?? collecties[0] ?? null,
@@ -906,33 +792,6 @@ export default function BouwerLinkerBalk({
                 {tr(taal, 'Темна палітра', 'Donker')}
               </button>
             </div>
-
-            <div className="pb-paneel-kop">
-              <strong>{tr(taal, 'Бренд-набори в один клік', 'Merksets met één klik')}</strong>
-            </div>
-            <div className="pb-merk-lijst" data-pb-merk-pakketten="1">
-              {MERK_PAKKETTEN.map((mp) => (
-                <button
-                  key={mp.id}
-                  type="button"
-                  className="pb-merk-kaart"
-                  disabled={!magBewerken}
-                  onClick={() => onWijzigThema(mp.thema)}
-                  data-pb-merk-pakket={mp.id}
-                >
-                  <div className="pb-merk-stalen" aria-hidden="true">
-                    <span style={{ background: mp.thema.achtergrond }} />
-                    <span style={{ background: mp.thema.primair }} />
-                    <span style={{ background: mp.thema.secundair }} />
-                    <span style={{ background: mp.thema.tekst }} />
-                  </div>
-                  <div className="pb-merk-info">
-                    <strong>{tr(taal, mp.uk, mp.nl)}</strong>
-                    <small style={{ fontFamily: mp.thema.kopFont }}>AaБб · {mp.thema.basisStraal} px</small>
-                  </div>
-                </button>
-              ))}
-            </div>
           </>
         ) : null}
 
@@ -1155,201 +1014,112 @@ export default function BouwerLinkerBalk({
           </>
         ) : null}
 
-        {tab === 'ai' ? (() => {
-          const geselecteerdeLaag = geselecteerdId ? platteLagen.find((x) => x.knoop.id === geselecteerdId)?.knoop ?? null : null;
-          const aiVoorbeelden: Record<'genereer' | 'toevoegen' | 'ontwerp' | 'zandbak', Array<{ label: string; prompt: string }>> = {
-            genereer: [
-              { label: tr(taal, 'Герой', 'Held-sectie'), prompt: tr(taal, 'Додай перший екран (герой)', 'Voeg een held-sectie toe') },
-              { label: tr(taal, 'Тарифи', 'Prijzen'), prompt: tr(taal, 'Додай таблицю тарифів', 'Voeg een prijstabel toe') },
-              { label: 'FAQ', prompt: tr(taal, 'Додай блок частих запитань FAQ', 'Voeg veelgestelde vragen toe') },
-            ],
-            toevoegen: [
-              { label: tr(taal, 'Форма заявки', 'Formulier'), prompt: tr(taal, 'Додай форму зворотного зв’язку', 'Voeg een contactformulier toe') },
-              { label: tr(taal, 'Переваги (3 картки)', 'Voordelen'), prompt: tr(taal, 'Додай сітку з 3 карток переваг', 'Voeg een 3-kaarten sectie toe') },
-              { label: tr(taal, 'Заклик до дії', 'CTA-balk'), prompt: tr(taal, 'Додай фінальний банер із кнопкою дії', 'Voeg een CTA-sectie toe') },
-            ],
-            ontwerp: [
-              { label: tr(taal, 'Темна палітра', 'Donker thema'), prompt: tr(taal, 'Увімкни темну палітру', 'Zet donker kleurenpalet aan') },
-              { label: tr(taal, 'Світла палітра', 'Licht thema'), prompt: tr(taal, 'Увімкни світлу палітру бренду', 'Zet licht kleurenpalet aan') },
-              { label: tr(taal, 'Оновити текст блоку', 'Tekst herschrijven'), prompt: tr(taal, 'Покращ і скороти текст вибраного блоку', 'Herschrijf de tekst van dit blok') },
-            ],
-            zandbak: [
-              { label: tr(taal, 'Калькулятор', 'Calculator'), prompt: tr(taal, 'Створи інтерактивний калькулятор вартості', 'Maak een interactieve kostencalculator') },
-              { label: tr(taal, 'Таймер', 'Timer'), prompt: tr(taal, 'Створи інтерактивний таймер', 'Maak een afteltimer') },
-              { label: tr(taal, 'Квіз-опитувальник', 'Quiz'), prompt: tr(taal, 'Створи інтерактивний віджет-опитувальник у пісочниці', 'Maak een interactieve quiz in zandbak') },
-            ],
-          };
-
-          return (
-            <>
-              <div className="pb-paneel-kop">
-                <h3>{tr(taal, 'ШІ-майстер на льоту', 'AI-assistent')}</h3>
-                {aiHistorie.length > 0 ? (
-                  <button
-                    type="button"
-                    className="pb-knop-pil-klein"
-                    onClick={() => {
-                      setAiHistorie([]);
-                      setAiOpdracht('');
-                      onVerwerpAi();
-                    }}
-                  >
-                    {tr(taal, 'Новий діалог', 'Nieuwe chat')}
-                  </button>
-                ) : null}
-              </div>
-              <p className="pb-meta-rij">
-                {tr(
-                  taal,
-                  'Опишіть потрібну секцію, дизайн або JS-віджет — спершу ви побачите попередній перегляд.',
-                  'Beschrijf een sectie, ontwerp of JS-widget — u bekijkt altijd eerst een voorstel.',
-                )}
-              </p>
-
-              <div className="pb-segment pb-ai-categorieen" role="tablist" aria-label={tr(taal, 'Категорії підказок ШІ', 'AI-categorieën')}>
-                {(
-                  [
-                    { id: 'genereer', uk: 'Створити', nl: 'Genereer' },
-                    { id: 'toevoegen', uk: 'Додати', nl: 'Voeg toe' },
-                    { id: 'ontwerp', uk: 'Дизайн', nl: 'Ontwerp' },
-                    { id: 'zandbak', uk: 'JS-віджет', nl: 'Zandbak' },
-                  ] as const
-                ).map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={aiCategorie === c.id}
-                    className={aiCategorie === c.id ? 'is-actief' : ''}
-                    onClick={() => setAiCategorie(c.id)}
-                  >
-                    {tr(taal, c.uk, c.nl)}
-                  </button>
-                ))}
-              </div>
-
-              <div className="pb-ai-chips">
-                {aiVoorbeelden[aiCategorie].map((chip) => (
-                  <button
-                    key={chip.label}
-                    type="button"
-                    className="pb-chip"
-                    disabled={!magBewerken || aiBezig}
-                    onClick={() => setAiOpdracht(chip.prompt)}
-                  >
-                    {chip.label}
-                  </button>
-                ))}
-              </div>
-
-              {geselecteerdeLaag ? (
-                <div className="pb-ai-context-chip" data-pb-ai-context-chip="1">
-                  <span>
-                    {tr(taal, 'Ціль', 'Doel')}: <strong>{geselecteerdeLaag.naam || geselecteerdeLaag.soort}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    className="pb-ikoon-knop"
-                    aria-label={tr(taal, 'Прибрати прив’язку блоку', 'Blokdoel wissen')}
-                    onClick={() => onSelecteerKnoop(null)}
-                  >
-                    ×
-                  </button>
-                </div>
-              ) : null}
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const txt = aiOpdracht.trim();
-                  if (!txt || !magBewerken) return;
-                  setAiHistorie((h) => [txt, ...h.filter((x) => x !== txt)].slice(0, 5));
-                  void onVraagAi(txt);
-                }}
-              >
-                <label className="pb-veld">
-                  <span>{tr(taal, 'Запит до ШІ-майстра', 'Opdracht voor AI')}</span>
-                  <textarea
-                    rows={3}
-                    disabled={!magBewerken || aiBezig}
-                    value={aiOpdracht}
-                    onChange={(e) => setAiOpdracht(e.target.value)}
-                    placeholder={tr(
-                      taal,
-                      'Наприклад: «Додай калькулятор вартості послуг»',
-                      'Bijv.: «Maak een interactieve kostencalculator»',
-                    )}
-                    data-pb-ai-invoer="1"
-                  />
-                </label>
+        {tab === 'ai' ? (
+          <>
+            <div className="pb-paneel-kop">
+              <h3>{tr(taal, 'ШІ-майстер на льоту', 'AI-assistent')}</h3>
+            </div>
+            <p className="pb-meta-rij">
+              {tr(
+                taal,
+                'Опишіть потрібну секцію, зміну теми або інтерактивний віджет — спершу ви побачите попередній перегляд.',
+                'Beschrijf een sectie, themawijziging of interactieve module — u bekijkt altijd eerst een voorstel.',
+              )}
+            </p>
+            <div className="pb-ai-chips">
+              {[
+                { label: tr(taal, 'Герой', 'Held-sectie'), prompt: tr(taal, 'Додай перший екран (герой)', 'Voeg een held-sectie toe') },
+                { label: tr(taal, 'Тарифи', 'Prijzen'), prompt: tr(taal, 'Додай таблицю тарифів', 'Voeg een prijstabel toe') },
+                { label: 'FAQ', prompt: tr(taal, 'Додай блок частих запитань FAQ', 'Voeg veelgestelde vragen toe') },
+                { label: tr(taal, 'Калькулятор', 'Calculator'), prompt: tr(taal, 'Створи інтерактивний калькулятор вартості', 'Maak een interactieve kostencalculator') },
+                { label: tr(taal, 'Таймер', 'Timer'), prompt: tr(taal, 'Створи інтерактивний таймер', 'Maak een afteltimer') },
+                { label: tr(taal, 'Темна тема', 'Donker thema'), prompt: tr(taal, 'Увімкни темну палітру', 'Zet donker kleurenpalet aan') },
+              ].map((chip) => (
                 <button
-                  type="submit"
-                  className="pb-knop-primair pb-knop-klein"
-                  disabled={!magBewerken || aiBezig || !aiOpdracht.trim()}
-                  data-pb-ai-genereer="1"
+                  key={chip.label}
+                  type="button"
+                  className="pb-chip"
+                  disabled={!magBewerken || aiBezig}
+                  onClick={() => setAiOpdracht(chip.prompt)}
                 >
-                  <Sparkles size={14} aria-hidden="true" />
-                  <span>
-                    {aiBezig
-                      ? tr(taal, 'Генерую…', 'Bezig met genereren…')
-                      : tr(taal, 'Показати пропозицію', 'Voorstel maken')}
-                  </span>
+                  {chip.label}
                 </button>
-              </form>
+              ))}
+            </div>
 
-              {aiVoorstel ? (
-                <div className="pb-ai-voorstel-kaart" data-pb-ai-voorstel="1">
-                  <div className="pb-paneel-kop">
-                    <strong>{tr(taal, 'Попередній перегляд ШІ', 'AI-voorstel')}</strong>
-                    <span className="pb-badge is-accent">
-                      {aiVoorstel.bron === 'ai'
-                        ? 'BYOK / AI'
-                        : tr(taal, 'Автономний синтез', 'Offline synthese')}
-                    </span>
-                  </div>
-                  <p>{aiVoorstel.voorstel.uitleg}</p>
-                  <small>
-                    {tr(taal, 'Операцій у плані', 'Aantal bewerkingen')}: {aiVoorstel.voorstel.operaties.length}
-                  </small>
-                  <div className="pb-actie-rij">
-                    <button
-                      type="button"
-                      className="pb-knop-primair pb-knop-klein"
-                      onClick={onPasAiToe}
-                      data-pb-ai-toepassen="1"
-                    >
-                      {tr(taal, 'Застосувати', 'Toepassen')}
-                    </button>
-                    <button
-                      type="button"
-                      className="pb-knop-secundair pb-knop-klein"
-                      onClick={onVerwerpAi}
-                      data-pb-ai-verwerpen="1"
-                    >
-                      {tr(taal, 'Скасувати', 'Verwerpen')}
-                    </button>
-                  </div>
-                </div>
-              ) : null}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!aiOpdracht.trim() || !magBewerken) return;
+                void onVraagAi(aiOpdracht.trim());
+              }}
+            >
+              <label className="pb-veld">
+                <span>{tr(taal, 'Запит до ШІ-майстра', 'Opdracht voor AI')}</span>
+                <textarea
+                  rows={3}
+                  disabled={!magBewerken || aiBezig}
+                  value={aiOpdracht}
+                  onChange={(e) => setAiOpdracht(e.target.value)}
+                  placeholder={tr(
+                    taal,
+                    'Наприклад: «Додай калькулятор вартості послуг»',
+                    'Bijv.: «Maak een interactieve kostencalculator»',
+                  )}
+                  data-pb-ai-invoer="1"
+                />
+              </label>
+              <button
+                type="submit"
+                className="pb-knop-primair pb-knop-klein"
+                disabled={!magBewerken || aiBezig || !aiOpdracht.trim()}
+                data-pb-ai-genereer="1"
+              >
+                <Sparkles size={14} aria-hidden="true" />
+                <span>
+                  {aiBezig
+                    ? tr(taal, 'Генерую…', 'Bezig met genereren…')
+                    : tr(taal, 'Показати пропозицію', 'Voorstel maken')}
+                </span>
+              </button>
+            </form>
 
-              {aiHistorie.length > 0 ? (
-                <div className="pb-lagen-lijst" aria-label={tr(taal, 'Нещодавні запити ШІ', 'Recente AI-opdrachten')}>
-                  <small className="pb-meta-rij">{tr(taal, 'Історія сеансу', 'Sessiegeschiedenis')}:</small>
-                  {aiHistorie.map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      className="pb-laag-rij"
-                      onClick={() => setAiOpdracht(item)}
-                    >
-                      <span className="pb-laag-naam">{item}</span>
-                    </button>
-                  ))}
+            {aiVoorstel ? (
+              <div className="pb-ai-voorstel-kaart" data-pb-ai-voorstel="1">
+                <div className="pb-paneel-kop">
+                  <strong>{tr(taal, 'Попередній перегляд ШІ', 'AI-voorstel')}</strong>
+                  <span className="pb-badge is-accent">
+                    {aiVoorstel.bron === 'ai'
+                      ? 'BYOK / AI'
+                      : tr(taal, 'Автономний синтез', 'Offline synthese')}
+                  </span>
                 </div>
-              ) : null}
-            </>
-          );
-        })() : null}
+                <p>{aiVoorstel.voorstel.uitleg}</p>
+                <small>
+                  {tr(taal, 'Операцій у плані', 'Aantal bewerkingen')}: {aiVoorstel.voorstel.operaties.length}
+                </small>
+                <div className="pb-actie-rij">
+                  <button
+                    type="button"
+                    className="pb-knop-primair pb-knop-klein"
+                    onClick={onPasAiToe}
+                    data-pb-ai-toepassen="1"
+                  >
+                    {tr(taal, 'Застосувати', 'Toepassen')}
+                  </button>
+                  <button
+                    type="button"
+                    className="pb-knop-secundair pb-knop-klein"
+                    onClick={onVerwerpAi}
+                    data-pb-ai-verwerpen="1"
+                  >
+                    {tr(taal, 'Скасувати', 'Verwerpen')}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </>
+        ) : null}
       </div>
     </aside>
   );
