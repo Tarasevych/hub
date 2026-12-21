@@ -38,6 +38,7 @@ remote	artefact/identiteit-015-20261114-173447	0eefcc31f0c367e0b6b3defac3241a0db
 remote	artefact/release-001-20261207	19f92da615a14e2d25a9be5cb0c52b5156ee38b7	false	remote:artefact/release-001-20261207		
 remote	audit/audit-2026-11-05-20261105-070523	7bb8765df3ac5e38d8185a94fc5d22c30a46d345	true	remote:audit/audit-2026-11-05-20261105-070523	remote:feature/identiteit-003-account-atelier-20261107-190805	1
 remote	audit/bouwer-001-context-20261221-160001	c1451de992d9d8edf30c19e3a48b48433ae55801	false	remote:audit/bouwer-001-context-20261221-160001	local:feature/bouwer-001-20261208-183802	1
+remote	audit/branch-context-001-20261221-160008	ea6e5bd02af1d4f2083e155776327a11c8b6c173	false	remote:audit/branch-context-001-20261221-160008	remote:voornaamst	1
 remote	audit/design-002-trace-20261105-154228	fef3f75b978f0bd8b6b97eb2c583a8fecab5524e	false	remote:audit/design-002-trace-20261105-154228	remote:Mijn-ruimte-reservekopieën	126
 remote	audit/klimop-001-manifest-agenten-20261120-161500	2d8ca66700ba96316ec3d787cb37518754755760	true	remote:audit/klimop-001-manifest-agenten-20261120-161500	remote:feature/upd-013-verdeelde-opslag-ux-meldpaneel-20261120-100000	1
 remote	audit/klimop-002-etappe0-1-fundament-20261120-175500	1bd343dd83ff2c5fd1007bf0d1a0371c2ce239a3	true	remote:audit/klimop-002-etappe0-1-fundament-20261120-175500	remote:audit/klimop-001-manifest-agenten-20261120-161500	2

@@ -121,6 +121,8 @@ def main():
         '## Збережені напрацювання', '',
         'Гілки зберігають окремі знімки. Два знімки робочих дерев містять відстежувані зміни, '
         'включно з видаленнями. Ігноровані локальні файли до них не входять.', '',
+        'BOUWER-001 і SITEBOUWER-005 стосуються конструкторів сторінок за назвами задач. '
+        'Перед об’єднанням перевірте реалізації обох знімків і межі компонентів.', '',
         'На комп’ютері власника додаткова історія збережена в `refs/preserve/branch-context-001/*`. '
         'Ці посилання локальні. Перед їх публікацією потрібно окремо перевірити, '
         'чи не містить стара історія даних, раніше вилучених із публічного репозиторію.', '',
@@ -133,10 +135,18 @@ def main():
         lines += [f'### {topic} · `{sha[:12]}`', '',
                   f'Знімок — {link(name)}. Джерело — `{original}`, '
                   f'[коміт](https://github.com/Tarasevych/hub/commit/{source_sha}).', '']
+        focus = None
+        if topic != 'release-001':
+            work_paths = changed(source_sha, sha)
+            parent = git('rev-parse', f'{source_sha}^1').strip()
+            focus = work_paths | changed(parent, source_sha)
+            lines += ['Файли незакоміченої роботи у знімку', '']
+            lines += [f'- `{path}`' for path in sorted(work_paths)]
+            lines += ['']
         pattern = 'release-001' if topic == 'release-001' else 'bouwer'
         candidates = [('voornaamst', main_sha)] + [(n, s) for n, s in remote.items() if pattern in n.lower()]
         candidates += [(n, local[n]) for n in SNAPSHOTS if pattern in n.lower() and n not in remote and n in local]
-        evidence = []
+        evidence, general_only = [], []
         for candidate, target in candidates:
             if candidate == name:
                 continue
@@ -151,16 +161,27 @@ def main():
             if common == target:
                 evidence.append((candidate, 'ця гілка є предком знімка', []))
                 continue
-            overlap = sorted(changed(common, sha) & changed(common, target))
+            overlap = changed(common, sha) & changed(common, target)
+            if focus is not None:
+                overlap &= focus
+                general = {p for p in overlap if p.startswith('migrations/') or '.generated.' in p
+                           or p in ('backend/index.ts', 'server/start.ts')}
+                if overlap and overlap == general:
+                    general_only.append(candidate)
+                    continue
+            overlap = sorted(overlap, key=lambda p: ('bouwer' not in p.lower(), p))
             if overlap:
                 evidence.append((candidate, f'спільно змінених шляхів від бази — {len(overlap)}', overlap[:3]))
         if not evidence:
-            lines += ['Серед тематичних гілок збігів шляхів або прямого зв’язку предків не знайдено.', '']
+            lines += ['Серед тематичних гілок прямих зв’язків предків або збігів поза загальними файлами не знайдено.', '']
         else:
             for candidate, description, paths in evidence:
                 examples = ', '.join(f'`{p}`' for p in paths)
                 lines.append(f'- {link(candidate)} — {description}.' + (f' Приклади — {examples}.' if examples else ''))
             lines.append('')
+        if general_only:
+            lines += ['Лише загальні файли збігаються з цими гілками. Перевірте зв’язок вручну. ' +
+                      ', '.join(link(candidate) for candidate in general_only) + '.', '']
     lines += [
         '## Порядок роботи агентів', '',
         'Перед перенесенням змін знайдіть задачу й пов’язані гілки в карті. '
@@ -193,6 +214,9 @@ def main():
         '## Збережені напрацювання': '## Bewaarde werkzaamheden',
         'Гілки зберігають окремі знімки. Два знімки робочих дерев містять відстежувані зміни, включно з видаленнями.': 'De takken bewaren afzonderlijke momentopnamen. Twee werkboommomentopnamen bevatten gevolgde wijzigingen, inclusief verwijderingen.',
         'Ігноровані локальні файли до них не входять.': 'Genegeerde lokale bestanden zijn niet opgenomen.',
+        'BOUWER-001 і SITEBOUWER-005 стосуються конструкторів сторінок за назвами задач. Перед об’єднанням перевірте реалізації обох знімків і межі компонентів.': 'De taaknamen BOUWER-001 en SITEBOUWER-005 verwijzen naar paginabouwers. Bekijk beide implementaties en de grenzen van de componenten vóór samenvoeging.',
+        'Файли незакоміченої роботи у знімку': 'Bestanden van het niet gecommitte werk in de momentopname',
+        'Лише загальні файли збігаються з цими гілками. Перевірте зв’язок вручну.': 'Alleen algemene bestanden overlappen met deze takken. Controleer het verband handmatig.',
         'На комп’ютері власника додаткова історія збережена в ': 'Op de computer van de eigenaar staat aanvullende geschiedenis in ',
         'Ці посилання локальні. Перед їх публікацією потрібно окремо перевірити, чи не містить стара історія даних, раніше вилучених із публічного репозиторію.': 'Deze verwijzingen zijn lokaal. Controleer vóór publicatie afzonderlijk of de oude geschiedenis gegevens bevat die eerder uit het openbare repository zijn verwijderd.',
         'Знімок — ': 'Momentopname — ', 'Джерело — ': 'Bron — ', '[коміт]': '[commit]',
@@ -201,7 +225,7 @@ def main():
         'ця гілка є предком знімка': 'deze tak is een voorouder van de momentopname',
         'спільно змінених шляхів від бази — ': 'aantal paden dat in beide sinds de basis is gewijzigd — ',
         ' Приклади — ': ' Voorbeelden — ',
-        'Серед тематичних гілок збігів шляхів або прямого зв’язку предків не знайдено.': 'Bij de verwante takken is geen overlap van paden of directe voorouderrelatie gevonden.',
+        'Серед тематичних гілок прямих зв’язків предків або збігів поза загальними файлами не знайдено.': 'Bij de verwante takken zijn geen directe voorouderrelaties of overlappende paden buiten de algemene bestanden gevonden.',
         '## Порядок роботи агентів': '## Werkwijze voor agenten',
         'Перед перенесенням змін знайдіть задачу й пов’язані гілки в карті. Звірте актуальні SHA, історію та зміст змін.': 'Zoek vóór het overzetten de taak en verwante takken in het overzicht. Vergelijk de actuele SHA’s, geschiedenis en inhoud.',
         'Якщо реалізації перекриваються, створіть окрему робочу гілку від погодженої основи, зафіксуйте джерела комітів і розв’яжіть конфлікти явно.': 'Maak bij overlappende implementaties een aparte werktak vanaf de afgesproken basis, leg de broncommits vast en los conflicten expliciet op.',

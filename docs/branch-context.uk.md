@@ -2,7 +2,7 @@
 
 # Карта зв’язків гілок
 
-Знімок історії Git станом на 2026-12-21 15:13 UTC.
+Знімок історії Git станом на 2026-12-21 15:17 UTC.
 
 Основна гілка — `voornaamst` (`7a37a768676373ef3c2b5a40bc20504bd7ec3d5b`). Повний перелік віддалених і локальних посилань містить [branch-inventory.tsv](branch-inventory.tsv).
 
@@ -19,51 +19,59 @@
 
 Гілки зберігають окремі знімки. Два знімки робочих дерев містять відстежувані зміни, включно з видаленнями. Ігноровані локальні файли до них не входять.
 
+BOUWER-001 і SITEBOUWER-005 стосуються конструкторів сторінок за назвами задач. Перед об’єднанням перевірте реалізації обох знімків і межі компонентів.
+
 На комп’ютері власника додаткова історія збережена в `refs/preserve/branch-context-001/*`. Ці посилання локальні. Перед їх публікацією потрібно окремо перевірити, чи не містить стара історія даних, раніше вилучених із публічного репозиторію.
 
 ### bouwer-001 · `c1451de992d9`
 
 Знімок — [audit/bouwer-001-context-20261221-160001](https://github.com/Tarasevych/hub/tree/audit/bouwer-001-context-20261221-160001). Джерело — `feature/bouwer-001-20261208-183802`, [коміт](https://github.com/Tarasevych/hub/commit/d2fd683abb5fc9cf9f1d570d66b73a7455fd7b48).
 
-- [voornaamst](https://github.com/Tarasevych/hub/tree/voornaamst) — спільно змінених шляхів від бази — 17. Приклади — `backend/index.ts`, `migrations/rechten.sql`, `public/canonical-service.js`.
-- [audit/sitebouwer-005-context-20261221-160002](https://github.com/Tarasevych/hub/tree/audit/sitebouwer-005-context-20261221-160002) — спільно змінених шляхів від бази — 15. Приклади — `backend/index.ts`, `migrations/rechten.sql`, `public/canonical-service.js`.
-- [feature/sitebouwer-001-20261209-124500](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-001-20261209-124500) — спільно змінених шляхів від бази — 15. Приклади — `backend/index.ts`, `migrations/rechten.sql`, `public/canonical-service.js`.
-- [feature/sitebouwer-005-volledig-20261209-141500](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-005-volledig-20261209-141500) — спільно змінених шляхів від бази — 15. Приклади — `backend/index.ts`, `migrations/rechten.sql`, `public/canonical-service.js`.
-- [feature/sitebouwer-006-20261209-181935](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-006-20261209-181935) — спільно змінених шляхів від бази — 15. Приклади — `backend/index.ts`, `migrations/rechten.sql`, `public/canonical-service.js`.
-- [feature/sitebouwer-008-20261214-151000](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-008-20261214-151000) — спільно змінених шляхів від бази — 17. Приклади — `backend/index.ts`, `migrations/rechten.sql`, `public/canonical-service.js`.
-- [feature/sitebouwer-009-20261214-155200](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-009-20261214-155200) — спільно змінених шляхів від бази — 17. Приклади — `backend/index.ts`, `migrations/rechten.sql`, `public/canonical-service.js`.
-- [fix/sitebouwer-007-20261210-153000](https://github.com/Tarasevych/hub/tree/fix/sitebouwer-007-20261210-153000) — спільно змінених шляхів від бази — 15. Приклади — `backend/index.ts`, `migrations/rechten.sql`, `public/canonical-service.js`.
-- [fix/sitebouwer-010-unified-20261214-211200](https://github.com/Tarasevych/hub/tree/fix/sitebouwer-010-unified-20261214-211200) — спільно змінених шляхів від бази — 17. Приклади — `backend/index.ts`, `migrations/rechten.sql`, `public/canonical-service.js`.
-- [fix/sitebouwer-011-volledig-20261215-153651](https://github.com/Tarasevych/hub/tree/fix/sitebouwer-011-volledig-20261215-153651) — спільно змінених шляхів від бази — 17. Приклади — `backend/index.ts`, `migrations/rechten.sql`, `public/canonical-service.js`.
-- [release/sitebouwer-006-20261209-193054](https://github.com/Tarasevych/hub/tree/release/sitebouwer-006-20261209-193054) — спільно змінених шляхів від бази — 15. Приклади — `backend/index.ts`, `migrations/rechten.sql`, `public/canonical-service.js`.
-- [release/sitebouwer-006-20261209-205000](https://github.com/Tarasevych/hub/tree/release/sitebouwer-006-20261209-205000) — спільно змінених шляхів від бази — 15. Приклади — `backend/index.ts`, `migrations/rechten.sql`, `public/canonical-service.js`.
-- [release/sitebouwer-007-20261210-155500](https://github.com/Tarasevych/hub/tree/release/sitebouwer-007-20261210-155500) — спільно змінених шляхів від бази — 15. Приклади — `backend/index.ts`, `migrations/rechten.sql`, `public/canonical-service.js`.
-- [release/sitebouwer-008-20261214-184128](https://github.com/Tarasevych/hub/tree/release/sitebouwer-008-20261214-184128) — спільно змінених шляхів від бази — 17. Приклади — `backend/index.ts`, `migrations/rechten.sql`, `public/canonical-service.js`.
-- [release/sitebouwer-009-20261214-191800](https://github.com/Tarasevych/hub/tree/release/sitebouwer-009-20261214-191800) — спільно змінених шляхів від бази — 17. Приклади — `backend/index.ts`, `migrations/rechten.sql`, `public/canonical-service.js`.
-- [release/sitebouwer-010-20261214-213650](https://github.com/Tarasevych/hub/tree/release/sitebouwer-010-20261214-213650) — спільно змінених шляхів від бази — 17. Приклади — `backend/index.ts`, `migrations/rechten.sql`, `public/canonical-service.js`.
-- [release/sitebouwer-011-20261215-192749](https://github.com/Tarasevych/hub/tree/release/sitebouwer-011-20261215-192749) — спільно змінених шляхів від бази — 17. Приклади — `backend/index.ts`, `migrations/rechten.sql`, `public/canonical-service.js`.
+Файли незакоміченої роботи у знімку
+
+- `migrations/rechten.sql`
+- `orchestratie/onderwerpen/paginabouwer.json`
+- `orchestratie/ontwikkelarchieven/BOUWER-001.json`
+- `orchestratie/taken/BOUWER-001.json`
+- `shared/paginabouwer-uitvoer.ts`
+- `src/paginabouwer/BouwerBovenbalk.tsx`
+- `src/paginabouwer/BouwerDoek.tsx`
+- `src/paginabouwer/BouwerLinkerBalk.tsx`
+- `src/paginabouwer/PaginabouwerWerkruimte.tsx`
+- `src/paginabouwer/paginabouwer.css`
+- `tests/eenheid/paginabouwer-001.test.ts`
+- `tests/eenheid/paginabouwer-uitdaging.test.ts`
+
+Серед тематичних гілок прямих зв’язків предків або збігів поза загальними файлами не знайдено.
+
+Лише загальні файли збігаються з цими гілками. Перевірте зв’язок вручну. [voornaamst](https://github.com/Tarasevych/hub/tree/voornaamst), [audit/sitebouwer-005-context-20261221-160002](https://github.com/Tarasevych/hub/tree/audit/sitebouwer-005-context-20261221-160002), [feature/sitebouwer-001-20261209-124500](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-001-20261209-124500), [feature/sitebouwer-005-volledig-20261209-141500](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-005-volledig-20261209-141500), [feature/sitebouwer-006-20261209-181935](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-006-20261209-181935), [feature/sitebouwer-008-20261214-151000](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-008-20261214-151000), [feature/sitebouwer-009-20261214-155200](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-009-20261214-155200), [fix/sitebouwer-007-20261210-153000](https://github.com/Tarasevych/hub/tree/fix/sitebouwer-007-20261210-153000), [fix/sitebouwer-010-unified-20261214-211200](https://github.com/Tarasevych/hub/tree/fix/sitebouwer-010-unified-20261214-211200), [fix/sitebouwer-011-volledig-20261215-153651](https://github.com/Tarasevych/hub/tree/fix/sitebouwer-011-volledig-20261215-153651), [release/sitebouwer-006-20261209-193054](https://github.com/Tarasevych/hub/tree/release/sitebouwer-006-20261209-193054), [release/sitebouwer-006-20261209-205000](https://github.com/Tarasevych/hub/tree/release/sitebouwer-006-20261209-205000), [release/sitebouwer-007-20261210-155500](https://github.com/Tarasevych/hub/tree/release/sitebouwer-007-20261210-155500), [release/sitebouwer-008-20261214-184128](https://github.com/Tarasevych/hub/tree/release/sitebouwer-008-20261214-184128), [release/sitebouwer-009-20261214-191800](https://github.com/Tarasevych/hub/tree/release/sitebouwer-009-20261214-191800), [release/sitebouwer-010-20261214-213650](https://github.com/Tarasevych/hub/tree/release/sitebouwer-010-20261214-213650), [release/sitebouwer-011-20261215-192749](https://github.com/Tarasevych/hub/tree/release/sitebouwer-011-20261215-192749).
 
 ### sitebouwer-005 · `c197f439caeb`
 
 Знімок — [audit/sitebouwer-005-context-20261221-160002](https://github.com/Tarasevych/hub/tree/audit/sitebouwer-005-context-20261221-160002). Джерело — `feature/sitebouwer-005-volledig-20261209-141500`, [коміт](https://github.com/Tarasevych/hub/commit/c0514d03cd64f08d85ec739e7d683c663d07048f).
 
-- [voornaamst](https://github.com/Tarasevych/hub/tree/voornaamst) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `server/start.ts`.
-- [audit/bouwer-001-context-20261221-160001](https://github.com/Tarasevych/hub/tree/audit/bouwer-001-context-20261221-160001) — спільно змінених шляхів від бази — 15. Приклади — `backend/index.ts`, `migrations/rechten.sql`, `public/canonical-service.js`.
+Файли незакоміченої роботи у знімку
+
+- `orchestratie/taken/SITEBOUWER-005.json`
+
+- [voornaamst](https://github.com/Tarasevych/hub/tree/voornaamst) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `shared/sitebouwer-compiler.ts`.
 - [feature/sitebouwer-001-20261209-124500](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-001-20261209-124500) — ця гілка є предком знімка.
 - [feature/sitebouwer-005-volledig-20261209-141500](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-005-volledig-20261209-141500) — ця гілка є предком знімка.
 - [feature/sitebouwer-006-20261209-181935](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-006-20261209-181935) — спільно змінених шляхів від бази — 3. Приклади — `backend/sitebouwer-opslag.ts`, `src/sitebouwer/BouwerSeoDomeinPaneel.tsx`, `src/sitebouwer/BouwerStudio.tsx`.
-- [feature/sitebouwer-008-20261214-151000](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-008-20261214-151000) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `server/start.ts`.
-- [feature/sitebouwer-009-20261214-155200](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-009-20261214-155200) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `server/start.ts`.
-- [fix/sitebouwer-007-20261210-153000](https://github.com/Tarasevych/hub/tree/fix/sitebouwer-007-20261210-153000) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `server/start.ts`.
-- [fix/sitebouwer-010-unified-20261214-211200](https://github.com/Tarasevych/hub/tree/fix/sitebouwer-010-unified-20261214-211200) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `server/start.ts`.
-- [fix/sitebouwer-011-volledig-20261215-153651](https://github.com/Tarasevych/hub/tree/fix/sitebouwer-011-volledig-20261215-153651) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `server/start.ts`.
+- [feature/sitebouwer-008-20261214-151000](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-008-20261214-151000) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `shared/sitebouwer-compiler.ts`.
+- [feature/sitebouwer-009-20261214-155200](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-009-20261214-155200) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `shared/sitebouwer-compiler.ts`.
+- [fix/sitebouwer-007-20261210-153000](https://github.com/Tarasevych/hub/tree/fix/sitebouwer-007-20261210-153000) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `shared/sitebouwer-compiler.ts`.
+- [fix/sitebouwer-010-unified-20261214-211200](https://github.com/Tarasevych/hub/tree/fix/sitebouwer-010-unified-20261214-211200) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `shared/sitebouwer-compiler.ts`.
+- [fix/sitebouwer-011-volledig-20261215-153651](https://github.com/Tarasevych/hub/tree/fix/sitebouwer-011-volledig-20261215-153651) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `shared/sitebouwer-compiler.ts`.
 - [release/sitebouwer-006-20261209-193054](https://github.com/Tarasevych/hub/tree/release/sitebouwer-006-20261209-193054) — спільно змінених шляхів від бази — 3. Приклади — `backend/sitebouwer-opslag.ts`, `src/sitebouwer/BouwerSeoDomeinPaneel.tsx`, `src/sitebouwer/BouwerStudio.tsx`.
 - [release/sitebouwer-006-20261209-205000](https://github.com/Tarasevych/hub/tree/release/sitebouwer-006-20261209-205000) — спільно змінених шляхів від бази — 3. Приклади — `backend/sitebouwer-opslag.ts`, `src/sitebouwer/BouwerSeoDomeinPaneel.tsx`, `src/sitebouwer/BouwerStudio.tsx`.
-- [release/sitebouwer-007-20261210-155500](https://github.com/Tarasevych/hub/tree/release/sitebouwer-007-20261210-155500) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `server/start.ts`.
-- [release/sitebouwer-008-20261214-184128](https://github.com/Tarasevych/hub/tree/release/sitebouwer-008-20261214-184128) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `server/start.ts`.
-- [release/sitebouwer-009-20261214-191800](https://github.com/Tarasevych/hub/tree/release/sitebouwer-009-20261214-191800) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `server/start.ts`.
-- [release/sitebouwer-010-20261214-213650](https://github.com/Tarasevych/hub/tree/release/sitebouwer-010-20261214-213650) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `server/start.ts`.
-- [release/sitebouwer-011-20261215-192749](https://github.com/Tarasevych/hub/tree/release/sitebouwer-011-20261215-192749) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `server/start.ts`.
+- [release/sitebouwer-007-20261210-155500](https://github.com/Tarasevych/hub/tree/release/sitebouwer-007-20261210-155500) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `shared/sitebouwer-compiler.ts`.
+- [release/sitebouwer-008-20261214-184128](https://github.com/Tarasevych/hub/tree/release/sitebouwer-008-20261214-184128) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `shared/sitebouwer-compiler.ts`.
+- [release/sitebouwer-009-20261214-191800](https://github.com/Tarasevych/hub/tree/release/sitebouwer-009-20261214-191800) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `shared/sitebouwer-compiler.ts`.
+- [release/sitebouwer-010-20261214-213650](https://github.com/Tarasevych/hub/tree/release/sitebouwer-010-20261214-213650) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `shared/sitebouwer-compiler.ts`.
+- [release/sitebouwer-011-20261215-192749](https://github.com/Tarasevych/hub/tree/release/sitebouwer-011-20261215-192749) — спільно змінених шляхів від бази — 6. Приклади — `backend/sitebouwer-opslag.ts`, `backend/sitebouwer-vitrine.ts`, `shared/sitebouwer-compiler.ts`.
+
+Лише загальні файли збігаються з цими гілками. Перевірте зв’язок вручну. [audit/bouwer-001-context-20261221-160001](https://github.com/Tarasevych/hub/tree/audit/bouwer-001-context-20261221-160001).
 
 ### release-001 · `7c2a30e6195a`
 
