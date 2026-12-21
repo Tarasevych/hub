@@ -98,7 +98,7 @@ export async function beheerHerstelMelding(details: Record<string, unknown>, tek
 }
 
 /** Kaart naar alle gekoppelde Telegrams van een account met recht «meldingen». Fouten per chat stoppen de rest niet. */
-export async function naarTelegrams(userId: string, inhoud: (taal: 'uk' | 'nl' | 'beide') => string, kaart: KaartSoort, knoppen?: (telegramId: string, taal: 'uk' | 'nl' | 'beide') => Promise<Knop[][]>, alleenKoppeling?: string): Promise<number> {
+export async function naarTelegrams(userId: string, inhoud: (taal: 'uk' | 'nl' | 'beide') => string, kaart: KaartSoort, knoppen?: (telegramId: string, taal: 'uk' | 'nl' | 'beide') => Promise<Knop[][]>, alleenKoppeling?: string, opties?: { stil?: boolean }): Promise<number> {
   const naam = await accountNaam(userId);
   let n = 0;
   for (const k of await koppelingenVanGebruiker(userId)) {
@@ -108,7 +108,7 @@ export async function naarTelegrams(userId: string, inhoud: (taal: 'uk' | 'nl' |
     try {
       const { taal } = await taalVoor(k.telegram_id);
       const extra = knoppen ? await knoppen(k.telegram_id, taal) : [[{ url: `${SITE_BASIS()}/aanmeldmethoden`, tekst: t(TEKST.knopOpenSite, taal) }]];
-      await stuur(k.chat_id, `${strook(naam, k.kleur, taal)}\n\n${inhoud(taal)}`, taal, { kaart, knoppen: await knoppenMaken(k.telegram_id, `melding-${k.id}-${Date.now()}`, extra) });
+      await stuur(k.chat_id, `${strook(naam, k.kleur, taal)}\n\n${inhoud(taal)}`, taal, { kaart, stil: opties?.stil === true, knoppen: await knoppenMaken(k.telegram_id, `melding-${k.id}-${Date.now()}`, extra) });
       n++;
     } catch { /* volgende chat */ }
   }

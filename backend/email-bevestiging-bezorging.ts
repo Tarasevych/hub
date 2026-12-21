@@ -890,18 +890,20 @@ export async function verwerkEmailWachtrij(
       codeTekst = ontsleuteld;
     }
 
-    const onderwerp =
-      taal === 'nl'
-        ? 'Bevestigingscode voor aanmelden bij Mijn Ruimte'
-        : 'Код підтвердження входу в «Мій простір»';
-    const tekstLichaam =
-      taal === 'nl'
-        ? `Uw eenmalige bevestigingscode: ${codeTekst}\nGeldig gedurende 10 minuten. Deel deze code met niemand.`
-        : `Ваш одноразовий код підтвердження: ${codeTekst}\nДійсний 10 хвилин. Нікому не передавайте цей код.`;
-    const htmlLichaam =
-      taal === 'nl'
-        ? `<!doctype html><html lang="nl"><body><p>Uw eenmalige bevestigingscode:</p><p style="font-size:28px;font-weight:700;letter-spacing:4px">${codeTekst}</p><p>Geldig gedurende 10 minuten.</p></body></html>`
-        : `<!doctype html><html lang="uk"><body><p>Ваш одноразовий код підтвердження:</p><p style="font-size:28px;font-weight:700;letter-spacing:4px">${codeTekst}</p><p>Дійсний протягом 10 хвилин.</p></body></html>`;
+    const { bouwBevestigingsEmailSjabloon } = await import('./email-bevestiging-sjablonen');
+    const { leesEmailKanaalVoorkeuren } = await import('./email-bevestiging-actie');
+    const voork = taak.user_id ? await leesEmailKanaalVoorkeuren(taak.user_id).catch(() => null) : null;
+    const sjabloon = bouwBevestigingsEmailSjabloon({
+      taal,
+      code: codeTekst || '000000',
+      codeId: taak.code_id || taak.id,
+      tijdTekst: new Date().toLocaleString(taal === 'nl' ? 'nl-BE' : 'uk-UA', { timeZone: 'Europe/Brussels' }),
+      locatieTekst: String(taak.metadata_json?.locatie || ''),
+      apparaatTekst: String(taak.metadata_json?.apparaat || ''),
+      urlJa: `https://id.tarasevych.com/email-actie?id=${encodeURIComponent(taak.code_id || taak.id)}&doel=ja`,
+      urlNee: `https://id.tarasevych.com/email-actie?id=${encodeURIComponent(taak.code_id || taak.id)}&doel=nee`,
+      toonCodeInOnderwerp: voork?.toonCodeInOnderwerp === true,
+    });
 
     const uit = await verzendMetFallback(
       profielen,
@@ -912,9 +914,10 @@ export async function verwerkEmailWachtrij(
         codeId: taak.code_id,
         ontvanger,
         eigenaarAdresBevestigd: taak.eigenaar_adres_bevestigd === true,
-        onderwerp,
-        tekstLichaam,
-        htmlLichaam,
+        onderwerp: sjabloon.onderwerp,
+        tekstLichaam: sjabloon.tekstLichaam,
+        htmlLichaam: sjabloon.htmlLichaam,
+        ampHtmlLichaam: sjabloon.ampHtmlLichaam,
         taal,
       },
       deps,

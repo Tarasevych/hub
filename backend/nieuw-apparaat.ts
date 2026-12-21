@@ -129,6 +129,22 @@ export async function naAanmelding(o: { userId: string; email: string; ua?: stri
     if (keuze === 'uit') return 'stil';
     const { titel, tekst } = nieuwApparaatTekst({ email: o.email, label, methode: o.methode, locatie: o.locatie, tijd: (deps.nu || Date.now)() });
     await meld(o.userId, MELDING_SOORT_NIEUW_APPARAAT, titel, tekst, `https://id.tarasevych.com/sessions?apparaat=${ins.rows[0].id}`);
+    // ADR-001 (Етап 3, §4.1): тихе сповіщення (disable_notification: true) у прив'язаний Telegram про новий пристрій.
+    void import('./telegram-aanmelden/meldingen')
+      .then(({ naarTelegrams }) =>
+        naarTelegrams(
+          o.userId,
+          (tgTaal) =>
+            tgTaal === 'nl'
+              ? `Nieuwe aanmelding op een nieuw apparaat («${label}», methode: ${o.methode || 'onbekend'}). Controleer uw sessies als u dit niet was.`
+              : `Новий вхід із нового пристрою («${label}», спосіб: ${o.methode || 'невідомий'}). Якщо це були не ви — перевірте «Мої пристрої».`,
+          'nieuwApparaat',
+          undefined,
+          undefined,
+          { stil: true },
+        ),
+      )
+      .catch(() => undefined);
     return 'gemeld';
   } catch (err) {
     console.error('[nieuw-apparaat] melding na aanmelding mislukt (aanmelding gaat gewoon door):', (err as Error).message);

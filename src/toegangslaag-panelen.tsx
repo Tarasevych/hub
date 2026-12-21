@@ -14,6 +14,8 @@ import {InfoTip} from './InfoTip';
 import {useState} from 'react';
 import type {Lang} from './toegangslaag-teksten';
 import {PasskeysSection} from './ToegangssleutelsSectie';
+import EmailCodeKanalenPaneel from './aanmelden/EmailCodeKanalenPaneel';
+import type {EmailBevestigingStatus} from './aanmelden/EmailCodeInvoer';
 import {HerstelcodesSectie} from './HerstelcodesSectie';
 import {SleutelkluisSectie} from './SleutelkluisSectie';
 import {ToegangWijziging,wijzigingUitUrl} from './ToegangWijziging';
@@ -47,6 +49,7 @@ type Snapshot={
   aanmeldWegen?:{passkey:boolean;wachtwoord:boolean;extern:boolean};
   herstelbaar?:Array<{id:string;soort:string;method:string;herstelTot:number;zelf:boolean;doorBeheer:boolean}>;
   phone?:{configured:boolean;verified:boolean;pending?:boolean;value:string;sms?:{vlag:boolean;klaar:boolean;voorwaarde:[string,string]|null;codeTot:number}};
+  emailBevestiging?:EmailBevestigingStatus;
 };
 
 type Props={
@@ -212,6 +215,7 @@ export function AccessPlanePanels(p:Props){
             {!wachtwoordUit&&<button type='button' className='secondary' disabled={laden} data-wachtwoord-knop onClick={()=>setWachtwoordOpen(v=>!v)}>{wachtwoordOpen?<X/>:heeftWachtwoord?<Pencil/>:<Plus/>}{wachtwoordOpen?tr(lang,'Закрити','Sluiten'):heeftWachtwoord?tr(lang,'Керувати','Beheren'):tr(lang,'Задати пароль','Wachtwoord instellen')}</button>}
           </div>
         </div>
+        <EmailCodeKanalenPaneel lang={lang} kanaalStatus={data.emailBevestiging} isLaatsteMethode={Boolean(data.lockout.protected&&data.methods.find(m=>m.id==='email_code')?.bound)} admin={!!data.admin}/>
         <AanmeldWegenExtra lang={lang} herstelbaar={data.herstelbaar} telefoon={data.phone} context={p.context} write={write} load={p.load}/>
       </div>
       {/* IDENTITEIT-011: ключі доступу живуть у «Безпеці» (як у карті розвитку); тут лише перехід, щоб їх не дублювати. */}

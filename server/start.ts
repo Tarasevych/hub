@@ -437,6 +437,8 @@ export function csrfAfwijzing(method: string, headers: http.IncomingHttpHeaders,
   if (SAFE_METHODS.has(method)) return '';
   const origin = String(headers.origin || '').trim().toLowerCase();
   if (origin && /^chrome-extension:\/\/[a-p]{32}$/.test(origin) && EXTENSIE_PADEN.has(pad) && !headers.cookie) return '';
+  // ADR-001 (Етап 3, §3.2): вузький виняток для перевірених AMP4EMAIL-запитів на /api/email-actie/verbruik (без cookie, білий список Origin + AMP-Email-Sender).
+  if (pad === '/api/email-actie/verbruik' && !headers.cookie && Boolean(headers['amp-email-sender']) && (origin === 'https://mail.google.com' || origin === 'https://amp.gmail.dev' || origin === 'https://mail.yahoo.com')) return '';
   if (lokaal && origin && /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(origin)) return '';
   if (origin) return ALLOWED_ORIGINS.has(origin) ? '' : 'CSRF_ORIGIN_DENIED';
   return headers.cookie ? 'CSRF_ORIGIN_REQUIRED' : '';
@@ -1266,6 +1268,14 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
   // MCP-connector voor Claude: nette URL's op mcp.* worden onder /api/mcp-connector/* gerouteerd (zie connectorPad).
   const connector = host === SERVICE_HOSTS.mcp ? connectorPad(url) : null;
   const apiUrl = connector ?? url;
+  // ADR-001 (Етап 3, §3.2): легка безпечна сторінка підтвердження GET /email-actie без зміни стану.
+  if (url.pathname === '/email-actie' && (req.method === 'GET' || req.method === 'HEAD')) {
+    const ip = clientIp(req);
+    const ev = buildEvent(req, url, '', ip);
+    if (lokaalPreview) ev.headers['x-forwarded-proto'] = 'http';
+    const response = await handler(ev as never) as RouterResponse;
+    return writeRouterResponse(res, response);
+  }
   if (apiUrl.pathname.startsWith('/api/')) {
     // Audit-fix 3: niet-canonieke API-paden (//, afsluitende /, punt-segmenten) → 404 vóór CSRF/rate limit/routering.
     if (!isCanoniekPad(apiUrl.pathname)) return sendJson(res, 404, { error: 'Not found', reasonCode: 'PATH_NOT_CANONICAL' });

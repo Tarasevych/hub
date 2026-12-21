@@ -1,0 +1,160 @@
+/* ADR-001 (Етап 3, §3.1, §3.3, §4.2): адаптивна форма введення 6-значного email-коду (WCAG 2.2 AA, контраст >= 4.5:1). */
+.mr-email-code-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.mr-email-code-veld {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.mr-email-code-invoer {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1.5px solid #64748b;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 16px;
+}
+
+.mr-email-code-cijfers {
+  letter-spacing: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.mr-email-code-invoer:focus-visible,
+.mr-email-code-knop:focus-visible,
+.mr-email-code-details summary:focus-visible,
+.mr-email-code-link:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.mr-email-code-knop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mr-email-code-knop:disabled {
+  background: #64748b;
+  color: #ffffff;
+  cursor: not-allowed;
+}
+
+.mr-email-code-knop-sec {
+  background: #f1f5f9;
+  color: #0f172a;
+  border: 1px solid #64748b;
+}
+
+.mr-email-code-status {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #1e293b;
+}
+
+.mr-email-code-fout {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #b91c1c;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.mr-email-code-details {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid #b45309;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #78350f;
+  font-size: 13px;
+}
+
+.mr-email-code-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #78350f;
+}
+
+.mr-email-code-link {
+  display: inline-block;
+  margin-top: 6px;
+  color: #1d4ed8;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.mr-email-kanalen-rij {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.mr-email-kanaal-optie {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: #0f172a;
+}
+
+.mr-email-kanaal-optie small {
+  display: block;
+  color: #475569;
+  font-size: 12px;
+}
+
+.mr-email-schakelaar {
+  flex-shrink: 0;
+  min-width: 36px;
+  min-height: 22px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #475569;
+  background: #f1f5f9;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mr-email-schakelaar[aria-pressed='true'] {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}

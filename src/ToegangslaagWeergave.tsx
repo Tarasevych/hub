@@ -44,7 +44,7 @@ const blank=():Snapshot=>({
   methods:[
     {id:'google',enabled:true,configured:false,bound:false,status:'not_configured'},
     {id:'password',enabled:true,configured:false,bound:false,status:'not_configured'},
-    {id:'email_code',enabled:true,configured:false,bound:false,status:'not_configured',honest:'needs_email_contour'},
+    {id:'email_code',enabled:true,configured:false,bound:false,status:'loading'},
     {id:'microsoft',enabled:false,configured:false,bound:false,status:'not_configured',honest:'needs_provider_contour'},
     {id:'apple',enabled:false,configured:false,bound:false,status:'not_configured',honest:'needs_provider_contour'},
     {id:'facebook',enabled:false,configured:false,bound:false,status:'not_configured',honest:'needs_provider_contour'},

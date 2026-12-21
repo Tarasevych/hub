@@ -1,11 +1,24 @@
-// ADR-001 (Етап 2): серверні маршрути поштового підтвердження входу (9-й спосіб email_code),
-// одноразового погашення URL-токенів та керування блокуваннями й чергою доставки.
+// ADR-001 (Етапи 2–3): серверні маршрути поштового підтвердження входу (9-й спосіб email_code),
+// безпечна сторінка GET /email-actie, одноразове погашення URL-токенів, show-on-demand,
+// вибір каналів дублювання коду та керування блокуваннями й чергою доставки.
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { error, json } from '../server/platform';
 import { huidigeContext } from '../server/platform/context';
 import { getPool } from '../server/platform/pg';
 import type { RouterContext, RouterMiddleware, RouterResponse } from '../server/platform/router';
 import { ipVan, type AanmeldWegDeps } from './aanmelden-methoden';
+import {
+  AMP_TOEGESTANE_ORIGINS,
+  bewaarEmailKanaalVoorkeuren,
+  bouwEmailActieHtml,
+  controleerHangendeEmailOpeningen,
+  dupliceerCodeNaarMeldingen,
+  EMAIL_ACTIE_CSP,
+  leesEmailKanaalVoorkeuren,
+  registreerEmailActieGeopend,
+  standaardActieAanvalMonitor,
+  toonEmailCodeOpAanvraag,
+} from './email-bevestiging-actie';
 import { laadActieveBezorgingProfielen, verwerkEmailWachtrij } from './email-bevestiging-bezorging';
 import {
   isVertrouwdApparaatVoorGebruiker,
@@ -63,6 +76,11 @@ function leesHeader(rc: RouterContext, naam: string): string {
   return '';
 }
 
+function leesQuery(rc: RouterContext, naam: string): string {
+  const q = ((rc.event as unknown as { queryStringParameters?: Record<string, unknown> })?.queryStringParameters || {}) as Record<string, unknown>;
+  return typeof q[naam] === 'string' ? String(q[naam]).trim() : '';
+}
+
 function bindingHashUitVerzoek(rc: RouterContext, transactieId: string): string {
   const cookie = leesHeader(rc, 'cookie');
   return createHash('sha256').update(`email-binding:v1:${transactieId}:${cookie}`, 'utf8').digest('hex');
@@ -73,13 +91,23 @@ async function wachtMinimaal(startMs: number, minMs: number): Promise<void> {
   if (rest > 0) await new Promise((r) => setTimeout(r, rest));
 }
 
-function neutraleActieKoppen(resp: RouterResponse): RouterResponse {
-  resp.headers = {
-    ...resp.headers,
+function neutraleActieKoppen(resp: RouterResponse, rc?: RouterContext): RouterResponse {
+  const extra: Record<string, string> = {
     'Referrer-Policy': 'no-referrer',
     'Cache-Control': 'no-store',
     'X-Frame-Options': 'DENY',
+    'Content-Security-Policy': EMAIL_ACTIE_CSP,
   };
+  if (rc) {
+    const origin = leesHeader(rc, 'origin').toLowerCase();
+    const ampSender = leesHeader(rc, 'amp-email-sender');
+    if (ampSender && AMP_TOEGESTANE_ORIGINS.has(origin)) {
+      extra['Access-Control-Allow-Origin'] = origin;
+      extra['AMP-Access-Control-Allow-Source-Origin'] = ampSender;
+      extra['Access-Control-Expose-Headers'] = 'AMP-Access-Control-Allow-Source-Origin';
+    }
+  }
+  resp.headers = { ...resp.headers, ...extra };
   return resp;
 }
 
@@ -87,10 +115,12 @@ function isCanoniekeActieHost(rc: RouterContext): boolean {
   const canoniekHost = new URL(canoniekeEmailActieBasis()).host.toLowerCase();
   const reqHost = leesHeader(rc, 'host').toLowerCase();
   const origin = leesHeader(rc, 'origin').toLowerCase();
+  const ampSender = leesHeader(rc, 'amp-email-sender');
   if (reqHost && reqHost !== canoniekHost && !reqHost.startsWith('127.0.0.1:') && !reqHost.startsWith('localhost:')) {
     return false;
   }
   if (origin) {
+    if (ampSender && AMP_TOEGESTANE_ORIGINS.has(origin)) return true;
     try {
       const originHost = new URL(origin).host.toLowerCase();
       if (originHost !== canoniekHost) return false;
@@ -124,6 +154,19 @@ async function zoekGebruikerOpEmail(email: string): Promise<{ id: string; email:
 export function emailBevestigingRoutes(deps: EmailBevestigingRoutesDeps): Record<string, RouterMiddleware[]> {
   const r = (fn: (rc: RouterContext) => Promise<RouterResponse>): RouterMiddleware[] => [
     fn as unknown as RouterMiddleware,
+  ];
+
+  const aangemeldRoute = (
+    fn: (rc: RouterContext, auth: SessionOk, body: Record<string, unknown>) => Promise<RouterResponse>,
+  ): RouterMiddleware[] => [
+    (async (rc: RouterContext) => {
+      if (huidigeContext()?.impersonatie) {
+        return error('IMPERSONATIE_VERBODEN', 403);
+      }
+      const auth = await deps.requireSession(rc.event, rc.body);
+      if ('errorCode' in auth) return error('OWNER_IDENTITY_SESSION_REQUIRED', 401);
+      return fn(rc, auth, lichaam(rc));
+    }) as unknown as RouterMiddleware,
   ];
 
   const eigenaarRoute = (
@@ -219,7 +262,7 @@ export function emailBevestigingRoutes(deps: EmailBevestigingRoutesDeps): Record
       return resp;
     }),
 
-    // 2. Видача та постановка в чергу 6-значного коду (із захистом від перебору акаунтів і вирівнюванням часу).
+    // 2. Видача та постановка в чергу 6-значного коду + дублювання в центр сповіщень (масковано 12**89) та опційний Telegram.
     'POST /api/aanmelden/email-code/versturen': r(async (rc) => {
       const startMs = Date.now();
       const d = lichaam(rc);
@@ -239,7 +282,6 @@ export function emailBevestigingRoutes(deps: EmailBevestigingRoutesDeps): Record
 
       const gebruiker = await zoekGebruikerOpEmail(email);
       if (!gebruiker) {
-        // Фіктивне хешування + вирівнювання часу проти перебору адрес (ADR-001 §2.2).
         createHmac('sha256', randomBytes(32)).update(email, 'utf8').digest('hex');
         await wachtMinimaal(startMs, 120);
         return json({ ok: true, verzonden: true });
@@ -267,11 +309,19 @@ export function emailBevestigingRoutes(deps: EmailBevestigingRoutesDeps): Record
         vlagAan,
       });
 
+      if (uit.ok && !uit.idempotent && uit.codeVoorGeheugen) {
+        await dupliceerCodeNaarMeldingen({
+          userId: gebruiker.id,
+          codeId: uit.codeId,
+          code: uit.codeVoorGeheugen,
+          taal,
+        }).catch(() => undefined);
+      }
+
       await wachtMinimaal(startMs, 120);
 
       if (!uit.ok) {
         if (uit.fout === 'EMAIL_ADRES_NIET_BEVESTIGD' || uit.fout === 'EMAIL_CODE_VLAG_UIT') {
-          // Нейтральна відповідь без розкриття стану облікового запису стороннім.
           return json({ ok: true, verzonden: true });
         }
         const resp = json(
@@ -302,12 +352,37 @@ export function emailBevestigingRoutes(deps: EmailBevestigingRoutesDeps): Record
     'POST /api/aanmelden/email-code/bevestigen': r(verifieerEnVoltooi),
     'POST /api/aanmelden/email-code/voltooien': r(verifieerEnVoltooi),
 
-    // 4. Атомарне одноразове погашення підписаного URL-токена (ADR-001 §3.2).
-    'POST /api/email-actie/verbruik': r(async (rc) => {
+    // 4. Безпечна сторінка підтвердження GET /email-actie (ADR-001 §3.2):
+    // ніколи не змінює стан по GET, повертає суворий CSP та нейтральну відповідь без розкриття етапу.
+    'GET /email-actie': r(async (rc) => {
       const startMs = Date.now();
       if (!isCanoniekeActieHost(rc)) {
         await wachtMinimaal(startMs, 80);
         return neutraleActieKoppen(json({ ok: false, error: 'ACTIE_NIET_BESCHIKBAAR' }, 403));
+      }
+      const codeId = str(leesQuery(rc, 'id'), 64);
+      const token = str(leesQuery(rc, 't'), 80);
+      const doel: 'ja' | 'nee' = leesQuery(rc, 'doel') === 'nee' ? 'nee' : 'ja';
+      const taal: 'uk' | 'nl' = leesQuery(rc, 'lang') === 'nl' ? 'nl' : 'uk';
+      if (UUID.test(codeId)) {
+        await registreerEmailActieGeopend({ codeId, ip: ipVan(rc) });
+      }
+      await wachtMinimaal(startMs, 80);
+      const html = bouwEmailActieHtml({ taal, codeId, doel, token });
+      return neutraleActieKoppen({
+        statusCode: 200,
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        body: html,
+      });
+    }),
+
+    // 5. Атомарне одноразове погашення підписаного URL-токена (ADR-001 §3.2) + моніторинг атак (поріг 3/5 хв).
+    'POST /api/email-actie/verbruik': r(async (rc) => {
+      const startMs = Date.now();
+      const ip = ipVan(rc);
+      if (!isCanoniekeActieHost(rc)) {
+        await wachtMinimaal(startMs, 80);
+        return neutraleActieKoppen(json({ ok: false, error: 'ACTIE_NIET_BESCHIKBAAR' }, 403), rc);
       }
       const d = lichaam(rc);
       const codeId = str(d.codeId, 64);
@@ -318,19 +393,54 @@ export function emailBevestigingRoutes(deps: EmailBevestigingRoutesDeps): Record
           : d.doel === 'nee' || d.doel === 'email_actie_nee'
             ? 'email_actie_nee'
             : null;
-      if (!UUID.test(codeId) || !doel || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
+      if (standaardActieAanvalMonitor.isIpVerhoogd(ip)) {
         await wachtMinimaal(startMs, 80);
-        return neutraleActieKoppen(json({ ok: false, error: 'ACTIE_NIET_BESCHIKBAAR' }, 400));
+        return neutraleActieKoppen(json({ ok: false, error: 'ACTIE_NIET_BESCHIKBAAR' }, 400), rc);
+      }
+      if (!UUID.test(codeId) || !doel || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
+        await standaardActieAanvalMonitor.registreerOngeldigToken({ doelSleutel: codeId || 'onbekend', ip, codeId: UUID.test(codeId) ? codeId : null }).catch(() => undefined);
+        await wachtMinimaal(startMs, 80);
+        return neutraleActieKoppen(json({ ok: false, error: 'ACTIE_NIET_BESCHIKBAAR' }, 400), rc);
       }
       const uit = await verbruikEmailActieToken({ codeId, doel, token });
-      await wachtMinimaal(startMs, 80);
       if (!uit.ok) {
-        return neutraleActieKoppen(json({ ok: false, error: 'ACTIE_NIET_BESCHIKBAAR' }, 400));
+        await standaardActieAanvalMonitor.registreerOngeldigToken({ doelSleutel: codeId, ip, codeId }).catch(() => undefined);
+        await wachtMinimaal(startMs, 80);
+        return neutraleActieKoppen(json({ ok: false, error: 'ACTIE_NIET_BESCHIKBAAR' }, 400), rc);
       }
-      return neutraleActieKoppen(json({ ok: true, verwerkt: true }));
+      await wachtMinimaal(startMs, 80);
+      return neutraleActieKoppen(json({ ok: true, verwerkt: true }), rc);
     }),
 
-    // 5. Стан поштового каналу, черги та блокувань (лише власник; заблоковано в AGENT_VERBODEN та impersonatie).
+    // 6. Тимчасовий показ коду за запитом (show-on-demand, 10 с) на довіреному пристрої (ADR-001 §4.3).
+    'POST /api/owner/email-bevestiging/code/toon': aangemeldRoute(async (rc, auth, d) => {
+      const codeId = str(d.codeId, 64);
+      if (!UUID.test(codeId)) return error('EMAIL_CODE_NIET_BESCHIKBAAR', 400);
+      const vertrouwd = await isVertrouwdApparaatVoorGebruiker(
+        rc.event as unknown as Record<string, unknown>,
+        auth.user.id,
+      );
+      const uit = await toonEmailCodeOpAanvraag({ userId: auth.user.id, codeId, vertrouwdApparaat: vertrouwd });
+      if (!uit.ok) return error(uit.fout, uit.http);
+      const resp = json(uit);
+      resp.headers['Cache-Control'] = 'no-store';
+      return resp;
+    }),
+
+    // 7. Єдині налаштування каналів дублювання коду та теми листа (ADR-001 §4.2).
+    'GET /api/owner/email-bevestiging/voorkeuren': aangemeldRoute(async (_rc, auth) => {
+      const voorkeuren = await leesEmailKanaalVoorkeuren(auth.user.id);
+      return json({ ok: true, voorkeuren });
+    }),
+    'POST /api/owner/email-bevestiging/voorkeuren': aangemeldRoute(async (_rc, auth, d) => {
+      const voorkeuren = await bewaarEmailKanaalVoorkeuren(auth.user.id, {
+        ...(typeof d.telegram === 'boolean' ? { telegram: d.telegram } : {}),
+        ...(typeof d.toonCodeInOnderwerp === 'boolean' ? { toonCodeInOnderwerp: d.toonCodeInOnderwerp } : {}),
+      });
+      return json({ ok: true, voorkeuren });
+    }),
+
+    // 8. Стан поштового каналу, черги та блокувань (лише власник; заблоковано в AGENT_VERBODEN та impersonatie).
     'GET /api/owner/email-bevestiging/status': eigenaarRoute(async (_rc, auth) => {
       const vlagAan = await deps.aanmeld.vlagAan(auth.user.id, EMAIL_CODE_VLAG).catch(() => false);
       const gereedheid = await leesEmailKanaalGereedheid(vlagAan);
@@ -359,7 +469,7 @@ export function emailBevestigingRoutes(deps: EmailBevestigingRoutesDeps): Record
       });
     }),
 
-    // 6. Ручне розблокування (userId, ip_hash) власником із обов'язковим step-up (ADR-001 §2.2 п.5).
+    // 9. Ручне розблокування (userId, ip_hash) власником із обов'язковим step-up (ADR-001 §2.2 п.5).
     'POST /api/owner/email-bevestiging/blokkades/ontgrendelen': eigenaarRoute(async (rc, auth, d) => {
       const stap = await deps.stepUp(rc, auth);
       if (stap) return stap;
@@ -372,11 +482,14 @@ export function emailBevestigingRoutes(deps: EmailBevestigingRoutesDeps): Record
       return json(uit);
     }),
 
-    // 7. Ручний запуск обробки черги доставки власником.
+    // 10. Ручний запуск обробки черги доставки та контролю завислих відкриттів > 5 хв власником.
     'POST /api/owner/email-bevestiging/wachtrij/verwerk': eigenaarRoute(async (_rc, _auth, d) => {
       const limiet = Math.min(50, Math.max(1, Number(d.limiet || 20)));
-      const uit = await verwerkEmailWachtrij(limiet);
-      return json({ ok: true, ...uit });
+      const [uit, hangend] = await Promise.all([
+        verwerkEmailWachtrij(limiet),
+        controleerHangendeEmailOpeningen().catch(() => ({ afgehandeld: 0 })),
+      ]);
+      return json({ ok: true, ...uit, hangendeOpeningenAfgehandeld: hangend.afgehandeld });
     }),
   };
 }
