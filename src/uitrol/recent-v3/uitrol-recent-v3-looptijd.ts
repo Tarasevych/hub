@@ -1076,7 +1076,7 @@ export function mountUitrolRecentV3Runtime(
           label: 'Passkey',
           title: 'Метод схвалення: Passkey (WebAuthn)',
           meta: 'Криптографічний підпис ключем доступу (Touch ID / Windows Hello), прив’язаний до SHA-256',
-          settingsUrl: 'https://id.tarasevych.com/beveiliging#passkey',
+          settingsUrl: 'https://id.tarasevych.com/security#aanmeldmethoden-passkeys',
           settingsLabel: 'Налаштування Passkey',
           bg: 'rgba(22, 163, 74, 0.14)',
           fg: '#16a34a',
@@ -1088,7 +1088,7 @@ export function mountUitrolRecentV3Runtime(
           label: 'FIDO2 / USB-ключ',
           title: 'Метод схвалення: Апаратний ключ FIDO2 / USB',
           meta: 'Підтверджено фізичним ключем безпеки WebAuthn',
-          settingsUrl: 'https://id.tarasevych.com/beveiliging#fido2',
+          settingsUrl: 'https://id.tarasevych.com/security#aanmeldmethoden-sleutels',
           settingsLabel: 'Налаштування FIDO2 / USB',
           bg: 'rgba(13, 148, 136, 0.14)',
           fg: '#0f766e',
@@ -1100,7 +1100,7 @@ export function mountUitrolRecentV3Runtime(
           label: '2FA / TOTP-код',
           title: 'Метод схвалення: Одноразовий код (2FA / TOTP)',
           meta: 'Підтверджено 6-значним кодом автентифікатора власника',
-          settingsUrl: 'https://id.tarasevych.com/aanmeldmethoden#totp',
+          settingsUrl: 'https://id.tarasevych.com/security#aanmeldmethoden-2fa',
           settingsLabel: 'Налаштування 2FA / TOTP',
           bg: 'rgba(37, 99, 235, 0.14)',
           fg: '#2563eb',
@@ -1112,7 +1112,7 @@ export function mountUitrolRecentV3Runtime(
           label: 'Авто-відкочування',
           title: 'Метод запуску: Авто-відкочування системою захисту',
           meta: 'Автоматичне перемикання на стабільний випуск після збою перевірки здоров’я',
-          settingsUrl: 'https://admin.tarasevych.com/toegang#auto-rollback',
+          settingsUrl: 'https://admin.tarasevych.com/updates',
           settingsLabel: 'Політика авто-відкату',
           bg: 'rgba(139, 92, 246, 0.14)',
           fg: '#8b5cf6',
@@ -1124,7 +1124,7 @@ export function mountUitrolRecentV3Runtime(
           label: 'Відкат (Passkey / сесія)',
           title: 'Метод схвалення: Ручне відкочування',
           meta: 'Підтверджено власником на сайті у захищеній сесії',
-          settingsUrl: 'https://id.tarasevych.com/beveiliging#passkey',
+          settingsUrl: 'https://id.tarasevych.com/security#aanmeldmethoden-passkeys',
           settingsLabel: 'Налаштування підтвердження',
           bg: 'rgba(139, 92, 246, 0.14)',
           fg: '#8b5cf6',
@@ -1136,7 +1136,7 @@ export function mountUitrolRecentV3Runtime(
           label: 'Очікує Passkey',
           title: 'Очікує схвалення ключем доступу (Passkey)',
           meta: 'Запуск зупинено перед етапом 5/8 до підпису власника',
-          settingsUrl: 'https://id.tarasevych.com/beveiliging#passkey',
+          settingsUrl: 'https://id.tarasevych.com/security#aanmeldmethoden-passkeys',
           settingsLabel: 'Керування ключами Passkey',
           bg: 'rgba(217, 119, 6, 0.14)',
           fg: '#d97706',
@@ -1148,7 +1148,7 @@ export function mountUitrolRecentV3Runtime(
           label: 'Не схвалено',
           title: 'Схвалення не надано (перервано або відхилено)',
           meta: 'Виконання завершено до схвалення на сайті',
-          settingsUrl: 'https://id.tarasevych.com/aanmeldmethoden',
+          settingsUrl: 'https://id.tarasevych.com/methods',
           settingsLabel: 'Методи підтвердження',
           bg: 'rgba(220, 38, 38, 0.13)',
           fg: '#dc2626',
@@ -1921,16 +1921,17 @@ export function mountUitrolRecentV3Runtime(
 
       function resolvePreparerGithubUrl(item) {
         if (item.preparerGithubUrl) return item.preparerGithubUrl;
-        return 'https://github.com/Tarasevych';
+        return GITHUB_REPO_URL;
       }
 
       function resolveAiProvenance(item) {
         const ag = item.agent || 'antigravity';
-        const chatId = item.agentChatId || ('run-' + String(item.version || item.id).slice(-8));
+        const hasRealChat = Boolean(item.agentChatId && !String(item.agentChatId).startsWith('run-'));
+        const chatId = hasRealChat ? String(item.agentChatId) : '';
         const chatTitle = trDyn(item.agentChatTitle || ('Сесія підготовки ' + (item.version || '')));
         const groupName = item.agentGroup || 'Mijn Ruimte · Hub Core';
-        const agentUrl = item.agentAuthorUrl || ('https://ai.tarasevych.com/agenten?agent=' + encodeURIComponent(ag));
-        const chatUrl = item.agentChatUrl || ('https://ai.tarasevych.com/processen?agent=' + encodeURIComponent(ag) + '&chat=' + encodeURIComponent(chatId));
+        const agentUrl = item.agentAuthorUrl || 'https://ai.tarasevych.com/agenten';
+        const chatUrl = item.agentChatUrl || (hasRealChat ? ('https://ai.tarasevych.com/processen?chat=' + encodeURIComponent(chatId)) : 'https://ai.tarasevych.com/processen');
         return { chatId, chatTitle, groupName, agentUrl, chatUrl };
       }
 
@@ -6930,10 +6931,9 @@ export function mountUitrolRecentV3Runtime(
         html += renderRbGutter(linkMeta, railInfo.gutterW);
 
         html += '<div class="ut-p-row-head flex items-center gap-2 ' + (inFailGroup ? 'pl-4 pr-2.5 sm:pr-3 border-l-2 border-[#dc2626]/35 ml-1.5 ' : 'px-2.5 sm:px-3 ') + 'py-2 min-w-0">';
-        html += '<button type="button" data-action="toggle" data-id="' + item.id + '" aria-expanded="' + (item.expanded ? 'true' : 'false') + '" class="ut-p-row-btn flex-1 min-w-0 flex flex-nowrap items-center gap-1.5 text-left rounded-lg py-1 px-1 cursor-pointer">';
         const isVerCopied = verCopiedId === item.id;
         const verWidthStyle = isVerCopied && verCopiedWidth ? (' style="width:' + verCopiedWidth + 'px;min-width:' + verCopiedWidth + 'px"') : '';
-        const verChipInner = '<span role="button" tabindex="0" data-action="copy-ver" data-id="' + item.id + '" data-ver="' + verLabel + '" data-ver-copied="' + (isVerCopied ? 'true' : 'false') + '"' + verWidthStyle + ' class="ut-ver-copy ut-p-mono tracking-tight rounded-md">' + (isVerCopied ? uiText('✓ Скопійовано номер', '✓ Nummer gekopieerd') : verLabel) + '</span>';
+        const verChipInner = '<button type="button" data-action="copy-ver" data-id="' + item.id + '" data-ver="' + verLabel + '" data-ver-copied="' + (isVerCopied ? 'true' : 'false') + '"' + verWidthStyle + ' class="ut-ver-copy ut-p-mono tracking-tight rounded-md">' + (isVerCopied ? uiText('✓ Скопійовано номер', '✓ Nummer gekopieerd') : verLabel) + '</button>';
         const verChip = tipWrap(
           verChipInner,
           isVerCopied ? (uiText('Скопійовано номер випуску: ', 'Releasenummer gekopieerd: ') + item.version) : (uiText('Версія ', 'Versie ') + item.version),
@@ -6960,17 +6960,18 @@ export function mountUitrolRecentV3Runtime(
         const statusTipHtml = renderStatusHoverTipHtml(item, stMeta, statusQuick, stageText, liveTipDot);
         const isStatusIconOnly = !stMeta.metric;
         if (statusQuick) {
-          const statusBtn = '<span role="button" tabindex="0" data-hold-action="' + statusQuick.action + '" data-id="' + item.id + '" data-quick-tone="' + statusQuick.tone + '" data-icon-only="' + (isStatusIconOnly ? 'true' : 'false') + '" class="' + badgeClassFor(item) + ' ut-status-act ut-status-ico-pill" aria-label="' + escAttr(statusQuick.label + ': ' + item.statusLabel + ' (утримуйте 1.2 с)') + '">'
+          const statusBtn = '<button type="button" data-hold-action="' + statusQuick.action + '" data-id="' + item.id + '" data-quick-tone="' + statusQuick.tone + '" data-icon-only="' + (isStatusIconOnly ? 'true' : 'false') + '" class="' + badgeClassFor(item) + ' ut-status-act ut-status-ico-pill" aria-label="' + escAttr(statusQuick.label + ': ' + item.statusLabel + ' (утримуйте 1.2 с)') + '">'
             + stMeta.iconSvg
             + (stMeta.metric ? ('<span class="ut-p-mono tabular-nums">' + esc(stMeta.metric) + '</span>') : '')
             + liveCornerDot
-            + '</span>';
+            + '</button>';
           html += '<span class="ut-tip-target inline-flex items-center shrink-0"' + tipAttrs({ tipHtml: statusTipHtml, align: 'left', tone: statusQuick.tone }) + '>' + statusBtn + '</span>';
         } else {
           html += '<span class="ut-tip-target ' + badgeClassFor(item) + ' ut-status-ico-pill" data-icon-only="' + (isStatusIconOnly ? 'true' : 'false') + '" aria-label="' + escAttr(item.statusLabel) + '"'
             + tipAttrs({ tipHtml: statusTipHtml, align: 'left', tone: stMeta.tone })
             + '>' + stMeta.iconSvg + (stMeta.metric ? ('<span class="ut-p-mono tabular-nums">' + esc(stMeta.metric) + '</span>') : '') + liveCornerDot + '</span>';
         }
+        html += '<button type="button" data-action="toggle" data-id="' + item.id + '" aria-expanded="' + (item.expanded ? 'true' : 'false') + '" class="ut-p-row-btn flex-1 min-w-0 flex flex-nowrap items-center gap-1.5 text-left rounded-lg py-1 px-1 cursor-pointer">';
         if (item.archiveDeletedInfo) {
           const adHdr = item.archiveDeletedInfo;
           const delArchTip = '<div class="ut-prof-tip" style="min-width:190px"><div class="flex items-center gap-1.5"><span class="ut-p-badge-red inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold">🗑 ' + esc(uiText('Архів видалено', 'Archief verwijderd')) + '</span></div><div class="ut-prof-tip-grid"><div class="ut-prof-tip-row"><span class="ut-prof-tip-k">' + esc(uiText('Видалив', 'Door')) + '</span><span class="ut-prof-tip-v">' + esc(trDyn(adHdr.name)) + ' (' + esc(trDyn(adHdr.role)) + ')</span></div><div class="ut-prof-tip-row"><span class="ut-prof-tip-k">' + esc(uiText('Звільнено', 'Vrijgemaakt')) + '</span><span class="ut-prof-tip-v ut-p-mono">' + esc(adHdr.size) + ' · ' + esc(compactWhenLabel(adHdr.when)) + '</span></div></div></div>';
@@ -9019,7 +9020,7 @@ export function mountUitrolRecentV3Runtime(
             icon: '🔐',
             sourceBrand: 'server',
             srcKind: 'server',
-            url: 'https://admin.tarasevych.com/backups/snap-20261210-071000.tar.zst.age',
+            url: '',
             previewSummary: 'Сервер: 10.77.0.10 (/srv/backups/mijn-ruimte)\nШифрування: age (постквантовий ключ age1pq1…)\nВміст знімка: PostgreSQL 18 dump + app/current + caddy configs'
           },
           {
@@ -9077,7 +9078,7 @@ export function mountUitrolRecentV3Runtime(
             icon: '📑',
             sourceBrand: 'google',
             srcKind: 'cloud',
-            url: 'https://drive.google.com/file/d/audit-pqc-december-2026',
+            url: '',
             previewSummary: 'Google Drive: Mijn Ruimte / Аудит / audit-pqc-december.pdf\nПеревірка тунелю, OpenSSH 10.2 та ротації бекапів (12 стор.).'
           },
           {
@@ -9135,7 +9136,7 @@ export function mountUitrolRecentV3Runtime(
             icon: '✉️',
             sourceBrand: 'mail',
             srcKind: 'mail',
-            url: 'https://mail.tarasevych.com/#msg-pqc-001',
+            url: 'https://mail.tarasevych.com',
             previewText: 'Від: Павло Тарасевич <tarasevych@tarasevych.com>\nКому: Команда Mijn Ruimte\nДата: 10.12.2026, 07:35\nТема: Re: [Mijn Ruimte] PQC-001 перевірка тунелю та ключів\n\nПідтверджую: тунель працює в постквантовому режимі, DNS TXT і переслане підтвердження Cloudflare у вкладенні.',
             nestedAttachments: [
               {
@@ -9192,7 +9193,7 @@ export function mountUitrolRecentV3Runtime(
             icon: '✉️',
             sourceBrand: 'mail',
             srcKind: 'mail',
-            url: 'https://mail.tarasevych.com/#msg-ghapp-key',
+            url: 'https://mail.tarasevych.com',
             previewText: 'Від: GitHub <noreply@github.com>\nТема: New private key generated for mijn-ruimte-tarasevych-com\n\nДодано новий підписувальний ключ для інтеграції релізів із Tarasevych/hub.',
             nestedAttachments: [
               {
@@ -9213,8 +9214,8 @@ export function mountUitrolRecentV3Runtime(
         ],
         githubBranches: [
           {
-            id: 'gh-branch-main',
-            name: 'main',
+            id: 'gh-branch-voornaamst',
+            name: 'voornaamst',
             subtitle: 'Гілка GitHub · Tarasevych/hub',
             sizeLabel: 'Основна',
             kindLabel: 'Гілка GitHub',
@@ -9225,107 +9226,28 @@ export function mountUitrolRecentV3Runtime(
             sourceBrand: 'github',
             srcKind: 'gh-branch',
             ghGroup: 'branches',
-            url: 'https://github.com/Tarasevych/hub/tree/main',
-            previewText: 'Репозиторій: Tarasevych/hub\nГілка: main (основна)'
+            url: 'https://github.com/Tarasevych/hub/tree/voornaamst',
+            previewText: 'Репозиторій: Tarasevych/hub\nГілка: voornaamst (основна)'
           }
         ],
         githubContribs: [
           {
-            id: 'gh-contrib-pr142',
-            name: 'PR #142 · Загартування cloudflared --post-quantum і OpenSSH',
-            subtitle: 'Вклад на GitHub · merged Павло Т. · 8f4c21a9e3b0',
-            sizeLabel: 'PR #142',
+            id: 'gh-contrib-commits',
+            name: 'Історія комітів гілки voornaamst',
+            subtitle: 'Вклад на GitHub · Tarasevych/hub',
+            sizeLabel: 'commits',
             kindLabel: 'Вклад GitHub',
-            ext: 'pr',
+            ext: 'git',
             color: '#181717',
             icon: '🔀',
             sourceBrand: 'github',
             srcKind: 'gh-contrib',
             ghGroup: 'contribs',
-            url: 'https://github.com/Tarasevych/hub/pull/142',
-            previewText: 'Pull Request #142 (Merged -> main)\nАвтор: Павло Тарасевич + Antigravity\nФайлів змінено: 14 (+412 / -64)\nПеревірки CI: 374/374 тестів пройдено ✓'
-          },
-          {
-            id: 'gh-contrib-artifact',
-            name: 'hub-build-linux-amd64-374.tar.gz',
-            subtitle: 'Артефакт GitHub Actions · Workflow #891',
-            sizeLabel: '—',
-            kindLabel: 'Архів GitHub',
-            ext: 'tar.gz',
-            color: '#d97706',
-            icon: '📦',
-            sourceBrand: 'github',
-            srcKind: 'gh-contrib',
-            ghGroup: 'contribs',
-            url: 'https://github.com/Tarasevych/hub/releases/tag/v20261210-071000',
-            previewSummary: 'GitHub Actions Workflow #891 Artifact\nSHA-256: 4b8c9d2e10a7…1a603e\nЗібрано з гілки main (commit 8f4c21a9e3b0)'
+            url: 'https://github.com/Tarasevych/hub/commits/voornaamst',
+            previewText: 'Репозиторій: Tarasevych/hub\nГілка: voornaamst'
           }
         ],
         video: [
-          {
-            id: 'vid-yt-pqc',
-            name: 'PQC-001 · Перевірка тунелю й Passkey (YouTube)',
-            subtitle: 'YouTube · Tarasevych Infra · 1080p',
-            sizeLabel: '02:14',
-            kindLabel: 'Відео · YouTube',
-            ext: 'YT',
-            mime: 'video/youtube',
-            color: '#FF0000',
-            icon: '🎬',
-            sourceBrand: 'youtube',
-            srcKind: 'video-link',
-            isVideo: true,
-            url: 'https://www.youtube.com/watch?v=pqc001hubdemo',
-            videoMeta: { platform: 'YouTube', sourceBrand: 'youtube', videoId: 'pqc001hubdemo', duration: '02:14', channel: 'Tarasevych Infra', embedUrl: 'https://www.youtube-nocookie.com/embed/pqc001hubdemo' }
-          },
-          {
-            id: 'vid-tt-deploy',
-            name: 'Швидке перемикання symlink без даунтайму (TikTok)',
-            subtitle: 'TikTok · @mijn.ruimte.dev · 9:16',
-            sizeLabel: '00:42',
-            kindLabel: 'Відео · TikTok',
-            ext: 'TT',
-            mime: 'video/tiktok',
-            color: '#111827',
-            icon: '🎬',
-            sourceBrand: 'tiktok',
-            srcKind: 'video-link',
-            isVideo: true,
-            url: 'https://www.tiktok.com/@mijn.ruimte/video/7441029384',
-            videoMeta: { platform: 'TikTok', sourceBrand: 'tiktok', videoId: '7441029384', duration: '00:42', channel: '@mijn.ruimte.dev' }
-          },
-          {
-            id: 'vid-ig-ui',
-            name: 'Огляд інтерфейсу розгортань v2 (Instagram Reels)',
-            subtitle: 'Instagram · Reels · @tarasevych.hub',
-            sizeLabel: '00:58',
-            kindLabel: 'Відео · Instagram',
-            ext: 'IG',
-            mime: 'video/instagram',
-            color: '#E1306C',
-            icon: '🎬',
-            sourceBrand: 'instagram',
-            srcKind: 'video-link',
-            isVideo: true,
-            url: 'https://www.instagram.com/reel/DD9kP2xM1qA/',
-            videoMeta: { platform: 'Instagram', sourceBrand: 'instagram', videoId: 'DD9kP2xM1qA', duration: '00:58', channel: '@tarasevych.hub' }
-          },
-          {
-            id: 'vid-fb-live',
-            name: 'Стрім релізу та перевірка бекапів (Facebook Watch)',
-            subtitle: 'Facebook · Watch · Tarasevych Tech',
-            sizeLabel: '05:30',
-            kindLabel: 'Відео · Facebook',
-            ext: 'FB',
-            mime: 'video/facebook',
-            color: '#1877F2',
-            icon: '🎬',
-            sourceBrand: 'facebook',
-            srcKind: 'video-link',
-            isVideo: true,
-            url: 'https://www.facebook.com/tarasevych/videos/102938475610/',
-            videoMeta: { platform: 'Facebook', sourceBrand: 'facebook', videoId: '102938475610', duration: '05:30', channel: 'Tarasevych Tech' }
-          },
           {
             id: 'vid-srv-mp4',
             name: 'trace-e2e-recording-20261210.mp4',
@@ -14210,7 +14132,11 @@ export function mountUitrolRecentV3Runtime(
           + '<div class="p-2.5 space-y-1 text-xs">'
           + '<div class="font-bold">' + esc(em.title || uiText('Інтерактивний блок', 'Interactief blok')) + '</div>'
           + (kind === 'site'
-            ? ('<div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--background)] flex items-center justify-between gap-2"><span class="ut-p-mono text-xs truncate text-[var(--primary)]">' + esc(em.url || 'https://hub.tarasevych.com') + '</span><a href="' + escAttr(normalizeSafeUrl(em.url || 'https://hub.tarasevych.com') || '#') + '" target="_blank" rel="noopener noreferrer" data-stop-prop="1" class="px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold shrink-0">' + esc(uiText('Відкрити ↗', 'Openen ↗')) + '</a></div>')
+            ? (() => {
+                const rawUrl = em.url || 'https://hub.tarasevych.com';
+                const safeSiteUrl = normalizeSafeUrl(rawUrl);
+                return '<div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--background)] flex items-center justify-between gap-2"><span class="ut-p-mono text-xs truncate text-[var(--primary)]">' + esc(rawUrl) + '</span>' + (safeSiteUrl ? ('<a href="' + escAttr(safeSiteUrl) + '" target="_blank" rel="noopener noreferrer" data-stop-prop="1" class="px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold shrink-0">' + esc(uiText('Відкрити ↗', 'Openen ↗')) + '</a>') : '') + '</div>';
+              })()
             : ('<pre class="p-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs ut-p-mono overflow-x-auto">' + esc(em.html || '<div>Mijn Ruimte Live Widget</div>') + '</pre>'))
           + '</div></div>';
         return h;
@@ -18697,7 +18623,6 @@ export function mountUitrolRecentV3Runtime(
         html += renderRbGutter(groupMeta, railInfo.gutterW);
 
         html += '<div class="ut-p-row-head flex items-center gap-2 px-2.5 sm:px-3 py-2 min-w-0">';
-        html += '<button type="button" data-action="toggle-fail-group" data-gid="' + unit.gid + '" aria-expanded="' + (unit.isExpanded ? 'true' : 'false') + '" class="ut-p-row-btn flex-1 min-w-0 flex flex-nowrap items-center gap-1.5 text-left rounded-lg py-1 px-1 cursor-pointer">';
 
         html += tipWrap(
           '<span class="relative inline-flex items-center justify-center w-[18px] h-[18px] shrink-0"><span class="inline-grid place-items-center rounded-full w-[18px] h-[18px] bg-[#dc2626]/90 text-white text-xs font-extrabold tabular-nums">' + unit.items.length + '</span></span>',
@@ -18727,7 +18652,7 @@ export function mountUitrolRecentV3Runtime(
         }
         html += '<span class="inline-flex items-center gap-1 shrink-0">' + uniqBrandItems.slice(0, 3).map((it) => renderSourceDeviceBadge(it, 20, 'left')).join('') + '</span>';
         const grpWidthStyle = isVerCopied && verCopiedWidth ? (' style="width:' + verCopiedWidth + 'px;min-width:' + verCopiedWidth + 'px"') : '';
-        const grpVerChipInner = '<span role="button" tabindex="0" data-action="copy-ver" data-id="' + latest.id + '" data-ver="' + escAttr(uiText('ост. ', 'laatste ') + latest.version) + '" data-ver-copied="' + (isVerCopied ? 'true' : 'false') + '"' + grpWidthStyle + ' class="ut-ver-copy ut-p-mono tracking-tight rounded-md">' + (isVerCopied ? esc(uiText('✓ Скопійовано номер', '✓ Nummer gekopieerd')) : ('<span class="font-sans font-normal text-[var(--muted-foreground)] mr-1">' + esc(uiText('ост.', 'laatste')) + '</span>' + latest.version)) + '</span>';
+        const grpVerChipInner = '<button type="button" data-action="copy-ver" data-id="' + latest.id + '" data-ver="' + escAttr(uiText('ост. ', 'laatste ') + latest.version) + '" data-ver-copied="' + (isVerCopied ? 'true' : 'false') + '"' + grpWidthStyle + ' class="ut-ver-copy ut-p-mono tracking-tight rounded-md">' + (isVerCopied ? esc(uiText('✓ Скопійовано номер', '✓ Nummer gekopieerd')) : ('<span class="font-sans font-normal text-[var(--muted-foreground)] mr-1">' + esc(uiText('ост.', 'laatste')) + '</span>' + latest.version)) + '</button>';
         html += tipWrap(
           grpVerChipInner,
           isVerCopied ? (uiText('Скопійовано номер випуску: ', 'Releasenummer gekopieerd: ') + latest.version) : (uiText('Останній у серії: ', 'Laatste in reeks: ') + latest.version),
@@ -18736,6 +18661,8 @@ export function mountUitrolRecentV3Runtime(
           isVerCopied ? 'ok' : 'neutral'
         );
         html += '</span>';
+
+        html += '<button type="button" data-action="toggle-fail-group" data-gid="' + unit.gid + '" aria-expanded="' + (unit.isExpanded ? 'true' : 'false') + '" class="ut-p-row-btn flex-1 min-w-0 flex flex-nowrap items-center gap-1.5 text-left rounded-lg py-1 px-1 cursor-pointer">';
 
         html += tipWrap(
           '<span class="ut-p-badge-red inline-flex items-center gap-1 px-2 py-[1px] rounded-full text-xs leading-[1.35] font-semibold shrink-0">' + esc(uiText('Серія збоїв · ', 'Foutreeks · ')) + unit.items.length + ' ' + esc(uiText('вип.', 'rel.')) + info.mixNote + '</span>',
@@ -22472,7 +22399,7 @@ export function mountUitrolRecentV3Runtime(
           spawnRollbackRow(item, 'Ручний відкат до стабільного випуску', true, { isAutoRecovery: false });
           return;
         }
-        if (action === 'download' || (action === 'download-restart' && (bridge.isRealHubMode || item.isRealServerItem) && bridge.onDownloadRelease)) {
+        if (action === 'download' || ((action === 'download-restart' || action === 'download-retry') && (bridge.isRealHubMode || item.isRealServerItem) && bridge.onDownloadRelease)) {
           if ((bridge.isRealHubMode || item.isRealServerItem) && bridge.onDownloadRelease) {
             const cur = downloadStates.get(item.id);
             if (cur && cur.state === 'downloading') return;
@@ -22480,6 +22407,7 @@ export function mountUitrolRecentV3Runtime(
             const curCnt = (cur && (cur.downloadCount || cur.savedCount)) || 0;
             downloadStates.set(item.id, { state: 'downloading', pct: 38, totalMb: estTotalMb, loadedMb: Number((estTotalMb * 0.38).toFixed(1)), speedMbps: 12.0, etaSec: 3, downloadCount: curCnt, savedCount: curCnt, resumable: false });
             setFooterNote(uiText('Запитуємо підписане посилання та перевіряємо SHA-256 архіву ' + item.version + '…', 'Ondertekende link ophalen en SHA-256 van archief ' + item.version + ' controleren…'));
+            btn.setAttribute('data-loading', 'true');
             render();
             bridge.onDownloadRelease(item).then((res) => {
               if (res && res.ok) {
@@ -22491,9 +22419,11 @@ export function mountUitrolRecentV3Runtime(
                 downloadStates.delete(item.id);
                 setFooterNote(res && res.fout ? res.fout : uiText('Не вдалося завантажити архів випуску.', 'Downloaden van releasearchief mislukt.'));
               }
+              btn.removeAttribute('data-loading');
               render();
             }).catch(() => {
               downloadStates.delete(item.id);
+              btn.removeAttribute('data-loading');
               render();
             });
             return;
@@ -22517,7 +22447,7 @@ export function mountUitrolRecentV3Runtime(
           startDownload(item, cur.pct);
           return;
         }
-        if (action === 'download-restart') {
+        if (action === 'download-restart' || action === 'download-retry') {
           item.dlMissing = false;
           setNotice('Повторне завантаження ' + item.version + '.tar.gz спочатку (0% → 100%)…');
           startDownload(item, 0);
@@ -22531,10 +22461,10 @@ export function mountUitrolRecentV3Runtime(
         if (action === 'share-target') {
           const dest = btn.getAttribute('data-dest') || 'link';
           const shortShaVal = item.sha256 ? item.sha256.slice(0, 12) + '…' : 'ще обчислюється';
-          const deepUrl = 'https://admin.tarasevych.com/updates?seq=' + (item.seq || '') + '&release=' + encodeURIComponent(item.version);
+          const deepUrl = 'https://admin.tarasevych.com/updates?uitrol=' + encodeURIComponent(item.version);
           const summaryBlock = 'Випуск #' + (item.seq || '') + ' · ' + item.version + '\nСтатус: ' + item.statusLabel + '\nСуть: ' + item.summary + '\nКоміт: ' + item.commit + ' · SHA-256: ' + (item.sha256 || shortShaVal) + '\nПосилання: ' + deepUrl;
           let sharePayload = summaryBlock;
-          let destTitle = 'внутрішній сервіс';
+          let destTitle = 'буфер обміну для іншого модуля';
           if (dest === 'link') {
             sharePayload = deepUrl;
             destTitle = 'посилання на випуск';
@@ -22546,10 +22476,11 @@ export function mountUitrolRecentV3Runtime(
             } catch (_e) {}
           } else if (dest === 'github') {
             destTitle = 'GitHub Releases (Tarasevych/hub)';
-            const ghUrl = 'https://github.com/Tarasevych/hub/releases/tag/' + encodeURIComponent(item.version);
+            const ghUrl = item.githubReleaseUrl || (GITHUB_REPO_URL + '/releases/tag/' + encodeURIComponent(item.gitTag || ('uitrol-' + item.version)));
             sharePayload = ghUrl + '\n\n' + summaryBlock;
           } else if (dest === 'internal') {
-            destTitle = 'внутрішній модуль сервісу (Нотатки / Агенти)';
+            destTitle = 'Нотатки й Агенти (текст у буфері)';
+            sharePayload = deepUrl + '\n\n' + summaryBlock;
           } else if (dest === 'native') {
             destTitle = 'системне меню «Поділитися»';
             if (navigator.share) {
@@ -27719,7 +27650,9 @@ export function mountUitrolRecentV3Runtime(
             const actor = currentActor();
             if (!ensureActorCapability(actor, 'delete_server_archive', item)) return;
             setFooterNote(uiText('Видаляємо збережений архів ' + item.version + ' із сервера…', 'Bewaard archief ' + item.version + ' van server verwijderen…'));
+            if (btn) btn.setAttribute('data-loading', 'true');
             bridge.onDeleteServerArchive(item).then((res) => {
+              if (btn) btn.removeAttribute('data-loading');
               if (!res || !res.ok) {
                 setFooterNote((res && res.fout) || uiText('Не вдалося видалити архів із сервера.', 'Verwijderen van archief van server mislukt.'));
                 return;

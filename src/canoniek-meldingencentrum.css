@@ -130,18 +130,28 @@ html[data-tech=aan][data-tech-verborgen] #root .cnc-pijl{translate:0 var(--tech-
    у згорнутому стані — в один рядок (border-radius: 999px), ліва кругла піктограма 24×24 px, однорядковий заголовок з ellipsis і максимум 2 кнопки-піктограми
    (кнопка дії Undo2 та кнопка розгортання ChevronDown), а також тонка смужка таймера внизу. При натисканні на капсулу або кнопку розгортання
    капсула плавно розгортається (.expanded, border-radius: 18px) із усіма деталями, а автоматичний таймер призупиняється до змаху (свайпу). */
+.canonical-toast-portaal{display:contents;pointer-events:none}
+.canonical-toast-portaal>.canonical-notification-toast{z-index:104900;pointer-events:auto}
+.canonical-toast-portaal>.cnc-pijl.is-toast{z-index:104901;pointer-events:none}
 .canonical-notification-toast.mr-toast,
-html body .canonical-chrome .canonical-notification-toast.mr-toast,html body .canonical-chrome .canonical-notification-toast.mr-toast.has-action{grid-template-columns:24px minmax(0,1fr) repeat(2,auto)!important;align-items:center!important;gap:8px!important;width:min(390px,calc(100vw - 24px));min-height:36px;padding:5px 7px 7px 8px!important;border-radius:999px;border-color:color-mix(in srgb,var(--accent) 26%,var(--line));background:color-mix(in srgb,var(--panel) 94%,var(--bg,transparent));backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);box-shadow:0 8px 24px var(--shadow),0 2px 6px rgba(15,23,42,.08);cursor:pointer;touch-action:pan-y;animation:mr-toast-in .26s cubic-bezier(.2,.8,.2,1)}
+html body .canonical-chrome .canonical-notification-toast.mr-toast,html body .canonical-chrome .canonical-notification-toast.mr-toast.has-action,
+html body .canonical-toast-portaal .canonical-notification-toast.mr-toast,html body .canonical-toast-portaal .canonical-notification-toast.mr-toast.has-action{grid-template-columns:24px minmax(0,1fr) repeat(2,auto)!important;align-items:center!important;gap:8px!important;width:min(390px,calc(100vw - 24px));min-height:36px;padding:5px 7px 7px 8px!important;border-radius:999px;border-color:color-mix(in srgb,var(--accent) 26%,var(--line));background:color-mix(in srgb,var(--panel) 94%,var(--bg,transparent));backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);box-shadow:0 8px 24px var(--shadow),0 2px 6px rgba(15,23,42,.08);cursor:pointer;touch-action:pan-y;animation:mr-toast-in .26s cubic-bezier(.2,.8,.2,1)}
 .canonical-notification-toast.mr-toast:not(.has-action),
-html body .canonical-chrome .canonical-notification-toast.mr-toast:not(.has-action){grid-template-columns:24px minmax(0,1fr) auto!important}
+html body .canonical-chrome .canonical-notification-toast.mr-toast:not(.has-action),
+html body .canonical-toast-portaal .canonical-notification-toast.mr-toast:not(.has-action){grid-template-columns:24px minmax(0,1fr) auto!important}
 .canonical-notification-toast.mr-toast.expanded,
-html body .canonical-chrome .canonical-notification-toast.mr-toast.expanded,html body .canonical-chrome .canonical-notification-toast.mr-toast.has-action.expanded{align-items:start!important;padding:10px 10px 12px 11px!important;border-radius:18px;cursor:default}
-html body .canonical-chrome .canonical-notification-toast.mr-toast>div{grid-column:2!important;grid-row:1!important}
+html body .canonical-chrome .canonical-notification-toast.mr-toast.expanded,html body .canonical-chrome .canonical-notification-toast.mr-toast.has-action.expanded,
+html body .canonical-toast-portaal .canonical-notification-toast.mr-toast.expanded,html body .canonical-toast-portaal .canonical-notification-toast.mr-toast.has-action.expanded{align-items:start!important;padding:10px 10px 12px 11px!important;border-radius:18px;cursor:default}
+html body .canonical-chrome .canonical-notification-toast.mr-toast>div,
+html body .canonical-toast-portaal .canonical-notification-toast.mr-toast>div{grid-column:2!important;grid-row:1!important}
 .mr-toast>.canonical-notification-icon-button,.mr-toast>.canonical-notification-action-icon,
-html body .canonical-chrome .canonical-notification-toast.mr-toast>:is(.canonical-notification-action-icon,.canonical-notification-expand,.canonical-notification-icon-button:last-child){width:26px!important;height:26px!important;min-width:26px;min-height:26px;border-radius:999px;align-self:center}
-html body .canonical-chrome .canonical-notification-toast.mr-toast.expanded>:is(.canonical-notification-action-icon,.canonical-notification-expand){align-self:start}
+html body .canonical-chrome .canonical-notification-toast.mr-toast>:is(.canonical-notification-action-icon,.canonical-notification-expand,.canonical-notification-icon-button:last-child),
+html body .canonical-toast-portaal .canonical-notification-toast.mr-toast>:is(.canonical-notification-action-icon,.canonical-notification-expand,.canonical-notification-icon-button:last-child){width:26px!important;height:26px!important;min-width:26px;min-height:26px;border-radius:999px;align-self:center}
+html body .canonical-chrome .canonical-notification-toast.mr-toast.expanded>:is(.canonical-notification-action-icon,.canonical-notification-expand),
+html body .canonical-toast-portaal .canonical-notification-toast.mr-toast.expanded>:is(.canonical-notification-action-icon,.canonical-notification-expand){align-self:start}
 .mr-toast>.canonical-notification-close-sr,
-html body .canonical-chrome .canonical-notification-toast.mr-toast>.canonical-notification-close-sr{position:absolute!important;width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important;opacity:0!important;pointer-events:none!important}
+html body .canonical-chrome .canonical-notification-toast.mr-toast>.canonical-notification-close-sr,
+html body .canonical-toast-portaal .canonical-notification-toast.mr-toast>.canonical-notification-close-sr{position:absolute!important;width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important;opacity:0!important;pointer-events:none!important}
 .mr-toast>.canonical-notification-action-icon svg,.mr-toast>.canonical-notification-expand svg{width:15px;height:15px}
 .mr-toast-tegel{--k:#2563eb;position:relative;grid-column:1;grid-row:1;display:grid;place-items:center;width:24px;height:24px;border-radius:999px;background:color-mix(in srgb,var(--k) 15%,var(--panel));color:var(--k);animation:mr-toast-tegel .35s cubic-bezier(.2,.9,.3,1.2) .03s both}
 .mr-toast.expanded .mr-toast-tegel{margin-top:1px}
@@ -177,11 +187,14 @@ html.theme-dark .mr-toast .mr-toast-hoofd{color:#04161d}
 .mr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @keyframes mr-toast-in{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes mr-toast-tegel{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){.canonical-notification-toast.mr-toast,html body .canonical-chrome .canonical-notification-toast.mr-toast,.mr-toast-tegel{animation:none}}
+@media (prefers-reduced-motion:reduce){.canonical-notification-toast.mr-toast,html body .canonical-chrome .canonical-notification-toast.mr-toast,html body .canonical-toast-portaal .canonical-notification-toast.mr-toast,.mr-toast-tegel{animation:none}}
 @media (max-width:700px){
-  html body .canonical-chrome .canonical-notification-toast.mr-toast,html body .canonical-chrome .canonical-notification-toast.mr-toast.has-action{grid-template-columns:24px minmax(0,1fr) repeat(2,auto)!important;padding:5px 7px 7px 8px!important;gap:6px!important}
-  html body .canonical-chrome .canonical-notification-toast.mr-toast:not(.has-action){grid-template-columns:24px minmax(0,1fr) auto!important}
-  html body .canonical-chrome .canonical-notification-toast.mr-toast.expanded,html body .canonical-chrome .canonical-notification-toast.mr-toast.has-action.expanded{padding:10px 10px 12px 11px!important}
+  html body .canonical-chrome .canonical-notification-toast.mr-toast,html body .canonical-chrome .canonical-notification-toast.mr-toast.has-action,
+  html body .canonical-toast-portaal .canonical-notification-toast.mr-toast,html body .canonical-toast-portaal .canonical-notification-toast.mr-toast.has-action{grid-template-columns:24px minmax(0,1fr) repeat(2,auto)!important;padding:5px 7px 7px 8px!important;gap:6px!important}
+  html body .canonical-chrome .canonical-notification-toast.mr-toast:not(.has-action),
+  html body .canonical-toast-portaal .canonical-notification-toast.mr-toast:not(.has-action){grid-template-columns:24px minmax(0,1fr) auto!important}
+  html body .canonical-chrome .canonical-notification-toast.mr-toast.expanded,html body .canonical-chrome .canonical-notification-toast.mr-toast.has-action.expanded,
+  html body .canonical-toast-portaal .canonical-notification-toast.mr-toast.expanded,html body .canonical-toast-portaal .canonical-notification-toast.mr-toast.has-action.expanded{padding:10px 10px 12px 11px!important}
   .mr-toast-tegel{width:24px;height:24px;border-radius:999px}
   .mr-toast-tegel>svg{width:14px;height:14px}
   .mr-toast .mr-toast-opruimen span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}

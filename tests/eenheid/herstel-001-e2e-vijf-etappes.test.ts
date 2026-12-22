@@ -922,8 +922,8 @@ async function voerNiveau1F5TotF8Uit(wortel: string, uitkomsten: ToetsUitkomst[]
         onStatusWijzigen: async () => undefined,
         onOntleden: async () => ({ samenvatting: '', acties: [], bron: 'intern' as const }) as never,
         onMarkAll: () => undefined,
-        onSwitchToClassic: () => undefined,
-        onOpenVensterModus: () => undefined,
+        onCompactModus: () => undefined,
+        onVensterModus: () => undefined,
       };
       htmlUk = renderToStaticMarkup(React.createElement(meldingenPortaalMod.default, { ...basisProps, lang: 'uk' }));
       htmlNl = renderToStaticMarkup(React.createElement(meldingenPortaalMod.default, { ...basisProps, lang: 'nl' }));
@@ -1247,7 +1247,7 @@ async function voerNiveau1F5TotF8Uit(wortel: string, uitkomsten: ToetsUitkomst[]
         onStatusWijzigen: async () => undefined,
         onOntleden: async () => ({ samenvatting: '', acties: [], bron: 'intern' as const }) as never,
         onMarkAll: () => undefined,
-        onSwitchToClassic: () => undefined,
+        onCompactModus: () => undefined,
       };
       htmlUk = renderToStaticMarkup(React.createElement(meldingenPortaalMod.default, { ...basisProps, lang: 'uk' }));
       htmlNl = renderToStaticMarkup(React.createElement(meldingenPortaalMod.default, { ...basisProps, lang: 'nl' }));
@@ -3166,8 +3166,8 @@ function ScenaPortaal() {
         onStatusWijzigen={async (g, st) => setStroom((lijst) => lijst.map((x) => (x.id === g.id ? { ...x, status: st } : x)))}
         onOntleden={async () => ({ samenvatting: 'Огляд', acties: [], bron: 'intern' } as never)}
         onMarkAll={() => undefined}
-        onSwitchToClassic={() => setCompact(true)}
-        onOpenVensterModus={() => setCompact(false)}
+        onCompactModus={() => setCompact(true)}
+        onVensterModus={() => setCompact(false)}
       />
     </div>
   );

@@ -271,7 +271,7 @@ export async function main(): Promise<number> {
         gegenereerdOp: Date.now(),
       }),
       onMarkAll: () => undefined,
-      onSwitchToClassic: () => undefined,
+      onCompactModus: () => undefined,
     }),
   );
   (globalThis.window as unknown as { innerWidth: number; innerHeight: number }).innerWidth = 1280;

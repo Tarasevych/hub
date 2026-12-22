@@ -622,6 +622,8 @@ export default function MeldingGroeperingPaneel({
 
         <label className='mel-gp-veilig-schakel'>
           <input
+            id='gp-beveiliging-apart'
+            name='gp-beveiliging-apart'
             type='checkbox'
             data-qa-id='gp-beveiliging-apart'
             checked={voorkeuren.beveiligingKritiekApart}
@@ -674,6 +676,8 @@ export default function MeldingGroeperingPaneel({
             <label className='mel-gp-venster-veld'>
               <span>{t('Часове вікно:', 'Tijdvenster:')}</span>
               <select
+                id='gp-global-venster'
+                name='gp-global-venster'
                 data-qa-id='gp-global-venster'
                 value={voorkeuren.tijdVenster}
                 onChange={(e) =>
@@ -736,6 +740,8 @@ export default function MeldingGroeperingPaneel({
                   <div className='mel-gp-type-bediening'>
                     <label className='mel-gp-type-schakel'>
                       <input
+                        id={`gp-type-toggle-${ts}`}
+                        name={`gp-type-toggle-${ts}`}
                         type='checkbox'
                         data-qa-id={`gp-type-toggle-${ts}`}
                         checked={regel.groeperen}
@@ -792,6 +798,8 @@ export default function MeldingGroeperingPaneel({
                     <label className='mel-gp-venster-veld'>
                       <span>{t('Вікно:', 'Venster:')}</span>
                       <select
+                        id={`gp-type-venster-${ts}`}
+                        name={`gp-type-venster-${ts}`}
                         data-qa-id={`gp-type-venster-${ts}`}
                         value={regel.tijdVenster}
                         onChange={(e) =>
@@ -889,6 +897,8 @@ export default function MeldingGroeperingPaneel({
             <label className='mel-gp-bundel-naam-veld'>
               <span>{t('Назва спільної групи', 'Naam van de gecombineerde groep')}</span>
               <input
+                id='gp-bundel-naam'
+                name='gp-bundel-naam'
                 type='text'
                 maxLength={80}
                 data-qa-id='gp-bundel-naam'

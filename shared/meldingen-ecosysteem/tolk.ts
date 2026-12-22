@@ -127,7 +127,7 @@ export function bouwStandaardActies(subdomein: MeldingSubdomein, kanaal: Melding
       labelUk: `Перейти до розділу (${subdomein})`,
       labelNl: `Naar onderdeel (${subdomein})`,
       soort: 'navigeer',
-      href: subdomein === 'systeem' ? '/' : `https://${subdomein === 'hub' ? 'hub' : subdomein}.tarasevych.com/`,
+      href: subdomein === 'systeem' ? 'https://admin.tarasevych.com/updates' : `https://${subdomein === 'hub' ? 'hub' : subdomein}.tarasevych.com/`,
     });
   }
   if (bijlagenCount > 0) {

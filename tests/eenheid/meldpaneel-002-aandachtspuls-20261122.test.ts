@@ -333,8 +333,8 @@ export async function main(): Promise<number> {
         gegenereerdOp: basisNu,
       }),
       onMarkAll: () => undefined,
-      onSwitchToClassic: () => undefined,
-      onOpenVensterModus: () => undefined,
+      onCompactModus: () => undefined,
+      onVensterModus: () => undefined,
     }),
   );
 
@@ -366,7 +366,7 @@ export async function main(): Promise<number> {
         gegenereerdOp: basisNu,
       }),
       onMarkAll: () => undefined,
-      onSwitchToClassic: () => undefined,
+      onCompactModus: () => undefined,
     }),
   );
 

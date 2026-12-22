@@ -296,7 +296,7 @@ export async function main(): Promise<number> {
       onStatusWijzigen: async () => undefined,
       onOntleden: async () => veertigEvents[0].aiSamenvatting!,
       onMarkAll: () => undefined,
-      onSwitchToClassic: () => undefined,
+      onCompactModus: () => undefined,
     }),
   );
   const portaalNlHtml = renderToStaticMarkup(
@@ -317,7 +317,7 @@ export async function main(): Promise<number> {
       onStatusWijzigen: async () => undefined,
       onOntleden: async () => veertigEvents[0].aiSamenvatting!,
       onMarkAll: () => undefined,
-      onSwitchToClassic: () => undefined,
+      onCompactModus: () => undefined,
     }),
   );
   const portaalGegroepeerdHtml = renderToStaticMarkup(
@@ -338,7 +338,7 @@ export async function main(): Promise<number> {
       onStatusWijzigen: async () => undefined,
       onOntleden: async () => veertigEvents[0].aiSamenvatting!,
       onMarkAll: () => undefined,
-      onSwitchToClassic: () => undefined,
+      onCompactModus: () => undefined,
     }),
   );
   const renderedCardsCount = (portaalUkHtml.match(/data-testid="mel-kaart-/g) || []).length;

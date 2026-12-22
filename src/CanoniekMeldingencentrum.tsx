@@ -1,5 +1,5 @@
 import { Archive, Bell, CheckCheck, ChevronDown, CircleCheck, Clock3, Cloud, Database, History, Info, List, Mail, RefreshCw, Save, Search, ShieldCheck, TriangleAlert, Undo2, Users, X } from 'lucide-react';
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from './platform/client';
 import { meldingLichaam } from './meldingen/sessie-context';
@@ -16,7 +16,7 @@ import { useLeverRegels, nietStorenActief, regelsNu, bewaarRegels } from './meld
 import { geldendeRegel, zetNietStoren, zetRegel } from '../shared/meldingen-v2/beleid';
 import { dienstVan } from './meldingen/v2/omzetten';
 import { useStatusStand, wijzigStatus } from './meldingen/v2/status-opslag';
-import { activiteitContext, activityTitle, sectieLink, useConnectorActivity } from './connector-activiteit';
+import { activiteitContext, activityTitle, sectieLink, useConnectorActivity, type ActivityEvent } from './connector-activiteit';
 import { isAnonMeldingScope } from '../shared/meldingen-ruimte';
 import { activiteitenVanSfeer, type MeldingSfeer } from '../shared/meldingen-soorten';
 import { zetTechActiviteit } from './meldingen/tech-meldingen-opslag';
@@ -600,24 +600,26 @@ export default function CanonicalNotificationCenter(p: Props) {
 
   useEffect(() => { soundRef.current = sound; }, [sound]);
 
-  // Aftelling van de pop-up: de CSS-balk loopt vloeiend en stopt synchroon op animation-play-state: paused; voor verminderde beweging
-  // zet deze klok ook rechtstreeks scaleX. Pauze, verlengen en de tijd na een pauze staan in src/meldingen/aftelling.ts.
+  // Aftelling van de pop-up: de CSS-balk loopt vloeiend op GPU (--toast-duur / --toast-verstreken) en pauzeert synchroon via animation-play-state: paused;
+  // geen 40ms-interval in JS — één timer voor het resterende venster met pauzes en verlenging in src/meldingen/aftelling.ts.
   useEffect(() => {
-    if (barRef.current) barRef.current.style.transform = 'scaleX(1)';
-    if (!active || active.levensduurMs == null) return;
+    if (barRef.current && (!active || active.levensduurMs == null)) {
+      barRef.current.style.transform = 'scaleX(1)';
+    }
+    if (!active || active.levensduurMs == null || paused) return undefined;
     laatsteTikRef.current = Date.now();
-    const timer = window.setInterval(() => {
+    const overMs = Math.max(0, aftelRef.current?.over ?? active.levensduurMs);
+    const timer = window.setTimeout(() => {
       const nu = Date.now();
       const a = aftelRef.current;
       if (!a) return;
       const vorige = laatsteTikRef.current || nu;
       aftelRef.current = tikAftelling(a, nu - vorige);
       laatsteTikRef.current = nu;
-      if (klaar(aftelRef.current)) { window.clearInterval(timer); dismissRef.current(); return; }
-      if (barRef.current) barRef.current.style.transform = `scaleX(${fractie(aftelRef.current)})`;
-    }, 40);
-    return () => window.clearInterval(timer);
-  }, [active?.id]);
+      if (klaar(aftelRef.current)) { window.clearTimeout(timer); dismissRef.current(); }
+    }, overMs);
+    return () => window.clearTimeout(timer);
+  }, [active?.id, active?.levensduurMs, paused, balkSegment.versie]);
 
   // Aanraakscherm: vinger rechtstreeks op de melding plaatsen OF met de vinger over het scherm naar het meldingsvlak schuiven en vasthouden.
   // Zolang een vinger binnen de rechthoek van de melding blijft, staat 'aanraking' op pauze — ook als de browser pointercancel stuurt.
@@ -852,24 +854,28 @@ export default function CanonicalNotificationCenter(p: Props) {
     };
   }, []);
 
-  /** Strook van het vensterdok (CSS-variabelen op <html>): het paneel en de pop-up komen er nooit onder (vroeger regelde de CSS dat met een vol blad). */
-  const dokRanden = () => {
+  /** Strook van het vensterdok (CSS-variabelen op <html>): gecachet per rAF/ResizeObserver om herhaalde getComputedStyle-calls te vermijden. */
+  const dokRandenRef = useRef({ boven: 0, onder: 0, links: 0, rechts: 0 });
+  const leesDokRanden = () => {
     try {
       const s = getComputedStyle(document.documentElement);
       const n = (k: string) => Math.max(0, parseFloat(s.getPropertyValue(k)) || 0);
-      return { boven: n('--venster-dok-boven'), onder: n('--venster-dok-onder'), links: n('--venster-dok-links'), rechts: n('--venster-dok-rechts') };
+      const nieuw = { boven: n('--venster-dok-boven'), onder: n('--venster-dok-onder'), links: n('--venster-dok-links'), rechts: n('--venster-dok-rechts') };
+      dokRandenRef.current = nieuw;
+      return nieuw;
     } catch {
-      return { boven: 0, onder: 0, links: 0, rechts: 0 };
+      return dokRandenRef.current;
     }
   };
-  const viewport = () => zonderDok(zichtbaarKader(bellRef.current || document.getElementById('root'), !bellRef.current), dokRanden());
+  useLayoutEffect(() => { leesDokRanden(); }, [viewportRev]);
+  const viewport = () => zonderDok(zichtbaarKader(bellRef.current || document.getElementById('root'), !bellRef.current), dokRandenRef.current);
 
   /* INTEG-001: een pijltje maakt de pop-up zichtbaar vast aan de bel. */
   const [toastPijl, setToastPijl] = useState<Pijl | null>(null);
-  const meetPijl = (el: HTMLElement | null): Pijl | null => {
+  const meetPijl = (el: HTMLElement | null, vCached?: ReturnType<typeof viewport>): Pijl | null => {
     const bell = bellRef.current;
     if (!el || !bell || !bell.isConnected) return null;
-    const v = viewport();
+    const v = vCached || viewport();
     const r = el.getBoundingClientRect(), b = bell.getBoundingClientRect();
     return pijlNaarBel({ left: r.left - v.kx, top: r.top - v.ky, width: r.width, height: r.height }, { left: b.left - v.kx, top: b.top - v.ky, width: b.width, height: b.height });
   };
@@ -881,15 +887,15 @@ export default function CanonicalNotificationCenter(p: Props) {
     if (!active || !el) return;
     const v = viewport();
     const bell = bellRef.current;
+    const bellRect = bell && bell.isConnected ? bell.getBoundingClientRect() : null;
     const vorigeMax = el.style.maxHeight;
     el.style.maxHeight = 'none';
     const breedte = el.offsetWidth;
     const hoogte = el.offsetHeight;
     el.style.maxHeight = vorigeMax;
     let place: { left: number; top: number; maxHeight: number };
-    if (bell && bell.isConnected) {
-      const rect = bell.getBoundingClientRect();
-      place = placeNear({ left: rect.left - v.kx, top: rect.top - v.ky, width: rect.width, height: rect.height }, { width: breedte, height: hoogte }, v, { gap: 10 });
+    if (bellRect) {
+      place = placeNear({ left: bellRect.left - v.kx, top: bellRect.top - v.ky, width: bellRect.width, height: bellRect.height }, { width: breedte, height: hoogte }, v, { gap: 10 });
     } else {
       /* bel niet in beeld (lade dicht, telefoon): rechtsboven onder de balk, binnen het scherm */
       place = { left: Math.max(v.left + 8, v.left + v.width - breedte - 8), top: v.top + 64, maxHeight: Math.max(120, v.height - 72) };
@@ -950,6 +956,10 @@ export default function CanonicalNotificationCenter(p: Props) {
     [paginaSignalen, ecoRuimte],
   );
   const menuTellerStaat = useMenuTellers();
+  const tekstVanServer = useCallback((s: string) => meldingInTaal(s, p.lang), [p.lang]);
+  const titelVanActiviteit = useCallback((ev: ActivityEvent) => activityTitle(ev, p.lang), [p.lang]);
+  const contextVanActiviteit = useCallback((ev: ActivityEvent) => activiteitContext(ev, p.lang) || '', [p.lang]);
+
   const eco = useMeldingEcosysteem({
     lang: p.lang,
     scope: p.scope,
@@ -965,10 +975,11 @@ export default function CanonicalNotificationCenter(p: Props) {
     activityRead: ecoActiviteitGelezen,
     tellers: ecoRuimte === 'prive' && vk('post').tonen ? menuTellerStaat.tellers : undefined,
     weg: ecoRuimte === 'prive' ? menuTellerStaat.weg : undefined,
-    tekstVanServer: (s) => meldingInTaal(s, p.lang),
-    titelVanActiviteit: (ev) => activityTitle(ev, p.lang),
-    contextVanActiviteit: (ev) => activiteitContext(ev, p.lang) || '',
+    tekstVanServer,
+    titelVanActiviteit,
+    contextVanActiviteit,
   });
+  const toonBelTeller = eco.gehydrateerd || isAnonMeldingScope(p.scope) || eco.stroom.length > 0;
   const liveVoortgang = useMemo(() => detecteerLiveVoortgang(eco.stroom, p.lang), [eco.stroom, p.lang]);
   const belTellerInfo = useMemo(
     () => berekenBelTeller(eco.stroom, eco.profiel.groepering, { lang: p.lang }),
@@ -1128,7 +1139,7 @@ export default function CanonicalNotificationCenter(p: Props) {
   };
 
   /* ☰ toont de teller als de bel in het menu staat (telefoon) */
-  useEffect(() => { zetBelTeller(unreadCount); }, [unreadCount]);
+  useEffect(() => { if (toonBelTeller) zetBelTeller(unreadCount); }, [toonBelTeller, unreadCount]);
 
   const Icon = active?.kind === 'error' ? TriangleAlert : active?.kind === 'success' ? CircleCheck : active?.kind === 'warning' ? TriangleAlert : Info;
   const toastStijl = active ? styleOf(active.source || '', p.lang) : null;
@@ -1252,11 +1263,10 @@ export default function CanonicalNotificationCenter(p: Props) {
     if (toegevoegd) planZichtBatch();
   };
 
-  return (
-    <>
-      {active && (
-        <section
-          ref={toastRef as never}
+  const toastLaag = active ? (
+    <div className='canonical-toast-portaal' data-qa-id='canonical-toast-portaal'>
+      <section
+        ref={toastRef as never}
           data-qa-id='canonical-notification-toast'
           data-no-edge-swipe='1'
           data-kapsel-vorm='een-regel'
@@ -1481,8 +1491,13 @@ export default function CanonicalNotificationCenter(p: Props) {
             </div>
           ) : null}
         </section>
-      )}
-      {active && toastPijl ? <span className='cnc-pijl is-toast' data-kant={toastPijl.kant} style={{ left: toastPijl.left, top: toastPijl.top }} aria-hidden='true' /> : null}
+      {toastPijl ? <span className='cnc-pijl is-toast' data-kant={toastPijl.kant} style={{ left: toastPijl.left, top: toastPijl.top }} aria-hidden='true' /> : null}
+    </div>
+  ) : null;
+
+  return (
+    <>
+      {toastLaag ? (typeof document !== 'undefined' && document.body ? createPortal(toastLaag, document.body) : toastLaag) : null}
 
       <Plek knop='bel'>
         {(vorm) => (
@@ -1515,7 +1530,7 @@ export default function CanonicalNotificationCenter(p: Props) {
           >
             <Bell aria-hidden='true' />
             {vorm === 'rij' && <span className='plaats-rij-label'>{t('Сповіщення', 'Meldingen')}</span>}
-            {unreadCount > 0 && <small>{unreadCount > 99 ? '99+' : unreadCount}</small>}
+            {toonBelTeller && unreadCount > 0 && <small>{unreadCount > 99 ? '99+' : unreadCount}</small>}
           </button>
         )}
       </Plek>
@@ -1604,8 +1619,8 @@ export default function CanonicalNotificationCenter(p: Props) {
             onBulkStatusWijzigen={wijzigEnSyncBulkStatus}
             onOntleden={(g, modus, aanbieder) => eco.ontledenMetAi(g, modus, aanbieder)}
             onMarkAll={() => void markAll()}
-            onSwitchToClassic={() => { zetEcosysteemModusActief(false); setPanelOpen(true); }}
-            onOpenVensterModus={() => { zetEcosysteemModusActief(true); setPanelOpen(true); }}
+            onCompactModus={() => { zetEcosysteemModusActief(false); setPanelOpen(true); }}
+            onVensterModus={() => { zetEcosysteemModusActief(true); setPanelOpen(true); }}
           />
         </Suspense>
       )}

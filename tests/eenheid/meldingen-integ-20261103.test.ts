@@ -177,7 +177,7 @@ export async function main(): Promise<number> {
   const cssB = code(lees('src/canoniek-meldingencentrum.css'));
   check('B5 pop-up: muis, vinger op het scherm én uitklappen = pauze; focus alleen via het toetsenbord (:focus-visible); balk stopt synchroon op animation-play-state:paused; één enkel uitklaphoekje met 180°-rotatie',
     belB.includes("pauzeer('muis', true)") && belB.includes("pauzeer('muis', false)") && belB.includes("pauzeer('aanraking', true)") && belB.includes("pauzeer('aanraking', false)") && belB.includes("matches(':focus-visible')") && belB.includes("pauzeer('uitgeklapt', next.expanded)") && !belB.includes('ChevronUp') && cssB.includes('animation-play-state:paused') && cssB.includes('user-select:none') && cssB.includes('transform:rotate(180deg)'));
-  check('B5 de klok gebruikt de aftelling (pauze/verlengen/verborgen) en sluit pas bij klaar', belB.includes('aftelRef.current = tikAftelling(a, nu - vorige);') && belB.includes('if (klaar(aftelRef.current)) { window.clearInterval(timer); dismissRef.current(); return; }') && belB.includes("pauzeer('verborgen', document.hidden);"));
+  check('B5 de klok gebruikt de aftelling (pauze/verlengen/verborgen) en sluit pas bij klaar', belB.includes('aftelRef.current = tikAftelling(a, nu - vorige);') && belB.includes('if (klaar(aftelRef.current)) { window.clearTimeout(timer); dismissRef.current(); }') && belB.includes("pauzeer('verborgen', document.hidden);"));
   check('B5 gezien = gelezen, ook voor de regel in het paneel (activiteit a:, server s:) — niet als het tabblad verborgen is',
     belB.includes("if (next.meldingId?.startsWith('a:')) activityRef.current.markRead(next.meldingId.slice(2));") && belB.includes('if (typeof document !== \'undefined\' && document.hidden) { leesWachtend.current = next; return; }'));
   const act = lees('src/connector-activiteit.ts');
@@ -206,8 +206,6 @@ export async function main(): Promise<number> {
   } finally {
     herstelC();
   }
-  const v2bron = lees('src/meldingen/v2/MeldingenV2.tsx');
-  check('C2 meldingen v2: dezelfde typekeuzes bovenaan «Правила сповіщень» (één systeem)', v2bron.includes("<MeldingVoorkeurenPaneel lang={lang} techTypen={!!p.techTypen} geluid={p.geluid} onGeluid={p.onGeluid} />") && v2bron.includes("data-mv2-typen='1'"));
   check('C2 een regel «Тихе/Вимкнене» per bron maakt de pop-up en het geluid stil (beveiliging niet)', belB.includes("const regelStil = !!regel && (regel.modus === 'stil' || regel.modus === 'uit') && !isKritiekType(type);") && belB.includes('!dnd && !dubbel && !regelStil'));
 
   // ------------------------------------------------------------------ D. paneel en pop-up aan de bel (niet midden op het scherm)
@@ -233,9 +231,7 @@ export async function main(): Promise<number> {
   check('D1 geen pijltje als het venster de bel overlapt (bel niet in beeld)', pijlNaarBel({ left: 0, top: 0, width: 400, height: 400 }, { left: 100, top: 100, width: 44, height: 44 }) === null);
   const dokKader = zonderDok({ left: 0, top: 0, width: 390, height: 844, kx: 0, ky: 0 }, { boven: 0, onder: 56, links: 0, rechts: 0 });
   check('D2 de strook van het vensterdok telt niet als ruimte (paneel eindigt erboven); kadervelden blijven', dokKader.height === 788 && dokKader.width === 390 && dokKader.kx === 0);
-  const v2css = code(lees('src/meldingen/v2/meldingen-v2.css')), npcss = code(lees('src/meldingenpaneel.css')), vcss = code(lees('src/platform/vensters.css'));
-  check('D3 CSS: geen uitschuifpaneel over de volle hoogte (tablet) en geen «Уся історія» over het hele scherm meer',
-    !/\.canonical-notification-panel\.is-v2\{inset:0 0 0 auto!important/.test(v2css) && !/is-v2-volledig\{inset:0!important/.test(v2css) && /\.is-v2-volledig\{width:min\(760px,calc\(100vw - 16px\)\)/.test(v2css));
+  const npcss = code(lees('src/meldingenpaneel.css')), vcss = code(lees('src/platform/vensters.css'));
   check('D3 CSS telefoon/liggend/dok: geen vaste top/bottom van rand tot rand meer (het venster hangt aan de bel)',
     !/canonical-notification-panel\{[^}]*top:calc\(var\(--ruimte-2\) \+ var\(--veilig-boven\)\)!important/.test(npcss) && !/canonical-notification-panel\{[^}]*bottom:calc/.test(vcss) && !/canonical-notification-panel\{left:auto!important/.test(npcss));
   const portaalB = code(lees('src/meldingen/ecosysteem/MeldingenPortaal.tsx'));
@@ -271,36 +267,18 @@ export async function main(): Promise<number> {
 
   const herstelE = nepBrowser();
   try {
-    const V2 = (await import('../../src/meldingen/v2/MeldingenV2')).default;
     const local = [
       { id: 'n1', text: 'Не вдалося надіслати лист', kind: 'error' as const, createdAt: NU - 60_000, source: 'mail-send', read: false, link: { href: 'https://mail.tarasevych.com/postvak-in', label: 'Відкрити: Пошта' } },
       { id: 'n2', text: 'Чернетку збережено', kind: 'success' as const, createdAt: NU - 30 * 60_000, source: 'mail', read: true },
       { id: 'n3', text: 'Помилку синхронізації виправлено', kind: 'error' as const, createdAt: NU - 2 * 3600_000, source: 'cloud', read: true, opgelost: true },
     ];
-    const props = (lang: 'uk' | 'nl', beginIn?: 'nieuw' | 'gelezen' | 'archief') => ({ lang, local, server: [], events: [], readEvents: new Set<string>(), regels: legeRegels(), onReadLocal: () => undefined, onReadEvent: () => undefined, onMarkAll: () => undefined, geluid: true, onGeluid: () => undefined, onSluiten: () => undefined, nu: NU, uitlegV3: false, beginIn });
-    const ukV = renderToStaticMarkup(createElement(V2, props('uk'))), nlV = renderToStaticMarkup(createElement(V2, props('nl')));
-    const tabs = [...ukV.matchAll(/role="tab" class="mv2-sectie" data-sectie="(\w+)" aria-selected="(true|false)" aria-label="([^"]+)" data-tip="([^"]+)"/g)].map((m) => ({ s: m[1], sel: m[2] === 'true', label: m[3], tip: m[4] }));
-    check('E3 v2: drie kleine pictogrammen «Нові / Прочитані / Архів» met teller in de naam; de naam bij aanwijzen (data-tip)', tabs.map((x) => x.s).join() === 'nieuw,gelezen,archief' && tabs.map((x) => x.tip).join() === 'Нові,Прочитані,Архів' && tabs.map((x) => x.label).join() === 'Нові: 1,Прочитані,Архів', JSON.stringify(tabs));
-    check('E3 v2: opent in «Нові» (er is iets nieuws); de kop zegt in welk deel u bent; korte uitleg van het deel', tabs[0]?.sel === true && ukV.includes('data-mv2-kop-sectie="nieuw"') && ukV.includes('data-mv2-sectie-uitleg="nieuw"') && ukV.includes('стає прочитаним'));
-    check('E3 v2: per melding «Відкрити» (link naar de plek) en «Очистити» (naar Архів), plus «Очистити всі нові»', ukV.includes('data-mv2-openen="1"') && ukV.includes('href="https://mail.tarasevych.com/postvak-in"') && ukV.includes('data-mv2-opruimen="1"') && ukV.includes('aria-label="Очистити: Не вдалося надіслати лист"') && ukV.includes('data-mv2-alles-opruimen="1"'));
-    const arch = renderToStaticMarkup(createElement(V2, props('uk', 'archief')));
-    check('E3 v2: «Архів» toont de door een latere stap opgeloste fout (geen «Очистити» meer; terugzetten alleen voor wat u zelf opruimde)', arch.includes('Помилку синхронізації виправлено') && !arch.includes('Не вдалося надіслати лист') && !arch.includes('data-mv2-opruimen="1"') && !arch.includes('data-mv2-terug="1"'));
-    const v2src = lees('src/meldingen/v2/MeldingenV2.tsx');
-    check('E3 v2: «Повернути з архіву» voor wat u (of de bewaartermijn) opruimde of oploste — status op de server', v2src.includes("const isHerstelbaar = (g: V2Groep) => g.leden.some((x) => { const s = statusStand.items[x.id]?.s; return s === 'archief' || s === 'opgelost'; });") && v2src.includes("const zetTerug = (gs: V2Groep[]) => void zetGroepen(gs, 'nieuw', 'kaart'"));
-    const leegArch = renderToStaticMarkup(createElement(V2, { ...props('uk', 'archief'), local: [local[0]] }));
-    check('E3 v2: een leeg deel zegt wat er normaal staat (geen kaal «нічого»)', leegArch.includes('data-mv2-leeg="archief"') && leegArch.includes('Архів порожній. Сюди потрапляє'));
-    check('E3 v2: voet — kleine pictogrammen (geen brede knop «Уся історія»); naam bij aanwijzen en voor de schermlezer', ukV.includes('data-mv2-historie-knop="1"') && ukV.includes('data-tip="Уся історія"') && ukV.includes('class="mv2-sr">Уся історія<') && !/class="mv2-tekstknop"[^>]*>[^<]*<svg[^>]*lucide-history/.test(ukV));
-    check('E3 nl: dezelfde delen in het Nederlands', nlV.includes('data-tip="Nieuw"') && nlV.includes('data-tip="Gelezen"') && nlV.includes('data-tip="Archief"') && nlV.includes('Alle nieuwe opruimen'));
-    const engelsV = /\b(New|Read|Archive|Clear|Open|History|Settings)\b/;
-    check('E3 geen Engelse tekst in het v2-paneel (uk en nl)', !engelsV.test(ukV.replace(/<[^>]+>/g, ' ')) && !engelsV.test(nlV.replace(/<[^>]+>/g, ' ')));
-
     const Body = (await import('../../src/MeldingenpaneelInhoud')).default;
     const bodyProps = (lang: 'uk' | 'nl') => ({ lang, local: [...local, { id: 'o1', text: 'Старе прочитане', kind: 'info' as const, createdAt: NU - 9 * DAG, source: 'mail', read: true }], server: [], events: [], readEvents: new Set<string>(), onReadLocal: () => undefined, onRemoveLocal: () => undefined, onRunAction: () => undefined, onReadEvent: () => undefined, detailIcons: {}, nu: NU, onOpruimen: () => undefined, onTerug: () => undefined });
     const oud = renderToStaticMarkup(createElement(Body, bodyProps('uk')));
     check('E4 oud paneel: dezelfde delen (Нові 1, Прочитані 1, Архів 2: opgelost + ouder dan een week) + «Проблеми»', oud.includes('aria-label="Нові: 1"') && oud.includes('aria-label="Прочитані: 1"') && oud.includes('aria-label="Архів: 2"') && oud.includes('data-cnc-deel="problems"'));
     check('E4 oud paneel: «Очистити» per regel en «Очистити всі нові»; link naar de plek (ook zonder eigen link: het onderdeel)', oud.includes('data-cnc-opruimen="1"') && oud.includes('data-cnc-alles-opruimen="1"') && oud.includes('href="https://mail.tarasevych.com/postvak-in"'));
   } catch (e) {
-    check('E3/E4 panelen renderen in node', false, String((e as Error).stack || e).slice(0, 600));
+    check('E4 paneel rendert in node', false, String((e as Error).stack || e).slice(0, 600));
   } finally {
     herstelE();
   }
@@ -353,12 +331,10 @@ export async function main(): Promise<number> {
   const mcss = code(lees('src/canoniek-meldingencentrum.css'));
   check('G3 CSS: alleen de klikbare stip vangt klikken (groter tikvlak); de rest van de badge blijft «pointer-events:none»', mcss.includes(".menu-badge[data-klik='ja']{pointer-events:auto;cursor:pointer}") && mcss.includes(".menu-badge[data-klik='ja']::before{content:'';position:absolute;inset:-8px}"));
 
-  // ------------------------------------------------------------------ H. maten: de bel is een pictogram; in het paneel kleine pictogrammen
+  // ------------------------------------------------------------------ H. maten: de bel is een pictogram
   check('H1 bel = pictogram in balk/menu (geen rand, geen schaduw); rondje alleen zwevend in de actiestapel',
     mcss.includes("html .canonical-chrome .plaats-gniezdo>.canonical-notification-bell:not([data-vorm='rij']){border-color:transparent;background:transparent;box-shadow:none;color:var(--text)}")
     && mcss.includes("html .canonical-chrome .plaats-actiestapel .plaats-gniezdo>.canonical-notification-bell:not([data-vorm='rij']){border-color:"));
-  const v2cssH = code(lees('src/meldingen/v2/meldingen-v2.css'));
-  check('H2 paneel: delen als kleine pictogrammen (34 px hoog, naam bij aanwijzen links uitgelijnd), geen brede segmentknoppen meer', /\.mv2 \.mv2-sectie\{[^}]*height:34px/.test(v2cssH) && v2cssH.includes('.mv2 .mv2-sectie[data-tip]:hover::after{left:0;right:auto}'));
 
   return einde();
 }

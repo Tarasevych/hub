@@ -188,7 +188,7 @@ export async function main(): Promise<number> {
       onStatusWijzigen: async () => undefined,
       onOntleden: async () => gewoneGeb.aiSamenvatting!,
       onMarkAll: () => undefined,
-      onSwitchToClassic: () => undefined,
+      onCompactModus: () => undefined,
     }),
   );
   const breedHtml = renderToStaticMarkup(
@@ -209,7 +209,7 @@ export async function main(): Promise<number> {
       onStatusWijzigen: async () => undefined,
       onOntleden: async () => gewoneGeb.aiSamenvatting!,
       onMarkAll: () => undefined,
-      onSwitchToClassic: () => undefined,
+      onCompactModus: () => undefined,
     }),
   );
 

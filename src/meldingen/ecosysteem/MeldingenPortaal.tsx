@@ -317,8 +317,8 @@ type Props = {
   onBulkStatusWijzigen?: (items: ReadonlyArray<MeldingEcosysteemGebeurtenis>, status: MeldingGebeurtenisStatus, uitstelMinuten?: number) => Promise<void>;
   onOntleden: (g: MeldingEcosysteemGebeurtenis, modus: 'intern' | 'extern', aanbieder?: AiAanbiederKeuze) => Promise<MeldingAiSamenvatting>;
   onMarkAll: () => void;
-  onSwitchToClassic?: () => void;
-  onOpenVensterModus?: () => void;
+  onCompactModus?: () => void;
+  onVensterModus?: () => void;
 };
 
 function TabIcoon({ sleutel }: { sleutel: StatusFilter }) {
@@ -360,8 +360,8 @@ export default function MeldingenPortaal({
   onBulkStatusWijzigen,
   onOntleden,
   onMarkAll,
-  onSwitchToClassic,
-  onOpenVensterModus,
+  onCompactModus,
+  onVensterModus,
 }: Props) {
   const t = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
   const plaatsStaatNu = usePlaatsStaat();
@@ -1236,9 +1236,9 @@ export default function MeldingenPortaal({
 
     if (doel !== 'volledig' && !hersteldUitVolledig) {
       if (targetSchaal === 'breed') {
-        onOpenVensterModus?.();
+        onVensterModus?.();
       } else if (targetSchaal === 'compact') {
-        onSwitchToClassic?.();
+        onCompactModus?.();
       }
     }
   };
@@ -1699,12 +1699,12 @@ export default function MeldingenPortaal({
             />
           ))}
 
-          <header ref={kopRef} className='mel-kop puls-kop' style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <div className='mel-kop-titel' style={{ minWidth: 0, flex: '1 1 auto' }}>
+          <header ref={kopRef} className='mel-kop puls-kop'>
+            <div className='mel-kop-titel'>
               <span className='mel-kop-badge' aria-hidden='true'>
                 <Bell />
               </span>
-              <div style={{ minWidth: 0 }}>
+              <div className='mel-kop-titel-tekst'>
                 <strong>{t('Сповіщення', 'Meldingen')}</strong>
                 <small>
                   {isCompactSchaal
@@ -1714,7 +1714,7 @@ export default function MeldingenPortaal({
               </div>
             </div>
 
-            <div className='mel-kop-gereedschap' style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', flexWrap: 'nowrap', gap: 4 }}>
+            <div className='mel-kop-gereedschap'>
               <IcoonActieKnop
                 className='puls-filter-schakel'
                 toon={filterOpen || heeftActiefFilter ? 'actief' : 'standaard'}
@@ -1749,7 +1749,6 @@ export default function MeldingenPortaal({
                 srTekst={t('Групування', 'Groepering')}
                 data-qa-id='puls-groepering-knop'
                 aria-pressed={toonGroepering}
-                style={{ flex: '0 0 auto', width: 30, minWidth: 30, padding: 0 }}
                 onClick={() => {
                   setToonVoorkeuren(false);
                   setToonGroepering((v) => !v);
@@ -1832,7 +1831,6 @@ export default function MeldingenPortaal({
                   zichtbareTekst={t('Вікно', 'Venster')}
                   zichtbareTekstKlas='puls-vorm-tekst'
                   data-qa-id='melding-vorm-venster-puls'
-                  style={{ flex: '0 0 auto', whiteSpace: 'nowrap' }}
                   onClick={() => wisselSchaal('breed')}
                 />
               ) : (
@@ -1861,17 +1859,16 @@ export default function MeldingenPortaal({
                     zichtbareTekst={t('Компактно', 'Compact')}
                     zichtbareTekstKlas='puls-vorm-tekst'
                     data-qa-id='melding-vorm-compact'
-                    style={{ flex: '0 0 auto', width: 'auto', whiteSpace: 'nowrap' }}
                     onClick={() => wisselSchaal('compact')}
                   />
                 </>
               )}
 
               <IcoonActieKnop
+                className='mel-kop-sluit-knop'
                 icoon={<X aria-hidden='true' />}
                 label={t('Закрити', 'Sluiten')}
                 aria-label={t('Закрити', 'Sluiten')}
-                style={{ flex: '0 0 auto' }}
                 onClick={onSluiten}
               />
             </div>

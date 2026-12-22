@@ -134,6 +134,8 @@ export default function MeldingRegisterVerkenner({ lang, magTechnisch }: Props) 
         <label className='mp-register-zoek'>
           <Search size={15} aria-hidden='true' />
           <input
+            id='mr-verkenner-zoek'
+            name='mr-verkenner-zoek'
             type='search'
             value={zoek}
             onChange={(e) => {
@@ -151,6 +153,8 @@ export default function MeldingRegisterVerkenner({ lang, magTechnisch }: Props) 
           <label>
             <Filter size={13} aria-hidden='true' />
             <select
+              id='mr-verkenner-herkomst'
+              name='mr-verkenner-herkomst'
               aria-label={t('Роль у потоці сповіщень', 'Rol in de meldingsstroom')}
               value={herkomst}
               onChange={(e) => {
@@ -168,6 +172,8 @@ export default function MeldingRegisterVerkenner({ lang, magTechnisch }: Props) 
           <label>
             <Layers size={13} aria-hidden='true' />
             <select
+              id='mr-verkenner-categorie'
+              name='mr-verkenner-categorie'
               aria-label={t('Предметна категорія', 'Inhoudelijke categorie')}
               value={categorie}
               onChange={(e) => {
@@ -188,6 +194,8 @@ export default function MeldingRegisterVerkenner({ lang, magTechnisch }: Props) 
             <label>
               <ShieldCheck size={13} aria-hidden='true' />
               <select
+                id='mr-verkenner-ruimte'
+                name='mr-verkenner-ruimte'
                 aria-label={t('Простір ізоляції', 'Isolatieruimte')}
                 value={ruimteFilter}
                 onChange={(e) => {

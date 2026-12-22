@@ -364,6 +364,8 @@
       justify-content: center;
       min-width: 132px;
       box-sizing: border-box;
+      background-color: transparent;
+      color: inherit;
       font-size: 12px;
       font-weight: 600;
       line-height: 1.25;

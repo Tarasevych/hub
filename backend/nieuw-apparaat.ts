@@ -184,7 +184,7 @@ export async function codeAnderApparaat(o: { userId: string; codeId: string; cod
     const l = o.label || 'невідомий пристрій';
     await meld(o.userId, 'security', `Код доступу «${o.codeNaam}» використано з іншого пристрою / Toegangscode «${o.codeNaam}» gebruikt vanaf een ander apparaat`,
       `Код «${o.codeNaam}» щойно використано на пристрої «${l}», якого раніше з цим кодом не було · ${brusselsTijd(Date.now(), 'uk')} (Брюссель). Якщо код міг потрапити до чужих рук — завершіть гостьовий сеанс і відкличте код. / Code «${o.codeNaam}» is net gebruikt op apparaat «${o.label || 'onbekend apparaat'}», dat deze code nog niet gebruikte · ${brusselsTijd(Date.now(), 'nl')} (Brussel). Kan de code in verkeerde handen zijn: beëindig de gastsessie en trek de code in.`,
-      `https://id.tarasevych.com/methods?code=${o.codeId}#toegangscodes`);
+      `https://id.tarasevych.com/security?code=${o.codeId}#toegangscodes`);
     return true;
   } catch (err) { console.error('[nieuw-apparaat] code-melding mislukt:', (err as Error).message); return false; }
 }

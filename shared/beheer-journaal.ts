@@ -622,6 +622,7 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.mcp.toegang.geblokkeerd': ['Запит агента через MCP зупинено правилами доступу', 'MCP-verzoek van agent geblokkeerd door toegangsregels'],
   'owner.mcp.tools.list': ['Агент ШІ отримав перелік дозволених інструментів MCP', 'AI-agent vroeg lijst met toegestane MCP-hulpmiddelen op'],
   'owner.meldingen.ecosysteem.actie': ['Оновлено стан картки у Пульті сповіщень', 'Kaartstatus bijgewerkt in meldingenpaneel'],
+  'owner.meldingen.ecosysteem.status_bulk': ['Масово оновлено стани сповіщень у Пульті', 'Statussen van meldingen in bulk bijgewerkt in meldingenpaneel'],
   'owner.meldingen.ecosysteem.aflevering_overzicht': ['Переглянуто звіт доставки й прочитання сповіщень у панелі', 'Aflever- en leesoverzicht van meldingen bekeken'],
   'owner.meldingen.ecosysteem.ontvangst': ['Зафіксовано квитанцію доставки або перегляду сповіщення', 'Aflever- of leesbevestiging van melding vastgelegd'],
   'owner.meldingen.ecosysteem.profiel': ['Збережено вподобання вигляду Пульта сповіщень', 'Weergavevoorkeuren van meldingenpaneel opgeslagen'],

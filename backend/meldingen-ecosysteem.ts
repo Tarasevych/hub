@@ -319,6 +319,44 @@ export async function slaGebeurtenisOp(
       }
     }
 
+    if (geb.prioriteit !== 'kritiek' && geb.kanaal !== 'beveiliging') {
+      const burstCheck = await q(
+        `SELECT COUNT(*)::int AS aantal
+           FROM app.melding_ecosysteem_gebeurtenissen
+          WHERE user_id = $1
+            AND ruimte = $2
+            AND bron = $3
+            AND status = 'nieuw'
+            AND aangemaakt_op >= now() - interval '60 seconds'`,
+        [lade.userId, lade.ruimte, geb.bron],
+      );
+      if (Number(burstCheck?.rows?.[0]?.aantal || 0) >= 12) {
+        const burstCoalesced = await q(
+          `UPDATE app.melding_ecosysteem_gebeurtenissen
+              SET herhalingen = COALESCE(herhalingen, 1) + 1,
+                  uitleg = CASE WHEN $4 <> '' THEN $4 ELSE uitleg END,
+                  context_label = CASE WHEN $5 <> '' THEN $5 ELSE context_label END,
+                  meta = meta || $6::jsonb,
+                  bijgewerkt_op = now()
+            WHERE id = (
+              SELECT id
+                FROM app.melding_ecosysteem_gebeurtenissen
+               WHERE user_id = $1
+                 AND ruimte = $2
+                 AND bron = $3
+                 AND status = 'nieuw'
+               ORDER BY bijgewerkt_op DESC
+               LIMIT 1
+            )
+           RETURNING ${KOLOMMEN}`,
+          [lade.userId, lade.ruimte, geb.bron, geb.uitleg, geb.contextLabel, jsonbTekst(geb.meta)],
+        );
+        if (burstCoalesced?.rows?.length) {
+          return normaliseerGebeurtenis(burstCoalesced.rows[0] as Record<string, unknown>);
+        }
+      }
+    }
+
     const r = await q(
       `INSERT INTO app.melding_ecosysteem_gebeurtenissen
         (user_id, ruimte, externe_sleutel, kanaal, subdomein, bron, prioriteit, status, titel, bericht, uitleg, context_label, herhalingen, bijlagen, acties, meta, auto_gearchiveerd)
@@ -603,6 +641,76 @@ export async function voerActieUit(
   }).catch(() => undefined);
 
   return { ok: true, ...(bijgewerkt ? { gebeurtenis: bijgewerkt } : {}) };
+}
+
+export async function voerStatusBulkUit(
+  lade: Lade,
+  body: Record<string, unknown>,
+): Promise<{ ok: boolean; bijgewerkt: number }> {
+  const statusDoel =
+    typeof body.status === 'string' && (GEBEURTENIS_STATUSSEN as readonly string[]).includes(body.status)
+      ? (body.status as MeldingGebeurtenisStatus)
+      : undefined;
+  if (!statusDoel) return { ok: false, bijgewerkt: 0 };
+  const rawItems = Array.isArray(body.items) ? body.items.slice(0, 200) : [];
+  const uuids = new Set<string>();
+  const sleutels = new Set<string>();
+  for (const entry of rawItems) {
+    const obj = entry && typeof entry === 'object' ? (entry as Record<string, unknown>) : {};
+    const id = String(obj.id || '').trim().slice(0, 180);
+    const ext = String(obj.externeSleutel || '').trim().slice(0, 180);
+    if (UUID_RE.test(id)) uuids.add(id);
+    else if (id) sleutels.add(id);
+    if (ext) {
+      if (UUID_RE.test(ext)) uuids.add(ext);
+      else sleutels.add(ext);
+    }
+  }
+  const uuidLijst = Array.from(uuids);
+  const sleutelLijst = Array.from(sleutels);
+  if (!uuidLijst.length && !sleutelLijst.length) return { ok: true, bijgewerkt: 0 };
+  const uitstelMinuten = Math.max(1, Math.min(43_200, Math.trunc(Number(body.uitstelMinuten) || 30)));
+  const uitgesteldTot = statusDoel === 'uitgesteld' ? new Date(Date.now() + uitstelMinuten * 60_000).toISOString() : null;
+  let bijgewerkt = 0;
+
+  await alsGebruiker(lade.userId, async (q) => {
+    const r = await q(
+      `UPDATE app.melding_ecosysteem_gebeurtenissen
+          SET status = $3,
+              uitgesteld_tot = $4::timestamptz,
+              afgeleverd_op = COALESCE(afgeleverd_op, now()),
+              gelezen_op = CASE
+                WHEN $3 IN ('gelezen', 'opgelost') THEN COALESCE(gelezen_op, now())
+                WHEN $3 = 'nieuw' THEN NULL
+                ELSE gelezen_op
+              END,
+              bijgewerkt_op = now()
+        WHERE user_id = $1
+          AND ruimte = $5
+          AND (
+            (cardinality($2::uuid[]) > 0 AND id = ANY($2::uuid[]))
+            OR (cardinality($6::text[]) > 0 AND externe_sleutel = ANY($6::text[]))
+          )`,
+      [lade.userId, uuidLijst, statusDoel, uitgesteldTot, lade.ruimte, sleutelLijst],
+    );
+    bijgewerkt = Number(r?.rowCount ?? (Array.isArray(r?.rows) ? r.rows.length : 0));
+    await q(
+      `INSERT INTO app.melding_ecosysteem_actie_log (user_id, ruimte, gebeurtenis_id, actie, kanaal, details)
+       VALUES ($1, $2, NULL, $3, '', $4::jsonb)`,
+      [lade.userId, lade.ruimte, `statusBulk:${statusDoel}`, jsonbTekst({ status: statusDoel, aantal: bijgewerkt })],
+    );
+  });
+
+  await auditToevoegen({
+    ownerId: lade.userId,
+    actorId: lade.userId,
+    action: 'owner.meldingen.ecosysteem.status_bulk',
+    type: 'instelling',
+    result: 'success',
+    details: { ruimte: lade.ruimte, status: statusDoel, aantal: bijgewerkt },
+  }).catch(() => undefined);
+
+  return { ok: true, bijgewerkt };
 }
 
 function naarAanbiederId(keuze?: string): AiAanbiederId {
@@ -1208,6 +1316,9 @@ export function meldingEcosysteemRoutes(deps: {
     ],
     'POST /api/owner/meldingen/ecosysteem/actie': [
       metSessie(async (lade, body) => ({ ruimte: lade.ruimte, ...(await voerActieUit(lade, body)) })),
+    ],
+    'POST /api/owner/meldingen/ecosysteem/status-bulk': [
+      metSessie(async (lade, body) => ({ ruimte: lade.ruimte, ...(await voerStatusBulkUit(lade, body)) })),
     ],
     'POST /api/owner/meldingen/ecosysteem/ontvangst': [
       metSessie(async (lade, body) => ({

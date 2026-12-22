@@ -622,8 +622,8 @@ export async function main(): Promise<number> {
       onStatusWijzigen: async () => undefined,
       onOntleden: async () => ({ samenvatting: '', acties: [], bron: 'intern' as const }) as never,
       onMarkAll: () => undefined,
-      onSwitchToClassic: () => undefined,
-      onOpenVensterModus: () => undefined,
+      onCompactModus: () => undefined,
+      onVensterModus: () => undefined,
     };
     compactHtmlUk = renderToStaticMarkup(React.createElement(MeldingenPortaal, { ...basisPortaal, lang: 'uk', compactBijBel: true }));
     vensterHtmlNl = renderToStaticMarkup(React.createElement(MeldingenPortaal, { ...basisPortaal, lang: 'nl', compactBijBel: false }));

@@ -5338,5 +5338,47 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   }
 }
 
+.mel-kop.puls-kop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mel-kop.puls-kop .mel-kop-titel {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.mel-kop-titel-tekst {
+  min-width: 0;
+}
+.mel-kop.puls-kop .mel-kop-gereedschap {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.mel-kop .puls-groepering-schakel {
+  flex: 0 0 auto;
+  width: 30px;
+  min-width: 30px;
+  padding: 0;
+}
+.mel-kop .mel-vorm-schakel-icoon,
+.mel-kop .mel-kop-sluit-knop {
+  flex: 0 0 auto;
+}
+.mel-kop .mel-vorm-schakel-icoon[data-qa-id='melding-vorm-venster-puls'] {
+  white-space: nowrap;
+}
+.mel-kop .mel-vorm-schakel-icoon[data-qa-id='melding-vorm-compact'] {
+  width: auto;
+  white-space: nowrap;
+}
+.mel-kaart-details[hidden] {
+  content-visibility: hidden;
+}
+
+
 
 

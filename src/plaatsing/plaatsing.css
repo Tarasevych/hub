@@ -100,12 +100,12 @@ html[data-plaats-sleep] .canonical-chrome .canonical-account-anchor{min-width:va
 /* melding: een VRIJE plek (JS, src/plaatsing/melding-plek.ts) — computer: onder de bel, anders onderaan of bovenaan in het midden;
    telefoon: schermbreed, bovenaan onder de balk (--melding-top), anders boven de stapel; nooit op een kleine knop (QA 12.10 №11) */
 @media (max-width:700px){
-  html body .canonical-chrome .canonical-notification-toast,html body .canonical-chrome .canonical-notification-toast.has-action{top:var(--melding-top,calc(64px + var(--veilig-boven,0px)))!important;bottom:auto!important;left:calc(8px + var(--veilig-links,0px))!important;right:calc(8px + var(--veilig-rechts,0px))!important;width:auto!important;translate:none!important}
+  html body .canonical-chrome .canonical-notification-toast,html body .canonical-chrome .canonical-notification-toast.has-action,html body .canonical-toast-portaal .canonical-notification-toast,html body .canonical-toast-portaal .canonical-notification-toast.has-action{top:var(--melding-top,calc(64px + var(--veilig-boven,0px)))!important;bottom:auto!important;left:calc(8px + var(--veilig-links,0px))!important;right:calc(8px + var(--veilig-rechts,0px))!important;width:auto!important;translate:none!important}
   /* één regel (QA 12.10 M7, toen alleen op de post ≤ 520 px): tekst + knoppen naast elkaar — een melding van twee regels lag op een
      telefoon dwars (640×400) op «‹ 1–10 із 18 ›»; nu op elke pagina en op de hele telefoonbreedte */
-  html body .canonical-chrome .canonical-notification-toast,html body .canonical-chrome .canonical-notification-toast.has-action{grid-template-columns:20px minmax(0,1fr) repeat(3,auto)!important;grid-template-rows:auto!important;padding:6px 6px 6px 10px!important;gap:4px!important;height:auto!important}
-  html body .canonical-chrome .canonical-notification-toast>div{grid-column:2!important;grid-row:1!important}
-  html body .canonical-chrome .canonical-notification-toast>:is(.canonical-notification-action-icon,.canonical-notification-expand,.canonical-notification-icon-button:last-child){grid-column:auto!important;grid-row:1!important;width:40px;height:40px}
+  html body .canonical-chrome .canonical-notification-toast,html body .canonical-chrome .canonical-notification-toast.has-action,html body .canonical-toast-portaal .canonical-notification-toast,html body .canonical-toast-portaal .canonical-notification-toast.has-action{grid-template-columns:20px minmax(0,1fr) repeat(3,auto)!important;grid-template-rows:auto!important;padding:6px 6px 6px 10px!important;gap:4px!important;height:auto!important}
+  html body .canonical-chrome .canonical-notification-toast>div,html body .canonical-toast-portaal .canonical-notification-toast>div{grid-column:2!important;grid-row:1!important}
+  html body .canonical-chrome .canonical-notification-toast>:is(.canonical-notification-action-icon,.canonical-notification-expand,.canonical-notification-icon-button:last-child),html body .canonical-toast-portaal .canonical-notification-toast>:is(.canonical-notification-action-icon,.canonical-notification-expand,.canonical-notification-icon-button:last-child){grid-column:auto!important;grid-row:1!important;width:40px;height:40px}
 }
 
 /* teller op ☰ (telefoon): de bel staat in het menu */

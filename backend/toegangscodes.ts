@@ -173,7 +173,7 @@ export async function codeMaken(eigenaar: { id: string; email?: string }, input:
   // UI-014: nieuwe toegangscode → melding (vroeger alleen bij het EERSTE gebruik). Nooit de code zelf, alleen naam, rechten, termijn.
   await meld(eigenaar.id, 'security', `Створено код доступу «${naam}» / Toegangscode «${naam}» aangemaakt`,
     `Створив: ${eigenaar.email || 'ви'}. Права: ${scopes.join(', ').slice(0, 200) || '—'}. Діє до: ${iso(verloop) || 'без строку'}${eenmalig ? ', одноразовий' : ''}. / Aangemaakt door: ${eigenaar.email || 'u'}. Rechten: ${scopes.join(', ').slice(0, 200) || '—'}. Geldig tot: ${iso(verloop) || 'zonder termijn'}${eenmalig ? ', eenmalig' : ''}.`,
-    `https://id.tarasevych.com/methods?code=${r.id}#toegangscodes`);
+    `https://id.tarasevych.com/security?code=${r.id}#toegangscodes`);
   return { code, link: `https://id.tarasevych.com/toegang#code=${code}`, item: codeRij(r) };
 }
 
@@ -290,7 +290,7 @@ export async function inwisselen(input: { code?: unknown }): Promise<{ token: st
   await auditStil({ ownerId: r.user_id, actorId: `gast:${r.id}`, action: 'toegangscode_ingewisseld', type: 'sessie', result: 'success', service: 'identity', details: { code: String(r.id), naam: r.naam, sessie: String(s.id).slice(0, 8), gebruik: Number(r.gebruikt) } });
   if (eerste) await meld(r.user_id, 'security', `Код доступу «${r.naam}» використано вперше / Toegangscode «${r.naam}» voor het eerst gebruikt`,
     `Хтось увійшов як гість із кодом «${r.naam}» (${app || 'невідомий пристрій'}). Якщо це не та людина — відкличте код. / Iemand is als gast binnengekomen met code «${r.naam}» (${app || 'onbekend apparaat'}). Was dit niet de bedoelde persoon, trek de code dan in.`,
-    `https://id.tarasevych.com/methods?code=${r.id}#toegangscodes`);
+    `https://id.tarasevych.com/security?code=${r.id}#toegangscodes`);
   if (!eerste) void codeAnderApparaat({ userId: r.user_id, codeId: String(r.id), codeNaam: r.naam, label: app, sessieId: String(s.id) });
   return { token: `${s.id}.${token}`, eerste, gast: { sessieId: String(s.id), codeId: String(r.id), eigenaarId: r.user_id, codeNaam: r.naam, scopes: (r.scopes || []).filter(isGastScope), verlooptOp: eind, gestartOp: new Date(s.gestart_op).getTime() } };
 }

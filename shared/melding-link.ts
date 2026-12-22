@@ -90,6 +90,12 @@ const OUDE_PADEN: Record<string, readonly [LinkDienst, string]> = {
   notities: ['hub', '/notities'],
   diagnostiek: ['admin', '/diagnostiek'],
   updates: ['admin', '/updates'],
+  beheer: ['admin', '/updates'],
+  admin: ['admin', '/updates'],
+  'beheer-uitrol': ['admin', '/updates'],
+  toegangscodes: ['identity', '/security#toegangscodes'],
+  passkeys: ['identity', '/methods#aanmeldmethoden-passkeys'],
+  '2fa': ['identity', '/beveiliging#aanmeldmethoden-2fa'],
 };
 
 /** Ankers van de pagina «Підключення ШІ» (src/agenten/agenten-hash.ts): op de startpagina van mcp.* doen ze niets. */

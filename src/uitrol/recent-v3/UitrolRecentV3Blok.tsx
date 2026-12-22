@@ -189,13 +189,13 @@ export function tekenSnelleRijen(host: HTMLElement | null, items: readonly Runti
             : '';
       return `<div class="ut-p-row ${rowTone}" data-id="${escHtml(it.id)}" data-expanded="false">
         <div class="ut-p-row-head flex items-center gap-2 px-2.5 sm:px-3 py-2 min-w-0">
+          <span class="inline-flex items-center gap-1.5 shrink-0">
+            ${isLive ? '<span class="w-2 h-2 rounded-full bg-[#16a34a]" aria-hidden="true"></span>' : ''}
+            <span class="inline-flex items-center justify-center px-1.5 py-[1px] rounded-md border border-[var(--border)] bg-[var(--background)] text-xs leading-[1.3] font-semibold tabular-nums text-[var(--muted-foreground)]">#${it.seq}</span>
+            <span class="inline-flex items-center shrink-0" aria-hidden="true">${merkHtml}</span>
+            <button type="button" data-action="copy-ver" data-id="${escHtml(it.id)}" data-ver="${escHtml(it.version)}" class="ut-ver-copy ut-p-mono tracking-tight rounded-md">${escHtml(it.version)}</button>
+          </span>
           <button type="button" data-action="toggle" data-id="${escHtml(it.id)}" aria-expanded="false" class="ut-p-row-btn flex-1 min-w-0 flex flex-nowrap items-center gap-1.5 text-left rounded-lg py-1 px-1 cursor-pointer">
-            <span class="inline-flex items-center gap-1.5 shrink-0">
-              ${isLive ? '<span class="w-2 h-2 rounded-full bg-[#16a34a]" aria-hidden="true"></span>' : ''}
-              <span class="inline-flex items-center justify-center px-1.5 py-[1px] rounded-md border border-[var(--border)] bg-[var(--background)] text-xs leading-[1.3] font-semibold tabular-nums text-[var(--muted-foreground)]">#${it.seq}</span>
-              <span class="inline-flex items-center shrink-0" aria-hidden="true">${merkHtml}</span>
-              <span role="button" tabindex="0" data-action="copy-ver" data-id="${escHtml(it.id)}" data-ver="${escHtml(it.version)}" class="ut-ver-copy ut-p-mono tracking-tight rounded-md">${escHtml(it.version)}</span>
-            </span>
             <span class="${snelleBadgeKlas(it)} px-2 py-0.5 rounded-full text-xs font-semibold shrink-0">${escHtml(it.statusLabel)}</span>
             <span class="hidden md:inline-flex items-center gap-0.5 shrink-0" aria-hidden="true">${segs}</span>
             <span class="text-xs text-[var(--muted-foreground)] truncate flex-1 min-w-0">${escHtml(it.stageSub || it.summary)}</span>

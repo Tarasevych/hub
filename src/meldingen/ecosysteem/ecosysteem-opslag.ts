@@ -1086,6 +1086,9 @@ export function useMeldingEcosysteem(opties: {
   const [ontvangstOverrides, setOntvangstOverrides] = useState(() => leesLokaleOntvangstOverrides(opties.scope, opties.ruimte));
   const [aiCache, setAiCache] = useState<Record<string, MeldingAiSamenvatting>>({});
   const [laden, setLaden] = useState(false);
+  const [gehydrateerd, setGehydrateerd] = useState(
+    () => isAnonMeldingScope(opties.scope) || leesStroomSessieCache(opties.scope, opties.ruimte).length > 0,
+  );
   const geoTimerRef = useRef<number | undefined>(undefined);
   const ontvangstTimerRef = useRef<number | undefined>(undefined);
   const wachtAfgeleverdRef = useRef<Set<string>>(new Set());
@@ -1186,7 +1189,9 @@ export function useMeldingEcosysteem(opties: {
     setProfiel(leesLokaalProfiel(opties.scope, opties.ruimte));
     setOverrides(leesLokaleStatusOverrides(opties.scope, opties.ruimte));
     setOntvangstOverrides(leesLokaleOntvangstOverrides(opties.scope, opties.ruimte));
-    setServerGebeurtenissen(leesStroomSessieCache(opties.scope, opties.ruimte));
+    const cacheLijst = leesStroomSessieCache(opties.scope, opties.ruimte);
+    setServerGebeurtenissen(cacheLijst);
+    setGehydrateerd(isAnonMeldingScope(opties.scope) || cacheLijst.length > 0);
     const luister = (info: { scope: string; ruimte: RuimteType; profiel: MeldingEcosysteemProfiel }) => {
       if (ecoCacheSleutel(info.scope, info.ruimte) === ecoCacheSleutel(opties.scope, opties.ruimte)) {
         setProfiel(info.profiel);
@@ -1204,7 +1209,10 @@ export function useMeldingEcosysteem(opties: {
   scopeRef.current = opties.scope;
 
   const verversStroom = useCallback(async (force = false, externSignal?: AbortSignal) => {
-    if (isAnonMeldingScope(opties.scope)) return;
+    if (isAnonMeldingScope(opties.scope)) {
+      setGehydrateerd(true);
+      return;
+    }
     if (externSignal?.aborted) return;
     const doelRuimte = opties.ruimte;
     const doelScope = opties.scope;
@@ -1225,6 +1233,7 @@ export function useMeldingEcosysteem(opties: {
       }
     } finally {
       if (!hadVers) setLaden(false);
+      setGehydrateerd(true);
     }
   }, [opties.scope, opties.ruimte, registreerAfgeleverd]);
 
@@ -1471,21 +1480,42 @@ export function useMeldingEcosysteem(opties: {
       }
       const ecoIds = new Set(serverGebeurtenissen.flatMap((x) => [x.id, x.externeSleutel].filter(Boolean)));
       const serverTeSyncen = items.filter((g) => ecoIds.has(g.id) || (g.externeSleutel && ecoIds.has(g.externeSleutel)));
-      for (let i = 0; i < serverTeSyncen.length; i += 40) {
-        await Promise.all(
-          serverTeSyncen.slice(i, i + 40).map((g) =>
-            voerEcosysteemActieUit({
-              scope: opties.scope,
-              ruimte: opties.ruimte,
-              id: g.id,
-              externeSleutel: g.externeSleutel,
-              actie: `status:${status}`,
-              status,
-              kanaal: g.kanaal,
-              uitstelMinuten,
-            }),
-          ),
-        );
+      if (serverTeSyncen.length && !isAnonMeldingScope(opties.scope)) {
+        for (let i = 0; i < serverTeSyncen.length; i += 200) {
+          const deel = serverTeSyncen.slice(i, i + 200);
+          try {
+            await api.post(
+              '/api/owner/meldingen/ecosysteem/status-bulk',
+              meldingLichaam({
+                ruimte: opties.ruimte,
+                status,
+                ...(uitstelMinuten ? { uitstelMinuten } : {}),
+                items: deel.map((g) => ({
+                  id: g.id,
+                  ...(g.externeSleutel ? { externeSleutel: g.externeSleutel } : {}),
+                  kanaal: g.kanaal,
+                })),
+              }),
+            );
+          } catch {
+            for (let j = 0; j < deel.length; j += 40) {
+              await Promise.all(
+                deel.slice(j, j + 40).map((g) =>
+                  voerEcosysteemActieUit({
+                    scope: opties.scope,
+                    ruimte: opties.ruimte,
+                    id: g.id,
+                    externeSleutel: g.externeSleutel,
+                    actie: `status:${status}`,
+                    status,
+                    kanaal: g.kanaal,
+                    uitstelMinuten,
+                  }),
+                ),
+              );
+            }
+          }
+        }
       }
     },
     [opties.scope, opties.ruimte, serverGebeurtenissen],
@@ -1594,6 +1624,7 @@ export function useMeldingEcosysteem(opties: {
     profiel,
     stroom,
     laden,
+    gehydrateerd,
     verversStroom,
     werkProfielBij,
     slaGeometrieOp,

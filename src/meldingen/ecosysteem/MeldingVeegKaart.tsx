@@ -3,6 +3,7 @@
 // Захищає нові критичні сповіщення безпеки від випадкового прибирання змахом.
 
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { api } from '../../platform/client';
 import {
   Archive,
   BellDot,
@@ -66,6 +67,36 @@ import { useVlag } from '../../functievlag-lezen';
 import { WEERGAVE_VLAG } from '../../bijlage-weergave/soort';
 
 export type PulsKaartStaat = 'goed' | 'let' | 'fout' | 'neutraal';
+
+type ZichtWaarnemerCallback = (entry: IntersectionObserverEntry) => void;
+const zichtWaarnemerCallbacks = new WeakMap<Element, ZichtWaarnemerCallback>();
+let gedeeldeZichtWaarnemer: IntersectionObserver | null = null;
+let gedeeldZichtDoelen = 0;
+
+function abonneerZichtKaart(el: Element, cb: ZichtWaarnemerCallback): () => void {
+  if (!gedeeldeZichtWaarnemer) {
+    gedeeldeZichtWaarnemer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          zichtWaarnemerCallbacks.get(entry.target)?.(entry);
+        }
+      },
+      { threshold: [0, 0.65] },
+    );
+  }
+  zichtWaarnemerCallbacks.set(el, cb);
+  gedeeldZichtDoelen += 1;
+  gedeeldeZichtWaarnemer.observe(el);
+  return () => {
+    zichtWaarnemerCallbacks.delete(el);
+    gedeeldeZichtWaarnemer?.unobserve(el);
+    gedeeldZichtDoelen = Math.max(0, gedeeldZichtDoelen - 1);
+    if (gedeeldZichtDoelen === 0 && gedeeldeZichtWaarnemer) {
+      gedeeldeZichtWaarnemer.disconnect();
+      gedeeldeZichtWaarnemer = null;
+    }
+  };
+}
 
 /** Прибирає початкові службові емодзі стану з відображуваного заголовка, бо поруч уже стоїть офіційний знак із реєстру src/merk/. */
 export function schoonKaartTitel(titel: string): string {
@@ -284,32 +315,26 @@ export default function MeldingVeegKaart({
     if (!el || typeof IntersectionObserver === 'undefined') return undefined;
 
     let zichtTimer: number | undefined;
-    const obs = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) return;
-        const zichtbaar =
-          entry.isIntersecting &&
-          entry.intersectionRatio >= 0.65 &&
-          (typeof document === 'undefined' || !document.hidden);
-        if (zichtbaar) {
-          if (zichtTimer === undefined) {
-            zichtTimer = window.setTimeout(() => {
-              zichtTimer = undefined;
-              onZichtGelezen();
-            }, 600);
-          }
-        } else if (zichtTimer !== undefined) {
-          window.clearTimeout(zichtTimer);
-          zichtTimer = undefined;
+    const stopWaarnemen = abonneerZichtKaart(el, (entry) => {
+      const zichtbaar =
+        entry.isIntersecting &&
+        entry.intersectionRatio >= 0.65 &&
+        (typeof document === 'undefined' || !document.hidden);
+      if (zichtbaar) {
+        if (zichtTimer === undefined) {
+          zichtTimer = window.setTimeout(() => {
+            zichtTimer = undefined;
+            onZichtGelezen();
+          }, 600);
         }
-      },
-      { threshold: [0, 0.65] },
-    );
-    obs.observe(el);
+      } else if (zichtTimer !== undefined) {
+        window.clearTimeout(zichtTimer);
+        zichtTimer = undefined;
+      }
+    });
     return () => {
       if (zichtTimer !== undefined) window.clearTimeout(zichtTimer);
-      obs.disconnect();
+      stopWaarnemen();
     };
   }, [zichtActief, profiel.autoGelezenBijZicht, ongelezen, ontvangstStaat, onZichtGelezen, isFocushoudendOngelezen]);
 
@@ -522,7 +547,20 @@ export default function MeldingVeegKaart({
       return;
     }
     if (actie.soort === 'api') {
-      markeerActieLokaalUitgevoerd(actie.id);
+      const veiligeApiUrl = veiligeMeldingUrl(actie.href, 500);
+      setUitvoerBezig(actie.id);
+      try {
+        if (veiligeApiUrl) {
+          await api.post(veiligeApiUrl, {});
+        }
+        markeerActieLokaalUitgevoerd(actie.id);
+        onOpenActie?.(actie);
+      } catch {
+        /* помилка виконання фіксується без навігації */
+      } finally {
+        setUitvoerBezig('');
+      }
+      return;
     }
     const veiligeHref = veiligeMeldingUrl(actie.href, 500);
     if (veiligeHref) {
@@ -542,7 +580,7 @@ export default function MeldingVeegKaart({
 
   const paginaLink = veiligeMeldingUrl(gebeurtenis.meta?.link, 500) || '';
   const primaireActieHref =
-    gebeurtenis.acties.map((a) => veiligeMeldingUrl(a.href, 500)).find(Boolean) || paginaLink;
+    gebeurtenis.acties.filter((a) => a.soort !== 'api').map((a) => veiligeMeldingUrl(a.href, 500)).find(Boolean) || paginaLink;
   const eigenActies = useMemo(
     () =>
       gebeurtenis.acties.filter(
@@ -1016,7 +1054,7 @@ export default function MeldingVeegKaart({
                           </button>
                         );
                       }
-                      return veiligeHref ? (
+                      return actie.soort !== 'api' && veiligeHref ? (
                         <IcoonActieKnop
                           key={actie.id}
                           href={veiligeHref}
@@ -1038,7 +1076,7 @@ export default function MeldingVeegKaart({
                       );
                     })}
 
-                  {!gebeurtenis.acties.some((a) => a.href) && paginaLink && (
+                  {!gebeurtenis.acties.some((a) => a.soort !== 'api' && Boolean(veiligeMeldingUrl(a.href, 500))) && paginaLink && (
                     <IcoonActieKnop
                       href={paginaLink}
                       icoon={<ExternalLink aria-hidden='true' />}
@@ -1382,7 +1420,7 @@ export default function MeldingVeegKaart({
               {actueleEigenActies.slice(0, gebeurtenis.bijlagen.length > 0 ? 1 : 2).map((act) => {
                 const actHref = veiligeMeldingUrl(act.href, 500);
                 const actLabel = lang === 'nl' ? act.labelNl : act.labelUk;
-                return actHref ? (
+                return act.soort !== 'api' && actHref ? (
                   <a
                     key={act.id}
                     className='puls-bevestig-pil is-zacht'

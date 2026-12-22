@@ -559,8 +559,8 @@ export function verrijkGebeurtenisVoorPuls(geb: MeldingEcosysteemGebeurtenis, la
   const ruweWaarden: string[] = [
     anker.label.split(' · ')[0] || subdomeinMenselijkLabel(geb.subdomein, lang),
     subdomeinMenselijkLabel(geb.subdomein, lang),
-    schoonCtx || menselijkOnderdeelKanaal,
-    schoonCtx || menselijkOnderdeelKanaal,
+    schoonCtx || (redenWaarde ? korteOmschrijving(redenWaarde, 48) : '') || menselijkOnderdeelKanaal,
+    menselijkOnderdeelKanaal !== schoonCtx ? menselijkOnderdeelKanaal : staatLabel,
     herhalingOfAantal,
     staatLabel,
   ];
