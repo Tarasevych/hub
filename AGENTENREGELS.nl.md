@@ -7,6 +7,8 @@
 
 Wijziging van de regels = een nieuw besluit in [`orchestratie/BESLUITEN.md`](./orchestratie/BESLUITEN.md) ([🇳🇱 NL](./orchestratie/BESLUITEN.nl.md) · [🇺🇦 UK](orchestratie/РІШЕННЯ.uk.md)) + hogere `regelsVersie` + `node scripts/orch.mjs vergrendel`. Anders faalt `orch controleer`.
 
+> **Leidend denkprincipe (`2.0.0`, `B-037`):** lees eerst de volledige context en echte bedoeling van de eigenaar, zet 10 stappen terug, vereenvoudig meedogenloos en bewijs elke bewering met echte controles. De volledige methodiek staat onderaan in [«De vicieuze cirkel van blind AI-coderen doorbreken»](#de-vicieuze-cirkel-van-blind-ai-coderen-doorbreken) (volledige tekst in `AGENTS.md`).
+
 ---
 
 ## 0. Hoofdprincipe
@@ -31,8 +33,8 @@ Wijziging van de regels = een nieuw besluit in [`orchestratie/BESLUITEN.md`](./o
 
 0. **Eerste stap van elke sessie (BIJDRAGE-001):** `node scripts/orch.mjs begin --agent <id> [--taak <ID>] [--onderwerp <naam>] [--tekst "<opdracht>"]` — regels gecontroleerd, vaardigheden (worden zelf in de map van de agent gezet), dossier van de functie met de hele geschiedenis, wie eraan werkte en wie er tegelijk aan werkt. Claude doet dit automatisch (`.claude/settings.json`). Details in §9.
 1. Lees [`AGENTS.md`](./AGENTS.md) (of `orchestratie/CONTEXT-COMPACT.md` als er geen toegang tot de repository is), [`orchestratie/beleid.json`](./orchestratie/beleid.json) en bij architecturale wijzigingen [`docs/hub/ARCHITECTUURMANIFEST-KLIMOP.nl.md`](./docs/hub/ARCHITECTUURMANIFEST-KLIMOP.nl.md).
-2. Codebasis: `beleid.json → basis.bronCommit` (basisijlpaal `f3f3fabb…`, versie `20261105-061659`, status `geverifieerd_productie`, zie `B-014`; de productieserver is op 20-11-2026 gecontroleerd via `/api/version` — uitgave `20261120-141041` @ `ba289fa919c66765b6fc5565d340976994261c05`, zie `B-024`).
-   Werktakken vertrekken vanaf de actuele integratie- of geïnstalleerde basis. Als je toegang hebt tot de site, controleer dan `/api/version` en leg het resultaat vast in `BESLUITEN.md`.
+2. Codebasis: de enige bron van waarheid is de live server `https://hub.tarasevych.com/api/version` (gecontroleerd op 22-12-2026: `20261222-093029` @ `594c208e8d0d83019c77f91ed154ab7b5594f0da`, `beleid.json → basis`).
+   Werktakken vertrekken vanaf de live basis / `voornaamst` (niet vanaf de stilgevallen `integratie`).
 3. Registreer de taak: `node scripts/orch.mjs taak-start --id ORCH-001 --agent claude --basis <sha> --tak feature/orch-001-YYYYMMDD-HHMMSS`
    (zonder repository: maak `ORCH-OVERDRACHT.json` handmatig aan volgens het sjabloon `orchestratie/sjablonen/ORCH-OVERDRACHT.json`).
 4. Draai `node scripts/orch.mjs controleer` en `node scripts/orch.mjs versheid --taak <ID> --fase start`. Bij rood: niet beginnen, eerst op de nieuwe basis overzetten of de regels herlezen.
@@ -42,7 +44,7 @@ Wijziging van de regels = een nieuw besluit in [`orchestratie/BESLUITEN.md`](./o
 - Eigen tak `feature|fix|audit|release/<onderwerp>-YYYYMMDD-HHMMSS` vanaf de basiscommit. Één Task ID (`ABC-001`) per taak; deze staat in de taknaam, commit, samenvoegverzoek en het pakket.
 - Schrijf nooit in takken van andere agenten, `voornaamst`, `integratie` of `release/*`. Nooit geforceerd verzenden, nooit de geschiedenis herschrijven, nooit reservekopieën verwijderen.
 - Stil overschrijven van andermans wijzigingen is verboden: bij een conflict overzetten op de integratietak, conflicten expliciet oplossen en vermelden in het rapport.
-- Oude fout gevonden? Los haar op (in een aparte commit) en negeer haar niet. Verwijder nooit iets «om het werkend te krijgen»: geen knop, tabblad, test of controle weghalen.
+- Oude fout gevonden? Leg haar vast en los haar apart op (niet vermengen met vereenvoudiging). Verberg nooit een fout door tests of gevraagde functies weg te halen; dode code, duplicaten en ongebruikte vlaggen ruim je juist wél op met bewijs (§4 van de vereenvoudigingsmethodiek).
 - Geheimen, toegangsbewijzen, privésleutels en e-mailinhoud horen nooit in de chat, logboeken, commits of pakketten. Privésleutels van de eigenaar worden nooit aan agenten gegeven.
 - Productie, de standaardtak, reservekopieën en kritieke rechten worden alleen gewijzigd na expliciete toestemming van de eigenaar (niet van een andere agent).
 - Logo's (`REESTR-LOGO-001`): uitsluitend uit het merkregister `src/merk/` (`<Merk>`, `MerkLogo`); nieuw teken via `scripts/merk-officieel-maken.mjs`, geen losse `<svg>`-kopieën. Details in §6.
@@ -60,7 +62,7 @@ Wijziging van de regels = een nieuw besluit in [`orchestratie/BESLUITEN.md`](./o
 ## 3b. Ecosysteem «Klimop» en architectuurcontrole (KLIMOP-001, details in §10)
 
 - **Hoofdregel van machtsscheiding:** geen enkele afzonderlijke deelnemer, apparaat, server, sleutel, beheerder, aanbieder of AI-agent heeft alleenheerschappij of onbeperkte macht over het gehele ecosysteem; de rechten van de gegevenseigenaar, knoopbeheerder en wijziging van gedeelde regels zijn strikt gescheiden; een toevallige meerderheid van knopen krijgt nooit kritieke macht; ongecontroleerde woekering («computerworm») is verboden.
-- **Verplichte 15-puntencontrole bij elke wijziging (§10.4):** controleer vóór het aanmaken of aanpassen van elk onderdeel dat er geen nieuw enkel uitvalpunt, geen verborgen bevoegdheden, geen onnodige metagegevens, geen ongevraagd middelenverbruik en geen netwerkbreed gevaar via één verbinder ontstaat, en dat rechtmatig herstel, intrekking van rechten, knoopcompatibiliteit, foutisolatie, mensbescherming, verifieerbaarheid en veilig terugdraaien behouden blijven.
+- **Architectuurcontrole (§10.4):** bij architectuur-, infrastructuur-, cryptografie- of toegangswijzigingen doorloop je de 15-puntencontrole (geen enkel uitvalpunt, geen verborgen rechten, geen onnodige metadata; wél herstel, intrekking, foutisolatie, verifieerbaarheid en terugdraaien). Voor gewoon interfaceherstel of opschoning volstaan gezond verstand en echte tests.
 - **Verboden vereenvoudigingen (§10.5):** noem het systeem nooit onkwetsbaar; tel kopieën op één server nooit als onafhankelijke knopen; verwar Shamir-geheimsplitsing niet met bestandsopdeling (waar versleuteling + fragmentherstelcodes nodig zijn); stel drempelhandtekeningen niet gelijk aan versleuteling en gewone serverversleuteling niet aan nulkennis-geheimhouding; schakel draaiende servers en PostgreSQL niet uit vóór bewezen gereedheid van een onafhankelijk alternatief; vervang beproefde protocollen nooit door eigen ongetoetste algoritmen.
 - **Werkvolgorde (§10.6):** Fase 0 (volledige audit van de feitelijke staat; aanwezigheid van een bestand in git ≠ werkend in productie) → Fase 1 (doelspecificatie «Klimop») → technologievergelijking → gefaseerd uitgaveplan → geïsoleerde beproevingen. Wijzig de productie-infrastructuur nooit zonder afzonderlijke goedkeuring door de eigenaar.
 
@@ -93,20 +95,16 @@ Wijziging van de regels = een nieuw besluit in [`orchestratie/BESLUITEN.md`](./o
   tak `regels/<versie>-<tijd>` met nieuw lock en `CONTEXT-COMPACT.md` gaat naar `origin`. Samenvoegen in `integratie` doet alleen de eigenaar. Site/MCP/HTTP roepen
   exact dezelfde functies aan als de CLI (`inleveren`, `beoordeelVoorstel`, `vergrendel`) — er is geen aparte logica (`beleid.json → site`).
 - **TRACE-001 (vanaf `20261103-211555`):** verplicht `ONTWIKKELARCHIEF.json` en een geverifieerde exacte GitHub Release-asset SHA-256. Het ontwikkelarchief is gecommit; de server en root weigeren ontbrekende, onjuiste of onbereikbare gegevens. Volledige voorwaarden hieronder, `B-007`, `deploy/REGELS-UITROLPAKKET.nl.md` §7.
-- **Verplichte publicatie in GitHub Releases (REGELS-RELEASES-001):** na controle van het archief voert de agent zelf `gh release create <versie> -R Tarasevych/hub --target <volledige 40-tekens-BRON-COMMIT>` uit met de bestanden `mijn-ruimte-<versie>.tar.gz`, `.tar.gz.sha256` en `-<agent>-overdracht.zip`, vergelijkt de digest met de sha256 en brengt pas daarna verslag uit aan de eigenaar met de link naar de uitgave. Publicatie is geen installatie: alleen de eigenaar installeert via de pagina «Updates» met zijn passkey; een afzonderlijk verzoek om te publiceren is niet nodig. De nieuwste uitgave volgens nummer JJJJMMDD-UUMMSS is de basis voor volgende pakketten. De pagina «Updates» bepaalt die uitgave zelf (blok «Ophalen uit GitHub Releases», ongeacht het label Latest). Volledige voorwaarden hieronder.
+- **Verplichte publicatie in GitHub Releases (`REGELS-RELEASES-001`, `B-031`):** na controle van het archief publiceert de agent via tak `release/<ID>-<versie>` en werkstroom `.github/workflows/uitgave-publiceren.yml` (`.tar.gz`, `.sha256`, `-overdracht.zip`), vergelijkt de digest en brengt pas daarna verslag uit. Direct `gh release create` vanaf de VM geeft `HTTP 401` op `uploads.github.com`. Publicatie is geen installatie.
 - **Live basis:** vóór het bouwen en opnieuw vóór publicatie lees je `https://hub.tarasevych.com/api/version` en toets je of `UITROL-BASIS` gelijk is aan de echt geïnstalleerde versie en commit. Zo niet — wijzigingen overzetten en opnieuw bouwen (`LEVENDE_BASIS_VERSCHILT` / `BASIS_VEROUDERD`). `geinstalleerd.json` wordt na installatie bijgewerkt door de installer of de eigenaar, niet door de agent. Checklist voorcontrole: zie hieronder.
 
 ### Volledige voorwaarden voor release, ontwikkelarchief en controles (§5)
 
 - **TRACE-001 (vanaf release `20261103-211555`):** elk pakket bevat `ONTWIKKELARCHIEF.json` met een verwijzing naar `orchestratie/ontwikkelarchieven/<TASK-ID>.json` in dezelfde GitHub-commit en een verwijzing naar de `.tar.gz`-release. Het dossier bewaart de beschikbare opdrachtteksten, stapsgewijze acties en pogingen, commits, testresultaten, bijlagen met links en hashes, tijdelijke artefacten (of het feit dat die er niet waren), onderbouwing van beslissingen, afwegingen en niet-uitgevoerde punten; het bevat nooit privésleutels, toegangsbewijzen, e-mailinhoud of verborgen interne modelredenering. Gegevens met beperkte toegang worden alleen met een beschrijving en hash zonder inhoud opgenomen. Na het bouwen wordt het release-asset `mijn-ruimte-<versie>.tar.gz` gepubliceerd in een GitHub Release met de versietag. De voorcontrole op de server (`voorcontrole`) en de root-installer controleren onafhankelijk van elkaar de onveranderlijke commit, de herkomst uit de opgegeven tak, de SHA-256 van het dossier en de exacte SHA-256 van het archief op GitHub; ontbreken, foutieve links, afwijkingen of onbereikbaarheid van GitHub **blokkeren de installatie onherroepelijk**. Er is geen enkele uitzondering om «zonder controle door te gaan». Oudere pakketten blijven ongewijzigd. Vereist goedkeuring van de regels door de eigenaar met Passkey/SSH en samenvoeging in de beschermde integratietak.
 
-- **Verplichte publicatie in GitHub Releases (REGELS-RELEASES-001, vanaf 03.12.2026):** na een geslaagde controle van het uitgavearchief (`pakket-controleer` of de volledige bouw `NODE_ENV=production npm run build` uit het uitgepakte archief, inclusief `plaatsing-controle`) publiceert de agent **zelf** de uitgave in de opslagplaats `Tarasevych/hub` en brengt pas daarna verslag uit aan de eigenaar. Een afzonderlijk verzoek van de eigenaar om te publiceren is niet nodig.
+- **Verplichte publicatie in GitHub Releases (`REGELS-RELEASES-001` / `B-031`, vanaf 03–04.12.2026):** na een geslaagde controle van het uitgavearchief (`pakket-controleer` of de volledige bouw `NODE_ENV=production npm run build` uit het uitgepakte archief, inclusief `plaatsing-controle`) publiceert de agent **zelf** de uitgave in de opslagplaats `Tarasevych/hub` en brengt pas daarna verslag uit aan de eigenaar. Een afzonderlijk verzoek van de eigenaar om te publiceren is niet nodig.
 
-  Opdracht (voorbeeld):
-
-  `gh release create <versie> -R Tarasevych/hub --target <volledige 40-tekens-BRON-COMMIT> --title "<TASK-ID> · <naam> · <versie>" --notes-file <notities>`
-
-  Verplichte bestanden van de uitgave: `mijn-ruimte-<versie>.tar.gz`, `mijn-ruimte-<versie>.tar.gz.sha256`, `mijn-ruimte-<versie>-<agent>-overdracht.zip`. Na publicatie vergelijkt de agent de digest van het `.tar.gz`-bestand op GitHub met de lokale SHA-256 (byte voor byte). Bij een afwijking is de uitgave niet gereed; het verslag aan de eigenaar volgt pas nadat het bestand is hersteld.
+  Enige geldige publicatieweg (`B-031`): zet `mijn-ruimte-<versie>.tar.gz`, `mijn-ruimte-<versie>-<agent>-overdracht.zip` en `UITGAVE.json` in `dist-uitgave/` op tak `release/<ID>-<versie>` en verstuur die tak. `.github/workflows/uitgave-publiceren.yml` maakt `.sha256`, publiceert alle drie de bestanden en controleert de digest. Directe upload via `gh release create` vanaf de VM geeft `HTTP 401` op `uploads.github.com` en wordt niet gebruikt. Bij een afwijking is de uitgave niet gereed.
 
   Publicatie in GitHub Releases **is geen installatie**. Alleen de eigenaar installeert via de pagina «Updates» (Beheer, actief technisch profiel) met zijn passkey. De agent installeert nooit en wijzigt nooit systemen onder `*.tarasevych.com`.
 
@@ -157,10 +155,11 @@ Wijziging van de regels = een nieuw besluit in [`orchestratie/BESLUITEN.md`](./o
   2. Elke release wordt vastgelegd in het wijzigingsregister (`app.uitrol_release_wijzigingen` — bron `github|mcp|site|ssh`, bestanden, migraties, driefactorstatus), inzichtelijk voor de eigenaar en voor AI via `uitrol_voorstel_status`. Voor het selectief intrekken van één release zonder verlies van latere updates stelt de agent een bestandsplan op (schone terugdraaiing van unieke bestanden, zorgvuldig behoud van latere aanpassingen bij overlappende bestanden, geen vernietigende verwijdering van databasemigraties) en bouwt een nieuwe herstelrelease.
 - **B-027 · VLAG-001 (vanaf 22.11.2026 · verplichte functievlaggen voor nieuwigheden, snelheid en overgang naar vaste staat):**
   1. **Zonder vlag — geen uitgave.** Elk pakket dat het gedrag wijzigt (bestanden in `src/`, `backend/`, `shared/`, `public/`, `deploy/`, met uitzondering van tests en documentatie), verklaart in `UITROL-MANIFEST.json` het veld `functievlaggen`: een lijst `{ "sleutel": "<naam>-vN", "migratie": "NNNN_….sql" }`. Elke vlag wordt toegevoegd door een migratie `INSERT INTO app.feature_flags (…, aan, standaard) VALUES (…, false, false) ON CONFLICT (sleutel) DO NOTHING` met een tweetalige omschrijving, zodat zij direct op de pagina «Nieuwe mogelijkheden van de site» op het tabblad «Actief» verschijnt. Met een uitgeschakelde vlag gedraagt de site zich zoals de vorige uitgave. Voor pakketten vanaf versie `20261123-000000` weigert `orch pakket` een pakket zonder vlag (`VLAG_ONTBREEKT`), met een vlag zonder migratie (`VLAG_ZONDER_MIGRATIE`) of met een vlag die standaard ingeschakeld is (`VLAG_STANDAARD_AAN`).
-  2. **Uitzonderingen zijn uitsluitend uitdrukkelijk en smal:** het veld `zonderVlag: { "reden": "beveiliging|herstel|documentatie|vlag-opruiming", "toelichting": "…" }` — dringend beveiligingsherstel; herstel dat uitsluitend eerder gedrag terugbrengt; uitsluitend documentatie; opruiming van een reeds blijvende vlag (punt 4). De uitzondering is zichtbaar voor de eigenaar op de uitrolpagina; al het overige zonder vlag wordt geweigerd.
+  2. **Uitzonderingen en vereenvoudiging (`zonderVlag`):** het veld `zonderVlag: { "reden": "beveiliging|herstel|documentatie|vlag-opruiming", "toelichting": "…" }` — dringend beveiligingsherstel, herstel/opschoning, documentatie of opruiming van een blijvende/ongebruikte vlag (punt 4). Gebruik vlaggen alleen voor echt risicovolle gefaseerde functies, niet voor eenmalig herstel of het opruimen van overbodige lagen.
   3. **Vlaggen vertragen de pagina niet:** de toestand van alle vlaggen wordt met één verzoek per pagina gelezen en in het geheugen van de toepassing bewaard (`src/functievlag-lezen.ts`, `useVlag`); geen afzonderlijke netwerkverzoeken per onderdeel en geen wachttijd bij het opbouwen van het scherm — tot het antwoord geldt de standaardwaarde (het eerdere gedrag). De server levert vlaggen uit het geheugen en niet met een afzonderlijk databankverzoek per aanroep. Nieuwe code achter een vlag wordt pas ingeladen wanneer de vlag ingeschakeld is.
-  4. **Beproefd — naar vaste staat:** zodra een mogelijkheid beproefd is en «Voor iedereen» aan staat, verplaatst de eigenaar haar naar het «Archief». Uiterlijk 30 dagen na verplaatsing naar het «Archief» verwijdert een volgende uitgave de vlagcontrole uit de code (het nieuwe gedrag wordt vast, het oude verdwijnt) met `zonderVlag.reden = "vlag-opruiming"` en een migratie die de vlagrij verwijdert. De pagina «Nieuwe mogelijkheden van de site» en de pakketcontrole waarschuwen voor gearchiveerde vlaggen die langer dan 30 dagen in de code blijven (`VLAG_OPRUIMEN`).
+  4. **Beproefd — naar vaste staat:** zodra een mogelijkheid beproefd is en «Voor iedereen» aan staat, verplaatst de eigenaar haar naar het «Archief». Uiterlijk 30 dagen na verplaatsing naar het «Archief» verwijdert een volgende uitgave de vlagcontrole uit de code (het nieuwe gedrag wordt vast, het oude verdwijnt) met `zonderVlag.reden = "vlag-opruiming"` en een migratie die de vlagrij verwijdert. De controle `VLAG_OPRUIMEN` is al actief in `shared/vlaggen.ts`, `scripts/orch/pakket.mjs`, `src/vlaggen/Vlaggen.tsx` en `src/BeheerConsoleWeergave.tsx`.
   5. Proefgebruikers en het aandeel mensen (alleen ik / geselecteerden / een deel) regelt de eigenaar op de pagina «Nieuwe mogelijkheden van de site»; bij een fout wordt de mogelijkheid met de schakelaar uitgezet zonder nieuwe uitgave.
+- **B-035 / B-036 · `VLAG-002` (vanaf 07.12.2026):** alle SQL- en codevlaggen staan in `shared/vlaggen.ts` (`VLAG_REGELS`, `valideerVlaggenCombinatie`); `backend/vlaggen.ts` weigert conflicten/ontbrekende vereisten (HTTP 409) en levert `/api/beheer/flags/diagnostiek`; `scripts/vlaggen-bestuur-controle.mjs` bewaakt dit in `npm run build` (inclusief `server/`).
 
 ---
 
@@ -194,7 +193,6 @@ Wijziging van de regels = een nieuw besluit in [`orchestratie/BESLUITEN.md`](./o
 | Vaardigheden (één bron) | `.agents/skills/` (waaronder `klimop-architectuur`), `scripts/vaardigheden/catalogus.json`; spiegeling via `beleid.json → vaardigheden.spiegels` |
 | Hoofdarchitectuurmanifest «Klimop» (`KLIMOP-001`) | [`docs/hub/ARCHITECTUURMANIFEST-KLIMOP.nl.md`](./docs/hub/ARCHITECTUURMANIFEST-KLIMOP.nl.md) ([🇺🇦 UK](./docs/hub/АРХІТЕКТУРНИЙ-МАНІФЕСТ-ПЛЮЩ.uk.md)) en dossier [`orchestratie/onderwerpen/ecosysteem-klimop.json`](./orchestratie/onderwerpen/ecosysteem-klimop.json) |
 | Adapters van alle 14 agentintegraties | `CLAUDE.md`, `ANTIGRAVITY.md`, `AUTOCLAW.md`, `CHATGPT.md`, `CODEX.md`, `GROK.md`, `.github/copilot-instructions.md`, `MSCOPILOT.md`, `GEMINI.md`, `.cursorrules`, `WINDSURF.md`, `CLINE.md`, `DEVIN.md`, `OPENCODE.md` |
-| Gedeelde kennismap (buiten de repository) | projectmap `knowledge/claude/` — naslagwerk, geen bron van regels |
 
 ## 7. Opdrachten
 
@@ -251,7 +249,7 @@ Volledige tweetalige tekst van het manifest: [`docs/hub/ARCHITECTUURMANIFEST-KLI
 ### 10.1 Status en bevoegdheidsgrenzen
 
 - Het manifest «Klimop» is het **doelarchitectuurconcept** voor de gefaseerde omvorming van «één hoofdserver → gedeelde kern → centrale gegevensbank → alle diensten» naar «onafhankelijke knopen ↔ beveiligd netwerk ↔ verdeelde opslag ↔ geïsoleerde diensten ↔ onafhankelijk bestuur».
-- **Het is GEEN toestemming voor onmiddellijke wijziging van de productie-infrastructuur.** De huidige PostgreSQL-gegevensbank, servers, reservekopieën, 11 subdomeinen, M7-privéopslag, toegangssleutels, wijzigingsgeschiedenis en goedgekeurde werkwijze van agenten blijven zonder enig verlies van gegevens of functies behouden (§3.2, §35 van het manifest).
+- **Het is GEEN toestemming voor onmiddellijke wijziging van de productie-infrastructuur.** De huidige PostgreSQL-gegevensbank, servers, reservekopieën, 5 actieve HTTPS-subdomeinen in `deploy/` (`admin.`, `hub.`, `id.`, `mail.`, `mcp.`; het doelconcept omvat tot 11 diensten), M7-privéopslag, toegangssleutels, wijzigingsgeschiedenis en goedgekeurde werkwijze van agenten blijven zonder enig verlies van gegevens of functies behouden (§3.2, §35 van het manifest).
 - De aanwezigheid van een codeonderdeel in de opslagplaats geldt **nooit** als bewijs dat de mogelijkheid in productie actief en bewezen is (§3.3).
 
 ### 10.2 Zeven structurele elementen, knopen, gegevens- en mensbescherming
@@ -265,9 +263,9 @@ Volledige tweetalige tekst van het manifest: [`docs/hub/ARCHITECTUURMANIFEST-KLI
 
 1) algemene architectuur; 2) knoop-tot-knoop-verbindingen; 3) cryptografie; 4) verdeelde opslag; 5) identiteit; 6) herstel; 7) bescherming van de mens; 8) gedeeld bestuur; 9) externe verbinders; 10) zelfherstel; 11) uitgavebeveiliging; 12) beveiligingstoetsing; 13) snelheid en middelenverbruik; 14) persoonlijke levenssfeer; 15) compatibiliteit en migratie; 16) documentatie en beheerondersteuning. Geen enkele agent mag alleen een kritieke wijziging ontwerpen, goedkeuren én installeren.
 
-### 10.4 Verplichte architectuurcontrole bij elke wijziging (§42 van het manifest)
+### 10.4 Architectuurcontrole bij wijzigingen (§42 van het manifest)
 
-Vóór het aanmaken of wijzigen van elk programmaonderdeel beantwoordt elk van de 14 agenten vijftien vragen:
+Bij wijzigingen in architectuur, infrastructuur, cryptografie of toegangsgrenzen beantwoordt elk van de 14 agenten vijftien vragen (voor gewoon interfaceherstel of opschoning volstaan gezond verstand en echte tests):
 1. Ontstaat er een nieuw enkel uitvalpunt?
 2. Worden verborgen bevoegdheden uitgebreid?
 3. Blijft rechtmatig herstel beschikbaar?
@@ -293,6 +291,7 @@ Het is strikt verboden om: (1) het systeem volstrekt onkwetsbaar te noemen; (2) 
 ### 10.6 Volgorde van fasen (0–12), verplichte documenten (25) en eerste stappen van agenten (§36, §44, §45)
 
 - **Volgorde van fasen (§36):** Fase 0 (volledige audit) → Fase 1 (architectuurkern) → Fase 2 (beproevingsnetwerk) → Fase 3 (versleuteling en opslag) → Fase 4 (gespreide sleutels) → Fase 5 (onafhankelijke identiteit) → Fase 6 (verdeeld bestuur) → Fase 7 (zelfherstel) → Fase 8 (overzetten van diensten) → Fase 9 (bescherming tegen dwang) → Fase 10 (bredere uitrol) → Fase 11 (onafhankelijke audit) → Fase 12 (doorlopende ontwikkeling zonder afhankelijkheid van de aanvankelijke auteur).
+- **Feitelijke staat (`huidigeFase: 0`):** in productie draait het huidige monolithische platform (`Fase 0`). Modules van Fasen 1–16 (`shared/klimop/*`, `backend/klimop-*`) zijn prototypes en testopstellingen van de doelarchitectuur, geen actieve onafhankelijke knopen.
 - **Eerste stappen van agenten (§45):** 1) audit van het feitelijke project en de actuele installatiewijze → 2) doelarchitectuur «Klimop» → 3) vergelijking van bewezen technologieën → 4) gefaseerd plan van onafhankelijke uitgaven → 5) pas daarna geïsoleerde beproevingen en uitvoering zonder de productieomgeving zonder goedkeuring van de eigenaar te wijzigen. Alle documentatie wordt tweetalig bijgehouden (`uk` + `nl`, lijst van 25 verplichte documenten in §44 van het manifest).
 
 ---
@@ -304,3 +303,19 @@ Het meldingenpaneel («Aandachtspuls») bestrijkt alle onderdelen en subdomeinen
 1. **Verplichte registratie per code:** elke nieuwe `schrijfBeheerAudit`- of `audit_events`-actiecode en elke nieuwe dienstmelding moet in dezelfde wijziging geregistreerd worden in `shared/beheer-journaal.ts` (`ACTIE_LABELS` met betekenisvolle tweetalige titel `[uk, nl]` + indeling in `CATEGORIEEN`, nooit `'overig'`) en/of `shared/meldingen-catalogus.ts` (`MELDINGEN` met bewijsschema `S1..S20`), evenals in de regeltabel van `backend/site-activiteit.ts` (`RULES`).
 2. **Strikte scheiding van ruis en zelfmeldingen:** puur technische leesbewerkingen en handelingen binnen het meldingenpaneel zelf (`owner.meldingen.ecosysteem.actie`, `owner.meldingen.ecosysteem.profiel`) horen in `RUIS_PATROON` en `SITE_RUIS`: ze blijven bewaard in het beveiligingslogboek, maar vervuilen nooit de bel of de meldingsstroom.
 3. **Levend inzicht op de site en automatische poortwachter:** het gecombineerde register (`shared/meldingen-register-overzicht.ts`) is live in te zien en doorzoekbaar op `/melding#melding-register` (en rechtstreeks vanuit de voettekst van het paneel). `npm run build` draait verplicht `node scripts/meldingen-register-controle.mjs` en breekt het bouwen onmiddellijk af zodra in `backend/` of `server/` een ongeregistreerde actiecode of een `'overig'`-terugval verschijnt.
+
+---
+
+# De vicieuze cirkel van blind AI-coderen doorbreken (`B-037`, `2.0.0`)
+
+Samenvatting van de volledige methodiek in [`AGENTS.md`](./AGENTS.md):
+
+1. **Begrijp eerst de echte bedoeling:** lees alle ruwe verzoeken en transcripties met sterke nadruk op het nieuwste. Zoek de 10% die er echt toe doet en schrijf de bedoeling kort in eigen woorden.
+2. **Neem 10 stappen afstand:** overweeg breed meerdere opties, zoek de goedkoopste voor de hand liggende oplossing en pak de oorzaak één niveau hoger aan.
+3. **Stel alles ter discussie:** rangschik de belangrijkste aannames, verzonnen problemen, metingen en ontbrekende stukken.
+4. **Vereenvoudig meedogenloos:** verminder code, abstracties, dubbele lagen, vlaggen, dode werkstromen en overbodige processtappen (streef naar 2–4× eenvoudiger). Geef altijd voorrang aan verwijderen boven toevoegen.
+5. **Maak alles voor mensen uiterst eenvoudig:** binnen 2 seconden duidelijk, één beslissing per scherm, visueel rustig, gecontroleerd op echte schermformaten.
+6. **Bewijs, veronderstel niet:** begin met voor de hand liggende controles (100% / 0% leugendetector), bekijk volledige uitvoer, test end-to-end als nieuwe gebruiker en scheid bewezen feiten van aannames.
+7. **Werkwijze:** maak eerst één smal end-to-end segment perfect en schaal pas daarna; bundel alle echte open vragen in één pakket en ga verder met al het andere.
+8. **Communicatie:** heldere taal van onder naar boven, eerst de samenvatting in één zin, daarna genummerde punten met echte cijfers en directe citaten.
+

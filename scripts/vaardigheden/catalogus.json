@@ -5,7 +5,7 @@
     {
       "naam": "project-verkennen",
       "pad": ".agents/skills/project-verkennen/SKILL.md",
-      "versie": "1.0.0",
+      "versie": "1.1.0",
       "afhankelijkheden": [],
       "samenvatting": {
         "uk": "Огляд будови проєкту, служб, правил і залежностей без змін.",
@@ -40,7 +40,7 @@
     {
       "naam": "site-ontwikkelen",
       "pad": ".agents/skills/site-ontwikkelen/SKILL.md",
-      "versie": "1.0.0",
+      "versie": "1.1.0",
       "afhankelijkheden": [
         "project-verkennen"
       ],
@@ -79,7 +79,7 @@
     {
       "naam": "wijziging-controleren",
       "pad": ".agents/skills/wijziging-controleren/SKILL.md",
-      "versie": "1.0.0",
+      "versie": "1.1.0",
       "afhankelijkheden": [
         "project-verkennen"
       ],
@@ -116,7 +116,7 @@
     {
       "naam": "uitgave-voorbereiden",
       "pad": ".agents/skills/uitgave-voorbereiden/SKILL.md",
-      "versie": "1.0.0",
+      "versie": "1.1.0",
       "afhankelijkheden": [
         "wijziging-controleren",
         "ontwikkelgeheugen-bewaken"
@@ -674,7 +674,7 @@
     {
       "naam": "klimop-architectuur",
       "pad": ".agents/skills/klimop-architectuur/SKILL.md",
-      "versie": "1.0.0",
+      "versie": "1.1.0",
       "afhankelijkheden": [
         "project-verkennen",
         "ontwikkelgeheugen-bewaken"
