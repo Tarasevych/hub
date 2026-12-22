@@ -1,7 +1,7 @@
 <!-- GEGENEREERD door node scripts/orch.mjs status --schrijf — не редагувати вручну · niet met de hand wijzigen -->
 # Актуальний стан проєкту Mijn Ruimte · Actuele projectstand
 
-> Останнє оновлення · laatst bijgewerkt: `2026-12-22T17:25:59.261Z` · Єдиний звіт про живу версію, правила та чергу задач, на який посилаються [AGENTS.md](https://github.com/Tarasevych/hub/blob/voornaamst/AGENTS.md) і плани робіт.
+> Останнє оновлення · laatst bijgewerkt: `2026-12-22T20:34:59.098Z` · Єдиний звіт про живу версію, правила та чергу задач, на який посилаються [AGENTS.md](https://github.com/Tarasevych/hub/blob/voornaamst/AGENTS.md) і плани робіт.
 
 ## 1. Єдине авторитетне джерело живої версії · Gezaghebbende live versie
 
@@ -30,13 +30,14 @@
 
 ## 3. Зведення по задачах · Takenoverzicht
 
-- Усього зареєстровано задач · Totaal geregistreerde taken: **189**
-- За станами · Per status: `in_progress`: 165 · `integrated`: 0 · `released`: 22 · `installed`: 2 · `bevroren`: 0 · `geannuleerd`: 0
+- Усього зареєстровано задач · Totaal geregistreerde taken: **190**
+- За станами · Per status: `in_progress`: 166 · `integrated`: 0 · `released`: 22 · `installed`: 2 · `bevroren`: 0 · `geannuleerd`: 0
 
 ### Активні, злиті та зібрані задачі (до 25 останніх)
 
 | Задача · Taak | Стан · Status | Виконавець · Agent | Гілка · Tak | Деталі · Detail |
 |---|---|---|---|---|
+| `TAALKAART-001` | `in_progress` | `antigravity` | `feature/taalkaart-001-20261222-195400` | в роботі · in bewerking |
 | `OPRUIM-002` | `in_progress` | `antigravity` | `feature/opruim-002-20261222-173500` | в роботі · in bewerking |
 | `OPRUIM-001` | `in_progress` | `antigravity` | `feature/opruim-001-20261222-134000` | в роботі · in bewerking |
 | `CODEX-001` | `in_progress` | `codex` | `fix/codex-001-20261222-062405` | в роботі · in bewerking |
@@ -61,4 +62,3 @@
 | `UITROL-006` | `in_progress` | `antigravity` | `feature/uitrol-006-opmerkingen-20261212-023500` | в роботі · in bewerking |
 | `KLUIS-001` | `in_progress` | `antigravity` | `feature/kluis-wizard-redesign-20261210-151500` | в роботі · in bewerking |
 | `SITEBOUWER-007` | `released` | `antigravity` | `fix/sitebouwer-007-20261210-153000` | pakket 20261210-155500 |
-| `UITROL-005` | `in_progress` | `antigravity` | `fix/uitrol-005-20261210-090000` | в роботі · in bewerking |

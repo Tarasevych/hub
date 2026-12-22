@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "feature/taalkaart-001-20261222-195400",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T20:34:58.052Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity TAALKAART-001)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Задача TAALKAART-001 повністю виконана, перевірена та злита через --no-ff у головну гілку voornaamst.",
+    "nl": "Taak TAALKAART-001 volledig voltooid, gecontroleerd en via --no-ff samengevoegd in hoofdtak voornaamst."
+  },
+  "titel": {
+    "uk": "Закриття робочої гілки feature/taalkaart-001-20261222-195400",
+    "nl": "Sluiten van werk-tak feature/taalkaart-001-20261222-195400"
+  },
+  "laatsteCommit": "4917941293f7af04cc522ee802f61cb98b2c8255",
+  "opgenomenIn": "voornaamst",
+  "taken": [
+    "TAALKAART-001"
+  ]
+}
