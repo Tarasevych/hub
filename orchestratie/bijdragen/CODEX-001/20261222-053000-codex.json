@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "id": "CODEX-001/20261222-053000-codex",
+  "taakId": "CODEX-001",
+  "tijd": "2026-12-22T05:30:00.893Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "codex",
+    "platform": "OpenAI Codex",
+    "model": {
+      "id": "GPT-6",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "begin",
+  "wat": {
+    "uk": "Відтворено розбіжність між карткою Codex і доступом агента до інструментів у Мості ШІ."
+  },
+  "waarom": {
+    "uk": "У досьє потрапляв попередній список без підтвердженого з’єднання."
+  },
+  "bouwtVoortOp": [
+    {
+      "beschrijving": "AGENTEN-001, 53ca5a9d, d230e272"
+    }
+  ],
+  "tak": "fix/codex-001-20261222-062405",
+  "pr": null,
+  "onderwerpen": [
+    "auteurschap-en-vaardigheden"
+  ]
+}

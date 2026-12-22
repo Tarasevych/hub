@@ -111,6 +111,15 @@
       "model": "Gemini 3.1 Pro (high)",
       "datum": "2026-12-01",
       "uk": "Перетворено сторінку «Підключення ШІ» (ai.tarasevych.com/agenten та mcp.tarasevych.com/agenten) на центральну систему керування агентами ШІ Mijn Ruimte поверх живої встановленої на сайті версії 20261201-184603 (зі збереженням IDENTITEIT-016 і GITHUB-001) за прапорцем agenten-systeem-v1: єдиний реєстр 242 можливостей, просторова модель знань із SHA-256, 15-розділове досьє кожного з 14 клієнтів ШІ в канонічній панелі «Положення якорів» із повними назвами меню без номерів, контрольована взаємодія між агентами із захистом від циклів, робочі послідовності автоматизації, 15 нових серверних інструментів і канонічна двомовна навичка mijn-ruimte-agent-platform."
+    },
+    {
+      "taakId": "CODEX-001",
+      "tak": "fix/codex-001-20261222-062405",
+      "agent": "codex",
+      "model": "GPT-6",
+      "datum": "2026-12-22",
+      "uk": "Відновлено точну діагностику в картці агента «Мосту ШІ». Досьє і лічильники спираються на список MCP для активного підключення. Для Codex уточнено інструкції з входу й перевірки адреси.",
+      "nl": "De agentkaart in de AI-brug toont weer de werkelijke toegang. Het dossier en de tellers gebruiken de MCP-lijst van de actieve koppeling. De stappen voor aanmelden en adrescontrole in Codex zijn verduidelijkt."
     }
   ],
   "mogelijkheden": [

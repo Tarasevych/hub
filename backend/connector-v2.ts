@@ -591,14 +591,28 @@ export type AgentStandServer = {
  */
 export async function overzicht(userId: string): Promise<{ agenten: AgentStandServer[]; instellingen: Awaited<ReturnType<typeof v2st.leesInstellingen>>; poort: { ruimte: AiRuimte; stand: string; code: string | null } }> {
   const poort = await aiPoortNu(userId).catch(() => ({ ruimte: 'prive' as AiRuimte, stand: 'uit', code: 'DIENST_UIT' as string | null }));
-  const [koppelingen, instellingen, deuren, diagCtx] = await Promise.all([
-    v2st.actieveKoppelingen(userId),
+  const [standen, instellingen] = await Promise.all([
+    leesAgentStanden(userId),
     v2st.leesInstellingen(userId),
+  ]);
+  return { agenten: standen.map((a) => a.stand), instellingen, poort: { ruimte: poort.ruimte, stand: String(poort.stand), code: poort.code ?? null } };
+}
+
+/** Alleen het dossier heeft de namen nodig. Gebruik exact de lijst die de diagnose telt. */
+export async function agentMetHulpmiddelen(userId: string, slug: AgentSlug) {
+  const [agent] = await leesAgentStanden(userId, slug);
+  return agent ?? null;
+}
+
+async function leesAgentStanden(userId: string, alleen?: AgentSlug) {
+  const [koppelingen, deuren, diagCtx, zichtbaar] = await Promise.all([
+    v2st.actieveKoppelingen(userId, alleen),
     deurPerSlug(userId),
     bouwGebruikerDiagnoseContext(userId),
+    zichtbareV2Agenten(),
   ]);
-  // KOPPELAARS-001: zcode alleen met de vlag koppelaar-zcode-v1 aan; anders blijft het overzicht zoals in de vorige uitgave.
-  const agenten = await Promise.all((await zichtbareV2Agenten()).map(async ({ slug }) => {
+  const agenten = alleen ? zichtbaar.filter((a) => a.slug === alleen) : zichtbaar;
+  return Promise.all(agenten.map(async ({ slug }) => {
     const eigen = koppelingen.filter((k) => k.agent === slug);
     const voorkeur = await v2st.leesVoorkeur(userId, slug);
     const erfenis = await oudeGrantsVoor(userId, slug).catch(() => [] as OudeGrant[]);
@@ -612,6 +626,7 @@ export async function overzicht(userId: string): Promise<{ agenten: AgentStandSe
     const laatst = Math.max(0, ...eigen.map((k) => k.lastUsedAt ?? 0), ...erfenis.map((g) => g.lastUsedAt ?? 0), ...(deur ?? []).map((d) => d.laatst)) || null;
     const grantId = eigen[0]?.id ?? erfenis[0]?.id ?? null;
     const clientName = eigen[0]?.clientName ?? erfenis[0]?.clientName ?? v2Agent(slug).naam;
+    let hulpmiddelen: ToolDef[] = [];
     const diagnose = await diagnoseVoorAgentMetContext(diagCtx, {
       slug,
       verbonden: eigen.length > 0 || erfenis.length > 0,
@@ -619,19 +634,18 @@ export async function overzicht(userId: string): Promise<{ agenten: AgentStandSe
       clientName,
       actief,
       voorkeur,
-      lijstFn: (r, k) => v2Lijst({
-        userId,
-        clientName,
-        tokenId: grantId ?? '',
-        ...(grantId ? { grantId } : {}),
-        ruimte: r,
-        agent: slug,
-        limietSleutel: 'diagnose',
-      }, k, r),
+      lijstFn: async (ruimte, keuze) => {
+        const lijst = await v2Lijst({
+          userId, clientName, tokenId: grantId ?? '', ...(grantId ? { grantId } : {}),
+          ruimte, agent: slug, limietSleutel: 'diagnose',
+        }, keuze, ruimte);
+        if (alleen) hulpmiddelen = lijst;
+        return lijst;
+      },
     });
-    return { slug, url: agentUrl(slug), koppelingen: eigen, voorkeur, actief, erfenis, deur, laatst, diagnose };
+    const stand: AgentStandServer = { slug, url: agentUrl(slug), koppelingen: eigen, voorkeur, actief, erfenis, deur, laatst, diagnose };
+    return { stand, hulpmiddelen };
   }));
-  return { agenten, instellingen, poort: { ruimte: poort.ruimte, stand: String(poort.stand), code: poort.code ?? null } };
 }
 
 export type AgentStandKort = {

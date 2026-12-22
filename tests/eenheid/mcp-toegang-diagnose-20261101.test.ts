@@ -1,7 +1,7 @@
 // Volledige verificatie van MCP-ACCESS-001 (01.11.2026):
 //   1. Technisch profiel/sessie UIT (GEEN_TECH_SESSIE) → _beheer verborgen & geweigerd met exacte oorzaak, v2_whoami veilige diagnose;
-//   2. Reproductie van het productie-incident («1 hulpmiddel uit 166»): ondertekende keten.json zonder cursor/gpt (BELEID_AGENT_ONBEKEND)
-//      en met verlopen tijdvenster (BELEID_VERLOPEN) → effectiveVisibleToolsCount === 1 (alleen v2_whoami), geen valse 102/166-telling;
+//   2. Ondertekend beleid zonder agent of met verlopen tijdvenster. Bij ingedeelde rechten blijft alleen v2_whoami over.
+//      Hulpmiddelen buiten de beleidscatalogus vragen per keer toestemming en blijven zichtbaar.
 //   3. Technische sessie v2 AAN, maar AI-sessiedelegatie UIT → AI_NIET_TOEGESTAAN;
 //   4. Per-verbinding (verbinding_id) isolatie in app.tech_ruimte_ai tussen /cursor en /gpt tegelijk + specifieke 'prive' overschrijft '*';
 //   5. Dienst «ai» in ruimte-scheiding: DIENST_UIT, BEVROREN, KEUZE_ONTBREEKT en herstel naar eigen/gedeeld;
@@ -32,6 +32,7 @@ import * as tp from '../../backend/tech-profiel';
 import * as trk from '../../backend/tech-ruimtes-kern';
 import { alsSysteem } from '../../server/platform/context';
 import { getPool } from '../../server/platform/pg';
+import { capabilityForTool } from '../../shared/ai-beleid/catalogus';
 import type { Policy } from '../../shared/ai-beleid/model';
 import { WEIGER_UITLEG } from '../../shared/ai-toegang-diagnose';
 import { agentUrl, type AgentSlug } from '../../shared/connector-v2/agenten';
@@ -273,7 +274,7 @@ export async function main(): Promise<number> {
 
   async function koppelAgent(userId: string, slug: AgentSlug, keuze: v2st.V2Keuze) {
     const redirect = slug === 'cursor' ? 'https://cursor.com/api/mcp/oauth/callback' : 'http://127.0.0.1/callback';
-    const naam = slug === 'cursor' ? 'Cursor' : 'ChatGPT';
+    const naam = slug === 'cursor' ? 'Cursor' : slug === 'codex' ? 'Codex' : 'ChatGPT';
     const reg = parseJson((await c.registerClient(JSON.stringify({ client_name: naam, redirect_uris: [redirect] }))).body);
     clients.push(reg.client_id);
     const p = pkce();
@@ -301,6 +302,7 @@ export async function main(): Promise<number> {
   const roepTool = async (slug: AgentSlug, token: string, name: string, args: Record<string, unknown> = {}) =>
     parseJson((await rpc(slug, token, { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: args } })).body)?.result;
 
+  const { zetMcpVolledigEcosysteemVlagVoorTest } = await import('../../backend/connector-v2-ecosysteem');
   try {
     const tab = randomBytes(24).toString('hex');
     const b = G.browser();
@@ -355,12 +357,14 @@ export async function main(): Promise<number> {
       }, lade);
     }
 
+    // Test de volledige catalogus onafhankelijk van de uitrolstand van de 19 nieuwe privéhulpmiddelen.
+    zetMcpVolledigEcosysteemVlagVoorTest((userId) => userId === uid);
     const alleSleutels = V2_OPTIES.filter((o) => o.status === 'actief').map((o) => o.key);
     const alleGebruikerAantal = V2_OPTIES.filter((o) => o.status === 'actief' && o.kant === 'gebruiker').length;
     const alleBeheerAantal = V2_OPTIES.filter((o) => o.status === 'actief' && o.kant === 'beheer').length;
     check(`catalogus telt ${alleGebruikerAantal} gebruiker + ${alleBeheerAantal} beheer = ${alleSleutels.length} actieve sleutels`,
-      // UPD-003: + browser_local_ai; KLIMOP-014..017: +9 klimop_*:beheer; CONSOL-001 (M4): +3 site-leesacties gebruiker (127+89=216)
-      alleGebruikerAantal === 127 && alleBeheerAantal === 89 && alleSleutels.length === 216,
+      alleGebruikerAantal === 166 && alleBeheerAantal === 107 && alleSleutels.length === 273 &&
+      new Set(alleSleutels).size === alleSleutels.length,
       `${alleGebruikerAantal}+${alleBeheerAantal}=${alleSleutels.length}`);
 
     const cur = await koppelAgent(uid, 'cursor', { kanten: ['gebruiker', 'beheer'], sleutels: alleSleutels });
@@ -397,24 +401,37 @@ export async function main(): Promise<number> {
       weiger1?.isError === true && /TECH_PROFILE_OFF/.test(weiger1.content[0].text) && /Cause: GEEN_TECH_SESSIE/.test(weiger1.content[0].text),
       weiger1?.content?.[0]?.text);
 
-    // ================================================================== SCENARIO 2: Exacte reproductie van «1 uit volledige catalogus» (ondertekend AI-beleid)
+    // ================================================================== SCENARIO 2: Alleen v2_whoami voor een ingedeelde selectie
+    const codex = await koppelAgent(uid, 'codex', {
+      kanten: ['gebruiker'], sleutels: ['v2_whoami:gebruiker', 'create_task:gebruiker', 'machine_list:gebruiker'],
+    });
     schrijfKeten({
       claude: { name: 'Claude', enabled: true, defaultMode: { kind: 'always' }, capabilities: {} },
     } as Policy['agents']);
 
     const curLijstBeleidOnbekend = await lijstTools('cursor', cur.accessToken);
     const gptLijstBeleidOnbekend = await lijstTools('gpt', gpt.accessToken);
-    check(`Scenario 2a (keten.json zonder cursor/gpt): tools/list snijdt ${alleGebruikerAantal} privétools terug tot exact 1 (v2_whoami) voor ZOWEL Cursor als ChatGPT`,
-      curLijstBeleidOnbekend.length === 1 && curLijstBeleidOnbekend[0].name === whoamiCurNaam
-      && gptLijstBeleidOnbekend.length === 1);
+    const codexLijst = await lijstTools('codex', codex.accessToken);
+    const codexDossier = await v2.agentMetHulpmiddelen(uid, 'codex');
+    check('Scenario 2a (Codex ontbreekt in het beleid): tools/list en dossier tonen exact één hulpmiddel, v2_whoami',
+      codexLijst.length === 1 && codexLijst[0].name === toolNaam(v2Optie('v2_whoami:gebruiker')!, 'codex') &&
+      codexDossier?.hulpmiddelen.length === 1 && codexDossier.hulpmiddelen[0].name === codexLijst[0].name &&
+      codexDossier.stand.diagnose.effectiveVisibleToolsCount === 1 &&
+      codexDossier.stand.diagnose.denialCode === 'BELEID_AGENT_ONBEKEND');
+    const vraagOfIdentiteit = V2_OPTIES.filter((o) => o.status === 'actief' && o.kant === 'gebruiker' && o.intern &&
+      (o.intern === 'v2_whoami' || !capabilityForTool(o.intern)));
+    const alleenVraagOfIdentiteit = (slug: AgentSlug, tools: Array<{ name: string }>) =>
+      tools.map((t) => t.name).sort().join(',') === vraagOfIdentiteit.map((o) => toolNaam(o, slug)).sort().join(',');
+    check('Scenario 2a (volledige selectie): alleen v2_whoami en hulpmiddelen met een afzonderlijke eigenaarsvraag',
+      alleenVraagOfIdentiteit('cursor', curLijstBeleidOnbekend) && alleenVraagOfIdentiteit('gpt', gptLijstBeleidOnbekend));
 
     const ovBeleid = await v2.overzicht(uid);
     const curStandBeleid = ovBeleid.agenten.find((a) => a.slug === 'cursor')!;
-    check(`Scenario 2b (overzicht liegt NIET): effectiveVisibleToolsCount === 1 (niet ${alleGebruikerAantal} of ${alleSleutels.length}!) en aiPolicyState === agent-onbekend`,
-      curStandBeleid.diagnose.effectiveVisibleToolsCount === 1
-      && curStandBeleid.diagnose.effectiveGebruikerVisibleCount === 1
+    check('Scenario 2b: zichtbare namen en geweigerde rechten tellen apart in het overzicht',
+      curStandBeleid.diagnose.effectiveVisibleToolsCount === vraagOfIdentiteit.length
+      && curStandBeleid.diagnose.effectiveGebruikerVisibleCount === curLijstBeleidOnbekend.length
       && curStandBeleid.diagnose.aiPolicyState === 'agent-onbekend'
-      && curStandBeleid.diagnose.aiPolicyBlockedCount === alleGebruikerAantal - 1
+      && curStandBeleid.diagnose.aiPolicyBlockedCount === alleGebruikerAantal - vraagOfIdentiteit.length
       && curStandBeleid.diagnose.blokkades.some((bl) => bl.code === 'BELEID_AGENT_ONBEKEND'));
 
     // Verlopen tijdvenster in ondertekend beleid → BELEID_VERLOPEN
@@ -429,7 +446,9 @@ export async function main(): Promise<number> {
     } as Policy['agents']);
     const dVerlopen = (await v2.overzicht(uid)).agenten.find((a) => a.slug === 'cursor')!.diagnose;
     check('Scenario 2c (verlopen tijdvenster in keten.json): aiPolicyState === verlopen en blokkade BELEID_VERLOPEN',
-      dVerlopen.effectiveVisibleToolsCount === 1 && dVerlopen.aiPolicyState === 'verlopen' && dVerlopen.blokkades.some((bl) => bl.code === 'BELEID_VERLOPEN'));
+      alleenVraagOfIdentiteit('cursor', await lijstTools('cursor', cur.accessToken)) &&
+      dVerlopen.effectiveVisibleToolsCount === vraagOfIdentiteit.length && dVerlopen.aiPolicyState === 'verlopen' &&
+      dVerlopen.blokkades.some((bl) => bl.code === 'BELEID_VERLOPEN'));
 
     // Zet beide agents netjes aan in ondertekend beleid voor de vervolgscenario's
     schrijfKeten({
@@ -779,6 +798,7 @@ export async function main(): Promise<number> {
       check('Scenario 12f (Chrome foutloos): geen onverwachte JS pageErrors', pageErrors.length === 0, pageErrors.join('; '));
     }
   } finally {
+    zetMcpVolledigEcosysteemVlagVoorTest(null);
     for (const sluit of sseSluiters) sluit();
     if (cdp) cdp.sluit();
     if (chromeProc) {

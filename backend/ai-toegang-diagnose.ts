@@ -273,24 +273,20 @@ function evalueerBeleid(
   if (stand.staat === 'ongeldig') return { staat: 'ongeldig', agentId: null, geblokkeerd: opties.length, code: 'BELEID_ONGELDIG' };
   const beleid: Policy = stand.beleid;
   const agentId = agentVoor(beleid, clientName, slug);
-  if (!agentId) {
-    return { staat: 'agent-onbekend', agentId: null, geblokkeerd: opties.filter((o) => o.intern !== 'v2_whoami').length, code: opties.some((o) => o.intern !== 'v2_whoami') ? 'BELEID_AGENT_ONBEKEND' : null };
-  }
-  const agentDef = beleid.agents[agentId];
-  if (agentDef && agentDef.enabled === false) {
-    return { staat: 'agent-uit', agentId, geblokkeerd: opties.filter((o) => o.intern !== 'v2_whoami').length, code: opties.some((o) => o.intern !== 'v2_whoami') ? 'BELEID_AGENT_UIT' : null };
-  }
   const nu = Date.now();
   let geblokkeerd = 0;
   let verlopenGezien = false;
   for (const o of opties) {
     if (!o.intern || o.intern === 'v2_whoami') continue;
-    const d = evaluate(beleid, agentId, o.intern, nu);
+    // Tel net als tools/list alleen weigeringen. Voor een nog niet ingedeeld hulpmiddel beslist de eigenaar per keer.
+    const d = evaluate(beleid, agentId ?? '', o.intern, nu);
     if (d.effect === 'deny') {
       geblokkeerd++;
       if (d.code === 'expired_off') verlopenGezien = true;
     }
   }
+  if (!agentId) return { staat: 'agent-onbekend', agentId: null, geblokkeerd, code: geblokkeerd ? 'BELEID_AGENT_ONBEKEND' : null };
+  if (beleid.agents[agentId]?.enabled === false) return { staat: 'agent-uit', agentId, geblokkeerd, code: geblokkeerd ? 'BELEID_AGENT_UIT' : null };
   if (geblokkeerd === 0) return { staat: 'toegestaan', agentId, geblokkeerd: 0, code: null };
   const totaalWerk = opties.filter((o) => o.intern && o.intern !== 'v2_whoami').length;
   if (verlopenGezien) return { staat: 'verlopen', agentId, geblokkeerd, code: 'BELEID_VERLOPEN' };
@@ -319,6 +315,8 @@ export async function diagnoseVoorAgentMetContext(
 ): Promise<AgentToegangDiagnose> {
   const info = v2Agent(inv.slug);
   const clientName = inv.clientName || info.naam;
+  // Een opgeslagen voorkeur verklaart mogelijke blokkades, maar is geen verleende toegang.
+  const gekoppeld = inv.verbonden && inv.actief !== null;
   const actiefKeuze = inv.actief ?? inv.voorkeur ?? { kanten: ['gebruiker' as Kant], sleutels: ['v2_whoami:gebruiker'] };
   const kanten = actiefKeuze.kanten;
   const schoneSleutels = schoon(actiefKeuze.sleutels, kanten);
@@ -354,7 +352,7 @@ export async function diagnoseVoorAgentMetContext(
   const techCode: ToegangWeigerCode | null = delegatie.actief && ctx.techV2Active ? null : ctx.basisTechCode
     ?? (!delegatie.actief ? 'AI_NIET_TOEGESTAAN' : null);
 
-  const effectiveTechnicalAccess = Boolean(ctx.eigenaar && (ctx.profileSessionActive || (ctx.techV2Active && delegatie.actief)) && delegatie.actief && !dienstCode);
+  const effectiveTechnicalAccess = Boolean(gekoppeld && ctx.eigenaar && (ctx.profileSessionActive || (ctx.techV2Active && delegatie.actief)) && delegatie.actief && !dienstCode);
   const ruimteNu: AiRuimte = effectiveTechnicalAccess ? 'technisch' : 'prive';
 
   // Ondertekend AI-beleid, GitHub, site-schakelaars en hulpmiddelmodi
@@ -385,12 +383,12 @@ export async function diagnoseVoorAgentMetContext(
   let effectiveVisibleToolsCount = 0;
   let effectiveGebruikerVisibleCount = 0;
   let effectiveBeheerVisibleCount = 0;
-  if (inv.lijstFn) {
+  if (gekoppeld && inv.lijstFn) {
     const lijst = await inv.lijstFn(ruimteNu, { kanten, sleutels: schoneSleutels });
     effectiveVisibleToolsCount = lijst.length;
     effectiveBeheerVisibleCount = lijst.filter((t) => t.name.endsWith('_beheer')).length;
     effectiveGebruikerVisibleCount = Math.max(0, lijst.length - effectiveBeheerVisibleCount);
-  } else {
+  } else if (gekoppeld) {
     effectiveGebruikerVisibleCount = Math.max(0, gebruikerOpties.length - githubBlockedPrive - siteSwitchBlockedCount);
     effectiveBeheerVisibleCount = effectiveTechnicalAccess ? Math.max(0, beheerOpties.length - githubBlockedTech) : 0;
     effectiveVisibleToolsCount = effectiveGebruikerVisibleCount + effectiveBeheerVisibleCount;
@@ -464,12 +462,12 @@ export async function diagnoseVoorAgentMetContext(
     siteSwitchBlockedCount,
     toolModeBlockedCount,
     connectionGranted: {
-      verbonden: inv.verbonden,
-      grantId: inv.grantId,
-      kanten,
-      totaal: gekozenOpties.length,
-      gebruiker: gebruikerOpties.length,
-      beheer: beheerOpties.length,
+      verbonden: gekoppeld,
+      grantId: gekoppeld ? inv.grantId : null,
+      kanten: gekoppeld ? kanten : [],
+      totaal: gekoppeld ? gekozenOpties.length : 0,
+      gebruiker: gekoppeld ? gebruikerOpties.length : 0,
+      beheer: gekoppeld ? beheerOpties.length : 0,
     },
     pendingExpansion: {
       wacht: wachtOpToepassen,

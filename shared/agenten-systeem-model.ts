@@ -142,8 +142,8 @@ export const AGENT_KLANT_PROFIELEN: Readonly<Record<AgentSlug, AgentKlantProfiel
     handmatigeStapVereist: true,
     watKanUk: 'Працює з локальним середовищем розробки та хмарними завданнями програмування, підтримує читання знань про Mijn Ruimte, гілок GitHub, навичок і передачу завдань через ORCH.',
     watKanNl: 'Werkt met de lokale ontwikkelomgeving en programmeertaken, ondersteunt het lezen van Mijn Ruimte-kennis, GitHub-takken, vaardigheden en taakoverdracht via ORCH.',
-    beperkingUk: 'Потребує запису секції mcp_servers у локальному файлі config.toml користувача перед першим входом у браузері.',
-    beperkingNl: 'Vereist een vermelding onder mcp_servers in het lokale bestand config.toml van de gebruiker vóór de eerste browseraanmelding.',
+    beperkingUk: 'Додайте сервер командою codex mcp add або через config.toml. Потім підтвердьте доступ у браузері. Вибір дозволів на сайті сам по собі не підключає Codex.',
+    beperkingNl: 'Voeg de server toe met codex mcp add of via config.toml. Bevestig daarna de toegang in de browser. Alleen rechten kiezen op de site koppelt Codex nog niet.',
   },
   grok: {
     slug: 'grok',
