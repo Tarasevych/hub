@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "docs/pidsumok-chatu-20261204-0949-fix3",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:51.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка docs/pidsumok-chatu-20261204-0949-fix3 (фіксація змін 9b42b92e7970, дата 2026-12-04); історію без втрат зафіксовано архівним тегом archief/gesloten/docs/pidsumok-chatu-20261204-0949-fix3.",
+    "nl": "Gesloten historische tak docs/pidsumok-chatu-20261204-0949-fix3 (commit 9b42b92e7970, datum 2026-12-04); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/docs/pidsumok-chatu-20261204-0949-fix3."
+  },
+  "titel": {
+    "uk": "Закриття гілки docs/pidsumok-chatu-20261204-0949-fix3",
+    "nl": "Sluiten van tak docs/pidsumok-chatu-20261204-0949-fix3"
+  },
+  "laatsteCommit": "9b42b92e7970701bcafde277095fee346d26d4ab",
+  "opgenomenIn": "refs/tags/archief/gesloten/docs/pidsumok-chatu-20261204-0949-fix3"
+}

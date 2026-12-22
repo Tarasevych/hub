@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "fix/ruimtes-account-meldingen-20261117-195554",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:12:01.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка fix/ruimtes-account-meldingen-20261117-195554 (фіксація змін abd32f84ea63, дата 2026-11-17); історію без втрат зафіксовано архівним тегом archief/gesloten/fix/ruimtes-account-meldingen-20261117-195554.",
+    "nl": "Gesloten historische tak fix/ruimtes-account-meldingen-20261117-195554 (commit abd32f84ea63, datum 2026-11-17); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/fix/ruimtes-account-meldingen-20261117-195554."
+  },
+  "titel": {
+    "uk": "Закриття гілки fix/ruimtes-account-meldingen-20261117-195554",
+    "nl": "Sluiten van tak fix/ruimtes-account-meldingen-20261117-195554"
+  },
+  "laatsteCommit": "abd32f84ea6382e09f42f8deed06572a55bb255a",
+  "opgenomenIn": "refs/tags/archief/gesloten/fix/ruimtes-account-meldingen-20261117-195554"
+}

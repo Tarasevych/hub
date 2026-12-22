@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "feature/connectors-agent",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:57.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка feature/connectors-agent (фіксація змін e6afc62094cf, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/feature/connectors-agent.",
+    "nl": "Gesloten historische tak feature/connectors-agent (commit e6afc62094cf, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/feature/connectors-agent."
+  },
+  "titel": {
+    "uk": "Закриття гілки feature/connectors-agent",
+    "nl": "Sluiten van tak feature/connectors-agent"
+  },
+  "laatsteCommit": "e6afc62094cfde1eafd014ca12187abd96a696ab",
+  "opgenomenIn": "refs/tags/archief/gesloten/feature/connectors-agent"
+}

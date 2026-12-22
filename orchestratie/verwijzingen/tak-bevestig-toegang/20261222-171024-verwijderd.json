@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "bevestig-toegang",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:24.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка bevestig-toegang (фіксація змін 01bed3dd7b3f, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/bevestig-toegang.",
+    "nl": "Gesloten historische tak bevestig-toegang (commit 01bed3dd7b3f, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/bevestig-toegang."
+  },
+  "titel": {
+    "uk": "Закриття гілки bevestig-toegang",
+    "nl": "Sluiten van tak bevestig-toegang"
+  },
+  "laatsteCommit": "01bed3dd7b3f6d93131099f66dd5c2970a5a889c",
+  "opgenomenIn": "refs/tags/archief/gesloten/bevestig-toegang"
+}

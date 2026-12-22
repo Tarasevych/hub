@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "fix/sec-003-20261116-222239",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:12:03.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита та вже злита гілка fix/sec-003-20261116-222239 (фіксація змін 047a3bbb0048, дата 2026-11-17); збережена архівним тегом archief/gesloten/fix/sec-003-20261116-222239.",
+    "nl": "Gesloten en al in voornaamst samengevoegde tak fix/sec-003-20261116-222239 (commit 047a3bbb0048, datum 2026-11-17); bewaard met archieftag archief/gesloten/fix/sec-003-20261116-222239."
+  },
+  "titel": {
+    "uk": "Закриття гілки fix/sec-003-20261116-222239",
+    "nl": "Sluiten van tak fix/sec-003-20261116-222239"
+  },
+  "laatsteCommit": "047a3bbb004842fd416f31b7616adbcdb74a4f26",
+  "opgenomenIn": "voornaamst"
+}

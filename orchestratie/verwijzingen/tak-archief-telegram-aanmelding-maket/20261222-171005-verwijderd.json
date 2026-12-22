@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "archief/telegram-aanmelding-maket",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:05.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка archief/telegram-aanmelding-maket (фіксація змін 4641eb5279ec, дата 2026-11-19); історію без втрат зафіксовано архівним тегом archief/gesloten/archief/telegram-aanmelding-maket.",
+    "nl": "Gesloten historische tak archief/telegram-aanmelding-maket (commit 4641eb5279ec, datum 2026-11-19); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/archief/telegram-aanmelding-maket."
+  },
+  "titel": {
+    "uk": "Закриття гілки archief/telegram-aanmelding-maket",
+    "nl": "Sluiten van tak archief/telegram-aanmelding-maket"
+  },
+  "laatsteCommit": "4641eb5279ecc0011af87c29904455462a445853",
+  "opgenomenIn": "refs/tags/archief/gesloten/archief/telegram-aanmelding-maket"
+}

@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "plan/sleutels-auteurschap-licentie-20261205-1912",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:12:23.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка plan/sleutels-auteurschap-licentie-20261205-1912 (фіксація змін 2a582445ead4, дата 2026-12-06); історію без втрат зафіксовано архівним тегом archief/gesloten/plan/sleutels-auteurschap-licentie-20261205-1912.",
+    "nl": "Gesloten historische tak plan/sleutels-auteurschap-licentie-20261205-1912 (commit 2a582445ead4, datum 2026-12-06); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/plan/sleutels-auteurschap-licentie-20261205-1912."
+  },
+  "titel": {
+    "uk": "Закриття гілки plan/sleutels-auteurschap-licentie-20261205-1912",
+    "nl": "Sluiten van tak plan/sleutels-auteurschap-licentie-20261205-1912"
+  },
+  "laatsteCommit": "2a582445ead4df438cae5125c8bb0790cfe163f6",
+  "opgenomenIn": "refs/tags/archief/gesloten/plan/sleutels-auteurschap-licentie-20261205-1912"
+}

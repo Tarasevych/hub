@@ -52,3 +52,4 @@ export const kritiekBericht: (lock: Lock) => string;
 export function sshsigGegevens(namespace: string, bericht: Buffer): Buffer;
 export function verifieerSshsig(o: { handtekening: string; bericht: string | Buffer; namespace: string; toegestaan: string; principal?: string }): { ok: boolean; reden?: string; sleutel?: string };
 export function maakRapport(r: any): string;
+export function maakActueleStand(o: any): string;

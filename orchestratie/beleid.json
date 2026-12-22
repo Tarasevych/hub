@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "regelsVersie": "2.0.0",
+  "regelsVersie": "2.0.1",
   "bijgewerkt": "2026-12-22",
   "regelBestanden": [
     "AGENTS.md",
@@ -8,10 +8,10 @@
     "orchestratie/BESLUITEN.md"
   ],
   "basis": {
-    "versie": "20261222-093029",
-    "bronCommit": "594c208e8d0d83019c77f91ed154ab7b5594f0da",
+    "versie": "20261222-134901",
+    "bronCommit": "f7a86790948a40f1b603dde03fcec9298de3ab77",
     "verificatie": "geverifieerd_productie",
-    "opmerking": "Звірено з живим /api/version (20261222-093029 @ 594c208e8d0d83019c77f91ed154ab7b5594f0da, CODEX-001) під час B-037 (22.12.2026)."
+    "opmerking": "Офлайн-орієнтир з B-038 (OPRUIM-001 @ 20261222-134901). Жива істина та зведений стан — https://hub.tarasevych.com/api/version і orchestratie/ACTUELE-STAND.md."
   },
   "integratie": {
     "tak": "integratie",
@@ -96,7 +96,7 @@
       "GEEN_BASIS для версій ≥ basisVerplichtVanaf",
       "GitHub-ontwikkelarchief op vaste commit/tak en exact Release .tar.gz digest verplicht (vanaf 20261103-211555)"
     ],
-    "toelichting": "node scripts/orch.mjs pakket --taak <ID> --auteur \"…\" [--manifest …] [--testresultaten …] [--sig …] збирає tar.gz через deploy/uitrol/maak-voorstelpakket.sh (нічого не дублюється) і пакет передачі. UITROL-BASIS = ВСТАНОВЛЕНА база (orchestratie/geinstalleerd.json, інакше basis); basisCommit в ORCH-OVERDRACHT = база ГІЛКИ задачі (від неї inleveren відтворює зміни). Перевірка без встановлення: pakket-controleer --bron <zip>. Підписує лише власник на своєму ПК (kritiek.privesleutelsNaarAgenten = false). Після pakket-controleer агент обов'язково оприлюднює випуск у GitHub Releases (REGELS-RELEASES-001): gh release create <versie> -R Tarasevych/hub --target <40-значний BRON-COMMIT> із .tar.gz, .sha256 і -overdracht.zip; публікація не є розгортанням.",
+    "toelichting": "node scripts/orch.mjs pakket --taak <ID> --auteur \"…\" [--manifest …] [--testresultaten …] [--sig …] збирає tar.gz через deploy/uitrol/maak-voorstelpakket.sh і пакет передачі. За B-038 (Варіант 1А) UITROL-BASIS береться прямо з живого https://hub.tarasevych.com/api/version (orchestratie/geinstalleerd.json лишається офлайн-резервом); basisCommit в ORCH-OVERDRACHT = база ГІЛКИ задачі. Перевірка: pakket-controleer --bron <zip>. Після перевірки агент оприлюднює випуск через гілку release/<ID>-<versie> і потік .github/workflows/uitgave-publiceren.yml (B-031); публікація не є розгортанням.",
     "ontwikkelArchief": {
       "bestand": "ONTWIKKELARCHIEF.json",
       "verplichtVanaf": "20261103-211555",
@@ -414,7 +414,7 @@
   },
   "geinstalleerd": {
     "bestand": "orchestratie/geinstalleerd.json",
-    "toelichting": "Факт установки (versie, bronCommit, bron: installer|eigenaar). Після кожного успішного встановлення або повернення файл оновлює встановлювач або власник і фіксує його через node scripts/orch.mjs staat-commit; агент цей файл не пише. Перед складанням і публікацією агент обов'язково звіряє основу з живим /api/version (levendeUrl); orch pakket зупиняється при розбіжності (LEVENDE_BASIS_VERSCHILT). З нього виводиться статус installed.",
+    "toelichting": "Офлайн-резерв встановлення (versie, bronCommit, bron: installer|eigenaar) та джерело для offline-запуску. За B-038 (Варіант 1А) єдиним авторитетним джерелом живої версії є https://hub.tarasevych.com/api/version (levendeUrl): orch pakket, levende-basis і status беруть дані прямо звідти, а відставання geinstalleerd.json дає лише попередження GEINSTALLEERD_BESTAND_ACHTER і не блокує збирання. Актуальний зведений звіт автоматично формує node scripts/orch.mjs status --schrijf у orchestratie/ACTUELE-STAND.md.",
     "levendeUrl": "https://hub.tarasevych.com/api/version"
   },
   "verwijzingen": {

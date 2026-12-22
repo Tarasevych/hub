@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "zelf-hosten",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:13:32.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка zelf-hosten (фіксація змін b5bf552c3774, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/zelf-hosten.",
+    "nl": "Gesloten historische tak zelf-hosten (commit b5bf552c3774, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/zelf-hosten."
+  },
+  "titel": {
+    "uk": "Закриття гілки zelf-hosten",
+    "nl": "Sluiten van tak zelf-hosten"
+  },
+  "laatsteCommit": "b5bf552c37748cfaff7024cd7e2ad7b8a73641e4",
+  "opgenomenIn": "refs/tags/archief/gesloten/zelf-hosten"
+}

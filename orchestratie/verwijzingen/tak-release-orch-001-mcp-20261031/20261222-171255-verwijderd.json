@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "release/orch-001-mcp-20261031",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:12:55.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка release/orch-001-mcp-20261031 (фіксація змін d33d454a8334, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/release/orch-001-mcp-20261031.",
+    "nl": "Gesloten historische tak release/orch-001-mcp-20261031 (commit d33d454a8334, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/release/orch-001-mcp-20261031."
+  },
+  "titel": {
+    "uk": "Закриття гілки release/orch-001-mcp-20261031",
+    "nl": "Sluiten van tak release/orch-001-mcp-20261031"
+  },
+  "laatsteCommit": "d33d454a8334f6192d5b090af490333598cb6cee",
+  "opgenomenIn": "refs/tags/archief/gesloten/release/orch-001-mcp-20261031"
+}

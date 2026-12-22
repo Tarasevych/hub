@@ -502,3 +502,86 @@ ${r.nietGedaan?.uk ?? '—'}
 3. Імпорт без git: \`node scripts/orch.mjs inleveren --bron ${overdrachtZipNaam(r.versie, r.agent)}\`
 `;
 }
+
+/**
+ * Генерує єдиний автооновлюваний файл стану проєкту (`orchestratie/ACTUELE-STAND.md`) з живої версії, правил,
+ * досьє випусків та стану задач — щоб документи й правила посилалися на нього замість ручного дублювання чисел і хешів.
+ * Genereert het enige automatisch bijgewerkte statusbestand (`orchestratie/ACTUELE-STAND.md`).
+ */
+export function maakActueleStand(o) {
+  const escMd = (v) => String(v ?? '—').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim() || '—';
+  const url = o?.levendeUrl || 'https://hub.tarasevych.com/api/version';
+  const repoSlug = o?.repoSlug || 'Tarasevych/hub';
+  const levend = o?.levend;
+  const gi = o?.lokaleBasis;
+  const beleid = o?.beleid ?? {};
+  const lock = o?.lock ?? null;
+  const taken = Array.isArray(o?.taken) ? o.taken : [];
+  const dossiers = Array.isArray(o?.dossiers) ? o.dossiers : [];
+  const nu = o?.bijgewerktOp || new Date().toISOString();
+
+  const liveTekst = levend?.ok
+    ? `\`${levend.versie}\` @ \`${levend.commit}\` (підтверджено наживо · live geverifieerd)`
+    : `офлайн-резерв · offline fallback: \`${gi?.versie ?? beleid.basis?.versie ?? '—'}\` @ \`${gi?.bronCommit ?? beleid.basis?.bronCommit ?? '—'}\` (${levend?.reden || 'пропущено / недоступно'})`;
+
+  const giMatch = levend?.ok && gi?.versie === levend.versie && String(gi?.bronCommit || '').toLowerCase() === levend.commit;
+  const giTekst = gi?.versie
+    ? `\`${gi.versie}\` @ \`${String(gi.bronCommit || '').slice(0, 12)}\` (${gi.bron ?? 'onbekend'})${levend?.ok ? (giMatch ? ' — збігається із живим сервером' : ' — відстає від живого /api/version, не блокує збирання') : ''}`
+    : 'відсутній · ontbreekt';
+
+  const lockEigenaar = lock?.eigenaar
+    ? `підтверджено (${lock.eigenaar.soort === 'passkey' ? 'passkey' : 'SSH'})`
+    : 'пропозиція без підпису власника · voorstel zonder handtekening';
+
+  const telling = {};
+  for (const t of taken) telling[t.status || t.staat || 'onbekend'] = (telling[t.status || t.staat || 'onbekend'] || 0) + 1;
+
+  const recentDossiers = [...dossiers]
+    .sort((a, b) => String(b.datum || '').localeCompare(String(a.datum || '')) || String(b.taakId || '').localeCompare(String(a.taakId || '')))
+    .slice(0, 10);
+
+  const actieveTaken = taken
+    .filter((t) => ['in_progress', 'ter_integratie', 'integrated', 'released'].includes(t.status))
+    .sort((a, b) => String(b.bijgewerkt || b.gestart || '').localeCompare(String(a.bijgewerkt || a.gestart || '')))
+    .slice(0, 25);
+
+  const rijen = [
+    '<!-- GEGENEREERD door node scripts/orch.mjs status --schrijf — не редагувати вручну · niet met de hand wijzigen -->',
+    '# Актуальний стан проєкту Mijn Ruimte · Actuele projectstand',
+    '',
+    `> Останнє оновлення · laatst bijgewerkt: \`${nu}\` · Єдиний звіт про живу версію, правила та чергу задач, на який посилаються [AGENTS.md](https://github.com/${repoSlug}/blob/voornaamst/AGENTS.md) і плани робіт.`,
+    '',
+    '## 1. Єдине авторитетне джерело живої версії · Gezaghebbende live versie',
+    '',
+    '| Параметр · Kenmerk | Значення · Waarde |',
+    '|---|---|',
+    `| [Жива версія сайту (/api/version)](${url}) | ${liveTekst} |`,
+    `| Адреса запиту · Eindpunt | \`${url}\` |`,
+    `| Офлайн-резерв (\`orchestratie/geinstalleerd.json\`) | ${giTekst} |`,
+    `| Чинні правила · Regelsversie | \`${beleid.regelsVersie ?? '—'}\` · hash \`${lock?.hash ? lock.hash.slice(0, 12) : '—'}…\` · ${lockEigenaar} |`,
+    `| Основна гілка · Standaardtak | \`voornaamst\` |`,
+    '',
+    '## 2. Останні досьє випусків · Recente uitgavedossiers (`orchestratie/ontwikkelarchieven/`)',
+    '',
+    '| Задача · Taak | Дата · Datum | Назва · Titel | Досьє · Dossier |',
+    '|---|---|---|---|',
+    ...(recentDossiers.length
+      ? recentDossiers.map((d) => `| \`${escMd(d.taakId)}\` | \`${escMd(d.datum)}\` | ${escMd(d.titel)} | [${escMd(d.taakId)}.json](https://github.com/${repoSlug}/blob/voornaamst/orchestratie/ontwikkelarchieven/${escMd(d.taakId)}.json) |`)
+      : ['| — | — | Немає досьє | — |']),
+    '',
+    '## 3. Зведення по задачах · Takenoverzicht',
+    '',
+    `- Усього зареєстровано задач · Totaal geregistreerde taken: **${taken.length}**`,
+    `- За станами · Per status: ${STATUSSEN.concat(['bevroren', 'geannuleerd']).map((s) => `\`${s}\`: ${telling[s] || 0}`).join(' · ')}`,
+    '',
+    '### Активні, злиті та зібрані задачі (до 25 останніх)',
+    '',
+    '| Задача · Taak | Стан · Status | Виконавець · Agent | Гілка · Tak | Деталі · Detail |',
+    '|---|---|---|---|---|',
+    ...(actieveTaken.length
+      ? actieveTaken.map((t) => `| \`${escMd(t.id)}\` | \`${escMd(t.status)}\` | \`${escMd(t.agent)}\` | \`${escMd(t.tak)}\` | ${escMd(t.bron)} |`)
+      : ['| — | — | — | — | Немає активних задач |']),
+    '',
+  ];
+  return rijen.join('\n');
+}

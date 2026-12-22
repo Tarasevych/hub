@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "beveiliging-herstel-audit",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:23.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка beveiliging-herstel-audit (фіксація змін 0f0cab42ced3, дата 2026-10-04); історію без втрат зафіксовано архівним тегом archief/gesloten/beveiliging-herstel-audit.",
+    "nl": "Gesloten historische tak beveiliging-herstel-audit (commit 0f0cab42ced3, datum 2026-10-04); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/beveiliging-herstel-audit."
+  },
+  "titel": {
+    "uk": "Закриття гілки beveiliging-herstel-audit",
+    "nl": "Sluiten van tak beveiliging-herstel-audit"
+  },
+  "laatsteCommit": "0f0cab42ced3adfc363abddd01a1764c1fc638e0",
+  "opgenomenIn": "refs/tags/archief/gesloten/beveiliging-herstel-audit"
+}

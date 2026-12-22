@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "cursor/connector-integraties-8d4d",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:40.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка cursor/connector-integraties-8d4d (фіксація змін e3b82adff9d1, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/cursor/connector-integraties-8d4d.",
+    "nl": "Gesloten historische tak cursor/connector-integraties-8d4d (commit e3b82adff9d1, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/cursor/connector-integraties-8d4d."
+  },
+  "titel": {
+    "uk": "Закриття гілки cursor/connector-integraties-8d4d",
+    "nl": "Sluiten van tak cursor/connector-integraties-8d4d"
+  },
+  "laatsteCommit": "e3b82adff9d113de21d46d2f4165343f87f7f73e",
+  "opgenomenIn": "refs/tags/archief/gesloten/cursor/connector-integraties-8d4d"
+}

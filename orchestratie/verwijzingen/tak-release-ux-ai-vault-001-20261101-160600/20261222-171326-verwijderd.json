@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "release/ux-ai-vault-001-20261101-160600",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:13:26.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка release/ux-ai-vault-001-20261101-160600 (фіксація змін e5adc39aa658, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/release/ux-ai-vault-001-20261101-160600.",
+    "nl": "Gesloten historische tak release/ux-ai-vault-001-20261101-160600 (commit e5adc39aa658, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/release/ux-ai-vault-001-20261101-160600."
+  },
+  "titel": {
+    "uk": "Закриття гілки release/ux-ai-vault-001-20261101-160600",
+    "nl": "Sluiten van tak release/ux-ai-vault-001-20261101-160600"
+  },
+  "laatsteCommit": "e5adc39aa65876af4e654802548581d798fd6215",
+  "opgenomenIn": "refs/tags/archief/gesloten/release/ux-ai-vault-001-20261101-160600"
+}

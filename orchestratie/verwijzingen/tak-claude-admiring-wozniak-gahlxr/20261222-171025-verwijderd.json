@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "claude/admiring-wozniak-gahlxr",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:25.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка claude/admiring-wozniak-gahlxr (фіксація змін 4a894c45bd1c, дата 2026-11-12); історію без втрат зафіксовано архівним тегом archief/gesloten/claude/admiring-wozniak-gahlxr.",
+    "nl": "Gesloten historische tak claude/admiring-wozniak-gahlxr (commit 4a894c45bd1c, datum 2026-11-12); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/claude/admiring-wozniak-gahlxr."
+  },
+  "titel": {
+    "uk": "Закриття гілки claude/admiring-wozniak-gahlxr",
+    "nl": "Sluiten van tak claude/admiring-wozniak-gahlxr"
+  },
+  "laatsteCommit": "4a894c45bd1c2d6b70556548065d0ceecc2111e2",
+  "opgenomenIn": "refs/tags/archief/gesloten/claude/admiring-wozniak-gahlxr"
+}

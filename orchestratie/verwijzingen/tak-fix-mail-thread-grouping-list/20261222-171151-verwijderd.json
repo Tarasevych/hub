@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "fix/mail-thread-grouping-list",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:11:51.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка fix/mail-thread-grouping-list (фіксація змін c02df24712d1, дата 2026-12-06); історію без втрат зафіксовано архівним тегом archief/gesloten/fix/mail-thread-grouping-list.",
+    "nl": "Gesloten historische tak fix/mail-thread-grouping-list (commit c02df24712d1, datum 2026-12-06); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/fix/mail-thread-grouping-list."
+  },
+  "titel": {
+    "uk": "Закриття гілки fix/mail-thread-grouping-list",
+    "nl": "Sluiten van tak fix/mail-thread-grouping-list"
+  },
+  "laatsteCommit": "c02df24712d140e70697d1c24d4097efe2e2b5a1",
+  "opgenomenIn": "refs/tags/archief/gesloten/fix/mail-thread-grouping-list"
+}

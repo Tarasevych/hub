@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "claude/project-thread-kb1y69",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:33.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка claude/project-thread-kb1y69 (фіксація змін 758889e2e7ec, дата 2026-11-15); історію без втрат зафіксовано архівним тегом archief/gesloten/claude/project-thread-kb1y69.",
+    "nl": "Gesloten historische tak claude/project-thread-kb1y69 (commit 758889e2e7ec, datum 2026-11-15); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/claude/project-thread-kb1y69."
+  },
+  "titel": {
+    "uk": "Закриття гілки claude/project-thread-kb1y69",
+    "nl": "Sluiten van tak claude/project-thread-kb1y69"
+  },
+  "laatsteCommit": "758889e2e7ecd7b360c363a4be699c2fed9e2543",
+  "opgenomenIn": "refs/tags/archief/gesloten/claude/project-thread-kb1y69"
+}

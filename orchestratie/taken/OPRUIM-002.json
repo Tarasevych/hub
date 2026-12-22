@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "OPRUIM-002",
+  "agent": "antigravity",
+  "tak": "feature/opruim-002-20261222-173500",
+  "basisCommit": "3b34eb365500ccb9c3c6f03178df4e96d276e458",
+  "basisVersie": "20261222-093029",
+  "regelsVersie": "2.0.1",
+  "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb",
+  "staat": "in_progress",
+  "gestart": "2026-12-22T16:38:37.949Z",
+  "bijgewerkt": "2026-12-22T16:52:51.510Z",
+  "omschrijving": "Закриття техборгу після аудиту: живий /api/version основою (1А), ACTUELE-STAND.md, очищення 11 мертвих файлів, закриття старих гілок зі збереженням історії та локальне прибирання",
+  "kanaal": "github_pr",
+  "overdrachten": [],
+  "regelsHerlezen": [
+    {
+      "van": "2.0.0",
+      "naar": "2.0.1",
+      "op": "2026-12-22T16:48:37.386Z"
+    },
+    {
+      "van": "2.0.1",
+      "naar": "2.0.1",
+      "op": "2026-12-22T16:52:51.510Z"
+    }
+  ]
+}

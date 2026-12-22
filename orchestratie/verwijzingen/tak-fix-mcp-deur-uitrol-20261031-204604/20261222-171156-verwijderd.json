@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "fix/mcp-deur-uitrol-20261031-204604",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:11:56.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка fix/mcp-deur-uitrol-20261031-204604 (фіксація змін ba5743783532, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/fix/mcp-deur-uitrol-20261031-204604.",
+    "nl": "Gesloten historische tak fix/mcp-deur-uitrol-20261031-204604 (commit ba5743783532, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/fix/mcp-deur-uitrol-20261031-204604."
+  },
+  "titel": {
+    "uk": "Закриття гілки fix/mcp-deur-uitrol-20261031-204604",
+    "nl": "Sluiten van tak fix/mcp-deur-uitrol-20261031-204604"
+  },
+  "laatsteCommit": "ba574378353210eb3365f0df8e923f8a8834ed0d",
+  "opgenomenIn": "refs/tags/archief/gesloten/fix/mcp-deur-uitrol-20261031-204604"
+}

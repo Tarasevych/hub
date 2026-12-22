@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "feature/uitgave-001-20261106-081134",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:11:45.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка feature/uitgave-001-20261106-081134 (фіксація змін d969aa2855cd, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/feature/uitgave-001-20261106-081134.",
+    "nl": "Gesloten historische tak feature/uitgave-001-20261106-081134 (commit d969aa2855cd, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/feature/uitgave-001-20261106-081134."
+  },
+  "titel": {
+    "uk": "Закриття гілки feature/uitgave-001-20261106-081134",
+    "nl": "Sluiten van tak feature/uitgave-001-20261106-081134"
+  },
+  "laatsteCommit": "d969aa2855cdadace7725edf7374813f9bb1808a",
+  "opgenomenIn": "refs/tags/archief/gesloten/feature/uitgave-001-20261106-081134"
+}

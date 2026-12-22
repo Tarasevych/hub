@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "cursor/terminal-etap-c-8d4d",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:46.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка cursor/terminal-etap-c-8d4d (фіксація змін 4c9d15f4e4ff, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/cursor/terminal-etap-c-8d4d.",
+    "nl": "Gesloten historische tak cursor/terminal-etap-c-8d4d (commit 4c9d15f4e4ff, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/cursor/terminal-etap-c-8d4d."
+  },
+  "titel": {
+    "uk": "Закриття гілки cursor/terminal-etap-c-8d4d",
+    "nl": "Sluiten van tak cursor/terminal-etap-c-8d4d"
+  },
+  "laatsteCommit": "4c9d15f4e4ffa4a1133ec6abc676971d8c2abbd4",
+  "opgenomenIn": "refs/tags/archief/gesloten/cursor/terminal-etap-c-8d4d"
+}

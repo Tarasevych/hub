@@ -962,10 +962,6 @@
       "nieuw": "src/toegangslaag.css"
     },
     {
-      "oud": "src/access-signed-out.css",
-      "nieuw": "src/toegang-afgemeld.css"
-    },
-    {
       "oud": "src/account-preview-history.ts",
       "nieuw": "src/account-voorbeeld-geschiedenis.ts"
     },
@@ -1010,20 +1006,12 @@
       "nieuw": "src/api-platform-weergave.css"
     },
     {
-      "oud": "src/auth-flow-policy.ts",
-      "nieuw": "src/auth-stroom-beleid.ts"
-    },
-    {
       "oud": "src/boot-shell.ts",
       "nieuw": "src/opstart-schil.ts"
     },
     {
       "oud": "src/browser-agent-heartbeat.ts",
       "nieuw": "src/browser-agent-hartslag.ts"
-    },
-    {
-      "oud": "src/browser-capabilities-ui.ts",
-      "nieuw": "src/browser-mogelijkheden-ui.ts"
     },
     {
       "oud": "src/canonical-account-menu-model.ts",
@@ -1072,10 +1060,6 @@
     {
       "oud": "src/chat-panel.css",
       "nieuw": "src/chat-paneel.css"
-    },
-    {
-      "oud": "src/cloud-provider-i18n.ts",
-      "nieuw": "src/cloud-aanbieder-i18n.ts"
     },
     {
       "oud": "src/cognitive-context.css",
@@ -1782,10 +1766,6 @@
       "nieuw": "src/mcp-backups-kaart.css"
     },
     {
-      "oud": "src/mcp-bridge.css",
-      "nieuw": "src/mcp-brug.css"
-    },
-    {
       "oud": "src/mcp-catalog.ts",
       "nieuw": "src/mcp-catalogus.ts"
     },
@@ -1948,10 +1928,6 @@
     {
       "oud": "src/unified-service-content.css",
       "nieuw": "src/verenigd-dienst-inhoud.css"
-    },
-    {
-      "oud": "src/use-external-rect.ts",
-      "nieuw": "src/use-extern-rechthoek.ts"
     },
     {
       "oud": "src/useCanonicalHubAuth.ts",

@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "veilig-agenten-0.4",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:13:30.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка veilig-agenten-0.4 (фіксація змін b6f52ef1f950, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/veilig-agenten-0.4.",
+    "nl": "Gesloten historische tak veilig-agenten-0.4 (commit b6f52ef1f950, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/veilig-agenten-0.4."
+  },
+  "titel": {
+    "uk": "Закриття гілки veilig-agenten-0.4",
+    "nl": "Sluiten van tak veilig-agenten-0.4"
+  },
+  "laatsteCommit": "b6f52ef1f9502b6f02b599af726117111604cb6f",
+  "opgenomenIn": "refs/tags/archief/gesloten/veilig-agenten-0.4"
+}

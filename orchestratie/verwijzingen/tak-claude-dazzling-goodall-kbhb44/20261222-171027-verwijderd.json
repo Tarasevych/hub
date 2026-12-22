@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "claude/dazzling-goodall-kbhb44",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:27.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка claude/dazzling-goodall-kbhb44 (фіксація змін 8661f69a539c, дата 2026-11-14); історію без втрат зафіксовано архівним тегом archief/gesloten/claude/dazzling-goodall-kbhb44.",
+    "nl": "Gesloten historische tak claude/dazzling-goodall-kbhb44 (commit 8661f69a539c, datum 2026-11-14); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/claude/dazzling-goodall-kbhb44."
+  },
+  "titel": {
+    "uk": "Закриття гілки claude/dazzling-goodall-kbhb44",
+    "nl": "Sluiten van tak claude/dazzling-goodall-kbhb44"
+  },
+  "laatsteCommit": "8661f69a539c4dcaf206bb84ac95506b56209684",
+  "opgenomenIn": "refs/tags/archief/gesloten/claude/dazzling-goodall-kbhb44"
+}

@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "functie/sleutelkaart-compleet-20261206-093700",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:12:13.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка functie/sleutelkaart-compleet-20261206-093700 (фіксація змін 886ab3c4cedf, дата 2026-12-06); історію без втрат зафіксовано архівним тегом archief/gesloten/functie/sleutelkaart-compleet-20261206-093700.",
+    "nl": "Gesloten historische tak functie/sleutelkaart-compleet-20261206-093700 (commit 886ab3c4cedf, datum 2026-12-06); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/functie/sleutelkaart-compleet-20261206-093700."
+  },
+  "titel": {
+    "uk": "Закриття гілки functie/sleutelkaart-compleet-20261206-093700",
+    "nl": "Sluiten van tak functie/sleutelkaart-compleet-20261206-093700"
+  },
+  "laatsteCommit": "886ab3c4cedf0f886c114e67a47e81244a31a633",
+  "opgenomenIn": "refs/tags/archief/gesloten/functie/sleutelkaart-compleet-20261206-093700"
+}

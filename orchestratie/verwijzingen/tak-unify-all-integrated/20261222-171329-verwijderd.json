@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "unify/all-integrated",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:13:29.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка unify/all-integrated (фіксація змін d979554791c2, дата 2026-12-06); історію без втрат зафіксовано архівним тегом archief/gesloten/unify/all-integrated.",
+    "nl": "Gesloten historische tak unify/all-integrated (commit d979554791c2, datum 2026-12-06); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/unify/all-integrated."
+  },
+  "titel": {
+    "uk": "Закриття гілки unify/all-integrated",
+    "nl": "Sluiten van tak unify/all-integrated"
+  },
+  "laatsteCommit": "d979554791c2b7e6ba4c59271335a1e8be204735",
+  "opgenomenIn": "refs/tags/archief/gesloten/unify/all-integrated"
+}

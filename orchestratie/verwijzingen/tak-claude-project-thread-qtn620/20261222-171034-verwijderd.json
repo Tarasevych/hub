@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "claude/project-thread-qtn620",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:34.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка claude/project-thread-qtn620 (фіксація змін fed7a7413af1, дата 2026-11-09); історію без втрат зафіксовано архівним тегом archief/gesloten/claude/project-thread-qtn620.",
+    "nl": "Gesloten historische tak claude/project-thread-qtn620 (commit fed7a7413af1, datum 2026-11-09); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/claude/project-thread-qtn620."
+  },
+  "titel": {
+    "uk": "Закриття гілки claude/project-thread-qtn620",
+    "nl": "Sluiten van tak claude/project-thread-qtn620"
+  },
+  "laatsteCommit": "fed7a7413af148354481e1c794c5286027920a13",
+  "opgenomenIn": "refs/tags/archief/gesloten/claude/project-thread-qtn620"
+}

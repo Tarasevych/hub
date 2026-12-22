@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "feature/meldpaneel-001-20261118-082300",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:11:32.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка feature/meldpaneel-001-20261118-082300 (фіксація змін d3bfeca5f774, дата 2026-11-18); історію без втрат зафіксовано архівним тегом archief/gesloten/feature/meldpaneel-001-20261118-082300.",
+    "nl": "Gesloten historische tak feature/meldpaneel-001-20261118-082300 (commit d3bfeca5f774, datum 2026-11-18); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/feature/meldpaneel-001-20261118-082300."
+  },
+  "titel": {
+    "uk": "Закриття гілки feature/meldpaneel-001-20261118-082300",
+    "nl": "Sluiten van tak feature/meldpaneel-001-20261118-082300"
+  },
+  "laatsteCommit": "d3bfeca5f77482617db427e4669cd3ff143e8230",
+  "opgenomenIn": "refs/tags/archief/gesloten/feature/meldpaneel-001-20261118-082300"
+}

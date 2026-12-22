@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "feat/cursor-connect-ux",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:52.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка feat/cursor-connect-ux (фіксація змін cffe04f97069, дата 2026-12-06); історію без втрат зафіксовано архівним тегом 20261206-130000.",
+    "nl": "Gesloten historische tak feat/cursor-connect-ux (commit cffe04f97069, datum 2026-12-06); volledige geschiedenis zonder verlies vastgelegd op archieftag 20261206-130000."
+  },
+  "titel": {
+    "uk": "Закриття гілки feat/cursor-connect-ux",
+    "nl": "Sluiten van tak feat/cursor-connect-ux"
+  },
+  "laatsteCommit": "cffe04f970695e05f8bdf22299be968ab1edd1fd",
+  "opgenomenIn": "refs/tags/20261206-130000"
+}

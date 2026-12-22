@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "cursor/ai-agent-scopes-8d4d",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:37.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка cursor/ai-agent-scopes-8d4d (фіксація змін 7d4a0616049b, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/cursor/ai-agent-scopes-8d4d.",
+    "nl": "Gesloten historische tak cursor/ai-agent-scopes-8d4d (commit 7d4a0616049b, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/cursor/ai-agent-scopes-8d4d."
+  },
+  "titel": {
+    "uk": "Закриття гілки cursor/ai-agent-scopes-8d4d",
+    "nl": "Sluiten van tak cursor/ai-agent-scopes-8d4d"
+  },
+  "laatsteCommit": "7d4a0616049b92ce06cee8fc89fa25bc6a78de7b",
+  "opgenomenIn": "refs/tags/archief/gesloten/cursor/ai-agent-scopes-8d4d"
+}

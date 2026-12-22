@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "feature/kluis-wizard-redesign-20261210-151500",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:11:24.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка feature/kluis-wizard-redesign-20261210-151500 (фіксація змін 6d3e951f7efd, дата 2026-12-11); історію без втрат зафіксовано архівним тегом archief/gesloten/feature/kluis-wizard-redesign-20261210-151500.",
+    "nl": "Gesloten historische tak feature/kluis-wizard-redesign-20261210-151500 (commit 6d3e951f7efd, datum 2026-12-11); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/feature/kluis-wizard-redesign-20261210-151500."
+  },
+  "titel": {
+    "uk": "Закриття гілки feature/kluis-wizard-redesign-20261210-151500",
+    "nl": "Sluiten van tak feature/kluis-wizard-redesign-20261210-151500"
+  },
+  "laatsteCommit": "6d3e951f7efd0f40ef27889b4bcd5e3a55ec1205",
+  "opgenomenIn": "refs/tags/archief/gesloten/feature/kluis-wizard-redesign-20261210-151500"
+}

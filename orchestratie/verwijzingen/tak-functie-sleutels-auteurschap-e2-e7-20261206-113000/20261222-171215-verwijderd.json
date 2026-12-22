@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "functie/sleutels-auteurschap-e2-e7-20261206-113000",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:12:15.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка functie/sleutels-auteurschap-e2-e7-20261206-113000 (фіксація змін bbe04cf467a4, дата 2026-12-06); історію без втрат зафіксовано архівним тегом archief/gesloten/functie/sleutels-auteurschap-e2-e7-20261206-113000.",
+    "nl": "Gesloten historische tak functie/sleutels-auteurschap-e2-e7-20261206-113000 (commit bbe04cf467a4, datum 2026-12-06); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/functie/sleutels-auteurschap-e2-e7-20261206-113000."
+  },
+  "titel": {
+    "uk": "Закриття гілки functie/sleutels-auteurschap-e2-e7-20261206-113000",
+    "nl": "Sluiten van tak functie/sleutels-auteurschap-e2-e7-20261206-113000"
+  },
+  "laatsteCommit": "bbe04cf467a42743e642648e4be9e592132e96cc",
+  "opgenomenIn": "refs/tags/archief/gesloten/functie/sleutels-auteurschap-e2-e7-20261206-113000"
+}

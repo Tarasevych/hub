@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "release/telegram-010-20261216-121259",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:13:14.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка release/telegram-010-20261216-121259 (фіксація змін d54702b73ddf, дата 2026-12-16); історію без втрат зафіксовано архівним тегом archief/gesloten/release/telegram-010-20261216-121259.",
+    "nl": "Gesloten historische tak release/telegram-010-20261216-121259 (commit d54702b73ddf, datum 2026-12-16); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/release/telegram-010-20261216-121259."
+  },
+  "titel": {
+    "uk": "Закриття гілки release/telegram-010-20261216-121259",
+    "nl": "Sluiten van tak release/telegram-010-20261216-121259"
+  },
+  "laatsteCommit": "d54702b73ddfa7d5d7775619f10626d5ddd9283b",
+  "opgenomenIn": "refs/tags/archief/gesloten/release/telegram-010-20261216-121259"
+}

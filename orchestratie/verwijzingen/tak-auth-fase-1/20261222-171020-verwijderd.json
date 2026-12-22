@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "auth-fase-1",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:20.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка auth-fase-1 (фіксація змін 8b997ec382a8, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/auth-fase-1.",
+    "nl": "Gesloten historische tak auth-fase-1 (commit 8b997ec382a8, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/auth-fase-1."
+  },
+  "titel": {
+    "uk": "Закриття гілки auth-fase-1",
+    "nl": "Sluiten van tak auth-fase-1"
+  },
+  "laatsteCommit": "8b997ec382a8b22cd3f8e9be473ccb4a7ba69a81",
+  "opgenomenIn": "refs/tags/archief/gesloten/auth-fase-1"
+}

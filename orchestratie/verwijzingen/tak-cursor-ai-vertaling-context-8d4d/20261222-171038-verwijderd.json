@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "cursor/ai-vertaling-context-8d4d",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:38.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка cursor/ai-vertaling-context-8d4d (фіксація змін cfa5ed90387d, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/cursor/ai-vertaling-context-8d4d.",
+    "nl": "Gesloten historische tak cursor/ai-vertaling-context-8d4d (commit cfa5ed90387d, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/cursor/ai-vertaling-context-8d4d."
+  },
+  "titel": {
+    "uk": "Закриття гілки cursor/ai-vertaling-context-8d4d",
+    "nl": "Sluiten van tak cursor/ai-vertaling-context-8d4d"
+  },
+  "laatsteCommit": "cfa5ed90387d739023976252aad06307fab3f7b7",
+  "opgenomenIn": "refs/tags/archief/gesloten/cursor/ai-vertaling-context-8d4d"
+}

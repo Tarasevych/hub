@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "fix/mailfit-001-20261104-110700",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:11:52.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка fix/mailfit-001-20261104-110700 (фіксація змін 024fa94eada8, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/fix/mailfit-001-20261104-110700.",
+    "nl": "Gesloten historische tak fix/mailfit-001-20261104-110700 (commit 024fa94eada8, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/fix/mailfit-001-20261104-110700."
+  },
+  "titel": {
+    "uk": "Закриття гілки fix/mailfit-001-20261104-110700",
+    "nl": "Sluiten van tak fix/mailfit-001-20261104-110700"
+  },
+  "laatsteCommit": "024fa94eada86993ff1e66f7ff63c7af757fc8a4",
+  "opgenomenIn": "refs/tags/archief/gesloten/fix/mailfit-001-20261104-110700"
+}

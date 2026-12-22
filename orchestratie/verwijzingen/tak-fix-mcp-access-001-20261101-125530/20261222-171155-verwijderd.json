@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "fix/mcp-access-001-20261101-125530",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:11:55.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка fix/mcp-access-001-20261101-125530 (фіксація змін 95745ee445be, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/fix/mcp-access-001-20261101-125530.",
+    "nl": "Gesloten historische tak fix/mcp-access-001-20261101-125530 (commit 95745ee445be, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/fix/mcp-access-001-20261101-125530."
+  },
+  "titel": {
+    "uk": "Закриття гілки fix/mcp-access-001-20261101-125530",
+    "nl": "Sluiten van tak fix/mcp-access-001-20261101-125530"
+  },
+  "laatsteCommit": "95745ee445bea87b9847bfeb642cfb34d6f92e17",
+  "opgenomenIn": "refs/tags/archief/gesloten/fix/mcp-access-001-20261101-125530"
+}

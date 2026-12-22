@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "feature/consol-e2e-wip-20261123",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:59.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка feature/consol-e2e-wip-20261123 (фіксація змін 1ad654a931d5, дата 2026-11-23); історію без втрат зафіксовано архівним тегом archief/gesloten/feature/consol-e2e-wip-20261123.",
+    "nl": "Gesloten historische tak feature/consol-e2e-wip-20261123 (commit 1ad654a931d5, datum 2026-11-23); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/feature/consol-e2e-wip-20261123."
+  },
+  "titel": {
+    "uk": "Закриття гілки feature/consol-e2e-wip-20261123",
+    "nl": "Sluiten van tak feature/consol-e2e-wip-20261123"
+  },
+  "laatsteCommit": "1ad654a931d5edeaca57df1448ca5f9a113beb9f",
+  "opgenomenIn": "refs/tags/archief/gesloten/feature/consol-e2e-wip-20261123"
+}
