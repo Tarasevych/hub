@@ -24,7 +24,6 @@ import {
   AUTOMATISERING_SJABLONEN,
   KENNIS_AFDELINGEN,
   STANDAARD_KENNIS_TOEGANG,
-  STANDAARD_MELDINGEN_INSTELLINGEN,
   bevatGevoeligGeheimInAgentSysteem,
   controleerSamenwerkingLus,
   standaardAgentInstellingen,

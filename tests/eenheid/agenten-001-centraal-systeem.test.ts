@@ -352,7 +352,10 @@ export async function main(): Promise<number> {
         beheerLid.data?.error === 'OWNER_REQUIRED' &&
         beheerEigenaar.status === 200 &&
         beheerEigenaar.data.registerControle.gezond === true &&
-        beheerEigenaar.data.compatibiliteitMatrix.length === 14,
+        beheerEigenaar.data.compatibiliteitMatrix.length === V2_AGENTEN.length &&
+        V2_AGENTEN.every(({ slug }) => beheerEigenaar.data.compatibiliteitMatrix.some(
+          (a: { slug: string; adres: string }) => a.slug === slug && a.adres === agentUrl(slug),
+        )),
       JSON.stringify({ lid: beheerLid, eig: beheerEigenaar.status, reg: beheerEigenaar.data?.registerControle }),
     );
 
