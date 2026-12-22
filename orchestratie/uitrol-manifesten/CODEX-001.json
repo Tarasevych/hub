@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "versie": "20261222-093029",
+  "aangemaakt": "2026-12-22T09:30:29Z",
+  "herkomst": "Tarasevych/hub · fix/codex-001-20261222-062405 · 20261221-071047 @ 9e9f614c0446b3e233b04944f4c921dc5f701e9d",
+  "auteur": "Павло Тарасевич",
+  "zonderAi": false,
+  "deelnemers": [
+    {
+      "soort": "mens",
+      "naam": "Павло Тарасевич",
+      "rollen": [
+        "auteur"
+      ]
+    },
+    {
+      "soort": "ai",
+      "naam": "codex",
+      "platform": "OpenAI Codex",
+      "tool": "Codex Desktop",
+      "model": {
+        "id": "GPT-6",
+        "bron": "omgeving"
+      },
+      "rollen": [
+        "ontwikkeling",
+        "testen",
+        "controle",
+        "verpakken"
+      ]
+    }
+  ],
+  "functievlaggen": [
+    {
+      "sleutel": "agenten-systeem-v1",
+      "migratie": "0349_agenten_systeem_vlag.sql"
+    }
+  ],
+  "beschrijving": {
+    "uk": {
+      "titel": "CODEX-001 · Стан підключення Codex у «Мості ШІ»",
+      "samenvatting": "Картка агента показує, чи підтверджене підключення, скільки приватних і технічних інструментів доступно та що обмежує доступ. Додано підказки для входу в Codex і перевірки адреси сервера.",
+      "wijzigingen": [
+        "Картка та лічильники використовують результати однієї перевірки MCP. Можна відкрити повний перелік інструментів або перейти до дозволів.",
+        "Для Codex можна скопіювати команди додавання сервера, перевірки адреси та повторного входу."
+      ],
+      "fixes": [
+        "Збережений вибір прав до входу або після відкликання не показується як наданий доступ.",
+        "Помилка запиту позначається як невідомий стан. Доступна повторна перевірка.",
+        "Пошук охоплює весь список. Інструменти, які потребують окремої згоди, не враховуються як заборонені."
+      ],
+      "beperkingen": [
+        "Підключення Codex потребує згоди користувача. Технічне делегування надається окремо."
+      ],
+      "instructies": "Відкрийте «Міст ШІ» → Codex → «Стан доступу». Для першого входу скористайтеся розділом підключення, підтвердьте потрібні дозволи й натисніть «Оновити стан»."
+    },
+    "nl": {
+      "titel": "CODEX-001 · Koppelingsstatus van Codex in de AI-brug",
+      "samenvatting": "De agentkaart toont of de koppeling bevestigd is, hoeveel privé- en technische hulpmiddelen beschikbaar zijn en welke beperkingen gelden. De uitleg voor Codex helpt bij het aanmelden en controleren van het serveradres.",
+      "wijzigingen": [
+        "De kaart en tellers gebruiken dezelfde MCP-controle. U kunt de volledige lijst met hulpmiddelen openen of naar de rechten gaan.",
+        "Voor Codex kunt u opdrachten kopiëren om de server toe te voegen, het adres te controleren en u opnieuw aan te melden."
+      ],
+      "fixes": [
+        "Opgeslagen voorkeuren gelden vóór het aanmelden of na intrekking niet als verleende rechten.",
+        "Bij een mislukte controle blijft de status onbekend. U kunt de controle herhalen.",
+        "Zoeken doorzoekt de volledige lijst. Hulpmiddelen die aparte toestemming vragen, tellen niet mee als geweigerd."
+      ],
+      "beperkingen": [
+        "Voor de koppeling van Codex is toestemming van de gebruiker nodig. Technische delegatie wordt apart verleend."
+      ],
+      "instructies": "Open de AI-brug → Codex → Toegangsstatus. Volg voor de eerste aanmelding de koppelingsstappen, bevestig de gewenste rechten en klik op Vernieuwen."
+    }
+  }
+}
