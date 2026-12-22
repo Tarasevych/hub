@@ -20,7 +20,8 @@
     "Прибрано застарілі гілки та 29 мертвих файлів за 10/10 затверджених рішень власника: AccountMenuV3 (orbita), єдині Календар/Фото у Мій простір, meldingen, BeheerUitrolWeergave, WerkbladV3, Cloud vNext + вбудовані WebDAV і автоматизації у VerbindingenCentrum, MailZoekenV2 + єдина шапка вкладень, AanmeldVnextPanelen і 6 зрілих служб.",
     "Позначено 8 невикористовуваних/виведених прапорців як status='opruimen' у shared/vlaggen.ts та створено ідемпотентну міграцію migrations/0388_opruim_001_vlaggen_archief.sql.",
     "Оновлено docs/kaart/bestandskaart.json, scripts/l002-audit.mjs, shared/zoek-ui-knoppen.generated.ts та 5 застарілих перевірок у модульних тестах; виконано безпечний ANALYZE на живій PostgreSQL (відновлено статистику app.records: 41 → 175 875 рядків).",
-    "Збережено резервні .patch для брудних робочих тек bouwer-001 і sitebouwer-005 у R:\\mijn-ruimte-reservekopie\\patch-archief-20261222\\ та створено й опубліковано архівний Git-тег archief/sitebouwer-009-20261214."
+    "Збережено резервні .patch для брудних робочих тек bouwer-001 і sitebouwer-005 у R:\\mijn-ruimte-reservekopie\\patch-archief-20261222\\ та створено й опубліковано архівний Git-тег archief/sitebouwer-009-20261214.",
+    "Після відхилення першого пакета 20261222-131649 за схемою UITROL-MANIFEST.json виправлено поля manifest (aangemaakt, herkomst, auteur, beschrijving.{uk,nl}, soort='herwerkt'), зведено DELETE WHERE в один рядок у міграції 0388 та зібрано виправлений пакет із прямою перевіркою valideerManifest."
   ],
   "keuzes": [
     "Збережено всі документи docs/ і тести tests/ у GitHub; фільтрація діє винятково під час пакування серверного .tar.gz зі збереженням 5 документів для scripts/l002-audit.mjs, docs/kaart/, docs/huis/maquette/ (без .html), tests/tests.txt і tests/eenheid/hulp/.",

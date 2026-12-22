@@ -20,5 +20,4 @@ WHERE sleutel IN (
   'aanmeldmethoden-kaart-v2'
 );
 
-DELETE FROM app.feature_flag_tests
-WHERE tot < now();
+DELETE FROM app.feature_flag_tests WHERE tot < now();

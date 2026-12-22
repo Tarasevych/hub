@@ -16,10 +16,17 @@
   "opdrachtgever": {
     "naam": "Pavlo Tarasevych (tarasevych.pavlo@gmail.com)"
   },
-  "soort": "verbetering",
+  "soort": "herwerkt",
   "wat": {
-    "uk": "Виконано затверджене власником спрощення коду 10/10 (Хвилі 5.1–5.4): злито живу основу CODEX-001 (594c208e), звужено серверний архів .tar.gz із 88.80 до ~25.3 MiB, прибрано 29 мертвих файлів і старі запасні гілки, вбудовано WebDAV і автоматизації у VerbindingenCentrum та додано ідемпотентну міграцію 0388 для архівування 8 мертвих прапорців."
+    "uk": "Виконано затверджене власником спрощення коду 10/10 (Хвилі 5.1–5.4): злито живу основу CODEX-001 (594c208e), звужено серверний архів .tar.gz із 88.80 до ~25.1 MiB, прибрано 35 мертвих файлів і старі запасні гілки, вбудовано WebDAV і автоматизації у VerbindingenCentrum та додано ідемпотентну міграцію 0388 для архівування 8 мертвих прапорців."
   },
+  "waarom": {
+    "uk": "Зменшити обсяг серверного архіву й прибрати застарілі гілки функціональних прапорців за результатами аудиту 10/10 без втрати документів, тестів чи робочих даних.",
+    "nl": "Het serverarchief verkleinen en verouderde vlagtakken verwijderen op basis van de goedgekeurde 10/10-audit zonder verlies van documenten, tests of werkgegevens."
+  },
+  "bouwtVoortOp": [
+    "CODEX-001/20261222-055314-codex"
+  ],
   "tak": "feature/opruim-001-20261222-134000",
   "commits": [
     "c930013a39f7c15fcb4aa5a7e48c1edd7749208f",
