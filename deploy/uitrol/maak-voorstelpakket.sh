@@ -105,6 +105,63 @@ print(json.dumps(uit, ensure_ascii=False))
 PY
 )"
 fi
+# OPRUIM-001: виключаємо лише бінарні медіа й окремі HTML-прев’ю з docs/ та tests/ (крім шляхів із docs/kaart/bestandskaart.json),
+# зберігаючи 100% текстових документів, коду, тестів і всіх шляхів kaart-controle для автономного npm run build поза Git.
+# Alleen binaire media en losse docs/*.html-voorbeelden buiten bestandskaart.json worden weggelaten; alle tekstbestanden blijven behouden.
+pak_gefilterd_tar() {
+  local raw_path="$1" out_path="$2" prefix="$3"
+  python3 - "$raw_path" "$out_path" "$prefix" <<'PY'
+import json, os, re, sys, tarfile
+
+raw_path, out_path, prefix = sys.argv[1:4]
+MEDIA_RE = re.compile(r"\.(png|jpg|jpeg|webp|gif|mp4|webm|zip)$", re.IGNORECASE)
+
+kaart_keep = set()
+kaart_pad = "docs/kaart/bestandskaart.json"
+kaart_data = None
+if os.path.isfile(kaart_pad):
+    with open(kaart_pad, encoding="utf-8") as kf:
+        kaart_data = json.load(kf)
+else:
+    with tarfile.open(raw_path, "r:") as ksrc:
+        try:
+            km = ksrc.extractfile(prefix + kaart_pad)
+            if km is not None:
+                kaart_data = json.load(km)
+        except KeyError:
+            pass
+
+if isinstance(kaart_data, dict):
+    for item in kaart_data.get("bestanden") or []:
+        if isinstance(item, dict) and item.get("oud") != item.get("nieuw") and item.get("nieuw"):
+            kaart_keep.add(str(item["nieuw"]))
+    for item in kaart_data.get("toegevoegd") or []:
+        if isinstance(item, dict) and item.get("pad"):
+            kaart_keep.add(str(item["pad"]))
+
+def houd_lid(naam: str) -> bool:
+    rel = naam[len(prefix):] if naam.startswith(prefix) else naam
+    rel = rel.lstrip("./").rstrip("/")
+    if not rel or rel in kaart_keep:
+        return True
+    if rel.startswith("docs/") or rel.startswith("tests/"):
+        if MEDIA_RE.search(rel):
+            return False
+        if rel.startswith("docs/") and rel.lower().endswith(".html"):
+            return False
+    return True
+
+with tarfile.open(raw_path, "r:") as src, tarfile.open(out_path, "w:gz", compresslevel=6) as dst:
+    for info in src:
+        if not houd_lid(info.name):
+            continue
+        if info.isfile():
+            dst.addfile(info, src.extractfile(info))
+        else:
+            dst.addfile(info)
+PY
+}
+
 if [ -z "$ZONDER_GIT" ]; then
   virtdir="$(mktemp -d)"
   trap 'rm -rf -- "$virtdir"' EXIT
@@ -136,51 +193,9 @@ if [ -z "$ZONDER_GIT" ]; then
     printf '%s' "$ARCHIEFJSON" > "$virtdir/ONTWIKKELARCHIEF.json"
     add_args+=(--add-file="$virtdir/ONTWIKKELARCHIEF.json")
   fi
-  # OPRUIM-001: не пакувати ~90 MiB не-рантайм docs/ та tests/ у серверний архів (у Git вони лишаються!).
-  # Лишаємо тільки точні файли, потрібні `npm run build` (kaart-controle, huis-maquette, stap-op-register, l002-audit).
   rawtar="$virtdir/raw.tar"
   git -c core.autocrlf=false archive --format=tar --prefix="mijn-ruimte-$versie/" "${add_args[@]}" -o "$rawtar" HEAD
-  python3 - "$rawtar" "$doel" "mijn-ruimte-$versie/" <<'PY'
-import sys, tarfile
-
-raw_path, out_path, prefix = sys.argv[1:4]
-KEEP_DOCS = {
-    "docs/АРХІТЕКТУРА-КАНОНІЧНОГО-МЕНЮ-ОБЛІКОВОГО-ЗАПИСУ.md",
-    "docs/post/АРХІТЕКТУРА-ПЛАТФОРМИ-ПОШТИ.md",
-    "docs/post/СХЕМА-БАЗИ-ДАНИХ-ПОШТИ.md",
-    "docs/post/КОНВЕЄР-СИНХРОНІЗАЦІЇ-ПОШТИ.md",
-    "docs/post/СПЕЦИФІКАЦІЯ-ВПРОВАДЖЕННЯ-ПОШТИ.md",
-}
-
-def houd_lid(naam: str) -> bool:
-    rel = naam[len(prefix):] if naam.startswith(prefix) else naam
-    rel = rel.lstrip("./").rstrip("/")
-    if not rel:
-        return True
-    if rel == "docs" or rel.startswith("docs/"):
-        if rel in ("docs", "docs/kaart", "docs/huis", "docs/huis/maquette", "docs/post"):
-            return True
-        if rel.startswith("docs/kaart/"):
-            return True
-        if rel.startswith("docs/huis/maquette/"):
-            return not rel.lower().endswith(".html")
-        return rel in KEEP_DOCS
-    if rel == "tests" or rel.startswith("tests/"):
-        if rel in ("tests", "tests/eenheid", "tests/eenheid/hulp", "tests/tests.txt"):
-            return True
-        return rel.startswith("tests/eenheid/hulp/")
-    return True
-
-with tarfile.open(raw_path, "r:") as src, tarfile.open(out_path, "w:gz", compresslevel=6) as dst:
-    for info in src:
-        if not houd_lid(info.name):
-            continue
-        if info.isfile():
-            f = src.extractfile(info)
-            dst.addfile(info, f)
-        else:
-            dst.addfile(info)
-PY
+  pak_gefilterd_tar "$rawtar" "$doel" "mijn-ruimte-$versie/"
   rm -rf -- "$virtdir"
   trap - EXIT
 else
@@ -196,47 +211,7 @@ else
   [ -z "$ARCHIEFJSON" ] || printf '%s' "$ARCHIEFJSON" > "$stage/mijn-ruimte-$versie/ONTWIKKELARCHIEF.json"
   rawtar="$stage/raw.tar"
   tar -C "$stage" -cf "$rawtar" "mijn-ruimte-$versie"
-  python3 - "$rawtar" "$doel" "mijn-ruimte-$versie/" <<'PY'
-import sys, tarfile
-
-raw_path, out_path, prefix = sys.argv[1:4]
-KEEP_DOCS = {
-    "docs/АРХІТЕКТУРА-КАНОНІЧНОГО-МЕНЮ-ОБЛІКОВОГО-ЗАПИСУ.md",
-    "docs/post/АРХІТЕКТУРА-ПЛАТФОРМИ-ПОШТИ.md",
-    "docs/post/СХЕМА-БАЗИ-ДАНИХ-ПОШТИ.md",
-    "docs/post/КОНВЕЄР-СИНХРОНІЗАЦІЇ-ПОШТИ.md",
-    "docs/post/СПЕЦИФІКАЦІЯ-ВПРОВАДЖЕННЯ-ПОШТИ.md",
-}
-
-def houd_lid(naam: str) -> bool:
-    rel = naam[len(prefix):] if naam.startswith(prefix) else naam
-    rel = rel.lstrip("./").rstrip("/")
-    if not rel:
-        return True
-    if rel == "docs" or rel.startswith("docs/"):
-        if rel in ("docs", "docs/kaart", "docs/huis", "docs/huis/maquette", "docs/post"):
-            return True
-        if rel.startswith("docs/kaart/"):
-            return True
-        if rel.startswith("docs/huis/maquette/"):
-            return not rel.lower().endswith(".html")
-        return rel in KEEP_DOCS
-    if rel == "tests" or rel.startswith("tests/"):
-        if rel in ("tests", "tests/eenheid", "tests/eenheid/hulp", "tests/tests.txt"):
-            return True
-        return rel.startswith("tests/eenheid/hulp/")
-    return True
-
-with tarfile.open(raw_path, "r:") as src, tarfile.open(out_path, "w:gz", compresslevel=6) as dst:
-    for info in src:
-        if not houd_lid(info.name):
-            continue
-        if info.isfile():
-            f = src.extractfile(info)
-            dst.addfile(info, f)
-        else:
-            dst.addfile(info)
-PY
+  pak_gefilterd_tar "$rawtar" "$doel" "mijn-ruimte-$versie/"
   rm -rf -- "$stage"
 fi
 bytes="$(stat -c %s "$doel" 2>/dev/null || stat -f %z "$doel")"

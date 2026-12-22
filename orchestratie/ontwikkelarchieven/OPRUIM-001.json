@@ -21,10 +21,11 @@
     "Позначено 8 невикористовуваних/виведених прапорців як status='opruimen' у shared/vlaggen.ts та створено ідемпотентну міграцію migrations/0388_opruim_001_vlaggen_archief.sql.",
     "Оновлено docs/kaart/bestandskaart.json, scripts/l002-audit.mjs, shared/zoek-ui-knoppen.generated.ts та 5 застарілих перевірок у модульних тестах; виконано безпечний ANALYZE на живій PostgreSQL (відновлено статистику app.records: 41 → 175 875 рядків).",
     "Збережено резервні .patch для брудних робочих тек bouwer-001 і sitebouwer-005 у R:\\mijn-ruimte-reservekopie\\patch-archief-20261222\\ та створено й опубліковано архівний Git-тег archief/sitebouwer-009-20261214.",
-    "Після відхилення першого пакета 20261222-131649 за схемою UITROL-MANIFEST.json виправлено поля manifest (aangemaakt, herkomst, auteur, beschrijving.{uk,nl}, soort='herwerkt'), зведено DELETE WHERE в один рядок у міграції 0388 та зібрано виправлений пакет із прямою перевіркою valideerManifest."
+    "Після відхилення першого пакета 20261222-131649 за схемою UITROL-MANIFEST.json виправлено поля manifest (aangemaakt, herkomst, auteur, beschrijving.{uk,nl}, soort='herwerkt'), зведено DELETE WHERE в один рядок у міграції 0388 та зібрано виправлений пакет із прямою перевіркою valideerManifest.",
+    "Після збою збірки 20261222-132748 на кроці 70% через 126 файлів tests/ та docs/ із docs/kaart/bestandskaart.json замінено фільтр у maak-voorstelpakket.sh на спільну функцію pak_gefilterd_tar (відкидає лише бінарні медіа й окремі docs/*.html поза bestandskaart.json, зберігаючи 100% текстових docs/ і tests/ і всі 826 шляхів карти)."
   ],
   "keuzes": [
-    "Збережено всі документи docs/ і тести tests/ у GitHub; фільтрація діє винятково під час пакування серверного .tar.gz зі збереженням 5 документів для scripts/l002-audit.mjs, docs/kaart/, docs/huis/maquette/ (без .html), tests/tests.txt і tests/eenheid/hulp/.",
+    "Збережено всі документи docs/ і тести tests/ у GitHub; фільтрація у maak-voorstelpakket.sh виключає лише бінарні медіа (.png/.jpg/.jpeg/.webp/.gif/.mp4/.webm/.zip) та окремі HTML-прев’ю у docs/ поза bestandskaart.json, залишаючи 100% текстових документів і тестів і всі 826 шляхів карти для автономної збірки поза Git.",
     "Не торкалися Klimop («Плющ»), src/uitrol/recent-v3/ (нагадування №10), стилів *maquette*.css, CloudBeheerM6, AccessPlanePanels, спільного переглядача вкладень та живих таблиць БД.",
     "Усі 8 виведених прапорців лишаються зареєстрованими в VLAG_UITLEG/VLAG_REGELS (щоб VLAG-002 залишався чистим), але отримали status='opruimen' і архівуються міграцією 0388 без видалення ключів.",
     "У VerbindingenCentrum перенесено форми WebdavAanbiederVeld (nextcloud і nas-webdav) та AutomatiseringenSectie перед видаленням старого Integraties.tsx."
@@ -60,8 +61,8 @@
     },
     {
       "pad": "deploy/uitrol/maak-voorstelpakket.sh",
-      "uk": "Додано фільтр Python 3 tarfile при пакуванні серверного архіву .tar.gz, щоб виключити не-рантайм файли docs/ і tests/ (у Git вони повністю зберігаються). Збережено всі 5 документів l002-audit, docs/kaart/, docs/huis/maquette/ (без .html), tests/tests.txt і tests/eenheid/hulp/.",
-      "nl": "Python 3 tarfile-filter toegevoegd bij het inpakken van het serverarchief .tar.gz om niet-runtime docs/ en tests/ buiten het archief te houden (volledig bewaard in Git). Alle vereiste bouwbestanden blijven inbegrepen."
+      "uk": "Узгоджено спільну функцію фільтрації tar (pak_gefilterd_tar): з серверного .tar.gz виключаються лише бінарні медіа (.png/.jpg/.jpeg/.webp/.gif/.mp4/.webm/.zip) та окремі HTML-прев’ю у docs/, яких немає в docs/kaart/bestandskaart.json (у Git усе повністю зберігається). Усі 826 шляхів карти файлів і всі текстові документи й тести лишаються в архіві, щоб kaart-controle.mjs та автономний npm run build без Git проходили без помилок.",
+      "nl": "Gedeelde tar-filterfunctie (pak_gefilterd_tar) gebruikt: alleen binaire media (.png/.jpg/.jpeg/.webp/.gif/.mp4/.webm/.zip) en losse docs/*.html-voorbeelden buiten docs/kaart/bestandskaart.json worden weggelaten uit het serverarchief .tar.gz (alles blijft in Git). Alle 826 paden uit bestandskaart.json en alle tekstbestanden in docs/ en tests/ blijven behouden zodat kaart-controle.mjs en npm run build zonder Git slagen."
     },
     {
       "pad": "scripts/l002-audit.mjs",
