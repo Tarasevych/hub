@@ -124,7 +124,7 @@ export function sessieGeverifieerd(): void {
   const c = opslag.getStore();
   if (c?.poort) c.poort.geverifieerd = true;
 }
-/** Heeft dit verzoek een gecontroleerde referentie? (vangnet in auth-poort.ts) */
+/** Heeft dit verzoek een gecontroleerde referentie? (vangnet in aanmeld-poort.ts) */
 export const isSessieGeverifieerd = (): boolean => Boolean(opslag.getStore()?.poort?.geverifieerd);
 
 /**

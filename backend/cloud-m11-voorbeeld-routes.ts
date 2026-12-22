@@ -5,7 +5,7 @@ import {error} from '../server/platform';
 import {ladeOf} from './ruimte-cloud-agenda';
 import {CloudTransportError} from './cloud-overdracht-adapters';
 import type {CloudM11PreviewService,PreviewRequest} from './cloud-m11-voorbeeld';
-import {ensureM11PreviewRuntime} from './cloud-m10-runtime';
+import {ensureM11PreviewRuntime} from './cloud-m10-looptijd';
 import {cloudVlagAan} from './cloud-vlaggen-poort';
 type Auth={service:string;user:{id:string;status:string}}|{errorCode:string};
 type Authorize=(event:Record<string,unknown>,body:unknown)=>Promise<Auth>;

@@ -112,7 +112,7 @@ export async function main(): Promise<number> {
   const MIJN = {
     relatiekaart: 'src/afstemming-vnext/onderdelen/Relatiekaart.tsx',
     controles: 'src/afstemming-vnext/onderdelen/Controles.tsx',
-    releases: 'src/afstemming-vnext/onderdelen/Releases.tsx',
+    releases: 'src/afstemming-vnext/onderdelen/Uitgaven.tsx',
     mogelijkheden: 'src/afstemming-vnext/onderdelen/Mogelijkheden.tsx',
     bronnen: 'src/afstemming-vnext/onderdelen/Bronnen.tsx',
   } as const;

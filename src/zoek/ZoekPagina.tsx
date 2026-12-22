@@ -17,7 +17,7 @@
 // uit de melding van het venster (ZOEK_NAAR_PAGINA_EVENT) zonder te herladen.
 import { Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronRight, Clock, History, Info, LayoutGrid, List, Loader2, Lock, RefreshCw, Search, SlidersHorizontal, Sparkles, Trash2, Wrench, X } from 'lucide-react';
-import TabsRij from '../ontwerp/TabsRij';
+import TabsRij from '../ontwerp/TabbladenRij';
 import { techActief, useTech } from '../tech/tech-opslag';
 import { Venster } from '../platform/vensters';
 import { RuimteGeslotenVlak } from '../RuimteStrook';

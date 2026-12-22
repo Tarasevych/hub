@@ -67,7 +67,7 @@ Elk artikel en elke documentatiepagina in de repository heeft twee volwaardige t
 
 ### Dienst-hosts van het ecosysteem (`*.tarasevych.com`)
 
-Alle subdomeinen (gedefinieerd in [`backend/deployment-identiteit.ts`](backend/deployment-identiteit.ts) en gerouteerd via [`deploy/cloudflared-config.yml`](deploy/cloudflared-config.yml)) worden bediend door één serverkern op `127.0.0.1:8080` met een gedeelde beveiligde sessielaag (`Domain=.tarasevych.com; Secure; HttpOnly; SameSite=Lax`):
+Alle subdomeinen (gedefinieerd in [`backend/uitrol-identiteit.ts`](backend/uitrol-identiteit.ts) en gerouteerd via [`deploy/cloudflared-config.yml`](deploy/cloudflared-config.yml)) worden bediend door één serverkern op `127.0.0.1:8080` met een gedeelde beveiligde sessielaag (`Domain=.tarasevych.com; Secure; HttpOnly; SameSite=Lax`):
 
 | Subdomein | Dienst | Doel en belangrijkste mogelijkheden | Kernmodules in de code |
 |---|---|---|---|
@@ -205,7 +205,7 @@ Deze **9 takken** bevatten nieuw werk van **04.11.2026** dat voorloopt op de bas
 |---|---|---|---|---|
 | **[`fix/mailfit-002-20261104-170000`](https://github.com/Tarasevych/hub/tree/fix/mailfit-002-20261104-170000)** | `98beb2a` | **+47 commits** (1 achter) | Kandidaat `MAILFIT-002` | **Nieuwste tak uit de `MAILFIT`-reeks.** Bevat alle fixes uit `MAILFIX-001` en `MAILFIT-001`, plus compatibiliteit met het servercontract van `TRACE-001` zonder bestanden van `integratie` te overschrijven, bijgewerkte regressietestfixtures voor `ORCH` en dossier `orchestratie/ontwikkelarchieven/MAILFIT-002.json`. |
 | **[`fix/mailfit-001-20261104-110700`](https://github.com/Tarasevych/hub/tree/fix/mailfit-001-20261104-110700)** | `c3eb3f8` | **+21 commits** (1 achter) | [PR #27](https://github.com/Tarasevych/hub/pull/27) · Release `20261104-160049` | **`MAILFIT-001`:** gecentreerde responsieve lege staat van Mail (empty-inbox onboarding), duidelijke Gmail-koppelactie, bescherming van de bedieningselementen van een al gekoppelde mailbox. |
-| **[`fix/mailfix-001-20261104-095000`](https://github.com/Tarasevych/hub/tree/fix/mailfix-001-20261104-095000)** | `1d1d28b` | **+18 commits** (1 achter) | [PR #26](https://github.com/Tarasevych/hub/pull/26) | **`MAILFIX-001`:** herstel van mobiele breedte in Mail, verwijdering van dubbele dienstenstrook, diagnose van Gmail OAuth-fout, live browser-DOM-controles (`tests/visueel/mailfix-screen.mjs`). |
+| **[`fix/mailfix-001-20261104-095000`](https://github.com/Tarasevych/hub/tree/fix/mailfix-001-20261104-095000)** | `1d1d28b` | **+18 commits** (1 achter) | [PR #26](https://github.com/Tarasevych/hub/pull/26) | **`MAILFIX-001`:** herstel van mobiele breedte in Mail, verwijdering van dubbele dienstenstrook, diagnose van Gmail OAuth-fout, live browser-DOM-controles (`tests/visueel/mailfix-scherm.mjs`). |
 
 #### C. Account en identiteit: 12 profielonderdelen (`IDENTITY-ACCOUNT` / `IDENTITY-001` / `IDENTITY-002`)
 | Tak | Commit | T.o.v. `3095e5f` | Release | Wat erin zit en waar te zoeken |
@@ -379,7 +379,7 @@ Tarasevych/hub
 │
 ├── server/                          # HTTP-server, router en platformkern (@platform/server)
 │   ├── start.ts                     # Server-startpunt (127.0.0.1:8080, Host-validatie, CSP, HSTS, CSRF, Rate Limits)
-│   ├── migrate.ts                   # Uitvoerder van SQL-migraties en PostgreSQL-versiecontrole
+│   ├── migreer.ts                   # Uitvoerder van SQL-migraties en PostgreSQL-versiecontrole
 │   ├── cron.ts                      # CLI-runner voor achtergrondtaken met pg_advisory_lock
 │   └── platform/                    # Compatibele platformlaag bovenop PostgreSQL en het bestandssysteem
 │       ├── db.ts                    # Werken met app.records (JSONB), atomaire takeOne / takeArrayValue / zetAlsHoger, RLS-context

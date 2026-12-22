@@ -24,7 +24,7 @@ import {
   aiVoorstelNaarJsonPatches,
   pasAiVoorstelToe,
   synthetiseerOfflineAiVoorstel,
-} from '../../shared/sitebouwer-ai-patch';
+} from '../../shared/sitebouwer-ai-wijziging';
 import {
   TransactieGeschiedenis,
   pasJsonPatchesToe,
@@ -626,7 +626,7 @@ export async function main(): Promise<number> {
     'shared/sitebouwer-automatiseringen.ts',
     'backend/sitebouwer-automatiseringen-routes.ts',
     'src/sitebouwer/BouwerAutomatiseringenEnAiPaneel.tsx',
-    'shared/sitebouwer-ai-patch.ts',
+    'shared/sitebouwer-ai-wijziging.ts',
     'backend/sitebouwer-ai.ts',
     'backend/sitebouwer-werkblad-brug.ts',
     'tests/eenheid/sitebouwer-008-automatiseringen-en-ai.test.ts',
@@ -634,7 +634,7 @@ export async function main(): Promise<number> {
   const vuileRu = alleTrackBestanden.filter((rel) => RU_RE.test(readFileSync(join(WORTEL, rel), 'utf8')));
 
   const autSharedSrc = readFileSync(join(WORTEL, 'shared/sitebouwer-automatiseringen.ts'), 'utf8');
-  const aiPatchSrc = readFileSync(join(WORTEL, 'shared/sitebouwer-ai-patch.ts'), 'utf8');
+  const aiPatchSrc = readFileSync(join(WORTEL, 'shared/sitebouwer-ai-wijziging.ts'), 'utf8');
   const aiPatchZonderZandbakJs = aiPatchSrc.replace(/js:\s*`[^`]*`/g, 'js: ``');
   const pureSchoon = [autSharedSrc, aiPatchZonderZandbakJs].every((src) =>
     !src.includes('node:')

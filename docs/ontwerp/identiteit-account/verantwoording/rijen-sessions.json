@@ -14,7 +14,7 @@
       "src/SessiesOverzicht.tsx:36 (wisselOnthouden → POST /api/owner/identity/security/items/:id/revoke, kind=grant)",
       "src/aanmelden-onthouden.ts:22 (zetAanmeldenOnthouden → localStorage)",
       "backend/index.ts:1169 (маршрут items/:id/revoke, перевірка auth.service=identity, status=approved, target.userId=auth.user.id)",
-      "backend/sessie-grant-intrekken.ts",
+      "backend/sessie-toestemming-intrekken.ts",
       "src/InstellingencentrumWeergave.tsx:37 (tab sessions → SessiesOverzicht, embedded у «Макеті»)"
     ],
     "opslag": "localStorage «tsv-aanmelden-onthouden-v1»=0 + сервер: POST /api/owner/identity/security/items/:id/revoke → owner_browser_grants_v1 (revokedAt)",

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { checker } from './hulp/nep-google';
 
-import { SERVICE_HOSTS } from '../../backend/deployment-identiteit';
+import { SERVICE_HOSTS } from '../../backend/uitrol-identiteit';
 import { sourceOfAudit } from '../../backend/site-activiteit';
 import { geheugenSiteBouwerOpslag } from '../../backend/sitebouwer-opslag';
 import { geheugenSiteBouwerCmsOpslag } from '../../backend/sitebouwer-cms-opslag';
@@ -259,7 +259,7 @@ export async function main(): Promise<number> {
     );
     const terug = await draaiMailAiVerwerkingTerug(lade, aiItem.id, adapters);
     const lijst = await lijstMailAiVerwerkingen(lade, 'msg-audit-1', adapters);
-    const badgeSrc = readFileSync(join(WORTEL, 'src/mail/AiVerwerkingBadge.tsx'), 'utf8');
+    const badgeSrc = readFileSync(join(WORTEL, 'src/mail/AiVerwerkingKenteken.tsx'), 'utf8');
 
     check(
       'Пара 1 (Пошта ↔ ШІ-агенти): позначка «Оброблено ШІ», деталі, «Виправити» та «Скасувати» зі збереженням оригіналу',

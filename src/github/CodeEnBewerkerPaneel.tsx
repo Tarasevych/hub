@@ -20,7 +20,7 @@ import {
 import {
   DiffWeergave, GhBezig, GhDialoog, GhMelding, ghFoutTekst, ghGeleden, ghGrootte, ghPost, ontleedCodeRegel, useGhVraag, type Tr,
 } from './github-client';
-import { useIsMaquette } from '../thema/useThema';
+import { useIsMaquette } from '../thema/gebruikThema';
 import './github-brontekst-maquette.css';
 
 export default function CodeEnBewerkerPaneel({

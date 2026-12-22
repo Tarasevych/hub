@@ -1,5 +1,5 @@
 // UI-002 «Фото» — model (shared/foto-model.ts) en server (backend/foto-dienst.ts) tegen de ECHTE Postgres en echte opslag.
-// Fixtures: tests/fixtures/foto/*.zip (echte JPEG's met EXIF en echte exportstructuren; zie maak.py).
+// Fixtures: tests/bouwstenen/foto/*.zip (echte JPEG's met EXIF en echte exportstructuren; zie maak.py).
 // WAT VASTLIGT:
 //   1. archief herkennen + metadata per bron (Takeout-sidecar incl. «(1)»-duplicaat en afgekapte namen, album uit metadata.json,
 //      geo 0/0 = geen plaats; Instagram met Meta-mojibake; Facebook-album met EXIF-blok; Telegram-chat; Flickr met tags/geo);
@@ -25,7 +25,7 @@ import { archiefMetadata, herkenArchief, leesExif, mediaSoort, metaTekst, gelijk
 import type { Lade } from '../../shared/ruimte-scheiding';
 import { checker } from './hulp/nep-google';
 
-const FIX = 'tests/fixtures/foto';
+const FIX = 'tests/bouwstenen/foto';
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
 function leesZip(naam: string) {
   const alles = unzipSync(readFileSync(join(FIX, naam)));

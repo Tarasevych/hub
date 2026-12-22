@@ -6,7 +6,7 @@ Alle Engelse bestandsnamen van de sitecode (src, backend, shared, server, tests,
 
 **Hoe vind je een bestand op de oude naam:** zoek de oude naam op deze pagina of in `bestandskaart.json` (veld `oud`).
 
-**Mappen:** `src/search` → `src/zoek`, `src/flags` → `src/vlaggen`, `src/remote` → `src/extern`.
+**Mappen:** `src/search` → `src/zoek`, `src/flags` → `src/vlaggen`, `src/remote` → `src/extern`, `src/identity` → `src/identiteit`, `src/editor` → `src/bewerker`, `src/social` → `src/sociaal`, `src/werkblad/widgets` → `src/werkblad/onderdelen`, `tests/fixtures` → `tests/bouwstenen`, `scripts/installer` → `scripts/installatie`.
 
 **Nieuwe bestanden na de hernoeming** staan in de laatste sectie («Toegevoegd na de hernoeming»); ze staan ook in `bestandskaart.json` (veld `toegevoegd`), en de build stopt als zo'n bestand niet meer bestaat.
 
@@ -75,44 +75,17 @@ Alle Engelse bestandsnamen van de sitecode (src, backend, shared, server, tests,
 | finance | financien | 4 |
 | font | lettertype | 4 |
 
-Ongewijzigd: namen van diensten en formaten (Google, GitHub, MCP, AI, PDF, CalDAV…), in de Nederlandse IT gangbare woorden (mail, menu, account, browser, server, agent, app, chat, cloud, tab, model, context, platform, media, document, database, site, hub, dashboard, connector, console, widget, client) en codeconventies (`use…` voor React-hooks, `index`, `main`, `App`).
+Ongewijzigd: namen van diensten en formaten (Google, GitHub, MCP, AI, PDF, CalDAV…), in de Nederlandse IT gangbare woorden (mail, menu, account, browser, server, agent, app, chat, cloud, tab, model, context, platform, media, document, database, site, hub, dashboard, connector, console, widget, client) en codeconventies (`use…` voor React-hooks, `index`, `App`).
 
 ## Wat niet is hernoemd en waarom
 
+Alle bronbestanden en mappen van de site hebben nu Nederlandse of Oekraïense namen (**0 codebestanden** in `behouden`). De `deploy/`-scripts (`installeer-app.sh`, `apparaat-inrichten.sh`) ondersteunen voortaan rechtstreeks `backend/uitrol-identiteit.ts` en `dist-server/migreer.mjs`. Alleen onderstaande 7 binaire mediabestanden (officieel FIDO-passkeyteken en historische e2e-routebeelden) blijven ongewijzigd:
+
 | Bestand | Reden |
 |---|---|
-| `backend/ai-beleid.ts` | genoemd in deploy/ (scripts, units, agent) |
-| `backend/beleid.ts` | genoemd in deploy/ (scripts, units, agent) |
-| `backend/connector-v2.ts` | genoemd in deploy/ (scripts, units, agent) |
-| `backend/connectors-crypto.ts` | genoemd in deploy/ (scripts, units, agent) |
-| `backend/deployment-identiteit.ts` | installeer-app.sh en apparaat-inrichten.sh lezen PUBLIC_DOMAIN uit dit bestand |
-| `backend/eigenaar-besluit.ts` | genoemd in deploy/ (scripts, units, agent) |
-| `backend/index.ts` | genoemd in deploy/ (scripts, units, agent) |
-| `backend/remote-bureaublad.ts` | genoemd in deploy/ (scripts, units, agent) |
-| `backend/server-beheer.ts` | genoemd in deploy/ (scripts, units, agent) |
-| `backend/uitrol-github.ts` | genoemd in deploy/ (scripts, units, agent) |
-| `backend/uitrol-goedkeuring.ts` | genoemd in deploy/ (scripts, units, agent) |
-| `backend/zoek/bronnen.ts` | genoemd in deploy/ (scripts, units, agent) |
-| `scripts/build-server.mjs` | de voorcontrole van de geïnstalleerde versie eist dit bestand in elk pakket |
-| `scripts/google-login-instellen.ps1` | genoemd in deploy/ (scripts, units, agent) |
-| `scripts/installer/Install-MijnRuimte.cmd` | download voor gebruikers (naam zichtbaar) |
-| `scripts/installer/install-mijn-ruimte.sh` | download voor gebruikers (naam zichtbaar) |
-| `scripts/rook-controle.mjs` | aangeroepen door de installer op de server |
-| `server/apparaat-koppelcode.ts` | genoemd in deploy/ (scripts, units, agent) |
-| `server/migrate.ts` | de voorcontrole van de geïnstalleerde versie eist dit bestand in elk pakket |
-| `server/pg-versie.ts` | genoemd in deploy/ (scripts, units, agent) |
-| `shared/ai-beleid/model.ts` | genoemd in deploy/ (scripts, units, agent) |
-| `shared/ai-ruimte.ts` | genoemd in deploy/ (scripts, units, agent) |
-| `shared/ai-verbinding.ts` | genoemd in deploy/ (scripts, units, agent) |
-| `shared/mcp-klant-model.ts` | genoemd in deploy/ (scripts, units, agent) |
-| `shared/terminal-opdrachten.ts` | genoemd in deploy/ (scripts, units, agent) |
-| `shared/uitrol-codes.ts` | genoemd in deploy/ (scripts, units, agent) |
-| `src/App.tsx` | conventie |
-| `src/index.css` | conventie |
-| `src/main.tsx` | ingang (index.html) |
+| `src/merk/officieel/passkey.png` | officieel FIDO-merkteken voor sleutel `passkey` (`HERKOMST.json`) |
 
-Eveneens ongewijzigd: `migrations/` (migratienamen zijn vastgelegd in de database), systemd-timers en taaknamen in `cron.json`, `public/`, `extension/` (afzonderlijk extensiepakket), `index.html`, `vite.config.ts`, namen van npm-commando's (`npm run build` enz.), en de uitvoerbestanden `dist-server/*.mjs` (deze worden aangeroepen door de installer).
-
+Eveneens buiten de broncodenaamgeving: `migrations/` (migratienamen vastgelegd in de database), `public/`, `extension/`, `index.html`, `vite.config.ts` en `package.json`.
 ## E-mail — berichtlezer («Adaptive Mail Canvas») (33)
 
 | Nieuwe naam | Oude naam | Inhoud (exports; eerste regel van commentaar) |
@@ -121,7 +94,7 @@ Eveneens ongewijzigd: `migrations/` (migratienamen zijn vastgelegd in de databas
 | `src/GoogleMailWerkruimte.tsx` | `src/GoogleMailWorkspace.tsx` | export: `GoogleMailWorkspace (default)` |
 | `src/MailBerichtTekst.tsx` | `src/MailMessageBody.tsx` | export: `MailMessageBody (default)` |
 | `src/MailDichtheidProfielBewerker.tsx` | `src/MailDensityProfileEditor.tsx` | export: `MailDensityProfileEditor (default)` |
-| `src/MailGeminimaliseerdeViewer.tsx` | `src/MailMinimizedViewer.tsx` | export: `MailMinimizedViewer (default)` |
+| `src/MailGeminimaliseerdeKijker.tsx` | `src/MailMinimizedViewer.tsx` | export: `MailMinimizedViewer (default)` |
 | `src/MailGeordendDichtheidBlokken.tsx` | `src/MailOrderedDensityBlocks.tsx` | export: `MailOrderedDensityBlocks (default)` |
 | `src/MailGesprekInhoud.tsx` | `src/MailThreadContent.tsx` | export: `MailThreadContent (default)` |
 | `src/MailLezerAi.tsx` | `src/MailReaderAi.tsx` | export: `MailReaderAi (default)` |
@@ -138,7 +111,7 @@ Eveneens ongewijzigd: `migrations/` (migratienamen zijn vastgelegd in de databas
 | `src/mail-dichtheid-profiel-bewerker.css` | `src/mail-density-profile-editor.css` |  |
 | `src/mail-dichtheid-profiel.ts` | `src/mail-density-profile.ts` | export: `defaultMailRowBlockOrder`, `defaultMailDensityProfiles`, `normalizeMailDensityProfile`, `normalizeMailDensityProfiles` |
 | `src/mail-dichtheid-vloeiend.ts` | `src/mail-density-fluid.ts` | export: `fluidMailLength` |
-| `src/mail-geminimaliseerde-viewer.css` | `src/mail-minimized-viewer.css` |  |
+| `src/mail-geminimaliseerde-kijker.css` | `src/mail-minimized-viewer.css` |  |
 | `src/mail-gesprek-bewerker.css` | `src/mail-thread-editor.css` |  |
 | `src/mail-lezer-ai.css` | `src/mail-reader-ai.css` | AI-balk in het geopende bericht (punt 14, 19.10.2026). |
 | `src/mail-lezer-document.ts` | `src/mail-reader-document.ts` | export: `buildMailReaderDocument`, `openMailReaderDocument` |
@@ -267,7 +240,7 @@ Eveneens ongewijzigd: `migrations/` (migratienamen zijn vastgelegd in de databas
 | `src/mail-lettertype-mogelijkheden.ts` | `src/mail-font-capabilities.ts` | export: `mailFontCapability`, `isMailFontAttachment` |
 | `src/mail-logistiek-inhoud.ts` | `src/mail-logistics-content.ts` | export: `detectMailLogisticsContentType`, `loadMailLogisticsContent`, `validateMailLogisticsSource`, `exportMailLogistics` |
 | `src/mail-logistiek-mogelijkheden.ts` | `src/mail-logistics-capabilities.ts` | export: `mailLogisticsCapability`, `isMailLogisticsAttachment` |
-| `src/mail-mdb-lezer.ts` | `src/mail-mdb-reader.ts` | mdb-reader met de Node-shim ervoor (zie src/platform/node-shim.ts): de import-volgorde is de uitvoervolgorde — eerst de shim, dan de bibliotheek. |
+| `src/mail-mdb-lezer.ts` | `src/mail-mdb-reader.ts` | mdb-reader met de Node-shim ervoor (zie src/platform/node-tussenlaag.ts): de import-volgorde is de uitvoervolgorde — eerst de shim, dan de bibliotheek. |
 | `src/mail-media-document-inhoud.ts` | `src/mail-media-document-content.ts` | export: `validateMailMediaDocumentSource`, `validateMailBwfMetadata`, `loadMailMediaDocumentContent`, `exportMailMediaDocument` |
 | `src/mail-media-document-mogelijkheden.ts` | `src/mail-media-document-capabilities.ts` | export: `mailMediaDocumentCapability`, `isMailMediaDocumentAttachment` |
 | `src/mail-medisch-inhoud.ts` | `src/mail-medical-content.ts` | export: `detectMailMedicalContentType`, `loadMailMedicalContent`, `validateMailMedicalSource`, `exportMailMedical` |
@@ -319,8 +292,8 @@ Eveneens ongewijzigd: `migrations/` (migratienamen zijn vastgelegd in de databas
 | `backend/mail-zoek-duurzaam.ts` | `backend/mail-search-durable.ts` | export: `pmidShard`, `mailSearchDurableRetryAt`, `prepareMailSearchDurableIndex`, `readMailSearchDurableContext` +8 |
 | `backend/mail-zoek-relevantie.ts` | `backend/mail-search-relevance.ts` | export: `evaluateMailSearch`, `suggestMailSearch` |
 | `backend/mail-zoek.ts` | `backend/mail-search.ts` | export: `createMailAdvancedSearchRoutes` |
-| `scripts/mail-slimme-inbox-audit.mjs` | `scripts/mail-smart-inbox-audit.mjs` |  |
-| `shared/mail-slimme-inbox.ts` | `shared/mail-smart-inbox.ts` | export: `classifyMailMessage` |
+| `scripts/mail-slim-postvak-audit.mjs` | `scripts/mail-smart-inbox-audit.mjs` |  |
+| `shared/mail-slim-postvak.ts` | `shared/mail-smart-inbox.ts` | export: `classifyMailMessage` |
 | `shared/mail-zoekopdracht.ts` | `shared/mail-search-query.ts` | export: `normalizeMailSearchQueryText`, `mailSearchQueryUnits`, `mailSearchFieldUnits`, `parseMailSearchQuery` +1 |
 | `src/MailAbonnementenWeergave.tsx` | `src/MailSubscriptionsView.tsx` | export: `MailSubscriptionsView (default)` |
 | `src/MailAccountWisselaar.tsx` | `src/MailAccountSwitcher.tsx` | export: `MailAccountSwitcher (default)` |
@@ -352,7 +325,7 @@ Eveneens ongewijzigd: `migrations/` (migratienamen zijn vastgelegd in de databas
 | `src/MailSpecialistVerkenner.tsx` | `src/MailSpecialistExplorer.tsx` | export: `MailSpecialistExplorer (default)` |
 | `src/MailSysteemAandachtGroepen.tsx` | `src/MailSystemAttentionBuckets.tsx` | export: `MailSystemAttentionBuckets (default)` |
 | `src/MailZijbalkNavigatie.tsx` | `src/MailSidebarNavigation.tsx` | export: `MailSidebarNavigation (default)` — Audit 18.10.2026 (8b): de zwevende knop «Bericht opstellen» en het berichtvenster leven alleen nog in MailOpstelZwevend.tsx (één knop, één zone 'mail-comp… |
-| `src/MailZoekActiefChips.tsx` | `src/MailSearchActiveChips.tsx` | export: `MailSearchActiveChips (default)` |
+| `src/MailZoekActiefStrookjes.tsx` | `src/MailSearchActiveChips.tsx` | export: `MailSearchActiveChips (default)` |
 | `src/MailZoekFilters.tsx` | `src/MailSearchFilters.tsx` | export: `MailSearchFilters (default)` |
 | `src/MailZoekVeld.tsx` | `src/MailSearchField.tsx` | export: `MAIL_ZOEK_SMAL`, `MailSearchField (default)` |
 | `src/mail-aanbieder-toestand.ts` | `src/mail-provider-state.ts` | export: `loadMailProviderLabelSnapshot`, `subscribeMailProviderLabelSnapshots` |
@@ -373,7 +346,7 @@ Eveneens ongewijzigd: `migrations/` (migratienamen zijn vastgelegd in de databas
 | `src/mail-formaat-qa.ts` | `src/mail-format-qa.ts` | export: `runMailFormatQa` |
 | `src/mail-functioneel.css` | `src/mail-functional.css` |  |
 | `src/mail-geavanceerd-zoeken.css` | `src/mail-advanced-search.css` |  |
-| `src/mail-gelaagde-inbox.css` | `src/mail-layered-inbox.css` |  |
+| `src/mail-gelaagd-postvak.css` | `src/mail-layered-inbox.css` |  |
 | `src/mail-geo-kaart.css` | `src/mail-geospatial-map.css` |  |
 | `src/mail-grafisch.css` | `src/mail-graphics.css` |  |
 | `src/mail-html-opschonen.ts` | `src/mail-html-sanitize.ts` | export: `sanitizeDocumentHtml`, `sanitizeMailHtml` — HTML-sanitizing met DOMPurify voor mailvoorbeelden (fase B). |
@@ -401,7 +374,7 @@ Eveneens ongewijzigd: `migrations/` (migratienamen zijn vastgelegd in de databas
 | `src/mail-rekenblad.css` | `src/mail-spreadsheet.css` |  |
 | `src/mail-rij-snelle-acties.css` | `src/mail-row-quick-actions.css` |  |
 | `src/mail-sectie-menu.css` | `src/mail-section-menu.css` |  |
-| `src/mail-slimme-inbox.ts` | `src/mail-smart-inbox.ts` |  |
+| `src/mail-slim-postvak.ts` | `src/mail-smart-inbox.ts` |  |
 | `src/mail-snelle-instellingen.css` | `src/mail-quick-settings.css` |  |
 | `src/mail-specialist-verkenner.css` | `src/mail-specialist-explorer.css` |  |
 | `src/mail-systeem-aandacht.css` | `src/mail-system-attention.css` |  |
@@ -469,8 +442,8 @@ Eveneens ongewijzigd: `migrations/` (migratienamen zijn vastgelegd in de databas
 | `src/taal-controller.ts` | `src/language-controller.ts` | export: `hasExplicitTabLanguage`, `resolveInitialLanguage`, `resolveAccountLanguage`, `persistBrowserLanguage` +1 |
 | `src/taal-vlag.css` | `src/language-flag.css` |  |
 | `src/tech/band-inschuiven.ts` | `src/tech/band-headroom.ts` | export: `DREMPEL_PX`, `MIN_TUSSEN_MS`, `OVERGANG_MS`, `RAND_PX` +7 — Technische band: verbergen bij naar beneden scrollen, tonen bij naar boven scrollen («headroom»), 18.10.2026. |
-| `src/useCanoniekHubAuth.ts` | `src/useCanonicalHubAuth.ts` | export: `hubTabContext`, `hubAuthBody`, `useCanonicalHubAuth (default)` |
-| `src/useStabielWeergaveModel.ts` | `src/useStableViewModel.ts` | export: `useStableViewModel` |
+| `src/gebruikCanoniekHubAanmelding.ts` | `src/useCanonicalHubAuth.ts` | export: `hubTabContext`, `hubAuthBody`, `useCanonicalHubAuth (default)` |
+| `src/gebruikStabielWeergaveModel.ts` | `src/useStableViewModel.ts` | export: `useStableViewModel` |
 | `src/verenigd-dienst-inhoud.css` | `src/unified-service-content.css` |  |
 | `src/viewport-knopinfo.css` | `src/viewport-tooltip.css` |  |
 | `src/zichtbaar-voorladen.ts` | `src/visible-prefetch.ts` | export: `prefetchMode`, `prefetchBudgetAllows`, `prefetchData`, `cancelPrefetchData` +5 |
@@ -590,13 +563,13 @@ Eveneens ongewijzigd: `migrations/` (migratienamen zijn vastgelegd in de databas
 | `shared/ai-beleid/catalogus.ts` | `shared/ai-beleid/catalog.ts` | export: `CAPABILITIES`, `capabilityInfo`, `isKnownCapability`, `isOwnerOnly` +6 — * Catalogus van mogelijkheden (capabilities), hulpmiddelen en actietypes. |
 | `shared/ai-beleid/tijd.ts` | `shared/ai-beleid/time.ts` | export: `DEFAULT_TZ`, `SECOND`, `MINUTE`, `HOUR` +18 — * Toegangstijd: sjablonen, «tot het hele uur», eigen duur en echte aftelling. |
 | `src/AIDienstWeergave.tsx` | `src/AIServiceView.tsx` | export: `openIntegrations`, `openVault`, `hubUrl`, `AIServiceView (default)` |
-| `src/AgentInrichtingWizard.tsx` | `src/AgentSetupWizard.tsx` | export: `PairCard` |
+| `src/AgentInrichtingStappenplan.tsx` | `src/AgentSetupWizard.tsx` | export: `PairCard` |
 | `src/AgentenPaneel.tsx` | `src/AgentsPanel.tsx` | export: `AgentsPanel (default)` |
 | `src/BrowserExtensiePaneel.tsx` | `src/BrowserExtensionPanel.tsx` | export: `BrowserExtensionPanel (default)` |
-| `src/ExtensieWizard.tsx` | `src/ExtensionWizard.tsx` | export: `ExtensionWizard (default)` |
+| `src/ExtensieStappenplan.tsx` | `src/ExtensionWizard.tsx` | export: `ExtensionWizard (default)` |
 | `src/McpAgentenHub.tsx` | `src/McpAgentsHub.tsx` | De beheerpagina mcp.*/agents staat nu in ./agenten (tabbladen in GitHub-stijl). Dit bestand blijft als ingang voor bestaande imports. |
 | `src/McpAppsWeergave.tsx` | `src/McpAppsView.tsx` | export: `McpAppsView (default)` — mcp.*/apps — «Applicaties op uw eigen hardware» (BYOS-PaaS). Eén plek voor de eigenaar: |
-| `src/McpBackupsKaart.tsx` | `src/McpBackupsCard.tsx` | export: `McpBackupsCard (default)` |
+| `src/McpReservekopieenKaart.tsx` | `src/McpBackupsCard.tsx` | export: `McpBackupsCard (default)` |
 | `src/McpConnectorPaneel.tsx` | `src/McpConnectorPanel.tsx` | export: `McpConnectorPanel (default)` |
 | `src/McpDienstWeergave.tsx` | `src/McpServiceView.tsx` | export: `ingangAdres`, `McpServiceView (default)` |
 | `src/McpHulpmiddelenPaneel.tsx` | `src/McpToolsPanel.tsx` | export: `ToolApprovals`, `McpToolsPanel (default)` |
@@ -608,8 +581,8 @@ Eveneens ongewijzigd: `migrations/` (migratienamen zijn vastgelegd in de databas
 | `src/browser-agent-hartslag.ts` | `src/browser-agent-heartbeat.ts` | export: `HEARTBEAT_EVENT`, `heartbeatToestand` — Houdt een door de gebruiker aangezette browserextensie actief zolang er een INGELOGDE pagina van de site open is. |
 | `src/connector-activiteit.ts` | `src/connector-activity.ts` | export: `statusInfo`, `activityTitle`, `activityLink`, `sourceLabel` +4 |
 | `src/extensie-welkom-opslag.ts` | `src/extension-welcome-store.ts` | export: `captureWelcomeFromUrl`, `welcomePending`, `clearWelcome`, `isExtensiePagina` +3 — Onthoudt dat de extensie na het installeren de site opende met ?extension=welcome, ook als de gebruiker nog niet is ingelogd. |
-| `src/extensie-wizard.css` | `src/extension-wizard.css` |  |
-| `src/mcp-backups-kaart.css` | `src/mcp-backups-card.css` |  |
+| `src/extensie-stappenplan.css` | `src/extension-wizard.css` |  |
+| `src/mcp-reservekopieen-kaart.css` | `src/mcp-backups-card.css` |  |
 | `src/mcp-catalogus.ts` | `src/mcp-catalog.ts` | export: `MCP_TABS`, `ESTATE`, `DOOR_TOOLS`, `TOOL_HELP` +1 |
 | `src/mcp-domein.css` | `src/mcp-estate.css` |  |
 | `src/mcp-teksten.ts` | `src/mcp-texts.ts` | export: `TOOL_TEXTS`, `textOf` — Alle zichtbare teksten per MCP-hulpmiddel in het Oekraïens en Nederlands (de Engelse beschrijving is alleen voor Claude zelf en verschijnt nooit op de… |
@@ -634,7 +607,7 @@ Eveneens ongewijzigd: `migrations/` (migratienamen zijn vastgelegd in de databas
 | `src/GitHubWeergave.tsx` | `src/GitHubView.tsx` | export: `GitHubView (default)` |
 | `src/GlobaalZoekPaneel.tsx` | `src/GlobalSearchPanel.tsx` | export: `GlobalSearchPanel (default)` — «Overal zoeken» (oud paneel) → dunne schil over het nieuwe palet ⌘K (src/zoek/ZoekGlobaal.tsx, gemonteerd in CanonicalChrome). |
 | `src/GoogleSuiteMediaWeergave.tsx` | `src/GoogleSuiteMediaView.tsx` | export: `GoogleCalendarView`, `GooglePhotosView` |
-| `src/HubBlokWidget.tsx` | `src/HubBlockWidget.tsx` | export: `HubBlockWidget (default)` |
+| `src/HubBlokOnderdeel.tsx` | `src/HubBlockWidget.tsx` | export: `HubBlockWidget (default)` |
 | `src/HubNotities.tsx` | `src/HubNotes.tsx` | export: `hubNotities`, `HubNotes (default)` — Hub → tabblad «Notities»: ECHTE notities, dezelfde als het MCP-hulpmiddel manage_hub_notes (bord-items kind 'note' |
 | `src/cloud-functioneel.css` | `src/cloud-functional.css` |  |
 | `src/cognitief-context.css` | `src/cognitive-context.css` |  |
@@ -746,3 +719,7 @@ Nieuwe bestanden verschijnen direct met Nederlandse namen; de kaart weet waar ze
 | `tests/e2e/hulp/stand-blok1-geminimaliseerd.ts` | Testopstelling blok1-geminimaliseerd-*: dock ≤ 60 px wanneer ingeklapt, slepen zonder uitrekken, F5; kaart groeit niet door het muiswiel, lijst scrollt, pop-upvoorbeeld wordt groter. | blok 1 «snelle fixes» (25.10.2026) |
 | `tests/e2e/hulp/stand-blok1-vensters.ts` | Testopstelling blok1-vensters: elke knop van elk venster (bericht in vier modi, bijlage, «Nieuw bericht», platformvenster) en elke [data-plaats-knop] raakt zichzelf bij elke positie van de bel. | blok 1 «snelle fixes» (25.10.2026) |
 | `tests/e2e/hulp/stand-blok1-toegang.ts` | Testopstelling blok1-toegang-*: venster «Bevestig toegang» (bijschrift binnen het kader, contrast), toestemmingschips op 390 px, ChatGPT-pagina met nieuwe stappen en planwaarschuwing. | blok 1 «snelle fixes» (25.10.2026) |
+
+### TAALKAART-001 — 100% Nederlandse hernoeming zonder code-uitzonderingen
+
+Alle bronbestanden (inclusief `backend/uitrol-identiteit.ts`, `server/migreer.ts`, `scripts/bouw-server.mjs`, `src/hoofd.tsx`, `backend/extern-bureaublad.ts`, `scripts/google-aanmeld-instellen.ps1`) en `deploy/installeer-app.sh` zijn rechtstreeks overgezet op Nederlandse paden (**0 codebestanden** in `behouden`).

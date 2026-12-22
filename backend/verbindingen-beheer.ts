@@ -17,7 +17,7 @@ import {
 } from './cloud-verbinding-m4';
 import { CALLBACK_PATH, cloudOAuthM4Config } from './cloud-verbinding-m4-config';
 import { PostgresCloudConnections } from './cloud-verbinding-m4-pg';
-import { LiveOAuthProviders } from './cloud-verbinding-m4-providers';
+import { LiveOAuthProviders } from './cloud-verbinding-m4-aanbieders';
 import { syncFeiten } from './cloud-vnext-integraties';
 import {
   googleSuiteDisconnectDriveAccount,

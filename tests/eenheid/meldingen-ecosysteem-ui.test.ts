@@ -260,7 +260,7 @@ export async function main(): Promise<number> {
   // 6. Інтеграція в центрі сповіщень і 5 інформаційних смугах сайту
   const centrumTsx = lees('src/CanoniekMeldingencentrum.tsx');
   const verbBandTsx = lees('src/CanoniekVerbindingBand.tsx');
-  const extBandTsx = lees('src/ExtensieUpdateBand.tsx');
+  const extBandTsx = lees('src/ExtensieBijwerkBand.tsx');
   const ruimteStrookTsx = lees('src/RuimteStrook.tsx');
   const nieuweVersieTsx = lees('src/platform/NieuweVersieBand.tsx');
   const kluisPoortTsx = lees('src/platform/kluis-poort.tsx');
@@ -278,7 +278,7 @@ export async function main(): Promise<number> {
 
   // 7. Сторінка /melding, маршрутизатор, вкладки та єдиний центр облікового запису (13 розділів)
   const paginaTsx = lees('src/identiteit/melding/MeldingEcosysteemPagina.tsx');
-  const tabsTs = lees('src/identiteit/identiteit-tabs.ts');
+  const tabsTs = lees('src/identiteit/identiteit-tabbladen.ts');
   const serviceJs = lees('public/canonical-service.js');
   const accountTsx = lees('src/identiteit/IdentiteitAccountPagina.tsx');
   const groepenTs = lees('src/identiteit/identiteit-groepen.ts');

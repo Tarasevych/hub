@@ -1,5 +1,5 @@
 // CalDAV (RFC 4791): de zuivere helft — de XML-lichamen die we versturen en het ontleden van het antwoord.
-// De verbinding zelf staat in backend/agenda-caldav.ts (met backend/veilige-fetch.ts: alleen https, DNS-pinning,
+// De verbinding zelf staat in backend/agenda-caldav.ts (met backend/veilig-ophalen.ts: alleen https, DNS-pinning,
 // time-out en een grens op de grootte).
 //
 // WAT ER IN DEZE VERSIE WERKT: LEZEN.

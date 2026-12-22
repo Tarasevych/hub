@@ -2,7 +2,7 @@
 // довідкових карток «?», діалогу світлини та виправлень аудиту.
 import { readFileSync } from 'node:fs';
 import { IDENTITEIT_GROEPEN, IDENTITEIT_ONDERDELEN } from '../../src/identiteit/identiteit-groepen';
-import { IDENTITEIT_TABS, identiteitTitel, isIdentiteitTab } from '../../src/identiteit/identiteit-tabs';
+import { IDENTITEIT_TABS, identiteitTitel, isIdentiteitTab } from '../../src/identiteit/identiteit-tabbladen';
 import { checker } from './hulp/nep-google';
 
 export async function main(): Promise<number> {

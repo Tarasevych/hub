@@ -9,7 +9,7 @@ import { knoppenMaken, SITE_BASIS, strook, stuur, taalVoor, type Knop } from './
 import type { KaartSoort } from '../../shared/telegram-aanmelden/model';
 import type { BotTekst } from '../../shared/telegram-aanmelden/teksten';
 import { TEKST, t } from '../../shared/telegram-aanmelden/teksten';
-import { SERVICE_HOSTS } from '../deployment-identiteit';
+import { SERVICE_HOSTS } from '../uitrol-identiteit';
 
 /** Tijdzone van de getoonde tijd als verschil met UTC («UTC+1», zomer «UTC+2»). Bewust GEEN stadsnaam (eis van de eigenaar 16.11.2026):
  *  «(Брюссель)» achter de tijd werd gelezen als de plaats van het verzoek, terwijl die op een eigen regel staat. */

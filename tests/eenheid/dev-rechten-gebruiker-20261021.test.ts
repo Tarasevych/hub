@@ -75,7 +75,7 @@ export async function main(): Promise<number> {
     && /підтвердите/.test(hulpmiddelTekst('mail_send')!.uitleg.uk) && /bevestig/.test(hulpmiddelTekst('mail_send')!.uitleg.nl) && /підтвердження/.test(hulpmiddelTekst('drive_share_file')!.uitleg.uk));
   check('UI: de schakelaars zijn actief (geen «у розробці») en dragen de badge «кожна дія — з вашим підтвердженням на сайті»',
     MET_BEVESTIGING.mail_send === 'altijd' && /is-bevestiging/.test(lees('src/connector-v2/RechtenKiezer.tsx')) && /MET_BEVESTIGING/.test(lees('src/connector-v2/RechtenKiezer.tsx'))
-    && /data-v2-met-bevestiging/.test(lees('src/connector-v2/KoppelWizard.tsx')) && /BevestigingenPaneel/.test(lees('src/agenten/AgentPagina.tsx')) && /BevestigingenPaneel/.test(lees('src/agenten/AgentenPagina.tsx')));
+    && /data-v2-met-bevestiging/.test(lees('src/connector-v2/KoppelStappenplan.tsx')) && /BevestigingenPaneel/.test(lees('src/agenten/AgentPagina.tsx')) && /BevestigingenPaneel/.test(lees('src/agenten/AgentenPagina.tsx')));
   const { snuif } = await import('../../backend/dev-rechten-gebruiker');
   check('upload: het type wordt aan de eerste bytes gecontroleerd (png, pdf, zip, tekst, json); html/svg en verkeerde types niet',
     snuif(png, 'image/png') && !snuif(png, 'image/jpeg') && snuif(Buffer.from('%PDF-1.7\n'), 'application/pdf') && snuif(Buffer.from([0x50, 0x4b, 3, 4, 0, 0]), 'application/zip')

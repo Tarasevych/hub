@@ -16,7 +16,7 @@ import { spawnSync } from 'node:child_process';
 import { checker } from './hulp/nep-google';
 import { getPool } from '../../server/platform/pg';
 import { router } from '../../server/platform/router';
-import { poortAfdwingen } from '../../server/platform/auth-poort';
+import { poortAfdwingen } from '../../server/platform/aanmeld-poort';
 import { _schakelaarsReset } from '../../server/platform/schakelaars';
 import { _tellerLeeg, som, telPoort401 } from '../../server/platform/antwoord-teller';
 import { registreerMelder } from '../../backend/melder';
@@ -49,7 +49,7 @@ export async function main(): Promise<number> {
   if (!metDb) { console.log('OVERGESLAGEN (geen database): A-handler, B-dispatcher, C, D-dispatcher, E, F'); return einde(); }
   const sys = getPool('systeem');
   const { handler } = await import('../../backend/index');
-  const { ECOSYSTEM_COOKIE } = await import('../../backend/deployment-identiteit');
+  const { ECOSYSTEM_COOKIE } = await import('../../backend/uitrol-identiteit');
   // backend/index.ts registreert bij het laden zijn eigen notify — daarna opnieuw de eigen opvang van meldingen.
   registreerMelder(async (userId, _e, kind, title, message) => { meldingen.push({ userId, kind, title, message }); });
   const sfx = randomBytes(4).toString('hex');

@@ -1,9 +1,9 @@
 // Werkblad «Blokken» — client-API (stroom A). Server = waarheid (backend/werkblad-blokken.ts, 0116). Alles wat binnenkomt gaat
 // opnieuw door normaliseerBlok (mild): de browser vertrouwt de vorm niet blind. Versie van een blok = laagversie van v3.
 import { api, ApiError } from '../../platform/client';
-import { hubAuthBody } from '../../useCanoniekHubAuth';
+import { hubAuthBody } from '../../gebruikCanoniekHubAanmelding';
 import { APPARATEN, apparaatOf } from '../../../shared/werkblad-v3';
-import type { ApparaatKlasse, WerkbladRuimte } from '../../../shared/werkblad-v3-types';
+import type { ApparaatKlasse, WerkbladRuimte } from '../../../shared/werkblad-v3-typen';
 import type { BlokInhoud, BlokkenLaag, BlokkenStand, PlekStand } from '../../../shared/werkblad-blokken';
 import { normaliseerBlok } from '../../../shared/werkblad-blokken-boom';
 

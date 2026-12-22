@@ -28,7 +28,7 @@ export async function main(): Promise<number> {
     id: `20270401T${String(n).padStart(12, '0')}Z-${hex(4)}`, tijd: iso(ms), bron: 'uitrol', code, niveau: 'info', uk: `uk ${code}`, nl: `nl ${code}`, tag, herkomst, ...extra });
   try {
     const b = await import('../../backend/uitrol-bron');
-    const r = await import('../../backend/uitrol-runs');
+    const r = await import('../../backend/uitrol-uitvoeringen');
     await sys.query("DELETE FROM app.uitrol_runs WHERE versie LIKE '2027%' OR release LIKE '2027%' OR id LIKE '%2027%'");
     await sys.query("DELETE FROM app.uitrol_voorstellen WHERE versie LIKE '2027%'");
     await sys.query("DELETE FROM app.uitrol_stand");

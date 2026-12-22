@@ -5,7 +5,7 @@
 
 import { api } from '../../platform/client';
 import { vertaalRegel } from '../../../shared/terminal-taal';
-import { regelTags } from '../../../shared/terminal-tags';
+import { regelTags } from '../../../shared/terminal-kenmerken';
 import { leesToestelNetwerkSignalen, berekenAdaptiefProfiel } from '../adaptief-laden';
 import {
   KETEN_STAGES,
@@ -36,7 +36,7 @@ import {
   type Regel,
   type Run,
   type Voorstel,
-} from '../types';
+} from '../typen';
 
 export type RuntimeLogRegel = {
   nr: number;

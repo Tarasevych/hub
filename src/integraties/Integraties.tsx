@@ -12,7 +12,7 @@ import {
 import { useZichtbareIntegraties } from '../connector-v2/zichtbare-agenten';
 import Logo from '../merk/MerkLogo';
 import Detail, { type ServerStand } from './Detail';
-import Wizard from './Wizard';
+import Wizard from './Stappenplan';
 import MerkEigenBeheer from './MerkEigenBeheer';
 // 21.10.2026: instelling van de lokale beeldgenerator (BYOS) voor het AI-recht «Створювати зображення».
 import LokaleGenerator from './LokaleGenerator';
@@ -256,7 +256,7 @@ export default function Integraties({ lang, context, ssoActief, directories, map
     { id: 'catalogus', uk: 'Каталог', nl: 'Catalogus', n: INTEGRATIES.length },
     { id: 'mijn', uk: 'Мої підключення', nl: 'Mijn koppelingen', n: mijn.length },
     { id: 'mappen', uk: 'Зовнішні каталоги', nl: 'Externe directory’s', n: directories.length },
-    // 20.10.2026: «Майстер підключень» — OAuth-clients van Google, Microsoft en GitHub voor DEZE installatie (src/integraties/Wizard.tsx).
+    // 20.10.2026: «Майстер підключень» — OAuth-clients van Google, Microsoft en GitHub voor DEZE installatie (src/integraties/Stappenplan.tsx).
     { id: 'wizard', uk: 'Майстер підключень', nl: 'Koppelwizard' },
   ];
 

@@ -34,7 +34,7 @@ import {
 import HulpVraag from '../hulp/HulpVraag';
 import { foutTekst } from './fouten';
 import { risicoTekst } from './UitrolStroomKaart';
-import { datumLang, tr, type Lang } from './types';
+import { datumLang, tr, type Lang } from './typen';
 import './stroom.css';
 
 type Props = {

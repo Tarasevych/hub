@@ -75,7 +75,7 @@ export async function main(): Promise<number> {
     const ovSrc = lees('backend/beheer-overzicht.ts');
     const dgSrc = lees('backend/beheer-diagnostiek-gebruiker.ts');
     const dashSrc = lees('src/overzicht/Dashboard.tsx');
-    const widSrc = lees('src/overzicht/widgets.tsx');
+    const widSrc = lees('src/overzicht/onderdelen.tsx');
     const tabSrc = lees('src/diagnostiek/GebruikerTab.tsx');
     const nu = Date.now();
 

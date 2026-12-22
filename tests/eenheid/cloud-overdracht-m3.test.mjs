@@ -15,8 +15,8 @@ function transpile(path,replacements={}){
 const adapterUrl=transpile('backend/cloud-overdracht-adapters.ts');
 const A=await import(adapterUrl);
 const replacement={"'./cloud-overdracht-adapters'":`'${adapterUrl}'`};
-const P=await import(transpile('backend/cloud-overdracht-m3-providers.ts',replacement));
-const M=await import(transpile('backend/cloud-overdracht-m3-move.ts',replacement));
+const P=await import(transpile('backend/cloud-overdracht-m3-aanbieders.ts',replacement));
+const M=await import(transpile('backend/cloud-overdracht-m3-verplaats.ts',replacement));
 const loc=(provider,id,accountId='acc-1')=>({context:{provider,userId:'owner-1',space:'prive',accountId},fileId:id});
 const txt=(s)=>new TextEncoder().encode(s);
 const json=(v,status=200,headers={})=>new Response(JSON.stringify(v),{status,headers});

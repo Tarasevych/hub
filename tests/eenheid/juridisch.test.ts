@@ -5,7 +5,7 @@ import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { closePool } from '../../server/platform/pg';
-import { PUBLIEKE_ROUTES } from '../../server/platform/auth-poort';
+import { PUBLIEKE_ROUTES } from '../../server/platform/aanmeld-poort';
 import { checker } from './hulp/nep-google';
 
 type Antw = { status: number; body: string; headers: http.IncomingHttpHeaders };

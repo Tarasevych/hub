@@ -6,7 +6,7 @@ import { releaseBootShell } from './opstart-schil';
 import { leesbaarPad } from './niet-gevonden-pad';
 import { canonicalServiceUrl, resolveCanonicalRoute } from './canoniek-dienst';
 import { leesKeuze } from './thema/kern';
-import { useThemaStand } from './thema/useThema';
+import { useThemaStand } from './thema/gebruikThema';
 import './niet-gevonden.css';
 
 const DIENST_NAAM: Record<string, { uk: string; nl: string }> = {

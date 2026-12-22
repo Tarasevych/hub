@@ -7,7 +7,7 @@ import { DIEPE_PARAMS } from '../shared/zoek-diepe-link';
 import type { ZoekBron } from '../shared/zoek-model';
 import { gebeurtenisAanmaken } from './agenda-google';
 import { journaalSchrijf } from './beheer-journaal';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import { googleSuiteAgendaScopeStatusVoorEmail } from './google-suite-inrichting';
 import { leesKlant, schrijfKlantopdracht } from './klantrelatiebeheer-opslag';
 import { can } from './rbac';

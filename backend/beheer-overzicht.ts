@@ -11,7 +11,7 @@ import { getPool } from '../server/platform/pg';
 import { auditLijst, auditToevoegen } from '../server/platform/audit';
 import { serverControlesGecached } from './diagnose';
 import { bouwOverzicht, FAIL_RE, gebruikerHistorie, RUIS_BRON, type AuditRegel, type Emmer, type Gebruiker, type Invoer, type RunKort, type Sessie } from './beheer-overzicht-kern';
-import { normaliseerIndeling, standaardIndeling } from '../shared/overzicht-widgets';
+import { normaliseerIndeling, standaardIndeling } from '../shared/overzicht-onderdelen';
 import { bewaarMomentopname, lijstMomentopnamen } from './beheer-overzicht-momentopnamen';
 import { tellerStand } from './toegangsfout-tellers';
 import { huidigeStand } from './uitrol-bron';

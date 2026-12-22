@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 // UI-010 / BUG-004: shared/uitrol-manifest.ts — tweetalige metadata, deelnemers, modellen, TESTRESULTATEN v2.
 import { fotoVeilig, isEigenAccount, kiesBeschrijving, leesTestresultaten, manifestVerplicht, mensFotoUitAccount, mensWeergaveNaam, testDetails, valideerManifest } from '../../shared/uitrol-manifest';
-import { manifestVoor } from '../fixtures/uitrol/manifest-voorbeeld';
+import { manifestVoor } from '../bouwstenen/uitrol/manifest-voorbeeld';
 import { checker } from './hulp/nep-google';
 
 export async function main(): Promise<number> {

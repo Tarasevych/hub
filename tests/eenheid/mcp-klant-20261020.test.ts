@@ -26,7 +26,7 @@ import {
   ontleedSse, ontleedToolResultaat, ontleedToolsLijst, schoonHostLijst, sseEindpunt, veiligMcpAdres, zonderGeheim,
 } from '../../shared/mcp-klant-model';
 import { EXTERN_MCP_SCOPE, scopeVoorTool } from '../../shared/ai-toegang';
-import { privateAddress } from '../../backend/veilige-fetch';
+import { privateAddress } from '../../backend/veilig-ophalen';
 import { McpFout, openSessie, toegestaneHosts, vergeetFrequentie, vergeetHostCache } from '../../backend/mcp-klant';
 import * as store from '../../backend/mcp-klant-opslag';
 import { checker } from './hulp/nep-google';
@@ -185,13 +185,13 @@ export async function main(): Promise<number> {
   const groot = nepMcpServer({ teGroot: true });
   check('Weigeren: een antwoord boven de bytegrens; de veilige fetcher dwingt die grens zelf af',
     (await fout(() => openSessie({ adres: groot.opties.adres!, haler: groot.haler, hosts: HOSTS }))) === MCP_FOUT.teGroot
-    && /if\(declared>maxBytes\)/.test(lees('backend/veilige-fetch.ts'))
-    && /if\(bytes>maxBytes\)return af\(new Error\(tooLargeCode\)\)/.test(lees('backend/veilige-fetch.ts'))
+    && /if\(declared>maxBytes\)/.test(lees('backend/veilig-ophalen.ts'))
+    && /if\(bytes>maxBytes\)return af\(new Error\(tooLargeCode\)\)/.test(lees('backend/veilig-ophalen.ts'))
     && MCP_GRENZEN.maxBytes === 1024 * 1024);
   const traag = nepMcpServer({ tijdOverschreden: true });
   check('Weigeren: een server die niet antwoordt loopt op de time-out, niet op een hangende verbinding',
     (await fout(() => openSessie({ adres: traag.opties.adres!, haler: traag.haler, hosts: HOSTS }))) === MCP_FOUT.tijd
-    && /REMOTE_TIMEOUT/.test(lees('backend/veilige-fetch.ts')) && MCP_GRENZEN.timeoutMs === 20_000);
+    && /REMOTE_TIMEOUT/.test(lees('backend/veilig-ophalen.ts')) && MCP_GRENZEN.timeoutMs === 20_000);
   const geenToegang = nepMcpServer({ token: 'ander-token' });
   check('Weigeren: zonder het goede token geeft de server 401 en dat wordt een eigen, duidelijke code',
     (await fout(() => openSessie({ adres: geenToegang.opties.adres!, haler: geenToegang.haler, hosts: HOSTS }))) === MCP_FOUT.geenToegang);

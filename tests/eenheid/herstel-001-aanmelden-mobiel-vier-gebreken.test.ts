@@ -65,7 +65,7 @@ export const VIER_AANMELD_GEBREKEN_CONTRACT: readonly AanmeldGebrekContract[] = 
       'src/account-afgemeld-menu.css',
       'src/aanmeld-herontwerp.css',
       'src/ontwerp/mobiel.css',
-      'src/main.tsx',
+      'src/hoofd.tsx',
     ],
     oorzaakUk:
       'Текстово-графічна капсула мови з прапором і підписом «укр.» потрапляла під загальне мобільне правило 44 px ваги (0,3,1) у ontwerp/mobiel.css, а сусідні кнопки теми й профілю не мали єдиної з нею висоти та поверхні.',
@@ -284,7 +284,7 @@ export async function main(): Promise<number> {
   }
 
   // 2. Перевірка T-1 (K1-T1): капсула мови 38 px + круглі кнопки теми й профілю 38×38 px та спадне меню мов
-  const mainTsx = lees('src/main.tsx');
+  const mainTsx = lees('src/hoofd.tsx');
   const mobielCss = lees('src/ontwerp/mobiel.css');
   const afgemeldCss = lees('src/account-afgemeld-menu.css');
   const aanmeldCss = lees('src/aanmeld-herontwerp.css');

@@ -247,7 +247,7 @@ export async function main(): Promise<number> {
   const beheerBron = lees('src/cloud-vnext/overdracht-beheer.ts');
   check('overdracht-beheer: kent cloud-client bewust niet (vervoer wordt geregistreerd)', !beheerBron.includes("from './cloud-client'") && beheerBron.includes('registreerVervoer'));
   check('overdracht-beheer: beforeunload-waarschuwing en online-luisteraar', beheerBron.includes("'beforeunload'") && beheerBron.includes("'online'"));
-  const paneel = lees('src/cloud-vnext/UploadBeheer.tsx');
+  const paneel = lees('src/cloud-vnext/OplaadBeheer.tsx');
   for (const haak of ['data-cvn-ov-rij', 'data-cvn-ov-pauze', 'data-cvn-ov-verder', 'data-cvn-ov-stop', 'data-cvn-ov-hervat', 'data-cvn-ov-taak', 'data-cvn-ov-fout']) {
     check(`paneel: haak ${haak} aanwezig`, paneel.includes(haak) || lees('src/cloud-vnext/onderdelen/Bestanden.tsx').includes(haak));
   }

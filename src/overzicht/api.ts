@@ -1,6 +1,6 @@
 import { api } from '../platform/client';
-import type { Indeling } from '../../shared/overzicht-widgets';
-import type { Context, GebruikerHistorie, MomentPunt, Overzicht } from './types';
+import type { Indeling } from '../../shared/overzicht-onderdelen';
+import type { Context, GebruikerHistorie, MomentPunt, Overzicht } from './typen';
 
 export const haalOverzicht = async (ctx: Context) => (await api.post('/api/owner/admin/overview', ctx)).data as Overzicht;
 export const haalGebruiker = async (ctx: Context, userId: string) => (await api.post('/api/owner/admin/overview/user', { ...ctx, userId })).data as GebruikerHistorie;

@@ -113,7 +113,7 @@ export async function main(): Promise<number> {
   // ================================================================ справжні маршрути
   const pool = getPool('systeem');
   const { handler } = await import('../../backend/index');
-  const { ECOSYSTEM_COOKIE } = await import('../../backend/deployment-identiteit');
+  const { ECOSYSTEM_COOKIE } = await import('../../backend/uitrol-identiteit');
   const { googleStapOpVastleggen } = await import('../../backend/stap-op');
   const { APPARAAT_COOKIE, apparaatCookieHash } = await import('../../backend/apparaat-cookie');
   const { naAanmelding } = await import('../../backend/nieuw-apparaat');

@@ -12,7 +12,7 @@
 // Waarheid over routes: `tabs` (= MENU_PAGINAS), TAB_SLUG en LEGACY_ALIAS in public/canonical-service.js. De kopie hieronder wordt door
 // tests/eenheid/meldlink-001-20261116.test.ts gelijk gehouden met dat bestand; een melding naar een niet-bestaand pad laat die test vallen.
 // Puur (geen DOM, geen Node-API): draait op de server, in de browser en in tests.
-import { PUBLIC_DOMAIN, SERVICE_HOSTS } from '../backend/deployment-identiteit';
+import { PUBLIC_DOMAIN, SERVICE_HOSTS } from '../backend/uitrol-identiteit';
 import { MENU_PAGINAS } from './menu-model';
 
 export type LinkDienst = keyof typeof SERVICE_HOSTS;

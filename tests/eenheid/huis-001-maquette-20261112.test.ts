@@ -42,7 +42,7 @@ export async function main(): Promise<number> {
   // ---- 3. de site
   const pakket = JSON.parse(lees('package.json')) as { scripts: Record<string, string> };
   check('npm run build zet de maquette na vite build in dist/huis-maquette/', /vite build && node scripts\/huis-maquette\.mjs --site dist\/huis-maquette && /.test(pakket.scripts.build));
-  const toonzaal = lees('src/huis/onderdelen/Showroom.tsx');
+  const toonzaal = lees('src/huis/onderdelen/Toonzaal.tsx');
   check('«Вітрина / Toonzaal» linkt naar de maquette (nieuw tabblad, noopener) met een gevolg-uitleg', /href='\/huis-maquette\/' target='_blank' rel='noopener'/.test(toonzaal) && /Макет нічим не керує/.test(toonzaal) && /De maquette bedient niets/.test(toonzaal));
   const oud = lees('src/DomoticaWeergave.tsx');
   check('domotica-ingang laadt altijd het uniforme HuisPagina-dashboard met Showroom-koppeling', /import\('\.\/huis\/HuisPagina'\)/.test(oud) && /HuisPagina/.test(oud));

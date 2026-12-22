@@ -365,7 +365,7 @@ export const TWINTIG_MAILGEBREKEN_CONTRACTEN: readonly MailGebrekContract[] = [
       'Суперечність і некоректність відображення повного походження відправника: показ офіційного логотипа марки Too Good To Go (обрізаного зліва в аватарі відкритого листа) одночасно з тривожним щитом [🛡️?] («Не підтверджено») попри успішні SPF / DKIM / DMARC',
     titelNl:
       'Tegenstrijdige en onjuiste weergave van de volledige afzenderherkomst: gelijktijdige weergave van het officiële merklogo Too Good To Go (links afgekapt in de avatar) en het waarschuwingsschild [🛡️?] («Niet bevestigd») ondanks geldige SPF / DKIM / DMARC',
-    doelBestanden: ['shared/mail-afzenders.ts', 'src/afzenders/AfzenderBadge.tsx', 'src/afzenders/afzenders.css'],
+    doelBestanden: ['shared/mail-afzenders.ts', 'src/afzenders/AfzenderKenteken.tsx', 'src/afzenders/afzenders.css'],
     oorzaakUk:
       'classificeer у shared/mail-afzenders.ts ніколи не виставляє статус підтвердженого домену за SPF+DKIM+DMARC поза статичним списком BEKENDE_DIENSTEN, а правило .mail-row-avatar[data-afzender-foto="merk"] .avatar-img { object-fit: contain; padding: 14% } у afzenders.css відсутнє для .mail-thread-avatar .afz-foto.',
     herstelEisUk:

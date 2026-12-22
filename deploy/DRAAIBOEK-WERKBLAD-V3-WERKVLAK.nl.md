@@ -9,7 +9,7 @@ achter de feature-flag `werkblad-v3`. Niets in dit onderdeel praat met de server
 - `src/werkblad/canvas/kern.ts` — pure kern (geen React/DOM): slepen, formaat (8 randen), klemmen, raster, overlapbeleid,
   z-volgorde, vergrendelen, verwijderen, «Розмістити тут…», toetsenbordstappen, ongedaan/opnieuw, apparaatklasse, aanpassen
   van de computerindeling naar tablet/telefoon, teksten uk/nl.
-- `src/werkblad/canvas/hooks.ts` — `useContainerBreedte` (ResizeObserver op de echte container) en `usePointerGestures`.
+- `src/werkblad/canvas/haken.ts` — `useContainerBreedte` (ResizeObserver op de echte container) en `usePointerGestures`.
 - `src/werkblad/canvas/Canvas.tsx` + `canvas.css` — de component.
 - Tests: `tests/eenheid/werkblad-canvas-kern.test.ts`, `tests/e2e/werkblad-canvas.e2e.ts`, stand `tests/e2e/hulp/canvas-stand/`.
 

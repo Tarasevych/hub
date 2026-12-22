@@ -49,7 +49,7 @@ import GeheugenTakenPaneel from '../../ai-ecosysteem/GeheugenTakenPaneel';
 import BrowserEnAgenten from '../../extensie/BrowserEnAgenten';
 import { combineer, useExtensieLiveToestand } from '../../extensie/extensie-live';
 import { techActief, useTech } from '../../tech/tech-opslag';
-import { useIsMaquette } from '../../thema/useThema';
+import { useIsMaquette } from '../../thema/gebruikThema';
 import type { MaquetteAnkerItem } from '../../maquette-kern';
 import { isAgentSlug, v2Agent, type AgentSlug } from '../../../shared/connector-v2/agenten';
 import {

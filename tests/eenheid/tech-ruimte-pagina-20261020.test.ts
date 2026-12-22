@@ -174,7 +174,7 @@ export async function main(): Promise<number> {
     }
     check('de hub-blokken en «Пошук усюди» tonen datzelfde vlak in plaats van een lege lijst',
       // 22.10 (Z4): «Пошук усюди» is een schil over het palet ⌘K en de pagina /zoek; het vlak staat nu op de zoekpagina zelf.
-      bron('src/HubBlokWidget.tsx').includes('RuimteGeslotenVlak') && bron('src/zoek/ZoekPagina.tsx').includes('RuimteGeslotenVlak'));
+      bron('src/HubBlokOnderdeel.tsx').includes('RuimteGeslotenVlak') && bron('src/zoek/ZoekPagina.tsx').includes('RuimteGeslotenVlak'));
   }
 
   // ================================================================ KLACHT 1 — puur: geen projectieroute buiten de poort

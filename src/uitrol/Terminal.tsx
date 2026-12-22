@@ -10,9 +10,9 @@ import KopieerKnop from './KopieerKnop';
 import { duurTekst, type VoortgangStand } from './terminal-voortgang';
 import { kleurRegel, zonderAnsi } from './terminal-kleur';
 import { vertaalRegel } from '../../shared/terminal-taal';
-import { regelTags, type Tag } from '../../shared/terminal-tags';
+import { regelTags, type Tag } from '../../shared/terminal-kenmerken';
 import { opZone, tijdInZone, zoneAfkorting, zoneKeuze, type ZoneKeuze } from './tijdzone';
-import { bestandOpslaan, regelsNaarTekst, tr, type Lang, type Regel } from './types';
+import { bestandOpslaan, regelsNaarTekst, tr, type Lang, type Regel } from './typen';
 
 const MAX_ZICHTBAAR = 1200;
 const MIN_HOOGTE = 120;

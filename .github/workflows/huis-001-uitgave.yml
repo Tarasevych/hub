@@ -120,8 +120,8 @@ jobs:
           export RECOVERY_CODE_PEPPER="$(head -c32 /dev/urandom | base64)"
           export AUDIT_IP_PEPPER="$(head -c40 /dev/urandom | base64)"
           export OWNER_EMAIL='eigenaar@example.invalid'
-          node dist-server/migrate.mjs
-          node dist-server/migrate.mjs
+          node dist-server/migreer.mjs
+          node dist-server/migreer.mjs
           node scripts/eenheidstests.mjs huis-vnext-20261028.test.ts 2>&1 | tee -a "$RUNNER_TEMP/eenheidstests.log"
           node scripts/eenheidstests.mjs melding-soorten.test.ts 2>&1 | tee -a "$RUNNER_TEMP/eenheidstests.log"
       - name: Упевнитися в незмінності робочого дерева

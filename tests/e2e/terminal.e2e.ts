@@ -30,8 +30,8 @@ export async function main(): Promise<number> {
   mkdirSync(UIT, { recursive: true });
   const werk = mkdtempSync(join(tmpdir(), 'e2e-term-'));
   const bin = join(werk, 'bin'); mkdirSync(bin);
-  chmodSync(resolve('tests/eenheid/hulp/nep-term-runtime.mjs'), 0o755);
-  symlinkSync(resolve('tests/eenheid/hulp/nep-term-runtime.mjs'), join(bin, 'podman'));
+  chmodSync(resolve('tests/eenheid/hulp/nep-term-looptijd.mjs'), 0o755);
+  symlinkSync(resolve('tests/eenheid/hulp/nep-term-looptijd.mjs'), join(bin, 'podman'));
   const project = join(werk, 'project'); mkdirSync(project);
   const agentEnv = { ...process.env, PATH: `${bin}:${process.env.PATH}`, HUB_AGENT_CONFIG: join(werk, 'config.json'), NEP_TERM_DIR: werk,
     NODE_EXTRA_CA_CERTS: join(TLS, 'ca.crt'), HTTPS_PROXY: '', https_proxy: '', HTTP_PROXY: '', http_proxy: '', NODE_USE_ENV_PROXY: '' };

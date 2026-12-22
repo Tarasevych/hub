@@ -221,14 +221,14 @@ export async function main(): Promise<number> {
   }
 
   // ---------------------------------------------------------------- 3. Перевірка серверного fast-path runsSynchroniseren та фронтенд-інтеграції
-  const runsTs = readFileSync('backend/uitrol-runs.ts', 'utf8');
+  const runsTs = readFileSync('backend/uitrol-uitvoeringen.ts', 'utf8');
   const goedkTs = readFileSync('backend/uitrol-goedkeuring.ts', 'utf8');
   const consoleTsx = readFileSync('src/BeheerConsoleWeergave.tsx', 'utf8');
   const uitrolTsx = readFileSync('src/BeheerUitrolWeergave.tsx', 'utf8');
   const achtTs = readFileSync('src/platform/uitrol-achtergrond-beheer.ts', 'utf8');
 
   check(
-    'backend/uitrol-runs.ts: має швидкий відбиток файлів statusBestandenVinger, stat перед readFile логів і кеш завершених запусків/подій',
+    'backend/uitrol-uitvoeringen.ts: має швидкий відбиток файлів statusBestandenVinger, stat перед readFile логів і кеш завершених запусків/подій',
     runsTs.includes('statusBestandenVinger')
       && runsTs.includes('klaarRunVinger')
       && runsTs.includes('verwerkteEvents')

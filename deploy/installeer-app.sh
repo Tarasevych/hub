@@ -482,7 +482,7 @@ mcp_deur_bijwerken() {
 # Gebeurtenis voor de site (gebeurtenissen.jsonl → audit «server.uitrol.mcp_deur_niet_teruggezet»), in ALLE modi (ssh, opdracht, nazorg,
 # besluit, passkey, gitops): het terugdraaien is gelukt, maar de MCP-deur (poort 8091) kon niet worden teruggezet. Zonder deze regel
 # stond dat alleen in de terminal/journal en zag de eigenaar op de site enkel «teruggedraaid». Bewust ZONDER «herkomst» en met tag
-# «mcp-deur»: dit is geen uitkomst van een uitrol-run (uitrol-runs.ts leest een waarschuwing met herkomst + versie-tag als einde/weigering).
+# «mcp-deur»: dit is geen uitkomst van een uitrol-run (uitrol-uitvoeringen.ts leest een waarschuwing met herkomst + versie-tag als einde/weigering).
 # Подія для сайту в усіх режимах: відкат удався, але двері MCP (порт 8091) не повернуто. Без «herkomst» — це не підсумок запуску.
 noteer_mcp_deur() { # noteer_mcp_deur MCP_DEUR_NIET_TERUGGEZET <warn|error> <release>
   mkdir -p "$STATUS_GEBEURTENISSEN" || return 1
@@ -928,10 +928,11 @@ bouwen() {
 pg_versie_controleren() {
   local doel="$1" uit rc=0
   voortgang pgversie "${UITROL_KETEN_PCT_PGVERSIE:-74}" "PostgreSQL-versie controleren"
+  local mig="$doel/dist-server/migreer.mjs"
   uit="$(systemd-run --quiet --wait --pipe --collect \
     -p User="$GEBRUIKER" -p Group="$GEBRUIKER" -p EnvironmentFile="$GEHEIMEN" -p EnvironmentFile=-"$MIGRATIE_ENV" -p WorkingDirectory="$doel" \
     -p NoNewPrivileges=yes -p ProtectSystem=strict -p ProtectHome=yes -p PrivateTmp=yes \
-    "$NODE" "$doel/dist-server/migrate.mjs" --pg-controle 2>&1)" || rc=$?
+    "$NODE" "$mig" --pg-controle 2>&1)" || rc=$?
   [ -n "$uit" ] && printf '%s\n' "$uit" | sed 's/^/[installeer] /'
   # Ook als systemd-run de exitcode niet doorgeeft: de vaste code in de uitvoer telt.
   if [ "$rc" -ne 0 ] && printf '%s' "$uit" | grep -q 'PG_VERSIE_TE_OUD:'; then rc=3; fi
@@ -1005,10 +1006,11 @@ migreren() {
   fi
   voortgang migraties "${UITROL_KETEN_PCT_MIGRATIES:-82}" "databasemigraties"
   melding "migraties uitvoeren…"
+  local mig="$doel/dist-server/migreer.mjs"
   systemd-run --quiet --wait --pipe --collect \
     -p User="$GEBRUIKER" -p Group="$GEBRUIKER" -p EnvironmentFile="$GEHEIMEN" -p EnvironmentFile=-"$MIGRATIE_ENV" -p WorkingDirectory="$doel" \
     -p NoNewPrivileges=yes -p ProtectSystem=strict -p ProtectHome=yes -p PrivateTmp=yes \
-    "$NODE" "$doel/dist-server/migrate.mjs" || fout "migratie mislukt; de actieve release is ongewijzigd"
+    "$NODE" "$mig" || fout "migratie mislukt; de actieve release is ongewijzigd"
 }
 
 omzetten() {
@@ -1745,7 +1747,7 @@ apps_koppelen() {
   [[ "$naam" =~ ^[A-Za-z0-9._-]{1,60}$ ]] || fout "--naam: letters, cijfers, . _ -"
   if [ -z "$server" ]; then
     local domeinnaam
-    domeinnaam="$(sed -n "s/^export const PUBLIC_DOMAIN = '\([a-z0-9.-]*\)';.*/\1/p" "$HUIDIG/backend/deployment-identiteit.ts" 2>/dev/null | head -1)"
+    domeinnaam="$(lees_publiek_domein "$HUIDIG" || true)"
     [ -n "$domeinnaam" ] || fout "domein van de site niet gevonden; geef --server https://mcp.<uw-domein>"
     server="https://mcp.$domeinnaam"
   fi
@@ -1806,7 +1808,7 @@ beheer_koppelen() {
   [[ "$naam" =~ $naam_re ]] || fout "--naam: letters, cijfers, spatie, . _ - ( )"
   if [ -z "$server" ]; then
     local domeinnaam
-    domeinnaam="$(sed -n "s/^export const PUBLIC_DOMAIN = '\([a-z0-9.-]*\)';.*/\1/p" "$HUIDIG/backend/deployment-identiteit.ts" 2>/dev/null | head -1)"
+    domeinnaam="$(lees_publiek_domein "$HUIDIG" || true)"
     [ -n "$domeinnaam" ] || fout "domein van de site niet gevonden; geef --server https://mcp.<uw-domein>"
     server="https://mcp.$domeinnaam"
   fi
@@ -1952,9 +1954,10 @@ CADDY_CONFIG="${MIJN_RUIMTE_CADDY_CONFIG:-/etc/caddy/Caddyfile}"
 # На сервері з раніше налаштованим тунелем або Caddy новий системний піддомен (напр. crm.<домен>) додається автоматично без ручного втручання.
 # Idempotente synchronisatie van de kerndomeinen in Caddyfile en cloudflared/config.yml; nooit fataal op een testomgeving zonder deze diensten.
 lees_publiek_domein() { # lees_publiek_domein [releasemap]
-  local map="${1:-$HUIDIG}" d=""
-  [ -f "$map/backend/deployment-identiteit.ts" ] && [ ! -L "$map/backend/deployment-identiteit.ts" ] || return 1
-  d="$(sed -n "s/^export const PUBLIC_DOMAIN = '\([a-z0-9.-]*\)';.*/\1/p" "$map/backend/deployment-identiteit.ts" 2>/dev/null | head -1)"
+  local map="${1:-$HUIDIG}" pad="$1/backend/uitrol-identiteit.ts" d=""
+  [ -z "${1:-}" ] && pad="$HUIDIG/backend/uitrol-identiteit.ts"
+  if [ ! -f "$pad" ] || [ -L "$pad" ]; then return 1; fi
+  d="$(sed -n "s/^export const PUBLIC_DOMAIN = '\([a-z0-9.-]*\)';.*/\1/p" "$pad" 2>/dev/null | head -1)"
   [[ "$d" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$ ]] && [[ "$d" =~ ^[a-z0-9.-]+$ ]] || return 1
   printf '%s' "$d"
 }
@@ -2109,7 +2112,7 @@ kern_domeinen_synchroniseren() { # kern_domeinen_synchroniseren [releasemap]
   [[ "$app_poort" =~ ^[0-9]{2,5}$ ]] || app_poort=8080
   [[ "$slaap" =~ ^[0-9]+$ ]] || slaap=3
   domein="$(lees_publiek_domein "$doel" || lees_publiek_domein "$HUIDIG" || true)"
-  [ -n "$domein" ] || { waarschuwing "kerndomeinen: PUBLIC_DOMAIN niet gevonden in $doel/backend/deployment-identiteit.ts; synchronisatie overgeslagen"; return 0; }
+  [ -n "$domein" ] || { waarschuwing "kerndomeinen: PUBLIC_DOMAIN niet gevonden in $doel/backend/uitrol-identiteit.ts; synchronisatie overgeslagen"; return 0; }
   stempel="$(date +%Y%m%d%H%M%S)"
 
   # Gordel 1: /etc/caddy/Caddyfile — kerndomeinen naar de hoofdapp op 127.0.0.1:$app_poort vóór het 404-vangnet (zonder tunnelonderbreking).
@@ -2223,8 +2226,8 @@ app_domein() {
   host="${host,,}"
   [[ "$poort" =~ ^[0-9]{4,5}$ ]] && [ "$poort" -ge 1024 ] && [ "$poort" -le 65535 ] || fout "--caddy-poort: 1024-65535 (standaard 8090, zoals apps-inrichten)"
   local domein
-  domein="$(sed -n "s/^export const PUBLIC_DOMAIN = '\([a-z0-9.-]*\)';.*/\1/p" "$HUIDIG/backend/deployment-identiteit.ts" 2>/dev/null | head -1)"
-  [ -n "$domein" ] || fout "domein van de site niet gevonden in $HUIDIG/backend/deployment-identiteit.ts"
+  domein="$(lees_publiek_domein "$HUIDIG" || true)"
+  [ -n "$domein" ] || fout "domein van de site niet gevonden in $HUIDIG/backend/uitrol-identiteit.ts"
   app_domein_geldig "$host" "$domein" || fout "geweigerd"
   command -v cloudflared >/dev/null 2>&1 || fout "cloudflared ontbreekt op deze server"
   [ -s "$CF_CONFIG" ] || fout "$CF_CONFIG ontbreekt (eerst de tunnel inrichten, zie deploy/LEESMIJ.md)"

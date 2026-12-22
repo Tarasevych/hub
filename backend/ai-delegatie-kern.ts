@@ -8,7 +8,7 @@
 import { auditToevoegen } from '../server/platform/audit';
 import { getPool } from '../server/platform/pg';
 import { beoordeel, gevaren, INTREK_REDEN, type AiInstelling, type DelegatieFeit, type DelegatieUitkomst, type IntrekReden, type SessieFeit } from '../shared/ai-delegatie';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import { meld } from './melder';
 import { agentSlugUitNaam } from '../shared/markering-agenten';
 

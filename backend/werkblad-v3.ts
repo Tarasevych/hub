@@ -19,7 +19,7 @@ import { blokkenNaSchrijven, blokkenVoorSchrijven } from './werkblad-blokken';
 import type { Lade } from '../shared/ruimte-scheiding';
 import { achtergrondOf, normaliseerWerkblad, type WerkbladIndeling } from '../shared/werkblad-indeling';
 import { APPARATEN, apparaatOf, migreerV2NaarV3, normaliseerLaag, type V3Context } from '../shared/werkblad-v3';
-import { WERKBLAD_V3_FLAG, WERKBLAD_V3_LIMIETEN, type ApparaatKlasse, type CanvasLayout, type DesktopEntry, type WerkbladRuimte } from '../shared/werkblad-v3-types';
+import { WERKBLAD_V3_FLAG, WERKBLAD_V3_LIMIETEN, type ApparaatKlasse, type CanvasLayout, type DesktopEntry, type WerkbladRuimte } from '../shared/werkblad-v3-typen';
 import { jsonbTekst } from '../shared/tekst-veilig';
 import { persoonlijkItem, zonderTechDeuren, type PersoonlijkInvoer } from '../shared/werkblad-register';
 

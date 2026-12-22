@@ -67,7 +67,7 @@ services:
     command:
       - sh
       - -lc
-      - "if [ ! -f dist-server/start.mjs ] || [ ! -f dist/index.html ]; then npm ci && npm run build && npm prune --omit=dev; fi && node dist-server/migrate.mjs && node dist-server/start.mjs"
+      - "if [ ! -f dist-server/start.mjs ] || [ ! -f dist/index.html ]; then npm ci && npm run build && npm prune --omit=dev; fi && node dist-server/migreer.mjs && node dist-server/start.mjs"
     security_opt:
       - no-new-privileges:true
     cap_drop:

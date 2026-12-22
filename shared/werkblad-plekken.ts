@@ -3,7 +3,7 @@
 // Eerste uitgave (besluit Власник): canvas ↔ blok ↔ blok en het zijmenu. 'pagina' (vak op een pagina), 'zijbalk' en 'werkbalk'
 // zijn UITBREIDINGSPUNTEN: ze bestaan als plek-soort en worden beoordeeld, maar zijn alleen open als `uitbreidingen` het zegt.
 import { BLOKKEN_LIMIETEN, type Blok, type Knoop, type KnoopId, type Neerzetting, type NeerzetOordeel, type Onderdeel, type Plek, type PlekSoort, type Sleepbron } from './werkblad-blokken';
-import type { DesktopEntry, WerkbladRuimte } from './werkblad-v3-types';
+import type { DesktopEntry, WerkbladRuimte } from './werkblad-v3-typen';
 
 export type Maatklasse = 'klein' | 'middel' | 'groot';
 export type Reden = Extract<NeerzetOordeel, { ok: false }>['reden'];

@@ -8,7 +8,7 @@ export async function main(): Promise<number> {
 
   const v2Css = readFileSync(resolve('src/uitrol/weergave-v2.css'), 'utf8');
   const uitrolCss = readFileSync(resolve('src/uitrol/uitrol.css'), 'utf8');
-  const uploadCss = readFileSync(resolve('src/uitrol/upload.css'), 'utf8');
+  const uploadCss = readFileSync(resolve('src/uitrol/oplaad.css'), 'utf8');
   const maqCss = readFileSync(resolve('src/uitrol/uitrol-maquette.css'), 'utf8');
   const diagCss = readFileSync(resolve('src/uitrol/diagnose.css'), 'utf8');
 
@@ -18,7 +18,7 @@ export async function main(): Promise<number> {
     && diagCss.includes('ul.ut-problemen'),
     'голий .ut-problemen створює колізію між карткою попереджень і списком помилок');
 
-  check('upload.css + uitrol.css + uitrol-maquette.css: .ut-drop .ut-chips ізольовано, а .ut-chip[data-toon="ok"] відділено від інтерактивної кнопки',
+  check('oplaad.css + uitrol.css + uitrol-maquette.css: .ut-drop .ut-chips ізольовано, а .ut-chip[data-toon="ok"] відділено від інтерактивної кнопки',
     uploadCss.includes('.ut-drop .ut-chips')
     && !/(?:^|\n)\.ut-chips\{/.test(uploadCss)
     && uitrolCss.includes('.ut-chip[data-toon="ok"]')
@@ -29,7 +29,7 @@ export async function main(): Promise<number> {
   const dupGh = ['.ut-gh-kop-titel-rij', '.ut-gh-info-pil', '.ut-gh-ververs-pil', '.ut-gh-status-chip', '.ut-gh-versie-rij', '.ut-gh-controleer-knop']
     .map((s) => ({ s, n: telSelector(uploadCss, s) }))
     .filter((x) => x.n > 1);
-  check('upload.css: перевизначені .ut-gh-* селектори консолідовано (без 2x–3x дублікатів)',
+  check('oplaad.css: перевизначені .ut-gh-* селектори консолідовано (без 2x–3x дублікатів)',
     dupGh.length === 0,
     `дублікати .ut-gh-*: ${JSON.stringify(dupGh)}`);
 

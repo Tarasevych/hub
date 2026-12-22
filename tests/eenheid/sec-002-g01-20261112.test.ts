@@ -17,7 +17,7 @@ import { WebSocket } from 'ws';
 import * as vc from '../../backend/uitrol-voorcontrole';
 import * as G from '../../shared/extern-bureaublad';
 import { checker } from './hulp/nep-google';
-import { manifestVoor } from '../fixtures/uitrol/manifest-voorbeeld';
+import { manifestVoor } from '../bouwstenen/uitrol/manifest-voorbeeld';
 
 const wacht = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function tot(f: () => boolean | Promise<boolean>, ms = 3000) { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await wacht(20); } return false; }
@@ -77,7 +77,7 @@ export async function main(): Promise<number> {
     const goedeBestanden = (): Record<string, string> => ({
       'UITROL-VERSIE': `${V}\n`, AUTEUR: 'Claude (Anthropic)\n', AGENT: 'claude\n', SAMENVATTING: 'Nieuwe uitrol-pagina: stappen, voorcontrole en nazorg. Niets verwijderd.\n', 'BRON-COMMIT': 'a'.repeat(40),
       'package.json': JSON.stringify({ name: 'x', scripts: { build: 'vite build' } }), 'package-lock.json': '{}', 'index.html': '<html></html>', 'vite.config.ts': 'export default {}',
-      'server/migrate.ts': '//', 'scripts/build-server.mjs': '//', 'backend/index.ts': '//', 'deploy/installeer-app.sh': '#!/bin/bash\necho ok\n',
+      'server/migreer.ts': '//', 'scripts/bouw-server.mjs': '//', 'backend/index.ts': '//', 'deploy/installeer-app.sh': '#!/bin/bash\necho ok\n',
       'migrations/0001_basis.sql': 'CREATE TABLE a(id int);', 'migrations/0002_nieuw.sql': sql, 'UITROL-MANIFEST.json': manifestVoor(V),
     });
     let n = 0;
@@ -309,7 +309,7 @@ console.log('UITKOMST ' + JSON.stringify(uit));
     writeFileSync(rechten, JSON.stringify({ read: true, guacamole: true }));
     process.env.MCP_RECHTEN_PAD = rechten;
     process.env.REMOTE_CONTROLE_MS = '600000';
-    const rb = await import('../../backend/remote-bureaublad');
+    const rb = await import('../../backend/extern-bureaublad');
     const nieuw = () => { const ws = new NepWs(); rb.tunnelVerbinding(ws as never); return ws; };
     const klaar = (ws: NepWs) => ws.emit('close');
 

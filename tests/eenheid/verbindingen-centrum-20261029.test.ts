@@ -1,7 +1,7 @@
 // UI-003: pure logica van het verbindingencentrum (src/verbindingen/verbindingen-logica.ts) + vlagmigratie 0151.
-// Runnercontract: zie tests/eenheid/hulp/node-test-main.ts. De oude «export async function main() { return 0; }» liet een falende
+// Runnercontract: zie tests/eenheid/hulp/node-test-hoofd.ts. De oude «export async function main() { return 0; }» liet een falende
 // test onder scripts/eenheidstests.mjs groen eindigen (05.11.2026).
-import { nodeTestSuite } from './hulp/node-test-main.ts';
+import { nodeTestSuite } from './hulp/node-test-hoofd.ts';
 const { test, main } = nodeTestSuite();
 export { main };
 import assert from 'node:assert/strict';

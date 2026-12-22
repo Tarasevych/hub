@@ -18,7 +18,7 @@ import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
 import { COMPRIMEERBAAR, MIN_BYTES, gecomprimeerd, kiesCodering } from './platform/statisch-comprimeren';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DASHBOARD_HOST, PUBLIC_DOMAIN, SERVICE_HOSTS } from '../backend/deployment-identiteit';
+import { DASHBOARD_HOST, PUBLIC_DOMAIN, SERVICE_HOSTS } from '../backend/uitrol-identiteit';
 import { VLAG_VASTE_LINKS, vasteLinkBesluit, vasteLinksLijst } from '../shared/vaste-links'; /* SLKAART-001: сталі посилання /go/<назва> */
 import { vlagPubliekActief } from '../backend/vlaggen'; /* SLKAART-001 */
 import { SITEBOUWER_VLAG } from '../shared/sitebouwer-model';
@@ -332,7 +332,7 @@ async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, fi
     // Menu v2 fase B1: vooruitladen tussen de eigen onderdelen. De regels staan in een apart bestand (geen inline script, de CSP
     // blijft script-src 'self'); ze gelden alleen voor <a data-tsv-vooruit> die de app zelf plaatst. `credentialed-prerender`
     // staat toe dat een ander onderdeel van hetzelfde domein deze pagina voorbereidt (alleen bij «prerender» in de instellingen;
-    // de app start pas bij activering, zie src/main.tsx).
+    // de app start pas bij activering, zie src/hoofd.tsx).
     headers['Speculation-Rules'] = '"/speculatie.json"';
     headers['Supports-Loading-Mode'] = 'credentialed-prerender';
     // TELEGRAM-004: вхід із вимогою місця є на кожній службі, не лише на id. geolocation=(self)

@@ -213,7 +213,7 @@ function uiTests(check: Check) {
   const pogingen = readFileSync('src/uitrol/Pogingen.tsx', 'utf8');
   const hist = readFileSync('src/uitrol/Geschiedenis.tsx', 'utf8');
   const admin = readFileSync('src/BeheerUitrolWeergave.tsx', 'utf8');
-  const upload = readFileSync('src/uitrol/Upload.tsx', 'utf8');
+  const upload = readFileSync('src/uitrol/Oplaad.tsx', 'utf8');
   const melden = readFileSync('src/uitrol/poging-melden.ts', 'utf8');
 
   check('F1: elke poging toont версію, етап, відсоток, причину, час en wie het voorbereidde',

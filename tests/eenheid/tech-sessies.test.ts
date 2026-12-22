@@ -15,7 +15,7 @@ export async function main(): Promise<number> {
   const { check, einde } = checker('tech-sessies');
   const pool = getPool('systeem');
   const { handler } = await import('../../backend/index');
-  const { ECOSYSTEM_COOKIE } = await import('../../backend/deployment-identiteit');
+  const { ECOSYSTEM_COOKIE } = await import('../../backend/uitrol-identiteit');
 
   const vorigeOwnerEmail = process.env.OWNER_EMAIL;
   const bestaand = (await pool.query(`SELECT id, data->>'email' AS email FROM app.records WHERE tbl='users' AND data->>'role'='owner' LIMIT 1`)).rows[0];

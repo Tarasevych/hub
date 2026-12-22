@@ -102,9 +102,9 @@ export async function main(): Promise<number> {
     g.document = docOud;
   }
   check('текст невдалого копіювання — двома мовами', kyr.test(KOPIEER_MISLUKT[0]) && !kyr.test(KOPIEER_MISLUKT[1]));
-  // IDENTITEIT-014: копіювання посилання в hub робить спільний хук src/delen/useDelen.ts (App.tsx лише викликає delen.kopieren).
+  // IDENTITEIT-014: копіювання посилання в hub робить спільний хук src/delen/gebruikDelen.ts (App.tsx лише викликає delen.kopieren).
   check('src/App.tsx: без прямого navigator.clipboard.writeText', !/navigator\.clipboard\.writeText/.test(lees('src/App.tsx')));
-  for (const b of ['src/delen/useDelen.ts', 'src/InstellingencentrumWeergave.tsx', 'src/McpDienstWeergave.tsx']) {
+  for (const b of ['src/delen/gebruikDelen.ts', 'src/InstellingencentrumWeergave.tsx', 'src/McpDienstWeergave.tsx']) {
     check(`${b}: копіювання через kopieerTekst, не напряму`, lees(b).includes('kopieerTekst') && !/navigator\.clipboard\.writeText/.test(lees(b)));
   }
 

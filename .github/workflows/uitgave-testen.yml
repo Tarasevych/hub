@@ -52,7 +52,7 @@ jobs:
           { echo "TOTP_ENCRYPTION_KEY_V1=$(head -c32 /dev/urandom | base64)"; echo "RECOVERY_CODE_PEPPER=$(head -c32 /dev/urandom | base64)"; echo "AUDIT_IP_PEPPER=$(head -c40 /dev/urandom | base64)"; } >> "$GITHUB_ENV"
           NODE_OPTIONS=--max-old-space-size=6144 npm run build
           set -a; . "$GITHUB_ENV" 2>/dev/null || true; set +a
-          node dist-server/migrate.mjs | tail -2
+          node dist-server/migreer.mjs | tail -2
       - name: Випробування · tests
         shell: bash
         run: |

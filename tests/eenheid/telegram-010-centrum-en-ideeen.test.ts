@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
 
-import { nodeTestSuite } from './hulp/node-test-main.ts';
+import { nodeTestSuite } from './hulp/node-test-hoofd.ts';
 import { nepBrowser } from './hulp/nep-browser.ts';
 import { taalFouten } from './hulp/taalcontrole.ts';
 import { TELEGRAM_IDEEEN_AUDIT_2026 } from '../../shared/telegram-ideeen-audit-2026.ts';
@@ -27,7 +27,7 @@ import { V2_AGENTEN } from '../../shared/connector-v2/agenten.ts';
 import { toolNaam } from '../../shared/connector-v2/namen.ts';
 import { MOGELIJKHEDEN_REGISTER } from '../../shared/connector-v2/mogelijkheden-register.ts';
 import { ECO_V2_TOOLS, ECO_V2_WACHT } from '../../backend/connector-v2-ecosysteem.ts';
-import { PUBLIEKE_ROUTES } from '../../server/platform/auth-poort.ts';
+import { PUBLIEKE_ROUTES } from '../../server/platform/aanmeld-poort.ts';
 import { parseNahaduvannyaMd } from '../../scripts/nahaduvannya-sync.mjs';
 
 const { test, main: basisMain } = nodeTestSuite();

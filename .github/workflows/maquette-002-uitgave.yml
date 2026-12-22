@@ -102,7 +102,7 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/l002-audit.mjs
-          node scripts/mail-slimme-inbox-audit.mjs
+          node scripts/mail-slim-postvak-audit.mjs
           node scripts/plaatsing-controle.mjs
           node scripts/zoek-ui-catalogus.mjs --controle
           for t in thema maquette-001-kern mobiel-cascade-20261105 plaatsing-20261025 mail-rij-2026-10-18 lees-venster-20261024 mail-opstellen-mobiel-20261021 sec-002-afwerking-b-20261112 zoek-ui-tabblad-20261105; do

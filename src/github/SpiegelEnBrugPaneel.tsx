@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { emitCanonicalNotice } from '../canoniek-meldingen';
 import { canonicalNavigationUrl } from '../canoniek-navigatie';
-import { useIsMaquette } from '../thema/useThema';
+import { useIsMaquette } from '../thema/gebruikThema';
 import type { GithubSpiegelGebeurtenis, GithubSpiegelRepo } from '../../shared/github-werkruimte';
 import {
   GhBezig, GhMelding, ghFoutTekst, ghGeleden, ghPost, useGhVraag, type Tr,

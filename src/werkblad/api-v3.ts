@@ -3,11 +3,11 @@
 // overschreven zodra de server antwoordt. Alles wat van de server of uit de cache komt gaat opnieuw door normaliseerLaag.
 // Integratie in Werkblad.tsx volgt later (werker C / integrator); dit bestand raakt v2 (api.ts) niet.
 import { api, ApiError } from '../platform/client';
-import { hubAuthBody } from '../useCanoniekHubAuth';
+import { hubAuthBody } from '../gebruikCanoniekHubAanmelding';
 import { achtergrondOf } from '../../shared/werkblad-indeling';
 import { APPARATEN, apparaatOf, normaliseerLaag } from '../../shared/werkblad-v3';
 import { persoonlijkItem, type PersoonlijkInvoer } from '../../shared/werkblad-register';
-import type { ApparaatKlasse, CanvasLayout, WerkbladRuimte } from '../../shared/werkblad-v3-types';
+import type { ApparaatKlasse, CanvasLayout, WerkbladRuimte } from '../../shared/werkblad-v3-typen';
 import { wisBlokkenSWR } from './blokken/api';
 
 export type LaagStand = { layout: CanvasLayout; versie: number; bijgewerktOp: number };

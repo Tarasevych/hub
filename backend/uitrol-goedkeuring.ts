@@ -39,7 +39,7 @@ import { VereistenFout, proefAanvragen, proefVoorArchief, standaardOmgeving, ver
 import { afwijzingOpGithub, uitrolArchiefToken } from './uitrol-github';
 import { ONTWIKKELARCHIEF_REPO } from '../shared/ontwikkelarchief';
 import { releaseInfo } from './uitgave-info';
-import { diagnose, liveStand, runDetail, runRegels, runsLijst, runsSynchroniseren } from './uitrol-runs';
+import { diagnose, liveStand, runDetail, runRegels, runsLijst, runsSynchroniseren } from './uitrol-uitvoeringen';
 import { huidigeStand } from './uitrol-bron';
 import { agentAudit } from './agent-audit';
 import { PogingFout, pogingMelden, pogingServerMelden, pogingenLijst } from './uitrol-pogingen';
@@ -2565,7 +2565,7 @@ export function uitrolGoedkeuringRoutes(deps: UitrolRouteDeps): Record<string, R
         return { log: tekstLog.slice(-4000), tijd: st.mtime.toISOString() };
       } catch { return { log: '', tijd: '' }; }
     })],
-    // Geschiedenis (runs), levende stand, logregels en diagnose van de keten. Alles alleen lezen; de database is gevuld door backend/uitrol-runs.ts.
+    // Geschiedenis (runs), levende stand, logregels en diagnose van de keten. Alles alleen lezen; de database is gevuld door backend/uitrol-uitvoeringen.ts.
     'POST /api/owner/uitrol/runs': [eigenaar({}, async (ctx) => runsLijst(body(ctx.body)))],
     'POST /api/owner/uitrol/run': [eigenaar({}, async (ctx) => { const d = await runDetail(body(ctx.body).id); if (!d) fout('NIET_GEVONDEN', 404); return d; })],
     'POST /api/owner/uitrol/run/regels': [eigenaar({}, async (ctx) => ({ regels: await runRegels(body(ctx.body).id, body(ctx.body).na, 2000) }))],

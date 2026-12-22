@@ -4,7 +4,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { useIsMaquette } from '../thema/useThema';
+import { useIsMaquette } from '../thema/gebruikThema';
 import { tr, type Lang } from './tekst';
 
 type Props = { lang: Lang; soort: 'paneel' | 'scherm' | 'venster'; titel: string; onSluit: () => void; children: ReactNode; data?: Record<string, string> };

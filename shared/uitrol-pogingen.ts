@@ -85,7 +85,7 @@ export type PogingUit = {
 };
 export type PogingenAntwoord = { pogingen: PogingUit[]; totaal: number };
 
-/** `UPLOAD_ONDERBROKEN|<code>|<procent>` (src/uitrol/Upload.tsx) → de echte code erbinnen; anders de code zelf. */
+/** `UPLOAD_ONDERBROKEN|<code>|<procent>` (src/uitrol/Oplaad.tsx) → de echte code erbinnen; anders de code zelf. */
 export function pogingKernCode(code: string): string {
   const c = String(code || '').trim();
   const m = /^UPLOAD_ONDERBROKEN\|([^|]*)/.exec(c);

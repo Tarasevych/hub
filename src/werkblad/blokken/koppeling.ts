@@ -7,10 +7,10 @@
 //    zoals altijd via titleOverride/iconOverride. Terug in een blok wordt de stijl weer op het onderdeel gezet (heen-en-terug).
 import { BLOKKEN_SCHEMA, MAAT_AUTO, STANDAARD_INDELING, type Blok, type BlokInhoud, type Icoon, type Knoop, type KnoopId, type Label, type Onderdeel, type Uiterlijk } from '../../../shared/werkblad-blokken';
 import { blokUitWidget, knoopIds, naarCanvas, normaliseerBlok, vanCanvas } from '../../../shared/werkblad-blokken-boom';
-import type { DesktopEntry } from '../../../shared/werkblad-v3-types';
+import type { DesktopEntry } from '../../../shared/werkblad-v3-typen';
 
 export const SNEL_TOEGANG = 'wdg:snel-toegang';
-/** Tegels van «Швидкий доступ» (src/werkblad/widgets/Start.tsx, TEGELS) als register-ids, zelfde volgorde. Houd gelijk. */
+/** Tegels van «Швидкий доступ» (src/werkblad/onderdelen/Start.tsx, TEGELS) als register-ids, zelfde volgorde. Houd gelijk. */
 export const SNEL_TOEGANG_ITEMS: readonly string[] = ['mail', 'calendar', 'crm', 'cloud', 'github', 'tasks', 'notes', 'ai', 'mcp', 'huis', 'identity', 'api', 'admin'].map((d) => `svc:${d}`);
 export const STIJL_SLEUTEL = 'blokStijl';
 export const SCHEIDER = '~';

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { effectieveToegang, groepeer, herstelActies, recenteProblemen, voortgang } from '../../src/uitrol/weergave-v2';
 import { vertaalRegel } from '../../shared/terminal-taal';
-import { manifestVoor } from '../fixtures/uitrol/manifest-voorbeeld';
+import { manifestVoor } from '../bouwstenen/uitrol/manifest-voorbeeld';
 import { checker } from './hulp/nep-google';
 
 export async function main(): Promise<number> {

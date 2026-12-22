@@ -15,7 +15,7 @@ import Logo from '../merk/MerkLogo';
 import { accountStand, probleemUitleg, soortVan, wanneer, type AccountStand, type Soort } from './verbindingen-logica';
 import { verbindingenClient, VerbindingenBeheerFout, type VerbindingSoort } from './verbindingen-client';
 import { MaquetteHeld, MaquetteAnkerRail, type MaquetteAnkerItem } from '../maquette-kern';
-import { useIsMaquette } from '../thema/useThema';
+import { useIsMaquette } from '../thema/gebruikThema';
 import './verbindingen.css';
 import '../cloud-klassiek-maquette.css';
 

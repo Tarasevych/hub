@@ -1,5 +1,5 @@
 import { splitsAfzender } from './mail-afzender-weergave';
-import AfzenderBadge from './afzenders/AfzenderBadge';
+import AfzenderBadge from './afzenders/AfzenderKenteken';
 import { loadMailAttachmentBlob } from './mail-bijlage-lader';
 import { laadAntwoord, vergeetAntwoord } from './mail-antwoord-concepten';
 import { verzendAntwoordOpAchtergrond, toonMisluktMeldingBox } from './mail/uitgaande-post-achtergrond';

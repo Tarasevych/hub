@@ -12,7 +12,7 @@ try { if (localStorage.getItem(BRON_BASIS) !== null) localStorage.removeItem(BRO
 import { AlertTriangle, Archive, Bot, CheckCircle2, Clock, Cpu, Database, FileJson, Folder, HelpCircle, History, Inbox, List, Map as MapIcon, Monitor, RefreshCw, ScrollText, Server, Settings2, ShieldCheck, Table, Undo2 } from 'lucide-react';
 import Merk from '../merk/Merk';
 import { api } from '../platform/client';
-import { datum, duur, tr, type Afwijking, type BronId, type BronStand, type BronToestand, type Hoofdbron, type KaartKnoop, type Lang, type Stand } from './types';
+import { datum, duur, tr, type Afwijking, type BronId, type BronStand, type BronToestand, type Hoofdbron, type KaartKnoop, type Lang, type Stand } from './typen';
 import './bronnen.css';
 import HulpVraag from '../hulp/HulpVraag';
 

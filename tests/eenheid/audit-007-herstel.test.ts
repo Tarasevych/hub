@@ -102,7 +102,7 @@ export async function main(): Promise<number> {
   const beheerSrc = lees('src/BeheerUitrolWeergave.tsx');
   const adapterSrc = lees('src/uitrol/recent-v3/uitrol-recent-v3-adapter.ts');
   const v3BlokSrc = lees('src/uitrol/recent-v3/UitrolRecentV3Blok.tsx');
-  const runtimeSrc = lees('src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts');
+  const runtimeSrc = lees('src/uitrol/recent-v3/uitrol-recent-v3-looptijd.ts');
 
   const ladenSlice = beheerSrc.slice(
     beheerSrc.indexOf('const laden = useCallback'),
@@ -691,7 +691,7 @@ export async function main(): Promise<number> {
     'src/BeheerUitrolWeergave.tsx',
     'src/uitrol/recent-v3/uitrol-recent-v3-adapter.ts',
     'src/uitrol/recent-v3/UitrolRecentV3Blok.tsx',
-    'src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts',
+    'src/uitrol/recent-v3/uitrol-recent-v3-looptijd.ts',
     'shared/meldingen-ruimte.ts',
     'shared/mail-bcc-isolatie.ts',
     'src/CanoniekMeldingencentrum.tsx',

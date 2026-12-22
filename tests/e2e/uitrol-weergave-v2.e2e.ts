@@ -11,7 +11,7 @@ import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { checker } from '../eenheid/hulp/nep-google';
 import * as kern from '../../deploy/goedkeuring/webauthn-kern.mjs';
 import { getPool } from '../../server/platform/pg';
-import { manifestVoor } from '../fixtures/uitrol/manifest-voorbeeld';
+import { manifestVoor } from '../bouwstenen/uitrol/manifest-voorbeeld';
 import { startE2eServer, chromeArgs } from './server';
 import { techAan } from './hulp/tech';
 

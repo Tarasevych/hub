@@ -10,7 +10,7 @@
 // nog een bewuste systeemstap (alsSysteem) nodig hebben.
 import { getPool } from './pg';
 import { huidigeContext } from './context';
-import { registreerPoortMelder } from './auth-poort';
+import { registreerPoortMelder } from './aanmeld-poort';
 
 type Gedeeld = { lezen: Set<string>; schrijven: Set<string>; tot: number };
 let gedeeld: Gedeeld = { lezen: new Set(), schrijven: new Set(), tot: 0 };
@@ -94,7 +94,7 @@ export async function controleerRijen(tbl: string, actie: Actie, rijen: Geraakte
   return mis;
 }
 
-/** Vangnet van de toegangspoort (auth-poort.ts): anoniem verzoek kreeg 2xx op een niet-publieke route. */
+/** Vangnet van de toegangspoort (aanmeld-poort.ts): anoniem verzoek kreeg 2xx op een niet-publieke route. */
 export function meldAnoniem(patroon: string): void { noteer(patroon, '-', 'anoniem-2xx', 1, true); }
 registreerPoortMelder(meldAnoniem);
 

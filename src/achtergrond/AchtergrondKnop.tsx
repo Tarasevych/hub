@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, ChevronDown, RotateCcw, Waves, X } from 'lucide-react';
 import { ACHTERGROND_GRENZEN, ACHTERGROND_NIVEAUS, ACHTERGROND_NIVEAU_WAARDEN, achtergrondNiveau, achtergrondVolledig, normaliseerAchtergrond, type AchtergrondKader, type AchtergrondKleuren, type AchtergrondNiveau, type AchtergrondOvergang, type AchtergrondStand, type UiterlijkAchtergrond } from '../../shared/uiterlijk';
-import { useThemaStand, zetAchtergrond } from '../thema/useThema';
+import { useThemaStand, zetAchtergrond } from '../thema/gebruikThema';
 import './achtergrond-knop.css';
 
 type Tr = (uk: string, nl: string) => string;

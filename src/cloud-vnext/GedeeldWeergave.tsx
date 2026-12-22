@@ -15,7 +15,7 @@ import { kopieerNaarKlembord } from './DeelVenster';
 import { SOORT_ICOON, bewaarBlob, cloudFoutTekst, vanB64 } from './hulp';
 import { MaquetteHeld, useIsKlassiekMaquette, type MaquetteHeldStatistiek } from '../maquette-kern';
 import { isKlassiekPalet, leesKeuze } from '../thema/kern';
-import { useIsMaquette, useThemaStand } from '../thema/useThema';
+import { useIsMaquette, useThemaStand } from '../thema/gebruikThema';
 import { bytesTekst, datumTekst, foutTekst, tr, type Lang } from './tekst';
 import './cloud-vnext.css';
 import './cloud-vnext-delen.css';

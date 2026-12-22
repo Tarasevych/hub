@@ -8,7 +8,7 @@
 #   mijn-ruimte-installeer terminal-inrichten --status | --uit
 #
 # Wat er gebeurt (als root, op de console — de site kan dit nooit zelf):
-#   1. koppelcode: dist-server/apparaat-koppelcode.mjs als de DIENSTgebruiker (systemd-run, geheimen van de dienst, zoals migrate.mjs):
+#   1. koppelcode: dist-server/apparaat-koppelcode.mjs als de DIENSTgebruiker (systemd-run, geheimen van de dienst, zoals migreer.mjs):
 #      dezelfde eenmalige code als op mcp.* → Пристрої, ruimte «technisch», 5 minuten, alleen de hash in de database;
 #   2. de code gaat via stdin (nooit als argument, nooit in een logboek) naar `agent.mjs pair --code -` als de GEWONE gebruiker (beheer):
 #      roots = thuismap (schrijven) + /srv/mijn-ruimte en /var/log (alleen lezen); allow = vaste lijst (shared/terminal-opdrachten.ts
@@ -116,8 +116,9 @@ inrichten() {
   naam="${naam:-$(hostname -s) · сервер ($gebruiker)}"
   [[ "$naam" =~ ^[^$'\n'$'\r'|]{1,120}$ ]] || fout "--naam: max 60 tekens zonder | of regeleinden"
   if [ -z "$server" ]; then
-    local domeinnaam
-    domeinnaam="$(sed -n "s/^export const PUBLIC_DOMAIN = '\([a-z0-9.-]*\)';.*/\1/p" "$HUIDIG/backend/deployment-identiteit.ts" 2>/dev/null | head -1)"
+    local domeinnaam ident_pad="$HUIDIG/backend/uitrol-identiteit.ts"
+    if [ -f "$ident_pad" ]; then d="$(sed -n "s/^export const PUBLIC_DOMAIN = '\([a-z0-9.-]*\)';.*/\1/p" "$ident_pad" | head -1)"; fi
+    domeinnaam="$d"
     [ -n "$domeinnaam" ] || fout "domein van de site niet gevonden; geef --server https://mcp.<uw-domein>"
     server="https://mcp.$domeinnaam"
   fi

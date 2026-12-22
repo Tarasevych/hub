@@ -114,7 +114,7 @@ export async function techSamenvatting(): Promise<TechSamenvatting> {
   const r = releaseInfo();
   let uitrol: TechSamenvatting['uitrol'] = [];
   try {
-    const { runsLijst } = await import('./uitrol-runs');
+    const { runsLijst } = await import('./uitrol-uitvoeringen');
     const l = await runsLijst({ perPagina: 5 });
     uitrol = l.runs.map((x) => ({ id: x.id, versie: x.versie, staat: x.staat, stap: x.stap, pct: x.pct, gestart: x.gestart, geeindigd: x.geeindigd, uk: x.uk, nl: x.nl }));
   } catch { uitrol = []; }

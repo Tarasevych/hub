@@ -2,7 +2,7 @@
 // of een duidelijke waarschuwing «зібрано поза git: <причина>» / «коміт невідомий» — nooit «unknown» of een leeg streepje.
 import { AlertTriangle } from 'lucide-react';
 import { commitWeergave } from '../../shared/bron-commit';
-import type { Lang } from './types';
+import type { Lang } from './typen';
 
 export default function CommitTekst({ lang, commit, kort = false }: { lang: Lang; commit: string | null | undefined; kort?: boolean }) {
   const c = commitWeergave(lang, commit);

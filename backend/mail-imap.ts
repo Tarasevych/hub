@@ -13,7 +13,7 @@
 //      een vaste verzameling velden, dus er is geen pad waarlangs het geheim naar buiten lekt.
 //   3. GEEN vrij in te vullen host. De host en poort komen uit de vaste lijst shared/mail-aanbieders.ts. Daarmee bestaat
 //      er geen veld waarin iemand een binnenadres (SSRF) kan zetten — anders dan bij CalDAV, waar een eigen adres juist
-//      de bedoeling is en de SSRF-controle in backend/veilige-fetch.ts zit.
+//      de bedoeling is en de SSRF-controle in backend/veilig-ophalen.ts zit.
 //
 // WAT HIER (NOG) NIET IS: post ophalen en bewaren. Dit is de koppeling en de controle ervan; het binnenhalen van berichten
 // loopt bij deze diensten nog niet. Dat staat ook zo op de pagina — geen knop die meer belooft dan de server doet.

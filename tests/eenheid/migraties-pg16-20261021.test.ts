@@ -1,7 +1,7 @@
 // Regressie 21.10.2026: migraties op PostgreSQL 16 (BYOS; Ubuntu 24.04 LTS levert PG16) en de 404 op /downloads/extension-version.json.
 //  1) 0007 gebruikte `ALTER COLUMN … SET EXPRESSION` (alleen PG17) → op PG16 «MIGRATIE_MISLUKT:0007 … syntax error at or near "EXPRESSION"».
 //     Nu: PG17 voert via EXECUTE exact de oude opdracht uit (statisch vergeleken), PG16 bouwt de kolom opnieuw op.
-//  2) Echte migrator (server/migrate.ts) op een EIGEN, nieuwe database: 0001→laatste + rechten.sql, tweede run «niets te doen»,
+//  2) Echte migrator (server/migreer.ts) op een EIGEN, nieuwe database: 0001→laatste + rechten.sql, tweede run «niets te doen»,
 //     een al geregistreerde 0007 wordt nooit opnieuw gelezen (geen controlesom). De database wordt aan het eind verwijderd.
 //  3) Minimale versie (server/pg-versie.ts) + controle in deploy/installeer-app.sh vóór back-up en migraties.
 //  4) dist/downloads/extension-version.json: ook een losse `vite build` maakt hem (plugin), elk subdomein krijgt 200.
@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import pg from 'pg';
-import { migrate } from '../../server/migrate';
+import { migrate } from '../../server/migreer';
 import { closePool } from '../../server/platform/pg';
 import { PG_MIN_VERSIE_NUM, pgVersie, pgVersieMelding } from '../../server/pg-versie';
 import { checker } from './hulp/nep-google';
@@ -29,7 +29,7 @@ const OUDE_0007_OPDRACHT = `ALTER TABLE app.records ALTER COLUMN owner_id SET EX
 // sha256 van alles NA die opdracht in het oude bestand (functies, trigger, policy's): moet ongewijzigd zijn.
 const OUDE_0007_REST_SHA = '3e23473c8776b743339a71f75a9fa8d941e5d0250de2f85818af745b3fe25bb9';
 
-const lees = (f: string) => readFileSync(f, 'utf8');
+const lees = (f: string) => readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 const sha = (t: string) => createHash('sha256').update(t).digest('hex');
 
 function dbUrl(basis: string, db: string): string { const u = new URL(basis); u.pathname = `/${db}`; return u.toString(); }
@@ -89,17 +89,17 @@ export async function main(): Promise<number> {
     pgVersieMelding({ num: 160015, tekst: '16.15' }) === null && pgVersieMelding({ num: 170006, tekst: '17.6' }) === null && PG_MIN_VERSIE_NUM === 160000
     && /^PG_VERSIE_TE_OUD:15\.8: PostgreSQL 15 wordt niet ondersteund; minimaal PostgreSQL 16/.test(pgVersieMelding({ num: 150008, tekst: '15.8' }) || '')
     && /Er is niets aan de database gewijzigd/.test(pgVersieMelding({ num: 140013, tekst: '14.13' }) || '') && /не підтримується.*Базу даних не змінено/.test(pgVersieMelding({ num: 140013, tekst: '14.13' }) || ''));
-  const mig = lees(join(W, 'server/migrate.ts'));
-  check('migrate.ts: versiecontrole vóór CREATE SCHEMA en vóór elke migratie; --pg-controle (exit 3) verandert niets',
+  const mig = lees(join(W, 'server/migreer.ts'));
+  check('migreer.ts: versiecontrole vóór CREATE SCHEMA en vóór elke migratie; --pg-controle (exit 3) verandert niets',
     mig.indexOf('pgVersieMelding(await pgVersie(pool))') > 0 && mig.indexOf('pgVersieMelding(await pgVersie(pool))') < mig.indexOf("CREATE SCHEMA IF NOT EXISTS app")
     && /--pg-controle/.test(mig) && /process\.exitCode = 3/.test(mig));
   const inst = lees(join(W, 'deploy/installeer-app.sh'));
   const migreren = inst.slice(inst.indexOf('\nmigreren() {'), inst.indexOf('\nomzetten() {'));
-  check('installer: pg_versie_controleren (migrate.mjs --pg-controle, zelfde rol/omgeving) vóór back-up en migraties, melding nl + uk',
-    /pg_versie_controleren\(\) \{[\s\S]*dist-server\/migrate\.mjs" --pg-controle[\s\S]*3\) fout "PostgreSQL is te oud[^"]*застаріла/.test(inst)
+  check('installer: pg_versie_controleren (migreer.mjs --pg-controle, zelfde rol/omgeving) vóór back-up en migraties, melding nl + uk',
+    /pg_versie_controleren\(\) \{[\s\S]*dist-server\/migreer\.mjs"[\s\S]*--pg-controle[\s\S]*3\) fout "PostgreSQL is te oud[^"]*застаріла/.test(inst)
     && migreren.indexOf('pg_versie_controleren "$doel"') > 0 && migreren.indexOf('pg_versie_controleren "$doel"') < migreren.indexOf('back-up vóór migratie')
-    && migreren.indexOf('pg_versie_controleren "$doel"') < migreren.indexOf('migrate.mjs"')
-    && /voortgang pgversie [0-9]+ /.test(inst));
+    && migreren.indexOf('pg_versie_controleren "$doel"') < migreren.indexOf('migreer.mjs"')
+    && /voortgang pgversie (?:"\$\{UITROL_KETEN_PCT_PGVERSIE:-[0-9]+\}"|[0-9]+) /.test(inst));
   check('deploy/LEESMIJ.nl.md noemt het minimum (16), de aanbeveling (17) en de controle vóór de migraties',
     /minimaal \*\*16\*\*[\s\S]{0,200}aanbevolen \*\*17\*\*[\s\S]{0,400}--pg-controle/.test(lees(join(W, 'deploy/LEESMIJ.nl.md'))));
 
@@ -180,14 +180,14 @@ export async function main(): Promise<number> {
   // De vite-plugin zelf (vite.config.ts → plugins: [..., extensieDownloadsPlugin()]) zoals vite hem aanroept: configResolved + closeBundle.
   const pluginDist = mkdtempSync(join(tmpdir(), 'mr-vite-uit-'));
   try {
-    const { extensieDownloadsPlugin } = await import(pathToFileURL(join(W, 'scripts/extensie-downloads.mjs')).href) as { extensieDownloadsPlugin: () => { name: string; apply: string; configResolved: (c: unknown) => void; closeBundle: () => void } };
+    const { extensieDownloadsPlugin } = await import(pathToFileURL(join(W, 'scripts/extensie-pakketten.mjs')).href) as { extensieDownloadsPlugin: () => { name: string; apply: string; configResolved: (c: unknown) => void; closeBundle: () => void } };
     const p = extensieDownloadsPlugin();
     p.configResolved({ root: tmpdir(), build: { outDir: pluginDist } });
     p.closeBundle();
     const v2 = JSON.parse(lees(join(pluginDist, 'downloads', 'extension-version.json')));
     check('vite-plugin mr-extensie-downloads (apply: build): na closeBundle staat <outDir>/downloads/extension-version.json er', p.name === 'mr-extensie-downloads' && p.apply === 'build' && v2.version === JSON.parse(lees(join(W, 'extension/manifest.json'))).version);
   } catch (e) { check('vite-plugin mr-extensie-downloads', false, String((e as Error)?.stack || e)); } finally { rmSync(pluginDist, { recursive: true, force: true }); }
-  const vragers = ['src/ExtensieUpdateBand.tsx', 'src/BrowserExtensiePaneel.tsx', 'src/agenten/TabApparaten.tsx', 'src/AgentInrichtingWizard.tsx'].filter((f) => lees(join(W, f)).includes("'/downloads/extension-version.json'"));
+  const vragers = ['src/ExtensieBijwerkBand.tsx', 'src/BrowserExtensiePaneel.tsx', 'src/agenten/TabApparaten.tsx', 'src/AgentInrichtingStappenplan.tsx'].filter((f) => lees(join(W, f)).includes("'/downloads/extension-version.json'"));
   check('wie het bestand opvraagt is bekend (ExtensieUpdateBand op elke pagina + 3 panelen)', vragers.length === 4, vragers.join(','));
   const dist = mkdtempSync(join(tmpdir(), 'mr-dist-dl-'));
   writeFileSync(join(dist, 'index.html'), '<!doctype html><title>spa</title>');
@@ -200,7 +200,7 @@ export async function main(): Promise<number> {
   let server: http.Server | null = null;
   try {
     const { createServer } = await import('../../server/start');
-    const { SERVICE_HOSTS } = await import('../../backend/deployment-identiteit');
+    const { SERVICE_HOSTS } = await import('../../backend/uitrol-identiteit');
     server = createServer();
     await new Promise<void>((r) => server!.listen(0, '127.0.0.1', () => r()));
     const poort = (server.address() as { port: number }).port;

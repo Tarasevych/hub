@@ -2,7 +2,7 @@
 //
 // Waarom een eigen route en niet /api/owner/ai/werkruimte/chat: het zijpaneel is een extensiepagina (chrome-extension://…). Een
 // POST met cookie en Origin chrome-extension:// wijst server/start.ts af (CSRF_ORIGIN_DENIED) — terecht. Daarom gaat dit zoals de
-// andere extensieroutes: Authorization: Bearer <agenttoken> van het slot, ZONDER cookie (PUBLIEKE_ROUTES in auth-poort.ts,
+// andere extensieroutes: Authorization: Bearer <agenttoken> van het slot, ZONDER cookie (PUBLIEKE_ROUTES in aanmeld-poort.ts,
 // EXTENSIE_PADEN in server/start.ts).
 //
 // Wat het agenttoken mag — en niet meer dan dat:

@@ -2,7 +2,7 @@
 // ALLEEN LEZEN.
 //
 //   • De sleutel: een BEPERKTE sleutel van Stripe (rk_live_… of rk_test_…) met alleen leesrechten, die de eigenaar zelf in de
-//     kluis van de site zet (doel «stripe», admin → Інтеграції → Майстер підключень → Stripe; shared/integraties-wizard.ts).
+//     kluis van de site zet (doel «stripe», admin → Інтеграції → Майстер підключень → Stripe; shared/integraties-stappenplan.ts).
 //     Een volledige geheime sleutel (sk_…) of een publieke (pk_…) wordt GEWEIGERD: een AI-hulpmiddel dat alleen leest, hoort geen
 //     sleutel te hebben die geld kan verplaatsen. De sleutel verlaat de server alleen als Authorization-header naar api.stripe.com;
 //   • alleen GET op /v1/charges, /v1/invoices, /v1/payouts (en /v1/balance bij de controle), met paginering (limit + starting_after);
@@ -10,7 +10,7 @@
 //     cijfers, geen betaal- of factuurlinks (een hosted_invoice_url is een sleutel om te betalen);
 //   • zonder sleutel: een eerlijke fout met de weg naar de wizard, nooit een lege lijst die «geen betalingen» lijkt.
 import { apiPlatformVaultItems, readOwnerVaultPlaintext } from './api-platform-kluis';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 
 export const STRIPE_API = 'https://api.stripe.com';
 export const STRIPE_DOEL = 'stripe';

@@ -40,7 +40,7 @@ export async function main(): Promise<number> {
   const { check, einde } = checker('ruimte-meldingen');
   const pool = getPool('systeem');
   const idx = await import('../../backend/index');
-  const { ECOSYSTEM_COOKIE } = await import('../../backend/deployment-identiteit');
+  const { ECOSYSTEM_COOKIE } = await import('../../backend/uitrol-identiteit');
   const sfx = randomBytes(4).toString('hex');
   const stil = console.error; console.error = () => {};
 
@@ -235,7 +235,7 @@ export async function main(): Promise<number> {
     check('scherm: CanonicalChrome filtert nog steeds via meldingenVoorRuimte (dat nu het serverveld volgt) en het type kent «ruimte»',
       /meldingenVoorRuimte\(serverNotifications,ruimte\)/.test(lees('src/CanoniekOmlijsting.tsx')) && /ruimte\?:\s*'prive'\s*\|\s*'technisch'/.test(lees('src/canoniek-meldingen.ts')));
     check('push: er is geen web-push/abonnement in de site (service-worker zonder push) — de enige weg is dit overzicht, dus de regel dekt alles',
-      !/push|Notification/.test(lees('public/service-worker.js')) && !/PushManager|pushManager/.test(lees('src/main.tsx')));
+      !/push|Notification/.test(lees('public/service-worker.js')) && !/PushManager|pushManager/.test(lees('src/hoofd.tsx')));
   } finally {
     console.error = stil;
     await pool.query(`DELETE FROM app.records WHERE tbl=$1 AND (data->>'recipientUserId' = $2 OR data->>'overgedragenVan' = $2)`, [MELDING_TABEL, dev.id]).catch(() => undefined);

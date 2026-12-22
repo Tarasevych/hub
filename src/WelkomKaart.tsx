@@ -4,7 +4,7 @@
 import { useState, type ReactElement } from 'react';
 import { ArrowRight, Bot, CalendarDays, ChevronDown, ChevronUp, Leaf, Mail, X } from 'lucide-react';
 import { canonicalNavigationUrl } from './canoniek-navigatie';
-import { useIsMaquette } from './thema/useThema';
+import { useIsMaquette } from './thema/gebruikThema';
 import './welkom-kaart.css';
 
 type Service = 'mail' | 'cloud' | 'mcp';

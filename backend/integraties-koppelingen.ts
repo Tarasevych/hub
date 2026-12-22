@@ -17,7 +17,7 @@ import { adapterTempo, type AdminGate, type Levend, type Stand } from './beheer-
 import { denyMutation, rejectForeignOwnerUserId } from './rbac';
 import { gegevensRuimteVeilig } from './ruimte-scheiding';
 import { herversleutelEnvelop, isGeslotenFout, ontzegel, registreerHerversleutelaar, verzegel, type KluisLade } from './sleutelkluis';
-import { pinnedFetch, privateAddress } from './veilige-fetch';
+import { pinnedFetch, privateAddress } from './veilig-ophalen';
 import type { Haal } from './verbinding-adapters/gemeen';
 import { mqttControle } from './verbinding-adapters/mqtt';
 import { s3Lijst } from './verbinding-adapters/s3';

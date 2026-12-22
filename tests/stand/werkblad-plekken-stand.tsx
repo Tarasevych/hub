@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { useEffect, useRef, useState } from 'react';
 import { MAAT_AUTO, STANDAARD_INDELING, type Blok, type Knoop, type Neerzetting, type NeerzetOordeel, type Onderdeel, type Plek, type Sleepbron } from '../../shared/werkblad-blokken';
 import { LaagGeschiedenis, beoordeelNeerzetting, maakPlek, redenTekst, zoek, type PlekContext } from '../../shared/werkblad-plekken';
-import type { DesktopEntry } from '../../shared/werkblad-v3-types';
+import type { DesktopEntry } from '../../shared/werkblad-v3-typen';
 import { installeerSleepregelaar } from '../../src/werkblad/blokken/slepen';
 import { menuAlsPlek, menuLijstVan, menuPlek, menuPlekkenUitDom } from '../../src/werkblad/blokken/menu-adapter';
 import { PlekKiezer, type PlekKeuze } from '../../src/werkblad/blokken/PlekKiezer';

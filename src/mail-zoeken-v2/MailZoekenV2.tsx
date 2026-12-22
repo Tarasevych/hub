@@ -12,7 +12,7 @@ import {
 } from '../mail-zoek';
 import type { MailRecentSearch, MailSavedSearch } from '../mail-zoek-cache';
 import { mailQuarterRange, mailSeasonRange, mailDateLabel, mailLocalIso } from '../mail-datum-periodes';
-import MailSearchActiveChips from '../MailZoekActiefChips';
+import MailSearchActiveChips from '../MailZoekActiefStrookjes';
 import MailDateCalendar from '../MailDatumKalender';
 import {
   grensStand, grootteFout, leesModus, markeer, metLeesModus, normaliseerGrootte, operatorVoorstellen, periodeTekst,

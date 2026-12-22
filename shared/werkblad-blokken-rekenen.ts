@@ -3,7 +3,7 @@
 // 'auto' reproduceert exact de huidige CSS van «Швидкий доступ» (src/werkblad/werkblad.css:155-160, :233):
 //   raster repeat(auto-fill,minmax(84px,1fr)), rijen minmax(68px,1fr), tussenruimte 8, icoon 36px kader / 20px tekening;
 //   blokbreedte ≤ 380px → cellen 70px, rijen 54px, tussenruimte 6, icoon 28px / 16px tekening.
-import type { ApparaatKlasse } from './werkblad-v3-types';
+import type { ApparaatKlasse } from './werkblad-v3-typen';
 import {
   BLOKKEN_LIMIETEN, STANDAARD_INDELING,
   type Berekend, type Blok, type BlokIndeling, type Icoon, type Kader, type Knoop, type KnoopId, type Label, type Maat, type Onderdeel, type Uiterlijk,

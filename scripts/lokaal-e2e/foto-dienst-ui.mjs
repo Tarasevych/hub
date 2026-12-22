@@ -3,7 +3,7 @@
 import pg from 'pg'; import { createHash, randomBytes, randomUUID } from 'node:crypto'; import { mkdirSync } from 'node:fs';
 const { chromium } = await import(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 const POORT = process.env.E2E_PROXY_PORT || '8443'; const UIT = process.env.E2E_UIT || '/tmp/pw-foto'; mkdirSync(UIT, { recursive: true });
-const FIX = new URL('../../tests/fixtures/foto/', import.meta.url).pathname;
+const FIX = new URL('../../tests/bouwstenen/foto', import.meta.url).pathname;
 const sha = v => createHash('sha256').update(v).digest('hex');
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const res = []; const check = (n, ok, i = '') => { res.push(ok); console.log(`${ok ? 'OK  ' : 'FOUT'} ${n}${i ? ' — ' + i : ''}`); };

@@ -15,7 +15,7 @@ const Overzicht = lazy(() => import('./onderdelen/Overzicht'));
 const Kartotheek = lazy(() => import('./onderdelen/Kartotheek'));
 const Relatiekaart = lazy(() => import('./onderdelen/Relatiekaart'));
 const Controles = lazy(() => import('./onderdelen/Controles'));
-const Releases = lazy(() => import('./onderdelen/Releases'));
+const Releases = lazy(() => import('./onderdelen/Uitgaven'));
 const Mogelijkheden = lazy(() => import('./onderdelen/Mogelijkheden'));
 const Geschiedenis = lazy(() => import('./onderdelen/Geschiedenis'));
 const Bronnen = lazy(() => import('./onderdelen/Bronnen'));

@@ -1,6 +1,6 @@
 // KLIMOP-018 (21.11.2026): перша хвиля виправлень за незалежною перевіркою «Плюща» (GPT-6.2 Astra (Ультра))
 // робіт KLIMOP-001–017 (Gemini 4 Carbon (High)); виправлення виконує Claude Opus 5.5 (High) у Google Antigravity.
-//   1. Межа «клієнт ↔ сервер»: жоден власний модуль, досяжний від src/main.tsx, не імпортує вбудованих модулів Node.js
+//   1. Межа «клієнт ↔ сервер»: жоден власний модуль, досяжний від src/hoofd.tsx, не імпортує вбудованих модулів Node.js
 //      (вада: KlimopPaneel.tsx через shared/klimop/diensten.ts затягнув node:crypto, чисте складання падало з кодом 1);
 //      негативний зразок у тимчасовій теці доводить, що перевірка справді ловить порушення.
 //   2. Пошуковий покажчик актуальний, панель «Плюща» має доступ «technisch» і перехід #orch.
@@ -33,7 +33,7 @@ export async function main(): Promise<number> {
 
   // 1. Межа клієнта.
   const fouten = await klantServergrensFouten({ wortel: WORTEL });
-  check('від src/main.tsx жоден власний модуль не імпортує вбудованих модулів Node.js', fouten.length === 0, JSON.stringify(fouten));
+  check('від src/hoofd.tsx жоден власний модуль не імпортує вбудованих модулів Node.js', fouten.length === 0, JSON.stringify(fouten));
   const paneel = lees('src/agenten/KlimopPaneel.tsx');
   const klant = lees('src/klimop/klimop-klant.ts');
   check('KlimopPaneel.tsx і klimop-klant.ts беруть перелік служб із чистого diensten-catalogus',
@@ -54,7 +54,7 @@ export async function main(): Promise<number> {
     writeFileSync(join(tmp, 'package.json'), JSON.stringify({ name: 'zrazok', dependencies: { buffer: '6.0.3' } }));
     writeFileSync(join(tmp, 'shared/server.ts'), "import { createHash } from 'node:crypto';\nexport const h = (s: string) => createHash('sha256').update(s).digest('hex');\n");
     writeFileSync(join(tmp, 'shared/schoon.ts'), "import { Buffer } from 'buffer';\nexport const b = Buffer.from('a');\n");
-    writeFileSync(join(tmp, 'src/main.tsx'), "import { h } from '../shared/server';\nimport { b } from '../shared/schoon';\nconsole.log(h('x'), b);\n");
+    writeFileSync(join(tmp, 'src/hoofd.tsx'), "import { h } from '../shared/server';\nimport { b } from '../shared/schoon';\nconsole.log(h('x'), b);\n");
     const neg = await klantServergrensFouten({ wortel: tmp });
     check('негативний зразок: імпорт node:crypto з досяжного модуля виявлено', neg.length === 1 && neg[0].module === 'node:crypto' && neg[0].importeur === join('shared', 'server.ts'), JSON.stringify(neg));
     check('клієнтський заміник із package.json (buffer) не вважається порушенням', !neg.some((f: any) => f.module === 'buffer'));

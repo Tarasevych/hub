@@ -1,14 +1,14 @@
 import { Suspense, lazy as lazyZoek } from 'react';const ZoekPagina=lazyZoek(()=>import('./zoek/ZoekPagina'));
 import{leesCacheAccount}from'./lees-cache';const HubRecent=lazyZoek(()=>import('./HubRecent'));import NietGevonden from './NietGevonden';import { routeOnbekend } from './canoniek-navigatie';/* PERF-001 (09.11.2026): notities en agenda lui geladen (alleen op hub.* in die tabbladen nodig; ~110 KB minder in de startbundel van elk subdomein). */const HubNotes=lazyZoek(()=>import('./HubNotities'));/* Zone F 22.10.2026: het werkblad (src/werkblad) is de hoofdpagina /overzicht; het oude bureaublad (src/bureau) wordt bij het eerste openen overgezet. Lui geladen: de hub-bundel blijft licht. */const Werkblad=lazyZoek(()=>import('./werkblad/Werkblad'));const Agenda=lazyZoek(()=>import('./agenda/Agenda'));import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useZwevendePlek, ZwevendPortaal, zwevendStijl } from './platform/zwevend-menu'; /* ZWEVEND-001 */
-// IDENTITEIT-014: kopiëren van de privélink (kopieerTekst, KOPIEER_MISLUKT) zit nu in src/delen/useDelen.ts
+// IDENTITEIT-014: kopiëren van de privélink (kopieerTekst, KOPIEER_MISLUKT) zit nu in src/delen/gebruikDelen.ts
 import { ArrowDown, ArrowUp, BrainCircuit, CalendarDays, Check, ChevronDown, ChevronUp, Copy, ExternalLink, Eye, EyeOff, FileText, FolderOpen, Github, Link2, LogOut, Mail, Maximize2, Minimize2, MoreHorizontal, PanelsTopLeft, Pencil, Plus, RotateCcw, Search, Settings, Share2, Trash2, UserPlus, Users, Workflow, X } from 'lucide-react';
 import { api, image as appImage, invitesClient } from './platform/client';
 import { BevestigDialoog } from './platform/BevestigDialoog'; // IDENTITEIT-013
 import { SkeletBlok } from './platform/SkeletBlok';
 import { LegeStaatKaart } from './platform/LegeStaatKaart';
 import { createPortal } from 'react-dom'; // IDENTITEIT-014: hub-vensters in document.body (anders onder de zijbalk/scrim van .canonical-workspace)
-import { useDelen } from './delen/useDelen'; import { haalMeldingNaHerladen } from './platform/melding-na-herladen';import { LedenLijst } from './delen/LedenLijst'; import { LinkOpties, LinksLijst } from './delen/LinksLijst'; import { STANDAARD_LINK_DAGEN, vervalTekst, type LinkDagen } from '../shared/deel-links'; /* IDENTITEIT-015 */ // IDENTITEIT-014: één hook + lijst voor hub en instellingencentrum
+import { useDelen } from './delen/gebruikDelen'; import { haalMeldingNaHerladen } from './platform/melding-na-herladen';import { LedenLijst } from './delen/LedenLijst'; import { LinkOpties, LinksLijst } from './delen/LinksLijst'; import { STANDAARD_LINK_DAGEN, vervalTekst, type LinkDagen } from '../shared/deel-links'; /* IDENTITEIT-015 */ // IDENTITEIT-014: één hook + lijst voor hub en instellingencentrum
 import { geldigeKeuze, linkMakenVraag, rolNaarKeuze, toegangGevenVraag, uitnodigingAfgewezen, waaromNiet, type KeuzeRol } from './delen/delen-logica';
 import { verborgenVoorAi } from './menselijke-actie'; // IDENTITEIT-014: de uitnodigingslink is een eenmalig geheim
 import { magRolBeheren, type WerkruimteRol } from '../shared/werkruimte-rechten';
@@ -21,7 +21,7 @@ import { setAccountClaim } from './account-claim';
 import './ecosysteem-productie.css';
 import './hub-functioneel-blokken.css';
 import './hub-overzicht-maquette.css';
-const HubBlockWidget = lazyZoek(() => import('./HubBlokWidget'));
+const HubBlockWidget = lazyZoek(() => import('./HubBlokOnderdeel'));
 import {accountRechten} from './account-rechten';
 import WelkomKaart from './WelkomKaart';
 import {techRuimteBijLaden, techVernieuwen, useTech} from './tech/tech-opslag';
@@ -35,10 +35,10 @@ import GeheimInvoer from './geheim/GeheimInvoer';
 import OwnerIdentityAuthorize from './EigenaarIdentiteitAutoriseer';
 import OwnerIdentityCallback from './EigenaarIdentiteitTerug';
 import {markeerOauthTerug} from './google-terug-markering';
-import useCanonicalHubAuth,{hubAuthBody} from './useCanoniekHubAuth';
+import useCanonicalHubAuth,{hubAuthBody} from './gebruikCanoniekHubAanmelding';
 import {zijbalkVanServer} from './zijbalk-voorkeuren';
 import {weergaveVanServer} from './weergave-uiterlijk';
-import {useIsMaquette,useThemaPresentatie} from './thema/useThema';
+import {useIsMaquette,useThemaPresentatie} from './thema/gebruikThema';
 import {MaquetteAnkerRail,MaquetteHeld,abonneerOpenLaag,type MaquetteAnkerItem,type MaquetteHeldStatistiek} from './maquette-kern';
 import {applyDocumentPresentationTheme,clearCachedAvatar,HUB_LAYOUTS_STORAGE_KEY,migrateLegacyPresentationStorage,readSharedPreferences,rememberAvatarUrl,themePreferenceFromValue,watchSharedPreferences,weergaveRuimteNu,writeSharedPreferences,zetWeergaveAccount,type ThemePreference} from './gedeelde-voorkeuren';
 import {chooseExplicitLanguage,persistBrowserLanguage,resolveAccountLanguage,resolveInitialLanguage} from './taal-controller';
@@ -52,7 +52,7 @@ const SiteBouwerPagina = lazyZoek(() => import('./sitebouwer/SiteBouwerPagina'))
 import {retainEqual} from './stabiel-toestand';
 import {leesAanmeldenOnthouden,zetAanmeldenOnthouden} from './aanmelden-onthouden';
 import {cacheAccountKey,clearDomainViewCache,clearViewAccounts,forgetViewAccount,forgetViewAccountEverywhere,rememberViewAccountEverywhere,viewAccountForService,type DomainViewAddress} from './domein-weergave-cache';
-import {useStableViewModel} from './useStabielWeergaveModel';
+import {useStableViewModel} from './gebruikStabielWeergaveModel';
 import {resolveCanonicalRoute} from './canoniek-dienst';
 import CanonicalAccountMenu,{type AccountMenuSnapshot,type RememberedAccount} from './CanoniekAccountMenu';
 import {forgetAccountPreviewHistory} from './account-voorbeeld-geschiedenis';
@@ -207,7 +207,7 @@ function HubApp({active=true}:{active?:boolean}) {
   const confirmAccountDelete = async () => { if (!deleteTarget || deleteConfirm.trim().toLowerCase() !== deleteTarget.email.toLowerCase()) return; try { const confirmEmail = deleteConfirm.trim().toLowerCase(); /* IDENTITEIT-015: старий /api/account/delete закрито (410) — той самий маршрут, що й на id.* (step-up, кодове слово, аудит). */await api.post('/api/owner/identity/account/delete', authData({confirmEmail, codewoord: deleteCodewoord})); invalidateMailAccountsSwrCache(); wisV3SWR(); wisWerkbladSWR(); setDeleteTarget(null); setDeleteConfirm(''); setDeleteCodewoord(''); await bootstrap();setModal(null) } catch (e) { const w = foutNaarTekst(e); setMessage(w ? (lang === 'uk' ? w[0] : w[1]) : t.error); } };
   const recoverAccount = async (mode: 'restore' | 'fresh') => { try { await api.post('/api/owner/identity/account/recover', authData({mode})); await bootstrap(); } catch (e) { const w = foutNaarTekst(e); setMessage(w ? (lang === 'uk' ? w[0] : w[1]) : t.error); } };
   const restoreArchivedSpace = async (id: string) => { try { await api.post(`/api/owner/identity/account/workspaces/${id}/restore`, authData()); await bootstrap(); await openAccount(); } catch { setMessage(t.error); } }; 
-  // IDENTITEIT-014: delen via één hook (src/delen/useDelen.ts), dezelfde als in het instellingencentrum. Rechten volgen de rol in DEZE ruimte
+  // IDENTITEIT-014: delen via één hook (src/delen/gebruikDelen.ts), dezelfde als in het instellingencentrum. Rechten volgen de rol in DEZE ruimte
   // (/api/bootstrap → workspaceRole, en /api/share/members → rol), niet de rol op de site: een beheerder van een gedeelde ruimte mag
   // daar delen, een sitebeheerder die hier alleen kijker is niet. De privélink wijst altijd naar de hub.
   const rolHier: WerkruimteRol | null = spaces.find((item) => item.id === spaceId)?.workspaceRole ?? null;

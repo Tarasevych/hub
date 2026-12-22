@@ -1,7 +1,7 @@
 // SITEBOUWER-005 — повний клієнт API конструктора `/api/owner/sitebouwer/*` із підтримкою tabContext.
 import { api } from '../platform/client';
 import type { AanbodBestelDoel, AanbodKaartItem, AanbodSoort } from '../../shared/sitebouwer-aanbod-model';
-import type { SiteAiVoorstel } from '../../shared/sitebouwer-ai-patch';
+import type { SiteAiVoorstel } from '../../shared/sitebouwer-ai-wijziging';
 import type { SiteAutomatisering } from '../../shared/sitebouwer-automatiseringen';
 import type { BlogBericht } from '../../shared/sitebouwer-blog-en-formulieren-v2';
 import type {

@@ -2,8 +2,8 @@
 // поза налаштуванням порожнього хвоста немає; спливні меню (вітрина «Живий робочий стіл», блоки полотна) завжди поверх.
 // Draaien: node scripts/eenheidstests.mjs werkblad-veld-zwevend
 import { readFileSync } from 'node:fs';
-import type { CanvasLayout, DesktopEntry } from '../../shared/werkblad-v3-types';
-import { WERKBLAD_V3_LIMIETEN } from '../../shared/werkblad-v3-types';
+import type { CanvasLayout, DesktopEntry } from '../../shared/werkblad-v3-typen';
+import { WERKBLAD_V3_LIMIETEN } from '../../shared/werkblad-v3-typen';
 import { normaliseerLaag } from '../../shared/werkblad-v3';
 import * as K from '../../src/werkblad/canvas/kern';
 import { zwevendePlek } from '../../src/platform/zwevend-menu';

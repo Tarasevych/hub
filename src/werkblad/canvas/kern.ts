@@ -7,8 +7,8 @@
 // Eén atomaire commit: een gebaar (verplaatsen/formaat) leeft in een synchroon object (`Gebaar`). `beweeg()` geeft een nieuw object
 // terug; `eindGebaar()` berekent de definitieve indeling UITSLUITEND uit dat object + de indeling bij de start — nooit uit React-state.
 // Daarmee is de race uit v2 (startMaat/beweegMaat via setState, eindMaat via indelingRef) structureel uitgesloten.
-import type { ApparaatKlasse, CanvasLayout, DesktopEntry } from '../../../shared/werkblad-v3-types';
-import { WERKBLAD_V3_LIMIETEN } from '../../../shared/werkblad-v3-types';
+import type { ApparaatKlasse, CanvasLayout, DesktopEntry } from '../../../shared/werkblad-v3-typen';
+import { WERKBLAD_V3_LIMIETEN } from '../../../shared/werkblad-v3-typen';
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Afmetingsgrenzen = { minW: number; minH: number; maxW: number; maxH: number };

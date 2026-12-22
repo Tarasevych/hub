@@ -8,7 +8,7 @@
 //   3. de laatste weigeringen EXTENSIE_* van de connector, in gewone taal, met de rij/kolom die ontbreekt;
 //   4. een korte uitleg voor agenten (docs/agenten/BROWSER-VIA-CONNECTOR.md).
 // INTEG-001 (03.11.2026): elk onderdeel is een blok (.ag-blok: naam, één zin, knoppen in de kop); de eigen h2 «Браузер і агенти» is weg
-// (de sectiekop van de hub draagt die naam al). Eigen opmaak binnen de blokken: src/agenten/agenten-tabs-2.css.
+// (de sectiekop van de hub draagt die naam al). Eigen opmaak binnen de blokken: src/agenten/agenten-tabbladen-2.css.
 // Server: GET/POST /api/owner/agents/extensie-matrix (MatrixStand), POST …/zet, POST …/snel (backend/extensie-matrix.ts).
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Ban, Bot, Check, Eye, Hand, KeyRound, Lock, LockOpen, RefreshCw, Save, ShieldCheck, ShieldOff, User } from 'lucide-react';
@@ -30,7 +30,7 @@ import { restLang } from './ExtensiePrive';
 import './ExtensieOntgrendeling.css';
 import './BrowserEnAgenten.css';
 import { alleenMens, geenAi } from '../menselijke-actie';
-import '../agenten/agenten-tabs-2.css';
+import '../agenten/agenten-tabbladen-2.css';
 import '../agenten/agenten-toegang-maquette.css';
 
 type Tr = (uk: string, nl: string) => string;

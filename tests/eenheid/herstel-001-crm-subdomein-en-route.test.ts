@@ -13,6 +13,9 @@ import { checker } from './hulp/nep-google';
 const INSTALLEER = resolve('deploy/installeer-app.sh');
 const CF_SJABLOON = resolve('deploy/cloudflared-config.yml');
 const CANONICAL_JS = resolve('public/canonical-service.js');
+const GEBRUIKT_WSL = process.platform === 'win32' && existsSync('C:\\Windows\\System32\\bash.exe');
+const BASH = GEBRUIKT_WSL ? 'C:\\Windows\\System32\\bash.exe' : 'bash';
+const naarBashPad = (p: string) => p.replace(/\\/g, '/').replace(/^([A-Za-z]):/, (_m, d: string) => (GEBRUIKT_WSL ? `/mnt/${d.toLowerCase()}` : `/${d.toLowerCase()}`));
 
 function leesFunctie(bron: string, naam: string): string {
   const regels = bron.split('\n');
@@ -43,7 +46,7 @@ export async function main(): Promise<number> {
   const docUk = readFileSync(resolve('deploy/ОГЛЯД-РОЗГОРТАННЯ.uk.md'), 'utf8');
 
   // 1. Синтаксис сценарію встановлення, закінчення рядків LF та виклик під час installeren() / apps_inrichten()
-  const syntax = spawnSync('bash', ['-n', INSTALLEER], { encoding: 'utf8' });
+  const syntax = spawnSync(BASH, ['-n', naarBashPad(INSTALLEER)], { encoding: 'utf8' });
   check('installeer-app.sh: bash -n без помилок та виключно закінчення рядків LF',
     syntax.status === 0 && !instBron.includes('\r'), syntax.stderr);
   const installerenFn = leesFunctie(instBron, 'installeren');
@@ -65,17 +68,38 @@ export async function main(): Promise<number> {
   const basis = mkdtempSync(join(tmpdir(), 'herstel-001-kern-'));
   try {
     const bin = join(basis, 'bin');
+    const pyBin = join(basis, 'pybin');
     const rel = join(basis, 'release');
     const etcCaddy = join(basis, 'etc-caddy');
     const etcCf = join(basis, 'etc-cf');
     const logPad = join(basis, 'aanroepen.log');
     mkdirSync(bin, { recursive: true });
+    mkdirSync(pyBin, { recursive: true });
     mkdirSync(join(rel, 'backend'), { recursive: true });
     mkdirSync(etcCaddy, { recursive: true });
     mkdirSync(etcCf, { recursive: true });
 
+    const zoekPython = () => {
+      const dirs = (process.env.PATH || process.env.Path || '').split(process.platform === 'win32' ? ';' : ':').filter(Boolean);
+      const namen = process.platform === 'win32' ? ['python3.exe', 'python.exe', 'python3'] : ['python3', 'python'];
+      for (const d of dirs) {
+        if (d.toLowerCase().includes('windowsapps')) continue;
+        for (const n of namen) {
+          const cand = join(d, n);
+          if (existsSync(cand)) return naarBashPad(cand);
+        }
+      }
+      return '';
+    };
+    const pyExe = GEBRUIKT_WSL ? '' : zoekPython();
+    if (pyExe) {
+      const pyShim = join(pyBin, 'python3');
+      writeFileSync(pyShim, `#!/usr/bin/env bash\nexec "${pyExe}" "$@"\n`);
+      chmodSync(pyShim, 0o755);
+    }
+
     writeFileSync(
-      join(rel, 'backend', 'deployment-identiteit.ts'),
+      join(rel, 'backend', 'uitrol-identiteit.ts'),
       "export const PUBLIC_DOMAIN = 'tarasevych.com';\n",
     );
 
@@ -84,11 +108,12 @@ export async function main(): Promise<number> {
       writeFileSync(p, `#!/usr/bin/env bash\n${inhoud}\n`);
       chmodSync(p, 0o755);
     };
-    maakHulp('caddy', `echo "caddy $*" >> "${logPad}"\n[ "\${CADDY_KEUR_AF:-0}" = 1 ] && exit 1\nexit 0`);
-    maakHulp('cloudflared', `echo "cloudflared $*" >> "${logPad}"\n[ "\${CF_KEUR_AF:-0}" = 1 ] && exit 1\nexit 0`);
-    maakHulp('systemctl', `echo "systemctl $*" >> "${logPad}"
+    const logBash = naarBashPad(logPad);
+    maakHulp('caddy', `echo "caddy $*" >> "${logBash}"\n[ "\${CADDY_KEUR_AF:-0}" = 1 ] && exit 1\nexit 0`);
+    maakHulp('cloudflared', `echo "cloudflared $*" >> "${logBash}"\n[ "\${CF_KEUR_AF:-0}" = 1 ] && exit 1\nexit 0`);
+    maakHulp('systemctl', `echo "systemctl $*" >> "${logBash}"
 if [ "$1" = "is-active" ] && [ "$3" = "cloudflared" ] && [ "\${CF_NIET_ACTIEF:-0}" = 1 ]; then
-  if grep -q "systemctl restart cloudflared" "${logPad}" 2>/dev/null; then exit 1; fi
+  if grep -q "systemctl restart cloudflared" "${logBash}" 2>/dev/null; then exit 1; fi
 fi
 exit 0`);
 
@@ -141,23 +166,39 @@ exit 0`);
     writeFileSync(caddyPad, oudeCaddy);
     writeFileSync(cfPad, oudeCf);
 
-    const harnas = [
-      'set -euo pipefail',
-      'melding() { echo "[installeer] $*"; }',
-      'waarschuwing() { echo "[installeer] LET OP: $*" >&2; }',
-      `HUIDIG="${rel}"; PORT=8080; APPS_UNIT=mijn-ruimte-apps-agent.service`,
-      `CADDY_CONFIG="${caddyPad}"; CF_CONFIG="${cfPad}"; MIJN_RUIMTE_KERN_SLAAP_SEC=0`,
-      leesFunctie(instBron, 'lees_publiek_domein'),
-      leesFunctie(instBron, 'caddy_kern_domeinen_toevoegen'),
-      leesFunctie(instBron, 'cf_kern_domeinen_toevoegen'),
-      leesFunctie(instBron, 'kern_domeinen_synchroniseren'),
-      `kern_domeinen_synchroniseren "${rel}"`,
-    ].join('\n');
+    const relBash = naarBashPad(rel);
+    const caddyBash = naarBashPad(caddyPad);
+    const cfBash = naarBashPad(cfPad);
+    const binBash = naarBashPad(bin);
+    const pyBinBash = naarBashPad(pyBin);
+    const draaiHarnas = (naam: string, metFakeBin: boolean, extraEnv: Record<string, string> = {}) => {
+      const basisPad = GEBRUIKT_WSL ? '/usr/bin:/bin' : `${pyBinBash}:/usr/bin:/bin`;
+      const inhoud = [
+        '#!/usr/bin/env bash',
+        'set -euo pipefail',
+        metFakeBin ? `export PATH="${binBash}:${basisPad}"` : `export PATH="${basisPad}"`,
+        'melding() { echo "[installeer] $*"; }',
+        'waarschuwing() { echo "[installeer] LET OP: $*" >&2; }',
+        `HUIDIG="${relBash}"; PORT=8080; APPS_UNIT=mijn-ruimte-apps-agent.service`,
+        `CADDY_CONFIG="${caddyBash}"; CF_CONFIG="${cfBash}"; MIJN_RUIMTE_KERN_SLAAP_SEC=0`,
+        leesFunctie(instBron.replace(/\r\n/g, '\n'), 'lees_publiek_domein'),
+        leesFunctie(instBron.replace(/\r\n/g, '\n'), 'caddy_kern_domeinen_toevoegen'),
+        leesFunctie(instBron.replace(/\r\n/g, '\n'), 'cf_kern_domeinen_toevoegen'),
+        leesFunctie(instBron.replace(/\r\n/g, '\n'), 'kern_domeinen_synchroniseren'),
+        `kern_domeinen_synchroniseren "${relBash}"`,
+        '',
+      ].join('\n');
+      const pad = join(basis, naam);
+      writeFileSync(pad, inhoud);
+      chmodSync(pad, 0o755);
+      const wslEnv = extraEnv.CF_NIET_ACTIEF ? 'CF_NIET_ACTIEF=1 ' : '';
+      if (GEBRUIKT_WSL && extraEnv.CF_NIET_ACTIEF) {
+        return spawnSync(BASH, ['-c', `${wslEnv}"${naarBashPad(pad)}"`], { encoding: 'utf8' });
+      }
+      return spawnSync(BASH, [naarBashPad(pad)], { encoding: 'utf8', env: { ...process.env, ...extraEnv } });
+    };
 
-    const r1 = spawnSync('bash', ['-c', harnas], {
-      encoding: 'utf8',
-      env: { ...process.env, PATH: `${bin}:/usr/bin:/bin` },
-    });
+    const r1 = draaiHarnas('harnas-1.sh', true);
     const naCaddy1 = readFileSync(caddyPad, 'utf8');
     const naCf1 = readFileSync(cfPad, 'utf8');
     const log1 = existsSync(logPad) ? readFileSync(logPad, 'utf8') : '';
@@ -188,10 +229,7 @@ exit 0`);
 
     // Повторний запуск: повна повторостійкість (ідемпотентність)
     rmSync(logPad, { force: true });
-    const r2 = spawnSync('bash', ['-c', harnas], {
-      encoding: 'utf8',
-      env: { ...process.env, PATH: `${bin}:/usr/bin:/bin` },
-    });
+    const r2 = draaiHarnas('harnas-2.sh', true);
     const naCaddy2 = readFileSync(caddyPad, 'utf8');
     const naCf2 = readFileSync(cfPad, 'utf8');
     const log2 = existsSync(logPad) ? readFileSync(logPad, 'utf8') : '';
@@ -207,20 +245,14 @@ exit 0`);
     // Режим publiek (:443) у Caddyfile також коректно оновлюється
     const caddyPubliek = '# Beheerd door mijn-ruimte-installeer apps-inrichten (modus publiek)\n{\n\tadmin unix//run/caddy/admin.sock\n}\n:443 {\n\trespond "Geen app op dit adres" 404\n}\n';
     writeFileSync(caddyPad, caddyPubliek);
-    const rPub = spawnSync('bash', ['-c', harnas], {
-      encoding: 'utf8',
-      env: { ...process.env, PATH: `${bin}:/usr/bin:/bin` },
-    });
+    const rPub = draaiHarnas('harnas-pub.sh', true);
     check('режим publiek (:443) у Caddyfile також отримує блок @mijnruimte_kern → 127.0.0.1:8080',
       rPub.status === 0 && readFileSync(caddyPad, 'utf8').includes('crm.tarasevych.com'));
 
     // Автоматичне повернення резервної копії config.yml, якщо cloudflared не став активним після перезапуску
     writeFileSync(cfPad, oudeCf);
     rmSync(logPad, { force: true });
-    const rTerug = spawnSync('bash', ['-c', harnas], {
-      encoding: 'utf8',
-      env: { ...process.env, PATH: `${bin}:/usr/bin:/bin`, CF_NIET_ACTIEF: '1' },
-    });
+    const rTerug = draaiHarnas('harnas-terug.sh', true, { CF_NIET_ACTIEF: '1' });
     check('при неактивному cloudflared після перезапуску автоматично повертається резервна копія config.yml, а встановлювач не падає',
       rTerug.status === 0 && readFileSync(cfPad, 'utf8') === oudeCf && rTerug.stderr.includes('oude configuratie teruggezet'),
       rTerug.stderr);
@@ -228,10 +260,7 @@ exit 0`);
     // Шаблон із TUNNEL-ID-INVULLEN і середовище без caddy/cloudflared у PATH не змінюють шаблон і не падають
     const sjabloonMetPlaatshouder = cfSjabloon.replace(/<TUNNEL-ID>/g, 'TUNNEL-ID-INVULLEN').replace(/  - hostname: crm\.tarasevych\.com\n    service: http:\/\/127\.0\.0\.1:8080\n/, '');
     writeFileSync(cfPad, sjabloonMetPlaatshouder);
-    const rZonderDiensten = spawnSync('bash', ['-c', harnas], {
-      encoding: 'utf8',
-      env: { ...process.env, PATH: '/usr/bin:/bin' },
-    });
+    const rZonderDiensten = draaiHarnas('harnas-zonder.sh', false);
     check('шаблон config.yml із TUNNEL-ID-INVULLEN та стенд без cloudflared/caddy не падають і не псують заповнювач',
       rZonderDiensten.status === 0 && readFileSync(cfPad, 'utf8') === sjabloonMetPlaatshouder);
   } finally {

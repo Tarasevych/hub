@@ -46,9 +46,9 @@ export async function main(): Promise<number> {
   const bgBeheer = lees('src/platform/uitrol-achtergrond-beheer.ts');
   const bgBand = lees('src/platform/UitrolAchtergrondBand.tsx');
   const bgCss = lees('src/platform/uitrol-achtergrond-band.css');
-  const mainTsx = lees('src/main.tsx');
+  const mainTsx = lees('src/hoofd.tsx');
   const beheerView = lees('src/BeheerUitrolWeergave.tsx');
-  const uploadTsx = lees('src/uitrol/Upload.tsx');
+  const uploadTsx = lees('src/uitrol/Oplaad.tsx');
   const goedkTs = lees('backend/uitrol-goedkeuring.ts');
   const ghOntvTs = lees('backend/uitrol-github-ontvangen.ts');
 

@@ -149,7 +149,7 @@ export async function main(): Promise<number> {
     check('вікно згоди: claude.ai — «підтверджено адресою»; локальна програма, що називає себе «Claude» на адресі ChatGPT — не підтверджено, і видно справжню заявлену назву (для попередження)',
       echt?.geverifieerd === true && lokaal?.geverifieerd === false && lokaal?.clientName === 'Claude' && lokaal?.klantGeclaimd === 'claude' && lokaal?.naam === 'ChatGPT' && lokaal?.klant === 'chatgpt',
       JSON.stringify({ echt: echt && { g: echt.geverifieerd }, lokaal: lokaal && { n: lokaal.clientName, k: lokaal.klantGeclaimd, g: lokaal.geverifieerd } }));
-    const wiz = readFileSync('src/connector-v2/KoppelWizard.tsx', 'utf8');
+    const wiz = readFileSync('src/connector-v2/KoppelStappenplan.tsx', 'utf8');
     check('майстер підключення: попередження «Сайт не може перевірити, що це справді …» для непідтвердженої програми; невідповідність назви порівнюється з ЗАЯВЛЕНОЮ назвою',
       wiz.includes('data-v2-onbevestigd') && /info\.klantGeclaimd \?\? info\.klant\) === agent\.klant/.test(wiz));
     // старий токен без агента, що лише називається «Claude», не вважається підключенням Claude

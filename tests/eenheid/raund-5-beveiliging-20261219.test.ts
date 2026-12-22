@@ -162,7 +162,7 @@ export async function main(): Promise<number> {
 
   // 7. Б.1(2) — схема https: у remote-bureaublad.ts
   await test('Б.1(2): remote-bureaublad.ts вимагає схему https: для зовнішнього Origin', () => {
-    const rdpBron = readFileSync('backend/remote-bureaublad.ts', 'utf8');
+    const rdpBron = readFileSync('backend/extern-bureaublad.ts', 'utf8');
     assert.ok(rdpBron.includes("u.protocol === 'https:'"), 'remote-bureaublad.ts має перевіряти u.protocol === https:');
   });
 

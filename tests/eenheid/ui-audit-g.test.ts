@@ -56,12 +56,12 @@ export async function main(): Promise<number> {
 
   // ---------------------------------------------------------------- 8c wizard + tabs
   {
-    const up = lees('src/uitrol/Upload.tsx'), css = lees('src/uitrol/upload.css');
+    const up = lees('src/uitrol/Oplaad.tsx'), css = lees('src/uitrol/oplaad.css');
     check('8c elke stap heeft een korte naam voor ≤ 640 px', (up.match(/kortUk: '/g) || []).length === 5 && up.includes("className='ut-wiz-kort'"));
     check('8c op smalle schermen alleen de korte naam, labels breken af binnen hun kolom', /@media \(max-width:640px\)\{\.ut-wiz-balk \.ut-wiz-lang\{display:none\}\.ut-wiz-balk \.ut-wiz-kort\{display:block\}\}\s*$/.test(css) && /overflow-wrap:anywhere/.test(css) && /\.ut-wiz-balk li\{min-width:0\}/.test(css));
     const langste = Math.max(...[...up.matchAll(/kortUk: '([^']+)', kortNl: '([^']+)'/g)].flatMap((m) => [m[1].length, m[2].length]));
     check('8c korte namen ≤ 8 tekens (past in 1/5 van 358 px bij 11 px)', langste <= 8, String(langste));
-    check('8c tabbladen: TabsRij blijft actief voor brede tabrijen (o.a. Diagnostiek); BeheerUitrol gebruikt het gedeelde ankerrail-menu (UPD-007)', lees('src/ontwerp/TabsRij.tsx').includes('meerRechts') && lees('src/diagnostiek/Diagnostiek.tsx').includes('<TabsRij') && !lees('src/BeheerUitrolWeergave.tsx').includes('<TabsRij') && lees('src/BeheerConsoleWeergave.tsx').includes("id:'upd-tab:stroom'"));
+    check('8c tabbladen: TabsRij blijft actief voor brede tabrijen (o.a. Diagnostiek); BeheerUitrol gebruikt het gedeelde ankerrail-menu (UPD-007)', lees('src/ontwerp/TabbladenRij.tsx').includes('meerRechts') && lees('src/diagnostiek/Diagnostiek.tsx').includes('<TabsRij') && !lees('src/BeheerUitrolWeergave.tsx').includes('<TabsRij') && lees('src/BeheerConsoleWeergave.tsx').includes("id:'upd-tab:stroom'"));
   }
 
   // ---------------------------------------------------------------- 8d tijdzone
@@ -74,7 +74,7 @@ export async function main(): Promise<number> {
     check('8d zone-afkorting zichtbaar (CEST / GMT+3)', zoneAfkorting(new Date(iso), 'Europe/Brussels') === 'CEST' && /GMT\+3|EEST/.test(zoneAfkorting(new Date(iso), 'Europe/Kyiv')));
     check('8d winter: Brussel CET (+1)', tijdInZone('2026-12-01T10:00:00Z', 'Europe/Brussels', 'nl') === '11:00:00' && zoneAfkorting(new Date('2026-12-01T10:00:00Z'), 'Europe/Brussels') === 'CET');
     check('8d ongeldige of lege tijd → leeg (geen «Invalid Date»)', tijdInZone('', 'UTC') === '' && tijdInZone('rommel', 'UTC') === '');
-    const term = lees('src/uitrol/Terminal.tsx'), types = lees('src/uitrol/types.ts');
+    const term = lees('src/uitrol/Terminal.tsx'), types = lees('src/uitrol/typen.ts');
     check('8d terminal gebruikt de zone, niet meer slice(11, 19)', !term.includes('slice(11, 19)') && term.includes('tijdInZone(r.tijd, zone, lang)') && term.includes('ut-terminal-zone'));
     check('8d stappen en historie (datum/tijdKort) volgen dezelfde keuze', types.includes("datumInZone(v, lang, 'short')") && types.includes('tijdInZone(v, zoneKeuze(), lang)'));
     check('8d keuze staat in Налаштування (ZoneKiezer)', lees('src/BeheerUitrolWeergave.tsx').includes('<ZoneKiezer'));
@@ -118,7 +118,7 @@ export async function main(): Promise<number> {
     const bg = lees('extension/background.js'), br = lees('extension/bridge.js');
     check('9 extensie: UPDATE_CHECK via requestUpdateCheck, alleen voor CRX-installatie (UNPACKED anders)', bg.includes("type === 'UPDATE_CHECK'") && bg.includes('requestUpdateCheck') && bg.includes("reason: 'UNPACKED'"));
     check('9 extensie: eigen versiecontrole + badge «↑», hello meldt versie', bg.includes("setBadgeText({ text: '↑' })") && bg.includes("alarm.name === 'versie'") && (br.match(/version: VERSION \}\)/g) || []).length === 2);
-    check('9 site: strook als eigen root op elke pagina', lees('src/main.tsx').includes("import('./ExtensieUpdateBand')"));
+    check('9 site: strook als eigen root op elke pagina', lees('src/hoofd.tsx').includes("import('./ExtensieUpdateBand')"));
   }
   // ---------------------------------------------------------------- audit 19.10.2026 (A5, A16): lagen boven de chrome
   {

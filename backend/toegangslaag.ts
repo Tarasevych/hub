@@ -25,7 +25,7 @@ import {registreerTweedeFactorBeleid,tweedeFactorBeleidVergeten,tweedeFactorBeve
 import {codewoordSessieId} from '../shared/codewoord-poort'; /* IDENTITEIT-015: правило mfa діє під час входу */
 import {aanmeldVlagVoor,extraAanmeldWegen,registreerLaatsteWegControle} from './aanmeld-wegen'; /* IDENTITEIT-015 (aanmelden): нові шляхи входу в захисті від блокування */
 import {aanbiedersVoorToegangsSnapshot,isAanbiederVoorGebruikers} from './aanmeld-koppel'; /* Віха M2 (UI-015A/B): живий стан зовнішніх постачальників у знімку */
-import {grantsIntrekkenMetSessie} from './sessie-grant-intrekken'; /* Віха M2 (Т-1): негайне відкликання підозрілого сеансу й грантів */
+import {grantsIntrekkenMetSessie} from './sessie-toestemming-intrekken'; /* Віха M2 (Т-1): негайне відкликання підозрілого сеансу й грантів */
 import {beeindigenBijIntrekken} from './tech-profiel';
 import {SMS_KLUIS_NAAM,SMS_VOORWAARDE,isTelefoonnummer,nummerMasker,registreerSmsSleutelLezer,smsAanbieder} from '../server/platform/sms'; /* IDENTITEIT-015 (aanmelden): SMS */
 import {randomInt} from 'node:crypto';

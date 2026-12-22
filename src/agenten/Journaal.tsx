@@ -11,7 +11,7 @@ import { isWeigercode, weigerUitleg } from '../../shared/extensie-ontgrendeling'
 import { datum, Knop, Rij, Tech, Tijd, exact } from './ui';
 import { foutTekst } from './fouten';
 import { useJournaal, type JournaalItem } from './gegevens';
-import './agenten-tabs-2.css';
+import './agenten-tabbladen-2.css';
 import './agenten-toegang-maquette.css';
 
 export const SOORTEN: Array<[string, string, string]> = [

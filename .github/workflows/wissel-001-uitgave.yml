@@ -154,7 +154,7 @@ jobs:
           node scripts/l002-audit.mjs
           node scripts/hulp-vraagtekens-controle.mjs --stil
           node scripts/kleur-contrast-controle.mjs --stil
-          node scripts/mail-slimme-inbox-audit.mjs
+          node scripts/mail-slim-postvak-audit.mjs
           node scripts/keten-controle.mjs --zonder-audit
           node scripts/zoek-ui-catalogus.mjs --controle
           node deploy/agent/agent.mjs selftest --root /tmp
@@ -168,12 +168,12 @@ jobs:
             tests/eenheid/cloud-m6-bestuur.test.mjs \
             tests/eenheid/cloud-m7-beleid.test.mjs \
             tests/eenheid/cloud-m7-crypto.test.mjs \
-            tests/eenheid/cloud-m7-transfer.test.mjs \
+            tests/eenheid/cloud-m7-overdracht.test.mjs \
             tests/eenheid/cloud-m8-verenigd.test.mjs \
             tests/eenheid/cloud-m9-checkpoints.test.mjs \
             tests/eenheid/cloud-m9-composition.test.mjs \
             tests/eenheid/cloud-m9-directory.test.mjs \
-            tests/eenheid/cloud-m9-upload.test.mjs \
+            tests/eenheid/cloud-m9-oplaad.test.mjs \
             tests/eenheid/cloud-migratie-volgorde.test.mjs \
             tests/eenheid/cloud-overdracht-m2.test.mjs \
             tests/eenheid/cloud-overdracht-m3.test.mjs \
@@ -380,7 +380,7 @@ jobs:
           export DIST_DIR="$PWD/dist"
           mkdir -p "$UPLOADS_DIR"
 
-          node dist-server/migrate.mjs | tail -3
+          node dist-server/migreer.mjs | tail -3
           W_MIG="$(openssl rand -hex 24)"
           W_APP="$(openssl rand -hex 24)"
           W_SYS="$(openssl rand -hex 24)"
@@ -391,7 +391,7 @@ jobs:
           export DATABASE_URL_APP="postgres://mijnruimte_app:${W_APP}@127.0.0.1:5432/mijnruimte_schoon"
           export DATABASE_URL_MIGRATIE="postgres://mijnruimte_migrator:${W_MIG}@127.0.0.1:5432/mijnruimte_schoon"
           export DATABASE_URL_SYSTEM="postgres://mijnruimte_system:${W_SYS}@127.0.0.1:5432/mijnruimte_schoon"
-          node dist-server/migrate.mjs | tail -3
+          node dist-server/migreer.mjs | tail -3
 
           npm install --no-save --package-lock=false --ignore-scripts playwright-core@1.56.1
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
@@ -556,7 +556,7 @@ jobs:
             "wijzigingen": [
               "Синхронізація сховищ технічного стану (src/tech/tech-opslag.ts, src/tech/ruimtes/ruimtes-opslag.ts): усунуто завчасний вихід при CANONICAL_AUTH_CHANGE за неактивного простору, додано очікування await techVernieuwen() в actie() та оновлення списку просторів при зміні сесії.",
               "Обидві оболонки (src/VerenigdDienstApp.tsx, src/App.tsx): знято обмеження технічного простору лише адміністративними сторінками та додано відстеження techRuimte, поверхневого режиму oppervlak і технічного меню в Hub.",
-              "Меню облікового запису (src/accountmenu-v3/AccountMenuV3.tsx, src/CanoniekAccountMenu.tsx, src/useCanoniekHubAuth.ts, src/accountmenu-v3/accountmenu-v3.css): повернення ConnectResult і AccountSelectResult, прапорець closeRequest, закриття при переспрямуванні чи перед вікном підтвердження, блокування повторних натискань та виведення двомовних повідомлень wisselFout.",
+              "Меню облікового запису (src/accountmenu-v3/AccountMenuV3.tsx, src/CanoniekAccountMenu.tsx, src/gebruikCanoniekHubAanmelding.ts, src/accountmenu-v3/accountmenu-v3.css): повернення ConnectResult і AccountSelectResult, прапорець closeRequest, закриття при переспрямуванні чи перед вікном підтвердження, блокування повторних натискань та виведення двомовних повідомлень wisselFout.",
               "Випробування та безпека випуску: додано модульний набір tests/eenheid/menu-ruimte-wissel-20261117.test.ts (8/8) та робочий процес .github/workflows/wissel-001-uitgave.yml (TRACE-001 і перевірка ризиків SEC-PAKKET-001)."
             ],
             "fixes": [
@@ -575,7 +575,7 @@ jobs:
             "wijzigingen": [
               "Synchronisatie van technische opslag (src/tech/tech-opslag.ts, src/tech/ruimtes/ruimtes-opslag.ts): vroege terugkeer bij CANONICAL_AUTH_CHANGE verwijderd, wachten op await techVernieuwen() in actie() en herladen van ruimtes bij sessiewijziging.",
               "Beide schillen (src/VerenigdDienstApp.tsx, src/App.tsx): beperking tot beheerpagina’s weggehaald en techRuimte, oppervlak en technisch menu ook volledig aangesloten in de Hub-schil.",
-              "Accountmenu (src/accountmenu-v3/AccountMenuV3.tsx, src/CanoniekAccountMenu.tsx, src/useCanoniekHubAuth.ts, src/accountmenu-v3/accountmenu-v3.css): ConnectResult en AccountSelectResult toegevoegd, closeRequest doorgegeven, menu gesloten bij omleiding of bevestigingsvenster, dubbele klikken geblokkeerd en tweetalige foutmelding wisselFout getoond.",
+              "Accountmenu (src/accountmenu-v3/AccountMenuV3.tsx, src/CanoniekAccountMenu.tsx, src/gebruikCanoniekHubAanmelding.ts, src/accountmenu-v3/accountmenu-v3.css): ConnectResult en AccountSelectResult toegevoegd, closeRequest doorgegeven, menu gesloten bij omleiding of bevestigingsvenster, dubbele klikken geblokkeerd en tweetalige foutmelding wisselFout getoond.",
               "Tests en uitgavecontrole: nieuw testbestand tests/eenheid/menu-ruimte-wissel-20261117.test.ts (8/8) en werkstroom .github/workflows/wissel-001-uitgave.yml (TRACE-001 en SEC-PAKKET-001)."
             ],
             "fixes": [

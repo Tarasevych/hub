@@ -10,7 +10,7 @@ import {
   AUTOMATISERING_SJABLONEN,
   maakAutomatiseringVanSjabloon,
 } from '../../shared/sitebouwer-automatiseringen';
-import { bepaalPubliekDomein, bouwServiceHosts } from '../../backend/deployment-identiteit';
+import { bepaalPubliekDomein, bouwServiceHosts } from '../../backend/uitrol-identiteit';
 import type { BlogBericht } from '../../shared/sitebouwer-blog-en-formulieren-v2';
 import {
   EDITOR_RUNTIME_PATRONEN,

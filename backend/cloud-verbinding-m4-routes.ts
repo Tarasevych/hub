@@ -6,7 +6,7 @@
 import {json,error} from '../server/platform';
 import {ladeOf} from './ruimte-cloud-agenda';
 import {CloudConnectionError,CloudConnectionManager,type CloudPrincipal,type OAuthProvider,type ConnectionMode}from'./cloud-verbinding-m4';
-import {LiveOAuthProviders}from'./cloud-verbinding-m4-providers';
+import {LiveOAuthProviders}from'./cloud-verbinding-m4-aanbieders';
 import {PostgresCloudConnections}from'./cloud-verbinding-m4-pg';
 import {cloudOAuthM4Config}from'./cloud-verbinding-m4-config';
 import {assertCloudProviderEnabled}from'./cloud-m6-aanbieder-gate';

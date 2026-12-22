@@ -16,7 +16,7 @@ import './audit-maquette.css';
 import {
   LEEG, bewaarFilters, leesFilters, dagKop, datumLang, filtersActief, korteHash, naarBody, periodeLabel, relatief, tijdKort, tr,
   type KetenUitslag, type Lang, type Lijst, type Periode, type Persoon, type Rij, type Staat, type Statistiek,
-} from './types';
+} from './typen';
 
 const ICONEN: Record<CategorieId, typeof Bot> = {
   uitrol: Rocket, tech: Wrench, geheimen: KeyRound, ai: Bot, apparaten: MonitorSmartphone, diagnose: Stethoscope, beheer: ShieldCheck, toegang: Fingerprint,

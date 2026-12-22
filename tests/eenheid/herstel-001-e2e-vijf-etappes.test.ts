@@ -1529,7 +1529,7 @@ async function voerNiveau1F9TotF12Uit(wortel: string, kortTmp: string, uitkomste
   });
 
   await draaiToets(uitkomsten, 'L1-F10-4', 1, 'F10', 'F10.4 (MAIL-19): AfzenderBadge показує спокійний підстан підтвердженого домену зі спливною карткою SPF/DKIM/DMARC', () => {
-    const badgeBron = leesBestandVeilig(wortel, 'src/afzenders/AfzenderBadge.tsx');
+    const badgeBron = leesBestandVeilig(wortel, 'src/afzenders/AfzenderKenteken.tsx');
     const backendAfzBron = leesBestandVeilig(wortel, 'backend/mail-afzenders.ts');
     eis(
       (badgeBron.includes('ShieldCheck') || badgeBron.includes('domein-bevestigd') || badgeBron.includes('domeinAuth')) &&
@@ -1803,8 +1803,8 @@ async function voerNiveau1F9TotF12Uit(wortel: string, kortTmp: string, uitkomste
       'src/mail-bijlage-strook.css',
       'src/mail-database.css',
       'src/mail-invoer-hulpmiddelen.css',
-      'src/mail-gelaagde-inbox.css',
-      'src/mail-geminimaliseerde-viewer.css',
+      'src/mail-gelaagd-postvak.css',
+      'src/mail-geminimaliseerde-kijker.css',
       'src/mail-minimum-rij.css',
       'src/mail-overlay-oppervlak.css',
       'src/mail-presentatie.css',
@@ -2980,7 +2980,7 @@ import './src/canoniek-omlijsting.css';
 import './src/aanmeld-herontwerp.css';
 import './src/account-afgemeld-menu.css';
 
-// Канонічний порядок глобальних таблиць стилів із src/main.tsx:12-23 ПІСЛЯ імпортів компонентів!
+// Канонічний порядок глобальних таблиць стилів із src/hoofd.tsx:12-23 ПІСЛЯ імпортів компонентів!
 import './src/index.css';
 import './src/ontwerp/fundament.css';
 import './src/mobiel-ux.css';

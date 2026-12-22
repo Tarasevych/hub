@@ -30,7 +30,7 @@ import {
   synthetiseerOfflineAiVoorstel,
   type AriaActieSoort,
   type SiteAiVoorstel,
-} from '../../shared/sitebouwer-ai-patch';
+} from '../../shared/sitebouwer-ai-wijziging';
 import {
   ACTIE_LABELS,
   AUTOMATISERING_ACTIE_SOORTEN,

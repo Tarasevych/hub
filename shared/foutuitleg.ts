@@ -26,7 +26,7 @@ export type UitrolFeit = {
   /** true = een statusroute meldde een LOPENDE installatie. Nooit zelf verzinnen. */
   actief: boolean;
   versie?: string;
-  /** Stap in mensentaal, zoals de statusroute hem gaf (backend/uitrol-runs.ts: Run.uk/Run.nl). */
+  /** Stap in mensentaal, zoals de statusroute hem gaf (backend/uitrol-uitvoeringen.ts: Run.uk/Run.nl). */
   stapUk?: string;
   stapNl?: string;
   /** Technische stapnaam (voor «Деталі»). */

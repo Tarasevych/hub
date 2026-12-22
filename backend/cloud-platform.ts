@@ -16,7 +16,7 @@ import { createM4CloudRoutes } from './cloud-verbinding-m4-routes';
 import { createM5ProviderCatalogueRoutes } from './cloud-m5-catalogue-routes';
 import { createCloudM6AdminRoutes } from './cloud-m6-beheer-routes';
 import { createM8CloudRoutes } from './cloud-m8-routes';
-import { createM10StagingDirectoryRuntime,createM11StagingPreviewRuntime } from './cloud-m10-runtime';
+import { createM10StagingDirectoryRuntime,createM11StagingPreviewRuntime } from './cloud-m10-looptijd';
 import { createM11CloudPreviewRoutes } from './cloud-m11-voorbeeld-routes';
 
 // `role` en `accessLevel` komen uit het gebruikersrecord van de sessie (backend/index.ts) en bepalen of deze mens mag SCHRIJVEN (backend/rbac.ts).

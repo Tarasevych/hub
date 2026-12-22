@@ -56,7 +56,7 @@ import { ruimteOf, type AiRuimte } from '../shared/ai-ruimte';
 import type { Lade } from '../shared/ruimte-scheiding';
 import { p, vertaalSchema } from '../shared/hulpmiddel-teksten';
 import { GEEN_RECHT, heeftApiRecht, weigerCode } from './api-recht';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import { gegevensLade } from './ruimte-scheiding';
 import { isEigenaar } from './tech-profiel';
 import { huidigeNamens, huidigeRuimte } from './mcp-namens';

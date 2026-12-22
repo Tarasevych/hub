@@ -8,7 +8,7 @@ Niets hiervan wordt automatisch uitgerold. Volgorde voor een nieuwe VM (Debian/U
    PostgreSQL 17 (server + `postgresql-client-17` voor `pg_dump`), `age` (versleutelde back-ups), `cloudflared`.
    **PostgreSQL-versie**: minimaal **16** (Ubuntu 24.04 LTS: `postgresql-16`; alle migraties getest), aanbevolen **17**.
    Lager (bijv. Ubuntu 22.04: PG 14) wordt niet ondersteund: `installeren` controleert de versie vóór back-up en
-   migraties (`dist-server/migrate.mjs --pg-controle`) en stopt dan met een melding in het Nederlands en Oekraïens,
+   migraties (`dist-server/migreer.mjs --pg-controle`) en stopt dan met een melding in het Nederlands en Oekraïens,
    zonder iets aan de database te veranderen. Upgraden: `pg_upgradecluster` of het PGDG-pakket van postgresql.org.
    De `pg_dump`-client moet minstens dezelfde hoofdversie hebben als de server. Minimum in de code: `server/pg-versie.ts`.
    Zet de publieke age-sleutel in `/etc/mijn-ruimte/backup-ontvanger.age.pub` (root, 0644); zonder die sleutel
@@ -21,7 +21,7 @@ Niets hiervan wordt automatisch uitgerold. Volgorde voor een nieuwe VM (Debian/U
 4. **Geheimen**: `/etc/mijn-ruimte/geheimen.env` met `DATABASE_URL`, daarna de overige verplichte sleutels op de VM
    laten genereren: `deploy/geheimen-aanvullen.sh --eigenaar <e-mailadres>` (overschrijft niets, toont geen waarden).
    Modus `0600 root:root` volstaat: systemd leest het bestand als root vóór het starten van de dienst.
-5. **Installeren**: `deploy/installeer-app.sh installeren /pad/naar/checkout`
+5. **Installeren (ook rechtstreeks via terminal na hernoeming van systeempaden)**: `sudo bash /pad/naar/checkout/deploy/installeer-app.sh installeren /pad/naar/checkout` (werkt het `/usr/local/sbin/mijn-ruimte-installeer` bij zodat nieuwe Nederlandse ingangen voortaan via site en terminal geaccepteerd worden)
    bron kopiëren (alleen gecommitte HEAD) → bouwen als `mijnruimte` (`npm ci`, audit, vite, server-bundel,
    `npm prune --omit=dev`) → back-up → migraties → `current`-symlink atomisch omzetten → herstart →
    gezondheidscontrole (`/__gezondheid`); mislukt die, dan automatisch terug naar de vorige release.
@@ -54,7 +54,7 @@ Niets hiervan wordt automatisch uitgerold. Volgorde voor een nieuwe VM (Debian/U
 | `HERSTEL.md` | Noodplan: terugzetten vanaf GitHub + versleutelde back-up + age-herstelsleutel. |
 | `cloud/` | Windows-host: `cloud-reservekopie.ps1` zet dagelijks (na het ophalen, zelfde taak 09:00) alleen `.age` + SHA256 naar Google Drive met rclone (bereik `drive.file`, map `mijn-ruimte-reservekopie`; 30 dagelijks + 12 maandelijks; herstelset als `herstelset-<stempel>.zip.age`). `cloud-koppelen.ps1` = eenmalige Google-login; `cloud-wachtwoord.ps1` = DPAPI-wachtwoord voor de versleutelde rclone.conf. Zie `cloud/UITLEG-LEESMIJ.txt`. |
 | `herstelset/` | Offline herstelset voor een externe schijf: handleiding (UA/NL), `herstel-vm.sh` (stappen op een nieuwe VM), `ontsleutel-naar-vm.ps1` (age-pijp pc→VM zonder klare tekst op schijf), `nieuwe-vm-maken.ps1`, `controleer-herstelset.ps1`, `herstelset-bijwerken.ps1`. |
-| `vtpm/` | Automatisch LUKS-ontgrendelen via de Hyper-V-vTPM: `stap1-admin.ps1` (host, admin) en `luks-tpm-ontgrendelen.sh` (clevis tpm2, PCR 7; wachtwoordslot blijft). |
+| `vtpm/` | Automatisch LUKS-ontgrendelen via de Hyper-V-vTPM: `stap1-beheer.ps1` (host, admin) en `luks-tpm-ontgrendelen.sh` (clevis tpm2, PCR 7; wachtwoordslot blijft). |
 | `cloudflared.service` | Gehardende unit voor de tunnel (`tunnel run` met `/etc/cloudflared/config.yml`). |
 | `cloudflared-config.yml` | Sjabloon: hub, id, mail, cloud, ai, github, huis, api, admin, dashboard → `http://127.0.0.1:8080`; rest 404. |
 | `installeer-app.sh` | `inrichten`, `installeren`, `terugdraaien [release]`, `lijst`, `dashboard <map>`. Start na een geslaagde installatie ook de timers. |
@@ -64,9 +64,9 @@ Niets hiervan wordt automatisch uitgerold. Volgorde voor een nieuwe VM (Debian/U
 | `db-rollen.sql` / `db-rollen-terug.sql` | Rollen, eigendom, rechten, `FORCE ROW LEVEL SECURITY`, `jsonb_contains` LEAKPROOF (GIN-index onder RLS; opnieuw draaien na een major-upgrade van Postgres) / eigendom terug naar de oude rol, FORCE en afdwingen uit. |
 | `geheimen-aanmaken.sh` | **20.10.2026.** Genereert ALLE ontbrekende sleutels (`openssl rand`) in `geheimen.env` (incl. `MAIL_APP_WACHTWOORD_SLEUTEL_V1`, `AGENDA_ABONNEMENT_SLEUTEL_V1`); bestaande waarden blijven; toont alleen naam + vingerafdruk; schrijft `geheimen.journaal`. Loopt automatisch als eerste stap van `installeer-app.sh installeren`; met de hand: `mijn-ruimte-installeer geheimen`. `geheimen-aanvullen.sh` (oude naam) verwijst ernaar. |
 | `geheimen-register.sh` | Register van alle geheimen zonder waarden (naam, doel, waar, vingerafdruk, datum, wie roteert): `mijn-ruimte-installeer geheimen-register --uit /etc/mijn-ruimte/GEHEIMEN-REGISTER.md`. Sjabloon voor de eigenaar: `GEHEIMEN-REGISTER.md`. |
-| `oauth-client-zetten.sh` | OAuth-client van Google of Microsoft in `geheimen.env` zetten met VERBORGEN invoer (terminal) of via stdin (pc-script), formaatcontrole, atomisch schrijven, herstart + `/__gezondheid`-controle: `mijn-ruimte-installeer oauth-client google|microsoft`. `google-login-zetten.sh` (oude naam) verwijst ernaar. De waarden zelf staan in admin → Integraties → Koppelwizard. |
-| `google-login-zetten.sh` | Installeren als `/usr/local/sbin/google-login-zetten` (`install -o root -g root -m 0755`). Leest twee regels van stdin (client-ID, client-secret), controleert het formaat, zet `GOOGLE_OAUTH_CLIENT_ID`/`GOOGLE_OAUTH_CLIENT_SECRET` in `geheimen.env` (eigenaar/rechten blijven, atomisch via tijdelijk bestand + `mv`), verwijdert een afwijkende `GOOGLE_SUITE_CLIENT_ID` (die wint anders), herstart `mijn-ruimte`, eist `is-active` + HTTP 200 voor `Host: hub.tarasevych.com` op `127.0.0.1:8080`. Back-up (root, 0600) wordt na succes geshred; bij falen oud bestand terug + herstart. Toont nooit waarden. |
-| `../scripts/google-login-instellen.ps1` | Windows-pc: vraagt Client ID (zichtbaar) en Client geheim (`Read-Host -AsSecureString`) en stuurt ze via de **stdin** van `ssh -i T:\mijn-ruimte\hulpmiddelen\ssh\mijn-ruimte-webserver -o BatchMode=yes beheer@<VM-IP> sudo -n /usr/local/sbin/google-login-zetten`; toont alleen OK/mislukt. Vereist dat `beheer` dit zonder wachtwoord mag (`sudo -n`, zoals in `HERSTEL.md`). |
+| `oauth-client-zetten.sh` | OAuth-client van Google of Microsoft in `geheimen.env` zetten met VERBORGEN invoer (terminal) of via stdin (pc-script), formaatcontrole, atomisch schrijven, herstart + `/__gezondheid`-controle: `mijn-ruimte-installeer oauth-client google|microsoft`. `google-aanmeld-zetten.sh` (oude naam) verwijst ernaar. De waarden zelf staan in admin → Integraties → Koppelwizard. |
+| `google-aanmeld-zetten.sh` | Installeren als `/usr/local/sbin/google-login-zetten` (`install -o root -g root -m 0755`). Leest twee regels van stdin (client-ID, client-secret), controleert het formaat, zet `GOOGLE_OAUTH_CLIENT_ID`/`GOOGLE_OAUTH_CLIENT_SECRET` in `geheimen.env` (eigenaar/rechten blijven, atomisch via tijdelijk bestand + `mv`), verwijdert een afwijkende `GOOGLE_SUITE_CLIENT_ID` (die wint anders), herstart `mijn-ruimte`, eist `is-active` + HTTP 200 voor `Host: hub.tarasevych.com` op `127.0.0.1:8080`. Back-up (root, 0600) wordt na succes geshred; bij falen oud bestand terug + herstart. Toont nooit waarden. |
+| `../scripts/google-aanmeld-instellen.ps1` | Windows-pc: vraagt Client ID (zichtbaar) en Client geheim (`Read-Host -AsSecureString`) en stuurt ze via de **stdin** van `ssh -i T:\mijn-ruimte\hulpmiddelen\ssh\mijn-ruimte-webserver -o BatchMode=yes beheer@<VM-IP> sudo -n /usr/local/sbin/google-login-zetten`; toont alleen OK/mislukt. Vereist dat `beheer` dit zonder wachtwoord mag (`sudo -n`, zoals in `HERSTEL.md`). |
 
 ## Opties (omgevingsvariabelen van de scripts)
 Dit zijn geen app-geheimen (die staan in `OMGEVINGSVARIABELEN.nl.md`), alleen instellingen van de deployscripts:

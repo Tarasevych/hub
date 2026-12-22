@@ -11,7 +11,7 @@ Voortbouwend op `WIJZIGINGEN-20261017-UITROL-DASHBOARD.md`. Alles hieronder is i
 - Het profiel eindigt bij uitloggen (`beeindigenBijUitloggen`, aangeroepen bij uitloggen van deze browser/het account/overal/alle browsers).
 - Het dialoogvenster toont geen «(не довше …)»-tekst meer; de balk toont «до виходу з облікового запису / з профілю».
 
-## 2. Wizard «Нове оновлення» (`src/uitrol/Upload.tsx`, vervangt «крок 5»)
+## 2. Wizard «Нове оновлення» (`src/uitrol/Oplaad.tsx`, vervangt «крок 5»)
 Vijf stappen: Файл → Перевірка → Завантаження → Схвалення → Встановлення. Na elke afgeronde stap scrollt de pagina naar de volgende,
 geeft de hoofdknop focus en pulseert de stap (met `prefers-reduced-motion`-terugval).
 - Bestandskaart met pictogram, grootte, datum en een **X** om de keuze te wissen; «Почати спочатку».
@@ -52,7 +52,7 @@ Bewust **niet** in de voorcontrole: `npm ci`/build (dat gebeurt geïsoleerd in d
 - Pagina ververst in pakketten van 2000 regels zonder wachttijd; foutmelding bij 502/503/504 («сервер перезапускається») verdwijnt vanzelf en heeft een sluitknop; succesmeldingen verdwijnen na 12 s.
 - Журнал-tabblad kiest de lopende run; gebeurteniscodes (GOEDGEKEURD, OK, …) zijn vertaald.
 - Dubbele «Оновити»: de bovenste knop van het beheerpaneel (herlaadt alleen paneelgegevens) is verborgen op de updates-pagina; de eigen knop herlaadt overzicht en lijst.
-- «Діагностика»: Oekraïens, uitvoerbare opdrachten met «?», gekleurd logboek, whitelist-uitvoering (`backend/uitrol-diagnose-run.ts`).
+- «Діагностика»: Oekraïens, uitvoerbare opdrachten met «?», gekleurd logboek, whitelist-uitvoering (`backend/uitrol-diagnose-uitvoering.ts`).
 - «Доступ ШІ»: nieuw ontwerp (zoeken, filters, groepsacties, controlelijst voor Розгортання).
 
 ## Tests

@@ -8,25 +8,25 @@ import { profielVan, useTech } from '../tech/tech-opslag';
 import type { AccountRechten } from '../account-rechten';
 import type { OudBlok, WerkbladWidgetId } from '../../shared/werkblad-indeling';
 import { tr, type Lang, type WidgetProps } from './soorten';
-import { Ai, Begroeting, SnelToegang, SnelleActies, Tip } from './widgets/Start';
-import { Skelet } from './widgets/Vlak';
+import { Ai, Begroeting, SnelToegang, SnelleActies, Tip } from './onderdelen/Start';
+import { Skelet } from './onderdelen/Vlak';
 import './werkblad.css';
 import './werkblad-maquette.css';
 import { laadV3, leesEersteV3UitCache, type V3Antwoord } from './api-v3';
 
 const WerkbladV3 = lazy(() => import('./WerkbladV3'));
 
-const Post = lazy(() => import('./widgets/Post'));
-const Agenda = lazy(() => import('./widgets/Agenda'));
-const Taken = lazy(() => import('./widgets/Taken'));
-const Bestanden = lazy(() => import('./widgets/Bestanden'));
-const Overig = lazy(() => import('./widgets/Overig').then((m) => ({ default: m.ZoekRecentWidget })));
-const Diensten = lazy(() => import('./widgets/Overig').then((m) => ({ default: m.DienstenWidget })));
-const Systeem = lazy(() => import('./widgets/Overig').then((m) => ({ default: m.SysteemWidget })));
-const Tech = lazy(() => import('./widgets/Overig').then((m) => ({ default: m.TechWidget })));
-const OudBlokW = lazy(() => import('./widgets/Overig').then((m) => ({ default: m.OudBlokWidget })));
-const Snelkoppeling = lazy(() => import('./widgets/Overig').then((m) => ({ default: m.SnelkoppelingWidget })));
-const GitHubWidget = lazy(() => import('./widgets/GitHubWidget'));
+const Post = lazy(() => import('./onderdelen/Post'));
+const Agenda = lazy(() => import('./onderdelen/Agenda'));
+const Taken = lazy(() => import('./onderdelen/Taken'));
+const Bestanden = lazy(() => import('./onderdelen/Bestanden'));
+const Overig = lazy(() => import('./onderdelen/Overig').then((m) => ({ default: m.ZoekRecentWidget })));
+const Diensten = lazy(() => import('./onderdelen/Overig').then((m) => ({ default: m.DienstenWidget })));
+const Systeem = lazy(() => import('./onderdelen/Overig').then((m) => ({ default: m.SysteemWidget })));
+const Tech = lazy(() => import('./onderdelen/Overig').then((m) => ({ default: m.TechWidget })));
+const OudBlokW = lazy(() => import('./onderdelen/Overig').then((m) => ({ default: m.OudBlokWidget })));
+const Snelkoppeling = lazy(() => import('./onderdelen/Overig').then((m) => ({ default: m.SnelkoppelingWidget })));
+const GitHubWidget = lazy(() => import('./onderdelen/GitHubOnderdeel'));
 
 export const WIDGET_ICOON: Record<WerkbladWidgetId, LucideIcon> = {
   begroeting: Sun, 'snel-toegang': LayoutGrid, 'snelle-acties': Zap, tip: Sun, post: Mail, agenda: CalendarDays, taken: CheckSquare, notities: NotebookPen, bord: SquareKanban,

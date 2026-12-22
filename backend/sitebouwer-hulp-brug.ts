@@ -23,7 +23,7 @@ import {
   type SiteBouwerHulpVraag,
 } from '../shared/sitebouwer-hulp-model';
 import { alsGebruiker } from './ai-toestemmingen';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import { isEcosysteemKoppelingenAan, registreerEcosysteemKoppeling } from './ecosysteem-koppelingen';
 import { leesKlantgegevens, schrijfKlantopdracht } from './klantrelatiebeheer-opslag';
 import { meld as meldBasis, meldingVoorkeurenVan } from './melder';

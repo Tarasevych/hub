@@ -29,7 +29,7 @@ export async function main(): Promise<number> {
   const prim = zc(lees('src/ontwerp/primitieven.css'));
   check('1 primitieven.css: één regel voor alle foto-avatars (img.avatar-img: flex:none, aspect-ratio:1, object-fit:cover)', /img\.avatar-img \{ flex:none; aspect-ratio:1; object-fit:cover; object-position:center; \}/.test(prim));
   check('1 StableAvatar zet class avatar-img op het <img>', /<img\s+className='avatar-img'\s+src=\{display\}/.test(lees('src/StabielAvatar.tsx')));
-  const badge = lees('src/MailAccountBadge.tsx'), badgeCss = zc(lees('src/mail-account-badge.css'));
+  const badge = lees('src/MailAccountKenteken.tsx'), badgeCss = zc(lees('src/mail-account-kenteken.css'));
   check('1 MailAccountBadge: geen klasse «small» meer op het foto (is-klein); initialen in een eigen span', !/mail-account-badge-photo small/.test(badge) && (badge.match(/mail-account-badge-photo is-klein/g) || []).length === 2 && badge.includes('fallback={<span className="mail-account-badge-initial">{initialsOf(a)}</span>}'));
   check('1 mail-account-badge.css: foto in het menu 40×40, niet krimpbaar, padding 0, aspect-ratio 1', /\.mail-account-badge-photo\.is-klein\{position:relative;flex:none;width:40px;height:40px;min-width:40px;min-height:40px;max-width:40px;max-height:40px;padding:0;/.test(badgeCss) && /\.mail-account-badge-photo\.is-klein>img,\.mail-account-badge-initial\{[^}]*aspect-ratio:1;padding:0;border-radius:50%/.test(badgeCss));
   check('1 mail-account-badge.css: alleen tokens (geen hex), geen letters < 12 px', !HEX.test(badgeCss) && !/font-size:(?:\.[0-7]\d*rem|(?:[0-9]|1[01])px)/.test(badgeCss));

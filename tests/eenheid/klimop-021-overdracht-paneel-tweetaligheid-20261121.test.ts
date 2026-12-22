@@ -104,7 +104,7 @@ import {
   _klimopMcpLimietenLeeg,
   voerKlimopToolUit,
 } from '../../backend/klimop-hulpmiddelen';
-import { SERVICE_HOSTS } from '../../backend/deployment-identiteit';
+import { SERVICE_HOSTS } from '../../backend/uitrol-identiteit';
 import { type KlimopBestuursGrondwet } from '../../shared/klimop/bestuur';
 
 const lees = (pad: string): string => readFileSync(pad, 'utf8');
@@ -981,8 +981,8 @@ export async function main() {
     && lees('README.md') === lees('ОГЛЯД-ПРОЄКТУ.uk.md')
     && lees('LEESMIJ.md') === lees('PROJECTOVERZICHT.nl.md')
     && lees('docs/ПОКАЖЧИК-ДОКУМЕНТАЦІЇ.uk.md') === lees('docs/ПОКАЖЧИК-ДОКУМЕНТАЦІЇ.md')
-    && lees('README.md').includes('backend/deployment-identiteit.ts')
-    && lees('LEESMIJ.md').includes('backend/deployment-identiteit.ts')
+    && lees('README.md').includes('backend/uitrol-identiteit.ts')
+    && lees('LEESMIJ.md').includes('backend/uitrol-identiteit.ts')
     && lees('docs/KLIMOP-FASE-6-DREMPELBESTUUR-EN-VEILIGE-UITGAVEN.nl.md'.replace('docs/', 'docs/hub/')).includes('onomkeerbareHerstelProcedureId'),
     taalOfGeldFouten.join(', '),
   );

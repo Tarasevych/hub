@@ -22,7 +22,7 @@ import {
   type KoppelingRecord,
 } from './github-koppeling-opslag';
 import { ruimteOf, type AiRuimte } from '../shared/ai-ruimte';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 
 const GITHUB = 'https://github.com';
 const API = 'https://api.github.com';

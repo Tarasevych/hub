@@ -14,7 +14,7 @@ import { api } from '../platform/client';
 import { foutCode } from '../platform/webauthn';
 import { CHECKS, CHECK_GROEPEN, type CheckInfo, type CheckStatus, type CheckUitslag } from '../../shared/uitrol-diagnose-controles';
 import { duurTekst, filterRegels, groepeer, leeftijdKort, markeer, parseJournaal, STATUS_VOLGORDE, uitvoerKlasse, type JGroep, type JRegel, type Niveau } from './diagnose-hulp';
-import { bestandOpslaan, datumLang, mb, tr, type DiagnoseAntwoord, type Lang } from './types';
+import { bestandOpslaan, datumLang, mb, tr, type DiagnoseAntwoord, type Lang } from './typen';
 import './diagnose.css';
 
 type Ctx = Record<string, unknown>;

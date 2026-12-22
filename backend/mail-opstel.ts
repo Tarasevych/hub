@@ -20,7 +20,7 @@ import { buildMime, encodeWord, headerSafe, parseAddressList, toGmailRaw } from 
 import { ladeVereist } from './mail-ruimte';
 import { sqlLadeWaar, type Lade } from '../shared/ruimte-scheiding';
 import { jsonbTekst } from '../shared/tekst-veilig';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import {
   resolveIsolatedReplyContext,
   safeReplyTargetAndRecipients,

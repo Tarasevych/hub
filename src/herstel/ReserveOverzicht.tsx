@@ -10,7 +10,7 @@ import { foutNaarTekst } from '../weigeringen';
 import { InfoTip } from '../InfoTip';
 import type { SnapshotLike } from '../aanmeld-vnext/snapshotNaarKaarten';
 import { eersteStap, reserveControles, type Controle, type HerstelSectie, type KluisKern, type Paar, type ReserveMethoden } from './reserve';
-import { useKluisKern } from './useKluisKern';
+import { useKluisKern } from './gebruikKluisKern';
 import './herstel.css';
 
 type Lang = 'uk' | 'nl';

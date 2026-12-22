@@ -1,5 +1,5 @@
 // «Віддалений стіл» (technisch profiel, alleen eigenaar): RDP/VNC/SSH via Apache Guacamole. Eigen chunk (lazyTech in TechLaag);
-// guacamole-common-js laadt pas als een sessie echt opent. Keten en regels: backend/remote-bureaublad.ts, shared/extern-bureaublad.ts.
+// guacamole-common-js laadt pas als een sessie echt opent. Keten en regels: backend/extern-bureaublad.ts, shared/extern-bureaublad.ts.
 //   Openen: passkey → POST /api/owner/remote/openen → ticket (60 s, eenmalig) → WSS /api/owner/remote/tunnel → eerste bericht «mr-auth».
 //   Het wachtwoord gaat één keer naar de server (bij opslaan, naar de kluis) en komt nooit meer terug naar de browser.
 import { useEffect, useMemo, useRef, useState } from 'react';

@@ -9,7 +9,7 @@ import { alleenHttps } from '../../backend/verbinding-adapters/gemeen';
 import { adapterTempo, PERIODIEK_MIN_MS } from '../../backend/beheer-integraties';
 import { INTEGRATIES } from '../../shared/integraties-catalogus';
 import { REGISTER, officieelTekst, registerVan } from '../../shared/integraties-register';
-import { STAPPEN, autorisatieSoort, wizardKan, volgende, vorige } from '../../src/integraties/wizard-v2-logica';
+import { STAPPEN, autorisatieSoort, wizardKan, volgende, vorige } from '../../src/integraties/stappenplan-v2-logica';
 import { CLOUD_NAAR_REGISTER, registerGroep } from '../../src/cloud-vnext/register-koppeling';
 import { CLOUD_VNEXT_AANBIEDERS } from '../../shared/cloud-vnext-model';
 

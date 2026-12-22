@@ -12,7 +12,7 @@ import { build } from 'esbuild';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { SERVICE_HOSTS } from '../../backend/deployment-identiteit.ts';
+import { SERVICE_HOSTS } from '../../backend/uitrol-identiteit.ts';
 import { closePool, getPool } from '../../server/platform/pg.ts';
 import { AANMELD_AANBIEDERS, AANMELD_ANKERS, STAAT_LABEL } from '../../shared/aanmeld-vnext-model.ts';
 import { CALDAV_PRINCIPAL_LICHAAM, caldavQueryLichaam } from '../../shared/agenda-caldav-model.ts';
@@ -36,7 +36,7 @@ import { API_PLATFORM_CAPABILITIES, apiPlatformContractPayload } from '../../src
 
 import { nepBrowser } from './hulp/nep-browser.ts';
 import { nepGeheim } from './hulp/nep-geheim.ts';
-import { nodeTestSuite } from './hulp/node-test-main.ts';
+import { nodeTestSuite } from './hulp/node-test-hoofd.ts';
 
 const { test, main: basisMain } = nodeTestSuite();
 
@@ -826,10 +826,10 @@ test('L1-G4-05: Група 4.5 — перенесено та узгоджено 
   assert.equal(code, 0, 'Власні перевірки archief-herstellen-20261116.test.ts мають завершуватися з кодом 0');
 });
 
-test('L1-G4-06: Група 4.6 — коментар біля GITHUB_PROEFTOKEN у backend/integraties-wizard.ts очищено за Абсолютним мовним законом · commentaar bij GITHUB_PROEFTOKEN taalkundig zuiver', async () => {
-  const inhoud = lees('backend/integraties-wizard.ts');
+test('L1-G4-06: Група 4.6 — коментар біля GITHUB_PROEFTOKEN у backend/integraties-stappenplan.ts очищено за Абсолютним мовним законом · commentaar bij GITHUB_PROEFTOKEN taalkundig zuiver', async () => {
+  const inhoud = lees('backend/integraties-stappenplan.ts');
   const idx = inhoud.indexOf('GITHUB_PROEFTOKEN');
-  assert.ok(idx > 0, 'У backend/integraties-wizard.ts має бути оголошено GITHUB_PROEFTOKEN');
+  assert.ok(idx > 0, 'У backend/integraties-stappenplan.ts має бути оголошено GITHUB_PROEFTOKEN');
   const blok = inhoud.slice(Math.max(0, idx - 500), idx + 80);
   const verbodenWoord = nepGeheim('\u0442\u043e\u043a', '\u0435\u043d');
   assert.ok(
@@ -1899,7 +1899,7 @@ test('L1-G13-05: Група 13.5 — переходи з Werkblad v3 із пар
   );
 });
 
-test('L1-G13-06: Група 13.6 — розділ «Соціальні мережі» (social) розблокований у меню й реєстрі ярликів та має прикладну двомовну сторінку src/social/ · onderdeel social ontgrendeld met pagina', async () => {
+test('L1-G13-06: Група 13.6 — розділ «Соціальні мережі» (social) розблокований у меню й реєстрі ярликів та має прикладну двомовну сторінку src/sociaal/ · onderdeel social ontgrendeld met pagina', async () => {
   assert.notEqual(DIENST_DEF.social.planned, true, 'У DIENST_DEF.social позначка planned більше не повинна дорівнювати true');
   const socialItem = registerItemVoorEntry('svc:social');
   assert.equal(socialItem?.beschikbaarheid, 'ready', 'Ярлик svc:social у реєстрі робочого столу має мати стан ready');
@@ -1909,11 +1909,11 @@ test('L1-G13-06: Група 13.6 — розділ «Соціальні мере�
   const menuSocial = menuMod?.MENU_CATALOG?.find((i) => i.id === 'social');
   assert.notEqual(menuSocial?.planned, true, 'У MENU_CATALOG (src/menu-voorkeuren.tsx) запис social не повинен мати planned: true');
 
-  const socialBestanden = verzamelBestanden('src/social', ['.tsx']);
-  assert.ok(socialBestanden.length >= 1, 'Має існувати прикладна двомовна сторінка розділу в каталозі src/social/');
+  const socialBestanden = verzamelBestanden('src/sociaal', ['.tsx']);
+  assert.ok(socialBestanden.length >= 1, 'Має існувати прикладна двомовна сторінка розділу в каталозі src/sociaal/');
   const paginaMod = await laadProjectModule<Record<string, unknown>>(socialBestanden[0]);
   const Comp = paginaMod ? (Object.values(paginaMod).find((v) => typeof v === 'function') as ((p: Record<string, unknown>) => unknown) | undefined) : undefined;
-  assert.equal(typeof Comp, 'function', 'Модуль сторінки src/social/ має експортувати компонент-функцію');
+  assert.equal(typeof Comp, 'function', 'Модуль сторінки src/sociaal/ має експортувати компонент-функцію');
   const htmlUk = renderToStaticMarkup(createElement(Comp as never, { lang: 'uk' }));
   assert.ok(htmlUk.length > 20, 'Компонент розділу social має успішно відмальовувати розмітку');
 });
@@ -1923,11 +1923,11 @@ test('L1-G13-06: Група 13.6 — розділ «Соціальні мере�
 // ============================================================================
 
 test('L1-G14-01: Група 14.1 — майстер інтеграцій WizardV2 зберігає перевірене підключення типу adapter у захищене сховище без відкладеної заглушки · WizardV2 bewaart adapterkoppelingen', async () => {
-  const wizardTsx = lees('src/integraties/WizardV2.tsx');
+  const wizardTsx = lees('src/integraties/StappenplanV2.tsx');
   assert.ok(
     !wizardTsx.includes('Збереження цього підключення буде в наступному етапі') &&
       !wizardTsx.includes('Deze koppeling bewaren komt in een volgende fase'),
-    'У src/integraties/WizardV2.tsx має бути прибрана заглушка про відкладене збереження підключення типу adapter',
+    'У src/integraties/StappenplanV2.tsx має бути прибрана заглушка про відкладене збереження підключення типу adapter',
   );
 });
 
@@ -2242,12 +2242,12 @@ test('L1-G16-02: Група 16.2 — в українських текстах о
 test('L1-G16-03: Група 16.3 — шар src/thema/staat-kleuren.css підключено в основу оформлення, а таблиці стилів використовують змінні теми · staat-kleuren.css gekoppeld en stijlbladen op variabelen', async () => {
   assert.ok(bestaat('src/thema/staat-kleuren.css'), 'Шар src/thema/staat-kleuren.css має існувати');
   const hoofdStijlen = [
-    'src/thema/useThema.ts',
+    'src/thema/gebruikThema.ts',
     'src/index.css',
     'src/App.css',
     'src/canoniek-omlijsting.css',
     'src/ontwerp/tokens.css',
-    'src/main.tsx',
+    'src/hoofd.tsx',
   ]
     .filter(bestaat)
     .map(lees)
@@ -2275,7 +2275,7 @@ test('L1-G16-04: Група 16.4 — усі старі й нові компон�
   });
   assert.equal(r.status, 0, `Сторож реєстру знаків merk-een-register-20261116.test.ts має проходити з кодом 0: ${r.stderr || r.stdout}`);
 
-  for (const nieuweMap of ['src/klantrelatiebeheer', 'src/social', 'src/bijlage-weergave']) {
+  for (const nieuweMap of ['src/klantrelatiebeheer', 'src/sociaal', 'src/bijlage-weergave']) {
     const tsxBestanden = verzamelBestanden(nieuweMap, ['.tsx']);
     assert.ok(
       tsxBestanden.length >= 1,
@@ -2557,7 +2557,7 @@ test('L1-G18-05: Група 18.5 — конвеєр складання package.j
     'scripts/hulp-vraagtekens-controle.mjs',
     'scripts/zoek-ui-catalogus.mjs',
     'scripts/l002-audit.mjs',
-    'scripts/mail-slimme-inbox-audit.mjs',
+    'scripts/mail-slim-postvak-audit.mjs',
     'scripts/kleur-contrast-controle.mjs',
     'scripts/klant-servergrens-controle.mjs',
     'vite build',

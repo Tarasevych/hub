@@ -49,7 +49,7 @@ const inV4 = (ip: string, [basis, bits]: [string, number]) => bits === 0 || (v4G
 
 /** true = dit adres mag NIET bereikt worden (niet-publiek). Onbekende vormen tellen als geblokkeerd. */
 export function isNietPubliekIp(ip: string): boolean {
-  // SEC-002 (slot m, MRG-03): eerst de canonieke indeling (shared/extern-bureaublad.ts adresSoort, ook gebruikt door backend/veilige-fetch.ts).
+  // SEC-002 (slot m, MRG-03): eerst de canonieke indeling (shared/extern-bureaublad.ts adresSoort, ook gebruikt door backend/veilig-ophalen.ts).
   // Die kent ook ::ffff:7f00:1, 0:0:0:0:0:0:0:1, 6to4, Teredo 2001::/32 en 64:ff9b:1::/48; de eigen regels hieronder blijven als tweede net.
   if (adresSoort(ip) !== 'publiek') return true;
   const v = net.isIP(ip);

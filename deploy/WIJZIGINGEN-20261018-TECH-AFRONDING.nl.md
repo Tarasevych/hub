@@ -563,7 +563,7 @@ vermelding van tarasevych.com (een test controleert dit), want het platform is B
 
 De server spreekt nu zelf externe MCP-servers aan: beide transporten (Streamable HTTP en het oude HTTP+SSE, de client bepaalt zelf de versie),
 `initialize` met onderhandeling over de protocolversie, `tools/list` met paginering, `tools/call`, `resources`, `prompts`, melding van een gewijzigde
-lijst, nette sessiesluiting. Alle uitgaande verzoeken gaan uitsluitend via `backend/veilige-fetch.ts` (streamingversie `pinnedStream` toegevoegd
+lijst, nette sessiesluiting. Alle uitgaande verzoeken gaan uitsluitend via `backend/veilig-ophalen.ts` (streamingversie `pinnedStream` toegevoegd
 met dezelfde garanties); de eigenaar beheert de witte lijst van hosts, **lege lijst = nergens heen**. Grenzen: 1 MiB, 20 s per verzoek, 60 s per
 sessie, 30 aanroepen/min, 10 verbindingen, 150 hulpmiddelen. Beschrijvingen van externe hulpmiddelen zijn **onvertrouwde gegevens**: ze worden geschoond en aan de AI aangeboden als
 `<untrusted_mcp_tool>`; alles zonder `readOnlyHint` wacht altijd op bevestiging van de eigenaar. Nieuw tabblad «Зовнішні MCP» op `mcp.*/agents`.
@@ -641,7 +641,7 @@ probleem zat dus niet in de update en niet op de server.
 **De echte oorzaak.** `NotReadableError` is een `DOMException` uit de Bestand API van de **browser**, geen code van onze server. Hij treedt op wanneer de browser een
 eerder gekozen bestand niet meer kan lezen: het bestand is na het kiezen verplaatst, hernoemd of overschreven; het ligt in een cloudmap (OneDrive /
 Google Drive «bestanden op aanvraag») en is lokaal niet gematerialiseerd; een virusscanner houdt het vast; of het is een netwerkschijf. In de code stond het lezen **buiten**
-de `try/catch`: `src/uitrol/Upload.tsx` ving alleen `stuurStuk` op, maar `await f.slice(offset, …).arrayBuffer()` in dezelfde lus niet. Daardoor vloog de browserfout
+de `try/catch`: `src/uitrol/Oplaad.tsx` ving alleen `stuurStuk` op, maar `await f.slice(offset, …).arrayBuffer()` in dezelfde lus niet. Daardoor vloog de browserfout
 rauw naar het nieuwe uitlegsysteem en kreeg daar eerlijk «onbekende code». Het foutsysteem werkte correct — er ontbrak alleen kennis over
 deze klasse van fouten.
 
@@ -1461,12 +1461,12 @@ leverden elk eerst een tussentijds verslag in. Tijdens het samenvoegen is het vo
 
 - **De build liep tegen de geheugenlimiet van de installer aan.** `vite build` op de samengevoegde boom faalde bij `BOUW_HEAP_MB=2560` (zoals op de server) met
   «JavaScript heap out of memory» pas ná «✓ built» (piek ~3,1 GB RSS). De oorzaak lag bij twee reeds voorgebouwde externe bestanden die Rollup
-  opnieuw parseerde: `officeparser.browser.slim.mjs` (5,5 MB) en h5wasm (4,2 MB). De nieuwe plug-in `scripts/vendor-ongebundeld.mjs` plaatst deze ongewijzigd in
+  opnieuw parseerde: `officeparser.browser.slim.mjs` (5,5 MB) en h5wasm (4,2 MB). De nieuwe plug-in `scripts/derden-ongebundeld.mjs` plaatst deze ongewijzigd in
   `dist/assets/vendor/<naam>-<hash>/` en koppelt ze als externe modules (`/assets/vendor/…`); daarnaast `rollupOptions.cache: false` en
   `maxParallelFileOps: 32`. Nu slaagt de build met 2048 MB (circa ~500 MB marge tot de limiet van de installer) en is deze twee keer zo snel (≈35 s in plaats van 66 s).
   De test `vendor-ongebundeld-20261023` (26/26) bewaakt dat deze bestanden zelfstandige ES-modules blijven en uitsluitend dynamisch worden geladen.
 - **Weergave van .mdb/.accdb-bijlagen in mail** crashte in de browser met «process is niet defined» (gevonden door de rendercontrole van zone AJ): vóór
-  het laden van `mdb-reader` wordt nu een minimale `process`/`Buffer`-shim geplaatst (aparte module `src/platform/node-shim.ts`, die als eerste
+  het laden van `mdb-reader` wordt nu een minimale `process`/`Buffer`-shim geplaatst (aparte module `src/platform/node-tussenlaag.ts`, die als eerste
   in dezelfde chunk wordt geladen), zonder iets bestaands te overschrijven. Rendercontrole van zone AJ op de definitieve build in echte
   Chromium: **13 pagina's renderen, 506/506 bundels laden** (vóór de oplossing — 506/507 met een waarschuwing).
 - **`evaluate_script`** (chrome-devtools-mcp-alias uit zone AN) is toegevoegd aan de gedeelde lijst van browserhulpmiddelen — anders zou deze
@@ -1550,7 +1550,7 @@ tussenarchief vóór het adaptieve raamwerk van de e-maillezer.
 - **Wat er voor u is gewijzigd.** Opdrachten uit de instructies hebben nieuwe scriptnamen:
   - `node scripts/onderteken-extensie.mjs` (was `sign-extension.mjs`);
   - `node scripts/bouw-extensie.mjs` (was `build-extension.mjs`);
-  - `scripts/tech-bundels-controle.mjs`, `scripts/mail-slimme-inbox-audit.mjs`.
+  - `scripts/tech-bundels-controle.mjs`, `scripts/mail-slim-postvak-audit.mjs`.
 
   `npm run build` en andere npm-opdrachten zijn hetzelfde gebleven. De bundelnamen in `dist/assets` zijn nieuw; de browser laadt deze vanzelf in.
 - **Zoekcatalogus.** Dezelfde 1149 items met dezelfde plek, soort en tekst. Slechts 2 items kregen een ander id:

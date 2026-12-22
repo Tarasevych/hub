@@ -58,8 +58,8 @@ jobs:
           export RECOVERY_CODE_PEPPER="$(head -c32 /dev/urandom | base64)"
           export AUDIT_IP_PEPPER="$(head -c40 /dev/urandom | base64)"
           export OWNER_EMAIL='eigenaar@example.invalid'
-          node dist-server/migrate.mjs
-          node dist-server/migrate.mjs
+          node dist-server/migreer.mjs
+          node dist-server/migreer.mjs
           node scripts/eenheidstests.mjs mail-contacten.test.ts
           node scripts/eenheidstests.mjs contacten-hervatten-20261019.test.ts
       - name: Перевірити сторінки на вузьких екранах

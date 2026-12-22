@@ -28,7 +28,7 @@ export async function main(): Promise<number> {
   const { check, einde } = checker('cloud-vnext-catalogus');
 
   // ---- A: vereiste omgevingsnamen bestaan echt in servercode
-  const m4Bronnen = ['backend/cloud-verbinding-m4.ts', 'backend/cloud-verbinding-m4-config.ts', 'backend/cloud-verbinding-m4-routes.ts', 'backend/cloud-verbinding-m4-providers.ts', 'backend/cloud-verbinding-m4-pg.ts', 'backend/cloud-verbinding-m4-token.ts', 'backend/cloud-m8-routes.ts', 'backend/cloud-m10-runtime.ts'].map(lees).join('\n');
+  const m4Bronnen = ['backend/cloud-verbinding-m4.ts', 'backend/cloud-verbinding-m4-config.ts', 'backend/cloud-verbinding-m4-routes.ts', 'backend/cloud-verbinding-m4-aanbieders.ts', 'backend/cloud-verbinding-m4-pg.ts', 'backend/cloud-verbinding-m4-token.ts', 'backend/cloud-m8-routes.ts', 'backend/cloud-m10-looptijd.ts'].map(lees).join('\n');
   const envBestaat = (naam: string): boolean => {
     if (m4Bronnen.includes(naam)) return true;
     const deel = /^(CLOUD_[A-Z]+)(_CLIENT_(?:ID|SECRET))$/.exec(naam);

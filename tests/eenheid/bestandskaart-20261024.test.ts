@@ -26,41 +26,56 @@ export async function main(): Promise<number> {
   check('A geen dubbele of alleen-hoofdletter-verschillende doelen', new Set(lager).size === lager.length);
   const ext = (p: string) => (p.match(/(\.(test|e2e|d|generated))?\.[a-z0-9]+$/) || [''])[0];
   check('A extensie ongewijzigd', h.every((x) => ext(x.oud) === ext(x.nieuw)));
-  check('A mappen: src/search → src/zoek, src/flags → src/vlaggen, src/remote → src/extern', kaart.mappen['src/search'] === 'src/zoek' && kaart.mappen['src/flags'] === 'src/vlaggen' && kaart.mappen['src/remote'] === 'src/extern' && !existsSync('src/search') && !existsSync('src/flags') && !existsSync('src/remote'));
+  check('A alle nieuw-bestemmingen bestaan en oude bronpaden zijn opgeruimd', h.every((x) => existsSync(x.nieuw) && !existsSync(x.oud)));
+  const mappen = Object.entries(kaart.mappen);
+  check('A mappen: alle 9 hernoemde bronmappen bestaan op het nieuwe pad en het oude pad is weg',
+    mappen.length >= 9 && mappen.every(([oud, nieuw]) => existsSync(nieuw) && !existsSync(oud)),
+    mappen.filter(([oud, nieuw]) => !existsSync(nieuw) || existsSync(oud)).map(([oud, nieuw]) => `${oud}->${nieuw}`).join(', '));
 
   // B
   const echt = controleer(process.cwd());
   check('B kaart-controle: 0 fouten op de boom', echt.fouten.length === 0, echt.fouten.slice(0, 3).join(' · '));
   check('B kaart-controle: geen Engelse namen meer (waarschuwingen)', echt.waarschuwingen.length === 0, echt.waarschuwingen.slice(0, 3).join(' · '));
-  const nep = controleer(process.cwd(), { extra: { 'tests/eenheid/__nep-kaart.ts': "import X from '../../src/GoogleMailWorkspace';\nconst p = 'src/MailReaderToolbar.tsx';" } }); // kaart:oud-toegestaan
+  const proef0 = h[0], proef1 = h[1];
+  const zonderExt = (p: string) => p.replace(/\.(tsx?|mts|mjs|js)$/, '');
+  const nep = controleer(process.cwd(), { extra: { 'tests/eenheid/__nep-kaart.ts': `import X from '../../${zonderExt(proef0.oud)}';\nconst p = '${proef1.oud}';` } });
   check('B nepbestand met oude paden: beide verwijzingen gevonden', nep.fouten.filter((f: string) => f.startsWith('tests/eenheid/__nep-kaart.ts')).length === 2, nep.fouten.join(' · '));
-  check('B woordenVan splitst PascalCase en kebab-case', JSON.stringify(woordenVan('MailReaderToolbar.tsx')) === '["mail","reader","toolbar"]' && JSON.stringify(woordenVan('mail-density-profile.ts')) === '["mail","density","profile"]');
+  check('B woordenVan splitst PascalCase en kebab-case', JSON.stringify(woordenVan('MailLezerWerkbalk.tsx')) === '["mail","lezer","werkbalk"]' && JSON.stringify(woordenVan('mail-dichtheid-profiel.ts')) === '["mail","dichtheid","profiel"]');
 
   // C
-  const naar = (oud: string) => h.find((x) => x.oud === oud)?.nieuw || '';
-  const sleutel: [string, string, RegExp][] = [
-    ['src/GoogleMailWorkspace.tsx', 'src/GoogleMailWerkruimte.tsx', /export default function GoogleMailWorkspace\b/], // kaart:oud-toegestaan
-    ['src/MailThreadContent.tsx', 'src/MailGesprekInhoud.tsx', /export default function MailThreadContent\b/], // kaart:oud-toegestaan
-    ['src/MailReaderToolbar.tsx', 'src/MailLezerWerkbalk.tsx', /export default function MailReaderToolbar\b/], // kaart:oud-toegestaan
-    ['src/MailMessageBody.tsx', 'src/MailBerichtTekst.tsx', /export default function MailMessageBody\b/], // kaart:oud-toegestaan
-    ['src/mail-density-profile.ts', 'src/mail-dichtheid-profiel.ts', /export /], // kaart:oud-toegestaan
-    ['src/MailDensityProfileEditor.tsx', 'src/MailDichtheidProfielBewerker.tsx', /export default function MailDensityProfileEditor\b/], // kaart:oud-toegestaan
+  const vanNieuw = (nieuw: string) => h.find((x) => x.nieuw === nieuw);
+  const sleutel: [string, RegExp][] = [
+    ['src/GoogleMailWerkruimte.tsx', /export default function GoogleMailWorkspace\b/],
+    ['src/MailGesprekInhoud.tsx', /export default function MailThreadContent\b/],
+    ['src/MailLezerWerkbalk.tsx', /export default function MailReaderToolbar\b/],
+    ['src/MailBerichtTekst.tsx', /export default function MailMessageBody\b/],
+    ['src/mail-dichtheid-profiel.ts', /export /],
+    ['src/MailDichtheidProfielBewerker.tsx', /export default function MailDensityProfileEditor\b/],
   ];
-  for (const [o, n, re] of sleutel) check(`C ${o} → ${n} (componentnaam blijft)`, naar(o) === n && re.test(readFileSync(n, 'utf8')));
+  for (const [n, re] of sleutel) {
+    const rec = vanNieuw(n);
+    check(`C ${rec?.oud || '?'} → ${n} (componentnaam blijft)`, Boolean(rec && rec.oud && rec.oud !== n && !existsSync(rec.oud)) && re.test(readFileSync(n, 'utf8')));
+  }
 
   // D
-  const beh = new Map(kaart.behouden.map((b) => [b.pad, b.reden]));
-  for (const p of ['backend/deployment-identiteit.ts', 'scripts/rook-controle.mjs', 'server/pg-versie.ts', 'server/apparaat-koppelcode.ts', 'server/migrate.ts', 'scripts/build-server.mjs', 'scripts/installer/Install-MijnRuimte.cmd'])
-    check(`D ${p} behouden met reden`, existsSync(p) && !!beh.get(p));
-  check('D bouwingangen dist-server ongewijzigd (start, cron, migrate, zoek-werker, rook, apparaat-koppelcode)', /start: 'server\/start\.ts', cron: 'server\/cron\.ts', migrate: 'server\/migrate\.ts', 'zoek-werker': 'backend\/zoek\/tekst-werker\.ts', rook: 'server\/rook\.ts', 'apparaat-koppelcode': 'server\/apparaat-koppelcode\.ts'/.test(readFileSync('scripts/build-server.mjs', 'utf8')));
+  check('D kaart.behouden bevat 0 codebestanden (alleen binaire media)', !kaart.behouden.some((b) => /\.(ts|tsx|mts|mjs|js|cjs|css|sh|ps1|cmd)$/.test(b.pad)));
+  for (const b of kaart.behouden) check(`D media behouden met reden: ${b.pad}`, existsSync(b.pad) && Boolean(b.reden));
+  for (const p of ['backend/uitrol-identiteit.ts', 'scripts/rook-controle.mjs', 'server/pg-versie.ts', 'server/apparaat-koppelcode.ts', 'server/migreer.ts', 'scripts/bouw-server.mjs', 'scripts/installatie/Installeer-MijnRuimte.cmd', 'scripts/installatie/installeer-mijn-ruimte.sh'])
+    check(`D canonieke Nederlandse ingang bestaat: ${p}`, existsSync(p));
+  const bouwSrv = readFileSync('scripts/bouw-server.mjs', 'utf8');
+  check('D bouwingangen dist-server op Nederlandse paden (start, cron, migreer, zoek-werker, rook, apparaat-koppelcode, achtergrond-werker, migratie-proef)',
+    /start: 'server\/start\.ts'/.test(bouwSrv) && /cron: 'server\/cron\.ts'/.test(bouwSrv) && /migreer: 'server\/migreer\.ts'/.test(bouwSrv)
+    && /'zoek-werker': 'backend\/zoek\/tekst-werker\.ts'/.test(bouwSrv) && /rook: 'server\/rook\.ts'/.test(bouwSrv)
+    && /'apparaat-koppelcode': 'server\/apparaat-koppelcode\.ts'/.test(bouwSrv) && /'achtergrond-werker': 'server\/achtergrond-werker\.ts'/.test(bouwSrv)
+    && /'migratie-proef': 'server\/migratie-proef\.ts'/.test(bouwSrv));
 
   // E
   const tb = readFileSync('shared/tech-bundels.ts', 'utf8');
   const beheerSrc = readdirSync('src').filter((f) => /^Beheer[A-Z]/.test(f) || /^beheer-/.test(f));
   check('E techregels op de nieuwe namen (Beheer*, beheer-*, src/vlaggen/, src/extern/)', tb.includes('/^src\\/Beheer[A-Z][A-Za-z]*\\.tsx$/') && tb.includes('/^src\\/beheer-[a-z0-9-]+\\.(tsx?|css)$/') && tb.includes("'src/vlaggen/'") && tb.includes("'src/extern/'") && !tb.includes("'src/flags/'"));
   const toe = kaart.toegevoegd || [];
-  check('E alle Beheer*/beheer-* in src waren Admin*/admin-* of staan als beheermodule in toegevoegd (geen gewoon bestand wordt technisch)',
-    beheerSrc.every((f) => h.some((x) => x.nieuw === `src/${f}` && /^src\/(Admin[A-Z]|admin-)/.test(x.oud)) || toe.some((t) => t.pad === `src/${f}` && /beheer/i.test(t.wat))),
+  check('E alle Beheer*/beheer-* in src stonden in de kaart of in toegevoegd (geen gewoon bestand wordt technisch)',
+    beheerSrc.every((f) => h.some((x) => x.nieuw === `src/${f}` && x.oud !== x.nieuw) || toe.some((t) => t.pad === `src/${f}` && /beheer/i.test(t.wat))),
     beheerSrc.join(', '));
 
   // ------------------------------------------------------------------ F. bijgekomen na de hernoeming (pakket 1 en later)

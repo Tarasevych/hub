@@ -15,7 +15,7 @@ import { berekenAdaptiefProfiel, leesToestelNetwerkSignalen } from './uitrol/ada
 import { foutCode, kanPasskey as passkeyMogelijk, passkeyBevestigen } from './platform/webauthn';
 import { lazyTech } from './tech/tech-bundel';
 import { neemVoorgeladenOverzicht, neemVoorgeladenPogingen, neemVoorgeladenRuns, wisUitrolVoorlaad } from './uitrol/voorlaad';
-import Upload from './uitrol/Upload';
+import Upload from './uitrol/Oplaad';
 import ZoneKiezer, { useZone } from './uitrol/ZoneKiezer';
 import LiveKaart from './uitrol/LiveKaart';
 import type { PogingUit, PogingenAntwoord } from '../shared/uitrol-pogingen';
@@ -28,7 +28,7 @@ import Zijkant from './uitrol/Zijkant';
 /* UITROL-003: неактивні підвкладки (Історія, Журнал, Діагностика, Потік, Налаштування) вантажимо ліниво — зменшує перший бандл /updates. */
 const UitrolMeester = lazyTech(() => import('./UitrolMeester'));
 const Geschiedenis = lazyTech(() => import('./uitrol/Geschiedenis'));
-const RunDetail = lazyTech(() => import('./uitrol/RunDetail'));
+const RunDetail = lazyTech(() => import('./uitrol/UitvoeringDetail'));
 const Diagnose = lazyTech(() => import('./uitrol/Diagnose'));
 const Bronnen = lazyTech(() => import('./uitrol/Bronnen'));
 const UitrolStroom = lazyTech(() => import('./uitrol/UitrolStroom'));
@@ -42,7 +42,7 @@ const UitrolRecentV3Blok = lazyTech(() => import('./uitrol/recent-v3/UitrolRecen
 import { foutTekst, isHerstart } from './uitrol/fouten';
 import { telPoging, wisPoging } from '../shared/foutuitleg';
 import { leesActiefUitrolFeit, onthoudActieveUitrolFeit } from './platform/uitrol-feit';
-import { datum, methodeTekst, staatTekst, tr, type Flow, type Grant, type Keuze, type Lang, type LopendeInstallatie, type Overzicht, type Run, type RunsAntwoord, type Voorstel } from './uitrol/types';
+import { datum, methodeTekst, staatTekst, tr, type Flow, type Grant, type Keuze, type Lang, type LopendeInstallatie, type Overzicht, type Run, type RunsAntwoord, type Voorstel } from './uitrol/typen';
 import './beheer-uitrol.css';
 import './uitrol/uitrol.css';
 import './uitrol/weergave-v2.css';
@@ -325,7 +325,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
   const naarUpload = useCallback(() => { setTab('overzicht'); window.setTimeout(() => document.getElementById('uitrol-upload-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }, []);
   /**
    * Vanuit een afgebroken poging terug naar de wizard. `hervat` = de server heeft nog een deel van dit pakket: dan hoeft de
-   * eigenaar alleen hetzelfde bestand opnieuw te kiezen en gaat de upload verder waar hij stopte (src/uitrol/Upload.tsx doet dat
+   * eigenaar alleen hetzelfde bestand opnieuw te kiezen en gaat de upload verder waar hij stopte (src/uitrol/Oplaad.tsx doet dat
    * zelf). Is hervatten NIET mogelijk, dan opent meteen het bestandsvenster voor een nieuwe poging.
    */
   // UITROL-002: ligt het archief van die poging nog op de server, dan krijgt de wizard het voorstel-id en hervat hij meteen (zonder upload).

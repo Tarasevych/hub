@@ -22,7 +22,7 @@ import TrendBlok from './Trend';
 import PostkwantumTab from './PostkwantumTab';
 import { usePostkwantumVlag } from '../postkwantum/vlag';
 import './diagnostiek.css';
-import TabsRij from '../ontwerp/TabsRij';
+import TabsRij from '../ontwerp/TabbladenRij';
 import './diagnostiek-maquette.css';
 
 const ICONEN: Record<string, typeof Server> = {

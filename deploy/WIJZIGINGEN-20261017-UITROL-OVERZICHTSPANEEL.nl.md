@@ -25,7 +25,7 @@ Alleen-lezen commando's voor handmatige bevestiging (wijzigen niets):
 - `deploy/uitrol/mijn-ruimte-uitrol.sh` (root) schrijft nu gestructureerde stappen naar `stappen.jsonl` (ontvangst → kopie → authenticiteit → inhoud →
   installatie → klaar; percentage, uk/nl-tekst) en het **volledige logboek** van elke run naar `runs/<run>.log` (geheimen gemaskeerd). De uitvoer van `installeer-app.sh`
   wordt aan hetzelfde logboek toegevoegd, zodat de regelnummering stabiel blijft.
-- `backend/uitrol-runs.ts` synchroniseert deze bestanden naar de database (`app.uitrol_runs`, `app.uitrol_run_regels`, migratie **0047**): incrementeel, met herkenning
+- `backend/uitrol-uitvoeringen.ts` synchroniseert deze bestanden naar de database (`app.uitrol_runs`, `app.uitrol_run_regels`, migratie **0047**): incrementeel, met herkenning
   van de deelstappen van de installatie (code kopiëren, bouwen, back-up, migraties, activering) en een oplopend percentage van 42→97; verouderde runs → «Onderbroken» («Перервано»);
   SSH-installaties en oude gebeurtenissen worden meegenomen in de geschiedenis; pakketgegevens (sha256, commit, wie voorbereidde/goedkeurde, wat er is gewijzigd) worden aan de run gekoppeld en
   bewaard, zelfs na het opschonen van voorstellen.

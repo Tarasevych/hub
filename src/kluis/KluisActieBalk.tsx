@@ -1,6 +1,6 @@
 // Панель швидких дій картки сховища (R1, R3): олівець, копіювання (два блоки), показ на 30 с (око) і довідка (?).
 import { Copy, Eye, EyeOff, Pencil, Trash2 } from 'lucide-react';
-import KluisHulpPopover from './KluisHulpPopover';
+import KluisHulpPopover from './KluisHulpZweefvenster';
 import { kopieerMetMelding, tr, type Lang } from './kluis-taal';
 
 export default function KluisActieBalk({

@@ -20,7 +20,7 @@ import { apparaatInRuimte, ruimteOf } from '../shared/ai-ruimte';
 import { CommandRefused, submitCommand, waitForCommand } from './connectors-opdrachten';
 import { agentOnline } from './connectors-gateway';
 import { haalVluchtig, maakGeheimVerzoek, maakTicket, meldGeheimVerzoek, verwachtVluchtig, vergeetTicket, vergeetVluchtig } from './apps-overdracht';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import * as store from './connectors-opslag';
 import { controleerBrowserOpdracht } from './extensie-ontgrendeling';
 import { leesBeleid } from './extensie-beleid';

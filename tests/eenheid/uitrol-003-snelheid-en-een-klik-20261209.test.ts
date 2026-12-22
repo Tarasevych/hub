@@ -203,7 +203,7 @@ export async function main(): Promise<number> {
   // ---------------------------------------------------------------- 5. Перевірка архітектурних виправлень фронтенду та бекенду
   const consoleTsx = readFileSync('src/BeheerConsoleWeergave.tsx', 'utf8');
   const uitrolTsx = readFileSync('src/BeheerUitrolWeergave.tsx', 'utf8');
-  const uploadTsx = readFileSync('src/uitrol/Upload.tsx', 'utf8');
+  const uploadTsx = readFileSync('src/uitrol/Oplaad.tsx', 'utf8');
   const liveTsx = readFileSync('src/uitrol/LiveKaart.tsx', 'utf8');
   const zijkantTsx = readFileSync('src/uitrol/Zijkant.tsx', 'utf8');
   const bandTsx = readFileSync('src/platform/UitrolAchtergrondBand.tsx', 'utf8');
@@ -224,7 +224,7 @@ export async function main(): Promise<number> {
       && !uitrolTsx.includes('${recent.length}'),
   );
   check(
-    'Upload.tsx: вибір відомої версії з uitgavenLijst без повторного запиту в GitHub, без дубля /pijplijn і без /voorbereiders/toevoegen',
+    'Oplaad.tsx: вибір відомої версії з uitgavenLijst без повторного запиту в GitHub, без дубля /pijplijn і без /voorbereiders/toevoegen',
     !uploadTsx.includes("'/api/owner/uitrol/pijplijn'")
       && !uploadTsx.includes("'/api/owner/uitrol/voorbereiders/toevoegen'")
       && uploadTsx.includes('ghLaatsteRef.current?.uitgaven?.some')

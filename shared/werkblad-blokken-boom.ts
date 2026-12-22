@@ -10,7 +10,7 @@ import {
   type Afmeting, type Blok, type BlokIndeling, type BlokInhoud, type BlokModus, type EntryMetBlok, type Icoon, type Knoop,
   type KnoopId, type Kleur, type Label, type Maat, type Onderdeel, type Uiterlijk, type Uitlijning, type ValideerUitkomst, type VoorinstellingId,
 } from './werkblad-blokken';
-import type { DesktopEntry } from './werkblad-v3-types';
+import type { DesktopEntry } from './werkblad-v3-typen';
 
 const APP = ['computer', 'tablet', 'telefoon'] as const;
 const ITEM_RE = /^(svc|pg|cmd|wdg|usr):[a-z0-9][a-z0-9._/-]{0,79}$/; // geen map: binnen een blok (een blok IS de map)

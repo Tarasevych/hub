@@ -2,7 +2,7 @@
 // en zet de focus terug. Mappen in mappen bestaan niet (WERKBLAD_V3_LIMIETEN.maxMapNiveaus = 1): kinderen van kind 'folder' worden genegeerd.
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Pencil, X } from 'lucide-react';
-import type { DesktopEntry } from '../../../shared/werkblad-v3-types';
+import type { DesktopEntry } from '../../../shared/werkblad-v3-typen';
 import { registerItem, type RegisterContext, type RegisterRegel } from '../../../shared/werkblad-register';
 import { RegisterIcoon } from './icoon';
 import { ShortcutTegel } from './ShortcutTegel';

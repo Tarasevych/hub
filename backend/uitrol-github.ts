@@ -5,7 +5,7 @@
 //    vervanging werd gebouwd (een aanhalingsteken of nieuwe regel in SAMENVATTING brak de JSON). Het zocht bovendien een archief dat nooit
 //    bestond, dus er werd nooit iets gepubliceerd (laatste tag 08.10.2026).
 //  - De token hoort in de kluis van de eigenaar (versleuteld, met passkey te tonen/wijzigen, gelogd). Root heeft geen kluis.
-//  - Root bewaart het archief (/srv/mijn-ruimte/pakketten) en zet pad + sha256 in de OK-gebeurtenis; backend/uitrol-runs.ts koppelt
+//  - Root bewaart het archief (/srv/mijn-ruimte/pakketten) en zet pad + sha256 in de OK-gebeurtenis; backend/uitrol-uitvoeringen.ts koppelt
 //    dat aan de run en roept naInstallatie() aan. Publiceren is daarna gewoon een HTTPS-verzoek vanuit de app.
 //
 // Token: kluisdoel `github-uitrol` (technisch: fine-grained, Contents: write op één repository) heeft voorrang; anders `github`
@@ -247,7 +247,7 @@ export async function publiceer(runId: string, door: { id: string; email?: strin
   } finally { lopend.delete(runId); }
 }
 
-/** Na het koppelen van een nieuw archief (backend/uitrol-runs.ts): automatisch publiceren als de eigenaar dat aanzette. Nooit wachten. */
+/** Na het koppelen van een nieuw archief (backend/uitrol-uitvoeringen.ts): automatisch publiceren als de eigenaar dat aanzette. Nooit wachten. */
 export function naInstallatie(runId: string) {
   void (async () => {
     try {

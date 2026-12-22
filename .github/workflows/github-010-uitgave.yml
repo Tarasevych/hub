@@ -118,8 +118,8 @@ jobs:
           export RECOVERY_CODE_PEPPER="$(head -c32 /dev/urandom | base64)"
           export AUDIT_IP_PEPPER="$(head -c40 /dev/urandom | base64)"
           export OWNER_EMAIL='eigenaar@example.invalid'
-          node dist-server/migrate.mjs
-          node dist-server/migrate.mjs
+          node dist-server/migreer.mjs
+          node dist-server/migreer.mjs
           node --input-type=module <<'JS'
           import pg from 'pg';
           const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });

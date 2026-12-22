@@ -4,7 +4,7 @@
 // «wat nu» staat in ÉÉN bron: shared/foutuitleg.ts (die ook shared/uitrol-codes.ts leest). Hier staat alleen wat eigen is aan het
 // goedkeurpaneel. Wie feiten meegeeft (een catch-blok kent de route, de status, het tijdstip en het pogingnummer), krijgt ze
 // achter de melding als feitenregel; een vaste hint (geen mislukte poging) krijgt er niets bij.
-import { tr, type Lang } from './types';
+import { tr, type Lang } from './typen';
 import { uitrolCodeDoen, uitrolCodeTitel } from '../../shared/uitrol-codes';
 import { bestandLeesUitleg, feitRegel, isBestandLeesfout, onbekendeOorzaak, type Feiten } from '../../shared/foutuitleg';
 

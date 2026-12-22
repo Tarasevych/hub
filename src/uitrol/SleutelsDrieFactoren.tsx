@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Copy, KeyRound, Link2, RefreshCw, RotateCw, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
 import { api } from '../platform/client';
-import { tr, type Lang, type Overzicht } from './types';
+import { tr, type Lang, type Overzicht } from './typen';
 import type { DrieFactorenOordeel, SleutelRol, SleutelToegang, UitwisselPakket } from '../../shared/uitrol-drie-factoren';
 
 type SleutelItem = {

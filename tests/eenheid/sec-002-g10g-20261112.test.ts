@@ -181,7 +181,7 @@ export async function main(): Promise<number> {
       const sF = sessieVan(F);
       const F2 = metGrant(F);
       const zapasF = await terug(F2, gF); // ще й запасний сеанс із того самого grant
-      const sgi = await import('../../backend/sessie-grant-intrekken') as unknown as { sessiesIntrekkenMetGrants?: (u: string, ids: string[], f: unknown) => Promise<{ aantal: number }> };
+      const sgi = await import('../../backend/sessie-toestemming-intrekken') as unknown as { sessiesIntrekkenMetGrants?: (u: string, ids: string[], f: unknown) => Promise<{ aantal: number }> };
       const { sessieIntrekken } = await import('../../backend/toegang-context');
       // Те саме, що робить index.ts для «Ні» (до патча — дослівно старий виклик без grant).
       const uitT3 = typeof sgi.sessiesIntrekkenMetGrants === 'function'

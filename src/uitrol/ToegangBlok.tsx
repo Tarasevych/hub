@@ -10,8 +10,8 @@ import HulpVraag from '../hulp/HulpVraag';
 import Persoon from './Persoon';
 import { effectieveToegang, TOEGANG_TEKST } from './weergave-v2';
 import { rechtenSamenvatting } from '../../shared/uitrol-wachtrij';
-import { SOORT, datum, tr, type Grant, type Lang, type Overzicht } from './types';
-import { useAnkerScroll } from '../anker-scroll';
+import { SOORT, datum, tr, type Grant, type Lang, type Overzicht } from './typen';
+import { useAnkerScroll } from '../anker-rol';
 
 const OMVANG: Record<Grant['soort'], [string, string]> = { account: ['свій обліковий запис', 'eigen account'], agent: ['усі підключення агента', 'alle koppelingen van de agent'], 'mcp-koppeling': ['одне підключення', 'één koppeling'], agenttoken: ['один токен', 'één token'] };
 const kortTermijn = (lang: Lang, g: Grant) => {

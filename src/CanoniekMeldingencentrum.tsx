@@ -23,7 +23,7 @@ import { zetTechActiviteit } from './meldingen/tech-meldingen-opslag';
 import { pijlNaarBel, placeNear, zonderDok, type Pijl } from './melding-positie';
 import { zichtbaarKader, volgKader } from './platform/vast-kader';
 import { styleOf } from './melding-stijl';
-import { menselijkeTitel, tegelKleur } from './meldingen/toast-weergave';
+import { menselijkeTitel, tegelKleur } from './meldingen/zweefmelding-weergave';
 import { Logo } from './mcp-ui';
 // IDENTITEIT-015 (kaart-stille-uren): тихі години для всього центру — без спливання й звуку, після кінця один підсумок.
 import { samenvattingTekst, stilNu, type StilVoorkeur } from '../shared/stille-uren';

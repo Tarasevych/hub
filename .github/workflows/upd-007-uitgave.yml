@@ -159,7 +159,7 @@ jobs:
           node scripts/l002-audit.mjs
           node scripts/hulp-vraagtekens-controle.mjs --stil
           node scripts/kleur-contrast-controle.mjs --stil
-          node scripts/mail-slimme-inbox-audit.mjs
+          node scripts/mail-slim-postvak-audit.mjs
           node scripts/keten-controle.mjs --zonder-audit
           node scripts/zoek-ui-catalogus.mjs --controle
           node deploy/agent/agent.mjs selftest --root /tmp
@@ -173,12 +173,12 @@ jobs:
             tests/eenheid/cloud-m6-bestuur.test.mjs \
             tests/eenheid/cloud-m7-beleid.test.mjs \
             tests/eenheid/cloud-m7-crypto.test.mjs \
-            tests/eenheid/cloud-m7-transfer.test.mjs \
+            tests/eenheid/cloud-m7-overdracht.test.mjs \
             tests/eenheid/cloud-m8-verenigd.test.mjs \
             tests/eenheid/cloud-m9-checkpoints.test.mjs \
             tests/eenheid/cloud-m9-composition.test.mjs \
             tests/eenheid/cloud-m9-directory.test.mjs \
-            tests/eenheid/cloud-m9-upload.test.mjs \
+            tests/eenheid/cloud-m9-oplaad.test.mjs \
             tests/eenheid/cloud-migratie-volgorde.test.mjs \
             tests/eenheid/cloud-overdracht-m2.test.mjs \
             tests/eenheid/cloud-overdracht-m3.test.mjs \
@@ -411,7 +411,7 @@ jobs:
           export DIST_DIR="$PWD/dist"
           mkdir -p "$UPLOADS_DIR"
 
-          node dist-server/migrate.mjs | tail -3
+          node dist-server/migreer.mjs | tail -3
           W_MIG="$(openssl rand -hex 24)"
           W_APP="$(openssl rand -hex 24)"
           W_SYS="$(openssl rand -hex 24)"
@@ -422,7 +422,7 @@ jobs:
           export DATABASE_URL_APP="postgres://mijnruimte_app:${W_APP}@127.0.0.1:5432/mijnruimte_schoon"
           export DATABASE_URL_MIGRATIE="postgres://mijnruimte_migrator:${W_MIG}@127.0.0.1:5432/mijnruimte_schoon"
           export DATABASE_URL_SYSTEM="postgres://mijnruimte_system:${W_SYS}@127.0.0.1:5432/mijnruimte_schoon"
-          node dist-server/migrate.mjs | tail -3
+          node dist-server/migreer.mjs | tail -3
 
           npm install --no-save --package-lock=false --ignore-scripts playwright-core@1.56.1
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"

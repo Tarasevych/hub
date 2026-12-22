@@ -5,7 +5,7 @@
 // Типово вимкнено. Текст листа сервер не зберігає й не журналює; у базі лише лічильник запитів на людину й день.
 // Gedeelde AI-motoren en de gebruiksteller. Lezen/schrijven alleen met de systeemrol; ontbreekt de tabel (migratie nog niet
 // gedraaid) dan bestaan er geen gedeelde motoren en telt de teller in het geheugen.
-import { SERVICE_HOSTS } from './deployment-identiteit'; // MELDLINK-001: absolute links in meldingen
+import { SERVICE_HOSTS } from './uitrol-identiteit'; // MELDLINK-001: absolute links in meldingen
 import { error, json } from '../server/platform';
 import { isOwnerEmail, rateLimit } from '../server/platform/beveiliging';
 import { getPool } from '../server/platform/pg';

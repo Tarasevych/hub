@@ -3,7 +3,7 @@
 // Hulpfunctie om te bepalen of een van de klassieke monochrome thema's («Klassiek wit» of «Klassiek zwart») actief is.
 
 import { leesKeuze } from '../thema/kern';
-import { useThemaStand } from '../thema/useThema';
+import { useThemaStand } from '../thema/gebruikThema';
 
 export function useIsKlassiekMaquette(): boolean {
   const s = useThemaStand();

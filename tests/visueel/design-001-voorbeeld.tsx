@@ -1,7 +1,7 @@
 // Огляд справжніх компонентів із вигаданими даними; жодних запитів до облікового запису.
 import { createRoot } from 'react-dom/client';
 import { CalendarDays, ListTodo, Mail } from 'lucide-react';
-import { Begroeting, SnelToegang, SnelleActies, Tip } from '../../src/werkblad/widgets/Start';
+import { Begroeting, SnelToegang, SnelleActies, Tip } from '../../src/werkblad/onderdelen/Start';
 import ProductEmptyState from '../../src/ProductLegeToestand';
 import type { WidgetProps } from '../../src/werkblad/soorten';
 import '../../src/index.css';

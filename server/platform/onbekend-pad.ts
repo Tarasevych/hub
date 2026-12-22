@@ -51,7 +51,7 @@ function laad(root: string): Uitvoering | null {
   return uitvoering;
 }
 
-/** Шляхи, які застосунок обробляє ДО перевірки вкладок (src/main.tsx): гостьовий доступ на id.* і повернення з OAuth. */
+/** Шляхи, які застосунок обробляє ДО перевірки вкладок (src/hoofd.tsx): гостьовий доступ на id.* і повернення з OAuth. */
 const OSOBLYVI = (service: string, pad: string) => pad === SITE_TERUG_PAD || (service === 'identity' && pad === '/toegang');
 
 /** `true` — застосунок покаже сторінку «не знайдено», тож сервер відповідає кодом 404. */

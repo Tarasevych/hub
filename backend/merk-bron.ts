@@ -33,7 +33,7 @@ import { isIP } from 'node:net';
 import { error, json } from '../server/platform';
 import { getPool } from '../server/platform/pg';
 import type { RouterMiddleware } from '../server/platform/router';
-import { privateAddress } from './veilige-fetch';
+import { privateAddress } from './veilig-ophalen';
 import { bekendeDienstVoor, parseBimi } from '../shared/mail-afzenders';
 import {
   AFZENDER_BEELDEN_MAX, MERK_BEELD_MAX_BYTES, MERK_BEELD_MAX_OMLEIDINGEN, MERK_BEELD_NEGATIEF_MS, MERK_BEELD_TIMEOUT_MS, MERK_BEELD_TTL_MS,

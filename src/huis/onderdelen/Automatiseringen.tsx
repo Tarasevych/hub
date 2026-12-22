@@ -7,7 +7,7 @@ import type { OnderdeelProps } from '../HuisPagina';
 import HuisLaag from '../HuisLaag';
 import { HuisFout, huisClient } from '../huis-client';
 import { datumTekst, foutTekst, tr, type Lang } from '../tekst';
-import { SCHRIJFBAAR, StapWaarde } from './Scenes';
+import { SCHRIJFBAAR, StapWaarde } from './Sferen';
 import '../huis-ruimtes-maquette.css';
 
 const STAND_LABEL: Record<Automatisering['stand'], [string, string]> = { concept: ['чернетка', 'concept'], simulatie: ['симуляція', 'simulatie'], aan: ['увімкнено', 'aan'], gepauzeerd: ['пауза', 'gepauzeerd'], fout: ['помилка', 'fout'] };

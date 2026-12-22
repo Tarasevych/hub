@@ -3,13 +3,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { checker } from './hulp/nep-google';
-import { METHODE } from '../../src/uitrol/types';
+import { METHODE } from '../../src/uitrol/typen';
 
 export async function main(): Promise<number> {
   const { check, einde } = checker('uitrol-005-v3');
 
-  const conveyor = readFileSync(resolve('src/uitrol/Conveyor.tsx'), 'utf8');
-  check('Conveyor.tsx: на вузлі goedkeuring при stand === actief показує Fingerprint без спінера Loader2',
+  const conveyor = readFileSync(resolve('src/uitrol/LopendeBand.tsx'), 'utf8');
+  check('LopendeBand.tsx: на вузлі goedkeuring при stand === actief показує Fingerprint без спінера Loader2',
     /stand === 'actief'[\s\S]{0,120}?knoopId === 'goedkeuring'|goedkeuring[\s\S]{0,80}?Fingerprint/.test(conveyor)
     && /function Stand\([^)]*knoopId/.test(conveyor),
     'Conveyor Stand ще крутить Loader2 на вузлі Схвалення');
@@ -25,7 +25,7 @@ export async function main(): Promise<number> {
     && /stand\.ketenIntegriteit\.ok\s*\?\s*<FileCheck2/.test(stroomKaart),
     'UitrolStroomKaart малює зелену галочку при порушенні хешів');
 
-  check('src/uitrol/types.ts: METHODE містить ключ nazorg',
+  check('src/uitrol/typen.ts: METHODE містить ключ nazorg',
     Boolean((METHODE as Record<string, unknown>).nazorg),
     'відсутній METHODE.nazorg');
 
@@ -39,7 +39,7 @@ export async function main(): Promise<number> {
     !gesch.includes('<Bot') && gesch.includes('<HardDrive'),
     'Geschiedenis використовує Bot для розміру на диску');
 
-  const ghBestanden = ['Upload.tsx', 'GithubInstellingen.tsx', 'PakketActies.tsx', 'AfwijsVenster.tsx', 'Bronnen.tsx'];
+  const ghBestanden = ['Oplaad.tsx', 'GithubInstellingen.tsx', 'PakketActies.tsx', 'AfwijsVenster.tsx', 'Bronnen.tsx'];
   const metLucideGithub = ghBestanden.filter((f) => /\bGithub\b/.test(readFileSync(resolve('src/uitrol', f), 'utf8')));
   const tgArchief = readFileSync(resolve('src/uitrol/TelegramArchief.tsx'), 'utf8');
   check('REESTR-LOGO-001: усі компоненти src/uitrol використовують <Merk> замість Lucide <Github> і показують <Merk merk="telegram">',
@@ -48,10 +48,10 @@ export async function main(): Promise<number> {
 
   const diagnose = readFileSync(resolve('src/uitrol/Diagnose.tsx'), 'utf8');
   const stroom = readFileSync(resolve('src/uitrol/UitrolStroom.tsx'), 'utf8');
-  const upload = readFileSync(resolve('src/uitrol/Upload.tsx'), 'utf8');
+  const upload = readFileSync(resolve('src/uitrol/Oplaad.tsx'), 'utf8');
   const rauweEmoji = /[❌⚠️✅ℹ️🎯🛰️📌ⓘ]|`✓/;
   const uploadMetEmoji = /[❌⚠️✅ℹ️🎯🛰️📌ⓘ✓]/.test(upload.replace(/\/\/.*$/gm, ''));
-  check('Нуль сирих емодзі (❌ ⚠️ ✅ ℹ️ 🎯 🛰️ 📌 ⓘ ✓) у JSX Diagnose.tsx, UitrolStroom.tsx та Upload.tsx',
+  check('Нуль сирих емодзі (❌ ⚠️ ✅ ℹ️ 🎯 🛰️ 📌 ⓘ ✓) у JSX Diagnose.tsx, UitrolStroom.tsx та Oplaad.tsx',
     !rauweEmoji.test(diagnose) && !stroom.includes('📌') && !uploadMetEmoji,
     'знайдено сирі емодзі замість піктограм Lucide');
 

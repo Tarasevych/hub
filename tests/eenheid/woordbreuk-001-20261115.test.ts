@@ -81,7 +81,7 @@ export async function main(): Promise<number> {
   check('швидкий доступ: назва служби без дефісного переносу, шрифт зменшується з плиткою', /hyphens:manual/.test(regel(wb, '.wb-snel-naam')) && /font-size:min\(var\(--tekst-mini\),13cqi\)/.test(regel(wb, '.wb-snel-naam')) && /container-type:inline-size/.test(regel(wb, '.wb-snel-tegel')));
   check('запит ширини віджета для плиток названий (wb-inhoud), бо плитка тепер сама контейнер', /container:wb-inhoud \/ inline-size/.test(regel(wb, '.wb-tegel-inhoud')) && wb.includes('@container wb-inhoud (max-width:380px){.wb-snel{'));
   check('modern.css більше не вмикає anywhere для назв плиток', !/\.wb-snel-naam\s*\{[^}]*anywhere/.test(lees('src/ontwerp/modern.css')));
-  const overig = lees('src/werkblad/widgets/Overig.tsx');
+  const overig = lees('src/werkblad/onderdelen/Overig.tsx');
   check('віджети «Оновлення» й «Діагностика» кладуть назву в .wb-rij-naam', (overig.match(/className='wb-rij-naam'/g) || []).length >= 2);
 
   // Частина 3. Опис розгортання без повтору версії.

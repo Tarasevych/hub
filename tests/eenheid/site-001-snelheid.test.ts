@@ -1,5 +1,5 @@
 // SITE-001 (пункт 12): сторож швидкості завантаження без мережі.
-// 1) src/main.tsx завантажує App динамічно (import('./App')), щоб гостьова сторінка /toegang та повернення OAuth не тягнули ядро застосунку.
+// 1) src/hoofd.tsx завантажує App динамічно (import('./App')), щоб гостьова сторінка /toegang та повернення OAuth не тягнули ядро застосунку.
 // 2) Шар технічного профілю TechLaag вантажиться лише за наявності сеансу (ecosystemSessionLikely / wachtOpSessieHint / listenCanonicalAuthChanges).
 // 3) CanoniekMeldingencentrum не запитує правила власника без входу і не монтує важкий MeldingenPortaal на закритій панелі.
 // 4) regels-opslag передає meldingLichaam(), а uitrol-achtergrond-beheer передає tabContext і перевіряє сеанс.
@@ -14,7 +14,7 @@ export async function main(): Promise<number> {
   const { check, einde } = checker('site-001-snelheid');
   const root = process.cwd();
   try {
-    const main = await readFile(join(root, 'src/main.tsx'), 'utf8');
+    const main = await readFile(join(root, 'src/hoofd.tsx'), 'utf8');
     check('main.tsx: немає статичного import App from ./App', !/^import\s+App\s+from\s+['"]\.\/App['"]/m.test(main));
     check('main.tsx: динамічний import(./App) у гілці застосунку', /import\(['"]\.\/App['"]\)/.test(main));
     check('main.tsx: TechLaag чекає підтвердження сеансу', main.includes('ecosystemSessionLikely()') && main.includes('wachtOpSessieHint()') && main.includes('listenCanonicalAuthChanges('));
@@ -186,7 +186,7 @@ export async function main(): Promise<number> {
       && mailMinRijTsx.includes('subjectWeight=p.message.unread?650:500,dateWeight=p.message.unread?600:400,nameWeight=p.message.unread?650:400'));
 
     const afzCss = await readFile(join(root, 'src/afzenders/afzenders.css'), 'utf8');
-    const afzBadgeTsx = await readFile(join(root, 'src/afzenders/AfzenderBadge.tsx'), 'utf8');
+    const afzBadgeTsx = await readFile(join(root, 'src/afzenders/AfzenderKenteken.tsx'), 'utf8');
     const authRozetka = parseAuthResults(['mx.google.com; dkim=pass header.i=@rozetka.ua; spf=pass smtp.mailfrom=info@rozetka.ua; dmarc=pass header.from=rozetka.ua']);
     const authPostnl = parseAuthResults(['mx.google.com; dkim=pass header.i=@postnl.be; spf=pass smtp.mailfrom=noreply@postnl.be; dmarc=pass header.from=postnl.be']);
     const authOpenai = parseAuthResults(['mx.google.com; dkim=pass header.i=@openai.com; spf=pass smtp.mailfrom=noreply@chatgpt.com; dmarc=pass header.from=chatgpt.com']);
@@ -368,12 +368,12 @@ export async function main(): Promise<number> {
       && canvasKernTs.includes('export function schuifLagereBurenOmlaag('));
 
     const ghOntvTs = await readFile(join(root, 'backend/uitrol-github-ontvangen.ts'), 'utf8');
-    const uploadTsx = await readFile(join(root, 'src/uitrol/Upload.tsx'), 'utf8');
-    const uploadCss = await readFile(join(root, 'src/uitrol/upload.css'), 'utf8');
+    const uploadTsx = await readFile(join(root, 'src/uitrol/Oplaad.tsx'), 'utf8');
+    const uploadCss = await readFile(join(root, 'src/uitrol/oplaad.css'), 'utf8');
     const geschTsx = await readFile(join(root, 'src/uitrol/Geschiedenis.tsx'), 'utf8');
     const beheerUitrolTsx = await readFile(join(root, 'src/BeheerUitrolWeergave.tsx'), 'utf8');
     const hervatTs = await readFile(join(root, 'shared/uitrol-hervatten.ts'), 'utf8');
-    check('Отримання випуску з GitHub та повтор із завантаженим архівом (uitrol-github-ontvangen.ts / Upload.tsx / Geschiedenis.tsx / BeheerUitrolWeergave.tsx / uitrol-hervatten.ts): визначення найновішого випуску за номером версії РРРРММДД-ГГХХСС серед списку випусків (vindNieuwsteGithubRelease + haalLaatsteGithubReleaseInfo), показ визначеної останньої версії до завантаження (.ut-gh-laatste-preview), спільна шкала поступу з живим таймером (data-ut-upload-timer), кнопкою скасування (POST /api/owner/uitrol/github/annuleren), продовженням з місця зупинки через HTTP Range та дві чітко розрізнені кнопки («Спробувати знову з завантаженим архівом» і «Обрати новий пакет» з відступом .ut-hervat-keuze-rij)',
+    check('Отримання випуску з GitHub та повтор із завантаженим архівом (uitrol-github-ontvangen.ts / Oplaad.tsx / Geschiedenis.tsx / BeheerUitrolWeergave.tsx / uitrol-hervatten.ts): визначення найновішого випуску за номером версії РРРРММДД-ГГХХСС серед списку випусків (vindNieuwsteGithubRelease + haalLaatsteGithubReleaseInfo), показ визначеної останньої версії до завантаження (.ut-gh-laatste-preview), спільна шкала поступу з живим таймером (data-ut-upload-timer), кнопкою скасування (POST /api/owner/uitrol/github/annuleren), продовженням з місця зупинки через HTTP Range та дві чітко розрізнені кнопки («Спробувати знову з завантаженим архівом» і «Обрати новий пакет» з відступом .ut-hervat-keuze-rij)',
       ghOntvTs.includes('export async function vindNieuwsteGithubRelease(')
       && ghOntvTs.includes('export async function haalLaatsteGithubReleaseInfo(')
       && ghOntvTs.includes('export async function annuleerGithubReleaseOp(')
@@ -390,7 +390,8 @@ export async function main(): Promise<number> {
       && uploadCss.includes('.ut-hervat-keuze-rij{display:flex;flex-wrap:wrap;align-items:center;gap:12px;')
       && geschTsx.includes('data-ut-tl-hervat-archief')
       && geschTsx.includes('data-ut-tl-nieuw-pakket')
-      && beheerUitrolTsx.includes('ut-hervat-keuze-rij')
+      && beheerUitrolTsx.includes('naarUploadPoging')
+      && (await readFile(join(root, 'src/uitrol/Oplaad.tsx'), 'utf8')).includes('ut-hervat-keuze-rij')
       && hervatTs.includes('export function laatstGeladenHervatbaarVoorstel'));
 
     const uitstelTsx = await readFile(join(root, 'src/MailUitstelBediening.tsx'), 'utf8');
@@ -496,9 +497,9 @@ export async function main(): Promise<number> {
       && cnc.includes('const isVerouderdeUitrolWachtMelding =')
       && cnc.includes('const controleerActieveUitrolToast ='));
 
-    const canvasHooksTs = await readFile(join(root, 'src/werkblad/canvas/hooks.ts'), 'utf8');
+    const canvasHooksTs = await readFile(join(root, 'src/werkblad/canvas/haken.ts'), 'utf8');
     const canvasCss = await readFile(join(root, 'src/werkblad/canvas/canvas.css'), 'utf8');
-    check('Взаємодія з боксами на робочому столі (kern.ts / Canvas.tsx / hooks.ts / WerkbladV3.tsx / canvas.css): кути (isHoekRand: ne, nw, se, sw) змінюють розмір пропорційно, а бокові сторони (e, w, n, s) розширюють або звужують лише ширину чи висоту (stapZijde, data-wbc-greep-soort="zijde-vrij"), права кнопка миші (як у звичайному режимі, так і в режимі редагування) та довге утримання на сенсорі в режимі редагування відкривають меню управління боксом із додатковими опціями бокса (extraActiesVoor), згортанням/приховуванням вмісту (inklappen) та прибиранням зі столу (verwijder)',
+    check('Взаємодія з боксами на робочому столі (kern.ts / Canvas.tsx / haken.ts / WerkbladV3.tsx / canvas.css): кути (isHoekRand: ne, nw, se, sw) змінюють розмір пропорційно, а бокові сторони (e, w, n, s) розширюють або звужують лише ширину чи висоту (stapZijde, data-wbc-greep-soort="zijde-vrij"), права кнопка миші (як у звичайному режимі, так і в режимі редагування) та довге утримання на сенсорі в режимі редагування відкривають меню управління боксом із додатковими опціями бокса (extraActiesVoor), згортанням/приховуванням вмісту (inklappen) та прибиранням зі столу (verwijder)',
       canvasKernTs.includes('export const isHoekRand = (r?: Rand): boolean => r === \'ne\' || r === \'nw\' || r === \'se\' || r === \'sw\';')
       && canvasKernTs.includes('if (beleid.proportioneel && isHoekRand(r) && s.w > 0 && s.h > 0)')
       && canvasKernTs.includes('export function stapZijde(')
@@ -518,8 +519,8 @@ export async function main(): Promise<number> {
     const tgVensterTs = await readFile(join(root, 'backend/telegram-aanmelden/venster.ts'), 'utf8');
     const tgBevestigenTsx = await readFile(join(root, 'src/telegram-aanmelden/Bevestigen.tsx'), 'utf8');
     const tgAanmeldTsx = await readFile(join(root, 'src/telegram-aanmelden/AanmeldTelegram.tsx'), 'utf8');
-    const meldUitlegTsx = await readFile(join(root, 'src/meldingen/v2/MeldingUitleg.tsx'), 'utf8');
-    const meldV2Css = await readFile(join(root, 'src/meldingen/v2/meldingen-v2.css'), 'utf8');
+    const veegKaartBeveiligTsx = await readFile(join(root, 'src/meldingen/ecosysteem/MeldingVeegKaart.tsx'), 'utf8');
+    const ecoBeveiligCss = (await readFile(join(root, 'src/meldingen/ecosysteem/meldingen-ecosysteem.css'), 'utf8')).replace(/\r\n/g, '\n');
     const { vergelijkInlogEnBevestigContext } = await import('../../backend/telegram-aanmelden/inloggen');
     const { paginaHtml } = await import('../../backend/telegram-aanmelden/venster');
     const { bepaalInlogBevestigingsStaat, MAX_INLOG_BEVESTIG_MS } = await import('../../shared/meldingen-ecosysteem/model');
@@ -642,8 +643,10 @@ export async function main(): Promise<number> {
       && veegKaartTsx.includes("data-qa-id='puls-kaart-niet-ik'")
       && veegKaartTsx.includes("data-qa-id='puls-kaart-was-ik'")
       && menuMeldTsx.includes('bevStaat.toonDitWasIk&&')
-      && meldUitlegTsx.includes("className='mv2u-actie is-goed'")
-      && meldV2Css.includes('.mv2u-actie.is-goed{'),
+      && veegKaartBeveiligTsx.includes('puls-bevestig-pil is-goed')
+      && veegKaartBeveiligTsx.includes('puls-bevestig-pil is-fout')
+      && ecoBeveiligCss.includes('.puls-bevestig-pil.is-goed {')
+      && ecoBeveiligCss.includes('.puls-bevestig-pil.is-fout {'),
       JSON.stringify({ staatVers, staatOud, staatOvergang, staatLatereAct }));
 
     const bijlageWerkbalkTsx = await readFile(join(root, 'src/bijlage-v2/BijlageWerkbalk.tsx'), 'utf8');
@@ -781,7 +784,7 @@ export async function main(): Promise<number> {
       hoogsteVersie: '20261129-133901',
       pakketAanwezigOpServer: false,
     });
-    check('Розумний мінімалістичний розділ завантаження з GitHub Releases (Upload.tsx / upload.css / uitrol-github-ontvangen.ts / uitrol-achtergrond-beheer.ts): 1) приховування громіздкого опису під кнопку-капсулу «і» (data-ut-gh-info-knop="1"); 2) чіткі мітки встановленої (data-ut-gh-actief-chip), останньої та проміжних версій (data-ut-gh-rol-chip) і компактний згортаний список вибору проміжних та останнього випусків без ручного введення (data-ut-gh-lijst-knop="1", .ut-gh-versie-lijst з max-height: 176px); 3) захист від повторного завантаження вже встановленої або вже завантаженої на сервер версії (bepaalGithubVersieActieStaat, сіра кнопка data-ut-gh-grijs-knop="1", пояснення data-ut-gh-blokkade-uitleg="1" та послідовність видалення збереженого архіву перед перезавантаженням data-ut-gh-verwijder-eerst="1"); 4) кнопка в стилі GitHub з переливним різнокольоровим кантиком під час завантаження (.ut-gh-hoofdknop.is-bezig-rand, data-ut-gh-bezig-rand="1"), компактний червоний хрестик скасування (.ut-gh-x-knop) із двокроковою овальною капсулою підтвердження та 5-секундним таймером (data-ut-gh-bevestig-pil="1", data-ut-gh-bevestig-ja="1") і телеметрією відсотків, мегабайтів та швидкості (data-ut-gh-mb-teller, data-ut-gh-snelheid)',
+    check('Розумний мінімалістичний розділ завантаження з GitHub Releases (Oplaad.tsx / oplaad.css / uitrol-github-ontvangen.ts / uitrol-achtergrond-beheer.ts): 1) приховування громіздкого опису під кнопку-капсулу «і» (data-ut-gh-info-knop="1"); 2) чіткі мітки встановленої (data-ut-gh-actief-chip), останньої та проміжних версій (data-ut-gh-rol-chip) і компактний згортаний список вибору проміжних та останнього випусків без ручного введення (data-ut-gh-lijst-knop="1", .ut-gh-versie-lijst з max-height: 176px); 3) захист від повторного завантаження вже встановленої або вже завантаженої на сервер версії (bepaalGithubVersieActieStaat, сіра кнопка data-ut-gh-grijs-knop="1", пояснення data-ut-gh-blokkade-uitleg="1" та послідовність видалення збереженого архіву перед перезавантаженням data-ut-gh-verwijder-eerst="1"); 4) кнопка в стилі GitHub з переливним різнокольоровим кантиком під час завантаження (.ut-gh-hoofdknop.is-bezig-rand, data-ut-gh-bezig-rand="1"), компактний червоний хрестик скасування (.ut-gh-x-knop) із двокроковою овальною капсулою підтвердження та 5-секундним таймером (data-ut-gh-bevestig-pil="1", data-ut-gh-bevestig-ja="1") і телеметрією відсотків, мегабайтів та швидкості (data-ut-gh-mb-teller, data-ut-gh-snelheid)',
       uploadTsx.includes("data-ut-gh-info-knop='1'")
       && (uploadTsx.includes('data-ut-gh-actief-chip') || uploadTsx.includes('data-ut-gh-laatste-versie'))
       && uploadTsx.includes('data-ut-gh-rol-chip')
@@ -864,7 +867,7 @@ export async function main(): Promise<number> {
       overgangVersie: '20261129-140513',
       doelVersie: '20261129-140513',
     });
-    check('Безперервний живий процес завантаження та перевірки випуску з GitHub без «сірої паузи» в конвеєрі (Upload.tsx / uitrol-achtergrond-beheer.ts / uitrol-github-ontvangen.ts / uitrol-voorcontrole.ts): 1) bepaalGithubOvergangStaat веде конвеєр 8 етапів без розриву від «Вимоги» (knoop="vereisten" одразу після натискання кнопки) через «Завантаження» (knoop="upload" під час отримання потоку) до «Перевірка сайту» (knoop="controle" під час розпакування, звірки SHA-256, TRACE-001, міграцій і секретів та в перехідному мості до появи пропозиції wacht-op-goedkeuring); 2) pakketVoorcontrole звітує живі підетапи через onStap/meldStap (structuur-lijst, uitpakken, metadata-manifest, ontwikkelarchief, scripts-bouwen, migraties, geheimen-risico); 3) картка поступу виводить живий рядок поточного підетапу (data-ut-gh-substap="1") та чіп активної перевірки сайту (data-ut-gh-voorcontrole-chip="1")',
+    check('Безперервний живий процес завантаження та перевірки випуску з GitHub без «сірої паузи» в конвеєрі (Oplaad.tsx / uitrol-achtergrond-beheer.ts / uitrol-github-ontvangen.ts / uitrol-voorcontrole.ts): 1) bepaalGithubOvergangStaat веде конвеєр 8 етапів без розриву від «Вимоги» (knoop="vereisten" одразу після натискання кнопки) через «Завантаження» (knoop="upload" під час отримання потоку) до «Перевірка сайту» (knoop="controle" під час розпакування, звірки SHA-256, TRACE-001, міграцій і секретів та в перехідному мості до появи пропозиції wacht-op-goedkeuring); 2) pakketVoorcontrole звітує живі підетапи через onStap/meldStap (structuur-lijst, uitpakken, metadata-manifest, ontwikkelarchief, scripts-bouwen, migraties, geheimen-risico); 3) картка поступу виводить живий рядок поточного підетапу (data-ut-gh-substap="1") та чіп активної перевірки сайту (data-ut-gh-voorcontrole-chip="1")',
       uploadTsx.includes('bepaalGithubOvergangStaat')
       && uploadTsx.includes("data-ut-gh-substap='1'")
       && uploadTsx.includes("data-ut-gh-voorcontrole-chip='1'")
@@ -1051,7 +1054,7 @@ export async function main(): Promise<number> {
       && icoonKnopTsx.includes('onMouseLeave: opMouseLeave,'));
 
     const wbCss = await readFile(join(root, 'src/werkblad/werkblad.css'), 'utf8');
-    check('Комплексне вдосконалення робочого столу (WerkbladV3 / Canvas) та передпускової перевірки UITROL-BASIS (uitrol-voorcontrole.ts / Canvas.tsx / kern.ts / hooks.ts / canvas.css / werkblad.css / werkblad-maquette.css): 1) pakketVoorcontrole звіряє UITROL-BASIS проти живої встановленої версії та фіксації змін сервера й відхиляє застарілу базу (BASIS_VEROUDERD / BASIS_COMMIT_VERSCHILT) ще до схвалення ключем доступу; 2) «Стандартний розмір (100 %)» враховує міжрядкові проміжки й фактичний scrollHeight вмісту та прибирає внутрішню смугу прокручування (.is-standaard-maat); 3) кругла кнопка налаштувань (.wb3-instellen-icoon) має захищений border-radius: 50% без обрізання краєм столу; 4) спеціальні ручки зсуву (.wbc-duw-greep, data-wbc-duw="1", ⇊ / ⇉) розтягують бокс із автоматичним каскадним зсувом сусідніх боксів (schuifBurenInRichting); 5) групове виділення рамкою захоплення (.wbc-selectiekader), Shift/Ctrl+кліком та плаваючою панеллю (.wbc-selectiebalk) з вирівнюванням за лініями-орієнтирами (.wbc-richtlijn); 6) індивідуальний колір/тема, прозорість та анімація бокса (zetBoxStijl) у вкладковому контекстному меню з 4 вкладками та автоматичне зняття рамки виділення (.wbc-bewerken .wbc-item.wbc-gekozen) після виходу з режиму редагування',
+    check('Комплексне вдосконалення робочого столу (WerkbladV3 / Canvas) та передпускової перевірки UITROL-BASIS (uitrol-voorcontrole.ts / Canvas.tsx / kern.ts / haken.ts / canvas.css / werkblad.css / werkblad-maquette.css): 1) pakketVoorcontrole звіряє UITROL-BASIS проти живої встановленої версії та фіксації змін сервера й відхиляє застарілу базу (BASIS_VEROUDERD / BASIS_COMMIT_VERSCHILT) ще до схвалення ключем доступу; 2) «Стандартний розмір (100 %)» враховує міжрядкові проміжки й фактичний scrollHeight вмісту та прибирає внутрішню смугу прокручування (.is-standaard-maat); 3) кругла кнопка налаштувань (.wb3-instellen-icoon) має захищений border-radius: 50% без обрізання краєм столу; 4) спеціальні ручки зсуву (.wbc-duw-greep, data-wbc-duw="1", ⇊ / ⇉) розтягують бокс із автоматичним каскадним зсувом сусідніх боксів (schuifBurenInRichting); 5) групове виділення рамкою захоплення (.wbc-selectiekader), Shift/Ctrl+кліком та плаваючою панеллю (.wbc-selectiebalk) з вирівнюванням за лініями-орієнтирами (.wbc-richtlijn); 6) індивідуальний колір/тема, прозорість та анімація бокса (zetBoxStijl) у вкладковому контекстному меню з 4 вкладками та автоматичне зняття рамки виділення (.wbc-bewerken .wbc-item.wbc-gekozen) після виходу з режиму редагування',
       voorcontroleTs.includes('BASIS_VEROUDERD:')
       && voorcontroleTs.includes('BASIS_COMMIT_VERSCHILT:')
       && ghOntvTs.includes('actieveCommit: releaseInfo().commit || undefined,')

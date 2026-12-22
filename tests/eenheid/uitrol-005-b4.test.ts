@@ -74,11 +74,11 @@ export async function main(): Promise<number> {
     techTsx.includes('leesActiefUitrolFeit') && (techTsx.includes('/api/version') || techTsx.includes('__MR_BOUW_VERSIE__')),
     'tech-bundel.tsx не перевіряє факт оновлення версії');
 
-  // 6. Upload.tsx: кнопка «Зупинити встановлення» в кроці 5 заблокована / прихована при pct >= STOP_GRENS_PCT (90)
-  const uploadTsx = readFileSync(resolve('src/uitrol/Upload.tsx'), 'utf8');
-  check('Upload.tsx: кнопка зупинки в кроці 5 поважає STOP_GRENS_PCT (90%)',
+  // 6. Oplaad.tsx: кнопка «Зупинити встановлення» в кроці 5 заблокована / прихована при pct >= STOP_GRENS_PCT (90)
+  const uploadTsx = readFileSync(resolve('src/uitrol/Oplaad.tsx'), 'utf8');
+  check('Oplaad.tsx: кнопка зупинки в кроці 5 поважає STOP_GRENS_PCT (90%)',
     uploadTsx.includes('STOP_GRENS_PCT') && /STOP_GRENS_PCT/.test(uploadTsx) && /actieveRunPct/.test(uploadTsx),
-    'Upload.tsx дозволяє натискати [data-ut-stop-wizard] навіть при pct >= 90%');
+    'Oplaad.tsx дозволяє натискати [data-ut-stop-wizard] навіть при pct >= 90%');
 
   return einde();
 }

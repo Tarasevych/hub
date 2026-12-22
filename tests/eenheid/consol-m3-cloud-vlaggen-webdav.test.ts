@@ -17,7 +17,7 @@ import { createM5ProviderCatalogueRoutes } from '../../backend/cloud-m5-catalogu
 import { createCloudM6AdminRoutes } from '../../backend/cloud-m6-beheer-routes';
 import { createM8CloudRoutes } from '../../backend/cloud-m8-routes';
 import { createM10CloudAdminRoutes } from '../../backend/cloud-m10-beheer-brug';
-import { ensureM10DirectoryRuntime, ensureM11PreviewRuntime } from '../../backend/cloud-m10-runtime';
+import { ensureM10DirectoryRuntime, ensureM11PreviewRuntime } from '../../backend/cloud-m10-looptijd';
 import { createM11CloudPreviewRoutes } from '../../backend/cloud-m11-voorbeeld-routes';
 import {
   afhandelenCloudAutomatiseringen,
@@ -28,7 +28,7 @@ import {
 } from '../../backend/cloud-vnext-webdav';
 import { metLade } from '../../backend/ruimte-cloud-agenda';
 import { nepGeheim } from './hulp/nep-geheim';
-import { nodeTestSuite } from './hulp/node-test-main';
+import { nodeTestSuite } from './hulp/node-test-hoofd';
 
 const { test, main: basisMain } = nodeTestSuite();
 const RUSSISCH_RE = /[\u0401\u0451\u042A\u044A\u042B\u044B\u042D\u044D]/;

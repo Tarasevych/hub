@@ -60,7 +60,7 @@ export async function main(): Promise<number> {
 
   // ================================================================ (1б) місця в коді, де поведінку не запустити без усієї програми
   {
-    const app = lees('src/App.tsx'), centrum = lees('src/InstellingencentrumWeergave.tsx'), vd = lees('src/VerenigdDienstApp.tsx'), hook = lees('src/delen/useDelen.ts');
+    const app = lees('src/App.tsx'), centrum = lees('src/InstellingencentrumWeergave.tsx'), vd = lees('src/VerenigdDienstApp.tsx'), hook = lees('src/delen/gebruikDelen.ts');
     check('hub: модалка рендериться порталом у document.body (не під прозорим шаром .canonical-workspace)',
       app.includes("createPortal(<div className='modal-backdrop'") && app.includes("</section></div>, document.body)}") && app.includes("import { createPortal } from 'react-dom';"));
     check('hub і центр: роль — у вибраному просторі (useDelen), не на сайті', app.includes('const canShareWorkspace=delen.mag;') && !/user\?\.role==='owner'\|\|user\?\.role==='admin'\);\s*$/m.test(app) && centrum.includes('const magDelenHier=delen.mag;') && !centrum.includes("const magDelen=p.user.role==="));
@@ -135,7 +135,7 @@ type Check = (naam: string, ok: boolean, info?: string) => void;
 const PROEF = `
 import { createElement as h, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { useDelen } from './src/delen/useDelen';
+import { useDelen } from './src/delen/gebruikDelen';
 import { LedenLijst } from './src/delen/LedenLijst';
 const w = window as any;
 w.log = []; w.meldingen = []; w.antwoorden = {}; w.serverRol = 'owner';

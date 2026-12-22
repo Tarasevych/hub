@@ -248,9 +248,9 @@ jobs:
           export RECOVERY_CODE_PEPPER="$(head -c32 /dev/urandom | base64)"
           export AUDIT_IP_PEPPER="$(head -c40 /dev/urandom | base64)"
           export OWNER_EMAIL='eigenaar@example.invalid'
-          node dist-server/migrate.mjs | tail -3
+          node dist-server/migreer.mjs | tail -3
           # Повторний прогін нічого не змінює. · Tweede keer: niets te doen.
-          node dist-server/migrate.mjs | tail -1
+          node dist-server/migreer.mjs | tail -1
           for t in \
             telegram-venster-20261114 \
             telegram-aanmelden-stroom-20261109 \

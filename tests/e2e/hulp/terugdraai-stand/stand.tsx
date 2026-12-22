@@ -1,9 +1,9 @@
 // Ontwikkelstand voor tests/e2e/terugdraaien-ui.e2e.ts: de ECHTE terugdraai-wizard (src/besluit/TerugdraaiMeester.tsx) en de echte
-// pakketgegevens van een run (src/uitrol/RunDetail.tsx), zonder server. Alle /api-verzoeken beantwoordt de test (page.route). Alleen lokaal.
+// pakketgegevens van een run (src/uitrol/UitvoeringDetail.tsx), zonder server. Alle /api-verzoeken beantwoordt de test (page.route). Alleen lokaal.
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import TerugdraaiMeester from '../../../../src/besluit/TerugdraaiMeester';
-import RunDetail from '../../../../src/uitrol/RunDetail';
+import RunDetail from '../../../../src/uitrol/UitvoeringDetail';
 import '../../../../src/ontwerp/tokens.css';
 import '../../../../src/uitrol/uitrol.css';
 import '../../../../src/uitrol/pakket.css';

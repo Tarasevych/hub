@@ -144,9 +144,9 @@ jobs:
           set -euo pipefail
           export DATABASE_URL=postgres://migratie:migratie@127.0.0.1:5432/mijnruimte_schoon MIGRATIONS_DIR="$PWD/migrations"
           export TOTP_ENCRYPTION_KEY_V1="$(head -c32 /dev/urandom | base64)" RECOVERY_CODE_PEPPER="$(head -c32 /dev/urandom | base64)" AUDIT_IP_PEPPER="$(head -c40 /dev/urandom | base64)" OWNER_EMAIL='eigenaar@example.invalid'
-          node dist-server/migrate.mjs | tail -3
+          node dist-server/migreer.mjs | tail -3
           # Повторний прогін нічого не змінює. · Tweede keer: niets te doen.
-          node dist-server/migrate.mjs | tail -1
+          node dist-server/migreer.mjs | tail -1
           for t in telegram-venster-20261114 telegram-aanmelden-stroom-20261109 telegram-inlog-apparaat-20261112 apparaat-bevestiging-stroom-20261109 aanmeld-koppel-20261030 aanmeld-ui-20261030 kluis-apparaat-20261114 melding-soorten meldingen-sferen-20261022; do
             node scripts/eenheidstests.mjs "$t.test.ts" 2>&1 | tee -a "$RUNNER_TEMP/eenheidstests.log"
           done

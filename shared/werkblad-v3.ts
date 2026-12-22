@@ -3,7 +3,7 @@
 // normaliseerWerkbladV3 met de context van DEZE lade (user_id + ruimte uit de sessie, nooit uit het verzoek).
 //
 // Regels (idempotent: tweemaal toepassen verandert niets):
-//  • onbekende velden vallen weg; alleen de velden van shared/werkblad-v3-types.ts blijven;
+//  • onbekende velden vallen weg; alleen de velden van shared/werkblad-v3-typen.ts blijven;
 //  • itemId moet de vorm van een registersleutel hebben (svc:/pg:/cmd:/wdg:/usr:/map:) en past bij kind; het register zelf
 //    (bibliotheek, werker B) beslist via ctx.itemToegestaan / ctx.grenzen — zonder register geldt een veilige standaard
 //    (v2-widgets volgen hun v2-regels; wdg:tech-* alleen in de technische lade);
@@ -18,7 +18,7 @@ import {
 import {
   WERKBLAD_V3_LIMIETEN as L,
   type ApparaatKlasse, type CanvasLayout, type CanvasModus, type DesktopEntry, type ItemSoort, type WerkbladRuimte, type WerkbladV3,
-} from './werkblad-v3-types';
+} from './werkblad-v3-typen';
 
 export const APPARATEN: readonly ApparaatKlasse[] = ['computer', 'tablet', 'telefoon'];
 export const MODI: readonly CanvasModus[] = ['free', 'snap', 'flow'];

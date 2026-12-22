@@ -68,7 +68,7 @@ export async function main(): Promise<number> {
     // ================================================================ ECHTE KETEN: verzoek → bel in het technische tabblad (echte routes)
     // Precies het geval van 16.11: de AI vroeg in «Мій простір», de eigenaar keek in een tabblad met technisch profiel.
     const idx = await import('../../backend/index');
-    const { ECOSYSTEM_COOKIE } = await import('../../backend/deployment-identiteit');
+    const { ECOSYSTEM_COOKIE } = await import('../../backend/uitrol-identiteit');
     const { tabHash } = await import('../../backend/tech-profiel');
     const { createHash, randomBytes } = await import('node:crypto');
     const sha = (v: string) => createHash('sha256').update(v).digest('hex');

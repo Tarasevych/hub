@@ -72,7 +72,7 @@ export async function main(): Promise<number> {
 
   // ---------------------------------------------------------------- 2. Перемикання між обліковими записами (A → B → A + помилки меню + вкладка)
   {
-    const stabiel = lees('src/useStabielWeergaveModel.ts');
+    const stabiel = lees('src/gebruikStabielWeergaveModel.ts');
     check(
       'useStableViewModel відстежує lastKey у hydrate, commit, remember та reset для повернення A → B → A',
       stabiel.includes('lastKey=useRef(\'\')')
@@ -88,7 +88,7 @@ export async function main(): Promise<number> {
         && backend.includes('ownerPayload(activated.session,user,activated.overlay,tab)'),
     );
 
-    const hubAuth = lees('src/useCanoniekHubAuth.ts');
+    const hubAuth = lees('src/gebruikCanoniekHubAanmelding.ts');
     check(
       'useCanonicalHubAuth.connect приймає hintGrantId і повертає Promise<ConnectResult> із текстом помилок',
       hubAuth.includes('export type ConnectResult={ok:boolean;foutUk?:string;foutNl?:string};')

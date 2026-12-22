@@ -34,12 +34,12 @@ import { controleerMermaid, isMermaidBestand, mermaidBestandsnaam } from '../../
 import { adresToegestaan, beeldSoort, leesGeneratorUrl, normaliseerGenerator } from '../../shared/media-generator';
 import { geldigPad, geldigeBranch, leesPrVoorstel, PR_MAX_BESTANDEN, standaardBranch } from '../../shared/github-pr';
 import { leesDomeinVoorstel, siteHosts } from '../../shared/app-domein';
-import { WIZARD_PROVIDERS, WIZARD_STAPPEN, geldigeStripeSleutel, wizardWaarden } from '../../shared/integraties-wizard';
+import { WIZARD_PROVIDERS, WIZARD_STAPPEN, geldigeStripeSleutel, wizardWaarden } from '../../shared/integraties-stappenplan';
 import { ghCiLogs, ghCreatePr, logSamenvatting, setGithubDeps } from '../../backend/github-platform';
 import { controleerStripe, isBeperkteSleutel, stripeLijst, zetStripeDeps } from '../../backend/betalingen-stripe';
 import { doelVan, generatorVerzoek, genereer, opdrachtStand, startOpdracht, zetGeneratorOpzoeker, type GeneratorFout } from '../../backend/media-generator';
 import { cssBlokken } from '../../backend/ontwerp-context';
-import { SERVICE_HOSTS } from '../../backend/deployment-identiteit';
+import { SERVICE_HOSTS } from '../../backend/uitrol-identiteit';
 
 const PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
 const bron = (p: string) => readFileSync(p, 'utf8');
@@ -315,7 +315,7 @@ for h in notes.example.org hub.tarasevych.com tarasevych.com x.apps.tarasevych.c
   const { sleutelsUitScopes } = await import('../../backend/connector-v2-erfenis');
   const { AI_TOEGANG_SCOPES } = await import('../../shared/ai-toegang');
   const tp = await import('../../backend/tech-profiel');
-  const { wizardControleer } = await import('../../backend/integraties-wizard');
+  const { wizardControleer } = await import('../../backend/integraties-stappenplan');
   let E = '';
   let eTijdelijk = false;
   let eOrigineel: unknown = null;

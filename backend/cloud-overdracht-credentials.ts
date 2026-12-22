@@ -7,7 +7,7 @@ import {ladeOf} from './ruimte-cloud-agenda';
 import type {CloudTokenResolver,CloudGrantContext} from './cloud-overdracht-adapters';
 import {CloudTransportError} from './cloud-overdracht-adapters';
 import {PostgresCloudConnections} from './cloud-verbinding-m4-pg';
-import {LiveOAuthProviders} from './cloud-verbinding-m4-providers';
+import {LiveOAuthProviders} from './cloud-verbinding-m4-aanbieders';
 import {CloudMultiAccountTokenBroker} from './cloud-verbinding-m4-token';
 import {cloudOAuthM4Config} from './cloud-verbinding-m4-config';
 import {assertCloudProviderEnabled} from './cloud-m6-aanbieder-gate';

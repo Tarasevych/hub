@@ -78,9 +78,9 @@ export function controleer(wortel = process.cwd(), opties = {}) {
   const nlWoorden = new Set(Object.values(woorden));
   for (const m of ['src', 'backend', 'shared', 'server', 'tests', 'scripts']) {
     for (const rel of bestanden(wortel, m)) {
-      if (behouden.has(rel) || rel.startsWith('scripts/installer/')) continue;
-      const naam = rel.split('/').pop();
-      const eng = woordenVan(naam).filter((w) => woorden[w] && woorden[w] !== w && !nlWoorden.has(w));
+      if (behouden.has(rel)) continue;
+      const wds = [...new Set(rel.split('/').slice(1).flatMap(woordenVan))];
+      const eng = wds.filter((w) => woorden[w] && woorden[w] !== w && !nlWoorden.has(w));
       if (eng.length) waarschuwingen.push(`${rel}: Engels in de naam (${eng.map((w) => `${w} → ${woorden[w]}`).join(', ')})`);
     }
   }

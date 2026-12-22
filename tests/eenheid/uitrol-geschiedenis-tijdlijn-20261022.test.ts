@@ -4,7 +4,7 @@
 // oudere versie dan de actieve, een lopende run of zonder versie). Zuiver, zonder DOM.
 import { checker } from './hulp/nep-google';
 import type { PogingUit } from '../../shared/uitrol-pogingen';
-import type { Run, Voorstel } from '../../src/uitrol/types';
+import type { Run, Voorstel } from '../../src/uitrol/typen';
 
 const run = (o: Partial<Run> & { id: string; versie: string; staat: Run['staat']; gestart: string }): Run => ({
   methode: 'passkey', release: '', stap: 'klaar', sub: '', pct: 100, code: '', uk: 'uk', nl: 'nl', stappen: [], voorstelId: '', sha256: '', bytes: 0, commit: '', voorbereider: '', goedgekeurdDoor: '', wijzigingen: '',

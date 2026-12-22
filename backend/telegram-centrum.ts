@@ -44,7 +44,7 @@ import {
 import { apiPlatformVaultItems, readOwnerVaultPlaintext } from './api-platform-kluis';
 import { defaultChatDeps, runChat, type ChatDeps, type ChatOutcome } from './connectors-chat';
 import { callTool, listTools, type ToolDef, type ToolResult } from './connectors-hulpmiddelen';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import { inLade } from './ecosysteem-koppelingen';
 import { maakPgTakenOpslag } from './geheugen-taken';
 import { slaGebeurtenisOp } from './meldingen-ecosysteem';
@@ -54,7 +54,7 @@ import { GEEN_RECHT, heeftApiRecht, weigerCode } from './api-recht';
 import { denyMutation, rejectForeignOwnerUserId } from './rbac';
 import { gegevensLade } from './ruimte-scheiding';
 import { leesVaardighedenVoorMcp } from './vaardigheden-opslag';
-import { pinnedFetch } from './veilige-fetch';
+import { pinnedFetch } from './veilig-ophalen';
 
 export type TelegramCentrumGebruiker = {
   id: string;

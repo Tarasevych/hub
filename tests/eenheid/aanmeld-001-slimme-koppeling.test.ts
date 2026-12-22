@@ -7,7 +7,7 @@ import { createServer, type Server } from 'node:http';
 import { db } from '../../server/platform';
 import { alsSysteem } from '../../server/platform/context';
 import { getPool } from '../../server/platform/pg';
-import { PUBLIEKE_ROUTES } from '../../server/platform/auth-poort';
+import { PUBLIEKE_ROUTES } from '../../server/platform/aanmeld-poort';
 import { aanmeldKoppelRoutes } from '../../backend/aanmeld-koppel';
 import {
   AANMELD_EXTERN_KEUZE_PUBLIEKE_ROUTES,

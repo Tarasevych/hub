@@ -5,7 +5,27 @@ export type CanonicalLang='uk'|'nl';
 export type CanonicalRoute={service:CanonicalService;tab:string;lang:CanonicalLang;explicitLang?:string;host:string;path:string;pathTab?:string;production:boolean;/** pad is geen tabblad van deze dienst → 404-pagina (public/canonical-service.js) */onbekend?:boolean};
 type Runtime={serviceIds:CanonicalService[];publicServiceIds:PublicService[];domains:Record<CanonicalService,string>;defaults:Record<CanonicalService,string>;tabs:Record<CanonicalService,readonly string[]>;isService:(value:unknown)=>boolean;serviceForHostname:(host?:string)=>CanonicalService|'';safeTab:(service:CanonicalService,value:unknown)=>string;resolve:()=>Omit<CanonicalRoute,'lang'>&{lang?:string;explicitLang?:string};canonicalUrl:(target:CanonicalService,tab?:string,lang?:CanonicalLang,options?:{explicitTab?:boolean})=>string;replaceLegacy:()=>boolean;idForTab:(v:unknown)=>string;tabSlug:(id:unknown)=>string};
 declare global{interface Window{__TSV_CANONICAL_SERVICE__?:Runtime;__TSV_PARSE_PUBLIC_ROUTE__?:()=>CanonicalRoute;__TSV_ROUTE__?:CanonicalRoute}}
-const runtime=()=>{const value=window.__TSV_CANONICAL_SERVICE__;if(!value)throw new Error('CANONICAL_SERVICE_RUNTIME_MISSING');return value};
+const SSR_SERVICE_IDS:CanonicalService[]=['hub','ai','mail','cloud','github','crm','huis','identity','api','admin','mcp'];
+const SSR_PUBLIC_SERVICE_IDS:PublicService[]=['hub','ai','mail','cloud','github','crm','huis','mcp'];
+const SSR_DOMAINS:Record<CanonicalService,string>={hub:'hub.tarasevych.com',ai:'ai.tarasevych.com',mail:'mail.tarasevych.com',cloud:'cloud.tarasevych.com',github:'github.tarasevych.com',crm:'crm.tarasevych.com',huis:'huis.tarasevych.com',identity:'id.tarasevych.com',api:'api.tarasevych.com',admin:'admin.tarasevych.com',mcp:'mcp.tarasevych.com'};
+const SSR_DEFAULTS:Record<CanonicalService,string>={hub:'overview',ai:'workspace',mail:'inbox',cloud:'overview',github:'overview',crm:'overview',huis:'overview',identity:'personalization',api:'access',admin:'overview',mcp:'overview'};
+const SSR_TABS:Record<CanonicalService,readonly string[]>={hub:['overview','recent','tasks','calendar','notes','zoek','photos','integrations','sites'],ai:['workspace','agents','runs','workflows','telegram','verbindingen'],mail:['mailboxes','inbox','starred','snoozed','sent','drafts','archive','labels','accounts','local','unread','all','important','spam','trash','subscriptions','scheduled','settings','contacts'],cloud:['overview','files','shared','workspaces','capture','inbox','search','recent','calendar','photos','accounts','google','onedrive','dropbox'],github:['overview','repositories','code','issues','pulls','actions','releases','sync','projects','documentation','research','activity','accounts'],crm:['overview','klanten','overeenkomsten','tasks','inzichten','assistenten','koppelingen'],huis:['overview','rooms','devices','scenes','automations','security','energy','activity','integrations','assistant','settings','showroom','planner'],identity:['personalization','menu','themes','languages','widgets','melding','sharing','identity','account','sessions','methods','security','recovery','netwerken'],api:['verbindingen','vault','access','reconciliation'],admin:['overview','access','ai','contour','updates','apps','devices','sso','directories','roles','diagnostics','audit'],mcp:['overview','dashboard','services','tools','board','agents','apps','playground','traffic','connect','roadmap','download','verbindingen']};
+const SSR_RUNTIME:Runtime={
+  serviceIds:SSR_SERVICE_IDS,
+  publicServiceIds:SSR_PUBLIC_SERVICE_IDS,
+  domains:SSR_DOMAINS,
+  defaults:SSR_DEFAULTS,
+  tabs:SSR_TABS,
+  isService:v=>SSR_SERVICE_IDS.includes(v as CanonicalService),
+  serviceForHostname:(host='')=>Object.entries(SSR_DOMAINS).find(([,value])=>value===String(host).toLowerCase())?.[0] as CanonicalService|''||'',
+  safeTab:(service,value)=>{const v=String(value||'');return SSR_TABS[service]?.includes(v)?v:SSR_DEFAULTS[service]||SSR_DEFAULTS.hub;},
+  resolve:()=>({service:'hub',tab:'overview',host:'',path:'/',pathTab:'',production:false}),
+  canonicalUrl:(target,tab='',_lang='uk',options)=>{const service=SSR_SERVICE_IDS.includes(target)?target:'hub';const resolved=SSR_TABS[service]?.includes(tab)?tab:SSR_DEFAULTS[service]||SSR_DEFAULTS.hub;return `https://${SSR_DOMAINS[service]}/${options?.explicitTab?encodeURIComponent(resolved):''}`;},
+  replaceLegacy:()=>false,
+  idForTab:v=>String(v||''),
+  tabSlug:id=>String(id||''),
+};
+const runtime=()=>{if(typeof window==='undefined')return SSR_RUNTIME;const value=window.__TSV_CANONICAL_SERVICE__;if(!value)throw new Error('CANONICAL_SERVICE_RUNTIME_MISSING');return value};
 export const serviceIds=runtime().serviceIds;
 export const publicServiceIds=runtime().publicServiceIds;
 export const domains=runtime().domains;

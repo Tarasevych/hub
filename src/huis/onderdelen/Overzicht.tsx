@@ -6,7 +6,7 @@ import { VERSHEID_LABEL, versheid, type Apparaat } from '../../../shared/huis-mo
 import type { OnderdeelProps } from '../HuisPagina';
 import { HuisFout, huisClient, idem } from '../huis-client';
 import { foutTekst, gebeurtenisBerichtTekst, gebeurtenisBronTekst, geledenTekst, hoofdTekst, toestandVan, tr } from '../tekst';
-import { useIsMaquette } from '../../thema/useThema';
+import { useIsMaquette } from '../../thema/gebruikThema';
 import Plattegrond from './Plattegrond';
 
 export default function Overzicht({ lang, smal, woningId, ov, vernieuw, toon, naarTab }: OnderdeelProps) {

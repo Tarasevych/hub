@@ -9,7 +9,7 @@ export async function main(): Promise<number> {
 
   const goedk = readFileSync(resolve('src/uitrol/Goedkeuring.tsx'), 'utf8');
   const beheer = readFileSync(resolve('src/BeheerUitrolWeergave.tsx'), 'utf8');
-  const upload = readFileSync(resolve('src/uitrol/Upload.tsx'), 'utf8');
+  const upload = readFileSync(resolve('src/uitrol/Oplaad.tsx'), 'utf8');
   const gesch = readFileSync(resolve('src/uitrol/Geschiedenis.tsx'), 'utf8');
   const stroom = readFileSync(resolve('src/uitrol/UitrolStroom.tsx'), 'utf8');
   const voorb = readFileSync(resolve('src/uitrol/Voorbereiders.tsx'), 'utf8');
@@ -22,7 +22,7 @@ export async function main(): Promise<number> {
     && goedk.includes('tgGeblokkeerd'),
     'Goedkeuring.tsx дозволяє натискати схвалення навіть при проваленій передперевірці або tgBlokkade');
 
-  check('BeheerUitrolWeergave.tsx + Upload.tsx: передає й перевіряє tgGeblokkeerd перед passkey',
+  check('BeheerUitrolWeergave.tsx + Oplaad.tsx: передає й перевіряє tgGeblokkeerd перед passkey',
     beheer.includes('tgGeblokkeerd={') && upload.includes('tgGeblokkeerd'),
     'tgBlokkade не блокує схвалення в Upload / Goedkeuring');
 

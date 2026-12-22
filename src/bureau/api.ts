@@ -1,7 +1,7 @@
 // Bureaublad: laden en bewaren van de indeling van DEZE gebruiker op de server (backend/hub-bureau.ts).
 // Zonder server (uitgelogd, oude versie) blijft het bureaublad leeg maar werkend: niets wordt verzonnen.
 import { api, ApiError } from '../platform/client';
-import { hubAuthBody } from '../useCanoniekHubAuth';
+import { hubAuthBody } from '../gebruikCanoniekHubAanmelding';
 import { leegBureau, normaliseerBureau, type BureauIndeling } from '../../shared/bureau-indeling';
 import { ruimteFeitenUit, ruimteGeslotenUit, type RuimteFeiten, type RuimteGesloten } from '../../shared/ruimte-weergave';
 

@@ -24,7 +24,7 @@ export async function main(): Promise<number> {
     stroomKaart.includes('lopend') && stroomKaart.includes('reqSeq') && stroomKaart.includes('setInterval'),
     'UitrolStroomKaart заморожена без lopend/reqSeq');
 
-  // 3. uitrol-achtergrond-beheer.ts + Upload.tsx: vraagUploadAfbreken() викликає зареєстрований локальний колбек, а pollVerboden має cooldown (не вічне блокування)
+  // 3. uitrol-achtergrond-beheer.ts + Oplaad.tsx: vraagUploadAfbreken() викликає зареєстрований локальний колбек, а pollVerboden має cooldown (не вічне блокування)
   const reg = (achterMod as Record<string, unknown>).registreerLokaleUploadAfbreker as ((fn: (() => void) | null) => void) | undefined;
   const isAfgebr = (achterMod as Record<string, unknown>).isUploadAfgebroken as (() => boolean) | undefined;
   let aangeroepen = false;
@@ -34,8 +34,8 @@ export async function main(): Promise<number> {
     reg(null);
   }
   const achterTs = readFileSync(resolve('src/platform/uitrol-achtergrond-beheer.ts'), 'utf8');
-  const uploadTsx = readFileSync(resolve('src/uitrol/Upload.tsx'), 'utf8');
-  check('uitrol-achtergrond-beheer + Upload.tsx: vraagUploadAfbreken() активує локальне скасування, а pollVerboden має тимчасовий cooldown',
+  const uploadTsx = readFileSync(resolve('src/uitrol/Oplaad.tsx'), 'utf8');
+  check('uitrol-achtergrond-beheer + Oplaad.tsx: vraagUploadAfbreken() активує локальне скасування, а pollVerboden має тимчасовий cooldown',
     typeof reg === 'function'
     && typeof isAfgebr === 'function'
     && aangeroepen

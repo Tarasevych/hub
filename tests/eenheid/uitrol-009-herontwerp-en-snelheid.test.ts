@@ -168,11 +168,11 @@ export async function main(): Promise<number> {
   );
 
   // 5. No mock leftovers + runtime features check
-  const runtimeSrc = lees('src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts');
+  const runtimeSrc = lees('src/uitrol/recent-v3/uitrol-recent-v3-looptijd.ts');
   const adapterSrc = lees('src/uitrol/recent-v3/uitrol-recent-v3-adapter.ts');
   const blokSrc = lees('src/uitrol/recent-v3/UitrolRecentV3Blok.tsx');
   const runtimeCss = lees('src/uitrol/recent-v3/uitrol-recent-v3.css');
-  const uploadSrc = lees('src/uitrol/Upload.tsx');
+  const uploadSrc = lees('src/uitrol/Oplaad.tsx');
   const liveKaartSrc = lees('src/uitrol/LiveKaart.tsx');
   const stroomKaartSrc = lees('src/uitrol/UitrolStroomKaart.tsx');
   const beheerSrc = lees('src/BeheerUitrolWeergave.tsx');
@@ -272,16 +272,16 @@ export async function main(): Promise<number> {
     'src/CanoniekOmlijsting.tsx',
     'src/canoniek-omlijsting.css',
     'src/BeheerUitrolWeergave.tsx',
-    'src/uitrol/Upload.tsx',
+    'src/uitrol/Oplaad.tsx',
     'src/uitrol/LiveKaart.tsx',
     'src/uitrol/UitrolStroomKaart.tsx',
     'src/uitrol/recent-v3/UitrolRecentV3Blok.tsx',
-    'src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts',
+    'src/uitrol/recent-v3/uitrol-recent-v3-looptijd.ts',
     'src/uitrol/recent-v3/uitrol-recent-v3.css',
     'src/meldingen/ecosysteem/MeldingVeegKaart.tsx',
     'src/beheer-uitrol.css',
     'src/uitrol/uitrol.css',
-    'src/uitrol/upload.css',
+    'src/uitrol/oplaad.css',
   ];
   const crlfHits = teControleren.filter((f) => leesBytes(f).includes(13));
   const ruHits = teControleren.filter((f) => RU_LETTERS.test(lees(f)));
@@ -295,7 +295,7 @@ export async function main(): Promise<number> {
   // 9. Single-column vertical grids must declare grid-template-columns:minmax(0,1fr) to prevent Blink NGGridLayoutAlgorithm 2^N recursion
   const beheerCss = lees('src/beheer-uitrol.css');
   const uitrolCss = lees('src/uitrol/uitrol.css');
-  const uploadCss = lees('src/uitrol/upload.css');
+  const uploadCss = lees('src/uitrol/oplaad.css');
   const hasMinmaxGrid = (css: string, sel: string) => {
     const escaped = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const re = new RegExp(`(?:^|\\n)${escaped}\\{[^}]*grid-template-columns:minmax\\(0,1fr\\)`);
@@ -309,11 +309,11 @@ export async function main(): Promise<number> {
     !hasMinmaxGrid(uitrolCss, '.ut-hoofdkolom,.ut-zijkant') && 'uitrol.css:.ut-hoofdkolom,.ut-zijkant',
     !hasMinmaxGrid(uitrolCss, '.ut-kaart') && 'uitrol.css:.ut-kaart',
     !hasMinmaxGrid(uitrolCss, '.ut-gh-achtergrond') && 'uitrol.css:.ut-gh-achtergrond',
-    !hasMinmaxGrid(uploadCss, '.ut-wiz-stap') && 'upload.css:.ut-wiz-stap',
-    !hasMinmaxGrid(uploadCss, '.ut-gh-laatste-preview') && 'upload.css:.ut-gh-laatste-preview',
-    !hasMinmaxGrid(uploadCss, '.ut-gh-laatste-info') && 'upload.css:.ut-gh-laatste-info',
-    !hasMinmaxGrid(uploadCss, '.ut-gh-actie-balk') && 'upload.css:.ut-gh-actie-balk',
-    !hasMinmaxGrid(uploadCss, '.ut-gh-geblokkeerd-blok') && 'upload.css:.ut-gh-geblokkeerd-blok',
+    !hasMinmaxGrid(uploadCss, '.ut-wiz-stap') && 'oplaad.css:.ut-wiz-stap',
+    !hasMinmaxGrid(uploadCss, '.ut-gh-laatste-preview') && 'oplaad.css:.ut-gh-laatste-preview',
+    !hasMinmaxGrid(uploadCss, '.ut-gh-laatste-info') && 'oplaad.css:.ut-gh-laatste-info',
+    !hasMinmaxGrid(uploadCss, '.ut-gh-actie-balk') && 'oplaad.css:.ut-gh-actie-balk',
+    !hasMinmaxGrid(uploadCss, '.ut-gh-geblokkeerd-blok') && 'oplaad.css:.ut-gh-geblokkeerd-blok',
   ].filter(Boolean);
 
   check(

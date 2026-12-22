@@ -3,7 +3,7 @@
 import { isIP } from 'node:net';
 import { alleenHttps, httpFout, type Haal, type Uitslag } from './gemeen';
 import { ipv6Groepen } from '../../shared/extern-bureaublad';
-import { pinnedFetch, privateAddress } from '../veilige-fetch';
+import { pinnedFetch, privateAddress } from '../veilig-ophalen';
 import { xmlBlokken, xmlInhoud } from '../../shared/xml-blokken';
 
 export type WebdavItem = { pad: string; map: boolean; grootte: number; gewijzigd: string };

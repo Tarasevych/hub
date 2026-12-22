@@ -29,7 +29,7 @@ import { journaalSchrijf } from './beheer-journaal';
 import { sendNow, type ComposeInput } from './mail-opstel';
 import { can, denyMutation, rejectForeignOwnerUserId, SCHRIJFWACHT, type Permission } from './rbac';
 import { ruimteVanSessie } from './ruimte-sessie';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 
 export type FactuurLade = { userId: string; ruimte: 'prive' | 'technisch' };
 

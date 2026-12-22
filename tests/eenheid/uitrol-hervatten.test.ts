@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync, exist
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checker } from './hulp/nep-google';
-import type { Run, Regel, Voorstel } from '../../src/uitrol/types';
+import type { Run, Regel, Voorstel } from '../../src/uitrol/typen';
 
 const SHA = 'a'.repeat(64);
 const voorstel = (o: Partial<Voorstel> & { id: string; status: string }): Voorstel => ({

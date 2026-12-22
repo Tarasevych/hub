@@ -162,8 +162,8 @@ jobs:
           export UPLOADS_DIR="$RUNNER_TEMP/uploads"
           mkdir -p "$UPLOADS_DIR"
           export OWNER_EMAIL='eigenaar@example.invalid'
-          node dist-server/migrate.mjs
-          node dist-server/migrate.mjs
+          node dist-server/migreer.mjs
+          node dist-server/migreer.mjs
           # Усі тести SEC-002 (групи, доопрацювання) і наявні тести безпеки та модулів, які змінили патчі.
           # Справжній Chrome для перевірок інтерфейсу (g10g): закріплений playwright-core без запису в package.json, системний Chrome.
           npm install --no-save --package-lock=false --ignore-scripts playwright-core@1.56.1

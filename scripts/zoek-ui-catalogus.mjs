@@ -23,7 +23,7 @@ export const PLEKKEN = [
   ['mail/', 'mail', 'inbox', 'iedereen'], ['afzenders/', 'mail', 'contacts', 'iedereen'],
   ['MailAccountsHub', 'mail', 'accounts', 'iedereen'], ['MailAbonnementenWeergave', 'mail', 'subscriptions', 'iedereen'],
   ['MailInstellingen', 'mail', 'settings', 'iedereen'], ['MailSnelleInstellingen', 'mail', 'settings', 'iedereen'],
-  ['mail-zoeken-v2/', 'mail', 'inbox', 'iedereen'], ['editor/', 'mail', 'inbox', 'iedereen'], ['bijlage-v2/', 'mail', 'inbox', 'iedereen'],
+  ['mail-zoeken-v2/', 'mail', 'inbox', 'iedereen'], ['bewerker/', 'mail', 'inbox', 'iedereen'], ['bijlage-v2/', 'mail', 'inbox', 'iedereen'],
   ['MailRijSnelleActieInstellingen', 'mail', 'settings', 'iedereen'], ['Mail', 'mail', 'inbox', 'iedereen'], ['GoogleMailWerkruimte', 'mail', 'inbox', 'iedereen'],
   ['agenda/', 'cloud', 'calendar', 'iedereen'], ['media/', 'cloud', 'photos', 'iedereen'], ['GoogleSuiteMediaWeergave', 'cloud', 'photos', 'iedereen'],
   ['foto/FotoHubTab', 'hub', 'photos', 'iedereen'], ['foto/', 'cloud', 'photos', 'iedereen'],
@@ -32,7 +32,7 @@ export const PLEKKEN = [
   // CLOUD-001: cloud-vnext tabbladen (GedeeldWeergave staat alleen op /gedeeld/<code> met een uitnodigingscode en hoort hier niet).
   ['cloud-vnext/onderdelen/Gedeeld', 'cloud', 'shared', 'iedereen'],
   ['cloud-vnext/onderdelen/Bestanden', 'cloud', 'files', 'iedereen'], ['cloud-vnext/DeelVenster', 'cloud', 'files', 'iedereen'], ['cloud-vnext/DetailPaneel', 'cloud', 'files', 'iedereen'],
-  ['cloud-vnext/BestandKaart', 'cloud', 'files', 'iedereen'], ['cloud-vnext/MapKiezer', 'cloud', 'files', 'iedereen'], ['cloud-vnext/UploadBeheer', 'cloud', 'files', 'iedereen'],
+  ['cloud-vnext/BestandKaart', 'cloud', 'files', 'iedereen'], ['cloud-vnext/MapKiezer', 'cloud', 'files', 'iedereen'], ['cloud-vnext/OplaadBeheer', 'cloud', 'files', 'iedereen'],
   ['cloud-vnext/onderdelen/Overzicht', 'cloud', 'overview', 'iedereen'], ['cloud-vnext/onderdelen/Integraties', 'cloud', 'accounts', 'iedereen'],
   ['cloud-vnext/onderdelen/Bron', 'cloud', 'accounts', 'iedereen'], ['cloud-vnext/onderdelen/WebdavEnTaken', 'cloud', 'accounts', 'iedereen'],
   ['cloud-vnext/onderdelen/AgendaFotos', 'cloud', 'photos', 'iedereen'],
@@ -52,24 +52,24 @@ export const PLEKKEN = [
   ['github/', 'github', 'overview', 'iedereen'],
   ['GitHubWeergave', 'github', 'overview', 'iedereen'],
   ['zoek/ZoekIndex', 'hub', 'zoek', 'technisch'] /* zone D 22.10.2026: indexvenster = technisch profiel (ook de «?»-uitleg zoek.index.*) */, ['zoek/', 'hub', 'zoek', 'iedereen'], ['GlobaalZoekPaneel', 'hub', 'zoek', 'iedereen'],
-  ['notities/', 'hub', 'notes', 'iedereen'], ['HubNotities', 'hub', 'notes', 'iedereen'], ['HubRecent', 'hub', 'recent', 'iedereen'], ['HubBlokWidget', 'hub', 'overview', 'iedereen'],
+  ['notities/', 'hub', 'notes', 'iedereen'], ['HubNotities', 'hub', 'notes', 'iedereen'], ['HubRecent', 'hub', 'recent', 'iedereen'], ['HubBlokOnderdeel', 'hub', 'overview', 'iedereen'],
   ['werkblad/', 'hub', 'overview', 'iedereen'], ['bureau/', 'hub', 'overview', 'iedereen'], ['WelkomKaart', 'hub', 'overview', 'iedereen'],
   // Технічні сповіщення: кнопка є лише в технічній смузі (TechLaag → actief && activatie), а не у звичайному дзвонику.
   ['meldingen/TechMeldingen', 'hub', 'overview', 'technisch'],
   ['meldingen/ecosysteem/', 'hub', 'overview', 'iedereen'], ['meldingen/', 'hub', 'overview', 'iedereen'], ['CanoniekMeldingencentrum', 'hub', 'overview', 'iedereen'], ['MeldingenpaneelInhoud', 'hub', 'overview', 'iedereen'],
   ['accountmenu-v3/', 'hub', 'overview', 'iedereen'], ['CanoniekAccountMenu', 'hub', 'overview', 'iedereen'], ['CanoniekOmlijsting', 'hub', 'overview', 'iedereen'], ['ZijbalkWerkbalk', 'hub', 'overview', 'iedereen'],
-  ['RuimteStrook', 'hub', 'overview', 'iedereen'], ['ExtensieUpdateBand', 'hub', 'overview', 'iedereen'], ['CanoniekVerbindingBand', 'hub', 'overview', 'iedereen'],
+  ['RuimteStrook', 'hub', 'overview', 'iedereen'], ['ExtensieBijwerkBand', 'hub', 'overview', 'iedereen'], ['CanoniekVerbindingBand', 'hub', 'overview', 'iedereen'],
   ['klantrelatiebeheer/', 'crm', 'overview', 'iedereen'],
   ['huis/onderdelen/Kamers', 'huis', 'rooms', 'iedereen'], ['huis/onderdelen/Plattegrond', 'huis', 'rooms', 'iedereen'],
   ['huis/onderdelen/Apparaten', 'huis', 'devices', 'iedereen'], ['huis/ApparaatBediening', 'huis', 'devices', 'iedereen'],
-  ['huis/onderdelen/Scenes', 'huis', 'scenes', 'iedereen'], ['huis/onderdelen/Automatiseringen', 'huis', 'automations', 'iedereen'],
+  ['huis/onderdelen/Sferen', 'huis', 'scenes', 'iedereen'], ['huis/onderdelen/Automatiseringen', 'huis', 'automations', 'iedereen'],
   ['huis/onderdelen/Beveiliging', 'huis', 'security', 'iedereen'], ['huis/onderdelen/Energie', 'huis', 'energy', 'iedereen'],
   ['huis/onderdelen/Gebeurtenissen', 'huis', 'activity', 'iedereen'], ['huis/onderdelen/Integraties', 'huis', 'integrations', 'iedereen'],
   ['huis/onderdelen/Assistent', 'huis', 'assistant', 'iedereen'], ['huis/onderdelen/Instellingen', 'huis', 'settings', 'iedereen'],
-  ['huis/onderdelen/Showroom', 'huis', 'showroom', 'iedereen'], ['huis/onderdelen/Planner', 'huis', 'planner', 'iedereen'],
+  ['huis/onderdelen/Toonzaal', 'huis', 'showroom', 'iedereen'], ['huis/onderdelen/Planner', 'huis', 'planner', 'iedereen'],
   ['huis/', 'huis', 'overview', 'iedereen'], ['DomoticaWeergave', 'huis', 'overview', 'iedereen'],
   ['merk/MijnLogos', 'identity', 'themes', 'iedereen'] /* REESTR-LOGO-001: «Логотипи сервісів» staat in Thema's, voor iedereen */,
-  ['social/', 'identity', 'netwerken', 'iedereen'],
+  ['sociaal/', 'identity', 'netwerken', 'iedereen'],
   ['identiteit/melding/', 'identity', 'melding', 'iedereen'], ['identiteit/IdentiteitAccountPagina', 'identity', 'account', 'iedereen'],
   ['identiteit/ProfielRuimteKaart', 'identity', 'account', 'iedereen'], ['identiteit/Profielfoto', 'identity', 'identity', 'iedereen'],
   ['identiteit/WerkruimteOverdragen', 'identity', 'sharing', 'iedereen'], ['identiteit/', 'identity', 'personalization', 'iedereen'],
@@ -103,8 +103,8 @@ export const PLEKKEN = [
   ['extensie/', 'mcp', 'agents', 'iedereen'], ['McpAgentenHub', 'mcp', 'agents', 'iedereen'], ['McpConnectorPaneel', 'mcp', 'agents', 'iedereen'],
   // McpToestemmingVenster (ZOEKDIEP-001): verschijnt alleen met ?consent=<id> van een lopende OAuth-aanvraag van een AI — geen plek
   // waar de zoeker heen kan. Niet in de catalogus.
-  ['AgentenPaneel', 'mcp', 'agents', 'iedereen'], ['AgentInrichtingWizard', 'mcp', 'agents', 'iedereen'],
-  ['AiToestemmingen', 'mcp', 'agents', 'iedereen'], ['BrowserExtensiePaneel', 'mcp', 'agents', 'iedereen'], ['ExtensieWizard', 'mcp', 'agents', 'iedereen'],
+  ['AgentenPaneel', 'mcp', 'agents', 'iedereen'], ['AgentInrichtingStappenplan', 'mcp', 'agents', 'iedereen'],
+  ['AiToestemmingen', 'mcp', 'agents', 'iedereen'], ['BrowserExtensiePaneel', 'mcp', 'agents', 'iedereen'], ['ExtensieStappenplan', 'mcp', 'agents', 'iedereen'],
   ['ApparatenWeergave', 'mcp', 'agents', 'iedereen'],
   ['integraties/KlantIntegratieOverzicht', 'hub', 'integrations', 'iedereen'],
   // ---- technisch profiel: de band (TechLaag) zelf mag wie een profiel heeft; wat erachter zit alleen met een actieve activering
@@ -121,7 +121,7 @@ export const PLEKKEN = [
   ['impersonatie/', 'admin', 'access', 'technisch'], ['ondersteuning/', 'admin', 'access', 'technisch'], ['beveiliging/', 'admin', 'access', 'technisch'],
   ['afstemming-vnext/', 'api', 'reconciliation', 'technisch'], ['AfstemmingWissel', 'api', 'reconciliation', 'technisch'], ['CanoniekImplementatieWaarheidMatrix', 'api', 'reconciliation', 'technisch'],
   ['ApiPlatformWeergave', 'api', 'access', 'technisch'], ['kluis/', 'api', 'vault', 'technisch'], ['KluisMeta', 'api', 'vault', 'technisch'],
-  ['McpDienstWeergave', 'mcp', 'dashboard', 'technisch'], ['McpAppsWeergave', 'mcp', 'apps', 'technisch'], ['McpBackupsKaart', 'mcp', 'download', 'technisch'] /* alleen op download (McpDienstWeergave) */,
+  ['McpDienstWeergave', 'mcp', 'dashboard', 'technisch'], ['McpAppsWeergave', 'mcp', 'apps', 'technisch'], ['McpReservekopieenKaart', 'mcp', 'download', 'technisch'] /* alleen op download (McpDienstWeergave) */,
   ['McpServerBeheerKaart', 'mcp', 'dashboard', 'technisch'], ['McpHulpmiddelenPaneel', 'mcp', 'tools', 'technisch'], ['mcp-ui', 'mcp', 'dashboard', 'technisch'],
   ['ServerKoppelen', 'mcp', 'apps', 'technisch'] /* McpAppsWeergave → «Підключити цей сервер»; mcp/connect stuurt door naar agents */,
 ];
@@ -151,7 +151,7 @@ export const HASH_REGELS = [
   ['ai-bevestiging/', 'mcp', 'agents', 'overzicht'], ['connector-v2/', 'mcp', 'agents', 'connectors'],
   ['agenten/AgentPagina', 'mcp', 'agents', 'agent/claude'], ['agenten/AgentVerbinden', 'mcp', 'agents', 'agent/claude'],
   ['BeheerConsoleWeergave', 'admin', 'directories', 'mappen'],
-  ['integraties/Wizard', 'admin', 'directories', 'wizard'], ['integraties/CatalogusV2', 'admin', 'directories', 'catalogus'], ['integraties/Detail', 'admin', 'directories', 'catalogus'],
+  ['integraties/Stappenplan', 'admin', 'directories', 'wizard'], ['integraties/CatalogusV2', 'admin', 'directories', 'catalogus'], ['integraties/Detail', 'admin', 'directories', 'catalogus'],
 ];
 /** Componenten die zowel in een privé-sectie als in «Технічне» (#technisch, TechVerbindingen) staan: hun technische tak hoort daar. */
 const TECHNISCHE_TAK = ['agenten/AiVerbinden', 'agenten/AiToegangTab'];
@@ -773,7 +773,7 @@ export function kiesTabblad(el, standaard, dood = []) {
 }
 
 /**
- * Bronbestanden die de site werkelijk laadt: alles wat vanaf src/main.tsx (de enige ingang, index.html) via `import … from`,
+ * Bronbestanden die de site werkelijk laadt: alles wat vanaf src/hoofd.tsx (de enige ingang, index.html) via `import … from`,
  * `export … from`, `import '…'` of `import('…')` bereikbaar is. Vroeger kwam elk .tsx-bestand in de catalogus, ook dode bestanden
  * zonder één import (src/AgentenPaneel.tsx, src/McpConnectorPaneel.tsx, src/agenten/ExtensieTechAanbod.tsx …): hun knoppen
  * bestaan op geen enkele pagina. Een import in commentaar telt ook mee — liever een bestand te veel dan een echte knop kwijt.
@@ -786,7 +786,7 @@ export function bereikbaar(wortel = process.cwd()) {
   };
   const re = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"\n]+)\1/g;
   const gezien = new Set();
-  const stapel = [join(wortel, 'src/main.tsx')];
+  const stapel = [join(wortel, 'src/hoofd.tsx')];
   while (stapel.length) {
     const p = stapel.pop();
     if (gezien.has(p)) continue;
@@ -798,7 +798,7 @@ export function bereikbaar(wortel = process.cwd()) {
   return gezien;
 }
 
-/** .tsx-bestanden onder src/ die vanaf src/main.tsx NIET geladen worden: de site toont ze nergens. Hun knoppen staan niet in de
+/** .tsx-bestanden onder src/ die vanaf src/hoofd.tsx NIET geladen worden: de site toont ze nergens. Hun knoppen staan niet in de
  *  catalogus, en hun «?»-uitleg (HULP_REGISTER → bron) evenmin: backend/zoek/catalogus-ui.ts slaat die over (UI_ONBEREIKBAAR). */
 export function onbereikbaar(wortel = process.cwd(), geladen = bereikbaar(wortel)) {
   return [...tsxBestanden(join(wortel, 'src'))].filter((p) => !geladen.has(p)).map((p) => relative(wortel, p).replace(/\\/g, '/')).sort();
@@ -903,7 +903,7 @@ export function uiPlekVan(bestand: string): { dienst: string; tab: string; toega
   for (const [prefix, dienst, tab, toegang] of UI_PLEKKEN) if (rel.startsWith(prefix)) return { dienst, tab, toegang };
   return null;
 }
-/** .tsx-bestanden die vanaf src/main.tsx niet geladen worden (de site toont ze nergens): geen knoppen en geen «?»-uitleg in het zoeken. */
+/** .tsx-bestanden die vanaf src/hoofd.tsx niet geladen worden (de site toont ze nergens): geen knoppen en geen «?»-uitleg in het zoeken. */
 export const UI_ONBEREIKBAAR: readonly string[] = Object.freeze(${JSON.stringify(dood)});
 // Als JSON-tekst (één element per regel), niet als objectliteral: 1100+ literals geven TypeScript een te grote unietype.
 const LIJST: GegenereerdUiElement[] = JSON.parse([

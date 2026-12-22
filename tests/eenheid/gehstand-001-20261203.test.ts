@@ -78,7 +78,7 @@ export async function main(): Promise<number> {
   check('migratie 0356: sleutel, aan false, standaard false, ON CONFLICT DO NOTHING', /geheugenstand-v1/.test(sql)
     && /false,\s*false/.test(sql) && /ON CONFLICT \(sleutel\) DO NOTHING/.test(sql) && !/\btrue\b/.test(sql));
 
-  const widget = lees('src/werkblad/widgets/Overig.tsx');
+  const widget = lees('src/werkblad/onderdelen/Overig.tsx');
   check('widget: useVlag bovenaan TechWidget, InfoTip slechts één keer, oude cijfer zonder vlag',
     /const geheugenVlag = useVlag\(VLAG_GEHEUGENSTAND\)/.test(widget)
     && (widget.match(/<InfoTip\b/g) || []).length === 1

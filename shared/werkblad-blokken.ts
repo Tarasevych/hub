@@ -4,7 +4,7 @@
 // Uitbreiding is ADDITIEF: WerkbladV3 blijft `v: 3`; een DesktopEntry van soort 'widget' of 'folder' kan een optioneel veld
 // `blok` krijgen. Zonder `blok` tekent alles zoals nu (automatisch raster, automatische icoongrootte).
 
-import type { ApparaatKlasse, DesktopEntry } from './werkblad-v3-types';
+import type { ApparaatKlasse, DesktopEntry } from './werkblad-v3-typen';
 
 export const WERKBLAD_BLOKKEN_VLAG = 'werkblad-blokken';
 export const BLOKKEN_SCHEMA = 1; // versie van het `blok`-veld zelf (los van v:3)

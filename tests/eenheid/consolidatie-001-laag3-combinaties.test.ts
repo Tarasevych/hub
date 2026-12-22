@@ -11,11 +11,11 @@ import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import ts from 'typescript';
 
-import { nodeTestSuite } from './hulp/node-test-main';
+import { nodeTestSuite } from './hulp/node-test-hoofd';
 import { nepBrowser } from './hulp/nep-browser';
 import { nepGeheim } from './hulp/nep-geheim';
 
-import { SERVICE_HOSTS } from '../../backend/deployment-identiteit';
+import { SERVICE_HOSTS } from '../../backend/uitrol-identiteit';
 import { emmer, evalueer, VLAG_UITLEG, type Uitkomst, type Vlag } from '../../shared/vlaggen';
 import {
   LEGACY_ALIAS,
@@ -247,7 +247,7 @@ async function maakActieveTechSessie(
 }> {
   const { pg, index, stapOp, techProfiel } = await laadServerBundel();
   const pool = pg.getPool('systeem');
-  const { ECOSYSTEM_COOKIE } = await import('../../backend/deployment-identiteit');
+  const { ECOSYSTEM_COOKIE } = await import('../../backend/uitrol-identiteit');
   const sessieId = randomUUID();
   const ruw = randomBytes(32).toString('base64url');
   const tab = randomBytes(24).toString('hex');
@@ -1470,8 +1470,8 @@ test('L3-C30: Головний клієнтський маршрутизатор
     `Файл src/VerenigdDienstApp.tsx має бути розгорнутий у читабельні багаторядкові блоки (> 120 рядків), наразі рядків: ${regels.length}`,
   );
   assert.ok(
-    bron.includes('social') && existsSync(resolve(process.cwd(), 'src/social')),
-    'Маршрутизатор VerenigdDienstApp.tsx має підключати прикладний розділ соціальних мереж (src/social/)',
+    bron.includes('social') && existsSync(resolve(process.cwd(), 'src/sociaal')),
+    'Маршрутизатор VerenigdDienstApp.tsx має підключати прикладний розділ соціальних мереж (src/sociaal/)',
   );
   assert.ok(
     (bron.includes('klant') || bron.includes('Klant')) && existsSync(resolve(process.cwd(), 'src/klantrelatiebeheer')),
@@ -1480,7 +1480,7 @@ test('L3-C30: Головний клієнтський маршрутизатор
 
   // Додаткова перевірка динамічного завантаження прикладної сторінки social, коли вона створена
   zorgWindowGebeurtenissen();
-  const socialBestanden = alleTsBestanden('src/social');
+  const socialBestanden = alleTsBestanden('src/sociaal');
   if (socialBestanden.length > 0) {
     const geladen = await laadProjectModule(socialBestanden[0]);
     assert.ok(geladen !== null, 'Модуль розділу social має успішно складатися та імпортуватися через esbuild');

@@ -103,7 +103,7 @@ export async function main(): Promise<number> {
     (modal.match(/Підписаний випуск/g) || []).length === 1 && /const deurGroups/.test(modal) && /isDeur \? deurGroups : technisch \? technischGroups/.test(modal));
   check('consent/info zet voor een deurverzoek (rid mrd_…) soort «deur» + ruimte «technisch» (mcp-connector-routes.ts): de kop «Жодної пошти…» is RUIMTE_UITLEG.technisch van shared/ai-ruimte.ts, niet een grant',
     /soort: 'deur', ruimte: 'technisch'/.test(routes) && /Жодної пошти, Drive чи особистих пристроїв/.test(readFileSync('shared/ai-ruimte.ts', 'utf8')));
-  const wizard = readFileSync('src/connector-v2/KoppelWizard.tsx', 'utf8');
+  const wizard = readFileSync('src/connector-v2/KoppelStappenplan.tsx', 'utf8');
   check('het v2-venster (KoppelWizard) biedt de eigenaar BEIDE kanten aan en zegt dat de technische kant alleen bestaat zolang het profiel actief is',
     /\(\['gebruiker', 'beheer'\] as Kant\[\]\)\.map/.test(wizard) && /зникнуть самі/.test(wizard) && /інструменти з’являться самі, коли ви ввімкнете технічний профіль/.test(wizard));
   check('het v2-venster start met de erfenis van /mcp als er geen v2-koppeling of onthouden keuze is', /v\.voorkeur \?\? v\.vorige \?\? v\.erfenis/.test(wizard) && /data-v2-erfenis/.test(wizard));

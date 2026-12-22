@@ -28,7 +28,7 @@ export type RouterMiddleware = (ctx: RouterContext) => Promise<RouterResponse | 
 export type RouterRoutes = Record<string, RouterMiddleware[]>;
 
 import { isSessieGeverifieerd, metVerzoek } from './context';
-import { poortNaVerzoek } from './auth-poort';
+import { poortNaVerzoek } from './aanmeld-poort';
 import { telAntwoord, telFout } from './antwoord-teller';
 
 // `json`/`error` staan in ./antwoord.ts (zonder pg) en worden hier opnieuw geëxporteerd — niets verandert voor de backend.

@@ -5,7 +5,7 @@ import IntegratieStrook from '../integraties/IntegratieStrook'; // UI-013 fase 2
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, Clock3, Cloud, FolderOpen, FolderPlus, Images, Inbox, Link2, LayoutDashboard, MoreHorizontal, Plus, RefreshCw, Search, Settings2, Share2, Star, Upload, Users } from 'lucide-react';
 import { MaquetteAnkerRail, MaquetteHeld, abonneerOpenLaag, type MaquetteAnkerItem, type MaquetteHeldStatistiek } from '../maquette-kern';
-import { useIsMaquette } from '../thema/useThema';
+import { useIsMaquette } from '../thema/gebruikThema';
 import { cloudClient, CloudFout, type Overzicht as OverzichtUit } from './cloud-client';
 import { bytesTekst, foutTekst, tr, useSmal, type Lang } from './tekst';
 import { paginaVerborgen } from '../foto/foto-vlaggen';

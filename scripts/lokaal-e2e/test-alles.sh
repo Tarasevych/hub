@@ -8,7 +8,7 @@ export OWNER_EMAIL=rooktest-eigenaar@example.test
 for p in $(pgrep -f "^node dist-server/start.mjs") $(pgrep -f "^node /tmp/pw/proxy.mjs"); do kill $p; done
 sleep 0.5
 mkdir -p /tmp/mr-uploads
-node dist-server/migrate.mjs
+node dist-server/migreer.mjs
 PORT=8080 DIST_DIR=dist DASHBOARD_DIR=/tmp/mr-dashboard setsid nohup node dist-server/start.mjs > /tmp/mr-server.log 2>&1 < /dev/null &
 cp scripts/lokaal-e2e/*.mjs /tmp/pw/
 setsid nohup node /tmp/pw/proxy.mjs > /tmp/pw/proxy.log 2>&1 < /dev/null &

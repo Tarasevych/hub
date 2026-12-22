@@ -26,7 +26,7 @@ export async function main(): Promise<number> {
   process.env.REMOTE_CONTROLE_MS = '100';
   if (!process.env.OWNER_VAULT_ENCRYPTION_KEY_V1) process.env.OWNER_VAULT_ENCRYPTION_KEY_V1 = randomBytes(32).toString('base64');
   const G = await import('../../shared/extern-bureaublad');
-  const rb = await import('../../backend/remote-bureaublad');
+  const rb = await import('../../backend/extern-bureaublad');
   const { remoteRoutes } = await import('../../backend/extern-routes');
   const { agentRouteVerboden } = await import('../../backend/agent-namens');
   const tp = await import('../../backend/tech-profiel');

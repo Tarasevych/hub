@@ -17,7 +17,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { api, ApiError } from '../platform/client';
-import { datum, tr, type Lang } from './types';
+import { datum, tr, type Lang } from './typen';
 import type {
   KnoopSoort,
   KnoopStatus,

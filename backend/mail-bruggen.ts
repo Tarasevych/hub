@@ -13,7 +13,7 @@ import type { DeelbareDienst, Lade } from '../shared/ruimte-scheiding';
 import { DIEPE_PARAMS, agendaItemId, bordDoel } from '../shared/zoek-diepe-link';
 import { gebeurtenisAanmaken } from './agenda-google';
 import { journaalSchrijf } from './beheer-journaal';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import { inLade, isEcosysteemKoppelingenAan, registreerEcosysteemKoppeling } from './ecosysteem-koppelingen';
 import { veiligeMailUriId, veiligeMrUriId } from '../shared/ecosysteem-uri';
 import { Klantfout } from './klantrelatiebeheer-invoer';

@@ -40,7 +40,7 @@ export async function main(): Promise<number> {
   // ---------------------------------------------------------------- database + router
   const pool = getPool('systeem');
   const { handler } = await import('../../backend/index');
-  const { ECOSYSTEM_COOKIE } = await import('../../backend/deployment-identiteit');
+  const { ECOSYSTEM_COOKIE } = await import('../../backend/uitrol-identiteit');
   const { totpStapOpVastleggen } = await import('../../backend/stap-op');
   const { naUitloggen } = await import('../../backend/extensie-ontgrendeling');
   const { effectieveRuimte } = await import('../../backend/ai-ruimte-poort');

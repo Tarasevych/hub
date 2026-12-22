@@ -21,7 +21,7 @@ import { publiceer } from './stroom';
 import { herstellen, instellingen, levendeApparaten, misluktTellen, misluktWissen, sql, vlagVoor, voorkeuren, voorkeurenOpslaan } from './opslag';
 import { effectieveSoort, type ApparaatInstellingen, type MethodeB, type Stand, type Tekst, type VerzoekPubliek } from '../../shared/apparaat-bevestiging/model';
 import { keuzeGeldig, trek, trekkingGeldig, type VasteSoort } from '../../shared/apparaat-bevestiging/symbolen';
-import { SERVICE_HOSTS } from '../deployment-identiteit';
+import { SERVICE_HOSTS } from '../uitrol-identiteit';
 
 export const BEVESTIGING_GELDIG_MS = 5 * 60 * 1000;
 const ID_RE = /^[A-Za-z0-9_-]{12}$/;

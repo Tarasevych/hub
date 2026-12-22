@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { checker } from './hulp/nep-google';
 import { ACHTERGROND_KLEUREN } from '../../shared/uiterlijk';
-import { IDENTITEIT_TABS } from '../../src/identiteit/identiteit-tabs';
+import { IDENTITEIT_TABS } from '../../src/identiteit/identiteit-tabbladen';
 import { serviceTabLabel } from '../../src/dienst-tab-labels';
 
 const lees = (p: string) => readFileSync(p, 'utf8');

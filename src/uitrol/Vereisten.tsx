@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronDown, CircleDashed, ClipboardCopy, Database, Fingerprint, FolderOpen, HelpCircle, ListChecks, Loader2, MinusCircle, Package, Server, ShieldCheck, Terminal as TerminalIcoon, Timer, Wrench, XCircle, type LucideIcon } from 'lucide-react';
 import { GROEPEN, telVereisten, type Vereiste, type VereisteGroep, type VereistenAntwoord } from '../../shared/uitrol-vereisten';
 import { emitCanonicalNotice } from '../canoniek-meldingen';
-import { mb, tr, type Lang } from './types';
+import { mb, tr, type Lang } from './typen';
 import ProbleemRapport from './ProbleemRapport';
 import type { RapportInvoer } from './probleem-rapport';
 import './vereisten.css';

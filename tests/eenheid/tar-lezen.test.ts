@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { leesPakket, naarBase64 } from '../../src/platform/tar-lezen';
 import { checker } from './hulp/nep-google';
-import { manifestVoor } from '../fixtures/uitrol/manifest-voorbeeld';
+import { manifestVoor } from '../bouwstenen/uitrol/manifest-voorbeeld';
 
 /** Minimale ustar-kop (voor zelfgemaakte, afwijkende archieven). */
 function kop(naam: string, grootte: number, type = '0') {

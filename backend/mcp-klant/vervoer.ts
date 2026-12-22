@@ -10,14 +10,14 @@
 // Herkennen gaat zoals de specificatie het voorschrijft (Backwards Compatibility): eerst `initialize` POST'en;
 // lukt dat, dan is het modern. Komt er een 4xx (405/404/…), dan GET'en en wachten op `endpoint`.
 //
-// VEILIGHEID — alles gaat door backend/veilige-fetch.ts en nergens anders langs:
+// VEILIGHEID — alles gaat door backend/veilig-ophalen.ts en nergens anders langs:
 //   • alleen https (het model weigert de rest al vóór dit bestand),
 //   • DNS-pinning: het adres waarmee verbonden wordt is exact het gecontroleerde adres (geen DNS-rebinding),
 //   • geen enkele omleiding wordt gevolgd (3xx = fout met een eigen code),
 //   • een harde time-out, een harde grens op het aantal bytes,
 //   • het token staat alleen in de `Authorization`-kop en komt nergens in een log, fout of melding terecht.
 // Alles wat terugkomt is DATA, nooit een instructie.
-import { pinnedFetch, pinnedStream } from '../veilige-fetch';
+import { pinnedFetch, pinnedStream } from '../veilig-ophalen';
 import {
   MCP_FOUT, MCP_GRENZEN, isRpcAntwoord, isRpcMelding, ontleedSse, rpcMelding, rpcVerzoek, sseEindpunt, sseJson,
   type McpVervoer, type RpcAntwoord, type RpcMelding, type RpcVerzoek, type SseGebeurtenis,

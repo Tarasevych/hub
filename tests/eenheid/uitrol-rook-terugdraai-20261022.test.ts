@@ -1,5 +1,5 @@
 // AUTOMATISCH TERUGDRAAIEN NA DE RENDERCONTROLE (zone A, 22.10.2026) — de bash-logica van deploy/installeer-app.sh (activeren +
-// rook_controleren + noteer_rook + rook_opdracht) met nagebootste commando's, zoals sprong-backup.test.ts dat voor migreren() doet.
+// rook_controleren + noteer_rook + rook_opdracht) met nagebootste commando's, zoals sprong-reservekopie.test.ts dat voor migreren() doet.
 // Release 20261021-221718: activeren → gezond → nabewaken waren groen terwijl elke admin-pagina wit was; de beloofde autoterugdraai bleef uit.
 // Hier: (1) rook «kapot» (code 1) → terug naar de vorige release, gebeurtenis ROOK_TERUGGEDRAAID met de reden, status-JSON bewaard,
 // de vorige release één keer LIVE nagekeken en nooit nog eens teruggedraaid (geen lus), exit 1 met de reden in de FOUT-regel;

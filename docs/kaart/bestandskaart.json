@@ -6,7 +6,12 @@
     "src/search": "src/zoek",
     "src/flags": "src/vlaggen",
     "src/remote": "src/extern",
-    "src/identity": "src/identiteit"
+    "src/identity": "src/identiteit",
+    "src/editor": "src/bewerker",
+    "src/social": "src/sociaal",
+    "src/werkblad/widgets": "src/werkblad/onderdelen",
+    "tests/fixtures": "tests/bouwstenen",
+    "scripts/installer": "scripts/installatie"
   },
   "bestanden": [
     {
@@ -219,7 +224,7 @@
     },
     {
       "oud": "scripts/mail-smart-inbox-audit.mjs",
-      "nieuw": "scripts/mail-slimme-inbox-audit.mjs"
+      "nieuw": "scripts/mail-slim-postvak-audit.mjs"
     },
     {
       "oud": "scripts/security-build.mjs",
@@ -271,7 +276,7 @@
     },
     {
       "oud": "shared/mail-smart-inbox.ts",
-      "nieuw": "shared/mail-slimme-inbox.ts"
+      "nieuw": "shared/mail-slim-postvak.ts"
     },
     {
       "oud": "shared/remote-bureaublad.ts",
@@ -323,7 +328,7 @@
     },
     {
       "oud": "src/AgentSetupWizard.tsx",
-      "nieuw": "src/AgentInrichtingWizard.tsx"
+      "nieuw": "src/AgentInrichtingStappenplan.tsx"
     },
     {
       "oud": "src/AgentsPanel.tsx",
@@ -367,7 +372,7 @@
     },
     {
       "oud": "src/ExtensionWizard.tsx",
-      "nieuw": "src/ExtensieWizard.tsx"
+      "nieuw": "src/ExtensieStappenplan.tsx"
     },
     {
       "oud": "src/GitHubView.tsx",
@@ -387,7 +392,7 @@
     },
     {
       "oud": "src/HubBlockWidget.tsx",
-      "nieuw": "src/HubBlokWidget.tsx"
+      "nieuw": "src/HubBlokOnderdeel.tsx"
     },
     {
       "oud": "src/HubNotes.tsx",
@@ -627,7 +632,7 @@
     },
     {
       "oud": "src/MailMinimizedViewer.tsx",
-      "nieuw": "src/MailGeminimaliseerdeViewer.tsx"
+      "nieuw": "src/MailGeminimaliseerdeKijker.tsx"
     },
     {
       "oud": "src/MailMinimumMessageRow.tsx",
@@ -763,7 +768,7 @@
     },
     {
       "oud": "src/MailSearchActiveChips.tsx",
-      "nieuw": "src/MailZoekActiefChips.tsx"
+      "nieuw": "src/MailZoekActiefStrookjes.tsx"
     },
     {
       "oud": "src/MailSearchField.tsx",
@@ -867,7 +872,7 @@
     },
     {
       "oud": "src/McpBackupsCard.tsx",
-      "nieuw": "src/McpBackupsKaart.tsx"
+      "nieuw": "src/McpReservekopieenKaart.tsx"
     },
     {
       "oud": "src/McpConnectorPanel.tsx",
@@ -1091,7 +1096,7 @@
     },
     {
       "oud": "src/extension-wizard.css",
-      "nieuw": "src/extensie-wizard.css"
+      "nieuw": "src/extensie-stappenplan.css"
     },
     {
       "oud": "src/flags/Vlaggen.tsx",
@@ -1423,7 +1428,7 @@
     },
     {
       "oud": "src/mail-layered-inbox.css",
-      "nieuw": "src/mail-gelaagde-inbox.css"
+      "nieuw": "src/mail-gelaagd-postvak.css"
     },
     {
       "oud": "src/mail-legal-archive-extended.ts",
@@ -1483,7 +1488,7 @@
     },
     {
       "oud": "src/mail-minimized-viewer.css",
-      "nieuw": "src/mail-geminimaliseerde-viewer.css"
+      "nieuw": "src/mail-geminimaliseerde-kijker.css"
     },
     {
       "oud": "src/mail-minimum-row.css",
@@ -1679,7 +1684,7 @@
     },
     {
       "oud": "src/mail-smart-inbox.ts",
-      "nieuw": "src/mail-slimme-inbox.ts"
+      "nieuw": "src/mail-slim-postvak.ts"
     },
     {
       "oud": "src/mail-snooze-control.css",
@@ -1763,7 +1768,7 @@
     },
     {
       "oud": "src/mcp-backups-card.css",
-      "nieuw": "src/mcp-backups-kaart.css"
+      "nieuw": "src/mcp-reservekopieen-kaart.css"
     },
     {
       "oud": "src/mcp-catalog.ts",
@@ -1931,11 +1936,11 @@
     },
     {
       "oud": "src/useCanonicalHubAuth.ts",
-      "nieuw": "src/useCanoniekHubAuth.ts"
+      "nieuw": "src/gebruikCanoniekHubAanmelding.ts"
     },
     {
       "oud": "src/useStableViewModel.ts",
-      "nieuw": "src/useStabielWeergaveModel.ts"
+      "nieuw": "src/gebruikStabielWeergaveModel.ts"
     },
     {
       "oud": "src/vault-meta.css",
@@ -2099,7 +2104,7 @@
     },
     {
       "oud": "src/identity/identity-tabs.ts",
-      "nieuw": "src/identiteit/identiteit-tabs.ts"
+      "nieuw": "src/identiteit/identiteit-tabbladen.ts"
     },
     {
       "oud": "src/identity/Profielfoto.tsx",
@@ -2107,7 +2112,7 @@
     },
     {
       "oud": "src/mail/mail-koppel-mobile-sheet.css",
-      "nieuw": "src/mail/mail-koppel-mobiel-sheet.css"
+      "nieuw": "src/mail/mail-koppel-mobiel-blad.css"
     },
     {
       "oud": "tests/eenheid/identity-account-ui.test.ts",
@@ -2136,141 +2141,629 @@
     {
       "oud": "tests/visueel/mailpolish-preview.tsx",
       "nieuw": "tests/visueel/mailpolish-voorbeeld.tsx"
+    },
+    {
+      "oud": "src/editor/achtergrond.ts",
+      "nieuw": "src/bewerker/achtergrond.ts"
+    },
+    {
+      "oud": "src/editor/beeld.ts",
+      "nieuw": "src/bewerker/beeld.ts"
+    },
+    {
+      "oud": "src/editor/concept-route.ts",
+      "nieuw": "src/bewerker/concept-route.ts"
+    },
+    {
+      "oud": "src/editor/opsteller.css",
+      "nieuw": "src/bewerker/opsteller.css"
+    },
+    {
+      "oud": "src/editor/Opsteller.tsx",
+      "nieuw": "src/bewerker/Opsteller.tsx"
+    },
+    {
+      "oud": "src/editor/SjabloonKiezer.tsx",
+      "nieuw": "src/bewerker/SjabloonKiezer.tsx"
+    },
+    {
+      "oud": "src/social/api.ts",
+      "nieuw": "src/sociaal/api.ts"
+    },
+    {
+      "oud": "src/werkblad/widgets/Agenda.tsx",
+      "nieuw": "src/werkblad/onderdelen/Agenda.tsx"
+    },
+    {
+      "oud": "src/werkblad/widgets/Bestanden.tsx",
+      "nieuw": "src/werkblad/onderdelen/Bestanden.tsx"
+    },
+    {
+      "oud": "src/werkblad/widgets/Overig.tsx",
+      "nieuw": "src/werkblad/onderdelen/Overig.tsx"
+    },
+    {
+      "oud": "src/werkblad/widgets/Post.tsx",
+      "nieuw": "src/werkblad/onderdelen/Post.tsx"
+    },
+    {
+      "oud": "src/werkblad/widgets/Start.tsx",
+      "nieuw": "src/werkblad/onderdelen/Start.tsx"
+    },
+    {
+      "oud": "src/werkblad/widgets/SysteemAi.tsx",
+      "nieuw": "src/werkblad/onderdelen/SysteemAi.tsx"
+    },
+    {
+      "oud": "src/werkblad/widgets/Taken.tsx",
+      "nieuw": "src/werkblad/onderdelen/Taken.tsx"
+    },
+    {
+      "oud": "src/werkblad/widgets/Vlak.tsx",
+      "nieuw": "src/werkblad/onderdelen/Vlak.tsx"
+    },
+    {
+      "oud": "tests/fixtures/foto/cloud-nieuw.jpg",
+      "nieuw": "tests/bouwstenen/foto/cloud-nieuw.jpg"
+    },
+    {
+      "oud": "tests/fixtures/foto/facebook.zip",
+      "nieuw": "tests/bouwstenen/foto/facebook.zip"
+    },
+    {
+      "oud": "tests/fixtures/foto/flickr.zip",
+      "nieuw": "tests/bouwstenen/foto/flickr.zip"
+    },
+    {
+      "oud": "tests/fixtures/foto/instagram.zip",
+      "nieuw": "tests/bouwstenen/foto/instagram.zip"
+    },
+    {
+      "oud": "tests/fixtures/foto/los-exif.jpg",
+      "nieuw": "tests/bouwstenen/foto/los-exif.jpg"
+    },
+    {
+      "oud": "tests/fixtures/foto/maak.py",
+      "nieuw": "tests/bouwstenen/foto/maak.py"
+    },
+    {
+      "oud": "tests/fixtures/foto/takeout.zip",
+      "nieuw": "tests/bouwstenen/foto/takeout.zip"
+    },
+    {
+      "oud": "tests/fixtures/foto/telegram.zip",
+      "nieuw": "tests/bouwstenen/foto/telegram.zip"
+    },
+    {
+      "oud": "tests/fixtures/uitrol/0200-omschrijving-301.sql",
+      "nieuw": "tests/bouwstenen/uitrol/0200-omschrijving-301.sql"
+    },
+    {
+      "oud": "tests/fixtures/uitrol/manifest-voorbeeld.ts",
+      "nieuw": "tests/bouwstenen/uitrol/manifest-voorbeeld.ts"
+    },
+    {
+      "oud": "src/editor/meer-tabs.css",
+      "nieuw": "src/bewerker/meer-tabbladen.css"
+    },
+    {
+      "oud": "src/editor/MeerTabs.tsx",
+      "nieuw": "src/bewerker/MeerTabbladen.tsx"
+    },
+    {
+      "oud": "src/social/social.css",
+      "nieuw": "src/sociaal/sociaal.css"
+    },
+    {
+      "oud": "src/social/SocialOverzicht.tsx",
+      "nieuw": "src/sociaal/SociaalOverzicht.tsx"
+    },
+    {
+      "oud": "src/werkblad/widgets/GitHubWidget.tsx",
+      "nieuw": "src/werkblad/onderdelen/GitHubOnderdeel.tsx"
+    },
+    {
+      "oud": "scripts/installer/Install-MijnRuimte.cmd",
+      "nieuw": "scripts/installatie/Installeer-MijnRuimte.cmd"
+    },
+    {
+      "oud": "scripts/installer/install-mijn-ruimte.sh",
+      "nieuw": "scripts/installatie/installeer-mijn-ruimte.sh"
+    },
+    {
+      "oud": "src/afzenders/AfzenderBadge.tsx",
+      "nieuw": "src/afzenders/AfzenderKenteken.tsx"
+    },
+    {
+      "oud": "src/agenten/agenten-tabs-2.css",
+      "nieuw": "src/agenten/agenten-tabbladen-2.css"
+    },
+    {
+      "oud": "src/anker-scroll.ts",
+      "nieuw": "src/anker-rol.ts"
+    },
+    {
+      "oud": "src/audit/types.ts",
+      "nieuw": "src/audit/typen.ts"
+    },
+    {
+      "oud": "src/bijlage-v2/bijlage-scroll-fix.css",
+      "nieuw": "src/bijlage-v2/bijlage-rol-herstel.css"
+    },
+    {
+      "oud": "src/kluis/KluisConflictModal.tsx",
+      "nieuw": "src/kluis/KluisConflictVenster.tsx"
+    },
+    {
+      "oud": "src/mail/AiVerwerkingBadge.tsx",
+      "nieuw": "src/mail/AiVerwerkingKenteken.tsx"
+    },
+    {
+      "oud": "src/mail-account-badge.css",
+      "nieuw": "src/mail-account-kenteken.css"
+    },
+    {
+      "oud": "src/MailAccountBadge.tsx",
+      "nieuw": "src/MailAccountKenteken.tsx"
+    },
+    {
+      "oud": "src/main.tsx",
+      "nieuw": "src/hoofd.tsx"
+    },
+    {
+      "oud": "src/meldingen/toast-weergave.ts",
+      "nieuw": "src/meldingen/zweefmelding-weergave.ts"
+    },
+    {
+      "oud": "src/ontwerp/tabs-rij.css",
+      "nieuw": "src/ontwerp/tabbladen-rij.css"
+    },
+    {
+      "oud": "src/ontwerp/TabsRij.tsx",
+      "nieuw": "src/ontwerp/TabbladenRij.tsx"
+    },
+    {
+      "oud": "src/overzicht/types.ts",
+      "nieuw": "src/overzicht/typen.ts"
+    },
+    {
+      "oud": "src/overzicht/widgets.tsx",
+      "nieuw": "src/overzicht/onderdelen.tsx"
+    },
+    {
+      "oud": "src/sitebouwer/BouwerWerkbladEnSkillsModal.tsx",
+      "nieuw": "src/sitebouwer/BouwerWerkbladEnVaardighedenVenster.tsx"
+    },
+    {
+      "oud": "src/sitebouwer/HostEditorShell.tsx",
+      "nieuw": "src/sitebouwer/HostBewerkerSchil.tsx"
+    },
+    {
+      "oud": "src/sitebouwer/WidgetZandbak.tsx",
+      "nieuw": "src/sitebouwer/OnderdeelZandbak.tsx"
+    },
+    {
+      "oud": "src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts",
+      "nieuw": "src/uitrol/recent-v3/uitrol-recent-v3-looptijd.ts"
+    },
+    {
+      "oud": "src/uitrol/TabsRij.tsx",
+      "nieuw": "src/uitrol/TabbladenRij.tsx"
+    },
+    {
+      "oud": "src/uitrol/types.ts",
+      "nieuw": "src/uitrol/typen.ts"
+    },
+    {
+      "oud": "src/zijbalk-scroll.tsx",
+      "nieuw": "src/zijbalk-rol.tsx"
+    },
+    {
+      "oud": "backend/cloud-m10-runtime.ts",
+      "nieuw": "backend/cloud-m10-looptijd.ts"
+    },
+    {
+      "oud": "backend/remote-bureaublad.ts",
+      "nieuw": "backend/extern-bureaublad.ts"
+    },
+    {
+      "oud": "backend/social-routes.ts",
+      "nieuw": "backend/sociaal-routes.ts"
+    },
+    {
+      "oud": "shared/overzicht-widgets.ts",
+      "nieuw": "shared/overzicht-onderdelen.ts"
+    },
+    {
+      "oud": "shared/werkblad-v3-types.ts",
+      "nieuw": "shared/werkblad-v3-typen.ts"
+    },
+    {
+      "oud": "scripts/google-login-instellen.ps1",
+      "nieuw": "scripts/google-aanmeld-instellen.ps1"
+    },
+    {
+      "oud": "tests/e2e/bijlage-viewer-v2.e2e.ts",
+      "nieuw": "tests/e2e/bijlage-kijker-v2.e2e.ts"
+    },
+    {
+      "oud": "tests/e2e/hulp/canvas-stand/main.tsx",
+      "nieuw": "tests/e2e/hulp/canvas-stand/hoofd.tsx"
+    },
+    {
+      "oud": "tests/eenheid/bijlage-viewer-v2-20261029.test.ts",
+      "nieuw": "tests/eenheid/bijlage-kijker-v2-20261029.test.ts"
+    },
+    {
+      "oud": "tests/eenheid/consol-001-werkblad-social-20261123.test.ts",
+      "nieuw": "tests/eenheid/consol-001-werkblad-sociaal-20261123.test.ts"
+    },
+    {
+      "oud": "tests/eenheid/hulp/nep-term-runtime.mjs",
+      "nieuw": "tests/eenheid/hulp/nep-term-looptijd.mjs"
+    },
+    {
+      "oud": "tests/eenheid/hulp/node-test-main.ts",
+      "nieuw": "tests/eenheid/hulp/node-test-hoofd.ts"
+    },
+    {
+      "oud": "tests/eenheid/sitebouwer-006-host-editor.test.ts",
+      "nieuw": "tests/eenheid/sitebouwer-006-host-bewerker.test.ts"
+    },
+    {
+      "oud": "tests/eenheid/sitebouwer-007-topbar-en-velden.test.ts",
+      "nieuw": "tests/eenheid/sitebouwer-007-bovenbalk-en-velden.test.ts"
+    },
+    {
+      "oud": "tests/eenheid/sitebouwer-008-host-editor-vnext.test.ts",
+      "nieuw": "tests/eenheid/sitebouwer-008-host-bewerker-vnext.test.ts"
+    },
+    {
+      "oud": "tests/eenheid/ut-tabs-pijlen-20261019.test.ts",
+      "nieuw": "tests/eenheid/ut-tabbladen-pijlen-20261019.test.ts"
+    },
+    {
+      "oud": "tests/hulp/ui003-harnas/main.tsx",
+      "nieuw": "tests/hulp/ui003-harnas/hoofd.tsx"
+    },
+    {
+      "oud": "backend/deployment-identiteit.ts",
+      "nieuw": "backend/uitrol-identiteit.ts"
+    },
+    {
+      "oud": "scripts/build-server.mjs",
+      "nieuw": "scripts/bouw-server.mjs"
+    },
+    {
+      "oud": "server/migrate.ts",
+      "nieuw": "server/migreer.ts"
+    },
+    {
+      "oud": "src/sitebouwer/BouwerStudio.tsx",
+      "nieuw": "src/sitebouwer/BouwerWerkplaats.tsx"
+    },
+    {
+      "oud": "src/agenten/McpInspectorStudio.tsx",
+      "nieuw": "src/agenten/McpInspecteurWerkplaats.tsx"
+    },
+    {
+      "oud": "tests/eenheid/mcp-2026-07-28-studio.test.ts",
+      "nieuw": "tests/eenheid/mcp-2026-07-28-werkplaats.test.ts"
+    },
+    {
+      "oud": "backend/mcp-inspector-routes.ts",
+      "nieuw": "backend/mcp-inspecteur-routes.ts"
+    },
+    {
+      "oud": "src/connector-v2/KoppelWizard.tsx",
+      "nieuw": "src/connector-v2/KoppelStappenplan.tsx"
+    },
+    {
+      "oud": "src/connector-v2/koppel-wizard-plaats.css",
+      "nieuw": "src/connector-v2/koppel-stappenplan-plaats.css"
+    },
+    {
+      "oud": "src/integraties/Wizard.tsx",
+      "nieuw": "src/integraties/Stappenplan.tsx"
+    },
+    {
+      "oud": "src/integraties/WizardV2.tsx",
+      "nieuw": "src/integraties/StappenplanV2.tsx"
+    },
+    {
+      "oud": "src/integraties/wizard-v2-logica.ts",
+      "nieuw": "src/integraties/stappenplan-v2-logica.ts"
+    },
+    {
+      "oud": "backend/integraties-wizard.ts",
+      "nieuw": "backend/integraties-stappenplan.ts"
+    },
+    {
+      "oud": "shared/integraties-wizard.ts",
+      "nieuw": "shared/integraties-stappenplan.ts"
+    },
+    {
+      "oud": "tests/eenheid/integraties-wizard-20261020.test.ts",
+      "nieuw": "tests/eenheid/integraties-stappenplan-20261020.test.ts"
+    },
+    {
+      "oud": "tests/eenheid/kluis-wizard-herontwerp-20261210.test.ts",
+      "nieuw": "tests/eenheid/kluis-stappenplan-herontwerp-20261210.test.ts"
+    },
+    {
+      "oud": "src/cloud-vnext/map-upload-hulp.ts",
+      "nieuw": "src/cloud-vnext/map-oplaad-hulp.ts"
+    },
+    {
+      "oud": "src/cloud-vnext/UploadBeheer.tsx",
+      "nieuw": "src/cloud-vnext/OplaadBeheer.tsx"
+    },
+    {
+      "oud": "src/uitrol/upload-herstel-db.ts",
+      "nieuw": "src/uitrol/oplaad-herstel-db.ts"
+    },
+    {
+      "oud": "src/uitrol/upload.css",
+      "nieuw": "src/uitrol/oplaad.css"
+    },
+    {
+      "oud": "src/uitrol/Upload.tsx",
+      "nieuw": "src/uitrol/Oplaad.tsx"
+    },
+    {
+      "oud": "backend/cloud-m9-upload-sessies.ts",
+      "nieuw": "backend/cloud-m9-oplaad-sessies.ts"
+    },
+    {
+      "oud": "tests/eenheid/cloud-m9-upload.test.mjs",
+      "nieuw": "tests/eenheid/cloud-m9-oplaad.test.mjs"
+    },
+    {
+      "oud": "tests/eenheid/mcp-backups.test.ts",
+      "nieuw": "tests/eenheid/mcp-reservekopieen.test.ts"
+    },
+    {
+      "oud": "tests/eenheid/site-001-backups.test.ts",
+      "nieuw": "tests/eenheid/site-001-reservekopieen.test.ts"
+    },
+    {
+      "oud": "tests/eenheid/backup-doorsturen-20261204.test.ts",
+      "nieuw": "tests/eenheid/reservekopie-doorsturen-20261204.test.ts"
+    },
+    {
+      "oud": "tests/eenheid/sprong-backup.test.ts",
+      "nieuw": "tests/eenheid/sprong-reservekopie.test.ts"
+    },
+    {
+      "oud": "src/uitrol/RunDetail.tsx",
+      "nieuw": "src/uitrol/UitvoeringDetail.tsx"
+    },
+    {
+      "oud": "backend/uitrol-diagnose-run.ts",
+      "nieuw": "backend/uitrol-diagnose-uitvoering.ts"
+    },
+    {
+      "oud": "tests/eenheid/uitrol-diagnose-run.test.ts",
+      "nieuw": "tests/eenheid/uitrol-diagnose-uitvoering.test.ts"
+    },
+    {
+      "oud": "backend/uitrol-runs.ts",
+      "nieuw": "backend/uitrol-uitvoeringen.ts"
+    },
+    {
+      "oud": "tests/eenheid/uitrol-runs.test.ts",
+      "nieuw": "tests/eenheid/uitrol-uitvoeringen.test.ts"
+    },
+    {
+      "oud": "scripts/_run-eenheid-tg.mjs",
+      "nieuw": "scripts/_draai-eenheid-tg.mjs"
+    },
+    {
+      "oud": "src/delen/useDelen.ts",
+      "nieuw": "src/delen/gebruikDelen.ts"
+    },
+    {
+      "oud": "src/herstel/useKluisKern.ts",
+      "nieuw": "src/herstel/gebruikKluisKern.ts"
+    },
+    {
+      "oud": "src/thema/useThema.ts",
+      "nieuw": "src/thema/gebruikThema.ts"
+    },
+    {
+      "oud": "src/werkblad/blokken/useWerkbladBlokken.tsx",
+      "nieuw": "src/werkblad/blokken/gebruikWerkbladBlokken.tsx"
+    },
+    {
+      "oud": "src/uitrol/conveyor-stand.ts",
+      "nieuw": "src/uitrol/lopendeband-stand.ts"
+    },
+    {
+      "oud": "src/uitrol/Conveyor.tsx",
+      "nieuw": "src/uitrol/LopendeBand.tsx"
+    },
+    {
+      "oud": "tests/eenheid/uitrol-conveyor.test.ts",
+      "nieuw": "tests/eenheid/uitrol-lopendeband.test.ts"
+    },
+    {
+      "oud": "src/vendor-database-modules.d.ts",
+      "nieuw": "src/derden-databank-modules.d.ts"
+    },
+    {
+      "oud": "scripts/vendor-ongebundeld.mjs",
+      "nieuw": "scripts/derden-ongebundeld.mjs"
+    },
+    {
+      "oud": "tests/eenheid/vendor-ongebundeld-20261023.test.ts",
+      "nieuw": "tests/eenheid/derden-ongebundeld-20261023.test.ts"
+    },
+    {
+      "oud": "src/ExtensieUpdateBand.tsx",
+      "nieuw": "src/ExtensieBijwerkBand.tsx"
+    },
+    {
+      "oud": "src/extensie-update-band.css",
+      "nieuw": "src/extensie-bijwerk-band.css"
+    },
+    {
+      "oud": "backend/grant-browser-vergeten.ts",
+      "nieuw": "backend/toestemming-browser-vergeten.ts"
+    },
+    {
+      "oud": "backend/sessie-grant-intrekken.ts",
+      "nieuw": "backend/sessie-toestemming-intrekken.ts"
+    },
+    {
+      "oud": "backend/cloud-overdracht-m3-providers.ts",
+      "nieuw": "backend/cloud-overdracht-m3-aanbieders.ts"
+    },
+    {
+      "oud": "backend/cloud-verbinding-m4-providers.ts",
+      "nieuw": "backend/cloud-verbinding-m4-aanbieders.ts"
+    },
+    {
+      "oud": "server/platform/auth-poort.ts",
+      "nieuw": "server/platform/aanmeld-poort.ts"
+    },
+    {
+      "oud": "scripts/extensie-downloads.mjs",
+      "nieuw": "scripts/extensie-pakketten.mjs"
+    },
+    {
+      "oud": "backend/veilige-fetch.ts",
+      "nieuw": "backend/veilig-ophalen.ts"
+    },
+    {
+      "oud": "src/werkblad/canvas/hooks.ts",
+      "nieuw": "src/werkblad/canvas/haken.ts"
+    },
+    {
+      "oud": "backend/cloud-overdracht-m3-move.ts",
+      "nieuw": "backend/cloud-overdracht-m3-verplaats.ts"
+    },
+    {
+      "oud": "shared/sitebouwer-ai-patch.ts",
+      "nieuw": "shared/sitebouwer-ai-wijziging.ts"
+    },
+    {
+      "oud": "src/kluis/KluisHulpPopover.tsx",
+      "nieuw": "src/kluis/KluisHulpZweefvenster.tsx"
+    },
+    {
+      "oud": "src/afstemming-vnext/onderdelen/Releases.tsx",
+      "nieuw": "src/afstemming-vnext/onderdelen/Uitgaven.tsx"
+    },
+    {
+      "oud": "src/huis/onderdelen/Scenes.tsx",
+      "nieuw": "src/huis/onderdelen/Sferen.tsx"
+    },
+    {
+      "oud": "src/huis/onderdelen/Showroom.tsx",
+      "nieuw": "src/huis/onderdelen/Toonzaal.tsx"
+    },
+    {
+      "oud": "tests/visueel/mailfit-screen.mjs",
+      "nieuw": "tests/visueel/mailfit-scherm.mjs"
+    },
+    {
+      "oud": "tests/visueel/mailfix-screen.mjs",
+      "nieuw": "tests/visueel/mailfix-scherm.mjs"
+    },
+    {
+      "oud": "src/platform/node-shim.ts",
+      "nieuw": "src/platform/node-tussenlaag.ts"
+    },
+    {
+      "oud": "shared/terminal-tags.ts",
+      "nieuw": "shared/terminal-kenmerken.ts"
+    },
+    {
+      "oud": "tests/eenheid/cloud-m7-transfer.test.mjs",
+      "nieuw": "tests/eenheid/cloud-m7-overdracht.test.mjs"
+    },
+    {
+      "oud": "deploy/google-login-zetten.sh",
+      "nieuw": "deploy/google-aanmeld-zetten.sh"
+    },
+    {
+      "oud": "deploy/vtpm/stap1-admin.ps1",
+      "nieuw": "deploy/vtpm/stap1-beheer.ps1"
+    },
+    {
+      "oud": "tests/e2e/знімки-015/schermen-security-nl-donker-1280.jpg",
+      "nieuw": "tests/e2e/знімки-015/schermen-beveiliging-nl-donker-1280.jpg"
+    },
+    {
+      "oud": "tests/e2e/знімки-015/schermen-security-uk-licht-380.jpg",
+      "nieuw": "tests/e2e/знімки-015/schermen-beveiliging-uk-licht-380.jpg"
+    },
+    {
+      "oud": "tests/e2e/знімки-015/schermen-sessions-nl-donker-1280.jpg",
+      "nieuw": "tests/e2e/знімки-015/schermen-sessies-nl-donker-1280.jpg"
+    },
+    {
+      "oud": "tests/e2e/знімки-015/schermen-sessions-uk-licht-380.jpg",
+      "nieuw": "tests/e2e/знімки-015/schermen-sessies-uk-licht-380.jpg"
+    },
+    {
+      "oud": "tests/e2e/знімки-015/schermen-widgets-nl-donker-1280.jpg",
+      "nieuw": "tests/e2e/знімки-015/schermen-onderdelen-nl-donker-1280.jpg"
+    },
+    {
+      "oud": "tests/e2e/знімки-015/schermen-widgets-uk-licht-380.jpg",
+      "nieuw": "tests/e2e/знімки-015/schermen-onderdelen-uk-licht-380.jpg"
+    },
+    {
+      "oud": "tests/e2e/знімки-015/schermen-methods-nl-donker-1280.jpg",
+      "nieuw": "tests/e2e/знімки-015/schermen-aanmeldmethoden-nl-donker-1280.jpg"
+    },
+    {
+      "oud": "tests/e2e/знімки-015/schermen-methods-uk-licht-380.jpg",
+      "nieuw": "tests/e2e/знімки-015/schermen-aanmeldmethoden-uk-licht-380.jpg"
+    },
+    {
+      "oud": "tests/e2e/знімки-015/schermen-recovery-nl-donker-1280.jpg",
+      "nieuw": "tests/e2e/знімки-015/schermen-herstel-nl-donker-1280.jpg"
+    },
+    {
+      "oud": "tests/e2e/знімки-015/schermen-recovery-uk-licht-380.jpg",
+      "nieuw": "tests/e2e/знімки-015/schermen-herstel-uk-licht-380.jpg"
+    },
+    {
+      "oud": "tests/e2e/знімки-015/schermen-kaart-themes-nl-donker-1280.jpg",
+      "nieuw": "tests/e2e/знімки-015/schermen-kaart-themas-nl-donker-1280.jpg"
+    },
+    {
+      "oud": "tests/e2e/знімки-015/schermen-kaart-themes-uk-licht-380.jpg",
+      "nieuw": "tests/e2e/знімки-015/schermen-kaart-themas-uk-licht-380.jpg"
+    },
+    {
+      "oud": "tests/e2e/знімки-015/schermen-themes-nl-donker-1280.jpg",
+      "nieuw": "tests/e2e/знімки-015/schermen-themas-nl-donker-1280.jpg"
+    },
+    {
+      "oud": "tests/e2e/знімки-015/schermen-themes-uk-licht-380.jpg",
+      "nieuw": "tests/e2e/знімки-015/schermen-themas-uk-licht-380.jpg"
+    },
+    {
+      "oud": "tests/e2e/знімки-015/schermen-languages-nl-donker-1280.jpg",
+      "nieuw": "tests/e2e/знімки-015/schermen-talen-nl-donker-1280.jpg"
+    },
+    {
+      "oud": "tests/e2e/знімки-015/schermen-languages-uk-licht-380.jpg",
+      "nieuw": "tests/e2e/знімки-015/schermen-talen-uk-licht-380.jpg"
+    },
+    {
+      "oud": "tests/e2e/знімки-015/schermen-sharing-nl-donker-1280.jpg",
+      "nieuw": "tests/e2e/знімки-015/schermen-delen-nl-donker-1280.jpg"
+    },
+    {
+      "oud": "tests/e2e/знімки-015/schermen-sharing-uk-licht-380.jpg",
+      "nieuw": "tests/e2e/знімки-015/schermen-delen-uk-licht-380.jpg"
     }
   ],
   "behouden": [
-    {
-      "pad": "backend/ai-beleid.ts",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "backend/beleid.ts",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "backend/connector-v2.ts",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "backend/connectors-crypto.ts",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "backend/deployment-identiteit.ts",
-      "reden": "installeer-app.sh en apparaat-inrichten.sh lezen PUBLIC_DOMAIN uit dit bestand"
-    },
-    {
-      "pad": "backend/eigenaar-besluit.ts",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "backend/index.ts",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "backend/remote-bureaublad.ts",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "backend/server-beheer.ts",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "backend/uitrol-github.ts",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "backend/uitrol-goedkeuring.ts",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "backend/zoek/bronnen.ts",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "scripts/build-server.mjs",
-      "reden": "de voorcontrole van de geïnstalleerde versie eist dit bestand in elk pakket"
-    },
-    {
-      "pad": "scripts/google-login-instellen.ps1",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "scripts/installer/Install-MijnRuimte.cmd",
-      "reden": "download voor gebruikers (naam zichtbaar)"
-    },
-    {
-      "pad": "scripts/installer/install-mijn-ruimte.sh",
-      "reden": "download voor gebruikers (naam zichtbaar)"
-    },
-    {
-      "pad": "scripts/rook-controle.mjs",
-      "reden": "aangeroepen door de installer op de server"
-    },
-    {
-      "pad": "server/apparaat-koppelcode.ts",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "server/migrate.ts",
-      "reden": "de voorcontrole van de geïnstalleerde versie eist dit bestand in elk pakket"
-    },
-    {
-      "pad": "server/pg-versie.ts",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "shared/ai-beleid/model.ts",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "shared/ai-ruimte.ts",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "shared/ai-verbinding.ts",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "shared/mcp-klant-model.ts",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "shared/terminal-opdrachten.ts",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "shared/uitrol-codes.ts",
-      "reden": "genoemd in deploy/ (scripts, units, agent)"
-    },
-    {
-      "pad": "src/App.tsx",
-      "reden": "conventie"
-    },
-    {
-      "pad": "src/index.css",
-      "reden": "conventie"
-    },
-    {
-      "pad": "src/main.tsx",
-      "reden": "ingang (index.html)"
-    },
-    {
-      "pad": "tests/e2e/знімки-015/schermen-security-nl-donker-1280.jpg",
-      "reden": "e2e-schermafdruk uit identiteit-015-schermen.e2e.ts van routepagina /security (verantwoording aanvulling-d3.json)"
-    },
-    {
-      "pad": "tests/e2e/знімки-015/schermen-security-uk-licht-380.jpg",
-      "reden": "e2e-schermafdruk uit identiteit-015-schermen.e2e.ts van routepagina /security (verantwoording aanvulling-d3.json)"
-    },
-    {
-      "pad": "tests/e2e/знімки-015/schermen-sessions-nl-donker-1280.jpg",
-      "reden": "e2e-schermafdruk uit identiteit-015-schermen.e2e.ts van routepagina /sessions (verantwoording aanvulling-d3.json)"
-    },
-    {
-      "pad": "tests/e2e/знімки-015/schermen-sessions-uk-licht-380.jpg",
-      "reden": "e2e-schermafdruk uit identiteit-015-schermen.e2e.ts van routepagina /sessions (verantwoording aanvulling-d3.json)"
-    },
     {
       "pad": "src/merk/officieel/passkey.png",
       "reden": "officieel merkteken voor sleutel 'passkey' (vereist door merk-officieel en plaats-tekens tests)"
@@ -2290,8 +2783,13 @@
     "assistant": "assistent",
     "attachment": "bijlage",
     "attention": "aandacht",
+    "auth": "aanmelding",
     "authorize": "autoriseer",
     "avoidance": "ontwijking",
+    "backup": "reservekopie",
+    "backups": "reservekopieen",
+    "badge": "kenteken",
+    "badges": "kentekens",
     "banner": "band",
     "bar": "balk",
     "binary": "binair",
@@ -2315,6 +2813,7 @@
     "catalog": "catalogus",
     "center": "centrum",
     "checks": "controles",
+    "chips": "strookjes",
     "chrome": "omlijsting",
     "cognitive": "cognitief",
     "color": "kleur",
@@ -2326,6 +2825,7 @@
     "consolidation": "consolidatie",
     "content": "inhoud",
     "control": "bediening",
+    "conveyor": "lopendeband",
     "copy": "teksten",
     "core": "kern",
     "customizer": "aanpasser",
@@ -2340,6 +2840,7 @@
     "disk": "drive",
     "dispatch": "aanroep",
     "domain": "domein",
+    "downloads": "pakketten",
     "durable": "duurzaam",
     "ecosystem": "ecosysteem",
     "editor": "bewerker",
@@ -2353,9 +2854,12 @@
     "extended": "uitgebreid",
     "extension": "extensie",
     "external": "extern",
+    "fetch": "ophalen",
     "field": "veld",
     "finance": "financien",
+    "fix": "herstel",
     "fixed": "vast",
+    "fixtures": "bouwstenen",
     "flag": "vlag",
     "flags": "vlaggen",
     "float": "zwevend",
@@ -2373,6 +2877,7 @@
     "global": "globaal",
     "governance": "bestuur",
     "government": "overheid",
+    "grant": "toestemming",
     "grants": "toestemmingen",
     "graphics": "grafisch",
     "handoff": "overdracht",
@@ -2381,10 +2886,14 @@
     "heartbeat": "hartslag",
     "history": "geschiedenis",
     "home": "thuis",
+    "hooks": "haken",
     "identity": "identiteit",
     "implementation": "implementatie",
+    "inbox": "postvak",
     "input": "invoer",
+    "inspector": "inspecteur",
     "install": "installeer",
+    "installer": "installatie",
     "intents": "intenties",
     "invites": "uitnodigingen",
     "keys": "sleutels",
@@ -2398,6 +2907,7 @@
     "logic": "logica",
     "login": "aanmeld",
     "logistics": "logistiek",
+    "main": "hoofd",
     "map": "kaart",
     "medical": "medisch",
     "message": "bericht",
@@ -2406,6 +2916,7 @@
     "minimized": "geminimaliseerd",
     "mobile": "mobiel",
     "modal": "venster",
+    "move": "verplaats",
     "music": "muziek",
     "navigation": "navigatie",
     "network": "netwerk",
@@ -2427,6 +2938,7 @@
     "panels": "panelen",
     "passkey": "toegangssleutel",
     "passkeys": "toegangssleutels",
+    "patch": "wijziging",
     "period": "periode",
     "periods": "periodes",
     "permissions": "rechten",
@@ -2435,6 +2947,7 @@
     "picker": "kiezer",
     "plane": "laag",
     "policy": "beleid",
+    "popover": "zweefvenster",
     "position": "positie",
     "preferences": "voorkeuren",
     "prefetch": "voorladen",
@@ -2444,6 +2957,7 @@
     "production": "productie",
     "profile": "profiel",
     "provider": "aanbieder",
+    "providers": "aanbieders",
     "query": "zoekvraag",
     "queue": "wachtrij",
     "quick": "snel",
@@ -2453,16 +2967,23 @@
     "redirect": "omleiding",
     "relaxation": "versoepeling",
     "release": "uitgave",
+    "releases": "uitgaven",
     "relevance": "relevantie",
     "remote": "extern",
     "review": "beoordeling",
     "rich": "opgemaakt",
     "row": "rij",
+    "run": "uitvoering",
+    "runs": "uitvoeringen",
+    "runtime": "looptijd",
     "sanitize": "opschonen",
     "save": "opslaan",
     "scaffold": "geraamte",
+    "scenes": "sferen",
     "schedule": "planning",
     "scientific": "wetenschappelijk",
+    "screen": "scherm",
+    "scroll": "rol",
     "search": "zoek",
     "secrets": "geheimen",
     "section": "sectie",
@@ -2476,12 +2997,18 @@
     "settings": "instellingen",
     "setup": "inrichting",
     "shared": "gedeeld",
+    "sheet": "blad",
     "shell": "schil",
+    "shim": "tussenlaag",
+    "showroom": "toonzaal",
     "sidebar": "zijbalk",
     "sign": "onderteken",
     "signed": "ondertekend",
+    "skill": "vaardigheid",
+    "skills": "vaardigheden",
     "smart": "slim",
     "snooze": "uitstel",
+    "social": "sociaal",
     "source": "bron",
     "spreadsheet": "rekenblad",
     "stable": "stabiel",
@@ -2489,31 +3016,48 @@
     "storage": "opslag",
     "store": "opslag",
     "strip": "strook",
+    "studio": "werkplaats",
     "style": "stijl",
     "subscriptions": "abonnementen",
     "surface": "oppervlak",
     "swatches": "stalen",
     "switcher": "wisselaar",
     "system": "systeem",
+    "tabs": "tabbladen",
+    "tags": "kenmerken",
     "terms": "termen",
     "text": "tekst",
     "texts": "teksten",
     "thread": "gesprek",
     "threat": "dreiging",
     "time": "tijd",
+    "toast": "zweefmelding",
+    "toasts": "zweefmeldingen",
     "toolbar": "werkbalk",
     "tooldefs": "hulpmiddeldefinities",
     "tools": "hulpmiddelen",
     "tooltip": "knopinfo",
+    "topbar": "bovenbalk",
+    "transfer": "overdracht",
     "translation": "vertaling",
     "truth": "waarheid",
+    "types": "typen",
     "unified": "verenigd",
     "unread": "ongelezen",
+    "update": "bijwerk",
+    "upload": "oplaad",
+    "use": "gebruik",
     "vault": "kluis",
+    "vendor": "derden",
     "view": "weergave",
+    "viewer": "kijker",
+    "viewers": "kijkers",
     "views": "weergaven",
     "visible": "zichtbaar",
     "welcome": "welkom",
+    "widget": "onderdeel",
+    "widgets": "onderdelen",
+    "wizard": "stappenplan",
     "workbench": "werkbank",
     "workspace": "werkruimte"
   },
@@ -3370,7 +3914,7 @@
       "sinds": "BREEDTE-002 (PR #120)"
     },
     {
-      "pad": "src/meldingen/toast-weergave.ts",
+      "pad": "src/meldingen/zweefmelding-weergave.ts",
       "wat": "Zuivere opmaakfuncties voor mensvriendelijke zwevende meldingstitels zonder interne foutcodes in de hoofdkop.",
       "sinds": "MELDINGEN-UX-001 (PR #123)"
     },
@@ -3965,7 +4509,7 @@
       "sinds": "KLUIS-HERONTWERP-001"
     },
     {
-      "pad": "src/kluis/KluisHulpPopover.tsx",
+      "pad": "src/kluis/KluisHulpZweefvenster.tsx",
       "wat": "Gestructureerde stapsgewijze hulppopover (?) met externe documentatielinks voor kluis- en wizardvelden (R1, R5).",
       "sinds": "KLUIS-HERONTWERP-001"
     },
@@ -3985,7 +4529,7 @@
       "sinds": "KLUIS-HERONTWERP-001"
     },
     {
-      "pad": "src/kluis/KluisConflictModal.tsx",
+      "pad": "src/kluis/KluisConflictVenster.tsx",
       "wat": "Vergelijkings- en oplossingsvenster voor duplicaat- en formaatconflicten met verplichte .age-reservekopie (R2).",
       "sinds": "KLUIS-HERONTWERP-001"
     },

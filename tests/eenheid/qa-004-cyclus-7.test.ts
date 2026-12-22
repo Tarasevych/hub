@@ -40,8 +40,8 @@ export async function main(): Promise<number> {
   const wortel = process.cwd();
   const lees = (rel: string) => readFileSync(join(wortel, rel), 'utf8');
   const herstelBrowser = nepBrowser();
-  const { dienstPilVan } = await import('../../src/werkblad/widgets/Overig');
-  const { apparatenMeervoud, formatWie } = await import('../../src/overzicht/widgets');
+  const { dienstPilVan } = await import('../../src/werkblad/onderdelen/Overig');
+  const { apparatenMeervoud, formatWie } = await import('../../src/overzicht/onderdelen');
   herstelBrowser();
 
   // 1. P1-1 & P3-13: Overig.tsx мапування всіх Conclusie ('alles-ok' | 'account' | 'server' | 'beide' | 'onbekend') + стан «перевіряємо…»
@@ -54,7 +54,7 @@ export async function main(): Promise<number> {
       && dienstPilVan({ conclusie: 'beide' as any, account: { stand: 'fout' } as any, server: { stand: 'let-op' } as any }, 'uk').lbl === 'Збій'
       && dienstPilVan({ conclusie: 'onbekend' as any, account: { stand: 'onbekend' } as any, server: { stand: 'onbekend' } as any }, 'uk').lbl === 'Не перевірено',
   );
-  const overigSrc = lees('src/werkblad/widgets/Overig.tsx');
+  const overigSrc = lees('src/werkblad/onderdelen/Overig.tsx');
   check(
     'P3-13: SysteemWidget показує «перевіряємо…» / «controleren…» до прокрутки замість риски',
     overigSrc.includes("tr(lang, 'перевіряємо…', 'controleren…')"),
@@ -206,7 +206,7 @@ export async function main(): Promise<number> {
   const dienstApp = lees('src/VerenigdDienstApp.tsx');
   const ruimtesOpslag = lees('src/tech/ruimtes/ruimtes-opslag.ts');
   const backendIndex = lees('backend/index.ts');
-  const authPoort = lees('server/platform/auth-poort.ts');
+  const authPoort = lees('server/platform/aanmeld-poort.ts');
   const ghBackend = lees('backend/github-platform.ts');
   const ghView = lees('src/GitHubWeergave.tsx');
   check(
@@ -336,10 +336,10 @@ export async function main(): Promise<number> {
     'backend/beheer-overzicht.ts',
     'shared/diagnostiek-account.ts',
     'shared/meldingen-puls/kern.ts',
-    'src/werkblad/widgets/Overig.tsx',
+    'src/werkblad/onderdelen/Overig.tsx',
     'src/ecosysteem/ecosysteem-koppelingen-client.ts',
     'src/GitHubWeergave.tsx',
-    'src/overzicht/widgets.tsx',
+    'src/overzicht/onderdelen.tsx',
     'src/zoek/zoek-menu.ts',
     'src/zoek/ZoekGlobaal.tsx',
     'src/agenda/abonnement-fouten.ts',

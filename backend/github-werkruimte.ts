@@ -14,7 +14,7 @@ import { error, json } from '../server/platform';
 import { rateLimit } from '../server/platform/beveiliging';
 import { getPool } from '../server/platform/pg';
 import { alsGebruiker } from './ai-toestemmingen';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import { githubLade } from './ruimte-bord-github';
 import { technischeRechten } from './ruimte-scheiding';
 import { koppelingenVanLade } from './github-koppeling-opslag';

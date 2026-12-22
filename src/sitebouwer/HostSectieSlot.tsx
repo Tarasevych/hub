@@ -35,7 +35,7 @@ import {
 } from '../../shared/sitebouwer-model';
 import { BouwerRijkOnderdeel, SectieAchtergrondVideo } from './BouwerRijkeOnderdelen';
 import { sanitiseerVeiligeRijkHtml } from './HostDomApplicator';
-import WidgetZandbak from './WidgetZandbak';
+import WidgetZandbak from './OnderdeelZandbak';
 
 export interface HostSectieSlotProps {
   plaats: HostSlotPlaats;

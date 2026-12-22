@@ -54,7 +54,7 @@ export async function main(): Promise<number> {
       herschrijf('POST', '/api/impersonatie/band', '{}', O) === null && herschrijf('POST', '/api/owner/tech/status', '{}', O) === null && herschrijf('POST', 'https://evil.example/api/x', '{}', O) === null && herschrijf('GET', '/assets/a.js', null, O) === null);
     check('browser: dienst uit de hostnaam (id → identity, onbekend → hub)', dienstVanHost('id.tarasevych.com') === 'identity' && dienstVanHost('mail.tarasevych.com') === 'mail' && dienstVanHost('admin.tarasevych.com') === 'hub' && dienstVanHost('localhost') === 'hub');
     const W = process.cwd(), bron = (f: string) => readFileSync(`${W}/${f}`, 'utf8');
-    const mainSrc = bron('src/main.tsx');
+    const mainSrc = bron('src/hoofd.tsx');
     check('main.tsx: modus start vóór de app (eerste aanroepen al als de gebruiker)', mainSrc.indexOf('startImpersonatieModus();') > 0 && mainSrc.indexOf('startImpersonatieModus();') < mainSrc.indexOf("render(<App />)"));
     const tl = bron('src/tech/TechLaag.tsx');
     check('technische laag: knop alleen met impersonatie.aanvragen; toestemming voor iedereen', (/techMag\('impersonatie\.aanvragen', t\) \? <ImpersonatieKnop/.test(tl) || /techMag\('impersonatie\.aanvragen', t\) && \{ k: 'impersonatie'[^\n]*el: <ImpersonatieKnop/.test(tl)) /* lijst «⋯» 18.10.2026: groep «Люди й підтримка» */ && tl.includes('<ImpersonatieGebruiker />'));

@@ -18,7 +18,7 @@ import {
 import { createPortal } from 'react-dom';
 import { ChevronRight, Settings, type LucideIcon } from 'lucide-react';
 import { useIsKlassiekMaquette } from './klassiek-hulp';
-import { useIsMaquette, useThemaStand } from '../thema/useThema';
+import { useIsMaquette, useThemaStand } from '../thema/gebruikThema';
 import './maquette-rail-site.css';
 
 export type MaquetteRailZijde = 'rechts' | 'links' | 'boven' | 'onder';

@@ -365,7 +365,7 @@ export const metJuridischThema = (basisHtml: string, ctx?: RouterContext): strin
   return kl ? basisHtml.replace('<html lang="uk">', `<html lang="uk" class="${kl}">`) : basisHtml;
 };
 
-/** Publieke routes (zie PUBLIEKE_ROUTES in server/platform/auth-poort.ts). */
+/** Publieke routes (zie PUBLIEKE_ROUTES in server/platform/aanmeld-poort.ts). */
 export const juridischeRoutes: RouterRoutes = {
   'GET /privacy': [(ctx) => html(metJuridischThema(PRIVACY_HTML, ctx))],
   'GET /terms': [(ctx) => html(metJuridischThema(TERMS_HTML, ctx))],

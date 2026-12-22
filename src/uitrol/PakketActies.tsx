@@ -8,7 +8,7 @@ import Merk from '../merk/Merk';
 import { api } from '../platform/client';
 import { leesSha256 } from '../../shared/bestand-lezen';
 import { bestandLeesUitleg, bestandLeesfoutCode } from '../../shared/foutuitleg';
-import { mb, tr, type Lang, type Run } from './types';
+import { mb, tr, type Lang, type Run } from './typen';
 
 export const GITHUB_FOUT: Record<string, [string, string]> = {
   GITHUB_NIET_GEKOPPELD: ['GitHub не підключено: додайте токен у «Секрети й ключі» (призначення «GitHub — релізи сайту»).', 'GitHub is niet gekoppeld: voeg een token toe in «Geheimen en sleutels» (doel «GitHub — site-releases»).'],

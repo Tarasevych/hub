@@ -4,7 +4,7 @@
 // Drie soorten (beveiliging fase 2, zie deploy/db-rollen-instellen.sh):
 //   systeem  → DATABASE_URL_SYSTEM  (rol mijnruimte_system, BYPASSRLS: cron, aanmelden, beheer)
 //   app      → DATABASE_URL_APP     (rol mijnruimte_app, alleen DML, onder RLS: verzoeken van gebruikers)
-//   migratie → DATABASE_URL_MIGRATIE (rol mijnruimte_migrator, eigenaar van het schema: alleen migrate.mjs)
+//   migratie → DATABASE_URL_MIGRATIE (rol mijnruimte_migrator, eigenaar van het schema: alleen migreer.mjs)
 // Ontbreekt een van deze, dan valt die soort terug op DATABASE_URL: zonder de nieuwe variabelen werkt
 // alles precies zoals vroeger (één pool, één rol).
 import pg from 'pg';
@@ -57,7 +57,7 @@ export function getPool(soort: PoolSoort = 'systeem'): pg.Pool {
  * openbleef (fout tussen BEGIN en COMMIT, trage klant) hield een van de tien verbindingen vast — onder een vloed van verzoeken was de
  * pool dan leeg voor iedereen (aanmelden, sessies, achtergrondwerk). Nu: een opdracht duurt hoogstens 120 s en een transactie mag
  * hoogstens 60 s stil openstaan. In te stellen (ms; 0 = uit): PG_STATEMENT_TIMEOUT_MS, PG_IDLE_IN_TRANSACTION_TIMEOUT_MS.
- * De migratiepool (migrate.mjs, migratieproef) krijgt ze niet: een migratie mag lang duren.
+ * De migratiepool (migreer.mjs, migratieproef) krijgt ze niet: een migratie mag lang duren.
  */
 export function pgTijdslimieten(): { statement_timeout?: number; idle_in_transaction_session_timeout?: number } {
   const ms = (naam: string, standaard: number) => { const v = process.env[naam]; const n = v === undefined || v === '' ? standaard : Number(v); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : standaard; };

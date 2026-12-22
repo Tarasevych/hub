@@ -71,7 +71,7 @@ const PROEF = `
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { IdentiteitAccountPagina, type IdentiteitSectie } from './src/identiteit/IdentiteitAccountPagina';
-import { IDENTITEIT_TABS } from './src/identiteit/identiteit-tabs';
+import { IDENTITEIT_TABS } from './src/identiteit/identiteit-tabbladen';
 
 function ProefApp() {
   const [actief, setActief] = useState('personalization');

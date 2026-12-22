@@ -28,7 +28,7 @@ import type { RouterContext, RouterMiddleware, RouterResponse } from '../server/
 import { limietSleutel } from '../shared/ip-limiet';
 import type { MethodeId as AanmeldMethodeId } from '../shared/aanmeld-plaatsing/plaatsing';
 import type { GithubAanmeldBereik } from '../shared/profiel-slim-model';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import {
   aanmeldTerugBasis,
   externAutoriseerUrl,
@@ -748,7 +748,7 @@ export function externTerugVoor(deps: AanmeldWegDeps) {
   };
 }
 
-/** Публічні маршрути цього модуля (для server/platform/auth-poort.ts PUBLIEKE_ROUTES і тесту). */
+/** Публічні маршрути цього модуля (для server/platform/aanmeld-poort.ts PUBLIEKE_ROUTES і тесту). */
 export const AANMELD_METHODEN_PUBLIEKE_ROUTES: Readonly<Record<string, string>> = Object.freeze({
   'POST /api/aanmelden/passkey/opties': 'вхід ключем доступу: одноразовий виклик + транзакція і бінд-кукі (до сеансу)',
   'POST /api/aanmelden/passkey/voltooien': 'вхід ключем доступу: підпис, origin/rpId, UV, лічильник → сеанс (бінд-кукі, одноразово)',

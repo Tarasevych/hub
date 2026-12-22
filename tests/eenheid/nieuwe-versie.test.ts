@@ -32,7 +32,7 @@ export async function main(): Promise<number> {
   check('veld: contenteditable met inhoud → onopgeslagen', veldGewijzigd({ tagName: 'DIV', isContentEditable: true, textContent: 'tekst' }) && !veldGewijzigd({ tagName: 'DIV', isContentEditable: true, textContent: '  ' }));
   check('document: één gewijzigd veld volstaat', heeftOnopgeslagen({ querySelectorAll: () => [veld({}), veld({ value: 'x' })] }) && !heeftOnopgeslagen({ querySelectorAll: () => [veld({})] }));
 
-  const vite = lees('vite.config.ts'), main = lees('src/main.tsx'), band = lees('src/platform/NieuweVersieBand.tsx'), sw = lees('public/service-worker.js');
+  const vite = lees('vite.config.ts'), main = lees('src/hoofd.tsx'), band = lees('src/platform/NieuweVersieBand.tsx'), sw = lees('public/service-worker.js');
   check('build zet de eigen versie in de bundel (__MR_BOUW_VERSIE__ uit UITROL-VERSIE)', /define:\s*\{\s*__MR_BOUW_VERSIE__/.test(vite) && /readFileSync\('UITROL-VERSIE'/.test(vite));
   check('strook start als eigen root (na de app)', main.includes("import('./platform/NieuweVersieBand')"));
   check('controle bij terugkeer naar het tabblad + interval alleen als zichtbaar', /visibilitychange/.test(band) && /document\.visibilityState === 'visible'\) void controleer\(\)/.test(band));

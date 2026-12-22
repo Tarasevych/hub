@@ -6,7 +6,7 @@ import{randomUUID}from'node:crypto';
 import type{CloudPrincipal,OAuthProvider,ConnectionMode,OAuthConfig,OAuthTokens}from'./cloud-verbinding-m4';
 import{CloudConnectionError}from'./cloud-verbinding-m4';
 import{PostgresCloudConnections}from'./cloud-verbinding-m4-pg';
-import{LiveOAuthProviders}from'./cloud-verbinding-m4-providers';
+import{LiveOAuthProviders}from'./cloud-verbinding-m4-aanbieders';
 const providers=new Set(['onedrive-personal','onedrive-business','sharepoint','dropbox','box']);
 const wait=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 export class CloudMultiAccountTokenBroker{

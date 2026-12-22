@@ -28,7 +28,7 @@ export async function main(): Promise<number> {
   check('bronPad: absoluut, relatief, ?query, node_modules en virtuele modules', bronPad(`${R}/src/BeheerConsoleWeergave.tsx`, R) === 'src/BeheerConsoleWeergave.tsx'
     && bronPad('src/geheimen/X.tsx?used', '') === 'src/geheimen/X.tsx' && bronPad(`${R}/node_modules/react/index.js`, R) === '' && bronPad('\0vite/preload-helper', R) === '');
   const tech = ['src/BeheerConsoleWeergave.tsx', 'src/BeheerUitrolWeergave.tsx', 'src/beheer-console.css', 'src/uitrol/Stap.tsx', 'src/geheimen/Kluis.tsx', 'src/diagnostiek/hulp.ts',
-    'src/overzicht/O.tsx', 'src/audit/A.tsx', 'src/terminal/Terminal.tsx', 'src/vlaggen/Vlaggen.tsx', 'src/ssh/SshCertificaat.tsx', 'src/guacamole/G.tsx', 'src/UitrolMeester.tsx', 'src/integraties/Integraties.tsx', 'src/integraties/Wizard.tsx'];
+    'src/overzicht/O.tsx', 'src/audit/A.tsx', 'src/terminal/Terminal.tsx', 'src/vlaggen/Vlaggen.tsx', 'src/ssh/SshCertificaat.tsx', 'src/guacamole/G.tsx', 'src/UitrolMeester.tsx', 'src/integraties/Integraties.tsx', 'src/integraties/Stappenplan.tsx'];
   const openbaar = ['src/tech/TechLaag.tsx', 'src/tech/tech-bundel.tsx', 'src/tech/TechPoort.tsx', 'src/MailFunctioneelWeergave.tsx', 'src/diagnose/Diagnose.tsx', 'src/ondersteuning/Ondersteuning.tsx',
     'src/agenten/X.tsx', 'src/AdministratieHulp.tsx', 'src/InstellingencentrumWeergave.tsx', 'src/instellingen/MijnDiensten.tsx', 'shared/tech-bundels.ts',
     // 20.10.2026: merkvormen zijn NIET technisch. Stonden in src/integraties/ en werden daardoor naar assets/tech/ geschreven;
@@ -97,7 +97,7 @@ export async function main(): Promise<number> {
   process.env.DIST_DIR = dist;
   const { createServer } = await import('../../server/start');
   const { handler } = await import('../../backend/index');
-  const { ECOSYSTEM_COOKIE } = await import('../../backend/deployment-identiteit');
+  const { ECOSYSTEM_COOKIE } = await import('../../backend/uitrol-identiteit');
   const tp = await import('../../backend/tech-profiel');
   const ta = await import('../../backend/tech-bundels');
   const srv = createServer();

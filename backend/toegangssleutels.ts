@@ -25,7 +25,7 @@ import { error, isOwnerEmail, json } from '../server/platform';
 import { auditToevoegen } from '../server/platform/audit';
 import { rateLimit } from '../server/platform/beveiliging';
 import type { RouterMiddleware } from '../server/platform/router';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import { alsGebruiker } from './ai-toestemmingen';
 import { passkeyOmslagenWeg } from './sleutelkluis-opruimen';
 import { meld } from './melder';

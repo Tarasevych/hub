@@ -10,7 +10,7 @@
 .google-mail-reader:has(> .mra){grid-template-rows:auto auto minmax(0,1fr)}
 /* `.google-mail-reader>section` is de scrollende inhoud; deze <section> is dat niet. */
 .google-mail-reader > section.mra{overflow:visible;padding:6px 12px 7px}
-/* mail-gelaagde-inbox.css zet met drie klassen `.google-mail-reader>section{padding:0}` zodra de mailwerkruimte actief is —
+/* mail-gelaagd-postvak.css zet met drie klassen `.google-mail-reader>section{padding:0}` zodra de mailwerkruimte actief is —
    precies ons geval. Daarom hier dezelfde regel met één klasse meer, anders plakt de balk tegen de rand. */
 .canonical-chrome .google-mail-reader > section.mra{overflow:visible;padding:6px 12px 7px}
 

@@ -38,7 +38,7 @@ import {
   zetKlantDossierVlagVoorTest,
 } from '../../backend/klantrelatiebeheer-dossier';
 import type { Klantsessie } from '../../backend/klantrelatiebeheer-toegang';
-import { SERVICE_HOSTS } from '../../backend/deployment-identiteit';
+import { SERVICE_HOSTS } from '../../backend/uitrol-identiteit';
 import { interpreteerGebeurtenis } from '../../shared/meldingen-ecosysteem/tolk';
 
 const lees = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
@@ -482,17 +482,17 @@ export async function main(): Promise<number> {
     'backend/eenvoudige-facturen.ts',
     'src/klantrelatiebeheer/FactuurPaneel.tsx',
     'src/klantrelatiebeheer/KlantDossier360.tsx',
-    'src/mail/AiVerwerkingBadge.tsx',
+    'src/mail/AiVerwerkingKenteken.tsx',
     'src/mail/AiVertalingBalk.tsx',
     'src/mail/ContextPaneel.tsx',
     'src/mail/MailDienstBruggen.tsx',
   ];
-  const srcZonderNode = ['src/klantrelatiebeheer/FactuurPaneel.tsx', 'src/mail/AiVerwerkingBadge.tsx', 'src/mail/AiVertalingBalk.tsx', 'src/mail/ContextPaneel.tsx', 'src/mail/MailDienstBruggen.tsx']
+  const srcZonderNode = ['src/klantrelatiebeheer/FactuurPaneel.tsx', 'src/mail/AiVerwerkingKenteken.tsx', 'src/mail/AiVertalingBalk.tsx', 'src/mail/ContextPaneel.tsx', 'src/mail/MailDienstBruggen.tsx']
     .every((f) => !lees(f).includes('node:'));
   const taalZuiver = uiBestanden.every((f) => !VERBODEN_CYRILLISCH.test(lees(f)));
   const klCss = lees('src/klantrelatiebeheer/klantrelatiebeheer.css');
   const aiCss = lees('src/mail/ai-vertaling-balk.css');
-  const badgeBron = lees('src/mail/AiVerwerkingBadge.tsx');
+  const badgeBron = lees('src/mail/AiVerwerkingKenteken.tsx');
   const balkBron = lees('src/mail/AiVertalingBalk.tsx');
   const ctxBron = lees('src/mail/ContextPaneel.tsx');
   check(

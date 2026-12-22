@@ -4,7 +4,7 @@ import { isIP } from 'node:net';
 import { alleenHttps, httpFout, type Haal, type Uitslag } from './gemeen';
 import type { BinaireHaal } from './webdav';
 import { ipv6Groepen } from '../../shared/extern-bureaublad';
-import { pinnedFetch, privateAddress } from '../veilige-fetch';
+import { pinnedFetch, privateAddress } from '../veilig-ophalen';
 import { xmlBlokken, xmlInhoud } from '../../shared/xml-blokken';
 
 const sha = (s: string | Uint8Array) => createHash('sha256').update(s).digest('hex');

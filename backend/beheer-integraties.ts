@@ -17,10 +17,10 @@ import { isAgentSlug } from '../shared/connector-v2/agenten';
 import { schrijfBeheerAudit } from './audit-gebeurtenis';
 import { actieveKoppelingen, trekIn } from './connector-v2-opslag';
 import { apiPlatformConnectionCards, zetVerbindingStatus, type ConnectionId } from './api-platform-verbindingen';
-import { integratiesWizardRoutes } from './integraties-wizard';
+import { integratiesWizardRoutes } from './integraties-stappenplan';
 import { googleSuiteOnboardingSnapshot } from './google-suite-inrichting';
 import { mailImapLijst } from './mail-imap';
-import { pinnedFetch, privateAddress } from './veilige-fetch';
+import { pinnedFetch, privateAddress } from './veilig-ophalen';
 import { lookup } from 'node:dns/promises';
 import { webdavLijst } from './verbinding-adapters/webdav';
 import { s3Lijst } from './verbinding-adapters/s3';
@@ -145,7 +145,7 @@ export function adminIntegratieRoutes(gate: AdminGate, requireSession: RequireSe
   const idUit = (b: Record<string, unknown>) => { const id = String(b.id ?? ''); if (!ID_RE.test(id) || !integratie(id)) throw fout('INTEGRATIE_ONBEKEND'); return integratie(id)!; };
 
   return {
-    // «Майстер підключень» (20.10.2026): waarden voor de consoles, stand per provider, echte controle (backend/integraties-wizard.ts).
+    // «Майстер підключень» (20.10.2026): waarden voor de consoles, stand per provider, echte controle (backend/integraties-stappenplan.ts).
     ...integratiesWizardRoutes(gate),
     // Levende toestand (van het account van de aanroeper), beleid en laatste controles — alles in één antwoord.
     'POST /api/owner/admin/integraties/stand': [route('admin.read', async (_b, a) => {

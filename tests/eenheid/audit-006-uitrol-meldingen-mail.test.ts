@@ -66,7 +66,7 @@ export async function main(): Promise<number> {
   // ============================================================================
   // R1. Модуль /updates («Останні розгортання»)
   // ============================================================================
-  const runtimeSrc = lees('src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts');
+  const runtimeSrc = lees('src/uitrol/recent-v3/uitrol-recent-v3-looptijd.ts');
   const runtimeCss = zc(lees('src/uitrol/recent-v3/uitrol-recent-v3.css'));
   const beheerUitrolSrc = lees('src/BeheerUitrolWeergave.tsx');
   const v3BlokSrc = lees('src/uitrol/recent-v3/UitrolRecentV3Blok.tsx');

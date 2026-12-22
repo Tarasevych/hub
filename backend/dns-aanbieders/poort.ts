@@ -10,7 +10,7 @@
 //   5) перевірка: зону перечитано, усі бажані записи на місці.
 // Handmatige modus (BIND) en de tien koppelingen gebruiken dezelfde poort; zie bind.ts en de koppelingen (volgende delen).
 import { canoniekDomein } from '../../shared/domein-idna';
-import { pinnedFetch } from '../veilige-fetch';
+import { pinnedFetch } from '../veilig-ophalen';
 
 export const DNS_AANBIEDERS = ['cloudflare', 'transip', 'nicua', 'admtools', 'namecheap', 'porkbun', 'hetzner', 'desec', 'ovh', 'digitalocean'] as const;
 export type DnsAanbiederId = typeof DNS_AANBIEDERS[number];

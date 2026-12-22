@@ -13,7 +13,7 @@ import {
 } from '../shared/mail-acties';
 import type { Lade } from '../shared/ruimte-scheiding';
 import { inLade } from './ecosysteem-koppelingen';
-import { pinnedFetch, privateAddress } from './veilige-fetch';
+import { pinnedFetch, privateAddress } from './veilig-ophalen';
 
 export type MailSendInput = {
   to: string[];

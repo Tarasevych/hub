@@ -2,7 +2,7 @@
 // його генераторів і стилів при збереженні історичної цілісності міграцій бази даних і всіх 13 розділів.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { VLAG_UITLEG } from '../../shared/vlaggen';
-import { IDENTITEIT_TABS } from '../../src/identiteit/identiteit-tabs';
+import { IDENTITEIT_TABS } from '../../src/identiteit/identiteit-tabbladen';
 import { checker } from './hulp/nep-google';
 
 export async function main(): Promise<number> {

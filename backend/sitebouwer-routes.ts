@@ -15,7 +15,7 @@ import { gegevensRuimteVeilig } from './ruimte-scheiding';
 import type { BouwerTaal, SiteDocument, SitePagina, SiteSectie, SiteThemaTokens } from '../shared/sitebouwer-model';
 import type { MeertaligConfig } from '../shared/sitebouwer-meertalig';
 import type { MerkSysteemTokens } from '../shared/sitebouwer-merk';
-import type { AriaActieSoort } from '../shared/sitebouwer-ai-patch';
+import type { AriaActieSoort } from '../shared/sitebouwer-ai-wijziging';
 import { SITE_SJABLONEN, type SiteSjabloonId } from '../shared/sitebouwer-sjablonen';
 
 type SessionOk = {

@@ -211,7 +211,7 @@ export async function main(): Promise<number> {
     check('instellingen: rij «Пароль» met waarschuwing en uitleg van het risico, uk + nl', /data-omslag='wachtwoord'/.test(sec) && /AlertTriangle/.test(sec) && /хто скопіює базу даних/.test(sec) && /wie de database kopieert/.test(sec));
     const mig = bron('migrations/0289_sleutelkluis_aanmelden.sql');
     check('migratie 0289: nieuwe soorten in de check, voorkeurtabel met RLS, herhaalbaar', /'wachtwoord', 'passkey-aanmelden'/.test(mig) && /ENABLE ROW LEVEL SECURITY/.test(mig) && /DROP CONSTRAINT IF EXISTS/.test(mig) && /CREATE TABLE IF NOT EXISTS/.test(mig));
-    check('publieke route /api/aanmelden/kluis staat in beide lijsten (auth-poort en aanmelden-methoden)', bron('server/platform/auth-poort.ts').includes("'POST /api/aanmelden/kluis'") && bron('backend/aanmelden-methoden.ts').includes("'POST /api/aanmelden/kluis'"));
+    check('publieke route /api/aanmelden/kluis staat in beide lijsten (auth-poort en aanmelden-methoden)', bron('server/platform/aanmeld-poort.ts').includes("'POST /api/aanmelden/kluis'") && bron('backend/aanmelden-methoden.ts').includes("'POST /api/aanmelden/kluis'"));
   } finally {
     sk.geheugenLeeg(); ska.aanmeldGeheugenLeeg();
     for (const r of vlagVooraf) await pool.query('UPDATE app.feature_flags SET aan=$2, standaard=$3, percentage=$4, gebruikers=$5 WHERE sleutel=$1', [r.sleutel, r.aan, r.standaard, r.percentage, r.gebruikers]).catch(() => undefined);

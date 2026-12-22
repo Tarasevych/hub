@@ -33,7 +33,7 @@ export function vraagMobielVeilig(): Promise<boolean | null> {
 }
 
 let geïnstalleerd = false;
-/** Vóór de eerste weergave aanroepen (src/main.tsx). Zet het attribuut meteen en synchroniseert zodra bootstrap hydrateert. */
+/** Vóór de eerste weergave aanroepen (src/hoofd.tsx). Zet het attribuut meteen en synchroniseert zodra bootstrap hydrateert. */
 export function installeerMobielVeilig(): void {
   if (geïnstalleerd || typeof document === 'undefined') return;
   geïnstalleerd = true;

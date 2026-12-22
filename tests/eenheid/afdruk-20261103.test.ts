@@ -139,7 +139,7 @@ export async function main(): Promise<number> {
   check('render: klassen "knop" worden daarnaast door de CSS zelf verborgen (zelfde uitkomst zonder JS)', verborgen.has("button[class*='knop']") && !verborgen.has("button[class*='toggle']"));
 
   // ── E. bedrading, CSP, kaal draaien in Node ────────────────────────────────────────────────────────────────────────────────────
-  const main = lees('src/main.tsx'), ts = lees('src/platform/afdruk.ts');
+  const main = lees('src/hoofd.tsx'), ts = lees('src/platform/afdruk.ts');
   check('main.tsx importeert src/afdruk.css én installeert afdruk.ts bij het opstarten', /import '\.\/afdruk\.css'/.test(main) && /import \{ installeerAfdruk \} from '\.\/platform\/afdruk'/.test(main) && /^installeerAfdruk\(\);/m.test(main));
   check('CSP style-src \'self\': geen <style>-tag, geen createElement(\'style\'), geen innerHTML in afdruk.ts/afdruk.css', !/<style|createElement\(\s*['"]style|innerHTML|insertAdjacentHTML|\.cssText|insertRule/.test(ts + lees('src/afdruk.css')));
   check('afdruk.ts schrijft alleen het attribuut data-afdruk-auto (stijl komt uit de CSS) en luistert op beforeprint/afterprint', AFDRUK_ATTR === 'data-afdruk-auto' && /addEventListener\('beforeprint'/.test(ts) && /addEventListener\('afterprint'/.test(ts) && !/\.style\./.test(ts));

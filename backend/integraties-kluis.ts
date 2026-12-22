@@ -15,7 +15,7 @@
 import { getPool } from '../server/platform/pg';
 import { alsSysteem } from '../server/platform/context';
 import { ownerEmail } from '../server/platform';
-import { leesGoogleKluis } from '../shared/integraties-wizard';
+import { leesGoogleKluis } from '../shared/integraties-stappenplan';
 
 const CACHE_MS = 30_000;
 let eigenaarCache: { id: string; tot: number } | null = null;

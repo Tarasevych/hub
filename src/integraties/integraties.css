@@ -138,7 +138,7 @@
 .il-d-voet .il-knop.is-stil{flex:none}
 @media (max-width:640px){.il-modal{padding:0;place-items:end stretch}.il-dialoog{width:100%;max-height:94vh;border-radius:20px 20px 0 0}.il-d-voet{display:grid;grid-template-columns:1fr 1fr}.il-d-voet .il-knop{width:100%;min-width:0;white-space:normal;text-align:center}.il-d-voet .il-knop.is-primair{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){.il-schakel input,.il-schakel input::after{transition:none}}
-/* «Майстер підключень» (Wizard.tsx): alleen tokens van de site; geen eigen kleuren. */
+/* «Майстер підключень» (Stappenplan.tsx): alleen tokens van de site; geen eigen kleuren. */
 .il-w{display:grid;gap:14px;min-width:0}
 .il-w-intro{margin:0;color:var(--muted);font-size:.92rem;max-width:90ch}
 .il-w-lijst{display:grid;gap:12px}

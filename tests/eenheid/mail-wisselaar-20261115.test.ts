@@ -52,7 +52,7 @@ export async function main(): Promise<number> {
   check('ПІСЛЯ: geen geheimen of tellers in de rijen', !JSON.stringify(rijen).match(/wachtwoord|geheim|password/i));
 
   // ---------------------------------------------------------------- ПІСЛЯ: bedrading in de echte bronnen
-  const werk = lees('src/GoogleMailWerkruimte.tsx'), badge = lees('src/MailAccountBadge.tsx'), wissel = lees('src/MailAccountWisselaar.tsx');
+  const werk = lees('src/GoogleMailWerkruimte.tsx'), badge = lees('src/MailAccountKenteken.tsx'), wissel = lees('src/MailAccountWisselaar.tsx');
   const venster = lees('src/mail/MailKoppelVenster.tsx'), hub = lees('src/MailAccountsHub.tsx');
   check('werkruimte vraagt /imap/aanbieders en geeft imap door aan beide wisselaars',
     werk.includes("'/api/owner/mail/imap/aanbieders'") && (werk.match(/imap=\{imapKoppelingen\}/g) || []).length === 2);

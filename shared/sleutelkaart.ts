@@ -103,7 +103,7 @@ export const SLEUTELKAART: readonly SleutelkaartRij[] = Object.freeze([
   envRij('mail-wachtwoorden', 'MAIL_APP_WACHTWOORD_SLEUTEL_V1', ['Паролі застосунків IMAP/SMTP (iCloud, Ukr.net, Yahoo, I.ua)', 'App-wachtwoorden voor IMAP/SMTP (iCloud, Ukr.net, Yahoo, I.ua)'], ['deploy/GEHEIMEN-REGISTER.nl.md']),
   envRij('agenda', 'AGENDA_ABONNEMENT_SLEUTEL_V1', ['Паролі CalDAV-календарів', 'Wachtwoorden van CalDAV-agenda’s'], ['deploy/GEHEIMEN-REGISTER.nl.md']),
   envRij('github', 'GITHUB_KOPPELING_SLEUTEL_V1', ['Токени підключення GitHub', 'Tokens van de GitHub-koppeling'], ['deploy/GEHEIMEN-REGISTER.nl.md']),
-  envRij('cloud', 'CLOUD_OAUTH_TOKEN_ENCRYPTION_KEY_V1', ['Токени хмарних сховищ (Google Диск, OneDrive, Dropbox)', 'Tokens van cloudopslag (Google Drive, OneDrive, Dropbox)'], ['backend/cloud-verbinding-m4-routes.ts', 'backend/cloud-m10-runtime.ts']),
+  envRij('cloud', 'CLOUD_OAUTH_TOKEN_ENCRYPTION_KEY_V1', ['Токени хмарних сховищ (Google Диск, OneDrive, Dropbox)', 'Tokens van cloudopslag (Google Drive, OneDrive, Dropbox)'], ['backend/cloud-verbinding-m4-routes.ts', 'backend/cloud-m10-looptijd.ts']),
   envRij('agenten', 'AGENT_SLEUTEL_V1', ['Секрети з’єднувачів ШІ-агентів', 'Geheimen van de connectors van AI-agenten'], ['backend/connectors-crypto.ts']),
   envRij('telegram-bots', 'TELEGRAM_AGENT_BOTS_SLEUTEL_V1', ['Токени Telegram-ботів агентів', 'Tokens van de Telegram-bots van agenten'], ['backend/geheugen-agent-bots.ts']),
   envRij('archief', 'AI_ARCHIEF_SLEUTEL_V1', ['Архів діагностики браузера й ШІ', 'Archief van browser- en AI-diagnose'], ['backend/browser-diag-archief.ts']),

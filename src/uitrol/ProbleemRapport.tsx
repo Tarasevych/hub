@@ -7,7 +7,7 @@ import { Check, ClipboardCopy, Download, FileText, ShieldCheck, X } from 'lucide
 import { kopieerNaarKlembord } from './kopieer';
 import { rapportTekst, type RapportDelen, type RapportInvoer } from './probleem-rapport';
 import { emitCanonicalNotice } from '../canoniek-meldingen';
-import { bestandOpslaan, tr, type Lang } from './types';
+import { bestandOpslaan, tr, type Lang } from './typen';
 
 const DELEN: Array<{ id: keyof RapportDelen; uk: string; nl: string; tipUk: string; tipNl: string }> = [
   { id: 'oorzaak', uk: 'Причина', nl: 'Oorzaak', tipUk: 'Міграція, рядок, обмеження, помилка PostgreSQL і фрагмент SQL — найважливіше для агента.', tipNl: 'Migratie, regel, beperking, PostgreSQL-fout en SQL-fragment — het belangrijkste voor de agent.' },

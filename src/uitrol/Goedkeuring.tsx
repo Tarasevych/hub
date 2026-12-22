@@ -8,7 +8,7 @@ import CommitTekst from './CommitTekst';
 import UitrolStroomKaart from './UitrolStroomKaart';
 import RodeVlaggen, { rodeVlaggen } from './RodeVlaggen';
 import { bouwCumulatieveWachtrij } from '../../shared/uitrol-wachtrij';
-import { datum, lopendTekst, mb, tr, type Lang, type LopendeInstallatie, type Overzicht, type Voorstel } from './types';
+import { datum, lopendTekst, mb, tr, type Lang, type LopendeInstallatie, type Overzicht, type Voorstel } from './typen';
 
 export { afwijsRedenGeldig } from './AfwijsVenster';
 

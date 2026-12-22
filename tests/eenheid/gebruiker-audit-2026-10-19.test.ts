@@ -163,7 +163,7 @@ export async function main(): Promise<number> {
     check('R-01 wachtend/nieuw/geblokkeerd: alleen het modaal — geen menu, tabbladen of zijbalkacties', app.includes("const alleenModaal=state==='new'||state==='pending'||state==='blocked'||state==='recoverable';") && app.includes("items={alleenModaal?[]:menuVoorOppervlak(menuPreferences,techRuimte?'technisch':'account')} tabs={alleenModaal?[]:tabItems}") && app.includes('sidebarActions={alleenModaal?null:sidebarActions}'));
     const usa = bron('src/VerenigdDienstApp.tsx');
     check('R-01 ook op de diensten: wachtend account → geen menu-items', usa.includes("items={!['new','pending','blocked','recoverable'].includes(state)?menuVoorOppervlak("));
-    const lader = bron('src/hub-blok-gegevens.ts'), widget = bron('src/HubBlokWidget.tsx');
+    const lader = bron('src/hub-blok-gegevens.ts'), widget = bron('src/HubBlokOnderdeel.tsx');
     check('R-02 hub-datalader vangt OWNER_HUB_DATA_REQUIRED af (lege blokken, geen Uncaught ApiError); widget vangt de rest', lader.includes("==='OWNER_HUB_DATA_REQUIRED')return cached||{storage:'none',observedAt:Date.now(),sources:{}}") && (widget.match(/\.catch\(\(\)=>undefined\)/g) || []).length === 2);
   }
 

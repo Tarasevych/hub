@@ -10,7 +10,7 @@ import CommitTekst from './CommitTekst';
 import ToegangBlok from './ToegangBlok';
 import { useUitrolV2 } from './uitrol-vlag';
 import UitgaveBeschrijving, { Deelnemers, mensWeergaveNaam } from './UitgaveBeschrijving';
-import { datum, duur, mb, tr, type DiagnoseAntwoord, type Lang, type Overzicht, type Versie } from './types';
+import { datum, duur, mb, tr, type DiagnoseAntwoord, type Lang, type Overzicht, type Versie } from './typen';
 
 // UITROL-003: легкий монограм-аватар локально, щоб Zijkant не тягнув увесь модуль Voorbereiders у перший пакунок /updates.
 const avatarHue = (s: string) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };

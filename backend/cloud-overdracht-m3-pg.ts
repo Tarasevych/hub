@@ -5,7 +5,7 @@
 import {randomUUID} from 'node:crypto';
 import {getPool} from '../server/platform/pg';
 import {CloudTransportError} from './cloud-overdracht-adapters';
-import type {MoveProof,MoveProofStore,MoveReviewResult} from './cloud-overdracht-m3-move';
+import type {MoveProof,MoveProofStore,MoveReviewResult} from './cloud-overdracht-m3-verplaats';
 
 type DBProof = {job_id:string;user_id:string;ruimte:string;bewijs:MoveProof;status:string;lease_token:string};
 const safeReason=(reason:string)=>reason.length<=160&&/^[A-Za-z0-9_-]+$/.test(reason);

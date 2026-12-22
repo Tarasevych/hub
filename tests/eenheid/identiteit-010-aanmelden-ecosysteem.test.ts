@@ -85,7 +85,7 @@ export async function main(): Promise<number> {
   const clientBron = lees('src/platform/client.ts');
   const appBron = lees('src/App.tsx');
   const verenigdBron = lees('src/VerenigdDienstApp.tsx');
-  const hubAuthBron = lees('src/useCanoniekHubAuth.ts');
+  const hubAuthBron = lees('src/gebruikCanoniekHubAanmelding.ts');
   const omleidingBron = lees('src/aanmeld-omleiding.ts');
   const pauzeBron = leesOptioneel('src/aanmeld-pauze.ts');
   const omlijstingBron = lees('src/CanoniekOmlijsting.tsx');
@@ -564,7 +564,7 @@ export async function main(): Promise<number> {
     ['src/App.tsx', appBron],
     ['src/VerenigdDienstApp.tsx', verenigdBron],
     ['src/aanmeld-omleiding.ts', omleidingBron],
-    ['src/useCanoniekHubAuth.ts', hubAuthBron],
+    ['src/gebruikCanoniekHubAanmelding.ts', hubAuthBron],
     ['src/CanoniekOmlijsting.tsx', omlijstingBron],
     ['src/aanmeld-herontwerp.css', aanmeldHerontwerpCss],
     ['src/telegram-aanmelden/AanmeldTelegram.tsx', tgAanmeldBron],

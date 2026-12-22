@@ -1,5 +1,5 @@
 // Eenheidstests beveiliging fase 2: eigenaarskolommen (migratie 0003) en eigenaarscontrole in storage.
-// Draaien: DATABASE_URL=... UPLOADS_DIR=... node scripts/eenheidstests.mjs (na node dist-server/migrate.mjs)
+// Draaien: DATABASE_URL=... UPLOADS_DIR=... node scripts/eenheidstests.mjs (na node dist-server/migreer.mjs)
 import { createHash, randomUUID } from 'node:crypto';
 import { closePool, getPool } from '../../server/platform/pg';
 import { storage, padHoortBijAnder } from '../../server/platform/opslag';

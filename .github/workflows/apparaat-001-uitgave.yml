@@ -110,10 +110,10 @@ jobs:
           set -euo pipefail
           export DATABASE_URL=postgres://migratie:migratie@127.0.0.1:5432/mijnruimte_schoon MIGRATIONS_DIR="$PWD/migrations"
           export TOTP_ENCRYPTION_KEY_V1="$(head -c32 /dev/urandom | base64)" RECOVERY_CODE_PEPPER="$(head -c32 /dev/urandom | base64)" AUDIT_IP_PEPPER="$(head -c40 /dev/urandom | base64)" OWNER_EMAIL='eigenaar@example.invalid'
-          node dist-server/migrate.mjs | tail -3
+          node dist-server/migreer.mjs | tail -3
           test "$(ls migrations/*.sql | wc -l)" -gt 0
           # Повторний прогін нічого не змінює (ON CONFLICT / IF NOT EXISTS). Tweede keer: niets te doen.
-          node dist-server/migrate.mjs | tail -1
+          node dist-server/migreer.mjs | tail -1
           # Увесь перебіг «Це ви?» і символьна кнопка Telegram проти справжньої бази (44 перевірки).
           node scripts/eenheidstests.mjs apparaat-bevestiging-stroom-20261109.test.ts 2>&1 | tee -a "$RUNNER_TEMP/eenheidstests.log"
       - name: Підтвердити незмінність файлів

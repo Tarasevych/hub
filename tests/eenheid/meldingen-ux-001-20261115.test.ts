@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 import { checker } from './hulp/nep-google';
 import { normaliseerMeldingen } from '../../shared/menu-meldingen-voorkeuren';
 import { MELDING_TYPE_IDS, standaardTypeVoorkeur, type MeldingType } from '../../shared/melding-typen';
-import { menselijkeTitel, tegelKleur } from '../../src/meldingen/toast-weergave';
+import { menselijkeTitel, tegelKleur } from '../../src/meldingen/zweefmelding-weergave';
 
 const lees = (rel: string) => readFileSync(resolve(rel), 'utf8');
 

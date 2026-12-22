@@ -1,7 +1,7 @@
 // Модель протоколу MCP 2026-07-28 та подвійної підтримки епох (2025-11-25 + 2026-07-28).
 // Чисті функції без мережі та бази даних: використовуються і на сервері (backend/mcp-protocol-2026.ts,
-// backend/mcp-connector.ts, backend/connector-v2.ts, backend/mcp-inspector-routes.ts), і в клієнтському інтерфейсі
-// вбудованого Інспектора та Студії MCP (src/agenten/McpInspectorStudio.tsx).
+// backend/mcp-connector.ts, backend/connector-v2.ts, backend/mcp-inspecteur-routes.ts), і в клієнтському інтерфейсі
+// вбудованого Інспектора та Студії MCP (src/agenten/McpInspecteurWerkplaats.tsx).
 
 import { V2_AGENTEN, agentPad, agentUrl, type AgentSlug } from './connector-v2/agenten';
 import { V2_GROEPEN, type GroepId as Groep } from './connector-v2/catalogus';

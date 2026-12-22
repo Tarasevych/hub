@@ -70,8 +70,8 @@ export async function main(): Promise<number> {
   // Helpers voor het installeren: controlesom klopt, geen openstaande plaatsaanduidingen, juiste regeleinden.
   const downloads = join(process.cwd(), 'dist', 'downloads');
   const versie = JSON.parse(readFileSync(join(downloads, 'extension-version.json'), 'utf8'));
-  const cmd = readFileSync(join(downloads, 'Install-MijnRuimte.cmd'), 'utf8');
-  const sh = readFileSync(join(downloads, 'install-mijn-ruimte.sh'), 'utf8');
+  const cmd = readFileSync(join(downloads, 'Installeer-MijnRuimte.cmd'), 'utf8');
+  const sh = readFileSync(join(downloads, 'installeer-mijn-ruimte.sh'), 'utf8');
   const zipSha = createHash('sha256').update(zip).digest('hex');
   check('installatiehulp: controlesom in de helpers = die van het ZIP; geen @@-plaatsaanduidingen; CRLF voor Windows, LF voor shell; ze controleren de som voor ze iets uitpakken',
     versie.sha256 === zipSha && cmd.includes(zipSha) && sh.includes(zipSha) && !/@@/.test(cmd + sh) && /\r\n/.test(cmd) && !/\r/.test(sh)

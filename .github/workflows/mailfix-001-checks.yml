@@ -99,7 +99,7 @@ jobs:
             sleep 1
           done
           curl -fsS 'http://127.0.0.1:4179/tests/visueel/mailfix-voorbeeld.html' > /dev/null
-          node tests/visueel/mailfix-screen.mjs
+          node tests/visueel/mailfix-scherm.mjs
           test -s uitvoer/mailfix-full-390.png
       - name: Upload unaltered visual screenshots and logs
         if: always()

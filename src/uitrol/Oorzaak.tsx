@@ -2,7 +2,7 @@
 // regels eromheen en wat de gebruiker kan doen. Gebruikt door de live-kaart (LiveKaart) en de details van een run (RunDetail).
 import { Lightbulb } from 'lucide-react';
 import { codeHulp } from './fouten';
-import { tr, type Lang, type Run } from './types';
+import { tr, type Lang, type Run } from './typen';
 
 export default function Oorzaak({ lang, run }: { lang: Lang; run: Pick<Run, 'staat' | 'code' | 'reden' | 'context'> }) {
   if (run.staat !== 'mislukt' && run.staat !== 'geweigerd' && run.staat !== 'afgebroken') return null;
