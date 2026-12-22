@@ -13,7 +13,7 @@ import { cloudClient, CloudFout, type IntegratiesUit } from '../cloud-client';
 import { OVERDRACHT_GRENZEN } from '../../../shared/cloud-overdracht-model';
 import type { OnderdeelProps } from '../CloudPagina';
 import { bytesTekst, foutTekst, tr, type Lang } from '../tekst';
-import { Monogram, SleutelsChecklist, accountStatusTekst } from './Integraties';
+import { Monogram, SleutelsChecklist, accountStatusTekst } from './bron-hulp';
 import { sessieLees, sessieZet } from '../hulp';
 import '../cloud-integraties-maquette.css';
 // SPIL-WEERGAVE етап 4, НЕ ПЕРЕВІРЕНО (Claude Opus 5.5 (High) через Antigravity): за прапорцем bijlage-weergave-gedeeld-v1

@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { weergaveScopeNu } from '../gedeelde-voorkeuren';
 import {
-  Bot, BarChart3, CalendarDays, CheckCircle2, Clock3, Cloud, Code2, Database, ExternalLink, FileText, Home, KeyRound, LayoutGrid, LifeBuoy, ListChecks, Mail,
-  MessageSquare, PlayCircle, RefreshCw, Search, Server, Settings2, Share2, ShieldCheck, Sparkles, Star, Store, TrendingUp, Users, Wallet, Workflow, X, Zap, Info, type LucideIcon,
+  CheckCircle2, Clock3, ExternalLink, Info, KeyRound, RefreshCw, Settings2, ShieldCheck, Star, Users, Zap,
 } from 'lucide-react';
 import { api } from '../platform/client';
 import { canonicalServiceUrl } from '../canoniek-dienst';
 import {
   CATEGORIEEN, METHODE_LABEL, STATUS_LABEL,
-  type Integratie, type IntegratieCategorie, type IntegratieMethode, type IntegratieStatus,
+  type Integratie, type IntegratieStatus,
 } from '../../shared/integraties-catalogus';
 import { useZichtbareIntegraties } from '../connector-v2/zichtbare-agenten';
-import { NIEUW, POPULAIR } from '../../shared/integraties-detail';
 import Logo from '../merk/MerkLogo';
 import Detail, { type ServerStand } from './Detail';
 import Wizard from './Wizard';
@@ -22,15 +20,12 @@ import MerkBronBeheer from './MerkBronBeheer';
 import GithubBeheerPaneel from './GithubBeheerPaneel';
 import './integraties.css';
 import './integraties-maquette.css';
-import TabsRij from '../ontwerp/TabsRij';
-// UI-013: vernieuwde catalogus achter vlag `integraties-catalogus-v2` (standaard UIT).
+// UI-013: єдиний сучасний каталог CatalogusV2 (OPRUIM-001).
 import CatalogusV2 from './CatalogusV2';
-import { useCatalogusV2 } from './catalogus-vlag';
 import { useVlag } from '../functievlag-lezen';
 
 type Lang = 'uk' | 'nl';
 type Weergave = 'catalogus' | 'mijn' | 'mappen' | 'wizard';
-type Sortering = 'aanbevolen' | 'naam' | 'categorie';
 /** Levende toestand van een koppeling, alleen waar de site die zelf kan lezen. */
 export type Levend = 'verbonden' | 'niet' | 'ingesteld' | 'fout';
 
@@ -44,17 +39,9 @@ export interface IntegratiesProps {
   mappen: ReactNode;
 }
 
-const ICONEN: Record<string, LucideIcon> = {
-  mail: Mail, calendar: CalendarDays, cloud: Cloud, message: MessageSquare, bot: Bot, code: Code2, workflow: Workflow, server: Server, database: Database,
-  chart: BarChart3, users: Users, wallet: Wallet, share: Share2, house: Home, shield: ShieldCheck, file: FileText, list: ListChecks, zap: Zap, life: LifeBuoy, play: PlayCircle, store: Store,
-};
-const STATUS_RANG: Record<IntegratieStatus, number> = { klaar: 0, instellen: 1, binnenkort: 2 };
-// Audit 20.10.2026 (punt 2): wenslijst en weergave hingen onder ÉÉN sleutel voor de hele browser, dus zag een tweede account de
-// keuzes van het eerste. Nu per account en per webruimte, met dezelfde scope als het menu en het thema (weergaveScopeNu()).
 const BASIS = 'tsv-integraties-v1';
 const OPSLAG = () => `${BASIS}:${weergaveScopeNu()}`;
 try { if (localStorage.getItem(BASIS) !== null) localStorage.removeItem(BASIS); } catch { /* opslag geblokkeerd */ }
-const normaal = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 const leesOpslag = (): { wens: string[]; weergave: Weergave } => {
   try {
@@ -84,22 +71,12 @@ export default function Integraties({ lang, context, ssoActief, directories, map
   const uitHash = (): Weergave | null => { try { const h = location.hash.replace(/^#/, ''); return (['catalogus', 'mijn', 'mappen', 'wizard'] as const).includes(h as Weergave) ? h as Weergave : null; } catch { return null; } };
   const [weergave, setWeergave] = useState<Weergave>(() => uitHash() ?? begin.weergave);
   useEffect(() => { const bij = () => { const w = uitHash(); if (w) setWeergave(w); }; window.addEventListener('hashchange', bij); return () => window.removeEventListener('hashchange', bij); }, []);
-  const [zoek, setZoek] = useState('');
-  const [cat, setCat] = useState<IntegratieCategorie | ''>('');
-  const [methodes, setMethodes] = useState<IntegratieMethode[]>([]);
-  const [status, setStatus] = useState<IntegratieStatus | ''>('');
-  const [sorteer, setSorteer] = useState<Sortering>('aanbevolen');
-  const [alleenWens, setAlleenWens] = useState(false);
-  const [alleenPop, setAlleenPop] = useState(false);
-  const [alleenNieuw, setAlleenNieuw] = useState(false);
   const [serverStand, setServerStand] = useState<ServerStand | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [wens, setWens] = useState<string[]>(begin.wens);
   const [suite, setSuite] = useState<SuiteDienst[] | null>(null);
   const [laden, setLaden] = useState(false);
   const [suiteFout, setSuiteFout] = useState(false);
-  const zoekRef = useRef<HTMLInputElement>(null);
-  const v2 = useCatalogusV2() === true;
   const herontwerpVlag = useVlag('kluis-wizard-herontwerp-v1', false);
   const [gelezenOp, setGelezenOp] = useState(0);
   const [suiteCode, setSuiteCode] = useState('');
@@ -145,13 +122,12 @@ export default function Integraties({ lang, context, ssoActief, directories, map
   // UI-013 fase 2: periodieke gezondheidscontrole (configuratiecontrole, geen externe aanroep) — hoogstens 1×/uur vanuit deze browser,
   // de server begrenst daarnaast op 1×/30 min per account. Alleen met de nieuwe catalogus (vlag).
   useEffect(() => {
-    if (!v2) return;
     const sleutel = `tsv-integraties-periodiek:${weergaveScopeNu()}`;
     let vorige = 0; try { vorige = Number(localStorage.getItem(sleutel) || 0); } catch { /* geen opslag */ }
     if (Date.now() - vorige < 60 * 60 * 1000) return;
     try { localStorage.setItem(sleutel, String(Date.now())); } catch { /* geen opslag */ }
     void api.post('/api/owner/admin/integraties/controleer-alle', context).then((r) => { if ((r.data as { uitgevoerd?: boolean })?.uitgevoerd) void leesStatus(); }).catch(() => undefined);
-  }, [v2]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let k: BroadcastChannel | null = null;
     try { k = new BroadcastChannel('mr-integraties-stand'); k.onmessage = (e) => { if ((e.data as { soort?: string })?.soort === 'vernieuwd') void leesStatus(true); }; } catch { k = null; }
@@ -179,36 +155,12 @@ export default function Integraties({ lang, context, ssoActief, directories, map
     return null;
   }, [suite, ssoActief, directories, serverStand]);
 
-  const tellers = useMemo(() => {
-    const per: Record<string, number> = {};
-    for (const i of INTEGRATIES) per[i.cat] = (per[i.cat] || 0) + 1;
-    return { per, klaar: INTEGRATIES.filter((i) => i.status === 'klaar').length, instellen: INTEGRATIES.filter((i) => i.status === 'instellen').length };
-  }, [INTEGRATIES]);
+  const tellers = useMemo(() => ({
+    klaar: INTEGRATIES.filter((i) => i.status === 'klaar').length,
+    instellen: INTEGRATIES.filter((i) => i.status === 'instellen').length,
+  }), [INTEGRATIES]);
 
-  const filtersActief = Boolean(zoek.trim() || cat || methodes.length || status || alleenWens || alleenPop || alleenNieuw);
-  const resultaat = useMemo(() => {
-    const q = normaal(zoek.trim());
-    let lijst = INTEGRATIES.filter((i) => {
-      if (cat && i.cat !== cat) return false;
-      if (status && i.status !== status) return false;
-      if (methodes.length && !methodes.every((m) => i.methoden.includes(m))) return false;
-      if (alleenWens && !wens.includes(i.id)) return false;
-      if (alleenPop && !POPULAIR.has(i.id)) return false;
-      if (alleenNieuw && !NIEUW.has(i.id)) return false;
-      if (!q) return true;
-      const c = CATEGORIEEN.find((x) => x.id === i.cat)!;
-      const hooi = normaal([i.naam, i.id, i.uk, i.nl, c.uk, c.nl, ...i.methoden.map((m) => METHODE_LABEL[m].join(' '))].join(' '));
-      return q.split(/\s+/).every((w) => hooi.includes(w));
-    });
-    const volgorde = (a: Integratie, b: Integratie) => a.naam.localeCompare(b.naam, lang === 'uk' ? 'uk' : 'nl');
-    const catIdx = (c: IntegratieCategorie) => CATEGORIEEN.findIndex((x) => x.id === c);
-    lijst = [...lijst].sort(sorteer === 'naam' ? volgorde : sorteer === 'categorie' ? (a, b) => catIdx(a.cat) - catIdx(b.cat) || STATUS_RANG[a.status] - STATUS_RANG[b.status] || volgorde(a, b) : (a, b) => STATUS_RANG[a.status] - STATUS_RANG[b.status] || volgorde(a, b));
-    return lijst;
-  }, [zoek, cat, status, methodes, alleenWens, alleenPop, alleenNieuw, wens, sorteer, lang, INTEGRATIES]);
-
-  const wissen = () => { setZoek(''); setCat(''); setMethodes([]); setStatus(''); setAlleenWens(false); setAlleenPop(false); setAlleenNieuw(false); zoekRef.current?.focus(); };
   const wisselWens = (id: string) => setWens((w) => (w.includes(id) ? w.filter((x) => x !== id) : [...w, id]));
-  const wisselMethode = (m: IntegratieMethode) => setMethodes((l) => (l.includes(m) ? l.filter((x) => x !== m) : [...l, m]));
 
   const href = (i: Integratie) => {
     const d = i.doel;
@@ -300,13 +252,6 @@ export default function Integraties({ lang, context, ssoActief, directories, map
     );
   };
 
-  const groepen = useMemo(() => {
-    if (sorteer !== 'categorie') return [{ id: '', lijst: resultaat }];
-    const kaartMap = new Map<string, Integratie[]>();
-    for (const i of resultaat) kaartMap.set(i.cat, [...(kaartMap.get(i.cat) || []), i]);
-    return [...kaartMap.entries()].map(([id, lijst]) => ({ id, lijst }));
-  }, [resultaat, sorteer]);
-
   const tabs: Array<{ id: Weergave; uk: string; nl: string; n?: number }> = [
     { id: 'catalogus', uk: 'Каталог', nl: 'Catalogus', n: INTEGRATIES.length },
     { id: 'mijn', uk: 'Мої підключення', nl: 'Mijn koppelingen', n: mijn.length },
@@ -321,7 +266,7 @@ export default function Integraties({ lang, context, ssoActief, directories, map
         <div>
           <span className='il-over'>{tr('Інтеграції', 'Integraties')}</span>
           <h2>{tr('Підключайте сервіси в один клік', 'Koppel diensten met één klik')}</h2>
-          {v2 ? <p>{tr('Підключайте, перевіряйте й обслуговуйте сервіси. Стан кожного підключення береться із сервера; для ще не створених — чесний план.', 'Koppel, controleer en onderhoud diensten. De stand van elke koppeling komt van de server; voor wat nog niet gebouwd is staat een eerlijk plan.')}</p> : <p>{tr('Каталог сервісів, які можна підключити до вашого простору. Активна кнопка означає, що підключення справді працює на сайті; решта позначена чесно — «Скоро».', 'Catalogus van diensten die u aan uw ruimte kunt koppelen. Een actieve knop betekent dat de koppeling echt werkt op de site; de rest is eerlijk gemarkeerd — «Binnenkort».')}</p>}
+          <p>{tr('Підключайте, перевіряйте й обслуговуйте сервіси. Стан кожного підключення береться із сервера; для ще не створених — чесний план.', 'Koppel, controleer en onderhoud diensten. De stand van elke koppeling komt van de server; voor wat nog niet gebouwd is staat een eerlijk plan.')}</p>
         </div>
         <dl className='il-cijfers'>
           <div><dt>{tr('У каталозі', 'In de catalogus')}</dt><dd>{INTEGRATIES.length}</dd></div>
@@ -350,72 +295,9 @@ export default function Integraties({ lang, context, ssoActief, directories, map
 
       {suiteFout ? <p className='il-melding' role='status'>{tr('Стан Google-підключень зараз не вдалося прочитати — картки показують лише каталог.', 'De status van de Google-koppelingen kon nu niet worden gelezen — de kaarten tonen alleen de catalogus.')}{suiteCode ? <code> {suiteCode}</code> : null}</p> : null}
 
-      {weergave === 'catalogus' && v2 ? (
+      {weergave === 'catalogus' ? (
         <div id='il-paneel-catalogus' role='tabpanel' aria-labelledby='il-tab-catalogus'>
           <CatalogusV2 lang={lang} levend={levend} stand={serverStand} href={href} wens={wens} onWens={wisselWens} onDetail={setOpen} onMappen={naarMappen} gelezenOp={gelezenOp} context={context} onVernieuw={() => void leesStatus()} />
-        </div>
-      ) : null}
-      {weergave === 'catalogus' && !v2 ? (
-        <div id='il-paneel-catalogus' role='tabpanel' aria-labelledby='il-tab-catalogus'>
-          <div className='il-werkbalk'>
-            <label className='il-zoek'>
-              <Search aria-hidden />
-              <span className='il-sr'>{tr('Пошук інтеграцій', 'Integraties zoeken')}</span>
-              <input ref={zoekRef} type='search' value={zoek} onChange={(e) => setZoek(e.target.value)} placeholder={tr('Пошук: назва, категорія, спосіб…', 'Zoeken: naam, categorie, methode…')} autoComplete='off' />
-              {zoek ? <button type='button' className='il-wis' onClick={() => { setZoek(''); zoekRef.current?.focus(); }} aria-label={tr('Очистити пошук', 'Zoekopdracht wissen')}><X aria-hidden /></button> : null}
-            </label>
-            <label className='il-sorteer'>
-              <span>{tr('Сортування', 'Sorteren')}</span>
-              <select data-hulp-vrij='sortering' value={sorteer} onChange={(e) => setSorteer(e.target.value as Sortering)}>
-                <option value='aanbevolen'>{tr('Спершу доступні', 'Eerst beschikbaar')}</option>
-                <option value='naam'>{tr('За назвою А–Я', 'Op naam A–Z')}</option>
-                <option value='categorie'>{tr('За категоріями', 'Per categorie')}</option>
-              </select>
-            </label>
-          </div>
-
-          <div className='il-filters'>
-            {/* 21.10.2026: 25 categorieën = 4170 px in 351 px; scrolde zonder hint → TabsRij als filtergroep (pijlen + vervaagde rand) */}
-            <TabsRij navKlasse='il-groep' rol='group' lang={lang} label={tr('Категорія', 'Categorie')}>
-              <button type='button' className={!cat ? 'is-actief' : ''} aria-pressed={!cat} onClick={() => setCat('')}><LayoutGrid aria-hidden />{tr('Усі', 'Alle')}<b>{INTEGRATIES.length}</b></button>
-              {CATEGORIEEN.map((c) => { const Ico = ICONEN[c.icoon] || LayoutGrid; return (
-                <button key={c.id} type='button' className={cat === c.id ? 'is-actief' : ''} aria-pressed={cat === c.id} onClick={() => setCat(cat === c.id ? '' : c.id)}><Ico aria-hidden />{c[lang]}<b>{tellers.per[c.id] || 0}</b></button>
-              ); })}
-            </TabsRij>
-            <div className='il-rij'>
-              <div className='il-groep is-klein' role='group' aria-label={tr('Доступність', 'Beschikbaarheid')}>
-                {(['', 'klaar', 'instellen', 'binnenkort'] as const).map((s) => (
-                  <button key={s || 'alle'} type='button' className={status === s ? 'is-actief' : ''} aria-pressed={status === s} onClick={() => setStatus(s)}>{s ? STATUS_LABEL[s][lang === 'uk' ? 0 : 1] : tr('Будь-яка', 'Alle')}</button>
-                ))}
-              </div>
-              <div className='il-groep is-klein' role='group' aria-label={tr('Спосіб підключення', 'Koppelmethode')}>
-                {(Object.keys(METHODE_LABEL) as IntegratieMethode[]).map((m) => (
-                  <button key={m} type='button' className={methodes.includes(m) ? 'is-actief' : ''} aria-pressed={methodes.includes(m)} onClick={() => wisselMethode(m)}>{METHODE_LABEL[m][lang === 'uk' ? 0 : 1]}</button>
-                ))}
-              </div>
-              <button type='button' className={`il-wens${alleenPop ? ' is-actief' : ''}`} aria-pressed={alleenPop} onClick={() => setAlleenPop((v) => !v)}><TrendingUp aria-hidden />{tr('Популярні', 'Populair')}</button>
-              <button type='button' className={`il-wens${alleenNieuw ? ' is-actief' : ''}`} aria-pressed={alleenNieuw} onClick={() => setAlleenNieuw((v) => !v)}><Sparkles aria-hidden />{tr('Нові', 'Nieuw')}</button>
-              <button type='button' className={`il-wens${alleenWens ? ' is-actief' : ''}`} aria-pressed={alleenWens} onClick={() => setAlleenWens((v) => !v)}><Star aria-hidden />{tr('Мій список', 'Mijn lijst')}<b>{wens.length}</b></button>
-              {filtersActief ? <button type='button' className='il-reset' onClick={wissen}><X aria-hidden />{tr('Скинути фільтри', 'Filters wissen')}</button> : null}
-            </div>
-          </div>
-
-          <p className='il-teller' role='status' aria-live='polite'>{tr(`Знайдено: ${resultaat.length} із ${INTEGRATIES.length}`, `Gevonden: ${resultaat.length} van ${INTEGRATIES.length}`)}</p>
-
-          {resultaat.length === 0 ? (
-            <div className='il-leeg'>
-              <Search aria-hidden />
-              <strong>{tr('Нічого не знайдено', 'Niets gevonden')}</strong>
-              <p>{alleenWens && !wens.length ? tr('Ваш список порожній: позначте зірочкою сервіси, які хочете бачити першими.', 'Uw lijst is leeg: markeer met de ster de diensten die u het eerst wilt zien.') : tr('Змініть запит або скиньте фільтри.', 'Pas de zoekopdracht aan of wis de filters.')}</p>
-              <button type='button' className='il-knop' onClick={wissen}>{tr('Скинути фільтри', 'Filters wissen')}</button>
-            </div>
-          ) : groepen.map((g) => (
-            <section key={g.id || 'alle'} className='il-sectie'>
-              {g.id ? <h3 className='il-sectiekop'>{(() => { const c = CATEGORIEEN.find((x) => x.id === g.id)!; const Ico = ICONEN[c.icoon] || LayoutGrid; return <><Ico aria-hidden />{c[lang]}<small>{c.beschrijving[lang === 'uk' ? 0 : 1]}</small></>; })()}</h3> : null}
-              <ul className='il-raster'>{g.lijst.map(kaart)}</ul>
-            </section>
-          ))}
-          <p className='il-noot'>{tr('«Мій список» зберігається лише в цьому браузері й нічого не підключає — це закладки для вашого вибору. Логотипи належать їхнім власникам і використані лише для впізнавання (набір simple-icons, CC0).', '«Mijn lijst» wordt alleen in deze browser bewaard en koppelt niets — het zijn bladwijzers voor uw keuze. Logo’s zijn van hun eigenaars en dienen alleen voor herkenning (simple-icons, CC0).')}</p>
         </div>
       ) : null}
 

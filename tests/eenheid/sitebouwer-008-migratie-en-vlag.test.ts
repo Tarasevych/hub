@@ -144,7 +144,7 @@ export async function main(): Promise<number> {
   const regelOk = Boolean(
     regel
     && regel.groep === 'schil'
-    && regel.status === 'experimenteel'
+    && regel.status === 'opruimen'
     && Array.isArray(regel.vereist)
     && regel.vereist.length === 1
     && regel.vereist[0] === 'sitebouwer-v1',
@@ -153,7 +153,7 @@ export async function main(): Promise<number> {
   const comboMet = valideerVlaggenCombinatie({ 'sitebouwer-vnext-v1': true, 'sitebouwer-v1': true });
   check('sitebouwer-vnext-v1 зареєстрований у VLAG_UITLEG із чистими двомовними описами uk/nl', uitlegOk);
   check(
-    'sitebouwer-vnext-v1 у VLAG_REGELS має groep=schil, status=experimenteel і vereist=[sitebouwer-v1]',
+    'sitebouwer-vnext-v1 у VLAG_REGELS має groep=schil, status=opruimen і vereist=[sitebouwer-v1]',
     regelOk && !comboZonder.ok && comboMet.ok,
   );
 

@@ -6,9 +6,10 @@
 //   • підключення/повторний вхід через наявний маршрут providers/google/connect/start.
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronDown, Clock, FolderOpen, FolderSync, History, Link2, LoaderCircle, Plus, Power, RefreshCw, Settings2, Star } from 'lucide-react';
-import { CLOUD_VNEXT_AANBIEDERS, cloudTekst, type CloudVnextAanbieder, type CloudWebdavKoppeling } from '../../shared/cloud-vnext-model';
+import { CLOUD_VNEXT_AANBIEDERS, cloudTekst, type CloudVnextAanbieder, type CloudWebdavAanbieder, type CloudWebdavKoppeling } from '../../shared/cloud-vnext-model';
 import type { CloudTaak } from '../../shared/cloud-overdracht-model';
 import { cloudClient, CloudFout, type IntegratiesUit } from '../cloud-vnext/cloud-client';
+import { cloudVnextUitbreidingClient } from '../cloud-vnext/cloud-vnext-client';
 import { useVlag } from '../functievlag-lezen';
 import Logo from '../merk/MerkLogo';
 import { accountStand, probleemUitleg, soortVan, wanneer, type AccountStand, type Soort } from './verbindingen-logica';
@@ -19,6 +20,8 @@ import './verbindingen.css';
 import '../cloud-klassiek-maquette.css';
 
 const AdapterBoomEnOverdrachten = lazy(() => import('../cloud-vnext/onderdelen/WebdavEnTaken').then((m) => ({ default: m.AdapterBoomEnOverdrachten })));
+const AutomatiseringenSectie = lazy(() => import('../cloud-vnext/onderdelen/WebdavEnTaken').then((m) => ({ default: m.AutomatiseringenSectie })));
+const WebdavAanbiederVeld = lazy(() => import('../cloud-vnext/onderdelen/WebdavEnTaken').then((m) => ({ default: m.WebdavAanbiederVeld })));
 
 type Lang = 'uk' | 'nl';
 const tr = (lang: Lang, uk: string, nl: string) => (lang === 'uk' ? uk : nl);
@@ -94,9 +97,11 @@ const Badge = ({ soort, tekst }: { soort: string; tekst: string }) => <span clas
 
 export default function VerbindingenCentrum({ lang, naarTab }: { lang: Lang; naarTab: (t: string) => void }) {
   const isMaquette = useIsMaquette();
+  const webdavAan = useVlag('cloud-webdav-v1', false);
   const boomAan = useVlag('cloud-adapters-boom-v1', false);
   const mqTekst = MAQUETTE_VBC_TEKSTEN[lang];
   const [data, setData] = useState<(IntegratiesUit & { webdav?: { koppelingen: CloudWebdavKoppeling[] } }) | null>(null);
+  const [webdavLijst, setWebdavLijst] = useState<CloudWebdavKoppeling[]>([]);
   const [taken, setTaken] = useState<CloudTaak[] | null>(null);
   const [fout, setFout] = useState('');
   const [laden, setLaden] = useState(true);
@@ -132,11 +137,23 @@ export default function VerbindingenCentrum({ lang, naarTab }: { lang: Lang; naa
   }, []);
 
   const laad = useCallback(async (): Promise<IntegratiesUit | null> => {
-    try { const v = await cloudClient.integraties(); setData(v); setFout(''); return v; }
+    try {
+      const v = (await cloudClient.integraties()) as IntegratiesUit & { webdav?: { koppelingen: CloudWebdavKoppeling[] } };
+      setData(v);
+      if (v.webdav?.koppelingen) {
+        setWebdavLijst(v.webdav.koppelingen);
+      } else if (webdavAan) {
+        void cloudVnextUitbreidingClient.webdavLijst().then((w) => setWebdavLijst(w.koppelingen)).catch(() => undefined);
+      } else {
+        setWebdavLijst([]);
+      }
+      setFout('');
+      return v;
+    }
     catch (e) { setFout(foutTekst(e instanceof CloudFout ? e.code : 'FOUT')); return null; }
     finally { setLaden(false); }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang]);
+  }, [lang, webdavAan]);
   useEffect(() => { void laad(); }, [laad]);
   useEffect(() => { let leeft = true; cloudClient.taken({ actie: 'lijst' }).then((r) => { if (leeft) setTaken(r.taken || []); }).catch(() => { if (leeft) setTaken([]); }); return () => { leeft = false; }; }, []);
 
@@ -446,12 +463,41 @@ export default function VerbindingenCentrum({ lang, naarTab }: { lang: Lang; naa
         )}
       </section>
 
+      {webdavAan ? (
+        <section className='vbc-blok' aria-labelledby='vbc-webdav' data-vbc-webdav=''>
+          <div className='vbc-blokkop'>
+            <h3 id='vbc-webdav'>{tr(lang, 'Власні сховища (WebDAV / Nextcloud / NAS)', 'Eigen opslag (WebDAV / Nextcloud / NAS)')}</h3>
+          </div>
+          {(['nextcloud', 'nas-webdav'] as CloudWebdavAanbieder[]).map((aanbiederId) => (
+            <div key={aanbiederId} className='vbc-webdav-item' data-vbc-webdav-aanbieder={aanbiederId}>
+              <Suspense fallback={null}>
+                <WebdavAanbiederVeld
+                  lang={lang}
+                  aanbieder={aanbiederId}
+                  koppelingen={webdavLijst}
+                  opGewijzigd={async () => { await laad(); }}
+                />
+              </Suspense>
+            </div>
+          ))}
+        </section>
+      ) : null}
+
+      {(webdavAan || gAccounts.some((a) => a.status === 'connected')) ? (
+        <Suspense fallback={null}>
+          <AutomatiseringenSectie
+            lang={lang}
+            googleAccounts={gAccounts}
+          />
+        </Suspense>
+      ) : null}
+
       {boomAan ? (
         <Suspense fallback={null}>
           <AdapterBoomEnOverdrachten
             lang={lang}
             heeftBronnen={{
-              nextcloud: Boolean(data?.webdav?.koppelingen?.some((k) => k.aanbieder === 'nextcloud' && k.status === 'connected')),
+              nextcloud: webdavLijst.some((k) => k.aanbieder === 'nextcloud' && k.status === 'connected'),
               s3: Boolean(data?.m4.aanbieders.some((x) => x.id === 's3' && x.accounts.some((acc) => acc.status === 'connected'))),
             }}
           />

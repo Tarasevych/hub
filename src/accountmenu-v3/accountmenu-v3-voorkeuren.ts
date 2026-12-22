@@ -1,5 +1,5 @@
-// Налаштування спадного меню облікового запису v3 (IDENTITEIT-008):
-// - вигляд переліку облікових записів: 'orbita' (Режим А, типово) або 'kaart' (Режим Б);
+// Налаштування спадного меню облікового запису v3 (IDENTITEIT-008 / OPRUIM-001):
+// - єдиний затверджений режим подання: 'orbita' (Орбіта світлин із вбудованим розкривним списком збережених акаунтів);
 // - пропорційний масштаб вікна: 0.78 .. 1.34 (типово 1.00);
 // - палітра кольорів (Модель В): короткий натиск гортає палітри по колу, правий натиск або утримання відкриває повний перелік.
 // ACCENT-001 (15.11.2026): «улюблений відтінок» більше не окрема палітра лише цього браузера (вона перемикала палітру на «Кольоровий»
@@ -10,7 +10,7 @@ import { ACCENT_KLEUREN, DIENST_ACCENT, type Accent, type DienstId } from '../..
 import { contrast, meng, type Waarden } from '../thema/paletten';
 import type { Palet } from '../thema/kern';
 
-export const ACCOUNTMENU_V3_INDELINGEN = ['orbita', 'kaart'] as const;
+export const ACCOUNTMENU_V3_INDELINGEN = ['orbita'] as const;
 export type AccountmenuV3Indeling = typeof ACCOUNTMENU_V3_INDELINGEN[number];
 
 export const ACCOUNTMENU_V3_SYSTEEM_PALETTEN = ['kleur', 'maquette', 'klassiek-wit', 'klassiek-zwart'] as const;
@@ -79,7 +79,7 @@ export function begrensschaal(waarde: unknown): number {
 }
 
 export function isAccountmenuV3Indeling(v: unknown): v is AccountmenuV3Indeling {
-  return v === 'orbita' || v === 'kaart';
+  return v === 'orbita';
 }
 
 export function isVasteTint(v: unknown): v is AccountmenuV3VasteTint {
@@ -161,9 +161,8 @@ export function useAccountmenuV3Voorkeuren(): AccountmenuV3Voorkeuren {
   return useSyncExternalStore(abonneer, leesAccountmenuV3Voorkeuren, leesAccountmenuV3Voorkeuren);
 }
 
-export function zetAccountmenuV3Indeling(indeling: AccountmenuV3Indeling): void {
-  if (!isAccountmenuV3Indeling(indeling)) return;
-  schrijfNaarOpslag({ ...leesAccountmenuV3Voorkeuren(), indeling });
+export function zetAccountmenuV3Indeling(_indeling: AccountmenuV3Indeling): void {
+  schrijfNaarOpslag({ ...leesAccountmenuV3Voorkeuren(), indeling: 'orbita' });
 }
 
 export function zetAccountmenuV3Schaal(schaal: number): void {

@@ -1,10 +1,7 @@
-// De wissel op api/afstemming tussen de oude «Матриця фактичної реалізації» en Afstemming vNext (UI-014, vlag
-// afstemming-vnext, migratie 0197) — zelfde patroon als src/CloudVnextWissel.tsx. Vlag UIT = exact de oude matrixpagina
-// (synchronoon geïmporteerd, zoals vroeger rechtstreeks in VerenigdDienstApp); de nieuwe pagina laadt lui.
+// Afstemming vNext (api/afstemming): OPRUIM-001 зафіксував єдину сторінку AfstemmingPagina без старої матриці реалізації.
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CircleCheckBig,
-  Filter,
   GitCompareArrows,
   History,
   LayoutDashboard,
@@ -17,7 +14,6 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { AfstemmingSectie } from '../shared/afstemming-model';
-import { useAfstemmingVnextStaat } from './afstemming-vnext/afstemming-vlag';
 import { canonicalNavigationUrl } from './canoniek-navigatie';
 import {
   MaquetteAnkerRail,
@@ -30,7 +26,6 @@ import { useIsMaquette } from './thema/useThema';
 import './afstemming-vnext/afstemming-maquette.css';
 import './afstemming-vnext/afstemming-klassiek.css';
 
-const CanonicalImplementationTruthMatrix = lazy(() => import('./CanoniekImplementatieWaarheidMatrix'));
 const Nieuw = lazy(() => import('./afstemming-vnext/AfstemmingPagina'));
 
 const LAAG_OPEN_SELECTOR =
@@ -54,7 +49,6 @@ const HELD_TEKSTEN = {
     primair: 'До доступу',
     secundair: 'Сховище таємниць',
     railTitelVnext: 'Розділи звірки',
-    railTitelMatrix: 'Матриця реалізації',
     statOnderdelen: 'розділів картотеки',
     statAssen: 'незалежні осі стану',
     statBewijs: 'перевірка доказів',
@@ -68,7 +62,6 @@ const HELD_TEKSTEN = {
     primair: 'Naar toegang',
     secundair: 'Geheimenkluis',
     railTitelVnext: 'Onderdelen afstemming',
-    railTitelMatrix: 'Realisatiematrix',
     statOnderdelen: 'onderdelen',
     statAssen: 'onafhankelijke assen',
     statBewijs: 'bewijscontrole',
@@ -77,11 +70,9 @@ const HELD_TEKSTEN = {
 
 type Props = { lang: 'uk' | 'nl'; sourceOrigin: string; tabContext: string };
 export default function AfstemmingWissel({ lang, sourceOrigin, tabContext }: Props) {
-  const { aan: vnext, klaar } = useAfstemmingVnextStaat();
   const isMaquette = useIsMaquette();
   const [laagOpen, setLaagOpen] = useState(false);
   const [stand, setStand] = useState<AfvStand>({ sectie: 'overzicht' });
-  const [matrixAnker, setMatrixAnker] = useState('matrix-filters');
 
   const taal = lang === 'nl' ? 'nl' : 'uk';
   const uk = taal === 'uk';
@@ -97,7 +88,7 @@ export default function AfstemmingWissel({ lang, sourceOrigin, tabContext }: Pro
       attributeFilter: ['class', 'open', 'hidden', 'aria-modal', 'data-mq-laag-open'],
       htmlAttributeFilter: ['data-mq-laag-open'],
     });
-  }, [vnext]);
+  }, []);
 
   useEffect(() => {
     const bijStand = (ev: Event) => {
@@ -116,45 +107,7 @@ export default function AfstemmingWissel({ lang, sourceOrigin, tabContext }: Pro
     [],
   );
 
-  const kiesMatrixAnker = useCallback((id: string) => {
-    setMatrixAnker(id);
-    if (id === 'matrix-filters') {
-      document.querySelector<HTMLElement>('.implementation-filters')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else if (id === 'matrix-zoek') {
-      const inp = document.querySelector<HTMLInputElement>('.implementation-search input');
-      inp?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      inp?.focus();
-    } else if (id === 'matrix-lijst') {
-      document.querySelector<HTMLElement>('.implementation-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, []);
-
   const ankerItems = useMemo<ReadonlyArray<MaquetteAnkerItem>>(() => {
-    if (!vnext) {
-      return [
-        {
-          id: 'groep-matrix',
-          label: uk ? 'Матриця реалізації' : 'Realisatiematrix',
-          icoon: Library,
-          soort: 'groep',
-          openStandaard: true,
-          kiesbaar: false,
-          kinderen: [
-            { id: 'matrix-filters', label: uk ? 'Фільтр статусів' : 'Statusfilter', icoon: Filter },
-            { id: 'matrix-zoek', label: uk ? 'Пошук за кодом' : 'Zoeken op claim', icoon: Search },
-            { id: 'matrix-lijst', label: uk ? 'Перелік тверджень' : 'Lijst van claims', icoon: CircleCheckBig },
-          ],
-        },
-        {
-          id: 'matrix-reset-filter',
-          label: uk ? 'Показати всі' : 'Alles tonen',
-          icoon: RefreshCw,
-          soort: 'actie',
-          onActie: () => document.querySelector<HTMLButtonElement>('.implementation-filters button:first-of-type')?.click(),
-        },
-      ];
-    }
-
     const aandachtTeller = (stand.aandacht || 0) + (stand.conflicten || 0);
     return [
       {
@@ -232,7 +185,7 @@ export default function AfstemmingWissel({ lang, sourceOrigin, tabContext }: Pro
         ],
       },
     ];
-  }, [vnext, uk, stand, stuurVnextNav]);
+  }, [uk, stand, stuurVnextNav]);
 
   const statistieken = useMemo<ReadonlyArray<MaquetteHeldStatistiek>>(
     () => [
@@ -271,28 +224,17 @@ export default function AfstemmingWissel({ lang, sourceOrigin, tabContext }: Pro
       {toonAnkerRail ? (
         <MaquetteAnkerRail
           lang={taal}
-          titel={vnext ? teksten.railTitelVnext : teksten.railTitelMatrix}
+          titel={teksten.railTitelVnext}
           ondertitel='api.tarasevych.com'
           items={ankerItems}
-          actief={vnext ? stand.sectie : matrixAnker}
-          onKies={(id) => {
-            if (vnext) stuurVnextNav({ sectie: id as AfstemmingSectie });
-            else kiesMatrixAnker(id);
-          }}
-          opslagSleutel={vnext ? 'api-afstemming-vnext' : 'api-afstemming-matrix'}
+          actief={stand.sectie}
+          onKies={(id) => stuurVnextNav({ sectie: id as AfstemmingSectie })}
+          opslagSleutel='api-afstemming-vnext'
         />
       ) : null}
-      {!klaar ? (
-        <p role='status' aria-busy='true' style={{ margin: 16 }}>{uk ? 'Завантаження...' : 'Laden...'}</p>
-      ) : !vnext ? (
-        <Suspense fallback={<p role='status' aria-busy='true' style={{ margin: 16 }}>{uk ? 'Завантаження...' : 'Laden...'}</p>}>
-          <CanonicalImplementationTruthMatrix lang={lang} />
-        </Suspense>
-      ) : (
-        <Suspense fallback={<p role='status' aria-busy='true' style={{ margin: 16 }}>{uk ? 'Завантаження...' : 'Laden...'}</p>}>
-          <Nieuw lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext} />
-        </Suspense>
-      )}
+      <Suspense fallback={<p role='status' aria-busy='true' style={{ margin: 16 }}>{uk ? 'Завантаження...' : 'Laden...'}</p>}>
+        <Nieuw lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext} />
+      </Suspense>
     </div>
   );
 }

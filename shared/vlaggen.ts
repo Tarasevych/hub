@@ -1139,12 +1139,12 @@ const VLAG_META: Record<string, VlagMeta> = {
   'identiteit-account-atelier': {
     functie: ['Кабінет і вхід', 'Account en inloggen'],
     groep: 'identiteit',
-    status: 'actief',
+    status: 'opruimen',
   },
   'identiteit-account-maquette': {
     functie: ['Кабінет і вхід', 'Account en inloggen'],
     groep: 'identiteit',
-    status: 'actief',
+    status: 'opruimen',
     vereist: ['identiteit-account-atelier'],
   },
   'apparaat-bevestiging-v1': {
@@ -1247,7 +1247,7 @@ const VLAG_META: Record<string, VlagMeta> = {
   'aanmeldmethoden-kaart-v2': {
     functie: ['Способи входу', 'Aanmeldmethoden'],
     groep: 'identiteit',
-    status: 'actief',
+    status: 'opruimen',
     vereist: ['aanmeldmethoden-vnext'],
   },
   'afstemming-vnext': {
@@ -1322,7 +1322,7 @@ const VLAG_META: Record<string, VlagMeta> = {
   'menu-kalender-foto-eigen': {
     functie: ['Пункти меню сервісів', 'Menu-items voor diensten'],
     groep: 'schil',
-    status: 'verouderd',
+    status: 'opruimen',
     verouderd: {
       sinds: 'CONSOLIDATIE-001',
       vervanger: 'accountmenu-v3',
@@ -1354,7 +1354,7 @@ const VLAG_META: Record<string, VlagMeta> = {
   'accountmenu-v2': {
     functie: ['Меню облікового запису', 'Accountmenu'],
     groep: 'schil',
-    status: 'verouderd',
+    status: 'opruimen',
     verouderd: {
       sinds: 'RELEASE-001',
       vervanger: 'accountmenu-v3',
@@ -1433,7 +1433,7 @@ const VLAG_META: Record<string, VlagMeta> = {
   'tech-ruimtes-v2-schaduw': {
     functie: ['Технічні простори', 'Technische ruimtes'],
     groep: 'tech-ai',
-    status: 'verouderd',
+    status: 'opruimen',
     vereist: ['tech-ruimtes-v2'],
     verouderd: {
       sinds: 'RELEASE-001',
@@ -1699,7 +1699,7 @@ const VLAG_META: Record<string, VlagMeta> = {
   'uitrol-keten-v1': {
     functie: ['Ланцюжок оновлень сайту', 'Updateketen van de site'],
     groep: 'tech-ai',
-    status: 'experimenteel',
+    status: 'opruimen',
   },
   'uitrol-opmerkingen-v1': {
     functie: ['Обговорення випусків оновлень', 'Bespreking van site-uitgaven'],
@@ -1714,7 +1714,7 @@ const VLAG_META: Record<string, VlagMeta> = {
   'sitebouwer-vnext-v1': {
     functie: ['Конструктор сайтів і сторінок', 'Site- en paginabouwer'],
     groep: 'schil',
-    status: 'experimenteel',
+    status: 'opruimen',
     vereist: ['sitebouwer-v1'],
   },
   'telegram-centrum-v1': {

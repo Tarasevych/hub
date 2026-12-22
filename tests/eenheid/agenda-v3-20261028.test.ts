@@ -74,7 +74,7 @@ export async function main(): Promise<number> {
   const mig = readFileSync('migrations/0125_agenda_v3_vlag.sql', 'utf8');
   check('vlag: migratie zet hem standaard UIT', /'agenda-v3'/.test(mig) && /false,\s*false/.test(mig) && /ON CONFLICT \(sleutel\) DO NOTHING/.test(mig));
   const oud = readFileSync('src/agenda/Agenda.tsx', 'utf8');
-  check('poort: zonder vlag de oude agenda; v3 lui geladen', /useAgendaV3\(\)/.test(oud) && /lazy\(\(\) => import\('\.\/v3\/AgendaPagina'\)\)/.test(oud) && /function AgendaOud/.test(oud));
+  check('poort: OPRUIM-001 зафіксовано v3 lui geladen', /lazy\(\(\) => import\('\.\/v3\/AgendaPagina'\)\)/.test(oud) && !/function AgendaOud/.test(oud));
   const v3 = ['AgendaPagina.tsx', 'onderdelen/GebeurtenisBewerker.tsx', 'onderdelen/VerbindingenLade.tsx', 'onderdelen/Terugkoppeling.tsx'].map((f) => readFileSync(`src/agenda/v3/${f}`, 'utf8')).join('\n');
   check('v3: niets verzonnen (geen Math.random, geen voorbeelddata)', !/Math\.random/.test(v3) && !/lorem|dummy/i.test(v3));
   check('v3: conflictpaneel, uitbreiding en sync-merken bestaan', ["data-agenda-conflict='1'", 'data-agenda-conflict-overnemen', 'data-agenda-conflict-overschrijven', 'data-agenda-uitbreiden', 'data-agenda-sync'].every((m) => v3.includes(m)));

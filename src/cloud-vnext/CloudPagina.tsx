@@ -25,7 +25,7 @@ const Vastleggen = lazy(() => import('./onderdelen/Vastleggen'));
 const PostvakIn = lazy(() => import('./onderdelen/PostvakIn'));
 const Zoeken = lazy(() => import('./onderdelen/Zoeken'));
 const Recent = lazy(() => import('./onderdelen/Recent'));
-const Integraties = lazy(() => import('./onderdelen/Integraties'));
+const VerbindingenCentrum = lazy(() => import('../verbindingen/VerbindingenCentrum'));
 const Bron = lazy(() => import('./onderdelen/Bron'));
 const AgendaFotos = lazy(() => import('./onderdelen/AgendaFotos'));
 
@@ -492,7 +492,7 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
       case 'recent': return <Recent {...props} />;
       case 'calendar': return <><IntegratieStrook lang={props.lang} dienst='agenda' /><AgendaFotos {...props} deel='calendar' /></>;
       case 'photos': return <><IntegratieStrook lang={props.lang} dienst='foto' /><AgendaFotos {...props} deel='photos' /></>;
-      case 'accounts': return <><IntegratieStrook lang={props.lang} dienst='cloud' /><Integraties {...props} /></>;
+      case 'accounts': return <><IntegratieStrook lang={props.lang} dienst='cloud' /><VerbindingenCentrum lang={props.lang} naarTab={(t) => props.naarTab(t as CloudTab)} /></>;
       case 'google': return <Bron {...props} bron='google-drive' />;
       case 'onedrive': return <Bron {...props} bron='onedrive' />;
       case 'dropbox': return <Bron {...props} bron='dropbox' />;

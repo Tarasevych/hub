@@ -266,11 +266,8 @@ export async function main(): Promise<number> {
     // 4. Перевірка повної заміни старого блоку в BeheerUitrolWeergave.tsx, REESTR-LOGO-001 та мобільного спливного розширення #ut-mob-expand-confirm
     const beheerTsx = readFileSync(join(root, 'src/BeheerUitrolWeergave.tsx'), 'utf8');
     check(
-      'BeheerUitrolWeergave.tsx: повністю замінює стару секцію ut-recent-titel на <UitrolRecentV3Blok при увімкненому прапорці зі збереженням гілки вимкнення (VLAG-001)',
-      beheerTsx.includes('const recentV3Aan = useUitrolRecentV3() || opmerkingenAan;') &&
-        beheerTsx.includes('<UitrolRecentV3Blok') &&
-        beheerTsx.includes("recentV3Aan ? (") &&
-        beheerTsx.includes("aria-labelledby='ut-recent-titel'"),
+      'BeheerUitrolWeergave.tsx: зафіксовано <UitrolRecentV3Blok (OPRUIM-001)',
+      beheerTsx.includes('<UitrolRecentV3Blok') && !beheerTsx.includes('!recentV3Aan'),
     );
 
     const merkBridgeTsx = readFileSync(join(root, 'src/uitrol/recent-v3/uitrol-recent-v3-merk.tsx'), 'utf8');
