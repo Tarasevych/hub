@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "claude/mcp-een-klik-2026-10-13",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:28.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка claude/mcp-een-klik-2026-10-13 (фіксація змін 2047dca68421, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/claude/mcp-een-klik-2026-10-13.",
+    "nl": "Gesloten historische tak claude/mcp-een-klik-2026-10-13 (commit 2047dca68421, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/claude/mcp-een-klik-2026-10-13."
+  },
+  "titel": {
+    "uk": "Закриття гілки claude/mcp-een-klik-2026-10-13",
+    "nl": "Sluiten van tak claude/mcp-een-klik-2026-10-13"
+  },
+  "laatsteCommit": "2047dca68421b581424fbb5d80e3d38776d52177",
+  "opgenomenIn": "refs/tags/archief/gesloten/claude/mcp-een-klik-2026-10-13"
+}

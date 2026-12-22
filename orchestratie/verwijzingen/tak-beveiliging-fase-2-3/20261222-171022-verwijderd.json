@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "beveiliging-fase-2-3",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:22.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка beveiliging-fase-2-3 (фіксація змін c5145c3c071f, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/beveiliging-fase-2-3.",
+    "nl": "Gesloten historische tak beveiliging-fase-2-3 (commit c5145c3c071f, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/beveiliging-fase-2-3."
+  },
+  "titel": {
+    "uk": "Закриття гілки beveiliging-fase-2-3",
+    "nl": "Sluiten van tak beveiliging-fase-2-3"
+  },
+  "laatsteCommit": "c5145c3c071feac45a6e27cb70016413526615b8",
+  "opgenomenIn": "refs/tags/archief/gesloten/beveiliging-fase-2-3"
+}

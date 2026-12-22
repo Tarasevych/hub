@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "claude/tech-profiel-2026-10-13",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:35.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка claude/tech-profiel-2026-10-13 (фіксація змін 5dba2cb35817, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/claude/tech-profiel-2026-10-13.",
+    "nl": "Gesloten historische tak claude/tech-profiel-2026-10-13 (commit 5dba2cb35817, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/claude/tech-profiel-2026-10-13."
+  },
+  "titel": {
+    "uk": "Закриття гілки claude/tech-profiel-2026-10-13",
+    "nl": "Sluiten van tak claude/tech-profiel-2026-10-13"
+  },
+  "laatsteCommit": "5dba2cb358170cd1bcdb3e9d92ba419bdaf79078",
+  "opgenomenIn": "refs/tags/archief/gesloten/claude/tech-profiel-2026-10-13"
+}

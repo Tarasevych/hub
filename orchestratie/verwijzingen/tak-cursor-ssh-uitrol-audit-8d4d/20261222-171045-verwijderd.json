@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "cursor/ssh-uitrol-audit-8d4d",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:45.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка cursor/ssh-uitrol-audit-8d4d (фіксація змін 0bf60856a2a5, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/cursor/ssh-uitrol-audit-8d4d.",
+    "nl": "Gesloten historische tak cursor/ssh-uitrol-audit-8d4d (commit 0bf60856a2a5, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/cursor/ssh-uitrol-audit-8d4d."
+  },
+  "titel": {
+    "uk": "Закриття гілки cursor/ssh-uitrol-audit-8d4d",
+    "nl": "Sluiten van tak cursor/ssh-uitrol-audit-8d4d"
+  },
+  "laatsteCommit": "0bf60856a2a51245c31d7096ecb78d0f8e0fa670",
+  "opgenomenIn": "refs/tags/archief/gesloten/cursor/ssh-uitrol-audit-8d4d"
+}

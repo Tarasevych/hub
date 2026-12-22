@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "feature/vaard-001-vaardigheden-20261115-112700",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:11:48.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка feature/vaard-001-vaardigheden-20261115-112700 (фіксація змін 30a9f5ff95f6, дата 2026-11-15); історію без втрат зафіксовано архівним тегом archief/gesloten/feature/vaard-001-vaardigheden-20261115-112700.",
+    "nl": "Gesloten historische tak feature/vaard-001-vaardigheden-20261115-112700 (commit 30a9f5ff95f6, datum 2026-11-15); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/feature/vaard-001-vaardigheden-20261115-112700."
+  },
+  "titel": {
+    "uk": "Закриття гілки feature/vaard-001-vaardigheden-20261115-112700",
+    "nl": "Sluiten van tak feature/vaard-001-vaardigheden-20261115-112700"
+  },
+  "laatsteCommit": "30a9f5ff95f6be5876bffae2059fc349d5457c56",
+  "opgenomenIn": "refs/tags/archief/gesloten/feature/vaard-001-vaardigheden-20261115-112700"
+}

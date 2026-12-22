@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "release/kluis-001-20261211-050500",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:12:52.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка release/kluis-001-20261211-050500 (фіксація змін bd3974db5041, дата 2026-12-11); історію без втрат зафіксовано архівним тегом archief/gesloten/release/kluis-001-20261211-050500.",
+    "nl": "Gesloten historische tak release/kluis-001-20261211-050500 (commit bd3974db5041, datum 2026-12-11); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/release/kluis-001-20261211-050500."
+  },
+  "titel": {
+    "uk": "Закриття гілки release/kluis-001-20261211-050500",
+    "nl": "Sluiten van tak release/kluis-001-20261211-050500"
+  },
+  "laatsteCommit": "bd3974db5041440de93ba06b6105b268e2e33273",
+  "opgenomenIn": "refs/tags/archief/gesloten/release/kluis-001-20261211-050500"
+}

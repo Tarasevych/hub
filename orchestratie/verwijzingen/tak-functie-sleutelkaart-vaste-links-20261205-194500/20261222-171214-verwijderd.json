@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "functie/sleutelkaart-vaste-links-20261205-194500",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:12:14.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка functie/sleutelkaart-vaste-links-20261205-194500 (фіксація змін 56071a0caa29, дата 2026-12-05); історію без втрат зафіксовано архівним тегом archief/gesloten/functie/sleutelkaart-vaste-links-20261205-194500.",
+    "nl": "Gesloten historische tak functie/sleutelkaart-vaste-links-20261205-194500 (commit 56071a0caa29, datum 2026-12-05); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/functie/sleutelkaart-vaste-links-20261205-194500."
+  },
+  "titel": {
+    "uk": "Закриття гілки functie/sleutelkaart-vaste-links-20261205-194500",
+    "nl": "Sluiten van tak functie/sleutelkaart-vaste-links-20261205-194500"
+  },
+  "laatsteCommit": "56071a0caa295dde0e9b4211d2a5a1182409811e",
+  "opgenomenIn": "refs/tags/archief/gesloten/functie/sleutelkaart-vaste-links-20261205-194500"
+}

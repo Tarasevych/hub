@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "wip/hub-voor-integratie-20261103",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:13:31.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка wip/hub-voor-integratie-20261103 (фіксація змін 3f48f835c6e9, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/wip/hub-voor-integratie-20261103.",
+    "nl": "Gesloten historische tak wip/hub-voor-integratie-20261103 (commit 3f48f835c6e9, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/wip/hub-voor-integratie-20261103."
+  },
+  "titel": {
+    "uk": "Закриття гілки wip/hub-voor-integratie-20261103",
+    "nl": "Sluiten van tak wip/hub-voor-integratie-20261103"
+  },
+  "laatsteCommit": "3f48f835c6e9cfaad2c715ca18826b09c38b8227",
+  "opgenomenIn": "refs/tags/archief/gesloten/wip/hub-voor-integratie-20261103"
+}

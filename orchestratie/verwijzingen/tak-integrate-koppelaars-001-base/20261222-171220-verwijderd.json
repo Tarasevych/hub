@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "integrate/koppelaars-001-base",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:12:20.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка integrate/koppelaars-001-base (фіксація змін e2d499a68253, дата 2026-12-06); історію без втрат зафіксовано архівним тегом archief/gesloten/integrate/koppelaars-001-base.",
+    "nl": "Gesloten historische tak integrate/koppelaars-001-base (commit e2d499a68253, datum 2026-12-06); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/integrate/koppelaars-001-base."
+  },
+  "titel": {
+    "uk": "Закриття гілки integrate/koppelaars-001-base",
+    "nl": "Sluiten van tak integrate/koppelaars-001-base"
+  },
+  "laatsteCommit": "e2d499a682533c93ccf717ccc97930bc2d43959f",
+  "opgenomenIn": "refs/tags/archief/gesloten/integrate/koppelaars-001-base"
+}

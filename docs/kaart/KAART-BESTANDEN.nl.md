@@ -469,7 +469,6 @@ Eveneens ongewijzigd: `migrations/` (migratienamen zijn vastgelegd in de databas
 | `src/taal-controller.ts` | `src/language-controller.ts` | export: `hasExplicitTabLanguage`, `resolveInitialLanguage`, `resolveAccountLanguage`, `persistBrowserLanguage` +1 |
 | `src/taal-vlag.css` | `src/language-flag.css` |  |
 | `src/tech/band-inschuiven.ts` | `src/tech/band-headroom.ts` | export: `DREMPEL_PX`, `MIN_TUSSEN_MS`, `OVERGANG_MS`, `RAND_PX` +7 — Technische band: verbergen bij naar beneden scrollen, tonen bij naar boven scrollen («headroom»), 18.10.2026. |
-| `src/use-extern-rechthoek.ts` | `src/use-external-rect.ts` | export: `useExternalRectGetter` |
 | `src/useCanoniekHubAuth.ts` | `src/useCanonicalHubAuth.ts` | export: `hubTabContext`, `hubAuthBody`, `useCanonicalHubAuth (default)` |
 | `src/useStabielWeergaveModel.ts` | `src/useStableViewModel.ts` | export: `useStableViewModel` |
 | `src/verenigd-dienst-inhoud.css` | `src/unified-service-content.css` |  |
@@ -498,11 +497,9 @@ Eveneens ongewijzigd: `migrations/` (migratienamen zijn vastgelegd in de databas
 | `src/ToegangslaagWeergave.tsx` | `src/AccessPlaneView.tsx` | export: `AccessPlaneView (default)` |
 | `src/ToegangssleutelsSectie.tsx` | `src/PasskeysSection.tsx` | export: `soortTekst`, `QR_HINT`, `PasskeysSection` — Instellingen → «Aanmeldmethoden» → Passkeys (RUNBOOK-VEILIGE-UITROL.md §13). Voor elke gebruiker: passkeys toevoegen, |
 | `src/aanmeld-omleiding.ts` | `src/redirect-login.ts` | export: `cleanRedirectReturnTo`, `redirectStartReason`, `startPrimaryRedirectLogin` |
-| `src/auth-stroom-beleid.ts` | `src/auth-flow-policy.ts` | export: `AUTH_RESTART_GRACE_MS`, `AUTH_CANCEL_RESTART`, `AUTH_CANCEL_USER` |
 | `src/kluis-meta.css` | `src/vault-meta.css` | Termijn/eigenaar van sleutels in de kluis (KluisMeta.tsx). Eigen kleuren: tekst ≥ 4.5:1 in licht en donker. |
 | `src/mcp-toestemming-opslag.ts` | `src/mcp-consent-store.ts` | export: `captureConsentFromUrl`, `getPendingConsent`, `clearPendingConsent` — Onthoudt een openstaand toestemmingsverzoek van Claude (?consent=<id>), ook als de gebruiker nog niet is ingelogd. |
 | `src/mcp-toestemming-venster.css` | `src/mcp-consent-modal.css` | Toestemmingsscherm (mcp.tarasevych.com/claude, McpToestemmingVenster.tsx). 20.10.2026: alleen fundamenttokens (src/ontwerp/tokens.css). |
-| `src/toegang-afgemeld.css` | `src/access-signed-out.css` |  |
 | `src/toegangslaag-panelen.tsx` | `src/access-plane-panels.tsx` | export: `naarSectie`, `AccessPlanePanels` — Instellingen → «Aanmeldmethoden»: één pagina zoals bij GitHub (RUNBOOK-VEILIGE-UITROL.md §13). |
 | `src/toegangslaag-teksten.ts` | `src/access-plane-copy.ts` | export: `t` |
 | `src/toegangslaag.css` | `src/access-plane.css` |  |
@@ -609,12 +606,10 @@ Eveneens ongewijzigd: `migrations/` (migratienamen zijn vastgelegd in de databas
 | `src/agenten-paneel.css` | `src/agents-panel.css` |  |
 | `src/agenten/gegevens.ts` | `src/agenten/data.ts` | export: `inRuimte`, `useOverzicht`, `useV2Overzicht`, `useDeurTokens` +5 — Gegevens voor /agents. Eén poller voor apparaten en wachtende acties (agents-data), de rest alleen bij openen, na een actie |
 | `src/browser-agent-hartslag.ts` | `src/browser-agent-heartbeat.ts` | export: `HEARTBEAT_EVENT`, `heartbeatToestand` — Houdt een door de gebruiker aangezette browserextensie actief zolang er een INGELOGDE pagina van de site open is. |
-| `src/browser-mogelijkheden-ui.ts` | `src/browser-capabilities-ui.ts` | export: `GROUPS`, `CAPABILITIES`, `DEFAULT_ENABLED`, `AUTO_HELP` — Mogelijkheden van de browserextensie zoals de gebruiker ze in het kabinet ziet: naam, groep en een uitleg voor AAN en UIT. |
 | `src/connector-activiteit.ts` | `src/connector-activity.ts` | export: `statusInfo`, `activityTitle`, `activityLink`, `sourceLabel` +4 |
 | `src/extensie-welkom-opslag.ts` | `src/extension-welcome-store.ts` | export: `captureWelcomeFromUrl`, `welcomePending`, `clearWelcome`, `isExtensiePagina` +3 — Onthoudt dat de extensie na het installeren de site opende met ?extension=welcome, ook als de gebruiker nog niet is ingelogd. |
 | `src/extensie-wizard.css` | `src/extension-wizard.css` |  |
 | `src/mcp-backups-kaart.css` | `src/mcp-backups-card.css` |  |
-| `src/mcp-brug.css` | `src/mcp-bridge.css` |  |
 | `src/mcp-catalogus.ts` | `src/mcp-catalog.ts` | export: `MCP_TABS`, `ESTATE`, `DOOR_TOOLS`, `TOOL_HELP` +1 |
 | `src/mcp-domein.css` | `src/mcp-estate.css` |  |
 | `src/mcp-teksten.ts` | `src/mcp-texts.ts` | export: `TOOL_TEXTS`, `textOf` — Alle zichtbare teksten per MCP-hulpmiddel in het Oekraïens en Nederlands (de Engelse beschrijving is alleen voor Claude zelf en verschijnt nooit op de… |
@@ -641,7 +636,6 @@ Eveneens ongewijzigd: `migrations/` (migratienamen zijn vastgelegd in de databas
 | `src/GoogleSuiteMediaWeergave.tsx` | `src/GoogleSuiteMediaView.tsx` | export: `GoogleCalendarView`, `GooglePhotosView` |
 | `src/HubBlokWidget.tsx` | `src/HubBlockWidget.tsx` | export: `HubBlockWidget (default)` |
 | `src/HubNotities.tsx` | `src/HubNotes.tsx` | export: `hubNotities`, `HubNotes (default)` — Hub → tabblad «Notities»: ECHTE notities, dezelfde als het MCP-hulpmiddel manage_hub_notes (bord-items kind 'note' |
-| `src/cloud-aanbieder-i18n.ts` | `src/cloud-provider-i18n.ts` | export: `cloudProviderText` |
 | `src/cloud-functioneel.css` | `src/cloud-functional.css` |  |
 | `src/cognitief-context.css` | `src/cognitive-context.css` |  |
 | `src/domotica.css` | `src/smart-home.css` |  |

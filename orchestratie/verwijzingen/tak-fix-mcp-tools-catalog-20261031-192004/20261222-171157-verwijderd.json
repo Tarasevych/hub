@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "fix/mcp-tools-catalog-20261031-192004",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:11:57.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка fix/mcp-tools-catalog-20261031-192004 (фіксація змін aca043a0290a, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/fix/mcp-tools-catalog-20261031-192004.",
+    "nl": "Gesloten historische tak fix/mcp-tools-catalog-20261031-192004 (commit aca043a0290a, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/fix/mcp-tools-catalog-20261031-192004."
+  },
+  "titel": {
+    "uk": "Закриття гілки fix/mcp-tools-catalog-20261031-192004",
+    "nl": "Sluiten van tak fix/mcp-tools-catalog-20261031-192004"
+  },
+  "laatsteCommit": "aca043a0290a0d87d1b808d660b5969a5a385e57",
+  "opgenomenIn": "refs/tags/archief/gesloten/fix/mcp-tools-catalog-20261031-192004"
+}

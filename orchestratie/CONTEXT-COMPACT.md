@@ -1,10 +1,10 @@
 <!-- GEGENEREERD door node scripts/orch.mjs context — niet met de hand wijzigen · ЗГЕНЕРОВАНО, не редагувати вручну -->
 # Mijn Ruimte — компактний контекст агента · compacte agentcontext
 
-- regelsVersie: `2.0.0`
-- regelsHash: `ed24e42ac5a6d1d57bd1fb93f8f8e338a23b04c7d0cdf6c1b4c78e710a17f183`
+- regelsVersie: `2.0.1`
+- regelsHash: `628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb`
 - kritiekHash: `15fb72c45e30c0347440c8bc5002934d080b229eb61ce20543f5d1cd49b43bf7` (НЕ підтверджено власником · NIET bevestigd door eigenaar)
-- база · basis: `20261222-093029` @ `594c208e8d0d83019c77f91ed154ab7b5594f0da` (geverifieerd_productie)
+- база · basis: `20261222-134901` @ `f7a86790948a40f1b603dde03fcec9298de3ab77` (geverifieerd_productie)
 - інтеграційна гілка · integratietak: `integratie`
 
 Вставте цей файл повністю на початку роботи. У відповіді-передачі вкажіть regelsHash і базовий commit, від якого ви працювали —
@@ -32,7 +32,7 @@
 
 0. **Перший крок кожного сеансу (BIJDRAGE-001):** `node scripts/orch.mjs begin --agent <id> [--taak <ID>] [--onderwerp <назва>] [--tekst "<завдання>"]` — перевірка правил, навички (завантажуються в теку агента самі), досьє функції з усією історією, хто працював і хто працює паралельно. Claude запускає це автоматично (`.claude/settings.json`). Деталі — §9.
 1. Прочитай цей файл (або `orchestratie/CONTEXT-COMPACT.md`, якщо нема доступу до репозиторію), `orchestratie/beleid.json` та при архітектурних змінах — `docs/hub/АРХІТЕКТУРНИЙ-МАНІФЕСТ-ПЛЮЩ.uk.md`.
-2. База коду: єдине джерело правди — живий сервер `https://hub.tarasevych.com/api/version` (звірено 22.12.2026: `20261222-093029` @ `594c208e8d0d83019c77f91ed154ab7b5594f0da`, `beleid.json → basis`). Робочі гілки створюють від живої основи / `voornaamst` (а не від застарілої `integratie`).
+2. База коду: єдине авторитетне джерело — [жива версія сайту (/api/version)](https://hub.tarasevych.com/api/version); поточний звіт — [ACTUELE-STAND.md](https://github.com/Tarasevych/hub/blob/voornaamst/orchestratie/ACTUELE-STAND.md) (`beleid.json → basis` є лише офлайн-орієнтиром). Гілки ведуть від живої основи / `voornaamst`.
 3. Зареєструй задачу: `node scripts/orch.mjs taak-start --id ORCH-001 --agent claude --basis <sha> --tak feature/orch-001-YYYYMMDD-HHMMSS`
    (без репозиторію — створи `ORCH-OVERDRACHT.json` вручну за зразком `orchestratie/sjablonen/ORCH-OVERDRACHT.json`).
 4. Запусти `node scripts/orch.mjs controleer` і `node scripts/orch.mjs versheid --taak <ID> --fase start`. Червоне — не починай, спершу перенеси зміни на нову базу/перечитай правила.
@@ -90,4 +90,4 @@
   або passkey на сайті (`eigenaar.soort = passkey`, запис у root-журналі); до того — «пропозиція».
 - **TRACE-001 (з 20261103-211555):** обов'язковий `ONTWIKKELARCHIEF.json` і підтверджена точна GitHub Release-asset SHA-256. Журнал зафіксовано, сервер і root відхиляють відсутнє, неправильне чи недоступне. Детальні умови нижче, B-007, deploy/ПРАВИЛА-ПАКЕТА-РОЗГОРТАННЯ.md §7.
 - **Обов'язкова публікація в GitHub Releases (REGELS-RELEASES-001, B-031):** після перевірки архіву агент оприлюднює випуск через гілку `release/<ID>-<versie>` і потік `.github/workflows/uitgave-publiceren.yml` (`.tar.gz`, `.sha256`, `-overdracht.zip`), звіряє digest і лише тоді звітує. Публікація не є розгортанням.
-- **Жива основа:** перед складанням і публікацією звір `/api/version` з `UITROL-BASIS`; розбіжність — перенести й скласти знову. `geinstalleerd.json` пише встановлювач/власник.
+- **Жива основа (B-038):** `orch pakket`/`status` беруть живу основу прямо з [живої версії сайту (/api/version)](https://hub.tarasevych.com/api/version); відставання `geinstalleerd.json` дає лише попередження, а не зупинку.

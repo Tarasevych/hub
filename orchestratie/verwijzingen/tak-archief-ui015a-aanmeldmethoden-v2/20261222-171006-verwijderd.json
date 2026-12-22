@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "archief/ui015a-aanmeldmethoden-v2",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:06.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка archief/ui015a-aanmeldmethoden-v2 (фіксація змін 5ece2d39d768, дата 2026-11-19); історію без втрат зафіксовано архівним тегом archief/gesloten/archief/ui015a-aanmeldmethoden-v2.",
+    "nl": "Gesloten historische tak archief/ui015a-aanmeldmethoden-v2 (commit 5ece2d39d768, datum 2026-11-19); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/archief/ui015a-aanmeldmethoden-v2."
+  },
+  "titel": {
+    "uk": "Закриття гілки archief/ui015a-aanmeldmethoden-v2",
+    "nl": "Sluiten van tak archief/ui015a-aanmeldmethoden-v2"
+  },
+  "laatsteCommit": "5ece2d39d768d6b7f4f35c548f2c6185168f6fc3",
+  "opgenomenIn": "refs/tags/archief/gesloten/archief/ui015a-aanmeldmethoden-v2"
+}

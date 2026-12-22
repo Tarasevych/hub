@@ -2,7 +2,7 @@
 //
 // De browserextensie (extension/content.js) praat met de pagina via window.postMessage (alleen van dezelfde pagina en
 // dezelfde origin) en kan zo een gestructureerde actie uitvoeren in plaats van op knoppen te "raden". Componenten melden hun
-// eigen acties aan met registerSiteActions() (of de hook useMcpContext). Staat de WebMCP-standaard (navigator.modelContext) in de
+// eigen acties aan met registerSiteActions(). Staat de WebMCP-standaard (navigator.modelContext) in de
 // browser, dan worden de basisacties daar ook geregistreerd.
 //
 // Veiligheid: wie een actie MAG laten lopen bepaalt de server (browser.invoke wacht standaard op een klik van de gebruiker, en een

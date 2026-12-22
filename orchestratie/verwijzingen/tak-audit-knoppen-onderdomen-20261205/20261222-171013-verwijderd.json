@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "audit/knoppen-onderdomen-20261205",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:13.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка audit/knoppen-onderdomen-20261205 (фіксація змін 8770467a4384, дата 2026-12-04); історію без втрат зафіксовано архівним тегом archief/gesloten/audit/knoppen-onderdomen-20261205.",
+    "nl": "Gesloten historische tak audit/knoppen-onderdomen-20261205 (commit 8770467a4384, datum 2026-12-04); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/audit/knoppen-onderdomen-20261205."
+  },
+  "titel": {
+    "uk": "Закриття гілки audit/knoppen-onderdomen-20261205",
+    "nl": "Sluiten van tak audit/knoppen-onderdomen-20261205"
+  },
+  "laatsteCommit": "8770467a4384e6c9da0968731ca0cbd246e21186",
+  "opgenomenIn": "refs/tags/archief/gesloten/audit/knoppen-onderdomen-20261205"
+}

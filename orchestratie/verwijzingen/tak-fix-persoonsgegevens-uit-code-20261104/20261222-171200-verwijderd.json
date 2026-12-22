@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "fix/persoonsgegevens-uit-code-20261104",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:12:00.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка fix/persoonsgegevens-uit-code-20261104 (фіксація змін 82ec9db986a6, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/fix/persoonsgegevens-uit-code-20261104.",
+    "nl": "Gesloten historische tak fix/persoonsgegevens-uit-code-20261104 (commit 82ec9db986a6, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/fix/persoonsgegevens-uit-code-20261104."
+  },
+  "titel": {
+    "uk": "Закриття гілки fix/persoonsgegevens-uit-code-20261104",
+    "nl": "Sluiten van tak fix/persoonsgegevens-uit-code-20261104"
+  },
+  "laatsteCommit": "82ec9db986a630480342f35be0cb2fcf5f9109f7",
+  "opgenomenIn": "refs/tags/archief/gesloten/fix/persoonsgegevens-uit-code-20261104"
+}

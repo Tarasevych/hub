@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "feature/ankers-002-uitgave-20261115-193802",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:55.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка feature/ankers-002-uitgave-20261115-193802 (фіксація змін 49f99d2489f2, дата 2026-11-16); історію без втрат зафіксовано архівним тегом 20261116-070705.",
+    "nl": "Gesloten historische tak feature/ankers-002-uitgave-20261115-193802 (commit 49f99d2489f2, datum 2026-11-16); volledige geschiedenis zonder verlies vastgelegd op archieftag 20261116-070705."
+  },
+  "titel": {
+    "uk": "Закриття гілки feature/ankers-002-uitgave-20261115-193802",
+    "nl": "Sluiten van tak feature/ankers-002-uitgave-20261115-193802"
+  },
+  "laatsteCommit": "49f99d2489f2a573e61df77d018426a86602915b",
+  "opgenomenIn": "refs/tags/20261116-070705"
+}

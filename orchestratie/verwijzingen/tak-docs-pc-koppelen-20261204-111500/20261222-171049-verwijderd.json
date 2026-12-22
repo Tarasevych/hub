@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "docs/pc-koppelen-20261204-111500",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:49.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка docs/pc-koppelen-20261204-111500 (фіксація змін 9a15afb46921, дата 2026-12-04); історію без втрат зафіксовано архівним тегом archief/gesloten/docs/pc-koppelen-20261204-111500.",
+    "nl": "Gesloten historische tak docs/pc-koppelen-20261204-111500 (commit 9a15afb46921, datum 2026-12-04); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/docs/pc-koppelen-20261204-111500."
+  },
+  "titel": {
+    "uk": "Закриття гілки docs/pc-koppelen-20261204-111500",
+    "nl": "Sluiten van tak docs/pc-koppelen-20261204-111500"
+  },
+  "laatsteCommit": "9a15afb4692123e8d7ce844c05fdbd8e10be9f5a",
+  "opgenomenIn": "refs/tags/archief/gesloten/docs/pc-koppelen-20261204-111500"
+}

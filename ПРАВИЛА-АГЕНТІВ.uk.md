@@ -35,7 +35,7 @@ Dit is de canonieke bron. Adapters (`CLAUDE.md`, `GEMINI.md`, …) verwijzen hie
 
 0. **Перший крок кожного сеансу (BIJDRAGE-001):** `node scripts/orch.mjs begin --agent <id> [--taak <ID>] [--onderwerp <назва>] [--tekst "<завдання>"]` — перевірка правил, навички (завантажуються в теку агента самі), досьє функції з усією історією, хто працював і хто працює паралельно. Claude запускає це автоматично (`.claude/settings.json`). Деталі — §9.
 1. Прочитай цей файл (або `orchestratie/CONTEXT-COMPACT.md`, якщо нема доступу до репозиторію), `orchestratie/beleid.json` та при архітектурних змінах — `docs/hub/АРХІТЕКТУРНИЙ-МАНІФЕСТ-ПЛЮЩ.uk.md`.
-2. База коду: єдине джерело правди — живий сервер `https://hub.tarasevych.com/api/version` (звірено 22.12.2026: `20261222-093029` @ `594c208e8d0d83019c77f91ed154ab7b5594f0da`, `beleid.json → basis`). Робочі гілки створюють від живої основи / `voornaamst` (а не від застарілої `integratie`).
+2. База коду: єдине авторитетне джерело — [жива версія сайту (/api/version)](https://hub.tarasevych.com/api/version); поточний звіт — [ACTUELE-STAND.md](https://github.com/Tarasevych/hub/blob/voornaamst/orchestratie/ACTUELE-STAND.md) (`beleid.json → basis` є лише офлайн-орієнтиром). Гілки ведуть від живої основи / `voornaamst`.
 3. Зареєструй задачу: `node scripts/orch.mjs taak-start --id ORCH-001 --agent claude --basis <sha> --tak feature/orch-001-YYYYMMDD-HHMMSS`
    (без репозиторію — створи `ORCH-OVERDRACHT.json` вручну за зразком `orchestratie/sjablonen/ORCH-OVERDRACHT.json`).
 4. Запусти `node scripts/orch.mjs controleer` і `node scripts/orch.mjs versheid --taak <ID> --fase start`. Червоне — не починай, спершу перенеси зміни на нову базу/перечитай правила.
@@ -93,7 +93,7 @@ Dit is de canonieke bron. Adapters (`CLAUDE.md`, `GEMINI.md`, …) verwijzen hie
   або passkey на сайті (`eigenaar.soort = passkey`, запис у root-журналі); до того — «пропозиція».
 - **TRACE-001 (з 20261103-211555):** обов'язковий `ONTWIKKELARCHIEF.json` і підтверджена точна GitHub Release-asset SHA-256. Журнал зафіксовано, сервер і root відхиляють відсутнє, неправильне чи недоступне. Детальні умови нижче, B-007, deploy/ПРАВИЛА-ПАКЕТА-РОЗГОРТАННЯ.md §7.
 - **Обов'язкова публікація в GitHub Releases (REGELS-RELEASES-001, B-031):** після перевірки архіву агент оприлюднює випуск через гілку `release/<ID>-<versie>` і потік `.github/workflows/uitgave-publiceren.yml` (`.tar.gz`, `.sha256`, `-overdracht.zip`), звіряє digest і лише тоді звітує. Публікація не є розгортанням.
-- **Жива основа:** перед складанням і публікацією звір `/api/version` з `UITROL-BASIS`; розбіжність — перенести й скласти знову. `geinstalleerd.json` пише встановлювач/власник.
+- **Жива основа (B-038):** `orch pakket`/`status` беруть живу основу прямо з [живої версії сайту (/api/version)](https://hub.tarasevych.com/api/version); відставання `geinstalleerd.json` дає лише попередження, а не зупинку.
 <!-- compact:einde -->
 ### Повні умови випуску, журналу й перевірок (§5)
 
@@ -117,14 +117,14 @@ Dit is de canonieke bron. Adapters (`CLAUDE.md`, `GEMINI.md`, …) verwijzen hie
   Сторінка «Оновлення», блок «Завантаження з GitHub Releases» (`src/uitrol/Upload.tsx`, сервер `backend/uitrol-github-ontvangen.ts`): функція `vindNieuwsteGithubRelease` запитує перелік `/releases?per_page=30` і `/releases/latest` паралельно; відкидає чернетки та випуски без `.tar.gz`; сортує за номером версії РРРРММДД-ГГХХСС за спаданням (за рівності — прямий випуск перед копією `uitrol-*` тієї самої версії, далі — за часом оприлюднення), щоб застаріла мітка Latest або старі теги `uitrol-*` не пропонували стару версію; показує власнику «Встановлено:» (поточна версія на сервері) і «На GitHub:» (найновіший або обраний випуск); виділяє ролі «останній», «проміжний», «встановлений», «старіший»; захищає від повторного завантаження вже наявного пакета; після завантаження запускає ту саму передперевірку, і пропозиція чекає схвалення ключем доступу. `pakket-controleer` і `versheid --fase overdracht` попереджають кодом `GITHUB_RELEASE_ONTBREEKT`, якщо для версії ще немає випуску.
   REGELS-RELEASES-001: na controle van het archief publiceert de agent zelf de uitgave in GitHub Releases (`gh release create` met `.tar.gz`, `.sha256` en `-overdracht.zip`), vergelijkt de digest en brengt pas daarna verslag uit met de link. Publicatie is geen installatie: alleen de eigenaar installeert via de pagina «Updates» met zijn passkey. De nieuwste uitgave volgens nummer JJJJMMDD-UUMMSS is de basis voor volgende pakketten; de pagina «Updates» haalt die zelf op (blok «Ophalen uit GitHub Releases»).
 
-- **Жива основа пакета (REGELS-RELEASES-001 / B-029, з 03.12.2026):** `orch pakket` і `deploy/uitrol/maak-voorstelpakket.sh` беруть `UITROL-BASIS` з `orchestratie/geinstalleerd.json` (інакше з `beleid.json → basis`). Цей файл часто відстає від дійсності, якщо його не оновили після встановлення. Тому перед складанням і знову перед публікацією в GitHub Releases агент **обов'язково** читає живий `https://hub.tarasevych.com/api/version` (поля `versie` і `commit`) і звіряє їх із основою пакета. Команда: `node scripts/orch.mjs levende-basis`. `orch pakket` сам зупиняє складання при розбіжності кодом `LEVENDE_BASIS_VERSCHILT` (або `LEVENDE_VERSIE_ONBEREIKBAAR`, якщо адресу не прочитано). Якщо живий сайт новіший за заявлену основу — не складати й не оприлюднювати: перенести зміни на фактично встановлену версію й скласти знову, інакше передконтроль сайту відхилить пакет кодом `BASIS_VEROUDERD` або `BASIS_COMMIT_VERSCHILT`.
+- **Жива основа пакета (REGELS-RELEASES-001 / B-038 Варіант 1А, з 22.12.2026):** єдиним авторитетним джерелом встановленої версії є [жива версія сайту (/api/version)](https://hub.tarasevych.com/api/version) (`https://hub.tarasevych.com/api/version`), а актуальний зведений звіт про випуски й задачі — [ACTUELE-STAND.md](https://github.com/Tarasevych/hub/blob/voornaamst/orchestratie/ACTUELE-STAND.md) (`orchestratie/ACTUELE-STAND.md`, оновлюється командою `node scripts/orch.mjs status --schrijf`). `orch pakket`, `orch levende-basis` та `orch status` самі читають `{ versie, commit }` із `https://hub.tarasevych.com/api/version` і підставляють їх у `UITROL-BASIS`. Файл `orchestratie/geinstalleerd.json` слугує лише офлайн-резервом: якщо він відстає від живого `/api/version`, `orch pakket` і `orch levende-basis` показують лише попередження `GEINSTALLEERD_BESTAND_ACHTER` і **не блокують** збирання. Якщо живий `/api/version` недоступний — збирання зупиняється кодом `LEVENDE_VERSIE_ONBEREIKBAAR`, а якщо гілка агента не містить живої фіксації змін — зупиняється кодом `INSTALLATIE_NIET_IN_HEAD` (треба перенести зміни поверх актуальної `voornaamst`).
 
-  **Хто оновлює `orchestratie/geinstalleerd.json`:** після кожного успішного встановлення (або повернення) це робить **встановлювач** (`deploy/installeer-app.sh`) або **власник**, записуючи `versie`, `bronCommit` (40 hex) і `bron` (`installer` або `eigenaar`), і фіксує зміну командою `node scripts/orch.mjs staat-commit`. Агент цей файл не пише: передача, що змінює файли стану, відхиляється. Агент не підміняє файл «на око» — він звіряється з живим `/api/version` і, за потреби, просить власника оновити запис факту установки.
+  **Хто оновлює `orchestratie/geinstalleerd.json` і `orchestratie/ACTUELE-STAND.md`:** `geinstalleerd.json` після встановлення може оновлювати встановлювач/власник (і зведений файл стану `ACTUELE-STAND.md` генерується через `node scripts/orch.mjs status --schrijf` та фіксується `staat-commit`), а правила більше не потребують ручного підняття `regelsVersie` після кожного релізу, бо посилаються на ці динамічні джерела.
 
 - **Перелік перед здачею пакета (передконтроль сайту, `backend/uitrol-voorcontrole.ts`, і обов'язкові кроки агента).** Кожен пункт має бути «так»; інакше архів не оприлюднювати й не звітувати власнику. У звіті познач пункти як виконані.
 
-  1. Живий `/api/version` (`https://hub.tarasevych.com/api/version`) прочитано; `versie` й 40-значна фіксація змін збігаються з `UITROL-BASIS`.
-  2. Запис `orchestratie/geinstalleerd.json` збігається з живим сайтом (якщо ні — див. вище: оновлює встановлювач/власник, агент переносить зміни).
+  1. [Жива версія сайту (/api/version)](https://hub.tarasevych.com/api/version) прочитана; `versie` й 40-значна фіксація змін збігаються з `UITROL-BASIS` (підтягнуто `orch pakket`).
+  2. Поточний зведений стан перевірено в [ACTUELE-STAND.md](https://github.com/Tarasevych/hub/blob/voornaamst/orchestratie/ACTUELE-STAND.md) (відставання офлайн-резерву `orchestratie/geinstalleerd.json` не блокує, якщо гілка містить живу фіксацію змін).
   3. Структура архіву: одна верхня тека, звичайні файли й теки, без посилань, пристроїв і шляхів за межі, прийнятний розмір (`structuur`).
   4. `UITROL-VERSIE` має вигляд РРРРММДД-ГГХХСС, збігається із заявленою і **новіша** за встановлену (`versie`).
   5. `UITROL-BASIS` повний; немає `BASIS_VEROUDERD` і `BASIS_COMMIT_VERSCHILT` (`basis`).
@@ -189,7 +189,9 @@ Dit is de canonieke bron. Adapters (`CLAUDE.md`, `GEMINI.md`, …) verwijzen hie
 | Задачі агентів | `orchestratie/taken/<TASK-ID>.json` |
 | Записи передач (усі канали, прийняті й відхилені) | `orchestratie/inleveringen/<TASK-ID>-<час>.json` |
 | Черга інтеграції | `orchestratie/wachtrij.json` |
-| Факт встановлення (пише встановлювач/власник) | `orchestratie/geinstalleerd.json` |
+| [Жива версія сайту (/api/version)](https://hub.tarasevych.com/api/version) | Єдине авторитетне джерело встановленої версії (`https://hub.tarasevych.com/api/version`) |
+| [Актуальний стан проєкту (ACTUELE-STAND.md)](https://github.com/Tarasevych/hub/blob/voornaamst/orchestratie/ACTUELE-STAND.md) | `orchestratie/ACTUELE-STAND.md` (генерується `node scripts/orch.mjs status --schrijf`) |
+| Офлайн-резерв встановлення (живий пріоритет — /api/version) | `orchestratie/geinstalleerd.json` |
 | Шаблони передачі | `orchestratie/sjablonen/` |
 | Пакети випуску (локально, не в git) | `uitvoer/` — `mijn-ruimte-<versie>.tar.gz` + `mijn-ruimte-<versie>-<agent>-overdracht.zip` (`orch pakket`) |
 | Стан координації при злитті | `.gitattributes` (`merge=orch-staat`: версія `integratie` перемагає) |
@@ -221,7 +223,7 @@ node scripts/orch.mjs taak-herlees --id ORCH-001     # «я перечитав �
 node scripts/orch.mjs werkruimte --taak ORCH-001     # ізольоване робоче дерево (git worktree) для задачі
 node scripts/orch.mjs inleveren --bron <zip|tar.gz|patch|тека|гілка> [--kanaal mcp|http_api|web_upload] [--overdracht od.json] [--taak ID] [--zonder-tests "причина"] [--push]
 node scripts/orch.mjs wachtrij toon|volgende|klaar|terugtrekken   # послідовна черга інтеграції
-node scripts/orch.mjs status                         # in_progress / integrated / released / installed по задачах
+node scripts/orch.mjs status [--schrijf]              # стан задач з /api/version; --schrijf оновлює ACTUELE-STAND.md
 node scripts/orch.mjs staat-commit                   # зафіксувати лише файли стану координації
 node scripts/orch.mjs pakket --taak ORCH-001 --auteur "Імʼя" [--manifest m.json] [--testresultaten t.json] [--sig p.sig] [--uit uitvoer]
                                                      # tar.gz (UITROL-BASIS) + <versie>-<agent>-overdracht.zip; задача → released

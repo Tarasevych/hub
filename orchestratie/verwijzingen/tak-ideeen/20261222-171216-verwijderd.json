@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "ideeen",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:12:16.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита та вже злита гілка ideeen (фіксація змін 43099fe071b7, дата 2026-12-16); збережена архівним тегом 20261216-121259.",
+    "nl": "Gesloten en al in voornaamst samengevoegde tak ideeen (commit 43099fe071b7, datum 2026-12-16); bewaard met archieftag 20261216-121259."
+  },
+  "titel": {
+    "uk": "Закриття гілки ideeen",
+    "nl": "Sluiten van tak ideeen"
+  },
+  "laatsteCommit": "43099fe071b7c4364820a41782efd35fe95c1015",
+  "opgenomenIn": "voornaamst"
+}

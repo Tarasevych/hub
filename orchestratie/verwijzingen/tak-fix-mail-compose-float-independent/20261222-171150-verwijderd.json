@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "fix/mail-compose-float-independent",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:11:50.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка fix/mail-compose-float-independent (фіксація змін 307f03d1255f, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/fix/mail-compose-float-independent.",
+    "nl": "Gesloten historische tak fix/mail-compose-float-independent (commit 307f03d1255f, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/fix/mail-compose-float-independent."
+  },
+  "titel": {
+    "uk": "Закриття гілки fix/mail-compose-float-independent",
+    "nl": "Sluiten van tak fix/mail-compose-float-independent"
+  },
+  "laatsteCommit": "307f03d1255f777cc4d0833fbf35be0013165f0d",
+  "opgenomenIn": "refs/tags/archief/gesloten/fix/mail-compose-float-independent"
+}

@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "fix/orch-001-audit-20261031-170250",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:11:58.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка fix/orch-001-audit-20261031-170250 (фіксація змін 1d1e4542be33, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/fix/orch-001-audit-20261031-170250.",
+    "nl": "Gesloten historische tak fix/orch-001-audit-20261031-170250 (commit 1d1e4542be33, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/fix/orch-001-audit-20261031-170250."
+  },
+  "titel": {
+    "uk": "Закриття гілки fix/orch-001-audit-20261031-170250",
+    "nl": "Sluiten van tak fix/orch-001-audit-20261031-170250"
+  },
+  "laatsteCommit": "1d1e4542be333597a3b29d4784c1e7e88ae4867b",
+  "opgenomenIn": "refs/tags/archief/gesloten/fix/orch-001-audit-20261031-170250"
+}

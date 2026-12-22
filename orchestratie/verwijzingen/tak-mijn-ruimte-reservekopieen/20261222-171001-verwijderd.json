@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "Mijn-ruimte-reservekopieen",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:01.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита та вже злита гілка Mijn-ruimte-reservekopieën (фіксація змін 1f377caf2eb4, дата 2026-09-24); збережена архівним тегом 20261010-ux.",
+    "nl": "Gesloten en al in voornaamst samengevoegde tak Mijn-ruimte-reservekopieën (commit 1f377caf2eb4, datum 2026-09-24); bewaard met archieftag 20261010-ux."
+  },
+  "titel": {
+    "uk": "Закриття гілки Mijn-ruimte-reservekopieën",
+    "nl": "Sluiten van tak Mijn-ruimte-reservekopieën"
+  },
+  "laatsteCommit": "1f377caf2eb4de20418b569d08a4029aa6583d59",
+  "opgenomenIn": "voornaamst"
+}

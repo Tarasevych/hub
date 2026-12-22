@@ -14,13 +14,13 @@
 //                               Завжди лише довірений controleer (без коду з пакета). --tests / --standaardtests (beleid.inlevering.standaardTests)
 //                               ВИКОНУЮТЬ КОД ІЗ ПАКЕТА АГЕНТА на цій машині — лише для перевірених пакетів, в ізольованому середовищі.
 //   wachtrij toon|volgende|klaar|terugtrekken   послідовна черга інтеграції (klaar: --taak X --uitkomst integrated|afgewezen [--hoofd sha])
-//   status                      огляд задач: in_progress / integrated / released / installed (installed — лише з orchestratie/geinstalleerd.json)
+//   status [--schrijf] [--offline]  огляд задач (бере живий /api/version; --schrijf оновлює orchestratie/ACTUELE-STAND.md)
 //   werkruimte --taak X [--pad P]   ізольоване робоче дерево (git worktree) для задачі
-//   staat-commit [--bericht "…"]    закомітити лише файли стану координації (taken, inleveringen, wachtrij, geinstalleerd)
+//   staat-commit [--bericht "…"]    закомітити лише файли стану координації (taken, inleveringen, wachtrij, geinstalleerd, ACTUELE-STAND)
 //   pakket --taak X --auteur "Імʼя" [--versie V] [--uit map] [--manifest m.json] [--testresultaten t.json] [--sig p.sig] [--samenvatting-uk …] [--samenvatting-nl …] [--niet-gedaan …]
 //                               зібрати mijn-ruimte-<V>.tar.gz (сумісний, через maak-voorstelpakket.sh, з UITROL-BASIS) + mijn-ruimte-<V>-<agent>-overdracht.zip
 //   pakket-controleer --bron <zip>  перевірити пакет передачі без встановлення (цілісність, метадані, база, правила; попередження, якщо немає GitHub Release)
-//   levende-basis                   звірити orchestratie/geinstalleerd.json із живим /api/version (зупиняє складання при розбіжності)
+//   levende-basis [--strikt-bestand]  визначити живу основу з /api/version (--strikt-bestand падає при відставанні geinstalleerd.json)
 //   begin [--agent a] [--taak X] [--onderwerp naam]… [--tekst "…"] [--kort]   BIJDRAGE-001: єдиний старт — правила, навички (і їх завантаження), досьє функції, хто працював і хто паралельно
 //   bijdrage --taak X --agent a --platform p --model m --opdrachtgever "Імʼя" --soort s --wat "…" [--waarom "…"] [--bouwt-voort-op id]… [--onderwerp n]… [--pr N]
 //                               [--soort correctie --corrigeert <id>… --juist-agent a --juist-platform p --juist-model m --juist-model-bron eigenaar] — KLIMOP-018: виправити виконавця попередніх записів
@@ -38,11 +38,11 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  CONTEXT_PAD, OVERDRACHT_ZIP, SHA40, TAR_NAAM, compacteContext, controleerAdapter, controleerLock, eigenaarStatus, kritiekBericht, normaliseer, statusAfleiden, valideerBeleid, valideerTaak,
+  CONTEXT_PAD, OVERDRACHT_ZIP, SHA40, TAR_NAAM, compacteContext, controleerAdapter, controleerLock, eigenaarStatus, kritiekBericht, maakActueleStand, normaliseer, statusAfleiden, valideerBeleid, valideerTaak,
   vergrendel, verifieerSshsig, versheid, wachtrijKlaar, wachtrijTerugtrekken, wachtrijVolgende, REGELS_NAMESPACE, TAAK_STATEN,
 } from './orch/kern.mjs';
 import { inleveren, registreerInlevering } from './orch/inleveren.mjs';
-import { basisVoorPakket, controleerGithubReleaseAanwezig, controleerLevendeBasis, controleerOverdrachtPakket, haalLevendeVersie, LEVENDE_VERSIE_STANDAARD_URL, maakOverdrachtPakket, toetsLevendeBasisVoorPakket } from './orch/pakket.mjs';
+import { basisVoorPakket, bepaalActueleBasis, controleerGithubReleaseAanwezig, controleerLevendeBasis, controleerOverdrachtPakket, haalLevendeVersie, LEVENDE_VERSIE_STANDAARD_URL, maakOverdrachtPakket, toetsLevendeBasisVoorPakket } from './orch/pakket.mjs';
 import { behoudTegen, cliBegin, cliBehoud, cliBijdrage, cliBijdragen, cliOnderwerp, cliSpiegel, cliVerwijzing, cliVerwijzingen, controleerBijdragenEnOnderwerpen } from './orch/begin.mjs';
 
 const args = process.argv.slice(2);
@@ -279,13 +279,43 @@ function doeWachtrij() {
 
 function doeStatus() {
   const beleid = laadBeleid();
+  const lock = laadLock();
   const gi = existsSync(P(beleid.geinstalleerd.bestand)) ? leesJson(beleid.geinstalleerd.bestand) : null;
+  const url = optie('url', beleid.geinstalleerd?.levendeUrl || LEVENDE_VERSIE_STANDAARD_URL);
+  const offline = args.includes('--offline') || process.env.ORCH_SLA_LEVENDE_VERSIE_OVER === '1';
+  const levend = offline ? { ok: false, overgeslagen: true } : haalLevendeVersie(url);
+  const actueelBasis = levend.ok
+    ? { versie: levend.versie, bronCommit: levend.commit, bron: `levende-site (${url})` }
+    : (gi ? { versie: gi.versie, bronCommit: gi.bronCommit, bron: `geinstalleerd.json (${gi.bron ?? 'onbekend'})` } : null);
   const isVoorouder = (a, b) => git('merge-base', '--is-ancestor', a, b) !== null;
-  console.log(`basis: ${beleid.basis.versie} @ ${beleid.basis.bronCommit.slice(0, 12)} (${beleid.basis.verificatie}) · geïnstalleerd: ${gi ? `${gi.versie} @ ${gi.bronCommit.slice(0, 12)} (${gi.bron})` : 'onbekend — orchestratie/geinstalleerd.json ontbreekt'}`);
-  if (!existsSync(P(TAKEN))) return 0;
-  for (const f of readdirSync(P(TAKEN)).filter((n) => n.endsWith('.json'))) {
-    const t = leesJson(`${TAKEN}/${f}`); const s = statusAfleiden(t, gi, isVoorouder);
-    console.log(`  ${t.id.padEnd(10)} ${s.status.padEnd(12)} ${t.agent.padEnd(12)} ${t.tak}  — ${s.bron}`);
+  const liveLabel = levend.ok ? `live: ${levend.versie} @ ${levend.commit.slice(0, 12)}` : `live: ${offline ? 'offline' : levend.reden || 'onbereikbaar'}`;
+  console.log(`basis: ${beleid.basis.versie} @ ${beleid.basis.bronCommit.slice(0, 12)} (${beleid.basis.verificatie}) · ${liveLabel} · geïnstalleerd.json: ${gi ? `${gi.versie} @ ${gi.bronCommit.slice(0, 12)} (${gi.bron})` : 'ontbreekt'}`);
+  const takenUit = [];
+  if (existsSync(P(TAKEN))) {
+    for (const f of readdirSync(P(TAKEN)).filter((n) => n.endsWith('.json')).sort()) {
+      const t = leesJson(`${TAKEN}/${f}`); const s = statusAfleiden(t, actueelBasis, isVoorouder);
+      console.log(`  ${t.id.padEnd(10)} ${s.status.padEnd(12)} ${t.agent.padEnd(12)} ${t.tak}  — ${s.bron}`);
+      takenUit.push({ ...t, status: s.status, bron: s.bron });
+    }
+  }
+  if (args.includes('--schrijf')) {
+    const archiefMap = 'orchestratie/ontwikkelarchieven';
+    const dossiers = existsSync(P(archiefMap))
+      ? readdirSync(P(archiefMap)).filter((n) => n.endsWith('.json')).map((n) => {
+          try { const d = leesJson(`${archiefMap}/${n}`); return { taakId: d.taakId || n.slice(0, -5), datum: d.datum || '', titel: d.titel || '' }; } catch { return null; }
+        }).filter(Boolean)
+      : [];
+    const tekst = maakActueleStand({
+      levend,
+      lokaleBasis: gi ? { versie: gi.versie, bronCommit: gi.bronCommit, bron: gi.bron } : null,
+      beleid,
+      lock,
+      taken: takenUit,
+      dossiers,
+      levendeUrl: url,
+    });
+    writeFileSync(P('orchestratie/ACTUELE-STAND.md'), tekst);
+    console.log('geschreven: orchestratie/ACTUELE-STAND.md');
   }
   return 0;
 }
@@ -301,7 +331,7 @@ function doeWerkruimte() {
 }
 
 function staatCommit() {
-  const paden = ['orchestratie/taken', 'orchestratie/inleveringen', 'orchestratie/wachtrij.json', 'orchestratie/geinstalleerd.json'].filter((p) => existsSync(P(p)));
+  const paden = ['orchestratie/taken', 'orchestratie/inleveringen', 'orchestratie/wachtrij.json', 'orchestratie/geinstalleerd.json', 'orchestratie/ACTUELE-STAND.md'].filter((p) => existsSync(P(p)));
   if (git('add', '--', ...paden) === null) { console.log('FOUT STAAT_ADD: git add мислукт'); return 1; }
   const gestaged = git('diff', '--cached', '--name-only', '--', ...paden) || '';
   if (!gestaged) { console.log('niets te committen: стан координації не змінився'); return 0; }
@@ -339,21 +369,24 @@ function doeLevendeBasis() {
   const beleid = laadBeleid();
   const basis = basisVoorPakket(wortel, beleid);
   const url = optie('url', beleid.geinstalleerd?.levendeUrl || LEVENDE_VERSIE_STANDAARD_URL);
-  console.log(`заявлена основа · opgegeven basis: ${basis.versie} @ ${basis.commit} (${basis.bron})`);
+  const striktBestand = args.includes('--strikt-bestand');
+  console.log(`локальний резерв · lokale basis: ${basis.versie} @ ${basis.commit} (${basis.bron})`);
   console.log(`жива адреса · live URL: ${url}`);
   if (process.env.ORCH_SLA_LEVENDE_VERSIE_OVER === '1') { console.log('перевірку живої основи пропущено (ORCH_SLA_LEVENDE_VERSIE_OVER=1)'); return 0; }
   const levend = haalLevendeVersie(url);
   if (levend.overgeslagen) { console.log('перевірку живої основи пропущено (ORCH_SLA_LEVENDE_VERSIE_OVER=1)'); return 0; }
   if (!levend.ok) {
-    const z = toetsLevendeBasisVoorPakket(basis, { url });
+    const z = bepaalActueleBasis(basis, levend, { url, verplicht: true }).zaken;
     toon(z);
     console.log('ORCH levende-basis: живий /api/version не прочитано · live /api/version niet gelezen');
     return 1;
   }
   console.log(`живий сайт · live site: ${levend.versie} @ ${levend.commit}`);
-  const z = controleerLevendeBasis(basis, levend);
+  const z = striktBestand ? controleerLevendeBasis(basis, levend) : bepaalActueleBasis(basis, levend, { url, verplicht: true }).zaken;
   const code = toon(z);
-  console.log(code ? 'ORCH levende-basis: РОЗБІЖНІСТЬ · AFWIJKING — складати й оприлюднювати не можна' : 'ORCH levende-basis: збігається зі живим сайтом · komt overeen met de live site');
+  console.log(code
+    ? 'ORCH levende-basis: РОЗБІЖНІСТЬ · AFWIJKING — складати й оприлюднювати не можна'
+    : 'ORCH levende-basis: авторитетна жива основа підтверджена · gezaghebbende live basis bevestigd');
   return code;
 }
 

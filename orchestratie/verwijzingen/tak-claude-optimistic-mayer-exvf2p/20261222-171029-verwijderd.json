@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "claude/optimistic-mayer-exvf2p",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:29.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка claude/optimistic-mayer-exvf2p (фіксація змін 7ae8c40350f4, дата 2026-11-13); історію без втрат зафіксовано архівним тегом archief/gesloten/claude/optimistic-mayer-exvf2p.",
+    "nl": "Gesloten historische tak claude/optimistic-mayer-exvf2p (commit 7ae8c40350f4, datum 2026-11-13); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/claude/optimistic-mayer-exvf2p."
+  },
+  "titel": {
+    "uk": "Закриття гілки claude/optimistic-mayer-exvf2p",
+    "nl": "Sluiten van tak claude/optimistic-mayer-exvf2p"
+  },
+  "laatsteCommit": "7ae8c40350f421795ec3a1f295ed9c354b5632be",
+  "opgenomenIn": "refs/tags/archief/gesloten/claude/optimistic-mayer-exvf2p"
+}

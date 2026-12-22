@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "archief/ui015b-extern-aanmelden",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:07.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка archief/ui015b-extern-aanmelden (фіксація змін 0d0e4b8c1ea0, дата 2026-11-19); історію без втрат зафіксовано архівним тегом archief/gesloten/archief/ui015b-extern-aanmelden.",
+    "nl": "Gesloten historische tak archief/ui015b-extern-aanmelden (commit 0d0e4b8c1ea0, datum 2026-11-19); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/archief/ui015b-extern-aanmelden."
+  },
+  "titel": {
+    "uk": "Закриття гілки archief/ui015b-extern-aanmelden",
+    "nl": "Sluiten van tak archief/ui015b-extern-aanmelden"
+  },
+  "laatsteCommit": "0d0e4b8c1ea03d0da8cd803843b1c434e477df3d",
+  "opgenomenIn": "refs/tags/archief/gesloten/archief/ui015b-extern-aanmelden"
+}

@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "archief/mobiel-traag-analyse",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:04.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка archief/mobiel-traag-analyse (фіксація змін a47b55f32e64, дата 2026-11-19); історію без втрат зафіксовано архівним тегом archief/gesloten/archief/mobiel-traag-analyse.",
+    "nl": "Gesloten historische tak archief/mobiel-traag-analyse (commit a47b55f32e64, datum 2026-11-19); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/archief/mobiel-traag-analyse."
+  },
+  "titel": {
+    "uk": "Закриття гілки archief/mobiel-traag-analyse",
+    "nl": "Sluiten van tak archief/mobiel-traag-analyse"
+  },
+  "laatsteCommit": "a47b55f32e64c852030f1d0e89853b5be265a932",
+  "opgenomenIn": "refs/tags/archief/gesloten/archief/mobiel-traag-analyse"
+}

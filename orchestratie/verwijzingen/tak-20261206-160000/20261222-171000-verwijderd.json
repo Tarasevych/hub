@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "20261206-160000",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:00.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка 20261206-160000 (фіксація змін efb29e3e47dd, дата 2026-12-06); історію без втрат зафіксовано архівним тегом archief/gesloten/20261206-160000.",
+    "nl": "Gesloten historische tak 20261206-160000 (commit efb29e3e47dd, datum 2026-12-06); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/20261206-160000."
+  },
+  "titel": {
+    "uk": "Закриття гілки 20261206-160000",
+    "nl": "Sluiten van tak 20261206-160000"
+  },
+  "laatsteCommit": "efb29e3e47dd48d714a1f75a953f3235c3aed5f5",
+  "opgenomenIn": "refs/tags/archief/gesloten/20261206-160000"
+}

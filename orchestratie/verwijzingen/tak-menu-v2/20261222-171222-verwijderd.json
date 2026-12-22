@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "menu-v2",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:12:22.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка menu-v2 (фіксація змін cf6f3cb6aa25, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/menu-v2.",
+    "nl": "Gesloten historische tak menu-v2 (commit cf6f3cb6aa25, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/menu-v2."
+  },
+  "titel": {
+    "uk": "Закриття гілки menu-v2",
+    "nl": "Sluiten van tak menu-v2"
+  },
+  "laatsteCommit": "cf6f3cb6aa25044a594a3dcb1dfedf2efbcac610",
+  "opgenomenIn": "refs/tags/archief/gesloten/menu-v2"
+}

@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "fix/sec-001-20261031-000224",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:12:02.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка fix/sec-001-20261031-000224 (фіксація змін 61e25be49753, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/fix/sec-001-20261031-000224.",
+    "nl": "Gesloten historische tak fix/sec-001-20261031-000224 (commit 61e25be49753, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/fix/sec-001-20261031-000224."
+  },
+  "titel": {
+    "uk": "Закриття гілки fix/sec-001-20261031-000224",
+    "nl": "Sluiten van tak fix/sec-001-20261031-000224"
+  },
+  "laatsteCommit": "61e25be49753ce82cde56b546ac133a57878b99f",
+  "opgenomenIn": "refs/tags/archief/gesloten/fix/sec-001-20261031-000224"
+}

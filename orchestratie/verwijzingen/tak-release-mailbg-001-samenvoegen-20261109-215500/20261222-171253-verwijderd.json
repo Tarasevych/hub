@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "release/mailbg-001-samenvoegen-20261109-215500",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:12:53.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита та вже злита гілка release/mailbg-001-samenvoegen-20261109-215500 (фіксація змін 2cc45b1f16d7, дата 2026-11-09); збережена архівним тегом 20261109-210726.",
+    "nl": "Gesloten en al in voornaamst samengevoegde tak release/mailbg-001-samenvoegen-20261109-215500 (commit 2cc45b1f16d7, datum 2026-11-09); bewaard met archieftag 20261109-210726."
+  },
+  "titel": {
+    "uk": "Закриття гілки release/mailbg-001-samenvoegen-20261109-215500",
+    "nl": "Sluiten van tak release/mailbg-001-samenvoegen-20261109-215500"
+  },
+  "laatsteCommit": "2cc45b1f16d7e08dcee19072440d651b0f2be81b",
+  "opgenomenIn": "voornaamst"
+}

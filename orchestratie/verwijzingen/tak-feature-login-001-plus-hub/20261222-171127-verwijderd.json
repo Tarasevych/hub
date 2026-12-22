@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "feature/login-001-plus-hub",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:11:27.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка feature/login-001-plus-hub (фіксація змін 350ce4811883, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/feature/login-001-plus-hub.",
+    "nl": "Gesloten historische tak feature/login-001-plus-hub (commit 350ce4811883, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/feature/login-001-plus-hub."
+  },
+  "titel": {
+    "uk": "Закриття гілки feature/login-001-plus-hub",
+    "nl": "Sluiten van tak feature/login-001-plus-hub"
+  },
+  "laatsteCommit": "350ce48118831b131be533d505fd4f34a97aaeef",
+  "opgenomenIn": "refs/tags/archief/gesloten/feature/login-001-plus-hub"
+}

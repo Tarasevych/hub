@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "integrate/agenten-001-base",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:12:18.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка integrate/agenten-001-base (фіксація змін 8bf411eee64b, дата 2026-12-06); історію без втрат зафіксовано архівним тегом archief/gesloten/integrate/agenten-001-base.",
+    "nl": "Gesloten historische tak integrate/agenten-001-base (commit 8bf411eee64b, datum 2026-12-06); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/integrate/agenten-001-base."
+  },
+  "titel": {
+    "uk": "Закриття гілки integrate/agenten-001-base",
+    "nl": "Sluiten van tak integrate/agenten-001-base"
+  },
+  "laatsteCommit": "8bf411eee64b170e6d0e4dcc30289ba802eb1943",
+  "opgenomenIn": "refs/tags/archief/gesloten/integrate/agenten-001-base"
+}

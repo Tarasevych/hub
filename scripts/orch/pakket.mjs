@@ -94,6 +94,33 @@ export function haalLevendeVersie(url = LEVENDE_VERSIE_STANDAARD_URL, { timeoutM
   return parseLevendeVersie(r.stdout || '');
 }
 
+/**
+ * Варіант 1А (B-038): єдине авторитетне джерело встановленої версії — живий `https://hub.tarasevych.com/api/version`.
+ * Якщо живий сервер доступний, саме його `{ versie, commit }` іде в `UITROL-BASIS`; відставання локального
+ * `orchestratie/geinstalleerd.json` лишається лише інформаційним попередженням (`GEINSTALLEERD_BESTAND_ACHTER`), а не блокуванням.
+ * Зберігаємо також `controleerLevendeBasis` для суворої звірки `--strikt-bestand` і сумісності тестів.
+ */
+export function bepaalActueleBasis(lokaleBasis, levend, { url = LEVENDE_VERSIE_STANDAARD_URL, verplicht = true } = {}) {
+  const z = [];
+  if (levend?.overgeslagen) return { basis: lokaleBasis, zaken: z };
+  if (!levend || !levend.ok) {
+    const code = 'LEVENDE_VERSIE_ONBEREIKBAAR';
+    const uk = `не вдалося прочитати живий ${url} (${levend?.reden || 'невідома причина'}). Складати пакет без звірення з фактично встановленою версією не можна — інакше сервер може відхилити його кодом BASIS_VEROUDERD. Перевірте ${url} або повторіть node scripts/orch.mjs levende-basis`;
+    const nl = `live ${url} kon niet worden gelezen (${levend?.reden || 'onbekende reden'}). Niet bouwen zonder toetsing aan de echt geïnstalleerde versie — anders weigert de server met BASIS_VEROUDERD. Controleer ${url} of herhaal node scripts/orch.mjs levende-basis`;
+    z.push(verplicht ? fout(code, uk, nl) : waarsch(code, uk, nl));
+    return { basis: lokaleBasis, zaken: z };
+  }
+  const actueel = { versie: levend.versie, commit: levend.commit, bron: `levende-site (${url})` };
+  const lV = String(lokaleBasis?.versie || '');
+  const lC = String(lokaleBasis?.commit || '').toLowerCase();
+  if (lV !== levend.versie || lC !== levend.commit) {
+    z.push(waarsch('GEINSTALLEERD_BESTAND_ACHTER',
+      `Авторитетну основу взято з живого сайту ${url} (${levend.versie} @ ${levend.commit.slice(0, 12)}); локальний резерв orchestratie/geinstalleerd.json відстає (${lV || '—'} @ ${lC ? lC.slice(0, 12) : '—'}) і не блокує збирання.`,
+      `Gezaghebbende basis opgehaald van de live site ${url} (${levend.versie} @ ${levend.commit.slice(0, 12)}); lokaal reservebestand orchestratie/geinstalleerd.json loopt achter (${lV || '—'} @ ${lC ? lC.slice(0, 12) : '—'}) en blokkeert het bouwen niet.`));
+  }
+  return { basis: actueel, zaken: z };
+}
+
 /** Повна перевірка живої основи для складання або публікації. */
 export function toetsLevendeBasisVoorPakket(basis, { url, verplicht = true } = {}) {
   if (process.env.ORCH_SLA_LEVENDE_VERSIE_OVER === '1') return [];
@@ -255,14 +282,24 @@ export function maakOverdrachtPakket(o) {
   const takBasis = String(taak.basisCommit || '');
   if (!SHA40.test(takBasis)) return { zaken: [fout('TAAK_BASIS', `задача ${o.taakId}: basisCommit не є повним SHA`, `taak ${o.taakId}: basisCommit is geen volledige SHA`)] };
   if (git('merge-base', '--is-ancestor', takBasis, head) === null) return { zaken: [fout('BASIS_NIET_IN_HEAD', `база гілки ${takBasis.slice(0, 12)} (taak.basisCommit) не є предком HEAD — роботу зроблено не від заявленої бази`, `basis van de tak ${takBasis.slice(0, 12)} is geen voorouder van HEAD`)] };
-  const basis = basisVoorPakket(o.wortel, o.beleid);
-  const levendeZaken = o.slaLevendeVersieOver ? [] : toetsLevendeBasisVoorPakket(basis, { url: o.beleid?.geinstalleerd?.levendeUrl });
-  if (levendeZaken.some((x) => x.ernst === 'fout')) return { zaken: levendeZaken };
-  z.push(...levendeZaken);
-  if (git('cat-file', '-e', `${basis.commit}^{commit}`) === null) z.push(waarsch('BASIS_ONBEKEND', `встановлений commit ${basis.commit.slice(0, 12)} невідомий локально — підсумок «від установки» не пораховано`, `geïnstalleerde commit ${basis.commit.slice(0, 12)} lokaal onbekend — geen samenvatting sinds de installatie`));
-  else if (git('merge-base', '--is-ancestor', basis.commit, head) === null && basis.commit !== o.beleid.basis.bronCommit && git('merge-base', '--is-ancestor', o.beleid.basis.bronCommit, head) !== null) z.push(waarsch('BASIS_ONBEKEND', `встановлений commit ${basis.commit.slice(0, 12)} з до-рерайтної історії (канонічна база ${o.beleid.basis.bronCommit.slice(0, 12)} у HEAD)`, `geïnstalleerde commit ${basis.commit.slice(0, 12)} uit herschreven geschiedenis (canonieke basis ${o.beleid.basis.bronCommit.slice(0, 12)} in HEAD)`));
-  const basisBekend = !z.length;
-  if (basisBekend && git('merge-base', '--is-ancestor', basis.commit, head) === null) return { zaken: [fout('INSTALLATIE_NIET_IN_HEAD', `встановлена база ${basis.commit.slice(0, 12)} не є предком HEAD — пакет ставив би код, що не містить установленого; спершу rebase на integratie`, `geïnstalleerde basis ${basis.commit.slice(0, 12)} is geen voorouder van HEAD — eerst rebase`)] };
+  const lokaleBasis = basisVoorPakket(o.wortel, o.beleid);
+  const url = o.beleid?.geinstalleerd?.levendeUrl || LEVENDE_VERSIE_STANDAARD_URL;
+  const levend = (o.slaLevendeVersieOver || process.env.ORCH_SLA_LEVENDE_VERSIE_OVER === '1')
+    ? { ok: false, overgeslagen: true }
+    : haalLevendeVersie(url);
+  const actueel = bepaalActueleBasis(lokaleBasis, levend, { url, verplicht: true });
+  if (actueel.zaken.some((x) => x.ernst === 'fout')) return { zaken: actueel.zaken };
+  z.push(...actueel.zaken);
+  const basis = actueel.basis;
+  let basisBekend = true;
+  if (git('cat-file', '-e', `${basis.commit}^{commit}`) === null) {
+    basisBekend = false;
+    z.push(waarsch('BASIS_ONBEKEND', `встановлений commit ${basis.commit.slice(0, 12)} невідомий локально — підсумок «від установки» не пораховано`, `geïnstalleerde commit ${basis.commit.slice(0, 12)} lokaal onbekend — geen samenvatting sinds de installatie`));
+  } else if (git('merge-base', '--is-ancestor', basis.commit, head) === null && basis.commit !== o.beleid.basis.bronCommit && git('merge-base', '--is-ancestor', o.beleid.basis.bronCommit, head) !== null) {
+    basisBekend = false;
+    z.push(waarsch('BASIS_ONBEKEND', `встановлений commit ${basis.commit.slice(0, 12)} з до-рерайтної історії (канонічна база ${o.beleid.basis.bronCommit.slice(0, 12)} у HEAD)`, `geïnstalleerde commit ${basis.commit.slice(0, 12)} uit herschreven geschiedenis (canonieke basis ${o.beleid.basis.bronCommit.slice(0, 12)} in HEAD)`));
+  }
+  if (basisBekend && git('merge-base', '--is-ancestor', basis.commit, head) === null) return { zaken: [fout('INSTALLATIE_NIET_IN_HEAD', `встановлена база ${basis.commit.slice(0, 12)} не є предком HEAD — пакет ставив би код, що не містить установленого; спершу rebase на voornaamst`, `geïnstalleerde basis ${basis.commit.slice(0, 12)} is geen voorouder van HEAD — eerst rebase`)] };
   if (versie <= basis.versie) return { zaken: [fout('NIET_NIEUWER', `версія ${versie} не новіша за встановлену ${basis.versie}`, `versie ${versie} is niet nieuwer dan de geïnstalleerde ${basis.versie}`)] };
   const sam = o.samenvatting ?? { uk: taak.omschrijving ?? '', nl: taak.omschrijving ?? '' };
   if (!sam.uk || sam.uk.trim().length < 20) return { zaken: [fout('SAMENVATTING_TE_KORT', 'підсумок (uk) має бути ≥ 20 символів — --samenvatting або omschrijving задачі', 'samenvatting (uk) ≥ 20 tekens — --samenvatting of omschrijving van de taak')] };

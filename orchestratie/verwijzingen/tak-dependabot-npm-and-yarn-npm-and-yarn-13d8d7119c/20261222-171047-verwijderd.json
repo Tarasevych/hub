@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "dependabot/npm_and_yarn/npm_and_yarn-13d8d7119c",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:47.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка dependabot/npm_and_yarn/npm_and_yarn-13d8d7119c (фіксація змін 6d2d5e541321, дата 2026-12-06); історію без втрат зафіксовано архівним тегом archief/gesloten/dependabot/npm_and_yarn/npm_and_yarn-13d8d7119c.",
+    "nl": "Gesloten historische tak dependabot/npm_and_yarn/npm_and_yarn-13d8d7119c (commit 6d2d5e541321, datum 2026-12-06); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/dependabot/npm_and_yarn/npm_and_yarn-13d8d7119c."
+  },
+  "titel": {
+    "uk": "Закриття гілки dependabot/npm_and_yarn/npm_and_yarn-13d8d7119c",
+    "nl": "Sluiten van tak dependabot/npm_and_yarn/npm_and_yarn-13d8d7119c"
+  },
+  "laatsteCommit": "6d2d5e541321703aade35f3ef78857bf2d6f2836",
+  "opgenomenIn": "refs/tags/archief/gesloten/dependabot/npm_and_yarn/npm_and_yarn-13d8d7119c"
+}

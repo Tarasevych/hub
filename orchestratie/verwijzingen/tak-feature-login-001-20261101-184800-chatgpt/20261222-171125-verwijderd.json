@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "feature/login-001-20261101-184800-chatgpt",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:11:25.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка feature/login-001-20261101-184800-chatgpt (фіксація змін 56d548740aaf, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/feature/login-001-20261101-184800-chatgpt.",
+    "nl": "Gesloten historische tak feature/login-001-20261101-184800-chatgpt (commit 56d548740aaf, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/feature/login-001-20261101-184800-chatgpt."
+  },
+  "titel": {
+    "uk": "Закриття гілки feature/login-001-20261101-184800-chatgpt",
+    "nl": "Sluiten van tak feature/login-001-20261101-184800-chatgpt"
+  },
+  "laatsteCommit": "56d548740aaf45a3b7ea817c26321f2ddcc0bd5b",
+  "opgenomenIn": "refs/tags/archief/gesloten/feature/login-001-20261101-184800-chatgpt"
+}

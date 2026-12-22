@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "cursor/mcp-spiegel-na-b-8d4d",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:10:42.000Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Закрита історична гілка cursor/mcp-spiegel-na-b-8d4d (фіксація змін b76f17dffd6f, дата 2026-11-07); історію без втрат зафіксовано архівним тегом archief/gesloten/cursor/mcp-spiegel-na-b-8d4d.",
+    "nl": "Gesloten historische tak cursor/mcp-spiegel-na-b-8d4d (commit b76f17dffd6f, datum 2026-11-07); volledige geschiedenis zonder verlies vastgelegd op archieftag archief/gesloten/cursor/mcp-spiegel-na-b-8d4d."
+  },
+  "titel": {
+    "uk": "Закриття гілки cursor/mcp-spiegel-na-b-8d4d",
+    "nl": "Sluiten van tak cursor/mcp-spiegel-na-b-8d4d"
+  },
+  "laatsteCommit": "b76f17dffd6fde0066d40d2397260f519e0cd078",
+  "opgenomenIn": "refs/tags/archief/gesloten/cursor/mcp-spiegel-na-b-8d4d"
+}
