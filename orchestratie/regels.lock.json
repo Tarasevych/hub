@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "regelsVersie": "1.9.8",
-  "hash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "regelsVersie": "2.0.0",
+  "hash": "ed24e42ac5a6d1d57bd1fb93f8f8e338a23b04c7d0cdf6c1b4c78e710a17f183",
   "kritiekHash": "15fb72c45e30c0347440c8bc5002934d080b229eb61ce20543f5d1cd49b43bf7",
   "bestanden": {
-    "AGENTS.md": "c3fb4cd51e8b5685e284a28ee798e7833a7dd6735b44be9d095580cc5d11f6bc",
-    "orchestratie/BESLUITEN.md": "5b26b52926291243b11139eeeb24d278059d2c5e8b999a7f989834e85b9596c6",
-    "orchestratie/beleid.json": "0bef46bf9fe83a194dd410aa39cfc939457fc31d126ddfda24b7368af44ade7a"
+    "AGENTS.md": "9fcbbf92b46de1def17968a08483408221e28baca3bb59b73d2a3d0394eb9211",
+    "orchestratie/BESLUITEN.md": "52f3b908ef98b1f32d32bce5fff92d0fb6d6069328fd34f922ffa70f036381c7",
+    "orchestratie/beleid.json": "f917165cb76d8c369eefe6b21e4c463f6695e8565a5912a2f939553d523d3dcf"
   },
   "eigenaar": null
 }

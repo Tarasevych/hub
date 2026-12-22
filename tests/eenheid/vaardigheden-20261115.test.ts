@@ -137,6 +137,7 @@ export async function main(): Promise<number> {
     ruimte: 'technisch',
     zichtbareHulpmiddelen: ['uitrol_voorstel_begin:gebruiker'],
   });
+  const expectedUitgaveVersie = cat.vaardigheden.find((v: { naam: string }) => v.naam === 'uitgave-voorbereiden')?.versie;
   const ecoJuistKant = zoekEnRankVaardigheden('підготуй випуск', ingebouwd, {
     ruimte: 'technisch',
     zichtbareHulpmiddelen: ['uitrol_voorstel_begin:beheer'],
@@ -146,7 +147,8 @@ export async function main(): Promise<number> {
     && ecoFoutKant[0]?.aansluiting === 'hulpmiddelen_ontbreken'
     && ecoFoutKant[0]?.ontbrekendeHulpmiddelen.includes('uitrol_voorstel_begin:beheer')
     && ecoJuistKant[0]?.aansluiting === 'hulpmiddelen_aanwezig'
-    && ecoJuistKant[0]?.versieSemver === '1.0.0'
+    && typeof expectedUitgaveVersie === 'string' && /^\d+\.\d+\.\d+$/.test(expectedUitgaveVersie)
+    && ecoJuistKant[0]?.versieSemver === expectedUitgaveVersie
     && Array.isArray(ecoJuistKant[0]?.afhankelijkheden)
     && ecoJuistKant[0]?.afhankelijkheden?.includes('wijziging-controleren'));
 
@@ -166,7 +168,7 @@ export async function main(): Promise<number> {
     rGemini.aanbevelingen[0]?.aansluiting === 'hulpmiddelen_aanwezig'
     && rClaude.aanbevelingen[0]?.aansluiting === 'hulpmiddelen_ontbreken'
     && rClaude.aanbevelingen[0]?.ontbrekendeHulpmiddelen.includes('uitrol_voorstel_begin:beheer')
-    && rGemini.gelezen?.versieSemver === '1.0.0');
+    && rGemini.gelezen?.versieSemver === expectedUitgaveVersie);
 
   // ------------------------------------------------------------------ 5. Відмови при зіпсованих даних, циклічних залежностях і обходах шляхів
   const tijdelijk = mkdtempSync(join(tmpdir(), 'vaard-proef-'));

@@ -319,3 +319,20 @@ codes `ORCH_CODES` in `shared/orch-model.ts`, hulpteksten `orch.inlevering` / `o
 - **Рішення:** збирання пакета лишається на ВМ агента, бо живий `/api/version` з GitHub Actions дає `HTTP 403`, а звірення з живою версією обов'язкове. Потік `uitgave-testen.yml` проганяє випробування з базою PostgreSQL 16 і віддає `TESTRESULTATEN.json` артефактом для `orch pakket --testresultaten`. Правило B-031 (публікація лише через Actions) чинне.
 - **Nederlands:** Compact-blok ingekort (19969 → 19740 bytes) zodat `orch-cli` weer slaagt. Bouwen blijft op de VM omdat de live `/api/version` vanuit GitHub Actions HTTP 403 geeft; de werkstroom `uitgave-testen.yml` draait de tests met PostgreSQL en levert `TESTRESULTATEN.json` als artefact.
 - **Хто.** Агент `antigravity`; зміна технічна, змісту правил не змінює.
+
+## B-033 · 2026-12-06 · 1.9.5 · voorstel
+- **Kern:** Golf 0 (`HYGIENE-001`) — afstemming basis `20261205-202146` @ `18ac166c`, takbescherming op `voornaamst` en `integratie`, overdracht nevenpakketten en archivering op `R:\` (volledig in `BESLUITEN.md`).
+
+## B-034 · 2026-12-07 · 1.9.6 · voorstel
+- **Kern:** Consolidatie van 7 integratiegolven (`RELEASE-001`) en afstemming `geinstalleerd.json` op `20261205-202146` @ `18ac166c` (volledig in `BESLUITEN.md`).
+
+## B-035 · 2026-12-07 · 1.9.7 · voorstel
+- **Kern:** `VLAG-002` — `VLAG_REGELS`, compatibiliteitscontrole in `shared/vlaggen.ts` en `backend/vlaggen.ts` (HTTP 409) en poortwachter `scripts/vlaggen-bestuur-controle.mjs` in `npm run build` (volledig in `BESLUITEN.md`).
+
+## B-036 · 2026-12-07 · 1.9.8 · voorstel
+- **Kern:** Hernoeming naar `scripts/vlaggen-bestuur-controle.mjs` met uitbreiding naar `server/` (volledig in `BESLUITEN.md`).
+
+## B-037 · 2026-12-22 · 2.0.0 · voorstel
+- **Geraakt:** `AGENTS.md`, `ПРАВИЛА-АГЕНТІВ.uk.md`, `AGENTENREGELS.nl.md`, `orchestratie/beleid.json` (`regelsVersie` `1.9.8` → `2.0.0`, `basis` → `20261222-093029`), `orchestratie/BESLUITEN.md` · `РІШЕННЯ.uk.md` · `BESLUITEN.nl.md`, `orchestratie/regels.lock.json`, `orchestratie/CONTEXT-COMPACT.md`, 5 vaardigheden in `.agents/skills/` (`1.1.0`) en `scripts/vaardigheden/catalogus.json`.
+- **Kern:** Samenvoeging van PR #242 (`a35068ba`, «De vicieuze cirkel van blind AI-coderen doorbreken») in `voornaamst`, actualisering naar live basis `20261222-093029 @ 594c208e`, opheffing van verouderde tegenstrijdigheden (`B-031`, `VLAG-001`/`VLAG_OPRUIMEN`, `5` actieve subdomeinen, `huidigeFase: 0`, afbakening van de 15-puntencontrole «Klimop» tot architectuur- en beveiligingswijzigingen) en bijwerking van 5 vaardigheden. **Voorstel — pas geldig na bevestiging door de eigenaar.**
+

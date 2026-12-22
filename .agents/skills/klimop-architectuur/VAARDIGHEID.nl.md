@@ -33,12 +33,12 @@ Deze vaardigheid geldt voor **alle 14 AI-agentintegraties** (`claude`, `antigrav
 16. [`docs/hub/KLIMOP-FASE-14-PASSIEF-LEZEN-AFWIJKINGSLOGBOEK-EN-TERUGSCHAKELING.nl.md`](../../../docs/hub/KLIMOP-FASE-14-PASSIEF-LEZEN-AFWIJKINGSLOGBOEK-EN-TERUGSCHAKELING.nl.md) (`ПЛЮЩ-ЕТАП-14-ПАСИВНЕ-ЧИТАННЯ-ЖУРНАЛ-РОЗБІЖНОСТЕЙ-ТА-ПЕРЕМИКАЧ-ПОВЕРНЕННЯ.uk.md`) en opslag [`backend/klimop-overdracht-opslag.ts`](../../../backend/klimop-overdracht-opslag.ts) — Stap 2 passief spiegellezen over meervoudige steekproeven, `SHA-256`-afwijkingslogboek (`klimop_passieve_spiegel`, `klimop_spiegel_logboek`) en directe terugvalsleutel voor één of alle 11 diensten (§35) zonder uitschakeling van `PostgreSQL 18.6`.
 17. [`docs/hub/KLIMOP-FASE-15-DUBBEL-SCHRIJVEN-LEESVERIFICATIE-EN-TERUGVAL.nl.md`](../../../docs/hub/KLIMOP-FASE-15-DUBBEL-SCHRIJVEN-LEESVERIFICATIE-EN-TERUGVAL.nl.md) (`ПЛЮЩ-ЕТАП-15-ПОДВІЙНЕ-ЗАПИСУВАННЯ-ЗВІРКА-ЧИТАННЯ-ТА-ПОВЕРНЕННЯ.uk.md`) — Stap 3 gecontroleerd dubbel schrijven met onmiddellijke leesverificatie, verwijdermarkeringen, `SHA-256`-kwitantielogboek (`klimop_dubbel_schrijven`, `klimop_dubbel_logboek`) en onvoorwaardelijke directe terugval voor alle 11 diensten (§35) met blokkering van zelfstandig loskoppelen van `PostgreSQL 18.6`.
 18. [`docs/hub/KLIMOP-FASE-16-STAP-4-QUORUMATTEST-EN-DREMPELVRIJGAVE.nl.md`](../../../docs/hub/KLIMOP-FASE-16-STAP-4-QUORUMATTEST-EN-DREMPELVRIJGAVE.nl.md) (`ПЛЮЩ-ЕТАП-16-КВОРУМНИЙ-АТЕСТАТ-СХОДИНКИ-4-ТА-ПОРОГОВИЙ-ДОПУСК.uk.md`) — Stap 4 quorumattest van gereedheid onder dubbel zegel `FROST (RFC 9591)` en `Ed25519 + ML-DSA-65 (FIPS 204)` (`klimop_quorum_attest`, `klimop_quorum_logboek`) met bevestiging door de eigenaar zonder uitschakeling van `PostgreSQL 18.6`.
-19. [`AGENTENREGELS.nl.md`](../../../AGENTENREGELS.nl.md) (§1, §3b, §10) en [`AGENTS.md`](../../../AGENTS.md) (§1, §3б, §10) — geldende coördinatieregels (versie `1.6.0`, besluiten `B-024`, `B-025`).
+19. [`AGENTENREGELS.nl.md`](../../../AGENTENREGELS.nl.md) (§1, §3b, §10) en [`AGENTS.md`](../../../AGENTS.md) (§1, §3б, §10) — geldende coördinatieregels (actuele versie in `orchestratie/beleid.json → regelsVersie`, thans `2.0.0`; besluiten `B-024`, `B-025`, `B-037`).
 20. [`orchestratie/onderwerpen/ecosysteem-klimop.json`](../../../orchestratie/onderwerpen/ecosysteem-klimop.json) — geheugendossier en actuele voortgang.
 
 ## Bevoegdheidsgrens (verplicht)
 
-- Het manifest «Klimop» is een **doelarchitectuur** en **GEEN toestemming voor onmiddellijke wijziging van de productie-infrastructuur**.
+- Het manifest «Klimop» is een **doelarchitectuur** (de prototypen van Fasen 1–16 in de opslagplaats hebben op de live server status `huidigeFase: 0`) en **GEEN toestemming voor onmiddellijke wijziging van de productie-infrastructuur**.
 - Schakel bestaande servers, de centrale PostgreSQL-database, versleutelde `age`-reservekopieën, de 11 subdomeinen of bestaande geïsoleerde gebruikersruimtes nooit uit vóórdat een onafhankelijk alternatief bewezen werkt en afzonderlijk door de eigenaar is goedgekeurd (§3.2, §35).
 - De aanwezigheid van een bestand in de opslagplaats geldt **nooit** als bewijs dat een voorziening in productie actief is (§3.3).
 
@@ -54,7 +54,7 @@ Deze vaardigheid geldt voor **alle 14 AI-agentintegraties** (`claude`, `antigrav
 
 ## Verplichte architectuurcontrole van 15 vragen (§42)
 
-Beantwoord vóór elke ontwerp- of codewijziging aantoonbaar deze 15 vragen:
+Beantwoord vóór wijzigingen die architectuur, infrastructuur, cryptografie, machtigingen, externe verbinders of gedeelde gegevensgrenzen raken (niet voor kleine tekst- of stijlherstellingen) aantoonbaar deze 15 vragen:
 
 1. Ontstaat er een nieuw enkel punt van falen?
 2. Worden er verborgen bevoegdheden uitgebreid?
