@@ -57,8 +57,10 @@ export const cursorDeeplink = (slug: AgentSlug) => `cursor://anysphere.cursor-de
 export const vscodeDeeplink = (slug: AgentSlug, insiders = false) => `${insiders ? 'vscode-insiders' : 'vscode'}:mcp/install?${encodeURIComponent(JSON.stringify({ name: SERVER_NAAM, type: 'http', url: agentUrl(slug) }))}`;
 /** Claude Code: één opdracht in de terminal; OAuth gebeurt in de browser bij het eerste gebruik (/mcp in Claude Code). */
 export const claudeCodeOpdracht = (slug: AgentSlug) => `claude mcp add --transport http ${SERVER_NAAM} ${agentUrl(slug)}`;
-/** OpenAI Codex: één opdracht in de terminal of config.toml met het eigen adres /codex (OAuth RFC 9728). */
+/** De lokale serverinstelling en de OAuth-aanmelding zijn twee afzonderlijke stappen. */
 export const codexCliOpdracht = (slug: AgentSlug) => `codex mcp add ${SERVER_NAAM} --url ${agentUrl(slug)}`;
+const codexAanmelden = `codex mcp login ${SERVER_NAAM}`;
+const codexControleren = `codex mcp get ${SERVER_NAAM}`;
 export const codexTomlConfig = (slug: AgentSlug) => `[mcp_servers.${SERVER_NAAM}]\nurl = "${agentUrl(slug)}"\n`;
 /** Gemini CLI: ~/.gemini/settings.json → mcpServers.<naam>.httpUrl (OAuth wordt automatisch ontdekt, RFC 9728). */
 export const geminiCliConfig = (slug: AgentSlug) => JSON.stringify({ mcpServers: { [SERVER_NAAM]: { httpUrl: agentUrl(slug) } } }, null, 2);
@@ -177,13 +179,20 @@ export function recept(slug: AgentSlug, opties: ReceptOpties = {}): Recept {
     case 'codex': return {
       slug, serverNaam: SERVER_NAAM,
       knoppen: [
-        { soort: 'opdracht', label: ['Скопіювати команду для OpenAI Codex', 'Opdracht voor OpenAI Codex kopiëren'], kopieer: codexCliOpdracht(slug), uitleg: ['Термінал або середовище розробки OpenAI Codex: одна команда додає власну адресу /codex із входом через оглядач.', 'Terminal of IDE van OpenAI Codex: één opdracht voegt het eigen adres /codex met browseraanmelding toe.'] },
-        { soort: 'config', label: ['Скопіювати блок для ~/.codex/config.toml', 'Blok voor ~/.codex/config.toml kopiëren'], kopieer: codexTomlConfig(slug), uitleg: ['Запасний шлях: додайте блок [mcp_servers.mijn-ruimte] у ~/.codex/config.toml.', 'Reserveweg: voeg het blok [mcp_servers.mijn-ruimte] toe aan ~/.codex/config.toml.'] },
+        { soort: 'opdracht', label: ['Скопіювати команду додавання', 'Opdracht voor toevoegen kopiëren'], kopieer: codexCliOpdracht(slug) },
+        { soort: 'opdracht', label: ['Скопіювати команду входу', 'Aanmeldopdracht kopiëren'], kopieer: codexAanmelden },
+        { soort: 'opdracht', label: ['Скопіювати команду перевірки', 'Controleopdracht kopiëren'], kopieer: codexControleren },
+        { soort: 'config', label: ['Скопіювати блок для config.toml', 'Blok voor config.toml kopiëren'], kopieer: codexTomlConfig(slug) },
       ],
       stappen: [
-        [`Виконайте в терміналі скопійовану команду codex mcp add mijn-ruimte --url ${url} або додайте блок у ~/.codex/config.toml.`, `Voer in de terminal de gekopieerde opdracht codex mcp add mijn-ruimte --url ${url} uit of zet het blok in ~/.codex/config.toml.`],
-        ['Під час першого звернення Codex сам знайде метадані OAuth (RFC 9728) і відкриє оглядач для підтвердження доступу.', 'Bij het eerste gebruik vindt Codex zelf de OAuth-metadata (RFC 9728) en opent de browser om de toegang te bevestigen.'],
-        DOZVIL, KLAAR,
+        [`Якщо сервер уже додано, перевірте його адресу командою «${codexControleren}». Для першого підключення виконайте в терміналі «${codexCliOpdracht(slug)}» або додайте блок у ~/.codex/config.toml.`,
+          `Staat de server er al? Controleer het adres met «${codexControleren}». Voer voor een nieuwe koppeling «${codexCliOpdracht(slug)}» uit in de terminal of voeg het blok toe aan ~/.codex/config.toml.`],
+        [`Якщо браузер не відкрився або потрібно ввійти знову, виконайте «${codexAanmelden}».`,
+          `Opent de browser niet of wilt u zich opnieuw aanmelden? Voer dan ${codexAanmelden} uit.`],
+        ['У браузері перевірте обліковий запис і дозволи. Якщо погоджуєтеся, натисніть «Дозволити».',
+          'Controleer in de browser het account en de rechten. Klik op «Toestaan» als u akkoord gaat.'],
+        ['Поверніться до картки Codex і натисніть «Оновити стан». У розділі «Стан» перевірте, які інструменти доступні. Технічний доступ надається окремо.',
+          'Ga terug naar Codex en klik op «Vernieuwen». Bekijk bij «Status» welke hulpmiddelen beschikbaar zijn. Technische toegang wordt apart verleend.'],
       ],
       vereist: ['Працює у відкритому клієнті OpenAI Codex CLI та в розширенні Codex для середовища розробки з вашою підпискою ChatGPT або власним ключем OpenAI.', 'Werkt in de open OpenAI Codex CLI en in de Codex-extensie voor uw IDE met uw ChatGPT-abonnement of uw eigen OpenAI-sleutel.'],
     };

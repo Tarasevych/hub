@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "CODEX-001",
+  "agent": "codex",
+  "tak": "fix/codex-001-20261222-062405",
+  "basisCommit": "9e9f614c0446b3e233b04944f4c921dc5f701e9d",
+  "basisVersie": "20261205-202146",
+  "regelsVersie": "1.9.8",
+  "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
+  "staat": "in_progress",
+  "gestart": "2026-12-22T05:24:33.736Z",
+  "bijgewerkt": "2026-12-22T05:24:33.741Z",
+  "omschrijving": "Міст ШІ. Відновити точну діагностику підключення Codex та відображення технічного доступу",
+  "kanaal": "git_patch",
+  "overdrachten": []
+}

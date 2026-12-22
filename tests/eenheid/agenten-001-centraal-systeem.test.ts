@@ -352,7 +352,10 @@ export async function main(): Promise<number> {
         beheerLid.data?.error === 'OWNER_REQUIRED' &&
         beheerEigenaar.status === 200 &&
         beheerEigenaar.data.registerControle.gezond === true &&
-        beheerEigenaar.data.compatibiliteitMatrix.length === 14,
+        beheerEigenaar.data.compatibiliteitMatrix.length === V2_AGENTEN.length &&
+        V2_AGENTEN.every(({ slug }) => beheerEigenaar.data.compatibiliteitMatrix.some(
+          (a: { slug: string; adres: string }) => a.slug === slug && a.adres === agentUrl(slug),
+        )),
       JSON.stringify({ lid: beheerLid, eig: beheerEigenaar.status, reg: beheerEigenaar.data?.registerControle }),
     );
 
@@ -367,6 +370,36 @@ export async function main(): Promise<number> {
         regBestanden.items.every((m) => !isFotoMogelijkheidId(m.id)) &&
         regFotos.items.some((m) => (m.parameters?.length ?? 0) > 0 && m.parameters![0].uk.length > 3 && m.parameters![0].nl.length > 3),
     );
+
+    // CODEX-001. Вибір прав у технічному просторі власника ще не дає агенту доступу.
+    const padDossier = '/api/owner/agenten-systeem/agent/dossier';
+    const codexDossier = async () => (await roepRoute(padDossier, userB, { agent: 'codex', ruimte: 'technisch' })).data;
+    const zonderKeuze = await codexDossier();
+    check('Codex без підключення не отримує типових інструментів у досьє',
+      zonderKeuze.v2Staat.actief === null && zonderKeuze.zichtbareTools.length === 0);
+    await v2st.zetVoorkeur(userB, 'codex', {
+      kanten: ['gebruiker', 'beheer'], sleutels: [...STANDAARD(), 'get_live_release:beheer'],
+    }, false);
+    const voorLogin = await codexDossier();
+    const diagVoor = voorLogin.v2Staat.diagnose;
+    check('збережений вибір Codex залишається в налаштуваннях, а фактичні лічильники до входу дорівнюють нулю',
+      voorLogin.v2Staat.voorkeur.sleutels.includes('get_live_release:beheer') &&
+      !diagVoor.connectionGranted.verbonden && !diagVoor.effectiveTechnicalAccess && diagVoor.connectionGranted.totaal === 0 &&
+      diagVoor.effectiveVisibleToolsCount === 0 && diagVoor.effectiveGebruikerVisibleCount === 0 &&
+      diagVoor.effectiveBeheerVisibleCount === 0 && voorLogin.zichtbareTools.length === 0);
+    const tokenCodex = await koppelAgent(userB, 'codex', STANDAARD());
+    const naLogin = await codexDossier();
+    const echt = await rpcLijst('codex', tokenCodex);
+    const namen = (lijst: Array<{ name: string }>) => lijst.map((t) => t.name).sort().join(',');
+    check('після входу досьє Codex відповідає tools/list, незалежно від простору на сторінці власника',
+      naLogin.ruimte === 'technisch' && echt.length > 0 && naLogin.v2Staat.diagnose.connectionGranted.verbonden &&
+      naLogin.v2Staat.diagnose.effectiveVisibleToolsCount === echt.length &&
+      namen(naLogin.zichtbareTools) === namen(echt) && !echt.some((t) => t.name.endsWith('_beheer')));
+    await v2st.trekIn(userB, 'codex');
+    const ingetrokken = await codexDossier();
+    check('відкликання доступу Codex одразу прибирає інструменти з досьє',
+      !ingetrokken.v2Staat.diagnose.connectionGranted.verbonden &&
+      ingetrokken.v2Staat.diagnose.effectiveVisibleToolsCount === 0 && ingetrokken.zichtbareTools.length === 0);
 
     // 2.3 Підключення агентів claude та gpt із реальними дозволами й перевірка 15 розділів досьє
     const claudeSleutels = [

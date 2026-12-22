@@ -24,7 +24,6 @@ import {
   AUTOMATISERING_SJABLONEN,
   KENNIS_AFDELINGEN,
   STANDAARD_KENNIS_TOEGANG,
-  STANDAARD_MELDINGEN_INSTELLINGEN,
   bevatGevoeligGeheimInAgentSysteem,
   controleerSamenwerkingLus,
   standaardAgentInstellingen,
@@ -1497,8 +1496,8 @@ export async function leesAgentVolledigDossier(
   opties: { journaalPagina?: number; journaalLimiet?: number } = {},
 ) {
   const v2 = await import('./connector-v2');
-  const [overzichtV2, instellingen, diensten, kennis, vaardigheden, werkruimtes, samenwerking, automatisering, meldingen] = await Promise.all([
-    v2.overzicht(lade.userId),
+  const [agent, instellingen, diensten, kennis, vaardigheden, werkruimtes, samenwerking, automatisering, meldingen] = await Promise.all([
+    v2.agentMetHulpmiddelen(lade.userId, slug),
     leesAgentInstellingen(lade.userId, slug, lade.ruimte),
     leesDienstenGereedheid(lade),
     zoekKennisBronnen(lade, { agentSlug: slug, limiet: 40 }),
@@ -1509,23 +1508,11 @@ export async function leesAgentVolledigDossier(
     leesMeldingenOverzichtVoorRuimte(lade, 15),
   ]);
 
-  const v2AgentStaat = overzichtV2.agenten.find((a) => a.slug === slug) ?? null;
-  const gekoppeldeKanten: Kant[] = v2AgentStaat?.actief?.kanten?.length ? [...v2AgentStaat.actief.kanten] : ['gebruiker'];
-  const gekoppeldeSleutels = v2AgentStaat?.actief?.sleutels ?? v2AgentStaat?.voorkeur?.sleutels ?? STANDAARD();
-
-  // Живий список MCP-інструментів очима цього агента просто зараз (розділ 5).
-  const nepKoppeling = {
-    userId: lade.userId,
-    clientName: v2Agent(slug).naam,
-    tokenId: 'dossier-preview',
-    agent: slug,
-    limietSleutel: `dossier:${lade.userId}:${slug}`,
-    ruimte: lade.ruimte,
-  };
-  const zichtbareTools = instellingen.gepauzeerd
-    ? []
-    : (await v2.v2Lijst(nepKoppeling, { kanten: gekoppeldeKanten, sleutels: gekoppeldeSleutels }, lade.ruimte).catch(() => []))
-        .map((t) => ({ name: t.name, title: t.title ?? t.name, description: t.description, readOnly: t.annotations?.readOnlyHint === true }));
+  // Простір сторінки власника не визначає доступу підключення MCP.
+  const v2AgentStaat = agent?.stand ?? null;
+  const zichtbareTools = (agent?.hulpmiddelen ?? []).map((t) => ({
+    name: t.name, title: t.title ?? t.name, description: t.description, readOnly: t.annotations?.readOnlyHint === true,
+  }));
 
   // Пам'ять (вузли Стріму пам'яті у поточному просторі) та наскрізні задачі цього агента.
   const [geheugenKnopen, doorlopendeTaken, journaalRijen] = await Promise.all([
@@ -1627,7 +1614,7 @@ export async function leesAgentVolledigDossier(
     })),
     ruimtes: {
       actieveRuimte: lade.ruimte,
-      technischBeschikbaar: overzichtV2.poort.ruimte === 'technisch',
+      technischBeschikbaar: Boolean(v2AgentStaat?.diagnose.connectionGranted.kanten.includes('beheer') && v2AgentStaat.diagnose.effectiveTechnicalAccess),
       gekoppeldeWerkruimtes: werkruimtes.werkruimtes,
     },
     taken: {

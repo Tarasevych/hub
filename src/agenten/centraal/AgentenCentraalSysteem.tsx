@@ -233,7 +233,9 @@ export default function AgentenCentraalSysteem({
   const [bezigSlug, setBezigSlug] = useState<string>('');
 
   const laadCentraal = useCallback(async (forceer = false) => {
+    const generatie = centraalGeneratie;
     const { data, fout } = await haalCentraalOverzicht(forceer);
+    if (generatie !== centraalGeneratie) return;
     if (fout) {
       setCentraal(null);
       setCentraalFout(fout);
@@ -668,10 +670,12 @@ export default function AgentenCentraalSysteem({
       {/* Повноекранне керування одним вибраним агентом (усі 15 розділів перемикаються через «Положення якорів») */}
       {actieveAgent ? (
         <AgentDetailCentraal
+          key={`${centraalSleutel()}:${actieveAgent}`}
           tr={tr}
           slug={actieveAgent}
           sectieProp={agentSectie}
-          terug={() => gaGebied('overzicht')}
+          versie={versie}
+          terug={() => { gaGebied('overzicht'); void laadCentraal(true); }}
           naarSectie={(doel) => gaGebied(doel as HoofdGebied)}
         />
       ) : null}
@@ -776,7 +780,7 @@ export default function AgentenCentraalSysteem({
                 const stand = standVanAgent(a);
                 const naam = a.instellingen.weergaveNaam || basis.naam;
                 const merk = a.instellingen.icoonId || a.slug;
-                const zichtbaarAantal = a.diagnose?.effectiveVisibleToolsCount ?? (a.actief?.sleutels.length ?? 0);
+                const zichtbaarAantal = a.diagnose?.connectionGranted.verbonden ? a.diagnose.effectiveVisibleToolsCount : null;
                 return (
                   <article
                     key={a.slug}
@@ -808,7 +812,9 @@ export default function AgentenCentraalSysteem({
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                       <div className='acs-agent-meta'>
-                        <span>{tr(`Видимих інструментів: ${zichtbaarAantal}`, `Zichtbare tools: ${zichtbaarAantal}`)}</span>
+                        {zichtbaarAantal !== null && (
+                          <span>{tr(`Видимих інструментів: ${zichtbaarAantal}`, `Zichtbare hulpmiddelen: ${zichtbaarAantal}`)}</span>
+                        )}
                         {a.instellingen.toegestaneDiensten.length > 0 ? (
                           <span>{tr(`Служб: ${a.instellingen.toegestaneDiensten.length}`, `Diensten: ${a.instellingen.toegestaneDiensten.length}`)}</span>
                         ) : null}

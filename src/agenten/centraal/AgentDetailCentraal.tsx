@@ -1,7 +1,7 @@
 // Повноцінне робоче середовище керування окремим підключеним агентом із 15 обов'язковими розділами (AGENTEN-001, Розділ 7).
 // Volledige beheeromgeving per afzonderlijke AI-agent met alle 15 canonieke beheersecties.
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -20,7 +20,8 @@ import AgentVerbinden from '../AgentVerbinden';
 import AgentKleuren from '../AgentKleuren';
 import VaardighedenBeheer from '../VaardighedenBeheer';
 import BevestigingenPaneel from '../../ai-bevestiging/BevestigingenPaneel';
-import { AgentInstellingen, standVanAgent, type Data as V2Data } from '../../connector-v2/ConnectorsTab';
+import { AgentInstellingen, standVanAgent, type AgentStand } from '../../connector-v2/ConnectorsTab';
+import { WEIGER_UITLEG } from '../../../shared/ai-toegang-diagnose';
 import MogelijkhedenRegisterPaneel from './MogelijkhedenRegisterPaneel';
 import { agentUrl, v2Agent, type AgentSlug } from '../../../shared/connector-v2/agenten';
 import {
@@ -51,6 +52,7 @@ interface AgentDossier {
     klantProfiel: AgentKlantProfiel;
   };
   instellingen: AiAgentInstellingen;
+  v2Staat: AgentStand | null;
   zichtbareTools: Array<{ name: string; title: string; description: string; readOnly: boolean }>;
   diensten: Array<{
     id: string;
@@ -98,18 +100,22 @@ export default function AgentDetailCentraal({
   terug,
   naarSectie,
   sectieProp,
+  versie = 0,
 }: {
   tr: Tr;
   slug: AgentSlug;
   terug: () => void;
   naarSectie?: (sectie: string) => void;
   sectieProp?: AgentBeheerSectieId;
+  versie?: number;
 }) {
   const uk = tr('uk', 'nl') === 'uk';
   const info = v2Agent(slug);
   const sectie: AgentBeheerSectieId = sectieProp ?? 'basis';
   const [dossier, setDossier] = useState<AgentDossier | null>(null);
-  const [v2Data, setV2Data] = useState<V2Data | null>(null);
+  const verzoek = useRef(0);
+  const [laden, setLaden] = useState(true);
+  const [laadFout, setLaadFout] = useState(false);
   const [journaalPagina, setJournaalPagina] = useState(1);
   const [zoekTool, setZoekTool] = useState('');
   const [bezig, setBezig] = useState(false);
@@ -124,33 +130,40 @@ export default function AgentDetailCentraal({
   const [pauzeReden, setPauzeReden] = useState('');
 
   const laad = useCallback(async (jPag = journaalPagina) => {
+    const volgnummer = ++verzoek.current;
+    setLaden(true);
+    setLaadFout(false);
     try {
-      const [dosAntw, v2Antw] = await Promise.all([
-        api.post('/api/owner/agenten-systeem/agent/dossier', {
-          ...sessionBody(),
-          agent: slug,
-          journaalPagina: jPag,
-          journaalLimiet: 20,
-        }),
-        api.post('/api/owner/connector-v2/overzicht', sessionBody()),
-      ]);
+      // Стан і перелік інструментів мають походити з однієї перевірки.
+      const dosAntw = await api.post('/api/owner/agenten-systeem/agent/dossier', {
+        ...sessionBody(),
+        agent: slug,
+        journaalPagina: jPag,
+        journaalLimiet: 20,
+      });
+      if (volgnummer !== verzoek.current) return;
       const dosRes = dosAntw.data as AgentDossier;
+      if (dosRes.basis.slug !== slug || dosRes.v2Staat?.slug !== slug) throw new Error('DOSSIER_ONGELDIG');
       setDossier(dosRes);
-      setV2Data((v2Antw.data as V2Data | undefined) ?? null);
       setWeergaveNaam(dosRes.instellingen.weergaveNaam);
       setIcoonId(dosRes.instellingen.icoonId);
       setBeschrijving(dosRes.instellingen.beschrijving);
       setKleur(dosRes.instellingen.kleur);
       setSysteemInstructie(dosRes.instellingen.systeemInstructie);
       setPauzeReden(dosRes.instellingen.gepauzeerdReden);
-    } catch (e) {
-      setMelding({ ok: false, tekst: String((e as Error)?.message || 'DOSSIER_LAAD_FOUT') });
+    } catch {
+      if (volgnummer !== verzoek.current) return;
+      setDossier(null);
+      setLaadFout(true);
+    } finally {
+      if (volgnummer === verzoek.current) setLaden(false);
     }
   }, [slug, journaalPagina]);
 
   useEffect(() => {
     void laad(journaalPagina);
-  }, [laad, journaalPagina]);
+    return () => { verzoek.current++; };
+  }, [laad, journaalPagina, versie]);
 
   const opslaanActie = async (actie: string, payload: Record<string, unknown>, succesTekst: string) => {
     setBezig(true);
@@ -171,9 +184,16 @@ export default function AgentDetailCentraal({
     }
   };
 
-  const v2Stand = useMemo(() => (v2Data?.agenten ?? []).find((a) => a.slug === slug) ?? null, [v2Data, slug]);
+  const v2Stand = dossier?.v2Staat;
+  const diagnose = v2Stand?.diagnose;
   const wareStand = v2Stand ? standVanAgent(v2Stand) : null;
   const inst = dossier?.instellingen;
+  const verlopen = !!inst?.toegangVerlooptOp && Date.parse(inst.toegangVerlooptOp) <= Date.now();
+  const gekoppeld = diagnose?.connectionGranted.verbonden === true;
+  const uitleg = diagnose?.denialCode ? WEIGER_UITLEG[diagnose.denialCode]?.[uk ? 'uk' : 'nl'] : null;
+  const zonderVerbinding = wareStand?.verbonden
+    ? tr('Старе підключення до сервера не дає списку інструментів для цієї адреси MCP.', 'De oude serververbinding biedt geen lijst voor dit MCP-adres.')
+    : tr('Підключення ще немає. Увійдіть і підтвердьте вибрані дозволи.', 'Nog niet gekoppeld. Meld u aan en bevestig de gekozen rechten.');
   const titelNaam = inst?.weergaveNaam || info.naam;
   const gekozenMerk = inst?.icoonId || slug;
 
@@ -248,16 +268,16 @@ export default function AgentDetailCentraal({
   };
 
   const gefilterdeTools = useMemo(() => {
-    const lijst = dossier?.zichtbareTools ?? [];
+    const lijst = gekoppeld ? dossier?.zichtbareTools ?? [] : [];
     const q = zoekTool.trim().toLowerCase();
     if (!q) return lijst;
     return lijst.filter((t) => `${t.name} ${t.title} ${t.description}`.toLowerCase().includes(q));
-  }, [dossier?.zichtbareTools, zoekTool]);
+  }, [dossier?.zichtbareTools, gekoppeld, zoekTool]);
 
   const actieveSectieMeta = AGENT_BEHEER_SECTIES.find((s) => s.id === sectie) ?? AGENT_BEHEER_SECTIES[0];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ruimte-4)' }} data-acs-agent-detail={slug}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ruimte-4)' }} data-acs-agent-detail={slug} aria-busy={laden}>
       {/* Верхня картка паспорта агента зі швидкими діями */}
       <section className='acs-kaart'>
         <div className='acs-kaart-kop'>
@@ -271,12 +291,14 @@ export default function AgentDetailCentraal({
               <h2 style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <span>{titelNaam}</span>
                 {inst?.weergaveNaam ? <small className='acs-pil'>{info.naam}</small> : null}
-                {inst?.gepauzeerd ? (
+                {laden || !wareStand ? (
+                  <span className='acs-pil' role='status'>{laden ? tr('Перевіряємо…', 'Controleren…') : tr('Стан невідомий', 'Status onbekend')}</span>
+                ) : inst?.gepauzeerd ? (
                   <span className='acs-pil acs-pil-warn'>{tr('Призупинено', 'Gepauzeerd')}</span>
-                ) : wareStand?.verbonden ? (
-                  <span className='acs-pil acs-pil-ok'>{uk ? wareStand.uk : wareStand.nl}</span>
+                ) : verlopen ? (
+                  <span className='acs-pil acs-pil-warn'>{tr('Строк доступу минув', 'Toegang verlopen')}</span>
                 ) : (
-                  <span className='acs-pil'>{wareStand ? (uk ? wareStand.uk : wareStand.nl) : tr('Не підключено', 'Niet gekoppeld')}</span>
+                  <span className={`acs-pil${wareStand.code === 'v2' ? ' acs-pil-ok' : ''}`}>{uk ? wareStand.uk : wareStand.nl}</span>
                 )}
               </h2>
               <p>
@@ -287,11 +309,19 @@ export default function AgentDetailCentraal({
           </div>
 
           <div className='acs-knoppen-rij'>
+            {wareStand && sectie !== 'verbinding' && (!gekoppeld || wareStand.alleenOud || wareStand.code === 'wacht') ? (
+              <a className='acs-knop acs-knop-primair' href={`#agent/${slug}/verbinding`}>
+                {wareStand.verbonden ? tr('Перепідключити', 'Opnieuw koppelen') : tr(`Підключити ${titelNaam}`, `${titelNaam} koppelen`)}
+              </a>
+            ) : null}
+            {dossier && sectie !== 'staat' ? (
+              <a className='acs-knop' href={`#agent/${slug}/staat`}>{tr('Стан доступу', 'Toegangsstatus')}</a>
+            ) : null}
             {inst?.gepauzeerd ? (
               <button
                 type='button'
                 className='acs-knop acs-knop-primair'
-                disabled={bezig}
+                disabled={bezig || laden}
                 data-agent-hervat={slug}
                 onClick={() => void opslaanActie('hervat', {}, tr(`Роботу ${titelNaam} відновлено.`, `${titelNaam} is hervat.`))}
               >
@@ -302,7 +332,7 @@ export default function AgentDetailCentraal({
               <button
                 type='button'
                 className='acs-knop'
-                disabled={bezig}
+                disabled={bezig || laden || !inst}
                 data-agent-pauzeer={slug}
                 onClick={() => void opslaanActie('pauzeer', { gepauzeerdReden: pauzeReden }, tr(`Роботу ${titelNaam} тимчасово призупинено.`, `${titelNaam} is tijdelijk gepauzeerd.`))}
               >
@@ -310,13 +340,18 @@ export default function AgentDetailCentraal({
                 <span>{tr('Призупинити', 'Pauzeren')}</span>
               </button>
             )}
-            <button type='button' className='acs-knop' disabled={bezig} onClick={() => void laad(journaalPagina)}>
+            <button type='button' className='acs-knop' disabled={bezig || laden} onClick={() => void laad(journaalPagina)}>
               <RefreshCw size={14} aria-hidden='true' />
               <span>{tr('Оновити стан', 'Vernieuwen')}</span>
             </button>
           </div>
         </div>
 
+        {laadFout ? (
+          <div className='acs-melding acs-melding-fout' role='alert'>
+            {tr('Не вдалося перевірити підключення. Натисніть «Оновити стан», щоб спробувати ще раз.', 'Kan de verbinding niet controleren. Klik op «Vernieuwen» om het opnieuw te proberen.')}
+          </div>
+        ) : null}
         {melding ? (
           <div className={`acs-melding ${melding.ok ? 'acs-melding-ok' : 'acs-melding-fout'}`} role='status'>
             {melding.ok ? <Check size={16} aria-hidden='true' /> : <ShieldAlert size={16} aria-hidden='true' />}
@@ -401,34 +436,50 @@ export default function AgentDetailCentraal({
             {sectie === 'staat' && dossier ? (
               <div className='acs-form-raster'>
                 <div className='acs-rij'>
-                  <strong>{tr('Живий операційний стан', 'Actuele operationele status')}</strong>
+                  <strong>{tr('Підключення MCP', 'MCP-verbinding')}</strong>
                   <p className='acs-agent-uitleg'>
-                    {inst?.gepauzeerd
-                      ? tr(`Роботу призупинено користувачем${inst.gepauzeerdReden ? ` («${inst.gepauzeerdReden}»)` : ''}. Сервер повертає порожній tools/list та відхиляє виклики з AGENT_PAUSED.`, 'Gepauzeerd door gebruiker: tools/list is leeg en aanroepen krijgen AGENT_PAUSED.')
-                      : tr('Агент не призупинений і проходить стандартну перевірку прав та простору.', 'Niet gepauzeerd; reguliere controle op rechten en ruimte is actief.')}
+                    {!diagnose
+                      ? tr('Дані перевірки недоступні.', 'Geen controlegegevens beschikbaar.')
+                      : !gekoppeld ? zonderVerbinding
+                      : tr(`Підключення підтверджено. Надано дозволів — ${diagnose.connectionGranted.totaal}.`, `Koppeling bevestigd. Aantal verleende rechten — ${diagnose.connectionGranted.totaal}.`)}
                   </p>
+                  {inst?.gepauzeerd && (
+                    <p className='acs-agent-uitleg'>{tr('Роботу призупинено.', 'De agent is gepauzeerd.')} {inst.gepauzeerdReden}</p>
+                  )}
                 </div>
                 <div className='acs-rij'>
                   <strong>{tr('Строк дії доступу', 'Geldigheidstermijn')}</strong>
                   <p className='acs-agent-uitleg'>
                     {inst?.toegangVerlooptOp
-                      ? `${tr('Діє до:', 'Geldig tot:')} ${new Date(inst.toegangVerlooptOp).toLocaleString(uk ? 'uk-UA' : 'nl-BE')}`
-                      : tr('Без додаткового часового обмеження (діє строк маркера OAuth).', 'Geen extra eindtijd ingesteld (volgt OAuth-looptijd).')}
+                      ? `${verlopen ? tr('Строк минув', 'Verlopen op') : tr('Діє до', 'Geldig tot')} ${new Date(inst.toegangVerlooptOp).toLocaleString(uk ? 'uk-UA' : 'nl-BE')}`
+                      : tr('Додаткового обмеження часу не встановлено.', 'Geen extra tijdslimiet ingesteld.')}
                   </p>
                 </div>
-                <div className='acs-rij'>
-                  <strong>{tr('Видимі інструменти просто зараз', 'Nu zichtbare hulpmiddelen')}</strong>
-                  <p className='acs-agent-uitleg'>
-                    {tr(`Доступно у списку MCP: ${dossier.zichtbareTools.length} інструментів у просторі «${dossier.ruimte}».`, `Beschikbaar in MCP-lijst: ${dossier.zichtbareTools.length} hulpmiddelen in ruimte «${dossier.ruimte}».`)}
-                  </p>
+                <div className='acs-rij' data-agent-zichtbaar-echt={diagnose?.effectiveVisibleToolsCount}>
+                  <strong>{tr('Доступні інструменти', 'Beschikbare hulpmiddelen')}</strong>
+                  {gekoppeld && diagnose ? (
+                    <>
+                      <p className='acs-agent-uitleg'>
+                        {tr(`Усього ${diagnose.effectiveVisibleToolsCount} · приватних ${diagnose.effectiveGebruikerVisibleCount} · технічних ${diagnose.effectiveBeheerVisibleCount}`,
+                          `Totaal ${diagnose.effectiveVisibleToolsCount} · privé ${diagnose.effectiveGebruikerVisibleCount} · technisch ${diagnose.effectiveBeheerVisibleCount}`)}
+                      </p>
+                      <a href={`#agent/${slug}/hulpmiddelen`}>{tr('Переглянути інструменти', 'Hulpmiddelen bekijken')}</a>
+                    </>
+                  ) : (
+                    <p className='acs-agent-uitleg'>{tr('Перелік з’явиться після перевірки підключення.', 'De lijst verschijnt zodra de koppeling is bevestigd.')}</p>
+                  )}
                 </div>
-                <div className='acs-rij'>
-                  <strong>{tr('Діагностика шарів доступу', 'Diagnose van toegangslagen')}</strong>
+                <div className='acs-rij' data-agent-diagnose={diagnose?.denialCode ?? (gekoppeld ? 'OK' : 'onbekend')}>
+                  <strong>{tr('Перевірка дозволів', 'Controle van rechten')}</strong>
                   <p className='acs-agent-uitleg'>
-                    {v2Stand?.diagnose?.denialCode
-                      ? `${v2Stand.diagnose.denialCode}`
-                      : tr('Жодних блокувань політики або сесії не виявлено.', 'Geen blokkades in beleid of sessie gedetecteerd.')}
+                    {uitleg ?? (!gekoppeld
+                      ? tr('Технічний доступ перевіряється окремо від входу.', 'Technische toegang wordt apart van de aanmelding gecontroleerd.')
+                      : diagnose?.denialCode
+                        ? tr('Деякі дозволи обмежено.', 'Sommige rechten zijn beperkt.')
+                        : tr('Додаткових обмежень сеансу або політики не виявлено.', 'Geen extra sessie- of beleidsbeperkingen gevonden.'))}
                   </p>
+                  {diagnose?.denialCode && <small><code className='acs-code'>{diagnose.denialCode}</code></small>}
+                  <a href={`#agent/${slug}/rechten`}>{tr('Переглянути дозволи', 'Rechten bekijken')}</a>
                 </div>
               </div>
             ) : null}
@@ -439,7 +490,10 @@ export default function AgentDetailCentraal({
             ) : null}
 
             {/* 5. Інструменти */}
-            {sectie === 'hulpmiddelen' && dossier ? (
+            {sectie === 'hulpmiddelen' && dossier && !gekoppeld ? (
+              <p className='acs-agent-uitleg'>{diagnose ? zonderVerbinding : tr('Дані перевірки недоступні.', 'Geen controlegegevens beschikbaar.')}</p>
+            ) : null}
+            {sectie === 'hulpmiddelen' && dossier && gekoppeld ? (
               <div className='acs-lijst'>
                 <div className='acs-filter-balk'>
                   <Search size={15} aria-hidden='true' />
@@ -453,9 +507,13 @@ export default function AgentDetailCentraal({
                   <span className='acs-pil'>{gefilterdeTools.length} / {dossier.zichtbareTools.length}</span>
                 </div>
                 {gefilterdeTools.length === 0 ? (
-                  <p className='acs-agent-uitleg'>{tr('Зараз агент не бачить інструментів (призупинений або ще не надано дозволів).', 'Deze agent ziet momenteel geen hulpmiddelen (gepauzeerd of geen rechten toegekend).')}</p>
+                  <p className='acs-agent-uitleg'>
+                    {dossier.zichtbareTools.length > 0
+                      ? tr('За цим запитом інструментів не знайдено.', 'Geen hulpmiddelen gevonden voor deze zoekopdracht.')
+                      : tr('Зараз доступних інструментів немає. Перевірте стан доступу.', 'Er zijn nu geen hulpmiddelen beschikbaar. Controleer de toegangsstatus.')}
+                  </p>
                 ) : (
-                  gefilterdeTools.slice(0, 60).map((t) => (
+                  gefilterdeTools.map((t) => (
                     <div key={t.name} className='acs-rij'>
                       <div className='acs-rij-hoofd'>
                         <div className='acs-rij-titel'>
@@ -475,11 +533,11 @@ export default function AgentDetailCentraal({
 
             {/* 6. Дозволи */}
             {sectie === 'rechten' ? (
-              v2Data && v2Stand ? (
-                <AgentInstellingen tr={tr} uk={uk} a={v2Stand} eigenaar={Boolean(v2Data.account?.eigenaar)} naWijziging={() => laad(journaalPagina)} />
-              ) : (
+              v2Stand ? (
+                <AgentInstellingen tr={tr} uk={uk} a={v2Stand} eigenaar={diagnose?.eigenaar === true} naWijziging={() => laad(journaalPagina)} />
+              ) : laden ? (
                 <p className='acs-agent-uitleg'>{tr('Завантаження дерева дозволів…', 'Rechtenkiezer laden…')}</p>
-              )
+              ) : null
             ) : null}
 
             {/* 7. Знання */}

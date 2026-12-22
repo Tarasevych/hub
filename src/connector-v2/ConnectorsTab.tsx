@@ -223,11 +223,13 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
   const herverbind = () => doe('/api/owner/connector-v2/herverbind', {}, () => tr(`Підключення закрито. Відкрийте ${info.naam}: він попросить підключитися знову, і ви побачите, що буде додано.`, `Koppeling gesloten. Open ${info.naam}: die vraagt opnieuw te verbinden en u ziet wat erbij komt.`));
   const intrek = () => doe('/api/owner/connector-v2/intrekken', {}, (d) => tr(`Відкликано: ${d.ingetrokken}. ${info.naam} більше нічого не зможе зробити, доки ви знову не підключите.`, `Ingetrokken: ${d.ingetrokken}. ${info.naam} kan niets meer tot u opnieuw koppelt.`));
 
-  const techRedenTekst = agentTechNu
-    ? tr('технічний доступ для цього ШІ активний — ці інструменти він бачить зараз', 'technische toegang voor deze AI actief — de AI ziet deze hulpmiddelen nu')
-    : a.diagnose?.denialCode
-      ? WEIGER_UITLEG[a.diagnose.denialCode][uk ? 'uk' : 'nl']
-      : tr('технічний профіль вимкнений — ШІ зараз їх не бачить', 'technisch profiel uit — de AI ziet ze nu niet');
+  const techRedenTekst = !heeftActieveVerbinding
+    ? tr('Вибір збережеться для підключення. Технічний доступ потребує окремого дозволу.', 'De keuze wordt bewaard voor de koppeling. Technische toegang vereist aparte toestemming.')
+    : agentTechNu
+      ? tr('Технічний сеанс активний. Доступ залежить від наданих дозволів.', 'De technische sessie is actief. De verleende rechten bepalen de toegang.')
+      : a.diagnose?.denialCode
+        ? WEIGER_UITLEG[a.diagnose.denialCode][uk ? 'uk' : 'nl']
+        : tr('Технічний доступ зараз неактивний.', 'Technische toegang is nu niet actief.');
 
   return (
     <div className='v2-agent-rechten v2b-instellingen'>
@@ -262,7 +264,7 @@ export function AgentInstellingen({ tr, uk, a, eigenaar, naWijziging }: { tr: Tr
           ))}
         </div>
       ) : null}
-      <p className='v2-uitleg'>{tr('Одна адреса на агента. Що ШІ бачить і може викликати, вирішується в момент кожного виклику за вашим поточним станом: приватні інструменти — завжди, технічні — лише поки активний технічний профіль.', 'Eén adres per agent. Wat de AI ziet en kan aanroepen, wordt bij elke aanroep bepaald naar uw huidige staat: privéhulpmiddelen altijd, technische alleen zolang het technische profiel actief is.')}</p>
+      <p className='v2-uitleg'>{tr('Виберіть дозволи для цього агента. Сервер перевіряє надані права під час кожного виклику. Для технічних інструментів потрібне також делегування сеансу.', 'Kies de rechten voor deze agent. De server controleert de verleende rechten bij elke aanroep. Voor technische hulpmiddelen is ook sessiedelegatie nodig.')}</p>
       <p className='v2-uitleg' data-v2-lijst-cache='1'>{tr('Застосунки ШІ запам’ятовують список інструментів. Коли ви вмикаєте чи вимикаєте технічний профіль, сервер надсилає сповіщення «список змінився» через відкритий потік підключення; якщо застосунок такого потоку не тримає (наприклад, claude.ai), список у поточній розмові оновиться лише після нової розмови або «Перепідключити». Дозволи при цьому не втрачаються.', 'AI-apps onthouden de lijst van hulpmiddelen. Zet u het technische profiel aan of uit, dan stuurt de server «lijst gewijzigd» over de open stroom van de koppeling; houdt de app geen stroom open (bijvoorbeeld claude.ai), dan wordt de lijst in het lopende gesprek pas na een nieuw gesprek of «Opnieuw verbinden» vernieuwd. Rechten gaan daarbij niet verloren.')}</p>
       <RechtenKiezer tr={tr} agent={a.slug} kanten={kanten} waarde={gekozen} onChange={setSleutels} vorige={verbonden && a.actief ? a.actief.sleutels : null} techNu={agentTechNu} />
       <div className='v2-agent-acties'>

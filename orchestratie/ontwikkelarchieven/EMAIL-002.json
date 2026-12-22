@@ -43,5 +43,15 @@
   ],
   "privacy": {
     "geheimenUitgesloten": true
-  }
+  },
+  "wijzigingen": [
+    "backend/email-bevestiging-bezorging.ts: SMTP-клієнт на node:net/node:tls (requireTLS: true, rejectUnauthorized: true), netcup_smtp_relay, local_smtp_relay (лише підтверджені адреси власника), cloudflare_worker_email (HMAC-SHA-256), черга app.email_wachtrij із пріоритетами та резервним каналом.",
+    "backend/email-bevestiging-dienst.ts: 6-значні коди (code_hash + короткочасний code_enc, TTL 10 хв, атомарне списання UPDATE ... RETURNING), ідемпотентність 60 с, ліміти без глобальної квоти вузла, резерв власника (__Secure-tsv_apparaat), експоненційне блокування (30 хв -> 24 год) та 256-бітні одноразові токени.",
+    "backend/email-bevestiging-routes.ts, backend/index.ts, backend/agent-namens.ts, shared/beheer-journaal.ts, shared/stap-op-beschrijving.ts: маршрути API власника та входу, заборона агентного доступу до /api/owner/email-bevestiging/, записи журналу безпеки та step-up.",
+    "backend/email-bevestiging-sjablonen.ts, backend/email-bevestiging-actie.ts, server/start.ts: двомовні 3-частинні шаблони з html-entities, маскування коду 12**89, безпечна сторінка GET /email-actie із суворим CSP, монітор атак EmailActieAanvalMonitor, події життєвого циклу, показ коду за вимогою (10 с) і вузький виняток AMP4EMAIL у csrfAfwijzing.",
+    "backend/nieuw-apparaat.ts, backend/telegram-aanmelden/berichten.ts, backend/telegram-aanmelden/meldingen.ts: беззвучні сповіщення Telegram (disable_notification: true) про вхід із нового пристрою.",
+    "src/aanmelden/EmailCodeInvoer.tsx, EmailCodeKanalenPaneel.tsx, email-code-invoer.css, AanmeldZonderGoogle.tsx, src/ToegangslaagWeergave.tsx, src/toegangslaag-panelen.tsx: мобільний екран введення коду WCAG 2.2 AA та інтегроване налаштування каналів.",
+    "infra/cloudflare-email-worker/ та infra/email-bevestiging-dns/: резервний воркер доставки та декларативна документація DNS/AMP4EMAIL.",
+    "tests/eenheid/adr-001-etappe2-email-bezorging.test.ts (8/8) і adr-001-etappe3-email-ui-actie.test.ts (7/7)."
+  ]
 }

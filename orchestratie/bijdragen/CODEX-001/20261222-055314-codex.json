@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "id": "CODEX-001/20261222-055314-codex",
+  "taakId": "CODEX-001",
+  "tijd": "2026-12-22T05:53:14.697Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "codex",
+    "platform": "OpenAI Codex",
+    "model": {
+      "id": "GPT-6",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "herstel",
+  "wat": {
+    "uk": "Відновлено показ фактичного доступу MCP в картці Codex і в досьє агентів, додано двомовні підказки та перевірки входу й відкликання.",
+    "nl": "De agentkaart toont de werkelijke MCP-toegang. Voor Codex zijn de aanmeldstappen en tests voor koppelen en intrekken bijgewerkt."
+  },
+  "waarom": {
+    "uk": "Збережений вибір прав та активний технічний простір власника могли створювати хибне враження про підключення агента.",
+    "nl": "Opgeslagen voorkeuren en de actieve technische ruimte van de eigenaar gaven een verkeerd beeld van de koppeling."
+  },
+  "bouwtVoortOp": [
+    "CODEX-001/20261222-053000-codex",
+    {
+      "beschrijving": "AGENTEN-001, MCP-ACCESS-001"
+    }
+  ],
+  "tak": "fix/codex-001-20261222-062405",
+  "pr": null,
+  "commits": [
+    "e5ab8514a31c5c15dca70147e3f2726c522591b6",
+    "7a9a6b9863d1897ef38232d23221a3b48e4ad181"
+  ],
+  "onderwerpen": [
+    "auteurschap-en-vaardigheden"
+  ]
+}

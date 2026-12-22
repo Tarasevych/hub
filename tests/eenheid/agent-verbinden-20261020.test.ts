@@ -55,6 +55,18 @@ export async function main(): Promise<number> {
     check(`${slug}: geen «plak een token» waar OAuth bestaat`, !/вставте токен|plak het token|Bearer/i.test(r.stappen.map((s) => s.join(' ')).join(' ')) || slug === 'grok');
   }
 
+  const codex = recept('codex');
+  const opdrachten = [
+    'codex mcp add mijn-ruimte --url https://mcp.tarasevych.com/codex',
+    'codex mcp login mijn-ruimte',
+    'codex mcp get mijn-ruimte',
+  ];
+  check('Codex geeft dezelfde opdrachten voor toevoegen, aanmelden en controleren in beide talen',
+    opdrachten.every((cmd) => codex.knoppen.some((k) => k.kopieer === cmd) &&
+      codex.stappen.some(([uk, nl]) => uk.includes(cmd) && nl.includes(cmd))));
+  check('Codex gebruikt ook in config.toml het eigen adres zonder token',
+    codex.knoppen.some((k) => k.kopieer?.trim() === '[mcp_servers.mijn-ruimte]\nurl = "https://mcp.tarasevych.com/codex"'));
+
   // ================================================================ 2. de echte «één klik» van de maker
   const cur = cursorDeeplink('cursor');
   check('Cursor: officiële deeplink cursor://anysphere.cursor-deeplink/mcp/install met name en base64 config', cur.startsWith('cursor://anysphere.cursor-deeplink/mcp/install?name=') && cur.includes(`name=${SERVER_NAAM}`) && cur.includes('&config='));
