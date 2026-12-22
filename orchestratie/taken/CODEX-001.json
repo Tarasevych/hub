@@ -9,8 +9,12 @@
   "regelsHash": "944f635c529c96f9ce91a7f4da744cb8ac4d8f077da9ec5afd81a964f9d1a323",
   "staat": "in_progress",
   "gestart": "2026-12-22T05:24:33.736Z",
-  "bijgewerkt": "2026-12-22T05:24:33.741Z",
+  "bijgewerkt": "2026-12-22T09:43:02.645Z",
   "omschrijving": "Міст ШІ. Відновити точну діагностику підключення Codex та відображення технічного доступу",
   "kanaal": "git_patch",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261222-093029",
+  "releaseSha256": "635d8b979d38cc9e8d7006ca23ac9a749ece68998f94217c1cecd72c3bea41cc",
+  "releaseCommit": "594c208e8d0d83019c77f91ed154ab7b5594f0da",
+  "releaseZip": "mijn-ruimte-20261222-093029-codex-overdracht.zip"
 }
