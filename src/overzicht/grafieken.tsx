@@ -2,8 +2,8 @@
 // één as, vaste volgorde van serie-kleuren (--ov-s1…), tekst in tekstkleuren (niet in de serie-kleur), crosshair + tooltip bij hover en
 // toetsenbord (pijlen), een tabelweergave als alternatief en een legenda zodra er meer dan één reeks is.
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import type { Lang, Punt } from './types';
-import { tr } from './types';
+import type { Lang, Punt } from './typen';
+import { tr } from './typen';
 
 const nf = (lang: Lang) => new Intl.NumberFormat(lang === 'uk' ? 'uk-UA' : 'nl-BE');
 export const getal = (lang: Lang, n: number) => nf(lang).format(n);

@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { getPool } from '../server/platform/pg';
 import { auditToevoegen } from '../server/platform/audit';
-import { pinnedFetch } from './veilige-fetch';
+import { pinnedFetch } from './veilig-ophalen';
 import { leesCaldavGeheimVoorLade } from './agenda-caldav';
 import { ladeOf } from './ruimte-cloud-agenda';
 import {

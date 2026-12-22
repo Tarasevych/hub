@@ -3,9 +3,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { checker } from './hulp/nep-google';
-import { conveyorStand, installerOnderdelen } from '../../src/uitrol/conveyor-stand';
+import { conveyorStand, installerOnderdelen } from '../../src/uitrol/lopendeband-stand';
 import { voortgangStand } from '../../src/uitrol/terminal-voortgang';
-import type { Regel, Run } from '../../src/uitrol/types';
+import type { Regel, Run } from '../../src/uitrol/typen';
 
 const iso = (ms: number) => new Date(ms).toISOString();
 const T0 = Date.parse('2026-12-10T10:00:00Z');
@@ -41,25 +41,25 @@ const mkRun = (extra: Partial<Run>): Run => ({
 export async function main(): Promise<number> {
   const { check, einde } = checker('uitrol-005-b3');
 
-  // 1. Порядок кроків у Upload.tsx: Завантаження передує Перевірці (controle), а під час серверної перевірки actief === 'controle'
-  const uploadTsx = readFileSync(resolve('src/uitrol/Upload.tsx'), 'utf8');
+  // 1. Порядок кроків у Oplaad.tsx: Завантаження передує Перевірці (controle), а під час серверної перевірки actief === 'controle'
+  const uploadTsx = readFileSync(resolve('src/uitrol/Oplaad.tsx'), 'utf8');
   const stappenIdxUpload = uploadTsx.indexOf("id: 'upload'");
   const stappenIdxControle = uploadTsx.indexOf("id: 'controle'");
-  check('Upload.tsx: STAPPEN має порядок upload до controle (Файл → Завантаження → Перевірка → Схвалення → Встановлення)',
+  check('Oplaad.tsx: STAPPEN має порядок upload до controle (Файл → Завантаження → Перевірка → Схвалення → Встановлення)',
     stappenIdxUpload > 0 && stappenIdxControle > stappenIdxUpload && uploadTsx.includes('WIZARD_KETEN_ORDE'),
     `uploadIdx=${stappenIdxUpload}, controleIdx=${stappenIdxControle}`);
 
-  check("Upload.tsx: під час серверної передперевірки (ghOvergang.knoop === 'controle' / voortgang === 100) actief === 'controle'",
+  check("Oplaad.tsx: під час серверної передперевірки (ghOvergang.knoop === 'controle' / voortgang === 100) actief === 'controle'",
     /inServerVoorcontrole\s*=\s*Boolean\([\s\S]{0,200}?ghOvergang\.knoop === 'controle'[\s\S]{0,250}?const actief:\s*StapId[\s\S]{0,200}?inServerVoorcontrole\s*\?\s*'controle'/.test(uploadTsx),
     'actief не перемикає на controle під час серверної передперевірки');
 
-  // 2. Conveyor.tsx: без `|| true` у kanOpen
-  const convTsx = readFileSync(resolve('src/uitrol/Conveyor.tsx'), 'utf8');
-  check('Conveyor.tsx: kanOpen не містить заглушки `|| true`',
+  // 2. LopendeBand.tsx: без `|| true` у kanOpen
+  const convTsx = readFileSync(resolve('src/uitrol/LopendeBand.tsx'), 'utf8');
+  check('LopendeBand.tsx: kanOpen не містить заглушки `|| true`',
     !/kanOpen[\s\S]{0,120}\|\|\s*true/.test(convTsx),
     'знайдено `|| true` у kanOpen');
 
-  // 3. conveyor-stand.ts: gestopt успадковує вузол останнього підкроку ('database'), а завершений run не лишає 'actief' у підкроках
+  // 3. lopendeband-stand.ts: gestopt успадковує вузол останнього підкроку ('database'), а завершений run не лишає 'actief' у підкроках
   const logsStopDb: Regel[] = [
     { nr: 1, tijd: iso(T0 + 1000), niveau: 'info', tekst: '[installeer] stap: proef (44%)' },
     { nr: 2, tijd: iso(T0 + 2000), niveau: 'info', tekst: '[installeer] stap: backup (76%)' },

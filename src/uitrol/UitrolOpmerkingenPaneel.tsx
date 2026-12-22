@@ -32,7 +32,7 @@ import {
 } from 'lucide-react';
 import { emitCanonicalNotice } from '../canoniek-meldingen';
 import HulpVraag from '../hulp/HulpVraag';
-import KluisHulpPopover from '../kluis/KluisHulpPopover';
+import KluisHulpPopover from '../kluis/KluisHulpZweefvenster';
 import Merk from '../merk/Merk';
 import { api } from '../platform/client';
 import {
@@ -45,7 +45,7 @@ import {
   type UitrolRol,
   type UitrolToon,
 } from '../../shared/uitrol-opmerkingen';
-import { datumLang, tr, type Lang } from './types';
+import { datumLang, tr, type Lang } from './typen';
 import './uitrol-opmerkingen.css';
 
 const SNEL_EMOJIS = ['👍', '✅', '🔥', '❤️', '👀'] as const;

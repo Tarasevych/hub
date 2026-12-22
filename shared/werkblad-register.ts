@@ -13,8 +13,8 @@
 // Veiligheid: een item heeft GEEN vrije URL. `launchDoel()` geeft {dienst, tab} terug; de browser maakt daar met de canonieke
 // router (src/canoniek-navigatie.ts → public/canonical-service.js) een adres van, en alleen voor tabs die die router kent.
 // `planned` en `denied` zijn nooit startbaar. Rechten worden bij elke klik opnieuw berekend (`toegestaanVoor`).
-import type { ApparaatKlasse, Beschikbaarheid, ItemSoort, RegisterItem, WerkbladRuimte } from './werkblad-v3-types';
-import { WERKBLAD_V3_LIMIETEN } from './werkblad-v3-types';
+import type { ApparaatKlasse, Beschikbaarheid, ItemSoort, RegisterItem, WerkbladRuimte } from './werkblad-v3-typen';
+import { WERKBLAD_V3_LIMIETEN } from './werkblad-v3-typen';
 import { DIENST_IDS, MENU_PAGINAS, itemAccent, type Accent } from './menu-model';
 import { isBeheerPagina } from './beheer-paginas';
 import { WERKBLAD_WIDGETS, type WerkbladWidgetDef } from './werkblad-indeling';

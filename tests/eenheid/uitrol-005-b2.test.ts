@@ -33,20 +33,20 @@ export async function main(): Promise<number> {
     ovFout.actief === false,
     JSON.stringify(ovFout));
 
-  // 3. Upload.tsx: verversGhLaatste повертає boolean; ghKlaarFlits ставиться лише при ok=true; помилка фонового завантаження показується користувачу
-  const upload = readFileSync(resolve('src/uitrol/Upload.tsx'), 'utf8');
-  check('Upload.tsx ставить ghKlaarFlits(true) лише коли verversGhLaatste повернула ok === true',
+  // 3. Oplaad.tsx: verversGhLaatste повертає boolean; ghKlaarFlits ставиться лише при ok=true; помилка фонового завантаження показується користувачу
+  const upload = readFileSync(resolve('src/uitrol/Oplaad.tsx'), 'utf8');
+  check('Oplaad.tsx ставить ghKlaarFlits(true) лише коли verversGhLaatste повернула ok === true',
     /then\(\(ok\)\s*=>\s*\{[\s\S]*?if\s*\(\s*ok\s*\)/.test(upload)
     && /return true;/.test(upload) && /return false;/.test(upload),
     'ghKlaarFlits спрацьовує навіть після помилки verversGhLaatste');
 
-  check('Upload.tsx при переході ghBezig→null перевіряє помилку завантаження/передперевірки (ontvangst/stand) і показує її без фальшивого успіху',
+  check('Oplaad.tsx при переході ghBezig→null перевіряє помилку завантаження/передперевірки (ontvangst/stand) і показує її без фальшивого успіху',
     upload.includes('github/ontvangst/stand') && upload.includes('setGhAchtergrondFout'),
-    'Upload.tsx мовчки ховає збій фонового завантаження GitHub');
+    'Oplaad.tsx мовчки ховає збій фонового завантаження GitHub');
 
   const idxGhLaatsteFout = upload.indexOf(') : ghLaatsteFout ? (');
   const idxGhBanner = upload.indexOf("data-ut-gh-achtergrond-fout='1'");
-  check('Upload.tsx рендерить [data-ut-gh-achtergrond-fout] поза гілками kanOphalen та ghLaatste',
+  check('Oplaad.tsx рендерить [data-ut-gh-achtergrond-fout] поза гілками kanOphalen та ghLaatste',
     idxGhLaatsteFout > 0 && idxGhBanner > idxGhLaatsteFout,
     `idxGhLaatsteFout=${idxGhLaatsteFout} idxGhBanner=${idxGhBanner}`);
 

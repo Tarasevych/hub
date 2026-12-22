@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { evalueer, VLAG_UITLEG, type Vlag } from '../../shared/vlaggen';
 import { IDENTITEIT_GROEPEN, IDENTITEIT_ONDERDELEN } from '../../src/identiteit/identiteit-groepen';
-import { IDENTITEIT_TABS } from '../../src/identiteit/identiteit-tabs';
+import { IDENTITEIT_TABS } from '../../src/identiteit/identiteit-tabbladen';
 import { AccessPlanePanels } from '../../src/toegangslaag-panelen';
 import { checker } from './hulp/nep-google';
 

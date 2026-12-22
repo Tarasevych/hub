@@ -50,7 +50,7 @@ export async function main(): Promise<number> {
     runInNewContext(readFileSync('public/canonical-service.js', 'utf8'), { window: win, location: loc, document: doc, addEventListener: () => undefined, Date, Math, Number, String, Object, Array, JSON, URLSearchParams, URL });
     Object.defineProperty(g, 'window', { value: win, configurable: true, writable: true });
     const { routeUrl } = await import('../../src/zoek/zoek-kern');
-    const { IDENTITEIT_TABS } = await import('../../src/identiteit/identiteit-tabs');
+    const { IDENTITEIT_TABS } = await import('../../src/identiteit/identiteit-tabbladen');
     const paden = IDENTITEIT_TABS.map((t) => [t.id, new URL(routeUrl({ host: 'id', pad: t.id } as never, 'uk') || 'https://x/').pathname] as const);
     const slug = (win.__TSV_CANONICAL_SERVICE__ as { tabSlug: (id: string) => string }).tabSlug;
     const fout = paden.filter(([id, p]) => p !== `/${slug(id)}` || p === '/');

@@ -5,7 +5,7 @@
 // 2) Knop/toetsenbord («Додати як ярлик» / «Додати як віджет»): CustomEvent `werkblad-bibliotheek:toevoegen` op `window`,
 //    detail = `BibliotheekVerzoek`. `point` (logische canvas-px) alleen als de mens «Розмістити тут…» koos; anders kiest het canvas.
 // 3) Het canvas valideert ALTIJD opnieuw tegen het register (registerItem + toegestaanVoor): de payload is geen bewijs van recht.
-import type { ItemSoort } from '../../../shared/werkblad-v3-types';
+import type { ItemSoort } from '../../../shared/werkblad-v3-typen';
 
 export const BIBLIOTHEEK_EVENT = 'werkblad-bibliotheek:toevoegen' as const;
 export const BIBLIOTHEEK_MIME = 'application/x-werkblad-bibliotheek' as const;

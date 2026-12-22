@@ -11,7 +11,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { checker } from './hulp/nep-google';
 import { nepBrowser } from './hulp/nep-browser';
-import { IDENTITEIT_TABS } from '../../src/identiteit/identiteit-tabs';
+import { IDENTITEIT_TABS } from '../../src/identiteit/identiteit-tabbladen';
 import {
   IDENTITEIT_GROEPEN,
   IDENTITEIT_ONDERDELEN,

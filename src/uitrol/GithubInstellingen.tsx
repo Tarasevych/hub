@@ -10,7 +10,7 @@ import { annuleerGithubAchtergrondUpload, haalLaatsteGithubReleaseClient, type L
 import { foutCode } from '../platform/webauthn';
 import { foutTekst } from './fouten';
 import { githubFoutTekst } from './PakketActies';
-import { datum, mb, tr, type Lang } from './types';
+import { datum, mb, tr, type Lang } from './typen';
 import HulpVraag from '../hulp/HulpVraag';
 
 type Stand = {

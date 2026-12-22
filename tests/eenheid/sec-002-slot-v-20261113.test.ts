@@ -187,7 +187,7 @@ export async function main(): Promise<number> {
   const sys = getPool('systeem');
   const meldingen: Array<{ userId: string; kind: string; title: string }> = [];
   const { handler } = await import('../../backend/index');
-  const { ECOSYSTEM_COOKIE } = await import('../../backend/deployment-identiteit');
+  const { ECOSYSTEM_COOKIE } = await import('../../backend/uitrol-identiteit');
   const kl = await import('../../backend/kijker-alleen-lezen');
   registreerMelder(async (userId, _e, kind, title) => { meldingen.push({ userId, kind, title }); });
   const sfx = randomBytes(4).toString('hex');

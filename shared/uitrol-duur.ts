@@ -1,4 +1,4 @@
-// UITROL-002 · Gebruikelijke duur van een installatie (mediaan van eerdere geslaagde runs), gedeeld door backend (uitrol-runs.ts,
+// UITROL-002 · Gebruikelijke duur van een installatie (mediaan van eerdere geslaagde runs), gedeeld door backend (uitrol-uitvoeringen.ts,
 // /api/owner/uitrol/live → verwacht) en browser (src/uitrol/terminal-voortgang.ts). Звичайна тривалість кроків — з реальної історії.
 
 import { parseInstalleerStapRegel } from './uitrol-keten';

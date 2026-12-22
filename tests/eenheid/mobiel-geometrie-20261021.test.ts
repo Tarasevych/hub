@@ -38,8 +38,8 @@ export async function main(): Promise<number> {
   check('2 schakelaar (role=switch) niet opgeblazen tot een cirkel: fundament slaat role=switch over, tikvlak via ::after', lees('src/ontwerp/mobiel.css').includes(':not([role=switch], [role=checkbox], [role=radio]) { min-height:var(--tik-hoogte-mobiel); }') && /\.v2-schakelaar::after\{content:"";position:absolute;/.test(v2));
 
   // ------------------------------------------------------------------ 3. /agenten: tabrij
-  const rij = lees('src/ontwerp/TabsRij.tsx'), rijCss = zc(lees('src/ontwerp/tabs-rij.css')), ag = zc(lees('src/agenten/agenten.css'));
-  check('3 TabsRij staat in het openbare ontwerpfundament (src/uitrol/ is technisch en wordt zonder technisch profiel niet geserveerd)', !isTechModule('src/ontwerp/TabsRij.tsx') && !isTechModule('src/ontwerp/tabs-rij.css') && isTechModule('src/uitrol/TabsRij.tsx') && lees('src/uitrol/TabsRij.tsx').includes("export { default, tabInBeeld } from '../ontwerp/TabsRij';"));
+  const rij = lees('src/ontwerp/TabbladenRij.tsx'), rijCss = zc(lees('src/ontwerp/tabbladen-rij.css')), ag = zc(lees('src/agenten/agenten.css'));
+  check('3 TabsRij staat in het openbare ontwerpfundament (src/uitrol/ is technisch en wordt zonder technisch profiel niet geserveerd)', !isTechModule('src/ontwerp/TabbladenRij.tsx') && !isTechModule('src/ontwerp/tabbladen-rij.css') && isTechModule('src/uitrol/TabbladenRij.tsx') && lees('src/uitrol/TabbladenRij.tsx').includes("export { default, tabInBeeld } from '../ontwerp/TabsRij';"));
   check('3 TabsRij: eigen nav-/wrapklasse, rol (tablist|group), data-scroll-ok standaard aan, CSS meegeladen', rij.includes("navKlasse = 'ut-tabs', wrapKlasse = '', scrollOk = true, rol = 'tablist'") && rij.includes("data-scroll-ok={scrollOk ? '1' : undefined}") && rij.includes("import './tabs-rij.css';"));
   {
     const s = lees('src/agenten/VerbindingenHub.tsx');
@@ -99,7 +99,7 @@ export async function main(): Promise<number> {
     ['src/hub-functioneel-blokken.css', '.hub-widget-metrics>span{font-size:max(var(--tekst-mini),.7rem)}', 'hub-widgets (11,2 px)'],
     ['src/mail-snelle-instellingen.css', '.mail-list-paging-or,.mail-list-paging-custom,.mail-list-paging-custom>span{font-size:max(var(--tekst-mini),1em)}', '«або»/«Власне» (9/9,5 px)'],
     ['src/ai-beleid.css', '.aiz-stand-kop small{font-size:max(var(--tekst-mini),.8rem);overflow-wrap:anywhere}', 'AI-toegang (9,7 px)'],
-    ['src/uitrol/upload.css', '.ut-wiz-balk li,.ut-wiz-balk li em.ut-wiz-kort{font-size:max(var(--tekst-mini),.78rem)}', 'wizardstappen (11,2 px)'],
+    ['src/uitrol/oplaad.css', '.ut-wiz-balk li,.ut-wiz-balk li em.ut-wiz-kort{font-size:max(var(--tekst-mini),.78rem)}', 'wizardstappen (11,2 px)'],
     ['src/canoniek-omlijsting.css', '.canonical-local-pages small{font-size:max(var(--tekst-mini),.63rem)}', 'tellers submenu (10 px)'],
     ['src/canoniek-omlijsting.css', '.canonical-connection-banner small{font-size:max(var(--tekst-mini),.72rem)}', 'verbindingsbanner (11,5 px)'],
     ['src/mail-zijbalk-navigatie.css', '.canonical-local-pages small.mail-sidebar-status{font-size:var(--tekst-mini)}', 'mailmenu-status (10 px)'],
@@ -117,7 +117,7 @@ export async function main(): Promise<number> {
   check('8 api-afstemming: filterchips lopen om (920 > 669 op 768)', zc(lees('src/canoniek-implementatie-waarheid.css')).includes('.implementation-filters{flex-wrap:wrap;overflow:visible}'));
 
   // ------------------------------------------------------------------ algemeen: de nieuwe blokken volgen het fundament
-  const bestanden = ['src/mail-accounts-hub.css', 'src/ontwerp/tabs-rij.css', ...new Set([...tik.map((t) => t[0]), ...letters.map((l) => l[0]), 'src/mail-instellingen-geraamte.css', 'src/beheer-console.css', 'src/canoniek-implementatie-waarheid.css', 'src/globaal-zoek.css', 'src/mail-abonnementen.css'])];
+  const bestanden = ['src/mail-accounts-hub.css', 'src/ontwerp/tabbladen-rij.css', ...new Set([...tik.map((t) => t[0]), ...letters.map((l) => l[0]), 'src/mail-instellingen-geraamte.css', 'src/beheer-console.css', 'src/canoniek-implementatie-waarheid.css', 'src/globaal-zoek.css', 'src/mail-abonnementen.css'])];
   const fout: string[] = [];
   for (const p of bestanden) {
     const s = lees(p); const i = s.indexOf('MOBIEL 21.10.2026'); if (i < 0) continue;

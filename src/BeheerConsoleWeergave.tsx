@@ -8,7 +8,7 @@ import'./beheer-kern-maquette.css';
 import'./beheer-laden.css';
 import{canonicalNavigationUrl}from'./canoniek-navigatie';
 import{MaquetteAnkerRail,MaquetteHeld,abonneerOpenLaag,type MaquetteAnkerItem,type MaquetteHeldStatistiek}from'./maquette-kern';
-import{useIsMaquette}from'./thema/useThema';
+import{useIsMaquette}from'./thema/gebruikThema';
 import StableAvatar from'./StabielAvatar';
 import{groepeerVergelijkbareGebruikers,redenLabel,type GebruikersGroep,type GroepReden}from'../shared/gebruikers-groepering';
 import{lazyTech}from'./tech/tech-bundel';

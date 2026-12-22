@@ -14,7 +14,7 @@ import AgentLogo from '../agenten/AgentLogo';
 import AgentToevoegen, { type GevenInvoer } from './AgentToevoegen';
 import { rechtenSamenvatting, type LimietModus, type ToegangNiveau } from '../../shared/uitrol-wachtrij';
 import './voorbereiders.css';
-import { SOORT, datum, tr, type Grant, type Keuze, type Lang, type Overzicht } from './types';
+import { SOORT, datum, tr, type Grant, type Keuze, type Lang, type Overzicht } from './typen';
 
 export type RechtenWijzigInvoer = {
   toegangNiveau: ToegangNiveau;

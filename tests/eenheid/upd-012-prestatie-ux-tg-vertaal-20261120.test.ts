@@ -48,13 +48,13 @@ export async function main(): Promise<number> {
     }],
 
     ['UPD-012 (2): IndexedDB-відновлення архіву, пошта (біла смуга, кнопки 44px, TTL-кеш) та UX-аудит', () => {
-      const db = lees('src/uitrol/upload-herstel-db.ts');
+      const db = lees('src/uitrol/oplaad-herstel-db.ts');
       assert.ok(db.includes('tsv-uitrol-herstel-v1'));
       assert.ok(db.includes('bewaarUploadConcept'));
       assert.ok(db.includes('leesUploadConcept'));
       assert.ok(db.includes('wisUploadConcept'));
 
-      const upload = lees('src/uitrol/Upload.tsx');
+      const upload = lees('src/uitrol/Oplaad.tsx');
       assert.ok(upload.includes('bewaarUploadConcept'));
       assert.ok(upload.includes('data-ut-hersteld-archief'));
 
@@ -161,7 +161,7 @@ export async function main(): Promise<number> {
         'shared/verdeelde-opslag.ts',
         'shared/scherm-profielen.ts',
         'src/platform/adaptief-laden.ts',
-        'src/uitrol/upload-herstel-db.ts',
+        'src/uitrol/oplaad-herstel-db.ts',
         'backend/vertaal-adapters.ts',
         'migrations/0305_vertaal_integraties_privacy.sql',
         'orchestratie/onderwerpen/verdeelde-versleutelde-opslag.json',

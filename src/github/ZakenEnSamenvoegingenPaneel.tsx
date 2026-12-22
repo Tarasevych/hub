@@ -8,7 +8,7 @@ import {
   Plus, RefreshCw, Search, ShieldAlert, Sparkles, Tag, UserPlus, XCircle,
 } from 'lucide-react';
 import { emitCanonicalNotice } from '../canoniek-meldingen';
-import { useIsMaquette } from '../thema/useThema';
+import { useIsMaquette } from '../thema/gebruikThema';
 import type {
   GithubDeelnemer,
   GithubInlineReactie,

@@ -13,7 +13,7 @@ import ts from 'typescript';
 import { checker } from './hulp/nep-google';
 import { LEGACY_ALIAS, LINK_DIENSTEN, TAB_SLUG, dienstVoorHost, padBestaat, routeerMeldingLink } from '../../shared/melding-link';
 import { MENU_PAGINAS } from '../../shared/menu-model';
-import { SERVICE_HOSTS } from '../../backend/deployment-identiteit';
+import { SERVICE_HOSTS } from '../../backend/uitrol-identiteit';
 import { normaliseerGebeurtenis } from '../../shared/meldingen-ecosysteem/model';
 import { interpreteerGebeurtenis } from '../../shared/meldingen-ecosysteem/tolk';
 import { REGISTER } from '../../shared/meldingen-v2/uitleg-register';
@@ -39,7 +39,7 @@ function echteRoute(href: string): { service: string; tab: string; onbekend: boo
   const r = (w.__TSV_CANONICAL_SERVICE__ as { resolve: () => { service: string; tab: string; onbekend?: boolean } }).resolve();
   return { service: r.service, tab: r.tab, onbekend: r.onbekend === true };
 }
-/** Чи відкриває адреса справжню сторінку (наш хост, https, маршрутизатор не каже «404»)? Гостьова сторінка /toegang обробляється до маршрутизатора (src/main.tsx). */
+/** Чи відкриває адреса справжню сторінку (наш хост, https, маршрутизатор не каже «404»)? Гостьова сторінка /toegang обробляється до маршрутизатора (src/hoofd.tsx). */
 function dijsnaPagina(href: string): boolean {
   let u: URL; try { u = new URL(href); } catch { return false; }
   if (u.protocol !== 'https:' || !dienstVoorHost(u.hostname)) return false;

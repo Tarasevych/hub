@@ -3,7 +3,7 @@ import GeheimInvoer from './geheim/GeheimInvoer';
 import {KOPIEER_MISLUKT,kopieerTekst} from './platform/klembord'; // IDENTITEIT-013
 import {BevestigDialoog} from './platform/BevestigDialoog'; // IDENTITEIT-013
 import {magRolBeheren,type DeelWerkruimte} from '../shared/werkruimte-rechten'; // IDENTITEIT-014: rechten volgens de rol in DEZE ruimte
-import {useDelen,type DelenPost} from './delen/useDelen';
+import {useDelen,type DelenPost} from './delen/gebruikDelen';
 import {LedenLijst} from './delen/LedenLijst';
 import {LinkOpties,LinksLijst} from './delen/LinksLijst'; // IDENTITEIT-015: open links, looptijd en adres
 import {STANDAARD_LINK_DAGEN,vervalTekst,type LinkDagen} from '../shared/deel-links';
@@ -24,7 +24,7 @@ import AccessPlaneView from './ToegangslaagWeergave';
 import MijnDiensten from './instellingen/MijnDiensten';
 import Gegevensuitvoer from './instellingen/Gegevensuitvoer'; // IDENTITEIT-014: «Ваші дані» — вивантаження JSON
 import { IdentiteitAccountPagina } from './identiteit/IdentiteitAccountPagina';
-import { IDENTITEIT_TABS, isIdentiteitTab } from './identiteit/identiteit-tabs';
+import { IDENTITEIT_TABS, isIdentiteitTab } from './identiteit/identiteit-tabbladen';
 import { ProfielRuimteKaart } from './identiteit/ProfielRuimteKaart';
 import { Profielfoto } from './identiteit/Profielfoto';
 import { WerkruimteOverdragen } from './identiteit/WerkruimteOverdragen'; // IDENTITEIT-015 (profiel-blokken)

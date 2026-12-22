@@ -4,7 +4,7 @@
 import { AlertTriangle, ChevronDown, BatteryMedium, Blend, Gauge, Layers, MonitorSmartphone, Power, RotateCcw, Shapes, Sparkles, Waves, Wind } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ACHTERGROND_GRENZEN, achtergrondVolledig, normaliseerAchtergrond, type AchtergrondKader, type AchtergrondKleuren, type AchtergrondOvergang, type AchtergrondStand, type UiterlijkAchtergrond } from '../../shared/uiterlijk';
-import { useThemaStand, zetAchtergrond } from '../thema/useThema';
+import { useThemaStand, zetAchtergrond } from '../thema/gebruikThema';
 import { TLO_VOORBEELD } from '../thema/VormgevingZone';
 import Wenk from '../hulp/Wenk';
 import './achtergrond-instellingen.css';

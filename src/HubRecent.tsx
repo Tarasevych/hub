@@ -10,7 +10,7 @@ import { publicServiceIds, sessieDienst, type CanonicalLang } from './canoniek-n
 import { canonicalServiceUrl, type CanonicalService } from './canoniek-dienst';
 import { lastPathForService, rememberedTabForPath } from './gedeelde-voorkeuren';
 import { activityLink, activityTitle, durationText, statusInfo, type ActivityEvent } from './connector-activiteit';
-import { useIsMaquette } from './thema/useThema';
+import { useIsMaquette } from './thema/gebruikThema';
 import { SkeletBlok } from './platform/SkeletBlok';
 import './hub-recent.css';
 

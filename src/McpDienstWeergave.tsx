@@ -21,13 +21,13 @@ import McpAgentsHub from "./McpAgentenHub";
 import McpAppsView from "./McpAppsWeergave";
 import { foutTekst } from "./agenten/fouten";
 import McpConsentModal from "./McpToestemmingVenster";
-import McpBackupsCard from "./McpBackupsKaart";
+import McpBackupsCard from "./McpReservekopieenKaart";
 import McpServerBeheerCard from "./McpServerBeheerKaart";
 import DeurSchakelaars from "./agenten/DeurSchakelaars";
 import AgentLogo from "./agenten/AgentLogo";
 import { useAgentAnkers } from "./agenten/anker-bron";
 import { MaquetteAnkerRail, MaquetteHeld, abonneerOpenLaag, type MaquetteAnkerItem, type MaquetteHeldStatistiek } from "./maquette-kern";
-import { useIsMaquette } from "./thema/useThema";
+import { useIsMaquette } from "./thema/gebruikThema";
 import "./mcp-domein.css";
 import "./mcp-kern-maquette.css";
 

@@ -22,7 +22,7 @@ import {
   type IdentiteitGroepDefinitie,
   type IdentiteitGroepId,
 } from './identiteit-groepen';
-import { IDENTITEIT_TABS, isIdentiteitTab, type IdentiteitTab } from './identiteit-tabs';
+import { IDENTITEIT_TABS, isIdentiteitTab, type IdentiteitTab } from './identiteit-tabbladen';
 
 export type IdentiteitSectie = { id: string; titel: string; inhoud: ReactNode };
 

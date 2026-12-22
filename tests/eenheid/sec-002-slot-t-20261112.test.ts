@@ -91,7 +91,7 @@ export async function main(): Promise<number> {
     process.env.MCP_RECHTEN_PAD = rechten;
     process.env.REMOTE_CONTROLE_MS = '600000';
     const G = await import('../../shared/extern-bureaublad');
-    const rb = await import('../../backend/remote-bureaublad');
+    const rb = await import('../../backend/extern-bureaublad');
     const { TECH_ASSET_COOKIE } = await import('../../shared/tech-bundels');
     const proef = rb as unknown as { _zetCookieLader?: (f: ((uid: string) => Promise<Array<{ hash: string; tot: number }>>) | null) => void; _eigenCookiesLaden?: (uid: string) => Promise<void> };
 
@@ -203,7 +203,7 @@ export async function main(): Promise<number> {
         (await vraag({ cookie: eigenCookie })).status === 403);
 
       // ---- de bron: geen «503» meer in de anonieme weg, en de stand wordt niet vóór de cookie gelezen
-      const bron = readFileSync(join(W, 'backend/remote-bureaublad.ts'), 'utf8');
+      const bron = readFileSync(join(W, 'backend/extern-bureaublad.ts'), 'utf8');
       const upg = bron.slice(bron.indexOf('export function upgrade('));
       check('tunnel/bron: upgrade() leest de sessiestand niet meer vóór de cookie («if (!open) 403» is weg)', !/if \(!open\)/.test(upg));
       void wachtend;

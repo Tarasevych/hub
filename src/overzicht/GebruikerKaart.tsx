@@ -5,10 +5,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RefreshCw, TriangleAlert, X } from 'lucide-react';
 import { haalGebruiker } from './api';
-import { Avatar, Geleden } from './widgets';
+import { Avatar, Geleden } from './onderdelen';
 import { Gebied, getal, Staven } from './grafieken';
-import type { Context, GebruikerHistorie, Lang } from './types';
-import { tr } from './types';
+import type { Context, GebruikerHistorie, Lang } from './typen';
+import { tr } from './typen';
 
 export default function GebruikerKaart({ id, ctx, lang, nu, onSluit }: { id: string; ctx: Context; lang: Lang; nu: number; onSluit: () => void }) {
   const [data, setData] = useState<GebruikerHistorie | null>(null);

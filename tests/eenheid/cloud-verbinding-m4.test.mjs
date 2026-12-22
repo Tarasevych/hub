@@ -8,7 +8,7 @@ function transpile(file,replacements={}){let src=readFileSync(new URL(file,root)
  const result=ts.transpileModule(src,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext},reportDiagnostics:true});
  const errors=result.diagnostics?.filter(d=>d.category===ts.DiagnosticCategory.Error)||[];assert.equal(errors.length,0,errors.map(e=>String(e.messageText)).join('\n'));return asUrl(result.outputText);}
 const coreUrl=transpile('backend/cloud-verbinding-m4.ts');const C=await import(coreUrl);
-const providersUrl=transpile('backend/cloud-verbinding-m4-providers.ts',{"'./cloud-verbinding-m4'":`'${coreUrl}'`});const P=await import(providersUrl);
+const providersUrl=transpile('backend/cloud-verbinding-m4-aanbieders.ts',{"'./cloud-verbinding-m4'":`'${coreUrl}'`});const P=await import(providersUrl);
 const principal=(owner='user-1',space='prive')=>({owner,space});
 function fixtures(){let now=10_000_000;const db={flows:new Map(),accounts:new Map(),
  async saveFlow(f){this.flows.set(f.stateHash,f)},async consumeFlow(h){const x=this.flows.get(h);this.flows.delete(h);return x||null;},

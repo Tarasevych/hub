@@ -55,7 +55,7 @@ export function PendingList({ tr, pending, reload, compact = false }: { tr: Tr; 
   );
 }
 
-export { PairCard } from './AgentInrichtingWizard';
+export { PairCard } from './AgentInrichtingStappenplan';
 
 /** Eén pc: status, laatste actie, wat zonder klik mag, testen en loskoppelen. */
 export function DeviceDetail({ tr, agent, last, reload, compact = false }: { tr: Tr; agent: Agent; last?: LastCommand; reload: () => Promise<void>; compact?: boolean }) {

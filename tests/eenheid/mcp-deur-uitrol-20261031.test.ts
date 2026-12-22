@@ -258,7 +258,7 @@ export async function main(): Promise<number> {
         && /8091/.test(deur.uk) && /8091/.test(deur.nl) && /НЕ повторюйте/.test(deur.uk) && /NIET opnieuw terugdraaien/.test(deur.nl)
         && deur.uk.includes('20261030-120000') && !x.uit.includes('niet geschreven'),
       `${ruw} // ${x.uit}`);
-    // Geen herkomst en geen versie-tag: uitrol-runs.ts (eindEvent / oudeUitkomstenOpnemen) mag er geen einde of weigering van een run van maken.
+    // Geen herkomst en geen versie-tag: uitrol-uitvoeringen.ts (eindEvent / oudeUitkomstenOpnemen) mag er geen einde of weigering van een run van maken.
     const regelRuw = JSON.parse(ruw.trim().split('\n').pop() || '{}') as Record<string, unknown>;
     check('gebeurtenis zonder herkomst, tag «mcp-deur», teksten ≤ 300 tekens (niet afgekapt), code vertaald in shared/uitrol-codes.ts',
       !!deur && !deur.herkomst && regelRuw.herkomst === undefined && deur.tag === 'mcp-deur' && !/^\d{8}-\d{6}$/.test(String(deur.tag))

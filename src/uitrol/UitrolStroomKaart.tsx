@@ -6,7 +6,7 @@ import { api } from '../platform/client';
 import { foutCode } from '../platform/webauthn';
 import { VERSIE_RE, type StroomOverzicht, type StroomRisico } from '../../shared/uitrol-stroom';
 import { foutTekst } from './fouten';
-import { tr, type Lang } from './types';
+import { tr, type Lang } from './typen';
 import './stroom.css';
 
 type Props = {

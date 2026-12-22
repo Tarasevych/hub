@@ -13,7 +13,7 @@
 // Раніше SQL з архіву виконувався спільною роллю міграцій; тепер — лише одноразовою роллю, яку root видаляє після проби.
 // Dit programma:
 //   - gebruikt alleen PROEF_DATABASE_URL en weigert elke andere databasenaam en elke rol die niet eenmalig is (zelfde slot als server/rook.ts);
-//   - voert de nieuwe migraties uit precies zoals server/migrate.ts (elk in een eigen transactie, simple protocol, geen psql-meta-
+//   - voert de nieuwe migraties uit precies zoals server/migreer.ts (elk in een eigen transactie, simple protocol, geen psql-meta-
 //     opdrachten), met statement_timeout en lock_timeout;
 //   - stopt bij de eerste fout (zoals de echte migratie) en schrijft per migratie de duur en bij een fout de PostgreSQL-velden
 //     (code, bericht, detail, hint, constraint, tabel, kolom, regel) + de definitie van de geschonden beperking naar --uit (JSON).

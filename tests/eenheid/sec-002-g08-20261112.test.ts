@@ -20,7 +20,7 @@ import { randomUUID } from 'node:crypto';
 import { checker } from './hulp/nep-google';
 import { sealWithEnvKey } from '../../server/platform';
 import { getPool } from '../../server/platform/pg';
-import { pinnedFetch, pinnedStream } from '../../backend/veilige-fetch';
+import { pinnedFetch, pinnedStream } from '../../backend/veilig-ophalen';
 import { auditLijst } from '../../server/platform/audit';
 import { registreerMelder } from '../../backend/melder';
 

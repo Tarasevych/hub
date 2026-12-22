@@ -35,7 +35,7 @@ import { gebeurtenisAanmaken, gebeurtenisVerwijderen } from './agenda-google';
 import { spiegelLeg, spiegelWis, type SpiegelRij } from './agenda-spiegel';
 import { alsGebruiker } from './ai-toestemmingen';
 import { journaalSchrijf } from './beheer-journaal';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import { registreerEcosysteemKoppeling } from './ecosysteem-koppelingen';
 import { googleSuiteAgendaScopeStatusVoorEmail } from './google-suite-inrichting';
 import { vindOfMaakKlantVoorAfspraak, voegAfspraakNotitieToeAanKlant } from './klantrelatiebeheer-opslag';

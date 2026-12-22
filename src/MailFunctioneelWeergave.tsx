@@ -4,7 +4,7 @@ import {ArrowUp,Bell,Check,Clock3,FileText,Inbox,ListChecks,Pencil,Plus,RefreshC
 import MailAccountsHub from './MailAccountsHub';import{mailKoppelenOpenen}from'./platform/VensterHerstel';import{mailAanbieder}from'../shared/mail-aanbieders';import{invalidateMailAccountsSwrCache,loadMailBootstrapCached,seedMailAccountsListCache,seedMailGoogleAccountsCache}from'./mail-aanbieder-toestand';
 import GoogleMailWorkspace from './GoogleMailWerkruimte';const ContactenWeergave=lazy(()=>import('./afzenders/ContactenWeergave'));const ContactenScanMelding=lazy(()=>import('./afzenders/ContactenScanMelding'));import{emitCanonicalNotice}from'./canoniek-meldingen';
 import {MaquetteHeld,MaquetteAnkerRail,useIsKlassiekMaquette,type MaquetteAnkerItem} from './maquette-kern';
-import {useIsMaquette} from './thema/useThema';
+import {useIsMaquette} from './thema/gebruikThema';
 import {useVensters} from './platform/vensters';
 import {useOnthoudenVensters} from './platform/vensters-onthouden';
 import {huidigeRuimte,opRuimteWissel} from './tech/ruimtes/ruimte-signaal';

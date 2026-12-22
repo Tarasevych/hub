@@ -34,7 +34,7 @@ import {
   volgendKrtNummer,
 } from './afstemming-opslag';
 import { journaalSchrijf } from './beheer-journaal';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import {
   inLade,
   registreerEcosysteemKoppeling,

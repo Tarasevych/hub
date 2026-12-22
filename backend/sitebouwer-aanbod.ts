@@ -8,7 +8,7 @@ import { auditToevoegen } from '../server/platform/audit';
 import { rateLimit } from '../server/platform/beveiliging';
 import { getPool } from '../server/platform/pg';
 import { alsGebruiker } from './ai-toestemmingen';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import { registreerEcosysteemKoppeling } from './ecosysteem-koppelingen';
 import { Klantfout } from './klantrelatiebeheer-invoer';
 import { leesKlantgegevens, schrijfKlantopdracht } from './klantrelatiebeheer-opslag';

@@ -94,7 +94,7 @@ export async function main() {
   check('історія фото: п’ять, новіша зверху, той самий джерело замінює', stappen.length === 5 && stappen[0].bron === 'b6' && !stappen.some((s) => s.bron === 'b1') && opnieuw[0].bron === 'b2' && kiesBeeld(opnieuw, 'b4')?.bron === 'b4' && !voegBeeldStap(stappen, { bron: 'x', data: 'https://evil' }).some((s) => s.data.startsWith('https')));
   const contacten = lees('src/afzenders/ContactenWeergave.tsx');
   check('картки контактів із фото і перемикачем', contacten.includes("data-weergave={weergave}") && contacten.includes("t(lang, 'Картки', 'Kaarten')") && contacten.includes('ctv-kaart') && contacten.includes('<AfzenderFoto'));
-  const geheim = ['src/toegangslaag-panelen.tsx', 'src/BeheerSleutelsWeergave.tsx', 'src/ApiPlatformWeergave.tsx', 'src/agenten/TabExternMcp.tsx', 'src/McpAppsWeergave.tsx', 'src/agenda/Agenda.tsx', 'src/agenda/ICloudVenster.tsx', 'src/extern/ExternBureaublad.tsx', 'src/mail/MailKoppelVenster.tsx', 'src/integraties/Wizard.tsx'];
+  const geheim = ['src/toegangslaag-panelen.tsx', 'src/BeheerSleutelsWeergave.tsx', 'src/ApiPlatformWeergave.tsx', 'src/agenten/TabExternMcp.tsx', 'src/McpAppsWeergave.tsx', 'src/agenda/Agenda.tsx', 'src/agenda/ICloudVenster.tsx', 'src/extern/ExternBureaublad.tsx', 'src/mail/MailKoppelVenster.tsx', 'src/integraties/Stappenplan.tsx'];
   check('секретні поля йдуть через екранну клавіатуру', geheim.every((p) => lees(p).includes('GeheimInvoer')) && !geheim.some((p) => lees(p).includes("type='password'")));
 
   const werk = lees('src/GoogleMailWerkruimte.tsx');
@@ -113,7 +113,7 @@ export async function main() {
   // IDENTITEIT-015: фрагмент законно змінився — той самий обмежений bootstrap тепер і для воріт «другий чинник обов'язковий»
   // (if(codewoordPoort||tweedeFactorPoort)…); суть перевірки та сама: до слова — жодних даних.
   check('другий крок входу стоїть на сесії і у вікні', poortBron.includes('CODEWOORD_POORT') && poortBron.includes('if(codewoordPoort||tweedeFactorPoort)return{user:publicUser(user)') && poortBron.includes("POST /api/owner/session/codewoord") && poortBron.includes('<CodewoordPoort') && poortBron.includes('zetCodewoordPoort'));
-  check('PEM і ключ SSH йдуть через ту саму клавіатуру', lees('src/integraties/Wizard.tsx').includes("soort='pem'") && lees('src/extern/ExternBureaublad.tsx').includes("soort='pem'") && lees('src/geheim/GeheimInvoer.tsx').includes('<textarea'));
+  check('PEM і ключ SSH йдуть через ту саму клавіатуру', lees('src/integraties/Stappenplan.tsx').includes("soort='pem'") && lees('src/extern/ExternBureaublad.tsx').includes("soort='pem'") && lees('src/geheim/GeheimInvoer.tsx').includes('<textarea'));
 
   const zip = maakZip(['brief.txt', '../etc/passwd', 'map/foto.png']);
   const staart = zip.subarray(Math.max(0, zip.length - 200));

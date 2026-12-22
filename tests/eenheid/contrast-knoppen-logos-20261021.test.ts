@@ -124,7 +124,7 @@ export async function main(): Promise<number> {
   // ------------------------------------------------------------------ 6. avatars met kleurtoon: wit ≥ 4,5 bij elke toon
   const avatars: Array<[string, RegExp]> = [
     ['src/audit/Mensen.tsx', /hsl\(\$\{[^}]+\} (\d+)% (\d+)%\)/g], ['src/uitrol/Voorbereiders.tsx', /hsl\(\$\{[^}]+\} (\d+)% (\d+)%\)/g],
-    ['src/uitrol/Persoon.tsx', /hsl\(\$\{[^}]+\} (\d+)% (\d+)%\)/g], ['src/overzicht/widgets.tsx', /hsl\(\$\{[^}]+\} (\d+)% (\d+)%\)/g],
+    ['src/uitrol/Persoon.tsx', /hsl\(\$\{[^}]+\} (\d+)% (\d+)%\)/g], ['src/overzicht/onderdelen.tsx', /hsl\(\$\{[^}]+\} (\d+)% (\d+)%\)/g],
   ];
   for (const [f, rx] of avatars) {
     const stops = [...lees(f).matchAll(rx)].map((m) => [Number(m[1]), Number(m[2])]);

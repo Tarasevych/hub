@@ -9,7 +9,7 @@
 // Verdiepte serverbewerkingen van de geïntegreerde GitHub-werkruimte met strikte ruimtescheiding en zonder geheime uitvoer.
 
 import { alsGebruiker } from './ai-toestemmingen';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import { koppelingBewaren, koppelingLezen, koppelingenVanLade } from './github-koppeling-opslag';
 import {
   ghAanroep,

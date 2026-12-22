@@ -94,8 +94,8 @@ export async function main(): Promise<number> {
       : uitrol.includes('geheimen)') && uitrol.includes('afronden)') && uitrol.includes('[a-z-]+') && !/stap installeren ok 98\b/.test(uitrol),
     'бракує geheimen/afronden/[a-z-]+ або лишився ok 98');
 
-  // 4. Backend parser & tags (shared/terminal-tags.ts + backend/uitrol-runs.ts + shared/uitrol-duur.ts)
-  const runsMod = await import('../../backend/uitrol-runs');
+  // 4. Backend parser & tags (shared/terminal-kenmerken.ts + backend/uitrol-uitvoeringen.ts + shared/uitrol-duur.ts)
+  const runsMod = await import('../../backend/uitrol-uitvoeringen');
   check('backend subVanRegel покриває geheimen, proef, pgversie, rook, afronden',
     runsMod.subVanRegel('[installeer] stap: geheimen (43%)') === 'bron'
     && runsMod.subVanRegel('[installeer] stap: proef (45%)') === 'bron'
@@ -110,18 +110,18 @@ export async function main(): Promise<number> {
       afronden: runsMod.subVanRegel('[installeer] stap: afronden (99%)'),
     }));
 
-  const tagsMod = await import('../../shared/terminal-tags');
+  const tagsMod = await import('../../shared/terminal-kenmerken');
   const [tagRook] = tagsMod.regelTags(['[installeer] stap: rook (97%)']);
   const [tagGeh] = tagsMod.regelTags(['[installeer] stap: geheimen (43%)']);
   const [tagAfr] = tagsMod.regelTags(['[installeer] stap: afronden (99%)']);
-  check('shared/terminal-tags покриває geheimen, rook і afronden',
+  check('shared/terminal-kenmerken покриває geheimen, rook і afronden',
     tagRook?.some((t) => t.id === 'rook')
     && tagGeh?.some((t) => t.id === 'geheimen')
     && tagAfr?.some((t) => t.id === 'afronden'),
     JSON.stringify({ tagRook, tagGeh, tagAfr }));
 
-  // 5. Frontend conveyor-stand.ts знає всі канонічні підкроки включно з geheimen і afronden
-  const convMod = await import('../../src/uitrol/conveyor-stand');
+  // 5. Frontend lopendeband-stand.ts знає всі канонічні підкроки включно з geheimen і afronden
+  const convMod = await import('../../src/uitrol/lopendeband-stand');
   const ond = convMod.installerOnderdelen([
     { nr: 1, tijd: '2026-12-10T08:00:01.000Z', niveau: 'info', tekst: '[installeer] stap: geheimen (43%)' },
     { nr: 2, tijd: '2026-12-10T08:00:02.000Z', niveau: 'info', tekst: '[installeer] stap: proef (45%)' },
@@ -136,8 +136,8 @@ export async function main(): Promise<number> {
     JSON.stringify(ond));
 
   // 6. types.ts використовує єдиний контракт ketenSubVanRegel / KETEN_SUB_VOLGORDE без паралельного SUB_REGEL
-  const typesBron = readFileSync(resolve('src/uitrol/types.ts'), 'utf8');
-  const typesMod = await import('../../src/uitrol/types');
+  const typesBron = readFileSync(resolve('src/uitrol/typen.ts'), 'utf8');
+  const typesMod = await import('../../src/uitrol/typen');
   const st = typesMod.subTijden([
     { nr: 1, tijd: '2026-12-10T08:00:01.000Z', niveau: 'info', tekst: '[installeer] stap: geheimen (43%)' },
     { nr: 2, tijd: '2026-12-10T08:00:02.000Z', niveau: 'info', tekst: '[installeer] stap: bouwen (70%)' },

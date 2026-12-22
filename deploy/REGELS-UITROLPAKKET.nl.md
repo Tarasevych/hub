@@ -54,7 +54,7 @@ Bouwt u het pakket handmatig (zonder scripts)? Zet dan alle verplichte bestanden
 ## 4. Voor wie de scripts wijzigt
 
 - Nieuwe weigering in het root-script? Gebruik `weiger NIEUWE_CODE "uk" "nl"` **én** voeg een item toe in `shared/uitrol-codes.ts` — anders faalt de test `uitrol-codes`.
-- Nieuwe stap in de installer? Gebruik `voortgang <id> <pct> "tekst"` in `deploy/installeer-app.sh` + tekst in `installeer_stappen()` van het root-script + `subVanRegel` in `backend/uitrol-runs.ts`.
+- Nieuwe stap in de installer? Gebruik `voortgang <id> <pct> "tekst"` in `deploy/installeer-app.sh` + tekst in `installeer_stappen()` van het root-script + `subVanRegel` in `backend/uitrol-uitvoeringen.ts`.
 - Time-outs: `shared/uitrol-tijden.ts` (de test `uitrol-tijden` vergelijkt deze met `TimeoutStartSec` in de service-bestanden).
 
 ## 5. UITROL-MANIFEST.json en TESTRESULTATEN v2 (UI-010, vanaf 29-10-2026)

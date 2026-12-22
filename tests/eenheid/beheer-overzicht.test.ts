@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { closePool, getPool } from '../../server/platform/pg';
 import {
   BREEDTES, HOOGTES, MAX_WIDGETS, WIDGETS, WIDGET_IDS, formaatZetten, normaliseerIndeling, schuif, standaardIndeling, stap, verbergen, verplaats,
-} from '../../shared/overzicht-widgets';
+} from '../../shared/overzicht-onderdelen';
 import {
   bouwOverzicht, gebeurtenisUit, gebruikerHistorie, maskeerMail, vulEmmers, veiligeFoto, type AuditRegel, type Gebruiker, type Invoer, type Sessie,
 } from '../../backend/beheer-overzicht-kern';
@@ -173,6 +173,6 @@ export async function main(): Promise<number> {
   // Audit 19.10.2026: «Межа повноважень» komt tweetalig van de server (geen Engelse zinnen meer) en de widget kiest per taal.
   const be = readFileSync('backend/index.ts', 'utf8');
   check('limitations: ADMIN_LIMITATIONS uk+nl, geen Engelse tekst; widget kiest per taal', /const ADMIN_LIMITATIONS:Array<\{uk:string;nl:string\}>=\[/.test(be) && !/MDM compliance telemetry is not connected/.test(be) && /limitations:ADMIN_LIMITATIONS/.test(be)
-    && /typeof l === 'string' \? l : \(lang === 'uk' \? l\.uk : l\.nl\)/.test(readFileSync('src/overzicht/widgets.tsx', 'utf8')));
+    && /typeof l === 'string' \? l : \(lang === 'uk' \? l\.uk : l\.nl\)/.test(readFileSync('src/overzicht/onderdelen.tsx', 'utf8')));
   return einde();
 }

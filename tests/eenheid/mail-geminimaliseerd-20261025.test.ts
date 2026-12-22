@@ -55,7 +55,7 @@ function* cssBestanden(map: string): Generator<string> {
   }
 }
 
-/** De zuivere functie uit de component laden: esbuild bundelt src/MailGeminimaliseerdeViewer.tsx met stubs voor React, iconen, CSS en de
+/** De zuivere functie uit de component laden: esbuild bundelt src/MailGeminimaliseerdeKijker.tsx met stubs voor React, iconen, CSS en de
  *  buurcomponenten (die tellen hier niet); venster-dok-logica blijft echt. */
 async function laadPlek(): Promise<{ plek: PlekFn; MARGE: number; SNAP: number }> {
   const STUBS: Record<string, string> = {
@@ -71,7 +71,7 @@ async function laadPlek(): Promise<{ plek: PlekFn; MARGE: number; SNAP: number }
     b.onResolve({ filter: /^(lucide-react|react|react\/jsx-runtime|\.\/MailBijlageMiniatuur|\.\/MailBijlageVoorbeeld|\.\/plaatsing\/plaatsing-staat)$/ }, (a) => ({ path: a.path, namespace: 'stub' }));
     b.onLoad({ filter: /.*/, namespace: 'stub' }, (a) => ({ contents: STUBS[a.path] ?? 'export default {};', loader: 'js' }));
   } };
-  const r = await build({ entryPoints: ['src/MailGeminimaliseerdeViewer.tsx'], bundle: true, write: false, format: 'esm', platform: 'node', target: 'node22', jsx: 'automatic', logLevel: 'silent', plugins: [stub] });
+  const r = await build({ entryPoints: ['src/MailGeminimaliseerdeKijker.tsx'], bundle: true, write: false, format: 'esm', platform: 'node', target: 'node22', jsx: 'automatic', logLevel: 'silent', plugins: [stub] });
   const map = mkdtempSync(join('rapporten', 'geminimaliseerd-'));
   try {
     const pad = join(map, 'viewer.mjs');
@@ -83,7 +83,7 @@ async function laadPlek(): Promise<{ plek: PlekFn; MARGE: number; SNAP: number }
 
 export async function main(): Promise<number> {
   const { check, einde } = checker('mail-geminimaliseerd-20261025');
-  const viewer = lees('src/MailGeminimaliseerdeViewer.tsx'), vcss = lees('src/mail-geminimaliseerde-viewer.css');
+  const viewer = lees('src/MailGeminimaliseerdeKijker.tsx'), vcss = lees('src/mail-geminimaliseerde-kijker.css');
   const bijlage = lees('src/MailBijlageVoorbeeld.tsx'), strook = lees('src/mail-bijlage-strook.css');
 
   // ------------------------------------------------------------------ A. zuivere plek
@@ -156,7 +156,7 @@ export async function main(): Promise<number> {
   check('C dicht bij de bovenrand groeien de miniaturen naar beneden (data-boven)', vz.includes('.mail-minimized-viewer[data-boven] .mail-minimized-previews>button{transform-origin:top center}') && viewer.includes("data-boven={plek&&plek.top<96?'ja':undefined}"));
   const vast = JSON.parse(lees('scripts/plaatsing-vaste-elementen.json'));
   const vastTekst = JSON.stringify(vast);
-  check('C vaste elementen staan nog op de lijst (bouwcontrole plaatsing)', vastTekst.includes('src/mail-geminimaliseerde-viewer.css :: .mail-minimized-viewer') && vastTekst.includes('src/mail-bijlage-strook.css :: .mail-attachment-hover-preview')
+  check('C vaste elementen staan nog op de lijst (bouwcontrole plaatsing)', vastTekst.includes('src/mail-geminimaliseerde-kijker.css :: .mail-minimized-viewer') && vastTekst.includes('src/mail-bijlage-strook.css :: .mail-attachment-hover-preview')
     && /\.mail-minimized-viewer\{position:fixed/.test(vz) && /\.mail-attachment-hover-preview\{position:fixed/.test(zc(strook)));
 
   // ------------------------------------------------------------------ D. bijlagen

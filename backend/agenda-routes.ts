@@ -35,7 +35,7 @@ import { schoneInvoer } from '../shared/notities-vnext-model';
 import { icsLijst, icsOphalen, icsRondeVoorEigenaar, icsSchakelen, icsToevoegen, icsVerwijderen } from './agenda-ics';
 import { synchroniseerAgendaVoorEigenaar } from './google-suite-agenda-sync';
 import { ladeOf, ladePoort, ruimteKop } from './ruimte-cloud-agenda';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 
 type User = { id: string; status: string; email?: string; sub?: string; name?: string };
 type AuthSuccess = { service: string; user: User };

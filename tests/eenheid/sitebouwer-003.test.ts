@@ -333,7 +333,7 @@ export async function main(): Promise<number> {
     'backend/sitebouwer-vitrine.ts',
     'backend/sitebouwer-werkblad-brug.ts',
     'src/sitebouwer/BouwerSeoDomeinPaneel.tsx',
-    'src/sitebouwer/BouwerWerkbladEnSkillsModal.tsx',
+    'src/sitebouwer/BouwerWerkbladEnVaardighedenVenster.tsx',
     'tests/eenheid/sitebouwer-003.test.ts',
   ];
   const vuileBestanden = fase3Bestanden.filter((rel) => ruRe.test(readFileSync(join(WORTEL, rel), 'utf8')));

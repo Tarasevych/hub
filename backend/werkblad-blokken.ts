@@ -17,7 +17,7 @@ import { werkbladLade } from './werkblad';
 import { overzetten, registerVoor } from './werkblad-v3';
 import type { Lade } from '../shared/ruimte-scheiding';
 import { APPARATEN, apparaatOf, type V3Context } from '../shared/werkblad-v3';
-import type { ApparaatKlasse, ItemSoort, WerkbladRuimte } from '../shared/werkblad-v3-types';
+import type { ApparaatKlasse, ItemSoort, WerkbladRuimte } from '../shared/werkblad-v3-typen';
 import { jsonbTekst } from '../shared/tekst-veilig';
 import {
   BLOKKEN_OPSLAG, PLEK_ID_RE, WERKBLAD_BLOKKEN_VLAG,

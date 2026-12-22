@@ -11,9 +11,9 @@
 //   9000       contextmenu
 //   9100       statusbalk (opslaan / fout / 409)
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { WERKBLAD_V3_LIMIETEN, type ApparaatKlasse, type CanvasLayout, type DesktopEntry } from '../../../shared/werkblad-v3-types';
+import { WERKBLAD_V3_LIMIETEN, type ApparaatKlasse, type CanvasLayout, type DesktopEntry } from '../../../shared/werkblad-v3-typen';
 import * as K from './kern';
-import { useContainerBreedte, usePointerGestures, type Actief } from './hooks';
+import { useContainerBreedte, usePointerGestures, type Actief } from './haken';
 import './canvas.css';
 
 export type CanvasStatus = 'idle' | 'saving' | 'error' | 'conflict';

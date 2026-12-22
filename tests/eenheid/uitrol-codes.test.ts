@@ -21,7 +21,7 @@ export function codesUitScripts(): Record<string, string[]> {
     'installeer-app.sh': [...alle(lees('deploy/installeer-app.sh'), /\bnoteer_[a-z_]+ ([A-Z][A-Z0-9_]{2,})/g), ...alle(lees('deploy/installeer-app.sh'), /\b(SSH_(?:OK|TERUG))\b/g)],
     'goedkeur-hulp.mjs': [...alle(teksten, /^\s+([A-Z][A-Z0-9_]{2,}): \[/gm), ...js(hulp)],
     'webauthn-kern.mjs': js(kern),
-    'app (uitrol-runs/goedkeuring)': [...alle(lees('backend/uitrol-runs.ts'), /\bcode = '([A-Z][A-Z0-9_]{2,})'/g), ...alle(lees('backend/uitrol-goedkeuring.ts'), /\bcode = '([A-Z][A-Z0-9_]{2,})'/g), 'GEWEIGERD', 'INSTALLATIE_MISLUKT', 'VOORCONTROLE_MISLUKT'],
+    'app (uitrol-runs/goedkeuring)': [...alle(lees('backend/uitrol-uitvoeringen.ts'), /\bcode = '([A-Z][A-Z0-9_]{2,})'/g), ...alle(lees('backend/uitrol-goedkeuring.ts'), /\bcode = '([A-Z][A-Z0-9_]{2,})'/g), 'GEWEIGERD', 'INSTALLATIE_MISLUKT', 'VOORCONTROLE_MISLUKT'],
   };
 }
 

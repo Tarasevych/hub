@@ -28,7 +28,7 @@ import '../kluis/kluis-gedeeld.css';
 import './geheimen.css';
 import './geheimen-maquette.css';
 
-const KluisConflictModalLazy = lazy(() => import('../kluis/KluisConflictModal'));
+const KluisConflictModalLazy = lazy(() => import('../kluis/KluisConflictVenster'));
 
 type Props = { lang: Lang; sourceOrigin: string; tabContext: string };
 type Bericht = { soort: 'ok' | 'fout' | 'info'; tekst: string } | null;

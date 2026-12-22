@@ -13,13 +13,13 @@ import { build } from 'esbuild';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { nodeTestSuite } from './hulp/node-test-main';
+import { nodeTestSuite } from './hulp/node-test-hoofd';
 import { nepBrowser } from './hulp/nep-browser';
 import { nepGeheim } from './hulp/nep-geheim';
 import { png } from './hulp/nep-merk-web';
 import { taalFouten } from './hulp/taalcontrole';
 
-import { SERVICE_HOSTS } from '../../backend/deployment-identiteit';
+import { SERVICE_HOSTS } from '../../backend/uitrol-identiteit';
 import { VLAG_UITLEG } from '../../shared/vlaggen';
 import { dienstVoorSoort, routeerMeldingLink } from '../../shared/melding-link';
 import { DIEPE_PARAMS, agendaItemId, diepeRoute } from '../../shared/zoek-diepe-link';
@@ -346,7 +346,7 @@ async function maakSessieVoorDienst(
 ): Promise<{ sessieId: string; cookie: string; opruimen: () => Promise<void> }> {
   const { pg } = await laadServerBundel();
   const pool = pg.getPool('systeem');
-  const { ECOSYSTEM_COOKIE } = await import('../../backend/deployment-identiteit');
+  const { ECOSYSTEM_COOKIE } = await import('../../backend/uitrol-identiteit');
   const sessieId = randomUUID();
   const ruwGeheim = randomBytes(32).toString('base64url');
   const nu = Date.now();
@@ -882,14 +882,14 @@ test('L4-S04: Робочий стіл Werkblad v3 у сеансі hub → Жив
     assert.ok(socialMenu && socialMenu.planned !== true && DIENST_DEF.social.planned !== true, 'Крок 3: Розділ social має бути розблокований у меню та реєстрі');
     assert.deepEqual(taalFouten('menu.social', socialMenu.uk, socialMenu.nl), []);
 
-    const socialBestanden = alleBestandenOnder('src/social', /\.tsx$/);
-    assert.ok(socialBestanden.length > 0, 'Крок 3: Має існувати прикладна сторінка в src/social/');
+    const socialBestanden = alleBestandenOnder('src/sociaal', /\.tsx$/);
+    assert.ok(socialBestanden.length > 0, 'Крок 3: Має існувати прикладна сторінка в src/sociaal/');
     const socialMod = await laadProjectModule<Record<string, unknown>>(socialBestanden[0]);
     assert.ok(socialMod !== null, 'Модуль сторінки social має безпомилково завантажуватися');
 
     // Крок 4: Центр підключень VerbindingenCentrum та збереження перевіреного адаптера в WizardV2 без заглушок (uk + nl)
     const verbindingenBron = lees('src/verbindingen/VerbindingenCentrum.tsx');
-    const wizardBron = lees('src/integraties/WizardV2.tsx');
+    const wizardBron = lees('src/integraties/StappenplanV2.tsx');
     assert.ok(
       !verbindingenBron.includes('Пробний режим: лише перегляд') && !verbindingenBron.includes('Proefmodus: alleen bekijken'),
       'Крок 4: У VerbindingenCentrum.tsx знято напис «Пробний режим: лише перегляд» на користь справжніх дій керування (uk + nl)',
@@ -897,7 +897,7 @@ test('L4-S04: Робочий стіл Werkblad v3 у сеансі hub → Жив
     assert.ok(
       !wizardBron.includes('Збереження цього підключення буде в наступному етапі') &&
         !wizardBron.includes('Deze koppeling bewaren komt in een volgende fase'),
-      'Крок 4: У WizardV2.tsx реалізовано зашифроване збереження перевіреного адаптера замість відкладеної заглушки (uk + nl)',
+      'Крок 4: У StappenplanV2.tsx реалізовано зашифроване збереження перевіреного адаптера замість відкладеної заглушки (uk + nl)',
     );
   } finally {
     await hubSessie.opruimen();
@@ -1763,7 +1763,7 @@ test('L4-S11: Мовна, стильова, логотипна та мобіль
     0,
     `Крок 3 (REESTR-LOGO-001): Сторож єдиного реєстру знаків merk-een-register-20261116.test.ts має проходити з кодом 0: ${merkWacht.stdout}\n${merkWacht.stderr}`,
   );
-  for (const nieuweMap of ['src/klantrelatiebeheer', 'src/social', 'src/bijlage-weergave', 'src/aanmeld-vnext']) {
+  for (const nieuweMap of ['src/klantrelatiebeheer', 'src/sociaal', 'src/bijlage-weergave', 'src/aanmeld-vnext']) {
     for (const pad of alleBestandenOnder(nieuweMap, /\.tsx$/)) {
       if (pad.startsWith('src/merk/')) continue;
       const bron = lees(pad);
@@ -1885,7 +1885,7 @@ test('L4-S12: Наскрізна цілісність усіх 14 сторожі
     'scripts/hulp-vraagtekens-controle.mjs',
     'scripts/zoek-ui-catalogus.mjs',
     'scripts/l002-audit.mjs',
-    'scripts/mail-slimme-inbox-audit.mjs',
+    'scripts/mail-slim-postvak-audit.mjs',
     'scripts/kleur-contrast-controle.mjs',
     'scripts/klant-servergrens-controle.mjs',
     'vite build',

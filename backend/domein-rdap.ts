@@ -15,7 +15,7 @@
 //     zones zonder IANA-ingang — alleen DNS; zonder NS is de uitslag «onbekend», niet «vrij».
 import { canoniekDomein } from '../shared/domein-idna';
 import { Resolver } from 'node:dns/promises';
-import { pinnedFetch } from './veilige-fetch';
+import { pinnedFetch } from './veilig-ophalen';
 
 export const IANA_RDAP_DNS = 'https://data.iana.org/rdap/dns.json';
 export const RDAP_BOOTSTRAP_TTL_MS = 24 * 60 * 60 * 1000;

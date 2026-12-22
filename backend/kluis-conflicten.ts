@@ -24,7 +24,7 @@ import {
   leesAppSleutel,
   leesOauthApp,
 } from '../shared/github-koppeling';
-import { leesGoogleKluis } from '../shared/integraties-wizard';
+import { leesGoogleKluis } from '../shared/integraties-stappenplan';
 import { leegMeta, metaUitRecord, normaliseerVaultMeta, vaultStaat, type VaultMeta } from '../shared/kluis-meta';
 import {
   CONFLICT_KINDS,

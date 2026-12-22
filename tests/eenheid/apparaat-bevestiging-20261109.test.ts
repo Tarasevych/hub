@@ -12,7 +12,7 @@ import { CIJFERS, LETTERS, PICTOGRAMMEN, catalogusGrootte, keuzeGeldig, symbool,
 import { STANDAARD_INSTELLINGEN, STANDAARD_VOORKEUREN, effectieveSoort, instellingenNormaliseren, voorkeurenNormaliseren } from '../../shared/apparaat-bevestiging/model';
 import { INGEBOUWDE_ACTIES, KEUZES, KEUZE_IDS, KEUZE_NAMEN, METHODEN, METHODE_NAMEN, beoordeel, eisVan, keuzeToegestaan, minstensZoStreng, voorinstellingToepassen, werkelijkeEis } from '../../shared/telegram-aanmelden/beleid';
 import { ALLEEN_SESSIE, MET_SLEUTEL, apparaatRoutes } from '../../backend/apparaat-bevestiging/routes';
-import { PUBLIEKE_ROUTES } from '../../server/platform/auth-poort';
+import { PUBLIEKE_ROUTES } from '../../server/platform/aanmeld-poort';
 import { KNOP_ACTIES } from '../../backend/telegram-aanmelden/cryptografie';
 import { JA_LETTERS } from '../../backend/telegram-aanmelden/berichten';
 import { TEKST } from '../../shared/telegram-aanmelden/teksten';

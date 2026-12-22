@@ -13,7 +13,7 @@ import { checker } from '../eenheid/hulp/nep-google';
 import { getPool } from '../../server/platform/pg';
 import { startE2eServer, chromeArgs } from './server';
 import { ID, apparaat, horizontaal, persoon, sluit, verberg, volgFouten, type Persoon } from './hulp/sessie-015';
-import { IDENTITEIT_TABS } from '../../src/identiteit/identiteit-tabs';
+import { IDENTITEIT_TABS } from '../../src/identiteit/identiteit-tabbladen';
 
 const PW = process.env.PLAYWRIGHT_CORE || '/home/antigravity/.local/share/e2e-tools/node_modules/playwright-core';
 const TLS = process.env.E2E_TLS || '/home/antigravity/.local/share/e2e-tools/tls';
@@ -22,6 +22,7 @@ const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
 const UIT = 'tests/e2e/знімки-015';
 const VERWACHT = [/\/api\/owner\/agents\/activity$/, /mail\.tarasevych\.com\/api\/owner\/mail\/(bootstrap|accounts\/list)$/];
 const SECTIES = IDENTITEIT_TABS.map((s) => s.id);
+const FOTO_SECTIE: Record<string, string> = { security: 'beveiliging', sessions: 'sessies', widgets: 'onderdelen', methods: 'aanmeldmethoden', recovery: 'herstel', themes: 'themas', languages: 'talen', sharing: 'delen' };
 const VARIANTEN = [
   { taal: 'uk' as const, thema: 'light' as const, width: 380, height: 800, touch: true, naam: 'uk-licht-380' },
   { taal: 'nl' as const, thema: 'dark' as const, width: 1280, height: 860, touch: false, naam: 'nl-donker-1280' },
@@ -122,7 +123,7 @@ export async function main(): Promise<number> {
         const hz = await horizontaal(page);
         check(`${n}: без горизонтальної прокрутки`, hz <= 1, String(hz));
         if (process.env.E2E_SCHRIJF_ZNIMKY === '1') {
-          await foto(page, sectie, `schermen-${sectie}-${v.taal}-${v.thema === 'light' ? 'licht' : 'donker'}-${v.width}`);
+          await foto(page, sectie, `schermen-${FOTO_SECTIE[sectie] || sectie}-${v.taal}-${v.thema === 'light' ? 'licht' : 'donker'}-${v.width}`);
         }
         check(`${n}: без помилок консолі й HTTP`, fouten.length === voor, fouten.slice(voor, voor + 4).join(' | '));
       }

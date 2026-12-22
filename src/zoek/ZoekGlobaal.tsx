@@ -22,7 +22,7 @@ import { ArrowUpRight, Loader2, Search, Trash2 } from 'lucide-react';
 import { canonicalNavigationUrl } from '../canoniek-navigatie';
 import { focusTerug } from '../platform/toegankelijk';
 import type { ZoekSuggestie } from '../../shared/zoek-model';
-import { IDENTITEIT_TABS, type IdentiteitTab } from '../identiteit/identiteit-tabs';
+import { IDENTITEIT_TABS, type IdentiteitTab } from '../identiteit/identiteit-tabbladen';
 import { isAfgebroken, suggesties as haalSuggesties, zoeken, type ZoekUitkomst } from './zoek-api';
 import { norm, routeUrl, type Lang } from './zoek-kern';
 import { LEEG_FILTER, bouwVraag, filterLokaal, parseQuery, type Categorie } from './zoek-logica';

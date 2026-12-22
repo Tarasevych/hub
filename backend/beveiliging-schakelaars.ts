@@ -1,6 +1,6 @@
 // «Захист» (/diagnostiek): drie beschermingen die tot nu toe alleen met SSH/root aan konden, nu met één beslissing van de eigenaar.
 //
-//   auth-poort     anoniem 2xx buiten PUBLIEKE_ROUTES → 401        (server/platform/auth-poort.ts, schaduw: app.rls_audit 'anoniem-2xx')
+//   auth-poort     anoniem 2xx buiten PUBLIEKE_ROUTES → 401        (server/platform/aanmeld-poort.ts, schaduw: app.rls_audit 'anoniem-2xx')
 //   opa-afdwingen  beheer alleen in een actief technisch profiel, OPA fail-closed (backend/beleid.ts, schaduw: app.beleid_schaduw)
 //   rls            RLS afdwingen voor mijnruimte_app                (migraties 0004/0007/0033, schaduw: app.rls_audit per tabel)
 //
@@ -29,7 +29,7 @@ import { error, json } from '../server/platform';
 import type { RouterMiddleware } from '../server/platform/router';
 import { appRolActief, getPool } from '../server/platform/pg';
 import { knipTekst } from '../server/platform/json-veilig';
-import { isPubliek, poortMelderActief } from '../server/platform/auth-poort';
+import { isPubliek, poortMelderActief } from '../server/platform/aanmeld-poort';
 import { envGeforceerd, isSchakelaar, schakelaarLokaal, schakelaarsVerversen, schakelaarTabel, type SchakelaarSleutel, SCHAKELAARS } from '../server/platform/schakelaars';
 import { registreerBewaker, som } from '../server/platform/antwoord-teller';
 import { afdwingenBron, DOEL_TECH, schaduwAan } from './beleid';
@@ -38,7 +38,7 @@ import { meld } from './melder';
 import { metStapOpEenmalig, passkeyStapOpGeldig, type StapOpAuth } from './stap-op';
 import { stapOpUitKaart } from './stap-op-noodschakelaar';
 import { actieveActivatie, heeftTechMogelijkheid, isEigenaar, TAB_RE } from './tech-profiel';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 
 const sys = () => getPool('systeem');
 export const BEWAKING_MS = 10 * 60 * 1000;

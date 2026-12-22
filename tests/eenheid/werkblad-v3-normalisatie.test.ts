@@ -1,7 +1,7 @@
 // Werkblad v3 — zuivere normalisatie en de overzetting v2 → v3 (shared/werkblad-v3.ts). Geen database.
 import { normaliseerLaag, normaliseerWerkbladV3, migreerV2NaarV3, vormKlopt, STANDAARD_CANVAS, configSchonen } from '../../shared/werkblad-v3';
 import { plaatsen, normaliseerWerkblad } from '../../shared/werkblad-indeling';
-import { WERKBLAD_V3_LIMIETEN as L } from '../../shared/werkblad-v3-types';
+import { WERKBLAD_V3_LIMIETEN as L } from '../../shared/werkblad-v3-typen';
 import { checker } from './hulp/nep-google';
 
 const P = { ruimte: 'prive' as const }, T = { ruimte: 'technisch' as const };

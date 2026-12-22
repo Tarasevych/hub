@@ -1,7 +1,7 @@
 // IDENTITEIT-015 (приймання «sessies»): вади, знайдені e2e tests/e2e/identiteit-015-sessies.e2e.ts, і їхні виправлення.
 //   (1) «Зберегти цей обліковий запис для наступних сесій» → вимкнути: обліковий запис зникає зі списку швидкого входу НА ЦЬОМУ ПРИСТРОЇ —
 //       разом із давнішими «підказками» (гранти revokedAt + hintOnlyAt після звичайного «Вийти») цього ж облікового запису в цьому
-//       браузері (backend/grant-browser-vergeten.ts + маршрут security/items/:id/revoke, kind=grant). Інший браузер і інший обліковий
+//       браузері (backend/toestemming-browser-vergeten.ts + маршрут security/items/:id/revoke, kind=grant). Інший браузер і інший обліковий
 //       запис не зачіпаються. Чисті функції + справжні маршрути проти одноразової бази з підробленим Google.
 //   (2) Телефон (≤ 640 px): позначку «Цей пристрій» на картці пристрою більше не сховано — вона в рядку позначок.
 // Лише вигадані дані (@example.test); назовні не йде нічого.
@@ -10,7 +10,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { closePool, getPool } from '../../server/platform/pg';
 import { checker, nepGoogle } from './hulp/nep-google';
-import { GRANT_COOKIE_VOORVOEGSEL, accountInBrowserVergeten, grantCookiesVanBrowser, teVergetenGrants, vergetenGrant, type GrantRij } from '../../backend/grant-browser-vergeten';
+import { GRANT_COOKIE_VOORVOEGSEL, accountInBrowserVergeten, grantCookiesVanBrowser, teVergetenGrants, vergetenGrant, type GrantRij } from '../../backend/toestemming-browser-vergeten';
 
 const sha = (v: string) => createHash('sha256').update(v).digest('hex');
 const lees = (p: string) => readFileSync(p, 'utf8');

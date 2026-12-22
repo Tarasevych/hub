@@ -2,7 +2,7 @@
 // Verwijzingen met titel, samenvatting en staat. Zonder browserafhankelijkheden, zodat ook de servertest het kan tonen.
 import type { ReactElement } from 'react';
 import type { ManifestVerwijzing, VerwijzingSoort, VerwijzingStaat } from '../../shared/uitrol-manifest';
-import { tr, type Lang } from './types';
+import { tr, type Lang } from './typen';
 
 export const GH = 'https://github.com/Tarasevych/hub';
 export const PR_ADRES = `${GH}/pull/`;

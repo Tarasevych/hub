@@ -17,7 +17,7 @@ import {
   synthetiseerOfflineAiVoorstel,
   type AriaActieSoort,
   type SiteAiVoorstel,
-} from '../shared/sitebouwer-ai-patch';
+} from '../shared/sitebouwer-ai-wijziging';
 import type { BouwerTaal, SitePagina, SiteThemaTokens } from '../shared/sitebouwer-model';
 import type { JsonPatchOperatie } from '../shared/sitebouwer-transacties';
 

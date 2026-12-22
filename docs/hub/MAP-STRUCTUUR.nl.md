@@ -100,7 +100,7 @@ Tarasevych/hub
 De platformkern is verantwoordelijk voor het ontvangen van HTTP-verkeer, transportbeveiliging, interactie met PostgreSQL (`app.records` en getypeerde tabellen) en het bestandssysteem:
 - [`server/start.ts`](../../server/start.ts) — start de HTTP-server op `127.0.0.1:8080`, valideert de `Host`-header tegen de allowlist van 11 subdomeinen `*.tarasevych.com`, stelt beveiligingsheaders in (`CSP`, `HSTS`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`), past CSRF-bescherming toe (`Sec-Fetch-Site` + `Origin`) en initialiseert de sessiecontext.
 - [`server/platform/db.ts`](../../server/platform/db.ts) — biedt een compatibele API bovenop `app.records` met atomaire operaties (`takeOne`, `takeArrayValue`, `zetAlsHoger`) en automatische instelling van de PostgreSQL RLS-context (`SET LOCAL app.current_user_id`, `app.current_session_role`, `app.current_workspace`).
-- [`server/platform/auth-poort.ts`](../../server/platform/auth-poort.ts) — centrale autorisatiepoort: controleert elk API-verzoek tegen de lijst `PUBLIEKE_ROUTES` en blokkeert ongeautoriseerde anonieme antwoorden.
+- [`server/platform/aanmeld-poort.ts`](../../server/platform/auth-poort.ts) — centrale autorisatiepoort: controleert elk API-verzoek tegen de lijst `PUBLIEKE_ROUTES` en blokkeert ongeautoriseerde anonieme antwoorden.
 - [`server/platform/audit.ts`](../../server/platform/audit.ts) — schrijft beveiligingsgebeurtenissen naar de tabel `app.audit` met een cryptografische hash-keten (`prev_hash` → `entry_hash`) en HMAC-hashing van IP-adressen (`AUDIT_IP_PEPPER`).
 
 ### 2.2. Server-side Bedrijfslogica (`backend/`)

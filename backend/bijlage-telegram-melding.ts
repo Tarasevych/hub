@@ -18,7 +18,7 @@ import { dienstVoorHost, LINK_DIENSTEN, routeerMeldingLink, type LinkDienst } fr
 import type { MeldingEcosysteemGebeurtenis, MeldingEcosysteemProfiel } from '../shared/meldingen-ecosysteem';
 import type { Lade } from '../shared/ruimte-scheiding';
 import { journaalSchrijf } from './beheer-journaal';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import { meldingVoorkeurenVan } from './melder';
 import { taalVoor } from './telegram-aanmelden/berichten';
 import { botAanroep } from './telegram-aanmelden/bot-api';

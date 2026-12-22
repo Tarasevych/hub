@@ -6,7 +6,7 @@
 //   • ALLEEN https. webcal:// wordt https:// (dat bedoelt iedereen ermee); http, file, data en de rest worden
 //     geweigerd (shared/agenda-ics-model.ts → veiligIcsAdres, en de database weigert het nog eens: 0076).
 //   • Geen adres met gebruikersnaam/wachtwoord: een geheim hoort niet in een URL.
-//   • backend/veilige-fetch.ts (pinnedFetch): DNS-pinning tegen SSRF, geen automatische omleidingen, een harde
+//   • backend/veilig-ophalen.ts (pinnedFetch): DNS-pinning tegen SSRF, geen automatische omleidingen, een harde
 //     time-out en een maximum aan bytes. Een rooster dat 500 MB stuurt, kan de server dus niet platleggen.
 //   • Een grens op het aantal afspraken (ICS_MAX_GEBEURTENISSEN) en een venster (ICS_VENSTER_*): een kalender
 //     van 1998 hoeft niet in de spiegel.
@@ -21,7 +21,7 @@ import {
   binnenIcsVenster, icsIsAanDeBeurt, normaliseerIcsInterval, ontleedIcs, veiligIcsAdres,
 } from '../shared/agenda-ics-model';
 import { externStatusSpoor, externeSpiegelVervang, externeSpiegelWis, type ExterneRij } from './agenda-spiegel';
-import { pinnedFetch } from './veilige-fetch';
+import { pinnedFetch } from './veilig-ophalen';
 import { sqlLadeWaar, type Lade } from '../shared/ruimte-scheiding';
 import { ladeNogGeldig, ladeOf, metLade } from './ruimte-cloud-agenda';
 

@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as k from '../../scripts/orch/kern.mjs';
-import { manifestVoor } from '../fixtures/uitrol/manifest-voorbeeld';
+import { manifestVoor } from '../bouwstenen/uitrol/manifest-voorbeeld';
 import { checker } from './hulp/nep-google';
 
 const SCRIPT = 'deploy/uitrol/mijn-ruimte-uitrol.sh';

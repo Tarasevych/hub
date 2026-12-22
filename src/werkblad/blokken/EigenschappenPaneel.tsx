@@ -7,7 +7,7 @@ import {
   BLOKKEN_LIMIETEN, MAAT_AUTO, VOORINSTELLINGEN,
   type Blok, type BlokModus, type Icoon, type Kleur, type Knoop, type KnoopId, type Label, type Maat, type Uitlijning, type VoorinstellingId,
 } from '../../../shared/werkblad-blokken';
-import type { ApparaatKlasse } from '../../../shared/werkblad-v3-types';
+import type { ApparaatKlasse } from '../../../shared/werkblad-v3-typen';
 import { tekst, uitleg, type Taal, type TekstSleutel } from '../../../shared/werkblad-blokken-teksten';
 import * as L from './EigenschappenLogica';
 import './eigenschappen.css';

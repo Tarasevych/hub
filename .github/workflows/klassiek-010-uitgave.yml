@@ -106,7 +106,7 @@ jobs:
           node scripts/l002-audit.mjs
           node scripts/hulp-vraagtekens-controle.mjs
           node scripts/zoek-ui-catalogus.mjs --controle
-          for t in thema maquette-001-kern klassiek-001-kern klassiek-008a-mcp-kern-uitrol klassiek-008b-agenten-kern-inspectie klassiek-008c-agenten-toegang klassiek-009a-sleutelpoort klassiek-009b-afstemming klassiek-009c-technische-laag klassiek-010a-beheer-kern klassiek-010b-beheer-kluis-uitrol klassiek-010c-beheer-diagnostiek-journaal contrast-knoppen-logos-20261021 mobiel-cascade-20261105 mobiel-geometrie-20261021 plaatsing-20261025 ut-tabs-pijlen-20261019 hulp-vraagtekens integraties-catalogus-v2-20261029 uitrol-codes uitrol-manifest uitrol-weergave-v2 audit-filters gebruiker-audit-2026-10-19 sec-002-afwerking-b-20261112 sec-002-g01-20261112 zoek-ui-tabblad-20261105; do
+          for t in thema maquette-001-kern klassiek-001-kern klassiek-008a-mcp-kern-uitrol klassiek-008b-agenten-kern-inspectie klassiek-008c-agenten-toegang klassiek-009a-sleutelpoort klassiek-009b-afstemming klassiek-009c-technische-laag klassiek-010a-beheer-kern klassiek-010b-beheer-kluis-uitrol klassiek-010c-beheer-diagnostiek-journaal contrast-knoppen-logos-20261021 mobiel-cascade-20261105 mobiel-geometrie-20261021 plaatsing-20261025 ut-tabbladen-pijlen-20261019 hulp-vraagtekens integraties-catalogus-v2-20261029 uitrol-codes uitrol-manifest uitrol-weergave-v2 audit-filters gebruiker-audit-2026-10-19 sec-002-afwerking-b-20261112 sec-002-g01-20261112 zoek-ui-tabblad-20261105; do
             node scripts/eenheidstests.mjs "$t.test.ts" 2>&1 | tee -a "$RUNNER_TEMP/eenheidstests.log"
           done
       - name: Перевірити типи та скласти застосунок

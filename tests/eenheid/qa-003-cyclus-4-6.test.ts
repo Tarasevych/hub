@@ -99,7 +99,7 @@ export async function main(): Promise<number> {
   // R19: SiteBouwer — словникові підписи слотів, aria-label на кнопках закриття та збереження режиму редагування при зміні ширини/перезавантаженні
   const slotTsx = lees('src/sitebouwer/HostSectieSlot.tsx');
   const hostModelTs = lees('shared/sitebouwer-host-model.ts');
-  const editorTsx = lees('src/sitebouwer/HostEditorShell.tsx');
+  const editorTsx = lees('src/sitebouwer/HostBewerkerSchil.tsx');
   const omlijstingTsx = lees('src/CanoniekOmlijsting.tsx');
   check(
     'R19: HostSectieSlot використовує HOST_SLOT_LABELS без англіцизмів, HostEditorShell має aria-label і paginaBadgeTekst, CanoniekOmlijsting не стирає sb_host_bewerk_modus_v1 під час початкової перевірки входу',
@@ -209,7 +209,7 @@ export async function main(): Promise<number> {
     'backend/huis-vnext.ts',
     'src/huis/tekst.ts',
     'src/sitebouwer/HostSectieSlot.tsx',
-    'src/sitebouwer/HostEditorShell.tsx',
+    'src/sitebouwer/HostBewerkerSchil.tsx',
     'src/CanoniekOmlijsting.tsx',
     'src/AIDienstWeergave.tsx',
     'src/AiWerkruimte.tsx',

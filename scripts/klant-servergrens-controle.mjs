@@ -2,12 +2,12 @@
 // KLIMOP-018 (21.11.2026) · Межа «клієнт ↔ сервер» для пакунка переглядача.
 // Незалежна перевірка «Плюща» виявила, що src/agenten/KlimopPaneel.tsx через shared/klimop/diensten.ts затягнув
 // node:crypto у клієнтський пакунок Vite, і чисте складання впало з кодом 1 після 4387 модулів. Ця перевірка
-// відтворює граф звичайних (не типових) імпортів від точки входу переглядача src/main.tsx за допомогою esbuild і
+// відтворює граф звичайних (не типових) імпортів від точки входу переглядача src/hoofd.tsx за допомогою esbuild і
 // завершується з кодом 1, якщо будь-який власний модуль сховища імпортує вбудований модуль Node.js
 // (node:crypto, fs, path тощо). Сторонні пакунки з node_modules не розбираються — їх складає Vite за своїми правилами.
 // Виконується в npm run build перед vite build, а також у випробуванні klimop-018.
 //
-// KLIMOP-018 · Grenscontrole browserbundel: geen eigen module die vanuit src/main.tsx bereikbaar is, mag een
+// KLIMOP-018 · Grenscontrole browserbundel: geen eigen module die vanuit src/hoofd.tsx bereikbaar is, mag een
 // ingebouwde Node.js-module importeren. Gebruik: node scripts/klant-servergrens-controle.mjs [--stil] [--json]
 import { readFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
@@ -35,7 +35,7 @@ function klantVervangers(wortel) {
  */
 export async function klantServergrensFouten(opties = {}) {
   const wortel = resolve(opties.wortel ?? '.');
-  const ingang = resolve(wortel, opties.ingang ?? 'src/main.tsx');
+  const ingang = resolve(wortel, opties.ingang ?? 'src/hoofd.tsx');
   const fouten = [];
   const vervangers = klantVervangers(wortel);
   const grens = {

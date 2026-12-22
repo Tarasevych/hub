@@ -9,7 +9,7 @@
 import { ChevronDown, RotateCcw } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { achtergrondVolledig, UITERLIJK_EFFECTEN_STANDAARD, type AchtergrondKleuren } from '../../shared/uiterlijk';
-import { useThemaStand, zetAchtergrond, zetWeergaveStijl } from './useThema';
+import { useThemaStand, zetAchtergrond, zetWeergaveStijl } from './gebruikThema';
 import { blokDekking, minderTransparantie } from './weergave-stijl';
 import './vormgeving-zone.css';
 

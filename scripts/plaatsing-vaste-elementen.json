@@ -29,7 +29,7 @@
   "src/cloud-functioneel.css :: .cloud-dialog-backdrop",
   "src/connector-v2/beheer.css :: .v2b-overlay",
   "src/drive-browser.css :: .drive-viewer-backdrop",
-  "src/extensie-update-band.css :: .ext-band",
+  "src/extensie-bijwerk-band.css :: .ext-band",
   "src/extern/extern.css :: .rb-sessie",
   "src/google-mail-werkruimte.css :: .google-mail-attachment-backdrop",
   "src/google-mail-werkruimte.css :: .google-mail-reader-backdrop",
@@ -41,7 +41,7 @@
   "src/index.css :: .ambient",
   "src/index.css :: .modal-backdrop",
   "src/integraties/integraties.css :: .il-modal",
-  "src/mail-account-badge.css :: @media (max-width:720px) .mail-account-badge-menu",
+  "src/mail-account-kenteken.css :: @media (max-width:720px) .mail-account-badge-menu",
   "src/mail-ai-werkbalk.css :: @media(max-width:560px) .mail-ai-pop",
   "src/mail-bijlage-strook.css :: .mail-attachment-hover-preview",
   "src/mail-concepten.css :: .mail-concept-dok",
@@ -49,7 +49,7 @@
   "src/mail-functioneel.css :: .mail-dialog-backdrop",
   "src/mail-geavanceerd-zoeken.css :: .mail-advanced-search",
   "src/mail-geavanceerd-zoeken.css :: .mail-search-filter-surface",
-  "src/mail-geminimaliseerde-viewer.css :: .mail-minimized-viewer",
+  "src/mail-geminimaliseerde-kijker.css :: .mail-minimized-viewer",
   "src/mail-gesprek-bewerker.css :: .mail-action-undo",
   "src/mail-gesprek-bewerker.css :: .mail-doc-editor-backdrop",
   "src/mail-gesprek-bewerker.css :: .mail-snooze-popover",
@@ -132,7 +132,7 @@
    "reden": "INTEG-001: pijltje van het meldingenpaneel/de pop-up naar de bel (deel van het venster, geen knop, pointer-events:none). Staat in hetzelfde kader als .canonical-notification-panel en -toast, die zelf al vast zijn; zonder position:fixed kan het niet aan de rand van dat venster hangen."
   },
   {
-   "sleutel": "src/editor/opsteller.css :: .mail-compose-link-editor, .mail-compose-link-preview",
+   "sleutel": "src/bewerker/opsteller.css :: .mail-compose-link-editor, .mail-compose-link-preview",
    "reden": "Paneel van de linkbewerker, geportaleerd naar document.body. Geen zwevende knop: zonder position:fixed heeft het venster geen plek. Het hoort niet in een zone van de actiestapel."
   },
   {

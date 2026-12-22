@@ -98,8 +98,8 @@ jobs:
           export RECOVERY_CODE_PEPPER="$(head -c32 /dev/urandom | base64)"
           export AUDIT_IP_PEPPER="$(head -c40 /dev/urandom | base64)"
           export OWNER_EMAIL='eigenaar@example.invalid'
-          node dist-server/migrate.mjs
-          node dist-server/migrate.mjs
+          node dist-server/migreer.mjs
+          node dist-server/migreer.mjs
           node scripts/eenheidstests.mjs apparaat-bevestiging-stroom-20261109.test.ts 2>&1 | tee -a "$RUNNER_TEMP/eenheidstests.log"
       - name: Упевнитися, що перевірки не змінили джерел
         run: |

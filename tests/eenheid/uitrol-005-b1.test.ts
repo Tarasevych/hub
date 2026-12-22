@@ -1,4 +1,4 @@
-// UITROL-005 (Б1): застаріла версія '✓ Встановлено' після успішного оновлення в Upload.tsx та Zijkant.tsx.
+// UITROL-005 (Б1): застаріла версія '✓ Встановлено' після успішного оновлення в Oplaad.tsx та Zijkant.tsx.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { checker } from './hulp/nep-google';
@@ -23,16 +23,16 @@ export async function main(): Promise<number> {
     && herlaadFn(false, '20261210-100000', '20261210-090000', '20261210-100000') === false,
     `typeof=${typeof herlaadFn}`);
 
-  const upload = readFileSync(resolve('src/uitrol/Upload.tsx'), 'utf8');
+  const upload = readFileSync(resolve('src/uitrol/Oplaad.tsx'), 'utf8');
   const zijkant = readFileSync(resolve('src/uitrol/Zijkant.tsx'), 'utf8');
 
-  check('Upload.tsx більше не тримає застарілий ghLaatste?.actieveVersie перед actieveVersie',
+  check('Oplaad.tsx більше не тримає застарілий ghLaatste?.actieveVersie перед actieveVersie',
     !upload.includes('ghLaatste?.actieveVersie || actieveVersie')
     && !upload.includes('ghLaatste.actieveVersie || actieveVersie')
     && upload.includes('kiesActieveUitrolVersie'),
     'знайдено зворотний пріоритет ghLaatste?.actieveVersie || actieveVersie');
 
-  check('Upload.tsx при зміні actieveVersie оновлює ghLaatste',
+  check('Oplaad.tsx при зміні actieveVersie оновлює ghLaatste',
     /verversGhLaatste\(['"]['"], true\)/.test(upload) && /\[actieveVersie/.test(upload),
     'бракує ефекту оновлення ghLaatste при зміні actieveVersie');
 

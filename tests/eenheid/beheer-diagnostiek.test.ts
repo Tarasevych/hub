@@ -111,7 +111,7 @@ export async function main(): Promise<number> {
     await new Promise<void>((ok) => appSrv.listen(0, '127.0.0.1', ok));
     const oudePoort = process.env.PORT; process.env.PORT = String((appSrv.address() as { port: number }).port);
     const apiLokaal = await m.voerUit('pagina-api');
-    const siteGez = await (await import('../../backend/uitrol-diagnose-run')).voerCheckUit('site-gezondheid');
+    const siteGez = await (await import('../../backend/uitrol-diagnose-uitvoering')).voerCheckUit('site-gezondheid');
     appSrv.close(); if (oudePoort === undefined) delete process.env.PORT; else process.env.PORT = oudePoort;
     check('A2: pagina-api stuurt Host: admin.<domein> naar 127.0.0.1 en is ok', apiLokaal.stand === 'ok' && hosts[0] === 'admin.tarasevych.com', JSON.stringify({ apiLokaal, hosts }));
     check('A2: uitrol-diagnose «site-gezondheid» gebruikt dezelfde Host-kop en is ok', siteGez.status === 'ok' && hosts[1] === 'admin.tarasevych.com', JSON.stringify(siteGez));

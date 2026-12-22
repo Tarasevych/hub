@@ -22,7 +22,7 @@ import { _vertalingIntern, AI_VERTALING_MAX, begrensAiVertalingInvoer } from '..
 import { gebruikerVeldenZetten, toegangAanvraagStatus } from '../../backend/gebruiker-schrijven';
 import { nepGoogle } from './hulp/nep-google';
 import { _zonderPoortIsPrive } from '../../backend/mail-ruimte';
-import { classifyMailMessage } from '../../shared/mail-slimme-inbox';
+import { classifyMailMessage } from '../../shared/mail-slim-postvak';
 import { antwoordNodig } from '../../shared/ai-bronnen';
 import { registreerMelder } from '../../backend/melder';
 import { roepTool } from '../../backend/mcp-connector';
@@ -452,7 +452,7 @@ export async function main(): Promise<number> {
       const punt = { status: 'letterlijk', soort: 'vraag', bron: { brief: 1 } } as never;
       const nodig = antwoordNodig([{ from: '"Ik <ik@example.test>" <aanvaller@kwaad.example.test>' }], ['ik@example.test'], [punt]);
       check('g10c-toets-1: «потребує відповіді» houdt een brief met mijn adres in de weergavenaam niet voor de mijne', nodig !== null);
-      const bestanden = ['shared/mail-slimme-inbox.ts', 'backend/index.ts', 'backend/mail-zoek-duurzaam.ts', 'src/MailGesprekInhoud.tsx', 'src/mail/WatNodigBlok.tsx', 'shared/ai-bronnen.ts', 'shared/ai-vertaling.ts'];
+      const bestanden = ['shared/mail-slim-postvak.ts', 'backend/index.ts', 'backend/mail-zoek-duurzaam.ts', 'src/MailGesprekInhoud.tsx', 'src/mail/WatNodigBlok.tsx', 'shared/ai-bronnen.ts', 'shared/ai-vertaling.ts'];
       const nog = bestanden.filter((f) => /\/<\(\[\^>\]\+\)>\/\.exec\(/.test(bron(f)));
       check('g10c-toets-1: geen adresontleding met de EERSTE «<…>» meer in de buren (slimme inbox, opslag, zoekindex, gesprek, Wat nodig, AI-bronnen, AI-vertaling)', nog.length === 0, nog.join(', '));
     }

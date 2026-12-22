@@ -8,7 +8,7 @@ import {
   RotateCcw, Server, ShieldCheck, Sparkles, Square, Tag, XCircle,
 } from 'lucide-react';
 import { emitCanonicalNotice } from '../canoniek-meldingen';
-import { useIsMaquette } from '../thema/useThema';
+import { useIsMaquette } from '../thema/gebruikThema';
 import {
   bouwGithubUitrolRecept,
   type GithubTakInfo,

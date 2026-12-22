@@ -15,7 +15,7 @@ import {
 } from '../../shared/github-werkruimte';
 export { ghWerkstroomEventLabel, ghWerkstroomNaam, ghWerkstroomStaatLabel, ghWerkstroomUitkomstLabel };
 import { ruimteFeitenUit, ruimteGeslotenUit, type RuimteFeiten, type RuimteGesloten } from '../../shared/ruimte-weergave';
-import { useIsMaquette } from '../thema/useThema';
+import { useIsMaquette } from '../thema/gebruikThema';
 import './github-brontekst-maquette.css';
 
 export type Tr = (uk: string, nl: string) => string;

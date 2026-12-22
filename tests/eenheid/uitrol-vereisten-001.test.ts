@@ -136,7 +136,7 @@ export async function main(): Promise<number> {
     writeFileSync(join(shims, 'id'), `#!/bin/bash\n[ "$1" = postgres ] && exit 0\nexec /usr/bin/id "$@"\n`, { mode: 0o755 });
     // systemd-run: alleen -E en EnvironmentFile overnemen, dan het programma uitvoeren.
     writeFileSync(join(shims, 'systemd-run'), `#!/bin/bash\nargs=()\nwhile [ $# -gt 0 ]; do case "$1" in -E) export "$2"; shift 2;; -p) case "$2" in EnvironmentFile=*) f="\${2#EnvironmentFile=}"; f="\${f#-}"; [ -f "$f" ] && { set -a; . "$f"; set +a; };; esac; shift 2;; --*) shift;; *) break;; esac; done\nexec "$@"\n`, { mode: 0o755 });
-    const mig = join(d, 'mig'); mkdirSync(mig); writeFileSync(join(mig, '0200_identiteit_account_maquette.sql'), readFileSync('tests/fixtures/uitrol/0200-omschrijving-301.sql', 'utf8'));
+    const mig = join(d, 'mig'); mkdirSync(mig); writeFileSync(join(mig, '0200_identiteit_account_maquette.sql'), readFileSync('tests/bouwstenen/uitrol/0200-omschrijving-301.sql', 'utf8'));
     const env = join(d, 'migratie.env'); writeFileSync(env, `DATABASE_URL_MIGRATIE=${process.env.PROEF_MIGRATOR_URL}\n`); chmodSync(env, 0o644);
     const script = join(d, 'migratie-proef.mjs');
     execFileSync('node_modules/.bin/esbuild', ['server/migratie-proef.ts', '--bundle', '--platform=node', '--format=esm', '--external:pg-native', `--outfile=${script}`, '--log-level=error', "--banner:js=import { createRequire as __c } from 'node:module'; const require = __c(import.meta.url);"]);
@@ -159,7 +159,7 @@ export async function main(): Promise<number> {
   } else console.log('(root-script-proef overgeslagen: PROEF_PG_URL niet gezet)');
   // ---------------------------------------------------------------- browserkant: archief lezen → beschrijving → proef → stand
   {
-    const sql0200 = readFileSync('tests/fixtures/uitrol/0200-omschrijving-301.sql', 'utf8');
+    const sql0200 = readFileSync('tests/bouwstenen/uitrol/0200-omschrijving-301.sql', 'utf8');
     const P = 'mijn-ruimte-20261109-065647';
     const tgz = gzipSync(Buffer.concat([
       ...tarBestand(`${P}/UITROL-VERSIE`, '20261109-065647'), ...tarBestand(`${P}/deploy/installeer-app.sh`, '#!/bin/bash\n'),

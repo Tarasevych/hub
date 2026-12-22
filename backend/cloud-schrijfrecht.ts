@@ -20,7 +20,7 @@ import { alsSysteem } from '../server/platform/context';
 import { ladeVelden } from '../shared/ruimte-scheiding';
 import { denyMutation } from './rbac';
 import { ladeOf } from './ruimte-cloud-agenda';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 
 type Mens = { id: string; email?: string; role?: string; status?: string; accessLevel?: string };
 type Antwoord = ReturnType<typeof error>;

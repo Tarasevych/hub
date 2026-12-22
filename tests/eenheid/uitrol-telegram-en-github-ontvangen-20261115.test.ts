@@ -9,7 +9,7 @@ import * as kern from '../../deploy/goedkeuring/webauthn-kern.mjs';
 import { closePool, getPool } from '../../server/platform/pg';
 import { checker, nepGoogle } from './hulp/nep-google';
 import { nieuwePasskey, registreer } from './hulp/nep-toegangssleutel';
-import { manifestVoor } from '../fixtures/uitrol/manifest-voorbeeld';
+import { manifestVoor } from '../bouwstenen/uitrol/manifest-voorbeeld';
 import { kluisCacheWissen } from '../../backend/integraties-kluis';
 import {
   ownerVaultBewarenIntern,
@@ -63,8 +63,8 @@ function maakTestArchief(tmpDir: string, versie: string, extraPad = 'inhoud.txt'
     'package-lock.json': '{}',
     'index.html': '<html></html>',
     'vite.config.ts': 'export default {}',
-    'server/migrate.ts': '// test',
-    'scripts/build-server.mjs': '// test',
+    'server/migreer.ts': '// test',
+    'scripts/bouw-server.mjs': '// test',
     'backend/index.ts': '// test',
     'deploy/installeer-app.sh': '#!/bin/bash\necho ok\n',
     'UITROL-MANIFEST.json': manifestVoor(versie, {

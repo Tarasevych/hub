@@ -1,6 +1,6 @@
 // Eenheidstests Werkblad v3 — canvaskern (src/werkblad/canvas/kern.ts). Puur, geen DB nodig.
 // Draaien: node scripts/eenheidstests.mjs werkblad-canvas
-import type { CanvasLayout, DesktopEntry } from '../../shared/werkblad-v3-types';
+import type { CanvasLayout, DesktopEntry } from '../../shared/werkblad-v3-typen';
 import * as K from '../../src/werkblad/canvas/kern';
 
 const res: Array<{ naam: string; ok: boolean }> = [];

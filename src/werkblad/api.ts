@@ -3,7 +3,7 @@
 // zodra zijn antwoord er is, wint dat en wordt de cache bijgewerkt). Niets wordt verzonnen: zonder server en zonder cache is
 // het werkblad de standaard van shared/werkblad-indeling.ts, met de melding dat bewaren pas na aanmelden kan.
 import { api, ApiError } from '../platform/client';
-import { hubAuthBody } from '../useCanoniekHubAuth';
+import { hubAuthBody } from '../gebruikCanoniekHubAanmelding';
 import { normaliseerWerkblad, type WerkbladContext, type WerkbladIndeling, type WerkbladRuimte } from '../../shared/werkblad-indeling';
 import type { TechSamenvatting } from '../../shared/werkblad-indeling';
 

@@ -9,7 +9,7 @@
    «Volledig» en telefoon: de kop ligt bovenaan, onder de zone. Past hij ERNAAST (breedte van het venster − gemeten zone ≥ wat de kop
    minstens nodig heeft: computer 600 px voor terug, ‹ 1 з 18 ›, antwoorden, zoeken, context, weergave, ⋮, minimaliseren, venster en
    sluiten; telefoon 290 px), dan houdt de kop rechts de zone vrij — die ruimte gaat vóór elke andere binnenruimte van de kop (bv. padding:8px
-   uit mail-gelaagde-inbox.css; op de telefoon 8px!important uit mobiel-ux.css). Past hij er niet naast (smal venster, brede zone: tablet met
+   uit mail-gelaagd-postvak.css; op de telefoon 8px!important uit mobiel-ux.css). Past hij er niet naast (smal venster, brede zone: tablet met
    bel én «Написати» boven), dan zakt de kop ONDER de zone (margin-top = onderrand van de zone): nooit onder een knop, nooit knoppen over
    elkaar (gemeten: op 768 px met drie gniezda schoof ‹ › over «Назад»). Zonder JS: marge en binnenruimte in % rekenen met de breedte van
    het venster; clamp(0, x·1000, max) is 0 of max. Met het accountpaneel open houdt de kop ook dat vrij (zoals vroeger 27.5rem) als het

@@ -5,7 +5,7 @@
 // is ook het `lokaalId`, waarmee de pagina na een herstart kan opzoeken wat er met haar verzoek gebeurd is
 // (POST /api/owner/agenda/lokaal).
 import { api } from '../platform/client';
-import { hubAuthBody } from '../useCanoniekHubAuth';
+import { hubAuthBody } from '../gebruikCanoniekHubAanmelding';
 import type { AgendaItem, AgendaVorm, Antwoord, Deelnemer } from '../../shared/agenda-model';
 import type { CaldavAgenda } from '../../shared/agenda-caldav-model';
 

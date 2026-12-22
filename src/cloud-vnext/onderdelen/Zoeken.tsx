@@ -11,7 +11,7 @@ import { ExternalLink, File, FileArchive, FileCode, FileImage, FileMusic, FileSp
 import { bronStand, isAfgebroken, zoeken, type Gesloten, type ZoekBron, type ZoekBronStand, type ZoekTreffer, type ZoekUitkomst } from '../../zoek/zoek-api';
 import { highlightParts, stukkenUitPosities } from '../../zoek/zoek-kern';
 import { canonicalNavigationUrl } from '../../canoniek-navigatie';
-import { useIsMaquette } from '../../thema/useThema';
+import { useIsMaquette } from '../../thema/gebruikThema';
 import { BRON_STAND_NAAM } from '../../../shared/zoek-model';
 import { DIEPE_PARAMS, diepeRoute } from '../../../shared/zoek-diepe-link';
 import { CLOUD_VNEXT_LIMIETEN, cloudSoort, type CloudSoort } from '../../../shared/cloud-vnext-model';

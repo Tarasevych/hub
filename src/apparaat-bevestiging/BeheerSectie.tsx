@@ -9,7 +9,7 @@ import { useApparaatVlag } from './vlag';
 import { foutTekst, tr, type Lang } from './teksten';
 import { SYMBOOL_SOORTEN, SYMBOOL_SOORT_NAMEN, type ApparaatInstellingen } from '../../shared/apparaat-bevestiging/model';
 import './apparaat.css';
-import { useAnkerScroll } from '../anker-scroll';
+import { useAnkerScroll } from '../anker-rol';
 
 export default function ApparaatBeheerSectie({ lang }: { lang: Lang }) {
   const vlag = useApparaatVlag();

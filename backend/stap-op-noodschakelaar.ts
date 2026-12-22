@@ -9,7 +9,7 @@
 // Een ongeldig, verlopen of te ver STAP_OP_UIT_TOT wordt ook gemeld: dan staat de bevestiging AAN, maar de eigenaar denkt misschien van niet.
 // Exploitatie-aanbeveling (deploy/DRAAIBOEK-*): STAP_OP_UIT_TOT=<tijdstip> (hoogstens 24 uur) in plaats van STAP_OP_UIT=1.
 import { stapOpUitStand, STAP_OP_UIT_MAX_MS, type StapOpUitStand } from './stap-op';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 
 export const STAP_OP_UIT_HERHAAL_MS = 24 * 60 * 60 * 1000;
 

@@ -1,6 +1,6 @@
 // Audit 19.10.2026 (A8): het beheerjournaal onthoudt tussen bezoeken alleen weergave-voorkeuren (bron, periode, ruis, volgorde) —
 // geen smalle selectie (actie «Схвалено оновлення», tekst, wie, voor wie), die het journaal bij openen leeg liet lijken.
-import { LEEG, bewaarFilters, filtersActief, herstelFilters, leesFilters, voorkeurenVan, type Staat } from '../../src/audit/types';
+import { LEEG, bewaarFilters, filtersActief, herstelFilters, leesFilters, voorkeurenVan, type Staat } from '../../src/audit/typen';
 import { checker } from './hulp/nep-google';
 
 export async function main(): Promise<number> {

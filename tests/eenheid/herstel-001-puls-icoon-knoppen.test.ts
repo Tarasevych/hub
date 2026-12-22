@@ -10,7 +10,7 @@ import { resolve } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { RefreshCw } from 'lucide-react';
-import { SERVICE_HOSTS } from '../../backend/deployment-identiteit';
+import { SERVICE_HOSTS } from '../../backend/uitrol-identiteit';
 import { MELDING_SCHEMAS } from '../../shared/meldingen-catalogus';
 import { dienstVoorSoort, routeerMeldingLink } from '../../shared/melding-link';
 import {

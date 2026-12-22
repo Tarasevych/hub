@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # oauth-client-zetten.sh — zet de OAuth-client van Google of Microsoft in /etc/mijn-ruimte/geheimen.env, herstart de dienst
-# en controleert de gezondheid. Opvolger van google-login-zetten.sh (dat nu hiernaartoe doorverwijst).
+# en controleert de gezondheid. Opvolger van google-aanmeld-zetten.sh (dat nu hiernaartoe doorverwijst).
 #
 # Gebruik (als root; de werkgebruiker via sudo):
 #   oauth-client-zetten.sh google      → GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET
@@ -10,7 +10,7 @@
 #     een procestabel. Dit is de weg die «Майстер підключень» (admin → Інтеграції) toont;
 #   - geen terminal (pijp, ssh vanaf de pc): PRECIES de regels van stdin — google: client-id, client-secret;
 #     microsoft: client-id, client-secret, tenant (leeg = common). Dat is wat scripts/google-login-instellen.ps1 doet.
-# Gedrag (gelijk aan google-login-zetten.sh): formaat controleren, nooit een waarde tonen (ook niet bij fouten), schrijven
+# Gedrag (gelijk aan google-aanmeld-zetten.sh): formaat controleren, nooit een waarde tonen (ook niet bij fouten), schrijven
 # via een tijdelijk bestand in dezelfde map + mv (atomisch), rechten en eigenaar gelijk houden, back-up (root, 0600) →
 # herstart → `is-active` en HTTP 200 op /__gezondheid → bij succes back-up geshred, bij falen oud bestand terug + herstart.
 # Elke wijziging komt als naam + vingerafdruk (SHA-256, 8 hex) in geheimen.journaal — nooit de waarde.

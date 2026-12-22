@@ -1,7 +1,7 @@
 // Werkblad «Blokken» — weergave van een Blok-boom (stroom B). Rekent via shared/werkblad-blokken-rekenen.ts (één bron van
 // waarheid voor maten) en tekent absoluut gepositioneerde tegels. Selectie/slepen komen als props van stroom C en D.
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import type { ApparaatKlasse } from '../../../shared/werkblad-v3-types';
+import type { ApparaatKlasse } from '../../../shared/werkblad-v3-typen';
 import type { Berekend, Blok, Knoop, KnoopId, Onderdeel } from '../../../shared/werkblad-blokken';
 import { bereken, effectieveStijl, inhoudHoogte, kleurCss, leesVolgorde, leesbareTekst, tekeningPx, type RekenOpties } from '../../../shared/werkblad-blokken-rekenen';
 import './blokken.css';

@@ -12,7 +12,7 @@ import { leesSha256 } from '../../shared/bestand-lezen';
 import HulpVraag from '../hulp/HulpVraag';
 import { foutTekst } from './fouten';
 import { leesTelegramKoppeling, UITROL_TELEGRAM_KOPPELING_VLAG } from './telegram-koppeling';
-import { datum, mb, tr, type Lang, type Run } from './types';
+import { datum, mb, tr, type Lang, type Run } from './typen';
 
 const SLEUTEL_VERBERG_SEC = 30;
 const KLEM_WIS_MS = 45_000;

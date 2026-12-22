@@ -6,7 +6,7 @@ import {GoogleDriveDirectory,GraphDirectory,DropboxDirectory,BoxDirectory,Github
 import {NextcloudDirectory,S3CompatibleDirectory} from './cloud-m9-directory';
 import type {DirectoryListing,GraphDriveResolver,GithubScopeResolver,PCloudRegionResolver} from './cloud-m8-directory';
 import type {CloudTokenResolver,Fetcher} from './cloud-overdracht-adapters';
-import type {NextcloudConnectionResolver,TrustedEgressPolicy,S3ConnectionResolver} from './cloud-overdracht-m3-providers';
+import type {NextcloudConnectionResolver,TrustedEgressPolicy,S3ConnectionResolver} from './cloud-overdracht-m3-aanbieders';
 import type {B2Credentials} from './cloud-m5-backblaze';
 export type CloudM9Resolvers={token:CloudTokenResolver;graphDrive:GraphDriveResolver;githubScope:GithubScopeResolver;
  pcloudRegion:PCloudRegionResolver;nextcloud:NextcloudConnectionResolver;egress:TrustedEgressPolicy;

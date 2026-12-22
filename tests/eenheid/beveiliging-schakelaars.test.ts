@@ -14,7 +14,7 @@ import { spawnSync } from 'node:child_process';
 import vm from 'node:vm';
 import { checker } from './hulp/nep-google';
 import { appRolActief, getPool } from '../../server/platform/pg';
-import { poortAfdwingen, poortNaVerzoek } from '../../server/platform/auth-poort';
+import { poortAfdwingen, poortNaVerzoek } from '../../server/platform/aanmeld-poort';
 import '../../server/platform/rls-audit';
 import { metVerzoek } from '../../server/platform/context';
 import { _schakelaarsReset, schakelaarLokaal } from '../../server/platform/schakelaars';

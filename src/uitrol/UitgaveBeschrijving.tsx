@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import AgentLogo from '../agenten/AgentLogo';
 import { isEigenAccount, kiesBeschrijving, mensFotoUitAccount, mensWeergaveNaam, oudeTaal, type BijdrageSoort, type DeelnemerAccount, type Manifest, type ManifestBijdrage, type ManifestVerwijzing, type Rol } from '../../shared/uitrol-manifest';
 import { actieveAccountFoto } from './Persoon';
-import { tr, type Lang } from './types';
+import { tr, type Lang } from './typen';
 
 export { mensWeergaveNaam, type DeelnemerAccount };
 

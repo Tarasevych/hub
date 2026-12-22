@@ -40,7 +40,7 @@ export async function main(): Promise<number> {
   const prim = zonderCommentaar(lees('src/ontwerp/primitieven.css'));
   const mobiel = zonderCommentaar(lees('src/ontwerp/mobiel.css'));
   const fundament = lees('src/ontwerp/fundament.css');
-  const main = lees('src/main.tsx');
+  const main = lees('src/hoofd.tsx');
   const indexCss = zonderCommentaar(lees('src/index.css'));
   const eco = zonderCommentaar(lees('src/ecosysteem-productie.css'));
   const consentCss = zonderCommentaar(lees('src/mcp-toestemming-venster.css'));

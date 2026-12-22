@@ -22,7 +22,7 @@ import {
   type MaquetteAnkerItem,
   type MaquetteHeldStatistiek,
 } from './maquette-kern';
-import { useIsMaquette } from './thema/useThema';
+import { useIsMaquette } from './thema/gebruikThema';
 import './afstemming-vnext/afstemming-maquette.css';
 import './afstemming-vnext/afstemming-klassiek.css';
 

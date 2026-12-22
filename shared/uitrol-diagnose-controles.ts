@@ -1,5 +1,5 @@
 // Catalogus van de ALLEEN-LEZENDE controles in Admin → «Оновлення» → «Діагностика» → «Перевірки».
-// Eén bron voor server (backend/uitrol-diagnose-run.ts: vaste whitelist, geen vrije opdrachten) en scherm (src/uitrol/Diagnose.tsx:
+// Eén bron voor server (backend/uitrol-diagnose-uitvoering.ts: vaste whitelist, geen vrije opdrachten) en scherm (src/uitrol/Diagnose.tsx:
 // groepen, pictogram, hulp-popover «?», gelijkwaardige SSH-opdracht om te kopiëren).
 export type Tekst = readonly [string, string];
 export type CheckGroep = 'keten' | 'diensten' | 'pakketten' | 'server';

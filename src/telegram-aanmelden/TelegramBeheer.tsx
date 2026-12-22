@@ -13,7 +13,7 @@ import PlaatsingBeheer from './PlaatsingBeheer';
 import './telegram.css';
 
 import { bronNaam, koppelStandNaam, redenNaam, resultaatNaam, statusNaam } from './namen';
-import { useAnkerScroll } from '../anker-scroll';
+import { useAnkerScroll } from '../anker-rol';
 type Lang = 'uk' | 'nl';
 const tr = (lang: Lang, uk: string, nl: string) => (lang === 'nl' ? nl : uk);
 type Actie = { sleutel: string; naam: readonly [string, string]; minimum: KeuzeId; standaard: KeuzeId; gevoelig: boolean; ingebouwd: boolean };

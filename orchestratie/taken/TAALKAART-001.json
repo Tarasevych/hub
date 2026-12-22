@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "TAALKAART-001",
+  "agent": "antigravity",
+  "tak": "feature/taalkaart-001-20261222-195400",
+  "basisCommit": "679e9530be3baf297be7fbb9c40a19e81f0a1b10",
+  "basisVersie": "20261222-134901",
+  "regelsVersie": "2.0.1",
+  "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb",
+  "staat": "in_progress",
+  "gestart": "2026-12-22T18:54:01.024Z",
+  "bijgewerkt": "2026-12-22T18:54:01.025Z",
+  "omschrijving": "Повне переведення англомовних імен файлів і тек на нідерландську та посилення kaart-controle.mjs",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

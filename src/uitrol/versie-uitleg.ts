@@ -1,5 +1,5 @@
 // Hoofd3: bij «niet nieuwer» de concrete oorzaak noemen (geen raadspel): versie van het pakket, de actieve versie en waar die vandaan komt.
-import { tr, type Lang, type StandKort } from './types';
+import { tr, type Lang, type StandKort } from './typen';
 
 const BRON: Record<string, [string, string]> = {
   runs: ['журнал встановлень на сервері', 'installatielogboek op de server'],

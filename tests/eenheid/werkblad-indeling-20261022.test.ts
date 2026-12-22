@@ -167,8 +167,8 @@ export async function main(): Promise<number> {
   const index = lees('backend/index.ts');
   check('aansluiting: de routes zijn geregistreerd met dezelfde sessiecontrole als de rest', /createWerkbladRoutes\(\(event,body\)=>ownerRequireSession\(event,body\)\)/.test(index));
   check('widgets: elke widget-id heeft een inhoud in Werkblad.tsx (switch) en een icoon', WERKBLAD_WIDGET_IDS.filter((id) => id !== 'github').every((id) => pagina.includes(`case '${id}'`)) && WERKBLAD_WIDGET_IDS.every((id) => new RegExp(`(^|[^a-z-])'?${id}'?: `).test(pagina)));
-  check('widgets: geen Math.random / nagemaakte gegevens in de widgets', ['Post', 'Agenda', 'Taken', 'Bestanden', 'Overig', 'Start'].every((f) => !/Math\.random/.test(lees(`src/werkblad/widgets/${f}.tsx`))));
-  check('widgets: merklogo\'s alleen via src/merk (MerkLogo), geen eigen svg-paden', /from '\.\.\/\.\.\/merk\/MerkLogo'/.test(lees('src/werkblad/widgets/Bestanden.tsx')) && !/<path d=/.test(lees('src/werkblad/widgets/Bestanden.tsx') + lees('src/werkblad/widgets/Start.tsx')));
+  check('widgets: geen Math.random / nagemaakte gegevens in de widgets', ['Post', 'Agenda', 'Taken', 'Bestanden', 'Overig', 'Start'].every((f) => !/Math\.random/.test(lees(`src/werkblad/onderdelen/${f}.tsx`))));
+  check('widgets: merklogo\'s alleen via src/merk (MerkLogo), geen eigen svg-paden', /from '\.\.\/\.\.\/merk\/MerkLogo'/.test(lees('src/werkblad/onderdelen/Bestanden.tsx')) && !/<path d=/.test(lees('src/werkblad/onderdelen/Bestanden.tsx') + lees('src/werkblad/onderdelen/Start.tsx')));
   check('lui laden: de zware widgets zijn aparte chunks (React.lazy) en elke tegel laadt pas in beeld (useZichtbaar)', (pagina.match(/lazy\(\(\) => import\('\.\/widgets\//g) || []).length >= 4 && pagina.includes('useZichtbaar<HTMLElement>()'));
 
   // ---------------------------------------------------------------- bediening (stand 23.10: slepen verloor het loslaten)

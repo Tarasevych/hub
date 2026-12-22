@@ -19,7 +19,7 @@ import { getPool } from '../server/platform/pg';
 import type { RouterMiddleware } from '../server/platform/router';
 import { releaseInfo } from './uitgave-info';
 import { leesOpdrachtResultaat, parseRootGebeurtenissen, type RootGebeurtenis } from './server-beheer';
-import { runsSynchroniseren } from './uitrol-runs';
+import { runsSynchroniseren } from './uitrol-uitvoeringen';
 
 const VERSIE = /^\d{8}-\d{6}$/;
 const COMMIT = /^[0-9a-f]{7,40}$/;
@@ -47,7 +47,7 @@ export type Stand = {
 export type Knoop = { id: BronId | 'root' | 'installer' | 'app' | 'ui' | 'mcp'; uk: string; nl: string; soort: 'bron' | 'proces' | 'uit'; pad?: string };
 export type Rand = { van: Knoop['id']; naar: Knoop['id']; uk: string; nl: string };
 export type Kaart = { knopen: Knoop[]; randen: Rand[] };
-/** Vaste structuur: de knopen zijn de echte modules/bestanden, de pijlen de echte gegevensstromen (zie de commentaren bovenaan uitrol-runs.ts en de scripts in deploy/). */
+/** Vaste structuur: de knopen zijn de echte modules/bestanden, de pijlen de echte gegevensstromen (zie de commentaren bovenaan uitrol-uitvoeringen.ts en de scripts in deploy/). */
 export const KAART: Kaart = {
   knopen: [
     { id: 'root', uk: 'Root-скрипт uitrol', nl: 'Root-script uitrol', soort: 'proces', pad: 'deploy/uitrol/mijn-ruimte-uitrol.sh' },

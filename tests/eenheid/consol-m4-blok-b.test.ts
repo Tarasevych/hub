@@ -23,7 +23,7 @@ import * as tp from '../../backend/tech-profiel';
 import { verbindingenBeheerRoutes } from '../../backend/verbindingen-beheer';
 import { SLEUTEL_GESLOTEN_CODE } from '../../shared/sleutelkluis';
 import { agendaUrlVoorKaart, dienstUrlVoorKaart } from '../../src/afstemming-vnext/hulp';
-import { ADAPTER_OPSLAAN_VLAG } from '../../src/integraties/wizard-v2-logica';
+import { ADAPTER_OPSLAAN_VLAG } from '../../src/integraties/stappenplan-v2-logica';
 import { checker } from './hulp/nep-google';
 
 type RouteAntw = { status: number; data: Record<string, any>; ruw: string };
@@ -57,8 +57,8 @@ export async function main(): Promise<number> {
     'backend/afstemming-koppel.ts',
     'backend/afstemming-uitbreiding.ts',
     'shared/afstemming-model.ts',
-    'src/integraties/wizard-v2-logica.ts',
-    'src/integraties/WizardV2.tsx',
+    'src/integraties/stappenplan-v2-logica.ts',
+    'src/integraties/StappenplanV2.tsx',
     'src/integraties/Integraties.tsx',
     'src/integraties/Detail.tsx',
     'src/verbindingen/verbindingen-client.ts',
@@ -79,10 +79,10 @@ export async function main(): Promise<number> {
     check(`мовний закон (${pad}): нуль заборонених російських літер`, !VERBODEN_LETTERS.test(inhoud));
   }
 
-  const wizardTsx = readFileSync(join(process.cwd(), 'src/integraties/WizardV2.tsx'), 'utf8');
+  const wizardTsx = readFileSync(join(process.cwd(), 'src/integraties/StappenplanV2.tsx'), 'utf8');
   const detailTsx = readFileSync(join(process.cwd(), 'src/integraties/Detail.tsx'), 'utf8');
   check(
-    'L1-G14-01 / L4-S04: у WizardV2.tsx немає заглушки про наступний етап і працює справжнє збереження перехідника',
+    'L1-G14-01 / L4-S04: у StappenplanV2.tsx немає заглушки про наступний етап і працює справжнє збереження перехідника',
     !wizardTsx.includes('Збереження цього підключення буде в наступному етапі')
       && !wizardTsx.includes('Deze koppeling bewaren komt in een volgende fase')
       && !wizardTsx.includes('Логін')

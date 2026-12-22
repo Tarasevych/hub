@@ -134,7 +134,7 @@ export async function main() {
       let sysUser = '';
       try { sysUser = String(JSON.parse(sys.tekst)?.user?.id || ''); } catch { /* geen JSON */ }
       check('B systeemdomein met eigen cookie en vervalste kop → geen sessie', sysUser !== userId, `${sys.status}`);
-      const { ECOSYSTEM_COOKIE } = await import('../../backend/deployment-identiteit');
+      const { ECOSYSTEM_COOKIE } = await import('../../backend/uitrol-identiteit');
       const alsEco = await vraag('hub.tarasevych.com', '/api/owner/session/bootstrap', 'POST', { ...json, origin: 'https://hub.tarasevych.com', cookie: `${ECOSYSTEM_COOKIE}=${kc.split('=').slice(1).join('=')}` }, lichaam);
       let ecoUser = '';
       try { ecoUser = String(JSON.parse(alsEco.tekst)?.user?.id || ''); } catch { /* geen JSON */ }

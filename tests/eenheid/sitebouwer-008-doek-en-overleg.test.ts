@@ -64,7 +64,7 @@ export async function main(): Promise<number> {
   } = await import('../../src/sitebouwer/BouwerCanvas');
 
   const { default: BouwerActieBalk } = await import('../../src/sitebouwer/BouwerActieBalk');
-  const { default: BouwerStudio } = await import('../../src/sitebouwer/BouwerStudio');
+  const { default: BouwerStudio } = await import('../../src/sitebouwer/BouwerWerkplaats');
 
   const startDoc = bouwStartSiteDocument({
     id: 'site-t2-1',
@@ -522,7 +522,7 @@ export async function main(): Promise<number> {
     secties: [masterHeader, testSectie, masterFooter],
   };
 
-  // Виклик лише з обов’язковими пропсами (100% зворотна сумісність із BouwerStudio.tsx)
+  // Виклик лише з обов’язковими пропсами (100% зворотна сумісність із BouwerWerkplaats.tsx)
   const legacyCanvasHtml = renderToStaticMarkup(
     createElement(BouwerCanvas, {
       taal: 'uk',

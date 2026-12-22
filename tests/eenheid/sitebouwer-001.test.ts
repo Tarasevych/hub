@@ -30,7 +30,7 @@ import {
 import {
   pasAiVoorstelToe,
   synthetiseerOfflineAiVoorstel,
-} from '../../shared/sitebouwer-ai-patch';
+} from '../../shared/sitebouwer-ai-wijziging';
 import {
   berekenContrast,
   controleerPaginaKwaliteit,
@@ -375,7 +375,7 @@ export async function main(): Promise<number> {
     'shared/sitebouwer-model.ts',
     'shared/sitebouwer-audit.ts',
     'shared/sitebouwer-sjablonen.ts',
-    'shared/sitebouwer-ai-patch.ts',
+    'shared/sitebouwer-ai-wijziging.ts',
     'shared/sitebouwer-compiler.ts',
     'backend/sitebouwer-opslag.ts',
     'backend/sitebouwer-ai.ts',

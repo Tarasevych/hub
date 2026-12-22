@@ -19,7 +19,7 @@ import { agendaItems } from '../../backend/agenda-spiegel';
 import { leesEnWisContactSprong, maakDeelnemerSprong } from '../../backend/agenda-notities-brug';
 import { bouwIcsGebeurtenis, ontleedIcs, vouwIcsRegel } from '../../shared/agenda-ics-model';
 import { caldavAbsoluut, heeftCaldavSchrijfrecht } from '../../shared/agenda-caldav-model';
-import { privateAddress } from '../../backend/veilige-fetch';
+import { privateAddress } from '../../backend/veilig-ophalen';
 import { checker } from './hulp/nep-google';
 import { nepGeheim } from './hulp/nep-geheim';
 

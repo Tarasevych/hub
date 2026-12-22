@@ -9,7 +9,7 @@ import './mcp-toestemming-venster.css';
 import './mcp-kern-maquette.css';
 import { DUREN, duur as duurVan, isDuurId, type DuurId } from '../shared/ai-verbinding';
 import { RUIMTE_NAAM, RUIMTE_UITLEG, type AiRuimte } from '../shared/ai-ruimte';
-import KoppelWizard, { type V2ConsentInfo } from './connector-v2/KoppelWizard';
+import KoppelWizard, { type V2ConsentInfo } from './connector-v2/KoppelStappenplan';
 import { alleenMens, geenAi } from './menselijke-actie';
 
 type Tr = (uk: string, nl: string) => string;

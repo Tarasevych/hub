@@ -1,4 +1,4 @@
-// Ontwikkelstand voor tests/e2e/bijlage-viewer-v2.e2e.ts: de bijlagewerkbank van mail.* in isolatie (geen server, geen Google).
+// Ontwikkelstand voor tests/e2e/bijlage-kijker-v2.e2e.ts: de bijlagewerkbank van mail.* in isolatie (geen server, geen Google).
 // ?modus=oud  → de OUDE kop (letterlijke kopie van de markup in GoogleMailWerkruimte.tsx, voor vergelijking/voor-schermafdrukken)
 // ?modus=nieuw→ de nieuwe kop (src/bijlage-v2/BijlageWerkbalk) + BijlageV2Context (PDF-balk v2), precies zoals de werkruimte met vlag.
 // De inhoud is in beide gevallen de ECHTE MailAttachmentPreviewBody (PDF-engine, afbeelding, video, audio, tekst).

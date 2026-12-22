@@ -1,7 +1,7 @@
 // Uitslag van de voorcontrole van de site (backend/uitrol-voorcontrole.ts) als overzichtelijke lijst met pictogrammen, per controle uitleg en details.
 import { useState } from 'react';
 import { AlertTriangle, BookOpenCheck, CheckCircle2, ChevronDown, Copy, CopyCheck, Database, FileCheck2, FileText, Flag, FlaskConical, FolderArchive, GitBranch, GitCommitHorizontal, KeyRound, Languages, Layers, Package, ScrollText, Tag, TerminalSquare, XCircle, type LucideIcon } from 'lucide-react';
-import { tr, type ControleNiveau, type Lang, type VoorcontroleUit } from './types';
+import { tr, type ControleNiveau, type Lang, type VoorcontroleUit } from './typen';
 
 const ICOON: Record<string, [LucideIcon, string, string, string, string]> = {
   structuur: [Package, 'Структура архіву', 'Archiefstructuur', 'Одна тека, лише звичайні файли, жодних посилань чи шляхів поза текою.', 'Eén map, alleen gewone bestanden, geen links of paden buiten de map.'],

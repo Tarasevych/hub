@@ -19,7 +19,7 @@ import {
   bouwServerReleaseItems,
   converteerServerRegels,
 } from '../../src/uitrol/recent-v3/uitrol-recent-v3-adapter';
-import type { Overzicht, Run } from '../../src/uitrol/types';
+import type { Overzicht, Run } from '../../src/uitrol/typen';
 import type { PogingUit } from '../../shared/uitrol-pogingen';
 
 export async function main(): Promise<number> {
@@ -276,7 +276,7 @@ export async function main(): Promise<number> {
       merkBridgeTsx.includes("import Merk from '../../merk/Merk'") && merkBridgeTsx.includes('createElement(Merk,'),
     );
 
-    const runtimeTs = readFileSync(join(root, 'src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts'), 'utf8');
+    const runtimeTs = readFileSync(join(root, 'src/uitrol/recent-v3/uitrol-recent-v3-looptijd.ts'), 'utf8');
     const recentCss = readFileSync(join(root, 'src/uitrol/recent-v3/uitrol-recent-v3.css'), 'utf8');
     check(
       'Мобільне спливне розширення кнопок підтвердження (#ut-mob-expand-confirm): наявне в runtime та CSS (position: fixed, z-index: 10055, таймер автоповернення, скасування кліком зовні та смарагдовий стан успіху)',

@@ -392,7 +392,7 @@ export async function pakketVoorcontrole(pakket: string, opties: { versie: strin
     try { const b = await lees('package.json', 8 * 1024 * 1024); if (!b) throw new Error('ontbreekt'); pkg = JSON.parse(b.toString('utf8')); } catch { bouw.push('package.json ontbreekt of is geen geldige JSON'); }
     if (pkg && !pkg.scripts?.build) bouw.push('package.json heeft geen "build"-script');
     if (!(await bestaat('package-lock.json'))) bouw.push('package-lock.json ontbreekt (npm ci faalt)');
-    for (const f of ['index.html', 'server/migrate.ts', 'scripts/build-server.mjs', 'backend/index.ts']) if (!(await bestaat(f))) bouw.push(`${f} ontbreekt`);
+    for (const f of ['index.html', 'backend/index.ts', 'server/migreer.ts', 'scripts/bouw-server.mjs']) if (!(await bestaat(f))) bouw.push(`${f} ontbreekt`);
     if (!(await bestaat('vite.config.ts')) && !(await bestaat('vite.config.js')) && !(await bestaat('vite.config.mjs'))) bouwWaarschuwing.push('geen vite-configuratie gevonden');
     if (bouw.length) voeg('bouwen', 'fout', 'Бракує файлів, потрібних для збірки на сервері.', 'Bestanden die de build op de server nodig heeft, ontbreken.', bouw);
     else if (bouwWaarschuwing.length) voeg('bouwen', 'waarschuwing', 'Збірка: є зауваження.', 'Bouwen: er zijn opmerkingen.', bouwWaarschuwing);

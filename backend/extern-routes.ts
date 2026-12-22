@@ -1,9 +1,9 @@
-// Routes van het externe bureaublad (backend/remote-bureaublad.ts). Alleen de eigenaar. Verbindingen wijzigen, toegestane hosts
+// Routes van het externe bureaublad (backend/extern-bureaublad.ts). Alleen de eigenaar. Verbindingen wijzigen, toegestane hosts
 // wijzigen en een sessie openen vragen een verse PASSKEY-bevestiging (geen Google/TOTP): één bevestiging = één handeling.
 // De WS-tunnel zelf (/api/owner/remote/tunnel) zit in de gateway (backend/connectors-gateway.ts → registreerWsPad).
 import { error, json } from '../server/platform';
 import type { RouterMiddleware } from '../server/platform/router';
-import * as rb from './remote-bureaublad';
+import * as rb from './extern-bureaublad';
 import { isEigenaar, TechFout, type Sessie } from './tech-profiel';
 import { metStapOpEenmalig, passkeyStapOpGeldig, stapOpVerbruiken, type StapOpAuth } from './stap-op';
 import { registreerWsPad } from './connectors-gateway';

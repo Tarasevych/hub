@@ -74,7 +74,7 @@ export async function main(): Promise<number> {
   }
 
   // ------------------------------------------------------------------ 3. scrolhint + rare acties in «⋯»
-  const tabs = lees('src/ontwerp/TabsRij.tsx');
+  const tabs = lees('src/ontwerp/TabbladenRij.tsx');
   check('3: balk = TabsRij (schaduw + pijlen als er meer is), zonder vanzelf te schuiven op aria-pressed', ed.includes("<TabsRij label={t('Кнопки форматування','Opmaakknoppen')}") && ed.includes('volgActief={false}') && tabs.includes('if (!n || !volgActief) return;'));
   check('3: TabsRij blijft standaard het actieve tabblad volgen (andere pagina\'s ongewijzigd)', tabs.includes("rol = 'tablist', volgActief = true }"));
   check('3: «⋯» staat NAAST de schuifrij (altijd zichtbaar), niet erin', /<\/TabsRij><ToolbarMore /.test(ed));
@@ -83,7 +83,7 @@ export async function main(): Promise<number> {
   check('3: keuzelijsten krimpen niet in de schuifrij (anders overlap «Звичайний»/«Arial»/«16px»)', /\.mail-compose-ribbon>\.mail-compose-dropdown\{flex:0 0 auto;min-width:auto\}/.test(edCss));
 
   // ------------------------------------------------------------------ 4. sjablonen op de telefoon
-  // 29.10.2026: «⋯» heeft tabbladen (src/editor/MeerTabs.tsx) — sjablonen staan op elk scherm in hun eigen tabblad «Шаблони».
+  // 29.10.2026: «⋯» heeft tabbladen (src/bewerker/MeerTabbladen.tsx) — sjablonen staan op elk scherm in hun eigen tabblad «Шаблони».
   check('4: sjablonen: eigen tabblad «Шаблони» in «⋯» (alle breedtes), één plek voor de sjabloonknoppen', ed.includes("{id:'sjablonen',uk:'Шаблони',nl:'Sjablonen'") && (ed.match(/className='mail-sjabloon-item'/g) || []).length === 1 && ed.includes('<SjabloonKiezer lang={lang} knopTekst='));
 
   // ------------------------------------------------------------------ 5. Cc/Bcc

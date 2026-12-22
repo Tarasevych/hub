@@ -43,7 +43,7 @@ import {
 import { InfoTip } from '../InfoTip';
 import { aiHrefOplossen, herlaadAiStaat, zetDienstAkkoord, zetMotorGebruik, useBalkSessieVerborgen, useLaatsteAiStaat, useMotorVoorkeur, zetAiBalkTonen, zetBalkSessieVerborgen, zetMotorVoorkeur } from './ai-staat';
 import AiUitleg from './AiUitleg';
-import AiVerwerkingBadge from './AiVerwerkingBadge';
+import AiVerwerkingBadge from './AiVerwerkingKenteken';
 import MotorKiezer, { MotorLogo } from './MotorKiezer';
 import { lokaalExtra, lokaalGebruik, LokaleFout, useLokaleStand, vatSamenLokaal, vertaalLokaal } from './lokale-motor';
 import { andereMotor, kiesMotor, LOKAAL_MOTOR_ID, MOTOR_AUTO, motorenVoorPost, verwerktDoor, type MotorKaart, type MotorPrijzen } from '../../shared/mail-ai-motor';

@@ -23,7 +23,7 @@ import { Badge, exact, GevaarKnop, Knop, Melding, Rij, Tech, useActies } from '.
 import { foutTekst } from './fouten';
 import ExterneHosts from '../besluit/ExterneHosts'; // witte lijst beheren met een passkey-besluit (zone B 22.10.2026, RUNBOOK §15)
 import GeheimInvoer from '../geheim/GeheimInvoer';
-import McpInspectorStudio from './McpInspectorStudio';
+import McpInspectorStudio from './McpInspecteurWerkplaats';
 import './agenten-inspectie-maquette.css';
 
 type Hulpmiddel = {

@@ -16,14 +16,14 @@ import {
 } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { bronLabel } from '../../shared/ai-bronnen';
-import AfzenderBadge from '../afzenders/AfzenderBadge';
+import AfzenderBadge from '../afzenders/AfzenderKenteken';
 import AfzenderFoto from '../afzenders/AfzenderFoto';
 import { mailColorPairs } from '../mail-kleur-palet';
 import { normalizeMailAddress } from '../mail-email';
 import { formatMailAttachmentSize, type MailAttachment } from '../MailBijlageVoorbeeld';
 import type { MailThreadMessage } from '../MailGesprekInhoud';
 import { useLeesVenster } from './LeesVenster';
-import AiVerwerkingBadge from './AiVerwerkingBadge';
+import AiVerwerkingBadge from './AiVerwerkingKenteken';
 import { TOON_ALINEA } from './alinea-aanwijzen';
 import { beeldenInstelling as beeldenInstellingVan, useBeeldenAltijd, zetBeeldenAltijd } from './beelden-toestemming';
 import {

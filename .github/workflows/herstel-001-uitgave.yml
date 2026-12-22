@@ -163,7 +163,7 @@ jobs:
           node scripts/l002-audit.mjs
           node scripts/hulp-vraagtekens-controle.mjs --stil
           node scripts/kleur-contrast-controle.mjs --stil
-          node scripts/mail-slimme-inbox-audit.mjs
+          node scripts/mail-slim-postvak-audit.mjs
           node scripts/keten-controle.mjs --zonder-audit
           node scripts/zoek-ui-catalogus.mjs --controle
           node scripts/klant-servergrens-controle.mjs --stil
@@ -265,7 +265,7 @@ jobs:
           export DIST_DIR="$PWD/dist"
           mkdir -p "$UPLOADS_DIR"
 
-          node dist-server/migrate.mjs | tail -5
+          node dist-server/migreer.mjs | tail -5
           W_MIG="$(openssl rand -hex 24)"
           W_APP="$(openssl rand -hex 24)"
           W_SYS="$(openssl rand -hex 24)"
@@ -276,7 +276,7 @@ jobs:
           export DATABASE_URL_APP="postgres://mijnruimte_app:${W_APP}@127.0.0.1:5432/mijnruimte_schoon"
           export DATABASE_URL_MIGRATIE="postgres://mijnruimte_migrator:${W_MIG}@127.0.0.1:5432/mijnruimte_schoon"
           export DATABASE_URL_SYSTEM="postgres://mijnruimte_system:${W_SYS}@127.0.0.1:5432/mijnruimte_schoon"
-          node dist-server/migrate.mjs | tail -5
+          node dist-server/migreer.mjs | tail -5
 
           for t in \
             rls \

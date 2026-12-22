@@ -16,7 +16,7 @@ import { InfoTip } from '../InfoTip';
 import { KLUIS_FOUT, KLUIS_TEKST } from '../../shared/sleutelkluis';
 import type { SnapshotLike } from '../aanmeld-vnext/snapshotNaarKaarten';
 import { codesOp, type HerstelSectie, type KluisKern, type Paar } from './reserve';
-import { useKluisKern } from './useKluisKern';
+import { useKluisKern } from './gebruikKluisKern';
 import './herstel.css';
 
 type Lang = 'uk' | 'nl';

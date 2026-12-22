@@ -19,7 +19,7 @@ import {
   UsersRound,
   type LucideIcon,
 } from 'lucide-react';
-import type { IdentiteitTab } from './identiteit-tabs';
+import type { IdentiteitTab } from './identiteit-tabbladen';
 
 export type IdentiteitGroepId = 'ruimte' | 'profiel' | 'beveiliging';
 

@@ -5,7 +5,7 @@
 //   POST /api/owner/diagnostiek/mijn-diensten  stand van de eigen diensten (backend/beheer-diagnostiek.ts)
 // Er wordt niets verzonnen: mislukt een route, dan zegt de tegel dat, met de code van de server.
 import { api } from '../platform/client';
-import { hubAuthBody } from '../useCanoniekHubAuth';
+import { hubAuthBody } from '../gebruikCanoniekHubAanmelding';
 import { loadHubBlockData, readHubBlockDataCache, type HubBlockDataPayload } from '../hub-blok-gegevens';
 import type { TabelRij } from '../../shared/diagnostiek-account';
 

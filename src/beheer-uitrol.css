@@ -40,7 +40,7 @@ html:not(.palet-maquette) .admin-console.mq-schil[data-mq-rail-zijde="onder"]:ha
 /* Punt 1 (хрестики): deze knopstijl is van de OUDE updatepagina. De nieuwe pagina staat in dezelfde <div class="admin-uitrol ut-root">,
    dus een kale `.admin-uitrol button` (0,1,1) won van `.ut-tabs-pijl{display:none}` (0,1,0): BEIDE schuifpijlen van de tabbalk werden
    zichtbaar, zonder left/right, precies op elkaar — «‹» over «›» = een kruisje in een rondje naast «Огляд». Daarom alleen nog binnen de
-   oude containers. Zie tests/eenheid/ut-tabs-pijlen-20261019.test.ts. */
+   oude containers. Zie tests/eenheid/ut-tabbladen-pijlen-20261019.test.ts. */
 .admin-uitrol :is(.admin-uitrol-knoppen,.admin-uitrol-lijst,.admin-uitrol-form,.admin-uitrol-voorstel,.admin-uitrol-intrek) button{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:8px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;cursor:pointer;font:inherit}
 .admin-uitrol :is(.admin-uitrol-knoppen,.admin-uitrol-lijst,.admin-uitrol-form,.admin-uitrol-voorstel,.admin-uitrol-intrek) button svg{width:16px;height:16px}
 .admin-uitrol :is(.admin-uitrol-knoppen,.admin-uitrol-lijst,.admin-uitrol-form,.admin-uitrol-voorstel,.admin-uitrol-intrek) button:disabled{opacity:.5;cursor:not-allowed}

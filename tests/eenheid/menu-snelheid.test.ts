@@ -91,7 +91,7 @@ export async function main(): Promise<number> {
   } finally { globalThis.fetch = echteFetch; }
 
   // ---------------------------------------------------------------- prerender: app start pas na activering
-  const main = readFileSync('src/main.tsx', 'utf8');
+  const main = readFileSync('src/hoofd.tsx', 'utf8');
   // RELEASE-001: єдиний createRoot(rootEl).render(<RootShell />) усередині naActivering, де AppMount передує портальним смугам.
   check('main.tsx: createRoot pas na activering (prerenderingchange)', /prerenderingchange/.test(main) && /naActivering\(\(\) => \{[\s\S]*createRoot\(rootEl\)\.render\(<RootShell\b[\s\S]*\}\);/.test(main) && (main.match(/createRoot\(/g) || []).length === 1);
   check('main.tsx: update-melding van de extensie start pas na activering en na de app', main.includes("lazy(() => import('./ExtensieUpdateBand'))") && /<AppMount \/>[\s\S]*<ExtensieUpdateBand \/>/.test(main));

@@ -153,7 +153,7 @@ export async function main(): Promise<number> {
   }
 
   // ================================================================ 8. CSS en bron
-  const css = lees('src/agenten/agenten-tabs-2.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = lees('src/agenten/agenten-tabbladen-2.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const selectors = [...css.matchAll(/(^|})\s*([^{}@]+)\{/g)].map((m) => m[2].trim());
   const contract = /(^|[\s,>+~])\.(ag-pagina|ag-blok|ag-blok-kop|ag-blok-titel|ag-blok-uitleg|ag-rij|ag-leeg|ag-knoppen)(?![\w-])/;
   check('agenten-tabs-2.css definieert geen klasse uit het contract van agenten-pagina.css (alleen eigen ag2-klassen)', !selectors.some((s) => s.split(',').some((x) => contract.test(` ${x.trim()}`))), selectors.filter((s) => contract.test(` ${s}`)).join(' | '));

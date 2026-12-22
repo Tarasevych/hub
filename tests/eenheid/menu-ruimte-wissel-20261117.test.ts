@@ -12,7 +12,7 @@ export async function main(): Promise<number> {
 
   const techOpslag = lees('src/tech/tech-opslag.ts');
   const ruimtesOpslag = lees('src/tech/ruimtes/ruimtes-opslag.ts');
-  const hubAuth = lees('src/useCanoniekHubAuth.ts');
+  const hubAuth = lees('src/gebruikCanoniekHubAanmelding.ts');
   const menuTsx = lees('src/CanoniekAccountMenu.tsx');
   const v3Tsx = lees('src/accountmenu-v3/AccountMenuV3.tsx');
   const v3Css = lees('src/accountmenu-v3/accountmenu-v3.css');

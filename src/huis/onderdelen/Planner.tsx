@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Calculator, Store } from 'lucide-react';
 import { PLANNER_FUNCTIES, huisTekst, plannerStructuur, type HuisTab, type PlannerInvoer } from '../../../shared/huis-model';
-import { useIsMaquette } from '../../thema/useThema';
+import { useIsMaquette } from '../../thema/gebruikThema';
 import { tr, type Lang } from '../tekst';
 
 export default function Planner({ lang, naarTab }: { lang: Lang; naarTab: (t: HuisTab) => void }) {

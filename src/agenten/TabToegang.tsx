@@ -12,7 +12,7 @@ import { useExtensieLiveToestand } from '../extensie/extensie-live';
 import MijnToegang from './toegang/MijnToegang';
 import AlleGebruikers from './toegang/AlleGebruikers';
 import './toegang/toegang.css';
-import './agenten-tabs-2.css';
+import './agenten-tabbladen-2.css';
 import './agenten-toegang-maquette.css';
 
 export default function TabToegang({ tr }: { tr: Tr }) {

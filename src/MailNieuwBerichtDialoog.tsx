@@ -16,7 +16,7 @@ import MailInputTools from './MailInvoerHulpmiddelen';
 import { registerZone, queueRecompute } from './zwevend-ontwijking';
 import './mail-nieuw-bericht.css';
 import './mail/mail-lezer-opstel-maquette.css';
-import { useIsMaquette } from './thema/useThema';
+import { useIsMaquette } from './thema/gebruikThema';
 import { isLeesfout, leesBase64 } from '../shared/bestand-lezen';
 import { bestandLeesUitleg, bestandLeesfoutCode } from '../shared/foutuitleg';
 import { conceptScope, conceptStatusTekst, heeftInhoud as conceptHeeftInhoud, leesConcept, nieuwConceptId, schrijfConcept, wisConcept, type LokaalConcept } from './mail-concept-lokaal';

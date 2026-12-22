@@ -142,15 +142,15 @@ export async function main(): Promise<number> {
     && ![...nieuw.matchAll(/font-size:(\d+(?:\.\d+)?)px/g)].some((m) => Number(m[1]) < 12) && !nieuw.includes('text-overflow:ellipsis'));
 
   // ------------------------------------------------------------------ G. KoppelWizard: vaste onderste knoppenrij
-  const w = lees('src/connector-v2/KoppelWizard.tsx'), wc = zc(lees('src/connector-v2/koppel-wizard-plaats.css'));
+  const w = lees('src/connector-v2/KoppelStappenplan.tsx'), wc = zc(lees('src/connector-v2/koppel-stappenplan-plaats.css'));
   check('G knoppen gemarkeerd voor de indeling (weigeren/terug/verder/toestaan/later) en «met-terug» vanaf stap 2',
-    ['weigeren', 'terug', 'verder', 'toestaan', 'later'].every((a) => w.includes(`data-v2-actie='${a}'`)) && w.includes("className={`mcp-consent-actions v2-wizard-acties${i > 0 ? ' met-terug' : ''}`}") && w.includes("import './koppel-wizard-plaats.css';"));
+    ['weigeren', 'terug', 'verder', 'toestaan', 'later'].every((a) => w.includes(`data-v2-actie='${a}'`)) && w.includes("className={`mcp-consent-actions v2-wizard-acties${i > 0 ? ' met-terug' : ''}`}") && w.includes("import './koppel-stappenplan-plaats.css';"));
   check('G onderste rij sticky in de scroller van het venster (altijd zichtbaar), op tokens', wc.includes('.v2-wizard-venster .v2-wizard-acties{position:sticky;bottom:0;z-index:1;') && wc.includes('background:var(--panel);border-top:1px solid var(--line)'));
   check('G telefoon: geen tweede scroll in de stap; twee rijen [Назад][Далі|Дозволити] / [Заборонити][Пізніше]',
     wc.includes('.v2-wizard-venster .v2-wizard-deel{max-height:none;overflow:visible}') && wc.includes('grid-template-columns:repeat(2,minmax(0,1fr))')
     && wc.includes('>:is([data-v2-actie=verder],[data-v2-actie=toestaan]){grid-area:1/2}') && wc.includes('>[data-v2-actie=weigeren]{grid-area:2/1}') && wc.includes('>[data-v2-actie=later]{grid-area:2/2}')
     && wc.includes(':not(.met-terug)>:is([data-v2-actie=verder],[data-v2-actie=toestaan]){grid-column:1/-1}'));
-  check('G koppel-wizard-plaats.css: geen hex, geen prefers-color-scheme', !HEX.test(wc) && !/prefers-color-scheme/.test(wc));
+  check('G koppel-stappenplan-plaats.css: geen hex, geen prefers-color-scheme', !HEX.test(wc) && !/prefers-color-scheme/.test(wc));
 
   // ------------------------------------------------------------------ H. vensterlade: minimaliseren op mcp.*/mail.* wordt bewaard; terughalen via het dok blijft
   const herstel = lees('src/platform/VensterHerstel.tsx');

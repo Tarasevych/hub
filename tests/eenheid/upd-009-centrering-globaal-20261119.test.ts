@@ -18,10 +18,10 @@ const velden = (W: number, K: number, R: number) => {
 export async function main(): Promise<number> {
   const { check, einde } = checker('upd-009-centrering-globaal-20261119');
   const css = lees('src/centrering-globaal.css');
-  const mainTsx = lees('src/main.tsx');
+  const mainTsx = lees('src/hoofd.tsx');
 
   check(
-    '1. Глобальний шар центрування src/centrering-globaal.css підключено в src/main.tsx перед afdruk.css',
+    '1. Глобальний шар центрування src/centrering-globaal.css підключено в src/hoofd.tsx перед afdruk.css',
     mainTsx.includes("import './centrering-globaal.css';")
       && mainTsx.indexOf("import './centrering-globaal.css';") < mainTsx.indexOf("import './afdruk.css';"),
   );

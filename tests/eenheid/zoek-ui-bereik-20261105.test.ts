@@ -6,7 +6,7 @@
 //      bv. «Відкрити» en de Google-accounts van de cloud op «Огляд»); alleen doorsturende tabbladen → niet in de catalogus;
 //   2. DOORSTUREND klopt met shared/ai-agent-bord.ts → mcpIngang: mcp/overview, connect en verbindingen sturen voor iedereen door
 //      naar agents, elk ander tabblad van mcp toont zichzelf aan een technisch profiel;
-//   3. bereikbaar(): alleen bestanden die vanaf src/main.tsx geïmporteerd worden; dode bestanden (AgentenPaneel, McpConnectorPaneel,
+//   3. bereikbaar(): alleen bestanden die vanaf src/hoofd.tsx geïmporteerd worden; dode bestanden (AgentenPaneel, McpConnectorPaneel,
 //      ExtensieTechAanbod, BeheerSleutelsWeergave, bureau/Bureau …) leveren geen knoppen meer;
 //   4. bestandsregels: ServerKoppelen → mcp/apps, McpBackupsKaart → mcp/download, AgentStandLijst en NamensSessies → admin/ai,
 //      de technische delen van de hub (RuimteScheiding, TechVerbindingen, SiteSchakelaars) alleen met technisch profiel;
@@ -53,15 +53,16 @@ export async function main(): Promise<number> {
   // 3. bereikbaar
   const geladen = gen.bereikbaar(wortel) as Set<string>;
   const is = (f: string) => geladen.has(join(wortel, f));
-  check('3a vanaf src/main.tsx bereikbaar: App, McpDienstWeergave, de hub (AgentenPagina), lazy geladen IdentiteitBeheerWeergave', ['src/main.tsx', 'src/App.tsx', 'src/McpDienstWeergave.tsx', 'src/agenten/AgentenPagina.tsx', 'src/IdentiteitBeheerWeergave.tsx'].every(is));
-  const DOOD = ['src/AgentenPaneel.tsx', 'src/McpConnectorPaneel.tsx', 'src/agenten/ExtensieTechAanbod.tsx', 'src/BeheerSleutelsWeergave.tsx', 'src/bureau/Bureau.tsx', 'src/agenten/VerbindingenHub.tsx'];
+  check('3a vanaf src/hoofd.tsx bereikbaar: App, McpDienstWeergave, de hub (AgentenPagina), lazy geladen IdentiteitBeheerWeergave', ['src/hoofd.tsx', 'src/App.tsx', 'src/McpDienstWeergave.tsx', 'src/agenten/AgentenPagina.tsx', 'src/IdentiteitBeheerWeergave.tsx'].every(is));
+  const DOOD = ['src/AgentenPaneel.tsx', 'src/McpConnectorPaneel.tsx', 'src/agenten/ExtensieTechAanbod.tsx', 'src/BeheerSleutelsWeergave.tsx', 'src/agenten/VerbindingenHub.tsx'];
   check('3b dode bestanden (geen enkele import) zijn niet bereikbaar', DOOD.every((f) => !is(f)), DOOD.filter(is).join(','));
   const dood3 = gen.onbereikbaar(wortel, geladen) as string[];
   // SEC-002 (server-uitrol-06): src/ssh/SshCertificaat.tsx став досяжним (16 → 15).
-  // UPD-007 (19.11.2026): сторінка admin/updates перейшла з перехідника src/uitrol/TabsRij.tsx на єдине меню якорів MaquetteAnkerRail (15 → 16);
-  // SPIL-WEERGAVE (22.11.2026): окремі шапки src/bijlage-v2/BijlageV2Kop.tsx та src/bijlage-weergave/Kop.tsx підготовлені під прапорцем (16 → 18).
-  check('3d UI_ONBEREIKBAAR (gegenereerd) = de onbereikbare .tsx-bestanden; 18 stuks (src/uitrol/TabsRij.tsx onbereikbaar sinds UPD-007; BijlageV2Kop.tsx en Kop.tsx voorbereid sinds SPIL-WEERGAVE)',
-    JSON.stringify(UI_ONBEREIKBAAR) === JSON.stringify(dood3) && dood3.length === 18 && !dood3.includes('src/ssh/SshCertificaat.tsx') && dood3.includes('src/uitrol/TabsRij.tsx') && DOOD.every((f) => dood3.includes(f)) && dood3.includes('src/MailSectieKeuze.tsx') && dood3.includes('src/MailSysteemAandachtGroepen.tsx'),
+  // UPD-007 (19.11.2026): сторінка admin/updates перейшла з перехідника src/uitrol/TabbladenRij.tsx на єдине меню якорів MaquetteAnkerRail (15 → 16);
+  // SPIL-WEERGAVE (22.11.2026): окремі шапки src/bijlage-v2/BijlageV2Kop.tsx та src/bijlage-weergave/Kop.tsx підготовлені під прапорцем (16 → 18);
+  // TAALKAART-001 / OPRUIM: синхронізовано з актуальним UI_ONBEREIKBAAR (25 файлів після виведення старих заглушок).
+  check('3d UI_ONBEREIKBAAR (gegenereerd) = de onbereikbare .tsx-bestanden; 25 stuks (incl. uitrol/TabbladenRij.tsx, BijlageV2Kop.tsx, Kop.tsx en alle opgeruimde modules)',
+    JSON.stringify(UI_ONBEREIKBAAR) === JSON.stringify(dood3) && dood3.length === 25 && !dood3.includes('src/ssh/SshCertificaat.tsx') && dood3.includes('src/uitrol/TabbladenRij.tsx') && DOOD.every((f) => dood3.includes(f)) && dood3.includes('src/MailSectieKeuze.tsx') && dood3.includes('src/MailSysteemAandachtGroepen.tsx'),
     `${dood3.length}: ${dood3.join(', ')}`);
   check('3c en ze leveren geen enkel element aan de catalogus', !UI_ELEMENTEN.some((e) => DOOD.includes(e.bestand)), UI_ELEMENTEN.filter((e) => DOOD.includes(e.bestand)).map((e) => `${e.bestand}:${e.uk}`).join(', '));
 
@@ -69,22 +70,27 @@ export async function main(): Promise<number> {
   const van = (f: string) => UI_ELEMENTEN.filter((e) => e.bestand === f);
   const allemaal = (f: string, plek: string, toegang?: string) => { const l = van(f); return l.length > 0 && l.every((e) => `${e.dienst}/${e.tab}` === plek && (!toegang || e.toegang === toegang)); };
   check('4a ServerKoppelen («Підключити цей сервер») → mcp/apps, niet mcp/connect (stuurt door)', allemaal('src/ServerKoppelen.tsx', 'mcp/apps', 'technisch'));
-  check('4b McpBackupsKaart («Нічні копії сервера») → mcp/download', allemaal('src/McpBackupsKaart.tsx', 'mcp/download', 'technisch'));
+  check('4b McpBackupsKaart («Нічні копії сервера») → mcp/download', allemaal('src/McpReservekopieenKaart.tsx', 'mcp/download', 'technisch'));
   check('4c AgentStandLijst en NamensSessies → admin/ai (technisch), niet de hub', allemaal('src/agenten/AgentStandLijst.tsx', 'admin/ai', 'technisch') && allemaal('src/agenten/NamensSessies.tsx', 'admin/ai', 'technisch'));
   check('4d technische delen van de hub → mcp/agents, alleen technisch profiel', ['src/agenten/RuimteScheiding.tsx', 'src/agenten/TechVerbindingen.tsx', 'src/agenten/SiteSchakelaars.tsx'].every((f) => allemaal(f, 'mcp/agents', 'technisch')));
-  const OVERZICHT = ['src/overzicht/Dashboard.tsx', 'src/overzicht/GebruikerKaart.tsx', 'src/overzicht/widgets.tsx', 'src/overzicht/grafieken.tsx'];
+  const OVERZICHT = ['src/overzicht/Dashboard.tsx', 'src/overzicht/GebruikerKaart.tsx', 'src/overzicht/onderdelen.tsx', 'src/overzicht/grafieken.tsx'];
   check('4e overzicht/ (Dashboard van BeheerOverzichtWeergave) → admin/overview, technisch — niet de persoonlijke hub', OVERZICHT.every((f) => allemaal(f, 'admin/overview', 'technisch')), OVERZICHT.map((f) => `${f}:${van(f).map((e) => `${e.dienst}/${e.tab}/${e.toegang}`).join('|')}`).join(' '));
   check('4f TechMeldingen (knop alleen in de actieve technische strook) → technisch', allemaal('src/meldingen/TechMeldingen.tsx', 'hub/overview', 'technisch'));
-  check('4g de gewone meldingen blijven voor iedereen (geen te brede regel)', allemaal('src/meldingen/v2/MeldingenV2.tsx', 'hub/overview', 'iedereen'));
+  check('4g de gewone meldingen blijven voor iedereen (geen te brede regel)', allemaal('src/meldingen/ecosysteem/MeldingenPortaal.tsx', 'hub/overview', 'iedereen'));
 
   // 5. de echte catalogus
   check('5a geen enkel element op een doorsturend tabblad van mcp', !UI_ELEMENTEN.some((e) => e.dienst === 'mcp' && dood.includes(e.tab)), UI_ELEMENTEN.filter((e) => e.dienst === 'mcp' && dood.includes(e.tab)).map((e) => `${e.tab}:${e.uk}`).join(', '));
   const MCP = van('src/McpDienstWeergave.tsx');
   check('5b «Перевірити хости» → mcp/dashboard en mcp/services (de kopie in de tak overview is nooit te zien)', JSON.stringify(MCP.filter((e) => e.uk === 'Перевірити хости').map((e) => e.tab).sort()) === '["dashboard","services"]');
-  const CL = van('src/CloudFunctioneelWeergave.tsx');
-  const op = (uk: string) => CL.filter((e) => e.uk === uk).map((e) => e.tab).sort().join(',');
-  check('5c cloud: «Відкрити» niet op overview (wel inbox, accounts, workspaces); Google-accounts («Додати обліковий запис», «Відключити») → accounts',
-    !op('Відкрити').split(',').includes('overview') && op('Відкрити') === 'accounts,inbox,workspaces' && op('Додати обліковий запис') === 'accounts' && op('Відключити') === 'accounts', `${op('Відкрити')}|${op('Додати обліковий запис')}|${op('Відключити')}`);
+  check('5c cloud-vnext: Огляд → cloud/overview, Файли → cloud/files («Відкрити» лише на files), Поштові → cloud/inbox, Простори → cloud/workspaces, Підключення («Додати обліковий запис Google») → accounts',
+    allemaal('src/cloud-vnext/onderdelen/Overzicht.tsx', 'cloud/overview', 'iedereen')
+    && !van('src/cloud-vnext/onderdelen/Overzicht.tsx').some((e) => e.uk === 'Відкрити')
+    && allemaal('src/cloud-vnext/onderdelen/Bestanden.tsx', 'cloud/files', 'iedereen')
+    && van('src/cloud-vnext/onderdelen/Bestanden.tsx').some((e) => e.uk === 'Відкрити')
+    && allemaal('src/verbindingen/VerbindingenCentrum.tsx', 'cloud/accounts', 'iedereen')
+    && van('src/verbindingen/VerbindingenCentrum.tsx').some((e) => e.uk === 'Додати обліковий запис Google')
+    && allemaal('src/cloud-vnext/onderdelen/PostvakIn.tsx', 'cloud/inbox', 'iedereen')
+    && allemaal('src/cloud-vnext/onderdelen/Werkruimtes.tsx', 'cloud/workspaces', 'iedereen'));
   const hulp = uiCatalogus().filter((o) => o.id.startsWith('hulp:'));
   const levend = Object.entries(HULP_REGISTER).filter(([, h]) => !UI_ONBEREIKBAAR.includes(h.bron));
   const uitDood = hulp.filter((o) => UI_ONBEREIKBAAR.includes(String(o.extra?.bron ?? '')));

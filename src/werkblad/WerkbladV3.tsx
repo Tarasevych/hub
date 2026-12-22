@@ -12,7 +12,7 @@ import { canonicalNavigationUrl } from '../canoniek-navigatie';
 import { profielVan, useTech } from '../tech/tech-opslag';
 import { ACHTERGRONDEN, standaardWerkblad, werkbladTekst, werkbladWidget, type WerkbladContext, type WerkbladWidgetId } from '../../shared/werkblad-indeling';
 import { migreerV2NaarV3, normaliseerLaag, leegLaag } from '../../shared/werkblad-v3';
-import type { ApparaatKlasse, CanvasLayout, DesktopEntry } from '../../shared/werkblad-v3-types';
+import type { ApparaatKlasse, CanvasLayout, DesktopEntry } from '../../shared/werkblad-v3-typen';
 import {
   MAP_ITEM, REGISTER_V3_HAKEN, USR_ID, persoonlijkItem, registerItem, registerItemVoorEntry, toegestaanVoor,
   type PersoonlijkInvoer, type RegisterContext, type RegisterRegel,
@@ -24,21 +24,21 @@ import { weigeringZinUitFout } from '../../shared/weigering-tekst';
 import { pasPaginaAchtergrondToe } from './pagina-achtergrond';
 import { useZichtbaar } from './gegevens';
 import { tr, type Acties, type Dienst, type Lang } from './soorten';
-import { Skelet } from './widgets/Vlak';
+import { Skelet } from './onderdelen/Vlak';
 import { Inhoud, KAAL, WIDGET_ICOON, type WerkbladProps } from './Werkblad';
 import HulpVraag from '../hulp/HulpVraag';
 import { Canvas, type CanvasStatus } from './canvas/Canvas';
 import * as K from './canvas/kern';
-import { useContainerBreedte } from './canvas/hooks';
+import { useContainerBreedte } from './canvas/haken';
 import { Bibliotheek } from './bibliotheek/Bibliotheek';
 import { ShortcutTegel } from './bibliotheek/ShortcutTegel';
 import { MapTegel } from './bibliotheek/MapTegel';
 import { BIBLIOTHEEK_EVENT, BIBLIOTHEEK_MIME, leesSleepData, leesVerzoek, type BibliotheekVerzoek } from './bibliotheek/contract';
-import { useWerkbladBlokken } from './blokken/useWerkbladBlokken';
+import { useWerkbladBlokken } from './blokken/gebruikWerkbladBlokken';
 import { heeftBlok, SNEL_TOEGANG, SNEL_TOEGANG_ITEMS } from './blokken/koppeling';
 import './werkblad.css';
 import './werkblad-maquette.css';
-import { useIsMaquette } from '../thema/useThema';
+import { useIsMaquette } from '../thema/gebruikThema';
 
 type Lagen = Partial<Record<ApparaatKlasse, LaagStand>>;
 const soortVan = (itemId: string) => (itemId.startsWith('wdg:') ? 'widget' : itemId.startsWith('map:') ? 'folder' : 'shortcut') as DesktopEntry['kind'];

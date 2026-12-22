@@ -439,7 +439,7 @@ export async function main(): Promise<number> {
     (e) => e.bestand === 'src/sitebouwer/BouwerAanbodPaneel.tsx' && e.dienst === 'hub' && e.tab === 'sites',
   );
   const heeftStudioInZoek = UI_ELEMENTEN.some(
-    (e) => e.bestand === 'src/sitebouwer/BouwerStudio.tsx' && e.dienst === 'hub' && e.tab === 'sites',
+    (e) => e.bestand === 'src/sitebouwer/BouwerWerkplaats.tsx' && e.dienst === 'hub' && e.tab === 'sites',
   );
   check(
     'міграція 0378, права, vlaggen.ts, каталог пошуку (BouwerAanbodPaneel + BouwerStudio на hub/sites), чиста мова й без position: fixed',

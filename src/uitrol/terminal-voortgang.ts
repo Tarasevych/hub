@@ -3,8 +3,8 @@
 // (/api/owner/uitrol/live → verwacht). Жодних вигаданих нормативів: без історії показується лише те, що минуло.
 // Voortgangsregel boven de terminal: lopend onderdeel, percentage, verstreken tijd per onderdeel en in totaal, en de gebruikelijke duur
 // (mediaan van de laatste geslaagde runs). Zuiver en getest in tests/eenheid/uitrol-terminal-voortgang.test.ts.
-import { installerOnderdelen, ONDERDELEN, ROOT_STAPPEN } from './conveyor-stand';
-import type { Regel, Run } from './types';
+import { installerOnderdelen, ONDERDELEN, ROOT_STAPPEN } from './lopendeband-stand';
+import type { Regel, Run } from './typen';
 import type { VerwachtDuren } from '../../shared/uitrol-duur';
 export type { VerwachtDuren } from '../../shared/uitrol-duur';
 export { mediaan } from '../../shared/uitrol-duur';

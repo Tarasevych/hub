@@ -337,7 +337,7 @@ export async function main(): Promise<number> {
     else delete g.fetch;
   }
 
-  const runtimeSrc = lees('src/uitrol/recent-v3/uitrol-recent-v3-runtime.ts');
+  const runtimeSrc = lees('src/uitrol/recent-v3/uitrol-recent-v3-looptijd.ts');
   const timerCleanupSlice = runtimeSrc.slice(
     runtimeSrc.indexOf('let continuityBc = null;'),
     runtimeSrc.indexOf('function serializeDownloadStatesForContinuity()'),

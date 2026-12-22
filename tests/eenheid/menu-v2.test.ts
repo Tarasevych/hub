@@ -7,7 +7,7 @@ import {
   itemTerugzetten, allesTerugzetten, menuSamenstellen, isMenuItemId,
 } from '../../shared/menu-model';
 import { ACHTERGROND, contrast, deltaE2000, lch } from './hulp/kleur';
-import { scrollRichtingen } from '../../src/zijbalk-scroll';
+import { scrollRichtingen } from '../../src/zijbalk-rol';
 import { MENU_CATALOG, defaultMenuPreferences, localTabIcon, menuIconComponent, normalizeMenuPreferences } from '../../src/menu-voorkeuren';
 
 export async function main(): Promise<number> {

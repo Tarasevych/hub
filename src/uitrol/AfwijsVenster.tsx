@@ -8,7 +8,7 @@ import { useId, useRef, type CSSProperties } from 'react';
 import { ArrowLeft, Bell, Check, CircleCheck, Clock, Copy, Eraser, FlaskConical, History, MessageCircleQuestion, OctagonX, PackageX, PenLine, Plus, ShieldAlert, Sparkles, type LucideIcon } from 'lucide-react';
 import Merk from '../merk/Merk';
 import { zonderUitleg, rodeVlaggen } from './RodeVlaggen';
-import { tr, type Lang, type Voorstel } from './types';
+import { tr, type Lang, type Voorstel } from './typen';
 
 /** Те саме правило, що й на сервері (afwijsReden): щонайменше 2 літери чи цифри. Zelfde regel als de server. */
 export const afwijsRedenGeldig = (r: string) => [...r.replace(/[^\p{L}\p{N}]/gu, '')].length >= 2;

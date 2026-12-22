@@ -9,7 +9,7 @@ const MailAchtergrond=lazy(()=>import('./mail/MailAchtergrond'));
 // APPARAAT-001: luisteraar voor «Це ви?» (bevestigen vanaf een ander apparaat) in elke aangemelde schil; toont niets zolang er geen verzoek is.
 const ApparaatLuisteraar=lazy(()=>import('./apparaat-bevestiging/Luisteraar'));
 // SITEBOUWER-006: лінивий живий редактор самого сайту Mijn Ruimte (завантажується лише коли увімкнено прапорець sitebouwer-v1).
-const HostEditorOverlay=lazy(()=>import('./sitebouwer/HostEditorShell'));
+const HostEditorOverlay=lazy(()=>import('./sitebouwer/HostBewerkerSchil'));
 import{Fragment,useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,type PointerEvent as ReactPointerEvent,type FocusEvent as ReactFocusEvent,type KeyboardEvent as ReactKeyboardEvent,type ReactNode}from'react';
 import './werkblad/pagina-achtergrond';
 import LevendeAchtergrond from './achtergrond/LevendeAchtergrond';
@@ -18,7 +18,7 @@ import './schil-achtergrond.css';
 import{ArrowRight,ArrowUp,Check,ChevronDown,Clock,Menu,PanelLeftClose,PencilRuler,Pin,RotateCcw,Undo2,X}from'lucide-react';import CanonicalNotificationCenter from'./CanoniekMeldingencentrum';import ZoekGlobaal,{ZoekMenuKnop}from'./zoek/ZoekGlobaal';import{focusDoelStarten}from'./platform/focus-doel';import{werkbladActieStarten}from'./werkblad/bibliotheek/actie-doel';import{focusTerug}from'./platform/toegankelijk';/* Z4 22.10.2026: globaal zoekveld + palet ⌘K; ?focus=<hulp-sleutel> → element markeren; ?actie= → veilige formulierfocus */import CanonicalConnectionBanner from'./CanoniekVerbindingBand';import type{CanonicalNoticeInput,CanonicalServerNotification}from'./canoniek-meldingen';
 import{consumeEcosystemSidebarNavigation,ecosystemSidebarState,ecosystemTabContext,prepareEcosystemSidebarNavigation,reportEcosystemSidebarTransient,setEcosystemSidebarState}from'./tab-context';
 import{MENU_CATALOG,MenuGlyph,TECH_NAAM,isSiteBeheer,localTabIcon,normalizeMenuPreferences,type AnyMenuIconId,type MenuIconId,type MenuItemId,type MenuOppervlak,type MenuPreferenceItem}from'./menu-voorkeuren';
-import{canonicalNavigationUrl,railNavigationUrl,type TargetService}from'./canoniek-navigatie';import{dienstToegestaan,type AccountRechten}from'./account-rechten';import{techActief,useTech}from'./tech/tech-opslag';import{serviceTabLabel}from'./dienst-tab-labels';import ViewportTooltipLayer from'./ViewportKnopinfoLaag';import VensterHerstel from'./platform/VensterHerstel';import ZijbalkWerkbalk from'./ZijbalkWerkbalk';import{ScrollPijlen,useScrollPijlen}from'./zijbalk-scroll';import{useZijbalkVoorkeuren,wisTechZijbalkCooldown,zetZijbalk,zijbalkKeuzeBekend,zijbalkKopieInRuimte,zijbalkRuimte,zijbalkVoorkeuren}from'./zijbalk-voorkeuren';import{weergaveRuimte}from'./weergave-uiterlijk';import SnelleToegangEditor from'./SnelleToegangBewerker';import{DIENST_ACCENT,MENU_PAGINAS,allesTerugzetten,itemTerugzetten,type ZijbalkModus}from'../shared/menu-model';
+import{canonicalNavigationUrl,railNavigationUrl,type TargetService}from'./canoniek-navigatie';import{dienstToegestaan,type AccountRechten}from'./account-rechten';import{techActief,useTech}from'./tech/tech-opslag';import{serviceTabLabel}from'./dienst-tab-labels';import ViewportTooltipLayer from'./ViewportKnopinfoLaag';import VensterHerstel from'./platform/VensterHerstel';import ZijbalkWerkbalk from'./ZijbalkWerkbalk';import{ScrollPijlen,useScrollPijlen}from'./zijbalk-rol';import{useZijbalkVoorkeuren,wisTechZijbalkCooldown,zetZijbalk,zijbalkKeuzeBekend,zijbalkKopieInRuimte,zijbalkRuimte,zijbalkVoorkeuren}from'./zijbalk-voorkeuren';import{weergaveRuimte}from'./weergave-uiterlijk';import SnelleToegangEditor from'./SnelleToegangBewerker';import{DIENST_ACCENT,MENU_PAGINAS,allesTerugzetten,itemTerugzetten,type ZijbalkModus}from'../shared/menu-model';
 import{itemVanSleutel,kopieWeg,kopieren,lijst as indelingLijst,magNaar,menuWeergave,mogelijkeDoelen,nieuweKopieId,stap,verplaatsen,vindRij,type Doel,type Rij,type Uitkomst}from'../shared/menu-indeling';
 import{isItemZichtbaarInGebruiker,isTechYarlykItem,techYarlykBandKleur}from'../shared/tech-yarlyky';
 import{menuStatus,menuWijzigen,ongedaanMaken,useMenuBewerken,zetMenuBewerken}from'./menu-bewerken';
@@ -64,7 +64,7 @@ import { GOOGLE_G_DATA_URI } from './merk/google-g-officieel';
 import { accountIdentityKey, resolveAccountPhoto, type AccountMenuUser, type RememberedAccount } from './canoniek-account-menu-model';
 import { aanmeldPauzeBericht, useAanmeldPauze } from './aanmeld-pauze';
 import { leesKeuze } from './thema/kern';
-import { useThemaStand } from './thema/useThema';
+import { useThemaStand } from './thema/gebruikThema';
 export const AANMELD_BEZIG_SLEUTEL='mr-aanmelden-bezig';
 export const AANMELD_BEZIG_MS=5*60_000;
 const MAX_ZICHTBARE_OPGESLAGEN=3;
@@ -375,7 +375,7 @@ export default function CanonicalChrome({lang,theme,current,items,tabs,activeTab
  // slepen: alleen in de bewerkmodus; handlers via een ref (altijd de nieuwste indeling)
  const sleepRef=useRef({neer:(_s:string,_l:string,_v:string|null,_k:boolean)=>{},open:(_d:string)=>{}});
  sleepRef.current={neer:(sl,l,voor,kopie)=>{const[plaats,ouder]=l.split('|');const doel:Doel={plaats:plaats as Doel['plaats'],ouder:ouder||null,voor};if(kopie)kopieNaar(sl,doel);else verplaatsNaar(sl,doel)},open:d=>{if(horizontaal){setDockOpen(d)}else if(!submenuIsOpen(d as MenuItemId))setSubmenuPreference(d as MenuItemId,true)}};
- /* Werkblad-blokken: een dienst uit een blok in het menu gezet (src/werkblad/blokken/useWerkbladBlokken.tsx, MENU_EVENT) → kopie via de gewone menuregels. */
+ /* Werkblad-blokken: een dienst uit een blok in het menu gezet (src/werkblad/blokken/gebruikWerkbladBlokken.tsx, MENU_EVENT) → kopie via de gewone menuregels. */
  useEffect(()=>{const f=(e:Event)=>{const d=(e as CustomEvent).detail as {dienst?:string;lijst?:string;voor?:string|null;uitkomst?:string}|null;if(!d||typeof d.dienst!=='string'||typeof d.lijst!=='string')return;const[plaats,ouder]=d.lijst.split('|');const doel:Doel={plaats:plaats as Doel['plaats'],ouder:ouder||null,voor:typeof d.voor==='string'?d.voor:null};if(!magNaar(d.dienst,{plaats:doel.plaats,ouder:doel.ouder})){d.uitkomst='geweigerd';return}if(indelingLijst(indeling.current.weergave,doel.plaats,doel.ouder).some(x=>x.item===d.dienst)){d.uitkomst='bestaat';return}kopieNaar(d.dienst,doel);d.uitkomst='toegevoegd'};addEventListener('werkblad-blokken:naar-menu',f);return()=>removeEventListener('werkblad-blokken:naar-menu',f)});
  useEffect(()=>{const wortel=mainRef.current;if(!bewerken||!wortel)return;return installeerSlepen({wortel,magNaar:(sl,l)=>{const{item}=itemVanSleutel(sl),[plaats,ouder]=l.split('|');if(!magNaar(item,{plaats:plaats as Doel['plaats'],ouder:ouder||null}))return false;return !indelingLijst(indeling.current.weergave,plaats as Doel['plaats'],ouder||null).some(x=>x.item===item&&x.sleutel!==sl)},opNeerzetten:(sl,d,k)=>sleepRef.current.neer(sl,d.lijst,d.voor,k),opSectieOpenen:d=>sleepRef.current.open(d),opStart:()=>{setActies(null);setBel(null)}})},[bewerken]);
  // toetsenbord in de bewerkmodus: Alt+pijltjes = verplaatsen, Ctrl/⌘+Z = ongedaan maken, Esc = klaar

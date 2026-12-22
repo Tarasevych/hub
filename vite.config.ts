@@ -6,9 +6,9 @@ import { resolve } from 'node:path';
 // @ts-expect-error -- plain ESM-script zonder typedeclaraties
 import { securityBuildPlugin } from './scripts/beveiliging-bouw.mjs';
 // @ts-expect-error -- plain ESM-script zonder typedeclaraties
-import { extensieDownloadsPlugin } from './scripts/extensie-downloads.mjs';
+import { extensieDownloadsPlugin } from './scripts/extensie-pakketten.mjs';
 // @ts-expect-error -- plain ESM-script zonder typedeclaraties
-import { vendorOngebundeldPlugin } from './scripts/vendor-ongebundeld.mjs';
+import { vendorOngebundeldPlugin } from './scripts/derden-ongebundeld.mjs';
 import { isTechChunk } from './shared/tech-bundels';
 
 // Technische chunks (beheerpagina's, zie shared/tech-bundels.ts) → dist/assets/tech/; de server serveert die map alleen met een
@@ -60,7 +60,7 @@ function serviceWorkerBuildPlugin(): Plugin {
 export default defineConfig({
   // extensieDownloadsPlugin: dist/downloads/ (o.a. extension-version.json) bij elke vite-build, anders 404 op elk subdomein.
   // vendorOngebundeldPlugin (23.10.2026): officeparser/slim en h5wasm ongewijzigd naar dist/assets/vendor/ i.p.v. door Rollup — scheelt het
-  // grootste deel van de build-heap (zie scripts/vendor-ongebundeld.mjs).
+  // grootste deel van de build-heap (zie scripts/derden-ongebundeld.mjs).
   plugins: [vendorOngebundeldPlugin(), react(), securityBuildPlugin(), extensieDownloadsPlugin(), serviceWorkerBuildPlugin()],
   define: { __MR_BOUW_VERSIE__: JSON.stringify(bouwVersie) },
   base: './',

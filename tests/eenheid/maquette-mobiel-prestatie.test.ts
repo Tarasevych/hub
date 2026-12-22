@@ -187,7 +187,7 @@ export async function main(): Promise<number> {
 
   // 6. Прискорення навігації між піддоменами та дотику на смартфонах.
   const navSnel = lees('src/navigatie-snel.ts');
-  const mainTsx = lees('src/main.tsx');
+  const mainTsx = lees('src/hoofd.tsx');
   check(
     'navigatie-snel допускає до 10 спекулятивних переходів і додає одноразовий preconnect у document.head',
     navSnel.includes('const MAX_VOORUIT = 10;')
@@ -243,7 +243,7 @@ export async function main(): Promise<number> {
     'src/concepten.ts',
     'src/zichtbaar-voorladen.ts',
     'src/navigatie-snel.ts',
-    'src/main.tsx',
+    'src/hoofd.tsx',
     'src/sessies/vite-glob.d.ts',
     'tests/eenheid/maquette-mobiel-prestatie.test.ts',
   ];

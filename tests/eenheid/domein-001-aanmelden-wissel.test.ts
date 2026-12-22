@@ -196,7 +196,7 @@ export async function main() {
       const [rec] = await db.get<EigenSessieRecord>('owner_service_sessions_v1', [sessieId]);
       check('B sessie in owner_service_sessions_v1 met grantId en scope eigen_domein', rec?.grantId === 'grant-abcdefgh' && rec?.scope === 'eigen_domein');
       // «Вийти всюди» через спільний grantId: dezelfde functie als op tarasevych.com
-      const { grantsIntrekkenMetSessie } = await import('../../backend/sessie-grant-intrekken');
+      const { grantsIntrekkenMetSessie } = await import('../../backend/sessie-toestemming-intrekken');
       await grantsIntrekkenMetSessie(userId, 'session', { id: 'andere-sessie', grantId: 'grant-abcdefgh' });
       const stat2 = JSON.parse((await eigenDomeinApiAntwoord({ methode: 'GET', pad: AANMELDEN_PADEN.status, zoek: new URLSearchParams(), headers: { cookie: `${EIGEN_SESSIE_COOKIE}=${sc}` }, ctx }, bron)).body);
       check('B «вийти» op tarasevych.com met dezelfde grantId sluit ook de sessie op het eigen domein', stat2.aangemeld === false);

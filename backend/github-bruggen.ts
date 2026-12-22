@@ -29,7 +29,7 @@ import { hoortBij, type Lade } from '../shared/ruimte-scheiding';
 import { gebeurtenisAanmaken } from './agenda-google';
 import { pgEcosysteemOpslag } from './ai-ecosysteem';
 import { alsGebruiker } from './ai-toestemmingen';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import { doelAanwezig, KOPPELING_TABEL, koppelingenVanLade, platformOauthApp } from './github-koppeling-opslag';
 import { oauthOntkoppelen } from './github-oauth';
 import { appOntkoppelen } from './github-app';

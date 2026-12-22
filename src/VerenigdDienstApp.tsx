@@ -4,7 +4,7 @@ import {doorverwijzing,paginaVerborgen,useFotoVlaggen} from './foto/foto-vlaggen
 import {canonicalNavigationUrl as fotoNavUrl} from './canoniek-navigatie';
 import {beheerWeigering,deelWeigering,fotoLinkWeigering,foutNaarTekst} from './weigeringen';
 import {api,image as appImage} from './platform/client';
-import {uitnodigingsLink,type DelenPost} from './delen/useDelen'; // IDENTITEIT-014
+import {uitnodigingsLink,type DelenPost} from './delen/gebruikDelen'; // IDENTITEIT-014
 import {LINK_GEMAAKT,PER_ADRES_GELUKT} from './delen/delen-logica'; // IDENTITEIT-014 (herstel): dezelfde eerlijke teksten als in de hub
 import {type DeelWerkruimte} from '../shared/werkruimte-rechten';
 import {setAccountClaim} from './account-claim';
@@ -18,14 +18,14 @@ const ApiServiceView=lazy(()=>import('./DienstWeergaven').then(m=>({default:m.Ap
 import type {IdentityRequest,IdentityState,IdentityUser,IdentityWorkspace} from './IdentiteitBeheerWeergave';
 import type {SecuritySession} from './BeveiligingSessiesPaneel';
 const AfstemmingWissel=lazy(()=>import('./AfstemmingWissel')); /* vlag afstemming-vnext (UI-014) kiest oud/nieuw; PERF-001: lui, alleen op api.* nodig */
-import {useThemaPresentatie} from './thema/useThema';
+import {useThemaPresentatie} from './thema/gebruikThema';
 import {applyDocumentPresentationTheme,cachedRouteView,clearCachedAvatar,clearRouteView,migrateLegacyPresentationStorage,readSharedPreferences,rememberAvatarUrl,rememberRouteView,themePreferenceFromValue,watchSharedPreferences,weergaveRuimteNu,writeSharedPreferences,zetWeergaveAccount,type CachedRouteView,type ThemePreference} from './gedeelde-voorkeuren';
 import {chooseExplicitLanguage,persistBrowserLanguage,resolveAccountLanguage,resolveInitialLanguage} from './taal-controller';
 import {canonicalNavigationUrl,defaults,normalizeCurrentRoute,railNavigationUrl,rememberedTabForService,routeOnbekend,serviceFromLocation,tabFromLocation,writeLocalTab,type ServiceId,type TargetService} from './canoniek-navigatie';
 import NietGevonden from './NietGevonden';
 import {retainEqual} from './stabiel-toestand';
 import {cacheAccountKey,clearDomainViewCache,clearViewAccounts,forgetViewAccount,forgetViewAccountEverywhere,readCachedViewModel,rememberViewAccountEverywhere,viewAccountForService,type DomainViewAddress} from './domein-weergave-cache';
-import {useStableViewModel} from './useStabielWeergaveModel';
+import {useStableViewModel} from './gebruikStabielWeergaveModel';
 import {clearEcosystemDeviceSessionHint,ecosystemSessionHint,ecosystemSessionLikely,ecosystemTabContext,ecosystemTabMenu,prepareEcosystemSidebarNavigation,setEcosystemSessionLikely,setEcosystemTabMenu} from './tab-context';
 import {consumeSessionHandoff} from './sessie-overdracht';
 import {huidigeModus,useWeergave} from './weergave/weergave-opslag';
@@ -63,7 +63,7 @@ const IdentityAdminView=lazy(()=>import('./IdentiteitBeheerWeergave'));
 const McpServiceView=lazy(()=>import('./McpDienstWeergave'));
 const MailFunctionalView=lazy(()=>import('./MailFunctioneelWeergave'));
 const SettingsCenterView=lazy(()=>import('./InstellingencentrumWeergave'));
-const SocialOverzicht=lazy(()=>import('./social/SocialOverzicht'));
+const SocialOverzicht=lazy(()=>import('./sociaal/SociaalOverzicht'));
 const EigenDomeinenDns=lazy(()=>import('./domeinen/EigenDomeinenDns')); /* DOMEIN-001 4.9: lui, alleen met de vlag eigen-domeinen-v1 */
 
 // Het blok van de dienst die nu open is alvast ophalen, parallel aan de eerste weergave (anders volgt het pas na de hoofdbundel).

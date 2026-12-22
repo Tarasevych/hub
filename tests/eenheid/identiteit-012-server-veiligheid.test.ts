@@ -36,7 +36,7 @@ export async function main(): Promise<number> {
   // ---------------------------------------------------------------- маршрути проти бази
   const pool = getPool('systeem');
   const { handler } = await import('../../backend/index');
-  const { ECOSYSTEM_COOKIE } = await import('../../backend/deployment-identiteit');
+  const { ECOSYSTEM_COOKIE } = await import('../../backend/uitrol-identiteit');
   const uid = randomUUID();
   const email = `i012-${randomBytes(4).toString('hex')}@eenheid.test`;
   await pool.query('INSERT INTO app.records (tbl,id,data) VALUES ($1,$2,$3)', ['users', uid, { email, role: 'member', status: 'approved', name: 'Проба 012' }]);

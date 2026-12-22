@@ -165,7 +165,7 @@ export async function main(): Promise<number> {
   {
     const beheer = readFileSync(join(process.cwd(), 'src/BeheerUitrolWeergave.tsx'), 'utf8');
     const goedk = readFileSync(join(process.cwd(), 'src/uitrol/Goedkeuring.tsx'), 'utf8');
-    const upload = readFileSync(join(process.cwd(), 'src/uitrol/Upload.tsx'), 'utf8');
+    const upload = readFileSync(join(process.cwd(), 'src/uitrol/Oplaad.tsx'), 'utf8');
     check('інтерфейс: <Goedkeuring> у BeheerUitrolWeergave передає risicoBevestigd у goedkeuren (не губить другий аргумент)',
       /<Goedkeuring[^>]*goedkeuren=\{\(\s*v\s*,\s*risicoBevestigd\s*\)\s*=>\s*void\s+goedkeuren\(\s*v\s*,\s*risicoBevestigd\s*\)\}/.test(beheer)
       || /<Goedkeuring[^>]*goedkeuren=\{goedkeuren\}/.test(beheer));

@@ -2,7 +2,7 @@
 // імпорт в один клік (.zip / .json / HTML), відкриття студії Wix Harmony, ZIP-експорт та публікація.
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Download, ExternalLink, Globe, Paintbrush, Plus, Rocket, Sparkles, Trash2, Upload } from 'lucide-react';
-import BouwerStudio from './BouwerStudio';
+import BouwerStudio from './BouwerWerkplaats';
 import { siteBouwerKlant, type SiteSamenvatting } from './sitebouwer-client';
 import './sitebouwer.css';
 import { maakSiteZip } from '../../shared/sitebouwer-compiler';

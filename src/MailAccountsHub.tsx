@@ -45,7 +45,7 @@ import {
 // hoofdkolom van 0 px (390 − 2×24 padding − 24 gap < 320): de begroeting stond letter voor letter onder elkaar en de rechter
 // kolom («Вікна, які не губляться») lag over de tegels heen — Playwright: «<div>…</div> intercepts pointer events».
 import { laatsteRegel, zojuist, type LaatsteBrief } from './mail/laatste-brief';
-import { useIsMaquette } from './thema/useThema';
+import { useIsMaquette } from './thema/gebruikThema';
 
 type Lang = 'uk' | 'nl';
 type GoogleRij = { id: string; email: string; accountRole?: string; status: string; displayName?: string };

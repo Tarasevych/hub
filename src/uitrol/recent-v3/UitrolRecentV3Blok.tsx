@@ -10,7 +10,7 @@ import { leesSha256 } from '../../../shared/bestand-lezen';
 import type { UitrolToon, UitrolVerkennenArtefact } from '../../../shared/uitrol-opmerkingen';
 import type { PogingUit } from '../../../shared/uitrol-pogingen';
 import { berekenAdaptiefProfiel, leesToestelNetwerkSignalen } from '../adaptief-laden';
-import { tr, type Lang, type Overzicht, type Run, type Voorstel } from '../types';
+import { tr, type Lang, type Overzicht, type Run, type Voorstel } from '../typen';
 import {
   bouwReeleDeelnemers,
   bouwServerReleaseItems,
@@ -28,7 +28,7 @@ import {
 import type {
   UitrolRecentV3Bridge,
   UitrolRecentV3Handle,
-} from './uitrol-recent-v3-runtime';
+} from './uitrol-recent-v3-looptijd';
 import './uitrol-recent-v3.css';
 
 function escHtml(v: unknown): string {
@@ -972,7 +972,7 @@ export default function UitrolRecentV3Blok({
         return;
       }
       if (!runtimeLaden) {
-        runtimeLaden = import('./uitrol-recent-v3-runtime')
+        runtimeLaden = import('./uitrol-recent-v3-looptijd')
           .then((mod) => {
             if (vernietigd) return null;
             host.dataset.utRuntimeActive = 'true';

@@ -8,7 +8,7 @@ const MailNewMessageDialog = lazy(() => import('./MailNieuwBerichtDialoog'));
 import { Plek } from './plaatsing/Plek';
 import './toegankelijk.css'; // focusrand in twee tinten boven willekeurige inhoud
 import './mail/mail-lezer-opstel-maquette.css';
-import { useIsMaquette } from './thema/useThema';
+import { useIsMaquette } from './thema/gebruikThema';
 import { loadMailGoogleAccountsCached } from './mail-aanbieder-toestand';
 
 type Props = {

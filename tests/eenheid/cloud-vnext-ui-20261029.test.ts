@@ -20,7 +20,7 @@ export async function main(): Promise<number> {
 
   const MIJN_TSX = [
     'src/cloud-vnext/Laag.tsx', 'src/cloud-vnext/BestandKaart.tsx', 'src/cloud-vnext/DetailPaneel.tsx',
-    'src/cloud-vnext/UploadBeheer.tsx', 'src/cloud-vnext/MapKiezer.tsx',
+    'src/cloud-vnext/OplaadBeheer.tsx', 'src/cloud-vnext/MapKiezer.tsx',
     'src/cloud-vnext/onderdelen/Overzicht.tsx', 'src/cloud-vnext/onderdelen/Bestanden.tsx',
     'src/cloud-vnext/onderdelen/Recent.tsx', 'src/cloud-vnext/onderdelen/Werkruimtes.tsx',
     'src/cloud-vnext/onderdelen/Vastleggen.tsx', 'src/cloud-vnext/onderdelen/PostvakIn.tsx',
@@ -63,7 +63,7 @@ export async function main(): Promise<number> {
   check('Bestanden: raster én lijst met dezelfde gegevens', best.includes('BestandKaart') && best.includes('BestandRij') && best.includes('cvn-tabel'));
 
   // ---- 5. het overdrachtenpaneel + het stukkenprotocol (sinds 29.10 in overdracht-beheer.ts, buiten React)
-  const up = inhoud.get('src/cloud-vnext/UploadBeheer.tsx') || '';
+  const up = inhoud.get('src/cloud-vnext/OplaadBeheer.tsx') || '';
   const beheer = lees('src/cloud-vnext/overdracht-beheer.ts');
   for (const naam of ['begin', 'stuk', 'status', 'zoek', 'klaar', 'afbreken']) {
     check(`overdracht-beheer: vervoer kent ${naam}`, new RegExp(`\\b${naam}\\s*[:(]`).test(beheer));

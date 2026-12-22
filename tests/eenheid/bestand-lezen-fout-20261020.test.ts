@@ -51,7 +51,7 @@ export async function main(): Promise<number> {
 
   // Geen rauw lezen meer van een bestand dat de GEBRUIKER koos (dit zijn de plekken die een File/Blob van de schijf lezen).
   const gekozenBestand = [
-    'src/uitrol/Upload.tsx', 'src/uitrol/PakketActies.tsx', 'src/platform/tar-lezen.ts', 'src/platform/client.ts',
+    'src/uitrol/Oplaad.tsx', 'src/uitrol/PakketActies.tsx', 'src/platform/tar-lezen.ts', 'src/platform/client.ts',
     'src/DriveBrowser.tsx', 'src/CloudFunctioneelWeergave.tsx', 'src/MailNieuwBerichtDialoog.tsx', 'src/MailSnelleInstellingen.tsx',
     'src/CanoniekAccountMenu.tsx',
   ];
@@ -121,7 +121,7 @@ export async function main(): Promise<number> {
     /сервер цього коду не повертав/.test(vreemd.waarom) && /de server gaf deze code niet/.test(vreemdNl.waarom), vreemd.waarom);
 
   // ---------------------------------------------------------------- 4. voortgang blijft bewaard, hervatten bij dezelfde offset
-  // Dit is precies de lus van src/uitrol/Upload.tsx: lezen → stuk versturen → offset van de server onthouden.
+  // Dit is precies de lus van src/uitrol/Oplaad.tsx: lezen → stuk versturen → offset van de server onthouden.
   const STUK = 256, GROOTTE = 1024;
   const server = { ontvangen: 0 };
   const upload = async (f: File) => {
@@ -142,19 +142,19 @@ export async function main(): Promise<number> {
     tweede.gestopt === GROOTTE && tweede.procent === 100 && server.ontvangen === GROOTTE, JSON.stringify(tweede));
 
   // de wizard zelf: lezen binnen de bescherming, voortgang bewaren, en de knop «Обрати файл ще раз»
-  const upl = lees('src/uitrol/Upload.tsx');
-  check('Upload.tsx: het lezen van een stuk staat BINNEN try/catch (hier vloog de DOMException er rauw uit)',
+  const upl = lees('src/uitrol/Oplaad.tsx');
+  check('Oplaad.tsx: het lezen van een stuk staat BINNEN try/catch (hier vloog de DOMException er rauw uit)',
     /try \{ deel = await leesDeel\(f, offset, Math\.min\(f\.size, offset \+ stuk\)\); \}/.test(upl) && /catch \(e\) \{\s*\n\s*if \(!isLeesfout\(e\)\) throw e;/.test(upl), '');
-  check('Upload.tsx: bij een leesfout wordt de voortgang (procent + verstuurde bytes) vastgelegd en de stand opnieuw geladen',
+  check('Oplaad.tsx: bij een leesfout wordt de voortgang (procent + verstuurde bytes) vastgelegd en de stand opnieuw geladen',
     /setLeesfout\(\{ code: bestandLeesfoutCode\(e\), procent: Math\.round\(\(offset \/ f\.size\) \* 100\), verstuurd: offset \}\)/.test(upl) && /setLeesfout\([\s\S]{0,200}?\);\s*\n\s*await laden\(\);/.test(upl), '');
-  check('Upload.tsx: de melding zegt meteen dat het hervatten bij het stoppunt verdergaat',
+  check('Oplaad.tsx: de melding zegt meteen dat het hervatten bij het stoppunt verdergaat',
     /продовжиться з місця зупинки/.test(upl) && /gaat verder waar hij stopte/.test(upl), '');
-  check('Upload.tsx: er is een knop «Обрати файл ще раз» die het bestandsvenster opent en daarna zelf hervat',
+  check('Oplaad.tsx: er is een knop «Обрати файл ще раз» die het bestandsvenster opent en daarna zelf hervat',
     /Обрати файл ще раз/.test(upl) && /Bestand opnieuw kiezen/.test(upl) && /data-ut-opnieuw-kiezen/.test(upl)
     && /invoer\.current\?\.click\(\)/.test(upl) && /setHervatWens/.test(upl) && /if \(!hervatWens \|\| !hervatbaar/.test(upl), '');
-  check('Upload.tsx: goedkope leescontrole (512 bytes) vóór «voorstel/begin», zodat er geen half voorstel op de server blijft',
+  check('Oplaad.tsx: goedkope leescontrole (512 bytes) vóór «voorstel/begin», zodat er geen half voorstel op de server blijft',
     upl.indexOf('await leesKop(f, 512)') > 0 && upl.indexOf('await leesKop(f, 512)') < upl.indexOf('/api/uitrol/voorstel/begin'), '');
-  check('Upload.tsx: ook het kiezen van een bestand vangt leesfouten (anders bleef «Читаю архів…» staan)',
+  check('Oplaad.tsx: ook het kiezen van een bestand vangt leesfouten (anders bleef «Читаю архів…» staan)',
     /const s = herkenBestand\(f\.name, await bestandKop\(f\)\);/.test(upl) && /if \(!isLeesfout\(e\)\) throw e;\s*\n\s*\/\//.test(upl) && /setBezigLezen\(false\); setSoort\(null\); setAnalyse\(null\);/.test(upl), '');
   const tar = lees('src/platform/tar-lezen.ts');
   check('tar-lezen.ts: een LEESfout wordt niet meer «архів пошкоджений» (TAR_ONGELDIG), maar gaat ongewijzigd door',
@@ -183,7 +183,7 @@ export async function main(): Promise<number> {
   const bron = lees('shared/foutuitleg.ts');
   check('shared/foutuitleg.ts blijft de enige bron: de teksten van de File API staan daar, niet in de pagina’s',
     /BESTAND_REGELS/.test(bron) && /export function bestandLeesUitleg/.test(bron) && /if \(isBestandLeesfout\(c\)\) return bestandRegel/.test(bron), '');
-  const kopieen = ['src/uitrol/Upload.tsx', 'src/uitrol/fouten.ts', 'src/DriveBrowser.tsx', 'src/CloudFunctioneelWeergave.tsx', 'src/MailNieuwBerichtDialoog.tsx', 'src/MailSnelleInstellingen.tsx', 'src/CanoniekAccountMenu.tsx']
+  const kopieen = ['src/uitrol/Oplaad.tsx', 'src/uitrol/fouten.ts', 'src/DriveBrowser.tsx', 'src/CloudFunctioneelWeergave.tsx', 'src/MailNieuwBerichtDialoog.tsx', 'src/MailSnelleInstellingen.tsx', 'src/CanoniekAccountMenu.tsx']
     .filter((p) => /NotReadableError|NotFoundError|EncodingError/.test(zonderCommentaar(p)));
   check('geen tweede tabel: geen enkele pagina schrijft zelf een tekst per naam van de File API', kopieen.length === 0, kopieen.join(', '));
 

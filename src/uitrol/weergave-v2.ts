@@ -8,7 +8,7 @@
 //   * recenteProblemen — wat op «Огляд» nog aandacht vraagt (≤ 7 dagen, niet ingehaald door een nieuwere installatie).
 import { POGING_ETAPPES, type PogingUit } from '../../shared/uitrol-pogingen';
 import { MISLUKT_STATEN, type TijdlijnItem } from './geschiedenis-tijdlijn';
-import type { Grant, Overzicht, Run } from './types';
+import type { Grant, Overzicht, Run } from './typen';
 
 export type ToegangStaat = 'actief' | 'verlopen' | 'ingetrokken' | 'beleid' | 'verweesd';
 export function effectieveToegang(g: Grant, data: Pick<Overzicht, 'beleid' | 'kandidaten'>, nu = Date.now()): ToegangStaat {

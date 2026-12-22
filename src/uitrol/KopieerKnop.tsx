@@ -3,7 +3,7 @@
 // Одна впізнавана піктограма копіювання: після копіювання — кружечок із галочкою на 2,5 с і маленька підказка «Скопійовано».
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
-import { tr, type Lang } from './types';
+import { tr, type Lang } from './typen';
 
 type Props = { lang: Lang; tekst: string | (() => string); disabled?: boolean; className?: string; titel?: [string, string] };
 

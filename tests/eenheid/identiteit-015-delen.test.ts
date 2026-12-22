@@ -304,7 +304,7 @@ export async function main(): Promise<number> {
       (lh.match(/Вийти з простору/g) || []).length === 1 && lh.includes('data-delen-vertrekken') && !renderToStaticMarkup(createElement(LedenLijst, { lang: 'uk', leden, rol: 'viewer', eigenId: 'u-me', onRol: () => undefined, onIntrekken: () => undefined })).includes('Вийти з простору'));
     const adm = renderToStaticMarkup(createElement(LedenLijst, { lang: 'uk', leden: [{ ...leden[0], workspaceRole: 'admin', permission: 'editor' }], rol: 'admin', eigenId: 'u-me', onRol: () => undefined, onIntrekken: () => undefined, onVertrekken: () => undefined }));
     check('UI: адміністратор на власному рядку бачить «Вийти», а не «Відкликати» себе', adm.includes('Вийти з простору') && !adm.includes('>Відкликати<'));
-    const hook = lees('src/delen/useDelen.ts'), centrum = lees('src/InstellingencentrumWeergave.tsx'), app = lees('src/App.tsx');
+    const hook = lees('src/delen/gebruikDelen.ts'), centrum = lees('src/InstellingencentrumWeergave.tsx'), app = lees('src/App.tsx');
     check('UI: хук ходить на справжні маршрути (lijst, revoke з linkId, geldigDagen, email) і використовує deelWeigering/foutNaarTekst',
       hook.includes("'/api/share/link/lijst'") && hook.includes("'/api/share/link/revoke', { workspaceId: werkruimteId, linkId }") && hook.includes('geldigDagen: v.dagen') && hook.includes('deelWeigering(e)'));
     check('UI: центр налаштувань і hub мають «Відкриті посилання», вибір строку, дату спливу й «Вийти з простору»',

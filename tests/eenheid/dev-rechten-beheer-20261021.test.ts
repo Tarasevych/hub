@@ -91,7 +91,7 @@ async function hoofd(): Promise<number> {
 
   // ============================================================== 2. integratie
   const sys = getPool('systeem');
-  // Gedeelde test-db: de wachtrij (0098) en de rechten van de rollen (rechten.sql, zoals server/migrate.ts na elke run) zelf zetten.
+  // Gedeelde test-db: de wachtrij (0098) en de rechten van de rollen (rechten.sql, zoals server/migreer.ts na elke run) zelf zetten.
   const mig = getPool('migratie');
   if (!(await mig.query("SELECT to_regclass('app.ai_bevestiging') AS t")).rows[0].t) await mig.query(readFileSync('migrations/0098_ai_bevestigingen.sql', 'utf8'));
   await mig.query(readFileSync('migrations/rechten.sql', 'utf8')).catch((e) => console.log('rechten.sql:', (e as Error).message));

@@ -7,7 +7,7 @@
 // переходить у полегшений режим і пише про це в центр сповіщень.
 // Levende achtergrond: getekend in een eigen thread op een klein canvas; pauze bij verborgen tabblad; respecteert «minder beweging».
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useThemaStand } from '../thema/useThema';
+import { useThemaStand } from '../thema/gebruikThema';
 import { minderBeweging } from '../thema/weergave-stijl';
 import { achtergrondVolledig } from '../../shared/uiterlijk';
 import { maakPlan, polotno, teken, tintVan, type Omgeving, type Plan } from './levende-kern';

@@ -3,7 +3,7 @@
 //  2. Підтвердження на сервері — один раз через SSH (сайт навмисно не може сам собі дозволити встановлювати код).
 //  3. Доступ ШІ (необов'язково): та сама підписана політика, що й на сторінці «Доступ ШІ», відкривається тут.
 //  4. Хто готує оновлення: швидкий дозвіл підключенню на 1 день.
-// (Завантаження архіву — окремий майстер «Нове оновлення» у src/uitrol/Upload.tsx на вкладці «Огляд».)
+// (Завантаження архіву — окремий майстер «Нове оновлення» у src/uitrol/Oplaad.tsx на вкладці «Огляд».)
 // Кожен крок має стан (готово / треба зробити / необов'язково); відкритий перший незавершений.
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, Bot, Check, CheckCircle2, ChevronDown, ClipboardCopy, Fingerprint, KeyRound, Server, Smartphone, Upload as UploadIcon } from 'lucide-react';

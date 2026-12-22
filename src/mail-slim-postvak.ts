@@ -1,0 +1,1 @@
+export{classifyMailMessage}from'../shared/mail-slim-postvak';export type{MailClassificationSignals,MailClassificationOverrides,MailClassificationDecision}from'../shared/mail-slim-postvak';

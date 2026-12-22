@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { MaquetteKunst, useIsKlassiekMaquette } from '../maquette-kern';
-import { useIsMaquette } from '../thema/useThema';
+import { useIsMaquette } from '../thema/gebruikThema';
 import { openTechVenster } from './tech-opslag';
 import { useRuimtesV2 } from './ruimtes/ruimtes-vlag';
 import { useRuimtes } from './ruimtes/ruimtes-opslag';

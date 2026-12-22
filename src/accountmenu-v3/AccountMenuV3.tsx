@@ -42,7 +42,7 @@ import { openTechVenster, techActief, techBand, techBeeindigen, useTech } from '
 import type { TermijnModus } from '../tech/ruimtes-contract';
 import { beeindigen, pauzeer, starten, useRuimtes, verlengen } from '../tech/ruimtes/ruimtes-opslag';
 import { kiesRuimte } from '../tech/ruimtes/RuimteWissel';
-import { hervatAuto, pauzeerAuto, useAutoStatus, useThemaStand, zetPalet, zetWeergaveStijl } from '../thema/useThema';
+import { hervatAuto, pauzeerAuto, useAutoStatus, useThemaStand, zetPalet, zetWeergaveStijl } from '../thema/gebruikThema';
 import { ACCENT_NAMEN, ACCENT_TONEN, accentKeuzesMet, minderTransparantie } from '../thema/weergave-stijl';
 import { UITERLIJK_TRANSPARANTIE_STANDAARD_AAN, type UiterlijkAccent } from '../../shared/uiterlijk';
 import {

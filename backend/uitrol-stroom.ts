@@ -923,7 +923,7 @@ export async function stroomVastleggenVanVoorstel(
   }
 }
 
-/** Автоматичний запис доказу запуску root (з uitrol-runs.ts). */
+/** Автоматичний запис доказу запуску root (з uitrol-uitvoeringen.ts). */
 export async function stroomVastleggenVanRun(runId: string): Promise<void> {
   if (!dbBeschikbaar() || !runId) return;
   try {

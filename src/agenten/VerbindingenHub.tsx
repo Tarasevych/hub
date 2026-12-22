@@ -10,7 +10,7 @@ import type { Tr } from '../mcp-ui';
 import { useTech, techActief } from '../tech/tech-opslag';
 import '../mcp-hub.css';
 import './agenten.css';
-import TabsRij from '../ontwerp/TabsRij';
+import TabsRij from '../ontwerp/TabbladenRij';
 
 const AgentBord = lazy(() => import('./AgentBord'));
 const ConnectorsTab = lazy(() => import('../connector-v2/ConnectorsTab'));

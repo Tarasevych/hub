@@ -9,7 +9,7 @@ import { JOURNAAL_ACTIES } from '../../backend/connectors-routes';
 import { GAST_LEZERS, GAST_SCOPES, NOOIT, VERBODEN_SCOPE, codeHash, codeNormaal, isVerlenging, nieuweCode, scopesVan, statusVan, verloopVan } from '../../backend/toegangscodes';
 import { alsGebruiker } from '../../backend/ai-toestemmingen';
 import { ipHash } from '../../server/platform/audit';
-import { PUBLIEKE_ROUTES } from '../../server/platform/auth-poort';
+import { PUBLIEKE_ROUTES } from '../../server/platform/aanmeld-poort';
 import { closePool, getPool } from '../../server/platform/pg';
 import { bevestig, nieuwePasskey, registreer, type NepPasskey } from './hulp/nep-toegangssleutel';
 import { checker, nepGoogle } from './hulp/nep-google';
@@ -195,7 +195,7 @@ export async function main(): Promise<number> {
     check('gastjournaal: geen regels over rechten/codes/tokens', jl.items.every((x) => x.soort !== 'toegang' && x.soort !== 'token'));
 
     // ---------------------------------------------------------------- statisch: UI
-    const ui = ['src/Toegangscodes.tsx', 'src/GastToegang.tsx', 'src/SessiesOverzicht.tsx', 'src/BeheerUitrolWeergave.tsx', 'src/main.tsx'].map((f) => { try { return readFileSync(f, 'utf8'); } catch { return ''; } });
+    const ui = ['src/Toegangscodes.tsx', 'src/GastToegang.tsx', 'src/SessiesOverzicht.tsx', 'src/BeheerUitrolWeergave.tsx', 'src/hoofd.tsx'].map((f) => { try { return readFileSync(f, 'utf8'); } catch { return ''; } });
     check('ui: «Коди доступу для інших» + NL, statussen Діє/Використано/Закінчився/Відкликано', /Коди доступу для інших/.test(ui[0]) && /Toegangscodes voor anderen/.test(ui[0]) && ['Діє', 'Використано', 'Закінчився', 'Відкликано'].every((s) => ui[0].includes(s)));
     check('ui: gastpagina met banner «Гостьовий доступ від … до …»', /Гостьовий доступ від/.test(ui[1]) && /Gasttoegang van/.test(ui[1]) && /\/toegang/.test(ui[4]));
     check('ui: «Сесії» met gastsessies en «alle andere beëindigen»', /Завершити всі інші/.test(ui[2]) && /Гостьові сесії/.test(ui[2]));

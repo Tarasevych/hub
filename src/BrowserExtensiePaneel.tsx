@@ -9,7 +9,7 @@ import { clearWelcome, doorgaanGevraagd, doorgaanKlaar, welcomePending } from '.
 import { agentLogo, Help, IconButton, Logo, StatusDot } from './mcp-ui';
 import { foutTekst, isRechtFout } from './agenten/fouten';
 import { HEARTBEAT_EVENT, heartbeatToestand } from './browser-agent-hartslag';
-import ExtensionWizard from './ExtensieWizard';
+import ExtensionWizard from './ExtensieStappenplan';
 import { EXT_MIN_VERSIE } from '../shared/extensie-bijwerken';
 // HUB-07: oordeel en teksten van de zelftest komen van de site (verplichte controles, uk/nl, huidig tabblad).
 import { zelftestWeergave, type Zelftest } from './extensie/zelftest';

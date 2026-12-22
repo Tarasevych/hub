@@ -17,7 +17,7 @@ import {
 import { inLade } from './ecosysteem-koppelingen';
 import { keurAdres, toegestaneHosts } from './mcp-klant/klant';
 import * as store from './mcp-klant-opslag';
-import { pinnedFetch } from './veilige-fetch';
+import { pinnedFetch } from './veilig-ophalen';
 
 export const MCP_KLANT_OAUTH_VLAG = 'mcp-klant-oauth-v1';
 const SESSIE_TTL_MS = 10 * 60 * 1000;

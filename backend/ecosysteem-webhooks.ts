@@ -27,7 +27,7 @@ import {
   type EcosysteemQueryFn,
 } from './ecosysteem-gebeurtenissen';
 import { gegevensLade } from './ruimte-scheiding';
-import { pinnedFetch, privateAddress } from './veilige-fetch';
+import { pinnedFetch, privateAddress } from './veilig-ophalen';
 
 export const API_SCHRIJF_EN_WEBHOOKS_VLAG = 'api-v1-schrijf-en-webhooks-v1';
 export const WEBHOOK_SIGNATURE_HEADER = 'X-MijnRuimte-Signature';

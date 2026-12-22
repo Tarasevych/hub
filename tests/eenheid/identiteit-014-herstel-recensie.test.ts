@@ -50,7 +50,7 @@ export async function main(): Promise<number> {
       JSON.stringify(v.gevolgen));
     check('1: повідомлення після «Надати доступ» — умовне (лише наявний обліковий запис), однакове в hub і центрі',
       /лише наявний обліковий запис/.test(PER_ADRES_GELUKT[0]) && /bestaand account/.test(PER_ADRES_GELUKT[1]) && !/Людина отримає сповіщення/.test(PER_ADRES_GELUKT[0])
-      && lees('src/VerenigdDienstApp.tsx').includes('say(PER_ADRES_GELUKT[0],PER_ADRES_GELUKT[1])') && !lees('src/VerenigdDienstApp.tsx').includes('Людина отримає сповіщення') && !lees('src/delen/useDelen.ts').includes('Людина отримає сповіщення'));
+      && lees('src/VerenigdDienstApp.tsx').includes('say(PER_ADRES_GELUKT[0],PER_ADRES_GELUKT[1])') && !lees('src/VerenigdDienstApp.tsx').includes('Людина отримає сповіщення') && !lees('src/delen/gebruikDelen.ts').includes('Людина отримає сповіщення'));
     check('1: зміна ролі — сповіщення обіцяно лише активному учаснику; запрошеному — «сповіщення немає»',
       /отримає сповіщення/.test(rolGewijzigdTekst(true)[0]) && /Сповіщення немає/.test(rolGewijzigdTekst(false)[0]) && /geen melding/.test(rolGewijzigdTekst(false)[1]));
     const adminUit = beheerderMakenVraag('uk', 'x@example.test', false), adminAan = beheerderMakenVraag('uk', 'x@example.test', true);
@@ -84,7 +84,7 @@ export async function main(): Promise<number> {
       app.includes("onClick={()=>setLinkVraag(true)}><Link2/>") && app.includes("id='deel-link-maken'") && !app.includes('onClick={()=>void createLink()}')
       && centrum.includes("<button onClick={()=>setLinkVraag(true)} disabled={!magDelenHier") && centrum.includes("id='deel-link-maken'") && !centrum.includes('onClick={()=>void createLink()}'));
     check('6: посилання (одноразовий секрет) приховане від AI-розширення в hub і центрі (verborgenVoorAi)',
-      app.includes('<input value={delen.link} readOnly {...verborgenVoorAi}/>') && centrum.includes('<input readOnly value={shareLink} {...verborgenVoorAi}/>'));
+      app.includes('<input value={delen.link} readOnly {...verborgenVoorAi}/>') && centrum.includes("<input name='shareLink' readOnly value={shareLink} {...verborgenVoorAi}/>"));
     check('6: новий тип workspace_share_link_created — у MELDING_SOORTEN, сферах (prive, правило префікса), меню і з власним поясненням',
       isBekendeSoort('workspace_share_link_created') && MELDING_SOORTEN.workspace_share_link_created.type === 'delen' && SFEER_PER_SOORT.workspace_share_link_created === 'prive'
       && sfeerVanSoort('workspace_share_link_created') === 'prive' && NA_0107_VIA_VOORVOEGSEL.has('workspace_share_link_created') && meldingDoel('workspace_share_link_created').categorie === 'delen'
@@ -297,7 +297,7 @@ type Check = (naam: string, ok: boolean, info?: string) => void;
 const PROEF = `
 import { createElement as h, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { useDelen } from './src/delen/useDelen';
+import { useDelen } from './src/delen/gebruikDelen';
 import { LedenLijst } from './src/delen/LedenLijst';
 const w = window as any;
 w.log = []; w.meldingen = []; w.antwoorden = {}; w.opnieuw = null;

@@ -7,7 +7,7 @@ import {json,error} from '../server/platform';
 import {ladeOf} from './ruimte-cloud-agenda';
 import {CloudTransportError} from './cloud-overdracht-adapters';
 import type {CloudMultiAccountWorkspace,ClientDirectoryRequest,Viewer} from './cloud-m8-werkruimte';
-import {ensureM10DirectoryRuntime} from './cloud-m10-runtime';
+import {ensureM10DirectoryRuntime} from './cloud-m10-looptijd';
 import {cloudVlagAan} from './cloud-vlaggen-poort';
 type Auth={service:string;user:{id:string;status:string}}|{errorCode:string};
 type Authorize=(event:Record<string,unknown>,body:unknown)=>Promise<Auth>;

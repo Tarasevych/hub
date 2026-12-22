@@ -11,7 +11,7 @@
 // De redenteksten komen uit de enige bron (shared/uitrol-pogingen.ts → shared/foutuitleg.ts + shared/uitrol-codes.ts).
 import { AlertTriangle, Globe, HelpCircle, PlayCircle, RotateCcw, Server, UserCheck } from 'lucide-react';
 import { etappeTekst, pogingActie, pogingOorzaak, type PogingUit } from '../../shared/uitrol-pogingen';
-import { datum, mb, tr, type Lang } from './types';
+import { datum, mb, tr, type Lang } from './typen';
 
 type Props = {
   lang: Lang;

@@ -242,7 +242,7 @@ export async function main(): Promise<number> {
   is(bron !== null && bron.soort === 'error' && bron.message.length < 400, 'onbekende bron afgekapt in melding');
 
   // ---------------------------------------------------------------- 9. studio: limiet per gebruiker
-  const insp = readFileSync('backend/mcp-inspector-routes.ts', 'utf8');
+  const insp = readFileSync('backend/mcp-inspecteur-routes.ts', 'utf8');
   const u = insp.indexOf("'POST /api/owner/mcp-inspector/uitvoeren'");
   is(u > 0 && insp.indexOf('rateLimit(`mcp-rpc:insp:${userId}`, 120, 60)', u) > u && insp.indexOf('rateLimit(`mcp-rpc:insp:${userId}`, 120, 60)', u) < insp.indexOf('const body = lichaam(ctx.body);', u), '/uitvoeren: limiet 120/min vóór elk werk');
 

@@ -62,7 +62,7 @@ export async function main(): Promise<number> {
 
   // ================================================================ (4) підсумок «Ви вийшли з простору» — лише після перезавантаження
   {
-    const hook = lees('src/delen/useDelen.ts');
+    const hook = lees('src/delen/gebruikDelen.ts');
     const deel = hook.slice(hook.indexOf('const vertrekken = useCallback'), hook.indexOf('}, []);', hook.indexOf('const vertrekken = useCallback')));
     check('вихід: до перезавантаження підсумок не показується (лише зберігається), помилка — показується одразу',
       /const gelukt = \(paar: Paar\) => \{ bewaarMeldingNaHerladen\(paar\); return true; \};/.test(deel) && !/melding\(paar\)/.test(deel) && /melding\(foutNaarTekst\(e\)/.test(deel));

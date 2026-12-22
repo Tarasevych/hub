@@ -12,8 +12,8 @@ export async function main(): Promise<number> {
   const { check, einde } = checker('terminal');
   const werk = mkdtempSync(join(tmpdir(), 'term-'));
   const bin = join(werk, 'bin'); mkdirSync(bin);
-  symlinkSync(resolve('tests/eenheid/hulp/nep-term-runtime.mjs'), join(bin, 'podman'));
-  chmodSync(resolve('tests/eenheid/hulp/nep-term-runtime.mjs'), 0o755);
+  symlinkSync(resolve('tests/eenheid/hulp/nep-term-looptijd.mjs'), join(bin, 'podman'));
+  chmodSync(resolve('tests/eenheid/hulp/nep-term-looptijd.mjs'), 0o755);
   process.env.PATH = `${bin}:${process.env.PATH}`;
   process.env.NEP_TERM_DIR = werk;
   const root = join(werk, 'project'), ro = join(werk, 'backups');

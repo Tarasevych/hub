@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pakketVoorcontrole } from '../../backend/uitrol-voorcontrole';
 import { checker } from './hulp/nep-google';
-import { manifestVoor } from '../fixtures/uitrol/manifest-voorbeeld';
+import { manifestVoor } from '../bouwstenen/uitrol/manifest-voorbeeld';
 
 const V = '20261103-211554'; // TRACE-001: bestaande testcases testen oude vorm zonder verplicht ontwikkelarchief
 type Opties = { zonder?: string[]; extra?: Record<string, string>; versie?: string; link?: boolean; tweeMappen?: boolean; pad?: string };
@@ -20,7 +20,7 @@ export async function main(): Promise<number> {
     const bestanden: Record<string, string> = {
       'UITROL-VERSIE': `${o.versie ?? V}\n`, AUTEUR: 'Claude (Anthropic)\n', AGENT: 'claude\n', SAMENVATTING: 'Nieuwe uitrol-pagina: stappen, voorcontrole en nazorg. Niets verwijderd.\n', 'BRON-COMMIT': 'a'.repeat(40),
       'package.json': JSON.stringify({ name: 'x', scripts: { build: 'vite build' } }), 'package-lock.json': '{}', 'index.html': '<html></html>', 'vite.config.ts': 'export default {}',
-      'server/migrate.ts': '//', 'scripts/build-server.mjs': '//', 'backend/index.ts': '//', 'deploy/installeer-app.sh': '#!/bin/bash\necho ok\n',
+      'server/migreer.ts': '//', 'scripts/bouw-server.mjs': '//', 'backend/index.ts': '//', 'deploy/installeer-app.sh': '#!/bin/bash\necho ok\n',
       'migrations/0001_basis.sql': 'CREATE TABLE a(id int);', 'migrations/0002_nieuw.sql': 'ALTER TABLE a ADD COLUMN b int;', 'UITROL-MANIFEST.json': manifestVoor(o.versie ?? V), ...(o.extra || {}),
     };
     for (const z of o.zonder || []) delete bestanden[z];
@@ -162,6 +162,8 @@ export async function main(): Promise<number> {
       { ...opties, actieveVersie: '20261102-000000', actieveCommit: 'c'.repeat(40) },
     );
     check('UITROL-BASIS met andere commit dan actieveCommit → blokkerende fout BASIS_COMMIT_VERSCHILT', !basisCommitFout.resultaat.ok && niv(basisCommitFout, 'basis') === 'fout' && /BASIS_COMMIT_VERSCHILT/.test(basisCommitFout.resultaat.controles.find((c) => c.id === 'basis')?.uk || ''));
+    const nlPkg = await pakketVoorcontrole(maak({}), opties);
+    check('zuiver Nederlands pakket zonder Engelse brugbestanden (migreer.ts + bouw-server.mjs) slaagt', nlPkg.resultaat.ok && nlPkg.resultaat.fouten === 0);
     check('tijdelijke map is opgeruimd', !execFileSync('sh', ['-c', `ls -d ${tmpdir()}/uitrol-voorcontrole-* 2>/dev/null | wc -l`]).toString().trim().replace(/^0$/, '') );
   } finally { rmSync(basis, { recursive: true, force: true }); }
   return einde();

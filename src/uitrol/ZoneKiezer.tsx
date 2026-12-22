@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { ZONES, opZone, tijdMetZone, zetZone, zoneKeuze, type ZoneKeuze } from './tijdzone';
-import { tr, type Lang } from './types';
+import { tr, type Lang } from './typen';
 import HulpVraag from '../hulp/HulpVraag';
 
 /** Herteken bij een andere zone (de datumfuncties lezen de keuze rechtstreeks). */

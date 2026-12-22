@@ -14,7 +14,7 @@ import { taalwetOvertreding } from '../../shared/vaardigheden-ecosysteem';
 import { fotoDienstRoutes, fotoProef } from '../../backend/foto-dienst';
 import { metLade } from '../../backend/ruimte-cloud-agenda';
 import { png } from './hulp/nep-merk-web';
-import { nodeTestSuite } from './hulp/node-test-main';
+import { nodeTestSuite } from './hulp/node-test-hoofd';
 
 const { test, main: basisMain } = nodeTestSuite();
 const RUSSISCH_RE = /[\u0401\u0451\u042A\u044A\u042B\u044B\u042D\u044D]/;

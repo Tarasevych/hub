@@ -1241,7 +1241,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] .ut-root .ut-tab[aria-select
   box-shadow: none;
 }
 
-/* Інваріант ut-tabs-pijlen-20261019: лише кольори та рамка, без зміни display, left чи right */
+/* Інваріант ut-tabbladen-pijlen-20261019: лише кольори та рамка, без зміни display, left чи right */
 html.palet-maquette[data-maquette-stijl="klassiek"] .ut-root .ut-tabs-wrap .ut-tabs-pijl {
   border-color: var(--mq-rand-sterk);
   background: var(--mq-oppervlak);

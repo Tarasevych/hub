@@ -24,7 +24,7 @@ import {
   CALDAV_PRINCIPAL_LICHAAM, caldavAbsoluut, caldavEersteHref, caldavQueryLichaam, caldavStempel,
   ontleedCaldavAgendas, ontleedCaldavGegevens, veiligCaldavAdres,
 } from '../../shared/agenda-caldav-model';
-import { privateAddress } from '../../backend/veilige-fetch';
+import { privateAddress } from '../../backend/veilig-ophalen';
 import { agendaAanbieder } from '../../shared/agenda-catalogus';
 import { checker } from './hulp/nep-google';
 
@@ -165,7 +165,7 @@ export async function main(): Promise<number> {
 
   // ================================================================ ICS: de echte ophaler
   const icsBron = lees('backend/agenda-ics.ts');
-  const veiligBron = lees('backend/veilige-fetch.ts');
+  const veiligBron = lees('backend/veilig-ophalen.ts');
   check('ICS: de ophaler gaat door de veilige fetcher, met precies de grens en de time-out van het model',
     icsBron.includes("from './veilige-fetch'")
     && /pinnedFetch\(adres, \{ method: 'GET', headers: koppen \}, ICS_TIMEOUT_MS, ICS_MAX_BYTES, 'ICS_BESTAND_TE_GROOT'\)/.test(icsBron)

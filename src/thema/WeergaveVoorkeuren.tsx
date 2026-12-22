@@ -7,7 +7,7 @@
 import { Layers, Rows3, Rows4, StretchHorizontal, Waves } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { UITERLIJK_EFFECTEN_STANDAARD, UITERLIJK_TRANSPARANTIE_STANDAARD_AAN, type UiterlijkDichtheid } from '../../shared/uiterlijk';
-import { useThemaStand, zetWeergaveStijl } from './useThema';
+import { useThemaStand, zetWeergaveStijl } from './gebruikThema';
 import { ACCENT_NAMEN, ACCENT_TONEN, accentKeuzesMet } from './weergave-stijl';
 import './thema-instellingen.css';
 

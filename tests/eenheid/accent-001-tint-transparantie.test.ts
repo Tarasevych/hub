@@ -59,7 +59,7 @@ export async function main(): Promise<number> {
   check('шар акценту перемагає правила сервісів «Макета» (два :not(#…) проти одного)', /\*:not\(#_ac1\):not\(#_ac2\)/.test(laag));
   check('шар акценту задає змінні родини «Макет» і фокус', ['--mq-accent:', '--mq-accent-rgb:', '--mq-kaart-accent:', '--mq-nacht-accent:', '--focus:'].every((v) => laag.includes(v)));
   check('шар акценту не чіпає тла, тексту й небезпечних кольорів', !/--(bg|panel|surface|text|danger|fout|mq-oppervlak|mq-tekst):/.test(zonderCommentaar(laag)));
-  check('шар підключено разом із темою', /import '\.\/accent-laag\.css';/.test(lees('src/thema/useThema.ts')));
+  check('шар підключено разом із темою', /import '\.\/accent-laag\.css';/.test(lees('src/thema/gebruikThema.ts')));
   const accountCss = lees('src/identiteit/identiteit-account.css');
   check('єдиний центр облікового запису використовує спільні змінні акценту й поверхонь усіх палітр у всіх вісьмох відтінках',
     ACCOUNTMENU_V3_VASTE_TINTEN.every((t) => laag.includes(`:root[data-accent="${t}"]:is(.theme-light,.theme-plum-light)`) && laag.includes(`:root[data-accent="${t}"]:is(.theme-dark,.theme-plum-dark)`))

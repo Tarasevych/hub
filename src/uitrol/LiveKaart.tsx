@@ -2,14 +2,14 @@
 // bestanden die root schrijft) en toont fasen, deelstappen, voortgang, verstreken tijd en de echte terminaluitvoer — niet alleen een percentage.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, CircleDashed, Clock, Fingerprint, Link2, Loader2, OctagonX, ScrollText, ShieldCheck, XCircle } from 'lucide-react';
-import Conveyor from './Conveyor';
-import { conveyorStand } from './conveyor-stand';
+import Conveyor from './LopendeBand';
+import { conveyorStand } from './lopendeband-stand';
 import { api } from '../platform/client';
 import Terminal from './Terminal';
 import { voortgangStand, type VerwachtDuren } from './terminal-voortgang';
 import { codeTekst } from './fouten';
 import Oorzaak from './Oorzaak';
-import { DEELSTAPPEN, FASEN, deelStanden, duur, methodeTekst, runDuur, staatTekst, tijdKort, tr, type Fase, type Flow, type Lang, type LiveAntwoord, type Regel, type Run } from './types';
+import { DEELSTAPPEN, FASEN, deelStanden, duur, methodeTekst, runDuur, staatTekst, tijdKort, tr, type Fase, type Flow, type Lang, type LiveAntwoord, type Regel, type Run } from './typen';
 
 export type WachtOpRoot = { id: string; versie: string; beslistOp: string };
 type Props = {
@@ -26,7 +26,7 @@ type Props = {
 const MAX_REGELS = 4000;
 /** Een afgeronde run (ook een mislukte) blijft zo lang zichtbaar; daarna maakt de kaart zich leeg en wacht op de volgende uitrol. De samenvatting staat in de lijst «Останні розгортання». */
 export const OPSCHONEN_MS = 30_000;
-const PAGINA = 2000; // zelfde als LIVE_PAGINA in backend/uitrol-runs.ts: bij een volle pagina meteen verder lezen
+const PAGINA = 2000; // zelfde als LIVE_PAGINA in backend/uitrol-uitvoeringen.ts: bij een volle pagina meteen verder lezen
 type FaseStand = 'wacht' | 'actief' | 'ok' | 'fout';
 
 /** Welke van de vier fases loopt, is klaar of is mislukt — uit de run en uit de voorstellen. */

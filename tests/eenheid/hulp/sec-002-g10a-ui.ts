@@ -155,7 +155,7 @@ export async function uiBlok(check: Check): Promise<void> {
     check('extensie-09 (g10a-3): de brug gebruikt voor tekst, namen en schermafbeelding dezelfde selector (AI_VERBORGEN_SELECTOR)', /querySelectorAll\(AI_VERBORGEN_SELECTOR\)/.test(brug) && /el\.querySelector\(AI_VERBORGEN_SELECTOR\)/.test(brug) && (brug.match(/\[\$\{AI_VERBORGEN\}\]/g) || []).length === 1 /* alleen de terugval voor een oudere shared.js */);
     const bg = lees('extension/background.js');
     check('extensie-09 (brug): geen schermafbeelding als de brug de verborgen zones niet bevestigd verborg (geen antwoord of geheim: -1)', /if \(!terug \|\| \(terug\.data && terug\.data\.geheim === -1\)\)/.test(bg) && bg.indexOf("op: 'markering-verberg'") < bg.indexOf('captureVisibleTab(tab.windowId'));
-    const wiz = lees('src/AgentInrichtingWizard.tsx'), pan = lees('src/AgentenPaneel.tsx');
+    const wiz = lees('src/AgentInrichtingStappenplan.tsx'), pan = lees('src/AgentenPaneel.tsx');
     check('extensie-09 (site): koppelcodes staan in [data-ai-verborgen] (wizard, paneel, serverkoppeling); «Створити код» alleen door de mens',
       wiz.includes('<code {...verborgenVoorAi}>{c}</code>') && wiz.includes('onClick={alleenMens(() => void createCode())}') && pan.includes("data-agents-pairing='true' {...verborgenVoorAi}") && srv.includes('<pre {...verborgenVoorAi}><code>{commando}</code></pre>'));
     const { createAgentRoutes } = await import('../../../backend/connectors-routes');

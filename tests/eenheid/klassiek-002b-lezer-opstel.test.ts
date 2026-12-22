@@ -13,7 +13,7 @@ export async function main(): Promise<number> {
   const cssPad = 'src/mail/mail-lezer-opstel-maquette.css';
   const css = readFileSync(cssPad, 'utf8');
   const werkbalk = readFileSync('src/MailLezerWerkbalk.tsx', 'utf8');
-  const geminimaliseerd = readFileSync('src/MailGeminimaliseerdeViewer.tsx', 'utf8');
+  const geminimaliseerd = readFileSync('src/MailGeminimaliseerdeKijker.tsx', 'utf8');
   const dialoog = readFileSync('src/MailNieuwBerichtDialoog.tsx', 'utf8');
   const zwevend = readFileSync('src/MailOpstelZwevend.tsx', 'utf8');
   const zelfTest = readFileSync('tests/eenheid/klassiek-002b-lezer-opstel.test.ts', 'utf8');
@@ -145,7 +145,7 @@ export async function main(): Promise<number> {
   const bestanden: readonly [string, string][] = [
     [cssPad, css],
     ['src/MailLezerWerkbalk.tsx', werkbalk],
-    ['src/MailGeminimaliseerdeViewer.tsx', geminimaliseerd],
+    ['src/MailGeminimaliseerdeKijker.tsx', geminimaliseerd],
     ['src/MailNieuwBerichtDialoog.tsx', dialoog],
     ['src/MailOpstelZwevend.tsx', zwevend],
     ['tests/eenheid/klassiek-002b-lezer-opstel.test.ts', zelfTest],

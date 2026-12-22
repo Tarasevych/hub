@@ -79,7 +79,7 @@ export async function main(): Promise<number> {
   check('.v2-chips mag krimpen (min-width:0;max-width:100%) en het pictogram in een chip krimpt niet mee', /min-width:0;max-width:100%/.test(chipsRij) && decl(v2, '.v2-chip svg') === 'flex:none');
 
   // ------------------------------------------------------------------ 5. veegronde over de andere toestemmings-/goedkeuringsvensters
-  const VENSTERS = ['src/platform/bevestig-toegang.css', 'src/connector-v2/connector-v2.css', 'src/connector-v2/koppel-wizard-plaats.css', 'src/mcp-toestemming-venster.css',
+  const VENSTERS = ['src/platform/bevestig-toegang.css', 'src/connector-v2/connector-v2.css', 'src/connector-v2/koppel-stappenplan-plaats.css', 'src/mcp-toestemming-venster.css',
     'src/ai-bevestiging/bevestigingen.css', 'src/extensie/BrowserEnAgenten.css', 'src/extensie/ExtensieOntgrendeling.css'];
   for (const f of VENSTERS) {
     const r = regels(lees(f));

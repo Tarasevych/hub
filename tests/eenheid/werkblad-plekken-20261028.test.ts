@@ -2,7 +2,7 @@
 // Draaien: node scripts/eenheidstests.mjs werkblad-plekken
 import { MAAT_AUTO, STANDAARD_INDELING, type Blok, type Knoop, type Onderdeel } from '../../shared/werkblad-blokken';
 import { LaagGeschiedenis, beoordeelNeerzetting as B, hoogte, isGesloten, maakPlek, maatklasse, redenTekst, type PlekContext } from '../../shared/werkblad-plekken';
-import type { DesktopEntry } from '../../shared/werkblad-v3-types';
+import type { DesktopEntry } from '../../shared/werkblad-v3-typen';
 
 const res: Array<{ naam: string; ok: boolean }> = [];
 const check = (naam: string, ok: boolean, info = '') => { res.push({ naam, ok }); console.log(`${ok ? 'OK  ' : 'FOUT'} ${naam}${info ? ` — ${info}` : ''}`); };

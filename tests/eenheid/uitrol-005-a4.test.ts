@@ -44,7 +44,7 @@ export async function main(): Promise<number> {
     );
     grantId = String(g.rows[0].id);
 
-    const { liveStand, runsSynchroniseren } = await import('../../backend/uitrol-runs');
+    const { liveStand, runsSynchroniseren } = await import('../../backend/uitrol-uitvoeringen');
 
     // Сценарій 1: run RUN_OLD перейшов у 'klaar', але викликано ЛИШЕ liveStand() (без overzicht/synchroniseer)
     const t0 = Date.now() - 120_000;

@@ -8,7 +8,7 @@
 //   1. ROOK_DB: de installer maakt een lege database `mijnruimte_rook_<stempel>` (als postgres) en geeft de naam hier door. ELKE
 //      DATABASE_URL* in de omgeving wordt naar die database omgebogen; een naam die niet met `mijnruimte_rook_` begint wordt
 //      geweigerd — dit proces kan dus nooit op de productiedatabase werken.
-//   2. `--migreren`: de migraties van deze release in die lege database (server/migrate.ts, migratierol).
+//   2. `--migreren`: de migraties van deze release in die lege database (server/migreer.ts, migratierol).
 //   3. De site zelf (server/start.ts → createServer) achter een zelfondertekend TLS-certificaat op een vrije loopback-poort
 //      (de app-CSP heeft upgrade-insecure-requests; Secure-cookies; dus HTTPS), met DIST_DIR = de dist/ van de nieuwe release.
 //   4. Een testeigenaar `rook-<stempel>@rook.invalid` via een nagebootste Google-aanmelding (fetch naar Google wordt in dit proces
@@ -102,13 +102,13 @@ async function hoofd(): Promise<number> {
   if (!existsSync(join(process.env.DIST_DIR, 'index.html'))) { zeg(`DIST_DIR zonder index.html: ${process.env.DIST_DIR}`); return 2; }
 
   if (vlag('--migreren')) {
-    const { migrate } = await import('./migrate');
+    const { migrate } = await import('./migreer');
     const t0 = Date.now();
     const gedaan = await migrate();
     zeg(`migraties: ${gedaan.length} uitgevoerd in ${Date.now() - t0} ms`);
   }
 
-  const { SERVICE_HOSTS, PUBLIC_DOMAIN } = await import('../backend/deployment-identiteit');
+  const { SERVICE_HOSTS, PUBLIC_DOMAIN } = await import('../backend/uitrol-identiteit');
   const G = nepGoogle(process.env.GOOGLE_OAUTH_CLIENT_ID);
   // Serverlog (één regel per verzoek) niet in het installatielogboek: alleen fouten blijven zichtbaar.
   const echteLog = console.log;

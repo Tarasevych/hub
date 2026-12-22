@@ -20,7 +20,7 @@ import {
 } from '../../shared/ruimte-scheiding';
 import { foutTekst } from './fouten';
 import './agenten.css';
-import './agenten-tabs-2.css';
+import './agenten-tabbladen-2.css';
 import './agenten-toegang-maquette.css';
 
 type DienstRij = { dienst: DeelbareDienst; stand: DienstStand; vorigeStand: DienstStand; gewijzigdOp: number; bevestigdDoor: string; bevrorenOp: number | null; bevrorenOorzaak: Oorzaak | '' };

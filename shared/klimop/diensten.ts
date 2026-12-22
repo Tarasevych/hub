@@ -137,7 +137,7 @@ export const STANDAARD_DIENST_ISOLATIE_PROFIELEN: Readonly<Record<KlimopDienstId
 
 /**
  * KLIMOP-021: звіряє всі 11 ізоляційних профілів «Плюща» з канонічною картою `SERVICE_HOSTS`
- * (`backend/deployment-identiteit.ts`), щоб жодна служба не посилалася на відсутній у реєстрі вузол чи піддомен.
+ * (`backend/uitrol-identiteit.ts`), щоб жодна служба не посилалася на відсутній у реєстрі вузол чи піддомен.
  */
 export function controleerDienstIsolatieTegenServiceHosts(
   serviceHosts: Readonly<Record<string, string>>,

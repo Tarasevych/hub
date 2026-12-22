@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import type pg from 'pg';
 
-import { nodeTestSuite } from './hulp/node-test-main.ts';
+import { nodeTestSuite } from './hulp/node-test-hoofd.ts';
 import { nepGeheim } from './hulp/nep-geheim.ts';
 import { nepBrowser } from './hulp/nep-browser.ts';
 import { contrast as wcagContrast, luminantie, ACHTERGROND } from './hulp/kleur.ts';
@@ -383,7 +383,7 @@ function kern(): Promise<KernBundel> {
         "export * as klimopOpslag from './backend/klimop-overdracht-opslag.ts';",
         "export * as stapOpNood from './backend/stap-op-noodschakelaar.ts';",
         "export * as vlaggenBeheer from './backend/vlaggen.ts';",
-        "export * as veiligeFetch from './backend/veilige-fetch.ts';",
+        "export * as veiligeFetch from './backend/veilig-ophalen.ts';",
         "export * as cloudM4 from './backend/cloud-verbinding-m4-routes.ts';",
         "export * as cloudM6 from './backend/cloud-m6-beheer-routes.ts';",
         "export * as cloudM8 from './backend/cloud-m8-routes.ts';",
@@ -393,7 +393,7 @@ function kern(): Promise<KernBundel> {
         "export * as tgVenster from './backend/telegram-aanmelden/venster.ts';",
         "export * as mcpOrigin from './backend/mcp-origin.ts';",
         "export * as notitiesVnext from './backend/notities-vnext.ts';",
-        "export * as identiteit from './backend/deployment-identiteit.ts';",
+        "export * as identiteit from './backend/uitrol-identiteit.ts';",
         "export * as backendIndex from './backend/index.ts';",
       ].join('\n');
       await build({
@@ -3199,7 +3199,7 @@ test('L2-M2-46: перевіряльники taalwetOvertreding та taalFouten 
   assert.deepEqual(zuiverPaar, []);
 });
 
-test('L2-M2-47: сторож klant-servergrens-controle.mjs підтверджує нульове проникнення серверних модулів у клієнтський граф src/main.tsx · geen servermodules in clientbundel', async () => {
+test('L2-M2-47: сторож klant-servergrens-controle.mjs підтверджує нульове проникнення серверних модулів у клієнтський граф src/hoofd.tsx · geen servermodules in clientbundel', async () => {
   const r = spawnSync(process.execPath, ['scripts/klant-servergrens-controle.mjs', '--stil'], {
     cwd: process.cwd(),
     encoding: 'utf8',

@@ -144,7 +144,7 @@ export async function main(): Promise<number> {
   check('коротке «ghp_» без 36 знаків не є секретом', pakketGeheimInhoud(nepGeheim('gh', 'p_abc')) === null);
   check('.env.example — зразок, не секрет', pakketGeheimNaam('.env.example') === null && pakketGeheimNaam('deploy/.env.sample') === null);
   check('.env і .env.production — секрети', pakketGeheimNaam('.env') === '.env-bestand' && pakketGeheimNaam('server/.env.production') === '.env-bestand');
-  check('sleutelbestand поза tests/ — секрет, у tests/ — ні', pakketGeheimNaam('deploy/tls.key') === 'sleutelbestand' && pakketGeheimNaam('tests/fixtures/x.pem') === null);
+  check('sleutelbestand поза tests/ — секрет, у tests/ — ні', pakketGeheimNaam('deploy/tls.key') === 'sleutelbestand' && pakketGeheimNaam('tests/bouwstenen/x.pem') === null);
   check('Windows-шлях теж розпізнається', pakketGeheimNaam('deploy\\geheim.pem') === 'sleutelbestand');
   check('package-lock.json не перевіряється на вміст (лише хеші пакетів)', !pakketTekstBestand('package-lock.json') && pakketTekstBestand('src/a.tsx'));
 

@@ -52,9 +52,9 @@ export const TELEGRAM_IDEEEN_AUDIT_2026: readonly TelegramIdeeAuditItem[] = Obje
       'src/werkblad/WerkbladV3.tsx',
       'src/werkblad/canvas/Canvas.tsx',
       'src/werkblad/blokken/EigenschappenPaneel.tsx',
-      'src/werkblad/widgets/Post.tsx',
-      'src/sitebouwer/HostEditorShell.tsx',
-      'src/sitebouwer/BouwerWerkbladEnSkillsModal.tsx',
+      'src/werkblad/onderdelen/Post.tsx',
+      'src/sitebouwer/HostBewerkerSchil.tsx',
+      'src/sitebouwer/BouwerWerkbladEnVaardighedenVenster.tsx',
     ],
     checklist: [
       { uk: 'Вільне полотно x/y/w/h, ресайз за краї й кути, 3 екрани', nl: 'Vrij canvas x/y/w/h, rand- en hoekschaling, 3 schermen', klaar: true },
@@ -123,7 +123,7 @@ export const TELEGRAM_IDEEEN_AUDIT_2026: readonly TelegramIdeeAuditItem[] = Obje
     bewijsBestanden: [
       'zelf-hosten/docker-compose.zelf-hosten.yml',
       'zelf-hosten/Caddyfile.zelf-hosten',
-      'scripts/installer/Install-MijnRuimte.cmd',
+      'scripts/installatie/Installeer-MijnRuimte.cmd',
       'backend/juridisch.ts',
       'backend/betalingen-stripe.ts',
       'src/merk/officieel/HERKOMST.json',

@@ -473,7 +473,7 @@ export function telegramRoutes(deps: TelegramDeps): Record<string, RouterMiddlew
   };
 }
 
-/** De openbare routes (voor PUBLIEKE_ROUTES in server/platform/auth-poort.ts, met reden). */
+/** De openbare routes (voor PUBLIEKE_ROUTES in server/platform/aanmeld-poort.ts, met reden). */
 export const TELEGRAM_PUBLIEKE_ROUTES: Readonly<Record<string, string>> = Object.freeze({
   'GET /api/aanmelden/telegram/config': 'Telegram-knop op het aanmeldscherm: zichtbaar ja/nee, botnaam, stand (geen geheimen)',
   'POST /api/aanmelden/telegram/start': 'Telegram-aanmelding starten (vóór de sessie; transactie + bindingscookie)',

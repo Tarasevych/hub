@@ -8,7 +8,7 @@ import { checker } from './hulp/nep-google';
 export async function main(): Promise<number> {
   const { check, einde } = checker('uitrol-kandidaten-zoeken-20261020');
   const bron = readFileSync('backend/uitrol-goedkeuring.ts', 'utf8');
-  const types = readFileSync('src/uitrol/types.ts', 'utf8');
+  const types = readFileSync('src/uitrol/typen.ts', 'utf8');
   const dialoog = readFileSync('src/uitrol/AgentToevoegen.tsx', 'utf8');
   const view = readFileSync('src/BeheerUitrolWeergave.tsx', 'utf8');
 

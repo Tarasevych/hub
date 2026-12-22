@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checker } from './hulp/nep-google';
-import { SERVICE_HOSTS } from '../../backend/deployment-identiteit';
+import { SERVICE_HOSTS } from '../../backend/uitrol-identiteit';
 import { sourceOfAudit } from '../../backend/site-activiteit';
 import { geheugenSiteBouwerCmsOpslag } from '../../backend/sitebouwer-cms-opslag';
 import { behandelPubliekeFormulierInzending, createSiteBouwerCmsRoutes } from '../../backend/sitebouwer-cms-routes';
@@ -383,7 +383,7 @@ async function scenarioMailCrmOmgekeerdZoeken(): Promise<void> {
 }
 
 async function scenarioIntegratiePunten(): Promise<void> {
-  const studioSrc = readFileSync(join(WORTEL, 'src/sitebouwer/BouwerStudio.tsx'), 'utf8');
+  const studioSrc = readFileSync(join(WORTEL, 'src/sitebouwer/BouwerWerkplaats.tsx'), 'utf8');
   const formPaneelSrc = readFileSync(join(WORTEL, 'src/sitebouwer/BouwerFormulierenPaneel.tsx'), 'utf8');
   const startSrc = readFileSync(join(WORTEL, 'server/start.ts'), 'utf8');
   const indexSrc = readFileSync(join(WORTEL, 'backend/index.ts'), 'utf8');

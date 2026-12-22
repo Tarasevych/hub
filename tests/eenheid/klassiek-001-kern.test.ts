@@ -14,13 +14,13 @@ export async function main(): Promise<number> {
   const kern = readFileSync('src/thema/kern.ts', 'utf8');
   const canonicalRuntime = readFileSync('public/canonical-service.js', 'utf8');
   const paletten = readFileSync('src/thema/paletten.ts', 'utf8');
-  const useThema = readFileSync('src/thema/useThema.ts', 'utf8');
+  const useThema = readFileSync('src/thema/gebruikThema.ts', 'utf8');
   const themaInstellingen = readFileSync('src/thema/ThemaInstellingen.tsx', 'utf8');
   const accountMenu = readFileSync('src/CanoniekAccountMenu.tsx', 'utf8');
   const accountMenuV3 = readFileSync('src/accountmenu-v3/AccountMenuV3.tsx', 'utf8');
   const am3Voorkeuren = readFileSync('src/accountmenu-v3/accountmenu-v3-voorkeuren.ts', 'utf8');
   const indexHtml = readFileSync('index.html', 'utf8');
-  const mainTsx = readFileSync('src/main.tsx', 'utf8');
+  const mainTsx = readFileSync('src/hoofd.tsx', 'utf8');
 
   const klassiekHulp = readFileSync('src/maquette-kern/klassiek-hulp.ts', 'utf8');
   const maquetteHeld = readFileSync('src/maquette-kern/MaquetteHeld.tsx', 'utf8');
@@ -72,7 +72,7 @@ export async function main(): Promise<number> {
   const idxAanmelden = mainTsx.indexOf("import './maquette-kern/maquette-aanmelden.css';");
   const idxKlassiek = mainTsx.indexOf("import './maquette-kern/maquette-klassiek.css';");
   check(
-    'src/main.tsx підключає maquette-klassiek.css одразу після maquette-aanmelden.css',
+    'src/hoofd.tsx підключає maquette-klassiek.css одразу після maquette-aanmelden.css',
     idxAanmelden > 0 && idxKlassiek > idxAanmelden,
   );
 
@@ -130,11 +130,11 @@ export async function main(): Promise<number> {
     ['src/thema/kern.ts', kern],
     ['public/canonical-service.js', canonicalRuntime],
     ['src/thema/paletten.ts', paletten],
-    ['src/thema/useThema.ts', useThema],
+    ['src/thema/gebruikThema.ts', useThema],
     ['src/thema/ThemaInstellingen.tsx', themaInstellingen],
     ['src/CanoniekAccountMenu.tsx', accountMenu],
     ['src/accountmenu-v3/accountmenu-v3-voorkeuren.ts', am3Voorkeuren],
-    ['src/main.tsx', mainTsx],
+    ['src/hoofd.tsx', mainTsx],
     ['src/maquette-kern/klassiek-hulp.ts', klassiekHulp],
     ['src/maquette-kern/MaquetteHeld.tsx', maquetteHeld],
     ['src/maquette-kern/MaquetteSectieKaart.tsx', maquetteKaart],

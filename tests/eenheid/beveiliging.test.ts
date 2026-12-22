@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createOAuthMaterial, takeOAuthMaterial } from '../../backend/oauth-pkce';
-import { pinnedFetch, privateAddress } from '../../backend/veilige-fetch';
+import { pinnedFetch, privateAddress } from '../../backend/veilig-ophalen';
 import { clearLoginFailures, lockoutRemaining, openWithEnvKey, pepperedHash, registerLoginFailure, sealWithEnvKey } from '../../server/platform/beveiliging';
 import { closePool } from '../../server/platform/pg';
 import { db } from '../../server/platform/db';

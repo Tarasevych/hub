@@ -217,7 +217,7 @@ export async function main(): Promise<number> {
     'src/agenda/v3/onderdelen/GebeurtenisDetail.tsx',
     'src/klantrelatiebeheer/Koppelingen.tsx',
     'src/ai-ecosysteem/GeheugenTakenPaneel.tsx',
-    'src/werkblad/widgets/Taken.tsx',
+    'src/werkblad/onderdelen/Taken.tsx',
     'src/afstemming-vnext/KaartDetail.tsx',
     'src/github/SpiegelEnBrugPaneel.tsx',
     'src/huis/onderdelen/Apparaten.tsx',

@@ -1,6 +1,6 @@
 // Koppelcode voor de SERVER ZELF als apparaat van de eigenaar (zone G, 22.10.2026). Wordt door de installer (root) gestart als de
 // dienstgebruiker met de geheimen van de dienst (systemd-run -p User=mijnruimte -p EnvironmentFile=geheimen.env, precies zoals
-// migrate.mjs en rook.mjs), NOOIT door de site zelf: de site mag zichzelf geen toegang tot haar eigen host geven. De code is dezelfde
+// migreer.mjs en rook.mjs), NOOIT door de site zelf: de site mag zichzelf geen toegang tot haar eigen host geven. De code is dezelfde
 // eenmalige koppelcode als op mcp.* → Пристрої (5 minuten, alleen de hash in de database, ruimte 'technisch'), en wordt door
 // deploy/apparaat-inrichten.sh via stdin aan `agent.mjs pair --code -` gegeven — hij komt nooit in een procestabel of logboek.
 //   node dist-server/apparaat-koppelcode.mjs [--ruimte technisch|prive] [--eigenaar <e-mail>]   → de code op stdout (één regel)

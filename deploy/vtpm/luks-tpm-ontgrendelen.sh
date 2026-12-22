@@ -8,7 +8,7 @@
 # initramfs-tools in, probeert de TPM terwijl de gewone wachtwoordprompt gewoon blijft staan (terugval).
 #
 # Stappen:
-#   tpm         controleert of /dev/tpmrm0 er is (na stap1-admin.ps1 op de host)
+#   tpm         controleert of /dev/tpmrm0 er is (na stap1-beheer.ps1 op de host)
 #   installeren pakketten (clevis, clevis-tpm2, clevis-luks, clevis-initramfs, tpm2-tools) + PCR-controle
 #   binden      INTERACTIEF (vraagt één keer de bestaande LUKS-wachtwoordzin): kopie van de LUKS-header,
 #               NIEUW keyslot met TPM2-sleutel; het wachtwoordslot blijft. Daarna initramfs + controleren.
@@ -29,7 +29,7 @@ pcr_bank() {
 }
 
 doe_tpm() {
-  if [ -e /dev/tpmrm0 ]; then echo "TPM aanwezig: $(ls -l /dev/tpmrm0)"; else echo "GEEN TPM (/dev/tpmrm0 ontbreekt): eerst stap1-admin.ps1 op de host" >&2; exit 1; fi
+  if [ -e /dev/tpmrm0 ]; then echo "TPM aanwezig: $(ls -l /dev/tpmrm0)"; else echo "GEEN TPM (/dev/tpmrm0 ontbreekt): eerst stap1-beheer.ps1 op de host" >&2; exit 1; fi
   if command -v tpm2_getcap >/dev/null; then
     tpm2_getcap properties-fixed 2>/dev/null | grep -A1 -E 'TPM2_PT_(FAMILY_INDICATOR|MANUFACTURER)' | grep -E 'raw|value' | head -4 || true
   fi

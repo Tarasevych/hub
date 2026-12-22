@@ -13,7 +13,7 @@ import { join, resolve } from 'node:path';
 import { checker } from './hulp/nep-google';
 
 const UITVOERDER = resolve('scripts/eenheidstests.mjs');
-const NODE_TEST_MAIN = resolve('tests/eenheid/hulp/node-test-main.ts');
+const NODE_TEST_MAIN = resolve('tests/eenheid/hulp/node-test-hoofd.ts');
 const nodeTestSuiteBestand = (tests: string) => `import { nodeTestSuite } from ${JSON.stringify(NODE_TEST_MAIN)};\nconst { test, main } = nodeTestSuite();\nexport { main };\n${tests}\n`;
 const draai = (args: string[], cwd = process.cwd()) => spawnSync(process.execPath, [UITVOERDER, ...args], { cwd, encoding: 'utf8', env: { ...process.env }, timeout: 120000 });
 

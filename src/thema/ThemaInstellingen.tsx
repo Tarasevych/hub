@@ -7,11 +7,11 @@ import { Clock, LocateFixed, Monitor, Moon, Pause, Play, Sun, SunMoon, X } from 
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import type { ThemePreference } from '../gedeelde-voorkeuren';
 import { leesKeuze, PLAATSEN, STANDAARD_PLAATS, zonTijden, type AutoInstelling, type Palet } from './kern';
-import { hervatAuto, pauzeerAuto, useAutoStatus, zetAuto, zetPalet } from './useThema';
+import { hervatAuto, pauzeerAuto, useAutoStatus, zetAuto, zetPalet } from './gebruikThema';
 import { KLASSIEK_WIT_MODI, KLASSIEK_ZWART_MODI, klassiekWaarden, kleurWaarden, MAQUETTE, SECTIES, type Sectie } from './paletten';
 import './thema-instellingen.css';
 import { AccentKeuze, TransparantieEnEffecten } from './WeergaveVoorkeuren';
-import { useThemaStand } from './useThema';
+import { useThemaStand } from './gebruikThema';
 import { ACCENT_NAMEN } from './weergave-stijl';
 import { LAAG_UITLEG, VoorbeeldVenster, ZoneBlok, ZoneVoet, type ZoneLaag } from './VormgevingZone';
 import { achtergrondNiveau, achtergrondVolledig, UITERLIJK_EFFECTEN_STANDAARD } from '../../shared/uiterlijk';

@@ -17,7 +17,7 @@ import { randomToken, sha256 } from './connectors-crypto';
 import * as store from './connectors-opslag';
 import { agentOnline, registreerTerminal, stuurNaarAgent, stuurTerminalOpen } from './connectors-gateway';
 import { actieveActivatie, TAB_RE, TechFout, type Gebruiker } from './tech-profiel';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import { geldigeSleutelsVan, gebruikerVanSleutel, sleutelUitCookie } from './tech-bundels';
 import { meld } from './melder';
 import { magApparaat } from '../shared/terminal';
@@ -266,7 +266,7 @@ export function _zetCookieEigenaar(f: CookieEigenaar | null) { eigenaarVanSleute
 
 /**
  * WS-upgrade van /terminal/ws.
- * SEC-002 (slot x, NAUWK-01; dezelfde opbouw als de tunnel na slot t, backend/remote-bureaublad.ts upgrade()):
+ * SEC-002 (slot x, NAUWK-01; dezelfde opbouw als de tunnel na slot t, backend/extern-bureaublad.ts upgrade()):
  * Vroeger keek terminalUpgrade() EERST naar de stand: geen sessie die op haar browser wacht → meteen 403; wel zo'n sessie → 101, of 503
  * als 8 onaangemelde verbindingen open stonden. Zo zag een anoniem (Origin is buiten een browser vrij te kiezen) of er een terminal
  * openging, en met 8 verbindingen sloot hij de browser van de eigenaar met 503 buiten. Nu:

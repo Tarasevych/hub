@@ -9,7 +9,7 @@
 //   2. de HOST moet op de witte lijst van de EIGENAAR staan (mcp-rechten.json → externeMcpHosts, of
 //      EXTERNE_MCP_HOSTS); een lege lijst betekent: geen enkele vreemde server mag,
 //   3. een frequentiegrens per verbinding (MCP_GRENZEN.perMinuut),
-//   4. tijd en bytes: de grenzen van backend/veilige-fetch.ts.
+//   4. tijd en bytes: de grenzen van backend/veilig-ophalen.ts.
 //
 // Alles wat terugkomt is DATA: de namen, titels, beschrijvingen en schema's van vreemde hulpmiddelen worden
 // opgeschoond en gemarkeerd (externeBeschrijving), de resultaten gaan door untrusted() van connectors-hulpmiddelen.ts.

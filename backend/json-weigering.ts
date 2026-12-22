@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { getPool } from '../server/platform/pg';
 import { auditToevoegen, ipHash } from '../server/platform/audit';
 import { registreerJsonWeigeringMelder, type JsonWeigering } from '../server/platform/router';
-import { ECOSYSTEM_COOKIE } from './deployment-identiteit';
+import { ECOSYSTEM_COOKIE } from './uitrol-identiteit';
 import { meldBeveiligingsWijzigingBeperkt } from './beveiliging-meldingen';
 
 const sha = (v: string) => createHash('sha256').update(v).digest('hex');

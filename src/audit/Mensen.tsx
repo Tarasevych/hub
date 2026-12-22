@@ -2,7 +2,7 @@
 import { Bot, KeyRound, Package, Shield, SlidersHorizontal, UserRound, MonitorSmartphone, Fingerprint, Wrench } from 'lucide-react';
 import AgentLogo, { agentSlugVan } from '../agenten/AgentLogo';
 import type { Doel } from '../../shared/beheer-journaal';
-import type { Persoon } from './types';
+import type { Persoon } from './typen';
 
 const hue = (s: string) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 

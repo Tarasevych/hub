@@ -18,7 +18,7 @@ export async function main(): Promise<number> {
 
   // 1. CSS пошти: при фіксованому розгорнутому меню (.sidebar-pinned) пошта зсувається на 316px без перекриття.
   const menuV2 = lees('src/menu-v2.css');
-  const gelaagd = lees('src/mail-gelaagde-inbox.css');
+  const gelaagd = lees('src/mail-gelaagd-postvak.css');
   const lezer = lees('src/mail-lezer-verbeteringen.css');
   const werkruimteCss = lees('src/google-mail-werkruimte.css');
 

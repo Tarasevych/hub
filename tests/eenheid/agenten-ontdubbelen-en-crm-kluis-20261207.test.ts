@@ -1,7 +1,7 @@
 // RELEASE-001 (R1.4, R2.3, R2.4, R3.5-A, R3.5-C):
 // - src/agenten/gegevens.ts gedeelde SWR/referentieteller-poller + src/merk lui laden
 // - Klantrelatiebeheer 423 -> openKluisKaart(ctx) + KLUIS_OPEN_GEBEURTENIS auto-herladen
-// - enkele createRoot() in src/main.tsx zonder 12s MutationObserver in index.html + verenigd AccountMenuV3.
+// - enkele createRoot() in src/hoofd.tsx zonder 12s MutationObserver in index.html + verenigd AccountMenuV3.
 import { readFileSync } from 'node:fs';
 import { checker } from './hulp/nep-google';
 import * as kluisPoort from '../../src/platform/kluis-poort';
@@ -91,13 +91,13 @@ export async function main(): Promise<number> {
   );
 
   // 3. Structurele R1.4, R2.3, R2.4 garanties: 1 createRoot(), geen 12s MutationObserver, AccountMenuV3.
-  const mainBron = readFileSync('src/main.tsx', 'utf8');
+  const mainBron = readFileSync('src/hoofd.tsx', 'utf8');
   const indexHtml = readFileSync('index.html', 'utf8');
   const accountMenuBron = readFileSync('src/CanoniekAccountMenu.tsx', 'utf8');
   const createRootAantal = (mainBron.match(/\bcreateRoot\s*\(/g) || []).length;
 
   check(
-    'src/main.tsx roept createRoot() exact 1 keer aan (portaalarchitectuur)',
+    'src/hoofd.tsx roept createRoot() exact 1 keer aan (portaalarchitectuur)',
     createRootAantal === 1 && mainBron.includes('createPortal'),
     `createRootAantal=${createRootAantal}`,
   );

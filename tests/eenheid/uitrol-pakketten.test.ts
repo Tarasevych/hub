@@ -30,7 +30,7 @@ export async function main(): Promise<number> {
   try {
     const kolommen = await sys.query(`SELECT 1 FROM information_schema.columns WHERE table_schema='app' AND table_name='uitrol_runs' AND column_name='pakket_pad'`);
     if (!kolommen.rows[0]) { console.log('OVERGESLAGEN: migratie 0061 niet toegepast'); return einde(); }
-    const r = await import('../../backend/uitrol-runs');
+    const r = await import('../../backend/uitrol-uitvoeringen');
     const gh = await import('../../backend/uitrol-github');
     await sys.query("DELETE FROM app.uitrol_runs WHERE id LIKE '2028%' OR id LIKE 'ssh-2028%' OR id LIKE 'ev-2028%'");
     await sys.query('DELETE FROM app.uitrol_github_instellingen');

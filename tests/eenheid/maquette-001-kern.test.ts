@@ -16,7 +16,7 @@ export async function main(): Promise<number> {
   const gast = readFileSync('src/GastToegang.tsx', 'utf8');
   const autoriseer = readFileSync('src/EigenaarIdentiteitAutoriseer.tsx', 'utf8');
   const aanmeldenCss = readFileSync('src/maquette-kern/maquette-aanmelden.css', 'utf8');
-  const mainTsx = readFileSync('src/main.tsx', 'utf8');
+  const mainTsx = readFileSync('src/hoofd.tsx', 'utf8');
 
   // 1. Єдине оформлення центру облікового запису без альтернативних макетів і перемикачів.
   check(
@@ -133,7 +133,7 @@ export async function main(): Promise<number> {
     ['src/GastToegang.tsx', gast],
     ['src/EigenaarIdentiteitAutoriseer.tsx', autoriseer],
     ['src/maquette-kern/maquette-aanmelden.css', aanmeldenCss],
-    ['src/main.tsx', mainTsx],
+    ['src/hoofd.tsx', mainTsx],
     ['tests/eenheid/maquette-001-kern.test.ts', readFileSync('tests/eenheid/maquette-001-kern.test.ts', 'utf8')],
   ];
   const overtredingen = bestanden.filter(([, inhoud]) => VERBODEN_LETTERS.test(inhoud)).map(([pad]) => pad);

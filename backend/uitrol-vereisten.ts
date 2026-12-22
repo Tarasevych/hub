@@ -51,7 +51,7 @@ export const standaardOmgeving = (opties: { passkeyKlaar: () => Promise<boolean>
   actief: () => { const r = releaseInfo(); return { versie: String(r.versie || ''), commit: HEX40.test(String(r.commit || '')) ? String(r.commit) : '' }; },
   laatsteRootBasis: async () => {
     try {
-      await import('./uitrol-runs').then((m) => m.runsSynchroniseren()).catch(() => undefined);
+      await import('./uitrol-uitvoeringen').then((m) => m.runsSynchroniseren()).catch(() => undefined);
       const { rows } = await sys().query(
         `SELECT r.versie,
                 COALESCE(NULLIF(r.bron_commit, ''), (SELECT v.bron_commit FROM app.uitrol_voorstellen v WHERE v.versie = r.versie AND v.bron_commit ~ '^[0-9a-f]{40}$' ORDER BY v.bijgewerkt_op DESC LIMIT 1), '') AS commit

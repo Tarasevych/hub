@@ -8,7 +8,7 @@
 // Zuiver: geen DOM, geen fetch. Getest in tests/eenheid/uitrol-geschiedenis-tijdlijn-20261022.test.ts.
 import type { PogingUit } from '../../shared/uitrol-pogingen';
 import { pogingActie } from '../../shared/uitrol-pogingen';
-import type { Lang, Run, Voorstel } from './types';
+import type { Lang, Run, Voorstel } from './typen';
 
 export type TijdlijnSoort = 'run' | 'poging' | 'voorstel';
 /** Eén stand per regel: de staten van een run, plus «teruggedraaid» (op verzoek), «autoterug» (door de bewaker/rendercontrole) en de einden van een voorstel. */

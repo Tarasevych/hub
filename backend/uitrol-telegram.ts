@@ -17,7 +17,7 @@ import {
   readOwnerVaultPlaintext,
 } from './api-platform-kluis';
 import { schrijfBeheerAudit } from './audit-gebeurtenis';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import { releaseInfo } from './uitgave-info';
 import { pakkettenDir } from './uitrol-github';
 import {
@@ -1160,7 +1160,7 @@ export async function archiveerRunNaarTelegram(eigenaar: { id: string; email?: s
   });
 }
 
-/** Викликається неблокувально після успішного встановлення випуску (backend/uitrol-runs.ts), суворо послідовно в черзі. */
+/** Викликається неблокувально після успішного встановлення випуску (backend/uitrol-uitvoeringen.ts), суворо послідовно в черзі. */
 export function naInstallatieTelegram(runId: string) {
   autoWachtrij = autoWachtrij
     .catch(() => undefined)

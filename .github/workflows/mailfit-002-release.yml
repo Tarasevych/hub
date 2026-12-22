@@ -102,7 +102,7 @@ jobs:
             sleep 1
           done
           curl -fsS 'http://127.0.0.1:4179/tests/visueel/mailfit-voorbeeld.html' > /dev/null
-          node tests/visueel/mailfit-screen.mjs | tee uitvoer/mailfit-geometry.log
+          node tests/visueel/mailfit-scherm.mjs | tee uitvoer/mailfit-geometry.log
           test -s uitvoer/mailfit-390.png
           test -s uitvoer/mailfit-1920.png
       - name: Preserve real, nonempty visual and test evidence

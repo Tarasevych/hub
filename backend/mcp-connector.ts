@@ -27,7 +27,7 @@ import { geefVoorNieuweKoppeling } from './ai-toegang';
 import { meldLijstGewijzigd, sluitStromenVan } from './connector-v2-stroom';
 import { callTool, listTools, resolveAlias, taalVanGebruiker, V2_ALLEEN, vertaal, type ToolDef } from './connectors-hulpmiddelen';
 import type { ToolTaal } from '../shared/hulpmiddel-teksten';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import * as st from './mcp-connector-opslag';
 import { CimdFoutmelding, cimdAan, cimdKlant, isCimdClientId, type Ophaler } from './mcp-cimd';
 import { eenKeerPer } from './beheer-journaal';

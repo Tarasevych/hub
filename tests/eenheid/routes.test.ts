@@ -2,7 +2,7 @@
 // Faalt als een route buiten PUBLIEKE_ROUTES een anoniem verzoek met 2xx beantwoordt (vergeten controle),
 // als de allowlist routes noemt die niet (meer) bestaan, of als het vangnet / requireAuth niet werkt.
 import { closePool } from '../../server/platform/pg';
-import { PUBLIEKE_ROUTES, registreerSessieControle, requireAuth } from '../../server/platform/auth-poort';
+import { PUBLIEKE_ROUTES, registreerSessieControle, requireAuth } from '../../server/platform/aanmeld-poort';
 import { json, router } from '../../server/platform/router';
 import { sessieGeverifieerd, zetGebruiker } from '../../server/platform/context';
 

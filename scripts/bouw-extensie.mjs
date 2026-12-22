@@ -1,6 +1,6 @@
 // Bouwt de downloads van de browserextensie in dist/downloads/:
 //   mijn-ruimte-extension.zip        voor "Load unpacked" en voor de Chrome Web Store (zonder update_url)
-//   Install-MijnRuimte.cmd / install-mijn-ruimte.sh   helpers die het installeren zoveel mogelijk automatiseren
+//   Installeer-MijnRuimte.cmd / installeer-mijn-ruimte.sh   helpers die het installeren zoveel mogelijk automatiseren
 //   mijn-ruimte-extension.crx + updates.xml           eigen CRX3 (ondertekend met `node scripts/onderteken-extensie.mjs`), alleen als hij nog actueel is
 //   extension-version.json           versie, controlesom, link naar de winkel, beschikbare helpers en CRX
 // Draait na `vite build` (dist/ bestaat dan) en schrijft de pictogrammen ook naar extension/icons/, zodat "Load unpacked"
@@ -111,8 +111,8 @@ if (existsSync(infoPath) && existsSync(crxPath)) {
 // Helpers die het installeren zoveel mogelijk automatiseren (Chrome staat stil installeren buiten de Web Store niet toe):
 // downloaden, controlesom controleren, uitpakken op een vaste plek, de extensiepagina openen, het pad op het klembord.
 const installers = [];
-for (const [src, dest] of [['Install-MijnRuimte.cmd', 'Install-MijnRuimte.cmd'], ['install-mijn-ruimte.sh', 'install-mijn-ruimte.sh']]) {
-  const template = join(root, 'scripts', 'installer', src);
+for (const [src, dest] of [['Installeer-MijnRuimte.cmd', 'Installeer-MijnRuimte.cmd'], ['installeer-mijn-ruimte.sh', 'installeer-mijn-ruimte.sh']]) {
+  const template = join(root, 'scripts', 'installatie', src);
   if (!existsSync(template)) continue;
   const text = readFileSync(template, 'utf8').replaceAll('@@SHA256@@', sha256).replaceAll('@@VERSION@@', manifest.version);
   // Windows: CRLF; shell: LF.

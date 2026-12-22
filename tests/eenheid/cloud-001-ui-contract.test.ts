@@ -134,7 +134,7 @@ export async function main(): Promise<number> {
   const canonicalJs = lees('public/canonical-service.js');
   const menuModel = lees('shared/menu-model.ts');
   const werkbladReg = lees('shared/werkblad-register.ts');
-  const authPoort = lees('server/platform/auth-poort.ts');
+  const authPoort = lees('server/platform/aanmeld-poort.ts');
   const verenigd = lees('src/VerenigdDienstApp.tsx');
   const wissel = lees('src/CloudVnextWissel.tsx');
 
@@ -159,7 +159,7 @@ export async function main(): Promise<number> {
   const uiBestanden = [
     'src/cloud-vnext/DeelVenster.tsx',
     'src/cloud-vnext/GedeeldWeergave.tsx',
-    'src/cloud-vnext/map-upload-hulp.ts',
+    'src/cloud-vnext/map-oplaad-hulp.ts',
     'src/cloud-vnext/onderdelen/Gedeeld.tsx',
     'src/cloud-vnext/onderdelen/Bestanden.tsx',
     'src/cloud-vnext/DetailPaneel.tsx',

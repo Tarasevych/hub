@@ -159,7 +159,7 @@ jobs:
           node scripts/l002-audit.mjs
           node scripts/hulp-vraagtekens-controle.mjs --stil
           node scripts/kleur-contrast-controle.mjs --stil
-          node scripts/mail-slimme-inbox-audit.mjs
+          node scripts/mail-slim-postvak-audit.mjs
           node scripts/keten-controle.mjs --zonder-audit
           node scripts/zoek-ui-catalogus.mjs --controle
           node deploy/agent/agent.mjs selftest --root /tmp
@@ -173,12 +173,12 @@ jobs:
             tests/eenheid/cloud-m6-bestuur.test.mjs \
             tests/eenheid/cloud-m7-beleid.test.mjs \
             tests/eenheid/cloud-m7-crypto.test.mjs \
-            tests/eenheid/cloud-m7-transfer.test.mjs \
+            tests/eenheid/cloud-m7-overdracht.test.mjs \
             tests/eenheid/cloud-m8-verenigd.test.mjs \
             tests/eenheid/cloud-m9-checkpoints.test.mjs \
             tests/eenheid/cloud-m9-composition.test.mjs \
             tests/eenheid/cloud-m9-directory.test.mjs \
-            tests/eenheid/cloud-m9-upload.test.mjs \
+            tests/eenheid/cloud-m9-oplaad.test.mjs \
             tests/eenheid/cloud-migratie-volgorde.test.mjs \
             tests/eenheid/cloud-overdracht-m2.test.mjs \
             tests/eenheid/cloud-overdracht-m3.test.mjs \
@@ -412,7 +412,7 @@ jobs:
           export DIST_DIR="$PWD/dist"
           mkdir -p "$UPLOADS_DIR"
 
-          node dist-server/migrate.mjs | tail -3
+          node dist-server/migreer.mjs | tail -3
           W_MIG="$(openssl rand -hex 24)"
           W_APP="$(openssl rand -hex 24)"
           W_SYS="$(openssl rand -hex 24)"
@@ -423,7 +423,7 @@ jobs:
           export DATABASE_URL_APP="postgres://mijnruimte_app:${W_APP}@127.0.0.1:5432/mijnruimte_schoon"
           export DATABASE_URL_MIGRATIE="postgres://mijnruimte_migrator:${W_MIG}@127.0.0.1:5432/mijnruimte_schoon"
           export DATABASE_URL_SYSTEM="postgres://mijnruimte_system:${W_SYS}@127.0.0.1:5432/mijnruimte_schoon"
-          node dist-server/migrate.mjs | tail -3
+          node dist-server/migreer.mjs | tail -3
 
           npm install --no-save --package-lock=false --ignore-scripts playwright-core@1.56.1
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
@@ -592,7 +592,7 @@ jobs:
               "Ізоляція пошти за просторами: ключі sessionStorage, знімків IndexedDB, запитів списку й фонового завантаження містять простір; MailFunctioneelWeergave, MailZijbalkNavigatie та GoogleMailWerkruimte повністю скидають і перезавантажують обліковий запис, мітки й листи свого простору, відкидаючи застарілі відповіді й помилки попереднього простору."
             ],
             "fixes": [
-              "Усунено перекриття списку листів, верхньої панелі й переглядача на mail.tarasevych.com при фіксованому розгорнутому меню (вирівняно відступи до 316 px у menu-v2.css, mail-gelaagde-inbox.css, mail-lezer-verbeteringen.css і google-mail-werkruimte.css).",
+              "Усунено перекриття списку листів, верхньої панелі й переглядача на mail.tarasevych.com при фіксованому розгорнутому меню (вирівняно відступи до 316 px у menu-v2.css, mail-gelaagd-postvak.css, mail-lezer-verbeteringen.css і google-mail-werkruimte.css).",
               "Усунено миттєве закриття щойно відкритого листа й змішування облікових записів між звичайним і технічним просторами.",
               "Пройдено правила координації (1.4.17), orch behoud, перевірку навичок, TRACE-001, типи клієнта й сервера, повне складання з підписаним CRX3 0.9.7, подвійний прогін міграцій PostgreSQL 16 трьома ролями, живий аудит у Chromium на 1440×900 і 1024×768 та всі 307 наборів випробувань включно з upd-008-mail-menu-ruimtes-20261119 (8/8)."
             ],
@@ -613,7 +613,7 @@ jobs:
               "Ruimtescheiding in e-mail: sessionStorage, IndexedDB-snapshots, lijstaanvragen en voorladen zijn per ruimte gescheiden; MailFunctioneelWeergave, MailZijbalkNavigatie en GoogleMailWerkruimte verversen op ruimtewissel en negeren verouderde antwoorden en fouten."
             ],
             "fixes": [
-              "Overlap van e-mail, bovenbalk en lezer bij vastgepind menu op mail.tarasevych.com verholpen (316 px uitlijning in menu-v2.css, mail-gelaagde-inbox.css, mail-lezer-verbeteringen.css en google-mail-werkruimte.css).",
+              "Overlap van e-mail, bovenbalk en lezer bij vastgepind menu op mail.tarasevych.com verholpen (316 px uitlijning in menu-v2.css, mail-gelaagd-postvak.css, mail-lezer-verbeteringen.css en google-mail-werkruimte.css).",
               "Direct sluiten van geopende berichten en vermenging van postvakken tussen de gewone en technische ruimte verholpen.",
               "Geslaagd: coördinatieregels (1.4.17), orch behoud, vaardigheidscontrole, TRACE-001, client- en servertypen, volledige bouw met ondertekende CRX3 0.9.7, dubbele migraties op PostgreSQL 16 met drie rollen, live Chromium-controle op 1440×900 en 1024×768 en alle 307 testbestanden inclusief upd-008-mail-menu-ruimtes-20261119 (8/8)."
             ],

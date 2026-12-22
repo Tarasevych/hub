@@ -6,12 +6,12 @@ import { Eye, EyeOff, GripVertical, Minus, Pause, Play, Plus, RefreshCw, RotateC
 import {
   BREEDTES, formaatZetten, gelijkeIndeling, HOOGTES, normaliseerIndeling, schuif, standaardIndeling, stap, verbergen, verplaats, widgetDef,
   type Indeling, type WidgetId,
-} from '../../shared/overzicht-widgets';
+} from '../../shared/overzicht-onderdelen';
 import { bewaarIndeling, haalIndeling, haalOverzicht, wisIndeling } from './api';
 import GebruikerKaart from './GebruikerKaart';
-import { WIDGET_ICOON, WidgetInhoud, type WidgetCtx } from './widgets';
-import type { Bron, Context, Lang, Overzicht } from './types';
-import { tr } from './types';
+import { WIDGET_ICOON, WidgetInhoud, type WidgetCtx } from './onderdelen';
+import type { Bron, Context, Lang, Overzicht } from './typen';
+import { tr } from './typen';
 import './overzicht.css';
 import './overzicht-maquette.css';
 

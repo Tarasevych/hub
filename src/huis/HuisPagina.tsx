@@ -9,7 +9,7 @@ import { HuisFout, gekozenWoning, huisClient, kiesWoning, type Overzicht as Over
 import { foutTekst, geledenTekst, serverFout, tr, useSmal, type Lang } from './tekst';
 import { emitCanonicalNotice } from '../canoniek-meldingen';
 import { MaquetteAnkerRail, MaquetteHeld, abonneerOpenLaag, type MaquetteAnkerItem, type MaquetteHeldStatistiek } from '../maquette-kern';
-import { useIsMaquette } from '../thema/useThema';
+import { useIsMaquette } from '../thema/gebruikThema';
 import './huis.css';
 import './huis-kern-maquette.css';
 // SEC-002 (g02): wie zelf nog geen woning heeft, ziet de uitnodigingen al op het startscherm (anders pas onder «Налаштування»).
@@ -19,7 +19,7 @@ import { SkeletBlok } from '../platform/SkeletBlok';
 const Overzicht = lazy(() => import('./onderdelen/Overzicht'));
 const Kamers = lazy(() => import('./onderdelen/Kamers'));
 const Apparaten = lazy(() => import('./onderdelen/Apparaten'));
-const Scenes = lazy(() => import('./onderdelen/Scenes'));
+const Scenes = lazy(() => import('./onderdelen/Sferen'));
 const Automatiseringen = lazy(() => import('./onderdelen/Automatiseringen'));
 const Beveiliging = lazy(() => import('./onderdelen/Beveiliging'));
 const Energie = lazy(() => import('./onderdelen/Energie'));
@@ -27,7 +27,7 @@ const Gebeurtenissen = lazy(() => import('./onderdelen/Gebeurtenissen'));
 const Integraties = lazy(() => import('./onderdelen/Integraties'));
 const Assistent = lazy(() => import('./onderdelen/Assistent'));
 const Instellingen = lazy(() => import('./onderdelen/Instellingen'));
-const Showroom = lazy(() => import('./onderdelen/Showroom'));
+const Showroom = lazy(() => import('./onderdelen/Toonzaal'));
 const Planner = lazy(() => import('./onderdelen/Planner'));
 
 export type OnderdeelProps = { lang: Lang; smal: boolean; woningId: string; ov: OverzichtUit; vernieuw: () => Promise<void>; toon: (t: string, soort?: 'ok' | 'fout') => void; naarTab: (t: HuisTab) => void };

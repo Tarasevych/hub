@@ -504,9 +504,9 @@ a.ag-knop{text-decoration:none}
 .ag{min-width:0;max-width:100%}
 .ag-tabs{max-width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 @media(max-width:414px){.ag-tab-knop{padding:9px 10px;min-height:44px}}
-/* Mobiel 21.10.2026: de tabrij zit in TabsRij (src/uitrol/TabsRij.tsx + .ut-tabs-wrap/.ut-tabs-pijl uit uitrol.css).
+/* Mobiel 21.10.2026: de tabrij zit in TabsRij (src/uitrol/TabbladenRij.tsx + .ut-tabs-wrap/.ut-tabs-pijl uit uitrol.css).
    Breed scherm (> 700 px): tabbladen lopen om — geen scroll, alles zichtbaar. Telefoon: één scrollende rij BINNEN de pagina,
-   met vervaagde rand + pijl als hint (data-meer-links/-rechts); pijlen 44×44 (src/ontwerp/tabs-rij.css). */
+   met vervaagde rand + pijl als hint (data-meer-links/-rechts); pijlen 44×44 (src/ontwerp/tabbladen-rij.css). */
 .ag-tabs-wrap{--ut-bg:var(--bg);--ut-line:var(--line);--ut-text:var(--text);min-width:0;max-width:100%;position:sticky;top:0;z-index:5;background:var(--bg)}
 /* 8.4: липка смуга якорів (.ag-tabs-wrap) і одна довга сторінка. Секція не ховається під смугою. */
 .ag-ankers{min-width:0}

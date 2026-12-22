@@ -126,7 +126,7 @@ jobs:
           node scripts/huis-maquette.mjs --controle
           node scripts/eenheidstests.mjs devtools-schema-tekst-20261112.test.ts
           node scripts/eenheidstests.mjs mcp-r1-beveiliging-20261112.test.ts
-          node scripts/eenheidstests.mjs mcp-2026-07-28-studio.test.ts
+          node scripts/eenheidstests.mjs mcp-2026-07-28-werkplaats.test.ts
       - name: Перевірити типи та скласти застосунок разом із макетом розумного будинку
         shell: bash
         run: |
@@ -147,8 +147,8 @@ jobs:
           export RECOVERY_CODE_PEPPER="$(head -c32 /dev/urandom | base64)"
           export AUDIT_IP_PEPPER="$(head -c40 /dev/urandom | base64)"
           export OWNER_EMAIL='eigenaar@example.invalid'
-          node dist-server/migrate.mjs
-          node dist-server/migrate.mjs
+          node dist-server/migreer.mjs
+          node dist-server/migreer.mjs
           node scripts/eenheidstests.mjs mcp-connector.test.ts
           node scripts/eenheidstests.mjs mcp-klant-20261020.test.ts
           node scripts/eenheidstests.mjs connector-v2.test.ts

@@ -6,7 +6,7 @@ import {createHash,createHmac} from 'node:crypto';
 import type {DirectoryListing,DirectoryItem,DirectoryPage} from './cloud-m8-directory';
 import type {CloudGrantContext,Fetcher} from './cloud-overdracht-adapters';
 import {CloudTransportError} from './cloud-overdracht-adapters';
-import type {NextcloudConnectionResolver,TrustedEgressPolicy,S3ConnectionResolver} from './cloud-overdracht-m3-providers';
+import type {NextcloudConnectionResolver,TrustedEgressPolicy,S3ConnectionResolver} from './cloud-overdracht-m3-aanbieders';
 import type {B2Credentials} from './cloud-m5-backblaze';
 import {parseCloudXml,children,childText,type XmlNode} from './cloud-m9-xml';
 const DAV='DAV:';

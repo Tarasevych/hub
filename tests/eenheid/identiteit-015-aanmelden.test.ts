@@ -11,7 +11,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as kern from '../../deploy/goedkeuring/webauthn-kern.mjs';
 import { closePool, getPool } from '../../server/platform/pg';
 import { sealWithEnvKey } from '../../server/platform/beveiliging';
-import { PUBLIEKE_ROUTES } from '../../server/platform/auth-poort';
+import { PUBLIEKE_ROUTES } from '../../server/platform/aanmeld-poort';
 import { SMS_VOORWAARDE, smsConfigLezen, twilioAanbieder, zetSmsAanbiederVoorTest, type SmsAanbieder } from '../../server/platform/sms';
 import { checker, nepGoogle, totpCode } from './hulp/nep-google';
 import { nepAanbieder } from './hulp/nep-aanbieder';

@@ -15,7 +15,7 @@ import {
   scopeVoldoet,
   sleutelkluisOntgrendelAdres,
 } from '../../shared/github-koppeling';
-import { SERVICE_HOSTS } from '../../backend/deployment-identiteit';
+import { SERVICE_HOSTS } from '../../backend/uitrol-identiteit';
 import { createGithubRoutes, ghStatus } from '../../backend/github-platform';
 import { SleutelkluisFout } from '../../backend/sleutelkluis';
 

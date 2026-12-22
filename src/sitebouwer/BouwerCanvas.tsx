@@ -33,7 +33,7 @@ import {
   Trash2,
   Wand2,
 } from 'lucide-react';
-import WidgetZandbak from './WidgetZandbak';
+import WidgetZandbak from './OnderdeelZandbak';
 import { BouwerRijkOnderdeel, SectieAchtergrondVideo } from './BouwerRijkeOnderdelen';
 import { SB_CATALOGUS_MIME, type CatalogusSleepPayload } from './BouwerElementenCatalogus';
 import BouwerIsolatieKader, { type IsolatieModus, type KaderAfmeting } from './BouwerIsolatieKader';

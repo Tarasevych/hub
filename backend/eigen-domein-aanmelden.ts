@@ -21,7 +21,7 @@ import { getPool } from '../server/platform/pg';
 import { DOMEINEN_SQL, EIGEN_DOMEINEN_VLAG, rijNaarInvoer } from '../server/platform/eigen-domein-lader';
 import { EigenDomeinRegister } from '../server/platform/eigen-domein-poort';
 import type { RouteringModus } from '../shared/eigen-domeinen-model';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import { sleutelSluitenVoorHouder } from './sleutelkluis';
 
 export const PKCE_COOKIE = '__Host-tsv_domein_pkce';

@@ -1,7 +1,7 @@
 // Hoofd3: kleine kopieerknop (pictogram) rechtsboven in een blok, bv. «Що змінено». Visueel 28px, klikvlak ≥44px via ::before.
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Check, Copy } from 'lucide-react';
-import { tr, type Lang } from './types';
+import { tr, type Lang } from './typen';
 import { blokTekst, kopieerNaarKlembord } from './kopieer';
 
 export default function KopieerBlokKnop({ lang, blok }: { lang: Lang; blok: RefObject<HTMLElement | null> }) {

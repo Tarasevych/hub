@@ -122,7 +122,7 @@ De schakelaar staat in de database (`app.rls_instellingen`); de app zelf kan hem
 ## 6. Auth-poort afdwingen
 
 Standaard meldt de vangrail alleen: een anonieme 2xx-respons van een route die niet in `PUBLIEKE_ROUTES`
-(`server/platform/auth-poort.ts`) staat, geeft een logregel `[auth-poort]` en een rij in `app.rls_audit`
+(`server/platform/aanmeld-poort.ts`) staat, geeft een logregel `[auth-poort]` en een rij in `app.rls_audit`
 met actie `anoniem-2xx`.
 
 Verifiëren (enkele dagen):

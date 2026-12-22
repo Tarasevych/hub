@@ -18,7 +18,7 @@ import {
   readOwnerVaultPlaintext,
 } from './api-platform-kluis';
 import { schrijfBeheerAudit } from './audit-gebeurtenis';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import { meld } from './melder';
 import { gedelegeerdeSessie } from './site-aanroep';
 import { releaseInfo } from './uitgave-info';

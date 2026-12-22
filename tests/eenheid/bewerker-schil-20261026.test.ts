@@ -1,8 +1,8 @@
 // Блок 7 (26.10): одна оболонка Opsteller і п’ять спільних дефектів композиції.
 import { readFileSync } from 'node:fs';
-import { leesBriefAchtergrond } from '../../src/editor/achtergrond';
-import { beeldBestanden, plakBeeld } from '../../src/editor/beeld';
-import { losConceptOp } from '../../src/editor/concept-route';
+import { leesBriefAchtergrond } from '../../src/bewerker/achtergrond';
+import { beeldBestanden, plakBeeld } from '../../src/bewerker/beeld';
+import { losConceptOp } from '../../src/bewerker/concept-route';
 import { sjabloonRijen } from '../../src/mail-sjablonen';
 
 const lees = (pad: string) => readFileSync(pad, 'utf8');
@@ -14,15 +14,15 @@ const check = (naam: string, ok: boolean, detail = '') => {
 
 export async function main() {
   const editor = lees('src/MailOpstelBewerker.tsx');
-  const css = lees('src/editor/opsteller.css');
+  const css = lees('src/bewerker/opsteller.css');
   const menuCss = lees('src/mail-opstel-bewerker.css');
   const dialoog = lees('src/MailNieuwBerichtDialoog.tsx');
   const werk = lees('src/GoogleMailWerkruimte.tsx');
-  const kiezer = lees('src/editor/SjabloonKiezer.tsx');
-  const schil = lees('src/editor/Opsteller.tsx');
+  const kiezer = lees('src/bewerker/SjabloonKiezer.tsx');
+  const schil = lees('src/bewerker/Opsteller.tsx');
 
   check('посилання: клас mail-compose-link-editor і position:fixed', css.includes('.mail-compose-link-editor') && /position:\s*fixed/.test(css) && editor.includes("className='mail-compose-link-editor'"));
-  check('оболонка Opsteller обгортає той самий ProseMirror-корінь', schil.includes('cloneElement') && editor.includes('<Opsteller') && editor.includes('</Opsteller>') && editor.includes("data-mail-compose-model='prosemirror'") && editor.includes("from './editor/Opsteller'"));
+  check('оболонка Opsteller обгортає той самий ProseMirror-корінь', schil.includes('cloneElement') && editor.includes('<Opsteller') && editor.includes('</Opsteller>') && editor.includes("data-mail-compose-model='prosemirror'") && editor.includes("from './bewerker/Opsteller'"));
   check('Ctrl/Cmd+B лишається і після синхронізації value (editorPlugins двічі, не лише baseKeymap)', editor.includes("'Mod-b':toggleMark(schema.marks.strong)") && editor.split('editorPlugins()').length === 3 && !editor.includes('plugins:[history(),keymap(baseKeymap)]'));
   check('курсор: власний html не перезаписує стан, вибір через TextSelection', editor.includes('emittedHtmlRef') && editor.includes('TextSelection.create'));
   check('рідне контекстне меню: немає preventDefault, є data-native-context', !editor.includes('onContextMenu={event=>event.preventDefault()}') && editor.includes("data-native-context='1'"));

@@ -61,7 +61,7 @@ const versleuteldZip = () => { const z = zipSync({ 'geheim.txt': strToU8('x') })
 
 export async function main(): Promise<number> {
   const { check, einde } = checker('zoek-tekst');
-  // Werker-bundel bouwen (in productie: dist-server/zoek-werker.mjs uit scripts/build-server.mjs).
+  // Werker-bundel bouwen (in productie: dist-server/zoek-werker.mjs uit scripts/bouw-server.mjs).
   await mkdir('rapporten', { recursive: true });
   const werkerUit = resolve('rapporten', `zoek-werker-${process.pid}.mjs`);
   await build({ entryPoints: ['backend/zoek/tekst-werker.ts'], outfile: werkerUit, bundle: true, platform: 'node', format: 'esm', target: 'node24', packages: 'external', logLevel: 'warning', banner: { js: "import { createRequire as __mrCreateRequire } from 'node:module'; const require = __mrCreateRequire(import.meta.url);" } });

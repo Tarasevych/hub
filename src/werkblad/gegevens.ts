@@ -10,7 +10,7 @@
 // Mislukt een route, dan zegt de widget dat met de code van de server — nooit een nagemaakt lijstje.
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { api } from '../platform/client';
-import { hubAuthBody } from '../useCanoniekHubAuth';
+import { hubAuthBody } from '../gebruikCanoniekHubAanmelding';
 import { haalBord, haalDiensten, loadHubBlockData, readHubBlockDataCache, bordVergeten, type Bord, type BordTaak, type BordNotitie } from '../bureau/gegevens';
 import type { HubBlockDataPayload } from '../hub-blok-gegevens';
 import { haalTech } from './api';

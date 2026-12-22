@@ -21,9 +21,9 @@ export async function main(): Promise<number> {
   check('GOEDGEKEURD_WACHT_MINUTEN > systemd-limiet (geen «прострочено» bij een levende installatie)', GOEDGEKEURD_WACHT_MINUTEN > Math.max(uitrol, goedkeuring), String(GOEDGEKEURD_WACHT_MINUTEN));
   check('RUN_STIL_MINUTEN > systemd-limiet', RUN_STIL_MINUTEN > Math.max(uitrol, goedkeuring), String(RUN_STIL_MINUTEN));
   // De app gebruikt de gedeelde constanten (geen eigen, uiteenlopende getallen meer).
-  const goedk = readFileSync('backend/uitrol-goedkeuring.ts', 'utf8'), runs = readFileSync('backend/uitrol-runs.ts', 'utf8');
+  const goedk = readFileSync('backend/uitrol-goedkeuring.ts', 'utf8'), runs = readFileSync('backend/uitrol-uitvoeringen.ts', 'utf8');
   check('backend/uitrol-goedkeuring.ts importeert GOEDGEKEURD_WACHT_MINUTEN uit shared (geen eigen const)', /import \{[^}]*GOEDGEKEURD_WACHT_MINUTEN[^}]*\} from '\.\.\/shared\/uitrol-tijden'/.test(goedk) && !/const GOEDGEKEURD_WACHT_MINUTEN\s*=/.test(goedk));
-  check('backend/uitrol-runs.ts importeert RUN_STIL_MINUTEN uit shared (geen eigen const)', /import \{[^}]*RUN_STIL_MINUTEN[^}]*\} from '\.\.\/shared\/uitrol-tijden'/.test(runs) && !/const RUN_STIL_MINUTEN\s*=/.test(runs));
+  check('backend/uitrol-uitvoeringen.ts importeert RUN_STIL_MINUTEN uit shared (geen eigen const)', /import \{[^}]*RUN_STIL_MINUTEN[^}]*\} from '\.\.\/shared\/uitrol-tijden'/.test(runs) && !/const RUN_STIL_MINUTEN\s*=/.test(runs));
   // Audit 19.10.2026 (A7): ONBEPAALD_EINDE (9999-12-31) wordt nergens als «до 31.12.99» getoond maar als «до відкликання» / «tot intrekking».
   check('A7: 9999-12-31 → «відкликання»/«intrekking», gewone datum blijft een datum', datumInZone('9999-12-31T00:00:00.000Z', 'uk', 'short', 'UTC') === 'відкликання' && datumInZone('9999-12-31T00:00:00.000Z', 'nl', 'medium', 'UTC') === 'intrekking'
     && /19\.10\.26/.test(datumInZone('2026-10-19T10:00:00.000Z', 'uk', 'short', 'UTC')) && isOnbepaaldEinde(new Date('9999-12-31T00:00:00Z')) && !isOnbepaaldEinde(new Date('2030-01-01T00:00:00Z')));

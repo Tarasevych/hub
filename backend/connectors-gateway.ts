@@ -100,7 +100,7 @@ export function registreerTerminal(h: TerminalHooks): void { terminalHooks = h; 
 export type AgentMeldingHook = (invoer: { userId: string; agentId: string; platform: string | null; agentRuimte?: 'prive' | 'technisch'; msg: Record<string, unknown> }) => void | Promise<void>;
 let meldingHook: AgentMeldingHook | null = null;
 export function registreerMeldingHook(h: AgentMeldingHook | null): void { meldingHook = h; }
-// Andere browser-WS-paden van de eigen site (bv. /api/owner/remote/tunnel, backend/remote-bureaublad.ts): zelfde host-controle, nooit ?ticket/?token.
+// Andere browser-WS-paden van de eigen site (bv. /api/owner/remote/tunnel, backend/extern-bureaublad.ts): zelfde host-controle, nooit ?ticket/?token.
 const wsPaden = new Map<string, (req: IncomingMessage, socket: Duplex, head: Buffer) => void>();
 export function registreerWsPad(pad: string, f: (req: IncomingMessage, socket: Duplex, head: Buffer) => void): void { wsPaden.set(pad, f); }
 /** Bericht naar een verbonden agent (alleen voor term.in / term.close van een sessie die bij die agent hoort). */

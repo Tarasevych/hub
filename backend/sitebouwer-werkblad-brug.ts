@@ -17,7 +17,7 @@ import {
 import { BLOKKEN_SCHEMA, MAAT_AUTO, STANDAARD_INDELING, type BlokInhoud } from '../shared/werkblad-blokken';
 import { valideerBlok } from '../shared/werkblad-blokken-boom';
 import { REGISTER_V3_HAKEN, zonderTechDeuren } from '../shared/werkblad-register';
-import type { ItemSoort, WerkbladRuimte } from '../shared/werkblad-v3-types';
+import type { ItemSoort, WerkbladRuimte } from '../shared/werkblad-v3-typen';
 
 type SessionOk = {
   user: { id: string; email?: string; role?: string; name?: string };

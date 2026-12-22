@@ -6,7 +6,7 @@
 //   • Жорстка залежність 9-го способу входу від підтвердженої електронної адреси та готовності каналу доставки.
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomInt } from 'node:crypto';
 import { getPool } from '../server/platform/pg';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 import { gelijkeHash } from './tijd-gelijk';
 
 export const EMAIL_CODE_VLAG = 'aanmelden-email-code';

@@ -12,7 +12,7 @@ import { veiligEigenTerugAdres } from '../../backend/telegram-aanmelden/inloggen
 import { telegramRoutes, TELEGRAM_PUBLIEKE_ROUTES, WIDGET_CSP } from '../../backend/telegram-aanmelden/routes';
 import { ALLEEN_SESSIE, BEWAAKT, OPENBAAR } from '../../backend/telegram-aanmelden/beleid-poort';
 import { OPDRACHTEN, TEKST } from '../../shared/telegram-aanmelden/teksten';
-import { PUBLIEKE_ROUTES } from '../../server/platform/auth-poort';
+import { PUBLIEKE_ROUTES } from '../../server/platform/aanmeld-poort';
 
 const lees = (p: string) => readFileSync(p, 'utf8');
 

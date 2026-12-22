@@ -11,8 +11,8 @@ import Logo from '../merk/MerkLogo';
 import HulpVraag from '../hulp/HulpVraag';
 import type { ServerStand } from './Detail';
 import { codeTekst } from '../../shared/integraties-detail';
-import WizardV2 from './WizardV2';
-import { wizardKan, autorisatieSoort } from './wizard-v2-logica';
+import WizardV2 from './StappenplanV2';
+import { wizardKan, autorisatieSoort } from './stappenplan-v2-logica';
 import { indelen, isOpen, leesVoorkeur, wissel, zoekt, type Voorkeur2 } from './catalogus-v2-logica';
 
 type Lang = 'uk' | 'nl';

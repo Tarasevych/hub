@@ -639,7 +639,7 @@ export async function vaultTermijnMeldingen(user:{id:string;email:string},notify
 }
 
 // ---------------------------------------------------------------- intern gebruik door andere modules (18.10.2026, extern bureaublad)
-// Opslaan/verwijderen ZONDER eigen stap-op: de aanroeper (bv. backend/remote-bureaublad.ts) heeft de passkey-bevestiging al gecontroleerd
+// Opslaan/verwijderen ZONDER eigen stap-op: de aanroeper (bv. backend/extern-bureaublad.ts) heeft de passkey-bevestiging al gecontroleerd
 // en verbruikt. De waarde komt nooit terug naar de browser; alleen de naam wordt bewaard bij de aanroeper.
 export async function ownerVaultBewarenIntern(ownerUserId:string,keyNameIn:string,purposeIn:string,usedBy:string,value:string){
   const keyName=normalizeName(keyNameIn);

@@ -68,7 +68,7 @@ import {
   type RelatedMailCitation,
   type StoredMailContextItem,
 } from '../shared/ai-vertaling';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 
 const AI_VERTALING_PREFS_TABLE = 'ai_vertaling_preferences_v1';
 const MAIL_ACCOUNTS_TABLE = 'mail_accounts_v1';

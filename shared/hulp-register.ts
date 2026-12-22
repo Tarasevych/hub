@@ -776,7 +776,7 @@ hulpRegistreren({
     T('POST /api/owner/api-platform/vault/:id/reveal (одноразове gevoelig, REVEAL_SECRET, аудит owner.api.vault.revealed із методом, часом і записом).',
       'POST /api/owner/api-platform/vault/:id/reveal (eenmalige sterke step-up, REVEAL_SECRET, audit owner.api.vault.revealed met methode, tijd en record).')),
 
-  'kluis.conflict.oplossen': item('src/kluis/KluisConflictModal.tsx',
+  'kluis.conflict.oplossen': item('src/kluis/KluisConflictVenster.tsx',
     T('Явне вирішення виявленого конфлікту дублікатів або форматів у кластері секретів.',
       'Expliciet oplossen van een gedetecteerd duplicaat- of formaatconflict in een geheimencluster.'),
     T('Фіксує один канонічний запис, позначає дублікати застарілими або об’єднує метадані після автоматичного створення зашифрованої .age-копії на диску.',
@@ -786,7 +786,7 @@ hulpRegistreren({
     T('POST /api/owner/kluis/conflicten/oplossen (таблиця app.kluis_conflicten, попередній бекап через backend/kluis-reservekopie.ts, аудит owner.kluis.conflict.resolved).',
       'POST /api/owner/kluis/conflicten/oplossen (tabel app.kluis_conflicten, voorafgaande back-up via backend/kluis-reservekopie.ts, audit owner.kluis.conflict.resolved).')),
 
-  'kluis.conflict.actie': item('src/kluis/KluisConflictModal.tsx',
+  'kluis.conflict.actie': item('src/kluis/KluisConflictVenster.tsx',
     T('Спосіб вирішення конфлікту в кластері: позначити застарілими, об’єднати метадані, зробити канонічним або видалити застарілі.',
       'De oplossingsactie voor het conflictcluster: markeren als verouderd, metadata samenvoegen, canoniek maken of verouderde verwijderen.'),
     T('Визначає, чи залишаться старі варіанти у сховищі як історичні, чи метадані зіллються до обраного канонічного запису.',
@@ -796,7 +796,7 @@ hulpRegistreren({
     T('Поле actie у ConflictResolveRequest (shared/kluis-conflicten.ts); маршрути backend/kluis-conflicten.ts.',
       'Veld actie in ConflictResolveRequest (shared/kluis-conflicten.ts); routes in backend/kluis-conflicten.ts.')),
 
-  'kluis.conflict.canoniek': item('src/kluis/KluisConflictModal.tsx',
+  'kluis.conflict.canoniek': item('src/kluis/KluisConflictVenster.tsx',
     T('Вибір головного (канонічного) запису, який усі служби та підключення використовуватимуть для цього сервісу.',
       'Keuze van het primaire (canonieke) record dat alle diensten en koppelingen voor deze service gaan gebruiken.'),
     T('Усі споживачі (GitHub, підключення, майстер) читатимуть саме обраний запис замість першого випадкового збігу.',
@@ -826,7 +826,7 @@ hulpRegistreren({
     T('POST /api/owner/kluis/sleutel-status (shared/kluis-sleutel-status.ts, backend/kluis-sleutel-status.ts) із подвійним допуском admin.read або api-platform.',
       'POST /api/owner/kluis/sleutel-status (shared/kluis-sleutel-status.ts, backend/kluis-sleutel-status.ts) met gate voor admin.read of api-platform.')),
 
-  'wizard.github-app.id-of-client-id': item('src/integraties/Wizard.tsx',
+  'wizard.github-app.id-of-client-id': item('src/integraties/Stappenplan.tsx',
     T('Окреме поле ідентифікатора GitHub App: приймає числовий App ID або Client ID формату Iv1.… чи Iv23li….',
       'Apart identificatieveld voor een GitHub App: accepteert een numeriek App ID of een Client ID in formaat Iv1.… of Iv23li….'),
     T('Підставляє правильний заголовок (app_id або client_id) перед збереженням і миттєво попереджає, якщо вставлено Ov23… від OAuth App.',
@@ -836,7 +836,7 @@ hulpRegistreren({
     T('Отримується на github.com/settings/apps на сторінці конкретного GitHub App (розділ About: App ID та Client ID); перевірка у shared/github-koppeling.ts.',
       'Te vinden op github.com/settings/apps op de pagina van uw GitHub App (onder About: App ID en Client ID); validatie in shared/github-koppeling.ts.')),
 
-  'wizard.github-app.pem-sleutel': item('src/integraties/Wizard.tsx',
+  'wizard.github-app.pem-sleutel': item('src/integraties/Stappenplan.tsx',
     T('Блок завантаження або вставки приватного ключа RSA/PKCS#8 (.pem) вашого GitHub App для підпису токенів RS256.',
       'Invoerblok om de RSA/PKCS#8-privésleutel (.pem) van uw GitHub App te uploaden of te plakken voor RS256-ondertekening.'),
     T('Читає .pem-файл локально у браузері, перевіряє заголовок RSA/PKCS#8 і шифрує ключ у сховищі (призначення github-app) після підтвердження.',

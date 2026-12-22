@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Copy, FileDiff, GitBranch, RefreshCw, Undo2 } from 'lucide-react';
 import { api } from '../platform/client';
-import { tr, type Lang } from './types';
+import { tr, type Lang } from './typen';
 import { herkomstLabel } from '../../shared/uitrol-drie-factoren';
 import type { ReleaseVergelijking, ReleaseWijzigingItem, SelectiefTerugdraaiPlan } from '../../shared/uitrol-selectief-terugdraaien';
 

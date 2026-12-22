@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { manifestVoor } from '../fixtures/uitrol/manifest-voorbeeld';
+import { manifestVoor } from '../bouwstenen/uitrol/manifest-voorbeeld';
 import { ALS_ROOT, HEEFT_SETPRIV, ORIGIN_ADMIN, RP, alsTest, besluitBestand, omgeving, sleutelUit } from './besluit-root-20261022.test';
 import { checker } from './hulp/nep-google';
 import { nieuwePasskey } from './hulp/nep-toegangssleutel';

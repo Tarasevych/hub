@@ -11,7 +11,7 @@
 // «bekend» betekent: déze browser (met déze cookie) meldde zich al eens bij dit account aan. Zonder cookie is elke browser
 // nieuw. Het label blijft alleen als tekst voor de mens.
 import { createHash, randomBytes } from 'node:crypto';
-import { COOKIE_SCOPE } from './deployment-identiteit';
+import { COOKIE_SCOPE } from './uitrol-identiteit';
 
 export const APPARAAT_COOKIE = '__Secure-tsv_apparaat';
 /** Zo lang onthoudt een browser dat hij «bekend» is (de grens van moderne browsers voor een cookie: 400 dagen). */

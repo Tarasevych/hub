@@ -7,7 +7,7 @@
 // gelijke veiligere wijzigingen samengevoegd, uitleg van de maker als citaat.
 import { lazy, Suspense, useId, useMemo, useState, useEffect, useRef, type KeyboardEvent } from 'react';
 import { AlertTriangle, ArrowRight, CheckCircle2, ChevronDown, Code2, Database, Flag, Github, HelpCircle, Info, Layers, Lightbulb, Link2, Lock, MessageSquareQuote, Package, Server, ShieldAlert, ShieldCheck, Upload, Workflow, type LucideIcon, Tag, Plus, Minus, Repeat, FileCode2, ChevronLeft, ChevronRight, List, Eye } from 'lucide-react';
-import { tr, type Lang, type RisicoItemUit, type VoorcontroleUit } from './types';
+import { tr, type Lang, type RisicoItemUit, type VoorcontroleUit } from './typen';
 // UPD-003: «?» ліниво — модуль RodeVlaggen лишається легким і завантажується й поза оглядачем (тести, перевірка пакета).
 // Lui geladen: RodeVlaggen blijft importeerbaar buiten de browser.
 const HulpVraag = lazy(() => import('../hulp/HulpVraag'));

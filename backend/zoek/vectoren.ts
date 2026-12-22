@@ -1,6 +1,6 @@
 /**
  * Гібридний семантичний шар пошуку (ZOEK-KENNIS-001, міграція 0365).
- *  - Локальний клієнт BYOS-ембедінгів (через `pinnedFetch` з `backend/veilige-fetch.ts`) із детермінованим
+ *  - Локальний клієнт BYOS-ембедінгів (через `pinnedFetch` з `backend/veilig-ophalen.ts`) із детермінованим
  *    резервним векторизатором (hash + TF-IDF + триграми, 384 виміри, одинична L2-норма) без жодних хмарних викликів.
  *  - Побічна таблиця `app.zoek_vectoren` під суворим `FORCE RLS` через `inLade`.
  *  - Пошук через `pgvector` (`<=>` косинусна відстань) із прозорим JS-фолбеком по `real[]`, коли розширення відсутнє.
@@ -10,7 +10,7 @@
 import { createHash } from 'node:crypto';
 import { inLade } from '../ecosysteem-koppelingen';
 import { journaalSchrijf } from '../beheer-journaal';
-import { pinnedFetch } from '../veilige-fetch';
+import { pinnedFetch } from '../veilig-ophalen';
 import { maskeerGeheimen } from '../../shared/geheim-patronen';
 import type { Lade } from '../../shared/ruimte-scheiding';
 import {

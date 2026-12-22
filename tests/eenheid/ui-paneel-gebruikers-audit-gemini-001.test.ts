@@ -13,7 +13,7 @@ import {
   type GroepeerbareGebruiker,
 } from '../../shared/gebruikers-groepering';
 import { STANDAARD_PLAATSING, verplaatsen } from '../../shared/aanmeld-plaatsing/plaatsing';
-import { LEEG, filtersActief, periodeLabel } from '../../src/audit/types';
+import { LEEG, filtersActief, periodeLabel } from '../../src/audit/typen';
 
 const lees = (relPad: string) => readFileSync(resolve(relPad), 'utf8');
 

@@ -296,7 +296,7 @@ export async function main(): Promise<number> {
   // ================================================================ 5. het EERSTE BEELD (geen flits, geen sprong)
   const html = readFileSync('index.html', 'utf8');
   check('het thema wordt gezet in het inline script in <head>, dus vóór het eerste malen (en vóór de app-bundel)',
-    html.indexOf('<script id="presentation-init">') < html.indexOf('</head>') && html.indexOf('</head>') < html.indexOf('<body') && html.indexOf('</head>') < html.indexOf('src="./src/main.tsx"'));
+    html.indexOf('<script id="presentation-init">') < html.indexOf('</head>') && html.indexOf('</head>') < html.indexOf('<body') && html.indexOf('</head>') < html.indexOf('src="./src/hoofd.tsx"'));
   const cookieV3 = encodeURIComponent(JSON.stringify({
     versie: 3, revisie: 2, accountPerDienst: { hub: A },
     accounts: { [A]: { versie: 1, taal: 'nl' }, [B]: { versie: 1, taal: 'uk' } },

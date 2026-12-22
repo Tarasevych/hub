@@ -22,7 +22,7 @@ import { RichtingBand } from './weergave/Weergave';
 import { aiVerbindingenNaar } from '../shared/ai-agent-bord';
 import { zichtbareV2Agenten } from './connector-v2/zichtbare-agenten';
 import { MaquetteAnkerRail, MaquetteHeld, abonneerOpenLaag, type MaquetteAnkerItem, type MaquetteHeldStatistiek } from './maquette-kern';
-import { useIsMaquette } from './thema/useThema';
+import { useIsMaquette } from './thema/gebruikThema';
 import { useVlag } from './functievlag-lezen';
 import { useAgentAnkers } from './agenten/anker-bron';
 import { AGENTEN_SYSTEEM_VLAG } from '../shared/agenten-systeem-model';

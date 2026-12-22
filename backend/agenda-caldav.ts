@@ -9,7 +9,7 @@
 // If-Match, zelf VCALENDAR opbouwen, sync-collection, scheduling RFC 6638, en de omleidingen van iCloud), en de
 // winkel op /agenda laat die lijst zien. caldavSchrijven() hieronder weigert dus altijd, met die lijst erbij.
 //
-// Veiligheid: alleen https (shared → veiligCaldavAdres), backend/veilige-fetch.ts (DNS-pinning tegen SSRF, geen
+// Veiligheid: alleen https (shared → veiligCaldavAdres), backend/veilig-ophalen.ts (DNS-pinning tegen SSRF, geen
 // automatische omleidingen, time-out, maximum aan bytes), en het app-wachtwoord staat versleuteld met
 // AES-256-GCM (sealWithEnvKey, sleutel AGENDA_ABONNEMENT_SLEUTEL_V1) met de rij als AAD — nooit in platte tekst
 // en nooit in een URL. Hrefs uit het antwoord moeten op DEZELFDE host staan, anders weigeren we ze.
@@ -26,14 +26,14 @@ import {
 } from '../shared/agenda-caldav-model';
 import { ICS_VENSTER_TERUG_DAGEN, ICS_VENSTER_VOORUIT_DAGEN, binnenIcsVenster, ontleedIcs } from '../shared/agenda-ics-model';
 import { externStatusSpoor, externeSpiegelAantal, externeSpiegelSnoei, externeSpiegelVervang, externeSpiegelWis, type ExterneRij } from './agenda-spiegel';
-import { pinnedFetch } from './veilige-fetch';
+import { pinnedFetch } from './veilig-ophalen';
 import { auditToevoegen } from '../server/platform/audit';
 import { meld } from './melder';
 
 import { sqlLadeWaar, type Lade } from '../shared/ruimte-scheiding';
 import type { AiRuimte } from '../shared/ai-ruimte';
 import { ladeNogGeldig, ladeOf, metLade } from './ruimte-cloud-agenda';
-import { SERVICE_HOSTS } from './deployment-identiteit';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 
 const sys = () => getPool('systeem');
 const kort = (value: unknown, max = 500) => String(value ?? '').replace(/\u0000/g, '').trim().slice(0, max);

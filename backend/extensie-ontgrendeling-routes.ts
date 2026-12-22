@@ -1,7 +1,7 @@
 // Routes voor het ontgrendelen van de browserextensie (0.5 → 0.6, backend/extensie-ontgrendeling.ts + extensie-beheer.ts, contract 0.6 §2–§3).
 // Sessie (cookie) + tabcontext zoals backend/tech-routes.ts: body {service, tabContext, sourceOrigin, ...}; bij GET dezelfde velden als
 // query (?service=mcp&tabContext=…). Alleen op mcp.* en admin.*. De HTTP-terugval van de extensie (intrekken-extensie) heeft geen sessie
-// maar het agenttoken (Authorization: Bearer); die staat in PUBLIEKE_ROUTES (server/platform/auth-poort.ts).
+// maar het agenttoken (Authorization: Bearer); die staat in PUBLIEKE_ROUTES (server/platform/aanmeld-poort.ts).
 import { error, json } from '../server/platform';
 import type { RouterMiddleware } from '../server/platform/router';
 import * as beheer from './extensie-beheer';

@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ComponentType } from 'react';
 import { Archive, ArchiveRestore, Bell, BellDot, Check, ChevronDown, ChevronUp, CircleCheck, Eye, Info, Layers, ListFilter, Search, Trash2, TriangleAlert, Undo2 } from 'lucide-react';
-import TabsRij from './ontwerp/TabsRij';
+import TabsRij from './ontwerp/TabbladenRij';
 import { activiteitContext, activiteitMeldingTekst, activityCause, activityLink, activityStatusText, activityTitle, durationText, sectieLink, sourceLabel, statusInfo, type ActivityEvent } from './connector-activiteit';
 import { Logo } from './mcp-ui';
 import { sectionLabel, styleOf, type Section } from './melding-stijl';

@@ -3,7 +3,7 @@
 //
 // ГАРАНТІЇ БЕЗПЕКИ:
 //   • Лише зовнішні адреси https:// без вбудованих облікових даних, запитових параметрів чи якорів;
-//   • Прив’язка DNS через pinnedFetch (backend/veilige-fetch.ts) проти підроблення серверних запитів
+//   • Прив’язка DNS через pinnedFetch (backend/veilig-ophalen.ts) проти підроблення серверних запитів
 //     і повторного перев’язування DNS; жодних перенаправлень 3xx;
 //   • Відсікання декларацій сутностей XML (<!DOCTYPE / <!ENTITY) та перевірка кожного <d:href> проти обходу тек;
 //   • Шифрування пароля застосунку виключно через сховище ключів (verzegel/ontzegel із backend/sleutelkluis.ts)
@@ -40,7 +40,7 @@ import {
   registreerHerversleutelaar,
   verzegel,
 } from './sleutelkluis';
-import { pinnedFetch, privateAddress } from './veilige-fetch';
+import { pinnedFetch, privateAddress } from './veilig-ophalen';
 
 const TABEL_WEBDAV = 'app.cloud_webdav_koppelingen';
 const CLOUD_AUDIT = 'cloud_audit_v1';

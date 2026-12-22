@@ -11,7 +11,7 @@ import AgentKleuren from './AgentKleuren';
 import LokaleAiPaneel from '../extensie/LokaleAiPaneel';
 import AiSitesLevels from '../extensie/AiSitesLevels';
 import '../extensie/BrowserEnAgenten.css';
-import './agenten-tabs-2.css';
+import './agenten-tabbladen-2.css';
 
 type PanelAgents = Parameters<typeof BrowserExtensionPanel>[0]['agentsExtern'];
 type SubTab = 'koppel' | 'toegang' | 'ai' | 'technisch';
