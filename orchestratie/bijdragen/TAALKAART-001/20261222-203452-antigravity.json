@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "TAALKAART-001/20261222-203452-antigravity",
+  "taakId": "TAALKAART-001",
+  "tijd": "2026-12-22T20:34:52.802Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity IDE (Windows)",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Pavlo Tarasevych"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Перейменовано решту 94 англомовних назв файлів і знімків на нідерландську й українську, прибрано всі застарілі англійські літерали-перехідники та kaart:oud-toegestaan, оновлено посилання у 380 файлах і bestandskaart.json (687 записів, behouden=1 лише passkey.png), узгоджено модульні тести.",
+    "nl": "De resterende 94 Engelstalige bestands- en schermnamen hernoemd naar Nederlands en Oekraïens, alle oude Engelse brugpaden en kaart:oud-toegestaan verwijderd, verwijzingen in 380 bestanden en bestandskaart.json (687 items, behouden=1 enkel passkey.png) bijgewerkt en eenheidstests afgestemd."
+  },
+  "waarom": {
+    "uk": "Виконання вимоги власника щодо повної відсутності англійських слів у назвах файлів і шляхах коду з 100% робочими посиланнями.",
+    "nl": "Voldoen aan de eis van de eigenaar voor nul Engelse woorden in bestandsnamen en codepaden met 100% werkende verwijzingen."
+  },
+  "tak": "feature/taalkaart-001-20261222-195400",
+  "pr": null,
+  "commits": [
+    "8ec970cca0af4a88cf2b458e4b5c9c149ebdce33"
+  ]
+}
