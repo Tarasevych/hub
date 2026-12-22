@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "OPRUIM-001/20261222-141000-antigravity",
+  "taakId": "OPRUIM-001",
+  "tijd": "2026-12-22T13:10:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "google-antigravity",
+    "model": {
+      "id": "gemini-3-pro",
+      "versie": "high",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Pavlo Tarasevych (tarasevych.pavlo@gmail.com)"
+  },
+  "soort": "verbetering",
+  "wat": {
+    "uk": "Виконано затверджене власником спрощення коду 10/10 (Хвилі 5.1–5.4): злито живу основу CODEX-001 (594c208e), звужено серверний архів .tar.gz із 88.80 до ~25.3 MiB, прибрано 29 мертвих файлів і старі запасні гілки, вбудовано WebDAV і автоматизації у VerbindingenCentrum та додано ідемпотентну міграцію 0388 для архівування 8 мертвих прапорців."
+  },
+  "tak": "feature/opruim-001-20261222-134000",
+  "commits": [
+    "c930013a39f7c15fcb4aa5a7e48c1edd7749208f",
+    "dc33c271e04016800809b6bf5e99dca664e76cb7",
+    "c6d275e537d41d982303ac93ade9f0616ff64e95"
+  ]
+}

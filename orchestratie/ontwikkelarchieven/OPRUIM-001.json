@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "taakId": "OPRUIM-001",
+  "datum": "2026-12-22",
+  "taal": "uk",
+  "titel": "OPRUIM-001 · Спрощення коду, очищення прапорців та архіву",
+  "opdracht": "Виконати повний погоджений план спрощення коду та інсталяційного пакета 10/10 (Задачі 1–5) поверх живої версії 20261222-093029 (594c208e), зберігши документацію та тести у Git, робочі дані у PostgreSQL та без торкання Klimop і uitrol-recent-v3.",
+  "herkomst": {
+    "eigenaar": "Pavlo Tarasevych (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/opruim-001-20261222-134000",
+    "basisCommit": "2c45d2de733d52d419d23bb1d9c3287a0bc1a056",
+    "basisVersie": "20261222-093029",
+    "liveCommit": "594c208e8d0d83019c77f91ed154ab7b5594f0da"
+  },
+  "tijdlijn": [
+    "Злито живу гілку fix/codex-001-20261222-062405 (594c208e, включно з EMAIL-001, EMAIL-002 і CODEX-001) у voornaamst та оновлено orchestratie/geinstalleerd.json.",
+    "Звужено серверний архів .tar.gz у deploy/uitrol/maak-voorstelpakket.sh із 88.80 MiB до 25.29 MiB шляхом фільтрації не-рантайм docs/ і tests/ лише на етапі пакування (у Git вони повністю збережені).",
+    "Прибрано застарілі гілки та 29 мертвих файлів за 10/10 затверджених рішень власника: AccountMenuV3 (orbita), єдині Календар/Фото у Мій простір, meldingen, BeheerUitrolWeergave, WerkbladV3, Cloud vNext + вбудовані WebDAV і автоматизації у VerbindingenCentrum, MailZoekenV2 + єдина шапка вкладень, AanmeldVnextPanelen і 6 зрілих служб.",
+    "Позначено 8 невикористовуваних/виведених прапорців як status='opruimen' у shared/vlaggen.ts та створено ідемпотентну міграцію migrations/0388_opruim_001_vlaggen_archief.sql.",
+    "Оновлено docs/kaart/bestandskaart.json, scripts/l002-audit.mjs, shared/zoek-ui-knoppen.generated.ts та 5 застарілих перевірок у модульних тестах; виконано безпечний ANALYZE на живій PostgreSQL (відновлено статистику app.records: 41 → 175 875 рядків).",
+    "Збережено резервні .patch для брудних робочих тек bouwer-001 і sitebouwer-005 у R:\\mijn-ruimte-reservekopie\\patch-archief-20261222\\ та створено й опубліковано архівний Git-тег archief/sitebouwer-009-20261214."
+  ],
+  "keuzes": [
+    "Збережено всі документи docs/ і тести tests/ у GitHub; фільтрація діє винятково під час пакування серверного .tar.gz зі збереженням 5 документів для scripts/l002-audit.mjs, docs/kaart/, docs/huis/maquette/ (без .html), tests/tests.txt і tests/eenheid/hulp/.",
+    "Не торкалися Klimop («Плющ»), src/uitrol/recent-v3/ (нагадування №10), стилів *maquette*.css, CloudBeheerM6, AccessPlanePanels, спільного переглядача вкладень та живих таблиць БД.",
+    "Усі 8 виведених прапорців лишаються зареєстрованими в VLAG_UITLEG/VLAG_REGELS (щоб VLAG-002 залишався чистим), але отримали status='opruimen' і архівуються міграцією 0388 без видалення ключів.",
+    "У VerbindingenCentrum перенесено форми WebdavAanbiederVeld (nextcloud і nas-webdav) та AutomatiseringenSectie перед видаленням старого Integraties.tsx."
+  ],
+  "wijzigingen": [
+    "dc33c271 · Звужено deploy/uitrol/maak-voorstelpakket.sh до 25.29 MiB (6450 записів замість 8523) та видалено src/accountmenu-v2/ і 4 мертві файли src/meldingen/v2/.",
+    "c6d275e5 · 63 файли, +4367 / -11159 рядків: спрощено AccountMenuV3, foto-vlaggen, BeheerUitrolWeergave, Werkblad, Cloud vNext, VerbindingenCentrum (із WebDAV), GoogleMailWerkruimte, ToegangslaagWeergave, Agenda, HubNotities, DomoticaWeergave, AfstemmingWissel, Integraties, FotoHubTab, FotoPagina; додано migrations/0388_opruim_001_vlaggen_archief.sql; оновлено bestandskaart.json, l002-audit.mjs, shared/vlaggen.ts і тести."
+  ],
+  "controles": [
+    "npm run build (11 передзбіркових аудитів + vite build 4555 модулів + huis-maquette + tech-bundels-controle 30/884 + bouw-extensie 0.9.7 + build:server): exit 0.",
+    "npm run typecheck:server: exit 0; node scripts/vlaggen-bestuur-controle.mjs: 102 прапорці, 0 конфліктів; node scripts/kaart-controle.mjs --stil: exit 0; node scripts/orch.mjs controleer: exit 0.",
+    "Цільові модульні тести: accountmenu-v3 36/36, uitrol-recent-v3 24/24, agenda-v3-20261028 28/28, sitebouwer-008-migratie-en-vlag 15/15, vlag-001-pakket 11/11, mail-zoeken-v2-20261029 33/33, consol-m4-blok-b 28/28, pakket-geheimen-20261116 146/146 (разом 321/321).",
+    "Пробний прогін migrations/0388_opruim_001_vlaggen_archief.sql у BEGIN/ROLLBACK на PostgreSQL 18: UPDATE 8, DELETE 5, помилок 0.",
+    "Перевірка LF і мовної чистоти для 63 змінених файлів: 0 CRLF, 0 заборонених російських літер."
+  ],
+  "bronnen": [
+    "audit-master-roadmap.md (10/10 рішень власника від 2026-12-22)",
+    "https://hub.tarasevych.com/api/version (20261222-093029 @ 594c208e)",
+    "R:\\mijn-ruimte-reservekopie\\vm-back-ups\\20261222-033720",
+    "R:\\mijn-ruimte-reservekopie\\patch-archief-20261222\\"
+  ],
+  "beperkingen": [
+    "Встановлення на живий сервер виконує винятково власник через Admin → Оновлення з підтвердженням Passkey.",
+    "У тесті identiteit-016-herontwerp пройшло 16/17: один давній збій normaliseerUiterlijkRuimte не пов’язаний із цим випуском і не змінювався.",
+    "Попереднє дослідження повного tsconfig.json клієнта обмежене монолітом uitrol-recent-v3-runtime.ts (винесено в окреме нагадування №10).",
+    "Чотири незавершені гілки functie/proactief-* свідомо не чіпали."
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "migrations/0388_opruim_001_vlaggen_archief.sql",
+      "uk": "Ідемпотентна міграція архівує лише 8 невикористовуваних або виведених із коду прапорців (aan=false, standaard=false, gearchiveerd_op=now()) і видаляє винятково прострочені тимчасові рядки (WHERE tot < now()) у app.feature_flag_tests. Робочі дані користувачів і чинні таблиці не змінюються.",
+      "nl": "Idempotente migratie archiveert alleen 8 ongebruikte of uit de code gehaalde functievlaggen (aan=false, standaard=false, gearchiveerd_op=now()) en verwijdert uitsluitend verlopen testrijen (WHERE tot < now()) uit app.feature_flag_tests. Werkgegevens blijven volledig intact."
+    },
+    {
+      "pad": "deploy/uitrol/maak-voorstelpakket.sh",
+      "uk": "Додано фільтр Python 3 tarfile при пакуванні серверного архіву .tar.gz, щоб виключити не-рантайм файли docs/ і tests/ (у Git вони повністю зберігаються). Збережено всі 5 документів l002-audit, docs/kaart/, docs/huis/maquette/ (без .html), tests/tests.txt і tests/eenheid/hulp/.",
+      "nl": "Python 3 tarfile-filter toegevoegd bij het inpakken van het serverarchief .tar.gz om niet-runtime docs/ en tests/ buiten het archief te houden (volledig bewaard in Git). Alle vereiste bouwbestanden blijven inbegrepen."
+    },
+    {
+      "pad": "scripts/l002-audit.mjs",
+      "uk": "Оновлено 4 застарілі перевірки зі старої видаленої сторінки CloudFunctioneelWeergave.tsx на активні CloudPagina.tsx та VerbindingenCentrum.tsx зі збереженням перевірки чесності інтерфейсу та маршрутів.",
+      "nl": "Vier verouderde controles op de verwijderde CloudFunctioneelWeergave.tsx zijn overgezet op de actieve CloudPagina.tsx en VerbindingenCentrum.tsx met behoud van alle eerlijkheids- en routecontroles."
+    },
+    {
+      "pad": "shared/vlaggen.ts",
+      "uk": "Змінено статус 8 виведених і незгаданих прапорців на 'opruimen' без видалення жодного ключа з VLAG_UITLEG або VLAG_REGELS, тож усі перевірки сумісності прапорців лишаються зеленими.",
+      "nl": "Status van 8 uitgefaseerde en ongebruikte vlaggen gewijzigd naar 'opruimen' zonder sleutels uit VLAG_UITLEG of VLAG_REGELS te verwijderen; alle governanceregels blijven geldig."
+    }
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних паролів, токенів, ключів, дампів бази чи приватних листів не включено; у журналі лише підсумки дій, коміти та результати перевірок."
+  }
+}
