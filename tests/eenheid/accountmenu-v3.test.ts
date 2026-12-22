@@ -41,8 +41,8 @@ export async function main(): Promise<number> {
 
   // 2. Режими А («Орбіта світлин») і Б («Секційна картка») та масштаб 78%..134%
   check('типовий режим переліку облікових записів — orbita (Режим А)', leesAccountmenuV3Voorkeuren().indeling === 'orbita');
-  zetAccountmenuV3Indeling('kaart');
-  check('перемикання на Режим Б (kaart) зберігається', leesAccountmenuV3Voorkeuren().indeling === 'kaart');
+  zetAccountmenuV3Indeling('kaart' as never);
+  check('OPRUIM-001: режим переліку зафіксовано на orbita', leesAccountmenuV3Voorkeuren().indeling === 'orbita');
   zetAccountmenuV3Indeling('orbita');
   check('повернення на Режим А (orbita) працює', leesAccountmenuV3Voorkeuren().indeling === 'orbita');
 

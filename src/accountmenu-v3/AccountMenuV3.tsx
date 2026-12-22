@@ -56,7 +56,6 @@ import {
   useAccountmenuV3Voorkeuren,
   volgendePaletKeuze,
   migreerVasteTint,
-  zetAccountmenuV3Indeling,
   zetAccountmenuV3Schaal,
   type AccountmenuV3PaletKeuze,
   type PaletKeuzeInfo,
@@ -560,8 +559,8 @@ export function AccountMenuV3({
   const actieveSessies = visibleRows.filter((item) => rememberedAccountStatus(item) === 'active');
   const gestapeldeVleugel = visibleRows.length >= 3;
   const toonAccountsKaart = displayUser
-    ? (shouldShowOtherAccountsToggle || voorkeuren.indeling === 'kaart')
-    : (visibleRows.length > 0 || loading || loadFailed || voorkeuren.indeling === 'kaart');
+    ? shouldShowOtherAccountsToggle
+    : (visibleRows.length > 0 || loading || loadFailed);
   const lijstOpen = displayUser ? expanded : !afgemeldIngeklapt;
   const wisselLijstOpen = () => {
     if (displayUser) onToggleExpanded();
@@ -575,7 +574,7 @@ export function AccountMenuV3({
     <div
       ref={shellRef}
       className='am3-shell'
-      data-am3-indeling={voorkeuren.indeling}
+      data-am3-indeling='orbita'
       data-am3-tech={isTechActief ? 'aan' : 'uit'}
       data-am3-signed-out={displayUser ? undefined : 'ja'}
       data-am3-mobiel={mobiel ? 'ja' : undefined}
@@ -599,9 +598,8 @@ export function AccountMenuV3({
         </button>
       ) : null}
 
-      {/* 1. Шапка профілю: єдина композиція Орбіти світлин (Режим А) або центрального знака (Режим Б) і до входу, і після входу */}
+      {/* 1. Шапка профілю: єдина композиція Орбіти світлин і до входу, і після входу */}
       <header className='am3-hero canonical-current-account'>
-        {voorkeuren.indeling === 'orbita' ? (
           <div className='am3-orbit-stage' data-am3-orbit='stage'>
             <div className='am3-orbit-wing is-left'>
               {visibleRows.length > 0 ? (
@@ -688,42 +686,6 @@ export function AccountMenuV3({
               </button>
             </div>
           </div>
-        ) : (
-          <div className='am3-center-avatar-wrap canonical-current-photo' style={{ marginBottom: '10px' }}>
-            <div className='am3-center-avatar'>
-              {displayUser ? (
-                renderAvatar(displayUser, 'profile')
-              ) : (
-                <span className='canonical-account-avatar avatar-profile'>
-                  <UserRound aria-hidden='true' />
-                </span>
-              )}
-            </div>
-            {displayUser && onChangePhoto ? (
-              <>
-                <button
-                  type='button'
-                  className='am3-camera-btn canonical-profile-camera'
-                  aria-label={changePhotoLabel}
-                  title={changePhotoLabel}
-                  disabled={busy || photoBusy}
-                  aria-busy={photoBusy}
-                  data-camera-state={photoBusy ? 'busy' : 'ready'}
-                  onClick={() => photoInput.current?.click()}
-                >
-                  <Camera />
-                </button>
-                <input
-                  ref={photoInput}
-                  className='canonical-profile-photo-input'
-                  type='file'
-                  accept='image/jpeg,image/png,image/webp'
-                  onChange={(ev) => void onChangePhoto(ev)}
-                />
-              </>
-            ) : null}
-          </div>
-        )}
 
         <span className='canonical-account-copy canonical-current-copy' data-account-visual-isolation='text'>
           <strong className='am3-user-name'>
@@ -1668,27 +1630,6 @@ export function AccountMenuV3({
                   fontSize: '12px',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ color: 'var(--am3-muted)' }}>{uk ? 'Вигляд списку' : 'Menuweergave'}</span>
-                  <div className='am3-seg' role='group' aria-label={uk ? 'Вигляд списку облікових записів' : 'Menuweergave'}>
-                    <button
-                      type='button'
-                      className={`am3-seg-btn${voorkeuren.indeling === 'orbita' ? ' active' : ''}`}
-                      aria-pressed={voorkeuren.indeling === 'orbita'}
-                      onClick={() => zetAccountmenuV3Indeling('orbita')}
-                    >
-                      {uk ? 'Орбіта' : 'Orbita'}
-                    </button>
-                    <button
-                      type='button'
-                      className={`am3-seg-btn${voorkeuren.indeling === 'kaart' ? ' active' : ''}`}
-                      aria-pressed={voorkeuren.indeling === 'kaart'}
-                      onClick={() => zetAccountmenuV3Indeling('kaart')}
-                    >
-                      {uk ? 'Картка' : 'Kaart'}
-                    </button>
-                  </div>
-                </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
                   <span style={{ color: 'var(--am3-muted)' }}>{uk ? 'Щільність' : 'Dichtheid'}</span>
                   <div className='am3-seg' role='group' aria-label={uk ? 'Щільність інтерфейсу' : 'Dichtheid'}>

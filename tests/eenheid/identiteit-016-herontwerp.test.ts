@@ -260,14 +260,13 @@ export async function main(): Promise<number> {
   const profielRuimteBron = readFileSync('src/identiteit/ProfielRuimteKaart.tsx', 'utf8');
 
   check(
-    'Рішення 1 (спадне меню облікового запису): залишено рівно 2 режими («orbita», «kaart»), спадкові «v2»/«klassiek» відхиляються та нормалізуються до «orbita»',
-    ACCOUNTMENU_V3_INDELINGEN.join(',') === 'orbita,kaart' &&
+    'Рішення 1 (спадне меню облікового запису): OPRUIM-001 зафіксував єдиний режим «orbita», а «kaart»/«v2»/«klassiek» відхиляються',
+    ACCOUNTMENU_V3_INDELINGEN.join(',') === 'orbita' &&
       isAccountmenuV3Indeling('orbita') &&
-      isAccountmenuV3Indeling('kaart') &&
+      !isAccountmenuV3Indeling('kaart') &&
       !isAccountmenuV3Indeling('v2') &&
       !isAccountmenuV3Indeling('klassiek') &&
-      menuInstellingenBron.includes('am3-instellingen-kaart') &&
-      menuInstellingenBron.includes('am3-keuze-kaart'),
+      menuInstellingenBron.includes('am3-instellingen-kaart'),
   );
 
   check(

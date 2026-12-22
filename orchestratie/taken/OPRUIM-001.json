@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "OPRUIM-001",
+  "agent": "antigravity",
+  "tak": "feature/opruim-001-20261222-134000",
+  "basisCommit": "2c45d2de733d52d419d23bb1d9c3287a0bc1a056",
+  "basisVersie": "20261222-093029",
+  "regelsVersie": "2.0.0",
+  "regelsHash": "ed24e42ac5a6d1d57bd1fb93f8f8e338a23b04c7d0cdf6c1b4c78e710a17f183",
+  "staat": "in_progress",
+  "gestart": "2026-12-22T12:43:48.954Z",
+  "bijgewerkt": "2026-12-22T12:43:48.955Z",
+  "omschrijving": "Спрощення коду та архіву за затвердженим аудитом 10/10 (Задачі 1–5)",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

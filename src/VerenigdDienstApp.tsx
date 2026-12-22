@@ -9,7 +9,7 @@ import {LINK_GEMAAKT,PER_ADRES_GELUKT} from './delen/delen-logica'; // IDENTITEI
 import {type DeelWerkruimte} from '../shared/werkruimte-rechten';
 import {setAccountClaim} from './account-claim';
 import {ArchiveRestore,ArrowLeft,ChevronRight,Handshake,KeyRound,LockKeyhole,Mail,Plus,ShieldCheck} from 'lucide-react';
-import {useVlag,useVlagStaat,vlagNu,vlaggenBekend} from './functievlag-lezen';
+import {useVlag,useVlagStaat} from './functievlag-lezen';
 import './verenigd-dienst-inhoud.css';
 import type {SettingsShareInput,SettingsWidgetInput} from './InstellingencentrumWeergave';
 // PERF-001 (09.11.2026): GitHub- en API-weergave lui geladen — samen ~150 KB die vroeger in de startbundel van ELK subdomein zaten.
@@ -55,7 +55,7 @@ import {idForTab,tabSlug} from './canoniek-dienst';
 
 const Klantrelatiebeheer=lazy(()=>import('./klantrelatiebeheer/Klantrelatiebeheer'));
 const AIServiceView=lazy(()=>import('./AIDienstWeergave'));
-const CloudFunctionalView=lazy(()=>import('./CloudVnextWissel')); /* vlag cloud-vnext kiest oud/nieuw */
+const CloudFunctionalView=lazy(()=>import('./cloud-vnext/CloudPagina')); /* OPRUIM-001: altijd Cloud vNext */
 const CloudGedeeldWeergave=lazy(()=>import('./cloud-vnext/GedeeldWeergave'));
 const AdminConsoleView=lazyTech(()=>import('./BeheerConsoleWeergave'));
 const SmartHomeView=lazy(()=>import('./DomoticaWeergave'));
@@ -65,14 +65,6 @@ const MailFunctionalView=lazy(()=>import('./MailFunctioneelWeergave'));
 const SettingsCenterView=lazy(()=>import('./InstellingencentrumWeergave'));
 const SocialOverzicht=lazy(()=>import('./social/SocialOverzicht'));
 const EigenDomeinenDns=lazy(()=>import('./domeinen/EigenDomeinenDns')); /* DOMEIN-001 4.9: lui, alleen met de vlag eigen-domeinen-v1 */
-
-const vlagVoorPreload=(sleutel:string):boolean|null=>{
-  if(vlaggenBekend())return vlagNu(sleutel,false);
-  try{
-    const v=sessionStorage.getItem(`mr-vlag:${sleutel}`);
-    return v==='1'?true:v==='0'?false:null;
-  }catch{return null}
-};
 
 // Het blok van de dienst die nu open is alvast ophalen, parallel aan de eerste weergave (anders volgt het pas na de hoofdbundel).
 // Alleen voor een bekende sessie; anoniem toont alleen het aanmeldscherm; en vlaggestuurde pagina's nooit blind als legacy voorladen.
@@ -84,21 +76,13 @@ const preloadCurrentView=()=>{
     else if(s==='identity')void import('./InstellingencentrumWeergave');
     else if(s==='ai')void import('./AIDienstWeergave');
     else if(s==='cloud'){
-      const tab=tabFromLocation('cloud');
-      const vnext=vlagVoorPreload('cloud-vnext');
-      if(vnext===true||tab==='files'||tab==='shared')void import('./cloud-vnext/CloudPagina');
-      else if(vnext===false)void import('./CloudFunctioneelWeergave');
-      else void import('./CloudVnextWissel');
+      void import('./cloud-vnext/CloudPagina');
     }
     else if(s==='huis'){
-      const vnext=vlagVoorPreload('huis-vnext');
-      if(vnext===true)void import('./huis/HuisPagina');
-      else void import('./DomoticaWeergave');
+      void import('./huis/HuisPagina');
     }
     else if(s==='api'&&tabFromLocation('api')==='reconciliation'){
-      const vnext=vlagVoorPreload('afstemming-vnext');
-      if(vnext===true)void import('./afstemming-vnext/AfstemmingPagina');
-      else void import('./AfstemmingWissel');
+      void import('./afstemming-vnext/AfstemmingPagina');
     }
     else if(s==='mcp')void import('./McpDienstWeergave');
   }catch{/* voorladen is optioneel */}

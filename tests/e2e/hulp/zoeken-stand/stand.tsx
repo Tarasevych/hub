@@ -5,7 +5,6 @@
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { defaultMailSearchCriteria, type MailSearchCriteria, type MailSearchFacets } from '../../../../src/mail-zoek';
-import MailAdvancedSearch from '../../../../src/MailGeavanceerdZoeken';
 import MailSearchFilters from '../../../../src/MailZoekFilters';
 import MailZoekenV2, { type V2Weergave } from '../../../../src/mail-zoeken-v2/MailZoekenV2';
 import '../../../../src/ontwerp/tokens.css';
@@ -61,9 +60,6 @@ function Stand() {
         onClearAll={() => log('resetten')} onSave={(nq) => { log(`opslaan:${nq}`); setSaved([{ id: 's2', name: nq || 'Пошук', query: nq, criteria: c, savedAt: nu }]); }}
         onRenameSaved={(id, name) => { log(`hernoem:${id}:${name}`); setSaved((l) => l.map((s) => (s.id === id ? { ...s, name } : s))); }} onRemoveSaved={(id) => { log(`wis:${id}`); setSaved((l) => l.filter((s) => s.id !== id)); }}
         onClearRecent={() => { log('wis-recent'); setRecents([]); }} onLoadFacets={() => log('facetten')} onPeriodOpen={() => log('periode-open')} onPeriodSync={() => log('periode-sync')} />}
-      {modus === 'oud-meer' && <MailAdvancedSearch lang={lang} open query={q} criteria={c} accounts={accounts} currentAccountId="a" labels={labels} facets={facets} busy={false} savedSearches={saved} recentSearches={recents}
-        onQueryChange={setQ} onClose={() => undefined} onBack={() => undefined} onChange={setC} onApply={(n) => { log('oud-zoeken'); setC(n); }} onClearAll={() => undefined} onSearch={() => log('oud-zoeken')}
-        onLoadFacets={() => log('facetten')} onPeriodOpen={() => undefined} onPeriodSync={() => undefined} onSave={() => undefined} onRemoveSaved={() => undefined} />}
       {modus === 'oud-filters' && <MailSearchFilters lang={lang} open summaryOpen={false} criteria={c} labels={labels} senders={[]} facets={facets} currentAccountId="a" allAccountIds={['a']}
         onChange={(n) => { log('oud-zoeken'); setC(n); }} onCriteriaOnly={setC} onClearAll={() => undefined} onClose={() => undefined} onMore={() => undefined} onSummaryEnter={() => undefined}
         onSummaryLeave={() => undefined} onSummaryCollapse={() => undefined} onPeriodOpen={() => undefined} onPeriodSync={() => undefined} />}

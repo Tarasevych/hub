@@ -9,10 +9,16 @@ import { Archive, Check, ChevronLeft, ChevronRight, CloudOff, Copy, Download, Fo
 import { bronDef, type FotoAlbum, type FotoItem, type Toegang } from '../../shared/foto-model';
 import { fotoClient, origineelBlob, FotoFout, type Bibliotheek, type BronStand, type ImportRegel, type Vraag } from './foto-client';
 import { importeer, lijstInvoer, miniatuurEnHash, zipInvoer, type Voortgang } from './foto-import';
-import { kiezerUrl } from './OudeFotos';
+import { canonicalNavigationUrl } from '../canoniek-navigatie';
 import type { Lang } from '../cloud-vnext/tekst';
 import './foto.css';
 import './foto-maquette.css';
+
+const kiezerUrl = (lang: Lang) => {
+  const u = new URL(canonicalNavigationUrl('cloud', 'photos', lang));
+  u.searchParams.set('kiezer', '1');
+  return u.toString();
+};
 
 type Deel = 'stream' | 'albums' | 'bronnen' | 'orde';
 const MAANDEN_UK = ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];

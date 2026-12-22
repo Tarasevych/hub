@@ -5,7 +5,6 @@ import '../../../src/ontwerp/tokens.css';
 import '../../../src/cloud-vnext/cloud-vnext.css';
 import '../../../src/cloud-vnext/cloud-vnext-integraties.css';
 import VerbindingenCentrum from '../../../src/verbindingen/VerbindingenCentrum';
-import Integraties from '../../../src/cloud-vnext/onderdelen/Integraties';
 
 const q = new URLSearchParams(location.search);
 const s = q.get('s') || 'meer', lang = (q.get('lang') || 'uk') as 'uk' | 'nl', donker = q.get('thema') === 'donker';
@@ -36,4 +35,4 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   return j({});
 };
 const naarTab = (t: string) => { (window as unknown as { __naar?: string }).__naar = t; };
-createRoot(document.getElementById('root')!).render(q.get('voor') ? <section className='cvn'><div className='cvn-inhoud'><Integraties lang={lang} smal={innerWidth < 760} userEmail='' sourceOrigin='' tabContext='' ov={null} vernieuw={async () => {}} toon={() => {}} naarTab={naarTab as never} /></div></section> : <VerbindingenCentrum lang={lang} naarTab={naarTab} />);
+createRoot(document.getElementById('root')!).render(<VerbindingenCentrum lang={lang} naarTab={naarTab} />);

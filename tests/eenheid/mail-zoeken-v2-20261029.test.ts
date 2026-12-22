@@ -67,7 +67,7 @@ export async function main(): Promise<number> {
 
   // GoogleMailWerkruimte koppelt V2 alleen achter de vlag; oude panelen blijven zonder vlag.
   const gmw = readFileSync('src/GoogleMailWerkruimte.tsx', 'utf8');
-  check('koppeling: V2 alleen met vlag, oud paneel blijft', /\{mailZoekenV2\?<MailZoekenV2 /.test(gmw) && /:<MailAdvancedSearch lang=\{lang\}/.test(gmw) && /open=\{searchToolsOpen&&!mailZoekenV2\}/.test(gmw));
+  check('koppeling: OPRUIM-001 зафіксовано єдиний MailZoekenV2', /<MailZoekenV2 /.test(gmw) && !gmw.includes('MailAdvancedSearch') && /open=\{false\}/.test(gmw));
   const css = readFileSync('src/mail-zoeken-v2/mail-zoeken-v2.css', 'utf8');
   check('css: geen nieuwe vaste elementen, geen overflow:hidden-maskering', !/position:\s*fixed/.test(css) && !/overflow:\s*hidden/.test(css));
   return einde();

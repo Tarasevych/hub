@@ -136,7 +136,51 @@ if [ -z "$ZONDER_GIT" ]; then
     printf '%s' "$ARCHIEFJSON" > "$virtdir/ONTWIKKELARCHIEF.json"
     add_args+=(--add-file="$virtdir/ONTWIKKELARCHIEF.json")
   fi
-  git -c core.autocrlf=false archive --format=tar.gz --prefix="mijn-ruimte-$versie/" "${add_args[@]}" -o "$doel" HEAD
+  # OPRUIM-001: не пакувати ~90 MiB не-рантайм docs/ та tests/ у серверний архів (у Git вони лишаються!).
+  # Лишаємо тільки точні файли, потрібні `npm run build` (kaart-controle, huis-maquette, stap-op-register, l002-audit).
+  rawtar="$virtdir/raw.tar"
+  git -c core.autocrlf=false archive --format=tar --prefix="mijn-ruimte-$versie/" "${add_args[@]}" -o "$rawtar" HEAD
+  python3 - "$rawtar" "$doel" "mijn-ruimte-$versie/" <<'PY'
+import sys, tarfile
+
+raw_path, out_path, prefix = sys.argv[1:4]
+KEEP_DOCS = {
+    "docs/АРХІТЕКТУРА-КАНОНІЧНОГО-МЕНЮ-ОБЛІКОВОГО-ЗАПИСУ.md",
+    "docs/post/АРХІТЕКТУРА-ПЛАТФОРМИ-ПОШТИ.md",
+    "docs/post/СХЕМА-БАЗИ-ДАНИХ-ПОШТИ.md",
+    "docs/post/КОНВЕЄР-СИНХРОНІЗАЦІЇ-ПОШТИ.md",
+    "docs/post/СПЕЦИФІКАЦІЯ-ВПРОВАДЖЕННЯ-ПОШТИ.md",
+}
+
+def houd_lid(naam: str) -> bool:
+    rel = naam[len(prefix):] if naam.startswith(prefix) else naam
+    rel = rel.lstrip("./").rstrip("/")
+    if not rel:
+        return True
+    if rel == "docs" or rel.startswith("docs/"):
+        if rel in ("docs", "docs/kaart", "docs/huis", "docs/huis/maquette", "docs/post"):
+            return True
+        if rel.startswith("docs/kaart/"):
+            return True
+        if rel.startswith("docs/huis/maquette/"):
+            return not rel.lower().endswith(".html")
+        return rel in KEEP_DOCS
+    if rel == "tests" or rel.startswith("tests/"):
+        if rel in ("tests", "tests/eenheid", "tests/eenheid/hulp", "tests/tests.txt"):
+            return True
+        return rel.startswith("tests/eenheid/hulp/")
+    return True
+
+with tarfile.open(raw_path, "r:") as src, tarfile.open(out_path, "w:gz", compresslevel=6) as dst:
+    for info in src:
+        if not houd_lid(info.name):
+            continue
+        if info.isfile():
+            f = src.extractfile(info)
+            dst.addfile(info, f)
+        else:
+            dst.addfile(info)
+PY
   rm -rf -- "$virtdir"
   trap - EXIT
 else
@@ -150,7 +194,50 @@ else
   [ -z "$TESTJSON" ] || printf '%s' "$TESTJSON" > "$stage/mijn-ruimte-$versie/TESTRESULTATEN"
   [ -z "$MANIFESTJSON" ] || printf '%s' "$MANIFESTJSON" > "$stage/mijn-ruimte-$versie/UITROL-MANIFEST.json"
   [ -z "$ARCHIEFJSON" ] || printf '%s' "$ARCHIEFJSON" > "$stage/mijn-ruimte-$versie/ONTWIKKELARCHIEF.json"
-  tar -C "$stage" -czf "$doel" "mijn-ruimte-$versie"; rm -rf -- "$stage"
+  rawtar="$stage/raw.tar"
+  tar -C "$stage" -cf "$rawtar" "mijn-ruimte-$versie"
+  python3 - "$rawtar" "$doel" "mijn-ruimte-$versie/" <<'PY'
+import sys, tarfile
+
+raw_path, out_path, prefix = sys.argv[1:4]
+KEEP_DOCS = {
+    "docs/АРХІТЕКТУРА-КАНОНІЧНОГО-МЕНЮ-ОБЛІКОВОГО-ЗАПИСУ.md",
+    "docs/post/АРХІТЕКТУРА-ПЛАТФОРМИ-ПОШТИ.md",
+    "docs/post/СХЕМА-БАЗИ-ДАНИХ-ПОШТИ.md",
+    "docs/post/КОНВЕЄР-СИНХРОНІЗАЦІЇ-ПОШТИ.md",
+    "docs/post/СПЕЦИФІКАЦІЯ-ВПРОВАДЖЕННЯ-ПОШТИ.md",
+}
+
+def houd_lid(naam: str) -> bool:
+    rel = naam[len(prefix):] if naam.startswith(prefix) else naam
+    rel = rel.lstrip("./").rstrip("/")
+    if not rel:
+        return True
+    if rel == "docs" or rel.startswith("docs/"):
+        if rel in ("docs", "docs/kaart", "docs/huis", "docs/huis/maquette", "docs/post"):
+            return True
+        if rel.startswith("docs/kaart/"):
+            return True
+        if rel.startswith("docs/huis/maquette/"):
+            return not rel.lower().endswith(".html")
+        return rel in KEEP_DOCS
+    if rel == "tests" or rel.startswith("tests/"):
+        if rel in ("tests", "tests/eenheid", "tests/eenheid/hulp", "tests/tests.txt"):
+            return True
+        return rel.startswith("tests/eenheid/hulp/")
+    return True
+
+with tarfile.open(raw_path, "r:") as src, tarfile.open(out_path, "w:gz", compresslevel=6) as dst:
+    for info in src:
+        if not houd_lid(info.name):
+            continue
+        if info.isfile():
+            f = src.extractfile(info)
+            dst.addfile(info, f)
+        else:
+            dst.addfile(info)
+PY
+  rm -rf -- "$stage"
 fi
 bytes="$(stat -c %s "$doel" 2>/dev/null || stat -f %z "$doel")"
 sha="$(sha256sum "$doel" 2>/dev/null | sed 's/^\\//' | cut -d' ' -f1 || shasum -a 256 "$doel" | cut -d' ' -f1)"
