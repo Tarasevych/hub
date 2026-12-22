@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "soort": "tak",
+  "id": "feature/opruim-002-20261222-173500",
+  "gebeurtenis": "verwijderd",
+  "tijd": "2026-12-22T17:25:57.859Z",
+  "wie": {
+    "naam": "Pavlo Tarasevych (через Antigravity OPRUIM-002)",
+    "agent": "antigravity",
+    "model": "gemini-3.1-pro"
+  },
+  "waarom": {
+    "uk": "Задача OPRUIM-002 повністю виконана та злита через --no-ff у головну гілку voornaamst.",
+    "nl": "Taak OPRUIM-002 volledig voltooid en via --no-ff samengevoegd in hoofdtak voornaamst."
+  },
+  "titel": {
+    "uk": "Закриття робочої гілки feature/opruim-002-20261222-173500",
+    "nl": "Sluiten van werk-tak feature/opruim-002-20261222-173500"
+  },
+  "laatsteCommit": "7d9139f9dedd97690cee760db698e7d03fa61e1b",
+  "opgenomenIn": "voornaamst"
+}

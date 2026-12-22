@@ -1,7 +1,7 @@
 <!-- GEGENEREERD door node scripts/orch.mjs status --schrijf — не редагувати вручну · niet met de hand wijzigen -->
 # Актуальний стан проєкту Mijn Ruimte · Actuele projectstand
 
-> Останнє оновлення · laatst bijgewerkt: `2026-12-22T17:13:33.758Z` · Єдиний звіт про живу версію, правила та чергу задач, на який посилаються [AGENTS.md](https://github.com/Tarasevych/hub/blob/voornaamst/AGENTS.md) і плани робіт.
+> Останнє оновлення · laatst bijgewerkt: `2026-12-22T17:25:59.261Z` · Єдиний звіт про живу версію, правила та чергу задач, на який посилаються [AGENTS.md](https://github.com/Tarasevych/hub/blob/voornaamst/AGENTS.md) і плани робіт.
 
 ## 1. Єдине авторитетне джерело живої версії · Gezaghebbende live versie
 
