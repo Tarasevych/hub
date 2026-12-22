@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "MELDINGEN-001/20261222-212834-antigravity",
+  "taakId": "MELDINGEN-001",
+  "tijd": "2026-12-22T21:28:34.230Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity IDE (Windows)",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Pavlo Tarasevych"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Усунено 40мс таймер тостів, винесено тост у портал document.body, додано гідратований лічильник дзвіночка, спільний IntersectionObserver, пакетне оновлення статусів /status-bulk, обмежувач шторму в БД, виправлено всі биті посилання, вкладені кнопки у /updates, іменування onCompactModus/onVensterModus та атрибути форм.",
+    "nl": "40ms toastinterval verwijderd, toast geportaleerd naar document.body, gehydrateerde belteller toegevoegd, gedeelde IntersectionObserver, bulkstatus-eindpunt /status-bulk en vloedlimiet toegevoegd, gebroken links, geneste knoppen en onCompactModus/onVensterModus hersteld."
+  },
+  "waarom": {
+    "uk": "Прискорення інтерфейсу сповіщень і випусків, усунення стрибків верстки (Δ=0px) та лагодження всіх неробочих посилань і кнопок перед візуальною перевіркою прототипу.",
+    "nl": "Sneller meldings- en releasecentrum zonder lay-outsprongen en met volledig werkende links en toegankelijke knoppen."
+  },
+  "bouwtVoortOp": [
+    {
+      "beschrijving": "Продовження та оптимізація бази Пульта сповіщень (MELDPANEEL-002), Аудиту 05 і хвилі TAALKAART-001 (77d8db46)"
+    }
+  ],
+  "tak": "feature/meldingen-001-20261222-213529",
+  "pr": null,
+  "commits": [
+    "10c7351123847adeaa3a943614a8eb7b4adace06"
+  ]
+}
