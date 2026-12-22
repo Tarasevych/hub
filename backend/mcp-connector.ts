@@ -117,7 +117,7 @@ export const authorizationServerMetadata = () => respond(200, {
   response_types_supported: ['code'],
   grant_types_supported: ['authorization_code', 'refresh_token'],
   code_challenge_methods_supported: ['S256'],
-  token_endpoint_auth_methods_supported: ['none'], // Claude is een publieke client
+  token_endpoint_auth_methods_supported: ['none'], // publieke OAuth-klanten met PKCE
   revocation_endpoint: `${ISSUER}/revoke`,
   revocation_endpoint_auth_methods_supported: ['none'],
   scopes_supported: [SCOPE],
@@ -446,13 +446,18 @@ const tokenResponse = (access: string, refresh: string, scope: string, duur: str
   access_token: access, token_type: 'Bearer', expires_in: st.levensduur(duur).accessSec, refresh_token: refresh, scope,
 }, { Pragma: 'no-cache' });
 
-export async function token(rawBody: string): Promise<RouterResponse> {
+export async function token(rawBody: string, authorization?: string): Promise<RouterResponse> {
   // Claude stuurt application/x-www-form-urlencoded; JSON accepteren we ook (sommige clients doen dat).
   let p: URLSearchParams;
   try { p = rawBody.trim().startsWith('{') ? new URLSearchParams(Object.entries(JSON.parse(rawBody) as Record<string, unknown>).map(([k, v]): [string, string] => [k, String(v)])) : new URLSearchParams(rawBody); }
   catch { return tokenError(400, 'invalid_request', 'Ongeldige body'); }
 
   const clientId = p.get('client_id') || '';
+  // Een CIMD-klant mag meerdere methoden noemen. Behandel een onbevestigde
+  // clientverklaring of een geheim nooit stilzwijgend als de publieke methode.
+  if (isCimdClientId(clientId) && (authorization || p.has('client_assertion') || p.has('client_assertion_type') || p.has('client_secret'))) {
+    return tokenError(401, 'invalid_client', 'Alleen publieke CIMD-klanten met PKCE');
+  }
   const client = clientId ? await st.getClient(clientId) : null;
   if (!client) return tokenError(401, 'invalid_client', 'Onbekende client');
   const grant = p.get('grant_type');

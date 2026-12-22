@@ -59,6 +59,22 @@ export async function main(): Promise<number> {
   weiger({ ...goed, redirect_uris: ['https://evil.example/cb'] }, 'onbekende redirect_uri');
   weiger({ ...goed, redirect_uris: [] }, 'lege redirect_uris');
   weiger({ ...goed, token_endpoint_auth_method: 'private_key_jwt' }, 'geen publieke klant');
+  // CODEX-002: het openbare document van ChatGPT noemt een voorkeur én de beschikbare methoden.
+  const chat = {
+    client_id: 'https://chatgpt.com/oauth/client.json', client_name: 'ChatGPT',
+    redirect_uris: ['https://chatgpt.com/connector_platform_oauth_redirect'],
+    token_endpoint_auth_method: 'private_key_jwt', token_endpoint_auth_methods_supported: ['none', 'private_key_jwt'],
+    token_endpoint_auth_signing_alg: 'RS256', jwks_uri: 'https://chatgpt.com/oauth/jwks.json',
+  };
+  is(valideerCimd(chat, chat.client_id, regels).client_id === chat.client_id, 'ChatGPT en /codex delen de publieke PKCE-methode');
+  is(valideerCimd({ ...goed, token_endpoint_auth_method: 'private_key_jwt', token_endpoint_auth_methods_supported: ['private_key_jwt', 'none'] }, id, regels).client_id === id, 'onafhankelijk van klant en volgorde');
+  is(valideerCimd({ ...goed, token_endpoint_auth_method: undefined, token_endpoint_auth_methods_supported: ['none'] }, id, regels).client_id === id, 'alleen lijst');
+  is(valideerCimd({ ...goed, token_endpoint_auth_method: undefined }, id, regels).client_id === id, 'oude publieke klant zonder methode');
+  for (const lijst of [[], ['private_key_jwt'], ['client_secret_post'], ['NONE'], [false, 'none'], ['none', ''], null, 'none', {}]) {
+    weiger({ ...goed, token_endpoint_auth_methods_supported: lijst }, 'geen geldige lijst met none, ook niet bij voorkeur none');
+  }
+  weiger({ ...goed, token_endpoint_auth_method: undefined, token_endpoint_auth_methods_supported: ['private_key_jwt'] }, 'zonder voorkeur geen terugval bij alleen JWT');
+  weiger({ ...goed, token_endpoint_auth_method: null, token_endpoint_auth_methods_supported: ['none'] }, 'ongeldige voorkeur');
   weiger({ ...goed, client_name: 'ChatGPT' }, 'naam van andere aanbieder bij claude.ai-adres (SEC-001-10)');
   weiger([goed], 'array in plaats van object');
 

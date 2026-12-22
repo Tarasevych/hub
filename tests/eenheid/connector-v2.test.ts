@@ -15,6 +15,7 @@ import { BEHEER_TOOL_NAMEN } from '../../backend/ai-beheer-hulpmiddeldefinities'
 import { scopeVoorTool } from '../../shared/ai-toegang';
 import { closePool, getPool } from '../../server/platform/pg';
 import * as c from '../../backend/mcp-connector';
+import { cimdKlant } from '../../backend/mcp-cimd';
 import * as v2 from '../../backend/connector-v2';
 import * as v2st from '../../backend/connector-v2-opslag';
 import * as tp from '../../backend/tech-profiel';
@@ -143,6 +144,47 @@ export async function main(): Promise<number> {
     check('PRM per agent: resource = eigen adres; 401 wijst naar de metadata van DEZE agent', prm.resource === 'https://mcp.tarasevych.com/grok' && prm.authorization_servers[0] === c.ISSUER
       && zonder.statusCode === 401 && kop(zonder, 'www-authenticate').includes('resource_metadata="https://mcp.tarasevych.com/grok/.well-known/oauth-protected-resource"'));
     check('onbekende agent → 404', (await rpc('chatgpt', 'x', {})).statusCode === 404);
+
+    // CODEX-002: alleen het openbare document komt uit een testbron. Uniek adres
+    // per proef zodat de opruiming geen bestaande registratie van ChatGPT raakt.
+    const client_id = `https://cimd.example/${randomUUID()}/client.json`;
+    const redirect_uri = 'https://chatgpt.com/connector_platform_oauth_redirect';
+    const resource = agentUrl('codex');
+    const document = { client_id, client_name: 'ChatGPT', redirect_uris: [redirect_uri],
+      token_endpoint_auth_method: 'private_key_jwt', token_endpoint_auth_methods_supported: ['none', 'private_key_jwt'] };
+    await cimdKlant(client_id, { redirectToegestaan: c.redirectUriAllowed, naamFout: c.klantNaamFout },
+      async () => ({ status: 200, contentType: 'application/json', body: JSON.stringify(document), cacheControl: 'max-age=600' }));
+    clients.push(client_id);
+    const bewijs = pkce();
+    const verzoek = { client_id, redirect_uri, resource, response_type: 'code', scope: 'machines', state: randomUUID(),
+      code_challenge: bewijs.challenge, code_challenge_method: 'S256' };
+    const aanvraag = await c.authorize(verzoek);
+    const ridCodex = new URL(kop(aanvraag, 'location')).searchParams.get('consent') || '';
+    check('Codex CIMD: aanvraag bereikt toestemmingsvenster en controleert browserbinding', aanvraag.statusCode === 302 && !!ridCodex
+      && !(await c.consentBindingKlopt(ridCodex, '')) && await c.consentBindingKlopt(ridCodex, kop(aanvraag, 'set-cookie').split(';')[0]));
+    const besluit = await c.consentDecide(A, ridCodex, true, null, 'prive', { kanten: ['gebruiker'], sleutels: STANDAARD() });
+    if (!('redirect' in besluit)) throw new Error('Codex: toestemming mislukt');
+    const terug = new URL(besluit.redirect);
+    const code = terug.searchParams.get('code') || '';
+    check('Codex CIMD: code met state en uitgever naar het geregistreerde adres', !!code && terug.origin + terug.pathname === redirect_uri
+      && terug.searchParams.get('state') === verzoek.state && terug.searchParams.get('iss') === c.ISSUER);
+    const wissel = { client_id, redirect_uri, resource, grant_type: 'authorization_code', code, code_verifier: bewijs.verifier };
+    for (const veld of ['client_assertion', 'client_assertion_type', 'client_secret']) {
+      check(`Codex CIMD: weiger ${veld} vóór de code is gebruikt`, body(await c.token(form({ ...wissel, [veld]: 'test' }))).error === 'invalid_client');
+    }
+    check('Codex CIMD: geen Basic-clientauthenticatie', body(await c.token(form(wissel), 'Basic test')).error === 'invalid_client');
+    const uitgifte = body(await c.token(form(wissel)));
+    check('Codex CIMD: publieke codewisseling met S256, code maar één keer bruikbaar', !!uitgifte.access_token && !!uitgifte.refresh_token
+      && body(await c.token(form(wissel))).error === 'invalid_grant');
+    const gestart = body(await rpc('codex', uitgifte.access_token, { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25' } }));
+    const opties = await lijst('codex', uitgifte.access_token);
+    check('Codex CIMD: initialize en niet-lege lijst van eigen hulpmiddelen', gestart.result?.serverInfo?.name === 'mijn-ruimte-codex'
+      && opties.length > 0 && opties.every(t => t.name.includes('_codex_')));
+    check('Codex CIMD: zelfde aanbieder geeft geen toegang tot /gpt', (await rpc('gpt', uitgifte.access_token, { jsonrpc: '2.0', id: 1, method: 'tools/list' })).statusCode === 401);
+    const nieuw = body(await c.token(form({ grant_type: 'refresh_token', client_id, refresh_token: uitgifte.refresh_token })));
+    check('Codex CIMD: ververst token werkt', !!nieuw.access_token && (await lijst('codex', nieuw.access_token)).length > 0);
+    await c.revoke(form({ client_id, token: nieuw.access_token }));
+    check('Codex CIMD: intrekken blokkeert tools/list', (await rpc('codex', nieuw.access_token, { jsonrpc: '2.0', id: 2, method: 'tools/list' })).statusCode === 401);
 
     // claude.ai op het adres van grok: geweigerd vóór het venster
     const vreemd = await koppel(A, 'grok', null, 'https://claude.ai/api/mcp/auth_callback', 'Claude');

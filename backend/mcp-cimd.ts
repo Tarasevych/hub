@@ -146,8 +146,19 @@ export function valideerCimd(doc: unknown, id: string, regels: CimdRegels): Cimd
   if (!naam) fout('client_name ontbreekt');
   const uris = d.redirect_uris;
   if (!Array.isArray(uris) || !uris.length || uris.length > 5 || !uris.every((u) => typeof u === 'string' && regels.redirectToegestaan(u))) fout('redirect_uris ontbreekt of bevat een niet-toegestaan adres');
-  const methode = d.token_endpoint_auth_method;
-  if (methode !== undefined && methode !== 'none') fout('alleen token_endpoint_auth_method "none" (publieke klant)');
+  // SEP-3149: de lijst bepaalt de mogelijkheden, het oude veld geeft alleen een voorkeur.
+  // Onze tokenroute ondersteunt uitsluitend publieke klanten met PKCE.
+  const voorkeur = d.token_endpoint_auth_method;
+  const methoden = d.token_endpoint_auth_methods_supported;
+  const geldig = (m: unknown) => typeof m === 'string' && /^\S+$/.test(m);
+  if (voorkeur !== undefined && !geldig(voorkeur)) fout('ongeldige token_endpoint_auth_method');
+  if (methoden !== undefined) {
+    if (!Array.isArray(methoden) || !methoden.every(geldig) || !methoden.includes('none')) {
+      fout('token_endpoint_auth_methods_supported moet de publieke methode "none" bevatten');
+    }
+  } else if (voorkeur !== undefined && voorkeur !== 'none') {
+    fout('alleen token_endpoint_auth_method "none" (publieke klant)');
+  }
   const nf = regels.naamFout(naam.slice(0, 80), uris as string[]);
   if (nf) fout(nf);
   return { client_id: id, client_name: naam.slice(0, 80), redirect_uris: uris as string[] };

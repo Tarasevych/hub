@@ -164,7 +164,7 @@ export function createMcpConnectorRoutes(deps: Deps) {
     'GET /api/mcp-connector/registry-server': [async () => { const zcode = await zcodeKoppelaarAan(); return c.registryServerMetadata(V2_AGENTEN.filter((a) => a.slug !== 'zcode' || zcode)); }],
     'POST /api/mcp-connector/register': [async (ctx: any) => c.registerClient(String(ctx.event.body || ''), String(ctx.event?.requestContext?.http?.sourceIp || ''))],
     'GET /api/mcp-connector/authorize': [async (ctx: any) => c.authorize(ctx.query, String(ctx.event?.requestContext?.http?.sourceIp || ''))], // SEC-002 (slot m): IP voor de CIMD-grenzen
-    'POST /api/mcp-connector/token': [async (ctx: any) => c.token(String(ctx.event.body || ''))],
+    'POST /api/mcp-connector/token': [async (ctx: any) => c.token(String(ctx.event.body || ''), header(ctx.event, 'authorization'))],
     'POST /api/mcp-connector/revoke': [async (ctx: any) => c.revoke(String(ctx.event.body || ''))],
     'POST /api/mcp-connector/rpc':[async (ctx: any) => c.rpcPost(header(ctx.event, 'authorization'), String(ctx.event.body || ''), header(ctx.event, 'mcp-protocol-version'))],
     'GET /api/mcp-connector/rpc': [async () => c.rpcNotAllowed()],
