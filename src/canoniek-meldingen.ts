@@ -1,6 +1,7 @@
 // Meldingen: gedeelde types, de levensduur van de pop-up, en het samenvoegen van herhalingen. Zuiver waar mogelijk, zodat de regels
 // zonder browser getest kunnen worden (tests/eenheid/mededeling-ontdubbelen.test.ts).
 
+import { useSyncExternalStore } from 'react';
 import type { MeldingType } from '../shared/melding-typen';
 import type { MeldingActie, MeldingBijlage, MeldingKanaal, MeldingPrioriteit, MeldingSubdomein } from '../shared/meldingen-ecosysteem/model';
 
@@ -150,8 +151,87 @@ export const resolveCanonicalNoticeAction = (id: string) => canonicalNoticeActio
 export const releaseCanonicalNoticeAction = (id: string) => { if (id) canonicalNoticeActionRegistry.delete(id); };
 
 export const CANONICAL_NOTICE_EVENT = 'tsv:canonical-notice';
+export const CANONICAL_NOTICE_RESOLVE_EVENT = 'tsv:canonical-notice-resolve';
 /** INTEG-001: opent het meldingenpaneel aan de bel (bv. «Усі сповіщення» in het venster bij een stip in het menu). */
 export const MELDINGEN_OPENEN_EVENT = 'tsv:meldingen-openen';
+export const MELDINGEN_INSTELLINGEN_OPEN_EVENT = 'mijn-ruimte:meldingen-instellingen-open';
+
+export type MeldingInstellingenTab = 'filter' | 'mail' | 'groepering' | 'systeem';
+
+export type OpenMeldingenFocusOpties = {
+  focusSignaalId?: string;
+  openOntgrendeling?: boolean;
+};
+
+export type ActiefMeldingencentrumStaat = {
+  actief: boolean;
+  paneelOpen: boolean;
+  toonBannersInCentrum: boolean;
+  ruimte: 'prive' | 'technisch';
+};
+
+let actiefCentrumStaat: ActiefMeldingencentrumStaat = {
+  actief: false,
+  paneelOpen: false,
+  toonBannersInCentrum: true,
+  ruimte: 'prive',
+};
+const actiefCentrumLuisteraars = new Set<() => void>();
+
+export function zetActiefMeldingencentrum(patch: Partial<ActiefMeldingencentrumStaat>): void {
+  const volgende: ActiefMeldingencentrumStaat = {
+    actief: patch.actief ?? actiefCentrumStaat.actief,
+    paneelOpen: patch.paneelOpen ?? actiefCentrumStaat.paneelOpen,
+    toonBannersInCentrum: patch.toonBannersInCentrum ?? actiefCentrumStaat.toonBannersInCentrum,
+    ruimte: patch.ruimte ?? actiefCentrumStaat.ruimte,
+  };
+  if (
+    volgende.actief === actiefCentrumStaat.actief &&
+    volgende.paneelOpen === actiefCentrumStaat.paneelOpen &&
+    volgende.toonBannersInCentrum === actiefCentrumStaat.toonBannersInCentrum &&
+    volgende.ruimte === actiefCentrumStaat.ruimte
+  ) {
+    return;
+  }
+  actiefCentrumStaat = volgende;
+  for (const fn of actiefCentrumLuisteraars) {
+    try { fn(); } catch { /* слухач не зупиняє сповіщення */ }
+  }
+}
+
+export const leesActiefMeldingencentrum = (): ActiefMeldingencentrumStaat => actiefCentrumStaat;
+
+export function abonneerActiefMeldingencentrum(fn: () => void): () => void {
+  actiefCentrumLuisteraars.add(fn);
+  return () => { actiefCentrumLuisteraars.delete(fn); };
+}
+
+export function isOndergeschiktAanMeldingencentrum(): boolean {
+  return actiefCentrumStaat.actief && actiefCentrumStaat.toonBannersInCentrum;
+}
+
+export function useOndergeschiktAanMeldingencentrum(): boolean {
+  return useSyncExternalStore(
+    abonneerActiefMeldingencentrum,
+    isOndergeschiktAanMeldingencentrum,
+    isOndergeschiktAanMeldingencentrum,
+  );
+}
+
+export function openMeldingenMetFocus(opties: OpenMeldingenFocusOpties = {}): void {
+  if (typeof window === 'undefined' || typeof CustomEvent !== 'function') return;
+  window.dispatchEvent(new CustomEvent<OpenMeldingenFocusOpties>(MELDINGEN_OPENEN_EVENT, { detail: opties }));
+}
+
+export function openMeldingInstellingenVenster(tab: MeldingInstellingenTab = 'filter'): void {
+  if (typeof window === 'undefined' || typeof CustomEvent !== 'function') return;
+  window.dispatchEvent(new CustomEvent<{ tab: MeldingInstellingenTab }>(MELDINGEN_INSTELLINGEN_OPEN_EVENT, { detail: { tab } }));
+}
+
+export function resolveCanonicalNoticeByTopic(topic: string): void {
+  if (!topic || typeof window === 'undefined' || typeof CustomEvent !== 'function') return;
+  window.dispatchEvent(new CustomEvent<{ topic: string }>(CANONICAL_NOTICE_RESOLVE_EVENT, { detail: { topic } }));
+}
 const RECENT_KEY = 'tsv:notice-recent-v1';
 const TAB_KEY = 'tsv:notice-tab-v1';
 

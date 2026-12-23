@@ -49,6 +49,7 @@ import { isAnonMeldingScope } from '../../../shared/meldingen-ruimte';
 import {
   MELDINGEN_OPENEN_EVENT,
   emitCanonicalNotice,
+  openMeldingInstellingenVenster,
   publiceerPaginaSignaal,
 } from '../../canoniek-meldingen';
 import {
@@ -501,20 +502,31 @@ export default function MeldingEcosysteemPagina({ lang, scope, techTypen }: Prop
               <p>{t('Одна спільна панель сповіщень з офіційними логотипами служб і графом першопричини у двох зручних розмірах.', 'Één gedeeld meldingenpaneel met officiële dienstlogo’s en oorzaakketens in twee handige groottes.')}</p>
             </div>
           </div>
-          <button
-            type='button'
-            className='settings-primary'
-            data-qa-id='mp-open-portaal'
-            onClick={() => {
-              kiesPortaalSchaal(true);
-              if (typeof window !== 'undefined') {
-                window.dispatchEvent(new CustomEvent(MELDINGEN_OPENEN_EVENT));
-              }
-            }}
-          >
-            <Bell size={17} aria-hidden='true' />
-            {t('Відкрити Пульт зараз', 'Puls nu openen')}
-          </button>
+          <div className='mp-ruimte-knoppen'>
+            <button
+              type='button'
+              className='mp-pil-knop settings-secondary'
+              data-qa-id='mp-open-flex-instellingen'
+              onClick={() => openMeldingInstellingenVenster('filter')}
+            >
+              <SlidersHorizontal size={16} aria-hidden='true' />
+              {t('Гнучкі налаштування', 'Flexibele instellingen')}
+            </button>
+            <button
+              type='button'
+              className='settings-primary'
+              data-qa-id='mp-open-portaal'
+              onClick={() => {
+                kiesPortaalSchaal(true);
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new CustomEvent(MELDINGEN_OPENEN_EVENT));
+                }
+              }}
+            >
+              <Bell size={17} aria-hidden='true' />
+              {t('Відкрити Пульт зараз', 'Puls nu openen')}
+            </button>
+          </div>
         </div>
 
         <MeldingModusKiezer lang={lang} />

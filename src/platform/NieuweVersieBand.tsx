@@ -6,7 +6,7 @@ import { RefreshCw, X } from 'lucide-react';
 import { routeLang } from '../canoniek-navigatie';
 import { INTERVAL_MS, LATER_SLEUTEL, MIN_TUSSEN_MS, STORING_POLL_MS, beslis, heeftOnopgeslagen, isServerStoring, meldServerAntwoord } from './nieuwe-versie';
 import { leesActiefUitrolFeit } from './uitrol-feit';
-import { publiceerPaginaSignaal, verwijderPaginaSignaal } from '../canoniek-meldingen';
+import { publiceerPaginaSignaal, useOndergeschiktAanMeldingencentrum, verwijderPaginaSignaal } from '../canoniek-meldingen';
 import './nieuwe-versie.css';
 
 declare const __MR_BOUW_VERSIE__: string;
@@ -17,6 +17,7 @@ const zetLater = (v: string) => { try { sessionStorage.setItem(LATER_SLEUTEL, v)
 export default function NieuweVersieBand() {
   const uk = routeLang() !== 'nl';
   const t = (a: string, b: string) => (uk ? a : b);
+  const ondergeschiktAanCentrum = useOndergeschiktAanMeldingencentrum();
   const [server, setServer] = useState('');
   const [later, setLater] = useState(leesLater);
   const [uitrolActief, setUitrolActief] = useState(() => Boolean(leesActiefUitrolFeit()?.actief));
@@ -84,7 +85,7 @@ export default function NieuweVersieBand() {
     return () => verwijderPaginaSignaal('band:nieuwe-versie');
   }, [moetTonen, server]);
 
-  if (!moetTonen) return null;
+  if (!moetTonen || ondergeschiktAanCentrum) return null;
   return <div className='nv-band' role='status' data-nieuwe-versie={server}>
     <RefreshCw aria-hidden='true' className='nv-icoon' />
     <div className='nv-tekst'>

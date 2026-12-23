@@ -7,7 +7,7 @@ import { ArrowUpCircle, ChevronDown, ChevronUp, Clock, Download, RefreshCw, X } 
 import { EXTENSION_ID_RE, sendToExtension } from './extensie-toestand';
 import { LATER_MS, updateAdvies, EXT_MIN_VERSIE } from '../shared/extensie-bijwerken';
 import { routeLang } from './canoniek-navigatie';
-import { publiceerPaginaSignaal, verwijderPaginaSignaal } from './canoniek-meldingen';
+import { publiceerPaginaSignaal, useOndergeschiktAanMeldingencentrum, verwijderPaginaSignaal } from './canoniek-meldingen';
 import './extensie-bijwerk-band.css';
 
 const LATER_SLEUTEL = 'mr-ext-update-later-v1';
@@ -21,6 +21,7 @@ const zetLater = (t: number) => { try { localStorage.setItem(LATER_SLEUTEL, Stri
 export default function ExtensieUpdateBand() {
   const uk = routeLang() !== 'nl';
   const t = (a: string, b: string) => (uk ? a : b);
+  const ondergeschiktAanCentrum = useOndergeschiktAanMeldingencentrum();
   const [release, setRelease] = useState<Release>({});
   const [heeft, setHeeft] = useState('');
   const [zelf, setZelf] = useState(false);
@@ -90,7 +91,7 @@ export default function ExtensieUpdateBand() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [advies.toon, advies.verplicht, advies.van, advies.naar, advies.automatisch, release.file]);
 
-  if (!advies.toon) return null;
+  if (!advies.toon || ondergeschiktAanCentrum) return null;
 
   return <div className='ext-band' role='region' aria-label={t('Оновлення розширення', 'Update van de extensie')} data-verplicht={advies.verplicht || undefined} data-ext-update-band>
     <div className='ext-band-rij'>

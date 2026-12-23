@@ -1,7 +1,7 @@
 // KLUIS-APPARAAT-001 + SLEUTEL-001 — розшифрування даних на місці (особистий і технічний простори),
 // переміщуване компактне вікно та овальна капсула у стилі фонового завантаження, підтримка підпису ключем доступу (PRF),
 // власного пароля й коду відновлення, значок налаштувань при єдиному активному способі та повна інтеграція з панеллю сповіщень.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import {
   Check,
@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { KLUIS_FOUT, KLUIS_TEKST, opmaakHerstelcode } from '../../shared/sleutelkluis';
+import { isOndergeschiktAanMeldingencentrum, openMeldingenMetFocus, useOndergeschiktAanMeldingencentrum } from '../canoniek-meldingen';
 import GeheimInvoer from '../geheim/GeheimInvoer';
 import { verborgenVoorAi } from '../menselijke-actie';
 import { apparaatBewaren, apparaatDeel, apparaatOpruimen } from './kluis-apparaat';
@@ -136,7 +137,13 @@ export function openKluisInstellingen(): void {
 
 export async function openKluisKaart(c?: KluisContext): Promise<boolean> {
   if (laatsteStand?.ruimte) zetInPaneelKeuze(laatsteStand.ruimte, false);
+  const ondergeschikt = isOndergeschiktAanMeldingencentrum();
   if (!c || (!c.service && !c.tabContext)) {
+    if (ondergeschikt) {
+      toon('paneel');
+      openMeldingenMetFocus({ focusSignaalId: 'band:sleutelkluis', openOntgrendeling: true });
+      return false;
+    }
     toon('kaart');
     return false;
   }
@@ -144,19 +151,28 @@ export async function openKluisKaart(c?: KluisContext): Promise<boolean> {
   const gokRuimte: 'prive' | 'technisch' =
     c.service === 'admin' || c.service === 'mcp' || c.service === 'api' ? 'technisch' : 'prive';
   zetInPaneelKeuze(gokRuimte, false);
-  if (zichtbaar === 'chip' || zichtbaar === 'paneel') toon('kaart');
+  if (!ondergeschikt && (zichtbaar === 'chip' || zichtbaar === 'paneel')) toon('kaart');
   return kluisGesloten(c, true);
 }
 
+/** Якщо користувач закрив панель сповіщень без розшифрування — завершуємо очікування без зависання виклику. */
+export function meldeKluisPaneelGesloten(): void {
+  if (!wachtOpMens) return;
+  const w = wachtOpMens;
+  wachtOpMens = null;
+  w(false);
+}
+
 const synchKluisSignaal = (stand: KluisWeergaveStand) => {
-  void import('../canoniek-meldingen').then(({ publiceerPaginaSignaal, verwijderPaginaSignaal }) => {
+  void import('../canoniek-meldingen').then(({ isOndergeschiktAanMeldingencentrum: isO, publiceerPaginaSignaal, verwijderPaginaSignaal }) => {
     if (stand === 'weg') {
       verwijderPaginaSignaal('band:sleutelkluis');
       return;
     }
+    const ondergeschikt = isO();
     const ruimte = laatsteStand?.ruimte || (ctx.service === 'admin' || ctx.service === 'mcp' || ctx.service === 'api' ? 'technisch' : 'prive');
     const isTech = ruimte === 'technisch';
-    const inPaneel = stand === 'paneel';
+    const inPaneel = stand === 'paneel' || ondergeschikt;
     publiceerPaginaSignaal({
       id: 'band:sleutelkluis',
       bron: 'sleutelkluis',
@@ -168,10 +184,14 @@ const synchKluisSignaal = (stand: KluisWeergaveStand) => {
       titelUk: isTech ? 'Технічний простір: дані зашифровані' : 'Дані зараз зашифровані',
       titelNl: isTech ? 'Technische ruimte: gegevens zijn versleuteld' : 'Uw gegevens zijn nu versleuteld',
       berichtUk: inPaneel
-        ? 'Вікно розшифрування прибрано сюди, щоб не заважати роботі. Натисніть «Розшифрувати», коли знадобляться захищені дані.'
+        ? ondergeschikt
+          ? 'Розшифрування прибрано сюди (у панель сповіщень), щоб не заважати роботі. Натисніть «Розшифрувати», щоб відкрити форму прямо тут.'
+          : 'Вікно розшифрування прибрано сюди, щоб не заважати роботі. Натисніть «Розшифрувати», коли знадобляться захищені дані.'
         : 'Захищені розділи відкриються одразу після розшифрування ключем на місці або приєднання зручного способу.',
       berichtNl: inPaneel
-        ? 'Het ontsleutelvenster is hierheen verplaatst zodat het niet in de weg staat. Kies «Ontsleutelen» zodra u uw gegevens nodig hebt.'
+        ? ondergeschikt
+          ? 'Ontsleutelen is ondergebracht in het meldingenpaneel zodat het niet in de weg staat. Kies «Ontsleutelen» om het formulier hier direct te openen.'
+          : 'Het ontsleutelvenster is hierheen verplaatst zodat het niet in de weg staat. Kies «Ontsleutelen» zodra u uw gegevens nodig hebt.'
         : 'Beschermde onderdelen openen meteen na ontsleutelen ter plaatse of het koppelen van een extra methode.',
       contextLabel: isTech ? 'technisch' : (ctx.service || 'sleutelkluis'),
       link: INSTELLINGEN_URL,
@@ -181,9 +201,11 @@ const synchKluisSignaal = (stand: KluisWeergaveStand) => {
           labelUk: 'Розшифрувати',
           labelNl: 'Ontsleutelen',
           primair: true,
-          sluitPaneel: true,
+          sluitPaneel: !ondergeschikt,
           blijfBeschikbaar: true,
-          uitvoer: () => { void openKluisKaart(); },
+          uitvoer: () => {
+            if (!ondergeschikt) void openKluisKaart();
+          },
         },
         {
           id: 'kluis-instellingen',
@@ -251,6 +273,15 @@ export function kluisGesloten(c: KluisContext, wachten = true): Promise<boolean>
       if (!s || s.stand === 'uit') { if (zichtbaar !== 'weg') toon('weg'); return false; }
       if (s.stand === 'open') { geopend(false); if (zichtbaar !== 'weg') toon('weg'); return true; }
       if (await stilMetApparaat(s)) { geopend(false); if (zichtbaar !== 'weg') toon('weg'); return true; }
+      const ondergeschikt = isOndergeschiktAanMeldingencentrum();
+      if (ondergeschikt) {
+        toon('paneel');
+        if (!wachten) return false;
+        return new Promise<boolean>((ok) => {
+          wachtOpMens = ok;
+          openMeldingenMetFocus({ focusSignaalId: 'band:sleutelkluis', openOntgrendeling: true });
+        });
+      }
       // Якщо власник свідомо прибрав вікно в панель сповіщень у цій вкладці, фонові перевірки не викидають вікно знову на екран,
       // а підтримують активне сповіщення з кнопкою «Розшифрувати» у панелі сповіщень.
       if (isInPaneelGezet(s.ruimte)) {
@@ -278,9 +309,27 @@ function monteer() {
   if (!root) { root = createRoot(host); root.render(<KluisKaart />); }
 }
 
-function KluisKaart() {
-  const [, setN] = useState(0);
-  useEffect(() => { teken = () => setN((n) => n + 1); return () => { teken = null; }; }, []);
+export type KluisPaneelOntgrendelingProps = {
+  lang?: Lang;
+  inline?: boolean;
+  onOntgrendeld?: () => void;
+  onSluiten?: () => void;
+  onMetaChange?: (meta: { klaar: { herladen: boolean; onthouden: boolean } | null; nieuweCode: string }) => void;
+  knopRef?: React.RefObject<HTMLButtonElement | null>;
+};
+
+export function KluisPaneelOntgrendeling({
+  lang,
+  inline = true,
+  onOntgrendeld,
+  onSluiten,
+  onMetaChange,
+  knopRef,
+}: KluisPaneelOntgrendelingProps) {
+  const uid = useId();
+  const effectieveTaal: Lang = lang === 'nl' || lang === 'uk' ? lang : taal();
+  const lokaalTr = (uk: string, nl: string) => (effectieveTaal === 'nl' ? nl : uk);
+  const [standVersie, setStandVersie] = useState(0);
   const [bezig, setBezig] = useState('');
   const [fout, setFout] = useState('');
   const [code, setCode] = useState('');
@@ -293,6 +342,332 @@ function KluisKaart() {
   const [klaar, setKlaar] = useState<{ herladen: boolean; onthouden: boolean } | null>(null);
   const [gekoppeldNu, setGekoppeldNu] = useState('');
   const [meer, setMeer] = useState(false);
+  const eigenKnopRef = useRef<HTMLButtonElement | null>(null);
+  const actieveKnopRef = knopRef ?? eigenKnopRef;
+
+  useEffect(() => {
+    if (laatsteStand) return;
+    let stop = false;
+    void standLezen().then(() => {
+      if (!stop) setStandVersie((v) => v + 1);
+    });
+    return () => { stop = true; };
+  }, []);
+
+  useEffect(() => {
+    onMetaChange?.({ klaar, nieuweCode });
+  }, [klaar, nieuweCode, onMetaChange]);
+
+  void standVersie;
+  const s = laatsteStand;
+  const passkeys = (s?.omslagen.passkeys || []).filter((p) => p.prf !== false);
+  const nietGekoppeldePasskeys = (s?.passkeys || []).filter((p) => !p.gekoppeld);
+  const metPasskey = passkeys.length > 0 && kanPrf();
+  const metWachtwoord = !!s?.omslagen?.wachtwoord && s?.wachtwoordOpent !== false;
+  const metCode = !!s?.omslagen.herstelcode;
+  const actieveOptiesAantal = Number(metPasskey) + Number(metWachtwoord) + Number(metCode);
+  const slechtsEenOptie = actieveOptiesAantal === 1;
+  const isTech = s?.ruimte === 'technisch';
+
+  const naOpenen = async () => {
+    let onthoudenGelukt = false;
+    if (onthouden) {
+      try {
+        const r = (await postNu(`${P}/apparaat/onthouden`, lichaam())).data as { apparaatId: string; deel: string };
+        onthoudenGelukt = await apparaatBewaren(r.apparaatId, s?.ruimte || 'prive', r.deel);
+        if (!onthoudenGelukt) void postNu(`${P}/apparaat/vergeten`, lichaam({ apparaatId: r.apparaatId })).catch(() => undefined);
+      } catch { onthoudenGelukt = false; }
+    }
+    await standLezen().catch(() => null);
+    melden(lokaalTr('Дані розшифровано.', 'Gegevens ontsleuteld.'), 'success',
+      onthoudenGelukt ? lokaalTr('Цей пристрій запам’ятано на 30 днів: повторний вхід і оновлення сервера більше не питатимуть ключ доступу.', 'Dit apparaat is 30 dagen onthouden: opnieuw aanmelden en serverupdates vragen geen passkey meer.')
+        : lokaalTr('Ключ відкрито до виходу з облікового запису або перезапуску сервера.', 'De sleutel is open tot afmelden of een herstart van de server.'));
+    const herladen = geopend(true);
+    setKlaar({ herladen, onthouden: onthoudenGelukt });
+  };
+
+  const doe = async (naam: string, fn: () => Promise<void>, stil = false) => {
+    setBezig(naam); setFout('');
+    try { await fn(); } catch (e) { const c = foutCode(e); if (!(stil && (c === 'NotAllowedError' || c === 'AbortError' || c === 'SecurityError'))) setFout(foutTekst(c)); } finally { setBezig(''); }
+  };
+
+  const ontgrendelPasskey = (stil = false) => doe('passkey', async () => {
+    const opt = (await postNu(`${P}/passkey/ontgrendelen/opties`, lichaam())).data as { uitdagingId: string; omslagen: Array<{ credentialId: string; envelop: string; aad: string; aanmeldAad?: string }>; publicKey: PrfAssertieOpties };
+    const a = await passkeyMetPrf(opt.publicKey);
+    if (!a.prf) { setFout(effectieveTaal === 'nl' ? KLUIS_TEKST.geenPrf.nl : KLUIS_TEKST.geenPrf.uk); setToonCode(true); return; }
+    const omslag = opt.omslagen.find((x) => x.credentialId === a.credentialId);
+    if (!omslag) throw Object.assign(new Error('SLEUTELKLUIS_PASSKEY_GEEN_OMSLAG'), { name: 'SLEUTELKLUIS_PASSKEY_GEEN_OMSLAG' });
+    const dek = await omslagOpenen(await kekUitPrf(a.prf), omslag.envelop, omslag.aad);
+    const { prf: _p, prf2, ...assertie } = a;
+    // KLUIS-AANMELDEN: dezelfde aanraking leverde ook de PRF met het aanmeldzout → voortaan opent de aanmelding met deze passkey de gegevens zelf.
+    const aanmeldEnvelop = await aanmeldOmslag(prf2, dek, omslag.aanmeldAad);
+    await postNu(`${P}/passkey/ontgrendelen`, lichaam({ uitdagingId: opt.uitdagingId, assertie, dek, ...(aanmeldEnvelop ? { aanmeldEnvelop } : {}) }));
+    await naOpenen();
+  }, stil);
+
+  const ontgrendelWachtwoord = () => doe('wachtwoord', async () => {
+    await postNu(`${P}/ontgrendelen/wachtwoord`, lichaam({ wachtwoord }));
+    setWachtwoord(''); setToonWachtwoord(false);
+    await naOpenen();
+  });
+
+  const ontgrendelCode = () => doe('code', async () => {
+    const r = (await postNu(`${P}/ontgrendelen/herstelcode`, lichaam({ code }))).data as { herstelcode: string };
+    setCode(''); setToonCode(false);
+    if (r.herstelcode) { setNieuweCode(r.herstelcode); setBewaard(false); }
+    await naOpenen();
+  });
+
+  // Пряме підключення підпису ключем доступу для поточного (зокрема технічного) простору одразу після розшифрування кодом або паролем.
+  const koppelPasskeyDirect = () => doe('koppel-passkey', async () => {
+    const opt = (await metHervat({ actie: 'sleutelkluis' }, () => postNu(`${P}/passkey/koppelen/opties`, lichaam()))).data as {
+      uitdagingId: string;
+      dek: string;
+      passkeys: Array<{ id: string; credentialId: string; naam: string; salt: string; aad: string; aanmeldAad?: string }>;
+      publicKey: PrfAssertieOpties;
+    };
+    const a = await passkeyMetPrf(opt.publicKey);
+    const { prf, prf2, ...assertie } = a;
+    if (!prf) {
+      await postNu(`${P}/passkey/koppelen`, lichaam({ uitdagingId: opt.uitdagingId, assertie, prfOndersteund: false }));
+      setFout(effectieveTaal === 'nl' ? KLUIS_TEKST.geenPrf.nl : KLUIS_TEKST.geenPrf.uk);
+      return;
+    }
+    const pk = opt.passkeys.find((x) => x.credentialId === a.credentialId);
+    if (!pk) throw Object.assign(new Error('SLEUTELKLUIS_PASSKEY_ONBEKEND'), { name: 'SLEUTELKLUIS_PASSKEY_ONBEKEND' });
+    const kek = await kekUitPrf(prf);
+    const envelop = await omslaan(kek, opt.dek, pk.aad);
+    if ((await omslagOpenen(kek, envelop, pk.aad)) !== opt.dek) {
+      throw Object.assign(new Error('SLEUTELKLUIS_OMSLAG_ONGELDIG'), { name: 'SLEUTELKLUIS_OMSLAG_ONGELDIG' });
+    }
+    const aanmeldEnvelop = await aanmeldOmslag(prf2, opt.dek, pk.aanmeldAad);
+    await postNu(`${P}/passkey/koppelen`, lichaam({ uitdagingId: opt.uitdagingId, assertie, salt: pk.salt, envelop, prfOndersteund: true, ...(aanmeldEnvelop ? { aanmeldEnvelop } : {}) }));
+    await standLezen().catch(() => null);
+    setGekoppeldNu(pk.naam);
+  });
+
+  // SEC-002 (geheimen-04): використаний код діє, доки людина не підтвердить збереження нового кнопкою «Готово».
+  const naBevestigen = (verder: () => void) => {
+    if (!nieuweCode) { verder(); return; }
+    void doe('bevestigen', async () => { await postNu(`${P}/herstelcode/bevestigen`, lichaam()); setNieuweCode(''); setBewaard(false); verder(); });
+  };
+
+  const sluitNu = () => {
+    setKlaar(null);
+    setGekoppeldNu('');
+    toon('weg');
+    onOntgrendeld?.();
+    onSluiten?.();
+  };
+
+  const kopieren = async () => { try { await navigator.clipboard.writeText(opmaakHerstelcode(nieuweCode)); } catch { setFout(lokaalTr('Не вдалося скопіювати. Завантажте файл.', 'Kopiëren lukte niet. Download het bestand.')); } };
+  const downloaden = () => {
+    const tekst = [lokaalTr('Mijn Ruimte — код відновлення ключа даних', 'Mijn Ruimte — herstelcode van de gegevenssleutel'), new Date().toLocaleString(effectieveTaal === 'nl' ? 'nl-BE' : 'uk-UA'), '', opmaakHerstelcode(nieuweCode), ''].join('\n');
+    const url = URL.createObjectURL(new Blob([tekst], { type: 'text/plain;charset=utf-8' }));
+    const el = document.createElement('a'); el.href = url; el.download = 'mijn-ruimte-sleutel-herstelcode.txt'; document.body.appendChild(el); el.click(); el.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const inhoud = (
+    <>
+      {!klaar && <>
+        <div className='kluis-poort-knoppen'>
+          {metPasskey && (
+            <button
+              ref={actieveKnopRef}
+              type='button'
+              className='kluis-poort-primair'
+              disabled={!!bezig}
+              onClick={() => void ontgrendelPasskey(false)}
+              title={lokaalTr('Ваш ключ доступу відкриває ключ прямо в оглядачі; сервер ніколи не бачить таємницю ключа доступу.', 'Uw passkey opent de sleutel in de browser zelf; de server ziet het geheim van de passkey nooit.')}
+            >
+              <Fingerprint aria-hidden='true' />
+              <span>{bezig === 'passkey' ? lokaalTr('Чекаємо на ключ доступу…', 'Wachten op passkey…') : lokaalTr('Підпис ключем доступу', 'Passkey-ondertekening')}</span>
+            </button>
+          )}
+          {metWachtwoord && (
+            <button
+              ref={!metPasskey ? actieveKnopRef : undefined}
+              type='button'
+              className={metPasskey ? 'kluis-poort-tweede' : 'kluis-poort-primair'}
+              disabled={!!bezig}
+              aria-expanded={toonWachtwoord}
+              onClick={() => { setToonWachtwoord((v) => !v); setToonCode(false); }}
+              title={lokaalTr('Розшифрувати ключ цього простору вашим паролем облікового запису.', 'De sleutel van deze ruimte ontsleutelen met uw accountwachtwoord.')}
+            >
+              <KeyRound aria-hidden='true' />
+              <span>{lokaalTr('Пароль', 'Wachtwoord')}</span>
+            </button>
+          )}
+          {metCode && (
+            <button
+              ref={!metPasskey && !metWachtwoord ? actieveKnopRef : undefined}
+              type='button'
+              className={metPasskey || metWachtwoord ? 'kluis-poort-tweede' : 'kluis-poort-primair'}
+              disabled={!!bezig}
+              aria-expanded={toonCode}
+              onClick={() => { setToonCode((v) => !v); setToonWachtwoord(false); }}
+              title={lokaalTr('Код із 20 символів, який ви зберегли при ввімкненні шифрування. Після використання він заміниться новим.', 'De code van 20 tekens die u bewaarde bij het inschakelen. Na gebruik wordt hij vervangen door een nieuwe.')}
+            >
+              <KeyRound aria-hidden='true' />
+              <span>{lokaalTr('Код відновлення', 'Herstelcode')}</span>
+            </button>
+          )}
+          {slechtsEenOptie && (
+            <button
+              type='button'
+              className='kluis-poort-tweede kluis-poort-instellingen-pil'
+              data-kluis-enkele-optie-instellingen='1'
+              disabled={!!bezig}
+              onClick={openKluisInstellingen}
+              title={lokaalTr('Відкрити налаштування шифрування цього простору, щоб підключити підпис ключем доступу або пароль.', 'Open de versleutelingsinstellingen van deze ruimte om passkey-ondertekening of een wachtwoord te koppelen.')}
+            >
+              <Settings aria-hidden='true' />
+              <span>{lokaalTr('Інші способи (підпис / пароль)', 'Andere methoden (passkey / wachtwoord)')}</span>
+            </button>
+          )}
+          {actieveOptiesAantal === 0 && (
+            <p className='kluis-poort-fout'>
+              {lokaalTr('Для цього простору ще немає приєднаного способу відкриття ключа в оглядачі. Натисніть «Налаштування».', 'Voor deze ruimte is er nog geen gekoppelde manier om de sleutel in de browser te openen. Gebruik «Instellingen».')}
+            </p>
+          )}
+        </div>
+
+        {slechtsEenOptie && (
+          <p className='kluis-poort-enkele-hint' data-kluis-enkele-hint='1'>
+            {isTech && (nietGekoppeldePasskeys.length > 0 || s?.heeftWachtwoord)
+              ? lokaalTr('У технічному просторі окремий ключ шифрування: ваш ключ доступу чи пароль ще не приєднані до нього. Розшифруйте кодом зараз (одразу після цього підпис можна підключити тут в один дотик) або відкрийте налаштування ⚙.', 'De technische ruimte heeft een eigen versleutelingssleutel: uw passkey of wachtwoord is hier nog niet aan gekoppeld. Ontsleutel nu met de herstelcode (daarna koppelt u de passkey hier met één tik) of open de instellingen ⚙.')
+              : lokaalTr('Зараз для цього простору активний лише один спосіб розшифрування. Додати підпис ключем доступу або пароль можна за кнопкою налаштувань ⚙.', 'Voor deze ruimte is nu slechts één ontsleutelmethode actief. Een passkey of wachtwoord toevoegen kan via de instellingenknop ⚙.')}
+          </p>
+        )}
+
+        {toonWachtwoord && (
+          <form className='kluis-poort-code' data-kluis-poort-wachtwoord-form='1' onSubmit={(e) => { e.preventDefault(); void ontgrendelWachtwoord(); }}>
+            <div className='kluis-poort-wachtwoord-veld'>
+              <GeheimInvoer
+                lang={effectieveTaal}
+                soort='kluis-poort-wachtwoord'
+                value={wachtwoord}
+                onChange={setWachtwoord}
+                autoFocus
+                placeholder={lokaalTr('Ваш пароль облікового запису', 'Uw accountwachtwoord')}
+              />
+            </div>
+            <button type='submit' className='kluis-poort-primair' disabled={!!bezig || wachtwoord.trim().length < 8}>
+              <LockOpen aria-hidden='true' />
+              <span>{bezig === 'wachtwoord' ? lokaalTr('Перевіряємо…', 'Controleren…') : lokaalTr('Розшифрувати', 'Ontsleutelen')}</span>
+            </button>
+          </form>
+        )}
+
+        {toonCode && (
+          <form className='kluis-poort-code' onSubmit={(e) => { e.preventDefault(); void ontgrendelCode(); }}>
+            <input id={`${uid}-herstelcode`} name='kluisPoortHerstelcode' type='text' autoComplete='off' spellCheck={false} autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder='XXXX-XXXX-XXXX-XXXX-XXXX' aria-label={lokaalTr('Код відновлення', 'Herstelcode')} />
+            <button type='submit' className='kluis-poort-primair' disabled={!!bezig || code.replace(/[^A-Za-z2-9]/g, '').length < 20}>
+              <LockOpen aria-hidden='true' />
+              <span>{bezig === 'code' ? lokaalTr('Перевіряємо…', 'Controleren…') : lokaalTr('Розшифрувати', 'Ontsleutelen')}</span>
+            </button>
+          </form>
+        )}
+
+        <label className='kluis-poort-onthoud' htmlFor={`${uid}-onthoud-apparaat`} title={lokaalTr('Оглядач збереже свою половину ключа (неекспортовану), сервер — другу. Окремо жодна не відкриває дані. Діє 30 днів без використання (не довше 90), забути можна в налаштуваннях; «Вийти всюди» забуває всі пристрої.',
+          'De browser bewaart zijn helft van de sleutel (niet-exporteerbaar), de server de andere. Apart opent geen van beide iets. Geldt 30 dagen zonder gebruik (hoogstens 90); vergeten kan in de instellingen; «Overal afmelden» vergeet alle apparaten.')}>
+          <input id={`${uid}-onthoud-apparaat`} name='kluisPoortOnthoudApparaat' type='checkbox' checked={onthouden} onChange={(e) => { setOnthouden(e.target.checked); zetKeuze(e.target.checked); }} />
+          <MonitorSmartphone aria-hidden='true' />
+          <span>{lokaalTr('Пам’ятати цей пристрій: після повторного входу й оновлень розшифровувати самостійно', 'Dit apparaat onthouden: na opnieuw aanmelden en updates vanzelf ontsleutelen')}</span>
+        </label>
+
+        <button type='button' className='kluis-poort-meer' aria-expanded={meer} onClick={() => setMeer((v) => !v)}>
+          <ChevronDown aria-hidden='true' data-open={meer} />
+          <span>{lokaalTr('Чому так і як додати інші способи розшифрування', 'Waarom dit en hoe extra ontsleutelmethoden toe te voegen')}</span>
+        </button>
+        {meer && (
+          <div className='kluis-poort-uitleg'>
+            <p>{lokaalTr('Особистий і технічний простори мають окремі ключі даних, які живуть у пам’яті сервера лише під час вашого сеансу. Тому ні адміністратор сервера, ні копія бази даних не можуть прочитати захищений вміст.', 'De persoonlijke en technische ruimte hebben elk een eigen gegevenssleutel die alleen tijdens uw sessie in het servergeheugen leeft. Daardoor kan noch een serverbeheerder, noch een databasekopie de beschermde inhoud lezen.')}</p>
+            <p>{lokaalTr('Усе керування розшифруванням підпорядковане єдиній панелі сповіщень: коли панель зачиняється, форма ховається разом із нею, не перекриваючи сайт.', 'Al het ontsleutelen valt onder het meldingenpaneel: zodra u het paneel sluit, verdwijnt dit formulier mee zonder de site te bedekken.')}</p>
+          </div>
+        )}
+        {fout && <p className='kluis-poort-fout' role='alert'>{fout}</p>}
+      </>}
+
+      {nieuweCode && (
+        <div className='kluis-poort-nieuw' data-kluis-nieuwe-code>
+          <strong>{lokaalTr('Збережіть новий код відновлення', 'Bewaar de nieuwe herstelcode')}</strong>
+          <small>{lokaalTr('Новий показуємо лише зараз: без нього й без ключа доступу дані не відновити. Використаний код діятиме, доки ви не натиснете «Готово».', 'De nieuwe tonen we alleen nu: zonder hem én zonder passkey zijn de gegevens niet terug te halen. De gebruikte code blijft werken tot u op «Klaar» drukt.')}</small>
+          <code {...verborgenVoorAi}>{opmaakHerstelcode(nieuweCode)}</code>
+          <div className='kluis-poort-knoppen'>
+            <button type='button' className='kluis-poort-tweede' onClick={downloaden}><Download aria-hidden='true' /><span>{lokaalTr('Завантажити', 'Downloaden')}</span></button>
+            <button type='button' className='kluis-poort-tweede' onClick={() => void kopieren()}><Copy aria-hidden='true' /><span>{lokaalTr('Копіювати', 'Kopiëren')}</span></button>
+          </div>
+          <label className='kluis-poort-onthoud' htmlFor={`${uid}-code-bewaard`}><input id={`${uid}-code-bewaard`} name='kluisPoortCodeBewaard' type='checkbox' checked={bewaard} onChange={(e) => setBewaard(e.target.checked)} /><span>{lokaalTr('Код збережено', 'Ik heb de code bewaard')}</span></label>
+          {klaar && fout && <p className='kluis-poort-fout' role='alert'>{fout}</p>}
+        </div>
+      )}
+
+      {klaar && !gekoppeldNu && nietGekoppeldePasskeys.length > 0 && kanPrf() && (
+        <div className='kluis-poort-koppel-snel' data-kluis-koppel-passkey-snel='1'>
+          <small>
+            {lokaalTr('Щоб наступного разу в цьому просторі не вводити код відновлення, приєднайте ваш ключ доступу (підпис) прямо зараз:', 'Koppel nu meteen uw passkey zodat u de volgende keer in deze ruimte geen herstelcode hoeft in te voeren:')}
+          </small>
+          <button type='button' className='kluis-poort-tweede' disabled={!!bezig} onClick={() => void koppelPasskeyDirect()}>
+            <Plus aria-hidden='true' />
+            <span>{bezig === 'koppel-passkey' ? lokaalTr('Підтвердьте на пристрої…', 'Bevestig op uw apparaat…') : lokaalTr('Приєднати підпис ключем доступу для цього простору', 'Passkey-ondertekening voor deze ruimte koppelen')}</span>
+          </button>
+        </div>
+      )}
+      {klaar && gekoppeldNu && (
+        <p className='kluis-poort-succes' role='status'>
+          {lokaalTr(`Підпис ключем доступу «${gekoppeldNu}» приєднано для цього простору.`, `Passkey «${gekoppeldNu}» is gekoppeld voor deze ruimte.`)}
+        </p>
+      )}
+
+      {klaar && (
+        <div className='kluis-poort-knoppen'>
+          {klaar.herladen && <button type='button' className='kluis-poort-primair' disabled={(!!nieuweCode && !bewaard) || !!bezig} onClick={() => naBevestigen(() => location.reload())} title={lokaalTr('Частина сторінки вже показала «порожньо» до розшифрування; оновлення дочитає все.', 'Een deel van de pagina toonde al «leeg» vóór het ontsleutelen; herladen haalt alles op.')}><Check aria-hidden='true' /><span>{lokaalTr('Показати мої дані', 'Mijn gegevens tonen')}</span></button>}
+          <button type='button' className={klaar.herladen ? 'kluis-poort-tweede' : 'kluis-poort-primair'} disabled={(!!nieuweCode && !bewaard) || !!bezig} onClick={() => naBevestigen(sluitNu)}><Check aria-hidden='true' /><span>{lokaalTr('Готово', 'Klaar')}</span></button>
+        </div>
+      )}
+    </>
+  );
+
+  if (!inline) return inhoud;
+
+  return (
+    <div
+      className='mel-kluis-inline-kader'
+      data-qa-id='mel-kluis-inline-ontgrendeling'
+      data-ruimte={s?.ruimte || (isTech ? 'technisch' : 'prive')}
+    >
+      <div className='mel-kluis-inline-kop'>
+        <span className='mel-kluis-inline-titel'>
+          {klaar ? <LockOpen aria-hidden='true' /> : <Lock aria-hidden='true' />}
+          <strong>
+            {klaar
+              ? lokaalTr('Дані розшифровано', 'Gegevens ontsleuteld')
+              : lokaalTr('Розшифрування на місці', 'Ter plaatse ontsleutelen')}
+          </strong>
+        </span>
+        <button
+          type='button'
+          className='mel-kluis-inline-instellingen'
+          data-kluis-instellingen-knop='1'
+          onClick={openKluisInstellingen}
+          aria-label={lokaalTr('Налаштування способів розшифрування', 'Ontsleutelmethoden instellen')}
+          title={lokaalTr('Налаштувати способи розшифрування (ключ доступу, пароль, код відновлення)', 'Ontsleutelmethoden instellen (passkey, wachtwoord, herstelcode)')}
+        >
+          <Settings aria-hidden='true' />
+        </button>
+      </div>
+      {inhoud}
+    </div>
+  );
+}
+
+function KluisKaart() {
+  const [, setN] = useState(0);
+  useEffect(() => { teken = () => setN((n) => n + 1); return () => { teken = null; }; }, []);
+  const ondergeschikt = useOndergeschiktAanMeldingencentrum();
+  const [kopMeta, setKopMeta] = useState<{ klaar: { herladen: boolean; onthouden: boolean } | null; nieuweCode: string }>({ klaar: null, nieuweCode: '' });
 
   const [kaartPlek, setKaartPlek] = useState<BandPlek | null>(() => leesPlek(KAART_PLEK_SLEUTEL, 420, 260));
   const [chipPlek, setChipPlek] = useState<BandPlek | null>(() => leesPlek(CHIP_PLEK_SLEUTEL, 260, 40));
@@ -312,8 +687,8 @@ function KluisKaart() {
   const netGesleeptRef = useRef(false);
 
   useEffect(() => {
-    if (zichtbaar === 'kaart') window.setTimeout(() => knop.current?.focus({ preventScroll: true }), 50);
-  }, [zichtbaar]);
+    if (zichtbaar === 'kaart' && !ondergeschikt) window.setTimeout(() => knop.current?.focus({ preventScroll: true }), 50);
+  }, [zichtbaar, ondergeschikt]);
 
   // Утримуємо переміщену капсулу й картку у видимих межах екрана при зміні орієнтації чи розміру вікна.
   useEffect(() => {
@@ -328,23 +703,9 @@ function KluisKaart() {
   }, [kaartPlek, chipPlek]);
 
   const s = laatsteStand;
-  const passkeys = (s?.omslagen.passkeys || []).filter((p) => p.prf !== false);
-  const nietGekoppeldePasskeys = (s?.passkeys || []).filter((p) => !p.gekoppeld);
-  const metPasskey = passkeys.length > 0 && kanPrf();
-  const metWachtwoord = !!s?.omslagen?.wachtwoord && s?.wachtwoordOpent !== false;
-  const metCode = !!s?.omslagen.herstelcode;
-  const actieveOptiesAantal = Number(metPasskey) + Number(metWachtwoord) + Number(metCode);
-  const slechtsEenOptie = actieveOptiesAantal === 1;
   const isTech = s?.ruimte === 'technisch';
 
-  // На новому пристрої (якщо до цього простору вже приєднано ключ доступу з PRF) питаємо підпис одразу один раз на вкладку.
-  useEffect(() => {
-    if (zichtbaar !== 'kaart' || !metPasskey || autoGevraagd()) return;
-    zetAutoGevraagd();
-    void ontgrendelPasskey(true);
-  }, [zichtbaar, metPasskey]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  if (zichtbaar === 'weg' || zichtbaar === 'paneel') return null;
+  if (ondergeschikt || zichtbaar === 'weg' || zichtbaar === 'paneel') return null;
 
   const startSlepen = (soort: 'kaart' | 'chip') => (e: React.PointerEvent<HTMLElement>) => {
     const doel = e.target as HTMLElement | null;
@@ -405,102 +766,11 @@ function KluisKaart() {
     else { setKaartPlek(null); bewaarPlek(KAART_PLEK_SLEUTEL, null); }
   };
 
-  const naOpenen = async () => {
-    let onthoudenGelukt = false;
-    if (onthouden) {
-      try {
-        const r = (await postNu(`${P}/apparaat/onthouden`, lichaam())).data as { apparaatId: string; deel: string };
-        onthoudenGelukt = await apparaatBewaren(r.apparaatId, s?.ruimte || 'prive', r.deel);
-        if (!onthoudenGelukt) void postNu(`${P}/apparaat/vergeten`, lichaam({ apparaatId: r.apparaatId })).catch(() => undefined);
-      } catch { onthoudenGelukt = false; }
-    }
-    await standLezen().catch(() => null);
-    melden(tr('Дані розшифровано.', 'Gegevens ontsleuteld.'), 'success',
-      onthoudenGelukt ? tr('Цей пристрій запам’ятано на 30 днів: повторний вхід і оновлення сервера більше не питатимуть ключ доступу.', 'Dit apparaat is 30 dagen onthouden: opnieuw aanmelden en serverupdates vragen geen passkey meer.')
-        : tr('Ключ відкрито до виходу з облікового запису або перезапуску сервера.', 'De sleutel is open tot afmelden of een herstart van de server.'));
-    const herladen = geopend(true);
-    setKlaar({ herladen, onthouden: onthoudenGelukt });
-  };
-
-  const doe = async (naam: string, fn: () => Promise<void>, stil = false) => {
-    setBezig(naam); setFout('');
-    try { await fn(); } catch (e) { const c = foutCode(e); if (!(stil && (c === 'NotAllowedError' || c === 'AbortError' || c === 'SecurityError'))) setFout(foutTekst(c)); } finally { setBezig(''); }
-  };
-
-  const ontgrendelPasskey = (stil = false) => doe('passkey', async () => {
-    const opt = (await postNu(`${P}/passkey/ontgrendelen/opties`, lichaam())).data as { uitdagingId: string; omslagen: Array<{ credentialId: string; envelop: string; aad: string; aanmeldAad?: string }>; publicKey: PrfAssertieOpties };
-    const a = await passkeyMetPrf(opt.publicKey);
-    if (!a.prf) { setFout(taal() === 'nl' ? KLUIS_TEKST.geenPrf.nl : KLUIS_TEKST.geenPrf.uk); setToonCode(true); return; }
-    const omslag = opt.omslagen.find((x) => x.credentialId === a.credentialId);
-    if (!omslag) throw Object.assign(new Error('SLEUTELKLUIS_PASSKEY_GEEN_OMSLAG'), { name: 'SLEUTELKLUIS_PASSKEY_GEEN_OMSLAG' });
-    const dek = await omslagOpenen(await kekUitPrf(a.prf), omslag.envelop, omslag.aad);
-    const { prf: _p, prf2, ...assertie } = a;
-    // KLUIS-AANMELDEN: dezelfde aanraking leverde ook de PRF met het aanmeldzout → voortaan opent de aanmelding met deze passkey de gegevens zelf.
-    const aanmeldEnvelop = await aanmeldOmslag(prf2, dek, omslag.aanmeldAad);
-    await postNu(`${P}/passkey/ontgrendelen`, lichaam({ uitdagingId: opt.uitdagingId, assertie, dek, ...(aanmeldEnvelop ? { aanmeldEnvelop } : {}) }));
-    await naOpenen();
-  }, stil);
-
-  const ontgrendelWachtwoord = () => doe('wachtwoord', async () => {
-    await postNu(`${P}/ontgrendelen/wachtwoord`, lichaam({ wachtwoord }));
-    setWachtwoord(''); setToonWachtwoord(false);
-    await naOpenen();
-  });
-
-  const ontgrendelCode = () => doe('code', async () => {
-    const r = (await postNu(`${P}/ontgrendelen/herstelcode`, lichaam({ code }))).data as { herstelcode: string };
-    setCode(''); setToonCode(false);
-    if (r.herstelcode) { setNieuweCode(r.herstelcode); setBewaard(false); }
-    await naOpenen();
-  });
-
-  // Пряме підключення підпису ключем доступу для поточного (зокрема технічного) простору одразу після розшифрування кодом або паролем.
-  const koppelPasskeyDirect = () => doe('koppel-passkey', async () => {
-    const opt = (await metHervat({ actie: 'sleutelkluis' }, () => postNu(`${P}/passkey/koppelen/opties`, lichaam()))).data as {
-      uitdagingId: string;
-      dek: string;
-      passkeys: Array<{ id: string; credentialId: string; naam: string; salt: string; aad: string; aanmeldAad?: string }>;
-      publicKey: PrfAssertieOpties;
-    };
-    const a = await passkeyMetPrf(opt.publicKey);
-    const { prf, prf2, ...assertie } = a;
-    if (!prf) {
-      await postNu(`${P}/passkey/koppelen`, lichaam({ uitdagingId: opt.uitdagingId, assertie, prfOndersteund: false }));
-      setFout(taal() === 'nl' ? KLUIS_TEKST.geenPrf.nl : KLUIS_TEKST.geenPrf.uk);
-      return;
-    }
-    const pk = opt.passkeys.find((x) => x.credentialId === a.credentialId);
-    if (!pk) throw Object.assign(new Error('SLEUTELKLUIS_PASSKEY_ONBEKEND'), { name: 'SLEUTELKLUIS_PASSKEY_ONBEKEND' });
-    const kek = await kekUitPrf(prf);
-    const envelop = await omslaan(kek, opt.dek, pk.aad);
-    if ((await omslagOpenen(kek, envelop, pk.aad)) !== opt.dek) {
-      throw Object.assign(new Error('SLEUTELKLUIS_OMSLAG_ONGELDIG'), { name: 'SLEUTELKLUIS_OMSLAG_ONGELDIG' });
-    }
-    const aanmeldEnvelop = await aanmeldOmslag(prf2, opt.dek, pk.aanmeldAad);
-    await postNu(`${P}/passkey/koppelen`, lichaam({ uitdagingId: opt.uitdagingId, assertie, salt: pk.salt, envelop, prfOndersteund: true, ...(aanmeldEnvelop ? { aanmeldEnvelop } : {}) }));
-    await standLezen().catch(() => null);
-    setGekoppeldNu(pk.naam);
-  });
-
-  // SEC-002 (geheimen-04): використаний код діє, доки людина не підтвердить збереження нового кнопкою «Готово».
-  const naBevestigen = (verder: () => void) => {
-    if (!nieuweCode) { verder(); return; }
-    void doe('bevestigen', async () => { await postNu(`${P}/herstelcode/bevestigen`, lichaam()); setNieuweCode(''); setBewaard(false); verder(); });
-  };
-
   const naarChip = () => { const w = wachtOpMens; wachtOpMens = null; w?.(false); toon('chip'); };
   const naarPaneel = () => {
     if (s?.ruimte) zetInPaneelKeuze(s.ruimte, true);
     const w = wachtOpMens; wachtOpMens = null; w?.(false);
     toon('paneel');
-  };
-  const sluiten = () => { setKlaar(null); setGekoppeldNu(''); toon('weg'); };
-  const kopieren = async () => { try { await navigator.clipboard.writeText(opmaakHerstelcode(nieuweCode)); } catch { setFout(tr('Не вдалося скопіювати. Завантажте файл.', 'Kopiëren lukte niet. Download het bestand.')); } };
-  const downloaden = () => {
-    const tekst = [tr('Mijn Ruimte — код відновлення ключа даних', 'Mijn Ruimte — herstelcode van de gegevenssleutel'), new Date().toLocaleString(taal() === 'nl' ? 'nl-BE' : 'uk-UA'), '', opmaakHerstelcode(nieuweCode), ''].join('\n');
-    const url = URL.createObjectURL(new Blob([tekst], { type: 'text/plain;charset=utf-8' }));
-    const el = document.createElement('a'); el.href = url; el.download = 'mijn-ruimte-sleutel-herstelcode.txt'; document.body.appendChild(el); el.click(); el.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   // Компактна переміщувана овальна капсула у стилі фонового завантаження (UitrolAchtergrondBand)
@@ -535,7 +805,7 @@ function KluisKaart() {
         <button
           type='button'
           className='kluis-poort-chip-kern'
-          onClick={() => { if (!netGesleeptRef.current) openKluisKaart(); }}
+          onClick={() => { if (!netGesleeptRef.current) void openKluisKaart(); }}
           title={tr('Розгорнути вікно розшифрування', 'Ontsleutelvenster uitklappen')}
         >
           <Lock className='kluis-poort-chip-icoon' aria-hidden='true' />
@@ -546,7 +816,7 @@ function KluisKaart() {
         <button
           type='button'
           className='kluis-poort-chip-actie'
-          onClick={() => { if (!netGesleeptRef.current) openKluisKaart(); }}
+          onClick={() => { if (!netGesleeptRef.current) void openKluisKaart(); }}
           title={tr('Відкрити розшифрування тут на місці', 'Ontsleutelen ter plaatse openen')}
         >
           <LockOpen aria-hidden='true' />
@@ -587,7 +857,7 @@ function KluisKaart() {
       className='kluis-poort kluis-poort-kaart'
       role='region'
       aria-labelledby='kluis-poort-titel'
-      data-kluis-poort={klaar ? 'klaar' : 'kaart'}
+      data-kluis-poort={kopMeta.klaar ? 'klaar' : 'kaart'}
       data-ruimte={s?.ruimte || 'prive'}
       data-sleep-actief={sleepActief ? 'ja' : 'nee'}
       data-eigen-plek={kaartPlek ? 'ja' : 'nee'}
@@ -609,24 +879,24 @@ function KluisKaart() {
         >
           <GripVertical />
         </span>
-        <span className='kluis-poort-icoon' data-open={!!klaar} aria-hidden='true'>{klaar ? <LockOpen /> : <Lock />}</span>
+        <span className='kluis-poort-icoon' data-open={!!kopMeta.klaar} aria-hidden='true'>{kopMeta.klaar ? <LockOpen /> : <Lock />}</span>
         <div className='kluis-poort-tekst'>
           <div className='kluis-poort-titel-rij'>
-            <h2 id='kluis-poort-titel'>{klaar ? tr('Дані розшифровано', 'Gegevens ontsleuteld') : tr('Ваші дані зараз зашифровані', 'Uw gegevens zijn nu versleuteld')}</h2>
+            <h2 id='kluis-poort-titel'>{kopMeta.klaar ? tr('Дані розшифровано', 'Gegevens ontsleuteld') : tr('Ваші дані зараз зашифровані', 'Uw gegevens zijn nu versleuteld')}</h2>
             <span className='kluis-poort-ruimte-pil' data-kluis-ruimte={s?.ruimte || 'prive'}>
               {isTech ? tr('Технічний простір', 'Technische ruimte') : tr('Особистий простір', 'Persoonlijke ruimte')}
             </span>
           </div>
-          {!klaar && (
+          {!kopMeta.klaar && (
             <p>
               {isTech
                 ? tr('Захищені технічні налаштування та ключі відкриються одразу після розшифрування тут або з панелі сповіщень.', 'Beschermde technische instellingen en sleutels openen meteen na ontsleutelen hier of vanuit het meldingenpaneel.')
                 : tr('Пошта, хмара та інші захищені розділи відкриються одразу після розшифрування тут, без перезавантаження сторінки.', 'Mail, cloud en andere beschermde onderdelen openen meteen na ontsleutelen hier, zonder de pagina te herladen.')}
             </p>
           )}
-          {klaar && (
+          {kopMeta.klaar && (
             <p>
-              {klaar.onthouden
+              {kopMeta.klaar.onthouden
                 ? tr('Цей пристрій запам’ятано: наступного разу після входу чи оновлення дані розшифруються самі.', 'Dit apparaat is onthouden: na een volgende aanmelding of update worden de gegevens vanzelf ontsleuteld.')
                 : tr('Ключ відкрито до виходу з облікового запису або перезапуску сервера.', 'De sleutel is open tot afmelden of een herstart van de server.')}
             </p>
@@ -654,7 +924,7 @@ function KluisKaart() {
           >
             <Settings aria-hidden='true' />
           </button>
-          {!klaar && !nieuweCode && (
+          {!kopMeta.klaar && !kopMeta.nieuweCode && (
             <>
               <button
                 type='button'
@@ -681,163 +951,12 @@ function KluisKaart() {
         </div>
       </div>
 
-      {!klaar && <>
-        <div className='kluis-poort-knoppen'>
-          {metPasskey && (
-            <button
-              ref={knop}
-              type='button'
-              className='kluis-poort-primair'
-              disabled={!!bezig}
-              onClick={() => void ontgrendelPasskey(false)}
-              title={tr('Ваш ключ доступу відкриває ключ прямо в оглядачі; сервер ніколи не бачить таємницю ключа доступу.', 'Uw passkey opent de sleutel in de browser zelf; de server ziet het geheim van de passkey nooit.')}
-            >
-              <Fingerprint aria-hidden='true' />
-              <span>{bezig === 'passkey' ? tr('Чекаємо на ключ доступу…', 'Wachten op passkey…') : tr('Підпис ключем доступу', 'Passkey-ondertekening')}</span>
-            </button>
-          )}
-          {metWachtwoord && (
-            <button
-              ref={!metPasskey ? knop : undefined}
-              type='button'
-              className={metPasskey ? 'kluis-poort-tweede' : 'kluis-poort-primair'}
-              disabled={!!bezig}
-              aria-expanded={toonWachtwoord}
-              onClick={() => { setToonWachtwoord((v) => !v); setToonCode(false); }}
-              title={tr('Розшифрувати ключ цього простору вашим паролем облікового запису.', 'De sleutel van deze ruimte ontsleutelen met uw accountwachtwoord.')}
-            >
-              <KeyRound aria-hidden='true' />
-              <span>{tr('Пароль', 'Wachtwoord')}</span>
-            </button>
-          )}
-          {metCode && (
-            <button
-              ref={!metPasskey && !metWachtwoord ? knop : undefined}
-              type='button'
-              className={metPasskey || metWachtwoord ? 'kluis-poort-tweede' : 'kluis-poort-primair'}
-              disabled={!!bezig}
-              aria-expanded={toonCode}
-              onClick={() => { setToonCode((v) => !v); setToonWachtwoord(false); }}
-              title={tr('Код із 20 символів, який ви зберегли при ввімкненні шифрування. Після використання він заміниться новим.', 'De code van 20 tekens die u bewaarde bij het inschakelen. Na gebruik wordt hij vervangen door een nieuwe.')}
-            >
-              <KeyRound aria-hidden='true' />
-              <span>{tr('Код відновлення', 'Herstelcode')}</span>
-            </button>
-          )}
-          {slechtsEenOptie && (
-            <button
-              type='button'
-              className='kluis-poort-tweede kluis-poort-instellingen-pil'
-              data-kluis-enkele-optie-instellingen='1'
-              disabled={!!bezig}
-              onClick={openKluisInstellingen}
-              title={tr('Відкрити налаштування шифрування цього простору, щоб підключити підпис ключем доступу або пароль.', 'Open de versleutelingsinstellingen van deze ruimte om passkey-ondertekening of een wachtwoord te koppelen.')}
-            >
-              <Settings aria-hidden='true' />
-              <span>{tr('Інші способи (підпис / пароль)', 'Andere methoden (passkey / wachtwoord)')}</span>
-            </button>
-          )}
-          {actieveOptiesAantal === 0 && (
-            <p className='kluis-poort-fout'>
-              {tr('Для цього простору ще немає приєднаного способу відкриття ключа в оглядачі. Натисніть значок налаштувань ⚙ угорі картки.', 'Voor deze ruimte is er nog geen gekoppelde manier om de sleutel in de browser te openen. Gebruik het instellingenicoon ⚙ bovenaan deze kaart.')}
-            </p>
-          )}
-        </div>
-
-        {slechtsEenOptie && (
-          <p className='kluis-poort-enkele-hint' data-kluis-enkele-hint='1'>
-            {isTech && (nietGekoppeldePasskeys.length > 0 || s?.heeftWachtwoord)
-              ? tr('У технічному просторі окремий ключ шифрування: ваш ключ доступу чи пароль ще не приєднані до нього. Розшифруйте кодом зараз (одразу після цього підпис можна підключити тут в один дотик) або відкрийте налаштування ⚙.', 'De technische ruimte heeft een eigen versleutelingssleutel: uw passkey of wachtwoord is hier nog niet aan gekoppeld. Ontsleutel nu met de herstelcode (daarna koppelt u de passkey hier met één tik) of open de instellingen ⚙.')
-              : tr('Зараз для цього простору активний лише один спосіб розшифрування. Додати підпис ключем доступу або пароль можна за кнопкою налаштувань ⚙.', 'Voor deze ruimte is nu slechts één ontsleutelmethode actief. Een passkey of wachtwoord toevoegen kan via de instellingenknop ⚙.')}
-          </p>
-        )}
-
-        {toonWachtwoord && (
-          <form className='kluis-poort-code' data-kluis-poort-wachtwoord-form='1' onSubmit={(e) => { e.preventDefault(); void ontgrendelWachtwoord(); }}>
-            <div className='kluis-poort-wachtwoord-veld'>
-              <GeheimInvoer
-                lang={taal()}
-                soort='kluis-poort-wachtwoord'
-                value={wachtwoord}
-                onChange={setWachtwoord}
-                autoFocus
-                placeholder={tr('Ваш пароль облікового запису', 'Uw accountwachtwoord')}
-              />
-            </div>
-            <button type='submit' className='kluis-poort-primair' disabled={!!bezig || wachtwoord.trim().length < 8}>
-              <LockOpen aria-hidden='true' />
-              <span>{bezig === 'wachtwoord' ? tr('Перевіряємо…', 'Controleren…') : tr('Розшифрувати', 'Ontsleutelen')}</span>
-            </button>
-          </form>
-        )}
-
-        {toonCode && (
-          <form className='kluis-poort-code' onSubmit={(e) => { e.preventDefault(); void ontgrendelCode(); }}>
-            <input id='kluis-poort-herstelcode' name='kluisPoortHerstelcode' type='text' autoComplete='off' spellCheck={false} autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder='XXXX-XXXX-XXXX-XXXX-XXXX' aria-label={tr('Код відновлення', 'Herstelcode')} />
-            <button type='submit' className='kluis-poort-primair' disabled={!!bezig || code.replace(/[^A-Za-z2-9]/g, '').length < 20}>
-              <LockOpen aria-hidden='true' />
-              <span>{bezig === 'code' ? tr('Перевіряємо…', 'Controleren…') : tr('Розшифрувати', 'Ontsleutelen')}</span>
-            </button>
-          </form>
-        )}
-
-        <label className='kluis-poort-onthoud' htmlFor='kluis-poort-onthoud-apparaat' title={tr('Оглядач збереже свою половину ключа (неекспортовану), сервер — другу. Окремо жодна не відкриває дані. Діє 30 днів без використання (не довше 90), забути можна в налаштуваннях; «Вийти всюди» забуває всі пристрої.',
-          'De browser bewaart zijn helft van de sleutel (niet-exporteerbaar), de server de andere. Apart opent geen van beide iets. Geldt 30 dagen zonder gebruik (hoogstens 90); vergeten kan in de instellingen; «Overal afmelden» vergeet alle apparaten.')}>
-          <input id='kluis-poort-onthoud-apparaat' name='kluisPoortOnthoudApparaat' type='checkbox' checked={onthouden} onChange={(e) => { setOnthouden(e.target.checked); zetKeuze(e.target.checked); }} />
-          <MonitorSmartphone aria-hidden='true' />
-          <span>{tr('Пам’ятати цей пристрій: після повторного входу й оновлень розшифровувати самостійно', 'Dit apparaat onthouden: na opnieuw aanmelden en updates vanzelf ontsleutelen')}</span>
-        </label>
-
-        <button type='button' className='kluis-poort-meer' aria-expanded={meer} onClick={() => setMeer((v) => !v)}>
-          <ChevronDown aria-hidden='true' data-open={meer} />
-          <span>{tr('Чому так і як додати інші способи розшифрування', 'Waarom dit en hoe extra ontsleutelmethoden toe te voegen')}</span>
-        </button>
-        {meer && (
-          <div className='kluis-poort-uitleg'>
-            <p>{tr('Особистий і технічний простори мають окремі ключі даних, які живуть у пам’яті сервера лише під час вашого сеансу. Тому ні адміністратор сервера, ні копія бази даних не можуть прочитати захищений вміст.', 'De persoonlijke en technische ruimte hebben elk een eigen gegevenssleutel die alleen tijdens uw sessie in het servergeheugen leeft. Daardoor kan noch een serverbeheerder, noch een databasekopie de beschermde inhoud lezen.')}</p>
-            <p>{tr('Ви можете приєднати підпис ключем доступу або власний пароль окремо для кожного простору за значком ⚙ угорі вікна, або прибрати це вікно кнопкою ✕ у панель сповіщень, якщо зараз розшифровувати не потрібно.', 'U kunt passkey-ondertekening of uw wachtwoord per ruimte afzonderlijk koppelen via het icoon ⚙ bovenaan, of dit venster met ✕ naar het meldingenpaneel verplaatsen als u nu niet hoeft te ontsleutelen.')}</p>
-          </div>
-        )}
-        {fout && <p className='kluis-poort-fout' role='alert'>{fout}</p>}
-      </>}
-
-      {nieuweCode && (
-        <div className='kluis-poort-nieuw' data-kluis-nieuwe-code>
-          <strong>{tr('Збережіть новий код відновлення', 'Bewaar de nieuwe herstelcode')}</strong>
-          <small>{tr('Новий показуємо лише зараз: без нього й без ключа доступу дані не відновити. Використаний код діятиме, доки ви не натиснете «Готово».', 'De nieuwe tonen we alleen nu: zonder hem én zonder passkey zijn de gegevens niet terug te halen. De gebruikte code blijft werken tot u op «Klaar» drukt.')}</small>
-          <code {...verborgenVoorAi}>{opmaakHerstelcode(nieuweCode)}</code>
-          <div className='kluis-poort-knoppen'>
-            <button type='button' className='kluis-poort-tweede' onClick={downloaden}><Download aria-hidden='true' /><span>{tr('Завантажити', 'Downloaden')}</span></button>
-            <button type='button' className='kluis-poort-tweede' onClick={() => void kopieren()}><Copy aria-hidden='true' /><span>{tr('Копіювати', 'Kopiëren')}</span></button>
-          </div>
-          <label className='kluis-poort-onthoud' htmlFor='kluis-poort-code-bewaard'><input id='kluis-poort-code-bewaard' name='kluisPoortCodeBewaard' type='checkbox' checked={bewaard} onChange={(e) => setBewaard(e.target.checked)} /><span>{tr('Код збережено', 'Ik heb de code bewaard')}</span></label>
-          {klaar && fout && <p className='kluis-poort-fout' role='alert'>{fout}</p>}
-        </div>
-      )}
-
-      {klaar && !gekoppeldNu && nietGekoppeldePasskeys.length > 0 && kanPrf() && (
-        <div className='kluis-poort-koppel-snel' data-kluis-koppel-passkey-snel='1'>
-          <small>
-            {tr('Щоб наступного разу в цьому просторі не вводити код відновлення, приєднайте ваш ключ доступу (підпис) прямо зараз:', 'Koppel nu meteen uw passkey zodat u de volgende keer in deze ruimte geen herstelcode hoeft in te voeren:')}
-          </small>
-          <button type='button' className='kluis-poort-tweede' disabled={!!bezig} onClick={() => void koppelPasskeyDirect()}>
-            <Plus aria-hidden='true' />
-            <span>{bezig === 'koppel-passkey' ? tr('Підтвердьте на пристрої…', 'Bevestig op uw apparaat…') : tr('Приєднати підпис ключем доступу для цього простору', 'Passkey-ondertekening voor deze ruimte koppelen')}</span>
-          </button>
-        </div>
-      )}
-      {klaar && gekoppeldNu && (
-        <p className='kluis-poort-succes' role='status'>
-          {tr(`Підпис ключем доступу «${gekoppeldNu}» приєднано для цього простору.`, `Passkey «${gekoppeldNu}» is gekoppeld voor deze ruimte.`)}
-        </p>
-      )}
-
-      {klaar && (
-        <div className='kluis-poort-knoppen'>
-          {klaar.herladen && <button type='button' className='kluis-poort-primair' disabled={(!!nieuweCode && !bewaard) || !!bezig} onClick={() => naBevestigen(() => location.reload())} title={tr('Частина сторінки вже показала «порожньо» до розшифрування; оновлення дочитає все.', 'Een deel van de pagina toonde al «leeg» vóór het ontsleutelen; herladen haalt alles op.')}><Check aria-hidden='true' /><span>{tr('Показати мої дані', 'Mijn gegevens tonen')}</span></button>}
-          <button type='button' className={klaar.herladen ? 'kluis-poort-tweede' : 'kluis-poort-primair'} disabled={(!!nieuweCode && !bewaard) || !!bezig} onClick={() => naBevestigen(sluiten)}><Check aria-hidden='true' /><span>{tr('Готово', 'Klaar')}</span></button>
-        </div>
-      )}
+      <KluisPaneelOntgrendeling
+        inline={false}
+        lang={taal()}
+        knopRef={knop}
+        onMetaChange={setKopMeta}
+      />
     </section>
   );
 }

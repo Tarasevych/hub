@@ -38,7 +38,7 @@ import {
   type StoringFeiten,
 } from './platform/nieuwe-versie';
 import { uitrolFeit } from './platform/uitrol-feit';
-import { MELDINGEN_OPENEN_EVENT, publiceerPaginaSignaal, verwijderPaginaSignaal } from './canoniek-meldingen';
+import { MELDINGEN_OPENEN_EVENT, publiceerPaginaSignaal, useOndergeschiktAanMeldingencentrum, verwijderPaginaSignaal } from './canoniek-meldingen';
 import { useVlag } from './functievlag-lezen';
 import {
   abonneerVerbindingIncidenten,
@@ -70,6 +70,7 @@ const journaalUrl = () => {
 export default function CanonicalConnectionBanner({ lang }: { lang: 'uk' | 'nl' }) {
   const taal: Lang = lang === 'nl' ? 'nl' : 'uk';
   const t = (uk: string, nl: string) => kiesTaal(taal, uk, nl);
+  const ondergeschiktAanCentrum = useOndergeschiktAanMeldingencentrum();
   const bewijsVlagAan = useVlag('melding-verbinding-bewijs-v1', true);
 
   const [phase, setPhase] = useState<Phase>(() => (readOffline() ? 'offline' : serverStoring() ? 'server' : 'online'));
@@ -385,7 +386,7 @@ export default function CanonicalConnectionBanner({ lang }: { lang: 'uk' | 'nl' 
     return () => verwijderPaginaSignaal('band:verbinding');
   }, [phase, feiten, taal, nuProberen, kopieer]);
 
-  if (phase === 'online') return null;
+  if (ondergeschiktAanCentrum || phase === 'online') return null;
 
   if (phase === 'restored') {
     const hersteldDuur = laatstHersteld ? duurTekst(lang, laatstHersteld.duurMs) : null;

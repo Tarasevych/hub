@@ -1004,7 +1004,11 @@ export function bouwUniformeStroom(invoer: UniformeStroomInvoer): MeldingEcosyst
   }
 
   // 6. Зведений сигнал непрочитаної пошти (teller:mail) для особистого простору (MELD-3)
-  if (invoer.ruimte === 'prive') {
+  const magMailTeller =
+    !invoer.profiel ||
+    (invoer.profiel.kanalen.mail?.actief !== false &&
+      invoer.profiel.mailMeldingen?.modus !== 'uit');
+  if (invoer.ruimte === 'prive' && magMailTeller) {
     const tellerRijen: MenuMelding[] = invoer.menuTellers?.length
       ? invoer.menuTellers
       : invoer.tellers || invoer.tellerStaat?.tellers

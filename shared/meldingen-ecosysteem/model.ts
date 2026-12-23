@@ -148,6 +148,45 @@ export type StilleUrenEcosysteem = {
   kritiekStilOmzeilen: boolean;
 };
 
+export const MAIL_MELDING_MODI = [
+  'antwoorden_en_belangrijk',
+  'alleen_antwoorden',
+  'alle',
+  'alleen_teller',
+  'uit',
+] as const;
+export type MailMeldingModus = (typeof MAIL_MELDING_MODI)[number];
+
+export type MailMeldingVoorkeuren = {
+  modus: MailMeldingModus;
+  antwoordenOpMij: boolean;
+  metBijlagen: boolean;
+  popUpVoorAntwoorden: boolean;
+  snelleActiesInPaneel: boolean;
+};
+
+export function standaardMailMeldingVoorkeuren(): MailMeldingVoorkeuren {
+  return {
+    modus: 'antwoorden_en_belangrijk',
+    antwoordenOpMij: true,
+    metBijlagen: true,
+    popUpVoorAntwoorden: true,
+    snelleActiesInPaneel: true,
+  };
+}
+
+export function normaliseerMailMeldingVoorkeuren(raw: unknown): MailMeldingVoorkeuren {
+  const def = standaardMailMeldingVoorkeuren();
+  if (!isRecord(raw)) return def;
+  return {
+    modus: kiesEnum(raw.modus, MAIL_MELDING_MODI, def.modus),
+    antwoordenOpMij: raw.antwoordenOpMij !== false,
+    metBijlagen: raw.metBijlagen !== false,
+    popUpVoorAntwoorden: raw.popUpVoorAntwoorden !== false,
+    snelleActiesInPaneel: raw.snelleActiesInPaneel !== false,
+  };
+}
+
 export const GROEP_MODI = ['slim', 'per_dienst', 'aangepast', 'uit'] as const;
 export type MeldingGroepModus = (typeof GROEP_MODI)[number];
 
@@ -220,6 +259,7 @@ export type MeldingEcosysteemProfiel = {
   ai: AiInstelling;
   kanalen: Record<MeldingKanaal, KanaalVoorkeur>;
   groepering: MeldingGroeperingVoorkeuren;
+  mailMeldingen: MailMeldingVoorkeuren;
   bijgewerktOp: number;
 };
 
@@ -466,6 +506,7 @@ export function standaardProfiel(ruimte: RuimteType = 'prive'): MeldingEcosystee
     },
     kanalen: standaardKanaalVoorkeuren(),
     groepering: standaardGroeperingVoorkeuren(),
+    mailMeldingen: standaardMailMeldingVoorkeuren(),
     bijgewerktOp: 0,
   };
 }
@@ -548,6 +589,7 @@ export function normaliseerProfiel(raw: unknown, ruimte: RuimteType = 'prive'): 
     },
     kanalen,
     groepering: normaliseerGroeperingVoorkeuren(raw.groepering),
+    mailMeldingen: normaliseerMailMeldingVoorkeuren(raw.mailMeldingen),
     bijgewerktOp: begrensGetal(raw.bijgewerktOp, 0, Number.MAX_SAFE_INTEGER, 0),
   };
 }

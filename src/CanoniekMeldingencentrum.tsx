@@ -5,9 +5,11 @@ import { api } from './platform/client';
 import { meldingLichaam } from './meldingen/sessie-context';
 import { readSharedPreferences, writeSharedPreferences } from './gedeelde-voorkeuren';
 import {
-  CANONICAL_NOTICE_EVENT, MELDINGEN_OPENEN_EVENT, SAMENVOEG_MS, isBronDuplicaat, leesBijTonen, losOpEerdere, popupLevensduurMs, registerCanonicalNoticeAction, releaseCanonicalNoticeAction,
-  samenvoegDoel, samenvoegSleutel, uniekOpId, voegHerhalingToe, type CanonicalNoticeAction, type CanonicalNoticeDetailIcon, type CanonicalNoticeInput, type CanonicalNoticeKind,
-  type CanonicalServerNotification, type RecentePopup,
+  CANONICAL_NOTICE_EVENT, CANONICAL_NOTICE_RESOLVE_EVENT, MELDINGEN_INSTELLINGEN_OPEN_EVENT, MELDINGEN_OPENEN_EVENT, SAMENVOEG_MS,
+  emitCanonicalNotice, isBronDuplicaat, leesBijTonen, losOpEerdere, openMeldingenMetFocus, popupLevensduurMs, registerCanonicalNoticeAction,
+  releaseCanonicalNoticeAction, resolveCanonicalNoticeByTopic, samenvoegDoel, samenvoegSleutel, uniekOpId, voegHerhalingToe,
+  zetActiefMeldingencentrum, type CanonicalNoticeAction, type CanonicalNoticeDetailIcon, type CanonicalNoticeInput, type CanonicalNoticeKind,
+  type CanonicalServerNotification, type MeldingInstellingenTab, type OpenMeldingenFocusOpties, type RecentePopup,
 } from './canoniek-meldingen';
 import './canoniek-meldingencentrum.css';
 import { historyKey, leesOpslag, normalizeDetails, normalizeLink, readRows, werkRijenBij, type BewaardeRij } from './meldingen/lokale-rijen';
@@ -45,7 +47,8 @@ import './meldingen/ecosysteem/meldingen-ecosysteem.css';
 import { useEcosysteemModusActief, useMeldingEcosysteem, zetEcosysteemModusActief } from './meldingen/ecosysteem/ecosysteem-opslag';
 import type MeldingenPortaalType from './meldingen/ecosysteem/MeldingenPortaal';
 const MeldingenPortaal = lazy(() => import('./meldingen/ecosysteem/MeldingenPortaal'));
-import { abonneerPaginaSignalen, haalPaginaSignalenOp, meldingInTaal, type PaginaSignaal } from './canoniek-meldingen';
+const MeldingInstellingenVenster = lazy(() => import('./meldingen/ecosysteem/MeldingInstellingenVenster'));
+import { abonneerPaginaSignalen, haalPaginaSignalenOp, meldingInTaal, voerPaginaSignaalActieUit, type PaginaSignaal } from './canoniek-meldingen';
 import { dienstVanHostnaam } from '../shared/foutuitleg';
 import { SUBDOMEINEN, type MeldingSubdomein } from '../shared/meldingen-ecosysteem';
 import { berekenBelTeller } from '../shared/meldingen-groepering';
@@ -134,6 +137,10 @@ export default function CanonicalNotificationCenter(p: Props) {
   const [vastgehoudenMetAanraking, setVastgehoudenMetAanraking] = useState(false);
   const [balkSegment, setBalkSegment] = useState<{ versie: number; duur: number; verstreken: number }>({ versie: 0, duur: 2000, verstreken: 0 });
   const [panelOpen, setPanelOpen] = useState(false);
+  const [focusSignaalId, setFocusSignaalId] = useState<string | null>(null);
+  const [ontgrendelInlineOpen, setOntgrendelInlineOpen] = useState(false);
+  const [instellingenVensterTab, setInstellingenVensterTab] = useState<MeldingInstellingenTab | null>(null);
+  const vorigeSignaalSleutelsRef = useRef<Map<string, string>>(new Map());
   const tech = useTech();
   const ruimteNu = useHuidigeRuimte();
   const typenRef = useRef(p.typen);
@@ -738,14 +745,35 @@ export default function CanonicalNotificationCenter(p: Props) {
 
   useEffect(() => {
     const handler = (event: Event) => receiveRef.current((event as CustomEvent<CanonicalNoticeInput>).detail, 'event');
+    const resolveHandler = (event: Event) => {
+      const topic = (event as CustomEvent<{ topic?: string }>).detail?.topic;
+      if (!topic) return;
+      saveRetained((rijen) => losOpEerdere(rijen, topic));
+      queueRef.current = queueRef.current.filter((item) => item.topic !== topic);
+      if (activeRef.current?.topic === topic) dismissRef.current();
+    };
     window.addEventListener(CANONICAL_NOTICE_EVENT, handler);
+    window.addEventListener(CANONICAL_NOTICE_RESOLVE_EVENT, resolveHandler);
     // INTEG-001: «Усі сповіщення» in het venster bij een stip in het menu opent het paneel aan de bel.
-    const openen = () => {
+    const openen = (event: Event) => {
+      const detail = (event as CustomEvent<OpenMeldingenFocusOpties | undefined>).detail;
+      if (detail?.focusSignaalId) setFocusSignaalId(detail.focusSignaalId);
+      if (detail?.openOntgrendeling) setOntgrendelInlineOpen(true);
       p.onOpenPanel?.();
       setPanelOpen(true);
     };
+    const openInstellingen = (event: Event) => {
+      const detail = (event as CustomEvent<{ tab?: MeldingInstellingenTab } | undefined>).detail;
+      setInstellingenVensterTab(detail?.tab || 'filter');
+    };
     window.addEventListener(MELDINGEN_OPENEN_EVENT, openen);
-    return () => { window.removeEventListener(CANONICAL_NOTICE_EVENT, handler); window.removeEventListener(MELDINGEN_OPENEN_EVENT, openen); };
+    window.addEventListener(MELDINGEN_INSTELLINGEN_OPEN_EVENT, openInstellingen);
+    return () => {
+      window.removeEventListener(CANONICAL_NOTICE_EVENT, handler);
+      window.removeEventListener(CANONICAL_NOTICE_RESOLVE_EVENT, resolveHandler);
+      window.removeEventListener(MELDINGEN_OPENEN_EVENT, openen);
+      window.removeEventListener(MELDINGEN_INSTELLINGEN_OPEN_EVENT, openInstellingen);
+    };
   }, [p.scope]);
 
   useEffect(() => {
@@ -1002,6 +1030,99 @@ export default function CanonicalNotificationCenter(p: Props) {
   });
   const toonBelTeller = eco.gehydrateerd || isAnonMeldingScope(p.scope) || eco.stroom.length > 0;
   const liveVoortgang = useMemo(() => detecteerLiveVoortgang(eco.stroom, p.lang), [eco.stroom, p.lang]);
+  useLayoutEffect(() => {
+    zetActiefMeldingencentrum({
+      actief: ecosysteemActief,
+      paneelOpen: panelOpen,
+      toonBannersInCentrum: eco.profiel.toonBannersInCentrum !== false,
+      ruimte: ecoRuimte,
+    });
+  }, [ecosysteemActief, panelOpen, eco.profiel.toonBannersInCentrum, ecoRuimte]);
+
+  useEffect(() => () => {
+    zetActiefMeldingencentrum({ actief: false, paneelOpen: false });
+  }, []);
+
+  useEffect(() => {
+    if (!panelOpen) {
+      setFocusSignaalId(null);
+      setOntgrendelInlineOpen(false);
+    }
+  }, [panelOpen]);
+
+  useEffect(() => {
+    if (!ecosysteemActief || eco.profiel.toonBannersInCentrum === false) {
+      vorigeSignaalSleutelsRef.current.clear();
+      return;
+    }
+    const ondergeschiktIds = new Set(['band:nieuwe-versie', 'band:verbinding', 'band:extensie-update', 'band:sleutelkluis']);
+    const huidige = new Map<string, string>();
+    for (const sig of actieveRuimteSignalen) {
+      if (!ondergeschiktIds.has(sig.id)) continue;
+      const sleutel = `${sig.soort}|${sig.titelUk}|${sig.titelNl}`;
+      huidige.set(sig.id, sleutel);
+      const vorige = vorigeSignaalSleutelsRef.current.get(sig.id);
+      if (vorige === sleutel) continue;
+
+      const kanaal = sig.kanaal ?? 'systeem';
+      const kanaalVoorkeur = eco.profiel.kanalen?.[kanaal];
+      const magInPaneel = kanaal === 'beveiliging' || kanaalVoorkeur?.actief !== false;
+      const magPopUp = magInPaneel && (kanaalVoorkeur?.popUp !== false);
+      const type: MeldingType = kanaal === 'beveiliging' ? 'beveiliging' : kanaal === 'extensie' ? 'apparaten' : 'systeem';
+
+      if (sig.id === 'band:verbinding' && sig.soort === 'verbinding_hersteld') {
+        resolveCanonicalNoticeByTopic('pagina|band:verbinding');
+        if (!panelOpen && magPopUp) {
+          emitCanonicalNotice({
+            text: p.lang === 'uk' ? sig.titelUk : sig.titelNl,
+            explain: p.lang === 'uk' ? sig.berichtUk : sig.berichtNl,
+            kind: 'success',
+            type,
+            source: 'pagina-signaal',
+            topic: 'pagina|band:verbinding',
+            transient: true,
+            meldingId: `signaal:${sig.id}`,
+          });
+        }
+        continue;
+      }
+
+      if (!panelOpen && magPopUp) {
+        const primActie = sig.acties?.find((a) => a.primair) ?? sig.acties?.[0];
+        const kind: CanonicalNoticeKind = sig.ernst === 'kritiek' || sig.ernst === 'hoog' ? 'warning' : sig.ernst === 'succes' ? 'success' : 'info';
+        emitCanonicalNotice({
+          text: p.lang === 'uk' ? sig.titelUk : sig.titelNl,
+          explain: p.lang === 'uk' ? sig.berichtUk : sig.berichtNl,
+          context: sig.contextLabel,
+          kind,
+          type,
+          source: 'pagina-signaal',
+          topic: `pagina|${sig.id}`,
+          transient: true,
+          meldingId: `signaal:${sig.id}`,
+          ...(sig.link ? { link: { href: sig.link, label: p.lang === 'uk' ? 'Детальніше' : 'Details' } } : {}),
+          ...(primActie
+            ? {
+                action: {
+                  label: p.lang === 'uk' ? primActie.labelUk : primActie.labelNl,
+                  onAction: () => {
+                    if (sig.id === 'band:sleutelkluis') {
+                      openMeldingenMetFocus({ focusSignaalId: 'band:sleutelkluis', openOntgrendeling: true });
+                    } else if (primActie.uitvoer) {
+                      void voerPaginaSignaalActieUit(sig.id, primActie.id);
+                    } else if (primActie.href && typeof window !== 'undefined') {
+                      window.location.assign(primActie.href);
+                    }
+                  },
+                },
+              }
+            : {}),
+        });
+      }
+    }
+    vorigeSignaalSleutelsRef.current = huidige;
+  }, [actieveRuimteSignalen, ecosysteemActief, eco.profiel.toonBannersInCentrum, eco.profiel.kanalen, panelOpen, p.lang]);
+
   const belTellerInfo = useMemo(
     () => berekenBelTeller(eco.stroom, eco.profiel.groepering, { lang: p.lang }),
     [eco.stroom, eco.profiel.groepering, p.lang],
@@ -1614,6 +1735,8 @@ export default function CanonicalNotificationCenter(p: Props) {
             techTypen={!!tech.profiel}
             nietStorenTot={v2Regels.nietStoren?.tot ?? null}
             actieveSignalen={actieveRuimteSignalen}
+            focusSignaalId={focusSignaalId}
+            ontgrendelInlineOpen={ontgrendelInlineOpen}
             techBanner={
               techRegel
                 ? {
@@ -1640,8 +1763,24 @@ export default function CanonicalNotificationCenter(p: Props) {
             onBulkStatusWijzigen={wijzigEnSyncBulkStatus}
             onOntleden={(g, modus, aanbieder) => eco.ontledenMetAi(g, modus, aanbieder)}
             onMarkAll={() => void markAll()}
+            onOpenInstellingen={(tab) => setInstellingenVensterTab(tab || 'filter')}
             onCompactModus={() => { zetEcosysteemModusActief(false); setPanelOpen(true); }}
             onVensterModus={() => { zetEcosysteemModusActief(true); setPanelOpen(true); }}
+          />
+        </Suspense>
+      )}
+      {ecosysteemActief && instellingenVensterTab !== null && (
+        <Suspense fallback={null}>
+          <MeldingInstellingenVenster
+            lang={p.lang}
+            open={instellingenVensterTab !== null}
+            initialTab={instellingenVensterTab}
+            ruimte={ecoRuimte}
+            profiel={eco.profiel}
+            stroom={eco.stroom}
+            techTypen={!!tech.profiel}
+            onWerkProfielBij={eco.werkProfielBij}
+            onSluiten={() => setInstellingenVensterTab(null)}
           />
         </Suspense>
       )}

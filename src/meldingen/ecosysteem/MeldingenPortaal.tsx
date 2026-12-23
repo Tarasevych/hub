@@ -87,7 +87,8 @@ import {
   type PulsTypeFilterSleutel,
   type VoorwaardelijkUitstelSoort,
 } from '../../../shared/meldingen-puls/kern';
-import { voerPaginaSignaalActieUit, type PaginaSignaal } from '../../canoniek-meldingen';
+import { openMeldingInstellingenVenster, voerPaginaSignaalActieUit, type MeldingInstellingenTab, type PaginaSignaal } from '../../canoniek-meldingen';
+import { KluisPaneelOntgrendeling, meldeKluisPaneelGesloten } from '../../platform/kluis-poort';
 import { canonicalNavigationUrl } from '../../canoniek-navigatie';
 import { vertaalAanmeldMethode } from '../../../shared/meldingen-ecosysteem/tolk';
 import Merk from '../../merk/Merk';
@@ -110,6 +111,7 @@ import MeldingAiPaneel from './MeldingAiPaneel';
 import MeldingBijlageSpeler from './MeldingBijlageSpeler';
 import MeldingGroepKaart from './MeldingGroepKaart';
 import MeldingGroeperingPaneel from './MeldingGroeperingPaneel';
+import MeldingInstellingenVenster from './MeldingInstellingenVenster';
 import MeldingVeegKaart, { schoonKaartTitel } from './MeldingVeegKaart';
 
 const RANDEN: readonly RandRichting[] = ['n', 'z', 'w', 'o', 'nw', 'no', 'zw', 'zo'];
@@ -302,6 +304,9 @@ type Props = {
   techTypen?: boolean;
   nietStorenTot?: number | null;
   actieveSignalen?: PaginaSignaal[];
+  focusSignaalId?: string | null;
+  ontgrendelInlineOpen?: boolean;
+  onOpenInstellingen?: (tab?: MeldingInstellingenTab) => void;
   techBanner?: { aantal: number; onOpen: () => void; tekst: string } | null;
   onZetNietStoren?: (minuten: number | null) => void;
   onStilVoorKanaal?: (kanaal: MeldingKanaal) => void;
@@ -345,6 +350,9 @@ export default function MeldingenPortaal({
   techTypen = false,
   nietStorenTot = null,
   actieveSignalen = [],
+  focusSignaalId = null,
+  ontgrendelInlineOpen = false,
+  onOpenInstellingen,
   techBanner = null,
   onZetNietStoren,
   onStilVoorKanaal,
@@ -479,6 +487,9 @@ export default function MeldingenPortaal({
   const [alleenDitSubdomein, setAlleenDitSubdomein] = useState(false);
   const [toonVoorkeuren, setToonVoorkeuren] = useState(false);
   const [toonGroepering, setToonGroepering] = useState(false);
+  const [kluisOntgrendelOpen, setKluisOntgrendelOpen] = useState(() => Boolean(open && ontgrendelInlineOpen));
+  const [lokaalInstellingenTab, setLokaalInstellingenTab] = useState<MeldingInstellingenTab | null>(null);
+  const wasOpenVoorKluisRef = useRef(open);
   const [dndMenuOpen, setDndMenuOpen] = useState(false);
   const [geselecteerdId, setGeselecteerdId] = useState<string>('');
   const [spatieOpenId, setSpatieOpenId] = useState<string>('');
@@ -514,13 +525,25 @@ export default function MeldingenPortaal({
   }, [open, statusFilter, kanaalFilter, zoek, alleenDitSubdomein]);
 
   useEffect(() => {
+    if (open && ontgrendelInlineOpen) {
+      setKluisOntgrendelOpen(true);
+    }
+    if (open && focusSignaalId && lijstRef.current) {
+      const el = lijstRef.current.querySelector<HTMLElement>(`[data-signaal-id="${focusSignaalId}"]`);
+      el?.scrollIntoView?.({ block: 'nearest' });
+    }
     if (!open) {
+      setKluisOntgrendelOpen(false);
+      if (wasOpenVoorKluisRef.current) {
+        meldeKluisPaneelGesloten();
+      }
       setGelezenInSessieIds((oud) => (oud.size ? new Set() : oud));
       setHandmatigOngelezenIds((oud) => (oud.size ? new Set() : oud));
     } else {
       setVensterScherpVoorop(true);
     }
-  }, [open]);
+    wasOpenVoorKluisRef.current = open;
+  }, [open, ontgrendelInlineOpen, focusSignaalId]);
 
   const registreerUitgevoerdeActie = useCallback(
     (geb: MeldingEcosysteemGebeurtenis, actieId: string) => {
@@ -1576,7 +1599,22 @@ export default function MeldingenPortaal({
     return undefined;
   }, [open, stroom, onRegistreerAfgeleverd]);
 
-  if (!open && !modaalBijlage) return null;
+  const openFlexInstellingen = useCallback(
+    (tab: MeldingInstellingenTab = 'filter') => {
+      if (onOpenInstellingen) {
+        onOpenInstellingen(tab);
+        return;
+      }
+      if (typeof document !== 'undefined' && document.querySelector('.canonical-notification-bell')) {
+        openMeldingInstellingenVenster(tab);
+        return;
+      }
+      setLokaalInstellingenTab(tab);
+    },
+    [onOpenInstellingen],
+  );
+
+  if (!open && !modaalBijlage && lokaalInstellingenTab === null) return null;
 
   const effectiefAllesOpen = globaalUitgeklapt ?? Boolean(profiel.standaardUitgeklapt);
   const zichtActief = open && !toonVoorkeuren && !toonGroepering;
@@ -1640,7 +1678,13 @@ export default function MeldingenPortaal({
       onVoorwaardelijkUitstel={(soort) => behandelVoorwaardelijkUitstel(geb, soort)}
       onOntleden={(modus, aanbieder) => onOntleden(geb, modus, aanbieder)}
       onOpenBijlageModaal={(idx) => setModaalBijlage({ gebeurtenis: geb, index: idx })}
-      onOpenActie={() => onSluiten()}
+      onOpenActie={(actie) => {
+        if (actie?.id === 'ps:band:sleutelkluis:ontgrendel-kaart' && profiel.toonBannersInCentrum !== false) {
+          setKluisOntgrendelOpen((v) => !v);
+          return;
+        }
+        onSluiten();
+      }}
     />
   );
 
@@ -2234,6 +2278,17 @@ export default function MeldingenPortaal({
               </div>
             ) : toonVoorkeuren ? (
               <div className='mel-voorkeuren-kader'>
+                <div className='mel-open-flex-balk'>
+                  <button
+                    type='button'
+                    className='mel-open-flex-knop'
+                    data-qa-id='puls-open-flex-instellingen'
+                    onClick={() => openFlexInstellingen('filter')}
+                  >
+                    <SlidersHorizontal aria-hidden='true' />
+                    <span>{t('Гнучкі налаштування всіх сповіщень (модальне вікно)', 'Flexibele instellingen voor alle meldingen (venster)')}</span>
+                  </button>
+                </div>
                 <section className='puls-kapsel-voorkeuren' data-qa-id='puls-kapsel-voorkeuren'>
                   <div className='puls-kapsel-voorkeur-kop'>
                     <strong>{t('Стан карток за замовчуванням та прочитання', 'Standaardweergave van capsules en leesstatus')}</strong>
@@ -2326,32 +2381,57 @@ export default function MeldingenPortaal({
 
                     {actieveSignalen.length > 0 && (
                       <div className='cnc-pagina-signalen' data-cnc-pagina-signalen='1'>
-                        {actieveSignalen.map((sig) => (
-                          <div key={sig.id} className='cnc-pagina-signaal' data-signaal-id={sig.id}>
-                            <div className='cnc-pagina-signaal-tekst'>
-                              <strong>{lang === 'nl' ? sig.titelNl : sig.titelUk}</strong>
-                              <small>{lang === 'nl' ? sig.berichtNl : sig.berichtUk}</small>
-                            </div>
-                            {sig.acties && sig.acties.length > 0 && (
-                              <div className='cnc-pagina-signaal-acties'>
-                                {sig.acties.map((a) => (
-                                  <button
-                                    key={a.id}
-                                    type='button'
-                                    className={`cnc-pagina-signaal-knop${a.primair ? ' is-primair' : ''}`}
-                                    data-signaal-actie={a.id}
-                                    onClick={() => {
-                                      void voerPaginaSignaalActieUit(sig.id, a.id);
-                                      if (a.sluitPaneel !== false) onSluiten();
-                                    }}
-                                  >
-                                    {lang === 'nl' ? a.labelNl : a.labelUk}
-                                  </button>
-                                ))}
+                        {actieveSignalen.map((sig) => {
+                          const isKluisSignaal = sig.id === 'band:sleutelkluis';
+                          const toonInlineKluis = isKluisSignaal && kluisOntgrendelOpen && profiel.toonBannersInCentrum !== false;
+                          return (
+                            <div
+                              key={sig.id}
+                              className={`cnc-pagina-signaal${toonInlineKluis ? ' is-kluis-open' : ''}`}
+                              data-signaal-id={sig.id}
+                            >
+                              <div className='cnc-pagina-signaal-boven'>
+                                <div className='cnc-pagina-signaal-tekst'>
+                                  <strong>{lang === 'nl' ? sig.titelNl : sig.titelUk}</strong>
+                                  <small>{lang === 'nl' ? sig.berichtNl : sig.berichtUk}</small>
+                                </div>
+                                {sig.acties && sig.acties.length > 0 && (
+                                  <div className='cnc-pagina-signaal-acties'>
+                                    {sig.acties.map((a) => (
+                                      <button
+                                        key={a.id}
+                                        type='button'
+                                        className={`cnc-pagina-signaal-knop${a.primair ? ' is-primair' : ''}`}
+                                        data-signaal-actie={a.id}
+                                        aria-expanded={isKluisSignaal && a.id === 'ontgrendel-kaart' ? toonInlineKluis : undefined}
+                                        onClick={() => {
+                                          if (isKluisSignaal && a.id === 'ontgrendel-kaart' && profiel.toonBannersInCentrum !== false) {
+                                            setKluisOntgrendelOpen((v) => !v);
+                                            return;
+                                          }
+                                          void voerPaginaSignaalActieUit(sig.id, a.id);
+                                          if (a.sluitPaneel !== false) onSluiten();
+                                        }}
+                                      >
+                                        {isKluisSignaal && a.id === 'ontgrendel-kaart' && toonInlineKluis
+                                          ? t('Згорнути форму', 'Formulier inklappen')
+                                          : lang === 'nl'
+                                            ? a.labelNl
+                                            : a.labelUk}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
                               </div>
-                            )}
-                          </div>
-                        ))}
+                              {toonInlineKluis && (
+                                <KluisPaneelOntgrendeling
+                                  lang={lang}
+                                  onOntgrendeld={() => setKluisOntgrendelOpen(false)}
+                                />
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
 
@@ -2511,7 +2591,13 @@ export default function MeldingenPortaal({
                               onRegistreerUitgevoerdeActie={registreerUitgevoerdeActie}
                               onOntleden={onOntleden}
                               onOpenBijlageModaal={(geb, idx) => setModaalBijlage({ gebeurtenis: geb, index: idx })}
-                              onOpenActie={() => onSluiten()}
+                              onOpenActie={(actie) => {
+                                if (actie?.id === 'ps:band:sleutelkluis:ontgrendel-kaart' && profiel.toonBannersInCentrum !== false) {
+                                  setKluisOntgrendelOpen(true);
+                                  return;
+                                }
+                                onSluiten();
+                              }}
                             />
                           ),
                         )}
@@ -2788,11 +2874,11 @@ export default function MeldingenPortaal({
                 data-qa-id='puls-open-register'
               />
               <IcoonActieKnop
-                href={instellingenHref}
                 toon='actief'
                 icoon={<Settings aria-hidden='true' />}
                 label={t('Правила та налаштування сповіщень', 'Regels en voorkeuren')}
                 data-qa-id='puls-open-regels'
+                onClick={() => openFlexInstellingen('filter')}
               />
             </div>
           </div>
@@ -2809,6 +2895,21 @@ export default function MeldingenPortaal({
           onSelectIndex={(idx) => setModaalBijlage((cur) => (cur ? { ...cur, index: idx } : null))}
           onSluiten={() => setModaalBijlage(null)}
           onToggleModaal={() => setModaalBijlage(null)}
+        />
+      )}
+
+      {!onOpenInstellingen && lokaalInstellingenTab !== null && (
+        <MeldingInstellingenVenster
+          lang={lang}
+          open
+          initialTab={lokaalInstellingenTab}
+          ruimte={ruimte}
+          profiel={profiel}
+          stroom={stroom}
+          techTypen={techTypen}
+          volledigePaginaHref={instellingenHref}
+          onWerkProfielBij={(u, d) => onWerkProfielBij?.(u, d)}
+          onSluiten={() => setLokaalInstellingenTab(null)}
         />
       )}
     </>
