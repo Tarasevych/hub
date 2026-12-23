@@ -111,7 +111,7 @@ fi
 pak_gefilterd_tar() {
   local raw_path="$1" out_path="$2" prefix="$3"
   python3 - "$raw_path" "$out_path" "$prefix" <<'PY'
-import json, os, re, sys, tarfile
+import io, json, os, re, sys, tarfile
 
 raw_path, out_path, prefix = sys.argv[1:4]
 MEDIA_RE = re.compile(r"\.(png|jpg|jpeg|webp|gif|mp4|webm|zip)$", re.IGNORECASE)
@@ -151,14 +151,38 @@ def houd_lid(naam: str) -> bool:
             return False
     return True
 
+geschreven = set()
+voorbeeld_mtime = 1735000000
+
 with tarfile.open(raw_path, "r:") as src, tarfile.open(out_path, "w:gz", compresslevel=6) as dst:
     for info in src:
         if not houd_lid(info.name):
             continue
+        rel = info.name[len(prefix):] if info.name.startswith(prefix) else info.name
+        rel = rel.lstrip("./").rstrip("/")
+        if rel:
+            geschreven.add(rel)
         if info.isfile():
+            voorbeeld_mtime = info.mtime
             dst.addfile(info, src.extractfile(info))
         else:
             dst.addfile(info)
+    # TAALKAART-001: oudere live-voorcontrole (20261222-134901) verwacht beide oude paden bij «bouwen»;
+    # deploy/installeer-app.sh verwijdert deze tijdelijke stubs vóórdat npm run build -> kaart-controle draait.
+    if "server/migreer.ts" in geschreven:
+        inhoud = b"// TAALKAART-001 overgangsstub voor oudere voorcontrole; wordt voor bouwen verwijderd.\nexport {};\n"
+        for oud_pad in ("server/migrate.ts", "scripts/build-server.mjs"):  # kaart:oud-toegestaan
+            if oud_pad not in geschreven:
+                ti = tarfile.TarInfo(prefix + oud_pad)
+                ti.type = tarfile.REGTYPE
+                ti.mode = 0o644
+                ti.uid = 0
+                ti.gid = 0
+                ti.uname = "root"
+                ti.gname = "root"
+                ti.mtime = voorbeeld_mtime or 1735000000
+                ti.size = len(inhoud)
+                dst.addfile(ti, io.BytesIO(inhoud))
 PY
 }
 

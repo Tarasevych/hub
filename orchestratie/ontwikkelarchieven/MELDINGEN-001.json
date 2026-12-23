@@ -1,0 +1,368 @@
+{
+  "schema": 1,
+  "taakId": "MELDINGEN-001",
+  "datum": "2026-12-23",
+  "taal": "uk",
+  "titel": "MELDINGEN-001 · Сучасна панель сповіщень 2026, швидкодія, круглі логотипи, живі посилання та плаский CSS",
+  "opdracht": "Комплексне оновлення панелі сповіщень («Пульт уваги, спокою та дії»), підпорядкування системних/безпекових банерів і спливних тостів, спокійні картки налаштувань замість матриці перемикачів, чисті круглі логотипи (REESTR-LOGO-001), видимі іконки вкладок і кнопок дій, виправлення 12 груп битих посилань та згортання 13 історичних шарів CSS у єдиний плаский файл (7 571 -> 1 157 рядків) із збереженням повної ізоляції шарів (Δ=0px) поверх живої основи 20261222-134901.",
+  "herkomst": {
+    "eigenaar": "Тарасевич Павло (pavlo@tarasevych.com)",
+    "agent": "antigravity",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/meldingen-001-20261222-213529",
+    "basisCommit": "77d8db461a118692b2d2ae119caa06b90de1e999",
+    "basisVersie": "20261222-134901",
+    "liveCommit": "f7a86790948a40f1b603dde03fcec9298de3ab77"
+  },
+  "tijdlijn": [
+    "Wave 1-3: аудит 10 дефектів і 12 груп битих посилань; підпорядкування системних банерів (NieuweVersieBand, kluis-poort, inkomende-post-meldingen) і тостів через createPortal; введення модульного вікна гнучких налаштувань (MeldingInstellingenVenster.tsx) та пакетного ендпоінта групового статусу.",
+    "Wave 3B-4: впровадження дизайну 2026 («Контрастні капсули», 0 GPU-блюру, миттєве keep-alive відкриття, один спільний IntersectionObserver) та перевірка в живому headless Chrome.",
+    "Wave 5: реактивне дзеркалення палітр і акцентів сайту через usePortaalUiterlijk без дублю перемикача тем, чиста 4-кнопкова шапка з меню просторів, свайп карток і груп у межах треку, картка стосу файлів 50px та відновлення маршрутів crm/mail.",
+    "Wave 6: круглі логотипи без квадратів усередині (MerkLogo vorm=\"rond\", пропуск 88 КБ merk-logos.ts для зареєстрованих брендів, векторний Fingerprint замість passkey.png), видимі іконки вкладок і пігулок, спокійні налаштування, перезбирання meldingen-ecosysteem.css із 7 571 до 1 157 рядків (0 !important) і проходження 13/13 модульних тестів + 10/10 E2E Chrome (Рівень 4).",
+    "Фіналізація випуску: виявлення несумісності переходу TAALKAART-001 зі старою серверною передперевіркою 20261222-134901, додавання тимчасового перехідного мосту заглушок лише в .tar.gz + очищення перед npm run build та повне пояснення всіх змін у risikoUitleg."
+  ],
+  "keuzes": [
+    "Замість 13 накладених шарів CSS meldingen-ecosysteem.css переписано єдиним пласким каскадом (1 157 рядків, 0 !important, 0 backdrop-filter: blur) зі збереженням адаптивності до 360px та повної ізоляції дзвіночка (Δ=0px).",
+    "У MerkLogo.tsx і PulsVisueelAnker.tsx застосовано круглий формат vorm=\"rond\" і векторний Fingerprint замість квадратної плитки, пропускаючи зайве завантаження 88 КБ merk-logos.ts для уже відомих брендів.",
+    "У MeldingInstellingenVenster.tsx матрицю 12x4 замінено на спокійні картки каналів із 3-режимним перемикачем та одиничним розкриттям деталей рядка.",
+    "Перехідний міст TAALKAART-001 реалізовано чисто на рівні пакування/встановлення (.tar.gz заглушки + rm -f перед npm run build), залишаючи Git-історію повністю вільною від англомовних імен файлів."
+  ],
+  "wijzigingen": [
+    "10c735112 · Wave 2: швидкодія порталу сповіщень, живі маршрути та прибирання застарілих фрагментів.",
+    "b08c9fdfe · Wave 3: дизайн 2026 «Контрастні капсули», прибирання важких розмиттів і прискорене відкриття.",
+    "199532f14 · Wave 3B: підпорядкування банерів оновлення й сховища ключів панелі, поштові відповіді та MeldingInstellingenVenster.tsx.",
+    "3839b3d15 · Wave 4: 1:1 поповер сповіщень, keep-alive кешування і тихі перемикачі.",
+    "0d134d4e8 · Wave 5: повне успадкування палітр і акцентів сайту, 4-кнопкова шапка, свайп груп/капсул та маршрути crm/mail.",
+    "f36317444 · Wave 6: круглі логотипи без квадратів, видимі іконки вкладок/дій, спокійні картки налаштувань та плаский CSS (1 157 рядків замість 7 571).",
+    "Фіналізація випуску · перехідний міст TAALKAART-001 у maak-voorstelpakket.sh + installeer-app.sh і повний журнал TRACE-001."
+  ],
+  "controles": [
+    "Модульні тести перед фіналізацією пакета (eenheidstests.mjs) та перевірка серверних типів npm run typecheck:server — без помилок.",
+    "Сторож-контролі складання: kaart-controle.mjs, meldingen-register-controle.mjs, vlaggen-bestuur-controle.mjs, zoek-ui-catalogus.mjs — код виходу 0.",
+    "Координація ORCH-001: node scripts/orch.mjs controleer, levende-basis, versheid, behoud --tegen voornaamst — усі зелені.",
+    "Наскрізна перевірка Wave 6 у локальному Windows headless Chrome (herstel-001-e2e-vijf-etappes.test.ts Рівень 4: 10/10; аудит DOM та знімки 1440px/360px).",
+    "Автономна не-Git збірка розпакованого .tar.gz із NODE_ENV=production npm run build і перевірка TRACE-001 через API GitHub."
+  ],
+  "bronnen": [
+    "https://hub.tarasevych.com/api/version (встановлена база 20261222-134901 @ f7a86790948a40f1b603dde03fcec9298de3ab77)",
+    "orchestratie/onderwerpen/meldingen.json та orchestratie/taken/MELDINGEN-001.json",
+    "deploy/ПРАВИЛА-ПАКЕТА-РОЗГОРТАННЯ.md та AGENTS.md (версія правил 2.0.1)",
+    "R:\\mijn-ruimte-reservekopie\\vm-back-ups\\20261223-033902 (офлайн резервна копія сервера)"
+  ],
+  "beperkingen": [
+    "Середовище Windows 11 не має прямого SSH до Ubuntu-ВМ 10.77.0.10: перевірка живого інтерфейсу виконана в локальному Chrome на зібраному dist/, остаточне встановлення здійснює лише власник через Admin -> Оновлення з Passkey.",
+    "У файлі herstel-001-e2e-vijf-etappes.test.ts на рівні 1 лишаються 2 давні непов’язані зауваження середовища (L1-F10-3 доменна автентифікація пошти та L1-F12-7 історичні документи ФОТОЗВІТ-ЕТАП-1..5.uk.md).",
+    "Зміни в .github/workflows/* і частині deploy/* успадковані від уже злитого у voornaamst завдання TAALKAART-001 (лише перейменування шляхів, без нових прав чи секретів)."
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "deploy/apparaat-inrichten.sh",
+      "uk": "Планове переведення імен на нідерландську (TAALKAART-001): оновлено посилання на backend/uitrol-identiteit.ts та dist-server/migreer.mjs без зміни прав доступу чи команд налаштування.",
+      "nl": "Naamsvernederlandsing (TAALKAART-001): verwijzingen bijgewerkt naar backend/uitrol-identiteit.ts en dist-server/migreer.mjs zonder wijziging aan rechten of inrichtingsopdrachten."
+    },
+    {
+      "pad": "deploy/google-aanmeld-zetten.sh",
+      "uk": "Перейменовано з google-login-zetten.sh (TAALKAART-001) і оновлено назву в заголовковому коментарі; переадресація до oauth-client-zetten.sh та права доступу без змін.",
+      "nl": "Hernoemd van google-login-zetten.sh (TAALKAART-001) en kopcommentaar bijgewerkt; doorverwijzing naar oauth-client-zetten.sh en rechten ongewijzigd."
+    },
+    {
+      "pad": "deploy/installeer-app.sh",
+      "uk": "У TAALKAART-001 оновлено виклик на dist-server/migreer.mjs і посилання; у MELDINGEN-001 додано rm -f у bouwen() для очищення тимчасових перехідних заглушок перед npm run build.",
+      "nl": "In TAALKAART-001 aanroep bijgewerkt naar dist-server/migreer.mjs; in MELDINGEN-001 rm -f in bouwen() toegevoegd om tijdelijke overgangsstubs voor npm run build te verwijderen."
+    },
+    {
+      "pad": "deploy/oauth-client-zetten.sh",
+      "uk": "Планове оновлення посилань (TAALKAART-001): у коментарях змінено згадку попередника на deploy/google-aanmeld-zetten.sh без зміни логіки збереження секретів чи перезапуску.",
+      "nl": "Reguliere tekstupdate (TAALKAART-001): opmerkingen aangepast van google-login-zetten.sh naar google-aanmeld-zetten.sh zonder wijziging aan geheimenbeheer of herstart."
+    },
+    {
+      "pad": "deploy/uitrol/maak-voorstelpakket.sh",
+      "uk": "Додано в pak_gefilterd_tar запис лише 2 порожніх перехідних заглушок (server/migrate.ts і scripts/build-server.mjs) у серверний .tar.gz, щоб жива передперевірка 20261222-134901 прийняла випуск після TAALKAART-001.",
+      "nl": "pak_gefilterd_tar voegt uitsluitend 2 lege overgangsstubs (server/migrate.ts en scripts/build-server.mjs) toe aan het .tar.gz-archief zodat de oudere voorcontrole van 20261222-134901 het pakket na TAALKAART-001 accepteert."
+    },
+    {
+      "pad": "deploy/vtpm/luks-tpm-ontgrendelen.sh",
+      "uk": "Планове оновлення посилань (TAALKAART-001): у тексті довідки та повідомленні помилки замінено stap1-admin.ps1 на stap1-beheer.ps1 без зміни команд LUKS/TPM2.",
+      "nl": "Naamsupdate (TAALKAART-001): hulptekst en foutmelding bijgewerkt van stap1-admin.ps1 naar stap1-beheer.ps1 zonder wijziging aan LUKS/TPM2-opdrachten."
+    },
+    {
+      "pad": "deploy/vtpm/stap1-beheer.ps1",
+      "uk": "Перейменовано з stap1-admin.ps1 (TAALKAART-001) та оновлено шлях запуску у шапці-прикладі; логіка експорту ключів Hyper-V vTPM не змінювалася.",
+      "nl": "Hernoemd van stap1-admin.ps1 (TAALKAART-001) met bijgewerkt uitvoeringspad in het voorbeeldkopblok; vTPM-logica is volledig ongewijzigd."
+    },
+    {
+      "pad": ".github/workflows/apparaat-001-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/centr-001-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/cloud-001-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/consol-001-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/dubli-001-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/gemini-001-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/gemini-002-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/gemini-003-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/gemini-004-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/github-010-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/github-011-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/github-012-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/herstel-001-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/huis-001-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/identiteit-008-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/identiteit-009-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/identiteit-010-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/integratie-ci.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/klassiek-010-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/klimop-023-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/lokai-001-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/mailbg-001-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/mailfit-001-release.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/mailfit-002-release.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/mailfix-001-checks.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/mailscan-002-controle.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/maquette-002-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/maquette-010-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/mcp-001-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/meldpaneel-002-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/meldpaneel-003-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/perf-001-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/postvak-001-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/postvak-002-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/sec-002-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/site-001-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/telegram-002-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/telegram-003-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/uitgave-testen.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/uitrol-001-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/upd-001-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/upd-002-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/upd-003-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/upd-004-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/upd-005-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/upd-006-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/upd-007-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/upd-008-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/upd-009-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/upd-010-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/upd-011-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/upd-012-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/upd-013-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    },
+    {
+      "pad": ".github/workflows/wissel-001-uitgave.yml",
+      "uk": "Оновлення назв внутрішніх скриптів та тестових файлів після TAALKAART-001 (зокрема migreer.mjs і перейменовані тести) без зміни permissions, секретів або дій GitHub.",
+      "nl": "Bijwerken van interne script- en testbestandsnamen na TAALKAART-001 (zoals migreer.mjs en hernoemde tests) zonder wijziging aan permissions, geheimen of acties."
+    }
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних приватних ключів, токенів доступу, паролів, .env-файлів, дампів бази даних чи приватних листів не додано; журнал містить винятково технічні описи рішень, контролів і пояснення ризикованих шляхів."
+  }
+}

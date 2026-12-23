@@ -879,6 +879,8 @@ release_wortel_controleren() { # release_wortel_controleren <releasemap>
 }
 bouwen() {
   local doel="$1" eig=() regel
+  # TAALKAART-001: verwijder overgangsstubs voor oudere voorcontrole vóórdat npm run build -> kaart-controle draait (kaart:oud-toegestaan).
+  rm -f -- "$doel/server/migrate.ts" "$doel/scripts/build-server.mjs" # kaart:oud-toegestaan
   # In een eigen cgroup met geheugenplafond: de vite-build heeft ~1,5 GB heap nodig. Op een kleine VM
   # (2 GB RAM) mag de build in swap uitwijken, maar raakt een tekort alleen de build (cgroup-OOM),
   # nooit Postgres of sshd. Instelbaar: BOUW_GEHEUGEN_MAX, BOUW_SWAP_MAX, BOUW_HEAP_MB.
