@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "MELDINGEN-001/20261223-120517-antigravity",
+  "taakId": "MELDINGEN-001",
+  "tijd": "2026-12-23T12:05:17.036Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity IDE (Windows)",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Pavlo Tarasevych"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Підпорядковано банери обриву з’єднання, оновлення сайту/розширення та розшифрування сховища ключів панелі сповіщень (вбудована форма розшифрування всередині MeldingenPortaal), додано деталізовані сповіщення про вхідні листи та відповіді зі швидкою дією «Відповісти», створено модальне вікно гнучких налаштувань MeldingInstellingenVenster (4 вкладки, Контрастні капсули 2026) та підтверджено квитанції ✓/✓✓ і швидкодію відкриття панелі. / Verbindings-, site-/extensie-updatebanners en sleutelkluis-ontsleuteling ondergebracht in het meldingenpaneel (inline ontsleuteling in MeldingenPortaal), gedetailleerde meldingen voor inkomende e-mailantwoorden met snelle antwoordactie toegevoegd, modaal venster MeldingInstellingenVenster (4 tabbladen, Contrasterende Capsules 2026) gebouwd en ✓/✓✓-ontvangstbewijzen en warme opensnelheid bevestigd."
+  },
+  "waarom": {
+    "uk": "Єдиний центр керування всіма сповіщеннями сайту без розрізнених плаваючих вікон на екрані, гнучке налаштування фільтрів, спливання, тихих типів, групування й поштових відповідей у сучасному дизайні 2026. / Één centraal beheer van alle sitemeldingen zonder losse zwevende vensters, met flexibele filter-, pop-up-, groeperings- en e-mailantwoordvoorkeuren in ontwerp 2026."
+  },
+  "bouwtVoortOp": [
+    "MELDINGEN-001/20261223-081529-antigravity"
+  ],
+  "tak": "feature/meldingen-001-20261222-213529",
+  "pr": null,
+  "commits": [
+    "199532f1474775c3f6ecec09de75f054d07dd80a",
+    "18898491e0131275e5556d0f6693e6887f18c3f9",
+    "b08c9fdfef2e7849ab8245301961864a4c223c22",
+    "3486715d9c58951693383aecc4c0a68540081727",
+    "10c7351123847adeaa3a943614a8eb7b4adace06"
+  ]
+}
