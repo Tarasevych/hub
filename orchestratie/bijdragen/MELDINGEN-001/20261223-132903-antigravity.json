@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "id": "MELDINGEN-001/20261223-132903-antigravity",
+  "taakId": "MELDINGEN-001",
+  "tijd": "2026-12-23T13:29:03.635Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity IDE (Windows)",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Pavlo Tarasevych"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Вирівняно живу панель сповіщень MeldingenPortaal із прототипом 2026 (поповер 432x590 зі стрілкою до дзвіночка, миттєве keep-alive відкриття без зсуву верстки Δ = 0 px, 2-рядна шапка з контрастними капсулами, прибрано дублювання підпорядкованих банерів і додано тихі смарагдові тумблери 34x20 px у MeldingInstellingenVenster). / Live meldingenpaneel MeldingenPortaal 1:1 gelijkgetrokken met prototype 2026 (432x590-popover met pijl naar bel, direct keep-alive openen zonder lay-outverschuiving Δ = 0 px, 2-rijige kop met contrasterende capsules, dubbele ondergeschikte banners opgeruimd en rustige 34x20 px schakelaars in MeldingInstellingenVenster toegevoegd)."
+  },
+  "waarom": {
+    "uk": "Усунення візуальної та ергономічної розбіжності між затвердженим прототипом 2026 і живою панеллю без втрати поштових відповідей, групування й підпорядкованих банерів. / Wegnemen van de visuele en ergonomische kloof tussen het goedgekeurde prototype 2026 en het live paneel met behoud van e-mailantwoorden, groepering en ondergeschikte banners."
+  },
+  "bouwtVoortOp": [
+    "MELDINGEN-001/20261223-120517-antigravity"
+  ],
+  "tak": "feature/meldingen-001-20261222-213529",
+  "pr": null,
+  "commits": [
+    "3839b3d15e139877eeb02c899b041bad52d9be63",
+    "50bd88e12b53687c55ad520149abb5063a6d5365",
+    "199532f1474775c3f6ecec09de75f054d07dd80a",
+    "18898491e0131275e5556d0f6693e6887f18c3f9",
+    "b08c9fdfef2e7849ab8245301961864a4c223c22",
+    "3486715d9c58951693383aecc4c0a68540081727",
+    "10c7351123847adeaa3a943614a8eb7b4adace06"
+  ],
+  "onderwerpen": [
+    "meldingen"
+  ]
+}
