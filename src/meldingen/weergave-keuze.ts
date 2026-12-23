@@ -42,10 +42,13 @@ export function leesMeldingWeergaveKeuze(): MeldingWeergaveStaat {
   if (typeof window === 'undefined') return { stijl: 'puls', schaal: null, uitlegV3: null };
   try {
     const tekst = window.localStorage.getItem(OPSLAG_SLEUTEL);
-    if (!tekst) return { stijl: 'puls', schaal: null, uitlegV3: null };
+    if (!tekst) {
+      const stand = window.localStorage.getItem('tsv:melding-ecosysteem:stand:v1');
+      return { stijl: 'puls', schaal: stand === 'ecosysteem' ? 'breed' : 'compact', uitlegV3: null };
+    }
     return normaliseer(JSON.parse(tekst));
   } catch {
-    return { stijl: 'puls', schaal: null, uitlegV3: null };
+    return { stijl: 'puls', schaal: 'compact', uitlegV3: null };
   }
 }
 

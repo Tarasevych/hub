@@ -6372,7 +6372,1109 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   }
 }
 
+/* ============================================================================
+   MELDINGEN-001 (Хвиля 4 · 1:1 відповідність схваленому прототипу 2026 «Контрастні капсули»):
+   - Одноколонковий легкий поповер 432x590 під дзвіночком + миттєве keep-alive відкриття (.is-gesloten)
+   - Чиста 2-рядкова шапка + помітні текстові капсули вкладок на будь-якій ширині (жодних безіменних іконок)
+   - Аватар/ініціали 36px із крапкою непрочитаного 7px, чип розділу в рядку, цитати, стопка файлів, 28px кнопки (radius 8px)
+   - Тихі безрамкові налаштування зі смарагдовими тумблерами 34x20px
+   - 0 перевизначень пріоритету, 0 розмиття тла, 0 нових фіксованих шарів
+   ============================================================================ */
 
+.mel-ecosysteem-portaal.is-gesloten,
+.mel-ecosysteem-portaal[hidden] {
+  display: none;
+}
 
+.mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel:not(.is-mobiel-langscroll) {
+  overflow: visible;
+}
 
+.mel-ecosysteem-portaal.puls-portaal .mel-anker-pijl {
+  position: absolute;
+  top: -6px;
+  left: clamp(20px, calc(var(--mel-pijl-offset, 340px) - 6px), calc(100% - 32px));
+  width: 12px;
+  height: 12px;
+  background: var(--panel);
+  border-left: 1px solid color-mix(in srgb, var(--line) 86%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--line) 86%, transparent);
+  transform: rotate(45deg);
+  pointer-events: none;
+  z-index: 40;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-anker-pijl[data-kant='boven'] {
+  top: auto;
+  bottom: -6px;
+  border-left: 0;
+  border-top: 0;
+  border-right: 1px solid color-mix(in srgb, var(--line) 86%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 86%, transparent);
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-kop.puls-kop {
+  padding: 13px 14px 7px;
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--panel);
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-kop .mel-kop-badge,
+.mel-ecosysteem-portaal.puls-portaal .mel-kop .mel-kop-titel small {
+  display: none;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-kop .mel-kop-titel strong {
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.mel-ruimte-pil {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 27px;
+  min-height: 27px;
+  padding: 0 9px 0 6px;
+  border: 1px solid color-mix(in srgb, var(--line) 84%, transparent);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 560;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.mel-ruimte-pil:hover {
+  background: var(--nav-hover);
+  border-color: color-mix(in srgb, var(--muted) 45%, var(--line));
+}
+
+.mel-ruimte-avatar {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--panel);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mel-ruimte-pil[data-ruimte='technisch'] .mel-ruimte-avatar {
+  background: #4f46e5;
+  color: #ffffff;
+}
+
+.mel-ruimte-ander-stip {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f59e0b;
+  flex: none;
+}
+
+.mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-kop-gereedschap {
+  gap: 2px;
+}
+
+.mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-kop-gereedschap .puls-icoon-knop.mel-ikoon-knop:not(.is-toon-actief) {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 8px;
+  --icoon-knop-rand: transparent;
+  --icoon-knop-achtergrond: transparent;
+  border-color: transparent;
+  background: transparent;
+}
+
+.mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-kop-gereedschap .puls-icoon-knop.mel-ikoon-knop:not(.is-toon-actief):hover:not(:disabled),
+.mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-kop-gereedschap .puls-icoon-knop.mel-ikoon-knop:not(.is-toon-actief):focus-visible:not(:disabled) {
+  --icoon-knop-rand: transparent;
+  --icoon-knop-achtergrond: var(--nav-hover);
+  border-color: transparent;
+  background: var(--nav-hover);
+}
+
+.mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-rand-zw::after,
+.mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-rand-zo::after {
+  display: none;
+}
+
+.mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-kop .is-vorm-venster-knop {
+  width: 28px;
+  min-width: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-kop .is-vorm-venster-knop:hover {
+  background: var(--nav-hover);
+  color: var(--text);
+}
+
+.mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-kop .is-vorm-venster-knop .puls-vorm-tekst {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Другий ряд шапки: Контрастні текстові капсули вкладок + тиха пігулка виду на тому ж рядку */
+.mel-ecosysteem-portaal.puls-portaal .mel-filters.puls-filters-slank {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+  padding: 2px 14px 9px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 68%, transparent);
+  background: var(--panel);
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-tabs-rij {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 4px;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-tabs-rij .mel-tabs.puls-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-tabs-rij .mel-tabs.puls-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .puls-filters-slank .mel-tab.is-secundaire-leeg {
+  display: none;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-tabs-rij .mel-tabs.puls-tabs .mel-tab.puls-tab.puls-icoon-knop,
+.mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-tabs-rij .mel-tabs.puls-tabs .mel-tab.puls-tab.puls-icoon-knop:not(.is-actief),
+.mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-tabs-rij .mel-tabs.puls-tabs .mel-tab.puls-tab.puls-icoon-knop.heeft-teller:not(.is-actief) {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  height: 28px;
+  min-height: 28px;
+  margin-right: 0;
+  padding: 0 10px;
+  gap: 5px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  background: transparent;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-tabs-rij .mel-tabs.puls-tabs .mel-tab.puls-tab.puls-icoon-knop > .puls-icoon-symbool {
+  display: none;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-tabs-rij .mel-tabs.puls-tabs .mel-tab.puls-tab.puls-icoon-knop:hover {
+  background: var(--nav-hover);
+  color: var(--text);
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-tabs-rij .mel-tabs.puls-tabs .mel-tab.puls-tab.puls-icoon-knop.is-actief {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 11px;
+  gap: 5px;
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--panel);
+  font-weight: 620;
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-tab-naam,
+.mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-actieve-tab-naam {
+  display: inline;
+  font-size: 12px;
+  font-weight: 560;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-tabs-rij .mel-tabs.puls-tabs .mel-tab.puls-tab.puls-icoon-knop:not(.is-actief) .puls-icoon-teller {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  margin-left: 1px;
+  padding: 1px 6px;
+  height: 17px;
+  min-width: 17px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 18%, var(--surface));
+  color: var(--text);
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-tabs-rij .mel-tabs.puls-tabs .mel-tab.puls-tab.puls-icoon-knop.is-actief .puls-icoon-teller {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  margin-left: 1px;
+  padding: 1px 6px;
+  height: 17px;
+  min-width: 17px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 24%, transparent);
+  color: var(--panel);
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .puls-filters-slank .puls-tabs-rij .puls-alles-klap-knop.puls-icoon-knop {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .puls-filters-slank .puls-type-sorteer-rij.is-rustig-compact {
+  display: none;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-type-sorteer-rij.is-rustig-compact .puls-sorteer-en-ruim {
+  display: none;
+}
+
+@container (max-width: 520px) {
+  .mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-tabs-rij .mel-tabs.puls-tabs .mel-tab.puls-tab.puls-icoon-knop,
+  .mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-tabs-rij .mel-tabs.puls-tabs .mel-tab.puls-tab.puls-icoon-knop:not(.is-actief),
+  .mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-tabs-rij .mel-tabs.puls-tabs .mel-tab.puls-tab.puls-icoon-knop.is-actief {
+    display: inline-flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    max-width: none;
+    padding: 0 10px;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-tab-naam {
+    display: inline;
+  }
+  .mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-tabs-rij .mel-tabs.puls-tabs .mel-tab.puls-tab.puls-icoon-knop:not(.is-actief) .puls-icoon-teller {
+    position: static;
+    margin-left: 1px;
+  }
+}
+
+.mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .puls-filters-slank .puls-tabs-rij .mel-tabs.puls-tabs .mel-tab.puls-tab.puls-icoon-knop.is-secundaire-leeg,
+.mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .puls-filters-slank .puls-tabs-rij .mel-tabs.puls-tabs .mel-tab.puls-tab.puls-icoon-knop.is-secundaire-leeg:not(.is-actief) {
+  display: none;
+}
+
+/* Потік 2026: аватар 36px, крапка 7px, чип розділу в рядку, цитата, картка файлу та 28px кнопки */
+.mel-ecosysteem-portaal.puls-portaal .mel-stroom-kolom {
+  padding: 6px 10px 10px;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 22%, transparent) transparent;
+}
+
+@media (max-width: 440px) {
+  .mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-kop.puls-kop {
+    padding: 11px 10px 6px;
+    gap: 6px;
+  }
+  .mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-ruimte-pil {
+    height: 26px;
+    min-height: 26px;
+    padding: 0 6px;
+    gap: 4px;
+  }
+  .mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-ruimte-pil .mel-ruimte-naam {
+    display: none;
+  }
+  .mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-kop-gereedschap {
+    gap: 1px;
+  }
+  .mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-kop-gereedschap .puls-icoon-knop.mel-ikoon-knop,
+  .mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-kop-gereedschap .puls-icoon-knop.mel-ikoon-knop:not(.is-toon-actief) {
+    width: 25px;
+    height: 25px;
+    min-width: 25px;
+    min-height: 25px;
+  }
+  .mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-filters.puls-filters-slank {
+    padding: 2px 10px 8px;
+  }
+  .mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .puls-kluis-in-stroom-kader {
+    padding: 6px 6px 6px 10px;
+  }
+  .mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-voet.puls-voet {
+    padding: 0 8px;
+  }
+  .mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-voet .puls-voet-rechts {
+    gap: 3px;
+  }
+  .mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-voet .puls-voet-link-knop.puls-icoon-knop.mel-ikoon-knop {
+    font-size: 11px;
+    padding: 0 4px;
+    gap: 3px;
+  }
+  .mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-voet .puls-voet-register-knop.puls-icoon-knop.mel-ikoon-knop {
+    display: none;
+  }
+  .mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .puls-voet-alle-knop {
+    font-size: 11px;
+    height: 26px;
+    min-height: 26px;
+    padding: 0 8px;
+  }
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-kapsel,
+.mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-kapsel.is-gelezen,
+.mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-kapsel.is-ongelezen {
+  padding: 10px 10px 10px 15px;
+  border: 0;
+  border-left: 0;
+  border-radius: 12px;
+  background: transparent;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-kapsel:hover {
+  background: color-mix(in srgb, var(--text) 4.2%, transparent);
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-kapsel.is-ongelezen::before {
+  left: 4px;
+  top: 13px;
+  bottom: auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-kapsel.is-ongelezen.is-niveau-gevaar::before,
+.mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-kapsel.is-ongelezen.is-staat-fout::before {
+  background: #4f46e5;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-kapsel-rij {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+}
+
+.puls-avataar-kolom {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  margin-top: 1px;
+}
+
+.puls-avataar-kolom .puls-bron-teken {
+  border-radius: 999px;
+}
+
+.puls-persoon-avataar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+}
+
+.puls-persoon-avataar.is-kleur-1 {
+  background: linear-gradient(135deg, #f97316, #db2777);
+}
+.puls-persoon-avataar.is-kleur-2 {
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+}
+.puls-persoon-avataar.is-kleur-3 {
+  background: linear-gradient(135deg, #059669, #0d9488);
+}
+.puls-persoon-avataar.is-kleur-4 {
+  background: linear-gradient(135deg, #6366f1, #7c3aed);
+}
+
+.puls-avataar-mini {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  display: grid;
+  place-items: center;
+}
+
+.puls-avataar-mini .puls-bron-teken {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  background: transparent;
+}
+
+.puls-kapsel-inhoud-kolom {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+
+.puls-kapsel-hoofd-lijn {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-kaart .puls-kapsel-rij .puls-kapsel-titel-knop {
+  display: block;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  min-height: 20px;
+}
+
+.puls-kapsel-titel-lijn {
+  display: block;
+  font-size: 13px;
+  line-height: 1.42;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-gelezen .puls-kapsel-titel-lijn {
+  color: color-mix(in srgb, var(--text) 78%, var(--muted));
+}
+
+.puls-kapsel-titel-lijn strong,
+.mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-kapsel.is-ingeklapt .puls-kapsel-titel-knop .puls-kapsel-titel-lijn strong,
+.mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-kapsel.is-open .puls-kapsel-titel-knop .puls-kapsel-titel-lijn strong {
+  display: inline;
+  -webkit-line-clamp: unset;
+  font-weight: 620;
+  white-space: normal;
+  overflow: visible;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-inline-onderdeel-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 7px 0 6px;
+  margin-left: 5px;
+  border: 1px solid color-mix(in srgb, var(--line) 84%, transparent);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 560;
+  line-height: 1;
+  vertical-align: -2px;
+}
+
+.puls-onderdeel-vierkant {
+  width: 8px;
+  height: 8px;
+  border-radius: 2.5px;
+  background: var(--mel-accent, var(--accent));
+  flex: none;
+}
+
+.puls-inline-onderdeel-chip[data-kanaal='mail'] .puls-onderdeel-vierkant {
+  background: #2563eb;
+}
+.puls-inline-onderdeel-chip[data-kanaal='beveiliging'] .puls-onderdeel-vierkant {
+  background: #4f46e5;
+}
+.puls-inline-onderdeel-chip[data-kanaal='cloud'] .puls-onderdeel-vierkant {
+  background: #0284c7;
+}
+.puls-inline-onderdeel-chip[data-kanaal='ai'] .puls-onderdeel-vierkant,
+.puls-inline-onderdeel-chip[data-kanaal='mcp'] .puls-onderdeel-vierkant {
+  background: #9333ea;
+}
+.puls-inline-onderdeel-chip[data-kanaal='systeem'] .puls-onderdeel-vierkant {
+  background: #0d9488;
+}
+
+.puls-kapsel-meta-balk {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 20px;
+}
+
+.puls-kapsel-meta-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.puls-kapsel-meta-links .mel-tijd {
+  margin-left: 0;
+  white-space: nowrap;
+}
+
+.puls-kapsel-meta-links .puls-kapsel-sub {
+  min-width: 0;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.puls-ontvangst-vinkjes.is-ontvangst-gelezen {
+  color: #16a34a;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-pijl-klap {
+  width: 14px;
+  height: 14px;
+  opacity: 0.45;
+  transition: opacity 0.14s ease, transform 0.16s ease;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-kapsel:hover .mel-pijl-klap,
+.mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-kapsel.is-open .mel-pijl-klap {
+  opacity: 0.9;
+}
+
+.puls-citaat-inzet {
+  margin-top: 5px;
+  padding: 8px 11px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--line) 74%, transparent);
+  background: color-mix(in srgb, var(--surface) 64%, var(--panel));
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-veeg-houder.heeft-onder-kapsels .puls-kapsel-onder-rij {
+  padding-left: 61px;
+  margin-top: 3px;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.puls-bestand-stroom-kader {
+  position: relative;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.puls-bestand-stroom-kader.is-stapel {
+  padding-bottom: 5px;
+}
+
+.puls-bestand-stroom-kader.is-stapel::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 10px;
+  border-radius: 0 0 10px 10px;
+  border: 1px solid color-mix(in srgb, var(--line) 74%, transparent);
+  border-top: 0;
+  background: var(--surface);
+  z-index: 0;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-bevestig-pil.is-bestand.is-bestand-kaart {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 48px;
+  height: auto;
+  padding: 7px 11px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  background: var(--panel);
+  color: var(--text);
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-bevestig-pil.is-bestand.is-bestand-kaart:hover {
+  border-color: color-mix(in srgb, var(--muted) 45%, var(--line));
+  background: var(--surface);
+}
+
+.puls-bestand-ext-blok,
+.mel-ecosysteem-portaal.puls-portaal .puls-bevestig-pil.is-bestand.is-bestand-kaart > .puls-bestand-ext-blok {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 8px;
+  background: color-mix(in srgb, #16a34a 14%, var(--surface));
+  border: 1px solid color-mix(in srgb, #16a34a 28%, transparent);
+  color: #15803d;
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  overflow: visible;
+}
+
+.mel-ecosysteem-portaal:is(.theme-dark, .theme-plum-dark) .puls-bestand-ext-blok {
+  color: #4ade80;
+}
+
+.puls-bestand-tekst-blok,
+.mel-ecosysteem-portaal.puls-portaal .puls-bevestig-pil.is-bestand.is-bestand-kaart > .puls-bestand-tekst-blok {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  white-space: normal;
+  overflow: hidden;
+}
+
+.puls-bestand-titel-tekst,
+.mel-ecosysteem-portaal.puls-portaal .puls-bevestig-pil.is-bestand.is-bestand-kaart > .puls-bestand-tekst-blok > .puls-bestand-titel-tekst {
+  display: block;
+  max-width: 100%;
+  font-size: 12.5px;
+  font-weight: 560;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.puls-bestand-grootte-tekst,
+.mel-ecosysteem-portaal.puls-portaal .puls-bevestig-pil.is-bestand.is-bestand-kaart > .puls-bestand-tekst-blok > .puls-bestand-grootte-tekst {
+  display: block;
+  max-width: 100%;
+  font-size: 11px;
+  font-weight: 450;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.puls-bestand-actie-icoon {
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+  flex: none;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-bevestig-pil.is-primair-knop {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--panel);
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-bevestig-pil.is-primair-knop:hover {
+  opacity: 0.9;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-bevestig-pil.is-zacht {
+  border-color: color-mix(in srgb, var(--line) 86%, transparent);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.mel-ecosysteem-portaal.puls-portaal .puls-bevestig-pil.is-zacht:hover {
+  background: var(--surface);
+}
+
+.puls-kluis-in-stroom-kader {
+  padding: 6px 8px 6px 61px;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .cnc-pagina-signaal {
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 60%, var(--panel));
+  padding: 10px 12px;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .cnc-pagina-signaal-knop {
+  min-height: 28px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-weight: 560;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .cnc-pagina-signaal-knop.is-primair {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--panel);
+}
+
+/* Чистий 44px підвал поповера */
+.mel-ecosysteem-portaal.puls-portaal .mel-voet.puls-voet {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 68%, transparent);
+  border-radius: 0 0 20px 20px;
+  background: var(--panel);
+}
+
+.mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .puls-voet-teller {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .puls-voet .puls-voet-rechts {
+  width: 100%;
+  margin-left: 0;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-voet .puls-voet-link-knop.puls-icoon-knop.mel-ikoon-knop {
+  width: auto;
+  min-width: 0;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 540;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-voet .puls-voet-link-knop.puls-icoon-knop.mel-ikoon-knop:hover:not(:disabled) {
+  background: var(--nav-hover);
+  color: var(--text);
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-voet .puls-voet-link-knop .puls-icoon-symbool > svg {
+  width: 13.5px;
+  height: 13.5px;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-voet .puls-voet-register-knop.puls-icoon-knop.mel-ikoon-knop {
+  margin-left: auto;
+}
+
+.puls-voet-alle-knop {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--text);
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--panel);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 580;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.puls-voet-alle-knop:hover {
+  opacity: 0.9;
+}
+
+/* Тихі сучасні налаштування 2026 зі смарагдовими перемикачами 34x20px замість стіни кнопок */
+.mel-instellingen-venster .mel-instellingen-tabs {
+  background: var(--panel);
+  padding: 10px 18px;
+}
+
+.mel-instellingen-venster .mel-instellingen-tab {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 560;
+}
+
+.mel-instellingen-tabel {
+  display: grid;
+}
+
+.mel-instellingen-tabel-kop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px 64px 56px 72px 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.mel-instellingen-tabel-kop > span:not(:first-child) {
+  text-align: center;
+}
+
+.mel-instellingen-venster .mel-instellingen-matrix {
+  gap: 0;
+}
+
+.mel-instellingen-venster .mel-instellingen-rij {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 332px;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 8px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  border-radius: 0;
+  background: transparent;
+}
+
+.mel-instellingen-venster .mel-instellingen-rij:last-child {
+  border-bottom: 0;
+}
+
+.mel-instellingen-venster .mel-instellingen-rij:hover {
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+}
+
+.mel-instellingen-venster .mel-instellingen-rij-icoon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.mel-instellingen-venster .mel-instellingen-rij-schakels {
+  display: grid;
+  grid-template-columns: 64px 64px 56px 72px 44px;
+  align-items: center;
+  justify-items: center;
+  gap: 8px;
+}
+
+.mel-schakelaar-2026 {
+  position: relative;
+  display: inline-block;
+  width: 34px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 36%, var(--line));
+  cursor: pointer;
+  flex: none;
+  transition: background-color 0.16s ease;
+}
+
+.mel-schakelaar-2026.is-aan {
+  background: #16a34a;
+}
+
+.mel-instellingen-venster:is(.theme-dark, .theme-plum-dark) .mel-schakelaar-2026.is-aan {
+  background: #22c55e;
+}
+
+.mel-schakelaar-2026:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mel-schakelaar-duim {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+  transition: transform 0.16s ease;
+}
+
+.mel-schakelaar-2026.is-aan .mel-schakelaar-duim {
+  transform: translateX(14px);
+}
+
+.mel-schakelaar-leeg {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.mel-instellingen-test-knop {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.mel-instellingen-test-knop:hover:not(:disabled) {
+  background: var(--nav-hover);
+  color: var(--text);
+}
+
+.mel-instellingen-test-knop:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.mel-instellingen-venster .mel-kapsel-miniknop {
+  height: 28px;
+  border-radius: 8px;
+  padding: 0 10px;
+}
+
+.mel-instellingen-venster .mel-instellingen-schakel {
+  justify-content: space-between;
+  align-items: center;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  border-radius: 0;
+  background: transparent;
+  padding: 11px 4px;
+}
+
+.mel-instellingen-venster .mel-instellingen-schakel:last-child {
+  border-bottom: 0;
+}
+
+.mel-instellingen-venster .mel-instellingen-schakel.is-uit {
+  opacity: 0.55;
+}
+
+.mel-instellingen-venster .mel-instellingen-modus-kaart {
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.mel-instellingen-venster .mel-instellingen-pagina-link,
+.mel-instellingen-venster .mel-instellingen-klaar {
+  min-height: 28px;
+  height: 28px;
+  border-radius: 8px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .mel-instellingen-tabel-kop {
+    display: none;
+  }
+
+  .mel-instellingen-venster .mel-instellingen-rij {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .mel-instellingen-venster .mel-instellingen-rij-schakels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    justify-content: flex-start;
+  }
+
+  .mel-schakelaar-cel {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mel-schakelaar-cel::before {
+    content: attr(data-kolom-label);
+    font-size: 11px;
+    color: var(--muted);
+  }
+}
+
+@media (max-width: 420px) {
+  .mel-ecosysteem-portaal.puls-portaal .mel-veeg-houder.heeft-onder-kapsels .puls-kapsel-onder-rij {
+    padding-left: 52px;
+  }
+  .puls-kluis-in-stroom-kader {
+    padding-left: 52px;
+  }
+}
 

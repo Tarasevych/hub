@@ -26,7 +26,6 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
   Clock3,
-  Columns2,
   Info,
   Layers,
   Maximize2,
@@ -118,8 +117,8 @@ const RANDEN: readonly RandRichting[] = ['n', 'z', 'w', 'o', 'nw', 'no', 'zw', '
 const DND_KEUZES_MIN = [30, 60, 120, 480] as const;
 const COMPACT_MAAT_SLEUTEL = 'mr:puls:compact-maat:v1';
 const KOLOM_BREUK_SLEUTEL = 'mr:puls:kolom-breuk:v1';
-const STANDAARD_COMPACT_BREEDTE = 420;
-const STANDAARD_COMPACT_HOOGTE = 620;
+const STANDAARD_COMPACT_BREEDTE = 432;
+const STANDAARD_COMPACT_HOOGTE = 590;
 const STANDAARD_BREED_BREEDTE = 800;
 const STANDAARD_BREED_HOOGTE = 660;
 const STANDAARD_KOLOM_BREUK = 0.477;
@@ -489,6 +488,7 @@ export default function MeldingenPortaal({
   const [toonGroepering, setToonGroepering] = useState(false);
   const [kluisOntgrendelOpen, setKluisOntgrendelOpen] = useState(() => Boolean(open && ontgrendelInlineOpen));
   const [lokaalInstellingenTab, setLokaalInstellingenTab] = useState<MeldingInstellingenTab | null>(null);
+  const [warmInDom, setWarmInDom] = useState(() => Boolean(open));
   const wasOpenVoorKluisRef = useRef(open);
   const [dndMenuOpen, setDndMenuOpen] = useState(false);
   const [geselecteerdId, setGeselecteerdId] = useState<string>('');
@@ -525,6 +525,7 @@ export default function MeldingenPortaal({
   }, [open, statusFilter, kanaalFilter, zoek, alleenDitSubdomein]);
 
   useEffect(() => {
+    if (open) setWarmInDom(true);
     if (open && ontgrendelInlineOpen) {
       setKluisOntgrendelOpen(true);
     }
@@ -1000,6 +1001,7 @@ export default function MeldingenPortaal({
         const doel = e.target as Element | null;
         if (
           doel &&
+          typeof doel.closest === 'function' &&
           !doel.closest('.mel-ecosysteem-portaal') &&
           !doel.closest('.canonical-notification-bell') &&
           !doel.closest('[data-bel-anker="maquette"]') &&
@@ -1614,10 +1616,29 @@ export default function MeldingenPortaal({
     [onOpenInstellingen],
   );
 
-  if (!open && !modaalBijlage && lokaalInstellingenTab === null) return null;
+  if (!open && !warmInDom && !modaalBijlage && lokaalInstellingenTab === null) return null;
 
   const effectiefAllesOpen = globaalUitgeklapt ?? Boolean(profiel.standaardUitgeklapt);
   const zichtActief = open && !toonVoorkeuren && !toonGroepering;
+
+  const lossePaginaSignalen = useMemo(
+    () =>
+      actieveSignalen.filter(
+        (sig) => !stroom.some((g) => g.id === sig.id || g.externeSleutel === sig.id || g.meta?.paginaSignaalId === sig.id),
+      ),
+    [actieveSignalen, stroom],
+  );
+
+  const renderKluisInlineSlot = (geb: MeldingEcosysteemGebeurtenis) => {
+    if (
+      geb.meta?.paginaSignaalId !== 'band:sleutelkluis' ||
+      !kluisOntgrendelOpen ||
+      profiel.toonBannersInCentrum === false
+    ) {
+      return null;
+    }
+    return <KluisPaneelOntgrendeling lang={lang} onOntgrendeld={() => setKluisOntgrendelOpen(false)} />;
+  };
 
   const renderLosseKaart = (geb: MeldingEcosysteemGebeurtenis) => (
     <MeldingVeegKaart
@@ -1639,6 +1660,7 @@ export default function MeldingenPortaal({
       uitgevoerdeActieSleutels={uitgevoerdeActieSleutels}
       stroomVoorBeschikbaarheid={stroom}
       bijlageVoorkeur={profiel.bijlageWeergave}
+      kluisInlineSlot={renderKluisInlineSlot(geb)}
       onSelect={() => setGeselecteerdId(geb.id)}
       onZichtGelezen={() => {
         if (handmatigOngelezenIds.has(geb.id)) return;
@@ -1699,10 +1721,12 @@ export default function MeldingenPortaal({
         />
       )}
 
-      {open && (
+      {(open || warmInDom) && (
         <section
           ref={vensterRef}
-          className={`mel-ecosysteem-portaal puls-portaal is-modus-${isCompactSchaal ? 'kompakt' : paneelSchaal}${isBreed ? ' is-tweekolom' : ''}${isCompactSchaal ? ' is-compact-bij-bel' : ''}${isMobielLangscroll ? ' is-mobiel-langscroll' : ''}${vensterSleept ? ' is-sleept' : ''}${schotActief ? ' is-schot-sleept' : ''}${vensterScherpVoorop ? ' is-voorop' : ''}${
+          hidden={!open || undefined}
+          aria-hidden={!open || undefined}
+          className={`mel-ecosysteem-portaal puls-portaal is-modus-${isCompactSchaal ? 'kompakt' : paneelSchaal}${isBreed ? ' is-tweekolom' : ''}${isCompactSchaal ? ' is-compact-bij-bel' : ''}${isMobielLangscroll ? ' is-mobiel-langscroll' : ''}${!open ? ' is-gesloten' : ''}${vensterSleept ? ' is-sleept' : ''}${schotActief ? ' is-schot-sleept' : ''}${vensterScherpVoorop ? ' is-voorop' : ''}${
             typeof document !== 'undefined'
               ? (() => {
                   const bron = document.querySelector('.canonical-chrome') || document.documentElement;
@@ -1738,6 +1762,9 @@ export default function MeldingenPortaal({
             ['--mel-boven-h' as string]: `${bovenMatenRef.current.totaalBoven}px`,
           }}
         >
+          {isCompactSchaal && !isMobielLangscroll && (
+            <span className='mel-anker-pijl' data-kant={ankerPos.ankerKant} aria-hidden='true' />
+          )}
           {RANDEN.map((r) => (
             <div
               key={r}
@@ -1766,6 +1793,37 @@ export default function MeldingenPortaal({
             </div>
 
             <div className='mel-kop-gereedschap'>
+              <button
+                type='button'
+                className={`mel-ruimte-pil${techBanner && techBanner.aantal > 0 ? ' heeft-ander-aantal' : ''}`}
+                data-ruimte={ruimte}
+                data-qa-id='mel-ruimte-pil'
+                title={
+                  techBanner && techBanner.aantal > 0
+                    ? techBanner.tekst
+                    : ruimte === 'technisch'
+                      ? t('Технічний простір сповіщень', 'Technische meldingsruimte')
+                      : t('Особистий простір сповіщень', 'Privémeldingsruimte')
+                }
+                onClick={() => {
+                  if (techBanner && techBanner.aantal > 0) {
+                    techBanner.onOpen();
+                  } else {
+                    openFlexInstellingen('filter');
+                  }
+                }}
+              >
+                <span className='mel-ruimte-avatar' aria-hidden='true'>
+                  {ruimte === 'technisch' ? 'Т' : 'О'}
+                </span>
+                <span className='mel-ruimte-naam'>
+                  {ruimte === 'technisch' ? t('Технічний', 'Technisch') : t('Особистий', 'Privé')}
+                </span>
+                {techBanner && techBanner.aantal > 0 && (
+                  <span className='mel-ruimte-ander-stip' aria-hidden='true' />
+                )}
+              </button>
+
               <IcoonActieKnop
                 className='puls-filter-schakel'
                 toon={filterOpen || heeftActiefFilter ? 'actief' : 'standaard'}
@@ -1875,8 +1933,8 @@ export default function MeldingenPortaal({
               {isCompactSchaal ? (
                 <IcoonActieKnop
                   className='mel-vorm-schakel-icoon is-vorm-venster-knop'
-                  toon='actief'
-                  icoon={<Columns2 aria-hidden='true' />}
+                  toon='standaard'
+                  icoon={<Maximize2 aria-hidden='true' />}
                   label={t('Розгорнути у дві колонки з інспектором біля дзвіночка', 'Uitklappen naar twee kolommen met inspectie bij de bel')}
                   srTekst={t('Вікно', 'Venster')}
                   zichtbareTekst={t('Вікно', 'Venster')}
@@ -1946,7 +2004,7 @@ export default function MeldingenPortaal({
                 <div className='mel-tabs puls-tabs' role='tablist' aria-label={t('Стани подій', 'Gebeurtenisstatus')}>
                   {(
                     [
-                      ['actief', t('Увага · Потребують дії', 'Actief · Vragen aandacht'), t('Увага', 'Aandacht'), undefined],
+                      ['actief', t('Увага · Потребують дії', 'Actief · Vragen aandacht'), t('Увага', 'Aandacht'), undefined, false],
                       [
                         'nieuw',
                         ongelezenSamenvatting.ongelezenGroepen > 0
@@ -1957,6 +2015,7 @@ export default function MeldingenPortaal({
                           : t('Нові сповіщення', 'Nieuwe meldingen'),
                         t('Нові', 'Nieuw'),
                         ongelezenSamenvatting.ongelezenGroepen > 0 ? ongelezenSamenvatting.ongelezenGroepen : undefined,
+                        false,
                       ],
                       [
                         'uitgesteld',
@@ -1965,19 +2024,20 @@ export default function MeldingenPortaal({
                           : t('Відкладені за умовою', 'Voorwaardelijk uitgesteld'),
                         t('Відкладені', 'Uitgesteld'),
                         tellers.uitgesteld > 0 ? tellers.uitgesteld : undefined,
+                        tellers.uitgesteld === 0 && statusFilter !== 'uitgesteld',
                       ],
-                      ['opgelost', t('Вирішені', 'Opgelost'), t('Вирішені', 'Opgelost'), undefined],
-                      ['archief', t('Спокійний журнал', 'Rustig archief'), t('Архів', 'Archief'), undefined],
-                      ['alle', t('Усі сповіщення', 'Alle meldingen'), t('Усі', 'Alle'), undefined],
+                      ['opgelost', t('Вирішені', 'Opgelost'), t('Вирішені', 'Opgelost'), undefined, statusFilter !== 'opgelost'],
+                      ['archief', t('Спокійний журнал', 'Rustig archief'), t('Архів', 'Archief'), undefined, false],
+                      ['alle', t('Усі сповіщення', 'Alle meldingen'), t('Усі', 'Alle'), undefined, false],
                     ] as const
-                  ).map(([sleutel, tekst, korteNaam, tabTeller]) => (
+                  ).map(([sleutel, tekst, korteNaam, tabTeller, secundairLeeg]) => (
                     <IcoonActieKnop
                       key={sleutel}
                       modus='tab'
                       role='tab'
                       toon={statusFilter === sleutel ? 'actief' : 'standaard'}
                       aria-selected={statusFilter === sleutel}
-                      className={`mel-tab puls-tab is-tab-${sleutel}${statusFilter === sleutel ? ' is-actief' : ''}`}
+                      className={`mel-tab puls-tab is-tab-${sleutel}${statusFilter === sleutel ? ' is-actief' : ''}${secundairLeeg ? ' is-secundaire-leeg' : ''}`}
                       icoon={<TabIcoon sleutel={sleutel} />}
                       teller={tabTeller}
                       label={tekst}
@@ -2013,10 +2073,16 @@ export default function MeldingenPortaal({
                 const actiefTypeNaam = lang === 'nl' ? actiefTypeDef.nl : actiefTypeDef.uk;
                 const actiefTypeAantal = kanaalFilter === 'alle' ? tellers.actiefTotaal : (tellers.perType[kanaalFilter] || 0);
                 const aantalActieveSoorten = PULS_TYPE_FILTERS.filter((item) => item.sleutel !== 'alle' && (tellers.perType[item.sleutel] || 0) > 0).length;
+                const rustigCompact =
+                  isCompactSchaal &&
+                  !typeFilterOpen &&
+                  !filterOpen &&
+                  kanaalFilter === 'alle' &&
+                  sorteerVolgorde === 'tijd';
                 return (
                   <>
                     <div
-                      className={`puls-type-sorteer-rij is-kapsel-balk${typeFilterOpen ? ' is-open' : ' is-ingeklapt'}`}
+                      className={`puls-type-sorteer-rij is-kapsel-balk${typeFilterOpen ? ' is-open' : ' is-ingeklapt'}${rustigCompact ? ' is-rustig-compact' : ''}`}
                       data-qa-id='puls-type-sorteer-rij'
                       data-type-lade-open={typeFilterOpen ? 'ja' : 'nee'}
                     >
@@ -2365,7 +2431,7 @@ export default function MeldingenPortaal({
                     className='mel-stroom-kolom mel-lijst'
                     onScroll={werkScrollStaatBij}
                   >
-                    {techBanner && techBanner.aantal > 0 && (
+                    {techBanner && techBanner.aantal > 0 && !isCompactSchaal && (
                       <button
                         type='button'
                         className='canonical-notification-tech'
@@ -2379,9 +2445,9 @@ export default function MeldingenPortaal({
                       </button>
                     )}
 
-                    {actieveSignalen.length > 0 && (
+                    {lossePaginaSignalen.length > 0 && (
                       <div className='cnc-pagina-signalen' data-cnc-pagina-signalen='1'>
-                        {actieveSignalen.map((sig) => {
+                        {lossePaginaSignalen.map((sig) => {
                           const isKluisSignaal = sig.id === 'band:sleutelkluis';
                           const toonInlineKluis = isKluisSignaal && kluisOntgrendelOpen && profiel.toonBannersInCentrum !== false;
                           return (
@@ -2449,8 +2515,8 @@ export default function MeldingenPortaal({
                       </div>
                     )}
 
-                    {/* 15-секундне Спокійне зведення у потоці прокручування (не відбирає постійну висоту вікна) */}
-                    {statusFilter === 'actief' && !zoek.trim() && rustigOverzicht.toon && (
+                    {/* 15-секундне Спокійне зведення показується лише при реальному скупченні фонових подій (>= 5) */}
+                    {statusFilter === 'actief' && !zoek.trim() && rustigOverzicht.toon && rustigOverzicht.achtergrondKlaarIds.length >= 5 && (
                       <div className='puls-rustig-overzicht' data-puls-overzicht='1'>
                         <div className='puls-overzicht-tekst'>
                           <strong>{rustigOverzicht.titel}</strong>
@@ -2591,9 +2657,10 @@ export default function MeldingenPortaal({
                               onRegistreerUitgevoerdeActie={registreerUitgevoerdeActie}
                               onOntleden={onOntleden}
                               onOpenBijlageModaal={(geb, idx) => setModaalBijlage({ gebeurtenis: geb, index: idx })}
+                              kluisInlineSlot={renderKluisInlineSlot}
                               onOpenActie={(actie) => {
                                 if (actie?.id === 'ps:band:sleutelkluis:ontgrendel-kaart' && profiel.toonBannersInCentrum !== false) {
-                                  setKluisOntgrendelOpen(true);
+                                  setKluisOntgrendelOpen((v) => !v);
                                   return;
                                 }
                                 onSluiten();
@@ -2861,25 +2928,39 @@ export default function MeldingenPortaal({
 
             <div className='puls-voet-rechts'>
               <IcoonActieKnop
+                className='puls-voet-link-knop'
+                icoon={<Settings aria-hidden='true' />}
+                label={t('Правила та налаштування сповіщень', 'Regels en voorkeuren')}
+                zichtbareTekst={t('Налаштування', 'Instellingen')}
+                data-qa-id='puls-open-regels'
+                onClick={() => openFlexInstellingen('filter')}
+              />
+              <IcoonActieKnop
+                className='puls-voet-link-knop'
                 icoon={<CheckCheck aria-hidden='true' />}
                 disabled={tellers.nieuw === 0}
                 label={t('Позначити всі прочитаними', 'Alles als gelezen markeren')}
+                zichtbareTekst={t('Прочитати всі', 'Alles lezen')}
                 data-qa-id='puls-markeer-alle'
                 onClick={onMarkAll}
               />
               <IcoonActieKnop
+                className='puls-voet-register-knop'
                 href={registerHref}
                 icoon={<BookOpen aria-hidden='true' />}
                 label={t('База всіх типів сповіщень', 'Register van alle meldingssoorten')}
                 data-qa-id='puls-open-register'
               />
-              <IcoonActieKnop
-                toon='actief'
-                icoon={<Settings aria-hidden='true' />}
-                label={t('Правила та налаштування сповіщень', 'Regels en voorkeuren')}
-                data-qa-id='puls-open-regels'
-                onClick={() => openFlexInstellingen('filter')}
-              />
+              {isCompactSchaal && (
+                <button
+                  type='button'
+                  className='puls-voet-alle-knop'
+                  data-qa-id='puls-voet-alle-knop'
+                  onClick={() => wisselSchaal('breed')}
+                >
+                  {t('Усі сповіщення', 'Alle meldingen')}
+                </button>
+              )}
             </div>
           </div>
         </section>

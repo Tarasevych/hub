@@ -6,7 +6,6 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Bell,
-  BellOff,
   Bot,
   CalendarDays,
   Check,
@@ -28,8 +27,6 @@ import {
   Share2,
   ShieldCheck,
   SlidersHorizontal,
-  Volume2,
-  VolumeX,
   X,
 } from 'lucide-react';
 import {
@@ -563,119 +560,143 @@ export default function MeldingInstellingenVenster({
                 </div>
               </div>
 
-              <div className='mel-instellingen-matrix'>
-                {zichtbareRijen.map((rij) => {
-                  const Icoon = rij.Icoon;
-                  const vk = profiel.kanalen[rij.kanaal];
-                  const z = voorkeurVoor(zijbalkSoorten, rij.meldingTypen[0]);
-                  const inPaneel = rij.kritiek ? true : vk?.actief !== false && z.tonen;
-                  const popUpAan = inPaneel && vk?.popUp !== false && z.opduiken;
-                  const geluidAan = inPaneel && (vk?.geluid ?? true) && z.geluid;
-                  const groepAan = rij.groepSleutel
-                    ? groepering.modus !== 'uit' && groepering.perTypeRegels[rij.groepSleutel]?.groeperen !== false
-                    : false;
+              <div className='mel-instellingen-tabel'>
+                <div className='mel-instellingen-tabel-kop' aria-hidden='true'>
+                  <span>{t('Категорія', 'Categorie')}</span>
+                  <span>{t('У панелі', 'In paneel')}</span>
+                  <span>{t('Спливати', 'Pop-up')}</span>
+                  <span>{t('Звук', 'Geluid')}</span>
+                  <span>{t('Групувати', 'Bundelen')}</span>
+                  <span>{t('Тест', 'Test')}</span>
+                </div>
 
-                  return (
-                    <div
-                      key={rij.id}
-                      className={`mel-instellingen-rij${inPaneel ? '' : ' is-uit'}`}
-                      data-qa-id={`mel-instellingen-rij-${rij.id}`}
-                    >
-                      <div className='mel-instellingen-rij-info'>
-                        <span className='mel-instellingen-rij-icoon' aria-hidden='true'>
-                          <Icoon size={16} />
-                        </span>
-                        <div>
-                          <strong>
-                            {lang === 'nl' ? rij.naamNl : rij.naamUk}
-                            {rij.kritiek && (
-                              <span className='mel-instellingen-slot-pil'>
-                                <Lock size={11} aria-hidden='true' />
-                                {t('обов’язково', 'verplicht')}
-                              </span>
+                <div className='mel-instellingen-matrix'>
+                  {zichtbareRijen.map((rij) => {
+                    const Icoon = rij.Icoon;
+                    const vk = profiel.kanalen[rij.kanaal];
+                    const z = voorkeurVoor(zijbalkSoorten, rij.meldingTypen[0]);
+                    const inPaneel = rij.kritiek ? true : vk?.actief !== false && z.tonen;
+                    const popUpAan = inPaneel && vk?.popUp !== false && z.opduiken;
+                    const geluidAan = inPaneel && (vk?.geluid ?? true) && z.geluid;
+                    const groepAan = rij.groepSleutel
+                      ? groepering.modus !== 'uit' && groepering.perTypeRegels[rij.groepSleutel]?.groeperen !== false
+                      : false;
+
+                    return (
+                      <div
+                        key={rij.id}
+                        className={`mel-instellingen-rij${inPaneel ? '' : ' is-uit'}`}
+                        data-qa-id={`mel-instellingen-rij-${rij.id}`}
+                      >
+                        <div className='mel-instellingen-rij-info'>
+                          <span className='mel-instellingen-rij-icoon' aria-hidden='true'>
+                            <Icoon size={15} />
+                          </span>
+                          <div>
+                            <strong>
+                              {lang === 'nl' ? rij.naamNl : rij.naamUk}
+                              {rij.kritiek && (
+                                <span className='mel-instellingen-slot-pil'>
+                                  <Lock size={10} aria-hidden='true' />
+                                  {t('завжди', 'altijd')}
+                                </span>
+                              )}
+                            </strong>
+                            <small>{lang === 'nl' ? rij.uitlegNl : rij.uitlegUk}</small>
+                          </div>
+                        </div>
+
+                        <div className='mel-instellingen-rij-schakels'>
+                          <div className='mel-schakelaar-cel' data-kolom-label={t('У панелі', 'In paneel')}>
+                            <button
+                              type='button'
+                              role='switch'
+                              aria-checked={inPaneel}
+                              disabled={rij.kritiek}
+                              data-qa-id={`mel-instellingen-${rij.id}-paneel`}
+                              className={`mel-schakelaar-2026${inPaneel ? ' is-aan' : ''}`}
+                              onClick={() => wisselKanaalVeld(rij, 'actief', !inPaneel)}
+                              title={
+                                rij.kritiek
+                                  ? t('Сповіщення безпеки завжди залишаються в панелі', 'Beveiligingsmeldingen blijven altijd in het paneel')
+                                  : t('Показувати в панелі сповіщень або ховати в автоархів', 'Tonen in paneel of stil verbergen in archief')
+                              }
+                            >
+                              <span className='mel-schakelaar-duim' aria-hidden='true' />
+                              <span className='mr-sr'>{t('У панелі', 'In paneel')}</span>
+                            </button>
+                          </div>
+
+                          <div className='mel-schakelaar-cel' data-kolom-label={t('Спливати', 'Pop-up')}>
+                            <button
+                              type='button'
+                              role='switch'
+                              aria-checked={popUpAan}
+                              disabled={!inPaneel}
+                              data-qa-id={`mel-instellingen-${rij.id}-popup`}
+                              className={`mel-schakelaar-2026${popUpAan ? ' is-aan' : ''}`}
+                              onClick={() => wisselKanaalVeld(rij, 'popUp', !popUpAan)}
+                              title={t('Показувати спливне сповіщення поверх екрана', 'Pop-up op het scherm tonen')}
+                            >
+                              <span className='mel-schakelaar-duim' aria-hidden='true' />
+                              <span className='mr-sr'>{t('Спливати', 'Pop-up')}</span>
+                            </button>
+                          </div>
+
+                          <div className='mel-schakelaar-cel' data-kolom-label={t('Звук', 'Geluid')}>
+                            <button
+                              type='button'
+                              role='switch'
+                              aria-checked={geluidAan}
+                              disabled={!inPaneel}
+                              data-qa-id={`mel-instellingen-${rij.id}-geluid`}
+                              className={`mel-schakelaar-2026${geluidAan ? ' is-aan' : ''}`}
+                              onClick={() => wisselKanaalVeld(rij, 'geluid', !geluidAan)}
+                              title={t('Зі звуком чи тихе сповіщення без звуку', 'Met geluid of stil')}
+                            >
+                              <span className='mel-schakelaar-duim' aria-hidden='true' />
+                              <span className='mr-sr'>{geluidAan ? t('Звук', 'Geluid') : t('Тихо', 'Stil')}</span>
+                            </button>
+                          </div>
+
+                          <div className='mel-schakelaar-cel' data-kolom-label={t('Групувати', 'Bundelen')}>
+                            {rij.groepSleutel ? (
+                              <button
+                                type='button'
+                                role='switch'
+                                aria-checked={groepAan}
+                                disabled={!inPaneel || groepering.modus === 'uit'}
+                                data-qa-id={`mel-instellingen-${rij.id}-groep`}
+                                className={`mel-schakelaar-2026${groepAan ? ' is-aan' : ''}`}
+                                onClick={() => wisselGroeperenVoorRij(rij, !groepAan)}
+                                title={t('Збирати однотипні сповіщення в одну групу-стопку', 'Gelijkaardige meldingen bundelen')}
+                              >
+                                <span className='mel-schakelaar-duim' aria-hidden='true' />
+                                <span className='mr-sr'>{t('Групувати', 'Bundelen')}</span>
+                              </button>
+                            ) : (
+                              <span className='mel-schakelaar-leeg' aria-hidden='true'>—</span>
                             )}
-                          </strong>
-                          <small>{lang === 'nl' ? rij.uitlegNl : rij.uitlegUk}</small>
+                          </div>
+
+                          <div className='mel-schakelaar-cel is-test' data-kolom-label={t('Тест', 'Test')}>
+                            <button
+                              type='button'
+                              className='mel-instellingen-test-knop'
+                              disabled={!inPaneel}
+                              data-qa-id={`mel-instellingen-${rij.id}-voorbeeld`}
+                              onClick={() => toonVoorbeeldVoor(rij)}
+                              title={t('Перевірити спливання зараз', 'Pop-up nu testen')}
+                              aria-label={t(`Перевірити приклад: ${rij.naamUk}`, `Voorbeeld testen: ${rij.naamNl}`)}
+                            >
+                              <Play size={12} aria-hidden='true' />
+                            </button>
+                          </div>
                         </div>
                       </div>
-
-                      <div className='mel-instellingen-rij-schakels'>
-                        <button
-                          type='button'
-                          role='switch'
-                          aria-checked={inPaneel}
-                          disabled={rij.kritiek}
-                          data-qa-id={`mel-instellingen-${rij.id}-paneel`}
-                          className={`mel-kapsel-miniknop${inPaneel ? ' is-actief' : ''}`}
-                          onClick={() => wisselKanaalVeld(rij, 'actief', !inPaneel)}
-                          title={
-                            rij.kritiek
-                              ? t('Сповіщення безпеки завжди залишаються в панелі', 'Beveiligingsmeldingen blijven altijd in het paneel')
-                              : t('Показувати в панелі сповіщень або ховати в автоархів', 'Tonen in paneel of stil verbergen in archief')
-                          }
-                        >
-                          {inPaneel ? <Bell size={12} aria-hidden='true' /> : <BellOff size={12} aria-hidden='true' />}
-                          <span>{t('У панелі', 'In paneel')}</span>
-                        </button>
-
-                        <button
-                          type='button'
-                          role='switch'
-                          aria-checked={popUpAan}
-                          disabled={!inPaneel}
-                          data-qa-id={`mel-instellingen-${rij.id}-popup`}
-                          className={`mel-kapsel-miniknop${popUpAan ? ' is-actief' : ''}`}
-                          onClick={() => wisselKanaalVeld(rij, 'popUp', !popUpAan)}
-                          title={t('Показувати спливне сповіщення поверх екрана', 'Pop-up op het scherm tonen')}
-                        >
-                          <span>{t('Спливати', 'Pop-up')}</span>
-                        </button>
-
-                        <button
-                          type='button'
-                          role='switch'
-                          aria-checked={geluidAan}
-                          disabled={!inPaneel}
-                          data-qa-id={`mel-instellingen-${rij.id}-geluid`}
-                          className={`mel-kapsel-miniknop${geluidAan ? ' is-actief' : ''}`}
-                          onClick={() => wisselKanaalVeld(rij, 'geluid', !geluidAan)}
-                          title={t('Зі звуком чи тихе сповіщення без звуку', 'Met geluid of stil')}
-                        >
-                          {geluidAan ? <Volume2 size={12} aria-hidden='true' /> : <VolumeX size={12} aria-hidden='true' />}
-                          <span>{geluidAan ? t('Звук', 'Geluid') : t('Тихо', 'Stil')}</span>
-                        </button>
-
-                        {rij.groepSleutel && (
-                          <button
-                            type='button'
-                            role='switch'
-                            aria-checked={groepAan}
-                            disabled={!inPaneel || groepering.modus === 'uit'}
-                            data-qa-id={`mel-instellingen-${rij.id}-groep`}
-                            className={`mel-kapsel-miniknop${groepAan ? ' is-actief' : ''}`}
-                            onClick={() => wisselGroeperenVoorRij(rij, !groepAan)}
-                            title={t('Збирати однотипні сповіщення в одну групу-стопку', 'Gelijkaardige meldingen bundelen')}
-                          >
-                            <Layers size={12} aria-hidden='true' />
-                            <span>{t('Групувати', 'Bundelen')}</span>
-                          </button>
-                        )}
-
-                        <button
-                          type='button'
-                          className='mel-kapsel-miniknop is-voorbeeld'
-                          disabled={!inPaneel}
-                          data-qa-id={`mel-instellingen-${rij.id}-voorbeeld`}
-                          onClick={() => toonVoorbeeldVoor(rij)}
-                          title={t('Перевірити спливання зараз', 'Pop-up nu testen')}
-                        >
-                          <Play size={11} aria-hidden='true' />
-                          <span>{t('Приклад', 'Test')}</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}
@@ -706,59 +727,75 @@ export default function MeldingInstellingenVenster({
               </div>
 
               <div className='mel-instellingen-schakel-lijst'>
-                <label className='mel-instellingen-schakel'>
+                <label className={`mel-instellingen-schakel${mailVoorkeuren.modus === 'uit' || mailVoorkeuren.modus === 'alleen_teller' ? ' is-uit' : ''}`}>
+                  <span>
+                    <strong>{t('Детальні сповіщення, коли хтось відповів у гілці', 'Gedetailleerde melding bij antwoord in een gesprek')}</strong>
+                    <small>{t('Показує тему, автора відповіді й уривок тексту прямо в панелі сповіщень.', 'Toont onderwerp, afzender en tekstfragment direct in het paneel.')}</small>
+                  </span>
                   <input
                     type='checkbox'
+                    className='mr-sr'
                     data-qa-id='mel-instellingen-mail-antwoorden'
                     checked={mailVoorkeuren.antwoordenOpMij}
                     disabled={mailVoorkeuren.modus === 'uit' || mailVoorkeuren.modus === 'alleen_teller'}
                     onChange={(e) => werkMailBij({ antwoordenOpMij: e.target.checked })}
                   />
-                  <span>
-                    <strong>{t('Детальні сповіщення, коли хтось відповів у гілці', 'Gedetailleerde melding bij antwoord in een gesprek')}</strong>
-                    <small>{t('Показує тему, автора відповіді й уривок тексту прямо в панелі сповіщень.', 'Toont onderwerp, afzender en tekstfragment direct in het paneel.')}</small>
+                  <span className={`mel-schakelaar-2026${mailVoorkeuren.antwoordenOpMij ? ' is-aan' : ''}`} aria-hidden='true'>
+                    <span className='mel-schakelaar-duim' />
                   </span>
                 </label>
 
-                <label className='mel-instellingen-schakel'>
+                <label className={`mel-instellingen-schakel${mailVoorkeuren.modus === 'uit' || mailVoorkeuren.modus === 'alleen_teller' ? ' is-uit' : ''}`}>
+                  <span>
+                    <strong>{t('Спливати на екрані при новій відповіді мені', 'Pop-up op het scherm tonen bij nieuw antwoord')}</strong>
+                    <small>{t('Якщо вимкнено — лист потрапляє тихо в панель без відволікання на екрані.', 'Uitgeschakeld betekent stil in het paneel zonder pop-up.')}</small>
+                  </span>
                   <input
                     type='checkbox'
+                    className='mr-sr'
                     data-qa-id='mel-instellingen-mail-popup'
                     checked={mailVoorkeuren.popUpVoorAntwoorden}
                     disabled={mailVoorkeuren.modus === 'uit' || mailVoorkeuren.modus === 'alleen_teller'}
                     onChange={(e) => werkMailBij({ popUpVoorAntwoorden: e.target.checked })}
                   />
-                  <span>
-                    <strong>{t('Спливати на екрані при новій відповіді мені', 'Pop-up op het scherm tonen bij nieuw antwoord')}</strong>
-                    <small>{t('Якщо вимкнено — лист потрапляє тихо в панель без відволікання на екрані.', 'Uitgeschakeld betekent stil in het paneel zonder pop-up.')}</small>
+                  <span className={`mel-schakelaar-2026${mailVoorkeuren.popUpVoorAntwoorden ? ' is-aan' : ''}`} aria-hidden='true'>
+                    <span className='mel-schakelaar-duim' />
                   </span>
                 </label>
 
-                <label className='mel-instellingen-schakel'>
+                <label className={`mel-instellingen-schakel${mailVoorkeuren.modus === 'uit' || mailVoorkeuren.modus === 'alleen_teller' ? ' is-uit' : ''}`}>
+                  <span>
+                    <strong>{t('Виділяти вкладення в картці листа (PDF, фото, документи)', 'Bijlagen markeren in de meldingskaart (PDF, foto, documenten)')}</strong>
+                    <small>{t('Відображає перелік типів вкладень, щоб одразу бачити файли у листі.', 'Toont de soorten bijlagen meteen in de melding.')}</small>
+                  </span>
                   <input
                     type='checkbox'
+                    className='mr-sr'
                     data-qa-id='mel-instellingen-mail-bijlagen'
                     checked={mailVoorkeuren.metBijlagen}
                     disabled={mailVoorkeuren.modus === 'uit' || mailVoorkeuren.modus === 'alleen_teller'}
                     onChange={(e) => werkMailBij({ metBijlagen: e.target.checked })}
                   />
-                  <span>
-                    <strong>{t('Виділяти вкладення в картці листа (PDF, фото, документи)', 'Bijlagen markeren in de meldingskaart (PDF, foto, documenten)')}</strong>
-                    <small>{t('Відображає перелік типів вкладень, щоб одразу бачити файли у листі.', 'Toont de soorten bijlagen meteen in de melding.')}</small>
+                  <span className={`mel-schakelaar-2026${mailVoorkeuren.metBijlagen ? ' is-aan' : ''}`} aria-hidden='true'>
+                    <span className='mel-schakelaar-duim' />
                   </span>
                 </label>
 
-                <label className='mel-instellingen-schakel'>
+                <label className={`mel-instellingen-schakel${mailVoorkeuren.modus === 'uit' || mailVoorkeuren.modus === 'alleen_teller' ? ' is-uit' : ''}`}>
+                  <span>
+                    <strong>{t('Швидкі кнопки «Відповісти» та «Відкрити лист» у панелі', 'Snelle knoppen «Antwoorden» en «Bericht openen» in het paneel')}</strong>
+                    <small>{t('Дозволяє одразу перейти до відповіді прямо з панелі або тоста.', 'Opent meteen de antwoordweergave vanuit paneel of pop-up.')}</small>
+                  </span>
                   <input
                     type='checkbox'
+                    className='mr-sr'
                     data-qa-id='mel-instellingen-mail-acties'
                     checked={mailVoorkeuren.snelleActiesInPaneel}
                     disabled={mailVoorkeuren.modus === 'uit' || mailVoorkeuren.modus === 'alleen_teller'}
                     onChange={(e) => werkMailBij({ snelleActiesInPaneel: e.target.checked })}
                   />
-                  <span>
-                    <strong>{t('Швидкі кнопки «Відповісти» та «Відкрити лист» у панелі', 'Snelle knoppen «Antwoorden» en «Bericht openen» in het paneel')}</strong>
-                    <small>{t('Дозволяє одразу перейти до відповіді прямо з панелі або тоста.', 'Opent meteen de antwoordweergave vanuit paneel of pop-up.')}</small>
+                  <span className={`mel-schakelaar-2026${mailVoorkeuren.snelleActiesInPaneel ? ' is-aan' : ''}`} aria-hidden='true'>
+                    <span className='mel-schakelaar-duim' />
                   </span>
                 </label>
               </div>
@@ -780,31 +817,39 @@ export default function MeldingInstellingenVenster({
             <div className='mel-instellingen-sectie' data-qa-id='mel-instellingen-inhoud-systeem'>
               <div className='mel-instellingen-schakel-lijst'>
                 <label className='mel-instellingen-schakel'>
-                  <input
-                    type='checkbox'
-                    data-qa-id='mel-instellingen-ondergeschiktheid'
-                    checked={profiel.toonBannersInCentrum !== false}
-                    onChange={(e) => onWerkProfielBij((oud) => ({ ...oud, toonBannersInCentrum: e.target.checked }), true)}
-                  />
                   <span>
                     <strong>{t('Підпорядкувати обрив з’єднання, оновлення сторінки та розшифрування панелі сповіщень', 'Verbindingsonderbreking, pagina-update en ontsleuteling onderbrengen in het paneel')}</strong>
                     <small>{t('Під час перевстановлення сайту чи закритого ключа доступу на екрані не висять окремі вікна — усе керується через єдину панель і підпорядковується фільтрам.', 'Tijdens serverupdates of vergrendelde sleutelkluis verschijnen geen losse vensters op het scherm; alles werkt rechtstreeks in en volgens het meldingenpaneel.')}</small>
                   </span>
+                  <input
+                    type='checkbox'
+                    className='mr-sr'
+                    data-qa-id='mel-instellingen-ondergeschiktheid'
+                    checked={profiel.toonBannersInCentrum !== false}
+                    onChange={(e) => onWerkProfielBij((oud) => ({ ...oud, toonBannersInCentrum: e.target.checked }), true)}
+                  />
+                  <span className={`mel-schakelaar-2026${profiel.toonBannersInCentrum !== false ? ' is-aan' : ''}`} aria-hidden='true'>
+                    <span className='mel-schakelaar-duim' />
+                  </span>
                 </label>
 
                 <label className='mel-instellingen-schakel'>
-                  <input
-                    type='checkbox'
-                    data-qa-id='mel-instellingen-auto-gelezen'
-                    checked={profiel.autoGelezenBijZicht !== false}
-                    onChange={(e) => onWerkProfielBij((oud) => ({ ...oud, autoGelezenBijZicht: e.target.checked }), true)}
-                  />
                   <span>
                     <strong>
                       <CheckCheck size={14} aria-hidden='true' />{' '}
                       {t('Позначки доставки й перегляду як у чаті (⏳ → ✓ → ✓✓)', 'Bezorg- en leesvinkjes zoals in chat (⏳ → ✓ → ✓✓)')}
                     </strong>
                     <small>{t('✓ означає, що сповіщення доставлено в панель; ✓✓ ставиться автоматично через 0,6 с після реальної появи картки на очах без впливу на швидкість відкриття.', '✓ betekent afgeleverd in het paneel; ✓✓ verschijnt automatisch 0,6 s nadat u de melding echt ziet zonder vertraging.')}</small>
+                  </span>
+                  <input
+                    type='checkbox'
+                    className='mr-sr'
+                    data-qa-id='mel-instellingen-auto-gelezen'
+                    checked={profiel.autoGelezenBijZicht !== false}
+                    onChange={(e) => onWerkProfielBij((oud) => ({ ...oud, autoGelezenBijZicht: e.target.checked }), true)}
+                  />
+                  <span className={`mel-schakelaar-2026${profiel.autoGelezenBijZicht !== false ? ' is-aan' : ''}`} aria-hidden='true'>
+                    <span className='mel-schakelaar-duim' />
                   </span>
                 </label>
 

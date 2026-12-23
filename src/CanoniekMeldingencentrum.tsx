@@ -137,6 +137,7 @@ export default function CanonicalNotificationCenter(p: Props) {
   const [vastgehoudenMetAanraking, setVastgehoudenMetAanraking] = useState(false);
   const [balkSegment, setBalkSegment] = useState<{ versie: number; duur: number; verstreken: number }>({ versie: 0, duur: 2000, verstreken: 0 });
   const [panelOpen, setPanelOpen] = useState(false);
+  const [portaalWarm, setPortaalWarm] = useState(false);
   const [focusSignaalId, setFocusSignaalId] = useState<string | null>(null);
   const [ontgrendelInlineOpen, setOntgrendelInlineOpen] = useState(false);
   const [instellingenVensterTab, setInstellingenVensterTab] = useState<MeldingInstellingenTab | null>(null);
@@ -1044,7 +1045,9 @@ export default function CanonicalNotificationCenter(p: Props) {
   }, []);
 
   useEffect(() => {
-    if (!panelOpen) {
+    if (panelOpen) {
+      setPortaalWarm(true);
+    } else {
       setFocusSignaalId(null);
       setOntgrendelInlineOpen(false);
     }
@@ -1719,7 +1722,7 @@ export default function CanonicalNotificationCenter(p: Props) {
           document.body,
         )}
 
-      {ecosysteemActief && (panelOpen || (vensterModusActief && !!eco.profiel?.geometrie?.minimalePil)) && (
+      {ecosysteemActief && (panelOpen || portaalWarm || (vensterModusActief && !!eco.profiel?.geometrie?.minimalePil)) && (
         <Suspense fallback={null}>
           <MeldingenPortaal
             lang={p.lang}

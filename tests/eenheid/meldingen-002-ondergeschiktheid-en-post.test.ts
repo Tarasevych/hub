@@ -335,7 +335,77 @@ export async function main(): Promise<number> {
       ukTabHtmls[3].includes('data-qa-id="puls-standaard-uitgeklapt"') &&
       nlFilterHtml.includes('Flexibele meldingsinstellingen') &&
       portaalMetKluisHtml.includes('data-qa-id="puls-open-regels"') &&
-      paginaHtml.includes('data-qa-id="mp-open-flex-instellingen"'),
+      paginaHtml.includes('data-qa-id="mp-open-flex-instellingen"') &&
+      ukTabHtmls[0].includes('mel-schakelaar-2026') &&
+      ukTabHtmls[0].includes('mel-instellingen-tabel-kop'),
+  );
+
+  // 4б. Бездубльове відображення band:sleutelkluis у єдиному потоці 2026 (картка потоку + вбудована форма, без дублю у .cnc-pagina-signalen)
+  const kluisInStroomGeb = interpreteerGebeurtenis(
+    {
+      id: 'band:sleutelkluis',
+      externeSleutel: 'band:sleutelkluis',
+      ruimte: 'technisch',
+      bron: 'sleutelkluis',
+      kanaal: 'beveiliging',
+      subdomein: 'id',
+      soort: 'beveiliging',
+      ernst: 'waarschuwing',
+      titel: 'Дані зараз зашифровані',
+      bericht: 'Розшифрування прибрано сюди, щоб не заважати роботі.',
+      acties: kluisSignaal?.acties?.map((a) => ({
+        id: `ps:band:sleutelkluis:${a.id}`,
+        labelUk: a.labelUk,
+        labelNl: a.labelNl,
+        soort: 'api' as const,
+      })),
+      aangemaaktOp: Date.now(),
+      meta: { paginaSignaalId: 'band:sleutelkluis' },
+    },
+    'technisch',
+  );
+  const portaalDedupeHtml = renderToStaticMarkup(
+    createElement(MeldingenPortaal, {
+      lang: 'uk',
+      open: true,
+      compactBijBel: true,
+      ruimte: 'technisch',
+      subdomeinNu: 'id',
+      profiel,
+      stroom: [kluisInStroomGeb],
+      laden: false,
+      sound: true,
+      actieveSignalen: haalPaginaSignalenOp(),
+      ontgrendelInlineOpen: true,
+      onSluiten: () => undefined,
+      onOpenen: () => undefined,
+      onToggleSound: () => undefined,
+      onVervers: () => undefined,
+      onSlaGeometrieOp: () => undefined,
+      onStatusWijzigen: async () => undefined,
+      onOntleden: async () => ({
+        aanbieder: 'intern-lokaal',
+        modus: 'intern',
+        samenvatting: '',
+        watGebeurde: '',
+        waaromBelangrijk: '',
+        aanbevolenStappen: [],
+        veiligheidsOpmerking: '',
+        gegenereerdOp: Date.now(),
+      }),
+      onMarkAll: () => undefined,
+      onVensterModus: () => undefined,
+    }),
+  );
+  const kluisAantalInStroom = (portaalDedupeHtml.match(/data-signaal-id="band:sleutelkluis"/g) || []).length;
+  check(
+    '4b активний сигнал band:sleutelkluis у потоці не дублюється в .cnc-pagina-signalen (рівно 1 картка, контрастні капсули та mel-ruimte-pil)',
+    kluisAantalInStroom === 1 &&
+      !portaalDedupeHtml.includes('cnc-pagina-signalen') &&
+      portaalDedupeHtml.includes('data-qa-id="mel-kluis-inline-ontgrendeling"') &&
+      portaalDedupeHtml.includes('data-qa-id="mel-ruimte-pil"') &&
+      portaalDedupeHtml.includes('puls-citaat-inzet'),
+    JSON.stringify({ kluisAantalInStroom }),
   );
 
   // 5. Збереження позначок перегляду ✓ / ✓✓, чистота CSS та мовна й LF-гігієна
@@ -358,7 +428,10 @@ export async function main(): Promise<number> {
     'src/CanoniekVerbindingBand.tsx',
     'src/ExtensieBijwerkBand.tsx',
     'src/platform/kluis-poort.tsx',
+    'src/meldingen/weergave-keuze.ts',
     'src/meldingen/ecosysteem/ecosysteem-opslag.ts',
+    'src/meldingen/ecosysteem/MeldingVeegKaart.tsx',
+    'src/meldingen/ecosysteem/MeldingGroepKaart.tsx',
     'src/meldingen/ecosysteem/MeldingenPortaal.tsx',
     'src/meldingen/ecosysteem/MeldingInstellingenVenster.tsx',
     'src/meldingen/ecosysteem/meldingen-ecosysteem.css',
@@ -366,6 +439,7 @@ export async function main(): Promise<number> {
     'src/GoogleMailWerkruimte.tsx',
     'src/MailFunctioneelWeergave.tsx',
     'src/identiteit/melding/MeldingEcosysteemPagina.tsx',
+    'orchestratie/onderwerpen/meldingen.json',
     'tests/eenheid/meldingen-002-ondergeschiktheid-en-post.test.ts',
   ];
 

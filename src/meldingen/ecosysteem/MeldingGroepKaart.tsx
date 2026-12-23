@@ -1,7 +1,7 @@
 // Ієрархічна картка групи сповіщень (MELDGROEP-001): показує найновішу подію, лічильник непрочитаних у групі,
 // ліниво розгортає решту подій по 15 штук (0 дочірніх вузлів у згорнутому стані) та надає групові дії в 1 клік.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Archive, CheckCheck, ChevronDown, Search } from 'lucide-react';
 import {
   bepaalOntvangstStaat,
@@ -51,6 +51,7 @@ export type MeldingGroepKaartProps = {
   ) => Promise<MeldingAiSamenvatting>;
   onOpenBijlageModaal: (geb: MeldingEcosysteemGebeurtenis, index: number) => void;
   onOpenActie?: (actie: MeldingActie) => void;
+  kluisInlineSlot?: (geb: MeldingEcosysteemGebeurtenis) => ReactNode;
 };
 
 const CHILD_BATCH = 15;
@@ -88,6 +89,7 @@ export default function MeldingGroepKaart({
   onOntleden,
   onOpenBijlageModaal,
   onOpenActie,
+  kluisInlineSlot,
 }: MeldingGroepKaartProps) {
   const t = (uk: string, nl: string) => (lang === 'nl' ? nl : uk);
   // Картка групи ЗАВЖДИ згорнута за замовчуванням, навіть коли profiel.standaardUitgeklapt === true.
@@ -133,6 +135,7 @@ export default function MeldingGroepKaart({
         onOntleden={(modus, aanbieder) => onOntleden(hoofd, modus, aanbieder)}
         onOpenBijlageModaal={(idx) => onOpenBijlageModaal(hoofd, idx)}
         onOpenActie={onOpenActie}
+        kluisInlineSlot={kluisInlineSlot ? kluisInlineSlot(hoofd) : undefined}
       />
     );
   }
@@ -335,6 +338,7 @@ export default function MeldingGroepKaart({
               onOntleden={(modus, aanbieder) => onOntleden(lid, modus, aanbieder)}
               onOpenBijlageModaal={(idx) => onOpenBijlageModaal(lid, idx)}
               onOpenActie={onOpenActie}
+              kluisInlineSlot={kluisInlineSlot ? kluisInlineSlot(lid) : undefined}
             />
           ))}
 
