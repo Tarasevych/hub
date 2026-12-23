@@ -25,7 +25,8 @@
     "Замість 13 накладених шарів CSS meldingen-ecosysteem.css переписано єдиним пласким каскадом (1 157 рядків, 0 !important, 0 backdrop-filter: blur) зі збереженням адаптивності до 360px та повної ізоляції дзвіночка (Δ=0px).",
     "У MerkLogo.tsx і PulsVisueelAnker.tsx застосовано круглий формат vorm=\"rond\" і векторний Fingerprint замість квадратної плитки, пропускаючи зайве завантаження 88 КБ merk-logos.ts для уже відомих брендів.",
     "У MeldingInstellingenVenster.tsx матрицю 12x4 замінено на спокійні картки каналів із 3-режимним перемикачем та одиничним розкриттям деталей рядка.",
-    "Перехідний міст TAALKAART-001 реалізовано чисто на рівні пакування/встановлення (.tar.gz заглушки + rm -f перед npm run build), залишаючи Git-історію повністю вільною від англомовних імен файлів."
+    "Перехідний міст TAALKAART-001 реалізовано чисто на рівні пакування/встановлення (.tar.gz заглушки + rm -f перед npm run build), залишаючи Git-історію повністю вільною від англомовних імен файлів.",
+    "Додано нативний Windows-шлях без bash-fork у scripts/orch/pakket.mjs (kiesPython, bouwVoorstelPakketZonderBash і потоковий лічильник uitgepaktTeGroot), щоб пакування й перевірка бомб працювали стабільно при увімкненому Smart App Control (SAC=1)."
   ],
   "wijzigingen": [
     "10c735112 · Wave 2: швидкодія порталу сповіщень, живі маршрути та прибирання застарілих фрагментів.",
@@ -34,14 +35,16 @@
     "3839b3d15 · Wave 4: 1:1 поповер сповіщень, keep-alive кешування і тихі перемикачі.",
     "0d134d4e8 · Wave 5: повне успадкування палітр і акцентів сайту, 4-кнопкова шапка, свайп груп/капсул та маршрути crm/mail.",
     "f36317444 · Wave 6: круглі логотипи без квадратів, видимі іконки вкладок/дій, спокійні картки налаштувань та плаский CSS (1 157 рядків замість 7 571).",
-    "Фіналізація випуску · перехідний міст TAALKAART-001 у maak-voorstelpakket.sh + installeer-app.sh і повний журнал TRACE-001."
+    "a0f639adb · Перехідний міст TAALKAART-001 у maak-voorstelpakket.sh + installeer-app.sh і журнал TRACE-001.",
+    "Наступний коміт Step 4.1 · Нативна підтримка Windows SAC=1 у scripts/orch/pakket.mjs без викликів fork() у msys-2.0.dll (перевірено: kaart-controle, vlag-001-pakket 11/11, orch-kern 78/78, orch-levende-basis)."
   ],
   "controles": [
     "Модульні тести перед фіналізацією пакета (eenheidstests.mjs) та перевірка серверних типів npm run typecheck:server — без помилок.",
     "Сторож-контролі складання: kaart-controle.mjs, meldingen-register-controle.mjs, vlaggen-bestuur-controle.mjs, zoek-ui-catalogus.mjs — код виходу 0.",
     "Координація ORCH-001: node scripts/orch.mjs controleer, levende-basis, versheid, behoud --tegen voornaamst — усі зелені.",
     "Наскрізна перевірка Wave 6 у локальному Windows headless Chrome (herstel-001-e2e-vijf-etappes.test.ts Рівень 4: 10/10; аудит DOM та знімки 1440px/360px).",
-    "Автономна не-Git збірка розпакованого .tar.gz із NODE_ENV=production npm run build і перевірка TRACE-001 через API GitHub."
+    "Автономна не-Git збірка розпакованого .tar.gz із NODE_ENV=production npm run build і перевірка TRACE-001 через API GitHub.",
+    "Перевірка пакування після правки scripts/orch/pakket.mjs: kaart-controle (0 помилок), vlag-001-pakket (11/11), orch-kern (78/78), orch-levende-basis."
   ],
   "bronnen": [
     "https://hub.tarasevych.com/api/version (встановлена база 20261222-134901 @ f7a86790948a40f1b603dde03fcec9298de3ab77)",

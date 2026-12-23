@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "id": "MELDINGEN-001/20261223-194124-antigravity",
+  "taakId": "MELDINGEN-001",
+  "tijd": "2026-12-23T19:41:24.793Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity IDE (Windows)",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Pavlo Tarasevych"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Нативна підтримка Windows із Smart App Control (SAC=1) у scripts/orch/pakket.mjs без fork() у msys-2.0.dll (kiesPython, потоковий лічильник uitgepaktTeGroot і bouwVoorstelPakketZonderBash) та оновлення досьє MELDINGEN-001.json.",
+    "nl": "Native Windows-ondersteuning onder Smart App Control (SAC=1) in scripts/orch/pakket.mjs zonder fork() in msys-2.0.dll (kiesPython, stroomteller uitgepaktTeGroot en bouwVoorstelPakketZonderBash) plus dossierupdate."
+  },
+  "waarom": {
+    "uk": "Запобігти аварійному завершенню 0xC0000142 у Git Bash під час orch pakket і pakket-controleer на Windows.",
+    "nl": "Voorkomen van 0xC0000142-fouten in Git Bash tijdens orch pakket en pakket-controleer op Windows."
+  },
+  "bouwtVoortOp": [
+    "MELDINGEN-001/20261223-193039-antigravity"
+  ],
+  "tak": "feature/meldingen-001-20261222-213529",
+  "pr": null,
+  "commits": [
+    "a0f639adb74c20a3fef44cab01eb0566fbd8357b",
+    "f3631744466a2471a1555565d018101312973046",
+    "840a6bcc97c9e29a320ad9e90f62cd0661a001d3",
+    "0d134d4e80980064ecc3343ba6279d81b83b8b7e",
+    "8ca6131b710972deb64137cc0ac6c58482adf186",
+    "3839b3d15e139877eeb02c899b041bad52d9be63",
+    "50bd88e12b53687c55ad520149abb5063a6d5365",
+    "199532f1474775c3f6ecec09de75f054d07dd80a",
+    "18898491e0131275e5556d0f6693e6887f18c3f9",
+    "b08c9fdfef2e7849ab8245301961864a4c223c22",
+    "3486715d9c58951693383aecc4c0a68540081727",
+    "10c7351123847adeaa3a943614a8eb7b4adace06"
+  ],
+  "onderwerpen": [
+    "meldingen"
+  ]
+}

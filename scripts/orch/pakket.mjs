@@ -18,6 +18,204 @@ const sha256 = (p) => createHash('sha256').update(readFileSync(p)).digest('hex')
 const gitIn = (cwd) => (...a) => { try { return execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(); } catch { return null; } };
 const versieNu = (nu) => nu.replace(/[-:]/g, '').replace(/^(\d{8})T(\d{6}).*$/, '$1-$2');
 
+/** Kiest een bruikbare Python-uitvoerder zonder een bash-schilscript op Windows aan te roepen. */
+function kiesPython() {
+  const kandidaten = process.platform === 'win32'
+    ? ['C:\\Python314\\python.exe', 'python', 'python3']
+    : ['python3', 'python'];
+  for (const py of kandidaten) {
+    const r = spawnSync(py, ['--version'], { encoding: 'utf8' });
+    if (r.status === 0) return py;
+  }
+  return null;
+}
+
+function knipUtf8Regels(tekst, grens = 7900) {
+  const buf = Buffer.from(String(tekst || ''), 'utf8');
+  if (buf.length <= grens) return buf.toString('utf8').replace(/\n+$/, '');
+  const eind = buf.lastIndexOf(0x0a, grens);
+  if (eind > 0) return buf.subarray(0, eind).toString('utf8') + '\n- …';
+  let k = grens;
+  while (k > 0 && (buf[k] & 0xc0) === 0x80) k -= 1;
+  return buf.subarray(0, k).toString('utf8') + '\n- …';
+}
+
+function knipUtf8Staart(tekst, grens = 7900) {
+  const regels = String(tekst || '').replace(/\n+$/, '').split('\n');
+  let afgeknipt = regels.length > 60;
+  let deel = regels.slice(-60);
+  while (deel.length > 1 && Buffer.byteLength('…\n' + deel.join('\n'), 'utf8') > grens) {
+    deel.shift();
+    afgeknipt = true;
+  }
+  let sam = deel.join('\n');
+  if (Buffer.byteLength(sam, 'utf8') > grens) {
+    const buf = Buffer.from(sam, 'utf8');
+    let k = grens - 4;
+    while (k > 0 && (buf[k] & 0xc0) === 0x80) k -= 1;
+    sam = buf.subarray(0, k).toString('utf8');
+    afgeknipt = true;
+  }
+  return afgeknipt && sam ? `…\n${sam}` : sam;
+}
+
+/**
+ * Zelfstandige Windows-/zonder-bash-bouwer die exact dezelfde tar.gz en .voorstel.json opbouwt als maak-voorstelpakket.sh,
+ * zonder bash-fork (voorkomt 0xC0000142 onder Smart App Control / msys-2.0.dll op Windows).
+ */
+function bouwVoorstelPakketZonderBash({ wortel, werk, basisRef, versie, commit, env }) {
+  const git = gitIn(wortel);
+  if ((git('status', '--porcelain', '--untracked-files=no') ?? 'x') !== '') {
+    return { zaken: [fout('PAKKET_BOUW_MISLUKT', 'maak-voorstelpakket: є незакомічені зміни (пакується лише HEAD)', 'maak-voorstelpakket: niet-gecommitte wijzigingen')] };
+  }
+  const py = kiesPython();
+  if (!py) {
+    return { zaken: [fout('PAKKET_BOUW_MISLUKT', 'maak-voorstelpakket: Python не знайдено для фільтрації tar.gz', 'maak-voorstelpakket: python niet gevonden')] };
+  }
+
+  let basisTekst = '';
+  if (env.BASIS_VERSIE || env.BASIS_COMMIT) {
+    basisTekst = `versie=${env.BASIS_VERSIE}\ncommit=${env.BASIS_COMMIT}`;
+    const lockPad = join(wortel, 'orchestratie/regels.lock.json');
+    if (existsSync(lockPad)) {
+      const d = JSON.parse(readFileSync(lockPad, 'utf8'));
+      basisTekst += `\nregelsVersie=${d.regelsVersie}\nregelsHash=${d.hash}`;
+    }
+  }
+  const manifestJson = env.MANIFEST ? (() => {
+    const d = JSON.parse(readFileSync(env.MANIFEST, 'utf8'));
+    d.versie = versie;
+    return JSON.stringify(d);
+  })() : '';
+  const archiefJson = env.ONTWIKKELARCHIEF_BESTAND
+    ? JSON.stringify(JSON.parse(readFileSync(env.ONTWIKKELARCHIEF_BESTAND, 'utf8')))
+    : '';
+  const testJson = env.TESTRESULTATEN_BESTAND
+    ? JSON.stringify(JSON.parse(readFileSync(env.TESTRESULTATEN_BESTAND, 'utf8')))
+    : '';
+
+  const virt = mkdtempSync(join(tmpdir(), 'orch-virt-'));
+  try {
+    const schrijf = (naam, tekst) => {
+      const p = join(virt, naam);
+      writeFileSync(p, tekst, 'utf8');
+      return `--add-file=${p}`;
+    };
+    const addArgs = [
+      schrijf('UITROL-VERSIE', versie),
+      schrijf('BRON-COMMIT', commit),
+      schrijf('AUTEUR', String(env.AUTEUR || '')),
+      schrijf('AGENT', String(env.AGENT || '')),
+      schrijf('SAMENVATTING', String(env.SAMENVATTING || '')),
+    ];
+    if (basisTekst) addArgs.push(schrijf('UITROL-BASIS', basisTekst));
+    if (testJson) addArgs.push(schrijf('TESTRESULTATEN', testJson));
+    if (manifestJson) addArgs.push(schrijf('UITROL-MANIFEST.json', manifestJson));
+    if (archiefJson) addArgs.push(schrijf('ONTWIKKELARCHIEF.json', archiefJson));
+
+    const rawTar = join(virt, 'raw.tar');
+    execFileSync('git', ['-c', 'core.autocrlf=false', 'archive', '--format=tar', `--prefix=mijn-ruimte-${versie}/`, ...addArgs, '-o', rawTar, 'HEAD'], {
+      cwd: wortel,
+      maxBuffer: 256 * 1024 * 1024,
+    });
+
+    const doel = join(werk, `mijn-ruimte-${versie}.tar.gz`);
+    const prefix = `mijn-ruimte-${versie}/`;
+    const pyFilter = [
+      'import io, json, os, re, sys, tarfile',
+      'raw_path, out_path, prefix = sys.argv[1:4]',
+      'MEDIA_RE = re.compile(r"\\.(png|jpg|jpeg|webp|gif|mp4|webm|zip)$", re.IGNORECASE)',
+      'kaart_keep = set()',
+      'kaart_pad = "docs/kaart/bestandskaart.json"',
+      'kaart_data = None',
+      'if os.path.isfile(kaart_pad):',
+      '    with open(kaart_pad, encoding="utf-8") as kf:',
+      '        kaart_data = json.load(kf)',
+      'if isinstance(kaart_data, dict):',
+      '    for item in kaart_data.get("bestanden") or []:',
+      '        if isinstance(item, dict) and item.get("oud") != item.get("nieuw") and item.get("nieuw"):',
+      '            kaart_keep.add(str(item["nieuw"]))',
+      '    for item in kaart_data.get("toegevoegd") or []:',
+      '        if isinstance(item, dict) and item.get("pad"):',
+      '            kaart_keep.add(str(item["pad"]))',
+      'def houd_lid(naam):',
+      '    rel = naam[len(prefix):] if naam.startswith(prefix) else naam',
+      '    rel = rel.lstrip("./").rstrip("/")',
+      '    if not rel or rel in kaart_keep:',
+      '        return True',
+      '    if rel.startswith("docs/") or rel.startswith("tests/"):',
+      '        if MEDIA_RE.search(rel):',
+      '            return False',
+      '        if rel.startswith("docs/") and rel.lower().endswith(".html"):',
+      '            return False',
+      '    return True',
+      'geschreven = set()',
+      'voorbeeld_mtime = 1735000000',
+      'with tarfile.open(raw_path, "r:") as src, tarfile.open(out_path, "w:gz", compresslevel=6) as dst:',
+      '    for info in src:',
+      '        if not houd_lid(info.name):',
+      '            continue',
+      '        rel = info.name[len(prefix):] if info.name.startswith(prefix) else info.name',
+      '        rel = rel.lstrip("./").rstrip("/")',
+      '        if rel:',
+      '            geschreven.add(rel)',
+      '        if info.isfile():',
+      '            voorbeeld_mtime = info.mtime',
+      '            dst.addfile(info, src.extractfile(info))',
+      '        else:',
+      '            dst.addfile(info)',
+      '    if "server/migreer.ts" in geschreven:',
+      '        inhoud = b"// TAALKAART-001 overgangsstub voor oudere voorcontrole; wordt voor bouwen verwijderd.\\nexport {};\\n"',
+      '        for oud_pad in ("server/migrate.ts", "scripts/build-server.mjs"):  # kaart:oud-toegestaan',
+      '            if oud_pad not in geschreven:',
+      '                ti = tarfile.TarInfo(prefix + oud_pad)',
+      '                ti.type = tarfile.REGTYPE',
+      '                ti.mode = 0o644',
+      '                ti.uid = 0',
+      '                ti.gid = 0',
+      '                ti.uname = "root"',
+      '                ti.gname = "root"',
+      '                ti.mtime = voorbeeld_mtime or 1735000000',
+      '                ti.size = len(inhoud)',
+      '                dst.addfile(ti, io.BytesIO(inhoud))',
+    ].join('\n');
+
+    const pr = spawnSync(py, ['-c', pyFilter, rawTar, doel, prefix], { cwd: wortel, encoding: 'utf8' });
+    if (pr.status !== 0) {
+      return { zaken: [fout('PAKKET_BOUW_MISLUKT', `python tar filter: ${(pr.stderr || pr.stdout || '').trim().slice(0, 200)}`, 'python tar filter mislukt')] };
+    }
+
+    const bytes = statSync(doel).size;
+    const sha = sha256(doel);
+    let wijzigingen = '';
+    let diff = '';
+    if (git('rev-parse', '--verify', '-q', basisRef)) {
+      wijzigingen = knipUtf8Regels(git('log', '--no-merges', '--format=- %h %s', `${basisRef}..HEAD`) || '');
+      diff = knipUtf8Staart(git('diff', '--stat', `${basisRef}..HEAD`) || '');
+    } else {
+      wijzigingen = git('log', '-1', '--format=- %h %s') || '';
+    }
+    const voorstel = {
+      version: versie,
+      bytes,
+      sha256: sha,
+      commit,
+      auteur: String(env.AUTEUR || ''),
+      agent: String(env.AGENT || ''),
+      samenvatting: String(env.SAMENVATTING || ''),
+      changelog: wijzigingen,
+      tests: {},
+      diff_summary: diff,
+    };
+    writeFileSync(join(werk, `mijn-ruimte-${versie}.voorstel.json`), JSON.stringify(voorstel, null, 2), 'utf8');
+    return null;
+  } catch (e) {
+    return { zaken: [fout('PAKKET_BOUW_MISLUKT', `zonder-bash pakket: ${String(e?.message || e).slice(0, 200)}`, 'pakket bouwen zonder bash mislukt')] };
+  } finally {
+    rmSync(virt, { recursive: true, force: true });
+  }
+}
+
 /** Базова (встановлена) версія: факт установки (geinstalleerd.json) переважає над заявленою базою в beleid.json. */
 export function basisVoorPakket(wortel, beleid) {
   const gp = join(wortel, beleid.geinstalleerd?.bestand ?? 'orchestratie/geinstalleerd.json');
@@ -396,7 +594,15 @@ export function maakOverdrachtPakket(o) {
       z.push(...vz);
       if (vz.some((x) => x.ernst === 'fout')) return { zaken: z };
     }
-    const r = spawnSync('bash', [join(o.wortel, 'deploy/uitrol/maak-voorstelpakket.sh'), werk, basisBekend ? basis.commit : 'HEAD'], { cwd: o.wortel, env, encoding: 'utf8' });
+    const isWin = process.platform === 'win32';
+    let r = isWin
+      ? { status: 1, stderr: 'win32', stdout: '' }
+      : spawnSync('bash', [join(o.wortel, 'deploy/uitrol/maak-voorstelpakket.sh'), werk, basisBekend ? basis.commit : 'HEAD'], { cwd: o.wortel, env, encoding: 'utf8' });
+    if (isWin || (r.status !== 0 && (r.error?.code === 'ENOENT' || /dofork|0xC0000142/i.test(`${r.stderr || ''}`)))) {
+      const fb = bouwVoorstelPakketZonderBash({ wortel: o.wortel, werk, basisRef: basisBekend ? basis.commit : 'HEAD', versie, commit: head, env });
+      if (fb) return fb;
+      r = { status: 0, stdout: '', stderr: '' };
+    }
     if (r.status !== 0) return { zaken: [fout('PAKKET_BOUW_MISLUKT', `maak-voorstelpakket.sh: ${(r.stderr || r.stdout).trim().split('\n').slice(-3).join(' | ')}`, 'maak-voorstelpakket.sh mislukt')] };
     const tarPad = join(werk, `mijn-ruimte-${versie}.tar.gz`); const voorstel = JSON.parse(readFileSync(join(werk, `mijn-ruimte-${versie}.voorstel.json`), 'utf8'));
     const sha = sha256(tarPad); const bytes = statSync(tarPad).size;
@@ -471,10 +677,8 @@ export function maakOverdrachtPakket(o) {
     let zr = spawnSync('zip', ['-q', '-j', zipPad, ...zipBestanden], { encoding: 'utf8' });
     if (zr.error?.code === 'ENOENT') {
       const pyScript = 'import sys,zipfile,os\nwith zipfile.ZipFile(sys.argv[1],"w",zipfile.ZIP_DEFLATED) as z:\n for f in sys.argv[2:]: z.write(f,os.path.basename(f))';
-      for (const py of ['python', 'python3']) {
-        zr = spawnSync(py, ['-c', pyScript, zipPad, ...zipBestanden], { encoding: 'utf8' });
-        if (zr.status === 0) break;
-      }
+      const py = kiesPython();
+      if (py) zr = spawnSync(py, ['-c', pyScript, zipPad, ...zipBestanden], { encoding: 'utf8' });
     }
     if (zr.status !== 0) return { zaken: [fout('ZIP_MISLUKT', `zip: ${(zr.stderr || zr.error?.message || '').trim()}`, 'zip mislukt')] };
     copyFileSync(tarPad, join(resolve(o.uit), basename(tarPad)));
@@ -504,8 +708,58 @@ export const MAX_UITGEPAKT_BYTES = 1024 * 1024 * 1024;
  * Telt de WERKELIJK uitgepakte bytes via een stroom (niets op schijf); opgegeven groottes in de koppen zijn te vervalsen.
  */
 function uitgepaktTeGroot(soort, pad, max) {
+  const doel = resolve(pad);
+  const py = kiesPython();
+  if (py) {
+    const pyScript = soort === 'zip'
+      ? [
+          'import subprocess, sys',
+          'pad, lim = sys.argv[1], int(sys.argv[2])',
+          'p = subprocess.Popen(["unzip", "-p", pad], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)',
+          'totaal = 0',
+          'rc = 0',
+          'try:',
+          '    while totaal <= lim:',
+          '        stuk = p.stdout.read(65536)',
+          '        if not stuk:',
+          '            break',
+          '        totaal += len(stuk)',
+          'finally:',
+          '    try:',
+          '        p.stdout.close()',
+          '    except Exception:',
+          '        pass',
+          '    if totaal > lim:',
+          '        p.kill()',
+          '        p.wait()',
+          '    else:',
+          '        rc = p.wait()',
+          'if totaal <= lim and rc != 0:',
+          '    sys.exit(rc)',
+          'print(totaal)',
+        ].join('\n')
+      : [
+          'import gzip, sys',
+          'pad, lim = sys.argv[1], int(sys.argv[2])',
+          'totaal = 0',
+          'with gzip.open(pad, "rb") as f:',
+          '    while totaal <= lim:',
+          '        stuk = f.read(65536)',
+          '        if not stuk:',
+          '            break',
+          '        totaal += len(stuk)',
+          'print(totaal)',
+        ].join('\n');
+    const r = spawnSync(py, ['-c', pyScript, doel, String(max)], { encoding: 'utf8', timeout: 600_000 });
+    const n = Number(String(r.stdout || '').trim());
+    if (r.status === 0 && Number.isFinite(n)) {
+      if (n > max) return fout('INHOUD_TE_GROOT', `архів розпаковується в понад ${Math.round(max / 1048576)} МіБ — схоже на «архівну бомбу», відхилено до розпакування`, `archief pakt uit tot meer dan ${Math.round(max / 1048576)} MiB — lijkt op een archiefbom, geweigerd vóór het uitpakken`);
+      return null;
+    }
+    if (process.platform === 'win32') return fout('UITPAKKEN_MISLUKT', `не вдалося виміряти розпакований обсяг (${soort})`, `uitgepakte omvang niet te meten (${soort})`);
+  }
   const cmd = soort === 'zip' ? 'unzip -p "$1"' : 'gzip -dc -- "$1"';
-  const r = spawnSync('sh', ['-c', `${cmd} 2>/dev/null | head -c "$2" | wc -c`, 'sh', resolve(pad), String(max + 1)], { encoding: 'utf8', timeout: 600_000 });
+  const r = spawnSync('sh', ['-c', `${cmd} 2>/dev/null | head -c "$2" | wc -c`, 'sh', doel, String(max + 1)], { encoding: 'utf8', timeout: 600_000 });
   const n = Number(String(r.stdout || '').trim());
   if (r.status !== 0 || !Number.isFinite(n)) return fout('UITPAKKEN_MISLUKT', `не вдалося виміряти розпакований обсяг (${soort})`, `uitgepakte omvang niet te meten (${soort})`);
   if (n > max) return fout('INHOUD_TE_GROOT', `архів розпаковується в понад ${Math.round(max / 1048576)} МіБ — схоже на «архівну бомбу», відхилено до розпакування`, `archief pakt uit tot meer dan ${Math.round(max / 1048576)} MiB — lijkt op een archiefbom, geweigerd vóór het uitpakken`);
