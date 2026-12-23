@@ -421,6 +421,7 @@ export async function main(): Promise<number> {
 
   const gecontroleerdeBestanden = [
     'shared/meldingen-ecosysteem/model.ts',
+    'shared/meldingen-ecosysteem/tolk.ts',
     'shared/meldingen-catalogus.ts',
     'src/canoniek-meldingen.ts',
     'src/CanoniekMeldingencentrum.tsx',
@@ -459,6 +460,75 @@ export async function main(): Promise<number> {
         const tekst = lees(b);
         return !tekst.includes('\r\n') && !VERBODEN_LETTERS.test(tekst);
       }),
+  );
+
+  // Хвиля 5: перевірка живого успадкування палітри сайту, 4-елементної шапки зі справжнім перемикачем простору,
+  // свайпа для груп, герметичного розташування капсул усередині article та глибоких маршрутів 11 піддоменів
+  const weergaveKeuzeBron = lees('src/meldingen/weergave-keuze.ts');
+  const groepKaartBron = lees('src/meldingen/ecosysteem/MeldingGroepKaart.tsx');
+  const instellingenVensterBron = lees('src/meldingen/ecosysteem/MeldingInstellingenVenster.tsx');
+  const crmGeb = interpreteerGebeurtenis({ id: 'crm-1', titel: 'Угода CRM', bron: 'crm.deal' });
+  const alleElfSubdomeinen = ['hub', 'mail', 'cloud', 'id', 'mcp', 'ai', 'github', 'crm', 'huis', 'api', 'admin'] as const;
+  const diepeRoutesOk = alleElfSubdomeinen.every((s) => {
+    const geb = interpreteerGebeurtenis({ id: `t-${s}`, titel: 'Подія', subdomein: s });
+    const href = geb.acties[0]?.href || '';
+    try {
+      return new URL(href).pathname.length > 1;
+    } catch {
+      return false;
+    }
+  });
+  const gevaarZonderLink = interpreteerGebeurtenis({
+    id: 'gev-zonder-link',
+    titel: 'Незнайомий вхід у сесію',
+    bron: 'id.aanmelden',
+    subdomein: 'id',
+    kanaal: 'beveiliging',
+    prioriteit: 'kritiek',
+    meta: { schemaId: 'S01' },
+  });
+  gevaarZonderLink.acties = [];
+  gevaarZonderLink.meta = { ...gevaarZonderLink.meta, link: '' };
+  const gevaarKaartHtml = renderToStaticMarkup(
+    createElement(MeldingenPortaal, {
+      lang: 'uk',
+      scope: 'test-wave5',
+      open: true,
+      compactBijBel: true,
+      ruimte: 'prive',
+      subdomeinNu: 'hub',
+      profiel: standaardProfiel('test-wave5', 'prive'),
+      stroom: [gevaarZonderLink],
+      laden: false,
+      sound: false,
+      onSluiten: () => undefined,
+      onOpenen: () => undefined,
+      onToggleSound: () => undefined,
+      onVervers: () => undefined,
+      onSlaGeometrieOp: () => undefined,
+      onStatusWijzigen: async () => undefined,
+      onOntleden: async () => ({}),
+      onMarkAll: () => undefined,
+    }),
+  );
+
+  check(
+    '5b Хвиля 5: реактивне успадкування палітри (usePortaalUiterlijk), 4-кнопкова шапка з меню простору [О Особистий ▾], герметичний свайп груп/карток і глибокі маршрути 11 піддоменів',
+    weergaveKeuzeBron.includes('export function usePortaalUiterlijk') &&
+      portaalBron.includes('usePortaalUiterlijk') &&
+      !portaalBron.includes('<Moon') &&
+      !instellingenVensterBron.includes('<Moon') &&
+      portaalBron.includes("data-qa-id='mel-ruimte-menu'") &&
+      portaalBron.includes('onWisselRuimte') &&
+      groepKaartBron.includes('mel-veeg-kapsel-baan') &&
+      groepKaartBron.includes('onGroepPointerDown') &&
+      !css.includes('padding-left: 61px') &&
+      !css.includes('padding-left: 52px') &&
+      !/\.mel-schakelaar-2026\.is-aan\s*\{\s*background:\s*#16a34a/m.test(css) &&
+      crmGeb.subdomein === 'crm' &&
+      diepeRoutesOk &&
+      gevaarKaartHtml.includes('data-qa-id="puls-onder-niet-ik"') &&
+      gevaarKaartHtml.includes('href="https://id.tarasevych.com/sessies"'),
   );
 
   return einde();

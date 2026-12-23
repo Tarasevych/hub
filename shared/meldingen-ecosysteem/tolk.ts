@@ -65,6 +65,7 @@ export function herkenSubdomein(bron = '', link = '', fallback: MeldingSubdomein
   if (/(^|[/:_.\s-])(ai|gemini|claude|openai|grok|chat|vertal|geheugen)/.test(g)) return 'ai';
   if (/(^|[/:_.\s-])(id|passkey|kluis|sleutelkluis|aanmeld|aanmelden|account|toegang|beveilig|bevestigen|telegram|plaats-eis|stap-op|niet-ik|fout-symbool|privacy)/.test(g)) return 'id';
   if (/(^|[/:_.\s-])(admin|uitrol|diagnose|audit|beheer|klimop|orch|eigenaar_besluit|flags|ruimte|ondersteuning|impersonatie|zoek\.index)/.test(g)) return 'admin';
+  if (/(^|[/:_.\s-])(crm|klant|contact|overeenkomst|factuur)/.test(g)) return 'crm';
   if (/(^|[/:_.\s-])(api|kluis-api)/.test(g)) return 'api';
   if (/(^|[/:_.\s-])(systeem|versie|verbinding|netwerk)/.test(g)) return 'systeem';
   return fallback;
@@ -110,9 +111,25 @@ export function berekenPrioriteit(soort = '', ernst = '', kanaal: MeldingKanaal 
   return 'normaal';
 }
 
+const DIEPE_SUBDOMEIN_LINKS: Readonly<Record<MeldingSubdomein, { href: string; uk: string; nl: string }>> = {
+  hub: { href: 'https://hub.tarasevych.com/overzicht', uk: 'Огляд простору', nl: 'Overzicht' },
+  mail: { href: 'https://mail.tarasevych.com/postvak-in', uk: 'Відкрити пошту', nl: 'Postvak in openen' },
+  cloud: { href: 'https://cloud.tarasevych.com/bestanden', uk: 'Файли в хмарі', nl: 'Bestanden in Cloud' },
+  id: { href: 'https://id.tarasevych.com/sessies', uk: 'Сесії та вхід', nl: 'Sessies en toegang' },
+  mcp: { href: 'https://mcp.tarasevych.com/agenten', uk: 'Агенти й пристрої', nl: 'Agenten en apparaten' },
+  ai: { href: 'https://ai.tarasevych.com/processen', uk: 'Процеси ШІ', nl: 'AI-processen' },
+  github: { href: 'https://github.tarasevych.com/activiteit', uk: 'Активність GitHub', nl: 'GitHub-activiteit' },
+  crm: { href: 'https://crm.tarasevych.com/overzicht', uk: 'Контакти та CRM', nl: 'Contacten en CRM' },
+  huis: { href: 'https://huis.tarasevych.com/overzicht', uk: 'Розумний дім', nl: 'Slim huis' },
+  api: { href: 'https://api.tarasevych.com/toegang', uk: 'Доступ API', nl: 'API-toegang' },
+  admin: { href: 'https://admin.tarasevych.com/updates', uk: 'Оновлення сервера', nl: 'Serverupdates' },
+  systeem: { href: 'https://admin.tarasevych.com/updates', uk: 'Оновлення системи', nl: 'Systeemupdates' },
+};
+
 export function bouwStandaardActies(subdomein: MeldingSubdomein, kanaal: MeldingKanaal, link?: string, bijlagenCount = 0): MeldingActie[] {
   const acties: MeldingActie[] = [];
-  const veiligeLink = veiligeMeldingUrl(link, 500);
+  const diep = DIEPE_SUBDOMEIN_LINKS[subdomein] ?? DIEPE_SUBDOMEIN_LINKS.hub;
+  const veiligeLink = veiligePaginaLink(link, { subdomein }, 500) || veiligeMeldingUrl(link, 500);
   if (veiligeLink) {
     acties.push({
       id: 'open-link',
@@ -124,10 +141,10 @@ export function bouwStandaardActies(subdomein: MeldingSubdomein, kanaal: Melding
   } else {
     acties.push({
       id: `open-${subdomein}`,
-      labelUk: `Перейти до розділу (${subdomein})`,
-      labelNl: `Naar onderdeel (${subdomein})`,
+      labelUk: diep.uk,
+      labelNl: diep.nl,
       soort: 'navigeer',
-      href: subdomein === 'systeem' ? 'https://admin.tarasevych.com/updates' : `https://${subdomein === 'hub' ? 'hub' : subdomein}.tarasevych.com/`,
+      href: diep.href,
     });
   }
   if (bijlagenCount > 0) {

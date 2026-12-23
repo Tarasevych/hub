@@ -227,6 +227,7 @@ const SUBDOMEIN_LABELS: Record<MeldingSubdomein, [uk: string, nl: string]> = {
   mail: ['Пошта', 'Post'],
   cloud: ['Хмара й файли', 'Cloud en bestanden'],
   github: ['Сховища GitHub', 'GitHub-opslagplaatsen'],
+  crm: ['Клієнтські взаємини', 'Klantrelatiebeheer'],
   huis: ['Розумна оселя', 'Slimme woning'],
   mcp: ['Координація агентів', 'Agentcoördinatie'],
   api: ['Шлюз даних', 'Gegevenspoort'],

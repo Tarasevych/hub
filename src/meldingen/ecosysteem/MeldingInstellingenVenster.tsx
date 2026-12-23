@@ -2,7 +2,7 @@
 // Керує видимістю в панелі, спливанням, тихими/звуковими типами, групуванням, детальними поштовими тригерами,
 // підпорядкуванням системних банерів і розшифрування, а також позначками перегляду ✓✓ — із двосторонньою синхронізацією.
 
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Bell,
@@ -18,7 +18,7 @@ import {
   Lock,
   Mail,
   MonitorSmartphone,
-  Moon,
+  BellOff,
   Play,
   Plug,
   Rocket,
@@ -51,6 +51,7 @@ import { emitCanonicalNotice, type MeldingInstellingenTab } from '../../canoniek
 import { zetZijbalk, useZijbalkVoorkeuren } from '../../zijbalk-voorkeuren';
 import { zetAlgemeen, zetTypeSeconden, zetTypeVoorkeur } from '../MeldingVoorkeurenPaneel';
 import type { Duur } from '../voorkeur-algemeen';
+import { usePortaalUiterlijk } from '../weergave-keuze';
 import MeldingGroeperingPaneel from './MeldingGroeperingPaneel';
 
 export type MeldingInstellingenVensterProps = {
@@ -275,14 +276,7 @@ const MAIL_MODUS_OPTIES: ReadonlyArray<{ id: MailMeldingModus; uk: string; nl: s
   },
 ];
 
-function leesActieveThemaKlas(): string {
-  if (typeof document === 'undefined') return '';
-  const bron = document.querySelector('.canonical-chrome') || document.documentElement;
-  for (const k of ['theme-plum-dark', 'theme-plum-light', 'theme-dark', 'theme-light']) {
-    if (bron.classList.contains(k)) return k;
-  }
-  return '';
-}
+// Джерело живої палітри й теми синхронізується через usePortaalUiterlijk(open).
 
 export default function MeldingInstellingenVenster({
   lang,
@@ -458,7 +452,9 @@ export default function MeldingInstellingenVenster({
     });
   };
 
-  const themaKlas = leesActieveThemaKlas();
+  const uiterlijk = usePortaalUiterlijk(open);
+  const uiterlijkKlassen = uiterlijk.omlijstKlassen.join(' ');
+  const uiterlijkStijl = uiterlijk.inlineTokens as CSSProperties;
 
   const dialoog = (
     <div
@@ -469,8 +465,10 @@ export default function MeldingInstellingenVenster({
       }}
     >
       <section
-        className={`mel-instellingen-venster${themaKlas ? ` ${themaKlas}` : ''}`}
+        className={`mel-instellingen-venster${uiterlijkKlassen ? ` ${uiterlijkKlassen}` : ''}`}
         data-qa-id='mel-instellingen-venster'
+        data-accent={uiterlijk.dataAccent || undefined}
+        style={uiterlijkStijl}
         role='dialog'
         aria-modal='true'
         aria-labelledby={titelId}
@@ -896,7 +894,7 @@ export default function MeldingInstellingenVenster({
                         )
                       }
                     />
-                    <Moon size={14} aria-hidden='true' />
+                    <BellOff size={14} aria-hidden='true' />
                     <strong>{t('Тихі години за розкладом', 'Stille uren op schema')}</strong>
                   </label>
                   <div className='mel-instellingen-tijd-rij'>

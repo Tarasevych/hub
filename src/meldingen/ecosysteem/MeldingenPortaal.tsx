@@ -10,6 +10,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
@@ -18,7 +19,9 @@ import {
   Archive,
   Bell,
   BellDot,
+  BellOff,
   BookOpen,
+  Check,
   CheckCheck,
   CheckCircle2,
   ChevronDown,
@@ -30,7 +33,6 @@ import {
   Layers,
   Maximize2,
   Minimize2,
-  Moon,
   Network,
   PanelRightClose,
   RefreshCw,
@@ -94,6 +96,7 @@ import Merk from '../../merk/Merk';
 import { usePlaatsStaat } from '../../plaatsing/plaatsing-staat';
 import { useZijbalkVoorkeuren } from '../../zijbalk-voorkeuren';
 import IcoonActieKnop from '../IcoonActieKnop';
+import { usePortaalUiterlijk } from '../weergave-keuze';
 import MeldingModusKiezer from '../MeldingModusKiezer';
 import MeldingVoorkeurenPaneel from '../MeldingVoorkeurenPaneel';
 import PulsOorzaakKetenKaart from '../puls/PulsOorzaakKetenKaart';
@@ -307,6 +310,7 @@ type Props = {
   ontgrendelInlineOpen?: boolean;
   onOpenInstellingen?: (tab?: MeldingInstellingenTab) => void;
   techBanner?: { aantal: number; onOpen: () => void; tekst: string } | null;
+  onWisselRuimte?: (doel: RuimteType) => void;
   onZetNietStoren?: (minuten: number | null) => void;
   onStilVoorKanaal?: (kanaal: MeldingKanaal) => void;
   onSluiten: () => void;
@@ -353,6 +357,7 @@ export default function MeldingenPortaal({
   ontgrendelInlineOpen = false,
   onOpenInstellingen,
   techBanner = null,
+  onWisselRuimte,
   onZetNietStoren,
   onStilVoorKanaal,
   onSluiten,
@@ -371,6 +376,7 @@ export default function MeldingenPortaal({
   onVensterModus,
 }: Props) {
   const t = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
+  const portaalUiterlijk = usePortaalUiterlijk(open);
   const plaatsStaatNu = usePlaatsStaat();
   const belZone = (plaatsStaatNu.indeling.plek.bel || '') as AnkerZone | '';
 
@@ -439,6 +445,7 @@ export default function MeldingenPortaal({
         },
         zone: belZone,
         dock: dockAttr || 'links',
+        gap: schaalNu === 'compact' ? 14 : 10,
       });
     },
     [belZone],
@@ -488,8 +495,9 @@ export default function MeldingenPortaal({
   const [toonGroepering, setToonGroepering] = useState(false);
   const [kluisOntgrendelOpen, setKluisOntgrendelOpen] = useState(() => Boolean(open && ontgrendelInlineOpen));
   const [lokaalInstellingenTab, setLokaalInstellingenTab] = useState<MeldingInstellingenTab | null>(null);
-  const [warmInDom, setWarmInDom] = useState(() => Boolean(open));
+  const [warmInDom, setWarmInDom] = useState(() => true);
   const wasOpenVoorKluisRef = useRef(open);
+  const [ruimteMenuOpen, setRuimteMenuOpen] = useState(false);
   const [dndMenuOpen, setDndMenuOpen] = useState(false);
   const [geselecteerdId, setGeselecteerdId] = useState<string>('');
   const [spatieOpenId, setSpatieOpenId] = useState<string>('');
@@ -534,6 +542,8 @@ export default function MeldingenPortaal({
       el?.scrollIntoView?.({ block: 'nearest' });
     }
     if (!open) {
+      setRuimteMenuOpen(false);
+      setDndMenuOpen(false);
       setKluisOntgrendelOpen(false);
       if (wasOpenVoorKluisRef.current) {
         meldeKluisPaneelGesloten();
@@ -1727,15 +1737,11 @@ export default function MeldingenPortaal({
           hidden={!open || undefined}
           aria-hidden={!open || undefined}
           className={`mel-ecosysteem-portaal puls-portaal is-modus-${isCompactSchaal ? 'kompakt' : paneelSchaal}${isBreed ? ' is-tweekolom' : ''}${isCompactSchaal ? ' is-compact-bij-bel' : ''}${isMobielLangscroll ? ' is-mobiel-langscroll' : ''}${!open ? ' is-gesloten' : ''}${vensterSleept ? ' is-sleept' : ''}${schotActief ? ' is-schot-sleept' : ''}${vensterScherpVoorop ? ' is-voorop' : ''}${
-            typeof document !== 'undefined'
-              ? (() => {
-                  const bron = document.querySelector('.canonical-chrome') || document.documentElement;
-                  for (const k of ['theme-plum-dark', 'theme-plum-light', 'theme-dark', 'theme-light']) {
-                    if (bron.classList.contains(k)) return ` ${k}`;
-                  }
-                  return '';
-                })()
-              : ''
+            portaalUiterlijk.omlijstKlassen.length
+              ? ` ${portaalUiterlijk.omlijstKlassen.join(' ')}`
+              : typeof document !== 'undefined' && document.querySelector('.canonical-chrome')?.classList.contains('theme-dark')
+                ? ' theme-dark'
+                : ' theme-light'
           }`}
           data-qa-id='canonical-notification-panel'
           data-mel-eenheid='ecosysteem'
@@ -1745,12 +1751,19 @@ export default function MeldingenPortaal({
           data-no-edge-swipe='1'
           data-ruimte={ruimte}
           data-subdomein={subdomeinNu}
+          data-accent={portaalUiterlijk.dataAccent || undefined}
           role='dialog'
           tabIndex={-1}
           aria-label={t('Екосистема сповіщень', 'Meldingen-ecosysteem')}
           onPointerDownCapture={() => setVensterScherpVoorop(true)}
+          onClick={(e) => {
+            const doel = e.target as HTMLElement | null;
+            if (!doel?.closest('.mel-ruimte-switcher')) setRuimteMenuOpen(false);
+            if (!doel?.closest('.puls-uitstel-anker')) setDndMenuOpen(false);
+          }}
           onKeyDown={opPaneelToets}
           style={{
+            ...(portaalUiterlijk.inlineTokens as CSSProperties),
             ['--mel-x' as string]: `${ankerPos.x}px`,
             ['--mel-y' as string]: `${ankerPos.y}px`,
             ['--mel-w' as string]: `${ankerPos.breedte}px`,
@@ -1793,54 +1806,120 @@ export default function MeldingenPortaal({
             </div>
 
             <div className='mel-kop-gereedschap'>
-              <button
-                type='button'
-                className={`mel-ruimte-pil${techBanner && techBanner.aantal > 0 ? ' heeft-ander-aantal' : ''}`}
-                data-ruimte={ruimte}
-                data-qa-id='mel-ruimte-pil'
-                title={
-                  techBanner && techBanner.aantal > 0
-                    ? techBanner.tekst
-                    : ruimte === 'technisch'
-                      ? t('Технічний простір сповіщень', 'Technische meldingsruimte')
-                      : t('Особистий простір сповіщень', 'Privémeldingsruimte')
-                }
-                onClick={() => {
-                  if (techBanner && techBanner.aantal > 0) {
-                    techBanner.onOpen();
-                  } else {
-                    openFlexInstellingen('filter');
+              <div className='mel-ruimte-switcher' data-geen-veeg='1'>
+                <button
+                  type='button'
+                  className={`mel-ruimte-pil${techBanner && techBanner.aantal > 0 ? ' heeft-ander-aantal' : ''}${ruimteMenuOpen ? ' is-open' : ''}`}
+                  data-ruimte={ruimte}
+                  data-qa-id='mel-ruimte-pil'
+                  aria-haspopup='menu'
+                  aria-expanded={ruimteMenuOpen}
+                  title={
+                    techBanner && techBanner.aantal > 0
+                      ? techBanner.tekst
+                      : ruimte === 'technisch'
+                        ? t('Перемкнути простір сповіщень (зараз Технічний)', 'Meldingsruimte wisselen (nu Technisch)')
+                        : t('Перемкнути простір сповіщень (зараз Особистий)', 'Meldingsruimte wisselen (nu Privé)')
                   }
-                }}
-              >
-                <span className='mel-ruimte-avatar' aria-hidden='true'>
-                  {ruimte === 'technisch' ? 'Т' : 'О'}
-                </span>
-                <span className='mel-ruimte-naam'>
-                  {ruimte === 'technisch' ? t('Технічний', 'Technisch') : t('Особистий', 'Privé')}
-                </span>
-                {techBanner && techBanner.aantal > 0 && (
-                  <span className='mel-ruimte-ander-stip' aria-hidden='true' />
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDndMenuOpen(false);
+                    setRuimteMenuOpen((v) => !v);
+                  }}
+                >
+                  <span className='mel-ruimte-avatar' aria-hidden='true'>
+                    {ruimte === 'technisch' ? 'Т' : 'О'}
+                  </span>
+                  <span className='mel-ruimte-naam'>
+                    {ruimte === 'technisch' ? t('Технічний', 'Technisch') : t('Особистий', 'Privé')}
+                  </span>
+                  {techBanner && techBanner.aantal > 0 && (
+                    <span className='mel-ruimte-ander-stip' aria-hidden='true' />
+                  )}
+                  <ChevronDown className='mel-ruimte-caret' aria-hidden='true' />
+                </button>
+
+                {ruimteMenuOpen && (
+                  <div
+                    className='puls-uitstel-menu mel-ruimte-menu'
+                    role='menu'
+                    data-qa-id='mel-ruimte-menu'
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className='puls-uitstel-kop'>{t('Простір сповіщень', 'Meldingsruimte')}</div>
+                    <button
+                      type='button'
+                      role='menuitemradio'
+                      aria-checked={ruimte === 'prive'}
+                      className={`puls-uitstel-optie${ruimte === 'prive' ? ' is-gekozen' : ''}`}
+                      data-qa-id='mel-ruimte-optie-prive'
+                      onClick={() => {
+                        setRuimteMenuOpen(false);
+                        onWisselRuimte?.('prive');
+                      }}
+                    >
+                      <span className='mel-ruimte-menu-badge' data-ruimte='prive' aria-hidden='true'>О</span>
+                      <span>{t('Особистий', 'Privé')}</span>
+                      {ruimte === 'prive' && <Check className='mel-ruimte-check' size={13} aria-hidden='true' />}
+                    </button>
+                    <button
+                      type='button'
+                      role='menuitemradio'
+                      aria-checked={ruimte === 'technisch'}
+                      className={`puls-uitstel-optie${ruimte === 'technisch' ? ' is-gekozen' : ''}`}
+                      data-qa-id='mel-ruimte-optie-technisch'
+                      onClick={() => {
+                        setRuimteMenuOpen(false);
+                        if (onWisselRuimte) {
+                          onWisselRuimte('technisch');
+                        } else if (techBanner?.onOpen) {
+                          techBanner.onOpen();
+                        }
+                      }}
+                    >
+                      <span className='mel-ruimte-menu-badge' data-ruimte='technisch' aria-hidden='true'>Т</span>
+                      <span>{t('Технічний', 'Technisch')}</span>
+                      {techBanner && techBanner.aantal > 0 && (
+                        <b className='mel-ruimte-menu-teller'>{techBanner.aantal}</b>
+                      )}
+                      {ruimte === 'technisch' && <Check className='mel-ruimte-check' size={13} aria-hidden='true' />}
+                    </button>
+                    <div className='mel-ruimte-menu-lijn' role='separator' />
+                    <button
+                      type='button'
+                      role='menuitem'
+                      className='puls-uitstel-optie'
+                      onClick={() => {
+                        setRuimteMenuOpen(false);
+                        openFlexInstellingen('filter');
+                      }}
+                    >
+                      <span className='puls-uitstel-icoon' aria-hidden='true'><SlidersHorizontal /></span>
+                      <span>{t('Налаштування потоку та фільтрів', 'Stroom- en filterinstellingen')}</span>
+                    </button>
+                  </div>
                 )}
-              </button>
+              </div>
 
               <IcoonActieKnop
                 className='puls-filter-schakel'
-                toon={filterOpen || heeftActiefFilter ? 'actief' : 'standaard'}
-                stip={heeftActiefFilter}
+                toon={filterOpen || heeftActiefFilter || toonGroepering || toonVoorkeuren || dndActief ? 'actief' : 'standaard'}
+                stip={heeftActiefFilter || dndActief}
                 icoon={<Search aria-hidden='true' />}
                 label={
                   isAanraakScherm
-                    ? t('Пошук, канали та звук', 'Zoeken, kanalen en geluid')
-                    : t('Пошук, канали та звук (клавіша /)', 'Zoeken, kanalen en geluid (toets /)')
+                    ? t('Пошук, фільтри та інструменти', 'Zoeken, filters en hulpmiddelen')
+                    : t('Пошук, фільтри та інструменти (клавіша /)', 'Zoeken, filters en hulpmiddelen (toets /)')
                 }
-                ariaLabel={t('Пошук і фільтри каналів', 'Zoeken en kanaalfilters')}
+                ariaLabel={t('Пошук і фільтри', 'Zoeken en filters')}
                 data-qa-id='puls-filter-knop'
                 aria-pressed={filterOpen || heeftActiefFilter}
                 aria-expanded={filterOpen}
                 onClick={() => {
                   setToonVoorkeuren(false);
                   setToonGroepering(false);
+                  setRuimteMenuOpen(false);
+                  setDndMenuOpen(false);
                   setFilterOpen((v) => {
                     const volgende = !v;
                     if (volgende) requestAnimationFrame(() => zoekInputRef.current?.focus());
@@ -1848,87 +1927,6 @@ export default function MeldingenPortaal({
                   });
                 }}
               />
-
-              <IcoonActieKnop
-                className='puls-groepering-schakel'
-                toon={toonGroepering ? 'actief' : 'standaard'}
-                icoon={<Layers aria-hidden='true' />}
-                label={t('Налаштування та правила групування сповіщень', 'Instellingen en regels voor groepering')}
-                ariaLabel={t('Групування', 'Groepering')}
-                srTekst={t('Групування', 'Groepering')}
-                data-qa-id='puls-groepering-knop'
-                aria-pressed={toonGroepering}
-                onClick={() => {
-                  setToonVoorkeuren(false);
-                  setToonGroepering((v) => !v);
-                }}
-              />
-
-              <IcoonActieKnop
-                toon={toonVoorkeuren ? 'actief' : 'standaard'}
-                icoon={<SlidersHorizontal aria-hidden='true' />}
-                label={t('Швидкі налаштування типів сповіщень', 'Snelle instellingen per soort')}
-                ariaLabel={t('Типи сповіщень', 'Soorten meldingen')}
-                aria-pressed={toonVoorkeuren}
-                onClick={() => {
-                  setToonGroepering(false);
-                  setToonVoorkeuren((v) => !v);
-                }}
-              />
-
-              {onZetNietStoren && (
-                <div className='puls-uitstel-anker'>
-                  <IcoonActieKnop
-                    toon={dndActief ? 'actief' : 'standaard'}
-                    icoon={<Moon aria-hidden='true' />}
-                    label={t('Не турбувати (безпека все одно проходить)', 'Niet storen (beveiliging blijft zichtbaar)')}
-                    ariaLabel={t('Не турбувати', 'Niet storen')}
-                    aria-pressed={dndActief}
-                    aria-expanded={dndMenuOpen}
-                    onClick={() => setDndMenuOpen((v) => !v)}
-                  />
-                  {dndMenuOpen && (
-                    <div className='puls-uitstel-menu puls-dnd-menu' role='menu' onClick={(e) => e.stopPropagation()}>
-                      <div className='puls-uitstel-kop'>{t('Режим тиші (без звуку й спливання)', 'Stiltestand (geen geluid of pop-ups)')}</div>
-                      {dndActief && (
-                        <button
-                          type='button'
-                          role='menuitem'
-                          className='puls-uitstel-optie is-toon-smaragd'
-                          onClick={() => {
-                            onZetNietStoren(null);
-                            setDndMenuOpen(false);
-                          }}
-                        >
-                          <span className='puls-uitstel-icoon' aria-hidden='true'><Bell /></span>
-                          <span>{t('Вимкнути «Не турбувати» зараз', '«Niet storen» nu uitzetten')}</span>
-                        </button>
-                      )}
-                      {DND_KEUZES_MIN.map((min) => (
-                        <button
-                          key={min}
-                          type='button'
-                          role='menuitem'
-                          className='puls-uitstel-optie is-toon-indigo'
-                          onClick={() => {
-                            onZetNietStoren(min);
-                            setDndMenuOpen(false);
-                          }}
-                        >
-                          <span className='puls-uitstel-icoon' aria-hidden='true'><Moon /></span>
-                          <span>
-                            {min < 60
-                              ? t(`На ${min} хвилин`, `${min} minuten`)
-                              : min < 480
-                                ? t(`На ${min / 60} год`, `${min / 60} uur`)
-                                : t('До ранку (8 год)', 'Tot de ochtend (8 uur)')}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
 
               {isCompactSchaal ? (
                 <IcoonActieKnop
@@ -1985,7 +1983,7 @@ export default function MeldingenPortaal({
 
           {dndActief && nietStorenTot ? (
             <div ref={dndStrookRef} className='puls-dnd-strook' role='status'>
-              <Moon aria-hidden='true' />
+              <BellOff aria-hidden='true' />
               <span>
                 {t('Не турбувати до ', 'Niet storen tot ')}
                 {new Date(nietStorenTot).toLocaleTimeString(lang === 'nl' ? 'nl-BE' : 'uk-UA', { hour: '2-digit', minute: '2-digit' })}
@@ -2048,23 +2046,6 @@ export default function MeldingenPortaal({
                     />
                   ))}
                 </div>
-
-                <IcoonActieKnop
-                  className='puls-alles-klap-knop'
-                  toon={effectiefAllesOpen ? 'actief' : 'standaard'}
-                  icoon={effectiefAllesOpen ? <ChevronsDownUp aria-hidden='true' /> : <ChevronsUpDown aria-hidden='true' />}
-                  label={
-                    effectiefAllesOpen
-                      ? t('Згорнути всі сповіщення в капсули', 'Alle meldingen inklappen tot capsules')
-                      : t('Розгорнути всі сповіщення', 'Alle meldingen uitklappen')
-                  }
-                  aria-pressed={effectiefAllesOpen}
-                  data-qa-id='puls-alles-uitklappen'
-                  onClick={() => {
-                    setSpatieOpenId('');
-                    setGlobaalUitgeklapt(!effectiefAllesOpen);
-                  }}
-                />
               </div>
 
               {/* Компактна однорядкова смуга керування типом, сортуванням та очищенням прочитаних + згортана палітра всіх типів */}
@@ -2281,6 +2262,110 @@ export default function MeldingenPortaal({
                       onClick={onToggleSound}
                     />
                   </div>
+                </div>
+
+                <div className='mel-lade-gereedschap' data-geen-veeg='1'>
+                  <IcoonActieKnop
+                    className='puls-groepering-schakel'
+                    toon={toonGroepering ? 'actief' : 'standaard'}
+                    icoon={<Layers aria-hidden='true' />}
+                    label={t('Налаштування та правила групування сповіщень', 'Instellingen en regels voor groepering')}
+                    ariaLabel={t('Групування', 'Groepering')}
+                    srTekst={t('Групування', 'Groepering')}
+                    zichtbareTekst={t('Групування', 'Groepering')}
+                    data-qa-id='puls-groepering-knop'
+                    aria-pressed={toonGroepering}
+                    onClick={() => {
+                      setToonVoorkeuren(false);
+                      setToonGroepering((v) => !v);
+                    }}
+                  />
+
+                  <IcoonActieKnop
+                    toon={toonVoorkeuren ? 'actief' : 'standaard'}
+                    icoon={<SlidersHorizontal aria-hidden='true' />}
+                    label={t('Швидкі налаштування типів сповіщень', 'Snelle instellingen per soort')}
+                    ariaLabel={t('Типи сповіщень', 'Soorten meldingen')}
+                    zichtbareTekst={t('Типи', 'Soorten')}
+                    aria-pressed={toonVoorkeuren}
+                    onClick={() => {
+                      setToonGroepering(false);
+                      setToonVoorkeuren((v) => !v);
+                    }}
+                  />
+
+                  <IcoonActieKnop
+                    className='puls-alles-klap-knop'
+                    toon={effectiefAllesOpen ? 'actief' : 'standaard'}
+                    icoon={effectiefAllesOpen ? <ChevronsDownUp aria-hidden='true' /> : <ChevronsUpDown aria-hidden='true' />}
+                    label={
+                      effectiefAllesOpen
+                        ? t('Згорнути всі сповіщення в капсули', 'Alle meldingen inklappen tot capsules')
+                        : t('Розгорнути всі сповіщення', 'Alle meldingen uitklappen')
+                    }
+                    zichtbareTekst={effectiefAllesOpen ? t('Згорнути всі', 'Alles inklappen') : t('Розгорнути всі', 'Alles uitklappen')}
+                    aria-pressed={effectiefAllesOpen}
+                    data-qa-id='puls-alles-uitklappen'
+                    onClick={() => {
+                      setSpatieOpenId('');
+                      setGlobaalUitgeklapt(!effectiefAllesOpen);
+                    }}
+                  />
+
+                  {onZetNietStoren && (
+                    <div className='puls-uitstel-anker'>
+                      <IcoonActieKnop
+                        toon={dndActief ? 'actief' : 'standaard'}
+                        icoon={<BellOff aria-hidden='true' />}
+                        label={t('Не турбувати (безпека все одно проходить)', 'Niet storen (beveiliging blijft zichtbaar)')}
+                        ariaLabel={t('Не турбувати', 'Niet storen')}
+                        zichtbareTekst={t('Тиша', 'Stilte')}
+                        aria-pressed={dndActief}
+                        aria-expanded={dndMenuOpen}
+                        onClick={() => setDndMenuOpen((v) => !v)}
+                      />
+                      {dndMenuOpen && (
+                        <div className='puls-uitstel-menu puls-dnd-menu' role='menu' onClick={(e) => e.stopPropagation()}>
+                          <div className='puls-uitstel-kop'>{t('Режим тиші (без звуку й спливання)', 'Stiltestand (geen geluid of pop-ups)')}</div>
+                          {dndActief && (
+                            <button
+                              type='button'
+                              role='menuitem'
+                              className='puls-uitstel-optie is-toon-smaragd'
+                              onClick={() => {
+                                onZetNietStoren(null);
+                                setDndMenuOpen(false);
+                              }}
+                            >
+                              <span className='puls-uitstel-icoon' aria-hidden='true'><Bell /></span>
+                              <span>{t('Вимкнути «Не турбувати» зараз', '«Niet storen» nu uitzetten')}</span>
+                            </button>
+                          )}
+                          {DND_KEUZES_MIN.map((min) => (
+                            <button
+                              key={min}
+                              type='button'
+                              role='menuitem'
+                              className='puls-uitstel-optie is-toon-indigo'
+                              onClick={() => {
+                                onZetNietStoren(min);
+                                setDndMenuOpen(false);
+                              }}
+                            >
+                              <span className='puls-uitstel-icoon' aria-hidden='true'><BellOff /></span>
+                              <span>
+                                {min < 60
+                                  ? t(`На ${min} хвилин`, `${min} minuten`)
+                                  : min < 480
+                                    ? t(`На ${min / 60} год`, `${min / 60} uur`)
+                                    : t('До ранку (8 год)', 'Tot de ochtend (8 uur)')}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className='mel-kanaal-chips puls-kanaal-chips'>
@@ -2568,7 +2653,7 @@ export default function MeldingenPortaal({
                               slim.sluitStilteSuggestie(true);
                             }}
                           >
-                            <Moon aria-hidden='true' />
+                            <BellOff aria-hidden='true' />
                             <span>{t('Тихо в журнал', 'Stil in logboek')}</span>
                           </button>
                         </div>
@@ -2585,6 +2670,32 @@ export default function MeldingenPortaal({
                             'Alle achtergrondtaken staan in het archief en het soortenregister staat op /melding.',
                           )}
                         </span>
+                        <div className='puls-leeg-acties'>
+                          {(kanaalFilter !== 'alle' || alleenDitSubdomein || zoek.trim().length > 0) && (
+                            <button
+                              type='button'
+                              className='mel-knop mel-knop-zacht'
+                              data-qa-id='puls-leeg-wis-filters'
+                              onClick={() => {
+                                setKanaalFilter('alle');
+                                setAlleenDitSubdomein(false);
+                                setZoek('');
+                              }}
+                            >
+                              {t('Скинути фільтри', 'Filters wissen')}
+                            </button>
+                          )}
+                          {statusFilter === 'actief' && tellers.totaal > 0 && (
+                            <button
+                              type='button'
+                              className='mel-knop puls-leeg-wisselaar'
+                              data-qa-id='puls-leeg-naar-alle'
+                              onClick={() => setStatusFilter('alle')}
+                            >
+                              {t(`Показати всі події (${tellers.totaal})`, `Alle meldingen tonen (${tellers.totaal})`)}
+                            </button>
+                          )}
+                        </div>
                       </div>
                     ) : (
                       <>

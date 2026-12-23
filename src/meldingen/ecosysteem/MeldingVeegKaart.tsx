@@ -418,7 +418,8 @@ export default function MeldingVeegKaart({
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!veegRegels.actief || e.button > 0) return;
     const doel = e.target as HTMLElement | null;
-    if (doel?.closest('button,a,input,select,textarea,audio,video,iframe,[data-geen-veeg]')) return;
+    const geblokkeerd = doel?.closest('button,a,input,select,textarea,audio,video,iframe,[data-geen-veeg]');
+    if (geblokkeerd && !geblokkeerd.classList.contains('mel-kaart-titel-knop')) return;
     sleep.current = { actief: true, id: e.pointerId, startX: e.clientX, startY: e.clientY, laatsteDx: 0, locked: null };
   };
 
@@ -434,6 +435,7 @@ export default function MeldingVeegKaart({
       }
       if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) {
         sleep.current.locked = 'hor';
+        if (typeof window !== 'undefined') window.getSelection?.()?.removeAllRanges?.();
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
         } catch {
@@ -529,35 +531,38 @@ export default function MeldingVeegKaart({
     hintTimerRef.current = window.setTimeout(() => setVerouderdHint(''), 5200);
   };
 
-  const bevestigingBeschikbaarheid = useMemo(
-    () =>
-      bepaalActieBeschikbaarheid(gebeurtenis, { id: 'bevestig', soort: 'api' }, {
-        uitgevoerdeSleutels: samengevoegdeUitgevoerdeSleutels,
-        stroom: stroomVoorBeschikbaarheid,
-      }),
-    [gebeurtenis, samengevoegdeUitgevoerdeSleutels, stroomVoorBeschikbaarheid],
-  );
-
-  const inlogBevestigingsStaat = useMemo(
-    () =>
-      bepaalInlogBevestigingsStaat(gebeurtenis, {
-        apparaatId: vindApparaatIdVoorBevestiging(gebeurtenis),
-        stroom: stroomVoorBeschikbaarheid,
-      }),
-    [gebeurtenis, stroomVoorBeschikbaarheid],
-  );
-
   const paginaSignaalId =
     typeof gebeurtenis.meta?.paginaSignaalId === 'string' ? gebeurtenis.meta.paginaSignaalId : '';
   const isPaginaSignaalMetEigenActie =
     Boolean(paginaSignaalId) && gebeurtenis.acties.some((a) => a.id.startsWith('ps:'));
   const heeftBevestigingsNiveau =
     !isPaginaSignaalMetEigenActie && (verrijkt.niveau === 'gevaar' || verrijkt.niveau === 'besluit');
-  const vereistBevestiging =
+  const isActiefBesluit =
     heeftBevestigingsNiveau &&
     gebeurtenis.status !== 'opgelost' &&
-    gebeurtenis.status !== 'archief' &&
-    bevestigingBeschikbaarheid.beschikbaar;
+    gebeurtenis.status !== 'archief';
+  const bevestigingBeschikbaarheid = useMemo(
+    () =>
+      isActiefBesluit
+        ? bepaalActieBeschikbaarheid(gebeurtenis, { id: 'bevestig', soort: 'api' }, {
+            uitgevoerdeSleutels: samengevoegdeUitgevoerdeSleutels,
+            stroom: stroomVoorBeschikbaarheid,
+          })
+        : { beschikbaar: true, redenUk: '', redenNl: '' },
+    [isActiefBesluit, gebeurtenis, samengevoegdeUitgevoerdeSleutels, stroomVoorBeschikbaarheid],
+  );
+  const vereistBevestiging = isActiefBesluit && bevestigingBeschikbaarheid.beschikbaar;
+
+  const inlogBevestigingsStaat = useMemo(
+    () =>
+      isActiefBesluit
+        ? bepaalInlogBevestigingsStaat(gebeurtenis, {
+            apparaatId: vindApparaatIdVoorBevestiging(gebeurtenis),
+            stroom: stroomVoorBeschikbaarheid,
+          })
+        : { toonDitWasIk: true },
+    [isActiefBesluit, gebeurtenis, stroomVoorBeschikbaarheid],
+  );
 
   const voerActie = async (actie: MeldingActie) => {
     const beschik = bepaalActieBeschikbaarheid(gebeurtenis, actie, {
@@ -619,8 +624,37 @@ export default function MeldingVeegKaart({
       }
       return;
     }
+    const behandelSlimmeNavigatie = (href: string, actie?: MeldingActie): boolean => {
+      if (typeof window === 'undefined' || gebeurtenis.subdomein !== 'mail') return false;
+      if (!window.location.hostname.startsWith('mail.')) return false;
+      let msgId = typeof gebeurtenis.meta?.messageId === 'string' ? gebeurtenis.meta.messageId.trim() : '';
+      let accId = typeof gebeurtenis.meta?.accountId === 'string' ? gebeurtenis.meta.accountId.trim() : '';
+      if (!msgId) {
+        try {
+          const url = new URL(href, window.location.origin);
+          msgId = (url.searchParams.get('messageId') || url.searchParams.get('id') || '').trim();
+          if (!accId) accId = (url.searchParams.get('accountId') || '').trim();
+        } catch {
+          /* стандартна навігація */
+        }
+      }
+      if (!msgId) return false;
+      window.dispatchEvent(
+        new CustomEvent('mijn-ruimte:mail-open-actie', {
+          detail: {
+            messageId: msgId,
+            accountId: accId || undefined,
+            actie: actie?.id === 'mail-antwoorden' ? 'antwoorden' : 'openen',
+          },
+        }),
+      );
+      if (actie) onOpenActie?.(actie);
+      return true;
+    };
+
     const veiligeHref = veiligeMeldingUrl(actie.href, 500);
     if (veiligeHref) {
+      if (behandelSlimmeNavigatie(veiligeHref, actie)) return;
       onOpenActie?.(actie);
       if (typeof window !== 'undefined') window.location.assign(veiligeHref);
     }
@@ -638,6 +672,37 @@ export default function MeldingVeegKaart({
   const paginaLink = veiligeMeldingUrl(gebeurtenis.meta?.link, 500) || '';
   const primaireActieHref =
     gebeurtenis.acties.filter((a) => a.soort !== 'api').map((a) => veiligeMeldingUrl(a.href, 500)).find(Boolean) || paginaLink;
+  const beveiligingNietIkHref =
+    primaireActieHref || veiligeMeldingUrl('https://id.tarasevych.com/sessies', 500) || 'https://id.tarasevych.com/sessies';
+  const behandelLinkKlik = (href: string, actie: MeldingActie | undefined, e: { preventDefault: () => void; stopPropagation: () => void }) => {
+    e.stopPropagation();
+    if (typeof window !== 'undefined' && gebeurtenis.subdomein === 'mail' && window.location.hostname.startsWith('mail.')) {
+      let msgId = typeof gebeurtenis.meta?.messageId === 'string' ? gebeurtenis.meta.messageId.trim() : '';
+      let accId = typeof gebeurtenis.meta?.accountId === 'string' ? gebeurtenis.meta.accountId.trim() : '';
+      if (!msgId) {
+        try {
+          const parsed = new URL(href, window.location.origin);
+          msgId = (parsed.searchParams.get('messageId') || parsed.searchParams.get('id') || '').trim();
+          if (!accId) accId = (parsed.searchParams.get('accountId') || '').trim();
+        } catch {
+          /* звичайний перехід за посиланням */
+        }
+      }
+      if (msgId) {
+        e.preventDefault();
+        window.dispatchEvent(
+          new CustomEvent('mijn-ruimte:mail-open-actie', {
+            detail: {
+              messageId: msgId,
+              accountId: accId || undefined,
+              actie: actie?.id === 'mail-antwoorden' ? 'antwoorden' : 'openen',
+            },
+          }),
+        );
+      }
+    }
+    if (actie) onOpenActie?.(actie);
+  };
   const eigenActies = useMemo(
     () =>
       gebeurtenis.acties.filter(
@@ -653,19 +718,21 @@ export default function MeldingVeegKaart({
   );
   const eigenActiesMetStaat = useMemo(
     () =>
-      eigenActies.map((actie) => ({
-        actie,
-        staat: bepaalActieBeschikbaarheid(gebeurtenis, actie, {
-          uitgevoerdeSleutels: samengevoegdeUitgevoerdeSleutels,
-          stroom: stroomVoorBeschikbaarheid,
-        }),
-      })),
+      eigenActies.length
+        ? eigenActies.map((actie) => ({
+            actie,
+            staat: bepaalActieBeschikbaarheid(gebeurtenis, actie, {
+              uitgevoerdeSleutels: samengevoegdeUitgevoerdeSleutels,
+              stroom: stroomVoorBeschikbaarheid,
+            }),
+          }))
+        : [],
     [eigenActies, gebeurtenis, samengevoegdeUitgevoerdeSleutels, stroomVoorBeschikbaarheid],
   );
-  const actueleEigenActies = useMemo(
-    () => eigenActiesMetStaat.filter((x) => x.staat.beschikbaar).map((x) => x.actie),
-    [eigenActiesMetStaat],
-  );
+  const actueleEigenActies = useMemo(() => {
+    const beschikbare = eigenActiesMetStaat.filter((x) => x.staat.beschikbaar).map((x) => x.actie);
+    return kluisInlineSlot ? beschikbare.filter((act) => !act.id.endsWith(':ontgrendel-kaart')) : beschikbare;
+  }, [eigenActiesMetStaat, kluisInlineSlot]);
   const heeftActieveBijlageOfActie =
     gebeurtenis.status !== 'opgelost' &&
     gebeurtenis.status !== 'archief' &&
@@ -789,7 +856,20 @@ export default function MeldingVeegKaart({
             className={`mel-veeg-achtergrond is-${richting}${veegEval.uitvoeren ? '' : ' is-geblokkeerd'}`}
             aria-hidden='true'
           >
-            {veegEval.uitvoeren ? veegLabel(veegEval.actie, lang) : t('Захист безпеки', 'Beveiligingsblokkade')}
+            {veegEval.uitvoeren ? (
+              veegEval.actie === 'archief' ? (
+                <Archive size={15} aria-hidden='true' />
+              ) : veegEval.actie === 'gelezen' || veegEval.actie === 'ongelezen' ? (
+                veegEval.actie === 'gelezen' ? <Check size={15} aria-hidden='true' /> : <BellDot size={15} aria-hidden='true' />
+              ) : veegEval.actie === 'uitstellen' ? (
+                <Clock3 size={15} aria-hidden='true' />
+              ) : (
+                <ChevronDown size={15} aria-hidden='true' />
+              )
+            ) : (
+              <ShieldAlert size={15} aria-hidden='true' />
+            )}
+            <span>{veegEval.uitvoeren ? veegLabel(veegEval.actie, lang) : t('Захист безпеки', 'Beveiligingsblokkade')}</span>
           </div>
         )}
 
@@ -835,6 +915,7 @@ export default function MeldingVeegKaart({
                   aria-expanded={open}
                   onClick={(e) => {
                     e.stopPropagation();
+                    if (negeerKlikRef.current) return;
                     wisselKapselOpen();
                   }}
                 >
@@ -950,6 +1031,145 @@ export default function MeldingVeegKaart({
                   {citaatTekst}
                 </div>
               )}
+
+              {/* Однорядкові круглі кнопки-капсули та компактна картка файла всередині колонки змісту, щоб не обрізатися й ковзати разом із капсулою */}
+              {toonOnderKapsels && (
+                <div
+                  className='puls-kapsel-onder-rij'
+                  data-geen-veeg='1'
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <span className='puls-kapsel-koppeling' aria-hidden='true' />
+
+                  {vereistBevestiging ? (
+                    verrijkt.niveau === 'gevaar' ? (
+                      <>
+                        <a
+                          className='puls-bevestig-pil is-fout'
+                          href={beveiligingNietIkHref}
+                          data-qa-id='puls-onder-niet-ik'
+                          onClick={(e) => behandelLinkKlik(beveiligingNietIkHref, undefined, e)}
+                        >
+                          <ShieldAlert aria-hidden='true' />
+                          <span>{verrijkt.knoppenPaar?.[0] || t('Це не я', 'Dit was ik niet')}</span>
+                        </a>
+                        {inlogBevestigingsStaat.toonDitWasIk && (
+                          <button type='button' className='puls-bevestig-pil is-goed' data-qa-id='puls-onder-was-ik' onClick={() => void bevestigDitWasIk()}>
+                            <ShieldCheck aria-hidden='true' />
+                            <span>{verrijkt.knoppenPaar?.[1] || t('Це я', 'Dit was ik')}</span>
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type='button'
+                          className='puls-bevestig-pil is-zacht'
+                          onClick={() => {
+                            markeerActieLokaalUitgevoerd('bevestig');
+                            void onStatus('archief');
+                          }}
+                        >
+                          <XCircle aria-hidden='true' />
+                          <span>{verrijkt.knoppenPaar?.[0] || t('Відхилити', 'Weigeren')}</span>
+                        </button>
+                        {primaireActieHref ? (
+                          <a className='puls-bevestig-pil is-let' href={primaireActieHref} onClick={(e) => behandelLinkKlik(primaireActieHref, undefined, e)}>
+                            <KeyRound aria-hidden='true' />
+                            <span>{verrijkt.knoppenPaar?.[1] || t('Дозволити', 'Toestaan')}</span>
+                          </a>
+                        ) : (
+                          <button
+                            type='button'
+                            className='puls-bevestig-pil is-let'
+                            onClick={() => {
+                              markeerActieLokaalUitgevoerd('bevestig');
+                              void onStatus('opgelost');
+                            }}
+                          >
+                            <KeyRound aria-hidden='true' />
+                            <span>{verrijkt.knoppenPaar?.[1] || t('Дозволити', 'Toestaan')}</span>
+                          </button>
+                        )}
+                      </>
+                    )
+                  ) : (
+                    <>
+                      {gebeurtenis.bijlagen.length > 0 && (() => {
+                        const eerste = gebeurtenis.bijlagen[0];
+                        const info = classificeerBijlage(eerste);
+                        const ext = kortBestandExt(eerste.naam);
+                        return (
+                          <div className={`puls-bestand-stroom-kader${gebeurtenis.bijlagen.length > 1 ? ' is-stapel' : ''}`}>
+                            <button
+                              type='button'
+                              className={`puls-bevestig-pil is-bestand is-bestand-kaart is-formaat-${info.soort}`}
+                              title={t(
+                                `Відкрити файл: ${eerste.naam}`,
+                                `Bestand openen: ${eerste.naam}`,
+                              )}
+                              onClick={() => openSnelBijlage(0)}
+                            >
+                              <span className='puls-bestand-ext-blok' aria-hidden='true'>
+                                {ext}
+                              </span>
+                              <span className='puls-bestand-tekst-blok'>
+                                <span className='puls-bestand-titel-tekst'>
+                                  {eerste.naam}
+                                  {gebeurtenis.bijlagen.length > 1 ? ` +${gebeurtenis.bijlagen.length - 1}` : ''}
+                                </span>
+                                <small className='puls-bestand-grootte-tekst'>
+                                  {formaatGrootte(eerste.grootteBytes)}
+                                  {gebeurtenis.bijlagen.length > 1
+                                    ? ` · ${gebeurtenis.bijlagen[1].naam}`
+                                    : ''}
+                                </small>
+                              </span>
+                              <Download className='puls-bestand-actie-icoon' aria-hidden='true' />
+                            </button>
+                          </div>
+                        );
+                      })()}
+
+                      {actueleEigenActies.slice(0, gebeurtenis.bijlagen.length > 0 ? 1 : 2).map((act, actIdx) => {
+                        const actHref = veiligeMeldingUrl(act.href, 500);
+                        const actLabel = lang === 'nl' ? act.labelNl : act.labelUk;
+                        const isPrimair =
+                          act.id === 'mail-antwoorden' ||
+                          act.id.endsWith(':ontgrendel-kaart') ||
+                          act.id.endsWith(':herladen') ||
+                          (actIdx === 0 && actueleEigenActies.length > 1 && !act.id.endsWith(':sluiten'));
+                        return act.soort !== 'api' && actHref ? (
+                          <a
+                            key={act.id}
+                            className={`puls-bevestig-pil ${isPrimair ? 'is-primair-knop' : 'is-zacht'}`}
+                            href={actHref}
+                            onClick={(e) => behandelLinkKlik(actHref, act, e)}
+                          >
+                            <span>{actLabel}</span>
+                          </a>
+                        ) : (
+                          <button
+                            key={act.id}
+                            type='button'
+                            className={`puls-bevestig-pil ${isPrimair ? 'is-primair-knop' : 'is-zacht'}`}
+                            disabled={uitvoerBezig === act.id}
+                            onClick={() => void voerActie(act)}
+                          >
+                            <span>{actLabel}</span>
+                          </button>
+                        );
+                      })}
+
+                      {gebeurtenis.bijlagen.length > 0 && actueleEigenActies.length === 0 && paginaLink && (
+                        <a className='puls-bevestig-pil is-zacht' href={paginaLink} onClick={(e) => behandelLinkKlik(paginaLink, undefined, e)}>
+                          <span>{t('Відкрити', 'Openen')}</span>
+                        </a>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -1026,7 +1246,7 @@ export default function MeldingVeegKaart({
                 ))}
               </div>
             );
-            if (!gedeeldeWeergave) return oudeStrook;
+            if (!open || !gedeeldeWeergave) return oudeStrook;
             return (
               <Suspense fallback={oudeStrook}>
                 <div className='mel-bijlagen-kaarten' data-geen-veeg='1'>
@@ -1053,30 +1273,15 @@ export default function MeldingVeegKaart({
               {!isPaginaSignaalMetEigenActie && verrijkt.niveau === 'gevaar' ? (
                 bevestigingBeschikbaarheid.beschikbaar ? (
                   <>
-                    {primaireActieHref ? (
-                      <a
-                        className='puls-bevestig-pil is-fout'
-                        href={primaireActieHref}
-                        data-qa-id='puls-kaart-niet-ik'
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <ShieldAlert aria-hidden='true' />
-                        <span>{verrijkt.knoppenPaar?.[0] || t('Це не я', 'Dit was ik niet')}</span>
-                      </a>
-                    ) : (
-                      <button
-                        type='button'
-                        className='puls-bevestig-pil is-fout'
-                        data-qa-id='puls-kaart-niet-ik'
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setOpen(true);
-                        }}
-                      >
-                        <ShieldAlert aria-hidden='true' />
-                        <span>{verrijkt.knoppenPaar?.[0] || t('Це не я', 'Dit was ik niet')}</span>
-                      </button>
-                    )}
+                    <a
+                      className='puls-bevestig-pil is-fout'
+                      href={beveiligingNietIkHref}
+                      data-qa-id='puls-kaart-niet-ik'
+                      onClick={(e) => behandelLinkKlik(beveiligingNietIkHref, undefined, e)}
+                    >
+                      <ShieldAlert aria-hidden='true' />
+                      <span>{verrijkt.knoppenPaar?.[0] || t('Це не я', 'Dit was ik niet')}</span>
+                    </a>
                     {inlogBevestigingsStaat.toonDitWasIk && (
                       <button
                         type='button'
@@ -1477,156 +1682,13 @@ export default function MeldingVeegKaart({
             </>
           )}
         </div>
+        {kluisInlineSlot ? (
+          <div className='puls-kluis-in-stroom-kader' data-geen-veeg='1' onClick={(e) => e.stopPropagation()}>
+            {kluisInlineSlot}
+          </div>
+        ) : null}
       </article>
       </div>
-
-      {/* Однорядкові круглі кнопки-капсули, прив’язані знизу до сповіщення (для вибору «Це не я / Це я», дозволу ШІ, відкриття файла чи спеціальної дії).
-          У згорнутому стані тут відображаються ЛИШЕ актуальні дії; неактуальні автоматично ховаються. */}
-      {toonOnderKapsels && (
-        <div
-          className='puls-kapsel-onder-rij'
-          data-geen-veeg='1'
-          style={offsetX ? { transform: `translate3d(${offsetX}px, 0, 0)` } : undefined}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <span className='puls-kapsel-koppeling' aria-hidden='true' />
-
-          {vereistBevestiging ? (
-            verrijkt.niveau === 'gevaar' ? (
-              <>
-                {primaireActieHref ? (
-                  <a className='puls-bevestig-pil is-fout' href={primaireActieHref} data-qa-id='puls-onder-niet-ik'>
-                    <ShieldAlert aria-hidden='true' />
-                    <span>{verrijkt.knoppenPaar?.[0] || t('Це не я', 'Dit was ik niet')}</span>
-                  </a>
-                ) : (
-                  <button type='button' className='puls-bevestig-pil is-fout' data-qa-id='puls-onder-niet-ik' onClick={() => setOpen(true)}>
-                    <ShieldAlert aria-hidden='true' />
-                    <span>{verrijkt.knoppenPaar?.[0] || t('Це не я', 'Dit was ik niet')}</span>
-                  </button>
-                )}
-                {inlogBevestigingsStaat.toonDitWasIk && (
-                  <button type='button' className='puls-bevestig-pil is-goed' data-qa-id='puls-onder-was-ik' onClick={() => void bevestigDitWasIk()}>
-                    <ShieldCheck aria-hidden='true' />
-                    <span>{verrijkt.knoppenPaar?.[1] || t('Це я', 'Dit was ik')}</span>
-                  </button>
-                )}
-              </>
-            ) : (
-              <>
-                <button
-                  type='button'
-                  className='puls-bevestig-pil is-zacht'
-                  onClick={() => {
-                    markeerActieLokaalUitgevoerd('bevestig');
-                    void onStatus('archief');
-                  }}
-                >
-                  <XCircle aria-hidden='true' />
-                  <span>{verrijkt.knoppenPaar?.[0] || t('Відхилити', 'Weigeren')}</span>
-                </button>
-                {primaireActieHref ? (
-                  <a className='puls-bevestig-pil is-let' href={primaireActieHref}>
-                    <KeyRound aria-hidden='true' />
-                    <span>{verrijkt.knoppenPaar?.[1] || t('Дозволити', 'Toestaan')}</span>
-                  </a>
-                ) : (
-                  <button
-                    type='button'
-                    className='puls-bevestig-pil is-let'
-                    onClick={() => {
-                      markeerActieLokaalUitgevoerd('bevestig');
-                      void onStatus('opgelost');
-                    }}
-                  >
-                    <KeyRound aria-hidden='true' />
-                    <span>{verrijkt.knoppenPaar?.[1] || t('Дозволити', 'Toestaan')}</span>
-                  </button>
-                )}
-              </>
-            )
-          ) : (
-            <>
-              {gebeurtenis.bijlagen.length > 0 && (() => {
-                const eerste = gebeurtenis.bijlagen[0];
-                const info = classificeerBijlage(eerste);
-                const ext = kortBestandExt(eerste.naam);
-                return (
-                  <div className={`puls-bestand-stroom-kader${gebeurtenis.bijlagen.length > 1 ? ' is-stapel' : ''}`}>
-                    <button
-                      type='button'
-                      className={`puls-bevestig-pil is-bestand is-bestand-kaart is-formaat-${info.soort}`}
-                      title={t(
-                        `Відкрити файл: ${eerste.naam}`,
-                        `Bestand openen: ${eerste.naam}`,
-                      )}
-                      onClick={() => openSnelBijlage(0)}
-                    >
-                      <span className='puls-bestand-ext-blok' aria-hidden='true'>
-                        {ext}
-                      </span>
-                      <span className='puls-bestand-tekst-blok'>
-                        <span className='puls-bestand-titel-tekst'>
-                          {eerste.naam}
-                          {gebeurtenis.bijlagen.length > 1 ? ` +${gebeurtenis.bijlagen.length - 1}` : ''}
-                        </span>
-                        <small className='puls-bestand-grootte-tekst'>
-                          {formaatGrootte(eerste.grootteBytes)}
-                          {gebeurtenis.bijlagen.length > 1
-                            ? ` · ${gebeurtenis.bijlagen[1].naam}`
-                            : ''}
-                        </small>
-                      </span>
-                      <Download className='puls-bestand-actie-icoon' aria-hidden='true' />
-                    </button>
-                  </div>
-                );
-              })()}
-
-              {actueleEigenActies.slice(0, gebeurtenis.bijlagen.length > 0 ? 1 : 2).map((act, actIdx) => {
-                const actHref = veiligeMeldingUrl(act.href, 500);
-                const actLabel = lang === 'nl' ? act.labelNl : act.labelUk;
-                const isPrimair =
-                  act.id === 'mail-antwoorden' ||
-                  act.id.endsWith(':ontgrendel-kaart') ||
-                  act.id.endsWith(':herladen') ||
-                  (actIdx === 0 && actueleEigenActies.length > 1 && !act.id.endsWith(':sluiten'));
-                return act.soort !== 'api' && actHref ? (
-                  <a
-                    key={act.id}
-                    className={`puls-bevestig-pil ${isPrimair ? 'is-primair-knop' : 'is-zacht'}`}
-                    href={actHref}
-                    onClick={() => onOpenActie?.(act)}
-                  >
-                    <span>{actLabel}</span>
-                  </a>
-                ) : (
-                  <button
-                    key={act.id}
-                    type='button'
-                    className={`puls-bevestig-pil ${isPrimair ? 'is-primair-knop' : 'is-zacht'}`}
-                    disabled={uitvoerBezig === act.id}
-                    onClick={() => void voerActie(act)}
-                  >
-                    <span>{actLabel}</span>
-                  </button>
-                );
-              })}
-
-              {gebeurtenis.bijlagen.length > 0 && actueleEigenActies.length === 0 && paginaLink && (
-                <a className='puls-bevestig-pil is-zacht' href={paginaLink}>
-                  <span>{t('Відкрити', 'Openen')}</span>
-                </a>
-              )}
-            </>
-          )}
-        </div>
-      )}
-      {kluisInlineSlot ? (
-        <div className='puls-kluis-in-stroom-kader' data-geen-veeg='1' onClick={(e) => e.stopPropagation()}>
-          {kluisInlineSlot}
-        </div>
-      ) : null}
     </div>
   );
 }

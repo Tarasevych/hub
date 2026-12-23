@@ -21,6 +21,7 @@ import {
 } from './email-bevestiging-kern';
 import { eigenaarUserId } from './integraties-kluis';
 import { meld } from './melder';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 
 export const EMAIL_AFZENDER_DOMEIN = 'bevestiging.id.tarasevych.com';
 export const EMAIL_AFZENDER_ADRES = `geen-antwoord@${EMAIL_AFZENDER_DOMEIN}`;
@@ -534,7 +535,8 @@ export async function cloudflareWorkerAdapter(
 async function standaardMeldEigenaar(o: { titel: string; bericht: string; link?: string }): Promise<void> {
   const ownerId = await eigenaarUserId().catch(() => null);
   if (!ownerId) return;
-  await meld(ownerId, 'security', o.titel, o.bericht, o.link || '/beheer').catch(() => undefined);
+  const link = o.link || `https://${SERVICE_HOSTS.admin}/diagnostiek`;
+  await meld(ownerId, 'security', o.titel, o.bericht, link).catch(() => undefined);
 }
 
 /**
@@ -617,7 +619,7 @@ export async function verzendMetFallback(
       await meldFn({
         titel: 'Поштова доставка перейшла на запасний профіль',
         bericht: `Профіль ${eersteMisluktProfiel || 'netcup_smtp_relay'} недоступний — перехід на ${profiel.id} для ${maskedEmail}.${ipWaarschuwing}`,
-        link: '/beheer',
+        link: `https://${SERVICE_HOSTS.admin}/diagnostiek`,
       }).catch(() => undefined);
     }
 
@@ -672,7 +674,7 @@ export async function verzendMetFallback(
         await meldFn({
           titel: 'Основний профіль поштової доставки відновлено',
           bericht: 'Профіль netcup_smtp_relay знову працює — нові листи безпеки надсилаються основним каналом.',
-          link: '/beheer',
+          link: `https://${SERVICE_HOSTS.admin}/diagnostiek`,
         }).catch(() => undefined);
       }
 
@@ -696,7 +698,7 @@ export async function verzendMetFallback(
   await meldFn({
     titel: 'Збій доставки листа безпеки',
     bericht: `Лист для ${maskedEmail} залишився в черзі: жоден дозволений профіль не доставив повідомлення.`,
-    link: '/beheer',
+    link: `https://${SERVICE_HOSTS.admin}/diagnostiek`,
   }).catch(() => undefined);
 
   return {

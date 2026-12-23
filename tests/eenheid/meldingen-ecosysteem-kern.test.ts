@@ -62,7 +62,7 @@ export async function main(): Promise<number> {
       priveStd.geometrie.breedte === 460 &&
       priveStd.geometrie.hoogte === 600 &&
       priveStd.ai.alleenLokaalVoorBeveiliging === true &&
-      SUBDOMEINEN.length === 11 &&
+      SUBDOMEINEN.length === 12 &&
       KANALEN.length === 12 &&
       PRIORITEITEN.length === 4 &&
       GEBEURTENIS_STATUSSEN.length === 5 &&

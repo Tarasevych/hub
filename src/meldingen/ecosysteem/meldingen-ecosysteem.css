@@ -361,6 +361,7 @@
   inset: 0;
   display: flex;
   align-items: center;
+  gap: 6px;
   padding: 0 18px;
   font-size: 12px;
   font-weight: 700;
@@ -2343,7 +2344,7 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .puls-portaal .mel-kop-gereedschap .puls-icoon-knop.mel-ikoon-knop {
@@ -2777,7 +2778,7 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   border-radius: 999px;
   background: var(--surface);
   cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .puls-portaal .puls-kaart.is-kapsel.is-open,
@@ -3176,7 +3177,7 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.14s ease, border-color 0.14s ease;
+  transition: border-color 0.14s ease;
 }
 
 .puls-bevestig-pil::after {
@@ -3876,7 +3877,7 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   white-space: nowrap;
   flex: 0 0 auto;
   cursor: pointer;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, transform 0.12s ease;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, transform 0.12s ease;
 }
 
 .mel-ecosysteem-portaal.puls-portaal .mel-filters .mel-kanaal-chip.puls-type-tab:hover,
@@ -4305,7 +4306,7 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   font-size: 12.5px;
   font-weight: 650;
   cursor: pointer;
-  transition: background-color 0.14s ease, border-color 0.14s ease;
+  transition: border-color 0.14s ease;
 }
 
 .puls-toon-meer-knop:hover,
@@ -4338,50 +4339,6 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   border-radius: 999px;
 }
 
-.mel-ecosysteem-portaal[data-anker-kant='onder']::before,
-.mel-ecosysteem-portaal[data-anker-kant='boven']::before {
-  content: '';
-  position: absolute;
-  left: clamp(20px, var(--mel-pijl-offset, calc(100% - 28px)), calc(100% - 20px));
-  width: 28px;
-  height: 3px;
-  border-radius: 999px;
-  background: var(--mel-accent, var(--accent));
-  transform: translateX(-50%);
-  pointer-events: none;
-  z-index: 40;
-}
-
-.mel-ecosysteem-portaal[data-anker-kant='onder']::before {
-  top: 0;
-}
-
-.mel-ecosysteem-portaal[data-anker-kant='boven']::before {
-  bottom: 0;
-}
-
-.mel-ecosysteem-portaal[data-anker-kant='links']::before,
-.mel-ecosysteem-portaal[data-anker-kant='rechts']::before {
-  content: '';
-  position: absolute;
-  top: clamp(20px, var(--mel-pijl-offset, 28px), calc(100% - 20px));
-  width: 3px;
-  height: 28px;
-  border-radius: 999px;
-  background: var(--mel-accent, var(--accent));
-  transform: translateY(-50%);
-  pointer-events: none;
-  z-index: 40;
-}
-
-.mel-ecosysteem-portaal[data-anker-kant='links']::before {
-  left: 0;
-}
-
-.mel-ecosysteem-portaal[data-anker-kant='rechts']::before {
-  right: 0;
-}
-
 .mel-groep-houder {
   display: grid;
   gap: 6px;
@@ -4399,7 +4356,7 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   border-radius: 16px;
   background: var(--surface);
   cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .mel-groep-kaart:hover {
@@ -4636,7 +4593,7 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   font-size: 11px;
   font-weight: 650;
   cursor: pointer;
-  transition: background-color 0.14s ease, border-color 0.14s ease;
+  transition: border-color 0.14s ease;
 }
 
 .mel-groep-actie-knop > svg {
@@ -4853,7 +4810,7 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   color: var(--text);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.14s ease, background-color 0.14s ease;
+  transition: border-color 0.14s ease;
 }
 
 .mel-gp-modus-kaart.is-actief {
@@ -5465,16 +5422,16 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   height: 28px;
   min-height: 28px;
   padding: 0 10px;
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--panel);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accentText, var(--panel));
   box-shadow: none;
 }
 
 .mel-ecosysteem-portaal.puls-portaal .puls-filters-slank .puls-tabs-rij .mel-tabs.puls-tabs .mel-tab.is-actief .puls-icoon-teller {
   border-color: transparent;
-  background: color-mix(in srgb, var(--panel) 22%, transparent);
-  color: var(--panel);
+  background: color-mix(in srgb, var(--accentText, var(--panel)) 22%, transparent);
+  color: var(--accentText, var(--panel));
 }
 
 .puls-tab-naam {
@@ -5698,15 +5655,15 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
 
 .mel-ecosysteem-portaal.puls-portaal .puls-bevestig-pil.is-goed,
 .mel-ecosysteem-portaal.puls-portaal .puls-bevestig-pil.is-let {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--panel);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accentText, var(--panel));
 }
 
 .mel-ecosysteem-portaal.puls-portaal .puls-bevestig-pil.is-goed:hover,
 .mel-ecosysteem-portaal.puls-portaal .puls-bevestig-pil.is-let:hover {
-  opacity: 0.9;
-  background: var(--text);
+  opacity: 0.92;
+  background: var(--accent);
 }
 
 .mel-ecosysteem-portaal.puls-portaal .puls-bevestig-pil.is-fout {
@@ -5878,9 +5835,9 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   min-height: 34px;
   padding: 6px 14px;
   border-radius: 999px;
-  border: 1px solid var(--text);
-  background: var(--text);
-  color: var(--panel);
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accentText, var(--panel));
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -6007,9 +5964,9 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
 }
 
 .mel-instellingen-tab.is-actief {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--panel);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accentText, var(--panel));
 }
 
 .mel-instellingen-inhoud {
@@ -6169,9 +6126,9 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
 }
 
 .mel-kapsel-miniknop.is-actief {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--panel);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accentText, var(--panel));
 }
 
 .mel-kapsel-miniknop.is-voorbeeld {
@@ -6203,9 +6160,10 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
 }
 
 .mel-instellingen-modus-kaart.is-actief {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--panel);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-soft, var(--surface)) 72%, var(--panel));
+  color: var(--text);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
 .mel-instellingen-modus-kop {
@@ -6334,9 +6292,9 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   min-height: 32px;
   padding: 0 16px;
   border-radius: 999px;
-  border: 1px solid var(--text);
-  background: var(--text);
-  color: var(--panel);
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accentText, var(--panel));
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -6449,12 +6407,18 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   font-weight: 560;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.14s ease, border-color 0.14s ease;
+  transition: border-color 0.14s ease;
 }
 
 .mel-ruimte-pil:hover {
   background: var(--nav-hover);
   border-color: color-mix(in srgb, var(--muted) 45%, var(--line));
+}
+
+.mel-ruimte-switcher {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
 }
 
 .mel-ruimte-avatar {
@@ -6463,23 +6427,81 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   width: 17px;
   height: 17px;
   border-radius: 50%;
-  background: var(--text);
-  color: var(--panel);
+  background: var(--accent);
+  color: var(--accentText, var(--panel));
   font-size: 9.5px;
   font-weight: 700;
   line-height: 1;
 }
 
 .mel-ruimte-pil[data-ruimte='technisch'] .mel-ruimte-avatar {
-  background: #4f46e5;
-  color: #ffffff;
+  background: var(--staat-let, var(--accent));
+  color: var(--panel);
+}
+
+.mel-ruimte-caret {
+  width: 12px;
+  height: 12px;
+  color: var(--muted);
+  transition: transform 0.16s ease;
+  flex: none;
+}
+
+.mel-ruimte-pil.is-open .mel-ruimte-caret {
+  transform: rotate(180deg);
+}
+
+.mel-ruimte-menu {
+  left: 0;
+  right: auto;
+  min-width: 224px;
+}
+
+.mel-ruimte-menu-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accentText, var(--panel));
+  font-size: 10px;
+  font-weight: 700;
+  flex: none;
+}
+
+.mel-ruimte-menu-badge[data-ruimte='technisch'] {
+  background: var(--staat-let, var(--accent));
+  color: var(--panel);
+}
+
+.mel-ruimte-menu-teller {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft, color-mix(in srgb, var(--accent) 16%, transparent));
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.mel-ruimte-check {
+  margin-left: auto;
+  color: var(--accent);
+  flex: none;
+}
+
+.mel-ruimte-menu-lijn {
+  height: 1px;
+  margin: 4px 6px;
+  background: color-mix(in srgb, var(--line) 75%, transparent);
 }
 
 .mel-ruimte-ander-stip {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #f59e0b;
+  background: var(--staat-let, var(--accent));
   flex: none;
 }
 
@@ -6619,9 +6641,9 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   min-height: 28px;
   padding: 0 11px;
   gap: 5px;
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--panel);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accentText, var(--panel));
   font-weight: 620;
   white-space: nowrap;
   overflow: visible;
@@ -6666,8 +6688,8 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   min-width: 17px;
   border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--panel) 24%, transparent);
-  color: var(--panel);
+  background: color-mix(in srgb, var(--accentText, var(--panel)) 22%, transparent);
+  color: var(--accentText, var(--panel));
   font-size: 10.5px;
   font-weight: 650;
 }
@@ -6753,7 +6775,7 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
     padding: 2px 10px 8px;
   }
   .mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .puls-kluis-in-stroom-kader {
-    padding: 6px 6px 6px 10px;
+    padding: 6px 0 2px;
   }
   .mel-ecosysteem-portaal.puls-portaal.is-compact-bij-bel .mel-voet.puls-voet {
     padding: 0 8px;
@@ -6777,6 +6799,11 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   }
 }
 
+.mel-ecosysteem-portaal.puls-portaal .mel-veeg-kapsel-baan {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
 .mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-kapsel,
 .mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-kapsel.is-gelezen,
 .mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-kapsel.is-ongelezen {
@@ -6784,11 +6811,31 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   border: 0;
   border-left: 0;
   border-radius: 12px;
-  background: transparent;
+  background: var(--panel);
 }
 
 .mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-kapsel:hover {
-  background: color-mix(in srgb, var(--text) 4.2%, transparent);
+  background: color-mix(in srgb, var(--text) 4.2%, var(--panel));
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-groep-kaart {
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-groep-kaart.is-ongelezen {
+  background: color-mix(in srgb, var(--kapsel-kleur, var(--accent)) 7%, var(--panel));
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-groep-kaart .mel-groep-acties {
+  margin-top: 2px;
+  opacity: 0.72;
+  transition: opacity 0.14s ease;
+}
+
+.mel-ecosysteem-portaal.puls-portaal .mel-groep-kaart:hover .mel-groep-acties,
+.mel-ecosysteem-portaal.puls-portaal .mel-groep-kaart:focus-within .mel-groep-acties {
+  opacity: 1;
 }
 
 .mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-kapsel.is-ongelezen::before {
@@ -6798,13 +6845,13 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #22c55e;
+  background: var(--accent, var(--staat-goed));
   box-shadow: 0 0 0 2px var(--panel);
 }
 
 .mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-kapsel.is-ongelezen.is-niveau-gevaar::before,
 .mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-kapsel.is-ongelezen.is-staat-fout::before {
-  background: #4f46e5;
+  background: var(--staat-fout, var(--danger));
 }
 
 .mel-ecosysteem-portaal.puls-portaal .puls-kapsel-rij {
@@ -6944,7 +6991,7 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   background: #2563eb;
 }
 .puls-inline-onderdeel-chip[data-kanaal='beveiliging'] .puls-onderdeel-vierkant {
-  background: #4f46e5;
+  background: var(--staat-let, var(--accent));
 }
 .puls-inline-onderdeel-chip[data-kanaal='cloud'] .puls-onderdeel-vierkant {
   background: #0284c7;
@@ -6990,7 +7037,7 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
 }
 
 .puls-ontvangst-vinkjes.is-ontvangst-gelezen {
-  color: #16a34a;
+  color: var(--staat-goed, var(--accent));
 }
 
 .mel-ecosysteem-portaal.puls-portaal .mel-pijl-klap {
@@ -7018,8 +7065,11 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
 }
 
 .mel-ecosysteem-portaal.puls-portaal .mel-veeg-houder.heeft-onder-kapsels .puls-kapsel-onder-rij {
-  padding-left: 61px;
-  margin-top: 3px;
+  padding-left: 0;
+  margin-top: 7px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   flex-wrap: wrap;
   overflow: visible;
 }
@@ -7048,13 +7098,14 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   z-index: 0;
 }
 
+.mel-ecosysteem-portaal.puls-portaal .mel-veeg-houder.heeft-onder-kapsels .puls-kapsel-onder-rij .puls-bevestig-pil.is-bestand.is-bestand-kaart,
 .mel-ecosysteem-portaal.puls-portaal .puls-bevestig-pil.is-bestand.is-bestand-kaart {
   position: relative;
   z-index: 1;
   width: 100%;
-  min-height: 48px;
+  min-height: 50px;
   height: auto;
-  padding: 7px 11px;
+  padding: 8px 12px;
   border-radius: 11px;
   border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
   background: var(--panel);
@@ -7063,6 +7114,7 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   gap: 10px;
 }
 
+.mel-ecosysteem-portaal.puls-portaal .mel-veeg-houder.heeft-onder-kapsels .puls-kapsel-onder-rij .puls-bevestig-pil.is-bestand.is-bestand-kaart:hover,
 .mel-ecosysteem-portaal.puls-portaal .puls-bevestig-pil.is-bestand.is-bestand-kaart:hover {
   border-color: color-mix(in srgb, var(--muted) 45%, var(--line));
   background: var(--surface);
@@ -7076,9 +7128,9 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   height: 34px;
   flex: 0 0 34px;
   border-radius: 8px;
-  background: color-mix(in srgb, #16a34a 14%, var(--surface));
-  border: 1px solid color-mix(in srgb, #16a34a 28%, transparent);
-  color: #15803d;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  color: var(--accent);
   font-size: 9.5px;
   font-weight: 750;
   letter-spacing: 0.03em;
@@ -7086,7 +7138,7 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
 }
 
 .mel-ecosysteem-portaal:is(.theme-dark, .theme-plum-dark) .puls-bestand-ext-blok {
-  color: #4ade80;
+  color: var(--accent);
 }
 
 .puls-bestand-tekst-blok,
@@ -7134,9 +7186,9 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
 }
 
 .mel-ecosysteem-portaal.puls-portaal .puls-bevestig-pil.is-primair-knop {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--panel);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accentText, var(--panel));
 }
 
 .mel-ecosysteem-portaal.puls-portaal .puls-bevestig-pil.is-primair-knop:hover {
@@ -7154,7 +7206,44 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
 }
 
 .puls-kluis-in-stroom-kader {
-  padding: 6px 8px 6px 61px;
+  padding: 6px 0 2px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.mel-lade-gereedschap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0 2px;
+}
+
+.mel-lade-gereedschap .puls-icoon-knop.mel-ikoon-knop {
+  width: auto;
+  min-width: 0;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 9px;
+  gap: 5px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 560;
+}
+
+.puls-leeg-acties {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.puls-leeg-wisselaar {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accentText, var(--panel));
 }
 
 .mel-ecosysteem-portaal.puls-portaal .cnc-pagina-signaal {
@@ -7173,9 +7262,9 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
 }
 
 .mel-ecosysteem-portaal.puls-portaal .cnc-pagina-signaal-knop.is-primair {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--panel);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accentText, var(--panel));
 }
 
 /* Чистий 44px підвал поповера */
@@ -7242,10 +7331,10 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   height: 28px;
   min-height: 28px;
   padding: 0 11px;
-  border: 1px solid var(--text);
+  border: 1px solid var(--accent);
   border-radius: 8px;
-  background: var(--text);
-  color: var(--panel);
+  background: var(--accent);
+  color: var(--accentText, var(--panel));
   font: inherit;
   font-size: 12px;
   font-weight: 580;
@@ -7340,15 +7429,15 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   background: color-mix(in srgb, var(--muted) 36%, var(--line));
   cursor: pointer;
   flex: none;
-  transition: background-color 0.16s ease;
+  transition: none;
 }
 
 .mel-schakelaar-2026.is-aan {
-  background: #16a34a;
+  background: var(--accent, var(--staat-goed));
 }
 
 .mel-instellingen-venster:is(.theme-dark, .theme-plum-dark) .mel-schakelaar-2026.is-aan {
-  background: #22c55e;
+  background: var(--accent, var(--staat-goed));
 }
 
 .mel-schakelaar-2026:disabled {
@@ -7363,13 +7452,14 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--panel, #ffffff);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
   transition: transform 0.16s ease;
 }
 
 .mel-schakelaar-2026.is-aan .mel-schakelaar-duim {
   transform: translateX(14px);
+  background: var(--accentText, var(--panel));
 }
 
 .mel-schakelaar-leeg {
@@ -7388,7 +7478,7 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
   background: var(--panel);
   color: var(--muted);
   cursor: pointer;
-  transition: background-color 0.14s ease, color 0.14s ease;
+  transition: none;
 }
 
 .mel-instellingen-test-knop:hover:not(:disabled) {
@@ -7471,10 +7561,10 @@ html[data-mel-mobiel-langscroll="1"] .mel-ecosysteem-portaal .mel-voet {
 
 @media (max-width: 420px) {
   .mel-ecosysteem-portaal.puls-portaal .mel-veeg-houder.heeft-onder-kapsels .puls-kapsel-onder-rij {
-    padding-left: 52px;
+    padding-left: 0;
   }
   .puls-kluis-in-stroom-kader {
-    padding-left: 52px;
+    padding-left: 0;
   }
 }
 

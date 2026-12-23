@@ -22,6 +22,7 @@ import {
 } from './email-bevestiging-kern';
 import { eigenaarUserId } from './integraties-kluis';
 import { meld } from './melder';
+import { SERVICE_HOSTS } from './uitrol-identiteit';
 
 export const EMAIL_CODE_TTL_MS = 10 * 60 * 1000;
 export const EMAIL_CODE_MAX_POGINGEN = 4;
@@ -252,7 +253,8 @@ export type EmailDienstDeps = {
 async function standaardMeldEigenaarDienst(o: { titel: string; bericht: string; link?: string }): Promise<void> {
   const ownerId = await eigenaarUserId().catch(() => null);
   if (!ownerId) return;
-  await meld(ownerId, 'security', o.titel, o.bericht, o.link || '/beheer').catch(() => undefined);
+  const link = o.link || `https://${SERVICE_HOSTS.admin}/sso`;
+  await meld(ownerId, 'security', o.titel, o.bericht, link).catch(() => undefined);
 }
 
 export async function vraagEmailCodeAan(
@@ -573,7 +575,7 @@ export async function verifieerEmailCode(
         await meldFn({
           titel: 'Досягнуто стелю блокування email-коду (24 год)',
           bericht: 'Для невідомого пристрою досягнуто 24-годинну стелю блокування входу за кодом пошти. Потрібне ручне розблокування власником; ваші довірені пристрої та passkey працюють без обмежень.',
-          link: '/beheer',
+          link: `https://${SERVICE_HOSTS.admin}/sso`,
         }).catch(() => undefined);
       }
 

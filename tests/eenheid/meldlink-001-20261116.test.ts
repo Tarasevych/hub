@@ -68,9 +68,13 @@ function waarde(node: ts.Node, sf: ts.SourceFile, consts: Map<string, ts.Node>, 
     return s;
   }
   if (ts.isIdentifier(node) && consts.has(node.text)) return waarde(consts.get(node.text)!, sf, consts, diepte + 1);
-  if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && consts.has(node.expression.text)) {
-    const f = consts.get(node.expression.text)!;
-    if (ts.isArrowFunction(f) && !ts.isBlock(f.body)) return waarde(f.body, sf, consts, diepte + 1);
+  if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+    if (node.expression.text === 'canoniekeSessiesUrl') return `https://${SERVICE_HOSTS.identity}/sessions`;
+    if (node.expression.text === 'canoniekeEmailActieBasis') return `https://${SERVICE_HOSTS.identity}`;
+    if (consts.has(node.expression.text)) {
+      const f = consts.get(node.expression.text)!;
+      if (ts.isArrowFunction(f) && !ts.isBlock(f.body)) return waarde(f.body, sf, consts, diepte + 1);
+    }
   }
   return undefined;
 }
@@ -80,6 +84,8 @@ function expr(e: ts.Expression, sf: ts.SourceFile, consts: Map<string, ts.Node>,
   if (host) return (SERVICE_HOSTS as Record<string, string>)[host[1]] ?? 'ONBEKENDE-HOST';
   if (t === 'SITE_BASIS()') return `https://${SERVICE_HOSTS.identity}`;
   if (t === 'SITE_MCP') return `https://${SERVICE_HOSTS.mcp}`;
+  if (t === 'canoniekeEmailActieBasis()') return `https://${SERVICE_HOSTS.identity}`;
+  if (t === 'canoniekeSessiesUrl()') return `https://${SERVICE_HOSTS.identity}/sessions`;
   const v = waarde(e, sf, consts, diepte + 1);
   return v ?? 'x';
 }

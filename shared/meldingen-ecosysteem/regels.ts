@@ -123,6 +123,7 @@ export function contextVoorSubdomein(subdomein: MeldingSubdomein, ruimte: Ruimte
     mail: { accent: '#0ea5e9', tintAchtergrond: 'rgba(14, 165, 233, 0.14)', naamUk: 'Пошта і вкладення', naamNl: 'Post en bijlagen', snelFilters: ['mail', 'beveiliging', 'ai', 'pagina'] },
     cloud: { accent: '#10b981', tintAchtergrond: 'rgba(16, 185, 129, 0.14)', naamUk: 'Хмарне сховище', naamNl: 'Cloudopslag', snelFilters: ['cloud', 'beveiliging', 'ai', 'app'] },
     github: { accent: '#14b8a6', tintAchtergrond: 'rgba(20, 184, 166, 0.14)', naamUk: 'Репозиторії GitHub', naamNl: 'GitHub-opslag', snelFilters: ['github', 'ai', 'mcp', 'systeem'] },
+    crm: { accent: '#9d174d', tintAchtergrond: 'rgba(157, 23, 77, 0.14)', naamUk: 'Клієнтські взаємини', naamNl: 'Klantrelatiebeheer', snelFilters: ['app', 'mail', 'cloud', 'ai', 'beveiliging'] },
     huis: { accent: '#f97316', tintAchtergrond: 'rgba(249, 115, 22, 0.14)', naamUk: 'Розумний дім', naamNl: 'Slim wonen', snelFilters: ['huis', 'pc_agent', 'beveiliging', 'systeem'] },
     mcp: { accent: '#06b6d4', tintAchtergrond: 'rgba(6, 182, 212, 0.14)', naamUk: 'Роз’єми й пристрої', naamNl: 'Apparaten en MCP', snelFilters: ['mcp', 'pc_agent', 'extensie', 'ai', 'beveiliging'] },
     api: { accent: '#ec4899', tintAchtergrond: 'rgba(236, 72, 153, 0.14)', naamUk: 'Платформа API', naamNl: 'API-platform', snelFilters: ['beveiliging', 'systeem', 'mcp', 'ai'] },

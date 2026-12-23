@@ -302,6 +302,10 @@ export async function main(): Promise<number> {
     ],
   });
 
+  const ag3 = maakGeb('ag-3', { ...ag2, titel: 'Індексацію завершено (3)' });
+  const ag4 = maakGeb('ag-4', { ...ag2, titel: 'Індексацію завершено (4)' });
+  const ag5 = maakGeb('ag-5', { ...ag2, titel: 'Індексацію завершено (5)' });
+
   const verrijktBev = verrijkGebeurtenisVoorPuls(kernBev, 'uk');
   check('verrijking-x4: подія безпеки має рівень gevaar, 6 полів доказів та пару кнопок «Це не я» / «Це мій вхід»', verrijktBev.niveau === 'gevaar' && verrijktBev.emblemen.length === 6 && verrijktBev.knoppenPaar?.[0] === 'Це не я');
 
@@ -313,7 +317,7 @@ export async function main(): Promise<number> {
       ruimte: 'prive',
       subdomeinNu: 'hub',
       profiel,
-      stroom: [kernBev, aiVerzoek, googleWortel, googleMail, googleAi, gebMetBijlage, ag1, ag2],
+      stroom: [kernBev, aiVerzoek, googleWortel, googleMail, googleAi, gebMetBijlage, ag1, ag2, ag3, ag4, ag5],
       laden: false,
       sound: true,
       onSluiten: () => undefined,

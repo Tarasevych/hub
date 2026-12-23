@@ -4,7 +4,7 @@ import { LINK_DIENSTEN, routeerMeldingLink, type LinkDienst } from '../melding-l
 import { isBekendeSoort, soortInfo, typeVanBron } from '../melding-soorten';
 import { isMeldingType, voorkeurVoor, type MeldingType, type TypeVoorkeur } from '../melding-typen';
 
-export const SUBDOMEINEN = ['hub', 'id', 'ai', 'mail', 'cloud', 'github', 'huis', 'mcp', 'api', 'admin', 'systeem'] as const;
+export const SUBDOMEINEN = ['hub', 'id', 'ai', 'mail', 'cloud', 'github', 'crm', 'huis', 'mcp', 'api', 'admin', 'systeem'] as const;
 export type MeldingSubdomein = (typeof SUBDOMEINEN)[number];
 
 export const KANALEN = ['beveiliging', 'mail', 'cloud', 'ai', 'mcp', 'github', 'huis', 'pc_agent', 'extensie', 'systeem', 'app', 'pagina'] as const;

@@ -1,8 +1,8 @@
 // Ієрархічна картка групи сповіщень (MELDGROEP-001): показує найновішу подію, лічильник непрочитаних у групі,
 // ліниво розгортає решту подій по 15 штук (0 дочірніх вузлів у згорнутому стані) та надає групові дії в 1 клік.
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Archive, CheckCheck, ChevronDown, Search } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { Archive, CheckCheck, ChevronDown, Search, ShieldAlert } from 'lucide-react';
 import {
   bepaalOntvangstStaat,
   isMeldingMetGeluid,
@@ -185,6 +185,86 @@ export default function MeldingGroepKaart({
     });
   };
 
+  const [offsetX, setOffsetX] = useState(0);
+  const sleep = useRef<{ actief: boolean; id: number; startX: number; startY: number; laatsteDx: number; locked: 'hor' | 'vert' | null }>({
+    actief: false,
+    id: -1,
+    startX: 0,
+    startY: 0,
+    laatsteDx: 0,
+    locked: null,
+  });
+  const negeerKlikRef = useRef(false);
+  const veegRegels = profiel.veeg;
+  const veegRichting: 'links' | 'rechts' | null = offsetX > 12 ? 'rechts' : offsetX < -12 ? 'links' : null;
+  const linksGeblokkeerd = veegRichting === 'links' && (groep.heeftKritiek && heeftOngelezen);
+
+  const onGroepPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!veegRegels.actief || e.button > 0) return;
+    const doel = e.target as HTMLElement | null;
+    const geblokkeerd = doel?.closest('button,a,input,select,textarea,[data-geen-veeg]');
+    if (geblokkeerd && !geblokkeerd.classList.contains('mel-groep-titel-knop')) return;
+    sleep.current = { actief: true, id: e.pointerId, startX: e.clientX, startY: e.clientY, laatsteDx: 0, locked: null };
+  };
+
+  const onGroepPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!sleep.current.actief || sleep.current.id !== e.pointerId) return;
+    const dx = e.clientX - sleep.current.startX;
+    const dy = e.clientY - sleep.current.startY;
+    if (!sleep.current.locked) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+        sleep.current.locked = 'vert';
+        sleep.current.actief = false;
+        return;
+      }
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) {
+        sleep.current.locked = 'hor';
+        if (typeof window !== 'undefined') window.getSelection?.()?.removeAllRanges?.();
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          /* не критично */
+        }
+      }
+    }
+    if (sleep.current.locked === 'hor') {
+      const begrensd = Math.max(-150, Math.min(150, dx));
+      sleep.current.laatsteDx = begrensd;
+      setOffsetX(begrensd);
+    }
+  };
+
+  const rondGroepVeegAf = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!sleep.current.actief || sleep.current.id !== e.pointerId) return;
+    const wasHor = sleep.current.locked === 'hor';
+    const rawDx = e.type === 'pointercancel' ? sleep.current.laatsteDx : e.clientX - sleep.current.startX;
+    const dx = Math.max(-150, Math.min(150, Math.abs(rawDx) > 0 ? rawDx : sleep.current.laatsteDx));
+    sleep.current.actief = false;
+    sleep.current.locked = null;
+    sleep.current.laatsteDx = 0;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      /* ігноруємо */
+    }
+    setOffsetX(0);
+    if (!wasHor) return;
+    if (Math.abs(dx) > 12) {
+      negeerKlikRef.current = true;
+      window.setTimeout(() => {
+        negeerKlikRef.current = false;
+      }, 150);
+    }
+    if (Math.abs(dx) < veegRegels.drempelPx) return;
+    if (dx < 0) {
+      if (groep.heeftKritiek && heeftOngelezen) return;
+      if (kanArchiveren) void onArchiveerGroep(groep);
+    } else if (dx > 0) {
+      if (heeftOngelezen) void onMarkeerGroepGelezen(groep);
+      else wisselOpen();
+    }
+  };
+
   const zichtbaarStuk = open ? groep.leden.slice(0, zichtbareLeden) : [];
   const restAantal = Math.max(0, groep.leden.length - zichtbaarStuk.length);
 
@@ -197,9 +277,47 @@ export default function MeldingGroepKaart({
       data-groep-type={groep.typeSleutel}
       aria-label={groepTitel}
     >
+      <div className={`mel-veeg-kapsel-baan${open ? ' is-open' : ' is-ingeklapt'}`}>
+        {veegRichting && (
+          <div
+            className={`mel-veeg-achtergrond is-${veegRichting}${linksGeblokkeerd ? ' is-geblokkeerd' : ''}`}
+            aria-hidden='true'
+          >
+            {veegRichting === 'links' ? (
+              linksGeblokkeerd ? (
+                <>
+                  <ShieldAlert size={15} aria-hidden='true' />
+                  <span>{t('Захист безпеки', 'Beveiligingsblokkade')}</span>
+                </>
+              ) : (
+                <>
+                  <Archive size={15} aria-hidden='true' />
+                  <span>{t('В архів', 'Archiveren')}</span>
+                </>
+              )
+            ) : heeftOngelezen ? (
+              <>
+                <CheckCheck size={15} aria-hidden='true' />
+                <span>{t('Прочитана', 'Alles gelezen')}</span>
+              </>
+            ) : (
+              <>
+                <ChevronDown size={15} aria-hidden='true' />
+                <span>{open ? t('Згорнути', 'Inklappen') : t('Розгорнути', 'Uitklappen')}</span>
+              </>
+            )}
+          </div>
+        )}
+
       <article
         className={`mel-kaart puls-kaart mel-groep-kaart${open ? ' is-open' : ' is-ingeklapt'}${heeftOngelezen ? ' is-ongelezen' : ' is-gelezen'}${groep.heeftKritiek ? ' is-niveau-gevaar' : ''} is-staat-${kaartStaat}${isGeselecteerd ? ' is-geselecteerd' : ''}`}
+        style={offsetX ? { transform: `translate3d(${offsetX}px, 0, 0)` } : undefined}
+        onPointerDown={onGroepPointerDown}
+        onPointerMove={onGroepPointerMove}
+        onPointerUp={rondGroepVeegAf}
+        onPointerCancel={rondGroepVeegAf}
         onClick={(e) => {
+          if (negeerKlikRef.current) return;
           const doel = e.target as HTMLElement | null;
           if (doel?.closest('button,a,input,select,[data-geen-veeg]')) return;
           wisselOpen();
@@ -214,6 +332,7 @@ export default function MeldingGroepKaart({
             aria-expanded={open}
             onClick={(e) => {
               e.stopPropagation();
+              if (negeerKlikRef.current) return;
               wisselOpen();
             }}
           >
@@ -311,6 +430,7 @@ export default function MeldingGroepKaart({
           </div>
         )}
       </article>
+      </div>
 
       {open && (
         <div className='mel-groep-leden' data-qa-id='mel-groep-leden' data-geen-veeg='1'>

@@ -108,6 +108,261 @@ export function zetMeldingWeergaveKeuze(wijziging: Partial<MeldingWeergaveStaat>
   return nieuw;
 }
 
+export interface PortaalUiterlijkSnapshot {
+  themaKlas: 'theme-light' | 'theme-dark' | 'theme-plum-light' | 'theme-plum-dark';
+  omlijstKlassen: string[];
+  dataAccent: string;
+  inlineTokens: Record<string, string>;
+}
+
+const PORTAAL_KLEUR_VARIABELEN = [
+  '--bg',
+  '--panel',
+  '--surface',
+  '--surface2',
+  '--line',
+  '--text',
+  '--muted',
+  '--faint',
+  '--accent',
+  '--accentText',
+  '--accent-soft',
+  '--good',
+  '--danger',
+  '--shadow',
+  '--nav-hover',
+  '--nav-active',
+  '--staat-goed',
+  '--staat-let',
+  '--staat-fout',
+] as const;
+
+const PORTAAL_THEMA_KLASSEN = [
+  'theme-plum-light',
+  'theme-plum-dark',
+  'theme-light',
+  'theme-dark',
+] as const;
+
+const BEKENDE_PALET_KLASSEN = [
+  'palet-kleur',
+  'palet-maquette',
+  'palet-klassiek-wit',
+  'palet-klassiek-zwart',
+  'theme-plum-light',
+  'theme-plum-dark',
+  'theme-light',
+  'theme-dark',
+] as const;
+
+function leesAttribuutVeilig(el: Element | null, naam: string): string {
+  if (!el) return '';
+  if (typeof el.getAttribute === 'function') {
+    return el.getAttribute(naam) || '';
+  }
+  if (naam === 'data-accent') {
+    const dataset = (el as unknown as { dataset?: Record<string, string> }).dataset;
+    if (dataset && typeof dataset.accent === 'string') return dataset.accent;
+  }
+  return '';
+}
+
+function verzamelPaletKlassen(bron: Element | null, doel: Set<string>): void {
+  if (!bron) return;
+  const classList = (bron as { classList?: { forEach?: (cb: (k: string) => void) => void; contains?: (k: string) => boolean } }).classList;
+  if (classList && typeof classList.forEach === 'function') {
+    classList.forEach((klas) => {
+      if (
+        klas.startsWith('palet-') ||
+        klas.startsWith('theme-') ||
+        klas.startsWith('dienst-')
+      ) {
+        doel.add(klas);
+      }
+    });
+    return;
+  }
+  const className = (bron as { className?: unknown }).className;
+  if (typeof className === 'string' && className.trim()) {
+    for (const klas of className.split(/\s+/)) {
+      if (
+        klas.startsWith('palet-') ||
+        klas.startsWith('theme-') ||
+        klas.startsWith('dienst-')
+      ) {
+        doel.add(klas);
+      }
+    }
+    return;
+  }
+  if (classList && typeof classList.contains === 'function') {
+    for (const kandidaat of BEKENDE_PALET_KLASSEN) {
+      if (classList.contains(kandidaat)) {
+        doel.add(kandidaat);
+      }
+    }
+  }
+}
+
+function handtekeningVanUiterlijk(u: PortaalUiterlijkSnapshot): string {
+  const tokenParen = Object.keys(u.inlineTokens)
+    .sort()
+    .map((sleutel) => `${sleutel}:${u.inlineTokens[sleutel]}`)
+    .join(';');
+  return `${u.themaKlas}|${u.omlijstKlassen.join(',')}|${u.dataAccent}|${tokenParen}`;
+}
+
+export function leesPortaalUiterlijk(): PortaalUiterlijkSnapshot {
+  if (typeof document === 'undefined') {
+    return {
+      themaKlas: 'theme-light',
+      omlijstKlassen: ['theme-light', 'palet-kleur'],
+      dataAccent: '',
+      inlineTokens: {},
+    };
+  }
+
+  const root = document.documentElement ?? null;
+  const chrome = typeof document.querySelector === 'function' ? document.querySelector<HTMLElement>('.canonical-chrome') : null;
+  const body = document.body ?? null;
+
+  let themaKlas: PortaalUiterlijkSnapshot['themaKlas'] = 'theme-light';
+  let themaGevonden = false;
+  for (const el of [chrome, root, body]) {
+    if (!el || themaGevonden || typeof el.classList?.contains !== 'function') continue;
+    for (const kandidaat of PORTAAL_THEMA_KLASSEN) {
+      if (el.classList.contains(kandidaat)) {
+        themaKlas = kandidaat;
+        themaGevonden = true;
+        break;
+      }
+    }
+  }
+  if (
+    !themaGevonden &&
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+  ) {
+    themaKlas = 'theme-dark';
+  }
+
+  const klassenSet = new Set<string>([themaKlas]);
+  verzamelPaletKlassen(root, klassenSet);
+  verzamelPaletKlassen(body, klassenSet);
+  verzamelPaletKlassen(chrome, klassenSet);
+  // Якщо палітра не виставлена явно, успадковуємо канонічну кольорову палітру сайту.
+  const heeftPalet = Array.from(klassenSet).some((k) => k.startsWith('palet-'));
+  if (!heeftPalet) {
+    klassenSet.add('palet-kleur');
+  }
+
+  const dataAccent =
+    leesAttribuutVeilig(chrome, 'data-accent') ||
+    leesAttribuutVeilig(root, 'data-accent') ||
+    leesAttribuutVeilig(body, 'data-accent') ||
+    '';
+
+  const inlineTokens: Record<string, string> = {};
+  if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+    const primair = chrome ? window.getComputedStyle(chrome) : null;
+    const secundair = root ? window.getComputedStyle(root) : null;
+    for (const varNaam of PORTAAL_KLEUR_VARIABELEN) {
+      const waarde = (
+        primair?.getPropertyValue(varNaam) ||
+        secundair?.getPropertyValue(varNaam) ||
+        ''
+      ).trim();
+      if (waarde) {
+        inlineTokens[varNaam] = waarde;
+      }
+    }
+  }
+
+  return {
+    themaKlas,
+    omlijstKlassen: Array.from(klassenSet),
+    dataAccent,
+    inlineTokens,
+  };
+}
+
+export function usePortaalUiterlijk(actief = true): PortaalUiterlijkSnapshot {
+  const [uiterlijk, setUiterlijk] = useState<PortaalUiterlijkSnapshot>(() =>
+    leesPortaalUiterlijk()
+  );
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    let actieveHandtekening = handtekeningVanUiterlijk(uiterlijk);
+
+    const ververs = () => {
+      const nieuw = leesPortaalUiterlijk();
+      const handtekening = handtekeningVanUiterlijk(nieuw);
+      if (handtekening !== actieveHandtekening) {
+        actieveHandtekening = handtekening;
+        setUiterlijk(nieuw);
+      }
+    };
+
+    ververs();
+    if (!actief) return;
+
+    const observatoren: MutationObserver[] = [];
+    if (typeof MutationObserver !== 'undefined') {
+      const attrFilter = ['class', 'data-accent', 'style', 'data-thema'];
+      try {
+        if (document.documentElement) {
+          const rootObs = new MutationObserver(ververs);
+          rootObs.observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: attrFilter,
+          });
+          observatoren.push(rootObs);
+        }
+      } catch {
+        /* ігноруємо не-DOM макети в тестах */
+      }
+
+      try {
+        const chromeEl = typeof document.querySelector === 'function' ? document.querySelector('.canonical-chrome') : null;
+        if (chromeEl) {
+          const chromeObs = new MutationObserver(ververs);
+          chromeObs.observe(chromeEl, {
+            attributes: true,
+            attributeFilter: attrFilter,
+          });
+          observatoren.push(chromeObs);
+        }
+      } catch {
+        /* ігноруємо не-DOM макети в тестах */
+      }
+    }
+
+    const mediaQuery =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : null;
+    const onSchema = () => ververs();
+    mediaQuery?.addEventListener?.('change', onSchema);
+    if (typeof window !== 'undefined') {
+      window.addEventListener?.('mijn-ruimte:thema-gewijzigd', onSchema);
+      window.addEventListener?.('storage', onSchema);
+    }
+
+    return () => {
+      for (const obs of observatoren) obs.disconnect?.();
+      mediaQuery?.removeEventListener?.('change', onSchema);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener?.('mijn-ruimte:thema-gewijzigd', onSchema);
+        window.removeEventListener?.('storage', onSchema);
+      }
+    };
+  }, [actief]);
+
+  return uiterlijk;
+}
+
 export function useMeldingWeergaveKeuze() {
   const vlagV2 = useVlag('meldingen-v2', false);
   const vlagUitlegV3 = useVlag('meldingen-uitleg-v3', false);

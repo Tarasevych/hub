@@ -138,6 +138,7 @@ export default function CanonicalNotificationCenter(p: Props) {
   const [balkSegment, setBalkSegment] = useState<{ versie: number; duur: number; verstreken: number }>({ versie: 0, duur: 2000, verstreken: 0 });
   const [panelOpen, setPanelOpen] = useState(false);
   const [portaalWarm, setPortaalWarm] = useState(false);
+  const [handmatigePortaalRuimte, setHandmatigePortaalRuimte] = useState<'prive' | 'technisch' | null>(null);
   const [focusSignaalId, setFocusSignaalId] = useState<string | null>(null);
   const [ontgrendelInlineOpen, setOntgrendelInlineOpen] = useState(false);
   const [instellingenVensterTab, setInstellingenVensterTab] = useState<MeldingInstellingenTab | null>(null);
@@ -185,8 +186,11 @@ export default function CanonicalNotificationCenter(p: Props) {
   /* MELDINGEN-001: фоновий прогрів модуля панелі під час простою браузера, щоб перше відкриття дзвіночка мишею чи дотиком мало 0 мс затримки. */
   useEffect(() => {
     if (!aangemeld || !ecosysteemActief || typeof window === 'undefined') return;
+    let geannuleerd = false;
     const laad = () => {
-      void import('./meldingen/ecosysteem/MeldingenPortaal');
+      void import('./meldingen/ecosysteem/MeldingenPortaal').then(() => {
+        if (!geannuleerd) setPortaalWarm(true);
+      });
     };
     const ric = (window as unknown as {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
@@ -196,11 +200,15 @@ export default function CanonicalNotificationCenter(p: Props) {
     if (typeof ric === 'function') {
       const idleId = ric(laad, { timeout: 1200 });
       return () => {
+        geannuleerd = true;
         if (typeof cic === 'function') cic(idleId);
       };
     }
     const timer = window.setTimeout(laad, 250);
-    return () => window.clearTimeout(timer);
+    return () => {
+      geannuleerd = true;
+      window.clearTimeout(timer);
+    };
   }, [aangemeld, ecosysteemActief]);
 
   /* Наглядач міждоменної фонової вихідної пошти (*.tarasevych.com): подієво та з адаптивним очікуванням (без холостого 4-сек опитування на прихованій вкладці або без активних відправлень). */
@@ -1000,7 +1008,8 @@ export default function CanonicalNotificationCenter(p: Props) {
   const ecoActiviteitGelezen = useMemo(() => new Set([...activity.read, ...events.filter((event) => afgehandeld(`a:${event.id}`)).map((event) => event.id)]), [activity.read, activity.events, p.typen, v3Status, belSfeer]);
   /* eslint-enable react-hooks/exhaustive-deps */
   const subdomeinNu = naarMeldingSubdomein(typeof location !== 'undefined' ? dienstVanHostnaam(location.hostname) : 'hub');
-  const ecoRuimte = (belSfeer === 'technisch' || (ruimteFilterActief() && ruimteNu === 'technisch')) ? 'technisch' : 'prive';
+  const standaardEcoRuimte = (belSfeer === 'technisch' || (ruimteFilterActief() && ruimteNu === 'technisch')) ? 'technisch' : 'prive';
+  const ecoRuimte = handmatigePortaalRuimte ?? standaardEcoRuimte;
   const actieveRuimteSignalen = useMemo(
     () => paginaSignalen.filter((s) => s.actief && (!s.ruimte || s.ruimte === ecoRuimte)),
     [paginaSignalen, ecoRuimte],
@@ -1663,13 +1672,19 @@ export default function CanonicalNotificationCenter(p: Props) {
                   : t('Сповіщення', 'Meldingen')
             }
             onPointerEnter={() => {
-              if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
+              if (ecosysteemActief) {
+                void import('./meldingen/ecosysteem/MeldingenPortaal').then(() => setPortaalWarm(true));
+              }
             }}
             onTouchStart={() => {
-              if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
+              if (ecosysteemActief) {
+                void import('./meldingen/ecosysteem/MeldingenPortaal').then(() => setPortaalWarm(true));
+              }
             }}
             onFocus={() => {
-              if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
+              if (ecosysteemActief) {
+                void import('./meldingen/ecosysteem/MeldingenPortaal').then(() => setPortaalWarm(true));
+              }
             }}
             onClick={toggleBell}
           >
@@ -1736,6 +1751,12 @@ export default function CanonicalNotificationCenter(p: Props) {
             laden={eco.laden}
             sound={sound}
             techTypen={!!tech.profiel}
+            onWisselRuimte={(doel) => {
+              setHandmatigePortaalRuimte(doel);
+              if (doel === 'technisch' && !tech.profiel) {
+                openTechMeldingen();
+              }
+            }}
             nietStorenTot={v2Regels.nietStoren?.tot ?? null}
             actieveSignalen={actieveRuimteSignalen}
             focusSignaalId={focusSignaalId}
