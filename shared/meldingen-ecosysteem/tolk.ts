@@ -6,6 +6,7 @@ import {
   GEBEURTENIS_STATUSSEN,
   normaliseerActies,
   normaliseerBijlagen,
+  normaliseerKanaalAlias,
   veiligeMeldingUrl,
   veiligePaginaLink,
   type MeldingActie,
@@ -24,7 +25,7 @@ export type RuweBronGebeurtenis = {
   ruimte?: RuimteType;
   externeSleutel?: string;
   bron?: string;
-  kanaal?: MeldingKanaal;
+  kanaal?: MeldingKanaal | (string & {});
   subdomein?: MeldingSubdomein;
   soort?: string;
   ernst?: string;
@@ -190,7 +191,7 @@ export function interpreteerGebeurtenis(invoer: RuweBronGebeurtenis, ruimteFallb
   const subdomein = invoer.subdomein ?? herkenSubdomein(bronEnSoort, ruweLink || '', 'hub');
   const linkHint = { soort: invoer.soort || invoer.bron || '', subdomein: invoer.subdomein };
   const veiligeLink = veiligePaginaLink(invoer.link, linkHint, 500);
-  const kanaal = invoer.kanaal ?? herkenKanaal(invoer.bron || '', invoer.soort || '', subdomein);
+  const kanaal = normaliseerKanaalAlias(invoer.kanaal) ?? herkenKanaal(invoer.bron || '', invoer.soort || '', subdomein);
   const prioriteit = berekenPrioriteit(bronEnSoort, invoer.ernst || '', kanaal);
   const bijlagen = normaliseerBijlagen(invoer.bijlagen);
   const eigenActies = normaliseerActies(invoer.acties, linkHint);

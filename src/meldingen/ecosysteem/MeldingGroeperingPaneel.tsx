@@ -40,7 +40,7 @@ import {
   type MeldingGroeperingVoorkeuren,
 } from '../../../shared/meldingen-ecosysteem';
 import { berekenBelTeller, groepeerMeldingen } from '../../../shared/meldingen-groepering';
-import Merk from '../../merk/Merk';
+import MerkLogo from '../../merk/MerkLogo';
 
 export type MeldingGroeperingPaneelProps = {
   lang: 'uk' | 'nl';
@@ -280,9 +280,10 @@ function maakVoorbeeldStroom(lang: 'uk' | 'nl'): MeldingEcosysteemGebeurtenis[] 
 }
 
 function TypeIcoon({ meta }: { meta: TypeMeta }) {
-  if (meta.merkSleutel) {
-    return <Merk merk={meta.merkSleutel} naam={meta.nl} maat={20} vorm='rond' />;
+  if (meta.merkSleutel && meta.merkSleutel !== 'passkey') {
+    return <MerkLogo id={meta.merkSleutel} logo={meta.merkSleutel} naam={meta.nl} maat={20} vorm='rond' />;
   }
+  if (meta.merkSleutel === 'passkey') return <KeyRound className='mel-gp-type-svg' aria-hidden='true' />;
   if (meta.icoon === 'beveiliging') return <ShieldAlert className='mel-gp-type-svg' aria-hidden='true' />;
   if (meta.icoon === 'sleutel') return <KeyRound className='mel-gp-type-svg' aria-hidden='true' />;
   if (meta.icoon === 'uitrol') return <Rocket className='mel-gp-type-svg' aria-hidden='true' />;
@@ -850,8 +851,10 @@ export default function MeldingGroeperingPaneel({
               <div key={b.id} className='mel-gp-bundel-kaart' data-qa-id={`gp-bundel-${b.id}`}>
                 <div className='mel-gp-bundel-hoofd'>
                   <span className='mel-gp-type-tegel'>
-                    {b.icoon && b.icoon !== 'systeem' ? (
-                      <Merk merk={b.icoon} naam={b.naamNl} maat={18} vorm='rond' />
+                    {b.icoon && b.icoon !== 'systeem' && b.icoon !== 'passkey' ? (
+                      <MerkLogo id={b.icoon} logo={b.icoon} naam={b.naamNl} maat={18} vorm='rond' />
+                    ) : b.icoon === 'passkey' ? (
+                      <KeyRound className='mel-gp-type-svg' aria-hidden='true' />
                     ) : (
                       <Layers className='mel-gp-type-svg' aria-hidden='true' />
                     )}
@@ -921,8 +924,10 @@ export default function MeldingGroeperingPaneel({
                       className={`mel-gp-dim-chip${aan ? ' is-actief' : ''}`}
                       onClick={() => setBundelIcoon(ic.id)}
                     >
-                      {ic.id !== 'systeem' ? (
-                        <Merk merk={ic.id} naam={ic.nl} maat={14} vorm='rond' />
+                      {ic.id === 'passkey' ? (
+                        <KeyRound aria-hidden='true' />
+                      ) : ic.id !== 'systeem' ? (
+                        <MerkLogo id={ic.id} logo={ic.id} naam={ic.nl} maat={14} vorm='rond' />
                       ) : (
                         <Layers aria-hidden='true' />
                       )}

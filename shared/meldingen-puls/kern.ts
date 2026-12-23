@@ -39,6 +39,7 @@ export type PulsIcoonSoort =
   | 'schild-alarm'
   | 'schild-ok'
   | 'sleutel'
+  | 'vingerafdruk'
   | 'post'
   | 'wolk'
   | 'agenda'
@@ -190,19 +191,57 @@ const BEKENDE_MERKEN: ReadonlyArray<{ re: RegExp; merk: string; naam: string; to
   { re: /\bdevin\b/i, merk: 'devin', naam: 'Devin', toon: 'ai', icoon: 'ai' },
   { re: /\bopencode\b/i, merk: 'opencode', naam: 'OpenCode', toon: 'ai', icoon: 'ai' },
   { re: /\b(?:telegram|uitrolbot)\b/i, merk: 'telegram', naam: 'Telegram', toon: 'beveiliging', icoon: 'schild-ok' },
-  { re: /\b(?:passkey|webauthn|toegangssleutel)\b|ключ(?:і|а|ем)?\s+(?:доступу|входу)/i, merk: 'passkey', naam: 'Passkey', toon: 'beveiliging', icoon: 'sleutel' },
+  { re: /\b(?:passkey|webauthn|toegangssleutel)\b|ключ(?:і|а|ем)?\s+(?:доступу|входу)/i, merk: 'passkey', naam: 'Passkey', toon: 'beveiliging', icoon: 'vingerafdruk' },
   { re: /\b(?:onedrive|microsoftonedrive)\b/i, merk: 'microsoftonedrive', naam: 'OneDrive', toon: 'wolk', icoon: 'wolk' },
   { re: /\b(?:outlook|microsoft\s*outlook|microsoftoutlook)\b/i, merk: 'microsoftoutlook', naam: 'Outlook', toon: 'post', icoon: 'post' },
+  { re: /\b(?:microsoft\s*)?teams\b|\bmicrosoftteams\b/i, merk: 'microsoftteams', naam: 'Microsoft Teams', toon: 'systeem', icoon: 'keten' },
+  { re: /\b(?:microsoft\s*)?entra\b|\bmicrosoftentra\b/i, merk: 'microsoftentra', naam: 'Microsoft Entra', toon: 'beveiliging', icoon: 'schild-ok' },
+  { re: /\b(?:microsoft\s*)?azure\b|\bmicrosoftazure\b/i, merk: 'microsoftazure', naam: 'Microsoft Azure', toon: 'systeem', icoon: 'systeem' },
   { re: /\bhome\s*assistant\b/i, merk: 'homeassistant', naam: 'Home Assistant', toon: 'huis', icoon: 'huis' },
   { re: /\bgithub\b/i, merk: 'github', naam: 'GitHub', toon: 'code', icoon: 'code' },
+  { re: /\bgitlab\b/i, merk: 'gitlab', naam: 'GitLab', toon: 'code', icoon: 'code' },
   { re: /\bgmail\b/i, merk: 'gmail', naam: 'Gmail', toon: 'post', icoon: 'post' },
   { re: /\b(?:google\s*drive|googledrive)\b/i, merk: 'googledrive', naam: 'Google Диск', toon: 'wolk', icoon: 'wolk' },
-  { re: /\bgoogle\b/i, merk: 'google', naam: 'Google', toon: 'post', icoon: 'post' },
-  { re: /\bmicrosoft\b/i, merk: 'microsoft', naam: 'Microsoft', toon: 'wolk', icoon: 'wolk' },
+  { re: /\bgoogle\s*keep\b|\bgooglekeep\b/i, merk: 'googlekeep', naam: 'Google Keep', toon: 'systeem', icoon: 'bel' },
+  { re: /\bicloud\b/i, merk: 'icloud', naam: 'iCloud', toon: 'wolk', icoon: 'wolk' },
+  { re: /\bfastmail\b/i, merk: 'fastmail', naam: 'Fastmail', toon: 'post', icoon: 'post' },
+  { re: /\bpcloud\b/i, merk: 'pcloud', naam: 'pCloud', toon: 'wolk', icoon: 'wolk' },
+  { re: /\bwhatsapp\b/i, merk: 'whatsapp', naam: 'WhatsApp', toon: 'beveiliging', icoon: 'bel' },
+  { re: /\bdiscord\b/i, merk: 'discord', naam: 'Discord', toon: 'systeem', icoon: 'bel' },
+  { re: /\bslack\b/i, merk: 'slack', naam: 'Slack', toon: 'systeem', icoon: 'bel' },
+  { re: /\blinear\b/i, merk: 'linear', naam: 'Linear', toon: 'code', icoon: 'code' },
+  { re: /\bjira\b/i, merk: 'jira', naam: 'Jira', toon: 'code', icoon: 'code' },
+  { re: /\bnotion\b/i, merk: 'notion', naam: 'Notion', toon: 'systeem', icoon: 'systeem' },
+  { re: /\bfigma\b/i, merk: 'figma', naam: 'Figma', toon: 'systeem', icoon: 'puzzel' },
+  { re: /\bhetzner\b/i, merk: 'hetzner', naam: 'Hetzner', toon: 'systeem', icoon: 'systeem' },
+  { re: /\bdigitalocean\b/i, merk: 'digitalocean', naam: 'DigitalOcean', toon: 'systeem', icoon: 'systeem' },
+  { re: /\bvercel\b/i, merk: 'vercel', naam: 'Vercel', toon: 'code', icoon: 'code' },
+  { re: /\bsupabase\b/i, merk: 'supabase', naam: 'Supabase', toon: 'code', icoon: 'systeem' },
+  { re: /\bfirebase\b/i, merk: 'firebase', naam: 'Firebase', toon: 'code', icoon: 'systeem' },
+  { re: /\bpostgres(?:ql)?\b/i, merk: 'postgresql', naam: 'PostgreSQL', toon: 'systeem', icoon: 'systeem' },
+  { re: /\bredis\b/i, merk: 'redis', naam: 'Redis', toon: 'systeem', icoon: 'systeem' },
+  { re: /\bgrafana\b/i, merk: 'grafana', naam: 'Grafana', toon: 'systeem', icoon: 'systeem' },
+  { re: /\bmollie\b/i, merk: 'mollie', naam: 'Mollie', toon: 'besluit', icoon: 'schild-ok' },
+  { re: /\bstripe\b/i, merk: 'stripe', naam: 'Stripe', toon: 'besluit', icoon: 'schild-ok' },
+  { re: /\bproton\s*vpn\b/i, merk: 'protonvpn', naam: 'Proton VPN', toon: 'beveiliging', icoon: 'schild-ok' },
+  { re: /\bnord\s*vpn\b/i, merk: 'nordvpn', naam: 'NordVPN', toon: 'beveiliging', icoon: 'schild-ok' },
   { re: /\bnextcloud\b/i, merk: 'nextcloud', naam: 'Nextcloud', toon: 'wolk', icoon: 'wolk' },
   { re: /\bdropbox\b/i, merk: 'dropbox', naam: 'Dropbox', toon: 'wolk', icoon: 'wolk' },
   { re: /\bdocker\b/i, merk: 'docker', naam: 'Docker', toon: 'systeem', icoon: 'systeem' },
   { re: /\bcloudflare\b/i, merk: 'cloudflare', naam: 'Cloudflare', toon: 'systeem', icoon: 'systeem' },
+  { re: /\b(?:microsoft\s*)?edge\b/i, merk: 'edge', naam: 'Microsoft Edge', toon: 'beveiliging', icoon: 'laptop' },
+  { re: /\b(?:google\s*)?chrome\b/i, merk: 'chrome', naam: 'Chrome', toon: 'beveiliging', icoon: 'laptop' },
+  { re: /\bsafari\b/i, merk: 'safari', naam: 'Safari', toon: 'beveiliging', icoon: 'laptop' },
+  { re: /\bfirefox\b/i, merk: 'firefox', naam: 'Firefox', toon: 'beveiliging', icoon: 'laptop' },
+  { re: /\bbrave\b/i, merk: 'brave', naam: 'Brave', toon: 'beveiliging', icoon: 'laptop' },
+  { re: /\bopera\b/i, merk: 'opera', naam: 'Opera', toon: 'beveiliging', icoon: 'laptop' },
+  { re: /\bgoogle\b/i, merk: 'google', naam: 'Google', toon: 'post', icoon: 'post' },
+  { re: /\bmicrosoft\b/i, merk: 'microsoft', naam: 'Microsoft', toon: 'wolk', icoon: 'wolk' },
+  { re: /\b(?:macos|iphone|ipad|macbook|apple)\b/i, merk: 'apple', naam: 'Apple', toon: 'beveiliging', icoon: 'laptop' },
+  { re: /\bwindows\b/i, merk: 'windows', naam: 'Windows', toon: 'beveiliging', icoon: 'laptop' },
+  { re: /\bandroid\b/i, merk: 'android', naam: 'Android', toon: 'beveiliging', icoon: 'laptop' },
+  { re: /\bubuntu\b/i, merk: 'ubuntu', naam: 'Ubuntu', toon: 'systeem', icoon: 'systeem' },
+  { re: /\blinux\b/i, merk: 'linux', naam: 'Linux', toon: 'systeem', icoon: 'systeem' },
 ];
 
 const KANAAL_ANKERS: Record<MeldingKanaal, { uk: string; nl: string; icoon: PulsIcoonSoort; toon: PulsKleurToon }> = {
@@ -245,7 +284,6 @@ const KANAAL_STANDAARD_MERK: Partial<Record<MeldingKanaal, string>> = {
   mail: 'gmail',
   cloud: 'googledrive',
   huis: 'homeassistant',
-  beveiliging: 'passkey',
 };
 
 export function kanaalVisueelAnker(kanaal: MeldingKanaal, lang: Taal): PulsVisueelAnker {
@@ -1139,7 +1177,7 @@ export type PulsTypeFilterDef = {
 
 export const PULS_TYPE_FILTERS: readonly PulsTypeFilterDef[] = [
   { sleutel: 'alle', uk: 'Усі типи', nl: 'Alle soorten', merkSleutel: null, icoon: 'bel', toon: 'systeem', stijl: 'standaard' },
-  { sleutel: 'beveiliging', uk: 'Безпека', nl: 'Beveiliging', merkSleutel: 'passkey', icoon: 'schild-alarm', toon: 'gevaar', stijl: 'beveiliging' },
+  { sleutel: 'beveiliging', uk: 'Безпека', nl: 'Beveiliging', merkSleutel: null, icoon: 'schild-alarm', toon: 'gevaar', stijl: 'beveiliging' },
   { sleutel: 'telegram', uk: 'Telegram', nl: 'Telegram', merkSleutel: 'telegram', icoon: 'schild-ok', toon: 'beveiliging', stijl: 'telegram' },
   { sleutel: 'github', uk: 'GitHub', nl: 'GitHub', merkSleutel: 'github', icoon: 'code', toon: 'code', stijl: 'github' },
   { sleutel: 'uitrol', uk: 'Оновлення', nl: 'Uitrol', merkSleutel: null, icoon: 'systeem', toon: 'besluit', stijl: 'uitrol' },

@@ -655,6 +655,34 @@ export function normaliseerActies(raw: unknown, hint: { soort?: string; subdomei
   return uit;
 }
 
+const KANAAL_ALIASSEN: Readonly<Record<string, MeldingKanaal>> = {
+  post: 'mail',
+  email: 'mail',
+  'e-mail': 'mail',
+  wolk: 'cloud',
+  opslag: 'cloud',
+  bestanden: 'cloud',
+  code: 'github',
+  git: 'github',
+  uitrol: 'systeem',
+  beheer: 'systeem',
+  toegang: 'beveiliging',
+  auth: 'beveiliging',
+};
+
+function normaliseerKanaalInvoer(raw: unknown): unknown {
+  if (typeof raw !== 'string') return raw;
+  const k = raw.trim().toLowerCase();
+  return KANAAL_ALIASSEN[k] ?? raw;
+}
+
+export function normaliseerKanaalAlias(raw: unknown): MeldingKanaal | null {
+  const genorm = normaliseerKanaalInvoer(raw);
+  if (typeof genorm !== 'string') return null;
+  const k = genorm.trim().toLowerCase();
+  return (KANALEN as readonly string[]).includes(k) ? (k as MeldingKanaal) : null;
+}
+
 export function normaliseerGebeurtenis(raw: Record<string, unknown>, fallbackRuimte?: RuimteType): MeldingEcosysteemGebeurtenis {
   const ai = isRecord(raw.ai_samenvatting ?? raw.aiSamenvatting)
     ? (raw.ai_samenvatting ?? raw.aiSamenvatting) as Record<string, unknown>
@@ -692,7 +720,7 @@ export function normaliseerGebeurtenis(raw: Record<string, unknown>, fallbackRui
     id: String(raw.id || ''),
     ruimte: raw.ruimte === 'technisch' ? 'technisch' : raw.ruimte === 'prive' ? 'prive' : (fallbackRuimte ?? 'prive'),
     externeSleutel: String(raw.externe_sleutel ?? raw.externeSleutel ?? '').slice(0, 180),
-    kanaal: kiesEnum(raw.kanaal, KANALEN, 'systeem'),
+    kanaal: kiesEnum(normaliseerKanaalInvoer(raw.kanaal), KANALEN, 'systeem'),
     subdomein: kiesEnum(raw.subdomein, SUBDOMEINEN, 'hub'),
     bron: String(raw.bron || '').slice(0, 120),
     prioriteit: kiesEnum(raw.prioriteit, PRIORITEITEN, 'normaal'),

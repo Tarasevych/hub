@@ -6,6 +6,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState, type PointerEvent
 import { api } from '../../platform/client';
 import {
   Archive,
+  ArrowUpRight,
   BellDot,
   Bot,
   Check,
@@ -18,6 +19,8 @@ import {
   Info,
   KeyRound,
   Paperclip,
+  RefreshCw,
+  Reply,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
@@ -25,6 +28,18 @@ import {
   XCircle,
   Zap,
 } from 'lucide-react';
+
+function kiesActieIcoon(actId: string, soort?: string): ReactNode {
+  const id = actId.toLowerCase();
+  if (id === 'mail-antwoorden' || id.includes('antwoorden')) return <Reply aria-hidden='true' />;
+  if (id.includes('ontgrendel') || id.includes('passkey') || id.includes('sleutel') || id.includes('aanmeld')) return <KeyRound aria-hidden='true' />;
+  if (id.includes('herladen') || id.includes('sync') || id.includes('vernieuw')) return <RefreshCw aria-hidden='true' />;
+  if (id.includes('beveilig') || id.includes('blokkeer')) return <ShieldAlert aria-hidden='true' />;
+  if (id.includes('archief')) return <Archive aria-hidden='true' />;
+  if (id.includes('sluiten') || id.includes('gelezen') || id.includes('opgelost')) return <Check aria-hidden='true' />;
+  if (soort === 'api') return <Zap aria-hidden='true' />;
+  return <ArrowUpRight aria-hidden='true' />;
+}
 import { MELDING_SCHEMAS, type MeldingNiveau } from '../../../shared/meldingen-catalogus';
 import {
   bepaalActieBeschikbaarheid,
@@ -1146,6 +1161,7 @@ export default function MeldingVeegKaart({
                             href={actHref}
                             onClick={(e) => behandelLinkKlik(actHref, act, e)}
                           >
+                            {kiesActieIcoon(act.id, act.soort)}
                             <span>{actLabel}</span>
                           </a>
                         ) : (
@@ -1156,6 +1172,7 @@ export default function MeldingVeegKaart({
                             disabled={uitvoerBezig === act.id}
                             onClick={() => void voerActie(act)}
                           >
+                            {kiesActieIcoon(act.id, act.soort)}
                             <span>{actLabel}</span>
                           </button>
                         );
@@ -1163,6 +1180,7 @@ export default function MeldingVeegKaart({
 
                       {gebeurtenis.bijlagen.length > 0 && actueleEigenActies.length === 0 && paginaLink && (
                         <a className='puls-bevestig-pil is-zacht' href={paginaLink} onClick={(e) => behandelLinkKlik(paginaLink, undefined, e)}>
+                          <ArrowUpRight aria-hidden='true' />
                           <span>{t('Відкрити', 'Openen')}</span>
                         </a>
                       )}
@@ -1393,7 +1411,7 @@ export default function MeldingVeegKaart({
                       });
                       if (!beschik.beschikbaar) {
                         return (
-                          <button
+                            <button
                             key={actie.id}
                             type='button'
                             className='puls-bevestig-pil is-actie-verouderd'
@@ -1402,7 +1420,7 @@ export default function MeldingVeegKaart({
                             title={`${actieLabel} — ${t(beschik.redenUk, beschik.redenNl)}`}
                             onClick={() => toonVerouderdReden(beschik.redenUk, beschik.redenNl)}
                           >
-                            <Zap aria-hidden='true' />
+                            {kiesActieIcoon(actie.id, actie.soort)}
                             <span>{actieLabel}</span>
                           </button>
                         );
@@ -1420,7 +1438,7 @@ export default function MeldingVeegKaart({
                           key={actie.id}
                           toon='primair-let'
                           disabled={uitvoerBezig === actie.id}
-                          icoon={<Zap aria-hidden='true' />}
+                          icoon={kiesActieIcoon(actie.id, actie.soort)}
                           label={actieLabel}
                           zichtbareTekst={isPaginaSignaalMetEigenActie ? actieLabel : undefined}
                           stopPropagatie

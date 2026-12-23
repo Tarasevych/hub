@@ -92,7 +92,7 @@ import { openMeldingInstellingenVenster, voerPaginaSignaalActieUit, type Melding
 import { KluisPaneelOntgrendeling, meldeKluisPaneelGesloten } from '../../platform/kluis-poort';
 import { canonicalNavigationUrl } from '../../canoniek-navigatie';
 import { vertaalAanmeldMethode } from '../../../shared/meldingen-ecosysteem/tolk';
-import Merk from '../../merk/Merk';
+import MerkLogo from '../../merk/MerkLogo';
 import { usePlaatsStaat } from '../../plaatsing/plaatsing-staat';
 import { useZijbalkVoorkeuren } from '../../zijbalk-voorkeuren';
 import IcoonActieKnop from '../IcoonActieKnop';
@@ -2083,10 +2083,10 @@ export default function MeldingenPortaal({
                       >
                         {actiefTypeDef.sleutel === 'alle' ? (
                           <Layers aria-hidden='true' />
-                        ) : actiefTypeDef.merkSleutel ? (
-                          <Merk merk={actiefTypeDef.merkSleutel} naam={actiefTypeNaam} maat={13} vorm='rond' />
+                        ) : actiefTypeDef.merkSleutel && actiefTypeDef.merkSleutel !== 'passkey' ? (
+                          <MerkLogo id={actiefTypeDef.merkSleutel} logo={actiefTypeDef.merkSleutel} naam={actiefTypeNaam} maat={13} vorm='rond' />
                         ) : (
-                          <PulsIcoon soort={actiefTypeDef.icoon} />
+                          <PulsIcoon soort={actiefTypeDef.merkSleutel === 'passkey' ? 'vingerafdruk' : actiefTypeDef.icoon} />
                         )}
                         <span className='puls-type-trekker-tekst'>{actiefTypeNaam}</span>
                         {kanaalFilter !== 'alle' ? (
@@ -2201,10 +2201,10 @@ export default function MeldingenPortaal({
                               >
                                 {item.sleutel === 'alle' ? (
                                   <Layers aria-hidden='true' />
-                                ) : item.merkSleutel ? (
-                                  <Merk merk={item.merkSleutel} naam={naam} maat={13} vorm='rond' />
+                                ) : item.merkSleutel && item.merkSleutel !== 'passkey' ? (
+                                  <MerkLogo id={item.merkSleutel} logo={item.merkSleutel} naam={naam} maat={13} vorm='rond' />
                                 ) : (
-                                  <PulsIcoon soort={item.icoon} />
+                                  <PulsIcoon soort={item.merkSleutel === 'passkey' ? 'vingerafdruk' : item.icoon} />
                                 )}
                                 <span>{naam}</span>
                                 {(aantal > 0 || item.sleutel === 'alle') && <b className='puls-type-tab-teller'>{aantal}</b>}
@@ -2398,10 +2398,10 @@ export default function MeldingenPortaal({
                       >
                         {item.sleutel === 'alle' ? (
                           <Layers aria-hidden='true' />
-                        ) : item.merkSleutel ? (
-                          <Merk merk={item.merkSleutel} naam={naam} maat={13} vorm='rond' />
+                        ) : item.merkSleutel && item.merkSleutel !== 'passkey' ? (
+                          <MerkLogo id={item.merkSleutel} logo={item.merkSleutel} naam={naam} maat={13} vorm='rond' />
                         ) : (
-                          <PulsIcoon soort={item.icoon} />
+                          <PulsIcoon soort={item.merkSleutel === 'passkey' ? 'vingerafdruk' : item.icoon} />
                         )}
                         <span>{naam}</span>
                         {aantal > 0 && <b className='puls-type-tab-teller'>{aantal}</b>}
@@ -3069,7 +3069,8 @@ export default function MeldingenPortaal({
                   data-qa-id='puls-voet-alle-knop'
                   onClick={() => wisselSchaal('breed')}
                 >
-                  {t('Усі сповіщення', 'Alle meldingen')}
+                  <Maximize2 aria-hidden='true' />
+                  <span>{t('Усі сповіщення', 'Alle meldingen')}</span>
                 </button>
               )}
             </div>

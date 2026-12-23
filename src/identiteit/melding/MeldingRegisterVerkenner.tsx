@@ -2,7 +2,7 @@
 // Дозволяє переглядати всі зареєстровані типи сповіщень і коди дій за сервісом, простором, роллю та схемою доказів S1..S20.
 
 import { useMemo, useState } from 'react';
-import { BookOpen, CheckCircle2, ChevronDown, Filter, Layers, Search, ShieldCheck } from 'lucide-react';
+import { BookOpen, CheckCircle2, ChevronDown, Filter, KeyRound, Layers, Search, ShieldCheck } from 'lucide-react';
 import { ALLE_CATEGORIEEN, type CategorieId } from '../../../shared/beheer-journaal';
 import { kanaalLabel } from '../../../shared/meldingen-ecosysteem';
 import { subdomeinMenselijkLabel } from '../../../shared/meldingen-puls/kern';
@@ -11,7 +11,7 @@ import {
   type MeldingRegisterRij,
   type RegisterHerkomstSoort,
 } from '../../../shared/meldingen-register-overzicht';
-import Merk from '../../merk/Merk';
+import MerkLogo from '../../merk/MerkLogo';
 
 type Props = {
   lang: 'uk' | 'nl';
@@ -231,8 +231,10 @@ export default function MeldingRegisterVerkenner({ lang, magTechnisch }: Props) 
             <article key={rij.id} className='mp-register-rij' role='listitem'>
               <div className='mp-register-rij-hoofd'>
                 <span className='mp-register-merk' aria-hidden='true'>
-                  {rij.merkSleutel ? (
-                    <Merk merk={rij.merkSleutel} naam={rij.code} maat={20} vorm='rond' />
+                  {rij.merkSleutel && rij.merkSleutel !== 'passkey' ? (
+                    <MerkLogo id={rij.merkSleutel} logo={rij.merkSleutel} naam={rij.code} maat={20} vorm='rond' />
+                  ) : rij.merkSleutel === 'passkey' ? (
+                    <KeyRound size={16} />
                   ) : (
                     <Layers size={16} />
                   )}

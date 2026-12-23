@@ -22,6 +22,7 @@ import {
   FileSpreadsheet,
   FileText,
   FileVideo,
+  Fingerprint,
   FolderOpen,
   GitBranch,
   Home,
@@ -54,13 +55,13 @@ import {
   type Taal,
   type VoorwaardelijkUitstelSoort,
 } from '../../../shared/meldingen-puls/kern';
-import Merk from '../../merk/Merk';
 import MerkLogo from '../../merk/MerkLogo';
 
 export function PulsIcoon({ soort, className }: { soort: PulsIcoonSoort; className?: string }) {
   if (soort === 'schild-alarm') return <ShieldAlert className={className} aria-hidden='true' />;
   if (soort === 'schild-ok') return <ShieldCheck className={className} aria-hidden='true' />;
   if (soort === 'sleutel') return <KeyRound className={className} aria-hidden='true' />;
+  if (soort === 'vingerafdruk') return <Fingerprint className={className} aria-hidden='true' />;
   if (soort === 'post') return <Mail className={className} aria-hidden='true' />;
   if (soort === 'wolk') return <Cloud className={className} aria-hidden='true' />;
   if (soort === 'agenda') return <Calendar className={className} aria-hidden='true' />;
@@ -81,13 +82,22 @@ export function PulsBronTeken({
   anker: PulsAnkerData;
   maat?: number;
 }) {
+  if (anker.merkSleutel && anker.merkSleutel !== 'passkey') {
+    return (
+      <MerkLogo
+        id={anker.merkSleutel}
+        logo={anker.merkSleutel}
+        naam={anker.label}
+        maat={maat}
+        vorm='rond'
+        className={`puls-bron-merk is-toon-${anker.toon}`}
+      />
+    );
+  }
+  const icoonSoort: PulsIcoonSoort = anker.merkSleutel === 'passkey' ? 'vingerafdruk' : anker.icoon;
   return (
     <span className={`puls-bron-teken is-toon-${anker.toon}`} style={{ width: maat, height: maat }} aria-hidden='true'>
-      {anker.merkSleutel ? (
-        <MerkLogo id={anker.merkSleutel} logo={anker.merkSleutel} naam={anker.label} maat={Math.round(maat * 0.76)} />
-      ) : (
-        <PulsIcoon soort={anker.icoon} />
-      )}
+      <PulsIcoon soort={icoonSoort} />
     </span>
   );
 }
@@ -112,10 +122,10 @@ export function PulsDienstChip({
   return (
     <span className={`puls-dienst-chip is-toon-${toon}`} title={titelHint}>
       {toonIcoon ? (
-        merkSleutel ? (
-          <MerkLogo id={merkSleutel} logo={merkSleutel} naam={label} maat={14} />
+        merkSleutel && merkSleutel !== 'passkey' ? (
+          <MerkLogo id={merkSleutel} logo={merkSleutel} naam={label} maat={14} vorm='rond' />
         ) : (
-          <PulsIcoon soort={icoon} />
+          <PulsIcoon soort={merkSleutel === 'passkey' ? 'vingerafdruk' : icoon} />
         )
       ) : null}
       <strong className='puls-dienst-naam'>{label}</strong>
@@ -324,7 +334,11 @@ export function PulsMandaatStraalBlok({
 
       <div className='puls-mandaat-duur-rij'>
         <span className='puls-mandaat-label'>
-          {mandaat.merkSleutel ? <Merk merk={mandaat.merkSleutel} naam={mandaat.agentNaam} maat={15} vorm='rond' /> : <Sparkles aria-hidden='true' />}
+          {mandaat.merkSleutel && mandaat.merkSleutel !== 'passkey' ? (
+            <MerkLogo id={mandaat.merkSleutel} logo={mandaat.merkSleutel} naam={mandaat.agentNaam} maat={15} vorm='rond' />
+          ) : (
+            <Sparkles aria-hidden='true' />
+          )}
           <span>{t('Обсяг дозволу:', 'Mandaatduur:')}</span>
         </span>
         <div className='puls-duur-segment' role='radiogroup' aria-label={t('Обсяг дозволу ШІ', 'Duur van AI-mandaat')}>

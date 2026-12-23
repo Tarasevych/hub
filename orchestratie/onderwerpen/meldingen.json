@@ -593,6 +593,19 @@
         "розпізнавання crm і глибокі маршрути tolk.ts для всіх 11 піддоменів + миттєвий внутрішній перехід mail.* через mijn-ruimte:mail-open-actie"
       ],
       "bron": "форензік-перевірка Хвилі 5, 23.12.2026"
+    },
+    {
+      "datum": "2026-12-23",
+      "betreft": "Хвиля 6: круглі офіційні логотипи брендів без квадратів, видимі іконки вкладок та кнопок, спокійна панель налаштувань і плаский CSS (<2900 рядків)",
+      "uk": "Переведення всіх логотипів у сповіщеннях на круглу форму MerkLogo (vorm='rond') без зовнішньої квадратної/круглої підкладки та заміна жовтого растра passkey.png на векторний Fingerprint/KeyRound, відновлення видимих іконок у вкладках .puls-tabs, додавання контекстних іконок lucide-react у кнопки-пілюлі та кнопку «Усі сповіщення», спрощення вкладки «Фільтр і спливання» до 3-режимних перемикачів [Спливати | Тихо | Сховати] з розкриттям точніших параметрів по одному рядку та сплющення 13 нашарованих шарів meldingen-ecosysteem.css в одну охайну таблицю стилів.",
+      "behouden": [
+        "MerkLogo із vorm='rond', пропусканням 88 KB merk-logos.ts для ключів із merk-tabel.ts / OFFICIEEL_SLEUTELS та фоновим прогрівом laadMerken()/laadOfficieel()",
+        "векторні Fingerprint/KeyRound замість растрового квадрата passkey.png у PulsBronTeken, MeldingenPortaal, MeldingGroeperingPaneel і MeldingRegisterVerkenner",
+        "відновлення .puls-icoon-symbool у вкладках .puls-tabs та іконки дій (kiesActieIcoon, Maximize2)",
+        "спокійні картки налаштувань .mel-instellingen-rijen із [Спливати | Тихо | Сховати] та окремим розкриттям .mel-instellingen-rij-details без матриці 40 тумблерів",
+        "плаский одношаровий CSS (<2900 рядків, 0 !important, 0 backdrop-filter: blur, рівно 4 position: fixed)"
+      ],
+      "bron": "зауваження власника та перевірка Хвилі 6, 23.12.2026"
     }
   ],
   "open": [

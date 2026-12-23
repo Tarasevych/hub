@@ -6,19 +6,21 @@ import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Bell,
+  BellOff,
+  BellRing,
   Bot,
   CalendarDays,
   Check,
   CheckCheck,
   ChevronsDownUp,
   Cloud,
+  EyeOff,
   Globe,
   KeyRound,
   Layers,
   Lock,
   Mail,
   MonitorSmartphone,
-  BellOff,
   Play,
   Plug,
   Rocket,
@@ -27,6 +29,7 @@ import {
   Share2,
   ShieldCheck,
   SlidersHorizontal,
+  Volume2,
   X,
 } from 'lucide-react';
 import {
@@ -294,6 +297,7 @@ export default function MeldingInstellingenVenster({
   const titelId = useId();
   const [actieveTab, setActieveTab] = useState<MeldingInstellingenTab>(initialTab);
   const [zoek, setZoek] = useState('');
+  const [openRijDetailId, setOpenRijDetailId] = useState<string | null>(null);
   const zijbalkSoorten = useZijbalkVoorkeuren().meldingen.soorten;
 
   useEffect(() => {
@@ -361,6 +365,30 @@ export default function MeldingInstellingenVenster({
     const zijbalkVeld = veld === 'actief' ? 'tonen' : veld === 'popUp' ? 'opduiken' : 'geluid';
     for (const mt of rij.meldingTypen) {
       zetTypeVoorkeur(mt, zijbalkVeld, waarde);
+    }
+  };
+
+  const zetKanaalModus = (rij: CategorieDef, modus: 'popup' | 'stil' | 'verberg') => {
+    if (rij.kritiek && modus === 'verberg') return;
+    const actief = modus !== 'verberg';
+    const popUp = modus === 'popup';
+    onWerkProfielBij((oud) => {
+      const huidige = oud.kanalen[rij.kanaal];
+      return {
+        ...oud,
+        kanalen: {
+          ...oud.kanalen,
+          [rij.kanaal]: {
+            ...huidige,
+            actief,
+            popUp,
+          },
+        },
+      };
+    }, true);
+    for (const mt of rij.meldingTypen) {
+      zetTypeVoorkeur(mt, 'tonen', actief);
+      zetTypeVoorkeur(mt, 'opduiken', popUp);
     }
   };
 
@@ -558,34 +586,28 @@ export default function MeldingInstellingenVenster({
                 </div>
               </div>
 
-              <div className='mel-instellingen-tabel'>
-                <div className='mel-instellingen-tabel-kop' aria-hidden='true'>
-                  <span>{t('Категорія', 'Categorie')}</span>
-                  <span>{t('У панелі', 'In paneel')}</span>
-                  <span>{t('Спливати', 'Pop-up')}</span>
-                  <span>{t('Звук', 'Geluid')}</span>
-                  <span>{t('Групувати', 'Bundelen')}</span>
-                  <span>{t('Тест', 'Test')}</span>
-                </div>
+              <div className='mel-instellingen-rijen' role='list'>
+                {zichtbareRijen.map((rij) => {
+                  const Icoon = rij.Icoon;
+                  const vk = profiel.kanalen[rij.kanaal];
+                  const z = voorkeurVoor(zijbalkSoorten, rij.meldingTypen[0]);
+                  const inPaneel = rij.kritiek ? true : vk?.actief !== false && z.tonen;
+                  const popUpAan = inPaneel && vk?.popUp !== false && z.opduiken;
+                  const geluidAan = inPaneel && (vk?.geluid ?? true) && z.geluid;
+                  const modus: 'popup' | 'stil' | 'verberg' = !inPaneel ? 'verberg' : popUpAan ? 'popup' : 'stil';
+                  const groepAan = rij.groepSleutel
+                    ? groepering.modus !== 'uit' && groepering.perTypeRegels[rij.groepSleutel]?.groeperen !== false
+                    : false;
+                  const isDetailOpen = openRijDetailId === rij.id;
 
-                <div className='mel-instellingen-matrix'>
-                  {zichtbareRijen.map((rij) => {
-                    const Icoon = rij.Icoon;
-                    const vk = profiel.kanalen[rij.kanaal];
-                    const z = voorkeurVoor(zijbalkSoorten, rij.meldingTypen[0]);
-                    const inPaneel = rij.kritiek ? true : vk?.actief !== false && z.tonen;
-                    const popUpAan = inPaneel && vk?.popUp !== false && z.opduiken;
-                    const geluidAan = inPaneel && (vk?.geluid ?? true) && z.geluid;
-                    const groepAan = rij.groepSleutel
-                      ? groepering.modus !== 'uit' && groepering.perTypeRegels[rij.groepSleutel]?.groeperen !== false
-                      : false;
-
-                    return (
-                      <div
-                        key={rij.id}
-                        className={`mel-instellingen-rij${inPaneel ? '' : ' is-uit'}`}
-                        data-qa-id={`mel-instellingen-rij-${rij.id}`}
-                      >
+                  return (
+                    <div
+                      key={rij.id}
+                      role='listitem'
+                      className={`mel-instellingen-rij${inPaneel ? '' : ' is-uit'}${isDetailOpen ? ' is-open' : ''}`}
+                      data-qa-id={`mel-instellingen-rij-${rij.id}`}
+                    >
+                      <div className='mel-instellingen-rij-kop'>
                         <div className='mel-instellingen-rij-info'>
                           <span className='mel-instellingen-rij-icoon' aria-hidden='true'>
                             <Icoon size={15} />
@@ -604,44 +626,76 @@ export default function MeldingInstellingenVenster({
                           </div>
                         </div>
 
-                        <div className='mel-instellingen-rij-schakels'>
-                          <div className='mel-schakelaar-cel' data-kolom-label={t('У панелі', 'In paneel')}>
+                        <div className='mel-instellingen-rij-bediening'>
+                          <div
+                            className='mel-instellingen-rij-modus'
+                            role='radiogroup'
+                            aria-label={t(`Режим для «${rij.naamUk}»`, `Modus voor «${rij.naamNl}»`)}
+                          >
                             <button
                               type='button'
-                              role='switch'
-                              aria-checked={inPaneel}
+                              role='radio'
+                              aria-checked={modus === 'popup'}
+                              data-qa-id={`mel-instellingen-${rij.id}-modus-popup`}
+                              className={`mel-instellingen-modus-knop${modus === 'popup' ? ' is-actief' : ''}`}
+                              onClick={() => zetKanaalModus(rij, 'popup')}
+                              title={t('Показувати у панелі й спливати поверх екрана', 'In paneel en als pop-up tonen')}
+                            >
+                              <BellRing size={13} aria-hidden='true' />
+                              <span>{t('Спливати', 'Pop-up')}</span>
+                            </button>
+                            <button
+                              type='button'
+                              role='radio'
+                              aria-checked={modus === 'stil'}
+                              data-qa-id={`mel-instellingen-${rij.id}-modus-stil`}
+                              className={`mel-instellingen-modus-knop${modus === 'stil' ? ' is-actief' : ''}`}
+                              onClick={() => zetKanaalModus(rij, 'stil')}
+                              title={t('Лише в панелі без спливних вікон', 'Alleen in paneel zonder pop-ups')}
+                            >
+                              <Bell size={13} aria-hidden='true' />
+                              <span>{t('Тихо', 'Stil')}</span>
+                            </button>
+                            <button
+                              type='button'
+                              role='radio'
+                              aria-checked={modus === 'verberg'}
                               disabled={rij.kritiek}
-                              data-qa-id={`mel-instellingen-${rij.id}-paneel`}
-                              className={`mel-schakelaar-2026${inPaneel ? ' is-aan' : ''}`}
-                              onClick={() => wisselKanaalVeld(rij, 'actief', !inPaneel)}
+                              data-qa-id={`mel-instellingen-${rij.id}-modus-verberg`}
+                              className={`mel-instellingen-modus-knop${modus === 'verberg' ? ' is-actief' : ''}`}
+                              onClick={() => zetKanaalModus(rij, 'verberg')}
                               title={
                                 rij.kritiek
                                   ? t('Сповіщення безпеки завжди залишаються в панелі', 'Beveiligingsmeldingen blijven altijd in het paneel')
-                                  : t('Показувати в панелі сповіщень або ховати в автоархів', 'Tonen in paneel of stil verbergen in archief')
+                                  : t('Ховати в автоархів без показу в активному списку', 'Stil verbergen in archief')
                               }
                             >
-                              <span className='mel-schakelaar-duim' aria-hidden='true' />
-                              <span className='mr-sr'>{t('У панелі', 'In paneel')}</span>
+                              <EyeOff size={13} aria-hidden='true' />
+                              <span>{t('Сховати', 'Verbergen')}</span>
                             </button>
                           </div>
 
-                          <div className='mel-schakelaar-cel' data-kolom-label={t('Спливати', 'Pop-up')}>
-                            <button
-                              type='button'
-                              role='switch'
-                              aria-checked={popUpAan}
-                              disabled={!inPaneel}
-                              data-qa-id={`mel-instellingen-${rij.id}-popup`}
-                              className={`mel-schakelaar-2026${popUpAan ? ' is-aan' : ''}`}
-                              onClick={() => wisselKanaalVeld(rij, 'popUp', !popUpAan)}
-                              title={t('Показувати спливне сповіщення поверх екрана', 'Pop-up op het scherm tonen')}
-                            >
-                              <span className='mel-schakelaar-duim' aria-hidden='true' />
-                              <span className='mr-sr'>{t('Спливати', 'Pop-up')}</span>
-                            </button>
-                          </div>
+                          <button
+                            type='button'
+                            className={`mel-instellingen-rij-meer${isDetailOpen ? ' is-open' : ''}`}
+                            aria-expanded={isDetailOpen}
+                            data-qa-id={`mel-instellingen-${rij.id}-meer`}
+                            title={t('Точніші параметри: звук, групування й перевірка', 'Fijnere opties: geluid, bundeling en test')}
+                            aria-label={t(`Точніші параметри: ${rij.naamUk}`, `Fijnere opties: ${rij.naamNl}`)}
+                            onClick={() => setOpenRijDetailId((cur) => (cur === rij.id ? null : rij.id))}
+                          >
+                            <SlidersHorizontal size={14} aria-hidden='true' />
+                          </button>
+                        </div>
+                      </div>
 
-                          <div className='mel-schakelaar-cel' data-kolom-label={t('Звук', 'Geluid')}>
+                      {isDetailOpen && (
+                        <div className='mel-instellingen-rij-details' data-qa-id={`mel-instellingen-${rij.id}-details`}>
+                          <label className='mel-instellingen-detail-item'>
+                            <span className='mel-instellingen-detail-label'>
+                              <Volume2 size={14} aria-hidden='true' />
+                              <span>{t('Звуковий сигнал', 'Geluidssignaal')}</span>
+                            </span>
                             <button
                               type='button'
                               role='switch'
@@ -650,15 +704,18 @@ export default function MeldingInstellingenVenster({
                               data-qa-id={`mel-instellingen-${rij.id}-geluid`}
                               className={`mel-schakelaar-2026${geluidAan ? ' is-aan' : ''}`}
                               onClick={() => wisselKanaalVeld(rij, 'geluid', !geluidAan)}
-                              title={t('Зі звуком чи тихе сповіщення без звуку', 'Met geluid of stil')}
                             >
                               <span className='mel-schakelaar-duim' aria-hidden='true' />
                               <span className='mr-sr'>{geluidAan ? t('Звук', 'Geluid') : t('Тихо', 'Stil')}</span>
                             </button>
-                          </div>
+                          </label>
 
-                          <div className='mel-schakelaar-cel' data-kolom-label={t('Групувати', 'Bundelen')}>
-                            {rij.groepSleutel ? (
+                          {rij.groepSleutel && (
+                            <label className='mel-instellingen-detail-item'>
+                              <span className='mel-instellingen-detail-label'>
+                                <Layers size={14} aria-hidden='true' />
+                                <span>{t('Групувати однотипні', 'Gelijkaardige bundelen')}</span>
+                              </span>
                               <button
                                 type='button'
                                 role='switch'
@@ -667,34 +724,28 @@ export default function MeldingInstellingenVenster({
                                 data-qa-id={`mel-instellingen-${rij.id}-groep`}
                                 className={`mel-schakelaar-2026${groepAan ? ' is-aan' : ''}`}
                                 onClick={() => wisselGroeperenVoorRij(rij, !groepAan)}
-                                title={t('Збирати однотипні сповіщення в одну групу-стопку', 'Gelijkaardige meldingen bundelen')}
                               >
                                 <span className='mel-schakelaar-duim' aria-hidden='true' />
                                 <span className='mr-sr'>{t('Групувати', 'Bundelen')}</span>
                               </button>
-                            ) : (
-                              <span className='mel-schakelaar-leeg' aria-hidden='true'>—</span>
-                            )}
-                          </div>
+                            </label>
+                          )}
 
-                          <div className='mel-schakelaar-cel is-test' data-kolom-label={t('Тест', 'Test')}>
-                            <button
-                              type='button'
-                              className='mel-instellingen-test-knop'
-                              disabled={!inPaneel}
-                              data-qa-id={`mel-instellingen-${rij.id}-voorbeeld`}
-                              onClick={() => toonVoorbeeldVoor(rij)}
-                              title={t('Перевірити спливання зараз', 'Pop-up nu testen')}
-                              aria-label={t(`Перевірити приклад: ${rij.naamUk}`, `Voorbeeld testen: ${rij.naamNl}`)}
-                            >
-                              <Play size={12} aria-hidden='true' />
-                            </button>
-                          </div>
+                          <button
+                            type='button'
+                            className='mel-instellingen-test-knop'
+                            disabled={!inPaneel}
+                            data-qa-id={`mel-instellingen-${rij.id}-voorbeeld`}
+                            onClick={() => toonVoorbeeldVoor(rij)}
+                          >
+                            <Play size={12} aria-hidden='true' />
+                            <span>{t('Перевірити приклад', 'Voorbeeld testen')}</span>
+                          </button>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

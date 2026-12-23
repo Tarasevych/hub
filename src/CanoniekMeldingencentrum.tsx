@@ -188,6 +188,10 @@ export default function CanonicalNotificationCenter(p: Props) {
     if (!aangemeld || !ecosysteemActief || typeof window === 'undefined') return;
     let geannuleerd = false;
     const laad = () => {
+      void import('./merk/merk-register').then((m) => {
+        void m.laadMerken();
+        void m.laadOfficieel();
+      });
       void import('./meldingen/ecosysteem/MeldingenPortaal').then(() => {
         if (!geannuleerd) setPortaalWarm(true);
       });

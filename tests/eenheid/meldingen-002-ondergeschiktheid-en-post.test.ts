@@ -9,10 +9,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import {
   MAIL_MELDING_MODI,
   interpreteerGebeurtenis,
+  normaliseerGebeurtenis,
   normaliseerProfiel,
   standaardMailMeldingVoorkeuren,
   standaardProfiel,
 } from '../../shared/meldingen-ecosysteem';
+import { herkenMerkEnAnker } from '../../shared/meldingen-puls/kern';
 import {
   haalPaginaSignalenOp,
   isOndergeschiktAanMeldingencentrum,
@@ -32,7 +34,7 @@ import {
 } from '../../src/mail/inkomende-post-meldingen';
 import MeldingInstellingenVenster from '../../src/meldingen/ecosysteem/MeldingInstellingenVenster';
 import MeldingenPortaal from '../../src/meldingen/ecosysteem/MeldingenPortaal';
-import { PulsOntvangstVinkjes } from '../../src/meldingen/puls/PulsVisueelAnker';
+import { PulsBronTeken, PulsOntvangstVinkjes } from '../../src/meldingen/puls/PulsVisueelAnker';
 import { meldServerAntwoord } from '../../src/platform/nieuwe-versie';
 import NieuweVersieBand from '../../src/platform/NieuweVersieBand';
 import {
@@ -336,8 +338,11 @@ export async function main(): Promise<number> {
       nlFilterHtml.includes('Flexibele meldingsinstellingen') &&
       portaalMetKluisHtml.includes('data-qa-id="puls-open-regels"') &&
       paginaHtml.includes('data-qa-id="mp-open-flex-instellingen"') &&
-      ukTabHtmls[0].includes('mel-schakelaar-2026') &&
-      ukTabHtmls[0].includes('mel-instellingen-tabel-kop'),
+      ukTabHtmls[0].includes('mel-instellingen-rijen') &&
+      ukTabHtmls[0].includes('mel-instellingen-rij-modus') &&
+      ukTabHtmls[0].includes('mel-instellingen-rij-meer') &&
+      !ukTabHtmls[0].includes('mel-instellingen-tabel-kop') &&
+      ukTabHtmls[3].includes('mel-schakelaar-2026'),
   );
 
   // 4б. Бездубльове відображення band:sleutelkluis у єдиному потоці 2026 (картка потоку + вбудована форма, без дублю у .cnc-pagina-signalen)
@@ -529,6 +534,90 @@ export async function main(): Promise<number> {
       diepeRoutesOk &&
       gevaarKaartHtml.includes('data-qa-id="puls-onder-niet-ik"') &&
       gevaarKaartHtml.includes('href="https://id.tarasevych.com/sessies"'),
+  );
+
+  // 5в. Хвиля 6: круглі офіційні логотипи брендів, видимі іконки вкладок і кнопок, спокійне вікно налаштувань та плаский CSS
+  const merkLogoBron = lees('src/merk/MerkLogo.tsx');
+  const pulsAnkerBron = lees('src/meldingen/puls/PulsVisueelAnker.tsx');
+  const veegKaartBron = lees('src/meldingen/ecosysteem/MeldingVeegKaart.tsx');
+  const githubGeb = interpreteerGebeurtenis(
+    {
+      id: 'w6-gh',
+      kanaal: 'github',
+      subdomein: 'github',
+      bron: 'github:ci',
+      titel: 'GitHub Actions · Chrome на Ubuntu',
+      bericht: 'Збірка успішна',
+    },
+    'technisch',
+  );
+  const safariLoginGeb = interpreteerGebeurtenis(
+    {
+      id: 'w6-safari',
+      kanaal: 'beveiliging',
+      subdomein: 'id',
+      bron: 'aanmelden:sessie',
+      titel: 'Новий вхід із Safari',
+      bericht: 'Підтверджено сеанс браузера Safari',
+    },
+    'prive',
+  );
+  const aliasPostGeb = interpreteerGebeurtenis(
+    {
+      id: 'w6-alias-post',
+      kanaal: 'post',
+      subdomein: 'mail',
+      bron: 'mail:gmail',
+      titel: 'Вхідний лист',
+      bericht: 'Тест синоніма каналу',
+    },
+    'prive',
+  );
+  const aliasWolkGeb = interpreteerGebeurtenis(
+    {
+      id: 'w6-alias-wolk',
+      kanaal: 'wolk',
+      subdomein: 'cloud',
+      bron: 'cloud:nextcloud',
+      titel: 'Файл синхронізовано через Nextcloud',
+      bericht: 'Готово',
+    },
+    'prive',
+  );
+  const githubBronHtml = renderToStaticMarkup(
+    createElement(PulsBronTeken, { anker: herkenMerkEnAnker(githubGeb, 'uk'), maat: 34 }),
+  );
+  const passkeyBronHtml = renderToStaticMarkup(
+    createElement(PulsBronTeken, {
+      anker: { merkSleutel: 'passkey', icoon: 'vingerafdruk', toon: 'beveiliging', label: 'Passkey' },
+      maat: 34,
+    }),
+  );
+  const aliasWolkNorm = normaliseerGebeurtenis({ id: 'w6-norm', kanaal: 'post', bron: 'mail:gmail' }, 'prive');
+  const cssRegels = css.split('\n').length;
+
+  check(
+    '5c Хвиля 6: круглі логотипи без квадратів (vorm=rond), вектор для passkey, іконки вкладок/пілюль, спокійне вікно налаштувань і плаский CSS (<2900 рядків)',
+    merkLogoBron.includes("vorm?: MerkVormSoort") &&
+      merkLogoBron.includes('OFFICIEEL_SLEUTELS.has(sleutel)') &&
+      pulsAnkerBron.includes("vorm='rond'") &&
+      pulsAnkerBron.includes("anker.merkSleutel === 'passkey' ? 'vingerafdruk'") &&
+      herkenMerkEnAnker(safariLoginGeb, 'uk').merkSleutel === 'safari' &&
+      aliasPostGeb.kanaal === 'mail' &&
+      aliasWolkNorm.kanaal === 'mail' &&
+      aliasWolkGeb.kanaal === 'cloud' &&
+      herkenMerkEnAnker(aliasWolkGeb, 'uk').merkSleutel === 'nextcloud' &&
+      !githubBronHtml.includes('puls-bron-teken') &&
+      githubBronHtml.includes('puls-bron-merk') &&
+      passkeyBronHtml.includes('puls-bron-teken') &&
+      !passkeyBronHtml.includes('<img') &&
+      !css.includes('> .puls-icoon-symbool { display: none') &&
+      css.includes('> .puls-icoon-symbool { display: inline-flex') &&
+      veegKaartBron.includes('kiesActieIcoon') &&
+      portaalBron.includes('<Maximize2') &&
+      instellingenVensterBron.includes('mel-instellingen-rij-modus') &&
+      !instellingenVensterBron.includes('mel-instellingen-tabel-kop') &&
+      cssRegels < 2900,
   );
 
   return einde();

@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "id": "MELDINGEN-001/20261223-164029-antigravity",
+  "taakId": "MELDINGEN-001",
+  "tijd": "2026-12-23T16:40:29.225Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity IDE (Windows)",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Pavlo Tarasevych"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Хвиля 6: круглі логотипи без квадратів усередині (MerkLogo vorm='rond', пропуск 88 КБ merk-logos.ts для зареєстрованих брендів, векторний Fingerprint/KeyRound замість passkey.png), видимі іконки вкладок і пігулок, спокійні картки налаштувань замість матриці 12x4 та спрощений одношаровий CSS (з 7 571 до 1 157 рядків).",
+    "nl": "Golf 6: ronde merklogo's zonder vierkant binnenin (MerkLogo vorm='rond', overslaan van 88 KB merk-logos.ts voor geregistreerde merken, vector Fingerprint/KeyRound i.p.v. passkey.png), zichtbare tab- en actie-iconen, rustige instellingsrijen i.p.v. 12x4-matrix en vlakke enkele CSS-laag (van 7.571 naar 1.157 regels)."
+  },
+  "waarom": {
+    "uk": "Усунення квадратних вирізок усередині круглих рамок, повернення іконок у вкладках і кнопках, розвантаження панелі налаштувань та зняття 13 історичних шарів CSS задля швидкодії й охайного вигляду.",
+    "nl": "Wegname van vierkante uitsneden in ronde kaders, terugbrengen van iconen in tabs en knoppen, ontlasten van het instellingenvenster en verwijderen van 13 historische CSS-lagen voor snelheid en rust."
+  },
+  "bouwtVoortOp": [
+    "MELDINGEN-001/20261223-151755-antigravity"
+  ],
+  "tak": "feature/meldingen-001-20261222-213529",
+  "pr": null,
+  "commits": [
+    "840a6bcc97c9e29a320ad9e90f62cd0661a001d3",
+    "0d134d4e80980064ecc3343ba6279d81b83b8b7e",
+    "8ca6131b710972deb64137cc0ac6c58482adf186",
+    "3839b3d15e139877eeb02c899b041bad52d9be63",
+    "50bd88e12b53687c55ad520149abb5063a6d5365",
+    "199532f1474775c3f6ecec09de75f054d07dd80a",
+    "18898491e0131275e5556d0f6693e6887f18c3f9",
+    "b08c9fdfef2e7849ab8245301961864a4c223c22",
+    "3486715d9c58951693383aecc4c0a68540081727",
+    "10c7351123847adeaa3a943614a8eb7b4adace06"
+  ],
+  "onderwerpen": [
+    "meldingen"
+  ]
+}
