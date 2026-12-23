@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "MELDINGEN-001/20261223-081529-antigravity",
+  "taakId": "MELDINGEN-001",
+  "tijd": "2026-12-23T08:15:29.806Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity IDE (Windows)",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Pavlo Tarasevych"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Впроваджено дизайн 2026 «Контрастні капсули» в MeldingenPortaal і MeldingVeegKaart: безрамкові рядки, цятка 7px, вбудовані мітки розділів, мікро-дії при наведенні, 28px кнопки рішень, повна відмова від backdrop-filter blur, фоновий прогрів модуля в простої, відкладена квитанція в requestAnimationFrame і захист порталу від 100svh.",
+    "nl": "Ontwerp 2026 Contrasterende Capsules toegepast in MeldingenPortaal en MeldingVeegKaart: randloze rijen, 7px ongelezen-stip, ingebedde sectielabels, zweef-microacties, 28px actieknoppen, nul backdrop-filter blur, achtergrond-voorlading bij stilstand, uitgestelde ontvangstbevestiging in requestAnimationFrame en bescherming van het portaal tegen 100svh."
+  },
+  "waarom": {
+    "uk": "Сучасний компактний вигляд панелі сповіщень за схваленим прототипом Варіанта А та миттєве відкриття без навантаження на GPU і без розтягування по висоті екрана.",
+    "nl": "Modern compact meldingspaneel volgens goedgekeurd prototype Variant A en onmiddellijke opening zonder GPU-vervaging of 100svh-uitrekking."
+  },
+  "bouwtVoortOp": [
+    {
+      "beschrijving": "Продовження Хвилі 2 MELDINGEN-001 (3486715d9)"
+    }
+  ],
+  "tak": "feature/meldingen-001-20261222-213529",
+  "pr": null,
+  "commits": [
+    "b08c9fdfef2e7849ab8245301961864a4c223c22"
+  ]
+}
