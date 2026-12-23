@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "id": "MELDINGEN-001/20261223-151755-antigravity",
+  "taakId": "MELDINGEN-001",
+  "tijd": "2026-12-23T15:17:55.350Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity IDE (Windows)",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Pavlo Tarasevych"
+  },
+  "soort": "herwerkt",
+  "wat": {
+    "uk": "Хвиля 5: реактивне дзеркалення всіх палітр і акцентів сайту через usePortaalUiterlijk без дубля перемикача тем (BellOff замість Moon), чиста 4-кнопкова шапка з меню просторів, свайп окремих карток і груп у межах треку, картка стосу файлів 50px, усунення верхньо-правої смужки та 0ms перемикання кольорів, миттєвий прогрів і маршрути crm + mail/sessies.",
+    "nl": "Golf 5: reactieve overname van alle sitepaletten en accenten via usePortaalUiterlijk zonder dubbele themaschakelaar (BellOff i.p.v. Moon), opgeruimde 4-knops koptekst met ruimtemenu, vegen op kaarten en groepen binnen de baan, 50px stapelkaart voor bijlagen, verwijderen van de randstreep rechtsboven en direct openen/routeherstel incl. crm en sessies."
+  },
+  "waarom": {
+    "uk": "Усунення жорстко зашитих кольорів, відставання карт при зміні теми, виходу пігулок/сховища за межі картки, блокування свайпа заголовком та битих посилань поштових підтверджень і піддомену crm.",
+    "nl": "Wegname van hardgecodeerde kleuren, kleurvertraging bij themawissel, overloop van capsules, geblokkeerde veeggebaren op titels en ontbrekende crm/e-mailroutes."
+  },
+  "bouwtVoortOp": [
+    "MELDINGEN-001/20261223-132903-antigravity"
+  ],
+  "tak": "feature/meldingen-001-20261222-213529",
+  "pr": null,
+  "commits": [
+    "0d134d4e80980064ecc3343ba6279d81b83b8b7e",
+    "8ca6131b710972deb64137cc0ac6c58482adf186",
+    "3839b3d15e139877eeb02c899b041bad52d9be63",
+    "50bd88e12b53687c55ad520149abb5063a6d5365",
+    "199532f1474775c3f6ecec09de75f054d07dd80a",
+    "18898491e0131275e5556d0f6693e6887f18c3f9",
+    "b08c9fdfef2e7849ab8245301961864a4c223c22",
+    "3486715d9c58951693383aecc4c0a68540081727",
+    "10c7351123847adeaa3a943614a8eb7b4adace06"
+  ],
+  "onderwerpen": [
+    "meldingen"
+  ]
+}
