@@ -1566,7 +1566,14 @@ export default function MeldingenPortaal({
 
   useEffect(() => {
     if (!open || !onRegistreerAfgeleverd || !stroom.length) return;
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      const rafId = window.requestAnimationFrame(() => {
+        onRegistreerAfgeleverd(stroom);
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
     onRegistreerAfgeleverd(stroom);
+    return undefined;
   }, [open, stroom, onRegistreerAfgeleverd]);
 
   if (!open && !modaalBijlage) return null;
@@ -1930,8 +1937,8 @@ export default function MeldingenPortaal({
                       icoon={<TabIcoon sleutel={sleutel} />}
                       teller={tabTeller}
                       label={tekst}
-                      zichtbareTekst={statusFilter === sleutel ? korteNaam : undefined}
-                      zichtbareTekstKlas='puls-actieve-tab-naam'
+                      zichtbareTekst={korteNaam}
+                      zichtbareTekstKlas={statusFilter === sleutel ? 'puls-actieve-tab-naam' : 'puls-tab-naam'}
                       data-qa-id={`puls-tab-${sleutel}`}
                       onClick={() => setStatusFilter(sleutel)}
                     />
@@ -2760,7 +2767,7 @@ export default function MeldingenPortaal({
                     )}
             </span>
 
-            {!isAanraakScherm && (
+            {!isAanraakScherm && isBreed && (
               <span className='puls-toets-hints' aria-hidden='true'>
                 <kbd>↑↓</kbd> {t('вибір', 'keuze')} · <kbd>{t('Пробіл', 'Spatie')}</kbd> {t('докази', 'bewijs')} · <kbd>/</kbd> {t('пошук', 'zoeken')} · <kbd>E</kbd> {t('архів', 'archief')}
               </span>

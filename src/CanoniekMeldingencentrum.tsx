@@ -174,6 +174,27 @@ export default function CanonicalNotificationCenter(p: Props) {
     zetTechActiviteit(activiteitenVanSfeer(activity.events, 'technisch'), activity.read, activity.markRead);
   }, [activity.events, activity.read, activity.markRead]);
 
+  /* MELDINGEN-001: фоновий прогрів модуля панелі під час простою браузера, щоб перше відкриття дзвіночка мишею чи дотиком мало 0 мс затримки. */
+  useEffect(() => {
+    if (!aangemeld || !ecosysteemActief || typeof window === 'undefined') return;
+    const laad = () => {
+      void import('./meldingen/ecosysteem/MeldingenPortaal');
+    };
+    const ric = (window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    }).requestIdleCallback;
+    const cic = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
+    if (typeof ric === 'function') {
+      const idleId = ric(laad, { timeout: 1200 });
+      return () => {
+        if (typeof cic === 'function') cic(idleId);
+      };
+    }
+    const timer = window.setTimeout(laad, 250);
+    return () => window.clearTimeout(timer);
+  }, [aangemeld, ecosysteemActief]);
+
   /* Наглядач міждоменної фонової вихідної пошти (*.tarasevych.com): подієво та з адаптивним очікуванням (без холостого 4-сек опитування на прихованій вкладці або без активних відправлень). */
   useEffect(() => {
     if (!aangemeld || typeof window === 'undefined') return;

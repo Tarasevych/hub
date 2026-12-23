@@ -21,6 +21,7 @@ import {
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   XCircle,
   Zap,
 } from 'lucide-react';
@@ -763,10 +764,62 @@ export default function MeldingVeegKaart({
               }}
             >
               <strong>{zichtbareTitel}</strong>
-              {!open && kapselSubTekst ? <span className='puls-kapsel-sub'>{kapselSubTekst}</span> : null}
+              {!open && (kortOnderdeel || kapselSubTekst) ? (
+                <span className='puls-kapsel-sub'>
+                  {kortOnderdeel ? <span className='puls-inline-onderdeel-chip'>{kortOnderdeel}</span> : null}
+                  {kortOnderdeel && kapselSubTekst ? ' · ' : null}
+                  {kapselSubTekst || null}
+                </span>
+              ) : null}
             </button>
 
             <span className='puls-kapsel-rechts'>
+              {!open && (
+                <span className='puls-zweef-micro' data-geen-veeg='1' onClick={(e) => e.stopPropagation()}>
+                  {!(vereistBevestiging && ongelezen) && (
+                    <button
+                      type='button'
+                      className='puls-micro-knop'
+                      title={ongelezen ? t('Позначити прочитаним', 'Als gelezen markeren') : t('Позначити як непрочитане', 'Als ongelezen markeren')}
+                      aria-label={ongelezen ? t('Позначити прочитаним', 'Als gelezen markeren') : t('Позначити як непрочитане', 'Als ongelezen markeren')}
+                      onClick={() => {
+                        if (ongelezen) {
+                          void onStatus('gelezen');
+                        } else {
+                          setLokaalHandmatigOngelezen(true);
+                          onHandmatigOngelezen?.();
+                          void onStatus('nieuw');
+                        }
+                      }}
+                    >
+                      {ongelezen ? <Check aria-hidden='true' /> : <BellDot aria-hidden='true' />}
+                    </button>
+                  )}
+                  <button
+                    type='button'
+                    className='puls-micro-knop'
+                    title={t('Швидкий розбір ШІ', 'Snelle AI-duiding')}
+                    aria-label={t('Швидкий розбір ШІ', 'Snelle AI-duiding')}
+                    onClick={() => {
+                      setOpen(true);
+                      setAiOpen(true);
+                    }}
+                  >
+                    <Sparkles aria-hidden='true' />
+                  </button>
+                  {!(vereistBevestiging && ongelezen) && (
+                    <button
+                      type='button'
+                      className='puls-micro-knop'
+                      title={gebeurtenis.status === 'archief' ? t('Повернути з архіву', 'Uit archief terugzetten') : t('Перенести в архів', 'Archiveren')}
+                      aria-label={gebeurtenis.status === 'archief' ? t('Повернути з архіву', 'Uit archief terugzetten') : t('Перенести в архів', 'Archiveren')}
+                      onClick={() => void onStatus(gebeurtenis.status === 'archief' ? 'gelezen' : 'archief')}
+                    >
+                      {gebeurtenis.status === 'archief' ? <RotateCcw aria-hidden='true' /> : <Archive aria-hidden='true' />}
+                    </button>
+                  )}
+                </span>
+              )}
               {gebeurtenis.autoGearchiveerd && gebeurtenis.status === 'archief' && !open && (
                 <span
                   className='puls-auto-archief-pil'

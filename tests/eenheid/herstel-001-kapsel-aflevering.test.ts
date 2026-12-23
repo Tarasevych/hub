@@ -43,7 +43,7 @@ function maakGeb(
   id: string,
   velden: Partial<MeldingEcosysteemGebeurtenis> & { titel: string },
 ): MeldingEcosysteemGebeurtenis {
-  const nu = 1_763_960_000_000;
+  const nu = Date.now();
   return normaliseerGebeurtenis(
     {
       id,
@@ -75,15 +75,15 @@ function maakGeb(
 export async function main(): Promise<number> {
   const { check, einde } = checker('herstel-001-kapsel-aflevering');
 
-  // 1. Модель профілю: згорнуті капсули за замовчуванням, автопрочитання при появі на очах, змах обома сторонами в архів
+  // 1. Модель профілю (v3): згорнуті капсули за замовчуванням, автопрочитання при появі на очах, змах ліворуч в архів і праворуч у непрочитане
   const std = standaardProfiel('prive');
   check(
-    '1a standaardProfiel за замовчуванням згортає сповіщення в капсули, вмикає автопрочитання при появі на очах і змах обома сторонами в архів',
-    std.versie === 2 &&
+    '1a standaardProfiel за замовчуванням згортає сповіщення в капсули, вмикає автопрочитання при появі на очах та налаштовує змах у архів і непрочитане (v3)',
+    std.versie === 3 &&
       std.standaardUitgeklapt === false &&
       std.autoGelezenBijZicht === true &&
       std.veeg.links === 'archief' &&
-      std.veeg.rechts === 'archief',
+      std.veeg.rechts === 'ongelezen',
   );
 
   const oudProfielV1 = normaliseerProfiel(
@@ -91,12 +91,12 @@ export async function main(): Promise<number> {
     'prive',
   );
   const aangepastProfiel = normaliseerProfiel(
-    { versie: 2, standaardUitgeklapt: true, autoGelezenBijZicht: false, veeg: { links: 'archief', rechts: 'uitstellen' } },
+    { versie: 3, standaardUitgeklapt: true, autoGelezenBijZicht: false, veeg: { links: 'archief', rechts: 'uitstellen' } },
     'prive',
   );
   check(
-    '1b normaliseerProfiel оновлює старе типове veeg.rechts=gelezen (v1) на archief і зберігає власні налаштування користувача (v2)',
-    oudProfielV1.veeg.rechts === 'archief' &&
+    '1b normaliseerProfiel оновлює старе типове veeg.rechts=gelezen (v1) на ongelezen (v3) і зберігає власні налаштування користувача (v3)',
+    oudProfielV1.veeg.rechts === 'ongelezen' &&
       aangepastProfiel.standaardUitgeklapt === true &&
       aangepastProfiel.autoGelezenBijZicht === false &&
       aangepastProfiel.veeg.rechts === 'uitstellen',

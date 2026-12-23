@@ -133,5 +133,20 @@ export async function main(): Promise<number> {
       pulsKern.includes('ruweWaarden'),
   );
 
+  // 4. Хвиля 3: Контрастні капсули 2026, безрамкові рядки, прогрів у простої та відмова від важкого розмиття GPU
+  check(
+    '11. Схвалений дизайн 2026 (контрастні капсули, мікро-дії при наведенні, 0 GPU-блюру вікна й requestIdleCallback-прогрів)',
+    centrum.includes('requestIdleCallback') &&
+      centrum.includes("void import('./meldingen/ecosysteem/MeldingenPortaal')") &&
+      portaal.includes('window.requestAnimationFrame(() => {\n        onRegistreerAfgeleverd(stroom);') &&
+      portaal.includes("zichtbareTekstKlas={statusFilter === sleutel ? 'puls-actieve-tab-naam' : 'puls-tab-naam'}") &&
+      veeg.includes('puls-inline-onderdeel-chip') &&
+      veeg.includes('puls-zweef-micro') &&
+      portaalCss.includes('.mel-ecosysteem-portaal.puls-portaal .puls-kaart.is-kapsel,') &&
+      portaalCss.includes('.mel-ecosysteem-portaal:is(.theme-dark, .theme-light') &&
+      portaalCss.includes('background: var(--panel);') &&
+      !portaalCss.includes('backdrop-filter: blur('),
+  );
+
   return einde();
 }
