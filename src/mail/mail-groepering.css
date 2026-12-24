@@ -85,16 +85,44 @@
 .mail-regel-rij{display:grid;grid-template-columns:minmax(110px,1fr) minmax(105px,1fr) minmax(130px,2fr) auto;gap:6px;align-items:center}
 .mail-regel-rij select,.mail-regel-rij input{min-width:0;width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:inherit;font-size:12px}
 .mail-regel-leeg-hint{font-size:12px;color:var(--muted);line-height:1.4}
-.mail-werk-venster-kader .venster-inhoud{display:grid;grid-template-rows:auto auto minmax(0,1fr);padding:0;overflow:hidden;min-height:0}
-.mail-werk-venster-balk{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--surface)}
+.mail-werk-venster-kader.is-venster-sleep-doel{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent),var(--schaduw-md,0 18px 42px rgba(0,0,0,.35))}
+.mail-werk-venster-kader.is-actief-werkvenster .venster-kop{border-bottom-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.mail-werk-venster-kader .venster-inhoud{display:flex;flex-direction:column;padding:0;overflow:hidden;min-height:0}
+.mail-werk-venster-balk{position:relative;z-index:5;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--surface)}
 .mail-werk-venster-filters,.mail-werk-venster-sleep-modus{display:inline-flex;align-items:center;gap:3px;padding:2px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
 .mail-werk-venster-filters button,.mail-werk-venster-sleep-modus button{padding:3px 9px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:11px;font-weight:650;cursor:pointer}
 .mail-werk-venster-filters button.active,.mail-werk-venster-sleep-modus button.active{background:var(--accent-soft);color:var(--text)}
-.mail-werk-venster-sleepzone{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 12px;border-bottom:1px dashed var(--line);background:color-mix(in srgb,var(--surface) 65%,var(--panel));font-size:11.5px;color:var(--muted)}
-.mail-werk-venster-lijst{overflow:auto;padding:8px 10px;display:grid;gap:6px;align-content:start}
-.mail-werk-venster-rij{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:grab;transition:border-color .14s,background-color .14s}
+.mail-werk-venster-hele-groep{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border:1px dashed color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:999px;background:var(--panel);color:var(--text);font-size:11px;font-weight:650;cursor:grab;user-select:none}
+.mail-werk-venster-hele-groep:hover{border-color:var(--accent);background:var(--accent-soft)}
+.mail-werk-venster-groep-actie{position:relative}
+.mail-werk-venster-groep-actie>summary{list-style:none;display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text);font-size:11px;font-weight:650;cursor:pointer;user-select:none}
+.mail-werk-venster-groep-actie>summary::-webkit-details-marker{display:none}
+.mail-werk-venster-groep-actie[open]>summary{border-color:var(--accent);background:var(--accent-soft)}
+.mail-werk-venster-groep-menu{position:absolute;top:calc(100% + 5px);right:0;z-index:20;min-width:250px;max-height:250px;overflow:auto;display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 14px 34px rgba(0,0,0,.36)}
+.mail-werk-venster-groep-menu-blok{display:grid;gap:4px;padding:6px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+.mail-werk-venster-groep-menu-doel{display:flex;align-items:center;gap:6px;font-size:11.5px}
+.mail-werk-venster-groep-menu-doel small{margin-left:auto;color:var(--accent);font-weight:650}
+.mail-werk-venster-groep-menu button{display:flex;align-items:center;gap:6px;width:100%;padding:5px 8px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--text);font:inherit;font-size:11.5px;text-align:left;cursor:pointer}
+.mail-werk-venster-groep-menu button:hover:not(:disabled){border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--accent-soft)}
+.mail-werk-venster-groep-menu button:disabled{opacity:.48;cursor:not-allowed}
+.mail-werk-venster-sleepzone{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 12px;border-bottom:1px dashed var(--line);background:color-mix(in srgb,var(--surface) 65%,var(--panel));font-size:11.5px;color:var(--muted)}
+.mail-werk-venster-selectiebalk{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+.mail-werk-venster-alles-vink{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:650;color:var(--text);cursor:pointer;user-select:none}
+.mail-werk-venster-alles-vink input,.mail-werk-venster-rij-vink{width:15px;height:15px;margin:0;accent-color:var(--accent);cursor:pointer;flex:0 0 auto}
+.mail-werk-venster-selectie-acties,.mail-werk-venster-plak-houder{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.mail-werk-venster-selectie-acties button,.mail-werk-venster-plak-knop,.mail-werk-venster-plak-wis{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:11px;font-weight:650;cursor:pointer}
+.mail-werk-venster-selectie-acties button:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--accent-soft)}
+.mail-werk-venster-selectie-acties button.is-waarschuwing:hover{border-color:color-mix(in srgb,var(--fout) 45%,var(--line));color:var(--fout)}
+.mail-werk-venster-plak-knop{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:var(--accent-soft);color:var(--text)}
+.mail-werk-venster-fout{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;border-bottom:1px solid color-mix(in srgb,var(--fout) 45%,var(--line));background:color-mix(in srgb,var(--fout) 10%,var(--panel));color:var(--fout);font-size:12px}
+.mail-werk-venster-fout button{display:grid;place-items:center;width:22px;height:22px;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+.mail-werk-venster-lijst{flex:1 1 0;min-height:0;overflow:auto;padding:8px 10px;display:grid;gap:6px;align-content:start}
+.mail-werk-venster-rij{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:grab;transition:border-color .14s,background-color .14s,opacity .14s}
 .mail-werk-venster-rij:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--nav-hover)}
 .mail-werk-venster-rij.is-ongelezen{border-left:3px solid var(--accent)}
+.mail-werk-venster-rij.is-geselecteerd{border-color:var(--accent);background:color-mix(in srgb,var(--accent-soft) 72%,var(--panel))}
+.mail-werk-venster-rij.is-geknipt{opacity:.52;border-style:dashed}
+.mail-groep-venster-kader.is-venster-sleep-doel{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent)}
 .mail-werk-venster-rij-kern{flex:1;min-width:0;display:grid;gap:2px;border:0;padding:0;background:transparent;color:inherit;text-align:left;cursor:pointer;font:inherit}
 .mail-werk-venster-rij-kern strong,.mail-werk-venster-rij-kern small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mail-werk-venster-rij-kern strong{font-size:12.5px}

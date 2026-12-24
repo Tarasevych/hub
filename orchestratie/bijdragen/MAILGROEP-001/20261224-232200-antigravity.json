@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "id": "MAILGROEP-001/20261224-232200-antigravity",
+  "taakId": "MAILGROEP-001",
+  "tijd": "2026-12-24T22:22:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity IDE (Windows)",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Pavlo Tarasevych"
+  },
+  "soort": "afgerond",
+  "bouwtVoortOp": [
+    "MAILGROEP-001/20261224-225000-antigravity"
+  ],
+  "wat": {
+    "uk": "Етап 10 (ергономіка вікон, мультиселекція, Ctrl+A/C/X/V і переміщення цілої групи): розширено Venster (onDragOver/onDragLeave/onDrop/onFocusCapture + defaultPrevented для Escape), MailGroepWerkVensters та MailGroepBewerkerVenster приймають кидання в будь-яку точку рамки вікна без мерехтіння child-елементів; додано панель виділення з чекбоксами, Shift+клік діапазонами й груповим перетягуванням пачки листів, спільний буфер обміну klembord з клавішами Ctrl+A/C/X/V/Delete/Esc (включно з e.code для української розкладки й Ctrl+C зі Вхідних у MailWerkruimte), а також перетягувану кнопку «Уся група (N)» у вікнах, MailGroepenBoom й MailSnelleInstellingen і меню «Уся група» для перенесення/дублювання всіх листів або вкладення групи всередину іншої через /api/owner/mail/groepen/opslaan.",
+    "nl": "Fase 10 (ergonomie groepsvensters, selectie, Ctrl+A/C/X/V en hele groep verplaatsen): Venster uitgebreid met volledige sleep- en focusafhandeling (onDragOver/onDragLeave/onDrop/onFocusCapture en defaultPrevented bij Escape), MailGroepWerkVensters en MailGroepBewerkerVenster ondersteunen neerzetten op het hele vensteroppervlak, per-rij/alles-selectie met Shift+klik en meerkeuze-slepen, gedeeld klembord met Ctrl+A/C/X/V/Delete/Esc (ook via e.code en vanuit Postvak IN), plus versleepbare «Hele groep» en submenu voor bulkoverdracht of subgroep-nesten."
+  },
+  "waarom": {
+    "uk": "Під час тестування інтерактивного прототипу власник указав, що перетягування має прийматися всією областю вікна замість вузької смужки, а також бракує виділення листів (чекбокси, Shift+клік), групового перетягування, скорочень Ctrl+A/C/X/V і можливості перенести або вкласти всю групу цілком.",
+    "nl": "Na praktijktest van het interactieve prototype vroeg de eigenaar om volledige venster-dropzones, meervoudige berichtselectie (vinkjes, Shift, Ctrl+A/C/X/V), batch-slepen en direct verplaatsen of nesten van een volledige groep."
+  },
+  "tak": "feature/mailgroep-001-20261224-140912",
+  "pr": null,
+  "onderwerpen": [
+    "mail-groepering"
+  ]
+}

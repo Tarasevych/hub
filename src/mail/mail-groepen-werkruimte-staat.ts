@@ -15,11 +15,25 @@ import { vensterBeheer } from '../platform/vensters';
 export type MailSleepModus = 'verplaatsen' | 'kopieren';
 
 export type MailSleepPayload = {
-  soort: 'berichten';
+  soort: 'berichten' | 'hele-groep';
   berichtIds: string[];
   onderwerpen: string[];
   bronGroepId: string;
+  bronGroepNaam?: string;
 };
+
+export type MailGroepKlembord = {
+  berichtIds: string[];
+  onderwerpen: string[];
+  bronGroepId: string;
+  bronGroepNaam?: string;
+  modus: 'kopieren' | 'knippen';
+};
+
+export type MailActieveSelectieBron =
+  | { soort: 'groep'; groepId: string }
+  | { soort: 'postvak' }
+  | null;
 
 export type MailBewerkerStaat = {
   open: boolean;
@@ -44,6 +58,8 @@ export type MailGroepenWerkruimteStaat = {
   snelleInstellingenOpen: boolean;
   sleepModus: MailSleepModus;
   actieveSleep: MailSleepPayload | null;
+  klembord: MailGroepKlembord | null;
+  actieveBron: MailActieveSelectieBron;
   overzichtSnapshot: MailOverzichtSnapshot | null;
   herlaadTeller: number;
 };
@@ -116,6 +132,8 @@ function initStaat(): MailGroepenWerkruimteStaat {
     snelleInstellingenOpen: Boolean(op.snelleInstellingenOpen),
     sleepModus: op.sleepModus === 'kopieren' ? 'kopieren' : 'verplaatsen',
     actieveSleep: null,
+    klembord: null,
+    actieveBron: null,
     overzichtSnapshot: null,
     herlaadTeller: 0,
   };
@@ -203,19 +221,29 @@ export const mailGroepenWerkruimteBeheer = {
       voorkeurRechts: idx % 2 === 1,
     });
     vensterBeheer.naarVoren(vid);
-    zet((prev) => {
-      if (prev.openGroepVensterIds.includes(groepId)) return prev;
-      return {
-        ...prev,
-        openGroepVensterIds: [...prev.openGroepVensterIds.slice(-5), groepId],
-      };
-    });
-  },
-  sluitGroepVenster(groepId: string): void {
     zet((prev) => ({
       ...prev,
-      openGroepVensterIds: prev.openGroepVensterIds.filter((id) => id !== groepId),
+      actieveBron: { soort: 'groep', groepId },
+      openGroepVensterIds: prev.openGroepVensterIds.includes(groepId)
+        ? prev.openGroepVensterIds
+        : [...prev.openGroepVensterIds.slice(-5), groepId],
     }));
+  },
+  sluitGroepVenster(groepId: string): void {
+    zet((prev) => {
+      const volgendeOpen = prev.openGroepVensterIds.filter((id) => id !== groepId);
+      const actieveBron: MailActieveSelectieBron =
+        prev.actieveBron?.soort === 'groep' && prev.actieveBron.groepId === groepId
+          ? volgendeOpen.length
+            ? { soort: 'groep', groepId: volgendeOpen[volgendeOpen.length - 1] }
+            : null
+          : prev.actieveBron;
+      return {
+        ...prev,
+        openGroepVensterIds: volgendeOpen,
+        actieveBron,
+      };
+    });
   },
   wisselGroepVenster(groepId: string): void {
     if (huidigeStaat.openGroepVensterIds.includes(groepId)) {
@@ -264,6 +292,12 @@ export const mailGroepenWerkruimteBeheer = {
   },
   zetActieveSleep(actieveSleep: MailSleepPayload | null): void {
     zet({ actieveSleep }, false);
+  },
+  zetKlembord(klembord: MailGroepKlembord | null): void {
+    zet({ klembord }, false);
+  },
+  zetActieveBron(actieveBron: MailActieveSelectieBron): void {
+    zet({ actieveBron }, false);
   },
   bewerkGroepenOptimistisch(groepen: MailGroepOverzichtRij[]): void {
     zet((prev) => {
@@ -330,12 +364,18 @@ export function leesMailSleepGegevens(
     const raw = dataTransfer?.getData(SLEEP_MIME);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<MailSleepPayload>;
-      if (parsed && parsed.soort === 'berichten' && Array.isArray(parsed.berichtIds) && parsed.berichtIds.length) {
+      if (
+        parsed &&
+        (parsed.soort === 'berichten' || parsed.soort === 'hele-groep') &&
+        Array.isArray(parsed.berichtIds) &&
+        parsed.berichtIds.length
+      ) {
         return {
-          soort: 'berichten',
+          soort: parsed.soort,
           berichtIds: parsed.berichtIds.map(String).filter(Boolean),
           onderwerpen: Array.isArray(parsed.onderwerpen) ? parsed.onderwerpen.map(String) : [],
           bronGroepId: String(parsed.bronGroepId || ''),
+          bronGroepNaam: parsed.bronGroepNaam ? String(parsed.bronGroepNaam) : undefined,
         };
       }
     }

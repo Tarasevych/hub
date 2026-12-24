@@ -57,7 +57,9 @@
     "src/mail/mail-groepen-werkruimte-staat.ts",
     "src/mail/MailGroepWerkVensters.tsx",
     "src/MailSelectieWerkbalk.tsx",
-    "src/MailRijSnelleActies.tsx"
+    "src/MailRijSnelleActies.tsx",
+    "src/platform/vensters.tsx",
+    "shared/zoek-ui-knoppen.generated.ts"
   ],
   "kaart": {
     "uk": "Єдиний поштовий простір працює через MailWerkruimte.tsx + backend/mail-groepering-dienst.ts + міграцію 0389 під прапорцем mail-groepering-v1 (типово вимкнено) із повною ізоляцією Lade і PostgreSQL FORCE RLS.",
@@ -83,6 +85,14 @@
       "datum": "2026-12-24",
       "uk": "Етап 9 (MAILGROEP-001 vNext): миттєвий 4-вкладочний конструктор груп із чеклистами тек/ознак/каналів/міток/відправників без ручного вводу правил, неблокувальні перетягувані/згортані вікна <Venster modaal={false}> для конструктора, відповіді групі, Швидких налаштувань та кількох одночасних вікон груп (MailGroepWerkVensters), HTML5 перетягування листів між вікнами («⇄ Перемістити» / «＋ В обидві»), збереження вікон при перемиканні вкладок Пошти, а також оновлення Швидких налаштувань (3 капсули мініатюр вкладень, щільність 2×2 без обрізання, швидкі дії у рядку, розміщення ліворуч від .mq-anker-rail та .plaats-actiestapel) і панелей «Групи» у панелі вибору та меню рядка ⋮.",
       "nl": "Fase 9 (MAILGROEP-001 vNext): groepsbewerker met 4 tabbladen en directe aankruislijsten voor mappen/kanalen/labels/afzenders zonder handmatige AST-invoer, niet-modale versleepbare en minimaliseerbare zwevende vensters (<Venster modaal={false}>) die open blijven over tabbladwissels heen, gelijktijdige groepswerkvensters met HTML5 slepen-en-neerzetten («Verplaatsen» / «Beide»), en herstel van Snelle instellingen (miniatuurcapsules, 2×2-dichtheid, rijacties, positie vrij van .mq-anker-rail/.plaats-actiestapel) en blijvende groepsvinkjes in de selectiebalk en rijmenu."
+    },
+    {
+      "taakId": "MAILGROEP-001",
+      "tak": "feature/mailgroep-001-20261224-140912",
+      "agent": "antigravity",
+      "datum": "2026-12-24",
+      "uk": "Етап 10 (Ергономіка вікон і клавіатури MAILGROEP-001): приймання кидання листів і цілої групи на всю область вікна <Venster> (заголовок, панель, список, порожнє місце) для MailGroepWerkVensters та MailGroepBewerkerVenster; чекбокси рядків і «Усі» з indeterminate, Ctrl/Cmd+клік і Shift+клік діапазон; клавіатурні скорочення Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V, Delete/Backspace, Esc (із підтримкою e.code для української розкладки та копіюванням зі Вхідних); групове перетягування пачки виділених листів та перетягування/меню «Уся група» (перенесення, додавання в обидві або вкладення підгрупою через /api/owner/mail/groepen/opslaan).",
+      "nl": "Fase 10 (Ergonomie groepsvensters en sneltoetsen): volledige venster-dropzones op <Venster> voor MailGroepWerkVensters en MailGroepBewerkerVenster, meerkeuzevinkjes met Shift/Ctrl-bereikselectie, groepsslepende batches, versleepbare en menu-gestuurde «Hele groep»-acties (alle berichten verplaatsen/kopiëren of subgroep nesten) en gedeeld klembord met Ctrl+A/C/X/V/Delete/Esc (inclusief e.code voor Oekraïense toetsenbordindeling)."
     }
   ],
   "mogelijkheden": [

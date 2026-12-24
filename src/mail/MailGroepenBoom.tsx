@@ -6,7 +6,12 @@ import Merk from '../merk/Merk';
 import type { MailKanaalPaspoort, MailVerzendingModus } from '../../shared/mail-aanbieder-grenzen';
 import type { MailGroepDefinitie } from '../../shared/mail-groepering';
 import { kanaalStatusTekst } from '../../shared/mail-aanbieder-grenzen';
-import { leesMailSleepGegevens, type MailSleepPayload } from './mail-groepen-werkruimte-staat';
+import {
+  leesMailSleepGegevens,
+  mailGroepenWerkruimteBeheer,
+  type MailSleepPayload,
+  zetMailSleepGegevens,
+} from './mail-groepen-werkruimte-staat';
 
 type Taal = 'uk' | 'nl';
 
@@ -34,6 +39,7 @@ type Props = {
   opAntwoordGroep: (groep: MailGroepOverzichtRij) => void;
   opHerverbindKanaal?: (kanaal: MailKanaalPaspoort) => void;
   openVensterGroepIds?: readonly string[];
+  groepBerichtIds?: ReadonlyMap<string, readonly string[]>;
   opOpenGroepVenster?: (groep: MailGroepOverzichtRij) => void;
   opDropOpGroep?: (doelGroepId: string, payload: MailSleepPayload) => void;
 };
@@ -87,6 +93,7 @@ export default function MailGroepenBoom({
   opAntwoordGroep,
   opHerverbindKanaal,
   openVensterGroepIds = [],
+  groepBerichtIds,
   opOpenGroepVenster,
   opDropOpGroep,
 }: Props) {
@@ -227,6 +234,7 @@ export default function MailGroepenBoom({
           const visueelNiveau = Math.min(2, diepte);
           const vensterOpen = openSet.has(groep.id);
           const sleepDoel = sleepOverId === groep.id;
+          const groepIdsVoorSleep = groepBerichtIds?.get(groep.id) || [];
           return (
             <div
               key={groep.id}
@@ -236,6 +244,18 @@ export default function MailGroepenBoom({
                 sleepDoel ? 'is-sleep-doel' : '',
               ].filter(Boolean).join(' ')}
               data-diepte={visueelNiveau}
+              draggable={groepIdsVoorSleep.length > 0}
+              onDragStart={(e) => {
+                if (!groepIdsVoorSleep.length) return;
+                zetMailSleepGegevens(e.dataTransfer, {
+                  soort: 'hele-groep',
+                  berichtIds: [...groepIdsVoorSleep],
+                  onderwerpen: [groep.naam],
+                  bronGroepId: groep.id,
+                  bronGroepNaam: groep.naam,
+                });
+              }}
+              onDragEnd={() => mailGroepenWerkruimteBeheer.zetActieveSleep(null)}
               onDragOver={(e) => {
                 if (!opDropOpGroep) return;
                 e.preventDefault();
@@ -250,8 +270,11 @@ export default function MailGroepenBoom({
                 if (!opDropOpGroep) return;
                 e.preventDefault();
                 setSleepOverId('');
+                mailGroepenWerkruimteBeheer.zetActieveSleep(null);
                 const payload = leesMailSleepGegevens(e.dataTransfer);
-                if (payload?.berichtIds.length) opDropOpGroep(groep.id, payload);
+                if (!payload?.berichtIds.length) return;
+                if (payload.soort === 'hele-groep' && payload.bronGroepId === groep.id) return;
+                opDropOpGroep(groep.id, payload);
               }}
             >
               <button

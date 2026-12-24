@@ -36,6 +36,7 @@ import {
 } from '../../shared/mail-groepering';
 import {
   leesMailSleepGegevens,
+  mailGroepenWerkruimteBeheer,
   VENSTER_GROEP_BEWERKER_ID,
 } from './mail-groepen-werkruimte-staat';
 import type { MailGroepOverzichtRij } from './MailGroepenBoom';
@@ -667,7 +668,24 @@ export default function MailGroepBewerkerVenster({
       onSluit={opSluiten}
       sluitenUit={bezig}
       lang={taal}
-      className="mail-groep-venster-kader"
+      className={sleepOver ? 'mail-groep-venster-kader is-venster-sleep-doel' : 'mail-groep-venster-kader'}
+      onDragOver={(e) => {
+        e.preventDefault();
+        if (!sleepOver) setSleepOver(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node) && sleepOver) setSleepOver(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setSleepOver(false);
+        mailGroepenWerkruimteBeheer.zetActieveSleep(null);
+        const payload = leesMailSleepGegevens(e.dataTransfer);
+        if (payload?.berichtIds.length) {
+          voegBerichtenPinToe(payload.berichtIds);
+          if (tab !== 'berichten') setTab('berichten');
+        }
+      }}
     >
       <div className="mail-groep-venster-inhoud">
         <div className="mail-groep-kop-strook">
@@ -888,20 +906,7 @@ export default function MailGroepBewerkerVenster({
 
         {tab === 'berichten' && (
           <div className="mail-groep-tab-paneel" role="tabpanel">
-            <div
-              className={sleepOver ? 'mail-groep-sleepzone is-over' : 'mail-groep-sleepzone'}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setSleepOver(true);
-              }}
-              onDragLeave={() => setSleepOver(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setSleepOver(false);
-                const payload = leesMailSleepGegevens(e.dataTransfer);
-                if (payload?.berichtIds.length) voegBerichtenPinToe(payload.berichtIds);
-              }}
-            >
+            <div className={sleepOver ? 'mail-groep-sleepzone is-over' : 'mail-groep-sleepzone'}>
               <Mail size={16} aria-hidden="true" />
               <span>
                 {t(

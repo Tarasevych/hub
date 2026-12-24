@@ -129,6 +129,24 @@ export async function main(): Promise<number> {
     'UI: MailFunctioneelWeergave відновлює керований фронт tab !== \'local\'',
     functioneelSrc.includes("tab !== 'local'") && wisselaarSrc.includes('onSelectAlleKanalen') && kentekenSrc.includes('onSelectAlleKanalen'),
   );
+  check(
+    'UI: плаваючі вікна груп підтримують drop на все <Venster>, виділення Shift/Ctrl+A/C/X/V, перетягування пачки й цілу групу',
+    werkVenstersSrc.includes('onDragOver')
+      && werkVenstersSrc.includes('onDrop')
+      && werkVenstersSrc.includes('onFocusCapture')
+      && werkVenstersSrc.includes('e.code === \'KeyA\'')
+      && werkVenstersSrc.includes('e.code === \'KeyC\'')
+      && werkVenstersSrc.includes('e.code === \'KeyX\'')
+      && werkVenstersSrc.includes('e.code === \'KeyV\'')
+      && werkVenstersSrc.includes("soort: 'hele-groep'")
+      && werkVenstersSrc.includes('/api/owner/mail/groepen/opslaan')
+      && bewerkerSrc.includes('onDrop={')
+      && boomSrc.includes("soort: 'hele-groep'")
+      && snelleSrc.includes("soort:'hele-groep'")
+      && staatSrc.includes('zetKlembord')
+      && staatSrc.includes('zetActieveBron')
+      && cssSrc.includes('.mail-werk-venster-kader.is-venster-sleep-doel'),
+  );
   const badCyrillic = /[\u0401\u0451\u042a\u044a\u042b\u044b\u042d\u044d]/;
   check(
     'Мова: нуль заборонених російських літер у всіх змінених та нових модулях',

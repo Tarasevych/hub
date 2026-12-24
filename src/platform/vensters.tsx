@@ -11,7 +11,7 @@
 //   6. Positie en grootte per venster blijven bewaard (localStorage, alleen gemak; zonder opslag werkt alles gewoon).
 //   7. (21.10.2026) Het dok ligt NOOIT over een venster: het staat aan een schermrand en houdt die strook vrij (venster-dok-logica.ts);
 //      de lijst klapt alleen op een tik open; slepen naar een andere rand (of de knoppen «Перемістити …») en de plaats blijft bewaard.
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent as ReactDragEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { AppWindow, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, GripVertical, Maximize2, Minimize2, Minus, X } from 'lucide-react';
@@ -106,11 +106,15 @@ type Props = {
   lang?: string;
   /** Beginpositie zoveel px naar rechtsonder (trapsgewijs openen van meerdere vensters); standaard 0 = precies in het midden. */
   verschuiving?: number;
+  onDragOver?: (e: ReactDragEvent<HTMLDivElement>) => void;
+  onDragLeave?: (e: ReactDragEvent<HTMLDivElement>) => void;
+  onDrop?: (e: ReactDragEvent<HTMLDivElement>) => void;
+  onFocusCapture?: () => void;
   children: ReactNode;
 };
 
 /** Eén venster. Rendert in een portal onder <body>, in de gezamenlijke laag. */
-export function Venster({ id, titel, kop, prioriteit = 'normaal', modaal = true, breedte = 520, hoogte, onSluit, sluitenUit, className = '', labelledBy, describedBy, lang, verschuiving = 0, children }: Props) {
+export function Venster({ id, titel, kop, prioriteit = 'normaal', modaal = true, breedte = 520, hoogte, onSluit, sluitenUit, className = '', labelledBy, describedBy, lang, verschuiving = 0, onDragOver, onDragLeave, onDrop, onFocusCapture, children }: Props) {
   const lijst = useVensters();
   const titelId = useId();
   const frame = useRef<HTMLDivElement | null>(null);
@@ -206,6 +210,7 @@ export function Venster({ id, titel, kop, prioriteit = 'normaal', modaal = true,
 
   // Tab binnen het venster houden (alleen als het bovenaan staat en modaal is).
   const toets = (e: ReactKeyboardEvent) => {
+    if (e.defaultPrevented) return;
     if (e.key === 'Escape' && onSluit && !sluitenUit && bovenaan) { e.stopPropagation(); onSluit(); return; }
     if (e.key !== 'Tab' || !modaal || !bovenaan) return;
     const el = frame.current; if (!el) return;
@@ -228,7 +233,11 @@ export function Venster({ id, titel, kop, prioriteit = 'normaal', modaal = true,
         role='dialog' aria-modal={modaal && bovenaan ? 'true' : undefined} aria-labelledby={labelledBy || titelId} aria-describedby={describedBy}
         tabIndex={-1} lang={lang} hidden={klein} inert={bedekt || klein || undefined}
         style={{ zIndex: z, ...(stijl ?? {}), visibility: geo ? undefined : 'hidden' }}
-        onPointerDownCapture={() => { if (!bovenaan) vensterBeheer.naarVoren(id); }}
+        onPointerDownCapture={() => { if (!bovenaan) vensterBeheer.naarVoren(id); onFocusCapture?.(); }}
+        onFocusCapture={onFocusCapture}
+        onDragOver={onDragOver}
+        onDragLeave={onDragLeave}
+        onDrop={onDrop}
         onKeyDown={toets}
       >
         <div className='venster-kop' onPointerDown={start('verplaats')} onPointerMove={beweeg} onPointerUp={los} onPointerCancel={los} onDoubleClick={wisselMax}>
