@@ -204,7 +204,7 @@ export type LeesbaarUit = { oordeel: 'veiliger' | 'gewoon' | 'aandacht'; kort: T
 export type RisicoItemUit = { leesbaar?: LeesbaarUit; vlag: string; wat: TekstUit; wijziging: TekstUit; let: TekstUit; opvallend?: TekstUit[]; betekenis?: TekstUit[]; verschil?: string; verschilAfgekapt?: boolean; sleutel?: string; auteur?: TekstUit };
 export type ControleUit = { id: string; niveau: ControleNiveau; uk: string; nl: string; details?: string[]; vlaggen?: RisicoItemUit[] };
 export type VoorcontroleUit = { versie: number; tijd: string; ok: boolean; fouten: number; waarschuwingen: number; controles: ControleUit[] };
-export type PakketMetaUit = { auteur: string; agent: string; samenvatting: string; bestanden: number; bytesUitgepakt: number; commit: string; bovenmap: string; manifest?: import('../../shared/uitrol-manifest').Manifest | null };
+export type PakketMetaUit = { auteur: string; agent: string; samenvatting: string; bestanden: number; bytesUitgepakt: number; commit: string; bovenmap: string; basisVersie?: string; basisCommit?: string; manifest?: import('../../shared/uitrol-manifest').Manifest | null };
 /** Stand van de «nieuwe update» (de wizard op het tabblad Огляд), zodat de vier fasen bovenaan bij een nieuw bestand opnieuw beginnen. */
 export type FlowFase = 'leeg' | 'voorbereiding' | 'goedkeuring';
 /** UITROL-001: «stap»/«stand» zeggen de conveyor welke van de eerste vier knopen loopt (vereisten → upload → controle → goedkeuring). */

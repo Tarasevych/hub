@@ -35,6 +35,7 @@ import { risicoVlaggen, verklaarVlaggen, pasUitlegToe, type RisicoItem } from '.
 export type Niveau = 'ok' | 'waarschuwing' | 'fout';
 export type Controle = { id: string; niveau: Niveau; uk: string; nl: string; details?: string[]; vlaggen?: RisicoItem[] };
 export type PakketMeta = { auteur: string; agent: string; samenvatting: string; bestanden: number; bytesUitgepakt: number; commit: string; bovenmap: string;
+  basisVersie?: string; basisCommit?: string;
   /** UI-010: gevalideerd manifest (deelnemers, beschrijving uk+nl); blijft in uitrol_voorstellen.pakket_meta, ook na intrekken van rechten. */
   manifest?: import('../shared/uitrol-manifest').Manifest | null; ontwikkelArchiefUrl?: string };
 export type Voorcontrole = { versie: 1; tijd: string; ok: boolean; fouten: number; waarschuwingen: number; controles: Controle[] };
@@ -278,6 +279,8 @@ export async function pakketVoorcontrole(pakket: string, opties: { versie: strin
       const mCom = /^commit=([0-9a-f]{40})$/im.exec(basisRuw);
       const basisVersie = mVer ? mVer[1] : '';
       const basisCommit = mCom ? mCom[1].toLowerCase() : '';
+      if (basisVersie) meta.basisVersie = basisVersie;
+      if (basisCommit) meta.basisCommit = basisCommit;
       const actCom = opties.actieveCommit && /^[0-9a-f]{40}$/i.test(opties.actieveCommit) ? opties.actieveCommit.toLowerCase() : '';
       if (!basisVersie || !basisCommit) {
         voeg('basis', 'fout', 'BASIS_ONGELDIG: файл UITROL-BASIS у пакеті неповний (потрібні versie=РРРРММДД-ГГХХСС і commit=<40 hex>). Випуск відхилено до схвалення.', 'BASIS_ONGELDIG: UITROL-BASIS in het pakket is onvolledig (versie=JJJJMMDD-UUMMSS en commit=<40 hex> zijn nodig). Release geweigerd vóór goedkeuring.');

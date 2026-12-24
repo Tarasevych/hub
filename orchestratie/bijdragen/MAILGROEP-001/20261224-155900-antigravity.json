@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "id": "MAILGROEP-001/20261224-155900-antigravity",
+  "taakId": "MAILGROEP-001",
+  "tijd": "2026-12-24T15:59:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity IDE (Windows)",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Pavlo Tarasevych"
+  },
+  "soort": "afgerond",
+  "bouwtVoortOp": [
+    "MAILGROEP-001/20261224-150112-antigravity"
+  ],
+  "wat": {
+    "uk": "Усунено хибне попередження про різну основу пакета в майстрі оновлень (bepaalVoorstelBasisCommit читає UITROL-BASIS замість цільового BRON-COMMIT) поверх живої версії 20261224-150705.",
+    "nl": "Valse pakketbasis-waarschuwing in de updatewizard verholpen (bepaalVoorstelBasisCommit leest UITROL-BASIS in plaats van de nieuwe BRON-COMMIT) bovenop live uitgave 20261224-150705."
+  },
+  "waarom": {
+    "uk": "Картка завантаження з GitHub у Oplaad.tsx порівнювала новий коміт пакета зі встановленим замість базового коміту UITROL-BASIS і показувала хибне застереження на кожному новому випуску.",
+    "nl": "De GitHub-ophaalkaart in Oplaad.tsx vergeleek de nieuwe pakketcommit met de geïnstalleerde commit in plaats van UITROL-BASIS en toonde bij elke nieuwe uitgave een onterechte waarschuwing."
+  },
+  "tak": "feature/mailgroep-001-20261224-140912",
+  "pr": null,
+  "onderwerpen": [
+    "mail-groepering"
+  ]
+}

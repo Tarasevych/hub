@@ -11,15 +11,16 @@
     "repo": "Tarasevych/hub",
     "tak": "feature/mailgroep-001-20261224-140912",
     "basisCommit": "42f8f7d9e92414ca92a22cc0059f7e0942633fd4",
-    "basisVersie": "20261224-072117",
-    "liveCommit": "42f8f7d9e92414ca92a22cc0059f7e0942633fd4"
+    "basisVersie": "20261224-150705",
+    "liveCommit": "67ef8f1cd4a69f26faa5a532cf1b1c6ed8092a48"
   },
   "tijdlijn": [
     "Етап 1 (база й контракти): уведено shared/mail-aanbieder-grenzen.ts (ліміти 9 типів поштових провайдерів без автопідміни, безпечна межа OPEN_CC_VEILIGE_GRENS = 50, паспорти каналів, двомовні статуси), shared/mail-groepering.ts (абстрактне синтаксичне дерево правил AND/OR/NOT, ReDoS-захист REGEX_REDOS_RISICO, перевірка циклів GROEP_CYCLUS, крос-акаунтне склеювання ниток і згортання 10 000 отримувачів у єдину картку), прапорець mail-groepering-v1 (типово false) та коди журналу в shared/beheer-journaal.ts.",
     "Етап 2 (міграція PostgreSQL 18.6): додано migrations/0389_mail_groepering_v1.sql (прапорець mail-groepering-v1, колонки app.mail_imap_koppeling.status та app.mail_queue.verzending_id/ontvanger_id/vervoer_soort, таблиці app.mail_groepen, app.mail_berichten_index, app.mail_groepsverzendingen, app.mail_groepsverzending_ontvangers) із суворим FORCE RLS і правами в migrations/rechten.sql.",
     "Етап 3 (нейтральний контур і бекенд): перейменовано MailWerkruimte / backend/mail-postvak-dienst.ts / src/mail-werkruimte.css, прибрано рудиментарний ImapPostvak та вкладку local; створено backend/mail-groepering-dienst.ts (10 маршрутів /api/owner/mail/postvak/* і /groepen/*), інтеграцію з backend/mail-opstel.ts (Google/Microsoft/SMTP черги), backend/mail-imap.ts (retainLocalData=true за замовчуванням та 428 для видалення) і заборону записів для kijker_alleen_lezen.",
     "Етап 4 (інтерфейс користувача): оновлено MailAccountWisselaar / MailAccountKenteken (вибір Google, Microsoft і IMAP в одному перемикачі) та додано 6 нових модулів у src/mail/ (MailKanaalKenteken, MailGroepenBoom, MailGroepBewerkerVenster, MailGroepAntwoordPaneel, MailGroepsverzendingOverzicht, mail-groepering.css) із круглими логотипами <Merk vorm=\"rond\" /> та модальними вікнами через createPortal.",
-    "Етап 5 (верифікація та виправлення): усунуто виявлені під час димової перевірки відсутній імпорт Star та змінну localOnboarded у src/MailFunctioneelWeergave.tsx і виклик openMessageById у src/MailWerkruimte.tsx; пройдено модульні тести, сторожі складання, typecheck, rook-controle (прапорець OFF і ON — 14/14 сторінок) та живу перевірку в headless Chrome (1440x900, 360x800, дзвіночок Δ=0px)."
+    "Етап 5 (верифікація та виправлення): усунуто виявлені під час димової перевірки відсутній імпорт Star та змінну localOnboarded у src/MailFunctioneelWeergave.tsx і виклик openMessageById у src/MailWerkruimte.tsx; пройдено модульні тести, сторожі складання, typecheck, rook-controle (прапорець OFF і ON — 14/14 сторінок) та живу перевірку в headless Chrome (1440x900, 360x800, дзвіночок Δ=0px).",
+    "Етап 6 (жива основа 20261224-150705 і усунення хибного конфлікту UITROL-BASIS): після встановлення 20261224-150705 @ 67ef8f1cd4a69f26faa5a532cf1b1c6ed8092a48 на живому сайті усунено помилкове порівняння BRON-COMMIT замість UITROL-BASIS у beoordeelConflict через bepaalVoorstelBasisCommit (shared/uitrol-pijplijn.ts, src/uitrol/Oplaad.tsx, src/uitrol/typen.ts, backend/uitrol-voorcontrole.ts) із регресійними перевірками tests/eenheid/uitrol-pijplijn-20261205.test.ts."
   ],
   "keuzes": [
     "Прапорець mail-groepering-v1 (VLAG-001) додано міграцією 0389 із aan=false і standaard=false, а перевірка useVlag('mail-groepering-v1', false) у MailWerkruimte викликається строго до будь-яких умовних повернень.",
@@ -33,23 +34,26 @@
     "migrations/0389_mail_groepering_v1.sql та migrations/rechten.sql: 4 таблиці групування/індексу/розсилок із FORCE RLS, прапорець mail-groepering-v1 і підтримка статусів каналів.",
     "backend/mail-groepering-dienst.ts, backend/mail-postvak-dienst.ts, backend/mail-opstel.ts, backend/mail-imap.ts, backend/email-bevestiging-bezorging.ts, backend/kijker-alleen-lezen.ts, backend/index.ts: єдиний бекенд мультипровайдерної пошти й черг.",
     "src/MailWerkruimte.tsx, src/mail-werkruimte.css, src/MailFunctioneelWeergave.tsx, src/MailAccountWisselaar.tsx, src/MailAccountKenteken.tsx та src/mail/{MailKanaalKenteken,MailGroepenBoom,MailGroepBewerkerVenster,MailGroepAntwoordPaneel,MailGroepsverzendingOverzicht}.tsx, src/mail/mail-groepering.css: єдиний інтерфейс групування й відповідей.",
-    "tests/eenheid/mailgroep-001-kern.test.ts (12/12), tests/eenheid/mailgroep-001-dienst-en-scherm.test.ts (19/19), tests/eenheid/mail-wisselaar-20261115.test.ts (17/17) та оновлена карта файлів docs/kaart/bestandskaart.json."
+    "tests/eenheid/mailgroep-001-kern.test.ts (12/12), tests/eenheid/mailgroep-001-dienst-en-scherm.test.ts (19/19), tests/eenheid/mail-wisselaar-20261115.test.ts (17/17) та оновлена карта файлів docs/kaart/bestandskaart.json.",
+    "shared/uitrol-pijplijn.ts, src/uitrol/Oplaad.tsx, src/uitrol/typen.ts, backend/uitrol-voorcontrole.ts та tests/eenheid/uitrol-pijplijn-20261205.test.ts: збереження basisVersie/basisCommit з UITROL-BASIS у pakketMeta та функція bepaalVoorstelBasisCommit для точного виявлення конфлікту основи без плутання з новим BRON-COMMIT."
   ],
   "controles": [
     "Модульні та інтеграційні тести після фінальних правок (PG 18.6): mailgroep-001-dienst-en-scherm.test.ts (19/19), mailgroep-001-kern.test.ts (12/12), mail-wisselaar-20261115.test.ts (17/17), mail-accounts-beheer-20261021.test.ts (52/52) — усі з кодом виходу 0.",
     "Повна збірка npm run build (включно з 11 сторожами, Vite 4563 модулів, huis-maquette, tech-assets 30/885, bouw-extensie, build:server) та npm run typecheck:server — код виходу 0.",
     "Сторож-контролі та перевірка переносів рядків lf-controle.mjs: 0 CRLF і 0 заборонених символів [ЁёЪъЫыЭэ].",
     "Димова перевірка в локальному headless Chrome (scripts/rook-controle.mjs --stand) на PG 18.6: із прапорцем mail-groepering-v1 OFF (14/14 сторінок, 918/918 бандлів) та ON (14/14 сторінок, 918/918 бандлів) — код виходу 0.",
-    "Жива перевірка інтерфейсу MailGroepenBoom у Chrome (1440x900 і 360x800): scrollWidth === clientWidth, модальне вікно .mail-groep-venster відкривається, дзвіночок .canonical-notification-bell Δ=0px, pageErrors: []."
+    "Жива перевірка інтерфейсу MailGroepenBoom у Chrome (1440x900 і 360x800): scrollWidth === clientWidth, модальне вікно .mail-groep-venster відкривається, дзвіночок .canonical-notification-bell Δ=0px, pageErrors: [].",
+    "Після фінальних змін у майстрі оновлень: tests/eenheid/uitrol-pijplijn-20261205.test.ts (23/23 geslaagd), tests/eenheid/mailgroep-001-kern.test.ts (12/12 geslaagd), npm run build (код виходу 0) та npm run typecheck:server (код виходу 0) поверх живої основи 20261224-150705 @ 67ef8f1cd4a69f26faa5a532cf1b1c6ed8092a48."
   ],
   "bronnen": [
-    "https://hub.tarasevych.com/api/version (встановлена жива база 20261224-072117 @ 42f8f7d9e92414ca92a22cc0059f7e0942633fd4)",
+    "https://hub.tarasevych.com/api/version (встановлена жива база 20261224-150705 @ 67ef8f1cd4a69f26faa5a532cf1b1c6ed8092a48)",
     "orchestratie/onderwerpen/mail-groepering.json та orchestratie/taken/MAILGROEP-001.json",
     "deploy/ПРАВИЛА-ПАКЕТА-РОЗГОРТАННЯ.md та AGENTS.md (версія правил 2.0.1)"
   ],
   "beperkingen": [
     "Випробування виконано локально проти PostgreSQL 18.6 (127.0.0.1:54329) і локального headless Chrome; жива ВМ 10.77.0.10 не змінювалася (установлення здійснює виключно власник через Passkey).",
-    "За межами коду, що змінювався в межах задачі, у незміненому src/mail/AiVertalingBalk.tsx лишається давнє TypeScript-попередження targetLang (не пов'язане з MAILGROEP-001)."
+    "За межами коду, що змінювався в межах задачі, у незміненому src/mail/AiVertalingBalk.tsx лишається давнє TypeScript-попередження targetLang (не пов'язане з MAILGROEP-001).",
+    "Linux-специфічний модульний тест tests/eenheid/uitrol-voorcontrole.test.ts (використовує /usr/bin/tar, /usr/bin/bash та GNU tar --transform) не виконувався на хості Windows; натомість перевірено npm run typecheck:server (0 помилок) та tests/eenheid/uitrol-pijplijn-20261205.test.ts (23/23 geslaagd)."
   ],
   "risicoUitleg": [
     {

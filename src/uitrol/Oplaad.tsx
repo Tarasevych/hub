@@ -19,7 +19,7 @@ import { bestandLeesUitleg, bestandLeesfoutCode } from '../../shared/foutuitleg'
 import { meldAfbreking } from './poging-melden';
 import { vereistenControleren } from './vereisten-client';
 import { STOP_GRENS_PCT, WIZARD_KETEN_ORDE, type KetenWizardStapId } from '../../shared/uitrol-keten';
-import { beoordeelConflict, downloadLabel, githubFoutUitleg, keuzeGeldig, versieStatussen, volgendeActie, type VersieStatus } from '../../shared/uitrol-pijplijn';
+import { beoordeelConflict, bepaalVoorstelBasisCommit, downloadLabel, githubFoutUitleg, keuzeGeldig, versieStatussen, volgendeActie, type VersieStatus } from '../../shared/uitrol-pijplijn';
 import type { VereistenAntwoord } from '../../shared/uitrol-vereisten';
 import Voorcontrole from './Voorcontrole';
 import RodeVlaggen, { rodeVlaggen } from './RodeVlaggen';
@@ -1574,7 +1574,8 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                         {actieStaat.kanHervattenZonderDownload && voorstelOpServer && (() => {
                           const vs = voorstelOpServer;
                           const a = volgendeActie({ id: vs.id, versie: vs.versie, status: vs.status as never }, { uploaden: !!data.ik, goedkeuren: !!data.ik, installeren: !!data.ik });
-                          const c = beoordeelConflict({ basis: vs.commit || '' }, pijplijn?.geinstalleerd?.commit || '', (pijplijn?.actief || []).filter((x) => x.id !== vs.id).map((x) => ({ id: x.id, versie: x.versie, status: x.status as never })));
+                          const instCommit = (data.stand?.commit || pijplijn?.geinstalleerd?.commit || '').trim().toLowerCase();
+                          const c = beoordeelConflict({ basis: bepaalVoorstelBasisCommit(vs, instCommit) }, instCommit, (pijplijn?.actief || []).filter((x) => x.id !== vs.id).map((x) => ({ id: x.id, versie: x.versie, status: x.status as never })));
                           const keuzeOk = keuzeGeldig(c, conflictKeuze, conflictOpmerking);
                           const wachtOpMij = vs.status === 'wacht-op-goedkeuring';
                           const label = wachtOpMij ? tr(lang, `Схвалити встановлення ${doelVersie}`, `Installatie van ${doelVersie} goedkeuren`) : tr(lang, `${a.label[0]} ${doelVersie}`, `${a.label[1]} ${doelVersie}`);
@@ -1624,7 +1625,8 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                         })()}
 
                         {pijplijn && voorstelOpServer && (() => {
-                          const c = beoordeelConflict({ basis: voorstelOpServer.commit || '' }, pijplijn.geinstalleerd?.commit || '', pijplijn.actief.filter((x) => x.id !== voorstelOpServer.id).map((x) => ({ id: x.id, versie: x.versie, status: x.status as never })));
+                          const instCommit = (data.stand?.commit || pijplijn.geinstalleerd?.commit || '').trim().toLowerCase();
+                          const c = beoordeelConflict({ basis: bepaalVoorstelBasisCommit(voorstelOpServer, instCommit) }, instCommit, pijplijn.actief.filter((x) => x.id !== voorstelOpServer.id).map((x) => ({ id: x.id, versie: x.versie, status: x.status as never })));
                           if (c.soort === 'geen') return null;
                           return <span className='ut-hint' data-ut-conflict={c.soort} role='alert'>{tr(lang, c.uitleg[0], c.uitleg[1])}</span>;
                         })()}

@@ -37,6 +37,34 @@ export function volgendeActie(v: PijplijnVoorstel | null, r: PijplijnRechten): P
 export type ConflictSoort = 'geen' | 'verouderd' | 'parallel' | 'bezig';
 export type ConflictUitkomst = { soort: ConflictSoort; keuzes: Array<'herbouwen' | 'parallel'>; commentaarVerplicht: boolean; uitleg: [string, string] };
 
+const HEX40_BASIS_RE = /^[0-9a-f]{40}$/i;
+const HERKOMST_BASIS_RE = /\bbasis\s+\d{8}-\d{6}\s*@\s*([0-9a-f]{40})\b/i;
+
+/** Визначає базовий коміт UITROL-BASIS пропозиції, ніколи не плутаючи його з новим BRON-COMMIT (voorstel.commit). */
+export function bepaalVoorstelBasisCommit(
+  voorstel: {
+    pakketMeta?: {
+      basisCommit?: string | null;
+      manifest?: { herkomst?: string | null } | null;
+    } | null;
+    voorcontrole?: {
+      controles?: Array<{ id: string; niveau: string }>;
+    } | null;
+  } | null | undefined,
+  geinstalleerdCommit = '',
+): string {
+  if (!voorstel) return '';
+  const rechtstreeks = String(voorstel.pakketMeta?.basisCommit || '').trim().toLowerCase();
+  if (HEX40_BASIS_RE.test(rechtstreeks)) return rechtstreeks;
+  const herkomst = String(voorstel.pakketMeta?.manifest?.herkomst || '');
+  const mHerkomst = HERKOMST_BASIS_RE.exec(herkomst);
+  if (mHerkomst?.[1]) return mHerkomst[1].toLowerCase();
+  const basisControle = voorstel.voorcontrole?.controles?.find((c) => c.id === 'basis');
+  const inst = String(geinstalleerdCommit || '').trim().toLowerCase();
+  if (basisControle?.niveau === 'ok' && HEX40_BASIS_RE.test(inst)) return inst;
+  return '';
+}
+
 /** Конфлікт основи: новий пакет проти встановленого / завантажуваного / очікуючого схвалення. */
 export function beoordeelConflict(nieuw: { basis?: string }, geinstalleerdCommit: string, anderen: PijplijnVoorstel[]): ConflictUitkomst {
   const actief = anderen.filter((a) => a.status === 'uploaden' || a.status === 'wacht-op-goedkeuring' || a.status === 'goedgekeurd');
