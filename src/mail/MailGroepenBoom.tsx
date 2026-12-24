@@ -1,10 +1,12 @@
 // Ієрархічне дерево гнучких поштових груп і фільтр каналів у єдиному мультипровайдерному просторі (MAILGROEP-001).
 // Hiërarchische boom van flexibele mailgroepen en multi-provider kanalenfilter in één werkruimte.
-import { ChevronRight, FolderPlus, Inbox, Layers, Pencil, Send, Tag } from 'lucide-react';
+import { useState } from 'react';
+import { AppWindow, ChevronRight, FolderPlus, Inbox, Layers, Pencil, Send, Tag } from 'lucide-react';
 import Merk from '../merk/Merk';
 import type { MailKanaalPaspoort, MailVerzendingModus } from '../../shared/mail-aanbieder-grenzen';
 import type { MailGroepDefinitie } from '../../shared/mail-groepering';
 import { kanaalStatusTekst } from '../../shared/mail-aanbieder-grenzen';
+import { leesMailSleepGegevens, type MailSleepPayload } from './mail-groepen-werkruimte-staat';
 
 type Taal = 'uk' | 'nl';
 
@@ -31,6 +33,9 @@ type Props = {
   opBewerkGroep: (groep: MailGroepOverzichtRij) => void;
   opAntwoordGroep: (groep: MailGroepOverzichtRij) => void;
   opHerverbindKanaal?: (kanaal: MailKanaalPaspoort) => void;
+  openVensterGroepIds?: readonly string[];
+  opOpenGroepVenster?: (groep: MailGroepOverzichtRij) => void;
+  opDropOpGroep?: (doelGroepId: string, payload: MailSleepPayload) => void;
 };
 
 type BoomNode = {
@@ -81,8 +86,13 @@ export default function MailGroepenBoom({
   opBewerkGroep,
   opAntwoordGroep,
   opHerverbindKanaal,
+  openVensterGroepIds = [],
+  opOpenGroepVenster,
+  opDropOpGroep,
 }: Props) {
   const t = (uk: string, nl: string) => (taal === 'uk' ? uk : nl);
+  const [sleepOverId, setSleepOverId] = useState('');
+  const openSet = new Set(openVensterGroepIds);
   const knopen = bouwPlatteBoom(groepen);
   const actieveGroep = groepen.find((g) => g.id === actieveGroepId) || null;
 
@@ -215,11 +225,34 @@ export default function MailGroepenBoom({
         {knopen.map(({ groep, diepte, pad }) => {
           const actief = actieveGroepId === groep.id;
           const visueelNiveau = Math.min(2, diepte);
+          const vensterOpen = openSet.has(groep.id);
+          const sleepDoel = sleepOverId === groep.id;
           return (
             <div
               key={groep.id}
-              className={actief ? 'mail-groep-rij-houder active' : 'mail-groep-rij-houder'}
+              className={[
+                'mail-groep-rij-houder',
+                actief ? 'active' : '',
+                sleepDoel ? 'is-sleep-doel' : '',
+              ].filter(Boolean).join(' ')}
               data-diepte={visueelNiveau}
+              onDragOver={(e) => {
+                if (!opDropOpGroep) return;
+                e.preventDefault();
+                if (sleepOverId !== groep.id) setSleepOverId(groep.id);
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node) && sleepOverId === groep.id) {
+                  setSleepOverId('');
+                }
+              }}
+              onDrop={(e) => {
+                if (!opDropOpGroep) return;
+                e.preventDefault();
+                setSleepOverId('');
+                const payload = leesMailSleepGegevens(e.dataTransfer);
+                if (payload?.berichtIds.length) opDropOpGroep(groep.id, payload);
+              }}
             >
               <button
                 type="button"
@@ -245,6 +278,18 @@ export default function MailGroepenBoom({
                 </em>
               </button>
               <div className="mail-groep-snelknoppen">
+                {opOpenGroepVenster && (
+                  <button
+                    type="button"
+                    className={vensterOpen ? 'is-actief' : undefined}
+                    title={t('Відкрити в окремому вікні (можна тримати кілька поруч)', 'In zwevend venster openen')}
+                    aria-label={`${t('Відкрити у вікні', 'Openen in venster')} ${groep.naam}`}
+                    aria-pressed={vensterOpen}
+                    onClick={() => opOpenGroepVenster(groep)}
+                  >
+                    <AppWindow size={13} aria-hidden="true" />
+                  </button>
+                )}
                 <button
                   type="button"
                   title={t('Додати підгрупу', 'Subgroep toevoegen')}

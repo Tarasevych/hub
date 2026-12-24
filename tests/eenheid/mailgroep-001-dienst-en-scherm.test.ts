@@ -64,9 +64,14 @@ export async function main(): Promise<number> {
   const bewerkerSrc = lees('src/mail/MailGroepBewerkerVenster.tsx');
   const antwoordSrc = lees('src/mail/MailGroepAntwoordPaneel.tsx');
   const overzichtSrc = lees('src/mail/MailGroepsverzendingOverzicht.tsx');
+  const werkVenstersSrc = lees('src/mail/MailGroepWerkVensters.tsx');
+  const staatSrc = lees('src/mail/mail-groepen-werkruimte-staat.ts');
   const werkSrc = lees('src/MailWerkruimte.tsx');
   const cssSrc = lees('src/mail/mail-groepering.css');
   const snelleSrc = lees('src/MailSnelleInstellingen.tsx');
+  const snelleCss = lees('src/mail-snelle-instellingen.css');
+  const selBarSrc = lees('src/MailSelectieWerkbalk.tsx');
+  const snelActiesSrc = lees('src/MailRijSnelleActies.tsx');
   const geraamteSrc = lees('src/MailInstellingenGeraamte.tsx');
   const zoekenV2Src = lees('src/mail-zoeken-v2/MailZoekenV2.tsx');
   const zoekenV2Css = lees('src/mail-zoeken-v2/mail-zoeken-v2.css');
@@ -82,8 +87,25 @@ export async function main(): Promise<number> {
     kanaalSrc.includes('vorm="rond"') && boomSrc.includes('vorm="rond"') && antwoordSrc.includes('vorm="rond"') && !kanaalSrc.includes('<svg'),
   );
   check(
-    'UI: модальні вікна рендеряться через createPortal(..., document.body) із WCAG houdTab та Escape',
-    bewerkerSrc.includes('createPortal(') && bewerkerSrc.includes('houdTab(') && antwoordSrc.includes('createPortal(') && antwoordSrc.includes('houdTab(') && overzichtSrc.includes('createPortal('),
+    'UI: плаваючі неблокувальні вікна груп, редактора, відповіді та Швидких налаштувань працюють через <Venster modaal={false}> без старої підкладки',
+    bewerkerSrc.includes('<Venster')
+      && bewerkerSrc.includes('modaal={false}')
+      && antwoordSrc.includes('<Venster')
+      && antwoordSrc.includes('modaal={false}')
+      && overzichtSrc.includes('<Venster')
+      && werkVenstersSrc.includes('<Venster')
+      && snelleSrc.includes('<Venster')
+      && snelleSrc.includes('MailRowQuickActionSettings')
+      && !cssSrc.includes('.mail-groep-venster-scherm'),
+  );
+  check(
+    'UI: виправлено мініатюри вкладень, 2×2 щільність, меню Групи в панелі вибору, перетягування рядків і ⋮ меню груп',
+    snelleCss.includes('.mail-miniatuur-modus')
+      && snelleCss.includes('repeat(2,minmax(0,1fr))')
+      && selBarSrc.includes('mail-selection-groups-menu')
+      && snelActiesSrc.includes('mail-row-groepen-keuze')
+      && rijSrc.includes('draggable={Boolean(sleepGegevens)}')
+      && minRijSrc.includes('draggable={Boolean(p.sleepGegevens)}'),
   );
   check(
     'UI: прапорець mail-groepering-v1 вмикає інтеграцію без !important і містить сірі класи',
@@ -110,7 +132,7 @@ export async function main(): Promise<number> {
   const badCyrillic = /[\u0401\u0451\u042a\u044a\u042b\u044b\u042d\u044d]/;
   check(
     'Мова: нуль заборонених російських літер у всіх змінених та нових модулях',
-    ![kanaalSrc, boomSrc, bewerkerSrc, antwoordSrc, overzichtSrc, werkSrc, cssSrc, snelleSrc, geraamteSrc, zoekenV2Src, zoekenV2Css, filtersSrc, functioneelSrc, wisselaarSrc, kentekenSrc, rijSrc, minRijSrc].some((s) => badCyrillic.test(s)),
+    ![kanaalSrc, boomSrc, bewerkerSrc, antwoordSrc, overzichtSrc, werkVenstersSrc, staatSrc, werkSrc, cssSrc, snelleSrc, snelleCss, selBarSrc, snelActiesSrc, geraamteSrc, zoekenV2Src, zoekenV2Css, filtersSrc, functioneelSrc, wisselaarSrc, kentekenSrc, rijSrc, minRijSrc].some((s) => badCyrillic.test(s)),
   );
 
   // ------------------------------------------------------------------ B. База даних PostgreSQL 18.6 + маршрути служби
@@ -333,6 +355,38 @@ export async function main(): Promise<number> {
       exclRes.statusCode === 200 && ((ovNaExcl.data.eenheden as unknown[]) || []).length === 0,
     );
 
+    // 3b) Група з вибором тек/каналів + перетягування (POST /api/owner/mail/groepen/leden) із наслідуванням предків і переміщенням між групами
+    const mapGroepSave = await belGroep('POST /api/owner/mail/groepen/opslaan', {
+      naam: 'Лише вхідні Microsoft',
+      kleur: '#0d9488',
+      filter: { soort: 'groep', operator: 'ALLE', mappen: ['inbox'], kanalen: [`microsoft:${msAccId}`], kinderen: [] },
+    });
+    const mapGroepId = String((mapGroepSave.data.groep as { id?: string } | undefined)?.id || '');
+    const draagRes = await belGroep('POST /api/owner/mail/groepen/leden', {
+      soort: 'berichten',
+      waarden: ['imap-uid:7002'],
+      toevoegenGroepIds: [subId],
+    });
+    const ovNaDraagSub = await belGroep('POST /api/owner/mail/postvak/overzicht', { groepId: subId });
+    const verplaatsRes = await belGroep('POST /api/owner/mail/groepen/leden', {
+      soort: 'berichten',
+      waarden: ['imap-uid:7002'],
+      toevoegenGroepIds: [mapGroepId],
+      verwijderenGroepIds: [subId],
+      uitsluitenBijVerwijderen: true,
+    });
+    const ovNaVerplaatsUitSub = await belGroep('POST /api/owner/mail/postvak/overzicht', { groepId: subId });
+    const ovNaVerplaatsInMap = await belGroep('POST /api/owner/mail/postvak/overzicht', { groepId: mapGroepId });
+    check(
+      '3b. Теки/канали + POST /groepen/leden: закріплення у підгрупу та перетягування між групами працює атомарно',
+      mapGroepSave.statusCode === 200
+        && draagRes.statusCode === 200
+        && ((ovNaDraagSub.data.eenheden as Array<{ bericht?: { id: string } }>) || []).some((e) => e.bericht?.id === 'imap-uid:7002')
+        && verplaatsRes.statusCode === 200
+        && !((ovNaVerplaatsUitSub.data.eenheden as Array<{ bericht?: { id: string } }>) || []).some((e) => e.bericht?.id === 'imap-uid:7002')
+        && ((ovNaVerplaatsInMap.data.eenheden as Array<{ bericht?: { id: string } }>) || []).some((e) => e.bericht?.id === 'imap-uid:7002'),
+    );
+
     // 4) Відключення IMAP зі збереженням сірої історії + 428/стирання при retainLocalData=false
     const imapBewaar = await belImap('POST /api/owner/mail/imap/ontkoppelen', {
       id: imapId,
@@ -479,7 +533,8 @@ export async function main(): Promise<number> {
     const viewerRead = await belGroep('POST /api/owner/mail/postvak/overzicht', {});
     const viewerSave = await belGroep('POST /api/owner/mail/groepen/opslaan', { naam: 'Заборонено' });
     const viewerSend = await belGroep('POST /api/owner/mail/groepen/verzenden', { onderwerp: 'x', tekst: 'y' });
-    check('7. RBAC viewer: читання дозволено (200), усі мутації заборонено (403)', viewerRead.statusCode === 200 && viewerSave.statusCode === 403 && viewerSend.statusCode === 403);
+    const viewerLeden = await belGroep('POST /api/owner/mail/groepen/leden', { soort: 'berichten', waarden: ['x'], toevoegenGroepIds: [hoofdId] });
+    check('7. RBAC viewer: читання дозволено (200), усі мутації заборонено (403)', viewerRead.statusCode === 200 && viewerSave.statusCode === 403 && viewerSend.statusCode === 403 && viewerLeden.statusCode === 403);
   } finally {
     setMailTransport(null);
     registreerMicrosoftMailVerzender(null);

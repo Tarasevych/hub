@@ -938,6 +938,11 @@ html.palet-maquette :is(.mail-quick-settings, .mail-snelle-instellingen):not(.pa
   backdrop-filter: blur(26px) saturate(1.28);
 }
 
+html.palet-maquette .mail-snelle-venster .mail-quick-settings.is-floating {
+  border-left: 0;
+  box-shadow: none;
+}
+
 html.palet-maquette .mail-quick-settings-header {
   border-bottom: 1px solid var(--mq-rand);
   background: var(--mq-bovenbalk-glas);
@@ -1016,6 +1021,7 @@ html.palet-maquette .mail-list-paging-presets button,
 html.palet-maquette .mail-compact-segments > button,
 html.palet-maquette .mail-compact-toggle,
 html.palet-maquette .mail-bijlage-maat button,
+html.palet-maquette .mail-miniatuur-modus button,
 html.palet-maquette .mail-theme-reset {
   border-radius: var(--mq-straal-knop);
   border: 1px solid var(--mq-rand);
@@ -1027,7 +1033,8 @@ html.palet-maquette .mail-theme-reset {
 html.palet-maquette .mail-priority-time button.active,
 html.palet-maquette .mail-list-paging-presets button.active,
 html.palet-maquette .mail-compact-segments > button[aria-pressed="true"],
-html.palet-maquette .mail-bijlage-maat button[aria-pressed="true"] {
+html.palet-maquette .mail-bijlage-maat button[aria-pressed="true"],
+html.palet-maquette .mail-miniatuur-modus button[aria-pressed="true"] {
   border-color: rgba(var(--mq-accent-rgb), 0.54);
   background: rgba(var(--mq-accent-rgb), 0.16);
   color: var(--mq-accent);

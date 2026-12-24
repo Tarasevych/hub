@@ -53,7 +53,11 @@
     "src/mail/MailGroepsverzendingOverzicht.tsx",
     "src/mail/MailKanaalKenteken.tsx",
     "src/mail/mail-groepering.css",
-    "migrations/0389_mail_groepering_v1.sql"
+    "migrations/0389_mail_groepering_v1.sql",
+    "src/mail/mail-groepen-werkruimte-staat.ts",
+    "src/mail/MailGroepWerkVensters.tsx",
+    "src/MailSelectieWerkbalk.tsx",
+    "src/MailRijSnelleActies.tsx"
   ],
   "kaart": {
     "uk": "Єдиний поштовий простір працює через MailWerkruimte.tsx + backend/mail-groepering-dienst.ts + міграцію 0389 під прапорцем mail-groepering-v1 (типово вимкнено) із повною ізоляцією Lade і PostgreSQL FORCE RLS.",
@@ -71,6 +75,14 @@
       "datum": "2026-12-24",
       "uk": "Повна перебудова поштового простору під єдиний мультипровайдерний контур (Google, Microsoft, IMAP/SMTP), вкладені групи 0..N із захистом від циклів і ReDoS, сірий стан відключених акаунтів, планування групових відповідей без підміни скриньки та згорнуті картки масових розсилок, відновлення всіх опцій Вхідних і вкладки «Керований фронт» (local) із перенесенням фільтрації у #mail-zoeken-v2 та /settings#mail-settings-grouping, а також захист ліміту GitHub API та повтор після тимчасового ONTWIKKELARCHIEF_ONBEREIKBAAR.",
       "nl": "Volledige ombouw naar één multi-provider mailcontour met geneste groepen (cyclus- en ReDoS-beveiliging), grijs behoud bij losgekoppelde postbussen, verzendplanning per aanbieder zonder vervanging, samengevouwen groepskaarten, herstel van alle Postvak IN-opties en het tabblad local met groeps-/kanaalfiltering in #mail-zoeken-v2 en /settings#mail-settings-grouping, plus bescherming van de GitHub-API-limiet en hervatten na tijdelijke ONTWIKKELARCHIEF_ONBEREIKBAAR."
+    },
+    {
+      "taakId": "MAILGROEP-001",
+      "tak": "feature/mailgroep-001-20261224-140912",
+      "agent": "antigravity",
+      "datum": "2026-12-24",
+      "uk": "Етап 9 (MAILGROEP-001 vNext): миттєвий 4-вкладочний конструктор груп із чеклистами тек/ознак/каналів/міток/відправників без ручного вводу правил, неблокувальні перетягувані/згортані вікна <Venster modaal={false}> для конструктора, відповіді групі, Швидких налаштувань та кількох одночасних вікон груп (MailGroepWerkVensters), HTML5 перетягування листів між вікнами («⇄ Перемістити» / «＋ В обидві»), збереження вікон при перемиканні вкладок Пошти, а також оновлення Швидких налаштувань (3 капсули мініатюр вкладень, щільність 2×2 без обрізання, швидкі дії у рядку, розміщення ліворуч від .mq-anker-rail та .plaats-actiestapel) і панелей «Групи» у панелі вибору та меню рядка ⋮.",
+      "nl": "Fase 9 (MAILGROEP-001 vNext): groepsbewerker met 4 tabbladen en directe aankruislijsten voor mappen/kanalen/labels/afzenders zonder handmatige AST-invoer, niet-modale versleepbare en minimaliseerbare zwevende vensters (<Venster modaal={false}>) die open blijven over tabbladwissels heen, gelijktijdige groepswerkvensters met HTML5 slepen-en-neerzetten («Verplaatsen» / «Beide»), en herstel van Snelle instellingen (miniatuurcapsules, 2×2-dichtheid, rijacties, positie vrij van .mq-anker-rail/.plaats-actiestapel) en blijvende groepsvinkjes in de selectiebalk en rijmenu."
     }
   ],
   "mogelijkheden": [
@@ -83,7 +95,7 @@
     },
     {
       "id": "hierarchische-flexibele-mailgroepen",
-      "uk": "Дерево довільно вкладених груп (AND/OR/NOT, безпечний regex, захист від циклів, 0..N належностей одного листа та точкові винятки відправників/ниток/листів).",
+      "uk": "Дерево довільно вкладених груп (чеклисти тек, каналів, міток і відправників + AND/OR/NOT, безпечний regex, захист від циклів, 0..N належностей одного листа, одночасні плаваючі вікна груп із HTML5 DnD «Перемістити / В обидві» та точкові винятки).",
       "nl": "Willekeurig geneste groepenboom (EN/OF/NIET, veilige regex, cycluscontrole, 0..N lidmaatschappen en gerichte uitsluitingen).",
       "staat": "actief",
       "taakId": "MAILGROEP-001"
@@ -106,6 +118,13 @@
       "id": "samengevouwen-groepsverzending-10000",
       "uk": "Згорнута картка масового відправлення до 10 000 отримувачів із пагінацією, пошуком, статистикою черги та миттєвим скасуванням залишку без засмічення списку.",
       "nl": "Samengevouwen verzendkaart voor zendingen tot 10.000 ontvangers met zoekbare paginering en annulering van de resterende wachtrij.",
+      "staat": "actief",
+      "taakId": "MAILGROEP-001"
+    },
+    {
+      "id": "zwevende-groepsvensters-dnd-en-snelle-instellingen",
+      "uk": "Неблокувальні плаваючі вікна <Venster modaal={false}> для одночасної роботи з 2+ групами, перетягування листів із Вхідних та між вікнами груп, незникаюче вікно Швидких налаштувань (2×2 щільність, 3 капсули мініатюр, швидкі дії у рядку) та багаторазові чекбокси «Групи» у панелі вибору й ⋮ меню рядка.",
+      "nl": "Niet-modale zwevende vensters (<Venster modaal={false}>) voor meerdere groepen naast elkaar met slepen-en-neerzetten, Snelle instellingen als blijvend venster met 2×2-dichtheid en blijvende groepsmenu’s in selectie- en rijacties.",
       "staat": "actief",
       "taakId": "MAILGROEP-001"
     }

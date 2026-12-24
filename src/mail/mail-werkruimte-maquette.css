@@ -503,6 +503,12 @@ html.palet-maquette .mail-selection-split-control > label {
   border-right-color: var(--mq-rand);
 }
 
+html.palet-maquette .mail-selection-action-menu > summary {
+  border-color: var(--mq-rand);
+  background: var(--mq-oppervlak-2);
+  color: var(--mq-tekst);
+}
+
 html.palet-maquette .mail-selection-actions > button,
 html.palet-maquette .mail-selection-clear,
 html.palet-maquette .mail-selection-action-menu > summary,

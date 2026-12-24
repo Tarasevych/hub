@@ -4568,6 +4568,16 @@
       "sinds": "MAILGROEP-001"
     },
     {
+      "pad": "src/mail/MailGroepWerkVensters.tsx",
+      "wat": "Meerdere gelijktijdige niet-blokkerende groepsvensters met slepen-en-neerzetten en snelle acties (MAILGROEP-001).",
+      "sinds": "MAILGROEP-001"
+    },
+    {
+      "pad": "src/mail/mail-groepen-werkruimte-staat.ts",
+      "wat": "Blijvende gedeelde toestand voor zwevende groepsvensters, snelle instellingen en slepen-en-neerzetten (MAILGROEP-001).",
+      "sinds": "MAILGROEP-001"
+    },
+    {
       "pad": "src/mail/MailGroepenBoom.tsx",
       "wat": "Hiërarchische boom van flexibele mailgroepen en multi-provider kanalenfilter in één postvak (MAILGROEP-001).",
       "sinds": "MAILGROEP-001"

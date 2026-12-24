@@ -52,12 +52,49 @@ export type MailGroepVoorwaarde =
       totMs?: number | null;
     };
 
+export type MailGroepMapBron =
+  | 'inbox'
+  | 'sent'
+  | 'unread'
+  | 'starred'
+  | 'drafts'
+  | 'important'
+  | 'attachments'
+  | 'archive'
+  | 'all';
+
+export const MAIL_GROEP_MAP_BRONNEN: readonly {
+  id: MailGroepMapBron;
+  labelUk: string;
+  labelNl: string;
+}[] = [
+  { id: 'inbox', labelUk: 'Вхідні', labelNl: 'Postvak IN' },
+  { id: 'sent', labelUk: 'Надіслані', labelNl: 'Verzonden' },
+  { id: 'unread', labelUk: 'Непрочитані', labelNl: 'Ongelezen' },
+  { id: 'starred', labelUk: 'Із зірочкою', labelNl: 'Met ster' },
+  { id: 'drafts', labelUk: 'Чернетки', labelNl: 'Concepten' },
+  { id: 'important', labelUk: 'Важливі', labelNl: 'Belangrijk' },
+  { id: 'attachments', labelUk: 'З вкладеннями', labelNl: 'Met bijlagen' },
+  { id: 'archive', labelUk: 'Архів', labelNl: 'Archief' },
+  { id: 'all', labelUk: 'Уся пошта', labelNl: 'Alle e-mail' },
+];
+
+export type MailGroepInsluitingen = {
+  afzenders: string[];
+  draden: string[];
+  berichten: string[];
+};
+
 export type MailGroepFilterKnoop =
   | MailGroepVoorwaarde
   | {
       soort: 'groep';
       operator: 'ALLE' | 'EEN_VAN';
       kinderen: MailGroepFilterKnoop[];
+      mappen?: MailGroepMapBron[];
+      labels?: string[];
+      kanalen?: string[];
+      opgenomen?: Partial<MailGroepInsluitingen>;
     }
   | {
       soort: 'niet';
@@ -368,6 +405,76 @@ type GecompileerdeFilter = (bericht: MailBerichtVoorGroep, meta: {
   adressen: string[];
 }) => boolean;
 
+export function berichtSleutelsVoorGroep(
+  b: Pick<MailBerichtVoorGroep, 'id' | 'rfcBerichtId'>,
+): string[] {
+  const uit = [String(b.id || '').trim()];
+  const rfc = normaliseerRfcBerichtId(b.rfcBerichtId);
+  if (rfc) uit.push(`rfc:${rfc}`);
+  return [...new Set(uit.filter(Boolean))];
+}
+
+export function verzamelVoorouderGroepIds(
+  groepen: readonly Pick<MailGroepDefinitie, 'id' | 'ouderGroepId'>[],
+  groepId: string,
+): string[] {
+  const perId = new Map(groepen.map((g) => [g.id, g]));
+  const keten: string[] = [];
+  const gezien = new Set<string>();
+  let cur: string | null = groepId;
+  while (cur && !gezien.has(cur) && perId.has(cur)) {
+    gezien.add(cur);
+    keten.push(cur);
+    cur = perId.get(cur)?.ouderGroepId || null;
+  }
+  return keten;
+}
+
+export function pastBerichtBijMapBron(
+  b: MailBerichtVoorGroep,
+  mapBron: MailGroepMapBron,
+): boolean {
+  const labels = new Set((b.labelIds || []).map((x) => String(x || '').trim().toUpperCase()).filter(Boolean));
+  if (mapBron === 'all') return !labels.has('TRASH') && !labels.has('SPAM');
+  if (mapBron === 'unread') return Boolean(b.ongelezen) || labels.has('UNREAD');
+  if (mapBron === 'starred') return Boolean(b.ster) || labels.has('STARRED');
+  if (mapBron === 'attachments') return Boolean(b.heeftBijlage);
+  if (mapBron === 'sent') return Boolean(b.uitgaand) || labels.has('SENT');
+  if (mapBron === 'drafts') return labels.has('DRAFT') || labels.has('DRAFTS');
+  if (mapBron === 'important') return labels.has('IMPORTANT');
+  if (mapBron === 'archive') {
+    return (
+      !labels.has('INBOX')
+      && !labels.has('SENT')
+      && !labels.has('DRAFT')
+      && !labels.has('DRAFTS')
+      && !labels.has('TRASH')
+      && !labels.has('SPAM')
+    );
+  }
+  if (labels.has('TRASH') || labels.has('SPAM')) return false;
+  if (labels.has('INBOX')) return true;
+  return !labels.size && !b.uitgaand;
+}
+
+export function heeftActieveFilterVoorwaarden(knoop: MailGroepFilterKnoop): boolean {
+  if (!knoop || typeof knoop !== 'object') return false;
+  if (knoop.soort === 'niet') return heeftActieveFilterVoorwaarden(knoop.kind);
+  if (knoop.soort === 'groep') {
+    return (knoop.kinderen || []).some(heeftActieveFilterVoorwaarden);
+  }
+  if (knoop.veld === 'datum_bereik') {
+    return (
+      (typeof knoop.vanafMs === 'number' && Number.isFinite(knoop.vanafMs))
+      || (typeof knoop.totMs === 'number' && Number.isFinite(knoop.totMs))
+    );
+  }
+  if (knoop.veld === 'heeft_bijlage' || knoop.veld === 'ongelezen' || knoop.veld === 'ster') return true;
+  if (!('waarde' in knoop)) return false;
+  if (Array.isArray(knoop.waarden) && knoop.waarden.some((v) => String(v || '').trim().length > 0)) return true;
+  return String(knoop.waarde || '').trim().length > 0;
+}
+
 export function compileerGroepFilter(knoop: MailGroepFilterKnoop): GecompileerdeFilter {
   if (!knoop || typeof knoop !== 'object') return () => false;
   if (knoop.soort === 'niet') {
@@ -375,17 +482,57 @@ export function compileerGroepFilter(knoop: MailGroepFilterKnoop): Gecompileerde
     return (b, m) => !kindFn(b, m);
   }
   if (knoop.soort === 'groep') {
-    const kinderen = (knoop.kinderen || []).map(compileerGroepFilter);
-    if (kinderen.length === 0) return () => false;
-    if (knoop.operator === 'EEN_VAN') {
-      return (b, m) => {
-        for (let i = 0; i < kinderen.length; i += 1) if (kinderen[i](b, m)) return true;
-        return false;
-      };
+    const actieveKinderen = (knoop.kinderen || []).filter(heeftActieveFilterVoorwaarden);
+    const kinderen = actieveKinderen.map(compileerGroepFilter);
+    const mappen = (knoop.mappen || []).filter(Boolean);
+    const labels = (knoop.labels || []).map((x) => String(x || '').trim().toUpperCase()).filter(Boolean);
+    const kanalen = new Set((knoop.kanalen || []).map(normaal).filter(Boolean));
+    const opgenomen = knoop.opgenomen || {};
+    const opgenomenBerichten = new Set((opgenomen.berichten || []).map((x) => String(x || '').trim()).filter(Boolean));
+    const opgenomenDraden = new Set((opgenomen.draden || []).map((x) => String(x || '').trim()).filter(Boolean));
+    const opgenomenAfz = new Set((opgenomen.afzenders || []).map(normaal).filter(Boolean));
+
+    const heeftBronScope = mappen.length > 0 || labels.length > 0 || kanalen.size > 0;
+    const heeftDirectePinnen = opgenomenBerichten.size > 0 || opgenomenDraden.size > 0;
+    const heeftAfz = opgenomenAfz.size > 0;
+    const heeftRegels = kinderen.length > 0;
+
+    if (!heeftBronScope && !heeftDirectePinnen && !heeftAfz && !heeftRegels) {
+      return () => false;
     }
+
     return (b, m) => {
-      for (let i = 0; i < kinderen.length; i += 1) if (!kinderen[i](b, m)) return false;
-      return true;
+      if (heeftDirectePinnen) {
+        if (berichtSleutelsVoorGroep(b).some((s) => opgenomenBerichten.has(s))) return true;
+        if (b.draadId && opgenomenDraden.has(b.draadId)) return true;
+      }
+      if (!heeftBronScope && !heeftAfz && !heeftRegels) return false;
+
+      if (mappen.length > 0 && !mappen.some((mb) => pastBerichtBijMapBron(b, mb))) return false;
+      if (labels.length > 0) {
+        const bLabels = new Set((b.labelIds || []).map((x) => String(x || '').trim().toUpperCase()).filter(Boolean));
+        if (!labels.some((lbl) => bLabels.has(lbl))) return false;
+      }
+      if (kanalen.size > 0) {
+        const sleutel = normaal(b.accountSleutel || b.accountAdres);
+        if (!kanalen.has(sleutel)) return false;
+      }
+
+      if (!heeftAfz && !heeftRegels) return true;
+
+      const afzMatch = heeftAfz && mailAdressenUitTekst(b.van).some((a) => opgenomenAfz.has(a));
+      let regelMatch = false;
+      if (heeftRegels) {
+        if (knoop.operator === 'EEN_VAN') {
+          regelMatch = kinderen.some((fn) => fn(b, m));
+        } else {
+          regelMatch = kinderen.every((fn) => fn(b, m));
+        }
+      }
+      if (heeftAfz && heeftRegels) {
+        return knoop.operator === 'EEN_VAN' ? afzMatch || regelMatch : afzMatch && regelMatch;
+      }
+      return heeftAfz ? afzMatch : regelMatch;
     };
   }
 
@@ -465,7 +612,7 @@ export function compileerGroepFilter(knoop: MailGroepFilterKnoop): Gecompileerde
 }
 
 function isUitgesloten(b: MailBerichtVoorGroep, uitgesloten: MailGroepUitsluitingen, vanAdressen: string[]): boolean {
-  if (uitgesloten.berichten.length && uitgesloten.berichten.includes(b.id)) return true;
+  if (uitgesloten.berichten.length && berichtSleutelsVoorGroep(b).some((s) => uitgesloten.berichten.includes(s))) return true;
   if (uitgesloten.draden.length && b.draadId && uitgesloten.draden.includes(b.draadId)) return true;
   if (uitgesloten.afzenders.length) {
     const afzSet = new Set(uitgesloten.afzenders.map(normaal));

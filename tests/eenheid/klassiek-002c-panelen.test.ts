@@ -21,7 +21,7 @@ export async function main(): Promise<number> {
   check(
     'MailFunctioneelWeergave зберігає обидва надкритичні рядки маршрутизації та імпортів таблиць стилів без жодних змін',
     functioneel.includes("import './mail-functioneel.css';import './mail-ux-beoordeling-20261021.css';") &&
-      functioneel.includes("const standardMailSurface=tab!=='accounts'&&tab!=='contacts';"),
+      functioneel.includes("const standardMailSurface=tab!=='accounts'&&tab!=='local'&&tab!=='contacts';"),
   );
 
   check(

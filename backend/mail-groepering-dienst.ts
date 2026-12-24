@@ -27,15 +27,19 @@ import {
 } from '../shared/mail-aanbieder-grenzen';
 import {
   berekenGroepLidmaatschap,
+  MAIL_GROEP_MAP_BRONNEN,
   ontdubbelInkomendeBerichten,
   valideerEnCompileerVeiligeRegex,
   valideerGroepBoomGeenCyclus,
   vanOudeMailFilterRegel,
+  verzamelVoorouderGroepIds,
   vouwGroepsverzendingenSamen,
   vulPersoonlijkSjabloonIn,
   type MailBerichtVoorGroep,
   type MailGroepDefinitie,
   type MailGroepFilterKnoop,
+  type MailGroepInsluitingen,
+  type MailGroepMapBron,
   type MailGroepUitsluitingen,
   type MailGroepsverzendingKaart,
   type MailLijstEenheid,
@@ -182,7 +186,41 @@ function valideerFilterKnoop(
       if (!r.ok) return r;
       kinderen.push(r.knoop);
     }
-    return { ok: true, knoop: { soort: 'groep', operator: op, kinderen } };
+    const geldigeMappen = new Set<string>(MAIL_GROEP_MAP_BRONNEN.map((b) => b.id));
+    const mappen = Array.isArray(o.mappen)
+      ? [...new Set(o.mappen.map((m) => String(m || '').trim()).filter((m): m is MailGroepMapBron => geldigeMappen.has(m)))]
+      : [];
+    const labels = Array.isArray(o.labels)
+      ? [...new Set(o.labels.map((l) => schoonTekst(l, 80).toUpperCase()).filter(Boolean))].slice(0, 100)
+      : [];
+    const kanalen = Array.isArray(o.kanalen)
+      ? [...new Set(o.kanalen.map((k) => schoonTekst(k, 140).toLowerCase()).filter(Boolean))].slice(0, 100)
+      : [];
+    const ruwOp = o.opgenomen && typeof o.opgenomen === 'object' && !Array.isArray(o.opgenomen)
+      ? (o.opgenomen as Record<string, unknown>)
+      : null;
+    const normLijst = (v: unknown, maxLen: number, maxItems: number, lower = false) =>
+      Array.isArray(v)
+        ? [...new Set(v.map((x) => {
+            const s = schoonTekst(x, maxLen);
+            return lower ? s.toLowerCase() : s;
+          }).filter(Boolean))].slice(0, maxItems)
+        : [];
+    const opgenomenAfz = ruwOp ? normLijst(ruwOp.afzenders, 320, 500, true) : [];
+    const opgenomenDraden = ruwOp ? normLijst(ruwOp.draden, 300, 500) : [];
+    const opgenomenBerichten = ruwOp ? normLijst(ruwOp.berichten, 300, 1000) : [];
+    const knoopUit: MailGroepFilterKnoop = { soort: 'groep', operator: op, kinderen };
+    if (mappen.length) knoopUit.mappen = mappen;
+    if (labels.length) knoopUit.labels = labels;
+    if (kanalen.length) knoopUit.kanalen = kanalen;
+    if (opgenomenAfz.length || opgenomenDraden.length || opgenomenBerichten.length) {
+      const opObj: Partial<MailGroepInsluitingen> = {};
+      if (opgenomenAfz.length) opObj.afzenders = opgenomenAfz;
+      if (opgenomenDraden.length) opObj.draden = opgenomenDraden;
+      if (opgenomenBerichten.length) opObj.berichten = opgenomenBerichten;
+      knoopUit.opgenomen = opObj;
+    }
+    return { ok: true, knoop: knoopUit };
   }
   const veld = String(o.veld || 'van');
   if (veld === 'datum_bereik') {
@@ -1156,7 +1194,7 @@ export function createMailGroeperingRoutes(deps: MailGroeperingDeps) {
       const lade = ladeVereist(g.user.id);
       const ruimte: 'prive' | 'technisch' = lade.ruimte === 'technisch' ? 'technisch' : 'prive';
       const r = await sys().query(
-        `SELECT uitgesloten_json FROM app.mail_groepen WHERE user_id = $1 AND ruimte = $2 AND id = $3::uuid`,
+        `SELECT filter_json, uitgesloten_json FROM app.mail_groepen WHERE user_id = $1 AND ruimte = $2 AND id = $3::uuid`,
         [g.user.id, ruimte, groepId],
       );
       if (!r.rows[0]) return error('MAIL_GROEP_ONBEKEND', 404);
@@ -1173,13 +1211,128 @@ export function createMailGroeperingRoutes(deps: MailGroeperingDeps) {
       else lijst.add(waarde);
       const nieuw: MailGroepUitsluitingen = { ...huidig, [soort]: [...lijst].slice(0, 1000) };
 
+      const filterRes = valideerFilterKnoop(r.rows[0].filter_json);
+      let bijgewerktFilter = filterRes.ok ? filterRes.knoop : ({ soort: 'groep', operator: 'ALLE', kinderen: [] } as MailGroepFilterKnoop);
+      if (actie === 'toevoegen' && bijgewerktFilter.soort === 'groep' && bijgewerktFilter.opgenomen?.[soort]?.length) {
+        const rest = bijgewerktFilter.opgenomen[soort]!.filter((v) => v !== waarde);
+        const opObj: Partial<MailGroepInsluitingen> = { ...bijgewerktFilter.opgenomen };
+        if (rest.length) opObj[soort] = rest;
+        else delete opObj[soort];
+        bijgewerktFilter = { ...bijgewerktFilter, opgenomen: Object.keys(opObj).length ? opObj : undefined };
+      }
+
       await sys().query(
-        `UPDATE app.mail_groepen SET uitgesloten_json = $4::jsonb, bijgewerkt_op = now()
+        `UPDATE app.mail_groepen SET filter_json = $4::jsonb, uitgesloten_json = $5::jsonb, bijgewerkt_op = now()
          WHERE user_id = $1 AND ruimte = $2 AND id = $3::uuid`,
-        [g.user.id, ruimte, groepId, JSON.stringify(nieuw)],
+        [g.user.id, ruimte, groepId, JSON.stringify(bijgewerktFilter), JSON.stringify(nieuw)],
       );
       await deps.audit(g.user.id, 'owner.mail.groep.uitgesloten', 'success', { groepId, soort, actie });
       return json({ ok: true, uitgesloten: nieuw });
+    }],
+
+    'POST /api/owner/mail/groepen/leden': [async (ctx: Context) => {
+      const g = await authVan(ctx);
+      if (!g) return error('OWNER_MAIL_SESSION_REQUIRED', 403);
+      const geweigerd = schrijfControle(g, ctx.body);
+      if (geweigerd) return geweigerd;
+      if (!(await deps.vlagAan(g.user.id))) return error('MAIL_GROEPERING_NIET_ACTIEF', 404);
+
+      const body = lichaam(ctx.body);
+      const lade = ladeVereist(g.user.id);
+      const ruimte: 'prive' | 'technisch' = lade.ruimte === 'technisch' ? 'technisch' : 'prive';
+      const soort: keyof MailGroepInsluitingen =
+        body.soort === 'draden' ? 'draden' : body.soort === 'afzenders' ? 'afzenders' : 'berichten';
+      const ruweWaarden = Array.isArray(body.waarden) ? body.waarden : body.waarde ? [body.waarde] : [];
+      const waarden = [...new Set(
+        ruweWaarden
+          .map((x) => {
+            const s = schoonTekst(x, 320);
+            return soort === 'afzenders' ? s.toLowerCase() : s;
+          })
+          .filter(Boolean),
+      )].slice(0, 500);
+      if (!waarden.length) return error('MAIL_UITSLUITEN_WAARDE_ONTBREEKT', 400);
+
+      const groepen = await leesOpgeslagenGroepen(g.user.id, ruimte);
+      const groepMap = new Map(groepen.map((gr) => [gr.id, gr]));
+      const ruwToe = Array.isArray(body.toevoegenGroepIds) ? body.toevoegenGroepIds : [];
+      const ruwVer = Array.isArray(body.verwijderenGroepIds) ? body.verwijderenGroepIds : [];
+      const toeSet = new Set<string>();
+      for (const rawId of ruwToe) {
+        const gid = uuidGeldig(rawId);
+        if (!gid || !groepMap.has(gid)) continue;
+        if (soort === 'afzenders') toeSet.add(gid);
+        else for (const anc of verzamelVoorouderGroepIds(groepen, gid)) toeSet.add(anc);
+      }
+      const verSet = new Set<string>();
+      for (const rawId of ruwVer) {
+        const gid = uuidGeldig(rawId);
+        if (gid && groepMap.has(gid) && !toeSet.has(gid)) verSet.add(gid);
+      }
+      if (!toeSet.size && !verSet.size) return error('MAIL_GROEP_ONGELDIG', 400);
+
+      const uitsluitenBijVerwijderen = body.uitsluitenBijVerwijderen !== false;
+      const mutatieIds = [...new Set([...toeSet, ...verSet])];
+      const cli = await sys().connect();
+      try {
+        await cli.query('BEGIN');
+        for (const gid of mutatieIds) {
+          const gr = groepMap.get(gid)!;
+          const basisFilter: Extract<MailGroepFilterKnoop, { soort: 'groep' }> =
+            gr.filter && gr.filter.soort === 'groep'
+              ? { ...gr.filter }
+              : { soort: 'groep', operator: 'ALLE', kinderen: gr.filter ? [gr.filter] : [] };
+          const curOp: Partial<MailGroepInsluitingen> = { ...(basisFilter.opgenomen || {}) };
+          const curUit = normaliseerUitsluitingen(gr.uitgesloten);
+          const opLijst = new Set(curOp[soort] || []);
+          const uitLijst = new Set(curUit[soort] || []);
+
+          if (toeSet.has(gid)) {
+            for (const w of waarden) {
+              opLijst.add(w);
+              uitLijst.delete(w);
+            }
+          } else if (verSet.has(gid)) {
+            for (const w of waarden) {
+              opLijst.delete(w);
+              if (uitsluitenBijVerwijderen) uitLijst.add(w);
+            }
+          }
+
+          if (opLijst.size) curOp[soort] = [...opLijst].slice(0, 1000);
+          else delete curOp[soort];
+          const nieuwFilter: MailGroepFilterKnoop = {
+            ...basisFilter,
+            opgenomen: Object.keys(curOp).length ? curOp : undefined,
+          };
+          const nieuwUit: MailGroepUitsluitingen = {
+            ...curUit,
+            [soort]: [...uitLijst].slice(0, 1000),
+          };
+          await cli.query(
+            `UPDATE app.mail_groepen
+             SET filter_json = $4::jsonb, uitgesloten_json = $5::jsonb, bijgewerkt_op = now()
+             WHERE user_id = $1 AND ruimte = $2 AND id = $3::uuid`,
+            [g.user.id, ruimte, gid, JSON.stringify(nieuwFilter), JSON.stringify(nieuwUit)],
+          );
+        }
+        await cli.query('COMMIT');
+      } catch (e) {
+        await cli.query('ROLLBACK').catch(() => undefined);
+        throw e;
+      } finally {
+        cli.release();
+      }
+
+      const bijgewerkt = await leesOpgeslagenGroepen(g.user.id, ruimte);
+      await deps.audit(g.user.id, 'owner.mail.groep.opgeslagen', 'success', {
+        actie: 'leden',
+        soort,
+        aantalWaarden: waarden.length,
+        toegevoegdAan: [...toeSet],
+        verwijderdUit: [...verSet],
+      });
+      return json({ ok: true, groepen: bijgewerkt });
     }],
 
     'POST /api/owner/mail/groepen/vluchtplan': [async (ctx: Context) => {

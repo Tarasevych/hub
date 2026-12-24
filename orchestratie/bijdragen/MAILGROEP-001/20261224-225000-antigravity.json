@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "id": "MAILGROEP-001/20261224-225000-antigravity",
+  "taakId": "MAILGROEP-001",
+  "tijd": "2026-12-24T21:50:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity IDE (Windows)",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Pavlo Tarasevych"
+  },
+  "soort": "verbetering",
+  "bouwtVoortOp": [
+    "MAILGROEP-001/20261224-195600-antigravity"
+  ],
+  "wat": {
+    "uk": "Етап 9 (MAILGROEP-001 vNext): миттєві чеклисти системних тек/ознак, каналів, міток і відправників + закріплення окремих листів (shared/mail-groepering.ts, POST /api/owner/mail/groepen/leden у backend/mail-groepering-dienst.ts), спільний зовнішній стан вікон між вкладками (src/mail/mail-groepen-werkruimte-staat.ts), перенесення MailGroepBewerkerVenster (4 вкладки), MailGroepAntwoordPaneel, MailGroepsverzendingOverzicht та MailSnelleInstellingen у перетягувані згортані <Venster modaal={false}>, одночасні вікна груп MailGroepWerkVensters із HTML5 DnD («⇄ Перемістити» / «＋ В обидві»), виправлення 3 капсул мініатюр і сітки 2×2 щільності у Швидких налаштуваннях (чисто від .mq-anker-rail та .plaats-actiestapel), вбудовані «Швидкі дії у рядку» та мультичекбокс-меню «Групи» у MailSelectieWerkbalk і MailRijSnelleActies.",
+    "nl": "Fase 9 (MAILGROEP-001 vNext): directe vinklijsten voor mappen/kanalen/labels/afzenders en berichtpinnen (shared/mail-groepering.ts, POST /api/owner/mail/groepen/leden), gedeelde vensterstaat (mail-groepen-werkruimte-staat.ts), niet-modale versleepbare <Venster modaal={false}> voor bewerker, antwoord, overzicht en Snelle instellingen, gelijktijdige groepsvensters MailGroepWerkVensters met HTML5 slepen-en-neerzetten, herstel van 3 miniatuurcapsules en 2×2-dichtheid vrij van .mq-anker-rail/.plaats-actiestapel, rijacties en blijvende groepsvinkjes in MailSelectieWerkbalk en MailRijSnelleActies."
+  },
+  "waarom": {
+    "uk": "Користувач указав, що групи не мали швидкого вибору тек/каналів зі списку, модальні вікна перекривали екран і закривалися при переході між вкладками, не працювало перетягування листів між відкритими вікнами груп, а вікно Швидких налаштувань заїжджало під .mq-anker-rail, мало нестилізоване «АвтоЗавждиНа вимогу» та обрізало «Гро...» у 4-колонковій щільності.",
+    "nl": "Op basis van directe UI-feedback: ontbrekende map-/kanaalvinkjes, blokkerende overlays die verdwenen bij tabwissel, ontbrekend slepen-en-neerzetten tussen meerdere groepsvensters, overlap onder .mq-anker-rail en kapotte opmaak in Snelle instellingen."
+  },
+  "tak": "feature/mailgroep-001-20261224-140912",
+  "pr": null,
+  "onderwerpen": [
+    "mail-groepering"
+  ]
+}

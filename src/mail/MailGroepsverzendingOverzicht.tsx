@@ -1,10 +1,9 @@
 // Згорнута підсумкова картка групового відправлення (1 рядок замість 10 000 листів) + модальний інспектор отримувачів (MAILGROEP-001).
 // Samengevouwen kaart voor groepsverzending (1 kaart voor 10.000 berichten) + gepagineerde ontvangers-inspectie.
-import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Ban, CheckCircle2, Clock, LoaderCircle, Search, Users, X, XCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Ban, CheckCircle2, Clock, LoaderCircle, Search, Users, XCircle } from 'lucide-react';
 import { api } from '../platform/client';
-import { focusbaar, focusTerug, houdTab } from '../platform/toegankelijk';
+import { Venster } from '../platform/vensters';
 import type { MailGroepsverzendingKaart } from '../../shared/mail-groepering';
 import MailKanaalKenteken from './MailKanaalKenteken';
 
@@ -57,8 +56,6 @@ export default function MailGroepsverzendingOverzicht({ taal, verzending, groepN
   const [laden, setLaden] = useState(false);
   const [annulerenBezig, setAnnulerenBezig] = useState(false);
   const [fout, setFout] = useState('');
-  const openerRef = useRef<HTMLElement | null>(null);
-  const dialoogRef = useRef<HTMLDivElement | null>(null);
 
   const percentage = verzending.totaalOntvangers > 0
     ? Math.min(100, Math.round((verzending.verzondenAantal / verzending.totaalOntvangers) * 100))
@@ -87,13 +84,7 @@ export default function MailGroepsverzendingOverzicht({ taal, verzending, groepN
 
   useEffect(() => {
     if (!inspectOpen) return;
-    openerRef.current = document.activeElement as HTMLElement | null;
     void laadOntvangers(0, zoek, statusFilter);
-    const id = requestAnimationFrame(() => focusbaar(dialoogRef.current)[0]?.focus());
-    return () => {
-      cancelAnimationFrame(id);
-      focusTerug(openerRef.current);
-    };
   }, [inspectOpen]);
 
   const annuleerRest = async () => {
@@ -197,44 +188,17 @@ export default function MailGroepsverzendingOverzicht({ taal, verzending, groepN
         </footer>
       </article>
 
-      {inspectOpen && typeof document !== 'undefined' && createPortal(
-        <div
-          className="mail-groep-venster-scherm"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setInspectOpen(false);
-          }}
+      {inspectOpen && typeof document !== 'undefined' && (
+        <Venster
+          id={`mail-gv-inspect-${verzending.id}`}
+          titel={`${verzending.onderwerp} · ${t(`Усього: ${totaal}`, `Totaal: ${totaal}`)}`}
+          modaal={false}
+          breedte={620}
+          hoogte={560}
+          onSluit={() => setInspectOpen(false)}
+          lang={taal}
+          className="mail-groep-venster-kader"
         >
-          <div
-            ref={dialoogRef}
-            className="mail-groep-venster is-breed"
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('Отримувачі групового відправлення', 'Ontvangers van groepsverzending')}
-            tabIndex={-1}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.preventDefault();
-                setInspectOpen(false);
-                return;
-              }
-              houdTab(e, focusbaar(dialoogRef.current), { houder: dialoogRef.current });
-            }}
-          >
-            <header className="mail-groep-venster-kop">
-              <div>
-                <h3>{verzending.onderwerp}</h3>
-                <small>{t(`Усього отримувачів: ${totaal}`, `Totaal ontvangers: ${totaal}`)}</small>
-              </div>
-              <button
-                type="button"
-                className="mail-groep-sluit"
-                aria-label={t('Закрити', 'Sluiten')}
-                onClick={() => setInspectOpen(false)}
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </header>
-
             <div className="mail-gv-filter-balk">
               <label className="mail-gv-zoekveld">
                 <Search size={15} aria-hidden="true" />
@@ -323,9 +287,7 @@ export default function MailGroepsverzendingOverzicht({ taal, verzending, groepN
                 {t('Закрити', 'Sluiten')}
               </button>
             </footer>
-          </div>
-        </div>,
-        document.body,
+        </Venster>
       )}
     </>
   );

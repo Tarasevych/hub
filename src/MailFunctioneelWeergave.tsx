@@ -1,8 +1,8 @@
-﻿import {lazy,Suspense,useCallback,useEffect,useMemo,useState} from 'react';
+import {lazy,Suspense,useCallback,useEffect,useMemo,useState} from 'react';
 import {api} from './platform/client';
 import {ArrowUp,Bell,Check,Clock3,FileText,Inbox,ListChecks,Pencil,Plus,RefreshCw,ShieldCheck,Sparkles,Star,Upload,UserCheck,X} from 'lucide-react';
 import MailAccountsHub from './MailAccountsHub';import{mailKoppelenOpenen}from'./platform/VensterHerstel';import{mailAanbieder}from'../shared/mail-aanbieders';import{invalidateMailAccountsSwrCache,loadMailBootstrapCached,seedMailAccountsListCache,seedMailGoogleAccountsCache}from'./mail-aanbieder-toestand';
-import MailWerkruimte from './MailWerkruimte';const ContactenWeergave=lazy(()=>import('./afzenders/ContactenWeergave'));const ContactenScanMelding=lazy(()=>import('./afzenders/ContactenScanMelding'));import{emitCanonicalNotice,openMeldingInstellingenVenster}from'./canoniek-meldingen';
+import MailWerkruimte from './MailWerkruimte';const ContactenWeergave=lazy(()=>import('./afzenders/ContactenWeergave'));const ContactenScanMelding=lazy(()=>import('./afzenders/ContactenScanMelding'));const MailGroepWerkVensters=lazy(()=>import('./mail/MailGroepWerkVensters'));const MailGroepBewerkerVenster=lazy(()=>import('./mail/MailGroepBewerkerVenster'));const MailGroepAntwoordPaneel=lazy(()=>import('./mail/MailGroepAntwoordPaneel'));import{mailGroepenWerkruimteBeheer,useMailGroepenWerkruimte,verzamelClientPlusIndexBerichten}from'./mail/mail-groepen-werkruimte-staat';import{berekenGroepLidmaatschap}from'../shared/mail-groepering';import{emitCanonicalNotice,openMeldingInstellingenVenster}from'./canoniek-meldingen';
 import {MaquetteHeld,MaquetteAnkerRail,useIsKlassiekMaquette,type MaquetteAnkerItem} from './maquette-kern';
 import {useIsMaquette} from './thema/gebruikThema';
 import {useVensters} from './platform/vensters';
@@ -395,6 +395,18 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
   </section>
  ):null;
 
+ const werkruimteStaat=useMailGroepenWerkruimte();
+ const overzichtSnap=werkruimteStaat.overzichtSnapshot;
+ const gedeeldBerichten=useMemo(()=>verzamelClientPlusIndexBerichten(overzichtSnap),[overzichtSnap]);
+ const gedeeldAntwoordGroep=useMemo(()=>{
+  if(!werkruimteStaat.antwoordGroepId||!overzichtSnap)return null;
+  return overzichtSnap.groepen.find(g=>g.id===werkruimteStaat.antwoordGroepId)||null;
+ },[werkruimteStaat.antwoordGroepId,overzichtSnap]);
+ const gedeeldLidmaatschap=useMemo(()=>{
+  if(!overzichtSnap?.groepen.length||!gedeeldAntwoordGroep)return undefined;
+  return berekenGroepLidmaatschap(gedeeldBerichten,overzichtSnap.groepen).perGroep;
+ },[gedeeldBerichten,overzichtSnap?.groepen,gedeeldAntwoordGroep]);
+
  // Інваріант маршрутизації робочої поверхні: const standardMailSurface = tab !== 'accounts' && tab !== 'local';
  let body;
  const standardMailSurface=tab!=='accounts'&&tab!=='local'&&tab!=='contacts';
@@ -481,6 +493,34 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
   {body}
   {/* «Контакти й відправники»: start de volledige controle automatisch één keer en toont de voortgang (Пауза / Зупинити). */}
   <Suspense fallback={null}>{sessionReady&&<ContactenScanMelding lang={lang} actief={tab!=='contacts'}/>}</Suspense>
+  {!standardMailSurface&&overzichtSnap&&(werkruimteStaat.openGroepVensterIds.length>0||werkruimteStaat.bewerkerStaat.open||Boolean(gedeeldAntwoordGroep))&&(
+   <Suspense fallback={null}>
+    <MailGroepWerkVensters taal={lang}/>
+    <MailGroepBewerkerVenster
+     taal={lang}
+     open={werkruimteStaat.bewerkerStaat.open}
+     groep={werkruimteStaat.bewerkerStaat.groep}
+     initieelOuderId={werkruimteStaat.bewerkerStaat.ouderId}
+     alleGroepen={overzichtSnap.groepen}
+     kanalen={overzichtSnap.kanalen}
+     bronBerichten={gedeeldBerichten}
+     opSluiten={()=>mailGroepenWerkruimteBeheer.sluitBewerker()}
+     opOpgeslagen={()=>{mailGroepenWerkruimteBeheer.sluitBewerker();mailGroepenWerkruimteBeheer.vraagHerlaad()}}
+     opVerwijderd={id=>{mailGroepenWerkruimteBeheer.sluitBewerker();mailGroepenWerkruimteBeheer.sluitGroepVenster(id);mailGroepenWerkruimteBeheer.vraagHerlaad()}}
+    />
+    <MailGroepAntwoordPaneel
+     taal={lang}
+     open={Boolean(gedeeldAntwoordGroep)}
+     groep={gedeeldAntwoordGroep}
+     alleGroepen={overzichtSnap.groepen}
+     kanalen={overzichtSnap.kanalen}
+     bronBerichten={gedeeldBerichten}
+     lidmaatschapPerGroep={gedeeldLidmaatschap}
+     opSluiten={()=>mailGroepenWerkruimteBeheer.sluitAntwoord()}
+     opVerzonden={()=>{mailGroepenWerkruimteBeheer.sluitAntwoord();mailGroepenWerkruimteBeheer.vraagHerlaad()}}
+    />
+   </Suspense>
+  )}
 
   {importOpen&&<div className='mail-dialog-backdrop' role='presentation'><section className='mail-import-dialog' role='dialog' aria-modal='true' aria-labelledby='mail-import-title'><header><div><small>{text(lang,'Приватний ручний імпорт','Privé handmatige import')}</small><h2 id='mail-import-title'>{text(lang,'Додати один лист','Eén bericht toevoegen')}</h2></div><button onClick={()=>setImportOpen(false)}><X/></button></header><label>{text(lang,'Ім’я відправника','Naam afzender')}<input value={form.senderName} onChange={event=>setForm(value=>({...value,senderName:event.target.value}))} maxLength={200}/></label><label>{text(lang,'Email відправника','E-mail afzender')}<input type='email' value={form.senderEmail} onChange={event=>setForm(value=>({...value,senderEmail:event.target.value}))} maxLength={320}/></label><label>{text(lang,'Тема','Onderwerp')}<input value={form.subject} onChange={event=>setForm(value=>({...value,subject:event.target.value}))} maxLength={500}/></label><label>{text(lang,'Текст листа','Tekst van het bericht')}<textarea value={form.body} onChange={event=>setForm(value=>({...value,body:event.target.value}))} rows={12} maxLength={80000} required/></label><p><ShieldCheck/>{text(lang,'Текст зберігається як plain text у вашому приватному обліковому записі. Він не надсилається зовнішній AI-моделі.','De tekst wordt als platte tekst in uw privéaccount bewaard en niet naar een extern AI-model gestuurd.')}</p><button className='mail-primary' disabled={busy||!form.body.trim()} onClick={()=>void importMail()}><Upload/>{text(lang,'Зберегти й розібрати','Bewaren en analyseren')}</button></section></div>}
  </div>;

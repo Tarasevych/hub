@@ -15,9 +15,11 @@ import {
   berekenGroepLidmaatschap,
   normaliseerRfcBerichtId,
   ontdubbelInkomendeBerichten,
+  pastBerichtBijMapBron,
   valideerEnCompileerVeiligeRegex,
   valideerGroepBoomGeenCyclus,
   vanOudeMailFilterRegel,
+  verzamelVoorouderGroepIds,
   vouwGroepsverzendingenSamen,
   vulPersoonlijkSjabloonIn,
   type MailBerichtVoorGroep,
@@ -365,6 +367,78 @@ export async function main(): Promise<number> {
   check(
     '12. Тексти станів двомовні й не містять заборонених російських літер',
     !VERBODEN_LETTERS.test(statusVoorbeeld[0]) && statusVoorbeeld[0].includes('test@ukr.net') && statusVoorbeeld[1].includes('test@ukr.net'),
+  );
+
+  // 10. Прямий вибір із тек/міток/каналів/відправників, порожні листки та ручне закріплення перетягуванням
+  const mappenGroepen: MailGroepDefinitie[] = [
+    {
+      id: 'map-sent',
+      naam: 'Усі надіслані з Gmail',
+      kleur: '#2563EB',
+      ouderGroepId: null,
+      volgorde: 1,
+      actief: true,
+      filter: {
+        soort: 'groep',
+        operator: 'ALLE',
+        mappen: ['sent'],
+        kanalen: ['gmail:1'],
+        kinderen: [{ soort: 'voorwaarde', veld: 'onderwerp', operator: 'bevat', waarde: '' }],
+      },
+      uitgesloten: { afzenders: [], draden: [], berichten: [] },
+    },
+    {
+      id: 'map-star-pin',
+      naam: 'Обране й перетягнуті',
+      kleur: '#7C3AED',
+      ouderGroepId: null,
+      volgorde: 2,
+      actief: true,
+      filter: {
+        soort: 'groep',
+        operator: 'ALLE',
+        mappen: ['starred'],
+        opgenomen: { berichten: ['pin-1'], afzenders: [] },
+        kinderen: [],
+      },
+      uitgesloten: { afzenders: [], draden: [], berichten: [] },
+    },
+    {
+      id: 'oud-root',
+      naam: 'Корінь',
+      kleur: '#0D9488',
+      ouderGroepId: null,
+      volgorde: 3,
+      actief: true,
+      filter: { soort: 'groep', operator: 'ALLE', kinderen: [], opgenomen: { berichten: ['pin-sub'] } },
+      uitgesloten: { afzenders: [], draden: [], berichten: [] },
+    },
+    {
+      id: 'oud-sub',
+      naam: 'Підгрупа',
+      kleur: '#16A34A',
+      ouderGroepId: 'oud-root',
+      volgorde: 4,
+      actief: true,
+      filter: { soort: 'groep', operator: 'ALLE', kinderen: [], opgenomen: { berichten: ['pin-sub'] } },
+      uitgesloten: { afzenders: [], draden: [], berichten: [] },
+    },
+  ];
+  const mapBerichten: MailBerichtVoorGroep[] = [
+    baseBericht({ id: 'b-sent', uitgaand: true, labelIds: ['SENT'], accountSleutel: 'gmail:1' }),
+    baseBericht({ id: 'b-other-sent', uitgaand: true, labelIds: ['SENT'], accountSleutel: 'microsoft:2' }),
+    baseBericht({ id: 'pin-1', ster: false, labelIds: ['INBOX'] }),
+    baseBericht({ id: 'pin-sub', labelIds: ['INBOX'] }),
+  ];
+  const mapLid = berekenGroepLidmaatschap(mapBerichten, mappenGroepen);
+  const keten = verzamelVoorouderGroepIds(mappenGroepen, 'oud-sub');
+  check(
+    '13. Теки (mappen), канали, ручне закріплення (opgenomen.berichten), ігнорування порожніх умов і ланцюжок предків працюють разом',
+    pastBerichtBijMapBron(mapBerichten[0], 'sent')
+      && (mapLid.perGroep.get('map-sent') || []).join(',') === 'b-sent'
+      && (mapLid.perGroep.get('map-star-pin') || []).includes('pin-1')
+      && (mapLid.perGroep.get('oud-sub') || []).includes('pin-sub')
+      && keten.join(',') === 'oud-sub,oud-root',
   );
 
   return einde();

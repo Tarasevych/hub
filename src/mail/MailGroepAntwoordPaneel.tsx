@@ -1,11 +1,11 @@
 // Гнучкий композитор групової/персональної відповіді з урахуванням лімітів провайдерів, без підмін та зі згортанням (MAILGROEP-001).
 // Flexibele groeps- en 1-op-1-antwoorder met aanbiederlimieten, zonder stille afzenderwissel en samenvouwkaart.
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { AlertTriangle, Eye, RefreshCw, Send, ShieldAlert, Users, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, Eye, RefreshCw, Send, ShieldAlert, Users } from 'lucide-react';
 import Merk from '../merk/Merk';
 import { api } from '../platform/client';
-import { focusbaar, focusTerug, houdTab } from '../platform/toegankelijk';
+import { Venster } from '../platform/vensters';
+import { VENSTER_GROEP_ANTWOORD_ID } from './mail-groepen-werkruimte-staat';
 import {
   OPEN_CC_VEILIGE_GRENS,
   type GroepOntvangerDoel,
@@ -78,12 +78,8 @@ export default function MailGroepAntwoordPaneel({
   const [verzendBezig, setVerzendBezig] = useState(false);
   const [fout, setFout] = useState('');
 
-  const dialoogRef = useRef<HTMLDivElement | null>(null);
-  const openerRef = useRef<HTMLElement | null>(null);
-
   useEffect(() => {
     if (!open || !groep) return;
-    openerRef.current = document.activeElement as HTMLElement | null;
     setDoelGroepId(groep.id);
     setModus(groep.standaardAntwoordModus || 'verborgen_bcc');
     setOnderwerp(`${t('Відповідь групі', 'Antwoord aan groep')}: ${groep.naam}`);
@@ -92,11 +88,6 @@ export default function MailGroepAntwoordPaneel({
     setExtraAdressenTekst('');
     setVasteAfzenderKanaal(groep.standaardKanaalSleutel || '');
     setFout('');
-    const id = requestAnimationFrame(() => focusbaar(dialoogRef.current)[0]?.focus());
-    return () => {
-      cancelAnimationFrame(id);
-      focusTerug(openerRef.current);
-    };
   }, [open, groep]);
 
   const subgroepen = useMemo(() => {
@@ -262,40 +253,19 @@ export default function MailGroepAntwoordPaneel({
     }
   };
 
-  return createPortal(
-    <div
-      className="mail-groep-venster-scherm"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) opSluiten();
-      }}
+  return (
+    <Venster
+      id={VENSTER_GROEP_ANTWOORD_ID}
+      titel={`${t('Відповідь групі', 'Groep beantwoorden')}: ${groep.naam}`}
+      modaal={false}
+      breedte={760}
+      hoogte={640}
+      onSluit={opSluiten}
+      sluitenUit={verzendBezig}
+      lang={taal}
+      className="mail-groep-venster-kader is-breed"
     >
-      <div
-        ref={dialoogRef}
-        className="mail-groep-venster is-breed"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('Відповідь групі', 'Groep beantwoorden')}
-        tabIndex={-1}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            e.preventDefault();
-            opSluiten();
-            return;
-          }
-          houdTab(e, focusbaar(dialoogRef.current), { houder: dialoogRef.current });
-        }}
-      >
-        <header className="mail-groep-venster-kop">
-          <div>
-            <h3>{t('Відповідь групі', 'Groep beantwoorden')}: {groep.naam}</h3>
-            <small>{t('Розумне розсилання за реальними лімітами кожного провайдера — без мовчазних підмін скриньки.', 'Slimme verzending volgens aanbiederlimieten — zonder stille afzenderwissel.')}</small>
-          </div>
-          <button type="button" className="mail-groep-sluit" aria-label={t('Закрити', 'Sluiten')} onClick={opSluiten}>
-            <X size={18} aria-hidden="true" />
-          </button>
-        </header>
-
-        <div className="mail-groep-venster-inhoud">
+      <div className="mail-groep-venster-inhoud">
           <div className="mail-groep-veld-grid">
             {subgroepen.length > 1 && (
               <label className="mail-groep-veld">
@@ -538,8 +508,6 @@ export default function MailGroepAntwoordPaneel({
             </button>
           </div>
         </footer>
-      </div>
-    </div>,
-    document.body,
+    </Venster>
   );
 }
