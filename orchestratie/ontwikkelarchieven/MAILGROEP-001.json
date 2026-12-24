@@ -10,9 +10,9 @@
     "agent": "antigravity",
     "repo": "Tarasevych/hub",
     "tak": "feature/mailgroep-001-20261224-140912",
-    "basisCommit": "42f8f7d9e92414ca92a22cc0059f7e0942633fd4",
-    "basisVersie": "20261224-150705",
-    "liveCommit": "67ef8f1cd4a69f26faa5a532cf1b1c6ed8092a48"
+    "basisCommit": "0e19caf13036696367b26960b4169566b6e5dc83",
+    "basisVersie": "20261224-160039",
+    "liveCommit": "0e19caf13036696367b26960b4169566b6e5dc83"
   },
   "tijdlijn": [
     "Етап 1 (база й контракти): уведено shared/mail-aanbieder-grenzen.ts (ліміти 9 типів поштових провайдерів без автопідміни, безпечна межа OPEN_CC_VEILIGE_GRENS = 50, паспорти каналів, двомовні статуси), shared/mail-groepering.ts (абстрактне синтаксичне дерево правил AND/OR/NOT, ReDoS-захист REGEX_REDOS_RISICO, перевірка циклів GROEP_CYCLUS, крос-акаунтне склеювання ниток і згортання 10 000 отримувачів у єдину картку), прапорець mail-groepering-v1 (типово false) та коди журналу в shared/beheer-journaal.ts.",
@@ -20,7 +20,8 @@
     "Етап 3 (нейтральний контур і бекенд): перейменовано MailWerkruimte / backend/mail-postvak-dienst.ts / src/mail-werkruimte.css, прибрано рудиментарний ImapPostvak та вкладку local; створено backend/mail-groepering-dienst.ts (10 маршрутів /api/owner/mail/postvak/* і /groepen/*), інтеграцію з backend/mail-opstel.ts (Google/Microsoft/SMTP черги), backend/mail-imap.ts (retainLocalData=true за замовчуванням та 428 для видалення) і заборону записів для kijker_alleen_lezen.",
     "Етап 4 (інтерфейс користувача): оновлено MailAccountWisselaar / MailAccountKenteken (вибір Google, Microsoft і IMAP в одному перемикачі) та додано 6 нових модулів у src/mail/ (MailKanaalKenteken, MailGroepenBoom, MailGroepBewerkerVenster, MailGroepAntwoordPaneel, MailGroepsverzendingOverzicht, mail-groepering.css) із круглими логотипами <Merk vorm=\"rond\" /> та модальними вікнами через createPortal.",
     "Етап 5 (верифікація та виправлення): усунуто виявлені під час димової перевірки відсутній імпорт Star та змінну localOnboarded у src/MailFunctioneelWeergave.tsx і виклик openMessageById у src/MailWerkruimte.tsx; пройдено модульні тести, сторожі складання, typecheck, rook-controle (прапорець OFF і ON — 14/14 сторінок) та живу перевірку в headless Chrome (1440x900, 360x800, дзвіночок Δ=0px).",
-    "Етап 6 (жива основа 20261224-150705 і усунення хибного конфлікту UITROL-BASIS): після встановлення 20261224-150705 @ 67ef8f1cd4a69f26faa5a532cf1b1c6ed8092a48 на живому сайті усунено помилкове порівняння BRON-COMMIT замість UITROL-BASIS у beoordeelConflict через bepaalVoorstelBasisCommit (shared/uitrol-pijplijn.ts, src/uitrol/Oplaad.tsx, src/uitrol/typen.ts, backend/uitrol-voorcontrole.ts) із регресійними перевірками tests/eenheid/uitrol-pijplijn-20261205.test.ts."
+    "Етап 6 (жива основа 20261224-150705 і усунення хибного конфлікту UITROL-BASIS): після встановлення 20261224-150705 @ 67ef8f1cd4a69f26faa5a532cf1b1c6ed8092a48 на живому сайті усунено помилкове порівняння BRON-COMMIT замість UITROL-BASIS у beoordeelConflict через bepaalVoorstelBasisCommit (shared/uitrol-pijplijn.ts, src/uitrol/Oplaad.tsx, src/uitrol/typen.ts, backend/uitrol-voorcontrole.ts) із регресійними перевірками tests/eenheid/uitrol-pijplijn-20261205.test.ts.",
+    "Етап 7 (відновлення всіх опцій Вхідних і перенесення фільтрації груп у штатні меню поверх 20261224-160039): за зауваженням власника прибрано верхню панель .mail-groepen-paneel і окремий список .mail-unified-rij із головної сторінки, повернуто повний набір опцій Вхідних і вкладку «Керований фронт» (local), а гнучкі групи та канали інтегровано у меню фільтрів MailZoekenV2, активні чіпи MailZoekFilters, перемикачі акаунтів, Швидкі налаштування та сторінку /settings#mail-settings-grouping."
   ],
   "keuzes": [
     "Прапорець mail-groepering-v1 (VLAG-001) додано міграцією 0389 із aan=false і standaard=false, а перевірка useVlag('mail-groepering-v1', false) у MailWerkruimte викликається строго до будь-яких умовних повернень.",
@@ -33,25 +34,24 @@
     "shared/mail-aanbieder-grenzen.ts, shared/mail-groepering.ts, shared/vlaggen.ts, shared/beheer-journaal.ts: ліміти провайдерів, AST фільтрів груп, безпечний regex і згорнуті картки розсилок.",
     "migrations/0389_mail_groepering_v1.sql та migrations/rechten.sql: 4 таблиці групування/індексу/розсилок із FORCE RLS, прапорець mail-groepering-v1 і підтримка статусів каналів.",
     "backend/mail-groepering-dienst.ts, backend/mail-postvak-dienst.ts, backend/mail-opstel.ts, backend/mail-imap.ts, backend/email-bevestiging-bezorging.ts, backend/kijker-alleen-lezen.ts, backend/index.ts: єдиний бекенд мультипровайдерної пошти й черг.",
-    "src/MailWerkruimte.tsx, src/mail-werkruimte.css, src/MailFunctioneelWeergave.tsx, src/MailAccountWisselaar.tsx, src/MailAccountKenteken.tsx та src/mail/{MailKanaalKenteken,MailGroepenBoom,MailGroepBewerkerVenster,MailGroepAntwoordPaneel,MailGroepsverzendingOverzicht}.tsx, src/mail/mail-groepering.css: єдиний інтерфейс групування й відповідей.",
-    "tests/eenheid/mailgroep-001-kern.test.ts (12/12), tests/eenheid/mailgroep-001-dienst-en-scherm.test.ts (19/19), tests/eenheid/mail-wisselaar-20261115.test.ts (17/17) та оновлена карта файлів docs/kaart/bestandskaart.json.",
-    "shared/uitrol-pijplijn.ts, src/uitrol/Oplaad.tsx, src/uitrol/typen.ts, backend/uitrol-voorcontrole.ts та tests/eenheid/uitrol-pijplijn-20261205.test.ts: збереження basisVersie/basisCommit з UITROL-BASIS у pakketMeta та функція bepaalVoorstelBasisCommit для точного виявлення конфлікту основи без плутання з новим BRON-COMMIT."
+    "src/MailWerkruimte.tsx, src/MailFunctioneelWeergave.tsx, src/VerenigdDienstApp.tsx, src/MailSnelleInstellingen.tsx, src/MailInstellingenGeraamte.tsx, src/mail-zoeken-v2/{MailZoekenV2.tsx,mail-zoeken-v2.css}, src/MailZoekFilters.tsx, src/MailAccountWisselaar.tsx, src/MailAccountKenteken.tsx, src/MailBerichtRij.tsx, src/MailMinimumBerichtRij.tsx та src/mail/{MailKanaalKenteken,MailGroepenBoom,MailGroepBewerkerVenster,MailGroepAntwoordPaneel,MailGroepsverzendingOverzicht}.tsx, src/mail/mail-groepering.css: повний інтерфейс Вхідних + «Керований фронт» (local), гнучке групування у фільтрах і /settings#mail-settings-grouping.",
+    "tests/eenheid/mailgroep-001-kern.test.ts (12/12), tests/eenheid/mailgroep-001-dienst-en-scherm.test.ts (23/23), tests/eenheid/mail-wisselaar-20261115.test.ts (17/17), tests/eenheid/mail-zoeken-v2-20261029.test.ts (33/33), tests/eenheid/mail-rij-2026-10-18.test.ts (42/42), tests/eenheid/zoek-ui-tabblad-20261105.test.ts (6e mail, 45/46), tests/e2e/mail-lijst-ux.e2e.ts, scripts/l002-audit.mjs та docs/kaart/bestandskaart.json."
   ],
   "controles": [
-    "Модульні та інтеграційні тести після фінальних правок (PG 18.6): mailgroep-001-dienst-en-scherm.test.ts (19/19), mailgroep-001-kern.test.ts (12/12), mail-wisselaar-20261115.test.ts (17/17), mail-accounts-beheer-20261021.test.ts (52/52) — усі з кодом виходу 0.",
-    "Повна збірка npm run build (включно з 11 сторожами, Vite 4563 модулів, huis-maquette, tech-assets 30/885, bouw-extensie, build:server) та npm run typecheck:server — код виходу 0.",
-    "Сторож-контролі та перевірка переносів рядків lf-controle.mjs: 0 CRLF і 0 заборонених символів [ЁёЪъЫыЭэ].",
-    "Димова перевірка в локальному headless Chrome (scripts/rook-controle.mjs --stand) на PG 18.6: із прапорцем mail-groepering-v1 OFF (14/14 сторінок, 918/918 бандлів) та ON (14/14 сторінок, 918/918 бандлів) — код виходу 0.",
-    "Жива перевірка інтерфейсу MailGroepenBoom у Chrome (1440x900 і 360x800): scrollWidth === clientWidth, модальне вікно .mail-groep-venster відкривається, дзвіночок .canonical-notification-bell Δ=0px, pageErrors: [].",
-    "Після фінальних змін у майстрі оновлень: tests/eenheid/uitrol-pijplijn-20261205.test.ts (23/23 geslaagd), tests/eenheid/mailgroep-001-kern.test.ts (12/12 geslaagd), npm run build (код виходу 0) та npm run typecheck:server (код виходу 0) поверх живої основи 20261224-150705 @ 67ef8f1cd4a69f26faa5a532cf1b1c6ed8092a48."
+    "Після фінальних правок: npm run build (включно з 11 сторожами, l002-audit, mail-slim-postvak-audit, Vite 4563 модулів, huis-maquette, tech-assets 30/885, bouw-extensie, build:server) та npm run typecheck:server — код виходу 0.",
+    "Після фінальних правок пройдено модульні та PG 18.6 FORCE RLS тести: mailgroep-001-dienst-en-scherm.test.ts (23/23), mailgroep-001-kern.test.ts (12/12), mail-rij-2026-10-18.test.ts (42/42), mail-wisselaar-20261115.test.ts (17/17), mail-zoeken-v2-20261029.test.ts (33/33), bestandskaart-20261024.test.ts (32/32), uitrol-pijplijn-20261205.test.ts (23/23); загалом 182/182 у 7 повних наборах + mail-accounts-beheer-20261021.test.ts (52/52, до останнього дрібного CSS-уточнення рядка).",
+    "Тест tests/eenheid/zoek-ui-tabblad-20261105.test.ts: поштова гілка 6e mail/local і mail/accounts успішна (45/46; єдина розбіжність 6h cloud у сторонньому src/CloudFunctioneelWeergave.tsx із коміту c6d275e53 поза межами Пошти).",
+    "Димова перевірка scripts/rook-controle.mjs --stand у локальному headless Chrome на PG 18.6 (mail-groepering-v1 OFF: 14/14 сторінок, 918/918 бандлів; mail-groepering-v1 ON із percentage=100: 14/14 сторінок, 918/918 бандлів) — код виходу 0.",
+    "Жива інтерактивна перевірка Chrome (1440×900 і 360×800, 4 контрольні скриншоти): головна сторінка Вхідних чиста від .mail-groepen-paneel, перемикання у «Керований фронт» і назад працює, #mail-zoeken-v2 фільтрує групу «Дилери» з активним чіпом і «Відповісти групі», /settings#mail-settings-grouping відкриває керування й портальні модалки, дзвіночок Δ=0px, горизонтальний скрол відсутній, pageErrors: []."
   ],
   "bronnen": [
-    "https://hub.tarasevych.com/api/version (встановлена жива база 20261224-150705 @ 67ef8f1cd4a69f26faa5a532cf1b1c6ed8092a48)",
+    "https://hub.tarasevych.com/api/version (встановлена жива база 20261224-160039 @ 0e19caf13036696367b26960b4169566b6e5dc83)",
     "orchestratie/onderwerpen/mail-groepering.json та orchestratie/taken/MAILGROEP-001.json",
     "deploy/ПРАВИЛА-ПАКЕТА-РОЗГОРТАННЯ.md та AGENTS.md (версія правил 2.0.1)"
   ],
   "beperkingen": [
     "Випробування виконано локально проти PostgreSQL 18.6 (127.0.0.1:54329) і локального headless Chrome; жива ВМ 10.77.0.10 не змінювалася (установлення здійснює виключно власник через Passkey).",
+    "У тесті tests/eenheid/zoek-ui-tabblad-20261105.test.ts поштові перевірки 6e mail/local і mail/accounts проходять, тоді як перевірка 6h cloud (CloudFunctioneelWeergave.tsx із стороннього базового коміту c6d275e53) лишається розбіжною поза межами цього поштового завдання й не змінювалася.",
     "За межами коду, що змінювався в межах задачі, у незміненому src/mail/AiVertalingBalk.tsx лишається давнє TypeScript-попередження targetLang (не пов'язане з MAILGROEP-001).",
     "Linux-специфічний модульний тест tests/eenheid/uitrol-voorcontrole.test.ts (використовує /usr/bin/tar, /usr/bin/bash та GNU tar --transform) не виконувався на хості Windows; натомість перевірено npm run typecheck:server (0 помилок) та tests/eenheid/uitrol-pijplijn-20261205.test.ts (23/23 geslaagd)."
   ],

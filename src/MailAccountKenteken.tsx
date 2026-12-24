@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Check, Plus, Settings2 } from 'lucide-react';
+import { Check, Layers, Plus, Settings2 } from 'lucide-react';
 import StableAvatar from './StabielAvatar';
 import { Logo } from './mcp-ui';
 import MerkLogo from './merk/MerkLogo';
@@ -11,7 +11,7 @@ import { focusTerug, focusVerloren, menuToets } from './platform/toegankelijk';
 
 type Lang = 'uk' | 'nl';
 type Account = { id: string; email: string; displayName: string; picture: string; accountRole: 'primary' | 'additional' };
-type Props = { lang: Lang; accounts: Account[]; activeAccountId: string; connectors: MailConnector[]; imap?: MailImapKoppelingPubliek[]; onSelect: (id: string) => void; onManage: () => void; onAdd: () => void; onOpen?: () => void; activeImapId?: string; onSelectImap?: (id: string) => void; activeMicrosoftId?: string; onSelectMicrosoft?: (id: string) => void };
+type Props = { lang: Lang; accounts: Account[]; activeAccountId: string; connectors: MailConnector[]; imap?: MailImapKoppelingPubliek[]; onSelect: (id: string) => void; onManage: () => void; onAdd: () => void; onOpen?: () => void; activeImapId?: string; onSelectImap?: (id: string) => void; activeMicrosoftId?: string; onSelectMicrosoft?: (id: string) => void; alleKanalenActief?: boolean; onSelectAlleKanalen?: () => void };
 
 const initialsOf = (a?: Account) => ((a?.displayName || a?.email || '?').trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join('') || '?').toUpperCase();
 
@@ -21,7 +21,7 @@ const initialsOf = (a?: Account) => ((a?.displayName || a?.email || '?').trim().
  * Круглий аватар ПОШТОВОГО облікового запису (не всього сервісу) у правому куті, з логотипом сервісу (Google/Microsoft) на краю: одразу видно, яка пошта
  * зараз відкрита. Дотик відкриває список підключених скриньок для швидкого перемикання. Показується лише на вузьких екранах (на широких є перемикач у контекстній панелі).
  */
-export default function MailAccountBadge({ lang, accounts, activeAccountId, connectors, imap = [], onSelect, onManage, onAdd, onOpen, activeImapId = '', onSelectImap, activeMicrosoftId = '', onSelectMicrosoft }: Props) {
+export default function MailAccountBadge({ lang, accounts, activeAccountId, connectors, imap = [], onSelect, onManage, onAdd, onOpen, activeImapId = '', onSelectImap, activeMicrosoftId = '', onSelectMicrosoft, alleKanalenActief = false, onSelectAlleKanalen }: Props) {
   const t = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
   const [open, setOpen] = useState(false);
   const [place, setPlace] = useState<{ top: number; maxHeight: number } | null>(null);
@@ -65,12 +65,14 @@ export default function MailAccountBadge({ lang, accounts, activeAccountId, conn
     if (menuToets(e, items)) return;
     if (e.key === 'Tab') { setOpen(false); trigger.current?.focus(); }
   };
-  if (!active && !actiefOfEersteExtra) return null;
+  if (!active && !actiefOfEersteExtra && !alleKanalenActief) return null;
   return (
     <div ref={root} className="mail-account-badge">
       <button ref={trigger} type="button" className="mail-account-badge-trigger" aria-haspopup="menu" aria-expanded={open}
-        aria-label={`${t('Поштовий обліковий запис', 'Mailaccount')}: ${actiefOfEersteExtra?.email || active?.email || ''}. ${t('Змінити', 'Wijzigen')}`} onClick={() => setOpen((v) => { if (!v) onOpen?.(); return !v; })}>
-        {actiefOfEersteExtra ? <>
+        aria-label={`${t('Поштовий обліковий запис', 'Mailaccount')}: ${alleKanalenActief ? t('Усі підключені скриньки', 'Alle gekoppelde mailboxen') : (actiefOfEersteExtra?.email || active?.email || '')}. ${t('Змінити', 'Wijzigen')}`} onClick={() => setOpen((v) => { if (!v) onOpen?.(); return !v; })}>
+        {alleKanalenActief ? <>
+          <span className="mail-account-badge-photo"><span className="mail-account-badge-initial"><Layers size={16} /></span></span>
+        </> : actiefOfEersteExtra ? <>
           <span className="mail-account-badge-photo"><span className="mail-account-badge-initial">{(actiefOfEersteExtra.email[0] || '?').toUpperCase()}</span></span>
           <span className="mail-account-badge-logo is-merk" aria-hidden="true"><MerkLogo id={actiefOfEersteExtra.id} naam={actiefOfEersteExtra.dienst} logo={actiefOfEersteExtra.merk} maat={16} /></span>
         </> : active ? <>
@@ -82,16 +84,24 @@ export default function MailAccountBadge({ lang, accounts, activeAccountId, conn
         <div ref={menuRef} className="mail-account-badge-menu" role="menu" aria-label={t('Поштові скриньки', 'Mailboxen')} onKeyDown={menuToetsen} style={{ top: place.top, maxHeight: place.maxHeight }}>
           <header role="none"><strong>{t('Поштові скриньки', 'Mailboxen')}</strong><small>{t('Оберіть, яку пошту показувати', 'Kies welke mailbox wordt getoond')}</small></header>
           <div className="mail-account-badge-list">
+            {onSelectAlleKanalen && (
+              <button key="alle-kanalen" type="button" role="menuitemradio" aria-checked={alleKanalenActief} className={alleKanalenActief ? 'active' : ''}
+                onClick={() => { setOpen(false); onSelectAlleKanalen(); }}>
+                <span className="mail-account-badge-photo is-klein" aria-hidden="true"><span className="mail-account-badge-initial"><Layers size={15} /></span></span>
+                <span><strong>{t('Усі підключені скриньки', 'Alle gekoppelde mailboxen')}</strong><small>{t('Об’єднана пошта всіх каналів', 'Gecombineerde post van alle kanalen')}</small></span>
+                {alleKanalenActief ? <Check size={18} /> : null}
+              </button>
+            )}
             {accounts.map((a) => (
-              <button key={`g:${a.id}`} type="button" role="menuitemradio" aria-checked={!actiefExtra && a.id === activeAccountId} className={!actiefExtra && a.id === activeAccountId ? 'active' : ''}
-                onClick={() => { setOpen(false); if (actiefExtra || a.id !== activeAccountId) onSelect(a.id); }}>
+              <button key={`g:${a.id}`} type="button" role="menuitemradio" aria-checked={!alleKanalenActief && !actiefExtra && a.id === activeAccountId} className={!alleKanalenActief && !actiefExtra && a.id === activeAccountId ? 'active' : ''}
+                onClick={() => { setOpen(false); if (alleKanalenActief || actiefExtra || a.id !== activeAccountId) onSelect(a.id); }}>
                 <span className="mail-account-badge-photo is-klein" aria-hidden="true"><StableAvatar src={a.picture} fallback={<span className="mail-account-badge-initial">{initialsOf(a)}</span>} alt="" /><span className="mail-account-badge-logo"><Logo kind="google" size={12} /></span></span>
                 <span><strong>{a.displayName || a.email}</strong><small>{a.email}{a.accountRole === 'primary' ? ` · ${t('основний', 'primair')}` : ''}</small></span>
-                {!actiefExtra && a.id === activeAccountId ? <Check size={18} /> : null}
+                {!alleKanalenActief && !actiefExtra && a.id === activeAccountId ? <Check size={18} /> : null}
               </button>
             ))}
             {extra.map((r) => {
-              const isActief = (r.soort === 'imap' && r.id === activeImapId) || (r.soort === 'microsoft' && r.id === activeMicrosoftId);
+              const isActief = !alleKanalenActief && ((r.soort === 'imap' && r.id === activeImapId) || (r.soort === 'microsoft' && r.id === activeMicrosoftId));
               return (
               <button key={r.sleutel} type="button" role={r.kiesbaar ? 'menuitemradio' : 'menuitem'} aria-checked={r.kiesbaar ? isActief : undefined} title={wisselUitleg(r, lang)}
                 className={[r.aandacht ? 'aandacht' : '', isActief ? 'active' : ''].filter(Boolean).join(' ')}

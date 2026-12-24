@@ -38,6 +38,15 @@
     "backend/mail-postvak-dienst.ts",
     "src/MailWerkruimte.tsx",
     "src/mail-werkruimte.css",
+    "src/MailFunctioneelWeergave.tsx",
+    "src/MailSnelleInstellingen.tsx",
+    "src/MailInstellingenGeraamte.tsx",
+    "src/mail-zoeken-v2/MailZoekenV2.tsx",
+    "src/MailZoekFilters.tsx",
+    "src/MailAccountWisselaar.tsx",
+    "src/MailAccountKenteken.tsx",
+    "src/MailBerichtRij.tsx",
+    "src/MailMinimumBerichtRij.tsx",
     "src/mail/MailGroepenBoom.tsx",
     "src/mail/MailGroepBewerkerVenster.tsx",
     "src/mail/MailGroepAntwoordPaneel.tsx",
@@ -67,8 +76,8 @@
   "mogelijkheden": [
     {
       "id": "eengemaakte-multiproviders-werkruimte",
-      "uk": "Єдиний нейтральний поштовий контур MailWerkruimte для Google, Microsoft та IMAP/SMTP без окремої вкладки local чи рудиментарної прив'язки до одного провайдера.",
-      "nl": "Eén neutraal mailcontour MailWerkruimte voor Google, Microsoft en IMAP/SMTP zonder losse aanbieder-splitsing.",
+      "uk": "Єдиний нейтральний поштовий контур MailWerkruimte для Google, Microsoft та IMAP/SMTP зі збереженням усіх штатних опцій Вхідних (MailMessageRow, секції, вибір, зірочки, швидкі дії, LeesVenster і вкладка «Керований фронт» local), тоді як фільтрація за гнучкими групами й каналами винесена у меню фільтрів MailZoekenV2, активні чіпи MailZoekFilters, перемикачі акаунтів і /settings#mail-settings-grouping.",
+      "nl": "Neutraal multi-provider mailcontour MailWerkruimte voor Google, Microsoft en IMAP/SMTP met volledig behoud van alle bestaande Postvak IN-opties en tabblad «Beheersbare werkstroom» (local), terwijl groeps- en kanaalfiltering zijn ondergebracht in MailZoekenV2, MailZoekFilters, accountwisselaars en /settings#mail-settings-grouping.",
       "staat": "actief",
       "taakId": "MAILGROEP-001"
     },
@@ -107,6 +116,13 @@
       "uk": "Один узгоджений поштовий контур для всіх підключених провайдерів із нейтральними іменами файлів та правом вибору активної скриньки Microsoft/IMAP/Google.",
       "behouden": [
         "Усі існуючі маршрути /api/owner/mail/google-suite/* та обліковий запис Google"
+      ]
+    },
+    {
+      "betreft": "Гнучка фільтрація у штатних меню без засмічення головної сторінки Вхідних",
+      "uk": "На головній сторінці Вхідних збережено повний оригінальний список листів, усі кнопки/налаштування та «Керований фронт» (local); гнучкі групи та канали керуються через меню фільтрів, активні чіпи, перемикач скриньок і /settings#mail-settings-grouping.",
+      "behouden": [
+        "Повний список MailMessageRow, секції Вхідних, швидкі налаштування та вкладка local («Керований фронт»)"
       ]
     },
     {

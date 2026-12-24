@@ -24,7 +24,7 @@ type Props = {
   actiefKanaalFilter: string;
   zonderGroepAantal: number;
   totaalEenheden: number;
-  legacyCompat?: boolean;
+  oudeRegelsVoorbeeld?: boolean;
   opKiesGroep: (groepId: string) => void;
   opKiesKanaal: (kanaalSleutel: string) => void;
   opNieuweGroep: (ouderGroepId?: string | null) => void;
@@ -39,7 +39,7 @@ type BoomNode = {
   pad: string[];
 };
 
-function bouwPlatteBoom(groepen: readonly MailGroepOverzichtRij[]): BoomNode[] {
+export function bouwPlatteBoom(groepen: readonly MailGroepOverzichtRij[]): BoomNode[] {
   const perOuder = new Map<string, MailGroepOverzichtRij[]>();
   const bekend = new Set(groepen.map((g) => g.id));
   for (const g of groepen) {
@@ -74,7 +74,7 @@ export default function MailGroepenBoom({
   actiefKanaalFilter,
   zonderGroepAantal,
   totaalEenheden,
-  legacyCompat = false,
+  oudeRegelsVoorbeeld = false,
   opKiesGroep,
   opKiesKanaal,
   opNieuweGroep,
@@ -145,7 +145,7 @@ export default function MailGroepenBoom({
         <div className="mail-groepen-titel">
           <Tag size={15} aria-hidden="true" />
           <strong>{t('Гнучкі групи пошти', 'Flexibele mailgroepen')}</strong>
-          {legacyCompat && (
+          {oudeRegelsVoorbeeld && (
             <small className="mail-groepen-oud-tip">
               {t('Попередній перегляд зі старих правил', 'Voorbeeld op basis van oude regels')}
             </small>

@@ -2,8 +2,8 @@
 // Eén paneel voor snelfilters én alle voorwaarden (vervangt bij vlag AAN «Фільтри пошуку» en «Ще умови»).
 // Alle keuzes gaan in een CONCEPT; pas «Шукати» start één zoekopdracht. Criteriamodel, zoekmotor en API's zijn ongewijzigd.
 import {
-  Archive, ArrowLeft, Ban, CalendarDays, Check, ChevronRight, File, FileSearch, FileText, History, Image, Inbox, Info,
-  ListFilter, Mail, Paperclip, Pencil, RefreshCw, RotateCcw, Save, Search, Send, Star, Tag, TextSearch, Trash2, UserRound, X, AlertCircle,
+  Archive, ArrowLeft, Ban, CalendarDays, Check, ChevronRight, File, FileSearch, FileText, FolderPlus, History, Image, Inbox, Info,
+  KeyRound, Layers, ListFilter, Mail, Paperclip, Pencil, RefreshCw, RotateCcw, Save, Search, Send, Settings2, Shield, Star, Tag, TextSearch, Trash2, UserRound, X, AlertCircle,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from 'react';
 import {
@@ -18,6 +18,9 @@ import {
   grensStand, grootteFout, leesModus, markeer, metLeesModus, normaliseerGrootte, operatorVoorstellen, periodeTekst,
   VOORINSTELLINGEN, voorinstellingBereik, vulOperatorAan, zelfdeConcept, type LeesModus,
 } from './logica';
+import Merk from '../merk/Merk';
+import { kanaalStatusTekst, type MailKanaalPaspoort } from '../../shared/mail-aanbieder-grenzen';
+import { bouwPlatteBoom, type MailGroepOverzichtRij } from '../mail/MailGroepenBoom';
 import '../mail-geavanceerd-zoeken.css';
 import '../mail-datum-periodes.css';
 import './mail-zoeken-v2.css';
@@ -25,13 +28,19 @@ import './mail-zoeken-v2.css';
 type Lang = 'uk' | 'nl';
 type Account = { id: string; email: string; displayName: string };
 type Label = { id: string; name: string; type: 'system' | 'user' };
-export type V2Weergave = 'home' | 'text' | 'people' | 'subject' | 'status' | 'date' | 'label' | 'scope' | 'attachment' | 'size' | 'saved';
+export type V2Weergave = 'home' | 'text' | 'people' | 'subject' | 'status' | 'date' | 'label' | 'scope' | 'attachment' | 'size' | 'saved' | 'groepen' | 'kanalen';
 type Props = {
   lang: Lang; open: boolean; query: string; criteria: MailSearchCriteria; accounts: Account[]; currentAccountId: string; labels: Label[];
   facets: MailSearchFacets; busy: boolean; savedSearches: MailSavedSearch[]; recentSearches: MailRecentSearch[];
   onClose: () => void; onRun: (query: string, criteria: MailSearchCriteria) => void; onClearAll: () => void;
   onSave: (query: string, criteria: MailSearchCriteria) => void; onRenameSaved: (id: string, name: string) => void; onRemoveSaved: (id: string) => void;
   onClearRecent: () => void; onLoadFacets: () => void; onPeriodOpen: () => void; onPeriodSync: () => void;
+  groeperingActief?: boolean; groepen?: readonly MailGroepOverzichtRij[]; kanalen?: readonly MailKanaalPaspoort[];
+  actieveGroepId?: string; actiefKanaalFilter?: string; zonderGroepAantal?: number; totaalEenheden?: number;
+  opKiesGroep?: (groepId: string) => void; opKiesKanaal?: (kanaalSleutel: string) => void;
+  opNieuweGroep?: (ouderGroepId?: string | null) => void; opBewerkGroep?: (groep: MailGroepOverzichtRij) => void;
+  opAntwoordGroep?: (groep: MailGroepOverzichtRij) => void; opHerverbindKanaal?: (kanaal: MailKanaalPaspoort) => void;
+  opOpenGroepInstellingen?: () => void;
   /** alleen voor de teststand */ beginWeergave?: V2Weergave;
 };
 const vouw = (s: string) => s.toLocaleLowerCase();
@@ -94,6 +103,9 @@ export default function MailZoekenV2(p: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.open]);
   useEffect(() => {
+    if (p.open && p.beginWeergave) setWeergave(p.beginWeergave);
+  }, [p.open, p.beginWeergave]);
+  useEffect(() => {
     if (!p.open) return;
     const buiten = (e: PointerEvent) => {
       const doel = e.target as Element | null;
@@ -124,9 +136,12 @@ export default function MailZoekenV2(p: Props) {
     subject: t('Тема', 'Onderwerp'), status: t('Стан листа', 'Berichtstatus'), date: t('Період', 'Periode'),
     label: t('Тека / мітка', 'Map / label'), scope: t('Область пошуку', 'Zoekbereik'), attachment: t('Вкладення і тип вмісту', 'Bijlagen en inhoudstype'),
     size: t('Розмір', 'Grootte'), saved: t('Збережені пошуки', 'Opgeslagen zoekopdrachten'),
+    groepen: t('Гнучкі групи пошти', 'Flexibele mailgroepen'), kanalen: t('Поштові канали', 'E-mailkanalen'),
   };
   const froms = mailSearchFromValues(c), tos = mailSearchToValues(c), subjects = mailSearchSubjectValues(c), plekken = mailSearchLocations(c);
   const groepNaam = (g: string) => g === 'documents' ? t('Документи', 'Documenten') : g === 'images' ? t('Зображення', 'Afbeeldingen') : g === 'archives' ? t('Архіви', 'Archieven') : t('Інше', 'Overig');
+  const gekozenGroep = (p.groepen || []).find((g) => g.id === p.actieveGroepId);
+  const gekozenKanaal = (p.kanalen || []).find((k) => k.sleutel === p.actiefKanaalFilter);
   const waarde = (w: V2Weergave): string => {
     if (w === 'text') return [c.includeWords && `${t('усі', 'alle')}: ${c.includeWords}`, c.excludeWords && `${t('без', 'zonder')}: ${c.excludeWords}`].filter(Boolean).join(' · ');
     if (w === 'people') return [...froms.map((v) => `${t('від', 'van')} ${v}`), ...tos.map((v) => `${t('кому', 'aan')} ${v}`)].join(', ');
@@ -138,6 +153,8 @@ export default function MailZoekenV2(p: Props) {
     if (w === 'attachment') return [c.hasAttachment ? t('є вкладення', 'met bijlage') : '', c.attachmentGroup ? groepNaam(c.attachmentGroup) : '', c.attachmentTypes.join(', ').toUpperCase(), c.filename].filter(Boolean).join(', ');
     if (w === 'size') return c.sizeMode && c.sizeValue ? `${c.sizeMode === 'larger' ? '>' : '<'} ${c.sizeValue} ${c.sizeUnit}` : '';
     if (w === 'saved') return p.savedSearches.length ? String(p.savedSearches.length) : '';
+    if (w === 'groepen') return p.actieveGroepId === 'zonder_groep' ? t('Поза групами', 'Zonder groep') : gekozenGroep ? gekozenGroep.naam : (p.groepen?.length ? `${p.groepen.length}` : '');
+    if (w === 'kanalen') return p.actiefKanaalFilter === 'all' ? `${t('Усі канали', 'Alle kanalen')} · ${p.kanalen?.length || 0}` : gekozenKanaal ? gekozenKanaal.email : (p.kanalen?.length ? `${p.kanalen.length}` : '');
     return '';
   };
   const rij = (w: V2Weergave, ikoon: ReactNode) => {
@@ -176,7 +193,7 @@ export default function MailZoekenV2(p: Props) {
                 onClick={() => set(c.hasAttachment ? { hasAttachment: false, attachmentGroup: '', filename: '', attachmentTypes: [] } : { hasAttachment: true })}><Paperclip />{t('Вкладення', 'Bijlage')}</button>
             </div>
             <Groep titel={t('Текст і учасники', 'Tekst en deelnemers')}>{rij('text', <TextSearch />)}{rij('people', <UserRound />)}{rij('subject', <Mail />)}</Groep>
-            <Groep titel={t('Стан і місце листа', 'Status en plaats')}>{rij('status', <ListFilter />)}{rij('label', <Tag />)}{rij('scope', <Inbox />)}</Groep>
+            <Groep titel={t('Стан і місце листа', 'Status en plaats')}>{rij('status', <ListFilter />)}{rij('label', <Tag />)}{rij('scope', <Inbox />)}{p.groeperingActief && rij('groepen', <Layers />)}{p.groeperingActief && rij('kanalen', <Mail />)}</Groep>
             <Groep titel={t('Час', 'Tijd')}>{rij('date', <CalendarDays />)}</Groep>
             <Groep titel={t('Файли', 'Bestanden')}>{rij('attachment', <Paperclip />)}{rij('size', <FileSearch />)}</Groep>
             <Groep titel={t('Додатково', 'Extra')}>{rij('saved', <Save />)}</Groep>
@@ -248,9 +265,18 @@ export default function MailZoekenV2(p: Props) {
           </div>
         )}
         {weergave === 'saved' && <OpgeslagenEditor lang={p.lang} lijst={p.savedSearches} onStart={(s) => p.onRun(s.query, s.criteria)} onHernoem={p.onRenameSaved} onWis={p.onRemoveSaved} />}
+        {weergave === 'groepen' && <GroepenEditor lang={p.lang} groepen={p.groepen || []} actieveGroepId={p.actieveGroepId || ''} zonderGroepAantal={p.zonderGroepAantal ?? 0} totaalEenheden={p.totaalEenheden ?? 0}
+          opKiesGroep={(id) => { p.opKiesGroep?.(id); p.onClose(); }}
+          opNieuweGroep={(ouderId) => { p.onClose(); p.opNieuweGroep?.(ouderId); }}
+          opBewerkGroep={(g) => { p.onClose(); p.opBewerkGroep?.(g); }}
+          opAntwoordGroep={(g) => { p.onClose(); p.opAntwoordGroep?.(g); }}
+          opOpenInstellingen={() => { p.onClose(); p.opOpenGroepInstellingen?.(); }} />}
+        {weergave === 'kanalen' && <KanalenEditor lang={p.lang} kanalen={p.kanalen || []} actiefKanaalFilter={p.actiefKanaalFilter || ''}
+          opKiesKanaal={(sleutel) => { p.opKiesKanaal?.(sleutel); p.onClose(); }}
+          opHerverbindKanaal={(k) => { p.onClose(); p.opHerverbindKanaal?.(k); }} />}
       </div>
       <footer className="mzv2-voet">
-        <button type="button" className="mzv2-knop" onClick={p.onClearAll}><RotateCcw />{t('Скинути', 'Resetten')}</button>
+        <button type="button" className="mzv2-knop" onClick={() => { if (p.actieveGroepId) p.opKiesGroep?.(''); if (p.actiefKanaalFilter === 'all') p.opKiesKanaal?.('actief'); p.onClearAll(); }}><RotateCcw />{t('Скинути', 'Resetten')}</button>
         <button type="button" className="mzv2-knop" disabled={p.busy || Boolean(grootteProbleem) || p.savedSearches.length >= 3 && !p.savedSearches.some((s) => zelfdeConcept([s.query, s.criteria], [q.trim(), c]))}
           title={p.savedSearches.length >= 3 ? t('Можна зберегти до 3 пошуків', 'Maximaal 3 opgeslagen zoekopdrachten') : undefined}
           onClick={() => p.onSave(q, c)}><Save />{t('Зберегти', 'Opslaan')}</button>
@@ -565,6 +591,104 @@ function PeriodeEditor({ lang, c, set, facets, onSync }: { lang: Lang; c: MailSe
             <button type="button" key={s} className={aan ? 'actief' : ''} aria-pressed={aan} disabled={r.to < minIso || r.from > maxIso} onClick={() => bereik(r)}>{lang === 'uk' ? uk : nl}</button>); })}</div>}
         </div>
       )}
+    </div>
+  );
+}
+
+function GroepenEditor({ lang, groepen, actieveGroepId, zonderGroepAantal, totaalEenheden, opKiesGroep, opNieuweGroep, opBewerkGroep, opAntwoordGroep, opOpenInstellingen }: {
+  lang: Lang; groepen: readonly MailGroepOverzichtRij[]; actieveGroepId: string; zonderGroepAantal: number; totaalEenheden: number;
+  opKiesGroep: (id: string) => void; opNieuweGroep: (ouderId?: string | null) => void;
+  opBewerkGroep: (g: MailGroepOverzichtRij) => void; opAntwoordGroep: (g: MailGroepOverzichtRij) => void; opOpenInstellingen: () => void;
+}) {
+  const t = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
+  const [term, setTerm] = useState('');
+  const knopen = useMemo(() => bouwPlatteBoom(groepen), [groepen]);
+  const zichtbaar = useMemo(() => knopen.filter((k) => !term.trim() || vouw(k.pad.join(' ')).includes(vouw(term.trim()))), [knopen, term]);
+  return (
+    <div className="mzv2-editor">
+      <div className="mzv2-groepen-balk">
+        <button type="button" className="mzv2-knop" onClick={() => opNieuweGroep(null)}><FolderPlus /><span>{t('Нова група', 'Nieuwe groep')}</span></button>
+        <button type="button" className="mzv2-link" onClick={opOpenInstellingen}><Settings2 size={14} aria-hidden="true" /><span>{t('Налаштування групування', 'Groepsinstellingen')}</span></button>
+      </div>
+      <label className="mzv2-zoek-veld"><Search aria-hidden="true" />
+        <input data-mzv2-focus value={term} onChange={(e) => setTerm(e.target.value)} placeholder={t('Знайти групу', 'Groep zoeken')} aria-label={t('Знайти групу', 'Groep zoeken')} />
+      </label>
+      <div className="mzv2-lijst-items">
+        <button type="button" className={`mzv2-item${!actieveGroepId ? ' actief' : ''}`} aria-pressed={!actieveGroepId} onClick={() => opKiesGroep('')}>
+          <span className="mzv2-item-ikoon" aria-hidden="true"><Inbox /></span>
+          <span className="mzv2-item-tekst"><strong>{t('Усі вхідні', 'Alle inkomende')}</strong><small>{t('Без фільтра гнучкої групи', 'Zonder flexibele groepsfilter')}</small></span>
+          {totaalEenheden > 0 && <em>{totaalEenheden}</em>}
+          {!actieveGroepId && <Check className="mzv2-vink" aria-hidden="true" />}
+        </button>
+        <button type="button" className={`mzv2-item${actieveGroepId === 'zonder_groep' ? ' actief' : ''}`} aria-pressed={actieveGroepId === 'zonder_groep'} onClick={() => opKiesGroep('zonder_groep')}>
+          <span className="mzv2-item-ikoon" aria-hidden="true"><Layers /></span>
+          <span className="mzv2-item-tekst"><strong>{t('Поза групами', 'Zonder groep')}</strong><small>{t('Листи, що не потрапили в жодне правило', 'Berichten buiten alle groepsregels')}</small></span>
+          {zonderGroepAantal > 0 && <em>{zonderGroepAantal}</em>}
+          {actieveGroepId === 'zonder_groep' && <Check className="mzv2-vink" aria-hidden="true" />}
+        </button>
+        {zichtbaar.map(({ groep, diepte, pad }) => {
+          const aan = actieveGroepId === groep.id;
+          return (
+            <div key={groep.id} className={`mzv2-groep-rij${aan ? ' actief' : ''}`} data-diepte={Math.min(2, diepte)}>
+              <button type="button" className={`mzv2-item${aan ? ' actief' : ''}`} aria-pressed={aan} title={pad.join(' → ')} onClick={() => opKiesGroep(groep.id)}>
+                <span className="mzv2-groep-stip" style={{ backgroundColor: groep.kleur || '#2563eb' }} aria-hidden="true" />
+                <span className="mzv2-item-tekst"><strong><Markering tekst={groep.naam} term={term} /></strong>{diepte > 0 && <small>{pad.slice(0, -1).join(' → ')}</small>}</span>
+                <em>{groep.ongelezenAantal > 0 ? `${groep.ongelezenAantal}/${groep.totaalAantal}` : groep.totaalAantal}</em>
+                {aan && <Check className="mzv2-vink" aria-hidden="true" />}
+              </button>
+              <button type="button" className="mzv2-ikoon-knop" title={t('Додати підгрупу', 'Subgroep toevoegen')} aria-label={`${t('Додати підгрупу до', 'Subgroep toevoegen aan')} ${groep.naam}`} onClick={() => opNieuweGroep(groep.id)}><FolderPlus /></button>
+              <button type="button" className="mzv2-ikoon-knop" title={t('Відповісти групі', 'Groep beantwoorden')} aria-label={`${t('Відповісти групі', 'Groep beantwoorden')} ${groep.naam}`} onClick={() => opAntwoordGroep(groep)}><Send /></button>
+              <button type="button" className="mzv2-ikoon-knop" title={t('Налаштувати групу', 'Groep bewerken')} aria-label={`${t('Налаштувати групу', 'Groep bewerken')} ${groep.naam}`} onClick={() => opBewerkGroep(groep)}><Pencil /></button>
+            </div>
+          );
+        })}
+      </div>
+      {knopen.length === 0 && <p className="mzv2-leeg">{t('Гнучких груп ще не створено. Натисніть «Нова група», щоб налаштувати правила групування.', 'Nog geen flexibele groepen. Klik op «Nieuwe groep» om groepsregels in te stellen.')}</p>}
+    </div>
+  );
+}
+
+function KanalenEditor({ lang, kanalen, actiefKanaalFilter, opKiesKanaal, opHerverbindKanaal }: {
+  lang: Lang; kanalen: readonly MailKanaalPaspoort[]; actiefKanaalFilter: string;
+  opKiesKanaal: (sleutel: string) => void; opHerverbindKanaal: (k: MailKanaalPaspoort) => void;
+}) {
+  const t = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
+  const alleActief = actiefKanaalFilter === 'all';
+  return (
+    <div className="mzv2-editor">
+      <p className="mzv2-noot">{t('Перемикайтеся між об’єднаною стрічкою всіх скриньок та окремими каналами. Відключені скриньки лишаються видимими зі збереженою історією.', 'Wissel tussen één gezamenlijk overzicht van alle postbussen en aparte kanalen. Losgekoppelde postbussen blijven bewaard.')}</p>
+      <div className="mzv2-lijst-items">
+        <button type="button" className={`mzv2-item${alleActief ? ' actief' : ''}`} aria-pressed={alleActief} data-mzv2-focus="" onClick={() => opKiesKanaal('all')}>
+          <span className="mzv2-item-ikoon" aria-hidden="true"><Layers /></span>
+          <span className="mzv2-item-tekst"><strong>{t('Усі підключені канали', 'Alle gekoppelde kanalen')}</strong><small>{t('Об’єднана багатопровайдерна стрічка (Google, Microsoft, IMAP)', 'Gecombineerde lijst van al uw gekoppelde mailboxen')}</small></span>
+          <em>{kanalen.length}</em>
+          {alleActief && <Check className="mzv2-vink" aria-hidden="true" />}
+        </button>
+        {kanalen.map((k) => {
+          const aan = actiefKanaalFilter === k.sleutel;
+          const ontkoppeld = k.status !== 'verbonden';
+          const uitleg = kanaalStatusTekst(k.status, k.email, k.dienstNaam)[lang === 'uk' ? 0 : 1];
+          const kluis = k.status === 'kluis_gesloten';
+          return (
+            <div key={k.sleutel} className={`mzv2-kanaal-rij${ontkoppeld ? ' is-ontkoppeld' : ''}${aan ? ' actief' : ''}`}>
+              <button type="button" className={`mzv2-item${aan ? ' actief' : ''}`} aria-pressed={aan} title={uitleg} onClick={() => opKiesKanaal(k.sleutel)}>
+                <Merk merk={k.merk} naam={k.dienstNaam} maat={20} vorm="rond" />
+                <span className="mzv2-item-tekst">
+                  <strong>{k.email}</strong>
+                  <small>{k.dienstNaam} · {ontkoppeld ? (kluis ? t('Сховище зачинене', 'Kluis gesloten') : t('Потрібне перепідключення', 'Opnieuw koppelen nodig')) : t('Підключено', 'Gekoppeld')}{k.verzondenVandaagOntvangers > 0 ? ` · ${t('сьогодні', 'vandaag')}: ${k.verzondenVandaagOntvangers}` : ''}</small>
+                </span>
+                {aan && <Check className="mzv2-vink" aria-hidden="true" />}
+              </button>
+              {ontkoppeld && (
+                <button type="button" className="mzv2-link" title={uitleg} onClick={() => opHerverbindKanaal(k)}>
+                  {kluis ? <KeyRound size={14} aria-hidden="true" /> : <Shield size={14} aria-hidden="true" />}
+                  <span>{kluis ? t('Сховище', 'Kluis') : t('Підключити', 'Koppelen')}</span>
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
-import {lazy,Suspense,useCallback,useEffect,useMemo,useState} from 'react';
+﻿import {lazy,Suspense,useCallback,useEffect,useMemo,useState} from 'react';
 import {api} from './platform/client';
-import {ArrowUp,Bell,FileText,Inbox,ListChecks,Plus,RefreshCw,ShieldCheck,Sparkles,Star,Upload,X} from 'lucide-react';
+import {ArrowUp,Bell,Check,Clock3,FileText,Inbox,ListChecks,Pencil,Plus,RefreshCw,ShieldCheck,Sparkles,Star,Upload,UserCheck,X} from 'lucide-react';
 import MailAccountsHub from './MailAccountsHub';import{mailKoppelenOpenen}from'./platform/VensterHerstel';import{mailAanbieder}from'../shared/mail-aanbieders';import{invalidateMailAccountsSwrCache,loadMailBootstrapCached,seedMailAccountsListCache,seedMailGoogleAccountsCache}from'./mail-aanbieder-toestand';
 import MailWerkruimte from './MailWerkruimte';const ContactenWeergave=lazy(()=>import('./afzenders/ContactenWeergave'));const ContactenScanMelding=lazy(()=>import('./afzenders/ContactenScanMelding'));import{emitCanonicalNotice,openMeldingInstellingenVenster}from'./canoniek-meldingen';
 import {MaquetteHeld,MaquetteAnkerRail,useIsKlassiekMaquette,type MaquetteAnkerItem} from './maquette-kern';
@@ -113,8 +113,23 @@ const MAQUETTE_MAIL_TEKSTEN={
 
 const emptyMetrics:Metrics={firstImportAt:0,firstActionAt:0,focusViews:0,taskConversions:0,snoozes:0,drafts:0,triageChanges:0};
 const INITIAL_BOOTSTRAP:Bootstrap={items:[],resume:null,metrics:emptyMetrics,notificationPreference:{minimum:'action',updatedAt:0},mailAccounts:[],accountPolicy:{autoLinkPrimaryMail:true,allowAdditionalMailAccounts:true,mailboxAuthorization:'required'},provider:{connected:false,manualImport:true,analysis:'deterministic-cited-v1',highRiskSend:false,notificationDelivery:'not_connected'},platform:{architecture:'provider_foundation_v1',runtime:'phase1_manual_only',tokenVault:{algorithm:'AES-256-GCM',keySecret:'server_side_only',selfTestPassed:false},queue:{table:'mail_jobs_v2',jobTypes:[],idempotency:'sha256_owner_account_type_fingerprint',workersActive:false},providers:{google:{provider:'google_gmail',oauthConfigured:false,encryptionConfigured:false,pushConfigured:false,pushEndpointVerified:false,oauthImplemented:false,workersImplemented:false,runtimeEnabled:false,oauthStartAvailable:false,connectEnabled:false,syncEnabled:false,missing:['loading'],scopes:[]},microsoft:{provider:'microsoft_graph',oauthConfigured:false,encryptionConfigured:false,pushConfigured:false,pushEndpointVerified:false,oauthImplemented:false,workersImplemented:false,runtimeEnabled:false,oauthStartAvailable:false,connectEnabled:false,syncEnabled:false,missing:['loading'],scopes:[]}},selfTests:[]}};
+const triageValues:Triage[]=['action','waiting','info','later'];
 const text=(lang:Lang,uk:string,nl:string)=>lang==='uk'?uk:nl;
+const triageName=(lang:Lang,value:Triage)=>value==='action'?text(lang,'Дія','Actie'):value==='waiting'?text(lang,'Чекаю','Wachten'):value==='info'?text(lang,'Інфо','Info'):text(lang,'Пізніше','Later');
 const notificationName=(lang:Lang,value:NotificationLevel)=>value==='all'?text(lang,'Усі листи','Alle berichten'):value==='info'?text(lang,'Інфо, Чекаю та Дія','Info, Wachten en Actie'):value==='waiting'?text(lang,'Чекаю та Дія','Wachten en Actie'):value==='action'?text(lang,'Лише Дія — рекомендовано','Alleen Actie — aanbevolen'):text(lang,'Не показувати','Niet tonen');
+const dateName=(lang:Lang,value:number)=>value?new Date(value).toLocaleString(lang==='uk'?'uk-UA':'nl-BE'):text(lang,'Час не вказано','Tijd niet vermeld');
+const tomorrowMorning=()=>{const date=new Date();date.setDate(date.getDate()+1);date.setHours(9,0,0,0);return date.getTime()};
+const replyTemplate=(item:MailItem,style:ReplyStyle,lang:Lang)=>{
+ const name=item.senderName||item.senderEmail||text(lang,'Вітаю','Hallo');
+ if(lang==='nl'){
+  if(style==='short')return `Hallo ${name},\n\nBedankt voor uw bericht. Ik kom hier zo snel mogelijk op terug.\n\nMet vriendelijke groet`;
+  if(style==='warm')return `Hallo ${name},\n\nDank u dat u dit hebt gestuurd. Ik heb uw bericht goed ontvangen en neem even de tijd om het zorgvuldig te bekijken. Ik kom hier spoedig op terug.\n\nHartelijke groet`;
+  return `Geachte ${name},\n\nDank voor uw bericht over “${item.subject||'dit onderwerp'}”. Ik bevestig de goede ontvangst en bezorg u zo spoedig mogelijk een inhoudelijk antwoord.\n\nMet vriendelijke groet`;
+ }
+ if(style==='short')return `Вітаю, ${name}!\n\nДякую за повідомлення. Я повернуся з відповіддю найближчим часом.\n\nЗ повагою`;
+ if(style==='warm')return `Вітаю, ${name}!\n\nДякую, що написали. Я отримав повідомлення й хочу спокійно його опрацювати. Повернуся до вас із відповіддю найближчим часом.\n\nЩиро`;
+ return `Шановний/шановна ${name},\n\nДякую за ваше повідомлення щодо «${item.subject||'цього питання'}». Підтверджую його отримання та надам змістовну відповідь найближчим часом.\n\nЗ повагою`;
+};
 
 const BOOTSTRAP_CACHE_PREFIX='tsv:mail-bootstrap-cache-v1:';
 const mailBootstrapCacheSleutel=(userId:string)=>{if(!userId)return'';const r=huidigeRuimte();return`${BOOTSTRAP_CACHE_PREFIX}${r==='prive'?userId:ruimteSleutel(r,userId)}`};
@@ -139,9 +154,18 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
  const [data,setData]=useState<Bootstrap>(initialBootstrapCache||INITIAL_BOOTSTRAP);/*useState<Bootstrap>(INITIAL_BOOTSTRAP)*/
  const [loading,setLoading]=useState(()=>!initialBootstrapCache);
  const [busy,setBusy]=useState(false);
+ const [showNoise,setShowNoise]=useState(false);
 
+ const [focus,setFocus]=useState(false);
+ const [selectedId,setSelectedId]=useState('');
+ const [panel,setPanel]=useState<''|'reply'|'task'|'snooze'>('');
  const [importOpen,setImportOpen]=useState(false);
  const [form,setForm]=useState({senderName:'',senderEmail:'',subject:'',body:''});
+ const [draftStyle,setDraftStyle]=useState<ReplyStyle>('short');
+ const [draftBody,setDraftBody]=useState('');
+ const [sendLater,setSendLater]=useState(false);
+ const [taskTitle,setTaskTitle]=useState('');
+ const [energy,setEnergy]=useState<Energy>('low');
  const context={service:'mail',tabContext,sourceOrigin};
 
  useEffect(()=>{if(!userId)return;const gecachet=leesMailBootstrapCache(userId);if(gecachet){setData(current=>retainEqual(current,gecachet));setLoading(false)}},[userId]);
@@ -187,14 +211,59 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
    };
    schrijfMailBootstrapCache(userId,next);
    setData(current=>retainEqual(current,next));
+   setEnergy(next.resume?.energy||'low');
+   if(next.resume?.focus&&next.resume.currentItemId){
+    setSelectedId(next.resume.currentItemId);
+    setFocus(true);
+    onFocusChange(true);
+   }
   }catch{
    if(!gecachet&&!data.googleMail?.accounts?.length)notify(text(lang,'Не вдалося відкрити поштовий фронт. Дані не втрачено.','De mailwerkruimte kon niet worden geopend. Er zijn geen gegevens verloren.'),'error');
   }finally{setLoading(false)}
  };
  useEffect(()=>{try{const url=new URL(location.href);if(url.searchParams.get('google_suite_callback')==='success'&&url.searchParams.get('google_suite_connected')==='mail'){invalidateMailAccountsSwrCache();notify(text(lang,'Gmail підключено. Останній лист — у картці облікового запису, без теми.','Gmail is gekoppeld. Het laatste bericht staat op de accountkaart, zonder onderwerp.'),'success');url.searchParams.delete('google_suite_callback');url.searchParams.delete('google_suite_connected');history.replaceState({},'',`${url.pathname}${url.search}${url.hash}`)}}catch{}},[lang]);
  useEffect(()=>{if(sessionReady)void load()},[userId,sessionReady]);useEffect(()=>{if(!sessionReady)return;return opRuimteWissel(()=>{const gecachet=leesMailBootstrapCache(userId);setData(gecachet||({...INITIAL_BOOTSTRAP,googleMail:undefined}));setLoading(!gecachet);void load(Boolean(gecachet))})},[sessionReady,userId]);useEffect(()=>()=>{onFocusChange(false)},[onFocusChange]);
- useEffect(()=>{onFocusChange(false)},[onFocusChange]);
+ useEffect(()=>{onFocusChange(focus)},[focus,onFocusChange]);
 
+ const current=useMemo(()=>data.items.find(item=>item.id===selectedId)||null,[data.items,selectedId]);
+ const visible=useMemo(()=>{
+  const now=Date.now();
+  let items=data.items.filter(item=>showNoise||!item.noise);
+  if(tab==='unread')items=items.filter(item=>item.unread&&(!item.snoozedUntil||item.snoozedUntil<=now));
+  if(tab==='important')items=items.filter(item=>item.triage==='action');
+  if(tab==='drafts')items=items.filter(item=>Boolean(item.draftBody));
+  if(tab==='sent')items=items.filter(item=>item.triage==='waiting');
+  return items;
+ },[data.items,showNoise,tab]);
+ const hiddenNoise=data.items.filter(item=>item.noise).length;
+ const replaceItem=(item:MailItem)=>setData(value=>({...value,items:value.items.map(entry=>entry.id===item.id?item:entry)}));
+ const saveResume=async(patch:Record<string,unknown>)=>{try{const response=await api.post('/api/owner/mail/resume',{...context,...patch});setData(value=>({...value,resume:response.data.resume as ResumeState}))}catch{}};
+ const saveItem=async(id:string,patch:Record<string,unknown>)=>{
+  setBusy(true);
+  try{
+   const response=await api.post(`/api/owner/mail/items/${id}/update`,{...context,...patch});
+   const item=response.data.item as MailItem;
+   replaceItem(item);
+   setData(value=>({...value,metrics:(response.data.metrics||value.metrics) as Metrics}));
+   return item;
+  }catch{
+   notify(text(lang,'Не вдалося зберегти зміну. Можна спробувати ще раз.','De wijziging kon niet worden opgeslagen. U kunt het opnieuw proberen.'),'error');
+   return null;
+  }finally{setBusy(false)}
+ };
+ const openFocus=async(item:MailItem)=>{
+  setSelectedId(item.id);setPanel('');setFocus(true);
+  await saveItem(item.id,{markOpened:true});
+  void saveResume({currentItemId:item.id,focus:true,energy});
+ };
+ const closeFocus=()=>{setFocus(false);setPanel('');void saveResume({currentItemId:selectedId,focus:false,energy})};
+ const updateTriage=async(value:Triage)=>{if(!current)return;const saved=await saveItem(current.id,{triage:value});if(saved)notify(text(lang,`Лист спокійно переміщено до «${triageName(lang,value)}».`,`Het bericht is rustig verplaatst naar ‘${triageName(lang,value)}’.`),'success')};
+ const startReply=()=>{if(!current)return;const style=(current.draftStyle||'short') as ReplyStyle;setDraftStyle(style);setDraftBody(current.draftBody||replyTemplate(current,style,lang));setSendLater(Boolean(current.sendLaterAt)||new Date().getHours()>=18);setPanel('reply')};
+ const selectReplyStyle=(style:ReplyStyle)=>{if(!current)return;setDraftStyle(style);setDraftBody(replyTemplate(current,style,lang))};
+ const saveDraft=async()=>{if(!current)return;const saved=await saveItem(current.id,{draftStyle,draftBody,sendLaterAt:sendLater?(current.sendLaterAt||tomorrowMorning()):0});if(saved){setPanel('');notify(text(lang,'Чернетку збережено. Надсилання не виконувалося.','Het concept is bewaard. Er is niets verzonden.'),'success')}};
+ const startTask=()=>{if(!current)return;setTaskTitle(current.taskTitle||text(lang,`Відповісти: ${current.subject||'лист'}`,`Antwoorden: ${current.subject||'bericht'}`));setPanel('task')};
+ const saveTask=async()=>{if(!current)return;const saved=await saveItem(current.id,{taskTitle});if(saved){setPanel('');notify(text(lang,'Найближчий крок збережено як задачу.','De volgende stap is als taak bewaard.'),'success')}};
+ const snooze=async(until:number)=>{if(!current)return;const saved=await saveItem(current.id,{snoozedUntil:until,triage:'later'});if(saved){closeFocus();notify(text(lang,'Лист відкладено без провини.','Het bericht is zonder schuldgevoel uitgesteld.'),'success')}};
  const importMail=async()=>{
   if(!form.body.trim())return;
   setBusy(true);
@@ -214,8 +283,9 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
  /* 21.10.2026: de aparte Microsoft-sectie voor extra accounts (select + e-mailveld + «Додати обліковий запис») was een dubbel van de tegel Outlook en is weg. De
     Microsoft-stromen (startMicrosoftConnection, disconnectMicrosoftAccount) staan nu in src/MailAccountsHub.tsx, bij «Підключені облікові записи»,
     met dezelfde routes (accounts/:id/connect/start, accounts/:id/disconnect) — en het koppelen zelf in het venster van de tegel Outlook. */
-
+ 
  const saveNotificationLevel=async(value:NotificationLevel)=>{setBusy(true);try{const response=await api.post('/api/owner/mail/notification-preferences/save',{...context,minimum:value});setData(current=>({...current,notificationPreference:response.data.notificationPreference as NotificationPreference,items:current.items.map(item=>({...item,notificationEligible:Boolean((response.data.eligibility||{})[item.id])}))}));notify(text(lang,'Поріг важливості збережено й синхронізовано з панеллю сповіщень.','De belangrijkheidsdrempel is bewaard en gesynchroniseerd met het meldingenpaneel.'),'success')}catch{notify(text(lang,'Не вдалося зберегти поріг сповіщень.','De meldingsdrempel kon niet worden bewaard.'),'error')}finally{setBusy(false)}};
+ const changeEnergy=(value:Energy)=>{setEnergy(value);void saveResume({currentItemId:selectedId,focus,energy:value})};
  const openClassicMail=()=>{try{const url=new URL(location.href);url.pathname='/inbox';url.search='';url.hash='';history.pushState({},'',`${url.pathname}${url.search}${url.hash}`);window.dispatchEvent(new PopStateEvent('popstate'))}catch{}};
 
  const bootstrapAccountsAantal=(data.googleMail?.accounts?.length||0)+(data.mailAccounts?.filter(a=>a.status!=='disconnected').length||0);
@@ -279,18 +349,63 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
        moest bijwerken, kon dat nergens. Ingeklapt; vanzelf open als een account de toegang moet bijwerken. */}
    {data.googleMail?.accounts?.length?<details className='mail-gmail-beheer' data-mail-gmail-beheer='v1' open={(data.googleMail.accounts as Array<{mailSearchConsentRequired?:boolean}>).some(a=>a.mailSearchConsentRequired)||undefined}><summary title={text(lang,'Тут обирають активну Gmail-скриньку (її показує вкладка «Вхідні») і оновлюють доступ Google для пошуку в листах. Без оновленого доступу пошук у цій скриньці лишається неповним.','Hier kiest u de actieve Gmail-postbus (die toont het tabblad «Postvak IN») en werkt u de Google-toegang voor zoeken in berichten bij. Zonder bijgewerkte toegang blijft zoeken in deze postbus onvolledig.')}>{text(lang,'Gmail: активна скринька і доступ для пошуку','Gmail: actieve postbus en zoektoegang')}</summary><MailWerkruimte lang={lang} tab='inbox' mode='accounts' sourceOrigin={sourceOrigin} tabContext={tabContext} ownerUserId={userId} initialSnapshot={data.googleMail||null} bootstrapPending={loading}/></details>:null}
    </div>
-   <div id='mail-sectie-import' className='mail-provider-card available'><Upload/><div><b>{text(lang,'Приватний ручний імпорт','Privé handmatige import')}</b><p>{text(lang,'Усі підключені скриньки, ручний імпорт і групування працюють в єдиному просторі пошти.','Alle gekoppelde postbussen, handmatige import en groepering werken in één gezamenlijke mailruimte.')}</p></div><button onClick={()=>setImportOpen(true)}>{text(lang,'Додати лист','Bericht toevoegen')}</button></div>
+   <div id='mail-sectie-import' className='mail-provider-card available'><Upload/><div><b>{text(lang,'Приватний ручний імпорт','Privé handmatige import')}</b><p>{text(lang,'Focus, triage, цитоване резюме й тихе збереження контексту вже працюють для реального тексту.','Focus, triage, samenvatting met citaten en stille contextopslag werken al voor echte tekst.')}</p></div><button onClick={()=>setImportOpen(true)}>{text(lang,'Додати лист','Bericht toevoegen')}</button></div>
    <div id='mail-sectie-meldingen' className='mail-notification-card' data-mail-notification-threshold={data.notificationPreference?.minimum??'action'}><Bell/><div><b>{text(lang,'Сповіщення для цієї пошти','Meldingen voor deze mailbox')}</b><p>{text(lang,'Виберіть рівень важливості та детальні правила сповіщень про відповіді, вкладення і спливання у єдиній панелі.', 'Kies het belangrijkheidsniveau en gedetailleerde meldingen voor antwoorden, bijlagen en pop-ups in het meldingenpaneel.')}</p><label>{text(lang,'Мінімальний рівень','Minimum niveau')}<select value={data.notificationPreference?.minimum??'action'} disabled={busy} onChange={event=>void saveNotificationLevel(event.target.value as NotificationLevel)}>{(['all','info','waiting','action','none'] as NotificationLevel[]).map(value=><option key={value} value={value}>{notificationName(lang,value)}</option>)}</select></label><button type='button' className='mail-notification-flex-btn' data-qa-id='mail-open-flex-instellingen' onClick={()=>openMeldingInstellingenVenster('mail')}>{text(lang,'Гнучкі налаштування сповіщень пошти','Flexibele e-mailmeldingen instellen')}</button><small><ShieldCheck/>{text(lang,'Детальні сповіщення про вхідні листи та відповіді працюють через загальний центр сповіщень.', 'Gedetailleerde meldingen voor inkomende berichten en antwoorden werken via het centrale meldingenpaneel.')}</small></div></div>
+  </section>
+ );
+
+ const listView=(
+  <section className='mail-front' data-inbox-functional='true'>
+   <header className='mail-front-header'><div><div className='mail-kicker'><Inbox/>{text(lang,'Керована пошта','Beheerde post')}</div>{isMaquette && !isKlassiek && !modaalOpen && localOnboarded ? <h2>{text(lang,'Керований фронт пошти','Beheersbare mailwerkstroom')}</h2> : <h1>{text(lang,'Керований фронт пошти','Beheersbare mailwerkstroom')}</h1>}<p>{text(lang,'Не все одразу — лише те, що зараз посильно.','Niet alles tegelijk — alleen wat nu haalbaar is.')}</p></div><div className='mail-onboarding-actions'><button type='button' onClick={openClassicMail}><Inbox/>{text(lang,'Звичайна пошта','Gewone e-mail')}</button><button className='mail-add' onClick={()=>setImportOpen(true)}><Upload/>{text(lang,'Додати лист','Bericht toevoegen')}</button></div></header>
+
+   <div className='mail-control-row'><label>{text(lang,'Зараз у мене','Mijn energie nu')}<select value={energy} onChange={event=>changeEnergy(event.target.value as Energy)}><option value='low'>{text(lang,'Мало сил','Weinig energie')}</option><option value='medium'>{text(lang,'Середньо','Gemiddeld')}</option><option value='high'>{text(lang,'Є ресурс','Voldoende energie')}</option></select></label>{hiddenNoise>0&&<button className='mail-noise-toggle' onClick={()=>setShowNoise(value=>!value)}><Clock3/>{showNoise?text(lang,'Знову сховати шум','Ruis weer verbergen'):text(lang,`Показати шум (${hiddenNoise})`,`Ruis tonen (${hiddenNoise})`)}</button>}</div>
+   {visible.length>0?<div className='mail-list'>{visible.map((item,index)=><article key={item.id} className={`mail-row triage-${item.triage}${item.unread?' unread':''}`} data-notification-eligible={item.notificationEligible?'true':'false'}><button className='mail-row-main' onClick={()=>void openFocus(item)}><span className='mail-row-index'>{String(index+1).padStart(2,'0')}</span><span><small>{item.senderName||item.senderEmail||text(lang,'Невідомий відправник','Onbekende afzender')}</small><b>{item.subject||text(lang,'Без теми','Geen onderwerp')}</b><em>{item.summary.what}</em></span></button><div className='mail-row-meta'><span data-mail-triage={item.triage}><Star/>{triageName(lang,item.triage)}{!item.triageConfirmed&&<small>{text(lang,'пропозиція','suggestie')}</small>}</span><time>{dateName(lang,item.receivedAt)}</time></div></article>)}</div>:<div className='mail-soft-empty'><Check/><h2>{text(lang,'На зараз достатньо','Voor nu is dit genoeg')}</h2><p>{text(lang,'У цій черзі немає листів, які потребують вашої уваги.','In deze rij staan geen berichten die uw aandacht vragen.')}</p><button onClick={()=>setImportOpen(true)}>{text(lang,'Додати один лист','Eén bericht toevoegen')}</button></div>}
    <details className='mail-metrics'><summary>{text(lang,'Мій спокійний прогрес','Mijn rustige voortgang')}</summary><div><span>{text(lang,'Focus відкрито','Focus geopend')}<b>{data.metrics?.focusViews??0}</b></span><span>{text(lang,'Створено задач','Taken gemaakt')}<b>{data.metrics?.taskConversions??0}</b></span><span>{text(lang,'Збережено чернеток','Concepten bewaard')}<b>{data.metrics?.drafts??0}</b></span><span>{text(lang,'Відкладено','Uitgesteld')}<b>{data.metrics?.snoozes??0}</b></span></div></details>
   </section>
  );
 
- // Інваріант маршрутизації робочої поверхні: єдиний поштовий контур для всіх підключених провайдерів без окремої вкладки local.
+ const replyPanel=current&&panel==='reply'?(
+  <section className='mail-action-panel' data-high-risk-send='disabled'>
+   <header><h2>{text(lang,'Чернетка без тиску','Concept zonder druk')}</h2><button onClick={()=>setPanel('')}><X/></button></header>
+   <div className='mail-reply-styles'>{(['short','warm','formal'] as ReplyStyle[]).map(style=><button key={style} aria-pressed={draftStyle===style} onClick={()=>selectReplyStyle(style)}>{style==='short'?text(lang,'Одним реченням','Eén zin'):style==='warm'?text(lang,'Тепло','Warm'):text(lang,'Формально','Formeel')}</button>)}</div>
+   <textarea data-concept='mail-antwoord' value={draftBody} onChange={event=>setDraftBody(event.target.value)} rows={8}/>
+   <label className='mail-send-later'><input type='checkbox' checked={sendLater} onChange={event=>setSendLater(event.target.checked)}/><span>{text(lang,'Повернутися до чернетки завтра о 09:00','Morgen om 09:00 naar dit concept terugkeren')}</span></label>
+   <p className='mail-risk-boundary'><ShieldCheck/>{text(lang,'Фактичне надсилання вимкнене до підключення поштового провайдера.','Werkelijk verzenden is uitgeschakeld tot een mailprovider is gekoppeld.')}</p>
+   <button className='mail-primary' disabled={busy||!draftBody.trim()} onClick={()=>void saveDraft()}><Check/>{text(lang,'Зберегти чернетку','Concept bewaren')}</button>
+  </section>
+ ):null;
+ const taskPanel=current&&panel==='task'?(
+  <section className='mail-action-panel'><header><h2>{text(lang,'Один наступний крок','Eén volgende stap')}</h2><button onClick={()=>setPanel('')}><X/></button></header><label>{text(lang,'Назва задачі','Taaknaam')}<input value={taskTitle} onChange={event=>setTaskTitle(event.target.value)} maxLength={500}/></label><button className='mail-primary' disabled={!taskTitle.trim()||busy} onClick={()=>void saveTask()}><ListChecks/>{text(lang,'Зберегти задачу','Taak bewaren')}</button></section>
+ ):null;
+ const snoozePanel=current&&panel==='snooze'?(
+  <section className='mail-action-panel'><header><h2>{text(lang,'Відкласти без провини','Zonder schuldgevoel uitstellen')}</h2><button onClick={()=>setPanel('')}><X/></button></header><div className='mail-snooze-options'><button onClick={()=>void snooze(tomorrowMorning())}>{text(lang,'Завтра о 09:00','Morgen om 09:00')}</button><button onClick={()=>void snooze(Date.now()+3*24*60*60*1000)}>{text(lang,'Через 3 дні','Over 3 dagen')}</button><button onClick={()=>void snooze(Date.now()+7*24*60*60*1000)}>{text(lang,'Через тиждень','Over een week')}</button></div></section>
+ ):null;
+ const focusView=current?(
+  <section className='mail-focus' data-focus-view='true'>
+   <header className='mail-focus-header'><button onClick={closeFocus}>{text(lang,'Повернутися до черги','Terug naar de rij')}</button><span>{text(lang,'Один лист. Один наступний крок.','Eén bericht. Eén volgende stap.')}</span></header>
+   <article className='mail-focus-card'>
+    <div className='mail-message-head'><div><small>{current.senderName||current.senderEmail}</small>{isMaquette && !isKlassiek && !modaalOpen && localOnboarded ? <h2>{current.subject||text(lang,'Без теми','Geen onderwerp')}</h2> : <h1>{current.subject||text(lang,'Без теми','Geen onderwerp')}</h1>}<time>{dateName(lang,current.receivedAt)}</time></div><span className={`mail-triage-pill triage-${current.triage}`}>{triageName(lang,current.triage)}</span></div>
+    <section className='mail-cited-summary' data-cited-summary='true'><header><div><Sparkles/><b>{text(lang,'Резюме з цитатами','Samenvatting met citaten')}</b></div><span><ShieldCheck/>{text(lang,'локальний розбір • перевірте','lokale analyse • controleer')}</span></header><dl><div><dt>{text(lang,'Хто','Wie')}</dt><dd>{current.summary.who}</dd></div><div><dt>{text(lang,'Що','Wat')}</dt><dd>{current.summary.what}</dd></div><div><dt>{text(lang,'Коли','Wanneer')}</dt><dd>{dateName(lang,current.summary.when)}</dd></div><div><dt>{text(lang,'Наступний крок','Volgende stap')}</dt><dd>{current.summary.next||text(lang,'Дію ще треба підтвердити.','De actie moet nog worden bevestigd.')}</dd></div></dl><div className='mail-trust-layer'><FileText/><span>{text(lang,`Впевненість ${Math.round(current.summary.confidence*100)}%. Це не заміна читання джерела.`,`Zekerheid ${Math.round(current.summary.confidence*100)}%. Dit vervangt de bron niet.`)}</span></div><ol>{current.summary.sources.map(source=><li key={source.id}><a href={`#citation-${source.id}`}>[{source.id}]</a><span id={`citation-${source.id}`}>{source.excerpt}</span></li>)}</ol></section>
+    <fieldset className='mail-triage-control'><legend>{text(lang,'Куди покласти цей лист?','Waar hoort dit bericht?')}</legend>{triageValues.map(value=><button type='button' key={value} data-mail-triage={value} aria-pressed={current.triage===value} onClick={()=>void updateTriage(value)}>{triageName(lang,value)}</button>)}</fieldset>
+    <div className='mail-primary-actions' data-primary-actions='3'><button className='mail-primary' onClick={startReply}><Pencil/>{text(lang,'Відповісти','Antwoorden')}</button><button onClick={startTask}><ListChecks/>{text(lang,'Перетворити на задачу','Omzetten in taak')}</button><button onClick={()=>setPanel('snooze')}><Clock3/>{text(lang,'Відкласти','Uitstellen')}</button></div>
+    {replyPanel}{taskPanel}{snoozePanel}
+    <details className='mail-original'><summary>{text(lang,'Показати оригінал листа','Origineel bericht tonen')}</summary><pre>{current.body}</pre></details>
+    <button className='mail-enough' onClick={closeFocus}><UserCheck/>{text(lang,'На зараз достатньо','Voor nu is dit genoeg')}</button>
+   </article>
+  </section>
+ ):null;
+
+ // Інваріант маршрутизації робочої поверхні: const standardMailSurface = tab !== 'accounts' && tab !== 'local';
  let body;
- const standardMailSurface=tab!=='accounts'&&tab!=='contacts';
+ const standardMailSurface=tab!=='accounts'&&tab!=='local'&&tab!=='contacts';
+ // MAILACC-002: geen gedeelde strook «Що можна підключити тут» meer — de orbit op deze pagina is al de volledige catalogus (dubbel).
  if(tab==='accounts')body=accountView;
  else if(tab==='contacts')body=<Suspense fallback={null}><ContactenWeergave lang={lang}/></Suspense>;
- else if(standardMailSurface)body=<MailWerkruimte lang={lang} tab={tab==='local'?'inbox':tab} sourceOrigin={sourceOrigin} tabContext={tabContext} ownerUserId={userId} homeSignal={homeSignal} initialSnapshot={data.googleMail||null} bootstrapPending={loading} onSnapshotChange={next=>setData(current=>{const bijgewerkt:Bootstrap={...current,googleMail:{...(current.googleMail||next),...next,runtime:current.googleMail?.runtime||'verified'}};schrijfMailBootstrapCache(userId,bijgewerkt);return retainEqual(current,bijgewerkt)})}/>;
+ else if(standardMailSurface)body=<MailWerkruimte lang={lang} tab={tab} sourceOrigin={sourceOrigin} tabContext={tabContext} ownerUserId={userId} homeSignal={homeSignal} initialSnapshot={data.googleMail||null} bootstrapPending={loading} onSnapshotChange={next=>setData(current=>{const bijgewerkt:Bootstrap={...current,googleMail:{...(current.googleMail||next),...next,runtime:current.googleMail?.runtime||'verified'}};schrijfMailBootstrapCache(userId,bijgewerkt);return retainEqual(current,bijgewerkt)})}/>;
+ else if(loading)body=null;
+ else if(data.items.length===0)body=onboarding;
+ else if(focus)body=focusView;
+ else body=listView;
 
  const maquetteSpeciaal=isMaquette&&!standardMailSurface;
  const maquetteBoven=!maquetteSpeciaal||isKlassiek||modaalOpen?null:tab==='accounts'?(
@@ -325,6 +440,26 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
     />
    </>
   )
+ ):tab==='local'?(
+  localOnboarded?(
+   <MaquetteHeld
+    id='mq-mail-local-held'
+    dienst='mail'
+    modus='compact'
+    lang={taal}
+    opslagSleutel='mail-local'
+    bovenregel={mqTekst.localBoven}
+    titelVoor={mqTekst.localVoor}
+    titelCursief={mqTekst.localCursief}
+    beschrijving={mqTekst.localBeschrijving}
+    primair={{label:mqTekst.localPrimair,onClick:()=>setImportOpen(true),icoon:'+'}}
+    secundair={{label:mqTekst.localSecundair,onClick:openClassicMail}}
+    statistieken={[
+     {waarde:visible.length,label:mqTekst.statCherga},
+     {waarde:data.metrics?.taskConversions??0,label:mqTekst.statZadachi},
+    ]}
+   />
+  ):null
  ):tab==='contacts'?(
   <MaquetteHeld
    id='mq-mail-contacts-held'
@@ -341,7 +476,7 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
   />
  ):null;
 
- return <div id='mail-boven' className={`mail-functional${loading?' mail-initial-loading':''}${standardMailSurface?' google-workspace-active':''}${maquetteSpeciaal?' mq-schil':''}`} data-mq-dienst={maquetteSpeciaal?'mail':undefined}>
+ return <div id='mail-boven' className={`mail-functional${focus?' is-focus':''}${loading?' mail-initial-loading':''}${standardMailSurface?' google-workspace-active':''}${maquetteSpeciaal?' mq-schil':''}`} data-mail-phase='1' data-mq-dienst={maquetteSpeciaal?'mail':undefined}>
   {maquetteBoven}
   {body}
   {/* «Контакти й відправники»: start de volledige controle automatisch één keer en toont de voortgang (Пауза / Зупинити). */}

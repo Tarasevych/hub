@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "id": "MAILGROEP-001/20261224-175700-antigravity",
+  "taakId": "MAILGROEP-001",
+  "tijd": "2026-12-24T17:57:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity IDE (Windows)",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Pavlo Tarasevych"
+  },
+  "soort": "afgerond",
+  "bouwtVoortOp": [
+    "MAILGROEP-001/20261224-155900-antigravity"
+  ],
+  "wat": {
+    "uk": "Повністю відновлено всі попередні елементи й опції Вхідних та вкладку «Керований фронт» (local), прибрано нав’язливу панель груп із головної сторінки, а гнучку фільтрацію за групами й каналами перенесено у меню фільтрів (MailZoekenV2), активні чіпи (MailZoekFilters), перемикачі акаунтів і /settings#mail-settings-grouping.",
+    "nl": "Alle eerdere Postvak IN-opties en het tabblad «Beheersbare werkstroom» (local) zijn volledig hersteld, het opdringerige groepenpaneel op de hoofdpagina is weggehaald en flexibele groeps-/kanaalfiltering is verplaatst naar het filtermenu (MailZoekenV2), actieve chips (MailZoekFilters), accountwisselaars en /settings#mail-settings-grouping."
+  },
+  "waarom": {
+    "uk": "За відгуком власника після встановлення 20261224-160039 верхня панель груп і спрощений уніфікований список на головній сторінці прибрали частину штатних опцій Пошти й конфліктували з призначеним меню фільтрів та налаштуваннями.",
+    "nl": "Volgens feedback van de eigenaar na uitgave 20261224-160039 verborgen het vaste groepenpaneel en de vereenvoudigde hoofdlijst te veel bestaande e-mailopties en hoorden deze filters thuis in het filtermenu en de instellingen."
+  },
+  "tak": "feature/mailgroep-001-20261224-140912",
+  "pr": null,
+  "onderwerpen": [
+    "mail-groepering"
+  ]
+}

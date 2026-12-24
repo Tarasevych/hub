@@ -223,8 +223,8 @@ export async function main(): Promise<number> {
   // 6. de echte catalogus
   const echt = (uk: string) => UI_ELEMENTEN.filter((e) => e.uk === uk).map((e) => `${e.dienst}/${e.tab}`);
   const in_ = (uk: string, bestand: string, soort = '') => UI_ELEMENTEN.filter((e) => e.uk === uk && e.bestand === bestand && (!soort || e.soort === soort)).map((e) => `${e.dienst}/${e.tab}`);
-  check('6e mail: «Поштові облікові записи» → mail/accounts (окрема вкладка local об’єднана з єдиним поштовим простором)',
-    in_('Поштові облікові записи', 'src/MailFunctioneelWeergave.tsx').includes('mail/accounts') && !in_('Звичайна пошта', 'src/MailFunctioneelWeergave.tsx').length);
+  check('6e mail: «Звичайна пошта» en «Відкласти без провини» (lokale mail) → mail/local; «Поштові облікові записи» → mail/accounts',
+    JSON.stringify(in_('Звичайна пошта', 'src/MailFunctioneelWeergave.tsx')) === '["mail/local"]' && in_('Відкласти без провини', 'src/MailFunctioneelWeergave.tsx').includes('mail/local') && in_('Поштові облікові записи', 'src/MailFunctioneelWeergave.tsx').includes('mail/accounts'));
   check('6f GitHub: «Шукати» → research, «Проєкти GitHub» → projects, «Повторити» (na de accounts-return) niet op accounts',
     in_('Шукати', 'src/GitHubWeergave.tsx').includes('github/research') && in_('Проєкти GitHub', 'src/GitHubWeergave.tsx').includes('github/projects') && !in_('Повторити', 'src/GitHubWeergave.tsx').includes('github/accounts'));
   check('6a «Підтвердити видалення» (Instellingen) → identity/account, niet personalization', JSON.stringify(in_('Підтвердити видалення', 'src/InstellingencentrumWeergave.tsx')) === '["identity/account"]' && !echt('Підтвердити видалення').includes('identity/personalization'), echt('Підтвердити видалення').join(','));

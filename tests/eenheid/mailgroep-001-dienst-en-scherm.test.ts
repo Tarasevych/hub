@@ -11,7 +11,7 @@ function zorgVoorTestOmgeving(): boolean {
   if (!process.env.DATABASE_URL_SYSTEM && !process.env.DATABASE_URL) {
     const wwPad = 'T:\\mijn-ruimte\\ontwikkeling\\testdb\\wachtwoorden.json';
     if (!existsSync(wwPad)) return false;
-    const ww = JSON.parse(readFileSync(wwPad, 'utf8')) as {
+    const ww = JSON.parse(readFileSync(wwPad, 'utf8').replace(/^\uFEFF/, '')) as {
       system?: string;
       app?: string;
       migrator?: string;
@@ -66,6 +66,16 @@ export async function main(): Promise<number> {
   const overzichtSrc = lees('src/mail/MailGroepsverzendingOverzicht.tsx');
   const werkSrc = lees('src/MailWerkruimte.tsx');
   const cssSrc = lees('src/mail/mail-groepering.css');
+  const snelleSrc = lees('src/MailSnelleInstellingen.tsx');
+  const geraamteSrc = lees('src/MailInstellingenGeraamte.tsx');
+  const zoekenV2Src = lees('src/mail-zoeken-v2/MailZoekenV2.tsx');
+  const zoekenV2Css = lees('src/mail-zoeken-v2/mail-zoeken-v2.css');
+  const filtersSrc = lees('src/MailZoekFilters.tsx');
+  const functioneelSrc = lees('src/MailFunctioneelWeergave.tsx');
+  const wisselaarSrc = lees('src/MailAccountWisselaar.tsx');
+  const kentekenSrc = lees('src/MailAccountKenteken.tsx');
+  const rijSrc = lees('src/MailBerichtRij.tsx');
+  const minRijSrc = lees('src/MailMinimumBerichtRij.tsx');
 
   check(
     'UI: усі нові компоненти використовують <Merk ... vorm="rond" />, без сирих SVG-логотипів',
@@ -76,13 +86,31 @@ export async function main(): Promise<number> {
     bewerkerSrc.includes('createPortal(') && bewerkerSrc.includes('houdTab(') && antwoordSrc.includes('createPortal(') && antwoordSrc.includes('houdTab(') && overzichtSrc.includes('createPortal('),
   );
   check(
-    'UI: прапорець mail-groepering-v1 закриває панель групування, CSS без !important і містить сірі класи',
-    werkSrc.includes("useVlag('mail-groepering-v1',false)") && cssSrc.includes('.mail-rij-ontkoppeld') && cssSrc.includes('.mail-kanaal-pil-ontkoppeld') && !cssSrc.includes('!important'),
+    'UI: прапорець mail-groepering-v1 вмикає інтеграцію без !important і містить сірі класи',
+    werkSrc.includes("useVlag('mail-groepering-v1',false)") && cssSrc.includes('.mail-rij-ontkoppeld') && cssSrc.includes('.mail-kanaal-pil-ontkoppeld') && !cssSrc.includes('!important') && !zoekenV2Css.includes('!important'),
+  );
+  check(
+    'UI: головна сторінка Вхідних не рендерить <MailGroepenBoom>, toonUnifiedInhoud чи data-mail-unified-lijst',
+    !werkSrc.includes('<MailGroepenBoom') && !werkSrc.includes('toonUnifiedInhoud') && !werkSrc.includes('data-mail-unified-lijst'),
+  );
+  const groupingIdx = snelleSrc.indexOf('mail-settings-grouping');
+  const boomInSnelleIdx = snelleSrc.indexOf('<MailGroepenBoom');
+  check(
+    'UI: MailSnelleInstellingen містить <MailGroepenBoom усередині #mail-settings-grouping та onManagedFront',
+    groupingIdx !== -1 && boomInSnelleIdx > groupingIdx && snelleSrc.includes('onManagedFront'),
+  );
+  check(
+    'UI: MailZoekenV2 підтримує вкладки groepen та kanalen, а MailZoekFilters показує активні чіпи груп/каналів',
+    zoekenV2Src.includes("'groepen'") && zoekenV2Src.includes("'kanalen'") && filtersSrc.includes('actieveGroepNaam') && filtersSrc.includes('actiefKanaalLabel'),
+  );
+  check(
+    'UI: MailFunctioneelWeergave відновлює керований фронт tab !== \'local\'',
+    functioneelSrc.includes("tab !== 'local'") && wisselaarSrc.includes('onSelectAlleKanalen') && kentekenSrc.includes('onSelectAlleKanalen'),
   );
   const badCyrillic = /[\u0401\u0451\u042a\u044a\u042b\u044b\u042d\u044d]/;
   check(
-    'Мова: нуль заборонених російських літер у всіх нових модулях',
-    ![kanaalSrc, boomSrc, bewerkerSrc, antwoordSrc, overzichtSrc, werkSrc, cssSrc].some((s) => badCyrillic.test(s)),
+    'Мова: нуль заборонених російських літер у всіх змінених та нових модулях',
+    ![kanaalSrc, boomSrc, bewerkerSrc, antwoordSrc, overzichtSrc, werkSrc, cssSrc, snelleSrc, geraamteSrc, zoekenV2Src, zoekenV2Css, filtersSrc, functioneelSrc, wisselaarSrc, kentekenSrc, rijSrc, minRijSrc].some((s) => badCyrillic.test(s)),
   );
 
   // ------------------------------------------------------------------ B. База даних PostgreSQL 18.6 + маршрути служби

@@ -108,15 +108,32 @@ export async function main(): Promise<number> {
     }
     const f2 = await fabRechtsOnder();
     check('кнопка «+» лишається праворуч унизу після зміни режимів', f2 === '', f2);
-    // 6.2: відкриття повних налаштувань і повернення назад у єдині «Вхідні»
-    await page.getByRole('button', { name: 'Переглянути всі налаштування', exact: true }).first().click({ timeout: 8000 });
-    await page.waitForTimeout(1000);
+    // 6.2: «Керований фронт» ↔ «Звичайна пошта» кілька разів поспіль
+    for (let ronde = 1; ronde <= 3; ronde++) {
+      if (!(await page.getByRole('button', { name: 'Керований фронт', exact: true }).first().isVisible().catch(() => false))) await page.locator('button[data-tooltip="Швидкі налаштування"]').first().click({ timeout: 8000 }).catch(() => undefined);
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${UIT}/mail-front-voor-${ronde}.png` });
+      await page.getByRole('button', { name: 'Керований фронт', exact: true }).first().click({ timeout: 8000 });
+      await page.waitForTimeout(1200);
+      const front = /Керований фронт|Почнімо з одного листа/.test(await page.locator('body').innerText());
+      await page.screenshot({ path: `${UIT}/mail-front-${ronde}.png` });
+      check(`6.2: раунд ${ronde} — «Керований фронт» відкрився`, front, page.url());
+      await page.getByRole('button', { name: /звичайн(а|ої) пошт/i }).first().click({ timeout: 8000 }).catch(() => undefined);
+      await page.waitForTimeout(1500);
+      const lijst = await page.locator('article').filter({ hasText: 'Тема листа номер' }).count();
+      await page.screenshot({ path: `${UIT}/mail-front-terug-${ronde}.png` });
+      check(`6.2: раунд ${ronde} — назад у «Звичайна пошта», список на місці`, lijst >= 5 && !(await page.locator('.mail-front-header').isVisible().catch(() => false)), `${lijst} ${page.url()}`);
+    }
+    // 6.2: вихід із фронту через бічне меню («Вхідні») і через «назад» браузера
+    await page.locator('button[data-tooltip="Швидкі налаштування"]').first().click({ timeout: 8000 }); await page.waitForTimeout(300);
+    await page.getByRole('button', { name: 'Керований фронт', exact: true }).first().click({ timeout: 8000 }); await page.waitForTimeout(1000);
     await page.locator('.canonical-sidebar a[href*="inbox"], .canonical-sidebar [data-vooruit*="inbox"]').first().click({ timeout: 8000 }).catch(async () => { await page.goBack(); });
     await page.waitForTimeout(1500);
-    check('6.2: з налаштувань через меню «Вхідні» — список на місці', await page.locator('article').filter({ hasText: 'Тема листа номер' }).count() >= 5, page.url());
-    await page.goBack(); await page.waitForTimeout(1200);
-    await page.goForward(); await page.waitForTimeout(1200);
-    check('6.2: «назад»/«вперед» браузера між налаштуваннями і поштою працюють', await page.locator('article').filter({ hasText: 'Тема листа номер' }).count() >= 5, page.url());
+    check('6.2: з фронту через меню «Вхідні» — список на місці', await page.locator('article').filter({ hasText: 'Тема листа номер' }).count() >= 5, page.url());
+    await page.goBack(); await page.waitForTimeout(1500);
+    const terugFront = /Керований фронт|Почнімо з одного листа/.test(await page.locator('body').innerText());
+    await page.goForward(); await page.waitForTimeout(1500);
+    check('6.2: «назад»/«вперед» браузера між фронтом і поштою працюють', terugFront && await page.locator('article').filter({ hasText: 'Тема листа номер' }).count() >= 5, page.url());
     await page.screenshot({ path: `${UIT}/mail-front-heen-terug.png` });
     // 3.2: вкладення в окремому вікні (можна відкрити два поруч)
     await page.evaluate(async () => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d')!; g.fillStyle = '#3b82f6'; g.fillRect(0, 0, 400, 300); const b: Blob = await new Promise((r) => c.toBlob((x) => r(x!), 'image/png')); window.dispatchEvent(new CustomEvent('mail:bijlage-venster', { detail: { blob: b, filename: 'foto.png', contentType: 'image/png' } })); window.dispatchEvent(new CustomEvent('mail:bijlage-venster', { detail: { blob: new Blob(['рядок 1\nрядок 2'], { type: 'text/plain' }), filename: 'notitie.txt', contentType: 'text/plain' } })); });

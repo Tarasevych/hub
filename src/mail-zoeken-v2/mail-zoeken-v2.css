@@ -176,3 +176,15 @@
   .mzv2-meer-kop{grid-template-columns:1fr}
   .mzv2-segment>button{font-size:12px;padding:0 3px}
 }
+/* гнучкі групи та поштові канали у штатному меню фільтрів */
+.mzv2-groepen-balk{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mzv2-groepen-balk .mzv2-link{display:inline-flex;align-items:center;gap:5px}
+.mzv2-groep-rij,.mzv2-kanaal-rij{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;border-top:1px solid var(--line)}
+.mzv2-kanaal-rij{grid-template-columns:minmax(0,1fr) auto}
+.mzv2-lijst-items>.mzv2-groep-rij:first-child,.mzv2-lijst-items>.mzv2-kanaal-rij:first-child{border-top:0}
+.mzv2-groep-rij>.mzv2-item,.mzv2-kanaal-rij>.mzv2-item{border-top:0}
+.mzv2-groep-rij[data-diepte='1']>.mzv2-item{padding-left:24px}
+.mzv2-groep-rij[data-diepte='2']>.mzv2-item{padding-left:38px}
+.mzv2-groep-stip{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+.mzv2-kanaal-rij.is-ontkoppeld{opacity:.78}
+.mzv2-kanaal-rij>.mzv2-link{display:inline-flex;align-items:center;gap:4px;margin-right:6px}
