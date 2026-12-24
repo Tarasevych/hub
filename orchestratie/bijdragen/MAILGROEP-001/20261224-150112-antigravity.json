@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "MAILGROEP-001/20261224-150112-antigravity",
+  "taakId": "MAILGROEP-001",
+  "tijd": "2026-12-24T15:01:12.540Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity IDE (Windows)",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Pavlo Tarasevych"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Створено єдиний багатопровайдерний поштовий контур MailWerkruimte з гнучким ієрархічним групуванням (mail-groepering-v1), сірим збереженням відключених скриньок, груповими й персоналізованими відповідями під ліміти сервісів без підміни скриньки та згорнутими картками розсилок.",
+    "nl": "Eengemaakte multi-provider mailwerkruimte gebouwd met flexibele hiërarchische groepering (mail-groepering-v1), grijs behoud van losgekoppelde postbussen, slimme groepsantwoorden binnen aanbiederlimieten zonder postbusvervanging en samengevouwen verzendkaarten."
+  },
+  "waarom": {
+    "uk": "Усунення прив’язки пошти до одного провайдера й жорсткого групування ниток на користь гнучких вкладених груп і безпечних масових відповідей.",
+    "nl": "Vervanging van providergebonden conversatiegroepering door vrije geneste groepen en veilige groepsverzendingen over meerdere postbussen."
+  },
+  "tak": "feature/mailgroep-001-20261224-140912",
+  "pr": null,
+  "onderwerpen": [
+    "mail-groepering"
+  ]
+}

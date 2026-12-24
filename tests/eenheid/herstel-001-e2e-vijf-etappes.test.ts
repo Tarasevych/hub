@@ -1281,7 +1281,7 @@ async function voerNiveau1F5TotF8Uit(wortel: string, uitkomsten: ToetsUitkomst[]
   await draaiToets(uitkomsten, 'L1-F8-1', 1, 'F8', 'F8.1 (MAIL-9): однорядкова мобільна шапка переглядача листа без розриву на 3 поверхи й без дірки 64 px справа', () => {
     const leesVensterCss = zonderCssOpmerkingen(leesBestandVeilig(wortel, 'src/mail/lees-venster.css'));
     const compactKopCss = zonderCssOpmerkingen(leesBestandVeilig(wortel, 'src/mail/mail-lezer-compact-kop.css'));
-    const werkruimteCss = zonderCssOpmerkingen(leesBestandVeilig(wortel, 'src/google-mail-werkruimte.css'));
+    const werkruimteCss = zonderCssOpmerkingen(leesBestandVeilig(wortel, 'src/mail-werkruimte.css'));
     const aantalImp = (werkruimteCss.match(/!important/g) || []).length;
     eis(
       /\[data-lees-modus=['"]telefoon['"]\][^{]*\.google-mail-reader\s*>\s*header\s*\{[^}]*padding-right:\s*12px/.test(leesVensterCss),
@@ -1295,7 +1295,7 @@ async function voerNiveau1F5TotF8Uit(wortel: string, uitkomsten: ToetsUitkomst[]
       aantalImp <= 4 &&
         !/\.google-mail-reader-backdrop\s+\.google-mail-reader\s*>\s*header\s*\{[^}]*!important/.test(werkruimteCss) &&
         !/(?<!:not\()\[data-lees-modus=['"]telefoon['"]\][^{]*\{[^}]*!important/.test(werkruimteCss),
-      `Мобільне правило шапки у google-mail-werkruimte.css:26 мусить виключати :not([data-lees-modus='telefoon']) і не перевищувати базовий поріг !important <= 4 (знайдено: ${aantalImp})`,
+      `Мобільне правило шапки у mail-werkruimte.css:26 мусить виключати :not([data-lees-modus='telefoon']) і не перевищувати базовий поріг !important <= 4 (знайдено: ${aantalImp})`,
     );
   });
 
@@ -1757,7 +1757,7 @@ async function voerNiveau1F9TotF12Uit(wortel: string, kortTmp: string, uitkomste
       [/^b3-lazy-preview:Mail[A-Za-z]+Preview$/, 31],
       [/^a11y-hub-(?:workspace-h1-visible|empty-h2)$/, 2],
       [/^mail-provider-reconcile-(?:ui:|cache-before-select$)/, 2],
-      [/^b4-important-free:src\/(?:google-mail-werkruimte|mail-zijbalk-navigatie|mail-gesprek-bewerker)\.css$/, 3],
+      [/^b4-important-free:src\/(?:mail-werkruimte|mail-zijbalk-navigatie|mail-gesprek-bewerker)\.css$/, 3],
     ];
     try {
       const run = spawnSync(process.execPath, ['scripts/l002-audit.mjs'], {
@@ -1830,14 +1830,14 @@ async function voerNiveau1F9TotF12Uit(wortel: string, kortTmp: string, uitkomste
       const n = telImp(inhoud);
       if (n > 0) overtredingen.push(`${rel} (${n} > 0)`);
     }
-    const werkCss = zonderCssOpmerkingen(leesBestandVeilig(wortel, 'src/google-mail-werkruimte.css'));
+    const werkCss = zonderCssOpmerkingen(leesBestandVeilig(wortel, 'src/mail-werkruimte.css'));
     const werkImp = telImp(werkCss);
     if (
       werkImp > 4 ||
       /\.google-mail-reader-backdrop\s+\.google-mail-reader\s*>\s*header\s*\{[^}]*!important/.test(werkCss) ||
       /(?<!:not\()\[data-lees-modus=['"]telefoon['"]\][^{]*\{[^}]*!important/.test(werkCss)
     ) {
-      overtredingen.push(`src/google-mail-werkruimte.css (кількість=${werkImp}, поріг<=4 та 0 на telefoon)`);
+      overtredingen.push(`src/mail-werkruimte.css (кількість=${werkImp}, поріг<=4 та 0 на telefoon)`);
     }
     const bewCss = zonderCssOpmerkingen(leesBestandVeilig(wortel, 'src/mail-gesprek-bewerker.css'));
     const bewImp = telImp(bewCss);

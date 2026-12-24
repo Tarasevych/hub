@@ -53,7 +53,7 @@ function Kop() {
     </header>
   );
 }
-// Nagebootst leesvenster (zelfde opberg-/terugzetpatroon als GoogleMailWerkruimte): een PERSOONLIJKE brief mag na de wissel niet
+// Nagebootst leesvenster (zelfde opberg-/terugzetpatroon als MailWerkruimte): een PERSOONLIJKE brief mag na de wissel niet
 // zichtbaar blijven in de technische ruimte en moet terugkomen in de gewone ruimte (met het half getypte antwoord).
 function LeesStand() {
   const ruimte = useHuidigeRuimte();

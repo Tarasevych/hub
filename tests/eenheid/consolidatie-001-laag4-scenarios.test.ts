@@ -415,7 +415,7 @@ test('L4-S01: Пошта з вкладенням → Спільний перег
     );
     const mailBronnen = [
       ...alleBestandenOnder('src/mail', /\.tsx?$/),
-      'src/GoogleMailWerkruimte.tsx',
+      'src/MailWerkruimte.tsx',
     ]
       .filter((p) => existsSync(resolve(process.cwd(), p)))
       .map(lees)

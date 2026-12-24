@@ -151,7 +151,7 @@ export async function main(): Promise<number> {
     'src/huis/HuisPagina.tsx',
     'src/cloud-vnext/CloudPagina.tsx',
     'src/CloudFunctioneelWeergave.tsx',
-    'src/GoogleMailWerkruimte.tsx',
+    'src/MailWerkruimte.tsx',
   ];
   const zonderAb = onderdomeinen.filter((p) => {
     const s = lees(p);

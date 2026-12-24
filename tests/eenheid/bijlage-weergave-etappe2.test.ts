@@ -52,7 +52,7 @@ export async function main(): Promise<number> {
   check('slechts één afzenderbevinding', vals.bevindingen.filter((b) => b.sleutel === 'afzender').length === 1);
 
   // bedrading
-  const gmw = readFileSync('src/GoogleMailWerkruimte.tsx', 'utf8');
+  const gmw = readFileSync('src/MailWerkruimte.tsx', 'utf8');
   check('Escape sluit een ingeklapte viewer niet (met vlag)', gmw.includes("/* etap 2: Escape sluit een ingeklapte viewer niet */if(event.key==='Escape'&&attachmentMinimized&&gedeeldeRef.current)return;if(event.key==='Escape'){event.preventDefault();closeAttachment();return}"));
   check('mailbalk achter de viewer inert', gmw.includes("useAchterInert(weergaveOpen,'.google-mail-reader > header')"));
   check('vegen alleen met vlag, open en niet ingezoomd', gmw.includes('useVeeg(attachmentDialogRef,gedeeldeWeergave&&!!attachmentPreview&&!attachmentMinimized,r=>adjacentAttachment(r),attachmentZoom>1.01)'));

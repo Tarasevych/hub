@@ -1,7 +1,7 @@
 // POSTA-VENSTERS-HERSTEL v1 (Grok: hub.tarasevych.com) — strengere herkenning van compacte JOSE (JWS/JWT/JWE).
 // De oude test telde alleen stukken tussen punten: een zip, een onbekend binair bestand of gewone tekst met twee of vier punten
 // werd dan «JWK · application/jose». Met de vlag aan moet elk deel base64url zijn en moet de kop een echte JSON-kop zijn
-// (JWS: «alg»; JWE: «alg» en «enc»). De schakelaar staat op moduleniveau; GoogleMailWerkruimte zet hem volgens de vlag.
+// (JWS: «alg»; JWE: «alg» en «enc»). De schakelaar staat op moduleniveau; MailWerkruimte zet hem volgens de vlag.
 let strikt = false;
 export const zetStrikteJose = (aan: boolean) => { strikt = aan; };
 export const strikteJoseAan = () => strikt;

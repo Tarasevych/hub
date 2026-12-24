@@ -91,7 +91,7 @@ Eveneens buiten de broncodenaamgeving: `migrations/` (migratienamen vastgelegd i
 | Nieuwe naam | Oude naam | Inhoud (exports; eerste regel van commentaar) |
 |---|---|---|
 | `backend/mail-uitstel.ts` | `backend/mail-snooze.ts` | export: `createMailSnoozeRoutes` |
-| `src/GoogleMailWerkruimte.tsx` | `src/GoogleMailWorkspace.tsx` | export: `GoogleMailWorkspace (default)` |
+| `src/MailWerkruimte.tsx` | `src/GoogleMailWorkspace.tsx` | export: `MailWerkruimte (default)` |
 | `src/MailBerichtTekst.tsx` | `src/MailMessageBody.tsx` | export: `MailMessageBody (default)` |
 | `src/MailDichtheidProfielBewerker.tsx` | `src/MailDensityProfileEditor.tsx` | export: `MailDensityProfileEditor (default)` |
 | `src/MailGeminimaliseerdeKijker.tsx` | `src/MailMinimizedViewer.tsx` | export: `MailMinimizedViewer (default)` |
@@ -105,7 +105,7 @@ Eveneens buiten de broncodenaamgeving: `migrations/` (migratienamen vastgelegd i
 | `src/MailLezerZoekNavigator.tsx` | `src/MailReaderSearchNavigator.tsx` | export: `MailReaderSearchNavigator (default)` |
 | `src/MailUitstelBediening.tsx` | `src/MailSnoozeControl.tsx` | export: `MailSnoozeControl (default)` |
 | `src/MailVertalingBalk.tsx` | `src/MailTranslationBar.tsx` | export: `MailTranslationBar (default)` |
-| `src/google-mail-werkruimte.css` | `src/google-mail-workspace.css` |  |
+| `src/mail-werkruimte.css` | `src/google-mail-workspace.css` |  |
 | `src/lezer-venster.ts` | `src/reader-venster.ts` | export: `readerZwevend`, `pasToe`, `wissel`, `koppel` — 2.1: «Venster verkleinen» voor de berichtweergave — het bericht wordt een zwevend venster boven de e-mail: versleepbaar via de bovenbalk, |
 | `src/mail-bericht-tekst.css` | `src/mail-message-body.css` |  |
 | `src/mail-dichtheid-profiel-bewerker.css` | `src/mail-density-profile-editor.css` |  |

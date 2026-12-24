@@ -22,7 +22,7 @@ export async function main(): Promise<number> {
   check('voorkeur: deelupdates worden samengevoegd', leesVoorkeur().fit === 'page' && leesVoorkeur().zoom === 1.5);
   opslag.set('mr-bijlage-v2-weergave', '{kapot'); check('voorkeur: kapotte JSON breekt niets', leesVoorkeur().fit === 'width');
   // poort in de werkruimte: oude kop blijft als «oud» volledig aanwezig, vlag via useVlag
-  const gmw = readFileSync('src/GoogleMailWerkruimte.tsx', 'utf8');
+  const gmw = readFileSync('src/MailWerkruimte.tsx', 'utf8');
   check('poort: header in BijlageV2Kop en stage in BijlageV2Omhulsel', /<BijlageV2Kop\s+oud=\{null\}\s+lang=\{lang\}/.test(gmw));
   check('poort: stage in BijlageV2Omhulsel', /<BijlageV2Omhulsel><section className='mail-viewer-stage'>/.test(gmw));
   const poort = readFileSync('src/bijlage-v2/Poort.tsx', 'utf8');

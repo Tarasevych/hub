@@ -37,7 +37,7 @@ export async function main(): Promise<number> {
   const css = lees('src/mail-rij-2026-10-18.css');
   const chrome = lees('src/canoniek-omlijsting.css');
   const thread = lees('src/mail-gesprek-bewerker.css');
-  const ws = lees('src/google-mail-werkruimte.css');
+  const ws = lees('src/mail-werkruimte.css');
 
   // ---------------------------------------------------------------- paletten (alle keuzes van de site × licht/donker)
   const uitCss = (sel: string): W => {
@@ -55,7 +55,7 @@ export async function main(): Promise<number> {
   check(`paletten: ${6 + SECTIES.length * 2} combinaties ingelezen (grifel, violet uit canoniek-omlijsting.css; puur en kleur uit paletten.ts)`, paletten.length === 6 + SECTIES.length * 2 && paletten.every((p) => /^#/.test(p.w.panel) && /^#/.test(p.w.accent) && /^#/.test(p.w.muted)), paletten.filter((p) => !/^#/.test(p.w.panel)).map((p) => p.naam).join());
 
   // achtergrond van gelezen rijen (ongewijzigd): licht surface2 72 % op panel, donker panel 62 % op zwart
-  check('fon прочитаних: formules in google-mail-werkruimte.css ongewijzigd', ws.includes('--mail-read-surface:color-mix(in srgb,var(--surface2) 72%,var(--panel) 28%)') && ws.includes('--mail-read-surface:color-mix(in srgb,var(--panel) 62%,#000 38%)'));
+  check('fon прочитаних: formules in mail-werkruimte.css ongewijzigd', ws.includes('--mail-read-surface:color-mix(in srgb,var(--surface2) 72%,var(--panel) 28%)') && ws.includes('--mail-read-surface:color-mix(in srgb,var(--panel) 62%,#000 38%)'));
   const gelezen = (p: { w: W; donker: boolean }) => (p.donker ? meng(p.w.panel, '#000000', 0.62) : meng(p.w.surface2, p.w.panel, 0.72));
 
   // nieuwe waarden uit de CSS halen (de test rekent met wat er echt staat)
@@ -131,12 +131,12 @@ export async function main(): Promise<number> {
   check('порядок блоків з редактора збережено (відправник, аватар, дата, текст)', r2.kolommen.join() === 'sender,avatar,date,copy' && r2.vars['--mail-bulky-c-date'] === '3');
   const r3 = mailBulkyRaster({ ...b, showAvatar: false, showSnippet: false });
   check('без аватара й уривка: відправник | тема | дата', r3.kolommen.join() === 'sender,subject,date' && !r3.vars['--mail-bulky-c-avatar']);
-  const gw = lees('src/GoogleMailWerkruimte.tsx');
+  const gw = lees('src/MailWerkruimte.tsx');
   check('сітка вмикається лише для «Громіздкого» (змінні лише при density==="bulky", CSS лише [data-density-mode=bulky] і > 720 px)', gw.includes("...(density==='bulky'?mailBulkyRaster(activeDensityProfile).vars:{})") && /@media \(min-width:721px\)\{\s*html body \.google-mail-workspace\[data-density-mode='bulky'\]/.test(css));
 
   // ---------------------------------------------------------------- 4. :focus-visible
   const scan = () => {
-    const files = readdirSync('src').filter((f) => /^(mail-.*|google-mail-werkruimte)\.css$/.test(f) && f !== 'mail-rij-2026-10-18.css');
+    const files = readdirSync('src').filter((f) => /^(mail-.*|mail-werkruimte)\.css$/.test(f) && f !== 'mail-rij-2026-10-18.css');
     const zonder = new Set<string>(), met = new Set<string>();
     for (const f of files) {
       const t = lees(`src/${f}`).replace(/\/\*[\s\S]*?\*\//g, '');

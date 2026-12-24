@@ -1,7 +1,7 @@
 // Acties met een brief — één bron van waarheid (blok 1, 25.10.2026, punt 1.2). Puur (geen DOM, geen React), zoals shared/plaatsing.ts.
 //
 // Vroeger had elk oppervlak zijn eigen kopie: knoppen en ⋮ van de rij (MailRijSnelleActies), de instellingen van de snelle acties,
-// de selectiebalk met zijn menu «›» op de telefoon, de acties van het leesvenster (GoogleMailWerkruimte), de onderbalk op de telefoon
+// de selectiebalk met zijn menu «›» op de telefoon, de acties van het leesvenster (MailWerkruimte), de onderbalk op de telefoon
 // (MailLezerWerkbalk), de veegknoppen (MailBerichtRij) en het sneltoetsenoverzicht — met verschillende namen en vijf manieren om
 // te kleuren (o.a. CSS op de tekst van aria-label). Nu geeft dit register per actie: groep, toon, teksten (uk + nl, lang en kort,
 // voor meerdere brieven, voor de instellingen en het overzicht), sneltoets en toestanden (gelezen/ongelezen, ster aan/uit …).

@@ -17,7 +17,7 @@ export async function main() {
   const css = lees('src/bewerker/opsteller.css');
   const menuCss = lees('src/mail-opstel-bewerker.css');
   const dialoog = lees('src/MailNieuwBerichtDialoog.tsx');
-  const werk = lees('src/GoogleMailWerkruimte.tsx');
+  const werk = lees('src/MailWerkruimte.tsx');
   const kiezer = lees('src/bewerker/SjabloonKiezer.tsx');
   const schil = lees('src/bewerker/Opsteller.tsx');
 

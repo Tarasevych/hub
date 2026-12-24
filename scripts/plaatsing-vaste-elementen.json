@@ -31,9 +31,9 @@
   "src/drive-browser.css :: .drive-viewer-backdrop",
   "src/extensie-bijwerk-band.css :: .ext-band",
   "src/extern/extern.css :: .rb-sessie",
-  "src/google-mail-werkruimte.css :: .google-mail-attachment-backdrop",
-  "src/google-mail-werkruimte.css :: .google-mail-reader-backdrop",
-  "src/google-mail-werkruimte.css :: .mail-top-command-bar",
+  "src/mail-werkruimte.css :: .google-mail-attachment-backdrop",
+  "src/mail-werkruimte.css :: .google-mail-reader-backdrop",
+  "src/mail-werkruimte.css :: .mail-top-command-bar",
   "src/impersonatie/impersonatie.css :: .imp-band",
   "src/impersonatie/impersonatie.css :: .imp-einde",
   "src/impersonatie/impersonatie.css :: .imp-pil",
@@ -506,6 +506,10 @@
   {
    "sleutel": "src/canoniek-meldingencentrum.css :: .puls-live-pil, .puls-typ-wacht-pil",
    "reden": "MELDGROEP-001: тиха «Жива капсула перебігу» та індикатор очікування набору винесені у незалежний фіксований портал біля видимого дзвіночка поза .canonical-account-anchor, щоб не змінювати --plaats-boven-reserve / --plaats-boven-onder і не зсувати верхню смугу Пошти."
+  },
+  {
+   "sleutel": "src/mail/mail-groepering.css :: .mail-groep-venster-scherm",
+   "reden": "MAILGROEP-001: тимчасова фіксована підкладка модальних вікон редактора груп, групової відповіді та списку отримувачів (createPortal у document.body поза шапкою, не змінює --plaats-boven-reserve)."
   }
  ],
  "kopReserves": [

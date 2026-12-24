@@ -69,7 +69,7 @@ export function wisselRijen(o: { taal: Taal; google: readonly WisselGoogle[]; co
     const werkt = c.status === 'connected' || c.status === 'initial_sync';
     uit.push({
       sleutel: `microsoft:${c.id}`, soort: 'microsoft', id: c.id, email: c.email, titel: c.email, dienst: outlook?.naam || 'Outlook',
-      merk: outlook?.merk || 'microsoftoutlook', picture: '', hoofd: false, kiesbaar: false,
+      merk: outlook?.merk || 'microsoftoutlook', picture: '', hoofd: false, kiesbaar: werkt,
       stand: werkt ? `${outlook?.naam || 'Outlook'} · ${t(taal, 'підключено', 'gekoppeld')}` : `${outlook?.naam || 'Outlook'} · ${t(taal, 'потрібна дія', 'actie nodig')}`,
       aandacht: !werkt,
     });

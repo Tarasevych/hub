@@ -15,7 +15,7 @@ export type LeesBreedte = 'smal' | 'midden' | 'breed';
 export type LeesPaneel = 'none' | 'right' | 'below';
 
 /** Onder deze schermbreedte (CSS-px) is het een telefoon: het venster vult het scherm. Zelfde grens als `(max-width:720px)` in de CSS
- *  en `mobileViewport` in GoogleMailWerkruimte. */
+ *  en `mobileViewport` in MailWerkruimte. */
 export const TELEFOON_TOT = 721;
 /** Breedteklassen van het venster zelf: < 560 smal (telefoonopmaak), < 1100 midden, anders breed (ruimte voor context ernaast). */
 export const SMAL_TOT = 560;

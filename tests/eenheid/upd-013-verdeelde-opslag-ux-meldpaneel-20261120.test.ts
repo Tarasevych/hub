@@ -135,8 +135,8 @@ await test('5) Досьє MELDPANEEL-001 перенесено, а втрачен
   assert.match(kaart, /Знову відкрити/);
 });
 
-await test('6) Ліниве розбиття моноліту GoogleMailWerkruimte зменшує початкову збірку пошти', () => {
-  const mail = lees('src/GoogleMailWerkruimte.tsx');
+await test('6) Ліниве розбиття моноліту MailWerkruimte зменшує початкову збірку пошти', () => {
+  const mail = lees('src/MailWerkruimte.tsx');
   const lazyMatches = mail.match(/React\.lazy\s*\(|lazy\s*\(/g) || [];
   assert.ok(lazyMatches.length >= 10, `Очікувалось >= 10 лінивих підмодулів, знайдено ${lazyMatches.length}`);
   assert.ok(existsSync(path.join(ROOT, 'src/mail/MailWerkruimteExtra.ts')));

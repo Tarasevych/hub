@@ -63,7 +63,7 @@ export async function main(): Promise<number> {
   check('migratie 0310: uit, standaard uit, ON CONFLICT DO NOTHING, ≤ 300 tekens', Boolean(oms) && oms![1].length <= 300);
   const u = VLAG_UITLEG['bijlage-weergave-gedeeld-v1'];
   check('uitleg aanwezig', Boolean(u && u.naam && u.wat && u.wanneer && u.gevolg));
-  const gmw = readFileSync('src/GoogleMailWerkruimte.tsx', 'utf8');
+  const gmw = readFileSync('src/MailWerkruimte.tsx', 'utf8');
   check('werkruimte: vlag standaard uit', gmw.includes('useVlag(WEERGAVE_VLAG,false)'));
   check('werkruimte: oude kop blijft bij vlag uit', gmw.includes('{gedeeldeWeergave?<WeergaveKop ') && gmw.includes(':<BijlageV2Kop oud='));
 

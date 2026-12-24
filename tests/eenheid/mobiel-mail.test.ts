@@ -79,16 +79,16 @@ export async function main(): Promise<number> {
   check('smal scherm: actieknoppen van de kaart 44×44 en altijd zichtbaar (geen hover-only)', /footer > div button\{width:44px;height:44px/.test(smal) && !/\.mail-attachment-card:hover/.test(passend));
   check('PDF in een kaart altijd als miniatuur i.p.v. een <iframe> met de browser-PDF-balk en eigen scrollbar (F9, ook desktop)', /if\(kind==='pdf'\)return <MailAttachmentMiniature/.test(kaart) && !kaart.includes('<iframe'));
   // ---------------- F9 (live-audit 19.10): werkbank onder de lezer, Esc sloot niet, naam/grootte onzichtbaar, EN-labels
-  check('F9: werkbank (bijlage-voorbeeld) ligt boven de lezer (z-index 232 > 230)', /html body \.google-mail-attachment-backdrop\{z-index:232\}/.test(passend) && /\.google-mail-reader-backdrop\{position:fixed;inset:0;z-index:230/.test(zonderCommentaar(lees(`${W}/src/mail-lezer-verbeteringen.css`)) + zonderCommentaar(lees(`${W}/src/google-mail-werkruimte.css`))));
+  check('F9: werkbank (bijlage-voorbeeld) ligt boven de lezer (z-index 232 > 230)', /html body \.google-mail-attachment-backdrop\{z-index:232\}/.test(passend) && /\.google-mail-reader-backdrop\{position:fixed;inset:0;z-index:230/.test(zonderCommentaar(lees(`${W}/src/mail-lezer-verbeteringen.css`)) + zonderCommentaar(lees(`${W}/src/mail-werkruimte.css`))));
   {
-    const ws = lees(`${W}/src/GoogleMailWerkruimte.tsx`);
+    const ws = lees(`${W}/src/MailWerkruimte.tsx`);
     check('F9: Esc sluit de werkbank direct (closeAttachment) en de dialoog krijgt focus bij openen (tabIndex -1 + focus), zodat Esc niet in het mail-iframe blijft hangen', /if\(event\.key==='Escape'\)\{event\.preventDefault\(\);closeAttachment\(\);return\}/.test(ws) && /dialoog\.focus\(\{preventScroll:true\}\)/.test(ws) && /ref=\{attachmentDialogRef\} tabIndex=\{-1\} className='google-mail-attachment-preview'/.test(ws));
   }
   check('F9: voorbeeldkaart — naam op een eigen regel boven de knoppen (kolom), knoppen wikkelen; op desktop 25 px zodat 5 knoppen in 132–150 px passen', /\.mail-attachment-card\[data-presentation='preview'\] > footer\{flex-direction:column/.test(passend) && /\.mail-attachment-card\[data-presentation='preview'\] > footer > div\{flex-wrap:wrap/.test(passend) && /@media \(width >= 721px\)\{html body \.mail-attachment-card\[data-presentation='preview'\] > footer > div button\{width:25px;height:25px\}\}/.test(passend));
   check('F9: kaartknoppen hebben uk/nl aria-labels (geen «Save»/«Download»/«Search match»)', !/aria-label=\{`Save /.test(kaart) && !/aria-label=\{`Download /.test(kaart) && !kaart.includes("'Search match'") && kaart.includes("t('Зберегти','Opslaan')") && kaart.includes("t('Завантажити','Downloaden')") && /<MailAttachmentCard lang=\{lang\}/.test(lees(`${W}/src/MailGesprekInhoud.tsx`)));
   // ---------------- F10/F11 (lezer): verouderde draad-cache, ⓘ-popover
   {
-    const ws = lees(`${W}/src/GoogleMailWerkruimte.tsx`), draad = lees(`${W}/src/MailGesprekInhoud.tsx`), balk = lees(`${W}/src/MailLezerWerkbalk.tsx`);
+    const ws = lees(`${W}/src/MailWerkruimte.tsx`), draad = lees(`${W}/src/MailGesprekInhoud.tsx`), balk = lees(`${W}/src/MailLezerWerkbalk.tsx`);
     check('F10: gecachete draad zonder het geopende bericht (nieuw antwoord) wordt niet gebruikt → live ophalen', /mustInclude=''(?:,\s*anchorMessageId='')?\)=>/.test(ws) && /\(!mustInclude\|\|cached\.some\(item=>item\.id===mustInclude\)\)/.test(ws) && /loadThread\(threadId,targetAccountId,false,request,messageId(?:,[^)]+)?\)/.test(ws) && /loadThread\(detail\.threadId,currentDetailAccountId,false,detailRequest\.current,detail\.id(?:,[^)]+)?\)/.test(ws));
     check('F11: ⓘ-popover staat bij de knop (rect.left) i.p.v. rechts uitgelijnd (altijd «links vast»); Esc sluit alleen de popover (capture + preventDefault) en de lezer negeert Esc zolang de popover open is', /Math\.max\(minLeft,rect\.left\)\)/.test(draad) && /event\.key==='Escape'&&!event\.defaultPrevented\)\{event\.preventDefault\(\);event\.stopPropagation\(\);closeDetails\(\)/.test(draad) && balk.includes(".mail-thread-message-details-popover,.mail-new-message-backdrop"));
   }
@@ -96,7 +96,7 @@ export async function main(): Promise<number> {
   check('F12: instellingen hebben niet twee secties «Відправники»: «Фото й колір відправників» (lijstopmaak) en «Перевірка відправників» (Безпека)', lees(`${W}/src/MailSnelleInstellingen.tsx`).includes("t('Фото й колір відправників','Foto en kleur van afzenders')") && lees(`${W}/src/MailInstellingenGeraamte.tsx`).includes("label:'Перевірка відправників'") && lees(`${W}/src/afzenders/AfzendersBeheer.tsx`).includes("'Перевірка відправників', 'Afzenderverificatie'") && !lees(`${W}/src/MailSnelleInstellingen.tsx`).includes("t('Відправники','Afzenders')"));
   // ---------------- F1/F4/F6 contacten
   {
-    const css = lees(`${W}/src/afzenders/contacten.css`), cw = lees(`${W}/src/afzenders/ContactenWeergave.tsx`), ws = lees(`${W}/src/GoogleMailWerkruimte.tsx`);
+    const css = lees(`${W}/src/afzenders/contacten.css`), cw = lees(`${W}/src/afzenders/ContactenWeergave.tsx`), ws = lees(`${W}/src/MailWerkruimte.tsx`);
     // Punt 15 (19.10.2026): 240 bleek nog te laag — de zijbalk in de ladenstand staat op 260 (scrim 250), dus de melding lag
     // alsnog «під бічним меню». Nu 270, en op een breed scherm is het een echt venster (laag 100 000, vensters.tsx).
     check('F1: .ctv-melding ligt boven de zijbalk, ook in de ladenstand (260/scrim 250): z-index 270', /\.ctv-melding \{ position: fixed; z-index: 270;/.test(css) && !/z-index: 240/.test(css));
@@ -130,7 +130,7 @@ export async function main(): Promise<number> {
   // ---------------- 5. geen vaste breedtes > 320 px en overal geladen
   const vast = [...passend.matchAll(/(?<![-\w])(?:min-)?width:\s*(\d+)px/g)].map((m) => Number(m[1])).filter((n) => n > 320);
   check('mail-mobiel-passend.css zet nergens een vaste breedte > 320 px', vast.length === 0, vast.join(','));
-  const laders = ['src/GoogleMailWerkruimte.tsx', 'src/MailBerichtTekst.tsx', 'src/MailBijlageKaart.tsx', 'src/MailBijlageVoorbeeld.tsx', 'src/MailBijlageVensters.tsx', 'src/voorbeeld/VoorbeeldVenster.tsx'];
+  const laders = ['src/MailWerkruimte.tsx', 'src/MailBerichtTekst.tsx', 'src/MailBijlageKaart.tsx', 'src/MailBijlageVoorbeeld.tsx', 'src/MailBijlageVensters.tsx', 'src/voorbeeld/VoorbeeldVenster.tsx'];
   const zonder = laders.filter((f) => !/mail-mobiel-passend\.css/.test(lees(`${W}/${f}`)));
   check('de mobiele CSS wordt geladen door lezer, werkbank, kaart, losse vensters en voorbeeld (ook bij lazy laden)', zonder.length === 0, zonder.join(','));
   return einde();

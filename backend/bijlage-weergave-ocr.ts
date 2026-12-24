@@ -8,7 +8,7 @@ import type { IncomingMessage } from 'node:http';
 import { error, json, rateLimit } from '../server/platform';
 import type { RouterContext, RouterMiddleware } from '../server/platform/router';
 import { leesLadeBestandVoorDelen } from './cloud-vnext-bestanden';
-import { leesMailBijlageVoorOcr } from './google-suite-mail-browser';
+import { leesMailBijlageVoorOcr } from './mail-postvak-dienst';
 import { huidigeLade, ladeVoorVerzoek, MailRuimteFout, metLade } from './mail-ruimte';
 import { can, rejectForeignOwnerUserId } from './rbac';
 import { RuimteFout } from './ruimte-scheiding';

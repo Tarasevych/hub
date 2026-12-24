@@ -332,18 +332,30 @@ export function controleerSmtpTlsBeleid(config: Partial<SmtpProfielConfig> | nul
   };
 }
 
-/** Надсилання листа по SMTP із примусовим TLS 1.2+ і перевіркою сертифіката (без тихого відключення TLS). */
-export async function smtpVerzend(
+/** Надсилання листа по SMTP (1 або кільком отримувачам через RCPT TO) із примусовим TLS 1.2+ і перевіркою сертифіката. */
+export async function smtpVerzendMeerdere(
   ruweConfig: Partial<SmtpProfielConfig>,
   afzenderAdres: string,
-  ontvangerAdres: string,
+  ontvangerAdressen: string[],
   rawMime: string,
 ): Promise<{ berichtId: string }> {
   const cfg = controleerSmtpTlsBeleid(ruweConfig);
   const timeoutMs = cfg.timeoutMs ?? 12_000;
   const helo = valideerKopWaarde(cfg.heloNaam || EMAIL_AFZENDER_DOMEIN, 'EHLO');
   const from = valideerKopWaarde(afzenderAdres, 'MAIL_FROM');
-  const to = valideerOntvangerAdres(ontvangerAdres);
+  const uniekOntvangers: string[] = [];
+  const gezien = new Set<string>();
+  for (const rauw of ontvangerAdressen) {
+    const to = valideerOntvangerAdres(rauw);
+    const norm = to.toLowerCase();
+    if (!gezien.has(norm)) {
+      gezien.add(norm);
+      uniekOntvangers.push(to);
+    }
+  }
+  if (uniekOntvangers.length < 1 || uniekOntvangers.length > 500) {
+    throw new Error('SMTP_ONTVANGER_AANTAL_ONGELDIG');
+  }
 
   let lijn: SmtpLijn | null = null;
   try {
@@ -420,9 +432,11 @@ export async function smtpVerzend(
     const mf = await lijn.wachtCode();
     if (mf.code !== 250) throw new Error(`SMTP_MAIL_FROM_${mf.code}`);
 
-    lijn.stuur(`RCPT TO:<${to}>`);
-    const rt = await lijn.wachtCode();
-    if (rt.code !== 250 && rt.code !== 251) throw new Error(`SMTP_RCPT_TO_${rt.code}`);
+    for (const to of uniekOntvangers) {
+      lijn.stuur(`RCPT TO:<${to}>`);
+      const rt = await lijn.wachtCode();
+      if (rt.code !== 250 && rt.code !== 251) throw new Error(`SMTP_RCPT_TO_${rt.code}`);
+    }
 
     lijn.stuur('DATA');
     const dt = await lijn.wachtCode();
@@ -439,6 +453,16 @@ export async function smtpVerzend(
   } finally {
     lijn?.sluit();
   }
+}
+
+/** Надсилання листа по SMTP із примусовим TLS 1.2+ і перевіркою сертифіката (без тихого відключення TLS). */
+export async function smtpVerzend(
+  ruweConfig: Partial<SmtpProfielConfig>,
+  afzenderAdres: string,
+  ontvangerAdres: string,
+  rawMime: string,
+): Promise<{ berichtId: string }> {
+  return smtpVerzendMeerdere(ruweConfig, afzenderAdres, [ontvangerAdres], rawMime);
 }
 
 // ------------------------------------------------------------------------------------------------ три адаптери доставки

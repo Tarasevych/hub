@@ -148,7 +148,7 @@ export async function main(): Promise<number> {
   check('C geen hex in de oppervlak-CSS die hier veranderde (rij, menu, R8, leesvenster, onderbalk)', ![gb.split('.google-mail-row.mail-row-semantic-order:is(')[1] || '', snel, zc(lees('src/mail-ux-beoordeling-20261021.css')), go].some((c) => HEX.test(c)));
 
   // ------------------------------------------------------------------ D. de zeven kopieën zijn weg: elk oppervlak gebruikt het register
-  const rij = lees('src/MailRijSnelleActies.tsx'), sel = lees('src/MailSelectieWerkbalk.tsx'), wb = lees('src/MailLezerWerkbalk.tsx'), ws = lees('src/GoogleMailWerkruimte.tsx');
+  const rij = lees('src/MailRijSnelleActies.tsx'), sel = lees('src/MailSelectieWerkbalk.tsx'), wb = lees('src/MailLezerWerkbalk.tsx'), ws = lees('src/MailWerkruimte.tsx');
   const bericht = lees('src/MailBerichtRij.tsx'), minimum = lees('src/MailMinimumBerichtRij.tsx'), inst = lees('src/MailRijSnelleActieInstellingen.tsx'), hulp = lees('src/mail/SneltoetsenHulp.tsx'), oog = lees('src/voorbeeld/VoorbeeldKnop.tsx');
   const eigenLabel = (src: string) => /t\('(Архівувати|До кошика|Перемістити до кошика|Позначити прочитаним|Позначити непрочитаним|Відкласти|Видалити|Архів|Кошик)'/.test(src);
   check('D 1 rij + ⋮: MailActieKnop, mailActieTekst/-Icoon/-Kenmerken; geen eigen namen of pictogrammen meer', rij.includes("import MailActieKnop,{mailActieIcoon,mailActieKenmerken}from'./mail/MailActieKnop'") && rij.includes("mailActieTekst(id,p.lang,{toestand:toestand(id)})") && !eigenLabel(rij) && !/<Archive\/>|<Trash2\/>/.test(rij) && (rij.match(/\{\.\.\.mailActieKenmerken\(/g) || []).length >= 6);

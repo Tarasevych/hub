@@ -1439,7 +1439,7 @@ test('L1-G10-01: Група 10.1 — Пошта зберігає три взає
   const bestanden = verzamelBestanden('src/bijlage-weergave', ['.ts', '.tsx'])
     .concat(verzamelBestanden('src/bijlage-v2', ['.ts', '.tsx']))
     .concat(verzamelBestanden('src/mail', ['.ts', '.tsx']))
-    .concat(['src/GoogleMailWerkruimte.tsx'])
+    .concat(['src/MailWerkruimte.tsx'])
     .filter(bestaat)
     .map(lees)
     .join('\n');

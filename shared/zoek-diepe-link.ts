@@ -7,7 +7,7 @@
 // de zuivere hulpjes om een parameter te lezen en daarna uit de adresbalk te halen.
 //
 // Wie leest wat:
-//   open_message_id + open_mail_account (+ open_attachment_id)  src/GoogleMailWerkruimte.tsx  → openMessageById (+ openAttachment)
+//   open_message_id + open_mail_account (+ open_attachment_id)  src/MailWerkruimte.tsx          → openMessageById (+ openAttachment)
 //   open_item_id   (cloud)                                       src/CloudFunctioneelWeergave.tsx, src/cloud-vnext/CloudPagina.tsx
 //   open_file_id + open_drive_principal                          src/DriveBrowser.tsx (cloud → вкладка google)
 //   open_event_id  (google:<agenda>:<gebeurtenis>)               src/agenda/Agenda.tsx (hub → вкладка calendar)

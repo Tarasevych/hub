@@ -20,7 +20,7 @@ export async function main(): Promise<number> {
   const menuV2 = lees('src/menu-v2.css');
   const gelaagd = lees('src/mail-gelaagd-postvak.css');
   const lezer = lees('src/mail-lezer-verbeteringen.css');
-  const werkruimteCss = lees('src/google-mail-werkruimte.css');
+  const werkruimteCss = lees('src/mail-werkruimte.css');
 
   check(
     '1. При .sidebar-pinned верхня командна панель пошти отримує --canonical-command-inline-start із шириною 316px',
@@ -125,13 +125,13 @@ export async function main(): Promise<number> {
     if (origCE === undefined) delete (globalThis as any).CustomEvent; else (globalThis as any).CustomEvent = origCE;
   }
 
-  // 4. Ізоляція просторів у компонентах пошти (GoogleMailWerkruimte, MailFunctioneelWeergave, MailZijbalkNavigatie).
-  const gmw = lees('src/GoogleMailWerkruimte.tsx');
+  // 4. Ізоляція просторів у компонентах пошти (MailWerkruimte, MailFunctioneelWeergave, MailZijbalkNavigatie).
+  const gmw = lees('src/MailWerkruimte.tsx');
   const func = lees('src/MailFunctioneelWeergave.tsx');
   const zijbalk = lees('src/MailZijbalkNavigatie.tsx');
 
   check(
-    '7. GoogleMailWerkruimte ізолює sessionStorage, IndexedDB-знімок, незавершені запити, відкриття листа та readerRanden при автонаведенні',
+    '7. MailWerkruimte ізолює sessionStorage, IndexedDB-знімок, незавершені запити, відкриття листа та readerRanden при автонаведенні',
     /const mailTransientKey=\(ownerUserId:string\)=>\{const r=huidigeRuimte\(\);return`tsv:mail-ui-context-v3:\$\{r==='prive'\?ownerUserId:ruimteSleutel\(r,ownerUserId\)\}`\}/.test(gmw)
       && /mailListRequestKey=\(payload:Record<string,unknown>\)=>JSON\.stringify\(\['POST','\/api\/owner\/mail\/google-suite\/messages',huidigeRuimte\(\)/.test(gmw)
       && /mailOwnerCacheScope=\(\)=>\{const r=huidigeRuimte\(\);return r==='prive'\?ownerUserId:ruimteSleutel\(r,ownerUserId\)\}/.test(gmw)

@@ -1,5 +1,5 @@
 // MAILANKER-001 (15.11.2026): одна модель лівого меню пошти для двох місць — бічного меню (MailZijbalkNavigatie.tsx)
-// і меню якорів сторінки (GoogleMailWerkruimte.tsx, «Макет»). Тут лише склад, порядок, видимість і лічильники:
+// і меню якорів сторінки (MailWerkruimte.tsx, «Макет»). Тут лише склад, порядок, видимість і лічильники:
 // що людина змінила через «Редагувати меню» (navigationItems), те однаково видно в обох меню.
 // Eén model van het linkermenu van E-mail voor het zijmenu én het ankermenu van de pagina: samenstelling, volgorde,
 // zichtbaarheid en tellers. Wat u via «Menu bewerken» wijzigt, ziet u in beide menu's.

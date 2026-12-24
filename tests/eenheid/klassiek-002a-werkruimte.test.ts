@@ -42,18 +42,18 @@ function inhoudBuitenMediaBlokken(cssInhoud: string, eersteMediaIndex: number): 
 export async function main(): Promise<number> {
   const { check, einde } = checker('klassiek-002a-werkruimte');
 
-  const werkruimteTsx = readFileSync('src/GoogleMailWerkruimte.tsx', 'utf8');
+  const werkruimteTsx = readFileSync('src/MailWerkruimte.tsx', 'utf8');
   const maquetteCss = readFileSync('src/mail/mail-werkruimte-maquette.css', 'utf8');
   const klassiekLijstCss = readFileSync('src/mail/mail-lijst-klassiek.css', 'utf8');
   const berichtRijTsx = readFileSync('src/MailBerichtRij.tsx', 'utf8');
   const minimumRijTsx = readFileSync('src/MailMinimumBerichtRij.tsx', 'utf8');
   const zelfTest = readFileSync('tests/eenheid/klassiek-002a-werkruimte.test.ts', 'utf8');
 
-  // 1. Робоча область GoogleMailWerkruimte: підключення класики, вимкнення вітрини й рейки, збереження штатного заголовка.
+  // 1. Робоча область MailWerkruimte: підключення класики, вимкнення вітрини й рейки, збереження штатного заголовка.
   const idxMaquetteCss = werkruimteTsx.indexOf('mail/mail-werkruimte-maquette.css');
   const idxKlassiekCss = werkruimteTsx.indexOf('mail/mail-lijst-klassiek.css');
   check(
-    'GoogleMailWerkruimte підключає useIsKlassiekMaquette та імпортує mail-lijst-klassiek.css одразу після mail-werkruimte-maquette.css',
+    'MailWerkruimte підключає useIsKlassiekMaquette та імпортує mail-lijst-klassiek.css одразу після mail-werkruimte-maquette.css',
     werkruimteTsx.includes('useIsKlassiekMaquette') &&
       idxMaquetteCss > 0 &&
       idxKlassiekCss > idxMaquetteCss &&
@@ -61,7 +61,7 @@ export async function main(): Promise<number> {
   );
 
   check(
-    'GoogleMailWerkruimte вимикає студійну вітрину MaquetteHeld і бічну MaquetteAnkerRail у класичних темах та зберігає штатний заголовок h1',
+    'MailWerkruimte вимикає студійну вітрину MaquetteHeld і бічну MaquetteAnkerRail у класичних темах та зберігає штатний заголовок h1',
     /isKlassiek\s*=\s*useIsKlassiekMaquette\(\)/.test(werkruimteTsx) &&
       /maquetteBasisZichtbaar\s*=\s*isMaquette\s*&&\s*!isKlassiek/.test(werkruimteTsx) &&
       /toonMaquetteHeld\s*=\s*maquetteBasisZichtbaar\s*&&\s*!isKlassiek/.test(werkruimteTsx) &&
@@ -137,7 +137,7 @@ export async function main(): Promise<number> {
 
   // 7. Перевірка мовної чистоти у всіх файлах контуру KLASSIEK-002A.
   const bestanden: readonly [string, string][] = [
-    ['src/GoogleMailWerkruimte.tsx', werkruimteTsx],
+    ['src/MailWerkruimte.tsx', werkruimteTsx],
     ['src/mail/mail-werkruimte-maquette.css', maquetteCss],
     ['src/mail/mail-lijst-klassiek.css', klassiekLijstCss],
     ['src/MailBerichtRij.tsx', berichtRijTsx],

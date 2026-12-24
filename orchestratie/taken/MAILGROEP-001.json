@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "MAILGROEP-001",
+  "agent": "antigravity",
+  "tak": "feature/mailgroep-001-20261224-140912",
+  "basisCommit": "42f8f7d9e92414ca92a22cc0059f7e0942633fd4",
+  "basisVersie": "20261222-134901",
+  "regelsVersie": "2.0.1",
+  "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb",
+  "staat": "in_progress",
+  "gestart": "2026-12-24T13:09:13.191Z",
+  "bijgewerkt": "2026-12-24T13:09:13.192Z",
+  "omschrijving": "Єдина багатопровайдерна пошта (Google, Microsoft, IMAP/SMTP) з гнучким ієрархічним групуванням, збереженням метаданих відключених скриньок, груповими та персоналізованими відповідями за лімітами сервісів без підміни скриньки",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

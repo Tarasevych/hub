@@ -26,6 +26,11 @@ import {
   safeReplyTargetAndRecipients,
   type BccIsolatieBericht,
 } from '../shared/mail-bcc-isolatie';
+import type { MailKanaalVervoer } from '../shared/mail-aanbieder-grenzen';
+import { mailAanbieder, type MailServerAdres } from '../shared/mail-aanbieders';
+import { smtpVerzendMeerdere } from './email-bevestiging-bezorging';
+import { MAIL_IMAP_SLEUTEL_NAAM, mailImapAad } from './mail-imap';
+import { isGeslotenFout, ontzegel } from './sleutelkluis';
 
 const systeem = (sql: string, params: unknown[] = []) => getPool('systeem').query(sql, params);
 
@@ -40,6 +45,8 @@ const R = (lade: Lade) => (lade.ruimte === 'technisch' ? 'technisch' : 'prive');
 // ---------------------------------------------------------------- types
 export type ComposeInput = {
   to?: string; cc?: string; bcc?: string; subject?: string; html?: string; plainText?: string; accountId?: string; threadId?: string; localId?: string;
+  /** Транспорт відправлення ('google' | 'microsoft' | 'smtp'); типово 'google' або визначається за префіксом accountId. */
+  vervoerSoort?: MailKanaalVervoer;
   /** Antwoordconcept: id van het Gmail-bericht waarop geantwoord wordt (dan komt het concept in Gmail in dezelfde conversatie). */
   replyToMessageId?: string; replyAll?: boolean; anchorMessageId?: string;
   /** Bijlagen bij verzenden/plannen (base64). Concepten in Gmail krijgen ze niet mee. */
@@ -54,7 +61,7 @@ export type QueueRow = {
   sentAt: number | null; to: string; subject: string; preview: string;
 };
 type Bijlage = { filename: string; contentType: string; dataBase64: string };
-type Payload = { to: string[]; cc: string[]; bcc: string[]; subject: string; html: string; plainText: string; draftLocalId?: string; threadId?: string; attachments?: Bijlage[] };
+type Payload = { to: string[]; cc: string[]; bcc: string[]; subject: string; html: string; plainText: string; draftLocalId?: string; threadId?: string; attachments?: Bijlage[]; vervoerSoort?: MailKanaalVervoer };
 const MAX_BIJLAGEN = 20, MAX_BIJLAGE_BYTES = 8 * 1024 * 1024;
 
 /** Verbinding met de provider; vervangbaar in tests. */
@@ -143,8 +150,113 @@ async function tokenFor(userId: string, accountId: string): Promise<string> {
 }
 
 let transport: MailTransport = gmailTransport;
+let customTransport = false;
 /** Alleen voor tests: de provider vervangen. */
-export const setMailTransport = (impl: MailTransport | null) => { transport = impl ?? gmailTransport; };
+export const setMailTransport = (impl: MailTransport | null) => {
+  customTransport = Boolean(impl);
+  transport = impl ?? gmailTransport;
+};
+
+export type MicrosoftMailVerzender = (
+  userId: string,
+  accountId: string,
+  payload: {
+    subject: string;
+    html: string;
+    plainText: string;
+    to: string[];
+    cc: string[];
+    bcc: string[];
+    attachments?: Bijlage[];
+  },
+) => Promise<{ id: string; threadId: string; email: string }>;
+
+let microsoftVerzender: MicrosoftMailVerzender | null = null;
+/** Реєструє обробник надсилання через Microsoft Graph з backend/index.ts без циклічних імпортів. */
+export const registreerMicrosoftMailVerzender = (fn: MicrosoftMailVerzender | null) => {
+  microsoftVerzender = fn;
+};
+
+const bareAdres = (rauw: string): string => {
+  const parsed = parseAddressList(rauw).valid[0] || String(rauw || '').trim();
+  const m = /<([^<>@\s]+@[^<>@\s]+)>/.exec(parsed);
+  return (m ? m[1] : parsed).trim().toLowerCase();
+};
+
+function ontcijferVervoerEnAccount(accountId: unknown, opgegevenSoort?: MailKanaalVervoer): { vervoerSoort: MailKanaalVervoer; accountId: string } {
+  const rauw = String(accountId ?? '').slice(0, 300);
+  if (rauw.startsWith('microsoft:')) return { vervoerSoort: 'microsoft', accountId: rauw.slice(10) };
+  if (rauw.startsWith('imap:')) return { vervoerSoort: 'smtp', accountId: rauw.slice(5) };
+  if (rauw.startsWith('google:')) return { vervoerSoort: 'google', accountId: rauw.slice(7) };
+  const soort: MailKanaalVervoer = opgegevenSoort === 'microsoft' || opgegevenSoort === 'smtp' ? opgegevenSoort : 'google';
+  return { vervoerSoort: soort, accountId: rauw };
+}
+
+async function smtpVerzendenVanuitRij(
+  userId: string,
+  ruimte: 'prive' | 'technisch',
+  accountId: string,
+  payload: Payload,
+): Promise<{ id: string; threadId: string }> {
+  const r = await systeem(
+    `SELECT id, aanbieder, adres, geheim, actief, status, smtp_host, smtp_poort, smtp_tls_modus
+     FROM app.mail_imap_koppeling
+     WHERE user_id = $1 AND ruimte = $2 AND id = $3
+     LIMIT 1`,
+    [userId, ruimte, accountId],
+  );
+  const rij = r.rows[0] as {
+    id: string;
+    aanbieder: string;
+    adres: string;
+    geheim: string;
+    actief: boolean;
+    status: string;
+    smtp_host?: string | null;
+    smtp_poort?: number | null;
+    smtp_tls_modus?: string | null;
+  } | undefined;
+  if (!rij || rij.actief !== true || rij.status === 'ontkoppeld') {
+    throw new ProviderError('MAIL_ACCOUNT_NOT_CONNECTED', 409, true);
+  }
+  let wachtwoord = '';
+  try {
+    wachtwoord = await ontzegel({ userId, ruimte }, 'app.mail_imap_koppeling', rij.geheim, mailImapAad(userId, rij.id, ruimte), MAIL_IMAP_SLEUTEL_NAAM);
+  } catch (e) {
+    if (isGeslotenFout(e)) throw new ProviderError('SLEUTELKLUIS_GESLOTEN', 423, true);
+    throw new ProviderError('MAIL_SMTP_SECRET_FAILED', 500, true);
+  }
+  let smtp: MailServerAdres | undefined;
+  if (rij.smtp_host && rij.smtp_poort) {
+    smtp = {
+      host: String(rij.smtp_host),
+      poort: Number(rij.smtp_poort),
+      versleuteling: rij.smtp_tls_modus === 'starttls' ? 'starttls' : 'tls',
+    };
+  } else {
+    smtp = mailAanbieder(rij.aanbieder)?.smtp;
+  }
+  if (!smtp?.host || !smtp.poort) throw new ProviderError('MAIL_SMTP_CONFIG_ONTBREEKT', 400, true);
+  const alleOntvangers = [...payload.to, ...payload.cc, ...payload.bcc].map(bareAdres).filter(Boolean);
+  if (!alleOntvangers.length) throw new ProviderError('MAIL_RECIPIENT_REQUIRED', 400, true);
+  // Для SMTP Bcc-адреси ніколи не додаються в MIME-заголовки: вони передаються лише на рівні RCPT TO.
+  const rawMime = mimeOf({ ...payload, bcc: [] }, rij.adres);
+  const verzonden = await smtpVerzendMeerdere(
+    {
+      host: smtp.host,
+      poort: smtp.poort,
+      versleuteling: smtp.versleuteling,
+      requireTLS: true,
+      rejectUnauthorized: true,
+      gebruiker: rij.adres,
+      wachtwoord,
+    },
+    rij.adres,
+    alleOntvangers,
+    rawMime,
+  );
+  return { id: verzonden.berichtId, threadId: '' };
+}
 
 // ---------------------------------------------------------------- validatie
 const MAX_RECIPIENTS = 50;
@@ -152,12 +264,12 @@ const MAX_SUBJECT = 998;
 /** SEC-002 (keten-config-04): bovengrens voor de ruwe HTML-invoer (tekens) vóór elke bewerking. */
 export const MAX_HTML_INVOER = 2_000_000;
 
-function normalizePayload(input: ComposeInput, requireRecipient: boolean): { ok: true; payload: Payload } | { ok: false; code: string } {
+function normalizePayload(input: ComposeInput, requireRecipient: boolean, maxOntvangers = MAX_RECIPIENTS): { ok: true; payload: Payload } | { ok: false; code: string } {
   const to = parseAddressList(String(input.to ?? ''));
   const cc = parseAddressList(String(input.cc ?? ''));
   const bcc = parseAddressList(String(input.bcc ?? ''));
   if (to.invalid.length || cc.invalid.length || bcc.invalid.length) return { ok: false, code: 'MAIL_RECIPIENT_INVALID' };
-  if (to.valid.length + cc.valid.length + bcc.valid.length > MAX_RECIPIENTS) return { ok: false, code: 'MAIL_TOO_MANY_RECIPIENTS' };
+  if (to.valid.length + cc.valid.length + bcc.valid.length > maxOntvangers) return { ok: false, code: 'MAIL_TOO_MANY_RECIPIENTS' };
   if (requireRecipient && !(to.valid.length + cc.valid.length + bcc.valid.length)) return { ok: false, code: 'MAIL_RECIPIENT_REQUIRED' };
   // SEC-002 (keten-config-04): een lichaam ver boven wat bewaard wordt (250 000 tekens na opschonen) wordt niet eens bewerkt.
   if (String(input.html ?? '').length > MAX_HTML_INVOER) return { ok: false, code: 'MAIL_BODY_TOO_LARGE' };
@@ -211,7 +323,7 @@ export async function saveDraft(userId: string, input: ComposeInput): Promise<{ 
   const normalized = normalizePayload(input, false);
   if (!normalized.ok) return { error: normalized.code };
   const p = normalized.payload;
-  const accountId = String(input.accountId ?? '').slice(0, 300);
+  const { vervoerSoort, accountId } = ontcijferVervoerEnAccount(input.accountId, input.vervoerSoort);
   const saved = await systeem(
     `INSERT INTO app.mail_drafts (user_id, ruimte, local_id, account_id, thread_id, to_addrs, cc_addrs, bcc_addrs, subject, html, plain_text)
      VALUES ($1,'${R(lade)}',$2,$3,$4,$5,$6,$7,$8,$9,$10)
@@ -221,7 +333,7 @@ export async function saveDraft(userId: string, input: ComposeInput): Promise<{ 
     [userId, localId, accountId, p.threadId ?? '', String(input.to ?? '').slice(0, 4000), String(input.cc ?? '').slice(0, 4000), String(input.bcc ?? '').slice(0, 4000), p.subject, p.html, p.plainText]);
   let row = saved.rows[0];
   const empty = !p.subject.trim() && !p.plainText.trim() && !String(input.to ?? '').trim();
-  if (!empty) {
+  if (!empty && (customTransport || vervoerSoort === 'google')) {
     try {
       const account = await transport.resolve(userId, accountId);
       if (!account) throw new ProviderError('MAIL_ACCOUNT_NOT_CONNECTED', 409);
@@ -389,14 +501,244 @@ function splitBccBranchPayloads(payload: Payload, rid: string): Array<{ payload:
   return branches;
 }
 
-async function enqueueSingle(userId: string, lade: Lade, accountId: string, payload: Payload, sendAtMs: number, rid: string): Promise<QueueRow | null> {
+async function enqueueSingle(
+  userId: string,
+  lade: Lade,
+  accountId: string,
+  payload: Payload,
+  sendAtMs: number,
+  rid: string,
+  groep?: { vervoerSoort?: MailKanaalVervoer; verzendingId?: string | null; ontvangerId?: string | null },
+): Promise<QueueRow | null> {
+  const vervoer: MailKanaalVervoer = groep?.vervoerSoort || payload.vervoerSoort || 'google';
   const ins = await systeem(
-    `INSERT INTO app.mail_queue (user_id, ruimte, account_id, message_payload, send_at, request_id) VALUES ($1,'${R(lade)}',$2,$3::jsonb,to_timestamp($4/1000.0),$5)
+    `INSERT INTO app.mail_queue (user_id, ruimte, account_id, vervoer_soort, verzending_id, ontvanger_id, message_payload, send_at, request_id)
+     VALUES ($1,'${R(lade)}',$2,$3,$4,$5,$6::jsonb,to_timestamp($7/1000.0),$8)
      ON CONFLICT (user_id, ruimte, request_id) WHERE request_id <> '' DO NOTHING RETURNING *`,
-    [userId, accountId, jsonbTekst(payload), sendAtMs, rid]);
+    [userId, accountId, vervoer, groep?.verzendingId || null, groep?.ontvangerId || null, jsonbTekst(payload), sendAtMs, rid]);
   if (ins.rows[0]) return queueOf(ins.rows[0]);
   const existing = await systeem(`SELECT * FROM app.mail_queue WHERE ${W(lade)} AND request_id=$2`, [userId, rid]);
   return existing.rows[0] ? queueOf(existing.rows[0]) : null;
+}
+
+/** Перерахунок зведених лічильників та статусу згорнутого групового відправлення в app.mail_groepsverzendingen. */
+export async function herberekenGroepsverzendingStatus(verzendingId: string): Promise<void> {
+  if (!verzendingId) return;
+  await systeem(
+    `UPDATE app.mail_groepsverzendingen g
+     SET verzonden_aantal = s.verzonden,
+         in_wachtrij_aantal = s.in_wachtrij,
+         mislukt_aantal = s.mislukt,
+         geannuleerd_aantal = s.geannuleerd,
+         beantwoord_aantal = s.beantwoord,
+         volgende_gepland_op = s.volgende_gepland,
+         status = CASE
+           WHEN s.totaal > 0 AND s.geannuleerd = s.totaal THEN 'geannuleerd'
+           WHEN s.in_wachtrij > 0 AND s.verzonden > 0 THEN 'deels_verzonden'
+           WHEN s.in_wachtrij > 0 THEN CASE WHEN g.status = 'gepland_limiet' THEN 'gepland_limiet' ELSE 'wachtend' END
+           WHEN s.mislukt > 0 AND s.verzonden = 0 THEN 'mislukt'
+           ELSE 'voltooid'
+         END,
+         bijgewerkt_op = now()
+     FROM (
+       SELECT
+         count(*)::int AS totaal,
+         count(*) FILTER (WHERE status IN ('verzonden', 'beantwoord'))::int AS verzonden,
+         count(*) FILTER (WHERE status = 'in_wachtrij')::int AS in_wachtrij,
+         count(*) FILTER (WHERE status = 'mislukt')::int AS mislukt,
+         count(*) FILTER (WHERE status = 'geannuleerd')::int AS geannuleerd,
+         count(*) FILTER (WHERE status = 'beantwoord')::int AS beantwoord,
+         min(gepland_op) FILTER (WHERE status = 'in_wachtrij') AS volgende_gepland
+       FROM app.mail_groepsverzending_ontvangers
+       WHERE verzending_id = $1::uuid
+     ) s
+     WHERE g.id = $1::uuid`,
+    [verzendingId],
+  ).catch(() => undefined);
+}
+
+async function bijwerkGroepsverzendingVoortgang(
+  verzendingId: string,
+  ontvangerId: string,
+  queueId: string,
+  ontvangerStatus: 'verzonden' | 'mislukt' | 'geannuleerd',
+  opties: { providerBerichtId?: string; foutCode?: string } = {},
+): Promise<void> {
+  if (!verzendingId) return;
+  const whereTarget = ontvangerId ? 'AND id = $2::uuid' : 'AND wachtrij_id = $2';
+  const targetVal = ontvangerId || queueId;
+  if (ontvangerStatus === 'verzonden') {
+    await systeem(
+      `UPDATE app.mail_groepsverzending_ontvangers
+       SET status = CASE WHEN status = 'beantwoord' THEN 'beantwoord' ELSE 'verzonden' END,
+           verzonden_op = COALESCE(verzonden_op, now()),
+           provider_bericht_id = COALESCE(NULLIF($3, ''), provider_bericht_id),
+           fout_code = '',
+           bijgewerkt_op = now()
+       WHERE verzending_id = $1::uuid ${whereTarget}`,
+      [verzendingId, targetVal, String(opties.providerBerichtId || '').slice(0, 300)],
+    ).catch(() => undefined);
+  } else if (ontvangerStatus === 'mislukt') {
+    await systeem(
+      `UPDATE app.mail_groepsverzending_ontvangers
+       SET status = 'mislukt', fout_code = $3, bijgewerkt_op = now()
+       WHERE verzending_id = $1::uuid ${whereTarget} AND status = 'in_wachtrij'`,
+      [verzendingId, targetVal, String(opties.foutCode || '').slice(0, 120)],
+    ).catch(() => undefined);
+  } else {
+    await systeem(
+      `UPDATE app.mail_groepsverzending_ontvangers
+       SET status = 'geannuleerd', bijgewerkt_op = now()
+       WHERE verzending_id = $1::uuid ${whereTarget} AND status = 'in_wachtrij'`,
+      [verzendingId, targetVal],
+    ).catch(() => undefined);
+  }
+  await herberekenGroepsverzendingStatus(verzendingId);
+}
+
+/** Додає безпечно нарізаний пакет групового відправлення в чергу app.mail_queue без повторного BCC-дроблення. */
+export async function enqueueGroepWachtrijBatch(invoer: {
+  userId: string;
+  ruimte: 'prive' | 'technisch';
+  accountId: string;
+  vervoerSoort: MailKanaalVervoer;
+  verzendingId: string;
+  ontvangerIds: string[];
+  to?: string;
+  cc?: string;
+  bcc?: string;
+  subject: string;
+  html: string;
+  plainText: string;
+  sendAtMs: number;
+  requestId: string;
+}): Promise<{ item: QueueRow } | { error: string }> {
+  const lade: Lade = { userId: invoer.userId, ruimte: invoer.ruimte, bron: 'sessie' } as Lade;
+  const normalized = normalizePayload(
+    { to: invoer.to, cc: invoer.cc, bcc: invoer.bcc, subject: invoer.subject, html: invoer.html, plainText: invoer.plainText, vervoerSoort: invoer.vervoerSoort },
+    true,
+    500,
+  );
+  if (!normalized.ok) return { error: normalized.code };
+  const payload: Payload = { ...normalized.payload, vervoerSoort: invoer.vervoerSoort };
+  const resolved = ontcijferVervoerEnAccount(invoer.accountId, invoer.vervoerSoort);
+  const singleOntvangerId = invoer.ontvangerIds.length === 1 ? invoer.ontvangerIds[0] : null;
+  const row = await enqueueSingle(
+    invoer.userId,
+    lade,
+    resolved.accountId,
+    payload,
+    Math.max(invoer.sendAtMs, Date.now()),
+    String(invoer.requestId || '').trim().slice(0, 120),
+    { vervoerSoort: invoer.vervoerSoort, verzendingId: invoer.verzendingId, ontvangerId: singleOntvangerId },
+  );
+  if (!row) return { error: 'MAIL_QUEUE_FAILED' };
+  if (invoer.ontvangerIds.length) {
+    await systeem(
+      `UPDATE app.mail_groepsverzending_ontvangers
+       SET wachtrij_id = $2, bijgewerkt_op = now()
+       WHERE verzending_id = $1::uuid AND id = ANY($3::uuid[])`,
+      [invoer.verzendingId, row.id, invoer.ontvangerIds],
+    ).catch(() => undefined);
+  }
+  return { item: row };
+}
+
+/** Високопродуктивне пакетне додавання завдань групової розсилки (до 10 000 листів) через UNNEST без N+1 запитів. */
+export async function enqueueGroepWachtrijVeel(invoer: {
+  userId: string;
+  ruimte: 'prive' | 'technisch';
+  accountId: string;
+  vervoerSoort: MailKanaalVervoer;
+  verzendingId: string;
+  items: Array<{
+    ontvangerIds: string[];
+    to?: string;
+    cc?: string;
+    bcc?: string;
+    subject: string;
+    html: string;
+    plainText: string;
+    sendAtMs: number;
+    requestId: string;
+  }>;
+}): Promise<{ ok: true; toegevoegd: number } | { ok: false; error: string }> {
+  if (!invoer.items.length) return { ok: true, toegevoegd: 0 };
+  const resolved = ontcijferVervoerEnAccount(invoer.accountId, invoer.vervoerSoort);
+  const ruimte = invoer.ruimte === 'technisch' ? 'technisch' : 'prive';
+  const genormaliseerd: Array<{
+    payloadJson: string;
+    sendAtMs: number;
+    requestId: string;
+    ontvangerId: string | null;
+    ontvangerIds: string[];
+  }> = [];
+
+  for (const item of invoer.items) {
+    const norm = normalizePayload(
+      { to: item.to, cc: item.cc, bcc: item.bcc, subject: item.subject, html: item.html, plainText: item.plainText, vervoerSoort: invoer.vervoerSoort },
+      true,
+      500,
+    );
+    if (!norm.ok) return { ok: false, error: norm.code };
+    const payload: Payload = { ...norm.payload, vervoerSoort: invoer.vervoerSoort };
+    genormaliseerd.push({
+      payloadJson: jsonbTekst(payload),
+      sendAtMs: Math.max(item.sendAtMs, Date.now()),
+      requestId: String(item.requestId || '').trim().slice(0, 120),
+      ontvangerId: item.ontvangerIds.length === 1 ? item.ontvangerIds[0] : null,
+      ontvangerIds: item.ontvangerIds,
+    });
+  }
+
+  let toegevoegd = 0;
+  for (let offset = 0; offset < genormaliseerd.length; offset += 500) {
+    const stuk = genormaliseerd.slice(offset, offset + 500);
+    const ins = await systeem(
+      `INSERT INTO app.mail_queue (user_id, ruimte, account_id, vervoer_soort, verzending_id, ontvanger_id, message_payload, send_at, request_id)
+       SELECT $1, $2, $3, $4, $5::uuid, u.ontvanger_id, u.payload_json, to_timestamp(u.send_at_ms / 1000.0), u.request_id
+       FROM unnest($6::uuid[], $7::jsonb[], $8::double precision[], $9::text[]) WITH ORDINALITY AS u(ontvanger_id, payload_json, send_at_ms, request_id, ord)
+       ON CONFLICT (user_id, ruimte, request_id) WHERE request_id <> '' DO NOTHING
+       RETURNING id, request_id`,
+      [
+        invoer.userId,
+        ruimte,
+        resolved.accountId,
+        invoer.vervoerSoort,
+        invoer.verzendingId,
+        stuk.map((s) => s.ontvangerId),
+        stuk.map((s) => s.payloadJson),
+        stuk.map((s) => s.sendAtMs),
+        stuk.map((s) => s.requestId),
+      ],
+    );
+    const qPerReq = new Map<string, string>();
+    for (const r of ins.rows as Array<{ id: string; request_id: string }>) {
+      qPerReq.set(r.request_id, r.id);
+    }
+    toegevoegd += ins.rowCount ?? 0;
+
+    const ontvangerUpdateIds: string[] = [];
+    const ontvangerQueueIds: string[] = [];
+    for (const item of stuk) {
+      const qid = qPerReq.get(item.requestId);
+      if (!qid) continue;
+      for (const oid of item.ontvangerIds) {
+        ontvangerUpdateIds.push(oid);
+        ontvangerQueueIds.push(qid);
+      }
+    }
+    if (ontvangerUpdateIds.length) {
+      await systeem(
+        `UPDATE app.mail_groepsverzending_ontvangers AS o
+         SET wachtrij_id = u.qid, bijgewerkt_op = now()
+         FROM unnest($2::uuid[], $3::text[]) AS u(oid, qid)
+         WHERE o.verzending_id = $1::uuid AND o.id = u.oid`,
+        [invoer.verzendingId, ontvangerUpdateIds, ontvangerQueueIds],
+      ).catch(() => undefined);
+    }
+  }
+  return { ok: true, toegevoegd };
 }
 
 /** Zet een bericht in de wachtrij (idempotent op requestId). `sendAt` in het verleden of nu = meteen verzenden.
@@ -407,14 +749,14 @@ export async function enqueue(userId: string, input: ComposeInput, sendAt: numbe
   if (!normalized.ok) return { error: normalized.code };
   const when = Number.isFinite(sendAt) ? sendAt : Date.now();
   if (when > Date.now() + MAX_DELAY_MS) return { error: 'MAIL_SCHEDULE_TOO_FAR' };
-  const payload: Payload = { ...normalized.payload, ...(input.localId ? { draftLocalId: String(input.localId).slice(0, 80) } : {}) };
+  const { vervoerSoort, accountId } = ontcijferVervoerEnAccount(input.accountId, input.vervoerSoort);
+  const payload: Payload = { ...normalized.payload, vervoerSoort, ...(input.localId ? { draftLocalId: String(input.localId).slice(0, 80) } : {}) };
   const rid = String(requestId ?? '').trim().slice(0, 120);
-  const accountId = String(input.accountId ?? '').slice(0, 300);
   const sendAtMs = Math.max(when, Date.now());
   const branches = splitBccBranchPayloads(payload, rid);
   const rows: QueueRow[] = [];
   for (const branch of branches) {
-    const row = await enqueueSingle(userId, lade, accountId, branch.payload, sendAtMs, branch.requestId);
+    const row = await enqueueSingle(userId, lade, accountId, branch.payload, sendAtMs, branch.requestId, { vervoerSoort });
     if (!row) return { error: 'MAIL_QUEUE_FAILED' };
     rows.push(row);
   }
@@ -431,7 +773,11 @@ export async function listScheduled(userId: string, includeFinished = true, limi
 }
 export async function cancelScheduled(userId: string, id: string): Promise<boolean> {
   const lade = ladeVereist(userId);
-  const r = await systeem(`UPDATE app.mail_queue SET status='cancelled', updated_at=now() WHERE id=$1 AND ${W(lade, 2)} AND status='scheduled' RETURNING id`, [id, userId]);
+  const r = await systeem(`UPDATE app.mail_queue SET status='cancelled', updated_at=now() WHERE id=$1 AND ${W(lade, 2)} AND status='scheduled' RETURNING id, verzending_id, ontvanger_id`, [id, userId]);
+  const row = r.rows[0] as { id?: string; verzending_id?: string | null; ontvanger_id?: string | null } | undefined;
+  if (row?.verzending_id) {
+    await bijwerkGroepsverzendingVoortgang(String(row.verzending_id), String(row.ontvanger_id || ''), String(row.id || id), 'geannuleerd');
+  }
   return (r.rowCount ?? 0) > 0;
 }
 
@@ -481,24 +827,54 @@ export async function annuleerGeplandeMail(userId: string, reden = 'MAIL_SENDER_
 /** Eén wachtrij-item versturen (de aanroeper heeft het al geclaimd: status "sending"). */
 async function deliver(row: any): Promise<void> {
   const userId = row.user_id as string;
+  const rowRuimte: 'prive' | 'technisch' = row.ruimte === 'technisch' ? 'technisch' : 'prive';
   const payload = row.message_payload as Payload;
+  const verzendingId = String(row.verzending_id || '');
+  const ontvangerId = String(row.ontvanger_id || '');
+  const vervoer: MailKanaalVervoer = row.vervoer_soort === 'microsoft' || row.vervoer_soort === 'smtp'
+    ? row.vervoer_soort
+    : (payload.vervoerSoort === 'microsoft' || payload.vervoerSoort === 'smtp' ? payload.vervoerSoort : 'google');
   try {
     const geweigerd = (await afzenderMagVersturen(userId)) || (await ruimteMagVersturen(userId, row.ruimte));
     if (geweigerd) { await wachtrijSpoor(userId, 'refused', geweigerd, { queueId: String(row.id || '') }); throw new ProviderError(geweigerd, 403, true); }
-    const account = await transport.resolve(userId, row.account_id);
-    if (!account) throw new ProviderError('MAIL_ACCOUNT_NOT_CONNECTED', 409, true);
-    const sent = await transport.send(userId, account.accountId, mimeOf(payload, fromHeader(account)), payload.threadId);
+    let sent: { id: string; threadId: string };
+    if (customTransport) {
+      const account = await transport.resolve(userId, row.account_id);
+      if (!account) throw new ProviderError('MAIL_ACCOUNT_NOT_CONNECTED', 409, true);
+      sent = await transport.send(userId, account.accountId, mimeOf(payload, fromHeader(account)), payload.threadId);
+    } else if (vervoer === 'microsoft') {
+      if (!microsoftVerzender) throw new ProviderError('MAIL_MICROSOFT_TRANSPORT_UNAVAILABLE', 503, false);
+      const out = await microsoftVerzender(userId, row.account_id, {
+        subject: payload.subject,
+        html: payload.html,
+        plainText: payload.plainText,
+        to: payload.to.map(bareAdres),
+        cc: payload.cc.map(bareAdres),
+        bcc: payload.bcc.map(bareAdres),
+        attachments: payload.attachments,
+      });
+      sent = { id: out.id || `ms-${row.id}`, threadId: out.threadId || '' };
+    } else if (vervoer === 'smtp') {
+      sent = await smtpVerzendenVanuitRij(userId, rowRuimte, row.account_id, payload);
+    } else {
+      const account = await transport.resolve(userId, row.account_id);
+      if (!account) throw new ProviderError('MAIL_ACCOUNT_NOT_CONNECTED', 409, true);
+      sent = await transport.send(userId, account.accountId, mimeOf(payload, fromHeader(account)), payload.threadId);
+    }
     await systeem(`UPDATE app.mail_queue SET status='sent', provider_message_id=$2, last_error='', sent_at=now(), updated_at=now() WHERE id=$1`, [row.id, sent.id]);
+    if (verzendingId) await bijwerkGroepsverzendingVoortgang(verzendingId, ontvangerId, String(row.id || ''), 'verzonden', { providerBerichtId: sent.id });
     if (payload.draftLocalId) await deleteDraft(userId, payload.draftLocalId).catch(() => undefined);
   } catch (e) {
     const permanent = e instanceof ProviderError && e.permanent;
     const attempts = Number(row.attempts);
     const dead = permanent || attempts >= 5;
     const delaySec = Math.min(3600, 60 * 2 ** (attempts - 1));
+    const fout = errorCode(e);
     await systeem(
       dead ? `UPDATE app.mail_queue SET status='failed', last_error=$2, updated_at=now() WHERE id=$1`
         : `UPDATE app.mail_queue SET status='scheduled', last_error=$2, send_at=now() + make_interval(secs => $3), updated_at=now() WHERE id=$1`,
-      dead ? [row.id, errorCode(e)] : [row.id, errorCode(e), delaySec]);
+      dead ? [row.id, fout] : [row.id, fout, delaySec]);
+    if (dead && verzendingId) await bijwerkGroepsverzendingVoortgang(verzendingId, ontvangerId, String(row.id || ''), 'mislukt', { foutCode: fout });
   }
 }
 
@@ -522,7 +898,10 @@ export async function sendNow(userId: string, input: ComposeInput, requestId: st
 /** Voor de cron-taak (elke minuut): claimt vervallen items met SKIP LOCKED (twee processen versturen nooit hetzelfde bericht) en verstuurt ze. */
 export async function runMailQueue(limit = 10): Promise<{ claimed: number; sent: number; failed: number; retried: number; abandoned: number }> {
   // Een item dat > 10 min op "sending" staat: het proces stierf midden in het versturen. Niet opnieuw proberen (kans op dubbele mail), maar zichtbaar als mislukt markeren.
-  const abandoned = await systeem(`UPDATE app.mail_queue SET status='failed', last_error='MAIL_QUEUE_UNCERTAIN', updated_at=now() WHERE status='sending' AND updated_at < now() - interval '10 minutes' RETURNING id`);
+  const abandoned = await systeem(`UPDATE app.mail_queue SET status='failed', last_error='MAIL_QUEUE_UNCERTAIN', updated_at=now() WHERE status='sending' AND updated_at < now() - interval '10 minutes' RETURNING id, verzending_id, ontvanger_id`);
+  for (const ab of abandoned.rows as Array<{ id?: string; verzending_id?: string | null; ontvanger_id?: string | null }>) {
+    if (ab.verzending_id) await bijwerkGroepsverzendingVoortgang(String(ab.verzending_id), String(ab.ontvanger_id || ''), String(ab.id || ''), 'mislukt', { foutCode: 'MAIL_QUEUE_UNCERTAIN' });
+  }
   const claimed = await systeem(
     `UPDATE app.mail_queue SET status='sending', attempts=attempts+1, updated_at=now()
       WHERE id IN (SELECT id FROM app.mail_queue WHERE status='scheduled' AND send_at <= now() ORDER BY send_at LIMIT $1 FOR UPDATE SKIP LOCKED) RETURNING *`, [Math.min(50, Math.max(1, limit))]);

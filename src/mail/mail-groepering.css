@@ -1,0 +1,130 @@
+.mail-groepen-paneel{display:grid;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--surface) 60%,var(--panel))}
+.mail-kanalen-filter-strook{display:flex;align-items:center;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.mail-kanaal-filter-wrap{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;border-radius:999px}
+.mail-kanaal-filter-wrap.is-ontkoppeld{opacity:.78;filter:grayscale(.75)}
+.mail-kanaal-filter-pil{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text);font:inherit;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}
+.mail-kanaal-filter-pil.active{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:var(--accent-soft);color:var(--text)}
+.mail-kanaal-filter-pil small,.mail-kanaal-filter-pil em{font-style:normal;font-size:11px;color:var(--muted)}
+.mail-kanaal-filter-adres{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mail-kanaal-filter-herstel{min-height:30px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--surface2);color:var(--text);font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.mail-groepen-kop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mail-groepen-titel{display:flex;align-items:center;gap:8px;min-width:0}
+.mail-groepen-oud-tip{padding:2px 8px;border-radius:999px;background:var(--surface2);color:var(--muted);font-size:11px}
+.mail-groepen-kop-acties{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mail-groep-actie,.mail-groep-actie-primair{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:5px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font:inherit;font-size:12px;font-weight:650;cursor:pointer}
+.mail-groep-actie-primair{border-color:color-mix(in srgb,var(--accent) 58%,var(--line));background:var(--accent);color:var(--panel)}
+.mail-groep-actie:hover,.mail-groep-actie:focus-visible{background:var(--nav-hover);outline:none}
+.mail-groep-actie-primair:hover,.mail-groep-actie-primair:focus-visible{opacity:.92;outline:none}
+.mail-groep-actie:disabled,.mail-groep-actie-primair:disabled{opacity:.55;cursor:not-allowed}
+.mail-groep-actie.is-waarschuwing{border-color:color-mix(in srgb,var(--fout) 45%,var(--line));color:var(--fout)}
+.mail-groepen-boom{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mail-groep-rij-houder{display:inline-flex;align-items:center;gap:2px;max-width:100%;border:1px solid var(--line);border-radius:999px;background:var(--panel);padding:2px}
+.mail-groep-rij-houder.active{border-color:color-mix(in srgb,var(--accent) 58%,var(--line));background:var(--accent-soft)}
+.mail-groep-rij-houder[data-diepte='1']{border-style:dashed}
+.mail-groep-rij-houder[data-diepte='2']{border-style:dotted}
+.mail-groep-rij{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:3px 9px;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:650;cursor:pointer}
+.mail-groep-rij-houder .mail-groep-rij{padding-right:6px}
+.mail-groep-rij.active{background:var(--accent-soft);color:var(--text)}
+.mail-groep-kleur-stip{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.mail-groep-kleur-stip.is-leeg{border:1.5px solid var(--muted);background:transparent}
+.mail-groep-pad{display:inline-flex;align-items:center;gap:2px;color:var(--muted);font-size:11px;font-weight:500}
+.mail-groep-naam{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mail-groep-teller{font-style:normal;font-size:11px;padding:1px 6px;border-radius:999px;background:var(--surface2);color:var(--muted)}
+.mail-groep-snelknoppen{display:inline-flex;align-items:center;gap:2px;padding-right:4px}
+.mail-groep-snelknoppen button{display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}
+.mail-groep-snelknoppen button:hover,.mail-groep-snelknoppen button:focus-visible{background:var(--nav-hover);color:var(--text);outline:none}
+.mail-kanalen-rij{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+.mail-kanaal-pil{display:inline-flex;align-items:center;gap:5px;min-height:22px;padding:2px 7px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font-size:11px;max-width:100%}
+.mail-kanaal-adres{max-width:165px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mail-kanaal-pil-ontkoppeld{background:var(--surface2);color:var(--muted);border-style:dashed;filter:grayscale(.9)}
+.mail-kanaal-status-tekst{font-size:10px;font-weight:700}
+.mail-kanaal-herverbind-knop{display:inline-flex;align-items:center;gap:3px;min-height:20px;padding:1px 6px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text);font:inherit;font-size:10px;font-weight:700;cursor:pointer}
+.mail-rij-ontkoppeld{background:color-mix(in srgb,var(--surface2) 70%,var(--panel));color:var(--muted);opacity:.82}
+.mail-rij-ontkoppeld .mail-groep-rij-knop{opacity:.9}
+.mail-lezer-ontkoppeld-strook{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;border:1px dashed var(--line);border-radius:12px;background:var(--surface2);color:var(--text);margin-bottom:14px}
+.mail-unified-rij{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+.mail-unified-rij:hover{background:var(--nav-hover)}
+.mail-unified-rij.unread{font-weight:700;background:color-mix(in srgb,var(--nav-hover) 32%,var(--panel))}
+.mail-unified-hoofd{display:grid;gap:5px;min-width:0;border:0;background:transparent;color:inherit;text-align:left;padding:0;font:inherit;cursor:pointer}
+.mail-unified-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;font-size:12px;color:var(--muted)}
+.mail-unified-onderwerp{display:flex;align-items:baseline;gap:8px;min-width:0}
+.mail-unified-onderwerp strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mail-unified-onderwerp small{color:var(--muted);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mail-unified-labels{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.mail-unified-groep-badge{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border:1px solid var(--line);border-radius:999px;font-size:11px;font-weight:600}
+.mail-groepsverzending-kaart{display:grid;gap:9px;margin:10px 18px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--accent) 32%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--accent-soft) 24%,var(--panel))}
+.mail-gv-kop{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mail-gv-titel-blok{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.mail-gv-kenteken,.mail-gv-groep-naam,.mail-gv-modus{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--surface2);color:var(--text)}
+.mail-gv-onderwerp-rij{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mail-gv-voortgang-baan{height:6px;border-radius:999px;background:var(--surface2);overflow:hidden}
+.mail-gv-voortgang-baan>span{display:block;height:100%;background:var(--accent)}
+.mail-gv-statistieken{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.mail-gv-statistieken span{display:inline-flex;align-items:center;gap:4px}
+.mail-gv-statistieken .is-fout{color:var(--fout)}
+.mail-gv-acties{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mail-groep-venster-scherm{position:fixed;inset:0;z-index:260;display:grid;place-items:center;padding:14px;background:color-mix(in srgb,var(--bg) 72%,transparent)}
+.mail-groep-venster{display:grid;grid-template-rows:auto minmax(0,1fr) auto;width:min(720px,100%);max-height:min(88dvh,780px);border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--text);box-shadow:0 24px 64px var(--shadow);overflow:hidden}
+.mail-groep-venster.is-breed{width:min(860px,100%)}
+.mail-groep-venster-kop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.mail-groep-venster-kop h3{margin:0;font-size:17px}
+.mail-groep-venster-kop small{color:var(--muted)}
+.mail-groep-sluit{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--text);cursor:pointer}
+.mail-groep-venster-inhoud{overflow:auto;padding:16px 18px;display:grid;gap:14px;align-content:start}
+.mail-groep-venster-voet{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--line);background:var(--surface)}
+.mail-groep-veld-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.mail-groep-veld{display:grid;gap:5px;font-size:12px;font-weight:650}
+.mail-groep-veld input,.mail-groep-veld select,.mail-groep-veld textarea{width:100%;min-width:0;box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font:inherit;font-weight:400}
+.mail-regel-knoop{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.mail-regel-voorwaarde{display:grid;grid-template-columns:minmax(110px,1fr) minmax(110px,1fr) minmax(140px,2fr) auto;gap:6px;align-items:center}
+.mail-gv-filter-balk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 18px;border-bottom:1px solid var(--line)}
+.mail-gv-zoekveld{display:flex;align-items:center;gap:6px;flex:1 1 220px;min-width:0;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.mail-gv-zoekveld input{width:100%;min-width:0;height:34px;border:0;background:transparent;color:inherit;outline:none}
+.mail-gv-ontvangers-lijst{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.mail-gv-ontvanger-rij{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.mail-gv-ontvanger-rij>div{display:grid;gap:2px;min-width:0}
+.mail-gv-ontvanger-status{justify-items:end;text-align:right}
+.mail-gv-badge{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--surface2)}
+.mail-gv-badge.is-verzonden{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.mail-gv-badge.is-mislukt{background:color-mix(in srgb,var(--fout) 18%,transparent);color:var(--fout)}
+.mail-gv-fout{margin:0;padding:8px 10px;border:1px solid color-mix(in srgb,var(--fout) 45%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--fout) 10%,var(--panel));color:var(--fout);font-size:12px}
+.mail-modus-keuze{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.mail-modus-knop{display:grid;gap:3px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);cursor:pointer}
+.mail-modus-knop.active{border-color:color-mix(in srgb,var(--accent) 60%,var(--line));background:var(--accent-soft)}
+.mail-sjabloon-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mail-vluchtplan-kader{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.mail-vluchtplan-route{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+.mail-vluchtplan-samenvatting{margin:0;font-size:13px;font-weight:650}
+.mail-vluchtplan-waarschuwing{display:flex;align-items:flex-start;gap:6px;margin:0;padding:8px 10px;border:1px solid color-mix(in srgb,var(--warn) 45%,var(--line));border-radius:9px;background:color-mix(in srgb,var(--warn) 10%,var(--panel));font-size:12px}
+.mail-groep-kleuren-rij{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mail-groep-kleur-knop{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+.mail-groep-kleur-knop.active{border-color:var(--text);transform:scale(1.1)}
+.mail-groep-actief-vink{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-weight:600;cursor:pointer}
+.mail-groep-uitsluit-invoer{display:flex;gap:8px;align-items:center}
+.mail-groep-uitsluit-invoer input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font:inherit}
+.mail-uitsluit-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;background:var(--surface2);color:var(--text);font:inherit;font-size:12px;cursor:pointer}
+.mail-regel-knoop-kop{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mail-regel-knoop-kop select{min-width:0;max-width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:inherit;font-size:12px}
+.mail-regel-knoop-acties,.mail-regel-rij-knoppen{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.mail-regel-kinderen{display:grid;gap:8px;padding-left:10px;border-left:2px solid var(--line)}
+.mail-regel-voorwaarde-wrap{display:grid;gap:4px}
+.mail-regel-voorwaarde select,.mail-regel-voorwaarde input{min-width:0;width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:inherit;font-size:12px}
+.mail-regel-datum-rij{display:flex;gap:6px;grid-column:span 2}
+.mail-ontvangers-vinkjes{display:flex;flex-wrap:wrap;gap:6px;max-height:140px;overflow:auto;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.mail-ontvanger-pil{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:12px;cursor:pointer}
+.mail-ontvanger-pil.active{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.mail-persoonlijk-voorbeeld{margin:0;padding:8px 10px;border-radius:8px;background:var(--panel);white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:12px}
+.mail-gv-paginatie{display:flex;align-items:center;gap:8px;font-size:12px}
+.mail-gv-laden,.mail-gv-leeg{padding:16px;text-align:center;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px}
+.mail-unified-rij-acties{display:flex;align-items:center;gap:6px}
+.mail-unified-lezer{padding:18px;border-bottom:1px solid var(--line);background:var(--panel);display:grid;gap:12px}
+.mail-unified-lezer-kop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mail-unified-lezer pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.55}
+@media(max-width:720px){
+  .mail-groepen-paneel{padding:10px 12px}
+  .mail-unified-rij{grid-template-columns:1fr;padding:10px 12px}
+  .mail-groepsverzending-kaart{margin:8px 12px}
+  .mail-regel-voorwaarde{grid-template-columns:1fr}
+  .mail-regel-datum-rij{grid-column:auto;flex-wrap:wrap}
+  .mail-groep-venster-scherm{padding:6px}
+}

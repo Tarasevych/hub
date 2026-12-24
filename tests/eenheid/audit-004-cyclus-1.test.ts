@@ -74,7 +74,7 @@ export async function main(): Promise<number> {
   const juridischTs = lees('backend/juridisch.ts');
   const juridischCss = lees('public/juridisch.css');
   const maquetteHeld = lees('src/maquette-kern/MaquetteHeld.tsx');
-  const gmailWerkruimte = lees('src/GoogleMailWerkruimte.tsx');
+  const gmailWerkruimte = lees('src/MailWerkruimte.tsx');
   const mailFunctioneel = lees('src/MailFunctioneelWeergave.tsx');
   check(
     '2b. Єдиний <h1> на сторінці: MaquetteHeld підтримує kopNiveau={2}, юридичні документи без другого h1, прибрано "Inbox Functional"',

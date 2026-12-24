@@ -340,7 +340,7 @@ export async function main(): Promise<number> {
   }
 
   // ------------------------------------------------------------------ E. bron en bedrading
-  const gi = lees('src/MailGesprekInhoud.tsx'), ws = lees('src/GoogleMailWerkruimte.tsx'), lv = lees('src/mail/LeesVenster.tsx'), cp = lees('src/mail/ContextPaneel.tsx');
+  const gi = lees('src/MailGesprekInhoud.tsx'), ws = lees('src/MailWerkruimte.tsx'), lv = lees('src/mail/LeesVenster.tsx'), cp = lees('src/mail/ContextPaneel.tsx');
   const bb = lees('src/mail/BronBlad.tsx'), bt = lees('src/MailBerichtTekst.tsx'), aa = lees('src/mail/alinea-aanwijzen.ts'), st = lees('src/mail/ai-staat.ts'), wn = lees('src/mail/WatNodigBlok.tsx');
   check('E gesprek: «Що від вас потрібно?» en «Звідки це?» vóór het ШІ-panel; strook en tabel vóór de brieftekst',
     gi.indexOf('<WatNodigBlok ') > 0 && gi.indexOf('<WatNodigBlok ') < gi.indexOf('<AiVertalingBalk ') && gi.indexOf('<BronBlad ') < gi.indexOf('<AiVertalingBalk ') && gi.indexOf('<VertaalStrook ') < gi.indexOf('<VergelijkTabel ') && gi.indexOf('<VergelijkTabel ') < gi.indexOf('<MailMessageBody '));

@@ -868,7 +868,7 @@ test('L3-C08: Переглядач вкладень при одночасном�
     ...alleTsBestanden('src/bijlage-weergave'),
     ...alleTsBestanden('src/bijlage-v2'),
     ...alleTsBestanden('src/mail'),
-    'src/GoogleMailWerkruimte.tsx',
+    'src/MailWerkruimte.tsx',
   ].filter((p) => existsSync(resolve(process.cwd(), p)));
   const gecombineerdeBron = bijlageBestanden.map(lees).join('\n');
 

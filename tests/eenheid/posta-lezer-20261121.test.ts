@@ -5,7 +5,7 @@ import { VLAG_UITLEG } from '../../shared/vlaggen';
 import { checker } from './hulp/nep-google';
 import { decodeMailPartText, isEnkelbyteTekenset, mailUtf8TerugvalAan, strikteUtf8MetMeerbyte, zetMailUtf8Terugval } from '../../backend/mail-tekst-normalisatie';
 import { mailUtf8TerugvalVerversen, zetMailUtf8VlagLezer } from '../../backend/mail-utf8-terugval-vlag';
-import { lezerFoutAntwoord } from '../../backend/google-suite-mail-browser';
+import { lezerFoutAntwoord } from '../../backend/mail-postvak-dienst';
 import { LEZER_FOUT_TEKST, lezerFoutUit, soortVan, statusKlasse } from '../../src/mail/lezer-fout';
 
 const b64 = (b: Buffer) => b.toString('base64url');
@@ -51,7 +51,7 @@ export async function main(): Promise<number> {
   check('server: kluis en extra bevestiging blijven ongewijzigd (null)', lezerFoutAntwoord(fout('SLEUTELKLUIS_GESLOTEN')) === null && lezerFoutAntwoord(fout('STEP_UP_REQUIRED')) === null);
   const uitlegUk = ['GOOGLE_MAIL_MESSAGE_FAILED', 'GOOGLE_MAIL_ACCOUNT_NOT_CONNECTED'].map((m) => lezerFoutAntwoord(fout(m, { httpStatus: 403 }))?.uitleg || '').join(' ') + lezerFoutAntwoord(abort)?.uitleg;
   check('server: uitleg in zuiver Oekraïens', !VERBODEN.test(uitlegUk) && !/[A-Za-z]{2,}/.test(uitlegUk.replace(/Google/g, '')));
-  const route = readFileSync('backend/google-suite-mail-browser.ts', 'utf8');
+  const route = readFileSync('backend/mail-postvak-dienst.ts', 'utf8');
   check('server: met de vlag uit blijft het oude antwoord (409/502) bestaan', route.includes("if(fout)return json({error:fout.code,uitleg:fout.uitleg},fout.status)}return error(code,code==='GOOGLE_MAIL_ACCOUNT_NOT_CONNECTED'?409:502)"));
   const idx = readFileSync('backend/index.ts', 'utf8');
   check('server: vlag per gebruiker via flagsBerekenen in backend/index.ts', idx.includes("lezerFoutVlag:async(u)=>(await flagsBerekenen(u as never,['lezer-fout-blijft-open-v1']))[0]?.value===true"));
@@ -64,7 +64,7 @@ export async function main(): Promise<number> {
   check('client: statusklasse in het Oekraïens', statusKlasse(424, 'uk') === 'HTTP 424 · збій служби Google' && statusKlasse(504, 'uk') === 'HTTP 504 · помилка сервера' && statusKlasse(403, 'uk') === 'HTTP 403 · відмова запиту' && statusKlasse(0, 'uk') === 'без відповіді');
   const uk = Object.values(LEZER_FOUT_TEKST).map((t) => t[0]).join(' ');
   check('client: teksten zuiver Oekraïens (geen verboden letters, geen deelwoorden op -учий)', !VERBODEN.test(uk) && !DEELWOORD.test(uk) && !/[A-Za-z]{2,}/.test(uk.replace(/Google/g, '')));
-  const gmw = readFileSync('src/GoogleMailWerkruimte.tsx', 'utf8');
+  const gmw = readFileSync('src/MailWerkruimte.tsx', 'utf8');
   check('client: met de vlag aan geen setDetail(null) maar setLezerFout; zonder vlag het oude pad', gmw.includes('if(lezerFoutVlagRef.current){setLezerFout({...lezerFoutUit(fout),berichtId:messageId,accountId:targetAccountId,draad:knownThreadId})}else{setDetail(null);setThreadMessages([]);setFailure('));
   check('client: foutpaneel met «Спробувати ще раз» opent dezelfde brief opnieuw', gmw.includes('<LezerFoutPaneel lang={lang===\'nl\'?\'nl\':\'uk\'} fout={lezerFout} onOpnieuw={()=>void openMessageById(lezerFout.berichtId,lezerFout.accountId,lezerFout.draad)}/>') && readFileSync('src/mail/lezer-fout.tsx', 'utf8').includes("'Спробувати ще раз'"));
   check('client: nieuwe poging wist de vorige fout', gmw.includes("setDetailLoading(true);setFailure('');setLezerFout(null);"));

@@ -4,7 +4,7 @@
    de randen (menu links/rechts, dock boven/onder) inline. Oudere regels per schermbreedte blijven voor wat ze verder doen. */
 
 /* Naast de lijst («rechts», «onder») en zwevend ligt de kop van de brief NIET onder de bovenbalk van de site: de reserve van 4.75rem
-   (avatar en meldingen, google-mail-werkruimte.css) kostte daar alleen knoppen. */
+   (avatar en meldingen, mail-werkruimte.css) kostte daar alleen knoppen. */
 html body .google-mail-reader-backdrop:is([data-lees-modus='rechts'],[data-lees-modus='onder'],[data-lees-modus='zwevend']) .google-mail-reader>header{padding-right:12px}
 
 /* Focus: het venster krijgt bij het openen zelf de focus (tabIndex −1, LeesVenster), zodat de schermlezer het onderwerp voorleest en
@@ -25,7 +25,7 @@ html body .google-mail-reader-backdrop .google-mail-reader:is(:focus,:focus-visi
   html body .google-mail-reader .mail-reader-venster{display:none!important}
   html body .google-mail-reader .mail-reader-venster-greep{display:none!important}
 }
-/* Telefoon: het venster vult het scherm tot onderaan (pakket 2: daar staat de actiebalk). Was 98vh (google-mail-werkruimte.css, oude
+/* Telefoon: het venster vult het scherm tot onderaan (pakket 2: daar staat de actiebalk). Was 98vh (mail-werkruimte.css, oude
    kaart met 6 px rand): 16 px leeg onder de brief, en op een echte telefoon is vh de GROOTSTE hoogte — met de adresbalk zichtbaar viel
    de onderkant dan achter de knoppen van de browser. De achtergrond is fixed inset 0: 100 % is precies het zichtbare deel. */
 html body .google-mail-reader-backdrop[data-lees-modus='telefoon']>.google-mail-reader{height:100%;max-height:100%}

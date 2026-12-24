@@ -1,6 +1,6 @@
 // Leesvenster van de Post — het kader rond een geopende brief (pakket 1 «Adaptive Mail Canvas», 24.10.2026).
 // Eén kader voor vijf vormen: volledig, rechts, onder, zwevend en telefoon (src/mail/lees-modus.ts beslist welke). Het kader regelt
-// wat in elke vorm hetzelfde moet zijn, zodat de inhoud (kop, gesprek, antwoord — GoogleMailWerkruimte) er niet over hoeft na te denken:
+// wat in elke vorm hetzelfde moet zijn, zodat de inhoud (kop, gesprek, antwoord — MailWerkruimte) er niet over hoeft na te denken:
 //   • plaats en randen: naast het menu van de site (links, rechts of dock), rechts nooit over de lijst;
 //   • rol: modaal dialoogvenster als de brief de lijst bedekt, niet-modaal als hij zweeft, een gewoon gebied naast de lijst;
 //   • focus: bij openen naar de brief (bedekt/zwevend) of in de lijst laten (gesplitst); bij sluiten terug op de rij van de brief;
@@ -57,7 +57,7 @@ export type LeesVensterApi = {
   onderBlad: boolean;
   zetOnderBlad: (v: boolean) => void;
 };
-/** Wat elke sneltoets doet (GoogleMailWerkruimte); een ontbrekende actie = de toets doet niets. F6 en «?» regelt het kader zelf. */
+/** Wat elke sneltoets doet (MailWerkruimte); een ontbrekende actie = de toets doet niets. F6 en «?» regelt het kader zelf. */
 export type LezerSneltoetsen = Partial<Record<Exclude<Sneltoets, 'wissel' | 'hulp'>, () => void>>;
 
 /** Ook geëxporteerd voor stands en tests (een «Вигляд»-paneel zonder het hele kader). */
@@ -163,7 +163,7 @@ type Props = {
   /** Voorkeur van dit apparaat: 'none' | 'right' | 'below'. */
   paneel: string;
   geminimaliseerd: boolean;
-  /** Vrij te houden randen (menu links/rechts, dock boven/onder) — GoogleMailWerkruimte meet ze. */
+  /** Vrij te houden randen (menu links/rechts, dock boven/onder) — MailWerkruimte meet ze. */
   randen?: Randen;
   /** Klik naast de brief (op de achtergrond, zoals vroeger). */
   onMinimaliseer: () => void;

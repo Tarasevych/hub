@@ -1,5 +1,5 @@
 // MAILBEELD-001 (16.11.2026) — «Завантажувати при отриманні (приватно)» (migratie 0296, backend/mail-beelden-voorraad.ts,
-// routes in backend/google-suite-mail-browser.ts, keuze in src/mail/WeergaveKeuze.tsx). Bewijst op een echte PostgreSQL:
+// routes in backend/mail-postvak-dienst.ts, keuze in src/mail/WeergaveKeuze.tsx). Bewijst op een echte PostgreSQL:
 //   1. welke adressen uit een brief komen (img src, background, entiteiten; geen http/data/cid; uniek; hoogstens 30);
 //   2. standaard UIT: niets opgehaald, niets bewaard; aanzetten en uitzetten op elk moment (ook terug);
 //   3. Spam, Prullenbak, Verzonden en Concepten: nooit iets opgehaald;
@@ -158,7 +158,7 @@ export async function main(): Promise<number> {
 
     // ------------------------------------------------------------------ 8. routes
     {
-      const { createGoogleSuiteMailBrowserRoutes } = await import('../../backend/google-suite-mail-browser');
+      const { createGoogleSuiteMailBrowserRoutes } = await import('../../backend/mail-postvak-dienst');
       const { metLade } = await import('../../backend/mail-ruimte');
       let user: Record<string, unknown> = { id: U, email: 'beeld@example.test', name: 'B', role: 'owner', status: 'approved', accessLevel: 'full' };
       const routes = createGoogleSuiteMailBrowserRoutes(async () => ({ service: 'mail', user }) as never) as Record<string, any[]>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -190,7 +190,7 @@ export async function main(): Promise<number> {
         /if\(uitVoorraad&&!externToestaan&&\/\^https:\/i\.test\(source\)&&!inlineVan\(source\)\)\{try\{const blob=await remoteBlob\(context,accountId,source,true\)/.test(lezer)
         && lezer.includes("if(!externToestaan&&/^https:/i.test(source)&&!inlineVan(source)){node.dataset.mailResourceState='verborgen';verborgen+=1;continue}")
         && /alleenVoorraad\?\{alleenVoorraad:true\}:\{\}/.test(lezer));
-      const proxy = readFileSync('backend/google-suite-mail-browser.ts', 'utf8');
+      const proxy = readFileSync('backend/mail-postvak-dienst.ts', 'utf8');
       check('9: beeldproxy — eerst de voorraad; met alleenVoorraad nooit mailReaderRemoteImage', /beeldUitVoorraad\(lade,url\)[^]*?if\(alleenVoorraad\)return error\([^]*?const image=await mailReaderRemoteImage\(url\)/.test(proxy));
       const idx = readFileSync('backend/index.ts', 'utf8');
       check('9: synchronisatie — alleen de incrementele weg (nieuwe brieven) zet bijOntvangst, de eerste synchronisatie niet',

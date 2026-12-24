@@ -961,6 +961,21 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen verbergt aanmelden per e-mailcode op het aanmeldscherm; bestaande toegangssleutels, Google, wachtwoord en Telegram-koppelingen blijven ongewijzigd werken.',
     ],
   },
+  'mail-groepering-v1': {
+    naam: ['Гнучке групування пошти та групові відповіді', 'Flexibele e-mailgroepering en groepsantwoorden'],
+    wat: [
+      'Уніфікує поштовий простір для всіх підключених провайдерів, додає дерево вкладених груп за довільними правилами, сірий стан листів відключених скриньок, згорнуті картки групових і персоналізованих розсилок без двійників та розумне планування черги під ліміти сервісів.',
+      'Verenigt het postvak voor alle gekoppelde aanbieders, voegt een boom van geneste groepen met vrije regels toe, toont berichten van losgekoppelde postbussen in het grijs, vouwt groeps- en persoonlijke verzendingen zonder dubbelingen samen en plant wachtrijen volgens de echte limieten van elke dienst.',
+    ],
+    wanneer: [
+      'Увімкніть спершу лише для себе, перевірте створення дерева груп, сірий стан відключеної скриньки та планування групової чи персоналізованої відповіді, а далі відкрийте для всіх.',
+      'Zet eerst alleen voor uzelf aan, controleer de groepenboom, grijze berichten van losgekoppelde postbussen en het plannen van groepsantwoorden, en open het daarna voor iedereen.',
+    ],
+    gevolg: [
+      'Вимкнення ховає панелі дерева груп і групових відповідей, залишаючи стандартну роботу пошти; усі створені групи, винятки, індекс метаданих та історія розсилок зберігаються в базі даних.',
+      'Uitschakelen verbergt de panelen voor groepen en groepsantwoorden en keert terug naar het gewone postvak; opgeslagen groepen, uitzonderingen, berichtenindex en verzendhistorie blijven bewaard in de database.',
+    ],
+  },
 };
 
 
@@ -1725,6 +1740,11 @@ const VLAG_META: Record<string, VlagMeta> = {
   'aanmelden-email-code': {
     functie: ['Способи входу', 'Aanmeldmethoden'],
     groep: 'identiteit',
+    status: 'experimenteel',
+  },
+  'mail-groepering-v1': {
+    functie: ['Пошта і гнучкі групи', 'E-mail en flexibele groepen'],
+    groep: 'mail-agenda',
     status: 'experimenteel',
   },
 };

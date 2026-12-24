@@ -8,7 +8,7 @@
 //     het zwevende venster ontwijkt de zones van de zwevende knoppen (bovenbalk, actiestapel) — ontwijk / binnenScherm met hindernissen.
 //  B. structuur (renderToStaticMarkup): LeesVenster per vorm — data-lees-modus, rol/aria-modal, tabIndex −1, inline randen (rechts
 //     NOOIT met een linkerrand); werkbalk in het kader: «Зменшити вікно» niet op de telefoon, greep alleen zwevend.
-//  C. bron: GoogleMailWerkruimte gebruikt het kader (geen eigen achtergrond/rol/inline left meer), werkelijk paneel op de telefoon,
+//  C. bron: MailWerkruimte gebruikt het kader (geen eigen achtergrond/rol/inline left meer), werkelijk paneel op de telefoon,
 //     lijst alleen terug als de brief haar bedekte, randen volgen het menu; werkbalk: Escape via het kader, kop meet zelf, ⋮ «Швидкі дії»;
 //     lezer-venster: grens 721, randen, toetsenbord, opnieuw binnen het scherm na resize.
 //  D. CSS: geen nth-child(n+3)-verstoppen meer op ≤ 430 px, kop zonder schermbreedte, priority+-regels, «Зменшити вікно» ≤ 720 px weg,
@@ -168,7 +168,7 @@ const acties = ['archive', 'trash', 'read', 'star', 'spam', 'move'].map((id) => 
   } finally { herstel(); }
 
   // ------------------------------------------------------------------ C. bron
-  const ws = lees('src/GoogleMailWerkruimte.tsx'), wb = lees('src/MailLezerWerkbalk.tsx'), lv = lees('src/lezer-venster.ts'), kad = lees('src/mail/LeesVenster.tsx');
+  const ws = lees('src/MailWerkruimte.tsx'), wb = lees('src/MailLezerWerkbalk.tsx'), lv = lees('src/lezer-venster.ts'), kad = lees('src/mail/LeesVenster.tsx');
   check('C werkruimte: het leesvenster is <LeesVenster> (geen eigen achtergrond-div, geen rol per readingPane, geen inline left meer)',
     ws.includes("{detail&&<LeesVenster lang={lang} berichtId={detail.id} laden={detailLoading} paneel={runtimeViewPreferences.readingPane} geminimaliseerd={readerMinimized} randen={readerRanden} onMinimaliseer={minimizeReader} onSluit={closeReader} ") // pakket 2: daarna de sneltoetsen
     && ws.includes('</LeesVenster>}') && !ws.includes("className={`google-mail-reader-backdrop") && !ws.includes("aria-modal={runtimeViewPreferences.readingPane") && !ws.includes('readerSurfaceLeft'));

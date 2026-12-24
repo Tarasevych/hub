@@ -1,7 +1,7 @@
 /* POSTA-VENSTERS-HERSTEL v1 (Grok: hub.tarasevych.com). Elke regel hangt aan html[data-posta-vensters-herstel]: vlag uit = geen effect. */
 
 /* 1. Telefoon: de bijlageviewer vult het hele scherm. De achtergrond kreeg inline left:58px (randStijl(readerRanden)) en top:58px
-      uit google-mail-werkruimte.css; het leesvenster zelf wordt op ≤720px al schermbreed gezet, de viewer niet. Daardoor viel
+      uit mail-werkruimte.css; het leesvenster zelf wordt op ≤720px al schermbreed gezet, de viewer niet. Daardoor viel
       «Закрити» buiten beeld en bleef van de naam één letter over. */
 @media (max-width: 720px) {
   html[data-posta-vensters-herstel] body .google-mail-attachment-backdrop {

@@ -1,5 +1,5 @@
 // Ontwikkelstand voor tests/e2e/bijlage-kijker-v2.e2e.ts: de bijlagewerkbank van mail.* in isolatie (geen server, geen Google).
-// ?modus=oud  → de OUDE kop (letterlijke kopie van de markup in GoogleMailWerkruimte.tsx, voor vergelijking/voor-schermafdrukken)
+// ?modus=oud  → de OUDE kop (letterlijke kopie van de markup in MailWerkruimte.tsx, voor vergelijking/voor-schermafdrukken)
 // ?modus=nieuw→ de nieuwe kop (src/bijlage-v2/BijlageWerkbalk) + BijlageV2Context (PDF-balk v2), precies zoals de werkruimte met vlag.
 // De inhoud is in beide gevallen de ECHTE MailAttachmentPreviewBody (PDF-engine, afbeelding, video, audio, tekst).
 import { StrictMode, Suspense, useEffect, useState, type CSSProperties } from 'react';
@@ -11,7 +11,7 @@ import BijlageWerkbalk from '../../../../src/bijlage-v2/BijlageWerkbalk';
 import { BijlageV2Context } from '../../../../src/bijlage-v2/vlag';
 import '../../../../src/ontwerp/tokens.css';
 import '../../../../src/index.css';
-import '../../../../src/google-mail-werkruimte.css';
+import '../../../../src/mail-werkruimte.css';
 import '../../../../src/mail-qa-2026-10.css';
 import '../../../../src/mail-lezer-verbeteringen.css';
 import '../../../../src/mail-bijlage-strook.css';

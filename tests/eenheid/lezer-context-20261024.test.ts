@@ -201,7 +201,7 @@ export async function main(): Promise<number> {
   } finally { herstel(); }
 
   // ------------------------------------------------------------------ D. bron
-  const ws = lees('src/GoogleMailWerkruimte.tsx'), wb = lees('src/MailLezerWerkbalk.tsx'), bt = lees('src/MailBerichtTekst.tsx'), gi = lees('src/MailGesprekInhoud.tsx'), n10 = lees('src/MailLezerN10Dialoog.tsx'), lv = lees('src/mail/LeesVenster.tsx');
+  const ws = lees('src/MailWerkruimte.tsx'), wb = lees('src/MailLezerWerkbalk.tsx'), bt = lees('src/MailBerichtTekst.tsx'), gi = lees('src/MailGesprekInhoud.tsx'), n10 = lees('src/MailLezerN10Dialoog.tsx'), lv = lees('src/mail/LeesVenster.tsx');
   check('D werkruimte: sneltoetsen (R afzender, A allen, F doorsturen, E archiveren alleen als niets bezig is, J/K)',
     ws.includes("sneltoetsen={{antwoord:()=>{setReaderComposeMode('sender');setReaderReplySignal(value=>value+1)},allen:()=>{setReaderComposeMode('all');setReaderReplySignal(value=>value+1)},doorsturen:()=>setForwardAttachmentOpen(true),archief:()=>{if(!busy)void modifyMessage('archive')},volgende:()=>openReaderAdjacent(1),vorige:()=>openReaderAdjacent(-1)}}"));
   check('D werkruimte: antwoordvorm is een toestand (was vast «all»), «Відповісти всім» en de ШІ-concepten blijven «allen» (pakket 3: de ШІ-knoppen staan in de antwoordregel van het gesprek)',

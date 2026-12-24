@@ -47,7 +47,7 @@ export async function main(): Promise<number> {
   // 5. «Назад» en vensters
   const kad = lees('src/mail/LeesVenster.tsx');
   check('Назад: oude stap telefoon/volledig ongewijzigd, rechts/onder/zwevend alleen met vlag', kad.includes('const nodig = geschiedenisStap(modus) && !p.geminimaliseerd;') && kad.includes("const stapOveral = useVlag(POSTA_VENSTERS_VLAG, false);") && kad.includes("stapOveral && (modus === 'rechts' || modus === 'onder' || modus === 'zwevend')"));
-  const gmw = lees('src/GoogleMailWerkruimte.tsx');
+  const gmw = lees('src/MailWerkruimte.tsx');
   check('zwevend: viewer binnen het venster alleen met gedeelde weergave, telefoon niet', gmw.includes('if(!gedeeldeWeergave||!(attachmentPreview||weergaveStaat)||attachmentMinimized)') && gmw.includes('innerWidth<=720') && gmw.includes("data-binnen-venster={binnenStijl?'ja':undefined}"));
   check('Escape: eerst het opslaanvenster, alleen met gedeelde weergave', gmw.includes("if(event.key==='Escape'&&gedeeldeRef.current&&document.querySelector('.mail-save-backdrop')){event.preventDefault();setSaveItems(null);"));
   check('te groot: knop downloaden in plaats van opnieuw', gmw.includes('onDownload={()=>void downloadAttachment(weergaveStaat.messageId,weergaveStaat.item,weergaveStaat.accountId)}') && lees('src/bijlage-weergave/Weergave.tsx').includes("/TOO_LARGE/.test(p.code) && Boolean(p.onDownload)"));
@@ -84,7 +84,7 @@ export async function main(): Promise<number> {
   const graf = lees('src/MailGrafischVoorbeeld.tsx'), arch = lees('src/MailArchiefVoorbeeld.tsx'), ber = lees('src/MailBerichtVoorbeeld.tsx');
   check('weergaven tonen lezerteksten via toonLabel/toonWaarde/toonNaam', graf.includes('<ShieldCheck/>{toonWaarde(warning,lang)}</p>') && arch.includes('<td>{toonWaarde(row.meta,lang)}</td>') && arch.includes('<td>{toonNaam(row.name,lang)}</td>') && ber.includes('{toonLabel(capability.label,lang)}'));
   // 8. focus na bladeren
-  const gmw8 = lees('src/GoogleMailWerkruimte.tsx'), kaartSrc = lees('src/MailBijlageKaart.tsx');
+  const gmw8 = lees('src/MailWerkruimte.tsx'), kaartSrc = lees('src/MailBijlageKaart.tsx');
   check('kaart draagt de bijlage-id (data-bijlage-id)', kaartSrc.includes('data-bijlage-id={item.providerAttachmentId}'));
   check('sluiten na bladeren: focus naar de kaart van de laatst bekeken bijlage (met vlag 0308), anders de opener', gmw8.includes("bijlageLaatsteIdRef.current=attachmentNav?.items[attachmentNav.index]?.providerAttachmentId||bijlageLaatsteIdRef.current;") && gmw8.includes('const kaart=kaartVan(opener),doel=kaart||opener;') && gmw8.includes("if(kaart)kaart.scrollIntoView({block:'nearest',inline:'nearest'})") && gmw8.includes("useEffect(()=>{if(!vensterHerstel)return;if(attachmentPreview){if(!bijlageOpenerRef.current)bijlageOpenerRef.current=laatsteFocusRef.current;return}"));
   return einde();

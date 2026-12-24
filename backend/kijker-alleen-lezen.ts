@@ -13,7 +13,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { error } from '../server/platform/antwoord';
 import type { RouterMiddleware, RouterContext } from '../server/platform/router';
 import { canonicalWorkspaceRole, rbacWeigeringVastleggen } from './rbac';
-import { ZONDER_SCHRIJFRECHT as MAIL_ZONDER_SCHRIJFRECHT } from './google-suite-mail-browser';
+import { ZONDER_SCHRIJFRECHT as MAIL_ZONDER_SCHRIJFRECHT } from './mail-postvak-dienst';
 import { KIJKER_INTREKKEN } from './kijker-intrekken';
 
 /** Laatste letterlijke padsegmenten die alleen lezen (lijst, overzicht, stand, details, voorbeeld…). */
@@ -29,6 +29,7 @@ export const KIJKER_LEESWOORDEN: ReadonlySet<string> = new Set([
   'projects', 'installaties', 'branches', 'tree', 'compare', 'workflows', 'browse', 'period-bounds', 'attachment', 'raw', 'calendars',
   'deelnemers', 'suggesties', 'global-search', 'manifest', 'contract', 'tellers', 'sync-health', 'migration-inventory', 'laatste-ontvangst', 'who',
   'pagina', 'diagnostics', 'ontwerp-context', 'beschikbaar', 'subscriptions', 'get', 'privacy', 'terms', '_healthcheck',
+  'vluchtplan', 'ontvangers',
 ]);
 
 /** Routes die lezen maar geen leeswoord als laatste segment hebben (exacte sleutels). */
@@ -42,7 +43,7 @@ export const KIJKER_LEZEN_EXTRA: ReadonlySet<string> = new Set<string>([
     'owner/telegram/mijn',
     // inhoud lezen of downloaden (geen wijziging)
     'notities/export', 'owner/foto/export', 'owner/cloud/vnext/download', 'cloud/gedeeld/download', 'owner/foto/item', 'owner/cloud/google-suite/drive/file',
-    'owner/cloud/google-suite/calendar/events', 'owner/agenda/gebeurtenis', 'owner/mail/accounts/:id/labels', 'owner/mail/search/local-period',
+    'owner/cloud/google-suite/calendar/events', 'owner/agenda/gebeurtenis', 'owner/mail/accounts/:id/labels', 'owner/mail/postvak/bericht', 'owner/mail/search/local-period',
     'owner/mail/search/advanced', 'owner/hub/blocks/data', 'owner/mail/afzender-beelden', 'owner/mail/ai-vertaling/state',
     'huis/opdrachten', 'huis/beveiliging', 'owner/cloud/vnext/integraties', 'owner/cloud/vnext/taken',
     'owner/github/labels', 'owner/github/actions', 'owner/github/activity', 'owner/github/file', 'owner/github/commit', 'owner/github/koppeling',

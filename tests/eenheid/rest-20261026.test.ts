@@ -97,7 +97,7 @@ export async function main() {
   const geheim = ['src/toegangslaag-panelen.tsx', 'src/BeheerSleutelsWeergave.tsx', 'src/ApiPlatformWeergave.tsx', 'src/agenten/TabExternMcp.tsx', 'src/McpAppsWeergave.tsx', 'src/agenda/Agenda.tsx', 'src/agenda/ICloudVenster.tsx', 'src/extern/ExternBureaublad.tsx', 'src/mail/MailKoppelVenster.tsx', 'src/integraties/Stappenplan.tsx'];
   check('секретні поля йдуть через екранну клавіатуру', geheim.every((p) => lees(p).includes('GeheimInvoer')) && !geheim.some((p) => lees(p).includes("type='password'")));
 
-  const werk = lees('src/GoogleMailWerkruimte.tsx');
+  const werk = lees('src/MailWerkruimte.tsx');
   const dialoog = lees('src/MailNieuwBerichtDialoog.tsx');
   check('чернетка Gmail з текстом іде в написати, не в читач', werk.includes("labelIds.includes('DRAFT')") && werk.includes("new CustomEvent('mail:open-concept'") && dialoog.includes('detail.gmail'));
   check('pdf.js без eval', lees('src/MailPdfVoorbeeld.tsx').includes('isEvalSupported:false'));

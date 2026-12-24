@@ -420,7 +420,7 @@ export async function main(): Promise<number> {
 
   const css = lees('src/meldingen/ecosysteem/meldingen-ecosysteem.css');
   const positionFixedAantal = (css.match(/position:\s*fixed/g) || []).length;
-  const mailWerkruimteBron = lees('src/GoogleMailWerkruimte.tsx');
+  const mailWerkruimteBron = lees('src/MailWerkruimte.tsx');
   const mailWeergaveBron = lees('src/MailFunctioneelWeergave.tsx');
   const portaalBron = lees('src/meldingen/ecosysteem/MeldingenPortaal.tsx');
 
@@ -442,7 +442,7 @@ export async function main(): Promise<number> {
     'src/meldingen/ecosysteem/MeldingInstellingenVenster.tsx',
     'src/meldingen/ecosysteem/meldingen-ecosysteem.css',
     'src/mail/inkomende-post-meldingen.ts',
-    'src/GoogleMailWerkruimte.tsx',
+    'src/MailWerkruimte.tsx',
     'src/MailFunctioneelWeergave.tsx',
     'src/identiteit/melding/MeldingEcosysteemPagina.tsx',
     'orchestratie/onderwerpen/meldingen.json',
@@ -624,7 +624,7 @@ export async function main(): Promise<number> {
   const mailRefAssignIdx = mailWerkruimteBron.indexOf('mailOpenActieRef.current=');
 
   check(
-    '5d TDZ-захист mailOpenActieRef у GoogleMailWerkruimte і коректна властивість info.familie у MeldingVeegKaart',
+    '5d TDZ-захист mailOpenActieRef у MailWerkruimte і коректна властивість info.familie у MeldingVeegKaart',
     mailRefDeclIdx > 0 &&
       mailRefAssignIdx > mailRefDeclIdx &&
       veegKaartBron.includes('is-formaat-${info.familie}') &&

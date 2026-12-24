@@ -76,7 +76,7 @@ export async function main(): Promise<number> {
   check('onbekende dichtheid → profiel «normal»', JSON.stringify(voorbeeldProfiel('x')) === JSON.stringify(voorbeeldProfiel('normal')));
 
   // Server: de lijst gebruikt het uittreksel (niet meer de ruwe snippet), zoekcontext blijft gecentreerd op de treffer.
-  const srv = readFileSync('backend/google-suite-mail-browser.ts', 'utf8');
+  const srv = readFileSync('backend/mail-postvak-dienst.ts', 'utf8');
   check('server: lijst (Gmail-metadata) geeft uittreksel i.p.v. ruwe snippet', /snippet:maakUittreksel\(normalizeMailDisplayText\(detail\.snippet\|\|'',1000\),1000\)/.test(srv));
   check('server: lijst uit de lokale index geeft uittreksel i.p.v. begin van de tekst', /snippet:maakUittreksel\(body\.slice\(0,8000\),1000\)/.test(srv));
   check('server: zoekresultaat houdt de gecentreerde context (treffer zichtbaar)', srv.includes('snippet:centeredSearchSnippet(body,'));
@@ -111,7 +111,7 @@ export async function main(): Promise<number> {
   check('venster: object-URL\'s opgeruimd bij sluiten', venster.includes('revokeMailAttachmentPreview('));
   check('venster: Esc via vensterbeheer (onSluit), ←/→ tussen bijlagen', venster.includes('onSluit={p.onSluit}') && venster.includes("e.key === 'ArrowRight'") && venster.includes("e.key === 'ArrowLeft'"));
   check('venster: smal scherm = volledig scherm', readFileSync('src/voorbeeld/voorbeeld.css', 'utf8').includes('.venster.voorbeeld-venster,.venster.is-max.voorbeeld-venster{inset:0!important'));
-  const ws = readFileSync('src/GoogleMailWerkruimte.tsx', 'utf8');
+  const ws = readFileSync('src/MailWerkruimte.tsx', 'utf8');
   check('pagina: rij → onVoorbeeld → VoorbeeldVenster (zonder naar een andere pagina te gaan)', ws.includes('onVoorbeeld={()=>setVoorbeeld(') && ws.includes('<VoorbeeldVenster '));
   return einde();
 }

@@ -48,7 +48,7 @@ export async function main(): Promise<number> {
   const r1 = /html body \.canonical-chrome:has\(\.mail-top-command-bar\) \.canonical-workspace::before \{([^}]*)\}/.exec(rev)?.[1] || '';
   check('R1 смуга під шапкою: fixed, угорі на всю ширину, колір тла сторінки (--bg), перехоплює дотики', /content:'';/.test(r1) && /position:fixed;/.test(r1) && /inset:0 0 auto 0;/.test(r1) && /background:var\(--bg\);/.test(r1) && /pointer-events:auto;/.test(r1));
   const zStrook = Number(/z-index:(\d+)/.exec(r1)?.[1] || 0);
-  const ws = zc(lees('src/google-mail-werkruimte.css')) + zc(lees('src/mail-lezer-verbeteringen.css')) + zc(lees('src/mail-qa-2026-10.css'));
+  const ws = zc(lees('src/mail-werkruimte.css')) + zc(lees('src/mail-lezer-verbeteringen.css')) + zc(lees('src/mail-qa-2026-10.css'));
   const zLezer = Math.max(...[...ws.matchAll(/\.google-mail-reader-backdrop\{[^}]*z-index:(\d+)/g)].map((m) => Number(m[1])), 0);
   check('R1 z-index смуги: над рядками листів (їхні z ≤ 13), під вікном читання (воно в тій самій робочій області)', zStrook > 13 && zLezer > zStrook, `смуга ${zStrook}, вікно читання ${zLezer}`);
   // висота смуги = відступ робочої області зверху: max(76px, --plaats-boven-onder + 14px) (комп'ютер), max(64px, --plaats-boven-onder + 12px) (≤ 700 px)
@@ -187,7 +187,7 @@ export async function main(): Promise<number> {
 
   // виміряно на 360 px: поле 68 px (світла) / 60 px (темна, шапка з 60 px); «Пошук» 16 px Trebuchet = 48 px; «Пошук у пошті» ≈ 104 px
   const veld = 60, ph = 48;
-  check('R11 ≤ 480 px: відступ поля 4 px → «Пошук» уміщується й у темній темі (60 − 2 × 4 = 52 ≥ 48; було 60 − 16 = 44)', /@media \(max-width:480px\) \{ html body \.mail-top-search-shell input \{ padding-inline:var\(--ruimte-1\); \} \}/.test(rev) && veld - 2 * 4 >= ph && veld - 2 * 8 < ph && /\.mail-top-search-shell input\{[^}]*padding:6px 8px;/.test(zc(lees('src/google-mail-werkruimte.css'))));
+  check('R11 ≤ 480 px: відступ поля 4 px → «Пошук» уміщується й у темній темі (60 − 2 × 4 = 52 ≥ 48; було 60 − 16 = 44)', /@media \(max-width:480px\) \{ html body \.mail-top-search-shell input \{ padding-inline:var\(--ruimte-1\); \} \}/.test(rev) && veld - 2 * 4 >= ph && veld - 2 * 8 < ph && /\.mail-top-search-shell input\{[^}]*padding:6px 8px;/.test(zc(lees('src/mail-werkruimte.css'))));
 
   // ------------------------------------------------------------------ R14 картки вкладень у вікні читання (комп'ютер)
   check('R14 ≥ 721 px: компактна картка вкладення не вужча за 22rem (5 кнопок × 35 px + мініатюра лишали назві ~40 px)', /@media \(min-width:721px\) \{\s*html body \.mail-attachment-card\[data-presentation='compact'\] \{ width:max\(var\(--mail-density-attachment-width, 226px\), min\(22rem, 100%\)\); \}/.test(rev) && 22 * 16 - 38 - 5 * 35 - 3 * 6 >= 110);

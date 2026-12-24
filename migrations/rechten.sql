@@ -704,6 +704,15 @@ BEGIN
         app.kritieke_wijziging_verzoeken
       TO mijnruimte_system;
     END IF;
+    -- 0389 (MAILGROEP-001): єдина багатопровайдерна пошта, дерева груп, збережені метадані відключених каналів і групові розсилки.
+    IF to_regclass('app.mail_groepen') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.mail_groepen,
+        app.mail_berichten_index,
+        app.mail_groepsverzendingen,
+        app.mail_groepsverzending_ontvangers
+      TO mijnruimte_system;
+    END IF;
     REVOKE INSERT, UPDATE, DELETE ON app.schema_migrations FROM mijnruimte_system;
     -- De RLS-stand en de allowlist wijzigt alleen het rollenscript (postgres/migrator), nooit de app zelf.
     IF to_regclass('app.rls_instellingen') IS NOT NULL THEN REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON app.rls_instellingen, app.rls_gedeelde_tabellen FROM mijnruimte_system; END IF;

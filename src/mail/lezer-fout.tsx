@@ -1,9 +1,9 @@
 // LEZER-FOUT-BLIJFT-OPEN v1 (vlag `lezer-fout-blijft-open-v1`, migratie 0307, standaard UIT).
-// Vroeger: kon een brief niet geladen worden, dan zette openMessageById (src/GoogleMailWerkruimte.tsx) het leesvenster op null;
+// Vroeger: kon een brief niet geladen worden, dan zette openMessageById (src/MailWerkruimte.tsx) het leesvenster op null;
 // LeesVenster verdween, zijn opruiming deed history.back() en de mens zag alleen een flits van «Підвантажуємо вміст листа…».
 // Nu, met de vlag aan: het venster blijft open en toont hier de reden (soort fout naar HTTP-status, in het Oekraïens of Nederlands)
 // met de knop «Спробувати ще раз». Geen history.back(): het venster wordt niet ontkoppeld.
-// Status 424 = fout bij Google (niet bij onze server); zie lezerFoutAntwoord in backend/google-suite-mail-browser.ts.
+// Status 424 = fout bij Google (niet bij onze server); zie lezerFoutAntwoord in backend/mail-postvak-dienst.ts.
 // Укр.: якщо лист не відкрився, вікно лишається відкритим, показує причину й кнопку «Спробувати ще раз».
 import { AlertTriangle, RotateCw } from 'lucide-react';
 import './lezer-fout.css';

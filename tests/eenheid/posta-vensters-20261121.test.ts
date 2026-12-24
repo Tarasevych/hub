@@ -64,7 +64,7 @@ export async function main(): Promise<number> {
   }
 
   // 3) bedrading in de werkruimte en CSS achter het attribuut
-  const gmw = readFileSync('src/GoogleMailWerkruimte.tsx', 'utf8');
+  const gmw = readFileSync('src/MailWerkruimte.tsx', 'utf8');
   check('vlag standaard uit in de client', gmw.includes('useVlag(POSTA_VENSTERS_VLAG,false)') && POSTA_VENSTERS_VLAG === 'posta-vensters-herstel-v1');
   check('attribuut en strenge JOSE alleen met vlag aan, bij uit weer weg', gmw.includes('html.setAttribute(POSTA_VENSTERS_ATTR,\'\');zetStrikteJose(true)') && gmw.includes('html.removeAttribute(POSTA_VENSTERS_ATTR);zetStrikteJose(false)') && gmw.includes('if(!vensterHerstel)return;const html'));
   check('geschiedenisstap alleen met vlag aan (herstel of gedeelde weergave) en open, niet geminimaliseerde viewer', gmw.includes('if(!(vensterHerstel||gedeeldeWeergave)||!attachmentPreview||attachmentMinimized)return;return bijlageStapInstalleren('));

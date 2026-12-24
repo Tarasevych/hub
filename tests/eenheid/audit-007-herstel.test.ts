@@ -504,7 +504,7 @@ export async function main(): Promise<number> {
   const rxPlanAlice = safeReplyTargetAndRecipients(rxIsolatedAlice.messages, 'rx-alice', 'all', ['me@own.com']);
   const rxIsolatedSent = isolateThreadForMessage(fullBccThread, 'rx-sent', ['me@own.com']);
 
-  const mailBrowserSrc = lees('backend/google-suite-mail-browser.ts');
+  const mailBrowserSrc = lees('backend/mail-postvak-dienst.ts');
   const reactionSlice = mailBrowserSrc.slice(
     mailBrowserSrc.indexOf("'POST /api/owner/mail/google-suite/reply/reaction'"),
     mailBrowserSrc.indexOf("'POST /api/owner/mail/google-suite/sender/block-filter'"),
@@ -702,7 +702,7 @@ export async function main(): Promise<number> {
     'backend/index.ts',
     'src/MailGesprekInhoud.tsx',
     'src/mail/uitgaande-post-achtergrond.ts',
-    'backend/google-suite-mail-browser.ts',
+    'backend/mail-postvak-dienst.ts',
     'tests/eenheid/audit-006-uitrol-meldingen-mail.test.ts',
     'tests/eenheid/audit-007-herstel.test.ts',
   ];

@@ -24,7 +24,7 @@ export const PLEKKEN = [
   ['MailAccountsHub', 'mail', 'accounts', 'iedereen'], ['MailAbonnementenWeergave', 'mail', 'subscriptions', 'iedereen'],
   ['MailInstellingen', 'mail', 'settings', 'iedereen'], ['MailSnelleInstellingen', 'mail', 'settings', 'iedereen'],
   ['mail-zoeken-v2/', 'mail', 'inbox', 'iedereen'], ['bewerker/', 'mail', 'inbox', 'iedereen'], ['bijlage-v2/', 'mail', 'inbox', 'iedereen'],
-  ['MailRijSnelleActieInstellingen', 'mail', 'settings', 'iedereen'], ['Mail', 'mail', 'inbox', 'iedereen'], ['GoogleMailWerkruimte', 'mail', 'inbox', 'iedereen'],
+  ['MailRijSnelleActieInstellingen', 'mail', 'settings', 'iedereen'], ['Mail', 'mail', 'inbox', 'iedereen'], ['MailWerkruimte', 'mail', 'inbox', 'iedereen'],
   ['agenda/', 'cloud', 'calendar', 'iedereen'], ['media/', 'cloud', 'photos', 'iedereen'], ['GoogleSuiteMediaWeergave', 'cloud', 'photos', 'iedereen'],
   ['foto/FotoHubTab', 'hub', 'photos', 'iedereen'], ['foto/', 'cloud', 'photos', 'iedereen'],
   ['sitebouwer/', 'hub', 'sites', 'iedereen'],
@@ -236,7 +236,7 @@ const sluit = (src, van, naam) => { const i = src.indexOf(`</${naam}>`, van); re
  * `cond && (…)`, `c ? (…) : (…)`, `const x = (…)` of `{ … }`). Wat daarin na de kop staat, wordt samen met de kop getoond — ook in
  * een zustercontainer (`<header><h2/></header><div><button/></div>`) of binnen `{open && …}` / `.map(…)` in die boom.
  * Vroeger (tot 05.11.2026) gold «de laatste kop ervoor in het bestand», ook uit een andere component of uit een tak die nooit samen
- * met de knop zichtbaar is: in GoogleMailWerkruimte.tsx kregen 21 knoppen van de inbox de sectie «Підключені облікові записи Google» (een
+ * met de knop zichtbaar is: in MailWerkruimte.tsx kregen 21 knoppen van de inbox de sectie «Підключені облікові записи Google» (een
  * kop in de tak mode==='accounts'), in CloudFunctioneelWeergave.tsx kreeg «Вийти з фокусу» (werkruimten) «Зберегти без
  * організації» (vastleggen), in MeldingenV2.tsx kregen de meldingen «Правила сповіщень» (de kop wisselt met de toestand).
  * Liever geen sectie dan een verkeerde: het pad op de zoekkaart is dan «dienst › pagina».

@@ -2,7 +2,7 @@
 // (shared/zoek-model.ts, contract zoek-API.md). Hier staat alleen de vertaling (rij → object), zuiver en zonder I/O; het
 // ophalen staat in backend/zoek/bronnen.ts en gebruikt uitsluitend wat de momentopname al heeft:
 //   mail     mail_items_v1 (app.records)                       — backend/mail-zoek-duurzaam.ts persistMailSearchProviderMessages
-//   bijlage  Gmail REST messages/{id}?format=full + attachments/{aid} (zelfde aanroepen als backend/google-suite-mail-browser.ts);
+//   bijlage  Gmail REST messages/{id}?format=full + attachments/{aid} (zelfde aanroepen als backend/mail-postvak-dienst.ts);
 //            de tekst komt van Z3 (backend/zoek/inhoud.ts: PDF/Office/archief/OCR)
 //   cloud    cloud_items_v1 + storage.read(storagePath)        — backend/cloud-platform.ts
 //   drive    google_suite_drive_projection_v1 + Drive export / alt=media — backend/google-suite-browser.ts

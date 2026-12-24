@@ -47,8 +47,8 @@ export async function main(): Promise<number> {
     check('mail-bijlage-cache: збереження attachmentsByMessage у MailListViewSnapshot та узгоджена політика просторів',
       cache.includes('attachmentsByMessage?:Record<string,unknown[]>') && cache.includes('BOOTSTRAP_CACHE_PREFIX') && cache.includes('LABELS_CACHE_PREFIX'));
 
-    const werk = await readFile(join(root, 'src/GoogleMailWerkruimte.tsx'), 'utf8');
-    check('GoogleMailWerkruimte: збереження тимчасового стану в sessionStorage+localStorage, 5-хвилинна свіжість списку та миттєве відкриття листів/вкладень із кешу',
+    const werk = await readFile(join(root, 'src/MailWerkruimte.tsx'), 'utf8');
+    check('MailWerkruimte: збереження тимчасового стану в sessionStorage+localStorage, 5-хвилинна свіжість списку та миттєве відкриття листів/вкладень із кешу',
       werk.includes('readMailTransient') && werk.includes('writeMailTransient') && werk.includes('freshCacheTtlMs=300000')
       && werk.includes('sourceBlob:cachedBlob.blob') && werk.includes("minInterval=reden==='zichtbaar'&&snapshot.accounts.length>0?300000:4000"));
 
@@ -68,14 +68,14 @@ export async function main(): Promise<number> {
       client.includes('ACHTERGROND_PAD') && navSnel.includes('if (stand.alleenAchtergrond && paginaHeeftZichtbareInhoud()) return;'));
 
     // SITE-001 (надійне надсилання листів і відповідей, міждоменне фонове відправлення та спливний бокс сповіщення):
-    const mailBrowser = await readFile(join(root, 'backend/google-suite-mail-browser.ts'), 'utf8');
-    check('google-suite-mail-browser: фільтрація чернеток DRAFT, вибір lastIncoming та збір усіх учасників гілки у reply',
+    const mailBrowser = await readFile(join(root, 'backend/mail-postvak-dienst.ts'), 'utf8');
+    check('mail-postvak-dienst: фільтрація чернеток DRAFT, вибір lastIncoming та збір усіх учасників гілки у reply',
       mailBrowser.includes(".includes('DRAFT')")
       && (mailBrowser.includes('lastIncoming=[...messages].reverse().find(') || mailBrowser.includes('resolveIsolatedReplyContext(messages,'))
       && mailBrowser.includes("if(!to||!to.includes('@'))throw new Error('GOOGLE_MAIL_REPLY_RECIPIENT_INVALID')")
       && mailBrowser.includes('deleteDraftsForThread(auth.user.id,threadId)'));
 
-    const { _mailBrowserIntern } = await import('../../backend/google-suite-mail-browser');
+    const { _mailBrowserIntern } = await import('../../backend/mail-postvak-dienst');
     const rawB64 = _mailBrowserIntern.buildReplyRaw({
       from: 'tarasevych.pavlo@gmail.com',
       to: 'ontvanger@example.com',
@@ -95,7 +95,7 @@ export async function main(): Promise<number> {
       && maxLineLen <= 998);
 
     const mailOpstel = await readFile(join(root, 'backend/mail-opstel.ts'), 'utf8');
-    check('mail-opstel та google-suite-mail-browser: резервний вибір активної скриньки та дозвіл фонових запитів з будь-якого піддомену (!auth.service)',
+    check('mail-opstel та mail-postvak-dienst: резервний вибір активної скриньки та дозвіл фонових запитів з будь-якого піддомену (!auth.service)',
       mailOpstel.includes('!auth.service')
       && mailBrowser.includes('!auth.service')
       && mailOpstel.includes('snapshot.account || snapshot.accounts[0]')
@@ -132,7 +132,7 @@ export async function main(): Promise<number> {
     const cmdIdx = werk.indexOf("<div className='mail-top-command-bar'>");
     const railInCmdIdx = werk.indexOf('<MaquetteAnkerRail', cmdIdx);
     const zoekInCmdIdx = werk.indexOf('<MailSearchField', cmdIdx);
-    check('GoogleMailWerkruimte: компактна кнопка-капсулка MaquetteAnkerRail вбудована безпосередньо у .mail-top-command-bar між кнопкою меню та полем пошуку MailSearchField',
+    check('MailWerkruimte: компактна кнопка-капсулка MaquetteAnkerRail вбудована безпосередньо у .mail-top-command-bar між кнопкою меню та полем пошуку MailSearchField',
       cmdIdx > 0 && railInCmdIdx > cmdIdx && zoekInCmdIdx > railInCmdIdx);
 
     const mqWerkCss = await readFile(join(root, 'src/mail/mail-werkruimte-maquette.css'), 'utf8');
@@ -161,7 +161,7 @@ export async function main(): Promise<number> {
       !bv2Werkbalk.includes('bv2-modus-groep')
       && !bv2Werkbalk.includes("role='menuitemradio'")
       && !wgKop.includes('weergave-modus-groep'));
-    check('Poort.tsx, BijlageV2Kop.tsx та GoogleMailWerkruimte.tsx завжди використовують єдину об’єднану Компактну панель v2 разом зі стрічкою вкладень, свайпом і запам’ятовуванням позиції',
+    check('Poort.tsx, BijlageV2Kop.tsx та MailWerkruimte.tsx завжди використовують єдину об’єднану Компактну панель v2 разом зі стрічкою вкладень, свайпом і запам’ятовуванням позиції',
       bv2Poort.includes('const aan = v2Vlag || gedeeldVlag;')
       && bv2Kop.includes('const aan = v2Vlag || gedeeldVlag;')
       && werk.includes('gedeeldeWeergave=gedeeldeVlagAan||bijlageV2VlagAan')
@@ -451,8 +451,8 @@ export async function main(): Promise<number> {
     const mailZijbalkNavTsx = await readFile(join(root, 'src/MailZijbalkNavigatie.tsx'), 'utf8');
     const ankerRailTsx = await readFile(join(root, 'src/maquette-kern/MaquetteAnkerRail.tsx'), 'utf8');
     const omlijstingTsx = await readFile(join(root, 'src/CanoniekOmlijsting.tsx'), 'utf8');
-    const mailWerkruimteTsx = await readFile(join(root, 'src/GoogleMailWerkruimte.tsx'), 'utf8');
-    check('Меню сайту та пошти (CanoniekOmlijsting.tsx / MailZijbalkNavigatie.tsx / MaquetteAnkerRail.tsx / menu-snelheid.ts / mail-navigatie-model.ts / GoogleMailWerkruimte.tsx): опція автоматичного згортання меню при повторному натисканні на поточний розділ (sluitBijActief, tsv:canonical-sidebar-collapse, data-meld-schakel="sluit-bij-actief") та найперша кнопка «Усі поштові скриньки» (id: "mailboxes", order: 5, вище над «Вхідні») з об’єднаним хронологічним списком листів з усіх підключених поштових скриньок, пошуком по всіх скриньках та індивідуальними діями за sourceAccountId кожного листа',
+    const mailWerkruimteTsx = await readFile(join(root, 'src/MailWerkruimte.tsx'), 'utf8');
+    check('Меню сайту та пошти (CanoniekOmlijsting.tsx / MailZijbalkNavigatie.tsx / MaquetteAnkerRail.tsx / menu-snelheid.ts / mail-navigatie-model.ts / MailWerkruimte.tsx): опція автоматичного згортання меню при повторному натисканні на поточний розділ (sluitBijActief, tsv:canonical-sidebar-collapse, data-meld-schakel="sluit-bij-actief") та найперша кнопка «Усі поштові скриньки» (id: "mailboxes", order: 5, вище над «Вхідні») з об’єднаним хронологічним списком листів з усіх підключених поштових скриньок, пошуком по всіх скриньках та індивідуальними діями за sourceAccountId кожного листа',
       menuSnelheidTs.includes('sluitBijActief: true')
       && menuInstVensterTsx.includes("data-meld-schakel='sluit-bij-actief'")
       && zijbalkInstTsx.includes("schakel('sluit-bij-actief'")

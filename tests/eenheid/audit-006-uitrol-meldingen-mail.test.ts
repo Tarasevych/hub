@@ -850,10 +850,10 @@ export async function main(): Promise<number> {
       ],
     },
   });
-  const mailBrowserSrc = lees('backend/google-suite-mail-browser.ts');
+  const mailBrowserSrc = lees('backend/mail-postvak-dienst.ts');
   const mailOpstelSrc = lees('backend/mail-opstel.ts');
   check(
-    'R3e. buildMime генерує To: undisclosed-recipients:; для чистого BCC, normalizeGmailMessage витягує bcc, google-suite-mail-browser ізолює /thread і /reply (anchorMessageId + replyToMessageId), а mail-opstel розділяє BCC у черзі',
+    'R3e. buildMime генерує To: undisclosed-recipients:; для чистого BCC, normalizeGmailMessage витягує bcc, mail-postvak-dienst ізолює /thread і /reply (anchorMessageId + replyToMessageId), а mail-opstel розділяє BCC у черзі',
     /^To:\s*undisclosed-recipients:;/im.test(pureBccMime) &&
       /^Bcc:\s*alice@a\.com/im.test(pureBccMime) &&
       (normGmailBcc as { bcc?: string }).bcc === 'alice@a.com, bob@b.com' &&
@@ -966,13 +966,13 @@ export async function main(): Promise<number> {
 
   // 3g. Заборона авто-читання при відкритті гілки + IntersectionObserver + session anchoring + gesprek-opmaak.css + replyToMessageId
   const gesprekInhoudSrc = lees('src/MailGesprekInhoud.tsx');
-  const werkruimteSrc = lees('src/GoogleMailWerkruimte.tsx');
+  const werkruimteSrc = lees('src/MailWerkruimte.tsx');
   const gesprekCss = zc(lees('src/mail/gesprek-opmaak.css'));
   const uitgaandSrc = lees('src/mail/uitgaande-post-achtergrond.ts');
   const openMsgIdx = werkruimteSrc.indexOf('openMessageById');
   const openMsgSlice = openMsgIdx >= 0 ? werkruimteSrc.slice(openMsgIdx, openMsgIdx + 1200) : '';
   check(
-    'R3g. GoogleMailWerkruimte не позначає гілку прочитаною при відкритті (source: message_open видалено), використовує bccBranchKey/anchorMessageId, MailGesprekInhoud має IntersectionObserver + threadSessionKey + autoScrolledSessionRef, gesprek-opmaak.css не форсує 4 рядки на згорнутих картках, а uitgaande-post-achtergrond передає replyToMessageId',
+    'R3g. MailWerkruimte не позначає гілку прочитаною при відкритті (source: message_open видалено), використовує bccBranchKey/anchorMessageId, MailGesprekInhoud має IntersectionObserver + threadSessionKey + autoScrolledSessionRef, gesprek-opmaak.css не форсує 4 рядки на згорнутих картках, а uitgaande-post-achtergrond передає replyToMessageId',
     !openMsgSlice.includes("source:'message_open'") &&
       !openMsgSlice.includes("source: 'message_open'") &&
       werkruimteSrc.includes('onMarkMessagesRead') &&

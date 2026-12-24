@@ -10,7 +10,7 @@ export async function main(): Promise<number> {
   const orbit = bron('src/mail/MailOrbitIntro.tsx');
   const css = bron('src/mail/mail-orbit-intro.css');
   const accounts = bron('src/MailAccountsHub.tsx');
-  const inbox = bron('src/GoogleMailWerkruimte.tsx');
+  const inbox = bron('src/MailWerkruimte.tsx');
   const venster = bron('src/platform/VensterHerstel.tsx');
   const modal = bron('src/mail/MailKoppelVenster.tsx');
 

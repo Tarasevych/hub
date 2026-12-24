@@ -9,7 +9,7 @@ import MailSearchFilters from '../../../../src/MailZoekFilters';
 import MailZoekenV2, { type V2Weergave } from '../../../../src/mail-zoeken-v2/MailZoekenV2';
 import '../../../../src/ontwerp/tokens.css';
 import '../../../../src/index.css';
-import '../../../../src/google-mail-werkruimte.css';
+import '../../../../src/mail-werkruimte.css';
 
 const zoek = new URLSearchParams(location.search);
 const lang = (zoek.get('lang') === 'nl' ? 'nl' : 'uk') as 'uk' | 'nl';

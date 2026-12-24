@@ -98,7 +98,7 @@ export async function main(): Promise<number> {
 
   // ---------------------------------------------------------------- (г) джерело: обидва меню з однієї моделі, групи якорів
   {
-    const werk = readFileSync('src/GoogleMailWerkruimte.tsx', 'utf8');
+    const werk = readFileSync('src/MailWerkruimte.tsx', 'utf8');
     const zij = readFileSync('src/MailZijbalkNavigatie.tsx', 'utf8');
     const rail = readFileSync('src/maquette-kern/MaquetteAnkerRail.tsx', 'utf8');
     check('бічне меню бере пункти зі спільної моделі', zij.includes('MAIL_NAV_DEFINITIES.map(') && !zij.includes("{id:'inbox',Icon:Inbox"));

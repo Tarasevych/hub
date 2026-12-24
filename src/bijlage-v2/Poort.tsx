@@ -1,4 +1,4 @@
-// Poort voor de bijlageviewer v2 in GoogleMailWerkruimte.tsx: kiest per vlag `bijlage-viewer-v2` en weergavekeuze de oude kop
+// Poort voor de bijlageviewer v2 in MailWerkruimte.tsx: kiest per vlag `bijlage-viewer-v2` en weergavekeuze de oude kop
 // of de nieuwe werkbalk, en geeft de actieve v2-stand via context door aan de inhoud (PDF-balk v2).
 import type { ReactNode } from 'react';
 import { formatMailAttachmentSize } from '../MailBijlageVoorbeeld';

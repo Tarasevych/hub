@@ -57,7 +57,7 @@ export async function main(): Promise<number> {
   check('4 .ag-matrix-tabel is position:relative (bevattend blok voor de absolute .ag-sr-spans)', /\.ag-matrix-tabel\{overflow-x:auto;max-width:100%;position:relative\}/.test(ag));
 
   // ------------------------------------------------------------------ 5. overlap
-  const beheer = zc(lees('src/connector-v2/beheer.css')), gmw = zc(lees('src/google-mail-werkruimte.css'));
+  const beheer = zc(lees('src/connector-v2/beheer.css')), gmw = zc(lees('src/mail-werkruimte.css'));
   check('5 v2b-teller loopt om; tekst flex-basis 9rem; chip mag afbreken', /\.v2b-teller\{display:flex;flex-wrap:wrap;/.test(beheer) && beheer.includes('.v2b-teller-tekst{flex:1 1 9rem;') && beheer.includes('.v2b-teller>.v2-chip{flex:none;max-width:100%;white-space:normal}'));
   check('5 mail-zoekbalk: eerste kolom = breedte van de knop (auto), niet 36 px onder een knop van 40 px', gmw.includes('.mail-top-search-shell{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;') && !gmw.includes('grid-template-columns:36px minmax(0,1fr) auto auto'));
 

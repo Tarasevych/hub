@@ -65,8 +65,8 @@ export async function main(): Promise<number> {
   const s = cache.saveMailSavedSearch('eigenaar', 'factuur', basis, 'Rekeningen');
   check('opgeslagen: hernoemen werkt het bestaande item bij', s.length === 1 && s[0].name === 'Rekeningen');
 
-  // GoogleMailWerkruimte koppelt V2 alleen achter de vlag; oude panelen blijven zonder vlag.
-  const gmw = readFileSync('src/GoogleMailWerkruimte.tsx', 'utf8');
+  // MailWerkruimte koppelt V2 alleen achter de vlag; oude panelen blijven zonder vlag.
+  const gmw = readFileSync('src/MailWerkruimte.tsx', 'utf8');
   check('koppeling: OPRUIM-001 зафіксовано єдиний MailZoekenV2', /<MailZoekenV2 /.test(gmw) && !gmw.includes('MailAdvancedSearch') && /open=\{false\}/.test(gmw));
   const css = readFileSync('src/mail-zoeken-v2/mail-zoeken-v2.css', 'utf8');
   check('css: geen nieuwe vaste elementen, geen overflow:hidden-maskering', !/position:\s*fixed/.test(css) && !/overflow:\s*hidden/.test(css));

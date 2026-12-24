@@ -188,7 +188,7 @@ export async function main(): Promise<number> {
       'backend/mail-zoek.ts': 'routes onder /api/owner/mail/search/ — gepoort door metMailRuimte',
       'backend/mail-zoek-duurzaam.ts': 'hulplaag van de zoekroutes, loopt in de lade van die aanroep',
       'backend/mail-pmid-opstart.ts': 'hulplaag van /api/owner/mail/bootstrap, loopt in de lade van die aanroep',
-      'backend/google-suite-mail-browser.ts': 'routes onder /api/owner/mail/google-suite/ — gepoort door metMailRuimte',
+      'backend/mail-postvak-dienst.ts': 'routes onder /api/owner/mail/google-suite/ — gepoort door metMailRuimte',
       'backend/ai-vertaling-routes.ts': 'routes onder /api/owner/mail/ai-vertaling/ — gepoort door metMailRuimte',
       'backend/diagnostiek-account.ts': 'diagnose: telt rijen van de EIGEN mens, geeft geen inhoud terug',
       'backend/globaal-zoek.ts': 'eigen poort: projectieLaden + rijenInLade (dit gat is 20.10.2026 gedicht)',

@@ -24,7 +24,7 @@ import { error, json } from '../server/platform';
 import { herversleutelEnvelop, isGeslotenFout, ontzegel, registreerHerversleutelaar, verzegel } from './sleutelkluis';
 import { SLEUTEL_GESLOTEN_CODE, isServerEnvelop } from '../shared/sleutelkluis';
 import { getPool } from '../server/platform/pg';
-import { denyMutation, rejectForeignOwnerUserId } from './rbac';
+import { can, denyMutation, rejectForeignOwnerUserId } from './rbac';
 import {
   MAIL_AANBIEDERS, MAIL_IMAP_MAX_KOPPELINGEN, geldigMailAdres, mailAanbieder, schoonAppWachtwoord,
   type MailAanbieder, type MailImapKoppelingPubliek, type MailServerAdres,
@@ -232,15 +232,22 @@ export async function mailImapKoppelen(userId: string, ruimte: AiRuimte, invoer:
   }
   if (zelfde) {
     await sys().query(
-      `UPDATE app.mail_imap_koppeling SET geheim = $4, actief = true, mappen = $5, smtp_goed = $6, fout = $7, laatst_goed_op = now(), bijgewerkt_op = now()
+      `UPDATE app.mail_imap_koppeling SET geheim = $4, actief = true, status = 'actief', mappen = $5, smtp_goed = $6, fout = $7, laatst_goed_op = now(), bijgewerkt_op = now()
        WHERE user_id = $1 AND ruimte = $2 AND id = $3`,
       [userId, ruimte, id, geheim, inkomend.waarde.mappen, uitgaand.ok, uitgaand.ok ? '' : uitgaand.fout],
     );
   } else await sys().query(
-    `INSERT INTO app.mail_imap_koppeling (user_id, id, aanbieder, adres, geheim, ruimte, actief, mappen, smtp_goed, laatst_goed_op, fout)
-     VALUES ($1,$2,$3,$4,$5,$6,true,$7,$8,now(),$9)`,
+    `INSERT INTO app.mail_imap_koppeling (user_id, id, aanbieder, adres, geheim, ruimte, actief, status, mappen, smtp_goed, laatst_goed_op, fout)
+     VALUES ($1,$2,$3,$4,$5,$6,true,'actief',$7,$8,now(),$9)`,
     [userId, id, dienst.id, adres, geheim, ruimte, inkomend.waarde.mappen, uitgaand.ok, uitgaand.ok ? '' : uitgaand.fout],
   );
+  // Відновлення індексованих листів із сірого стану 'ontkoppeld' після повторного підключення тієї самої скриньки.
+  await sys().query(
+    `UPDATE app.mail_berichten_index
+     SET account_sleutel = $4, account_id = $5, kanaal_status = 'verbonden', bijgewerkt_op = now()
+     WHERE user_id = $1 AND ruimte = $2 AND lower(kanaal_email) = lower($3) AND kanaal_soort NOT IN ('google', 'microsoft')`,
+    [userId, ruimte, adres, `imap:${id}`, id],
+  ).catch(() => undefined);
   const [rij] = await mailImapLijst(userId, ruimte).then((lijst) => lijst.filter((k) => k.id === id));
   return rij ? { ok: true, koppeling: rij } : { ok: false, fout: 'MAIL_IMAP_ONBEKEND' };
 }
@@ -336,9 +343,32 @@ export const createMailImapRoutes = (authorize: Authorize) => {
       const geweigerd = mutatieGeweigerd(gebruiker, ctx.body);
       if (geweigerd) return geweigerd;
       const body = lichaam(ctx.body);
+      const retainLocalData = body.retainLocalData !== false;
+      if (!retainLocalData && !can(gebruiker.user as never, 'mail.write')) {
+        return error('RBAC_FORBIDDEN', 403);
+      }
+      if (!retainLocalData && String(body.confirmation || '') !== 'DELETE_MAIL_ACCOUNT_DATA') {
+        return error('MAIL_DISCONNECT_DATA_DELETE_CONFIRMATION_REQUIRED', 428);
+      }
       const ruimte = await ruimteVan(gebruiker.user.id, body);
-      const weg = await mailImapVerwijderen(gebruiker.user.id, ruimte, String(body.id || '').slice(0, 120));
-      return weg ? json({ ok: true }) : error('MAIL_IMAP_KOPPELING_ONBEKEND', 404);
+      const id = String(body.id || '').slice(0, 120);
+      const weg = await mailImapVerwijderen(gebruiker.user.id, ruimte, id);
+      if (retainLocalData) {
+        if (weg) {
+          await sys().query(
+            `UPDATE app.mail_berichten_index SET kanaal_status = 'ontkoppeld', bijgewerkt_op = now()
+             WHERE user_id = $1 AND ruimte = $2 AND account_sleutel = $3`,
+            [gebruiker.user.id, ruimte, `imap:${id}`],
+          ).catch(() => undefined);
+        }
+        return weg ? json({ ok: true, retainLocalData: true }) : error('MAIL_IMAP_KOPPELING_ONBEKEND', 404);
+      }
+      const gewist = await sys().query(
+        `DELETE FROM app.mail_berichten_index WHERE user_id = $1 AND ruimte = $2 AND account_sleutel = $3`,
+        [gebruiker.user.id, ruimte, `imap:${id}`],
+      ).catch(() => ({ rowCount: 0 }));
+      if (!weg && (gewist.rowCount || 0) === 0) return error('MAIL_IMAP_KOPPELING_ONBEKEND', 404);
+      return json({ ok: true, retainLocalData: false });
     }],
     // MAIL-IMAP-LEZEN-001 (15.11.2026): berichten van een IMAP-mailbox LEZEN (alleen eigen rij, eigen ruimte; niets opgeslagen).
     'POST /api/owner/mail/imap/berichten': [async (ctx: Context) => {

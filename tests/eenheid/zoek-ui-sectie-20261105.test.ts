@@ -2,7 +2,7 @@
 //
 // De zoekkaart van een knop toont het pad «dienst › pagina › sectie»; de sectie is een kop (h1-h3) uit de bron. Vroeger gold «de
 // laatste kop vóór de knop in het bestand», ook als die kop in een andere component stond of in een tak die nooit samen met de knop
-// zichtbaar is. Echte gevolgen: 21 knoppen van de inbox (GoogleMailWerkruimte.tsx) toonden «Підключені облікові записи Google» (kop in de
+// zichtbaar is. Echte gevolgen: 21 knoppen van de inbox (MailWerkruimte.tsx) toonden «Підключені облікові записи Google» (kop in de
 // tak mode==='accounts'), «Вийти з фокусу» (cloud, werkruimten) toonde «Зберегти без організації», de knoppen van de meldingen
 // toonden «Правила сповіщень». Nu geldt alleen een kop uit DEZELFDE JSX-boom (wat samen getoond wordt). Deze test houdt vast:
 //   1. kop in een kopblok, knoppen in een zustercontainer van dezelfde boom → die kop (ook binnen {open && …} en .map(…));
@@ -34,7 +34,7 @@ export async function main(): Promise<number> {
     sectie(boom, 'Додати обліковий запис') === 'Мої облікові записи' && sectie(boom, 'Зберегти обліковий запис') === 'Мої облікові записи' && sectie(boom, 'Видалити рядок') === 'Мої облікові записи',
     `${sectie(boom, 'Додати обліковий запис')}|${sectie(boom, 'Зберегти обліковий запис')}|${sectie(boom, 'Видалити рядок')}`);
 
-  // 2a. kop in een tak die niet samen met de knop getoond wordt (zoals mode==='accounts' in GoogleMailWerkruimte)
+  // 2a. kop in een tak die niet samen met de knop getoond wordt (zoals mode==='accounts' in MailWerkruimte)
   const tak = `export function B({mode}){return (<div>{mode==='accounts' && (<section>${kop('h2', 'Підключені облікові записи', 'Gekoppelde accounts')}` +
     `${knop('Від’єднати', 'Ontkoppelen')}</section>)}<main>${knop('Оновити пошту', 'Mail vernieuwen')}</main></div>);}`;
   check('2a kop in `mode===… && (…)`: geldt binnen die tak, niet voor de knop erna', sectie(tak, 'Від’єднати') === 'Підключені облікові записи' && sectie(tak, 'Оновити пошту') === '',
@@ -77,10 +77,10 @@ export async function main(): Promise<number> {
   check('3e zonder blok (alleen div/header, ook als die eerder sluiten) blijft de kop gelden voor de hele boom', sectie(zonderBlok, 'Дія без блоку') === 'Шапка', sectie(zonderBlok, 'Дія без блоку'));
 
   // 4. de echte catalogus
-  const GMW = UI_ELEMENTEN.filter((e) => e.bestand === 'src/GoogleMailWerkruimte.tsx' && e.soort === 'knop');
+  const GMW = UI_ELEMENTEN.filter((e) => e.bestand === 'src/MailWerkruimte.tsx' && e.soort === 'knop');
   const metGa = GMW.filter((e) => e.sectieUk === 'Підключені облікові записи Google').map((e) => e.uk);
   // (de kop zelf wisselt: «Підключені облікові записи Google» of «Gmail для цієї …» naar het aantal accounts → ook in de tak geen sectie)
-  check('4a inbox (GoogleMailWerkruimte): «Оновити пошту», «Друк», «Назад до списку» bestaan en geen enkele knop staat onder «Підключені облікові записи Google»',
+  check('4a inbox (MailWerkruimte): «Оновити пошту», «Друк», «Назад до списку» bestaan en geen enkele knop staat onder «Підключені облікові записи Google»',
     ['Оновити пошту', 'Друк', 'Назад до списку'].every((uk) => GMW.some((e) => e.uk === uk)) && metGa.length === 0, `${GMW.length}; met die sectie: ${metGa.join(', ') || '—'}`);
   const focus = UI_ELEMENTEN.find((e) => e.bestand === 'src/CloudFunctioneelWeergave.tsx' && e.uk === 'Вийти з фокусу');
   check('4b cloud: «Вийти з фокусу» (werkruimten) niet onder «Зберегти без організації»', !!focus && focus.sectieUk !== 'Зберегти без організації', focus ? `${focus.tab}: ${focus.sectieUk || '—'}` : '(niet gevonden)');

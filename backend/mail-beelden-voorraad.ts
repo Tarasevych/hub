@@ -33,7 +33,7 @@ export type Haal = (url: string) => Promise<{ bytes: Buffer; contentType: string
 export type UitVoorraad = { mime: string; inhoud: Buffer } | { gesloten: true } | { fout: string } | null;
 
 const ruimteVan = (l: Lade) => (l.ruimte === 'technisch' ? 'technisch' : 'prive');
-/** Dezelfde vorm als de beeldproxy (google-suite-mail-browser.ts → reader/remote-image): zonder NUL, getrimd, hoogstens 8000 tekens. */
+/** Dezelfde vorm als de beeldproxy (mail-postvak-dienst.ts → reader/remote-image): zonder NUL, getrimd, hoogstens 8000 tekens. */
 export const normaliseerUrl = (url: unknown): string => String(url ?? '').replace(/\u0000/g, '').trim().slice(0, 8000);
 /** HMAC van de URL met een serverpepper; zelfde pepperregel als de foto's van afzenders (backend/merk-bron.ts → adresHash). */
 export function urlHash(url: string): string {

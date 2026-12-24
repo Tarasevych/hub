@@ -188,7 +188,7 @@ html body .google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout
   .google-mail-attachment-preview[data-bijlage-v2] *,.bv2-zwevend,.bv2-paneel{animation:none!important;transition:none!important}
 }
 
-/* ── Oude kopstijl (google-mail-werkruimte.css: «header a, header button» met rand en vlak) niet laten doorwerken ── */
+/* ── Oude kopstijl (mail-werkruimte.css: «header a, header button» met rand en vlak) niet laten doorwerken ── */
 html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a,button).bv2-knop{border:0;border-radius:0;background:transparent;padding:0;box-shadow:none;min-height:0;color:var(--muted)}
 html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a,button).bv2-knop.met-label{padding:0 12px}
 html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a,button).bv2-knop:hover{color:var(--text)}

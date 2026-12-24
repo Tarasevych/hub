@@ -45,7 +45,7 @@ export async function main(): Promise<number> {
   // C
   const vanNieuw = (nieuw: string) => h.find((x) => x.nieuw === nieuw);
   const sleutel: [string, RegExp][] = [
-    ['src/GoogleMailWerkruimte.tsx', /export default function GoogleMailWorkspace\b/],
+    ['src/MailWerkruimte.tsx', /export default function MailWerkruimte\b/],
     ['src/MailGesprekInhoud.tsx', /export default function MailThreadContent\b/],
     ['src/MailLezerWerkbalk.tsx', /export default function MailReaderToolbar\b/],
     ['src/MailBerichtTekst.tsx', /export default function MailMessageBody\b/],

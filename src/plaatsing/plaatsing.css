@@ -16,7 +16,7 @@
 .canonical-chrome .canonical-account-anchor.plaats-boven-telefoon>.zk-anker>.zk-trigger-mobiel{position:relative;inset:auto}
 /* RUIMTE van de zone (2.5, 25.10.2026): ./plaatsing-staat.ts MEET de zone en zet op <html> --plaats-boven-reserve (linkerrand van de zone
    → rechterrand van het venster), --plaats-boven-onder (onderrand van de zone) en --plaats-boven-paneel (open accountpaneel). Elke kop
-   eronder houdt die ruimte vrij: de opdrachtbalk van de post (hier), de kop van het leesvenster en de bijlage (google-mail-werkruimte.css).
+   eronder houdt die ruimte vrij: de opdrachtbalk van de post (hier), de kop van het leesvenster en de bijlage (mail-werkruimte.css).
    Geen vaste reserve meer (4.75rem dekte alleen de foto; de bel, «Написати», de volgorde, zoom en menu rechts telden niet) — een vaste
    reserve in een kop laat de build stoppen (scripts/plaatsing-controle.mjs, regel 5). Vóór de eerste meting (één beeld): de oude
    rekensom uit de indeling (aantal knoppen × gniezdo). */

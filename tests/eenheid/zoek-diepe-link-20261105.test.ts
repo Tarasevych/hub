@@ -74,7 +74,7 @@ export async function main(): Promise<number> {
   check('1c diepeWaarde: alleen zichtbare ASCII, geen spaties of stuurtekens', diepeWaarde('?open_message_id=gm-77', 'open_message_id') === 'gm-77' && diepeWaarde('?open_message_id=a%20b', 'open_message_id') === '' && diepeWaarde('?x=1', 'open_message_id') === '');
 
   // 1d. de pagina's lezen ze echt (bron)
-  const mailSrc = lees('src/GoogleMailWerkruimte.tsx');
+  const mailSrc = lees('src/MailWerkruimte.tsx');
   check('1d mail: opent het bericht (openMessageById) in de postbus van open_mail_account, daarna de bijlage (openAttachment)', /diepeWaarde\(location\.search,DIEPE_PARAMS\.bericht\)/.test(mailSrc) && /void openMessageById\(doel\.bericht,doelAccount\)/.test(mailSrc) && /void openAttachment\(detail\.id,gevonden,lijst,wacht\.account\)/.test(mailSrc) && /koppeling\.email\.toLowerCase\(\)/.test(mailSrc));
   const driveSrc = lees('src/DriveBrowser.tsx');
   check('1d Drive: opent in het account van open_drive_principal, één keer per pagina', /DIEPE_PARAMS\.drivePrincipal/.test(driveSrc) && /openFileGedaan\.current=true/.test(driveSrc));
@@ -113,7 +113,7 @@ function B(){return <div><button>{tr('Кнопка Б','Knop B')}</button>{y && 
 
   // 6. Gmail-beheer
   const mf = lees('src/MailFunctioneelWeergave.tsx');
-  check("6 mail/accounts rendert GoogleMailWorkspace mode='accounts' (actieve postbus, «Оновити доступ» voor zoeken), open als toegang nodig is", /<GoogleMailWorkspace lang=\{lang\} tab='inbox' mode='accounts'/.test(mf) && /mailSearchConsentRequired\)\|\|undefined/.test(mf));
+  check("6 mail/accounts rendert MailWerkruimte mode='accounts' (actieve postbus, «Оновити доступ» voor zoeken), open als toegang nodig is", /<MailWerkruimte lang=\{lang\} tab='inbox' mode='accounts'/.test(mf) && /mailSearchConsentRequired\)\|\|undefined/.test(mf));
   // 7. deel 2 (vlaggen): cloud vNext en agenda v3
   const cp = lees('src/cloud-vnext/CloudPagina.tsx'), bron = lees('src/cloud-vnext/onderdelen/Bron.tsx'), zk = lees('src/cloud-vnext/onderdelen/Zoeken.tsx');
   const best = lees('src/cloud-vnext/onderdelen/Bestanden.tsx'), bb = lees('backend/cloud-vnext-bestanden.ts'), bi = lees('backend/cloud-vnext-integraties.ts');
@@ -127,7 +127,7 @@ function B(){return <div><button>{tr('Кнопка Б','Knop B')}</button>{y && 
   check('7 dagVanItem: hele dag blijft de datum', dagVanItem({ begin: '2026-12-31', heleDag: true }) === '2026-12-31');
   check('7 dagVanItem: tijdstip → plaatselijke dag', dagVanItem({ begin: '2026-12-03T10:00:00+01:00', heleDag: false }) === (() => { const d = new Date('2026-12-03T10:00:00+01:00'); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })());
   check('7 dagVanItem: onzin → leeg', dagVanItem({ begin: 'gisteren', heleDag: false }) === '');
-  const gm = lees('src/GoogleMailWerkruimte.tsx');
+  const gm = lees('src/MailWerkruimte.tsx');
   check('7 Gmail: de bijlage pas beoordelen als de volledige brief er is (de voorlopige rij heeft geen bijlagen)', /detail\.id!==wacht\.bericht\|\|detailLoading\)return;/.test(gm) && /\},\[detail,detailLoading\]\);/.test(gm));
   const db = lees('src/DriveBrowser.tsx');
   check('7 oude Drive-browser: met een diepe link geen hervatting van de vorige sessie (die zou het bestand vervangen); principalId getypeerd', /if\(startAtRoot\|\|initialOpenFileId\)/.test(db) && /principalId\?:string\}/.test(db) && /item\.principalId===principal/.test(db));

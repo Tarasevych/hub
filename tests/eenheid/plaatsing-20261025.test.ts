@@ -18,7 +18,7 @@
 //  J. zijbalkvoorkeuren: veld `plaatsing` in de standaard, normalisatie, «Скинути меню» laat de plaatsing staan.
 //  K. bouwcontrole (scripts/plaatsing-controle.mjs), ook regel 5: geen vaste reserve voor de bovenbalk in de kop van een venster.
 //  O. ruimte van de bovenbalk (2.5, 25.10.2026): de laag meet de zone en zet --plaats-boven-reserve/-onder/-paneel; koppen en vensters
-//     onder de balk gebruiken die maten (google-mail-werkruimte.css, opdrachtbalk in plaatsing.css), geen 4.75rem/27.5rem/4rem meer.
+//     onder de balk gebruiken die maten (mail-werkruimte.css, opdrachtbalk in plaatsing.css), geen 4.75rem/27.5rem/4rem meer.
 import { checker } from './hulp/nep-google';
 import {
   KLASSEN, KNOPPEN, KNOP_ZONES, MAX_INDEX, PLAATSEN, STANDAARD, ZONES, ZONE_NAAM, KNOP_NAAM, bezet, heeftEigen, indeling, isVerplaatst,
@@ -243,7 +243,7 @@ export async function main(): Promise<number> {
     staatBron.includes("const stop = zone === 'bovenbalk' ? volgBovenbalk(el) : undefined;") && staatBron.includes('new ResizeObserver(plan)') && staatBron.includes("attributeFilter: ['class', 'data-dock', 'data-plaats-iframe']")
       && staatBron.includes("window.addEventListener('resize', plan)") && staatBron.includes("window.visualViewport?.addEventListener('resize', plan)") && staatBron.includes('document.fonts?.ready?.then(plan)')
       && ['--plaats-boven-reserve', '--plaats-boven-onder', '--plaats-boven-paneel'].every((v) => staatBron.includes(`s.setProperty('${v}'`)) && staatBron.includes('if (bovenVolger === volger)'));
-  const gmw = (await import('node:fs')).readFileSync('src/google-mail-werkruimte.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const gmw = (await import('node:fs')).readFileSync('src/mail-werkruimte.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   check('O koppen gebruiken de GEMETEN ruimte: leesvenster/bijlage (basis, accountpaneel), opdrachtbalk; geen 4.75rem / 27.5rem / 4rem meer',
     !/4\.75rem|27\.5rem|padding-right:4rem/.test(gmw) && gmw.includes('.google-mail-reader>header,.google-mail-attachment-preview>header{padding-right:calc(var(--plaats-boven-reserve,3.875rem) + 14px)}')
       && gmw.includes('{padding-right:calc(max(var(--plaats-boven-reserve,3.875rem),var(--plaats-boven-paneel,26.5rem)) + 14px)}')

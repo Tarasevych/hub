@@ -1,7 +1,7 @@
 // POSTA-VENSTERS-HERSTEL v1 (Grok: hub.tarasevych.com) — herstel van de bijlageviewer en het zwevende leesvenster.
 // Alles hangt aan één vlag, standaard UIT (migratie 0308). Met de vlag uit verandert er niets: het attribuut op <html> ontbreekt,
 // dus geen enkele CSS-regel uit posta-vensters.css geldt, de geschiedenis krijgt geen extra stap en de JOSE-test blijft de oude.
-// De CSS (posta-vensters.css) wordt in src/GoogleMailWerkruimte.tsx geladen, zodat deze module ook in de eenheidstests werkt.
+// De CSS (posta-vensters.css) wordt in src/MailWerkruimte.tsx geladen, zodat deze module ook in de eenheidstests werkt.
 
 export const POSTA_VENSTERS_VLAG = 'posta-vensters-herstel-v1';
 /** Attribuut op <html> zolang de vlag aan is; alle CSS van dit pakket hangt eraan. */

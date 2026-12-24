@@ -7,7 +7,7 @@ export async function main(): Promise<number> {
   const { check, einde } = checker('mailfit-001');
   const component = readFileSync('src/mail/MailOrbitIntro.tsx', 'utf8');
   const css = readFileSync('src/mail/mail-orbit-intro.css', 'utf8');
-  const workspace = readFileSync('src/GoogleMailWerkruimte.tsx', 'utf8');
+  const workspace = readFileSync('src/MailWerkruimte.tsx', 'utf8');
 
   check('lege inbox behoudt de originele interactieve providerknoppen',
     component.includes("data-mail-orbit-intro={variant}")

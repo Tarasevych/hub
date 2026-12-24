@@ -17,7 +17,7 @@ export async function main(): Promise<number> {
   check('архів: gewone verzonden brief aan iemand anders → NIET in archief', !isGearchiveerd({ labelIds: ['SENT'], from: ik, to: 'olena@example.test', eigenAdres: ik }));
   check('архів: in Вхідних / prullenbak / spam / concept → NIET', ['INBOX', 'TRASH', 'SPAM', 'DRAFT'].every((l) => !isGearchiveerd({ labelIds: [l], from: ik, to: ik })));
   check('архів: Gmail-query laat verzonden-aan-mezelf toe', ARCHIEF_GMAIL_QUERY.includes('{-label:sent to:me cc:me}') && !/(^| )-label:sent( |$)/.test(ARCHIEF_GMAIL_QUERY));
-  const werkplek = bron('src/GoogleMailWerkruimte.tsx');
+  const werkplek = bron('src/MailWerkruimte.tsx');
   check('архів: werkplek gebruikt de gedeelde query en regel', werkplek.includes("tab==='archive'?{labelId:'',q:ARCHIVE_QUERY}") && werkplek.includes('isGearchiveerd('));
   check('архів: geen oude «-label:sent»-uitsluiting meer in src/backend', !/-label:inbox -label:sent|'-label:sent',/.test(werkplek + bron('src/mail-zoek.ts') + bron('backend/mail-zoek.ts')));
 

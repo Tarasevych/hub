@@ -34,14 +34,14 @@ export async function main(): Promise<number> {
   const css = lees('src/mail-lezer-ai.css');
   const werkbalkCss = lees('src/mail-lezer-werkbalk.css');
   const mobiel = lees('src/mail-mobiel-passend.css');
-  const werkruimte = lees('src/GoogleMailWerkruimte.tsx');
+  const werkruimte = lees('src/MailWerkruimte.tsx');
 
   // ---------------------------------------------------------------- 1. lay-out: niets overlapt meer
   {
     // Pakket 3 «Adaptive Mail Canvas» (24.10.2026): de balk staat niet meer als eigen rij in de lezer, maar in de antwoordregel van het
     // gesprek (макет: «рядок відповіді: Усім, Переслати, підказки ШІ (пунктир), тон»); de regels hieronder voor een eigen rij blijven geldig.
     check('14/1 (pakket 3): de balk is geen eigen kind van .google-mail-reader meer — hij staat in de antwoordregel (vorm «antwoord»)',
-      !/<MailReaderAi/.test(werkruimte) && /<MailReaderAi vorm='antwoord'/.test(lees('src/MailGesprekInhoud.tsx')) && /grid-template-rows:auto minmax\(0,1fr\)/.test(lees('src/google-mail-werkruimte.css')));
+      !/<MailReaderAi/.test(werkruimte) && /<MailReaderAi vorm='antwoord'/.test(lees('src/MailGesprekInhoud.tsx')) && /grid-template-rows:auto minmax\(0,1fr\)/.test(lees('src/mail-werkruimte.css')));
     check('14/1 opgelost: zodra de balk er is, heeft de lezer DRIE rijen (kop, balk, inhoud) — de brief houdt de flexibele rij',
       /\.google-mail-reader:has\(> \.mra\)\{grid-template-rows:auto auto minmax\(0,1fr\)\}/.test(css));
     check('14/1 opgelost: de balk erft de inhoudsregel .google-mail-reader>section niet meer (geen padding 24px, geen eigen scroll)',

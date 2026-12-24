@@ -3,13 +3,13 @@
 // Alleen verzonnen geheimen; er gaat niets naar buiten (fetch wordt onderschept of niet gebruikt).
 import { checker } from './hulp/nep-google';
 import { mailHtmlToPlainText, normalizeOutboundMailHtml } from '../../backend/mail-opstel-html';
-import { _mailBrowserIntern, createGoogleSuiteMailBrowserRoutes } from '../../backend/google-suite-mail-browser';
+import { _mailBrowserIntern, createGoogleSuiteMailBrowserRoutes } from '../../backend/mail-postvak-dienst';
 import { isMutationPath, SCHRIJFWACHT, wrapFactoryMutations } from '../../backend/rbac';
 import { closePool, getPool } from '../../server/platform/pg';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { db } from '../../server/platform/db';
-import { runGoogleSuiteMailStateOutbox } from '../../backend/google-suite-mail-browser';
+import { runGoogleSuiteMailStateOutbox } from '../../backend/mail-postvak-dienst';
 import { afmeldBevestiging } from '../../src/mail-afmelddoel';
 import { afdrukSoort, afdrukUrl } from '../../src/mail-bijlage-afdruk';
 import { normalizeMailAddress } from '../../src/mail-email';
@@ -189,7 +189,7 @@ export async function main(): Promise<number> {
       const d = _mailBrowserIntern.afmeldDoel('https://track.kwaad.test/x', [{ name: 'From', value: 'Bank <info@bank.test>' }]);
       const d2 = _mailBrowserIntern.afmeldDoel('https://mail.bank.test/x', [{ name: 'From', value: 'Bank <info@bank.test>' }]);
       check('post-11: server geeft externalHost en de vergelijking met het domein van de afzender', d.externalHost === 'track.kwaad.test' && d.externalSenderMatch === false && d2.externalSenderMatch === true, JSON.stringify([d, d2]));
-      const weergave = bron('src/MailAbonnementenWeergave.tsx'), werkruimte = bron('src/GoogleMailWerkruimte.tsx');
+      const weergave = bron('src/MailAbonnementenWeergave.tsx'), werkruimte = bron('src/MailWerkruimte.tsx');
       check('post-11: beide afmeldknoppen gebruiken de bevestiging met doel (geen algemene vraag zonder adres meer)', weergave.includes('afmeldBevestiging(') && werkruimte.includes('afmeldBevestiging(') && !weergave.includes('Для цієї розсилки потрібно відкрити сторінку або поштову дію відправника. Продовжити?'));
     }
 
@@ -221,7 +221,7 @@ export async function main(): Promise<number> {
       const beeldDoc = await blobs[1].text();
       check('aanv-ronde1-01: rasterbeeld → eigen document met alleen <img src=blob:> en CSP', !!b && blobs[0].type === 'image/png' && /<img src="blob:https:\/\/mail\.example\.test\/1"/.test(beeldDoc) && /img-src blob:/.test(beeldDoc));
       check('aanv-ronde1-01: zip/onbekend → geen URL (niets geopend)', (await afdrukUrl({ blob: new Blob(['x']), contentType: 'application/zip', kind: 'archive', filename: 'a.zip' }, maak)) === null);
-      const ws = bron('src/GoogleMailWerkruimte.tsx'), lader = bron('src/mail-bijlage-lader.ts');
+      const ws = bron('src/MailWerkruimte.tsx'), lader = bron('src/mail-bijlage-lader.ts');
       check('aanv-ronde1-01: printAttachment opent de ruwe renderUrl niet meer; de lader geeft html/xml-blobs geen actief type', !ws.includes('window.open(attachmentPreview.renderUrl') && ws.includes('afdrukUrl(') && /html\|xml\|xsl/.test(lader) && lader.includes("'application/octet-stream':resolvedType"));
     }
 
