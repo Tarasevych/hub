@@ -558,7 +558,15 @@ export function maakOverdrachtPakket(o) {
       try {
         const m = JSON.parse(readFileSync(manifestBron, 'utf8'));
         m.versie = versie;
+        if (typeof m.aangemaakt !== 'string' || !m.aangemaakt.trim() || Number.isNaN(Date.parse(m.aangemaakt))) {
+          m.aangemaakt = typeof nu === 'string' && !Number.isNaN(Date.parse(nu)) ? nu : new Date().toISOString();
+        }
+        if (typeof m.herkomst !== 'string' || m.herkomst.trim().length < 5) {
+          m.herkomst = `git: ${tak}@${head} (basis ${basis.versie} @ ${basis.commit.slice(0, 12)})`;
+        }
         if (bijdragen.length) {
+          const bekend = new Set((m.deelnemers ?? []).map((d) => `${d.soort}|${d.naam}|${d.model?.id ?? ''}`));
+          for (const d of deelnemersUitBijdragen(bijdragen)) if (!bekend.has(`${d.soort}|${d.naam}|${d.model?.id ?? ''}`) && (m.deelnemers ?? []).length < 30) (m.deelnemers ??= []).push(d);
           if (!Array.isArray(m.bijdragen)) {
             let lijst = manifestBijdragen(bijdragen);
             // UITROL-MANIFEST.json ≤ 64 000 байтів у тому вигляді, як його записано (з відступами) — раніше рахувалося без відступів і файл міг вийти завеликим.
@@ -576,8 +584,6 @@ export function maakOverdrachtPakket(o) {
             while (l.length && !past(l)) l = l.slice(0, -1);
             if (l.length) m.verwijzingen = l;
           }
-          const bekend = new Set((m.deelnemers ?? []).map((d) => `${d.soort}|${d.naam}|${d.model?.id ?? ''}`));
-          for (const d of deelnemersUitBijdragen(bijdragen)) if (!bekend.has(`${d.soort}|${d.naam}|${d.model?.id ?? ''}`) && (m.deelnemers ?? []).length < 30) (m.deelnemers ??= []).push(d);
         }
         manifestBron = join(werk, 'UITROL-MANIFEST.json'); writeFileSync(manifestBron, `${JSON.stringify(m, null, 2)}\n`);
       } catch { z.push(waarsch('BIJDRAGEN_MANIFEST', 'облік авторства не вдалося додати до UITROL-MANIFEST.json — маніфест лишився як був', 'auteurschap niet aan het manifest toegevoegd')); }
