@@ -620,6 +620,17 @@ export async function main(): Promise<number> {
       cssRegels < 2900,
   );
 
+  const mailRefDeclIdx = mailWerkruimteBron.indexOf('const mailOpenActieRef=useRef');
+  const mailRefAssignIdx = mailWerkruimteBron.indexOf('mailOpenActieRef.current=');
+
+  check(
+    '5d TDZ-захист mailOpenActieRef у GoogleMailWerkruimte і коректна властивість info.familie у MeldingVeegKaart',
+    mailRefDeclIdx > 0 &&
+      mailRefAssignIdx > mailRefDeclIdx &&
+      veegKaartBron.includes('is-formaat-${info.familie}') &&
+      !veegKaartBron.includes('info.soort'),
+  );
+
   return einde();
 }
 

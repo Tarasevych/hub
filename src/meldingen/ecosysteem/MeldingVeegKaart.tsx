@@ -1118,7 +1118,7 @@ export default function MeldingVeegKaart({
                           <div className={`puls-bestand-stroom-kader${gebeurtenis.bijlagen.length > 1 ? ' is-stapel' : ''}`}>
                             <button
                               type='button'
-                              className={`puls-bevestig-pil is-bestand is-bestand-kaart is-formaat-${info.soort}`}
+                              className={`puls-bevestig-pil is-bestand is-bestand-kaart is-formaat-${info.familie}`}
                               title={t(
                                 `Відкрити файл: ${eerste.naam}`,
                                 `Bestand openen: ${eerste.naam}`,

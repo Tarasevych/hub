@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "taakId": "MELDINGEN-001",
-  "datum": "2026-12-23",
+  "datum": "2026-12-24",
   "taal": "uk",
   "titel": "MELDINGEN-001 · Сучасна панель сповіщень 2026, швидкодія, круглі логотипи, живі посилання та плаский CSS",
   "opdracht": "Комплексне оновлення панелі сповіщень («Пульт уваги, спокою та дії»), підпорядкування системних/безпекових банерів і спливних тостів, спокійні картки налаштувань замість матриці перемикачів, чисті круглі логотипи (REESTR-LOGO-001), видимі іконки вкладок і кнопок дій, виправлення 12 груп битих посилань та згортання 13 історичних шарів CSS у єдиний плаский файл (7 571 -> 1 157 рядків) із збереженням повної ізоляції шарів (Δ=0px) поверх живої основи 20261222-134901.",
@@ -19,7 +19,8 @@
     "Wave 3B-4: впровадження дизайну 2026 («Контрастні капсули», 0 GPU-блюру, миттєве keep-alive відкриття, один спільний IntersectionObserver) та перевірка в живому headless Chrome.",
     "Wave 5: реактивне дзеркалення палітр і акцентів сайту через usePortaalUiterlijk без дублю перемикача тем, чиста 4-кнопкова шапка з меню просторів, свайп карток і груп у межах треку, картка стосу файлів 50px та відновлення маршрутів crm/mail.",
     "Wave 6: круглі логотипи без квадратів усередині (MerkLogo vorm=\"rond\", пропуск 88 КБ merk-logos.ts для зареєстрованих брендів, векторний Fingerprint замість passkey.png), видимі іконки вкладок і пігулок, спокійні налаштування, перезбирання meldingen-ecosysteem.css із 7 571 до 1 157 рядків (0 !important) і проходження 13/13 модульних тестів + 10/10 E2E Chrome (Рівень 4).",
-    "Фіналізація випуску: виявлення несумісності переходу TAALKAART-001 зі старою серверною передперевіркою 20261222-134901, додавання тимчасового перехідного мосту заглушок лише в .tar.gz + очищення перед npm run build та повне пояснення всіх змін у risikoUitleg."
+    "Фіналізація випуску: виявлення несумісності переходу TAALKAART-001 зі старою серверною передперевіркою 20261222-134901, додавання тимчасового перехідного мосту заглушок лише в .tar.gz + очищення перед npm run build та повне пояснення всіх змін у risikoUitleg.",
+    "Hotfix після відкату #100 (20261223-194647 на 97% rendercontrole): відтворено локально в Chrome + PostgreSQL 18.6, усунено TDZ звернення mailOpenActieRef.current до оголошення useRef на mail-postvak-in у src/GoogleMailWerkruimte.tsx, виправлено info.familie у MeldingVeegKaart.tsx та підтверджено 14/14 сторінок і 919/919 бандлів у rook-controle --stand."
   ],
   "keuzes": [
     "Замість 13 накладених шарів CSS meldingen-ecosysteem.css переписано єдиним пласким каскадом (1 157 рядків, 0 !important, 0 backdrop-filter: blur) зі збереженням адаптивності до 360px та повної ізоляції дзвіночка (Δ=0px).",
@@ -36,7 +37,8 @@
     "0d134d4e8 · Wave 5: повне успадкування палітр і акцентів сайту, 4-кнопкова шапка, свайп груп/капсул та маршрути crm/mail.",
     "f36317444 · Wave 6: круглі логотипи без квадратів, видимі іконки вкладок/дій, спокійні картки налаштувань та плаский CSS (1 157 рядків замість 7 571).",
     "a0f639adb · Перехідний міст TAALKAART-001 у maak-voorstelpakket.sh + installeer-app.sh і журнал TRACE-001.",
-    "Наступний коміт Step 4.1 · Нативна підтримка Windows SAC=1 у scripts/orch/pakket.mjs без викликів fork() у msys-2.0.dll (перевірено: kaart-controle, vlag-001-pakket 11/11, orch-kern 78/78, orch-levende-basis)."
+    "Наступний коміт Step 4.1 · Нативна підтримка Windows SAC=1 у scripts/orch/pakket.mjs без викликів fork() у msys-2.0.dll (перевірено: kaart-controle, vlag-001-pakket 11/11, orch-kern 78/78, orch-levende-basis).",
+    "Hotfix виправлення (після d456b08bb): перенесено mailOpenActieRef.current після const mailOpenActieRef=useRef у src/GoogleMailWerkruimte.tsx, виправлено info.soort -> info.familie у MeldingVeegKaart.tsx та додано захисний тест 5d у tests/eenheid/meldingen-002-ondergeschiktheid-en-post.test.ts."
   ],
   "controles": [
     "Модульні тести перед фіналізацією пакета (eenheidstests.mjs) та перевірка серверних типів npm run typecheck:server — без помилок.",
@@ -44,7 +46,8 @@
     "Координація ORCH-001: node scripts/orch.mjs controleer, levende-basis, versheid, behoud --tegen voornaamst — усі зелені.",
     "Наскрізна перевірка Wave 6 у локальному Windows headless Chrome (herstel-001-e2e-vijf-etappes.test.ts Рівень 4: 10/10; аудит DOM та знімки 1440px/360px).",
     "Автономна не-Git збірка розпакованого .tar.gz із NODE_ENV=production npm run build і перевірка TRACE-001 через API GitHub.",
-    "Перевірка пакування після правки scripts/orch/pakket.mjs: kaart-controle (0 помилок), vlag-001-pakket (11/11), orch-kern (78/78), orch-levende-basis."
+    "Перевірка пакування після правки scripts/orch/pakket.mjs: kaart-controle (0 помилок), vlag-001-pakket (11/11), orch-kern (78/78), orch-levende-basis.",
+    "Повна перевірка після hotfix: цільовий семантичний TypeScript-скан 35 файлів (0 TS2448/TS2454/TS2339), npm run typecheck:server (exit 0), 9 модульних тест-наборів (270/270), production npm run build та повний 14-сторінковий rendercontrole (scripts/rook-controle.mjs --stand --migreren у Chrome проти PostgreSQL 18.6: 14/14 сторінок ok включно з mail-postvak-in, 919/919 бандлів ok, diep.ok=true, exit 0)."
   ],
   "bronnen": [
     "https://hub.tarasevych.com/api/version (встановлена база 20261222-134901 @ f7a86790948a40f1b603dde03fcec9298de3ab77)",
