@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "id": "MAILGROEP-001/20261224-195600-antigravity",
+  "taakId": "MAILGROEP-001",
+  "tijd": "2026-12-24T18:56:00.000Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity IDE (Windows)",
+    "model": {
+      "id": "gemini-3.1-pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Pavlo Tarasevych"
+  },
+  "soort": "herstel",
+  "bouwtVoortOp": [
+    "MAILGROEP-001/20261224-175700-antigravity"
+  ],
+  "wat": {
+    "uk": "Усунено вичерпання анонімної квоти GitHub API та глухе блокування повторного запуску: додано резерв OAuth/App-токена через githubToegang у uitrol-github.ts, 15-секундний захист від частих неавтентифікованих запитів і кешування 404 на /releases/latest у uitrol-github-ontvangen.ts, а також можливість повторної спроби без перезавантаження після тимчасової відмови ONTWIKKELARCHIEF_ONBEREIKBAAR при voorcontroleOk === true (uitrol-achtergrond-beheer.ts, Oplaad.tsx, uitrol-005-b2.test.ts).",
+    "nl": "Uitputting van de anonieme GitHub-API-limiet en blokkade van herhaalpogingen verholpen: OAuth/App-tokenfallback via githubToegang in uitrol-github.ts, 15s burst-beveiliging en 404-caching op /releases/latest in uitrol-github-ontvangen.ts, en hervatten zonder upload bij tijdelijke ONTWIKKELARCHIEF_ONBEREIKBAAR wanneer voorcontroleOk === true (uitrol-achtergrond-beheer.ts, Oplaad.tsx, uitrol-005-b2.test.ts)."
+  },
+  "waarom": {
+    "uk": "Під час спроб установлення 20261224-180340 неавтентифіковані запити вичерпували ліміт 60 запитів/год на спільній IP-адресі (через що root-перевірка TRACE-001 отримувала HTTP 403 -> ONTWIKKELARCHIEF_ONBEREIKBAAR), а UI хибно блокував збережений архів як провалений на передперевірці.",
+    "nl": "Bij uitrolpogingen van 20261224-180340 raakte de anonieme GitHub-limiet van 60 verzoeken/uur uitgeput (waardoor TRACE-001 ONTWIKKELARCHIEF_ONBEREIKBAAR gaf) en blokkeerde de UI het bewaarde archief ten onrechte als mislukt in de voorcontrole."
+  },
+  "tak": "feature/mailgroep-001-20261224-140912",
+  "pr": null,
+  "onderwerpen": [
+    "mail-groepering"
+  ]
+}

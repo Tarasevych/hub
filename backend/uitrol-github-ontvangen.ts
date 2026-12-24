@@ -310,6 +310,7 @@ function downloadHostToegestaan(urlStr: string): boolean {
 type GhКешЗапис = { etag: string; data: any; status: number; тіло: number };
 const GH_КЕШ = new Map<string, GhКешЗапис>();
 const GH_СВІЖІСТЬ_МС = 120_000;
+const ONGEAUTH_MIN_FRIS_MS = 15_000;
 let ghПаузаДо = 0;
 export const ghСтанЛіміту = () => ({ паузаДо: ghПаузаДо > Date.now() ? ghПаузаДо : 0 });
 export const ghКешСкинути = () => { GH_КЕШ.clear(); ghПаузаДо = 0; };
@@ -318,6 +319,7 @@ async function ghApiJson(token: string | undefined, padUrl: string, forceer = fa
   const sleutel = `${token ? 'T' : 'A'}|${padUrl}`;
   const inCache = GH_КЕШ.get(sleutel);
   const nu = Date.now();
+  if (!token && inCache && nu - inCache.тіло < ONGEAUTH_MIN_FRIS_MS) return { status: inCache.status, data: inCache.data };
   if (!forceer && inCache && nu - inCache.тіло < GH_СВІЖІСТЬ_МС) return { status: inCache.status, data: inCache.data };
   if (ghПаузаДо > nu) {
     if (inCache) return { status: inCache.status, data: inCache.data, застарілі: true };
@@ -349,7 +351,9 @@ async function ghApiJson(token: string | undefined, padUrl: string, forceer = fa
     }
     return { status: res.status, data };
   }
-  if (res.status >= 200 && res.status < 300) GH_КЕШ.set(sleutel, { etag: hdr('etag') || '', data, status: res.status, тіло: Date.now() });
+  if ((res.status >= 200 && res.status < 300) || (res.status === 404 && padUrl.endsWith('/releases/latest'))) {
+    GH_КЕШ.set(sleutel, { etag: hdr('etag') || '', data, status: res.status, тіло: Date.now() });
+  }
   return { status: res.status, data };
 }
 
@@ -389,6 +393,8 @@ export type GithubReleaseOverzichtItem = {
   rol: 'laatste' | 'tussen' | 'geinstalleerd' | 'ouder';
   voorstelId: string | null;
   voorstelStatus: string | null;
+  uitkomstCode?: string | null;
+  voorcontroleOk?: boolean | null;
   pakketAanwezig: boolean;
 };
 
@@ -544,15 +550,15 @@ export async function haalLaatsteGithubReleaseInfo(invoer: {
   );
   const voorstelPerVersie = new Map<
     string,
-    { id: string; status: string; bytes: number; ontvangen: number; pakketAanwezig: boolean }
+    { id: string; status: string; bytes: number; ontvangen: number; pakketAanwezig: boolean; uitkomstCode?: string | null; voorcontroleOk?: boolean | null }
   >();
-  let bestaandVoorstel: { id: string; status: string; bytes: number; ontvangen: number; pakketAanwezig: boolean } | null = null;
+  let bestaandVoorstel: { id: string; status: string; bytes: number; ontvangen: number; pakketAanwezig: boolean; uitkomstCode?: string | null; voorcontroleOk?: boolean | null } | null = null;
   let hervatOntvangst: { id: string; ontvangenBytes: number; totaalBytes: number; status: string } | null = null;
   if (versieLijst.length > 0) {
     try {
       const [vRes, oRes] = await Promise.all([
         sys().query(
-          `SELECT id, versie, status, bytes, ontvangen FROM app.uitrol_voorstellen WHERE versie = ANY($1::text[]) ORDER BY aangemaakt_op DESC`,
+          `SELECT id, versie, status, bytes, ontvangen, uitkomst_code, (voorcontrole->>'ok')::boolean AS vc_ok FROM app.uitrol_voorstellen WHERE versie = ANY($1::text[]) ORDER BY aangemaakt_op DESC`,
           [versieLijst],
         ),
         info.versie
@@ -586,6 +592,8 @@ export async function haalLaatsteGithubReleaseInfo(invoer: {
               bytes: vbytes,
               ontvangen: Number(row.ontvangen || 0),
               pakketAanwezig: Boolean(st && st.isFile() && (vbytes === 0 || st.size === vbytes)),
+              uitkomstCode: row.uitkomst_code ? String(row.uitkomst_code) : null,
+              voorcontroleOk: typeof row.vc_ok === 'boolean' ? row.vc_ok : null,
             },
           };
         })),
@@ -635,6 +643,8 @@ export async function haalLaatsteGithubReleaseInfo(invoer: {
       rol,
       voorstelId: vst?.id || null,
       voorstelStatus: vst?.status || null,
+      uitkomstCode: vst?.uitkomstCode ?? null,
+      voorcontroleOk: vst?.voorcontroleOk ?? null,
       pakketAanwezig: vst?.pakketAanwezig || false,
     };
   });

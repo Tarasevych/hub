@@ -1282,13 +1282,15 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
           (ghLaatste && ghLaatste.versie === doelVersie && ghLaatste.bestaandVoorstel?.pakketAanwezig) ||
           voorstelOpServer?.pakketAanwezig,
         );
+        const zelfdeLaatsteVoorstel = ghLaatste && ghLaatste.versie === doelVersie ? ghLaatste.bestaandVoorstel : null;
         const actieStaat = bepaalGithubVersieActieStaat({
           doelVersie,
           actieveVersie: kiesActieveUitrolVersie(actieveVersie, ghLaatste?.actieveVersie),
           hoogsteVersie,
           pakketAanwezigOpServer: pakketOpServer,
-          voorstelStatus: voorstelOpServer?.status ?? null,
-          voorcontroleOk: voorstelOpServer?.voorcontrole?.ok ?? null,
+          voorstelStatus: voorstelOpServer?.status ?? gekozenUitgave?.voorstelStatus ?? zelfdeLaatsteVoorstel?.status ?? null,
+          voorcontroleOk: voorstelOpServer?.voorcontrole?.ok ?? gekozenUitgave?.voorcontroleOk ?? zelfdeLaatsteVoorstel?.voorcontroleOk ?? null,
+          uitkomstCode: voorstelOpServer?.uitkomstCode ?? gekozenUitgave?.uitkomstCode ?? zelfdeLaatsteVoorstel?.uitkomstCode ?? null,
         });
         const isLopendGh = Boolean(busy === 'gh-achtergrond' || ghBezig || ghOvergang.actief);
 

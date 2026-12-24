@@ -21,6 +21,34 @@ export async function main(): Promise<number> {
     && stAfgebroken.kanHervattenZonderDownload === false,
     JSON.stringify(stAfgebroken));
 
+  const stTijdelijkOnbereikbaar = (bepaalGithubVersieActieStaat as (x: any) => any)({
+    doelVersie: '20261210-100500',
+    actieveVersie: '20261210-090000',
+    hoogsteVersie: '20261210-100500',
+    pakketAanwezigOpServer: true,
+    voorstelStatus: 'geweigerd',
+    voorcontroleOk: true,
+    uitkomstCode: 'ONTWIKKELARCHIEF_ONBEREIKBAAR',
+  });
+  check('bepaalGithubVersieActieStaat дозволяє повтор без завантаження при тимчасовому ONTWIKKELARCHIEF_ONBEREIKBAAR (voorcontroleOk=true)',
+    stTijdelijkOnbereikbaar.blokkadeReden === 'al-op-server'
+    && stTijdelijkOnbereikbaar.kanHervattenZonderDownload === true,
+    JSON.stringify(stTijdelijkOnbereikbaar));
+
+  const stHergebruikt = (bepaalGithubVersieActieStaat as (x: any) => any)({
+    doelVersie: '20261210-100500',
+    actieveVersie: '20261210-090000',
+    hoogsteVersie: '20261210-100500',
+    pakketAanwezigOpServer: true,
+    voorstelStatus: 'geweigerd',
+    voorcontroleOk: true,
+    uitkomstCode: 'HERGEBRUIKT',
+  });
+  check('bepaalGithubVersieActieStaat і далі блокує невідновну відмову (HERGEBRUIKT)',
+    stHergebruikt.blokkadeReden === 'voorcontrole-mislukt'
+    && stHergebruikt.kanHervattenZonderDownload === false,
+    JSON.stringify(stHergebruikt));
+
   // 2. Перехід ghBezig → null за наявності помилки (ghFout) НЕ повинен тримати зелений/оптимістичний overgangVersie "відкриваємо схвалення"
   const ovFout = (bepaalGithubOvergangStaat as (x: any) => any)({
     busyGhStart: false,

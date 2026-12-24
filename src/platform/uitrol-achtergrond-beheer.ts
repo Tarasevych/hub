@@ -8,6 +8,7 @@ import { foutCode } from './webauthn';
 import { naarBase64, type PakketInfo } from './tar-lezen';
 import { isLeesfout, leesDeel, leesKop } from '../../shared/bestand-lezen';
 import { bestandLeesfoutCode } from '../../shared/foutuitleg';
+import { pakketBewarenNaUitkomst } from '../../shared/uitrol-hervatten';
 
 const meldAfbreking = (context: Record<string, unknown>, payload: Record<string, unknown>) => {
   try {
@@ -167,6 +168,8 @@ export type GithubReleaseOverzichtItem = {
   rol: 'laatste' | 'tussen' | 'geinstalleerd' | 'ouder';
   voorstelId: string | null;
   voorstelStatus: string | null;
+  uitkomstCode?: string | null;
+  voorcontroleOk?: boolean | null;
   pakketAanwezig: boolean;
 };
 
@@ -184,7 +187,7 @@ export type LaatsteGithubReleaseInfo = {
   bepalingBron: 'expliciete-tag' | 'lijst-versie' | 'latest';
   actieveVersie: string;
   isNieuwerDanActief: boolean;
-  bestaandVoorstel: { id: string; status: string; bytes: number; ontvangen: number; pakketAanwezig: boolean } | null;
+  bestaandVoorstel: { id: string; status: string; bytes: number; ontvangen: number; pakketAanwezig: boolean; uitkomstCode?: string | null; voorcontroleOk?: boolean | null } | null;
   hervatOntvangst: { id: string; ontvangenBytes: number; totaalBytes: number; status: string } | null;
   uitgaven?: GithubReleaseOverzichtItem[];
 };
@@ -211,6 +214,7 @@ export function bepaalGithubVersieActieStaat(invoer: {
   pakketAanwezigOpServer: boolean;
   voorstelStatus?: string | null;
   voorcontroleOk?: boolean | null;
+  uitkomstCode?: string | null;
 }): GithubVersieActieStaat {
   const doel = String(invoer.doelVersie || '').trim();
   const actief = String(invoer.actieveVersie || '').trim();
@@ -238,7 +242,13 @@ export function bepaalGithubVersieActieStaat(invoer: {
     };
   }
 
-  const voorstelMislukt = opServer && (
+  const hervatbaarNaTechnischeFout =
+    opServer
+    && invoer.voorcontroleOk !== false
+    && Boolean(invoer.voorstelStatus && invoer.uitkomstCode)
+    && pakketBewarenNaUitkomst(String(invoer.voorstelStatus), String(invoer.uitkomstCode));
+
+  const voorstelMislukt = opServer && !hervatbaarNaTechnischeFout && (
     invoer.voorcontroleOk === false
     || invoer.voorstelStatus === 'afgebroken'
     || invoer.voorstelStatus === 'geweigerd'

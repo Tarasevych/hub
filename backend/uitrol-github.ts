@@ -22,6 +22,7 @@ import { getPool } from '../server/platform/pg';
 import type { RouterMiddleware } from '../server/platform/router';
 import { apiPlatformVaultItems, readOwnerVaultPlaintext } from './api-platform-kluis';
 import { schrijfBeheerAudit } from './audit-gebeurtenis';
+import { githubToegang } from './github-toegang';
 import { PAKKET_PAD } from './server-beheer';
 
 const API = 'https://api.github.com';
@@ -46,6 +47,8 @@ async function tokenUitKluis(eigenaarId: string) {
     if (!item) continue;
     try { return { token: await readOwnerVaultPlaintext(eigenaarId, item.keyName, doel), doel, naam: item.keyName }; } catch { /* volgende */ }
   }
+  const toegang = await githubToegang(eigenaarId, 'prive').catch(() => null);
+  if (toegang?.token) return { token: toegang.token, doel: 'github' as TokenDoel, naam: toegang.via };
   return null;
 }
 /** TRACE-001: alleen intern voor verificatie van privésources. Token nooit loggen of teruggeven aan de browser. */

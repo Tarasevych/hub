@@ -69,8 +69,8 @@
       "tak": "feature/mailgroep-001-20261224-140912",
       "agent": "antigravity",
       "datum": "2026-12-24",
-      "uk": "Повна перебудова поштового простору під єдиний мультипровайдерний контур (Google, Microsoft, IMAP/SMTP), вкладені групи 0..N із захистом від циклів і ReDoS, сірий стан відключених акаунтів, планування групових відповідей без підміни скриньки та згорнуті картки масових розсилок.",
-      "nl": "Volledige ombouw naar één multi-provider mailcontour met geneste groepen (cyclus- en ReDoS-beveiliging), grijs behoud bij losgekoppelde postbussen, verzendplanning per aanbieder zonder vervanging en samengevouwen groepskaarten."
+      "uk": "Повна перебудова поштового простору під єдиний мультипровайдерний контур (Google, Microsoft, IMAP/SMTP), вкладені групи 0..N із захистом від циклів і ReDoS, сірий стан відключених акаунтів, планування групових відповідей без підміни скриньки та згорнуті картки масових розсилок, відновлення всіх опцій Вхідних і вкладки «Керований фронт» (local) із перенесенням фільтрації у #mail-zoeken-v2 та /settings#mail-settings-grouping, а також захист ліміту GitHub API та повтор після тимчасового ONTWIKKELARCHIEF_ONBEREIKBAAR.",
+      "nl": "Volledige ombouw naar één multi-provider mailcontour met geneste groepen (cyclus- en ReDoS-beveiliging), grijs behoud bij losgekoppelde postbussen, verzendplanning per aanbieder zonder vervanging, samengevouwen groepskaarten, herstel van alle Postvak IN-opties en het tabblad local met groeps-/kanaalfiltering in #mail-zoeken-v2 en /settings#mail-settings-grouping, plus bescherming van de GitHub-API-limiet en hervatten na tijdelijke ONTWIKKELARCHIEF_ONBEREIKBAAR."
     }
   ],
   "mogelijkheden": [
