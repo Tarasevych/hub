@@ -9,12 +9,12 @@
   "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb",
   "staat": "in_progress",
   "gestart": "2026-12-22T20:35:30.149Z",
-  "bijgewerkt": "2026-12-24T06:57:36.963Z",
+  "bijgewerkt": "2026-12-24T06:59:30.428Z",
   "omschrijving": "Прискорення панелі сповіщень, ізоляція спливаючих вікон (Δ=0px), виправлення 12 груп посилань і залишків аудиту 05",
   "kanaal": "github_pr",
   "overdrachten": [],
-  "releaseVersie": "20261223-194647",
-  "releaseSha256": "21acc9732330aa25ce6b7194438c2e5d341475258983c94572932bc1cd48680b",
-  "releaseCommit": "d456b08bb4256f7729c036710e2a89fadb88c595",
-  "releaseZip": "mijn-ruimte-20261223-194647-antigravity-overdracht.zip"
+  "releaseVersie": "20261224-065930",
+  "releaseSha256": "56e1a4baae126df9118ca915d5f7641769e25b63682452c8a787dde92c6dc014",
+  "releaseCommit": "9ac7aa0f82ff5c5458b127ee289631817df9446b",
+  "releaseZip": "mijn-ruimte-20261224-065930-antigravity-overdracht.zip"
 }
