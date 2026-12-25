@@ -269,7 +269,7 @@ export async function verlengen(a: eo.Aanroep, input: Record<string, unknown>, p
   const heeftMin = input.minuten !== undefined, heeftDagen = input.dagen !== undefined;
   if (heeftMin === heeftDagen) weiger('ONGELDIG', 'minuten|dagen');
   const n = Number(heeftMin ? input.minuten : input.dagen);
-  if (!Number.isInteger(n) || n < 1 || (heeftMin ? n > 480 : n > 30)) weiger('DUUR_ONGELDIG');
+  if (!Number.isInteger(n) || n < 1 || (heeftMin ? n > 366 * 24 * 60 : n > 366)) weiger('DUUR_ONGELDIG');
   const r = (await sys().query(`SELECT o.* FROM app.extensie_ontgrendelingen o WHERE o.id = $1 AND ${eo.ACTIEF}`, [gid])).rows[0] as eo.Rij | undefined;
   if (!r) weiger('ONTGRENDELING_ONBEKEND');
   const rij = r!;
@@ -282,12 +282,12 @@ export async function verlengen(a: eo.Aanroep, input: Record<string, unknown>, p
   const begin = ms(rij.begin_op), eind = ms(rij.eind_op);
   const gevraagd = eind + n * (heeftMin ? 60_000 : 86_400_000);
   const grenzen = [begin + maxDuurMs(beleid, ruimte), begin + MAX_DUUR_MS[ruimte] - 1000];
-  if (ruimte === 'technisch') {
-    // Nooit voorbij de lopende activering (geen activering = niets te verlengen).
+  if (ruimte === 'technisch' && !rij.overleeft_activatie) {
+    // Alleen rijen die NIET de activering overleven (einde_soort 'tech-einde') worden begrensd op de lopende activering.
     const act = rij.activatie_id ? (await sys().query('SELECT eind_op FROM app.tech_activaties WHERE id::text = $1 AND user_id = $2 AND beeindigd_op IS NULL AND eind_op > now()', [rij.activatie_id, doel.id])).rows[0] : null;
     if (!act) weiger('TECH_NIET_ACTIEF');
     grenzen.push(ms(act.eind_op));
-  } else {
+  } else if (ruimte !== 'technisch') {
     const t = await eo.priveToestemming(doel.id, rij.agent_id, beleid);
     if (!t.tot || rij.caps.some((c) => !t.caps.includes(c as never))) weiger('BUITEN_BELEID', 'toestemming');
     grenzen.push(t.tot!);

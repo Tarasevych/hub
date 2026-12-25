@@ -26,7 +26,7 @@ import {
   parseAccountClaim, parseProfiel, profielToegestaan, ruimteOf, stripQuery, urlInScope, valideerOpdracht, verifyCommand, verifyOntgrendeling,
 } from './shared.js';
 // 0.6.2 (opdracht eigenaar 20.10.2026): WIE leest het tabblad nu, en welke kleur hoort bij die agent.
-import { MARKERING_STAART_MS, agentSlugUitNaam, kleurVoorAgent } from './markering-agenten.js';
+import { MARKERING_STAART_MS, AGENT_ACCENT, AGENT_NAAM, actieTekst, agentSlugUitNaam, kleurVoorAgent, lezerOpschrift } from './markering-agenten.js';
 // Statische import: import() is in een service worker niet toegestaan (HTML-spec), dus native.js moet in het pakket zitten.
 import * as nativeModule from './native.js';
 import { ruimteFout, sluitFout } from './ruimte-fouten.js';
@@ -40,6 +40,7 @@ const SITE = 'https://mcp.tarasevych.com';
 const PAIR_HOST = 'mcp.tarasevych.com';
 const PING_MS = 20_000;
 const LOG_MAX = 30;
+const DIAG_LOG_MAX = 100;
 const NET_RING = 300;
 const NET_FILTER = { urls: ['https://*.tarasevych.com/*'] };
 const VERGRENDELD_FOUT = {
@@ -109,6 +110,7 @@ const tabInfo = new Map();
 const attached = new Set(); // tabIds met debugger
 const usedPairCodes = new Set();
 const opdrachtLog = []; // laatste 30: { at, type, ok, bron, ruimte, fout? } — nooit parameters
+const actieDiagnoseLog = []; // laatste 100: diagnostisch overzicht voor browser.action_log & ACTIE_LOG (zonder typtekst/geheimen)
 const netwerk = new Map(); // `${ruimte}:${tabId}` -> ring van verzoeken (chrome.webRequest), alleen voor het slot dat er NU mag verzamelen
 const netStart = new Map(); // requestId -> timeStamp
 const tabUrls = new Map(); // tabId -> laatst bekende adres
@@ -591,6 +593,7 @@ async function statusKern() {
     diagnostiek: { ...(await diagStand()), losgelaten: losgelaten ? losgelaten.reden : null },
     gekoppeld: prive.gekoppeld || tech.gekoppeld, verbonden: prive.verbonden || tech.verbonden,
     lokaleAi: await lokaleAiKeuze(),
+    aiSitesRecht: await aiSitesToegestaan(),
   };
 }
 const slotPubliek = (x) => (x ? {
@@ -612,6 +615,7 @@ function publiek(s, profiel = s.profielTab, account = s.account) {
     // 0.6.1: alleen de stand (nooit het pad naar een pakket of iets uit de opslag) — de site toont er «дозвіл є / немає / відкликано» mee.
     diagnostiek: { stand: d.stand || 'nee', optIn: d.optIn === true, actief: d.actief === true, aanvraagbaar: d.aanvraagbaar === true },
     lokaleAi: s.lokaleAi || null,
+    aiSitesRecht: s.aiSitesRecht === true,
     gekoppeld: spiegel.gekoppeld, verbonden: spiegel.verbonden, staat: spiegel.staat, exp: spiegel.exp, caps: spiegel.caps, domeinen: spiegel.domeinen,
     aiVerbonden: spiegel.aiVerbonden, agentId: spiegel.agentId,
   };
@@ -914,26 +918,62 @@ async function emergencyStop(r) {
   await vergrendel(r, 'noodstop');
 }
 
-// ---------------------------------------------------------------- opdrachtlog (in het geheugen, zonder parameters)
+// ---------------------------------------------------------------- opdrachtlog (in het geheugen, zonder geheime waarden of querystrings)
 const korteFout = (tekst) => {
   const t = String(tekst || '');
   const code = /^([A-Z][A-Z_]{3,}):/.exec(t);
-  return (code ? code[1] : t.replace(/"[^"]*"/g, '"…"')).slice(0, 80);
+  return (code ? `${code[1]}: ${t.slice(code[0].length).trim()}` : t.replace(/"[^"]*"/g, '"…"')).slice(0, 160);
 };
-function logRegel(r, type, ok, bron, fout) {
-  const regel = { at: Date.now(), type: ALLOWED_COMMANDS.includes(type) ? type : 'onbekend', ok: !!ok, bron, ruimte: r };
-  if (!ok) regel.fout = korteFout(fout);
-  opdrachtLog.push(regel);
+function doelUitOpdracht(msg) {
+  const p = msg && typeof msg.params === 'object' && msg.params ? msg.params : {};
+  if (typeof p.url === 'string' && p.url) return stripQuery(p.url).slice(0, 140);
+  if (typeof p.name === 'string' && p.name) return p.name.slice(0, 80);
+  if (typeof p.uid === 'string' && p.uid) return `uid:${p.uid.slice(0, 24)}`;
+  if (typeof p.title === 'string' && p.title) return p.title.slice(0, 60);
+  if (typeof p.action === 'string' && p.action) return p.action.slice(0, 40);
+  if (typeof p.direction === 'string' && p.direction) return p.direction.slice(0, 20);
+  return null;
+}
+function logRegel(r, msg, ok, bron, fout, duurMs) {
+  const nu = Date.now();
+  const type = msg && ALLOWED_COMMANDS.includes(msg.type) ? msg.type : 'onbekend';
+  const wie = isRuimte(r) ? lezerVoor(r, msg) : { slug: null, naam: '' };
+  const agent = wie.slug ? AGENT_NAAM[wie.slug] : (wie.naam || '');
+  const codeMatch = !ok && fout ? /\b(EXTENSIE_[A-Z_]+|[A-Z][A-Z_]{3,})\b/.exec(String(fout)) : null;
+  const foutCode = !ok && fout
+    ? ((/^([A-Z][A-Z_]{3,}):/.exec(String(fout)) || [])[1]
+      || String(fout).replace(/"[^"]*"/g, '"…"').replace(/https?:\/\/\S+/g, '<url>').replace(/[a-z0-9-]+\.tarasevych\.com/gi, '<host>').slice(0, 80))
+    : '';
+  opdrachtLog.push({ at: nu, type, ok: !!ok, bron, ruimte: r, ...(foutCode ? { fout: foutCode } : {}) });
   while (opdrachtLog.length > LOG_MAX) opdrachtLog.shift();
+
+  const diagRegel = {
+    at: nu,
+    duurMs: Math.max(0, Math.round(Number(duurMs) || 0)),
+    type,
+    ok: !!ok,
+    bron,
+    ruimte: r,
+    ...(wie.slug ? { slug: wie.slug } : {}),
+    ...(agent ? { agent } : {}),
+    ...(doelUitOpdracht(msg) ? { doel: doelUitOpdracht(msg) } : {}),
+  };
+  if (!ok) {
+    if (codeMatch) diagRegel.code = codeMatch[1];
+    diagRegel.fout = korteFout(fout);
+  }
+  actieDiagnoseLog.push(diagRegel);
+  while (actieDiagnoseLog.length > DIAG_LOG_MAX) actieDiagnoseLog.shift();
 }
 async function voerOpdrachtUit(r, msg, bron) {
+  const t0 = Date.now();
   try {
     const data = await guarded(r, msg, bron);
-    logRegel(r, msg && msg.type, true, bron);
+    logRegel(r, msg, true, bron, '', Date.now() - t0);
     return { ok: true, data };
   } catch (err) {
     const error = String((err && err.message) || err).slice(0, 300);
-    logRegel(r, msg && msg.type, false, bron, error);
+    logRegel(r, msg, false, bron, error, Date.now() - t0);
     return { ok: false, error };
   }
 }
@@ -976,29 +1016,36 @@ async function guarded(r, msg, bron) {
   // 6. host ∈ grant.domeinen ∩ hosts van de ruimte (prive nooit admin.*) en binnen de domeinen van de server-grant
   const scope = msg.scope && Array.isArray(msg.scope.domains) ? msg.scope.domains : (Array.isArray(serverGrant.domains) ? serverGrant.domains : []);
   const inBereik = (url) => adresInRuimte(r, url || '', g.domeinen) && urlInScope(url || '', scope);
-  // SEC-002 extensie-03: opdrachten die een LIJST van tabbladen tonen of zelf een tabblad kiezen (tabs, pages, navigate) eisen voor
-  // elke kandidaat ook het juiste account — net als het doeltabblad van elke andere opdracht (stap 7).
-  const lijstOpdracht = type === 'browser.tabs' || type === 'browser.pages' || type === 'browser.navigate';
-  // 0.9.5 (EXTUI-001): вкладка сайту ШІ — лише слот prive, лише читання (AI_SITE_TYPES), лише підписаний host і дозвіл Chrome
-  // (перевіряється перед виконанням). Профілю й облікового запису там немає: моста на чужих сайтах ми не ставимо.
+  // SEC-002 extensie-03: opdrachten die een LIJST van tabbladen tonen of zelf een tabblad kiezen (tabs, pages, navigate, tab_group) eisen voor
+  // elke eigen kandidaat ook het juiste account — net als het doeltabblad van elke andere opdracht (stap 7).
+  const lijstOpdracht = type === 'browser.tabs' || type === 'browser.pages' || type === 'browser.navigate' || type === 'browser.tab_group';
+  // 0.9.8 (EXT098-001): вкладка сайту ШІ — лише слот prive, команди AI_SITE_TYPES у межах дозволених можливостей (grant.caps),
+  // лише підписаний host і дозвіл Chrome. Моста (bridge.js) там немає: все виконується ізольовано з візуальною підсвіткою агента.
   const tabOk = (t) => !!t && (isAiSiteUrl(t.url || '')
     ? r === 'prive' && AI_SITE_TYPES.includes(type) && inBereik(t.url || '')
     : inBereik(t.url || '') && profielToegestaan(r, profielVan(t.id))
       && (!lijstOpdracht || accountState((tabInfo.get(t.id) || {}).claim, st.userId) === 'ok'));
   if (typeof params.url === 'string' && !inBereik(params.url)) throw new Error('EXTENSIE_DOMEIN: the address is outside the pages that were unlocked on the site');
-  // 0.9.5 (EXTUI-001): адресу сайту ШІ можна лише читати — не відкривати, не переходити туди (дзеркало перевірки на сервері).
-  if (typeof params.url === 'string' && isAiSiteUrl(params.url) && !AI_SITE_TYPES.includes(type)) throw new Error('EXTENSIE_AI_SITE: on AI sites the extension only reads (snapshot, scroll, wait, list tabs); it never navigates, clicks or types there. Tell the user; do not retry.');
+  if (typeof params.url === 'string' && isAiSiteUrl(params.url)) {
+    if (r !== 'prive' || !AI_SITE_TYPES.includes(type)) throw new Error('EXTENSIE_AI_SITE: external AI sites are only available in the private slot for supported browser commands.');
+    if (!(await aiSitesToegestaan())) throw new Error('EXTENSIE_AI_SITE: Chrome permission for external AI sites is not granted yet. Enable AI sites in the extension settings first.');
+  }
   // HYGIENE-001: paginabewaker voor toegangs-, goedkeurings-, sleutel- en kluispagina's.
   const BEWAKER_LEES_OPDRACHTEN = new Set([
     'browser.snapshot', 'browser.diagnostics', 'browser.deep_diagnostics', 'browser.screenshot',
-    'browser.console', 'browser.network', 'browser.tabs', 'browser.scroll', 'browser.wait', 'browser.audit',
+    'browser.console', 'browser.network', 'browser.tabs', 'browser.scroll', 'browser.wait', 'browser.audit', 'browser.action_log',
   ]);
-  const bewakerOp = BEWAKER_LEES_OPDRACHTEN.has(type) || (type === 'browser.pages' && params.action === 'list') ? 'read' : 'act';
+  const bewakerOp = BEWAKER_LEES_OPDRACHTEN.has(type) || (type === 'browser.pages' && params.action === 'list') || (type === 'browser.tab_group' && params.action === 'list') ? 'read' : 'act';
   if (typeof params.url === 'string') {
     const gr = guardBrowserOp(bewakerOp, params.url);
     if (!gr.allowed) throw new Error(`EXTENSIE_BEWAKER: ${gr.reason}`);
   }
   if (type === 'browser.self_test') return selfTest(r);
+  if (type === 'browser.action_log') {
+    const lim = Math.min(100, Math.max(1, Number(params.limit) || 30));
+    const lijst = actieDiagnoseLog.filter((x) => x.ruimte === r && (!params.failed_only || !x.ok)).slice(-lim).reverse();
+    return { slot: r, total: lijst.length, entries: lijst };
+  }
   // 0.9.6 (LAI-CON-001): ingebouwde AI van Chrome — geen tabblad nodig; alleen van de server (ondertekend), nooit van de lokale agent.
   if (type === 'browser.lokale_ai') {
     if (bron !== 'ws') throw new Error('EXTENSIE_LOKAAL: the local agent cannot use the built-in AI through the extension');
@@ -1006,14 +1053,19 @@ async function guarded(r, msg, bron) {
   }
   // Profiel en account van de kandidaten VERS bij de brug ophalen: altijd voor lijstopdrachten, anders alleen voor wie onbekend is.
   await verversProfielen(inBereik, lijstOpdracht);
-  if (type === 'browser.tabs' || (type === 'browser.pages' && params.action === 'new') || type === 'browser.navigate') return run(r, type, params, null, inBereik, tabOk, msg);
+  if (type === 'browser.tabs' || type === 'browser.tab_group' || (type === 'browser.pages' && params.action === 'new') || type === 'browser.navigate') {
+    return run(r, type, params, null, inBereik, tabOk, msg);
+  }
   // 7. doeltabblad: host + profiel (vers gevraagd aan de brug), accountclaim = userId van DIT slot
   const tab = await needTab(tabOk);
   {
     const gr = guardBrowserOp(bewakerOp, tab.url);
     if (!gr.allowed) throw new Error(`EXTENSIE_BEWAKER: ${gr.reason}`);
   }
-  if (isAiSiteUrl(tab.url || '')) return leesAiSite(r, type, params, tab, msg);
+  if (isAiSiteUrl(tab.url || '')) {
+    if (type === 'browser.history' || type === 'browser.screenshot') return run(r, type, params, tab, inBereik, tabOk, msg);
+    return voerUitOpAiSite(r, type, params, tab, msg);
+  }
   const vers = await claimVan(tab.id, true);
   if (!profielToegestaan(r, vers.profiel)) throw new Error(PROFIEL_FOUT[r]);
   const acc = accountState(vers.claim, st.userId);
@@ -1084,7 +1136,12 @@ async function brugLeeft(tabId) {
   try { const a = await chrome.tabs.sendMessage(tabId, { op: 'brug?' }); return !!(a && a.ok === true); } catch { return false; }
 }
 async function zorgVoorBrug(tabId, url) {
-  if (!Number.isInteger(tabId) || (url !== undefined && !isOwnSiteUrl(url || ''))) return false;
+  let doelUrl = url;
+  if (doelUrl === undefined) {
+    const t = await stil(() => chrome.tabs.get(tabId));
+    if (t && typeof t.url === 'string') doelUrl = t.url;
+  }
+  if (!Number.isInteger(tabId) || (doelUrl !== undefined && !isOwnSiteUrl(doelUrl || ''))) return false;
   if (brugBezig.has(tabId)) return brugBezig.get(tabId);
   const p = (async () => {
     if (await brugLeeft(tabId)) return true;
@@ -1163,10 +1220,9 @@ chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
   }
   if (info.url) { // nieuwe pagina: claim en profiel opnieuw lezen; netwerkring alleen houden als het slot er nog mag verzamelen
     tabInfo.delete(tabId);
-    // SEC-002 extensie-03: niet stil wissen maar meteen opnieuw vragen. Bij een overgang binnen de pagina (pushState) verandert de
-    // meta niet en meldt de brug uit zichzelf niets; tot het antwoord er is, is het tabblad 'onbekend' (geen slot raakt het).
-    void claimVan(tabId, true);
     tabUrls.set(tabId, info.url);
+    // SEC-002 extensie-03 + EXTUI-001: alleen op eigen tabbladen (tarasevych.com) de brug vragen; NOOIT op een externe AI-site.
+    if (isOwnSiteUrl(info.url)) void claimVan(tabId, true);
     const r = verzamelRuimte(tabId, info.url);
     for (const x of RUIMTES) if (x !== r) netwerk.delete(`${x}:${tabId}`);
   }
@@ -1422,22 +1478,37 @@ async function uitvoerScript(r, tab, expression, tabOk) {
 }
 
 async function screenshot(tab) {
-  if (!tab.active) throw new Error('The Mijn Ruimte tab is not the visible tab of its window; ask the user to switch to it.');
-  // 0.6.2: de markering hoort NIET op de momentopname (dan zou de AI haar eigen rand fotograferen en als paginainhoud lezen).
-  // De brug zet haar weg, wacht één frame, en zet haar daarna terug; blijft het antwoord weg, dan komt ze er zelf weer op
-  // (markering.js heeft een eigen tijdslot in verberg()).
-  const terug = await stil(() => chrome.tabs.sendMessage(tab.id, { op: 'markering-verberg', ms: 2000 }));
-  // SEC-002 extensie-09: dezelfde brug verbergt ook [data-ai-verborgen] (koppelcodes, nieuwe tokens). Antwoordt zij niet, of meldt
-  // zij dat verbergen mislukte (geheim: -1), dan GEEN foto: anders stond zo'n code gewoon op de schermafbeelding voor de AI.
-  if (!terug || (terug.data && terug.data.geheim === -1)) { await stil(() => chrome.tabs.sendMessage(tab.id, { op: 'markering-toon' })); throw new Error('Refused: the page could not hide its secret fields for the screenshot; nothing was captured'); }
+  if (!tab.active) throw new Error('The target tab is not the visible tab of its window; ask the user to switch to it.');
+  const opAiSite = isAiSiteUrl(tab.url || '');
+  if (opAiSite) {
+    await stil(() => chrome.scripting.executeScript({
+      target: { tabId: tab.id }, world: 'ISOLATED', args: [true],
+      func: (verberg) => { const st = globalThis.__mrAiSiteVis; if (st && st.host) st.host.style.display = verberg ? 'none' : ''; },
+    }));
+  } else {
+    // 0.6.2: de markering hoort NIET op de momentopname (dan zou de AI haar eigen rand fotograferen en als paginainhoud lezen).
+    // De brug zet haar weg, wacht één frame, en zet haar daarna terug; blijft het antwoord weg, dan komt ze er zelf weer op
+    // (markering.js heeft een eigen tijdslot in verberg()).
+    const terug = await stil(() => chrome.tabs.sendMessage(tab.id, { op: 'markering-verberg', ms: 2000 }));
+    // SEC-002 extensie-09: dezelfde brug verbergt ook [data-ai-verborgen] (koppelcodes, nieuwe tokens). Antwoordt zij niet, of meldt
+    // zij dat verbergen mislukte (geheim: -1), dan GEEN foto: anders stond zo'n code gewoon op de schermafbeelding voor de AI.
+    if (!terug || (terug.data && terug.data.geheim === -1)) { await stil(() => chrome.tabs.sendMessage(tab.id, { op: 'markering-toon' })); throw new Error('Refused: the page could not hide its secret fields for the screenshot; nothing was captured'); }
+  }
   await sleep(60);
   try {
-  const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'jpeg', quality: 60 });
-  const image = String(dataUrl).replace(/^data:image\/jpeg;base64,/, '');
-  if (image.length > 2000000) throw new Error('The screenshot is too large');
-  return { image, mimeType: 'image/jpeg', url: stripQuery(tab.url), title: tab.title };
+    const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'jpeg', quality: 60 });
+    const image = String(dataUrl).replace(/^data:image\/jpeg;base64,/, '');
+    if (image.length > 2000000) throw new Error('The screenshot is too large');
+    return { image, mimeType: 'image/jpeg', url: stripQuery(tab.url), title: tab.title, ...(opAiSite ? { aiSite: true } : {}) };
   } finally {
-    await stil(() => chrome.tabs.sendMessage(tab.id, { op: 'markering-toon' }));
+    if (opAiSite) {
+      await stil(() => chrome.scripting.executeScript({
+        target: { tabId: tab.id }, world: 'ISOLATED', args: [false],
+        func: (verberg) => { const st = globalThis.__mrAiSiteVis; if (st && st.host) st.host.style.display = verberg ? 'none' : ''; },
+      }));
+    } else {
+      await stil(() => chrome.tabs.sendMessage(tab.id, { op: 'markering-toon' }));
+    }
   }
 }
 
@@ -1473,87 +1544,452 @@ function lezerVoor(r, opdracht) {
 function meldLezerIn(r, tab, type, opdracht) {
   const wie = lezerVoor(r, opdracht);
   const accent = (wie.slug && sloten[r].agentKleuren[wie.slug]) || '';
-  sloten[r].laatsteLezer = { ...wie, accent, type, at: Date.now() };
+  const lezer = { ...wie, accent, type, at: Date.now() };
+  sloten[r].laatsteLezer = lezer;
   // De badge op het pictogram krijgt dezelfde kleur; na de staart valt hij terug op de kleur van het slot.
   void statusWijziging();
   clearTimeout(badgeStaart);
   badgeStaart = setTimeout(() => { void statusWijziging(); }, MARKERING_STAART_MS + 100);
-  if (!tab) return;
+  if (!tab || isAiSiteUrl(tab.url || '')) return lezer;
   void stil(() => chrome.tabs.sendMessage(tab.id, { op: 'markering-lezer', ruimte: r, slug: wie.slug, naam: wie.naam, accent, type }));
+  return lezer;
 }
 let badgeStaart = null;
 
+/** Visuele gegevens (kleur licht/donker + tweetalig opschrift) van de actieve agent voor een geïsoleerde AI-site-uitvoering. */
+function aiSiteVisueel(r, type, opdracht) {
+  const wie = lezerVoor(r, opdracht);
+  const accent = (wie.slug && sloten[r].agentKleuren[wie.slug]) || '';
+  const naam = wie.slug ? AGENT_NAAM[wie.slug] : (wie.naam || '');
+  const kleur = kleurVoorAgent(wie.slug, accent);
+  const actie = actieTekst(type);
+  return {
+    kleurLicht: kleur.licht,
+    kleurDonker: kleur.donker,
+    opschriftUk: lezerOpschrift({ naam, actie }, false),
+    opschriftNl: lezerOpschrift({ naam, actie }, true),
+    staartMs: MARKERING_STAART_MS,
+  };
+}
+
+/** Accent van een agent → dichtstbijzijnde geldige tabbladgroepkleur van Chrome (chrome.tabGroups.Color). */
+const ACCENT_NAAR_GROEPKLEUR = Object.freeze({
+  oranje: 'orange', teal: 'cyan', limoen: 'green', grafiet: 'grey', blauw: 'blue',
+  violet: 'purple', indigo: 'purple', hemel: 'cyan', groen: 'green', roze: 'pink',
+  oker: 'yellow', bruin: 'orange', rood: 'red', grijs: 'grey',
+});
+function tabGroepKleurVoorAgent(r, opdracht, gekozenKleur) {
+  if (typeof gekozenKleur === 'string' && gekozenKleur) return gekozenKleur;
+  const wie = lezerVoor(r, opdracht);
+  const accent = (wie.slug && sloten[r].agentKleuren[wie.slug]) || (wie.slug && AGENT_ACCENT[wie.slug]) || 'grijs';
+  return ACCENT_NAAR_GROEPKLEUR[accent] || 'blue';
+}
+
 /**
- * 0.9.5 (EXTUI-001): ЧИТАННЯ сторінки сайту ШІ (claude.ai, chatgpt.com, …) без моста — одна ізольована функція через
- * chrome.scripting, лише з дозволом Chrome. Повертає заголовок, адресу без query і видимий текст (≤ 30 000 знаків); значення полів
- * введення не читаються (innerText їх не містить, паролі й поля оплати пропускаються). Кожне читання — у центр сповіщень.
- * Lezen van een AI-site zonder brug, alleen met het recht van Chrome; nooit klikken of typen.
+ * 0.9.8 (EXT098-001): uitvoering + realtime visuele illustratie op een toegestane externe AI-site (claude.ai, chatgpt.com, …)
+ * ZONDER brug (geen tabs.sendMessage en geen bestanden): één zelfstandige functie in world 'ISOLATED' met gesloten Shadow DOM
+ * voor de gekleurde vensterrand, actiepil, bewegende aanwijzer, doelring, klikgolf en scroll-indicator in de kleur van de agent.
+ * Wachtwoord- en betaalvelden blijven strikt geblokkeerd.
  */
-async function leesAiSite(r, type, params, tab, opdracht) {
-  if (r !== 'prive' || !AI_SITE_TYPES.includes(type)) throw new Error('EXTENSIE_AI_SITE: on AI sites the extension only reads (snapshot, scroll, wait, list tabs). Tell the user; do not retry.');
-  if (!(await aiSitesToegestaan())) throw new Error('EXTENSIE_AI_SITE: the user has not allowed AI sites in the extension settings (Браузер і вкладки → Сайти ШІ). Tell the user; do not retry.');
-  // Значок на піктограмі — так; повідомлення на чужу сторінку — ні (моста там немає). Badge wel, bericht naar de vreemde pagina niet.
+async function voerUitOpAiSite(r, type, params, tab, opdracht) {
+  if (r !== 'prive' || !AI_SITE_TYPES.includes(type)) throw new Error('EXTENSIE_AI_SITE: command is not permitted on external AI sites.');
+  if (!(await aiSitesToegestaan())) throw new Error('EXTENSIE_AI_SITE: the user has not allowed AI sites in the extension settings. Tell the user; do not retry.');
   meldLezerIn(r, null, type, opdracht);
+  const vis = aiSiteVisueel(r, type, opdracht);
   const [res] = await chrome.scripting.executeScript({
     target: { tabId: tab.id }, world: 'ISOLATED',
-    args: [type, params || {}],
-    func: async (soort, p) => {
-      const MAX = 30000;
+    args: [type, params || {}, vis],
+    func: async (soort, p, v) => {
+      const donker = (() => {
+        try {
+          const cl = (document.documentElement && document.documentElement.className) || '';
+          if (/\bdark\b/i.test(cl)) return true;
+          return !!(typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches);
+        } catch { return false; }
+      })();
+      const nl = String((typeof navigator !== 'undefined' && navigator.language) || '').toLowerCase().startsWith('nl');
+      const kleur = (v && (donker ? v.kleurDonker : v.kleurLicht)) || '#c2570c';
+      const opschrift = (v && (nl ? v.opschriftNl : v.opschriftUk)) || 'ШІ';
+      const staart = (v && Number(v.staartMs)) || 4000;
+
+      // Gesloten Shadow DOM voor rand + aanwijzer op de AI-site (één instantie per tabblad in ISOLATED world)
+      const tekenVisueel = (actie, rect, punt, richting) => {
+        try {
+          let st = globalThis.__mrAiSiteVis;
+          if (!st || !st.host || !st.host.isConnected) {
+            const host = document.createElement('div');
+            host.id = 'mr-ai-site-vis';
+            host.setAttribute('aria-hidden', 'true');
+            host.style.cssText = 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483646;';
+            const root = host.attachShadow({ mode: 'closed' });
+            const style = document.createElement('style');
+            style.textContent = `
+              :host{all:initial}*{pointer-events:none;box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+              .rand{position:fixed;inset:0;border:3px solid var(--c,#c2570c);box-shadow:inset 0 0 18px color-mix(in srgb,var(--c) 32%,transparent);transition:opacity .25s ease;opacity:0}
+              .rand.aan{opacity:1}
+              .pil{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);padding:5px 13px;border-radius:999px;background:var(--c,#c2570c);color:#fff;font-size:12px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.3),0 0 0 1.5px rgba(255,255,255,.85);opacity:0;transition:opacity .22s ease}
+              .pil.aan{opacity:1}
+              .doel{position:fixed;border:2px solid var(--c,#c2570c);border-radius:8px;background:color-mix(in srgb,var(--c) 14%,transparent);box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 16px color-mix(in srgb,var(--c) 45%,transparent);opacity:0;transition:all .18s ease}
+              .doel.aan{opacity:1}
+              .cursor{position:fixed;left:0;top:0;width:18px;height:18px;border-radius:50% 50% 50% 4px;transform:translate(-40px,-40px) rotate(45deg);border:2px solid #fff;background:var(--c,#c2570c);box-shadow:0 2px 8px rgba(0,0,0,.35);opacity:0;transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .2s ease}
+              .cursor.aan{opacity:1}
+              .rip{position:fixed;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:2.5px solid var(--c,#c2570c);opacity:0;transform:scale(.35)}
+              .rip.aan{animation:r .48s ease-out forwards}
+              @keyframes r{0%{opacity:.95;transform:scale(.35)}100%{opacity:0;transform:scale(1.75)}}
+            `;
+            const rand = document.createElement('div'); rand.className = 'rand';
+            const pil = document.createElement('div'); pil.className = 'pil';
+            const doel = document.createElement('div'); doel.className = 'doel';
+            const cursor = document.createElement('div'); cursor.className = 'cursor';
+            const rip = document.createElement('div'); rip.className = 'rip';
+            root.append(style, rand, doel, rip, cursor, pil);
+            (document.documentElement || document.body).append(host);
+            st = { host, rand, pil, doel, cursor, rip, tRand: null, tActie: null };
+            globalThis.__mrAiSiteVis = st;
+          }
+          for (const el of [st.rand, st.pil, st.doel, st.cursor, st.rip]) el.style.setProperty('--c', kleur);
+          const pijl = richting === 'up' ? ' ↑' : richting === 'down' ? ' ↓' : richting === 'top' ? ' ⤒' : richting === 'bottom' ? ' ⤓' : '';
+          st.pil.textContent = `${opschrift}${pijl}`;
+          st.rand.classList.add('aan');
+          st.pil.classList.add('aan');
+          clearTimeout(st.tRand);
+          st.tRand = setTimeout(() => { st.rand.classList.remove('aan'); st.pil.classList.remove('aan'); }, staart);
+          if (rect && (rect.width > 0 || rect.height > 0)) {
+            st.doel.style.left = `${Math.round(rect.left - 4)}px`;
+            st.doel.style.top = `${Math.round(rect.top - 4)}px`;
+            st.doel.style.width = `${Math.round(Math.max(16, rect.width + 8))}px`;
+            st.doel.style.height = `${Math.round(Math.max(16, rect.height + 8))}px`;
+            st.doel.classList.add('aan');
+          }
+          if (punt) {
+            st.cursor.style.transform = `translate(${Math.round(punt.x)}px, ${Math.round(punt.y)}px) rotate(45deg)`;
+            st.cursor.classList.add('aan');
+            if (actie === 'klik') {
+              st.rip.classList.remove('aan');
+              st.rip.style.left = `${Math.round(punt.x)}px`;
+              st.rip.style.top = `${Math.round(punt.y)}px`;
+              void st.rip.offsetWidth;
+              st.rip.classList.add('aan');
+            }
+          }
+          clearTimeout(st.tActie);
+          st.tActie = setTimeout(() => { st.doel.classList.remove('aan'); st.cursor.classList.remove('aan'); }, 2200);
+        } catch { /* visuele laag mag de opdracht nooit breken */ }
+      };
+
+      const gevoelig = (el) => {
+        if (!el) return false;
+        const tp = String(el.type || '').toLowerCase();
+        const ac = String(el.getAttribute ? el.getAttribute('autocomplete') || '' : '').toLowerCase();
+        return tp === 'password' || /^cc-|one-time-code|current-password|new-password/.test(ac);
+      };
+      const naamHash = (s) => {
+        let h = 0x811c9dc5; const t = String(s || '');
+        for (let i = 0; i < t.length; i += 1) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+        return h.toString(36).slice(0, 6);
+      };
+      const SEL = 'a[href],button,input,select,textarea,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[role=switch],[role=option],[role=textbox],[contenteditable=""],[contenteditable=true],[contenteditable="plaintext-only"]';
+      const zichtbaar = (el) => {
+        if (!(el instanceof HTMLElement)) return false;
+        if (el.closest('[aria-hidden=true],[hidden]')) return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+      };
+      const tekstVan = (el) => String(el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+      const naamVan = (el) => {
+        const aria = el.getAttribute('aria-label');
+        if (aria && aria.trim()) return aria.trim().slice(0, 120);
+        const ph = el.getAttribute('placeholder') || el.getAttribute('data-placeholder') || el.getAttribute('title') || el.getAttribute('alt');
+        if (ph && ph.trim()) return ph.trim().slice(0, 120);
+        if (el.labels && el.labels.length) { const t = tekstVan(el.labels[0]); if (t) return t.slice(0, 120); }
+        if (!gevoelig(el)) {
+          const own = el.tagName === 'INPUT' && /^(button|submit|reset)$/i.test(el.type) ? el.value : (el.isContentEditable ? '' : tekstVan(el));
+          if (own) return String(own).slice(0, 120);
+        }
+        if (el.isContentEditable || el.getAttribute('role') === 'textbox' || el.tagName === 'TEXTAREA') return 'Поле повідомлення / Berichtveld';
+        return '';
+      };
+      const rolVan = (el) => el.getAttribute('role') || (el.isContentEditable ? 'textbox' : el.tagName === 'A' ? 'link' : el.tagName === 'BUTTON' ? 'button' : el.tagName === 'SELECT' ? 'select' : el.tagName === 'TEXTAREA' ? 'textbox'
+        : el.tagName === 'INPUT' ? (/^(checkbox|radio)$/i.test(el.type) ? el.type.toLowerCase() : /^(button|submit|reset)$/i.test(el.type) ? 'button' : 'textbox') : 'control');
+      const lijstControls = () => [...document.querySelectorAll(SEL)].filter(zichtbaar).map((el) => ({ el, name: naamVan(el), role: rolVan(el) })).filter((c) => c.name);
+      const kies = (items, q, filter) => {
+        if (typeof q.uid === 'string' && q.uid) {
+          const m = /^(\d{1,3})_([a-z0-9]{1,8})$/.exec(q.uid);
+          if (!m) return { fout: `invalid uid "${q.uid.slice(0, 20)}"` };
+          const idx = Number(m[1]);
+          let it = items[idx] && naamHash(items[idx].name) === m[2] ? items[idx] : null;
+          if (!it) {
+            const z = items.filter((x) => naamHash(x.name) === m[2]);
+            if (z.length !== 1) return { fout: `uid ${q.uid} not uniquely found: take a new snapshot` };
+            it = z[0];
+          }
+          if (filter && !filter(it)) return { fout: `uid ${q.uid} is not a matching control (role ${it.role})` };
+          return { item: it };
+        }
+        const pool = filter ? items.filter(filter) : items;
+        const w = String(q.name || '').trim().toLowerCase();
+        if (!w) return { fout: 'empty name' };
+        const ex = pool.filter((x) => x.name.toLowerCase() === w);
+        if (ex.length === 1) return { item: ex[0] };
+        const pa = pool.filter((x) => x.name.toLowerCase().includes(w));
+        if (pa.length === 1) return { item: pa[0] };
+        return { fout: (ex.length > 1 || pa.length > 1) ? `ambiguous control "${q.name}": use uid from browser_snapshot` : `no control named "${q.name}"` };
+      };
+
+      if (soort === 'browser.markering') {
+        tekenVisueel('rand', null, null, null);
+        return { ok: true };
+      }
       if (soort === 'browser.scroll') {
         const h = innerHeight * (typeof p.pages === 'number' ? p.pages : 1);
         if (p.direction === 'top') scrollTo(0, 0); else if (p.direction === 'bottom') scrollTo(0, document.documentElement.scrollHeight);
         else scrollBy(0, p.direction === 'up' ? -h : h);
+        tekenVisueel('scroll', null, null, p.direction);
         return { scrollY: Math.round(scrollY), hoogte: document.documentElement.scrollHeight };
       }
       if (soort === 'browser.wait') {
+        tekenVisueel('rand', null, null, null);
         const tot = Date.now() + Math.min(15, Math.max(1, Number(p.timeout_seconds) || 5)) * 1000;
-        while (Date.now() < tot) { if ((document.body && document.body.innerText || '').includes(String(p.text || ''))) return { gevonden: true }; await new Promise((x) => setTimeout(x, 250)); }
-        return { gevonden: false };
+        const gezocht = String(p.text || '').toLowerCase();
+        while (Date.now() < tot) {
+          if (((document.body && document.body.innerText) || '').toLowerCase().includes(gezocht)) return { gevonden: true, found: true };
+          await new Promise((x) => setTimeout(x, 250));
+        }
+        return { gevonden: false, found: false };
       }
+      if (soort === 'browser.click' || soort === 'browser.hover') {
+        const g = kies(lijstControls(), p);
+        if (g.fout) return { __fout: g.fout };
+        const { el, name, role } = g.item;
+        if (gevoelig(el)) return { __fout: 'Refused: this is a password or payment field' };
+        if (soort === 'browser.click' && (el.disabled || el.getAttribute('aria-disabled') === 'true')) return { __fout: `"${name}" is disabled` };
+        el.scrollIntoView({ block: 'center' });
+        const rect = el.getBoundingClientRect();
+        const punt = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        if (soort === 'browser.hover') {
+          tekenVisueel('hover', rect, punt, null);
+          for (const ev of ['pointerover', 'pointerenter', 'mouseover', 'mouseenter', 'pointermove', 'mousemove']) {
+            el.dispatchEvent(new MouseEvent(ev, { bubbles: ev !== 'mouseenter' && ev !== 'pointerenter' }));
+          }
+          return { hovered: name };
+        }
+        tekenVisueel('klik', rect, punt, null);
+        el.click();
+        return { clicked: name, role };
+      }
+      const typIn = (q, waarde) => {
+        const g = kies(lijstControls(), q, (c) => c.role === 'textbox' || c.el.isContentEditable || c.el.tagName === 'TEXTAREA' || c.el.tagName === 'INPUT');
+        if (g.fout) return { __fout: g.fout };
+        const { el, name } = g.item;
+        if (gevoelig(el)) return { __fout: 'Refused: this is a password or payment field' };
+        if (el.disabled || el.readOnly) return { __fout: `"${name}" cannot be edited` };
+        el.scrollIntoView({ block: 'center' });
+        const rect = el.getBoundingClientRect();
+        tekenVisueel('typ', rect, { x: rect.left + Math.min(rect.width / 2, 120), y: rect.top + rect.height / 2 }, null);
+        el.focus();
+        const tekst = String(waarde ?? '').slice(0, 2000);
+        if (el.isContentEditable) {
+          try {
+            const sel = window.getSelection();
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            sel.removeAllRanges();
+            sel.addRange(range);
+            if (!document.execCommand('insertText', false, tekst)) el.textContent = tekst;
+          } catch { el.textContent = tekst; }
+        } else {
+          const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+          const desc = Object.getOwnPropertyDescriptor(proto, 'value');
+          if (desc && desc.set) desc.set.call(el, tekst); else el.value = tekst;
+        }
+        el.dispatchEvent(new InputEvent('input', { bubbles: true, data: tekst, inputType: 'insertText' }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        return { typed: name, length: tekst.length };
+      };
+      if (soort === 'browser.type') return typIn(p, p.text);
+      if (soort === 'browser.fill_form') {
+        const els = Array.isArray(p.elements) ? p.elements.slice(0, 20) : [];
+        const results = els.map((it) => {
+          const r2 = typIn(it, it.value);
+          return r2.__fout ? { ok: false, name: String(it.name || it.uid || ''), error: r2.__fout } : { ok: true, ...r2 };
+        });
+        return { filled: results.filter((x) => x.ok).length, results };
+      }
+      if (soort === 'browser.select') {
+        const g = kies(lijstControls(), p, (c) => c.el.tagName === 'SELECT');
+        if (g.fout) return { __fout: g.fout };
+        const { el, name } = g.item;
+        if (gevoelig(el)) return { __fout: 'Refused: this is a password or payment field' };
+        const w = String(p.option || '').trim().toLowerCase();
+        const opts = [...el.options].map((o) => ({ label: (o.label || o.textContent || '').trim(), value: String(o.value) }));
+        let hits = opts.filter((x) => x.label.toLowerCase() === w || x.value.toLowerCase() === w);
+        if (hits.length !== 1) hits = opts.filter((x) => x.label.toLowerCase().includes(w));
+        if (hits.length !== 1) return { __fout: `option "${p.option}" not uniquely found in "${name}"` };
+        el.scrollIntoView({ block: 'center' });
+        const rect = el.getBoundingClientRect();
+        tekenVisueel('kies', rect, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }, null);
+        el.value = hits[0].value;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        return { selected: hits[0].label, in: name };
+      }
+      if (soort === 'browser.key') {
+        const el = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.body;
+        if (gevoelig(el)) return { __fout: 'Refused: the focused field is a password or payment field' };
+        if (el !== document.body && el.getBoundingClientRect) {
+          const rect = el.getBoundingClientRect();
+          tekenVisueel('toets', rect, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }, null);
+        }
+        const key = String(p.key || '');
+        const init = { key, code: key, bubbles: true, cancelable: true };
+        el.dispatchEvent(new KeyboardEvent('keydown', init));
+        if (key === 'Enter' && (el.tagName === 'BUTTON' || el.tagName === 'A' || el.getAttribute('role') === 'button')) el.click();
+        el.dispatchEvent(new KeyboardEvent('keyup', init));
+        return { pressed: key };
+      }
+      // Standaard: browser.snapshot (met interactieve controls + uids zodat vervolgopdrachten werken)
+      tekenVisueel('rand', null, null, null);
+      const MAX = 30000;
       const tekst = (document.body && document.body.innerText) || '';
       const koppen = [...document.querySelectorAll('h1,h2,h3')].slice(0, 40).map((h) => (h.innerText || '').trim().slice(0, 160)).filter(Boolean);
-      return { title: document.title.slice(0, 200), koppen, tekst: tekst.slice(0, MAX), afgekapt: tekst.length > MAX };
+      const controls = lijstControls().slice(0, 200).map(({ el, name, role }, idx) => {
+        const it = { uid: `${idx}_${naamHash(name)}`, role, name: name.slice(0, 120) };
+        if (el.disabled || el.getAttribute('aria-disabled') === 'true') it.disabled = true;
+        if (gevoelig(el)) it.sensitive = true;
+        return it;
+      });
+      return { title: document.title.slice(0, 200), koppen, headings: koppen, tekst: tekst.slice(0, MAX), text: tekst.slice(0, MAX), afgekapt: tekst.length > MAX, controls };
     },
   });
   const data = res && res.result ? res.result : {};
+  if (data && typeof data === 'object' && data.__fout) throw new Error(String(data.__fout));
+  const isLezen = ['browser.snapshot', 'browser.scroll', 'browser.wait'].includes(type);
   stuurMeldingNaarServer(r, {
-    sleutel: `ext:ai-site:${tab.id}:${Date.now()}`, soort: 'extensie', ernst: 'info',
-    titel: `ШІ прочитав сайт ШІ / De AI las een AI-site: ${new URL(tab.url).hostname}`,
-    bericht: `${type} · ${stripQuery(tab.url)} — лише читання / alleen lezen`,
+    sleutel: `ext:ai-site:${tab.id}:${Date.now()}`, soort: 'extensie', ernst: isLezen ? 'info' : 'waarschuwing',
+    titel: isLezen
+      ? `ШІ прочитав сайт ШІ / De AI las een AI-site: ${new URL(tab.url).hostname}`
+      : `ШІ виконав дію на сайті ШІ / De AI voerde een actie uit op een AI-site: ${new URL(tab.url).hostname}`,
+    bericht: `${type} · ${stripQuery(tab.url)}`,
   });
-  return { ...data, url: stripQuery(tab.url), aiSite: true, alleenLezen: true };
+  return { ...data, url: stripQuery(tab.url), aiSite: true };
+}
+
+async function voerTabGroepUit(r, params, inBereik, tabOk, opdracht) {
+  if (!chrome.tabGroups || typeof chrome.tabs.group !== 'function') throw new Error('Chrome Tab Groups API is not available in this browser');
+  const toegestaan = (await kandidaatTabs()).filter(tabOk);
+  const toegestaneIds = new Set(toegestaan.map((t) => t.id));
+  const wie = lezerVoor(r, opdracht);
+  const standaardTitel = (wie.slug ? AGENT_NAAM[wie.slug] : wie.naam) || 'Мій простір · ШІ';
+  const titel = String(params.title || standaardTitel).trim().slice(0, 60);
+  const kleur = tabGroepKleurVoorAgent(r, opdracht, params.color);
+  if (params.action === 'list') {
+    const groepen = (await stil(() => chrome.tabGroups.query({}))) || [];
+    const metTabs = groepen.map((gr) => ({
+      groupId: gr.id,
+      title: gr.title || '',
+      color: gr.color || 'grey',
+      collapsed: !!gr.collapsed,
+      windowId: gr.windowId,
+      tabs: toegestaan.filter((t) => t.groupId === gr.id).map((t) => ({ id: t.id, title: t.title, url: stripQuery(t.url) })),
+    })).filter((g) => g.tabs.length > 0);
+    return { groups: metTabs };
+  }
+  if (params.action === 'open') {
+    const isAi = isAiSiteUrl(params.url);
+    if ((!isOwnSiteUrl(params.url) && !(r === 'prive' && isAi && (await aiSitesToegestaan()))) || !inBereik(params.url)) {
+      throw new Error('EXTENSIE_DOMEIN: the address is outside the unlocked pages of this slot');
+    }
+    let groupId = Number.isInteger(params.groupId) ? params.groupId : null;
+    if (groupId === null) {
+      const bestaand = ((await stil(() => chrome.tabGroups.query({ title: titel }))) || []).find((g) => toegestaan.some((t) => t.groupId === g.id));
+      if (bestaand) groupId = bestaand.id;
+    }
+    const nieuwTab = await chrome.tabs.create({ url: params.url, active: true });
+    const gid = await chrome.tabs.group(groupId !== null ? { tabIds: [nieuwTab.id], groupId } : { tabIds: [nieuwTab.id] });
+    await chrome.tabGroups.update(gid, { title: titel, color: kleur, ...(typeof params.collapsed === 'boolean' ? { collapsed: params.collapsed } : {}) });
+    await waitComplete(nieuwTab.id);
+    if (!isAi) {
+      for (let poging = 0; poging < 5; poging++) { const v = await claimVan(nieuwTab.id, true); if (profielToegestaan(r, v.profiel)) break; await sleep(300); }
+    }
+    const now = await chrome.tabs.get(nieuwTab.id);
+    return { groupId: gid, title: titel, color: kleur, pageId: now.id, url: stripQuery(now.url), tabTitle: now.title };
+  }
+  if (params.action === 'group') {
+    const ids = Array.isArray(params.pageIds) && params.pageIds.length
+      ? params.pageIds.filter((id) => toegestaneIds.has(id))
+      : (() => { const t = toegestaan.find((x) => x.active) || toegestaan[0]; return t ? [t.id] : []; })();
+    if (!ids.length) throw new Error('No allowed tabs of this slot matched "pageIds" (use browser_list_tabs)');
+    const gid = await chrome.tabs.group(Number.isInteger(params.groupId) ? { tabIds: ids, groupId: params.groupId } : { tabIds: ids });
+    await chrome.tabGroups.update(gid, { title: titel, color: kleur, ...(typeof params.collapsed === 'boolean' ? { collapsed: params.collapsed } : {}) });
+    return { groupId: gid, title: titel, color: kleur, tabIds: ids };
+  }
+  if (params.action === 'update') {
+    const gid = Number.isInteger(params.groupId) ? params.groupId : (toegestaan.find((t) => t.active && Number.isInteger(t.groupId) && t.groupId >= 0) || {}).groupId;
+    if (!Number.isInteger(gid) || gid < 0 || !toegestaan.some((t) => t.groupId === gid)) throw new Error('No allowed tab group matched "groupId"');
+    const upd = {};
+    if (params.title !== undefined) upd.title = titel;
+    if (params.color !== undefined) upd.color = kleur;
+    if (typeof params.collapsed === 'boolean') upd.collapsed = params.collapsed;
+    await chrome.tabGroups.update(gid, upd);
+    return { groupId: gid, updated: upd };
+  }
+  if (params.action === 'ungroup') {
+    const ids = Array.isArray(params.pageIds) && params.pageIds.length
+      ? params.pageIds.filter((id) => toegestaneIds.has(id))
+      : Number.isInteger(params.groupId)
+        ? toegestaan.filter((t) => t.groupId === params.groupId).map((t) => t.id)
+        : [];
+    if (!ids.length) throw new Error('Pass "pageIds" or "groupId" of allowed tabs in this slot to ungroup');
+    await chrome.tabs.ungroup(ids);
+    return { ungrouped: ids };
+  }
+  throw new Error('Invalid tab_group action');
 }
 
 async function run(r, type, params, tab, inBereik, tabOk, opdracht) {
-  meldLezerIn(r, tab, type, opdracht);
+  const lezer = meldLezerIn(r, tab, type, opdracht);
+  if (type === 'browser.tab_group') return voerTabGroepUit(r, params, inBereik, tabOk, opdracht);
   if (type === 'browser.navigate' || (type === 'browser.pages' && params.action === 'new')) {
-    if (!isOwnSiteUrl(params.url) || !inBereik(params.url)) throw new Error('Only https addresses on the unlocked tarasevych.com pages');
+    const naarAi = isAiSiteUrl(params.url);
+    if ((!isOwnSiteUrl(params.url) && !(r === 'prive' && naarAi && (await aiSitesToegestaan()))) || !inBereik(params.url)) {
+      throw new Error('Only https addresses on the unlocked pages of this slot are allowed');
+    }
     let t = type === 'browser.navigate' ? await targetTab(tabOk) : null;
     if (t) t = await chrome.tabs.update(t.id, { url: params.url, active: true });
     else t = await chrome.tabs.create({ url: params.url });
     await waitComplete(t.id);
-    // Nederlands: wacht tot de brug het profiel van de nieuwe pagina meldt (vers gevraagd, max. 5 pogingen) in plaats van een vaste pauze.
-    for (let poging = 0; poging < 5; poging++) { const v = await claimVan(t.id, true); if (profielToegestaan(r, v.profiel)) break; await sleep(300); }
+    if (!naarAi) {
+      // Nederlands: wacht tot de brug het profiel van de nieuwe pagina meldt (vers gevraagd, max. 5 pogingen) in plaats van een vaste pauze.
+      for (let poging = 0; poging < 5; poging++) { const v = await claimVan(t.id, true); if (profielToegestaan(r, v.profiel)) break; await sleep(300); }
+    }
     const now = await chrome.tabs.get(t.id);
-    if (!isOwnSiteUrl(now.url || '') || !inBereik(now.url || '')) throw new Error('EXTENSIE_DOMEIN: the tab ended up outside the unlocked pages; stopped');
-    return { pageId: now.id, url: stripQuery(now.url), title: now.title };
+    const nuAi = isAiSiteUrl(now.url || '');
+    if ((!isOwnSiteUrl(now.url || '') && !(r === 'prive' && nuAi)) || !inBereik(now.url || '')) throw new Error('EXTENSIE_DOMEIN: the tab ended up outside the unlocked pages; stopped');
+    if (nuAi) await stil(() => voerUitOpAiSite(r, 'browser.markering', {}, now, opdracht));
+    else meldLezerIn(r, now, type, opdracht);
+    return { pageId: now.id, url: stripQuery(now.url), title: now.title, ...(nuAi ? { aiSite: true } : {}) };
   }
   if (type === 'browser.tabs') {
     // 0.7.0: `idx` = plaats in deze lijst (pageIdx van chrome-devtools-mcp: select_page / close_page).
-    return { tabs: (await kandidaatTabs()).filter(tabOk).map((t, idx) => ({ idx, id: t.id, title: t.title, url: stripQuery(t.url), active: !!t.active, ...(isAiSiteUrl(t.url || '') ? { aiSite: true, alleenLezen: true } : {}) })) };
+    return { tabs: (await kandidaatTabs()).filter(tabOk).map((t, idx) => ({ idx, id: t.id, title: t.title, url: stripQuery(t.url), active: !!t.active, ...(Number.isInteger(t.groupId) && t.groupId >= 0 ? { groupId: t.groupId } : {}), ...(isAiSiteUrl(t.url || '') ? { aiSite: true } : {}) })) };
   }
   if (type === 'browser.pages') {
-    const lijst = (await ownTabs()).filter(tabOk);
+    const lijst = (await kandidaatTabs()).filter(tabOk);
     const target = Number.isInteger(params.pageIdx) ? lijst[params.pageIdx] : lijst.find((t) => t.id === params.pageId);
-    if (!target) throw new Error('No such Mijn Ruimte page (use list_pages)');
+    if (!target) throw new Error('No such unlocked page (use list_pages)');
     if (params.action === 'select' || params.action === 'close') {
       if (!target.url) throw new Error('EXTENSIE_BEWAKER: Refused: target tab has no URL');
       const gr = guardBrowserOp('act', target.url);
       if (!gr.allowed) throw new Error(`EXTENSIE_BEWAKER: ${gr.reason}`);
     }
-    if (params.action === 'select') { await chrome.tabs.update(target.id, { active: true }); await chrome.windows.update(target.windowId, { focused: true }); return { selected: target.id }; }
+    if (params.action === 'select') {
+      await chrome.tabs.update(target.id, { active: true });
+      await chrome.windows.update(target.windowId, { focused: true });
+      if (isAiSiteUrl(target.url || '')) await stil(() => voerUitOpAiSite(r, 'browser.markering', {}, target, opdracht));
+      return { selected: target.id };
+    }
     if (params.action === 'close') {
-      if ((await ownTabs()).length <= 1) throw new Error('Refused: this is the last Mijn Ruimte tab');
+      if (isOwnSiteUrl(target.url || '') && (await ownTabs()).length <= 1) throw new Error('Refused: this is the last Mijn Ruimte tab');
       await chrome.tabs.remove(target.id); return { closed: target.id };
     }
     throw new Error('Invalid action');
@@ -1565,7 +2001,9 @@ async function run(r, type, params, tab, inBereik, tabOk, opdracht) {
     else throw new Error('Invalid action');
     await sleep(300); await waitComplete(tab.id);
     const now = await chrome.tabs.get(tab.id);
-    if (!isOwnSiteUrl(now.url || '') || !inBereik(now.url || '')) throw new Error('EXTENSIE_DOMEIN: the tab ended up outside the unlocked pages; stopped');
+    const nuAi = isAiSiteUrl(now.url || '');
+    if ((!isOwnSiteUrl(now.url || '') && !(r === 'prive' && nuAi)) || !inBereik(now.url || '')) throw new Error('EXTENSIE_DOMEIN: the tab ended up outside the unlocked pages; stopped');
+    if (nuAi) await stil(() => voerUitOpAiSite(r, 'browser.markering', {}, now, opdracht));
     return { url: stripQuery(now.url), title: now.title };
   }
   if (type === 'browser.screenshot') return screenshot(tab);
@@ -1578,8 +2016,8 @@ async function run(r, type, params, tab, inBereik, tabOk, opdracht) {
     'browser.console': 'console', 'browser.hover': 'hover', 'browser.fill_form': 'fill_form', 'browser.audit': 'audit',
   }[type];
   if (!op) throw new Error('unknown command');
-  // `ruimte` gaat mee: de brug weigert zelf als het profiel van de pagina intussen niet (meer) bij dit slot past.
-  const answer = await askTab(tab.id, { ...params, op, ruimte: r });
+  // `ruimte` én `lezer` gaan mee: de brug controleert het profiel en tekent de aanwijzer in de kleur van deze specifieke AI-agent.
+  const answer = await askTab(tab.id, { ...params, op, ruimte: r, lezer });
   if (!answer || answer.ok !== true) throw new Error((answer && answer.error) || 'The page did not answer');
   return answer.data;
 }
@@ -2006,21 +2444,24 @@ chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) => 
       await geladen;
       const s = await selfStatus();
       const vt = await voorTab(s);
+      const aiRecht = await aiSitesToegestaan();
       // lokaleAi: publieke keuzes (aan/apis/stand) PLUS het PING-contract {ondersteund, siteToegang}; na de spread, anders overschreven.
       return sendResponse({ ok: true, version: VERSION, selfHosted: ZELF_GEHOST, latest: laatsteBekend || null, paired: s.gekoppeld, connected: s.verbonden,
-        diagOptIn: s.diagOptIn, ...vt, lokaleAi: await (async () => {
+        diagOptIn: s.diagOptIn, aiSitesRecht: aiRecht, ...vt, lokaleAi: await (async () => {
           const site = (await lokaleAiInstellingen()).siteToegang === true;
           // promptRauw (0.9.6): LOKALE_AI modus 'prompt' kent rauw / schema / systeem per aanvraag (de site maakt het daarvan afhankelijk).
           return { ...(vt.lokaleAi || {}), ondersteund: true, siteToegang: site, promptRauw: true, ...laiRedenen(vt.lokaleAi, site, laiBeleid()) };
         })() });
     }
-    if (type === 'STATUS') { await geladen; return sendResponse({ ok: true, ...(await voorTab(await statusKern())) }); }
-    // 0.9.1–0.9.7: lokale AI en veilige instelling vanaf de eigen site (alleen met «!» siteToegang; tekst blijft op dit apparaat)
+    if (type === 'STATUS') { await geladen; return sendResponse({ ok: true, aiSitesRecht: await aiSitesToegestaan(), ...(await voorTab(await statusKern())) }); }
+    // 0.9.1–0.9.8: lokale AI en veilige instelling vanaf de eigen site (alleen met «!» siteToegang; tekst blijft op dit apparaat)
     if (type === 'LOKALE_AI' || type === 'LOKALE_AI_STAND') return sendResponse(await lokaleAiVoorSite(message, origin));
     if (type === 'LOKALE_AI_STEL_IN') return sendResponse(await lokaleAiStelIn(message));
     const beheerOrigin = ['mcp.tarasevych.com', 'admin.tarasevych.com'].includes(new URL(origin).hostname);
-    if ((type === 'SELF_TEST' || type === 'UPDATE_CHECK') && !beheerOrigin) return sendResponse({ ok: false, reason: 'WRONG_HOST' });
+    if ((type === 'SELF_TEST' || type === 'UPDATE_CHECK' || type === 'ACTIE_LOG' || type === 'OPEN_AI_SITES_OPTIES') && !beheerOrigin) return sendResponse({ ok: false, reason: 'WRONG_HOST' });
     if (type === 'SELF_TEST') return sendResponse({ ok: true, ...(await selfTest()) });
+    if (type === 'ACTIE_LOG') return sendResponse({ ok: true, regels: actieDiagnoseLog.slice(-60).reverse().map((x) => ({ ...x })) });
+    if (type === 'OPEN_AI_SITES_OPTIES') { await chrome.tabs.create({ url: chrome.runtime.getURL('options.html#ai-sites'), active: true }); return sendResponse({ ok: true }); }
     if (type === 'OPEN_OPTIONS') { await chrome.runtime.openOptionsPage(); return sendResponse({ ok: true }); }
     if (type === 'UPDATE_CHECK') return sendResponse(await updateControleren(true));
     if (type === 'PAIR') {

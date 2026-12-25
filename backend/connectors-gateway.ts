@@ -44,6 +44,8 @@ export const COMMAND_TYPES = ['fs.read', 'fs.list', 'fs.stat', 'fs.search', 'fs.
   'browser.console', 'browser.network', 'browser.hover', 'browser.fill_form', 'browser.pages', 'browser.self_test', 'browser.audit',
   'browser.script', // 0110 (zone E): evaluate_script via de debugger, alleen technisch slot
   'browser.lokale_ai', // LAI-CON-001: ingebouwde AI van Chrome; tekst via een eenmalig ticket (apps-overdracht), nooit in params
+  'browser.tab_group', // EXT098-001: gekleurde tabbladgroepen per agent
+  'browser.action_log', // EXT098-001: leesbaar actie- en foutoverzicht van de extensie
   'apps.deploy', 'apps.status', 'apps.list', 'apps.logs', 'apps.versions', 'apps.rollback', 'apps.control',
   'apps.route', 'apps.secret.list', 'apps.secret.set', 'apps.secret.delete'] as const;
 export type CommandType = typeof COMMAND_TYPES[number];
@@ -189,12 +191,16 @@ export async function dispatchCommand(cmd: { id: string; agent_id: string; user_
   const sent = await store.transitionCommand(cmd.id, ['approved'], 'sent', undefined, entry.userId, cmd.agent_id);
   if (!sent) return false;
   const signed = await commandSignature(cmd.agent_id, cmd.id, cmd.type, cmd.params);
-  // 0.6.2 (opdracht eigenaar 20.10.2026): bij een BROWSERopdracht gaat erbij WELKE AI-verbinding hem stuurde. De extensie zet
-  // die naam in de markering op de pagina («Claude · читає сторінку»). Puur weergave, dus NIET in de handtekening: kan de
-  // server het niet vaststellen, dan gaat het veld niet mee en zegt de extensie eerlijk «ШІ» zonder naam.
+  // 0.6.2 + EXT098-001: bij een BROWSERopdracht gaat erbij WELKE AI-verbinding hem stuurde (ook na bevestiging op de site via
+  // aanvrager_agent / aanvrager_client uit app.agent_commands). De extensie tekent daarmee de rand, aanwijzer en tabbladgroep in de
+  // exacte kleur van die agent. Puur weergave, dus NIET in de handtekening.
   const wie = isBrowserOpdracht ? huidigeNamens() : undefined;
-  const ai = wie ? { naam: String(wie.client || '').slice(0, 80), ...(wie.agent ? { slug: wie.agent } : {}) } : null;
-  entry.ws.send(JSON.stringify({ t: 'cmd', id: cmd.id, type: cmd.type, params: cmd.params, scope: { capability: check.capability, domains: check.domains }, ...(ai && ai.naam ? { ai } : {}), ...(signed ?? {}) }));
+  const cmdMeta = cmd as { aanvrager_agent?: unknown; aanvrager_client?: unknown };
+  const aiSlug = isBrowserOpdracht ? String(wie?.agent || cmdMeta.aanvrager_agent || '').trim().slice(0, 40) : '';
+  const rauwClient = isBrowserOpdracht ? String(wie?.client || cmdMeta.aanvrager_client || '').trim() : '';
+  const aiNaam = (rauwClient && rauwClient !== store.AANVRAGER_SITE ? rauwClient : aiSlug).slice(0, 80);
+  const ai = isBrowserOpdracht && (aiNaam || aiSlug) ? { naam: aiNaam, ...(aiSlug ? { slug: aiSlug } : {}) } : null;
+  entry.ws.send(JSON.stringify({ t: 'cmd', id: cmd.id, type: cmd.type, params: cmd.params, scope: { capability: check.capability, domains: check.domains }, ...(ai ? { ai } : {}), ...(signed ?? {}) }));
   if (isBrowserOpdracht) ext.aiActiviteit(cmd.agent_id, entry.userId, ai?.naam);
   setTimeout(() => {
     store.transitionCommand(cmd.id, ['sent'], 'timeout', { error: 'agent did not respond in time' }).catch(() => undefined);

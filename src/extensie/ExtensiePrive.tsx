@@ -1,26 +1,26 @@
-// Slot «як користувач» van de browserextensie (0.6, 19.10.2026; hub mcp.*/agents → tab «Розширення браузера»).
+// Slot «як користувач» van de browserextensie (0.6–0.9.8; hub mcp.*/agents → tab «Розширення браузера»).
 //  - Statuskaart van het privé-slot (live: src/extensie/extensie-live.ts, ruimte 'prive'): Не підключено / Очікування підтвердження /
 //    Доступ відкрито / ШІ-агент підключено, resttijd, mogelijkheden, pagina's, AI-namen; «Відкликати зараз» zonder bevestiging.
-//  - Ontgrendelen: dagen (1/7/30, nooit boven het beleid), pagina's ⊂ PRIVE_HOSTS (standaard alle), lokale agent (alleen lezen).
+//  - Ontgrendelen: dagen (1..365/366, nooit boven het beleid), pagina's ⊂ PRIVE_HOSTS + AI_SITE_HOSTS, lokale agent (alleen lezen).
 //    POST /api/owner/agents/ontgrendeling/prive met de sessie; vraagt de server een step-up (403 STEP_UP_REQUIRED), dan opent het
 //    bestaande venster «Підтвердіть доступ» en gaat het verzoek één keer opnieuw (client.ts). Geen technisch profiel nodig.
-//  - Wat de AI mag = de bestaande toestemmingen van deze browser (AiToestemmingen); zonder toestemming → uitleg + knop erheen.
 import { useEffect, useId, useMemo, useState } from 'react';
-import { Bot, KeyRound, Lock, LockOpen, ShieldOff } from 'lucide-react';
+import { Bot, KeyRound, Lock, LockOpen, ShieldOff, Laptop } from 'lucide-react';
 import HulpVraag from '../hulp/HulpVraag';
+import HostSchakelaar from './HostSchakelaar';
+import PeriodeKiezer, { dagKeuzes } from './PeriodeKiezer';
 import {
-  PRIVE_DAGEN_KEUZES, PRIVE_HOSTS, PRIVE_STANDAARD_DAGEN, STAAT_TEKST, isWeigercode, weigerUitleg, type ExtensieStaat,
+  AI_SITE_HOSTS, PRIVE_DAGEN_KEUZES, PRIVE_MAX_DAGEN, PRIVE_HOSTS, PRIVE_STANDAARD_DAGEN, STAAT_TEKST, isAiSiteHost, isWeigercode, weigerUitleg, type ExtensieStaat,
 } from '../../shared/extensie-ontgrendeling';
 import { eindeWeergave } from '../../shared/extensie-matrix';
-import { restTekst, useExtensieLive } from './extensie-live';
+import { openAiSitesOpties, restTekst, useExtensieLive } from './extensie-live';
 import { CAP_TEKST, intrekken, ontgrendelenPrive, type Weigering } from './ExtensieOntgrendeling';
 import './ExtensieOntgrendeling.css';
+import '../agenten/agenten-toegang-maquette.css';
+import { alleenMens, geenAi } from '../menselijke-actie';
 
 type Tr = (uk: string, nl: string) => string;
 const staatVan = (s: ExtensieStaat | 'onbekend'): ExtensieStaat => (s === 'onbekend' ? 'vergrendeld' : s);
-/** «2 дн 3 год» / «2 d 3 u» boven een dag, anders restTekst.
- *  E-04 (audit fase 2): bij een ontgrendeling van precies 1 dag stond er «ще 1 дн 1 год» — de klok van de browser liep een paar
- *  seconden achter op de server, en ceil maakte van 24 u + 3 s → 25 u. Daarom hier afronden op hele uren (24 u ± 30 min = 1 дн). */
 export function restLang(ms: number, uk: boolean): string {
   const u = Math.max(0, Math.round(ms / 3_600_000));
   if (u < 24) return restTekst(ms, uk);
@@ -28,7 +28,6 @@ export function restLang(ms: number, uk: boolean): string {
   return `${d} ${uk ? 'дн' : 'd'}${h ? ` ${h} ${uk ? 'год' : 'u'}` : ''}`;
 }
 const datumTijd = (ms: number, uk: boolean) => new Date(ms).toLocaleString(uk ? 'uk-UA' : 'nl-NL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-/** Element met de toestemmingen («Що може ШІ») van deze browser. */
 export const toestemmingId = (agentId: string) => `extensie-toestemmingen-${agentId}`;
 
 export default function ExtensiePrive({ tr, agentId }: { tr: Tr; agentId?: string }) {
@@ -37,22 +36,29 @@ export default function ExtensiePrive({ tr, agentId }: { tr: Tr; agentId?: strin
   const kopId = useId();
   const [nu, setNu] = useState(() => Date.now());
   const recht = live.rechtPrive;
-  const keuzes = useMemo(() => PRIVE_DAGEN_KEUZES.filter((d) => d === 0 || d <= (recht?.maxDagen ?? 365)), [recht?.maxDagen]);
+  const keuzes = useMemo(() => PRIVE_DAGEN_KEUZES.filter((d) => d > 0 && d <= (recht?.maxDagen ?? PRIVE_MAX_DAGEN)), [recht?.maxDagen]);
   const [dagen, setDagen] = useState<number>(PRIVE_STANDAARD_DAGEN);
+  const [tot, setTot] = useState<number | null>(null);
   const toegestaan = useMemo(() => (recht?.domeinen?.length ? PRIVE_HOSTS.filter((h) => recht.domeinen.includes(h)) : [...PRIVE_HOSTS]), [recht?.domeinen]);
   const [domeinen, setDomeinen] = useState<string[] | null>(null);
   const gekozenDomeinen = (domeinen ?? toegestaan).filter((h) => toegestaan.includes(h));
-  const o = live.ontgrendeling; // vóór gebruik gedeclareerd: voorheen ReferenceError (TDZ) bij het tonen van het scherm
-  const [lokaal, setLokaal] = useState(!!o?.lokaal);
+  const [aiSites, setAiSites] = useState<string[]>([]);
+  const [lokaal, setLokaal] = useState(false);
   const [bezig, setBezig] = useState<'' | 'open' | 'intrekken'>('');
   const [melding, setMelding] = useState<{ ok: boolean; tekst: string; weigering?: Weigering } | null>(null);
 
   const staat = staatVan(live.staat);
+  const o = live.ontgrendeling;
   const open = staat === 'ontgrendeld' || staat === 'agent';
   const nuServer = nu + live.scheef;
+  useEffect(() => {
+    if (!o?.domeinen?.length) return;
+    setDomeinen(o.domeinen.filter((h) => toegestaan.includes(h)));
+    setAiSites(o.domeinen.filter((h) => isAiSiteHost(h)));
+    setLokaal(!!o.lokaal);
+  }, [o?.gid]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const i = window.setInterval(() => setNu(Date.now()), open ? 1000 : 30_000); return () => window.clearInterval(i); }, [open]);
 
-  // Wat de toestemmingen van DEZE browser nu geven (server: agent.toestemming; anders de unie uit recht.prive).
   const capsNu = live.agent?.toestemming?.caps ?? recht?.caps ?? [];
   const gekozen = keuzes.includes(dagen as typeof keuzes[number]) ? dagen : keuzes[0] ?? 0;
   const blok: Weigering | null = live.fout === 'NIET_INGELOGD'
@@ -60,11 +66,10 @@ export default function ExtensiePrive({ tr, agentId }: { tr: Tr; agentId?: strin
     : recht && !recht.mag
       ? (() => { const c = recht.code && isWeigercode(recht.code) ? recht.code : 'BELEID_UIT'; return { code: c, ...weigerUitleg(c, 'prive') }; })()
       : live.geladen && live.agent && !capsNu.length ? { code: 'GEEN_BROWSER_RECHTEN', ...weigerUitleg('GEEN_BROWSER_RECHTEN', 'prive') } : null;
-  const huidigeDagen = o?.dagen ?? 0;
-  const huidigeDomeinen = (o?.domeinen ?? []).slice().sort().join(',');
-  const gekozenDomeinenStr = gekozenDomeinen.slice().sort().join(',');
-  const nietsGewijzigd = gekozen === huidigeDagen && gekozenDomeinenStr === huidigeDomeinen && lokaal === !!o?.lokaal;
-  const knopUit = !!bezig || !!blok || !gekozen || !gekozenDomeinen.length || !live.agentId || nietsGewijzigd;
+  const maxDagen = recht?.maxDagen ?? PRIVE_MAX_DAGEN;
+  const toestemmingTot = live.agent?.toestemming?.tot ?? null;
+  const kalMax = Math.min(nu + maxDagen * 86_400_000, toestemmingTot ? toestemmingTot - live.scheef : Infinity);
+  const knopUit = !!bezig || !!blok || !gekozen || (!gekozenDomeinen.length && !aiSites.length) || !live.agentId;
 
   if (!live.heeftBrowser) {
     return (
@@ -90,7 +95,7 @@ export default function ExtensiePrive({ tr, agentId }: { tr: Tr; agentId?: strin
   const doeOpen = async () => {
     if (knopUit || !live.agentId) return;
     setBezig('open'); setMelding(null);
-    const r = await ontgrendelenPrive({ agentId: live.agentId, dagen: gekozen, domeinen: gekozenDomeinen, lokaal: lokaal && recht?.lokaal !== false });
+    const r = await ontgrendelenPrive({ agentId: live.agentId, dagen: gekozen, tot: tot !== null ? tot + live.scheef : null, domeinen: [...gekozenDomeinen, ...aiSites], lokaal: lokaal && recht?.lokaal !== false });
     setBezig('');
     setMelding(r.ok
       ? { ok: true, tekst: r.verzonden ? tr('Доступ відкрито. Розширення вже отримало підписаний дозвіл.', 'Toegang open. De extensie heeft de ondertekende ontgrendeling al ontvangen.') : tr('Доступ відкрито. Розширення отримає дозвіл, щойно з’єднається із сервером.', 'Toegang open. De extensie krijgt de ontgrendeling zodra ze met de server verbindt.') }
@@ -104,9 +109,10 @@ export default function ExtensiePrive({ tr, agentId }: { tr: Tr; agentId?: strin
     setMelding(r.ok ? { ok: true, tekst: tr('Доступ відкликано. Слот «як користувач» заблоковано.', 'Toegang ingetrokken. Het slot «als gebruiker» is vergrendeld.') } : { ok: false, tekst: uk ? r.weigering.uk : r.weigering.nl, weigering: r.weigering });
   };
   const rest = o ? Math.max(0, o.eind - nuServer) : 0;
+  const aiRecht = live.extensie?.aiSitesRecht === true;
 
   return (
-    <section className='eo' id={live.agentId ? `extensie-ontgrendeling-${live.agentId}` : 'extensie-prive'} data-eo-slot='prive' data-eo-staat={staat} data-eo-bron={live.bron} aria-labelledby={kopId}>
+    <section className='eo' id={live.agentId ? `extensie-ontgrendeling-${live.agentId}` : 'extensie-prive'} data-eo-slot='prive' data-eo-staat={staat} data-eo-bron={live.bron} aria-labelledby={kopId} {...geenAi}>
       <h3 id={kopId} tabIndex={-1}>{tr('Доступ ШІ як користувач', 'AI-toegang als gebruiker')} <HulpVraag k='extensie.prive.ontgrendeling' uk={uk} label={tr('Доступ як користувач', 'Toegang als gebruiker')} /></h3>
       <div className={`eo-kaart is-${staat}`} role='status' aria-live='polite' aria-atomic='true' data-eo-kaart='prive'>
         <span className='eo-icoon' aria-hidden='true'>{staat === 'agent' ? <Bot /> : open ? <LockOpen /> : <Lock />}</span>
@@ -130,50 +136,63 @@ export default function ExtensiePrive({ tr, agentId }: { tr: Tr; agentId?: strin
         </div>
       ) : null}
 
-      <form className='eo-form' onSubmit={(e) => { e.preventDefault(); void doeOpen(); }} data-eo-form='prive'>
-        <p className='eo-lead'>{open ? tr('Нове відкриття замінить поточне.', 'Een nieuwe toegang vervangt de huidige.') : recht?.stapOpGeldig ? tr('Вхід у цій вкладці вже підтверджено — додатковий запит не потрібен.', 'De aanmelding in dit tabblad is al bevestigd — er is geen extra vraag nodig.') : tr('Перед відкриттям сайт попросить підтвердити доступ (passkey, код із додатка або Google).', 'Vóór het openen vraagt de site de toegang te bevestigen (passkey, code uit de app of Google).')}</p>
+      <form className='eo-form' onSubmit={(e) => { e.preventDefault(); alleenMens(() => void doeOpen())(e); }} data-eo-form='prive'>
+        <p className='eo-lead'>{open ? tr('Нове відкриття замінить поточне.', 'Een nieuwe toegang vervangt de huidige.') : recht?.stapOpGeldig ? tr('Вхід у цій вкладці вже підтверджено — додатковий запит не потрібен.', 'De aanmelding in dit tabblad is al bevestigd — er is geen extra vraag nodig.') : tr('Перед відкриттям сайт попросить підтвердити доступ (ключ доступу, код із додатка або Google).', 'Vóór het openen vraagt de site de toegang te bevestigen (passkey, code uit de app of Google).')}</p>
         {blok ? uitleg(blok, 'note') : null}
         <p className='eo-meta' data-eo-caps-nu='1'>{capsNu.length ? <>{tr('У цьому слоті діятиме: ', 'In dit slot geldt: ')}{capsNu.map((c) => (uk ? CAP_TEKST[c]?.[0] : CAP_TEKST[c]?.[1]) ?? c).join(', ')}{tr(' — ваші дозволи («Що може ШІ») у межах політики власника; строк і можливості нижче — єдине джерело для розширення.', ' — uw toestemmingen («Wat mag de AI») binnen het beleid van de eigenaar; termijn en mogelijkheden hieronder zijn de enige bron voor de extensie.')}</> : tr('Ще немає жодного дозволу для ШІ в цьому браузері.', 'Nog geen enkele toestemming voor de AI in deze browser.')}</p>
-        <label className='eo-veld'>
-          <span>{tr('Строк', 'Termijn')} <HulpVraag k='extensie.prive.dagen' uk={uk} label={tr('Строк', 'Termijn')} /></span>
-          {gekozen ? (
-            <div className='ag-huidig' data-eo-huidig='1'>
-              <strong>{tr(`Активно · ${gekozen} ${gekozen === 1 ? 'день' : 'днів'}`, `Actief · ${gekozen} ${gekozen === 1 ? 'dag' : 'dagen'}`)}</strong>
-              <button type='button' className='ag-knop' onClick={() => setDagen(0)}>{tr('Змінити термін', 'Termijn wijzigen')}</button>
-            </div>
-          ) : null}
-          {(!gekozen || dagen === 0) && (
-          <select data-hulp='extensie.prive.dagen' value={gekozen || ''} disabled={!keuzes.length || !!bezig} onChange={(e) => setDagen(Number(e.target.value))} data-eo-dagen='1'>
-            {keuzes.map((d) => {
-  const label = d === 0 ? tr('Безстроково', 'Onbeperkt')
-    : d < 1 ? tr(`${Math.round(d * 24 * 60)} хв`, `${Math.round(d * 24 * 60)} min`)
-    : d < 2 ? tr(`${Math.round(d * 24)} год`, `${Math.round(d * 24)} uur`)
-    : d === 1 ? tr('1 день', '1 dag')
-    : tr(`${d} днів`, `${d} dagen`);
-  return <option key={d} value={d}>{label}</option>;
-})}
-          </select>
-          )}
-        </label>
+        {keuzes.length ? (
+          <PeriodeKiezer naam={`${kopId}-dagen`} keuzes={dagKeuzes(keuzes, uk)} waarde={gekozen} disabled={!!bezig} onChange={setDagen}
+            hulp='extensie.prive.dagen' data={{ 'data-eo-dagen': String(gekozen) }}
+            kop={<>{tr('Строк доступу', 'Termijn van de toegang')} <HulpVraag k='extensie.prive.dagen' uk={uk} label={tr('Строк', 'Termijn')} /></>}
+            uitleg={(k) => tr(`Доступ закриється сам через ${k.naam}. Довший строк — рідше підтверджувати, але довше відкрите вікно; закрити раніше можна кнопкою «Відкликати зараз».`, `De toegang sluit vanzelf na ${k.naam}. Langer = minder vaak bevestigen, maar het venster staat langer open; eerder sluiten kan met «Nu intrekken».`)}
+            kalender={{ uk, min: nu + 15 * 60_000, max: kalMax, tot, onTot: setTot,
+              uitleg: tr('До дати: відкриває календар, де можна обрати будь-який день, місяць і рік (у межах правил власника) та час — тоді доступ закриється сам саме в цей момент.', 'Tot datum: opent een kalender waarin u elke dag, maand en jaar (binnen het beleid van de eigenaar) en een tijd kiest — de toegang sluit dan vanzelf op dat moment.') }}
+            einde={<>{tr('Закриється сам ', 'Sluit vanzelf op ')}<b>{new Date(tot ?? (nuServer + gekozen * 86_400_000 - live.scheef)).toLocaleString(uk ? 'uk-UA' : 'nl-NL', { weekday: 'short', day: 'numeric', month: 'long', year: tot !== null || gekozen > 300 ? 'numeric' : undefined, hour: '2-digit', minute: '2-digit' })}</b>{tr(' (якщо правила власника не скоротять)', ' (tenzij het beleid van de eigenaar korter is)')}</>} />
+        ) : null}
+        {keuzes.length && (maxDagen < PRIVE_MAX_DAGEN || (toestemmingTot && toestemmingTot - live.scheef < nu + maxDagen * 86_400_000)) ? (
+          <p className='pk-grens' data-eo-grens='1'>
+            {toestemmingTot && toestemmingTot - live.scheef < nu + maxDagen * 86_400_000
+              ? tr(`Найпізніше — ${new Date(toestemmingTot - live.scheef).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' })}: тоді закінчуються дозволи «Що може ШІ». Щоб обрати пізнішу дату, продовжте дозволи.`, `Uiterlijk ${new Date(toestemmingTot - live.scheef).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}: dan lopen de toestemmingen «Wat mag de AI» af. Verleng ze om een latere datum te kiezen.`)
+              : tr(`Найдовший строк для вас — ${maxDagen} ${maxDagen === 1 ? 'день' : maxDagen < 5 ? 'дні' : 'днів'}: так задано в правилах власника. Змінити ліміт (до року) можна в «Доступи».`, `De langste termijn voor u is ${maxDagen} ${maxDagen === 1 ? 'dag' : 'dagen'}: zo staat het in het beleid van de eigenaar. De grens (tot een jaar) wijzigen kan in «Toegang».`)}
+            {' '}<a href='#toegang' data-eo-grens-link='1' title={tr('Відкриває сторінку «Доступи»: там власник задає найдовший строк для кожного користувача. Зміна діє з наступного відкриття доступу.', 'Opent de pagina «Toegang»: daar stelt de eigenaar de langste termijn per gebruiker in. De wijziging geldt vanaf de volgende toegang.')}>{tr('Змінити', 'Wijzigen')}</a>
+          </p>
+        ) : null}
+        {keuzes.length ? null : <p className='eo-meta'>{tr('Строк зараз не можна вибрати: власник не дав дозволу на доступ у цьому браузері.', 'Er is nu geen termijn te kiezen: de eigenaar gaf geen toestemming voor toegang in deze browser.')}</p>}
         <fieldset className='eo-domeinen' disabled={!!bezig}>
           <legend>{tr('Ваші сторінки', 'Uw pagina’s')} <HulpVraag k='extensie.prive.domeinen' uk={uk} label={tr('Сторінки', 'Pagina’s')} /></legend>
           {toegestaan.map((h) => (
-            <label key={h} className='eo-vink'>
-              <input data-hulp='extensie.prive.domeinen' type='checkbox' checked={gekozenDomeinen.includes(h)} onChange={(e) => setDomeinen(e.target.checked ? [...gekozenDomeinen, h] : gekozenDomeinen.filter((x) => x !== h))} data-eo-prive-domein={h} />
-              <code>{h}</code>
-            </label>
+            <HostSchakelaar key={h} host={h} uk={uk} aan={gekozenDomeinen.includes(h)}
+              onChange={(aan) => setDomeinen(aan ? [...gekozenDomeinen, h] : gekozenDomeinen.filter((x) => x !== h))}
+              uitleg={tr('Увімкнено — ваш ШІ зможе читати цю сторінку й діяти на ній у межах дозволів матриці. Вимкнено — розширення її не торкається.', 'Aan — uw AI kan deze pagina lezen en er handelen binnen de rechten van de matrix. Uit — de extensie raakt ze niet aan.')}
+              hulp='extensie.prive.domeinen' data={{ 'data-eo-prive-domein': h }} />
           ))}
-          {!gekozenDomeinen.length ? <small className='eo-fout'>{tr('Оберіть хоча б одну сторінку.', 'Kies minstens één pagina.')}</small> : null}
+          {!gekozenDomeinen.length && !aiSites.length ? <small className='eo-fout'>{tr('Оберіть хоча б одну сторінку.', 'Kies minstens één pagina.')}</small> : null}
+        </fieldset>
+        <fieldset className='eo-domeinen eo-ai-sites' disabled={!!bezig} data-eo-ai-sites='1'>
+          <legend><span className='gevaar-teken' aria-hidden='true'>!</span> {tr('Зовнішні сайти ШІ — за матрицею прав', 'Externe AI-sites — volgens de rechtenmatrix')} <HulpVraag k='extensie.prive.ai-sites' uk={uk} label={tr('Сайти ШІ', 'AI-sites')} /></legend>
+          <small className='eo-uitleg'>{tr('Агенти можуть читати, відкривати вкладки, клікати й вводити текст на вибраних нижче сайтах ШІ — відповідно до того, що ви дозволили в матриці прав та політиці ШІ. Усі дії підсвічуються кольором агента й вказівником на екрані. Також потрібен дозвіл Chrome для сайтів ШІ.', 'Agenten kunnen lezen, tabbladen openen, klikken en typen op de hieronder gekozen AI-sites — volgens wat u in de rechtenmatrix en het AI-beleid toestond. Alle acties worden in de kleur van de agent met aanwijzer op het scherm getoond. Ook het recht van Chrome voor AI-sites is nodig.')}</small>
+          {!aiRecht && aiSites.length > 0 ? (
+            <button type='button' className='eo-actie' onClick={() => void openAiSitesOpties(live.extensie?.extensieId)} data-eo-open-ai-opties='1'>
+              {tr('Надати дозвіл Chrome у налаштуваннях розширення', 'Recht van Chrome verlenen in de instellingen van de extensie')}
+            </button>
+          ) : null}
+          {AI_SITE_HOSTS.map((h) => (
+            <HostSchakelaar key={h} host={h} uk={uk} aan={aiSites.includes(h)}
+              onChange={(aan) => setAiSites(aan ? [...aiSites, h] : aiSites.filter((x) => x !== h))}
+              uitleg={tr('Увімкнено — агенти зможуть виконувати на цьому сайті дії, дозволені матрицею прав, із живою підсвіткою на екрані.', 'Aan — agenten kunnen op deze site de door de rechtenmatrix toegestane acties uitvoeren, met live markering op het scherm.')}
+              hulp='extensie.prive.ai-sites' data={{ 'data-eo-ai-site': h }} />
+          ))}
         </fieldset>
         {recht?.lokaal !== false ? (
-          <label className='eo-vink eo-lokaal'>
-            <input data-hulp='extensie.prive.lokaal' type='checkbox' checked={lokaal} disabled={!!bezig} onChange={(e) => setLokaal(e.target.checked)} data-eo-prive-lokaal='1' />
-            <span>{tr('Дозволити локального агента (лише читання)', 'Lokale agent toestaan (alleen lezen)')}</span> <HulpVraag k='extensie.prive.lokaal' uk={uk} label={tr('Локальний агент', 'Lokale agent')} />
+          <label className={`hs-rij eo-lokaal${lokaal ? ' is-aan' : ''}`} title={tr('Увімкнено — локальний агент на вашому комп’ютері зможе лише читати ці сторінки (без натискань і введення). Вимкнено — йому сюди зась.', 'Aan — de lokale agent op uw computer kan deze pagina’s alleen lezen (geen klikken of typen). Uit — hij komt er niet in.')}>
+            <span className='hs-logo is-dienst' aria-hidden='true'><Laptop /></span>
+            <span className='hs-tekst'><b>{tr('Локальний агент', 'Lokale agent')} <HulpVraag k='extensie.prive.lokaal' uk={uk} label={tr('Локальний агент', 'Lokale agent')} /></b><small>{tr('програма на вашому комп’ютері · лише читання', 'programma op uw computer · alleen lezen')}</small></span>
+            <input data-hulp='extensie.prive.lokaal' type='checkbox' role='switch' className='hs-schakel' aria-label={tr('Дозволити локального агента (лише читання)', 'Lokale agent toestaan (alleen lezen)')} checked={lokaal} disabled={!!bezig} onChange={(e) => setLokaal(e.target.checked)} data-eo-prive-lokaal='1' />
           </label>
         ) : null}
         <div className='eo-knoppen'>
-          <button type='submit' className='eo-knop is-hoofd' disabled={knopUit} aria-busy={bezig === 'open' || undefined} data-eo-knop='prive-open'>
-            <KeyRound aria-hidden='true' />{bezig === 'open' ? tr('Підтвердження…', 'Bevestigen…') : (o && o.dagen ? tr('Продовжити доступ', 'Toegang verlengen') : tr('Підтвердити й відкрити доступ', 'Bevestigen en toegang openen'))}
+          <button type='submit' className='eo-knop is-hoofd' disabled={knopUit} aria-busy={bezig === 'open' || undefined} data-eo-knop='prive-open' onClick={alleenMens(() => undefined)}>
+            <KeyRound aria-hidden='true' />{bezig === 'open' ? tr('Підтвердження…', 'Bevestigen…') : tr('Підтвердити й відкрити доступ', 'Bevestigen en toegang openen')}
           </button>
         </div>
       </form>

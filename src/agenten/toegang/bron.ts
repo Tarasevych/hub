@@ -196,3 +196,10 @@ export async function beheerVerlengen(gid: string, duur: { minuten: number } | {
   if (o) zetBeheer({ gebruikers: beheer.gebruikers.map((u) => ({ ...u, browsers: u.browsers.map((x) => (x.ontgrendeling?.gid === gid ? { ...x, ontgrendeling: o } : x)) })) });
   herBeheer();
 }
+/** Verouderde offline browserkoppeling van het eigen account verwijderen. */
+export async function ontkoppelEigenBrowser(agentId: string): Promise<void> {
+  await deps.post(`/api/owner/agents/${encodeURIComponent(agentId)}/revoke`, deps.sessie());
+  zetBeheer({ gebruikers: beheer.gebruikers.map((u) => ({ ...u, browsers: u.browsers.filter((x) => x.agentId !== agentId) })) });
+  opnieuw();
+  herBeheer();
+}

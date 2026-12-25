@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Bot, Globe, KeyRound, Monitor, Plug, RefreshCw, ShieldMinus, Timer, Trash2 } from 'lucide-react';
 import type { Tr } from '../../mcp-ui';
 import HulpVraag from '../../hulp/HulpVraag';
-import { WEIGER_UITLEG, isWeigercode } from '../../../shared/extensie-ontgrendeling';
+import { MAX_DAGEN, MAX_MINUTEN, WEIGER_UITLEG, isWeigercode } from '../../../shared/extensie-ontgrendeling';
 import { Knop, Melding, type Uitkomst } from '../ui';
 import { beperken, heropenen, intrekken, laadMijn, rijenVan, useMijnToegang } from './bron';
 import { Aftellen, Chips, RuimteBadge, tgFout } from './delen';
@@ -12,14 +12,25 @@ import { METHODE_TEKST, METHODEN, PRIVE_DAGEN, PRIVE_HOSTS_STANDAARD, TECH_MINUT
 import '../agenten-toegang-maquette.css';
 
 const ICOON: Record<Methode, ReactNode> = { connector: <Plug />, token: <KeyRound />, apparaat: <Monitor />, extensie: <Globe />, lokaal: <Bot /> };
-/** Duurkeuzes technisch: nooit voorbij de lopende activering (servertijd), ≤ 480 min. */
+/** Duurkeuzes technisch: binnen de lopende activering of tot het plafond (MAX_MINUTEN). */
 export function techDuren(activatieTot: number | null, nu = Date.now()): number[] {
-  const rest = activatieTot ? Math.floor((activatieTot - nu) / 60000) : 480;
-  const k = TECH_MINUTEN.filter((m) => m <= Math.min(480, rest));
+  const rest = activatieTot ? Math.floor((activatieTot - nu) / 60000) : MAX_MINUTEN;
+  const k = TECH_MINUTEN.filter((m) => m <= Math.min(MAX_MINUTEN, rest));
   return k.length ? [...k] : rest >= 1 ? [rest] : [];
 }
-const minTekst = (m: number, tr: Tr) => (m < 60 ? tr(`${m} хв`, `${m} min`) : tr(`${m / 60} год`, `${m / 60} u`));
-const dagTekst = (d: number, tr: Tr) => (d === 1 ? tr('1 день', '1 dag') : tr(`${d} днів`, `${d} dagen`));
+const minTekst = (m: number, tr: Tr) => (
+  m >= MAX_MINUTEN ? tr('Без обмеження', 'Onbeperkt')
+    : m >= 1440 ? tr(`${Math.round(m / 1440)} дн.`, `${Math.round(m / 1440)} d`)
+      : m < 60 ? tr(`${m} хв`, `${m} min`)
+        : tr(`${m / 60} год`, `${m / 60} u`)
+);
+const dagTekst = (d: number, tr: Tr) => (
+  d >= MAX_DAGEN ? tr('Без обмеження (1 рік)', 'Onbeperkt (1 jaar)')
+    : d === 365 ? tr('1 рік', '1 jaar')
+      : d === 182 ? tr('6 місяців', '6 maanden')
+        : d === 1 ? tr('1 день', '1 dag')
+          : tr(`${d} днів`, `${d} dagen`)
+);
 
 /** Waarom heropenen nu niet kan (of null). */
 export function heropenBlok(ruimte: Ruimte, recht: Recht | null, tr: Tr): string | null {
@@ -129,11 +140,11 @@ function RijKaart({ r, tr, uk, recht, bezig, paneel, onPaneel, onIntrekken, onVe
       : r.methode === 'apparaat' ? link(`#apparaten/dev:${agentId}`, tr('Продовжити', 'Verlengen'), `tg-verleng:${r.sleutel}`, <Timer />) : null;
   const beperkLink = r.methode === 'connector' ? link(`#ai/oauth:${encodeURIComponent(d.soort === 'oauth' ? d.id : '')}`, tr('Обмежити', 'Beperken'), `tg-beperk:${r.sleutel}`, <ShieldMinus />)
     : r.methode === 'token' ? link('#tokens', tr('Обмежити', 'Beperken'), `tg-beperk:${r.sleutel}`, <ShieldMinus />)
-      : r.methode === 'apparaat' || (extensie && d.soort === 'grants') ? link(r.methode === 'apparaat' ? `#apparaten/dev:${agentId}` : '#extensie', tr('Обмежити', 'Beperken'), `tg-beperk:${r.sleutel}`, <ShieldMinus />) : null;
-  const linkUitleg = r.methode === 'connector' ? tr('ШІ сам оновлює підключення до цього строку. Що саме він може — у «Підключені ШІ → Доступ ШІ»; там можна й звузити.', 'De AI ververst de koppeling zelf tot deze datum. Wat hij precies mag staat bij «Verbonden AI → AI-toegang»; daar kunt u ook beperken.')
-    : r.methode === 'token' ? tr('Токен не продовжується й не звужується: відкличте його й видайте новий із меншими правами.', 'Een token verlengt of verkleint u niet: trek het in en geef een nieuw met minder rechten.')
+      : r.methode === 'apparaat' || (extensie && d.soort === 'grants') ? link(r.methode === 'apparaat' ? `#apparaten/dev:${agentId}` : '#browser', tr('Обмежити', 'Beperken'), `tg-beperk:${r.sleutel}`, <ShieldMinus />) : null;
+  const linkUitleg = r.methode === 'connector' ? tr('ШІ сам оновлює підключення до цього строку. Що саме він може — у «Масові дозволи з’єднувачів» або досьє агента; там можна й звузити.', 'De AI ververst de koppeling zelf tot deze datum. Wat hij precies mag staat bij «Bulkrechten verbinders» of in het agentdossier; daar kunt u ook beperken.')
+    : r.methode === 'token' ? tr('Маркер доступу не продовжується й не звужується: відкличте його й видайте новий із меншими правами.', 'Een sleutel verlengt of verkleint u niet: trek hem in en geef een nieuwe met minder rechten.')
       : r.methode === 'apparaat' ? tr('Строки й окремі дозволи пристрою змінюються на його сторінці; там же «Зупинити всі».', 'Termijnen en losse toestemmingen van het apparaat wijzigt u op zijn pagina; daar staat ook «Alle stoppen».')
-        : d.soort === 'grants' ? tr('Розширення заблоковане: ці дозволи почнуть діяти, лише коли ви відкриєте доступ. Менше дозволів — у «Розширення браузера → Що може ШІ».', 'De extensie is vergrendeld: deze toestemmingen werken pas als u de toegang opent. Minder toestemmingen — bij «Browserextensie → Wat mag de AI».') : '';
+        : d.soort === 'grants' ? tr('Розширення заблоковане: ці дозволи почнуть діяти, лише коли ви відкриєте доступ. Менше дозволів — у «Оглядач і розширення».', 'De extensie is vergrendeld: deze toestemmingen werken pas als u de toegang opent. Minder toestemmingen — bij «Browser en extensie».') : '';
   const blok = kanHeropenen ? heropenBlok(r.ruimte, recht, tr) : null;
   return (
     <li className={`tg-kaart${r.dicht ? ' is-dicht' : ''}`} data-tg-rij={r.sleutel} data-methode={r.methode} data-ruimte={r.ruimte}>
@@ -176,7 +187,7 @@ function HeropenPaneel({ r, tr, uk, recht, blok, soort, bezig, onSluit, onGa }: 
   const [lokaal, setLokaal] = useState(d.soort === 'ontgrendeling' ? d.lokaal : false);
   const prive = r.ruimte === 'prive';
   const verlengVan = soort === 'verleng' && d.soort === 'ontgrendeling' ? r.tot : 0;
-  const dagen = nietKorter(PRIVE_DAGEN.filter((x) => x <= (recht?.prive.maxDagen ?? 30)), 86_400_000, verlengVan);
+  const dagen = nietKorter(PRIVE_DAGEN.filter((x) => x <= (recht?.prive.maxDagen ?? MAX_DAGEN)), 86_400_000, verlengVan);
   const minuten = nietKorter(techDuren(recht?.technisch?.activatieTot ?? null), 60_000, verlengVan);
   const [dag, setDag] = useState<number>(dagen[0] ?? 1);
   const [min, setMin] = useState<number>(minuten.includes(60) ? 60 : minuten[0] ?? 15);

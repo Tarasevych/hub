@@ -36,9 +36,9 @@ export async function main(): Promise<number> {
   check('elk veld telt: ander gid/agent/gebruiker/exp/nonce/caps/domein/ruimte → andere handtekening',
     [{ gid: '00000000-0000-4000-8000-000000000002' }, { agentId: 'x' }, { userId: 'y' }, { exp: g.exp + 1 }, { iat: g.iat + 1 }, { nonce: 'AAECAwQFBgcICQoLDA0ODx' },
       { caps: ['browser.read'] }, { domeinen: ['mcp.tarasevych.com'] }, { ruimte: 'prive' }].every((d) => signOntgrendeling(VECTOR.sleutel, { ...g, ...d } as Ontgrendeling) !== VECTOR.sig));
-  // 0.7.0 (zone E): beide ruimtes tot 366 dagen — de termijn is een keuze van de eigenaar (shared/extensie-matrix.ts).
+  // 0.7.0–0.9.8 (zone E + EXT098-001): beide ruimtes tot 366 dagen; PRIVE_HOSTS bevat crm.tarasevych.com (9 hosts) zonder admin/api.
   check('grenzen: technisch en prive ≤ 366 dagen (0.7.0); PRIVE_HOSTS zonder admin/api', MAX_DUUR_MS.technisch === 366 * 86_400_000 && MAX_DUUR_MS.prive === 366 * 86_400_000
-    && !PRIVE_HOSTS.includes('admin.tarasevych.com') && !PRIVE_HOSTS.includes('api.tarasevych.com') && PRIVE_HOSTS.length === 8);
+    && !PRIVE_HOSTS.includes('admin.tarasevych.com') && !PRIVE_HOSTS.includes('api.tarasevych.com') && PRIVE_HOSTS.includes('crm.tarasevych.com') && PRIVE_HOSTS.length === 9);
 
   // ---- extensie (extension/shared.js, agent X1): zelfde tekst en dezelfde controle
   const ext = extShared as unknown as {

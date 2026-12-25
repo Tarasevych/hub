@@ -75,8 +75,8 @@ function nepIndexedDB() {
 }
 
 function nepOmgeving(tabs: Tab[]) {
-  const L = { intern: [] as Luisteraar[], extern: [] as Luisteraar[], permAan: [] as Luisteraar[], permUit: [] as Luisteraar[] };
-  const ev = (lijst?: Luisteraar[]) => ({ addListener: (f: Luisteraar) => { lijst?.push(f); }, removeListener: () => undefined });
+  const L = { intern: [] as Luisteraar[], extern: [] as Luisteraar[], permAan: [] as Luisteraar[], permUit: [] as Luisteraar[], tabUpdated: [] as Luisteraar[] };
+  const ev = (lijst?: Luisteraar[]) => ({ addListener: (f: Luisteraar) => { lijst?.push(f); }, removeListener: (f: Luisteraar) => { if (lijst) { const i = lijst.indexOf(f); if (i >= 0) lijst.splice(i, 1); } } });
   const leeg = (): any => new Proxy(function () { /* nep */ }, { get: (_t, k) => (k === 'then' ? undefined : leeg()), apply: () => Promise.resolve(undefined) });
   const opslag = (o: Record<string, any>) => ({
     get: async (k?: string | string[]) => { if (k === undefined) return { ...o }; const ks = Array.isArray(k) ? k : [k]; return Object.fromEntries(ks.filter((x) => x in o).map((x) => [x, structuredClone(o[x])])); },
@@ -111,9 +111,21 @@ function nepOmgeving(tabs: Tab[]) {
         if (msg.op === 'snapshot') return { ok: true, data: { url: tabs.find((t) => t.id === tabId)!.url, title: `tab-${tabId}` } };
         return { ok: true };
       },
-      create: async (o: any) => ({ id: 99, ...o }),
-      update: async (id: number, o: any) => { updates.push({ id, o }); return { ...tabs.find((x) => x.id === id)!, ...o }; },
-      remove: async () => undefined, onRemoved: ev(), onUpdated: ev(), onActivated: ev(),
+      create: async (o: any) => {
+        const nieuw: Tab = { id: 99, url: String(o?.url || 'about:blank'), active: o?.active !== false, windowId: 1, title: 'Nieuw' };
+        tabs.push(nieuw);
+        setTimeout(() => L.tabUpdated.forEach((f) => f(nieuw.id, { status: 'complete', url: nieuw.url }, { ...nieuw })), 2);
+        return { ...nieuw };
+      },
+      update: async (id: number, o: any) => {
+        updates.push({ id, o });
+        const t = tabs.find((x) => x.id === id)!;
+        if (typeof o?.url === 'string') t.url = o.url;
+        if (typeof o?.active === 'boolean') t.active = o.active;
+        setTimeout(() => L.tabUpdated.forEach((f) => f(id, { status: 'complete', ...(o?.url ? { url: o.url } : {}) }, { ...t })), 2);
+        return { ...t };
+      },
+      remove: async () => undefined, onRemoved: ev(), onUpdated: ev(L.tabUpdated), onActivated: ev(),
     },
     permissions: {
       contains: async (q: any) => (q.permissions || []).length === 0 && (q.origins || []).length > 0 && (q.origins || []).every((o: string) => origins.has(o)),
@@ -219,7 +231,10 @@ export async function main(): Promise<number> {
     check('telefoon: rooster van sites past in zijn kader (min(210px,100%)) en de telefoonlaag is de laatste laag van het bestand',
       /\.eo-domeinen\{[^}]*minmax\(min\(210px,100%\),1fr\)[^}]*min-width:0/.test(cssOntgr) && !cssOntgr.includes('minmax(210px,1fr)')
       && laatsteLaag.includes('.eo-domeinen{padding-inline:8px}') && laatsteLaag.trimEnd().endsWith('}') && !/\n\.[a-z]/.test(laatsteLaag.replace(/\n {2}/g, ' ')));
-    check('AI_SITE_TYPES bevat alleen leesopdrachten (cap browser.read)', TS.AI_SITE_TYPES.every((t) => shared.TYPE_CAPABILITY[t] === 'browser.read'));
+    check('AI_SITE_TYPES bevat de privé-browseropdrachten (lezen, navigeren, handelen, tabbladgroepen, schermafdruk, actielogboek) maar nooit invoke/script/deep_diagnostics',
+      TS.AI_SITE_TYPES.includes('browser.click') && TS.AI_SITE_TYPES.includes('browser.type') && TS.AI_SITE_TYPES.includes('browser.navigate')
+      && TS.AI_SITE_TYPES.includes('browser.tab_group') && TS.AI_SITE_TYPES.includes('browser.action_log')
+      && !TS.AI_SITE_TYPES.includes('browser.invoke') && !TS.AI_SITE_TYPES.includes('browser.script') && !TS.AI_SITE_TYPES.includes('browser.deep_diagnostics'));
     check('isAiSiteUrl: alleen https, exacte host, geen poort/inlog/subdomein', shared.isAiSiteUrl('https://claude.ai/chat/1') && !shared.isAiSiteUrl('http://claude.ai/') && !shared.isAiSiteUrl('https://claude.ai:8443/')
       && !shared.isAiSiteUrl('https://x@claude.ai/') && !shared.isAiSiteUrl('https://evil.claude.ai/') && !shared.isAiSiteUrl('https://claude.ai.evil.com/'));
     check('adresInRuimte: AI-site alleen prive en alleen als de host ondertekend is', shared.adresInRuimte('prive', 'https://claude.ai/x', ['claude.ai'])
@@ -234,14 +249,16 @@ export async function main(): Promise<number> {
 
     // ---------------------------------------------------------------- 2. server: aiSiteOpdrachtFout + domeinen-standaard
     const B = await import('../../backend/extensie-ontgrendeling');
-    check('server: navigate/click/type naar claude.ai → EXTENSIE_AI_SITE; snapshot/scroll/wait/tabs → toegestaan; eigen site → niets',
-      /^EXTENSIE_AI_SITE/.test(B.aiSiteOpdrachtFout('browser.navigate', ['https://claude.ai/new']) || '') && /^EXTENSIE_AI_SITE/.test(B.aiSiteOpdrachtFout('browser.click', ['https://chatgpt.com/']) || '')
-      && /^EXTENSIE_AI_SITE/.test(B.aiSiteOpdrachtFout('browser.type', ['https://gemini.google.com/app']) || '')
-      && TS.AI_SITE_TYPES.every((t) => B.aiSiteOpdrachtFout(t, ['https://claude.ai/chat/1']) === null) && B.aiSiteOpdrachtFout('browser.navigate', ['https://mail.tarasevych.com/']) === null);
+    check('server 0.9.8: invoke/script naar AI-site → EXTENSIE_AI_SITE; extensie 0.9.7 voor click/navigate → EXTENSIE_VERSIE; extensie 0.9.8 → toegestaan volgens matrix',
+      /^EXTENSIE_AI_SITE/.test(B.aiSiteOpdrachtFout('browser.invoke', ['https://claude.ai/new'], '0.9.8') || '')
+      && /^EXTENSIE_VERSIE/.test(B.aiSiteOpdrachtFout('browser.navigate', ['https://claude.ai/new'], '0.9.7') || '')
+      && /^EXTENSIE_VERSIE/.test(B.aiSiteOpdrachtFout('browser.click', ['https://chatgpt.com/'], '0.9.7') || '')
+      && TS.AI_SITE_TYPES.every((t) => B.aiSiteOpdrachtFout(t, ['https://claude.ai/chat/1'], '0.9.8') === null)
+      && B.aiSiteOpdrachtFout('browser.navigate', ['https://mail.tarasevych.com/'], '0.9.7') === null);
     const bron = readFileSync(join(W, 'backend/extensie-ontgrendeling.ts'), 'utf8');
     check('server: standaard (niets gekozen) alleen eigen diensten; prive-domeinen gefilterd met isPriveOfAiHost; weigering vóór EXTENSIE_HOST',
       /if \(v === undefined \|\| v === null\) return \[\.\.\.\(lijst \?\? ADMIN_HOSTS_STANDAARD\)\]/.test(bron) && /r\.domeinen\.filter\(isPriveOfAiHost\)/.test(bron)
-      && bron.indexOf('aiSiteOpdrachtFout(type, urls)') < bron.indexOf('if (buiten.length)'));
+      && bron.indexOf('aiSiteOpdrachtFout(type, urls') < bron.indexOf('if (buiten.length)'));
     check('TS: AI-sites horen nooit bij PRIVE_HOSTS (standaard nooit aangevinkt)', !TS.AI_SITE_HOSTS.some((h) => (TS.PRIVE_HOSTS as readonly string[]).includes(h)));
 
     // ---------------------------------------------------------------- 3. echte background.js
@@ -293,27 +310,35 @@ export async function main(): Promise<number> {
     check('recht aan → melding (waarschuwing) in het meldingencentrum', meldingen().length > m0 && meldingen().slice(m0).some((m) => m.ernst === 'waarschuwing'), JSON.stringify(meldingen().slice(m0)));
     const lijst1 = await opdracht('browser.tabs');
     const aiRij = lijst1?.data?.tabs?.find((t: any) => t.id === 11);
-    check('met recht: browser.tabs toont claude.ai (aiSite, alleenLezen, zonder query) maar NIET chatgpt.com (niet ondertekend); geen dubbele rijen',
-      !!aiRij && aiRij.aiSite === true && aiRij.alleenLezen === true && aiRij.url === 'https://claude.ai/chat/abc' && !lijst1.data.tabs.some((t: any) => t.id === 13)
+    check('met recht: browser.tabs toont claude.ai (aiSite, zonder query) maar NIET chatgpt.com (niet ondertekend); geen dubbele rijen',
+      !!aiRij && aiRij.aiSite === true && aiRij.url === 'https://claude.ai/chat/abc' && !lijst1.data.tabs.some((t: any) => t.id === 13)
       && new Set(lijst1.data.tabs.map((t: any) => t.id)).size === lijst1.data.tabs.length, JSON.stringify(lijst1));
     const m1 = meldingen().length;
     const snap1 = await opdracht('browser.snapshot');
     const sc = env.scripts.filter((s) => s.tabId === 11);
-    check('met recht: snapshot leest claude.ai via één ISOLATED-functie (geen bestanden, geen brug)', snap1?.ok === true && snap1.data.aiSite === true && snap1.data.alleenLezen === true
+    check('met recht: snapshot leest claude.ai via één ISOLATED-functie (geen bestanden, geen brug)', snap1?.ok === true && snap1.data.aiSite === true
       && snap1.data.tekst === 'Hallo vanaf claude.ai' && snap1.data.url === 'https://claude.ai/chat/abc' && sc.length === 1 && sc[0].func === true && sc[0].world === 'ISOLATED' && !sc[0].files, JSON.stringify({ snap1, sc }));
     check('… elke lezing → melding «ШІ прочитав сайт ШІ» met host', meldingen().slice(m1).some((m) => /ШІ прочитав сайт ШІ/.test(m.titel) && /claude\.ai/.test(m.titel)), JSON.stringify(meldingen().slice(m1)));
     const scroll = await opdracht('browser.scroll', { direction: 'down' });
     check('met recht: scroll op claude.ai → ISOLATED-functie met type browser.scroll', scroll?.ok === true && env.scripts.filter((s) => s.tabId === 11).at(-1)?.args?.[0] === 'browser.scroll', JSON.stringify(scroll));
 
-    // 3c. schrijven / navigeren op een AI-site: nooit
+    // 3c. handelen / navigeren op een AI-site (0.9.8: toegestaan volgens matrix + ondertekend domein + ISOLATED visuele markering)
     const scriptsVoor = env.scripts.filter((s) => s.tabId === 11).length;
-    const naarMailVoor = env.naarTab.filter((x) => x.tabId === 12 && x.msg.op === 'click').length;
     const klik = await opdracht('browser.click', { uid: '1_1' });
-    check('click terwijl claude.ai actief is → gaat naar de eigen site (tab 12), nooit naar claude.ai',
-      env.scripts.filter((s) => s.tabId === 11).length === scriptsVoor && env.naarTab.filter((x) => x.tabId === 12 && x.msg.op === 'click').length === naarMailVoor + 1, JSON.stringify(klik));
-    const nav = await opdracht('browser.navigate', { url: 'https://claude.ai/new' });
-    check('navigate naar claude.ai → geweigerd (EXTENSIE_PARAMS/EXTENSIE_AI_SITE), geen tabs.update', nav?.ok === false && /EXTENSIE_(PARAMS|AI_SITE)/.test(nav.error) && !env.updates.some((u) => /claude/.test(String(u.o?.url))), JSON.stringify(nav));
-    check('nooit tabs.sendMessage (ook geen markering) of brug op een AI-tabblad', naarAi().length === 0 && !env.scripts.some((s) => (s.tabId === 11 || s.tabId === 13) && s.files), JSON.stringify(naarAi()));
+    const laatsteKlikScript = env.scripts.filter((s) => s.tabId === 11).at(-1);
+    check('click terwijl claude.ai actief en toegestaan is → ISOLATED-functie op claude.ai met agentkleur-illustratie',
+      klik?.ok === true && env.scripts.filter((s) => s.tabId === 11).length === scriptsVoor + 1
+      && laatsteKlikScript?.world === 'ISOLATED' && !laatsteKlikScript?.files
+      && typeof laatsteKlikScript?.args?.[2]?.kleurLicht === 'string', JSON.stringify({ klik, args: laatsteKlikScript?.args }));
+    const navNietOndertekend = await opdracht('browser.navigate', { url: 'https://chatgpt.com/new' });
+    check('navigate naar niet-ondertekende AI-site (chatgpt.com) → geweigerd (EXTENSIE_DOMEIN), geen tabs.update',
+      navNietOndertekend?.ok === false && /EXTENSIE_DOMEIN/.test(navNietOndertekend.error) && !env.updates.some((u) => /chatgpt/.test(String(u.o?.url))), JSON.stringify(navNietOndertekend));
+    const navToegestaan = await opdracht('browser.navigate', { url: 'https://claude.ai/new' });
+    check('navigate naar ondertekende AI-site (claude.ai) met recht → toegestaan', navToegestaan?.ok === true && env.updates.some((u) => u.id === 11 && u.o?.url === 'https://claude.ai/new'), JSON.stringify(navToegestaan));
+    const actieLog = await opdracht('browser.action_log', { limit: 10 });
+    check('browser.action_log geeft het diagnostische logboek met uitgevoerde en geweigerde opdrachten',
+      actieLog?.ok === true && Array.isArray(actieLog.data?.entries) && actieLog.data.entries.length >= 4 && actieLog.data.entries.some((e: any) => e.ok === false && e.code === 'EXTENSIE_DOMEIN'), JSON.stringify(actieLog));
+    check('nooit tabs.sendMessage of bestandsinjectie op een AI-tabblad', naarAi().length === 0 && !env.scripts.some((s) => (s.tabId === 11 || s.tabId === 13) && s.files), JSON.stringify(naarAi()));
 
     // 3d. recht weer uit → melding + onleesbaar
     env.origins.clear();

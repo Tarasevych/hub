@@ -17,21 +17,23 @@ export const BROWSER_TYPES = [
   'browser.script',
   // LAI-CON-001 (0.9.6): ingebouwde AI van Chrome (offscreen.html); cap browser.read, beleid «Локальний ШІ» van de beheerder.
   'browser.lokale_ai',
+  // EXT098-001 (0.9.8): gekleurde tabbladgroepen per agent (cap browser.navigate) en leesbaar actielogboek voor diagnose (cap browser.read).
+  'browser.tab_group', 'browser.action_log',
 ] as const;
 export type BrowserType = typeof BROWSER_TYPES[number];
 
 /** Standaard aan na het koppelen: alleen lezen en kijken. Al het andere zet de gebruiker zelf aan. */
 // LAI-CON-001 (рішення власника 16.11.2026: «доступний всім користувачам»): browser.lokale_ai staat standaard aan en mag zonder klik —
 // het leest geen pagina en rekent op het apparaat van de gebruiker; beperken doen de beheerder (met reden), de matrix en de extensie.
-export const BROWSER_DEFAULT_ENABLED: readonly BrowserType[] = ['browser.snapshot', 'browser.diagnostics', 'browser.tabs', 'browser.scroll', 'browser.wait', 'browser.lokale_ai'];
+export const BROWSER_DEFAULT_ENABLED: readonly BrowserType[] = ['browser.snapshot', 'browser.diagnostics', 'browser.tabs', 'browser.scroll', 'browser.wait', 'browser.lokale_ai', 'browser.action_log'];
 
 /** Mogen zonder klik als de gebruiker dat kiest (de rest wacht altijd op "Toestaan"). */
-export const BROWSER_AUTO_APPROVABLE: readonly BrowserType[] = ['browser.snapshot', 'browser.diagnostics', 'browser.tabs', 'browser.scroll', 'browser.wait', 'browser.navigate', 'browser.history', 'browser.lokale_ai'];
+export const BROWSER_AUTO_APPROVABLE: readonly BrowserType[] = ['browser.snapshot', 'browser.diagnostics', 'browser.tabs', 'browser.scroll', 'browser.wait', 'browser.navigate', 'browser.history', 'browser.tab_group', 'browser.lokale_ai', 'browser.action_log'];
 
 /** Standaard direct (zonder klik): het lezen en kijken. */
-export const BROWSER_DEFAULT_AUTO: readonly BrowserType[] = ['browser.snapshot', 'browser.diagnostics', 'browser.tabs', 'browser.scroll', 'browser.wait', 'browser.lokale_ai'];
+export const BROWSER_DEFAULT_AUTO: readonly BrowserType[] = ['browser.snapshot', 'browser.diagnostics', 'browser.tabs', 'browser.scroll', 'browser.wait', 'browser.lokale_ai', 'browser.action_log'];
 /** Altijd ingeschakeld, ook in een eerder opgeslagen keuze (die kende dit type nog niet): anders zou «voor iedereen» niet gelden. */
-export const BROWSER_ALTIJD_AAN: readonly BrowserType[] = ['browser.lokale_ai'];
+export const BROWSER_ALTIJD_AAN: readonly BrowserType[] = ['browser.lokale_ai', 'browser.action_log'];
 
 export const isBrowserType = (v: unknown): v is BrowserType => typeof v === 'string' && (BROWSER_TYPES as readonly string[]).includes(v);
 

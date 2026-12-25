@@ -14,7 +14,7 @@
 // De site kan hiermee niets ontgrendelen: de ontgrendeling is door de server ondertekend en de extensie controleert hem zelf.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
-  PRIVE_HOSTS, PRIVE_MAX_DAGEN, STAAT_TEKST, isBrowserCap, isDiagRechtStand, isPriveHost, isToegestaneHost,
+  PRIVE_HOSTS, PRIVE_MAX_DAGEN, STAAT_TEKST, isBrowserCap, isDiagRechtStand, isPriveHost, isPriveOfAiHost, isToegestaneHost,
   type BrowserCap, type DiagRechtStand, type ExtensieAgentStatus, type ExtensieStaat,
 } from '../../shared/extensie-ontgrendeling';
 import { vergelijkVersie } from '../../shared/extensie-bijwerken';
@@ -66,6 +66,8 @@ export type LokaalPubliek = {
   diagnostiek?: LokaalDiagnostiek;
   /** 0.9.0 (EXT090-001): keuzes voor de ingebouwde AI van Chrome (hoofdschakelaar + API's); null = extensie meldt niets. */
   lokaleAi?: LokaleAiKeuze | null;
+  /** 0.9.8 (EXT098-001): heeft de extensie in Chrome het optionele host-recht voor externe AI-sites? */
+  aiSitesRecht?: boolean;
 };
 
 const bool = (v: unknown) => (typeof v === 'boolean' ? v : undefined);
@@ -76,7 +78,7 @@ function filterSlotVelden(d: Record<string, unknown>, uit: LokaalSlot): void {
   if (isStaat(d.staat)) uit.staat = d.staat;
   if (d.exp === null) uit.exp = null; else if (typeof d.exp === 'number' && Number.isFinite(d.exp) && d.exp > 0) uit.exp = d.exp;
   if (Array.isArray(d.caps)) uit.caps = [...new Set(d.caps.filter(isBrowserCap))];
-  if (Array.isArray(d.domeinen)) uit.domeinen = [...new Set(d.domeinen.filter(isToegestaneHost))];
+  if (Array.isArray(d.domeinen)) uit.domeinen = [...new Set(d.domeinen.filter((h) => isToegestaneHost(h) || isPriveOfAiHost(h)))];
   const ai = bool(d.aiVerbonden); if (ai !== undefined) uit.aiVerbonden = ai;
   if (typeof d.agentId === 'string' && UUID_RE.test(d.agentId)) uit.agentId = d.agentId.toLowerCase();
 }
@@ -89,6 +91,7 @@ export function filterPubliek(data: unknown): LokaalPubliek | null {
   if (versie && VERSIE_RE.test(versie)) uit.versie = versie;
   filterSlotVelden(d, uit);
   const lv = bool(d.lokaalVerbonden); if (lv !== undefined) uit.lokaalVerbonden = lv;
+  const asr = bool(d.aiSitesRecht); if (asr !== undefined) uit.aiSitesRecht = asr;
   if (d.account === 'ok' || d.account === 'mismatch' || d.account === 'unknown') uit.account = d.account;
   if (typeof d.extensionId === 'string' && EXTENSIE_ID_RE.test(d.extensionId)) uit.extensieId = d.extensionId;
   if (d.profielTab === 'gebruiker' || d.profielTab === 'technisch') uit.profielTab = d.profielTab;
@@ -134,7 +137,7 @@ export function normaliseerRecht(recht: unknown): Recht {
     return {
       prive: p ? {
         mag: p.mag === true, ...(pc ? { code: pc } : {}), caps: caps(p.caps), maxDagen: Math.max(1, Math.min(PRIVE_MAX_DAGEN, getal(p.maxDagen, PRIVE_MAX_DAGEN))),
-        domeinen: Array.isArray(p.domeinen) ? [...new Set(p.domeinen.filter(isPriveHost))] : [...PRIVE_HOSTS], lokaal: p.lokaal !== false, stapOpGeldig: p.stapOpGeldig === true,
+        domeinen: Array.isArray(p.domeinen) ? [...new Set(p.domeinen.filter((h) => isPriveHost(h) || isPriveOfAiHost(h)))] : [...PRIVE_HOSTS], lokaal: p.lokaal !== false, stapOpGeldig: p.stapOpGeldig === true,
       } : null,
       technisch: t ? techRechtVan(t, t.mag ?? t.magOntgrendelen) : null,
       techProfiel: r.technisch === null ? false : t ? true : null,
@@ -430,6 +433,18 @@ export function extensieLive(): ExtensieLiveStore {
 /** Voor tests: een eigen store als standaard gebruiken (null = terug naar de browser-store). */
 export function zetExtensieLive(s: ExtensieLiveStore | null): void { standaard = s; }
 export const vernieuwExtensieStatus = () => extensieLive().vernieuw();
+
+/** Opent options.html#ai-sites in deze browser zodat de gebruiker met één klik het Chrome-recht voor externe AI-sites kan geven. */
+export async function openAiSitesOpties(extensieId?: string): Promise<boolean> {
+  const id = extensieId && EXTENSIE_ID_RE.test(extensieId) ? extensieId : (standaard?.get().extensieId || VAST_EXTENSIE_ID);
+  try {
+    const { sendToExtension } = await import('../extensie-toestand');
+    const res = await sendToExtension<{ ok?: boolean }>(id, { type: 'OPEN_AI_SITES_OPTIES' }, 4000);
+    return !!res?.ok;
+  } catch {
+    return false;
+  }
+}
 
 /** React: live status van één browser (agentId) of van de browser van deze pagina. Herrendert ook op het moment dat de ontgrendeling verloopt. */
 export function useExtensieLive(agentId?: string, ruimte?: Slot): ExtensieLive {

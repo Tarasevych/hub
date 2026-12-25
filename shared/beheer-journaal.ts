@@ -539,6 +539,7 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.extensie.beheer.ingetrokken': ['Адміністратор закрив сеанс розширення оглядача', 'Sessie van browserextensie ingetrokken door beheerder'],
   'owner.extensie.beleid': ['Оновлено політику безпеки розширення оглядача', 'Beveiligingsbeleid van browserextensie bijgewerkt'],
   'owner.extensie.caps-herzien': ['Звужено перелік дозволів розширення оглядача', 'Machtigingen van browserextensie ingeperkt'],
+  'owner.extensie.domeinen-herzien': ['Оновлено перелік дозволених сторінок розширення оглядача', 'Toegestane pagina’s van browserextensie bijgewerkt'],
   'owner.extensie.geweigerd': ['Розширенню оглядача відмовлено в доступі', 'Toegang voor browserextensie geweigerd'],
   'owner.extensie.ingetrokken': ['Доступ розширення оглядача відкликано', 'Toegang van browserextensie ingetrokken'],
   'owner.extensie.ontgrendeld': ['Розширення оглядача розблоковано ключем власника', 'Browserextensie ontgrendeld door eigenaar'],

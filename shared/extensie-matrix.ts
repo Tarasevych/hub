@@ -37,8 +37,8 @@ export const CAP_INFO: Readonly<Record<BrowserCap, { uk: [naam: string, wat: str
     gevaarlijk: false,
   },
   'browser.navigate': {
-    uk: ['Навігація', 'Відкривати адреси сайту, назад/вперед/оновити, нові вкладки, перемикання вкладок.', 'ШІ може відкрити будь-яку сторінку вашого сайту в цьому слоті — лише https на tarasevych.com, нічого стороннього.'],
-    nl: ['Navigatie', 'Adressen van de site openen, terug/vooruit/vernieuwen, nieuwe tabbladen, tabblad kiezen.', 'De AI kan elke pagina van uw site in dit slot openen — alleen https op tarasevych.com, nooit iets anders.'],
+    uk: ['Навігація', 'Відкривати дозволені сторінки, назад і вперед, оновлення, нові вкладки, перемикання та кольорові групи вкладок.', 'ШІ може відкрити будь-яку сторінку, позначену у відкритті цього слота (власні сервіси та вибрані у приватному слоті сайти ШІ).'],
+    nl: ['Navigatie', 'Toegestane pagina’s openen, terug en vooruit, vernieuwen, nieuwe tabbladen, wisselen en gekleurde tabbladgroepen.', 'De AI kan elke pagina openen die in de ontgrendeling van dit slot is aangevinkt (eigen diensten en gekozen AI-sites in het privéslot).'],
     gevaarlijk: false,
   },
   'browser.interact': {
@@ -231,8 +231,23 @@ export type KetenAgent = { slug: AgentSlug; naam: string; bron: 'ondertekend' | 
 
 /** Eén agent in de stand: bestaat er een connectorkoppeling, en welke kant leeft nu? */
 export type MatrixAgentStand = { slug: AgentSlug; naam: string; verbonden: boolean; kanten: string[]; levend: string[]; laatst: number | null };
-/** Laatste weigeringen EXTENSIE_* van de connector (uit app.audit), met uitleg uk/nl en het adres van dit scherm. */
-export type MatrixWeigering = { at: number; agent: string; tool: string; code: ExtensieFoutCode; uk: string; nl: string; url: string };
+/** Laatste weigeringen EXTENSIE_* van de connector (uit app.audit), met uitleg uk/nl, doeladres, ruimte en het adres van dit scherm. */
+export type MatrixWeigering = {
+  at: number; agent: string; slug?: AgentSlug | null; tool: string; titelUk?: string; titelNl?: string;
+  ruimte?: AiRuimte | null; doel?: string | null; opgelost?: boolean;
+  code: ExtensieFoutCode; uk: string; nl: string; url: string;
+};
+/** Eén regel uit het browseractielogboek voor beheerder en AI-diagnose (zonder geheimen of querystrings). */
+export type BrowserActieRegel = {
+  at: number; ruimte: AiRuimte; agent: string; slug: AgentSlug | null;
+  tool: string; type: string; titelUk: string; titelNl: string;
+  doel: string | null; ok: boolean; code: string | null; fout: string | null;
+};
+/** Stand van sessiedelegatie naar de technische ruimte per verbonden AI-agent (verklaart AI_NIET_TOEGESTAAN). */
+export type MatrixTechDelegatie = {
+  actief: boolean;
+  agenten: Array<{ slug: AgentSlug; naam: string; toegestaan: boolean; laatstGeblokkeerd: number | null; zichtbaar: number | null; toegekend: number | null }>;
+};
 /** GET/POST /api/owner/agents/extensie-matrix → alles wat het scherm «Браузер і агенти» nodig heeft, in één antwoord. */
 export type MatrixStand = {
   matrix: Matrix;
@@ -242,30 +257,44 @@ export type MatrixStand = {
   termijnen: Termijn[];
   agenten: MatrixAgentStand[];
   weigeringen: MatrixWeigering[];
+  /** Laatste browseropdrachten (gelukt én geweigerd) voor directe diagnose op het scherm en door AI-agenten. */
+  acties?: BrowserActieRegel[];
+  /** Sessiedelegatie van de technische ruimte per agent wanneer een technische sessie loopt. */
+  techDelegatie?: MatrixTechDelegatie | null;
   /** Ketting per agent (zie KetenAgent); leeg als hij niet gelezen kon worden. */
   keten: KetenAgent[];
   nu: number;
 };
 
 // ---------------------------------------------------------------- weigeringen van de connector → uitleg voor de mens
-export type ExtensieFoutCode = 'EXTENSIE_CAP' | 'EXTENSIE_VERGRENDELD' | 'EXTENSIE_PROFIEL' | 'EXTENSIE_RUIMTE' | 'EXTENSIE_SLOT' | 'EXTENSIE_HOST' | 'EXTENSIE_DEBUGGER' | 'EXTENSIE_AGENT' | 'EXTENSIE_TYPE' | 'EXTENSIE_SCRIPT';
+export type ExtensieFoutCode = 'EXTENSIE_CAP' | 'EXTENSIE_VERGRENDELD' | 'EXTENSIE_PROFIEL' | 'EXTENSIE_RUIMTE' | 'EXTENSIE_SLOT' | 'EXTENSIE_HOST' | 'EXTENSIE_DEBUGGER' | 'EXTENSIE_AGENT' | 'EXTENSIE_TYPE' | 'EXTENSIE_SCRIPT' | 'EXTENSIE_AI_SITE' | 'EXTENSIE_VERSIE';
 const FOUT_UITLEG: Readonly<Record<ExtensieFoutCode, { uk: string; nl: string }>> = Object.freeze({
-  EXTENSIE_CAP: { uk: 'Цей ШІ не має такої можливості в цьому слоті. Увімкніть її в матриці «Браузер і агенти» (рядок = можливість, стовпчик = агент).', nl: 'Deze AI heeft die mogelijkheid niet in dit slot. Zet ze aan in de matrix «Browser en agenten» (rij = mogelijkheid, kolom = agent).' },
+  EXTENSIE_CAP: { uk: 'Цей ШІ не має такої можливості в цьому слоті. Увімкніть її в матриці «Оглядач і агенти» (рядок = можливість, стовпчик = агент).', nl: 'Deze AI heeft die mogelijkheid niet in dit slot. Zet ze aan in de matrix «Browser en agenten» (rij = mogelijkheid, kolom = agent).' },
   EXTENSIE_AGENT: { uk: 'Для цього агента в матриці нічого не дозволено. Позначте можливості у стовпчику агента (або «усі»).', nl: 'Voor deze agent staat in de matrix niets aan. Vink mogelijkheden aan in de kolom van de agent (of «alle»).' },
-  EXTENSIE_VERGRENDELD: { uk: 'Слот розширення заблоковано або строк минув. Відкрийте доступ на потрібний строк у «Браузер і агенти».', nl: 'Het slot van de extensie is vergrendeld of de termijn is voorbij. Open de toegang voor de gewenste termijn in «Browser en agenten».' },
+  EXTENSIE_VERGRENDELD: { uk: 'Слот розширення заблоковано або строк минув. Відкрийте доступ на потрібний строк на цьому екрані.', nl: 'Het slot van de extensie is vergrendeld of de termijn is voorbij. Open de toegang voor de gewenste termijn op dit scherm.' },
   EXTENSIE_PROFIEL: { uk: 'Активна вкладка не в технічному режимі. Активуйте технічний профіль у тій вкладці або працюйте в приватному слоті.', nl: 'Het actieve tabblad staat niet in de technische modus. Activeer het technische profiel in dat tabblad of werk in het privéslot.' },
   EXTENSIE_RUIMTE: { uk: 'Інструмент належить іншому слоту (приватний ↔ технічний). Перевірте, чи активний технічний профіль і чи ввімкнена служба «Підключення ШІ».', nl: 'Het hulpmiddel hoort bij het andere slot (privé ↔ technisch). Controleer of het technische profiel actief is en de dienst «AI-verbindingen» aanstaat.' },
   EXTENSIE_SLOT: { uk: 'У цьому слоті не підключено жодного розширення. Підключіть його на цьому ж екрані.', nl: 'In dit slot is geen extensie gekoppeld. Koppel ze op ditzelfde scherm.' },
-  EXTENSIE_HOST: { uk: 'Адреса поза дозволеними сторінками цього слота. Додайте сторінку при відкритті доступу.', nl: 'Het adres valt buiten de toegestane pagina’s van dit slot. Voeg de pagina toe bij het openen van de toegang.' },
+  EXTENSIE_HOST: { uk: 'Адреса поза дозволеними сторінками цього слота. Увімкніть потрібну сторінку в картці слота та оновіть список сторінок.', nl: 'Het adres valt buiten de toegestane pagina’s van dit slot. Zet de gewenste pagina aan op de slotkaart en werk de paginalijst bij.' },
   EXTENSIE_DEBUGGER: { uk: 'Глибока діагностика потребує пакета «діагностика» й увімкненого перемикача в налаштуваннях розширення.', nl: 'Diepe diagnose vereist het pakket «diagnose» en de schakelaar in de opties van de extensie.' },
-  EXTENSIE_TYPE: { uk: 'Невідома команда браузера. Агент має взяти назви з tools/list.', nl: 'Onbekende browseropdracht. De agent moet de namen uit tools/list nemen.' },
+  EXTENSIE_TYPE: { uk: 'Невідома команда оглядача. Агент має взяти назви з переліку інструментів.', nl: 'Onbekende browseropdracht. De agent moet de namen uit tools/list nemen.' },
   EXTENSIE_SCRIPT: { uk: 'Виконання скриптів вимкнене. Увімкніть «Скрипти» для технічного слота в матриці (лише з пакетом «діагностика»).', nl: 'Scripts uitvoeren staat uit. Zet «Scripts» aan voor het technische slot in de matrix (alleen met het pakket «diagnose»).' },
+  EXTENSIE_AI_SITE: { uk: 'Зовнішній сайт ШІ ще не дозволено в Chrome або не позначено в приватному слоті.', nl: 'De externe AI-site heeft nog geen Chrome-toestemming of staat niet aangevinkt in het privéslot.' },
+  EXTENSIE_VERSIE: { uk: 'Встановлене в оглядачі розширення застаріле для цієї можливості. Оновіть розширення до версії 0.9.8.', nl: 'De geïnstalleerde extensie is verouderd voor deze mogelijkheid. Werk de extensie bij naar versie 0.9.8.' },
 });
 /** Herken een EXTENSIE_*-weigering in een (Engelse) fouttekst en geef de uitleg uk/nl + het adres van het scherm. */
-export function extensieFoutUitleg(tekst: unknown): { code: ExtensieFoutCode; uk: string; nl: string; url: string } | null {
-  const m = /\b(EXTENSIE_(?:CAP|VERGRENDELD|PROFIEL|RUIMTE|SLOT|HOST|DEBUGGER|AGENT|TYPE|SCRIPT))\b/.exec(String(tekst ?? ''));
+export function extensieFoutUitleg(tekst: unknown, context?: { ruimte?: AiRuimte | null; doel?: string | null }): { code: ExtensieFoutCode; uk: string; nl: string; url: string } | null {
+  const m = /\b(EXTENSIE_(?:CAP|VERGRENDELD|PROFIEL|RUIMTE|SLOT|HOST|DEBUGGER|AGENT|TYPE|SCRIPT|AI_SITE|VERSIE))\b/.exec(String(tekst ?? ''));
   if (!m) return null;
   const code = m[1] as ExtensieFoutCode;
+  if (code === 'EXTENSIE_HOST' && context?.ruimte === 'prive' && typeof context.doel === 'string' && /(^|\/\/)(admin|api)\.tarasevych\.com(\/|$)/i.test(context.doel)) {
+    return {
+      code,
+      uk: 'Виклик пішов через приватний слот на адміністративну сторінку. Додати admin.* чи api.* у приватний слот неможливо: відкрийте технічний слот і дозвольте агентові технічний простір на цей сеанс.',
+      nl: 'De aanroep liep via het privéslot naar een beheerpagina. admin.* of api.* hoort nooit in het privéslot: open het technische slot en sta de agent voor deze sessie toe in de technische ruimte.',
+      url: BROWSER_BEHEER_URL,
+    };
+  }
   return { code, ...FOUT_UITLEG[code], url: BROWSER_BEHEER_URL };
 }
 

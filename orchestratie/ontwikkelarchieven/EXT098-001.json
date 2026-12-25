@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "taakId": "EXT098-001",
+  "datum": "2026-12-25",
+  "taal": "uk",
+  "titel": "EXT098-001 · Єдиний розділ «Оглядач і розширення» (Варіант Б), відновлення строків до 366 днів і підписане розширення Chrome 0.9.8",
+  "opdracht": "За затвердженим власником планом від 25.12.2026 усунути приховане обмеження строків розширення оглядача на 8 годин / 30 днів (підняти застарілі стелі політики до 366 днів / 527040 хвилин), об’єднати «Розширення оглядача» та «Оглядач і агенти» в один повноцінний робочий розділ (Варіант Б), замінити неробочі макети рівнів доступу до сайтів ШІ на справжнє керування через підписану матрицю можливостей, візуально ілюструвати всі дії ШІ у вкладці кольором активного агента (рамка, плашка дії, рухомий вказівник, цільовий контур, хвиля натискання, прокручування), додати групи вкладок Chrome і діагностичний журнал дій для агентів та адміністратора, перекласти технічні коди прав у розділі «Доступи» й випустити підписане розширення Chrome 0.9.8.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "model": "Claude Opus 4.6 (Google Antigravity)",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/ext098-001-20261225-110000",
+    "basisCommit": "13c16a4390f675393372cf8d602848147495bfad",
+    "basisVersie": "20261224-223709",
+    "regelsVersie": "2.0.1",
+    "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb"
+  },
+  "bronnen": [
+    "AGENTS.md",
+    "GEMINI.md",
+    "orchestratie/beleid.json",
+    "orchestratie/BESLUITEN.md",
+    "https://hub.tarasevych.com/api/version",
+    "shared/extensie-ontgrendeling.ts",
+    "shared/extensie-matrix.ts",
+    "backend/extensie-ontgrendeling.ts",
+    "extension/background.js",
+    "src/extensie/BrowserEnAgenten.tsx"
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-25T10:03:00Z",
+      "stap": "Зареєстровано задачу EXT098-001 від живої основи 20261224-223709 @ 13c16a4390f675393372cf8d602848147495bfad в окремому робочому дереві та створено зворотно сумісну міграцію 0390_extensie_098_plafond_herstel.sql."
+    },
+    {
+      "tijd": "2026-12-25T10:25:00Z",
+      "stap": "Оновлено спільні моделі й серверну логіку (shared/extensie-ontgrendeling.ts, shared/extensie-matrix.ts, backend/extensie-ontgrendeling.ts, backend/extensie-ontgrendeling-routes.ts, каталоги Connector v2 і політик ШІ): додано crm.tarasevych.com зі зворотною сумісністю для 0.9.7, маршрут оновлення сторінок відкритого слота без скидання строку, делегування технічного сеансу агентам та інструменти browser_tab_group і browser_action_log."
+    },
+    {
+      "tijd": "2026-12-25T10:45:00Z",
+      "stap": "Оновлено розширення Chrome до версії 0.9.8 (extension/manifest.json, shared.js, markering-agenten.js, ai-muis.js, bridge.js, background.js, ai-sites.js): знято застарілу заборону дій на позначених у приватному слоті сайтах ШІ на користь підписаної матриці можливостей, додано ізольовану візуальну підсвітку дій кольором активного агента у закритому Shadow DOM, групи вкладок Chrome і діагностичний журнал дій без витоку введених текстів; підписано пакет CRX3 ключем власника."
+    },
+    {
+      "tijd": "2026-12-25T10:55:00Z",
+      "stap": "Реалізовано єдиний екран «Оглядач і розширення» (Варіант Б) у src/extensie/BrowserEnAgenten.tsx та AgentenCentraalSysteem.tsx, відновлено пошкоджені у випуску 4a8e211da перемикачі HostSchakelaar і плитки строків PeriodeKiezer, прибрано неробочий макет AiSitesLevels.tsx та перекладено сирі назви прав у src/agenten/toegang/."
+    },
+    {
+      "tijd": "2026-12-25T11:15:00Z",
+      "stap": "Створено новий модульний набір tests/eenheid/extensie-098-verenigd-20261225.test.ts (9/9), пройдено всі пов’язані модульні й контрактні набори розширення та агентів, перевірено ідемпотентність міграції 0390 на PostgreSQL 18.6 у транзакції ROLLBACK, виконано перевірку типів клієнта й сервера та повне виробниче складання."
+    }
+  ],
+  "keuzes": [
+    {
+      "keuze": "Повне об’єднання «Розширення оглядача» та «Оглядач і агенти» в один розділ «Оглядач і розширення» (Варіант Б) зі збереженням усіх попередніх хеш-посилань",
+      "reden": "Прямий вибір власника: підключення оглядача, картки приватного й технічного слотів, перелік сторінок і сайтів ШІ, матриця можливостей по агентах, делегування технічного сеансу та живий журнал дій і відмов мають працювати на одному узгодженому екрані без перекидання між вкладками.",
+      "alternatief": "Залишення двох окремих вкладок зберігало б дублювання станів і плутанину між підключенням оглядача та відкриттям слотів."
+    },
+    {
+      "keuze": "Керування діями на зовнішніх сайтах ШІ через підписану матрицю можливостей і дозвіл Chrome з обов’язковою ізольованою підсвіткою кольором агента",
+      "reden": "Відповідає рішенню власника: адміністратор сам визначає підписаною політикою, чи має агент право лише читати, чи також переходити, натискати й вводити текст на claude.ai або chatgpt.com, а користувач бачить кожну дію в реальному часі без встановлення постійного моста на чужі сайти й із безумовним блокуванням паролів та платіжних полів.",
+      "alternatief": "Жорстка заборона будь-яких дій на сайтах ШІ або неробочі сірі перемикачі не відповідали потребам власника й вводили в оману."
+    },
+    {
+      "keuze": "Зворотна сумісність підпису доменів (domeinenVoorVersie) між сервером і розширеннями 0.9.7 та 0.9.8",
+      "reden": "Дозволяє серверу оновитися першим без відхилення підписаних дозволів у вже підключеному оглядачі 0.9.7 (де діяло обмеження до 10 піддоменів без crm.tarasevych.com), а одразу після оновлення розширення до 0.9.8 передавати всі 11 піддоменів і підтримувати нові дії.",
+      "alternatief": "Безумовне передавання 11 піддоменів зламало б відкриття технічного слота до перезавантаження розширення в оглядачі."
+    },
+    {
+      "keuze": "Розділення короткого журналу спливного вікна (30 записів без параметрів і доменів) та санітизованого діагностичного журналу browser_action_log (100 записів без уведеного тексту й параметрів запиту)",
+      "reden": "Зберігає суворий контракт приватності спливного вікна розширення та водночас дає агентам і адміністратору достатньо даних (тривалість, код відмови, ціль дії без чутливих значень, простір і виконавець) для самостійного пошуку першопричин збоїв.",
+      "alternatief": "Змішування обох журналів у спільний масив або розкривало б зайві поля у спливному вікні, або позбавляло б агентів діагностичного контексту."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0390_extensie_098_plafond_herstel.sql",
+      "omschrijving": "Ідемпотентне підняття застарілої стелі 30 днів / 480 хвилин у app.extensie_beleid до 366 днів / 527040 хвилин та розширення agent_commands_type_check командами browser.tab_group і browser.action_log."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/extensie-ontgrendeling.ts, shared/extensie-matrix.ts, shared/markering-agenten.ts, shared/browser-technisch-slot.ts, shared/hulp-register.ts, shared/beheer-journaal.ts",
+      "omschrijving": "Версія EXTENSIE_VERSIE_098, додавання crm.tarasevych.com, оновлений перелік AI_SITE_TYPES, підписи дій груп вкладок і журналу дій, точні пояснення EXTENSIE_HOST та метадані матриці."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "shared/connector-v2/catalogus.ts, shared/ai-beleid/catalogus.ts, shared/ai-toegang.ts, shared/mcp-acties.ts, shared/hulpmiddel-teksten.ts, src/mcp-teksten.ts",
+      "omschrijving": "Двомовна реєстрація нових інструментів browser_tab_group і browser_action_log в усіх каталогах Connector v2, політик ШІ та підписів MCP."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/extensie-ontgrendeling.ts, backend/extensie-ontgrendeling-routes.ts, backend/extensie-beheer.ts, backend/browser-mogelijkheden.ts, backend/connectors-gateway.ts, backend/connectors-hulpmiddelen.ts, backend/ai-toestemmingen.ts, backend/agent-namens.ts",
+      "omschrijving": "Серверна підтримка розширення 0.9.8, оновлення доменів відкритого слота без скидання строку, повернення ознаки gekapt, делегування технічного сеансу в 1 дотик та обробка нових команд оглядача."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "extension/manifest.json, extension/shared.js, extension/markering-agenten.js, extension/ai-muis.js, extension/bridge.js, extension/background.js, extension/ai-sites.js, extension/signed/mijn-ruimte-extension.crx, extension/signed/crx-info.json",
+      "omschrijving": "Розширення Chrome 0.9.8 (підписане CRX3): дії на сайтах ШІ за матрицею, жива кольорова підсвітка рамки та курсора агента, групи вкладок Chrome, діагностичний журнал дій та сувора ізоляція зовнішніх вкладок."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/extensie/BrowserEnAgenten.tsx, src/extensie/BrowserEnAgenten.css, src/extensie/extensie-live.ts, src/extensie/ExtensieHero.tsx, src/extensie/ExtensieOntgrendeling.tsx, src/extensie/ExtensiePrive.tsx, src/extensie/LokaleAiPaneel.tsx, src/extensie/AiSitesLevels.tsx, src/extensie/extensie-ontwerp.css, src/agenten/TabExtensie.tsx, src/agenten/centraal/AgentenCentraalSysteem.tsx",
+      "omschrijving": "Єдиний об’єднаний екран «Оглядач і розширення» (Варіант Б), живі картки підключених оглядачів, керування слотами й сторінками, делегування технічного сеансу, живий журнал дій і відмов та відновлення плиток строків і перемикачів сторінок."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/agenten/toegang/model.ts, src/agenten/toegang/bron.ts, src/agenten/toegang/MijnToegang.tsx, src/agenten/toegang/AlleGebruikers.tsx, shared/zoek-ui-knoppen.generated.ts",
+      "omschrijving": "Людські українські й нідерландські назви прав доступу (пристрої та оглядач, пошта, хмара тощо) замість сирих технічних кодів, зняття штучної стелі 30 днів / 480 хвилин і швидке вилучення застарілих оглядачів."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "tests/eenheid/extensie-098-verenigd-20261225.test.ts",
+      "omschrijving": "9 модульних і інтеграційних перевірок міграції 0390, сумісності доменів 0.9.7/0.9.8, пояснень EXTENSIE_HOST, людських підписів прав, об’єднаного екрана Варіанта Б та груп вкладок Chrome за кольором агента."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/eenheidstests.mjs extensie-098-verenigd-20261225.test.ts та всі 36 цільових наборів розширення й агентів (extui-001, extensie-vergrendeling, extensie-site, extensie-ui, extensie-validatie, extensie-ontgrendeling-crypto, agenten-blokken-agpag2, lai-con-001 тощо)",
+      "uitkomst": "Усі 36 цільових наборів пройдено повністю без жодної помилки (зокрема extensie-098-verenigd 9/9, extui-001 37/37, extensie-vergrendeling 120/120, extensie-site 98/98, extensie-ui 93/93, extensie-validatie 11/11, extensie-ontgrendeling-crypto 19/19, agenten-blokken-agpag2 34/34)."
+    },
+    {
+      "opdracht": "Перевірка міграції 0390_extensie_098_plafond_herstel.sql на PostgreSQL 18.6 у суворій транзакції BEGIN … ROLLBACK",
+      "uitkomst": "Перший запуск оновив застарілий рядок стелі до 366 днів / 527040 хвилин і додав browser.tab_group та browser.action_log у agent_commands_type_check; повторний запуск оновив 0 рядків (100% ідемпотентність); ROLLBACK залишив робочу базу недоторканою."
+    },
+    {
+      "opdracht": "npm run typecheck:server && NODE_OPTIONS=--max-old-space-size=6144 npx tsc --noEmit && npm run build",
+      "uitkomst": "Перевірка типів сервера й клієнта, усі статичні перевірки складання, пошуковий каталог інтерфейсу, перевірка контрасту, мовна перевірка (0 порушень) та підписаний пакет CRX3 0.9.8 пройшли з кодом 0."
+    }
+  ],
+  "beperkingen": [
+    "Пакет випуску оприлюднюється у випусках GitHub і ніколи не встановлюється на сервер в обхід інсталятора: власник встановлює його власноруч на сторінці Адміністрування → Оновлення з підтвердженням ключем доступу.",
+    "Щоб скористатися новими можливостями оглядача 0.9.8 (дії на сайтах ШІ за матрицею, жива кольорова підсвітка курсора на сайтах ШІ, групи вкладок Chrome і журнал дій), після встановлення випуску потрібно оновити або перезавантажити розширення Chrome до версії 0.9.8."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних приватних ключів, паролів, маркерів сеансів, особистих листів чи прихованих міркувань моделі до коду, міграції, тестів або досьє не включено."
+  }
+}

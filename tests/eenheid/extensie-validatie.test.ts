@@ -42,11 +42,19 @@ export async function main(): Promise<number> {
     ['browser.click', { uid: '12_k3x9a' }], ['browser.hover', { uid: '0_a' }], ['browser.type', { uid: '3_b', text: 'x' }], ['browser.select', { uid: '4_c', option: 'Ja' }],
     ['browser.fill_form', { elements: [{ uid: '1_a', value: 'x' }] }], ['browser.pages', { action: 'select', pageIdx: 0 }],
     ['browser.script', { expression: 'document.title' }], ['browser.lokale_ai', { modus: 'summarizer', ticket: 'a'.repeat(43), tekens: 12, doel: 'uk' }], ['browser.script', { expression: '(() => 1)()' }],
+    // 0.9.8 (EXT098-001): browser.tab_group en browser.action_log + navigatie naar AI-sites
+    ['browser.navigate', { url: 'https://claude.ai/new' }],
+    ['browser.tab_group', { action: 'list' }],
+    ['browser.tab_group', { action: 'open', url: 'https://mail.tarasevych.com/', title: 'Claude', color: 'orange' }],
+    ['browser.tab_group', { action: 'group', pageIds: [1, 2], title: 'Werk', color: 'blue', collapsed: false }],
+    ['browser.tab_group', { action: 'update', groupId: 3, collapsed: true }],
+    ['browser.tab_group', { action: 'ungroup', pageIds: [1] }],
+    ['browser.action_log', {}], ['browser.action_log', { limit: 25, failed_only: true }],
   ];
   const goedFout = goed.filter(([t, p]) => !v(t, p).ok);
   check(`goede invoer: alle ${goed.length} geldige oproepen worden aanvaard`, goedFout.length === 0, goedFout.map(([t, p]) => `${t} ${JSON.stringify(p)} → ${JSON.stringify(v(t, p))}`).join(' | ').slice(0, 400));
   check('elk type uit ALLOWED_COMMANDS heeft een schema en minstens één geldige oproep in de tabel',
-    ALLOWED_COMMANDS.every((t: string) => goed.some(([g]) => g === t)) && ALLOWED_COMMANDS.length === 23, ALLOWED_COMMANDS.filter((t: string) => !goed.some(([g]) => g === t)).join(','));
+    ALLOWED_COMMANDS.every((t: string) => goed.some(([g]) => g === t)) && ALLOWED_COMMANDS.length === 25, ALLOWED_COMMANDS.filter((t: string) => !goed.some(([g]) => g === t)).join(','));
 
   // Oproepen zoals de MCP-client ze doet (aliasnamen van chrome-devtools-mcp), omgezet zoals de server dat doet.
   const TOOL: Record<string, string> = { browser_list_tabs: 'browser.tabs', browser_pages: 'browser.pages', browser_open: 'browser.navigate', browser_history: 'browser.history',
@@ -102,6 +110,8 @@ export async function main(): Promise<number> {
     ['browser.console', { types: ['error', 'secret'] }, 'WAARDE'], ['browser.console', { types: 'error' }, 'TYPE'], ['browser.network', { failed_only: 'ja' }, 'TYPE'], ['browser.network', { failed_only: 1 }, 'TYPE'],
     ['browser.deep_diagnostics', { seconds: 11 }, 'WAARDE'], ['browser.deep_diagnostics', { reload: 'true' }, 'TYPE'], ['browser.audit', { soort: 'cookies' }, 'WAARDE'], ['browser.audit', { soort: 'alles', velden: true }, 'SLEUTEL_ONBEKEND'],
     ['browser.screenshot', { fullPage: true }, 'SLEUTEL_ONBEKEND'], ['browser.tabs', { all: true }, 'SLEUTEL_ONBEKEND'],
+    ['browser.tab_group', { action: 'open' }, 'VERPLICHT'], ['browser.tab_group', { action: 'open', url: 'https://evil.com/' }, 'URL'],
+    ['browser.tab_group', { action: 'group', color: 'neon' }, 'WAARDE'], ['browser.action_log', { limit: 0 }, 'WAARDE'], ['browser.action_log', { limit: 101 }, 'WAARDE'],
   ];
   const slechtFout = slecht.filter(([t, p, code]) => { const r = v(t, p); return r.ok || (code && r.code !== code); });
   check(`slechte invoer: alle ${slecht.length} gevallen geweigerd met de juiste code`, slechtFout.length === 0,

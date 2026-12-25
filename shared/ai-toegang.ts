@@ -172,6 +172,7 @@ export const AI_TOEGANG_SCOPES: readonly AiToegangScope[] = [
       'browser_get_diagnostics', 'browser_audit', 'browser_wait_for_text', 'browser_scroll',
       // LAI-CON-001: ingebouwde AI van Chrome op het apparaat van de gebruiker (leest geen pagina).
       'browser_local_ai',
+      'browser_action_log',
     ],
   },
   {
@@ -184,7 +185,7 @@ export const AI_TOEGANG_SCOPES: readonly AiToegangScope[] = [
     tools: [
       'machine_write_file', 'machine_exec', 'docker_manage_container',
       'app_deploy', 'app_rollback', 'app_control', 'app_route', 'app_secret_request', 'app_secret_delete',
-      'browser_open', 'browser_pages', 'browser_history', 'browser_click', 'browser_type', 'browser_hover',
+      'browser_open', 'browser_pages', 'browser_tab_group', 'browser_history', 'browser_click', 'browser_type', 'browser_hover',
       'browser_fill_form', 'browser_select_option', 'browser_press_key', 'browser_invoke_action',
       'browser_screenshot', 'browser_get_deep_diagnostics',
       // 0110 (zone E): evaluate_script; de matrix «Браузер і агенти» beslist per agent, dit houdt alleen de scope gelijk.

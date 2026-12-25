@@ -67,6 +67,8 @@ export const BROWSER_CAPS_OUD: readonly BrowserCap[] = Object.freeze(['browser.r
 export const EXTENSIE_VERSIE_MATRIX = '0.7.0';
 /** LAI-CON-001: eerste extensieversie met browser.lokale_ai (connector → ingebouwde AI van Chrome) en het beleid lokaleAi (0287). */
 export const EXTENSIE_VERSIE_LOKALE_AI = '0.9.6';
+/** EXT098-001: eerste extensieversie met crm.tarasevych.com, > 10 domeinen, volledige acties op AI-sites, tabbladgroepen en actielogboek. */
+export const EXTENSIE_VERSIE_098 = '0.9.8';
 export const isBrowserCap = (v: unknown): v is BrowserCap => typeof v === 'string' && (BROWSER_CAPS as readonly string[]).includes(v);
 
 /** Mogelijkheden per technische rol (shared/tech-rollen.ts). Unie over alle rollen van de activering. */
@@ -92,25 +94,32 @@ export const ADMIN_HOSTS_STANDAARD = Object.freeze(['admin.tarasevych.com', 'mcp
 /** Alle hosts die bij een TECHNISCHE ontgrendeling gekozen mogen worden (eigen diensten). */
 export const ADMIN_HOSTS_TOEGESTAAN = Object.freeze([
   'admin.tarasevych.com', 'mcp.tarasevych.com', 'hub.tarasevych.com', 'id.tarasevych.com', 'ai.tarasevych.com',
-  'mail.tarasevych.com', 'cloud.tarasevych.com', 'github.tarasevych.com', 'huis.tarasevych.com', 'api.tarasevych.com',
+  'mail.tarasevych.com', 'cloud.tarasevych.com', 'crm.tarasevych.com', 'github.tarasevych.com', 'huis.tarasevych.com', 'api.tarasevych.com',
 ]);
 export const isToegestaneHost = (h: unknown): h is string => typeof h === 'string' && ADMIN_HOSTS_TOEGESTAAN.includes(h);
 
 /** Hosts van de eigen diensten van de gebruiker (slot 'prive'). NOOIT admin.* of api.*; standaard alle. */
 export const PRIVE_HOSTS = Object.freeze([
-  'hub.tarasevych.com', 'mail.tarasevych.com', 'cloud.tarasevych.com', 'ai.tarasevych.com', 'id.tarasevych.com',
+  'hub.tarasevych.com', 'mail.tarasevych.com', 'cloud.tarasevych.com', 'crm.tarasevych.com', 'ai.tarasevych.com', 'id.tarasevych.com',
   'github.tarasevych.com', 'huis.tarasevych.com', 'mcp.tarasevych.com',
 ]);
 export const isPriveHost = (h: unknown): h is string => typeof h === 'string' && PRIVE_HOSTS.includes(h);
 /**
- * EXTUI-001 (рішення власника 16.11.2026): сайти ШІ для слоту 'prive' — лише ЧИТАННЯ (AI_SITE_TYPES), лише якщо користувач позначив
- * їх під час відкриття доступу (типово НЕ позначені) і Chrome дав розширенню дозвіл (перемикач «Сайти ШІ», типово «Вимкнено»).
- * AI-sites voor het privéslot: alleen lezen, alleen als aangevinkt bij het openen van de toegang. Zelfde lijst als extension/shared.js.
+ * EXT098-001 (рішення власника 25.12.2026): зовнішні сайти ШІ для слота 'prive' — працюють за матрицею дозволів і підписаною політикою,
+ * лише якщо користувач позначив їх у відкритті доступу (типово НЕ позначені) і Chrome надав розширенню дозвіл (optional_host_permissions).
+ * Усі дії візуально підсвічуються кольором активного агента; паролі й платіжні поля захищені завжди.
+ * AI-sites voor het privéslot: gestuurd door de rechtenmatrix en het ondertekende beleid, alleen als aangevinkt en met Chrome-recht.
  */
-export const AI_SITE_HOSTS = Object.freeze(['claude.ai', 'chatgpt.com', 'gemini.google.com', 'grok.com', 'copilot.microsoft.com']);
-export const isAiSiteHost = (h: unknown): h is string => typeof h === 'string' && AI_SITE_HOSTS.includes(h);
-/** Opdrachten die op een AI-site mogen (alleen lezen); al het andere weigeren server én extensie. */
-export const AI_SITE_TYPES = Object.freeze(['browser.tabs', 'browser.snapshot', 'browser.scroll', 'browser.wait']);
+export const AI_SITE_HOSTS = Object.freeze(['claude.ai', 'chatgpt.com', 'gemini.google.com', 'grok.com', 'copilot.microsoft.com'] as const);
+export type AiSiteHost = typeof AI_SITE_HOSTS[number];
+export const isAiSiteHost = (h: unknown): h is AiSiteHost => typeof h === 'string' && (AI_SITE_HOSTS as readonly string[]).includes(h);
+/** Opdrachten die op een aangevinkte AI-site in het privéslot mogen (binnen de verleende mogelijkheden van matrix en ontgrendeling). */
+export const AI_SITE_TYPES = Object.freeze([
+  'browser.tabs', 'browser.snapshot', 'browser.scroll', 'browser.wait',
+  'browser.navigate', 'browser.pages', 'browser.history', 'browser.tab_group',
+  'browser.click', 'browser.hover', 'browser.type', 'browser.fill_form', 'browser.select', 'browser.key',
+  'browser.screenshot', 'browser.action_log',
+]);
 /** Mag een privé-ontgrendeling deze host NOEMEN? Eigen diensten of (gekozen) AI-site. */
 export const isPriveOfAiHost = (h: unknown): h is string => isPriveHost(h) || isAiSiteHost(h);
 /** Welke hosts mogen in een ontgrendeling van deze ruimte staan. */
@@ -118,10 +127,7 @@ export const hostsVoorRuimte = (ruimte: AiRuimte): readonly string[] => (ruimte 
 
 // ---------------------------------------------------------------- duur
 /** Technisch: minuten (korte keuzes; de lange termijnen staan in shared/extensie-matrix.ts ONTGRENDEL_TERMIJNEN). */
-export const DUUR_KEUZES = Object.freeze([
-  15, 30, 60, 120, 240, 480, // 15хв - 8год
-  1440, 10080, 43200, 129600, 525600, 0 // 1д, 7д, 30д, 90д, 1р, безстроково
-]);
+export const DUUR_KEUZES = Object.freeze([15, 30, 60, 120, 240]);
 export const STANDAARD_MINUTEN = 60;
 /**
  * 0.7.0 (zone E): de eigenaar kiest zelf hoe lang een ontgrendeling leeft — tot een jaar, in beide ruimtes (klacht 2 van
@@ -133,15 +139,7 @@ export const PRIVE_MAX_DAGEN_OUD = 30;
 export const MAX_DAGEN = 366;
 export const MAX_MINUTEN = MAX_DAGEN * 24 * 60;
 /** Privé: dagen (korte keuzes; de volledige lijst — tot een jaar, tot uitloggen, tot intrekken — in shared/extensie-matrix.ts). */
-export const PRIVE_DAGEN_KEUZES = Object.freeze([
-  0.0104, // 15 хв
-  0.0208, // 30 хв
-  0.0417, // 1 год
-  0.0833, // 2 год
-  0.1667, // 4 год
-  0.333,  // 8 год
-  1, 3, 7, 14, 30, 90, 182, 365, 0 // 0 = безстроково
-] as const);
+export const PRIVE_DAGEN_KEUZES = Object.freeze([1, 7, 30, 182, 365] as const);
 export type PriveDagen = typeof PRIVE_DAGEN_KEUZES[number];
 export const PRIVE_STANDAARD_DAGEN: PriveDagen = 1;
 export const PRIVE_MAX_DAGEN = MAX_DAGEN;
@@ -230,7 +228,7 @@ export const WEIGER_UITLEG: Readonly<Record<Weigercode, Uitleg>> = Object.freeze
     nl: `Extensie ${MIN_EXTENSIE_VERSIE} of nieuwer is nodig. Deze extensie is ouder en kan de ondertekende ontgrendeling niet controleren. Werk de extensie bij — de balk «Update van de extensie» bovenaan loopt de stappen door; de koppeling blijft staan.`,
     actie: { uk: 'Як оновити розширення', nl: 'Extensie bijwerken', url: 'https://mcp.tarasevych.com/agents?extension=update#extensie' },
   },
-  DOMEIN_ONGELDIG: { uk: 'Можна обрати лише сторінки власного сайту.', nl: 'Alleen pagina’s van de eigen site.' },
+  DOMEIN_ONGELDIG: { uk: 'Можна обрати лише дозволені сторінки цього слота.', nl: 'Alleen toegestane pagina’s van dit slot.' },
   DUUR_ONGELDIG: { uk: 'Недопустима тривалість.', nl: 'Ongeldige duur.' },
   UITDAGING_ONGELDIG: { uk: 'Запит підтвердження застарів. Спробуйте ще раз.', nl: 'De bevestiging is verlopen. Probeer opnieuw.' },
   PASSKEY_ONGELDIG: { uk: 'Passkey не підтверджено. Нічого не відкрито.', nl: 'Passkey niet bevestigd. Er is niets geopend.' },
@@ -319,6 +317,8 @@ export type ExtensieAgentStatus = {
   laatstGezien: number | null;
   /** Alleen voor 'prive': welke browser-caps de actieve AI-toestemmingen van DEZE browser nu geven (∩ beleid) en tot wanneer. */
   toestemming?: { caps: BrowserCap[]; tot: number | null };
+  /** EXT098-001: true wanneer deze verbonden extensie ouder is dan 0.9.8 (mist crm.*, > 10 domeinen, AI-site-acties en tabbladgroepen). */
+  vereist098?: boolean;
 };
 export type ExtensieBrowser = { browserId: string; naam: string; prive: ExtensieAgentStatus | null; technisch: ExtensieAgentStatus | null };
 

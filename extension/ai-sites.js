@@ -13,10 +13,10 @@
     let aan = false;
     try { aan = await chrome.permissions.contains({ origins }); } catch { aan = false; }
     sel.value = aan ? 'altijd' : 'uit';
-    stand.className = `diag-werkelijk ${aan ? 'fout' : 'ok'}`;
+    stand.className = `diag-werkelijk ${aan ? 'ok' : 'fout'}`;
     stand.textContent = aan
-      ? t('Завжди: ШІ може ЛИШЕ ЧИТАТИ ті сайти ШІ, які ви позначили під час відкриття доступу на сайті. Натискати чи вводити текст там він не може.', 'Altijd: de AI mag ALLEEN LEZEN op de AI-sites die u bij het openen van de toegang op de site aanvinkte. Klikken of typen daar kan hij niet.')
-      : t('Вимкнено: на сайтах ШІ розширення нічого не читає й не виконує.', 'Uit: op AI-sites leest en doet de extensie niets.');
+      ? t('Дозвіл Chrome надано: агенти можуть виконувати на позначених у приватному слоті сайтах ШІ ті дії, які ви дозволили в матриці «Оглядач і агенти» (з підсвіткою вікна та курсора кольором агента).', 'Chrome-toestemming verleend: agenten mogen op in het privéslot aangevinkte AI-sites de acties uitvoeren die u in de matrix «Browser en agenten» toestond (met vensterrand en aanwijzer in de kleur van de agent).')
+      : t('Вимкнено: Chrome ще не надав розширенню доступу до зовнішніх сайтів ШІ.', 'Uit: Chrome heeft de extensie nog geen toegang tot externe AI-sites gegeven.');
   };
   sel.addEventListener('change', () => {
     // Запит МАЄ йти синхронно з жесту користувача, тож без await перед ним. Het verzoek moet rechtstreeks uit de klik komen.
@@ -24,5 +24,9 @@
     sel.setAttribute('aria-busy', 'true');
     Promise.resolve(p).catch(() => false).finally(() => { sel.removeAttribute('aria-busy'); void toon(); });
   });
-  void toon();
+  void toon().then(() => {
+    if (typeof location !== 'undefined' && location.hash === '#ai-sites') {
+      try { sel.scrollIntoView({ block: 'center', behavior: 'smooth' }); sel.focus(); } catch {}
+    }
+  });
 })();

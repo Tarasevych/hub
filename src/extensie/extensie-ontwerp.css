@@ -91,6 +91,14 @@ details.ext-klap .ag-agentkleuren .ag-blok-titel{display:none}
 .eo-ai-sites .gevaar-teken{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--warn);color:var(--warn);font-weight:800;font-size:.75rem}
 .eo-ai-sites .eo-uitleg{display:block;grid-column:1/-1;color:var(--muted);line-height:1.4;margin:2px 0 6px;max-width:75ch}
 
+/* Підвкладки розширення */
+.ext-tabs { display: flex; flex-direction: column; gap: 1rem; }
+.ext-tabs-rij { display: flex; gap: 0.5rem; flex-wrap: wrap; border-bottom: 1px solid var(--lijn, #ddd); padding-bottom: 0.5rem; }
+.ext-tab { display: flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.8rem; border: 1px solid transparent; border-radius: 0.5rem; background: transparent; cursor: pointer; font-size: 0.9rem; }
+.ext-tab.is-actief { background: var(--accent-zacht, #e8f0fe); border-color: var(--accent, #1a73e8); font-weight: 600; }
+.ext-tab:hover:not(.is-actief) { background: var(--hover, #f5f5f5); }
+.ext-tabs-inhoud { min-height: 200px; }
+
 /* EXTUI-001 · телефон. Було: «картка в картці в картці» (шість вкладених рамок), блок доступу завширшки ~170 px, три кнопки
    стовпчиком. Стало: картка розділу й картка браузера лишаються, усе всередині пласке; «Тест» і «Стоп» — піктограми з підказками
    в одному ряду з головною дією. Laatste laag in het bestand (anders winnen latere regels).
@@ -117,11 +125,3 @@ details.ext-klap .ag-agentkleuren .ag-blok-titel{display:none}
   html .ag-tab.ag-ext .eo-domeinen{padding-inline:8px}
   html .ag-tab.ag-ext .eo-vink code{overflow-wrap:anywhere;min-width:0}
 }
-
-/* Підвкладки розширення */
-.ext-tabs { display: flex; flex-direction: column; gap: 1rem; }
-.ext-tabs-rij { display: flex; gap: 0.5rem; flex-wrap: wrap; border-bottom: 1px solid var(--lijn, #ddd); padding-bottom: 0.5rem; }
-.ext-tab { display: flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.8rem; border: 1px solid transparent; border-radius: 0.5rem; background: transparent; cursor: pointer; font-size: 0.9rem; }
-.ext-tab.is-actief { background: var(--accent-zacht, #e8f0fe); border-color: var(--accent, #1a73e8); font-weight: 600; }
-.ext-tab:hover:not(.is-actief) { background: var(--hover, #f5f5f5); }
-.ext-tabs-inhoud { min-height: 200px; }

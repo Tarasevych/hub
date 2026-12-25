@@ -24,7 +24,6 @@ import {
   Pause,
   Play,
   Plug,
-  Puzzle,
   RefreshCw,
   Search,
   Settings2,
@@ -47,6 +46,7 @@ import ConnectorsTab, { standVanAgent, type AgentStand } from '../../connector-v
 import GeheugenStroomPaneel from '../../ai-ecosysteem/GeheugenStroomPaneel';
 import GeheugenTakenPaneel from '../../ai-ecosysteem/GeheugenTakenPaneel';
 import BrowserEnAgenten from '../../extensie/BrowserEnAgenten';
+import { welcomePending } from '../../extensie-welkom-opslag';
 import { combineer, useExtensieLiveToestand } from '../../extensie/extensie-live';
 import { techActief, useTech } from '../../tech/tech-opslag';
 import { useIsMaquette } from '../../thema/gebruikThema';
@@ -66,7 +66,6 @@ import { matrixInvoer } from '../AgentenPagina';
 import HubMatrix from '../HubMatrix';
 import Journaal from '../Journaal';
 import TabApparaten from '../TabApparaten';
-import TabExtensie from '../TabExtensie';
 import TabExternMcp from '../TabExternMcp';
 import TabToegang from '../TabToegang';
 import TabTokens from '../TabTokens';
@@ -181,12 +180,14 @@ function leesCentraleHash(hashRauw: string): {
     return { gebied: 'overzicht', agent: tweede, agentSectie: sec, sub: 'diensten' };
   }
   if (eerste === 'integraties' && ['diensten', 'apparaten', 'extensie', 'browser', 'extern', 'matrix', 'massa'].includes(tweede)) {
-    return { gebied: 'integraties', agent: null, agentSectie: 'basis', sub: tweede as IntegratieSub };
+    const sub: IntegratieSub = tweede === 'extensie' ? 'browser' : (tweede as IntegratieSub);
+    return { gebied: 'integraties', agent: null, agentSectie: 'basis', sub };
   }
-  if (eerste === 'connectors') return { gebied: 'integraties', agent: null, agentSectie: 'basis', sub: 'massa' };
+  if (eerste === 'connectors' || eerste === 'ai') return { gebied: 'integraties', agent: null, agentSectie: 'basis', sub: 'massa' };
   if (eerste === 'apparaten') return { gebied: 'integraties', agent: null, agentSectie: 'basis', sub: 'apparaten' };
-  if (eerste === 'extensie' || eerste === 'extension') return { gebied: 'integraties', agent: null, agentSectie: 'basis', sub: 'extensie' };
-  if (eerste === 'browser') return { gebied: 'integraties', agent: null, agentSectie: 'basis', sub: 'browser' };
+  if (eerste === 'extensie' || eerste === 'extension' || eerste === 'extension-lokaal' || eerste === 'browser') {
+    return { gebied: 'integraties', agent: null, agentSectie: 'basis', sub: 'browser' };
+  }
   if (eerste === 'extern') return { gebied: 'integraties', agent: null, agentSectie: 'basis', sub: 'extern' };
   if (eerste === 'tokens' || eerste === 'toegang') return { gebied: 'toegang', agent: null, agentSectie: 'basis', sub: 'diensten' };
   if (eerste === 'orch' || eerste === 'technisch' || eerste === 'beheer') return { gebied: 'beheer', agent: null, agentSectie: 'basis', sub: 'diensten' };
@@ -207,8 +208,10 @@ export default function AgentenCentraalSysteem({
   const uk = tr('uk', 'nl') === 'uk';
   const isMaquette = useIsMaquette();
   const init = useMemo(() => {
-    const ont = ontgrendelDoel(typeof location !== 'undefined' ? location.search : '', new URLSearchParams());
-    if (ont === 'prive' || ont === 'technisch') {
+    const search = typeof location !== 'undefined' ? location.search : '';
+    const ont = ontgrendelDoel(search, new URLSearchParams());
+    const kop = koppelVraag(search, new URLSearchParams());
+    if (ont === 'prive' || ont === 'technisch' || ont === '1' || kop === 'prive' || kop === 'technisch' || welcomePending()) {
       return { gebied: 'integraties' as HoofdGebied, agent: null, agentSectie: 'basis' as AgentBeheerSectieId, sub: 'browser' as IntegratieSub };
     }
     return leesCentraleHash(typeof location !== 'undefined' ? location.hash : '');
@@ -469,8 +472,7 @@ export default function AgentenCentraalSysteem({
         kinderen: [
           { id: 'ag-tab-integraties:diensten', label: tr('Служби простору', 'Ruimtediensten'), icoon: <Plug size={15} /> },
           { id: 'ag-tab-integraties:apparaten', label: tr('Пристрої комп’ютера', 'Apparaten'), icoon: <Monitor size={15} /> },
-          { id: 'ag-tab-integraties:extensie', label: tr('Розширення оглядача', 'Browserextensie'), icoon: <Puzzle size={15} /> },
-          { id: 'ag-tab-integraties:browser', label: tr('Оглядач і агенти', 'Browser en agenten'), icoon: <Globe size={15} /> },
+          { id: 'ag-tab-integraties:browser', label: tr('Оглядач і розширення', 'Browser en extensie'), icoon: <Globe size={15} /> },
           { id: 'ag-tab-integraties:extern', label: tr('Зовнішні сервери MCP', 'Externe MCP-servers'), icoon: <Plug size={15} /> },
           { id: 'ag-tab-integraties:massa', label: tr('Масові дозволи з’єднувачів', 'Bulkrechten verbinders'), icoon: <Layers size={15} /> },
           { id: 'ag-tab-integraties:matrix', label: tr('Матриця способів підключення', 'Koppelingsmatrix'), icoon: <Cpu size={15} /> },
@@ -927,28 +929,23 @@ export default function AgentenCentraalSysteem({
                 item={item}
                 kies={setItem}
                 versie={versie}
-                naarExtensie={() => gaGebied('integraties', 'extensie')}
+                naarExtensie={() => gaGebied('integraties', 'browser')}
               />
             </section>
           ) : null}
 
-          {intSub === 'extensie' ? (
+          {intSub === 'browser' || intSub === 'extensie' ? (
             <section className='acs-kaart'>
-              <TabExtensie
+              <BrowserEnAgenten
                 tr={tr}
+                verenigd
                 agents={priveAgents}
                 techAgents={techAan ? techBrowsers : []}
                 naActie={naActie}
                 versie={versie}
                 koppel={koppelParam}
-                naarBrowser={() => gaGebied('integraties', 'browser')}
+                openSlot={openSlot}
               />
-            </section>
-          ) : null}
-
-          {intSub === 'browser' ? (
-            <section className='acs-kaart'>
-              <BrowserEnAgenten tr={tr} naarExtensie={() => gaGebied('integraties', 'extensie')} openSlot={openSlot} />
             </section>
           ) : null}
 
@@ -966,7 +963,7 @@ export default function AgentenCentraalSysteem({
 
           {intSub === 'matrix' ? (
             <section className='acs-kaart'>
-              <HubMatrix tr={tr} invoer={matrixData} ga={(doel) => gaGebied(doel === 'tokens' || doel === 'toegang' ? 'toegang' : 'integraties', doel === 'apparaten' || doel === 'extensie' || doel === 'browser' || doel === 'extern' ? (doel as IntegratieSub) : undefined)} />
+              <HubMatrix tr={tr} invoer={matrixData} ga={(doel) => gaGebied(doel === 'tokens' || doel === 'toegang' ? 'toegang' : 'integraties', doel === 'apparaten' || doel === 'browser' || doel === 'extern' ? (doel as IntegratieSub) : doel === 'extensie' ? 'browser' : undefined)} />
             </section>
           ) : null}
         </div>

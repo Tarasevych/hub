@@ -14,6 +14,7 @@
 import { appRolActief, getPool } from '../server/platform/pg';
 import { huidigeContext } from '../server/platform/context';
 import { lokaleAiVoorExtensie } from './extensie-beleid';
+import { isAiSiteHost } from '../shared/extensie-ontgrendeling';
 import { auditToevoegen } from '../server/platform/audit';
 import { rateLimit } from '../server/platform/beveiliging';
 import { grantsSluitenVoorGebruiker } from './sleutelkluis-opruimen';
@@ -40,7 +41,8 @@ export const TYPE_CAPABILITY: Readonly<Record<string, Capability>> = Object.free
   'browser.audit': 'browser.read',
   // LAI-CON-001: ingebouwde AI van Chrome op het apparaat van de gebruiker; leest geen pagina, rekent alleen (cap browser.read).
   'browser.lokale_ai': 'browser.read',
-  'browser.navigate': 'browser.navigate', 'browser.history': 'browser.navigate', 'browser.pages': 'browser.navigate',
+  'browser.action_log': 'browser.read',
+  'browser.navigate': 'browser.navigate', 'browser.history': 'browser.navigate', 'browser.pages': 'browser.navigate', 'browser.tab_group': 'browser.navigate',
   'browser.invoke': 'browser.interact', 'browser.click': 'browser.interact', 'browser.type': 'browser.interact', 'browser.select': 'browser.interact',
   'browser.key': 'browser.interact', 'browser.hover': 'browser.interact', 'browser.fill_form': 'browser.interact',
   'browser.screenshot': 'browser.screenshot', 'browser.deep_diagnostics': 'browser.debug', 'browser.script': 'browser.script',
@@ -158,8 +160,8 @@ const matrixVoor = async (agent: { id: string; user_id: string }, capability: Ca
 
 // ---------------------------------------------------------------- domeinen
 const EIGEN = 'tarasevych.com';
-const hostOk = (h: string) => h === EIGEN || h.endsWith(`.${EIGEN}`);
-/** Normaliseer een domeinlijst. Alleen eigen domeinen (tarasevych.com en subdomeinen); anders een fout. */
+const hostOk = (h: string): boolean => h === EIGEN || h.endsWith(`.${EIGEN}`) || isAiSiteHost(h);
+/** Normaliseer een domeinlijst. Alleen eigen domeinen (tarasevych.com en subdomeinen) of bekende AI-sites; anders een fout. */
 export function normalizeDomains(input: unknown): string[] {
   if (input == null) return [];
   if (!Array.isArray(input)) throw new Error('DOMAINS_INVALID');
@@ -172,10 +174,17 @@ export function normalizeDomains(input: unknown): string[] {
   if (out.size > GRANT_LIMITS.maxDomains) throw new Error('TOO_MANY_DOMAINS');
   return [...out].sort();
 }
-/** Valt de URL binnen de domeinen? Lege lijst = alle eigen sites. Altijd https en *.tarasevych.com. */
+/** Valt de URL binnen de domeinen? Lege lijst = alle eigen sites en (in privéslot ondertekende) AI-sites. Altijd https zonder poort bij AI-sites. */
 export function urlInScope(url: string, domains: string[]): boolean {
   let host = '';
-  try { const u = new URL(url); if (u.protocol !== 'https:' || u.username || u.password) return false; host = u.hostname.toLowerCase(); } catch { return false; }
+  let port = '';
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:' || u.username || u.password) return false;
+    host = u.hostname.toLowerCase();
+    port = u.port;
+  } catch { return false; }
+  if (isAiSiteHost(host)) return port === '' && (!domains.length || domains.includes(host));
   if (!hostOk(host)) return false;
   return !domains.length || domains.some((d) => host === d || host.endsWith(`.${d}`));
 }

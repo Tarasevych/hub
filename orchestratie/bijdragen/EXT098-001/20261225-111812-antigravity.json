@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "EXT098-001/20261225-111812-antigravity",
+  "taakId": "EXT098-001",
+  "tijd": "2026-12-25T11:18:12.432Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Claude Opus 4.6",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Завершено об'єднаний розділ «Оглядач і розширення» (Варіант Б), міграцію 0390 (строки до 366 днів), дії на сайтах ШІ за матрицею з живою підсвіткою кольором агента, групи вкладок Chrome, діагностичний журнал дій, переклад прав у розділі «Доступи» та підписане розширення Chrome 0.9.8",
+    "nl": "Verenigd scherm «Browser en extensie» (Variant B), migratie 0390 (termijnen tot 366 dagen), acties op AI-sites volgens matrix met live kleurmarkering per agent, Chrome-tabbladgroepen, diagnostisch actielogboek, vertaalde rechten onder «Toegang» en ondertekende Chrome-extensie 0.9.8 afgerond"
+  },
+  "waarom": {
+    "uk": "Виконано всі вимоги затвердженого власником плану EXT098-001 та підтверджено модульними тестами, PostgreSQL 18.6 і повним складанням",
+    "nl": "Alle eisen uit het door de eigenaar goedgekeurde plan EXT098-001 zijn uitgevoerd en bevestigd met eenheidstests, PostgreSQL 18.6 en productiebouw"
+  },
+  "bouwtVoortOp": [
+    "EXT098-001/20261225-100343-antigravity"
+  ],
+  "tak": "feature/ext098-001-20261225-110000",
+  "pr": null
+}

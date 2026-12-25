@@ -2,11 +2,11 @@
 // onderdeel ANDERS NIET (ook niet verborgen); de server weigert bovendien met 403. Per gebruiker: tech-profiel ja/nee, browsers met
 // sloten en lopende ontgrendelingen (Відкликати met bevestigingsvenster, Продовжити binnen beleid) en het beleid (Зберегти).
 import { useEffect, useState } from 'react';
-import { Ban, RefreshCw, Save, Search, Timer, UserRound } from 'lucide-react';
+import { Ban, RefreshCw, Save, Search, Timer, Trash2, UserRound } from 'lucide-react';
 import type { Tr } from '../../mcp-ui';
 import HulpVraag from '../../hulp/HulpVraag';
 import { Knop, Melding, exact, type Uitkomst } from '../ui';
-import { beheerBeleid, beheerIntrekken, beheerVerlengen, laadBeheer, useBeheerToegang, wisBeheer } from './bron';
+import { beheerBeleid, beheerIntrekken, beheerVerlengen, laadBeheer, ontkoppelEigenBrowser, useBeheerToegang, wisBeheer } from './bron';
 import { Aftellen, Chips, RuimteBadge, Venster, tgFout } from './delen';
 import { ALLE_BROWSER_CAPS, BELEID_MAX_DAGEN, BELEID_MAX_MINUTEN, PRIVE_DAGEN, TECH_MINUTEN, capMens, filterGebruikers, LOKALE_AI_REDEN_MAX, LOKALE_AI_REDEN_MIN, lokaleAiRedenOk, type BeheerBrowser, type BeheerFilter, type BeheerGebruiker, type Beleid, type Ruimte } from './model';
 import { MAX_DAGEN, MAX_MINUTEN } from '../../../shared/extensie-ontgrendeling';
@@ -85,6 +85,7 @@ export default function AlleGebruikers({ tr, ikEigenaar }: { tr: Tr; ikEigenaar:
             <GebruikerKaart key={u.userId} u={u} tr={tr} uk={uk} ikEigenaar={ikEigenaar} bezig={bezig}
               onIntrekken={(v) => setVraag(v)}
               onVerleng={(b, duur) => void voer(`ver:${b.agentId}`, async () => { await beheerVerlengen(b.ontgrendeling!.gid, duur); return tr(`Доступ «${b.naam}» (${u.email}) продовжено.`, `Toegang «${b.naam}» (${u.email}) verlengd.`); }, ['Не вдалося продовжити', 'Verlengen mislukt'])}
+              onOntkoppel={(b) => void voer(`ontk:${b.agentId}`, async () => { await ontkoppelEigenBrowser(b.agentId); return tr(`Застарілу прив’язку «${b.naam}» прибрано.`, `Verouderde koppeling «${b.naam}» verwijderd.`); }, ['Не вдалося відключити оглядач', 'Browser loskoppelen mislukt'])}
               onBewaar={(b) => voer(`bel:${u.userId}`, async () => { await beheerBeleid(u.userId, b); return tr(`Політику ${u.email} збережено. Доступи поза нею вже відкликано.`, `Beleid van ${u.email} opgeslagen. Toegang daarbuiten is al ingetrokken.`); }, ['Не вдалося зберегти політику', 'Beleid opslaan mislukt'])} />
           ))}
         </ul>
@@ -99,9 +100,9 @@ export default function AlleGebruikers({ tr, ikEigenaar }: { tr: Tr; ikEigenaar:
   );
 }
 
-function GebruikerKaart({ u, tr, uk, ikEigenaar, bezig, onIntrekken, onVerleng, onBewaar }: {
+function GebruikerKaart({ u, tr, uk, ikEigenaar, bezig, onIntrekken, onVerleng, onOntkoppel, onBewaar }: {
   u: BeheerGebruiker; tr: Tr; uk: boolean; ikEigenaar: boolean; bezig: string;
-  onIntrekken: (v: Vraag) => void; onVerleng: (b: BeheerBrowser, duur: { minuten: number } | { dagen: number }) => void; onBewaar: (b: Beleid) => Promise<boolean>;
+  onIntrekken: (v: Vraag) => void; onVerleng: (b: BeheerBrowser, duur: { minuten: number } | { dagen: number }) => void; onOntkoppel: (b: BeheerBrowser) => void; onBewaar: (b: Beleid) => Promise<boolean>;
 }) {
   const beschermd = u.eigenaar && !ikEigenaar;
   const open = u.browsers.filter((b) => b.ontgrendeling && b.ontgrendeling.eind > Date.now());
@@ -119,7 +120,7 @@ function GebruikerKaart({ u, tr, uk, ikEigenaar, bezig, onIntrekken, onVerleng, 
       </div>
       {u.browsers.length ? (
         <ul className='tg-sloten'>
-          {u.browsers.map((b) => <SlotRij key={b.agentId} b={b} u={u} tr={tr} uk={uk} bezig={bezig} beschermd={beschermd} wie={wie} onIntrekken={onIntrekken} onVerleng={onVerleng} />)}
+          {u.browsers.map((b) => <SlotRij key={b.agentId} b={b} u={u} tr={tr} uk={uk} ikEigenaar={ikEigenaar} bezig={bezig} beschermd={beschermd} wie={wie} onIntrekken={onIntrekken} onVerleng={onVerleng} onOntkoppel={onOntkoppel} />)}
         </ul>
       ) : <p className='tg-noot'>{tr('Браузерів не підключено.', 'Geen browsers gekoppeld.')}</p>}
       <div className='tg-knoppen'>
@@ -139,9 +140,9 @@ function GebruikerKaart({ u, tr, uk, ikEigenaar, bezig, onIntrekken, onVerleng, 
   );
 }
 
-function SlotRij({ b, u, tr, bezig, beschermd, wie, onIntrekken, onVerleng }: {
-  b: BeheerBrowser; u: BeheerGebruiker; tr: Tr; uk: boolean; bezig: string; beschermd: boolean; wie: string;
-  onIntrekken: (v: Vraag) => void; onVerleng: (b: BeheerBrowser, duur: { minuten: number } | { dagen: number }) => void;
+function SlotRij({ b, u, tr, ikEigenaar, bezig, beschermd, wie, onIntrekken, onVerleng, onOntkoppel }: {
+  b: BeheerBrowser; u: BeheerGebruiker; tr: Tr; uk: boolean; ikEigenaar: boolean; bezig: string; beschermd: boolean; wie: string;
+  onIntrekken: (v: Vraag) => void; onVerleng: (b: BeheerBrowser, duur: { minuten: number } | { dagen: number }) => void; onOntkoppel: (b: BeheerBrowser) => void;
 }) {
   const o = b.ontgrendeling && b.ontgrendeling.eind > Date.now() ? b.ontgrendeling : null;
   const prive = b.ruimte === 'prive';
@@ -171,13 +172,22 @@ function SlotRij({ b, u, tr, bezig, beschermd, wie, onIntrekken, onVerleng }: {
             <label className='tg-veld tg-veld-inline'>
               <span className='sr-only'>{tr('Продовжити на', 'Verlengen met')}</span>
               <select data-hulp='toegang.beheer.verlengen' value={duur} disabled={!!bezig || beschermd} onChange={(e) => setDuur(Number(e.target.value))}>
-                {(prive ? dagen : minuten).map((x) => <option key={x} value={x}>{prive ? dagTekst(x, tr) : minTekst(x, tr)}</option>)}
+                {(prive ? dagen : minuten).map((x) => <option key={x} value={x}>{prive ? dagTekst(x, tr) : minBeleid(x, tr)}</option>)}
               </select>
             </label>
             <Knop icoon={<Timer />} bezig={bezig === `ver:${b.agentId}`} disabled={!!bezig || beschermd} data={`tg-beheer-verleng:${b.agentId}`} onClick={() => onVerleng(b, prive ? { dagen: duur } : { minuten: duur })}>{tr('Продовжити', 'Verlengen')}</Knop>
           </div>
         </>
-      ) : <p className='tg-noot'>{tr('Доступ закрито (немає розблокування).', 'Toegang dicht (geen ontgrendeling).')}</p>}
+      ) : (
+        <div className='tg-knoppen'>
+          <p className='tg-noot'>{tr('Доступ закрито (немає розблокування).', 'Toegang dicht (geen ontgrendeling).')}</p>
+          {!b.online && u.eigenaar && ikEigenaar ? (
+            <Knop toon='danger' icoon={<Trash2 />} bezig={bezig === `ontk:${b.agentId}`} disabled={!!bezig} data={`tg-beheer-ontkoppel:${b.agentId}`} onClick={() => onOntkoppel(b)}>
+              {tr('Прибрати застарілу прив’язку', 'Verouderde koppeling verwijderen')}
+            </Knop>
+          ) : null}
+        </div>
+      )}
     </li>
   );
 }

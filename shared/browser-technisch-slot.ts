@@ -149,8 +149,9 @@ export function technischeBrowserPoort(inv: TechnischeBrowserInvoer): Technische
       + `Ask the user to unlock again and pick at least one of ${ADMIN_HOSTS_TOEGESTAAN.join(', ')}; do not retry.` };
   }
 
-  // 6. profiel van het tabblad (de extensie controleert het nog een keer vlak voor de uitvoering)
-  if (inv.tabProfiel === 'gebruiker') {
+  // 6. profiel van het tabblad (de extensie controleert het nog een keer vlak voor de uitvoering).
+  // browser.action_log en browser.lokale_ai lezen geen pagina en raken het actieve tabblad niet, zodat diagnose altijd bereikbaar blijft.
+  if (inv.tabProfiel === 'gebruiker' && type !== 'browser.action_log' && type !== 'browser.lokale_ai') {
     return { ok: false, code: 'PROFIEL', fout: 'EXTENSIE_PROFIEL: the active tab is NOT in technical mode, so the technical slot may not touch it (a technical command never runs '
       + 'in a user tab, just as a user-space AI never reads a technical tab). The owner activates the technical profile in that tab '
       + `(the «Технічний профіль» bar, or admin.tarasevych.com/?tech=activeren) and then this works; the state of both slots is shown at ${BROWSER_BEHEER_PAD_EN}. Tell the user; do not retry.` };

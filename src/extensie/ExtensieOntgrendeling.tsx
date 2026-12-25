@@ -1,25 +1,29 @@
-// Blok «Розблокування розширення» in het extensiepaneel (mcp.tarasevych.com/agents#extension, extensie 0.5, 18.10.2026).
+// Blok «Розблокування розширення» in het extensiepaneel (mcp.tarasevych.com/agents#extension, extensie 0.5–0.9.8).
 //  - Statuskaart: de 4 staten (STAAT_TEKST), aftellen, mogelijkheden en domeinen, «ШІ-агент підключено» met namen. Altijd live
 //    (src/extensie/extensie-live.ts: extensie via de brug + server elke 10 s + PING), nooit herladen nodig.
 //  - Ontgrendelen: duur (nooit voorbij het einde van de technische activering), domeinen, lokale agent (alleen lezen) en
-//    «Розблокувати з Passkey» → POST uitdaging → passkeyBevestigen (UV) → POST ontgrendeling. Weigering = uitleg (uk/nl) + wat te doen,
+//    «Розблокувати ключем доступу» → POST uitdaging → passkeyBevestigen (UV) → POST ontgrendeling. Weigering = uitleg (uk/nl) + wat te doen,
 //    ook al vóór het klikken als de server zegt dat het niet mag (recht.magOntgrendelen === false).
 //  - «Відкликати зараз»: zonder passkey, direct.
-// ?ontgrendelen=1 (bijv. vanuit de pop-up van de extensie) → naar dit blok scrollen en de focus erop zetten.
+//  - EXT098-001: domeinenHerzien werkt de pagina's van een lopende ontgrendeling meteen bij zonder de resterende duur te resetten.
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { KeyRound, Lock, LockOpen, Bot, ShieldOff } from 'lucide-react';
+import { KeyRound, Lock, LockOpen, Bot, ShieldOff, Laptop } from 'lucide-react';
 import { api, ApiError } from '../platform/client';
 import { passkeyBevestigen, type AssertieOpties } from '../platform/webauthn';
 import { openTechVenster, techBody, useTech } from '../tech/tech-opslag';
 import HulpVraag from '../hulp/HulpVraag';
+import HostSchakelaar from './HostSchakelaar';
+import PeriodeKiezer, { minuutKeuzes } from './PeriodeKiezer';
 import { versionAtLeast } from '../extensie-toestand';
 import {
   ADMIN_HOSTS_STANDAARD, ADMIN_HOSTS_TOEGESTAAN, DUUR_KEUZES, MAX_MINUTEN, MIN_EXTENSIE_VERSIE, STAAT_TEKST, STANDAARD_MINUTEN, WEIGER_UITLEG,
   isWeigercode, weigerUitleg, type BrowserCap, type ExtensieAgentStatus, type ExtensieStaat,
 } from '../../shared/extensie-ontgrendeling';
 import { eindeWeergave } from '../../shared/extensie-matrix';
+import { weigeringZin } from '../../shared/weigering-tekst';
 import { extensieLive, restTekst, useExtensieLive, type ExtensieLive, type ExtensieLiveStore, type Slot } from './extensie-live';
 import './ExtensieOntgrendeling.css';
+import '../agenten/agenten-toegang-maquette.css';
 
 type Tr = (uk: string, nl: string) => string;
 type Tekst2 = { uk: string; nl: string };
@@ -27,7 +31,7 @@ export type Weigering = Tekst2 & { code: string; actie?: Tekst2 & { url: string 
 
 export const CAP_TEKST: Readonly<Record<BrowserCap, readonly [string, string]>> = Object.freeze({
   'browser.read': ['читання сторінок', 'pagina’s lezen'],
-  'browser.navigate': ['перехід між сторінками', 'navigeren'],
+  'browser.navigate': ['перехід між сторінками та групи вкладок', 'navigeren en tabbladgroepen'],
   'browser.interact': ['натискання й введення', 'klikken en invoeren'],
   'browser.screenshot': ['знімки екрана', 'schermafbeeldingen'],
   'browser.console': ['консоль і мережа', 'console en netwerk'],
@@ -55,7 +59,7 @@ const isTekst2 = (v: unknown): v is Tekst2 => !!v && typeof (v as Tekst2).uk ===
 export function weigeringVan(e: unknown, ruimte?: 'prive' | 'technisch'): Weigering {
   const naam = (e as { name?: unknown })?.name;
   if (naam === 'NotAllowedError' || naam === 'AbortError' || naam === 'TimeoutError') {
-    return { code: 'PASSKEY_GEANNULEERD', uk: 'Підтвердження passkey скасовано або час минув. Нічого не відкрито.', nl: 'De passkey-bevestiging is geannuleerd of verlopen. Er is niets geopend.' };
+    return { code: 'PASSKEY_GEANNULEERD', uk: 'Підтвердження ключем доступу скасовано або час минув. Нічого не відкрито.', nl: 'De passkey-bevestiging is geannuleerd of verlopen. Er is niets geopend.' };
   }
   const data = (e instanceof ApiError ? e.response.data : (e as { response?: { data?: unknown } })?.response?.data) as Record<string, unknown> | null | undefined;
   const code = String(data?.error || (e as Error)?.message || 'FOUT');
@@ -65,19 +69,24 @@ export function weigeringVan(e: unknown, ruimte?: 'prive' | 'technisch'): Weiger
   const actie = a && isTekst2(a) && eigenSite(a.url) ? { uk: a.uk.slice(0, 80), nl: a.nl.slice(0, 80), url: String(a.url) } : vast?.actie;
   if (uitleg) return { code, ...uitleg, ...(actie ? { actie } : {}) };
   if (code === 'NETWORK_ERROR') return { code, uk: 'Немає зв’язку із сервером. Перевірте мережу й спробуйте ще раз.', nl: 'Geen verbinding met de server. Controleer het netwerk en probeer opnieuw.' };
+  const bekendUk = weigeringZin('uk', code), bekendNl = weigeringZin('nl', code);
+  if (bekendUk && bekendNl) return { code, uk: bekendUk, nl: bekendNl };
   return { code, uk: `Не вдалося (${code}). Нічого не змінено.`, nl: `Mislukt (${code}). Er is niets gewijzigd.` };
 }
 
 /** 0.7.0: `termijn` (id uit ONTGRENDEL_TERMIJNEN, shared/extensie-matrix.ts) gaat vóór `minuten`. */
-export type OntgrendelInvoer = { agentId: string; minuten: number; domeinen: string[]; lokaal: boolean; termijn?: string | null };
-export type Uitkomst = { ok: true; ontgrendeling: ExtensieAgentStatus['ontgrendeling']; verzonden: boolean } | { ok: false; weigering: Weigering };
+/** EXTUI-001: `tot` — власний момент закриття з календаря (мс від епохи); тоді `minuten` лише для старих серверів. */
+export type OntgrendelInvoer = { agentId: string; minuten: number; domeinen: string[]; lokaal: boolean; termijn?: string | null; tot?: number | null };
+export type Uitkomst =
+  | { ok: true; ontgrendeling: ExtensieAgentStatus['ontgrendeling']; verzonden: boolean; gekapt?: boolean; beleidPlafondMs?: number }
+  | { ok: false; weigering: Weigering };
 
 /** Uitdaging → passkey (UV) → ontgrendeling. Bij succes meteen in de live-store (geen herladen), daarna opnieuw bij de server. */
 export async function ontgrendelen(inv: OntgrendelInvoer, opVoortgang?: (stap: 'uitdaging' | 'passkey' | 'bevestigen') => void): Promise<Uitkomst> {
   const store = deps.store();
   try {
     opVoortgang?.('uitdaging');
-    const u = (await deps.post('/api/owner/agents/ontgrendeling/uitdaging', { ...deps.body(), agentId: inv.agentId, minuten: inv.minuten, domeinen: inv.domeinen, lokaal: inv.lokaal, ...(inv.termijn ? { termijn: inv.termijn } : {}) })).data as { uitdagingId?: unknown; publicKey?: AssertieOpties };
+    const u = (await deps.post('/api/owner/agents/ontgrendeling/uitdaging', { ...deps.body(), agentId: inv.agentId, minuten: inv.minuten, domeinen: inv.domeinen, lokaal: inv.lokaal, ...(inv.termijn ? { termijn: inv.termijn } : {}), ...(inv.tot ? { tot: inv.tot } : {}) })).data as { uitdagingId?: unknown; publicKey?: AssertieOpties; gekapt?: unknown; beleidPlafondMs?: unknown };
     if (typeof u?.uitdagingId !== 'string' || !u.publicKey) return { ok: false, weigering: weigeringVan(new ApiError(500, '', { error: 'UITDAGING_ONGELDIG' }, '')) };
     opVoortgang?.('passkey');
     const assertie = await deps.bevestig(u.publicKey);
@@ -86,30 +95,24 @@ export async function ontgrendelen(inv: OntgrendelInvoer, opVoortgang?: (stap: '
     const o = r?.ontgrendeling ?? null;
     if (o) store.zetAgent(inv.agentId, { ontgrendeling: o, staat: 'ontgrendeld' });
     void store.vernieuw().catch(() => undefined);
-    return { ok: true, ontgrendeling: o, verzonden: r?.verzonden === true };
+    return { ok: true, ontgrendeling: o, verzonden: r?.verzonden === true, gekapt: u.gekapt === true, ...(typeof u.beleidPlafondMs === 'number' ? { beleidPlafondMs: u.beleidPlafondMs } : {}) };
   } catch (e) {
     void store.vernieuw().catch(() => undefined);
-    return { ok: false, weigering: weigeringVan(e) };
+    return { ok: false, weigering: weigeringVan(e, 'technisch') };
   }
 }
 
 // ------------------------------------------------------------------------------------------------ slot «як користувач» (0.6)
-export type PriveInvoer = { agentId: string; dagen: number; domeinen: string[]; lokaal: boolean; termijn?: string | null };
-/** Hoeveel keer we na STEP_UP_REQUIRED opnieuw proberen (na het venster «Підтвердіть доступ»). */
+export type PriveInvoer = { agentId: string; dagen: number; domeinen: string[]; lokaal: boolean; termijn?: string | null; tot?: number | null };
 const STAP_OP_HERHALINGEN = 1;
 const isStapOp = (e: unknown) => {
   const d = (e instanceof ApiError ? e.response.data : (e as { response?: { data?: unknown } })?.response?.data) as { error?: unknown } | null | undefined;
   const c = String(d?.error || (e as Error)?.message || '');
   return c === 'STEP_UP_REQUIRED' || c === 'STEP_UP_STRONG_REQUIRED';
 };
-/**
- * Ontgrendelen «як користувач»: POST /api/owner/agents/ontgrendeling/prive met de sessie. Vraagt de server een step-up
- * (403 STEP_UP_REQUIRED), dan opent het bestaande venster «Підтвердіть доступ» (client.ts doet dat zelf bij api.post; met
- * vervangen deps doet `stapOp` het) en proberen we één keer opnieuw. Geen passkey-eis: elke methode van de step-up telt.
- */
 export async function ontgrendelenPrive(inv: PriveInvoer): Promise<Uitkomst> {
   const store = deps.store();
-  const body = () => ({ ...deps.body(), agentId: inv.agentId, dagen: inv.dagen, domeinen: inv.domeinen, lokaal: inv.lokaal, ...(inv.termijn ? { termijn: inv.termijn } : {}) });
+  const body = () => ({ ...deps.body(), agentId: inv.agentId, dagen: inv.dagen, domeinen: inv.domeinen, lokaal: inv.lokaal, ...(inv.termijn ? { termijn: inv.termijn } : {}), ...(inv.tot ? { tot: inv.tot } : {}) });
   try {
     let r: { data: unknown } | null = null;
     for (let poging = 0; ; poging++) {
@@ -118,14 +121,37 @@ export async function ontgrendelenPrive(inv: PriveInvoer): Promise<Uitkomst> {
         if (!isStapOp(e) || poging >= STAP_OP_HERHALINGEN || !deps.stapOp || !(await deps.stapOp(body()))) throw e;
       }
     }
-    const d = (r?.data ?? null) as { ontgrendeling?: ExtensieAgentStatus['ontgrendeling']; verzonden?: unknown } | null;
+    const d = (r?.data ?? null) as { ontgrendeling?: ExtensieAgentStatus['ontgrendeling']; verzonden?: unknown; gekapt?: unknown; beleidPlafondMs?: unknown } | null;
     const o = d?.ontgrendeling ?? null;
     if (o) store.zetAgent(inv.agentId, { ontgrendeling: o, staat: 'ontgrendeld' });
+    void store.vernieuw().catch(() => undefined);
+    return { ok: true, ontgrendeling: o, verzonden: d?.verzonden === true, gekapt: d?.gekapt === true, ...(typeof d?.beleidPlafondMs === 'number' ? { beleidPlafondMs: d.beleidPlafondMs } : {}) };
+  } catch (e) {
+    void store.vernieuw().catch(() => undefined);
+    return { ok: false, weigering: weigeringVan(e, 'prive') };
+  }
+}
+
+/** EXT098-001: pagina's van een lopende ontgrendeling bijwerken zonder de resterende termijn te wijzigen. */
+export async function domeinenBijwerken(agentId: string, ruimte: 'prive' | 'technisch', domeinen: string[]): Promise<Uitkomst> {
+  const store = deps.store();
+  const body = () => ({ ...deps.body(), agentId, domeinen });
+  try {
+    let r: { data: unknown } | null = null;
+    for (let poging = 0; ; poging++) {
+      try { r = await deps.post('/api/owner/agents/ontgrendeling/domeinen', body()); break; }
+      catch (e) {
+        if (!isStapOp(e) || poging >= STAP_OP_HERHALINGEN || !deps.stapOp || !(await deps.stapOp(body()))) throw e;
+      }
+    }
+    const d = (r?.data ?? null) as { ontgrendeling?: ExtensieAgentStatus['ontgrendeling']; verzonden?: unknown } | null;
+    const o = d?.ontgrendeling ?? null;
+    if (o) store.zetAgent(agentId, { ontgrendeling: o, staat: 'ontgrendeld' });
     void store.vernieuw().catch(() => undefined);
     return { ok: true, ontgrendeling: o, verzonden: d?.verzonden === true };
   } catch (e) {
     void store.vernieuw().catch(() => undefined);
-    return { ok: false, weigering: weigeringVan(e, 'prive') };
+    return { ok: false, weigering: weigeringVan(e, ruimte) };
   }
 }
 
@@ -145,8 +171,10 @@ export async function intrekken(agentId: string, gid?: string): Promise<Uitkomst
 
 /** Duurkeuzes die binnen de technische activering vallen (servertijd). Geen keuze past maar er is nog ≥ 1 min → die rest. */
 export function duurKeuzes(activatieTot: number | null, nuServer: number): number[] {
-  // Показуємо всі терміни; сервер все одно обріже до кінця активації якщо треба
-  return [...DUUR_KEUZES];
+  const rest = activatieTot ? Math.floor((activatieTot - nuServer) / 60000) : MAX_MINUTEN;
+  const max = Math.min(MAX_MINUTEN, rest);
+  const k = DUUR_KEUZES.filter((d) => d <= max);
+  return k.length ? k : max >= 1 ? [max] : [];
 }
 
 /** Waarom ontgrendelen nu (nog vóór klikken) niet kan, of null. */
@@ -181,6 +209,7 @@ export default function ExtensieOntgrendeling({ tr, agentId, ruimte }: { tr: Tr;
   const statusRef = useRef<HTMLDivElement | null>(null);
   const [nu, setNu] = useState(() => Date.now());
   const [minuten, setMinuten] = useState(STANDAARD_MINUTEN);
+  const [tot, setTot] = useState<number | null>(null);
   const [domeinen, setDomeinen] = useState<string[]>(() => [...ADMIN_HOSTS_STANDAARD]);
   const [lokaal, setLokaal] = useState(false);
   const [bezig, setBezig] = useState<'' | 'uitdaging' | 'passkey' | 'bevestigen' | 'intrekken'>('');
@@ -191,20 +220,21 @@ export default function ExtensieOntgrendeling({ tr, agentId, ruimte }: { tr: Tr;
   const nuServer = nu + live.scheef;
   const keuzes = useMemo(() => duurKeuzes(live.recht?.activatieTot ?? null, nuServer), [live.recht?.activatieTot, Math.floor(nuServer / 30000)]); // eslint-disable-line react-hooks/exhaustive-deps
   const gekozen = keuzes.includes(minuten) ? minuten : keuzes.includes(STANDAARD_MINUTEN) ? STANDAARD_MINUTEN : keuzes[keuzes.length - 1] ?? 0;
-  const eindKeuze = gekozen ? Math.min(nuServer + gekozen * 60000, live.recht?.activatieTot ?? Infinity) : 0;
+  const eindKeuze = tot !== null ? Math.min(tot + live.scheef, live.recht?.activatieTot ?? Infinity) : gekozen ? Math.min(nuServer + gekozen * 60000, live.recht?.activatieTot ?? Infinity) : 0;
+  const kalMax = Math.min((live.recht?.activatieTot ?? nuServer) - live.scheef, nuServer - live.scheef + MAX_MINUTEN * 60_000);
   const blok = blokkade(live);
   const open = staat === 'ontgrendeld' || staat === 'agent';
 
-  // Aftellen: elke seconde zolang er een ontgrendeling loopt, anders elke 30 s (voor «tot wanneer»).
+  useEffect(() => {
+    if (o?.domeinen?.length) setDomeinen(o.domeinen.filter((h) => (ADMIN_HOSTS_TOEGESTAAN as readonly string[]).includes(h)));
+  }, [o?.gid]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const i = window.setInterval(() => setNu(Date.now()), open ? 1000 : 30_000); return () => window.clearInterval(i); }, [open]);
-  // Technische activering begonnen/geëindigd/verlengd → recht opnieuw vragen.
   useEffect(() => { void extensieLive().vernieuw().catch(() => undefined); }, [tech.activatie?.id, tech.activatie?.eind]);
-  // ?ontgrendelen=1 → hierheen.
   useEffect(() => {
     if (agentId || !leesVraag()) return;
     const h = window.setTimeout(() => { rootRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); kopRef.current?.focus({ preventScroll: true }); }, 50);
     return () => window.clearTimeout(h);
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!live.heeftBrowser) {
     return (
@@ -218,7 +248,7 @@ export default function ExtensieOntgrendeling({ tr, agentId, ruimte }: { tr: Tr;
   const doeOntgrendelen = async () => {
     if (bezig || !live.agentId || blok || !gekozen || !domeinen.length) return;
     setMelding(null);
-    const r = await ontgrendelen({ agentId: live.agentId, minuten: gekozen, domeinen, lokaal }, (s) => setBezig(s));
+    const r = await ontgrendelen({ agentId: live.agentId, minuten: gekozen, tot: tot !== null ? tot + live.scheef : null, domeinen, lokaal }, (s) => setBezig(s));
     setBezig('');
     if (r.ok) {
       setMelding({ ok: true, tekst: r.verzonden ? tr('Доступ відкрито. Розширення вже отримало підписаний дозвіл.', 'Toegang open. De extensie heeft de ondertekende ontgrendeling al ontvangen.') : tr('Доступ відкрито. Розширення отримає дозвіл, щойно з’єднається із сервером.', 'Toegang open. De extensie krijgt de ontgrendeling zodra ze met de server verbindt.') });
@@ -234,7 +264,6 @@ export default function ExtensieOntgrendeling({ tr, agentId, ruimte }: { tr: Tr;
   };
 
   const actieKnop = (w: Weigering) => w.code === 'TECH_NIET_ACTIEF'
-    // De activering is aan DIT tabblad gebonden: hier activeren, niet in een ander tabblad.
     ? <button type='button' className='eo-actie' onClick={() => openTechVenster('activeren')} data-eo-actie={w.code}>{uk ? WEIGER_UITLEG.TECH_NIET_ACTIEF.actie!.uk : WEIGER_UITLEG.TECH_NIET_ACTIEF.actie!.nl}</button>
     : w.actie ? <a className='eo-actie' href={w.actie.url} data-eo-actie={w.code}>{uk ? w.actie.uk : w.actie.nl}</a> : null;
   const uitlegBlok = (w: Weigering, rol: 'alert' | 'note') => (
@@ -243,12 +272,8 @@ export default function ExtensieOntgrendeling({ tr, agentId, ruimte }: { tr: Tr;
     </div>
   );
   const rest = o ? Math.max(0, o.eind - nuServer) : 0;
-  const stapTekst = bezig === 'uitdaging' ? tr('Готую запит…', 'Verzoek voorbereiden…') : bezig === 'passkey' ? tr('Підтвердьте passkey на пристрої…', 'Bevestig de passkey op uw apparaat…') : bezig === 'bevestigen' ? tr('Перевіряю…', 'Controleren…') : '';
-  const huidigeMin = o?.minuten ?? 0;
-  const huidigeDomeinen = (o?.domeinen ?? []).slice().sort().join(',');
-  const gekozenDomeinenStr = domeinen.slice().sort().join(',');
-  const nietsGewijzigd = gekozen === huidigeMin && gekozenDomeinenStr === huidigeDomeinen && lokaal === !!o?.lokaal;
-  const knopUit = !!bezig || !!blok || !gekozen || !domeinen.length || !live.agentId || nietsGewijzigd;
+  const stapTekst = bezig === 'uitdaging' ? tr('Готую запит…', 'Verzoek voorbereiden…') : bezig === 'passkey' ? tr('Підтвердьте ключ доступу на пристрої…', 'Bevestig de passkey op uw apparaat…') : bezig === 'bevestigen' ? tr('Перевіряю…', 'Controleren…') : '';
+  const knopUit = !!bezig || !!blok || !gekozen || !domeinen.length || !live.agentId;
 
   return (
     <section ref={rootRef} className='eo' id={agentId ? `extensie-ontgrendeling-${agentId}` : 'extensie-ontgrendeling'} data-eo-staat={staat} data-eo-bron={live.bron} aria-labelledby={kopId}>
@@ -281,29 +306,32 @@ export default function ExtensieOntgrendeling({ tr, agentId, ruimte }: { tr: Tr;
       ) : null}
 
       <form className='eo-form' onSubmit={(e) => { e.preventDefault(); void doeOntgrendelen(); }} data-eo-form='1' aria-describedby={blok ? `${kopId}-blok` : undefined}>
-        <p className='eo-lead'>{open ? tr('Нове розблокування замінить поточне.', 'Een nieuwe ontgrendeling vervangt de huidige.') : tr('Розблокувати може лише користувач із технічним профілем, увімкненим у цій вкладці, своїм власним passkey.', 'Alleen een gebruiker met een technisch profiel dat in dit tabblad aan staat kan ontgrendelen, met de eigen passkey.')}</p>
+        <p className='eo-lead'>{open ? tr('Нове розблокування замінить поточне.', 'Een nieuwe ontgrendeling vervangt de huidige.') : tr('Розблокувати може лише користувач із технічним профілем, увімкненим у цій вкладці, своїм власним ключем доступу.', 'Alleen een gebruiker met een technisch profiel dat in dit tabblad aan staat kan ontgrendelen, met de eigen passkey.')}</p>
         {blok ? <div id={`${kopId}-blok`}>{uitlegBlok(blok, 'note')}</div> : null}
-        <label className='eo-veld'>
-          <span>{tr('Тривалість', 'Duur')} <HulpVraag k='extensie.duur' uk={uk} label={tr('Тривалість', 'Duur')} /></span>
-          <select data-hulp='extensie.duur' value={gekozen || ''} disabled={!keuzes.length || !!bezig} onChange={(e) => setMinuten(Number(e.target.value))} data-eo-duur='1'>
-            {keuzes.map((d) => <option key={d} value={d}>{restTekst(d * 60000, uk)}</option>)}
-          </select>
-          <small data-eo-tot='1'>{eindKeuze ? tr(`діятиме до ${tijd(eindKeuze - live.scheef, true)}`, `geldt tot ${tijd(eindKeuze - live.scheef, false)}`) : tr('немає часу: технічна активація закінчується', 'geen tijd: de technische activering loopt af')}
-            {live.recht?.activatieTot ? tr(` · технічна активація до ${tijd(live.recht.activatieTot - live.scheef, true)}`, ` · technische activering tot ${tijd(live.recht.activatieTot - live.scheef, false)}`) : ''}</small>
-        </label>
+        {keuzes.length ? (
+          <PeriodeKiezer naam={`${kopId}-duur`} keuzes={minuutKeuzes(keuzes, uk)} waarde={gekozen} disabled={!!bezig} onChange={setMinuten}
+            hulp='extensie.duur' data={{ 'data-eo-duur': String(gekozen) }}
+            kop={<>{tr('Тривалість', 'Duur')} <HulpVraag k='extensie.duur' uk={uk} label={tr('Тривалість', 'Duur')} /></>}
+            uitleg={(k) => tr(`Технічний доступ закриється сам через ${k.naam}, але не пізніше кінця технічної активації. Коротший строк — менше ризику, якщо забудете закрити.`, `De technische toegang sluit vanzelf na ${k.naam}, maar niet later dan het einde van de technische activering. Korter = minder risico als u vergeet te sluiten.`)}
+            kalender={kalMax > nu + 30 * 60_000 ? { uk, min: nu + 15 * 60_000, max: kalMax, tot, onTot: setTot,
+              uitleg: tr('До дати: календар із днем і часом закриття. Технічний доступ однаково не переживе кінця технічної активації — пізніші дні вимкнені.', 'Tot datum: kalender met dag en tijd van sluiten. Technische toegang overleeft het einde van de technische activering toch niet — latere dagen staan uit.') } : undefined}
+            einde={<span data-eo-tot='1'>{eindKeuze ? <>{tr('Діятиме до ', 'Geldt tot ')}<b>{tijd(eindKeuze - live.scheef, uk)}</b></> : tr('немає часу: технічна активація закінчується', 'geen tijd: de technische activering loopt af')}
+              {live.recht?.activatieTot ? tr(` · технічна активація до ${tijd(live.recht.activatieTot - live.scheef, true)}`, ` · technische activering tot ${tijd(live.recht.activatieTot - live.scheef, false)}`) : ''}</span>} />
+        ) : <p className='eo-meta' data-eo-tot='1'>{tr('Немає часу для розблокування: технічна активація закінчується.', 'Geen tijd om te ontgrendelen: de technische activering loopt af.')}</p>}
         <fieldset className='eo-domeinen' disabled={!!bezig}>
           <legend>{tr('Сторінки сайту', 'Pagina’s van de site')} <HulpVraag k='extensie.domeinen' uk={uk} label={tr('Сторінки', 'Pagina’s')} /></legend>
           {ADMIN_HOSTS_TOEGESTAAN.map((h) => (
-            <label key={h} className='eo-vink'>
-              <input data-hulp='extensie.domeinen' type='checkbox' checked={domeinen.includes(h)} onChange={(e) => setDomeinen((d) => (e.target.checked ? [...d, h] : d.filter((x) => x !== h)))} data-eo-domein={h} />
-              <code>{h}</code>
-            </label>
+            <HostSchakelaar key={h} host={h} uk={uk} aan={domeinen.includes(h)}
+              onChange={(aan) => setDomeinen((d) => (aan ? [...d, h] : d.filter((x) => x !== h)))}
+              uitleg={tr('Увімкнено — ШІ зможе працювати з цією сторінкою в технічному профілі, поки діє доступ. Вимкнено — розширення її не торкається.', 'Aan — de AI kan met deze pagina werken in het technische profiel zolang de toegang geldt. Uit — de extensie raakt ze niet aan.')}
+              hulp='extensie.domeinen' data={{ 'data-eo-domein': h }} />
           ))}
           {!domeinen.length ? <small className='eo-fout'>{tr('Оберіть хоча б одну сторінку.', 'Kies minstens één pagina.')}</small> : null}
         </fieldset>
-        <label className='eo-vink eo-lokaal'>
-          <input data-hulp='extensie.lokaal' type='checkbox' checked={lokaal} disabled={!!bezig} onChange={(e) => setLokaal(e.target.checked)} data-eo-lokaal='1' />
-          <span>{tr('Дозволити локального агента (лише читання)', 'Lokale agent toestaan (alleen lezen)')}</span> <HulpVraag k='extensie.lokaal' uk={uk} label={tr('Локальний агент', 'Lokale agent')} />
+        <label className={`hs-rij eo-lokaal${lokaal ? ' is-aan' : ''}`} title={tr('Увімкнено — локальний агент на вашому комп’ютері зможе лише читати ці сторінки (без натискань і введення). Вимкнено — йому сюди зась.', 'Aan — de lokale agent op uw computer kan deze pagina’s alleen lezen (geen klikken of typen). Uit — hij komt er niet in.')}>
+          <span className='hs-logo is-dienst' aria-hidden='true'><Laptop /></span>
+          <span className='hs-tekst'><b>{tr('Локальний агент', 'Lokale agent')} <HulpVraag k='extensie.lokaal' uk={uk} label={tr('Локальний агент', 'Lokale agent')} /></b><small>{tr('програма на вашому комп’ютері · лише читання', 'programma op uw computer · alleen lezen')}</small></span>
+          <input data-hulp='extensie.lokaal' type='checkbox' role='switch' className='hs-schakel' aria-label={tr('Дозволити локального агента (лише читання)', 'Lokale agent toestaan (alleen lezen)')} checked={lokaal} disabled={!!bezig} onChange={(e) => setLokaal(e.target.checked)} data-eo-lokaal='1' />
         </label>
         {lokaal ? (
           <details className='eo-meta' id={agentId ? `extension-lokaal-${agentId}` : undefined}>
@@ -318,7 +346,7 @@ export default function ExtensieOntgrendeling({ tr, agentId, ruimte }: { tr: Tr;
         {live.recht?.caps?.length ? <p className='eo-meta'>{tr('Ваші ролі дадуть: ', 'Uw rollen geven: ')}{live.recht.caps.map((c) => (uk ? CAP_TEKST[c]?.[0] : CAP_TEKST[c]?.[1]) ?? c).join(', ')}</p> : null}
         <div className='eo-knoppen'>
           <button type='submit' className='eo-knop is-hoofd' disabled={knopUit} aria-disabled={knopUit || undefined} aria-busy={(!!bezig && bezig !== 'intrekken') || undefined} data-eo-knop='ontgrendelen'>
-            <KeyRound aria-hidden='true' />{stapTekst || (o && o.minuten ? tr('Продовжити доступ', 'Toegang verlengen') : tr('Розблокувати з Passkey', 'Ontgrendelen met passkey'))}
+            <KeyRound aria-hidden='true' />{stapTekst || tr('Розблокувати ключем доступу', 'Ontgrendelen met passkey')}
           </button>
         </div>
       </form>

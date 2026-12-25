@@ -1,14 +1,35 @@
-/* «Браузер і агенти» (src/extensie/BrowserEnAgenten.tsx) — alleen thema-tokens (src/ontwerp/tokens.css), tap ≥ 44 px, 390 px zonder
-   horizontale scroll: op de telefoon toont de matrix één agentkolom tegelijk (keuzelijst «Показати стовпчик»), de ketting is een lijst. */
+/* «Оглядач і розширення» / «Браузер і агенти» (src/extensie/BrowserEnAgenten.tsx) — alleen thema-tokens (src/ontwerp/tokens.css),
+   tap ≥ 44 px, halfscherm (680–960 px) en 390 px zonder horizontale scroll of afgebroken woordkolommen. */
 .bea{display:grid;gap:16px;min-width:0}
 .bea-kop h2{margin:0;font-size:1.3rem;display:flex;align-items:center;gap:8px}
 .bea-kop p{margin:6px 0 0;color:var(--muted);max-width:72ch;line-height:1.45}
 .bea-sloten{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
-.bea-slot{margin-top:0}
+.bea-slot{margin-top:0;min-width:0}
 .bea-slot h3 svg{width:20px;height:20px}
 .bea-tech-regel{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.bea-domeinen summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;font-weight:600}
+.bea-update-letop{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--warn-zacht);border-left:4px solid var(--warn)}
+.bea-update-letop svg{flex:none;color:var(--warn);margin-top:2px}
+.bea-domeinen summary{cursor:pointer;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-weight:600}
 .bea-domeinen .eo-domeinen{margin-top:6px}
+.bea-ai-sites-groep{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.bea-ai-sites-kop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.bea-ai-sites-kop strong{display:inline-flex;align-items:center;gap:6px;font-size:.92rem}
+.bea-ai-sites-uitleg{color:var(--muted);line-height:1.4;font-size:.83rem}
+
+/* Підключені оглядачі (Варіант Б) */
+.bea-browsers-raster{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.bea-browser-kaart{display:grid;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);min-width:0}
+.bea-browser-kaart.is-online{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.bea-browser-kop{display:flex;gap:10px;align-items:center;min-width:0}
+.bea-browser-icoon{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:var(--panel);color:var(--accent);flex:none}
+.bea-browser-titel{flex:1;min-width:0;display:grid;gap:2px}
+.bea-browser-titel strong{overflow-wrap:break-word}
+.bea-browser-titel small{color:var(--muted);font-size:.8rem}
+.bea-browser-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bea-browser-acties{display:flex;flex-wrap:wrap;gap:8px}
+.bea-tech-koppel{margin-top:8px;padding-top:10px;border-top:1px solid var(--line)}
+
+/* Матриця можливостей */
 .bea-matrix{display:grid;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
 .bea-matrix-kop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .bea-matrix-kop h3{margin:0;font-size:1.05rem}
@@ -24,6 +45,7 @@
 .bea-waarschuwing>svg{width:22px;height:22px;color:var(--warn);margin-top:2px}
 .bea-waarschuwing p{margin:0}
 .bea-waarschuwing .eo-knoppen{grid-column:2}
+.bea-tech-delegatie .eo-knoppen{grid-column:auto;margin-top:10px}
 .bea .bea-kolomkeuze{display:none}
 .bea-tabel-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px}
 .bea-tabel{border-collapse:separate;border-spacing:0;width:100%;min-width:640px;font-size:.9rem}
@@ -46,18 +68,27 @@
 .bea-schakel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px}
 .bea-schakel span{min-width:0}
 .bea-opslaan{align-items:center}
+
+/* Журнал відмов і дій в оглядачі */
 .bea-weigeringen h3,.bea-agenten-uitleg h3{margin:0 0 8px;display:flex;align-items:center;gap:6px;font-size:1.05rem}
 .bea-weigeringen h3 svg,.bea-agenten-uitleg h3 svg{width:18px;height:18px}
-.bea-weig-lijst{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.bea-weig-lijst li{display:grid;grid-template-columns:auto auto 1fr;gap:4px 10px;align-items:baseline;padding:8px 10px;border-radius:10px;background:var(--fout-zacht);border-left:4px solid var(--fout);font-size:.9rem}
-.bea-weig-lijst time{color:var(--muted);font-variant-numeric:tabular-nums}
-.bea-weig-lijst code{font-size:.8rem}
+.bea-weig-lijst,.bea-actie-lijst{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.bea-weig-lijst li{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:6px 10px;align-items:baseline;padding:10px 12px;border-radius:10px;background:var(--fout-zacht);border-left:4px solid var(--fout);font-size:.9rem}
+.bea-weig-lijst li.is-opgelost{background:var(--surface);border-left-color:var(--ok)}
+.bea-weig-lijst time,.bea-actie-lijst time{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.bea-weig-lijst code,.bea-actie-lijst code{font-size:.8rem;overflow-wrap:anywhere}
+.bea-weig-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+.bea-weig-doel{color:var(--accent)}
 .bea-weig-code{font-family:ui-monospace,monospace;font-size:.78rem;color:var(--muted)}
-.bea-weig-lijst li>span:last-child{grid-column:1/-1}
+.bea-weig-tekst{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.bea-actie-rij{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:.88rem}
+.bea-actie-rij.is-geweigerd{border-left:4px solid var(--fout);background:var(--fout-zacht)}
+.bea-actie-rij.is-uitgevoerd{border-left:4px solid var(--ok)}
+.bea-actie-wat{flex:1 1 220px;min-width:0}
+.bea-actie-fout{flex:1 1 100%;color:var(--fout)}
 .bea-agenten-uitleg ol{margin:0;padding-left:1.2em;display:grid;gap:4px;line-height:1.45}
 .bea-agenten-uitleg code{overflow-wrap:anywhere;word-break:normal}
-/* src/ontwerp/mobiel.css maakt van elke tabel ≤ 700 px een blok met thead/tbody als LOSSE tabellen (min-width:max-content): dan lopen
-   kop en vinkjes uit elkaar en rekt de uitleg de rij op. De matrix houdt haar echte tabelopbouw (eigen wrapper scrolt). */
+
 @media (max-width:700px){
   .bea-tabel{display:table;overflow:visible}
   .bea-tabel>thead{display:table-header-group;width:auto;min-width:0}
@@ -76,17 +107,16 @@
   .bea-weig-lijst li{grid-template-columns:1fr}
 }
 
-/* Verwijskaart op het tabblad «Розширення браузера» (src/agenten/TabExtensie.tsx) en de ingeklapte oude toestemmingen (BrowserExtensionPanel). */
 .ag-ext-naar-browser{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-left:5px solid var(--accent)}
 .ag-ext-naar-browser p{margin:0;flex:1;min-width:min(100%,240px);line-height:1.45}
 .ext-toestemmingen-oud summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--muted);font-size:.9rem}
 .bea-keten h3{margin:0 0 8px;display:flex;align-items:center;gap:6px;font-size:1.05rem}
 .bea-keten h3 svg{width:18px;height:18px}
 .bea-keten-lijst{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.bea-keten-lijst li{display:grid;grid-template-columns:minmax(100px,1fr) minmax(0,2fr) minmax(0,3fr);gap:4px 14px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:.9rem}
+.bea-keten-lijst li{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,2fr) minmax(0,3fr);gap:6px 14px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:.9rem}
 .bea-keten-lijst li:last-child{border-bottom:0}
 .bea-keten-naam{align-self:start}
 .bea-keten-kop{display:block;color:var(--muted);font-size:.75rem;font-weight:600}
 .bea-keten-regel{display:block;font-variant-numeric:tabular-nums}
-@media (max-width:560px){.bea-keten-lijst li{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.bea-keten-lijst li{grid-template-columns:minmax(0,1fr)}}
 .bea-keten-uit{color:var(--warn)}

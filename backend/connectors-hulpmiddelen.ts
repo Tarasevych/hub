@@ -344,7 +344,8 @@ const waitTextProp = { type: 'string', description: p('Текст, на який
 const waitSecondsProp = { type: 'number', description: p('Скільки чекати: від 1 до 15 секунд (типово 10).', 'Hoe lang er gewacht wordt: 1 tot 15 seconden (standaard 10).') };
 const keyProp = { type: 'string', enum: ALLOWED_KEYS, description: p(`Клавіша, яку натиснути: ${ALLOWED_KEYS.join(', ')}.`, `Toets die ingedrukt wordt: ${ALLOWED_KEYS.join(', ')}.`) };
 const formValueProp = { type: 'string', description: p('Текст (до 2000 символів).', 'Tekst (hoogstens 2000 tekens).') };
-const siteUrlProp = { type: 'string', description: p('Повна https-адреса на tarasevych.com або одному з його піддоменів.', 'Volledig https-adres op tarasevych.com of een van zijn subdomeinen.') };
+const siteUrlProp = { type: 'string', description: p('Повна https-адреса на tarasevych.com (або зовнішньому сайті ШІ, позначеному у відкритті приватного слота).', 'Volledig https-adres op tarasevych.com (of op een externe AI-site die in het privéslot is aangevinkt).') };
+const TAB_GROUP_COLORS = ['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange'] as const;
 
 const BROWSER_TOOLS: ToolDef[] = [
   {
@@ -533,7 +534,7 @@ const BROWSER_TOOLS: ToolDef[] = [
   },
   {
     name: 'browser_pages',
-    description: `Select, open or close a Mijn Ruimte tab. ${APPROVAL_NOTE}`,
+    description: `Select, open or close an allowed tab of this slot. ${APPROVAL_NOTE}`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -541,9 +542,40 @@ const BROWSER_TOOLS: ToolDef[] = [
         action: { type: 'string', enum: ['select', 'new', 'close'], description: p('Що зробити: "select" — перейти на вкладку, "new" — відкрити нову, "close" — закрити.', 'Wat er gebeurt: "select" = naar het tabblad gaan, "new" = een nieuw openen, "close" = sluiten.') },
         pageId: { type: 'number', description: p('Номер вкладки з browser_list_tabs (для "select" і "close").', 'Nummer van het tabblad uit browser_list_tabs (voor "select" en "close").') },
         pageIdx: pageIdxProp,
-        url: { type: 'string', description: p('Для "new": https-адреса на tarasevych.com або його піддомені.', 'Voor "new": https-adres op tarasevych.com of een subdomein.') },
+        url: { type: 'string', description: p('Для "new": дозволена https-адреса поточного слота.', 'Voor "new": toegestaan https-adres van het huidige slot.') },
       },
       required: ['action'], additionalProperties: false,
+    },
+  },
+  {
+    name: 'browser_tab_group',
+    description: `Create, update, list or ungroup colored Chrome tab groups for the active AI agent, or open an allowed page directly inside the agent's tab group (extension 0.9.8). ${APPROVAL_NOTE}`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        browser: browserProp,
+        action: { type: 'string', enum: ['list', 'group', 'open', 'update', 'ungroup'], description: p('Дія з групою вкладок: "list" — показати групи, "group" — об’єднати вкладки, "open" — відкрити сторінку в групі агента, "update" — перейменувати або змінити колір, "ungroup" — розформувати.', 'Actie op tabbladgroepen: "list" = groepen tonen, "group" = tabbladen groeperen, "open" = pagina in groep van de agent openen, "update" = naam of kleur wijzigen, "ungroup" = groep opheffen.') },
+        title: { type: 'string', description: p('Назва групи вкладок (до 60 символів; типово — ім’я активного агента).', 'Titel van de tabbladgroep (hoogstens 60 tekens; standaard de naam van de actieve agent).') },
+        color: { type: 'string', enum: [...TAB_GROUP_COLORS], description: p('Колір групи Chrome (типово підбирається за кольором активного агента).', 'Kleur van de groep in Chrome (standaard afgeleid van de kleur van de actieve agent).') },
+        url: siteUrlProp,
+        pageIds: { type: 'array', maxItems: 30, items: { type: 'integer', minimum: 0 }, description: p('Номери вкладок із browser_list_tabs для групування або розформування.', 'Tabbladnummers uit browser_list_tabs om te groeperen of los te maken.') },
+        groupId: { type: 'integer', minimum: 0, description: p('Ідентифікатор наявної групи вкладок (для "group", "open", "update" або "ungroup").', 'Id van een bestaande tabbladgroep (voor "group", "open", "update" of "ungroup").') },
+        collapsed: { type: 'boolean', description: p('Чи згорнути групу вкладок (типово ні).', 'Of de tabbladgroep ingeklapt wordt (standaard nee).') },
+      },
+      required: ['action'], additionalProperties: false,
+    },
+  },
+  {
+    name: 'browser_action_log',
+    description: 'Read the extension\'s structured browser action and error journal (recent commands, target page without query string, active agent, duration and exact failure or refusal reason, without field values or secrets). Read-only; use it to diagnose why an action on a page failed and give the administrator a clear root-cause explanation.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        browser: browserProp,
+        limit: { type: 'integer', minimum: 1, maximum: 100, description: p('Скільки останніх записів повернути (від 1 до 100, типово 30).', 'Hoeveel laatste regels terugkomen (1 tot 100, standaard 30).') },
+        failed_only: { type: 'boolean', description: p('Показувати лише помилки та відмови (типово всі дії).', 'Alleen fouten en weigeringen tonen (standaard alle acties).') },
+      },
+      additionalProperties: false,
     },
   },
 ];
@@ -567,19 +599,19 @@ export const scriptExpressie = (f: unknown): string | undefined => {
 export const DEVTOOLS_ALIASES: Record<string, Alias> = {
   list_pages: { target: 'browser_list_tabs', def: { name: 'list_pages', description: 'List the open Mijn Ruimte pages (tabs) with id, title and address. Read-only.', inputSchema: { type: 'object', properties: { browser: browserProp }, additionalProperties: false } }, ann: { readOnlyHint: true, openWorldHint: false } },
   select_page: { target: 'browser_pages', map: (a) => ({ browser: a.browser, action: 'select', ...pagina(a) }), def: { name: 'select_page', description: `Make a Mijn Ruimte page the active one (by "pageId" or "pageIdx" from list_pages). ${APPROVAL_NOTE}`, inputSchema: { type: 'object', properties: { browser: browserProp, pageId: pageIdProp, pageIdx: pageIdxProp }, additionalProperties: false } }, ann: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
-  new_page: { target: 'browser_pages', map: (a) => ({ browser: a.browser, action: 'new', url: a.url }), def: { name: 'new_page', description: `Open a new tab with an https address on tarasevych.com. ${APPROVAL_NOTE}`, inputSchema: { type: 'object', properties: { browser: browserProp, url: { type: 'string', description: p('https-адреса на tarasevych.com або його піддомені.', 'https-adres op tarasevych.com of een subdomein.') } }, required: ['url'], additionalProperties: false } }, ann: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
+  new_page: { target: 'browser_pages', map: (a) => ({ browser: a.browser, action: 'new', url: a.url }), def: { name: 'new_page', description: `Open a new tab with an allowed https address of this slot. ${APPROVAL_NOTE}`, inputSchema: { type: 'object', properties: { browser: browserProp, url: { type: 'string', description: p('Дозволена https-адреса поточного слота.', 'Toegestaan https-adres van het huidige slot.') } }, required: ['url'], additionalProperties: false } }, ann: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
   close_page: { target: 'browser_pages', map: (a) => ({ browser: a.browser, action: 'close', ...pagina(a) }), def: { name: 'close_page', description: `Close a Mijn Ruimte tab (never the last one; by "pageId" or "pageIdx"). ${APPROVAL_NOTE}`, inputSchema: { type: 'object', properties: { browser: browserProp, pageId: pageIdProp, pageIdx: pageIdxProp }, additionalProperties: false } }, ann: { readOnlyHint: false, destructiveHint: true, openWorldHint: false } },
   navigate_page: {
     target: 'browser_open',
     map: (a) => (a.type && a.type !== 'url' ? { __target: 'browser_history', browser: a.browser, action: a.type } : { browser: a.browser, url: a.url }),
     def: {
-      name: 'navigate_page', description: `Go to an https address on tarasevych.com, or back/forward/reload in the active tab. ${APPROVAL_NOTE}`,
+      name: 'navigate_page', description: `Go to an allowed https address of this slot, or back/forward/reload in the active tab. ${APPROVAL_NOTE}`,
       inputSchema: {
         type: 'object',
         properties: {
           browser: browserProp,
           type: { type: 'string', enum: ['url', 'back', 'forward', 'reload'], description: p('Вид переходу: "url" — за адресою (типово), "back" — назад, "forward" — вперед, "reload" — оновити.', 'Soort navigatie: "url" = naar een adres (standaard), "back" = terug, "forward" = vooruit, "reload" = vernieuwen.') },
-          url: { type: 'string', description: p('Обов’язково для "url": https-адреса на tarasevych.com або його піддомені.', 'Verplicht bij "url": https-adres op tarasevych.com of een subdomein.') },
+          url: { type: 'string', description: p('Обов’язково для "url": дозволена https-адреса поточного слота.', 'Verplicht bij "url": toegestaan https-adres van het huidige slot.') },
         },
         additionalProperties: false,
       },
@@ -651,6 +683,8 @@ const ANNOTATIONS: Record<string, ToolAnnotations> = {
   browser_console: { readOnlyHint: true, openWorldHint: false },
   browser_network: { readOnlyHint: true, openWorldHint: false },
   browser_pages: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  browser_tab_group: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  browser_action_log: { readOnlyHint: true, openWorldHint: false },
   github_get: { readOnlyHint: true, openWorldHint: true },
   app_deploy: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   app_deploy_status: { readOnlyHint: true, openWorldHint: false },
@@ -678,6 +712,7 @@ export const TOOL_TO_COMMAND: Record<string, string> = {
   browser_select_option: 'browser.select', browser_press_key: 'browser.key', browser_screenshot: 'browser.screenshot', browser_get_deep_diagnostics: 'browser.deep_diagnostics', browser_invoke_action: 'browser.invoke',
   browser_click: 'browser.click', browser_type: 'browser.type',
   browser_hover: 'browser.hover', browser_fill_form: 'browser.fill_form', browser_console: 'browser.console', browser_network: 'browser.network', browser_pages: 'browser.pages',
+  browser_tab_group: 'browser.tab_group', browser_action_log: 'browser.action_log',
   browser_script: 'browser.script',
   browser_local_ai: 'browser.lokale_ai',
   app_deploy: 'apps.deploy', app_deploy_status: 'apps.status', app_list: 'apps.list', app_logs: 'apps.logs', app_versions: 'apps.versions',
@@ -690,7 +725,7 @@ const isBrowserAgent = (a: store.AgentRow) => a.platform === 'browser';
 // browser_open wacht alleen als de gebruiker navigatie niet automatisch heeft toegestaan, maar telt altijd mee.
 const NEEDS_APPROVAL = new Set(['machine_write_file', 'machine_exec', 'docker_manage_container',
   'browser_open', 'browser_invoke_action', 'browser_click', 'browser_type', 'browser_history', 'browser_select_option', 'browser_press_key', 'browser_screenshot', 'browser_get_deep_diagnostics',
-  'browser_hover', 'browser_fill_form', 'browser_pages', 'browser_script',
+  'browser_hover', 'browser_fill_form', 'browser_pages', 'browser_tab_group', 'browser_script',
   'app_deploy', 'app_rollback', 'app_control', 'app_route', 'app_secret_delete']);
 // De extensie mag alleen naar eigen adressen: https, geen inloggegevens in de URL, host = tarasevych.com of een subdomein.
 export function isOwnSiteUrl(raw: unknown): boolean {
@@ -698,6 +733,15 @@ export function isOwnSiteUrl(raw: unknown): boolean {
   try {
     const u = new URL(raw);
     return u.protocol === 'https:' && !u.username && !u.password && (u.hostname === 'tarasevych.com' || u.hostname.endsWith('.tarasevych.com'));
+  } catch { return false; }
+}
+const AI_HOSTS_SET = new Set(['claude.ai', 'chatgpt.com', 'gemini.google.com', 'grok.com', 'copilot.microsoft.com']);
+export function isOwnOfAiUrl(raw: unknown): boolean {
+  if (isOwnSiteUrl(raw)) return true;
+  if (typeof raw !== 'string' || raw.length > 2000) return false;
+  try {
+    const u = new URL(raw);
+    return u.protocol === 'https:' && !u.username && !u.password && u.port === '' && AI_HOSTS_SET.has(u.hostname);
   } catch { return false; }
 }
 const ACTION_ID = /^[a-z][a-z0-9_]{0,63}$/;
@@ -750,7 +794,7 @@ function validateParams(name: string, args: any): string | null {
     if (typeof args.tekst !== 'string' || !args.tekst.trim() || args.tekst.length > LOKALE_AI_MAX) return `Invalid "tekst": 1-${LOKALE_AI_MAX} characters.`;
     for (const k of ['bron', 'doel'] as const) if (args[k] !== undefined && (typeof args[k] !== 'string' || !TAALCODE.test(args[k]))) return `Invalid "${k}": a language code such as "en", "uk" or "nl".`;
   }
-  if (name === 'browser_open' && !isOwnSiteUrl(args.url)) return 'Invalid "url": only https addresses on tarasevych.com or its subdomains are allowed (for example "https://mail.tarasevych.com/").';
+  if (name === 'browser_open' && !isOwnOfAiUrl(args.url)) return 'Invalid "url": only https addresses on tarasevych.com (or external AI sites unlocked in the private slot) are allowed.';
   if (name === 'browser_invoke_action') {
     if (typeof args.action !== 'string' || !ACTION_ID.test(args.action)) return 'Invalid "action": use an action id from browser_snapshot (lowercase letters, digits and "_").';
     if (args.args !== undefined && (typeof args.args !== 'object' || args.args === null || Array.isArray(args.args) || JSON.stringify(args.args).length > 4000)) return 'Invalid "args": use a small JSON object.';
@@ -780,8 +824,21 @@ function validateParams(name: string, args: any): string | null {
   }
   if (name === 'browser_pages') {
     if (!['select', 'new', 'close'].includes(args.action)) return 'Invalid "action".';
-    if (args.action === 'new' && !isOwnSiteUrl(args.url)) return 'Invalid "url": only https addresses on tarasevych.com or its subdomains are allowed.';
+    if (args.action === 'new' && !isOwnOfAiUrl(args.url)) return 'Invalid "url": only https addresses on tarasevych.com (or external AI sites unlocked in the private slot) are allowed.';
     if (args.action !== 'new' && !Number.isInteger(args.pageId) && !(Number.isInteger(args.pageIdx) && args.pageIdx >= 0 && args.pageIdx <= 99)) return 'Invalid "pageId": use an id (or "pageIdx", the position) from list_pages.';
+  }
+  if (name === 'browser_tab_group') {
+    if (!['list', 'group', 'open', 'update', 'ungroup'].includes(args.action)) return 'Invalid "action": use "list", "group", "open", "update" or "ungroup".';
+    if (args.action === 'open' && !isOwnOfAiUrl(args.url)) return 'Invalid "url": pass a valid https address allowed in this slot.';
+    if (args.title !== undefined && (typeof args.title !== 'string' || !args.title.trim() || args.title.length > 60)) return 'Invalid "title": 1-60 characters.';
+    if (args.color !== undefined && !(TAB_GROUP_COLORS as readonly unknown[]).includes(args.color)) return `Invalid "color": use one of ${TAB_GROUP_COLORS.join(', ')}.`;
+    if (args.pageIds !== undefined && (!Array.isArray(args.pageIds) || !args.pageIds.length || args.pageIds.length > 30 || !args.pageIds.every((x: unknown) => Number.isInteger(x) && Number(x) >= 0))) return 'Invalid "pageIds": 1 to 30 tab ids from browser_list_tabs.';
+    if (args.groupId !== undefined && (!Number.isInteger(args.groupId) || args.groupId < 0)) return 'Invalid "groupId".';
+    if (args.collapsed !== undefined && typeof args.collapsed !== 'boolean') return 'Invalid "collapsed": use true or false.';
+  }
+  if (name === 'browser_action_log') {
+    if (args.limit !== undefined && (!Number.isInteger(args.limit) || args.limit < 1 || args.limit > 100)) return 'Invalid "limit": 1-100.';
+    if (args.failed_only !== undefined && typeof args.failed_only !== 'boolean') return 'Invalid "failed_only": use true or false.';
   }
   if (name === 'browser_script') {
     if (typeof args.expression !== 'string' || !args.expression.trim() || args.expression.length > 4000 || /[\u0000-\u0008\u000b-\u001f\u007f]/.test(args.expression)) return 'Invalid "expression": use a non-empty string of at most 4000 characters without control characters.';
@@ -1064,7 +1121,7 @@ export async function describeTools(userId: string): Promise<ToolInfo[]> {
     if (DEV_GEBRUIKER_NAMEN.has(t.name) || ECO_V2_NAMEN.has(t.name)) return t.annotations?.readOnlyHint === true ? 'read' : 'write';
     if (t.name === 'browser_open' || t.name === 'browser_history') return 'navigate';
     if (['browser_invoke_action', 'browser_click', 'browser_type', 'browser_select_option', 'browser_press_key', 'browser_hover', 'browser_fill_form'].includes(t.name)) return 'interact';
-    if (t.name === 'browser_pages') return 'navigate';
+    if (t.name === 'browser_pages' || t.name === 'browser_tab_group') return 'navigate';
     if (t.name === 'browser_screenshot' || t.name === 'browser_get_deep_diagnostics') return 'advanced';
     return NEEDS_APPROVAL.has(t.name) ? 'execute' : 'read';
   };

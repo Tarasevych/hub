@@ -34,7 +34,7 @@ import { stapOpGeldig, stapOpMethode, type StapOpAuth } from './stap-op';
 import * as tp from './tech-profiel';
 import { ruimteOf, type AiRuimte } from '../shared/ai-ruimte';
 import {
-  ADMIN_HOSTS_STANDAARD, AI_ACTIEF_MS, BROWSER_CAPS, BROWSER_CAPS_OUD, capsVoorRollen, EXTENSIE_VERSIE_MATRIX, EXTENSIE_VERSIE_LOKALE_AI, isBrowserCap, isDiagRechtStand, isEindeSoort, isPriveOfAiHost, isAiSiteHost, AI_SITE_TYPES, AI_SITE_HOSTS, isToegestaneHost,
+  ADMIN_HOSTS_STANDAARD, ADMIN_HOSTS_TOEGESTAAN, AI_ACTIEF_MS, BROWSER_CAPS, BROWSER_CAPS_OUD, capsVoorRollen, EXTENSIE_VERSIE_MATRIX, EXTENSIE_VERSIE_LOKALE_AI, EXTENSIE_VERSIE_098, isBrowserCap, isDiagRechtStand, isEindeSoort, isPriveOfAiHost, isAiSiteHost, AI_SITE_TYPES, AI_SITE_HOSTS, isToegestaneHost,
   KLOK_SPELING_MS, MAX_DUUR_MS, MAX_MINUTEN, MAX_MINUTEN_OUD, MIN_EXTENSIE_VERSIE, PRIVE_DAGEN_KEUZES, PRIVE_HOSTS, PRIVE_MAX_DAGEN_OUD, PRIVE_STANDAARD_DAGEN, weigerUitleg,
   type BrowserCap, type DiagRechtStand, type EindeSoort, type ExtensieAgentStatus, type ExtensieBeleid, type ExtensieBrowser, type ExtensieStaat, type ExtensieStatusAntwoord, type Ontgrendeling,
   type OntgrendelingWeergave, type RechtPrive, type RechtTechnisch, type VergrendelReden, type Weigercode,
@@ -244,10 +244,25 @@ export const ontgrendelingVan = (r: Rij): OntgrendelingWeergave => ({
  */
 export const capsVoorVersie = (caps: readonly string[], versie: string | null | undefined): BrowserCap[] =>
   BROWSER_CAPS.filter((c) => caps.includes(c) && (versieMinstens(versie, EXTENSIE_VERSIE_MATRIX) || BROWSER_CAPS_OUD.includes(c)));
-export const grantVan = (r: Rij): Ontgrendeling => ({
-  v: 2, gid: String(r.id), agentId: String(r.agent_id), userId: String(r.user_id), ruimte: ruimteOf(r.ruimte), caps: capsVoorVersie(r.caps, liveVersie(String(r.agent_id))),
-  domeinen: [...r.domeinen].sort(), lokaal: !!r.lokaal, iat: ms(r.begin_op), exp: ms(r.eind_op), nonce: String(r.nonce),
-});
+/**
+ * EXT098-001: een verbonden extensie vóór 0.9.8 kent crm.tarasevych.com niet in haar hostlijsten en weigert > 10 domeinen (VORM/DOMEINEN).
+ * Is de versie bekend én ouder dan 0.9.8, dan filtert de server crm.tarasevych.com en kapt hij op 10 domeinen zodat 0.9.7 blijft werken
+ * tot de gebruiker 0.9.8 herlaadt. Bij een onbekende (lege) versie of ≥ 0.9.8 gaan alle domeinen mee.
+ */
+export function domeinenVoorVersie(domeinen: readonly string[], ruimte: AiRuimte, versie: string | null | undefined): string[] {
+  const gesorteerd = [...domeinen].sort();
+  if (!versie || versieMinstens(versie, EXTENSIE_VERSIE_098)) return gesorteerd;
+  const zonderCrm = gesorteerd.filter((d) => d !== 'crm.tarasevych.com').slice(0, 10);
+  return zonderCrm.length ? zonderCrm : [ruimte === 'prive' ? 'hub.tarasevych.com' : 'admin.tarasevych.com'];
+}
+export const grantVan = (r: Rij): Ontgrendeling => {
+  const ruimte = ruimteOf(r.ruimte);
+  const versie = liveVersie(String(r.agent_id));
+  return {
+    v: 2, gid: String(r.id), agentId: String(r.agent_id), userId: String(r.user_id), ruimte, caps: capsVoorVersie(r.caps, versie),
+    domeinen: domeinenVoorVersie(r.domeinen, ruimte, versie), lokaal: !!r.lokaal, iat: ms(r.begin_op), exp: ms(r.eind_op), nonce: String(r.nonce),
+  };
+};
 
 /** Opdrachtsleutel van de koppeling (alleen hier en in de extensie bekend). null = oude koppeling zonder sleutel. */
 async function opdrachtSleutel(agentId: string): Promise<string | null> {
@@ -544,22 +559,33 @@ export async function controleerBrowserOpdracht(agentId: string, userId: string,
   const domeinen = ruimte === 'prive' ? r.domeinen.filter(isPriveOfAiHost) : r.domeinen;
   const urls = grants.commandUrls(params);
   const buiten = urls.filter((u) => !domeinen.includes(hostVan(u)));
-  // EXTUI-001: адреса на сайті ШІ — лише для команд читання (AI_SITE_TYPES). Navigeren/klikken op een AI-site: altijd weigeren.
-  const aiFout = aiSiteOpdrachtFout(type, urls);
+  // EXT098-001: op aangevinkte AI-sites in het privéslot gelden de verleende mogelijkheden uit matrix en ontgrendeling; alleen
+  // site-interne acties (browser.invoke) en technische debuggeropdrachten blijven uitgesloten.
+  const aiFout = aiSiteOpdrachtFout(type, urls, liveVersie(agentId));
   if (aiFout) return { ok: false, fout: aiFout };
+  if ((type === 'browser.tab_group' || type === 'browser.action_log') && liveVersie(agentId) && !versieMinstens(liveVersie(agentId), EXTENSIE_VERSIE_098)) {
+    return { ok: false, fout: `EXTENSIE_VERSIE: "${type}" needs Mijn Ruimte browser extension ${EXTENSIE_VERSIE_098} or newer (currently ${liveVersie(agentId)}). Tell the user to reload or update the extension at ${BROWSER_BEHEER_PAD_EN}; do not retry.` };
+  }
   if (buiten.length) {
     return { ok: false, fout: `EXTENSIE_HOST: the extension is unlocked only for ${domeinen.join(', ')}; this address is outside. The user adds the page when opening access at ${BROWSER_BEHEER_PAD_EN}. Tell the user, do not retry with another address.` };
   }
   return { ok: true, gid: String(r.id), ruimte };
 }
 
+const AI_SITE_LEES_OUD: readonly string[] = ['browser.tabs', 'browser.snapshot', 'browser.scroll', 'browser.wait'];
 /**
- * EXTUI-001: команда з адресою на сайті ШІ дозволена лише для читання (AI_SITE_TYPES). Повертає текст відмови або null.
- * Een opdracht met een adres op een AI-site mag alleen lezen; navigeren, klikken of typen daar wordt altijd geweigerd.
+ * EXT098-001: op een aangevinkte AI-site zijn alle opdrachten uit AI_SITE_TYPES toegestaan (mits de matrix en ontgrendeling de
+ * bijbehorende mogelijkheid geven). Extensies ouder dan 0.9.8 ondersteunen daar nog alleen lezen (AI_SITE_LEES_OUD).
  */
-export function aiSiteOpdrachtFout(type: string, urls: readonly string[]): string | null {
-  if (!urls.some((u) => isAiSiteHost(hostVan(u))) || AI_SITE_TYPES.includes(type)) return null;
-  return 'EXTENSIE_AI_SITE: on AI sites the extension only reads (snapshot, scroll, wait, list tabs); it never navigates, clicks or types there. Tell the user; do not retry.';
+export function aiSiteOpdrachtFout(type: string, urls: readonly string[], versie?: string): string | null {
+  if (!urls.some((u) => isAiSiteHost(hostVan(u)))) return null;
+  if (!(AI_SITE_TYPES as readonly string[]).includes(type)) {
+    return `EXTENSIE_AI_SITE: "${type}" is only available on Mijn Ruimte itself, not on external AI sites. Use standard DOM/navigation commands instead.`;
+  }
+  if (versie && !versieMinstens(versie, EXTENSIE_VERSIE_098) && !AI_SITE_LEES_OUD.includes(type)) {
+    return `EXTENSIE_VERSIE: interacting or navigating on external AI sites needs extension ${EXTENSIE_VERSIE_098} or newer (currently ${versie}). Tell the user to update the extension at ${BROWSER_BEHEER_PAD_EN}; do not retry.`;
+  }
+  return null;
 }
 
 /** Technische grant: moet een activatie_id hebben en de ankersessie van de site moet nog leven. Geeft een fouttekst of null. */
@@ -644,8 +670,10 @@ export async function extensieStatus(u: tp.Gebruiker, tabContext: string, sessie
     const m = live ? meldingen.get(a.id) : undefined;
     const rij = rijen.find((x) => x.agent_id === a.id);
     const ruimte = ruimteOf(a.ruimte);
+    const versie = m?.versie || live?.versie || a.agent_version || '';
     return {
-      agentId: a.id, naam: a.name, ruimte, browserId: browserIdVan(a), online: !!live, versie: m?.versie || live?.versie || a.agent_version || '',
+      agentId: a.id, naam: a.name, ruimte, browserId: browserIdVan(a), online: !!live, versie,
+      vereist098: Boolean(versie && !versieMinstens(versie, EXTENSIE_VERSIE_098)),
       staat: m?.staat ?? 'onbekend', ontgrendeling: rij ? ontgrendelingVan(rij) : null, ai: aiStand(a.id, nu),
       lokaal: { verbonden: m?.lokaalVerbonden === true }, laatstGezien: a.last_seen_at ? ms(a.last_seen_at) : null,
       ...(ruimte === 'prive' ? { toestemming: await priveToestemming(u.id, a.id, beleid).catch(() => ({ caps: [] as BrowserCap[], tot: null })) } : {}),
@@ -711,34 +739,34 @@ export function uitdagingVoor(userId: string, b: Binding): string {
  * wat een extensie < 0.7.0 aanvaardt (8 u technisch / 30 d privé) gaat alleen naar een extensie die hem kan controleren
  * (TERMIJN_VEREIST_UPDATE); de bovengrens van het beleid kapt stil (het voorstel toont het werkelijke einde).
  */
-function termijnKiezen(input: Record<string, unknown>, ruimte: AiRuimte, o: { nu: number; activatieEind: number | null; plafondMs: number; versie: string; oudMs: number }): { eind: number; soort: EindeSoort; overleeft: boolean; termijn: TermijnId | null } {
+function termijnKiezen(input: Record<string, unknown>, ruimte: AiRuimte, o: { nu: number; activatieEind: number | null; plafondMs: number; versie: string; oudMs: number }): { eind: number; soort: EindeSoort; overleeft: boolean; termijn: TermijnId | null; gekapt: boolean } {
   const t: Termijn | null = input.termijn === undefined || input.termijn === null ? null : termijnVan(input.termijn);
   if (input.termijn !== undefined && input.termijn !== null && !t) weiger('DUUR_ONGELDIG', 'termijn', ruimte);
   if (t?.alleenTechnisch && ruimte !== 'technisch') weiger('DUUR_ONGELDIG', 'termijn-technisch', ruimte);
   if (!t && input.tot !== undefined && input.tot !== null) {
     // EXTUI-001 (16.11, побажання Павла): «Закрити до дати» — власний момент закриття з календаря (мс від епохи).
-    // Ті самі межі, що й у плиток: не раніше ніж за MIN_MINUTEN, не довше за максимум простору; правила власника й кінець
-    // технічної активації скорочують мовчки (передпереглядання показує справжній кінець, passkey підписує саме його).
-    // «Sluiten op datum»: eigen sluitmoment uit de kalender; zelfde grenzen als de tegels, beleid en activering korten stil in.
     const tot = Number(input.tot);
     if (!Number.isFinite(tot) || tot < o.nu + MIN_MINUTEN * 60_000 - KLOK_SPELING_MS || tot > o.nu + MAX_DUUR_MS[ruimte] + KLOK_SPELING_MS) weiger('DUUR_ONGELDIG', 'tot', ruimte);
-    const eind = Math.min(Math.round(tot), o.activatieEind ?? Infinity, o.nu + o.plafondMs);
+    const gewenst = Math.min(Math.round(tot), o.activatieEind ?? Infinity);
+    const eind = Math.min(gewenst, o.nu + o.plafondMs);
     if (eind - o.nu > o.oudMs && !versieMinstens(o.versie, EXTENSIE_VERSIE_MATRIX)) weiger('TERMIJN_VEREIST_UPDATE', o.versie, ruimte);
-    return { eind, soort: ruimte === 'technisch' ? 'tech-einde' : 'duur', overleeft: false, termijn: null };
+    return { eind, soort: ruimte === 'technisch' ? 'tech-einde' : 'duur', overleeft: false, termijn: null, gekapt: eind + 1000 < gewenst };
   }
   if (!t) {
     // Oude vorm: minuten (technisch, binnen de activering) of dagen (privé).
     const m = ruimte === 'technisch' ? Math.round(Number(input.minuten)) : Number(input.dagen === undefined || input.dagen === null ? PRIVE_STANDAARD_DAGEN : input.dagen) * 24 * 60;
     if (ruimte === 'technisch' && (!Number.isFinite(m) || m < MIN_MINUTEN || m > MAX_MINUTEN)) weiger('DUUR_ONGELDIG');
     if (ruimte === 'prive' && !(PRIVE_DAGEN_KEUZES as readonly number[]).includes(m / (24 * 60))) weiger('DUUR_ONGELDIG');
-    const eind = Math.min(o.nu + m * 60_000, o.activatieEind ?? Infinity, o.nu + o.plafondMs);
+    const gewenst = Math.min(o.nu + m * 60_000, o.activatieEind ?? Infinity);
+    const eind = Math.min(gewenst, o.nu + o.plafondMs);
     if (eind - o.nu > o.oudMs && !versieMinstens(o.versie, EXTENSIE_VERSIE_MATRIX)) weiger('TERMIJN_VEREIST_UPDATE', o.versie, ruimte);
-    return { eind, soort: ruimte === 'technisch' ? 'tech-einde' : 'duur', overleeft: false, termijn: null };
+    return { eind, soort: ruimte === 'technisch' ? 'tech-einde' : 'duur', overleeft: false, termijn: null, gekapt: eind + 1000 < gewenst };
   }
   const u = termijnEinde(t, o.nu, { ruimte, activatieEind: o.activatieEind, plafondMs: o.plafondMs });
+  const vrij = termijnEinde(t, o.nu, { ruimte, activatieEind: o.activatieEind, plafondMs: TERMIJN_ACHTERVANG_MS });
   // 0111: «до закриття браузера» kan alleen een extensie die haar browsersessie meldt (≥ 0.7.0).
   if ((u.eind - o.nu > o.oudMs || t.soort === 'browser') && !versieMinstens(o.versie, EXTENSIE_VERSIE_MATRIX)) weiger('TERMIJN_VEREIST_UPDATE', o.versie, ruimte);
-  return { eind: u.eind, soort: u.soort, overleeft: u.overleeftActivatie, termijn: t.id };
+  return { eind: u.eind, soort: u.soort, overleeft: u.overleeftActivatie, termijn: t.id, gekapt: u.eind + 1000 < vrij.eind };
 }
 
 /** Gekoppelde browser van deze gebruiker IN DEZE RUIMTE die een ondertekende ontgrendeling kan ontvangen. */
@@ -759,7 +787,7 @@ function domeinenUit(v: unknown, ruimte: AiRuimte): string[] {
   const lijst = ruimte === 'prive' ? PRIVE_HOSTS : null;
   // Standaard (niets gekozen): alleen eigen diensten — AI-sites komen er nooit vanzelf bij.
   if (v === undefined || v === null) return [...(lijst ?? ADMIN_HOSTS_STANDAARD)].sort();
-  const max = lijst ? lijst.length + AI_SITE_HOSTS.length : 10;
+  const max = lijst ? lijst.length + AI_SITE_HOSTS.length : ADMIN_HOSTS_TOEGESTAAN.length;
   if (!Array.isArray(v) || !v.length || v.length > max) weiger('DOMEIN_ONGELDIG', '', ruimte);
   const s = new Set<string>();
   for (const d of v as unknown[]) {
@@ -837,7 +865,8 @@ export async function uitdaging(a: Aanroep, input: Record<string, unknown>) {
     // Beleid kapt de duur (geen fout: het voorstel toont het werkelijke einde). 0110: termijn naar keuze; de activering is geen
     // grens meer als de eigenaar zelf langer koos (overleeft) — technische hulpmiddelen eisen bij gebruik toch een lopende activering.
     const activatieEind = act.modus === 'tijd' ? act.eind : null;
-    const keuze = termijnKiezen(input, 'technisch', { nu, activatieEind, plafondMs: Math.min(r.maxMinuten, MAX_MINUTEN) * 60_000, versie: verbindingen.get(agent.id)?.versie || agent.agent_version || '', oudMs: MAX_MINUTEN_OUD * 60_000 });
+    const plafondMs = Math.min(r.maxMinuten, MAX_MINUTEN) * 60_000;
+    const keuze = termijnKiezen(input, 'technisch', { nu, activatieEind, plafondMs, versie: verbindingen.get(agent.id)?.versie || agent.agent_version || '', oudMs: MAX_MINUTEN_OUD * 60_000 });
     const eind = keuze.eind;
     if (eind <= nu + 60_000) weiger('TECH_NIET_ACTIEF');
     const binding: Binding = { agentId: agent.id, caps: r.caps, domeinen, lokaal, eind, nonce: randomBytes(16).toString('base64url'), activatieId: act.id, rollen: r.rollen,
@@ -858,7 +887,7 @@ export async function uitdaging(a: Aanroep, input: Record<string, unknown>) {
         challenge, rpId: pk.passkeyRp().rpId, timeout: 120000, userVerification: 'required',
         allowCredentials: rij.keys.map((k) => { const t = pk.transportsVoorGet(k.transports); return { type: 'public-key', id: k.credential_id, ...(t ? { transports: t } : {}) }; }),
       },
-      voorstel: { ruimte: 'technisch' as const, caps: binding.caps, domeinen, eind, rollen: binding.rollen, lokaal, eindeSoort: keuze.soort, overleeftActivatie: keuze.overleeft, termijn: keuze.termijn },
+      voorstel: { ruimte: 'technisch' as const, caps: binding.caps, domeinen, eind, rollen: binding.rollen, lokaal, eindeSoort: keuze.soort, overleeftActivatie: keuze.overleeft, termijn: keuze.termijn, gekapt: keuze.gekapt, beleidPlafondMs: plafondMs },
     };
   });
 }
@@ -930,19 +959,21 @@ export async function priveOntgrendelen(a: Aanroep, input: Record<string, unknow
     if (!caps.length || !tot) weiger('GEEN_BROWSER_RECHTEN', '', 'prive');
     // 0110: de termijn (en of deze extensie hem kan controleren) vóór de step-up: geen venster voor iets dat toch geweigerd wordt.
     const nu = Date.now();
-    const keuze = termijnKiezen(input, 'prive', { nu, activatieEind: null, plafondMs: Math.min(maxDuurMs(beleid, 'prive'), MAX_DUUR_MS.prive), versie: verbindingen.get(agent.id)?.versie || agent.agent_version || '', oudMs: PRIVE_MAX_DAGEN_OUD * 86_400_000 });
+    const plafondMs = Math.min(maxDuurMs(beleid, 'prive'), MAX_DUUR_MS.prive);
+    const keuze = termijnKiezen(input, 'prive', { nu, activatieEind: null, plafondMs, versie: verbindingen.get(agent.id)?.versie || agent.agent_version || '', oudMs: PRIVE_MAX_DAGEN_OUD * 86_400_000 });
     // Pas nu (alles is verder in orde) de bevestiging van deze sessie: geen venster voor iets dat toch geweigerd wordt.
     const sa = stapOpAuth(a);
     if (!(await stapOpGeldig(sa, Date.now(), { onthoud: false }))) weiger('STEP_UP_REQUIRED'); // ontgrendelen van de extensie vraagt altijd
     const methode = (await stapOpMethode(sa).catch(() => '')) || 'stap-op';
     const eind = Math.min(tot!, keuze.eind);
+    const gekapt = keuze.gekapt || eind + 1000 < keuze.eind;
     if (eind <= nu + 60_000) weiger('GEEN_BROWSER_RECHTEN', 'toestemming eindigt', 'prive');
     const { nieuw, verzonden } = await nieuweRij(a.user.id, agent.id, { ruimte: 'prive', activatieId: null, caps, domeinen, lokaal, rollen: [], nonce: randomBytes(16).toString('base64url'), eind, vinger: null, bevestigdMet: methode.slice(0, 20),
       eindeSoort: keuze.soort, overleeftActivatie: false, versie: verbindingen.get(agent.id)?.versie || agent.agent_version || '' });
     await audit(a.user.id, 'owner.extensie.ontgrendeld', 'success', {
-      ruimte: 'prive', agentId: agent.id, gid: String(nieuw.id), caps, domeinen, lokaal, termijn: keuze.termijn ?? input.dagen ?? PRIVE_STANDAARD_DAGEN, eindeSoort: keuze.soort, eind: new Date(ms(nieuw.eind_op)).toISOString(), bevestigdMet: methode, verzonden, dienst: a.service,
+      ruimte: 'prive', agentId: agent.id, gid: String(nieuw.id), caps, domeinen, lokaal, termijn: keuze.termijn ?? input.dagen ?? PRIVE_STANDAARD_DAGEN, eindeSoort: keuze.soort, eind: new Date(ms(nieuw.eind_op)).toISOString(), bevestigdMet: methode, verzonden, dienst: a.service, gekapt,
     });
-    return { ontgrendeling: ontgrendelingVan(nieuw), verzonden };
+    return { ontgrendeling: ontgrendelingVan(nieuw), verzonden, gekapt, beleidPlafondMs: plafondMs };
   });
 }
 
@@ -977,6 +1008,47 @@ export async function capsHerzien(userId: string, ruimte: AiRuimte, unie: readon
     n += 1;
   }
   return n;
+}
+
+/**
+ * EXT098-001: toegestane pagina’s (domeinen) op een LOPENDE ontgrendeling direct herzien zonder de gekozen termijn te verliezen.
+ * Inperken (alle nieuwe domeinen stonden er al in) gebeurt meteen; verruimen vraagt een verse step-up (en in het technische slot een
+ * actief technisch profiel). Daarna wordt de ontgrendeling meteen opnieuw ondertekend en naar de extensie geduwd.
+ */
+export async function domeinenHerzien(a: Aanroep, input: Record<string, unknown>): Promise<{ ok: true; herzien: number; ontgrendeling: OntgrendelingWeergave | null }> {
+  const ruimte: AiRuimte = input.ruimte === 'technisch' ? 'technisch' : input.ruimte === 'prive' ? 'prive' : weiger('ONGELDIG', 'ruimte');
+  return metAudit(a.user, input.agentId, ruimte, async () => {
+    if (!sessieSleutel(a)) weiger('NIET_INGELOGD');
+    const nieuw = domeinenUit(input.domeinen, ruimte);
+    const agentId = typeof input.agentId === 'string' && UUID.test(input.agentId) ? input.agentId : null;
+    const rijen = (await lopendeRijen([a.user.id])).filter((r) => ruimteOf(r.ruimte) === ruimte && (!agentId || String(r.agent_id) === agentId));
+    if (!rijen.length) weiger('ONTGRENDELING_ONBEKEND', '', ruimte);
+    const wordtRuimer = rijen.some((r) => nieuw.some((d) => !r.domeinen.includes(d)));
+    if (wordtRuimer) {
+      if (ruimte === 'technisch') {
+        const rt = await recht(a.user, a.tabContext, sessieVan(a));
+        if (rt.code) weiger(rt.code);
+      }
+      if (!(await stapOpGeldig(stapOpAuth(a), Date.now(), { onthoud: false }))) weiger('STEP_UP_REQUIRED', 'domeinen', ruimte);
+    }
+    let n = 0;
+    let laatste: OntgrendelingWeergave | null = null;
+    for (const r of rijen) {
+      const oud = [...r.domeinen].sort();
+      if (nieuw.length === oud.length && nieuw.every((d, i) => d === oud[i])) {
+        laatste = ontgrendelingVan(r);
+        continue;
+      }
+      const u = (await sys().query(`UPDATE app.extensie_ontgrendelingen o SET domeinen = $3 WHERE o.id = $1 AND o.user_id = $2 AND ${ACTIEF} RETURNING *`, [r.id, a.user.id, nieuw])).rows[0] as Rij | undefined;
+      if (!u) continue;
+      const m = await ondertekend(u);
+      if (m) grants.pushNaarAgent(a.user.id, String(u.agent_id), m);
+      await audit(a.user.id, 'owner.extensie.domeinen-herzien', 'success', { gid: String(u.id), ruimte, agentId: String(u.agent_id), van: oud, naar: nieuw });
+      laatste = ontgrendelingVan(u);
+      n += 1;
+    }
+    return { ok: true as const, herzien: n, ontgrendeling: laatste };
+  });
 }
 
 /** HTTP-terugval van de extensie (WS dicht): Authorization: Bearer <agenttoken>, body {gid, reden}. */

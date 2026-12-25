@@ -10,6 +10,8 @@ export const ALLOWED_COMMANDS = [
   'browser.audit', // 0.5.0
   'browser.script', // 0.7.0: evaluate_script via chrome.debugger (alleen technisch slot, pakket «diagnose», cap browser.script)
   'browser.lokale_ai', // 0.9.6 (LAI-CON-001): ingebouwde AI van Chrome via offscreen.html; tekst via een eenmalig ticket, nooit in params
+  'browser.tab_group', // 0.9.8 (EXT098-001): gekleurde tabbladgroepen per agent
+  'browser.action_log', // 0.9.8 (EXT098-001): leesbaar actie- en foutoverzicht van de extensie
 ];
 
 /** Toetsen die de extensie mag indrukken (alleen navigatie, geen letters of sneltoetsen). */
@@ -139,7 +141,8 @@ export const TYPE_CAPABILITY = {
   'browser.audit': 'browser.read', 'browser.script': 'browser.script',
   // 0.9.6: rekent alleen op dit apparaat, leest geen pagina (zelfde cap als de server: browser.read).
   'browser.lokale_ai': 'browser.read',
-  'browser.navigate': 'browser.navigate', 'browser.history': 'browser.navigate', 'browser.pages': 'browser.navigate',
+  'browser.action_log': 'browser.read',
+  'browser.navigate': 'browser.navigate', 'browser.history': 'browser.navigate', 'browser.pages': 'browser.navigate', 'browser.tab_group': 'browser.navigate',
   'browser.invoke': 'browser.interact', 'browser.click': 'browser.interact', 'browser.type': 'browser.interact', 'browser.select': 'browser.interact',
   'browser.key': 'browser.interact', 'browser.hover': 'browser.interact', 'browser.fill_form': 'browser.interact',
   'browser.screenshot': 'browser.screenshot', 'browser.deep_diagnostics': 'browser.debug',
@@ -166,7 +169,7 @@ export const LOKAAL_CAPS = Object.freeze(['browser.read']);
 /** Alle hosts die bij een ontgrendeling gekozen mogen worden (eigen diensten). */
 export const ADMIN_HOSTS_TOEGESTAAN = Object.freeze([
   'admin.tarasevych.com', 'mcp.tarasevych.com', 'hub.tarasevych.com', 'id.tarasevych.com', 'ai.tarasevych.com',
-  'mail.tarasevych.com', 'cloud.tarasevych.com', 'github.tarasevych.com', 'huis.tarasevych.com', 'api.tarasevych.com',
+  'mail.tarasevych.com', 'cloud.tarasevych.com', 'crm.tarasevych.com', 'github.tarasevych.com', 'huis.tarasevych.com', 'api.tarasevych.com',
 ]);
 /** 0.7.0: de eigenaar kiest de termijn zelf (tot een jaar, beide ruimtes); 480 was de grens tot 0.6.2 (MAX_MINUTEN_OUD op de server). */
 export const MAX_MINUTEN = 366 * 24 * 60;
@@ -239,19 +242,24 @@ export const isRuimte = (v) => v === 'prive' || v === 'technisch';
 export const ruimteOf = (v) => (v === 'technisch' ? 'technisch' : 'prive');
 /** Eigen diensten van de gebruiker (slot prive). NOOIT admin.* of api.*. */
 export const PRIVE_HOSTS = Object.freeze([
-  'hub.tarasevych.com', 'mail.tarasevych.com', 'cloud.tarasevych.com', 'ai.tarasevych.com', 'id.tarasevych.com',
+  'hub.tarasevych.com', 'mail.tarasevych.com', 'cloud.tarasevych.com', 'crm.tarasevych.com', 'ai.tarasevych.com', 'id.tarasevych.com',
   'github.tarasevych.com', 'huis.tarasevych.com', 'mcp.tarasevych.com',
 ]);
 /** Hosts die een ontgrendeling van deze ruimte mag noemen. */
 export const hostsVoorRuimte = (ruimte) => (ruimte === 'technisch' ? ADMIN_HOSTS_TOEGESTAAN : PRIVE_HOSTS);
 /**
- * 0.9.5 (EXTUI-001, рішення власника 16.11.2026): сайти ШІ. Лише слот 'prive', лише якщо (1) Chrome дав розширенню дозвіл
- * (optional_host_permissions, перемикач «Сайти ШІ» в налаштуваннях), (2) користувач позначив цей сайт у підписаному відкритті
- * доступу на сайті (domeinen) і (3) лише ЧИТАННЯ: AI_SITE_TYPES. Ніякого мосту, ніяких кліків чи введення тексту там.
- * Zelfde lijst als shared/extensie-ontgrendeling.ts AI_SITE_HOSTS (tests/eenheid vergelijkt ze).
+ * 0.9.8 (EXT098-001, рішення власника 25.12.2026): зовнішні сайти ШІ у приватному слоті працюють за матрицею дозволів і підписаною
+ * політикою власника, лише якщо (1) Chrome надав розширенню дозвіл (optional_host_permissions) та (2) сайт позначений у відкритті
+ * доступу (domeinen). Ніякого моста (bridge.js) там не ставиться; дії виконуються в ISOLATED world з візуальною підсвіткою агента.
+ * Zelfde lijst als shared/extensie-ontgrendeling.ts AI_SITE_HOSTS en AI_SITE_TYPES (tests/eenheid vergelijkt ze).
  */
 export const AI_SITE_HOSTS = Object.freeze(['claude.ai', 'chatgpt.com', 'gemini.google.com', 'grok.com', 'copilot.microsoft.com']);
-export const AI_SITE_TYPES = Object.freeze(['browser.tabs', 'browser.snapshot', 'browser.scroll', 'browser.wait']);
+export const AI_SITE_TYPES = Object.freeze([
+  'browser.tabs', 'browser.snapshot', 'browser.scroll', 'browser.wait',
+  'browser.navigate', 'browser.pages', 'browser.history', 'browser.tab_group',
+  'browser.click', 'browser.hover', 'browser.type', 'browser.fill_form', 'browser.select', 'browser.key',
+  'browser.screenshot', 'browser.action_log',
+]);
 /** https, exacte host uit AI_SITE_HOSTS, zonder poort en inloggegevens. */
 export function isAiSiteUrl(raw) {
   if (typeof raw !== 'string' || raw.length > 2000) return false;
@@ -366,7 +374,7 @@ function vormOntgrendeling(g) {
     && typeof g.agentId === 'string' && VEILIG_ID.test(g.agentId) && typeof g.userId === 'string' && VEILIG_ID.test(g.userId)
     && isRuimte(g.ruimte)
     && Array.isArray(g.caps) && g.caps.length > 0 && g.caps.length <= BROWSER_CAPS.length && g.caps.every((c) => typeof c === 'string') && UNIEK(g.caps)
-    && Array.isArray(g.domeinen) && g.domeinen.length > 0 && g.domeinen.length <= ADMIN_HOSTS_TOEGESTAAN.length && g.domeinen.every((d) => typeof d === 'string') && UNIEK(g.domeinen)
+    && Array.isArray(g.domeinen) && g.domeinen.length > 0 && g.domeinen.length <= ondertekendeHostsVoorRuimte(g.ruimte).length && g.domeinen.every((d) => typeof d === 'string') && UNIEK(g.domeinen)
     && typeof g.lokaal === 'boolean' && Number.isSafeInteger(g.iat) && g.iat > 0 && Number.isSafeInteger(g.exp) && g.exp > 0
     && typeof g.nonce === 'string' && /^[A-Za-z0-9_-]{8,128}$/.test(g.nonce);
   if (!ok) return { code: 'VORM' };
@@ -438,7 +446,8 @@ const keuze = (lijst) => (v) => (typeof v === 'string' && lijst.includes(v) ? go
 const getal = (min, max, geheel = false) => (v) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max && (!geheel || Number.isInteger(v))
   ? goed(v) : mis('WAARDE', `${geheel ? 'geheel ' : ''}getal ${min}-${max}`));
 const janee = () => (v) => (typeof v === 'boolean' ? goed(v) : mis('TYPE', 'true of false'));
-const eigenUrl = () => (v) => (typeof v === 'string' && !CONTROLE.test(v) && isOwnSiteUrl(v) ? goed(v) : mis('URL', 'alleen https-adressen op tarasevych.com zonder inloggegevens'));
+const eigenUrl = () => (v) => (typeof v === 'string' && !CONTROLE.test(v) && (isOwnSiteUrl(v) || isAiSiteUrl(v)) ? goed(v) : mis('URL', 'alleen https-adressen op tarasevych.com of toegestane AI-sites zonder inloggegevens'));
+const GROEP_KLEUREN = ['grey', 'blue', 'red', 'yellow', 'green', 'pink', 'purple', 'cyan', 'orange'];
 const patroon = (re, uitleg) => (v) => (typeof v === 'string' && re.test(v) ? goed(v) : mis('WAARDE', uitleg));
 const lijstVan = (item, min, max) => (v) => {
   if (!Array.isArray(v)) return mis('TYPE', 'lijst verwacht');
@@ -536,6 +545,25 @@ const SCHEMA = Object.freeze({
   // 0.9.6 (LAI-CON-001): functie + eenmalig ticket (de tekst haalt de extensie zelf op bij de server) + talen; nooit de tekst zelf.
   'browser.lokale_ai': { velden: { modus: [keuze(LOKALE_AI_MODI), true], ticket: [patroon(/^[A-Za-z0-9_-]{40,64}$/, 'eenmalig ticket van de server'), true],
     tekens: [getal(1, 20000, true), false], bron: [patroon(TAALCODE, 'taalcode zoals en, uk of nl'), false], doel: [patroon(TAALCODE, 'taalcode zoals en, uk of nl'), false] } },
+  // 0.9.8 (EXT098-001): tabbladgroepen per agentkleur + leesbaar actielogboek voor diagnose door AI en beheerder.
+  'browser.tab_group': {
+    velden: {
+      action: [keuze(['list', 'group', 'open', 'update', 'ungroup']), true],
+      title: [tekst(1, 60), false],
+      color: [keuze(GROEP_KLEUREN), false],
+      url: [eigenUrl(), false],
+      pageIds: [lijstVan(getal(0, 2 ** 31 - 1, true), 1, 30), false],
+      groupId: [getal(0, 2 ** 31 - 1, true), false],
+      collapsed: [janee(), false],
+    },
+    extra: (p) => (p.action === 'open' && p.url === undefined ? mis('VERPLICHT', 'url ontbreekt') : null),
+  },
+  'browser.action_log': {
+    velden: {
+      limit: [getal(1, 100, true), false],
+      failed_only: [janee(), false],
+    },
+  },
 });
 
 /**

@@ -85,6 +85,8 @@ export const MARKERING_ACTIES = Object.freeze({
   'browser.network': ['читає запити', 'leest de verzoeken'],
   'browser.pages': ['дивиться вкладки', 'bekijkt de tabbladen'],
   'browser.tabs': ['дивиться вкладки', 'bekijkt de tabbladen'],
+  'browser.tab_group': ['групує вкладки', 'groepeert tabbladen'],
+  'browser.action_log': ['читає журнал дій', 'leest het actielogboek'],
   'browser.screenshot': ['робить знімок', 'maakt een momentopname'],
   'browser.click': ['натискає', 'klikt'],
   'browser.invoke': ['натискає', 'klikt'],

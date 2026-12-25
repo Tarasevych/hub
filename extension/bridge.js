@@ -95,7 +95,7 @@
 
   // ---- 1b. publieke status (contract 0.6 §5): whitelist per slot, typen gecontroleerd, verder NIETS doorgeven ----
   const STATEN = ['niet-gekoppeld', 'vergrendeld', 'ontgrendeld', 'agent'];
-  const CAPS = ['browser.read', 'browser.navigate', 'browser.interact', 'browser.screenshot', 'browser.debug'];
+  const CAPS = ['browser.read', 'browser.navigate', 'browser.interact', 'browser.screenshot', 'browser.console', 'browser.debug', 'browser.script'];
   const HOST_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
   const PUBLIEK_VELDEN = Object.freeze(['versie', 'profielTab', 'account', 'prive', 'technisch', 'lokaalVerbonden', 'diagnostiek',
     'gekoppeld', 'verbonden', 'staat', 'exp', 'caps', 'domeinen', 'aiVerbonden', 'agentId', 'lokaleAi']);
@@ -399,6 +399,27 @@
     };
   }
 
+  const donkerThema = () => {
+    try {
+      const attr = document.documentElement && (document.documentElement.getAttribute('data-theme') || document.documentElement.getAttribute('data-kleurschema'));
+      if (attr && /dark|donker/i.test(attr)) return true;
+      if (attr && /light|licht/i.test(attr)) return false;
+      return !!(typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches);
+    } catch { return false; }
+  };
+  /** Kleur en opschrift voor de visuele aanwijzer (ai-muis.js) van de actieve AI-agent in deze opdracht. */
+  function visueelVoorOpdracht(bericht, type) {
+    if (!ma) return { kleur: '#0f766e', opschrift: '' };
+    const bron = (bericht && typeof bericht.lezer === 'object' && bericht.lezer) ? bericht.lezer : (lezers.at(-1) || {});
+    const slug = ma.agentSlugUitNaam(bron.slug) ?? ma.agentSlugUitNaam(bron.naam);
+    const naam = slug ? ma.AGENT_NAAM[slug] : String(bron.naam || '').slice(0, 40);
+    const kl = ma.kleurVoorAgent(slug, bron.accent);
+    const kleur = donkerThema() ? kl.donker : kl.licht;
+    const actie = ma.actieTekst(type || bron.type || '');
+    const opschrift = ma.lezerOpschrift({ naam, actie }, nederlandsTaal());
+    return { kleur, opschrift };
+  }
+
   // ---- 3. acties ----
   async function invoke(params) {
     const answer = await askPage({ mrAi: 'invoke', action: String(params.action || ''), args: params.args && typeof params.args === 'object' ? params.args : {} }, 15000);
@@ -418,7 +439,8 @@
     el.scrollIntoView({ block: 'center' });
     const r = el.getBoundingClientRect();
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
-    try { muis && muis.klikMuis(x, y, '#3b82f6'); } catch {}
+    const v = visueelVoorOpdracht(params, 'browser.click');
+    try { muis && muis.klikMuis(x, y, v.kleur, r, v.opschrift); } catch {}
     el.click();
     return { clicked: name, role };
   }
@@ -430,6 +452,10 @@
     if (isSensitiveField(el)) throw new Error('Refused: this is a password or payment field');
     weigerGeenActie(el);
     if (el.disabled || el.readOnly) throw new Error(`"${name}" cannot be edited`);
+    el.scrollIntoView({ block: 'center' });
+    const r = el.getBoundingClientRect();
+    const v = visueelVoorOpdracht(params, 'browser.type');
+    try { muis && muis.toonDoel(r, v.kleur, v.opschrift); } catch {}
     el.focus();
     const text = String(params.text ?? '').slice(0, 2000);
     if (el.isContentEditable) { el.textContent = text; }
@@ -451,6 +477,8 @@
     else if (direction === 'bottom') window.scrollTo({ top: max, behavior: 'instant' });
     else if (direction === 'up' || direction === 'down') window.scrollBy({ top: (direction === 'down' ? 1 : -1) * pages * window.innerHeight, behavior: 'instant' });
     else throw new Error('Invalid direction');
+    const v = visueelVoorOpdracht(params, 'browser.scroll');
+    try { muis && muis.toonScroll(direction, v.kleur, v.opschrift); } catch {}
     return { scrollY: Math.round(window.scrollY), maxScrollY: Math.round(max), atTop: window.scrollY <= 0, atBottom: window.scrollY >= max - 2 };
   }
 
@@ -489,7 +517,8 @@
     el.scrollIntoView({ block: 'center' });
     const r = el.getBoundingClientRect();
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
-    try { muis && muis.toonMuis(x, y, '#3b82f6'); } catch {}
+    const v = visueelVoorOpdracht(params, 'browser.hover');
+    try { muis && muis.toonMuis(x, y, v.kleur, r, v.opschrift); } catch {}
     for (const t of ['pointerover', 'pointerenter', 'mouseover', 'mouseenter', 'pointermove', 'mousemove']) el.dispatchEvent(new MouseEvent(t, { bubbles: t !== 'mouseenter' && t !== 'pointerenter' }));
     return { hovered: name };
   }
@@ -497,7 +526,7 @@
     const list = Array.isArray(params.elements) ? params.elements.slice(0, 20) : [];
     const results = [];
     for (const item of list) {
-      try { results.push({ ok: true, ...type({ name: item.name, uid: item.uid, text: item.value }) }); }
+      try { results.push({ ok: true, ...type({ name: item.name, uid: item.uid, text: item.value, lezer: params.lezer }) }); }
       catch (err) { results.push({ ok: false, name: String(item.name ?? item.uid ?? '').slice(0, 120), error: String((err && err.message) || err).slice(0, 200) }); }
     }
     return { filled: results.filter((r) => r.ok).length, results };
@@ -516,6 +545,9 @@
     let hits = options.filter((x) => x.label.toLowerCase() === wanted || x.value.toLowerCase() === wanted);
     if (hits.length !== 1) hits = options.filter((x) => x.label.toLowerCase().includes(wanted));
     if (hits.length !== 1) throw new Error(hits.length ? `ambiguous: ${hits.length} options match "${params.option}"` : `no option "${params.option}" in "${name}"`);
+    el.scrollIntoView({ block: 'center' });
+    const v = visueelVoorOpdracht(params, 'browser.select');
+    try { muis && muis.toonDoel(el.getBoundingClientRect(), v.kleur, v.opschrift); } catch {}
     el.value = hits[0].value;
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
@@ -530,6 +562,10 @@
     // SEC-002 extensie-02: geen toets op een afgeschermde knop, en geen Enter die een formulier met zo'n knop verstuurt.
     weigerGeenActie(el);
     if (key === 'Enter' && formulierMetAiGeenActie(el)) throw new Error(AI_GEEN_ACTIE_FOUT);
+    if (el !== document.body && el.getBoundingClientRect) {
+      const v = visueelVoorOpdracht(params, 'browser.key');
+      try { muis && muis.toonDoel(el.getBoundingClientRect(), v.kleur, v.opschrift); } catch {}
+    }
     const init = { key, code: key, bubbles: true, cancelable: true };
     el.dispatchEvent(new KeyboardEvent('keydown', init));
     // Door de pagina gegenereerde toetsen activeren zelf niets; de gebruikelijke gevolgen doen we hier bewust na.
@@ -772,7 +808,7 @@
           return sendResponse({ ok: true, data: { lezers: model ? model.lezers.length : 0, extra: model ? model.extra : 0 } });
         }
         // Vlak vóór chrome.tabs.captureVisibleTab: de markering mag niet óp de momentopname staan (zij komt daarna terug).
-        if (message.op === 'markering-verberg') { let uit = false; try { uit = mark ? mark.verberg(message.ms) : false; } catch { uit = false; } let geheim = 0; try { geheim = verbergGeheim(message.ms); } catch { geheim = -1; } return sendResponse({ ok: true, data: { verborgen: uit, geheim } }); }
+        if (message.op === 'markering-verberg') { let uit = false; try { uit = mark ? mark.verberg(message.ms) : false; } catch { uit = false; } try { muis && muis.verbergMuis(); } catch {} let geheim = 0; try { geheim = verbergGeheim(message.ms); } catch { geheim = -1; } return sendResponse({ ok: true, data: { verborgen: uit, geheim } }); }
         if (message.op === 'markering-toon') { let uit = false; try { uit = mark ? mark.toon() : false; } catch { uit = false; } try { toonGeheim(); } catch { /* niets */ } return sendResponse({ ok: true, data: { zichtbaar: uit } }); }
         // Alles hieronder leest of bedient de pagina: alleen met een slot, en alleen als het profiel van de pagina NU bij dat slot past.
         if (!isRuimte(message.ruimte)) return sendResponse({ ok: false, error: 'EXTENSIE_PROFIEL: no slot given' });

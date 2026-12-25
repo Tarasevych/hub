@@ -14,10 +14,10 @@ const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object'
 const HOST = /^[a-z0-9.-]{1,80}$/;
 const hosts = (v: unknown) => lijst(v).map((h) => h.toLowerCase()).filter((h) => HOST.test(h));
 
-/** Hosts van de privéruimte (contract §2: hub, mail, cloud, ai, id, github, huis, mcp; nooit admin.*). */
-export const PRIVE_HOSTS_STANDAARD = Object.freeze(['hub', 'mail', 'cloud', 'ai', 'id', 'github', 'huis', 'mcp'].map((d) => `${d}.tarasevych.com`));
-export const PRIVE_DAGEN = Object.freeze([1, 7, 30] as const);
-export const TECH_MINUTEN = Object.freeze([15, 30, 60, 120, 240, 480] as const);
+/** Hosts van de privéruimte (contract §2: hub, mail, cloud, ai, id, github, crm, huis, mcp; nooit admin.*). */
+export const PRIVE_HOSTS_STANDAARD = Object.freeze(['hub', 'mail', 'cloud', 'ai', 'id', 'github', 'crm', 'huis', 'mcp'].map((d) => `${d}.tarasevych.com`));
+export const PRIVE_DAGEN = Object.freeze([1, 7, 30, 182, 365, MAX_DAGEN] as const);
+export const TECH_MINUTEN = Object.freeze([15, 30, 60, 120, 240, 480, 1440, 10080, 43200, MAX_MINUTEN] as const);
 /** Plafond van het beleid. 366 dagen / 366×24×60 min = «без обмеження» (de server verlengt «handmatig»). */
 export const BELEID_MAX_DAGEN = Object.freeze([1, 7, 30, 182, 365, MAX_DAGEN] as const);
 export const BELEID_MAX_MINUTEN = Object.freeze([15, 30, 60, 120, 240, 480, 1440, 10080, 43200, MAX_MINUTEN] as const);
@@ -28,7 +28,9 @@ export const CAP_MENS: Readonly<Record<string, T2>> = Object.freeze({
   'browser.navigate': ['відкривати сторінки', 'pagina’s openen'],
   'browser.interact': ['натискати й вводити', 'klikken en typen'],
   'browser.screenshot': ['робити знімки екрана', 'schermafbeeldingen maken'],
+  'browser.console': ['консоль і мережа', 'console en netwerk'],
   'browser.debug': ['глибока діагностика', 'diepe diagnose'],
+  'browser.script': ['виконувати скрипти', 'scripts uitvoeren'],
   'machine.read': ['читати файли й стан пристрою', 'bestanden en status van het apparaat lezen'],
   'machine.write': ['записувати файли', 'bestanden schrijven'],
   'machine.exec': ['запускати дозволені програми', 'toegestane programma’s starten'],
@@ -106,7 +108,7 @@ export function normExtStatus(v: unknown): ExtStatus {
   const p = obj(r.prive), t = r.technisch === null ? null : obj(r.technisch);
   const oud = typeof r.magOntgrendelen === 'boolean';
   const recht: Recht = {
-    prive: { mag: p.mag === true, code: str(p.code, 40) || undefined, caps: lijst(p.caps), maxDagen: Math.max(1, Math.min(30, Number(p.maxDagen) || 30)) },
+    prive: { mag: p.mag === true, code: str(p.code, 40) || undefined, caps: lijst(p.caps), maxDagen: Math.max(1, Math.min(MAX_DAGEN, Number(p.maxDagen) || MAX_DAGEN)) },
     technisch: oud
       ? { mag: r.magOntgrendelen === true, code: str(r.code, 40) || undefined, rollen: lijst(r.rollen), caps: lijst(r.caps), activatieTot: num(r.activatieTot), passkeys: Number(r.passkeys) || 0 }
       : t && Object.keys(t).length ? { mag: t.mag === true, code: str(t.code, 40) || undefined, rollen: lijst(t.rollen), caps: lijst(t.caps), activatieTot: num(t.activatieTot), passkeys: Number(t.passkeys) || 0 } : null,
@@ -135,7 +137,27 @@ const waarRuimte = (r: Ruimte) => (r === 'technisch' ? TECH_WAAR : PRIVE_WAAR);
 const hostT2 = (h: string): T2 => [h, h];
 const SCOPE_MENS: Record<string, T2> = {
   'mcp:read': ['читати', 'lezen'], 'mcp:write': ['змінювати', 'wijzigen'], 'mcp:tools': ['користуватися інструментами', 'hulpmiddelen gebruiken'],
+  mcp: ['користуватися інструментами', 'hulpmiddelen gebruiken'],
   read: ['читати', 'lezen'], write: ['змінювати', 'wijzigen'], tools: ['користуватися інструментами', 'hulpmiddelen gebruiken'],
+  machines: ['пристрої та оглядач', 'apparaten en browser'],
+  browser: ['оглядач і вкладки', 'browser en tabbladen'],
+  devices: ['пристрої комп’ютера', 'apparaten'],
+  'devices.read': ['читати стан пристрою', 'apparaatstatus lezen'],
+  'devices.write': ['записувати файли на пристрої', 'bestanden op apparaat schrijven'],
+  'devices.exec': ['запускати програми на пристрої', 'programma’s op apparaat starten'],
+  docker: ['контейнери Docker', 'Docker-containers'],
+  mail: ['пошта', 'e-mail'],
+  calendar: ['календар', 'agenda'],
+  drive: ['файли та диск', 'bestanden en schijf'],
+  photos: ['фотобібліотека', 'fotobibliotheek'],
+  github: ['GitHub і код', 'GitHub en code'],
+  site: ['пошук і служби простору', 'zoeken en ruimtediensten'],
+  board: ['дошка завдань і нотатки', 'takenbord en notities'],
+  apps: ['додатки, знання й пам’ять', 'toepassingen, kennis en geheugen'],
+  media: ['зображення та схеми', 'afbeeldingen en schema’s'],
+  payments: ['платежі та рахунки', 'betalingen en facturen'],
+  deploy: ['випуски та оновлення', 'uitgaven en updates'],
+  server: ['керування сервером', 'serverbeheer'],
 };
 const scopeMens = (s: string): T2 => SCOPE_MENS[s] ?? CAP_MENS[s] ?? [s, s];
 

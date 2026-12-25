@@ -77,7 +77,7 @@ const PREF_NAAM: Readonly<Record<SummarizerPreference, [string, string]>> = Obje
   capability: ['найвища якість', 'beste kwaliteit'],
 });
 
-export default function LokaleAiPaneel({ tr, keuze, extVersie, extId = '' }: { tr: Tr; keuze: LokaleAiKeuze | null; extVersie: string; extId?: string }) {
+export default function LokaleAiPaneel({ tr, keuze, extVersie, extId = '', compact = false }: { tr: Tr; keuze: LokaleAiKeuze | null; extVersie: string; extId?: string; compact?: boolean }) {
   const [pagina, setPagina] = useState<Record<LokaleAiApi, PaginaStand> | null>(null);
   const [cap, setCap] = useState<BrowserCapaciteiten | null>(null);
   const [pwaMelding, setPwaMelding] = useState<string>('');
@@ -167,45 +167,93 @@ export default function LokaleAiPaneel({ tr, keuze, extVersie, extId = '' }: { t
       <p className={`ag-rij ag2-rij ${klaar ? 'is-let' : 'is-warn'}`} role='status' aria-live='polite' data-lai-samenvatting={gemeten ? klaar : 'bezig'}>
         {klaar ? <CheckCircle2 aria-hidden='true' /> : <AlertTriangle aria-hidden='true' />}<span>{samenvatting}</span>
       </p>
-      <details className='ag-ext-lai' data-lai-details='1'>
-        <summary title={tr('Для кожної функції: чи є вона в цьому Chrome і чи ввімкнено її в розширенні. «У розширенні» — перевірку зробило саме розширення (прихований offscreen-документ), бо там функції й працюють. Нічого не завантажує й не запускає.', 'Per functie: zit ze in deze Chrome en staat ze aan in de extensie. «In de extensie» — de extensie controleerde het zelf (verborgen offscreen-document), want daar draaien de functies. Downloadt of start niets.')}>
-          {tr('Деталі по кожній функції', 'Details per functie')}
-        </summary>
-        <ul className='ag-ext-lijst' data-lijst='lokale-ai'>
-          {regels.map(({ api, bron, r }) => (
-            <li key={api} className='ag-rij ag2-rij' data-lai-api={api} data-lai-stand={r ? r.stand : 'bezig'} data-lai-bron={bron ?? 'bezig'}>
-              {!r ? <Cpu aria-hidden='true' /> : r.stand === 'ja' ? <CheckCircle2 aria-hidden='true' /> : r.stand === 'nee' ? <XCircle aria-hidden='true' /> : <AlertTriangle aria-hidden='true' />}
-              <span>
-                <b>{tr(LOKALE_AI_INFO[api].uk, LOKALE_AI_INFO[api].nl)}</b>
-                {LOKALE_AI_INFO[api].cpuLetOp ? ` (${tr('працює на CPU', 'draait op CPU')})` : ''}
-                {r ? ` — ${tr(r.uk, r.nl)}` : ''}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className='ag-blok-uitleg' data-lai-capaciteiten='1'>
-          {tr('Можливості Chrome 157 тут: ', 'Chrome 157-mogelijkheden hier: ')}
-          {tr('пряма українська (Gemma 4): ', 'direct Oekraïens (Gemma 4): ')}<b>{ukDirect ? tr('так', 'ja') : tr('через перекладач', 'via vertaler')}</b>{' · '}
-          {tr('пряма нідерландська: ', 'direct Nederlands: ')}<b>{nlDirect ? tr('так', 'ja') : tr('через перекладач', 'via vertaler')}</b>{' · '}
-          {'WebMCP: '}<b>{cap?.webMcp ? tr('так', 'ja') : tr('ні', 'nee')}</b>{' · '}
-          {tr('голосове диктування: ', 'spraakdicteren: ')}<b>{cap?.speechRecognition ? tr('так', 'ja') : tr('ні', 'nee')}</b>{' · '}
-          {'navigator.install(): '}<b>{cap?.pwaInstall ? tr('так', 'ja') : tr('ні', 'nee')}</b>
-        </p>
-        {kanStellen && cap?.pwaInstall ? (
-          <p className='ag-rij ag2-rij'>
-            <button type='button' className='ag-knop' onClick={() => { void installeerPwa(); }} data-lai-actie='pwa-install'>
-              <Download aria-hidden='true' /> {tr('Встановити застосунок (PWA)', 'Webapp installeren (PWA)')}
-            </button>
-            {pwaMelding ? <span role='status'>{pwaMelding}</span> : null}
-          </p>
-        ) : null}
-        <p className='ag-blok-uitleg'>{tr(
-          'Вимоги Chrome: Windows 10/11, macOS 13+, Linux або ChromeOS (Chromebook Plus); ≥ 22 ГБ вільного місця; GPU понад 4 ГБ або 16 ГБ RAM і 4 ядра; безлімітне з’єднання для першого завантаження моделі. З Gemma 4 українська та нідерландська можуть працювати напряму.',
-          'Vereisten van Chrome: Windows 10/11, macOS 13+, Linux of ChromeOS (Chromebook Plus); ≥ 22 GB vrij; GPU met meer dan 4 GB of 16 GB RAM en 4 kernen; een onbeperkte verbinding voor de eerste download van het model. Met Gemma 4 werken Oekraïens en Nederlands vaak direct.')}</p>
-      </details>
-
-      {kanStellen && keuze ? <SlimmeAssistent tr={tr} keuze={keuze} extId={extId} /> : null}
-      {keuze?.beleid ? <BeleidUit tr={tr} beleid={keuze.beleid} /> : <SiteToegang tr={tr} keuze={keuze} extId={extId} cap={cap} />}
+      {keuze?.beleid ? <BeleidUit tr={tr} beleid={keuze.beleid} /> : null}
+      {compact ? (
+        <details className='ext-klap' data-lai-compact='1'>
+          <summary><span className='ext-klap-icoon' aria-hidden='true'><Settings /></span><span>{tr('Налаштувати вбудований ШІ Chrome і прапорці flags.json', 'Ingebouwde AI van Chrome en flags.json instellen')}<small>{tr('Деталі по 9 функціях Chrome, помічник підбору параметрів і доступ сторінок', 'Details per functie van Chrome, instelhulp en paginatoegang')}</small></span></summary>
+          <div className='ext-klap-inhoud'>
+            <details className='ag-ext-lai' data-lai-details='1'>
+              <summary title={tr('Для кожної функції: чи є вона в цьому Chrome і чи ввімкнено її в розширенні. «У розширенні» — перевірку зробило саме розширення (прихований offscreen-документ), бо там функції й працюють. Нічого не завантажує й не запускає.', 'Per functie: zit ze in deze Chrome en staat ze aan in de extensie. «In de extensie» — de extensie controleerde het zelf (verborgen offscreen-document), want daar draaien de functies. Downloadt of start niets.')}>
+                {tr('Деталі по кожній функції', 'Details per functie')}
+              </summary>
+              <ul className='ag-ext-lijst' data-lijst='lokale-ai'>
+                {regels.map(({ api, bron, r }) => (
+                  <li key={api} className='ag-rij ag2-rij' data-lai-api={api} data-lai-stand={r ? r.stand : 'bezig'} data-lai-bron={bron ?? 'bezig'}>
+                    {!r ? <Cpu aria-hidden='true' /> : r.stand === 'ja' ? <CheckCircle2 aria-hidden='true' /> : r.stand === 'nee' ? <XCircle aria-hidden='true' /> : <AlertTriangle aria-hidden='true' />}
+                    <span>
+                      <b>{tr(LOKALE_AI_INFO[api].uk, LOKALE_AI_INFO[api].nl)}</b>
+                      {LOKALE_AI_INFO[api].cpuLetOp ? ` (${tr('працює на CPU', 'draait op CPU')})` : ''}
+                      {r ? ` — ${tr(r.uk, r.nl)}` : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className='ag-blok-uitleg' data-lai-capaciteiten='1'>
+                {tr('Можливості Chrome 157 тут: ', 'Chrome 157-mogelijkheden hier: ')}
+                {tr('пряма українська (Gemma 4): ', 'direct Oekraïens (Gemma 4): ')}<b>{ukDirect ? tr('так', 'ja') : tr('через перекладач', 'via vertaler')}</b>{' · '}
+                {tr('пряма нідерландська: ', 'direct Nederlands: ')}<b>{nlDirect ? tr('так', 'ja') : tr('через перекладач', 'via vertaler')}</b>{' · '}
+                {'WebMCP: '}<b>{cap?.webMcp ? tr('так', 'ja') : tr('ні', 'nee')}</b>{' · '}
+                {tr('голосове диктування: ', 'spraakdicteren: ')}<b>{cap?.speechRecognition ? tr('так', 'ja') : tr('ні', 'nee')}</b>{' · '}
+                {'navigator.install(): '}<b>{cap?.pwaInstall ? tr('так', 'ja') : tr('ні', 'nee')}</b>
+              </p>
+              {kanStellen && cap?.pwaInstall ? (
+                <p className='ag-rij ag2-rij'>
+                  <button type='button' className='ag-knop' onClick={() => { void installeerPwa(); }} data-lai-actie='pwa-install'>
+                    <Download aria-hidden='true' /> {tr('Встановити застосунок (PWA)', 'Webapp installeren (PWA)')}
+                  </button>
+                  {pwaMelding ? <span role='status'>{pwaMelding}</span> : null}
+                </p>
+              ) : null}
+              <p className='ag-blok-uitleg'>{tr(
+                'Вимоги Chrome: Windows 10/11, macOS 13+, Linux або ChromeOS (Chromebook Plus); ≥ 22 ГБ вільного місця; GPU понад 4 ГБ або 16 ГБ RAM і 4 ядра; безлімітне з’єднання для першого завантаження моделі. З Gemma 4 українська та нідерландська можуть працювати напряму.',
+                'Vereisten van Chrome: Windows 10/11, macOS 13+, Linux of ChromeOS (Chromebook Plus); ≥ 22 GB vrij; GPU met meer dan 4 GB of 16 GB RAM en 4 kernen; een onbeperkte verbinding voor de eerste download van het model. Met Gemma 4 werken Oekraïens en Nederlands vaak direct.')}</p>
+            </details>
+            {kanStellen && keuze ? <SlimmeAssistent tr={tr} keuze={keuze} extId={extId} /> : null}
+            {!keuze?.beleid ? <SiteToegang tr={tr} keuze={keuze} extId={extId} cap={cap} /> : null}
+          </div>
+        </details>
+      ) : (
+        <>
+          <details className='ag-ext-lai' data-lai-details='1'>
+            <summary title={tr('Для кожної функції: чи є вона в цьому Chrome і чи ввімкнено її в розширенні. «У розширенні» — перевірку зробило саме розширення (прихований offscreen-документ), бо там функції й працюють. Нічого не завантажує й не запускає.', 'Per functie: zit ze in deze Chrome en staat ze aan in de extensie. «In de extensie» — de extensie controleerde het zelf (verborgen offscreen-document), want daar draaien de functies. Downloadt of start niets.')}>
+              {tr('Деталі по кожній функції', 'Details per functie')}
+            </summary>
+            <ul className='ag-ext-lijst' data-lijst='lokale-ai'>
+              {regels.map(({ api, bron, r }) => (
+                <li key={api} className='ag-rij ag2-rij' data-lai-api={api} data-lai-stand={r ? r.stand : 'bezig'} data-lai-bron={bron ?? 'bezig'}>
+                  {!r ? <Cpu aria-hidden='true' /> : r.stand === 'ja' ? <CheckCircle2 aria-hidden='true' /> : r.stand === 'nee' ? <XCircle aria-hidden='true' /> : <AlertTriangle aria-hidden='true' />}
+                  <span>
+                    <b>{tr(LOKALE_AI_INFO[api].uk, LOKALE_AI_INFO[api].nl)}</b>
+                    {LOKALE_AI_INFO[api].cpuLetOp ? ` (${tr('працює на CPU', 'draait op CPU')})` : ''}
+                    {r ? ` — ${tr(r.uk, r.nl)}` : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className='ag-blok-uitleg' data-lai-capaciteiten='1'>
+              {tr('Можливості Chrome 157 тут: ', 'Chrome 157-mogelijkheden hier: ')}
+              {tr('пряма українська (Gemma 4): ', 'direct Oekraïens (Gemma 4): ')}<b>{ukDirect ? tr('так', 'ja') : tr('через перекладач', 'via vertaler')}</b>{' · '}
+              {tr('пряма нідерландська: ', 'direct Nederlands: ')}<b>{nlDirect ? tr('так', 'ja') : tr('через перекладач', 'via vertaler')}</b>{' · '}
+              {'WebMCP: '}<b>{cap?.webMcp ? tr('так', 'ja') : tr('ні', 'nee')}</b>{' · '}
+              {tr('голосове диктування: ', 'spraakdicteren: ')}<b>{cap?.speechRecognition ? tr('так', 'ja') : tr('ні', 'nee')}</b>{' · '}
+              {'navigator.install(): '}<b>{cap?.pwaInstall ? tr('так', 'ja') : tr('ні', 'nee')}</b>
+            </p>
+            {kanStellen && cap?.pwaInstall ? (
+              <p className='ag-rij ag2-rij'>
+                <button type='button' className='ag-knop' onClick={() => { void installeerPwa(); }} data-lai-actie='pwa-install'>
+                  <Download aria-hidden='true' /> {tr('Встановити застосунок (PWA)', 'Webapp installeren (PWA)')}
+                </button>
+                {pwaMelding ? <span role='status'>{pwaMelding}</span> : null}
+              </p>
+            ) : null}
+            <p className='ag-blok-uitleg'>{tr(
+              'Вимоги Chrome: Windows 10/11, macOS 13+, Linux або ChromeOS (Chromebook Plus); ≥ 22 ГБ вільного місця; GPU понад 4 ГБ або 16 ГБ RAM і 4 ядра; безлімітне з’єднання для першого завантаження моделі. З Gemma 4 українська та нідерландська можуть працювати напряму.',
+              'Vereisten van Chrome: Windows 10/11, macOS 13+, Linux of ChromeOS (Chromebook Plus); ≥ 22 GB vrij; GPU met meer dan 4 GB of 16 GB RAM en 4 kernen; een onbeperkte verbinding voor de eerste download van het model. Met Gemma 4 werken Oekraïens en Nederlands vaak direct.')}</p>
+          </details>
+          {kanStellen && keuze ? <SlimmeAssistent tr={tr} keuze={keuze} extId={extId} /> : null}
+          {!keuze?.beleid ? <SiteToegang tr={tr} keuze={keuze} extId={extId} cap={cap} /> : null}
+        </>
+      )}
     </section>
   );
 }
