@@ -16,7 +16,7 @@ await build({
   format: 'esm',
   target: 'node24',
   packages: 'external',
-  sourcemap: true,
+  sourcemap: process.env.SOURCEMAP === 'hidden' ? 'hidden' : false,
   legalComments: 'none',
   logLevel: 'info',
   banner: { js: "import { createRequire as __mrCreateRequire } from 'node:module'; const require = __mrCreateRequire(import.meta.url);" },

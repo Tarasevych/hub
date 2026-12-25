@@ -334,7 +334,7 @@ const ECO_SWR_MS = 20_000;
 const profielSwr = new Map<string, { waarde: MeldingEcosysteemProfiel; op: number }>();
 const profielLopend = new Map<string, Promise<MeldingEcosysteemProfiel>>();
 const profielGeneratie = new Map<string, number>();
-const stroomSwr = new Map<string, { lijst: MeldingEcosysteemGebeurtenis[]; op: number }>();
+const stroomSwr = new Map<string, { lijst: MeldingEcosysteemGebeurtenis[]; op: number; serverTijd: number }>();
 const stroomLopend = new Map<string, Promise<MeldingEcosysteemGebeurtenis[] | null>>();
 const stroomGeneratie = new Map<string, number>();
 
@@ -356,20 +356,40 @@ function leesStroomSessieCache(scope: string, ruimte: RuimteType): MeldingEcosys
     const raw = sessionStorage.getItem(STROOM_SESSIE_SLEUTEL(scope, ruimte));
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.map((x) => normaliseerGebeurtenis((x || {}) as Record<string, unknown>, ruimte));
+    const bronLijst = Array.isArray(parsed)
+      ? parsed
+      : parsed && typeof parsed === 'object' && Array.isArray((parsed as { lijst?: unknown }).lijst)
+        ? ((parsed as { lijst: unknown[] }).lijst)
+        : null;
+    if (!bronLijst) return [];
+    const lijst = bronLijst.map((x) => normaliseerGebeurtenis((x || {}) as Record<string, unknown>, ruimte));
+    const serverTijd =
+      parsed && typeof parsed === 'object' && !Array.isArray(parsed) && typeof (parsed as { serverTijd?: unknown }).serverTijd === 'number'
+        ? Number((parsed as { serverTijd: number }).serverTijd)
+        : 0;
+    if (lijst.length > 0 && serverTijd > 0) {
+      stroomSwr.set(sleutel, { lijst, op: 0, serverTijd });
+    }
+    return lijst;
   } catch {
     return [];
   }
 }
 
-function schrijfStroomCache(scope: string, ruimte: RuimteType, lijst: MeldingEcosysteemGebeurtenis[]): void {
+function schrijfStroomCache(scope: string, ruimte: RuimteType, lijst: MeldingEcosysteemGebeurtenis[], serverTijd = 0): void {
   if (isAnonMeldingScope(scope)) return;
   const sleutel = ecoCacheSleutel(scope, ruimte);
-  stroomSwr.set(sleutel, { lijst, op: Date.now() });
+  const effServerTijd =
+    serverTijd > 0
+      ? serverTijd
+      : lijst.reduce((acc, g) => Math.max(acc, Number(g.bijgewerktOp || g.aangemaaktOp || 0)), 0);
+  stroomSwr.set(sleutel, { lijst, op: Date.now(), serverTijd: effServerTijd });
   if (typeof sessionStorage === 'undefined') return;
   try {
-    sessionStorage.setItem(STROOM_SESSIE_SLEUTEL(scope, ruimte), JSON.stringify(lijst.slice(0, 80)));
+    sessionStorage.setItem(
+      STROOM_SESSIE_SLEUTEL(scope, ruimte),
+      JSON.stringify({ serverTijd: effServerTijd, lijst: lijst.slice(0, 80) }),
+    );
   } catch {
     /* квота sessionStorage вичерпана */
   }
@@ -383,23 +403,39 @@ export async function haalStroomVanServer(
 ): Promise<MeldingEcosysteemGebeurtenis[] | null> {
   if (isAnonMeldingScope(scope)) return [];
   const sleutel = ecoCacheSleutel(scope, ruimte);
-  if (!force) {
-    const vers = stroomSwr.get(sleutel);
-    if (vers && Date.now() - vers.op < ECO_SWR_MS) return vers.lijst;
+  if (!stroomSwr.has(sleutel)) leesStroomSessieCache(scope, ruimte);
+  const bestaand = stroomSwr.get(sleutel);
+  if (!force && bestaand && bestaand.op > 0 && Date.now() - bestaand.op < ECO_SWR_MS) {
+    return bestaand.lijst;
   }
   const bezig = stroomLopend.get(sleutel);
   if (bezig) return bezig;
   const gen = (stroomGeneratie.get(sleutel) ?? 0) + 1;
   stroomGeneratie.set(sleutel, gen);
+  const deltaVraag =
+    bestaand && bestaand.lijst.length > 0 && bestaand.serverTijd > 0
+      ? { ruimte, limiet, sinds: bestaand.serverTijd, bekendAantal: bestaand.lijst.length }
+      : { ruimte, limiet };
   const belofte = api
-    .post('/api/owner/meldingen/ecosysteem/stroom', meldingLichaam({ ruimte, limiet }), { achtergrond: true })
+    .post('/api/owner/meldingen/ecosysteem/stroom', meldingLichaam(deltaVraag), { achtergrond: true })
     .then(
       (r) => {
         if (r.data?.ruimte && r.data.ruimte !== ruimte) return null;
+        if (r.data?.ongewijzigd === true && bestaand) {
+          if (stroomGeneratie.get(sleutel) === gen) {
+            stroomSwr.set(sleutel, {
+              ...bestaand,
+              op: Date.now(),
+              serverTijd: Number(r.data?.serverTijd || bestaand.serverTijd),
+            });
+          }
+          return stroomSwr.get(sleutel)?.lijst ?? bestaand.lijst;
+        }
         if (!Array.isArray(r.data?.gebeurtenissen)) return null;
         const lijst = r.data.gebeurtenissen.map((x: Record<string, unknown>) => normaliseerGebeurtenis(x, ruimte));
+        const srvTijd = Number(r.data?.serverTijd || 0);
         if (stroomGeneratie.get(sleutel) === gen) {
-          schrijfStroomCache(scope, ruimte, lijst);
+          schrijfStroomCache(scope, ruimte, lijst, srvTijd);
           return lijst;
         }
         return stroomSwr.get(sleutel)?.lijst ?? lijst;

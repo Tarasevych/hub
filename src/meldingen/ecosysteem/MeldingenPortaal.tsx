@@ -1626,11 +1626,7 @@ export default function MeldingenPortaal({
     [onOpenInstellingen],
   );
 
-  if (!open && !warmInDom && !modaalBijlage && lokaalInstellingenTab === null) return null;
-
-  const effectiefAllesOpen = globaalUitgeklapt ?? Boolean(profiel.standaardUitgeklapt);
-  const zichtActief = open && !toonVoorkeuren && !toonGroepering;
-
+  // SNELHEID-001: useMemo обов’язково виконується ДО умовного раннього виходу, щоб відкриття/закриття порталу ніколи не провокувало React #310.
   const lossePaginaSignalen = useMemo(
     () =>
       actieveSignalen.filter(
@@ -1638,6 +1634,11 @@ export default function MeldingenPortaal({
       ),
     [actieveSignalen, stroom],
   );
+
+  if (!open && !warmInDom && !modaalBijlage && lokaalInstellingenTab === null) return null;
+
+  const effectiefAllesOpen = globaalUitgeklapt ?? Boolean(profiel.standaardUitgeklapt);
+  const zichtActief = open && !toonVoorkeuren && !toonGroepering;
 
   const renderKluisInlineSlot = (geb: MeldingEcosysteemGebeurtenis) => {
     if (

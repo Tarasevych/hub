@@ -8,7 +8,9 @@
 // Beperking (eerlijk): beschermt tegen meelezen van opslag/back-ups en tegen een ánder account in dezelfde browser, niet tegen
 // iemand die als dít account in deze browser is aangemeld (die kan het veld toch al zien).
 import { emitCanonicalNotice } from './canoniek-meldingen';
+import { serviceForHostname } from './canoniek-dienst';
 import { leesCacheAccountId } from './lees-cache';
+import { bewaarWerkstaatConcept, leesWerkstaatConcept, werkstaatContinuiteitActief } from './platform/werkstaat-opslag';
 import { abonneerZijbalk, zijbalkVoorkeuren } from './zijbalk-voorkeuren';
 
 const DB = 'tsv-concepten', VERSIE = 1, SLEUTELS = 'sleutels', CONCEPTEN = 'concepten';
@@ -65,9 +67,13 @@ async function accountSleutel(): Promise<{ acc: string; key: CryptoKey }> {
   return p;
 }
 const conceptId = (acc: string, naam: string) => `${acc}|${location.host}|${naam}`;
+const werkstaatConceptSleutel = (naam: string) => `${serviceForHostname() || 'hub'}:${naam}`;
 
 export async function conceptBewaren(naam: string, tekst: string) {
   if (!aan() || !NAAM.test(naam)) return;
+  if (werkstaatContinuiteitActief()) {
+    bewaarWerkstaatConcept(werkstaatConceptSleutel(naam), tekst.trim() ? tekst.slice(0, MAX_TEKENS) : '');
+  }
   const { acc, key } = await accountSleutel();
   const id = conceptId(acc, naam);
   if (!tekst.trim()) { await tx(CONCEPTEN, 'readwrite', (s) => s.delete(id)); return; }
@@ -78,17 +84,31 @@ export async function conceptBewaren(naam: string, tekst: string) {
 }
 export async function conceptLezen(naam: string): Promise<{ tekst: string; op: number } | null> {
   if (!aan() || !NAAM.test(naam)) return null;
+  const extern = werkstaatContinuiteitActief() ? leesWerkstaatConcept(werkstaatConceptSleutel(naam)) : null;
   const { acc, key } = await accountSleutel();
   const id = conceptId(acc, naam);
   const r = await tx<Rij | undefined>(CONCEPTEN, 'readonly', (s) => s.get(id));
-  if (!r || r.account !== acc) return null;
-  if (Date.now() - r.op > MAX_LEEFTIJD) { await tx(CONCEPTEN, 'readwrite', (s) => s.delete(id)); return null; }
-  try {
-    const tekst = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: r.iv, additionalData: new TextEncoder().encode(id) }, key, r.data));
-    return { tekst, op: r.op };
-  } catch { await tx(CONCEPTEN, 'readwrite', (s) => s.delete(id)); return null; } // gemanipuleerd of andere sleutel: weg
+  let lokaal: { tekst: string; op: number } | null = null;
+  if (r && r.account === acc) {
+    if (Date.now() - r.op > MAX_LEEFTIJD) {
+      await tx(CONCEPTEN, 'readwrite', (s) => s.delete(id));
+    } else {
+      try {
+        const tekst = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: r.iv, additionalData: new TextEncoder().encode(id) }, key, r.data));
+        lokaal = { tekst, op: r.op };
+      } catch {
+        await tx(CONCEPTEN, 'readwrite', (s) => s.delete(id));
+      }
+    }
+  }
+  if (extern && (!lokaal || extern.op > lokaal.op)) return extern;
+  return lokaal;
 }
-export async function conceptWissen(naam: string) { if (!NAAM.test(naam) || !leesCacheAccountId()) return; try { const { acc } = await accountSleutel(); await tx(CONCEPTEN, 'readwrite', (s) => s.delete(conceptId(acc, naam))); } catch { /* niets */ } }
+export async function conceptWissen(naam: string) {
+  if (!NAAM.test(naam) || !leesCacheAccountId()) return;
+  if (werkstaatContinuiteitActief()) bewaarWerkstaatConcept(werkstaatConceptSleutel(naam), '');
+  try { const { acc } = await accountSleutel(); await tx(CONCEPTEN, 'readwrite', (s) => s.delete(conceptId(acc, naam))); } catch { /* niets */ }
+}
 async function opruimenOud() {
   const alle = await tx<Rij[]>(CONCEPTEN, 'readonly', (s) => s.getAll() as IDBRequest<Rij[]>);
   const nu = Date.now(), weg = alle.filter((r) => nu - r.op > MAX_LEEFTIJD).map((r) => r.id);

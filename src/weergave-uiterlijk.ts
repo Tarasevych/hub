@@ -97,10 +97,46 @@ function naarServer(ctx: NonNullable<Server>, account: string, ruimte: MenuRuimt
   }, 350));
 }
 
+/** Direct wegspoelen van openstaande weergave-opslag bij tabbladsluiting of subdomeinwissel (SNELHEID-001: keepalive). */
+export function spoelWeergaveNu(): void {
+  if (typeof window === 'undefined' || !server || wachtenden.size === 0) return;
+  const ctx = server;
+  const huidigAccount = weergaveAccountNu();
+  for (const [sl, timer] of [...wachtenden.entries()]) {
+    window.clearTimeout(timer);
+    wachtenden.delete(sl);
+    const [acc, r] = sl.split('|');
+    if (!acc || acc !== huidigAccount || (r !== 'gebruiker' && r !== 'technisch')) continue;
+    const weergave = voorServer(r, acc);
+    const lichaam = { service: ctx.service, tabContext: ecosystemTabContext(), sourceOrigin: location.origin, ruimte: r, weergave };
+    laatsteServer[r] = vorm(weergave);
+    if (typeof fetch === 'function') {
+      void fetch('/api/owner/ui/weergave/save', {
+        method: 'POST',
+        credentials: 'include',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(lichaam),
+      }).catch(() => undefined);
+    } else {
+      void api.post('/api/owner/ui/weergave/save', lichaam).catch(() => undefined);
+    }
+  }
+}
+
 /** Elke lokale wijziging van het uiterlijk van DIT tabblad gebundeld naar de server (alleen met een goedgekeurde sessie). */
 function start() {
   if (gestart) return;
   gestart = true;
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('pagehide', spoelWeergaveNu);
+    window.addEventListener('mr:voor-navigatie', spoelWeergaveNu);
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') spoelWeergaveNu();
+      });
+    }
+  }
   abonneerWeergave(() => {
     if (!server) return;
     const account = weergaveAccountNu(), ruimte = weergaveRuimteNu(), eigen = voorServer(ruimte, account), nu = vorm(eigen);

@@ -109,6 +109,17 @@ export default function MeldingGroepKaart({
 
   const hoofd = groep.hoofd;
   const verrijktHoofd = useMemo(() => verrijkGebeurtenisVoorPuls(hoofd, lang), [hoofd, lang]);
+  // SNELHEID-001: усі хуки мусять виконуватися безумовно ДО раннього виходу для одиничної картки (інакше React #310 при зміні 1 ↔ ≥2 елементів групи).
+  const [offsetX, setOffsetX] = useState(0);
+  const sleep = useRef<{ actief: boolean; id: number; startX: number; startY: number; laatsteDx: number; locked: 'hor' | 'vert' | null }>({
+    actief: false,
+    id: -1,
+    startX: 0,
+    startY: 0,
+    laatsteDx: 0,
+    locked: null,
+  });
+  const negeerKlikRef = useRef(false);
 
   // Поодинока подія рендериться безпосередньо як MeldingVeegKaart без зайвої обгортки групи.
   if (groep.leden.length <= 1) {
@@ -185,16 +196,6 @@ export default function MeldingGroepKaart({
     });
   };
 
-  const [offsetX, setOffsetX] = useState(0);
-  const sleep = useRef<{ actief: boolean; id: number; startX: number; startY: number; laatsteDx: number; locked: 'hor' | 'vert' | null }>({
-    actief: false,
-    id: -1,
-    startX: 0,
-    startY: 0,
-    laatsteDx: 0,
-    locked: null,
-  });
-  const negeerKlikRef = useRef(false);
   const veegRegels = profiel.veeg;
   const veegRichting: 'links' | 'rechts' | null = offsetX > 12 ? 'rechts' : offsetX < -12 ? 'links' : null;
   const linksGeblokkeerd = veegRichting === 'links' && (groep.heeftKritiek && heeftOngelezen);

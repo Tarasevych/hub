@@ -976,6 +976,21 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen verbergt de panelen voor groepen en groepsantwoorden en keert terug naar het gewone postvak; opgeslagen groepen, uitzonderingen, berichtenindex en verzendhistorie blijven bewaard in de database.',
     ],
   },
+  'werkstaat-continuiteit-v1': {
+    naam: ['Наскрізна пам’ять робочого стану між піддоменами та пристроями', 'Doorlopende werkstaat tussen subdomeinen en apparaten'],
+    wat: [
+      'Зберігає розкриті підменю, робочі тумблери, останнє місце зупинки та зашифровані ключем сховища чернетки полів у вашому обліковому записі (окремо для звичайного й технічного профілю) з миттєвим дозаписом під час переходів між піддоменами.',
+      'Bewaart uitgeklapte submenu’s, werkschakelaars, de laatste werkplek en met uw gegevenssleutel versleutelde veldconcepten in uw account (gescheiden per gewoon en technisch profiel) met onmiddellijke synchronisatie bij het wisselen van subdomein.',
+    ],
+    wanneer: [
+      'Увімкніть спершу для себе, перевірте перемикання між службами та продовження роботи з іншого пристрою, а потім відкрийте для всіх користувачів.',
+      'Zet eerst voor uzelf aan, controleer het wisselen tussen diensten en het voortzetten op een ander apparaat, en open het daarna voor iedereen.',
+    ],
+    gevolg: [
+      'Вимкнення повертає локальне збереження підменю й чернеток у межах поточного піддомену без видалення вже збережених налаштувань облікового запису.',
+      'Uitschakelen keert terug naar lokale opslag per subdomein zonder reeds bewaarde accountinstellingen te wissen.',
+    ],
+  },
 };
 
 
@@ -1745,6 +1760,11 @@ const VLAG_META: Record<string, VlagMeta> = {
   'mail-groepering-v1': {
     functie: ['Пошта і гнучкі групи', 'E-mail en flexibele groepen'],
     groep: 'mail-agenda',
+    status: 'experimenteel',
+  },
+  'werkstaat-continuiteit-v1': {
+    functie: ['Оболонка та пам’ять стану', 'Schil en werkstaatgeheugen'],
+    groep: 'schil',
     status: 'experimenteel',
   },
 };

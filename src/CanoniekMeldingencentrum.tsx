@@ -2,6 +2,7 @@ import { Archive, Bell, CheckCheck, ChevronDown, CircleCheck, Clock3, Cloud, Dat
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from './platform/client';
+import PortaalFoutGrens from './platform/PortaalFoutGrens';
 import { meldingLichaam } from './meldingen/sessie-context';
 import { readSharedPreferences, writeSharedPreferences } from './gedeelde-voorkeuren';
 import {
@@ -183,37 +184,11 @@ export default function CanonicalNotificationCenter(p: Props) {
     zetTechActiviteit(activiteitenVanSfeer(activity.events, 'technisch'), activity.read, activity.markRead);
   }, [activity.events, activity.read, activity.markRead]);
 
-  /* MELDINGEN-001: фоновий прогрів модуля панелі під час простою браузера, щоб перше відкриття дзвіночка мишею чи дотиком мало 0 мс затримки. */
+  /* SNELHEID-001: не монтуємо приховане DOM-дерево карток і не тягнемо 233 КБ merk-officieel на старті кожної сторінки.
+   * Чанк панелі підвантажується у кеш модулів при наведенні/фокусі на дзвіночок, а теплим у DOM залишається лише після першого реального відкриття. */
   useEffect(() => {
-    if (!aangemeld || !ecosysteemActief || typeof window === 'undefined') return;
-    let geannuleerd = false;
-    const laad = () => {
-      void import('./merk/merk-register').then((m) => {
-        void m.laadMerken();
-        void m.laadOfficieel();
-      });
-      void import('./meldingen/ecosysteem/MeldingenPortaal').then(() => {
-        if (!geannuleerd) setPortaalWarm(true);
-      });
-    };
-    const ric = (window as unknown as {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    }).requestIdleCallback;
-    const cic = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
-    if (typeof ric === 'function') {
-      const idleId = ric(laad, { timeout: 1200 });
-      return () => {
-        geannuleerd = true;
-        if (typeof cic === 'function') cic(idleId);
-      };
-    }
-    const timer = window.setTimeout(laad, 250);
-    return () => {
-      geannuleerd = true;
-      window.clearTimeout(timer);
-    };
-  }, [aangemeld, ecosysteemActief]);
+    if (panelOpen && ecosysteemActief) setPortaalWarm(true);
+  }, [panelOpen, ecosysteemActief]);
 
   /* Наглядач міждоменної фонової вихідної пошти (*.tarasevych.com): подієво та з адаптивним очікуванням (без холостого 4-сек опитування на прихованій вкладці або без активних відправлень). */
   useEffect(() => {
@@ -1676,19 +1651,13 @@ export default function CanonicalNotificationCenter(p: Props) {
                   : t('Сповіщення', 'Meldingen')
             }
             onPointerEnter={() => {
-              if (ecosysteemActief) {
-                void import('./meldingen/ecosysteem/MeldingenPortaal').then(() => setPortaalWarm(true));
-              }
+              if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
             }}
             onTouchStart={() => {
-              if (ecosysteemActief) {
-                void import('./meldingen/ecosysteem/MeldingenPortaal').then(() => setPortaalWarm(true));
-              }
+              if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
             }}
             onFocus={() => {
-              if (ecosysteemActief) {
-                void import('./meldingen/ecosysteem/MeldingenPortaal').then(() => setPortaalWarm(true));
-              }
+              if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
             }}
             onClick={toggleBell}
           >
@@ -1742,75 +1711,79 @@ export default function CanonicalNotificationCenter(p: Props) {
         )}
 
       {ecosysteemActief && (panelOpen || portaalWarm || (vensterModusActief && !!eco.profiel?.geometrie?.minimalePil)) && (
-        <Suspense fallback={null}>
-          <MeldingenPortaal
-            lang={p.lang}
-            scope={p.scope}
-            open={panelOpen}
-            compactBijBel={weergaveKeuze.schaal ? weergaveKeuze.schaal === 'compact' : !vensterModusActief}
-            ruimte={ecoRuimte}
-            subdomeinNu={subdomeinNu}
-            profiel={eco.profiel}
-            stroom={eco.stroom}
-            laden={eco.laden}
-            sound={sound}
-            techTypen={!!tech.profiel}
-            onWisselRuimte={(doel) => {
-              setHandmatigePortaalRuimte(doel);
-              if (doel === 'technisch' && !tech.profiel) {
-                openTechMeldingen();
+        <PortaalFoutGrens naam='meldingen-portaal' actief={panelOpen}>
+          <Suspense fallback={null}>
+            <MeldingenPortaal
+              lang={p.lang}
+              scope={p.scope}
+              open={panelOpen}
+              compactBijBel={weergaveKeuze.schaal ? weergaveKeuze.schaal === 'compact' : !vensterModusActief}
+              ruimte={ecoRuimte}
+              subdomeinNu={subdomeinNu}
+              profiel={eco.profiel}
+              stroom={eco.stroom}
+              laden={eco.laden}
+              sound={sound}
+              techTypen={!!tech.profiel}
+              onWisselRuimte={(doel) => {
+                setHandmatigePortaalRuimte(doel);
+                if (doel === 'technisch' && !tech.profiel) {
+                  openTechMeldingen();
+                }
+              }}
+              nietStorenTot={v2Regels.nietStoren?.tot ?? null}
+              actieveSignalen={actieveRuimteSignalen}
+              focusSignaalId={focusSignaalId}
+              ontgrendelInlineOpen={ontgrendelInlineOpen}
+              techBanner={
+                techRegel
+                  ? {
+                      aantal: techUnread,
+                      tekst: techSamenvattingTekst(p.lang, techUnread),
+                      onOpen: () => {
+                        setPanelOpen(false);
+                        openTechMeldingen();
+                      },
+                    }
+                  : null
               }
-            }}
-            nietStorenTot={v2Regels.nietStoren?.tot ?? null}
-            actieveSignalen={actieveRuimteSignalen}
-            focusSignaalId={focusSignaalId}
-            ontgrendelInlineOpen={ontgrendelInlineOpen}
-            techBanner={
-              techRegel
-                ? {
-                    aantal: techUnread,
-                    tekst: techSamenvattingTekst(p.lang, techUnread),
-                    onOpen: () => {
-                      setPanelOpen(false);
-                      openTechMeldingen();
-                    },
-                  }
-                : null
-            }
-            onZetNietStoren={(min) => { if (aangemeld) void bewaarRegels(zetNietStoren(v2Regels, min)); }}
-            onStilVoorKanaal={(k) => { if (aangemeld) void bewaarRegels(zetRegel(v2Regels, { dienst: k }, 'stil')); }}
-            onSluiten={() => setPanelOpen(false)}
-            onOpenen={() => setPanelOpen(true)}
-            onToggleSound={toggleSound}
-            onVervers={() => void eco.verversStroom(true)}
-            onSlaGeometrieOp={eco.slaGeometrieOp}
-            onWerkProfielBij={eco.werkProfielBij}
-            onRegistreerAfgeleverd={eco.registreerAfgeleverd}
-            onRegistreerZichtGelezen={behandelZichtGelezen}
-            onStatusWijzigen={wijzigEnSyncStatus}
-            onBulkStatusWijzigen={wijzigEnSyncBulkStatus}
-            onOntleden={(g, modus, aanbieder) => eco.ontledenMetAi(g, modus, aanbieder)}
-            onMarkAll={() => void markAll()}
-            onOpenInstellingen={(tab) => setInstellingenVensterTab(tab || 'filter')}
-            onCompactModus={() => { zetEcosysteemModusActief(false); setPanelOpen(true); }}
-            onVensterModus={() => { zetEcosysteemModusActief(true); setPanelOpen(true); }}
-          />
-        </Suspense>
+              onZetNietStoren={(min) => { if (aangemeld) void bewaarRegels(zetNietStoren(v2Regels, min)); }}
+              onStilVoorKanaal={(k) => { if (aangemeld) void bewaarRegels(zetRegel(v2Regels, { dienst: k }, 'stil')); }}
+              onSluiten={() => setPanelOpen(false)}
+              onOpenen={() => setPanelOpen(true)}
+              onToggleSound={toggleSound}
+              onVervers={() => void eco.verversStroom(true)}
+              onSlaGeometrieOp={eco.slaGeometrieOp}
+              onWerkProfielBij={eco.werkProfielBij}
+              onRegistreerAfgeleverd={eco.registreerAfgeleverd}
+              onRegistreerZichtGelezen={behandelZichtGelezen}
+              onStatusWijzigen={wijzigEnSyncStatus}
+              onBulkStatusWijzigen={wijzigEnSyncBulkStatus}
+              onOntleden={(g, modus, aanbieder) => eco.ontledenMetAi(g, modus, aanbieder)}
+              onMarkAll={() => void markAll()}
+              onOpenInstellingen={(tab) => setInstellingenVensterTab(tab || 'filter')}
+              onCompactModus={() => { zetEcosysteemModusActief(false); setPanelOpen(true); }}
+              onVensterModus={() => { zetEcosysteemModusActief(true); setPanelOpen(true); }}
+            />
+          </Suspense>
+        </PortaalFoutGrens>
       )}
       {ecosysteemActief && instellingenVensterTab !== null && (
-        <Suspense fallback={null}>
-          <MeldingInstellingenVenster
-            lang={p.lang}
-            open={instellingenVensterTab !== null}
-            initialTab={instellingenVensterTab}
-            ruimte={ecoRuimte}
-            profiel={eco.profiel}
-            stroom={eco.stroom}
-            techTypen={!!tech.profiel}
-            onWerkProfielBij={eco.werkProfielBij}
-            onSluiten={() => setInstellingenVensterTab(null)}
-          />
-        </Suspense>
+        <PortaalFoutGrens naam='meldingen-instellingen' actief={instellingenVensterTab !== null}>
+          <Suspense fallback={null}>
+            <MeldingInstellingenVenster
+              lang={p.lang}
+              open={instellingenVensterTab !== null}
+              initialTab={instellingenVensterTab}
+              ruimte={ecoRuimte}
+              profiel={eco.profiel}
+              stroom={eco.stroom}
+              techTypen={!!tech.profiel}
+              onWerkProfielBij={eco.werkProfielBij}
+              onSluiten={() => setInstellingenVensterTab(null)}
+            />
+          </Suspense>
+        </PortaalFoutGrens>
       )}
     </>
   );

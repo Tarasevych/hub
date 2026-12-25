@@ -16,9 +16,9 @@ export type VraagOnderdeel = { naam: string; help: HelpLagen; sleutel?: string }
  * sleutel/bron (18.10.2026, shared/hulp-register.ts): getoond onder «Для розробників», dat nu standaard ingeklapt is (<details>).
  * devAltijd: ook buiten het technisch profiel (beheerpagina's via HulpVraag).
  */
-export default function Vraag({ help, uk, label, sleutel, bron, devAltijd, onderdelen = [] }: { help: HelpLagen; uk: boolean; label?: string; sleutel?: string; bron?: string; devAltijd?: boolean; onderdelen?: VraagOnderdeel[] }) {
-  const [open, setOpen] = useState(false);
-  const [vast, setVast] = useState(false);
+export default function Vraag({ help, uk, label, sleutel, bron, devAltijd, onderdelen = [], beginOpen = false, beginVast = false }: { help: HelpLagen; uk: boolean; label?: string; sleutel?: string; bron?: string; devAltijd?: boolean; onderdelen?: VraagOnderdeel[]; beginOpen?: boolean; beginVast?: boolean }) {
+  const [open, setOpen] = useState(beginOpen);
+  const [vast, setVast] = useState(beginVast);
   const id = useId();
   const wrap = useRef<HTMLSpanElement | null>(null);
   const pop = useRef<HTMLSpanElement | null>(null);

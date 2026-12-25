@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "id": "SNELHEID-001/20261225-200545-antigravity",
+  "taakId": "SNELHEID-001",
+  "tijd": "2026-12-25T20:05:45.915Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "claude-opus-4-6-thinking",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Завершено єдиний випуск SNELHEID-001: усунено збій React #310 і 4-годинне кешування Cloudflare змінних кореневих скриптів, відокремлено завантаження 10 піддоменів від моноліту HubApp, поставлено легкі ворота HostBewerkerPoort (2,65 КБ замість 561,58 КБ) та ліниве завантаження hulp-register (148,79 КБ), скорочено dist-server на 20,80 МБ (-57,5%), додано дельта-режим sinds для сповіщень і наскрізну зашифровану DEK-пам’ять робочого стану werkstaat-continuiteit-v1."
+  },
+  "waarom": {
+    "uk": "Щоб сторінки всіх 11 піддоменів відкривалися миттєво без порожніх білих екранів і повторних перезавантажень, а тумблери, підменю, позиція прокрутки й чернетки полів не втрачалися при переході між піддоменами та пристроями."
+  },
+  "bouwtVoortOp": [
+    "SNELHEID-001/20261225-192047-antigravity"
+  ],
+  "tak": "feature/snelheid-001-20261225-202000",
+  "pr": null,
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring",
+    "meldingen"
+  ]
+}

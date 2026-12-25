@@ -1,4 +1,5 @@
 import {leesCacheAccount} from './lees-cache';
+import {werkstaatVanServer} from './platform/werkstaat-opslag';
 import {lazy,Suspense,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {doorverwijzing,paginaVerborgen,useFotoVlaggen} from './foto/foto-vlaggen';
 import {canonicalNavigationUrl as fotoNavUrl} from './canoniek-navigatie';
@@ -135,6 +136,7 @@ const normalizeUnifiedViewModel=(data:Record<string,unknown>,service:ServiceId,k
   leesCacheAccount(approved?String((user as {id?:unknown}).id||''):'');
   zijbalkVanServer((ui as {sidebar?:unknown}).sidebar,approved?{service,scope:String((user as {id?:unknown})?.id||'')}:null);
   weergaveVanServer((ui as {weergave?:unknown}).weergave,approved?{service,scope:String((user as {id?:unknown})?.id||'')}:null);
+  werkstaatVanServer((ui as {werkstaat?:unknown}).werkstaat,approved?{service,scope:String((user as {id?:unknown})?.id||'')}:null);
   return{
     state,
     user,

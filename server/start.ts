@@ -319,7 +319,8 @@ async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, fi
   const etag = `W/"${s.size.toString(16)}-${Math.floor(s.mtimeMs).toString(16)}"`;
   const headers: Record<string, string> = {
     'Content-Type': MIME[ext] || 'application/octet-stream',
-    'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+    'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'private, no-cache, must-revalidate',
+    ...(immutable ? {} : { 'CDN-Cache-Control': 'no-store' }),
     ETag: etag,
     ...(extra || {}),
   };

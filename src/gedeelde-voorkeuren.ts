@@ -41,7 +41,7 @@ export const WEERGAVE_ACCOUNT_HINT='tsv-weergave-account',WEERGAVE_RUIMTE_HINT='
  *  naar alle subdomeinen mee, naast de sessiecookies. Daarom 3000 voor de waarde: ruim onder de grens van de browser en met plaats
  *  over in de verzoekkop. MAX_RUIMTES houdt hem ook bij veel accounts klein; de volledige stand staat op de server, en
  *  sessionStorage (MAX_LOKAAL scopes, geen grens van 4 kB) houdt alles van DIT tabblad. */
-export const MAX_COOKIE=3000,MAX_RUIMTES=4,MAX_LOKAAL=12;
+export const MAX_COOKIE=1600,MAX_RUIMTES=2,MAX_LOKAAL=12;
 const services:CanonicalService[]=[...UITERLIJK_DIENSTEN];
 const views:CachedRouteView[]=['signed-out','mail-empty','github-empty','api-empty'];
 type Opslag={versie:3;revisie:number;kaartOp?:number;accountPerDienst:Partial<Record<CanonicalService,string>>;accounts:Record<string,UiterlijkAccount>;ruimtes:Record<string,UiterlijkRuimte>};
@@ -170,7 +170,7 @@ const deel=(opslag:Opslag,sleutels:string[],snij:readonly string[]):Opslag=>{
  *  taal van DEZE scope. Het eerste beeld heeft nooit meer nodig dan dat; de volledige stand staat op de server. */
 const snijden=(opslag:Opslag,sleutel:string)=>{
   const orde=[sleutel,...Object.keys(opslag.ruimtes).filter(k=>k!==sleutel).sort((a,b)=>Number(opslag.ruimtes[b]?.op||0)-Number(opslag.ruimtes[a]?.op||0))];
-  for(const snij of [[],SNIJ_VELDEN] as const)for(let aantal=Math.min(orde.length,MAX_RUIMTES);aantal>=1;aantal--){const tekst=encodeURIComponent(JSON.stringify(deel(opslag,orde.slice(0,aantal),snij)));if(tekst.length<=MAX_COOKIE)return tekst}
+  for(const snij of [SNIJ_VELDEN] as const)for(let aantal=Math.min(orde.length,MAX_RUIMTES);aantal>=1;aantal--){const tekst=encodeURIComponent(JSON.stringify(deel(opslag,orde.slice(0,aantal),snij)));if(tekst.length<=MAX_COOKIE)return tekst}
   const record=opslag.ruimtes[sleutel]||{versie:1 as const},persoon=opslag.accounts[sleutel.split('|')[0]];
   const minimaal:Opslag={versie:3,revisie:opslag.revisie,...(opslag.kaartOp?{kaartOp:opslag.kaartOp}:{}),accountPerDienst:opslag.accountPerDienst,accounts:persoon?.taal?{[sleutel.split('|')[0]]:{versie:1,taal:persoon.taal,op:persoon.op}}:{},ruimtes:{[sleutel]:{versie:1,...(record.modus?{modus:record.modus}:{}),...(record.palet?{palet:record.palet}:{}),op:record.op}}};
   return encodeURIComponent(JSON.stringify(minimaal));

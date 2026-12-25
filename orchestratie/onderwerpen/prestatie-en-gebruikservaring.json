@@ -151,7 +151,21 @@
     "backend/uitrol-beleid-sync.ts",
     "backend/uitrol-stroom.ts",
     "src/uitrol/voorlaad.ts",
-    "shared/mail-bcc-isolatie.ts"
+    "shared/mail-bcc-isolatie.ts",
+    "migrations/0391_snelheid_en_werkstaat_continuiteit_v1.sql",
+    "shared/werkstaat-model.ts",
+    "src/platform/PortaalFoutGrens.tsx",
+    "src/AppIngang.tsx",
+    "src/sitebouwer/HostBewerkerPoort.tsx",
+    "src/platform/werkstaat-opslag.ts",
+    "src/hulp/HulpVraag.tsx",
+    "scripts/bouw-server.mjs",
+    "server/start.ts",
+    "backend/meldingen-status.ts",
+    "backend/meldingen-ecosysteem.ts",
+    "src/weergave-uiterlijk.ts",
+    "src/zijbalk-voorkeuren.ts",
+    "src/concepten.ts"
   ],
   "werk": [
     {
@@ -249,6 +263,14 @@
       "model": "Orchestrator (Carbon)",
       "datum": "2026-12-14",
       "uk": "Виправлення регресій після AUDIT-006 (20261214-135004): 1) /updates: відновлено пул 50 елементів («5 з 50») у BeheerUitrolWeergave, uitrol-vlag та voorlaad без дубльованих запитів і відтворення перших кліків пагінації/черги в opSnelleKlik -> handle.triggerControl; 2) клієнтський TypeScript: усунено TS2454 у BeheerUitrolWeergave.tsx:157, TS2739 у MailGesprekInhoud.tsx:929 (MailAttachmentStrip density/loadingKey) та TS2353 у verkennenOpslaan; 3) Пошта: заборонено підстановку власної адреси відправника для pure-BCC Sent у MailGesprekInhoud.tsx та впроваджено ізоляцію гілок BCC у POST /api/owner/mail/google-suite/reply/reaction."
+    },
+    {
+      "taakId": "SNELHEID-001",
+      "tak": "feature/snelheid-001-20261225-202000",
+      "agent": "antigravity",
+      "model": "Claude Opus 4.6 (Google Antigravity)",
+      "datum": "2026-12-25",
+      "uk": "Усунення порожніх сторінок, розрізання стартового пакета, прискорення сервера й неперервна пам’ять робочого стану між 11 піддоменами та пристроями поверх живої основи 20261225-112036 @ c8ad149f5064: 1) усунено збій React #310 (перенесено хуки до ранніх return у MeldingGroepKaart.tsx і MeldingenPortaal.tsx), ізольовано допоміжні портали через PortaalFoutGrens (Δ = 0px) і заборонено 4-годинне кешування Cloudflare на змінних кореневих скриптах canonical-*.js/css через Cache-Control: private, no-cache, must-revalidate + CDN-Cache-Control: no-store у server/start.ts; 2) розділено кореневий вхід через src/AppIngang.tsx (10 не-hub піддоменів більше не вантажать 1,28 МБ src/App.tsx та 833 КБ hub-CSS), винесено HostBewerkerSchil (501 КБ + 3 MutationObserver) за легкі ворота HostBewerkerPoort.tsx, переведено 245 КБ shared/hulp-register.ts у динамічне завантаження за наведенням на «?» у HulpVraag.tsx, прибрано автозавантаження 233 КБ merk-officieel на старті та вимкнено 20,8 МБ .mjs.map у scripts/bouw-server.mjs; 3) додано дельта-перевірку `sinds` (`ongewijzigd: true`, < 120 Б замість 288 КБ) у meldingen-status і meldingen-ecosysteem + індекс БД 0391, схуднення реп’яшка tsv_ecosystem_preferences (MAX_COOKIE=1600, MAX_RUIMTES=2, без важких полів першого кадру) та узгоджено інтервал фонового bootstrap на hub.* до 5 хв; 4) впроваджено keepalive-скидання при переходах між піддоменами (mr:voor-navigatie / pagehide) і єдину пам’ять робочого стану werkstaat-continuiteit-v1 (shared/werkstaat-model.ts, src/platform/werkstaat-opslag.ts, маршрути /api/owner/ui/werkstaat*, шифрування міждоменних чернеток ключем DEK sleutelkluis dek1.…)."
     }
   ],
   "mogelijkheden": [
@@ -502,6 +524,18 @@
       "id": "uitrol-recent-5-van-50-snelle-klik-en-pure-bcc-reactie-beveiliging",
       "uk": "Стабільна пагінація «5 з 50» на /updates з випереджувальним завантаженням (voorlaad + uitrol-vlag) та збереженням ранніх кліків opSnelleKlik → triggerControl, а також захист pure-BCC Sent від помилкової відповіді самому собі й BCC-ізоляція поштових реакцій /reply/reaction",
       "sinds": "AUDIT-007",
+      "staat": "actief"
+    },
+    {
+      "id": "snelheid-001-geen-leeg-scherm-lichte-subdomeinen-en-delta-api",
+      "uk": "Відсутність порожніх сторінок (0 хуків після return у сповіщеннях, PortaalFoutGrens Δ=0px, захист від 4-годинного кешу Cloudflare на canonical-*.js/css), розділений вхід AppIngang.tsx (10 піддоменів без 1,28 МБ Hub-моноліту), легкі ворота HostBewerkerPoort.tsx та лінивий HulpVraag.tsx, сервер без 20,8 МБ .mjs.map і дельта-оновлення `sinds` (< 120 Б замість 288 КБ)",
+      "sinds": "SNELHEID-001",
+      "staat": "actief"
+    },
+    {
+      "id": "werkstaat-continuiteit-tussen-subdomeinen-en-apparaten",
+      "uk": "Неперервна пам’ять робочого стану (підменю, тумблери useBlijvendeStaat, остання позиція прокрутки й маршруту, зашифровані особистим ключем DEK чернетки dek1.…) між усіма 11 піддоменами та пристроями з ізоляцією просторів gebruiker/technisch і гарантованим keepalive-скиданням під час швидких переходів (за прапорцем werkstaat-continuiteit-v1)",
+      "sinds": "SNELHEID-001",
       "staat": "actief"
     }
   ],
@@ -874,10 +908,20 @@
         "Повний список усіх 50 пропозицій в історії зі статусами всіх 14 перевірок передконтролю та учасниками випусків, без зміни даних у БД app.uitrol_voorstellen",
         "Усі прискорення й режим одного підтвердження Passkey із встановленого випуску UITROL-003 (20261209-192500)"
       ]
+    },
+    {
+      "datum": "2026-12-25",
+      "betreft": "Миттєве відкриття сторінок без порожніх екранів, полегшення піддоменів і сервера та неперервна пам’ять робочого стану між піддоменами й пристроями в одному випуску (SNELHEID-001)",
+      "uk": "Усунути порожні сторінки й примусові перезавантаження, радикально зменшити початкову вагу сторінок на всіх піддоменах і вагу серверної збірки, прибрати зайві багатокілобайтні фонові запити й гарантувати збереження стану меню, підменю, тумблерів, позиції зупинки та зашифрованих чернеток під час переходу між піддоменами і відкриття на іншому пристрої в єдиному узгодженому випуску.",
+      "behouden": [
+        "Сувора криптографічна межа особистого й технічного простору (ownerMenuRuimte + TECH_PROFIEL_VEREIST) і шифрування чернеток виключно ключем DEK користувача (dek1.…) без жодного відкритого тексту в БД",
+        "Канонічна безпекова політика CSP (script-src 'self', X-Frame-Options: DENY) і всі 13 будівельних сторожів проєкту",
+        "Усі напрацювання живої встановленої версії 20261225-112036 @ c8ad149f5064c5e9ce3b2b083f9f8fbf4243603c"
+      ]
     }
   ],
   "open": [
     "Подальше винесення інтерфейсу швидких налаштувань (MailSnelleInstellingen) та локального перегляду вкладених файлів із основного ядра GoogleMailWerkruimte.tsx за потреби подальшого зменшення нижче 500 кБ."
   ],
-  "bijgewerkt": "2026-12-14"
+  "bijgewerkt": "2026-12-25"
 }

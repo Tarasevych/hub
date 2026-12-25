@@ -76,7 +76,7 @@ const ensureState=()=>{
   return state;
 };
 const updateWindow=(patch:Partial<ParsedWindow>)=>{const state={...ensureState(),...patch};writeWindow(state);return state};
-export const bewaarTabOverdracht=(id?:string)=>{const tabId=id&&valid(id)?id:ensureState().id;zetCookie(TAB_COOKIE,tabId);zetCookie(OVERDRACHT_COOKIE,`${tabId}.${Date.now()}`,60)};
+export const bewaarTabOverdracht=(id?:string)=>{const tabId=id&&valid(id)?id:ensureState().id;zetCookie(TAB_COOKIE,tabId);zetCookie(OVERDRACHT_COOKIE,`${tabId}.${Date.now()}`,60);try{if(typeof window!=='undefined'&&typeof window.dispatchEvent==='function'&&typeof Event==='function')window.dispatchEvent(new Event('mr:voor-navigatie'))}catch{}};
 if(typeof window!=='undefined'&&typeof window.addEventListener==='function'){try{window.addEventListener('pagehide',()=>{const id=leesSess(STORAGE_KEY)||parsedWindow().id;if(valid(id))bewaarTabOverdracht(id)})}catch{}}
 export const ecosystemTabContext=()=>ensureState().id;
 

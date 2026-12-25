@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "SNELHEID-001/20261225-192047-antigravity",
+  "taakId": "SNELHEID-001",
+  "tijd": "2026-12-25T19:20:47.247Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "claude-opus-4-6-thinking",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Тарасевич Павло"
+  },
+  "soort": "begin",
+  "wat": {
+    "uk": "Початок єдиного випуску SNELHEID-001 за затвердженим планом і майстер-промптом (усунення React #310, прискорення відкриття піддоменів і наскрізна пам’ять робочого стану)"
+  },
+  "tak": "feature/snelheid-001-20261225-202000",
+  "pr": null,
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

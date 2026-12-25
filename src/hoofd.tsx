@@ -13,6 +13,7 @@ import { installeerEenMenu } from './platform/een-menu';
 import { startImpersonatieModus } from './impersonatie/modus'; // «Подивитися як користувач»: vóór de app, anders gaan de eerste aanroepen als de beheerder zelf
 import { installeerMobielVeilig } from './mobiel-veilig/vlag'; // MOBIEL-BREEDTE-VEILIG v1 (vlag 0302): <html data-mobiel-breedte-veilig> vóór de eerste lay-out
 import { releaseBootShell } from './opstart-schil';
+import { PortaalFoutGrens } from './platform/PortaalFoutGrens';
 import './index.css';
 import './ontwerp/fundament.css'; // фундамент дизайну 20.10.2026: токени → примітиви → мобільна верстка (після preflight)
 import './mobiel-ux.css';
@@ -31,7 +32,7 @@ installeerAfdruk(); // beforeprint/afterprint + Ctrl+P; op elke pagina en elk su
 
 const ToestemmingBand = lazy(() => import('./toestemming/ToestemmingBand'));
 const GastToegang = lazy(() => import('./GastToegang'));
-const App = lazy(() => import('./App'));
+const App = lazy(() => (location.hostname.toLowerCase().startsWith('hub.') ? import('./App') : import('./AppIngang')));
 const TechLaag = lazy(() => import('./tech/TechLaag'));
 const ExtensieUpdateBand = lazy(() => import('./ExtensieBijwerkBand'));
 const NieuweVersieBand = lazy(() => import('./platform/NieuweVersieBand'));
@@ -54,7 +55,12 @@ function PortaalBand({ id, children }: { id: string; children: ReactNode }) {
     setDoel(zorgPortaalVak(id));
   }, [id]);
   if (!doel) return null;
-  return createPortal(<Suspense fallback={null}>{children}</Suspense>, doel);
+  return createPortal(
+    <PortaalFoutGrens naam={id}>
+      <Suspense fallback={null}>{children}</Suspense>
+    </PortaalFoutGrens>,
+    doel,
+  );
 }
 
 function GastMount() {

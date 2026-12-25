@@ -4611,6 +4611,36 @@
       "pad": "tests/eenheid/extensie-098-verenigd-20261225.test.ts",
       "wat": "Eenheids- en contracttests voor het verenigde scherm «Browser en extensie» (Variant B), Chrome-extensie 0.9.8, tabbladgroepen per agentkleur, migratie 0390 en menselijke rechtennamen.",
       "sinds": "EXT098-001"
+    },
+    {
+      "pad": "shared/werkstaat-model.ts",
+      "wat": "Puur model en per-sleutel tijdstempel-samenvoeger voor blijvende werkstaat tussen subdomeinen en apparaten (submenu's, schakelaars, laatste plek en uitsluitend met DEK verzegelde concepten).",
+      "sinds": "SNELHEID-001"
+    },
+    {
+      "pad": "src/platform/PortaalFoutGrens.tsx",
+      "wat": "Nulpixel (Δ = 0px) React ErrorBoundary voor hulpportalen en informatiebanden zodat fouten buiten de hoofdpagina nooit #root ontkoppelen.",
+      "sinds": "SNELHEID-001"
+    },
+    {
+      "pad": "src/AppIngang.tsx",
+      "wat": "Lichte hoofdingang die hub.* en de 10 overige subdomeinen scheidt zodat niet-hub diensten VerenigdDienstApp laden zonder de 1,28 MB Hub-bundel en zijn CSS.",
+      "sinds": "SNELHEID-001"
+    },
+    {
+      "pad": "src/sitebouwer/HostBewerkerPoort.tsx",
+      "wat": "Lichte poort voor de live site-editor met 60 s statuscache die de 501 KB HostBewerkerSchil pas laadt bij actieve bewerkmodus, ?sb_pag= of gepubliceerde pagina-aanpassingen.",
+      "sinds": "SNELHEID-001"
+    },
+    {
+      "pad": "src/platform/werkstaat-opslag.ts",
+      "wat": "Clientopslag, keepalive-spoeling, BroadcastChannel-synchronisatie en React-hook useBlijvendeStaat voor werkstaat-continuiteit-v1 per account en per webruimte.",
+      "sinds": "SNELHEID-001"
+    },
+    {
+      "pad": "tests/eenheid/snelheid-001-herstel-en-werkstaat.test.ts",
+      "wat": "Eenheids- en regressietests voor React #310-herstel, PortaalFoutGrens, bundelsplitsing, Cloudflare-cacheheaders, delta-verversing en werkstaat-continuiteit-v1.",
+      "sinds": "SNELHEID-001"
     }
   ]
 }

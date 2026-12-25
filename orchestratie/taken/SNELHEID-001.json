@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "SNELHEID-001",
+  "agent": "antigravity",
+  "tak": "feature/snelheid-001-20261225-202000",
+  "basisCommit": "c8ad149f5064c5e9ce3b2b083f9f8fbf4243603c",
+  "basisVersie": "20261225-112036",
+  "regelsVersie": "2.0.1",
+  "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb",
+  "staat": "in_progress",
+  "gestart": "2026-12-25T19:20:46.791Z",
+  "bijgewerkt": "2026-12-25T19:20:46.792Z",
+  "omschrijving": "SNELHEID-001: усунення порожніх сторінок (React #310 + CDN), розвантаження 10 піддоменів і сервера (-20,8 МБ .mjs.map), дельта-оновлення сповіщень sinds та зашифрована DEK-пам’ять робочого стану werkstaat-continuiteit-v1 між піддоменами й пристроями",
+  "kanaal": "github_pr",
+  "overdrachten": []
+}

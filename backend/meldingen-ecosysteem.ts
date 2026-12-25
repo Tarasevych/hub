@@ -455,17 +455,90 @@ export async function slaGebeurtenisOp(
 
 export async function lijstStroom(
   lade: Lade,
-  opties: { kanaal?: string; subdomein?: string; status?: string; zoek?: string; limiet?: number; ontvanger?: MeldingOntvanger } = {},
-): Promise<{ gebeurtenissen: MeldingEcosysteemGebeurtenis[]; ongelezen: number }> {
+  opties: {
+    kanaal?: string;
+    subdomein?: string;
+    status?: string;
+    zoek?: string;
+    limiet?: number;
+    sinds?: number;
+    bekendAantal?: number;
+    ontvanger?: MeldingOntvanger;
+  } = {},
+): Promise<{ gebeurtenissen?: MeldingEcosysteemGebeurtenis[]; ongelezen: number; ongewijzigd?: boolean; serverTijd?: number }> {
   const limiet = Math.max(1, Math.min(120, Math.trunc(Number(opties.limiet) || 60)));
   return alsGebruiker(lade.userId, async (q) => {
     // Автоматично пробуджуємо події, чий термін відкладення вже настав.
-    await q(
+    const gewekt = await q(
       `UPDATE app.melding_ecosysteem_gebeurtenissen
           SET status = 'nieuw', uitgesteld_tot = NULL, bijgewerkt_op = now()
         WHERE user_id = $1 AND ruimte = $2 AND status = 'uitgesteld' AND uitgesteld_tot IS NOT NULL AND uitgesteld_tot <= now()`,
       [lade.userId, lade.ruimte],
-    ).catch(() => undefined);
+    ).catch(() => null);
+
+    const zonderFilter =
+      (!opties.kanaal || opties.kanaal === 'alle') &&
+      (!opties.subdomein || opties.subdomein === 'alle') &&
+      !opties.status &&
+      !(opties.zoek && opties.zoek.trim());
+    const sinds = typeof opties.sinds === 'number' && Number.isFinite(opties.sinds) && opties.sinds > 0 ? Math.trunc(opties.sinds) : 0;
+
+    let dbMaxOp = 0;
+    let dbOngelezen = 0;
+    let dbTotaal = 0;
+    try {
+      const metaRes = await q(
+        `SELECT COALESCE((EXTRACT(EPOCH FROM MAX(bijgewerkt_op)) * 1000)::bigint, 0) AS max_op,
+                COUNT(*) FILTER (WHERE status = 'nieuw')::int AS ongelezen,
+                COUNT(*)::int AS totaal
+           FROM app.melding_ecosysteem_gebeurtenissen
+          WHERE user_id = $1 AND ruimte = $2`,
+        [lade.userId, lade.ruimte],
+      );
+      const mr = (metaRes?.rows?.[0] || {}) as Record<string, unknown>;
+      dbMaxOp = Number(mr.max_op || 0);
+      dbOngelezen = Number(mr.ongelezen || 0);
+      dbTotaal = Number(mr.totaal || 0);
+    } catch {
+      /* безпечний резерв для ізольованих моків БД у модульних тестах */
+    }
+
+    let serverMeldItems: Array<Record<string, unknown>> = [];
+    let siteMaxOp = 0;
+    let siteOngelezenExtra = 0;
+    try {
+      const serverMeld = await db.list<Record<string, unknown>>('site_notifications', {
+        filter: { recipientUserId: lade.userId },
+        limit: 25,
+        nieuwsteEerst: true,
+      });
+      serverMeldItems = serverMeld.items;
+      for (const s of serverMeldItems) {
+        if (sfeerVanRij(s) !== lade.ruimte) continue;
+        if (opties.ontvanger && !zichtbaarVoor(s.kind, opties.ontvanger)) continue;
+        const ts = Math.max(Number(s.updatedAt || 0), Number(s.readAt || 0), Number(s.createdAt || 0));
+        if (ts > siteMaxOp) siteMaxOp = ts;
+        if (s.read !== true) siteOngelezenExtra++;
+      }
+    } catch {
+      /* якщо site_notifications недоступна в ізольованому тесті — працюємо чисто на новій таблиці */
+    }
+
+    const hoogsteTijd = Math.max(dbMaxOp, siteMaxOp);
+    if (
+      sinds > 0 &&
+      zonderFilter &&
+      (gewekt?.rowCount ?? 0) === 0 &&
+      hoogsteTijd > 0 &&
+      hoogsteTijd <= sinds &&
+      (opties.bekendAantal === undefined || Math.min(limiet, dbTotaal) <= opties.bekendAantal)
+    ) {
+      return {
+        ongewijzigd: true,
+        ongelezen: dbOngelezen + siteOngelezenExtra,
+        serverTijd: hoogsteTijd,
+      };
+    }
 
     const conds = ['user_id = $1', 'ruimte = $2'];
     const params: unknown[] = [lade.userId, lade.ruimte];
@@ -505,49 +578,41 @@ export async function lijstStroom(
     // Також підтягуємо останні непрочитані серверні сповіщення з `site_notifications` цієї ж просторової полички,
     // якщо вони ще не записані як події потоку, щоб панель бачила 100% подій сайту без розривів.
     const bekendeSleutels = new Set(gebeurtenissen.map((g) => g.externeSleutel).filter(Boolean));
-    try {
-      const serverMeld = await db.list<Record<string, unknown>>('site_notifications', {
-        filter: { recipientUserId: lade.userId },
-        limit: 25,
-        nieuwsteEerst: true,
-      });
-      const zoekLaag = zoekNorm.toLowerCase();
-      for (const s of serverMeld.items) {
-        const sRuimte: RuimteType = sfeerVanRij(s);
-        if (sRuimte !== lade.ruimte) continue;
-        if (opties.ontvanger && !zichtbaarVoor(s.kind, opties.ontvanger)) continue;
-        const sleutel = `site_notif:${s.id}`;
-        if (bekendeSleutels.has(sleutel)) continue;
-        const geb = interpreteerGebeurtenis(
-          {
-            id: sleutel,
-            externeSleutel: sleutel,
-            ruimte: sRuimte,
-            bron: String(s.kind || 'systeem'),
-            soort: String(s.kind || ''),
-            titel: String(s.title || ''),
-            bericht: String(s.message || ''),
-            link: typeof s.link === 'string' ? s.link : undefined,
-            aangemaaktOp: Number(s.createdAt) || Date.now(),
-            gelezen: s.read === true,
-          },
-          lade.ruimte,
-        );
-        if (opties.kanaal && opties.kanaal !== 'alle' && geb.kanaal !== opties.kanaal) continue;
-        if (opties.subdomein && opties.subdomein !== 'alle' && geb.subdomein !== opties.subdomein) continue;
-        if (opties.status && (GEBEURTENIS_STATUSSEN as readonly string[]).includes(opties.status) && geb.status !== opties.status) continue;
-        if (zoekLaag) {
-          const hay = `${geb.titel} ${geb.bericht} ${geb.bron} ${geb.contextLabel}`.toLowerCase();
-          if (!hay.includes(zoekLaag)) continue;
-        }
-        gebeurtenissen.push(geb);
+    const zoekLaag = zoekNorm.toLowerCase();
+    for (const s of serverMeldItems) {
+      const sRuimte: RuimteType = sfeerVanRij(s);
+      if (sRuimte !== lade.ruimte) continue;
+      if (opties.ontvanger && !zichtbaarVoor(s.kind, opties.ontvanger)) continue;
+      const sleutel = `site_notif:${s.id}`;
+      if (bekendeSleutels.has(sleutel)) continue;
+      const geb = interpreteerGebeurtenis(
+        {
+          id: sleutel,
+          externeSleutel: sleutel,
+          ruimte: sRuimte,
+          bron: String(s.kind || 'systeem'),
+          soort: String(s.kind || ''),
+          titel: String(s.title || ''),
+          bericht: String(s.message || ''),
+          link: typeof s.link === 'string' ? s.link : undefined,
+          aangemaaktOp: Number(s.createdAt) || Date.now(),
+          gelezen: s.read === true,
+        },
+        lade.ruimte,
+      );
+      if (opties.kanaal && opties.kanaal !== 'alle' && geb.kanaal !== opties.kanaal) continue;
+      if (opties.subdomein && opties.subdomein !== 'alle' && geb.subdomein !== opties.subdomein) continue;
+      if (opties.status && (GEBEURTENIS_STATUSSEN as readonly string[]).includes(opties.status) && geb.status !== opties.status) continue;
+      if (zoekLaag) {
+        const hay = `${geb.titel} ${geb.bericht} ${geb.bron} ${geb.contextLabel}`.toLowerCase();
+        if (!hay.includes(zoekLaag)) continue;
       }
-    } catch {
-      /* якщо site_notifications недоступна в ізольованому тесті — працюємо чисто на новій таблиці */
+      gebeurtenissen.push(geb);
     }
 
     const ongelezen = gebeurtenissen.filter((g) => g.status === 'nieuw').length;
-    return { gebeurtenissen: gebeurtenissen.slice(0, limiet), ongelezen };
+    const maxRijOp = gebeurtenissen.reduce((acc, g) => Math.max(acc, Number(g.bijgewerktOp || g.aangemaaktOp || 0)), hoogsteTijd);
+    return { gebeurtenissen: gebeurtenissen.slice(0, limiet), ongelezen, serverTijd: maxRijOp || Date.now() };
   });
 }
 
@@ -1282,6 +1347,8 @@ export function meldingEcosysteemRoutes(deps: {
           status: typeof body.status === 'string' ? body.status : undefined,
           zoek: typeof body.zoek === 'string' ? body.zoek : undefined,
           limiet: Number(body.limiet) || 60,
+          sinds: typeof body.sinds === 'number' && Number.isFinite(body.sinds) ? body.sinds : undefined,
+          bekendAantal: typeof body.bekendAantal === 'number' && Number.isFinite(body.bekendAantal) ? body.bekendAantal : undefined,
           ontvanger: deps.ontvanger ? await deps.ontvanger(user).catch(() => undefined) : undefined,
         })),
       })),

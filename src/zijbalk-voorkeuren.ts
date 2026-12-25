@@ -228,8 +228,50 @@ async function technischOphalen(): Promise<void> {
   finally { techBezig = false; }
 }
 
+let spoelLuisteraarsActief = false;
+/** Direct wegspoelen van openstaande zijbalk-opslag bij tabbladsluiting of subdomeinwissel (SNELHEID-001: keepalive). */
+export function spoelZijbalkNu(): void {
+  if (typeof window === 'undefined' || !server || wachtenden.size === 0) return;
+  const ctx = server;
+  for (const [sl, timer] of [...wachtenden.entries()]) {
+    window.clearTimeout(timer);
+    wachtenden.delete(sl);
+    const sep = sl.lastIndexOf('|');
+    if (sep <= 0) continue;
+    const s = sl.slice(0, sep);
+    const r = sl.slice(sep + 1);
+    if (s !== scope || (r !== 'gebruiker' && r !== 'technisch')) continue;
+    const lichaam = { service: ctx.service, tabContext: ecosystemTabContext(), sourceOrigin: location.origin, ruimte: r, sidebar: alles[r] };
+    laatsteServer[r] = JSON.stringify(alles[r]);
+    if (typeof fetch === 'function') {
+      void fetch('/api/owner/ui/sidebar/save', {
+        method: 'POST',
+        credentials: 'include',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(lichaam),
+      }).catch(() => undefined);
+    } else {
+      void api.post('/api/owner/ui/sidebar/save', lichaam).catch(() => undefined);
+    }
+  }
+}
+
+function zorgSpoelLuisteraars(): void {
+  if (spoelLuisteraarsActief || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+  spoelLuisteraarsActief = true;
+  window.addEventListener('pagehide', spoelZijbalkNu);
+  window.addEventListener('mr:voor-navigatie', spoelZijbalkNu);
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') spoelZijbalkNu();
+    });
+  }
+}
+
 function naarServer(ctx: NonNullable<Server>, s: string, r: MenuRuimte) {
   if (typeof window === 'undefined') return;
+  zorgSpoelLuisteraars();
   const sl = `${s}|${r}`;
   window.clearTimeout(wachtenden.get(sl));
   wachtenden.set(sl, window.setTimeout(() => {

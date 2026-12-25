@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "taakId": "SNELHEID-001",
+  "datum": "2026-12-25",
+  "taal": "uk",
+  "titel": "SNELHEID-001 · Усунення порожніх сторінок (React #310 + CDN), полегшення піддоменів і сервера, дельта-оновлення сповіщень та пам’ять робочого стану між піддоменами й пристроями",
+  "opdracht": "За затвердженим власником 25.12.2026 планом і майстер-промптом в одному єдиному випуску усунути причини порожніх сторінок і повторних перезавантажень, прибрати важке стартове завантаження зайвих модулів на всіх піддоменах і сервері, скоротити фонові мережеві відповіді та реп’яшок налаштувань і впровадити неперервну зашифровану пам’ять робочого стану (підменю, тумблери, остання позиція прокрутки й маршруту, чернетки полів під ключем DEK) між усіма 11 піддоменами та пристроями.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "model": "Claude Opus 4.6 (Google Antigravity)",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/snelheid-001-20261225-202000",
+    "basisCommit": "c8ad149f5064c5e9ce3b2b083f9f8fbf4243603c",
+    "basisVersie": "20261225-112036",
+    "regelsVersie": "2.0.1",
+    "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb"
+  },
+  "bronnen": [
+    "AGENTS.md",
+    "GEMINI.md",
+    "orchestratie/beleid.json",
+    "orchestratie/BESLUITEN.md",
+    "https://hub.tarasevych.com/api/version",
+    "orchestratie/onderwerpen/prestatie-en-gebruikservaring.json",
+    "orchestratie/onderwerpen/meldingen.json",
+    "backend/index.ts",
+    "backend/sleutelkluis.ts",
+    "src/CanoniekOmlijsting.tsx",
+    "src/CanoniekMeldingencentrum.tsx"
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-25T19:20:47Z",
+      "stap": "Звірено живу встановлену версію сервера https://hub.tarasevych.com/api/version (20261225-112036 @ c8ad149f5064c5e9ce3b2b083f9f8fbf4243603c), розгорнуто ізольоване робоче дерево T:\\mijn-ruimte\\ontwikkeling\\SNELHEID-001 та зареєстровано задачу й початок внеску."
+    },
+    {
+      "tijd": "2026-12-25T19:26:00Z",
+      "stap": "Усунено причини порожніх екранів: перенесено всі хуки React вище ранніх return у MeldingGroepKaart.tsx та MeldingenPortaal.tsx (нуль порушень React #310 у всіх компонентах сповіщень), створено нуль-піксельний запобіжник PortaalFoutGrens.tsx (Δ = 0px) для всіх допоміжних порталів і заборонено 4-годинне кешування Cloudflare на змінних кореневих файлах canonical-*.js/css через Cache-Control: private, no-cache, must-revalidate + CDN-Cache-Control: no-store у server/start.ts."
+    },
+    {
+      "tijd": "2026-12-25T19:33:00Z",
+      "stap": "Виконано розрізання клієнтської та серверної ваги: виділено src/AppIngang.tsx (10 піддоменів поза hub.* більше не завантажують 1,28 МБ src/App.tsx та його 833 КБ hub-CSS), поставлено легкі ворота src/sitebouwer/HostBewerkerPoort.tsx з 60-секундним кешем перед 501 КБ HostBewerkerSchil.tsx, переведено 245 КБ shared/hulp-register.ts у динамічне підвантаження при взаємодії зі знаком «?» у src/hulp/HulpVraag.tsx, прибрано автозавантаження 233 КБ merk-officieel на старті сторінки та вимкнено генерацію 20,8 МБ .mjs.map у виробничій серверній збірці scripts/bouw-server.mjs."
+    },
+    {
+      "tijd": "2026-12-25T19:38:00Z",
+      "stap": "Впроваджено дельта-режим `sinds` → `{ ongewijzigd: true }` (< 120 Б замість 288 КБ) у backend/meldingen-status.ts, src/meldingen/v2/status-opslag.ts, backend/meldingen-ecosysteem.ts та src/meldingen/ecosysteem/ecosysteem-opslag.ts разом з індексом БД idx_melding_eco_geb_user_ruimte_bijgewerkt (міграція 0391), зменшено розмір спільного реп’яшка tsv_ecosystem_preferences та узгоджено інтервал фонового опитування bootstrap на hub.* до 5 хвилин."
+    },
+    {
+      "tijd": "2026-12-25T19:42:00Z",
+      "stap": "Реалізовано гарантоване keepalive-скидання відкладених змін при переході між піддоменами чи закритті вкладки (mr:voor-navigatie / pagehide) у weergave-uiterlijk.ts і zijbalk-voorkeuren.ts, а також єдину систему пам’яті робочого стану werkstaat-continuiteit-v1 (shared/werkstaat-model.ts, src/platform/werkstaat-opslag.ts, маршрути /api/owner/ui/werkstaat* з ізоляцією ownerMenuRuimte та шифруванням чернеток особистим ключем DEK sleutelkluis dek1.…)."
+    }
+  ],
+  "keuzes": [
+    {
+      "keuze": "Використання легкого кореневого маршрутизатора src/AppIngang.tsx зі збереженням src/App.tsx як Hub-модуля",
+      "reden": "Прибирає 1,28 МБ Hub-коду та 833 КБ Hub-стилів зі стартового завантаження всіх 10 інших піддоменів (mail, cloud, ai, id, mcp, crm, huis, github, api, admin), зберігаючи 100% сумісність з усіма статичними перевірками scripts/l002-audit.mjs та модульними тестами.",
+      "alternatief": "Переписування самого src/App.tsx із видаленням його експортів порушило б існуючі інваріанти аудиту L002."
+    },
+    {
+      "keuze": "Єдиний об’єднаний об’єкт werkstaat у наявній таблиці owner_ui_preferences_v1 замість прихованого iframe або десятків нових таблиць",
+      "reden": "Політика безпеки сайту (CSP frame-src blob: та X-Frame-Options: DENY) свідомо забороняє міждоменні iframe, а передавання користувацького werkstaat прямо всередині наявного POST /api/owner/session/bootstrap дає 0 додаткових мережевих запитів при вході на піддомен і 100% синхронізацію між пристроями.",
+      "alternatief": "Прихований iframe id.tarasevych.com був би заблокований браузером через CSP і подвоїв би пам’ять кожної вкладки."
+    },
+    {
+      "keuze": "Шифрування міждоменних чернеток виключно особистим ключем DEK користувача (sleutelkluis dek1.<iv>.<ct>.<tag>) із локальним WebCrypto IndexedDB-резервом",
+      "reden": "Гарантує, що в базі даних сервера ніколи не зберігається жодного байта відкритого тексту чернеток користувача, а контекст AAD прив’язує кожну чернетку до власника, простору (gebruiker / technisch) та ключа поля.",
+      "alternatief": "Зберігання чернеток відкритим текстом у JSON порушувало б модель нульової довіри до сирого сховища."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0391_snelheid_en_werkstaat_continuiteit_v1.sql",
+      "omschrijving": "Реєстрація прапорця функції werkstaat-continuiteit-v1 (aan=false, standaard=false, двомовний опис <= 300 символів) та індекс idx_melding_eco_geb_user_ruimte_bijgewerkt для миттєвої дельта-перевірки потоку сповіщень."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "shared/werkstaat-model.ts, src/platform/werkstaat-opslag.ts",
+      "omschrijving": "Чиста модель поключового злиття за мітками часу, примусова перевірка DEK-конвертів dek1.…, клієнтське сховище з BroadcastChannel, keepalive-скиданням та React-хуком useBlijvendeStaat."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/platform/PortaalFoutGrens.tsx, src/AppIngang.tsx, src/sitebouwer/HostBewerkerPoort.tsx",
+      "omschrijving": "Нуль-піксельний запобіжник помилок для порталів, легкий кореневий маршрутизатор піддоменів та легкі ворота живого конструктора сайту з 60-секундним кешем."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/meldingen/ecosysteem/MeldingGroepKaart.tsx, src/meldingen/ecosysteem/MeldingenPortaal.tsx, src/CanoniekMeldingencentrum.tsx",
+      "omschrijving": "Виправлення порядку хуків React (#310), обгортання порталів у PortaalFoutGrens та вимкнення фонового автозавантаження 233 КБ логотипів і прихованого DOM порталу на старті кожної сторінки."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/hoofd.tsx, src/App.tsx, src/VerenigdDienstApp.tsx, src/CanoniekOmlijsting.tsx, src/hulp/HulpVraag.tsx, src/tech/Vraag.tsx",
+      "omschrijving": "Підключення AppIngang, HostBewerkerPoort, динамічного завантаження shared/hulp-register.ts у HulpVraag, синхронізації підменю й позиції прокрутки werkstaat та вирівнювання інтервалу фонового опитування на hub.*."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "scripts/bouw-server.mjs, server/start.ts, backend/index.ts, backend/meldingen-status.ts, backend/meldingen-ecosysteem.ts, src/meldingen/v2/status-opslag.ts, src/meldingen/ecosysteem/ecosysteem-opslag.ts, src/gedeelde-voorkeuren.ts, src/weergave-uiterlijk.ts, src/zijbalk-voorkeuren.ts, src/tab-context.ts, src/concepten.ts, src/lokale-sporen.ts, shared/vlaggen.ts",
+      "omschrijving": "Вимкнення .mjs.map у серверній збірці за замовчуванням, захист змінних кореневих скриптів від 4-годинного кешу Cloudflare, дельта-оновлення `sinds` для сповіщень, схуднення спільного реп’яшка, keepalive-скидання та серверні маршрути /api/owner/ui/werkstaat* із шифруванням DEK."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "tests/eenheid/snelheid-001-herstel-en-werkstaat.test.ts",
+      "omschrijving": "Комплексний модульний і регресійний набір перевірок для всіх покращень SNELHEID-001."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "npm run typecheck:server && npm run build",
+      "uitkomst": "Усі перевірки типів сервера, усі 13 будівельних сторожів проєкту, клієнтська збірка Vite, ізоляція технічних чанків (tech-bundels-controle), збірка розширення та серверна збірка esbuild пройдено з кодом 0 (dist-server скорочено з 36,15 МБ / 388 файлів до 15,35 МБ / 194 файлів, -20,80 МБ .mjs.map; HostBewerkerPoort — 2,65 КБ замість 561,58 КБ на звичайних сторінках; hulp-register — 148,79 КБ ліниво)."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs snelheid-001-herstel-en-werkstaat site-001-snelheid meldingen-ecosysteem-ui sitebouwer-006 sitebouwer-007 sitebouwer-008-host perf-001 domein-001-poort paletten-en-toestemming pakket-geheimen && node --experimental-vm-modules scripts/rook-controle.mjs --alleen-modules",
+      "uitkomst": "Усі 385 перевірок у 10 наборах тестів (зокрема snelheid-001 18/18, site-001-snelheid 64/64, pakket-geheimen 146/146) та модульна перевірка rook-controle (734/1050 чанків у VM без сиріт і збоїв рівня модуля) пройдено з кодом 0."
+    }
+  ],
+  "beperkingen": [
+    "Пакет випуску оприлюднюється у випусках GitHub і ніколи не встановлюється в обхід інсталятора: власник встановлює його власноруч на сторінці Адміністрування → Оновлення з підтвердженням ключем доступу.",
+    "Нова міждоменна та міжпристроєва синхронізація робочого стану керується прапорцем werkstaat-continuiteit-v1 (за замовчуванням вимкнено згідно з VLAG-001/002; вмикається власником після встановлення у розділі Перемикачі функцій без перезапуску сервера)."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних приватних ключів, паролів, токенів сесій, відкритих чернеток користувача чи прихованих міркувань моделі до коду, міграції, тестів або досьє не включено."
+  }
+}
