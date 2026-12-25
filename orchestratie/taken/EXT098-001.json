@@ -9,8 +9,12 @@
   "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb",
   "staat": "in_progress",
   "gestart": "2026-12-25T10:02:51.120Z",
-  "bijgewerkt": "2026-12-25T11:15:00.000Z",
+  "bijgewerkt": "2026-12-25T11:20:36.292Z",
   "omschrijving": "EXT098-001 · Єдине робоче середовище «Оглядач і розширення» (Варіант Б), відновлення строків слотів до 366 днів (міграція 0390), повноцінні дії на сайтах ШІ за матрицею дозволів із живою кольоровою підсвіткою агента, групи вкладок Chrome, діагностичний журнал дій і підписане розширення 0.9.8",
   "kanaal": "github_pr",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261225-112036",
+  "releaseSha256": "650b9b429c5b845cdb9e263592d62346837b457918908cc6192d8b7dce551a3c",
+  "releaseCommit": "c8ad149f5064c5e9ce3b2b083f9f8fbf4243603c",
+  "releaseZip": "mijn-ruimte-20261225-112036-antigravity-overdracht.zip"
 }
