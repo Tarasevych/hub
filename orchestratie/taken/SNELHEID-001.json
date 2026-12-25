@@ -9,8 +9,12 @@
   "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb",
   "staat": "in_progress",
   "gestart": "2026-12-25T19:20:46.791Z",
-  "bijgewerkt": "2026-12-25T19:20:46.792Z",
+  "bijgewerkt": "2026-12-25T20:08:42.075Z",
   "omschrijving": "SNELHEID-001: усунення порожніх сторінок (React #310 + CDN), розвантаження 10 піддоменів і сервера (-20,8 МБ .mjs.map), дельта-оновлення сповіщень sinds та зашифрована DEK-пам’ять робочого стану werkstaat-continuiteit-v1 між піддоменами й пристроями",
   "kanaal": "github_pr",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261225-200841",
+  "releaseSha256": "962d100b7ef099e2be7b080e9de3832fb4341d87fb7d556265d80758f189cb93",
+  "releaseCommit": "c9ec74d0f8829d330119b712ddd6d658bb3dc079",
+  "releaseZip": "mijn-ruimte-20261225-200841-antigravity-overdracht.zip"
 }
