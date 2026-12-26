@@ -112,9 +112,9 @@ export async function main(): Promise<number> {
   check('nieuwe bronnen: recht gegeven, pakket wacht, pakket geweigerd, geïnstalleerd', /Право готувати оновлення надано/.test(uitrol) && /чекає схвалення \/ Update/.test(uitrol) && /відхилено перевіркою/.test(uitrol) && /встановлено \/ Update/.test(uitrol));
 
   // ---------------- 5. voet (bugfix) en grootte (vlag)
-  const css = readFileSync('src/meldingen/v2/meldingen-v2.css', 'utf8');
-  check('voet: globale footer-regel teruggezet (rij, geen marge, sticky)', /\.mv2>footer\.mv2-voet\{position:sticky;[^}]*flex-direction:row;[^}]*margin:0/.test(css));
-  check('grootte: paneel schaalt mee met tekst, standaard groter op ≥1280', /--mv2-basis:1\.18/.test(css) && /width:min\(calc\(25rem \* var\(--mv2-f\)\)/.test(css));
+  const css = readFileSync('src/meldingen/ecosysteem/meldingen-ecosysteem.css', 'utf8');
+  check('voet: mel-voet blijft een horizontale flex-rij met rand bovenaan', /\.mel-voet\s*\{[^}]*display:\s*flex;[^}]*border-top:\s*1px solid var\(--line\)/.test(css));
+  check('grootte: ecosysteem-portaal schaalt responsief met klemgrenzen', css.includes('.mel-ecosysteem-portaal') && css.includes('max-width:'));
   check('weergave: normalisatie', normaliseerWeergave({ tekst: 'XL', dichtheid: 'ruim' })?.tekst === 'XL' && normaliseerWeergave({ tekst: 'Z' })?.tekst === 'M' && normaliseerWeergave(null) === undefined);
   const r = normaliseerRegels({ ...legeRegels(), weergave: { tekst: 'L', dichtheid: 'compact' } }, NU);
   check('weergave blijft bewaard in de regels, ook na een regelwijziging', r.weergave?.tekst === 'L' && zetRegel(r, { dienst: 'post' }, 'stil', NU).weergave?.dichtheid === 'compact');

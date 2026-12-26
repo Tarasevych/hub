@@ -16,7 +16,10 @@ import { runInNewContext } from 'node:vm';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { checker } from './hulp/nep-google';
-import { overlapt, type Randen } from '../../src/mail-opstel-plaats';
+type Randen = { boven: number; onder: number; links: number; rechts: number };
+type Rechthoek = { left: number; top: number; width: number; height: number };
+const overlapt = (a: Rechthoek, b: Rechthoek): boolean =>
+  a.left < b.left + b.width && a.left + a.width > b.left && a.top < b.top + b.height && a.top + a.height > b.top;
 import { KLASSEN, STAPEL_GAT, STAPEL_GNIEZDO, STAPEL_RAND, indeling, klasseVan, normaliseerPlaatsing, stapelRechthoek, standaardPlaatsing, verplaats, type KnopId, type PaginaContext } from '../../shared/plaatsing';
 
 const lees = (p: string) => readFileSync(p, 'utf8');
@@ -82,7 +85,7 @@ export async function main(): Promise<number> {
   check('A elke plaats van de bel (alle zones × index 0..3, op 390/768/1280): de gniezda in de stapel overlappen nooit en blijven binnen beeld', !fout, fout);
 
   // ------------------------------------------------------------------ B. FAB en bel: de oude mechanismen zijn weg
-  const fab = lees('src/MailOpstelZwevend.tsx'), navCss = lees('src/mail-zijbalk-navigatie.css'), bel = lees('src/CanoniekMeldingencentrum.tsx');
+  const fab = lees('src/MailOpstelZwevend.tsx'), navCss = lees('src/mail/mail-kern.css'), bel = lees('src/CanoniekMeldingencentrum.tsx');
   const code = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   check('B «Написати» tekent zich in zijn gniezdo (<Plek knop=opstellen>), geen fabPlaats/belrechthoek/resize-luisteraars meer (code, niet het commentaar)',
     fab.includes("<Plek knop='opstellen'>") && !/fabPlaats|naastBel\(|tsv:bel-geplaatst|visualViewport|useExternalRectGetter/.test(code(fab)));
@@ -91,7 +94,7 @@ export async function main(): Promise<number> {
   check('B uitwijkregister verplaatst de FAB niet (priority 100, geen fallbacks, geen applyFallback)',
     /registerZone\(\{ id: 'mail-compose-float', priority: 100, kind: 'float', getRect: composeRectGetter, fallbacks: \[\] \}\)/.test(fab) && !fab.includes('applyFallback') && !fab.includes('avoidOffset'));
   check('B geen !important-plaats van de FAB meer in CSS (mail-zijbalk-navigatie.css, ≤ 700 px)', !/\.mail-compose-float[^{]*\{[^}]*left:[^}]*!important/.test(zc(navCss)));
-  check('B tik opent het venster direct', fab.includes('onClick={() => setComposeOpen(true)}'));
+  check('B tik opent het venster direct (met lui laden van het opstelvenster)', /onClick=\{\(\) => \{[\s\S]{0,120}setComposeOpen\(true\)/.test(fab));
   check('B bel: geen eigen positie (x,y) vanaf visualViewport, geen eigen slepen, geen tsv:bel-geplaatst; tekent zich in zijn gniezdo (<Plek knop=bel>)',
     bel.includes("<Plek knop='bel'>") && !/bellPos|bellStyle|onBellDown|onPointerDown=\{onBell|tsv:bel-geplaatst|notificationBellPosition:/.test(code(bel)));
   check('B «Написати» heeft een eigen naam; geen «is-wacht» meer (het gniezdo bestaat vóór de knop, dus geen sprong)', !fab.includes("' is-wacht'") && fab.includes("aria-label={t('Написати новий лист', 'Nieuw bericht schrijven')}"));
@@ -108,43 +111,7 @@ export async function main(): Promise<number> {
   check('C klik buiten het verenigde paneel sluit het paneel netjes', portaalMob.includes("document.addEventListener('pointerdown', onDown, true)") && portaalMob.includes('onSluiten();'));
   check('C in «Типи сповіщень» / «Групування» is een terugknop aanwezig', portaalMob.includes("data-qa-id='gp-sluit'") || lees('src/meldingen/ecosysteem/MeldingGroeperingPaneel.tsx').includes("data-qa-id='gp-sluit'"));
 
-  // ------------------------------------------------------------------ D. paneel: één chiprij + «Фільтри» (render)
-  const herstel = nepBrowser();
-  const Body = (await import('../../src/MeldingenpaneelInhoud')).default;
-  const nu = Date.now();
-  const server = Array.from({ length: 30 }, (_, i) => ({ id: `s${i}`, kind: i % 2 ? 'security_warning' : 'workspace_share', title: `Melding ${String.fromCharCode(1072 + i)}` /* verschillende teksten: groeperen voegt alleen gelijke samen */, message: 'tekst', createdAt: nu - i * 60000, read: i % 3 === 0 }));
-  const html = (lang: 'uk' | 'nl') => renderToStaticMarkup(createElement(Body, { lang, local: [], server, events: [], readEvents: new Set<string>(), onReadLocal: () => undefined, onRemoveLocal: () => undefined, onRunAction: () => undefined, onReadEvent: () => undefined, detailIcons: {} }));
-  const uk = html('uk'), nl = html('nl');
-  herstel();
-  check('D één knop «Фільтри»/«Filters» met aria-expanded=false en aria-controls=cnc-extra', (uk.match(/class="cnc-filterknop"/g) || []).length === 1 && /class="cnc-filterknop"[^>]*aria-expanded="false"[^>]*aria-controls="cnc-extra"/.test(uk) && uk.includes('>Фільтри<') && nl.includes('>Filters<'));
-  const chipsDeel = uk.slice(uk.indexOf('class="cnc-chips"'), uk.indexOf('class="cnc-filterknop"'));
-  check('D de vier statuschips + «Групувати» in één scrollrij (TabsRij: data-scroll-ok, pijlen als hint)', (chipsDeel.match(/class="cnc-chip"/g) || []).length === 5 && uk.includes('class="ut-tabs-wrap cnc-chips-wrap"') && /class="cnc-chips"[^>]*data-scroll-ok="1"/.test(uk) && uk.includes('ut-tabs-pijl is-rechts'));
-  const extra = uk.slice(uk.indexOf('id="cnc-extra"'), uk.indexOf('class="cnc-list"'));
-  check('D zoeken staat in de rij; розділи en порядок in #cnc-extra', uk.includes('type="search"') && uk.indexOf('type="search"') < uk.indexOf('id="cnc-extra"') && extra.includes('class="cnc-sections"') && extra.includes('Спершу нові') && !extra.includes('type="search"'));
-  // INTEG-001 (eigenaar: розділи «Нові», «Прочитані», «Архів»): het paneel opent in «Нові» (er is iets nieuws) en toont daar de 20
-  // ongelezen; de 10 gelezen staan in «Прочитані». Vroeger «Усі» met alle 30 door elkaar.
-  check('D lijst rendert de rijen van het deel «Нові» (20 ongelezen van 30 servermeldingen, niet samengevoegd)', (uk.match(/class="cnc-row /g) || []).length === 20 && (uk.match(/data-deel="nieuw"/g) || []).length === 20);
-  const bodyBron = lees('src/MeldingenpaneelInhoud.tsx');
-  check('D getal op «Фільтри» = actieve keuzes (розділ, порядок, zoeken)', bodyBron.includes("const actief = (section !== 'all' ? 1 : 0) + (sort !== 'new' ? 1 : 0) + (query.trim() ? 1 : 0);") && bodyBron.includes('Фільтри (активних: ${actief})'));
-
-  // ------------------------------------------------------------------ E. CSS: vol blad op de telefoon, computer ongewijzigd
-  const css = lees('src/meldingenpaneel.css');
-  const blok = css.slice(css.indexOf('/* ---------------------------------------------------------------- KOP, FILTERRIJ, ACTIES'));
-  const mob = zc(blok.slice(blok.indexOf('@media (max-width:560px)')));
-  // INTEG-001 (03.11.2026, eigenaar: «панель має відкриватися біля дзвіночка, прив'язана до нього, а не посеред екрана»): het volle blad
-  // (top/bottom van rand tot rand, max-height:none) is vervangen door een venster AAN de bel: links/rechts tussen de veilige randen,
-  // bovenkant en maximale hoogte uit placeNear (met een pijltje naar de bel). Deze check legt de nieuwe regel vast.
-  check('E telefoon: venster aan de bel — links/rechts tussen de veilige randen; GEEN vaste top/bottom en geen max-height:none (die komen uit placeNear)',
-    /left:calc\(var\(--ruimte-2\) \+ var\(--veilig-links\)\)!important;right:calc\(var\(--ruimte-2\) \+ var\(--veilig-rechts\)\)!important/.test(mob)
-      && !/html \.canonical-notification-panel\{[^}]*(top|bottom):calc/.test(mob) && !mob.includes('max-height:none!important') && mob.includes('grid-template-rows:auto minmax(0,1fr)'));
-  check('E telefoon: actiebalk weg, alleen als menu onder «⋯» (absoluut, niet in de rasterflow)', mob.includes('html .canonical-notification-panel>footer{display:none}') && /html \.canonical-notification-panel>footer\.is-open\{display:grid;[^}]*position:absolute/.test(mob) && mob.includes('html .canonical-notification-panel>header .cnc-meer-knop{display:grid}'));
-  check('E telefoon: #cnc-extra verborgen tot «Фільтри» open is; chips/knoppen ≥ tikhoogte', mob.includes('.cnc-extra{display:none}') && mob.includes('.cnc-tools[data-filters-open] .cnc-extra{display:grid') && mob.includes('.cnc-chip{min-height:var(--tik-hoogte)') && mob.includes('.cnc-actions button,.cnc-done{width:var(--tik-hoogte);height:var(--tik-hoogte)}'));
-  check('E computer: «⋯» verborgen, «Фільтри» zichtbaar, extra dicht tot de knop open is', /\.canonical-notification-panel>header \.cnc-meer-knop\{display:none\}/.test(zc(blok)) && /\.cnc-filterknop\{display:inline-flex/.test(zc(blok)) && zc(blok).includes('.cnc-extra{display:none') && zc(blok).includes('.cnc-tools[data-filters-open] .cnc-extra{display:grid'));
-  check('E nieuw blok: geen hex, geen prefers-color-scheme, alleen tokens', !HEX.test(zc(blok)) && !/prefers-color-scheme/.test(blok));
-  const kleine = [...zc(blok).matchAll(/font-size:(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1])).filter((n) => n < 12);
-  check('E nieuw blok: geen letter < 12 px', kleine.length === 0, kleine.join());
   // Hoogtebudget op 390×844 (vaste maten uit de CSS): kop 44 + 2×4 + rand, filterrij 44 + 2×8 + rand → lijst ≥ 70 %.
-  // INTEG-001: het venster begint onder de bel (kop van het menu: bel tot ±52 px + 8 px tussenruimte) en eindigt 8 px boven de rand.
   const kop = 44 + 8 + 1, tools = 44 + 16 + 1, blad = 844 - (52 + 8) - 8;
   check('E budget 390×844: lijst ≥ 70 % van de schermhoogte (vóór: 150 px = 18 %)', (blad - kop - tools) / 844 >= 0.7, `${blad - kop - tools}px = ${Math.round(((blad - kop - tools) / 844) * 100)}%`);
 

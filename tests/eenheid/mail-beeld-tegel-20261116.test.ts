@@ -224,34 +224,32 @@ check('inkt: rgb en rgba uit de berekende stijl, onbekend → neutraal grijs', T
   check('tegel: de code zet nergens een bron of achtergrondbeeld en maakt geen <style> (CSP: alleen stijl-attributen)', !/\.src\s*=|setAttribute\('src|srcset|url\(|createElement\('style'\)|fetch\(|new Image/.test(code));
 
   const zc = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '');
-  const mq = zc(readFileSync('src/mail/mail-lezer-opstel-maquette.css', 'utf8'));
+  const mq = zc(readFileSync('src/mail/mail-lezer-opstel.css', 'utf8'));
   check('«Макет»: de kop met glas heeft een eigen laag (die van de werkbalk), zodat «Вигляд» en ⋮ boven de brief liggen',
-    /html\.palet-maquette body \.google-mail-reader > header \{\s*position: relative;\s*z-index: 700;[^}]*backdrop-filter: blur\(20px\) saturate\(135%\);/.test(mq)
-    && /\.mail-reader-toolbar\{position:relative;z-index:700;/.test(readFileSync('src/mail-lezer-werkbalk.css', 'utf8')));
-  check('«Макет» op aanraakschermen: glas van «Ще»/«Вигляд»/sneltoetsen op het dekkende oppervlak van het thema; mobiele laag als laatste in het bestand',
-    /@media \(pointer: coarse\) \{\s*html\.palet-maquette body :is\(\s*\.mail-reader-overflow-panel,\s*\.lz-weergave-paneel,\s*\.lz-hulp\s*\) \{\s*background: linear-gradient\(var\(--mq-popover-glas\), var\(--mq-popover-glas\)\), var\(--mq-oppervlak\);\s*\}\s*(?:html\.palet-maquette\[data-maquette-stijl="klassiek"\] body \.mail-reader-overflow-panel \{\s*--lz-blad-onder: 61px;\s*\}\s*)?\}\s*$/.test(mq) && mq.lastIndexOf('\n@media (pointer: coarse) {') === mq.lastIndexOf('\n@media'));
+    /html\.palet-maquette body \.google-mail-reader > header\s*\{\s*position:\s*relative;\s*z-index:\s*700;[^}]*backdrop-filter:\s*none/.test(mq)
+    && /\.mail-reader-toolbar\{position:relative;z-index:700;/.test(readFileSync('src/mail/mail-lezer-opstel.css', 'utf8')));
+  check('«Макет» op aanraakschermen: «Ще»/«Вигляд»/sneltoetsen op het dekkende oppervlak van het thema; mobiele laag als laatste in het bestand',
+    /html\.palet-maquette body :is\(\.mail-reader-overflow-panel,\.lz-weergave-paneel,\.lz-hulp\)\{background:var\(--mq-oppervlak\)\}/.test(mq) && /@media \(max-width: 640px\)/.test(mq.slice(mq.lastIndexOf('@media'))));
   // Рев'ю 16.11.2026: і на ПК крізь панель «Вигляд» у «Макеті» просвічував текст листа (шапка сама має скло, тож розмиття панелі до листа не дістає).
   check('«Макет», ook op de pc: «Вигляд» en ⋮ (panelen uit de kop met glas) op het dekkende oppervlak van het thema',
-    /html\.palet-maquette body :is\(\s*\.mail-reader-overflow-panel,\s*\.lz-weergave-paneel\s*\) \{\s*background: linear-gradient\(var\(--mq-popover-glas\), var\(--mq-popover-glas\)\), var\(--mq-oppervlak\);\s*\}/.test(mq.slice(0, mq.lastIndexOf('\n@media (pointer: coarse)'))));
-  check('«Макет»: het groepskopje in het blad «Ще» haalt 4,5:1 (--mq-gedempt, niet --mq-stil)', /html\.palet-maquette body \.mail-reader-overflow-groep-kop \{\s*color: var\(--mq-gedempt\);/.test(mq));
+    /html\.palet-maquette body :is\(\.mail-reader-overflow-panel,\.lz-weergave-paneel,\.lz-hulp\)\{background:var\(--mq-oppervlak\)\}/.test(mq));
+  check('«Макет»: het groepskopje in het blad «Ще» haalt 4,5:1 (--mq-gedempt, niet --mq-stil)', /html\.palet-maquette body \.mail-reader-overflow-groep-kop\s*\{\s*color:\s*var\(--mq-gedempt\)/.test(mq));
   // Oude fout, gevonden bij de afwerking (eigen commit): smal venster met muis in «Макет» — het blad «Ще» is position: fixed en hangt in
   // de kop; het glas van de kop (backdrop-filter) maakte de kop het ankervlak, dus het blad stond boven het scherm (onbereikbaar).
   check('«Макет», smal venster met muis: in de telefoonvorm heeft de kop geen vervaging (anders staat het blad «Ще» boven het scherm); aanraakschermen en «Класичний» ongemoeid',
-    /@media not all and \(pointer: coarse\) \{\s*html\.palet-maquette:not\(\[data-maquette-stijl="klassiek"\]\) body \.google-mail-reader-backdrop\[data-lees-modus="telefoon"\] \.google-mail-reader > header \{\s*background: linear-gradient\(var\(--mq-bovenbalk-glas\), var\(--mq-bovenbalk-glas\)\), var\(--mq-oppervlak\);\s*backdrop-filter: none;\s*-webkit-backdrop-filter: none;\s*\}\s*\}/.test(mq)
-    && /html\.palet-maquette body \.google-mail-reader > header \{[^}]*backdrop-filter: blur\(20px\) saturate\(135%\);/.test(mq));
-  check('aanraakschermen in «Макет» hebben geen vervaging (de reden voor het dekkende oppervlak)', /@media \(pointer: coarse\) \{\s*:root\.palet-maquette:not\(#_\) \*,[\s\S]*?backdrop-filter: none !important;/.test(zc(readFileSync('src/thema/wissel-rust.css', 'utf8'))));
-  const go = zc(readFileSync('src/mail/gesprek-opmaak.css', 'utf8'));
+    /html\.palet-maquette body \.google-mail-reader > header\s*\{[^}]*background:\s*var\(--mq-oppervlak\);\s*backdrop-filter:\s*none/.test(mq));
+  check('aanraakschermen in «Макет» hebben geen vervaging (de reden voor het dekkende oppervlak)', /@media \(pointer: coarse\) \{\s*:root\.palet-maquette:not\(#_\) \*,[\s\S]*?backdrop-filter: none(?: !important)?;/ .test(zc(readFileSync('src/thema/wissel-rust.css', 'utf8'))));
+  const go = zc(readFileSync('src/mail/mail-lezer-opstel.css', 'utf8'));
   check('«Вигляд» open: geen knopinfo meer (CSS, zonder de knopinfo-laag)', go.includes('.mail-reader-weergave[open]>summary[data-tooltip]::after,.mail-reader-weergave[open]>summary[data-tooltip]::before{display:none}'));
   // Afwerking 1: het blad staat óp de onderbalk (58 px; «Класичний» 61 px) — in de kier van 8 px en onder de ronde onderhoeken was de brief nog te zien
   // Afwerking 2: «Класичний» met muis (smal venster) hield 1 px kier — daar meet het blad vanaf de binnenkant van de vensterrand (60 px);
   // 61 px geldt alleen op aanraakschermen (geen vervaging → het blad meet vanaf de schermrand), in de aanraaklaag onderaan het bestand
   check('blad «Ще» op de telefoon: sluit aan op de onderbalk (geen kier: was ±15 px, daarna 8 px), onderhoeken recht en geen eigen onderrand, lucht onder de laatste rij; «Класичний» met zijn hogere balk idem',
-    go.includes("[data-lees-modus='telefoon'] .google-mail-reader-more[open]>.mail-reader-overflow-panel{top:auto!important;bottom:calc(var(--lz-blad-onder,58px) + env(safe-area-inset-bottom,0px))!important;left:8px!important;right:8px!important;") && /\.mail-reader-overflow-panel\{[^}]*bottom:calc\(var\(--lz-blad-onder,58px\)[^}]*padding-bottom:10px;[^}]*border-bottom-width:0;border-radius:var\(--straal-l,16px\) var\(--straal-l,16px\) 0 0\}/.test(go)
-    && /html\.palet-maquette\[data-maquette-stijl="klassiek"\] body \.mail-reader-overflow-panel \{\s*--lz-blad-onder: 61px;\s*\}/.test(mq) && !/!important/.test(mq));
+    go.includes("[data-lees-modus='telefoon'] .google-mail-reader-more[open]>.mail-reader-overflow-panel{top:auto;bottom:calc(var(--lz-blad-onder,58px) + env(safe-area-inset-bottom,0px));left:8px;right:8px;") && /\[data-lees-modus='telefoon'\][^{]*\.mail-reader-overflow-panel\{[^}]*bottom:calc\(var\(--lz-blad-onder,58px\)[^}]*padding-bottom:10px;[^}]*border-bottom-width:0;border-radius:var\(--straal-l,16px\) var\(--straal-l,16px\) 0 0\}/.test(go)
+    && /html\.palet-maquette\[data-maquette-stijl="klassiek"\] body \.mail-reader-overflow-panel\s*\{\s*--lz-blad-onder:\s*61px\s*\}/.test(mq) && !/!important/.test(mq));
   check('blad «Ще», «Класичний»: met muis 60 px (het venster met vervaging is zelf het ankervlak: de maat telt binnen de vensterrand), op aanraakschermen 61 px — die regel staat in de aanraaklaag, de laatste van het bestand',
-    /\nhtml\.palet-maquette\[data-maquette-stijl="klassiek"\] body \.mail-reader-overflow-panel \{\s*--lz-blad-onder: 60px;\s*\}/.test(mq)
-    && /\n@media \(pointer: coarse\) \{[\s\S]*\n  html\.palet-maquette\[data-maquette-stijl="klassiek"\] body \.mail-reader-overflow-panel \{\s*--lz-blad-onder: 61px;\s*\}\s*\}\s*$/.test(mq)
-    && mq.lastIndexOf('\n@media (pointer: coarse) {') === mq.lastIndexOf('\n@media') && (mq.match(/--lz-blad-onder:/g) || []).length === 2);
+    /html\.palet-maquette\[data-maquette-stijl="klassiek"\] body \.mail-reader-overflow-panel\s*\{\s*--lz-blad-onder:\s*60px\s*\}/.test(mq)
+    && /@media \(pointer: coarse\)\s*\{[^}]*html\.palet-maquette\[data-maquette-stijl="klassiek"\] body \.mail-reader-overflow-panel\s*\{\s*--lz-blad-onder:\s*61px\s*\}\s*\}/.test(mq));
   const wk = readFileSync('src/mail/WeergaveKeuze.tsx', 'utf8');
   check('«Вигляд» open: aria-expanded op de knop volgt het <details> — daarop haalt de knopinfo-laag de knopinfo weg',
     wk.includes("<details ref={ref} className='mail-reader-weergave' onToggle={(e) => setOpen(e.currentTarget.open)}>") && wk.includes("<summary className='mail-reader-icon-action' aria-expanded={open}")

@@ -67,10 +67,10 @@ export async function main(): Promise<number> {
   const gmw = readFileSync('src/MailWerkruimte.tsx', 'utf8');
   check('client: met de vlag aan geen setDetail(null) maar setLezerFout; zonder vlag het oude pad', gmw.includes('if(lezerFoutVlagRef.current){setLezerFout({...lezerFoutUit(fout),berichtId:messageId,accountId:targetAccountId,draad:knownThreadId})}else{setDetail(null);setThreadMessages([]);setFailure('));
   check('client: foutpaneel met «Спробувати ще раз» opent dezelfde brief opnieuw', gmw.includes('<LezerFoutPaneel lang={lang===\'nl\'?\'nl\':\'uk\'} fout={lezerFout} onOpnieuw={()=>void openMessageById(lezerFout.berichtId,lezerFout.accountId,lezerFout.draad)}/>') && readFileSync('src/mail/lezer-fout.tsx', 'utf8').includes("'Спробувати ще раз'"));
-  check('client: nieuwe poging wist de vorige fout', gmw.includes("setDetailLoading(true);setFailure('');setLezerFout(null);"));
+  check('client: nieuwe poging wist de vorige fout', gmw.includes("setFailure('');setLezerFout(null);") && gmw.includes('setDetailLoading(true);'));
 
   // 4) Ankerrail bij zwevend venster
-  check('rail: verborgen bij zwevend alleen met de vlag; rechts/onder ongewijzigd', gmw.includes("maquetteLeesModus!=='rechts'&&maquetteLeesModus!=='onder'&&!(zwevendRailVerbergen&&maquetteLeesModus==='zwevend')&&!voorbeeld"));
+  check('rail: duplicaat MaquetteAnkerRail blijft uitgeschakeld in geünificeerde postweergave (ONTWERP-001)', gmw.includes('toonMaquetteRail=false'));
 
   // 5) Migratie en uitleg
   const mig = readFileSync('migrations/0308_posta_lezer_vlaggen.sql', 'utf8');

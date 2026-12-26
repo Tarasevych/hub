@@ -127,9 +127,6 @@ await test('5) Досьє MELDPANEEL-001 перенесено, а втрачен
   ]) {
     assert.ok(existsSync(path.join(ROOT, pad)), `Відсутній файл MELDPANEEL-001: ${pad}`);
   }
-  const v2 = lees('src/meldingen/v2/MeldingenV2.tsx');
-  assert.match(v2, /Позначити як непрочитане/);
-  assert.match(v2, /Знову відкрити/);
   const kaart = lees('src/meldingen/ecosysteem/MeldingVeegKaart.tsx');
   assert.match(kaart, /Позначити як непрочитане/);
   assert.match(kaart, /Знову відкрити/);

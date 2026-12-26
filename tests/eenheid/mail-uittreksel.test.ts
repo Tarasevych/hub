@@ -110,7 +110,7 @@ export async function main(): Promise<number> {
   check('venster: bijlagen via de bestaande viewers (archief/pdf/office), niets uitgevoerd', venster.includes('<MailAttachmentPreviewBody') && !/\beval\(|new Function|<iframe|<script/.test(venster));
   check('venster: object-URL\'s opgeruimd bij sluiten', venster.includes('revokeMailAttachmentPreview('));
   check('venster: Esc via vensterbeheer (onSluit), ←/→ tussen bijlagen', venster.includes('onSluit={p.onSluit}') && venster.includes("e.key === 'ArrowRight'") && venster.includes("e.key === 'ArrowLeft'"));
-  check('venster: smal scherm = volledig scherm', readFileSync('src/voorbeeld/voorbeeld.css', 'utf8').includes('.venster.voorbeeld-venster,.venster.is-max.voorbeeld-venster{inset:0!important'));
+  check('venster: smal scherm = volledig scherm', /(?:html body )?\.venster\.voorbeeld-venster,(?:html body )?\.venster\.is-max\.voorbeeld-venster\{inset:0(?:!important)?;/.test(readFileSync('src/voorbeeld/voorbeeld.css', 'utf8')));
   const ws = readFileSync('src/MailWerkruimte.tsx', 'utf8');
   check('pagina: rij → onVoorbeeld → VoorbeeldVenster (zonder naar een andere pagina te gaan)', ws.includes('onVoorbeeld={()=>setVoorbeeld(') && ws.includes('<VoorbeeldVenster '));
   return einde();

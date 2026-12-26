@@ -103,7 +103,7 @@ function normaliseerVlaggen(items: unknown): Map<string, Uitkomst> | null {
   return null;
 }
 
-const geenSessieVerwacht = (pad: string, hint: string | undefined): boolean =>
+export const geenSessieVerwacht = (pad: string, hint: string | undefined): boolean =>
   hint === 'out' || (/^\/toegang\/?$/.test(pad) && hint !== 'known');
 
 async function vlagContextOphalen(): Promise<{
@@ -337,7 +337,18 @@ export const vlaggenBekend = () => cache !== null;
  * Zonder hook: de waarde die NU in de cache staat (nog niet opgehaald of ontbrekend = `standaard`, dus veilig «uit»). Voor lijsten
  * die geen eigen hook kunnen dragen; een component die moet meeveren met het ophalen gebruikt useVlag.
  */
-export const vlagNu = (sleutel: string, standaard = false): boolean => cache?.get(sleutel)?.value ?? standaard;
+function leesVlagOpslag(sleutel: string): boolean | undefined {
+  try {
+    if (typeof sessionStorage === 'undefined') return undefined;
+    const v = sessionStorage.getItem(`mr-vlag:${sleutel}`);
+    return v === '1' ? true : v === '0' ? false : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export const vlagNu = (sleutel: string, standaard = false): boolean =>
+  cache ? (cache.get(sleutel)?.value ?? standaard) : (leesVlagOpslag(sleutel) ?? standaard);
 
 /** Voor een ontbrekende of nog niet opgehaalde vlag gebruiken we veilig «uit». */
 export function useVlag(sleutel: string, standaard = false): boolean {
@@ -348,8 +359,7 @@ export function useVlag(sleutel: string, standaard = false): boolean {
     void laadVlaggen();
     return () => { luisteraars.delete(f); };
   }, []);
-  const x = cache?.get(sleutel);
-  return x ? x.value : standaard;
+  return cache ? (cache.get(sleutel)?.value ?? standaard) : (leesVlagOpslag(sleutel) ?? standaard);
 }
 
 /** Synchrone toestand van een vlag inclusief `klaar` (`true` zodra bootstrap of `/api/flags` de vlaggen heeft gehydrateerd). */
@@ -362,6 +372,6 @@ export function useVlagStaat(sleutel: string, standaard = false): { aan: boolean
     return () => { luisteraars.delete(f); };
   }, []);
   const klaar = cache !== null;
-  const x = cache?.get(sleutel);
-  return { aan: x ? x.value : standaard, klaar };
+  const aan = cache ? (cache.get(sleutel)?.value ?? standaard) : (leesVlagOpslag(sleutel) ?? standaard);
+  return { aan, klaar };
 }

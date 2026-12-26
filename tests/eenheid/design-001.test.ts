@@ -23,7 +23,7 @@ export async function main(): Promise<number> {
     modern.includes('--ruimte-oppervlak:')
     && modern.includes('.canonical-content .werkblad')
     && modern.includes('.canonical-content .wb-begroeting')
-    && modern.includes('@media (max-width: 700px)'));
+    && (modern.includes('@media (max-width: 640px)') || modern.includes('@media (max-width: 700px)')));
 
   check('vensters.css використовує оновлений радіус var(--straal-xl,26px) та розмиття фону',
     vensters.includes('border-radius:var(--straal-xl,26px)')

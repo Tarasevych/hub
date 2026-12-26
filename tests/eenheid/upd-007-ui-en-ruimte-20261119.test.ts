@@ -39,7 +39,7 @@ export async function main(): Promise<number> {
     /--tech-strook-h:6px;--tech-band-vol:38px/.test(strookCss)
       && /\.tech-band:not\(\.is-ingeklapt\)\{[^}]*background-color:var\(--tech-band-bg\)/.test(strookCss)
       && /\.tech-band:not\(\.is-ingeklapt\)\s+\.rw-label\{flex-direction:row/.test(strookCss)
-      && /\[data-tech-tooltips="0"\]\s+\.tech-strook-item::after\{display:none!important\}/.test(strookCss)
+      && /\[data-tech-tooltips="0"\]\s+\.tech-strook-item::after\{display:none\}/.test(strookCss)
       && /background-color:\s*var\(--tech-band-bg\)/.test(techMaq)
       && /data-tech-tooltips=\{voorkeur\.tooltips \? '1' : '0'\}/.test(techLaag)
       && /voorkeur\.tooltips/.test(paneel)

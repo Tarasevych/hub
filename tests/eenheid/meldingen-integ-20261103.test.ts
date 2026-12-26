@@ -129,7 +129,7 @@ export async function main(): Promise<number> {
   check('A3 lijst: lokale kopie van dezelfde gebeurtenis valt weg; gelezen gaat over op de serverregel; een oudere (10 min) blijft',
     lijst.map((x) => x.id).sort().join() === 'a:1,l:2' && lijst.find((x) => x.id === 'a:1')?.gelezen === true);
   check('A3 zelfdeGebeurtenis: cijfers/leestekens tellen niet, andere dienst wel', zelfdeGebeurtenis({ dienst: 'post', titel: 'Лист «A» надіслано!', tijd: 0 }, { dienst: 'post', titel: 'лист a надіслано', tijd: 60_000 }) && !zelfdeGebeurtenis({ dienst: 'post', titel: 'X', tijd: 0 }, { dienst: 'cloud', titel: 'X', tijd: 0 }));
-  check('A3 bron: het v2-model en het oude paneel ontdubbelen de bronnen', lees('src/meldingen/v2/model.ts').includes('ontdubbelBronnen([') && lees('src/MeldingenpaneelInhoud.tsx').includes('zelfdeGebeurtenis(a, sleutel(i))'));
+  check('A3 bron: het gedeelde v2-model ontdubbelt de bronnen', lees('shared/meldingen-v2/groepering.ts').includes('export function ontdubbelBronnen'));
 
   // A4. Servermelding in de gewone én de technische lijst.
   check('A4 uniekOpId: per id één keer (één pop-up, geen «+1» voor dezelfde melding)', uniekOpId([{ id: 'a' }, { id: 'b' }, { id: 'a' }]).map((x) => x.id).join() === 'a,b' && bel.includes('uniekOpId([...(p.serverItems || []), ...(p.techItems || [])])'));
@@ -231,9 +231,9 @@ export async function main(): Promise<number> {
   check('D1 geen pijltje als het venster de bel overlapt (bel niet in beeld)', pijlNaarBel({ left: 0, top: 0, width: 400, height: 400 }, { left: 100, top: 100, width: 44, height: 44 }) === null);
   const dokKader = zonderDok({ left: 0, top: 0, width: 390, height: 844, kx: 0, ky: 0 }, { boven: 0, onder: 56, links: 0, rechts: 0 });
   check('D2 de strook van het vensterdok telt niet als ruimte (paneel eindigt erboven); kadervelden blijven', dokKader.height === 788 && dokKader.width === 390 && dokKader.kx === 0);
-  const npcss = code(lees('src/meldingenpaneel.css')), vcss = code(lees('src/platform/vensters.css'));
-  check('D3 CSS telefoon/liggend/dok: geen vaste top/bottom van rand tot rand meer (het venster hangt aan de bel)',
-    !/canonical-notification-panel\{[^}]*top:calc\(var\(--ruimte-2\) \+ var\(--veilig-boven\)\)!important/.test(npcss) && !/canonical-notification-panel\{[^}]*bottom:calc/.test(vcss) && !/canonical-notification-panel\{left:auto!important/.test(npcss));
+  const vcss = code(lees('src/platform/vensters.css'));
+  check('D3 CSS telefoon/liggend/dok: geen vaste bottom van rand tot rand meer in vensters.css',
+    !/canonical-notification-panel\{[^}]*bottom:calc/.test(vcss));
   const portaalB = code(lees('src/meldingen/ecosysteem/MeldingenPortaal.tsx'));
   check('D4 bron: pijltje voor pop-up én anker-pijl voor het verenigde paneel, gemeten na het plaatsen; de dokstrook gaat uit het kader',
     portaalB.includes('berekenPaneelPositieBijBel({') && portaalB.includes('data-anker-kant={ankerPos.ankerKant}') && belB.includes("className='cnc-pijl is-toast'") && belB.includes('const viewport = () => zonderDok(zichtbaarKader(') && lees('scripts/plaatsing-vaste-elementen.json').includes('canoniek-meldingencentrum.css :: .cnc-pijl'));
@@ -265,23 +265,6 @@ export async function main(): Promise<number> {
   const statusArchief = pasStatusToe([mv('a:klaar2', { afgerond: true, toestand: 'opgelost', herkomst: 'activiteit' })], { versie: 1, items: { 'a:klaar2': { s: 'opgelost', op: NU, door: 'eigenaar', hoe: 'kaart' } }, bewaarDagen: 30, bijgewerkt: NU }, NU)[0];
   check('E2 een uitdrukkelijk «вирішено» is geen «proces klaar» meer → Архів', statusArchief.afgerond === undefined && statusArchief.toestand === 'opgelost');
 
-  const herstelE = nepBrowser();
-  try {
-    const local = [
-      { id: 'n1', text: 'Не вдалося надіслати лист', kind: 'error' as const, createdAt: NU - 60_000, source: 'mail-send', read: false, link: { href: 'https://mail.tarasevych.com/postvak-in', label: 'Відкрити: Пошта' } },
-      { id: 'n2', text: 'Чернетку збережено', kind: 'success' as const, createdAt: NU - 30 * 60_000, source: 'mail', read: true },
-      { id: 'n3', text: 'Помилку синхронізації виправлено', kind: 'error' as const, createdAt: NU - 2 * 3600_000, source: 'cloud', read: true, opgelost: true },
-    ];
-    const Body = (await import('../../src/MeldingenpaneelInhoud')).default;
-    const bodyProps = (lang: 'uk' | 'nl') => ({ lang, local: [...local, { id: 'o1', text: 'Старе прочитане', kind: 'info' as const, createdAt: NU - 9 * DAG, source: 'mail', read: true }], server: [], events: [], readEvents: new Set<string>(), onReadLocal: () => undefined, onRemoveLocal: () => undefined, onRunAction: () => undefined, onReadEvent: () => undefined, detailIcons: {}, nu: NU, onOpruimen: () => undefined, onTerug: () => undefined });
-    const oud = renderToStaticMarkup(createElement(Body, bodyProps('uk')));
-    check('E4 oud paneel: dezelfde delen (Нові 1, Прочитані 1, Архів 2: opgelost + ouder dan een week) + «Проблеми»', oud.includes('aria-label="Нові: 1"') && oud.includes('aria-label="Прочитані: 1"') && oud.includes('aria-label="Архів: 2"') && oud.includes('data-cnc-deel="problems"'));
-    check('E4 oud paneel: «Очистити» per regel en «Очистити всі нові»; link naar de plek (ook zonder eigen link: het onderdeel)', oud.includes('data-cnc-opruimen="1"') && oud.includes('data-cnc-alles-opruimen="1"') && oud.includes('href="https://mail.tarasevych.com/postvak-in"'));
-  } catch (e) {
-    check('E4 paneel rendert in node', false, String((e as Error).stack || e).slice(0, 600));
-  } finally {
-    herstelE();
-  }
   const belE = code(lees('src/CanoniekMeldingencentrum.tsx'));
   check('E5 bron: de status (opgeruimd/opgelost) geldt nu altijd, ook zonder vlag v3; afgehandeld telt niet als ongelezen in de bel',
     belE.includes('const v3Status = useStatusStand(!isAnonMeldingScope(p.scope));') && belE.includes('afgehandeld(`s:${item.id}`)') && belE.includes('berekenBelTeller('));

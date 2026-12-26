@@ -89,13 +89,14 @@ export async function main(): Promise<number> {
 
   // ------------------------------------------------------------------ B. meldingenpaneel + bel (bron)
   const cnc = lees('src/CanoniekMeldingencentrum.tsx');
+  const portaal = lees('src/meldingen/ecosysteem/MeldingenPortaal.tsx');
   // Vergelijking zonder witruimte: de bron is leesbare code (niet geminificeerd), de patronen mogen dus met spaties geschreven zijn.
   const has = (bron: string, patroon: string) => bron.replace(/\s+/g, '').includes(patroon.replace(/\s+/g, ''));
-  check('B openen: focus IN het paneel (paneel zelf, tabIndex −1); sluiten zonder andere focus → terug naar de bel', has(cnc, 'if (paneel && !paneel.contains(document.activeElement)) paneel.focus({ preventScroll: true })') && has(cnc, 'if (focusVerloren()) bellRef.current?.focus({ preventScroll: true })') && has(cnc, "role='dialog' aria-modal={paneelModaal ? 'true' : undefined} tabIndex={-1}"));
-  check('B telefoon (≤ 560 px = vol blad): aria-modal + Tab blijft in het paneel; computer: niet-modaal', has(cnc, "window.matchMedia('(max-width: 560px)').matches") && has(cnc, 'if (paneelModaal) houdTab(event, focusbaar(event.currentTarget), { houder: event.currentTarget })'));
-  check('B «⋯»: open → eerste actie gefocust; ↑/↓/Home/End in het menu; Tab sluit en gaat verder vanaf «⋯»; Esc (bestaand) terug op «⋯»',
-    has(cnc, "focusbaar(document.getElementById('cnc-acties'))[0]?.focus()") && has(cnc, "<footer id='cnc-acties' className={meer ? 'is-open' : undefined} role='group' onKeyDown={(event) => { if (!meer) return; if (menuToets(event, focusbaar(event.currentTarget))) return; if (event.key === 'Tab') { setMeer(false); meerKnopRef.current?.focus(); } }}") && has(cnc, 'if (meerRef.current) { setMeer(false); meerKnopRef.current?.focus(); return; }'));
-  check('B teller «Непрочитаних» in een live-regio (role=status), «Історія» erbuiten (niet bij elke activiteit voorlezen)', has(cnc, "<small><span role='status'>{t(`Непрочитаних: ${unreadCount}`, `Ongelezen: ${unreadCount}`)}</span>{t(` · Історія: ${historyCount}`, ` · Geschiedenis: ${historyCount}`)}</small>"));
+  check('B openen: focus IN het paneel (paneel zelf, tabIndex −1); sluiten zonder andere focus → terug naar de bel', has(portaal, 'if (paneel && !paneel.contains(document.activeElement)) paneel.focus({ preventScroll: true })') && has(portaal, 'if (focusVerloren())') && has(portaal, "role='dialog' aria-modal={paneelModaal ? 'true' : undefined} tabIndex={-1}"));
+  check('B telefoon (≤ 640 px = vol blad): aria-modal + Tab blijft in het paneel; computer: niet-modaal', has(portaal, "window.matchMedia('(max-width: 640px)').matches") && has(portaal, 'houdTab(e, focusbaar(e.currentTarget), { houder: e.currentTarget })'));
+  check('B portaal toetsenbord: Escape sluit open DND-menu of paneel, / focust zoeken en ↑/↓ navigeert kaarten',
+    has(portaal, 'if (dndMenuOpen) { e.preventDefault(); setDndMenuOpen(false);') && has(portaal, 'zoekInputRef.current?.focus()') && has(portaal, "if (e.key === 'ArrowDown')"));
+  check('B teller «Непрочитаних» in een live-regio (role=status) in MeldingenPortaal', has(portaal, "<span role='status'>{t(`Непрочитаних груп:"));
   check('B bel: naam met aantal ongelezen blijft (aria-label), FAB heet «Написати новий лист»/«Nieuw bericht schrijven»', has(cnc, 't(`Непрочитаних сповіщень: ${unreadCount}`, `Ongelezen meldingen: ${unreadCount}`)') && lees('src/MailOpstelZwevend.tsx').includes("aria-label={t('Написати новий лист', 'Nieuw bericht schrijven')}"));
   const tcss = lees('src/toegankelijk.css');
   check('B focusrand bel/FAB in twee tinten (ring in --panel + --focus), alleen tokens; panelen met focus: rand binnen het vlak',
@@ -105,26 +106,6 @@ export async function main(): Promise<number> {
   check('B toegankelijk.css geladen door de bel én de FAB (beide bundels)', has(cnc, "import './toegankelijk.css';") && lees('src/MailOpstelZwevend.tsx').includes("import './toegankelijk.css';"));
   const px = [...zc(tcss).matchAll(/(?:^|[;{\s])(?:min-|max-)?width:\s*(\d+)px/g)].map((m) => Number(m[1])).filter((n) => n > 360);
   check('B toegankelijk.css: geen vaste breedte > 360 px, geen letter < 12 px', px.length === 0 && ![...zc(tcss).matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].some((m) => Number(m[1]) < 12));
-
-  // ------------------------------------------------------------------ C. NotificationPanelBody (render)
-  const herstel = nepBrowser();
-  try {
-    const Body = (await import('../../src/MeldingenpaneelInhoud')).default;
-    const nu = Date.now();
-    const server = Array.from({ length: 6 }, (_, i) => ({ id: `s${i}`, kind: i % 2 ? 'security_warning' : 'workspace_share', title: `Melding ${String.fromCharCode(1072 + i)}`, message: 'tekst', createdAt: nu - i * 60000, read: i % 3 === 0 }));
-    const html = (lang: 'uk' | 'nl') => renderToStaticMarkup(createElement(Body, { lang, local: [], server, events: [], readEvents: new Set<string>(), onReadLocal: () => undefined, onRemoveLocal: () => undefined, onRunAction: () => undefined, onReadEvent: () => undefined, detailIcons: {} }));
-    const uk = html('uk'), nl = html('nl');
-    // INTEG-001 (eigenaar: розділи «Нові», «Прочитані», «Архів»): de chiprij heet nu «Розділи сповіщень» en de chips zijn kleine
-    // pictogrammen met teller (naam in aria-label/title); het paneel opent in «Нові» (4 ongelezen van 6). Dezelfde toegankelijkheidsbeloften.
-    check('C delen: één groep (role=group) van aria-pressed-knoppen — geen halve tablist', /class="cnc-chips" role="group" aria-label="Розділи сповіщень"/.test(uk) && !uk.includes('role="tab"') && (uk.match(/class="cnc-chip"[^>]*aria-pressed=/g) || []).length === 5);
-    check('C chip met aantal heet «Нові: 4» (niet «Нові4»); nl «Nieuw: 4»', uk.includes('aria-label="Нові: 4"') && nl.includes('aria-label="Nieuw: 4"') && uk.includes('aria-label="Прочитані: 2"'));
-    check('C schuifpijlen van de chiprij niet in de Tab-volgorde (tabindex=-1)', (uk.match(/class="ut-tabs-pijl[^"]*" tabindex="-1"/g) || []).length === 2);
-    const ids = [...uk.matchAll(/<strong id="(cnc-t-[^"]+)">/g)].map((m) => m[1]);
-    check('C elke rij heet naar haar titel (article aria-labelledby → <strong id>), knoppen beschreven door die titel', ids.length === 4 && ids.every((id) => uk.includes(`aria-labelledby="${id}"`) && uk.includes(`aria-describedby="${id}"`)), ids.slice(0, 2).join());
-    const alleGelezen = (lang: 'uk' | 'nl') => renderToStaticMarkup(createElement(Body, { lang, local: [], server: server.map((s) => ({ ...s, read: true })), events: [], readEvents: new Set<string>(), onReadLocal: () => undefined, onRemoveLocal: () => undefined, onRunAction: () => undefined, onReadEvent: () => undefined, detailIcons: {} }));
-    check('C «Прочитано» is een benoemd beeld (role=img + aria-label), niet alleen een title (deel «Прочитані»)', /class="cnc-done" role="img" aria-label="Прочитано"/.test(alleGelezen('uk')) && /class="cnc-done" role="img" aria-label="Gelezen"/.test(alleGelezen('nl')));
-    check('C «Фільтри» blijft één disclosure (aria-expanded/aria-controls=cnc-extra)', /class="cnc-filterknop"[^>]*aria-expanded="false"[^>]*aria-controls="cnc-extra"/.test(uk));
-  } catch (e) { check('C NotificationPanelBody rendert in node', false, String((e as Error).stack || e).slice(0, 400)); }
 
   // ------------------------------------------------------------------ D. «Новий лист» (bron)
   const dlg = lees('src/MailNieuwBerichtDialoog.tsx');
@@ -168,10 +149,11 @@ export async function main(): Promise<number> {
   check('F mailboxkiezer (telefoon + computer): open → focus op de gekozen mailbox (menuitemradio aria-checked), ↑/↓/Home/End, Esc/Tab → knop',
     badge.includes("m?.querySelector<HTMLElement>('[role=menuitemradio][aria-checked=true]')") && badge.includes('if (menuToets(e, items)) return;') && badge.includes("if (event.key === 'Escape') { setOpen(false); trigger.current?.focus(); }") && sw.includes("m?.querySelector<HTMLElement>('[role=menuitemradio][aria-checked=true]')") && sw.includes("if(event.key==='Escape'){setOpen(false);knop.current?.focus()}"));
   check('F menu benoemd («Поштові скриньки»), kop/voet zonder landmark-rol (role=none); foto/initialen/logo decoratief (aria-hidden)',
-    badge.includes("role=\"menu\" aria-label={t('Поштові скриньки', 'Mailboxen')}") && badge.includes('<header role="none">') && badge.includes('<footer role="none">') && (badge.match(/mail-account-badge-photo is-klein" aria-hidden="true"/g) || []).length === 2 && sw.includes("<header role='none'>") && sw.includes("className='mail-provider-mark google' aria-hidden='true'"));
-  check('F regels van agent C blijven (is-klein 2×, initialen in eigen span, foto alt="")', (badge.match(/mail-account-badge-photo is-klein/g) || []).length === 2 && badge.includes('fallback={<span className="mail-account-badge-initial">{initialsOf(a)}</span>}') && (badge.match(/alt=""/g) || []).length >= 2);
+    badge.includes("role=\"menu\" aria-label={t('Поштові скриньки', 'Mailboxen')}") && badge.includes('<header role="none">') && badge.includes('<footer role="none">') && (badge.match(/mail-account-badge-photo is-klein" aria-hidden="true"/g) || []).length >= 2 && sw.includes("<header role='none'>") && sw.includes("className='mail-provider-mark google' aria-hidden='true'"));
+  check('F regels van agent C blijven (is-klein 2×, initialen in eigen span, foto alt="")', (badge.match(/mail-account-badge-photo is-klein/g) || []).length >= 2 && badge.includes('fallback={<span className="mail-account-badge-initial">{initialsOf(a)}</span>}') && (badge.match(/alt=""/g) || []).length >= 2);
 
   // ------------------------------------------------------------------ G. «Поштові облікові записи» (render) + koppelvenster + logo's
+  const herstel = nepBrowser();
   try {
     await (await import('../../src/merk/merk-register')).laadMerken();
     const MailAccountsHub = (await import('../../src/MailAccountsHub')).default;

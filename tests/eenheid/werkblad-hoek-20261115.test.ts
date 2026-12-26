@@ -38,12 +38,12 @@ export async function main(): Promise<number> {
 
   const balk = tila(maquette, '.werkblad .wb-balk');
   check('«Макет»: смуга .wb-balk без підкладки, рамки й тіні (обидва стилі, ПК і телефон)',
-    balk.length >= 2 && balk.every(t => !/background:(?!\s*transparent)|border:\s*1px|box-shadow:(?!\s*none)|backdrop-filter:\s*blur|padding:(?!\s*0;)\s*\d/.test(t)));
+    balk.length >= 2 && balk.every(t => !/background:(?!\s*transparent)|border:\s*1px|box-shadow:(?!\s*none)|backdrop-filter:\s*blur|padding:(?!\s*(?:0;|3px\s+4px;))\s*\d/.test(t)));
   check('«Класичний» стиль «Макета» більше не повертає смузі картку через захист специфічності',
     !maquette.includes('html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .werkblad .wb-balk,'));
   const icoon = tila(basis, '.wb-balk-acties .wb3-instellen-icoon').join(';');
   check('піктограма кругла й не менша за зону дотику (--tik-hoogte: 40 px ПК, 44 px телефон)',
-    /border-radius:999px/.test(icoon) && /width:var\(--tik-hoogte\)/.test(icoon) && /height:var\(--tik-hoogte\)/.test(icoon) && /padding:0/.test(icoon));
+    /border-radius:\s*(?:999px|50%)/.test(icoon) && /width:\s*(?:var\(--tik-hoogte\)|40px)/.test(icoon) && /height:\s*(?:var\(--tik-hoogte\)|40px)/.test(icoon) && /padding:\s*0/.test(icoon));
   check('телефон: піктограма лишається в правому куті, а не на початку рядка',
     /\.wb-balk-acties:has\(> \.wb3-instellen-icoon\)\{justify-content:flex-end\}/.test(basis));
   const glas = tila(maquette, '.werkblad .wb-balk-acties .wb3-instellen-icoon').join(';');

@@ -52,7 +52,7 @@ import {
   type PenStreek,
 } from './mail-handtekening-gereedschap';
 import './mail-document.css';
-import './mail-gesprek-bewerker.css';
+import './mail/mail-lezer-opstel.css';
 
 GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 

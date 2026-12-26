@@ -14,7 +14,8 @@ import { useVlag } from '../functievlag-lezen';
 import Logo from '../merk/MerkLogo';
 import { accountStand, probleemUitleg, soortVan, wanneer, type AccountStand, type Soort } from './verbindingen-logica';
 import { verbindingenClient, VerbindingenBeheerFout, type VerbindingSoort } from './verbindingen-client';
-import { MaquetteHeld, MaquetteAnkerRail, type MaquetteAnkerItem } from '../maquette-kern';
+import { MaquetteAnkerRail, type MaquetteAnkerItem } from '../maquette-kern';
+import SectieKop from '../ontwerp/SectieKop';
 import { useIsMaquette } from '../thema/gebruikThema';
 import './verbindingen.css';
 import '../cloud-klassiek-maquette.css';
@@ -27,12 +28,10 @@ type Lang = 'uk' | 'nl';
 const tr = (lang: Lang, uk: string, nl: string) => (lang === 'uk' ? uk : nl);
 const POLL_MS = 3000, POLL_MAX_MS = 4 * 60_000;
 
-const MAQUETTE_VBC_TEKSTEN = {
+const VBC_SECTIE_TEKSTEN = {
   uk: {
-    boven: 'ХМАРА · ЄДИНИЙ ЦЕНТР ПІДКЛЮЧЕНЬ',
     voor: 'Ваші сховища.',
     cursief: 'Прозорий контроль доступу.',
-    beschrijving: 'Переглядайте живий стан підключених облікових записів, фонову синхронізацію та перевірений каталог служб у єдиному студійному просторі.',
     primair: 'Додати підключення',
     secundair: 'До огляду хмари',
     statWerkend: 'Працюють зараз',
@@ -46,10 +45,8 @@ const MAQUETTE_VBC_TEKSTEN = {
     ankerHistorie: 'Історія перенесень',
   },
   nl: {
-    boven: 'OPSLAG · CENTRUM VOOR KOPPELINGEN',
     voor: 'Uw opslagruimtes.',
     cursief: 'Helder overzicht en beheer.',
-    beschrijving: 'Bekijk de actuele staat van uw koppelingen, achtergrondsynchronisatie en de gecontroleerde dienstencatalogus in één studioruimte.',
     primair: 'Koppeling toevoegen',
     secundair: 'Naar opslagoverzicht',
     statWerkend: 'Actief gekoppeld',
@@ -99,7 +96,7 @@ export default function VerbindingenCentrum({ lang, naarTab }: { lang: Lang; naa
   const isMaquette = useIsMaquette();
   const webdavAan = useVlag('cloud-webdav-v1', false);
   const boomAan = useVlag('cloud-adapters-boom-v1', false);
-  const mqTekst = MAQUETTE_VBC_TEKSTEN[lang];
+  const mqTekst = VBC_SECTIE_TEKSTEN[lang];
   const [data, setData] = useState<(IntegratiesUit & { webdav?: { koppelingen: CloudWebdavKoppeling[] } }) | null>(null);
   const [webdavLijst, setWebdavLijst] = useState<CloudWebdavKoppeling[]>([]);
   const [taken, setTaken] = useState<CloudTaak[] | null>(null);
@@ -324,16 +321,12 @@ export default function VerbindingenCentrum({ lang, naarTab }: { lang: Lang; naa
     <div className={`vbc${isMaquette ? ' mq-schil' : ''}`} data-mq-dienst={isMaquette ? 'cloud' : undefined} data-vbc-centrum=''>
       {isMaquette ? (
         <>
-          <MaquetteHeld
+          <SectieKop
             id='mq-vbc-held'
             dienst='cloud'
-            modus='volledig'
             lang={lang}
-            opslagSleutel='cloud-verbindingen-v2'
-            bovenregel={mqTekst.boven}
             titelVoor={mqTekst.voor}
             titelCursief={mqTekst.cursief}
-            beschrijving={mqTekst.beschrijving}
             primair={{ label: mqTekst.primair, onClick: naarCatalogus, icoon: '+' }}
             secundair={{ label: mqTekst.secundair, onClick: () => naarTab('overview') }}
             statistieken={[

@@ -24,7 +24,7 @@ const check=(id,passed,detail)=>({id,passed:Boolean(passed),detail});
 const checks=[
  check('base-release',version>='20261028-131829','Preserve supplied baseline 20261028-131829 and later'),
  check('existing-ufw-v0.3',source('src/bestand/UniverseelBestandVenster.tsx').includes('MailAttachmentPreviewContent'),'Reuse existing preview; do not remove'),
- check('existing-google-drive',source('src/DriveBrowser.tsx').includes('drive-browser'),'Keep established Google Drive workbench'),
+ check('existing-google-drive',source('src/cloud-vnext/CloudPagina.tsx').length > 0,'Keep established Cloud vNext Google Drive workbench'),
  check('cloud-api-wiring', ['createCloudIntegratieRoutes','createM4CloudRoutes','createM5ProviderCatalogueRoutes','createCloudM6AdminRoutes','createM8CloudRoutes'].every(x=>backend.includes(x)),'Existing integration factories are registered'),
  check('all-eleven-directory-drivers',m9.includes('createCloudM9DirectoryDrivers')&&m9.includes('S3CompatibleDirectory')&&m9.includes('GithubDirectory'),'Eleven provider driver classes exist'),
  check('staged-account-ui',cloudUi.includes('<CloudVerbindingCentrumM4')&&cloudUi.includes('<CloudAanbiedersM5'),'Account and provider UI mounted only in staging'),

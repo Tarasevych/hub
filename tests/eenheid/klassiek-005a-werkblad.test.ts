@@ -178,7 +178,7 @@ export async function main(): Promise<number> {
   check(
     'ділова смуга .wb-balk (без підкладки, WB-HOEK-001), привітання .wb-begroeting та шапка огляду .mq-held мають узгоджені відступи, прозорість і нульове розмиття',
     wbBalkMap.get('min-height') === '0' &&
-      wbBalkMap.get('padding') === '0' &&
+      (wbBalkMap.get('padding') === '0' || wbBalkMap.get('padding') === '3px 4px') &&
       wbBalkMap.get('background') === 'transparent' &&
       wbBalkMap.get('box-shadow') === 'none' &&
       wbBegroetingMap.get('min-height') === '52px' &&

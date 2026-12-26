@@ -216,8 +216,8 @@ export async function main(): Promise<number> {
     check(`haak ${h} bestaat`, alles.includes(h));
   for (const [f, t] of inhoud) if (f.endsWith('.tsx')) check(`${f}: teksten via tr(/aanmeldTekst (uk+nl)`, /\btr\(/.test(t) || t.includes('aanmeldTekst('));
   const controller = lees('src/ToegangslaagWeergave.tsx');
-  check('controller: wissel rendert AanmeldVnextPanelen alleen op methods+vlag+identity met Suspense-fallback',
-    controller.includes("tab==='methods'&&aanmeldVnext&&mode==='identity'") && controller.includes('<AanmeldVnextPanelen') && controller.includes('Suspense fallback={'));
+  check('controller: wissel rendert AanmeldVnextPanelen op methods+identity met Suspense-fallback',
+    controller.includes("tab==='methods'&&mode==='identity'") && controller.includes('<AanmeldVnextPanelen') && controller.includes('Suspense fallback={'));
 
   return einde();
 }

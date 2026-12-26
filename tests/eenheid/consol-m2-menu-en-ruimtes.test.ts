@@ -43,10 +43,9 @@ export async function main(): Promise<number> {
     fv.vlaggenGebruiker('proef-gebruiker-m2');
     await fv.laadVlaggen(true);
 
-    const v3VlagMod = await import('../../src/accountmenu-v3/vlag');
-    const uitBijServerFalse = await v3VlagMod.laadAccountmenuV3Vlag(true);
+    const uitBijServerFalse = fv.vlagNu('accountmenu-v3', true);
     check(
-      'laadAccountmenuV3Vlag(true) повертає false, коли сервер повертає value: false навіть без metadata.test',
+      'vlagNu("accountmenu-v3", true) повертає false, коли сервер повертає value: false навіть без metadata.test',
       uitBijServerFalse === false,
     );
 
@@ -60,8 +59,8 @@ export async function main(): Promise<number> {
         { status: 200, headers: { 'content-type': 'application/json' } },
       )) as typeof fetch;
     await fv.laadVlaggen(true);
-    const uitBijServerTrue = await v3VlagMod.laadAccountmenuV3Vlag(true);
-    check('laadAccountmenuV3Vlag(true) повертає true, коли сервер повертає value: true', uitBijServerTrue === true);
+    const uitBijServerTrue = fv.vlagNu('accountmenu-v3', false);
+    check('vlagNu("accountmenu-v3", false) повертає true, коли сервер повертає value: true', uitBijServerTrue === true);
 
     // ---------------------------------------------------------------- 2. Два узгоджені сучасні режими спадного меню облікового запису (IDENTITEIT-016)
     const voorkeurenMod = await import('../../src/accountmenu-v3/accountmenu-v3-voorkeuren');
@@ -101,10 +100,7 @@ export async function main(): Promise<number> {
 
     // ---------------------------------------------------------------- 3. Реактивність клієнтських обгорток прапорців до mr:vlaggen-vernieuwd
     const vlagBestanden = [
-      'src/aanmeld-vnext/aanmeld-vlag.ts',
       'src/aanmeldmethoden-v2/vlag.ts',
-      'src/accountmenu-v3/vlag.ts',
-      'src/accountmenu-v2/vlag.ts',
       'src/apparaat-bevestiging/vlag.ts',
       'src/tech/ruimtes/ruimtes-vlag.ts',
       'src/telegram-aanmelden/vlag.ts',
@@ -117,37 +113,22 @@ export async function main(): Promise<number> {
       }),
     );
 
-    // ---------------------------------------------------------------- 4. П-8: schaduwAan у backend/tech-ruimtes-kern.ts через реєстр БД
+    // ---------------------------------------------------------------- 4. П-8: schaduwAan у backend/tech-ruimtes-kern.ts вимкнений назавжди (ONTWERP-001)
     const kernBron = lees('backend/tech-ruimtes-kern.ts');
     check(
       'backend/tech-ruimtes-kern.ts не містить прихованої залежності від process.env.TECH_RUIMTES_V2_SCHADUW',
       !kernBron.includes('process.env.TECH_RUIMTES_V2_SCHADUW'),
     );
-    await sys.query('INSERT INTO app.records (tbl, id, data) VALUES ($1, $2, $3)', [
-      'users',
-      proefUserId,
-      { email: `m2-schaduw-${proefUserId.slice(0, 8)}@eenheid.test`, role: 'member', status: 'approved' },
-    ]);
-
-    delete process.env.TECH_RUIMTES_V2_SCHADUW;
-    await sys.query("UPDATE app.feature_flags SET aan = true, standaard = true WHERE sleutel = 'tech-ruimtes-v2-schaduw'");
-    techRuimtesKern._vlagCacheLeeg();
-    check(
-      'при увімкненому прапорці tech-ruimtes-v2-schaduw у БД schaduwAan повертає true без змінної середовища',
-      (await techRuimtesKern.schaduwAan(proefUserId)) === true,
-    );
-
     process.env.TECH_RUIMTES_V2_SCHADUW = '1';
-    await sys.query("UPDATE app.feature_flags SET aan = false, standaard = false, gebruikers = '{}' WHERE sleutel = 'tech-ruimtes-v2-schaduw'");
     techRuimtesKern._vlagCacheLeeg();
     check(
-      'при вимкненому прапорці у БД schaduwAan повертає false навіть за встановленої TECH_RUIMTES_V2_SCHADUW=1 у середовищі',
+      'після вилучення tech-ruimtes-v2-schaduw функція schaduwAan завжди повертає false навіть за встановленої TECH_RUIMTES_V2_SCHADUW=1',
       (await techRuimtesKern.schaduwAan(proefUserId)) === false,
     );
 
     // ---------------------------------------------------------------- 5. Мовна чистота нових записів VLAG_UITLEG та змінених файлів
     const vlagTaalFouten: string[] = [];
-    for (const sl of ['aanmeldmethoden-kaart-v2', 'telegram-aanmeld-maket-v1', 'telegram-v2']) {
+    for (const sl of ['telegram-aanmeld-maket-v1', 'telegram-v2']) {
       const u = VLAG_UITLEG[sl]!;
       // Офіційна назва марки «Telegram» прибирається перед перевіркою латиниці в українському тексті
       const zonderMerk = (t: string) => t.replace(/\bTelegram\b/g, 'Телеграм');

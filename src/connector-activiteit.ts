@@ -83,6 +83,11 @@ const SITE_LABELS: Record<string, [string, string]> = {
   'owner.mail.microsoft-oauth.started': ['Почато підключення Outlook', 'Koppelen van Outlook gestart'], 'owner.mail.microsoft-oauth.completed': ['Outlook підключено', 'Outlook gekoppeld'],
   'owner.mail.primary-identity-linked': ['Основну пошту пов’язано з обліковим записом', 'Hoofdmailbox aan het account gekoppeld'], 'owner.mail.additional-account-recorded': ['Додано ще одну поштову скриньку', 'Extra mailbox toegevoegd'],
   'owner.mail.provider-connect.requested': ['Запит на підключення пошти', 'Verzoek om een mailbox te koppelen'], 'owner.mail.notification-threshold.updated': ['Змінено поріг сповіщень пошти', 'Drempel voor mailmeldingen gewijzigd'],
+  'owner.mail.groep.opgeslagen': ['Збережено групу листів у пошті', 'E-mailgroep opgeslagen'],
+  'owner.mail.groep.verwijderd': ['Видалено групу листів у пошті', 'E-mailgroep verwijderd'],
+  'owner.mail.groep.uitgesloten': ['Лист виключено з групи пошти', 'Bericht uitgesloten van e-mailgroep'],
+  'owner.mail.groepsverzending.gestart': ['Почато групове надсилання листів', 'Groepsverzending van e-mail gestart'],
+  'owner.mail.groepsverzending.geannuleerd': ['Скасовано групове надсилання листів', 'Groepsverzending van e-mail geannuleerd'],
   // UI-014: extensie-gebeurtenissen kwamen als «Дія на сайті: extensie vernieuwing-geblokkeerd» (Nederlandse code in het Oekraïense paneel).
   'owner.extensie.ontgrendeld': ['Розширення браузера розблоковано', 'Browserextensie ontgrendeld'], 'owner.extensie.vernieuwd': ['Доступ розширення браузера поновлено', 'Toegang van de browserextensie vernieuwd'],
   'owner.extensie.vernieuwing-geblokkeerd': ['Доступ розширення браузера не вдалося поновити', 'Toegang van de browserextensie kon niet vernieuwd worden'],

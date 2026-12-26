@@ -16,16 +16,16 @@ html.palet-maquette {
   --mq-stil: #a89d8b;
   --mq-wit: #ffffff;
 
-  --mq-straal-kaart: 26px;
-  --mq-straal-held: 30px;
-  --mq-straal-rail: 22px;
-  --mq-straal-veld: 13px;
-  --mq-straal-knop: 13px;
+  --mq-straal-kaart: 14px;
+  --mq-straal-held: 12px;
+  --mq-straal-rail: 14px;
+  --mq-straal-veld: 9px;
+  --mq-straal-knop: 9px;
   --mq-font-ui: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
 
-  --mq-schaduw: 0 30px 80px rgba(0, 0, 0, 0.30);
-  --mq-schaduw-held: 0 40px 92px rgba(8, 6, 3, 0.38);
-  --mq-schaduw-zacht: 0 18px 46px rgba(8, 6, 3, 0.24);
+  --mq-schaduw: 0 4px 16px rgba(0, 0, 0, 0.22);
+  --mq-schaduw-held: 0 2px 8px rgba(0, 0, 0, 0.14);
+  --mq-schaduw-zacht: 0 2px 8px rgba(0, 0, 0, 0.14);
 
   --mq-zijbalk-glas: rgba(27, 24, 19, 0.90);
   --mq-bovenbalk-glas: rgba(18, 16, 13, 0.84);
@@ -39,7 +39,7 @@ html.palet-maquette {
   --mq-accent-op: #141008;
   --mq-nacht-accent: #e8b84b;
   --mq-nacht-accent-rgb: 232, 184, 75;
-  --mq-held-bg: linear-gradient(116deg, #211c14 0%, #2a2216 45%, #1c1812 100%);
+  --mq-held-bg: var(--mq-oppervlak);
   --mq-kunst-bg: linear-gradient(145deg, #241e15 0%, #14110c 100%);
   --mq-gloed: rgba(232, 184, 75, 0.22);
   --mq-held-gloed-a: rgba(232, 184, 75, 0.20);
@@ -85,7 +85,7 @@ html.palet-maquette {
 html.palet-maquette [data-mq-dienst="aanmelden"] {
   --mq-nacht-accent: #e8b84b;
   --mq-nacht-accent-rgb: 232, 184, 75;
-  --mq-held-bg: linear-gradient(116deg, #211c14 0%, #2a2216 45%, #1c1812 100%);
+  --mq-held-bg: var(--mq-oppervlak);
   --mq-kunst-bg: linear-gradient(145deg, #241e15 0%, #14110c 100%);
   --mq-gloed: rgba(232, 184, 75, 0.22);
 }
@@ -93,7 +93,7 @@ html.palet-maquette [data-mq-dienst="aanmelden"] {
 html.palet-maquette [data-mq-dienst="gast"] {
   --mq-nacht-accent: #e8b84b;
   --mq-nacht-accent-rgb: 232, 184, 75;
-  --mq-held-bg: linear-gradient(116deg, #211c14 0%, #2a2216 45%, #1c1812 100%);
+  --mq-held-bg: var(--mq-oppervlak);
   --mq-kunst-bg: linear-gradient(145deg, #241e15 0%, #14110c 100%);
   --mq-gloed: rgba(232, 184, 75, 0.20);
 }
@@ -101,7 +101,7 @@ html.palet-maquette [data-mq-dienst="gast"] {
 html.palet-maquette [data-mq-dienst="niet-gevonden"] {
   --mq-nacht-accent: #e8b84b;
   --mq-nacht-accent-rgb: 232, 184, 75;
-  --mq-held-bg: linear-gradient(116deg, #1d1912 0%, #262017 44%, #17140f 100%);
+  --mq-held-bg: var(--mq-oppervlak);
   --mq-kunst-bg: linear-gradient(145deg, #221c13 0%, #12100d 100%);
   --mq-gloed: rgba(232, 184, 75, 0.18);
 }
@@ -109,10 +109,8 @@ html.palet-maquette [data-mq-dienst="niet-gevonden"] {
 /* ── Світлий режим «Макет» (тепле кремове тло й тепле золото #855800) ── */
 
 html.palet-maquette.theme-light,
-html.palet-maquette.theme-plum-light,
-html.palet-maquette:has(.canonical-chrome:is(.theme-light, .theme-plum-light)),
-html.palet-maquette .canonical-chrome.theme-light,
-html.palet-maquette .canonical-chrome.theme-plum-light {
+html.palet-maquette:has(.canonical-chrome.theme-light),
+html.palet-maquette .canonical-chrome.theme-light {
   --mq-bg: #f6f3ec;
   --mq-bg-2: #ffffff;
   --mq-oppervlak: #ffffff;
@@ -124,8 +122,8 @@ html.palet-maquette .canonical-chrome.theme-plum-light {
   --mq-tekst: #1d1912;
   --mq-gedempt: #524838;
   --mq-stil: #635847;
-  --mq-schaduw: 0 28px 70px rgba(42, 33, 16, 0.09);
-  --mq-schaduw-zacht: 0 14px 36px rgba(42, 33, 16, 0.075);
+  --mq-schaduw: 0 2px 10px rgba(42, 33, 16, 0.055);
+  --mq-schaduw-zacht: 0 1px 4px rgba(42, 33, 16, 0.04);
 
   --mq-zijbalk-glas: rgba(255, 253, 248, 0.92);
   --mq-bovenbalk-glas: rgba(246, 243, 236, 0.88);
@@ -157,14 +155,18 @@ html.palet-maquette:not([data-identiteit-maquette="aan"]):not(.palet-klassiek-wi
   --accent-soft: rgba(var(--mq-accent-rgb), 0.14);
 }
 
-/* Вітрини .mq-held і рами мистецтва .mq-kunst-raam ЗАВЖДИ зберігають нічне студійне склепіння навіть у світлому режимі */
-html.palet-maquette .mq-held,
-html.palet-maquette .mq-kunst-raam {
-  color-scheme: dark;
-  --mq-held-tekst: #eff4ff;
-  --mq-held-gedempt: #c5cbe6;
-  --mq-held-stil: #9aa6c4;
-  --mq-held-lijn: rgba(226, 232, 255, 0.14);
+/* Тиха однорядкова шапка .mq-held успадковує тему сторінки без примусового темного склепіння */
+html.palet-maquette .mq-held {
+  color-scheme: inherit;
+  --mq-held-bg: var(--mq-oppervlak);
+  --mq-held-tekst: var(--mq-tekst);
+  --mq-held-gedempt: var(--mq-gedempt);
+  --mq-held-stil: var(--mq-stil);
+  --mq-held-lijn: var(--mq-rand);
+  --mq-knop-primair-bg: var(--mq-accent);
+  --mq-knop-primair-tekst: var(--mq-accent-op);
+  --mq-knop-secundair-tekst: var(--mq-tekst);
+  --mq-held-pil-tekst: var(--mq-gedempt);
 }
 
 /* Індивідуальні акцентні модифікатори для секційних карток (як у еталоні власника) */
@@ -218,21 +220,21 @@ html.palet-maquette .mq-accent-coral {
 }
 
 html.palet-maquette.theme-light .mq-accent-violet,
-html.palet-maquette .canonical-chrome:is(.theme-light, .theme-plum-light) .mq-accent-violet { --mq-kaart-accent: #6550aa; --mq-kaart-accent-rgb: 101, 80, 170; }
+html.palet-maquette .canonical-chrome.theme-light .mq-accent-violet { --mq-kaart-accent: #6550aa; --mq-kaart-accent-rgb: 101, 80, 170; }
 html.palet-maquette.theme-light .mq-accent-cyan,
-html.palet-maquette .canonical-chrome:is(.theme-light, .theme-plum-light) .mq-accent-cyan { --mq-kaart-accent: #117b8d; --mq-kaart-accent-rgb: 17, 123, 141; }
+html.palet-maquette .canonical-chrome.theme-light .mq-accent-cyan { --mq-kaart-accent: #117b8d; --mq-kaart-accent-rgb: 17, 123, 141; }
 html.palet-maquette.theme-light .mq-accent-pink,
-html.palet-maquette .canonical-chrome:is(.theme-light, .theme-plum-light) .mq-accent-pink { --mq-kaart-accent: #b74471; --mq-kaart-accent-rgb: 183, 68, 113; }
+html.palet-maquette .canonical-chrome.theme-light .mq-accent-pink { --mq-kaart-accent: #b74471; --mq-kaart-accent-rgb: 183, 68, 113; }
 html.palet-maquette.theme-light .mq-accent-mint,
-html.palet-maquette .canonical-chrome:is(.theme-light, .theme-plum-light) .mq-accent-mint { --mq-kaart-accent: #167f64; --mq-kaart-accent-rgb: 22, 127, 100; }
+html.palet-maquette .canonical-chrome.theme-light .mq-accent-mint { --mq-kaart-accent: #167f64; --mq-kaart-accent-rgb: 22, 127, 100; }
 html.palet-maquette.theme-light .mq-accent-amber,
-html.palet-maquette .canonical-chrome:is(.theme-light, .theme-plum-light) .mq-accent-amber { --mq-kaart-accent: #9b6319; --mq-kaart-accent-rgb: 155, 99, 25; }
+html.palet-maquette .canonical-chrome.theme-light .mq-accent-amber { --mq-kaart-accent: #9b6319; --mq-kaart-accent-rgb: 155, 99, 25; }
 html.palet-maquette.theme-light .mq-accent-blue,
-html.palet-maquette .canonical-chrome:is(.theme-light, .theme-plum-light) .mq-accent-blue { --mq-kaart-accent: #3868b0; --mq-kaart-accent-rgb: 56, 104, 176; }
+html.palet-maquette .canonical-chrome.theme-light .mq-accent-blue { --mq-kaart-accent: #3868b0; --mq-kaart-accent-rgb: 56, 104, 176; }
 html.palet-maquette.theme-light .mq-accent-emerald,
-html.palet-maquette .canonical-chrome:is(.theme-light, .theme-plum-light) .mq-accent-emerald { --mq-kaart-accent: #137552; --mq-kaart-accent-rgb: 19, 117, 82; }
+html.palet-maquette .canonical-chrome.theme-light .mq-accent-emerald { --mq-kaart-accent: #137552; --mq-kaart-accent-rgb: 19, 117, 82; }
 html.palet-maquette.theme-light .mq-accent-coral,
-html.palet-maquette .canonical-chrome:is(.theme-light, .theme-plum-light) .mq-accent-coral { --mq-kaart-accent: #b2293b; --mq-kaart-accent-rgb: 178, 41, 59; }
+html.palet-maquette .canonical-chrome.theme-light .mq-accent-coral { --mq-kaart-accent: #b2293b; --mq-kaart-accent-rgb: 178, 41, 59; }
 
 /* ── Виразний візуальний маркер технічного контуру (data-oppervlak="technisch") ── */
 html.palet-maquette .canonical-chrome[data-oppervlak="technisch"] {
@@ -242,8 +244,7 @@ html.palet-maquette .canonical-chrome[data-oppervlak="technisch"] {
 }
 
 html.palet-maquette.theme-light .canonical-chrome[data-oppervlak="technisch"],
-html.palet-maquette .canonical-chrome.theme-light[data-oppervlak="technisch"],
-html.palet-maquette .canonical-chrome.theme-plum-light[data-oppervlak="technisch"] {
+html.palet-maquette .canonical-chrome.theme-light[data-oppervlak="technisch"] {
   --mq-tech-lijn: rgba(var(--mq-tech-markering-rgb), 0.38);
   --mq-rand: color-mix(in srgb, rgba(var(--mq-tech-markering-rgb), 0.26) 38%, rgba(82, 72, 56, 0.15));
   --mq-werk-gloed-b: rgba(var(--mq-tech-markering-rgb), 0.08);
@@ -256,10 +257,10 @@ html.palet-maquette .canonical-chrome.theme-plum-light[data-oppervlak="technisch
 }
 
 /* Мобільний шар — суворо наприкінці файла (правило mobiel-cascade-20261105) */
-@media (max-width: 760px) {
+@media (max-width: 640px) {
   html.palet-maquette {
-    --mq-straal-kaart: 22px;
-    --mq-straal-held: 24px;
-    --mq-straal-rail: 18px;
+    --mq-straal-kaart: 12px;
+    --mq-straal-held: 10px;
+    --mq-straal-rail: 12px;
   }
 }

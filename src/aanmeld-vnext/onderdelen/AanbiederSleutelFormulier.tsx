@@ -1,4 +1,4 @@
-// AANMELD-001 · Окремий компонент для налаштування ключів OAuth у веб-сховищі та керування мультиакаунтами
+// AANMELD-001 · Окремий компонент для налаштування ключів OAuth у веб-сховищі та керування мультиобліковими записами
 // (винесено окремо від AanbiederCatalogus.tsx, щоб суворі статичні правила каталогу без секретів не порушувалися).
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Copy, KeyRound, Plus, Trash2 } from 'lucide-react';
@@ -397,7 +397,7 @@ export default function AanbiederSleutelFormulier({
           >
             <Plus aria-hidden='true' />
             {koppelingen.length > 0
-              ? tr(lang, 'Додати ще один акаунт GitHub', 'Nog een GitHub-account toevoegen')
+              ? tr(lang, 'Додати ще один обліковий запис GitHub', 'Nog een GitHub-account toevoegen')
               : tr(lang, 'Прив’язати GitHub з вибраним обсягом', 'GitHub koppelen met gekozen rechten')}
           </button>
         </div>
@@ -442,7 +442,7 @@ export default function AanbiederSleutelFormulier({
           onClick={() => void nogEenToevoegen()}
         >
           <Plus aria-hidden='true' />
-          {tr(lang, `Додати ще один акаунт ${id}`, `Nog een ${id}-account toevoegen`)}
+          {tr(lang, `Додати ще один обліковий запис ${id}`, `Nog een ${id}-account toevoegen`)}
         </button>
       ) : null}
 

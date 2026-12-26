@@ -277,7 +277,7 @@ function maakKorteNaam(naam: string): { short: string; initials: string } {
 
 const DEELNEMER_KLEUREN = ['#2563eb', '#0d9488', '#7c3aed', '#0284c7', '#059669', '#d97706', '#4f46e5'];
 
-/** Побудова списку винятково справжніх акаунтів сайту та підключених ШІ-агентів із Overzicht (без жодних макетних профілів). */
+/** Побудова списку винятково справжніх облікових записів сайту та підключених ШІ-агентів із Overzicht (без жодних макетних профілів). */
 export function bouwReeleDeelnemers(data: Overzicht): ReeleDeelnemer[] {
   const map = new Map<string, ReeleDeelnemer>();
   const ik = data.ik;
@@ -299,7 +299,7 @@ export function bouwReeleDeelnemers(data: Overzicht): ReeleDeelnemer[] {
   });
 
   let colorIdx = 1;
-  // Реальні вповноважені підготовники (акаунти з активним правом розгортання)
+  // Реальні вповноважені підготовники (облікові записи з активним правом розгортання)
   for (const g of data.voorbereiders || []) {
     if (g.status !== 'actief' || g.soort !== 'account') continue;
     const accNaam = String(g.eigenaar?.naam || g.label || g.eigenaar?.email || '').trim();

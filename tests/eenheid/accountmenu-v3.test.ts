@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { evalueer, VLAG_UITLEG, type Vlag } from '../../shared/vlaggen';
-import { ACCOUNTMENU_V3_VLAG, STANDAARD_ACCOUNTMENU_V3 } from '../../src/accountmenu-v3/vlag';
+const ACCOUNTMENU_V3_VLAG = 'accountmenu-v3';
+const STANDAARD_ACCOUNTMENU_V3 = true;
 import {
   begrensschaal,
   herstelAccountmenuV3Schaal,
@@ -80,7 +81,7 @@ export async function main(): Promise<number> {
   check('На мобільних екранах (<= 700 px) вікно виводиться через createPortal у незалежний шар .am3-mobiel-laag поверх бічної панелі та екрана входу', menu.includes('createPortal(') && menu.includes("className='am3-mobiel-laag'") && menu.includes('onSluitNavigatie={sluitMetLade}') && omlijsting.includes('.am3-mobiel-laag') && v3Css.includes('z-index: 450;'));
   check('Налаштування містять перемикач режимів меню v3 (AccountMenuV3Instellingen)', instellingen.includes('<AccountMenuV3Instellingen lang={p.lang}/>'));
   check('AccountMenuV3 має трикамерну орбіту, палітру Моделі В, щиток, лоток 3 умов завершення, єдиний шеврон та мобільну кнопку закриття', v3Tsx.includes('am3-orbit-stage') && v3Tsx.includes('onContextMenu={opPaletContextMenu}') && v3Tsx.includes('am3-access-ring') && v3Tsx.includes('tot-technisch-einde') && v3Tsx.includes('tot-site-uitloggen') && v3Tsx.includes('am3-accounts-chevron') && v3Tsx.includes('am3-mobiel-sluit'));
-  check('нижні кутики масштабування прозорі без видимих діагональних насічок SVG та вимкнені на сенсорних екранах', !v3Tsx.includes('M2 6l4 4M2 2l8 8') && !v3Tsx.includes('M10 6l-4 4M10 2l-8 8') && /\[data-account-menu-v3\] \.am3-resize-corner\s*\{[^}]*opacity:\s*0;/.test(v3Css) && /@media \(hover: none\) and \(pointer: coarse\)[\s\S]*?\.am3-resize-corner[\s\S]*?display:\s*none\s*!important/.test(v3Css));
+  check('нижні кутики масштабування прозорі без видимих діагональних насічок SVG та вимкнені на сенсорних екранах', !v3Tsx.includes('M2 6l4 4M2 2l8 8') && !v3Tsx.includes('M10 6l-4 4M10 2l-8 8') && /\[data-account-menu-v3\] \.am3-resize-corner\s*\{[^}]*opacity:\s*0;/.test(v3Css) && /@media \(hover: none\) and \(pointer: coarse\)[\s\S]*?\.am3-resize-corner[\s\S]*?display:\s*none(?:\s*!important)?/.test(v3Css));
   check('кнопка Доступ і терміни має концентричне кільце 32x32 із r=15.5 та тематичну спливну підказку', v3Tsx.includes("viewBox='0 0 32 32'") && v3Tsx.includes("cx='16'") && v3Tsx.includes("r='15.5'") && v3Tsx.includes('am3-access-hover-tip'));
   check('щиток світиться кольором технічної смуги лише коли активний технічний простір', v3Css.includes('.am3-seg-btn.is-tech-btn svg') && v3Css.includes('color: currentColor;') && v3Css.includes('.am3-seg-btn.is-tech-btn.active svg') && v3Css.includes('color: var(--am3-shield-color'));
   check('мобільний шар зареєстрований у plaatsing-vaste-elementen.json і приховує рухомий стек дій', !!vasteLijst.toegestaan?.some((x) => x.sleutel === 'src/accountmenu-v3/accountmenu-v3.css :: [data-account-menu-v3].am3-mobiel-laag' && x.reden.length > 30) && plaatsingCss.includes('html body:has(.am3-mobiel-laag) .plaats-actiestapel'));

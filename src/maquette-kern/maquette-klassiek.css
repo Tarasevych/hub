@@ -110,7 +110,7 @@ html.palet-klassiek-wit {
   --mq-am-banner-rand: var(--mq-rand-sterk);
 }
 
-html.palet-klassiek-wit:is(.theme-dark, .theme-plum-dark, .donker) {
+html.palet-klassiek-wit:is(.theme-dark, .donker) {
   --mq-oppervlak-zacht: rgba(255, 255, 255, 0.045);
   --mq-oppervlak-hover: rgba(255, 255, 255, 0.08);
   --mq-rand: rgba(255, 255, 255, 0.11);
@@ -251,7 +251,7 @@ html.palet-klassiek-zwart {
   --mq-am-banner-rand: var(--mq-rand-sterk);
 }
 
-html.palet-klassiek-zwart:is(.theme-light, .theme-plum-light) {
+html.palet-klassiek-zwart.theme-light {
   --mq-oppervlak-zacht: rgba(12, 14, 18, 0.04);
   --mq-oppervlak-hover: rgba(12, 14, 18, 0.07);
   --mq-rand: rgba(12, 14, 18, 0.11);
@@ -313,8 +313,7 @@ html.palet-klassiek-wit .canonical-chrome[data-oppervlak="technisch"]:not(#_mq) 
   --mq-werk-gloed-b: transparent;
 }
 
-html:is(.palet-klassiek-wit, .palet-klassiek-zwart):is(.theme-dark, .theme-plum-dark, .donker) .canonical-chrome[data-oppervlak="technisch"]:not(#_mq),
-html.palet-klassiek-zwart .canonical-chrome[data-oppervlak="technisch"]:not(#_mq) {
+html:is(.palet-klassiek-wit, .palet-klassiek-zwart):is(.theme-dark, .donker) .canonical-chrome[data-oppervlak="technisch"]:not(#_mq), html.palet-klassiek-zwart .canonical-chrome[data-oppervlak="technisch"]:not(#_mq) {
   --mq-tech-lijn: rgba(148, 163, 184, 0.44);
   --mq-rand: rgba(255, 255, 255, 0.13);
   --mq-werk-gloed-b: transparent;
@@ -981,7 +980,7 @@ html:is(.palet-klassiek-wit, .palet-klassiek-zwart, [data-maquette-stijl="klassi
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 640px) {
   html:is(.palet-klassiek-wit, .palet-klassiek-zwart, [data-maquette-stijl="klassiek"]) .canonical-chrome:not(#_mq) .mq-overzicht-wikkel {
     padding: 8px 6px 48px;
     gap: 12px;

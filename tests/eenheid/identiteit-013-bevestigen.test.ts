@@ -28,7 +28,7 @@ export async function main(): Promise<number> {
   check('збій дії показується людині, а не мовчки', dlg.includes("role='alert'") && /Не вдалося виконати дію/.test(dlg) && /De handeling is mislukt/.test(dlg));
   check('діалог повертає фокус туди, звідки його відкрили', dlg.includes('focusTerug('));
   check('CSS діалогу: лише токени теми, без фіксованих позицій', !/position\s*:\s*fixed/.test(css) && css.includes('var(--fout') && css.includes('var(--accent'));
-  check('CSS діалогу: на телефоні кнопки на всю ширину', /@media \(max-width:560px\)/.test(css));
+  check('CSS діалогу: на телефоні кнопки на всю ширину', /@media \(max-width:640px\)/.test(css));
   check('CSS діалогу: режим високого контрасту', css.includes('forced-colors:active'));
 
   // ------------------------------------------------------------------ 2. кожна небезпечна дія — через діалог

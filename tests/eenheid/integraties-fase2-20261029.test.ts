@@ -10,8 +10,6 @@ import { adapterTempo, PERIODIEK_MIN_MS } from '../../backend/beheer-integraties
 import { INTEGRATIES } from '../../shared/integraties-catalogus';
 import { REGISTER, officieelTekst, registerVan } from '../../shared/integraties-register';
 import { STAPPEN, autorisatieSoort, wizardKan, volgende, vorige } from '../../src/integraties/stappenplan-v2-logica';
-import { CLOUD_NAAR_REGISTER, registerGroep } from '../../src/cloud-vnext/register-koppeling';
-import { CLOUD_VNEXT_AANBIEDERS } from '../../shared/cloud-vnext-model';
 
 export async function main(): Promise<number> {
   const { check, einde } = checker('integraties-fase2');
@@ -34,8 +32,6 @@ export async function main(): Promise<number> {
   check('outlook blijft eerlijk: geen adapter, noemt sleutels van de eigenaar', !registerVan('outlook-mail')?.adapter && /ключ/.test(registerVan('outlook-mail')?.nogTeDoen[0] ?? ''));
   check('register nog steeds één rij per catalogusitem', REGISTER.length === INTEGRATIES.length);
   check('elke themadienst van de strook heeft registerrijen', (['mail', 'cloud', 'foto', 'agenda', 'ai', 'huis', 'github'] as const).every((d) => REGISTER.some((r) => r.doelDienst === d)));
-  check('cloud-vnext: elke aanbieder staat in de koppeltabel', CLOUD_VNEXT_AANBIEDERS.every((a) => a.id in CLOUD_NAAR_REGISTER));
-  check('cloud-vnext: gekoppelde ids bestaan in het register', Object.values(CLOUD_NAAR_REGISTER).every((v) => v === null || !!registerVan(v)) && registerGroep('nextcloud')?.adapter === 'webdav');
   const be = readFileSync('backend/beheer-integraties.ts', 'utf8');
   check('routes adapter-controle en controleer-alle bestaan', be.includes('/integraties/adapter-controle') && be.includes('/integraties/controleer-alle'));
   const ncRij = registerVan('nextcloud');

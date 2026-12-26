@@ -60,7 +60,7 @@ html.palet-maquette :is(
   --mq-tech-knop-glas: color-mix(in srgb, var(--mq-oppervlak-2) 74%, transparent);
 }
 
-html.palet-maquette:not([data-maquette-stijl="klassiek"]):is(.theme-light, .theme-plum-light) :is(
+html.palet-maquette:not([data-maquette-stijl="klassiek"]).theme-light :is(
   .tech-band,
   .tech-band-extra,
   .tech-strook-paneel,
@@ -69,8 +69,7 @@ html.palet-maquette:not([data-maquette-stijl="klassiek"]):is(.theme-light, .them
   .tech-poort,
   .rw-dok-melding,
   .venster:has(.tech-venster)
-),
-html.palet-maquette:not([data-maquette-stijl="klassiek"]) .canonical-chrome:is(.theme-light, .theme-plum-light) .tech-poort {
+), html.palet-maquette:not([data-maquette-stijl="klassiek"]) .canonical-chrome.theme-light .tech-poort {
   --mq-accent-op: var(--mq-wit);
   --accent-tekst: var(--mq-wit);
   --accentText: var(--mq-wit);
@@ -743,7 +742,7 @@ html.palet-maquette .tech-venster :is(.tech-veld, .tech-geven) :where(input:not(
   transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 
-html.palet-maquette .tech-venster .tech-veld :where(textarea) {
+html.palet-maquette .tech-venster .tech-veld textarea {
   min-height: 78px;
   padding: 10px 12px;
   font-size: 0.82rem;
@@ -1945,12 +1944,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] :is(
   font-style: normal;
 }
 
-html.palet-maquette[data-maquette-stijl="klassiek"] :is(
-  .tech-band-tijd,
-  .rw-stand,
-  .rt-feiten dd,
-  .tech-venster .tech-meta
-) {
+html.palet-maquette[data-maquette-stijl="klassiek"] :is(.tech-band-tijd, .rw-stand, .rt-feiten dd, .tech-venster .tech-meta) {
   font-variant-numeric: tabular-nums;
 }
 

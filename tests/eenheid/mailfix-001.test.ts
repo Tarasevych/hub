@@ -7,7 +7,7 @@ import { checker } from './hulp/nep-google';
 export async function main(): Promise<number> {
   const { check, einde } = checker('mailfix-001');
   const source = (path: string) => readFileSync(path, 'utf8');
-  const css = source('src/mailfix-001-accounts.css');
+  const css = source('src/mail/mail-kern.css');
   const page = source('src/MailFunctioneelWeergave.tsx');
   const callback = source('src/EigenaarIdentiteitTerug.tsx');
   const koppel = source('src/mail/MailKoppelVenster.tsx');
@@ -19,19 +19,15 @@ export async function main(): Promise<number> {
     && page.includes("if(tab==='accounts')body=accountView;"));
   // MAILHOEK-001: de afgeronde paginakaart mag na het laden niet meer platgemaakt worden (rechte hoeken op de telefoon).
   check('MAILHOEK-001: met accounts één afgeronde kaart vóór én na het laden, de orbit erin zonder tweede kader',
-    !css.includes(".mail-provider-view:has([data-mail-accounts-orbit='ja']) {")
-    && css.includes(".mail-functional .mail-provider-view:has(.mail-accounts-met-orbit),")
-    && css.includes(".mail-functional .mail-provider-view:has([data-mail-accounts-laden='ja']) {")
-    && /has\(\[data-mail-accounts-laden='ja'\]\) \{\s*padding: 0;\s*border-radius: var\(--straal-l, 16px\);\s*overflow: hidden;/.test(css)
-    && css.includes('.mail-provider-view .mail-accounts-met-orbit .mail-orbit-intro {'));
+    !css.includes(".mail-provider-view:has([data-mail-accounts-orbit='ja']){")
+    && css.includes('.mail-functional .mail-provider-view:has(.mail-accounts-met-orbit),')
+    && /has\(\[data-mail-accounts-laden='ja'\]\)\s*\{\s*padding:\s*0;\s*border-radius:\s*var\(--straal-l,\s*16px\);\s*overflow:\s*hidden/.test(css)
+    && /\.mail-provider-view \.mail-accounts-met-orbit \.mail-orbit-intro\s*\{/.test(css));
   check('catalogus en dienstkeuze blijven aanwezig in de originele interactieve orbit',
     source('src/mail/MailOrbitIntro.tsx').includes('mail-orbit-catalogus')
     && source('src/mail/MailOrbitIntro.tsx').includes('mail-orbit-mobiel-snel'));
   check('de drie mobiele kaders stapelen geen 28px padding of dubbele kaarten meer',
-    css.includes('max-width: 620px')
-    && css.includes('padding: 0;')
-    && css.includes('box-shadow: none;')
-    && css.includes('.mail-accounts-orbit-mode .mail-orbit-intro'));
+    /max-width:\s*640px/.test(css) && /padding:\s*0/.test(css) && /box-shadow:\s*none/.test(css) && css.includes('.mail-accounts-orbit-mode .mail-orbit-intro'));
   check('de accountbeheer-intro wordt alleen bij een lege orbit visueel samengevoegd',
     css.includes(".mail-account-intro")
     && css.includes(":has([data-mail-accounts-empty='true'])"));

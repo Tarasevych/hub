@@ -68,12 +68,11 @@ export async function main(): Promise<number> {
   check('vlag standaard uit in de client', gmw.includes('useVlag(POSTA_VENSTERS_VLAG,false)') && POSTA_VENSTERS_VLAG === 'posta-vensters-herstel-v1');
   check('attribuut en strenge JOSE alleen met vlag aan, bij uit weer weg', gmw.includes('html.setAttribute(POSTA_VENSTERS_ATTR,\'\');zetStrikteJose(true)') && gmw.includes('html.removeAttribute(POSTA_VENSTERS_ATTR);zetStrikteJose(false)') && gmw.includes('if(!vensterHerstel)return;const html'));
   check('geschiedenisstap alleen met vlag aan (herstel of gedeelde weergave) en open, niet geminimaliseerde viewer', gmw.includes('if(!(vensterHerstel||gedeeldeWeergave)||!attachmentPreview||attachmentMinimized)return;return bijlageStapInstalleren('));
-  const css = readFileSync('src/mail/posta-vensters.css', 'utf8');
-  const regels = css.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map((r) => r.trim()).filter((r) => r.includes('{'));
-  const selectors = regels.map((r) => r.replace(/@media[^{]*\{/, '')).map((r) => r.slice(0, r.indexOf('{')).trim()).filter(Boolean);
-  check('elke CSS-regel hangt aan het vlagattribuut', selectors.length >= 14 && selectors.every((s) => s.split(',').every((d) => d.includes(`html[${POSTA_VENSTERS_ATTR}]`))));
-  check('telefoon: viewer schermvullend', /max-width: 720px[\s\S]*\.google-mail-attachment-backdrop \{[\s\S]*left: 0 !important/.test(css));
-  check('zwevend venster: taalstrook op een eigen regel', css.includes(".mail-reader-kop-opties {\n  order: 99; flex: 1 0 100%"));
+  const css = readFileSync('src/mail/mail-lezer-opstel.css', 'utf8');
+  const pvMatches = css.match(/html\[data-posta-vensters-herstel\][^{]*\{[^}]*\}/g) || [];
+  check('elke posta-vensters CSS-regel hangt aan het vlagattribuut', pvMatches.length >= 14 && pvMatches.every((r) => r.includes(`html[${POSTA_VENSTERS_ATTR}]`)));
+  check('telefoon: viewer schermvullend', /@media \(max-width: 640px\)\{[\s\S]*html\[data-posta-vensters-herstel\] body \.google-mail-attachment-backdrop\{left:0/.test(css));
+  check('zwevend venster: taalstrook op een eigen regel', css.includes('.mail-reader-kop-opties{order:99;flex:1 0 100%'));
 
   // 4) migratie en uitleg
   const mig = readFileSync('migrations/0309_posta_vensters_herstel.sql', 'utf8');

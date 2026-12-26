@@ -11,7 +11,7 @@ import type { ReleaseInfo } from './uitgave-info';
 export const UITROL_TELEGRAM_KOPPELING_VLAG = 'uitrol-telegram-koppeling-v1' as const;
 
 const MAX_TEKST = 3900; // Telegram: 4096 символів на повідомлення; лишаємо запас
-const MAX_PUNTEN = 6;
+const MAX_PUNTEN = 5;
 const MAX_PUNT_LENGTE = 280;
 
 const schoon = (v: unknown, max = MAX_PUNT_LENGTE): string =>

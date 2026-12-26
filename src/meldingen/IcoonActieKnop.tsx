@@ -15,6 +15,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type Ref,
 } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -39,6 +40,10 @@ export type IcoonActieKnopProps = {
   toon?: IcoonActieToon;
   modus?: IcoonActieModus;
   href?: string;
+  target?: string;
+  rel?: string;
+  tabIndex?: number;
+  buttonRef?: Ref<HTMLButtonElement | HTMLAnchorElement>;
   disabled?: boolean;
   className?: string;
   style?: CSSProperties;
@@ -48,10 +53,15 @@ export type IcoonActieKnopProps = {
   'aria-selected'?: boolean;
   'aria-pressed'?: boolean;
   'aria-expanded'?: boolean;
+  'aria-busy'?: boolean;
+  'aria-disabled'?: boolean;
   'aria-controls'?: string;
+  'aria-keyshortcuts'?: string;
+  'aria-haspopup'?: boolean | 'menu' | 'listbox' | 'tree' | 'grid' | 'dialog';
   'data-qa-id'?: string;
   'data-mel-heropenen'?: string;
   'data-mel-ongelezen'?: string;
+  [key: `data-${string}`]: string | number | boolean | undefined;
   onClick?: (e: ReactMouseEvent<HTMLButtonElement | HTMLAnchorElement>) => void;
 };
 
@@ -96,6 +106,10 @@ export default function IcoonActieKnop({
   toon = 'standaard',
   modus = 'actie',
   href,
+  target,
+  rel,
+  tabIndex,
+  buttonRef,
   disabled = false,
   className = '',
   style,
@@ -364,9 +378,10 @@ export default function IcoonActieKnop({
 
   const gedeeldeAttributen = {
     className: samengesteldeKlassen,
+    ...ariaEnData,
     style,
     role,
-    title: label,
+    tabIndex,
     'aria-label': ariaLabel ?? label,
     'aria-describedby': tipOpen ? tipDomId : undefined,
     'data-puls-icoon-knop': modus,
@@ -384,7 +399,6 @@ export default function IcoonActieKnop({
     onFocus: opFocus,
     onBlur: opBlur,
     onClick: opKlik,
-    ...ariaEnData,
   };
 
   const portaalWortel =
@@ -417,14 +431,22 @@ export default function IcoonActieKnop({
       )
     : null;
 
+  const koppelRef = (el: HTMLButtonElement | HTMLAnchorElement | null) => {
+    knopRef.current = el;
+    if (typeof buttonRef === 'function') buttonRef(el);
+    else if (buttonRef && typeof buttonRef === 'object' && 'current' in buttonRef) {
+      (buttonRef as { current: HTMLButtonElement | HTMLAnchorElement | null }).current = el;
+    }
+  };
+
   if (href && !disabled) {
     return (
       <>
         <a
-          ref={(el) => {
-            knopRef.current = el;
-          }}
+          ref={koppelRef}
           href={href}
+          target={target}
+          rel={rel}
           {...gedeeldeAttributen}
         >
           {inhoud}
@@ -437,12 +459,10 @@ export default function IcoonActieKnop({
   return (
     <>
       <button
-        ref={(el) => {
-          knopRef.current = el;
-        }}
+        ref={koppelRef}
         type='button'
-        disabled={disabled}
         {...gedeeldeAttributen}
+        disabled={disabled}
       >
         {inhoud}
       </button>

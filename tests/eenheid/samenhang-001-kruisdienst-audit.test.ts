@@ -792,7 +792,7 @@ export async function main(): Promise<number> {
     const verwachteBestanden = [
       'BoekingPaneel.tsx',
       'FactuurPaneel.tsx',
-      'AiVerwerkingBadge.tsx',
+      'AiVerwerkingKenteken.tsx',
       'BouwerHulpPaneel.tsx',
       'BouwerAanbodPaneel.tsx',
     ];

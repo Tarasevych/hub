@@ -207,9 +207,9 @@ export async function main(): Promise<number> {
   {
     const css = readFileSync('src/thema/weergave-stijl.css', 'utf8');
     const verschil: string[] = [];
-    for (const id of UITERLIJK_ACCENTEN) for (const [toon, sel] of [['licht', 'theme-light,.theme-plum-light'], ['donker', 'theme-dark,.theme-plum-dark']] as const) {
+    for (const id of UITERLIJK_ACCENTEN) for (const [toon, sel] of [['licht', 'theme-light'], ['donker', 'theme-dark']] as const) {
       const t = ACCENT_TONEN[id][toon];
-      const regel = `:root:root[data-accent="${id}"]:is(.${sel}), :root:root[data-accent="${id}"] :is(.${sel}) { --accent:${t.accent}; --accentText:${t.tekst}; --accent-soft:${t.zacht}; }`;
+      const regel = `:root:root[data-accent="${id}"].${sel},:root:root[data-accent="${id}"] .${sel} { --accent:${t.accent}; --accentText:${t.tekst}; --accent-soft:${t.zacht}; }`;
       if (!css.includes(regel)) verschil.push(`${id}/${toon}`);
     }
     check('акцент: правила weergave-stijl.css точно відповідають ACCENT_TONEN (обидві теми, усі кольори)', verschil.length === 0, verschil.join(' '));

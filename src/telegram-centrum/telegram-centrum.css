@@ -99,8 +99,8 @@
 }
 
 .tgc-knop.is-gevaar {
-  color: #b91c1c;
-  border-color: color-mix(in srgb, #dc2626 35%, var(--border));
+  color: var(--fout);
+  border-color: color-mix(in srgb, var(--fout) 35%, var(--border));
 }
 
 .tgc-kpi-raster {
@@ -170,7 +170,7 @@
   height: 20px;
   padding: 0 6px;
   border-radius: 999px;
-  font-size: 0.74rem;
+  font-size:.75rem;
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--text);
 }
@@ -185,13 +185,13 @@
 }
 
 .tgc-boodschap.is-fout {
-  border-color: color-mix(in srgb, #dc2626 48%, var(--border));
-  background: color-mix(in srgb, #dc2626 7%, var(--surface));
+  border-color: color-mix(in srgb, var(--fout) 48%, var(--border));
+  background: color-mix(in srgb, var(--fout-vlak) 7%, var(--surface));
 }
 
 .tgc-boodschap.is-ok {
-  border-color: color-mix(in srgb, #059669 45%, var(--border));
-  background: color-mix(in srgb, #059669 7%, var(--surface));
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
+  background: color-mix(in srgb, var(--ok-vlak) 7%, var(--surface));
 }
 
 .tgc-twee-kolom {
@@ -335,18 +335,18 @@
 }
 
 .tgc-badge.is-groen {
-  border-color: color-mix(in srgb, #059669 45%, var(--border));
-  background: color-mix(in srgb, #059669 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
+  background: color-mix(in srgb, var(--ok-vlak) 10%, var(--surface));
 }
 
 .tgc-badge.is-warm {
-  border-color: color-mix(in srgb, #d97706 45%, var(--border));
-  background: color-mix(in srgb, #d97706 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--border));
+  background: color-mix(in srgb, var(--warn-vlak) 10%, var(--surface));
 }
 
 .tgc-badge.is-kritiek {
-  border-color: color-mix(in srgb, #dc2626 48%, var(--border));
-  background: color-mix(in srgb, #dc2626 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--fout) 48%, var(--border));
+  background: color-mix(in srgb, var(--fout-vlak) 10%, var(--surface));
 }
 
 .tgc-checklist {

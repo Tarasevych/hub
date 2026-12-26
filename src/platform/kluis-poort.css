@@ -575,7 +575,7 @@ body:has(.ut-bg-band) .kluis-poort.kluis-poort-chip[data-eigen-plek='nee'] {
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 640px) {
   .kluis-poort-kaart {
     width: calc(100vw - 20px);
     padding: 12px 12px 11px;

@@ -1,11 +1,31 @@
-// KLASSIEK-002A (Хвиля 1 тем оформлення «Біла класика» та «Чорна класика» на mail.tarasevych.com):
-// перевірка прагматичної робочої області пошти, штатного заголовка без студійної вітрини,
-// монохромного табличного списку листів, заокруглень 16px/11px, табличних цифр та дисципліни каскаду стилів.
-// Eenheidstest voor de klassieke e-mailwerkruimte en berichtenlijst (KLASSIEK-002A).
+// KLASSIEK-002A / ONTWERP-001: єдина прагматична робоча область Пошти для всіх 4 палітр (Колір, Макет, Класичний білий, Класичний чорний):
+// штатний однорядковий заголовок без вітрин MaquetteHeld, табличні цифри tabular-nums, матові поверхні без градієнтів і розмиття,
+// заборона довільного position: fixed, спадний порядок порогів @media (max-width) та відсутність настільних правил після першого @media (max-width).
 import { readFileSync } from 'node:fs';
+import postcss from 'postcss';
 import { checker } from './hulp/nep-google';
 
 const VERBODEN_LETTERS = /[\u0401\u0451\u042a\u044a\u042b\u044b\u042d\u044d]/;
+
+const TOEGESTANE_FIXED_KERN = new Set([
+  '.mail-dialog-backdrop',
+  'html body .canonical-chrome:has(.mail-top-command-bar) .canonical-workspace::before',
+  '.mail-label-editor-backdrop',
+  '.mail-label-editor',
+  '.mail-top-command-bar',
+  '.google-mail-reader-backdrop',
+  '.google-mail-attachment-backdrop',
+  '.mail-row-action-popover',
+  '.mail-snooze-popover',
+  '.mail-action-undo',
+  '.mail-ververs-kapsel',
+  '.mail-section-menu-popover',
+  '.mail-search-filter-surface',
+  '.mail-advanced-search',
+  '.mail-compose-float',
+  '.mail-compose-floating-formatting',
+  '.mail-selection-mobile-more>div',
+]);
 
 function inhoudBuitenMediaBlokken(cssInhoud: string, eersteMediaIndex: number): string {
   if (eersteMediaIndex < 0) return 'GEEN_MEDIA';
@@ -39,117 +59,91 @@ function inhoudBuitenMediaBlokken(cssInhoud: string, eersteMediaIndex: number): 
   return buiten.replace(/\/\*[\s\S]*?\*\//g, '').trim();
 }
 
+function controleerFixedSelectoren(cssInhoud: string, toegestaan: ReadonlySet<string>): string[] {
+  const root = postcss.parse(cssInhoud);
+  const ongeoorloofd: string[] = [];
+  root.walkDecls('position', (decl) => {
+    if (!/^fixed$/i.test(decl.value.trim())) return;
+    const ruw = decl.parent && 'selector' in decl.parent ? String(decl.parent.selector) : '@';
+    for (const deel of ruw.split(',').map((s) => s.replace(/\s+/g, ' ').trim())) {
+      if (/palet-|data-maquette-stijl|\.mq-/i.test(deel) || !toegestaan.has(deel)) {
+        ongeoorloofd.push(deel);
+      }
+    }
+  });
+  return ongeoorloofd;
+}
+
 export async function main(): Promise<number> {
   const { check, einde } = checker('klassiek-002a-werkruimte');
 
   const werkruimteTsx = readFileSync('src/MailWerkruimte.tsx', 'utf8');
-  const maquetteCss = readFileSync('src/mail/mail-werkruimte-maquette.css', 'utf8');
-  const klassiekLijstCss = readFileSync('src/mail/mail-lijst-klassiek.css', 'utf8');
+  const kernCss = readFileSync('src/mail/mail-kern.css', 'utf8');
   const berichtRijTsx = readFileSync('src/MailBerichtRij.tsx', 'utf8');
   const minimumRijTsx = readFileSync('src/MailMinimumBerichtRij.tsx', 'utf8');
   const zelfTest = readFileSync('tests/eenheid/klassiek-002a-werkruimte.test.ts', 'utf8');
 
-  // 1. Робоча область MailWerkruimte: підключення класики, вимкнення вітрини й рейки, збереження штатного заголовка.
-  const idxMaquetteCss = werkruimteTsx.indexOf('mail/mail-werkruimte-maquette.css');
-  const idxKlassiekCss = werkruimteTsx.indexOf('mail/mail-lijst-klassiek.css');
-  check(
-    'MailWerkruimte підключає useIsKlassiekMaquette та імпортує mail-lijst-klassiek.css одразу після mail-werkruimte-maquette.css',
-    werkruimteTsx.includes('useIsKlassiekMaquette') &&
-      idxMaquetteCss > 0 &&
-      idxKlassiekCss > idxMaquetteCss &&
-      idxKlassiekCss - idxMaquetteCss < 90,
-  );
+  const geenActieveMaquetteHeld =
+    !werkruimteTsx.includes('<MaquetteHeld') || werkruimteTsx.includes('toonMaquetteHeld=false');
 
   check(
-    'MailWerkruimte вимикає студійну вітрину MaquetteHeld і бічну MaquetteAnkerRail у класичних темах та зберігає штатний заголовок h1',
-    /isKlassiek\s*=\s*useIsKlassiekMaquette\(\)/.test(werkruimteTsx) &&
-      /maquetteBasisZichtbaar\s*=\s*isMaquette\s*&&\s*!isKlassiek/.test(werkruimteTsx) &&
-      /toonMaquetteHeld\s*=\s*maquetteBasisZichtbaar\s*&&\s*!isKlassiek/.test(werkruimteTsx) &&
-      /toonMaquetteRail\s*=\s*maquetteBasisZichtbaar\s*&&\s*!isKlassiek/.test(werkruimteTsx) &&
+    'MailWerkruimte підключає канонічне ядро src/mail/mail-kern.css, не монтує вітрину MaquetteHeld та зберігає штатний заголовок h1',
+    werkruimteTsx.includes("import './mail/mail-kern.css';") &&
+      geenActieveMaquetteHeld &&
       werkruimteTsx.includes("<h1 className='mail-workspace-heading'>{workspaceHeading}</h1>"),
   );
 
-  // 2. Студійний файл mail-werkruimte-maquette.css відсікає градієнти, розмиття та кольорові ореоли для класики.
-  const aantalUitsluitingen = (maquetteCss.match(/:not\(\[data-maquette-stijl="klassiek"\]\)/g) || []).length;
-  const mwEersteMedia = maquetteCss.search(/@media\s*\(\s*max-width/);
-  const mwBuitenMedia = inhoudBuitenMediaBlokken(maquetteCss, mwEersteMedia);
   check(
-    'mail-werkruimte-maquette.css застосовує відсікачі :not([data-maquette-stijl="klassiek"]) і тримає @media (max-width) суворо наприкінці',
-    aantalUitsluitingen >= 20 &&
-      !/position\s*:\s*fixed/i.test(maquetteCss) &&
-      !/!important/i.test(maquetteCss) &&
-      !/prefers-color-scheme/i.test(maquetteCss) &&
-      mwEersteMedia > 0 &&
-      mwBuitenMedia === '',
+    'mail-kern.css прибирає backdrop-filter і градієнти (нуль linear-gradient, radial-gradient, blur) та задає font-variant-numeric: tabular-nums',
+    kernCss.includes('.mail-row-hover-actions{-webkit-backdrop-filter:none;backdrop-filter:none}') &&
+      !/linear-gradient|radial-gradient/i.test(kernCss) &&
+      !/backdrop-filter\s*:\s*blur\s*\(/i.test(kernCss) &&
+      !/prefers-color-scheme/i.test(kernCss) &&
+      kernCss.includes('font-variant-numeric:tabular-nums') &&
+      kernCss.includes('.mail-section-visible-count') &&
+      kernCss.includes('.mail-category-pager-status') &&
+      kernCss.includes('.mail-attachment-compact-size') &&
+      kernCss.includes('.mail-row-date-block time') &&
+      kernCss.includes('.mail-minimum-date time'),
   );
 
-  // 3. Класичний файл mail-lijst-klassiek.css: монохромні змінні, радіуси 16px/11px, відсутність градієнтів і сирого #fff.
+  const ongeoorloofdFixed = controleerFixedSelectoren(kernCss, TOEGESTANE_FIXED_KERN);
   check(
-    'mail-lijst-klassiek.css оформлює робочу область і список під html.palet-maquette[data-maquette-stijl="klassiek"] монохромними поверхнями з радіусами 16px та 11px',
-    klassiekLijstCss.includes('html.palet-maquette[data-maquette-stijl="klassiek"]') &&
-      klassiekLijstCss.includes('var(--mq-oppervlak)') &&
-      klassiekLijstCss.includes('var(--mq-oppervlak-2)') &&
-      klassiekLijstCss.includes('var(--mq-accent)') &&
-      klassiekLijstCss.includes('var(--mq-accent-op)') &&
-      klassiekLijstCss.includes('border-radius: 16px;') &&
-      klassiekLijstCss.includes('border-radius: 11px;') &&
-      klassiekLijstCss.includes('font-weight: 650;') &&
-      klassiekLijstCss.includes('box-shadow: none;') &&
-      !/linear-gradient|radial-gradient/i.test(klassiekLijstCss) &&
-      !/#fff\b|#ffffff\b/i.test(klassiekLijstCss),
+    'mail-kern.css забороняє position: fixed у палітрах і рядах списку (дозволено виключно штатним шарам вікна й верхній панелі)',
+    ongeoorloofdFixed.length === 0,
+    ongeoorloofdFixed.join(', '),
   );
 
-  // 4. Плавучі дії рядка листа: вимкнено backdrop-filter без жодної зміни top або додавання transform.
-  const hoverActiesBlok = klassiekLijstCss.match(/[^\n{}]*\.mail-row-hover-actions[^{]*\{([^}]*)\}/);
+  const zonderReduced = kernCss.replace(
+    /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/g,
+    '',
+  );
+  const eersteMaxMedia = kernCss.search(/@media\s*\(\s*max-width/);
+  const buitenMedia = inhoudBuitenMediaBlokken(kernCss, eersteMaxMedia);
+  const mobielStaart = eersteMaxMedia >= 0 ? kernCss.slice(eersteMaxMedia) : '';
+  const drempels = [...mobielStaart.matchAll(/@media\s*\(\s*max-width\s*:\s*(\d+)px\s*\)/g)].map((m) => Number(m[1]));
+  const dalendeVolgorde = drempels.length >= 2 && drempels.every((w, i) => i === 0 || w <= drempels[i - 1]);
+
   check(
-    'mail-lijst-klassiek.css прибирає backdrop-filter на .mail-row-hover-actions без втручання у властивості top або transform',
-    hoverActiesBlok !== null &&
-      /backdrop-filter\s*:\s*none/.test(hoverActiesBlok[1]) &&
-      !/\btop\s*:/.test(hoverActiesBlok[1]) &&
-      !/\btransform\s*:|\btranslate\b/.test(klassiekLijstCss),
+    'mail-kern.css не містить поза-a11y !important, жодного настільного правила після @media (max-width) та дотримується спадного порядку порогів (960px → 640px)',
+    !zonderReduced.includes('!important') &&
+      eersteMaxMedia > 0 &&
+      buitenMedia === '' &&
+      dalendeVolgorde &&
+      kernCss.includes('@media (max-width: 960px)') &&
+      kernCss.includes('@media (max-width: 640px)'),
+    buitenMedia ? `buitenMedia=${buitenMedia.slice(0, 120)}` : `drempels=${drempels.join(',')}`,
   );
 
-  // 5. Табличні цифри tabular-nums на лічильниках, посторінковому перегляді, розмірах вкладень і часових позначках.
-  check(
-    'mail-lijst-klassiek.css задає font-variant-numeric: tabular-nums для лічильників, посторінкового перегляду, розмірів вкладень і дат рядків',
-    klassiekLijstCss.includes('font-variant-numeric: tabular-nums;') &&
-      klassiekLijstCss.includes('.mail-section-visible-count') &&
-      klassiekLijstCss.includes('.mail-category-pager-status') &&
-      klassiekLijstCss.includes('.mail-attachment-compact-size') &&
-      klassiekLijstCss.includes('.mail-row-date-block time') &&
-      klassiekLijstCss.includes('.mail-minimum-date time'),
-  );
-
-  // 6. Непорушні обмеження CSS у mail-lijst-klassiek.css.
-  const klEersteMedia = klassiekLijstCss.search(/@media\s*\(\s*max-width/);
-  const klNaEersteMedia = klEersteMedia >= 0 ? klassiekLijstCss.slice(klEersteMedia) : '';
-  const klBuitenMedia = inhoudBuitenMediaBlokken(klassiekLijstCss, klEersteMedia);
-  check(
-    'mail-lijst-klassiek.css не містить position: fixed, !important, prefers-color-scheme та розташовує всі настільні правила перед першим @media (max-width)',
-    !/position\s*:\s*fixed/i.test(klassiekLijstCss) &&
-      !/!important/i.test(klassiekLijstCss) &&
-      !/prefers-color-scheme/i.test(klassiekLijstCss) &&
-      klEersteMedia > 0 &&
-      klBuitenMedia === '' &&
-      klNaEersteMedia.includes('@media (max-width: 960px)') &&
-      klNaEersteMedia.includes('@media (max-width: 720px)'),
-  );
-
-  // 7. Перевірка мовної чистоти у всіх файлах контуру KLASSIEK-002A.
   const bestanden: readonly [string, string][] = [
     ['src/MailWerkruimte.tsx', werkruimteTsx],
-    ['src/mail/mail-werkruimte-maquette.css', maquetteCss],
-    ['src/mail/mail-lijst-klassiek.css', klassiekLijstCss],
+    ['src/mail/mail-kern.css', kernCss],
     ['src/MailBerichtRij.tsx', berichtRijTsx],
     ['src/MailMinimumBerichtRij.tsx', minimumRijTsx],
     ['tests/eenheid/klassiek-002a-werkruimte.test.ts', zelfTest],
   ];
   const overtredingen = bestanden.filter(([, inhoud]) => VERBODEN_LETTERS.test(inhoud)).map(([pad]) => pad);
-  check(
-    'жоден файл контуру KLASSIEK-002A не містить заборонених символів російської абетки',
-    overtredingen.length === 0,
-    overtredingen.join(', '),
-  );
+  check('жоден файл контуру не містить заборонених символів російської абетки', overtredingen.length === 0, overtredingen.join(', '));
 
   return einde();
 }

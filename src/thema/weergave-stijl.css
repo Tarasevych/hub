@@ -39,31 +39,31 @@
 /* Акцент поверх палітри. Специфічність (:root:root + атрибут + клас теми = 0,4,0) вища за палітри (html.palet-kleur[…] .theme-*
    = 0,3,1) і оболонку (.canonical-chrome.theme-* = 0,2,0). Пари перевіряє tests/eenheid/identiteit-015-vormgeving.test.ts:
    текст на заливці ≥ 4,5:1, заливка на тлі кожної палітри ≥ 3:1. Значення — ACCENT_TONEN у weergave-stijl.ts. */
-:root:root[data-accent="violet"]:is(.theme-light,.theme-plum-light), :root:root[data-accent="violet"] :is(.theme-light,.theme-plum-light) { --accent:#6d28d9; --accentText:#ffffff; --accent-soft:#ede9fe; }
-:root:root[data-accent="violet"]:is(.theme-dark,.theme-plum-dark), :root:root[data-accent="violet"] :is(.theme-dark,.theme-plum-dark) { --accent:#c4b5fd; --accentText:#10161c; --accent-soft:#3b3160; }
-:root:root[data-accent="cyan"]:is(.theme-light,.theme-plum-light), :root:root[data-accent="cyan"] :is(.theme-light,.theme-plum-light) { --accent:#155e75; --accentText:#ffffff; --accent-soft:#cffafe; }
-:root:root[data-accent="cyan"]:is(.theme-dark,.theme-plum-dark), :root:root[data-accent="cyan"] :is(.theme-dark,.theme-plum-dark) { --accent:#67e8f9; --accentText:#10161c; --accent-soft:#164e63; }
-:root:root[data-accent="pink"]:is(.theme-light,.theme-plum-light), :root:root[data-accent="pink"] :is(.theme-light,.theme-plum-light) { --accent:#be185d; --accentText:#ffffff; --accent-soft:#fce7f3; }
-:root:root[data-accent="pink"]:is(.theme-dark,.theme-plum-dark), :root:root[data-accent="pink"] :is(.theme-dark,.theme-plum-dark) { --accent:#f9a8d4; --accentText:#10161c; --accent-soft:#50223a; }
-:root:root[data-accent="amber"]:is(.theme-light,.theme-plum-light), :root:root[data-accent="amber"] :is(.theme-light,.theme-plum-light) { --accent:#92400e; --accentText:#ffffff; --accent-soft:#fef3c7; }
-:root:root[data-accent="amber"]:is(.theme-dark,.theme-plum-dark), :root:root[data-accent="amber"] :is(.theme-dark,.theme-plum-dark) { --accent:#fcd34d; --accentText:#10161c; --accent-soft:#4a3410; }
+:root:root[data-accent="violet"].theme-light,:root:root[data-accent="violet"] .theme-light { --accent:#6d28d9; --accentText:#ffffff; --accent-soft:#ede9fe; }
+:root:root[data-accent="violet"].theme-dark,:root:root[data-accent="violet"] .theme-dark { --accent:#c4b5fd; --accentText:#10161c; --accent-soft:#3b3160; }
+:root:root[data-accent="cyan"].theme-light,:root:root[data-accent="cyan"] .theme-light { --accent:#155e75; --accentText:#ffffff; --accent-soft:#cffafe; }
+:root:root[data-accent="cyan"].theme-dark,:root:root[data-accent="cyan"] .theme-dark { --accent:#67e8f9; --accentText:#10161c; --accent-soft:#164e63; }
+:root:root[data-accent="pink"].theme-light,:root:root[data-accent="pink"] .theme-light { --accent:#be185d; --accentText:#ffffff; --accent-soft:#fce7f3; }
+:root:root[data-accent="pink"].theme-dark,:root:root[data-accent="pink"] .theme-dark { --accent:#f9a8d4; --accentText:#10161c; --accent-soft:#50223a; }
+:root:root[data-accent="amber"].theme-light,:root:root[data-accent="amber"] .theme-light { --accent:#92400e; --accentText:#ffffff; --accent-soft:#fef3c7; }
+:root:root[data-accent="amber"].theme-dark,:root:root[data-accent="amber"] .theme-dark { --accent:#fcd34d; --accentText:#10161c; --accent-soft:#4a3410; }
 /* ACCENT-001: «улюблені відтінки» меню облікового запису — той самий акцент поверх будь-якої палітри. */
-:root:root[data-accent="blauw"]:is(.theme-light,.theme-plum-light), :root:root[data-accent="blauw"] :is(.theme-light,.theme-plum-light) { --accent:#1a5fd6; --accentText:#ffffff; --accent-soft:#dfe9f9; }
-:root:root[data-accent="blauw"]:is(.theme-dark,.theme-plum-dark), :root:root[data-accent="blauw"] :is(.theme-dark,.theme-plum-dark) { --accent:#7aa7ff; --accentText:#10161c; --accent-soft:#2f3e57; }
-:root:root[data-accent="hemel"]:is(.theme-light,.theme-plum-light), :root:root[data-accent="hemel"] :is(.theme-light,.theme-plum-light) { --accent:#0279b4; --accentText:#ffffff; --accent-soft:#dcedf6; }
-:root:root[data-accent="hemel"]:is(.theme-dark,.theme-plum-dark), :root:root[data-accent="hemel"] :is(.theme-dark,.theme-plum-dark) { --accent:#67e8f9; --accentText:#10161c; --accent-soft:#2b4c55; }
-:root:root[data-accent="teal"]:is(.theme-light,.theme-plum-light), :root:root[data-accent="teal"] :is(.theme-light,.theme-plum-light) { --accent:#0f766e; --accentText:#ffffff; --accent-soft:#ddeceb; }
-:root:root[data-accent="teal"]:is(.theme-dark,.theme-plum-dark), :root:root[data-accent="teal"] :is(.theme-dark,.theme-plum-dark) { --accent:#5eead4; --accentText:#10161c; --accent-soft:#294c4d; }
-:root:root[data-accent="groen"]:is(.theme-light,.theme-plum-light), :root:root[data-accent="groen"] :is(.theme-light,.theme-plum-light) { --accent:#15803d; --accentText:#ffffff; --accent-soft:#deede4; }
-:root:root[data-accent="groen"]:is(.theme-dark,.theme-plum-dark), :root:root[data-accent="groen"] :is(.theme-dark,.theme-plum-dark) { --accent:#4ade80; --accentText:#10161c; --accent-soft:#254a3b; }
-:root:root[data-accent="oranje"]:is(.theme-light,.theme-plum-light), :root:root[data-accent="oranje"] :is(.theme-light,.theme-plum-light) { --accent:#b8530b; --accentText:#ffffff; --accent-soft:#f6e7dd; }
-:root:root[data-accent="oranje"]:is(.theme-dark,.theme-plum-dark), :root:root[data-accent="oranje"] :is(.theme-dark,.theme-plum-dark) { --accent:#fdba74; --accentText:#10161c; --accent-soft:#4c4238; }
-:root:root[data-accent="roze"]:is(.theme-light,.theme-plum-light), :root:root[data-accent="roze"] :is(.theme-light,.theme-plum-light) { --accent:#be185d; --accentText:#ffffff; --accent-soft:#f6dfe8; }
-:root:root[data-accent="roze"]:is(.theme-dark,.theme-plum-dark), :root:root[data-accent="roze"] :is(.theme-dark,.theme-plum-dark) { --accent:#f9a8d4; --accentText:#10161c; --accent-soft:#4b3e4d; }
-:root:root[data-accent="indigo"]:is(.theme-light,.theme-plum-light), :root:root[data-accent="indigo"] :is(.theme-light,.theme-plum-light) { --accent:#4f46e5; --accentText:#ffffff; --accent-soft:#e6e5fb; }
-:root:root[data-accent="indigo"]:is(.theme-dark,.theme-plum-dark), :root:root[data-accent="indigo"] :is(.theme-dark,.theme-plum-dark) { --accent:#a5b4fc; --accentText:#10161c; --accent-soft:#394156; }
-:root:root[data-accent="bruin"]:is(.theme-light,.theme-plum-light), :root:root[data-accent="bruin"] :is(.theme-light,.theme-plum-light) { --accent:#8b5a2b; --accentText:#ffffff; --accent-soft:#efe8e1; }
-:root:root[data-accent="bruin"]:is(.theme-dark,.theme-plum-dark), :root:root[data-accent="bruin"] :is(.theme-dark,.theme-plum-dark) { --accent:#d6b48f; --accentText:#10161c; --accent-soft:#43413e; }
+:root:root[data-accent="blauw"].theme-light,:root:root[data-accent="blauw"] .theme-light { --accent:#1a5fd6; --accentText:#ffffff; --accent-soft:#dfe9f9; }
+:root:root[data-accent="blauw"].theme-dark,:root:root[data-accent="blauw"] .theme-dark { --accent:#7aa7ff; --accentText:#10161c; --accent-soft:#2f3e57; }
+:root:root[data-accent="hemel"].theme-light,:root:root[data-accent="hemel"] .theme-light { --accent:#0279b4; --accentText:#ffffff; --accent-soft:#dcedf6; }
+:root:root[data-accent="hemel"].theme-dark,:root:root[data-accent="hemel"] .theme-dark { --accent:#67e8f9; --accentText:#10161c; --accent-soft:#2b4c55; }
+:root:root[data-accent="teal"].theme-light,:root:root[data-accent="teal"] .theme-light { --accent:#0f766e; --accentText:#ffffff; --accent-soft:#ddeceb; }
+:root:root[data-accent="teal"].theme-dark,:root:root[data-accent="teal"] .theme-dark { --accent:#5eead4; --accentText:#10161c; --accent-soft:#294c4d; }
+:root:root[data-accent="groen"].theme-light,:root:root[data-accent="groen"] .theme-light { --accent:#15803d; --accentText:#ffffff; --accent-soft:#deede4; }
+:root:root[data-accent="groen"].theme-dark,:root:root[data-accent="groen"] .theme-dark { --accent:#4ade80; --accentText:#10161c; --accent-soft:#254a3b; }
+:root:root[data-accent="oranje"].theme-light,:root:root[data-accent="oranje"] .theme-light { --accent:#b8530b; --accentText:#ffffff; --accent-soft:#f6e7dd; }
+:root:root[data-accent="oranje"].theme-dark,:root:root[data-accent="oranje"] .theme-dark { --accent:#fdba74; --accentText:#10161c; --accent-soft:#4c4238; }
+:root:root[data-accent="roze"].theme-light,:root:root[data-accent="roze"] .theme-light { --accent:#be185d; --accentText:#ffffff; --accent-soft:#f6dfe8; }
+:root:root[data-accent="roze"].theme-dark,:root:root[data-accent="roze"] .theme-dark { --accent:#f9a8d4; --accentText:#10161c; --accent-soft:#4b3e4d; }
+:root:root[data-accent="indigo"].theme-light,:root:root[data-accent="indigo"] .theme-light { --accent:#4f46e5; --accentText:#ffffff; --accent-soft:#e6e5fb; }
+:root:root[data-accent="indigo"].theme-dark,:root:root[data-accent="indigo"] .theme-dark { --accent:#a5b4fc; --accentText:#10161c; --accent-soft:#394156; }
+:root:root[data-accent="bruin"].theme-light,:root:root[data-accent="bruin"] .theme-light { --accent:#8b5a2b; --accentText:#ffffff; --accent-soft:#efe8e1; }
+:root:root[data-accent="bruin"].theme-dark,:root:root[data-accent="bruin"] .theme-dark { --accent:#d6b48f; --accentText:#10161c; --accent-soft:#43413e; }
 
 /* Виразність декоративних ефектів: сяйво ілюстрацій центру облікового запису («Макет» і «Студія»). 0 % — без сяйва,
    45 % — як задумано в макеті, 100 % — насиченіше. На текст, кнопки й контраст не впливає. */
@@ -75,9 +75,9 @@
 /* IDENTITEIT-015 (приймання thema): на вузьких екранах макет приглушує кулю вступу власним opacity (≤1040 — .72, 731–900 — .22,
    ≤730 — .45; maquette-stijlen.css, специфічність 0,5,0), і повзунок ефектів на телефоні й планшеті її не змінював. Тут той самий
    множник × виразність ефектів, специфічність вища (0,6,0); за типових 45 % вигляд як у макеті. Op smalle schermen telt de schuif nu ook. */
-.mr-mq.mr-mq.mr-mq.mr-mq.mr-mq:where(.bp-max-1040) .hero-orb { opacity: clamp(0, calc(var(--effect-sterkte) * 2.2 * .72), 1); }
-.mr-mq.mr-mq.mr-mq.mr-mq.mr-mq:where(.bp-min-731.bp-max-900) .hero-orb { opacity: clamp(0, calc(var(--effect-sterkte) * 2.2 * .22), 1); }
-.mr-mq.mr-mq.mr-mq.mr-mq.mr-mq:where(.bp-max-730) .hero-orb { opacity: clamp(0, calc(var(--effect-sterkte) * 2.2 * .45), 1); }
+.mr-mq.mr-mq.mr-mq.mr-mq.mr-mq.bp-max-1040 .hero-orb { opacity: clamp(0, calc(var(--effect-sterkte) * 2.2 * .72), 1); }
+.mr-mq.mr-mq.mr-mq.mr-mq.mr-mq.bp-min-731.bp-max-900 .hero-orb { opacity: clamp(0, calc(var(--effect-sterkte) * 2.2 * .22), 1); }
+.mr-mq.mr-mq.mr-mq.mr-mq.mr-mq.bp-max-730 .hero-orb { opacity: clamp(0, calc(var(--effect-sterkte) * 2.2 * .45), 1); }
 
 /* IDENTITEIT-015 (приймання D2 «пристрої й доступність»): системне «зменшити рух» (prefers-reduced-motion) для оболонки сайту.
    Спільного правила не було (лише точкові), тож піктограми меню (.menu-lucide-glyph — .14 с з !important) і шар сповіщень (.2 с)
@@ -114,4 +114,4 @@ html[data-transparantie="aan"] .canonical-chrome .canonical-workspace :is([role=
   html[data-transparantie="aan"] .canonical-chrome .canonical-workspace:not(#_tr1):not(#_tr2):not(#_tr3):not(.mr-mq):not(.mr-mq *), html[data-transparantie="aan"] .canonical-chrome .canonical-workspace *:not(#_tr1):not(#_tr2):not(#_tr3):not(.mr-mq):not(.mr-mq *) { --panel:var(--panel-dicht); --surface:var(--surface-dicht); --surface2:var(--surface2-dicht); --mq-oppervlak:var(--mq-oppervlak-dicht); --mq-oppervlak-2:var(--mq-oppervlak-2-dicht); --mq-bg-2:var(--mq-bg-2-dicht); }
 }
 /* ACCENT-001: з обраним відтінком і рамка фокусу клавіатури — того ж кольору (типово вона синя в кожній палітрі). */
-:root:root[data-accent], :root:root[data-accent] :is(.theme-light, .theme-dark, .theme-plum-light, .theme-plum-dark) { --focus:var(--accent); }
+:root:root[data-accent], :root:root[data-accent] :is(.theme-light, .theme-dark) { --focus:var(--accent); }

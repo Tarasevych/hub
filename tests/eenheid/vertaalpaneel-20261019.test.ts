@@ -49,7 +49,7 @@ export async function main(): Promise<number> {
   const balk = lees('src/mail/AiVertalingBalk.tsx');
   const balkCss = lees('src/mail/ai-vertaling-balk.css');
   const lichaam = lees('src/MailBerichtTekst.tsx');
-  const lichaamCss = lees('src/mail-bericht-tekst.css');
+  const lichaamCss = lees('src/mail/mail-lezer-opstel.css');
   const draad = lees('src/MailGesprekInhoud.tsx');
   const routes = lees('backend/ai-vertaling-routes.ts');
   // Voor de «is het echt weg»-checks: alleen de CODE, zonder het commentaar dat juist uitlegt wat er wég is.
@@ -147,10 +147,10 @@ export async function main(): Promise<number> {
       /<Lichaam \{\.\.\.props\} translation=\{undefined\} onTranslationSegments=\{undefined\}\/>/.test(lichaam));
     check('16c twee kolommen op een breed scherm, ONDER ELKAAR op een telefoon',
       /\.mail-vertaal-naast\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/.test(lichaamCss)
-      && /@media\(max-width:860px\)\{\.mail-vertaal-naast\{grid-template-columns:minmax\(0,1fr\)\}\}/.test(lichaamCss)
-      && /html body \.mail-vertaal-naast\{grid-template-columns:minmax\(0,1fr\)\}/.test(lees('src/mail-mobiel-passend.css')));
+      && /@media\s*\(\s*max-width:\s*(?:640|960)px\s*\)\{[\s\S]*?\.mail-vertaal-naast\{grid-template-columns:minmax\(0,1fr\)\}/.test(lichaamCss)
+      && /html body \.mail-vertaal-naast\{grid-template-columns:minmax\(0,1fr\)\}/.test(lees('src/mail/mail-lezer-opstel.css')));
     check('16c de brief krijgt de keuze en de motor door van de draad (geen losse, tweede waarheid)',
-      /weergave=\{translationWeergave\} onWeergave=/.test(draad) && /weergave:translationWeergave/.test(draad) && /motor:translationResult\?\.motorNaam/.test(draad) && /onOrigineel:\(\)=>\{setLocalTranslationActive\(false\)/.test(draad));
+      /weergave=\{translationWeergave\}\s+onWeergave=/.test(draad) && /weergave:\s*translationWeergave/.test(draad) && /motor:\s*translationResult\?\.motorNaam/.test(draad) && /onOrigineel:\s*\(\)\s*=>\s*\{\s*setLocalTranslationActive\(false\)/.test(draad));
   }
 
   // ================================================================ d. de knop «ШІ» uitgelegd

@@ -88,7 +88,7 @@ export async function main(): Promise<number> {
   check(`F INDEX_BRONNEN bevat 'cloud' en 'drive'`, bronnenRegel.includes(`'cloud'`) && bronnenRegel.includes(`'drive'`), bronnenRegel.trim());
 
   // ---- G: afspraken van dit onderdeel zelf
-  const integratiesBron = lees('src/cloud-vnext/onderdelen/Integraties.tsx');
+  const integratiesBron = lees('src/cloud-vnext/onderdelen/bron-hulp.tsx');
   check('G Integraties.tsx exporteert SleutelsChecklist', integratiesBron.includes('export function SleutelsChecklist'));
   check('G Integraties.tsx verzint geen koppelknop voor m4 (geen manager.start/OAuth-aanroep)', !/accounts\/start|integrations\/v1/.test(integratiesBron));
   const bronBron = lees('src/cloud-vnext/onderdelen/Bron.tsx');

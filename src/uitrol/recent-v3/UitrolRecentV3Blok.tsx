@@ -315,7 +315,7 @@ const PORTAL_OVERLAYS_HTML = `
   <div id="ut-emoji-drag-ghost" class="ut-emoji-drag-ghost" aria-hidden="true"></div>
   <div id="ut-react-who-pop" class="ut-react-who-pop" data-open="false" role="dialog" aria-label="Хто і коли відреагував" aria-hidden="true"></div>
   <div id="ut-tone-quick-pop" class="ut-tone-quick-pop" data-open="false" role="dialog" aria-label="Швидкі реакції та тон повідомлення" aria-hidden="true"></div>
-  <div id="ut-actor-switch-pop" class="ut-actor-switch-pop" data-open="false" role="dialog" aria-label="Вибір акаунту для відповіді" aria-hidden="true"></div>
+  <div id="ut-actor-switch-pop" class="ut-actor-switch-pop" data-open="false" role="dialog" aria-label="Вибір облікового запису для відповіді" aria-hidden="true"></div>
   <div id="ut-schedule-send-pop" class="ut-schedule-send-pop" data-open="false" role="dialog" aria-label="Відкласти надсилання коментаря" aria-hidden="true"></div>
   <div id="ut-link-attach-pop" class="ut-link-attach-pop" data-open="false" role="dialog" aria-label="Прив’язати посилання або файл" aria-hidden="true"></div>
   <div id="ut-attach-source-pop" class="ut-attach-source-pop" data-open="false" role="dialog" aria-label="Прикріпити або процитувати із джерела" aria-hidden="true"></div>

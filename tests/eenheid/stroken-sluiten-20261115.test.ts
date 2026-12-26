@@ -76,7 +76,7 @@ const gesprek = lees('src/MailGesprekInhoud.tsx');
 check('terugknop taal in de kop', gesprek.includes("<StrookTerugKnop lang={lang} strook='taal'"));
 check('terugknop beelden in de kop', gesprek.includes("<StrookTerugKnop lang={lang} strook='beelden'"));
 check('terugknop staat vóór ⓘ', gesprek.indexOf("strook='beelden' regel=") > 0 && gesprek.indexOf("strook='beelden' regel=") < gesprek.indexOf('mail-thread-message-details-trigger'));
-check('vertaalstrook verborgen als gesloten', /!taalStaat\(message\)\.verborgen&&<VertaalStrook/.test(gesprek));
+check('vertaalstrook verborgen als gesloten', /!taalStaat\(message\)\.verborgen\s*&&\s*\(?\s*<VertaalStrook/.test(gesprek));
 check('body in het gesprek is sluitbaar', /<MailMessageBody [^>]*strookSluitbaar/.test(gesprek));
 
 // voorbeeldvenster heeft geen terugknop → daar geen ✕

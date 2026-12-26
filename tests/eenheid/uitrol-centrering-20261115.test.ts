@@ -38,8 +38,7 @@ export async function main(): Promise<number> {
     /if\(loading\)return <div className='admin-laden' role='status' aria-busy='true'/.test(console_) && !/<section className=\{isMaquette\?'admin-boundary/.test(console_));
   check('сторінка оновлень, діагностика й ключі використовують той самий індикатор',
     uitrol.includes("if (!data) return <div className='admin-laden' role='status'")
-    && lees('src/BeheerDiagnostiekWeergave.tsx').includes("<div className='admin-laden admin-diagnostics-loading' role='status'")
-    && lees('src/BeheerSleutelsWeergave.tsx').includes("<div className='admin-laden' data-admin-keys='loading' role='status'"));
+    && lees('src/BeheerDiagnostiekWeergave.tsx').includes("<div className='admin-laden admin-diagnostics-loading' role='status'"));
   check('індикатор без рамки й фону; лише змінні теми', /\.admin-laden\{[^}]*background:none;border:0;box-shadow:none/.test(laden) && !/#[0-9a-f]{3,6}\b/i.test(laden));
 
   // Частина 2. Поля «Макета»: робоча область W, колонка 940 px, бічна рейка праворуч R, мінімальний зазор 24 px.

@@ -14,9 +14,9 @@
 
 export const KLASSEN = ['telefoon', 'tablet', 'computer'] as const;
 export type Klasse = typeof KLASSEN[number];
-/** Dezelfde grens als de lade van het menu (CanoniekOmlijsting: max-width:700px). */
-export const TELEFOON_MAX = 700;
-export const TABLET_MAX = 1099;
+/** Drie canonieke scherminstortpunten (ONTWERP-001): telefoon <= 640px, tablet/half-scherm <= 960px, computer > 960px. */
+export const TELEFOON_MAX = 640;
+export const TABLET_MAX = 960;
 export function klasseVan(breedte: number): Klasse {
   return breedte <= TELEFOON_MAX ? 'telefoon' : breedte <= TABLET_MAX ? 'tablet' : 'computer';
 }

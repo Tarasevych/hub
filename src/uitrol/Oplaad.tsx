@@ -1585,9 +1585,9 @@ export default function Upload({ lang, context, data, busy, klaar, kanPasskey, d
                             <>
                               {c.soort !== 'geen' && !wachtOpMij && (
                                 <div className='ut-hint' data-ut-conflict-keuze>
-                                  <label><input type='radio' name='ut-conflict' checked={conflictKeuze === 'herbouwen'} onChange={() => setConflictKeuze('herbouwen')} /> {tr(lang, 'Перезібрати на новішій основі (рекомендовано)', 'Opnieuw bouwen op nieuwere basis (aanbevolen)')}</label>
-                                  <label><input type='radio' name='ut-conflict' checked={conflictKeuze === 'parallel'} onChange={() => setConflictKeuze('parallel')} /> {tr(lang, 'Залишити паралельно (потрібен коментар)', 'Parallel laten staan (toelichting verplicht)')}</label>
-                                  {conflictKeuze === 'parallel' && <input type='text' value={conflictOpmerking} onChange={(e) => setConflictOpmerking(e.target.value)} placeholder={tr(lang, 'Чому паралельно (мін. 5 символів)', 'Waarom parallel (min. 5 tekens)')} />}
+                                  <label><input type='radio' data-hulp-vrij='keuze' name='ut-conflict' checked={conflictKeuze === 'herbouwen'} onChange={() => setConflictKeuze('herbouwen')} /> {tr(lang, 'Перезібрати на новішій основі (рекомендовано)', 'Opnieuw bouwen op nieuwere basis (aanbevolen)')}</label>
+                                  <label><input type='radio' data-hulp-vrij='keuze' name='ut-conflict' checked={conflictKeuze === 'parallel'} onChange={() => setConflictKeuze('parallel')} /> {tr(lang, 'Залишити паралельно (потрібен коментар)', 'Parallel laten staan (toelichting verplicht)')}</label>
+                                  {conflictKeuze === 'parallel' && <input type='text' data-hulp-vrij='tekstveld' value={conflictOpmerking} onChange={(e) => setConflictOpmerking(e.target.value)} placeholder={tr(lang, 'Чому паралельно (мін. 5 символів)', 'Waarom parallel (min. 5 tekens)')} />}
                                   {conflictKeuze === 'herbouwen' && <span>{tr(lang, 'Складіть пакет заново на актуальній основі; цей лишається в історії.', 'Bouw het pakket opnieuw op de actuele basis; dit blijft in de geschiedenis.')}</span>}
                                 </div>
                               )}

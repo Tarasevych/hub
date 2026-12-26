@@ -92,7 +92,7 @@ export type AanmeldWegDeps = {
   vlagAan: (userId: string, sleutel: string) => Promise<boolean>;
   /** Чи прапорець увімкнено хоч комусь (головний вимикач + аудиторія) — тоді кнопка на сторінці входу є. */
   vlagPubliek: (sleutel: string) => Promise<boolean>;
-  /** Пошук споріднених акаунтів і створення нового профілю при зовнішній реєстрації без тихого автозлиття. */
+  /** Пошук споріднених облікових записів і створення нового профілю при зовнішній реєстрації без тихого автозлиття. */
   nieuwExternProfiel?: (rc: RouterContext, o: { aanbieder: Extern; subject: string; email?: string; emailVerified?: boolean; naam?: string }) => Promise<{ userId: string; status: string } | { fout: string }>;
   zoekGelijkenOpEmail?: (email: string) => Promise<Array<{ userId: string; labelMasker: string }>>;
   profielSamenvatting?: (userIds: string[]) => Promise<Array<{ userId: string; naamMasker: string; emailMasker: string; status: string }>>;
@@ -629,7 +629,7 @@ export function aanmeldMethodenRoutes(deps: AanmeldWegDeps): Record<string, Rout
         }
       }
 
-      // Спершу afronden() (перевірка прапорців і статусу акаунта), і лише після успіху — побічні записи.
+      // Спершу afronden() (перевірка прапорців і статусу облікового запису), і лише після успіху — побічні записи.
       const antwoord = await afronden(deps, rc, {
         transactieId: rij.transactie_id,
         userId,

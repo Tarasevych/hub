@@ -20,12 +20,12 @@
 }
 
 .apq-checklist li[data-ok='1'] svg {
-  color: #34d399;
+  color: var(--ok);
   flex-shrink: 0;
 }
 
 .apq-checklist li[data-ok='0'] svg {
-  color: #f59e0b;
+  color: var(--warn);
   flex-shrink: 0;
 }
 

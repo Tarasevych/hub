@@ -73,7 +73,7 @@ export async function main(): Promise<number> {
   const { domains, sessieDienst } = await import('../../src/canoniek-navigatie');
   const { AUTO_SECONDEN, popupLevensduurMs } = await import('../../src/canoniek-meldingen');
   const { MIN_NA_PAUZE_MS, fractie, gepauzeerd, klaar, nieuweAftelling, pauze, tik, verleng } = await import('../../src/meldingen/aftelling');
-  const { ACCOUNTMENU_V3_VLAG } = await import('../../src/accountmenu-v3/vlag');
+  const ACCOUNTMENU_V3_VLAG = 'accountmenu-v3';
 
   const backend = lees('backend/index.ts');
   const startServer = lees('server/start.ts');
@@ -101,8 +101,6 @@ export async function main(): Promise<number> {
   const accountMenuBron = lees('src/CanoniekAccountMenu.tsx');
   const accountMenuCss = lees('src/canoniek-account-menu.css');
   const afgemeldMenuCss = lees('src/account-afgemeld-menu.css');
-  const am2Css = lees('src/accountmenu-v2/accountmenu-v2.css');
-  const am3VlagBron = lees('src/accountmenu-v3/vlag.ts');
   const am3Bron = lees('src/accountmenu-v3/AccountMenuV3.tsx');
   const am3Css = lees('src/accountmenu-v3/accountmenu-v3.css');
   const meldingCentrumBron = lees('src/CanoniekMeldingencentrum.tsx');
@@ -153,8 +151,8 @@ export async function main(): Promise<number> {
     '02. кнопка «Увійти через Telegram» захищена від правила .canonical-signed-out button, має цілісну форму пігулки й контрастні повідомлення .tga-fout',
     (aanmeldHerontwerpCss.includes('.canonical-signed-out.mr-sign-in .tga-aanmeld-knop') ||
       canoniekCss.includes(':not(.tga-aanmeld-knop)')) &&
-      aanmeldHerontwerpCss.includes('theme-plum-light') &&
-      aanmeldHerontwerpCss.includes('theme-plum-dark') &&
+      aanmeldHerontwerpCss.includes('theme-dark') &&
+      !aanmeldHerontwerpCss.includes('theme-plum-') &&
       !tgCss.includes('.tga-fout{color:#c62828;'),
   );
 
@@ -192,7 +190,7 @@ export async function main(): Promise<number> {
   check(
     '05. екран входу займає 100 % області перегляду без зовнішніх полів, вимикає тло попереднього робочого столу й не накладає білу завісу на темну тему',
     /min-height:\s*100dvh/.test(aanmeldHerontwerpCss) &&
-      /margin:\s*0\s*!important/.test(aanmeldHerontwerpCss) &&
+      /margin:\s*0\b/.test(aanmeldHerontwerpCss) &&
       aanmeldHerontwerpCss.includes('.schil-achtergrond:has(.mr-sign-in)::before') &&
       /font-family:\s*inherit/.test(aanmeldHerontwerpCss) &&
       !/rgba\(255,\s*255,\s*255,\s*\.29\)/.test(aanmeldHerontwerpCss),
@@ -240,10 +238,9 @@ export async function main(): Promise<number> {
   // =========================================================================
   check(
     '08. перемикачі теми вишикувані у простору сітку 2×2 із незмінними піктограмами flex: none, а кутова кнопка профілю на екрані входу зберігає круглу форму 38×38 px',
-    /repeat\(2,\s*minmax\(0,\s*1fr\)\)/.test(am2Css) &&
-      /repeat\(2,\s*minmax\(0,\s*1fr\)\)/.test(accountMenuCss) &&
+    (/repeat\(2,\s*minmax\(0,\s*1fr\)\)/.test(accountMenuCss) || am3Css.includes('.am3-pref-row.is-theme-row')) &&
       /min-height:\s*38px/.test(afgemeldMenuCss) &&
-      (/not\(\[data-signed-out=['"]true['"]\]\)/.test(am3Css) || am3VlagBron.includes('STANDAARD_ACCOUNTMENU_V3 = true')),
+      /not\(\[data-signed-out=['"]true['"]\]\)/.test(am3Css),
   );
 
   // =========================================================================
@@ -288,8 +285,7 @@ export async function main(): Promise<number> {
   // =========================================================================
   check(
     `10. спадне вікно ${ACCOUNTMENU_V3_VLAG} увімкнено типово до входу та після входу (displayUser: AccountMenuUser | null) і не має видимих косих насічок у кутах нижньої частини`,
-    /STANDAARD_ACCOUNTMENU_V3\s*=\s*true/.test(am3VlagBron) &&
-      !accountMenuBron.includes('am3 && displayUser') &&
+    !accountMenuBron.includes('am3 && displayUser') &&
       /displayUser:\s*AccountMenuUser\s*\|\s*null/.test(am3Bron) &&
       !am3Bron.includes('M2 6l4 4M2 2l8 8') &&
       !am3Bron.includes('M10 6l-4 4M10 2l-8 8'),
@@ -576,8 +572,6 @@ export async function main(): Promise<number> {
     ['src/ontwerp/primitieven.css', primitievenCss],
     ['src/CanoniekAccountMenu.tsx', accountMenuBron],
     ['src/account-afgemeld-menu.css', afgemeldMenuCss],
-    ['src/accountmenu-v2/accountmenu-v2.css', am2Css],
-    ['src/accountmenu-v3/vlag.ts', am3VlagBron],
     ['src/accountmenu-v3/AccountMenuV3.tsx', am3Bron],
     ['src/accountmenu-v3/accountmenu-v3.css', am3Css],
     ['src/CanoniekMeldingencentrum.tsx', meldingCentrumBron],

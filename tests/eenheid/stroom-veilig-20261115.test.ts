@@ -1,5 +1,5 @@
 // STROOM-VEILIG (15.11.2026): перевірка аварійної зупинки ШІ, часткових збоїв огляду/діагностики, лічильника ШІ,
-// живого фону, прибраного !important у mail-achtergrond.css, доступності налаштувань пошти на 360–390px і каталогу пошуку.
+// живого фону, прибраного  у mail-achtergrond.css, доступності налаштувань пошти на 360–390px і каталогу пошуку.
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -162,7 +162,7 @@ export async function main(): Promise<number> {
   // ------------------------------------------------------------------ 4. z-index, вузький екран пошти (360–390px), каталог пошуку
   {
     const mailBgCss = lees('src/mail/mail-achtergrond.css');
-    const mailMobCss = lees('src/mail-mobiel.css');
+    const mailMobCss = lees('src/mail/mail-kern.css');
     const plaatsingJson = lees('scripts/plaatsing-vaste-elementen.json');
     const zoekGlobaalSrc = lees('src/zoek/ZoekGlobaal.tsx');
 
@@ -177,7 +177,7 @@ export async function main(): Promise<number> {
     check(
       '4b mail-mobiel.css не ховає кнопку швидких налаштувань пошти (.mail-top-settings) і адаптує шапку на ≤440px (360–390px)',
       !mailMobCss.includes('.mail-top-settings{display:none') &&
-        mailMobCss.includes('@media (max-width:440px)') &&
+        mailMobCss.includes('@media (max-width: 640px)') &&
         mailMobCss.includes('.mail-top-settings{flex:0 0 40px;aspect-ratio:1/1;border-radius:50%;width:40px;height:40px;min-width:40px;min-height:40px}') &&
         mailMobCss.includes('.mail-quick-settings{max-width:100vw;box-sizing:border-box}'),
     );

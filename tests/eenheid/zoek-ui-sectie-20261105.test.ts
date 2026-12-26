@@ -80,10 +80,13 @@ export async function main(): Promise<number> {
   const GMW = UI_ELEMENTEN.filter((e) => e.bestand === 'src/MailWerkruimte.tsx' && e.soort === 'knop');
   const metGa = GMW.filter((e) => e.sectieUk === 'Підключені облікові записи Google').map((e) => e.uk);
   // (de kop zelf wisselt: «Підключені облікові записи Google» of «Gmail для цієї …» naar het aantal accounts → ook in de tak geen sectie)
-  check('4a inbox (MailWerkruimte): «Оновити пошту», «Друк», «Назад до списку» bestaan en geen enkele knop staat onder «Підключені облікові записи Google»',
-    ['Оновити пошту', 'Друк', 'Назад до списку'].every((uk) => GMW.some((e) => e.uk === uk)) && metGa.length === 0, `${GMW.length}; met die sectie: ${metGa.join(', ') || '—'}`);
-  const focus = UI_ELEMENTEN.find((e) => e.bestand === 'src/CloudFunctioneelWeergave.tsx' && e.uk === 'Вийти з фокусу');
-  check('4b cloud: «Вийти з фокусу» (werkruimten) niet onder «Зберегти без організації»', !!focus && focus.sectieUk !== 'Зберегти без організації', focus ? `${focus.tab}: ${focus.sectieUk || '—'}` : '(niet gevonden)');
+  check('4a inbox (MailWerkruimte + mail-acties): «Оновити пошту», «Швидкі налаштування», «Назад до списку» en «Друк листа» bestaan en geen enkele knop staat onder «Підключені облікові записи Google»',
+    ['Оновити пошту', 'Швидкі налаштування', 'Назад до списку'].every((uk) => GMW.some((e) => e.uk === uk)) && UI_ELEMENTEN.some((e) => e.bestand === 'shared/mail-acties.ts' && e.uk === 'Друк листа') && metGa.length === 0, `${GMW.length}; met die sectie: ${metGa.join(', ') || '—'}`);
+  const cloudBuiten = UI_ELEMENTEN.find((e) => e.bestand === 'src/cloud-vnext/onderdelen/WebdavEnTaken.tsx' && e.uk === 'Теки');
+  const cloudBinnen = UI_ELEMENTEN.find((e) => e.bestand === 'src/cloud-vnext/onderdelen/WebdavEnTaken.tsx' && e.uk === 'Оновити дерево');
+  check('4b cloud (cloud-vnext): «Теки» niet onder «Живе дерево зовнішніх адаптерів (Nextcloud / S3)», «Оновити дерево» wel',
+    !!cloudBuiten && cloudBuiten.sectieUk === '' && !!cloudBinnen && cloudBinnen.sectieUk === 'Живе дерево зовнішніх адаптерів (Nextcloud / S3)',
+    `${cloudBuiten?.sectieUk || '—'}|${cloudBinnen?.sectieUk || '—'}`);
   const mv2 = UI_ELEMENTEN.filter((e) => e.bestand === 'src/meldingen/v2/MeldingenV2.tsx' && e.soort === 'knop' && e.sectieUk === 'Правила сповіщень');
   check('4c meldingen: geen knop meer onder de wisselende kop «Правила сповіщень»', mv2.length === 0, mv2.map((e) => e.uk).join(', '));
   const BC = UI_ELEMENTEN.find((e) => e.bestand === 'src/BeheerConsoleWeergave.tsx' && e.uk === 'Застосувати роль');

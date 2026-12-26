@@ -15,7 +15,7 @@ const check = (naam: string, ok: boolean, detail = '') => {
 export async function main() {
   const editor = lees('src/MailOpstelBewerker.tsx');
   const css = lees('src/bewerker/opsteller.css');
-  const menuCss = lees('src/mail-opstel-bewerker.css');
+  const menuCss = lees('src/mail/mail-lezer-opstel.css');
   const dialoog = lees('src/MailNieuwBerichtDialoog.tsx');
   const werk = lees('src/MailWerkruimte.tsx');
   const kiezer = lees('src/bewerker/SjabloonKiezer.tsx');
@@ -30,8 +30,8 @@ export async function main() {
   check('зображення: paste/drop у редакторі і файл у «Новому листі»', editor.includes('handlePaste') && editor.includes('plakBeeld') && dialoog.includes('insertImage') && dialoog.includes('imageInputRef'));
   check('чернетка: losConceptOp, без старого if(tekst)-шлюзу в читач', werk.includes('losConceptOp') && werk.includes('ouderId') && werk.includes('rijOuder') && werk.includes("labelIds.includes('DRAFT')") && werk.includes("new CustomEvent('mail:open-concept'") && !werk.includes('if(tekst){window.dispatchEvent'));
 
-  const staart = menuCss.slice(menuCss.indexOf('opsteller-sjabloon-hoogte'));
-  check('шаблони на комп’ютері: height:auto, не всередині @media', staart.includes('height:auto!important') && !staart.includes('@media') && menuCss.includes('height:auto;min-height:38px') && !menuCss.includes('!important;height:38px'));
+  const sjIdx = menuCss.indexOf('height:auto;min-height:38px'); const opstelBlok = sjIdx >= 0 && sjIdx < menuCss.indexOf('@media (max-width') ? menuCss.slice(Math.max(0, sjIdx - 120), sjIdx + 120) : '';
+  check('шаблони на комп’ютері: height:auto, не всередині @media', opstelBlok.includes('height:auto') && !opstelBlok.includes('@media') && menuCss.includes('height:auto;min-height:38px') && !menuCss.includes('!important;height:38px'));
   check('«Вставити»: пошук, категорії, мініатюри, uk+nl', kiezer.includes('Вставити') && kiezer.includes('Invoegen') && kiezer.includes('data-sjabloon-miniatuur') && kiezer.includes('SJABLOON_CATEGORIEEN'));
 
   const uk = sjabloonRijen('uk').map((rij) => rij[0]);

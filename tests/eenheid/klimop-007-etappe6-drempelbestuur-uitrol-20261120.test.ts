@@ -52,7 +52,7 @@ function maakEd25519SleutelPaar(): { publiekeSleutelDerB64u: string; geheimeSleu
 
 export async function main(): Promise<number> {
   const { check, einde } = checker('klimop-007-etappe6-drempelbestuur-uitrol');
-  const t0Ms = Date.parse('2026-11-15T20:40:00.000Z');
+  const t0Ms = Date.now() - 6 * 24 * 3600_000;
   const t0Iso = new Date(t0Ms).toISOString();
   const liveNuIso = new Date().toISOString();
   const liveVerlooptIso = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString();

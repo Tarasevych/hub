@@ -16,7 +16,7 @@ import {
   DOK_AFSTAND, DOK_H, DOK_RUIMTE, DOK_STANDAARD, dokHindernissen, dokMenuRichting, dokNaarRand, dokPlaats, dokRuimte, dokStandVanPunt,
   dokVorm, normaliseerDokStand, type DokRand, type DokRect,
 } from '../../src/platform/venster-dok-logica';
-import type { Randen } from '../../src/mail-opstel-plaats';
+type Randen = { boven: number; onder: number; links: number; rechts: number };
 import { klasseVan, stapelRechthoek } from '../../shared/plaatsing';
 import { binnenZone, RAND } from '../../src/platform/vensters-logica';
 
@@ -129,10 +129,10 @@ export async function main(): Promise<number> {
   const css = zc(lees('src/platform/vensters.css'));
   const nieuw = css.slice(css.indexOf('html .venster.is-max{inset:calc(8px + var(--venster-dok-boven'));
   check('F de oude dokregels zijn weg (rechtsonder, right:76px, lijst als vaste kolom)', !css.includes('.venster-dok{position:fixed;right:12px;bottom:12px') && !css.includes('.venster-dok{right:76px}'));
-  check('F bottom:84px!important van ui-golf-11.css geldt niet meer voor het dok (hogere specificiteit, right/bottom auto)', css.includes('nav.venster-dok.venster-dok{position:fixed;right:auto!important;bottom:auto!important;')
+  check('F bottom:84px van ui-golf-11.css geldt niet meer voor het dok (hogere specificiteit, right/bottom auto)', css.includes('nav.venster-dok.venster-dok{position:fixed;right:auto;bottom:auto;')
     && lees('src/ui-golf-11.css').includes('.venster-dok,.vensters-dok,[data-venster-dok]{bottom:calc(84px'));
   check('F telefoon: venster laat de strook vrij (left/right/bottom/max-height met --venster-dok-*); gemaximaliseerd ook',
-    /@media \(max-width:559px\)\{\s*html \.venster\{left:calc\(8px \+ var\(--veilig-links\) \+ var\(--venster-dok-links,0px\)\)!important;right:calc\(8px \+ var\(--veilig-rechts\) \+ var\(--venster-dok-rechts,0px\)\);bottom:calc\(8px \+ var\(--veilig-onder\) \+ var\(--venster-dok-onder,0px\)\);max-height:calc\(100dvh - 16px - var\(--veilig-boven\) - var\(--veilig-onder\) - var\(--venster-dok-boven,0px\) - var\(--venster-dok-onder,0px\)\)\}/.test(nieuw)
+    /@media \(max-width:640px\)\{\s*html \.venster\{left:calc\(8px \+ var\(--veilig-links\) \+ var\(--venster-dok-links,0px\)\);right:calc\(8px \+ var\(--veilig-rechts\) \+ var\(--venster-dok-rechts,0px\)\);bottom:calc\(8px \+ var\(--veilig-onder\) \+ var\(--venster-dok-onder,0px\)\);max-height:calc\(100dvh - 16px - var\(--veilig-boven\) - var\(--veilig-onder\) - var\(--venster-dok-boven,0px\) - var\(--venster-dok-onder,0px\)\)\}/.test(nieuw)
     && /html \.venster\.is-max\{inset:calc\(8px \+ var\(--veilig-boven\) \+ var\(--venster-dok-boven,0px\)\)/.test(nieuw));
   check('F «Новий лист» (zelfde stapel) blijft ook buiten de strook', nieuw.includes('html[data-venster-dok] body .mail-new-message-backdrop{top:var(--venster-dok-boven,0px);right:var(--venster-dok-rechts,0px);bottom:var(--venster-dok-onder,0px);left:var(--venster-dok-links,0px)}'));
   check('F menu: verborgen = display:none, opent naar binnen (data-dok-menu-naar), strook-menu zo breed als de strook', nieuw.includes('.venster-dok-menu[hidden]{display:none}') && nieuw.includes('.venster-dok[data-dok-menu-naar=boven] .venster-dok-menu{bottom:calc(100% + 6px)}') && nieuw.includes('.venster-dok[data-dok-vorm=strook] .venster-dok-menu{left:0;right:0;width:auto}'));

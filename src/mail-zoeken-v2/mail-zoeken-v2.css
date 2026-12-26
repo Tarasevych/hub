@@ -98,7 +98,7 @@
 .mzv2-vink{width:16px;height:16px;color:var(--accent)}
 .mzv2-hit{padding:0 1px;border-radius:3px;background:color-mix(in srgb,var(--accent) 22%,transparent);color:inherit}
 .mzv2-avatar{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:hsl(var(--mzv2-tint) 55% 88%);color:hsl(var(--mzv2-tint) 45% 28%);font-size:11px;font-weight:700}
-.canonical-chrome.theme-dark .mzv2-avatar,.canonical-chrome.theme-plum-dark .mzv2-avatar,.theme-dark .mzv2-avatar{background:hsl(var(--mzv2-tint) 35% 28%);color:hsl(var(--mzv2-tint) 70% 86%)}
+.canonical-chrome.theme-dark .mzv2-avatar,.theme-dark .mzv2-avatar{background:hsl(var(--mzv2-tint) 35% 28%);color:hsl(var(--mzv2-tint) 70% 86%)}
 /* schakelaar (slank) */
 .mzv2-schakel{position:relative;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 2px;cursor:pointer}
 .mzv2-schakel input{position:absolute;opacity:0;width:1px;height:1px}

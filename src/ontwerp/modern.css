@@ -117,7 +117,7 @@
 }
 
 /* На вузьких екранах без горизонтального переповнення і додаткових панелей. */
-@media (max-width: 700px) {
+@media (max-width: 640px) {
   .canonical-content .werkblad { border-radius: var(--straal-l); }
   .canonical-content :is(.google-mail-workspace, .google-mail-accounts, .mail-front,
     .mail-onboarding, .mail-provider-view, .mail-focus-card, .cloud-workspace-detail) {
@@ -205,7 +205,7 @@
     box-shadow: var(--schaduw-2);
   }
 }
-@media (max-width: 700px) {
+@media (max-width: 640px) {
   .canonical-content .agv-leeg,
   .canonical-content .cvn section.cvn-leeg { border-radius: var(--straal-l); }
 }

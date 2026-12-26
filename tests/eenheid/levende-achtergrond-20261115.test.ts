@@ -19,16 +19,16 @@ export async function main(): Promise<number> {
   // 1. Opslag.
   check('порожній або сміттєвий запис — без поля (типовий фон)', normaliseerAchtergrond(undefined) === undefined && normaliseerAchtergrond('x') === undefined && normaliseerAchtergrond({ stand: 'boom', tempo: 'abc', kleuren: 1 }) === undefined);
   check('типові значення не зберігаються', normaliseerAchtergrond({ ...ACHTERGROND_STANDAARD }) === undefined);
-  const n = normaliseerAchtergrond({ stand: 'uit', tempo: 999, aantal: -3, sterkte: 72.6, kleuren: 'aurora', overgang: 'drift', kader: 'vloeiend', vreemd: 1 });
+  const n = normaliseerAchtergrond({ stand: 'auto', tempo: 999, aantal: -3, sterkte: 72.6, kleuren: 'aurora', overgang: 'drift', kader: 'vloeiend', vreemd: 1 });
   check('межі й округлення: tempo ≤ 100, aantal ≥ 2, sterkte округлено, невідоме поле відкинуто',
-    JSON.stringify(n) === JSON.stringify({ stand: 'uit', kleuren: 'aurora', overgang: 'drift', kader: 'vloeiend', tempo: 100, sterkte: 73, aantal: 2 }));
+    JSON.stringify(n) === JSON.stringify({ stand: 'auto', kleuren: 'aurora', overgang: 'drift', kader: 'vloeiend', tempo: 100, sterkte: 73, aantal: 2 }));
   check('булеві значення не стають числами', normaliseerAchtergrond({ tempo: true, sterkte: false }) === undefined);
   const r = normaliseerUiterlijkRuimte({ versie: 1, palet: 'maquette', achtergrond: { sterkte: 80 } });
   check('запис простору зберігає фон', r.achtergrond?.sterkte === 80 && r.palet === 'maquette');
   check('старий запис без фону — поля немає', !('achtergrond' in normaliseerUiterlijkRuimte({ versie: 1, palet: 'grifel' })));
-  const beide = metUiterlijkRuimte(normaliseerUiterlijkRuimtes({ gebruiker: { achtergrond: { stand: 'uit' } }, technisch: {} }), 'technisch', { achtergrond: { kleuren: 'zee' } });
-  check('звичайний і технічний профіль мають окремий фон', beide.gebruiker.achtergrond?.stand === 'uit' && beide.technisch.achtergrond?.kleuren === 'zee' && !beide.technisch.achtergrond?.stand);
-  check('типовий режим спокійний: інтенсивність ≤ 50 %, плавність ≤ 35', ACHTERGROND_STANDAARD.sterkte <= 50 && ACHTERGROND_STANDAARD.tempo <= 35 && ACHTERGROND_STANDAARD.stand === 'auto');
+  const beide = metUiterlijkRuimte(normaliseerUiterlijkRuimtes({ gebruiker: { achtergrond: { stand: 'auto' } }, technisch: {} }), 'technisch', { achtergrond: { kleuren: 'zee' } });
+  check('звичайний і технічний профіль мають окремий фон', beide.gebruiker.achtergrond?.stand === 'auto' && beide.technisch.achtergrond?.kleuren === 'zee' && !beide.technisch.achtergrond?.stand);
+  check('типовий режим спокійний і вимкнений за замовчуванням: stand = uit, інтенсивність ≤ 50 %, плавність ≤ 35', ACHTERGROND_STANDAARD.sterkte <= 50 && ACHTERGROND_STANDAARD.tempo <= 35 && ACHTERGROND_STANDAARD.stand === 'uit');
 
   // 2. План.
   const pk = maakPlan({ aantal: 9 }, { licht: false, accentTint: 300, zuinig: false });
@@ -65,7 +65,7 @@ export async function main(): Promise<number> {
   check('пауза на прихованій вкладці та «менше руху»', /visibilitychange/.test(comp) && /minderBeweging\(\)/.test(comp) && /loop\(actief && zichtbaar && !stil\)/.test(comp));
   check('слабкий пристрій → полегшений режим і запис у центр сповіщень', /emitCanonicalNotice\(/.test(comp) && /ZWAK_MS/.test(comp));
   check('CSS не анімує великі шари (без transition/animation на полотні)', !/transition|animation/.test(css));
-  check('оболонка монтує фон першою дитиною main.canonical-chrome', /onPointerUp=\{finishSwipe\}>\{\/\*[^*]*\*\/\}<LevendeAchtergrond lang=\{lang\}\/>/.test(lees('src/CanoniekOmlijsting.tsx')));
+  check('оболонка ліниво монтує фон першою дитиною main.canonical-chrome лише коли його увімкнено', /onPointerUp=\{finishSwipe\}>\{\/\*[^*]*\*\/\}\{achtergrondActief&&<Suspense fallback=\{null\}><LevendeAchtergrond lang=\{lang\}\/><\/Suspense>\}/.test(lees('src/CanoniekOmlijsting.tsx')));
   check('налаштування живого фону — у «Темах»', /<AchtergrondInstellingen tr=\{tr\} \/>/.test(lees('src/thema/ThemaInstellingen.tsx')));
   check('налаштування мають тексти uk і nl', (lees('src/achtergrond/AchtergrondInstellingen.tsx').match(/tr\('/g) || []).length >= 40);
 

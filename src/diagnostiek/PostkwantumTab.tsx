@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle, Check, CheckCircle2, ClipboardCopy, Download, FileCheck2, Globe, KeyRound, Loader2, Play, RefreshCw, Server, ShieldCheck, Wrench, XCircle,
 } from 'lucide-react';
-import HulpVraag, { type HulpMeer } from '../hulp/HulpVraag';
+import HulpVraag from '../hulp/HulpVraag';
 import { api } from '../platform/client';
 import {
   POSTKWANTUM_KNOOPPUNTEN,
@@ -24,15 +24,6 @@ import { foutTekst, type Lang } from './hulp';
 import './postkwantum.css';
 
 const tr = (lang: Lang, uk: string, nl: string) => (lang === 'uk' ? uk : nl);
-
-const BELEID_MEER: HulpMeer = [
-  ['pqc-beleid-interval', 'Інтервал автоперевірок', 'Auditinterval'],
-  ['pqc-beleid-handtekening', 'Гібридні підписи Ed25519 + ML-DSA-65', 'Hybride handtekeningen'],
-  ['pqc-beleid-backups', 'Вимога бекапів age1pq1', 'Eis voor age1pq1-back-ups'],
-  ['pqc-beleid-klassiek', 'Попередження про класичні ключі', 'Waarschuwing klassieke sleutels'],
-  ['pqc-beleid-auto-audit', 'Автоматичний паралельний аудит', 'Automatische parallelle audit'],
-  ['pqc-beleid-export', 'Підпис експортних звітів', 'Ondertekening van exportrapporten'],
-];
 
 interface OverzichtAntwoord {
   beleid?: PostkwantumBeleid | null;
@@ -391,7 +382,18 @@ export default function PostkwantumTab({ lang, ctx }: { lang: Lang; ctx: { sourc
           <h3>
             <KeyRound size={18} aria-hidden='true' />
             {tr(lang, 'Політика постквантового захисту та атестація', 'Postkwantumbeleid en attestatie')}
-            <HulpVraag k='pqc-beleid-profiel' lang={lang} naam={['Профіль захисту', 'Beschermingsprofiel']} meer={BELEID_MEER} />
+            <HulpVraag k='pqc-beleid-profiel'
+              lang={lang}
+              naam={['Профіль захисту', 'Beschermingsprofiel']}
+              meer={[
+                ['pqc-beleid-interval', 'Інтервал автоперевірок', 'Auditinterval'],
+                ['pqc-beleid-handtekening', 'Гібридні підписи Ed25519 + ML-DSA-65', 'Hybride handtekeningen'],
+                ['pqc-beleid-backups', 'Вимога бекапів age1pq1', 'Eis voor age1pq1-back-ups'],
+                ['pqc-beleid-klassiek', 'Попередження про класичні ключі', 'Waarschuwing klassieke sleutels'],
+                ['pqc-beleid-auto-audit', 'Автоматичний паралельний аудит', 'Automatische parallelle audit'],
+                ['pqc-beleid-export', 'Підпис експортних звітів', 'Ondertekening van exportrapporten'],
+              ]}
+            />
           </h3>
           <button type='button' className='adg-knop adg-knop-hoofd' data-pqc-save-policy disabled={Boolean(bezig)} onClick={() => void slaBeleidOp()}>
             {bezig === 'beleid' ? <Loader2 className='adg-spin' /> : <Check />}

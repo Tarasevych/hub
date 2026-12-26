@@ -27,7 +27,7 @@ export async function main(): Promise<number> {
   check('прозорість: 1–100 зберігається цілим числом', normaliseerUiterlijkRuimte({ transparantie: 42.6 }).transparantie === 43 && normaliseerUiterlijkRuimte({ transparantie: 100 }).transparantie === 100);
   check('прозорість: 0, від’ємне, > 100, булеве й рядок-сміття — поля немає (суцільні блоки)',
     [0, -5, 101, true, 'x', null].every((v) => !('transparantie' in normaliseerUiterlijkRuimte({ transparantie: v }))));
-  check('старий запис без нових полів — без змін', JSON.stringify(normaliseerUiterlijkRuimte({ versie: 1, palet: 'grifel' })) === JSON.stringify({ versie: 1, palet: 'grifel' }));
+  check('старий запис без нових полів — без змін', JSON.stringify(normaliseerUiterlijkRuimte({ versie: 1, palet: 'kleur' })) === JSON.stringify({ versie: 1, palet: 'kleur' }));
   check('типовий рівень під час вмикання — помірний (≤ 60 %)', UITERLIJK_TRANSPARANTIE_STANDAARD_AAN > 0 && UITERLIJK_TRANSPARANTIE_STANDAARD_AAN <= 60);
   check('непрозорість підкладки: 0 → 1 (суцільно), 100 → не нижче 0,3 (текст читається), монотонно',
     blokDekking(0) === 1 && blokDekking(100) >= 0.3 && blokDekking(30) > blokDekking(60) && blokDekking(undefined) === 1);
@@ -55,14 +55,14 @@ export async function main(): Promise<number> {
   try { execFileSync(process.execPath, ['scripts/accent-laag-css.mjs', '--controle'], { stdio: 'pipe' }); } catch { generatorOk = false; }
   check('src/thema/accent-laag.css точно відповідає генератору (scripts/accent-laag-css.mjs)', generatorOk);
   const laag = lees('src/thema/accent-laag.css');
-  check('шар акценту має правило для кожного акценту в обох темах', UITERLIJK_ACCENTEN.every((a) => laag.includes(`:root[data-accent="${a}"]:is(.theme-light,.theme-plum-light)`) && laag.includes(`:root[data-accent="${a}"]:is(.theme-dark,.theme-plum-dark)`)));
+  check('шар акценту має правило для кожного акценту в обох темах', UITERLIJK_ACCENTEN.every((a) => laag.includes(`:root[data-accent="${a}"]:is(.theme-light)`) && laag.includes(`:root[data-accent="${a}"]:is(.theme-dark)`)));
   check('шар акценту перемагає правила сервісів «Макета» (два :not(#…) проти одного)', /\*:not\(#_ac1\):not\(#_ac2\)/.test(laag));
   check('шар акценту задає змінні родини «Макет» і фокус', ['--mq-accent:', '--mq-accent-rgb:', '--mq-kaart-accent:', '--mq-nacht-accent:', '--focus:'].every((v) => laag.includes(v)));
   check('шар акценту не чіпає тла, тексту й небезпечних кольорів', !/--(bg|panel|surface|text|danger|fout|mq-oppervlak|mq-tekst):/.test(zonderCommentaar(laag)));
   check('шар підключено разом із темою', /import '\.\/accent-laag\.css';/.test(lees('src/thema/gebruikThema.ts')));
   const accountCss = lees('src/identiteit/identiteit-account.css');
   check('єдиний центр облікового запису використовує спільні змінні акценту й поверхонь усіх палітр у всіх вісьмох відтінках',
-    ACCOUNTMENU_V3_VASTE_TINTEN.every((t) => laag.includes(`:root[data-accent="${t}"]:is(.theme-light,.theme-plum-light)`) && laag.includes(`:root[data-accent="${t}"]:is(.theme-dark,.theme-plum-dark)`))
+    ACCOUNTMENU_V3_VASTE_TINTEN.every((t) => laag.includes(`:root[data-accent="${t}"]:is(.theme-light)`) && laag.includes(`:root[data-accent="${t}"]:is(.theme-dark)`))
       && accountCss.includes('var(--accent)') && accountCss.includes('var(--surface)'));
 
   // 4. Прозорість.

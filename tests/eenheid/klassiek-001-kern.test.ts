@@ -23,7 +23,7 @@ export async function main(): Promise<number> {
   const mainTsx = readFileSync('src/hoofd.tsx', 'utf8');
 
   const klassiekHulp = readFileSync('src/maquette-kern/klassiek-hulp.ts', 'utf8');
-  const maquetteHeld = readFileSync('src/maquette-kern/MaquetteHeld.tsx', 'utf8');
+  const maquetteHeld = readFileSync('src/ontwerp/SectieKop.tsx', 'utf8');
   const maquetteKaart = readFileSync('src/maquette-kern/MaquetteSectieKaart.tsx', 'utf8');
   const maquetteRail = readFileSync('src/maquette-kern/MaquetteAnkerRail.tsx', 'utf8');
   const maquetteVoet = readFileSync('src/maquette-kern/MaquetteVoet.tsx', 'utf8');
@@ -136,7 +136,7 @@ export async function main(): Promise<number> {
     ['src/accountmenu-v3/accountmenu-v3-voorkeuren.ts', am3Voorkeuren],
     ['src/hoofd.tsx', mainTsx],
     ['src/maquette-kern/klassiek-hulp.ts', klassiekHulp],
-    ['src/maquette-kern/MaquetteHeld.tsx', maquetteHeld],
+    ['src/ontwerp/SectieKop.tsx', maquetteHeld],
     ['src/maquette-kern/MaquetteSectieKaart.tsx', maquetteKaart],
     ['src/maquette-kern/MaquetteAnkerRail.tsx', maquetteRail],
     ['src/maquette-kern/MaquetteVoet.tsx', maquetteVoet],

@@ -803,7 +803,7 @@ export function createMailGroeperingRoutes(deps: MailGroeperingDeps) {
           });
         }
 
-        // Прийняття обмеженого пакета заголовків Google-листів із активного клієнтського перегляду (лише власні акаунти).
+        // Прийняття обмеженого пакета заголовків Google-листів із активного клієнтського перегляду (лише власні облікові записи).
         if (Array.isArray(body.clientBerichten)) {
           for (const rb of body.clientBerichten.slice(0, 150)) {
             if (!rb || typeof rb !== 'object') continue;

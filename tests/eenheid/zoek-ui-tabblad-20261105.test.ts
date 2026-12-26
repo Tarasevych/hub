@@ -235,10 +235,11 @@ export async function main(): Promise<number> {
   check('6g beheerconsole (pages[tab]): «Зберегти політику єдиного входу» → admin/sso, «Застосувати роль» → admin/roles, kop «Події пристроїв» → admin/devices',
     JSON.stringify(in_('Зберегти політику єдиного входу', BC)) === '["admin/sso"]' && JSON.stringify(in_('Застосувати роль', BC)) === '["admin/roles"]' && JSON.stringify(in_('Події пристроїв', BC, 'sectie')) === '["admin/devices"]',
     `${in_('Зберегти політику єдиного входу', BC)}|${in_('Застосувати роль', BC)}|${in_('Події пристроїв', BC, 'sectie')}`);
-  const CL = 'src/CloudFunctioneelWeergave.tsx';
-  check('6h cloud (effectiveTab): «Знайти» → cloud/search, «Зберегти зараз» → cloud/capture, «Вийти з фокусу» → cloud/workspaces',
-    JSON.stringify(in_('Знайти', CL)) === '["cloud/search"]' && JSON.stringify(in_('Зберегти зараз', CL)) === '["cloud/capture"]' && JSON.stringify(in_('Вийти з фокусу', CL)) === '["cloud/workspaces"]',
-    `${in_('Знайти', CL)}|${in_('Зберегти зараз', CL)}|${in_('Вийти з фокусу', CL)}`);
+  check('6h cloud-vnext: «Очистити» → cloud/search, ««Мої файли»» → cloud/capture, «Створити» → cloud/workspaces',
+    JSON.stringify(in_('Очистити', 'src/cloud-vnext/onderdelen/Zoeken.tsx')) === '["cloud/search"]'
+      && JSON.stringify(in_('«Мої файли»', 'src/cloud-vnext/onderdelen/Vastleggen.tsx')) === '["cloud/capture"]'
+      && JSON.stringify(in_('Створити', 'src/cloud-vnext/onderdelen/Werkruimtes.tsx')) === '["cloud/workspaces"]',
+    `${in_('Очистити', 'src/cloud-vnext/onderdelen/Zoeken.tsx')}|${in_('«Мої файли»', 'src/cloud-vnext/onderdelen/Vastleggen.tsx')}|${in_('Створити', 'src/cloud-vnext/onderdelen/Werkruimtes.tsx')}`);
   const MCP = 'src/McpDienstWeergave.tsx';
   check('6i MCP (section): «Записати» → mcp/board, «Зібрати повний архів» → mcp/download',
     JSON.stringify(in_('Записати', MCP)) === '["mcp/board"]' && JSON.stringify(in_('Зібрати повний архів', MCP)) === '["mcp/download"]', `${in_('Записати', MCP)}|${in_('Зібрати повний архів', MCP)}`);

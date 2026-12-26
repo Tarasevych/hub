@@ -11093,3 +11093,1678 @@ Agenttakken (`claude/*`), afhankelijkheidsupdates en takken zonder `orchestratie
 | [`integratie`](https://github.com/Tarasevych/hub/tree/integratie) <!-- b:integratie@95fda93a7084c102d1c682fbb9a83a83d49f9259 --> | [`95fda93`](https://github.com/Tarasevych/hub/commit/95fda93a7084c102d1c682fbb9a83a83d49f9259) 2026-11-22 | [`95fda93`](https://github.com/Tarasevych/hub/commit/95fda93a7084c102d1c682fbb9a83a83d49f9259) | ja | nee | [#31](https://github.com/Tarasevych/hub/pull/31) → `voornaamst` (samengevoegd 2026-11-06)<br>[#64](https://github.com/Tarasevych/hub/pull/64) → `feature/mailscan-002-uitgave-20261110-120000` (samengevoegd 2026-11-10) |
 
 > Aanvullingslogboek: 2026-11-23 — +4 / +15 / Δ
+
+## Momentopname 2026-12-26 · live versie `20261222-134901` · commit [`f7a8679`](https://github.com/Tarasevych/hub/commit/f7a86790948a40f1b603dde03fcec9298de3ab77) · takken op GitHub: 30
+
+### Taken op startdatum
+
+#### ORCH-001 · 2026-10-31 · agent claude <!-- k:ORCH-001@geen -->
+
+Єдина система координації AI-агентів (етапи 0–4)
+
+- **Tak:** [`feature/orch-001-20261031-112355`](https://github.com/Tarasevych/hub/tree/feature/orch-001-20261031-112355) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `integrated`
+- **← Voorganger:** basis [`5a023b4`](https://github.com/Tarasevych/hub/commit/5a023b41b2c665f130f08ba0c5004c2a286a7672) · versie `20261031-093842` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#11](https://github.com/Tarasevych/hub/pull/11) → `release/sec-001-20261031-084138` (gesloten zonder samenvoegen)
+
+#### LOGIN-001 · 2026-11-01 · agent chatgpt <!-- k:LOGIN-001@geen -->
+
+Модерний мінімалістичний адаптивний екран авторизації Mijn Ruimte та меню збережених акаунтів
+
+- **Tak:** [`feature/login-001-20261101-195230`](https://github.com/Tarasevych/hub/tree/feature/login-001-20261101-195230) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`10a9278`](https://github.com/Tarasevych/hub/commit/10a92781b4fb5e03825caebcb63aa74c4206eefc) · versie `20261101-185530`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#21](https://github.com/Tarasevych/hub/pull/21) → `integratie` (gesloten zonder samenvoegen)
+
+#### INTEG-001 · 2026-11-03 · agent claude <!-- k:INTEG-001@geen -->
+
+- **Tak:** [`feature/integ-001-20261103-083441`](https://github.com/Tarasevych/hub/tree/feature/integ-001-20261103-083441) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`067cec9`](https://github.com/Tarasevych/hub/commit/067cec9f1f41429763688d9f07a25f1ad29f6635) · versie `20261031-093842`
+- **→ Opvolger:** volgende taken: geen
+
+#### MAILORBIT-001 · 2026-11-03 · agent codex <!-- k:MAILORBIT-001@geen -->
+
+Анімована доступна орбіта поштових сервісів і справжнє внутрішнє вікно підключення
+
+- **Tak:** [`feature/mailorbit-001-20261103-205354`](https://github.com/Tarasevych/hub/tree/feature/mailorbit-001-20261103-205354) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`15025c3`](https://github.com/Tarasevych/hub/commit/15025c3e9c8466b650f0a5488b18c42f54ab9d3a) · versie `20261031-093842`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#22](https://github.com/Tarasevych/hub/pull/22) → `feature/integ-001-zvedennia-20261103-102243` (gesloten zonder samenvoegen)
+
+#### TRACE-001 · 2026-11-03 · agent codex <!-- k:TRACE-001@geen -->
+
+Обов’язкова відтворювана історія розробки у GitHub та перевірка на сайті й в інсталяторі
+
+- **Tak:** [`feature/trace-001-20261103-214810`](https://github.com/Tarasevych/hub/tree/feature/trace-001-20261103-214810) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`a643431`](https://github.com/Tarasevych/hub/commit/a643431743eb1e7e64947bf747018aac55d69750) · versie `20261031-093842`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#23](https://github.com/Tarasevych/hub/pull/23) → `feature/mailorbit-001-20261103-205354` (open)
+
+#### IDENTITEIT-001 · 2026-11-04 · agent claude <!-- k:IDENTITEIT-001@geen -->
+
+Дизайн сторінки керування обліковим записом (категорія identity, 12 екранів): живий прототип, ТЗ, матриця покриття; код застосунку не змінюється.
+
+- **Tak:** [`fix/identiteit-account-namen-20261107-140000`](https://github.com/Tarasevych/hub/tree/fix/identiteit-account-namen-20261107-140000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`c1a4375`](https://github.com/Tarasevych/hub/commit/c1a4375e091c9b48d4c2a980bd4c70ab47e5a90b) · versie `20261031-093842`
+- **→ Opvolger:** volgende taken: geen
+
+#### IDENTITEIT-002 · 2026-11-04 · agent claude <!-- k:IDENTITEIT-002@geen -->
+
+Сторінка облікового запису: 12 розділів identity на одній сторінці з меню-змістом і прокруткою, діалог фото з трьох джерел, виправлення аудиту 05.11.2026 (cbeb3d0 і a318ba0).
+
+- **Tak:** [`fix/identiteit-account-namen-20261107-140000`](https://github.com/Tarasevych/hub/tree/fix/identiteit-account-namen-20261107-140000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`50e6373`](https://github.com/Tarasevych/hub/commit/50e63737ddb3f7b032f8fc74dc343ed28fda0af8) · versie `20261104-164906` · [`20261104-164906`](https://github.com/Tarasevych/hub/releases/tag/20261104-164906), [`20261104-191935`](https://github.com/Tarasevych/hub/releases/tag/20261104-191935)
+- **→ Opvolger:** volgende taken: geen
+
+#### MAILFIT-001 · 2026-11-04 · agent codex <!-- k:MAILFIT-001@geen -->
+
+Адаптивний центрований екран першого підключення пошти, без зайвої навігації
+
+- **Tak:** [`fix/mailfit-001-20261104-110700`](https://github.com/Tarasevych/hub/tree/fix/mailfit-001-20261104-110700) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`0ba1fc6`](https://github.com/Tarasevych/hub/commit/0ba1fc61f4c2d9a1cba1f45a764982d113cfd8bf) · versie `20261031-093842`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#27](https://github.com/Tarasevych/hub/pull/27) → `fix/mailfix-001-20261104-095000` (open)
+
+#### MAILFIT-002 · 2026-11-04 · agent codex <!-- k:MAILFIT-002@geen -->
+
+Адаптивний центрований екран першого підключення пошти, без зайвої навігації
+
+- **Tak:** [`fix/mailfit-002-20261104-170000`](https://github.com/Tarasevych/hub/tree/fix/mailfit-002-20261104-170000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`034e34f`](https://github.com/Tarasevych/hub/commit/034e34f95a86fed056a545f61c774cd91400dd32) · versie `20261031-093842`
+- **→ Opvolger:** volgende taken: geen
+
+#### MAILFIX-001 · 2026-11-04 · agent codex <!-- k:MAILFIX-001@geen -->
+
+Виправити дубльований каталог, вузьку мобільну пошту та діагностику реального Google OAuth
+
+- **Tak:** [`fix/mailfix-001-20261104-095000`](https://github.com/Tarasevych/hub/tree/fix/mailfix-001-20261104-095000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`e97a58c`](https://github.com/Tarasevych/hub/commit/e97a58ceaf70f6a4a8d63608541d47e455ddb66a) · versie `20261031-093842`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#26](https://github.com/Tarasevych/hub/pull/26) → `feature/mailpolish-001-20261104-084133` (open)
+
+#### MAILMOB-001 · 2026-11-04 · agent codex <!-- k:MAILMOB-001@geen -->
+
+Мобільна пошта та діагностика 12-годинного Passkey
+
+- **Tak:** [`feature/mailmob-001-20261104-073200`](https://github.com/Tarasevych/hub/tree/feature/mailmob-001-20261104-073200) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`b20a5b2`](https://github.com/Tarasevych/hub/commit/b20a5b25cb7b640dd636c86bce7ed139a8225fbd) · versie `20261031-093842`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#24](https://github.com/Tarasevych/hub/pull/24) → `feature/trace-001-20261103-214810` (samengevoegd 2026-11-07)
+
+#### MAILPOLISH-001 · 2026-11-04 · agent codex <!-- k:MAILPOLISH-001@geen -->
+
+Відтворення дизайнерської концепції мобільного підключення пошти
+
+- **Tak:** [`feature/mailpolish-001-20261104-084133`](https://github.com/Tarasevych/hub/tree/feature/mailpolish-001-20261104-084133) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`90f0d73`](https://github.com/Tarasevych/hub/commit/90f0d737a6007d401ded790e6a27d018e34eb890) · versie `20261031-093842`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#25](https://github.com/Tarasevych/hub/pull/25) → `feature/mailmob-001-20261104-073200` (samengevoegd 2026-11-07)
+
+#### PRIVACY-001 · 2026-11-04 · agent claude <!-- k:PRIVACY-001@geen -->
+
+Прибрати персональні дані з публічного репозиторію (код, тести, CI, документація, правила, журнали, історія), прибрати адреси сервера з коду й скриптів, зробити так, щоб скрипти й сайт брали дані з конфігурації сервера, і підготувати архів для встановлення через сайт.
+
+- **Tak:** [`release/persoonsgegevens-20261104-164147`](https://github.com/Tarasevych/hub/tree/release/persoonsgegevens-20261104-164147) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`e547381`](https://github.com/Tarasevych/hub/commit/e5473812d547385378a278d91c24fb4e5389467f) · versie `20261031-093842`
+- **→ Opvolger:** volgende taken: geen
+
+#### AUDIT-001 · 2026-11-05 · agent antigravity <!-- k:AUDIT-001@geen -->
+
+Виправлення проблем аудиту 2026-11-05, безконфліктна інтеграція PRIVACY-001, MAILFIT-002, IDENTITY-002, DESIGN-001, AGPLUGIN-001 та повна мовна вичитка української й нідерландської документації
+
+- **Tak:** [`audit/audit-2026-11-05-20261105-070523`](https://github.com/Tarasevych/hub/tree/audit/audit-2026-11-05-20261105-070523) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `integrated`
+- **← Voorganger:** basis [`f3f3fab`](https://github.com/Tarasevych/hub/commit/f3f3fabb2f3b5209b1ee8eba3078e403de831844) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### DESIGN-001 · 2026-11-05 · agent codex <!-- k:DESIGN-001@geen -->
+
+Адаптивне оновлення візуальної системи
+
+- **Tak:** [`feature/design-001-20261105-140000`](https://github.com/Tarasevych/hub/tree/feature/design-001-20261105-140000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`6e815a0`](https://github.com/Tarasevych/hub/commit/6e815a00307dd9c00a0b2907838be099be8c5610) · versie `20261104-204906` · [`20261104-204906`](https://github.com/Tarasevych/hub/releases/tag/20261104-204906)
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#28](https://github.com/Tarasevych/hub/pull/28) → `feature/identity-account-ui-20261104-180000` (gesloten zonder samenvoegen)
+
+#### DESIGN-002 · 2026-11-05 · agent codex <!-- k:DESIGN-002@geen -->
+
+Адаптивний інтерфейс і завершення попередніх покращень
+
+- **Tak:** [`feature/design-002-20261105-134500`](https://github.com/Tarasevych/hub/tree/feature/design-002-20261105-134500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`53a7b91`](https://github.com/Tarasevych/hub/commit/53a7b918038c9a0657e76c170415de4151885fcf) · versie `20261105-101500` · [`20261105-101500`](https://github.com/Tarasevych/hub/releases/tag/20261105-101500) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#29](https://github.com/Tarasevych/hub/pull/29) → `integratie` (samengevoegd 2026-11-05)
+
+#### AGPLUGIN-001 · 2026-11-06 · agent antigravity <!-- k:AGPLUGIN-001@geen -->
+
+Плагін і двосторонній конектор Google Antigravity (/antigravity, AGPLUGIN-001 від antigravity) з 4-канальним UI-мостом, плюс виправлення root-інсталятора UTF-8 (UITROL-UTF8-001, PR №40 від claude) поверх випуску 20261106-092612
+
+- **Tak:** [`feature/agplugin-001-20261106-072500`](https://github.com/Tarasevych/hub/tree/feature/agplugin-001-20261106-072500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`49760d8`](https://github.com/Tarasevych/hub/commit/49760d814be61c460a219070471407534e1829f2) · versie `20261105-061659` · [`20261106-092612`](https://github.com/Tarasevych/hub/releases/tag/20261106-092612) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### DESIGN-003 · 2026-11-06 · agent codex <!-- k:DESIGN-003@geen -->
+
+Адаптивні картки профілів ШІ й чотири канали Antigravity на встановленій версії
+
+- **Tak:** [`feature/design-003-20261106-103743`](https://github.com/Tarasevych/hub/tree/feature/design-003-20261106-103743) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`b14a59e`](https://github.com/Tarasevych/hub/commit/b14a59e3c4b259b57d413be498281d49f1e6969c) · versie `20261106-141500` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#41](https://github.com/Tarasevych/hub/pull/41) → `integratie` (samengevoegd 2026-11-06)
+
+#### EXT090-001 · 2026-11-06 · agent claude <!-- k:EXT090-001@geen -->
+
+Випуск 20261106-164109: розширення 0.9.2 (вбудований ШІ Chrome, offscreen.html, під'єднання без F5, кнопка «Увійти») і підтримка на сайті
+
+- **Tak:** [`feature/ext090-001-20261106-142448`](https://github.com/Tarasevych/hub/tree/feature/ext090-001-20261106-142448) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`b14a59e`](https://github.com/Tarasevych/hub/commit/b14a59e3c4b259b57d413be498281d49f1e6969c) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#42](https://github.com/Tarasevych/hub/pull/42) → `integratie` (gesloten zonder samenvoegen)
+
+#### UITGAVE-001 · 2026-11-06 · agent claude <!-- k:UITGAVE-001@geen -->
+
+Випуск оновлення сайту з integratie: ORCH-001 (PR №30, №33, №36), ZOEKDIEP-001 (PR №32, №34, №35), DESIGN-002 (PR №29) і виправлення пакувальника (PR №38)
+
+- **Tak:** [`feature/uitgave-001-20261106-092612`](https://github.com/Tarasevych/hub/tree/feature/uitgave-001-20261106-092612) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`413d726`](https://github.com/Tarasevych/hub/commit/413d726dba5a1e8cf8b1ffc44afcec87839eb107) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#39](https://github.com/Tarasevych/hub/pull/39) → `integratie` (samengevoegd 2026-11-06)
+
+#### IDENTITEIT-003 · 2026-11-07 · agent codex <!-- k:IDENTITEIT-003@geen -->
+
+Оформлення центру облікового запису з перемикачем і миттєвим поверненням попереднього вигляду
+
+- **Tak:** [`feature/identiteit-003-account-atelier-20261107-190805`](https://github.com/Tarasevych/hub/tree/feature/identiteit-003-account-atelier-20261107-190805) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `ter_integratie`
+- **← Voorganger:** basis [`f7965fc`](https://github.com/Tarasevych/hub/commit/f7965fc747ecec7b28aa870d093ee514977f8793) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#44](https://github.com/Tarasevych/hub/pull/44) → `integratie` (samengevoegd 2026-11-07)
+
+#### IDENTITEIT-004 · 2026-11-08 · agent codex <!-- k:IDENTITEIT-004@geen -->
+
+Точно відтворити погоджений зразок сторінки керування обліковим записом версії 49, усунути повтори й зберегти чинні дії та перемикач безпечного повернення до старого вигляду.
+
+- **Tak:** [`feature/identiteit-atelier-v49-20261108-071906`](https://github.com/Tarasevych/hub/tree/feature/identiteit-atelier-v49-20261108-071906) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `integrated`
+- **← Voorganger:** basis [`7bb8765`](https://github.com/Tarasevych/hub/commit/7bb8765df3ac5e38d8185a94fc5d22c30a46d345) · versie `20261107-195618` · [`20261107-203000`](https://github.com/Tarasevych/hub/releases/tag/20261107-203000) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#46](https://github.com/Tarasevych/hub/pull/46) → `integratie` (samengevoegd 2026-11-08)
+
+#### IDENTITEIT-005 · 2026-11-08 · agent codex <!-- k:IDENTITEIT-005@geen -->
+
+Завершити підготовку погодженого оформлення облікового запису версії 49 до випуску: узгодити правила розташування декоративних шарів і вікон із перевірником складання без змін зовнішнього вигляду.
+
+- **Tak:** [`fix/identiteit-005-20261108-083100`](https://github.com/Tarasevych/hub/tree/fix/identiteit-005-20261108-083100) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`26d705c`](https://github.com/Tarasevych/hub/commit/26d705c8195d892def7ce12430131320bf588ebf) · versie `20261107-195618` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#47](https://github.com/Tarasevych/hub/pull/47) → `integratie` (samengevoegd 2026-11-08)
+
+#### IDENTITEIT-006 · 2026-11-08 · agent claude <!-- k:IDENTITEIT-006@geen -->
+
+Новий дизайн центру налаштувань акаунта «Студія» на ідеях прототипу v49: один розділ на екрані, аркуш розділів на телефоні, панель на ПК, пошук по 153 налаштуваннях; без зміни прав, даних і дій.
+
+- **Tak:** [`feature/identiteit-006-20261108-162906`](https://github.com/Tarasevych/hub/tree/feature/identiteit-006-20261108-162906) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`944336a`](https://github.com/Tarasevych/hub/commit/944336a259731cd9b90afb29a191e896f48cec38) · versie `20261108-111700` · [`20261108-111700`](https://github.com/Tarasevych/hub/releases/tag/20261108-111700) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#51](https://github.com/Tarasevych/hub/pull/51) → `voornaamst` (open)
+
+#### MOBIEL-001 · 2026-11-08 · agent codex <!-- k:MOBIEL-001@geen -->
+
+Пристосувати оформлення центру облікового запису до екранів смартфонів: усунути обрізання, зсуви, накладання плаваючої навігації, завеликі ілюстрації та недоступні елементи керування без зміни прав і даних.
+
+- **Tak:** [`fix/mobiel-001-20261108-100838`](https://github.com/Tarasevych/hub/tree/fix/mobiel-001-20261108-100838) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`6c7f9f0`](https://github.com/Tarasevych/hub/commit/6c7f9f0049e26512aac938fc746f7957391ff9f1) · versie `20261108-091200` · [`20261108-091200`](https://github.com/Tarasevych/hub/releases/tag/20261108-091200) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#49](https://github.com/Tarasevych/hub/pull/49) → `integratie` (samengevoegd 2026-11-08)
+
+#### TRACE-002 · 2026-11-08 · agent codex <!-- k:TRACE-002@geen -->
+
+Унеможливити створення архіву з недозволеною гілкою походження та випустити виправлений пакет після перевірки всіх вимог TRACE-001.
+
+- **Tak:** [`fix/trace-002-20261108-090548`](https://github.com/Tarasevych/hub/tree/fix/trace-002-20261108-090548) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`2b665a8`](https://github.com/Tarasevych/hub/commit/2b665a8bc427a1c28e9b8f4003393cbc255c8628) · versie `20261105-061659` · [`20261108-083831`](https://github.com/Tarasevych/hub/releases/tag/20261108-083831) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#48](https://github.com/Tarasevych/hub/pull/48) → `integratie` (samengevoegd 2026-11-08)
+
+#### APPARAAT-001 · 2026-11-09 · agent claude <!-- k:APPARAAT-001@geen -->
+
+Підтвердження з іншого пристрою: вкладки «Інший пристрій» і «У Telegram» у вікні «Підтвердіть доступ», плаваюче вікно «Це ви?» з тими самими символами (піктограми/цифри/літери, один виділений на запитувачі), одна спроба, відлік, «Це не я» перемагає; четвертий метод «apparaat» у матриці TELEGRAM-001 і один поріг для класичного step-up; символи в картці Telegram; налаштування користувача й адміністратора; прапорець …
+
+- **Tak:** [`feature/apparaat-001-20261109-164219`](https://github.com/Tarasevych/hub/tree/feature/apparaat-001-20261109-164219) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`8fe8b97`](https://github.com/Tarasevych/hub/commit/8fe8b97f3b542e20fec01b80797ec24fc7c5548b) · versie `20261105-061659` · [`20261109-150705`](https://github.com/Tarasevych/hub/releases/tag/20261109-150705) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### IDENTITEIT-007 · 2026-11-09 · agent claude <!-- k:IDENTITEIT-007@geen -->
+
+Вигляд «Макет» центру облікового запису за макетом власника один в один: власна шапка й смуга сервісів макета, герой, картки чотирьох груп з елементами макета і згортаним блоком чинних налаштувань, якірне меню, пошук Ctrl+K; за прапорцем identiteit-account-maquette; «Студія» і класичний вигляд лишаються; права, дані й дії без змін.
+
+- **Tak:** [`feature/identiteit-007-20261109-065225`](https://github.com/Tarasevych/hub/tree/feature/identiteit-007-20261109-065225) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `released`
+- **← Voorganger:** basis [`9a040c6`](https://github.com/Tarasevych/hub/commit/9a040c6cd6450d0b63c47391fd9dc1972de33e70) · versie `20261105-061659` · [`20261108-180527`](https://github.com/Tarasevych/hub/releases/tag/20261108-180527) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#54](https://github.com/Tarasevych/hub/pull/54) → `integratie` (samengevoegd 2026-11-09)
+
+#### MAILBG-001 · 2026-11-09 · agent codex <!-- k:MAILBG-001@geen -->
+
+Рухоме тло пошти, збільшувальна лінза та власні налаштування
+
+- **Tak:** [`feature/mailbg-001-20261109-161500`](https://github.com/Tarasevych/hub/tree/feature/mailbg-001-20261109-161500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`4c9786c`](https://github.com/Tarasevych/hub/commit/4c9786c5d46b99e3d3bfa7be7fdb4279f75e8e57) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#59](https://github.com/Tarasevych/hub/pull/59) → `integratie` (samengevoegd 2026-11-09)
+
+#### PERF-001 · 2026-11-09 · agent claude <!-- k:PERF-001@geen -->
+
+Прискорити сайт без втрати функцій: заміряти причини повільного старту й завмирань, зменшити стартовий бандл (ліниве завантаження), прибрати дублікати API-запитів, об’єднати запити прапорців, стиснення статичних файлів на сервері, діагностика блокувань головного потоку.
+
+- **Tak:** [`feature/perf-001-20261109-073257`](https://github.com/Tarasevych/hub/tree/feature/perf-001-20261109-073257) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`bc16016`](https://github.com/Tarasevych/hub/commit/bc16016af3a96b61f58e81b13bf50bb9b76ff07e) · versie `20261105-061659` · [`20261109-065647`](https://github.com/Tarasevych/hub/releases/tag/20261109-065647) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### TELEGRAM-001 · 2026-11-09 · agent grok <!-- k:TELEGRAM-001@geen -->
+
+Вхід і підтвердження через Telegram (бот @MijnRuimte_Bot) і розміщення способів входу адміністратором: картки, виявлення змін, таблиця підтверджень, таємний і тривожний код, служба стану, розділ адміністрування; прапорець telegram-aanmelden-v1 типово вимкнено.
+
+- **Tak:** [`feature/telegram-001-20261109-150500`](https://github.com/Tarasevych/hub/tree/feature/telegram-001-20261109-150500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`2274281`](https://github.com/Tarasevych/hub/commit/22742811cbb10dda3030faae607720d41236be2e) · versie `20261109-105221` · [`20261109-105221`](https://github.com/Tarasevych/hub/releases/tag/20261109-105221) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### UITROL-001 · 2026-11-09 · agent claude <!-- k:UITROL-001@geen -->
+
+Модернізація Admin → Оновлення: перевірка вимог до завантаження з пробою міграцій на копії схеми, конвеєр етапів із реальними тривалостями, термінал-вікно з кольоровими мітками, зупинка встановлення власником на кожному етапі, прив'язка проби до sha256 архіву, автоматичне закриття сповіщень про схвалення.
+
+- **Tak:** [`feature/uitrol-001-20261109-102608`](https://github.com/Tarasevych/hub/tree/feature/uitrol-001-20261109-102608) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`4c9786c`](https://github.com/Tarasevych/hub/commit/4c9786c5d46b99e3d3bfa7be7fdb4279f75e8e57) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#58](https://github.com/Tarasevych/hub/pull/58) → `integratie` (samengevoegd 2026-11-09)
+
+#### HUIS-001 · 2026-11-10 · agent claude <!-- k:HUIS-001@geen -->
+
+Розумний будинок huis.tarasevych.com, етап 0: дизайн «Живий дім / Levend huis» (специфікація двома мовами), клікабельний макет на вбудованому симуляторі, доступний на сайті у «Вітрині», і виправлення старих помилок розділу «Дім»; основа — встановлена версія 20261111-220943
+
+- **Tak:** [`feature/huis-001-20261110-072933`](https://github.com/Tarasevych/hub/tree/feature/huis-001-20261110-072933) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`3e18d5b`](https://github.com/Tarasevych/hub/commit/3e18d5b366173e602187a7264cc2b9fa326183c5) · versie `20261105-061659` · [`20261111-220943`](https://github.com/Tarasevych/hub/releases/tag/20261111-220943) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#61](https://github.com/Tarasevych/hub/pull/61) → `integratie` (open)
+
+#### MAILSCAN-002 · 2026-11-10 · agent chatgpt <!-- k:MAILSCAN-002@geen -->
+
+Усунути самовільну перевірку всіх поштових адрес і велике вікно, що перекриває сторінку на телефоні. Зробити окрему згоду, спосіб, розклад, умови та короткі сповіщення для кожної скриньки. Виправити обрізані налаштування тла і додати живе рідинне тло з малюванням, дотиками, хвилями та нетривалим утворенням емблем поштових служб. Зберегти всі чинні дані та чужі зміни.
+
+- **Tak:** [`fix/mailscan-002-20261110-082557`](https://github.com/Tarasevych/hub/tree/fix/mailscan-002-20261110-082557) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`b9482ef`](https://github.com/Tarasevych/hub/commit/b9482efafbcf9c4cea9197e8094045ccf6aa19ed) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#62](https://github.com/Tarasevych/hub/pull/62) → `integratie` (samengevoegd 2026-11-10)
+
+#### GITHUB-010 · 2026-11-11 · agent gemini <!-- k:GITHUB-010@geen -->
+
+Повноцінне двостороннє робоче середовище GitHub (github.tarasevych.com): сучасний дизайн усіх сторінок і спливних вікон, дерево файлів і вебредактор коду, задачі, запити на злиття, конвеєри дій, випуски, одноклікове підключення без додаткових ключів, двостороннє дзеркало та повна інтеграція з пристроями й екосистемою ШІ.
+
+- **Tak:** [`feature/github-010-volledige-omgeving-20261111-210000`](https://github.com/Tarasevych/hub/tree/feature/github-010-volledige-omgeving-20261111-210000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`7734fc3`](https://github.com/Tarasevych/hub/commit/7734fc3b779b78cac79fc7bb3d55e03a4b183937) · versie `20261105-061659` · [`20261111-191818`](https://github.com/Tarasevych/hub/releases/tag/20261111-191818) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#66](https://github.com/Tarasevych/hub/pull/66) → `integratie` (open)
+
+#### IDENTITEIT-008 · 2026-11-11 · agent gemini <!-- k:IDENTITEIT-008@geen -->
+
+Спадне меню облікового запису (v3) для ПК і смартфона, виправлення входу пошти Google та дотикових зон меню, а також відкрита агентна екосистема розділу ШІ (ізольовані простори агентів, спільний контекст, взаємодія агентів, Codex/Claude і самостійне розгортання).
+
+- **Tak:** [`feature/identiteit-008-accountmenu-v3-20261111-142500`](https://github.com/Tarasevych/hub/tree/feature/identiteit-008-accountmenu-v3-20261111-142500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`3219123`](https://github.com/Tarasevych/hub/commit/3219123ea8b00f27460922ae075ee3c7f32cecda) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#65](https://github.com/Tarasevych/hub/pull/65) → `integratie` (open)
+
+#### CLOUD-001 · 2026-11-12 · agent gemini <!-- k:CLOUD-001@geen -->
+
+Завантаження тек, архівів і будь-яких файлів у хмару, спільний доступ до папок, файлів і точних частин файла та керування посиланнями зі статистикою
+
+- **Tak:** [`feature/cloud-001-delen-mappen-20261112-174242`](https://github.com/Tarasevych/hub/tree/feature/cloud-001-delen-mappen-20261112-174242) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`2ee0cc3`](https://github.com/Tarasevych/hub/commit/2ee0cc3ec1e15c86835dc9f952096a3aef89ab5f) · versie `20261105-061659` · [`20261112-135406`](https://github.com/Tarasevych/hub/releases/tag/20261112-135406) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#72](https://github.com/Tarasevych/hub/pull/72) → `integratie` (open)
+
+#### GITHUB-011 · 2026-11-12 · agent gemini <!-- k:GITHUB-011@geen -->
+
+Виправлення зворотного виклику OAuth та однонатискового підключення GitHub при закритому сховищі ключів (SLEUTELKLUIS_GESLOTEN), передача простору (prive/technisch) і підтримка маркерів GitHub App на основі встановленої версії 20261112-024707
+
+- **Tak:** [`fix/github-011-oauth-sleutelkluis-20261112-032000`](https://github.com/Tarasevych/hub/tree/fix/github-011-oauth-sleutelkluis-20261112-032000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`f9db507`](https://github.com/Tarasevych/hub/commit/f9db50747048f7dc7a6937fff65b0ae4c1058f72) · versie `20261105-061659` · [`20261112-024707`](https://github.com/Tarasevych/hub/releases/tag/20261112-024707) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#67](https://github.com/Tarasevych/hub/pull/67) → `integratie` (open)
+
+#### GITHUB-012 · 2026-11-12 · agent gemini <!-- k:GITHUB-012@geen -->
+
+Повна адаптація мобільної, планшетної та настільної версій розділу GitHub (https://github.tarasevych.com/) у всіх 13 підрозділах і просторах
+
+- **Tak:** [`fix/github-012-mobiele-weergave-20261112-041500`](https://github.com/Tarasevych/hub/tree/fix/github-012-mobiele-weergave-20261112-041500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`f2626de`](https://github.com/Tarasevych/hub/commit/f2626def3d793e9170f4a6b36a616072f95c829f) · versie `20261105-061659` · [`20261112-034214`](https://github.com/Tarasevych/hub/releases/tag/20261112-034214) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#68](https://github.com/Tarasevych/hub/pull/68) → `integratie` (open)
+
+#### IDENTITEIT-009 · 2026-11-12 · agent gemini <!-- k:IDENTITEIT-009@geen -->
+
+Мобільна адаптація всіх трьох режимів id.tarasevych.com («Макет», «Студія», «Класичний») та екрана входу, безпека світлини профілю, швидкодія запитів і клієнтська стійкість на основі 20261112-090824.
+
+- **Tak:** [`fix/identiteit-009-mobiel-veiligheid-20261112-080000`](https://github.com/Tarasevych/hub/tree/fix/identiteit-009-mobiel-veiligheid-20261112-080000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`fd772f5`](https://github.com/Tarasevych/hub/commit/fd772f575b85a81c43195f4dba840db3c60a87b1) · versie `20261105-061659` · [`20261112-090824`](https://github.com/Tarasevych/hub/releases/tag/20261112-090824) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#70](https://github.com/Tarasevych/hub/pull/70) → `integratie` (open)
+
+#### IDENTITEIT-010 · 2026-11-12 · agent gemini <!-- k:IDENTITEIT-010@geen -->
+
+Цілісний вхід на всіх піддоменах (включно з Telegram і живим зворотним відліком обмеження спроб), простір як єдине джерело правди для активного облікового запису, єдине вікно AccountMenuV3 до та після входу, світлини 1:1, сповіщення 2000 мс із утриманням, навігація й пошук у «Макеті», єдині векторні стрілки та оновлення розділів безпеки поверх версії 20261112-095131.
+
+- **Tak:** [`fix/identiteit-010-aanmelden-ecosysteem-20261112-103500`](https://github.com/Tarasevych/hub/tree/fix/identiteit-010-aanmelden-ecosysteem-20261112-103500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`1826272`](https://github.com/Tarasevych/hub/commit/18262724e58d4e282793633ae0d066e056acdc6e) · versie `20261105-061659` · [`20261112-095131`](https://github.com/Tarasevych/hub/releases/tag/20261112-095131) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#71](https://github.com/Tarasevych/hub/pull/71) → `integratie` (open)
+
+#### MCP-001 · 2026-11-12 · agent gemini <!-- k:MCP-001@geen -->
+
+Повна підтримка MCP 2026-07-28 та 2025-11-25, безпека OAuth 2.1 (Origin 403, CIMD із захистом від SSRF, RFC 9207 iss), ресурси, шаблони запитів, автодоповнення, server/discover, Server Card, реєстр і вбудована студія-інспектор на mcp.tarasevych.com
+
+- **Tak:** [`feature/mcp-001-platform-20261112-210500`](https://github.com/Tarasevych/hub/tree/feature/mcp-001-platform-20261112-210500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`11e0aad`](https://github.com/Tarasevych/hub/commit/11e0aad8b641b62412d2efcf1382d117339d251f) · versie `20261105-061659` · [`20261112-192752`](https://github.com/Tarasevych/hub/releases/tag/20261112-192752) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#74](https://github.com/Tarasevych/hub/pull/74) → `integratie` (open)
+
+#### SEC-002 · 2026-11-12 · agent claude <!-- k:SEC-002@geen -->
+
+Глибокий захисний аудит безпеки всього сховища й виправлення всіх знайдених вразливостей одним випуском
+
+- **Tak:** [`fix/sec-002-20261112-121623`](https://github.com/Tarasevych/hub/tree/fix/sec-002-20261112-121623) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`1f10122`](https://github.com/Tarasevych/hub/commit/1f101224e2e896d78485c79edf615b47d7c2d373) · versie `20261112-215622` · [`20261112-215622`](https://github.com/Tarasevych/hub/releases/tag/20261112-215622) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#75](https://github.com/Tarasevych/hub/pull/75) → `integratie` (open)
+
+#### HISTORIE-001 · 2026-11-13 · agent claude <!-- k:HISTORIE-001@geen -->
+
+Хронологія гілок і робіт із посиланнями «← попередник / → наступник», знімок розриву voornaamst ↔ жива версія та доповнення оглядових документів проєкту; документи лише доповнюються, історія не переписується.
+
+- **Tak:** [`feature/historie-001-kroniek-20261113-191947`](https://github.com/Tarasevych/hub/tree/feature/historie-001-kroniek-20261113-191947) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`5f2325d`](https://github.com/Tarasevych/hub/commit/5f2325d788e29c5126f9ede6975afbbac7e5aae2) · versie `20261105-061659` · [`20261113-121403`](https://github.com/Tarasevych/hub/releases/tag/20261113-121403) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#77](https://github.com/Tarasevych/hub/pull/77) → `integratie` (open)
+
+#### IDENTITEIT-011 · 2026-11-13 · agent claude <!-- k:IDENTITEIT-011@geen -->
+
+Фаза 0 плану «Макета»: межі розділів і сталі контейнери порталів, коди після налаштування автентифікатора, ключі доступу й коди для інших у «Безпеці», жива карта розвитку замість «Можливостей для доопрацювання», чесні демо-елементи. Попередник — план PR #76 (7ae8c40), основа — жива версія 20261113-121403.
+
+- **Tak:** [`feature/identiteit-011-maquette-kaart-20261113-193722`](https://github.com/Tarasevych/hub/tree/feature/identiteit-011-maquette-kaart-20261113-193722) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`5f2325d`](https://github.com/Tarasevych/hub/commit/5f2325d788e29c5126f9ede6975afbbac7e5aae2) · versie `20261105-061659` · [`20261113-121403`](https://github.com/Tarasevych/hub/releases/tag/20261113-121403) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#78](https://github.com/Tarasevych/hub/pull/78) → `integratie` (open)
+
+#### IDENTITEIT-012 · 2026-11-13 · agent claude <!-- k:IDENTITEIT-012@geen -->
+
+Фаза 1 плану «Макета»: 11 виправлень безпеки сервера (гостьові входи під час «Вийти всюди», самоперевірка лише для власника/адміна, підтвердження прив’язки зовнішнього входу, застарілі маршрути, перевірка посилань блоків, межа пароля, обов’язковий пункт меню і mcp, підтвердження перейменування ключа й завершення входів, одна умова доступу). Попередник — IDENTITEIT-011 (PR #78).
+
+- **Tak:** [`fix/identiteit-012-server-veiligheid-20261113-200208`](https://github.com/Tarasevych/hub/tree/fix/identiteit-012-server-veiligheid-20261113-200208) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`5f2325d`](https://github.com/Tarasevych/hub/commit/5f2325d788e29c5126f9ede6975afbbac7e5aae2) · versie `20261105-061659` · [`20261113-121403`](https://github.com/Tarasevych/hub/releases/tag/20261113-121403) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#79](https://github.com/Tarasevych/hub/pull/79) → `integratie` (open)
+
+#### MAQUETTE-001 · 2026-11-13 · agent antigravity <!-- k:MAQUETTE-001@geen -->
+
+Хвиля 0 теми «Макет»: загальносистемна палітра maquette (нічна студія та світлий ранковий туман), спільна художня система src/maquette-kern/ і перевтілення центру ідентичності id.tarasevych.com та екранів входу.
+
+- **Tak:** [`feature/maquette-001-20261113-174500`](https://github.com/Tarasevych/hub/tree/feature/maquette-001-20261113-174500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`5f2325d`](https://github.com/Tarasevych/hub/commit/5f2325d788e29c5126f9ede6975afbbac7e5aae2) · versie `20261105-061659` · [`20261113-121403`](https://github.com/Tarasevych/hub/releases/tag/20261113-121403) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### MAQUETTE-002 · 2026-11-13 · agent antigravity <!-- k:MAQUETTE-002@geen -->
+
+Хвиля 1 теми «Макет»: повне студійне перевтілення поштового простору mail.tarasevych.com (усі 18 канонічних вкладок, розумна скринька, читач листів, переглядач вкладень, вікно написання та хаб облікових записів).
+
+- **Tak:** [`feature/maquette-002-20261113-190800`](https://github.com/Tarasevych/hub/tree/feature/maquette-002-20261113-190800) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`86b3845`](https://github.com/Tarasevych/hub/commit/86b38455d17d8a77655e977be1a58e6fd226465a) · versie `20261105-061659` · [`20261113-190847`](https://github.com/Tarasevych/hub/releases/tag/20261113-190847) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### MAQUETTE-003 · 2026-11-13 · agent antigravity <!-- k:MAQUETTE-003@geen -->
+
+Хвиля 2 теми «Макет»: повне студійне перевтілення хмарного сховища cloud.tarasevych.com (усі 14 канонічних вкладок, новий простір CloudPagina, публічне поширення GedeeldWeergave, класичний режим та універсальний переглядач файлів).
+
+- **Tak:** [`feature/maquette-003-20261113-195600`](https://github.com/Tarasevych/hub/tree/feature/maquette-003-20261113-195600) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`5c181e6`](https://github.com/Tarasevych/hub/commit/5c181e68df3740aff6f21b6656ae70447938aabd) · versie `20261105-061659` · [`20261113-195755`](https://github.com/Tarasevych/hub/releases/tag/20261113-195755) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### MAQUETTE-004 · 2026-11-13 · agent antigravity <!-- k:MAQUETTE-004@geen -->
+
+Хвиля 3 теми «Макет»: повне студійне перевтілення інженерного простору github.tarasevych.com (усі 13 канонічних вкладок, провідник коду й редактор, задачі та злиття, дії й випуски, дзеркало та однодотикове підключення).
+
+- **Tak:** [`feature/maquette-004-20261113-204900`](https://github.com/Tarasevych/hub/tree/feature/maquette-004-20261113-204900) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`b83a943`](https://github.com/Tarasevych/hub/commit/b83a9433d122738b7fba20d1433d2bc3ce2f8f8c) · versie `20261105-061659` · [`20261113-205021`](https://github.com/Tarasevych/hub/releases/tag/20261113-205021) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### MAQUETTE-005 · 2026-11-13 · agent antigravity <!-- k:MAQUETTE-005@geen -->
+
+Хвиля 4 теми «Макет»: повне студійне перевтілення головного вузла hub.tarasevych.com / tarasevych.com (огляд, останні, задачі, робочий стіл, календар, нотатки, наскрізний пошук та фотогалерея).
+
+- **Tak:** [`feature/maquette-005-20261113-212900`](https://github.com/Tarasevych/hub/tree/feature/maquette-005-20261113-212900) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`ded48f5`](https://github.com/Tarasevych/hub/commit/ded48f5ac31bd7ef17924874eb74c89856d58ee4) · versie `20261105-061659` · [`20261113-213026`](https://github.com/Tarasevych/hub/releases/tag/20261113-213026) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### MAQUETTE-006 · 2026-11-13 · agent antigravity <!-- k:MAQUETTE-006@geen -->
+
+Хвиля 5 теми «Макет»: повне студійне перевтілення простору штучного інтелекту ai.tarasevych.com (робочий чат, екосистема агентів, запуски, робочі процеси та ручні підтвердження дій).
+
+- **Tak:** [`feature/maquette-006-20261113-221000`](https://github.com/Tarasevych/hub/tree/feature/maquette-006-20261113-221000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`32d52aa`](https://github.com/Tarasevych/hub/commit/32d52aa10fe99b6ee727272084c2906c0d69aed2) · versie `20261105-061659` · [`20261113-221203`](https://github.com/Tarasevych/hub/releases/tag/20261113-221203) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### MAQUETTE-007 · 2026-11-13 · agent antigravity <!-- k:MAQUETTE-007@geen -->
+
+Хвиля 6 теми «Макет»: повне студійне перевтілення розумної оселі huis.tarasevych.com (усі 13 вкладок HuisPagina та класичний вигляд DomoticaWeergave).
+
+- **Tak:** [`feature/maquette-007-20261113-224251`](https://github.com/Tarasevych/hub/tree/feature/maquette-007-20261113-224251) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`eba4d0f`](https://github.com/Tarasevych/hub/commit/eba4d0f7b3724732cb36cf843f11943f6d700fab) · versie `20261105-061659` · [`20261113-224526`](https://github.com/Tarasevych/hub/releases/tag/20261113-224526) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### MAQUETTE-008 · 2026-11-13 · agent antigravity <!-- k:MAQUETTE-008@geen -->
+
+Хвиля 7 теми «Макет»: повне студійне перевтілення простору інженерного мосту та підключень агентів mcp.tarasevych.com.
+
+- **Tak:** [`feature/maquette-008-20261113-231805`](https://github.com/Tarasevych/hub/tree/feature/maquette-008-20261113-231805) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`5b4d4d4`](https://github.com/Tarasevych/hub/commit/5b4d4d4f9f694726bbe1014ba9ea47300c600a48) · versie `20261105-061659` · [`20261113-231926`](https://github.com/Tarasevych/hub/releases/tag/20261113-231926) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### GEMINI-001 · 2026-11-14 · agent gemini <!-- k:GEMINI-001@geen -->
+
+Комплексне виправлення шарування розгорнутого меню облікових записів вище правої панелі якорів (.canonical-account-portal > .mq-anker-rail), однорядної верхівки розгорнутого лівого меню без перенесення кнопки налаштувань та обрізання «ТЕХ», переведення правої панелі якорів на групування й локальну будову сторінок піддоменів, адаптивного рядка пошуку, виявлення й групування схожих облікових записів та захищеного ви…
+
+- **Tak:** [`fix/ui-paneel-gebruikers-audit-20261114-184932`](https://github.com/Tarasevych/hub/tree/fix/ui-paneel-gebruikers-audit-20261114-184932) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`987b81a`](https://github.com/Tarasevych/hub/commit/987b81a578f120dfcf7af253a110a0d106883365) · versie `20261105-061659` · [`20261114-180411`](https://github.com/Tarasevych/hub/releases/tag/20261114-180411) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#87](https://github.com/Tarasevych/hub/pull/87) → `feature/telegram-002-20261114-225433` (open)
+
+#### IDENTITEIT-013 · 2026-11-14 · agent claude <!-- k:IDENTITEIT-013@geen -->
+
+Фаза 2 плану «Макета»: спільний діалог підтвердження для 7 небезпечних дій, правдиві тексти видалення облікового запису (30 днів), зрозумілі відмови (foutNaarTekst), автотема й «Забути місце», «не зберігати браузер» відкликає грант одразу, автозбереження меню, форма віджета, безпечне копіювання; давня вада синхронізації сповіщень (401). Попередник — IDENTITEIT-012 (PR #79).
+
+- **Tak:** [`feature/identiteit-013-bevestigen-teksten-20261114-031200`](https://github.com/Tarasevych/hub/tree/feature/identiteit-013-bevestigen-teksten-20261114-031200) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`5f2325d`](https://github.com/Tarasevych/hub/commit/5f2325d788e29c5126f9ede6975afbbac7e5aae2) · versie `20261105-061659` · [`20261113-121403`](https://github.com/Tarasevych/hub/releases/tag/20261113-121403) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#80](https://github.com/Tarasevych/hub/pull/80) → `integratie` (open)
+
+#### IDENTITEIT-014 · 2026-11-14 · agent claude <!-- k:IDENTITEIT-014@geen -->
+
+Фаза 3 плану «Макета»: спільний доступ за роллю в просторі, «Хто має доступ», запрошення на hub, вивантаження даних, типи сповіщень, способи входу (каталог, пароль, QR, заміна автентифікатора), огляд і сценарії відновлення, нагадування про коди, жива карта. Попередник — IDENTITEIT-013 (PR #80); влито IDENTITEIT-011 (#78) і IDENTITEIT-012 (#79).
+
+- **Tak:** [`feature/identiteit-014-aansluiten-20261114-042516`](https://github.com/Tarasevych/hub/tree/feature/identiteit-014-aansluiten-20261114-042516) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`5f2325d`](https://github.com/Tarasevych/hub/commit/5f2325d788e29c5126f9ede6975afbbac7e5aae2) · versie `20261113-121403` · [`20261113-121403`](https://github.com/Tarasevych/hub/releases/tag/20261113-121403) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#81](https://github.com/Tarasevych/hub/pull/81) → `integratie` (open)
+
+#### IDENTITEIT-015 · 2026-11-14 · agent claude <!-- k:IDENTITEIT-015@geen -->
+
+Повна звірка 153 позицій погодженого оформлення v49 з тим, що людина може зробити на сайті, під’єднання чинного, розробка відсутнього, перевірка з боку кожної людини, відомість дій, знімки, архів для встановлення. Попередник — IDENTITEIT-014 (PR #81).
+
+- **Tak:** [`feature/identiteit-015-verantwoording-20261114-080023`](https://github.com/Tarasevych/hub/tree/feature/identiteit-015-verantwoording-20261114-080023) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`5f2325d`](https://github.com/Tarasevych/hub/commit/5f2325d788e29c5126f9ede6975afbbac7e5aae2) · versie `20261113-121403` · [`20261113-121403`](https://github.com/Tarasevych/hub/releases/tag/20261113-121403) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLASSIEK-001 · 2026-11-14 · agent antigravity <!-- k:KLASSIEK-001@geen -->
+
+Хвиля 0 прагматичних тем «Біла класика» (klassiek-wit) та «Чорна класика» (klassiek-zwart): ядро тем, прагматичний режим maquette-kern та ділове оформлення id.tarasevych.com і екранів входу.
+
+- **Tak:** [`feature/klassiek-001-20261114-044130`](https://github.com/Tarasevych/hub/tree/feature/klassiek-001-20261114-044130) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`f07883b`](https://github.com/Tarasevych/hub/commit/f07883bfa1a890f3e71b726ccdb9e8a570e3d6e6) · versie `20261105-061659` · [`20261114-011858`](https://github.com/Tarasevych/hub/releases/tag/20261114-011858) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLASSIEK-002 · 2026-11-14 · agent antigravity <!-- k:KLASSIEK-002@geen -->
+
+Хвиля 1 прагматичних тем Біла класика та Чорна класика: ділова поштова робоча область mail.tarasevych.com (18 вкладок, список листів, читач, написання листа та панелі скриньок).
+
+- **Tak:** [`feature/klassiek-002-20261114-054300`](https://github.com/Tarasevych/hub/tree/feature/klassiek-002-20261114-054300) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`4ec0f16`](https://github.com/Tarasevych/hub/commit/4ec0f168f5459a27944275b078791189434c4f3e) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLASSIEK-003 · 2026-11-14 · agent antigravity <!-- k:KLASSIEK-003@geen -->
+
+Хвиля 2 прагматичних тем Біла класика та Чорна класика: хмарне сховище cloud.tarasevych.com (14 вкладок, провідник файлів, спільний доступ та підключення).
+
+- **Tak:** [`feature/klassiek-003-20261114-062607`](https://github.com/Tarasevych/hub/tree/feature/klassiek-003-20261114-062607) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`0b34e1f`](https://github.com/Tarasevych/hub/commit/0b34e1f778430b033bb6a4efa1f1919cbfdb8d7f) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLASSIEK-004 · 2026-11-14 · agent antigravity <!-- k:KLASSIEK-004@geen -->
+
+Хвиля 3 прагматичних тем Біла класика та Чорна класика: інженерний простір github.tarasevych.com (13 вкладок, провідник коду, задачі, запити на злиття, дії, випуски та міст синхронізації).
+
+- **Tak:** [`feature/klassiek-004-20261114-070945`](https://github.com/Tarasevych/hub/tree/feature/klassiek-004-20261114-070945) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`d58955c`](https://github.com/Tarasevych/hub/commit/d58955c26e64eae4ef75f222221fdc1662a0161d) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLASSIEK-005 · 2026-11-14 · agent antigravity <!-- k:KLASSIEK-005@geen -->
+
+Хвиля 4 прагматичних тем Біла класика та Чорна класика: головний простір hub.tarasevych.com (огляд, недавнє, задачі, нотатки, календар, пошук і світлини).
+
+- **Tak:** [`feature/klassiek-005-20261114-074035`](https://github.com/Tarasevych/hub/tree/feature/klassiek-005-20261114-074035) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`323690c`](https://github.com/Tarasevych/hub/commit/323690cb41ecc7556b3315623fe50b1a667580a3) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLASSIEK-006 · 2026-11-14 · agent antigravity <!-- k:KLASSIEK-006@geen -->
+
+Хвиля 5 прагматичних тем Біла класика та Чорна класика: простір штучного інтелекту ai.tarasevych.com та вільне полотно Werkblad v3.
+
+- **Tak:** [`feature/klassiek-006-20261114-081554`](https://github.com/Tarasevych/hub/tree/feature/klassiek-006-20261114-081554) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`a35137f`](https://github.com/Tarasevych/hub/commit/a35137f261dfc718e5f752c1089af6ada88b42f2) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLASSIEK-007 · 2026-11-14 · agent antigravity <!-- k:KLASSIEK-007@geen -->
+
+Хвиля 6 прагматичних тем Біла класика та Чорна класика: розумна оселя huis.tarasevych.com (усі 13 вкладок та DomoticaWeergave).
+
+- **Tak:** [`feature/klassiek-007-20261114-084452`](https://github.com/Tarasevych/hub/tree/feature/klassiek-007-20261114-084452) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`e8310fc`](https://github.com/Tarasevych/hub/commit/e8310fc7140b0d2203092255708e57966b354ce5) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLASSIEK-008 · 2026-11-14 · agent antigravity <!-- k:KLASSIEK-008@geen -->
+
+Хвиля 7 прагматичних тем Біла класика та Чорна класика: інженерний міст і осередок агентів mcp.tarasevych.com (13 вкладок та 12 розділів AgentenPagina).
+
+- **Tak:** [`feature/klassiek-008-20261114-091248`](https://github.com/Tarasevych/hub/tree/feature/klassiek-008-20261114-091248) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`1394fa5`](https://github.com/Tarasevych/hub/commit/1394fa5631884d155a822bcd9ddc694fdace5b03) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLASSIEK-009 · 2026-11-14 · agent antigravity <!-- k:KLASSIEK-009@geen -->
+
+Хвиля 8 тем оформлення «Біла класика» та «Чорна класика»: програмна брама api.tarasevych.com, звірка продукту та технічний контур
+
+- **Tak:** [`feature/klassiek-009-20261114-095031`](https://github.com/Tarasevych/hub/tree/feature/klassiek-009-20261114-095031) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`4ec2cbe`](https://github.com/Tarasevych/hub/commit/4ec2cbe6a378b372e868d04881484d0bacc9e21c) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLASSIEK-010 · 2026-11-14 · agent antigravity <!-- k:KLASSIEK-010@geen -->
+
+Фінальна хвиля 9 тем оформлення «Біла класика» та «Чорна класика»: консоль керування admin.tarasevych.com та завершення 10-піддоменної системи
+
+- **Tak:** [`feature/klassiek-010-20261114-102358`](https://github.com/Tarasevych/hub/tree/feature/klassiek-010-20261114-102358) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`eccce6a`](https://github.com/Tarasevych/hub/commit/eccce6ad8fcc815c78d013235a44a1cf668f4fe3) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### MAQUETTE-009 · 2026-11-14 · agent antigravity <!-- k:MAQUETTE-009@geen -->
+
+Хвиля 8 теми оформлення «Макет»: повне студійне перевтілення платформи API api.tarasevych.com та технічного контуру
+
+- **Tak:** [`feature/maquette-009-20261114-000851`](https://github.com/Tarasevych/hub/tree/feature/maquette-009-20261114-000851) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`c7d8954`](https://github.com/Tarasevych/hub/commit/c7d8954299184c1354ff1e92e8221cd80bd6b90b) · versie `20261105-061659` · [`20261114-000354`](https://github.com/Tarasevych/hub/releases/tag/20261114-000354) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### MAQUETTE-010 · 2026-11-14 · agent antigravity <!-- k:MAQUETTE-010@geen -->
+
+Фінальна хвиля 9 теми оформлення «Макет»: повне студійне перевтілення консолі керування admin.tarasevych.com та завершення 10-піддоменної системи
+
+- **Tak:** [`feature/maquette-010-20261114-004225`](https://github.com/Tarasevych/hub/tree/feature/maquette-010-20261114-004225) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`fb35047`](https://github.com/Tarasevych/hub/commit/fb350476dff3836c80b901e4203ecbee729754b5) · versie `20261105-061659` · [`20261114-004058`](https://github.com/Tarasevych/hub/releases/tag/20261114-004058) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### TELEGRAM-002 · 2026-11-14 · agent claude <!-- k:TELEGRAM-002@geen -->
+
+Удосконалення входу й підтверджень через Telegram, етап 1: вибір однакової піктограми в захищеному вікні Telegram, таємний код лише у вікні, фото облікових записів у запитах, логотипи пристроїв і місце мовою читача, історія фото й імен Telegram. Спільний випуск із KLUIS-001 (розшифрування на місці).
+
+- **Tak:** [`feature/telegram-002-20261114-225433`](https://github.com/Tarasevych/hub/tree/feature/telegram-002-20261114-225433) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`987b81a`](https://github.com/Tarasevych/hub/commit/987b81a578f120dfcf7af253a110a0d106883365) · versie `20261105-061659` · [`20261114-180411`](https://github.com/Tarasevych/hub/releases/tag/20261114-180411) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#86](https://github.com/Tarasevych/hub/pull/86) → `feature/identiteit-015-uitrol-20261114-162503` (open)
+
+#### CENTR-001 · 2026-11-15 · agent claude <!-- k:CENTR-001@geen -->
+
+Центр облікового запису по центру на широкому ПК у трьох виглядах (PR #108) разом з окремою навігацією якорів «Макета» (PR #107); поверх 20261115-122058.
+
+- **Tak:** [`feature/centr-001-uitgave-20261115-132146`](https://github.com/Tarasevych/hub/tree/feature/centr-001-uitgave-20261115-132146) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`027324e`](https://github.com/Tarasevych/hub/commit/027324eb3980b8717437b725d416a2ae4130d50e) · versie `20261105-061659` · [`20261115-122058`](https://github.com/Tarasevych/hub/releases/tag/20261115-122058) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#109](https://github.com/Tarasevych/hub/pull/109) → `feature/telegram-003-uitgave-20261115-121500` (open)
+
+#### DUBLI-001 · 2026-11-15 · agent claude <!-- k:DUBLI-001@geen -->
+
+Спільний випуск трьох тредів поверх 20261115-072353 (GEMINI-003 @ d2fe6c57): ZAVYSANNIA-001 — зміна теми без переходів кольору й розмиття тла на сенсорних екранах, поступове монтування розділів класичного вигляду, без зайвих перерахунків стилів; ZIJMENU-001 — праве бокове меню розділів «Макета» на телефоні закривається миттєво; ДУБЛІ-001 — без розділів-переходів і дублів налаштувань (сповіщення лише в «Сповіщеннях…
+
+- **Tak:** [`feature/dubli-001-uitgave-20261115-093055`](https://github.com/Tarasevych/hub/tree/feature/dubli-001-uitgave-20261115-093055) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`d2fe6c5`](https://github.com/Tarasevych/hub/commit/d2fe6c579abcac9e19875ccc4c101fddd993fd72) · versie `20261105-061659` · [`20261115-072353`](https://github.com/Tarasevych/hub/releases/tag/20261115-072353) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### GEMINI-002 · 2026-11-15 · agent gemini <!-- k:GEMINI-002@geen -->
+
+Єдина екосистема споживчих сповіщень («застосунок у застосунку»): незалежний портал у document.body поверх усіх вікон із восьмисторонньою зміною розмірів, змахами й плавучою пігулкою, уніфікована шина 5 джерел (сайт, 5 смуг, ПК-агент, розширення Chrome, ШІ/пошта/хмара/дім), вбудований конфіденційний переглядач вкладень усіх форматів, локальний і очищений від таємниць зовнішній ШІ-розбір, міграція 0278 із FORCE ROW…
+
+- **Tak:** [`feature/meldingen-ecosysteem-20261115-010721`](https://github.com/Tarasevych/hub/tree/feature/meldingen-ecosysteem-20261115-010721) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`949cf17`](https://github.com/Tarasevych/hub/commit/949cf1787cf941e85f4433965269b38b24918f77) · versie `20261105-061659` · [`20261115-001744`](https://github.com/Tarasevych/hub/releases/tag/20261115-001744) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#88](https://github.com/Tarasevych/hub/pull/88) → `integratie` (open)
+
+#### GEMINI-003 · 2026-11-15 · agent gemini <!-- k:GEMINI-003@geen -->
+
+Усунення падіння пошти (INITIAL_BOOTSTRAP і захисні звертання у MailFunctioneelWeergave.tsx), ліниве завантаження макета IdentiteitMaquette, UnifiedServiceApp і панелей центру сповіщень, спільний rAF-спостерігач перекривних шарів abonneerOpenLaag по всіх піддоменах, пакетування MutationObserver/ResizeObserver/scroll у requestAnimationFrame, винесення перевірок змахів із touchstart у touchend, прискорення міждоменн…
+
+- **Tak:** [`fix/maquette-mobiel-prestatie-20261115-055004`](https://github.com/Tarasevych/hub/tree/fix/maquette-mobiel-prestatie-20261115-055004) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`dfdb735`](https://github.com/Tarasevych/hub/commit/dfdb7356703e0ace554a07f76cd48a43ed8b1aab) · versie `20261105-061659` · [`20261115-044530`](https://github.com/Tarasevych/hub/releases/tag/20261115-044530) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#89](https://github.com/Tarasevych/hub/pull/89) → `integratie` (open)
+
+#### POSTVAK-001 · 2026-11-15 · agent claude <!-- k:POSTVAK-001@geen -->
+
+Спільний випуск трьох тредів пошти поверх 20261115-094513 (DUBLI-001 @ 468a2e8b): MAILACC-002 — «Поштові акаунти» без блимання порожньої орбіти й без дубля переліку сервісів (PR #94); MAIL-WISSELAAR-001 — перемикач скриньок у списку листів показує всі підключені сервіси й оновлюється без перезавантаження (PR #93); PRIJ-001 — тонкі кнопки «⋮» у переліку листів, меню на всю доступну висоту (PR #95). · Gezamenlijke u…
+
+- **Tak:** [`feature/postvak-001-uitgave-20261115-103157`](https://github.com/Tarasevych/hub/tree/feature/postvak-001-uitgave-20261115-103157) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`468a2e8`](https://github.com/Tarasevych/hub/commit/468a2e8b5c5f4e1046436582d4a5855d943e9331) · versie `20261105-061659` · [`20261115-094513`](https://github.com/Tarasevych/hub/releases/tag/20261115-094513) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#97](https://github.com/Tarasevych/hub/pull/97) → `feature/dubli-001-uitgave-20261115-093055` (open)
+
+#### POSTVAK-002 · 2026-11-15 · agent claude <!-- k:POSTVAK-002@geen -->
+
+Спільний випуск трьох виправлень поверх 20261115-104817 (POSTVAK-001 @ eb1a08ba): MAILHOEK-001 — «Поштові акаунти» однією заокругленою карткою до й після завантаження (PR #94, a5c46dca); MAIL-IMAP-LEZEN-001 — вибір IMAP-скриньки в перемикачі показує її листи (PR #93, ad240215); TELEGRAM-002 — «Запит застарів» у вікні входу через Telegram (PR #100, лише 3dfdea15). · Gezamenlijke uitgave van drie herstellingen.
+
+- **Tak:** [`feature/postvak-002-uitgave-20261115-115913`](https://github.com/Tarasevych/hub/tree/feature/postvak-002-uitgave-20261115-115913) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`eb1a08b`](https://github.com/Tarasevych/hub/commit/eb1a08ba6929e32b50adbdd7c37893bff87ef40c) · versie `20261105-061659` · [`20261115-104817`](https://github.com/Tarasevych/hub/releases/tag/20261115-104817) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#103](https://github.com/Tarasevych/hub/pull/103) → `feature/postvak-001-uitgave-20261115-103157` (open)
+
+#### TELEGRAM-003 · 2026-11-15 · agent claude <!-- k:TELEGRAM-003@geen -->
+
+Піктограми підтвердження через Telegram поверх 20261115-121044: кольори за змістом, набір 96, правильна піктограма не повторюється, три плитки в ряд у вікні Telegram (PR #101).
+
+- **Tak:** [`feature/telegram-003-uitgave-20261115-121500`](https://github.com/Tarasevych/hub/tree/feature/telegram-003-uitgave-20261115-121500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`b094339`](https://github.com/Tarasevych/hub/commit/b0943390a1f6eb4d7b16a09b0686bc8559c33b0b) · versie `20261105-061659` · [`20261115-121044`](https://github.com/Tarasevych/hub/releases/tag/20261115-121044) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#104](https://github.com/Tarasevych/hub/pull/104) → `feature/postvak-002-uitgave-20261115-115913` (open)
+
+#### UPD-001 · 2026-11-15 · agent claude <!-- k:UPD-001@geen -->
+
+Сторінка admin /updates по центру із заокругленими картками, компактний індикатор завантаження, правильне фото автора пакета, «Макет» без зайвих підкладок (PR #110) разом із виправленням блоку «Хто має доступ до підготовки» (PR #111) і живим фоном сторінок (PR #112); поверх 20261115-135345.
+
+- **Tak:** [`feature/upd-001-uitgave-20261115-151204`](https://github.com/Tarasevych/hub/tree/feature/upd-001-uitgave-20261115-151204) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`932e601`](https://github.com/Tarasevych/hub/commit/932e601d8c15c5ec9b26be8d4888c46952b4b3b0) · versie `20261105-061659` · [`20261115-135345`](https://github.com/Tarasevych/hub/releases/tag/20261115-135345) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#113](https://github.com/Tarasevych/hub/pull/113) → `feature/centr-001-uitgave-20261115-132146` (gesloten zonder samenvoegen)
+
+#### UPD-002 · 2026-11-15 · agent gemini <!-- k:UPD-002@geen -->
+
+Спільний випуск UPD-002 поверх живої основи 20261115-162533 (UPD-001): бібліотека навичок агентів (завдання № 96, № 106), приймання випусків із GitHub та окремий Telegram-бот оновлень (завдання № 98), «Стрім пам’яті», 13 агентів і перехід завдань між сесіями (завдання № 102, міграції 0279–0285), посилення безпеки й швидкодії, розширення оглядача 0.9.4, поліпшення «Макета», робочого столу, пошти, центру сповіщень, …
+
+- **Tak:** [`feature/upd-002-uitgave-20261115-181000`](https://github.com/Tarasevych/hub/tree/feature/upd-002-uitgave-20261115-181000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`07359e0`](https://github.com/Tarasevych/hub/commit/07359e0e0d4bbea34277cebffc17e1321ae2563c) · versie `20261115-162533` · [`20261115-162533`](https://github.com/Tarasevych/hub/releases/tag/20261115-162533) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#134](https://github.com/Tarasevych/hub/pull/134) → `feature/upd-001-uitgave-20261115-151204` (open)
+
+#### ELDERS-001 · 2026-11-16 · agent claude <!-- k:ELDERS-001@geen -->
+
+- **Tak:** [`feature/elders-001-20261116-192500`](https://github.com/Tarasevych/hub/tree/feature/elders-001-20261116-192500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`bf15714`](https://github.com/Tarasevych/hub/commit/bf1571454017f1154fc0fb8625a93cdb17f6a073) · versie `20261105-061659` · [`20261116-031827`](https://github.com/Tarasevych/hub/releases/tag/20261116-031827) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#148](https://github.com/Tarasevych/hub/pull/148) → `feature/upd-002-uitgave-20261115-181000` (gesloten zonder samenvoegen)
+
+#### NAT-001 · 2026-11-16 · agent claude <!-- k:NAT-001@geen -->
+
+- **Tak:** [`feature/nat-001-20261116-184600`](https://github.com/Tarasevych/hub/tree/feature/nat-001-20261116-184600) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`bf15714`](https://github.com/Tarasevych/hub/commit/bf1571454017f1154fc0fb8625a93cdb17f6a073) · versie `20261105-061659` · [`20261116-031827`](https://github.com/Tarasevych/hub/releases/tag/20261116-031827) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#147](https://github.com/Tarasevych/hub/pull/147) → `feature/upd-002-uitgave-20261115-181000` (gesloten zonder samenvoegen)
+
+#### SEC-003 · 2026-11-16 · agent antigravity <!-- k:SEC-003@geen -->
+
+SEC-003: усунення помилки osv-scanner, додавання SECURITY.md, упорядкування сканерів і робочих процесів, усунення вразливостей залежностей і скриптів, перевірка таємниць і хроніка 2013 попереджень
+
+- **Tak:** [`fix/sec-003-20261116-222239`](https://github.com/Tarasevych/hub/tree/fix/sec-003-20261116-222239) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `ter_integratie`
+- **← Voorganger:** basis [`9347c80`](https://github.com/Tarasevych/hub/commit/9347c8095c417bfe72ac4537dcfd5549ad47057b) · versie `20261105-061659` · ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#151](https://github.com/Tarasevych/hub/pull/151) → `voornaamst` (samengevoegd 2026-11-17)
+
+#### TELEGRAM-004 · 2026-11-16 · agent claude <!-- k:TELEGRAM-004@geen -->
+
+Вікно Telegram: повна адреса облікового запису, час без назви міста, спосіб визначення місця
+
+- **Tak:** [`fix/telegram-venster-adres-plaats-20261116-105000`](https://github.com/Tarasevych/hub/tree/fix/telegram-venster-adres-plaats-20261116-105000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`bf15714`](https://github.com/Tarasevych/hub/commit/bf1571454017f1154fc0fb8625a93cdb17f6a073) · versie `20261105-061659` · [`20261116-031827`](https://github.com/Tarasevych/hub/releases/tag/20261116-031827) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#139](https://github.com/Tarasevych/hub/pull/139) → `feature/upd-002-uitgave-20261115-181000` (gesloten zonder samenvoegen)
+
+#### UPD-003 · 2026-11-16 · agent claude <!-- k:UPD-003@geen -->
+
+Спільний випуск UPD-003 поверх встановленої основи 20261116-031827 (UPD-002 @ bf157145): 23 погоджені запити на злиття з реєстру кандидатів (#84, #93, #95, #116, #117, #119, #125, #128, #135–#149), міграції 0286–0300, розширення оглядача 0.9.6.
+
+- **Tak:** [`feature/upd-003-uitgave-20261116-211659`](https://github.com/Tarasevych/hub/tree/feature/upd-003-uitgave-20261116-211659) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`bf15714`](https://github.com/Tarasevych/hub/commit/bf1571454017f1154fc0fb8625a93cdb17f6a073) · versie `20261116-031827` · [`20261116-031827`](https://github.com/Tarasevych/hub/releases/tag/20261116-031827) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#150](https://github.com/Tarasevych/hub/pull/150) → `feature/upd-002-uitgave-20261115-181000` (gesloten zonder samenvoegen)
+
+#### GEMINI-004 · 2026-11-17 · agent gemini <!-- k:GEMINI-004@geen -->
+
+Переведення розділів сторінки mcp.tarasevych.com/agenten (#overzicht…#journaal) на спільне групове меню якорів MaquetteAnkerRail за зразком id.tarasevych.com/account (UNIF-ANKER-001) у всіх палітрах (звичайних, класичних і «Макет»), із 4 змістовими розкривними групами + «Швидкі дії», збереженням банера блокування, приховуванням при відсутності прав (geenRecht) та вилученням верхньої горизонтальної смуги вкладок по…
+
+- **Tak:** [`feature/agenten-ankers-20261117-195520`](https://github.com/Tarasevych/hub/tree/feature/agenten-ankers-20261117-195520) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`14dbcb3`](https://github.com/Tarasevych/hub/commit/14dbcb3aeceb205ac6f69238f6397816bd293146) · versie `20261105-061659` · [`20261117-190154`](https://github.com/Tarasevych/hub/releases/tag/20261117-190154) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#153](https://github.com/Tarasevych/hub/pull/153) → `voornaamst` (open)
+
+#### LOKAI-001 · 2026-11-17 · agent gemini <!-- k:LOKAI-001@geen -->
+
+LOKAI-001 поверх UPD-003 (0.9.7): підтримка Chrome 157, Gemma 4, 9 API, WebMCP, PWA, помічник налаштування, flags.json, extensie-bijwerken.ts та автопідпис CRX3
+
+- **Tak:** [`feature/lokai-001-uitgave-20261117-181000`](https://github.com/Tarasevych/hub/tree/feature/lokai-001-uitgave-20261117-181000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`454b75b`](https://github.com/Tarasevych/hub/commit/454b75bff03b8f222998e343ccc58ffb989fd281) · versie `20261105-061659` · [`20261117-063330`](https://github.com/Tarasevych/hub/releases/tag/20261117-063330) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### WISSEL-001 · 2026-11-17 · agent gemini <!-- k:WISSEL-001@geen -->
+
+Виправлення перемикання на технічний простір в оболонці та чесного перемикання облікових записів у меню
+
+- **Tak:** [`fix/wissel-001-20261117-202647`](https://github.com/Tarasevych/hub/tree/fix/wissel-001-20261117-202647) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`14dbcb3`](https://github.com/Tarasevych/hub/commit/14dbcb3aeceb205ac6f69238f6397816bd293146) · versie `20261105-061659` · [`20261117-190154`](https://github.com/Tarasevych/hub/releases/tag/20261117-190154) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### MELDPANEEL-001 · 2026-11-18 · agent claude <!-- k:MELDPANEEL-001@geen -->
+
+Одна панель сповіщень замість компактної панелі біля дзвіночка й великого вікна: досьє всієї історії панелі (хто, коли, якою моделлю), перелік можливостей, що є лише в одній панелі, суперечності, проєкт однієї панелі з X4. · Eén meldingenpaneel in plaats van het compacte paneel en het grote venster: dossier met de hele geschiedenis, wat maar in één paneel zit, tegenstrijdigheden en ontwerp met X4.
+
+- **Tak:** [`feature/meldpaneel-001-20261118-082300`](https://github.com/Tarasevych/hub/tree/feature/meldpaneel-001-20261118-082300) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`697c737`](https://github.com/Tarasevych/hub/commit/697c73743723c472be25ad2cf4923b29c36864bc) · versie `20261118-002718` · [`20261118-002718`](https://github.com/Tarasevych/hub/releases/tag/20261118-002718) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+- **PR:** [#159](https://github.com/Tarasevych/hub/pull/159) → `feature/upd-004-uitgave-20261117-225600` (open)
+
+#### KLIMOP-001 · 2026-11-20 · agent antigravity <!-- k:KLIMOP-001@geen -->
+
+Головний архітектурний маніфест «Плющ» (Klimop): канонічна двомовна специфікація цільової екосистеми та оновлення всіх головних файлів плану, опису й правил для всіх 14 інтеграцій агентів без негайної зміни робочої інфраструктури
+
+- **Tak:** [`audit/klimop-001-manifest-agenten-20261120-161500`](https://github.com/Tarasevych/hub/tree/audit/klimop-001-manifest-agenten-20261120-161500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`ba289fa`](https://github.com/Tarasevych/hub/commit/ba289fa919c66765b6fc5565d340976994261c05) · versie `20261105-061659` · [`20261120-141041`](https://github.com/Tarasevych/hub/releases/tag/20261120-141041) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-002 · 2026-11-20 · agent antigravity <!-- k:KLIMOP-002@geen -->
+
+Етап 0 (повний доказовий аудит дійсного стану платформи «Мій простір») та Етап 1 (специфікація архітектурного ядра «Плющ», порівняння перевірених технологій, поетапний план випусків 2–12 та ізольований контракт ядра shared/klimop/kern.ts без зміни живої інфраструктури)
+
+- **Tak:** [`audit/klimop-002-etappe0-1-fundament-20261120-175500`](https://github.com/Tarasevych/hub/tree/audit/klimop-002-etappe0-1-fundament-20261120-175500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`92f2c35`](https://github.com/Tarasevych/hub/commit/92f2c35d3ab272b43bf154524f702dd992128159) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-003 · 2026-11-20 · agent antigravity <!-- k:KLIMOP-003@geen -->
+
+Етап 2 маніфесту Плющ: криптографічний протокол захищених зв’язків Стебла (shared/klimop/stengels.ts), ізольований мережевий вузол (backend/klimop-knooppunt-agent.ts), відтворюваний багатоконтейнерний і багатопроцесний полігон з 3 незалежних вузлів без втручання в бойовий сервер та двомовна документація Етапу 2
+
+- **Tak:** [`feature/klimop-003-etappe2-proefnetwerk-20261120-182000`](https://github.com/Tarasevych/hub/tree/feature/klimop-003-etappe2-proefnetwerk-20261120-182000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`d80e91e`](https://github.com/Tarasevych/hub/commit/d80e91e9be45a30ff7782ce33c14d6e147fe1650) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-004 · 2026-11-20 · agent antigravity <!-- k:KLIMOP-004@geen -->
+
+- **Tak:** [`feature/klimop-004-etappe3-versleuteling-opslag-20261120-184500`](https://github.com/Tarasevych/hub/tree/feature/klimop-004-etappe3-versleuteling-opslag-20261120-184500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`e4ad9dc`](https://github.com/Tarasevych/hub/commit/e4ad9dc3b303b32df1147a4deca0aea06437dfdd) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-005 · 2026-11-20 · agent antigravity <!-- k:KLIMOP-005@geen -->
+
+- **Tak:** [`feature/klimop-005-etappe4-drempelsleutels-frost-20261120-190500`](https://github.com/Tarasevych/hub/tree/feature/klimop-005-etappe4-drempelsleutels-frost-20261120-190500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`1edf8bf`](https://github.com/Tarasevych/hub/commit/1edf8bf471b6a9e25682ecfb5beae8842708f080) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-006 · 2026-11-20 · agent antigravity <!-- k:KLIMOP-006@geen -->
+
+- **Tak:** [`feature/klimop-006-etappe5-identiteit-mls-20261120-200000`](https://github.com/Tarasevych/hub/tree/feature/klimop-006-etappe5-identiteit-mls-20261120-200000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`5bd4bfc`](https://github.com/Tarasevych/hub/commit/5bd4bfcd7451db1dbe80b1c7b6ebece071b1b001) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-007 · 2026-11-20 · agent antigravity <!-- k:KLIMOP-007@geen -->
+
+- **Tak:** [`feature/klimop-007-etappe6-drempelbestuur-uitrol-20261120-204000`](https://github.com/Tarasevych/hub/tree/feature/klimop-007-etappe6-drempelbestuur-uitrol-20261120-204000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`72bc067`](https://github.com/Tarasevych/hub/commit/72bc067577443de9385bcd24e23f27046767f076) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-008 · 2026-11-20 · agent antigravity <!-- k:KLIMOP-008@geen -->
+
+- **Tak:** [`feature/klimop-008-etappe7-immuunsysteem-zelfherstel-20261120-213500`](https://github.com/Tarasevych/hub/tree/feature/klimop-008-etappe7-immuunsysteem-zelfherstel-20261120-213500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`3fd6a75`](https://github.com/Tarasevych/hub/commit/3fd6a7519705fcffa7885f140f87797516d972f6) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-009 · 2026-11-20 · agent antigravity <!-- k:KLIMOP-009@geen -->
+
+- **Tak:** [`feature/klimop-009-etappe8-diensten-overdracht-20261120-223800`](https://github.com/Tarasevych/hub/tree/feature/klimop-009-etappe8-diensten-overdracht-20261120-223800) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`27c67c7`](https://github.com/Tarasevych/hub/commit/27c67c79949d6a9f772f2b9fe8942731e6a85f23) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-010 · 2026-11-20 · agent antigravity <!-- k:KLIMOP-010@geen -->
+
+- **Tak:** [`feature/klimop-010-etappe9-mensbescherming-dwang-20261120-231800`](https://github.com/Tarasevych/hub/tree/feature/klimop-010-etappe9-mensbescherming-dwang-20261120-231800) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`5c5cf3c`](https://github.com/Tarasevych/hub/commit/5c5cf3c292186ee6040e21c78bb4dab7184e77ad) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLANT-001 · 2026-11-21 · agent codex <!-- k:KLANT-001@geen -->
+
+Klantrelatiebeheer in de eigen werkruimte
+
+- **Tak:** [`feature/klant-001-klantrelatiebeheer-20261121-181800`](https://github.com/Tarasevych/hub/tree/feature/klant-001-klantrelatiebeheer-20261121-181800) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`ba289fa`](https://github.com/Tarasevych/hub/commit/ba289fa919c66765b6fc5565d340976994261c05) · versie `20261105-061659` · [`20261120-141041`](https://github.com/Tarasevych/hub/releases/tag/20261120-141041) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-011 · 2026-11-21 · agent antigravity <!-- k:KLIMOP-011@geen -->
+
+- **Tak:** [`feature/klimop-011-etappe10-hechtranken-voeding-20261121-015100`](https://github.com/Tarasevych/hub/tree/feature/klimop-011-etappe10-hechtranken-voeding-20261121-015100) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`f1ef34b`](https://github.com/Tarasevych/hub/commit/f1ef34bc2d871f6d47e7122e70bb83f695085bfc) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-012 · 2026-11-21 · agent antigravity <!-- k:KLIMOP-012@geen -->
+
+- **Tak:** [`audit/klimop-012-etappe11-beveiligingsaudit-dreigingen-20261121-045500`](https://github.com/Tarasevych/hub/tree/audit/klimop-012-etappe11-beveiligingsaudit-dreigingen-20261121-045500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`89293d0`](https://github.com/Tarasevych/hub/commit/89293d0b4eaac12084f17c21681479e46b35aa20) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-013 · 2026-11-21 · agent antigravity <!-- k:KLIMOP-013@geen -->
+
+- **Tak:** [`feature/klimop-013-etappe12-zaden-opvolging-20261121-064800`](https://github.com/Tarasevych/hub/tree/feature/klimop-013-etappe12-zaden-opvolging-20261121-064800) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`372c059`](https://github.com/Tarasevych/hub/commit/372c059460a8c92e4f7dbea529421eb43c862766) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-014 · 2026-11-21 · agent antigravity <!-- k:KLIMOP-014@geen -->
+
+Платформна інтеграція «Плюща»: маршрути /api/owner/klimop/*, MCP-інструменти klimop_* для 14 агентів, вебпанель у Координації та дзеркальна звірка Сходинки 1 для 11 служб (§35)
+
+- **Tak:** [`feature/klimop-014-platformintegratie-spiegel-20261121-080000`](https://github.com/Tarasevych/hub/tree/feature/klimop-014-platformintegratie-spiegel-20261121-080000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`3a33965`](https://github.com/Tarasevych/hub/commit/3a339652bd590ef0a22c18d81a57ccbd58ea40a9) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-015 · 2026-11-21 · agent antigravity <!-- k:KLIMOP-015@geen -->
+
+- **Tak:** [`feature/klimop-015-passieve-spiegel-terugschakeling-20261121-100000`](https://github.com/Tarasevych/hub/tree/feature/klimop-015-passieve-spiegel-terugschakeling-20261121-100000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`6445c96`](https://github.com/Tarasevych/hub/commit/6445c9670946005ce885614a2d0df7409f11e173) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-016 · 2026-11-21 · agent antigravity <!-- k:KLIMOP-016@geen -->
+
+KLIMOP-016: Етап 15 «Плюща» — Сходинка 3 контрольованого подвійного записування зі звіркою читання та миттєвим поверненням для всіх 11 служб
+
+- **Tak:** [`feature/klimop-016-dubbel-schrijven-terugval-20261121-112500`](https://github.com/Tarasevych/hub/tree/feature/klimop-016-dubbel-schrijven-terugval-20261121-112500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`5f3bf20`](https://github.com/Tarasevych/hub/commit/5f3bf205de6765edb7e094c07e600da587339667) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-017 · 2026-11-21 · agent antigravity <!-- k:KLIMOP-017@geen -->
+
+Етап 16 Плюща: Сходинка 4 кворумного атестата готовності та порогового допуску власника FROST + Ed25519+ML-DSA-65
+
+- **Tak:** [`feature/klimop-017-quorum-attest-stap4-20261121-120330`](https://github.com/Tarasevych/hub/tree/feature/klimop-017-quorum-attest-stap4-20261121-120330) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`be560bc`](https://github.com/Tarasevych/hub/commit/be560bcdf6b55af79b43ed724a7a2e434c001b07) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-018 · 2026-11-21 · agent antigravity <!-- k:KLIMOP-018@geen -->
+
+Хвиля 1 виправлень за незалежною перевіркою: чисте клієнтське складання без node:crypto, пошуковий покажчик, спільна навичка movnyi-zakon, виправлення обліку авторства
+
+- **Tak:** [`fix/klimop-018-klientbouw-zoek-taalvaardigheid-20261121-142230`](https://github.com/Tarasevych/hub/tree/fix/klimop-018-klientbouw-zoek-taalvaardigheid-20261121-142230) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`06312df`](https://github.com/Tarasevych/hub/commit/06312df6c79c0cdfd9c15c01d84519460c3e75ff) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-019 · 2026-11-21 · agent antigravity <!-- k:KLIMOP-019@geen -->
+
+- **Tak:** [`fix/klimop-019-frost-dkg-epoche-merkle-crdt-20261121-144953`](https://github.com/Tarasevych/hub/tree/fix/klimop-019-frost-dkg-epoche-merkle-crdt-20261121-144953) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`9054a21`](https://github.com/Tarasevych/hub/commit/9054a211b717e4467d9c08ece436a80e9e80256a) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-020 · 2026-11-21 · agent antigravity <!-- k:KLIMOP-020@geen -->
+
+Хвиля 3 виправлень за AUDIT-002: межі довіри мандатів, сертифікат відновлення й епохи коренів, прив'язка конституції, зовнішні якорі Насіння, еталони імунної перевірки (розпочато Claude Opus 5.5 (High), продовжує Gemini 4 Carbon (High))
+
+- **Tak:** [`fix/klimop-020-vertrouwensgrenzen-20261121-151312`](https://github.com/Tarasevych/hub/tree/fix/klimop-020-vertrouwensgrenzen-20261121-151312) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`4ec0c22`](https://github.com/Tarasevych/hub/commit/4ec0c22cddcc1351c387736b437a8bbf713a5169) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-021 · 2026-11-21 · agent antigravity <!-- k:KLIMOP-021@geen -->
+
+Четверта хвиля виправлень за незалежною перевіркою AUDIT-002: транзакційність і версії доказів Сходинок 1–4, ізоляція агентських вправ MCP від спільного стану, панель інтерфейсу KlimopPaneel (доступність, 360px, стан на службу, 15 питань), справжні виміри в стендах Етапів 11–12 і звірка 25 пар документів, постквантові рівні, вікна кадрів і затирання, маніфести без відкритого SHA-256, карта піддоменів, двомовна пар…
+
+- **Tak:** [`fix/klimop-021-overdracht-paneel-tweetaligheid-20261121-163130`](https://github.com/Tarasevych/hub/tree/fix/klimop-021-overdracht-paneel-tweetaligheid-20261121-163130) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`b4c7b3a`](https://github.com/Tarasevych/hub/commit/b4c7b3acf613be299e00b4ad7b80c8c58a83bdb2) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### KLIMOP-022 · 2026-11-21 · agent antigravity <!-- k:KLIMOP-022@geen -->
+
+П’ята хвиля виправлень за повторною незалежною перевіркою AUDIT-003 (25 знахідок: 6 високих, 11 середніх, 8 низьких): спільний префікс ротацій особи, межі мандатів і площин влади, первинний якір конституції FROST, замкове відновлення WAL і читання MCP без запису, 14 модулів ядра у «Насінні», концентрація кворуму, 14 заборон §43 на панелі, підписана естафета та хвильове повернення (Gemini 4 Carbon (High)).
+
+- **Tak:** [`fix/klimop-022-sluit-audit003-restbevindingen-20261121-195600`](https://github.com/Tarasevych/hub/tree/fix/klimop-022-sluit-audit003-restbevindingen-20261121-195600) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`6a705b3`](https://github.com/Tarasevych/hub/commit/6a705b3857f215a64c2575b770716e4d62438f53) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### CONSOL-001 · 2026-11-22 · agent antigravity <!-- k:CONSOL-001@geen -->
+
+Консолідація гілок №208 і №211, завершення спільного переглядача вкладень та доробка безпеки / Consolidatie van takken #208 en #211, afronding gedeelde bijlageweergave en beveiliging
+
+- **Tak:** [`feature/consolidatie-001-20261122-203500`](https://github.com/Tarasevych/hub/tree/feature/consolidatie-001-20261122-203500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`95fda93`](https://github.com/Tarasevych/hub/commit/95fda93a7084c102d1c682fbb9a83a83d49f9259) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-herstel-001"></a>HERSTEL-001 · 2026-11-23 · agent antigravity <!-- k:HERSTEL-001@geen -->
+
+HERSTEL-001 · Повний зведений випуск «Мій простір»: потокове Telegram-архівування, CONSOL-001, решта UITROLBOT-001, капсули сповіщень і квитанції доставки, кнопка живого фону в меню та «Живий простір» на сторінці Огляд
+
+- **Tak:** [`fix/herstel-001-consol-nazorg-20261123-172600`](https://github.com/Tarasevych/hub/tree/fix/herstel-001-consol-nazorg-20261123-172600) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`8890f85`](https://github.com/Tarasevych/hub/commit/8890f85a1c34c9f12e945eb78bd2e8588cceb56a) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-site-001"></a>SITE-001 · 2026-11-26 · agent antigravity <!-- k:SITE-001@geen -->
+
+SITE-001 · Цілісні заокруглені кути картки списку листів без білих трикутників, компактна капсула сповіщення технічного простору з історичним записом і шаром під меню, компактне вікно «Підтвердіть доступ» з фото профілю, нормалізація багатоколонкових таблиць у HTML-листах, маркування відправників, прочитані/непрочитані листи, єдиний переглядач вкладень v2 та 25 пунктів готовності поверх основи 20261128-120634
+
+- **Tak:** [`feature/site-001-20261125-232500`](https://github.com/Tarasevych/hub/tree/feature/site-001-20261125-232500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`8890f85`](https://github.com/Tarasevych/hub/commit/8890f85a1c34c9f12e945eb78bd2e8588cceb56a) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-domein-001"></a>DOMEIN-001 · 2026-11-30 · agent antigravity <!-- k:DOMEIN-001@geen -->
+
+Проміжна фіксація двомовного технічного плану власних латинських і кириличних доменів користувачів, мовних шляхів, пошти та 10 постачальників DNS (етап узгодження плану)
+
+- **Tak:** [`feature/domein-001-20261130-053646`](https://github.com/Tarasevych/hub/tree/feature/domein-001-20261130-053646) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`be1a041`](https://github.com/Tarasevych/hub/commit/be1a04125032bce5480c0d4d789a5a5bb2df574f) · versie `20261105-061659` · [`20261129-191312`](https://github.com/Tarasevych/hub/releases/tag/20261129-191312) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-agenten-001"></a>AGENTEN-001 · 2026-12-01 · agent antigravity <!-- k:AGENTEN-001@geen -->
+
+Перетворення сторінки «Підключення ШІ» на центральну систему керування агентами Mijn Ruimte поверх живої встановленої на сайті версії 20261201-210905: єдиний реєстр можливостей, знання, навички, пам’ять, 15 розділів керування агентом, канонічна панель якорів, взаємодія агентів, контрольована автоматизація та адміністрування
+
+- **Tak:** [`feature/agenten-001-20261201-141400`](https://github.com/Tarasevych/hub/tree/feature/agenten-001-20261201-141400) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`5ccf5a8`](https://github.com/Tarasevych/hub/commit/5ccf5a82ea85c5a80af0961a78eb742e33644988) · versie `20261201-210905` · [`20261201-210905`](https://github.com/Tarasevych/hub/releases/tag/20261201-210905) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-github-001"></a>GITHUB-001 · 2026-12-01 · agent antigravity <!-- k:GITHUB-001@geen -->
+
+Повна інтеграція GitHub у Mijn Ruimte поверх живої встановленої версії 20261201-174130: єдиний центр розробки, керування та взаємодії ШІ (підключення, профілі, 7-рівнева матриця дозволів, /samenvoegingen, Projects v2, пошта, календар, пристрої, сповіщення, MCP, адміністрування та навичка github-workspace-engineer)
+
+- **Tak:** [`feature/github-001-20261201-181500`](https://github.com/Tarasevych/hub/tree/feature/github-001-20261201-181500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`9da63b8`](https://github.com/Tarasevych/hub/commit/9da63b8855a557e44fd39b3d517bcb7911983941) · versie `20261201-174130` · [`20261201-174130`](https://github.com/Tarasevych/hub/releases/tag/20261201-174130) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-identiteit-016"></a>IDENTITEIT-016 · 2026-12-01 · agent antigravity <!-- k:IDENTITEIT-016@geen -->
+
+Єдине оформлення та переорганізація 13 розділів налаштувань облікового запису id.tarasevych.com (замовлення IDENTITY-004 / IDENTITEIT-004, вільний ідентифікатор IDENTITEIT-016), повне вилучення залишків альтернативних макетів Макет і Студія, довідкові картки «?» та пришвидшення роботи
+
+- **Tak:** [`feature/identiteit-016-20261201-120904`](https://github.com/Tarasevych/hub/tree/feature/identiteit-016-20261201-120904) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`e1232a8`](https://github.com/Tarasevych/hub/commit/e1232a8cca168637ba0fcdc7fde5084d47995564) · versie `20261105-061659` · [`20261201-120140`](https://github.com/Tarasevych/hub/releases/tag/20261201-120140) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-sleutel-001"></a>SLEUTEL-001 · 2026-12-02 · agent antigravity <!-- k:SLEUTEL-001@geen -->
+
+Оновлення вікна і переміщуваної капсули розшифрування даних у технічному й особистому просторах: альтернативи (ключ доступу/підпис і пароль), значок налаштувань, повне згортання в панель сповіщень із кнопкою «Розшифрувати» та розгортання назад поверх живої основи 20261201-220131
+
+- **Tak:** [`feature/sleutel-001-20261202-082500`](https://github.com/Tarasevych/hub/tree/feature/sleutel-001-20261202-082500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`6273425`](https://github.com/Tarasevych/hub/commit/6273425c99a527ad184a47b6e2a84af27c1ffbdd) · versie `20261105-061659` · [`20261201-220131`](https://github.com/Tarasevych/hub/releases/tag/20261201-220131) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-cursor-001"></a>CURSOR-001 · 2026-12-03 · agent grok <!-- k:CURSOR-001@geen -->
+
+Плагін Cursor і з'єднувач https://mcp.tarasevych.com/cursor за прапорцем koppelaar-cursor-v1: публічний репозиторій плагінів Tarasevych/mijn-ruimte-cursor (mijn-ruimte з OAuth і mijn-ruimte-sleutel з ключем tvh_), суворі документовані адреси повернення OAuth Cursor, ключ tvh_ прив'язаний до cursor (міграція 0355), рецепт плагіна в Агенти → Конектори → Cursor, рядок «Плагін Cursor» на картці.
+
+- **Tak:** [`feature/koppelaar-cursor-20261203-102846`](https://github.com/Tarasevych/hub/tree/feature/koppelaar-cursor-20261203-102846) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`1576d1f`](https://github.com/Tarasevych/hub/commit/1576d1f2df03ec3d7b4fb061e76fcbb89d6d0d42) · versie `20261203-091737` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-gehstand-001"></a>GEHSTAND-001 · 2026-12-03 · agent grok <!-- k:GEHSTAND-001@geen -->
+
+Справжній показник пам'яті в блоці «Сервер»: зайнятість за MemAvailable, окремо кеш і запас на диску, підказка «?». Прапорець geheugenstand-v1 (типово вимкнений).
+
+- **Tak:** [`feature/geheugenstand-20261203-131557`](https://github.com/Tarasevych/hub/tree/feature/geheugenstand-20261203-131557) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`8441808`](https://github.com/Tarasevych/hub/commit/84418085a3005a99c4c305b9c03d98f71c4785db) · versie `20261203-120528` · [`20261203-120528`](https://github.com/Tarasevych/hub/releases/tag/20261203-120528) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-koppelaars-001"></a>KOPPELAARS-001 · 2026-12-03 · agent grok <!-- k:KOPPELAARS-001@geen -->
+
+Спільний випуск трьох з'єднувачів: повна підтримка Antigravity (плагін із git-адреси, mcp_config.json із serverUrl, адреси повернення OAuth за прапорцем koppelaar-antigravity-v2); новий з'єднувач ZCode за адресою /zcode за прапорцем koppelaar-zcode-v1 (ключ tvh_, прив'язаний до zcode, лише читання; OAuth лише через loopback); плагін і з'єднувач Cursor за адресою /cursor за прапорцем koppelaar-cursor-v1 (завдання C…
+
+- **Tak:** [`feature/koppelaars-antigravity-zcode-20261203-084729`](https://github.com/Tarasevych/hub/tree/feature/koppelaars-antigravity-zcode-20261203-084729) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`08229f0`](https://github.com/Tarasevych/hub/commit/08229f03954266a3d48dc226749d8cea0cd7d43a) · versie `20261202-142540` · [`20261202-142540`](https://github.com/Tarasevych/hub/releases/tag/20261202-142540) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-ext095-001"></a>EXT095-001 · 2026-12-04 · agent antigravity <!-- k:EXT095-001@geen -->
+
+Резервні копії з причиною відмови, надсилання на ПК, підключення ПК з вибором способу (за прапорцем), виправлення повторних дій
+
+- **Tak:** [`fix/ui-herhaly-20261204-110000`](https://github.com/Tarasevych/hub/tree/fix/ui-herhaly-20261204-110000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`dc4e073`](https://github.com/Tarasevych/hub/commit/dc4e073e19c90479ecd3cf16f382ad8c8f7d10f9) · versie `20261105-061659` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-slkaart-001"></a>SLKAART-001 · 2026-12-05 · agent grok <!-- k:SLKAART-001@geen -->
+
+Етап Е1 плану ключів, авторства й ліцензії: карта ключів (вкладка на сторінці «Секрети й ключі») і сталі посилання /go/<назва>. Прапорці sleutelkaart-v1 і vaste-links-v1 (типово вимкнені).
+
+- **Tak:** [`feature/sleutelkaart-vaste-links-20261205-194500`](https://github.com/Tarasevych/hub/tree/feature/sleutelkaart-vaste-links-20261205-194500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`100e7ad`](https://github.com/Tarasevych/hub/commit/100e7ad2a3c08eae3f7c95a816faa7226fd19c87) · versie `20261205-160126` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-hygiene-001"></a>HYGIENE-001 · 2026-12-06 · agent antigravity <!-- k:HYGIENE-001@geen -->
+
+Хвиля 0 (HYGIENE-001): синхронізація git і дзеркала bron, захист гілок GitHub, перенесення супутніх пакетів, verwijzingen та архів на R:
+
+- **Tak:** [`feature/hygiene-001-20261206-231500`](https://github.com/Tarasevych/hub/tree/feature/hygiene-001-20261206-231500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`18ac166`](https://github.com/Tarasevych/hub/commit/18ac166c81a17124997c25985b7d5eae89291a29) · versie `20261205-202146` · [`20261205-202146`](https://github.com/Tarasevych/hub/releases/tag/20261205-202146) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-kerngraf-001"></a>KERNGRAF-001 · 2026-12-06 · agent antigravity <!-- k:KERNGRAF-001@geen -->
+
+Wave 1 (KERN-GRAF-001): spaces core 13 services, mr:// resource graph, app.ecosysteem_koppelingen, 9 service mounts
+
+- **Tak:** [`feature/kern-graf-001-20261207-001500`](https://github.com/Tarasevych/hub/tree/feature/kern-graf-001-20261207-001500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`f8f70ec`](https://github.com/Tarasevych/hub/commit/f8f70ecbec677940d5afd4d0206caee73def4043) · versie `20261205-202146` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-verrijk-001"></a>VERRIJK-001 · 2026-12-06 · agent gemini <!-- k:VERRIJK-001@geen -->
+
+Wave 3 Track 3B (VERRIJK-001): Migration 0364, Cloud WebDAV/S3 tree & transfers, Huis MQTT/Zigbee2MQTT bridge & non-critical rules executor
+
+- **Tak:** [`feature/verrijk-cloud-huis-20261207-004000`](https://github.com/Tarasevych/hub/tree/feature/verrijk-cloud-huis-20261207-004000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`adfdf46`](https://github.com/Tarasevych/hub/commit/adfdf46d9618715af0730d96bcb0ffea91e49f29) · versie `20261206-235000` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-zoekkennis-001"></a>ZOEKKENNIS-001 · 2026-12-06 · agent antigravity <!-- k:ZOEKKENNIS-001@geen -->
+
+Wave 4 (ZOEK-KENNIS-001): full-service search, zero-knowledge in-session DEK indexing, pgvector + RRF hybrid search
+
+- **Tak:** [`feature/zoek-kennis-001-20261207-004000`](https://github.com/Tarasevych/hub/tree/feature/zoek-kennis-001-20261207-004000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`adfdf46`](https://github.com/Tarasevych/hub/commit/adfdf46d9618715af0730d96bcb0ffea91e49f29) · versie `20261205-202146` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-klimopeco-001"></a>KLIMOPECO-001 · 2026-12-07 · agent antigravity <!-- k:KLIMOPECO-001@geen -->
+
+Wave 6 (KLIMOP-ECO-001): Cross-service workflow builder behind ecosysteem-werkstromen-v1, event bus subscriber with loop/ping-pong guard and instant kill-switch, and passive Klimop parity diagnostics.
+
+- **Tak:** [`feature/klimop-eco-001-20261207-014000`](https://github.com/Tarasevych/hub/tree/feature/klimop-eco-001-20261207-014000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`1731b2a`](https://github.com/Tarasevych/hub/commit/1731b2afc24081b815775eb9801adcc93d1a7879) · versie `20261205-202146` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-release-001"></a>RELEASE-001 · 2026-12-07 · agent antigravity <!-- k:RELEASE-001@geen -->
+
+Консолідація всіх 7 хвиль інтеграції екосистеми (HYGIENE-001..KLIMOP-ECO-001), узгодження UITROL-BASIS/geinstalleerd.json, BIJDRAGE-001, TRACE-001 та підготовка UITROL-MANIFEST.json із 12 прапорцями (0362–0367).
+
+- **Tak:** [`feature/release-001-20261207-021000`](https://github.com/Tarasevych/hub/tree/feature/release-001-20261207-021000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`18ac166`](https://github.com/Tarasevych/hub/commit/18ac166c81a17124997c25985b7d5eae89291a29) · versie `20261205-202146` · [`20261205-202146`](https://github.com/Tarasevych/hub/releases/tag/20261205-202146) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-takenfed-001"></a>TAKENFED-001 · 2026-12-07 · agent antigravity <!-- k:TAKENFED-001@geen -->
+
+Wave 2 (TAKEN-FED-001): Task Federation across 8 stores & NAHADUVANNYA.md deterministic sync
+
+- **Tak:** [`feature/taken-federatie-20261207-004000`](https://github.com/Tarasevych/hub/tree/feature/taken-federatie-20261207-004000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`adfdf46`](https://github.com/Tarasevych/hub/commit/adfdf46d9618715af0730d96bcb0ffea91e49f29) · versie `20261205-202146` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-aanmeld-001"></a>AANMELD-001 · 2026-12-08 · agent antigravity <!-- k:AANMELD-001@geen -->
+
+Розумний вхід через GitHub (з вибором прав вхід/код у клієнта), Microsoft (common) і Apple (form_post), веб-сховище ключів OAuth, мультиакаунт, виявлення споріднених профілів за патернами, безвтратне злиття з вибором вигляду, відновлення/очищення й автовидалення за неактивністю (8 опцій).
+
+- **Tak:** [`feature/aanmeld-001-20261208-095500`](https://github.com/Tarasevych/hub/tree/feature/aanmeld-001-20261208-095500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`4d6d404`](https://github.com/Tarasevych/hub/commit/4d6d404d9375ba419e80041d9884599c81579abd) · versie `20261207-222132` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-aanbod-001"></a>AANBOD-001 · 2026-12-09 · agent claude <!-- k:AANBOD-001@geen -->
+
+Вітрина товарів та послуг SiteBouwer з дією замовлення в CRM або бронювання
+
+- **Tak:** [`feature/aanbod-001-20261209-231550`](https://github.com/Tarasevych/hub/tree/feature/aanbod-001-20261209-231550) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`dc4fa7b`](https://github.com/Tarasevych/hub/commit/dc4fa7b6748e1bbdf81e1978f0986f6ce8c6a460) · versie `20261205-202146` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-afspraak-001"></a>AFSPRAAK-001 · 2026-12-09 · agent claude <!-- k:AFSPRAAK-001@geen -->
+
+Запис на зустріч: публічне бронювання із Календарем, CRM та Центром сповіщень
+
+- **Tak:** [`feature/afspraak-001-20261209-231550`](https://github.com/Tarasevych/hub/tree/feature/afspraak-001-20261209-231550) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`dc4fa7b`](https://github.com/Tarasevych/hub/commit/dc4fa7b6748e1bbdf81e1978f0986f6ce8c6a460) · versie `20261205-202146` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-factuur-001"></a>FACTUUR-001 · 2026-12-09 · agent claude <!-- k:FACTUUR-001@geen -->
+
+Прості рахунки з картки CRM, надсилання Поштою, позначка оплачено й прозорий стан обробки ШІ
+
+- **Tak:** [`feature/factuur-001-20261209-231550`](https://github.com/Tarasevych/hub/tree/feature/factuur-001-20261209-231550) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`dc4fa7b`](https://github.com/Tarasevych/hub/commit/dc4fa7b6748e1bbdf81e1978f0986f6ce8c6a460) · versie `20261205-202146` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-hulpform-001"></a>HULPFORM-001 · 2026-12-09 · agent claude <!-- k:HULPFORM-001@geen -->
+
+Форма зворотного звʼязку та міні-довідка SiteBouwer з прямим мостом до CRM та Центру сповіщень
+
+- **Tak:** [`feature/hulpform-001-20261209-231550`](https://github.com/Tarasevych/hub/tree/feature/hulpform-001-20261209-231550) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`dc4fa7b`](https://github.com/Tarasevych/hub/commit/dc4fa7b6748e1bbdf81e1978f0986f6ce8c6a460) · versie `20261205-202146` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-koppel-001"></a>KOPPEL-001 · 2026-12-09 · agent antigravity <!-- k:KOPPEL-001@geen -->
+
+Audit van 11 subdomeinen, Microsoft Entra/OAuth-herstel op id.tarasevych.com/aanmeldmethoden en heldere scheiding tussen beheerders- en klantintegraties.
+
+- **Tak:** [`feature/koppel-001-20261209-095700`](https://github.com/Tarasevych/hub/tree/feature/koppel-001-20261209-095700) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `ter_integratie`
+- **← Voorganger:** basis [`d0b9843`](https://github.com/Tarasevych/hub/commit/d0b9843d6ae7ea55774bdcd6a275b8625b80c22e) · versie `20261205-202146` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-release-002"></a>RELEASE-002 · 2026-12-09 · agent antigravity <!-- k:RELEASE-002@geen -->
+
+Зведений випуск RELEASE-002: повний візуальний конструктор сайтів і сторінок SiteBouwer (Етапи 1–4, Wix Harmony, CMS, форми v4, домени vitrine, SEO, медіатека, багатомовність, ZIP/HTML-імпорт/експорт) + KOPPEL-001 (відновлення Microsoft Entra/OAuth та розмежування інтеграцій адміна й клієнта).
+
+- **Tak:** [`feature/release-002-20261209-154500`](https://github.com/Tarasevych/hub/tree/feature/release-002-20261209-154500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`d0b9843`](https://github.com/Tarasevych/hub/commit/d0b9843d6ae7ea55774bdcd6a275b8625b80c22e) · versie `20261208-093451` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-samenhang-001"></a>SAMENHANG-001 · 2026-12-09 · agent claude <!-- k:SAMENHANG-001@geen -->
+
+Зведений випуск сумісності сервісів: запис на зустріч, прості рахунки, форми допомоги та вітрина послуг
+
+- **Tak:** [`feature/samenhang-001-20261209-231550`](https://github.com/Tarasevych/hub/tree/feature/samenhang-001-20261209-231550) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`dc4fa7b`](https://github.com/Tarasevych/hub/commit/dc4fa7b6748e1bbdf81e1978f0986f6ce8c6a460) · versie `20261205-202146` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-sitebouwer-001"></a>SITEBOUWER-001 · 2026-12-09 · agent antigravity <!-- k:SITEBOUWER-001@geen -->
+
+Візуальний конструктор сайтів і сторінок SiteBouwer (Етап 1: Harmony Studio, гібридний ШІ-майстер, пісочниця, WCAG/LCP-аудит і ZIP-експорт)
+
+- **Tak:** [`feature/sitebouwer-001-20261209-124500`](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-001-20261209-124500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`d0b9843`](https://github.com/Tarasevych/hub/commit/d0b9843d6ae7ea55774bdcd6a275b8625b80c22e) · versie `20261205-202146` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-sitebouwer-005"></a>SITEBOUWER-005 · 2026-12-09 · agent antigravity <!-- k:SITEBOUWER-005@geen -->
+
+Консолідація Етапів 1–4 SiteBouwer (SITEBOUWER-005): CMS і 8 вертикалей, форми Schemas v4, SEO/JSON-LD і перенаправлення 301/302, власні домени vitrine, міст Werkblad v3, SKILL.md, медіатека з magic-bytes, SVG-роздільники, анімації, чисто-CSS Lightbox, 8-точкове масштабування і Smart Guides 7 px, багатомовність, відкритий імпортер ZIP/HTML та Wix Harmony Editor (12 шаблонів сайтів і 16 секцій).
+
+- **Tak:** [`feature/sitebouwer-005-volledig-20261209-141500`](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-005-volledig-20261209-141500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`d0b9843`](https://github.com/Tarasevych/hub/commit/d0b9843d6ae7ea55774bdcd6a275b8625b80c22e) · versie `20261205-202146` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-sitebouwer-006"></a>SITEBOUWER-006 · 2026-12-09 · agent antigravity <!-- k:SITEBOUWER-006@geen -->
+
+Виправлення помилки 500 SiteBouwer (подвійний JSON.stringify у pgSiteBouwerOpslag, колізії slug, Undo/Redo, SeoUitgebreid, Canvas) та повноцінний живий візуальний редактор нашого існуючого сайту Mijn Ruimte на місці (тексти, кнопки, блоки, кольори, перетягування, нові секції/форми/CMS/ШІ-віджети, сторінки, історія й публікація).
+
+- **Tak:** [`feature/sitebouwer-006-20261209-181935`](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-006-20261209-181935) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`dc48cbc`](https://github.com/Tarasevych/hub/commit/dc48cbcc91834b4ca7a7a597b4cdf1d9f0612217) · versie `20261209-151000` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-uitrol-003"></a>UITROL-003 · 2026-12-09 · agent antigravity <!-- k:UITROL-003@geen -->
+
+Прискорення сторінки /updates, усунення конфліктів контексту вкладки/вікна, миттєвий вибір версії GitHub та одне підтвердження Passkey замість двох
+
+- **Tak:** [`fix/uitrol-003-20261209-174000`](https://github.com/Tarasevych/hub/tree/fix/uitrol-003-20261209-174000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`dc48cbc`](https://github.com/Tarasevych/hub/commit/dc48cbcc91834b4ca7a7a597b4cdf1d9f0612217) · versie `20261205-202146` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-uitrol-004"></a>UITROL-004 · 2026-12-09 · agent antigravity <!-- k:UITROL-004@geen -->
+
+Усунення 5,5 МБ роздуття /overzicht, миттєвий runsSynchroniseren у простої та ранній паралельний префетч /updates
+
+- **Tak:** [`fix/uitrol-004-20261209-200500`](https://github.com/Tarasevych/hub/tree/fix/uitrol-004-20261209-200500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`c2247d8`](https://github.com/Tarasevych/hub/commit/c2247d8fab1886ec511f7b76ded8363722fb1d89) · versie `20261205-202146` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-pqc-001"></a>PQC-001 · 2026-12-10 · agent antigravity <!-- k:PQC-001@geen -->
+
+PQC-001 · Постквантовий криптографічний щит (ML-KEM-768 + ML-DSA-65) і паралельний аудит безпеки
+
+- **Tak:** [`feature/pqc-001-20261210-061118`](https://github.com/Tarasevych/hub/tree/feature/pqc-001-20261210-061118) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`fff11a8`](https://github.com/Tarasevych/hub/commit/fff11a8b698e3c3b8112fb6b43ca630f619d34e4) · versie `20261205-202146` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-sitebouwer-007"></a>SITEBOUWER-007 · 2026-12-10 · agent antigravity <!-- k:SITEBOUWER-007@geen -->
+
+SITEBOUWER-007 · Перенесення кнопки «Редактор сайту» праворуч усередину .canonical-account-anchor і розширення числового поля px
+
+- **Tak:** [`fix/sitebouwer-007-20261210-153000`](https://github.com/Tarasevych/hub/tree/fix/sitebouwer-007-20261210-153000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`cb3c6c2`](https://github.com/Tarasevych/hub/commit/cb3c6c2b48435e492736130c084a4103eb422eb6) · versie `20261205-202146` · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-uitrol-005"></a>UITROL-005 · 2026-12-10 · agent antigravity <!-- k:UITROL-005@geen -->
+
+UITROL-005: єдиний автомат станів системи оновлення, синхронізація root/БД/UI, рестарт і сповіщення
+
+- **Tak:** [`fix/uitrol-005-20261210-090000`](https://github.com/Tarasevych/hub/tree/fix/uitrol-005-20261210-090000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`8550baf`](https://github.com/Tarasevych/hub/commit/8550bafe862ab4985d63a279521f3c846c4e3baa) · versie `20261211-050500` · [`20261211-050500`](https://github.com/Tarasevych/hub/releases/tag/20261211-050500) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-kluis-001"></a>KLUIS-001 · 2026-12-11 · agent antigravity <!-- k:KLUIS-001@geen -->
+
+Переробка Сховища секретів, Реєстру підключень і Майстра підключень: окремі поля App ID/Client ID + .pem, кластери дублікатів, step-up показ із аудитом, нотатки блоків і .age-бекапи.
+
+- **Tak:** [`feature/kluis-wizard-redesign-20261210-151500`](https://github.com/Tarasevych/hub/tree/feature/kluis-wizard-redesign-20261210-151500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`a4c5f39`](https://github.com/Tarasevych/hub/commit/a4c5f3969ec3c86c4404b86abeb410c3d9c910d7) · versie `20261205-202146` · [`20261210-155500`](https://github.com/Tarasevych/hub/releases/tag/20261210-155500) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-qa-002"></a>QA-002 · 2026-12-12 · agent antigravity <!-- k:QA-002@geen -->
+
+QA-002: усунення всіх дефектів R1–R11 за звітами Циклів №2 та №3 автоматичного погодинного QA-нагляду (агенти пристроїв, service-worker.js, полегшення uitrol/overzicht та UitrolRecentV3Blok, CRLF на Windows, плашки способів входу, діагностика root і доступність на сторінці оновлень, захист від хибних TRAAG, винятки Gitleaks, назви кнопок пошти та заголовки h1 на github, cloud і huis)
+
+- **Tak:** [`fix/qa-002-20261212-232000`](https://github.com/Tarasevych/hub/tree/fix/qa-002-20261212-232000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`eb0fcfc`](https://github.com/Tarasevych/hub/commit/eb0fcfccf8f738a242e98c10dd5e110b29f00074) · versie `20261212-172000` · [`20261212-172000`](https://github.com/Tarasevych/hub/releases/tag/20261212-172000) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-uitrol-006"></a>UITROL-006 · 2026-12-12 · agent antigravity <!-- k:UITROL-006@geen -->
+
+UITROL-006: адміністративний чат коментарів випусків R1–R14, пошук між випусками, історія правок, присутність, SLA та сповіщення
+
+- **Tak:** [`feature/uitrol-006-opmerkingen-20261212-023500`](https://github.com/Tarasevych/hub/tree/feature/uitrol-006-opmerkingen-20261212-023500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`7aff3ca`](https://github.com/Tarasevych/hub/commit/7aff3caaa0c797323574b9d09d82b6ada7dc11f6) · versie `20261211-085000` · [`20261211-085000`](https://github.com/Tarasevych/hub/releases/tag/20261211-085000) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-uitrol-007"></a>UITROL-007 · 2026-12-12 · agent antigravity <!-- k:UITROL-007@geen -->
+
+UITROL-007: повна заміна розділу Останні розгортання за еталоном uitrol-recent-prototype.html (R1–R14, 5.1–5.8, мобільне підтвердження розширенням) під прапорцем uitrol-recent-v3
+
+- **Tak:** [`feature/uitrol-007-recent-v3-20261212-120500`](https://github.com/Tarasevych/hub/tree/feature/uitrol-007-recent-v3-20261212-120500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`d51ad33`](https://github.com/Tarasevych/hub/commit/d51ad3324c131dc7e0bf3ba7035300b1987f43a0) · versie `20261205-202146` · [`20261212-082500`](https://github.com/Tarasevych/hub/releases/tag/20261212-082500) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-uitrol-008"></a>UITROL-008 · 2026-12-12 · agent antigravity <!-- k:UITROL-008@geen -->
+
+UITROL-008: повна двомовність uk/nl (0 прогалин), усунення гальмування, чиста верстка у колонці 606 пкс і 360 пкс, логотипи месенджерів <Merk> та реальні серверні дії в Останні розгортання
+
+- **Tak:** [`fix/uitrol-008-recent-v3-volledig-20261212-171000`](https://github.com/Tarasevych/hub/tree/fix/uitrol-008-recent-v3-volledig-20261212-171000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`9264d2f`](https://github.com/Tarasevych/hub/commit/9264d2f251c8525675f7a36e555805c766664fa4) · versie `20261205-202146` · [`20261212-125500`](https://github.com/Tarasevych/hub/releases/tag/20261212-125500) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-audit-004"></a>AUDIT-004 · 2026-12-13 · agent antigravity <!-- k:AUDIT-004@geen -->
+
+AUDIT-004: усунення блокерів і ключових зауважень Циклу №1 глибокого аудиту коду, типографіки, доступності, навігації [ТЕХ] та інформаційної архітектури поверх живої основи 20261213-222000
+
+- **Tak:** [`fix/audit-004-20261213-223912`](https://github.com/Tarasevych/hub/tree/fix/audit-004-20261213-223912) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`4371475`](https://github.com/Tarasevych/hub/commit/43714755b9cb2b1c6d069bf784944a9ac7c2bec6) · versie `20261213-222000` · [`20261213-222000`](https://github.com/Tarasevych/hub/releases/tag/20261213-222000) · ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-qa-003"></a>QA-003 · 2026-12-13 · agent antigravity <!-- k:QA-003@geen -->
+
+QA-003: усунення всіх дефектів R12–R25 за звітами Циклів №4–6 автоматичного QA-нагляду (доступ до /proc/meminfo та перевірка пам'яті сервера, вимкнення стороннього скрипту Cloudflare що порушував CSP, синхронізація гілок і geinstalleerd.json, єдиний заголовок h1 на crm та ai, мовний закон на api та huis, зображення аватарів GitHub у CSP, типова адреса дверей MCP, локалізація та збереження стану редактора сайту, уз…
+
+- **Tak:** [`fix/qa-003-20261213-092000`](https://github.com/Tarasevych/hub/tree/fix/qa-003-20261213-092000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`97fd872`](https://github.com/Tarasevych/hub/commit/97fd872d5428a6bec640b8687da8137cf46a3de9) · versie `20261212-232500` · [`20261212-232500`](https://github.com/Tarasevych/hub/releases/tag/20261212-232500) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-qa-004"></a>QA-004 · 2026-12-13 · agent antigravity <!-- k:QA-004@geen -->
+
+QA-004: комплексне усунення дефектів Циклу №7 автономної оцінки якості інтерфейсу (P1-1, P1-2, P1-22, P1-26, P1-27, P1-33, P2-3..P2-9, P2-23, P2-28..P2-31, P3-10..P3-24, P3-32)
+
+- **Tak:** [`fix/qa-004-20261213-212500`](https://github.com/Tarasevych/hub/tree/fix/qa-004-20261213-212500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`ae4a515`](https://github.com/Tarasevych/hub/commit/ae4a5156767f8978ee8218aeda02ef3de924dcf9) · versie `20261213-172000` · [`20261213-172000`](https://github.com/Tarasevych/hub/releases/tag/20261213-172000) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-audit-005"></a>AUDIT-005 · 2026-12-14 · agent antigravity <!-- k:AUDIT-005@geen -->
+
+AUDIT-005: виправлення 4-рядкової шапки читача пошти (варіант B із компактною пігулкою NL→UK на середній ширині), виступу кнопки закриття, капсули навігації, 80px-зазору біля нижнього доку, футера відповіді та решти знахідок UX/UI/IA аудиту поверх 20261214-002828
+
+- **Tak:** [`fix/audit-005-20261214-100122`](https://github.com/Tarasevych/hub/tree/fix/audit-005-20261214-100122) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`c6d982b`](https://github.com/Tarasevych/hub/commit/c6d982bea9fd3c1271c8fe7d59791d29e0f4db9d) · versie `20261214-002828` · [`20261214-002828`](https://github.com/Tarasevych/hub/releases/tag/20261214-002828) · ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-audit-006"></a>AUDIT-006 · 2026-12-14 · agent antigravity <!-- k:AUDIT-006@geen -->
+
+AUDIT-006: аудит і виправлення /updates, системи сповіщень (+99), компактних карток і BCC-ізоляції та покрокового читання пошти
+
+- **Tak:** [`fix/audit-006-20261214-123452`](https://github.com/Tarasevych/hub/tree/fix/audit-006-20261214-123452) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`8259a77`](https://github.com/Tarasevych/hub/commit/8259a774f5656bad65fd06e26419c83a1eef2843) · versie `20261205-202146` · ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-audit-007"></a>AUDIT-007 · 2026-12-14 · agent antigravity <!-- k:AUDIT-007@geen -->
+
+AUDIT-007: виправлення регресії «5 з 50» і ранніх кліків /updates, клієнтських помилок TypeScript, CRLF у ecosysteem-opslag, витоку anon:technisch, уніфікації syncAnalyticsToestemming та крайніх випадків pure-BCC Reply і /reply/reaction
+
+- **Tak:** [`fix/audit-007-20261214-152935`](https://github.com/Tarasevych/hub/tree/fix/audit-007-20261214-152935) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`2837664`](https://github.com/Tarasevych/hub/commit/2837664da6376a7546c7c4dce87f4a9f354bc308) · versie `20261205-202146` · ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-meldgroep-001"></a>MELDGROEP-001 · 2026-12-14 · agent antigravity <!-- k:MELDGROEP-001@geen -->
+
+MELDINGEN-UNIFICATIE-vNext: jedyna panel, pryvyazka do dzvinochka, 0px layout shift ta iyerarchichne hrupuvannya
+
+- **Tak:** [`feature/meldgroep-001-20261214-185105`](https://github.com/Tarasevych/hub/tree/feature/meldgroep-001-20261214-185105) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`790bc30`](https://github.com/Tarasevych/hub/commit/790bc302018b385edf3173266765b31bbfeb38c0) · versie `20261214-184128` · [`20261214-184128`](https://github.com/Tarasevych/hub/releases/tag/20261214-184128) · ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-sitebouwer-008"></a>SITEBOUWER-008 · 2026-12-14 · agent antigravity <!-- k:SITEBOUWER-008@geen -->
+
+SITEBOUWER-008: SiteBouwer vNext та HostEditorShell vNext — 3 екрани (1280/768/390, 1cqw), система Бренд, ізольоване полотно з оверлеєм і Inline RTE, 16 категорій елементів і 43+ маски, безлімітні CMS/Блог/Форми v4, DAG-автоматизації, Aria-ШІ, Фотостудія, Image-Proxy, SEO/GEO/llms.txt/WebMCP, приватна аналітика та паритет Self-Hosted 1:1 під прапорцем sitebouwer-vnext-v1
+
+- **Tak:** [`feature/sitebouwer-008-20261214-151000`](https://github.com/Tarasevych/hub/tree/feature/sitebouwer-008-20261214-151000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`3e439be`](https://github.com/Tarasevych/hub/commit/3e439bef0138485f141ec8ca64f2c4062830d75e) · versie `20261205-202146` · [`20261214-135004`](https://github.com/Tarasevych/hub/releases/tag/20261214-135004) · ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-sitebouwer-010"></a>SITEBOUWER-010 · 2026-12-14 · agent antigravity <!-- k:SITEBOUWER-010@geen -->
+
+SITEBOUWER-010: unified TRACE-001 release atop 20261214-184128 (790bc302) + MELDGROEP-001 (fb613037) with self-hosted config, 0 TS errors, and SiteBouwer vNext UI/runtime fixes
+
+- **Tak:** [`fix/sitebouwer-010-unified-20261214-211200`](https://github.com/Tarasevych/hub/tree/fix/sitebouwer-010-unified-20261214-211200) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`790bc30`](https://github.com/Tarasevych/hub/commit/790bc302018b385edf3173266765b31bbfeb38c0) · versie `20261214-184128` · [`20261214-184128`](https://github.com/Tarasevych/hub/releases/tag/20261214-184128) · ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-sitebouwer-011"></a>SITEBOUWER-011 · 2026-12-15 · agent antigravity <!-- k:SITEBOUWER-011@geen -->
+
+Повне виправлення всіх дефектів SiteBouwer, HostEditorShell, сповіщень, оновлень та пошти за результатами криміналістичного аудиту
+
+- **Tak:** [`fix/sitebouwer-011-volledig-20261215-153651`](https://github.com/Tarasevych/hub/tree/fix/sitebouwer-011-volledig-20261215-153651) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`30d9559`](https://github.com/Tarasevych/hub/commit/30d955929ecab508d3f2d926072e45af02d29b9a) · versie `20261205-202146` · ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-uitrol-009"></a>UITROL-009 · 2026-12-15 · agent antigravity <!-- k:UITROL-009@geen -->
+
+UITROL-009: /updates modern UI/UX, Voronoi touch, smart mobile topbar, 4-source launcher, DB queue, live team artifacts, bell events & 60fps virtual terminal
+
+- **Tak:** [`feature/uitrol-009-20261215-104600`](https://github.com/Tarasevych/hub/tree/feature/uitrol-009-20261215-104600) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`7c892e1`](https://github.com/Tarasevych/hub/commit/7c892e1579e38fd3deec4a99d0167f169dabbf8e) · versie `20261215-192749` · [`20261215-192749`](https://github.com/Tarasevych/hub/releases/tag/20261215-192749) · ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-telegram-010"></a>TELEGRAM-010 · 2026-12-16 · agent antigravity <!-- k:TELEGRAM-010@geen -->
+
+Повний 20-пунктний аудит ідей із Telegram-гілки «💭Ідеї / побажання», синхронізація NAHADUVANNYA.md і гілки ideeen на GitHub та новий екосистемний сервіс «Телеграм-центр» (ai.tarasevych.com/telegram) із автономним ШІ-ботом, чеклистами, радаром новин, виявленням прогалин і 3 MCP v2 інструментами поверх живої бази 20261215-204949.
+
+- **Tak:** [`feature/telegram-010-20261216-084056`](https://github.com/Tarasevych/hub/tree/feature/telegram-010-20261216-084056) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`ad044fa`](https://github.com/Tarasevych/hub/commit/ad044fae758fec0a4c88ee3d95e1d535b1fd1247) · versie `20261205-202146` · [`20261215-204949`](https://github.com/Tarasevych/hub/releases/tag/20261215-204949) · ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-sast-016"></a>SAST-016 · 2026-12-19 · agent grok <!-- k:SAST-016@geen -->
+
+Виправлення 16 вразливостей безпеки SAST-16 (PR #234): передача сесії, зовнішній вхід, кодове слово, PAT step-up, журнал імперсонації, сховище секретів і захист OAuth
+
+- **Tak:** [`fix/sast-016-20261219-171133`](https://github.com/Tarasevych/hub/tree/fix/sast-016-20261219-171133) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`43099fe`](https://github.com/Tarasevych/hub/commit/43099fe071b7c4364820a41782efd35fe95c1015) · versie `20261216-121259` · [`20261216-121259`](https://github.com/Tarasevych/hub/releases/tag/20261216-121259) · ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-email-001"></a>EMAIL-001 · 2026-12-20 · agent grok <!-- k:EMAIL-001@8cdc475fe658c2b2f99f17d1b739454a6ab7fde1 -->
+
+EMAIL-001 · Реалізація та верифікація фундаменту Етапу 1 підтвердження входу поштою за ADR-001
+
+- **Tak:** [`release/email-001-20261220-193600`](https://github.com/Tarasevych/hub/tree/release/email-001-20261220-193600) · top [`8cdc475`](https://github.com/Tarasevych/hub/commit/8cdc475fe658c2b2f99f17d1b739454a6ab7fde1) (2026-12-20) · status in record: `in_progress`
+- **← Voorganger:** basis [`2f23921`](https://github.com/Tarasevych/hub/commit/2f23921bfbd5f0026fbe2a78d6e3eae54ba00905) · versie `20261205-202146` · [`20261220-091445`](https://github.com/Tarasevych/hub/releases/tag/20261220-091445) · ∈ `voornaamst`
+- **→ Opvolger:** nog niet in `integratie` · volgende taken: geen
+
+#### <a id="t-email-002"></a>EMAIL-002 · 2026-12-21 · agent grok <!-- k:EMAIL-002@5b511688f77e904fcdd4b0102d14cbdea5ac5cee -->
+
+EMAIL-002 · Етапи 2–3 підтвердження входу поштою за ADR-001 (доставка, ліміти, UI та безпечна сторінка /email-actie)
+
+- **Tak:** [`release/email-002-20261221-071047`](https://github.com/Tarasevych/hub/tree/release/email-002-20261221-071047) · top [`5b51168`](https://github.com/Tarasevych/hub/commit/5b511688f77e904fcdd4b0102d14cbdea5ac5cee) (2026-12-21) · status in record: `in_progress`
+- **← Voorganger:** basis [`0b206d4`](https://github.com/Tarasevych/hub/commit/0b206d4ac906dcf993f56589a15f4e7da1358b63) · versie `20261205-202146` · [`20261220-193600`](https://github.com/Tarasevych/hub/releases/tag/20261220-193600) · ∈ `voornaamst`
+- **→ Opvolger:** nog niet in `integratie` · volgende taken: geen
+
+#### <a id="t-codex-001"></a>CODEX-001 · 2026-12-22 · agent codex <!-- k:CODEX-001@f2ae2ec37998588f7c4a9f6e7b9898b0056f9a5e -->
+
+Міст ШІ. Відновити точну діагностику підключення Codex та відображення технічного доступу
+
+- **Tak:** [`fix/codex-001-20261222-062405`](https://github.com/Tarasevych/hub/tree/fix/codex-001-20261222-062405) · top [`f2ae2ec`](https://github.com/Tarasevych/hub/commit/f2ae2ec37998588f7c4a9f6e7b9898b0056f9a5e) (2026-12-22) · status in record: `in_progress`
+- **Andere takken van deze taak:** [`release/codex-001-20261222-093029`](https://github.com/Tarasevych/hub/tree/release/codex-001-20261222-093029)
+- **← Voorganger:** basis [`9e9f614`](https://github.com/Tarasevych/hub/commit/9e9f614c0446b3e233b04944f4c921dc5f701e9d) · versie `20261205-202146` · [`20261221-071047`](https://github.com/Tarasevych/hub/releases/tag/20261221-071047) · ∈ `voornaamst`
+- **→ Opvolger:** nog niet in `integratie` · volgende taken: geen
+
+#### <a id="t-codex-002"></a>CODEX-002 · 2026-12-22 · agent codex <!-- k:CODEX-002@ab29f37186f8c89c40ef26433d17295e04c06551 -->
+
+Виправити CIMD під час входу в Codex, перевірити OAuth та MCP і опублікувати оновлення через GitHub Actions
+
+- **Tak:** [`fix/codex-002-20261222-124153`](https://github.com/Tarasevych/hub/tree/fix/codex-002-20261222-124153) · top [`ab29f37`](https://github.com/Tarasevych/hub/commit/ab29f37186f8c89c40ef26433d17295e04c06551) (2026-12-22) · status in record: `in_progress`
+- **← Voorganger:** basis [`594c208`](https://github.com/Tarasevych/hub/commit/594c208e8d0d83019c77f91ed154ab7b5594f0da) · versie `20261222-093029` · [`20261222-093029`](https://github.com/Tarasevych/hub/releases/tag/20261222-093029) · ∈ `voornaamst`
+- **→ Opvolger:** nog niet in `integratie` · volgende taken: geen
+
+#### <a id="t-meldingen-001"></a>MELDINGEN-001 · 2026-12-22 · agent antigravity <!-- k:MELDINGEN-001@6038ad8fc8dd07c592e0f21bc2c0a64c3f9fa6df -->
+
+Прискорення панелі сповіщень, ізоляція спливаючих вікон (Δ=0px), виправлення 12 груп посилань і залишків аудиту 05
+
+- **Tak:** [`feature/meldingen-001-20261222-213529`](https://github.com/Tarasevych/hub/tree/feature/meldingen-001-20261222-213529) · top [`6038ad8`](https://github.com/Tarasevych/hub/commit/6038ad8fc8dd07c592e0f21bc2c0a64c3f9fa6df) (2026-12-24) · status in record: `released`
+- **Andere takken van deze taak:** [`release/meldingen-001-20261224-072117`](https://github.com/Tarasevych/hub/tree/release/meldingen-001-20261224-072117), [`release/meldingen-001-20261224-065930`](https://github.com/Tarasevych/hub/tree/release/meldingen-001-20261224-065930), [`release/meldingen-001-20261223-194647`](https://github.com/Tarasevych/hub/tree/release/meldingen-001-20261223-194647)
+- **← Voorganger:** basis [`77d8db4`](https://github.com/Tarasevych/hub/commit/77d8db461a118692b2d2ae119caa06b90de1e999) · versie `20261222-134901` · ∈ `voornaamst` · vorige taak: [OPRUIM-001](#t-opruim-001) (bevat haar top)
+- **→ Opvolger:** nog niet in `integratie` · eerste release die haar bevat: [`20261224-150705`](https://github.com/Tarasevych/hub/releases/tag/20261224-150705) · volgende taken: geen
+
+#### <a id="t-opruim-001"></a>OPRUIM-001 · 2026-12-22 · agent antigravity <!-- k:OPRUIM-001@f7a86790948a40f1b603dde03fcec9298de3ab77 -->
+
+Спрощення коду та архіву за затвердженим аудитом 10/10 (Задачі 1–5)
+
+- **Tak:** [`feature/opruim-001-20261222-134000`](https://github.com/Tarasevych/hub/tree/feature/opruim-001-20261222-134000) · top [`f7a8679`](https://github.com/Tarasevych/hub/commit/f7a86790948a40f1b603dde03fcec9298de3ab77) (2026-12-22) · status in record: `in_progress`
+- **Andere takken van deze taak:** [`release/opruim-001-20261222-134901`](https://github.com/Tarasevych/hub/tree/release/opruim-001-20261222-134901)
+- **← Voorganger:** basis [`2c45d2d`](https://github.com/Tarasevych/hub/commit/2c45d2de733d52d419d23bb1d9c3287a0bc1a056) · versie `20261222-093029` · ∈ `voornaamst`
+- **→ Opvolger:** nog niet in `integratie` · zit in de live versie · zit in `voornaamst` · eerste release die haar bevat: [`20261222-134901`](https://github.com/Tarasevych/hub/releases/tag/20261222-134901) · volgende taken: [MELDINGEN-001](#t-meldingen-001), [OPRUIM-002](#t-opruim-002), [TAALKAART-001](#t-taalkaart-001), [MAILGROEP-001](#t-mailgroep-001)
+
+#### <a id="t-opruim-002"></a>OPRUIM-002 · 2026-12-22 · agent antigravity <!-- k:OPRUIM-002@geen -->
+
+Закриття техборгу після аудиту: живий /api/version основою (1А), ACTUELE-STAND.md, очищення 11 мертвих файлів, закриття старих гілок зі збереженням історії та локальне прибирання
+
+- **Tak:** [`feature/opruim-002-20261222-173500`](https://github.com/Tarasevych/hub/tree/feature/opruim-002-20261222-173500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`3b34eb3`](https://github.com/Tarasevych/hub/commit/3b34eb365500ccb9c3c6f03178df4e96d276e458) · versie `20261222-093029` · ∈ `voornaamst` · vorige taak: [OPRUIM-001](#t-opruim-001) (bevat haar top)
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-taalkaart-001"></a>TAALKAART-001 · 2026-12-22 · agent antigravity <!-- k:TAALKAART-001@geen -->
+
+Повне переведення англомовних імен файлів і тек на нідерландську та посилення kaart-controle.mjs
+
+- **Tak:** [`feature/taalkaart-001-20261222-195400`](https://github.com/Tarasevych/hub/tree/feature/taalkaart-001-20261222-195400) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`679e953`](https://github.com/Tarasevych/hub/commit/679e9530be3baf297be7fbb9c40a19e81f0a1b10) · versie `20261222-134901` · ∈ `voornaamst` · vorige taak: [OPRUIM-001](#t-opruim-001) (bevat haar top)
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-mailgroep-001"></a>MAILGROEP-001 · 2026-12-24 · agent antigravity <!-- k:MAILGROEP-001@13c16a4390f675393372cf8d602848147495bfad -->
+
+Єдина багатопровайдерна пошта (Google, Microsoft, IMAP/SMTP) з гнучким ієрархічним групуванням, збереженням метаданих відключених скриньок, груповими та персоналізованими відповідями за лімітами сервісів без підміни скриньки
+
+- **Tak:** [`feature/mailgroep-001-20261224-140912`](https://github.com/Tarasevych/hub/tree/feature/mailgroep-001-20261224-140912) · top [`13c16a4`](https://github.com/Tarasevych/hub/commit/13c16a4390f675393372cf8d602848147495bfad) (2026-12-24) · status in record: `in_progress`
+- **Andere takken van deze taak:** [`release/mailgroep-001-20261224-223709`](https://github.com/Tarasevych/hub/tree/release/mailgroep-001-20261224-223709), [`release/mailgroep-001-20261224-222607`](https://github.com/Tarasevych/hub/tree/release/mailgroep-001-20261224-222607), [`release/mailgroep-001-20261224-215142`](https://github.com/Tarasevych/hub/tree/release/mailgroep-001-20261224-215142), [`release/mailgroep-001-20261224-190030`](https://github.com/Tarasevych/hub/tree/release/mailgroep-001-20261224-190030), [`release/mailgroep-001-20261224-160039`](https://github.com/Tarasevych/hub/tree/release/mailgroep-001-20261224-160039), [`release/mailgroep-001-20261224-150705`](https://github.com/Tarasevych/hub/tree/release/mailgroep-001-20261224-150705)
+- **← Voorganger:** basis [`42f8f7d`](https://github.com/Tarasevych/hub/commit/42f8f7d9e92414ca92a22cc0059f7e0942633fd4) · versie `20261222-134901` · [`20261224-072117`](https://github.com/Tarasevych/hub/releases/tag/20261224-072117) · vorige taak: [OPRUIM-001](#t-opruim-001) (bevat haar top)
+- **→ Opvolger:** nog niet in `integratie` · eerste release die haar bevat: [`20261224-222607`](https://github.com/Tarasevych/hub/releases/tag/20261224-222607) · volgende taken: [EXT098-001](#t-ext098-001), [SNELHEID-001](#t-snelheid-001), [ONTWERP-001](#t-ontwerp-001)
+
+#### <a id="t-ext098-001"></a>EXT098-001 · 2026-12-25 · agent antigravity <!-- k:EXT098-001@6db53b6c742f17a3f13460fd23804bbfb77099bd -->
+
+EXT098-001 · Єдине робоче середовище «Оглядач і розширення» (Варіант Б), відновлення строків слотів до 366 днів (міграція 0390), повноцінні дії на сайтах ШІ за матрицею дозволів із живою кольоровою підсвіткою агента, групи вкладок Chrome, діагностичний журнал дій і підписане розширення 0.9.8
+
+- **Tak:** [`feature/ext098-001-20261225-110000`](https://github.com/Tarasevych/hub/tree/feature/ext098-001-20261225-110000) · top [`6db53b6`](https://github.com/Tarasevych/hub/commit/6db53b6c742f17a3f13460fd23804bbfb77099bd) (2026-12-25) · status in record: `in_progress`
+- **Andere takken van deze taak:** [`release/ext098-001-20261225-112036`](https://github.com/Tarasevych/hub/tree/release/ext098-001-20261225-112036)
+- **← Voorganger:** basis [`13c16a4`](https://github.com/Tarasevych/hub/commit/13c16a4390f675393372cf8d602848147495bfad) · versie `20261224-223709` · [`20261224-222607`](https://github.com/Tarasevych/hub/releases/tag/20261224-222607), [`20261224-223709`](https://github.com/Tarasevych/hub/releases/tag/20261224-223709) · vorige taak: [MAILGROEP-001](#t-mailgroep-001) (precies op haar top)
+- **→ Opvolger:** nog niet in `integratie` · volgende taken: geen
+
+#### <a id="t-snelheid-001"></a>SNELHEID-001 · 2026-12-25 · agent antigravity <!-- k:SNELHEID-001@13e7e03c938e336bd2b21c992b2781195cdc9d1b -->
+
+SNELHEID-001: усунення порожніх сторінок (React #310 + CDN), розвантаження 10 піддоменів і сервера (-20,8 МБ .mjs.map), дельта-оновлення сповіщень sinds та зашифрована DEK-пам’ять робочого стану werkstaat-continuiteit-v1 між піддоменами й пристроями
+
+- **Tak:** [`feature/snelheid-001-20261225-202000`](https://github.com/Tarasevych/hub/tree/feature/snelheid-001-20261225-202000) · top [`13e7e03`](https://github.com/Tarasevych/hub/commit/13e7e03c938e336bd2b21c992b2781195cdc9d1b) (2026-12-25) · status in record: `in_progress`
+- **← Voorganger:** basis [`c8ad149`](https://github.com/Tarasevych/hub/commit/c8ad149f5064c5e9ce3b2b083f9f8fbf4243603c) · versie `20261225-112036` · [`20261225-112036`](https://github.com/Tarasevych/hub/releases/tag/20261225-112036) · vorige taak: [MAILGROEP-001](#t-mailgroep-001) (bevat haar top)
+- **→ Opvolger:** nog niet in `integratie` · volgende taken: geen
+
+#### <a id="t-ontwerp-001"></a>ONTWERP-001 · 2026-12-26 · agent antigravity <!-- k:ONTWERP-001@geen -->
+
+- **Tak:** [`feature/ontwerp-001-20261226-113500`](https://github.com/Tarasevych/hub/tree/feature/ontwerp-001-20261226-113500) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`c9ec74d`](https://github.com/Tarasevych/hub/commit/c9ec74d0f8829d330119b712ddd6d658bb3dc079) · versie `20261222-134901` · [`20261225-200841`](https://github.com/Tarasevych/hub/releases/tag/20261225-200841) · vorige taak: [MAILGROEP-001](#t-mailgroep-001) (bevat haar top)
+- **→ Opvolger:** volgende taken: geen
+
+#### <a id="t-toegangbus-001"></a>TOEGANGBUS-001 · — · agent antigravity <!-- k:TOEGANGBUS-001@geen -->
+
+- **Tak:** [`feature/toegang-bus-001-20261207-004000`](https://github.com/Tarasevych/hub/tree/feature/toegang-bus-001-20261207-004000) · tak niet op GitHub (verwijderd of niet gepubliceerd) · status in record: `in_progress`
+- **← Voorganger:** basis [`adfdf46`](https://github.com/Tarasevych/hub/commit/adfdf46d9618715af0730d96bcb0ffea91e49f29) · ∈ `integratie` ∈ `voornaamst`
+- **→ Opvolger:** volgende taken: geen
+
+### Opvolgingsschema
+
+```mermaid
+flowchart LR
+  INT[(integratie)]
+  LIVE((live))
+  ORCH_001["ORCH-001"]
+  LOGIN_001["LOGIN-001"]
+  INTEG_001["INTEG-001"]
+  MAILORBIT_001["MAILORBIT-001"]
+  TRACE_001["TRACE-001"]
+  IDENTITEIT_001["IDENTITEIT-001"]
+  IDENTITEIT_002["IDENTITEIT-002"]
+  MAILFIT_001["MAILFIT-001"]
+  MAILFIT_002["MAILFIT-002"]
+  MAILFIX_001["MAILFIX-001"]
+  MAILMOB_001["MAILMOB-001"]
+  MAILPOLISH_001["MAILPOLISH-001"]
+  PRIVACY_001["PRIVACY-001"]
+  AUDIT_001["AUDIT-001"]
+  DESIGN_001["DESIGN-001"]
+  DESIGN_002["DESIGN-002"]
+  AGPLUGIN_001["AGPLUGIN-001"]
+  DESIGN_003["DESIGN-003"]
+  EXT090_001["EXT090-001"]
+  UITGAVE_001["UITGAVE-001"]
+  IDENTITEIT_003["IDENTITEIT-003"]
+  IDENTITEIT_004["IDENTITEIT-004"]
+  IDENTITEIT_005["IDENTITEIT-005"]
+  IDENTITEIT_006["IDENTITEIT-006"]
+  MOBIEL_001["MOBIEL-001"]
+  TRACE_002["TRACE-002"]
+  APPARAAT_001["APPARAAT-001"]
+  IDENTITEIT_007["IDENTITEIT-007"]
+  MAILBG_001["MAILBG-001"]
+  PERF_001["PERF-001"]
+  TELEGRAM_001["TELEGRAM-001"]
+  UITROL_001["UITROL-001"]
+  HUIS_001["HUIS-001"]
+  MAILSCAN_002["MAILSCAN-002"]
+  GITHUB_010["GITHUB-010"]
+  IDENTITEIT_008["IDENTITEIT-008"]
+  CLOUD_001["CLOUD-001"]
+  GITHUB_011["GITHUB-011"]
+  GITHUB_012["GITHUB-012"]
+  IDENTITEIT_009["IDENTITEIT-009"]
+  IDENTITEIT_010["IDENTITEIT-010"]
+  MCP_001["MCP-001"]
+  SEC_002["SEC-002"]
+  HISTORIE_001["HISTORIE-001"]
+  IDENTITEIT_011["IDENTITEIT-011"]
+  IDENTITEIT_012["IDENTITEIT-012"]
+  MAQUETTE_001["MAQUETTE-001"]
+  MAQUETTE_002["MAQUETTE-002"]
+  MAQUETTE_003["MAQUETTE-003"]
+  MAQUETTE_004["MAQUETTE-004"]
+  MAQUETTE_005["MAQUETTE-005"]
+  MAQUETTE_006["MAQUETTE-006"]
+  MAQUETTE_007["MAQUETTE-007"]
+  MAQUETTE_008["MAQUETTE-008"]
+  GEMINI_001["GEMINI-001"]
+  IDENTITEIT_013["IDENTITEIT-013"]
+  IDENTITEIT_014["IDENTITEIT-014"]
+  IDENTITEIT_015["IDENTITEIT-015"]
+  KLASSIEK_001["KLASSIEK-001"]
+  KLASSIEK_002["KLASSIEK-002"]
+  KLASSIEK_003["KLASSIEK-003"]
+  KLASSIEK_004["KLASSIEK-004"]
+  KLASSIEK_005["KLASSIEK-005"]
+  KLASSIEK_006["KLASSIEK-006"]
+  KLASSIEK_007["KLASSIEK-007"]
+  KLASSIEK_008["KLASSIEK-008"]
+  KLASSIEK_009["KLASSIEK-009"]
+  KLASSIEK_010["KLASSIEK-010"]
+  MAQUETTE_009["MAQUETTE-009"]
+  MAQUETTE_010["MAQUETTE-010"]
+  TELEGRAM_002["TELEGRAM-002"]
+  CENTR_001["CENTR-001"]
+  DUBLI_001["DUBLI-001"]
+  GEMINI_002["GEMINI-002"]
+  GEMINI_003["GEMINI-003"]
+  POSTVAK_001["POSTVAK-001"]
+  POSTVAK_002["POSTVAK-002"]
+  TELEGRAM_003["TELEGRAM-003"]
+  UPD_001["UPD-001"]
+  UPD_002["UPD-002"]
+  ELDERS_001["ELDERS-001"]
+  NAT_001["NAT-001"]
+  SEC_003["SEC-003"]
+  TELEGRAM_004["TELEGRAM-004"]
+  UPD_003["UPD-003"]
+  GEMINI_004["GEMINI-004"]
+  LOKAI_001["LOKAI-001"]
+  WISSEL_001["WISSEL-001"]
+  MELDPANEEL_001["MELDPANEEL-001"]
+  KLIMOP_001["KLIMOP-001"]
+  KLIMOP_002["KLIMOP-002"]
+  KLIMOP_003["KLIMOP-003"]
+  KLIMOP_004["KLIMOP-004"]
+  KLIMOP_005["KLIMOP-005"]
+  KLIMOP_006["KLIMOP-006"]
+  KLIMOP_007["KLIMOP-007"]
+  KLIMOP_008["KLIMOP-008"]
+  KLIMOP_009["KLIMOP-009"]
+  KLIMOP_010["KLIMOP-010"]
+  KLANT_001["KLANT-001"]
+  KLIMOP_011["KLIMOP-011"]
+  KLIMOP_012["KLIMOP-012"]
+  KLIMOP_013["KLIMOP-013"]
+  KLIMOP_014["KLIMOP-014"]
+  KLIMOP_015["KLIMOP-015"]
+  KLIMOP_016["KLIMOP-016"]
+  KLIMOP_017["KLIMOP-017"]
+  KLIMOP_018["KLIMOP-018"]
+  KLIMOP_019["KLIMOP-019"]
+  KLIMOP_020["KLIMOP-020"]
+  KLIMOP_021["KLIMOP-021"]
+  KLIMOP_022["KLIMOP-022"]
+  CONSOL_001["CONSOL-001"]
+  HERSTEL_001["HERSTEL-001"]
+  SITE_001["SITE-001"]
+  DOMEIN_001["DOMEIN-001"]
+  AGENTEN_001["AGENTEN-001"]
+  GITHUB_001["GITHUB-001"]
+  IDENTITEIT_016["IDENTITEIT-016"]
+  SLEUTEL_001["SLEUTEL-001"]
+  CURSOR_001["CURSOR-001"]
+  GEHSTAND_001["GEHSTAND-001"]
+  KOPPELAARS_001["KOPPELAARS-001"]
+  EXT095_001["EXT095-001"]
+  SLKAART_001["SLKAART-001"]
+  HYGIENE_001["HYGIENE-001"]
+  KERNGRAF_001["KERNGRAF-001"]
+  VERRIJK_001["VERRIJK-001"]
+  ZOEKKENNIS_001["ZOEKKENNIS-001"]
+  KLIMOPECO_001["KLIMOPECO-001"]
+  RELEASE_001["RELEASE-001"]
+  TAKENFED_001["TAKENFED-001"]
+  AANMELD_001["AANMELD-001"]
+  AANBOD_001["AANBOD-001"]
+  AFSPRAAK_001["AFSPRAAK-001"]
+  FACTUUR_001["FACTUUR-001"]
+  HULPFORM_001["HULPFORM-001"]
+  KOPPEL_001["KOPPEL-001"]
+  RELEASE_002["RELEASE-002"]
+  SAMENHANG_001["SAMENHANG-001"]
+  SITEBOUWER_001["SITEBOUWER-001"]
+  SITEBOUWER_005["SITEBOUWER-005"]
+  SITEBOUWER_006["SITEBOUWER-006"]
+  UITROL_003["UITROL-003"]
+  UITROL_004["UITROL-004"]
+  PQC_001["PQC-001"]
+  SITEBOUWER_007["SITEBOUWER-007"]
+  UITROL_005["UITROL-005"]
+  KLUIS_001["KLUIS-001"]
+  QA_002["QA-002"]
+  UITROL_006["UITROL-006"]
+  UITROL_007["UITROL-007"]
+  UITROL_008["UITROL-008"]
+  AUDIT_004["AUDIT-004"]
+  QA_003["QA-003"]
+  QA_004["QA-004"]
+  AUDIT_005["AUDIT-005"]
+  AUDIT_006["AUDIT-006"]
+  AUDIT_007["AUDIT-007"]
+  MELDGROEP_001["MELDGROEP-001"]
+  SITEBOUWER_008["SITEBOUWER-008"]
+  SITEBOUWER_010["SITEBOUWER-010"]
+  SITEBOUWER_011["SITEBOUWER-011"]
+  UITROL_009["UITROL-009"]
+  TELEGRAM_010["TELEGRAM-010"]
+  SAST_016["SAST-016"]
+  EMAIL_001["EMAIL-001"]
+  EMAIL_002["EMAIL-002"]
+  CODEX_001["CODEX-001"]
+  CODEX_002["CODEX-002"]
+  MELDINGEN_001["MELDINGEN-001"]
+  OPRUIM_001 --> MELDINGEN_001
+  OPRUIM_001["OPRUIM-001"]
+  OPRUIM_002["OPRUIM-002"]
+  OPRUIM_001 --> OPRUIM_002
+  TAALKAART_001["TAALKAART-001"]
+  OPRUIM_001 --> TAALKAART_001
+  MAILGROEP_001["MAILGROEP-001"]
+  OPRUIM_001 --> MAILGROEP_001
+  EXT098_001["EXT098-001"]
+  MAILGROEP_001 --> EXT098_001
+  SNELHEID_001["SNELHEID-001"]
+  MAILGROEP_001 --> SNELHEID_001
+  ONTWERP_001["ONTWERP-001"]
+  MAILGROEP_001 --> ONTWERP_001
+  TOEGANGBUS_001["TOEGANGBUS-001"]
+  INT --> LIVE
+```
+
+### Takken zonder taakrecord
+
+Agenttakken (`claude/*`), afhankelijkheidsupdates en takken zonder `orchestratie/taken/<ID>.json`. Alleen feiten uit git.
+
+| Tak | Top | Basis in `integratie` | In `integratie` | In live versie | PR |
+|---|---|---|---|---|---|
+| [`release/SNELHEID-001-20261225-200841`](https://github.com/Tarasevych/hub/tree/release/SNELHEID-001-20261225-200841) <!-- b:release/SNELHEID-001-20261225-200841@cd5b54cb927a2d340232cea84efad345380b5346 --> | [`cd5b54c`](https://github.com/Tarasevych/hub/commit/cd5b54cb927a2d340232cea84efad345380b5346) 2026-12-25 | [`ae4a515`](https://github.com/Tarasevych/hub/commit/ae4a5156767f8978ee8218aeda02ef3de924dcf9) | nee | nee | — |
+| [`dependabot/npm_and_yarn/npm_and_yarn-7d4c912c65`](https://github.com/Tarasevych/hub/tree/dependabot/npm_and_yarn/npm_and_yarn-7d4c912c65) <!-- b:dependabot/npm_and_yarn/npm_and_yarn-7d4c912c65@a22587201d234dcde290c8644b14491f180a2a6f --> | [`a225872`](https://github.com/Tarasevych/hub/commit/a22587201d234dcde290c8644b14491f180a2a6f) 2026-12-22 | [`ae4a515`](https://github.com/Tarasevych/hub/commit/ae4a5156767f8978ee8218aeda02ef3de924dcf9) | nee | nee | — |
+| [`voornaamst`](https://github.com/Tarasevych/hub/tree/voornaamst) <!-- b:voornaamst@77d8db461a118692b2d2ae119caa06b90de1e999 --> | [`77d8db4`](https://github.com/Tarasevych/hub/commit/77d8db461a118692b2d2ae119caa06b90de1e999) 2026-12-22 | [`ae4a515`](https://github.com/Tarasevych/hub/commit/ae4a5156767f8978ee8218aeda02ef3de924dcf9) | nee | nee | — |
+| [`release/raund-5-20261220-091445`](https://github.com/Tarasevych/hub/tree/release/raund-5-20261220-091445) <!-- b:release/raund-5-20261220-091445@01752e38109df4b769ce942dc2a900d65a798806 --> | [`01752e3`](https://github.com/Tarasevych/hub/commit/01752e38109df4b769ce942dc2a900d65a798806) 2026-12-20 | [`ae4a515`](https://github.com/Tarasevych/hub/commit/ae4a5156767f8978ee8218aeda02ef3de924dcf9) | nee | nee | — |
+| [`integratie`](https://github.com/Tarasevych/hub/tree/integratie) <!-- b:integratie@ae4a5156767f8978ee8218aeda02ef3de924dcf9 --> | [`ae4a515`](https://github.com/Tarasevych/hub/commit/ae4a5156767f8978ee8218aeda02ef3de924dcf9) 2026-12-13 | [`ae4a515`](https://github.com/Tarasevych/hub/commit/ae4a5156767f8978ee8218aeda02ef3de924dcf9) | ja | ja | [#31](https://github.com/Tarasevych/hub/pull/31) → `voornaamst` (samengevoegd 2026-11-06)<br>[#64](https://github.com/Tarasevych/hub/pull/64) → `feature/mailscan-002-uitgave-20261110-120000` (samengevoegd 2026-11-10) |
+| [`functie/proactief-achterkant-20261210-101325`](https://github.com/Tarasevych/hub/tree/functie/proactief-achterkant-20261210-101325) <!-- b:functie/proactief-achterkant-20261210-101325@f5a9266859cb0b0e92c84234664ddeee13b816d1 --> | [`f5a9266`](https://github.com/Tarasevych/hub/commit/f5a9266859cb0b0e92c84234664ddeee13b816d1) 2026-12-10 | [`d57c5c7`](https://github.com/Tarasevych/hub/commit/d57c5c77a22826cfef1e0ba4aacca3a7edce355a) | nee | nee | — |
+| [`functie/proactief-browser-20261210-113057`](https://github.com/Tarasevych/hub/tree/functie/proactief-browser-20261210-113057) <!-- b:functie/proactief-browser-20261210-113057@80815a42548dcebecee4d6578dd7cea15ac76b94 --> | [`80815a4`](https://github.com/Tarasevych/hub/commit/80815a42548dcebecee4d6578dd7cea15ac76b94) 2026-12-10 | [`d57c5c7`](https://github.com/Tarasevych/hub/commit/d57c5c77a22826cfef1e0ba4aacca3a7edce355a) | nee | nee | — |
+| [`functie/proactief-voorkant-20261210-101156`](https://github.com/Tarasevych/hub/tree/functie/proactief-voorkant-20261210-101156) <!-- b:functie/proactief-voorkant-20261210-101156@86ffc339406a756dea48c132413446394415bd9c --> | [`86ffc33`](https://github.com/Tarasevych/hub/commit/86ffc339406a756dea48c132413446394415bd9c) 2026-12-10 | [`d57c5c7`](https://github.com/Tarasevych/hub/commit/d57c5c77a22826cfef1e0ba4aacca3a7edce355a) | nee | nee | — |
+| [`functie/proactieve-assistent-20261210-094632`](https://github.com/Tarasevych/hub/tree/functie/proactieve-assistent-20261210-094632) <!-- b:functie/proactieve-assistent-20261210-094632@552329a42f1da0890ae0cb3809cde030d9e4c1c3 --> | [`552329a`](https://github.com/Tarasevych/hub/commit/552329a42f1da0890ae0cb3809cde030d9e4c1c3) 2026-12-10 | [`d57c5c7`](https://github.com/Tarasevych/hub/commit/d57c5c77a22826cfef1e0ba4aacca3a7edce355a) | nee | nee | — |
+
+> Aanvullingslogboek: 2026-12-26 — +179 / +9

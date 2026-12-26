@@ -455,9 +455,9 @@ export async function haalProfielVanServer(scope: string, ruimte: RuimteType, fo
   if (!force) {
     const vers = profielSwr.get(sleutel);
     if (vers && Date.now() - vers.op < ECO_SWR_MS) return vers.waarde;
+    const bezig = profielLopend.get(sleutel);
+    if (bezig) return bezig;
   }
-  const bezig = profielLopend.get(sleutel);
-  if (bezig) return bezig;
   const gen = (profielGeneratie.get(sleutel) ?? 0) + 1;
   profielGeneratie.set(sleutel, gen);
   const req = (async () => {

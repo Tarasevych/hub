@@ -52,7 +52,7 @@ export async function main(): Promise<number> {
   // Geen rauw lezen meer van een bestand dat de GEBRUIKER koos (dit zijn de plekken die een File/Blob van de schijf lezen).
   const gekozenBestand = [
     'src/uitrol/Oplaad.tsx', 'src/uitrol/PakketActies.tsx', 'src/platform/tar-lezen.ts', 'src/platform/client.ts',
-    'src/DriveBrowser.tsx', 'src/CloudFunctioneelWeergave.tsx', 'src/MailNieuwBerichtDialoog.tsx', 'src/MailSnelleInstellingen.tsx',
+    'src/MailNieuwBerichtDialoog.tsx', 'src/MailSnelleInstellingen.tsx',
     'src/CanoniekAccountMenu.tsx',
   ];
   const rauw = gekozenBestand.filter((p) => { const s = lees(p); return /new FileReader/.test(s) || /\.arrayBuffer\(\)/.test(s) || /(?<!metLeesfout\(file,\s*\(\)\s*=>\s*)createImageBitmap\(/.test(s.replace(/metLeesfout\(file,\(\)=>createImageBitmap\(file\)\)/g, '')); });
@@ -183,7 +183,7 @@ export async function main(): Promise<number> {
   const bron = lees('shared/foutuitleg.ts');
   check('shared/foutuitleg.ts blijft de enige bron: de teksten van de File API staan daar, niet in de pagina’s',
     /BESTAND_REGELS/.test(bron) && /export function bestandLeesUitleg/.test(bron) && /if \(isBestandLeesfout\(c\)\) return bestandRegel/.test(bron), '');
-  const kopieen = ['src/uitrol/Oplaad.tsx', 'src/uitrol/fouten.ts', 'src/DriveBrowser.tsx', 'src/CloudFunctioneelWeergave.tsx', 'src/MailNieuwBerichtDialoog.tsx', 'src/MailSnelleInstellingen.tsx', 'src/CanoniekAccountMenu.tsx']
+  const kopieen = ['src/uitrol/Oplaad.tsx', 'src/uitrol/fouten.ts', 'src/MailNieuwBerichtDialoog.tsx', 'src/MailSnelleInstellingen.tsx', 'src/CanoniekAccountMenu.tsx']
     .filter((p) => /NotReadableError|NotFoundError|EncodingError/.test(zonderCommentaar(p)));
   check('geen tweede tabel: geen enkele pagina schrijft zelf een tekst per naam van de File API', kopieen.length === 0, kopieen.join(', '));
 

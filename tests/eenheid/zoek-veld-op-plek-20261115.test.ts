@@ -75,7 +75,7 @@ export async function main(): Promise<number> {
   check('C één contour bij focus: veld en lijst samen dezelfde rand', kaal.includes(':focus-within>.zk-veld>:is(.zk-box,.zk-pop-kader){border-color:var(--zk-rand-actief)}'));
   check('C hoogte = knophoogte; op de plek geen vaste laag', kaal.includes('height:var(--zk-h)') && kaal.includes('.is-op-plek[data-zoek-palet]{position:relative') && !/position:\s*fixed/.test(kaal));
   check('C prefers-reduced-motion: geen overgang', /@media \(prefers-reduced-motion:reduce\)\{[^}]*transition:none\}/.test(kaal));
-  check('C telefoonblok (@media max-width) is het laatste blok van het bestand; geen hex-kleuren', kaal.trim().endsWith('}') && kaal.lastIndexOf('@media (max-width:900px)') > kaal.lastIndexOf('prefers-reduced-motion') && !/#[0-9a-f]{3,8}\b/i.test(kaal));
+  check('C telefoonblok (@media max-width) is het laatste blok van het bestand; geen hex-kleuren', kaal.trim().endsWith('}') && kaal.lastIndexOf('@media (max-width:960px)') > kaal.lastIndexOf('prefers-reduced-motion') && !/#[0-9a-f]{3,8}\b/i.test(kaal));
 
   // ================================================================ D. id.tarasevych.com не перехоплює Ctrl+K у глобального поля пошуку сайту
   const accountPagina = lees('src/identiteit/IdentiteitAccountPagina.tsx');

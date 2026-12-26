@@ -718,7 +718,7 @@ export async function verwerkTelegramCentrumWebhook(
   const tekst = String(msg.text ?? msg.caption ?? '').trim();
   const soort = u.channel_post ? 'channel_post' : u.edited_message ? 'edited_message' : 'message';
 
-  // Перевірка прав відправника (для особистих повідомлень або груп — порівнюємо з allowlist бота або прив'язаним Telegram-акаунтом)
+  // Перевірка прав відправника (для особистих повідомлень або груп — порівнюємо з allowlist бота або прив'язаним Telegram-обліковим записом)
   const botAllow = new Set<string>(Array.isArray(botRij.toegestane_tg_user_ids) ? botRij.toegestane_tg_user_ids.map(String) : []);
   if (afzenderTgId && !fromObj?.is_bot) {
     if (botAllow.size > 0) {

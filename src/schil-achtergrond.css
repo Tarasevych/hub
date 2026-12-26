@@ -11,7 +11,7 @@
 .canonical-chrome.schil-achtergrond[data-achtergrond='avond']{--pagina-verloop:linear-gradient(160deg,color-mix(in srgb,var(--warn-vlak) 36%,var(--bg)) 0%,color-mix(in srgb,var(--fout-vlak) 18%,var(--bg)) 50%,color-mix(in srgb,var(--info-vlak) 26%,var(--bg)) 100%)}
 .canonical-chrome.schil-achtergrond[data-achtergrond='eigen']{--pagina-verloop:none;--achtergrond-sluier:color-mix(in srgb,var(--bg) 28%,transparent)}
 .canonical-chrome.schil-achtergrond[data-achtergrond]:not([data-achtergrond='geen']):not([data-achtergrond='eigen']){--achtergrond-sluier:color-mix(in srgb,var(--bg) 12%,transparent)}
-html.theme-dark .canonical-chrome.schil-achtergrond[data-achtergrond='eigen'],html.theme-plum-dark .canonical-chrome.schil-achtergrond[data-achtergrond='eigen']{--achtergrond-sluier:color-mix(in srgb,var(--bg) 40%,transparent)}
+html.theme-dark .canonical-chrome.schil-achtergrond[data-achtergrond='eigen']{--achtergrond-sluier:color-mix(in srgb,var(--bg) 40%,transparent)}
 
 .canonical-chrome.schil-achtergrond[data-achtergrond]:not([data-achtergrond='geen'])::before{
   content:'';position:fixed;inset:0;z-index:0;pointer-events:none;

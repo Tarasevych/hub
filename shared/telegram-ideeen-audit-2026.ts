@@ -159,7 +159,7 @@ export const TELEGRAM_IDEEEN_AUDIT_2026: readonly TelegramIdeeAuditItem[] = Obje
       'src/meldingen/ecosysteem/MeldingVeegKaart.tsx',
       'src/meldingen/ecosysteem/MeldingenPortaal.tsx',
       'src/meldingen/MeldingVoorkeurenPaneel.tsx',
-      'src/meldingen/v2/HistorieV3.tsx',
+      'src/meldingen/ecosysteem/ecosysteem-opslag.ts',
       'shared/meldingen-ecosysteem/model.ts',
       'backend/mail-uitstel.ts',
     ],
@@ -265,7 +265,7 @@ export const TELEGRAM_IDEEEN_AUDIT_2026: readonly TelegramIdeeAuditItem[] = Obje
       'src/foto/FotoPagina.tsx',
     ],
     checklist: [
-      { uk: 'Мультиакаунтний Google Drive і WebDAV/NAS в одному вікні', nl: 'Multi-account Google Drive en WebDAV/NAS in één weergave', klaar: true },
+      { uk: 'Мультиобліковий Google Drive і WebDAV/NAS в одному вікні', nl: 'Multi-account Google Drive en WebDAV/NAS in één weergave', klaar: true },
       { uk: 'Google Photos Picker + Takeout JSON/EXIF + імпорт експорту Telegram-фото', nl: 'Google Photos Picker + Takeout EXIF + Telegram foto-export', klaar: true },
       { uk: 'Миттєвий пошук і читання списку файлів ZIP без скачування всього архіву', nl: 'Snel zoeken en ZIP-catalogus lezen zonder volledige download', klaar: true },
       { uk: 'Живе хмарне сховище файлів Telegram (до 2 ГБ) і перехідники OneDrive/Dropbox', nl: 'Live Telegram bestandsopslag (tot 2 GB) en OneDrive/Dropbox-sleutels', klaar: false },

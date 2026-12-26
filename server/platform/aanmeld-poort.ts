@@ -18,6 +18,7 @@ import { telPoort401 } from './antwoord-teller';
 /** Routes die zonder sessie mogen slagen (patroon zoals in de routetabel) → reden. */
 export const PUBLIEKE_ROUTES: Readonly<Record<string, string>> = {
   'GET /api/_healthcheck': 'gezondheidscontrole',
+  'GET /api/config': 'openbare domein- en subdomeinkaart (geen geheimen of persoonsgegevens)',
   'GET /api/version': 'welke release nu draait (versie en commit openbaar; auteur en manifest alleen met sessie)',
   // Exacte paden (geen prefix): server/start.ts stuurt alleen precies /privacy en /terms naar de router.
   'GET /privacy': 'privacybeleid (statische HTML, Google OAuth-merkverificatie)',
@@ -40,6 +41,14 @@ export const PUBLIEKE_ROUTES: Readonly<Record<string, string>> = {
   'POST /api/aanmelden/extern/keuze': 'profielkeuze of nieuwe registratie bekijken na OAuth (transactie + bindingscookie)',
   'POST /api/aanmelden/extern/voltooien': 'profielkeuze of nieuwe registratie afronden na OAuth (eenmalig + bindingscookie)',
   'POST /api/aanmelden/kluis': 'meteen na aanmelden met een passkey: de door de browser geopende gegevenssleutel met een eenmalig token (2 min), gecontroleerd tegen de controlewaarde',
+  // EMAIL-001 (backend/email-bevestiging-routes.ts): aanmelden met 6-cijferige e-mailcode en eenmalige bevestigingslink vóór de sessie.
+  'POST /api/aanmelden/email-code/start': 'aanmelden met e-mailcode starten (vóór de sessie; transactie + bindingscookie)',
+  'POST /api/aanmelden/email-code/versturen': '6-cijferige e-mailcode aanvragen (constante-tijd antwoord zonder enumeratie; gebonden aan transactie + bindingscookie)',
+  'POST /api/aanmelden/email-code/bevestigen': '6-cijferige e-mailcode controleren en aanmelding voltooien (transactie + bindingscookie, blokkade bij misbruik)',
+  'POST /api/aanmelden/email-code/voltooien': 'alias voor e-mailcode bevestigen en aanmelding voltooien (transactie + bindingscookie)',
+  'GET /email-actie': 'veilige bevestigingspagina uit e-mail (wijzigt geen status op GET, eigen strikte CSP)',
+  'POST /api/email-actie/verbruik': 'atomair eenmalig inwisselen van een ondertekend e-mailactietoken met misbruikbewaking',
+  'POST /api/sitebouwer/host/actief': 'gepubliceerde hostlaag voor bezoekers zonder sessie (concept en revisies alleen na geverifieerde sessie met bewerkrecht)',
   // TELEGRAM-AANMELDEN v1 (achter vlag telegram-aanmelden-v1): zelfde lijst als TELEGRAM_PUBLIEKE_ROUTES in backend/telegram-aanmelden/routes.ts.
   'GET /api/aanmelden/telegram/config': 'Telegram-knop op het aanmeldscherm: zichtbaar ja/nee, botnaam, stand (geen geheimen)',
   'POST /api/aanmelden/telegram/start': 'Telegram-aanmelding starten (vóór de sessie; transactie + bindingscookie)',

@@ -1,7 +1,7 @@
 /* Donkere mailweergave (28.10.2026) — melding eigenaar: «Припини рендерити листи на білому тлі під час темної теми!».
    «Темний вигляд»: geen wit papier meer; het kader krijgt het systeemoppervlak en de brief zelf is omgekleurd (shared/mail-donker.ts).
    «Оригінал»: het oude lichte papier (mail-mobiel-passend.css) blijft. Licht thema: niets verandert. */
-:where(html.theme-dark,html.theme-plum-dark) .mail-message-html-body[data-mail-donker='aan'] .mail-message-html-paper{background:var(--panel);color:var(--text);color-scheme:dark;box-shadow:0 0 0 1px var(--line)}
+html.theme-dark .mail-message-html-body[data-mail-donker='aan'] .mail-message-html-paper{background:var(--panel);color:var(--text);color-scheme:dark;box-shadow:0 0 0 1px var(--line)}
 .mail-message-html-body[data-mail-donker='aan'] iframe{background:transparent;color-scheme:dark}
 
 /* Wissel «Оригінал / Темний вигляд»: klein, rechts, nooit over de brief heen. */

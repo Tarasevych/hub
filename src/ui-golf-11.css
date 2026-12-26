@@ -1,18 +1,18 @@
 /* Хвиля 11.10 (UI/UX): меню й вікна. */
-@media (min-width:701px){
+@media (min-width:641px){
   /* 5.3: розгорнуте меню не перекриває рядок пошуку — пошук починається за меню */
   .canonical-chrome.sidebar-pinned:not(.sidebar-drawer-mode):not([data-dock='boven']):not([data-dock='onder']):not([data-dock='rechts']){--canonical-command-inline-start:calc(min(316px,calc(100vw - var(--zijbalk-rail,60px))) + 12px)}
   /* безшовне «Завжди розгорнута»: меню без власного тла — тло сторінки під ним і під робочою областю одне */
   .canonical-chrome.sidebar-pinned:not(.sidebar-drawer-mode):not([data-dock='boven']):not([data-dock='onder']){background:var(--bg)}
-  .canonical-chrome.sidebar-pinned:not(.sidebar-drawer-mode):not([data-dock='boven']):not([data-dock='onder']) .canonical-sidebar{border-color:transparent!important}
-  .canonical-chrome.sidebar-pinned:not(.sidebar-drawer-mode):not([data-dock='boven']):not([data-dock='onder']) .canonical-sidebar :is(header,.zijbalk-kop,.canonical-sidebar-head){border-bottom-color:transparent!important;background:transparent!important}
+  .canonical-chrome.sidebar-pinned:not(.sidebar-drawer-mode):not([data-dock='boven']):not([data-dock='onder']) .canonical-sidebar{border-color:transparent}
+  .canonical-chrome.sidebar-pinned:not(.sidebar-drawer-mode):not([data-dock='boven']):not([data-dock='onder']) .canonical-sidebar :is(header,.zijbalk-kop,.canonical-sidebar-head){border-bottom-color:transparent;background:transparent}
 }
 /* 2.2: на весь екран кнопки вікна не ховаються під аватаром облікового запису */
-.mail-new-message.groot{top:64px!important}
-@media (max-width:700px){.mail-new-message.groot{top:56px!important;inset-inline:4px!important;bottom:4px!important}}
+.mail-new-message.groot{top:64px}
+@media (max-width:640px){.mail-new-message.groot{top:56px;inset-inline:4px;bottom:4px}}
 /* 2.3: згорнуті вікна стоять над рядком кнопок (лист «+», дзвіночок), не під ними й не за краєм екрана */
-.mail-minimized-viewer:not([data-geplaatst]){bottom:calc(16px + env(safe-area-inset-bottom,0px))!important}.mail-minimized-viewer{max-height:calc(100dvh - 96px)}
-.venster-dok,.vensters-dok,[data-venster-dok]{bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+.mail-minimized-viewer:not([data-geplaatst]){bottom:calc(16px + env(safe-area-inset-bottom,0px))}.mail-minimized-viewer{max-height:calc(100dvh - 96px)}
+.venster-dok,.vensters-dok,[data-venster-dok]{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 /* 5.4: групи в «Додаткові дії» */
 .mail-reader-overflow-groep{display:grid;gap:1px;padding:4px 0}
 .mail-reader-overflow-groep+.mail-reader-overflow-groep{border-top:1px solid var(--line)}
@@ -29,14 +29,15 @@ html body .google-mail-workspace .mail-selection-strip .mail-selection-actions :
 html body .google-mail-workspace .mail-selection-strip .mail-selection-actions :is(.mail-selection-action-menu,.mail-selection-mobile-more)>div>button[data-mail-actie] svg{color:var(--actie-kleur,var(--muted))}
 .mail-selection-actions .mail-selection-classify{border-inline:1px solid var(--line);padding-inline:4px}
 /* 4.3: вікно «Перемістити» — ширина за текстом і екраном, без горизонтального скролу */
-.mail-selection-popover,.mail-move-popover,[class*="mail-move"][role="dialog"],[class*="mail-move-menu"]{width:max-content;min-width:min(240px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:min(70dvh,560px);overflow-x:hidden!important;overflow-y:auto}
+.mail-selection-popover,.mail-move-popover,[class*="mail-move"][role="dialog"],[class*="mail-move-menu"]{width:max-content;min-width:min(240px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:min(70dvh,560px);overflow-x:hidden;overflow-y:auto}
 .mail-selection-popover :is(button,li,span),[class*="mail-move-menu"] :is(button,li,span){white-space:normal;overflow-wrap:anywhere}
 /* нижній рядок вікна листа — один рядок: статус чернетки стискається, у вузькому вікні лишаються іконки */
-.mail-new-message>footer{flex-wrap:nowrap!important;gap:6px;align-items:center;min-width:0}
+.mail-new-message>footer{flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+.mail-new-message>footer button.primary{white-space:nowrap;flex-shrink:0;min-width:128px}
 .mail-new-message>footer .mail-new-message-sync{min-width:0;flex:1 1 auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-@container (max-width:720px){.mail-new-message>footer :is(.mail-nm-wis,.mail-nm-hulpen) span{display:none}}
+@container (max-width:640px){.mail-new-message>footer :is(.mail-nm-wis,.mail-nm-hulpen) span{display:none}}
 .mail-new-message{container-type:inline-size}
-@media (max-width:720px){.mail-new-message>footer :is(.mail-nm-wis,.mail-nm-hulpen) span{display:none}}
+@media (max-width:640px){.mail-new-message>footer :is(.mail-nm-wis,.mail-nm-hulpen) span{display:none}}
 /* 4.1: при відкритій клавіатурі — лише текст листа і один компактний рядок кнопок */
 .mail-new-message.klavier-open>header{padding-block:4px}
 .mail-new-message.klavier-open>footer{padding-block:4px}
@@ -50,8 +51,8 @@ html body .google-mail-workspace .mail-selection-strip .mail-selection-actions :
 .mail-attachment-hover-preview[data-groot="ja"] img{width:100%;height:auto;max-height:calc(100dvh - 64px);object-fit:contain}
 @media (prefers-reduced-motion:reduce){.mail-attachment-hover-preview{transition:none}}
 /* 2.1: «Зменшене» вікно листа — вільне вікно поверх пошти */
-.google-mail-reader-backdrop[data-reader-venster="zwevend"]{background:transparent!important;pointer-events:none;padding:0!important}
-.google-mail-reader-backdrop[data-reader-venster="zwevend"] .google-mail-reader{pointer-events:auto;position:fixed;resize:both;overflow:hidden;min-width:min(520px,calc(100vw - 16px));min-height:min(420px,calc(100dvh - 16px));max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border:1px solid var(--line);border-radius:12px!important;box-shadow:0 18px 60px rgba(0,0,0,.28)!important}
+.google-mail-reader-backdrop[data-reader-venster="zwevend"]{background:transparent;pointer-events:none;padding:0}
+.google-mail-reader-backdrop[data-reader-venster="zwevend"] .google-mail-reader{pointer-events:auto;position:fixed;resize:both;overflow:hidden;min-width:min(520px,calc(100vw - 16px));min-height:min(420px,calc(100dvh - 16px));max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 60px rgba(0,0,0,.28)}
 .google-mail-reader-backdrop[data-reader-venster="zwevend"] .mail-reader-toolbar{cursor:move}
 .google-mail-reader-backdrop[data-reader-venster="zwevend"] .mail-reader-toolbar :is(button,a,details){cursor:pointer}
 .mail-new-message-backdrop{pointer-events:none}.mail-new-message-backdrop>.mail-new-message{pointer-events:auto}

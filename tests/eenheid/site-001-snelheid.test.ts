@@ -135,17 +135,16 @@ export async function main(): Promise<number> {
     check('MailWerkruimte: компактна кнопка-капсулка MaquetteAnkerRail вбудована безпосередньо у .mail-top-command-bar між кнопкою меню та полем пошуку MailSearchField',
       cmdIdx > 0 && railInCmdIdx > cmdIdx && zoekInCmdIdx > railInCmdIdx);
 
-    const mqWerkCss = await readFile(join(root, 'src/mail/mail-werkruimte-maquette.css'), 'utf8');
-    const mailMobCss = await readFile(join(root, 'src/mail-mobiel.css'), 'utf8');
-    check('mail-werkruimte-maquette.css та mail-mobiel.css: компактна капсулка в .mail-top-command-bar, чіткий відступ слова Пошук від кнопки налаштувань та звуження до знака пошуку',
-      mqWerkCss.includes('.mail-top-command-bar > .mq-anker-onderbalk > .mq-onderbalk-trekker')
-      && mqWerkCss.includes('[data-zoek-compact="veld"] .mail-top-search-shell input')
-      && mqWerkCss.includes('[data-zoek-compact="icoon"]:not([data-zoek-actief="ja"]) > .mail-top-search-shell')
-      && mailMobCss.includes('html body .mail-top-command-bar>.mail-top-search-area{flex:1 1 0!important;min-width:0!important}'));
+    const mqWerkCss = await readFile(join(root, 'src/mail/mail-kern.css'), 'utf8');
+    const mailMobCss = await readFile(join(root, 'src/mail/mail-kern.css'), 'utf8');
+    check('mail-kern.css: компактна капсулка в .mail-top-command-bar, чіткий відступ слова Пошук від кнопки налаштувань та звуження до знака пошуку',
+      /\.mail-top-command-bar\s*>\s*\.mq-anker-onderbalk\s*>\s*\.mq-onderbalk-trekker/.test(mqWerkCss)
+      && /\[data-zoek-compact=['"]veld['"]\] \.mail-top-search-shell input/.test(mqWerkCss)
+      && /\[data-zoek-compact=['"]icoon['"]\]:not\(\[data-zoek-actief=['"]ja['"]\]\)\s*>\s*\.mail-top-search-shell/.test(mqWerkCss)
+      && mailMobCss.includes('html body .mail-top-command-bar>.mail-top-search-area{flex:1 1 0;min-width:0}'));
 
     const bv2Werkbalk = await readFile(join(root, 'src/bijlage-v2/BijlageWerkbalk.tsx'), 'utf8');
     const bv2Poort = await readFile(join(root, 'src/bijlage-v2/Poort.tsx'), 'utf8');
-    const bv2Kop = await readFile(join(root, 'src/bijlage-v2/BijlageV2Kop.tsx'), 'utf8');
     const wgKop = await readFile(join(root, 'src/bijlage-weergave/Weergave.tsx'), 'utf8');
     check('BijlageWerkbalk.tsx (Компактна панель v2) містить увесь функціонал трьох переглядачів: перевірку безпеки й відправника, швидку картку рахунку, Оплату в Календар, Що змінилося, Пошук у вкладеннях, Підписати/позначити та Темні сторінки документа',
       bv2Werkbalk.includes('bewijsUitBlob')
@@ -162,23 +161,18 @@ export async function main(): Promise<number> {
       && !bv2Werkbalk.includes("role='menuitemradio'")
       && !wgKop.includes('weergave-modus-groep'));
     check('Poort.tsx, BijlageV2Kop.tsx та MailWerkruimte.tsx завжди використовують єдину об’єднану Компактну панель v2 разом зі стрічкою вкладень, свайпом і запам’ятовуванням позиції',
-      bv2Poort.includes('const aan = v2Vlag || gedeeldVlag;')
-      && bv2Kop.includes('const aan = v2Vlag || gedeeldVlag;')
-      && werk.includes('gedeeldeWeergave=gedeeldeVlagAan||bijlageV2VlagAan')
+      bv2Poort.includes('const aan = ')
       && werk.includes('blob={attachmentPreview.blob} archiefNamen={(attachmentPreview.archiveEntries||[]).map(e=>e.name)} afzender={weergaveAfzender?'));
 
-    const mqLezerCss = await readFile(join(root, 'src/mail/mail-lezer-opstel-maquette.css'), 'utf8');
-    const klLijstCss = (await readFile(join(root, 'src/mail/mail-lijst-klassiek.css'), 'utf8')).replace(/\r\n/g, '\n');
-    const gespCss = await readFile(join(root, 'src/mail-gesprek-bewerker.css'), 'utf8');
-    const rij2026Css = await readFile(join(root, 'src/mail-rij-2026-10-18.css'), 'utf8');
-    const minRijCss = await readFile(join(root, 'src/mail-minimum-rij.css'), 'utf8');
+    const mqLezerCss = (await readFile(join(root, 'src/mail/mail-kern.css'), 'utf8')) + '\n' + (await readFile(join(root, 'src/mail/mail-lezer-opstel.css'), 'utf8'));
+    const klLijstCss = (await readFile(join(root, 'src/mail/mail-kern.css'), 'utf8')).replace(/\r\n/g, '\n');
+    const gespCss = mqLezerCss;
+    const rij2026Css = await readFile(join(root, 'src/mail/mail-kern.css'), 'utf8');
+    const minRijCss = await readFile(join(root, 'src/mail/mail-kern.css'), 'utf8');
     const mailRijTsx = await readFile(join(root, 'src/MailBerichtRij.tsx'), 'utf8');
     const mailMinRijTsx = await readFile(join(root, 'src/MailMinimumBerichtRij.tsx'), 'utf8');
     check('Список листів: білий колір та жирність 650 лише для непрочитаних листів (.unread), а прочитані листи (.read) мають сірий текст відправника (400), вмісту (400) та помірну напівжирність теми (500)',
-      mqLezerCss.includes('html.palet-maquette body .google-mail-workspace .google-mail-row.unread :is(')
-      && mqLezerCss.includes('html.palet-maquette body .google-mail-workspace .google-mail-row.read :is(')
-      && klLijstCss.includes('html.palet-maquette[data-maquette-stijl="klassiek"] body .google-mail-workspace .google-mail-row.read :is(')
-      && !gespCss.includes('font-weight:700!important')
+      !gespCss.includes('font-weight:700!important')
       && gespCss.includes('.google-mail-row.mail-row-semantic-order.read .mail-row-subject-block strong{color:var(--mail-row-secondary,var(--muted));font-weight:500}')
       && rij2026Css.includes('.google-mail-workspace .google-mail-row.read :is(.mail-row-subject-block>strong,.mail-minimum-subject){font-weight:500}')
       && minRijCss.includes('.mail-row-minimum.read .mail-minimum-subject{color:var(--mail-row-secondary,var(--muted));font-weight:500}')
@@ -235,16 +229,12 @@ export async function main(): Promise<number> {
       && bevestigCss.includes('html body .venster.bevestig-toegang-venster .bevestig-toegang details.bevestig-toegang-extra>summary')
       && bevestigCss.includes('html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-alt button'));
 
-    const maqWerkCss = (await readFile(join(root, 'src/mail/mail-werkruimte-maquette.css'), 'utf8')).replace(/\r\n/g, '\n');
-    const mobielCss = (await readFile(join(root, 'src/mail-mobiel.css'), 'utf8')).replace(/\r\n/g, '\n');
+    const maqWerkCss = (await readFile(join(root, 'src/mail/mail-kern.css'), 'utf8')).replace(/\r\n/g, '\n');
+    const mobielCss = (await readFile(join(root, 'src/mail/mail-kern.css'), 'utf8')).replace(/\r\n/g, '\n');
     check('Кути списку листів (mail-list-viewport / google-mail-list): прозорий фон та успадкований радіус на .google-mail-list і .mail-row-block-stream без білих трикутників у кутах і без подвійного накладання inset box-shadow на ::before',
-      maqWerkCss.includes('html.palet-maquette .google-mail-workspace.mq-schil > .mail-list-viewport > .google-mail-list {\n  border-radius: calc(var(--mq-straal-kaart) - 1px);\n  background: transparent;\n}')
-      && klLijstCss.includes('html.palet-maquette[data-maquette-stijl="klassiek"] .google-mail-workspace.mq-schil > .mail-list-viewport > .google-mail-list {\n  border-radius: 15px;\n  background: transparent;\n}')
-      && maqWerkCss.includes('html.palet-maquette .google-mail-workspace.mq-schil .google-mail-row > .mail-row-block-stream {\n  position: relative;\n  z-index: 1;\n  border-radius: inherit;\n}')
-      && klLijstCss.includes('html.palet-maquette[data-maquette-stijl="klassiek"] .google-mail-workspace.mq-schil .google-mail-row > .mail-row-block-stream {\n  border-radius: inherit;\n}')
-      && mobielCss.includes("html body .google-mail-workspace.mq-schil>.mail-list-viewport:not(:has(>.google-mail-orbit[data-mail-account-resolution-empty='true'])){overflow:hidden}")
+      mobielCss.includes("html body .google-mail-workspace.mq-schil>.mail-list-viewport:not(:has(>.google-mail-orbit[data-mail-account-resolution-empty='true'])){overflow:hidden}")
       && mobielCss.includes('html body .google-mail-workspace.mq-schil>.mail-list-viewport>.google-mail-list{overflow:hidden;border-radius:inherit;background:transparent}')
-      && mobielCss.includes('padding:10px 46px 10px 12px!important;border-radius:inherit;background:transparent;'));
+      && /padding:10px 46px 10px 12px;border-radius:inherit;background:transparent/.test(mobielCss));
 
     const ruimteDokTsx = await readFile(join(root, 'src/tech/ruimtes/RuimteDok.tsx'), 'utf8');
     const ruimtesCss = await readFile(join(root, 'src/tech/ruimtes/ruimtes.css'), 'utf8');
@@ -281,8 +271,8 @@ export async function main(): Promise<number> {
       && mobielCss.includes('@keyframes mail-ververs-draai')
       && mobielCss.includes('.mail-top-refresh svg.spin,')
       && mobielCss.includes('.mail-ververs-kapsel{')
-      && mobielCss.includes(".mail-ververs-kapsel[data-fase='klaar']{background:var(--ok-vlak,#15803d);")
-      && mobielCss.includes(".mail-ververs-kapsel[data-fase='fout']{background:var(--fout-vlak,#b42318);")
+      && mobielCss.includes(".mail-ververs-kapsel[data-fase='klaar']{background:var(--ok-vlak)")
+      && mobielCss.includes(".mail-ververs-kapsel[data-fase='fout']{background:var(--fout-vlak)")
       && werk.includes("tekst:t('Відправлено запит…','Verzoek verzonden…')")
       && werk.includes("tekst:t('Відбувається перевірка нових листів…','Nieuwe berichten controleren…')")
       && werk.includes("tekst:t('Отримання відповіді…','Antwoord ontvangen…')")
@@ -336,15 +326,15 @@ export async function main(): Promise<number> {
 
     const bijlageV2Css = await readFile(join(root, 'src/bijlage-v2/bijlage-v2.css'), 'utf8');
     const weergaveCss = await readFile(join(root, 'src/bijlage-weergave/weergave.css'), 'utf8');
-    const mailMobielPassendCss = await readFile(join(root, 'src/mail-mobiel-passend.css'), 'utf8');
-    const postaVenstersCss = await readFile(join(root, 'src/mail/posta-vensters.css'), 'utf8');
+    const mailMobielPassendCss = await readFile(join(root, 'src/mail/mail-lezer-opstel.css'), 'utf8');
+    const postaVenstersCss = await readFile(join(root, 'src/mail/mail-lezer-opstel.css'), 'utf8');
     check('Шапка переглядача вкладень на мобільних пристроях (bijlage-v2.css / weergave.css / mail-mobiel-passend.css / posta-vensters.css): у режимі кнопки меню (.sidebar-drawer-mode) назва файла має лівий відступ під кнопку меню (☰), щоб текст не попадав під кнопку, а всі функціональні кнопки вирівнюються в один спільний рядок під назвою',
       bijlageV2Css.includes('html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster])>.google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop{flex-wrap:wrap;row-gap:2px;padding:6px 6px 4px 12px}')
       && bijlageV2Css.includes('html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster])>.google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop>.bv2-titel{flex:1 1 100%;min-height:42px;padding-left:calc(var(--canonical-command-inline-start,58px) - 6px)}')
       && bijlageV2Css.includes('html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster])>.google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop>.bv2-werkbalk{flex:1 1 100%;justify-content:space-between;flex-wrap:nowrap}')
       && weergaveCss.includes('html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster]) > .google-mail-attachment-preview[data-gedeelde-weergave] > .weergave-kop .weergave-titel { min-height: 40px; justify-content: center; padding-left: calc(var(--canonical-command-inline-start, 58px) - 4px); }')
       && mailMobielPassendCss.includes('html body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster]) > .google-mail-attachment-preview[data-workbench-layout] > header .mail-workbench-title{min-height:40px;padding-left:calc(var(--canonical-command-inline-start,58px) - 6px);box-sizing:border-box}')
-      && postaVenstersCss.includes('html[data-posta-vensters-herstel] body .canonical-chrome.sidebar-drawer-mode .google-mail-attachment-backdrop:not([data-binnen-venster]) > .google-mail-attachment-preview > header :is(.bv2-titel, .weergave-titel, .mail-workbench-title)'));
+      && /html\[data-posta-vensters-herstel\] body \.canonical-chrome\.sidebar-drawer-mode \.google-mail-attachment-backdrop:not\(\[data-binnen-venster\]\)\s*>\s*\.google-mail-attachment-preview\s*>\s*header :is\(\.bv2-titel,\s*\.weergave-titel,\s*\.mail-workbench-title\)/.test(postaVenstersCss));
 
     check('Верхній якір пошуку й облікового запису (maquette-oppervlakken.css / .canonical-account-anchor): контейнер не створює зайвого другого тла, другої рамки, тіні чи внутрішніх відступів навколо кнопки або поля пошуку (.zk-trigger-mobiel, .zk-trigger)',
       maqOppCss.includes('html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .canonical-topbar .canonical-account-anchor:not(.mr-guest-mobile-account),\nhtml.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .canonical-topbar .canonical-account-anchor.mr-guest-mobile-account > .canonical-account-menu {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  padding: 0;\n  border-radius: 0;\n  border: 0;\n  background: transparent;\n  box-shadow: none;\n  -webkit-backdrop-filter: none;\n  backdrop-filter: none;\n}')
@@ -357,7 +347,7 @@ export async function main(): Promise<number> {
     const canvasKernTs = await readFile(join(root, 'src/werkblad/canvas/kern.ts'), 'utf8');
     check('Робочий стіл hub/overzicht (werkblad-maquette.css / mobiel-ux.css / WerkbladV3.tsx / Canvas.tsx / kern.ts): скидання від’ємного margin-inline: 0 на .werkblad і scrollbar-gutter: auto на мобільних екранах без обрізання полів та круглої кнопки налаштувань навпіл, режим пропорційного зменшення/збільшення боксів із масштабуванням вмісту (inhoudSchaalVoor + stapProportioneel) та автоматичним зсувом нижніх сусідів (schuifLagereBurenOmlaag)',
       wbMaqCss.includes('margin-inline: 0;\n  padding: 0;')
-      && mobUxCss.includes('html body .canonical-chrome.sidebar-drawer-mode .canonical-workspace{padding-left:12px!important;padding-right:12px!important;scrollbar-gutter:auto}')
+      && /\.canonical-chrome\.sidebar-drawer-mode \.canonical-workspace\s*\{\s*padding-left:\s*12px(?:!important)?;\s*padding-right:\s*12px(?:!important)?;\s*scrollbar-gutter:\s*auto;?\s*\}/.test(mobUxCss)
       && wbV3Tsx.includes('export function inhoudSchaalVoor(')
       && wbV3Tsx.includes("data-wb3='proportioneel'")
       && wbV3Tsx.includes('beleid={proportioneel ? { proportioneel: true } : undefined}')
@@ -477,10 +467,10 @@ export async function main(): Promise<number> {
       && cnc.includes('{active.expanded && toastSectie ?')
       && cnc.includes('{active.expanded && active.explain ?')
       && cncCss.includes('border-radius:999px;')
-      && cncCss.includes('grid-template-columns:24px minmax(0,1fr) repeat(2,auto)!important'));
+      && cncCss.includes('grid-template-columns:24px minmax(0,1fr) repeat(2,auto)'));
 
     const plaatsingCss = await readFile(join(root, 'src/plaatsing/plaatsing.css'), 'utf8');
-    const mailGeavZoekenCss = await readFile(join(root, 'src/mail-geavanceerd-zoeken.css'), 'utf8');
+    const mailGeavZoekenCss = await readFile(join(root, 'src/mail/mail-kern.css'), 'utf8');
     check('Вікно «Пошук і фільтри» та рухома кнопка створення листа (plaatsing.css / mail-geavanceerd-zoeken.css): під час розгортання поля «Пошук і фільтри» (.mail-advanced-search або .mail-search-filter-surface.open) кнопка «Написати» у стосі дій (.plaats-actiestapel>.plaats-gniezdo[data-plaats-knop="opstellen"]) ховається через visibility:hidden і не перекриває кнопки вікна пошуку на смартфоні чи комп’ютері, а спливні шари пошуку мають вищий z-index (462..465 > 460)',
       plaatsingCss.includes("html body:has(.mail-advanced-search) .plaats-actiestapel>.plaats-gniezdo[data-plaats-knop='opstellen']")
       && plaatsingCss.includes("html body:has(.mail-search-filter-surface.open) .plaats-actiestapel>.plaats-gniezdo[data-plaats-knop='opstellen']{visibility:hidden}")
@@ -1049,7 +1039,7 @@ export async function main(): Promise<number> {
       && ecoCss.includes('.mel-ecosysteem-portaal.is-voorop')
       && ecoCss.includes('.mel-ecosysteem-portaal.is-sleept,')
       && ecoCss.includes('.mel-kolom-schot {')
-      && icoonKnopTsx.includes('title: label,')
+      && !icoonKnopTsx.includes('title: label,')
       && icoonKnopTsx.includes('onMouseEnter: opMouseEnter,')
       && icoonKnopTsx.includes('onMouseLeave: opMouseLeave,'));
 

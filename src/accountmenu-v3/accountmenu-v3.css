@@ -753,9 +753,9 @@ html.theme-dark [data-account-menu-v3] .canonical-account-panel {
   display: inline-flex;
   align-items: center;
   line-height: 0;
-  filter: none !important;
-  mix-blend-mode: normal !important;
-  opacity: 1 !important;
+  filter: none;
+  mix-blend-mode: normal;
+  opacity: 1;
   forced-color-adjust: none;
 }
 
@@ -1436,7 +1436,7 @@ html.theme-dark [data-account-menu-v3] .canonical-account-panel {
 
 /* Червоною є ЛИШЕ сама піктограма виходу або вимкнення */
 [data-account-menu-v3] .am3-danger-icon {
-  color: var(--am3-danger-icon) !important;
+  color: var(--am3-danger-icon);
 }
 
 /* 5. Нижній рядок виходу 2А (Вийти з поточного | Вийти з усіх + кружечки) */
@@ -1589,10 +1589,10 @@ html.theme-dark [data-account-menu-v3] .canonical-account-panel {
   --canonical-line: var(--line, #dce2ea);
   --canonical-text: var(--text, #16202a);
   --canonical-muted: var(--muted, #556270);
-  padding: 0 !important;
+  padding: 0;
   border: 1px solid var(--am3-line);
   border-radius: 24px;
-  background: var(--am3-bg) !important;
+  background: var(--am3-bg);
   color: var(--am3-text);
   backdrop-filter: none;
 }
@@ -1631,6 +1631,7 @@ html.theme-dark [data-account-menu-v3] .canonical-account-panel {
 
 /* 7. Незалежне мобільне поверхневе вікно (<= 700 px) поверх бічної панелі та кутової групи екрана входу */
 [data-account-menu-v3].am3-mobiel-laag {
+  container-type: inline-size;
   position: fixed;
   inset: 0;
   z-index: 450;
@@ -1664,19 +1665,14 @@ html.theme-dark [data-account-menu-v3] .canonical-account-panel {
   overflow-x: hidden;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  transform: none !important;
+  transform: none;
   box-shadow: 0 20px 48px rgba(0, 0, 0, 0.34);
   z-index: 1;
 }
 
-.theme-plum-dark [data-account-menu-v3] .canonical-account-panel,
-html.theme-plum-dark [data-account-menu-v3] .canonical-account-panel {
-  --am3-danger-icon: #f87171;
-}
-
 [data-account-menu-v3] .am3-shell[data-am3-mobiel="ja"] .am3-resize-corner,
 [data-account-menu-v3] .am3-shell[data-am3-mobiel="ja"] .am3-scale-badge {
-  display: none !important;
+  display: none;
 }
 
 [data-account-menu-v3] .am3-shell .am3-mobiel-sluit {
@@ -2008,7 +2004,7 @@ html.theme-plum-dark [data-account-menu-v3] .canonical-account-panel {
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 640px) {
   [data-account-menu-v3] .am3-shell.am3-shell.am3-shell .am3-hero {
     padding: 16px 12px 12px;
   }
@@ -2152,7 +2148,7 @@ html.theme-plum-dark [data-account-menu-v3] .canonical-account-panel {
 }
 
 /* На смартфонах (<= 700 px) рядок «Тема» переходить на 2 збалансовані лінії (охоплює і 360–390 px, і ширші екрани 432–460 px) */
-@media (max-width: 700px) {
+@media (max-width: 640px) {
   [data-account-menu-v3] .am3-shell.am3-shell .am3-pref-row.is-theme-row {
     flex-wrap: wrap;
     gap: 7px;
@@ -2185,7 +2181,7 @@ html.theme-plum-dark [data-account-menu-v3] .canonical-account-panel {
 }
 
 /* На екранах <= 420 px 8 відтінків палітри стають у сітку 4x2 */
-@media (max-width: 420px) {
+@media (max-width: 640px) {
   [data-account-menu-v3] .am3-shell.am3-shell .am3-tints-row {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     row-gap: 10px;
@@ -2194,7 +2190,7 @@ html.theme-plum-dark [data-account-menu-v3] .canonical-account-panel {
 }
 
 /* Вузькі екрани (<= 360 px): охайна орбіта та одностовпцеві картки без обрізання написів */
-@media (max-width: 360px) {
+@media (max-width: 640px) {
   [data-account-menu-v3] .am3-shell.am3-shell.am3-shell .am3-orbit-wing.is-left {
     padding-right: 8px;
   }
@@ -2222,7 +2218,7 @@ html.theme-plum-dark [data-account-menu-v3] .canonical-account-panel {
 }
 
 /* Надвузькі екрани (<= 340 px): дворядковий вибір мови та ущільнений рядок теми без виходу за межі картки */
-@media (max-width: 340px) {
+@container (max-width: 340px) {
   [data-account-menu-v3] .am3-shell.am3-shell .am3-pref-row.is-lang-row {
     flex-wrap: wrap;
     gap: 7px;
@@ -2263,7 +2259,7 @@ html.theme-plum-dark [data-account-menu-v3] .canonical-account-panel {
 @media (hover: none) and (pointer: coarse) {
   [data-account-menu-v3] .am3-access-hover-tip,
   [data-account-menu-v3] .am3-resize-corner {
-    display: none !important;
+    display: none;
   }
 }
 

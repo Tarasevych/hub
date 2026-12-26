@@ -162,7 +162,7 @@ export async function main(): Promise<number> {
   );
   check(
     '2b CanoniekOmlijsting не перехоплює setPointerCapture і не запускає жест змахування закриття шухляди зсередини .menu-bellen',
-    omlijstingBron.includes("(event.target as Element|null)?.closest?.('.menu-bellen,.canonical-notification-panel,.am3-mobiel-laag,.canonical-account-portal'))return")
+    /\(event\.target as Element\|null\)\?\.closest\?\.\('[^']*\.menu-bellen,\.canonical-notification-panel,\.am3-mobiel-laag,\.canonical-account-portal'\)\)return/.test(omlijstingBron)
       && omlijstingBron.includes("target?.closest('.menu-bellen,.am3-mobiel-laag,.canonical-account-portal')")
       && omlijstingBron.includes('if(!direct&&belVastRef.current)return;')
       && omlijstingBron.includes('vastgezet={bel.vast}')

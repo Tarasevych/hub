@@ -5,10 +5,10 @@ import{useCallback,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from'
 import{createPortal}from'react-dom';
 import{useLeesVenster}from'./mail/LeesVenster';import{beeldenInstelling,beeldenVoor,useBeeldenAltijd}from'./mail/beelden-toestemming';import{useVoorraad,voorraadBruikbaar}from'./mail/beelden-voorraad';import{wisBeeldTegel,zetBeeldTegel,zetBeeldTegels,type TegelTekst}from'./mail/beeld-tegel';import{bewaardeMaat,maatTekst,onthoudMaat}from'./mail/beeld-maten';
 import{loadMailAttachmentBlob}from'./mail-bijlage-lader';
-import'./mail-bericht-tekst.css';
+import './mail/mail-lezer-opstel.css';
 import{sanitizeMailHtml}from'./mail-html-opschonen';
 import{pasMailDocumentAan,type MailBodyPassing}from'./mail-tekst-passend';
-import'./mail-mobiel-passend.css';
+
 import{heeftEigenDonkerOntwerp,maakInlineStijlVeilig,maakMailDonker,pasDonkereRegelsToe,verzamelDonkereRegels,type DonkerOpties}from'../shared/mail-donker';import{volgLogos}from'./mail-donker/logo-toets';import{themaKleuren,useDonkerThema,useMailDonkerKeuze}from'./mail-donker/weergave';import'./mail-donker/mail-donker.css';
 import{vertaaldDoorZin,type VertaalWeergave}from'../shared/ai-vertaling';import{TOON_ALINEA,wijsCitaatAan,type ToonAlinea}from'./mail/alinea-aanwijzen';
 export type MailInlineResource={providerAttachmentId:string;partPath:string;filename:string;contentType:string;sizeBytes:number;contentId:string;contentLocation:string;xAttachmentId:string;data:string};export type MailRenderBody={kind:'html'|'text';html:string;text:string;inlineResources:MailInlineResource[]};export type MailTranslationSegment={id:string;text:string};/**

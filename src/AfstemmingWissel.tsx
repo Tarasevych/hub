@@ -17,11 +17,10 @@ import type { AfstemmingSectie } from '../shared/afstemming-model';
 import { canonicalNavigationUrl } from './canoniek-navigatie';
 import {
   MaquetteAnkerRail,
-  MaquetteHeld,
   abonneerOpenLaag,
   type MaquetteAnkerItem,
-  type MaquetteHeldStatistiek,
 } from './maquette-kern';
+import SectieKop, { type SectieKopStatistiek } from './ontwerp/SectieKop';
 import { useIsMaquette } from './thema/gebruikThema';
 import './afstemming-vnext/afstemming-maquette.css';
 import './afstemming-vnext/afstemming-klassiek.css';
@@ -41,11 +40,8 @@ type AfvStand = {
 
 const HELD_TEKSTEN = {
   uk: {
-    bovenregel: 'ПРОГРАМНІ ШЛЮЗИ · ЗВІРКА ПРОДУКТУ',
     titelVoor: 'Задум, код і',
     titelCursief: 'підтверджені докази',
-    beschrijving:
-      'Єдиний простір звірки між ідеями власника, канонічним кодом та перевіреними свідченнями роботи продукту без припущень і самовільних схвалень.',
     primair: 'До доступу',
     secundair: 'Сховище таємниць',
     railTitelVnext: 'Розділи звірки',
@@ -54,11 +50,8 @@ const HELD_TEKSTEN = {
     statBewijs: 'перевірка доказів',
   },
   nl: {
-    bovenregel: 'PROGRAMMAPOORTEN · PRODUCTAFSTEMMING',
     titelVoor: 'Ontwerp, broncode en',
     titelCursief: 'bevestigd bewijs',
-    beschrijving:
-      'Eén afstemmingsruimte voor ideeën van de eigenaar, canonieke broncode en getoetste bewijzen van werking zonder aannames of eigenmachtige goedkeuring.',
     primair: 'Naar toegang',
     secundair: 'Geheimenkluis',
     railTitelVnext: 'Onderdelen afstemming',
@@ -187,7 +180,7 @@ export default function AfstemmingWissel({ lang, sourceOrigin, tabContext }: Pro
     ];
   }, [uk, stand, stuurVnextNav]);
 
-  const statistieken = useMemo<ReadonlyArray<MaquetteHeldStatistiek>>(
+  const statistieken = useMemo<ReadonlyArray<SectieKopStatistiek>>(
     () => [
       { waarde: stand.kaarten ?? 8, label: teksten.statOnderdelen },
       { waarde: 2, label: teksten.statAssen },
@@ -201,15 +194,11 @@ export default function AfstemmingWissel({ lang, sourceOrigin, tabContext }: Pro
   return (
     <div className='mq-schil afv-mq-schil' data-mq-dienst={isMaquette ? 'api' : undefined}>
       {isMaquette ? (
-        <MaquetteHeld
+        <SectieKop
           dienst='api'
           lang={taal}
-          modus='compact'
-          opslagSleutel='api-reconciliation'
-          bovenregel={teksten.bovenregel}
           titelVoor={teksten.titelVoor}
           titelCursief={teksten.titelCursief}
-          beschrijving={teksten.beschrijving}
           statistieken={statistieken}
           primair={{
             label: teksten.primair,

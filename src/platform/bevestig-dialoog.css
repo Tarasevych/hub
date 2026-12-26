@@ -26,5 +26,5 @@
 .bevestig-dialoog-ja.is-gevaar{border-color:var(--fout,#b42318);background:var(--fout-vlak,#b42318);color:var(--text-on-vlak,#fff)}
 .bevestig-dialoog-uitroep{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:color-mix(in srgb,currentColor 18%,transparent);font-weight:800;font-size:.8rem}
 .bevestig-dialoog-aantal{font-variant-numeric:tabular-nums;opacity:.9}
-@media (max-width:560px){.bevestig-dialoog-voet{flex-direction:column-reverse}.bevestig-dialoog-voet button{width:100%;min-height:46px}}
+@media (max-width:640px){.bevestig-dialoog-voet{flex-direction:column-reverse}.bevestig-dialoog-voet button{width:100%;min-height:46px}}
 @media (forced-colors:active){.bevestig-dialoog-ja,.bevestig-dialoog-annuleer{border:1px solid ButtonText}}

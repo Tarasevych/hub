@@ -1,6 +1,6 @@
 // Модульні регресійні перевірки VEILIG-002 (частина 2):
 //  1) veiligeWebUrl та schoonAppLijst (захист від javascript:/data:/vbscript:/file: і облікових даних в URL);
-//  2) XSS-захист посилань у TechMeldingenPaneel, MeldingenV2 та McpAppsWeergave;
+//  2) XSS-захист посилань у TechMeldingenPaneel, MeldingenPortaal та McpAppsWeergave;
 //  3) перевірка схваленого статусу в telegramRoutes та alleenGoedgekeurd;
 //  4) ізоляція сфер/видимості site_notifications, екранування ILIKE та справжній HTTP 429 + Retry-After у meldingEcosysteemRoutes;
 //  5) маскування приватних деталей інших користувачів у adminBootstrapData (maskeerDetailsVoorKijker) та перевірка baseUrl каталогів.
@@ -71,10 +71,11 @@ export async function main(): Promise<number> {
       gereinigdeApps[1].localUrl === 'http://127.0.0.1:4555/',
   );
 
-  // 2. Санітаризація посилань у TechMeldingenLijst, MeldingenV2 та McpAppsWeergave
+  // 2. Санітаризація посилань у TechMeldingenLijst, MeldingenPortaal та McpAppsWeergave
   nepBrowser('https://hub.tarasevych.com', 'uk');
   const { TechMeldingenLijst } = await import('../../src/meldingen/TechMeldingen');
-  const { default: MeldingenV2 } = await import('../../src/meldingen/v2/MeldingenV2');
+  const { bouwUniformeStroom, leesLokaalProfiel } = await import('../../src/meldingen/ecosysteem/ecosysteem-opslag');
+  const { default: MeldingenPortaal } = await import('../../src/meldingen/ecosysteem/MeldingenPortaal');
   const nu = Date.now();
   const techHtml = renderToStaticMarkup(
     createElement(TechMeldingenLijst, {
@@ -85,33 +86,62 @@ export async function main(): Promise<number> {
       ],
     }),
   );
-  const v2Html = renderToStaticMarkup(
-    createElement(MeldingenV2, {
-      lang: 'uk',
-      local: [],
-      server: [
-        { id: 'srv-xss', kind: 'mail', title: 'XSS пастка', message: 'Перевірка', createdAt: nu, link: 'javascript:alert(2)', ruimte: 'prive' },
-        { id: 'srv-ok', kind: 'mail', title: 'Коректний лист', message: 'Опис', createdAt: nu - 50, link: 'https://mail.tarasevych.com/postvak-in', ruimte: 'prive' },
-      ],
-      events: [],
-      readEvents: new Set<string>(),
-      regels: legeRegels(),
-      onReadLocal: () => undefined,
-      onReadEvent: () => undefined,
-      onMarkAll: () => undefined,
-      geluid: true,
-      onGeluid: () => undefined,
-      onSluiten: () => undefined,
-      nu,
-    }),
-  );
+  const xssStroom = bouwUniformeStroom({
+    lang: 'uk',
+    ruimte: 'prive',
+    subdomeinNu: 'hub',
+    serverGebeurtenissen: [],
+    paginaSignalen: [],
+    serverItems: [
+      { id: 'srv-xss', kind: 'mail', title: 'XSS пастка', message: 'Перевірка', createdAt: nu, link: 'javascript:alert(2)', ruimte: 'prive' },
+      { id: 'srv-ok', kind: 'mail', title: 'Коректний лист', message: 'Опис', createdAt: nu - 50, link: 'https://mail.tarasevych.com/postvak-in', ruimte: 'prive' },
+    ],
+    techItems: [],
+    localRows: [],
+    activityEvents: [],
+    activityRead: new Set(),
+    tellers: {},
+    weg: {},
+  });
+  const doc = globalThis.document as unknown as { body: unknown };
+  const oudBody = doc.body;
+  doc.body = null;
+  let portaalHtml = '';
+  try {
+    const profiel = leesLokaalProfiel('veilig-002-xss-test', 'prive');
+    profiel.standaardFilter = 'alle';
+    if (profiel.groepering) profiel.groepering.modus = 'uit';
+    portaalHtml = renderToStaticMarkup(
+      createElement(MeldingenPortaal, {
+        lang: 'uk',
+        open: true,
+        ruimte: 'prive',
+        subdomeinNu: 'hub',
+        profiel,
+        stroom: xssStroom,
+        laden: false,
+        sound: true,
+        onSluiten: () => undefined,
+        onOpenen: () => undefined,
+        onToggleSound: () => undefined,
+        onVervers: () => undefined,
+        onSlaGeometrieOp: () => undefined,
+        onStatusWijzigen: async () => undefined,
+        onOntleden: async () => ({ samenvatting: '', acties: [], bron: 'intern' as const }) as never,
+        onMarkAll: () => undefined,
+      }),
+    );
+  } finally {
+    doc.body = oudBody;
+  }
   const appsTsx = lees('src/McpAppsWeergave.tsx');
   check(
-    '2a TechMeldingenPaneel і MeldingenV2 блокують javascript:-посилання, а McpAppsWeergave використовує veiligeWebUrl і noopener',
+    '2a TechMeldingenPaneel і MeldingenPortaal блокують javascript:-посилання, а McpAppsWeergave використовує veiligeWebUrl і noopener',
     !techHtml.includes('javascript:') &&
       techHtml.includes('href="/instellingen?tab=uitrol"') &&
-      !v2Html.includes('javascript:') &&
-      v2Html.includes('href="https://mail.tarasevych.com/postvak-in"') &&
+      !portaalHtml.includes('javascript:') &&
+      portaalHtml.includes('XSS пастка') &&
+      portaalHtml.includes('href="https://mail.tarasevych.com/postvak-in"') &&
       appsTsx.includes('veiligeWebUrl(app.url') &&
       appsTsx.includes("rel='noopener noreferrer'"),
   );

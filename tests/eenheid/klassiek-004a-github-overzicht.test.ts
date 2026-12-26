@@ -77,7 +77,7 @@ export async function main(): Promise<number> {
       donkerHeldRegels[0].selectors.length === 1 &&
       donkerHeldRegels[0].selectors[0] ===
         'html.palet-maquette:not([data-maquette-stijl="klassiek"]) .gh-maquette-wikkel>.mq-held' &&
-      maquetteKlassiekCss.includes('--mq-kl-wit-accent: #181c24;'),
+      /--mq-kl-wit-accent:\s*(?:var\(--accent,\s*)?#181c24\)?;/.test(maquetteKlassiekCss),
     indigoTakken.join(' | '),
   );
 

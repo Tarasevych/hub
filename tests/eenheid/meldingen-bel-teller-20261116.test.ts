@@ -28,17 +28,12 @@ export async function main(): Promise<number> {
   check('centrum: venster krijgt dezelfde gefilterde bronnen (verborgen types weg, afgehandeld = gelezen)', centrum.includes('serverItems: ecoServerItems,') && centrum.includes('localRows: ecoLokaal,') && centrum.includes('activityRead: ecoActiviteitGelezen,') && /ecoServerItems = useMemo\(\(\) => server\.map\(/.test(centrum));
   check('centrum: stroom vooraf laden als het venster de gekozen vorm is', centrum.includes('telVooraf: ecosysteemActief,'));
 
-  const v2 = lees('src/meldingen/v2/MeldingenV2.tsx');
-  check('compacte panel: meldt «Нові» zonder filters, met wat tot sluiten blijft staan', v2.includes("sectieLijst(groepen, 'nieuw', nu, { vastNieuw: vastNieuw.current })") && v2.includes('meldNieuw?.(nieuwVoorBel)'));
   const opslag = lees('src/meldingen/ecosysteem/ecosysteem-opslag.ts');
-  check('opslag: telVooraf laadt de stroom één keer (geen extra interval)', /if \(opties\.telVooraf\) void verversStroom\(\);\n  \}, \[opties\.telVooraf, verversStroom\]\);/.test(opslag));
-
-  // Mitka's: een getal alleen bij «Нові»; elk nieuw item draagt «Нове · n з N», gelezen items «Прочитане» (kleur + tekst).
-  check('tabs: getal alleen bij «Нові» (ook in de naam voor de schermlezer)', v2.includes("aria-label={s === 'nieuw' ? `${naam}: ${n}` : naam}") && v2.includes("{s === 'nieuw' ? <span className='mv2-n' data-n={n}>"));
-  check('rij: volgnummer uit dezelfde lijst «Нові» als de tab', v2.includes('new Map(sectieLijsten.nieuw.map((g, i) => [g.sleutel, i + 1] as const))') && v2.includes('t(`Нове · ${nr} з ${nieuwNr.size}`, `Nieuw · ${nr} van ${nieuwNr.size}`)'));
-  check('rij: «Прочитане» voor wat al gezien is, met uitleg in de tooltip', v2.includes("data-mv2-merk='gelezen'") && v2.includes('у число біля дзвіночка воно не входить'));
-  const css = lees('src/meldingen/v2/meldingen-v2.css');
-  check('css: nieuw = accentkleur + streep, gelezen = grijs', /\.mv2-merk\.is-nieuw\{background:var\(--accent\)/.test(css) && css.includes(".mv2-rij[data-merk='nieuw']{box-shadow:inset 3px 0 0 var(--accent)") && /\.mv2-merk\.is-gelezen\{[^}]*color:var\(--muted\)/.test(css));
+  check('opslag: telVooraf laadt de stroom één keer (geen extra interval)', /if \(opties\.telVooraf\) void verversStroom\(\);\s*\}, \[opties\.telVooraf, verversStroom\]\);/.test(opslag));
+  const kaart = lees('src/meldingen/ecosysteem/MeldingVeegKaart.tsx');
+  const css = lees('src/meldingen/ecosysteem/meldingen-ecosysteem.css');
+  check('ecosysteem-portaal: ongelezen en gelezen staten zijn duidelijk onderscheiden in kaart en CSS',
+    portaal.includes('puls-voet-teller') && kaart.includes('is-ongelezen') && css.includes('.is-ongelezen'));
 
   return einde();
 }

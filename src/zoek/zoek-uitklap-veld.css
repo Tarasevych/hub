@@ -40,7 +40,7 @@ html.palet-maquette .zk-uitklap.is-veld[data-zoek-palet]{--zk-rand-actief:color-
   :root .zk-uitklap.is-veld[data-zoek-palet],:root .zk-uitklap.is-veld[data-zoek-palet]>.zk-veld>.zk-pop-kader{transition:none}
 }
 /* ---------------------------------------------------------------- telefoon (laatste blok van het bestand) */
-@media (max-width:900px){
+@media (max-width:960px){
   :root .zk-uitklap.is-veld[data-zoek-palet]{--zk-h:var(--tik-hoogte-mobiel,44px)}
   :root .zk-uitklap.is-veld[data-zoek-palet]>.zk-veld>.zk-pop-kader{max-height:calc(100dvh - var(--zk-h) - 24px);overflow:auto}
 }

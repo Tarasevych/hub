@@ -7,6 +7,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {verborgenVoorAi} from './menselijke-actie'; // SEC-002 extensie-09 (g10a-3): eenmalige geheimen leest de AI-extensie niet
 import {Check,ChevronDown,Clock,Copy,History,KeyRound,Link2,Plus,Share2,Ticket,Users,X} from 'lucide-react';
+import IcoonActieKnop from './ontwerp/IcoonActieKnop';
 import {Qr} from './platform/Qr'; // IDENTITEIT-014: спільний QR (той самий і для ключа автентифікатора)
 import {api} from './platform/client';
 import {swrPost} from './lees-cache';
@@ -108,9 +109,9 @@ export function Toegangscodes({lang,context}:{lang:Lang;context:Record<string,un
             <small>{tr(lang,'Людина відкриває посилання або вводить код на id.tarasevych.com/toegang. Ми зберігаємо лише відбиток коду — пізніше його не показати.','De persoon opent de link of voert de code in op id.tarasevych.com/toegang. We bewaren alleen een vingerafdruk van de code — later tonen kan niet.')}</small>
             <div className='access-plane-actions'>
               <button type='button' onClick={()=>void kopieer(getoond.code,tr(lang,'Код скопійовано.','Code gekopieerd.'))}><Copy/>{tr(lang,'Копіювати код','Code kopiëren')}</button>
-              <button type='button' className='secondary' onClick={()=>void kopieer(getoond.link,tr(lang,'Посилання скопійовано.','Link gekopieerd.'))}><Link2/>{tr(lang,'Копіювати посилання','Link kopiëren')}</button>
-              {typeof navigator.share==='function'&&<button type='button' className='secondary' onClick={()=>void delen()}><Share2/>{tr(lang,'Поділитися','Delen')}</button>}
-              <button type='button' className='secondary' onClick={()=>{setGetoond(null);setMelding('');}}><Check/>{tr(lang,'Готово','Klaar')}</button>
+              <IcoonActieKnop icoon={<Link2 size={15}/>} className='secondary' label={tr(lang,'Копіювати посилання','Link kopiëren')} onClick={()=>void kopieer(getoond.link,tr(lang,'Посилання скопійовано.','Link gekopieerd.'))}/>
+              {typeof navigator.share==='function'&&<IcoonActieKnop icoon={<Share2 size={15}/>} className='secondary' label={tr(lang,'Поділитися','Delen')} onClick={()=>void delen()}/>}
+              <IcoonActieKnop icoon={<Check size={15}/>} className='secondary' label={tr(lang,'Готово','Klaar')} onClick={()=>{setGetoond(null);setMelding('');}}/>
             </div>
           </div>
         </div>
@@ -145,7 +146,7 @@ export function Toegangscodes({lang,context}:{lang:Lang;context:Record<string,un
         <small className='access-plane-hint-line'>{tr(lang,'Далі потрібне підтвердження ключем доступу, кодом із застосунку або кодом відновлення.','Daarna is bevestiging met passkey, app-code of herstelcode nodig.')}</small>
         <div className='access-plane-actions'>
           <button type='submit' disabled={!!bezig||!kanMaken}><KeyRound/>{bezig==='maken'?tr(lang,'Створення…','Bezig…'):tr(lang,'Створити код','Code maken')}</button>
-          <button type='button' className='secondary' onClick={()=>setNieuw(null)}><X/>{tr(lang,'Скасувати','Annuleren')}</button>
+          <IcoonActieKnop icoon={<X size={15}/>} className='secondary' label={tr(lang,'Скасувати','Annuleren')} onClick={()=>setNieuw(null)}/>
         </div>
       </form>}
       {data?.codes.map(c=><CodeRij key={c.id} lang={lang} c={c} scopes={data.scopes} presets={data.presets} context={context} notities={notities} onChange={()=>laden()}/>)}
@@ -184,7 +185,7 @@ function CodeRij({lang,c,scopes,presets,context,notities,onChange}:{lang:Lang;c:
         <RedenVeld lang={lang} id={`reden-code-${c.id}`} waarde={reden} zet={setReden} disabled={bezig}/>
         <div className='access-plane-actions'>
           <button type='button' className='danger' disabled={bezig||!redenOk(reden)} onClick={()=>void doe('/api/owner/access/toegangscodes/intrekken',{id:c.id,reden})}><X/>{tr(lang,'Відкликати код','Code intrekken')}</button>
-          <button type='button' className='secondary' onClick={()=>setModus('')}>{tr(lang,'Скасувати','Annuleren')}</button>
+          <IcoonActieKnop icoon={<X size={15}/>} className='secondary' label={tr(lang,'Скасувати','Annuleren')} onClick={()=>setModus('')}/>
         </div>
       </div>}
       {modus==='verloop'&&<div className='access-plane-confirm' role='group' data-bevestig='code-verloop'>
@@ -192,7 +193,7 @@ function CodeRij({lang,c,scopes,presets,context,notities,onChange}:{lang:Lang;c:
         <small className='access-plane-hint-line'>{verlenging?tr(lang,'Це продовження: потрібне підтвердження ключем доступу, кодом із застосунку або кодом відновлення.','Dit is een verlenging: bevestiging met passkey, app-code of herstelcode is nodig.'):tr(lang,'Скоротити строк можна без додаткового підтвердження; активні гостьові сесії теж скоротяться.','Inkorten kan zonder extra bevestiging; actieve gastsessies worden ook korter.')}</small>
         <div className='access-plane-actions'>
           <button type='button' disabled={bezig} onClick={()=>void doe('/api/owner/access/toegangscodes/wijzigen',{id:c.id,verloop:verloopVoorServer(verloop)})}><Check/>{tr(lang,'Зберегти строк','Geldigheid opslaan')}</button>
-          <button type='button' className='secondary' onClick={()=>setModus('')}>{tr(lang,'Скасувати','Annuleren')}</button>
+          <IcoonActieKnop icoon={<X size={15}/>} className='secondary' label={tr(lang,'Скасувати','Annuleren')} onClick={()=>setModus('')}/>
         </div>
       </div>}
       {fout&&<small className='toegang-fout' role='alert'>{fout}</small>}
@@ -211,8 +212,8 @@ function CodeRij({lang,c,scopes,presets,context,notities,onChange}:{lang:Lang;c:
     {/* ID-05: een verlopen code heeft geen acties meer (niets te verlengen of in te trekken); alleen actief/gebruikt. */}
     {c.status==='verlopen'&&!modus&&<p className='access-plane-hint-line' data-code-verlopen={c.id}>{tr(lang,'Строк минув — код більше не діє. Створіть новий код, якщо доступ ще потрібен.','Verlopen — de code werkt niet meer. Maak een nieuwe code als toegang nog nodig is.')}</p>}
     {c.status!=='ingetrokken'&&c.status!=='verlopen'&&!modus&&<div className='access-plane-row-actions'>
-      <button type='button' className='secondary' disabled={bezig} onClick={()=>{setFout('');setModus('verloop');}}><Clock/>{tr(lang,'Змінити строк','Geldigheid wijzigen')}</button>
-      <button type='button' className='secondary' disabled={bezig} onClick={()=>{setFout('');setReden('');setModus('intrekken');}}><X/>{tr(lang,'Відкликати','Intrekken')}</button>
+      <IcoonActieKnop icoon={<Clock size={15}/>} className='secondary' disabled={bezig} label={tr(lang,'Змінити строк','Geldigheid wijzigen')} onClick={()=>{setFout('');setModus('verloop');}}/>
+      <IcoonActieKnop icoon={<X size={15}/>} toon='primair-fout' className='secondary' disabled={bezig} label={tr(lang,'Відкликати','Intrekken')} onClick={()=>{setFout('');setReden('');setModus('intrekken');}}/>
     </div>}
   </div>;
 }

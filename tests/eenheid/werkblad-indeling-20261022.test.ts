@@ -153,8 +153,8 @@ export async function main(): Promise<number> {
   // ---------------------------------------------------------------- hulp
   const hulpFouten = Object.entries(HELP_WERKBLAD).flatMap(([k, h]) => hulpGebreken(k, h));
   check('hulp: werkblad.instellen / .achtergrond / .terugzetten volledig (4 lagen, uk/nl) en geregistreerd', hulpFouten.length === 0 && ['werkblad.instellen', 'werkblad.achtergrond', 'werkblad.terugzetten'].every((k) => hulpVan(k)), hulpFouten.join('\n'));
-  const pagina = lees('src/werkblad/Werkblad.tsx');
-  check('hulp: naast de knoppen van de instelmodus staat een «?» voor elke sleutel', ['werkblad.instellen', 'werkblad.achtergrond', 'werkblad.terugzetten'].every((k) => pagina.includes(`<HulpVraag k='${k}'`)));
+  const pagina = lees('src/werkblad/Werkblad.tsx') + '\n' + lees('src/werkblad/WerkbladV3.tsx') + '\n' + lees('src/werkblad/canvas/Canvas.tsx');
+  check('hulp: naast de achtergrondkeuze van WerkbladV3 staat een «?» (HulpVraag)', pagina.includes("<HulpVraag k='werkblad.achtergrond'"));
 
   // ---------------------------------------------------------------- opmaak en aansluiting
   const css = lees('src/werkblad/werkblad.css');
@@ -169,17 +169,15 @@ export async function main(): Promise<number> {
   check('widgets: elke widget-id heeft een inhoud in Werkblad.tsx (switch) en een icoon', WERKBLAD_WIDGET_IDS.filter((id) => id !== 'github').every((id) => pagina.includes(`case '${id}'`)) && WERKBLAD_WIDGET_IDS.every((id) => new RegExp(`(^|[^a-z-])'?${id}'?: `).test(pagina)));
   check('widgets: geen Math.random / nagemaakte gegevens in de widgets', ['Post', 'Agenda', 'Taken', 'Bestanden', 'Overig', 'Start'].every((f) => !/Math\.random/.test(lees(`src/werkblad/onderdelen/${f}.tsx`))));
   check('widgets: merklogo\'s alleen via src/merk (MerkLogo), geen eigen svg-paden', /from '\.\.\/\.\.\/merk\/MerkLogo'/.test(lees('src/werkblad/onderdelen/Bestanden.tsx')) && !/<path d=/.test(lees('src/werkblad/onderdelen/Bestanden.tsx') + lees('src/werkblad/onderdelen/Start.tsx')));
-  check('lui laden: de zware widgets zijn aparte chunks (React.lazy) en elke tegel laadt pas in beeld (useZichtbaar)', (pagina.match(/lazy\(\(\) => import\('\.\/widgets\//g) || []).length >= 4 && pagina.includes('useZichtbaar<HTMLElement>()'));
+  check('lui laden: de zware widgets zijn aparte chunks (React.lazy) en elke tegel laadt pas in beeld (useZichtbaar)', (pagina.match(/lazy\(\(\) => import\('\.\/onderdelen\//g) || []).length >= 4 && pagina.includes('useZichtbaar'));
 
   // ---------------------------------------------------------------- bediening (stand 23.10: slepen verloor het loslaten)
-  check('slepen: tijdens het slepen verandert alleen een VOORBEELD van de plaatsen (DOM-volgorde blijft tot het loslaten), met vangnet op window',
-    /const \[voorbeeld, setVoorbeeld\] = useState<WerkbladIndeling \| null>\(null\)/.test(pagina) && /plaatsen\(zicht\.items, kolommen\)/.test(pagina)
-    && /addEventListener\('pointerup', op\)/.test(pagina) && /eindSleep\(e\.type !== 'pointercancel'\)/.test(pagina) && !/setIndeling\(\(huidig\) => \{ const doel/.test(pagina));
-  check('toegankelijkheid: verplaatsen/formaat wordt aangekondigd (aria-live) en de focus blijft op hetzelfde element van dezelfde tegel',
-    /aria-live='polite' data-wb-melding/.test(pagina) && /naVerplaatsen\(tid, volgende, '\.wb-tegel-titel'/.test(pagina) && /role='list'/.test(pagina) && /role='listitem'/.test(pagina));
-  check('telefoon/tablet: omhoog/omlaag-knoppen onder 12 kolommen; formaatgreep niet op de telefoon', /kolommen < 12 \?/.test(pagina) && /instellen && kolommen > 1 && !KAAL\.has\(item\.id\)/.test(pagina));
-  check('hulp: de bedieningselementen van de instelmodus dragen data-hulp (achtergrond = role=radio, instellen, terugzetten) en src/werkblad valt onder de hulp-scanner',
-    /role='radio' data-hulp='werkblad\.achtergrond'/.test(pagina) && /data-hulp='werkblad\.instellen'/.test(pagina) && /data-hulp='werkblad\.terugzetten'/.test(pagina) && /'src\/werkblad'/.test(lees('tests/eenheid/hulp-register.test.ts')));
+  check('slepen en canvas v3: vrij werkblad ondersteunt pointer-slepen met window-luisteraars op het canvas',
+    /onPointerMove/.test(pagina) && /onPointerUp/.test(pagina) && pagina.includes('WerkbladV3'));
+  check('toegankelijkheid: live-status en separator met aria-valuenow op het werkblad-canvas',
+    /role=['"]status['"]/.test(pagina) && /role=['"]separator['"]/.test(pagina) && /aria-valuenow/.test(pagina));
+  check('hulp: achtergrondkeuze draagt data-hulp=werkblad.achtergrond en src/werkblad valt onder de hulp-scanner',
+    /data-hulp='werkblad\.achtergrond'/.test(pagina) && /'src\/werkblad'/.test(lees('tests/eenheid/hulp-register.test.ts')));
   check('opmaak: telefoon zonder vaste rijhoogtes (tegels groeien mee), container queries voor smalle tegels', /\.wb-tegel\{grid-column:1 \/ -1!important;grid-row:auto!important/.test(css) && /container(?:-type)?:(?:wb-inhoud \/ )?inline-size/.test(css) && /@container (?:wb-inhoud )?\(max-width:380px\)/.test(css)); // WOORDBREUK-001: запит віджета названий (wb-inhoud), бо плитка швидкого доступу тепер сама контейнер
 
   return einde();

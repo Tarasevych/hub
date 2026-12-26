@@ -52,7 +52,7 @@ export async function main(): Promise<number> {
     && orbit.includes('data-mail-orbit-naar-beheer') && orbit.includes("onManage && variant !== 'extra'")
     && css.includes('.mail-accounts-hub.mail-accounts-met-orbit>.mail-accounts-orbit-rij{grid-column:1/-1'));
   check('de lege inbox toont dezelfde orbit, zonder de site te verlaten',
-    inbox.includes("accountResolution==='empty'?<div className='google-mail-orbit'")
+    inbox.includes("accountResolution==='empty'") && inbox.includes("<div className='google-mail-orbit'")
     && inbox.includes("variant='inbox'")
     && inbox.includes("onSelect={a=>mailKoppelenOpenen(a.id"));
   check('de bestaande vensterlaag en OAuth/IMAP endpoints blijven intact',

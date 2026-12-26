@@ -11,7 +11,6 @@ export async function main(): Promise<number> {
   const { check, einde } = checker('gemini-004-agenten-ankers-20261117');
   const mcp = lees('src/McpDienstWeergave.tsx');
   const pagina = lees('src/agenten/AgentenPagina.tsx');
-  const hub = lees('src/agenten/VerbindingenHub.tsx');
   const css = lees('src/mcp-domein.css');
   const e2e = lees('tests/e2e/agenten.e2e.ts');
 
@@ -62,8 +61,8 @@ export async function main(): Promise<number> {
   );
 
   check(
-    '6 сусідні панелі (VerbindingenHub.tsx) зберігають власний TabsRij',
-    hub.includes('<TabsRij') && hub.includes("navKlasse='ag-tabs'"),
+    '6 сусідні панелі (Diagnostiek.tsx) зберігають власний TabsRij',
+    lees('src/diagnostiek/Diagnostiek.tsx').includes('<TabsRij'),
   );
 
   check(

@@ -16,15 +16,6 @@ import {
   telegramControle,
 } from '../../backend/aanmeld-koppel';
 import { accessSnapshot } from '../../backend/toegangslaag';
-import {
-  ANKER_NAAR_KAART,
-  filterKaarten,
-  isAanbieder,
-  isVeiligPad,
-  snapshotNaarKaartenV2,
-  staatLabel,
-  weergaveGroep,
-} from '../../src/aanmeldmethoden-v2/aanmeldmethoden-model';
 import { checker } from './hulp/nep-google';
 import { nepAanbieder } from './hulp/nep-aanbieder';
 
@@ -76,16 +67,16 @@ export async function main(): Promise<number> {
       await pool.query<{ sleutel: string; omschrijving: string; aan: boolean; standaard: boolean }>(
         `SELECT sleutel, omschrijving, aan, standaard
            FROM app.feature_flags
-          WHERE sleutel IN ('aanmeldmethoden-kaart-v2', 'telegram-aanmeld-maket-v1')
+          WHERE sleutel IN ('telegram-aanmeld-maket-v1')
           ORDER BY sleutel`,
       )
     ).rows;
     check(
-      'обидва нові прапорці присутні в app.feature_flags із двомовним описом ≤ 300 символів',
-      vlagRijen.length === 2 &&
+      'активний прапорець telegram-aanmeld-maket-v1 присутній в app.feature_flags із двомовним описом ≤ 300 символів',
+      vlagRijen.length === 1 &&
         vlagRijen.every((r) => r.omschrijving.includes(' | ') && r.omschrijving.length <= 300),
     );
-    for (const sl of ['aanmeldmethoden-kaart-v2', 'telegram-aanmeld-maket-v1', 'telegram-v2']) {
+    for (const sl of ['telegram-aanmeld-maket-v1', 'telegram-v2']) {
       const u = VLAG_UITLEG[sl];
       check(
         `VLAG_UITLEG['${sl}'] має непорожні двомовні поля naam, wat, wanneer, gevolg`,
@@ -93,124 +84,11 @@ export async function main(): Promise<number> {
       );
     }
 
-    // ---------------------------------------------------------------- 2. Чиста модель UI-015A (aanmeldmethoden-model.ts)
+    // ---------------------------------------------------------------- 2. AanmeldVnextPanelen (єдиний канонічний режим без застарілого v2)
     check(
-      'isVeiligPad пропускає лише відносні шляхи з однією початковою косою рискою',
-      isVeiligPad('/api/owner/aanmeld/vnext/start') &&
-        !isVeiligPad('//boosdoener.invalid/pad') &&
-        !isVeiligPad('https://boosdoener.invalid/pad') &&
-        !isVeiligPad('/pad met spatie') &&
-        !isVeiligPad('/pad\\terug'),
-    );
-    check(
-      'isAanbieder відхиляє невідомі статуси або відсутнє булеве поле kanLosmaken',
-      isAanbieder({ id: 'microsoft', status: 'actief', kanLosmaken: true }) &&
-        !isAanbieder({ id: 'microsoft', status: 'verzonnen', kanLosmaken: true }) &&
-        !isAanbieder({ id: 'microsoft', status: 'actief' }),
-    );
-
-    const ladenKaarten = snapshotNaarKaartenV2('laden');
-    check(
-      'фаза laden: усі картки перебувають у стані loading без фальшивого Підключено',
-      ladenKaarten.length >= 9 && ladenKaarten.every((k) => k.staat === 'loading' && k.actie === 'none'),
-    );
-    const foutKaarten = snapshotNaarKaartenV2('fout');
-    check(
-      'фаза fout: основні способи входу переходять у чесний стан unknown з дією retry',
-      foutKaarten.find((k) => k.id === 'google')?.staat === 'unknown' &&
-        foutKaarten.find((k) => k.id === 'google')?.actie === 'retry',
-    );
-    const geenToegang = snapshotNaarKaartenV2('geen-toegang');
-    check(
-      'фаза geen-toegang: картка Google показує unavailable із двомовною причиною «Немає доступу» / «Geen toegang»',
-      geenToegang.find((k) => k.id === 'google')?.staat === 'unavailable' &&
-        geenToegang.find((k) => k.id === 'google')?.reden?.uk === 'Немає доступу' &&
-        geenToegang.find((k) => k.id === 'google')?.reden?.nl === 'Geen toegang',
-    );
-
-    const klaarKaarten = snapshotNaarKaartenV2('klaar', {
-      methods: [
-        { id: 'google', enabled: true, configured: true, bound: true, status: 'active' },
-        { id: 'password', enabled: true, configured: true, bound: true, status: 'active' },
-      ],
-      factors: [
-        { id: 'passkey', enabled: true, enrolled: true, status: 'active', count: 2 },
-        { id: 'totp', enabled: true, enrolled: false, status: 'not_enrolled' },
-        { id: 'recovery', enabled: true, enrolled: true, status: 'active', remaining: 2 },
-      ],
-      bindings: [{ method: 'google', email: 'eigenaar@voorbeeld.invalid', status: 'active' }],
-      lockout: { protected: true },
-      password: { configured: true, mustChange: true },
-      totp: { enrolled: false },
-      aanbieders: [
-        {
-          id: 'microsoft',
-          status: 'actief',
-          accountLabel: 'pa…@voorbeeld.invalid',
-          gekoppeldOp: '2026-11-22T12:00:00.000Z',
-          kanLosmaken: false,
-          losmaakUrl: '/api/owner/aanmeld/vnext/ontkoppel',
-        },
-        {
-          id: 'discord',
-          status: 'gereed-om-te-koppelen',
-          actieKoppelUrl: '/api/owner/aanmeld/vnext/start',
-          kanLosmaken: false,
-        },
-        {
-          id: 'apple',
-          status: 'gereed-om-te-koppelen',
-          actieKoppelUrl: 'https://kwaad.invalid/stelen',
-          kanLosmaken: false,
-        },
-        {
-          id: 'telegram',
-          status: 'niet-geconfigureerd',
-          kanLosmaken: false,
-        },
-      ],
-    });
-    const gKaart = klaarKaarten.find((k) => k.id === 'google')!;
-    const pwKaart = klaarKaarten.find((k) => k.id === 'password')!;
-    const rcKaart = klaarKaarten.find((k) => k.id === 'recovery')!;
-    const msKaart = klaarKaarten.find((k) => k.id === 'aanbieder:microsoft')!;
-    const dcKaart = klaarKaarten.find((k) => k.id === 'aanbieder:discord')!;
-    const apKaart = klaarKaarten.find((k) => k.id === 'aanbieder:apple')!;
-    check(
-      'захист останнього способу входу (beschermd: true) і відсутність вигаданих відсотків 100%',
-      gKaart.beschermd === true &&
-        Boolean(gKaart.reden?.uk && gKaart.reden?.nl) &&
-        !JSON.stringify(klaarKaarten).includes('100%'),
-    );
-    check(
-      'тимчасовий пароль і малий залишок кодів відновлення (≤ 2) отримують стан attention',
-      pwKaart.staat === 'attention' && rcKaart.staat === 'attention',
-    );
-    check(
-      'зовнішні постачальники: активний Microsoft у групі verbonden, готовий Discord має connect, а небезпечний URL Apple знижено до unknown',
-      weergaveGroep(msKaart) === 'verbonden' &&
-        staatLabel(msKaart, 'uk') === 'Підключено' &&
-        staatLabel(msKaart, 'nl') === 'Gekoppeld' &&
-        dcKaart.staat === 'ready' &&
-        dcKaart.actie === 'connect' &&
-        apKaart.staat === 'unknown' &&
-        apKaart.actie === 'none',
-    );
-    check(
-      'двомовний пошук filterKaarten знаходить і українською («відновлення»), і нідерландською («sleutel»)',
-      filterKaarten(klaarKaarten, 'alle', 'ВІДНОВЛЕННЯ').some((k) => k.id === 'recovery') &&
-        filterKaarten(klaarKaarten, 'alle', 'sleutels').some((k) => k.id === 'passkey') &&
-        filterKaarten(klaarKaarten, 'alle', '', 'recovery').every((k) => k.id === 'recovery' || k.id === 'vault'),
-    );
-    check(
-      'усі 5 канонічних якорів AANMELD_ANKERS відображені у ANKER_NAAR_KAART, а каталог public/aanmeldmethoden відсутній',
-      AANMELD_ANKERS.every((a) => Boolean(ANKER_NAAR_KAART[a])) && !existsSync('public/aanmeldmethoden'),
-    );
-    const v2Bestanden = readdirSync('src/aanmeldmethoden-v2').map((f) => lees(`src/aanmeldmethoden-v2/${f}`)).join('\n');
-    check(
-      'компоненти src/aanmeldmethoden-v2 використовують єдиний реєстр марок MethodeMerk, а AanmeldVnextPanelen має єдиний вигляд без перемикача макетів і без дублювання Telegram',
-      v2Bestanden.includes('MethodeMerk') &&
-        !v2Bestanden.includes('/aanmeldmethoden/') &&
+      'AanmeldVnextPanelen має єдиний вигляд без перемикача макетів, без public/aanmeldmethoden і без дублювання Telegram',
+      !existsSync('public/aanmeldmethoden') &&
+        AANMELD_ANKERS.length >= 5 &&
         !lees('src/aanmeld-vnext/AanmeldVnextPanelen.tsx').includes('amv-weergave-balk') &&
         lees('src/aanmeld-vnext/AanmeldVnextPanelen.tsx').includes("p.telegramSectie ? ['telegram'] : []"),
     );

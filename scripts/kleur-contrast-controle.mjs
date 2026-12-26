@@ -25,7 +25,7 @@ function parseerTokens(css) {
   css = css.replace(/\/\*[\s\S]*?\*\//g, '');
   while ((m = re.exec(css))) {
     const sel = m[1].trim(), body = m[2];
-    const donker = /theme-dark|theme-plum-dark/.test(sel), licht = /:root|theme-light|theme-plum-light/.test(sel);
+    const donker = /theme-dark/.test(sel), licht = /:root|theme-light/.test(sel);
     if (!donker && !licht) continue;
     for (const d of body.split(';')) {
       const i = d.indexOf(':'); if (i < 0) continue;
@@ -39,7 +39,7 @@ function parseerTokens(css) {
 // canoniek-omlijsting.css: .canonical-chrome.theme-light{…} enz.
 function parseerChrome(css) {
   const uit = {};
-  for (const naam of ['theme-light', 'theme-dark', 'theme-plum-light', 'theme-plum-dark']) {
+  for (const naam of ['theme-light', 'theme-dark']) {
     const m = css.match(new RegExp(`\\.canonical-chrome\\.${naam}\\{([^}]*)\\}`));
     if (!m) throw new Error(`canoniek-omlijsting.css: .canonical-chrome.${naam} niet gevonden`);
     const w = {};

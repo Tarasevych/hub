@@ -1236,7 +1236,7 @@ export function mountUitrolRecentV3Runtime(
           verbCleared: 'очистив',
           color: '#ea580c',
           provider: 'browser',
-          providerLabel: 'Акаунт сайту',
+          providerLabel: 'Обліковий запис сайту',
           avatar: '',
           photo: svgPortraitData('#ffedd5', '#3f2312', '#ea580c', '#f4c7a1'),
           initials: 'ІМ'
@@ -1294,7 +1294,7 @@ export function mountUitrolRecentV3Runtime(
           role: 'DevOps',
           color: '#059669',
           provider: 'browser',
-          providerLabel: 'Акаунт сайту',
+          providerLabel: 'Обліковий запис сайту',
           avatar: '',
           photo: svgPortraitData('#d1fae5', '#064e3b', '#059669', '#f3c5a2'),
           initials: 'ТГ'
@@ -1317,7 +1317,7 @@ export function mountUitrolRecentV3Runtime(
           role: 'Аудитор',
           color: '#0891b2',
           provider: 'browser',
-          providerLabel: 'Акаунт сайту',
+          providerLabel: 'Обліковий запис сайту',
           avatar: '',
           photo: svgPortraitData('#cffafe', '#4a2511', '#0891b2', '#fad9be'),
           initials: 'НП'
@@ -1411,7 +1411,7 @@ export function mountUitrolRecentV3Runtime(
           role: 'Учасник',
           color: '#475569',
           provider: 'browser',
-          providerLabel: 'Акаунт сайту',
+          providerLabel: 'Обліковий запис сайту',
           avatar: '',
           initials
         };
@@ -1431,7 +1431,7 @@ export function mountUitrolRecentV3Runtime(
         const cfg = opts || {};
         const roleTxt = cfg.roleLabel || trDyn(a.role) || uiText('Учасник', 'Deelnemer');
         const provKey = a.provider || 'github';
-        const provText = trDyn(a.providerLabel) || ((BRANDS[provKey] && BRANDS[provKey].name) || uiText('Акаунт', 'Account'));
+        const provText = trDyn(a.providerLabel) || ((BRANDS[provKey] && BRANDS[provKey].name) || uiText('Обліковий запис', 'Account'));
         const rows = Array.isArray(cfg.rows) ? cfg.rows.filter((r) => r && r.label && r.valHtml) : [];
 
         let html = '<div class="ut-prof-tip">';
@@ -7179,7 +7179,7 @@ export function mountUitrolRecentV3Runtime(
               + avatarImg(item.preparer, 24, uiText('Підготував', 'Voorbereid door'), 'left', uiText('Ініціатор передачі випуску #', 'Initiatiefnemer van release #') + item.seq, { sourceKey: item.sourceBrand || 'github', sourceLabel: trDyn(item.source), agentKey: item.agent || 'antigravity', agentLabel: item.agentLabel, hideMetaRow: true })
               + renderSourceDeviceBadge(item, 22, 'left')
               + '<span class="truncate"><a href="' + escAttr(prepGhUrl) + '" target="_blank" rel="noopener noreferrer" data-stop-prop="1" class="ut-meta-link"'
-              + tipAttrs({ title: uiText('Акаунт користувача', 'Gebruikersaccount'), meta: prepGhUrl + ' · ' + uiText('джерело: ', 'bron: ') + trDyn(item.source), align: 'left', tone: 'neutral' })
+              + tipAttrs({ title: uiText('Обліковий запис користувача', 'Gebruikersaccount'), meta: prepGhUrl + ' · ' + uiText('джерело: ', 'bron: ') + trDyn(item.source), align: 'left', tone: 'neutral' })
               + '>' + esc(trDyn(item.preparer)) + ICONS.extLink + '</a>'
               + ' · <span class="text-[var(--muted-foreground)] font-normal">' + esc(trDyn(item.source)) + '</span></span></div></div>';
 
@@ -15937,8 +15937,8 @@ export function mountUitrolRecentV3Runtime(
         const cur = currentActor();
         const order = Object.keys(TEAM_ACCOUNTS);
         let html = '<div class="px-1.5 py-1 flex items-center justify-between gap-2 border-b border-[var(--border)]">'
-          + '<span class="text-xs font-bold">' + esc(uiText('Від якого акаунту діяти і відповідати', 'Vanaf welk account handelen en reageren')) + '</span>'
-          + '<button type="button" class="ut-p-act shrink-0" style="width:18px;height:18px" data-actor-close="true" aria-label="' + escAttr(uiText('Закрити вибір акаунту', 'Accountkiezer sluiten')) + '">' + ICONS.closeX + '</button>'
+          + '<span class="text-xs font-bold">' + esc(uiText('Від якого облікового запису діяти і відповідати', 'Vanaf welk account handelen en reageren')) + '</span>'
+          + '<button type="button" class="ut-p-act shrink-0" style="width:18px;height:18px" data-actor-close="true" aria-label="' + escAttr(uiText('Закрити вибір облікового запису', 'Accountkiezer sluiten')) + '">' + ICONS.closeX + '</button>'
           + '</div>';
         html += '<div class="px-1.5 pt-1 text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">' + esc(uiText('👥 Команда', '👥 Team')) + '</div>';
         for (const id of order) {
@@ -18436,8 +18436,8 @@ export function mountUitrolRecentV3Runtime(
         html += '</div>';
         html += '<div class="ut-cmt-composer-toolbar">';
         html += '<div class="ut-cmt-composer-side">';
-        html += '<button type="button" class="ut-cmt-actor-btn" data-action="open-actor-switcher" data-id="' + item.id + '" data-open="' + (actorPopOpen ? 'true' : 'false') + '" aria-expanded="' + (actorPopOpen ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Змінити акаунт для відповіді (', 'Account voor antwoord wisselen (') + actorDisplayName(actor) + ')') + '"'
-          + tipAttrs({ title: uiText('Відповідає: ', 'Antwoordt als: ') + actorDisplayName(actor) + ' (' + trDyn(actor.role) + ')', meta: uiText('Натисніть, щоб перемкнути акаунт (роль) прямо з чату', 'Klik om direct vanuit de chat van account (rol) te wisselen'), align: 'left', tone: 'blue' })
+        html += '<button type="button" class="ut-cmt-actor-btn" data-action="open-actor-switcher" data-id="' + item.id + '" data-open="' + (actorPopOpen ? 'true' : 'false') + '" aria-expanded="' + (actorPopOpen ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Змінити обліковий запис для відповіді (', 'Account voor antwoord wisselen (') + actorDisplayName(actor) + ')') + '"'
+          + tipAttrs({ title: uiText('Відповідає: ', 'Antwoordt als: ') + actorDisplayName(actor) + ' (' + trDyn(actor.role) + ')', meta: uiText('Натисніть, щоб перемкнути обліковий запис (роль) прямо з чату', 'Klik om direct vanuit de chat van account (rol) te wisselen'), align: 'left', tone: 'blue' })
           + '>' + renderCommentAvatar(actor) + '<span class="text-xs font-semibold whitespace-nowrap text-[var(--foreground)]">' + esc(actorDisplayShort(actor)) + '</span><span class="text-xs px-1 rounded-full font-semibold" style="color:' + actor.color + ';background:color-mix(in srgb,' + actor.color + ' 11%,transparent)">' + esc(trDyn(actor.role)) + '</span><span class="ut-cmt-actor-caret" aria-hidden="true">▾</span></button>';
         html += '<button type="button" class="ut-p-act relative" style="background:var(--background);border-color:' + selTone.border + ';color:' + selTone.fg + '" data-action="toggle-quick-bar" data-id="' + item.id + '" aria-expanded="' + (tonePopOpen ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Швидкі реакції та колір повідомлення', 'Snelle reacties en berichtkleur')) + '"'
           + tipAttrs({
@@ -36820,7 +36820,7 @@ export function mountUitrolRecentV3Runtime(
         setAttr('#btn-page-next', 'data-tip-title', 'Наступна сторінка', 'Volgende pagina');
         setAttr('#btn-page-last', 'data-tip-title', 'На останню сторінку', 'Naar laatste pagina');
         setAttr('#ut-tone-quick-pop', 'aria-label', 'Швидкі реакції та тон повідомлення', 'Snelle reacties en berichtkleur');
-        setAttr('#ut-actor-switch-pop', 'aria-label', 'Вибір акаунту для відповіді', 'Account voor antwoord kiezen');
+        setAttr('#ut-actor-switch-pop', 'aria-label', 'Вибір облікового запису для відповіді', 'Account voor antwoord kiezen');
         setAttr('#ut-schedule-send-pop', 'aria-label', 'Відкласти надсилання коментаря', 'Bericht uitgesteld verzenden');
         setAttr('#ut-link-attach-pop', 'aria-label', 'Прив’язати посилання або файл', 'Link of bestand koppelen');
         setAttr('#ut-attach-source-pop', 'aria-label', 'Прикріпити або процитувати із джерела', 'Bijvoegen of citeren uit bron');
@@ -37057,8 +37057,8 @@ export function mountUitrolRecentV3Runtime(
           roleNl,
           color: effRole === 'admin' ? '#0d9488' : effRole === 'moderator' ? '#7c3aed' : '#0284c7',
           provider: 'browser',
-          providerLabel: siteLang === 'nl' ? 'Siteaccount' : 'Акаунт сайту',
-          providerLabelUk: 'Акаунт сайту',
+          providerLabel: siteLang === 'nl' ? 'Siteaccount' : 'Обліковий запис сайту',
+          providerLabelUk: 'Обліковий запис сайту',
           providerLabelNl: 'Siteaccount',
           avatar: foto || '',
           initials

@@ -911,7 +911,7 @@ async function oauthTerug(id: ExternOAuthId, query: Record<string, string>, rij:
       inhoud.xms_edov === 1 ||
       inhoud.xms_edov === '1' ||
       String(inhoud.xms_edov ?? '').toLowerCase() === 'true' ||
-      // Особисті акаунти Microsoft (consumers) мають підтверджену адресу; для організаційних tenant вимагаємо xms_edov.
+      // Особисті облікові записи Microsoft (consumers) мають підтверджену адресу; для організаційних tenant вимагаємо xms_edov.
       (isConsumers && inhoud.xms_edov === undefined && Boolean(msEmail.includes('@')));
     return {
       subject: `${tid}:${sub}`,

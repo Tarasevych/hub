@@ -34,8 +34,8 @@ export async function main(): Promise<number> {
     !pagina.includes('VormgevingKiezer') &&
     weergave.includes('gebruiker={{naam:p.user.name,foto:p.user.picture'));
 
-  check('словник прапорців зберігає двомовне пояснення історичного прапорця identiteit-account-maquette для архіву',
-    Boolean(VLAG_UITLEG['identiteit-account-maquette']) && VLAG_UITLEG['identiteit-account-maquette'].gevolg.every((t) => t.length > 40));
+  check('застарілий прапорець identiteit-account-maquette вилучено зі словника активних прапорців (ONTWERP-001)',
+    !('identiteit-account-maquette' in VLAG_UITLEG));
 
   const migratie = readFileSync('migrations/0200_identiteit_account_maquette.sql', 'utf8');
   check('міграція 0200 залишається незмінною та безпечною в історії міграцій',

@@ -18,9 +18,9 @@ export async function main(): Promise<number> {
 
   // 1. CSS пошти: при фіксованому розгорнутому меню (.sidebar-pinned) пошта зсувається на 316px без перекриття.
   const menuV2 = lees('src/menu-v2.css');
-  const gelaagd = lees('src/mail-gelaagd-postvak.css');
-  const lezer = lees('src/mail-lezer-verbeteringen.css');
-  const werkruimteCss = lees('src/mail-werkruimte.css');
+  const gelaagd = lees('src/mail/mail-kern.css');
+  const lezer = lees('src/mail/mail-lezer-opstel.css');
+  const werkruimteCss = lees('src/mail/mail-kern.css');
 
   check(
     '1. При .sidebar-pinned верхня командна панель пошти отримує --canonical-command-inline-start із шириною 316px',
@@ -35,17 +35,17 @@ export async function main(): Promise<number> {
   check(
     '3. Фон відкритого листа та переглядача вкладень зсувається ТІЛЬКИ при .sidebar-pinned (316px), а не при .sidebar-expanded/.sidebar-hover',
     /\.canonical-chrome:not\(\.sidebar-pinned\):not\(\.sidebar-drawer-mode\)\s+\.google-mail-reader-backdrop\{left:var\(--zijbalk-rail\)\}/.test(menuV2)
-      && /\.canonical-chrome\.sidebar-pinned:not\(\.sidebar-drawer-mode\):not\(\[data-dock='rechts'\]\):not\(\[data-dock='boven'\]\):not\(\[data-dock='onder'\]\)\s+:is\(\.google-mail-reader-backdrop,\.google-mail-attachment-backdrop\)\{left:min\(316px,calc\(100vw - var\(--zijbalk-rail\)\)\)\}/.test(menuV2)
+      && /\.canonical-chrome\.sidebar-pinned:not\(\.sidebar-drawer-mode\):not\(\[data-dock='rechts'\]\):not\(\[data-dock='boven'\]\):not\(\[data-dock='onder'\]\)\s+:is\(\.google-mail-reader-backdrop,\s*\.google-mail-attachment-backdrop\)\{left:min\(316px,calc\(100vw - var\(--zijbalk-rail\)\)\)\}/.test(menuV2)
       && !/sidebar-expanded/.test(lezer)
-      && !/sidebar-expanded/.test(werkruimteCss)
+      && !/sidebar-expanded[^\n{]*canonical-workspace|sidebar-expanded[^\n{]*google-mail-reader-backdrop/.test(werkruimteCss)
       && /padding-left:min\(316px,calc\(100vw - var\(--zijbalk-rail,60px\)\)\)/.test(gelaagd)
       && /padding-left:min\(316px,calc\(100vw - var\(--zijbalk-rail,60px\)\)\)/.test(lezer),
   );
 
   check(
     '4. Дзеркальне положення меню справа ([data-dock=rechts]) також коректно зсуває робочу область пошти й читач при .sidebar-pinned',
-    /\.canonical-chrome\[data-dock='rechts'\]\.sidebar-pinned:has\(\.mail-functional\.google-workspace-active\)\s+\.canonical-workspace\{padding-left:0!important;padding-right:min\(316px,calc\(100vw - var\(--zijbalk-rail\)\)\)\}/.test(menuV2)
-      && /\.canonical-chrome\[data-dock='rechts'\]\.sidebar-pinned\s+:is\(\.google-mail-reader-backdrop,\.google-mail-attachment-backdrop\)\{left:0;right:min\(316px,calc\(100vw - var\(--zijbalk-rail\)\)\)\}/.test(menuV2),
+    /\.canonical-chrome(?:\.canonical-chrome)?\[data-dock='rechts'\]\.sidebar-pinned:has\(\.mail-functional\.google-workspace-active\)\s+\.canonical-workspace\{padding-left:0;padding-right:min\(316px,calc\(100vw - var\(--zijbalk-rail\)\)\)\}/.test(menuV2)
+      && /\.canonical-chrome(?:\.canonical-chrome)?\[data-dock='rechts'\]\.sidebar-pinned\s+:is\(\.google-mail-reader-backdrop,\s*\.google-mail-attachment-backdrop\)\{left:0;right:min\(316px,calc\(100vw - var\(--zijbalk-rail\)\)\)\}/.test(menuV2),
   );
 
   // 2. Послідовність перемикання простору в ruimtes-opslag.ts: оптимістичний стан не викликає meldRuimte ДО відповіді сервера.

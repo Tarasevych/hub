@@ -34,7 +34,7 @@ export async function main(): Promise<number> {
   }
 
   // ---------------------------------------------------------------- 2. vlaggen op de gastpagina
-  const { geenSessieVerwacht } = await import('../../src/vlaggen/sessie-verwacht');
+  const { geenSessieVerwacht } = await import('../../src/functievlag-lezen');
   check('гість на /toegang без відомої сесії → прапорці не питати', geenSessieVerwacht('/toegang', undefined) && geenSessieVerwacht('/toegang/', undefined) && geenSessieVerwacht('/toegang', 'out'));
   check('власник на /toegang з відомою сесією → прапорці питати', !geenSessieVerwacht('/toegang', 'known'));
   check('інші сторінки: як раніше — не питати лише після виходу', !geenSessieVerwacht('/methods', undefined) && !geenSessieVerwacht('/', undefined) && geenSessieVerwacht('/methods', 'out') && !geenSessieVerwacht('/toegangscodes', undefined));

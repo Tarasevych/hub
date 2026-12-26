@@ -96,7 +96,7 @@ export async function main(): Promise<number> {
   // ------------------------------------------------------------------ 3. de ene regel in de bron
   const merkTsx = lees('src/merk/Merk.tsx'), merkCss = zonderCommentaar(lees('src/merk/merk.css'));
   check('Merk.tsx tekent elk gliefje via merkKleuren + merkVulling + merkKleurStijl (één regel voor alle merken)', /merkKleuren\(m, vorm\)/.test(merkTsx) && /merkVulling\(m\.kleur, kleuren\)/.test(merkTsx) && /merkKleurStijl\(kleuren\)/.test(merkTsx));
-  check('merk.css: spatie-schakelaar — --merk-in-donker leeg in het donker en ongeldig in het licht (en omgekeerd)', /\.theme-dark,\s*\.theme-plum-dark\s*\{\s*--merk-in-donker:\s*;\s*--merk-in-licht:\s*initial;?\s*\}/.test(merkCss) && /:root,\s*\.theme-light,\s*\.theme-plum-light\s*\{\s*--merk-in-licht:\s*;\s*--merk-in-donker:\s*initial;?\s*\}/.test(merkCss));
+  check('merk.css: spatie-schakelaar — --merk-in-donker leeg in het donker en ongeldig in het licht (en omgekeerd)', /\.theme-dark\s*\{\s*--merk-in-donker:\s*;\s*--merk-in-licht:\s*initial;?\s*\}/.test(merkCss) && /:root,\s*\.theme-light\s*\{\s*--merk-in-licht:\s*;\s*--merk-in-donker:\s*initial;?\s*\}/.test(merkCss));
   check('monogram: letters in var(--text), de tint alleen als achtergrond', /span\.merk-mono\s*\{[^}]*\bcolor:\s*var\(--text\)/.test(merkCss));
 
   // ------------------------------------------------------------------ 4. monogram (onbekend merk) × 360 tinten × 26 paletten
@@ -149,7 +149,7 @@ export async function main(): Promise<number> {
   const MINI = /--(?:aj|ut|hub|ag|v2|gm|adg|il|eo|aib|vm|rb|afz|ov)-(?:ok|warn|err|bad|info|laag|midden|kritiek|g|b|op|bijna|off|uit|unk)(?:-bg|-zacht)?\s*:\s*(?:#|rgba?\(|color-mix)/;
   const miniFout = bestanden('src', '.css').filter((f) => MINI.test(zonderCommentaar(lees(f))));
   check('mini-paletten (--aj/--ut/--hub/--ag/--v2/--gm/--adg/--il/--eo/--aib/--vm/--rb/--afz/--ov) verwijzen naar --ok/--warn/--fout/--info, geen eigen hex', miniFout.length === 0, miniFout.join(', '));
-  const cloud = zonderCommentaar(lees('src/cloud-functioneel.css'));
+  const cloud = zonderCommentaar(lees('src/cloud-vnext/cloud-vnext.css'));
   check('cloud: geen halfdoorzichtige tekst (color-mix met transparent) meer — was #656e77 op #e3ecf2 = 4,33:1', !/(?<![-\w])color:\s*color-mix\([^;]*transparent\)/.test(cloud));
   const ap = zonderCommentaar(lees('src/toegangslaag.css'));
   check('id «Активний»-badge (.tone-good) op --ok/--ok-zacht — was 2,24:1 in het donker', /\.access-plane-badge\.tone-good\{background:var\(--ok-zacht\);color:var\(--ok\)\}/.test(ap));

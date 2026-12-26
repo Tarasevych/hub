@@ -29,7 +29,7 @@
 .mdt-conclusies li.is-server,.mdt-conclusies li.is-beide{border-color:var(--adg-err,#ef4444)}
 .mdt-conclusies li.is-account{border-color:var(--adg-warn,#d97706)}
 /* Telefoon (≤ 560px): elke rij wordt een kaart, kolomkoppen als label; geen horizontaal scrollen. */
-@media (max-width:560px){
+@media (max-width:640px){
   .mdt thead{display:none}
   .mdt,.mdt tbody,.mdt tr,.mdt th,.mdt td{display:block;width:100%}
   .mdt tr{border-top:1px solid var(--line);padding:6px 0}

@@ -57,12 +57,9 @@ export async function main(): Promise<number> {
   const DOOD = ['src/AgentenPaneel.tsx', 'src/McpConnectorPaneel.tsx', 'src/agenten/ExtensieTechAanbod.tsx', 'src/BeheerSleutelsWeergave.tsx', 'src/agenten/VerbindingenHub.tsx'];
   check('3b dode bestanden (geen enkele import) zijn niet bereikbaar', DOOD.every((f) => !is(f)), DOOD.filter(is).join(','));
   const dood3 = gen.onbereikbaar(wortel, geladen) as string[];
-  // SEC-002 (server-uitrol-06): src/ssh/SshCertificaat.tsx став досяжним (16 → 15).
-  // UPD-007 (19.11.2026): сторінка admin/updates перейшла з перехідника src/uitrol/TabbladenRij.tsx на єдине меню якорів MaquetteAnkerRail (15 → 16);
-  // SPIL-WEERGAVE (22.11.2026): окремі шапки src/bijlage-v2/BijlageV2Kop.tsx та src/bijlage-weergave/Kop.tsx підготовлені під прапорцем (16 → 18);
-  // TAALKAART-001 / OPRUIM: синхронізовано з актуальним UI_ONBEREIKBAAR (25 файлів після виведення старих заглушок).
-  check('3d UI_ONBEREIKBAAR (gegenereerd) = de onbereikbare .tsx-bestanden; 25 stuks (incl. uitrol/TabbladenRij.tsx, BijlageV2Kop.tsx, Kop.tsx en alle opgeruimde modules)',
-    JSON.stringify(UI_ONBEREIKBAAR) === JSON.stringify(dood3) && dood3.length === 25 && !dood3.includes('src/ssh/SshCertificaat.tsx') && dood3.includes('src/uitrol/TabbladenRij.tsx') && DOOD.every((f) => dood3.includes(f)) && dood3.includes('src/MailSectieKeuze.tsx') && dood3.includes('src/MailSysteemAandachtGroepen.tsx'),
+  // ONTWERP-001: усі 57 мертвих модулів прибрано з src/, тому список недосяжних .tsx порожній (0 мертвих файлів).
+  check('3d UI_ONBEREIKBAAR (gegenereerd) = 0 onbereikbare .tsx-bestanden na ONTWERP-001 opruiming',
+    JSON.stringify(UI_ONBEREIKBAAR) === JSON.stringify(dood3) && dood3.length === 0 && !dood3.includes('src/ssh/SshCertificaat.tsx'),
     `${dood3.length}: ${dood3.join(', ')}`);
   check('3c en ze leveren geen enkel element aan de catalogus', !UI_ELEMENTEN.some((e) => DOOD.includes(e.bestand)), UI_ELEMENTEN.filter((e) => DOOD.includes(e.bestand)).map((e) => `${e.bestand}:${e.uk}`).join(', '));
 
@@ -94,8 +91,8 @@ export async function main(): Promise<number> {
   const hulp = uiCatalogus().filter((o) => o.id.startsWith('hulp:'));
   const levend = Object.entries(HULP_REGISTER).filter(([, h]) => !UI_ONBEREIKBAAR.includes(h.bron));
   const uitDood = hulp.filter((o) => UI_ONBEREIKBAAR.includes(String(o.extra?.bron ?? '')));
-  check('5e geen «?»-uitleg uit een bestand dat de site niet laadt (keys.doel uit BeheerSleutelsWeergave); alle andere wel',
-    !hulp.some((o) => o.id === 'hulp:keys.doel') && uitDood.length === 0 && levend.length > 50 && hulp.length === levend.length && levend.length < Object.keys(HULP_REGISTER).length,
+  check('5e elke «?»-uitleg in HULP_REGISTER hoort bij een levend bestand (0 dode bronnen na ONTWERP-001)',
+    !hulp.some((o) => o.id === 'hulp:keys.doel') && uitDood.length === 0 && levend.length > 50 && hulp.length === levend.length && levend.length === Object.keys(HULP_REGISTER).length,
     `${hulp.length} van ${Object.keys(HULP_REGISTER).length}; levend ${levend.length}; uit dode: ${uitDood.map((o) => o.id).join(',')}`);
   const lees = (f: string) => readFileSync(join(wortel, f), 'utf8');
   const techBreed = UI_ELEMENTEN.filter((e) => isTechModule(e.bestand, '', lees) && e.toegang !== 'technisch');

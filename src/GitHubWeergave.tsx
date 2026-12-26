@@ -31,7 +31,8 @@ import { isVaultDoel, type VaultDoel } from '../shared/geheimen';
 import { GeheimVenster } from './geheimen/GeheimFormulier';
 import { RuimteGeslotenVlak, RuimteStrook } from './RuimteStrook';
 import { ruimteFeitenUit, ruimteGeslotenUit, type RuimteFeiten, type RuimteGesloten } from '../shared/ruimte-weergave';
-import { MaquetteAnkerRail, MaquetteHeld, abonneerOpenLaag, type MaquetteAnkerItem, type MaquetteHeldStatistiek } from './maquette-kern';
+import { MaquetteAnkerRail, abonneerOpenLaag, type MaquetteAnkerItem } from './maquette-kern';
+import SectieKop, { type SectieKopStatistiek } from './ontwerp/SectieKop';
 import { useIsMaquette } from './thema/gebruikThema';
 import { GhDialoog, GhMelding, ghFoutTekst, ghPost } from './github/github-client';
 import EenklikKoppelPaneel from './github/EenklikKoppelPaneel';
@@ -1206,142 +1207,69 @@ function GhAfdelingNav({ tab, tr, onGaNaarTab }: { tab: string; tr: Tr; onGaNaar
 }
 
 const WERKRUIMTE_TABS = new Set(['overview', 'repositories', 'code', 'issues', 'pulls', 'actions', 'releases', 'sync', 'documentation']);
-const VOLLEDIG_MAQUETTE_TABS: ReadonlySet<string> = new Set(['overview', 'repositories', 'accounts']);
 const GH_MODAAL_SELECTOR = '.geheim-venster-laag, [data-gh-dialoog-open], [role="dialog"][aria-modal="true"], dialog.gh-dialoog[open], .gm-venster';
 
 type GhHeldInhoud = {
-  boven: readonly [string, string];
   voor: readonly [string, string];
   cursief: readonly [string, string];
-  beschrijving: readonly [string, string];
 };
 
 const GH_MAQUETTE_TEKST: Record<string, GhHeldInhoud> = {
   overview: {
-    boven: ['ПРОСТІР КОДУ · ОГЛЯД', 'CODERUIMTE · OVERZICHT'],
     voor: ['Ваші сховища й розробка в', 'Uw opslagplaatsen en code in'],
     cursief: ['інженерному ладі', 'heldere samenhang'],
-    beschrijving: [
-      'Живий зріз вашого простору розробки: останні сховища, відкриті задачі, хід конвеєрів перевірки та події без зайвих переходів.',
-      'Actueel overzicht van uw ontwikkelruimte: recente opslagplaatsen, openstaande vraagstukken, werkstromen en gebeurtenissen op één plek.',
-    ],
   },
   repositories: {
-    boven: ['ПРОСТІР КОДУ · СХОВИЩА', 'CODERUIMTE · OPSLAGPLAATSEN'],
     voor: ['Публічні та закриті', 'Openbare en besloten'],
     cursief: ['сховища коду', 'opslagplaatsen'],
-    beschrijving: [
-      'Миттєвий відбір за назвою й мовою, створення нових сховищ, відгалуження, гілки та зведення стану кожного проєкту.',
-      'Direct filteren op naam en taal, nieuwe opslagplaatsen aanmaken, afsplitsen, takken beheren en projectfeiten inzien.',
-    ],
   },
   code: {
-    boven: ['ПРОСТІР КОДУ · РЕДАКТОР', 'CODERUIMTE · CODE EN EDITOR'],
     voor: ['Дерево файлів і чисте', 'Bestandsboom en zuiver'],
     cursief: ['редагування коду', 'codewerk'],
-    beschrijving: [
-      'Перегляд гілок, читання й редагування вихідного коду та охайна фіксація змін просто з вашого робочого простору.',
-      'Takken verkennen, broncode lezen en bewerken en wijzigingen rechtstreeks vanuit uw werkruimte vastleggen.',
-    ],
   },
   issues: {
-    boven: ['ПРОСТІР КОДУ · ЗАДАЧІ', 'CODERUIMTE · VRAAGSTUKKEN'],
     voor: ['Відкриті задачі та', 'Openstaande vraagstukken en'],
     cursief: ['ясні пріоритети', 'heldere prioriteiten'],
-    beschrijving: [
-      'Ведіть облік задач і обговорень обраного сховища, відбирайте за мітками й станом та створюйте нові звернення.',
-      'Volg vraagstukken en besprekingen van de gekozen opslagplaats, filter op labels en status en maak nieuwe meldingen aan.',
-    ],
   },
   pulls: {
-    boven: ['ПРОСТІР КОДУ · ЗЛИТТЯ', 'CODERUIMTE · SAMENVOEGINGEN'],
     voor: ['Запити на злиття та', 'Samenvoegingsverzoeken en'],
     cursief: ['зважений перегляд', 'zorgvuldige beoordeling'],
-    beschrijving: [
-      'Переглядайте запропоновані зміни між гілками, порівнюйте різницю рядків і проводьте перевірку перед злиттям.',
-      'Bekijk voorgestelde wijzigingen tussen takken, vergelijk regelverschillen en voer controles uit vóór het samenvoegen.',
-    ],
   },
   actions: {
-    boven: ['ПРОСТІР КОДУ · КОНВЕЄРИ', 'CODERUIMTE · WERKSTROMEN'],
     voor: ['Автоматичні перевірки й', 'Automatische controles en'],
     cursief: ['хід складань', 'actuele doorlopen'],
-    beschrijving: [
-      'Спостерігайте за виконанням конвеєрів дій, станом перевірок і журналами кроків для кожної гілки сховища.',
-      'Volg de uitvoering van werkstromen, controlestatussen en stapverslagen voor elke tak van de opslagplaats.',
-    ],
   },
   releases: {
-    boven: ['ПРОСТІР КОДУ · ВИПУСКИ', 'CODERUIMTE · UITGAVEN'],
     voor: ['Випуски версій та', 'Versie-uitgaven en'],
     cursief: ['контроль розгортання', 'geordende uitrol'],
-    beschrijving: [
-      'Перелік опублікованих версій, супровідних пакунків і середовищ розгортання обраного сховища.',
-      'Overzicht van gepubliceerde versies, bijbehorende pakketten en uitrolomgevingen van de gekozen opslagplaats.',
-    ],
   },
   sync: {
-    boven: ['ПРОСТІР КОДУ · МІСТ', 'CODERUIMTE · TWEERICHTINGSSPIEGEL'],
     voor: ['Двосторонній міст і', 'Tweerichtingsspiegel en'],
     cursief: ['живе дзеркало', 'levende synchronisatie'],
-    beschrijving: [
-      'Узгоджена робота власного сервера з віддаленими сховищами в ізольованому просторі без втрати контролю.',
-      'Afgestemde werking tussen uw eigen server en externe opslagplaatsen binnen een geïsoleerde ruimte.',
-    ],
   },
   projects: {
-    boven: ['ПРОСТІР КОДУ · ПРОЄКТИ', 'CODERUIMTE · PROJECTEN'],
     voor: ['Дошки планування та', 'Planningsborden en'],
     cursief: ['спільний поступ', 'gezamenlijke voortgang'],
-    beschrijving: [
-      'Огляд проєктних дощок вашого облікового запису з кількістю елементів, станом і швидким переходом.',
-      'Overzicht van de projectborden van uw account met aantallen onderdelen, status en directe doorgang.',
-    ],
   },
   documentation: {
-    boven: ['ПРОСТІР КОДУ · ДОКУМЕНТАЦІЯ', 'CODERUIMTE · DOCUMENTATIE'],
     voor: ['Описи сховищ і чисте', 'Projectbeschrijvingen en rustig'],
     cursief: ['читання настанов', 'naslagwerk lezen'],
-    beschrijving: [
-      'Спокійне студійне читання головних сторінок документації кожного вашого сховища без візуального шуму.',
-      'Rustige studio-weergave van de hoofddocumentatie van elke opslagplaats zonder visuele ruis.',
-    ],
   },
   research: {
-    boven: ['ПРОСТІР КОДУ · ПОШУК', 'CODERUIMTE · ZOEKEN'],
     voor: ['Глибокий пошук серед', 'Gericht zoeken door'],
     cursief: ['сховищ і коду', 'opslagplaatsen en code'],
-    beschrijving: [
-      'Шукайте потрібні сховища, обговорення задач і фрагменти вихідного коду в одному узгодженому вікні.',
-      'Doorzoek opslagplaatsen, vraagstukken en broncodefragmenten vanuit één overzichtelijk venster.',
-    ],
   },
   activity: {
-    boven: ['ПРОСТІР КОДУ · ПОДІЇ', 'CODERUIMTE · ACTIVITEIT'],
     voor: ['Хроніка змін і живий', 'Tijdslijn van wijzigingen en'],
     cursief: ['ритм розробки', 'ontwikkelritme'],
-    beschrijving: [
-      'Послідовний літопис останніх дій у ваших сховищах: фіксації змін, гілки, випуски та обговорення.',
-      'Chronologisch overzicht van recente handelingen in uw opslagplaatsen: vastleggingen, takken, uitgaven en besprekingen.',
-    ],
   },
   accounts: {
-    boven: ['ПРОСТІР КОДУ · З’ЄДНАННЯ', 'CODERUIMTE · KOPPELING'],
     voor: ['Захищений міст під', 'Beschermde koppeling onder'],
     cursief: ['вашим контролем', 'uw eigen beheer'],
-    beschrijving: [
-      'Швидке приєднання в один натиск або через захищене сховище ключів: ключі доступу зашифровані на сервері й ніколи не передаються назовні.',
-      'Snel koppelen in één klik of via de versleutelde sleutelkluis: toegangssleutels blijven op de server en verlaten uw ruimte nooit.',
-    ],
   },
   nietGekoppeld: {
-    boven: ['ПРОСТІР КОДУ · ПРИЄДНАННЯ', 'CODERUIMTE · VERBINDEN'],
     voor: ['Приєднайте сховища в', 'Verbind uw opslagplaatsen in'],
     cursief: ['один натиск', 'één bevestiging'],
-    beschrijving: [
-      'Відкрийте доступ до ваших сховищ, коду, задач і конвеєрів перевірки в ізольованому шифрованому контурі без ручного копіювання ключів.',
-      'Open toegang tot uw opslagplaatsen, broncode, vraagstukken en werkstromen in een geïsoleerde versleutelde omgeving zonder handmatige sleutels.',
-    ],
   },
 };
 
@@ -1785,10 +1713,10 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
     ];
   }, [bekendAantalRepos, filtered.length, repos.data, selected, taalIdx, tab, totaalOpenZaken, tr]);
 
-  const werkruimteStatistieken = useMemo<ReadonlyArray<MaquetteHeldStatistiek>>(() => {
+  const werkruimteStatistieken = useMemo<ReadonlyArray<SectieKopStatistiek>>(() => {
     const d = status.data;
     if (!d?.connected) return [];
-    const lijst: MaquetteHeldStatistiek[] = [
+    const lijst: SectieKopStatistiek[] = [
       { waarde: d.publicRepos ?? 0, label: GH_STAT_LABEL.openbaar[taalIdx] },
       { waarde: effectiefPriveRepos(d.privateRepos), label: GH_STAT_LABEL.besloten[taalIdx] },
     ];
@@ -1805,10 +1733,10 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
     return lijst;
   }, [status.data, status.rate, repos.data, totaalOpenZaken, taalIdx, effectiefPriveRepos]);
 
-  const accountsStatistieken = useMemo<ReadonlyArray<MaquetteHeldStatistiek>>(() => {
+  const accountsStatistieken = useMemo<ReadonlyArray<SectieKopStatistiek>>(() => {
     const kd = koppeling.data;
     if (kd?.connected) {
-      const lijst: MaquetteHeldStatistiek[] = [
+      const lijst: SectieKopStatistiek[] = [
         { waarde: kd.publicRepos ?? 0, label: GH_STAT_LABEL.openbaar[taalIdx] },
         { waarde: effectiefPriveRepos(kd.privateRepos), label: GH_STAT_LABEL.besloten[taalIdx] },
       ];
@@ -1831,7 +1759,7 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
     ];
   }, [koppeling.data, koppeling.loading, koppeling.rate, taalIdx, effectiefPriveRepos]);
 
-  const nietGekoppeldStatistieken = useMemo<ReadonlyArray<MaquetteHeldStatistiek>>(
+  const nietGekoppeldStatistieken = useMemo<ReadonlyArray<SectieKopStatistiek>>(
     () => [
       { waarde: GH_STAT_LABEL.nietGekoppeld[taalIdx], label: GH_STAT_LABEL.verbinding[taalIdx] },
       { waarde: 3, label: GH_STAT_LABEL.koppelwegen[taalIdx] },
@@ -1854,17 +1782,13 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
   const nietGekoppeldInhoud = GH_MAQUETTE_TEKST.nietGekoppeld;
 
   const accountsHeldNode = isMaquette && !koppeling.gesloten ? (
-    <MaquetteHeld
+    <SectieKop
       key="gh-held-accounts"
       id="gh-maquette-held"
       dienst="github"
       lang={ruimteLang}
-      modus="volledig"
-      opslagSleutel="github-accounts"
-      bovenregel={accountsHeldInhoud.boven[taalIdx]}
       titelVoor={accountsHeldInhoud.voor[taalIdx]}
       titelCursief={accountsHeldInhoud.cursief[taalIdx]}
-      beschrijving={accountsHeldInhoud.beschrijving[taalIdx]}
       statistieken={accountsStatistieken}
       primair={
         koppeling.data?.connected
@@ -1880,17 +1804,13 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
   ) : null;
 
   const nietGekoppeldHeldNode = isMaquette ? (
-    <MaquetteHeld
+    <SectieKop
       key="gh-held-connect"
       id="gh-maquette-held"
       dienst="github"
       lang={ruimteLang}
-      modus="volledig"
-      opslagSleutel="github-connect"
-      bovenregel={nietGekoppeldInhoud.boven[taalIdx]}
       titelVoor={nietGekoppeldInhoud.voor[taalIdx]}
       titelCursief={nietGekoppeldInhoud.cursief[taalIdx]}
-      beschrijving={nietGekoppeldInhoud.beschrijving[taalIdx]}
       statistieken={nietGekoppeldStatistieken}
       primair={{ label: GH_STAT_LABEL.eenklikKoppelen[taalIdx], onClick: startSnelleKoppeling }}
       secundair={{ label: GH_STAT_LABEL.koppelkaart[taalIdx], onClick: () => gaNaarTab('accounts') }}
@@ -1898,17 +1818,13 @@ export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
   ) : null;
 
   const werkruimteHeldNode = isMaquette ? (
-    <MaquetteHeld
+    <SectieKop
       key={`gh-held-${tab}`}
       id="gh-maquette-held"
       dienst="github"
       lang={ruimteLang}
-      modus={VOLLEDIG_MAQUETTE_TABS.has(tab) ? 'volledig' : 'compact'}
-      opslagSleutel={'github-' + tab}
-      bovenregel={heldInhoud.boven[taalIdx]}
       titelVoor={heldInhoud.voor[taalIdx]}
       titelCursief={heldInhoud.cursief[taalIdx]}
-      beschrijving={heldInhoud.beschrijving[taalIdx]}
       statistieken={werkruimteStatistieken}
       primair={
         tab === 'repositories'

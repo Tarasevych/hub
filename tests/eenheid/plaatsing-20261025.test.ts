@@ -33,9 +33,9 @@ const ctxs = (klasse: Klasse): PaginaContext[] => [{ klasse, dienst: 'mail', zoe
 export async function main(): Promise<number> {
   const { check, einde } = checker('plaatsing-20261025');
 
-  // ------------------------------------------------------------------ A. klassen
-  check('A klasse: 320/390/700 → telefoon, 701/768/1099 → tablet, 1100/1280/1920 → computer',
-    [320, 390, 700].every((b) => klasseVan(b) === 'telefoon') && [701, 768, 1099].every((b) => klasseVan(b) === 'tablet') && [1100, 1280, 1920].every((b) => klasseVan(b) === 'computer'));
+  // ------------------------------------------------------------------ A. klassen (ONTWERP-001: canonieke grenzen 640 / 960)
+  check('A klasse: 320/390/640 → telefoon, 641/768/960 → tablet, 961/1280/1920 → computer',
+    [320, 390, 640].every((b) => klasseVan(b) === 'telefoon') && [641, 768, 960].every((b) => klasseVan(b) === 'tablet') && [961, 1280, 1920].every((b) => klasseVan(b) === 'computer'));
 
   // ------------------------------------------------------------------ B. standaard
   const std = standaardPlaatsing();
@@ -198,30 +198,12 @@ export async function main(): Promise<number> {
   check('L aanraken: gniezda ≥ 44 px (kop van het menu 44, bovenbalk telefoon = tikhoogte 44, stapel telefoon 52)', laag.includes('.plaats-lade-kop>.plaats-gniezdo{width:44px;height:44px}') && laag.includes('--plaats-boven-gniezdo:var(--tik-hoogte-mobiel,44px)') && laag.includes("[data-plaats-klasse='telefoon']{--plaats-gniezdo:52px"));
   check('L geen overgang op left/top (de oude FAB gleed 0,25 s) — alleen kleur/schaduw/doorzichtigheid', !/transition:[^;}]*(left|top)/.test(laag));
 
-  // ------------------------------------------------------------------ N. vrije plek van de melding (QA 12.10 №11 + voorstel 25.10)
-  const mp = await import('../../src/plaatsing/melding-plek');
-  const kader0 = { left: 0, top: 0, width: 1280, height: 800, kx: 0, ky: 0 };
-  const pcK = mp.meldingKandidaten({ klasse: 'computer', breedte: 430, hoogte: 66, vw: 1280, vh: 800, bel: { left: 1218, top: 14, width: 46, height: 46 }, balkOnder: 60, werk: { left: 60, top: 0, width: 1220, height: 800 }, stapel: { left: 1212, top: 732, width: 48, height: 48 }, onder: 0, kader: kader0 });
-  check('N computer: kandidaten in volgorde onder de bel → onderaan in het midden → bovenaan in het midden; onder de bel rechts uitgelijnd, onderaan 24 px van de rand',
-    pcK.map((k) => k.plek).join() === 'bel,onder,boven' && pcK[0].doos.top >= 60 && Math.abs(pcK[0].doos.left + 430 - 1264) <= 12 && pcK[1].doos.top + 66 === 776 && pcK[1].doos.left === 455 && pcK[2].doos.top === 70, JSON.stringify(pcK));
-  const telK = mp.meldingKandidaten({ klasse: 'telefoon', breedte: 374, hoogte: 52, vw: 390, vh: 844, bel: null, balkOnder: 58, werk: null, stapel: { left: 326, top: 780, width: 52, height: 52 }, onder: 0, kader: { ...kader0, width: 390, height: 844 } });
-  check('N telefoon: schermbreed bovenaan onder de balk (balk + 6), anders boven de stapel (8 px lucht)', telK.map((k) => k.plek).join() === 'boven,onder' && telK[0].doos.top === 64 && telK[0].doos.width === 374 && telK[1].doos.top + 52 === 772, JSON.stringify(telK));
-  const knopPaginering = { left: 1120, top: 116, width: 44, height: 40 };
-  const k1 = mp.kiesMeldingPlek(pcK, [knopPaginering]);
-  check('N een kleine knop onder de plek bij de bel (‹ 1–10 із 18 › op de post) → de volgende vrije kandidaat (onderaan in het midden)', k1?.plek === 'onder' && k1.vrij === true, JSON.stringify(k1));
-  const k2 = mp.kiesMeldingPlek(pcK, [knopPaginering, { left: 500, top: 720, width: 120, height: 40 }]);
-  check('N ook onderaan een knop → bovenaan in het midden', k2?.plek === 'boven' && k2.vrij === true, JSON.stringify(k2));
-  const k3 = mp.kiesMeldingPlek(pcK, [knopPaginering, { left: 500, top: 720, width: 120, height: 40 }, { left: 600, top: 80, width: 40, height: 40 }]);
-  check('N alles bezet → de eerste kandidaat (onder de bel), vrij = false (zichtbaar in data-melding-vrij)', k3?.plek === 'bel' && k3.vrij === false, JSON.stringify(k3));
-  check('N vrije band: eerste y onder de balk zonder knop (4 px lucht), die vóór de stapel eindigt; geen ruimte → null',
-    mp.vrijeBand(64, 780, 96, [{ top: 100, height: 40 }, { top: 150, height: 30 }, { top: 300, height: 40 }]) === 184 && mp.vrijeBand(64, 780, 96, []) === 64
-    && mp.vrijeBand(64, 200, 96, [{ top: 100, height: 40 }]) === null && mp.vrijeBand(64, 780, 50, [{ top: 120, height: 10 }]) === 64);
-  check('N grote klikvlakken (een hele rij) tellen niet als knop; rakende randen met 4 px lucht wel', mp.GROOT_KLIKVLAK.breedte === 400 && mp.GROOT_KLIKVLAK.hoogte === 120 && mp.overlapDoos({ left: 0, top: 0, width: 10, height: 10 }, { left: 13, top: 0, width: 5, height: 5 }, 4) && !mp.overlapDoos({ left: 0, top: 0, width: 10, height: 10 }, { left: 15, top: 0, width: 5, height: 5 }, 4));
+  // ------------------------------------------------------------------ N. plaatsing van de melding naast de bel (placeNear)
   const mcBron = (await import('node:fs')).readFileSync('src/CanoniekMeldingencentrum.tsx', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const techBron = (await import('node:fs')).readFileSync('src/tech/tech.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   // De pop-up staat altijd NAAST de bel (placeNear), nooit op een vrije plek in het midden; telefoon: --melding-top (CSS-regel hierboven).
   check('N de melding staat naast de bel (placeNear, nooit midden in het scherm); --melding-top voor de telefoon; geen translate −50% meer bij een verborgen technische band',
-    mcBron.includes('placeNear({ left: rect.left - v.kx') && !mcBron.includes('meldingPlaats(') && mcBron.includes("['--melding-top' as string]") && !/notification-toast\{translate:-50%/.test(techBron) && laag.includes('top:var(--melding-top,calc(64px + var(--veilig-boven,0px)))!important'));
+    mcBron.replace(/\s+/g, '').includes('placeNear({left:bellRect.left-v.kx') && !mcBron.includes('meldingPlaats(') && mcBron.includes("['--melding-top' as string]") && !/notification-toast\{translate:-50%/.test(techBron) && laag.includes('top:var(--melding-top,calc(64px + var(--veilig-boven,0px)))'));
 
   // ------------------------------------------------------------------ M. één Esc = één laag (stand a11y-meldingen, 25.10.2026)
   const mc = (await import('node:fs')).readFileSync('src/CanoniekMeldingencentrum.tsx', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -243,14 +225,15 @@ export async function main(): Promise<number> {
     staatBron.includes("const stop = zone === 'bovenbalk' ? volgBovenbalk(el) : undefined;") && staatBron.includes('new ResizeObserver(plan)') && staatBron.includes("attributeFilter: ['class', 'data-dock', 'data-plaats-iframe']")
       && staatBron.includes("window.addEventListener('resize', plan)") && staatBron.includes("window.visualViewport?.addEventListener('resize', plan)") && staatBron.includes('document.fonts?.ready?.then(plan)')
       && ['--plaats-boven-reserve', '--plaats-boven-onder', '--plaats-boven-paneel'].every((v) => staatBron.includes(`s.setProperty('${v}'`)) && staatBron.includes('if (bovenVolger === volger)'));
-  const gmw = (await import('node:fs')).readFileSync('src/mail-werkruimte.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const gmw = (await import('node:fs')).readFileSync('src/mail/mail-kern.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   check('O koppen gebruiken de GEMETEN ruimte: leesvenster/bijlage (basis, accountpaneel), opdrachtbalk; geen 4.75rem / 27.5rem / 4rem meer',
     !/4\.75rem|27\.5rem|padding-right:4rem/.test(gmw) && gmw.includes('.google-mail-reader>header,.google-mail-attachment-preview>header{padding-right:calc(var(--plaats-boven-reserve,3.875rem) + 14px)}')
       && gmw.includes('{padding-right:calc(max(var(--plaats-boven-reserve,3.875rem),var(--plaats-boven-paneel,26.5rem)) + 14px)}')
       && laag.includes('.canonical-chrome .mail-top-command-bar{right:calc(var(--plaats-boven-reserve,') && !laag.includes('.canonical-chrome[data-plaats-boven-n] .mail-top-command-bar'));
   // «volledig» en telefoon: naast de zone als de kop daar past (≥ 600 / 290 px), anders ONDER de zone — de stap van de CSS nagerekend
-  const kopVol = /html body \.google-mail-reader-backdrop\[data-lees-modus='volledig'\] \.google-mail-reader>header\{--plaats-kop-ruim:calc\(100% - var\(--plaats-boven-reserve,3\.875rem\) - (\d+)px\);padding-right:calc\(12px \+ clamp\(0px,var\(--plaats-kop-ruim\) \* 1000,var\(--plaats-boven-reserve,3\.875rem\) \+ 2px\)\)!important;margin-top:clamp\(0px,var\(--plaats-kop-ruim\) \* -1000,var\(--plaats-boven-onder,3\.75rem\)\)\}/.exec(gmw);
-  const kopTel = /@media\(max-width:720px\)\{html body \.google-mail-reader-backdrop \.google-mail-reader>header\{--plaats-kop-ruim:calc\(100% - var\(--plaats-boven-reserve,0px\) - (\d+)px\);padding-right:calc\(8px \+ clamp\(0px,var\(--plaats-kop-ruim\) \* 1000,var\(--plaats-boven-reserve,0px\) - 2px\)\)!important;margin-top:clamp\(0px,var\(--plaats-kop-ruim\) \* -1000,var\(--plaats-boven-onder,0px\)\)\}\}/.exec(gmw);
+  const kopVol = /html body \.google-mail-reader-backdrop\[data-lees-modus='volledig'\] \.google-mail-reader>header\{--plaats-kop-ruim:calc\(100% - var\(--plaats-boven-reserve,3\.875rem\) - (\d+)px\);padding-right:calc\(12px \+ clamp\(0px,var\(--plaats-kop-ruim\) \* 1000,var\(--plaats-boven-reserve,3\.875rem\) \+ 2px\)\);margin-top:clamp\(0px,var\(--plaats-kop-ruim\) \* -1000,var\(--plaats-boven-onder,3\.75rem\)\)\}/.exec(gmw);
+  const gmw640 = gmw.slice(Math.max(0, gmw.lastIndexOf('@media (max-width: 640px)')));
+  const kopTel = /html body \.google-mail-reader-backdrop(?::not\(\[data-lees-modus='telefoon'\]\))? \.google-mail-reader>header\{--plaats-kop-ruim:calc\(100% - var\(--plaats-boven-reserve,0px\) - (\d+)px\);padding-right:calc\(8px \+ clamp\(0px,var\(--plaats-kop-ruim\) \* 1000,var\(--plaats-boven-reserve,0px\) - 2px\)\);margin-top:clamp\(0px,var\(--plaats-kop-ruim\) \* -1000,var\(--plaats-boven-onder,0px\)\)\}/.exec(gmw640);
   const klem = (a: number, x: number, b: number) => Math.max(a, Math.min(x, b));
   const kop = (breed: number, reserve: number, onder: number, vast: number, links: number, gat: number) => { const ruim = breed - reserve - vast; return { rechts: links + klem(0, ruim * 1000, reserve + gat - links), boven: klem(0, -ruim * 1000, onder) }; };
   const vastVol = kopVol ? Number(kopVol[1]) : NaN, vastTel = kopTel ? Number(kopTel[1]) : NaN;
@@ -259,7 +242,7 @@ export async function main(): Promise<number> {
     vastVol === 626 && vastTel === 304 && r1280.rechts === 134 && r1280.boven === 0 && r768.rechts === 12 && r768.boven === 60 && r768s.rechts === 76 && r768s.boven === 0
       && t1.rechts === 58 && t1.boven === 0 && t2.rechts === 8 && t2.boven === 52 && t0.rechts === 8 && t0.boven === 0, JSON.stringify({ vastVol, vastTel, r1280, r768, r768s, t1, t2, t0 }));
   check('O met het accountpaneel open: het paneel vrij als het ernaast past, anders de zone (nooit minder dan de zone)',
-    gmw.includes("html body .canonical-chrome:has(.canonical-account-panel) .google-mail-reader-backdrop[data-lees-modus='volledig'] .google-mail-reader>header{--plaats-kop-paneel:calc(100% - max(var(--plaats-boven-reserve,3.875rem),var(--plaats-boven-paneel,26.5rem)) - 626px);padding-right:calc(12px + max(clamp(0px,var(--plaats-kop-ruim) * 1000,var(--plaats-boven-reserve,3.875rem) + 2px),clamp(0px,var(--plaats-kop-paneel) * 1000,max(var(--plaats-boven-reserve,3.875rem),var(--plaats-boven-paneel,26.5rem)) + 2px)))!important}"));
+    gmw.includes("html body .canonical-chrome:has(.canonical-account-panel) .google-mail-reader-backdrop[data-lees-modus='volledig'] .google-mail-reader>header{--plaats-kop-paneel:calc(100% - max(var(--plaats-boven-reserve,3.875rem),var(--plaats-boven-paneel,26.5rem)) - 626px);padding-right:calc(12px + max(clamp(0px,var(--plaats-kop-ruim) * 1000,var(--plaats-boven-reserve,3.875rem) + 2px),clamp(0px,var(--plaats-kop-paneel) * 1000,max(var(--plaats-boven-reserve,3.875rem),var(--plaats-boven-paneel,26.5rem)) + 2px)))}"));
   check('O ⋮ van «volledig» hangt aan zijn knop (ankerpositie 14 px eronder = de oude 68 px naast de zone), ook als de kop onder de zone zakt',
     gmw.includes("@supports (anchor-name:--a){html body .google-mail-reader-backdrop[data-lees-modus='volledig'] .google-mail-reader>header details.google-mail-reader-more>summary{anchor-name:--plaats-meer}html body .google-mail-reader-backdrop[data-lees-modus='volledig'] .google-mail-reader-more[open]>.mail-reader-overflow-panel{position-anchor:--plaats-meer;top:calc(anchor(bottom) + 14px);max-height:calc(100dvh - 84px - var(--plaats-boven-onder,0px))}}"));
   check('O inhoud van de brief en de contextkolom houdt onderaan de hoogte van de actiestapel vrij (--plaats-stapel-ruimte): elke knop is boven de stapel te scrollen',

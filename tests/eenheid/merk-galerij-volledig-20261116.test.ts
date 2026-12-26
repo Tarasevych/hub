@@ -16,7 +16,7 @@ const GEEN_MERK = new Set(['device', 'server', 'mail', 'calendar', 'markdown', '
 const ALLEEN_TEKST = [/^shared\/mail-bekende-afzenders\.ts$/];
 
 const lopen = (d: string, uit: string[] = []): string[] => {
-  for (const e of readdirSync(d)) { const p = join(d, e); if (statSync(p).isDirectory()) lopen(p, uit); else if (/\.(ts|tsx)$/.test(p)) uit.push(p); }
+  for (const e of readdirSync(d)) { const p = join(d, e).replace(/\\/g, '/'); if (statSync(p).isDirectory()) lopen(p, uit); else if (/\.(ts|tsx)$/.test(p)) uit.push(p); }
   return uit;
 };
 
@@ -40,7 +40,7 @@ export async function main() {
     const s = readFileSync(f, 'utf8');
     for (const m of s.matchAll(/(?<![-\w])(?:logo|merk)(?::\s*|=\{?\s*)['"]([a-z0-9.+-]{2,})['"]/g)) {
       const k = merkSleutel(m[1]);
-      if (!GEEN_MERK.has(m[1]) && !in_.has(k)) mis2.push(`${f}: ${m[1]}`);
+      if (!m[1].startsWith('icoon-') && !GEEN_MERK.has(m[1]) && !in_.has(k)) mis2.push(`${f}: ${m[1]}`);
     }
   }
   check('2: кожен ключ логотипа, записаний у коді сайту, є в галереї (або це піктограма, а не бренд)', mis2.length === 0, mis2.join('; '));
@@ -58,8 +58,8 @@ export async function main() {
   const agenda = readFileSync('src/agenda/Agenda.tsx', 'utf8'), koppel = readFileSync('src/agenda/v3/onderdelen/KoppelVenster.tsx', 'utf8');
   const notities = readFileSync('src/HubNotities.tsx', 'utf8'), vnBron = readFileSync('src/notities/NotitiesBronnen.tsx', 'utf8');
   check('5: календар, нотатки, джерела нотаток і вікно підключення календаря малюють логотип із реєстру; літера — лише без бренду',
-    /aanbieder\.logo \? <MerkLogo/.test(agenda) && /'honor-calendar': 'honor'/.test(koppel) && /'huawei-calendar': 'huawei'/.test(koppel)
-    && /'proton-calendar': 'protonmail'/.test(koppel) && /app\.logo && app\.logo !== 'markdown' \? <MerkLogo/.test(notities) && /b\.merk \? <span[^>]*><MerkLogo/.test(vnBron));
+    agenda.includes('./v3/AgendaPagina') && /MERK\[a\.id\] \? <MerkLogo/.test(koppel) && /'honor-calendar': 'honor'/.test(koppel) && /'huawei-calendar': 'huawei'/.test(koppel)
+    && /'proton-calendar': 'protonmail'/.test(koppel) && notities.includes('./notities/NotitiesPagina') && /b\.merk \? <span[^>]*><MerkLogo/.test(vnBron));
   // Павло (16.11): «треба щоб ти знайшов на офіційних сайтах та виправив це зараз» — у галереї не лишилось жодної плитки з літерами
   // там, де є справжній знак: кожна нейтральна плитка перекрита офіційним файлом (пакет CC0/MIT або сайт самого сервісу).
   const lettersOnly = galerij.filter((r) => MERKEN[r.sleutel]?.neutraal && !OFFICIEEL_SLEUTELS.has(r.sleutel)).map((r) => r.sleutel);

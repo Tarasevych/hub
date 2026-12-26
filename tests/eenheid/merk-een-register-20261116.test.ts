@@ -29,7 +29,7 @@ const TOEGESTAAN = [
 const MAPPEN = ['src', 'shared', 'backend', 'server', 'public'];
 const lopen = (d: string, uit: string[] = []): string[] => {
   for (const e of readdirSync(d)) {
-    const p = join(d, e);
+    const p = join(d, e).replace(/\\/g, '/');
     if (/node_modules|(^|\/)dist(\/|$)/.test(p)) continue;
     if (statSync(p).isDirectory()) lopen(p, uit); else if (/\.(ts|tsx|css|html|mjs|js|svg)$/.test(p)) uit.push(p);
   }

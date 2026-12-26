@@ -6,6 +6,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {verborgenVoorAi} from './menselijke-actie'; // SEC-002 extensie-09 (g10a-3): eenmalige geheimen leest de AI-extensie niet
 import {Check,Copy,Download,Printer,RefreshCw,ShieldOff,X} from 'lucide-react';
+import IcoonActieKnop from './ontwerp/IcoonActieKnop';
 import {api} from './platform/client';
 import {KOPIEER_MISLUKT,kopieerTekst} from './platform/klembord'; // IDENTITEIT-014: копіювання з запасним шляхом
 import {leesVergeten,swrPost} from './lees-cache';
@@ -97,8 +98,8 @@ export function HerstelcodesSectie({lang,context,codes,busy,nieuweHerstelcodes,r
           <small>{status}</small>
         </div>
         <div className='access-plane-row-actions'>
-          {heeft&&!ingetrokken&&o!.resterend>0&&!nieuw&&<button type='button' className='secondary' disabled={busy||!!bezig} onClick={()=>setIntrekVraag(true)}><ShieldOff/>{tr(lang,'Відкликати всі','Alle intrekken')}</button>}
-          <button type='button' className='secondary' disabled={busy||!!bezig} onClick={()=>{setMelding(null);void nieuweHerstelcodes();}}><RefreshCw/>{heeft?tr(lang,'Створити нові','Nieuwe maken'):tr(lang,'Створити коди','Codes maken')}</button>
+          {heeft&&!ingetrokken&&o!.resterend>0&&!nieuw&&<IcoonActieKnop icoon={<ShieldOff size={15}/>} toon='primair-fout' className='secondary' disabled={busy||!!bezig} label={tr(lang,'Відкликати всі','Alle intrekken')} onClick={()=>setIntrekVraag(true)}/>}
+          <IcoonActieKnop icoon={<RefreshCw size={15}/>} className='secondary' disabled={busy||!!bezig} label={heeft?tr(lang,'Створити нові','Nieuwe maken'):tr(lang,'Створити коди','Codes maken')} onClick={()=>{setMelding(null);void nieuweHerstelcodes();}}/>
         </div>
       </div>
       {heeft&&o!.setSleutel&&!nieuw&&<div className='access-plane-subrow' data-herstel-set-notitie><NotitieVeld lang={lang} soort='herstelset' sleutel={o!.setSleutel} notities={notities}/></div>}
@@ -106,7 +107,7 @@ export function HerstelcodesSectie({lang,context,codes,busy,nieuweHerstelcodes,r
         <span>{tr(lang,'Відкликати всі коди відновлення? Жоден із них більше не діятиме.','Alle herstelcodes intrekken? Geen enkele werkt daarna nog.')}</span>
         <div className='access-plane-actions'>
           <button type='button' className='danger' disabled={!!bezig} onClick={()=>void intrekken()}><ShieldOff/>{tr(lang,'Відкликати','Intrekken')}</button>
-          <button type='button' className='secondary' onClick={()=>setIntrekVraag(false)}><X/>{tr(lang,'Скасувати','Annuleren')}</button>
+          <IcoonActieKnop icoon={<X size={15}/>} className='secondary' label={tr(lang,'Скасувати','Annuleren')} onClick={()=>setIntrekVraag(false)}/>
         </div>
       </div>}
       {melding&&<p className='access-plane-notice access-plane-subrow' data-ok={melding.ok} role='status'>{melding.tekst}</p>}
@@ -116,9 +117,9 @@ export function HerstelcodesSectie({lang,context,codes,busy,nieuweHerstelcodes,r
         <small>{tr(lang,'Ми показуємо їх лише зараз. Кожен код діє один раз.','We tonen ze alleen nu. Elke code werkt één keer.')}</small>
         <ul className='herstel-raster' aria-label={tr(lang,'Коди відновлення','Herstelcodes')}>{codes.map(c=><li key={c} className='access-plane-mono'>{opmaak(c)}</li>)}</ul>
         <div className='access-plane-actions herstel-knoppen'>
-          <button type='button' className='secondary' onClick={downloaden}><Download/>{tr(lang,'Завантажити','Downloaden')}</button>
-          <button type='button' className='secondary' onClick={()=>void kopieren()}><Copy/>{tr(lang,'Копіювати','Kopiëren')}</button>
-          <button type='button' className='secondary' onClick={afdrukken}><Printer/>{tr(lang,'Друкувати','Afdrukken')}</button>
+          <IcoonActieKnop icoon={<Download size={15}/>} className='secondary' label={tr(lang,'Завантажити','Downloaden')} onClick={downloaden}/>
+          <IcoonActieKnop icoon={<Copy size={15}/>} className='secondary' label={tr(lang,'Копіювати','Kopiëren')} onClick={()=>void kopieren()}/>
+          <IcoonActieKnop icoon={<Printer size={15}/>} className='secondary' label={tr(lang,'Друкувати','Afdrukken')} onClick={afdrukken}/>
         </div>
         <div className='herstel-klaar'>
           <label className='access-plane-switch'><input type='checkbox' checked={bewaard} onChange={e=>setBewaard(e.target.checked)}/>{tr(lang,'Я зберіг коди','Ik heb de codes bewaard')}</label>

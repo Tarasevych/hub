@@ -119,9 +119,8 @@ export async function main(): Promise<number> {
       menu.includes('setWisselFout')
         && menu.includes('if (res.redirected) { sluitMetLade(); return; }')
         && menu.includes('if (res && res.ok === false)')
-        && menu.includes('wisselFout.reauth')
-        && menu.includes("data-account-wissel-fout='true'")
-        && (menu.match(/data-account-wissel-fout='true'/g) || []).length >= 2
+        && menu.includes('wisselFout={wisselFout}')
+        && v3.includes('wisselFout.reauth')
         && v3.includes("data-account-wissel-fout='true'")
         && v3.includes('am3-wissel-fout'),
     );

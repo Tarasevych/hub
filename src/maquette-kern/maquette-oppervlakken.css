@@ -49,11 +49,11 @@ html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome[data
 }
 
 /* Верхній та нижній доки головного меню: ширяльна скляна капсула */
-html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome:is([data-dock="boven"], [data-dock="onder"]):not(.sidebar-drawer-mode) .canonical-sidebar {
-  background: var(--mq-zijbalk-glas) !important;
-  border-color: var(--mq-rand-sterk) !important;
-  border-radius: 24px;
-  box-shadow: var(--mq-schaduw-zacht) !important;
+html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome:not(#_mq):is([data-dock="boven"], [data-dock="onder"]):not(.sidebar-drawer-mode) .canonical-sidebar {
+  background: var(--mq-zijbalk-glas);
+  border-color: var(--mq-rand-sterk);
+  border-radius: 14px;
+  box-shadow: var(--mq-schaduw-zacht);
   -webkit-backdrop-filter: blur(26px) saturate(1.35);
   backdrop-filter: blur(26px) saturate(1.35);
 }
@@ -216,646 +216,156 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-overzicht-wikkel {
   gap: 24px;
 }
 
-/* Повна та компактна студійна вітрина піддомену (.mq-held) */
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  border-radius: var(--mq-straal-held);
-  border: 1px solid rgba(226, 232, 255, 0.13);
-  background: var(--mq-held-bg);
-  color: var(--mq-held-tekst);
-  box-shadow: var(--mq-schaduw-held);
-  box-sizing: border-box;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held::before {
-  content: "";
-  position: absolute;
-  inset: -12%;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 82% 28%, var(--mq-held-gloed-a), transparent 38%),
-    radial-gradient(circle at 34% 112%, var(--mq-held-gloed-b), transparent 52%);
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.22;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.42) 0.7px, transparent 0.7px);
-  background-size: 20px 20px;
-  -webkit-mask-image: linear-gradient(to left, rgb(0 0 0), transparent 72%);
-  mask-image: linear-gradient(to left, rgb(0 0 0), transparent 72%);
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held:not(.is-compact) {
-  min-height: 396px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.16fr) minmax(290px, 0.84fr);
-  align-items: stretch;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-tekstvak {
-  position: relative;
-  z-index: 3;
-  padding: 48px 20px 92px 48px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held.zonder-voet .mq-held-tekstvak {
-  padding-bottom: 48px;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-koprij {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  width: 100%;
-  flex-wrap: wrap;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-bovenregel {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  font-size: var(--tekst-mini, 12px);
-  font-weight: 700;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--mq-held-boven);
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-lijn {
-  width: 20px;
-  height: 1px;
-  background: rgba(232, 226, 255, 0.58);
-  flex: none;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-titel {
-  margin: 22px 0 16px;
-  font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
-  font-size: clamp(34px, 4.3vw, 60px);
-  font-weight: 530;
-  letter-spacing: -0.055em;
-  line-height: 1.06;
-  color: var(--mq-wit);
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-titel em {
-  font-family: Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.04em;
-  background: var(--mq-cursief-grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-beschrijving {
-  margin: 0;
-  max-width: 490px;
-  font-size: 14px;
-  line-height: 1.76;
-  color: var(--mq-held-gedempt);
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-acties {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin-top: 28px;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-knop-primair,
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-knop-secundair,
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-wissel {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  min-height: 44px;
-  padding: 0 19px;
-  border-radius: var(--mq-straal-knop);
-  font-family: Inter, "Segoe UI", system-ui, sans-serif;
-  font-size: 12.5px;
-  font-weight: 650;
-  cursor: pointer;
-  text-decoration: none;
-  transition: transform 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease !important;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-knop-primair {
-  border: 0;
-  background: var(--mq-knop-primair-bg);
-  color: var(--mq-knop-primair-tekst);
-  box-shadow: 0 14px 26px rgba(3, 4, 14, 0.22);
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-knop-primair:hover {
-  transform: translateY(-2px);
-  background: var(--mq-wit);
-  box-shadow: 0 18px 32px rgba(3, 4, 14, 0.32);
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-knop-secundair {
-  border: 1px solid rgba(231, 236, 255, 0.24);
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--mq-knop-secundair-tekst);
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-knop-secundair:hover {
-  background: rgba(255, 255, 255, 0.13);
-  border-color: rgba(231, 236, 255, 0.38);
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-wissel {
-  min-height: 40px;
-  padding: 0 13px;
-  border-radius: 999px;
-  border: 1px solid rgba(231, 236, 255, 0.22);
-  background: rgba(12, 18, 36, 0.36);
-  color: var(--mq-held-wissel-tekst);
-  font-size: 12px;
-  font-weight: 600;
-  gap: 7px;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-wissel:hover {
-  background: rgba(255, 255, 255, 0.14);
-  color: var(--mq-wit);
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-kunstvak {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px 26px 74px 0;
-  min-height: 320px;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held.zonder-voet .mq-held-kunstvak {
-  padding-bottom: 20px;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-voet {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 4;
-  min-height: 56px;
-  padding: 8px 38px;
-  border-top: 1px solid rgba(255, 255, 255, 0.13);
-  background: rgba(10, 15, 32, 0.24);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 18px;
-  font-size: 11.5px;
-  color: var(--mq-held-voet-tekst);
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-stat {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-stat b {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--mq-wit);
-  font-variant-numeric: tabular-nums;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-scheiding {
-  width: 1px;
-  height: 13px;
-  background: rgba(255, 255, 255, 0.22);
-}
-
-/* Камерна компактна смуга вітрини (.mq-held.is-compact, ~68px) */
+/* Тиха однорядкова шапка розділу (.mq-held, 36–40 px, без 3D-ілюстрацій і слоганів — ONTWERP-001) */
+.canonical-chrome .mq-held,
+html.palet-maquette .canonical-chrome:not(#_mq) .mq-held,
 html.palet-maquette .canonical-chrome:not(#_mq) .mq-held.is-compact {
-  min-height: 68px;
-  padding: 10px 18px;
-  border-radius: 20px;
+  position: relative;
+  min-height: 38px;
+  padding: 5px 12px;
+  border-radius: var(--mq-straal-held, var(--straal-m, 12px));
+  border: 1px solid var(--line, var(--mq-rand));
+  background: var(--panel, var(--mq-oppervlak));
+  color: var(--text, var(--mq-tekst));
+  box-shadow: none;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 8px 12px;
   flex-wrap: wrap;
-  box-shadow: 0 18px 46px rgba(5, 8, 22, 0.22);
 }
 
+.canonical-chrome .mq-held-compact-links,
 html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-compact-links {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-  flex: 1 1 240px;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-mini-bol {
-  position: relative;
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.9), rgba(var(--mq-nacht-accent-rgb), 0.55) 34%, rgba(22, 32, 58, 0.92) 85%);
-  box-shadow: inset -8px -8px 18px rgba(7, 11, 28, 0.55), 0 8px 22px rgba(5, 8, 22, 0.35);
-  display: grid;
-  place-items: center;
-  color: var(--mq-wit);
-  font-size: 16px;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-compact-kop {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-compact-boven {
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: rgba(224, 218, 255, 0.84);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held.is-compact .mq-held-titel {
-  margin: 0;
-  font-size: clamp(17px, 1.55vw, 21px);
-  line-height: 1.18;
-  letter-spacing: -0.03em;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-compact-stats {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-stat-pil {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(12, 18, 36, 0.34);
-  font-size: 11px;
-  color: var(--mq-held-pil-tekst);
-  white-space: nowrap;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-stat-pil b {
-  color: var(--mq-wit);
-  font-weight: 650;
-  font-size: 12.5px;
-  font-variant-numeric: tabular-nums;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-compact-acties {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held.is-compact :is(.mq-knop-primair, .mq-knop-secundair) {
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: 11px;
-  font-size: 12px;
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   3. НІЧНА РАМА МИСТЕЦТВА (.mq-kunst-raam) ТА БАГАТОШАРОВІ СЦЕНИ (13 ВИДІВ)
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-kunst-raam,
-.mq-kunst-raam {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  width: 100%;
-  min-height: 310px;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background:
-    radial-gradient(circle at 50% 47%, var(--mq-gloed, rgba(162, 138, 252, 0.28)), transparent 66%),
-    var(--mq-kunst-bg);
-  color: var(--mq-held-tekst);
-  box-sizing: border-box;
-  user-select: none;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-kunst-raam::before,
-.mq-kunst-raam::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.17;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.28) 0.65px, transparent 0.65px);
-  background-size: 18px 18px;
-  -webkit-mask-image: linear-gradient(to top, rgb(0 0 0), transparent 85%);
-  mask-image: linear-gradient(to top, rgb(0 0 0), transparent 85%);
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-kunst-raam::after,
-.mq-kunst-raam::after {
-  content: "";
-  position: absolute;
-  width: 320px;
-  height: 320px;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  pointer-events: none;
-}
-
-/* Усередині вітрини .mq-held сцена інтегрується в єдине склепіння без зайвої внутрішньої стінки */
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held .mq-kunst-raam.is-held {
-  background: transparent;
-  min-height: 290px;
-  overflow: visible;
-}
-
-html.palet-maquette .canonical-chrome:not(#_mq) .mq-held .mq-kunst-raam.is-held::before {
-  display: none;
-}
-
-.mq-kunst-toneel {
-  position: relative;
-  width: 310px;
-  height: 280px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2;
-}
-
-/* Об'ємна внутрішньо освітлена сфера з відблиском */
-.mq-kunst-bol {
-  position: relative;
-  width: 196px;
-  height: 196px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 26% 20%, rgba(255, 255, 255, 0.94), transparent 14%),
-    radial-gradient(circle at 32% 28%, rgba(226, 240, 255, 0.88) 0%, rgba(var(--mq-nacht-accent-rgb, 179, 160, 255), 0.72) 26%, rgba(76, 82, 148, 0.86) 58%, var(--mq-bol-diep) 88%);
-  box-shadow:
-    inset -30px -26px 56px rgba(6, 10, 34, 0.64),
-    inset 15px 11px 22px rgba(245, 244, 255, 0.30),
-    0 30px 68px rgba(8, 10, 36, 0.48);
-  animation: mqBolZweef 10s ease-in-out infinite;
-}
-
-.mq-kunst-bol.klein {
-  width: 142px;
-  height: 142px;
-}
-
-.mq-kunst-bol::after {
-  content: "";
-  position: absolute;
-  width: 136px;
-  height: 34px;
-  bottom: 24px;
-  left: 34px;
-  transform: rotate(-28deg);
-  border-radius: 50%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent);
-  filter: blur(8px);
-}
-
-/* Еліптичні та колові пунктирні орбіти */
-.mq-kunst-baan {
-  position: absolute;
-  border-radius: 50%;
-  border: 1px solid rgba(226, 234, 255, 0.24);
-  pointer-events: none;
-}
-
-.mq-kunst-baan.stippel {
-  border-style: dashed;
-  border-color: rgba(var(--mq-nacht-accent-rgb, 179, 160, 255), 0.42);
-  animation: mqLangzaamDraai 38s linear infinite;
-}
-
-.mq-kunst-baan.elips-a {
-  width: 288px;
-  height: 196px;
-  transform: rotate(-23deg);
-}
-
-.mq-kunst-baan.elips-b {
-  width: 204px;
-  height: 266px;
-  transform: rotate(32deg);
-  border-color: rgba(216, 238, 255, 0.15);
-}
-
-.mq-kunst-baan.kring-groot {
-  width: 246px;
-  height: 246px;
-}
-
-.mq-kunst-baan.kring-middel {
-  width: 192px;
-  height: 192px;
-}
-
-/* Супутники на обертовій орбіті */
-.mq-baan-satelliet {
-  position: absolute;
-  width: 40px;
-  height: 40px;
-  border-radius: 13px;
-  border: 1px solid rgba(228, 240, 255, 0.34);
-  background: rgba(20, 34, 58, 0.86);
-  box-shadow: 0 10px 26px rgba(4, 8, 24, 0.38);
-  color: var(--mq-satelliet-tekst);
-  display: grid;
-  place-items: center;
-  animation: mqTegenDraai 38s linear infinite;
-}
-
-.mq-baan-satelliet svg {
-  width: 19px;
-  height: 19px;
-}
-
-/* Нахилені скляні картки (floating-window еталона) */
-.mq-zwevend-venster,
-.floating-window {
-  position: absolute;
-  border: 1px solid rgba(255, 255, 255, 0.23);
-  background: linear-gradient(145deg, rgba(244, 246, 255, 0.17), rgba(152, 164, 224, 0.06));
-  box-shadow: 0 26px 58px rgba(3, 5, 22, 0.34);
-  -webkit-backdrop-filter: blur(13px);
-  backdrop-filter: blur(13px);
-  border-radius: 16px;
-  padding: 14px 16px;
-  color: var(--mq-venster-tekst);
-  box-sizing: border-box;
-}
-
-.mq-venster-stippen {
-  display: flex;
-  gap: 5px;
-  margin-bottom: 12px;
-}
-
-.mq-venster-stippen i {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.54);
-  display: block;
-}
-
-.mq-venster-rij {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 9px 0;
+  min-width: 0;
+  flex: 1 1 180px;
 }
 
-.mq-venster-icoon {
-  width: 24px;
-  height: 24px;
-  flex: 0 0 24px;
-  border-radius: 8px;
-  background: rgba(var(--mq-nacht-accent-rgb, 179, 160, 255), 0.32);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  display: grid;
-  place-items: center;
-  color: var(--mq-wit);
+.canonical-chrome .mq-held-compact-kop,
+html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-compact-kop {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
 }
 
-.mq-venster-icoon svg {
-  width: 14px;
-  height: 14px;
+.canonical-chrome .mq-held-bovenregel,
+html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-bovenregel {
+  display: none;
+  font-size: var(--tekst-mini, 12px);
 }
 
-.mq-venster-balk {
-  height: 6px;
+.canonical-chrome .mq-held-titel,
+html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-titel,
+html.palet-maquette .canonical-chrome:not(#_mq) .mq-held.is-compact .mq-held-titel {
+  margin: 0;
+  font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--text, var(--mq-tekst));
+}
+
+.canonical-chrome .mq-held-titel-nadruk,
+html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-titel-nadruk {
+  font-style: normal;
+  font-weight: 650;
+  color: inherit;
+}
+
+.canonical-chrome .mq-held-compact-stats,
+html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-compact-stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.canonical-chrome .mq-held-stat-pil,
+html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-stat-pil {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.30);
-  display: block;
-}
-
-.mq-venster-cursief {
-  font-family: Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-size: 16px;
-  line-height: 1.2;
-  color: var(--mq-wit);
-  display: block;
-}
-
-.mq-venster-label {
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.19em;
-  text-transform: uppercase;
-  color: rgba(232, 238, 255, 0.82);
-  display: block;
-}
-
-/* Зірки-іскри та мікро-штампи */
-.mq-kunst-vonk {
-  position: absolute;
-  color: var(--mq-vonk-kleur);
-  text-shadow: 0 0 16px rgba(var(--mq-nacht-accent-rgb, 179, 160, 255), 0.85);
-  line-height: 1;
-  pointer-events: none;
-}
-
-.mq-kunst-stempel {
-  position: absolute;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 4;
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(10, 16, 32, 0.46);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  font-size: 8.5px;
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: rgba(226, 235, 255, 0.86);
+  border: 1px solid var(--line, var(--mq-rand));
+  background: var(--surface, var(--mq-oppervlak-2));
+  font-size: 11.5px;
+  color: var(--muted, var(--mq-gedempt));
   white-space: nowrap;
 }
 
-.mq-kunst-schild {
+.canonical-chrome .mq-held-stat-pil b,
+html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-stat-pil b {
+  color: var(--text, var(--mq-tekst));
+  font-weight: 650;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.canonical-chrome .mq-held-compact-acties,
+html.palet-maquette .canonical-chrome:not(#_mq) .mq-held-compact-acties {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.canonical-chrome .mq-knop-primair,
+.canonical-chrome .mq-knop-secundair,
+html.palet-maquette .canonical-chrome:not(#_mq) .mq-knop-primair,
+html.palet-maquette .canonical-chrome:not(#_mq) .mq-knop-secundair {
   position: relative;
-  width: 144px;
-  height: 166px;
-  clip-path: polygon(50% 0%, 95% 18%, 91% 63%, 77% 84%, 50% 100%, 23% 84%, 9% 63%, 5% 18%);
-  background: linear-gradient(135deg, rgba(var(--mq-nacht-accent-rgb, 179, 160, 255), 0.78), rgba(44, 68, 112, 0.92) 60%, var(--mq-schild-diep));
-  display: grid;
-  place-items: center;
-  box-shadow: inset 0 0 28px rgba(255, 255, 255, 0.45);
-  filter: drop-shadow(0 18px 28px rgba(6, 10, 28, 0.5));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
-.mq-kunst-schild svg {
-  width: 48px;
-  height: 48px;
-  color: var(--mq-wit);
+.canonical-chrome :is(.mq-knop-primair, .mq-knop-secundair)::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
 }
 
-@keyframes mqBolZweef {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-12px) rotate(5deg); }
+.canonical-chrome .mq-knop-primair,
+html.palet-maquette .canonical-chrome:not(#_mq) .mq-knop-primair {
+  border: 1px solid transparent;
+  background: var(--accent, var(--mq-knop-primair-bg));
+  color: var(--accentText, var(--mq-knop-primair-tekst));
+  box-shadow: none;
 }
 
-@keyframes mqLangzaamDraai {
-  to { transform: rotate(360deg); }
+.canonical-chrome .mq-knop-primair:hover,
+html.palet-maquette .canonical-chrome:not(#_mq) .mq-knop-primair:hover {
+  filter: brightness(1.06);
 }
 
-@keyframes mqTegenDraai {
-  to { transform: rotate(-360deg); }
+.canonical-chrome .mq-knop-secundair,
+html.palet-maquette .canonical-chrome:not(#_mq) .mq-knop-secundair {
+  border: 1px solid var(--line, var(--mq-rand));
+  background: var(--surface, var(--mq-oppervlak-2));
+  color: var(--text, var(--mq-tekst));
+}
+
+.canonical-chrome .mq-knop-secundair:hover,
+html.palet-maquette .canonical-chrome:not(#_mq) .mq-knop-secundair:hover {
+  background: var(--surface2, var(--mq-oppervlak-hover));
+  border-color: var(--mq-rand-sterk, var(--line));
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -904,7 +414,7 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-kaart {
   background: var(--mq-oppervlak);
   box-shadow: var(--mq-schaduw);
   scroll-margin-top: 96px;
-  transition: border-color 0.22s ease, box-shadow 0.25s ease !important;
+  transition: border-color 0.22s ease, box-shadow 0.25s ease;
 }
 
 html.palet-maquette .canonical-chrome:not(#_mq) .mq-kaart:hover {
@@ -914,11 +424,11 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-kaart:hover {
 html.palet-maquette .canonical-chrome:not(#_mq) .mq-kaart-paar {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
-  min-height: 320px;
+  min-height: 0;
 }
 
 html.palet-maquette .canonical-chrome:not(#_mq) .mq-kaart-hoofd {
-  padding: 34px 28px 34px 38px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -973,8 +483,8 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-kaart-hoofd h2 {
   margin: 0 0 12px;
   max-width: 560px;
   font-family: Inter, "Segoe UI", system-ui, sans-serif;
-  font-size: clamp(23px, 2.25vw, 33px);
-  font-weight: 520;
+  font-size: 17px;
+  font-weight: 650;
   letter-spacing: -0.045em;
   line-height: 1.16;
   color: var(--mq-tekst);
@@ -1007,7 +517,7 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-tekst-koppeling {
 html.palet-maquette .canonical-chrome:not(#_mq) .mq-tekst-koppeling span {
   font-size: 17px;
   line-height: 1;
-  transition: transform 0.2s ease !important;
+  transition: transform 0.2s ease;
 }
 
 html.palet-maquette .canonical-chrome:not(#_mq) .mq-tekst-koppeling:hover span {
@@ -1016,7 +526,7 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-tekst-koppeling:hover span {
 
 /* Триколонкова сітка деталей (.mq-detail-raster) та гніздо живих панелей (.mq-kaart-inhoud) */
 html.palet-maquette .canonical-chrome:not(#_mq) .mq-kaart-onder {
-  padding: 22px 34px 28px;
+  padding: 14px 18px 16px;
   border-top: 1px solid var(--mq-rand);
   background: linear-gradient(180deg, var(--mq-oppervlak-zacht), transparent);
 }
@@ -1040,7 +550,7 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-detail-item {
   text-align: left;
   font: inherit;
   cursor: pointer;
-  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease !important;
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
 }
 
 html.palet-maquette .canonical-chrome:not(#_mq) div.mq-detail-item {
@@ -1199,7 +709,7 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-naar-boven {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 
 html.palet-maquette .canonical-chrome:not(#_mq) .mq-naar-boven:hover {
@@ -1236,7 +746,7 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-naar-boven:hover {
   color: var(--mq-tekst);
   overflow: visible;
   box-sizing: border-box;
-  transition: width 0.28s ease, top 0.28s ease, right 0.28s ease, bottom 0.28s ease, left 0.28s ease !important;
+  transition: width 0.28s ease, top 0.28s ease, right 0.28s ease, bottom 0.28s ease, left 0.28s ease;
 }
 
 .mq-anker-rail[data-zijde="links"] {
@@ -1315,7 +825,7 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-naar-boven:hover {
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .mq-rail-compact-knop {
@@ -1554,19 +1064,12 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-naar-boven:hover {
   cursor: pointer;
   white-space: nowrap;
   box-sizing: border-box;
-  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
 }
 
 .mq-anker-sublijst .mq-anker-knop {
   min-height: 41px;
   padding: 8px 13px;
-}
-
-:is(html.palet-maquette.theme-light, html.palet-maquette.theme-plum-light, html.palet-maquette:has(.canonical-chrome:is(.theme-light, .theme-plum-light))) .mq-anker-rail :is(.mq-anker-knop, .mq-anker-groep-toggle):not(.is-actief):not(.is-tak-actief) {
-  background: var(--mq-oppervlak);
-  border-color: #c4cde0;
-  box-shadow: 0 5px 17px rgba(38, 52, 82, 0.14);
-  color: var(--mq-tekst, #192640);
 }
 
 .mq-anker-knop:hover,
@@ -1576,22 +1079,12 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-naar-boven:hover {
   box-shadow: 0 7px 22px rgba(5, 12, 31, 0.32);
 }
 
-:is(html.palet-maquette.theme-light, html.palet-maquette.theme-plum-light, html.palet-maquette:has(.canonical-chrome:is(.theme-light, .theme-plum-light))) .mq-anker-rail :is(.mq-anker-knop, .mq-anker-groep-toggle):not(.is-actief):hover {
-  background: #f5f3ff;
-  border-color: rgba(var(--mq-accent-rgb), 0.56);
-}
-
 .mq-anker-groep-toggle.is-tak-actief:not(.is-actief),
 .mq-anker-groep.is-open > .mq-anker-groep-toggle:not(.is-actief) {
   color: var(--mq-tekst);
   background: color-mix(in srgb, #24314b 74%, var(--mq-accent) 26%);
   border-color: rgba(var(--mq-accent-rgb), 0.78);
   box-shadow: inset 0 0 0 1px rgba(var(--mq-accent-rgb), 0.14), 0 4px 12px rgba(var(--mq-accent-rgb), 0.14);
-}
-
-:is(html.palet-maquette.theme-light, html.palet-maquette.theme-plum-light, html.palet-maquette:has(.canonical-chrome:is(.theme-light, .theme-plum-light))) .mq-anker-rail :is(.mq-anker-groep-toggle.is-tak-actief:not(.is-actief), .mq-anker-groep.is-open > .mq-anker-groep-toggle:not(.is-actief)) {
-  background: color-mix(in srgb, var(--mq-oppervlak) 82%, var(--mq-accent) 18%);
-  border-color: rgba(var(--mq-accent-rgb), 0.62);
 }
 
 .mq-anker-knop.is-actief,
@@ -1629,12 +1122,6 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-naar-boven:hover {
   width: 16px;
   height: 16px;
   display: block;
-}
-
-:is(html.palet-maquette.theme-light, html.palet-maquette.theme-plum-light, html.palet-maquette:has(.canonical-chrome:is(.theme-light, .theme-plum-light))) .mq-anker-rail :is(.mq-anker-knop, .mq-anker-groep-toggle):not(.is-actief) :is(.mq-anker-icoon, .mq-anker-nummer) {
-  background: #e8ebf4;
-  color: #3d4f78;
-  border-color: #bdc7dd;
 }
 
 .mq-anker-groep-toggle.is-tak-actief:not(.is-actief) :is(.mq-anker-icoon, .mq-anker-nummer) {
@@ -1686,7 +1173,7 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-naar-boven:hover {
   place-items: center;
   color: var(--mq-gedempt);
   transform: rotate(0deg);
-  transition: transform 0.18s ease, color 0.18s ease !important;
+  transition: transform 0.18s ease, color 0.18s ease;
 }
 
 .mq-anker-groep.is-open > .mq-anker-groep-toggle .mq-anker-chevron {
@@ -1787,7 +1274,7 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-naar-boven:hover {
   stroke: var(--mq-accent);
   stroke-linecap: round;
   stroke-dasharray: 113.097;
-  transition: stroke-dashoffset 0.25s ease !important;
+  transition: stroke-dashoffset 0.25s ease;
 }
 
 .mq-rail-progress-gauge strong {
@@ -1814,7 +1301,7 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-naar-boven:hover {
   font-size: 15px;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(4, 10, 25, 0.14);
-  transition: transform 0.2s ease, background-color 0.2s ease !important;
+  transition: transform 0.2s ease, background-color 0.2s ease;
 }
 
 .mq-rail-progress-help:hover {
@@ -1966,7 +1453,7 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-naar-boven:hover {
   right: calc(var(--mq-kern-rechts, 0px) + 292px);
   width: min(316px, calc(100vw - 28px));
   padding: 18px;
-  border-radius: 22px;
+  border-radius: 14px;
   border: 1px solid rgba(var(--mq-accent-rgb), 0.30);
   background: var(--mq-popover-glas, rgba(24, 33, 54, 0.96));
   -webkit-backdrop-filter: blur(26px);
@@ -2210,7 +1697,7 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-naar-boven:hover {
 .mq-snel-naar-venster {
   width: min(580px, 100%);
   max-height: min(540px, calc(100dvh - 96px));
-  border-radius: 24px;
+  border-radius: 14px;
   border: 1px solid var(--mq-rand-sterk);
   background: var(--mq-popover-glas);
   box-shadow: 0 32px 96px rgba(0, 0, 0, 0.46);
@@ -2237,13 +1724,13 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-naar-boven:hover {
   flex: 1;
   min-width: 0;
   min-height: 38px;
-  border: 0 !important;
-  background: transparent !important;
+  border: 0;
+  background: transparent;
   color: var(--mq-tekst);
   font: inherit;
   font-size: 14.5px;
   outline: none;
-  box-shadow: none !important;
+  box-shadow: none;
 }
 
 .mq-snel-naar-invoerrij kbd {
@@ -2359,7 +1846,7 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-naar-boven:hover {
 
 html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome:not(#_mq) .canonical-content:not(:has(.mr-mq)) :where(.block, .card, .stat-card, .hub-card, .settings-card, [class$="-card"]):not(.auth-card):not([role="dialog"]):not(.google-mail-workspace *):not(.mq-kaart *) {
   border: 1px solid var(--mq-rand);
-  border-radius: 20px;
+  border-radius: 12px;
   background: var(--mq-oppervlak);
   box-shadow: var(--mq-schaduw-zacht);
 }
@@ -2385,7 +1872,7 @@ html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .can
 
 html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome :is(dialog[open], .canonical-content:not(:has(.mr-mq)) [role="dialog"]) {
   border-color: var(--mq-rand-sterk);
-  border-radius: 22px;
+  border-radius: 14px;
   background-color: var(--mq-popover-glas);
   box-shadow: var(--mq-schaduw);
 }
@@ -2553,7 +2040,7 @@ html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .can
     max-height: min(74dvh, 520px);
     padding: 12px;
     gap: 10px;
-    border-radius: 20px;
+    border-radius: 12px;
     border: 1px solid var(--mq-rand-sterk);
     background: var(--mq-popover-glas);
     -webkit-backdrop-filter: blur(26px);
@@ -2686,7 +2173,7 @@ html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .can
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 640px) {
   .canonical-chrome:not([data-active-service="mail"]) .canonical-workspace .mq-anker-onderbalk {
     position: fixed;
     top: 10px;
@@ -2775,7 +2262,7 @@ html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .can
   .mq-snel-naar-laag,
   .mq-anker-onderbalk,
   .mq-anker-rail.mq-anker-rail[data-mobiel-open="ja"] {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

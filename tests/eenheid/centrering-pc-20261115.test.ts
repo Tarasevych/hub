@@ -34,7 +34,7 @@ export async function main(): Promise<number> {
   // Перемикач «Делікатна поява блоків» і небезпечні кнопки (15.11.2026).
   const thema = lees('src/thema/thema-instellingen.css');
   check('перемикач руху — справжній перемикач (appearance:none), сильніший за .settings-center input{width:100%}',
-    thema.includes('.thema-soort-schakel.thema-soort-schakel input[role=switch]{appearance:none') && thema.lastIndexOf('@media (max-width:560px){') > thema.indexOf('.thema-soort-schakel.thema-soort-schakel'));
+    thema.includes('.thema-soort-schakel.thema-soort-schakel input[role=switch]{appearance:none') && Math.max(thema.lastIndexOf('@media (max-width:560px){'), thema.lastIndexOf('@media (max-width:640px){'), thema.lastIndexOf('@media (max-width: 640px){')) > thema.indexOf('.thema-soort-schakel.thema-soort-schakel'));
   const toegangCss = lees('src/toegangslaag.css');
   check('небезпечні кнопки (кошик) мають ніжний червоний відтінок із --fout, правило до мобільного шару',
     /button:is\(\.secondary,\.danger,\[data-gevaar\]\):has\(>svg:is\(\.lucide-trash2[^{]*\{color:var\(--fout\)/.test(toegangCss) && toegangCss.indexOf('Небезпечні дії') < toegangCss.indexOf('@media (max-width'));

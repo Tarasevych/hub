@@ -12,8 +12,8 @@ export async function main(): Promise<number> {
   // Крок 2: CSS-типографіка, мінімальний розмір міток, цільові кнопки 40px, 4-рівнева ієрархія карток
   const indexCss = lees('src/index.css');
   const ecosysteemCss = lees('src/ecosysteem-productie.css');
-  const mailLezerCss = lees('src/mail-lezer-verbeteringen.css');
-  const mailMinCss = lees('src/mail-minimum-rij.css');
+  const mailLezerCss = lees('src/mail/mail-lezer-opstel.css');
+  const mailMinCss = lees('src/mail/mail-kern.css');
   check(
     '1a. Базові таблиці стилів не містять застарілих системних шрифтів (Trebuchet MS, Calibri, Arial, Georgia)',
     ![indexCss, ecosysteemCss, mailLezerCss, mailMinCss].some((css) =>
@@ -54,10 +54,10 @@ export async function main(): Promise<number> {
   const nietGevonden = lees('src/NietGevonden.tsx');
   const beheerConsole = lees('src/BeheerConsoleWeergave.tsx');
   const zoekPagina = lees('src/zoek/ZoekPagina.tsx');
-  const cloudWeergave = lees('src/CloudFunctioneelWeergave.tsx');
+  const cloudWeergave = lees('src/cloud-vnext/CloudPagina.tsx');
   const mailInstGeraamte = lees('src/MailInstellingenGeraamte.tsx');
   const mailInstCss = lees('src/mail-instellingen-geraamte.css');
-  const mailPanelenCss = lees('src/mail/mail-panelen-maquette.css');
+  const mailPanelenCss = lees('src/mail/mail-kern.css');
   check(
     '2a. Немає вкладених <main> у піддоменних представленнях; NietGevonden містить crm та умовний role=main',
     nietGevonden.includes('crm:')
@@ -73,15 +73,16 @@ export async function main(): Promise<number> {
 
   const juridischTs = lees('backend/juridisch.ts');
   const juridischCss = lees('public/juridisch.css');
-  const maquetteHeld = lees('src/maquette-kern/MaquetteHeld.tsx');
+  const sectieKop = lees('src/ontwerp/SectieKop.tsx');
   const gmailWerkruimte = lees('src/MailWerkruimte.tsx');
   const mailFunctioneel = lees('src/MailFunctioneelWeergave.tsx');
   check(
-    '2b. Єдиний <h1> на сторінці: MaquetteHeld підтримує kopNiveau={2}, юридичні документи без другого h1, прибрано "Inbox Functional"',
+    '2b. Єдиний <h1> на сторінці: SectieKop підтримує kopNiveau={2}, MailWerkruimte без дубльованого h1 вітрини, юридичні документи без другого h1, прибрано "Inbox Functional"',
     juridischTs.includes('juridisch-h1')
       && juridischCss.includes('h2.juridisch-h1')
-      && maquetteHeld.includes('kopNiveau')
-      && gmailWerkruimte.includes('kopNiveau={2}')
+      && sectieKop.includes('kopNiveau')
+      && !gmailWerkruimte.includes('<SectieKop')
+      && !gmailWerkruimte.includes('<MaquetteHeld')
       && mailFunctioneel.includes('kopNiveau={2}')
       && !mailFunctioneel.includes('Inbox Functional'),
   );

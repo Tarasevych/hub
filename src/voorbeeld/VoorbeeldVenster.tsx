@@ -21,7 +21,7 @@ import { api } from '../platform/client';
 import { Venster } from '../platform/vensters';
 import { grootteTekst as grootte, ingeslotenBeeld, isBeeldBijlage, volgende } from './voorbeeld-hulp';
 import './voorbeeld.css';
-import '../mail-mobiel-passend.css';
+import '../mail/mail-lezer-opstel.css';
 
 const MailMessageBody = lazy(() => import('../MailBerichtTekst'));
 const MailAttachmentPreviewBody = lazy(() => import('../MailBijlageVoorbeeld').then((m) => ({ default: m.MailAttachmentPreviewBody })));

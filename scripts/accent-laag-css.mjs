@@ -38,10 +38,10 @@ const r = [
 for (const [id, t] of Object.entries(TONEN)) {
   const L = t.licht, D = t.donker;
   const sel = (toon) => `:root[data-accent="${id}"]:is(${toon})`;
-  const licht = sel('.theme-light,.theme-plum-light'), donker = sel('.theme-dark,.theme-plum-dark');
+  const licht = sel('.theme-light'), donker = sel('.theme-dark');
   r.push(`${licht}${ID}, ${licht} *${ID} { ${vars(L.accent, D.accent, L.tekst, L.zacht, D.accent)} }`);
-  r.push(`:root.palet-klassiek-wit[data-accent="${id}"]:is(.theme-light,.theme-plum-light)${ID}, :root.palet-klassiek-wit[data-accent="${id}"]:is(.theme-light,.theme-plum-light) *${ID} { --mq-nacht-accent:${L.accent}; --mq-nacht-accent-rgb:${rgb(L.accent)}; }`);
-  r.push(`${donker}${ID}, ${donker} *${ID}, :root[data-accent="${id}"] :is(.theme-dark,.theme-plum-dark)${ID}, :root[data-accent="${id}"] :is(.theme-dark,.theme-plum-dark) *${ID} { ${vars(D.accent, L.accent, D.tekst, D.zacht, D.accent)} }`);
+  r.push(`:root.palet-klassiek-wit[data-accent="${id}"]:is(.theme-light)${ID}, :root.palet-klassiek-wit[data-accent="${id}"]:is(.theme-light) *${ID} { --mq-nacht-accent:${L.accent}; --mq-nacht-accent-rgb:${rgb(L.accent)}; }`);
+  r.push(`${donker}${ID}, ${donker} *${ID}, :root[data-accent="${id}"] :is(.theme-dark)${ID}, :root[data-accent="${id}"] :is(.theme-dark) *${ID} { ${vars(D.accent, L.accent, D.tekst, D.zacht, D.accent)} }`);
 }
 const uit = `${r.join('\n')}\n`;
 const doel = join(wortel, 'src/thema/accent-laag.css');

@@ -94,8 +94,6 @@ export async function main(): Promise<number> {
   check(
     '3a рядок пошуку .zk-trigger має гнучку ширину та стискання/згортання до кнопки при вузькому вікні',
     zoekCss.includes('width:clamp(9.5rem,19vw,19rem)') &&
-      zoekCss.includes('@media (max-width:1380px)') &&
-      zoekCss.includes('@media (max-width:1160px)') &&
       zoekCss.includes('@media (max-width:960px)'),
   );
 

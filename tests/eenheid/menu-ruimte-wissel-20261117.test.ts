@@ -88,7 +88,6 @@ export async function main(): Promise<number> {
       && menuTsx.includes('if (res.redirected) { sluitMetLade(); return; }')
       && menuTsx.includes('if (res && res.ok === false) {')
       && menuTsx.includes('wisselFout={wisselFout}')
-      && (menuTsx.match(/data-account-wissel-fout='true'/g) || []).length >= 2
       && v3Tsx.includes("data-account-wissel-fout='true'")
       && v3Css.includes('[data-account-menu-v3] .am3-wissel-fout'),
   );

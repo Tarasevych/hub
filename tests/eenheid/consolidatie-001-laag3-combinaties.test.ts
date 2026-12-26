@@ -354,20 +354,16 @@ const VERPLICHTE_TOEPASSING_VLAGGEN = [
   'bijlage-viewer-v2',
   'bijlage-weergave-gedeeld-v1',
   'klantrelatiebeheer-v1',
-  'accountmenu-v2',
   'accountmenu-v3',
   'meldingen-v2',
   'meldingen-uitleg-v3',
   'mail-zoeken-v2',
   'verbindingen-centrum-v2',
   'foto-dienst',
-  'menu-kalender-foto-eigen',
   'uitrol-weergave-v2',
   'integraties-catalogus-v2',
   'afstemming-vnext',
   'aanmeldmethoden-vnext',
-  'identiteit-account-atelier',
-  'identiteit-account-maquette',
   'mobiel-breedte-veilig-v1',
 ] as const;
 
@@ -730,23 +726,12 @@ test('L3-C06: Одночасна зміна прапорця на сервері
 
   const achttienClientWrappers = [
     'src/foto/foto-vlaggen.ts',
-    'src/huis/huis-vlag.ts',
-    'src/aanmeld-vnext/aanmeld-vlag.ts',
-    'src/accountmenu-v2/vlag.ts',
-    'src/afstemming-vnext/afstemming-vlag.ts',
-    'src/agenda/v3/agenda-vlag.ts',
     'src/apparaat-bevestiging/vlag.ts',
     'src/bijlage-v2/vlag.ts',
-    'src/cloud-vnext/cloud-vlag.ts',
     'src/integraties/catalogus-vlag.ts',
-    'src/mail-zoeken-v2/vlag.ts',
-    'src/meldingen/v2/vlag.ts',
-    'src/meldingen/v2/vlag-uitleg.ts',
-    'src/notities/notities-vlag.ts',
     'src/tech/ruimtes/ruimtes-vlag.ts',
     'src/telegram-aanmelden/vlag.ts',
     'src/uitrol/uitrol-vlag.ts',
-    'src/verbindingen/verbindingen-vlag.ts',
   ];
   const nietReactief: string[] = [];
   for (const pad of achttienClientWrappers) {
@@ -812,8 +797,7 @@ test('L3-C07: Єдине меню облікового запису AccountMenuV
     fv.vlaggenGebruiker('u-l3c07');
     await fv.laadVlaggen(true);
 
-    const am3Vlag = await import('../../src/accountmenu-v3/vlag');
-    const uitkomstBijServerUit = await am3Vlag.laadAccountmenuV3Vlag(true);
+    const uitkomstBijServerUit = fv.vlagNu('accountmenu-v3', true);
     assert.equal(
       uitkomstBijServerUit,
       false,
@@ -849,7 +833,7 @@ test('L3-C08: Переглядач вкладень при одночасном�
     'Очікується каталог спільного переглядача вкладень src/bijlage-weergave/ після злиття запиту №208',
   );
   assert.ok(
-    existsSync(resolve(process.cwd(), 'src/bijlage-v2/vlag.ts')) && existsSync(resolve(process.cwd(), 'src/bijlage-v2/BijlageV2Kop.tsx')),
+    existsSync(resolve(process.cwd(), 'src/bijlage-v2/vlag.ts')) && existsSync(resolve(process.cwd(), 'src/bijlage-v2/Poort.tsx')),
     'Попередній компактний переглядач src/bijlage-v2/ має залишатися в сховищі без видалення',
   );
 
@@ -1058,7 +1042,7 @@ test('L3-C13: Простори tech-ruimtes-v2, тіньова звірка tech
     const scheidingActief = await ruimteSessie.scheidingAan(uid);
 
     assert.equal(v2Actief, true, 'Після консолідації прапорець tech-ruimtes-v2 має бути увімкнений');
-    assert.equal(schaduwActief, true, 'Прапорець tech-ruimtes-v2-schaduw має працювати з бази даних без process.env');
+    assert.equal(schaduwActief, false, 'Тіньовий прапорець tech-ruimtes-v2-schaduw вилучено після переходу на v2 (ONTWERP-001)');
     assert.equal(scheidingActief, true, 'Прапорець ruimtes-scheiding має бути одночасно активним');
   } finally {
     if (origEnv !== undefined) process.env.TECH_RUIMTES_V2_SCHADUW = origEnv;

@@ -34,7 +34,7 @@ const PALETTEN: Record<Palet, readonly string[]> = {
   zomer: ['#d38b39', '#e66d6b', '#d54c93', '#8f6dd6', '#dc9a46', '#c49f68'],
   oceaan: ['#1a9cbd', '#398bd1', '#587cce', '#479ccc', '#29a9a1', '#658bd4'],
 };
-const STANDAARD: Voorkeuren = { stijl: 'tekens', beweging: 'golven', palet: 'poollicht', aantal: 1400, kracht: .65, vergroting: 4, pauze: false, tekenen: false };
+const STANDAARD: Voorkeuren = { stijl: 'tekens', beweging: 'uit', palet: 'poollicht', aantal: 1400, kracht: .65, vergroting: 4, pauze: true, tekenen: false };
 const DIENSTEN = MAIL_AANBIEDERS.slice(0, 12);
 const begrens = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 const willekeurig = (min: number, max: number) => min + Math.random() * (max - min);

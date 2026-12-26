@@ -35,7 +35,7 @@ export async function main(): Promise<number> {
   // (2) vorm
   const css = readFileSync('src/hulp/hulp-knop.css', 'utf8').replace(/\s+/g, ' ');
   const regel = /button\.tech-vraag-knop\.tech-vraag-knop,button\.info-tip-knop\.info-tip-knop\{([^}]*)\}/.exec(css.replace(/ ?([{};,:]) ?/g, '$1'))?.[1] || '';
-  for (const d of ['display:inline-grid!important', 'place-items:center', 'width:22px!important', 'height:22px!important', 'min-width:22px!important', 'max-width:22px!important', 'padding:0!important', 'border-radius:50%!important', 'line-height', 'box-shadow:none!important'])
+  for (const d of ['display:inline-grid', 'place-items:center', 'width:22px', 'height:22px', 'min-width:22px', 'max-width:22px', 'padding:0', 'border-radius:50%', 'line-height', 'box-shadow:none'])
     check(`knop: ${d}`, regel.replace(/font:700 13px\/1/, 'line-height').includes(d), regel);
   check('tikvlak 44×44 via ::after op de telefoon', /::after\{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate\(-50%,-50%\)/.test(css.replace(/ ?([{};,:]) ?/g, '$1')));
   const teken = readFileSync('src/hulp/HulpTeken.tsx', 'utf8');

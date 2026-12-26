@@ -28,7 +28,7 @@ const kop = (h: Record<string, unknown>, n: string): string => {
 const indexCache = new Map<string, { mtime: number; index: PlaatsIndex | null }>();
 function indexMappen(): string[] {
   const dist = process.env.DIST_DIR || path.resolve('dist');
-  return [path.join(dist, 'merk/plaats'), path.resolve('public/merk/plaats')];
+  return [path.resolve('backend/geo/plaats-tekens'), path.join(dist, 'merk/plaats'), path.resolve('public/merk/plaats')];
 }
 export function plaatsIndex(land: string): PlaatsIndex | null {
   const c = landCode(land);

@@ -136,7 +136,7 @@ export async function main(): Promise<number> {
   const werkbladReg = lees('shared/werkblad-register.ts');
   const authPoort = lees('server/platform/aanmeld-poort.ts');
   const verenigd = lees('src/VerenigdDienstApp.tsx');
-  const wissel = lees('src/CloudVnextWissel.tsx');
+  const wissel = lees('src/cloud-vnext/CloudPagina.tsx');
 
   check(
     'D tabblad shared (/gedeeld) is geregistreerd in canonical-service.js, menu-model en werkblad-register',
@@ -152,7 +152,7 @@ export async function main(): Promise<number> {
       && authPoort.includes(`POST /api/cloud/gedeeld/download`)
       && verenigd.includes('leesGedeeldKoppelingUitPadOfZoek')
       && verenigd.includes('GedeeldWeergave')
-      && wissel.includes(`props.tab === 'shared'`),
+      && wissel.includes(`'shared'`) && wissel.includes('Gedeeld'),
   );
 
   // ================================================================ E. nieuwe UI-bestanden, CSS-regels en taalzuiverheid

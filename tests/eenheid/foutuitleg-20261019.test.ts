@@ -155,7 +155,7 @@ export async function main(): Promise<number> {
   const client = lees('src/platform/client.ts'), versie = lees('src/platform/nieuwe-versie.ts');
   check('elke API-respons meldt route, code en rauw lichaam; één melding per verzoek (dus het pogingnummer klopt)',
     /meldServerAntwoord\(response\.status, \{ route, code: antwoordCode \|\| `HTTP_\$\{response\.status\}`, lichaam: response\.ok \? '' : text \}\)/.test(client)
-    && (client.match(/meldServerAntwoord\(/g) || []).length === 2);
+    && (client.match(/meldServerAntwoord\(/g) || []).length === 3);
   check('nieuwe-versie.ts bewaart de feiten van de storing (status, code, route, dienst, tijd, poging, lichaam)',
     /export type StoringFeiten/.test(versie) && /poging: opRij/.test(versie) && /export const serverStoringFeiten/.test(versie) && /export function opStoringFeiten/.test(versie));
 

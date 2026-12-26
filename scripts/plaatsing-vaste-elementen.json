@@ -26,14 +26,9 @@
   "src/canoniek-omlijsting.css :: .canonical-toast",
   "src/canoniek-omlijsting.css :: .canonical-workspace",
   "src/canoniek-omlijsting.css :: @media(max-width:700px) .canonical-chrome.sidebar-drawer-mode.sidebar-drawer .canonical-drawer-account .canonical-account-panel",
-  "src/cloud-functioneel.css :: .cloud-dialog-backdrop",
   "src/connector-v2/beheer.css :: .v2b-overlay",
-  "src/drive-browser.css :: .drive-viewer-backdrop",
   "src/extensie-bijwerk-band.css :: .ext-band",
   "src/extern/extern.css :: .rb-sessie",
-  "src/mail-werkruimte.css :: .google-mail-attachment-backdrop",
-  "src/mail-werkruimte.css :: .google-mail-reader-backdrop",
-  "src/mail-werkruimte.css :: .mail-top-command-bar",
   "src/impersonatie/impersonatie.css :: .imp-band",
   "src/impersonatie/impersonatie.css :: .imp-einde",
   "src/impersonatie/impersonatie.css :: .imp-pil",
@@ -42,45 +37,17 @@
   "src/index.css :: .modal-backdrop",
   "src/integraties/integraties.css :: .il-modal",
   "src/mail-account-kenteken.css :: @media (max-width:720px) .mail-account-badge-menu",
-  "src/mail-ai-werkbalk.css :: @media(max-width:560px) .mail-ai-pop",
-  "src/mail-bijlage-strook.css :: .mail-attachment-hover-preview",
-  "src/mail-concepten.css :: .mail-concept-dok",
+  "src/mail-ai-werkbalk.css :: @media(max-width:640px) .mail-ai-pop",
   "src/mail-doorstuur-bijlage-dialoog.css :: .mail-forward-attachment-backdrop",
-  "src/mail-functioneel.css :: .mail-dialog-backdrop",
-  "src/mail-geavanceerd-zoeken.css :: .mail-advanced-search",
-  "src/mail-geavanceerd-zoeken.css :: .mail-search-filter-surface",
-  "src/mail-geminimaliseerde-kijker.css :: .mail-minimized-viewer",
-  "src/mail-gesprek-bewerker.css :: .mail-action-undo",
-  "src/mail-gesprek-bewerker.css :: .mail-doc-editor-backdrop",
-  "src/mail-gesprek-bewerker.css :: .mail-snooze-popover",
-  "src/mail-gesprek-bewerker.css :: .mail-thread-message-details-dismiss",
-  "src/mail-gesprek-bewerker.css :: .mail-thread-message-details-popover",
   "src/mail-grafisch.css :: .mail-graphics-editor-backdrop",
   "src/mail-lezer-n09-dialoog.css :: .mail-reader-n09-backdrop",
   "src/mail-lezer-n10-dialoog.css :: .mail-reader-n10-backdrop",
   "src/mail-lezer-orden-dialoog.css :: .mail-reader-organize-backdrop",
-  "src/mail-lezer-verbeteringen.css :: .mail-save-backdrop",
-  "src/mail-lezer-werkbalk.css :: .google-mail-reader-more[open]>.mail-reader-overflow-panel",
   "src/mail-lezer-zoek.css :: .mail-reader-search-dock",
   "src/mail-navigatie-bewerker.css :: .mail-navigation-editor",
   "src/mail-navigatie-bewerker.css :: .mail-navigation-editor-backdrop",
-  "src/mail-nieuw-bericht.css :: .mail-compose-context-menu",
-  "src/mail-nieuw-bericht.css :: .mail-compose-float",
-  "src/mail-nieuw-bericht.css :: .mail-compose-menu-backdrop",
-  "src/mail-nieuw-bericht.css :: .mail-new-message-backdrop",
-  "src/mail-nieuw-bericht.css :: .mail-new-message.groot",
-  "src/mail-opstel-bewerker.css :: .mail-compose-floating-formatting",
-  "src/mail-opstel-bewerker.css :: @media(max-width:720px) .mail-compose-color-menu",
-  "src/mail-planning-menu.css :: @media(max-width:560px) .mail-sched-pop",
+  "src/mail-planning-menu.css :: @media(max-width:640px) .mail-sched-pop",
   "src/mail-rekenblad.css :: .mail-sheet-editor-backdrop",
-  "src/mail-rij-snelle-acties.css :: .mail-row-action-popover",
-  "src/mail-sectie-menu.css :: .mail-section-menu-popover",
-  "src/mail-sectie-menu.css :: @media(max-width:720px) .mail-selection-mobile-more>div",
-  "src/mail-snelle-instellingen.css :: .mail-quick-settings",
-  "src/mail-ux-beoordeling-20261021.css :: html body .canonical-chrome:has(.mail-top-command-bar) .canonical-workspace::before",
-  "src/mail-zijbalk-navigatie.css :: .mail-label-editor",
-  "src/mail-zijbalk-navigatie.css :: .mail-label-editor-backdrop",
-  "src/mail-mobiel.css :: .mail-ververs-kapsel",
   "src/mail/versie-vergelijk.css :: .vv-laag",
   "src/mcp-hub.css :: @media(max-width:560px) .hub-help-pop",
   "src/mcp-toestemming-venster.css :: .mcp-consent-backdrop",
@@ -104,7 +71,7 @@
   "src/tech/tech.css :: .tech-band",
   "src/tech/tech.css :: .tech-band[data-pas=\"3\"] .tech-band-extra",
   "src/tech/tech.css :: .tech-vraag-uitleg",
-  "src/tech/tech.css :: @media (max-width:768px) .tech-band-extra",
+  "src/tech/tech.css :: @media (max-width:640px) .tech-band-extra",
   "src/tech/tech.css :: html[data-tech=aan] #root",
   "src/hulp/hulp-knop.css :: .info-tip-tekst",
   "src/toegangslaag.css :: @media print body.herstel-afdruk .herstel-nieuw",
@@ -228,10 +195,6 @@
    "reden": "Bijlageviewer v2: de bestaande vertaalbalk en het PDF-profiel worden alleen bij een open paneel visueel IN het gedeelde paneel (.bv2-paneel) geplaatst. Geen knop; zelfde rechthoek als het paneel."
   },
   {
-   "sleutel": "src/meldingen/v2/meldingen-v2.css :: .mv2-vanger",
-   "reden": "Onzichtbare vanglaag achter het «…»-menu van een melding (meldingen-v2): een tik buiten het menu sluit het. Geen knop, geen zone."
-  },
-  {
    "sleutel": "src/foto/foto.css :: .foto-viewer",
    "reden": "UI-002: fotoviewer op volledig scherm (modaal venster met eigen sluitknop, Esc), geen zwevende knop."
   },
@@ -260,7 +223,7 @@
    "reden": "Snelmenu van één knop op de technische strook (rechtermuisknop of lang tikken): verplaatsen, van de strook halen, instellingen. Een paneel met opties, geen knop; geportaleerd naar body."
   },
   {
-   "sleutel": "src/tech/strook.css :: @media (min-width:769px) .tech-band .tech-band-extra.is-open",
+   "sleutel": "src/tech/strook.css :: @media (min-width:641px) .tech-band .tech-band-extra.is-open",
    "reden": "De volledige ⋯-lijst van de technische band op een breed scherm (zoekronde 02.11.2026): hetzelfde paneel als op de telefoon, onder de band. Geen knop; de knop ⋯ staat in de zone van de band."
   },
   {
@@ -342,10 +305,6 @@
   {
    "sleutel": "src/mail/ai-vertaling-balk.css :: @media (max-width:640px) html body .ai-vertaling-balk.is-rij .ai-vb-motoren",
    "reden": "MAILAI-005 (16.11.2026): вибір рушія ШІ на телефоні — аркуш знизу (role=\"dialog\"), відкривається чипом «хто обробляє» над листом; закривається хрестиком, дотиком поза аркушем або Esc. Вікно, не плаваюча кнопка; на комп’ютері воно в потоці сторінки."
-  },
-  {
-   "sleutel": "src/mail/mail-lezer-compact-kop.css :: @media (max-width: 960px) .mail-kop-paneel",
-   "reden": "UPD-010 (19.11.2026): розгортувана панель пілюлі переглядача листа («Що від вас потрібно?» / зовнішні зображення) як нижній аркуш на вузькому екрані; закривається натиском зовні або Escape. Панель, не плаваюча кнопка."
   },
   {
    "sleutel": "src/platform/uitrol-achtergrond-band.css :: .ut-bg-band",
@@ -506,6 +465,154 @@
   {
    "sleutel": "src/canoniek-meldingencentrum.css :: .puls-live-pil, .puls-typ-wacht-pil",
    "reden": "MELDGROEP-001: тиха «Жива капсула перебігу» та індикатор очікування набору винесені у незалежний фіксований портал біля видимого дзвіночка поза .canonical-account-anchor, щоб не змінювати --plaats-boven-reserve / --plaats-boven-onder і не зсувати верхню смугу Пошти."
+  },
+  {
+   "sleutel": "src/canoniek-account-menu.css :: @media(max-width: 640px) .canonical-account-panel",
+   "reden": "ONTWERP-001: bestaand mobiel accountpaneel op canonieke breekpuntgrens <= 640px (geen zwevende knop)."
+  },
+  {
+   "sleutel": "src/canoniek-omlijsting.css :: @media(max-width: 640px) .canonical-chrome.sidebar-drawer-mode.sidebar-drawer .canonical-drawer-account .canonical-account-panel",
+   "reden": "ONTWERP-001: bestaand accountpaneel in mobiele menulade op canonieke breekpuntgrens <= 640px (geen zwevende knop)."
+  },
+  {
+   "sleutel": "src/maquette-kern/maquette-oppervlakken.css :: @media (max-width: 640px) .canonical-chrome:not([data-active-service=\"mail\"]) .canonical-workspace .mq-anker-onderbalk",
+   "reden": "ONTWERP-001: bestaande mobiele sectie-onderbalk op canonieke breekpuntgrens <= 640px (geen zwevende knop)."
+  },
+  {
+   "sleutel": "src/menu-v2.css :: @media(min-width: 641px) .dock-paneel",
+   "reden": "ONTWERP-001: bestaand desktop/tablet dockpaneel vanaf canonieke grens >= 641px (geen zwevende knop)."
+  },
+  {
+   "sleutel": "src/mail/mail-bijlagen.css :: .mail-attachment-hover-preview",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-bijlage-strook.css): tijdelijke zweefvoorvertoning van een bijlage op aanwijzerpositie, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-bijlagen.css :: .mail-minimized-viewer",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-geminimaliseerde-kijker.css): geminimaliseerd bijlage-/leesdokpaneel, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-kern.css :: .mail-dialog-backdrop",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-functioneel.css): modale dialoogachtergrond voor handmatige berichtimport, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-kern.css :: html body .canonical-chrome:has(.mail-top-command-bar) .canonical-workspace::before",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-ux-beoordeling-20261021.css): bovenste afdeklaag achter de vaste mail-opdrachtbalk tijdens scrollen, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-kern.css :: .mail-label-editor-backdrop",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-zijbalk-navigatie.css): modale achtergrond van de labeleditor, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-kern.css :: .mail-label-editor",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-zijbalk-navigatie.css): modaal venster van de labeleditor, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-kern.css :: .mail-top-command-bar",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-werkruimte.css): vaste bovenste zoek- en opdrachtbalk van E-mail met gemeten --plaats-boven-reserve, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-kern.css :: .google-mail-reader-backdrop",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-werkruimte.css): leesvensterlaag van E-mail met gemeten bovenbalkruimte, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-kern.css :: .google-mail-attachment-backdrop",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-werkruimte.css): bijlagevoorvertoningslaag van E-mail met gemeten bovenbalkruimte, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-kern.css :: .mail-row-action-popover",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-rij-snelle-acties.css): tijdelijk portaal-actiemenu bij een berichtenrij, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-kern.css :: .mail-ververs-kapsel",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-mobiel.css): tijdelijke statuspil tijdens verversen van de postbus, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-kern.css :: .mail-section-menu-popover",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-sectie-menu.css): tijdelijk sectiemenupaneel, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-kern.css :: .mail-search-filter-surface",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-geavanceerd-zoeken.css): tijdelijk zoekfilterpaneel onder het zoekveld, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-kern.css :: .mail-advanced-search",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-geavanceerd-zoeken.css): uitgebreid zoekvenster van E-mail, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-kern.css :: @media (max-width: 640px) .mail-selection-mobile-more>div",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-qa-2026-10.css): tijdelijk mobiel overloopmenu bij meervoudige selectie, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-lezer-opstel.css :: .google-mail-reader-more[open]>.mail-reader-overflow-panel",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-lezer-werkbalk.css): tijdelijk overloopmenu van de leeswerkbalk, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-lezer-opstel.css :: .mail-save-backdrop",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-lezer-verbeteringen.css): modale achtergrond voor extern opslaan van bijlagen, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-kern.css :: .mail-snooze-popover",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-gesprek-bewerker.css): tijdelijk uitstelkiezer-paneel, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-kern.css :: .mail-action-undo",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-gesprek-bewerker.css): tijdelijke ongedaan-maken-strook na een mailactie, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-lezer-opstel.css :: .mail-thread-message-details-dismiss",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-gesprek-bewerker.css): klikscherm achter het afzenderdetailpaneel, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-lezer-opstel.css :: .mail-thread-message-details-popover",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-gesprek-bewerker.css): tijdelijk afzenderdetailpaneel in een bericht, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-lezer-opstel.css :: .mail-doc-editor-backdrop",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-gesprek-bewerker.css): modale achtergrond van de documentbewerker, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-lezer-opstel.css :: .mail-concept-dok",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-concepten.css): dokstrook voor geminimaliseerde concepten, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-lezer-opstel.css :: .mail-new-message-backdrop",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-nieuw-bericht.css): vensterlaag voor nieuw bericht opstellen, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-kern.css :: .mail-compose-float",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-nieuw-bericht.css): de catalogusknop opstellen zelf, geplaatst in zijn zone via <Plek knop=\"opstellen\">."
+  },
+  {
+   "sleutel": "src/mail/mail-lezer-opstel.css :: .mail-compose-menu-backdrop",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-opstel-bewerker.css): klikscherm achter opmaakmenu in de opsteller, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-lezer-opstel.css :: .mail-compose-context-menu",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-opstel-bewerker.css): tijdelijk contextmenu in de opsteller, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-lezer-opstel.css :: html body .mail-new-message.groot",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-opstel-bewerker.css): gemaximaliseerd opstelvenster voor nieuw bericht, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-kern.css :: .mail-compose-floating-formatting",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-opstel-bewerker.css): tijdelijke tekstselectie-opmaakbalk in de opsteller, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-lezer-opstel.css :: .mail-quick-settings",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-snelle-instellingen.css): uitschuifpaneel voor snelle mailinstellingen, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-lezer-opstel.css :: @media (max-width: 960px) .mail-kop-paneel",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-lezer-compact-kop.css): tijdelijk kopdetailpaneel op tablet/smal scherm, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail/mail-lezer-opstel.css :: @media (max-width: 640px) .mail-compose-color-menu",
+   "reden": "ONTWERP-001 (geconsolideerd uit mail-opstel-bewerker.css): tijdelijk mobiel kleurkiezermenu in de opsteller, geen zwevende knop."
+  },
+  {
+   "sleutel": "src/mail-account-kenteken.css :: .mail-account-badge-menu",
+   "reden": "ONTWERP-001 (1.3): keuzemenu van gekoppelde mailboxen onder het postvak-icoon op alle schermbreedtes (390px/820px/1280px), geen zwevende knop."
   }
  ],
  "kopReserves": [

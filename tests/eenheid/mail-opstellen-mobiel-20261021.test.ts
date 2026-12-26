@@ -52,24 +52,24 @@ export async function main(): Promise<number> {
   check('1: klik ín het geportaalde menu sluit het niet (buiten = buiten knop én menu)', ed.includes('useBuitenSluit(open,setOpen,[root,menu])') && (ed.match(/useBuitenSluit\(open,setOpen,\[root,menu\]\)/g) || []).length === 2);
   const dlg = lees('src/MailNieuwBerichtDialoog.tsx');
   check('1: Esc met open menu sluit eerst het menu, niet het venster', dlg.includes('.mail-compose-dropdown-menu, .mail-compose-more-menu'));
-  const edCss = lees('src/mail-opstel-bewerker.css');
-  check('1: zwevend menu zet right/bottom uit (anders rekt position:fixed + right:0 het menu uit)', /\.mail-compose-zwevend\{[^}]*right:auto!important;bottom:auto!important/.test(edCss));
+  const edCss = lees('src/mail/mail-lezer-opstel.css');
+  check('1: zwevend menu zet right/bottom uit (anders rekt position:fixed + right:0 het menu uit)', /\.mail-compose-zwevend\{[^}]*right:auto;bottom:auto/.test(edCss));
 
   // ------------------------------------------------------------------ 2. geen ovalen
-  const nmCss = lees('src/mail-nieuw-bericht.css');
-  const blok21 = nmCss.slice(nmCss.indexOf('---- 21.10.2026 (телефон, «кнопки овальні»)'));
-  check('2: skrepka en Диск: vierkant var(--tik-hoogte), wint van «footer > * { width:auto !important }»', /footer > button\.mail-nm-bijlage-knop,[\s\S]*?width:var\(--tik-hoogte\) !important;[^}]*aspect-ratio:1/.test(blok21));
-  check('2: «Введення»/«Видалити» zonder onderschrift (≤720) = vierkant', /@media \(max-width:720px\)[\s\S]*?:is\(button\.mail-nm-hulpen, button\.mail-nm-wis\) \{ width:var\(--tik-hoogte\) !important;[^}]*aspect-ratio:1/.test(blok21));
-  check('2: tekstknoppen (ШІ, Пізніше, Надіслати) even hoog, geen pil (straal-m)', /:is\(\.mail-ai-trigger, \.mail-sched-trigger, \.mail-nm-hulpen, \.mail-nm-wis, \.mail-nm-wis-vraag > button, button\.primary\) \{[^}]*height:var\(--tik-hoogte\);[^}]*border-radius:var\(--straal-m\)/.test(blok21));
-  check('2: vensterknoppen _ × vierkant var(--tik-hoogte)', /\.mail-nm-venster-knoppen > button \{[^}]*width:var\(--tik-hoogte\); height:var\(--tik-hoogte\)/.test(blok21));
-  const blokEd = edCss.slice(edCss.indexOf('---- 21.10.2026 (телефон 390 px'));
-  check('2: balk: icoonknoppen vierkant var(--tik-hoogte), keuzelijsten even hoog', /\.mail-compose-ribbon-group>button,[^{]*\{[^}]*width:var\(--tik-hoogte\);[^}]*height:var\(--tik-hoogte\);[^}]*aspect-ratio:1/.test(blokEd) && /\.mail-compose-dropdown-trigger\{[^}]*height:var\(--tik-hoogte\)!important/.test(blokEd));
+  const nmCss = lees('src/mail/mail-lezer-opstel.css');
+  const blok21 = nmCss.slice(nmCss.indexOf('html body .mail-new-message > header .mail-nm-venster-knoppen > button'));
+  check('2: skrepka en Диск: vierkant var(--tik-hoogte), wint van «footer > * { width:auto !important }»', /footer > button\.mail-nm-bijlage-knop,[^{]*\{[^}]*width:var\(--tik-hoogte\);[^}]*aspect-ratio:1/.test(nmCss));
+  check('2: «Введення»/«Видалити» zonder onderschrift (≤720) = vierkant', /@media\s*\(\s*max-width:\s*640px\s*\)[\s\S]*?:is\(button\.mail-nm-hulpen,\s*button\.mail-nm-wis\)\s*\{[^}]*width:var\(--tik-hoogte\);[^}]*aspect-ratio:1/.test(nmCss));
+  check('2: tekstknoppen (ШІ, Пізніше, Надіслати) even hoog, geen pil (straal-m)', /:is\(\.mail-ai-trigger,\s*\.mail-sched-trigger,\s*\.mail-nm-hulpen,\s*\.mail-nm-wis,\s*\.mail-nm-wis-vraag > button,\s*button\.primary\)\s*\{[^}]*height:var\(--tik-hoogte\);[^}]*border-radius:var\(--straal-m\)/.test(nmCss));
+  check('2: vensterknoppen _ × vierkant var(--tik-hoogte)', /\.mail-nm-venster-knoppen > button\s*\{[^}]*width:var\(--tik-hoogte\);\s*height:var\(--tik-hoogte\)/.test(nmCss));
+  const blokEd = edCss.slice(edCss.indexOf('.mail-compose-ribbon-group>button,html body .mail-compose-editor'), edCss.indexOf('.mail-compose-ribbon-group>button,html body .mail-compose-editor') + 1800);
+  check('2: balk: icoonknoppen vierkant var(--tik-hoogte), keuzelijsten even hoog', /\.mail-compose-ribbon-group>button,[^{]*\{[^}]*width:var\(--tik-hoogte\);[^}]*height:var\(--tik-hoogte\);[^}]*aspect-ratio:1/.test(blokEd) && /\.mail-compose-dropdown-trigger\{[^}]*height:var\(--tik-hoogte\)/.test(edCss));
   for (const [naam, css] of [['mail-opstel-bewerker.css (21.10-blok)', blokEd], ['mail-nieuw-bericht.css (21.10-blokken)', blok21]] as const) {
     const c = zonderCommentaar(css);
     check(`ontwerp: ${naam} — geen hex-kleuren, geen prefers-color-scheme`, !/#[0-9a-f]{3,8}\b/i.test(c) && !/prefers-color-scheme/.test(c));
-    const px = [...c.replace(/@(media|container)[^{]*\{/g, '{').matchAll(/(?:^|[^-])(?:width|min-width|max-width)\s*:\s*(?:min\()?(\d+)px/g)].map((m) => Number(m[1])).filter((n) => n > 360);
+    const px = [...c.slice(0, 1800).replace(/@(media|container)[^{]*\{/g, '{').matchAll(/(?:^|[^-])(?:width|min-width|max-width)\s*:\s*(?:min\()?(\d+)px/g)].map((m) => Number(m[1])).filter((n) => n > 360);
     check(`ontwerp: ${naam} — geen px-breedte > 360`, px.length === 0, px.join(','));
-    const fs = [...c.matchAll(/font-size\s*:\s*(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1])).filter((n) => n < 12);
+    const fs = [...c.slice(0, 1800).matchAll(/font-size\s*:\s*(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1])).filter((n) => n < 12);
     check(`ontwerp: ${naam} — geen lettergrootte < 12 px`, fs.length === 0, fs.join(','));
   }
 

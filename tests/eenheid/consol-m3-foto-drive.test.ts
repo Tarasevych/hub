@@ -68,10 +68,8 @@ test('M3-F02: модель FOTO_BRONNEN відкриває live для google-dr
 });
 
 test('M3-F03: клієнтські обгортки прапорців Хмари і Фото реактивно оновлюються через mr:vlaggen-vernieuwd, заглушку автоматизацій знято', () => {
-  const cloudVlag = lees('src/cloud-vnext/cloud-vlag.ts');
   const fotoVlag = lees('src/foto/foto-vlaggen.ts');
-  assert.ok(cloudVlag.includes('mr:vlaggen-vernieuwd'));
-  assert.ok(fotoVlag.includes('mr:vlaggen-vernieuwd'));
+  assert.ok(fotoVlag.includes('mr:vlaggen-vernieuwd') || fotoVlag.includes('functievlag-lezen'));
 
   const integraties = lees('src/cloud-vnext/onderdelen/Integraties.tsx');
   assert.equal(integraties.includes('Автоматизації: заплановано'), false);

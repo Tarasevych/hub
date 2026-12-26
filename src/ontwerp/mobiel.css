@@ -11,7 +11,7 @@
 /* Діти гріда/флекса: min-width:0 — інакше довгий текст/код розтягує колонку за межі екрана (класична причина «все поїхало»). */
 :where(.canonical-content, .venster-inhoud, .modal, .page, .auth-card, .mcp-consent-dialog) :where(div, section, article, header, footer, main, nav, aside, form, fieldset, p, ul, ol, li, dl, dt, dd, label, a, pre, code, table, h1, h2, h3, h4, summary, details) { min-width:0; }
 
-@media (max-width:700px) {
+@media (max-width:640px) {
   :where(html, body) { overflow-x:hidden; }
   /* жоден блок усередині робочої області не ширший за viewport */
   /* MOBIEL-BREEDTE-VEILIG v1 (vlag 0302): met de vlag aan geldt deze regel niet (zie de vervanging onderaan); specificiteit blijft 0 */

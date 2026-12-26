@@ -6,7 +6,7 @@ import { checker } from './hulp/nep-google';
 export async function main(): Promise<number> {
   const { check, einde } = checker('mobiel-breedte-veilig');
   const css = readFileSync('src/ontwerp/mobiel.css', 'utf8');
-  const media = css.slice(css.indexOf('@media (max-width:700px)'));
+  const media = css.slice(Math.max(css.indexOf('@media (max-width:700px)'), css.indexOf('@media (max-width: 640px)'), css.indexOf('@media (max-width:640px)')));
   const breed = /:where\(div, section, article, header, footer, main, nav, aside, form, fieldset, ul, ol, dl, table, pre, figure\) \{ max-width:100%; \}/;
   const regels = media.split('\n').filter((l) => breed.test(l));
   check('de brede regel bestaat nog precies één keer (vlag uit = ongewijzigd gedrag)', regels.length === 1);
@@ -23,7 +23,7 @@ export async function main(): Promise<number> {
   const ukr = [u.naam[0], u.wat[0], u.wanneer[0], u.gevolg[0], oms.split(' | ')[0]].join(' ');
   check('Oekraïense tekst zonder letters buiten het Oekraïense alfabet en zonder Latijnse woorden (behalve #connectors)', !/[\u0401\u0451\u042A\u044A\u042B\u044B\u042D\u044D]/.test(ukr) && !/[A-Za-z]{2,}/.test(ukr.replace('#connectors', '')));
   const main_ = readFileSync('src/hoofd.tsx', 'utf8');
-  check('main.tsx: installeerMobielVeilig vóór de eerste weergave', main_.indexOf('installeerMobielVeilig();') > 0 && main_.indexOf('installeerMobielVeilig();') < main_.indexOf('createRoot(document.getElementById(\'root\')!).render(<App />)'));
+  check('main.tsx: installeerMobielVeilig vóór de eerste weergave', main_.indexOf('installeerMobielVeilig();') > 0 && main_.indexOf('installeerMobielVeilig();') < main_.indexOf('createRoot(rootEl).render(<RootShell'));
   const plek = readFileSync('src/plaatsing/Plek.tsx', 'utf8');
   check('Plek.tsx: oude waarnemer blijft voor vlag uit, gefilterde voor vlag aan', plek.includes("} else mo?.observe(document.body, { childList: true, subtree: true });") && plek.includes('raaktOnderbalk(rec, gevolgd)'));
   const ag = readFileSync('src/agenten/AgentenPagina.tsx', 'utf8');

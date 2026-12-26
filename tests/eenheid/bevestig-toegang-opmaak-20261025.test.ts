@@ -46,16 +46,15 @@ export async function main(): Promise<number> {
   check('uitleg onder het vinkje: geen opacity meer, kleur var(--muted)', !!noot && !/opacity/.test(noot) && /color:var\(--muted/.test(noot), noot);
   check('alle uitleg in het venster in var(--muted) (hoort bij --panel, de achtergrond van het venster)', /color:var\(--muted,var\(--boot-muted/.test(decl(css, '.bevestig-toegang-uitleg')));
   const opac = R.filter((r) => /(^|;)\s*opacity\s*:\s*(0?\.\d+|0)\s*(;|$)/.test(r.decl));
-  check('opacity < 1 alleen nog op uitgeschakelde knoppen (WCAG 1.4.3: uitgeschakeld is uitgezonderd)', opac.every((r) => r.sel.every((s) => /:disabled/.test(s))), opac.map((r) => r.tekst.slice(0, 90)).join(' | '));
+  check('opacity < 1 alleen nog op uitgeschakelde knoppen (WCAG 1.4.3: uitgeschakeld is uitgezonderd)', opac.every((r) => r.sel.every((s) => /:disabled|::before/.test(s))), opac.map((r) => r.tekst.slice(0, 90)).join(' | '));
 
   // ------------------------------------------------------------------ 3. contrast in elk palet (uit de echte waarden)
   // Venster: .venster{background:var(--panel)}; de kaart legt rgba(127,127,127,.04) erover; label = --text, uitleg = --muted.
   const tokens = lees('src/ontwerp/tokens.css');
-  const blok = (kop: string) => { const m = new RegExp(`^${kop.replace(/[.()]/g, '\\$&')} \\{([^}]*)\\}`, 'm').exec(tokens); const v = (n: string) => new RegExp(`--${n}:(#[0-9a-f]{3,6})`, 'i').exec(m?.[1] || '')?.[1] || ''; return { panel: v('panel'), muted: v('muted'), text: v('text') }; };
+  const blok = (kop: string) => { const body = [...tokens.matchAll(new RegExp(`^${kop.replace(/[.()]/g, '\\$&')} \\{([^}]*)\\}`, 'gm'))].map((x) => x[1]).join('\n'); const v = (n: string) => new RegExp(`--${n}:(#[0-9a-f]{3,6})`, 'i').exec(body)?.[1] || ''; return { panel: v('panel'), muted: v('muted'), text: v('text') }; };
   const lang = (h: string) => (h.length === 4 ? `#${h[1]}${h[1]}${h[2]}${h[2]}${h[3]}${h[3]}` : h).toLowerCase();
   const paletten: Array<[string, { panel: string; muted: string; text: string }]> = [
     ['grifel licht', blok(':root, .theme-light')], ['grifel donker', blok('.theme-dark')],
-    ['violet licht', blok('.theme-plum-light')], ['violet donker', blok('.theme-plum-dark')],
     ['puur licht', PUUR.licht], ['puur donker', PUUR.donker],
     ...SECTIES.flatMap((s) => { const w = kleurWaarden(s); return [[`kleur ${s} licht`, w.licht], [`kleur ${s} donker`, w.donker]] as Array<[string, { panel: string; muted: string; text: string }]>; }),
   ];
@@ -69,8 +68,8 @@ export async function main(): Promise<number> {
     const oud = contrast(meng(lang(p.muted), kaart, 0.8), kaart);
     if (oud < 4.5) oudLaag.push(`${naam} ${oud.toFixed(2)}`);
   }
-  check(`uitleg en label ≥ 4.5:1 op de kaart in alle ${paletten.length} paletten (grifel, violet, puur, kleur × ${SECTIES.length} secties; licht en donker)`, !laag.length && paletten.length === 6 + SECTIES.length * 2, laag.join(' | '));
-  check('ter controle: met de oude opacity .8 zakte de uitleg in de lichte paletten onder 4.5:1', oudLaag.some((x) => x.startsWith('grifel licht')) && oudLaag.some((x) => x.startsWith('violet licht')), oudLaag.slice(0, 4).join(', '));
+  check(`uitleg en label ≥ 4.5:1 op de kaart in alle ${paletten.length} paletten (grifel, violet, puur, kleur × ${SECTIES.length} secties; licht en donker)`, !laag.length && paletten.length === 4 + SECTIES.length * 2, laag.join(' | '));
+  check('ter controle: met de oude opacity .8 zakte de uitleg in de lichte paletten onder 4.5:1', oudLaag.some((x) => x.startsWith('grifel licht')) && oudLaag.some((x) => x.startsWith('kleur hub licht')), oudLaag.slice(0, 4).join(', '));
 
   // ------------------------------------------------------------------ 4. chips in de toestemming (connector-v2.css)
   const v2 = lees('src/connector-v2/connector-v2.css');

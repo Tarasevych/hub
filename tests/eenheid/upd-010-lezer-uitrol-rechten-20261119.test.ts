@@ -23,7 +23,7 @@ export async function main(): Promise<number> {
   const { check, einde } = checker('upd-010-lezer-uitrol-rechten-20261119');
 
   // ---------------------------------------------------------------- 1. Переглядач листа
-  const kopCss = lees('src/mail/mail-lezer-compact-kop.css');
+  const kopCss = lees('src/mail/mail-lezer-opstel.css');
   const werkbalk = lees('src/MailLezerWerkbalk.tsx');
   const gesprek = lees('src/MailGesprekInhoud.tsx');
   const vertaal = lees('src/mail/VertaalStrook.tsx');

@@ -150,7 +150,6 @@ export async function main(): Promise<number> {
     'src/AfstemmingWissel.tsx',
     'src/huis/HuisPagina.tsx',
     'src/cloud-vnext/CloudPagina.tsx',
-    'src/CloudFunctioneelWeergave.tsx',
     'src/MailWerkruimte.tsx',
   ];
   const zonderAb = onderdomeinen.filter((p) => {
@@ -223,7 +222,7 @@ export async function main(): Promise<number> {
       && mqOppCss.includes('.mq-anker-rail.mq-anker-rail[data-mobiel-open="ja"]')
       && mqOppCss.includes('scroll-behavior: auto;')
       && mqAanmeldCss.includes('.gast-inhoud')
-      && mqAanmeldCss.includes('backdrop-filter: none !important;'),
+      && mqAanmeldCss.includes('backdrop-filter: none'),
   );
 
   // 8. Абсолютний мовний закон: відсутність заборонених літер російської абетки у всіх змінених і нових файлах.

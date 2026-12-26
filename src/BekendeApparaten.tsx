@@ -6,7 +6,8 @@
 // з нового пристрою лишається завжди. Без прапорця власника `meldingen-uitleg-v3` спливне сповіщення не надходить — це сказано прямо.
 // Keuze «Altijd / Uit» voor de waarschuwing bij een nieuw apparaat, lijst van bekende apparaten, «Dit was ik» en «Apparaat vergeten».
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BellRing, CheckCircle2, Laptop, ShieldAlert, Trash2 } from 'lucide-react';
+import { BellRing, CheckCircle2, Laptop, RefreshCw, ShieldAlert, Trash2 } from 'lucide-react';
+import IcoonActieKnop from './ontwerp/IcoonActieKnop';
 import { api } from './platform/client';
 import { BevestigDialoog } from './platform/BevestigDialoog';
 import { ecosystemTabContext } from './tab-context';
@@ -26,8 +27,8 @@ export const APPARATEN_ROUTES = {
 } as const;
 /** Точна передумова власника (де саме він вмикає прапорці). Exacte voorwaarde voor de eigenaar. */
 export const VLAG_VOORWAARDE: Paar = [
-  'Спливне сповіщення поки не надходить: потребує налаштування власника сайту. Власник вмикає технічний профіль → смуга технічного режиму → «Перемикачі функцій» → «Новий центр сповіщень» (meldingen-v2) і «Зрозумілі сповіщення й розмір панелі» (meldingen-uitleg-v3) для вашого облікового запису або для всіх. Доти нові пристрої все одно запам’ятовуються й записуються в журнал безпеки.',
-  'Er komt nog geen melding: dit vraagt een instelling van de eigenaar van de site. De eigenaar zet het technische profiel aan → balk van de technische modus → «Functieschakelaars» → «Nieuw meldingencentrum» (meldingen-v2) en «Begrijpelijke meldingen en paneelgrootte» (meldingen-uitleg-v3) aan, voor uw account of voor iedereen. Tot dan worden nieuwe apparaten wel onthouden en in het beveiligingslogboek gezet.',
+  'Спливне сповіщення поки не надходить: потребує налаштування власника сайту. Власник вмикає технічний профіль → смуга технічного режиму → «Перемикачі функцій» → «Зрозумілі сповіщення й розмір панелі» (meldingen-uitleg-v3) для вашого облікового запису або для всіх. Доти нові пристрої все одно запам’ятовуються й записуються в журнал безпеки.',
+  'Er komt nog geen melding: dit vraagt een instelling van de eigenaar van de site. De eigenaar zet het technische profiel aan → balk van de technische modus → «Functieschakelaars» → «Begrijpelijke meldingen en paneelgrootte» (meldingen-uitleg-v3) aan, voor uw account of voor iedereen. Tot dan worden nieuwe apparaten wel onthouden en in het beveiligingslogboek gezet.',
 ];
 const ONBEKEND: Paar = ['Не вдалося виконати дію. Нічого не змінено — спробуйте ще раз.', 'De handeling is niet gelukt. Er is niets gewijzigd — probeer het opnieuw.'];
 
@@ -111,7 +112,7 @@ export default function BekendeApparaten({ lang, beginStand = null, post = (u, b
     {fout && <p className='settings-honest-note' role='alert' data-nieuw-apparaat-fout>{tr(fout[0], fout[1])}</p>}
     <h4>{tr('Відомі пристрої', 'Bekende apparaten')}</h4>
     {!stand ? (fout && !bezig
-      ? <div className='security-empty' data-bekende-apparaten-fout>{tr('Перелік не завантажився.', 'De lijst is niet geladen.')} <button type='button' className='sessies-secundair' data-apparaten-opnieuw onClick={() => void doe(() => acties.lijst())}>{tr('Спробувати ще', 'Opnieuw proberen')}</button></div>
+      ? <div className='security-empty' data-bekende-apparaten-fout>{tr('Перелік не завантажився.', 'De lijst is niet geladen.')} <IcoonActieKnop icoon={<RefreshCw size={15} />} className='sessies-secundair' data-apparaten-opnieuw='1' label={tr('Спробувати ще', 'Opnieuw proberen')} onClick={() => void doe(() => acties.lijst())} /></div>
       : <div className='security-empty'>{tr('Завантаження…', 'Laden…')}</div>)
       : stand.apparaten.length ? <ul className='bekende-apparaten-lijst' data-bekende-apparaten={stand.apparaten.length}>{stand.apparaten.map((a) => <li key={a.id} data-bekend-apparaat={a.id} data-dit-apparaat={a.ditApparaat ? '1' : undefined} data-uit-melding={uitMelding === a.id ? '1' : undefined} aria-current={uitMelding === a.id ? 'true' : undefined} tabIndex={uitMelding === a.id ? -1 : undefined}>
         <span className='security-device-icon'><Laptop aria-hidden='true' /></span>
@@ -121,12 +122,9 @@ export default function BekendeApparaten({ lang, beginStand = null, post = (u, b
           <small data-bevestigd={a.bevestigdOp ? '1' : '0'}>{a.bevestigdOp ? <><CheckCircle2 aria-hidden='true' />{tr(`Підтверджено вами ${tijd(a.bevestigdOp)}`, `Door u bevestigd ${tijd(a.bevestigdOp)}`)}</> : tr('Ще не підтверджено', 'Nog niet bevestigd')}</small>
         </div>
         <div className='bekend-apparaat-acties'>
-          {!a.bevestigdOp && <button type='button' className='sessies-secundair' data-apparaat-bevestigen={a.id} disabled={bezig} {...geenAi} onClick={alleenMens(() => void doe(() => acties.bevestigen(a.id), () => tr('Позначено: це були ви. Запис додано до центру сповіщень.', 'Gemarkeerd: dit was u. Er staat een melding in het meldingencentrum.')))}
-            title={tr('Позначити цей пристрій як ваш. Нічого не завершує й не видаляє.', 'Dit apparaat als het uwe markeren. Beëindigt en verwijdert niets.')}>{tr('Це був я', 'Dit was ik')}</button>}
-          {!a.bevestigdOp && !a.ditApparaat && <button type='button' className='security-revoke' data-apparaat-niet-ik={a.id} disabled={bezig} {...geenAi} onClick={alleenMens(() => setNietIkVraag(a))}
-            title={tr('Негайно вилучити чужий пристрій і припинити всі його сеанси.', 'Dit vreemde apparaat direct verwijderen en alle sessies erop beëindigen.')}><ShieldAlert aria-hidden='true' />{tr('Це був не я', 'Dit was ik niet')}</button>}
-          <button type='button' className='security-revoke' data-apparaat-vergeten={a.id} disabled={bezig} {...geenAi} onClick={alleenMens(() => setVergeetVraag(a))}
-            title={tr('Пристрій зникне з відомих: наступний вхід із нього знову дасть попередження. Сеанси на ньому не завершуються.', 'Het apparaat verdwijnt uit de bekende: de volgende aanmelding ermee geeft weer een waarschuwing. Sessies erop worden niet beëindigd.')}><Trash2 aria-hidden='true' />{tr('Забути пристрій', 'Apparaat vergeten')}</button>
+          {!a.bevestigdOp && <IcoonActieKnop icoon={<CheckCircle2 size={15} />} toon='primair-goed' className='sessies-secundair' data-apparaat-bevestigen={a.id} disabled={bezig} {...geenAi} label={tr('Це був я', 'Dit was ik')} onClick={alleenMens(() => void doe(() => acties.bevestigen(a.id), () => tr('Позначено: це були ви. Запис додано до центру сповіщень.', 'Gemarkeerd: dit was u. Er staat een melding in het meldingencentrum.')))} />}
+          {!a.bevestigdOp && !a.ditApparaat && <IcoonActieKnop icoon={<ShieldAlert size={15} />} toon='primair-fout' className='security-revoke' data-apparaat-niet-ik={a.id} disabled={bezig} {...geenAi} label={tr('Це був не я', 'Dit was ik niet')} onClick={alleenMens(() => setNietIkVraag(a))} />}
+          <IcoonActieKnop icoon={<Trash2 size={15} />} className='security-revoke' data-apparaat-vergeten={a.id} disabled={bezig} {...geenAi} label={tr('Забути пристрій', 'Apparaat vergeten')} onClick={alleenMens(() => setVergeetVraag(a))} />
         </div>
       </li>)}</ul>
       : <div className='security-empty' data-bekende-apparaten='0'>{tr('Відомих пристроїв ще немає: перший вхід запам’ятовується тихо, наступні нові — з попередженням.', 'Nog geen bekende apparaten: de eerste aanmelding wordt stil onthouden, volgende nieuwe met een waarschuwing.')}</div>}

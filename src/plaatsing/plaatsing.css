@@ -21,7 +21,7 @@
    reserve in een kop laat de build stoppen (scripts/plaatsing-controle.mjs, regel 5). Vóór de eerste meting (één beeld): de oude
    rekensom uit de indeling (aantal knoppen × gniezdo). */
 .canonical-chrome .mail-top-command-bar{right:calc(var(--plaats-boven-reserve,calc(var(--canonical-account-inline-reserve,76px) - 14px + var(--plaats-boven-n,0) * (2.875rem + var(--ruimte-3,12px)))) + 14px)}
-@media (max-width:720px){html body .canonical-chrome .mail-top-command-bar{right:calc(var(--plaats-boven-reserve,calc(var(--plaats-boven-n,0) * (var(--tik-hoogte-mobiel,44px) + var(--ruimte-2,8px)))) + 6px)!important}}
+@media (max-width:640px){html body .canonical-chrome .mail-top-command-bar{right:calc(var(--plaats-boven-reserve,calc(var(--plaats-boven-n,0) * (var(--tik-hoogte-mobiel,44px) + var(--ruimte-2,8px)))) + 6px)}}
 
 /* kop van het menu (telefoon, lade open): foto · gniezda links, de rest rechts */
 .plaats-lade-kop{position:relative;display:flex;align-items:center;gap:var(--ruimte-2,8px);flex:none;min-width:0}
@@ -65,7 +65,7 @@
 /* in een iframe (de site in een venster van een ander programma): 72 px van de rand (L002) */
 .canonical-chrome[data-plaats-iframe='ja'] .plaats-actiestapel{--plaats-inzet:72px}
 /* menu rechts: de stapel blijft in het inhoudsvlak, links van het menu */
-@media (min-width:701px){
+@media (min-width:641px){
   .canonical-chrome[data-dock='rechts'] .plaats-actiestapel{--plaats-rechts:var(--zijbalk-rail,60px)}
   .canonical-chrome[data-dock='rechts'].sidebar-pinned .plaats-actiestapel{--plaats-rechts:340px}
 }
@@ -81,15 +81,15 @@ html body:has(.mail-new-message-backdrop) .plaats-actiestapel,
 html body:has(.zk-uitklap) .plaats-actiestapel,
 html body:has(.am3-mobiel-laag) .plaats-actiestapel,
 .canonical-chrome.sidebar-drawer .plaats-actiestapel{visibility:hidden}
-@media (max-width:900px){html body:has(.zk-scrim) .plaats-actiestapel{visibility:hidden}}
+@media (max-width:960px){html body:has(.zk-scrim) .plaats-actiestapel{visibility:hidden}}
 /* alleen «Написати» in de stapel weg (zijn gniezdo blijft staan): brief open, paneel van de meldingen open, «Пошук і фільтри» open */
 html body:has([data-reader-open="true"]) .plaats-actiestapel>.plaats-gniezdo[data-plaats-knop='opstellen'],
 html body:has(.canonical-notification-panel) .plaats-actiestapel>.plaats-gniezdo[data-plaats-knop='opstellen'],
 html body:has(.mail-advanced-search) .plaats-actiestapel>.plaats-gniezdo[data-plaats-knop='opstellen'],
 html body:has(.mail-search-filter-surface.open) .plaats-actiestapel>.plaats-gniezdo[data-plaats-knop='opstellen']{visibility:hidden}
 /* telefoon/smal: de bel (waar hij ook staat) achter een venster over het hele scherm */
-@media (max-width:720px){html body:has(.mail-new-message-backdrop) .plaats-gniezdo[data-plaats-knop='bel']{visibility:hidden}}
-@media (max-width:900px){html body:has(.zk-scrim) .plaats-gniezdo[data-plaats-knop='bel']{visibility:hidden}}
+@media (max-width:640px){html body:has(.mail-new-message-backdrop) .plaats-gniezdo[data-plaats-knop='bel']{visibility:hidden}}
+@media (max-width:960px){html body:has(.zk-scrim) .plaats-gniezdo[data-plaats-knop='bel']{visibility:hidden}}
 /* tijdens het slepen zijn alle zones doelen: ook de stapel naast een open lade */
 html[data-plaats-sleep] .canonical-chrome.sidebar-drawer .plaats-actiestapel{visibility:visible}
 /* «Редагувати меню» opent op de telefoon de lade: de stapel blijft zichtbaar, zodat ook «Написати» en «Вгору» te verplaatsen zijn */
@@ -99,13 +99,13 @@ html[data-plaats-sleep] .canonical-chrome .canonical-account-anchor{min-width:va
 
 /* melding: een VRIJE plek (JS, src/plaatsing/melding-plek.ts) — computer: onder de bel, anders onderaan of bovenaan in het midden;
    telefoon: schermbreed, bovenaan onder de balk (--melding-top), anders boven de stapel; nooit op een kleine knop (QA 12.10 №11) */
-@media (max-width:700px){
-  html body .canonical-chrome .canonical-notification-toast,html body .canonical-chrome .canonical-notification-toast.has-action,html body .canonical-toast-portaal .canonical-notification-toast,html body .canonical-toast-portaal .canonical-notification-toast.has-action{top:var(--melding-top,calc(64px + var(--veilig-boven,0px)))!important;bottom:auto!important;left:calc(8px + var(--veilig-links,0px))!important;right:calc(8px + var(--veilig-rechts,0px))!important;width:auto!important;translate:none!important}
+@media (max-width:640px){
+  html body .canonical-chrome .canonical-notification-toast,html body .canonical-chrome .canonical-notification-toast.has-action,html body .canonical-toast-portaal .canonical-notification-toast,html body .canonical-toast-portaal .canonical-notification-toast.has-action{top:var(--melding-top,calc(64px + var(--veilig-boven,0px)));bottom:auto;left:calc(8px + var(--veilig-links,0px));right:calc(8px + var(--veilig-rechts,0px));width:auto;translate:none}
   /* één regel (QA 12.10 M7, toen alleen op de post ≤ 520 px): tekst + knoppen naast elkaar — een melding van twee regels lag op een
      telefoon dwars (640×400) op «‹ 1–10 із 18 ›»; nu op elke pagina en op de hele telefoonbreedte */
-  html body .canonical-chrome .canonical-notification-toast,html body .canonical-chrome .canonical-notification-toast.has-action,html body .canonical-toast-portaal .canonical-notification-toast,html body .canonical-toast-portaal .canonical-notification-toast.has-action{grid-template-columns:20px minmax(0,1fr) repeat(3,auto)!important;grid-template-rows:auto!important;padding:6px 6px 6px 10px!important;gap:4px!important;height:auto!important}
-  html body .canonical-chrome .canonical-notification-toast>div,html body .canonical-toast-portaal .canonical-notification-toast>div{grid-column:2!important;grid-row:1!important}
-  html body .canonical-chrome .canonical-notification-toast>:is(.canonical-notification-action-icon,.canonical-notification-expand,.canonical-notification-icon-button:last-child),html body .canonical-toast-portaal .canonical-notification-toast>:is(.canonical-notification-action-icon,.canonical-notification-expand,.canonical-notification-icon-button:last-child){grid-column:auto!important;grid-row:1!important;width:40px;height:40px}
+  html body .canonical-chrome .canonical-notification-toast,html body .canonical-chrome .canonical-notification-toast.has-action,html body .canonical-toast-portaal .canonical-notification-toast,html body .canonical-toast-portaal .canonical-notification-toast.has-action{grid-template-columns:20px minmax(0,1fr) repeat(3,auto);grid-template-rows:auto;padding:6px 6px 6px 10px;gap:4px;height:auto}
+  html body .canonical-chrome .canonical-notification-toast>div,html body .canonical-toast-portaal .canonical-notification-toast>div{grid-column:2;grid-row:1}
+  html body .canonical-chrome .canonical-notification-toast>:is(.canonical-notification-action-icon,.canonical-notification-expand,.canonical-notification-icon-button:last-child),html body .canonical-toast-portaal .canonical-notification-toast>:is(.canonical-notification-action-icon,.canonical-notification-expand,.canonical-notification-icon-button:last-child){grid-column:auto;grid-row:1;width:40px;height:40px}
 }
 
 /* teller op ☰ (telefoon): de bel staat in het menu */
@@ -156,6 +156,6 @@ html[data-plaats-sleep],html[data-plaats-sleep] body{-webkit-user-select:none;us
 .plaats-acties-volgorde{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .plaats-acties-volgorde button{justify-content:center;border-color:var(--line)}
 .plaats-acties .plaats-acties-voet{display:grid;gap:4px;margin:0;padding:6px 0 0;border:0;border-top:1px solid var(--line);background:none}
-.plaats-acties-sluit{justify-content:center;color:var(--muted)!important}
+.plaats-acties-sluit{justify-content:center;color:var(--muted)}
 
 @media (prefers-reduced-motion:reduce){.canonical-chrome .plaats-gniezdo>*{transition:none!important;animation:none!important}}

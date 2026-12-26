@@ -3,7 +3,7 @@ import AfzenderBadge from './afzenders/AfzenderKenteken';
 import { loadMailAttachmentBlob } from './mail-bijlage-lader';
 import { laadAntwoord, vergeetAntwoord } from './mail-antwoord-concepten';
 import { verzendAntwoordOpAchtergrond, toonMisluktMeldingBox } from './mail/uitgaande-post-achtergrond';
-import './mail-concepten.css';
+import './mail/mail-lezer-opstel.css';
 import {
   CalendarDays, CalendarPlus, ChevronDown, ChevronUp, Copy, ExternalLink, Forward, Info, MapPin,
   MessageCircleQuestion, Paperclip, Quote, Reply, ReplyAll, Send, ShieldCheck, Sparkles, Upload, X,
@@ -20,7 +20,7 @@ import AiVertalingBalk from './mail/AiVertalingBalk';
 import AfzenderFoto from './afzenders/AfzenderFoto';
 import { adresVan, bijlageVersies, contactKleur, herstelAanhefUittreksel, ontvangers, versieVan } from './mail/gesprek-context';
 import { afspraakTijd, useIcsGebeurtenissen } from './mail/ics-gebeurtenissen';
-import './mail/gesprek-opmaak.css';
+
 import { useLeesVenster } from './mail/LeesVenster';
 import { useKopOptiesHost } from './mail/lezer-kop-host';
 import WatNodigBlok, { BRON_GEBEURTENIS, zetPuntWeg, type AfspraakOfTaak, type WatNodigUitkomst } from './mail/WatNodigBlok';
@@ -39,7 +39,7 @@ import './mail/ai-blok.css';
 import { normaliseerVertaalWeergave, type VertaalWeergave } from '../shared/ai-vertaling';
 import type { MailDensityProfile } from './mail-dichtheid-profiel';
 import { registerZone, queueRecompute } from './zwevend-ontwijking';
-import './mail-gesprek-bewerker.css';
+
 
 type Density = 'minimum' | 'normal' | 'detailed' | 'bulky';
 type MessageDetails = {

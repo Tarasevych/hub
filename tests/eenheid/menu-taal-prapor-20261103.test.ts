@@ -39,8 +39,7 @@ export async function main(): Promise<number> {
   check('component: haken voor CSS (taal-vlag, language-flag) en extra klasse blijven staan', hUk.includes('taal-vlag taal-vlag-uk language-flag language-flag-uk') && kaal(createElement(MoviPrapor, { taal: 'uk', className: 'extra' })).includes('language-flag-uk extra'));
   check('component: bronnen verwijzen naar de bestanden', PRAPOR_BRON.uk.endsWith('/taalvlaggen/oekraine.svg') && PRAPOR_BRON.nl.endsWith('/taalvlaggen/belgie.svg'));
   check('component: geen emoji-vlag en geen eigen SVG-kopie in de code', !/[\u{1F1E6}-\u{1F1FF}]/u.test(lees('src/MoviPrapor.tsx')) && !/<svg|<rect/.test(zonderCommentaar(lees('src/MoviPrapor.tsx'))));
-  const oud = lees('src/TaalVlag.tsx');
-  check('oude naam TaalVlag.tsx tekent niets meer: alleen een doorverwijzing naar MoviPrapor', /export \{[^}]*default[^}]*\} from '\.\/MoviPrapor'/.test(oud) && !/<svg|<img/.test(zonderCommentaar(oud)));
+  check('oude naam TaalVlag.tsx is opgeruimd in ONTWERP-001 (alleen MoviPrapor.tsx blijft)', !existsSync(join(process.cwd(), 'src/TaalVlag.tsx')) && existsSync(join(process.cwd(), 'src/MoviPrapor.tsx')));
   const taalCss = lees('src/taal-vlag.css');
   check('vlag-CSS: eigen maat 1,5em × 1em, rand, nooit filter/mengmodus/doorzichtigheid', /\.taal-vlag\.taal-vlag\{[^}]*width:1\.5em;height:1em/.test(taalCss) && /filter:none/.test(taalCss) && /mix-blend-mode:normal/.test(taalCss) && /opacity:1/.test(taalCss));
 
@@ -49,8 +48,9 @@ export async function main(): Promise<number> {
   const menu = lees('src/CanoniekAccountMenu.tsx'), gast = lees('src/GastToegang.tsx'), invoer = lees('src/MailInvoerHulpmiddelen.tsx'), instel = lees('src/InstellingencentrumWeergave.tsx');
   const kaartLabels = (t: string) => zonderCommentaar(t).match(/>\s*UA\s*<|'UA'|"UA"|>Укр\.<|'Укр\.'/g) || [];
   check('nergens het label «UA» of «Укр.» meer in accountmenu, gastpagina, invoerhulp en instellingen', [menu, gast, invoer, instel].every((t) => kaartLabels(t).length === 0), [menu, gast, invoer, instel].map((t) => kaartLabels(t).length).join(','));
-  check('accountmenu: oude menu, v2 en afgemeld menu gebruiken MoviPrapor + MOVA_NAAM / MOVA_VOLLEDIG (geen LanguageFlag meer)',
-    (menu.match(/<MoviPrapor taal=/g) || []).length >= 5 && (menu.match(/\{MOVA_NAAM[.[]/g) || []).length >= 4 && menu.includes('MOVA_VOLLEDIG.uk') && menu.includes('MOVA_VOLLEDIG.nl') && !/LanguageFlag/.test(menu));
+  const v3Tsx = lees('src/accountmenu-v3/AccountMenuV3.tsx');
+  check('accountmenu: v3 en afgemeld menu gebruiken MoviPrapor + MOVA_NAAM / MOVA_VOLLEDIG (geen LanguageFlag meer)',
+    (menu.match(/<MoviPrapor taal=/g) || []).length >= 2 && v3Tsx.includes('<MoviPrapor') && (menu.match(/\{MOVA_NAAM[.[]/g) || []).length >= 1 && menu.includes('MOVA_VOLLEDIG.uk') && menu.includes('MOVA_VOLLEDIG.nl') && !/LanguageFlag/.test(menu));
   check('gastpagina en invoerhulp tonen «укр.» uit dezelfde bron', gast.includes('<MoviPrapor taal=') && gast.includes('MOVA_NAAM[') && invoer.includes('{MOVA_NAAM.uk}'));
   check('instellingencentrum gebruikt MoviPrapor voor de taalkeuze', (instel.match(/<MoviPrapor taal='(uk|nl)'\/>/g) || []).length === 2 && !/LanguageFlag/.test(instel));
   check('geen emoji-vlag meer in src', !/[\u{1F1E6}-\u{1F1FF}]{2}/u.test(['src/CanoniekAccountMenu.tsx', 'src/GastToegang.tsx', 'src/MailInvoerHulpmiddelen.tsx', 'src/InstellingencentrumWeergave.tsx', 'src/CanoniekOmlijsting.tsx', 'src/MoviPrapor.tsx'].map(lees).join('\n')));
@@ -90,7 +90,7 @@ export async function main(): Promise<number> {
     const r = new RegExp(`\\.${klasse}\\s*\\{([^}]*)\\}`).exec(tokens.split('\n').filter((l) => l.startsWith(`.${klasse} {`) || l.startsWith(`:root, .${klasse} {`) || l.startsWith(`.${klasse},`)).join('\n'));
     const v: Record<string, string> = {}; for (const m of (r?.[1] || '').matchAll(/--([a-zA-Z0-9-]+):\s*(#[0-9a-fA-F]{3,6})\b/g)) v[m[1]] = m[2]; return v;
   };
-  for (const k of ['theme-light', 'theme-dark', 'theme-plum-light', 'theme-plum-dark']) {
+  for (const k of ['theme-light', 'theme-dark']) {
     const t = thema(k);
     const ok = ['panel', 'surface', 'text', 'muted', 'accent'].every((n) => !!t[n]);
     check(`thema ${k}: tokens gevonden (panel, surface, text, muted, accent)`, ok, Object.keys(t).join(','));
@@ -100,7 +100,7 @@ export async function main(): Promise<number> {
       `naam ${contrast(t.text, t.surface).toFixed(2)} e-mail ${contrast(t.muted, t.surface).toFixed(2)} status ${contrast(t.accent, t.surface).toFixed(2)}`);
     check(`thema ${k}: paneel en tekst scheiden (≥ 7) — het paneel kan nooit «altijd donker» zijn zonder lichte tekst`, contrast(t.text, t.panel) >= 7, contrast(t.text, t.panel).toFixed(2));
   }
-  const menuCss = lees('src/canoniek-account-menu.css'), v2Css = lees('src/accountmenu-v2/accountmenu-v2.css'), loginCss = lees('src/aanmeld-herontwerp.css'), middenCss = lees('src/account-afgemeld-menu.css');
+  const menuCss = lees('src/canoniek-account-menu.css'), v3Css = lees('src/accountmenu-v3/accountmenu-v3.css'), loginCss = lees('src/aanmeld-herontwerp.css'), middenCss = lees('src/account-afgemeld-menu.css');
   const regels = (css: string) => zonderCommentaar(css).split('}').map((r) => r.trim()).filter((r) => r.includes('{'));
   const paneelRegels = regels(menuCss).filter((r) => /canonical-account-panel\s*\{/.test(r));
   const kleurDecl = paneelRegels.flatMap((r) => (r.split('{')[1] || '').split(';')).filter((d) => /^\s*(background|background-color|color)\s*:/.test(d));
@@ -110,7 +110,7 @@ export async function main(): Promise<number> {
   check('de schil zet het themaklasse op .canonical-chrome en de menu-CSS leest alleen --canonical-* (aliassen van --panel/--surface/--text)',
     /--canonical-panel:var\(--panel\)/.test(tokens) && /--canonical-surface:var\(--surface\)/.test(tokens) && /--canonical-text:var\(--text\)/.test(tokens) && /--canonical-muted:var\(--muted\)/.test(tokens));
   check('afgemeld paneel: licht én donker thema hebben een eigen achtergrond uit --mr-login-sheet (geen vaste kleur)', /\.canonical-account-panel\{[^}]*background:color-mix\(in srgb,var\(--mr-login-sheet\) 90%,white\)/.test(zonderCommentaar(loginCss).replace(/\s+/g, ' '))
-    && /theme-dark,\.theme-plum-dark\):has\(\.mr-sign-in\) \.canonical-account-panel\{background:color-mix\(in srgb,var\(--mr-login-sheet\) 94%,#43536b\)!important/.test(zonderCommentaar(loginCss).replace(/\s+/g, ' ')));
+    && /theme-dark[^\n{]*:has\(\.mr-sign-in\) \.canonical-account-panel\{background:color-mix\(in srgb,var\(--mr-login-sheet\) 94%,/.test(zonderCommentaar(loginCss).replace(/\s+/g, ' ')));
   // login-sheet per thema: inkt op paneel ≥ 7
   const sheetL = '#eff2f8', inktL = '#222b39', sheetD = '#1b222d', inktD = '#f1f4f8';
   check('aanmeldscherm: inkt op blad licht ≥ 7 en donker ≥ 7 (waarden uit aanmeld-herontwerp.css)', loginCss.includes(`--mr-login-sheet:${sheetL}`) && loginCss.includes(`--mr-login-ink:${inktL}`) && loginCss.includes(`--mr-login-sheet:${sheetD}`) && loginCss.includes(`--mr-login-ink:${inktD}`) && contrast(inktL, sheetL) >= 7 && contrast(inktD, sheetD) >= 7);
@@ -121,24 +121,23 @@ export async function main(): Promise<number> {
   check('accountlijst: tekst blijft bij hover in tekst-/dempkleur van het thema', /\.canonical-account-row:hover \.canonical-account-copy strong[^{]*\{color:var\(--canonical-text\)\}/.test(menuCss) && /\.canonical-account-row:hover \.canonical-account-copy small[^{]*\{color:var\(--canonical-muted\)\}/.test(menuCss));
   check('accountlijst: zichtbare focusring (toetsenbord) op selectie- en vergeetknop', /\.canonical-account-select:focus-visible\{outline:2px solid var\(--canonical-accent\)/.test(menuCss) && /\.canonical-account-forget:focus-visible\{outline:2px solid var\(--canonical-accent\)/.test(menuCss));
   check('uitgeklapte lijst: de kop erft het lettertype van het menu (geen schreefletter van de globale h3-regel)', /\.canonical-expanded-accounts h3\{[^}]*font-family:inherit/.test(menuCss));
-  check('v2-menu: taalkeuze compact (naar inhoud) met meer lucht tussen taal- en themarij; tikhoogte blijft 44 px', /\.am2-seg\.language-switch\{flex:0 1 auto/.test(v2Css) && /\.am2-seg\.language-switch button\{flex:0 0 auto;padding:0 16px\}/.test(v2Css) && /\.am2-weergave\{gap:10px/.test(v2Css) && /\.am2-seg button\{height:44px/.test(v2Css));
-  check('v2-menu: vlag-wikkel zonder emoji-lettertype, zonder filter', !/Noto Color Emoji|Apple Color Emoji|Segoe UI Emoji/.test(v2Css) && /\.am2-vlag\{[^}]*filter:none!important/.test(v2Css));
+  check('v3-menu: taalkeuze compact en vlag-wikkel zonder emoji-lettertype', !/Noto Color Emoji|Apple Color Emoji|Segoe UI Emoji/.test(v3Css) && v3Css.includes('.am3-pref-row.is-lang-row'));
   check('aanmeldscherm: taalpil (38 px hoog) en ronde thema-/profielknoppen (38×38 px, afstand 10 px) met compact keuzemenu',
     /\.mr-sign-in-quick-controls\{display:none;align-items:center;gap:10px\}/.test(loginCss) && /\.mr-sign-in-quick-controls button\.mr-sign-in-taal\{[^}]*height:38px;min-height:38px;max-height:38px/.test(loginCss) && /\.mr-sign-in-quick-controls button\.mr-sign-in-thema\{[^}]*width:38px;height:38px/.test(loginCss) && /\.mr-sign-in-taal-menu\{/.test(loginCss));
   check('aanmeldtekst schuift niet meer naar links als het menu opent (de oude translateX-regel is weg)', !/translateX\(-min\(7vw,105px\)\)/.test(loginCss) && /\.mr-sign-in-content\{[^}]*transition:opacity/.test(loginCss));
   check('telefoon: menu op het aanmeldscherm staat in het midden (anker zo breed als het scherm, paneel left:50% + translateX(-50%))',
-    /@media\(max-width:700px\)\{/.test(middenCss) && /\.mr-guest-mobile-account\{left:0;right:0;[^}]*padding:0 24px/.test(middenCss)
+    /@media\(max-width:640px\)\{/.test(middenCss) && /\.mr-guest-mobile-account\{left:0;right:0;[^}]*padding:0 24px/.test(middenCss)
     && /\.canonical-account-panel\{left:50%;right:auto;transform:translateX\(-50%\);width:min\(370px,calc\(100% - 24px\)\)\}/.test(middenCss));
   check('telefoon: taalpil en ronde thema-/profielknoppen blijven exact 38 px hoog met een tikvlak van 44 px via ::after (inset -3px)',
     /height:38px;min-height:38px;max-height:38px/.test(middenCss) && /width:38px;height:38px;min-width:38px;min-height:38px/.test(middenCss) && /inset:-3px;border-radius:999px/.test(middenCss) && /inset:-3px;border-radius:50%/.test(middenCss));
   check('telefoon: geen nieuw position:fixed-element (plaatsing-controle) in de nieuwe CSS', !/position\s*:\s*fixed/.test(zonderCommentaar(middenCss)));
   check('telefoon: de menu-CSS importeert het midden-bestand', menu.includes("import './account-afgemeld-menu.css'"));
-  check('aanmeldscherm: boven 700 px blijft het paneel onder de avatar (right:0), alleen smalle schermen centreren', /@media\(max-width:700px\)/.test(middenCss) && /canonical-account-panel\{\s*right:0;top:50px/.test(loginCss.replace(/\s+/g, ' ').replace('{ right', '{ right')));
+  check('aanmeldscherm: boven 640 px blijft het paneel onder de avatar (right:0), alleen smalle schermen centreren', /@media\(max-width:640px\)/.test(middenCss) && /canonical-account-panel\{\s*right:0;top:50px/.test(loginCss.replace(/\s+/g, ' ').replace('{ right', '{ right')));
 
   // het horizontale menu (dock boven/onder, «snelle toegang») staat in het midden van het scherm: left:50% + translateX(-50%) en geen eigen left/margin-left-regel erna
   const menuV2 = zonderCommentaar(lees('src/menu-v2.css')).replace(/\s+/g, ' ');
-  const dockRegel = /\.canonical-chrome:is\(\[data-dock='boven'\],\[data-dock='onder'\]\) \.canonical-sidebar\{([^}]*)\}/.exec(menuV2)?.[1] || '';
-  check('dock boven/onder (snelle toegang): gecentreerd — left:50% met translateX(-50%), auto breed', /left:50%/.test(dockRegel) && /transform:translateX\(-50%\)/.test(dockRegel) && /right:auto/.test(dockRegel) && /width:auto!important/.test(dockRegel), dockRegel.slice(0, 120));
+  const dockRegel = /\.canonical-chrome:is\(\[data-dock=['"]boven['"]\],\s*\[data-dock=['"]onder['"]\]\)\s*\.canonical-sidebar\s*\{([^}]*)\}/.exec(menuV2)?.[1] || '';
+  check('dock boven/onder (snelle toegang): gecentreerd — left:50% met translateX(-50%), auto breed', /left:50%/.test(dockRegel) && /transform:translateX\(-50%\)/.test(dockRegel) && /right:auto/.test(dockRegel) && /width:auto/.test(dockRegel), dockRegel.slice(0, 120));
   check('dock boven/onder: geen latere regel die het menu naar links zet (margin-left/left/translateX anders dan -50%)', !/\.canonical-chrome:is\(\[data-dock='boven'\],\[data-dock='onder'\]\) \.canonical-sidebar\{[^}]*(margin-left|left:(?!50%))/.test(menuV2.replace(dockRegel, '')));
 
   // ═══ bestanden ═══

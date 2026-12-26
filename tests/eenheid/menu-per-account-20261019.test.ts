@@ -104,10 +104,10 @@ export async function main(): Promise<number> {
   check('weergave-store: kopie onder `mr-weergave-modus-v1:<scope>`, oude sleutel opgeruimd',
     /const SLEUTEL = \(\) => `\$\{BASIS\}:\$\{zijbalkScopeNu\(\) \|\| 'anon'\}`/.test(wbron) && /localStorage\.removeItem\(BASIS\)/.test(wbron));
 
-  // ---- en de weergavekeuze van het meldingenpaneel (groeperen) hangt óók aan het account
-  const nbron = readFileSync('src/MeldingenpaneelInhoud.tsx', 'utf8');
-  check('meldingenpaneel: «groeperen» per account (`mr.notif.group:<scope>`), oude sleutel opgeruimd',
-    /const GROUP_KEY = \(\) => `\$\{GROUP_BASIS\}:\$\{zijbalkScopeNu\(\) \|\| 'anon'\}`/.test(nbron) && /removeItem\(GROUP_BASIS\)/.test(nbron));
+  // ---- en het profiel van het meldingenpaneel (groeperen) hangt óók aan het account en de ruimte
+  const nbron = readFileSync('src/meldingen/ecosysteem/ecosysteem-opslag.ts', 'utf8');
+  check('meldingenpaneel: profiel en groepering per account-scope en ruimte opgeslagen',
+    nbron.includes("tsv:melding-ecosysteem:profiel:v1:${scope || 'anon'}:${ruimte}"));
   // ---- al accountgebonden (ongemoeid gelaten, ter bevestiging dat de aanpak overal dezelfde is)
   check('al per account: menutellers, «gezien»-stand en gelezen activiteit gebruiken dezelfde scope-aanpak',
     /WEG \+ scope/.test(readFileSync('src/menu-meldingen-opslag.ts', 'utf8'))

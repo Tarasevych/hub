@@ -18,7 +18,7 @@ import {baseKeymap,setBlockType,toggleMark,wrapIn} from 'prosemirror-commands';
 import {history,redo,undo} from 'prosemirror-history';
 import {keymap} from 'prosemirror-keymap';
 import {addListNodes,liftListItem,wrapInList} from 'prosemirror-schema-list';
-import './mail-opstel-bewerker.css';
+import './mail/mail-lezer-opstel.css';
 export type MailComposeEditorHandle={insertHtml:(html:string)=>void;focus:()=>void;insertText:(text:string)=>void;insertImage:(src:string,alt?:string)=>void;backspace:()=>void;getPlainText:()=>string;getHtml:()=>string};
 type Props={lang:'uk'|'nl';value:string;onChange:(value:string)=>void;placeholder:string;toolbarLabel?:string;editorLabel?:string;onRequestImage?:()=>void};
 type ToolbarOption={value:string;label:string};type CalloutKind='info'|'note'|'success'|'warning'|'error';

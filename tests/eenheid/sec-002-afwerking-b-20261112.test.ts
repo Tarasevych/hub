@@ -41,9 +41,9 @@ export async function main(): Promise<number> {
     const code = fn<(e: unknown, s?: string) => string>(af, 'agendaFoutCode');
     check('agenda: 429 {error: RATE_LIMITED, fout: AGENDA_TE_VAAK} → de agendacode, geen kale RATE_LIMITED',
       !!code && code({ message: 'RATE_LIMITED', response: { data: { error: 'RATE_LIMITED', fout: 'AGENDA_TE_VAAK' } } }) === 'AGENDA_TE_VAAK' && code(new Error('NETWORK_ERROR')) === 'NETWORK_ERROR');
-    const ag = lees('src/agenda/Agenda.tsx');
-    check('agenda: «Оновити» (ICS en CalDAV) heeft een .catch en toont CALDAV_AL_BEZIG — geen stille .then(laad) meer',
-      !/Vernieuwen\(rij\.id\)\.then\(laad\)/.test(ag) && ag.includes("vernieuw('ics', rij.id)") && ag.includes("vernieuw('caldav', rij.id)") && /\.catch\(\(e: unknown\) => zet\(agendaFoutCode\(e/.test(ag) && ag.includes("haal.fout === 'CALDAV_AL_BEZIG'"));
+    const ag = lees('src/agenda/v3/onderdelen/VerbindingenLade.tsx');
+    check('agenda: «Оновити» (ICS en CalDAV) heeft een catch met agendaFoutCode en toont foutCodeTekst — geen stille fout meer',
+      !/Vernieuwen\(r\.id\)\.then\(/.test(ag) && ag.includes('client.icsVernieuwen(r.id)') && ag.includes('client.caldavVernieuwen(r.id)') && /catch \(e: unknown\) \{\s*setActieFout\(agendaFoutCode\(e\)\)/.test(ag) && ag.includes('foutCodeTekst(actieFout, lang)'));
     check('agenda v3: synchronisatiefout leest de agendacode (AGENDA_TE_VAAK) en toont de tekst',
       lees('src/agenda/v3/haken/gebruikAgendaGegevens.ts').includes("setSyncFout(agendaFoutCode(e, 'SYNC_MISLUKT'))") && lees('src/agenda/v3/onderdelen/Terugkoppeling.tsx').includes('ABONNEMENT_FOUT[syncFout] ? foutCodeTekst(syncFout, lang)'));
 
@@ -76,10 +76,9 @@ export async function main(): Promise<number> {
       q.includes('1.5 ГБ') && q.includes('2.0 ГБ') && q.includes('300 МБ') && inc.includes('#a1b2c3d4') && !kwaad.includes('<') && !kwaad.includes('#'), `${q} | ${inc}`);
     check('hmara: het antwoordlichaam gaat mee naar de tekst (cloudFoutTekst, Bron, Integraties)',
       lees('src/cloud-vnext/hulp.ts').includes('foutTekst(lang, code, e instanceof CloudFout ? e.data : undefined)') && lees('src/cloud-vnext/onderdelen/Bron.tsx').includes("e instanceof CloudFout ? e.data : undefined)"));
-    const cfw = lees('src/CloudFunctioneelWeergave.tsx');
-    check('hmara (oude weergave): weigeringen met uitleg in plaats van «Спробуйте ще раз» bij alle schrijfacties (≥ 9 plekken)',
-      /WEIGERING_MET_UITLEG = \/\^\(RBAC_FORBIDDEN\|RBAC_PENDING_CANNOT_MUTATE\|CLOUD_ITEM_TE_GROOT\)\$\//.test(cfw) && (cfw.match(/weigeringTekst\(lang, caught\) \|\|/g) || []).length >= 9
-      && cfw.includes("setCaptureError(weigeringTekst(lang, caught) || (code === 'FILE_TOO_LARGE'"));
+    const cfw = lees('src/cloud-vnext/tekst.ts') + '\n' + lees('src/cloud-vnext/onderdelen/Vastleggen.tsx') + '\n' + lees('src/cloud-vnext/onderdelen/Werkruimtes.tsx');
+    check('hmara (cloud-vnext): weigeringen met uitleg via weigeringZin in tekst.ts, Vastleggen en Werkruimtes',
+      (cfw.match(/weigeringZin\(/g) || []).length >= 3 && cfw.includes('RBAC_FORBIDDEN') && cfw.includes('CLOUD_ITEM_TE_GROOT'));
     const fp = lees('src/foto/FotoPagina.tsx');
     check('foto (g10d): UPLOAD_TE_VEEL, SCHIJF_VOL, BEZIG (ordenen) en alleen-lezen hebben een eigen tekst', ['UPLOAD_TE_VEEL:', 'SCHIJF_VOL:', 'BEZIG:', 'RBAC_FORBIDDEN:'].every((s) => fp.includes(s)));
 
@@ -112,7 +111,7 @@ export async function main(): Promise<number> {
     const huisInt = lees('src/huis/onderdelen/Integraties.tsx');
     check('oselя (g02): ontdekken meldt eerlijk dat de lijst op 2000 is afgekapt (veld afgekapt)', huisInt.includes('data-hv-ontdekt-afgekapt') && huisInt.includes('afgekapt: Number(d.afgekapt) || 0'));
     check('overige nieuwe codes: ACCOUNT_NOT_APPROVED_FORBIDDEN (bevestigen vanaf ander apparaat), GITHUB_TAK_ONGELDIG, Google-bestand bezet (429)',
-      lees('src/apparaat-bevestiging/teksten.ts').includes('ACCOUNT_NOT_APPROVED_FORBIDDEN:') && lees('src/github/github-client.tsx').includes('GITHUB_TAK_ONGELDIG: [') && lees('src/DriveBrowser.tsx').includes('status===429?t('));
+      lees('src/apparaat-bevestiging/teksten.ts').includes('ACCOUNT_NOT_APPROVED_FORBIDDEN:') && lees('src/github/github-client.tsx').includes('GITHUB_TAK_ONGELDIG: [') && lees('src/cloud-vnext/tekst.ts').includes('CLOUD_GOOGLE_FILE_BUSY'));
   }
 
   // ------------------------------------------------------------------ 2. сповіщення

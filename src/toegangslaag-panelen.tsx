@@ -10,6 +10,7 @@ import {lazy,Suspense,useEffect} from 'react';
 import {BevestigDialoog} from './platform/BevestigDialoog'; // IDENTITEIT-013
 import {verborgenVoorAi} from './menselijke-actie'; // SEC-002 extensie-09 (g10a-3): eenmalige geheimen leest de AI-extensie niet
 import {Check,ExternalLink,Fingerprint,KeyRound,Mail,Pencil,Plus,RefreshCw,Smartphone,Trash2,X} from 'lucide-react';
+import IcoonActieKnop from './ontwerp/IcoonActieKnop';
 import {InfoTip} from './InfoTip';
 import {useState} from 'react';
 import type {Lang} from './toegangslaag-teksten';
@@ -185,7 +186,7 @@ export function AccessPlanePanels(p:Props){
             </details>}
           </div>
           <div className='access-plane-row-actions'>
-            <a className='access-plane-button secondary' href='https://myaccount.google.com/security' target='_blank' rel='noopener noreferrer'><ExternalLink/>{tr(lang,'Керувати','Beheren')}</a>
+            <IcoonActieKnop icoon={<ExternalLink size={15}/>} className='access-plane-button secondary' href='https://myaccount.google.com/security' target='_blank' rel='noopener noreferrer' label={tr(lang,'Керувати','Beheren')}/>
           </div>
         </div>}
         {/* IDENTITEIT-014: рядок пароля існує завжди (id для живої карти); без пароля — форма «Задати пароль» з тими самими межами, що на сервері.
@@ -203,7 +204,7 @@ export function AccessPlanePanels(p:Props){
               {!heeftWachtwoord&&!sterkAanwezig&&<small className='access-plane-warn' data-wachtwoord-sterk-nodig>{tr(lang,'Перед збереженням сайт попросить сильне підтвердження: passkey, код із застосунку або код відновлення. Якщо жодного ще немає, спершу додайте ключ доступу або автентифікатор у розділі «Безпека».','Voor het opslaan vraagt de site een sterke bevestiging: passkey, app-code of herstelcode. Heeft u er nog geen, voeg dan eerst een passkey of authenticator toe bij «Beveiliging».')}</small>}
               <GeheimInvoer lang={lang} value={password} onChange={setPassword} autoComplete='new-password' autoFocus placeholder={heeftWachtwoord?tr(lang,'Новий пароль, мін. 10 символів','Nieuw wachtwoord, min. 10 tekens'):tr(lang,'Пароль: від 10 до 1024 символів','Wachtwoord: 10 tot 1024 tekens')} minLength={WACHTWOORD_MIN} max={WACHTWOORD_MAX} soort='wachtwoord'/>
               <button type='button' disabled={busy||!wachtwoordGeldig} onClick={()=>void write('/api/owner/access/password/set',{password})}><Check/>{tr(lang,'Зберегти','Opslaan')}</button>
-              {heeftWachtwoord&&<button type='button' className='secondary' disabled={busy||data.lockout.protected} onClick={()=>setWachtwoordWeg(true)}><Trash2/>{tr(lang,'Прибрати пароль','Wachtwoord verwijderen')}</button>}
+              {heeftWachtwoord&&<IcoonActieKnop icoon={<Trash2 size={15}/>} toon='primair-fout' className='secondary' disabled={busy||data.lockout.protected} label={tr(lang,'Прибрати пароль','Wachtwoord verwijderen')} onClick={()=>setWachtwoordWeg(true)}/>}
             </div>}
             {heeftWachtwoord&&data.lockout.protected&&<details className='access-plane-lockout-uitleg' data-laatste-aanmeld-methode='1'>
               <summary>{tr(lang,'Чому пароль зараз не можна прибрати?','Waarom kan het wachtwoord nu niet worden verwijderd?')}</summary>
@@ -212,7 +213,7 @@ export function AccessPlanePanels(p:Props){
             </details>}
           </div>
           <div className='access-plane-row-actions'>
-            {!wachtwoordUit&&<button type='button' className='secondary' disabled={laden} data-wachtwoord-knop onClick={()=>setWachtwoordOpen(v=>!v)}>{wachtwoordOpen?<X/>:heeftWachtwoord?<Pencil/>:<Plus/>}{wachtwoordOpen?tr(lang,'Закрити','Sluiten'):heeftWachtwoord?tr(lang,'Керувати','Beheren'):tr(lang,'Задати пароль','Wachtwoord instellen')}</button>}
+            {!wachtwoordUit&&<IcoonActieKnop icoon={wachtwoordOpen?<X size={15}/>:heeftWachtwoord?<Pencil size={15}/>:<Plus size={15}/>} className='secondary' disabled={laden} data-wachtwoord-knop='1' label={wachtwoordOpen?tr(lang,'Закрити','Sluiten'):heeftWachtwoord?tr(lang,'Керувати','Beheren'):tr(lang,'Задати пароль','Wachtwoord instellen')} onClick={()=>setWachtwoordOpen(v=>!v)}/>}
           </div>
         </div>
         <EmailCodeKanalenPaneel lang={lang} kanaalStatus={data.emailBevestiging} isLaatsteMethode={Boolean(data.lockout.protected&&data.methods.find(m=>m.id==='email_code')?.bound)} admin={!!data.admin}/>
@@ -249,9 +250,9 @@ export function AccessPlanePanels(p:Props){
             <small>{totp.enrolled?tr(lang,'Коди з вашого застосунку','Codes uit je app'):tr(lang,'Коди з телефону без SMS','Codes op je telefoon, zonder sms')}</small>
           </div>
           <div className='access-plane-row-actions'>
-            {!totp.enrolled&&!p.otpauth&&<button type='button' className='secondary' disabled={busy||laden} onClick={()=>void write('/api/owner/access/totp/start')}><Plus/>{tr(lang,'Налаштувати','Instellen')}</button>}
-            {totp.enrolled&&p.totpVervangen&&!p.otpauth&&<button type='button' className='secondary' disabled={busy} data-totp-vervangen onClick={()=>setVervangVraag(true)}><RefreshCw/>{tr(lang,'Замінити автентифікатор','Authenticator vervangen')}</button>}
-            {totp.enrolled&&<button type='button' className='secondary' disabled={busy} onClick={()=>void p.totpUitschakelen()}><Trash2/>{tr(lang,'Вимкнути','Uitschakelen')}</button>}
+            {!totp.enrolled&&!p.otpauth&&<IcoonActieKnop icoon={<Plus size={15}/>} className='secondary' disabled={busy||laden} label={tr(lang,'Налаштувати','Instellen')} onClick={()=>void write('/api/owner/access/totp/start')}/>}
+            {totp.enrolled&&p.totpVervangen&&!p.otpauth&&<IcoonActieKnop icoon={<RefreshCw size={15}/>} className='secondary' disabled={busy} data-totp-vervangen='1' label={tr(lang,'Замінити автентифікатор','Authenticator vervangen')} onClick={()=>setVervangVraag(true)}/>}
+            {totp.enrolled&&<IcoonActieKnop icoon={<Trash2 size={15}/>} toon='primair-fout' className='secondary' disabled={busy} label={tr(lang,'Вимкнути','Uitschakelen')} onClick={()=>void p.totpUitschakelen()}/>}
           </div>
         </div>}
         {p.otpauth&&(!totp?.enrolled||vervanging)&&<div className='access-plane-subrow access-plane-totp-setup' data-totp-vervanging={vervanging?'1':undefined}>
@@ -265,7 +266,7 @@ export function AccessPlanePanels(p:Props){
           <div className='access-plane-inline-form'>
             {codeVeld}
             <button type='button' disabled={busy||code.length!==6} onClick={()=>void write('/api/owner/access/totp/confirm',{code})}><Check/>{tr(lang,'Підтвердити','Bevestigen')}</button>
-            {vervanging&&p.totpVervangenStoppen&&<button type='button' className='secondary' disabled={busy} onClick={()=>p.totpVervangenStoppen?.()}><X/>{tr(lang,'Скасувати заміну','Vervangen annuleren')}</button>}
+            {vervanging&&p.totpVervangenStoppen&&<IcoonActieKnop icoon={<X size={15}/>} className='secondary' disabled={busy} label={tr(lang,'Скасувати заміну','Vervangen annuleren')} onClick={()=>p.totpVervangenStoppen?.()}/>}
           </div>
         </div>}
         {/* IDENTITEIT-015 (етап 1.4): правило «другий крок під час входу». Перемикач — лише власнику сайту; інші бачать, що правило діє. */}

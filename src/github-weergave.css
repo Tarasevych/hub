@@ -290,7 +290,7 @@ a.gh-item:hover{background:var(--soft)}
 .gh-project-kaart{align-items:flex-start}
 
 /* --- Container-queries: wanneer de werkruimte smal is (bijv. tablet met open zijbalk of gesplitst scherm) --- */
-@container gh-root (max-width: 860px){
+@container gh-root (max-width: 820px){
   .gh-split,.gh-code-split{grid-template-columns:1fr}
   .gh-mobiel-wissel{display:inline-flex;width:100%}
   .gh-mobiel-wissel>button{flex:1 1 0}
@@ -300,7 +300,7 @@ a.gh-item:hover{background:var(--soft)}
   .gh-split[data-mobiel-paneel='detail']>.gh-split-lijst,.gh-split[data-mobiel-paneel='lijst']>.gh-split-detail{display:none}
 }
 
-@container gh-root (max-width: 640px){
+@container gh-root (max-width: 620px){
   .gh-snel-nav{flex-wrap:wrap;overflow-x:visible;padding-bottom:0}
   .gh-snel-pil{flex:0 1 auto;max-width:100%;white-space:normal;text-align:left}
   .gh-werkbalk{flex-direction:column;align-items:stretch}

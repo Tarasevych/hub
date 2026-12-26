@@ -1,30 +1,20 @@
 // RELEASE-001 (R1.1, R1.7, R4): gecentraliseerde bootstrap-hydratatie van functievlaggen, OFREP-kortsluiting,
 // governance-validatie (conflicten/afhankelijkheden/veroudering) en veilige import van scripts/nahaduvannya-sync.mjs.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { checker } from './hulp/nep-google';
 import * as vlaggenShared from '../../shared/vlaggen';
 
 const OFREP_WRAPPER_BESTANDEN = [
-  'src/aanmeld-vnext/aanmeld-vlag.ts',
-  'src/accountmenu-v2/vlag.ts',
-  'src/accountmenu-v3/vlag.ts',
-  'src/afstemming-vnext/afstemming-vlag.ts',
   'src/apparaat-bevestiging/vlag.ts',
   'src/bijlage-v2/vlag.ts',
-  'src/cloud-vnext/cloud-vlag.ts',
   'src/foto/foto-vlaggen.ts',
-  'src/huis/huis-vlag.ts',
   'src/integraties/catalogus-vlag.ts',
-  'src/mail-zoeken-v2/vlag.ts',
-  'src/meldingen/v2/vlag.ts',
   'src/mobiel-veilig/vlag.ts',
-  'src/notities/notities-vlag.ts',
   'src/tech/TechLaag.tsx',
   'src/telegram-aanmelden/vlag.ts',
   'src/uitrol/uitrol-vlag.ts',
-  'src/verbindingen/verbindingen-vlag.ts',
 ];
 
 function geheugenOpslag(): Storage {
@@ -179,11 +169,11 @@ export async function main(): Promise<number> {
 
     // 5. Alle 18 losse OFREP-wrappers delegeren aan centrale cache i.p.v. directe /api/ofrep/v1/evaluate/flags/ fetch.
     const wrappersMetDirectOfrep = OFREP_WRAPPER_BESTANDEN.filter((pad) =>
-      readFileSync(pad, 'utf8').includes('/api/ofrep/v1/evaluate/flags/'),
+      existsSync(pad) && readFileSync(pad, 'utf8').includes('/api/ofrep/v1/evaluate/flags/'),
     );
     check(
-      'alle 18 OFREP-wrappermodules sturen geen losse /api/ofrep/v1/evaluate/flags/* verzoeken meer',
-      wrappersMetDirectOfrep.length === 0,
+      'alle actieve OFREP-wrappermodules sturen geen losse /api/ofrep/v1/evaluate/flags/* verzoeken meer',
+      OFREP_WRAPPER_BESTANDEN.every((pad) => existsSync(pad)) && wrappersMetDirectOfrep.length === 0,
       wrappersMetDirectOfrep.join(', '),
     );
 
@@ -194,19 +184,19 @@ export async function main(): Promise<number> {
     check('shared/vlaggen.ts exporteert valideerVlaggenCombinatie()', typeof valideerFn === 'function');
     if (typeof valideerFn === 'function') {
       const leeg = valideerFn({});
-      const maquetteZonderAtelier = valideerFn({
-        'identiteit-account-atelier': false,
-        'identiteit-account-maquette': true,
+      const zonderVereiste = valideerFn({
+        'ruimtes-scheiding': false,
+        'tech-ruimtes-v2': true,
       });
-      const maquetteMetAtelier = valideerFn({
-        'identiteit-account-atelier': true,
-        'identiteit-account-maquette': true,
+      const metVereiste = valideerFn({
+        'ruimtes-scheiding': true,
+        'tech-ruimtes-v2': true,
       });
       check(
-        'valideerVlaggenCombinatie detecteert ontbrekende vereiste vlag (identiteit-account-maquette zonder atelier) en accepteert geldige combinatie',
+        'valideerVlaggenCombinatie detecteert ontbrekende vereiste vlag (tech-ruimtes-v2 zonder ruimtes-scheiding) en accepteert geldige combinatie',
         Boolean(leeg && typeof leeg.ok === 'boolean') &&
-          maquetteZonderAtelier.ok === false &&
-          maquetteMetAtelier.ok === true,
+          zonderVereiste.ok === false &&
+          metVereiste.ok === true,
       );
     }
 

@@ -204,6 +204,19 @@ export const SLEUTELKAART: readonly SleutelkaartRij[] = Object.freeze([
     envNamen: [],
     bron: ['backend/ssh-ca-routes.ts', 'deploy/ЦЕНТР-СЕРТИФІКАЦІЇ-БЕЗПЕЧНОЇ-ОБОЛОНКИ.md'],
   },
+  {
+    id: 'telegram-centrum-sleutel',
+    groep: 'geheimen',
+    gegevens: ['Ключі власних ботів Центру Telegram (токени BotFather та таємниці вебхуків)', 'Sleutels van eigen bots in het Telegram-centrum (BotFather-tokens en webhookgeheimen)'],
+    algoritme: 'AES-256-GCM',
+    sleutel: ['TELEGRAM_CENTRUM_SLEUTEL_V1 (окремий ключ Центру Telegram у файлі оточення)', 'TELEGRAM_CENTRUM_SLEUTEL_V1 (aparte sleutel van het Telegram-centrum in het omgevingsbestand)'],
+    waar: ['Власний сервер (/etc/mijn-ruimte/mijn-ruimte.env), поза базою й кодом', 'Eigen server (/etc/mijn-ruimte/mijn-ruimte.env), buiten database en code'],
+    wieOpent: ['Лише сервер під час виклику API підключеного бота власника або перевірки вебхука.', 'Alleen de server bij een API-aanroep van de gekoppelde bot of webhookcontrole.'],
+    herstel: ['У разі втрати ключа збережені токени ботів треба ввести повторно з BotFather.', 'Bij verlies van de sleutel moeten opgeslagen bottokens opnieuw uit BotFather worden ingevoerd.'],
+    zelfHosten: ['Установник генерує власний випадковий 32-байтовий ключ під час першого запуску.', 'Het installatieprogramma maakt bij de eerste start een eigen willekeurige 32-byte sleutel aan.'],
+    envNamen: ['TELEGRAM_CENTRUM_SLEUTEL_V1'],
+    bron: ['backend/telegram-centrum.ts'],
+  },
 ]);
 
 /** Усі назви змінних, які покриває карта (для тесту повноти). */

@@ -13,6 +13,7 @@ import {
   type CanonicalServerNotification, type MeldingInstellingenTab, type OpenMeldingenFocusOpties, type RecentePopup,
 } from './canoniek-meldingen';
 import './canoniek-meldingencentrum.css';
+import './toegankelijk.css';
 import { historyKey, leesOpslag, normalizeDetails, normalizeLink, readRows, werkRijenBij, type BewaardeRij } from './meldingen/lokale-rijen';
 import { fractie, gepauzeerd, klaar, nieuweAftelling, pauze as pauzeAftelling, tik as tikAftelling, verleng, type Aftelling, type PauzeBron } from './meldingen/aftelling';
 import { useLeverRegels, nietStorenActief, regelsNu, bewaarRegels } from './meldingen/v2/regels-opslag';
@@ -27,7 +28,7 @@ import { pijlNaarBel, placeNear, zonderDok, type Pijl } from './melding-positie'
 import { zichtbaarKader, volgKader } from './platform/vast-kader';
 import { styleOf } from './melding-stijl';
 import { menselijkeTitel, tegelKleur } from './meldingen/zweefmelding-weergave';
-import { Logo } from './mcp-ui';
+import { Logo } from './merk/DienstLogo';
 // IDENTITEIT-015 (kaart-stille-uren): тихі години для всього центру — без спливання й звуку, після кінця один підсумок.
 import { samenvattingTekst, stilNu, type StilVoorkeur } from '../shared/stille-uren';
 import { stilAfronden, stilTellen } from './meldingen/stille-uren-opslag';

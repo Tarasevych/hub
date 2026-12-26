@@ -53,7 +53,7 @@ const regel = (s, i) => s.slice(0, i).split('\n').length;
 const tekstVan = (x) => String(x || '').replace(/\s+/g, ' ').slice(0, 400);
 /** Сталі на кшталт `const RESERVE_SOORT = 'reserve_herinnering'` у тому ж файлі. */
 const constanten = (s) => Object.fromEntries([...s.matchAll(/(?:const|let)\s+([A-Z_][A-Z0-9_]*)\s*(?::\s*[^=]+)?=\s*'([a-z0-9_.-]+)'/g)].map((m) => [m[1], m[2]]));
-const literaal = (x, c) => { const m = /^'([a-z0-9_.-]+)'$/.exec(x || ''); if (m) return [m[1]]; if (c[x]) return [c[x]]; const t = [...String(x || '').matchAll(/'([a-z][a-z0-9_.]*_[a-z0-9_.]*|[a-z]+\.[a-z_.]+)'/g)].map((y) => y[1]); return t.length ? t : ['?']; };
+const literaal = (x, c) => { const m = /^'([a-zA-Z0-9_.-]+)'$/.exec(x || ''); if (m) return [m[1]]; if (c[x]) return [c[x]]; const t = [...String(x || '').matchAll(/'([a-z][a-z0-9_.]*_[a-z0-9_.]*|[a-z]+\.[a-z_.]+)'/g)].map((y) => y[1]); return t.length ? t : ['?']; };
 
 export function zoek() {
   const vondsten = [];

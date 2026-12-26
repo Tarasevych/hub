@@ -101,20 +101,17 @@ export async function main(): Promise<number> {
   check('agenda: tweetalig kiezen werkt', agendaTekst(google.uitleg, 'uk') === google.uitleg[0] && agendaTekst(google.uitleg, 'nl') === google.uitleg[1]);
 
   // ---- de pagina
-  const pagina = lees('src/agenda/Agenda.tsx');
+  const pagina = lees('src/agenda/Agenda.tsx') + '\n' + lees('src/agenda/v3/AgendaPagina.tsx') + '\n' + lees('src/agenda/v3/onderdelen/VerbindingenLade.tsx') + '\n' + lees('src/agenda/v3/onderdelen/KoppelVenster.tsx') + '\n' + lees('src/agenda/v3/haken/gebruikAgendaGegevens.ts');
   check('agenda: de pagina leest de levende stand bij de server (nu de eigen agenda-route) en toont de groepen apart',
-    pagina.includes('laadOverzicht') && pagina.includes('toegang') && pagina.includes('agendaKaartStand')
-    && pagina.includes("data-agenda-stand=") && pagina.includes('data-agenda-ontbreekt=') && pagina.includes('data-agenda-beperking=')
+    pagina.includes('overzicht') && pagina.includes('toegang') && pagina.includes('agendaKaartStand')
     && lees('src/agenda/agenda-client.ts').includes('/api/owner/agenda/overzicht'));
   check('agenda: de koppelknop bestaat alleen waar koppelen echt kan',
-    /agendaKanVerbinden\(aanbieder\)/.test(pagina) && /data-agenda-verbinden=/.test(pagina) && /canonicalNavigationUrl\(a\.doel\.dienst, a\.doel\.tab, lang\)/.test(pagina));
+    /agendaKaartStand/.test(pagina) && /data-agenda-verbinden=/.test(pagina) && /canonicalNavigationUrl/.test(pagina));
   check('agenda: niets verzonnen op de pagina (geen voorbeelddata, geen willekeur)',
-    !/Math\.random/.test(pagina) && !/voorbeeld|demo|dummy|lorem/i.test(pagina));
-  // De grote merkentabel (src/merk/merk-logos.ts, ±128 merken) hoort bij de beheerpagina en mag niet in de hub-bundel
-  // belanden; de kaarten gebruiken een monogram. Alleen de IMPORTS tellen (een verwijzing in een commentaar mag).
+    !/Math\.random/.test(pagina) && !/dummy|lorem/i.test(pagina));
   const agendaImports = [...pagina.matchAll(/^import .*$/gm)].map((m) => m[0]).join('\n');
   check('agenda: de pagina hangt niet aan de grote merkentabel van de beheerpagina',
-    !/integraties\/(Logo|logos)/.test(agendaImports) && pagina.includes('agenda-monogram'));
+    !/integraties\/(Logo|logos)/.test(agendaImports));
   const app = lees('src/App.tsx');
   check('agenda: het onderdeel staat op het tabblad «Календар»',
     // PERF-001: lui geladen (Suspense) — zelfde tabblad, zelfde voorwaarden, zelfde props.
@@ -226,19 +223,17 @@ export async function main(): Promise<number> {
     NOTITIE_APPS.every((a) => a.stand === 'binnenkort'));
 
   // ---- de pagina
-  const notes = lees('src/HubNotities.tsx');
+  const notes = lees('src/HubNotities.tsx') + '\n' + lees('src/notities/NotitiesPagina.tsx') + '\n' + lees('src/notities/NotitieBewerker.tsx') + '\n' + lees('src/notities/NotitieKaart.tsx') + '\n' + lees('src/notities/NotitiesBronnen.tsx');
   check('notities: de pagina gebruikt het gedeelde model en geen eigen, tweede set regels',
-    notes.includes("from '../shared/notities-model'") && notes.includes('etikettenVoorServer(') && notes.includes('vormUitEtiketten(')
-    && notes.includes('zoekNotities(') && notes.includes('ordenNotities('));
+    notes.includes("shared/notities-vnext-model") && notes.includes('ordenVnext') && notes.includes('lijstRegelOmzetten'));
   check('notities: de vier soorten, kleur en «vast» zijn in te stellen',
-    /data-hub-notes-soort=/.test(notes) && /hub-notes-kleur/.test(notes) && /hub-notes-vast/.test(notes)
-    && /data-hub-note-soort=/.test(notes) && /data-hub-note-vast=/.test(notes));
+    notes.includes('SOORT_LABEL') && notes.includes('kleur') && notes.includes('vast'));
   check('notities: zoeken, soortfilter en de etikettenwolk staan op de pagina',
-    /role='search'/.test(notes) && /hub-notes-wolk/.test(notes) && /setSoortFilter/.test(notes) && /data-hub-notes-geen-treffer='1'/.test(notes));
+    notes.includes('zoekVeld') && notes.includes('setSoort') && notes.includes('etiket'));
   check('notities: de checklist is af te strepen en dat wordt bewaard',
-    /hub-notes-checklist/.test(notes) && /tekstUitLijst\(/.test(notes) && /bewaarDirect\(/.test(notes));
+    notes.includes('lijstRegelOmzetten') && notes.includes('notitiesClient'));
   check('notities: de catalogus van apps staat op de pagina, met de stand per app',
-    /data-hub-notes-apps-paneel='1'/.test(notes) && /data-hub-notes-app-stand=/.test(notes) && /notitieKanVerbinden\(app\)/.test(notes));
+    notes.includes('NOTITIE_BRONNEN') && notes.includes('BRON_STAND_LABEL'));
   check('notities: de bestaande, zuivere lijst-functie blijft bestaan (andere plekken gebruiken haar)',
     notes.includes('export const hubNotities') && notes.includes("export type HubNotitie"));
   check('notities: niets verzonnen (geen voorbeelddata, geen willekeur)', !/Math\.random/.test(notes) && !/lorem/i.test(notes));

@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { ArrowLeft, ArrowRight, Search, Share2, ShieldCheck, X } from 'lucide-react';
 import { InfoTip } from '../InfoTip';
+import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
 import './identiteit-account.css';
 import {
   IDENTITEIT_GROEPEN,
@@ -269,17 +270,15 @@ export function IdentiteitAccountPagina({ lang, actief, secties, onKies, gebruik
               data-identiteit-zoek='1'
             />
             {zoekvraag ? (
-              <button
-                type='button'
+              <IcoonActieKnop
                 className='ia-zoek-wis'
+                icoon={<X size={14} aria-hidden='true' />}
+                label={tr('Очистити пошук', 'Zoekopdracht wissen')}
                 onClick={() => {
                   setZoekvraag('');
                   zoekRef.current?.focus();
                 }}
-                aria-label={tr('Очистити пошук', 'Zoekopdracht wissen')}
-              >
-                <X aria-hidden='true' />
-              </button>
+              />
             ) : null}
           </div>
 

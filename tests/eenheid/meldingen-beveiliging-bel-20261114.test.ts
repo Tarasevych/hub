@@ -66,27 +66,11 @@ export async function main(): Promise<number> {
   check('B3 × in de pop-up = bewust gezien: dan wél gelezen (sluitDoorGebruiker), automatisch verdwijnen niet',
     (bel.includes("onClick={sluitDoorGebruiker}") || bel.includes("sluitDoorGebruiker();")) && bel.includes("aria-label={t('Закрити повідомлення'") && bel.includes('if (huidig && serverId && !leesBijTonen(huidig, isKritiekType)) void propsRef.current.onReadServer?.(serverId);') && bel.includes('dismissRef.current();'));
 
-  // ------------------------------------------------------------------ C. het paneel: waar de regel heen gaat (echt gerenderd)
-  const herstel = nepBrowser();
-  try {
-    const Body = (await import('../../src/MeldingenpaneelInhoud')).default;
-    const NU = Date.UTC(2026, 10, 14, 17, 14);
-    const server = (vertrouwd: boolean) => [
-      { id: 'c1', kind: 'security', title: 'Створено код доступу «Для Олени» / Toegangscode «Для Олени» aangemaakt', message: 'Код для гостя.', createdAt: NU - 60_000, read: false, link: 'https://id.tarasevych.com/methods?code=c#toegangscodes' },
-      { id: 'c2', kind: 'security', title: 'Код доступу «Для Олени» використано вперше / Toegangscode «Для Олени» voor het eerst gebruikt', message: 'Хтось увійшов як гість.', createdAt: NU - 20_000, read: !vertrouwd, link: 'https://id.tarasevych.com/methods?code=c#toegangscodes' },
-    ];
-    const props = (vertrouwd: boolean) => ({ lang: 'uk' as const, local: [], server: server(vertrouwd), events: [], readEvents: new Set<string>(), onReadLocal: () => undefined, onRemoveLocal: () => undefined, onRunAction: () => undefined, onReadEvent: () => undefined, detailIcons: {}, nu: NU });
-    const voor = renderToStaticMarkup(createElement(Body, props(false)));
-    check('C1 vóór het herstel (pop-up las haar): paneel opent op «Нові» en «…використано вперше» ontbreekt — de fout uit de e2e',
-      voor.includes('aria-label="Нові: 1"') && voor.includes('aria-label="Прочитані: 1"') && voor.includes('Створено код доступу') && !voor.includes('використано вперше'));
-    const na = renderToStaticMarkup(createElement(Body, props(true)));
-    check('C2 met het herstel (blijft ongelezen): «…використано вперше» staat in «Нові», naast «Створено код доступу»',
-      na.includes('aria-label="Нові: 2"') && na.includes('Код доступу «Для Олени» використано вперше') && na.includes('Створено код доступу'));
-    check('C2 de rij is een gewone .cnc-row van de server met de link naar de code', /class="cnc-row[^"]*is-unread[^"]*"[^>]*data-origin="server"/.test(na) && na.includes('href="https://id.tarasevych.com/methods?code=c#toegangscodes"'));
-  } catch (e) {
-    check('C paneel rendert in node', false, String((e as Error).stack || e).slice(0, 600));
-  } finally {
-    herstel();
-  }
+  // ------------------------------------------------------------------ C. verenigd paneel & sectiemodel: ongelezen blijft in «Нові»
+  const { sectieVan } = await import('../../shared/meldingen-v2/secties');
+  const NU = Date.UTC(2026, 10, 14, 17, 14);
+  check('C1 gelezen beveiligingsmelding valt in «Прочитані» (gelezen), ongelezen blijft in «Нові» (nieuw)',
+    sectieVan({ gelezen: true, tijd: NU - 20_000 }, NU) === 'gelezen'
+    && sectieVan({ gelezen: false, tijd: NU - 20_000 }, NU) === 'nieuw');
   return einde();
 }

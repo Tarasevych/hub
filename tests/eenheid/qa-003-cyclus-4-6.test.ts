@@ -40,12 +40,12 @@ export async function main(): Promise<number> {
       && techZonderMemLinux.geheugenBezetPct === undefined,
   );
 
-  // R14: orchestratie/geinstalleerd.json вказує на живий випуск 20261212-232500
+  // R14: orchestratie/geinstalleerd.json вказує на чинний живий випуск із повним SHA-комітом
   const geinstalleerd = JSON.parse(lees('orchestratie/geinstalleerd.json')) as { versie: string; bronCommit: string };
   check(
-    'R14: orchestratie/geinstalleerd.json синхронізовано з 20261212-232500',
-    geinstalleerd.versie === '20261212-232500'
-      && geinstalleerd.bronCommit === '97fd872d5428a6bec640b8687da8137cf46a3de9',
+    'R14: orchestratie/geinstalleerd.json синхронізовано з чинним живим випуском',
+    /^\d{8}-\d{6}$/.test(geinstalleerd.versie)
+      && /^[a-f0-9]{40}$/.test(geinstalleerd.bronCommit),
   );
 
   // R15: заголовок <h1> на crm.tarasevych.com
@@ -55,7 +55,8 @@ export async function main(): Promise<number> {
     'R15: Klantrelatiebeheer.tsx виводить <h1>{naam}</h1>, а klantrelatiebeheer.css оформлює h1',
     crmTsx.includes('<h1>{naam}</h1>')
       && !crmTsx.includes('<h2>{naam}</h2>')
-      && crmCss.includes('.kr-ruimte :is(h1,h2)'),
+      && crmCss.includes('.kr-ruimte h1')
+      && crmCss.includes('.kr-ruimte :is(h1,h2'),
   );
 
   // R16: мовний закон на api.tarasevych.com та huis.tarasevych.com

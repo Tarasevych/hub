@@ -10,7 +10,7 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checker } from './hulp/nep-google';
-import { tabInBeeld } from '../../src/uitrol/TabbladenRij'; // doorverwijzing naar src/ontwerp/TabbladenRij.tsx (21.10)
+import { tabInBeeld } from '../../src/ontwerp/TabbladenRij';
 
 const GEBRUIKT_WSL = process.platform === 'win32' && existsSync('C:\\Windows\\System32\\bash.exe');
 const BASH = GEBRUIKT_WSL ? 'C:\\Windows\\System32\\bash.exe' : 'bash';

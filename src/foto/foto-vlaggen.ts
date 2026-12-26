@@ -4,7 +4,6 @@ import { useEffect } from 'react';
 import { laadVlaggen, useVlagStaat, vlaggenBekend, vlagNu } from '../functievlag-lezen';
 
 export const FOTO_VLAG = 'foto-dienst';
-export const MENU_VLAG = 'menu-kalender-foto-eigen';
 export const FOTO_DRIVE_VLAG = 'foto-google-drive-v1';
 export const FOTO_VLAG_EVENT = 'mr:foto-vlaggen';
 const sleutel = (v: string) => `mr-vlag:${v}`;

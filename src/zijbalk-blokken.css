@@ -16,13 +16,13 @@
 .zijbalk-blok-inhoud>fieldset{border:0;margin:0;padding:0}
 .zijbalk-blok-inhoud>fieldset>legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* Бічна панель: compacte segmentknoppen met icoon (zoals een moderne schakelaar) */
-.zijbalk-modus-segmenten{display:flex!important;flex-wrap:wrap;gap:4px!important;padding:4px!important;border-radius:14px;background:var(--surface)}
-.zijbalk-modus-segmenten>label{flex:1 1 8rem;display:flex!important;align-items:center;justify-content:center;gap:.45rem;min-height:2.75rem;padding:.4rem .7rem!important;border:0!important;border-radius:10px!important;background:transparent!important;cursor:pointer}
-.zijbalk-modus-segmenten>label.actief{background:var(--panel)!important;box-shadow:0 1px 3px rgba(0,0,0,.18);color:var(--accent)}
+.zijbalk-modus-segmenten{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:14px;background:var(--surface)}
+.zijbalk-modus-segmenten>label{flex:1 1 8rem;display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:2.75rem;padding:.4rem .7rem;border:0;border-radius:10px;background:transparent;cursor:pointer}
+.zijbalk-modus-segmenten>label.actief{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.18);color:var(--accent)}
 .zijbalk-modus-segmenten>label:focus-within{outline:2px solid var(--accent);outline-offset:1px}
 .zijbalk-modus-segmenten input{position:absolute;opacity:0;width:1px;height:1px}
 .zijbalk-modus-segmenten .zijbalk-modus-icoon svg{width:1.15rem;height:1.15rem}
 @media (prefers-reduced-motion:reduce){.zijbalk-blok-pijl{transition:none}}
-.zijbalk-modus-segmenten .zijbalk-modus-icoon{background:none!important;width:auto!important;height:auto!important;padding:0!important}
+.zijbalk-modus-segmenten .zijbalk-modus-icoon{background:none;width:auto;height:auto;padding:0}
 /* IDENTITEIT-014: «Типи сповіщень» (MeldingVoorkeurenPaneel) у блоці #menu-meldingtypen — відступ дає сам блок, прокрутку — сторінка. */
 .zijbalk-blok-inhoud .mv-paneel{padding:0;overflow:visible}

@@ -94,6 +94,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const HOST = process.env.HOST || '127.0.0.1';
 const PORT = Number(process.env.PORT || 8080);
 const DIST_DIR = path.resolve(process.env.DIST_DIR || path.join(here, '..', 'dist'));
+const PLAATS_TEKENS_DIR = path.resolve(process.env.PLAATS_TEKENS_DIR || path.join(here, '..', 'backend/geo/plaats-tekens'));
+const PLAATS_TEKEN_PAD = /^\/merk\/plaats\/([a-z0-9-]+(?:\.(?:vlag|wapen))?\.(?:webp|json))$/;
 // Ook voor de diagnose (backend/diagnose.ts: «versie van de pagina» vergelijkt de hoofdbundel met dist/index.html).
 process.env.DIST_DIR = DIST_DIR;
 const DASHBOARD_DIR = path.resolve(process.env.DASHBOARD_DIR || '/srv/mijn-ruimte/dashboard');
@@ -411,6 +413,8 @@ async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, 
     return send(res, 404, { 'Content-Type': 'text/plain; charset=utf-8', ...TECH_ASSET_KOPPEN }, 'Niet gevonden');
   }
   if (await serveFile(req, res, file, csp, immutable)) return;
+  const plaatsMatch = spa ? PLAATS_TEKEN_PAD.exec(doel.pad) : null;
+  if (plaatsMatch && await serveFile(req, res, path.join(PLAATS_TEKENS_DIR, plaatsMatch[1]), csp, true)) return;
   // SPA-fallback: alleen voor "pagina"-paden zonder extensie (tabpaden zoals /inbox).
   if (spa && !path.posix.extname(doel.pad)) {
     // SITE-001 (пункт 15): адреса, якої застосунок не знає (та сама перевірка, що в оглядачі), — код 404 замість «м'якої» 200.
@@ -515,6 +519,7 @@ const STRIKTE_LIMIETEN: Array<[RegExp, string, number, boolean]> = [
   // nu een eigen strikte bucket per IP voor alle vier de paden samen, faalt dicht. De teller per account staat in backend/codewoord.ts.
   [/^\/api\/owner\/(session\/codewoord|access\/stap-op\/codewoord|identity\/codewoord\/(controleren|zetten))$/, 'codewoord', 10, true],
   [/^\/api\/auth\/google\/start$/, 'google-start', 10, true],
+  [/^\/api\/aanmelden\/extern\/(?:keuze|voltooien)$/, 'aanmelden-extern', 20, true],
   // Agent koppelen: onbeveiligde route met een code als geheim. Strikt per IP (cf-connecting-ip), faalt dicht.
   [/^\/api\/owner\/agents\/pair$/, 'agent-koppelen', 10, true],
   // Toegangscode inwisselen (id.tarasevych.com/toegang): publieke route met een code als geheim. Strikt per IP, faalt dicht; daarbovenop
@@ -535,6 +540,7 @@ const STRIKTE_LIMIETEN: Array<[RegExp, string, number, boolean]> = [
   // ADR-001 (Етап 1, §2.2): публічні маршрути поштового коду в STRIKTE_LIMIETEN для ліміту за IP та приховування Server-Timing.
   [/^\/api\/aanmelden\/email-code\/(start|versturen|bevestigen|voltooien)$/, 'email-code', 10, true],
   [/^\/api\/email-actie(\/|$)/, 'email-actie', 20, true],
+  [/^\/api\/sitebouwer\/host\/actief$/, 'sitebouwer-host-actief', 120, true],
   // SEC-002 (aanmelden-09): de geheime code bij het bevestigen van een actie (met sessie) viel alleen onder de algemene 600/min.
   [/^\/api\/owner\/telegram\/bevestiging\/code$/, 'telegram-bevestig-code', 20, true],
   [/^\/api\/owner\/identity\/transactions\/(create|attach)$/, 'login-start', 20, true],

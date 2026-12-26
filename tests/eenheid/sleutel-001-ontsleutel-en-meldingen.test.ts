@@ -282,7 +282,7 @@ export async function main(): Promise<number> {
     !/#[0-9a-fA-F]{3,8}\b/.test(kluisCss) &&
       !/!important/.test(kluisCss) &&
       /\.kluis-poort\.kluis-poort-chip\s*\{[\s\S]*?border-radius:\s*999px/.test(kluisCss) &&
-      /@media\s*\(max-width:\s*520px\)[\s\S]*?\.kluis-poort\.kluis-poort-chip[\s\S]*?border-radius:\s*999px/.test(kluisCss),
+      /@media\s*\(max-width:\s*640px\)[\s\S]*?\.kluis-poort\.kluis-poort-chip[\s\S]*?border-radius:\s*999px/.test(kluisCss),
   );
 
   // 6. Перевірка АБСОЛЮТНОГО МОВНОГО ЗАКОНУ в усіх змінених файлах

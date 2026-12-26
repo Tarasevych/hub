@@ -98,7 +98,7 @@ class Werker {
   constructor(private pad: string) {}
   private start(): Worker {
     if (this.w) return this.w;
-    const w = new Worker(this.pad, { resourceLimits: { maxOldGenerationSizeMb: instellingen().werkerMb, maxYoungGenerationSizeMb: 64 }, stdout: false, stderr: false });
+    const w = new Worker(this.pad, { execArgv: [], resourceLimits: { maxOldGenerationSizeMb: instellingen().werkerMb, maxYoungGenerationSizeMb: 64 }, stdout: false, stderr: false });
     w.unref();
     w.on('error', () => { if (this.w === w) this.w = null; });
     w.on('exit', () => { if (this.w === w) this.w = null; });

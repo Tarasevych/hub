@@ -36,6 +36,12 @@ export const GEEN_ACCOUNT_KOLOM: Record<string, Record<string, string>> = {
     account_id: 'ідентифікатор підключеної поштової скриньки (0313), а не облікового запису людини; рядок стирається за gebruiker_id / id van het e-mailaccount, rij wordt gewist op gebruiker_id',
     doel_id: 'ідентифікатор нотатки, завдання, події чи картки клієнта (0313), не id людини / id van notitie, taak, afspraak of klant, geen account',
   },
+  ecosysteem_koppelingen: {
+    doel_id: 'ідентифікатор цільового об’єкта екосистеми (лист, нотатка, задача, подія, картка CRM), не id людини; рядок стирається за user_id / id van gekoppeld object, rij wordt gewist op user_id',
+  },
+  postkwantum_audits: {
+    doel_id: 'ідентифікатор перевіреного контуру PQC, не id людини; рядок стирається за user_id / id van gecontroleerd PQC-doel, rij wordt gewist op user_id',
+  },
   ai_automatisering_runs: {
     gestart_door: 'позначка джерела запуску робочої послідовності (gebruiker, agent, interval у 0350), не ідентифікатор облікового запису людини; рядок стирається за user_id / startbron van de automatiseringsrun, rij wordt gewist op user_id',
   },
@@ -121,6 +127,11 @@ export const WIS_UITZONDERING: Record<string, string> = {
   apparaat_instellingen: 'door — хто востаннє змінив спільні налаштування підтвердження з іншого пристрою (рядок сайту, не облікового запису); запити й уподобання стираються стандартно за user_id',
   aanmeld_plaatsing: 'door — хто востаннє змінив розміщення способів входу на сторінці входу (рядок сайту, не облікового запису)',
   cloud_provider_policy_audit_m6: 'append-only журнал політики хмарних провайдерів сайту (actor_id власника, без DELETE)',
+  sitebouwer_host_ontwerpen: 'bijgewerkt_door — хто востаннє оновив спільний макет хоста SiteBouwer (рядок сайту, не облікового запису)',
+  email_bezorging_profielen: 'gewijzigd_door — хто востаннє змінив спільний профіль доставки пошти сайту (рядок сайту, не облікового запису)',
+  uitrol_opmerkingen: 'спільний журнал обговорення релізів сайту; verwijderd_door, moderatie_door, sla_afgehandeld_door — аудит-підписи дій модерації',
+  uitrol_opmerking_versies: 'історія правок спільного журналу релізів; bewerkt_door — хто вніс правку',
+  email_code_blokkades: 'журнал тимчасових блокувань кодів входу; user_id стирається стандартно або vrijgegeven_door фіксує адміністратора розблокування',
 };
 
 const OVERSLAAN = new Set(['users', 'records', 'audit', 'audit_kop', 'audit_beheerders']);
@@ -131,9 +142,9 @@ const ontkoppelVan = (schema: string, tabel: string) => ONTKOPPELEN.filter((o) =
 const geenAccount = (tabel: string, kolom: string) => Boolean(GEEN_ACCOUNT_KOLOM[tabel]?.[kolom]);
 
 /** Колонка з id людини, але це не «свій рядок»: чужий журнал або підпис на спільному стані. */
-export const NIET_EIGEN_KOLOM = ['actor_id', 'gewijzigd_door', 'bijgewerkt_door', 'door_id', 'door', 'beeindigd_door', 'ingetrokken_door', 'besluit_door', 'goedgekeurd_door', 'toegekend_door', 'besloten_door', 'gelezen_door', 'gekozen_door', 'bevestigd_door', 'ongedaan_door', 'verbonden_door', 'geverifieerd_door', 'gegeven_door', 'beslist_door', 'lokale_ai_door', 'gestart_door'] as const;
+export const NIET_EIGEN_KOLOM = ['actor_id', 'gewijzigd_door', 'bijgewerkt_door', 'door_id', 'door', 'beeindigd_door', 'ingetrokken_door', 'besluit_door', 'goedgekeurd_door', 'toegekend_door', 'besloten_door', 'gelezen_door', 'gekozen_door', 'bevestigd_door', 'ongedaan_door', 'verbonden_door', 'geverifieerd_door', 'gegeven_door', 'beslist_door', 'lokale_ai_door', 'gestart_door', 'verwijderd_door', 'moderatie_door', 'sla_afgehandeld_door', 'bewerkt_door', 'vrijgegeven_door'] as const;
 
-export const ACCOUNT_KOLOM = /^(owner_id|user_id|gebruiker_id|account_id|created_by|aanvrager_id|doel_id|beheerder_id|eigenaar_id|owner_key|actor_id|door_id|gewijzigd_door|bijgewerkt_door|door|beeindigd_door|ingetrokken_door|besluit_door|goedgekeurd_door|toegekend_door|besloten_door|gelezen_door|gekozen_door|bevestigd_door|ongedaan_door|verbonden_door|geverifieerd_door|gegeven_door|beslist_door|door_user_id|lokale_ai_door|gestart_door)$/;
+export const ACCOUNT_KOLOM = /^(owner_id|user_id|gebruiker_id|account_id|created_by|aanvrager_id|doel_id|beheerder_id|eigenaar_id|owner_key|actor_id|door_id|gewijzigd_door|bijgewerkt_door|door|beeindigd_door|ingetrokken_door|besluit_door|goedgekeurd_door|toegekend_door|besloten_door|gelezen_door|gekozen_door|bevestigd_door|ongedaan_door|verbonden_door|geverifieerd_door|gegeven_door|beslist_door|door_user_id|lokale_ai_door|gestart_door|verwijderd_door|moderatie_door|sla_afgehandeld_door|bewerkt_door|vrijgegeven_door)$/;
 
 const expressie = (t: WisTabel, kolom: string) =>
   kolom === 'eigenaar_id' || (t.tabel === 'agent_namens_sessies' && kolom === 'user_id') || t.uuidKolommen?.includes(kolom)

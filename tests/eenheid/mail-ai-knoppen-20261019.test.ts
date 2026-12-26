@@ -32,8 +32,8 @@ export async function main(): Promise<number> {
   const { check, einde } = checker('mail-ai-knoppen-20261019');
   const tsx = lees('src/MailLezerAi.tsx');
   const css = lees('src/mail-lezer-ai.css');
-  const werkbalkCss = lees('src/mail-lezer-werkbalk.css');
-  const mobiel = lees('src/mail-mobiel-passend.css');
+  const werkbalkCss = lees('src/mail/mail-lezer-opstel.css');
+  const mobiel = lees('src/mail/mail-lezer-opstel.css');
   const werkruimte = lees('src/MailWerkruimte.tsx');
 
   // ---------------------------------------------------------------- 1. lay-out: niets overlapt meer
@@ -41,7 +41,7 @@ export async function main(): Promise<number> {
     // Pakket 3 «Adaptive Mail Canvas» (24.10.2026): de balk staat niet meer als eigen rij in de lezer, maar in de antwoordregel van het
     // gesprek (макет: «рядок відповіді: Усім, Переслати, підказки ШІ (пунктир), тон»); de regels hieronder voor een eigen rij blijven geldig.
     check('14/1 (pakket 3): de balk is geen eigen kind van .google-mail-reader meer — hij staat in de antwoordregel (vorm «antwoord»)',
-      !/<MailReaderAi/.test(werkruimte) && /<MailReaderAi vorm='antwoord'/.test(lees('src/MailGesprekInhoud.tsx')) && /grid-template-rows:auto minmax\(0,1fr\)/.test(lees('src/mail-werkruimte.css')));
+      !/<MailReaderAi/.test(werkruimte) && /<MailReaderAi vorm='antwoord'/.test(lees('src/MailGesprekInhoud.tsx')) && /grid-template-rows:auto minmax\(0,1fr\)/.test(lees('src/mail/mail-kern.css')));
     check('14/1 opgelost: zodra de balk er is, heeft de lezer DRIE rijen (kop, balk, inhoud) — de brief houdt de flexibele rij',
       /\.google-mail-reader:has\(> \.mra\)\{grid-template-rows:auto auto minmax\(0,1fr\)\}/.test(css));
     check('14/1 opgelost: de balk erft de inhoudsregel .google-mail-reader>section niet meer (geen padding 24px, geen eigen scroll)',
@@ -70,7 +70,7 @@ export async function main(): Promise<number> {
     check('14/2 keuze en tekstveld in de rij zijn even hoog als de knoppen (44 px) en even rond (999 px)',
       regelVan(css, '.mra-veld{').includes('min-height:44px') && regelVan(css, '.mra-veld{').includes('border-radius:999px'));
     check('14/2 de rij heeft dezelfde tussenruimte als .mail-reader-action-items (4 px) en wikkelt',
-      regelVan(css, '.mra-bar{').includes('gap:4px') && regelVan(werkbalkCss, '.mail-reader-action-items{').includes('gap:4px') && regelVan(css, '.mra-bar{').includes('flex-wrap:wrap'));
+      regelVan(css, '.mra-bar{').includes('gap:4px') && regelVan(werkbalkCss, '\n.mail-reader-action-items{').includes('gap:4px') && regelVan(css, '.mra-bar{').includes('flex-wrap:wrap'));
     check('14/2 eigen kleur van «ШІ» verandert alleen kleur/rand, nooit de maat',
       /\.mra-toggle\{color:var\(--warn\);border-color:[^}]*\}/.test(css) /* 20.10: token i.p.v. #c2603d */ && !/\.mra-toggle\{[^}]*(min-height|padding:)/.test(css));
   }
@@ -90,7 +90,7 @@ export async function main(): Promise<number> {
   {
     check('14/4 de rij wikkelt en blijft binnen het scherm (ook ≥ 721 px: géén horizontale scroll die knoppen wegduwt)',
       /html body \.mra-bar\{flex-wrap:wrap;min-width:0;max-width:100%\}/.test(mobiel) && /html body \.google-mail-reader > section\.mra\{min-width:0;max-width:100%/.test(mobiel));
-    check('14/4 ≤ 430 px: alle ШІ-knoppen behouden hun zichtbare tekstlabel (MAIL-3), elk doel ≥ 44 px hoog', /max-width:430px/.test(mobiel)
+    check('14/4 ≤ 430 px: alle ШІ-knoppen behouden hun zichtbare tekstlabel (MAIL-3), elk doel ≥ 44 px hoog', /max-width:\s*640px/.test(mobiel)
       && !/button:not\(\.mra-toggle\) > span\{position:absolute/.test(mobiel) && /html body \.mra-bar > button\{padding:0 11px\}/.test(mobiel));
     check('14/4 ≤ 720 px: het tekstveld krijgt een eigen regel in plaats van de knoppen weg te drukken', /html body \.mra-veld-breed\{flex:1 1 100%\}/.test(mobiel));
   }

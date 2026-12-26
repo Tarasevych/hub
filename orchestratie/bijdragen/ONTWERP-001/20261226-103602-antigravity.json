@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "ONTWERP-001/20261226-103602-antigravity",
+  "taakId": "ONTWERP-001",
+  "tijd": "2026-12-26T10:36:02.259Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Gemini 3.1 Pro",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "begin",
+  "wat": {
+    "uk": "Початок еталонного зрізу ONTWERP-001: очищення мертвого баласту, єдина геометрія 4 палітр, злиття CSS Пошти, канонічні піктограмні кнопки IcoonActieKnop та сторож ontwerp-controle.mjs",
+    "nl": "Start referentiesnede ONTWERP-001: verwijdering dode ballast, één geometrie voor 4 paletten, samenvoeging Mail-CSS, canonieke IcoonActieKnop en bouwwachter ontwerp-controle.mjs"
+  },
+  "tak": "feature/ontwerp-001-20261226-113500",
+  "pr": null
+}

@@ -78,8 +78,7 @@ export const statusNu = () => { zorgAccount(); return stand; };
 export function laadStatus(opnieuw = false): Promise<void> {
   zorgAccount();
   if (geladen && !opnieuw) return geladen;
-  const lichaam = heeftServerStand && stand.bijgewerkt > 0 ? meldingLichaam({ sinds: stand.bijgewerkt }) : meldingLichaam();
-  geladen = api.post('/api/owner/meldingen/status', lichaam).then((r) => {
+  geladen = api.post('/api/owner/meldingen/status', meldingLichaam(heeftServerStand && stand.bijgewerkt > 0 ? { sinds: stand.bijgewerkt } : {})).then((r) => {
     if (r.data?.ongewijzigd === true) return;
     if (r.data?.stand) zet(normaliseerStatus(r.data.stand), true, true);
   }, () => { geladen = null; });

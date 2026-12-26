@@ -131,30 +131,24 @@ export async function main(): Promise<number> {
     && /apparaat\s+text\s+NOT\s+NULL\s+DEFAULT\s+'computer'\s+CHECK\s*\(\s*apparaat\s+IN\s*\(\s*'computer'\s*,\s*'tablet'\s*,\s*'telefoon'\s*\)\s*\)/i.test(sqlZonderOpmerkingen);
   check('CHECK-обмеження та UNIQUE(site_id, slug) нових таблиць відповідають специфікації', constraintsOk);
 
-  // 7. Прапорець у shared/vlaggen.ts (VLAG_UITLEG + VLAG_REGELS)
-  const uitleg = VLAG_UITLEG['sitebouwer-vnext-v1'];
-  const regel = VLAG_REGELS['sitebouwer-vnext-v1'];
+  // 7. Прапорець sitebouwer-vnext-v1 переведено у постійний код і вилучено з реєстру opruimen (ONTWERP-001, міграція 0392); базовий sitebouwer-v1 лишається активним
+  const uitleg = VLAG_UITLEG['sitebouwer-v1'];
+  const regel = VLAG_REGELS['sitebouwer-v1'];
+  const opgeruimd = !('sitebouwer-vnext-v1' in VLAG_UITLEG) && !('sitebouwer-vnext-v1' in VLAG_REGELS);
   const uitlegOk = Boolean(
-    uitleg
+    opgeruimd
+    && uitleg
     && uitleg.naam[0]?.trim() && uitleg.naam[1]?.trim()
     && uitleg.wat[0]?.trim() && uitleg.wat[1]?.trim()
     && uitleg.wanneer[0]?.trim() && uitleg.wanneer[1]?.trim()
     && uitleg.gevolg[0]?.trim() && uitleg.gevolg[1]?.trim(),
   );
-  const regelOk = Boolean(
-    regel
-    && regel.groep === 'schil'
-    && regel.status === 'opruimen'
-    && Array.isArray(regel.vereist)
-    && regel.vereist.length === 1
-    && regel.vereist[0] === 'sitebouwer-v1',
-  );
-  const comboZonder = valideerVlaggenCombinatie({ 'sitebouwer-vnext-v1': true, 'sitebouwer-v1': false });
-  const comboMet = valideerVlaggenCombinatie({ 'sitebouwer-vnext-v1': true, 'sitebouwer-v1': true });
-  check('sitebouwer-vnext-v1 зареєстрований у VLAG_UITLEG із чистими двомовними описами uk/nl', uitlegOk);
+  const comboZonder = valideerVlaggenCombinatie({ 'sitebouwer-hulp-v1': true, 'sitebouwer-v1': false });
+  const comboMet = valideerVlaggenCombinatie({ 'sitebouwer-hulp-v1': true, 'sitebouwer-v1': true });
+  check('sitebouwer-vnext-v1 прибрано з opruimen, а sitebouwer-v1 зареєстрований у VLAG_UITLEG із чистими двомовними описами uk/nl', uitlegOk);
   check(
-    'sitebouwer-vnext-v1 у VLAG_REGELS має groep=schil, status=opruimen і vereist=[sitebouwer-v1]',
-    regelOk && !comboZonder.ok && comboMet.ok,
+    'sitebouwer-v1 у VLAG_REGELS керує залежними можливостями конструктора без залишків opruimen',
+    Boolean(regel) && !comboZonder.ok && comboMet.ok,
   );
 
   // 8. Права у migrations/rechten.sql для всіх 5 нових таблиць

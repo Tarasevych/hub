@@ -52,8 +52,8 @@ export async function main(): Promise<number> {
   check('geen automatische toegang: browsercallback blijft verantwoordelijk voor login',
     inhoud.includes('onClick={open}') && !inhoud.includes('onTheme('));
   check('mobiele en bewegingsarme weergave aanwezig',
-    css.includes('@media(max-width:700px)') && css.includes('@media(prefers-reduced-motion:reduce)'));
-  check('alle bestaande themavarianten blijven ondersteund',
-    css.includes('theme-dark') && css.includes('theme-plum-dark') && css.includes('theme-plum-light'));
+    css.includes('@media(max-width:640px)') && css.includes('@media(prefers-reduced-motion:reduce)'));
+  check('alle bestaande themavarianten blijven ondersteund (licht + theme-dark zonder verwijderde plum-varianten)',
+    css.includes('theme-dark') && !css.includes('theme-plum-'));
   return einde();
 }

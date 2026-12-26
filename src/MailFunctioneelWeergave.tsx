@@ -1,18 +1,20 @@
 import {lazy,Suspense,useCallback,useEffect,useMemo,useState} from 'react';
 import {api} from './platform/client';
 import {ArrowUp,Bell,Check,Clock3,FileText,Inbox,ListChecks,Pencil,Plus,RefreshCw,ShieldCheck,Sparkles,Star,Upload,UserCheck,X} from 'lucide-react';
-import MailAccountsHub from './MailAccountsHub';import{mailKoppelenOpenen}from'./platform/VensterHerstel';import{mailAanbieder}from'../shared/mail-aanbieders';import{invalidateMailAccountsSwrCache,loadMailBootstrapCached,seedMailAccountsListCache,seedMailGoogleAccountsCache}from'./mail-aanbieder-toestand';
+const MailAccountsHub=lazy(()=>import('./MailAccountsHub'));import{mailKoppelenOpenen}from'./platform/VensterHerstel';import{mailAanbieder}from'../shared/mail-aanbieders';import{invalidateMailAccountsSwrCache,loadMailBootstrapCached,seedMailAccountsListCache,seedMailGoogleAccountsCache}from'./mail-aanbieder-toestand';
 import MailWerkruimte from './MailWerkruimte';const ContactenWeergave=lazy(()=>import('./afzenders/ContactenWeergave'));const ContactenScanMelding=lazy(()=>import('./afzenders/ContactenScanMelding'));const MailGroepWerkVensters=lazy(()=>import('./mail/MailGroepWerkVensters'));const MailGroepBewerkerVenster=lazy(()=>import('./mail/MailGroepBewerkerVenster'));const MailGroepAntwoordPaneel=lazy(()=>import('./mail/MailGroepAntwoordPaneel'));import{mailGroepenWerkruimteBeheer,useMailGroepenWerkruimte,verzamelClientPlusIndexBerichten}from'./mail/mail-groepen-werkruimte-staat';import{berekenGroepLidmaatschap}from'../shared/mail-groepering';import{emitCanonicalNotice,openMeldingInstellingenVenster}from'./canoniek-meldingen';
-import {MaquetteHeld,MaquetteAnkerRail,useIsKlassiekMaquette,type MaquetteAnkerItem} from './maquette-kern';
+import {MaquetteAnkerRail,useIsKlassiekMaquette,type MaquetteAnkerItem} from './maquette-kern';
+import SectieKop from './ontwerp/SectieKop';
 import {useIsMaquette} from './thema/gebruikThema';
 import {useVensters} from './platform/vensters';
 import {useOnthoudenVensters} from './platform/vensters-onthouden';
 import {huidigeRuimte,opRuimteWissel} from './tech/ruimtes/ruimte-signaal';
 import {ruimteSleutel} from './tech/ruimtes/ruimte-sleutel';
 import {retainEqual} from './stabiel-toestand';
+import IcoonActieKnop from './ontwerp/IcoonActieKnop';
 
-import './mail-functioneel.css';import './mail-ux-beoordeling-20261021.css';import './mailfix-001-accounts.css';
-import './mail/mail-panelen-maquette.css';
+import './mail/mail-kern.css';
+
 
 type Lang='uk'|'nl';
 type Triage='action'|'waiting'|'info'|'later';
@@ -34,12 +36,10 @@ type MailPlatformStatus={architecture:'provider_foundation_v1';runtime:'phase1_m
 type Bootstrap={items:MailItem[];resume:ResumeState;metrics:Metrics;notificationPreference:NotificationPreference;mailAccounts:MailAccount[];accountPolicy:{autoLinkPrimaryMail:boolean;allowAdditionalMailAccounts:boolean;mailboxAuthorization:'required'};provider:{connected:boolean;manualImport:true;analysis:'deterministic-cited-v1';highRiskSend:false;notificationDelivery:'not_connected'};platform:MailPlatformStatus;googleSuite?:GoogleSuiteStatus;googleMail?:GoogleMailSnapshot};
 type Props={lang:Lang;tab:string;userId:string;/** Naam uit de sessie (audit 19.10 U-01: niet meer «Власник» voor iedereen). */userName?:string;sourceOrigin:string;tabContext:string;homeSignal:number;sessionReady:boolean;onFocusChange:(value:boolean)=>void};
 
-const MAQUETTE_MAIL_TEKSTEN={
+const MAIL_SECTIE_TEKSTEN={
  uk:{
-  accountsBoven:'ПОШТА · ОГЛЯД ПІДКЛЮЧЕНЬ',
   accountsVoor:'Усі поштові скриньки.',
   accountsCursief:'У спокійній рівновазі.',
-  accountsBeschrijving:'Керуйте основними й додатковими скриньками, порогами важливих сповіщень і приватним додаванням листів у єдиному студійному просторі.',
   accountsPrimair:'Нова скринька',
   accountsSecundair:'До вхідних листів',
   statSkrinky:'Скриньок активних',
@@ -58,25 +58,19 @@ const MAQUETTE_MAIL_TEKSTEN={
   ankerActieImport:'Додати лист вручну',
   ankerActieVernieuw:'Оновити список',
   ankerActieClassic:'Звичайна пошта',
-  localBoven:'ПОШТА · КЕРОВАНИЙ ФРОНТ',
   localVoor:'Один лист за раз.',
   localCursief:'Без тиску й поспіху.',
-  localBeschrijving:'Локальний простір спокійного опрацювання пошти з цитованим викладом, вибором рівня сил і збереженням чернеток.',
   localPrimair:'Додати лист',
   localSecundair:'Звичайна пошта',
   statCherga:'У черзі зараз',
   statZadachi:'Завдань створено',
-  contactsBoven:'ПОШТА · ДОВІРА ДО АДРЕС',
   contactsVoor:'Контакти й відправники.',
   contactsCursief:'Прозора перевірка джерел.',
-  contactsBeschrijving:'Перевіряйте походження листів за підписами доставки, офіційними доменами й власною базою підтверджених адрес.',
   contactsSecundair:'До вхідних листів',
  },
  nl:{
-  accountsBoven:'E-MAIL · OVERZICHT VAN KOPPELINGEN',
   accountsVoor:'Al uw postbussen.',
   accountsCursief:'In rustige samenhang.',
-  accountsBeschrijving:'Beheer uw primaire en extra postbussen, meldingsdrempels en eigen berichtinvoer in één heldere studioruimte.',
   accountsPrimair:'Nieuwe postbus',
   accountsSecundair:'Naar postvak IN',
   statSkrinky:'Actieve postbussen',
@@ -95,18 +89,14 @@ const MAQUETTE_MAIL_TEKSTEN={
   ankerActieImport:'Bericht toevoegen',
   ankerActieVernieuw:'Lijst vernieuwen',
   ankerActieClassic:'Gewone e-mail',
-  localBoven:'E-MAIL · BEHEERSBARE WERKSTROOM',
   localVoor:'Eén bericht tegelijk.',
   localCursief:'Zonder druk of haast.',
-  localBeschrijving:'Lokale ruimte voor rustige verwerking met brongedragen samenvatting, energiekeuze en veilige conceptopslag.',
   localPrimair:'Bericht toevoegen',
   localSecundair:'Gewone e-mail',
   statCherga:'Nu in de rij',
   statZadachi:'Taken bewaard',
-  contactsBoven:'E-MAIL · AFZENDERVERTROUWEN',
   contactsVoor:'Contacten en afzenders.',
   contactsCursief:'Heldere broncontrole.',
-  contactsBeschrijving:'Controleer de herkomst van berichten via bezorghandtekeningen, officiële domeinen en uw eigen lijst van bevestigde adressen.',
   contactsSecundair:'Naar postvak IN',
  },
 } as const;
@@ -140,7 +130,7 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
  const isMaquette=useIsMaquette();
  const isKlassiek=useIsKlassiekMaquette();
  const taal:'uk'|'nl'=lang==='nl'?'nl':'uk';
- const mqTekst=MAQUETTE_MAIL_TEKSTEN[taal];
+ const mqTekst=MAIL_SECTIE_TEKSTEN[taal];
  const onthoudenStand=useOnthoudenVensters();
  const openVensters=useVensters();
  const koppelVensterOpen=onthoudenStand.vensters.some(v=>v.soort==='mail-koppelen'&&!(openVensters.find(x=>x.id===v.id)?.klein??v.klein));
@@ -343,7 +333,7 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
  const accountView=(
   <section className='mail-provider-view' data-mail-provider-foundation='v1'>
    <div className='mail-kicker'><ShieldCheck/>{text(lang,'Підключення','Koppelingen')}</div>
-   <div className='mail-account-intro'>{isMaquette && !isKlassiek && !modaalOpen && !accountsEmpty ? <h2>{text(lang,'Поштові облікові записи','E-mailaccounts')}</h2> : <h1>{text(lang,'Поштові облікові записи','E-mailaccounts')}</h1>}<p>{text(lang,'Керуйте основною поштою та додатковими адресами в одному місці.','Beheer uw primaire mailbox en extra adressen op één plek.')}</p></div><div className='mail-account-manager' data-mail-account-manager='canonical-v1'><MailAccountsHub lang={lang} userName={userName||''} ownerUserId={userId} onConnect={connectProvider} accounts={(data.googleMail?.accounts||[]).map(a=>({id:a.id,email:a.email,provider:'Google',status:a.status,accountRole:a.accountRole}))} tabContext={tabContext} sourceOrigin={sourceOrigin} onVeranderd={()=>{invalidateMailAccountsSwrCache();void load(false,true)}} onLeegVeranderd={setHubLeeg} onAantalVeranderd={setHubAantal} />
+   <div className='mail-account-intro'>{isMaquette && !isKlassiek && !modaalOpen && !accountsEmpty ? <h2>{text(lang,'Поштові облікові записи','E-mailaccounts')}</h2> : <h1>{text(lang,'Поштові облікові записи','E-mailaccounts')}</h1>}<p>{text(lang,'Керуйте основною поштою та додатковими адресами в одному місці.','Beheer uw primaire mailbox en extra adressen op één plek.')}</p></div><div className='mail-account-manager' data-mail-account-manager='canonical-v1'><Suspense fallback={null}><MailAccountsHub lang={lang} userName={userName||''} ownerUserId={userId} onConnect={connectProvider} accounts={(data.googleMail?.accounts||[]).map(a=>({id:a.id,email:a.email,provider:'Google',status:a.status,accountRole:a.accountRole}))} tabContext={tabContext} sourceOrigin={sourceOrigin} onVeranderd={()=>{invalidateMailAccountsSwrCache();void load(false,true)}} onLeegVeranderd={setHubLeeg} onAantalVeranderd={setHubAantal} /></Suspense>
    {/* 05.11.2026 (ZOEKDIEP-001, стара помилка): de beheerweergave van MailWerkruimte (mode='accounts') werd nergens gerenderd. Alleen daar
        staan «Оновити доступ» (zoektoestemming van Gmail, mailSearchConsentRequired) en «Обрати» (actieve Gmail-postbus) — dus wie de zoektoegang
        moest bijwerken, kon dat nergens. Ingeklapt; vanzelf open als een account de toegang moet bijwerken. */}
@@ -366,7 +356,7 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
 
  const replyPanel=current&&panel==='reply'?(
   <section className='mail-action-panel' data-high-risk-send='disabled'>
-   <header><h2>{text(lang,'Чернетка без тиску','Concept zonder druk')}</h2><button onClick={()=>setPanel('')}><X/></button></header>
+   <header><h2>{text(lang,'Чернетка без тиску','Concept zonder druk')}</h2><IcoonActieKnop icoon={<X size={16}/>} label={text(lang,'Закрити','Sluiten')} onClick={()=>setPanel('')}/></header>
    <div className='mail-reply-styles'>{(['short','warm','formal'] as ReplyStyle[]).map(style=><button key={style} aria-pressed={draftStyle===style} onClick={()=>selectReplyStyle(style)}>{style==='short'?text(lang,'Одним реченням','Eén zin'):style==='warm'?text(lang,'Тепло','Warm'):text(lang,'Формально','Formeel')}</button>)}</div>
    <textarea data-concept='mail-antwoord' value={draftBody} onChange={event=>setDraftBody(event.target.value)} rows={8}/>
    <label className='mail-send-later'><input type='checkbox' checked={sendLater} onChange={event=>setSendLater(event.target.checked)}/><span>{text(lang,'Повернутися до чернетки завтра о 09:00','Morgen om 09:00 naar dit concept terugkeren')}</span></label>
@@ -375,10 +365,10 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
   </section>
  ):null;
  const taskPanel=current&&panel==='task'?(
-  <section className='mail-action-panel'><header><h2>{text(lang,'Один наступний крок','Eén volgende stap')}</h2><button onClick={()=>setPanel('')}><X/></button></header><label>{text(lang,'Назва задачі','Taaknaam')}<input value={taskTitle} onChange={event=>setTaskTitle(event.target.value)} maxLength={500}/></label><button className='mail-primary' disabled={!taskTitle.trim()||busy} onClick={()=>void saveTask()}><ListChecks/>{text(lang,'Зберегти задачу','Taak bewaren')}</button></section>
+  <section className='mail-action-panel'><header><h2>{text(lang,'Один наступний крок','Eén volgende stap')}</h2><IcoonActieKnop icoon={<X size={16}/>} label={text(lang,'Закрити','Sluiten')} onClick={()=>setPanel('')}/></header><label>{text(lang,'Назва задачі','Taaknaam')}<input value={taskTitle} onChange={event=>setTaskTitle(event.target.value)} maxLength={500}/></label><button className='mail-primary' disabled={!taskTitle.trim()||busy} onClick={()=>void saveTask()}><ListChecks/>{text(lang,'Зберегти задачу','Taak bewaren')}</button></section>
  ):null;
  const snoozePanel=current&&panel==='snooze'?(
-  <section className='mail-action-panel'><header><h2>{text(lang,'Відкласти без провини','Zonder schuldgevoel uitstellen')}</h2><button onClick={()=>setPanel('')}><X/></button></header><div className='mail-snooze-options'><button onClick={()=>void snooze(tomorrowMorning())}>{text(lang,'Завтра о 09:00','Morgen om 09:00')}</button><button onClick={()=>void snooze(Date.now()+3*24*60*60*1000)}>{text(lang,'Через 3 дні','Over 3 dagen')}</button><button onClick={()=>void snooze(Date.now()+7*24*60*60*1000)}>{text(lang,'Через тиждень','Over een week')}</button></div></section>
+  <section className='mail-action-panel'><header><h2>{text(lang,'Відкласти без провини','Zonder schuldgevoel uitstellen')}</h2><IcoonActieKnop icoon={<X size={16}/>} label={text(lang,'Закрити','Sluiten')} onClick={()=>setPanel('')}/></header><div className='mail-snooze-options'><button onClick={()=>void snooze(tomorrowMorning())}>{text(lang,'Завтра о 09:00','Morgen om 09:00')}</button><button onClick={()=>void snooze(Date.now()+3*24*60*60*1000)}>{text(lang,'Через 3 дні','Over 3 dagen')}</button><button onClick={()=>void snooze(Date.now()+7*24*60*60*1000)}>{text(lang,'Через тиждень','Over een week')}</button></div></section>
  ):null;
  const focusView=current?(
   <section className='mail-focus' data-focus-view='true'>
@@ -423,16 +413,12 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
  const maquetteBoven=!maquetteSpeciaal||isKlassiek||modaalOpen?null:tab==='accounts'?(
   accountsEmpty?null:(
    <>
-    <MaquetteHeld
+    <SectieKop
      id='mq-mail-accounts-held'
      dienst='mail'
-     modus='volledig'
      lang={taal}
-     opslagSleutel='mail-accounts'
-     bovenregel={mqTekst.accountsBoven}
      titelVoor={mqTekst.accountsVoor}
      titelCursief={mqTekst.accountsCursief}
-     beschrijving={mqTekst.accountsBeschrijving}
      primair={{label:mqTekst.accountsPrimair,onClick:()=>springNaarSectie('mail-sectie-aanbieders'),icoon:'+'}}
      secundair={{label:mqTekst.accountsSecundair,onClick:openClassicMail}}
      statistieken={[
@@ -454,16 +440,12 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
   )
  ):tab==='local'?(
   localOnboarded?(
-   <MaquetteHeld
+   <SectieKop
     id='mq-mail-local-held'
     dienst='mail'
-    modus='compact'
     lang={taal}
-    opslagSleutel='mail-local'
-    bovenregel={mqTekst.localBoven}
     titelVoor={mqTekst.localVoor}
     titelCursief={mqTekst.localCursief}
-    beschrijving={mqTekst.localBeschrijving}
     primair={{label:mqTekst.localPrimair,onClick:()=>setImportOpen(true),icoon:'+'}}
     secundair={{label:mqTekst.localSecundair,onClick:openClassicMail}}
     statistieken={[
@@ -473,17 +455,13 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
    />
   ):null
  ):tab==='contacts'?(
-  <MaquetteHeld
+  <SectieKop
    id='mq-mail-contacts-held'
    dienst='mail'
-   modus='compact'
    kopNiveau={2}
    lang={taal}
-   opslagSleutel='mail-contacts'
-   bovenregel={mqTekst.contactsBoven}
    titelVoor={mqTekst.contactsVoor}
    titelCursief={mqTekst.contactsCursief}
-   beschrijving={mqTekst.contactsBeschrijving}
    secundair={{label:mqTekst.contactsSecundair,onClick:openClassicMail}}
   />
  ):null;
@@ -522,6 +500,6 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
    </Suspense>
   )}
 
-  {importOpen&&<div className='mail-dialog-backdrop' role='presentation'><section className='mail-import-dialog' role='dialog' aria-modal='true' aria-labelledby='mail-import-title'><header><div><small>{text(lang,'Приватний ручний імпорт','Privé handmatige import')}</small><h2 id='mail-import-title'>{text(lang,'Додати один лист','Eén bericht toevoegen')}</h2></div><button onClick={()=>setImportOpen(false)}><X/></button></header><label>{text(lang,'Ім’я відправника','Naam afzender')}<input value={form.senderName} onChange={event=>setForm(value=>({...value,senderName:event.target.value}))} maxLength={200}/></label><label>{text(lang,'Email відправника','E-mail afzender')}<input type='email' value={form.senderEmail} onChange={event=>setForm(value=>({...value,senderEmail:event.target.value}))} maxLength={320}/></label><label>{text(lang,'Тема','Onderwerp')}<input value={form.subject} onChange={event=>setForm(value=>({...value,subject:event.target.value}))} maxLength={500}/></label><label>{text(lang,'Текст листа','Tekst van het bericht')}<textarea value={form.body} onChange={event=>setForm(value=>({...value,body:event.target.value}))} rows={12} maxLength={80000} required/></label><p><ShieldCheck/>{text(lang,'Текст зберігається як plain text у вашому приватному обліковому записі. Він не надсилається зовнішній AI-моделі.','De tekst wordt als platte tekst in uw privéaccount bewaard en niet naar een extern AI-model gestuurd.')}</p><button className='mail-primary' disabled={busy||!form.body.trim()} onClick={()=>void importMail()}><Upload/>{text(lang,'Зберегти й розібрати','Bewaren en analyseren')}</button></section></div>}
+  {importOpen&&<div className='mail-dialog-backdrop' role='presentation'><section className='mail-import-dialog' role='dialog' aria-modal='true' aria-labelledby='mail-import-title'><header><div><small>{text(lang,'Приватний ручний імпорт','Privé handmatige import')}</small><h2 id='mail-import-title'>{text(lang,'Додати один лист','Eén bericht toevoegen')}</h2></div><IcoonActieKnop icoon={<X size={16}/>} label={text(lang,'Закрити','Sluiten')} onClick={()=>setImportOpen(false)}/></header><label>{text(lang,'Ім’я відправника','Naam afzender')}<input value={form.senderName} onChange={event=>setForm(value=>({...value,senderName:event.target.value}))} maxLength={200}/></label><label>{text(lang,'Email відправника','E-mail afzender')}<input type='email' value={form.senderEmail} onChange={event=>setForm(value=>({...value,senderEmail:event.target.value}))} maxLength={320}/></label><label>{text(lang,'Тема','Onderwerp')}<input value={form.subject} onChange={event=>setForm(value=>({...value,subject:event.target.value}))} maxLength={500}/></label><label>{text(lang,'Текст листа','Tekst van het bericht')}<textarea value={form.body} onChange={event=>setForm(value=>({...value,body:event.target.value}))} rows={12} maxLength={80000} required/></label><p><ShieldCheck/>{text(lang,'Текст зберігається як plain text у вашому приватному обліковому записі. Він не надсилається зовнішній AI-моделі.','De tekst wordt als platte tekst in uw privéaccount bewaard en niet naar een extern AI-model gestuurd.')}</p><button className='mail-primary' disabled={busy||!form.body.trim()} onClick={()=>void importMail()}><Upload/>{text(lang,'Зберегти й розібрати','Bewaren en analyseren')}</button></section></div>}
  </div>;
 }

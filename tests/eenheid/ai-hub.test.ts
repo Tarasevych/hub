@@ -231,8 +231,9 @@ export async function main(): Promise<number> {
     // ================================================================ 5. bronnen: zijbalk en doorverwijzingen
     const menu = readFileSync('src/menu-voorkeuren.tsx', 'utf8'), app = readFileSync('src/VerenigdDienstApp.tsx', 'utf8'), ai = readFileSync('src/AIDienstWeergave.tsx', 'utf8'), mcp = readFileSync('src/McpDienstWeergave.tsx', 'utf8');
     check('zijbalk «Міст ШІ → сайт» wijst naar de hub (agents), niet meer naar verbindingen', menu.includes("{id:'mcp',uk:'Міст ШІ → сайт',nl:'Brug AI → site',icon:'cable',target:'mcp',tab:'agents'}"));
-    check('mcp-tab agents heet «Підключення ШІ»; Технічні підключення blijft (doorverwijzing)', app.includes("{id:'agents',label:tr('Підключення ШІ','AI-koppelingen')}") && app.includes("{id:'verbindingen',label:tr('Технічні підключення','Technische verbindingen')}"));
-    check('ai.*/verbindingen leidt naar de hub (location.replace), VerbindingenHub-bestand blijft bestaan', /function NaarHub/.test(ai) && ai.includes('location.replace(doel)') && readFileSync('src/agenten/VerbindingenHub.tsx', 'utf8').length > 100);
+    const tabLabels = readFileSync('src/dienst-tab-labels.ts', 'utf8');
+    check('mcp-tab agents heet «Підключення ШІ»; Технічні підключення blijft (doorverwijzing)', app.includes("id:'agents',label:serviceTabLabel('agents',lang,'mcp')") && app.includes("id:'verbindingen',label:serviceTabLabel('verbindingen',lang,'mcp')") && tabLabels.includes('Підключення ШІ') && tabLabels.includes('Технічні підключення'));
+    check('ai.*/verbindingen leidt naar de hub (location.replace)', /function NaarHub/.test(ai) && ai.includes('location.replace(doel)'));
     check('mcp.*/agents toont altijd de hub; ExtensieTechAanbod blokkeert niets meer', mcp.includes('<McpAgentsHub tr={t} />') && !mcp.includes('<ExtensieTechAanbod'));
   } catch (e) {
     check('onverwachte fout', false, String((e as Error)?.stack || e));

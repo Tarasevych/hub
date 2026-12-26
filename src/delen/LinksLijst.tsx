@@ -3,6 +3,8 @@
 // einddatum en «Відкликати» na een bevestigingsvenster. De code zelf komt nooit in de browser: de lijst toont 4 tekens + «…».
 // Одна складова для hub-модалки й центру налаштувань.
 import { useEffect, useId, useRef, useState } from 'react';
+import { Trash2 } from 'lucide-react';
+import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
 import { BevestigDialoog } from '../platform/BevestigDialoog';
 import { LINK_DAGEN, dagenTekst, type LinkDagen } from '../../shared/deel-links';
 import { linkIntrekkenLabel, linkIntrekkenVraag, linkOmschrijving, rolNaam, type OpenLink } from './delen-logica';
@@ -37,7 +39,7 @@ export function LinksLijst(p: { lang: Lang; links: OpenLink[]; mag: boolean; bez
             <small>{linkOmschrijving(p.lang, l)}</small>
           </div>
           <div className='delen-lid-acties'>
-            <button type='button' className='ghost' data-link-intrekken='1' disabled={p.bezig} aria-label={linkIntrekkenLabel(p.lang, l)} title={t('Посилання перестане діяти одразу; учасників, які вже приєдналися, це не змінює.', 'De link werkt meteen niet meer; leden die al aansloten, blijven.')} onClick={() => setDoel(l)}>{t('Відкликати', 'Intrekken')}</button>
+            <IcoonActieKnop icoon={<Trash2 size={15} />} toon='primair-fout' className='ghost' data-link-intrekken='1' disabled={p.bezig} ariaLabel={linkIntrekkenLabel(p.lang, l)} label={t('Відкликати', 'Intrekken')} onClick={() => setDoel(l)} />
           </div>
         </article>
       ))}

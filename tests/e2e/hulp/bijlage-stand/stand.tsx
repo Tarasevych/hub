@@ -11,13 +11,13 @@ import BijlageWerkbalk from '../../../../src/bijlage-v2/BijlageWerkbalk';
 import { BijlageV2Context } from '../../../../src/bijlage-v2/vlag';
 import '../../../../src/ontwerp/tokens.css';
 import '../../../../src/index.css';
-import '../../../../src/mail-werkruimte.css';
-import '../../../../src/mail-qa-2026-10.css';
-import '../../../../src/mail-lezer-verbeteringen.css';
-import '../../../../src/mail-bijlage-strook.css';
-import '../../../../src/mail-overlay-oppervlak.css';
-import '../../../../src/mail-bijlage-werkbank.css';
-import '../../../../src/mail-mobiel-passend.css';
+import '../../../../src/mail/mail-kern.css';
+
+import '../../../../src/mail/mail-lezer-opstel.css';
+import '../../../../src/mail/mail-bijlagen.css';
+
+
+
 import '../../../../src/mail-vaste-indeling.css';
 
 const zoek = new URLSearchParams(location.search);

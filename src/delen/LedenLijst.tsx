@@ -4,6 +4,8 @@
 // IDENTITEIT-014 (herstel): native <select> wijzigt met ↑/↓ meteen (Chrome/Edge op Windows/Linux) — de keuze opent nu een venster
 // met de gevolgen; zonder «Так» gaat er niets naar de server. / Будь-яка зміна ролі — лише після вікна підтвердження.
 import { useState } from 'react';
+import { LogOut, RefreshCw, Trash2 } from 'lucide-react';
+import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
 import { BevestigDialoog } from '../platform/BevestigDialoog';
 import { WERKRUIMTE_ROLLEN, magDelen, magRolBeheren, type WerkruimteRol } from '../../shared/werkruimte-rechten';
 import { STAAT_UITLEG, lidStaat, rolNaam, rolVanLid, rolWijzigenVraag, staatTekst, vertrekkenVraag, type Lid } from './delen-logica';
@@ -60,9 +62,9 @@ export function LedenLijst(p: {
                   {KEUZES.map((r) => <option key={r} value={r} disabled={r !== huidig && !magRolBeheren(p.rol, r, huidig)}>{rolNaam(p.lang, r)}</option>)}
                 </select>
               </label>
-              {staat === 'verlopen' && p.onOpnieuw && magDit && <button type='button' className='ghost' disabled={p.bezig} title={t('Нове запрошення знову діятиме 7 днів.', 'De nieuwe uitnodiging is weer 7 dagen geldig.')} onClick={() => p.onOpnieuw?.(lid.email, huidig, lid.scopeBlockIds || [])}>{t('Надіслати знову', 'Opnieuw sturen')}</button>}
-              {mag && magDit && <button type='button' className='ghost' disabled={p.bezig} title={t('Людина одразу перестане бачити простір.', 'Deze persoon ziet de werkruimte meteen niet meer.')} onClick={() => setIntrekDoel({ id: lid.id, email: lid.email })}>{t('Відкликати', 'Intrekken')}</button>}
-              {eigen && p.onVertrekken && <button type='button' className='ghost' data-delen-vertrekken='' disabled={p.bezig} title={t('Ви перестанете бачити цей простір; повернутися можна лише за новим запрошенням.', 'U ziet deze werkruimte dan niet meer; terugkeren kan alleen met een nieuwe uitnodiging.')} onClick={() => setVertrekDoel(lid.id)}>{t('Вийти з простору', 'Werkruimte verlaten')}</button>}
+              {staat === 'verlopen' && p.onOpnieuw && magDit && <IcoonActieKnop icoon={<RefreshCw size={15} />} className='ghost' disabled={p.bezig} label={t('Надіслати знову', 'Opnieuw sturen')} onClick={() => p.onOpnieuw?.(lid.email, huidig, lid.scopeBlockIds || [])} />}
+              {mag && magDit && <IcoonActieKnop icoon={<Trash2 size={15} />} toon='primair-fout' className='ghost' disabled={p.bezig} label={t('Відкликати', 'Intrekken')} onClick={() => setIntrekDoel({ id: lid.id, email: lid.email })} />}
+              {eigen && p.onVertrekken && <IcoonActieKnop icoon={<LogOut size={15} />} toon='primair-fout' className='ghost' data-delen-vertrekken='' disabled={p.bezig} label={t('Вийти з простору', 'Werkruimte verlaten')} onClick={() => setVertrekDoel(lid.id)} />}
             </div>
           </article>
         );

@@ -74,7 +74,7 @@ section.am3-aanmeld-keuze.canonical-signed-out.mr-sign-in {
 section.am3-aanmeld-keuze.canonical-signed-out.mr-sign-in .mr-sign-in-main-button {
   margin-top: 0;
   min-height: 50px;
-  padding: 8px 11px !important;
+  padding: 8px 11px;
   font-size: 0.9rem;
 }
 
@@ -95,7 +95,7 @@ section.am3-aanmeld-keuze.canonical-signed-out.mr-sign-in .mr-sign-in-andere {
 section.am3-aanmeld-keuze.canonical-signed-out.mr-sign-in .mr-sign-in-alternative {
   min-height: 36px;
   margin-top: 2px;
-  padding: 6px 10px !important;
+  padding: 6px 10px;
   font-size: 0.8rem;
 }
 
@@ -153,7 +153,7 @@ section.am3-aanmeld-keuze.canonical-signed-out.mr-sign-in .am3-aanmeld-keuze-rem
   background: var(--am3-accent-soft, rgba(15, 118, 110, 0.12));
 }
 
-@media (max-width: 700px) {
+@media (max-width: 640px) {
   [data-account-menu-v3] .am3-shell.am3-shell.am3-shell section.am3-aanmeld-keuze.canonical-signed-out.mr-sign-in {
     margin: 0 12px 10px;
     padding: 10px 11px 11px;

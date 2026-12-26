@@ -71,7 +71,7 @@ export async function main(): Promise<number> {
         'html.palet-maquette:not([data-maquette-stijl="klassiek"]):not(.theme-light):not(.theme-plum-light) .cvn-laag.theme-light',
       ) &&
       zonderCommentaar.includes('html.palet-maquette:not([data-maquette-stijl="klassiek"]) .cvn-laag.theme-light') &&
-      maquetteKlassiekCss.includes('--mq-kl-wit-accent: #181c24;'),
+      /--mq-kl-wit-accent:\s*(?:var\(--accent,\s*)?#181c24\)?;/.test(maquetteKlassiekCss),
     lazuurTakken.join(' | '),
   );
 

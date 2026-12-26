@@ -192,7 +192,7 @@ export function toegangVoor(src) {
 }
 
 const PAAR = String.raw`(?:tr|t|text|txt|vertaal)\(\s*(?:(?:p\.)?lang\s*,\s*|taal\s*,\s*)?(['"])((?:(?!\1)[^\\\n]|\\.){2,140})\1\s*,\s*(['"])((?:(?!\3)[^\\\n]|\\.){2,140})\3\s*\)`;
-const TERNAIR = String.raw`(?:(?:p\.)?lang|taal)\s*===\s*'uk'\s*\?\s*'((?:[^'\\\n]|\\.){2,140})'\s*:\s*'((?:[^'\\\n]|\\.){2,140})'`;
+const TERNAIR = String.raw`(?:(?:(?:p\.)?lang|taal)\s*===\s*'uk'|\buk)\s*\?\s*'((?:[^'\\\n]|\\.){2,140})'\s*:\s*'((?:[^'\\\n]|\\.){2,140})'`;
 const PAAR_RE = new RegExp(PAAR, 'g');
 const TERNAIR_RE = new RegExp(TERNAIR, 'g');
 
@@ -268,7 +268,7 @@ function koppen(src) {
   };
   zoek(sf);
   // `lang === 'uk' ? 'A' : 'B'` is een vertaling, geen wisselende tekst
-  const isTaalKeuze = (n) => ts.isConditionalExpression(n) && /^(?:p\.)?(?:lang|taal)\s*===\s*['"]uk['"]$/.test(kaal(n.condition).getText(sf));
+  const isTaalKeuze = (n) => ts.isConditionalExpression(n) && /^(?:(?:p\.)?(?:lang|taal)\s*===\s*['"]uk['"]|uk)$/.test(kaal(n.condition).getText(sf));
   /** Staat de tekst op positie `pos` binnen de kop onder een ?:, &&, || of ?? (de kop toont dan niet altijd die tekst)? */
   const wisselt = (kop, pos) => {
     let diepste = kop;
@@ -716,13 +716,14 @@ export function elementenUit(src, bestand, tabs = [], opties = {}) {
   const secties = koppen(src);
   const sectieBij = (i) => { let s = null; for (const k of secties) { if (k.i >= i) break; if (i < k.tot) s = k; } return s?.wisselend ? null : s; };
   for (const k of secties) if (!GENERIEK.has(k.uk.toLowerCase())) uit.push({ soort: 'sectie', uk: k.uk, nl: k.nl, sectie: null, bestand, ...tabVan(k.i), ...toegangVan(k.tekstI ?? k.i) });   // toegang: waar de TEKST staat (`technisch ? tr(…) : tr(…)` in de kop)
-  const re = /<button\b/g; let m;
+  const re = /<(button|IcoonActieKnop)\b/g; let m;
   while ((m = re.exec(src))) {
     const e = tagEinde(src, m.index); if (e < 0) continue;
     const tag = src.slice(m.index, e + 1);
-    const binnen = src.slice(e + 1, sluit(src, e, 'button'));
+    const zelfSluitend = /\/\s*>$/.test(tag);
+    const binnen = zelfSluitend ? '' : src.slice(e + 1, sluit(src, e, m[1]));
     const hulp = (attribuut(tag, 'data-hulp').match(/^'([a-z0-9.-]+)'$/) || [])[1] || '';
-    const p = eerstePaar(binnen.slice(0, 700)) || eerstePaar(attribuut(tag, 'aria-label')) || eerstePaar(attribuut(tag, 'title'));
+    const p = eerstePaar(binnen.slice(0, 700)) || eerstePaar(attribuut(tag, 'label')) || eerstePaar(attribuut(tag, 'aria-label')) || eerstePaar(attribuut(tag, 'title'));
     if (!p) continue;
     if (GENERIEK.has(p.uk.toLowerCase())) continue;
     const s = sectieBij(m.index);

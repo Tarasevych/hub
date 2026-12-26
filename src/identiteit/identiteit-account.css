@@ -21,12 +21,12 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ruimte-3);
-  padding: var(--ruimte-4) var(--ruimte-5);
+  gap: var(--ruimte-2);
+  padding: 10px 14px;
   border: 1px solid var(--line);
-  border-radius: var(--straal-l);
+  border-radius: 14px;
   background: var(--panel);
-  box-shadow: var(--ruimte-schaduw, var(--schaduw-1));
+  box-shadow: none;
 }
 
 .ia-kop-hoofd {
@@ -1172,7 +1172,14 @@
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 960px) {
+  .ia-account {
+    max-width: 100%;
+    padding: var(--ruimte-2) var(--ruimte-2) 32px;
+  }
+}
+
+@media (max-width: 640px) {
   .ia-account {
     gap: var(--ruimte-3);
     padding: var(--ruimte-2) 4px 28px;
@@ -1180,7 +1187,7 @@
 
   .ia-kop {
     padding: var(--ruimte-3) var(--ruimte-4);
-    border-radius: var(--straal-l);
+    border-radius: 14px;
   }
 
   .ia-zoek-wikkel {
@@ -1253,7 +1260,7 @@
   .ia-sectie {
     scroll-margin-top: 76px;
     padding: var(--ruimte-3);
-    border-radius: var(--straal-l);
+    border-radius: 14px;
   }
 
   .ia-account .ia-sectie .ia-sectie-titelrij h2 {
@@ -1274,9 +1281,7 @@
     width: var(--tik-hoogte, 44px);
     height: var(--tik-hoogte, 44px);
   }
-}
 
-@media (max-width: 640px) {
   .ia-sectie-voet {
     flex-direction: column;
     align-items: stretch;

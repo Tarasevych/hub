@@ -30,7 +30,7 @@ export async function main(): Promise<number> {
     '2. Усунено горизонтальне совгання та плаваючу анімацію полів (overscroll-behavior-x: none, overflow-x: clip, .mq-schil transition: none)',
     /\.canonical-chrome\s+\.canonical-workspace\s*\{[^}]*overscroll-behavior-x:\s*none/.test(css)
       && /\.canonical-chrome:not\(:has\(\.mail-functional\.google-workspace-active\)\)\s+\.canonical-content\s*\{[^}]*overflow-x:\s*clip/.test(css)
-      && /\.canonical-chrome\s+\.mq-schil\s*\{[^}]*transition:\s*none\s*!important/.test(css),
+      && /\.canonical-chrome\s+\.mq-schil\s*\{[^}]*transition:\s*none/.test(css),
   );
 
   check(

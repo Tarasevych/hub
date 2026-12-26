@@ -30,6 +30,6 @@
 .herstel-kaart-inhoud>button svg{width:14px;height:14px}
 .herstel-tekst{padding:10px 12px;display:grid;gap:8px}
 .herstel-tekst p{margin:0;line-height:1.45;font-size:.9rem}
-@media (max-width:560px){
+@media (max-width:640px){
   .herstel-eerste button,.herstel-controles button{width:100%;justify-content:center}
 }

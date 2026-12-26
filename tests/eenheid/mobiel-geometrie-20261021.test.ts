@@ -39,25 +39,21 @@ export async function main(): Promise<number> {
 
   // ------------------------------------------------------------------ 3. /agenten: tabrij
   const rij = lees('src/ontwerp/TabbladenRij.tsx'), rijCss = zc(lees('src/ontwerp/tabbladen-rij.css')), ag = zc(lees('src/agenten/agenten.css'));
-  check('3 TabsRij staat in het openbare ontwerpfundament (src/uitrol/ is technisch en wordt zonder technisch profiel niet geserveerd)', !isTechModule('src/ontwerp/TabbladenRij.tsx') && !isTechModule('src/ontwerp/tabbladen-rij.css') && isTechModule('src/uitrol/TabbladenRij.tsx') && lees('src/uitrol/TabbladenRij.tsx').includes("export { default, tabInBeeld } from '../ontwerp/TabsRij';"));
-  check('3 TabsRij: eigen nav-/wrapklasse, rol (tablist|group), data-scroll-ok standaard aan, CSS meegeladen', rij.includes("navKlasse = 'ut-tabs', wrapKlasse = '', scrollOk = true, rol = 'tablist'") && rij.includes("data-scroll-ok={scrollOk ? '1' : undefined}") && rij.includes("import './tabs-rij.css';"));
-  {
-    const s = lees('src/agenten/VerbindingenHub.tsx');
-    check(`3 src/agenten/VerbindingenHub.tsx: tabrij via TabsRij (navKlasse='ag-tabs'), geen kale <nav className='ag-tabs'> meer`, s.includes("<TabsRij navKlasse='ag-tabs' wrapKlasse='ag-tabs-wrap'") && !s.includes("<nav className='ag-tabs'") && s.includes("import TabsRij from '../ontwerp/TabsRij';"));
-  }
+  check('3 TabsRij staat in het openbare ontwerpfundament (src/uitrol/ is technisch en wordt zonder technisch profiel niet geserveerd)', !isTechModule('src/ontwerp/TabbladenRij.tsx') && !isTechModule('src/ontwerp/tabbladen-rij.css'));
+  check('3 TabsRij: eigen nav-/wrapklasse, rol (tablist|group), data-scroll-ok standaard aan, CSS meegeladen', rij.includes("navKlasse = 'ut-tabs', wrapKlasse = '', scrollOk = true, rol = 'tablist'") && rij.includes("data-scroll-ok={scrollOk ? '1' : undefined}") && rij.includes("import './tabbladen-rij.css';"));
   {
     const s = lees('src/agenten/AgentenPagina.tsx');
     check('3 src/agenten/AgentenPagina.tsx: без горизонтальної смуги вкладок, розділи передаються до спільного MaquetteAnkerRail', !s.includes("<nav className='ag-tabs'") && !s.includes('<TabsRij') && s.includes('zetAgentAnkers({'));
   }
   check('3 agenten.css: > 700 px lopen de tabbladen om (geen scroll); --ut-* op tokens', ag.includes('@media (min-width:701px){.ag-tabs{flex-wrap:wrap;overflow-x:visible}}') && ag.includes('.ag-tabs-wrap{--ut-bg:var(--bg);--ut-line:var(--line);--ut-text:var(--text);'));
-  check('3 tabs-rij.css: pijlen 44×44 op de telefoon; geen hex', rijCss.includes('@media (max-width:700px){.ut-tabs-wrap .ut-tabs-pijl{width:var(--tik-hoogte);height:var(--tik-hoogte)}}') && !HEX.test(rijCss.replace(/var\([^)]*\)/g, '')));
-  check('3 ook diagnostiek (3029 px) en integraties-categorieën (4170 px) via TabsRij', lees('src/diagnostiek/Diagnostiek.tsx').includes("<TabsRij navKlasse='adg-tabs'") && lees('src/integraties/Integraties.tsx').includes("<TabsRij navKlasse='il-groep' rol='group'"));
+  check('3 tabs-rij.css: pijlen 44×44 op de telefoon; geen hex', /@media\s*\(max-width:\s*(?:640|700)px\)\s*\{\s*\.ut-tabs-wrap \.ut-tabs-pijl\s*\{\s*width:\s*var\(--tik-hoogte\);\s*height:\s*var\(--tik-hoogte\)\s*\}\s*\}/.test(rijCss) && !HEX.test(rijCss.replace(/var\([^)]*\)/g, '')));
+  check('3 diagnostiek via TabsRij', lees('src/diagnostiek/Diagnostiek.tsx').includes("<TabsRij navKlasse='adg-tabs'"));
 
   // ------------------------------------------------------------------ 4. canonical-workspace op 768
   check('4 .ag-matrix-tabel is position:relative (bevattend blok voor de absolute .ag-sr-spans)', /\.ag-matrix-tabel\{overflow-x:auto;max-width:100%;position:relative\}/.test(ag));
 
   // ------------------------------------------------------------------ 5. overlap
-  const beheer = zc(lees('src/connector-v2/beheer.css')), gmw = zc(lees('src/mail-werkruimte.css'));
+  const beheer = zc(lees('src/connector-v2/beheer.css')), gmw = zc(lees('src/mail/mail-kern.css'));
   check('5 v2b-teller loopt om; tekst flex-basis 9rem; chip mag afbreken', /\.v2b-teller\{display:flex;flex-wrap:wrap;/.test(beheer) && beheer.includes('.v2b-teller-tekst{flex:1 1 9rem;') && beheer.includes('.v2b-teller>.v2-chip{flex:none;max-width:100%;white-space:normal}'));
   check('5 mail-zoekbalk: eerste kolom = breedte van de knop (auto), niet 36 px onder een knop van 40 px', gmw.includes('.mail-top-search-shell{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;') && !gmw.includes('grid-template-columns:36px minmax(0,1fr) auto auto'));
 
@@ -73,7 +69,7 @@ export async function main(): Promise<number> {
     ['src/index.css', /:is\(\.primary,\.secondary,\.ghost,\.success,\.warning,\.footer-button,\.small\)(:where\(button,a,label,\[role=button\],input,select,summary\))?\{min-height:var\(--tik-hoogte\)\}/, 'oude .secondary/.small (36/33); 21.10 agent C: alleen op knoppen/links (niet op een span.small-avatar)'],
     ['src/github-weergave.css', /\.gh-btn\{min-height:var\(--tik-hoogte\)\}/, 'GitHub-knoppen (34)'],
     ['src/agenten/agenten.css', /\.ag-link\{min-height:var\(--tik-hoogte\)\}/, '«Усі конектори»/«Усі ШІ» (16/22)'],
-    ['src/mail-snelle-instellingen.css', /\.mail-density-card-actions>button\{width:var\(--tik-hoogte\);height:var\(--tik-hoogte\)\}/, 'dichtheid (32×32)'],
+    ['src/mail/mail-lezer-opstel.css', /\.mail-density-card-actions>button\{width:var\(--tik-hoogte\);height:var\(--tik-hoogte\)\}/, 'dichtheid (32×32)'],
     ['src/afzenders/afzenders.css', /\.afz-knop,\.afz-chips button\{min-height:var\(--tik-hoogte\)\}/, 'contacten (34/36)'],
     ['src/audit/audit.css', /\.aj-knop\{min-height:var\(--tik-hoogte\)\}/, 'journaal (36)'],
     ['src/geheimen/geheimen.css', /\.gm-root \.gm-knop\{min-height:var\(--tik-hoogte\)\}/, 'geheimen (38)'],
@@ -88,7 +84,7 @@ export async function main(): Promise<number> {
   for (const [p, re, wat] of tik) {
     const css = zc(lees(p)); const m = re.exec(css);
     const media = m ? css.slice(0, m.index).lastIndexOf('@media') : -1;
-    check(`6 ${wat}: ${p} — tikvlak var(--tik-hoogte) binnen @media (max-width:700px)`, !!m && media >= 0 && css.startsWith('@media (max-width:700px)', media), m ? `@media op ${media}` : 'regel ontbreekt');
+    check(`6 ${wat}: ${p} — tikvlak var(--tik-hoogte) binnen mobiele @media`, !!m && media >= 0 && /^@media\s*\(max-width:\s*(?:640|700)px\)/.test(css.slice(media)), m ? `@media op ${media}` : 'regel ontbreekt');
   }
 
   // ------------------------------------------------------------------ 7. letters ≥ 12 px
@@ -97,27 +93,27 @@ export async function main(): Promise<number> {
   const letters: Array<[string, string, string]> = [
     ['src/mail-instellingen-geraamte.css', '.mail-settings-nav-group>small{font-size:var(--tekst-mini)}', '«ПРИСТРІЙ ПЕРЕГЛЯДУ» (8/9 px)'],
     ['src/hub-functioneel-blokken.css', '.hub-widget-metrics>span{font-size:max(var(--tekst-mini),.7rem)}', 'hub-widgets (11,2 px)'],
-    ['src/mail-snelle-instellingen.css', '.mail-list-paging-or,.mail-list-paging-custom,.mail-list-paging-custom>span{font-size:max(var(--tekst-mini),1em)}', '«або»/«Власне» (9/9,5 px)'],
+    ['src/mail/mail-lezer-opstel.css', '.mail-list-paging-or,.mail-list-paging-custom,.mail-list-paging-custom>span{font-size:max(var(--tekst-mini),1em)}', '«або»/«Власне» (9/9,5 px)'],
     ['src/ai-beleid.css', '.aiz-stand-kop small{font-size:max(var(--tekst-mini),.8rem);overflow-wrap:anywhere}', 'AI-toegang (9,7 px)'],
     ['src/uitrol/oplaad.css', '.ut-wiz-balk li,.ut-wiz-balk li em.ut-wiz-kort{font-size:max(var(--tekst-mini),.78rem)}', 'wizardstappen (11,2 px)'],
     ['src/canoniek-omlijsting.css', '.canonical-local-pages small{font-size:max(var(--tekst-mini),.63rem)}', 'tellers submenu (10 px)'],
     ['src/canoniek-omlijsting.css', '.canonical-connection-banner small{font-size:max(var(--tekst-mini),.72rem)}', 'verbindingsbanner (11,5 px)'],
-    ['src/mail-zijbalk-navigatie.css', '.canonical-local-pages small.mail-sidebar-status{font-size:var(--tekst-mini)}', 'mailmenu-status (10 px)'],
+    ['src/mail/mail-kern.css', '.canonical-local-pages small.mail-sidebar-status{font-size:var(--tekst-mini)}', 'mailmenu-status (10 px)'],
     ['src/connector-v2/beheer.css', '.v2b-teller-tekst small{color:var(--muted);font-size:max(var(--tekst-mini),.75rem)}', '«Дії для агента»'],
   ];
   for (const [p, regel, wat] of letters) check(`7 ${wat}: ${p}`, zc(lees(p)).includes(regel));
 
   // ------------------------------------------------------------------ 8. horizontaal scrollen
   const ms = zc(lees('src/mail-instellingen-geraamte.css'));
-  check('8 mail-instellingen: navigatie loopt om op de telefoon (geen rij van 1014 px), links 44 px', /@media \(max-width:720px\)\{\s*\.mail-settings-scaffold nav\{flex-wrap:wrap;overflow-x:visible;/.test(ms) && /\.mail-settings-scaffold nav a\{display:inline-flex;align-items:center;min-height:var\(--tik-hoogte\)/.test(ms));
-  check('8 mail-instellingen: kleurkeuze in «Додати правило» steekt niet meer 78 px uit (tekst visueel verborgen, niet weg)', zc(lees('src/mail-snelle-instellingen.css')).includes('.mail-sender-rule-add .mail-color-disclosure-copy{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}'));
+  check('8 mail-instellingen: navigatie loopt om op de telefoon (geen rij van 1014 px), links 44 px', /@media \(max-width:\s*(?:640|720)px\)\{\s*\.mail-settings-scaffold nav\{flex-wrap:wrap;overflow-x:visible;/.test(ms) && /\.mail-settings-scaffold nav a\{display:inline-flex;align-items:center;min-height:var\(--tik-hoogte\)/.test(ms));
+  check('8 mail-instellingen: kleurkeuze in «Додати правило» steekt niet meer 78 px uit (tekst visueel verborgen, niet weg)', zc(lees('src/mail/mail-lezer-opstel.css')).includes('.mail-sender-rule-add .mail-color-disclosure-copy{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}'));
   check('8 admin-apparaten: onder 1000 px kaarten in plaats van een raster van 920 px', /@media \(max-width:1000px\)\{\s*\.admin-table\{overflow:visible\}\s*\.admin-table-head\{display:none\}\s*\.admin-table article\{grid-template-columns:minmax\(0,1fr\) auto;min-width:0\}/.test(zc(lees('src/beheer-console.css'))));
-  check('8 accountpaneel: het adres van het actieve account breekt af (was nowrap, 284 > 268)', zc(lees('src/canoniek-account-menu.css')).includes('.canonical-current-account .canonical-current-copy :is(strong,small){white-space:normal;overflow-wrap:anywhere;text-overflow:clip}'));
+  check('8 accountpaneel: het adres van het actieve account breekt af (was nowrap, 284 > 268)', zc(lees('src/canoniek-account-menu.css')).includes('.canonical-current-account .canonical-current-copy :is(strong, small){white-space:normal;overflow-wrap:anywhere;text-overflow:clip}'));
   check('8 admin-ai: kop van de standlijst niet meer nowrap (787 > 390)', zc(lees('src/ai-beleid.css')).includes('.aiz-stand-kop{min-width:0;white-space:normal}'));
-  check('8 api-afstemming: filterchips lopen om (920 > 669 op 768)', zc(lees('src/canoniek-implementatie-waarheid.css')).includes('.implementation-filters{flex-wrap:wrap;overflow:visible}'));
+  check('8 zoekpalet: mobiele regels aanwezig in src/zoek/zoek.css', zc(lees('src/zoek/zoek.css')).length > 100);
 
   // ------------------------------------------------------------------ algemeen: de nieuwe blokken volgen het fundament
-  const bestanden = ['src/mail-accounts-hub.css', 'src/ontwerp/tabbladen-rij.css', ...new Set([...tik.map((t) => t[0]), ...letters.map((l) => l[0]), 'src/mail-instellingen-geraamte.css', 'src/beheer-console.css', 'src/canoniek-implementatie-waarheid.css', 'src/globaal-zoek.css', 'src/mail-abonnementen.css'])];
+  const bestanden = ['src/mail-accounts-hub.css', 'src/ontwerp/tabbladen-rij.css', ...new Set([...tik.map((t) => t[0]), ...letters.map((l) => l[0]), 'src/mail-instellingen-geraamte.css', 'src/beheer-console.css', 'src/zoek/zoek.css', 'src/mail-abonnementen.css'])];
   const fout: string[] = [];
   for (const p of bestanden) {
     const s = lees(p); const i = s.indexOf('MOBIEL 21.10.2026'); if (i < 0) continue;

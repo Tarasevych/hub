@@ -50,7 +50,7 @@
 /* ---- низ зони · voet */
 .vz-voet{display:grid;gap:.7rem;justify-items:start;padding:.9rem 1rem;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
 @media (prefers-reduced-motion:reduce){.vz-pijl,.vz-voorbeeld-vak[data-wijs] .vz-voorbeeld [data-laag]{transition:none}}
-@media (max-width:720px){
+@media (max-width:640px){
   .vz-voorbeeld-vak{grid-template-columns:1fr;padding:.7rem}
   .vz-blok>summary{flex-wrap:wrap;gap:.5rem .6rem;min-height:var(--tik-hoogte,44px);padding:.6rem .75rem}
   .vz-blok-kop{flex-basis:calc(100% - 4.2rem)}

@@ -85,7 +85,7 @@ export async function main(): Promise<number> {
   const cssFout: string[] = [];
   for (const a of ACCENTEN) {
     const l = new RegExp(`\\.canonical-chrome \\[data-accent='${a}'\\][^{]*\\{--a:(#[0-9a-f]{6});--a2:(#[0-9a-f]{6})\\}`).exec(css);
-    const d = new RegExp(`theme-plum-dark\\) \\[data-accent='${a}'\\]\\{--a:(#[0-9a-f]{6});--a2:(#[0-9a-f]{6})\\}`).exec(css);
+    const d = new RegExp(`\.canonical-chrome\.theme-dark \\[data-accent='${a}'\\]\\{--a:(#[0-9a-f]{6});--a2:(#[0-9a-f]{6})\\}`).exec(css);
     const k = ACCENT_KLEUREN[a];
     if (!l || !d || l[1] !== k.licht.hoofd || l[2] !== k.licht.sub || d[1] !== k.donker.hoofd || d[2] !== k.donker.sub) cssFout.push(a);
   }

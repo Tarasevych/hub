@@ -376,10 +376,10 @@ export async function main(): Promise<number> {
       fotoInfoKnopMap.get('color') === 'var(--mq-tekst)' &&
       fotoInfoHoofdMap.get('background') === 'var(--mq-knop-primair-bg)' &&
       fotoInfoHoofdMap.get('color') === 'var(--mq-knop-primair-tekst)' &&
-      maquetteKlassiekCss.includes('--mq-oppervlak: #ffffff;') &&
-      maquetteKlassiekCss.includes('--mq-tekst: #111418;') &&
-      maquetteKlassiekCss.includes('--mq-oppervlak: #14171d;') &&
-      maquetteKlassiekCss.includes('--mq-tekst: #f3f4f6;') &&
+      /--mq-oppervlak:\s*(?:var\(--panel,\s*)?#ffffff\)?;/.test(maquetteKlassiekCss) &&
+      /--mq-tekst:\s*(?:var\(--text,\s*)?#111418\)?;/.test(maquetteKlassiekCss) &&
+      /--mq-oppervlak:\s*(?:var\(--panel,\s*)?#14171d\)?;/.test(maquetteKlassiekCss) &&
+      /--mq-tekst:\s*(?:var\(--text,\s*)?#f3f4f6\)?;/.test(maquetteKlassiekCss) &&
       contrastInfoWit > 15 &&
       contrastInfoZwart > 15,
   );

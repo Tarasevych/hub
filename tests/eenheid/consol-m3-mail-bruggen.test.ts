@@ -19,15 +19,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { checker } from './hulp/nep-google';
 import { nepGeheim } from './hulp/nep-geheim';
 import {
-  BIJLAGE_MODUS_GEBEURTENIS,
-  BIJLAGE_MODUS_LABELS,
-  BIJLAGE_MODUS_SLEUTEL,
-  actieveBijlageWeergaveModus,
-  beschikbareBijlageModi,
-  bewaarBijlageWeergaveKeuze,
-  leesBijlageWeergaveKeuze,
-} from '../../src/bijlage-weergave/weergave-modus';
-import {
   MAIL_AANBIEDERS,
   MAIL_IMAP_AANBIEDERS,
   mailAanbieder,
@@ -149,96 +140,17 @@ function nepBrowser(taal: 'uk' | 'nl' = 'uk'): () => void {
 export async function main(): Promise<number> {
   const { check, einde } = checker('consol-m3-mail-bruggen');
 
-  // ========================================================================= А. 3 режими переглядача вкладень
+  // ========================================================================= А. Канонічний переглядач вкладень та будова нотатки з вкладення
   check(
-    'A режими переглядача: обидва вимкнені → лише klassiek; обидва увімкнені → типовий gedeeld та всі три варіанти в переліку',
-    actieveBijlageWeergaveModus(false, false, null) === 'klassiek' &&
-      actieveBijlageWeergaveModus(false, false, 'gedeeld') === 'klassiek' &&
-      beschikbareBijlageModi(false, false).join(',') === 'klassiek' &&
-      beschikbareBijlageModi(true, true).join(',') === 'gedeeld,v2,klassiek' &&
-      actieveBijlageWeergaveModus(true, true, null) === 'gedeeld',
-  );
-  check(
-    'A режими переглядача: явний вибір користувача v2 або klassiek працює при увімкнених обох прапорцях і безпечно відступає при вимкненні',
-    actieveBijlageWeergaveModus(true, true, 'v2') === 'v2' &&
-      actieveBijlageWeergaveModus(true, true, 'klassiek') === 'klassiek' &&
-      actieveBijlageWeergaveModus(true, false, 'v2') === 'gedeeld' &&
-      actieveBijlageWeergaveModus(false, true, 'gedeeld') === 'v2',
-  );
-  check(
-    'A двомовні назви 3 режимів присутні українською та нідерландською',
-    (['gedeeld', 'v2', 'klassiek'] as const).every(
-      (m) => /[\u0400-\u04FF]/.test(BIJLAGE_MODUS_LABELS[m][0]) && /[A-Za-z]/.test(BIJLAGE_MODUS_LABELS[m][1]),
-    ),
-  );
-  check(
-    'A фізичні перехідники Kop.tsx та BijlageV2Kop.tsx існують, а vlag.ts слухають подію mr:vlaggen-vernieuwd',
-    existsSync('src/bijlage-weergave/Kop.tsx') &&
-      existsSync('src/bijlage-v2/BijlageV2Kop.tsx') &&
-      lees('src/bijlage-v2/vlag.ts').includes('mr:vlaggen-vernieuwd') &&
-      lees('src/mail-zoeken-v2/vlag.ts').includes('mr:vlaggen-vernieuwd'),
+    'A обгортка bijlage-v2/vlag.ts підключена до центрального читача прапорців або mr:vlaggen-vernieuwd',
+    existsSync('src/bijlage-v2/vlag.ts') &&
+      (lees('src/bijlage-v2/vlag.ts').includes('mr:vlaggen-vernieuwd') || lees('src/bijlage-v2/vlag.ts').includes('functievlag-lezen')),
   );
 
   {
     const herstel = nepBrowser('uk');
     try {
-      let ontvangenModus: unknown = null;
-      (globalThis as unknown as { window: Window }).window.addEventListener(BIJLAGE_MODUS_GEBEURTENIS, ((ev: CustomEvent) => {
-        ontvangenModus = ev.detail;
-      }) as EventListener);
-      bewaarBijlageWeergaveKeuze('v2');
-      const gelezenV2 = leesBijlageWeergaveKeuze();
-      const bewaardInOpslag = (globalThis as unknown as { localStorage: Storage }).localStorage.getItem(BIJLAGE_MODUS_SLEUTEL);
-      bewaarBijlageWeergaveKeuze('klassiek');
-      const gelezenKlassiek = leesBijlageWeergaveKeuze();
-      bewaarBijlageWeergaveKeuze(null);
-      const gelezenLeeg = leesBijlageWeergaveKeuze();
-      check(
-        'A збереження режиму у localStorage та сповіщення поточної вкладки працюють в обидва боки',
-        gelezenV2 === 'v2' && bewaardInOpslag === 'v2' && gelezenKlassiek === 'klassiek' && gelezenLeeg === null && ontvangenModus === null,
-      );
-
-      const { WeergaveKop } = await import('../../src/bijlage-weergave/Kop');
-      const { BijlageV2Kop } = await import('../../src/bijlage-v2/BijlageV2Kop');
       const { bouwBijlageNotitieInhoud } = await import('../../src/mail/MailDienstBruggen');
-      const kopHtmlUk = renderToStaticMarkup(
-        createElement(WeergaveKop, {
-          afzender: null,
-          taal: 'uk',
-          naam: 'рахунок-листопад.pdf',
-          contentType: 'application/pdf',
-          grootte: 48_000,
-          blob: null,
-          nav: { index: 0, totaal: 2 },
-          zoom: null,
-          beschikbaar: { download: () => undefined },
-          weergaveWissel: { huidig: 'gedeeld', opties: ['gedeeld', 'v2', 'klassiek'], onKies: () => undefined },
-          onNotitieUitBijlage: () => undefined,
-          onSluit: () => undefined,
-        }),
-      );
-      const v2TerugvalHtml = renderToStaticMarkup(
-        createElement(BijlageV2Kop, {
-          oud: createElement('header', { 'data-klassiek-kop': 'ja' }, 'Класична шапка'),
-          lang: 'nl',
-          bestandsnaam: 'factuur.pdf',
-          contentType: 'application/pdf',
-          grootteBytes: 12_000,
-          bewerkBadge: 'PDF',
-          weergaveLabel: '100%',
-          nav: null,
-          onVorige: () => undefined,
-          onVolgende: () => undefined,
-          canvasZoom: false,
-          zoom: 1,
-          onZoom: () => undefined,
-          downloadUrl: 'blob:test',
-          onPrint: () => undefined,
-          onOpslaan: () => undefined,
-          onMinimaliseer: () => undefined,
-          onSluit: () => undefined,
-        }),
-      );
       const notitieUk = bouwBijlageNotitieInhoud({
         taal: 'uk',
         bestandsnaam: 'договір.pdf',
@@ -258,11 +170,8 @@ export async function main(): Promise<number> {
         uittreksel: 'De overeenkomst loopt twaalf maanden.',
       });
       check(
-        'A Kop.tsx, BijlageV2Kop.tsx та будова нотатки з вкладення відмальовуються двома мовами без помилок',
-        kopHtmlUk.includes('рахунок-листопад.pdf') &&
-          kopHtmlUk.includes('aria-label="Ще дії"') &&
-          v2TerugvalHtml.includes('data-klassiek-kop="ja"') &&
-          notitieUk.inhoud.includes('**Вкладення:** договір.pdf') &&
+        'A будова нотатки з вкладення відмальовується двома мовами без помилок',
+        notitieUk.inhoud.includes('**Вкладення:** договір.pdf') &&
           notitieNl.inhoud.includes('**Bijlage:** huurovereenkomst.pdf'),
       );
     } finally {
@@ -788,9 +697,6 @@ export async function main(): Promise<number> {
     'migrations/0313_mail_bruggen_vlag.sql',
     'migrations/0314_mail_vertaal_microsoft.sql',
     'backend/mail-bruggen.ts',
-    'src/bijlage-weergave/weergave-modus.ts',
-    'src/bijlage-weergave/Kop.tsx',
-    'src/bijlage-v2/BijlageV2Kop.tsx',
     'src/mail/MailDienstBruggen.tsx',
   ];
   check(

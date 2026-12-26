@@ -38,7 +38,7 @@ export async function main() {
   check('сьогодні без теми листа', briefMoment(vandaag, 'uk', nu).startsWith('сьогодні') && laatsteRegel('uk', { latestReceivedAt: vandaag, empty: false, checkedAt: nu, errorCode: '' }, nu).startsWith('Останній лист:'));
   check('порожні вхідні', laatsteRegel('nl', { latestReceivedAt: 0, empty: true, checkedAt: nu, errorCode: '' }, nu).includes('Postvak IN is leeg'));
   check('повторний вхід', laatsteRegel('uk', { latestReceivedAt: 0, empty: false, checkedAt: nu, errorCode: 'REAUTH' }, nu) === 'Потрібен повторний вхід');
-  const wbTs = lees('src/werkblad/Werkblad.tsx');
+  const wbTs = lees('src/werkblad/WerkbladV3.tsx');
   const menu = lees('src/menu-naadloos.css');
   check('блок останніх листів з темами зник', !lees('src/MailFunctioneelWeergave.tsx').includes('data-mail-live-preview') && hub.includes('laatste-ontvangst') && hub.includes('data-mail-laatste'));
   check('фон на оболонці, меню 64/56', wbTs.includes('pasPaginaAchtergrondToe') && lees('src/werkblad/pagina-achtergrond.ts').includes('dataset.achtergrond') && css.includes(".canonical-chrome[data-achtergrond='nacht']") && menu.includes('64%,transparent') && menu.includes('56%,transparent') && menu.includes('prefers-reduced-transparency'));

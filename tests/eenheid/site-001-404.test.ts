@@ -35,7 +35,7 @@ export async function main(): Promise<number> {
 
   const start = await readFile('server/start.ts', 'utf8');
   check('server/start.ts віддає index.html з кодом onbekendAppPad', /onbekendAppPad\(root, String\(req\.headers\.host \|\| ''\), url\) \? 404 : 200/.test(start));
-  check('для коду ≠ 200 немає відповіді 304 (ETag)', (start.match(/status === 200 && req\.headers\['if-none-match'\]/g) || []).length === 2);
+  check('для коду ≠ 200 немає відповіді 304 (ETag)', (start.match(/status === 200 && req\.headers\['if-none-match'\] ===/g) || []).length >= 2 && (start.match(/status === 200 && req\.headers\['if-none-match'\] ===/g) || []).length === (start.match(/req\.headers\['if-none-match'\] ===/g) || []).length);
   const app = await readFile('src/App.tsx', 'utf8');
   check('hub без входу: сторінка 404 сама, без меню', app.includes("state==='signed_out'?<NietGevonden lang={lang} los/>"));
   const dienst = await readFile('src/VerenigdDienstApp.tsx', 'utf8');

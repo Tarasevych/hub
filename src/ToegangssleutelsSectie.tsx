@@ -16,6 +16,7 @@
 // rechten, geen controle van de fabrikant). «Додати passkey» kan van buitenaf geopend worden (herstelscenario's, vraagPasskeyFormulier).
 import {useEffect,useRef,useState} from 'react';
 import {BadgeCheck,Check,Cloud,Fingerprint,KeyRound,Laptop,Pencil,Plus,ShieldCheck,ShieldOff,Smartphone,Trash2,TriangleAlert,X} from 'lucide-react';
+import IcoonActieKnop from './ontwerp/IcoonActieKnop';
 import {InfoTip} from './InfoTip';
 import {BevestigDialoog} from './platform/BevestigDialoog';
 import {abonneerPasskeyFormulier,neemPasskeyFormulierVraag} from './herstel/naar-anker';
@@ -226,7 +227,7 @@ export function PasskeysSection({lang,context,onChange,beheer=false}:Props){
       <div className='access-plane-inline-form'>
         <input id='passkey-naam' autoFocus value={nieuw.naam} maxLength={60} disabled={busy==='nieuw'} onChange={e=>setNieuw({naam:e.target.value})} onKeyDown={e=>{if(e.key==='Enter'&&!busy)void toevoegenMet(nieuw.naam);if(e.key==='Escape'&&!busy)setNieuw(null);}} placeholder={tr(lang,'Наприклад: Мій телефон (необов’язково)','Bijvoorbeeld: Mijn telefoon (optioneel)')}/>
         {busy!=='nieuw'&&<button type='button' disabled={!!busy} onClick={()=>void toevoegenMet(nieuw.naam)}><Fingerprint/>{tr(lang,'Продовжити','Doorgaan')}</button>}
-        <button type='button' className='secondary' onClick={()=>{if(afbreken.current)afbreken.current.abort();else if(!busy)setNieuw(null);}} disabled={busy==='nieuw'&&!wacht}><X/>{tr(lang,'Скасувати','Annuleren')}</button>
+        <IcoonActieKnop icoon={<X size={15}/>} className='secondary' label={tr(lang,'Скасувати','Annuleren')} onClick={()=>{if(afbreken.current)afbreken.current.abort();else if(!busy)setNieuw(null);}} disabled={busy==='nieuw'&&!wacht}/>
       </div>
       {busy==='nieuw'&&<p className='access-plane-pending' role='status' aria-live='polite' data-passkey-wacht={wacht||'server'}><span className='access-plane-spinner' aria-hidden='true'/>{
         wacht==='traag'?tr(lang,'Вікно ключ доступу не з’явилося? Перевірте, чи воно не сховане за браузером, або натисніть «Скасувати» й спробуйте ще раз.','Geen passkey-venster te zien? Kijk of het achter de browser staat, of klik op «Annuleren» en probeer het opnieuw.')
@@ -248,7 +249,7 @@ export function PasskeysSection({lang,context,onChange,beheer=false}:Props){
           {hernoem?.id===p.id
             ?<div className='access-plane-inline-form'><input value={hernoem.naam} maxLength={60} autoFocus onChange={e=>setHernoem({id:p.id,naam:e.target.value})} onKeyDown={e=>{if(e.key==='Enter')opslaanNaam();if(e.key==='Escape')setHernoem(null);}}/>
               <button type='button' disabled={!!busy||!hernoem.naam.trim()} onClick={opslaanNaam}><Check/>{tr(lang,'Зберегти','Opslaan')}</button>
-              <button type='button' className='secondary' onClick={()=>setHernoem(null)}><X/>{tr(lang,'Скасувати','Annuleren')}</button></div>
+              <IcoonActieKnop icoon={<X size={15}/>} className='secondary' label={tr(lang,'Скасувати','Annuleren')} onClick={()=>setHernoem(null)}/></div>
             :<span className='access-plane-row-title'><strong>{p.naam}</strong>{p.gesynchroniseerd&&<span className='access-plane-badge tone-info'>{tr(lang,'Синхронізовано','Gesynchroniseerd')}</span>}{!p.synchroniseerbaar&&p.soort!=='telefoon'&&<span className='access-plane-badge tone-muted'>{tr(lang,'Лише на цьому пристрої','Alleen op dit apparaat')}</span>}
               <span className='access-plane-badge tone-muted' data-passkey-gebruik={metAanmelden?'aanmelden':'bevestigen'}>{metAanmelden?tr(lang,'Вхід і підтвердження','Aanmelden en bevestigen'):tr(lang,'Лише підтвердження','Alleen bevestigen')}</span>
               {p.vertrouwdOp&&<span className='access-plane-badge tone-good' data-passkey-vertrouwd title={tr(lang,`Довірений з ${datum(lang,p.vertrouwdOp)}`,`Vertrouwd sinds ${datum(lang,p.vertrouwdOp)}`)}><BadgeCheck aria-hidden='true'/>{tr(lang,'Довірений','Vertrouwd')}</span>}</span>}
@@ -264,7 +265,7 @@ export function PasskeysSection({lang,context,onChange,beheer=false}:Props){
             {metReden&&<small className='access-plane-hint-line'>{tr(lang,'Далі потрібне підтвердження ключем доступу, кодом із застосунку або кодом відновлення.','Daarna is bevestiging met passkey, app-code of herstelcode nodig.')}</small>}
             <div className='access-plane-actions'>
               <button type='button' className='danger' disabled={!!busy||(metReden&&!redenOk(reden))} onClick={()=>bevestig.wat==='verwijderen'?verwijderen(p):rechtIntrekken(p)}><Trash2/>{bevestig.wat==='verwijderen'?tr(lang,'Видалити','Verwijderen'):tr(lang,'Забрати право','Recht intrekken')}</button>
-              <button type='button' className='secondary' onClick={()=>{setBevestig(null);setReden('');}}><X/>{tr(lang,'Скасувати','Annuleren')}</button>
+              <IcoonActieKnop icoon={<X size={15}/>} className='secondary' label={tr(lang,'Скасувати','Annuleren')} onClick={()=>{setBevestig(null);setReden('');}}/>
             </div>
           </div>;})()}
           {beheer&&p.goedkeuring&&<div className='access-plane-owner'>
@@ -274,8 +275,8 @@ export function PasskeysSection({lang,context,onChange,beheer=false}:Props){
               {p.sshOpdracht
                 ?<small>{tr(lang,'Перший ключ: виконайте на сервері через SSH і звірте відбиток','Eerste sleutel: voer op de server via SSH uit en vergelijk de vingerafdruk')} <code className='access-plane-mono access-plane-ssh'>{p.sshOpdracht}</code></small>
                 :<button type='button' disabled={!!busy||!ondersteund} onClick={()=>metRootSleutel(p,'bevestigen')}><ShieldCheck/>{tr(lang,'Підтвердити ключем, що вже може схвалювати','Bevestigen met een sleutel die al mag goedkeuren')}</button>}
-              <button type='button' className='secondary' disabled={!!busy} onClick={()=>void annuleren(p)}><X/>{tr(lang,'Скасувати запит','Aanvraag annuleren')}</button></>}
-            {p.goedkeuring==='kan-goedkeuren'&&bevestig?.id!==p.id&&<button type='button' className='secondary' disabled={!!busy} onClick={()=>{setReden('');setBevestig({id:p.id,wat:'intrekken'});}}><X/>{tr(lang,'Забрати право схвалювати','Recht om goed te keuren intrekken')}</button>}
+              <IcoonActieKnop icoon={<X size={15}/>} className='secondary' disabled={!!busy} label={tr(lang,'Скасувати запит','Aanvraag annuleren')} onClick={()=>void annuleren(p)}/></>}
+            {p.goedkeuring==='kan-goedkeuren'&&bevestig?.id!==p.id&&<IcoonActieKnop icoon={<ShieldOff size={15}/>} toon='primair-fout' className='secondary' disabled={!!busy} label={tr(lang,'Забрати право схвалювати','Recht om goed te keuren intrekken')} onClick={()=>{setReden('');setBevestig({id:p.id,wat:'intrekken'});}}/>}
             {p.goedkeuring==='wordt-ingetrokken'&&<small>{tr(lang,'Сервер ще обробляє запит на відкликання.','De server verwerkt het intrekverzoek nog.')}</small>}
             <small className='access-plane-mono'>{p.vingerafdrukKort}</small>
           </div>}
@@ -284,10 +285,10 @@ export function PasskeysSection({lang,context,onChange,beheer=false}:Props){
         </div>
         <div className='access-plane-row-actions access-plane-icon-acties'>
           {p.vertrouwdOp
-            ?<button type='button' className='secondary' data-passkey-vertrouwen='uit' disabled={!!busy} onClick={()=>setVertrouwVraag({p,aan:false})} aria-label={tr(lang,'Відкликати довіру','Vertrouwen intrekken')} title={tr(lang,'Відкликати довіру: позначка зникне, ключ і далі діятиме. Потрібне посилене підтвердження.','Vertrouwen intrekken: het label verdwijnt, de sleutel blijft werken. Sterke bevestiging nodig.')}><ShieldOff/></button>
-            :<button type='button' className='secondary' data-passkey-vertrouwen='aan' disabled={!!busy} onClick={()=>setVertrouwVraag({p,aan:true})} aria-label={tr(lang,'Довіряти цьому ключу','Deze sleutel vertrouwen')} title={tr(lang,'Довіряти цьому ключу: позначка «Довірений» без нових прав. Потрібне посилене підтвердження.','Deze sleutel vertrouwen: label «Vertrouwd» zonder nieuwe rechten. Sterke bevestiging nodig.')}><BadgeCheck/></button>}
-          <button type='button' className='secondary' disabled={!!busy} onClick={()=>setHernoem({id:p.id,naam:p.naam})} aria-label={tr(lang,'Перейменувати','Hernoemen')} title={tr(lang,'Перейменувати','Hernoemen')}><Pencil/></button>
-          <button type='button' className='secondary' disabled={!!busy} onClick={()=>{setReden('');setBevestig({id:p.id,wat:'verwijderen'});}} aria-label={tr(lang,'Видалити','Verwijderen')} title={tr(lang,'Видалити','Verwijderen')}><Trash2/></button>
+            ?<IcoonActieKnop icoon={<ShieldOff size={15}/>} className='secondary' data-passkey-vertrouwen='uit' disabled={!!busy} onClick={()=>setVertrouwVraag({p,aan:false})} label={tr(lang,'Відкликати довіру','Vertrouwen intrekken')}/>
+            :<IcoonActieKnop icoon={<BadgeCheck size={15}/>} className='secondary' data-passkey-vertrouwen='aan' disabled={!!busy} onClick={()=>setVertrouwVraag({p,aan:true})} label={tr(lang,'Довіряти цьому ключу','Deze sleutel vertrouwen')}/>}
+          <IcoonActieKnop icoon={<Pencil size={15}/>} className='secondary' disabled={!!busy} onClick={()=>setHernoem({id:p.id,naam:p.naam})} label={tr(lang,'Перейменувати','Hernoemen')}/>
+          <IcoonActieKnop icoon={<Trash2 size={15}/>} toon='primair-fout' className='secondary' disabled={!!busy} onClick={()=>{setReden('');setBevestig({id:p.id,wat:'verwijderen'});}} label={tr(lang,'Видалити','Verwijderen')}/>
         </div>
       </li>)}
     </ul>}

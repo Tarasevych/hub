@@ -1,9 +1,6 @@
-// Студійна картка розділу, надрядковий заголовок групи та поетична перебивка системи «Макет» (MAQUETTE-001).
-// Поєднує оглядову частину у дусі ательє власника з триколонковою сіткою деталей і живим робочим вмістом.
-// Studiokaart voor secties, groepskop en poëtisch intermezzo van het «Maquette»-stelsel.
+// Компактна ділова картка розділу та заголовок групи без 3D-декору й курсивних слоганів (ONTWERP-001).
 
 import type { ReactNode } from 'react';
-import { MaquetteKunst, type MaquetteKunstSoort } from './MaquetteKunst';
 import { useIsKlassiekMaquette } from './klassiek-hulp';
 
 export type MaquetteKaartAccent =
@@ -34,8 +31,6 @@ export interface MaquetteSectieKaartProps {
   beschrijving: string;
   accent?: MaquetteKaartAccent;
   actie?: { label: string; onClick: () => void };
-  kunstSoort?: MaquetteKunstSoort;
-  kunst?: ReactNode;
   details?: ReadonlyArray<MaquetteDetailItem>;
   children?: ReactNode;
   className?: string;
@@ -57,73 +52,41 @@ export interface MaquetteIntermezzoProps {
   className?: string;
 }
 
-export function MaquetteGroepKop({ id, index, titel, className = '' }: MaquetteGroepKopProps) {
+export function MaquetteGroepKop({ id, titel, className = '' }: MaquetteGroepKopProps) {
   const isKlassiek = useIsKlassiekMaquette();
-  const klassen = ['mq-sectie-kop', isKlassiek ? 'is-klassiek' : '', className]
+  const klassen = ['mq-sectie-kop', 'is-klassiek', isKlassiek ? '' : 'is-eenheid', className]
     .filter(Boolean)
     .join(' ');
   return (
     <div id={id} className={klassen}>
-      {!isKlassiek ? <span className="mq-sectie-kop-index">{index}</span> : null}
       <span className="mq-sectie-kop-tekst">{titel}</span>
-      <span className="mq-sectie-kop-lijn" aria-hidden="true" />
     </div>
   );
 }
 
-export function MaquetteIntermezzo({
-  voor,
-  cursief,
-  na,
-  nummer,
-  symbool = '✳',
-  className = '',
-}: MaquetteIntermezzoProps) {
-  const isKlassiek = useIsKlassiekMaquette();
-  if (isKlassiek) return null;
-
-  const klassen = ['mq-intermezzo', className].filter(Boolean).join(' ');
-  return (
-    <aside className={klassen}>
-      <div className="mq-intermezzo-tekst">
-        <span className="mq-intermezzo-ster" aria-hidden="true">
-          {symbool}
-        </span>
-        <p>
-          {voor} <em>{cursief}</em>
-          {na ? ` ${na}` : ''}
-        </p>
-      </div>
-      {nummer ? <span className="mq-intermezzo-nummer">{nummer}</span> : null}
-    </aside>
-  );
+export function MaquetteIntermezzo(_props: MaquetteIntermezzoProps) {
+  return null;
 }
 
 export function MaquetteSectieKaart({
   id,
-  lang = 'uk',
-  index,
   groep,
-  symbool,
   titel,
   beschrijving,
   accent,
   actie,
-  kunstSoort,
-  kunst,
   details,
   children,
   className = '',
 }: MaquetteSectieKaartProps) {
   const isKlassiek = useIsKlassiekMaquette();
-  const heeftKunst = Boolean(kunst || kunstSoort);
-  const toonKunst = !isKlassiek && heeftKunst;
   const heeftDetails = Boolean(details && details.length > 0);
   const heeftOnder = heeftDetails || Boolean(children);
 
   const kaartKlassen = [
     'mq-kaart',
-    isKlassiek ? 'is-klassiek' : '',
+    'is-klassiek',
+    isKlassiek ? '' : 'is-eenheid',
     accent ? `mq-accent-${accent}` : '',
     className,
   ]
@@ -132,65 +95,26 @@ export function MaquetteSectieKaart({
 
   return (
     <article id={id} className={kaartKlassen}>
-      <div
-        className="mq-kaart-paar"
-        style={!toonKunst ? { gridTemplateColumns: 'minmax(0, 1fr)', minHeight: 'auto' } : undefined}
-      >
+      <div className="mq-kaart-paar" style={{ gridTemplateColumns: 'minmax(0, 1fr)', minHeight: 'auto' }}>
         <div className="mq-kaart-hoofd">
-          {isKlassiek ? (
-            <>
-              <div className="mq-kaart-klassiek-koprij">
-                <div className="mq-kaart-klassiek-titels">
-                  {groep ? (
-                    <div className="mq-kaart-bovenlijn">
-                      <span>{groep}</span>
-                    </div>
-                  ) : null}
-                  <h2>{titel}</h2>
-                </div>
-                {actie ? (
-                  <button type="button" className="mq-tekst-koppeling" onClick={actie.onClick}>
-                    <span>{actie.label}</span>
-                    <span aria-hidden="true">↗</span>
-                  </button>
-                ) : null}
-              </div>
-              {beschrijving ? <p>{beschrijving}</p> : null}
-            </>
-          ) : (
-            <>
-              {index || groep ? (
+          <div className="mq-kaart-klassiek-koprij">
+            <div className="mq-kaart-klassiek-titels">
+              {groep ? (
                 <div className="mq-kaart-bovenlijn">
-                  {index ? <span className="mq-kaart-index">{index}</span> : null}
-                  {index && groep ? <span className="mq-kaart-streep" aria-hidden="true" /> : null}
-                  {groep ? <span>{groep}</span> : null}
+                  <span>{groep}</span>
                 </div>
               ) : null}
-
-              {symbool ? (
-                <div className="mq-kaart-symbool" aria-hidden="true">
-                  {symbool}
-                </div>
-              ) : null}
-
               <h2>{titel}</h2>
-              <p>{beschrijving}</p>
-
-              {actie ? (
-                <button type="button" className="mq-tekst-koppeling" onClick={actie.onClick}>
-                  <span>{actie.label}</span>
-                  <span aria-hidden="true">↗</span>
-                </button>
-              ) : null}
-            </>
-          )}
-        </div>
-
-        {toonKunst ? (
-          <div className="mq-kaart-kunst">
-            {kunst ?? <MaquetteKunst soort={kunstSoort!} lang={lang} variant="kaart" />}
+            </div>
+            {actie ? (
+              <button type="button" className="mq-tekst-koppeling" onClick={actie.onClick}>
+                <span>{actie.label}</span>
+                <span aria-hidden="true">↗</span>
+              </button>
+            ) : null}
           </div>
-        ) : null}
+          {beschrijving ? <p>{beschrijving}</p> : null}
+        </div>
       </div>
 
       {heeftOnder ? (
@@ -217,37 +141,24 @@ export function MaquetteSectieKaart({
                     ) : null}
                   </>
                 );
-
-                if (d.onClick) {
-                  return (
-                    <button
-                      key={sleutel}
-                      type="button"
-                      className="mq-detail-item"
-                      onClick={d.onClick}
-                    >
-                      {inhoud}
-                    </button>
-                  );
-                }
-
-                return (
-                  <div key={sleutel} className="mq-detail-item">
+                return d.onClick ? (
+                  <button
+                    key={sleutel}
+                    type="button"
+                    className="mq-detail-tegel is-knop"
+                    onClick={d.onClick}
+                  >
+                    {inhoud}
+                  </button>
+                ) : (
+                  <div key={sleutel} className="mq-detail-tegel">
                     {inhoud}
                   </div>
                 );
               })}
             </div>
           ) : null}
-
-          {children ? (
-            <div
-              className="mq-kaart-inhoud"
-              style={heeftDetails ? { marginTop: isKlassiek ? '12px' : '18px' } : undefined}
-            >
-              {children}
-            </div>
-          ) : null}
+          {children ? <div className="mq-kaart-inhoud">{children}</div> : null}
         </div>
       ) : null}
     </article>

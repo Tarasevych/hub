@@ -58,6 +58,8 @@ export const MELDING_SOORTEN: Readonly<Record<string, SoortInfo>> = Object.freez
   factuur_betaald: { type: 'systeem', ernst: 'belangrijk' },               // FACTUUR-001: eenvoudige factuur gemarkeerd als betaald
   sitebouwer_inzending: { type: 'systeem', ernst: 'info' },                 // HULPFORM-001: нове звернення з форми або міні-довідки SiteBouwer
   sitebouwer_publicatie_fout: { type: 'systeem', ernst: 'belangrijk' },     // HULPFORM-001: збій публікації або перевірки сайту SiteBouwer
+  'sitebouwer.automatisering': { type: 'systeem', ernst: 'info' },          // SITEBOUWER: спрацювала автоматизація сайту
+  'sitebouwer.taak': { type: 'systeem', ernst: 'info' },                    // SITEBOUWER: нове завдання від автоматизації
   'vitrine.aanbod.bestelling': { type: 'systeem', ernst: 'info' },         // AANBOD-001: bestelling of afspraakverzoek vanaf de SiteBouwer-etalage
   // ------------------------------------------------------------ technisch: beheer van de site
   'beheer.ai_motor': { type: 'tech.integraties', ernst: 'belangrijk', vereist: 'diensten.beheren' },   // MAILAI-003: gedeelde AI-motor aan/uit/gewijzigd/storing

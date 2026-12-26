@@ -378,3 +378,4 @@ li[data-niveau="fout"] .ut-vc-niveau{color:var(--ut-err)}
 [data-ut-conflict-keuze] input[type='radio']{flex:none;margin:2px 0 0;width:16px;height:16px}
 [data-ut-conflict-keuze] input[type='text']{width:100%;box-sizing:border-box;height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--ut-line);background:var(--ut-bg);color:var(--ut-text)}
 [data-ut-conflict-keuze]>span{display:block;font-size:.76rem;color:var(--ut-muted)}
+@media (max-width:640px){.ut-wiz-balk .ut-wiz-lang{display:none}.ut-wiz-balk .ut-wiz-kort{display:block}}

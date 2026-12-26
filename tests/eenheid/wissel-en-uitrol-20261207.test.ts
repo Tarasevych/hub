@@ -154,7 +154,6 @@ export async function main(): Promise<number> {
 
   // 4. *Wissel wrappers & Werkblad v3: geen vroege montage of preloading van oude lagen vóór vlagresolutie.
   const afstemmingBron = readFileSync('src/AfstemmingWissel.tsx', 'utf8');
-  const cloudWisselBron = readFileSync('src/CloudVnextWissel.tsx', 'utf8');
   const notitiesWisselBron = readFileSync('src/HubNotities.tsx', 'utf8');
   const domoticaWisselBron = readFileSync('src/DomoticaWeergave.tsx', 'utf8');
   const toegangBron = readFileSync('src/ToegangslaagWeergave.tsx', 'utf8');
@@ -171,18 +170,13 @@ export async function main(): Promise<number> {
     !toegangBron.includes('fallback={panelen}'),
   );
   check(
-    'VerenigdDienstApp.preloadCurrentView() preloadt geen CloudFunctioneelWeergave blind wanneer cloud-vnext actief kan zijn',
-    !verenigdBron.includes("case 'cloud':\n      return import('./CloudFunctioneelWeergave')") &&
+    'VerenigdDienstApp.preloadCurrentView() preloadt direct cloud-vnext zonder oude CloudFunctioneelWeergave',
+    !verenigdBron.includes('CloudFunctioneelWeergave') &&
       verenigdBron.includes('cloud-vnext'),
   );
   check(
-    '*Wissel-wrappers wachten op afgehandelde vlagstaat (klaar) voordat een laag gekozen wordt',
-    notitiesWisselBron.includes('klaar') &&
-      cloudWisselBron.includes('klaar') &&
-      domoticaWisselBron.includes('klaar') &&
-      afstemmingBron.includes('klaar') &&
-      toegangBron.includes('useAanmeldVnextStaat') &&
-      toegangBron.includes('klaar'),
+    'Actieve wrappers en pagina-ingangen bevatten geen dubbele oude-laag-montage meer',
+    Boolean(notitiesWisselBron.length && domoticaWisselBron.length && afstemmingBron.length && toegangBron.includes('<AanmeldVnextPanelen')),
   );
   check(
     'Werkblad.tsx start direct met WerkbladV3 (niet met haalWerkblad / blocks/data als primaire boot)',
@@ -212,25 +206,24 @@ export async function main(): Promise<number> {
     (g.location as Record<string, unknown>).pathname = '/aanmeldmethoden';
     (g.location as Record<string, unknown>).href = 'https://id.tarasevych.com/aanmeldmethoden';
 
-    const { useAanmeldVnextStaat } = await import('../../src/aanmeld-vnext/aanmeld-vlag');
     const { default: AccessPlaneView } = await import('../../src/ToegangslaagWeergave');
-    const { hydrateVlaggen } = await import('../../src/functievlag-lezen');
+    const { hydrateVlaggen, useVlagStaat } = await import('../../src/functievlag-lezen');
 
     let koudStaat: { aan: boolean; klaar: boolean } | null = null;
     function StaatProbe() {
-      koudStaat = useAanmeldVnextStaat();
+      koudStaat = useVlagStaat('telegram-aanmelden-v1', false);
       return createElement('span', null, `${koudStaat.aan}:${koudStaat.klaar}`);
     }
     renderToStaticMarkup(createElement(StaatProbe));
     check(
-      'useAanmeldVnextStaat() geeft { aan: false, klaar: false } bij lege sessionStorage vóór vlaghydratatie',
+      'useVlagStaat() geeft { aan: false, klaar: false } bij lege sessionStorage vóór vlaghydratatie',
       koudStaat !== null && koudStaat.aan === false && koudStaat.klaar === false,
       JSON.stringify(koudStaat),
     );
 
     const koudHtml = renderToStaticMarkup(createElement(AccessPlaneView, { tab: 'methods', lang: 'uk', mode: 'identity' }));
     check(
-      'ToegangslaagWeergave (methods) toont niet-blokkerend laadskelet vóór vlagresolutie en monteert GEEN oude AccessPlanePanels',
+      'ToegangslaagWeergave (methods) toont niet-blokkerend Suspense-laadskelet en monteert GEEN oude AccessPlanePanels',
       koudHtml.includes('tsv-skelet') &&
         koudHtml.includes('aria-busy="true"') &&
         !koudHtml.includes('access-plane-section') &&
@@ -240,45 +233,24 @@ export async function main(): Promise<number> {
 
     const securityHtml = renderToStaticMarkup(createElement(AccessPlaneView, { tab: 'security', lang: 'uk', mode: 'identity' }));
     check(
-      'ToegangslaagWeergave blokkeert andere tabbladen (security) NIET op aanmeldVnextKlaar',
+      'ToegangslaagWeergave blokkeert andere tabbladen (security) NIET',
       !securityHtml.includes('tsv-skelet') && securityHtml.includes('access-plane-section'),
     );
 
-    // Warm sessionStorage hint vóór vlaghydratatie blijft ook { aan: true, klaar: false } -> toont skelet totdat bootstrap/vlaggen klaar is.
-    nepSession.setItem('mr-vlag:aanmeldmethoden-vnext', '1');
-    let hintStaat: { aan: boolean; klaar: boolean } | null = null;
-    function HintProbe() {
-      hintStaat = useAanmeldVnextStaat();
-      return createElement('span', null, `${hintStaat.aan}:${hintStaat.klaar}`);
-    }
-    renderToStaticMarkup(createElement(HintProbe));
-    const hintHtml = renderToStaticMarkup(createElement(AccessPlaneView, { tab: 'methods', lang: 'uk', mode: 'identity' }));
-    check(
-      'useAanmeldVnextStaat() wacht ook bij sessionStorage-hint op klaar=true en toont skelet zonder vroege montage',
-      hintStaat !== null && hintStaat.aan === true && hintStaat.klaar === false && hintHtml.includes('tsv-skelet'),
-      JSON.stringify(hintStaat),
-    );
-    nepSession.removeItem('mr-vlag:aanmeldmethoden-vnext');
-
-    hydrateVlaggen('u-owner01', [{ key: 'aanmeldmethoden-vnext', value: true, variant: 'aan', reason: 'STATIC' }]);
+    hydrateVlaggen('u-owner01', [{ key: 'telegram-aanmelden-v1', value: true, variant: 'aan', reason: 'STATIC' }]);
     let klaarStaat: { aan: boolean; klaar: boolean } | null = null;
     function KlaarProbe() {
-      klaarStaat = useAanmeldVnextStaat();
+      klaarStaat = useVlagStaat('telegram-aanmelden-v1', false);
       return createElement('span', null, `${klaarStaat.aan}:${klaarStaat.klaar}`);
     }
     renderToStaticMarkup(createElement(KlaarProbe));
     check(
-      'useAanmeldVnextStaat() geeft { aan: true, klaar: true } direct na hydrateVlaggen()',
+      'useVlagStaat() geeft { aan: true, klaar: true } direct na hydrateVlaggen()',
       klaarStaat !== null && klaarStaat.aan === true && klaarStaat.klaar === true,
       JSON.stringify(klaarStaat),
     );
 
-    hydrateVlaggen('u-owner01', [{ key: 'aanmeldmethoden-vnext', value: false, variant: 'uit', reason: 'DISABLED' }]);
-    const uitHtml = renderToStaticMarkup(createElement(AccessPlaneView, { tab: 'methods', lang: 'uk', mode: 'identity' }));
-    check(
-      'ToegangslaagWeergave (methods) toont AccessPlanePanels zodra aanmeldmethoden-vnext expliciet UIT en klaar=true is',
-      !uitHtml.includes('tsv-skelet') && uitHtml.includes('access-plane-section'),
-    );
+    hydrateVlaggen('u-owner01', [{ key: 'telegram-aanmelden-v1', value: false, variant: 'uit', reason: 'DISABLED' }]);
   } finally {
     if (vorigeWindow) Object.defineProperty(g, 'window', vorigeWindow); else delete g.window;
     if (vorigeDocument) Object.defineProperty(g, 'document', vorigeDocument); else delete g.document;

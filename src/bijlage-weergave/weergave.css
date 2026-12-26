@@ -16,9 +16,9 @@
   --wg-goed: var(--staat-goed, #86efac); --wg-let: var(--staat-let, #fdba74); --wg-fout: var(--staat-fout, #fca5a5); /* сталі кольори станів (src/thema/staat-kleuren.css), «Увага» помаранчева */
 }
 .google-mail-attachment-preview[data-gedeelde-weergave] {
-  display: grid !important; container-type: inline-size;
-  grid-template-rows: auto minmax(0, 1fr) auto !important;
-  grid-template-columns: minmax(0, 1fr) !important;
+  display: grid; container-type: inline-size;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
 }
 html.theme-light .google-mail-attachment-preview[data-gedeelde-weergave], html.theme-light [data-weergave-drager] { --wg-goed: var(--staat-goed, #166534); --wg-let: var(--staat-let, #c2410c); --wg-fout: var(--staat-fout, #b42318); }
 
@@ -63,7 +63,7 @@ html.theme-light .google-mail-attachment-preview[data-gedeelde-weergave], html.t
 .weergave-paneel.menu button { justify-content: flex-start; border-color: transparent; background: transparent; }
 .weergave-paneel.menu button:hover { background: var(--mq-oppervlak-hover, rgba(159, 174, 224, .095)); }
 .weergave-zoom { display: flex; gap: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--wg-rand); margin-bottom: 4px; }
-.weergave-zoom button { flex: 1; justify-content: center !important; }
+.weergave-zoom button { flex: 1; justify-content: center; }
 
 .weergave-melding { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; font-size: 13.5px; background: color-mix(in srgb, var(--wg-accent) 12%, transparent); color: var(--wg-tekst); }
 .weergave-melding[data-fase='fout'] { background: color-mix(in srgb, var(--wg-fout) 14%, transparent); }
@@ -91,7 +91,7 @@ html.theme-light .google-mail-attachment-preview[data-gedeelde-weergave], html.t
 .weergave-staat-inhoud[data-fase='fout'] strong { color: var(--wg-fout); }
 .weergave-staat-inhoud svg.spin { width: 30px; height: 30px; color: var(--wg-accent); }
 .weergave-staat-knoppen { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.google-mail-attachment-preview.weergave-staat { grid-template-rows: auto minmax(0, 1fr) !important; }
+.google-mail-attachment-preview.weergave-staat { grid-template-rows: auto minmax(0, 1fr); }
 
 /* smal (verkleind venster, telefoon): label kort, knoppen compact */
 @container (max-width: 980px) {
@@ -101,11 +101,11 @@ html.theme-light .google-mail-attachment-preview[data-gedeelde-weergave], html.t
   .weergave-knop:not(.rond) > span { display: none; }
   .weergave-knop:not(.rond) { width: 38px; padding: 0; }
 }
-@media (max-width: 720px) {
+@media (max-width: 640px) {
   html body .google-mail-attachment-backdrop:has(> .google-mail-attachment-preview[data-gedeelde-weergave]) {
-    left: 0 !important; right: 0 !important; top: 0 !important; bottom: 0 !important; width: 100% !important; max-width: 100% !important; height: 100% !important; padding: 0 !important; }
+    left: 0; right: 0; top: 0; bottom: 0; width: 100%; max-width: 100%; height: 100%; padding: 0; }
   html body .google-mail-attachment-backdrop > .google-mail-attachment-preview[data-gedeelde-weergave] {
-    width: 100% !important; max-width: 100% !important; height: 100% !important; max-height: 100% !important; border-radius: 0 !important; margin: 0 !important; }
+    width: 100%; max-width: 100%; height: 100%; max-height: 100%; border-radius: 0; margin: 0; }
   .weergave-kop { padding: 8px 10px; }
   .weergave-rij { flex-wrap: wrap; row-gap: 8px; }
   .weergave-titel { flex: 1 1 100%; order: 1; }
@@ -121,16 +121,16 @@ html.theme-light .google-mail-attachment-preview[data-gedeelde-weergave], html.t
 }
 
 /* afwerking etappe 2: viewer binnen het zwevende leesvenster («Вікно у вікні») */
-html body .google-mail-attachment-backdrop[data-binnen-venster] { left: var(--bw-l) !important; top: var(--bw-t) !important; width: var(--bw-b) !important; height: var(--bw-h) !important; right: auto !important; bottom: auto !important; padding: 0 !important; }
-html body .google-mail-attachment-backdrop[data-binnen-venster] { background: transparent !important; backdrop-filter: none !important; border-radius: 16px; overflow: hidden; box-shadow: 0 18px 50px rgb(0 0 0 / .35); }
-html body .google-mail-attachment-backdrop[data-binnen-venster] > .google-mail-attachment-preview { width: 100% !important; max-width: 100% !important; height: 100% !important; max-height: 100% !important; margin: 0 !important; border-radius: 16px !important; container-type: inline-size; }
+html body .google-mail-attachment-backdrop[data-binnen-venster] { left: var(--bw-l); top: var(--bw-t); width: var(--bw-b); height: var(--bw-h); right: auto; bottom: auto; padding: 0; }
+html body .google-mail-attachment-backdrop[data-binnen-venster] { background: transparent; backdrop-filter: none; border-radius: 16px; overflow: hidden; box-shadow: 0 18px 50px rgb(0 0 0 / .35); }
+html body .google-mail-attachment-backdrop[data-binnen-venster] > .google-mail-attachment-preview { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; border-radius: 16px; container-type: inline-size; }
 
 /* etap 2: achter de open viewer is de balk van het bericht niet bereikbaar (inert); zichtbaar gedempt */
 [data-weergave-inert] { opacity: .45; transition: opacity .15s; }
 
 /* afwerking etappe 2: donkere documentpagina’s (keuze in «⋯», standaard uit). Alleen het papier, niet de foto’s in een document apart. */
 :is(.google-mail-attachment-preview, [data-weergave-drager])[data-donkere-paginas] :is(.mail-pdf-page canvas, .mail-fixed-page, .mail-docx-preview, .mail-text-preview-paper) { filter: invert(.9) hue-rotate(180deg) brightness(1.05); }
-:is(.google-mail-attachment-preview, [data-weergave-drager])[data-donkere-paginas] :is(.mail-pdf-page, .mail-fixed-page) { background: #111 !important; }
+:is(.google-mail-attachment-preview, [data-weergave-drager])[data-donkere-paginas] :is(.mail-pdf-page, .mail-fixed-page) { background: #111; }
 .weergave-keuze[aria-checked='true'] { color: var(--wg-accent); font-weight: 600; }
 
 /* Afwerking etappe 2: een leeg bestand (0 bytes) zegt dat zelf in de kop, in plaats van een lege editor zonder uitleg. */
@@ -151,7 +151,7 @@ html body .google-mail-attachment-backdrop[data-binnen-venster] > .google-mail-a
 .weergave-snelkaart-rij[data-dringend='binnenkort'] dd small, .weergave-snelkaart-rij[data-dringend='vandaag'] dd small { color: var(--wg-let); font-weight: 600; }
 .weergave-snelkaart-rij[data-dringend='verlopen'] { border-color: color-mix(in srgb, var(--wg-fout) 55%, transparent); background: color-mix(in srgb, var(--wg-fout) 12%, var(--wg-oppervlak-2)); }
 .weergave-snelkaart-rij[data-dringend='verlopen'] dd small { color: var(--wg-fout); font-weight: 600; }
-@media (max-width: 720px) {
+@media (max-width: 640px) {
   .weergave-snelkaart-rij { padding: 4px 9px; font-size: 12.5px; }
   .weergave-snelkaart-rij dt span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* на телефоні значок замість слова; читач екрана підпис чує */
 }
@@ -188,7 +188,7 @@ html body .google-mail-attachment-backdrop[data-binnen-venster] > .google-mail-a
 .weergave-dialoog-veld > span { color: var(--wg-gedempt); font-size: 13px; }
 .weergave-dialoog-veld input, .weergave-dialoog-veld select, .weergave-dialoog-veld textarea { min-height: 38px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--wg-rand-sterk); background: var(--wg-oppervlak-2); color: var(--wg-tekst); font: inherit; }
 .weergave-dialoog-veld input[aria-invalid='true'] { border-color: var(--wg-fout); }
-.weergave-dialoog-herinneringen { grid-auto-flow: column; justify-content: start; gap: 16px !important; }
+.weergave-dialoog-herinneringen { grid-auto-flow: column; justify-content: start; gap: 16px; }
 .weergave-dialoog-herinneringen label { display: inline-flex; gap: 6px; align-items: center; }
 .weergave-dialoog-feit b { font-variant-numeric: tabular-nums; }
 .weergave-dialoog-fout { color: var(--wg-fout); font-weight: 600; }

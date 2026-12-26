@@ -15,7 +15,8 @@ import {type ConflictCluster,type ConflictSummary} from '../shared/kluis-conflic
 import {GeheimFormulier} from './geheimen/GeheimFormulier';
 import {foutTekst,kies} from './geheimen/hulp';
 import {canonicalNavigationUrl,serviceIds,type TargetService} from './canoniek-navigatie';
-import {MaquetteAnkerRail,MaquetteHeld,abonneerOpenLaag,type MaquetteAnkerItem,type MaquetteHeldStatistiek} from './maquette-kern';
+import {MaquetteAnkerRail,abonneerOpenLaag,type MaquetteAnkerItem} from './maquette-kern';
+import SectieKop,{type SectieKopStatistiek} from './ontwerp/SectieKop';
 import {useIsMaquette} from './thema/gebruikThema';
 import KluisSleutelStatus from './kluis/KluisSleutelStatus';
 import KluisKaart from './kluis/KluisKaart';
@@ -55,43 +56,26 @@ const canoniekeStapHref=(rawHref:string,lang:'uk'|'nl'):string=>{
 };
 const API_MODAAL_SELECTOR=".venster-achter, .venster:not([hidden]), .afv-laag, [data-mq-laag-open='1'], dialog[open], [role='dialog'][aria-modal='true']";
 const API_HELD_TEKSTEN:Record<ApiActieveTab,{
-  boven:readonly[string,string];
   voor:readonly[string,string];
   cursief:readonly[string,string];
-  beschrijving:readonly[string,string];
   primair:{tab:ApiActieveTab;label:readonly[string,string]};
   secundair:{tab:ApiActieveTab;label:readonly[string,string]};
 }>={
   access:{
-    boven:['ПРОГРАМНИЙ КОНТУР · API.TARASEVYCH.COM','PROGRAMMATISCHE POORT · API.TARASEVYCH.COM'],
     voor:['Машинні ключі та','Machinesleutels en'],
     cursief:['виважені межі прав.','afgebakende rechten.'],
-    beschrijving:[
-      'Захищений програмний вхід до маєтку: ключі доступу зберігаються лише як незворотний відбиток, видають чітко окреслені права читання й миттєво відкликаються власником.',
-      'Beveiligde programmatische toegang tot het domein: toegangssleutels worden uitsluitend als onomkeerbare vingerafdruk bewaard, verlenen strikt afgebakende leesrechten en zijn direct intrekbaar door de eigenaar.'
-    ],
     primair:{tab:'vault',label:['Сховище таємниць','Geheimenkluis']},
     secundair:{tab:'verbindingen',label:['Реєстр підключень','Koppelingenregister']}
   },
   vault:{
-    boven:['ЗАШИФРОВАНЕ СХОВИЩЕ · API.TARASEVYCH.COM','VERSLEUTELDE KLUIS · API.TARASEVYCH.COM'],
     voor:['Таємниці власника під','Eigenaarsgeheimen achter'],
     cursief:['захистом AES-256-GCM.','AES-256-GCM-slot.'],
-    beschrijving:[
-      'Окреме зашифроване сховище ключів власника: відкрите значення ніколи не повертається у вікно оглядача після збереження і зчитується лише серверною частиною з’єднувача.',
-      'Afzonderlijke versleutelde kluis voor sleutels van de eigenaar: na opslaan keert de open waarde nooit terug in het browservenster en leest uitsluitend de serverzijde van de koppeling.'
-    ],
     primair:{tab:'verbindingen',label:['Реєстр підключень','Koppelingenregister']},
     secundair:{tab:'access',label:['Машинні ключі','Machinesleutels']}
   },
   verbindingen:{
-    boven:['ЗОВНІШНІ СИСТЕМИ · API.TARASEVYCH.COM','EXTERNE SYSTEMEN · API.TARASEVYCH.COM'],
     voor:['Узгоджений реєстр','Afgestemd register van'],
     cursief:['зовнішніх з’єднань.','externe koppelingen.'],
-    beschrijving:[
-      'Прозорий перелік зовнішніх систем без повторного входу OAuth: кожна картка веде до точного наступного кроку та відображає живий стан підключення.',
-      'Overzichtelijke lijst van externe systemen zonder dubbele OAuth-aanmelding: elke kaart opent de concrete volgende stap en toont de actuele koppelingsstaat.'
-    ],
     primair:{tab:'vault',label:['Сховище таємниць','Geheimenkluis']},
     secundair:{tab:'access',label:['Машинні ключі','Machinesleutels']}
   }
@@ -180,7 +164,7 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
   const forbidden=contract.forbidden?.length?contract.forbidden:capabilities.filter(item=>item.status==='forbidden').map(item=>item.id);
   const liveCount=tokens.filter(item=>item.status==='active').length;
   const versleutelStaat=vaultReady?tr('Готове','Gereed'):tr('Очікує','Wacht');
-  const statistieken=useMemo<ReadonlyArray<MaquetteHeldStatistiek>>(()=>[
+  const statistieken=useMemo<ReadonlyArray<SectieKopStatistiek>>(()=>[
     {waarde:liveCount,label:lang==='uk'?'Живих ключів':'Actieve sleutels'},
     {waarde:vault.length,label:lang==='uk'?'Таємниць у сховищі':'Geheimen in kluis'},
     {waarde:connections.length,label:lang==='uk'?'Зовнішніх з’єднань':'Externe koppelingen'},
@@ -331,19 +315,13 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
       />
     ):null}
     {isMaquette?(
-      <MaquetteHeld
+      <SectieKop
         key={`api-held-${actieveTab}`}
         id='api-maquette-held'
         dienst='api'
         lang={lang}
-        modus={actieveTab==='access'?'volledig':'compact'}
-        opslagSleutel={`api-${actieveTab}`}
-        bovenregel={tr(held.boven[0],held.boven[1])}
         titelVoor={tr(held.voor[0],held.voor[1])}
         titelCursief={tr(held.cursief[0],held.cursief[1])}
-        beschrijving={herontwerpVlag&&actieveTab==='vault'
-          ? tr('Окреме зашифроване сховище ключів власника: після збереження значення шифрується й зчитується серверною частиною з’єднувача, а разовий перегляд (30 с) в інтерфейсі можливий лише після підтвердження ключем доступу або одноразовим кодом із записом у журнал аудиту.','Afzonderlijke versleutelde kluis voor sleutels van de eigenaar: na opslaan wordt de waarde versleuteld voor de connector en is eenmalig 30 s tonen in de UI alleen mogelijk na passkey- of TOTP-bevestiging met auditregel.')
-          : tr(held.beschrijving[0],held.beschrijving[1])}
         statistieken={statistieken}
         primair={{
           label:tr(held.primair.label[0],held.primair.label[1]),

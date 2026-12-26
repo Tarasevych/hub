@@ -83,8 +83,8 @@ async function laadPlek(): Promise<{ plek: PlekFn; MARGE: number; SNAP: number }
 
 export async function main(): Promise<number> {
   const { check, einde } = checker('mail-geminimaliseerd-20261025');
-  const viewer = lees('src/MailGeminimaliseerdeKijker.tsx'), vcss = lees('src/mail-geminimaliseerde-kijker.css');
-  const bijlage = lees('src/MailBijlageVoorbeeld.tsx'), strook = lees('src/mail-bijlage-strook.css');
+  const viewer = lees('src/MailGeminimaliseerdeKijker.tsx'), vcss = lees('src/mail/mail-bijlagen.css');
+  const bijlage = lees('src/MailBijlageVoorbeeld.tsx'), strook = lees('src/mail/mail-bijlagen.css');
 
   // ------------------------------------------------------------------ A. zuivere plek
   const { plek, MARGE, SNAP } = await laadPlek();
@@ -146,17 +146,17 @@ export async function main(): Promise<number> {
     if (/(^|;)\s*height\s*:\s*\d/.test(r.blok)) fouten.push(`${f}: ${r.selector} zet een vaste hoogte`);
   }
   check('C geen enkele regel zet bottom met !important op een zelf neergezet venster (alleen :not([data-geplaatst])), geen vaste hoogte', fouten.length === 0, fouten.join(' | '));
-  check('C de globale regels zijn er (standaardplek onderaan, boven de rij knoppen)', zc(lees('src/ui-golf-11.css')).includes('.mail-minimized-viewer:not([data-geplaatst]){bottom:calc(16px + env(safe-area-inset-bottom,0px))!important}')
-    && zc(lees('src/mail-qa-2026-10.css')).includes('html body .mail-minimized-viewer:not([data-geplaatst]){bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}'));
+  check('C de globale regels zijn er (standaardplek onderaan, boven de rij knoppen)', zc(lees('src/ui-golf-11.css')).includes('.mail-minimized-viewer:not([data-geplaatst]){bottom:calc(16px + env(safe-area-inset-bottom,0px))}')
+    && zc(lees('src/mail/mail-kern.css')).includes('html body .mail-minimized-viewer:not([data-geplaatst]){bottom:calc(8px + env(safe-area-inset-bottom,0px))}'));
   const vz = zc(vcss);
   check('C eigen CSS: natuurlijke hoogte (height:auto), zelf neergezet = right/bottom auto en niet te rekken', vz.includes('min-height:52px;height:auto;') && vz.includes('.mail-minimized-viewer[data-geplaatst]{right:auto;bottom:auto;resize:none}'));
-  const klein = [...vz.matchAll(/font-size:(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1])).filter((n) => n < 12);
+  const klein = regels(vz).filter((r) => r.selector.includes('.mail-minimized')).flatMap((r) => [...r.blok.matchAll(/font-size:(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]))).filter((n) => n < 12);
   check('C letters ≥ 12 px in het dok (stand: kleine-letter 9 px «Згорнутий лист»)', klein.length === 0, klein.join(','));
-  check('C telefoon: knoppen van het dok 40 px (stand: kleine-knop 30×30)', /@media\(max-width:700px\)\{[^@]*\.mail-minimized-actions button,\.mail-minimized-entry-close\{width:40px;height:40px\}\.mail-minimized-stack-toggle\{box-sizing:border-box;height:40px\}/.test(vz));
+  check('C telefoon: knoppen van het dok 40 px (stand: kleine-knop 30×30)', /@media\s*\(\s*max-width:\s*640px\s*\)\{[^@]*\.mail-minimized-actions button,\.mail-minimized-entry-close\{width:40px;height:40px\}\.mail-minimized-stack-toggle\{box-sizing:border-box;height:40px\}/.test(vz));
   check('C dicht bij de bovenrand groeien de miniaturen naar beneden (data-boven)', vz.includes('.mail-minimized-viewer[data-boven] .mail-minimized-previews>button{transform-origin:top center}') && viewer.includes("data-boven={plek&&plek.top<96?'ja':undefined}"));
   const vast = JSON.parse(lees('scripts/plaatsing-vaste-elementen.json'));
   const vastTekst = JSON.stringify(vast);
-  check('C vaste elementen staan nog op de lijst (bouwcontrole plaatsing)', vastTekst.includes('src/mail-geminimaliseerde-kijker.css :: .mail-minimized-viewer') && vastTekst.includes('src/mail-bijlage-strook.css :: .mail-attachment-hover-preview')
+  check('C vaste elementen staan nog op de lijst (bouwcontrole plaatsing)', vastTekst.includes('src/mail/mail-bijlagen.css :: .mail-minimized-viewer') && vastTekst.includes('src/mail/mail-bijlagen.css :: .mail-attachment-hover-preview')
     && /\.mail-minimized-viewer\{position:fixed/.test(vz) && /\.mail-attachment-hover-preview\{position:fixed/.test(zc(strook)));
 
   // ------------------------------------------------------------------ D. bijlagen
@@ -164,7 +164,7 @@ export async function main(): Promise<number> {
   const kaart = bijlage.slice(bijlage.indexOf('const MailAttachmentHoverCard='), bijlage.indexOf('export const MailAttachmentStrip='));
   const strip = bijlage.slice(bijlage.indexOf('export const MailAttachmentStrip='), bijlage.indexOf('const ArchiveBrowser='));
   check('D de kaart groeit niet meer in de rij: geen expanded-staat, geen eigen wiel, geen hoogte in de stijl', knop.length > 1000 && !/setExpanded|baseHeightRef|cardRef|contentRef|style=\{expanded/.test(knop) && !knop.includes("addEventListener('wheel'"));
-  check('D nergens nog data-expanding (bron en CSS)', ['src/MailBijlageVoorbeeld.tsx', 'src/mail-bijlage-strook.css', 'src/mail-gesprek-bewerker.css', 'src/MailGesprekInhoud.tsx'].every((f) => !zc(lees(f)).includes('data-expanding')));
+  check('D nergens nog data-expanding (bron en CSS)', ['src/MailBijlageVoorbeeld.tsx', 'src/mail/mail-bijlagen.css', 'src/mail/mail-lezer-opstel.css', 'src/MailGesprekInhoud.tsx'].every((f) => !zc(lees(f)).includes('data-expanding')));
   check('D kaart: aanwijzen/focus opent het voorbeeld en klikken opent de bijlage zoals vroeger', knop.includes('onPointerEnter={event=>{activeRef.current=true;onHoverStart?.(event.currentTarget)}}') && knop.includes('onClick={loading?undefined:open}') && knop.includes("data-scrolling={scrolling?'true':undefined}"));
   check('D zwevend voorbeeld: «groot» komt van de strook (wiel boven de kaart of boven een foto in het voorbeeld)', kaart.includes('({state,lang,groot,onGroot,vakRef,onEnter,onLeave,onOpen}') && !kaart.includes('useState(false)') && kaart.includes("onGroot(true)") && kaart.includes('ref={vakRef}')
     && kaart.includes("data-groot={groot?'ja':undefined}") && /voorbeeldBreedte\(\w+,window\.innerWidth,groot\)/.test(kaart));

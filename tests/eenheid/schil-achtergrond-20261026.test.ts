@@ -11,7 +11,7 @@ export async function main() {
   const menu = lees('src/menu-naadloos.css');
   const wb = lees('src/werkblad/werkblad.css');
   const hook = lees('src/werkblad/pagina-achtergrond.ts');
-  const wbTs = lees('src/werkblad/Werkblad.tsx');
+  const wbTs = lees('src/werkblad/WerkbladV3.tsx');
   const nacht = "linear-gradient(160deg,color-mix(in srgb,var(--info-vlak) 38%,var(--bg))";
 
   check('оболонка має клас schil-achtergrond і свій CSS', omlijst.includes('canonical-chrome schil-achtergrond') && omlijst.includes("import './schil-achtergrond.css'"));
@@ -19,7 +19,7 @@ export async function main() {
   check('фон малюється на оболонці (::before), не в блоці .werkblad', schil.includes('.canonical-chrome.schil-achtergrond[data-achtergrond]:not([data-achtergrond=\'geen\'])::before') && schil.includes('var(--pagina-beeld,none)') && schil.includes('var(--pagina-verloop,none)') && schil.includes(".canonical-chrome.schil-achtergrond[data-achtergrond='nacht']"));
   check('той самий градієнт, що в робочого столу', schil.includes(nacht) && wb.includes(nacht) && wb.includes(".canonical-chrome[data-achtergrond='nacht']"));
   check('робоча область прозора, віджет не малює свій шар', schil.includes('.canonical-workspace{background:transparent}') && schil.includes('.werkblad::before') && schil.includes('background:none') && !wb.includes('.canonical-workspace{background:linear-gradient'));
-  check('меню 0.64 світле і 0.56 темне на --panel', menu.includes('--menu-alpha-licht:0.64') && menu.includes('--menu-alpha-donker:0.56') && menu.includes('color-mix(in srgb,var(--panel) 64%,transparent)') && menu.includes('color-mix(in srgb,var(--panel) 56%,transparent)') && menu.includes('html.theme-dark') && menu.includes('html.theme-plum-dark'));
+  check('меню 0.64 світле і 0.56 темне на --panel', menu.includes('--menu-alpha-licht:0.64') && menu.includes('--menu-alpha-donker:0.56') && menu.includes('color-mix(in srgb,var(--panel) 64%,transparent)') && menu.includes('color-mix(in srgb,var(--panel) 56%,transparent)') && menu.includes('html.theme-dark'));
   check('слабкі кольори підпису меню замінені на --text', menu.includes('--muted:var(--text)') && menu.includes('--faint:var(--text)'));
 
   const uit = menu.slice(menu.indexOf('prefers-reduced-transparency'));

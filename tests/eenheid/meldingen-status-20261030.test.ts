@@ -91,6 +91,6 @@ export async function main(): Promise<number> {
   check('0196: alleen RLS-groep voorkeuren, idempotent', /array_append\(tabellen, 'melding_status_v1'\)/.test(mig) && /NOT \('melding_status_v1' = ANY\(tabellen\)\)/.test(mig) && !/CREATE TABLE|DROP/i.test(mig));
   const be = readFileSync('backend/meldingen-status.ts', 'utf8');
   check('route: sessie verplicht, eigenaar goedgekeurd', be.includes("auth.user.status !== 'approved'") && be.includes("'POST /api/owner/meldingen/status/zetten'"));
-  check('UI-teksten: geen Engels in nieuwe knoppen', !/>\s*(Archive|Snooze|Resolved|Export|Select)\s*</.test(readFileSync('src/meldingen/v2/MeldingenV2.tsx', 'utf8') + readFileSync('src/meldingen/v2/HistorieV3.tsx', 'utf8')));
+  check('UI-teksten: geen Engels in nieuwe knoppen', !/>\s*(Archive|Snooze|Resolved|Export|Select)\s*</.test(readFileSync('src/meldingen/ecosysteem/MeldingenPortaal.tsx', 'utf8') + readFileSync('src/meldingen/ecosysteem/MeldingVeegKaart.tsx', 'utf8')));
   return einde();
 }

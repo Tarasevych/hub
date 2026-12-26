@@ -37,7 +37,7 @@ export async function main(): Promise<number> {
   // één knop, in MailComposeFloat; het gedrag (tik opent, slepen pas na > 8 px, venster in portal) is daarheen verhuisd.
   const zwevend = bron('src/MailOpstelZwevend.tsx');
   // 21.10.2026: de FAB wordt niet meer gesleept (één vaste plaats, fabPlaats — tests/eenheid/meldingen-mobiel-20261021.test.ts); een tik opent altijd.
-  check('M1 tik op «Написати» opent het venster (geen slepen meer: één vaste plaats naast de bel)', zwevend.includes('onClick={() => setComposeOpen(true)}') && !/onPointerMove|justDraggedRef/.test(zwevend));
+  check('M1 tik op «Написати» opent het venster (geen slepen meer: één vaste plaats naast de bel)', zwevend.includes('setComposeOpen(true)') && /onClick=\{\(\) => \{[\s\S]{0,80}setComposeOpen\(true\)/.test(zwevend) && !/onPointerMove|justDraggedRef/.test(zwevend));
   check('M1 venster in portal (niet in de verborgen zijbalk)', /createPortal\(\s*(<Suspense fallback=\{null\}>)?<MailNewMessageDialog/.test(zwevend));
   check('M1 zijbalk heeft geen eigen zwevende knop of venster meer (geen dubbel in de DOM)', !zijbalk.includes('createPortal(<MailNewMessageDialog') && !/mail-compose-float/.test(zijbalk.replace(/\/\/.*$/gm, '')));
   // M2 selectie op aanraakscherm
@@ -58,12 +58,12 @@ export async function main(): Promise<number> {
   // №13 / №14 teksten
   check('№13 schatting toont «із багатьох» i.p.v. een fout getal', bron('src/MailSectieMenu.tsx').includes("t('багатьох','vele')"));
   check('№14 geen «durable cursor» meer voor de gebruiker', !werkplek.includes('durable cursor'));
-  check('№15 «До кошика» standaard in de bovenbalk (client en server)', bron('src/MailSnelleInstellingen.tsx').includes("['archive','trash','read','star']") && bron('backend/mail-weergave-voorkeuren.ts').includes("['archive','trash','read','star']"));
+  check('№15 «До кошика» standaard in de bovenbalk (client en server)', bron('src/mail/mail-snelle-instellingen-model.ts').includes("['archive', 'trash', 'read', 'star']") && bron('backend/mail-weergave-voorkeuren.ts').includes("['archive','trash','read','star']"));
   check('№15 antwoord standaard ingeklapt', bron('src/MailGesprekInhoud.tsx').includes('[replyIngeklapt,setReplyIngeklapt]=useState(true)'));
   check('№17 Drive pas na klik (geen 409 bij elk nieuw venster)', !bron('src/MailDriveKnop.tsx').includes("useEffect(() => { void laad('root', '');"));
-  const css = bron('src/mail-qa-2026-10.css');
-  check('CSS: QA-stijlen geladen in de werkplek', werkplek.includes("import'./mail-qa-2026-10.css'"));
-  check('CSS: footer van het venster niet meer smaller (globale <footer>-regel geneutraliseerd)', css.includes('.mail-new-message>footer{width:auto!important;max-width:none!important;margin:0!important'));
+  const css = bron('src/mail/mail-kern.css');
+  check('CSS: QA-stijlen geladen in de werkplek', (werkplek.includes("import './mail/mail-kern.css'") || werkplek.includes("import'./mail/mail-kern.css'")));
+  check('CSS: footer van het venster niet meer smaller (globale <footer>-regel geneutraliseerd)', css.includes('.mail-new-message>footer{width:auto;max-width:none;margin:0'));
   check('CSS: zijbalkstrook blokkeert «Назад до списку» niet op de telefoon', css.includes('sidebar-drawer-mode:not(.sidebar-drawer) .canonical-sidebar'));
 
   check('Esc sluit eerst alleen een open menu (preventDefault in een-menu)', bron('src/platform/een-menu.ts').includes('d.querySelector(\'summary\')?.focus(); e.preventDefault();'));

@@ -1,7 +1,7 @@
 // UI-009 «mail-zoeken-v2» (29.10.2026): vlag, migratie 0150, leesstatus-semantiek, operators, markering, grootte, periode, grenzen, wissen geschiedenis.
 import { readFileSync } from 'node:fs';
 import { VLAG_UITLEG } from '../../shared/vlaggen';
-import { MAIL_ZOEKEN_V2_VLAG } from '../../src/mail-zoeken-v2/vlag';
+const MAIL_ZOEKEN_V2_VLAG = 'mail-zoeken-v2';
 import { grensStand, grootteFout, leesModus, markeer, metLeesModus, operatorVoorstellen, periodeTekst, voorinstellingBereik, vulOperatorAan } from '../../src/mail-zoeken-v2/logica';
 import { defaultMailSearchCriteria, mailSearchReadStates, matchesMailSearchSummary } from '../../src/mail-zoek';
 import { checker } from './hulp/nep-google';

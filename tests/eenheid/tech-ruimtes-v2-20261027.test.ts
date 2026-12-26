@@ -78,10 +78,10 @@ export async function main(): Promise<number> {
 
   try {
     await tp.profielVan(eig);
-    check('migratie 0115: beide ruimte-vlaggen bestaan in app.feature_flags', (await pool.query(`SELECT count(*)::int AS n FROM app.feature_flags WHERE sleutel IN ('tech-ruimtes-v2','tech-ruimtes-v2-schaduw')`)).rows[0].n === 2);
+    check('migratie 0115 + 0392: actieve ruimte-vlag tech-ruimtes-v2 bestaat in app.feature_flags en schaduw is opgeruimd', (await pool.query(`SELECT count(*)::int AS n FROM app.feature_flags WHERE sleutel = 'tech-ruimtes-v2'`)).rows[0].n === 1);
 
     // ---------------------------------------------------------------- vlag UIT = oud gedrag
-    await pool.query(`UPDATE app.feature_flags SET aan = false, standaard = false, gebruikers = '{}' WHERE sleutel IN ('tech-ruimtes-v2-schaduw', 'ruimtes-scheiding')`);
+    await pool.query(`UPDATE app.feature_flags SET aan = false, standaard = false, gebruikers = '{}' WHERE sleutel IN ('ruimtes-scheiding')`);
     _scheidingCacheLeeg();
     await vlagZet(false, []);
     const s0 = await sessie(uid), t0 = tab();
@@ -93,21 +93,8 @@ export async function main(): Promise<number> {
     check('vlag uit: oude /api/owner/tech/activeren werkt zoals vroeger', oudAct.status === 200 && oudAct.data.activatie?.modus === 'tijd', `${oudAct.status} ${JSON.stringify(oudAct.data).slice(0, 160)}`);
     await tp.beeindigenBijIntrekken(uid, 'handmatig');
 
-    // ---------------------------------------------------------------- schaduwmodus (vlag uit): loggen, niets veranderen
-    await pool.query(`UPDATE app.feature_flags SET aan = true, gebruikers = $1 WHERE sleutel = 'tech-ruimtes-v2-schaduw'`, [[uid]]);
-    k._vlagCacheLeeg();
-    k._schaduwLeeg();
-    const tS = tab();
-    const a = await tp.activeren(eig, tS, 30, 'schaduw zonder sessie'); // rij zonder sessie_id
-    const voor = Number((await pool.query(`SELECT count(*)::int AS n FROM app.audit WHERE owner_id = $1 AND action = 'owner.tech.schaduw.verschil'`, [uid])).rows[0].n);
-    const zonder = await tp.actieveActivatie(uid, tS);
-    await new Promise((r) => setTimeout(r, 400));
-    const na = Number((await pool.query(`SELECT count(*)::int AS n FROM app.audit WHERE owner_id = $1 AND action = 'owner.tech.schaduw.verschil'`, [uid])).rows[0].n);
-    check('schaduw: oud antwoord ongewijzigd (activering telt nog)', zonder?.id === a.id);
-    check('schaduw: verschil (activering zonder sessie) staat in het logboek', na > voor, `${voor}→${na}`);
-    await pool.query(`UPDATE app.feature_flags SET aan = false, gebruikers = '{}' WHERE sleutel = 'tech-ruimtes-v2-schaduw'`);
-    k._vlagCacheLeeg();
-    await tp.beeindigenBijIntrekken(uid, 'handmatig');
+    // ---------------------------------------------------------------- schaduwmodus opgeruimd (ONTWERP-001): schaduwAan geeft false
+    check('schaduw: schaduwAan geeft false na volledige overstap op tech-ruimtes-v2', (await k.schaduwAan(uid)) === false);
 
     // ---------------------------------------------------------------- vlag AAN voor beide gebruikers
     await vlagZet(true, [uid, uid2]);

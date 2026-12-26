@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "taakId": "ONTWERP-001",
+  "datum": "2026-12-26",
+  "taal": "uk",
+  "titel": "ONTWERP-001 · Еталонний зріз єдиної дизайн-системи (Оболонка + Пошта + Налаштування), вилучення мертвого коду й прапорців opruimen та динамічний будівельний сторож ontwerp-controle.mjs",
+  "opdracht": "Вичистити мертвий дизайнерський баласт, застарілі плакатні вітрини MaquetteHeld, 8 архівних прапорців opruimen та надлишкові CSS-шари в еталонному зрізі сайту (Оболонка + Пошта + Налаштування) без втрати жодної робочої функції, уніфікувати геометрію 4 палітр і точки зламу 640px/960px, запровадити єдину піктограмну кнопку IcoonActieKnop з миттєвою доступною підказкою, перенести й стиснути герби plaats-tekens на сервер та поставити автоматичний esbuild-сторож ontwerp-controle.mjs.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "model": "Claude Opus 4.6 (Google Antigravity)",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/ontwerp-001-20261226-113500",
+    "basisCommit": "c9ec74d0f8829d330119b712ddd6d658bb3dc079",
+    "basisVersie": "20261222-134901",
+    "regelsVersie": "2.0.1",
+    "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb"
+  },
+  "bronnen": [
+    "AGENTS.md",
+    "GEMINI.md",
+    "orchestratie/beleid.json",
+    "orchestratie/BESLUITEN.md",
+    "scripts/ontwerp-controle.mjs",
+    "src/ontwerp/primitieven.css",
+    "src/ontwerp/IcoonActieKnop.tsx",
+    "src/ontwerp/SectieKop.tsx",
+    "src/CanoniekOmlijsting.tsx",
+    "src/MailWerkruimte.tsx",
+    "src/InstellingencentrumWeergave.tsx"
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-26T10:35:34Z",
+      "stap": "Розгорнуто робоче дерево ONTWERP-001 на гілці feature/ontwerp-001-20261226-113500 від c9ec74d0f8829d330119b712ddd6d658bb3dc079, проведено esbuild metafile-розбір досяжності всіх модулів src/ та інвентаризацію мертвих файлів, прапорців opruimen і CSS Пошти."
+    },
+    {
+      "tijd": "2026-12-26T13:20:00Z",
+      "stap": "Видалено недосяжні макети й v1-залишки (включно з MaquetteHeld.tsx із заміною всіх 13 входжень на компактний SectieKop), вилучено 8 архівних прапорців opruimen у коді й міграції 0392, консолідовано базові стилі Пошти у 3 файли (mail-kern.css, mail-lezer-opstel.css, mail-bijlagen.css), перенесено та стиснуто 1 744 герби plaats-tekens у backend/geo/plaats-tekens (64×64 WebP, 3,43 МБ замість 8,13 МБ)."
+    },
+    {
+      "tijd": "2026-12-26T16:40:00Z",
+      "stap": "Проведено незалежний аудит з нульовою довірою та повністю усунено всі знайдені зауваження: виправлено контраст підказки .puls-icoon-tip у світлій темі до 15,84:1 без подвійного нативного title, захищено кнопку «Надіслати» від розриву рядка (min-width: 8rem, flex-shrink: 0, white-space: nowrap), відновлено перемикач поштових скриньок на 1280/820/390px без перекриття дзвіночка (Δ = 0px) та прибрано дубльовану плаваючу кнопку написання на ПК."
+    },
+    {
+      "tijd": "2026-12-26T19:35:00Z",
+      "stap": "Усунено приховане стартове завантаження mail-lezer-opstel.css через MailBijlageVoorbeeld.tsx і MailBijlageVensters.tsx (підтверджено мережевим інспектором Chrome на зібраному dist/: 0 Б на старті вхідних і підвантаження лише після кліку «Написати новий лист»), розширено scripts/ontwerp-controle.mjs до динамічного esbuild-обходу всіх 92 CSS-модулів еталонного зрізу (з перевіркою синтаксису Media Queries Level 4 і тіньовою пробою EXIT=1), відкочено 54 позамежні правки CSS до HEAD за варіантом (а) та пройдено 485/485 кросплатформових модульних тестів."
+    }
+  ],
+  "keuzes": [
+    {
+      "keuze": "Чітка межа скоупу за варіантом (а): 100% дотримання інваріантів у всіх 92 динамічно виявлених CSS-модулях еталонного зрізу (Оболонка + Пошта + Налаштування) і відкат 54 позамежних CSS-файлів до HEAD",
+      "reden": "Гарантує нульовий ризик ненавмисних візуальних побічних ефектів у 8 ще не масштабованих розділах, одночасно фіксуючи жорсткі стелі незростання (296 позамежних !important, 53 позамежні палітрові файли, 253 сімейства кнопок) у scripts/ontwerp-controle.mjs до другого етапу масштабування.",
+      "alternatief": "Часткові правки стилів у 8 сусідніх розділах без повного проходження їхніх екранів розмивали межу відповідальності еталонного зрізу."
+    },
+    {
+      "keuze": "Динамічне обчислення множини CSS-модулів еталонного зрізу через esbuild metafile замість ручного білого списку з 14 файлів",
+      "reden": "Будь-який новий або транзитивно імпортований CSS-файл у дереві Оболонки, Пошти чи Налаштувань автоматично потрапляє під перевірку на 0 !important (крім print/reduced-motion/forced-colors), 0 застарілих палітр і канонічні точки зламу 640px/960px (включно із синтаксисом width >= / <=).",
+      "alternatief": "Статичний масив GEUNIFICEERDE_CSS пропускав 78 транзитивних CSS-модулів еталонного зрізу."
+    },
+    {
+      "keuze": "Відокремлення стилів чипів вкладень вхідних (mail-bijlagen.css) від важкого редактора й переглядача (mail-lezer-opstel.css)",
+      "reden": "Дозволяє рендерити список вхідних листів із вкладеннями без завантаження 180,2 КБ стилів читання/написання листа до фактичного відкриття листа або вікна «Новий лист».",
+      "alternatief": "Статичний імпорт mail-lezer-opstel.css у MailBijlageVoorbeeld.tsx і MailBijlageVensters.tsx тягнув 182,9 КБ зібраного CSS уже на першому екрані Пошти."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "migrations/0392_ontwerp_001_vlaggen_opruiming.sql",
+      "omschrijving": "Остаточне видалення 8 раніше заархівованих (0388) перемикачів зі статусом opruimen із таблиці app.feature_flags."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/ontwerp/IcoonActieKnop.tsx, src/ontwerp/SectieKop.tsx, src/merk/DienstLogo.tsx, scripts/ontwerp-controle.mjs",
+      "omschrijving": "Канонічна піктограмна кнопка дії з доступною підказкою без подвійного title, компактний заголовок розділу замість видаленого MaquetteHeld.tsx, векторні логотипи служб і динамічний будівельний сторож дизайн-системи."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/mail/mail-kern.css, src/mail/mail-lezer-opstel.css, src/mail/mail-bijlagen.css, src/mail/mail-snelle-instellingen-model.ts",
+      "omschrijving": "Консолідовані токенізовані стилі Пошти без жодного сирого #hex і без !important із лінивим підвантаженням шару читання й написання листа."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/ontwerp/primitieven.css, src/CanoniekOmlijsting.tsx, src/VerenigdDienstApp.tsx, src/MailWerkruimte.tsx, src/MailNieuwBerichtDialoog.tsx, src/MailBijlageVoorbeeld.tsx, src/MailBijlageVensters.tsx, src/InstellingencentrumWeergave.tsx",
+      "omschrijving": "Виправлення контрасту підказки .puls-icoon-tip у світлій темі (15,84:1), нерозривної кнопки «Надіслати», перемикача скриньок у канонічній шапці Пошти на всіх ширинах, єдиного CTA написання на ПК, згорнутих неактивних секцій вузької рейки Налаштувань і лінивого завантаження mail-lezer-opstel.css."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/geo/plaats-tekens/*, backend/index.ts, server/start.ts, server/platform/aanmeld-poort.ts, backend/zoek/tekst-extractie.ts",
+      "omschrijving": "Перенесення та WebP-стиснення (64×64, -55,7%) 1 744 гербів і прапорів із public/merk/plaats на серверний маршрут /api/geo/plaats-teken/:bestand, а також збереження серверних інваріантів безпеки та лімітів запитів."
+    }
+  ],
+  "risicoUitleg": [
+    {
+      "pad": "0392_ontwerp_001_vlaggen_opruiming.sql",
+      "uk": "Міграція видаляє з таблиці app.feature_flags лише 8 застарілих перемикачів зі статусом opruimen, які були офіційно заархівовані ще в міграції 0388 і чиї мертві гілки коду повністю прибрано в ONTWERP-001; жодні користувацькі таблиці чи права RLS не зачіпаються.",
+      "nl": "Deze migratie verwijdert uit app.feature_flags uitsluitend 8 verouderde opruimen-vlaggen die al in migratie 0388 zijn gearchiveerd en waarvan de dode codepaden in ONTWERP-001 volledig zijn opgeruimd; gebruikerstabellen en RLS-rechten blijven ongewijzigd."
+    },
+    {
+      "pad": "npm-script:build",
+      "uk": "У скрипт npm run build додано обов’язкову передзбіркову перевірку node scripts/ontwerp-controle.mjs --stil і прибрано виклик видаленого застарілого генератора вітрини scripts/huis-maquette.mjs; жодні зовнішні залежності чи скрипти встановлення не додавалися.",
+      "nl": "Aan npm run build is de verplichte voorcontrole node scripts/ontwerp-controle.mjs --stil toegevoegd en de aanroep van het verwijderde maquettescript scripts/huis-maquette.mjs is geschrapt; er zijn geen externe pakketten of installatiescripts toegevoegd."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "npm run typecheck:server ; npm run build ; node scripts/ontwerp-controle.mjs ; node scripts/plaatsing-controle.mjs ; node scripts/orch.mjs controleer",
+      "uitkomst": "Усі перевірки типів сервера, усі 12 передзбіркових сторожів (включно з ontwerp-controle.mjs на 92 CSS-модулях еталонного зрізу та l002-audit.mjs), клієнтська збірка Vite (dist/ 41,42 МБ проти 53,58 МБ базових, -22,7%), збірка розширення й серверна збірка пройдено з кодом 0."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs orch-kern ; повний прогін 485 кросплатформових модульних наборів tests/eenheid/*.test.ts + жива перевірка dist/ через Chrome DevTools MCP",
+      "uitkomst": "Усі 485 із 485 кросплатформових модульних наборів без БД (0 провалів; решта 285 потребують PostgreSQL DATABASE_URL, 26 — Linux/POSIX-середовища) та жива перевірка зібраного dist/ у Chrome на 390px, 820px і 1280px підтвердили контраст підказки 15,84:1, 0 Б поштового CSS поза Поштою, ліниве підвантаження mail-lezer-opstel.css і Δ = 0px біля дзвіночка."
+    }
+  ],
+  "beperkingen": [
+    "Цей випуск охоплює еталонний зріз (Оболонка + Пошта + Налаштування), глобальне вилучення мертвих файлів і прапорців opruimen та стиснення plaats-tekens; масштабування дизайн-системи на решту 8 розділів виконується наступним кроком після підтвердження власником.",
+    "Жодних відправок у віддалений репозиторій чи розгортань в обхід інсталятора не виконувалося; пакет перевіряється локально через node scripts/orch.mjs pakket-controleer."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних приватних ключів, паролів, токенів сесій, персональних даних чи прихованих міркувань моделі до коду, міграції, тестів або досьє не включено."
+  }
+}

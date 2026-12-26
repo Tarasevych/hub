@@ -1,6 +1,6 @@
 // PLAATS-TEKENS-001 (17.11.2026) — база знаків місць і провайдерів. Перевіряє справжню поведінку й справжні файли:
 //   1. підбір знака: місто → провінція → країна (за назвою з Cloudflare, українською назвою, кодом регіону), запасні варіанти;
-//   2. кожен знак в індексі має файл, файл — справжній WebP 96×96, ліцензія вільна (HERKOMST.json), загальний розмір у межах;
+//   2. кожен знак в індексі має файл, файл — справжній WebP 64×64, ліцензія вільна (HERKOMST.json), загальний розмір у межах;
 //   3. провайдер за номером мережі (ASN) і за назвою; кожен ключ провайдера є в реєстрі логотипів або явно «без логотипа»;
 //   4. база мереж: IPv4/IPv6, приватні адреси, немає файла → null; зібране місце й провайдер запиту (backend/geo/plaats.ts);
 //   5. показ через <Merk>: герб — <img> із public/merk/plaats, прапор — окремий вид, Proximus — на своїй фіолетовій підкладці;
@@ -25,7 +25,7 @@ import { MERKEN } from '../../src/merk/merk-tabel';
 import Merk from '../../src/merk/Merk';
 import PlaatsKeten from '../../src/merk/PlaatsKeten';
 
-const MAP = 'public/merk/plaats';
+const MAP = 'backend/geo/plaats-tekens';
 
 export async function main() {
   const { check, einde } = checker('plaats-tekens-20261117');
@@ -72,11 +72,11 @@ export async function main() {
     // VP8X: breedte-1 en hoogte-1 als 24-bits little endian op 24 en 27.
     const vp8x = b.toString('ascii', 12, 16) === 'VP8X';
     const w = vp8x ? b.readUIntLE(24, 3) + 1 : 0, h = vp8x ? b.readUIntLE(27, 3) + 1 : 0;
-    // Vlag (.vlag.webp): eigen verhouding, langste zijde 96; wapen: 96×96.
-    const maatGoed = f.endsWith('.vlag.webp') ? Math.max(w, h) === 96 && Math.min(w, h) >= 24 : w === 96 && h === 96;
+    // Vlag (.vlag.webp): eigen verhouding, langste zijde 64; wapen: 64×64 (ONTWERP-001 §4.7).
+    const maatGoed = f.endsWith('.vlag.webp') ? Math.max(w, h) === 64 && Math.min(w, h) >= 16 : w === 64 && h === 64;
     if (!isWebp || (vp8x && !maatGoed) || b.length > 16 * 1024 || r?.bytes !== b.length) { fout = `${f}: webp=${isWebp} ${w}×${h} ${b.length} B`; break; }
   }
-  check('2: elk bestand is een echte WebP (wapen 96×96, vlag langste zijde 96), ≤ 16 KB, grootte gelijk aan HERKOMST', !fout, fout);
+  check('2: elk bestand is een echte WebP (wapen 64×64, vlag langste zijde 64), ≤ 16 KB, grootte gelijk aan HERKOMST', !fout, fout);
   const totaal = bestanden.reduce((n, f) => n + statSync(join(MAP, f)).size, 0) + readdirSync(MAP).filter((f) => f.endsWith('.json')).reduce((n, f) => n + statSync(join(MAP, f)).size, 0);
   check(`2: hele basis ≤ 16 MB (nu ${(totaal / 1048576).toFixed(1)} MB) — buiten de bundel, per teken geladen`, totaal < 16 * 1048576);
   check('2: donkere ondergrond alleen voor bestaande tekens', [...PLAATS_DONKER].every((s) => perSleutel.has(s)) && herkomst.donker.length === PLAATS_DONKER.size);
@@ -158,7 +158,7 @@ export async function main() {
   check('5b: vlagbestanden (indien gemaakt) staan in HERKOMST', vlagBestanden.every((f) => perSleutel.has(f.slice(0, -5))), vlagBestanden.filter((f) => !perSleutel.has(f.slice(0, -5))).slice(0, 5).join(', '));
 
   // ------------------------------------------------------------ 6. BYOS
-  const bronnen = ['shared/plaats-teken.ts', 'shared/aanbieder-teken.ts', 'backend/geo/asn.ts', 'backend/geo/plaats.ts', 'src/merk/MerkPlaats.tsx', 'src/merk/merk-plaats.ts'].map((f) => readFileSync(f, 'utf8'));
+  const bronnen = ['shared/plaats-teken.ts', 'shared/aanbieder-teken.ts', 'backend/geo/asn.ts', 'backend/geo/plaats.ts', 'src/merk/MerkPlaats.tsx'].map((f) => readFileSync(f, 'utf8'));
   const naarBuiten = bronnen.some((s) => /https?:\/\/(?!commons\.wikimedia|iptoasn)/.test(s.replace(/\/\/.*$/gm, '')) || /fetch\(\s*['"`]https?:/.test(s));
   check('6: tijdens het draaien geen verzoek naar buiten (alleen eigen /merk/plaats en lokale bestanden)', !naarBuiten);
 

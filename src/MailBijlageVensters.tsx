@@ -4,7 +4,6 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Download, LoaderCircle } from 'lucide-react';
 import { Venster } from './platform/vensters';
 import { openUniverseelBestand, UNIVERSELE_MAIL_ENABLED } from './bestand/universeel-bestand';
-import './mail-mobiel-passend.css';
 
 const MailPdfPreview = lazy(() => import('./MailPdfVoorbeeld'));
 type Item = { id: string; blob: Blob; url: string; filename: string; contentType: string };
@@ -17,6 +16,7 @@ export default function MailBijlageVensters({ lang }: { lang: 'uk' | 'nl' }) {
       const d = (e as CustomEvent<{ blob?: Blob; filename?: string; contentType?: string }>).detail;
       if (!d?.blob) return;
       if (UNIVERSELE_MAIL_ENABLED) { try { openUniverseelBestand({bron:'mail',bestand:d.blob, bestandsnaam:d.filename || 'bijlage',contentType:d.contentType || d.blob.type}); return; } catch { /* oude venster blijft als fallback */ } }
+      void import('./mail/mail-lezer-opstel.css');
       const id = `bv-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
       setItems((o) => [...o.slice(-3), { id, blob: d.blob!, url: URL.createObjectURL(d.blob!), filename: d.filename || 'bijlage', contentType: d.contentType || d.blob!.type || '' }]);
     };

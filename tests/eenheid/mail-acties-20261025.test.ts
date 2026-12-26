@@ -68,7 +68,7 @@ export async function main(): Promise<number> {
   const { mailRowQuickActionIds, mailReaderToolbarActionIds } = await import('../../src/MailSnelleInstellingen');
   const opgeslagen = [...mailRowQuickActionIds, ...mailReaderToolbarActionIds];
   check(`A alle opgeslagen ids (rij ${mailRowQuickActionIds.length}, leesvenster ${mailReaderToolbarActionIds.length}) staan in het register — niets hernoemd`, opgeslagen.every((id) => (ids as string[]).includes(id)), opgeslagen.filter((id) => !(ids as string[]).includes(id)).join(', '));
-  check('A de compiler bewaakt dat ook (satisfies readonly MailActieId[] in MailSnelleInstellingen.tsx)', (lees('src/MailSnelleInstellingen.tsx').match(/as const satisfies readonly MailActieId\[\]/g) || []).length === 2);
+  check('A de compiler bewaakt dat ook (satisfies readonly MailActieId[] in MailSnelleInstellingen.tsx)', (lees('src/mail/mail-snelle-instellingen-model.ts').match(/as const satisfies readonly MailActieId\[\]/g) || []).length === 2);
 
   // tonen: wat de eigenaar vroeg — verwijderen rood zoals in het menu, archief blauw, overal
   const toon = (id: MailActieId, s?: string) => mailActieToon(id, s);
@@ -114,7 +114,7 @@ export async function main(): Promise<number> {
   // licht en donker: rekenen met de tokens zelf
   const tokens = lees('src/ontwerp/tokens.css');
   const tok = (blok: RegExp, k: string) => (new RegExp(`--${k}:(#[0-9a-fA-F]{6})`).exec(blok.exec(tokens)?.[1] || '') || [])[1] || '';
-  const LICHT = /:root, \.theme-light, \.theme-plum-light \{([^}]*)\}/, DONKER = /\.theme-dark, \.theme-plum-dark \{([^}]*)\}/;
+  const LICHT = /:root,\s*\.theme-light\s*\{([^}]*)\}/, DONKER = /\.theme-dark\s*\{([^}]*)\}/;
   const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const lum = (h: string) => { const [r, g, b] = hex(h).map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const ratio = (a: string, b: string) => { const x = lum(a) + 0.05, y = lum(b) + 0.05; return x > y ? x / y : y / x; };
@@ -136,16 +136,16 @@ export async function main(): Promise<number> {
   check('C geen enkele CSS-regel kleurt meer op de tekst van aria-label (was ui-golf-11.css 5.5, ook alleen-Oekraïens in het donker)', metAriaKleur.length === 0, metAriaKleur.slice(0, 4).join(' | '));
   const golf = zc(lees('src/ui-golf-11.css'));
   check('C ui-golf-11.css: geen #7c3aed/#c4b5fd, geen kleur per groep van ⋮ ([data-groep=…]), geen .danger', !/#7c3aed|#c4b5fd/i.test(golf) && !/data-groep="(veilig|wissen|ordenen)"\][^{]*\{[^}]*color/.test(golf) && !/\.danger/.test(golf));
-  const lw = zc(lees('src/mail-lezer-werkbalk.css')), go = zc(lees('src/mail/gesprek-opmaak.css')), mob = zc(lees('src/mail-mobiel.css'));
+  const lw = zc(lees('src/mail/mail-lezer-opstel.css')), go = zc(lees('src/mail/mail-lezer-opstel.css')), mob = zc(lees('src/mail/mail-kern.css'));
   check('C leesvenster en onderbalk: geen .danger-kleur meer; veegknoppen zonder eigen kleur per klasse', !/\.danger\{color/.test(lw) && !/onderbalk-knop\.danger/.test(go) && !/\.mail-row-swipe-actions \.(archive|read|trash)\{/.test(mob));
   // elk oppervlak leest de variabele
-  const gb = zc(lees('src/mail-gesprek-bewerker.css')), snel = zc(lees('src/mail-rij-snelle-acties.css'));
+  const gb = zc(lees('src/mail/mail-kern.css')), snel = zc(lees('src/mail/mail-kern.css'));
   check('C elk oppervlak leest color:var(--actie-kleur,var(--muted)): balk van de rij, ⋮-menu, selectiebalk, leesvenster, onderbalk; de veegknop --actie-vlak',
-    gb.includes('border-radius:50%;background:var(--panel);color:var(--actie-kleur,var(--muted))}') && snel.includes('color:var(--actie-kleur,var(--muted))}.mail-row-action-icon svg') && snel.includes('color:var(--actie-tekst,inherit)')
+    gb.includes('border-radius:50%;background:var(--panel);color:var(--actie-kleur,var(--muted))}') && /color:var\(--actie-kleur,var\(--muted\)\)\}\s*\.mail-row-action-icon svg/.test(snel) && snel.includes('color:var(--actie-tekst,inherit)')
     && golf.includes('html body .mail-selection-actions>button[data-mail-actie],html body .mail-selection-actions>details>summary[data-mail-actie]{color:var(--actie-kleur,var(--muted))}') && !golf.includes('>:is(button,details>summary)')
     && lw.includes('html body .google-mail-reader .mail-reader-action-button[data-mail-actie]{color:var(--actie-kleur,var(--muted))}') && lw.includes('.mail-reader-overflow-panel .mail-reader-action-button[data-mail-actie] svg{color:var(--actie-kleur,var(--muted))}')
     && go.includes('background:transparent;color:var(--actie-kleur,var(--muted));') && mob.includes('background:var(--actie-vlak,var(--accent));color:var(--actie-op-vlak,var(--text-on-accent));'));
-  check('C geen hex in de oppervlak-CSS die hier veranderde (rij, menu, R8, leesvenster, onderbalk)', ![gb.split('.google-mail-row.mail-row-semantic-order:is(')[1] || '', snel, zc(lees('src/mail-ux-beoordeling-20261021.css')), go].some((c) => HEX.test(c)));
+  check('C geen hex in de oppervlak-CSS die hier veranderde (rij, menu, R8, leesvenster, onderbalk)', ![gb.split('.google-mail-row.mail-row-semantic-order:is(')[1] || '', snel, zc(lees('src/mail/mail-kern.css')), go].some((c) => HEX.test(c)));
 
   // ------------------------------------------------------------------ D. de zeven kopieën zijn weg: elk oppervlak gebruikt het register
   const rij = lees('src/MailRijSnelleActies.tsx'), sel = lees('src/MailSelectieWerkbalk.tsx'), wb = lees('src/MailLezerWerkbalk.tsx'), ws = lees('src/MailWerkruimte.tsx');
@@ -185,18 +185,18 @@ export async function main(): Promise<number> {
   check(`E menu «›»: zichtbare tekst = naam (geen aria-label): ${menuKnoppen.slice(0, 4).join(' · ')} …`, menuKnoppen.includes('trash|gevaar|Перемістити до кошика') && menuKnoppen.includes('archive|info|Архівувати') && menuKnoppen.includes('attention|let-op|Позначити звичайними') && menuKnoppen.includes('read|neutraal|Позначити прочитаним'), menuKnoppen.join(' · '));
 
   // ------------------------------------------------------------------ F. 1.1 de balk binnen de rij: één plaatsing zonder transform
-  const minCss = zc(lees('src/mail-minimum-rij.css')), rev = zc(lees('src/mail-ux-beoordeling-20261021.css'));
+  const minCss = zc(lees('src/mail/mail-kern.css')), rev = zc(lees('src/mail/mail-kern.css'));
   const H = 'var(--mail-row-actions-h,calc(var(--mail-row-control,27px) + 2px))';
   check('F basis: top:clamp(0px, anker − hoogte/2, 100% − hoogte), transform:none — geen translateY(-50%) meer', gb.includes(`.mail-row-hover-actions{position:absolute;z-index:6;right:7px;top:clamp(0px,calc(var(--mail-row-actions-y,50%) - ${H}/2),calc(100% - ${H}));bottom:auto;transform:none;translate:none;`));
   const metTransform = bestanden('src', '.css').filter((f) => { const c = zc(lees(f)); return /\.mail-row-hover-actions[^{}]*\{[^}]*(transform:translateY|translate:0 -50%)/.test(c); });
   check('F nergens nog transform/translate op de balk (ook niet in de R8-regel voor de telefoon)', metTransform.length === 0, metTransform.join(', '));
-  const eigenTop = [...minCss.matchAll(/\.mail-row-minimum \.mail-row-hover-actions\{([^}]*)\}/g)].filter((m) => /(^|;)top:/.test(m[1]));
+  const eigenTop = [...minCss.matchAll(/\.mail-row-minimum \.mail-row-hover-actions\{([^}]*)\}/g)].filter((m) => /(^|;)top:(?!clamp\()/.test(m[1]));
   check('F minimale rij: geen eigen «top» meer (bovenrand 8 px naast translateY was de fout), ook niet op ≤ 720 px; de werkruimte evenmin', eigenTop.length === 0 && !/\.google-mail-workspace \.mail-row-hover-actions\{[^}]*top:/.test(gb));
-  check('F R8 (telefoon, «Мінімум»): dezelfde clamp rond het anker met de «⋮» (44 px), translate:none', /top:clamp\(0px, calc\(var\(--mail-row-actions-y, 50%\) - var\(--mail-row-actions-h, 44px\) \/ 2\), calc\(100% - var\(--mail-row-actions-h, 44px\)\)\) !important; bottom:auto !important; translate:none;/.test(rev));
+  check('F R8 (telefoon, «Мінімум»): dezelfde clamp rond het anker met de «⋮» (44 px), translate:none', /top:clamp\(0px,\s*calc\(var\(--mail-row-actions-y,\s*50%\)\s*-\s*var\(--mail-row-actions-h,\s*44px\)\s*\/\s*2\),\s*calc\(100%\s*-\s*var\(--mail-row-actions-h,\s*44px\)\)\);\s*bottom:auto;\s*translate:none/.test(rev));
   check('F één meting voor beide rijen (useSnelleActiesPlek), geankerd op de datum/meta of de eerste regel — de minimale rij mat vroeger niets',
     rij.includes('export function useSnelleActiesPlek(rij:RefObject<HTMLElement|null>,ankers:string[],deps:unknown[])') && bericht.includes("useSnelleActiesPlek(rowActionsRef,[\"[data-mail-density-block='date']\",'.mail-row-block-stream>*']") && minimum.includes("useSnelleActiesPlek(root,['.mail-minimum-date','.mail-minimum-main']")
     && rij.includes("el.style.setProperty('--mail-row-actions-y'") && rij.includes("el.style.setProperty('--mail-row-actions-h'") && !bericht.includes('snippetMeasureRef'));
-  check('F geen overflow:hidden op de rij (de tooltips staan boven de knoppen)', /\.google-mail-row\.mail-row-minimum\{position:relative;display:block;min-width:0;min-height:40px;overflow:visible;/.test(minCss) && !/\.google-mail-row\.mail-row-semantic-order\{[^}]*overflow:hidden/.test(gb));
+  check('F geen overflow:hidden op de rij (de tooltips staan boven de knoppen)', /\.google-mail-row\.mail-row-minimum\{position:relative;display:block;min-width:0;min-height:40px;overflow:visible;/.test(minCss) && /\.google-mail-row\.mail-row-semantic-order\{display:block;position:relative;[^}]*overflow:visible\}/.test(gb));
   // nabootsing: oude en nieuwe formule voor de gemeten rijen (stand 25.10: minimum 41 px, balk 26 px, top 8, transform −13)
   const nieuw = (H: number, y: number, h: number) => Math.max(0, Math.min(y - h / 2, H - h)); // CSS: clamp(MIN, VAL, MAX) = max(MIN, min(VAL, MAX))
   const oudBoven = 8 - 26 / 2, oudDetail = 7.7 - 26.6 / 2;
@@ -205,14 +205,14 @@ export async function main(): Promise<number> {
 
   // ------------------------------------------------------------------ G. 6.1 «Перегляд» niet meer bedekt
   const vb = zc(lees('src/voorbeeld/voorbeeld.css'));
-  check('G rijen geven het voorbeeld door aan de balk (onVoorbeeld) — in elke dichtheid', bericht.includes('onAttention={kind=>onAttention?.(kind)} onVoorbeeld={onVoorbeeld}/>}') && minimum.includes('onAttention={kind=>p.onAttention?.(kind)} onVoorbeeld={p.onVoorbeeld}/>}'));
+  check('G rijen geven het voorbeeld door aan de balk (onVoorbeeld) — in elke dichtheid', bericht.includes('onAttention={kind=>onAttention?.(kind)} onVoorbeeld={onVoorbeeld}') && minimum.includes('onAttention={kind=>p.onAttention?.(kind)} onVoorbeeld={p.onVoorbeeld}'));
   check('G wat onder de zichtbare balk ligt (data-onder-balk) is verborgen; met de focus erop wijkt de balk (beide rijen)',
     gb.includes('.google-mail-row.mail-row-semantic-order:is(:hover,:focus-within):not(:has([data-onder-balk]:focus)) [data-onder-balk]{opacity:0;pointer-events:none}') && gb.includes('.google-mail-row.mail-row-semantic-order:has([data-onder-balk]:focus) .mail-row-hover-actions{opacity:0;pointer-events:none}')
     && minCss.includes('.google-mail-row.mail-row-minimum:has([data-onder-balk]:focus) .mail-row-hover-actions{opacity:0;pointer-events:none}') && minCss.includes(':not(:has([data-onder-balk]:focus)) [data-onder-balk],'));
   check('G minimale rij met bijlagen: de balk pas boven de datum (zoals bij «+N»), de datum aanwijsbaar en hij opent de brief', minimum.includes("${hasAttachments?' mail-row-acties-bij-datum':''}") && minimum.includes("data-mail-minimum-actions-trigger={hasAttachments?'date-time':'row'}") && minimum.includes("if(!hasAttachments)return;event.stopPropagation();resetAttachments(true);p.onOpen()") && minCss.includes('.mail-row-minimum.mail-row-acties-bij-datum:has(.mail-minimum-date:hover) .mail-row-hover-actions,'));
   check('G het «око» blijft (toetsenbord, aanraakscherm): geen dode selector .mail-minimum-row meer, pointer-events:auto (erfde «none» in de minimale rij)', !vb.includes('.mail-minimum-row') && /\.voorbeeld-knop\{[^}]*opacity:0;pointer-events:auto;/.test(vb) && bericht.includes('<VoorbeeldKnop') && minimum.includes('<VoorbeeldKnop'));
-  check('G «око» in de datum: geen native title (wit systeemblad met de lange naam naast de blauwe stip); korte hint «Перегляд» via data-tooltip, aria-label blijft lang', !/title=/.test(oog) && oog.includes('data-tooltip={kort}') && oog.includes("data-tooltip-placement='left'") && oog.includes('aria-label={naam}') && oog.includes("vorm: 'kort'") && oog.includes('<span role=\'tooltip\'>{kort}</span>') && vb.includes(".mail-row-hover-actions [data-mail-actie='preview']") && vb.includes('.voorbeeld-knop{opacity:0!important;pointer-events:none!important}'));
-  const verberg = vb.match(/@media \(hover:hover\) and \(pointer:fine\) and \(min-width:721px\)\{([^}]+)\}/);
+  check('G «око» in de datum: geen native title (wit systeemblad met de lange naam naast de blauwe stip); korte hint «Перегляд» via data-tooltip, aria-label blijft lang', !/title=/.test(oog) && oog.includes('data-tooltip={kort}') && oog.includes("data-tooltip-placement='left'") && oog.includes('aria-label={naam}') && oog.includes("vorm: 'kort'") && oog.includes('<span role=\'tooltip\'>{kort}</span>') && vb.includes(".mail-row-hover-actions [data-mail-actie='preview']") && vb.includes('.voorbeeld-knop{opacity:0;pointer-events:none}'));
+  const verberg = vb.match(/@media \(hover:hover\) and \(pointer:fine\) and \(min-width:641px\)\{([^}]+)\}/);
   check('G verberg-selector dekt de echte ouders als afstammeling, niet alleen een direct kind `>`', !!verberg && verberg[1].includes('.mail-row-date-block') && verberg[1].includes('.mail-minimum-date') && verberg[1].includes("[data-mail-density-block='date']") && verberg[1].includes(' .voorbeeld-knop') && !verberg[1].includes('>.voorbeeld-knop'), verberg?.[1] || '');
   check('G het oog naast de stip (niet geometrisch onder de balk) krijgt toch data-onder-balk zodra de balk «preview» toont', rij.includes("k.classList.contains('voorbeeld-knop')") && rij.includes('"[data-mail-actie=\'preview\']"'));
   const { default: VoorbeeldKnop } = await import('../../src/voorbeeld/VoorbeeldKnop');

@@ -320,9 +320,18 @@ export async function main(): Promise<number> {
         disconnect() { waarnemerCb = null; }
       }
 
+      const vensterLuisteraars = new Map<string, Array<(ev: unknown) => void>>();
       const venster: Record<string, unknown> = {
         __TSV_PRESENTATION__: { session: 'known', theme: 'dark', route: { service: 'identity', lang: 'nl' } },
         opener: null,
+        addEventListener: (s: string, fn: (ev: unknown) => void) => {
+          vensterLuisteraars.set(s, [...(vensterLuisteraars.get(s) || []), fn]);
+        },
+        dispatchEvent: (ev: { type?: string }) => {
+          const t = String(ev?.type || '');
+          for (const fn of vensterLuisteraars.get(t) || []) fn(ev);
+          return true;
+        },
       };
       runInNewContext(bootJs, {
         window: venster,
@@ -351,7 +360,7 @@ export async function main(): Promise<number> {
       assert.equal(kapsel.getAttribute('aria-label'), 'Laden: Instellingen…');
       assert.equal(balk.dataset.staat, 'opstart');
 
-      // Доки в .canonical-content стоїть порожній очікувач .ia-wacht — капсула лишається активною
+      // Доки React не завершив монтування (порожній очікувач .ia-wacht без mr:boot-released) — капсула лишається активною
       const chromeContent = doc.createElement('div');
       chromeContent.className = 'canonical-content';
       const wacht = doc.createElement('div');
@@ -362,7 +371,7 @@ export async function main(): Promise<number> {
       geplandRaf?.();
       assert.equal(kapsel.dataset.staat, 'bezig');
 
-      // Щойно з'явився справжній вміст сторінки — капсула і стартова смужка переходять у "uit"
+      // Щойно з'явився справжній вміст сторінки й React відпустив стартову оболонку (mr:boot-released) — капсула і стартова смужка переходять у "uit"
       wacht.remove();
       const echt = doc.createElement('section');
       echt.className = 'ia-account';
@@ -370,6 +379,7 @@ export async function main(): Promise<number> {
       chromeContent.appendChild(echt);
       waarnemerCb?.();
       geplandRaf?.();
+      (venster.dispatchEvent as (ev: { type: string }) => boolean)({ type: 'mr:boot-released' });
       assert.equal(kapsel.dataset.staat, 'uit');
       assert.equal(balk.dataset.staat, 'uit');
     }],

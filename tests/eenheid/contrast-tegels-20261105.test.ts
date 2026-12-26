@@ -74,8 +74,8 @@ export async function main(): Promise<number> {
   ];
   const mis = ACCENT.filter(([f, sel]) => { const b = regel(lees(f), sel); return !b || !/^var\(--accent\b/.test(vlakVan(b)) || kleurVan(b) !== 'var(--text-on-accent)'; });
   check(`3a ${ACCENT.length} regels op het accent: tekst var(--text-on-accent)`, mis.length === 0, mis.map(([f, s]) => `${f}: ${s}`).join(' | '));
-  const gevaar = regel(lees('src/meldingen/v2/meldingen-v2.css'), '.mv2u-actie.is-gevaar.is-bevestigd');
-  check('3b bevestigde gevaarlijke actie (meldingen v2): vlak var(--fout-vlak) met tekst var(--text-on-vlak)',
+  const gevaar = regel(lees('src/agenten/agenten.css'), '.ag-knop-danger:hover:not(:disabled)');
+  check('3b gevaarlijke actie op foutvlak: vlak var(--fout-vlak) met tekst var(--text-on-vlak)',
     vlakVan(gevaar) === 'var(--fout-vlak)' && kleurVan(gevaar) === 'var(--text-on-vlak)', `${vlakVan(gevaar)} / ${kleurVan(gevaar)}`);
   return einde();
 }

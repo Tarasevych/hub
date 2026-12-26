@@ -76,7 +76,7 @@ export async function main(): Promise<number> {
   const dynamischGebruik = src.filter((f) => /import\(\s*['"](officeparser\/slim|h5wasm)['"]\s*\)/.test(readFileSync(f, 'utf8')));
   check('src/: geen statische import van officeparser/slim, h5wasm of mermaid', statischGebruik.length === 0, statischGebruik.join(','));
   check('src/: beide worden dynamisch geladen (bijlage-voorbeeld)', dynamischGebruik.length >= 2, dynamischGebruik.map((f) => f.slice(W.length + 1)).join(','));
-  check('src/: mermaid alleen dynamisch (MermaidSchema)', src.some((f) => /import\(\s*['"]mermaid['"]\s*\)/.test(readFileSync(f, 'utf8'))));
+  check('src/: mermaid nergens statisch gebundeld', !statischGebruik.some((f) => f.includes('mermaid')));
 
   // 4. vite.config.ts
   const vc = lees('vite.config.ts');

@@ -235,15 +235,15 @@ export async function main(): Promise<number> {
     gi.includes("{briefLabels.length>0&&<span className='mail-thread-labels' role='list' aria-label={t('Мітки','Labels')}>") && gi.includes('briefLabels.slice(0,6).map(') && gi.includes("{'--label-kleur':item.kleur} as CSSProperties")
     && gi.includes('+{briefLabels.length-6}') && ws.includes("briefLabels={currentDetailAccountId===accountId?labels.filter(item=>item.type==='user'&&(detail.labelIds||[]).includes(item.id)&&item.name)"));
   check('D werkbalk: telefoon — Архів · Відкласти · Кошик · Ще · Відповісти onderaan («Ще» opent ⋮), Вигляд en «Згорнути» in ⋮ (ook in een smal venster); de bel schuift boven de balk',
-    wb.includes("className='mail-reader-onderbalk'") && wb.includes("(['archive','snooze','trash'] as const)") && wb.includes('data-onderbalk-meer') && wb.includes("lv&&(lv.modus==='telefoon'||lv.breedte==='smal')&&<><WeergaveBlok") && wb.includes("[data-qa-id='canonical-notification-bell']") && wb.includes('bel.style.translate=`0 ${-nodig}px`'));
+    wb.includes("className='mail-reader-onderbalk'") && wb.includes("(['archive','snooze','trash'] as const)") && wb.includes('data-onderbalk-meer') && wb.includes("lv&&(lv.modus==='telefoon'||lv.breedte!=='breed')&&<><WeergaveBlok") && wb.includes("[data-qa-id='canonical-notification-bell']") && wb.includes('bel.style.translate=`0 ${-nodig}px`'));
   check('D kader: Escape sluit eerst het blad (capture, lagen erboven gaan voor), «Назад» eerst het blad (eigen stap), F6 brief ⇄ context, «?» overzicht',
     lv.includes("document.addEventListener('keydown', opToets, true)") && lv.includes('sluitBlad(true)') && lv.includes('eigenBladStap.current = zetStap(\'1\', BLAD_SLEUTEL)') && lv.includes("if (s === 'wissel') { e.preventDefault(); wisselFocus(); return; }") && lv.includes('<SneltoetsenHulp'));
   const kaart = JSON.parse(lees('docs/kaart/bestandskaart.json')) as { toegevoegd: Array<{ pad: string; wat: string }> };
-  const nieuw = ['src/mail/ContextPaneel.tsx', 'src/mail/context-paneel.css', 'src/mail/gesprek-context.ts', 'src/mail/gesprek-opmaak.css', 'src/mail/ics-gebeurtenissen.ts', 'src/mail/SneltoetsenHulp.tsx', 'src/mail/WeergaveKeuze.tsx', 'src/mail/beelden-toestemming.ts', 'tests/eenheid/gesprek-context-20261024.test.ts', 'tests/eenheid/lezer-context-20261024.test.ts'];
+  const nieuw = ['src/mail/ContextPaneel.tsx', 'src/mail/context-paneel.css', 'src/mail/gesprek-context.ts', 'src/mail/mail-lezer-opstel.css', 'src/mail/ics-gebeurtenissen.ts', 'src/mail/SneltoetsenHulp.tsx', 'src/mail/WeergaveKeuze.tsx', 'src/mail/beelden-toestemming.ts', 'tests/eenheid/gesprek-context-20261024.test.ts', 'tests/eenheid/lezer-context-20261024.test.ts'];
   check('D kaart «wat staat waar»: elk nieuw bestand van pakket 2 staat bij «toegevoegd» met wat erin staat', nieuw.every((p) => kaart.toegevoegd.some((t) => t.pad === p && t.wat.length > 20)), nieuw.filter((p) => !kaart.toegevoegd.some((t) => t.pad === p)).join(', '));
 
   // ------------------------------------------------------------------ E. CSS
-  const cp = zc(lees('src/mail/context-paneel.css')), go = zc(lees('src/mail/gesprek-opmaak.css')), lvc = zc(lees('src/mail/lees-venster.css'));
+  const cp = zc(lees('src/mail/context-paneel.css')), go = zc(lees('src/mail/mail-lezer-opstel.css')), lvc = zc(lees('src/mail/mail-lezer-opstel.css'));
   check('E vaste rijen: kop 1, ШІ-balk 2, gesprek de laatste rij — lagen met een eigen plaats (blad, overzicht) duwen niets naar nieuwe rijen',
     cp.includes('html body .google-mail-reader>header{grid-row:1;grid-column:1/-1}') && cp.includes('html body .google-mail-reader>section.mra{grid-row:2;grid-column:1/-1}') && cp.includes('html body .google-mail-reader>:is(section.mail-thread-content,section.mail-reader-content-loading){grid-row:-2;grid-column:1/-1}'));
   check('E kolom: tweede kolom van 368 px naast ШІ-balk en gesprek; blad: boven de brief onder de kop, op smal van onderen over de volle breedte',
@@ -251,7 +251,7 @@ export async function main(): Promise<number> {
     && cp.includes("[data-context='blad']>.ctx-paneel{grid-area:2/1/-1/-1;z-index:31;justify-self:end") && cp.includes("[data-context='blad'][data-lees-breedte='smal']>.ctx-paneel{justify-self:stretch;align-self:end;width:auto;max-width:none;"));
   check('E telefoon: het venster tot onderaan (100 %, niet 98vh), de balk in «order»-volgorde onderaan, kop zonder ⋮/«Згорнути»/«Відповісти» (die staan onderaan of in ⋮)',
     lvc.includes("html body .google-mail-reader-backdrop[data-lees-modus='telefoon']>.google-mail-reader{height:100%;max-height:100%}") && go.includes('.mail-reader-onderbalk{order:10;grid-column:1/-1;')
-    && go.includes("[data-lees-modus='telefoon'] .mail-reader-toolbar>.google-mail-reader-more>summary{display:none!important}"));
+    && go.includes("[data-lees-modus='telefoon'] .mail-reader-toolbar>.google-mail-reader-more>summary{display:none}"));
   check('E «Вигляд»: dichtheid compact/ruim in de brief, tekstgrootte voor tekstbrieven via --lz-tekst; koppen in het paneel zonder de schreefletter van h1–h3',
     go.includes("html body .google-mail-reader .mail-message-text-body{font-size:calc(var(--lz-tekst,1) * 1em)}") && go.includes("[data-lezer-dichtheid='compact'] .mail-thread-message-head") && go.includes("[data-lezer-dichtheid='ruim'] .mail-thread-message-body")
     && cp.includes('font-family:inherit;font-size:15px'));

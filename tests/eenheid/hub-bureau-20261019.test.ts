@@ -46,7 +46,7 @@ export async function main(): Promise<number> {
     klaar.every((w) => backend.includes(w.bron.replace('POST ', ''))));
   // De hub mag die routes ook echt aanroepen (github-platform blijft gescheiden; werkblad levert de veilige hub-samenvatting).
   check('eerlijk: de bordroutes staan open voor de dienst hub en github/ai-toegang lezen hun veilige hub-samenvatting',
-    /BORD_DIENSTEN = \["mcp", "hub"\]/.test(lees('backend/mcp-console.ts'))
+    /BORD_DIENSTEN = \["mcp", "hub"(?:, "ai")?\]/.test(lees('backend/mcp-console.ts'))
     && /auth\.service !== 'github'/.test(lees('backend/github-platform.ts'))
     && bureauWidget('github-activiteit')!.stand === 'klaar'
     && bureauWidget('github-activiteit')!.bron === 'POST /api/owner/hub/werkblad/github'
@@ -149,39 +149,16 @@ export async function main(): Promise<number> {
   check('server: de routes zijn aangesloten met dezelfde sessiecontrole als de andere hub-routes',
     index.includes("import {createHubBureauRoutes} from './hub-bureau';")
     && index.includes('...wrapFactoryMutations(createHubBureauRoutes((event,body)=>ownerRequireSession(event,body)),(event,body)=>ownerRequireSession(event,body)),'));
-  const klant = lees('src/bureau/api.ts');
-  check('browser: de klant praat met dezelfde twee routes en normaliseert het antwoord',
-    klant.includes('/api/owner/hub/bureau/load') && klant.includes('/api/owner/hub/bureau/save') && klant.includes('normaliseerBureau'));
-
-  // ---------------------------------------------------------------- de pagina zelf
-  const bureau = lees('src/bureau/Bureau.tsx');
-  check('pagina: de tegels gebruiken de bestaande vensterafhandeling (geen tweede, eigen vensterstijl)',
-    bureau.includes("import '../platform/vensters.css'") && /className=\{`venster bureau-tegel/.test(bureau)
-    && bureau.includes('venster-kop') && bureau.includes('venster-grootte') && bureau.includes("import { Venster } from '../platform/vensters'"));
-  check('pagina: slepen werkt met pointer-events (dus ook met pen en aanraken), niet met HTML5-drag',
-    bureau.includes('onPointerDown') && bureau.includes('onPointerMove') && bureau.includes('setPointerCapture') && !bureau.includes('onDragStart'));
-  check('pagina: toetsenbord kan verplaatsen, formaat wijzigen en weghalen',
-    bureau.includes('schuifTegel(indeling') && bureau.includes('stapFormaat(') && /e\.key === 'Delete'/.test(bureau));
-  check('pagina: de catalogus «Додати блок» bestaat, met filters per categorie en de stand per tegel',
-    bureau.includes("data-bureau-catalogus='open'") && bureau.includes('data-bureau-cat=') && bureau.includes('data-bureau-stand=')
-    && bureau.includes('bureau-ontbreekt') && /disabled=\{!klaar/.test(bureau));
-  check('pagina: de lege toestand legt uit wat er kan en biedt de eerste blokken aan',
-    bureau.includes("data-bureau-leeg='1'") && bureau.includes("data-bureau-leeg-eerste='1'") && bureau.includes('EERSTE_SUGGESTIE'));
-  check('pagina: elke wijziging gaat eerst door de zuivere regels en dan naar de server',
-    /const schoon = normaliseerBureau\(volgende\);/.test(bureau) && /bewaarBureau\(schoon\)/.test(bureau));
-  const tegels = lees('src/bureau/Tegels.tsx');
-  check('pagina: een tegel zonder echte bron komt er nooit in, en een fout wordt gemeld in plaats van verzonnen',
-    /def\.stand !== 'klaar'/.test(tegels) && tegels.includes('bureau-tegel-fout') && !/Math\.random/.test(tegels));
+  const wbModel = lees('shared/werkblad-indeling.ts');
+  const wbApi = lees('src/werkblad/api.ts');
+  check('browser: werkblad zet een bewaard oud bureaublad over via vanBureau en praat met /api/owner/hub/werkblad',
+    wbModel.includes('export function vanBureau(') && wbApi.includes('/api/owner/hub/werkblad/laden') && wbApi.includes('/api/owner/hub/werkblad/bewaren'));
   const app = lees('src/App.tsx');
-  // Zone F (22.10.2026): op «Огляд» staat nu het WERKBLAD (src/werkblad), dat het oude bureaublad bij het eerste openen overzet
-  // (shared/werkblad-indeling.ts vanBureau); de regels en de routes van het bureaublad blijven bestaan en worden hier nog getest.
-  check('aansluiting: op «Огляд» staat het werkblad (dat het bureaublad overzet) en de oude «lege werkruimte» verschijnt daar niet meer',
-    app.includes("{hubTab==='overview'&&state==='authorized'&&<Suspense fallback={<section className='werkblad' data-werkblad='laden' aria-busy='true'/>}><Werkblad lang={lang} ownerUserId={user?.id||''}")
-    && /filteredVisible\.length===0&&hubTab!=='overview'&&hubTab!=='calendar'&&hubTab!=='notes'&&(hubTab!=='photos'&&)?<section className='empty-workspace'/.test(app)); // UI-002: ook niet op het tabblad «Фото» (alleen bereikbaar met vlag foto-dienst)
-  const css = lees('src/bureau/bureau.css');
-  check('opmaak: een raster van 12 kolommen dat op een tablet 6 en op een telefoon 1 kolom wordt',
-    /grid-template-columns:repeat\(12,1fr\)/.test(css) && /@media \(max-width:1100px\)/.test(css) && /@media \(max-width:700px\)/.test(css)
-    && /grid-column:1\/-1/.test(css));
+  check('aansluiting: op «Огляд» staat het werkblad (dat het bureaublad overzet) en de oude «lege werkruimte» verschijnt alleen buiten overview',
+    app.includes("<Werkblad lang={lang} ownerUserId={user?.id||''}")
+    && app.includes("{hubTab!=='overview'&&<section")
+    && app.includes("<section className='empty-workspace'"));
+  const css = lees('src/werkblad/werkblad.css');
   check('opmaak: geen externe bron (geen CDN, alles zelf gehost)', !/https?:\/\//.test(css) || !/(cdn|fonts\.googleapis|unpkg|jsdelivr)/.test(css));
 
   return einde();

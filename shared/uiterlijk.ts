@@ -85,7 +85,7 @@ export type UiterlijkAchtergrond = {
 /** Межі числових полів [мін, макс]. Grenzen van de getallen. */
 export const ACHTERGROND_GRENZEN = { tempo: [0, 100], sterkte: [0, 100], aantal: [2, 12], vervorming: [0, 100], grootte: [40, 160], kleurwissel: [0, 100] } as const;
 export const ACHTERGROND_STANDAARD: UiterlijkAchtergrond = {
-  stand: 'auto', tempo: 25, sterkte: 40, aantal: 6, vervorming: 60, grootte: 115, kleuren: 'thema', kleurwissel: 30, overgang: 'golf', kader: 'normaal',
+  stand: 'uit', tempo: 25, sterkte: 40, aantal: 6, vervorming: 60, grootte: 115, kleuren: 'thema', kleurwissel: 30, overgang: 'golf', kader: 'normaal',
 };
 /** Готові рівні — від ледь помітного до вражаючого (кнопка фону вгорі й «Теми»). Решта полів лишається як є.
  *  Voorinstellingen van nauwelijks zichtbaar tot opvallend; andere velden blijven zoals ze zijn. */

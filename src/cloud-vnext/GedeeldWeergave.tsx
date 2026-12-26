@@ -13,7 +13,8 @@ import type { MailAttachmentPreview } from '../MailBijlageVoorbeeld';
 import { CloudFout, cloudClient, type GedeeldInfoUit, type GedeeldInhoudUit } from './cloud-client';
 import { kopieerNaarKlembord } from './DeelVenster';
 import { SOORT_ICOON, bewaarBlob, cloudFoutTekst, vanB64 } from './hulp';
-import { MaquetteHeld, useIsKlassiekMaquette, type MaquetteHeldStatistiek } from '../maquette-kern';
+import { useIsKlassiekMaquette } from '../maquette-kern';
+import SectieKop, { type SectieKopStatistiek } from '../ontwerp/SectieKop';
 import { isKlassiekPalet, leesKeuze } from '../thema/kern';
 import { useIsMaquette, useThemaStand } from '../thema/gebruikThema';
 import { bytesTekst, datumTekst, foutTekst, tr, type Lang } from './tekst';
@@ -242,18 +243,11 @@ export default function GedeeldWeergave({ code, lang, aangemeldEmail, onAanmelde
     return (
       <section className={poortSchilKlas} data-cvn-gedeeld-poort='wachtwoord' {...mqDienstAttr}>
         {toonStudioHeld ? (
-          <MaquetteHeld
+          <SectieKop
             lang={lang}
             dienst='cloud'
-            modus='volledig'
-            bovenregel={tr(lang, 'ХМАРА · ЗАХИЩЕНЕ ПОСИЛАННЯ', 'CLOUD · BEVEILIGDE KOPPELING')}
             titelVoor={tr(lang, 'Спільний простір.', 'Gedeelde ruimte.')}
             titelCursief={poort.naam || tr(lang, 'Вхід за паролем', 'Toegang met wachtwoord')}
-            beschrijving={tr(
-              lang,
-              'Матеріал передано через захищене хмарне посилання. Підтвердьте пароль нижче, щоб переглянути дозволений власником обсяг.',
-              'Dit onderdeel wordt gedeeld via een beveiligde cloudkoppeling. Bevestig hieronder het wachtwoord om de vrijgegeven inhoud te openen.',
-            )}
             secundair={{ label: tr(lang, 'До хмарного сховища', 'Naar cloudopslag'), onClick: onSluitKoppeling }}
           />
         ) : null}
@@ -283,18 +277,11 @@ export default function GedeeldWeergave({ code, lang, aangemeldEmail, onAanmelde
     return (
       <section className={poortSchilKlas} data-cvn-gedeeld-poort={poort.soort} {...mqDienstAttr}>
         {toonStudioHeld ? (
-          <MaquetteHeld
+          <SectieKop
             lang={lang}
             dienst='cloud'
-            modus='volledig'
-            bovenregel={tr(lang, 'ХМАРА · ПЕРСОНАЛЬНИЙ ДОСТУП', 'CLOUD · ACCOUNTTOEGANG')}
             titelVoor={tr(lang, 'Іменний доступ.', 'Persoonlijke toegang.')}
             titelCursief={poort.soort === 'account_vereist' && poort.naam ? poort.naam : tr(lang, 'Перевірка профілю', 'Accountcontrole')}
-            beschrijving={tr(
-              lang,
-              'Власник відкрив цей матеріал лише для визначених зареєстрованих облікових записів.',
-              'De eigenaar heeft dit onderdeel uitsluitend vrijgegeven voor aangewezen geregistreerde accounts.',
-            )}
             primair={{
               label: poort.soort === 'account_vereist' ? tr(lang, 'Увійти в обліковий запис', 'Aanmelden') : tr(lang, 'Змінити обліковий запис', 'Ander account kiezen'),
               onClick: onAanmelden,
@@ -324,19 +311,11 @@ export default function GedeeldWeergave({ code, lang, aangemeldEmail, onAanmelde
     return (
       <section className={poortSchilKlas} data-cvn-gedeeld-poort='gepland' {...mqDienstAttr}>
         {toonStudioHeld ? (
-          <MaquetteHeld
+          <SectieKop
             lang={lang}
             dienst='cloud'
-            modus='compact'
-            opslagSleutel='cloud-gedeeld-poort'
-            bovenregel={tr(lang, 'ХМАРА · ВІДКЛАДЕНИЙ СТАРТ', 'CLOUD · GEPLANDE START')}
             titelVoor={tr(lang, 'Спільний доступ:', 'Gedeelde toegang:')}
             titelCursief={poort.naam || tr(lang, 'очікує часу відкриття', 'wacht op starttijd')}
-            beschrijving={tr(
-              lang,
-              'Посилання створено власником із відкладеним початком дії.',
-              'Deze koppeling is door de eigenaar aangemaakt met een geplande starttijd.',
-            )}
           />
         ) : null}
         <div className='cvn-gedeeld-poortkaart'>
@@ -360,15 +339,11 @@ export default function GedeeldWeergave({ code, lang, aangemeldEmail, onAanmelde
     return (
       <section className={poortSchilKlas} data-cvn-gedeeld-poort={poort.code} {...mqDienstAttr}>
         {toonStudioHeld ? (
-          <MaquetteHeld
+          <SectieKop
             lang={lang}
             dienst='cloud'
-            modus='compact'
-            opslagSleutel='cloud-gedeeld-poort'
-            bovenregel={tr(lang, 'ХМАРА · СТАН ПОСИЛАННЯ', 'CLOUD · KOPPELINGSSTATUS')}
             titelVoor={tr(lang, 'Спільне посилання', 'Gedeelde koppeling')}
             titelCursief={tr(lang, 'завершено', 'gesloten')}
-            beschrijving={poort.melding}
           />
         ) : null}
         <div className='cvn-gedeeld-poortkaart'>
@@ -412,7 +387,7 @@ export default function GedeeldWeergave({ code, lang, aangemeldEmail, onAanmelde
     : [];
 
   const regelStartNr = deelInfo?.deelSoort === 'regels' && deelInfo.vanRegel ? deelInfo.vanRegel : 1;
-  const heldStatistieken: MaquetteHeldStatistiek[] = [
+  const heldStatistieken: SectieKopStatistiek[] = [
     {
       waarde: koppeling.rechten === 'bekijken' ? tr(lang, 'Лише перегляд', 'Alleen bekijken') : tr(lang, 'Завантаження', 'Downloaden'),
       label: tr(lang, 'права', 'rechten'),
@@ -433,22 +408,11 @@ export default function GedeeldWeergave({ code, lang, aangemeldEmail, onAanmelde
   return (
     <section className={openSchilKlas} data-cvn-gedeeld-open={koppeling.doelSoort} {...mqDienstAttr}>
       {toonStudioHeld ? (
-        <MaquetteHeld
+        <SectieKop
           lang={lang}
           dienst='cloud'
-          modus='compact'
-          opslagSleutel='cloud-gedeeld'
-          bovenregel={`${tr(lang, 'ХМАРА', 'CLOUD')} · ${deelBereikOmschrijving}`}
           titelVoor={tr(lang, 'Спільний матеріал:', 'Gedeeld onderdeel:')}
           titelCursief={koppeling.naam}
-          beschrijving={
-            koppeling.notitie
-            || tr(
-              lang,
-              `Надав(ла): ${koppeling.eigenaarNaam}. Відкрито виключно дозволений власником обсяг.`,
-              `Gedeeld door ${koppeling.eigenaarNaam}. Uitsluitend de door de eigenaar vrijgegeven omvang wordt getoond.`,
-            )
-          }
           statistieken={heldStatistieken}
         />
       ) : null}

@@ -107,7 +107,6 @@ export async function main(): Promise<number> {
       return [...uit];
     };
     for (const [route, pad, mag, minimaal] of [
-      ['POST /api/owner/cloud/bootstrap', 'src/CloudFunctioneelWeergave.tsx', ['ruimte'], 3],
       ['POST /api/owner/agenda/overzicht', 'src/agenda/Agenda.tsx', ['ruimte'], 1],
     ] as const) {
       const body = zacht[route];
@@ -116,27 +115,9 @@ export async function main(): Promise<number> {
       check(`${route}: elk veld dat de pagina hard uitleest staat in het zachte lichaam en is niet null (${nodig.length} velden)`,
         nodig.length >= minimaal && ontbreekt.length === 0, `${nodig.join(', ')} → ontbreekt: ${ontbreekt.join(', ') || 'geen'}`);
     }
-    // De twee velden waarop klacht 3 werkelijk stukliep, met naam genoemd: een array blijft een array.
     const cb = zacht['POST /api/owner/cloud/bootstrap'];
     check('hmara: «providers» is een lijst en «onboarding.services» is een lijst — nooit meer null (klacht 3)',
       Array.isArray(cb.providers) && Array.isArray((cb.onboarding as { services?: unknown } | null)?.services));
-
-    // Tweede slot: de pagina normaliseert ELK antwoord, dus ook een oude server of een afgekapt lichaam sloopt haar niet.
-    const { normaliseerBootstrap } = await import('../../src/CloudFunctioneelWeergave');
-    const kapot = normaliseerBootstrap({ providers: null, onboarding: null, workspaces: null, summary: null, items: 'x' });
-    const zachtGenormaliseerd = normaliseerBootstrap({ ...cb, ruimte: { ok: false, dienst: 'cloud', code: 'DIENST_UIT', uitleg: WEIGERING_UITLEG.DIENST_UIT } });
-    check('de pagina normaliseert een lichaam met null-velden naar lege lijsten (geen TypeError bij het renderen)',
-      Array.isArray(kapot.providers) && Array.isArray(kapot.onboarding.services) && Array.isArray(kapot.workspaces)
-      && Array.isArray(kapot.items) && kapot.summary.inbox === 0);
-    check('het ZACHTE lichaam van de server komt door diezelfde normalisatie heen, met de uitleg bewaard',
-      Array.isArray(zachtGenormaliseerd.providers) && zachtGenormaliseerd.ruimte?.ok === false);
-    const cfv = bron('src/CloudFunctioneelWeergave.tsx');
-    check('hmara: de twee regels die de pagina sloopten staan nu met «?.» en het antwoord gaat door normaliseerBootstrap',
-      cfv.includes('data.onboarding?.services?.find') && cfv.includes('data.providers?.find')
-      && cfv.includes('const veilig = normaliseerBootstrap(response.data);'));
-    check('hmara: bij een gesloten lade blijft de hero staan — geen vroege «return», dus de werkruimte verdwijnt niet',
-      cfv.includes("data-cloud-ruimte='gesloten'") && cfv.includes('<RuimteGeslotenVlak gesloten={gesloten}')
-      && !/if \(gesloten\) return/.test(cfv));
   }
 
   // ================================================================ KLACHT 3c — elke code: uitleg in twee talen én een actie

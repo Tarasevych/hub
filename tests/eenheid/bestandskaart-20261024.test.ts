@@ -80,7 +80,7 @@ export async function main(): Promise<number> {
 
   // ------------------------------------------------------------------ F. bijgekomen na de hernoeming (pakket 1 en later)
   check('F «toegevoegd»: elk bijgekomen bestand bestaat, zegt wat erin staat en sinds wanneer (het kader van het leesvenster staat erbij)',
-    toe.length >= 5 && toe.every((t) => existsSync(t.pad) && t.wat.length > 20 && !!t.sinds) && ['src/mail/LeesVenster.tsx', 'src/mail/lees-modus.ts', 'src/mail/lees-venster.css'].every((p) => toe.some((t) => t.pad === p)), toe.filter((t) => !existsSync(t.pad)).map((t) => t.pad).join(', '));
+    toe.length >= 5 && toe.every((t) => existsSync(t.pad) && t.wat.length > 20 && !!t.sinds) && ['src/mail/LeesVenster.tsx', 'src/mail/lees-modus.ts', 'src/mail/mail-lezer-opstel.css'].every((p) => toe.some((t) => t.pad === p)), toe.filter((t) => !existsSync(t.pad)).map((t) => t.pad).join(', '));
   const nepToe = controleer('.', { extra: {} });
   check('F kaart-controle kent «toegevoegd» (een ontbrekend bijgekomen bestand is een fout)', readFileSync('scripts/kaart-controle.mjs', 'utf8').includes('toegevoegd maar ontbreekt') && nepToe.fouten.length === 0);
   return einde();

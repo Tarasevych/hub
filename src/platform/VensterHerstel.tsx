@@ -10,11 +10,12 @@
 //     deze laag kijkt naar de echte stand via useVensters en bewaart elke verandering);
 //   • meerdere vensters naast elkaar is de normale toestand (VENSTER_MAX = 8).
 // Nieuwe soorten vensters krijgen hieronder één regel in `teken()` — niet een tweede, eigen herstelmechaniek.
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { useVensters, vensterBeheer } from './vensters';
 import { onthoudenVensters, useOnthoudenVensters, vensterKleinOnthouden, vensterOnthouden, vensterStandOphalen, vensterVergeten } from './vensters-onthouden';
-import MailKoppelVenster from '../mail/MailKoppelVenster';
 import type { OnthoudenVenster, VensterStap } from '../../shared/vensters-onthouden-model';
+
+const MailKoppelVenster = lazy(() => import('../mail/MailKoppelVenster'));
 
 type Props = { lang: 'uk' | 'nl'; dienst: string };
 
@@ -52,9 +53,11 @@ export default function VensterHerstel({ lang, dienst }: Props) {
     const klein = levend ? levend.klein : venster.klein;
     if (venster.soort === 'mail-koppelen') {
       return (
-        <MailKoppelVenster key={venster.id} lang={lang} id={venster.id} aanbieder={venster.aanbieder}
-          adres={venster.adres} stap={venster.stap} klein={klein}
-          onStap={bewaarStap(venster)} onSluit={() => vensterVergeten(venster.id)} huidigeDienst={dienst} />
+        <Suspense key={venster.id} fallback={null}>
+          <MailKoppelVenster lang={lang} id={venster.id} aanbieder={venster.aanbieder}
+            adres={venster.adres} stap={venster.stap} klein={klein}
+            onStap={bewaarStap(venster)} onSluit={() => vensterVergeten(venster.id)} huidigeDienst={dienst} />
+        </Suspense>
       );
     }
     return null;

@@ -18,7 +18,6 @@ import { AiInvoerFout, normaliseerInvoer, type AiInvoer } from '../shared/ai-del
 const sys = () => getPool('systeem');
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 export const VLAG = 'tech-ruimtes-v2';
-export const VLAG_SCHADUW = 'tech-ruimtes-v2-schaduw';
 const fout = (code: string, status = 400): never => { throw new tp.TechFout(code, status); };
 const audit = (userId: string, action: string, details: Record<string, unknown>, result = 'success') =>
   auditToevoegen({ ownerId: userId, actorId: userId, action, type: 'beveiliging', result, details }).catch((e) => { console.error(`[tech-ruimtes] AUDIT MISLUKT (${action}):`, (e as Error).message); });
@@ -47,8 +46,8 @@ export const _vlagCacheLeeg = () => {
   else moetExternWissen = true;
 };
 export const v2Aan = (userId: string) => vlag(userId, VLAG);
-export async function schaduwAan(userId: string): Promise<boolean> {
-  return vlag(userId, VLAG_SCHADUW);
+export async function schaduwAan(_userId: string): Promise<boolean> {
+  return false;
 }
 
 // ---------------------------------------------------------------- feiten

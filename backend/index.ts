@@ -689,7 +689,7 @@ const auditType=(action:string)=>action.startsWith('owner.admin.')||action.inclu
 const ownerAudit=async(userId:string,action:string,result:string,details:Record<string,unknown>={})=>{const r=await auditToevoegen({ownerId:userId||null,action,result,details,type:auditType(action)});return r.hash};const ownerAuditIntegrity=(items:OwnerAudit[])=>{const hashes=new Set(items.map(item=>item.eventHash));const valid=items.every(item=>item.eventHash===sha(JSON.stringify(ownerCanonical({userId:item.userId,action:item.action,result:item.result,details:item.details,createdAt:item.createdAt,previousHash:item.previousHash})))&&(item.previousHash==='GENESIS'||hashes.has(item.previousHash)));return{valid,entries:items.length,roots:items.filter(item=>item.previousHash==='GENESIS').length}};
 const ownerRedeemViolation=(record:OwnerTx,service:ServiceId,sourceOrigin:string,tab:string,redeemSecret:string)=>record.status==='consumed'?'OWNER_TRANSACTION_REPLAYED':record.status!=='complete'?'OWNER_TRANSACTION_NOT_COMPLETE':record.expiresAt<=Date.now()?'OWNER_TRANSACTION_EXPIRED':record.targetService!==service?'OWNER_SERVICE_MISMATCH':record.sourceOrigin!==sourceOrigin?'OWNER_ORIGIN_MISMATCH':record.tabHash!==sha(tab)?'OWNER_TAB_MISMATCH':!gelijkeHash(record.redeemHash,sha(redeemSecret))?'OWNER_REDEEM_SECRET_MISMATCH':'';
 
-const ownerFindTx=async(raw:string)=>{const{items}=await db.list<Omit<OwnerTx,'id'>>(OWNER_TX_TABLE,{filter:{transactionHash:sha(raw)}});return(items[0]as OwnerTx|undefined)||null};
+const ownerFindTx=async(raw:string)=>{if(!raw)return null;const{items}=await db.list<Omit<OwnerTx,'id'>>(OWNER_TX_TABLE,{filter:{transactionHash:sha(raw)}});return(items[0]as OwnerTx|undefined)||null};
 /* DOMEIN-001 Віха 3, частина 3.5: сеанс власного домену (є eigenDomeinId) знаходиться лише з eigen=true, звичайний — лише без нього */const ownerEigenSoortKlopt=(record:object|undefined|null,eigen:boolean)=>Boolean(record)&&Boolean((record as{eigenDomeinId?:string}).eigenDomeinId)===eigen;const ownerFindSession=async(cookieValue:string,field:'tokenHash'|'previousTokenHash'='tokenHash',eigen=false)=>{const parts=ownerSessionCookieParts(cookieValue);if(!parts.token)return null;if(parts.id){const[record]=await db.get<OwnerSession>(OWNER_SESSION_TABLE,[parts.id]);return record&&record[field]===sha(parts.token)&&!ownerSpookSessie(record)&&ownerEigenSoortKlopt(record,eigen)?withId(parts.id,record)as OwnerSession:null}const{items}=await db.list<Omit<OwnerSession,'id'>>(OWNER_SESSION_TABLE,{filter:{[field]:sha(parts.token)},limit:100});return((items as OwnerSession[]).find(item=>!ownerSpookSessie(item)&&ownerEigenSoortKlopt(item,eigen)))||null};
 // Audit 18.10.2026 (K1): sessies die de verwijderde AI-instrumenten aanmaakten (authMethod 'agent-token') of die migratie 0059 als verwijderd markeerde, gelden nooit.
 const ownerSpookSessie=(record:unknown)=>{const r=(record||{})as Record<string,unknown>;return r.authMethod==='agent-token'||Boolean(r.verwijderdOp)};
@@ -1758,8 +1758,11 @@ const basisHandler = apparaatCookieNaAanmelding(router(kijkerWacht(metMailRuimte
   'POST /api/auth/logout': VEROUDERDE_ROUTE_WEG
 }, ownerRequireSession))));
 
-export const handler = (event: Record<string, unknown>, ...rest: unknown[]) =>
-  lokaalVoorvertoningAls.run(isLokaalEvent(event), () => (basisHandler as (...args: unknown[]) => Promise<unknown>)(event, ...rest));
+export const handler = Object.assign(
+  (event: Record<string, unknown>, ...rest: unknown[]) =>
+    lokaalVoorvertoningAls.run(isLokaalEvent(event), () => (basisHandler as (...args: unknown[]) => Promise<unknown>)(event, ...rest)),
+  { patronen: (basisHandler as { patronen?: string[] }).patronen },
+);
 
 export const googleSuiteSyncCron=async(event:{payload?:{accountLimit?:number}})=>{try{const limit=Number(event.payload?.accountLimit||10),drive=await runGoogleSuiteDriveSync(limit),calendar=await runGoogleSuiteCalendarSync(limit),ics=await icsCronRonde(10).catch(()=>({abonnementen:0,uitslagen:[],fout:'ICS_CRON_MISLUKT'})),caldav=await caldavCronRonde(5).catch(()=>({accounts:0,uitslagen:[],fout:'CALDAV_CRON_MISLUKT'}));return{statusCode:200,body:JSON.stringify({ok:true,drive,calendar,ics,caldav})}}catch(caught){const reason=caught instanceof Error&&caught.message.startsWith('GOOGLE_SUITE_')?caught.message:'GOOGLE_SUITE_SYNC_CRON_FAILED';console.error('Google Suite sync cron failed',{reason});return{statusCode:200,body:JSON.stringify({ok:false,reason})}}};
 

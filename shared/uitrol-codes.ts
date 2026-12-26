@@ -191,7 +191,7 @@ export const UITROL_CODES: Readonly<Record<string, UitrolCode>> = Object.freeze(
   AUTHDATA_COSE: passkeyTechnisch('AUTHDATA_COSE'), AUTHDATA_CREDENTIAL: passkeyTechnisch('AUTHDATA_CREDENTIAL'), AUTHDATA_LENGTE: passkeyTechnisch('AUTHDATA_LENGTE'), AUTHDATA_RESTBYTES: passkeyTechnisch('AUTHDATA_RESTBYTES'),
   CBOR_DUBBELE_SLEUTEL: passkeyTechnisch('CBOR_DUBBELE_SLEUTEL'), CBOR_EINDE: passkeyTechnisch('CBOR_EINDE'), CBOR_NIET_ONDERSTEUND: passkeyTechnisch('CBOR_NIET_ONDERSTEUND'), CBOR_SLEUTEL: passkeyTechnisch('CBOR_SLEUTEL'),
   CBOR_TE_DIEP: passkeyTechnisch('CBOR_TE_DIEP'), CBOR_TE_GROOT: passkeyTechnisch('CBOR_TE_GROOT'),
-  COSE_ALG: passkeyTechnisch('COSE_ALG'), COSE_EC2: passkeyTechnisch('COSE_EC2'), COSE_OKP: passkeyTechnisch('COSE_OKP'), COSE_ONGELDIG: passkeyTechnisch('COSE_ONGELDIG'), COSE_RSA: passkeyTechnisch('COSE_RSA'),
+  COSE_AKP: passkeyTechnisch('COSE_AKP'), COSE_ALG: passkeyTechnisch('COSE_ALG'), COSE_EC2: passkeyTechnisch('COSE_EC2'), COSE_OKP: passkeyTechnisch('COSE_OKP'), COSE_ONGELDIG: passkeyTechnisch('COSE_ONGELDIG'), COSE_RSA: passkeyTechnisch('COSE_RSA'),
   // AI-beleid (zelfde root-hulp; komt in de uitrolgeschiedenis alleen terecht als gebeurtenis van de goedkeuring)
   BELEID_NIET_GESTART: { uk: 'Політику ШІ ще не встановлено', nl: 'AI-beleid nog niet geïnstalleerd', ...viaSsh },
   BELEID_KETEN_ONGELDIG: { uk: 'Ланцюжок версій політики пошкоджено', nl: 'Keten van beleidsversies beschadigd', ...viaSsh },

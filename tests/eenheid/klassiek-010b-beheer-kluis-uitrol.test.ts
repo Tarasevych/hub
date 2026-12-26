@@ -215,8 +215,8 @@ export async function main(): Promise<number> {
       terminalBlokMap.get('color') === 'var(--mq-ut-term-tekst)' &&
       klassiekPcUt.includes('.ud-uitvoer') &&
       klassiekPcUt.includes('.ut-oorzaak-context pre') &&
-      maquetteKlassiekCss.includes('--mq-oppervlak-2: #f1f3f6;') &&
-      maquetteKlassiekCss.includes('--mq-tekst: #111418;') &&
+      /--mq-oppervlak-2:\s*(?:var\(--surface,\s*)?#f1f3f6\)?;/.test(maquetteKlassiekCss) &&
+      /--mq-tekst:\s*(?:var\(--text,\s*)?#111418\)?;/.test(maquetteKlassiekCss) &&
       contrastTermWit > 14,
   );
 

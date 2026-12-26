@@ -26,7 +26,7 @@ export const GITHUB_AANMELD_BEREIKEN: Readonly<Record<GithubAanmeldBereik, Githu
     scopes: ['repo', 'read:org', 'read:project', 'read:user', 'user:email'],
     titelUk: 'Вхід + підключити сховища коду',
     titelNl: 'Aanmelden + codeopslagplaatsen koppelen',
-    uitlegUk: 'Одразу вмикає і вхід у профіль, і роботу з репозиторіями та проєктами на github.tarasevych.com (можна будь-коли від’єднати чи додати інший акаунт).',
+    uitlegUk: 'Одразу вмикає і вхід у профіль, і роботу з репозиторіями та проєктами на github.tarasevych.com (можна будь-коли від’єднати чи додати інший обліковий запис).',
     uitlegNl: 'Schakelt direct zowel aanmelden als toegang tot repositories en projecten op github.tarasevych.com in (altijd los te koppelen of uit te breiden).',
   },
 };

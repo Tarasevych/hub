@@ -124,7 +124,7 @@ export async function main(): Promise<number> {
   const genormaliseerd = normaliseerUiterlijkRuimte({
     vormgeving: 'maquette',
     modus: 'dark',
-    palet: 'violet',
+    palet: 'kleur',
     dichtheid: 'compact',
     beweging: 'minder',
     accent: 'teal',
@@ -135,7 +135,7 @@ export async function main(): Promise<number> {
     'normaliseerUiterlijkRuimte відкидає старе vormgeving, але повністю зберігає modus, palet, dichtheid, beweging, accent, effecten і transparantie',
     !('vormgeving' in genormaliseerd) &&
       genormaliseerd.modus === 'dark' &&
-      genormaliseerd.palet === 'violet' &&
+      genormaliseerd.palet === 'kleur' &&
       genormaliseerd.dichtheid === 'compact' &&
       genormaliseerd.beweging === 'minder' &&
       genormaliseerd.accent === 'teal' &&

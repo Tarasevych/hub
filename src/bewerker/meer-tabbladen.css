@@ -37,11 +37,11 @@ html body .mm .mail-compose-color-menu{display:grid;grid-template-columns:repeat
 html body .mm .mail-compose-color-menu>button{display:flex;align-items:center;gap:6px;box-sizing:border-box;min-height:var(--tik-hoogte);padding:4px 6px;border:0;border-radius:var(--straal-s);background:transparent;color:var(--text);font:inherit;font-size:var(--tekst-mini)}
 html body .mm .mail-compose-color-menu>button>span:first-child{width:18px;height:18px;flex:none;border:1px solid var(--line);border-radius:50%}
 /* sjablonen: lijst met naam + uitleg, en de zoeker */
-html body .mm .mail-sjabloon-item{display:grid!important;gap:1px;box-sizing:border-box;width:100%;min-height:var(--tik-hoogte);height:auto!important;padding:var(--ruimte-1) var(--ruimte-2)!important;border:0;border-radius:var(--straal-s);background:transparent;color:var(--text);text-align:left;font:inherit;font-size:var(--tekst-klein)}
+html body .mm .mail-sjabloon-item{display:grid;gap:1px;box-sizing:border-box;width:100%;min-height:var(--tik-hoogte);height:auto;padding:var(--ruimte-1) var(--ruimte-2);border:0;border-radius:var(--straal-s);background:transparent;color:var(--text);text-align:left;font:inherit;font-size:var(--tekst-klein)}
 html body .mm .mail-sjabloon-item small{font-size:var(--tekst-mini);color:var(--muted);white-space:normal}
 html body .mm .mail-sjabloon-item:hover{background:var(--surface)}
 html body .mm .sjabloon-kiezer>button{box-sizing:border-box;width:100%;min-height:var(--tik-hoogte);padding:0 var(--ruimte-2);border:1px solid var(--line);border-radius:var(--straal-s);background:var(--panel);color:var(--text);font:inherit;font-size:var(--tekst-klein);text-align:left}
-@media (pointer:coarse),(max-width:720px){
+@media (pointer:coarse),(max-width:640px){
   html body .mm-tegel{height:calc(var(--tik-hoogte) + 24px)}
 }
 @media (prefers-reduced-motion:reduce){.mm *{transition:none!important}}

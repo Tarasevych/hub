@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Check, Layers, Plus, Settings2 } from 'lucide-react';
 import StableAvatar from './StabielAvatar';
-import { Logo } from './mcp-ui';
+import { Logo } from './merk/DienstLogo';
 import MerkLogo from './merk/MerkLogo';
 import type { MailConnector } from './MailAccountWisselaar';
 import type { MailImapKoppelingPubliek } from '../shared/mail-aanbieders';
@@ -24,7 +24,7 @@ const initialsOf = (a?: Account) => ((a?.displayName || a?.email || '?').trim().
 export default function MailAccountBadge({ lang, accounts, activeAccountId, connectors, imap = [], onSelect, onManage, onAdd, onOpen, activeImapId = '', onSelectImap, activeMicrosoftId = '', onSelectMicrosoft, alleKanalenActief = false, onSelectAlleKanalen }: Props) {
   const t = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
   const [open, setOpen] = useState(false);
-  const [place, setPlace] = useState<{ top: number; maxHeight: number } | null>(null);
+  const [place, setPlace] = useState<{ top: number; right: number; maxHeight: number } | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const active = accounts.find((a) => a.id === activeAccountId) || accounts[0];
@@ -38,10 +38,22 @@ export default function MailAccountBadge({ lang, accounts, activeAccountId, conn
 
   useLayoutEffect(() => {
     if (!open || !trigger.current) return;
-    const rect = trigger.current.getBoundingClientRect();
-    const vv = window.visualViewport;
-    const height = vv ? vv.height : window.innerHeight;
-    setPlace({ top: Math.round(rect.bottom + 8), maxHeight: Math.max(160, Math.round(height - rect.bottom - 16)) });
+    const plaatsBijwerken = () => {
+      if (!trigger.current) return;
+      const rect = trigger.current.getBoundingClientRect();
+      const vv = window.visualViewport;
+      const height = vv ? vv.height : window.innerHeight;
+      const width = vv ? vv.width : window.innerWidth;
+      const right = Math.max(8, Math.min(Math.max(8, width - 348), Math.round(width - rect.right)));
+      setPlace({
+        top: Math.round(rect.bottom + 8),
+        right,
+        maxHeight: Math.max(160, Math.round(height - rect.bottom - 16)),
+      });
+    };
+    plaatsBijwerken();
+    window.addEventListener('resize', plaatsBijwerken, { passive: true });
+    return () => window.removeEventListener('resize', plaatsBijwerken);
   }, [open]);
   useEffect(() => {
     if (!open) return;
@@ -81,7 +93,7 @@ export default function MailAccountBadge({ lang, accounts, activeAccountId, conn
         </> : null}
       </button>
       {open && place && (
-        <div ref={menuRef} className="mail-account-badge-menu" role="menu" aria-label={t('Поштові скриньки', 'Mailboxen')} onKeyDown={menuToetsen} style={{ top: place.top, maxHeight: place.maxHeight }}>
+        <div ref={menuRef} className="mail-account-badge-menu" role="menu" aria-label={t('Поштові скриньки', 'Mailboxen')} onKeyDown={menuToetsen} style={{ top: place.top, right: place.right, maxHeight: place.maxHeight }}>
           <header role="none"><strong>{t('Поштові скриньки', 'Mailboxen')}</strong><small>{t('Оберіть, яку пошту показувати', 'Kies welke mailbox wordt getoond')}</small></header>
           <div className="mail-account-badge-list">
             {onSelectAlleKanalen && (

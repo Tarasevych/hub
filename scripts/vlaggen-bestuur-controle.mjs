@@ -72,6 +72,14 @@ for (const bestand of sqlBestanden) {
       prev.standaard = upd[2] === 'true';
     }
   }
+
+  for (const del of norm.matchAll(/DELETE\s+FROM\s+app\.feature_flags\s+WHERE\s+sleutel\s+(?:=\s*'([a-z0-9-]+)'|IN\s*\(([^)]+)\))/gi)) {
+    if (del[1]) {
+      sqlVlaggen.delete(del[1]);
+    } else if (del[2]) {
+      for (const k of del[2].matchAll(/'([a-z0-9-]+)'/g)) sqlVlaggen.delete(k[1]);
+    }
+  }
 }
 
 for (const sleutel of sqlVlaggen.keys()) {

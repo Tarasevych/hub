@@ -30,11 +30,11 @@ export async function main(): Promise<number> {
   check('вище за весь простір → займає всю висоту (64…692), прокрутка лише тоді', d.top === 64 && d.height === 628, JSON.stringify(d));
   check('прокрутка вмикається тільки коли natural > height', bron.includes("pop.style.overflowY=natural>height?'auto':'visible'"));
 
-  const mob = zc(lees('src/mail-mobiel.css'));
-  check('«⋮» на телефоні: зона дотику 44×44, але без фону, рамки й тіні', /\.mail-row-actions-more\{display:grid!important;place-items:center;width:44px!important;height:44px!important;padding:0;border:0;border-radius:50%;background:transparent!important;box-shadow:none!important;/.test(mob));
+  const mob = zc(lees('src/mail/mail-kern.css'));
+  check('«⋮» на телефоні: зона дотику 44×44, але без фону, рамки й тіні', /\.mail-row-actions-more\{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none/.test(mob));
   check('«⋮» на телефоні: м\'який підклад лише під час дотику/наведення/фокусу/відкритого меню', /\.mail-row-actions-more::before\{content:'';position:absolute;inset:5px;/.test(mob) && /\.mail-row-actions-more:is\(:hover,:active,:focus-visible,\[aria-expanded=true\]\)::before\{background:/.test(mob));
   check('«⋮» на телефоні: тонша іконка 18 px', /\.mail-row-actions-more svg\{position:relative;width:18px;height:18px;/.test(mob));
-  check('обгортка швидких дій на телефоні без рамки й скла «Макета»', /\.mail-row-hover-actions\{[^}]*border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;/.test(mob));
+  check('обгортка швидких дій на телефоні без рамки й скла «Макета»', /\.mail-row-hover-actions\{[^}]*border:0;-webkit-backdrop-filter:none;backdrop-filter:none/.test(mob));
 
   const tip = lees('src/ViewportKnopinfoLaag.tsx');
   check('підказка не показується для кнопки з відкритим меню і зникає, щойно меню відкрилося', tip.includes("target?.getAttribute('aria-expanded')!=='true'") && tip.includes("active.target.getAttribute('aria-expanded')==='true')setActive(null)") && tip.includes("attributeFilter:['data-tooltip','aria-expanded']"));

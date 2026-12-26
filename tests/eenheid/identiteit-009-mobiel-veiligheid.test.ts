@@ -99,7 +99,7 @@ export async function main(): Promise<number> {
   );
   check(
     'мобільна таблиця стилів identiteit-account.css забезпечує висоту дотику ≥ 44 px для груп і розділів та приховує опис груп на вузьких екранах',
-    accountCss.includes('@media (max-width: 700px)') &&
+    accountCss.includes('@media (max-width: 640px)') &&
       accountCss.includes('min-height: var(--tik-hoogte, 44px);') &&
       accountCss.includes('.ia-groep-tekst small {\n    display: none;'),
   );
@@ -112,8 +112,8 @@ export async function main(): Promise<number> {
     'редактор видимості меню має узгоджену 4-колонкову сітку (і 3 колонки на телефоні), а вкладені налаштування тем, меню, доступу й екрана входу адаптовано до 320 px',
     centrumCss.includes('grid-template-columns:40px minmax(0,1fr) 44px minmax(140px,190px)') &&
       centrumCss.includes('grid-template-columns:36px minmax(0,1fr) 44px') &&
-      am3Instellingen.includes('minmax(min(100%, 210px), 1fr)') &&
-      themaCss.includes('@media (max-width:560px)') &&
+      am3Instellingen.includes("className='am3-instellingen-kaart'") &&
+      themaCss.includes('@media (max-width:640px)') &&
       menuCss.includes('.menu-dock-transparantie{flex-wrap:wrap}') &&
       toegangCss.includes('.toegang-wijziging-details{grid-template-columns:1fr}') &&
       aanmeldVnextCss.includes('@media (max-width: 420px)') &&

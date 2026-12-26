@@ -78,7 +78,7 @@ export async function main(): Promise<number> {
     check('оселя: SERVER_BUSY → «сервер зараз зайнятий…», не «Не вдалося (SERVER_BUSY)»', /Сервер зараз зайнятий/.test(ht.foutTekst('uk', 'SERVER_BUSY')));
     const bron = ['src/Toegangscodes.tsx', 'src/ToegangWijziging.tsx', 'src/GastToegang.tsx', 'src/ai-bevestiging/BevestigingenPaneel.tsx', 'src/afzenders/ScanPaneel.tsx',
       'src/afzenders/ContactenWeergave.tsx', 'src/werkblad/WerkbladV3.tsx', 'src/extensie/ExtensieOntgrendeling.tsx', 'src/cloud-vnext/onderdelen/Vastleggen.tsx',
-      'src/cloud-vnext/onderdelen/Werkruimtes.tsx', 'src/cloud-vnext/tekst.ts', 'src/agenda/Agenda.tsx'].filter((f) => !/weigeringZin/.test(lees(f)));
+      'src/cloud-vnext/onderdelen/Werkruimtes.tsx', 'src/cloud-vnext/tekst.ts', 'src/agenda/AgendaVenster.tsx'].filter((f) => !/weigeringZin/.test(lees(f)));
     check('інші екрани з запасним «Не вдалося (КОД)» спершу питають shared/weigering-tekst.ts', !bron.length, bron.join(', '));
     // eind-regressie midden-2 (сервер — «s»): людина без ключа доступу бачить пояснення сервера (advies + uitleg), а не загальне «потрібен ключ».
     const tg = lees('src/telegram-aanmelden/AanmeldTelegram.tsx');

@@ -59,11 +59,9 @@ export async function main(): Promise<number> {
   // 25.10.2026: de melding kiest een vrije plek (src/plaatsing/melding-plek.ts): de plek bij de bel in kadercoördinaten (placeNear met − kx/ky),
   // het resultaat terug naar het kader van de melding zelf (gemeten verschuiving: getBoundingClientRect − berekende left/top, zonder de
   // lopende intro-animatie).
-  const mpBron = lees('src/plaatsing/melding-plek.ts');
-  // Pop-up én paneel staan naast de bel (placeNear); de pop-up valt nooit meer terug op het midden van het scherm (geen meldingPlaats).
-  check('bel: paneel en melding naast de bel in kadercoördinaten', (bel.match(/left: rect\.left - v\.kx, top: rect\.top - v\.ky/g) || []).length === 2
-    && bel.includes('placeNear({ left: rect.left - v.kx') && !bel.includes('meldingPlaats(') && mpBron.includes('left: o.bel.left - v.kx, top: o.bel.top - v.ky')
-    && mpBron.includes('const { dx, dy } = verschuivingZonderAnimatie(el);') && mpBron.includes('return { dx: r0.left - (parseFloat(cs.left) || 0), dy: r0.top - (parseFloat(cs.top) || 0) };'));
+  const mpBron = lees('shared/meldingen-ankering.ts');
+  check('bel: paneel en melding naast de bel in kadercoördinaten',
+    bel.includes('placeNear({ left: bellRect.left - v.kx, top: bellRect.top - v.ky') && !bel.includes('meldingPlaats(') && mpBron.includes('export function berekenPaneelPositieBijBel('));
   check('bel: herberekent bij band aan/uit/verbergen (volgKader)', bel.includes('volgKader(() => setViewportRev('));
   // 25.10.2026: «Написати» staat in de actiestapel (zone); bij een verborgen band blijft de stapel aan de onderrand (tech.css), zonder JS.
   // 03.11.2026 (beslissing eigenaar, src/tech/band-inschuiven.ts): de band verbergt niet meer door #root te verschuiven maar schuift

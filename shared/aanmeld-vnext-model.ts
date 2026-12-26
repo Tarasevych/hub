@@ -93,7 +93,7 @@ export type AanbiederOverzichtRij = {
 };
 export const AANMELD_AANBIEDERS: readonly AanmeldAanbieder[] = Object.freeze([
   { id: 'github', naam: 'GitHub', monogram: 'G', site: 'https://github.com/settings/developers', stand: 'sleutels-nodig',
-    uitleg: ['OAuth2 + PKCE вхід і прив’язка з вибором користувача: «Лише для входу» або «Вхід + сховища коду»; підтримка кількох акаунтів на профіль.', 'OAuth2 + PKCE aanmelden en koppelen met eigen keuze: «Alleen aanmelden» of «Aanmelden + codeopslag»; ondersteunt meerdere accounts per profiel.'],
+    uitleg: ['OAuth2 + PKCE вхід і прив’язка з вибором користувача: «Лише для входу» або «Вхід + сховища коду»; підтримка кількох облікових записів на профіль.', 'OAuth2 + PKCE aanmelden en koppelen met eigen keuze: «Alleen aanmelden» of «Aanmelden + codeopslag»; ondersteunt meerdere accounts per profiel.'],
     vereist: ['AANMELD_GITHUB_CLIENT_ID', 'AANMELD_GITHUB_CLIENT_SECRET'] },
   { id: 'microsoft', naam: 'Microsoft', monogram: 'M', site: 'https://login.microsoftonline.com', stand: 'sleutels-nodig',
     uitleg: ['Повний OAuth-контур (code flow, state+PKCE, перевірка id_token, прив’язка до ВАШОГО облікового запису) вже в коді; вмикається ключами власника.', 'Volledige OAuth-contour (code flow, state+PKCE, id_token-controle, koppeling aan UW account) staat in de code; de sleutels van de eigenaar zetten hem aan.'],

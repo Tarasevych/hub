@@ -5,7 +5,7 @@
 .mail-sched-trigger:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .mail-sched-count{padding:0 7px;border-radius:99px;background:var(--accent,#2f6f73);color:var(--text-on-accent);font-size:.75rem;font-weight:700}
 .mail-sched-pop{position:absolute;z-index:1300;right:0;bottom:calc(100% + 8px);width:min(380px,calc(100vw - 24px));max-height:min(75vh,600px);overflow:auto;display:grid;gap:8px;padding:12px;border-radius:14px;background:var(--panel,#fff);color:var(--text,#111);box-shadow:0 18px 48px rgba(0,0,0,.3),0 0 0 1px var(--line,#dce1e6)}
-@media(max-width:560px){.mail-sched-pop{position:fixed;left:8px;right:8px;bottom:8px;width:auto;max-height:82vh}}
+@media(max-width:640px){.mail-sched-pop{position:fixed;left:8px;right:8px;bottom:8px;width:auto;max-height:82vh}}
 .mail-sched-head{display:flex;align-items:center;justify-content:space-between}
 .mail-sched-head button{display:inline-grid;place-items:center;width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer}
 .mail-sched-head svg{width:16px;height:16px}

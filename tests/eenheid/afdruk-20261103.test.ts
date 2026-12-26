@@ -71,7 +71,7 @@ export async function main(): Promise<number> {
   check('open vensters en achterlagen vallen weg ([role=dialog], dialog, .modal-backdrop)', verborgen.has("[role='dialog']") && verborgen.has('dialog') && verborgen.has('.modal-backdrop'));
   check('REGRESSIE: gewone <button> en [role=button] worden NIET verborgen (een /agenten-rij is één knop met titel + status)', !verborgen.has('button') && !verborgen.has("[role='button']"));
   check('markeringen van afdruk.ts: ontgrendel en losmaken bestaan als regel', regelMet("[data-afdruk-auto~='ontgrendel']").some((x) => heeftDecl(x, 'overflow', /visible/) && heeftDecl(x, 'height', /auto/)) && regelMet("[data-afdruk-auto~='losmaken']").some((x) => heeftDecl(x, 'position', /static/)));
-  check('hulpklassen voor nieuwe pagina\'s: .afdruk-ontgrendel, .afdruk-nieuwe-pagina, .afdruk-blok, .afdruk-alleen (scherm: weg)', alleSelectors.has('.afdruk-ontgrendel') && alleSelectors.has('.afdruk-nieuwe-pagina') && alleSelectors.has('.afdruk-blok') && /@media\s+screen\s*\{\s*\.afdruk-alleen\s*\{\s*display:\s*none\s*!important/.test(css));
+  check('hulpklassen voor nieuwe pagina\'s: .afdruk-ontgrendel, .afdruk-nieuwe-pagina, .afdruk-blok, .afdruk-alleen (scherm: weg)', alleSelectors.has('.afdruk-ontgrendel') && alleSelectors.has('.afdruk-nieuwe-pagina') && alleSelectors.has('.afdruk-blok') && /@media\s+screen\s*\{\s*\.afdruk-alleen\s*\{\s*display:\s*none/.test(css));
   // Geen afkapping in de afdrukregels zelf.
   const slecht: string[] = [];
   for (const r of print) {

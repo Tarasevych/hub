@@ -5,7 +5,7 @@
 
 /* accentpalet — GELIJK aan ACCENT_KLEUREN in shared/menu-model.ts (eenheidstest). --a = hoofditem, --a2 = subitem (zelfde tint).
    --a-op = tekst/icoon op een vlak in --a (licht: wit, donker: bijna zwart). */
-.canonical-chrome{--a-op:#fff}:is(.canonical-chrome.theme-dark,.canonical-chrome.theme-plum-dark){--a-op:#0d1117}
+.canonical-chrome{--a-op:#fff}.canonical-chrome.theme-dark{--a-op:#0d1117}
 /* accentpalet (licht) */
 .canonical-chrome [data-accent='teal'],.zijbalk-voorbeeld [data-accent='teal']{--a:#0f766e;--a2:#3a8f88}
 .canonical-chrome [data-accent='violet'],.zijbalk-voorbeeld [data-accent='violet']{--a:#9333ea;--a2:#a95cee}
@@ -23,31 +23,31 @@
 .canonical-chrome [data-accent='bruin'],.zijbalk-voorbeeld [data-accent='bruin']{--a:#8b5a2b;--a2:#a27b55}
 .canonical-chrome [data-accent='wijnrood'],.zijbalk-voorbeeld [data-accent='wijnrood']{--a:#641131;--a2:#913b57}
 /* accentpalet (donker) */
-:is(.canonical-chrome.theme-dark,.canonical-chrome.theme-plum-dark) [data-accent='teal']{--a:#5eead4;--a2:#4db3a5}
-:is(.canonical-chrome.theme-dark,.canonical-chrome.theme-plum-dark) [data-accent='violet']{--a:#d8b4fe;--a2:#a48cc3}
-:is(.canonical-chrome.theme-dark,.canonical-chrome.theme-plum-dark) [data-accent='blauw']{--a:#7aa7ff;--a2:#6183c4}
-:is(.canonical-chrome.theme-dark,.canonical-chrome.theme-plum-dark) [data-accent='hemel']{--a:#67e8f9;--a2:#53b2c0}
-:is(.canonical-chrome.theme-dark,.canonical-chrome.theme-plum-dark) [data-accent='grafiet']{--a:#e6edf3;--a2:#afb5bc}
-:is(.canonical-chrome.theme-dark,.canonical-chrome.theme-plum-dark) [data-accent='oranje']{--a:#fdba74;--a2:#bf9160}
-:is(.canonical-chrome.theme-dark,.canonical-chrome.theme-plum-dark) [data-accent='groen']{--a:#4ade80;--a2:#3eaa69}
-:is(.canonical-chrome.theme-dark,.canonical-chrome.theme-plum-dark) [data-accent='limoen']{--a:#bef264;--a2:#92b955}
-:is(.canonical-chrome.theme-dark,.canonical-chrome.theme-plum-dark) [data-accent='indigo']{--a:#a5b4fc;--a2:#808cc2}
-:is(.canonical-chrome.theme-dark,.canonical-chrome.theme-plum-dark) [data-accent='oker']{--a:#fde047;--a2:#bfac40}
-:is(.canonical-chrome.theme-dark,.canonical-chrome.theme-plum-dark) [data-accent='grijs']{--a:#a1a1aa;--a2:#7d7f87}
-:is(.canonical-chrome.theme-dark,.canonical-chrome.theme-plum-dark) [data-accent='roze']{--a:#f9a8d4;--a2:#bc84a5}
-:is(.canonical-chrome.theme-dark,.canonical-chrome.theme-plum-dark) [data-accent='rood']{--a:#fca5a5;--a2:#be8183}
-:is(.canonical-chrome.theme-dark,.canonical-chrome.theme-plum-dark) [data-accent='bruin']{--a:#d6b48f;--a2:#a38c74}
-:is(.canonical-chrome.theme-dark,.canonical-chrome.theme-plum-dark) [data-accent='wijnrood']{--a:#e05a81;--a2:#c85574}
+.canonical-chrome.theme-dark [data-accent='teal']{--a:#5eead4;--a2:#4db3a5}
+.canonical-chrome.theme-dark [data-accent='violet']{--a:#d8b4fe;--a2:#a48cc3}
+.canonical-chrome.theme-dark [data-accent='blauw']{--a:#7aa7ff;--a2:#6183c4}
+.canonical-chrome.theme-dark [data-accent='hemel']{--a:#67e8f9;--a2:#53b2c0}
+.canonical-chrome.theme-dark [data-accent='grafiet']{--a:#e6edf3;--a2:#afb5bc}
+.canonical-chrome.theme-dark [data-accent='oranje']{--a:#fdba74;--a2:#bf9160}
+.canonical-chrome.theme-dark [data-accent='groen']{--a:#4ade80;--a2:#3eaa69}
+.canonical-chrome.theme-dark [data-accent='limoen']{--a:#bef264;--a2:#92b955}
+.canonical-chrome.theme-dark [data-accent='indigo']{--a:#a5b4fc;--a2:#808cc2}
+.canonical-chrome.theme-dark [data-accent='oker']{--a:#fde047;--a2:#bfac40}
+.canonical-chrome.theme-dark [data-accent='grijs']{--a:#a1a1aa;--a2:#7d7f87}
+.canonical-chrome.theme-dark [data-accent='roze']{--a:#f9a8d4;--a2:#bc84a5}
+.canonical-chrome.theme-dark [data-accent='rood']{--a:#fca5a5;--a2:#be8183}
+.canonical-chrome.theme-dark [data-accent='bruin']{--a:#d6b48f;--a2:#a38c74}
+.canonical-chrome.theme-dark [data-accent='wijnrood']{--a:#e05a81;--a2:#c85574}
 
 /* --------------------------------------------------------------- rail: breed genoeg, geen scrollbalk over iconen */
-@media(min-width:701px){
+@media(min-width: 641px){
   .canonical-chrome:not(.sidebar-drawer-mode) .canonical-sidebar{width:var(--zijbalk-rail);padding:8px 0 10px}
   .canonical-chrome:not(.sidebar-drawer-mode).sidebar-expanded .canonical-sidebar{width:min(316px,calc(100vw - var(--zijbalk-rail)));padding:8px 6px 10px}
   .canonical-chrome:not(.sidebar-drawer-mode).sidebar-hover .canonical-sidebar{background:color-mix(in srgb,var(--panel) 100%,var(--bg));box-shadow:14px 0 38px color-mix(in srgb,#000 18%,transparent);z-index:260}
   .canonical-chrome:not(.sidebar-pinned):not(.sidebar-drawer):not(.sidebar-drawer-mode):not([data-focus-mode='mail']) .canonical-workspace{padding-left:var(--zijbalk-rail)}
   .canonical-chrome:not(.sidebar-drawer-mode) .canonical-sidebar-edge-zone{width:calc(var(--zijbalk-rail) - 36px)}
   .canonical-chrome:not(.sidebar-pinned):not(.sidebar-drawer-mode) .google-mail-reader-backdrop{left:var(--zijbalk-rail)}
-  .canonical-chrome.sidebar-pinned:not(.sidebar-drawer-mode):not([data-dock='rechts']):not([data-dock='boven']):not([data-dock='onder']) :is(.google-mail-reader-backdrop,.google-mail-attachment-backdrop){left:min(316px,calc(100vw - var(--zijbalk-rail)))}
+  .canonical-chrome.sidebar-pinned:not(.sidebar-drawer-mode):not([data-dock='rechts']):not([data-dock='boven']):not([data-dock='onder']) :is(.google-mail-reader-backdrop, .google-mail-attachment-backdrop){left:min(316px,calc(100vw - var(--zijbalk-rail)))}
 }
 .zijbalk-scrollvak{position:relative;display:flex;flex-direction:column;flex:1;min-height:0}
 .zijbalk-scrollvak>.canonical-service-list{flex:1;min-height:0}
@@ -99,10 +99,10 @@
    klassiek: rustig monochroom; bij aanwijzen en voor het actieve item verschijnt de kleur van het onderdeel (actief iets groter). */
 .canonical-chrome .canonical-local-pages{--a-item:var(--a2,var(--a,var(--accent)))}
 .canonical-chrome .canonical-service-button:hover .menu-lucide-glyph,.canonical-chrome .canonical-service-button:focus-visible .menu-lucide-glyph{color:var(--a,var(--accent))}
-.canonical-chrome .canonical-local-page-button:hover :is(.menu-lucide-glyph,.mail-sidebar-icon-state svg,.lucide),.canonical-chrome .canonical-local-page-button:focus-visible :is(.menu-lucide-glyph,.mail-sidebar-icon-state svg,.lucide){color:var(--a-item)}
+.canonical-chrome .canonical-local-page-button:hover :is(.menu-lucide-glyph, .mail-sidebar-icon-state svg, .lucide),.canonical-chrome .canonical-local-page-button:focus-visible :is(.menu-lucide-glyph, .mail-sidebar-icon-state svg, .lucide){color:var(--a-item)}
 .canonical-chrome .canonical-service-button:hover,.canonical-chrome .canonical-local-page-button:hover{background:color-mix(in srgb,var(--a,var(--accent)) 8%,var(--zb-hover))}
 .canonical-chrome .canonical-service-group.active>.canonical-service-main-row>.canonical-service-button .menu-lucide-glyph{color:var(--a,var(--accent));stroke-width:2.15;transform:scale(1.12)}
-.canonical-chrome .canonical-local-page-button.active :is(.menu-lucide-glyph,.mail-sidebar-icon-state svg){color:var(--a-item);stroke-width:2.15;transform:scale(1.12)}
+.canonical-chrome .canonical-local-page-button.active :is(.menu-lucide-glyph, .mail-sidebar-icon-state svg){color:var(--a-item);stroke-width:2.15;transform:scale(1.12)}
 .canonical-chrome .canonical-service-group.active>.canonical-service-main-row>.canonical-service-button{background:color-mix(in srgb,var(--a,var(--accent)) 14%,transparent)}
 .canonical-chrome .canonical-local-page-button.active{background:color-mix(in srgb,var(--a-item) 16%,transparent)}
 .canonical-chrome .canonical-service-group.active>.canonical-service-main-row>.canonical-service-button .canonical-service-label{color:var(--text)}
@@ -110,7 +110,7 @@
 
 /* kleurrijk: elk onderdeel ALTIJD in zijn eigen kleur (icoon); subitems in de zachtere tint van dezelfde kleur */
 .canonical-chrome[data-icoon-stijl='kleur'] .canonical-service-button .menu-lucide-glyph{color:var(--a,var(--accent))}
-.canonical-chrome[data-icoon-stijl='kleur'] .canonical-local-page-button :is(.menu-lucide-glyph,.mail-sidebar-icon-state svg,.lucide){color:var(--a-item)}
+.canonical-chrome[data-icoon-stijl='kleur'] .canonical-local-page-button :is(.menu-lucide-glyph, .mail-sidebar-icon-state svg, .lucide){color:var(--a-item)}
 .canonical-chrome[data-icoon-stijl='kleur'] .canonical-service-button:hover,.canonical-chrome[data-icoon-stijl='kleur'] .canonical-local-page-button:hover{background:color-mix(in srgb,var(--a,var(--accent)) 12%,var(--zb-hover))}
 /* ICONEN-001 (16.11.2026): «У відтінку» — усі піктограми меню завжди в улюбленому відтінку (акцент облікового запису; без обраного відтінку — акцент палітри).
    Кольори служб і власні кольори пунктів у меню не діють; :not(#_is1) перемагає правила [data-accent] вище.
@@ -130,13 +130,13 @@
 .canonical-chrome:not(.sidebar-expanded) .canonical-local-pages:empty{display:none}
 .canonical-chrome:not(.sidebar-expanded) .canonical-local-pages{justify-items:center;box-sizing:border-box;width:44px;min-width:0;margin:2px auto 6px;padding:4px 0;border-radius:22px;background:color-mix(in srgb,var(--a,var(--accent)) 7%,color-mix(in srgb,var(--surface) 70%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--a,var(--accent)) 14%,transparent)}
 .canonical-chrome:not(.sidebar-expanded) .canonical-local-pages .canonical-local-page-button{display:grid;grid-template-columns:1fr;place-items:center;box-sizing:border-box;width:36px;min-width:36px;max-width:36px;height:36px;min-height:36px;margin:1px auto;padding:0;border-radius:50%;overflow:hidden}
-.canonical-chrome:not(.sidebar-expanded) .canonical-local-pages :is(.menu-lucide-glyph,.mail-sidebar-icon-state svg,.canonical-local-page-button>svg){width:17px;height:17px;min-width:17px}
-.canonical-chrome:not(.sidebar-expanded) .canonical-local-pages :is(.canonical-menu-icon-slot,.mail-sidebar-icon-state){display:grid;place-items:center;width:20px;height:20px;margin:0}
+.canonical-chrome:not(.sidebar-expanded) .canonical-local-pages :is(.menu-lucide-glyph, .mail-sidebar-icon-state svg, .canonical-local-page-button>svg){width:17px;height:17px;min-width:17px}
+.canonical-chrome:not(.sidebar-expanded) .canonical-local-pages :is(.canonical-menu-icon-slot, .mail-sidebar-icon-state){display:grid;place-items:center;width:20px;height:20px;margin:0}
 /* alleen tekst/tellers verbergen — het icoon (ook de eigen e-mailiconen) blijft */
 .canonical-chrome:not(.sidebar-expanded) .canonical-local-page-button>:not(.canonical-menu-icon-slot):not(.mail-sidebar-icon-state):not(svg):not(.menu-brand-glyph){display:none}
 /* e-mail levert een eigen submenu: zelfde cirkels, gecentreerd in de strook */
 .canonical-chrome:not(.sidebar-expanded) .canonical-local-navigation-slot .mail-sidebar-navigation{justify-items:center;width:100%;gap:1px}
-.canonical-chrome:not(.sidebar-expanded) .canonical-local-navigation-slot :is(.mail-sidebar-divider,.mail-sidebar-status){display:none}
+.canonical-chrome:not(.sidebar-expanded) .canonical-local-navigation-slot :is(.mail-sidebar-divider, .mail-sidebar-status){display:none}
 .canonical-chrome:not(.sidebar-expanded) .mail-sidebar-edit-menu{border:1px dashed color-mix(in srgb,var(--a-item) 40%,var(--line))}
 /* «Написати лист»: smal een gevulde cirkel (kleur van E-mail) zonder tekst; de animatie (envelop → pen) blijft */
 .canonical-chrome .mail-compose-pill{background:var(--a,#2d6a6d);color:var(--a-op,#fff);transition:background-color .18s ease,box-shadow .18s ease,transform .18s ease}
@@ -182,7 +182,7 @@
 .zijbalk-keuze label.actief .zijbalk-modus-icoon{color:var(--accent)}
 /* ── Fase B2/B3: «levend» menu — badges, sms-bellen, ⚙ in de werkbalk ─────────────────────────────────────────────── */
 .canonical-chrome{--mb-post:#1a5fd6;--mb-beveiliging:#dc2626;--mb-toegang:#c2570c;--mb-delen:#15803d;--mb-ai:#9333ea;--mb-systeem:#6b7280;--mb-tekst:#fff;--mb-ring:var(--panel,#fff)}
-:is(.canonical-chrome.theme-dark,.canonical-chrome.theme-plum-dark){--mb-post:#7aa7ff;--mb-beveiliging:#fca5a5;--mb-toegang:#fdba74;--mb-delen:#4ade80;--mb-ai:#d8b4fe;--mb-systeem:#a1a1aa;--mb-tekst:#0d1117}
+.canonical-chrome.theme-dark{--mb-post:#7aa7ff;--mb-beveiliging:#fca5a5;--mb-toegang:#fdba74;--mb-delen:#4ade80;--mb-ai:#d8b4fe;--mb-systeem:#a1a1aa;--mb-tekst:#0d1117}
 .menu-badge{--mb:var(--mb-systeem)}
 .menu-badge[data-categorie='post'],.menu-bel[data-categorie='post']{--mb:var(--mb-post)}
 .menu-badge[data-categorie='beveiliging'],.menu-bel[data-categorie='beveiliging']{--mb:var(--mb-beveiliging)}
@@ -343,20 +343,20 @@
 .zijbalk-werkbalk-bewerken svg{width:18px;height:18px;stroke-width:1.9}
 .zijbalk-werkbalk-bewerken:hover,.zijbalk-werkbalk-bewerken:focus-visible{background:var(--zb-hover);color:var(--text)}
 /* 24.10.2026: margin volledig (niet alleen links) — de geërfde onderrand 12 px van .sidebar-expanded .canonical-menu-toggle tilde ✎ 6 px boven foto en «Закрити». */
-.canonical-drawer-header .menu-lade-bewerken{flex:none;display:grid;place-items:center;width:40px!important;min-width:40px!important;height:40px;padding:0!important;margin:0 0 0 auto}
-.canonical-drawer-header .menu-lade-bewerken svg{width:20px;height:20px}
+.canonical-chrome .canonical-drawer-header .menu-lade-bewerken.menu-lade-bewerken{flex:none;display:grid;place-items:center;width:40px;min-width:40px;height:40px;padding:0;margin:0 0 0 auto}
+.canonical-chrome .canonical-drawer-header .menu-lade-bewerken.menu-lade-bewerken svg{width:20px;height:20px}
 .zijbalk-werkbalk-bewerken.actief{background:var(--panel);color:var(--accent);box-shadow:0 1px 4px var(--shadow)}
 .zijbalk-werkbalk-bewerken:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .menu-lade-bewerken.actief{color:var(--accent)}
 [data-menu-bewerken='ja'] [data-menu-sleutel]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-[data-menu-bewerken='ja'] :is(.canonical-service-main-row>.canonical-service-button,.canonical-local-page-button[data-menu-sleutel],.menu-start-tegel){cursor:grab;outline:1px dashed color-mix(in srgb,var(--a-item,var(--a,var(--accent))) 50%,transparent);outline-offset:-1px}
+[data-menu-bewerken='ja'] :is(.canonical-service-main-row>.canonical-service-button, .canonical-local-page-button[data-menu-sleutel], .menu-start-tegel){cursor:grab;outline:1px dashed color-mix(in srgb,var(--a-item,var(--a,var(--accent))) 50%,transparent);outline-offset:-1px}
 [data-menu-bewerken='ja'] .canonical-local-page-button:not([data-menu-sleutel]){opacity:.7}
 [data-menu-bewerken='ja'].sidebar-expanded .canonical-service-main-row>.canonical-service-button{position:relative;padding-right:26px}
 [data-menu-bewerken='ja'].sidebar-expanded .canonical-service-main-row>.canonical-service-button::after{content:'⠿';position:absolute;right:9px;top:50%;transform:translateY(-50%);color:var(--faint);font-size:.8rem;line-height:1}
 [data-menu-bewerken='ja'] [data-menu-kopie='ja']>.canonical-service-main-row>.canonical-service-button::before,[data-menu-bewerken='ja'] [data-menu-kopie='ja'].canonical-local-page-button::before{content:'⧉';position:absolute;left:2px;top:1px;color:var(--a,var(--accent));font-size:.75rem;line-height:1}
 [data-menu-bewerken='ja'] .canonical-service-list{padding-bottom:24px}
 [data-sleept='ja']{opacity:.35}
-html.menu-sleept,html.menu-sleept *{cursor:grabbing!important}
+html.menu-sleept,html.menu-sleept *{cursor:grabbing}
 .menu-sleep-geest{position:fixed;z-index:1000;left:0;top:0;display:flex;align-items:center;gap:8px;max-width:260px;padding:6px 12px 6px 8px;border-radius:999px;background:var(--panel);color:var(--text);box-shadow:0 12px 30px var(--shadow),0 0 0 2px var(--a,var(--accent));font-size:.84rem;font-weight:620;white-space:nowrap;pointer-events:none}
 .menu-sleep-geest>span:not(.canonical-menu-icon-slot){overflow:hidden;text-overflow:ellipsis}
 .menu-sleep-geest svg{width:18px;height:18px;color:var(--a,var(--accent))}
@@ -387,75 +387,75 @@ html.menu-sleept,html.menu-sleept *{cursor:grabbing!important}
 .menu-start-tegel small{color:var(--muted);font-size:.75rem}
 .menu-start .menu-leeg{flex:1;margin:0}
 
-@media(min-width:701px){
+@media(min-width: 641px){
   /* ---- menu rechts: gespiegeld */
-  .canonical-chrome[data-dock='rechts']{--canonical-command-inline-start:12px;--canonical-account-inline-reserve:calc(var(--zijbalk-rail) + 72px)}
-  .canonical-chrome[data-dock='rechts'] .canonical-sidebar{inset:0 0 0 auto;border-right:0;border-left:1px solid transparent}
-  .canonical-chrome[data-dock='rechts'].sidebar-expanded .canonical-sidebar{border-left-color:var(--line)}
-  .canonical-chrome[data-dock='rechts']:is(.sidebar-hover,[data-menu-bewerken='ja']:not(.sidebar-pinned)) .canonical-sidebar{box-shadow:-18px 0 46px var(--shadow)}
-  .canonical-chrome[data-dock='rechts'] .canonical-sidebar-edge-zone{inset:0 0 0 auto}
-  .canonical-chrome[data-dock='rechts'] .canonical-workspace{padding-left:24px!important;padding-right:var(--zijbalk-rail)}
-  .canonical-chrome[data-dock='rechts'].sidebar-pinned .canonical-workspace{padding-right:340px}
-  .canonical-chrome[data-dock='rechts']:has(.mail-functional.google-workspace-active) .canonical-workspace{padding-left:0!important;padding-right:var(--zijbalk-rail)}
-  .canonical-chrome[data-dock='rechts'].sidebar-pinned:has(.mail-functional.google-workspace-active) .canonical-workspace{padding-left:0!important;padding-right:min(316px,calc(100vw - var(--zijbalk-rail)))}
-  .canonical-chrome[data-dock='rechts'][data-focus-mode='mail'] .canonical-workspace{padding-right:24px}
-  .canonical-chrome[data-dock='rechts'] .canonical-account-anchor{right:calc(var(--zijbalk-rail) + 12px)}
-  .canonical-chrome[data-dock='rechts'].sidebar-pinned .canonical-account-anchor{right:330px}
-  .canonical-chrome[data-dock='rechts'] .canonical-notification-toast{right:calc(var(--zijbalk-rail) + 18px)}
-  .canonical-chrome[data-dock='rechts'].sidebar-pinned .canonical-notification-toast{right:358px}
-  .canonical-chrome[data-dock='rechts'] .zijbalk-werkbalk-paneel{left:auto;right:calc(var(--zijbalk-rail) + 6px)}
-  .canonical-chrome[data-dock='rechts'] .google-mail-reader-backdrop{left:0;right:var(--zijbalk-rail)}
-  .canonical-chrome[data-dock='rechts'].sidebar-pinned :is(.google-mail-reader-backdrop,.google-mail-attachment-backdrop){left:0;right:min(316px,calc(100vw - var(--zijbalk-rail)))}
-  .canonical-chrome[data-dock='rechts'].sidebar-expanded :is(.canonical-local-pages:not(.canonical-local-navigation-slot),.canonical-local-navigation-slot){margin:0 22px 6px 0;padding-left:0;padding-right:8px;border-left:0;border-right:2px solid color-mix(in srgb,var(--a,var(--accent)) 28%,var(--line))}
+  .canonical-chrome.canonical-chrome[data-dock='rechts']{--canonical-command-inline-start:12px;--canonical-account-inline-reserve:calc(var(--zijbalk-rail) + 72px)}
+  .canonical-chrome.canonical-chrome[data-dock='rechts'] .canonical-sidebar{inset:0 0 0 auto;border-right:0;border-left:1px solid transparent}
+  .canonical-chrome.canonical-chrome[data-dock='rechts'].sidebar-expanded .canonical-sidebar{border-left-color:var(--line)}
+  .canonical-chrome.canonical-chrome[data-dock='rechts']:is(.sidebar-hover,[data-menu-bewerken='ja']:not(.sidebar-pinned)) .canonical-sidebar{box-shadow:-18px 0 46px var(--shadow)}
+  .canonical-chrome.canonical-chrome[data-dock='rechts'] .canonical-sidebar-edge-zone{inset:0 0 0 auto}
+  .canonical-chrome.canonical-chrome[data-dock='rechts'] .canonical-workspace{padding-left:24px;padding-right:var(--zijbalk-rail)}
+  .canonical-chrome.canonical-chrome[data-dock='rechts'].sidebar-pinned .canonical-workspace{padding-right:340px}
+  .canonical-chrome.canonical-chrome[data-dock='rechts']:has(.mail-functional.google-workspace-active) .canonical-workspace{padding-left:0;padding-right:var(--zijbalk-rail)}
+  .canonical-chrome.canonical-chrome[data-dock='rechts'].sidebar-pinned:has(.mail-functional.google-workspace-active) .canonical-workspace{padding-left:0;padding-right:min(316px,calc(100vw - var(--zijbalk-rail)))}
+  .canonical-chrome.canonical-chrome[data-dock='rechts'][data-focus-mode='mail'] .canonical-workspace{padding-right:24px}
+  .canonical-chrome.canonical-chrome[data-dock='rechts'] .canonical-account-anchor{right:calc(var(--zijbalk-rail) + 12px)}
+  .canonical-chrome.canonical-chrome[data-dock='rechts'].sidebar-pinned .canonical-account-anchor{right:330px}
+  .canonical-chrome.canonical-chrome[data-dock='rechts'] .canonical-notification-toast{right:calc(var(--zijbalk-rail) + 18px)}
+  .canonical-chrome.canonical-chrome[data-dock='rechts'].sidebar-pinned .canonical-notification-toast{right:358px}
+  .canonical-chrome.canonical-chrome[data-dock='rechts'] .zijbalk-werkbalk-paneel{left:auto;right:calc(var(--zijbalk-rail) + 6px)}
+  .canonical-chrome.canonical-chrome[data-dock='rechts'] .google-mail-reader-backdrop{left:0;right:var(--zijbalk-rail)}
+  .canonical-chrome.canonical-chrome[data-dock='rechts'].sidebar-pinned :is(.google-mail-reader-backdrop, .google-mail-attachment-backdrop){left:0;right:min(316px,calc(100vw - var(--zijbalk-rail)))}
+  .canonical-chrome.canonical-chrome[data-dock='rechts'].sidebar-expanded :is(.canonical-local-pages:not(.canonical-local-navigation-slot),.canonical-local-navigation-slot){margin:0 22px 6px 0;padding-left:0;padding-right:8px;border-left:0;border-right:2px solid color-mix(in srgb,var(--a,var(--accent)) 28%,var(--line))}
 
   /* ---- dock boven/onder (Mac/tablet): iconen in een zwevende balk, transparantie via --dock-dekking */
-  .canonical-chrome:is([data-dock='boven'],[data-dock='onder']){--dock-hoogte:62px;--canonical-command-inline-start:12px;--canonical-account-inline-reserve:76px}
-  .canonical-chrome:is([data-dock='boven'],[data-dock='onder']) .canonical-sidebar{left:50%;right:auto;display:flex;flex-direction:row;align-items:center;gap:6px;width:auto!important;max-width:calc(100vw - 200px);height:var(--dock-hoogte);max-height:none;padding:6px 10px!important;transform:translateX(-50%);border:1px solid color-mix(in srgb,var(--line) 80%,transparent)!important;border-radius:22px;background:color-mix(in srgb,var(--panel) var(--dock-dekking,100%),transparent)!important;-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 10px 30px var(--shadow)!important;overflow:visible}
-  .canonical-chrome[data-dock='onder'] .canonical-sidebar{top:auto;bottom:10px}
-  .canonical-chrome[data-dock='boven'] .canonical-sidebar{top:8px;bottom:auto}
-  .canonical-chrome:is([data-dock='boven'],[data-dock='onder']) .zijbalk-scrollvak{flex:0 1 auto;flex-direction:row;min-width:0}
-  .canonical-chrome:is([data-dock='boven'],[data-dock='onder']) .canonical-service-list{display:flex;flex-direction:row;align-items:center;gap:4px;padding:0!important;overflow-x:auto;overflow-y:hidden}
-  .canonical-chrome:is([data-dock='boven'],[data-dock='onder'])[data-dock-vergroting='ja'] .canonical-service-list{overflow:visible}
-  .canonical-chrome:is([data-dock='boven'],[data-dock='onder']) :is(.menu-hoofdlijst,.menu-snelbalk){display:flex;flex-direction:row;align-items:center;gap:4px}
-  .canonical-chrome:is([data-dock='boven'],[data-dock='onder']) .menu-snelbalk{margin:0 4px 0 0;padding:0 8px 0 0;border-bottom:0;border-right:1px solid color-mix(in srgb,var(--line) 80%,transparent)}
-  .canonical-chrome:is([data-dock='boven'],[data-dock='onder']) .canonical-service-group{display:flex}
-  .canonical-chrome:is([data-dock='boven'],[data-dock='onder']) .canonical-service-group.dock-open>.canonical-service-main-row>.canonical-service-button{box-shadow:0 0 0 2px color-mix(in srgb,var(--a,var(--accent)) 55%,transparent)}
-  .canonical-chrome[data-dock='onder'] .canonical-service-group.active>.canonical-service-main-row::after,.canonical-chrome[data-dock='boven'] .canonical-service-group.active>.canonical-service-main-row::after{content:'';position:absolute;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--a,var(--accent))}
-  .canonical-chrome:is([data-dock='boven'],[data-dock='onder']) .canonical-service-main-row{position:relative}
-  .canonical-chrome[data-dock='onder'] .canonical-service-group.active>.canonical-service-main-row::after{bottom:-5px}
-  .canonical-chrome[data-dock='boven'] .canonical-service-group.active>.canonical-service-main-row::after{top:-5px}
-  .canonical-chrome:is([data-dock='boven'],[data-dock='onder']) .zijbalk-werkbalk.dock{order:3;display:flex;align-items:center;margin:0 0 0 2px;padding-left:6px;border-left:1px solid color-mix(in srgb,var(--line) 80%,transparent)}
-  .canonical-chrome:is([data-dock='boven'],[data-dock='onder']) .zijbalk-werkbalk.dock .zijbalk-werkbalk-knoppen{border:0;background:transparent}
-  .canonical-chrome:is([data-dock='boven'],[data-dock='onder']) .canonical-service-list .menu-leeg{width:36px;height:36px;margin:0;padding:0;border-radius:50%;font-size:0}
-  .canonical-chrome[data-dock='onder'] .canonical-workspace{padding:max(76px,calc(var(--plaats-boven-onder,62px) + 14px)) 24px calc(var(--dock-hoogte) + 30px)!important}
-  .canonical-chrome[data-dock='boven'] .canonical-workspace{padding:max(calc(var(--dock-hoogte) + 30px),calc(var(--plaats-boven-onder,62px) + 14px)) 24px 24px!important}
+  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']){--dock-hoogte:62px;--canonical-command-inline-start:12px;--canonical-account-inline-reserve:76px}
+  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) .canonical-sidebar{left:50%;right:auto;display:flex;flex-direction:row;align-items:center;gap:6px;width:auto;max-width:calc(100vw - 200px);height:var(--dock-hoogte);max-height:none;padding:6px 10px;transform:translateX(-50%);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:22px;background:color-mix(in srgb,var(--panel) var(--dock-dekking,100%),transparent);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 10px 30px var(--shadow);overflow:visible}
+  .canonical-chrome.canonical-chrome[data-dock='onder'] .canonical-sidebar{top:auto;bottom:10px}
+  .canonical-chrome.canonical-chrome[data-dock='boven'] .canonical-sidebar{top:8px;bottom:auto}
+  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) .zijbalk-scrollvak{flex:0 1 auto;flex-direction:row;min-width:0}
+  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) .canonical-service-list{display:flex;flex-direction:row;align-items:center;gap:4px;padding:0;overflow-x:auto;overflow-y:hidden}
+  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder'])[data-dock-vergroting='ja'] .canonical-service-list{overflow:visible}
+  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) :is(.menu-hoofdlijst, .menu-snelbalk){display:flex;flex-direction:row;align-items:center;gap:4px}
+  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) .menu-snelbalk{margin:0 4px 0 0;padding:0 8px 0 0;border-bottom:0;border-right:1px solid color-mix(in srgb,var(--line) 80%,transparent)}
+  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) .canonical-service-group{display:flex}
+  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) .canonical-service-group.dock-open>.canonical-service-main-row>.canonical-service-button{box-shadow:0 0 0 2px color-mix(in srgb,var(--a,var(--accent)) 55%,transparent)}
+  .canonical-chrome.canonical-chrome[data-dock='onder'] .canonical-service-group.active>.canonical-service-main-row::after,.canonical-chrome.canonical-chrome[data-dock='boven'] .canonical-service-group.active>.canonical-service-main-row::after{content:'';position:absolute;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--a,var(--accent))}
+  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) .canonical-service-main-row{position:relative}
+  .canonical-chrome.canonical-chrome[data-dock='onder'] .canonical-service-group.active>.canonical-service-main-row::after{bottom:-5px}
+  .canonical-chrome.canonical-chrome[data-dock='boven'] .canonical-service-group.active>.canonical-service-main-row::after{top:-5px}
+  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) .zijbalk-werkbalk.dock{order:3;display:flex;align-items:center;margin:0 0 0 2px;padding-left:6px;border-left:1px solid color-mix(in srgb,var(--line) 80%,transparent)}
+  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) .zijbalk-werkbalk.dock .zijbalk-werkbalk-knoppen{border:0;background:transparent}
+  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) .canonical-service-list .menu-leeg{width:36px;height:36px;margin:0;padding:0;border-radius:50%;font-size:0}
+  .canonical-chrome.canonical-chrome[data-dock='onder'] .canonical-workspace{padding:max(76px,calc(var(--plaats-boven-onder,62px) + 14px)) 24px calc(var(--dock-hoogte) + 30px)}
+  .canonical-chrome.canonical-chrome[data-dock='boven'] .canonical-workspace{padding:max(calc(var(--dock-hoogte) + 30px),calc(var(--plaats-boven-onder,62px) + 14px)) 24px 24px}
   /* BLOKKEN-001 (15.11.2026): меню-док знизу (або вгорі) плаває над сторінкою. scroll-padding тримає запас на його висоту,
      тож переходи до блоку («Справжнє налаштування», якорі) і Tab ставлять кнопку над доком, а не під ним.
      NL: ruimte voor het zwevende dock bij scrollIntoView, ankers en Tab. */
-  html:has(.canonical-chrome[data-dock='onder']),.canonical-chrome[data-dock='onder'] .canonical-workspace{scroll-padding-bottom:calc(var(--dock-hoogte,62px) + 24px)}
-  html:has(.canonical-chrome[data-dock='boven']),.canonical-chrome[data-dock='boven'] .canonical-workspace{scroll-padding-top:calc(var(--dock-hoogte,62px) + 24px)}
-  .canonical-chrome[data-dock='boven'] .mail-top-command-bar{top:calc(var(--dock-hoogte) + 16px)}
-  .canonical-chrome[data-dock='boven'] :is(.mail-search-filter-surface,.mail-advanced-search){top:calc(var(--dock-hoogte) + 66px)}
-  .canonical-chrome[data-dock='onder'] .canonical-connection-banner{bottom:calc(var(--dock-hoogte) + 26px)}
-  .canonical-chrome:is([data-dock='boven'],[data-dock='onder']) .google-mail-reader-backdrop{left:0}
+  html:has(.canonical-chrome.canonical-chrome[data-dock='onder']),.canonical-chrome.canonical-chrome[data-dock='onder'] .canonical-workspace{scroll-padding-bottom:calc(var(--dock-hoogte,62px) + 24px)}
+  html:has(.canonical-chrome.canonical-chrome[data-dock='boven']),.canonical-chrome.canonical-chrome[data-dock='boven'] .canonical-workspace{scroll-padding-top:calc(var(--dock-hoogte,62px) + 24px)}
+  .canonical-chrome.canonical-chrome[data-dock='boven'] .mail-top-command-bar{top:calc(var(--dock-hoogte) + 16px)}
+  .canonical-chrome.canonical-chrome[data-dock='boven'] :is(.mail-search-filter-surface, .mail-advanced-search){top:calc(var(--dock-hoogte) + 66px)}
+  .canonical-chrome.canonical-chrome[data-dock='onder'] .canonical-connection-banner{bottom:calc(var(--dock-hoogte) + 26px)}
+  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) .google-mail-reader-backdrop{left:0}
   /* vergroting: alleen schaal (geen herschikking), met marge zodat buren opschuiven */
   .canonical-chrome[data-dock-vergroting='ja'] .canonical-service-main-row>.canonical-service-button{transform:scale(var(--dock-schaal,1));margin-inline:calc((var(--dock-schaal,1) - 1) * 18px);transition:transform .12s ease-out,margin .12s ease-out}
-  .canonical-chrome[data-dock='onder'][data-dock-vergroting='ja'] .canonical-service-main-row>.canonical-service-button{transform-origin:center bottom}
-  .canonical-chrome[data-dock='boven'][data-dock-vergroting='ja'] .canonical-service-main-row>.canonical-service-button{transform-origin:center top}
+  .canonical-chrome.canonical-chrome[data-dock='onder'][data-dock-vergroting='ja'] .canonical-service-main-row>.canonical-service-button{transform-origin:center bottom}
+  .canonical-chrome.canonical-chrome[data-dock='boven'][data-dock-vergroting='ja'] .canonical-service-main-row>.canonical-service-button{transform-origin:center top}
   /* paneel met de pagina's van een dienst boven/onder het dock */
   .dock-paneel{position:fixed;z-index:410;width:280px;max-height:min(60vh,540px);overflow:auto;padding:8px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--text);box-shadow:0 16px 40px var(--shadow)}
   .dock-paneel-kop{padding:4px 10px 8px;color:var(--a,var(--muted));font-size:.78rem;font-weight:700}
-  .canonical-chrome .dock-paneel .canonical-local-pages:not(.canonical-local-navigation-slot){display:grid;gap:2px;justify-items:stretch;width:auto;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
-  .canonical-chrome:not(.sidebar-expanded) .dock-paneel .canonical-local-pages:not(.canonical-local-navigation-slot) .canonical-local-page-button{display:grid;grid-template-columns:30px minmax(0,1fr) auto;place-items:center start;width:100%;min-width:0;max-width:none;height:auto;min-height:36px;margin:0;padding:0 12px 0 4px;border-radius:999px;overflow:visible}
+  .canonical-chrome.canonical-chrome .dock-paneel .canonical-local-pages:not(.canonical-local-navigation-slot){display:grid;gap:2px;justify-items:stretch;width:auto;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+  .canonical-chrome.canonical-chrome:not(.sidebar-expanded) .dock-paneel .canonical-local-pages:not(.canonical-local-navigation-slot) .canonical-local-page-button{display:grid;grid-template-columns:30px minmax(0,1fr) auto;place-items:center start;width:100%;min-width:0;max-width:none;height:auto;min-height:36px;margin:0;padding:0 12px 0 4px;border-radius:999px;overflow:visible}
   /* de smalle-rail-regels verbergen alles behalve het icoon (hoge specificiteit); in het dockpaneel horen labels erbij */
-  .canonical-chrome:not(.sidebar-expanded) .dock-paneel :is(button,a) :is(.canonical-local-label,small,.menu-herkomst){display:block!important;visibility:visible;opacity:1;transform:none}
-  .canonical-chrome:not(.sidebar-expanded) .dock-paneel :is(button,a) .canonical-local-label{justify-self:start;max-width:100%}
+  .canonical-chrome.canonical-chrome:not(.sidebar-expanded) .dock-paneel :is(button, a) :is(.canonical-local-label, small, .menu-herkomst){display:block;visibility:visible;opacity:1;transform:none}
+  .canonical-chrome.canonical-chrome:not(.sidebar-expanded) .dock-paneel :is(button, a) .canonical-local-label{justify-self:start;max-width:100%}
   /* eigen navigatie van Пошта in het dockpaneel: de smalle-rail-regels (iconen in een kolom) terugdraaien */
-  .canonical-chrome .dock-paneel .canonical-local-navigation-slot{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
-  .canonical-chrome .dock-paneel .canonical-local-navigation-slot .mail-sidebar-navigation{justify-items:stretch!important;width:100%!important}
-  .canonical-chrome .dock-paneel .mail-sidebar-nav-button{display:grid!important;grid-template-columns:28px minmax(0,1fr) auto!important;align-items:center;justify-items:start;width:100%!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:34px;padding:0 10px 0 4px!important;border-radius:999px!important}
-  .canonical-chrome .dock-paneel .mail-sidebar-nav-button small{justify-self:end}
-  .canonical-chrome .dock-paneel .mail-compose-pill{width:auto!important;min-width:0!important;height:38px!important;margin:2px 0 6px!important;padding:0 14px!important;gap:8px!important;border-radius:999px!important;font-size:.85rem!important;line-height:1.2!important}
+  .canonical-chrome.canonical-chrome .dock-paneel .canonical-local-navigation-slot{display:block;width:100%;max-width:none;margin:0;padding:0;border:0;background:none;box-shadow:none}
+  .canonical-chrome.canonical-chrome .dock-paneel .canonical-local-navigation-slot .mail-sidebar-navigation{justify-items:stretch;width:100%}
+  .canonical-chrome.canonical-chrome .dock-paneel .mail-sidebar-nav-button{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;justify-items:start;width:100%;min-width:0;max-width:none;height:auto;min-height:34px;padding:0 10px 0 4px;border-radius:999px}
+  .canonical-chrome.canonical-chrome .dock-paneel .mail-sidebar-nav-button small{justify-self:end}
+  .canonical-chrome.canonical-chrome .dock-paneel .mail-compose-pill{width:auto;min-width:0;height:38px;margin:2px 0 6px;padding:0 14px;gap:8px;border-radius:999px;font-size:.85rem;line-height:1.2}
 }
 @media(prefers-reduced-motion:reduce){.canonical-chrome[data-dock-vergroting='ja'] .canonical-service-main-row>.canonical-service-button{transform:none!important;margin-inline:0!important;transition:none}}
 /* Налаштування → Меню: «Розташування й порядок меню» */
@@ -488,9 +488,9 @@ html.menu-sleept,html.menu-sleept *{cursor:grabbing!important}
    (ingeklapte) zijbalk, waar alleen het icoon te zien is. Kiest iemand zelf een kleur voor een punt (ItemOverride.kleur /
    ItemKopie.kleur → data-eigen-kleur='ja'), dan geldt die kleur daar net zo, in beide icoonstijlen. */
 .canonical-chrome .menu-snelbalk .canonical-service-button .menu-lucide-glyph{color:var(--a,var(--accent))}
-.canonical-chrome .menu-snelbalk .canonical-local-page-button :is(.menu-lucide-glyph,.lucide){color:var(--a-item,var(--a,var(--accent)))}
+.canonical-chrome .menu-snelbalk .canonical-local-page-button :is(.menu-lucide-glyph, .lucide){color:var(--a-item,var(--a,var(--accent)))}
 .canonical-chrome [data-eigen-kleur='ja']>.canonical-service-main-row>.canonical-service-button .menu-lucide-glyph{color:var(--a,var(--accent))}
-.canonical-chrome .canonical-local-page-button[data-eigen-kleur='ja'] :is(.menu-lucide-glyph,.mail-sidebar-icon-state svg,.lucide){color:var(--a-item,var(--a,var(--accent)))}
+.canonical-chrome .canonical-local-page-button[data-eigen-kleur='ja'] :is(.menu-lucide-glyph, .mail-sidebar-icon-state svg, .lucide){color:var(--a-item,var(--a,var(--accent)))}
 .canonical-chrome .menu-start-tegel[data-eigen-kleur='ja'] .menu-lucide-glyph{color:var(--a,var(--accent))}
 /* Ingeklapt is alleen het icoon zichtbaar: een gekleurde stip bij het icoon maakt het verschil ook dan duidelijk (en bij een
    monochroom icoon of hoog contrast). Alleen voor de snelbalk en voor zelf gekozen kleuren — niet voor het hele menu. */
@@ -517,9 +517,9 @@ html.menu-sleept,html.menu-sleept *{cursor:grabbing!important}
 .menu-snel-toevoegen button{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font:inherit;font-size:.8rem;cursor:pointer}
 .menu-snel-toevoegen button[disabled]{opacity:.45;cursor:default}
 .menu-snel-inline{width:14px;height:14px;margin-right:5px;vertical-align:-2px}
-@media (max-width:700px){.menu-snel-knoppen select{max-width:100%;flex:1 1 8rem}.menu-snel-lijst>li{gap:6px}}
+@media (max-width: 640px){.menu-snel-knoppen select{max-width:100%;flex:1 1 8rem}.menu-snel-lijst>li{gap:6px}}
 /* MOBIEL 21.10.2026 (stand «kleine-knop» < 40/44 px, «kleine-letter» < 12 px): tikvlak via min-height/padding = var(--tik-hoogte), geen opgeblazen iconen. */
-@media (max-width:700px){
+@media (max-width: 640px){
   /* «прокрутити меню» — 30×20 → 44×44 */
   .zijbalk-pijl{height:var(--tik-hoogte)}
   .zijbalk-pijl button{width:var(--tik-hoogte);min-height:var(--tik-hoogte)}
@@ -539,7 +539,7 @@ html.menu-sleept,html.menu-sleept *{cursor:grabbing!important}
 
 /* 29.10.2026 (hub op de telefoon, menu dicht): de lade-houder toont alleen ☰ — geen restjes eronder (lege scrollvak met pijlen,
    ruimtewissel, zones). De open lade (.sidebar-drawer) en de computer blijven ongemoeid. */
-.canonical-chrome.sidebar-drawer-mode:not(.sidebar-drawer) .canonical-sidebar :is(.zijbalk-scrollvak,[data-zijbalk-pijl],.zr){display:none!important}
+.canonical-chrome.canonical-chrome.sidebar-drawer-mode:not(.sidebar-drawer) .canonical-sidebar :is(.zijbalk-scrollvak, [data-zijbalk-pijl], .zr){display:none}
 
 /* Legenda in de bel van een menu-stip (UI notif-b): semantische staten uit staat-kleuren.css + categorieën. */
 .menu-bellen-legenda{display:flex;flex-wrap:wrap;gap:4px 10px;padding:0 0 6px;font-size:12px;color:var(--muted)}
@@ -555,12 +555,11 @@ html.menu-sleept,html.menu-sleept *{cursor:grabbing!important}
 .menu-bellen-legenda-item[data-categorie='ai']>i{background:var(--mb-ai)}
 
 /* Ярлики кнопок технічного профілю (UPD-007: охайне кругле обведення піктограми обраним кольором технічної смуги, без півмісяця зліва та без дубльованого маленького щитка). */
-.canonical-chrome :is(.canonical-menu-icon-slot,.menu-start-icoon),.menu-snel-voorbeeld{position:relative}
+.canonical-chrome :is(.canonical-menu-icon-slot, .menu-start-icoon),.menu-snel-voorbeeld{position:relative}
 .canonical-chrome [data-tech-yarlyk='ja']>.canonical-service-main-row .canonical-menu-icon-slot{width:32px;height:32px}
 .canonical-chrome .canonical-local-page-button[data-tech-yarlyk='ja'] .canonical-menu-icon-slot{width:26px;height:26px}
 .canonical-chrome:not(.sidebar-expanded) .canonical-local-pages .canonical-local-page-button[data-tech-yarlyk='ja']{overflow:visible}
-.canonical-chrome [data-tech-yarlyk='ja'] :is(.canonical-menu-icon-slot,.menu-start-icoon),
-.menu-snel-voorbeeld[data-tech-yarlyk='ja']{box-shadow:0 0 0 2px var(--tech-profiel-kleur,#f2b705);border-radius:50%;background:color-mix(in srgb,var(--tech-profiel-kleur,#f2b705) 12%,transparent)}
+.canonical-chrome [data-tech-yarlyk='ja'] :is(.canonical-menu-icon-slot, .menu-start-icoon),.menu-snel-voorbeeld[data-tech-yarlyk='ja']{box-shadow:0 0 0 2px var(--tech-profiel-kleur,#f2b705);border-radius:50%;background:color-mix(in srgb,var(--tech-profiel-kleur,#f2b705) 12%,transparent)}
 .canonical-chrome .menu-start-tegel[data-tech-yarlyk='ja']{border-color:var(--tech-profiel-kleur,#f2b705);box-shadow:inset 0 0 0 1px var(--tech-profiel-kleur,#f2b705)}
 .menu-snel-lijst>li[data-tech-yarlyk='ja']{border-color:color-mix(in srgb,var(--tech-profiel-kleur,#f2b705) 55%,var(--line));background:color-mix(in srgb,var(--tech-profiel-kleur,#f2b705) 6%,var(--panel))}
 
@@ -578,10 +577,9 @@ html.menu-sleept,html.menu-sleept *{cursor:grabbing!important}
 .menu-bellen .menu-bel .menu-bel-bevestig .menu-bel-keuze svg{width:13.5px;height:13.5px;flex:none}
 .menu-bellen .menu-bel .menu-bel-bevestig .menu-bel-keuze span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .menu-bellen .menu-bel .menu-bel-bevestig .menu-bel-keuze::after{content:'';position:absolute;left:0;right:0;top:50%;height:var(--tik-hoogte,44px);transform:translateY(-50%)}
-@media (max-width:380px){
+@media (max-width: 640px){
   .menu-bellen .menu-bel .menu-bel-bevestig{gap:4px}
-  .canonical-chrome .menu-bellen .menu-bel :is(button,a).menu-bel-keuze,
-  .menu-bellen .menu-bel .menu-bel-bevestig .menu-bel-keuze{padding:0 8px;gap:4px}
+  .canonical-chrome .menu-bellen .menu-bel :is(button, a).menu-bel-keuze,.menu-bellen .menu-bel .menu-bel-bevestig .menu-bel-keuze{padding:0 8px;gap:4px}
 }
 .canonical-chrome .menu-bellen .menu-bel a.menu-bel-keuze.is-fout,
 .menu-bellen .menu-bel .menu-bel-bevestig .menu-bel-keuze.is-fout{border-color:color-mix(in srgb,var(--staat-fout) 46%,var(--line));background:color-mix(in srgb,var(--staat-fout) 13%,var(--panel));color:var(--staat-fout)}

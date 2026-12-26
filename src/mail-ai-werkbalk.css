@@ -6,7 +6,7 @@
 .mail-ai-trigger:focus-visible,.mail-ai-undo:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .mail-ai-trigger[disabled]{opacity:.5;cursor:default}
 .mail-ai-pop{position:absolute;z-index:1300;left:0;bottom:calc(100% + 8px);width:min(380px,calc(100vw - 24px));max-height:min(70vh,560px);overflow:auto;display:grid;gap:4px;padding:10px;border-radius:14px;background:var(--panel,#fff);color:var(--text,#111);box-shadow:0 18px 48px rgba(0,0,0,.3),0 0 0 1px var(--line,#dce1e6)}
-@media(max-width:560px){.mail-ai-pop{position:fixed;left:8px;right:8px;bottom:8px;width:auto;max-height:80vh}}
+@media(max-width:640px){.mail-ai-pop{position:fixed;left:8px;right:8px;bottom:8px;width:auto;max-height:80vh}}
 .mail-ai-head{display:flex;align-items:center;justify-content:space-between}
 .mail-ai-head button{display:inline-grid;place-items:center;width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer}
 .mail-ai-head svg{width:16px;height:16px}

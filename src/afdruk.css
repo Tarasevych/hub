@@ -21,7 +21,7 @@
 
 @media screen {
   .afdruk-alleen {
-    display: none !important;
+    display: none;
   }
 }
 

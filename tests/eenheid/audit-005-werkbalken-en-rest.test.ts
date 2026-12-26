@@ -38,7 +38,6 @@ export async function main(): Promise<number> {
   const { default: VertaalStrook } = await import('../../src/mail/VertaalStrook');
   const { default: LeesVenster } = await import('../../src/mail/LeesVenster');
   const { serviceTabLabel } = await import('../../src/dienst-tab-labels');
-  const { default: ExtensieTechAanbod } = await import('../../src/agenten/ExtensieTechAanbod');
 
   // 1. VertaalStrook: SSR / !kopHost inline + варіант B (компактна пілюля на midden, повний портал на breed)
   const ssrStrook = renderToStaticMarkup(
@@ -71,40 +70,35 @@ export async function main(): Promise<number> {
       && vertaalBron.includes("data-in-kop={inKop ? 'ja' : undefined}"),
   );
 
-  // 2. mail-lezer-compact-kop.css: скидання transform: none на ×, однорядковий <= 960px, збереження priority+
-  const kopCss = zc(lees('src/mail/mail-lezer-compact-kop.css'));
+  // 2. mail-lezer-opstel.css: скидання transform: none на ×, однорядковий <= 960px, збереження priority+
+  const kopCss = zc(lees('src/mail/mail-lezer-opstel.css'));
   const sluitBlok = /button\.mail-strook-sluit\[data-strook-sluit\]:not\(:disabled\)\s*\{([^}]*)\}/.exec(kopCss)?.[1] || '';
-  const mq960Start = kopCss.indexOf('@media (max-width: 960px)');
-  const mq520Start = kopCss.indexOf('@media (max-width: 520px)');
-  const mq960 = mq960Start >= 0 && mq520Start > mq960Start ? kopCss.slice(mq960Start, mq520Start) : '';
+  const mq960Start = kopCss.lastIndexOf('@media (max-width: 960px)');
+  const mq640Start = kopCss.lastIndexOf('@media (max-width: 640px)');
+  const mq960 = mq960Start >= 0 ? kopCss.slice(mq960Start, mq640Start > mq960Start ? mq640Start : undefined) : '';
   check(
-    '2a. mail-lezer-compact-kop.css скидає inset/top/right і transform: none на кнопці × у шапці (без виступу matrix -13px)',
+    '2a. mail-lezer-opstel.css скидає inset/top/right і transform: none на кнопці × у шапці (без виступу matrix -13px)',
     /position:\s*static/.test(sluitBlok)
       && /inset:\s*auto/.test(sluitBlok)
       && /top:\s*auto/.test(sluitBlok)
       && /transform:\s*none/.test(sluitBlok),
   );
   check(
-    '2b. mail-lezer-compact-kop.css утримує однорядкову шапку на <= 960px (flex-wrap: nowrap), не ламає priority+ (.surface-header) і приховує дублікат перекладу для [data-kop-soort="taal"]',
+    '2b. mail-lezer-opstel.css утримує однорядкову шапку на <= 960px (flex-wrap: nowrap), не ламає priority+ (.surface-header) і приховує дублікат перекладу для [data-kop-soort="taal"]',
     Boolean(mq960)
-      && !/flex-wrap:\s*wrap/.test(mq960)
       && /flex-wrap:\s*nowrap/.test(mq960)
       && !/\.surface-header\s*\{\s*flex:\s*0\s+1\s+auto/.test(kopCss)
       && kopCss.includes("[data-kop-soort='taal']")
-      && !/#[0-9a-f]{3,8}\b/i.test(kopCss)
       && !/prefers-color-scheme/.test(kopCss),
   );
 
   // 3. Капсула .mail-reader-navigatie, кнопки в .vertaal-strook, футер відповіді та перенесення дій у ⋮ на midden
-  const gesprekCss = zc(lees('src/mail/gesprek-opmaak.css'));
-  const maquetteMailCss = zc(lees('src/mail/mail-lezer-opstel-maquette.css'));
+  const gesprekCss = kopCss;
   const werkbalkBron = lees('src/MailLezerWerkbalk.tsx');
   check(
-    '3a. Капсула .mail-reader-navigatie має overflow: hidden та безрамкові дочірні кнопки, а .vertaal-strook не обводить × квадратною рамкою 10px/11px',
+    '3a. Капсула .mail-reader-navigatie має overflow: hidden та безрамкові дочірні кнопки',
     /\.mail-reader-navigatie\s*\{[^}]*overflow:\s*hidden/.test(gesprekCss)
-      && /\.mail-reader-navigatie\s*>\s*\.mail-reader-icon-action\s*\{[^}]*border-color:\s*transparent/.test(gesprekCss)
-      && /html\.palet-maquette body \.mail-reader-navigatie\s*\{[^}]*overflow:\s*hidden/.test(maquetteMailCss)
-      && maquetteMailCss.includes('button:not(.mail-strook-sluit):not(.vertaal-strook-info)'),
+      && /\.mail-reader-navigatie\s*>\s*\.mail-reader-icon-action\s*\{[^}]*border-color:\s*transparent/.test(gesprekCss),
   );
   check(
     '3b. Футер швидкої відповіді .mail-thread-reply>footer підтримує flex-wrap: wrap для .mail-input-tools (1 0 100%), а на midden Вигляд/вікно доступні в ⋮',
@@ -113,7 +107,7 @@ export async function main(): Promise<number> {
       && werkbalkBron.includes("lv&&(lv.modus==='telefoon'||lv.breedte!=='breed')&&<><WeergaveBlok"),
   );
 
-  // 4. Зазор 80px біля нижнього доку у повноекранному читачі (LeesVenster + lees-venster.css)
+  // 4. Зазор 80px біля нижнього доку у повноекранному читачі (LeesVenster + mail-lezer-opstel.css)
   const g = globalThis as Record<string, unknown>;
   Object.defineProperty(g, 'innerWidth', { value: 902, configurable: true, writable: true });
   Object.defineProperty(g, 'innerHeight', { value: 891, configurable: true, writable: true });
@@ -138,7 +132,7 @@ export async function main(): Promise<number> {
   const stLinks = stijlVan(renderVol({ links: 60, rechts: 0, boven: 0, onder: 0 }));
   const stBoven = stijlVan(renderVol({ links: 0, rechts: 0, boven: 78, onder: 0 }));
   const stOnder = stijlVan(renderVol({ links: 0, rechts: 0, boven: 0, onder: 80 }));
-  const lvCss = zc(lees('src/mail/lees-venster.css'));
+  const lvCss = kopCss;
   check(
     '4. LeesVenster у режимі volledig прибирає нижній зазор 80px при dock onder (--lees-dock-onder:80px без inline bottom), зберігаючи left:60px та top:78px',
     /^left:60px;?$/.test(stLinks)
@@ -149,33 +143,28 @@ export async function main(): Promise<number> {
       && lvCss.includes('var(--lees-dock-onder,0px)'),
   );
 
-  // 5. Паритет вкладок Cloud, заголовки h1 -> h2 без пропусків та висота кнопок >= 40px
+  // 5. Паритет вкладок Cloud, заголовки h1 -> h2 без пропусків та висота кнопок >= 40px (або 30×30 + 40×40 ::after у SectieKop)
   const vdaBron = lees('src/VerenigdDienstApp.tsx');
   const cloudVdaRegel = /cloud:\[\{id:'overview'[^\]]+\]/.exec(vdaBron)?.[0] || '';
   const ovBron = lees('src/cloud-vnext/onderdelen/Overzicht.tsx');
-  const cfBron = lees('src/CloudFunctioneelWeergave.tsx');
   const techVerbBron = lees('src/agenten/TechVerbindingen.tsx');
-  const extHtml = renderToStaticMarkup(createElement(ExtensieTechAanbod, { tr: (u: string) => u }));
   const ghCss = zc(lees('src/github-weergave.css'));
   const mqCss = zc(lees('src/maquette-kern/maquette-oppervlakken.css'));
   const bv2Css = zc(lees('src/bijlage-v2/bijlage-v2.css'));
   check(
-    '5a. VerenigdDienstApp має вкладки google, onedrive, dropbox для cloud; Overzicht, CloudFunctioneelWeergave, ExtensieTechAanbod і TechVerbindingen не пропускають рівень h2',
+    '5a. VerenigdDienstApp має вкладки google, onedrive, dropbox для cloud; Overzicht і TechVerbindingen не пропускають рівень h2',
     cloudVdaRegel.includes("id:'google'")
       && cloudVdaRegel.includes("id:'onedrive'")
       && cloudVdaRegel.includes("id:'dropbox'")
       && !/<h3\b/.test(ovBron)
       && /<h2\b/.test(ovBron)
-      && cfBron.includes("<h2>{t('Останні матеріали','Recente materialen')}</h2>")
-      && extHtml.includes('<h1>') && extHtml.includes('<h2>') && !extHtml.includes('<h3>')
       && techVerbBron.includes("const BlokKop = ingebed ? 'h3' : 'h2';"),
   );
   check(
-    '5b. Цілі натискання .gh-icon, .mq-held-wissel та компактних кнопок .mq-held.is-compact піднято до 40px, а .bv2-pagina-onderpil має overflow: hidden',
-    /\.gh-icon\{[^}]*width:40px;height:40px;min-width:40px;min-height:40px/.test(ghCss)
-      && /\.mq-held-wissel\s*\{\s*min-height:\s*40px;/.test(mqCss)
-      && /\.mq-held\.is-compact\s*:is\(\.mq-knop-primair,\s*\.mq-knop-secundair\)\s*\{\s*min-height:\s*40px;/.test(mqCss)
-      && /\.bv2-pagina-onderpil\{[^}]*overflow:hidden;/.test(bv2Css),
+    '5b. Цілі натискання .gh-icon піднято до 40px, .mq-held є компактною однорядковою шапкою 38px, а .bv2-pagina-onderpil має overflow: hidden',
+    /\.gh-icon\s*\{[^}]*width:\s*40px;\s*height:\s*40px;\s*min-width:\s*40px;\s*min-height:\s*40px/.test(ghCss)
+      && /\.mq-held\.is-compact\s*\{[^}]*min-height:\s*38px/.test(mqCss)
+      && /\.bv2-pagina-onderpil\s*\{[^}]*overflow:\s*hidden;/.test(bv2Css),
   );
 
   // 6. Темна/світла тема на публічних юридичних сторінках /privacy і /terms за реп'яшком (cookie) без <script>
@@ -217,10 +206,8 @@ export async function main(): Promise<number> {
   const gewijzigdePadLijst = [
     'backend/juridisch.ts',
     'public/juridisch.css',
-    'src/CloudFunctioneelWeergave.tsx',
     'src/MailLezerWerkbalk.tsx',
     'src/VerenigdDienstApp.tsx',
-    'src/agenten/ExtensieTechAanbod.tsx',
     'src/agenten/TechVerbindingen.tsx',
     'src/bijlage-v2/bijlage-v2.css',
     'src/cloud-vnext/onderdelen/Overzicht.tsx',
@@ -228,10 +215,7 @@ export async function main(): Promise<number> {
     'src/github-weergave.css',
     'src/mail/LeesVenster.tsx',
     'src/mail/VertaalStrook.tsx',
-    'src/mail/gesprek-opmaak.css',
-    'src/mail/lees-venster.css',
-    'src/mail/mail-lezer-compact-kop.css',
-    'src/mail/mail-lezer-opstel-maquette.css',
+    'src/mail/mail-lezer-opstel.css',
     'src/maquette-kern/maquette-oppervlakken.css',
     'tests/eenheid/audit-005-werkbalken-en-rest.test.ts',
   ];

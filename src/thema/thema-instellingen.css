@@ -53,7 +53,7 @@
 .thema-accenten button i{display:block;flex:none;width:1.25rem;height:1.25rem;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(127,127,127,.4)}
 .thema-accenten button.active{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
 .thema-accenten button:focus-visible,.thema-soort-schakel input:focus-visible,.thema-effecten input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.thema-effecten{display:flex!important;align-items:center;gap:.7rem;max-width:28rem}
+.thema-effecten{display:flex;align-items:center;gap:.7rem;max-width:28rem}
 .thema-effecten input[type=range]{flex:1;min-width:0;width:auto;accent-color:var(--accent)}
 .thema-effecten output{min-width:3.2rem;font-variant-numeric:tabular-nums;text-align:right}
 /* Перемикач (15.11.2026): загальні правила .settings-center label{display:grid} і .settings-center input{width:100%;min-height:44px}
@@ -67,7 +67,7 @@
 .thema-soort-schakel.thema-soort-schakel input[role=switch]:checked{background:var(--a,var(--accent));border-color:var(--a,var(--accent))}
 .thema-soort-schakel.thema-soort-schakel input[role=switch]:checked::before{background:var(--text-on-accent,var(--panel));transform:translate(1.15rem,-50%)}
 @media (prefers-reduced-motion:reduce){.thema-soort-schakel.thema-soort-schakel input[role=switch],.thema-soort-schakel.thema-soort-schakel input[role=switch]::before{transition:none}}
-@media (max-width:560px){
+@media (max-width:640px){
   .thema-soort{grid-template-columns:1fr}
   .thema-pauze,.thema-knop{min-height:var(--tik-hoogte,44px)}
   .settings-center .thema-interval .thema-veld{flex-wrap:wrap;white-space:normal;width:100%}

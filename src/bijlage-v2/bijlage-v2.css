@@ -1,7 +1,7 @@
 /* Bijlageviewer v2 (vlag bijlage-viewer-v2). Alles hangt onder [data-bijlage-v2] of .bv2-*: zonder vlag geen enkel effect.
    Document eerst: één smalle kopregel (48 px), compacte groepen, pictogrammen met uitleg; panelen alleen op verzoek. */
 .google-mail-attachment-preview[data-bijlage-v2]{--bv2-ai:#6d4fd8;--bv2-ai-zacht:color-mix(in srgb,var(--bv2-ai) 13%,transparent);--bv2-h:44px;--bv2-r:10px}
-:where(html.theme-dark,html.theme-plum-dark) .google-mail-attachment-preview[data-bijlage-v2]{--bv2-ai:#b6a3ff}
+html.theme-dark .google-mail-attachment-preview[data-bijlage-v2]{--bv2-ai:#b6a3ff}
 
 /* ── Kop: één regel ── */
 html body .google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout]>header.bv2-kop{
@@ -189,18 +189,18 @@ html body .google-mail-attachment-preview[data-bijlage-v2][data-workbench-layout
 }
 
 /* ── Oude kopstijl (mail-werkruimte.css: «header a, header button» met rand en vlak) niet laten doorwerken ── */
-html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a,button).bv2-knop{border:0;border-radius:0;background:transparent;padding:0;box-shadow:none;min-height:0;color:var(--muted)}
-html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a,button).bv2-knop.met-label{padding:0 12px}
-html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a,button).bv2-knop:hover{color:var(--text)}
-html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a,button).bv2-knop.is-hoofd{color:var(--accent)}
-html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a,button).bv2-knop.is-ai{color:var(--bv2-ai)}
-html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a,button).bv2-knop[aria-pressed='true']:not(.is-ai){color:var(--accent)}
-html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a,button).bv2-knop:disabled{color:color-mix(in srgb,var(--muted) 45%,transparent)}
-html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a,button).bv2-knop[data-staat='gelukt']{color:var(--ok)}
-html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a,button).bv2-knop[data-staat='fout']{color:var(--danger)}
+html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a, button).bv2-knop{border:0;border-radius:0;background:transparent;padding:0;box-shadow:none;min-height:0;color:var(--muted)}
+html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a, button).bv2-knop.met-label{padding:0 12px}
+html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a, button).bv2-knop:hover{color:var(--text)}
+html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a, button).bv2-knop.is-hoofd{color:var(--accent)}
+html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a, button).bv2-knop.is-ai{color:var(--bv2-ai)}
+html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a, button).bv2-knop[aria-pressed='true']:not(.is-ai){color:var(--accent)}
+html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a, button).bv2-knop:disabled{color:color-mix(in srgb,var(--muted) 45%,transparent)}
+html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a, button).bv2-knop[data-staat='gelukt']{color:var(--ok)}
+html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a, button).bv2-knop[data-staat='fout']{color:var(--danger)}
 html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop .bv2-venster .bv2-knop[data-bv2='sluit']:hover{color:var(--danger)}
-html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a,button).bv2-menu-item{border:0;border-radius:8px;background:transparent;padding:0 12px;width:100%;justify-content:flex-start}
-html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a,button).bv2-menu-item:hover{background:var(--nav-hover,color-mix(in srgb,var(--text) 7%,transparent))}
+html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a, button).bv2-menu-item{border:0;border-radius:8px;background:transparent;padding:0 12px;width:100%;justify-content:flex-start}
+html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop :is(a, button).bv2-menu-item:hover{background:var(--nav-hover,color-mix(in srgb,var(--text) 7%,transparent))}
 html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop .bv2-zoom-waarde{border:0;background:transparent;padding:0 6px}
 html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop .bv2-tekstknop{border:1px solid var(--line);padding:0 10px}
 html body .google-mail-attachment-preview[data-bijlage-v2]>header.bv2-kop .bv2-tekstknop.is-hoofd{border-color:transparent;background:var(--accent);color:var(--text-on-accent,#fff)}

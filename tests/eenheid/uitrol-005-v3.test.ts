@@ -21,8 +21,9 @@ export async function main(): Promise<number> {
 
   const stroomKaart = readFileSync(resolve('src/uitrol/UitrolStroomKaart.tsx'), 'utf8');
   check('UitrolStroomKaart.tsx: не показує безумовний CheckCircle2, коли ketenIntegriteit.ok === false',
-    /stand\.ketenIntegriteit\.ok\s*\?\s*<CheckCircle2/.test(stroomKaart)
-    && /stand\.ketenIntegriteit\.ok\s*\?\s*<FileCheck2/.test(stroomKaart),
+    stroomKaart.includes('const ketenOk = Boolean(stand?.ketenIntegriteit?.ok')
+    && /ketenOk\s*\?\s*<CheckCircle2/.test(stroomKaart)
+    && /ketenOk\s*\?\s*<FileCheck2/.test(stroomKaart),
     'UitrolStroomKaart малює зелену галочку при порушенні хешів');
 
   check('src/uitrol/typen.ts: METHODE містить ключ nazorg',

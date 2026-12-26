@@ -34,10 +34,10 @@ const require = createRequire(import.meta.url);
 const WORTEL = process.cwd();
 const arg = (n, d = '') => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
 const CACHE = arg('--cache', join(WORTEL, 'rapporten/plaats-tekens-cache'));
-const UIT_BEELD = join(WORTEL, 'public/merk/plaats');
+const UIT_BEELD = join(WORTEL, 'backend/geo/plaats-tekens');
 const UIT_SRC = join(WORTEL, 'src/merk/plaats');
 const UA = 'MijnRuimtePlaatsTekens/1.0 (self-hosted; scripts/plaats-tekens-maken.mjs)';
-const MAAT = 96;
+const MAAT = 64;
 mkdirSync(join(CACHE, 'beeld'), { recursive: true });
 mkdirSync(UIT_BEELD, { recursive: true });
 mkdirSync(UIT_SRC, { recursive: true });
@@ -208,7 +208,7 @@ async function verkleiner() {
         if (x1 < 0) return null;
         const bw = x1 - x0 + 1, bh = y1 - y0 + 1, s = MAAT / Math.max(bw, bh);
         const tw = Math.max(1, Math.round(bw * s)), th = Math.max(1, Math.round(bh * s));
-        // Vlag: eigen verhouding (bv. 96×64), zodat hij als vlag te zien is; wapen: gecentreerd in 96×96.
+        // Vlag: eigen verhouding (bv. 64×43), zodat hij als vlag te zien is; wapen: gecentreerd in 64×64.
         const vlag = vorm === 'vlag'; const cw = vlag ? tw : MAAT, ch = vlag ? th : MAAT;
         const c = new OffscreenCanvas(cw, ch); const g = c.getContext('2d');
         g.imageSmoothingQuality = 'high';
@@ -217,7 +217,7 @@ async function verkleiner() {
         const p = g.getImageData(0, 0, cw, ch).data; let som = 0, n = 0, donker = 0;
         const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
         for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 128) { const L = 0.2126 * lin(p[i]) + 0.7152 * lin(p[i + 1]) + 0.0722 * lin(p[i + 2]); som += L; n++; if (L < 0.35) donker++; }
-        const blob = await c.convertToBlob({ type: 'image/webp', quality: 0.9 });
+        const blob = await c.convertToBlob({ type: 'image/webp', quality: 0.82 });
         const bytes = new Uint8Array(await blob.arrayBuffer()); let bin = ''; for (const x of bytes) bin += String.fromCharCode(x);
         return { webp: btoa(bin), helder: n ? som / n : 0, donkerDeel: n ? donker / n : 0 };
       }, { b64: buf.toString('base64'), mime, MAAT, vorm });

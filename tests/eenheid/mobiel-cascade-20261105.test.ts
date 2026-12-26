@@ -190,7 +190,7 @@ export async function main(): Promise<number> {
     check(`2b ${sel}: pc ongewijzigd ${pcWaarde}`, desk.every((v) => v === pcWaarde), desk.join('|'));
   }
   const afz = lees('src/afzenders/afzenders.css');
-  check('2c afzenders.css: dezelfde grens (≤700 px) voor de mobiele .afz-knop', /@media\s*\(max-width:\s*700px\)\s*\{[^}]*\.afz-knop[^{]*\{[^}]*min-height:\s*var\(--tik-hoogte\)/.test(afz.replace(/\/\*[\s\S]*?\*\//g, '')));
+  check('2c afzenders.css: dezelfde grens (≤640 px) voor de mobiele .afz-knop', /@media\s*\(max-width:\s*640px\)\s*\{[^}]*\.afz-knop[^{]*\{[^}]*min-height:\s*var\(--tik-hoogte\)/.test(afz.replace(/\/\*[\s\S]*?\*\//g, '')));
 
   // ------------------------------------------------------------------ 3. postaccounts: belvenster en schild
   const mah = css('src/mail-accounts-hub.css');

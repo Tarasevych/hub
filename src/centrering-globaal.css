@@ -14,13 +14,13 @@
 }
 
 .canonical-chrome .mq-schil {
-  transition: none !important;
+  transition: none;
 }
 
 /* 2. Симетричні бічні поля робочої області на ПК (від 701 px):
       ліворуч від бічної панелі рівно 24 px, праворуч до смуги прокручування рівно 24 px.
       Повноекранна пошта (google-workspace-active) і режим фокусу пошти не зачіпаються. */
-@media (min-width: 701px) {
+@media (min-width: 641px) {
   .canonical-chrome:not(.sidebar-pinned):not(.sidebar-drawer):not(.sidebar-drawer-mode):not([data-dock='rechts']):not([data-dock='boven']):not([data-dock='onder']):not([data-focus-mode='mail']):not(:has(.mail-functional.google-workspace-active)) .canonical-workspace {
     padding-left: calc(var(--zijbalk-rail, 60px) + 24px);
     padding-right: 24px;

@@ -45,8 +45,8 @@ import type {CanonicalServerNotification} from './canoniek-meldingen';
 import {isBeheerPagina} from '../shared/beheer-paginas';
 import {MENU_CATALOG,accountMenuIds,isSiteBeheer,menuPreferencesForRole,menuPreferencesFromPresentation,menuVoorOppervlak,normalizeMenuPreferences,type MenuItemId,type MenuPreferenceItem} from './menu-voorkeuren';
 import ProductEmptyState from './ProductLegeToestand';
-import MailSidebarNavigation from './MailZijbalkNavigatie';
-import MailComposeFloat from './MailOpstelZwevend';
+const MailSidebarNavigation=lazy(()=>import('./MailZijbalkNavigatie'));
+const MailComposeFloat=lazy(()=>import('./MailOpstelZwevend'));
 import {zijbalkVanServer} from './zijbalk-voorkeuren';
 import {weergaveVanServer} from './weergave-uiterlijk';
 import {leesGedeeldKoppelingUitPadOfZoek} from '../shared/cloud-vnext-model';
@@ -73,7 +73,7 @@ const preloadCurrentView=()=>{
   try{
     if((window as unknown as {__TSV_PRESENTATION__?:{session?:string}}).__TSV_PRESENTATION__?.session!=='known')return;
     const s=serviceFromLocation();
-    if(s==='mail')void import('./MailFunctioneelWeergave');
+    if(s==='mail'){void import('./MailFunctioneelWeergave');void import('./MailZijbalkNavigatie');void import('./MailOpstelZwevend')}
     else if(s==='identity')void import('./InstellingencentrumWeergave');
     else if(s==='ai')void import('./AIDienstWeergave');
     else if(s==='cloud'){
@@ -1076,7 +1076,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
         rechten={accountRechten(user)}
         items={!['new','pending','blocked','recoverable'].includes(state)?menuVoorOppervlak(menuPreferences,techRuimte?'technisch':'account'):[]}
         tabs={!['new','pending','blocked','recoverable'].includes(state)&&!(isSiteBeheer(service)&&tech.geladen&&!tech.profiel)?tabs:[]}
-        localNavigation={mailNavigationReady?<MailSidebarNavigation lang={lang} activeTab={tab} sourceOrigin={sourceOrigin} tabContext={tabContext()} ownerUserId={mailOwnerId} sessionReady={state==='authorized'} onNavigate={id=>{if(id===tab)return;setTab(id);writeLocalTab(service,id,lang)}}/>:undefined}
+        localNavigation={mailNavigationReady?<Suspense fallback={null}><MailSidebarNavigation lang={lang} activeTab={tab} sourceOrigin={sourceOrigin} tabContext={tabContext()} ownerUserId={mailOwnerId} sessionReady={state==='authorized'} onNavigate={id=>{if(id===tab)return;setTab(id);writeLocalTab(service,id,lang)}}/></Suspense>:undefined}
         activeTab={tab}
         onNavigateService={id=>navigateMenu(id)}
         onNavigateTab={id=>{if(id===tab&&!gedeeldCode)return;setTab(id);writeLocalTab(service,id,lang)}}
@@ -1100,7 +1100,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
                   ? content()
                   : <Suspense fallback={<section className='service-lazy-loading' aria-busy='true' aria-label={tr('Завантаження...','Laden...')}><p role='status'>{tr('Завантаження...','Laden...')}</p><i/><i/><i/></section>}>{content()}</Suspense>}
       </CanonicalChrome>
-      {service==='mail'&&state==='authorized'&&<MailComposeFloat lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext()} ownerUserId={user?.id||''} sessionReady={true}/>}
+      {service==='mail'&&state==='authorized'&&<Suspense fallback={null}><MailComposeFloat lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext()} ownerUserId={user?.id||''} sessionReady={true}/></Suspense>}
     </>
   );
 }

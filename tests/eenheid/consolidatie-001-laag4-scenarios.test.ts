@@ -1889,7 +1889,6 @@ test('L4-S12: Наскрізна цілісність усіх 14 сторожі
     'scripts/kleur-contrast-controle.mjs',
     'scripts/klant-servergrens-controle.mjs',
     'vite build',
-    'scripts/huis-maquette.mjs',
     'scripts/tech-bundels-controle.mjs',
     'scripts/bouw-extensie.mjs',
     'npm run build:server',

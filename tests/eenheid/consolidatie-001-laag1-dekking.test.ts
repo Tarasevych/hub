@@ -1305,7 +1305,7 @@ test('L1-G8-06: Група 8.6 — картка сповіщення про но
 // ГРУПА 9. Меню облікового запису (accountmenu-v3 + v2) та tech-ruimtes-v2-schaduw (6 перевірок)
 // ============================================================================
 
-test('L1-G9-01: Група 9.1 — читач src/accountmenu-v3/vlag.ts поважає серверне значення value: false навіть без metadata.test · accountmenu-v3/vlag.ts respecteert serverwaarde false', async () => {
+test('L1-G9-01: Група 9.1 — читач functievlag-lezen.ts поважає серверне значення value: false для accountmenu-v3 · functievlag-lezen.ts respecteert serverwaarde false', async () => {
   zorgBrowserOmgeving('https://hub.tarasevych.com', 'uk');
   const echteFetch = globalThis.fetch;
   try {
@@ -1323,23 +1323,22 @@ test('L1-G9-01: Група 9.1 — читач src/accountmenu-v3/vlag.ts пов�
     fv.vlaggenGebruiker('gebruiker-laag1-g9');
     await fv.laadVlaggen(true);
 
-    const v3Mod = await import('../../src/accountmenu-v3/vlag.ts');
-    const uitkomstBijServerUit = await v3Mod.laadAccountmenuV3Vlag(true);
+    const uitkomstBijServerUit = fv.vlagNu('accountmenu-v3', true);
     assert.equal(
       uitkomstBijServerUit,
       false,
-      'Коли сервер повертає для accountmenu-v3 стан value: false без metadata.test, laadAccountmenuV3Vlag(true) має повертати false',
+      'Коли сервер повертає для accountmenu-v3 стан value: false, vlagNu має повертати false',
     );
   } finally {
     globalThis.fetch = echteFetch;
   }
 });
 
-test('L1-G9-02: Група 9.2 — прапорці accountmenu-v3 та accountmenu-v2 увімкнені у стан «Для всіх» (aan = true, standaard = true) у базі даних · accountmenu-v3 en v2 ingeschakeld in database', async () => {
+test('L1-G9-02: Група 9.2 — прапорець accountmenu-v3 увімкнений у стан «Для всіх» (aan = true, standaard = true), а застарілий accountmenu-v2 вилучено · accountmenu-v3 ingeschakeld in database', async () => {
   const { rows } = await getPool('systeem').query<{ sleutel: string; aan: boolean; standaard: boolean }>(
     "SELECT sleutel, aan, standaard FROM app.feature_flags WHERE sleutel IN ('accountmenu-v3', 'accountmenu-v2') ORDER BY sleutel",
   );
-  assert.equal(rows.length, 2, 'Обидва прапорці accountmenu-v2 та accountmenu-v3 мають існувати у app.feature_flags');
+  assert.equal(rows.length, 1, 'Лише активний прапорець accountmenu-v3 має існувати у app.feature_flags');
   for (const r of rows) {
     assert.equal(r.aan, true, `Прапорець ${r.sleutel} у базі даних має мати aan = true`);
     assert.equal(r.standaard, true, `Прапорець ${r.sleutel} у базі даних має мати standaard = true`);
@@ -1382,51 +1381,23 @@ test('L1-G9-04: Група 9.4 — компонент CanoniekAccountMenu.tsx в
   );
 });
 
-test('L1-G9-05: Група 9.5 — функція schaduwAan у backend/tech-ruimtes-kern.ts керується прапорцем tech-ruimtes-v2-schaduw з бази даних без залежності від TECH_RUIMTES_V2_SCHADUW · schaduwAan via feature_flag', async () => {
+test('L1-G9-05: Група 9.5 — функція schaduwAan у backend/tech-ruimtes-kern.ts вимкнена назавжди без залежності від TECH_RUIMTES_V2_SCHADUW · schaduwAan uitgeschakeld', async () => {
   const bron = lees('backend/tech-ruimtes-kern.ts');
   assert.ok(
     !bron.includes("process.env.TECH_RUIMTES_V2_SCHADUW === '1'"),
-    'У backend/tech-ruimtes-kern.ts має бути прибрана прихована ручна змінна process.env.TECH_RUIMTES_V2_SCHADUW на користь єдиного реєстру app.feature_flags',
+    'У backend/tech-ruimtes-kern.ts має бути прибрана прихована ручна змінна process.env.TECH_RUIMTES_V2_SCHADUW',
   );
   const brug = await laadServerBrug();
   const srv = await gedeeldeServer();
-  const sys = getPool('systeem');
-  const oorspronkelijk = await sys.query<{ aan: boolean; standaard: boolean }>(
-    "SELECT aan, standaard FROM app.feature_flags WHERE sleutel = 'tech-ruimtes-v2-schaduw'",
-  );
-  const oudeEnv = process.env.TECH_RUIMTES_V2_SCHADUW;
-  try {
-    delete process.env.TECH_RUIMTES_V2_SCHADUW;
-    await sys.query("UPDATE app.feature_flags SET aan = true, standaard = true WHERE sleutel = 'tech-ruimtes-v2-schaduw'");
-    brug.vlagCacheLeeg();
-    const aanWaarde = await brug.schaduwAan(srv.eigenaarUserId);
-    assert.equal(aanWaarde, true, 'При увімкненому прапорці tech-ruimtes-v2-schaduw у БД schaduwAan має повертати true без process.env');
-
-    process.env.TECH_RUIMTES_V2_SCHADUW = '1';
-    await sys.query("UPDATE app.feature_flags SET aan = false, standaard = false WHERE sleutel = 'tech-ruimtes-v2-schaduw'");
-    brug.vlagCacheLeeg();
-    const uitWaarde = await brug.schaduwAan(srv.eigenaarUserId);
-    assert.equal(uitWaarde, false, 'При вимкненому прапорці у БД schaduwAan має повертати false навіть за наявності TECH_RUIMTES_V2_SCHADUW у середовищі');
-  } finally {
-    if (oudeEnv === undefined) delete process.env.TECH_RUIMTES_V2_SCHADUW; else process.env.TECH_RUIMTES_V2_SCHADUW = oudeEnv;
-    if (oorspronkelijk.rows[0]) {
-      await sys.query("UPDATE app.feature_flags SET aan = $1, standaard = $2 WHERE sleutel = 'tech-ruimtes-v2-schaduw'", [
-        oorspronkelijk.rows[0].aan,
-        oorspronkelijk.rows[0].standaard,
-      ]);
-    }
-    brug.vlagCacheLeeg();
-  }
+  assert.equal(await brug.schaduwAan(srv.eigenaarUserId), false, 'schaduwAan має повертати false після завершення переходу на tech-ruimtes-v2');
 });
 
-test('L1-G9-06: Група 9.6 — обгортки меню облікового запису миттєво оновлюють стан при події mr:vlaggen-vernieuwd · accountmenu-vlaggen reageren op mr:vlaggen-vernieuwd', async () => {
-  for (const pad of ['src/accountmenu-v3/vlag.ts', 'src/accountmenu-v2/vlag.ts']) {
-    const inhoud = lees(pad);
-    assert.ok(
-      inhoud.includes('mr:vlaggen-vernieuwd') || inhoud.includes('useVlag') || inhoud.includes('functievlag-lezen'),
-      `Клієнтська обгортка ${pad} має реагувати на подію mr:vlaggen-vernieuwd або делегувати до спільного читача functievlag-lezen`,
-    );
-  }
+test('L1-G9-06: Група 9.6 — читач functievlag-lezen миттєво оновлює стан при події mr:vlaggen-vernieuwd · functievlag-lezen reageert op mr:vlaggen-vernieuwd', async () => {
+  const inhoud = lees('src/functievlag-lezen.ts');
+  assert.ok(
+    inhoud.includes('mr:vlaggen-vernieuwd'),
+    'Спільний читач src/functievlag-lezen.ts має реагувати на подію mr:vlaggen-vernieuwd',
+  );
 });
 
 // ============================================================================
@@ -2364,24 +2335,13 @@ test('L1-G17-02: Група 17.2 — кожен прапорець у app.featur
 test('L1-G17-03: Група 17.3 — усі 19 клієнтських обгорток прапорців реактивно оновлюються при події mr:vlaggen-vernieuwd · alle client-vlagwrappers werken reactief bij mr:vlaggen-vernieuwd', async () => {
   const wrappers = [
     'src/foto/foto-vlaggen.ts',
-    'src/huis/huis-vlag.ts',
-    'src/aanmeld-vnext/aanmeld-vlag.ts',
     'src/accountmenu-v2/vlag.ts',
-    'src/accountmenu-v3/vlag.ts',
-    'src/afstemming-vnext/afstemming-vlag.ts',
-    'src/agenda/v3/agenda-vlag.ts',
     'src/apparaat-bevestiging/vlag.ts',
     'src/bijlage-v2/vlag.ts',
-    'src/cloud-vnext/cloud-vlag.ts',
     'src/integraties/catalogus-vlag.ts',
-    'src/mail-zoeken-v2/vlag.ts',
-    'src/meldingen/v2/vlag.ts',
-    'src/meldingen/v2/vlag-uitleg.ts',
-    'src/notities/notities-vlag.ts',
     'src/tech/ruimtes/ruimtes-vlag.ts',
     'src/telegram-aanmelden/vlag.ts',
     'src/uitrol/uitrol-vlag.ts',
-    'src/verbindingen/verbindingen-vlag.ts',
   ];
   const nietReactief = wrappers.filter((pad) => {
     const inhoud = lees(pad);
@@ -2561,7 +2521,6 @@ test('L1-G18-05: Група 18.5 — конвеєр складання package.j
     'scripts/kleur-contrast-controle.mjs',
     'scripts/klant-servergrens-controle.mjs',
     'vite build',
-    'scripts/huis-maquette.mjs',
     'scripts/tech-bundels-controle.mjs',
     'scripts/bouw-extensie.mjs',
     'npm run build:server',

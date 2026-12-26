@@ -608,12 +608,12 @@ export default function TelegramArchief({
               </label>
 
               <label className='ut-schakel'>
-                <input type='checkbox' checked={autoPubliceerNaInstallatie} onChange={(e) => setAutoPubliceerNaInstallatie(e.target.checked)} data-ut-tg-autopubliceer />
+                <input data-hulp='uitrol.telegram-archief-verplicht' type='checkbox' checked={autoPubliceerNaInstallatie} onChange={(e) => setAutoPubliceerNaInstallatie(e.target.checked)} data-ut-tg-autopubliceer />
                 <span>{tr(lang, 'Автоматично публікувати повну картку випуску («Де результат», Гілка та PR, GitHub Releases, .tar.gz, SHA-256, пакет передачі .zip) після встановлення', 'Na elke installatie automatisch de volledige uitgavekaart («Waar is het resultaat», Tak en PR, GitHub Releases, .tar.gz, SHA-256, overdrachtspakket .zip) publiceren')}</span>
               </label>
 
               <label className='ut-schakel'>
-                <input type='checkbox' checked={metSchermafdrukken} onChange={(e) => setMetSchermafdrukken(e.target.checked)} data-ut-tg-schermafdrukken />
+                <input data-hulp='uitrol.telegram-archief-verplicht' type='checkbox' checked={metSchermafdrukken} onChange={(e) => setMetSchermafdrukken(e.target.checked)} data-ut-tg-schermafdrukken />
                 <span>{tr(lang, 'Додавати до публікації фотографії порівняння «До і Після» (voor / na)', 'Vergelijkingsfoto’s «Vóór en Na» (voor / na) bij de publicatie meesturen')}</span>
               </label>
 
@@ -698,6 +698,7 @@ export default function TelegramArchief({
 
             <label className='ut-schakel'>
               <input
+                data-hulp='uitrol.telegram-archief-actief'
                 type='checkbox'
                 checked={autoVerlaatVreemdeChats}
                 onChange={(e) => setAutoVerlaatVreemdeChats(e.target.checked)}

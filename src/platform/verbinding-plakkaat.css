@@ -486,7 +486,7 @@
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 640px) {
   .canonical-connection-banner.vp-kaart {
     max-width: none;
     max-height: calc(100dvh - 74px);
@@ -522,4 +522,4 @@
     max-height: 135px;
   }
 }
-@media (max-width:700px){.vp-knop{min-height:var(--tik-hoogte)}}
+@media (max-width:640px){.vp-knop{min-height:var(--tik-hoogte)}}

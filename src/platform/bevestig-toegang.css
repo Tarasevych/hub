@@ -81,7 +81,6 @@ html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-
 .bevestig-toegang-melding{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:1001;max-width:calc(100% - 32px);padding:10px 14px;border-radius:10px;background:#1d6b4a;color:#fff;font-size:.9rem;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 
 html.theme-dark{--ap-op-accent:#10201f}
-html.theme-plum-dark{--ap-op-accent:#2a1024}
 .bevestig-toegang-melding[data-fout]{background:#8a2c22}
 
 /* In het gezamenlijke venster (vensters.tsx): geen eigen rand/schaduw; breedte van het venster. */
@@ -121,7 +120,7 @@ html body .venster.bevestig-toegang-venster .bevestig-toegang details.bevestig-t
 .bevestig-toegang-extra-kop svg{width:12.5px;height:12.5px;flex:0 0 auto;color:var(--boot-accent,#2f6f73)}
 .bevestig-toegang-extra[open] summary{margin-bottom:4px}
 /* STAPOP-OMSCHR-001: технічна адреса дії без опису — дрібно, у згорнутих «Подробицях», не головним текстом. */
-.bevestig-toegang-details{margin:3px 0 0;font-size:.74rem;color:var(--muted,var(--boot-muted,#6a7580))}
+.bevestig-toegang-details{margin:3px 0 0;font-size:.76rem;color:var(--muted,var(--boot-muted,#6a7580))}
 .bevestig-toegang-details summary{cursor:pointer;width:max-content;max-width:100%}
 .bevestig-toegang-details p{margin:3px 0 0;overflow-wrap:anywhere}
 .bevestig-toegang-details code{font-size:.72rem}

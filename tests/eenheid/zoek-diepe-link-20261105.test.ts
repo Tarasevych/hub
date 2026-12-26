@@ -76,11 +76,11 @@ export async function main(): Promise<number> {
   // 1d. de pagina's lezen ze echt (bron)
   const mailSrc = lees('src/MailWerkruimte.tsx');
   check('1d mail: opent het bericht (openMessageById) in de postbus van open_mail_account, daarna de bijlage (openAttachment)', /diepeWaarde\(location\.search,DIEPE_PARAMS\.bericht\)/.test(mailSrc) && /void openMessageById\(doel\.bericht,doelAccount\)/.test(mailSrc) && /void openAttachment\(detail\.id,gevonden,lijst,wacht\.account\)/.test(mailSrc) && /koppeling\.email\.toLowerCase\(\)/.test(mailSrc));
-  const driveSrc = lees('src/DriveBrowser.tsx');
-  check('1d Drive: opent in het account van open_drive_principal, één keer per pagina', /DIEPE_PARAMS\.drivePrincipal/.test(driveSrc) && /openFileGedaan\.current=true/.test(driveSrc));
-  check('1d agenda: zoekt google:<agenda>:<gebeurtenis> in het overzicht en opent het venster', /diepeWaarde\(location\.search, DIEPE_PARAMS\.afspraak\)/.test(lees('src/agenda/Agenda.tsx')) && /void openItem\(item\)/.test(lees('src/agenda/Agenda.tsx')));
-  check('1d notities (oud en vNext): open_item_id → bewerker; vNext haalt de notitie op (ook buiten de eerste pagina)', /if \(n\) start\(n\)/.test(lees('src/HubNotities.tsx')) && /notitiesClient\.een\(id\)/.test(lees('src/notities/NotitiesPagina.tsx')));
-  check('1d cloud: niet gevonden → melding en parameter weg (vroeger bleef hij stil hangen)', /Елемент із пошуку не знайдено в хмарі/.test(lees('src/CloudFunctioneelWeergave.tsx')));
+  const driveSrc = lees('src/cloud-vnext/CloudPagina.tsx');
+  check('1d Drive (Cloud vNext): geeft open_drive_principal één keer door naar Bron', /DIEPE_PARAMS\.drivePrincipal/.test(driveSrc) && /cvn-drive-open/.test(driveSrc));
+  check('1d agenda (v3): zoekt google:<agenda>:<gebeurtenis> in het overzicht en opent het detail', /diepeWaarde\(location\.search, DIEPE_PARAMS\.afspraak\)/.test(lees('src/agenda/v3/AgendaPagina.tsx')) && /setDetail\(item\)/.test(lees('src/agenda/v3/AgendaPagina.tsx')));
+  check('1d notities (vNext): open_item_id haalt de notitie op (ook buiten de eerste pagina)', /notitiesClient\.een\(id\)/.test(lees('src/notities/NotitiesPagina.tsx')));
+  check('1d cloud: niet gevonden → melding en parameter weg', /Файл не знайдено/.test(lees('src/cloud-vnext/onderdelen/Bestanden.tsx')) && /wisDiepeParams\(DIEPE_PARAMS\.item\)/.test(lees('src/cloud-vnext/CloudPagina.tsx')));
   check('1d bord: elke taak op mcp/board draagt data-zoek-doel; focus-doel leest ?doel=', /data-zoek-doel=\{`bord:\$\{task\.id\}`\}/.test(lees('src/McpDienstWeergave.tsx')) && /doelSelector\(doel\)/.test(lees('src/platform/focus-doel.ts')));
 
   // 2-5. de catalogus
@@ -129,15 +129,7 @@ function B(){return <div><button>{tr('Кнопка Б','Knop B')}</button>{y && 
   check('7 dagVanItem: onzin → leeg', dagVanItem({ begin: 'gisteren', heleDag: false }) === '');
   const gm = lees('src/MailWerkruimte.tsx');
   check('7 Gmail: de bijlage pas beoordelen als de volledige brief er is (de voorlopige rij heeft geen bijlagen)', /detail\.id!==wacht\.bericht\|\|detailLoading\)return;/.test(gm) && /\},\[detail,detailLoading\]\);/.test(gm));
-  const db = lees('src/DriveBrowser.tsx');
-  check('7 oude Drive-browser: met een diepe link geen hervatting van de vorige sessie (die zou het bestand vervangen); principalId getypeerd', /if\(startAtRoot\|\|initialOpenFileId\)/.test(db) && /principalId\?:string\}/.test(db) && /item\.principalId===principal/.test(db));
-  // 8. Bugbot op PR #31: de oude cloudpagina zocht open_item_id alleen in de bootstrap (een deel van een grote bibliotheek)
-  const cf = lees('src/CloudFunctioneelWeergave.tsx'), cpl = lees('backend/cloud-platform.ts');
-  check('8 oude cloud: item buiten de bootstrap → /items/:id/open bij de server, «niet gevonden» pas als de server het niet kent', /void openItem\(stub, true\)/.test(cf) && /uitZoek && \/NOT_FOUND\|ANDERE_RUIMTE\/\.test/.test(cf) && /encodeURIComponent\(gegeven\.id\)/.test(cf));
-  // Bugbot (2e ronde): het item buiten de bootstrap staat niet in data.items, dus saveResume stuurde bij een energie-/focuswissel
-  // currentItemId '' en wiste het resume. Nu blijft het resume-item staan (de server controleert de eigenaar opnieuw).
-  const sr = cf.slice(cf.indexOf('const saveResume'), cf.indexOf('const toggleFocus'));
-  check('8 oude cloud: saveResume houdt het resume-item buiten data.items vast (geen stil wissen na een diepe link)', /uitResume = !item && Boolean\(requestedItemId\) && requestedItemId === data\.resume\?\.currentItemId/.test(sr) && /itemId = item\?\.id \|\| \(uitResume \? requestedItemId : ''\)/.test(sr) && /uitResume \? data\.resume\?\.currentWorkspaceId/.test(sr));
+  const cpl = lees('backend/cloud-platform.ts');
   check('8 server: /items/:id/open geeft titel en werkruimte mee (eigenaar via ownerItem)', /const kop = \{ title: String\(item\.title \|\| ''\), workspaceId/.test(cpl) && /ownerItem\(auth\.user\.id, ctx\.params\.id\)/.test(cpl));
   check('contract: de parameternamen', DIEPE_PARAMS.bericht === 'open_message_id' && DIEPE_PARAMS.item === 'open_item_id' && DIEPE_PARAMS.bestand === 'open_file_id' && DIEPE_PARAMS.afspraak === 'open_event_id');
   return einde();

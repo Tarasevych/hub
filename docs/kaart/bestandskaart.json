@@ -319,10 +319,6 @@
       "nieuw": "src/BeheerDiagnostiekWeergave.tsx"
     },
     {
-      "oud": "src/AdminKeysView.tsx",
-      "nieuw": "src/BeheerSleutelsWeergave.tsx"
-    },
-    {
       "oud": "src/AdminOverviewView.tsx",
       "nieuw": "src/BeheerOverzichtWeergave.tsx"
     },
@@ -333,10 +329,6 @@
     {
       "oud": "src/AgentSetupWizard.tsx",
       "nieuw": "src/AgentInrichtingStappenplan.tsx"
-    },
-    {
-      "oud": "src/AgentsPanel.tsx",
-      "nieuw": "src/AgentenPaneel.tsx"
     },
     {
       "oud": "src/ApiPlatformView.tsx",
@@ -359,10 +351,6 @@
       "nieuw": "src/CanoniekVerbindingBand.tsx"
     },
     {
-      "oud": "src/CanonicalConsolidationView.tsx",
-      "nieuw": "src/CanoniekConsolidatieWeergave.tsx"
-    },
-    {
       "oud": "src/CanonicalNotificationCenter.tsx",
       "nieuw": "src/CanoniekMeldingencentrum.tsx"
     },
@@ -383,10 +371,6 @@
       "nieuw": "src/GitHubWeergave.tsx"
     },
     {
-      "oud": "src/GlobalSearchPanel.tsx",
-      "nieuw": "src/GlobaalZoekPaneel.tsx"
-    },
-    {
       "oud": "src/GoogleMailWorkspace.tsx",
       "nieuw": "src/MailWerkruimte.tsx"
     },
@@ -405,10 +389,6 @@
     {
       "oud": "src/IdentityAdminView.tsx",
       "nieuw": "src/IdentiteitBeheerWeergave.tsx"
-    },
-    {
-      "oud": "src/LanguageFlag.tsx",
-      "nieuw": "src/TaalVlag.tsx"
     },
     {
       "oud": "src/MailAccountSwitcher.tsx",
@@ -787,10 +767,6 @@
       "nieuw": "src/MailSectieMenu.tsx"
     },
     {
-      "oud": "src/MailSectionSelect.tsx",
-      "nieuw": "src/MailSectieKeuze.tsx"
-    },
-    {
       "oud": "src/MailSecurityEditor.tsx",
       "nieuw": "src/MailBeveiligingBewerker.tsx"
     },
@@ -839,10 +815,6 @@
       "nieuw": "src/MailAbonnementenWeergave.tsx"
     },
     {
-      "oud": "src/MailSystemAttentionBuckets.tsx",
-      "nieuw": "src/MailSysteemAandachtGroepen.tsx"
-    },
-    {
       "oud": "src/MailThreadContent.tsx",
       "nieuw": "src/MailGesprekInhoud.tsx"
     },
@@ -853,10 +825,6 @@
     {
       "oud": "src/MailThreatPreview.tsx",
       "nieuw": "src/MailDreigingVoorbeeld.tsx"
-    },
-    {
-      "oud": "src/MailTranslationBar.tsx",
-      "nieuw": "src/MailVertalingBalk.tsx"
     },
     {
       "oud": "src/MailVttRpgEditor.tsx",
@@ -879,10 +847,6 @@
       "nieuw": "src/McpReservekopieenKaart.tsx"
     },
     {
-      "oud": "src/McpConnectorPanel.tsx",
-      "nieuw": "src/McpConnectorPaneel.tsx"
-    },
-    {
       "oud": "src/McpConsentModal.tsx",
       "nieuw": "src/McpToestemmingVenster.tsx"
     },
@@ -901,10 +865,6 @@
     {
       "oud": "src/MenuCustomizer.tsx",
       "nieuw": "src/MenuAanpasser.tsx"
-    },
-    {
-      "oud": "src/NotificationPanelBody.tsx",
-      "nieuw": "src/MeldingenpaneelInhoud.tsx"
     },
     {
       "oud": "src/OwnerIdentityAuthorize.tsx",
@@ -1035,20 +995,8 @@
       "nieuw": "src/canoniek-omlijsting.css"
     },
     {
-      "oud": "src/canonical-copy.ts",
-      "nieuw": "src/canoniek-teksten.ts"
-    },
-    {
       "oud": "src/canonical-events.ts",
       "nieuw": "src/canoniek-gebeurtenissen.ts"
-    },
-    {
-      "oud": "src/canonical-governance.css",
-      "nieuw": "src/canoniek-bestuur.css"
-    },
-    {
-      "oud": "src/canonical-implementation-truth.css",
-      "nieuw": "src/canoniek-implementatie-waarheid.css"
     },
     {
       "oud": "src/canonical-navigation.ts",
@@ -1123,14 +1071,6 @@
       "nieuw": "src/github-weergave.css"
     },
     {
-      "oud": "src/global-search.css",
-      "nieuw": "src/globaal-zoek.css"
-    },
-    {
-      "oud": "src/google-mail-workspace.css",
-      "nieuw": "src/mail-werkruimte.css"
-    },
-    {
       "oud": "src/hub-block-data.ts",
       "nieuw": "src/hub-blok-gegevens.ts"
     },
@@ -1151,10 +1091,6 @@
       "nieuw": "src/taal-vlag.css"
     },
     {
-      "oud": "src/mail-advanced-search.css",
-      "nieuw": "src/mail-geavanceerd-zoeken.css"
-    },
-    {
       "oud": "src/mail-ai-toolbar.css",
       "nieuw": "src/mail-ai-werkbalk.css"
     },
@@ -1173,14 +1109,6 @@
     {
       "oud": "src/mail-attachment-loader.ts",
       "nieuw": "src/mail-bijlage-lader.ts"
-    },
-    {
-      "oud": "src/mail-attachment-strip.css",
-      "nieuw": "src/mail-bijlage-strook.css"
-    },
-    {
-      "oud": "src/mail-attachment-workbench.css",
-      "nieuw": "src/mail-bijlage-werkbank.css"
     },
     {
       "oud": "src/mail-attachment-workbench.ts",
@@ -1239,24 +1167,12 @@
       "nieuw": "src/mail-kleurstalen.css"
     },
     {
-      "oud": "src/mail-compact-reading-options.css",
-      "nieuw": "src/mail-compact-lees-opties.css"
-    },
-    {
       "oud": "src/mail-compose-api.ts",
       "nieuw": "src/mail-opstel-api.ts"
     },
     {
-      "oud": "src/mail-compose-editor.css",
-      "nieuw": "src/mail-opstel-bewerker.css"
-    },
-    {
       "oud": "src/mail-compose-menu-plaats.ts",
       "nieuw": "src/mail-opstel-menu-plaats.ts"
-    },
-    {
-      "oud": "src/mail-compose-plaats.ts",
-      "nieuw": "src/mail-opstel-plaats.ts"
     },
     {
       "oud": "src/mail-database-binary.ts",
@@ -1367,24 +1283,12 @@
       "nieuw": "src/mail-lettertype-inhoud.ts"
     },
     {
-      "oud": "src/mail-format-catalog.ts",
-      "nieuw": "src/mail-formaat-catalogus.ts"
-    },
-    {
-      "oud": "src/mail-format-qa.ts",
-      "nieuw": "src/mail-formaat-qa.ts"
-    },
-    {
       "oud": "src/mail-forward-attachment-dialog.css",
       "nieuw": "src/mail-doorstuur-bijlage-dialoog.css"
     },
     {
       "oud": "src/mail-forward-pdf.ts",
       "nieuw": "src/mail-doorstuur-pdf.ts"
-    },
-    {
-      "oud": "src/mail-functional.css",
-      "nieuw": "src/mail-functioneel.css"
     },
     {
       "oud": "src/mail-gamedev-capabilities.ts",
@@ -1431,10 +1335,6 @@
       "nieuw": "src/mail-invoer-hulpmiddelen.css"
     },
     {
-      "oud": "src/mail-layered-inbox.css",
-      "nieuw": "src/mail-gelaagd-postvak.css"
-    },
-    {
       "oud": "src/mail-legal-archive-extended.ts",
       "nieuw": "src/mail-juridisch-archief-uitgebreid.ts"
     },
@@ -1479,10 +1379,6 @@
       "nieuw": "src/mail-medisch.css"
     },
     {
-      "oud": "src/mail-message-body.css",
-      "nieuw": "src/mail-bericht-tekst.css"
-    },
-    {
       "oud": "src/mail-message-capabilities.ts",
       "nieuw": "src/mail-bericht-mogelijkheden.ts"
     },
@@ -1491,24 +1387,12 @@
       "nieuw": "src/mail-bericht-inhoud.ts"
     },
     {
-      "oud": "src/mail-minimized-viewer.css",
-      "nieuw": "src/mail-geminimaliseerde-kijker.css"
-    },
-    {
-      "oud": "src/mail-minimum-row.css",
-      "nieuw": "src/mail-minimum-rij.css"
-    },
-    {
       "oud": "src/mail-ml-capabilities.ts",
       "nieuw": "src/mail-ml-mogelijkheden.ts"
     },
     {
       "oud": "src/mail-ml-content.ts",
       "nieuw": "src/mail-ml-inhoud.ts"
-    },
-    {
-      "oud": "src/mail-mobile.css",
-      "nieuw": "src/mail-mobiel.css"
     },
     {
       "oud": "src/mail-music-capabilities.ts",
@@ -1537,14 +1421,6 @@
     {
       "oud": "src/mail-network.css",
       "nieuw": "src/mail-netwerk.css"
-    },
-    {
-      "oud": "src/mail-new-message.css",
-      "nieuw": "src/mail-nieuw-bericht.css"
-    },
-    {
-      "oud": "src/mail-overlay-surface.css",
-      "nieuw": "src/mail-overlay-oppervlak.css"
     },
     {
       "oud": "src/mail-pdf-profile.ts",
@@ -1591,20 +1467,12 @@
       "nieuw": "src/mail-aanbieder-toestand.ts"
     },
     {
-      "oud": "src/mail-quick-settings.css",
-      "nieuw": "src/mail-snelle-instellingen.css"
-    },
-    {
       "oud": "src/mail-reader-ai.css",
       "nieuw": "src/mail-lezer-ai.css"
     },
     {
       "oud": "src/mail-reader-document.ts",
       "nieuw": "src/mail-lezer-document.ts"
-    },
-    {
-      "oud": "src/mail-reader-enhancements.css",
-      "nieuw": "src/mail-lezer-verbeteringen.css"
     },
     {
       "oud": "src/mail-reader-n09-dialog.css",
@@ -1621,14 +1489,6 @@
     {
       "oud": "src/mail-reader-search.css",
       "nieuw": "src/mail-lezer-zoek.css"
-    },
-    {
-      "oud": "src/mail-reader-toolbar.css",
-      "nieuw": "src/mail-lezer-werkbalk.css"
-    },
-    {
-      "oud": "src/mail-row-quick-actions.css",
-      "nieuw": "src/mail-rij-snelle-acties.css"
     },
     {
       "oud": "src/mail-schedule-menu.css",
@@ -1659,10 +1519,6 @@
       "nieuw": "src/mail-zoek.ts"
     },
     {
-      "oud": "src/mail-section-menu.css",
-      "nieuw": "src/mail-sectie-menu.css"
-    },
-    {
       "oud": "src/mail-security-capabilities.ts",
       "nieuw": "src/mail-beveiliging-mogelijkheden.ts"
     },
@@ -1681,10 +1537,6 @@
     {
       "oud": "src/mail-settings-scaffold.css",
       "nieuw": "src/mail-instellingen-geraamte.css"
-    },
-    {
-      "oud": "src/mail-sidebar-navigation.css",
-      "nieuw": "src/mail-zijbalk-navigatie.css"
     },
     {
       "oud": "src/mail-smart-inbox.ts",
@@ -1723,14 +1575,6 @@
       "nieuw": "src/mail-abonnementen.css"
     },
     {
-      "oud": "src/mail-system-attention.css",
-      "nieuw": "src/mail-systeem-aandacht.css"
-    },
-    {
-      "oud": "src/mail-thread-editor.css",
-      "nieuw": "src/mail-gesprek-bewerker.css"
-    },
-    {
       "oud": "src/mail-threat-capabilities.ts",
       "nieuw": "src/mail-dreiging-mogelijkheden.ts"
     },
@@ -1741,18 +1585,6 @@
     {
       "oud": "src/mail-threat.css",
       "nieuw": "src/mail-dreiging.css"
-    },
-    {
-      "oud": "src/mail-translation-bar.css",
-      "nieuw": "src/mail-vertaling-balk.css"
-    },
-    {
-      "oud": "src/mail-unread-focus.css",
-      "nieuw": "src/mail-ongelezen-focus.css"
-    },
-    {
-      "oud": "src/mail-ux-review-20261021.css",
-      "nieuw": "src/mail-ux-beoordeling-20261021.css"
     },
     {
       "oud": "src/mail-view-preferences-cache.ts",
@@ -1809,10 +1641,6 @@
     {
       "oud": "src/mobile-ux.css",
       "nieuw": "src/mobiel-ux.css"
-    },
-    {
-      "oud": "src/notification-panel.css",
-      "nieuw": "src/meldingenpaneel.css"
     },
     {
       "oud": "src/notification-position.ts",
@@ -2351,10 +2179,6 @@
       "nieuw": "src/uitrol/recent-v3/uitrol-recent-v3-looptijd.ts"
     },
     {
-      "oud": "src/uitrol/TabsRij.tsx",
-      "nieuw": "src/uitrol/TabbladenRij.tsx"
-    },
-    {
       "oud": "src/uitrol/types.ts",
       "nieuw": "src/uitrol/typen.ts"
     },
@@ -2771,6 +2595,18 @@
     {
       "pad": "src/merk/officieel/passkey.png",
       "reden": "officieel merkteken voor sleutel 'passkey' (vereist door merk-officieel en plaats-tekens tests)"
+    },
+    {
+      "pad": "backend/geo/plaats-tekens/stad-de-frankfurt-am-main.webp",
+      "reden": "Echte geografische plaatsnaam (Frankfurt/Offenbach am Main, stad Bar in Oekraïne) — binair stadswapen."
+    },
+    {
+      "pad": "backend/geo/plaats-tekens/stad-de-offenbach-am-main.webp",
+      "reden": "Echte geografische plaatsnaam (Frankfurt/Offenbach am Main, stad Bar in Oekraïne) — binair stadswapen."
+    },
+    {
+      "pad": "backend/geo/plaats-tekens/stad-ua-bar.webp",
+      "reden": "Echte geografische plaatsnaam (Frankfurt/Offenbach am Main, stad Bar in Oekraïne) — binair stadswapen."
     }
   ],
   "woorden": {
@@ -3113,11 +2949,6 @@
       "sinds": "pakket 1 «Adaptive Mail Canvas»"
     },
     {
-      "pad": "src/mail/lees-venster.css",
-      "wat": "Leesvenster: CSS per vorm (data-lees-modus/-breedte), kop priority+, «onder» zonder eigen schuifvak.",
-      "sinds": "pakket 1 «Adaptive Mail Canvas»"
-    },
-    {
       "pad": "tests/eenheid/lees-venster-20261024.test.ts",
       "wat": "Test van het leesvenster (regels, structuur per vorm, bron, CSS).",
       "sinds": "pakket 1 «Adaptive Mail Canvas»"
@@ -3145,11 +2976,6 @@
     {
       "pad": "src/mail/context-paneel.css",
       "wat": "CSS van het contextpaneel: vaste rijen van het leesvenster, kolom (368 px) en blad (zijkant/onderaan), tijdlijn, versies, kleuren, veiligheid; alleen tokens.",
-      "sinds": "pakket 2 «Adaptive Mail Canvas»"
-    },
-    {
-      "pad": "src/mail/gesprek-opmaak.css",
-      "wat": "CSS van de brieven en de kop van het leesvenster (pakket 2): foto en kleur van het contact, «кому/копія», ↩, «N попередні листи», versie op de kaart, afspraak uit .ics, «Вигляд» (dichtheid/tekstgrootte), ∧ N з M ∨, «Відповісти», telefoonbalk.",
       "sinds": "pakket 2 «Adaptive Mail Canvas»"
     },
     {
@@ -3290,11 +3116,6 @@
     {
       "pad": "src/plaatsing/plaatsing.css",
       "wat": "Eén CSS-laag voor de zwevende knoppen: zones, gniezda, actiestapel (maten = model), vensters boven de zones (visibility), melding bovenaan op de telefoon, teller op ☰, slepen, «Перемістити до…».",
-      "sinds": "zwevende knoppen «zones en gniezda» (25.10.2026)"
-    },
-    {
-      "pad": "src/plaatsing/melding-plek.ts",
-      "wat": "Plaats van de melding (toast): kandidaten in volgorde (computer: onder de bel, onderaan of bovenaan in het midden; telefoon: bovenaan onder de balk of boven de stapel), de eerste zonder kleine knop eronder wint (QA 12.10 №11).",
       "sinds": "zwevende knoppen «zones en gniezda» (25.10.2026)"
     },
     {
@@ -4598,11 +4419,6 @@
       "sinds": "MAILGROEP-001"
     },
     {
-      "pad": "src/mail/mail-groepering.css",
-      "wat": "Thema-adaptieve stijlen voor multi-provider kanalen, grijze losgekoppelde postbussen en groepsvensters (MAILGROEP-001).",
-      "sinds": "MAILGROEP-001"
-    },
-    {
       "pad": "tests/eenheid/mailgroep-001-dienst-en-scherm.test.ts",
       "wat": "PostgreSQL 18.6 integratietests (FORCE RLS, ontkoppeld-behoud, 10.000-ontvangersverzending, limieten zonder afzenderwissel, RBAC) en UI-broncontroles.",
       "sinds": "MAILGROEP-001"
@@ -4641,6 +4457,263 @@
       "pad": "tests/eenheid/snelheid-001-herstel-en-werkstaat.test.ts",
       "wat": "Eenheids- en regressietests voor React #310-herstel, PortaalFoutGrens, bundelsplitsing, Cloudflare-cacheheaders, delta-verversing en werkstaat-continuiteit-v1.",
       "sinds": "SNELHEID-001"
+    },
+    {
+      "pad": "src/mail/mail-kern.css",
+      "wat": "Canonieke kernstijl van E-mail (ONTWERP-001, 1/3): werkruimteraster, zijbalknavigatie, zoeken en berichtenrijen voor alle 4 paletten.",
+      "sinds": "2026-12-26"
+    },
+    {
+      "pad": "src/mail/mail-lezer-opstel.css",
+      "wat": "Canonieke stijl van leesvenster en opsteller van E-mail (ONTWERP-001, 2/3): leesvenster, werkbalk, gesprek, opstellen en snelle instellingen.",
+      "sinds": "2026-12-26"
+    },
+    {
+      "pad": "src/mail/mail-bijlagen.css",
+      "wat": "Canonieke bijlagenstijl van E-mail (ONTWERP-001, 3/3): bijlagenstrook, werkbankvoorvertoning en geminimaliseerd dok.",
+      "sinds": "2026-12-26"
+    },
+    {
+      "pad": "src/ontwerp/IcoonActieKnop.tsx",
+      "wat": "Canonieke compacte pictogramactieknop met directe zweeftip en onzichtbaar aanraakvlak van 40x40 px (ONTWERP-001).",
+      "sinds": "2026-12-26"
+    },
+    {
+      "pad": "src/ontwerp/SectieKop.tsx",
+      "wat": "Canonieke stille eenregelige sectiekop (36-40 px) zonder 3D-posters of slogans voor alle 4 paletten (ONTWERP-001).",
+      "sinds": "2026-12-26"
+    },
+    {
+      "pad": "src/merk/DienstLogo.tsx",
+      "wat": "Lichtgewicht merk- en dienstlogo zonder MCP-stijlbladen in de hoofdschil of e-mailbundel te trekken (ONTWERP-001).",
+      "sinds": "2026-12-26"
+    },
+    {
+      "pad": "scripts/ontwerp-controle.mjs",
+      "wat": "Automatische bouwcontrole van het ontwerpstelsel (ONTWERP-001): nul onbereikbare bestanden in src/, nul verwijderde paletten en opruimen-vlaggen, nul niet-a11y !important en 640/960-breekpunten.",
+      "sinds": "2026-12-26"
+    }
+  ],
+  "verwijderd": [
+    {
+      "oud": "src/AdminKeysView.tsx",
+      "nieuw": "src/BeheerSleutelsWeergave.tsx",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/AgentsPanel.tsx",
+      "nieuw": "src/AgentenPaneel.tsx",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/CanonicalConsolidationView.tsx",
+      "nieuw": "src/CanoniekConsolidatieWeergave.tsx",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/GlobalSearchPanel.tsx",
+      "nieuw": "src/GlobaalZoekPaneel.tsx",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/LanguageFlag.tsx",
+      "nieuw": "src/TaalVlag.tsx",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/MailSectionSelect.tsx",
+      "nieuw": "src/MailSectieKeuze.tsx",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/MailSystemAttentionBuckets.tsx",
+      "nieuw": "src/MailSysteemAandachtGroepen.tsx",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/MailTranslationBar.tsx",
+      "nieuw": "src/MailVertalingBalk.tsx",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/McpConnectorPanel.tsx",
+      "nieuw": "src/McpConnectorPaneel.tsx",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/NotificationPanelBody.tsx",
+      "nieuw": "src/MeldingenpaneelInhoud.tsx",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/canonical-copy.ts",
+      "nieuw": "src/canoniek-teksten.ts",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/canonical-governance.css",
+      "nieuw": "src/canoniek-bestuur.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/canonical-implementation-truth.css",
+      "nieuw": "src/canoniek-implementatie-waarheid.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/global-search.css",
+      "nieuw": "src/globaal-zoek.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/google-mail-workspace.css",
+      "nieuw": "src/mail-werkruimte.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-advanced-search.css",
+      "nieuw": "src/mail-geavanceerd-zoeken.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-attachment-strip.css",
+      "nieuw": "src/mail-bijlage-strook.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-attachment-workbench.css",
+      "nieuw": "src/mail-bijlage-werkbank.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-compact-reading-options.css",
+      "nieuw": "src/mail-compact-lees-opties.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-compose-editor.css",
+      "nieuw": "src/mail-opstel-bewerker.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-compose-plaats.ts",
+      "nieuw": "src/mail-opstel-plaats.ts",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-format-catalog.ts",
+      "nieuw": "src/mail-formaat-catalogus.ts",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-format-qa.ts",
+      "nieuw": "src/mail-formaat-qa.ts",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-functional.css",
+      "nieuw": "src/mail-functioneel.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-layered-inbox.css",
+      "nieuw": "src/mail-gelaagd-postvak.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-message-body.css",
+      "nieuw": "src/mail-bericht-tekst.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-minimized-viewer.css",
+      "nieuw": "src/mail-geminimaliseerde-kijker.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-minimum-row.css",
+      "nieuw": "src/mail-minimum-rij.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-mobile.css",
+      "nieuw": "src/mail-mobiel.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-new-message.css",
+      "nieuw": "src/mail-nieuw-bericht.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-overlay-surface.css",
+      "nieuw": "src/mail-overlay-oppervlak.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-quick-settings.css",
+      "nieuw": "src/mail-snelle-instellingen.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-reader-enhancements.css",
+      "nieuw": "src/mail-lezer-verbeteringen.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-reader-toolbar.css",
+      "nieuw": "src/mail-lezer-werkbalk.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-row-quick-actions.css",
+      "nieuw": "src/mail-rij-snelle-acties.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-section-menu.css",
+      "nieuw": "src/mail-sectie-menu.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-sidebar-navigation.css",
+      "nieuw": "src/mail-zijbalk-navigatie.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-system-attention.css",
+      "nieuw": "src/mail-systeem-aandacht.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-thread-editor.css",
+      "nieuw": "src/mail-gesprek-bewerker.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-translation-bar.css",
+      "nieuw": "src/mail-vertaling-balk.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-unread-focus.css",
+      "nieuw": "src/mail-ongelezen-focus.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/mail-ux-review-20261021.css",
+      "nieuw": "src/mail-ux-beoordeling-20261021.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/notification-panel.css",
+      "nieuw": "src/meldingenpaneel.css",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "oud": "src/uitrol/TabsRij.tsx",
+      "nieuw": "src/uitrol/TabbladenRij.tsx",
+      "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
     }
   ]
 }

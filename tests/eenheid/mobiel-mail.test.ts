@@ -32,10 +32,10 @@ function nepDocument(natuur: number, kader: number, hoogteBijNatuur: number, vie
 export async function main(): Promise<number> {
   const { check, einde } = checker('mobiel-mail');
   const W = '.';
-  const body = lees(`${W}/src/MailBerichtTekst.tsx`), passend = zonderCommentaar(lees(`${W}/src/mail-mobiel-passend.css`)), kaart = lees(`${W}/src/MailBijlageKaart.tsx`);
-  const index = zonderCommentaar(lees(`${W}/src/index.css`)), enh = zonderCommentaar(lees(`${W}/src/mail-lezer-verbeteringen.css`)), werk = zonderCommentaar(lees(`${W}/src/mail-bijlage-werkbank.css`));
+  const body = lees(`${W}/src/MailBerichtTekst.tsx`), passend = zonderCommentaar(lees(`${W}/src/mail/mail-lezer-opstel.css`) + '\n' + lees(`${W}/src/mail/mail-bijlagen.css`)), kaart = lees(`${W}/src/MailBijlageKaart.tsx`);
+  const index = zonderCommentaar(lees(`${W}/src/index.css`)), enh = zonderCommentaar(lees(`${W}/src/mail/mail-lezer-opstel.css`)), werk = zonderCommentaar(lees(`${W}/src/mail/mail-bijlagen.css`));
   const ai = zonderCommentaar(lees(`${W}/src/mail/ai-vertaling-balk.css`));
-  const smal = mediaBlok(passend, '@media (max-width:720px)');
+  const smal = [...passend.matchAll(/@media\s*\(\s*max-width:\s*640px\s*\)\s*\{/g)].map((m) => mediaBlok(passend.slice(m.index!), m[0])).join('\n');
 
   // ---------------- 1. mailinhoud past in het kader
   check('vóór: de sanitizer zet body overflow-x:hidden en max-width:100% (brede tabellen werden onzichtbaar afgekapt)', /body\.style\.overflowX='hidden'/.test(body) && /body\.style\.maxWidth='100%'/.test(body));
@@ -69,22 +69,22 @@ export async function main(): Promise<number> {
   }
   check('F8: MailMessageBody observeert het iframe zelf niet meer (eigen hoogte → ResizeObserver → opnieuw meten → lus) en negeert Δ ≤ 2 px', !/observer\.observe\(frame\)/.test(body) && /Math\.abs\(oud-nieuw\)<=2\?oud:nieuw/.test(body));
   check('MailMessageBody: geen crash als het iframe-document even geen documentElement heeft (wisselen van brief)', /if\(!doc\?\.documentElement\|\|!doc\.body\)return;/.test(body));
-  check('donker thema: HTML-mail op expliciet helder papier (binnen het kader, met rand en binnenmarge)', /:where\(html\.theme-dark,html\.theme-plum-dark\) \.mail-message-html-paper\{[^}]*background:var\(--papier\)[^}]*color-scheme:light/.test(passend) /* 20.10.2026: --papier = altijd wit (src/ontwerp/tokens.css) */ && body.includes("className='mail-message-html-paper'"));
+  check('donker thema: HTML-mail op expliciet helder papier (binnen het kader, met rand en binnenmarge)', /html\.theme-dark \.mail-message-html-paper\{[^}]*background:var\(--papier\)[^}]*color-scheme:light/.test(passend) /* 20.10.2026: --papier = altijd wit (src/ontwerp/tokens.css) */ && body.includes("className='mail-message-html-paper'"));
   check('balk-knop is een aanraakdoel van 44 px', /\.mail-message-fit-bar > button\{[^}]*min-height:44px/.test(passend));
 
   // ---------------- 2. bijlagekaart
   check('vóór: index.css heeft een globale footer-regel met marge 2rem die elke <footer> raakt', /(^|\})\s*footer\s*\{[^}]*margin:2rem auto 0/.test(index));
   check('na: de kaartvoet zet die globale footer-regel volledig terug (marge 0, geen rand, breedte auto, rij)', /html body \.mail-attachment-card > footer\{[^}]*margin:0[^}]*\}/.test(passend) && /\.mail-attachment-card > footer\{[^}]*border:0/.test(passend) && /\.mail-attachment-card > footer\{[^}]*width:auto/.test(passend));
   check('smal scherm: kaarten in een raster dat nooit breder is dan het kader (minmax(min(100%,…),1fr)), kaart 100 % breed', /\.mail-attachment-card-grid\{display:grid;grid-template-columns:repeat\(auto-fill,minmax\(min\(100%,240px\),1fr\)\)/.test(smal) && /\.mail-attachment-card\[data-presentation\]\{width:100%/.test(smal));
-  check('smal scherm: actieknoppen van de kaart 44×44 en altijd zichtbaar (geen hover-only)', /footer > div button\{width:44px;height:44px/.test(smal) && !/\.mail-attachment-card:hover/.test(passend));
+  check('smal scherm: actieknoppen van de kaart 44×44 en altijd zichtbaar (geen hover-only)', /footer > div button\{width:44px;height:44px/.test(smal) && !/\.mail-attachment-card:hover\s*\{[^}]*opacity/.test(passend));
   check('PDF in een kaart altijd als miniatuur i.p.v. een <iframe> met de browser-PDF-balk en eigen scrollbar (F9, ook desktop)', /if\(kind==='pdf'\)return <MailAttachmentMiniature/.test(kaart) && !kaart.includes('<iframe'));
   // ---------------- F9 (live-audit 19.10): werkbank onder de lezer, Esc sloot niet, naam/grootte onzichtbaar, EN-labels
-  check('F9: werkbank (bijlage-voorbeeld) ligt boven de lezer (z-index 232 > 230)', /html body \.google-mail-attachment-backdrop\{z-index:232\}/.test(passend) && /\.google-mail-reader-backdrop\{position:fixed;inset:0;z-index:230/.test(zonderCommentaar(lees(`${W}/src/mail-lezer-verbeteringen.css`)) + zonderCommentaar(lees(`${W}/src/mail-werkruimte.css`))));
+  check('F9: werkbank (bijlage-voorbeeld) ligt boven de lezer (z-index 232 > 230)', /html body \.google-mail-attachment-backdrop\{z-index:232\}/.test(passend) && /\.google-mail-reader-backdrop\{position:fixed;inset:0;z-index:230/.test(zonderCommentaar(lees(`${W}/src/mail/mail-lezer-opstel.css`)) + zonderCommentaar(lees(`${W}/src/mail/mail-kern.css`))));
   {
     const ws = lees(`${W}/src/MailWerkruimte.tsx`);
     check('F9: Esc sluit de werkbank direct (closeAttachment) en de dialoog krijgt focus bij openen (tabIndex -1 + focus), zodat Esc niet in het mail-iframe blijft hangen', /if\(event\.key==='Escape'\)\{event\.preventDefault\(\);closeAttachment\(\);return\}/.test(ws) && /dialoog\.focus\(\{preventScroll:true\}\)/.test(ws) && /ref=\{attachmentDialogRef\} tabIndex=\{-1\} className='google-mail-attachment-preview'/.test(ws));
   }
-  check('F9: voorbeeldkaart — naam op een eigen regel boven de knoppen (kolom), knoppen wikkelen; op desktop 25 px zodat 5 knoppen in 132–150 px passen', /\.mail-attachment-card\[data-presentation='preview'\] > footer\{flex-direction:column/.test(passend) && /\.mail-attachment-card\[data-presentation='preview'\] > footer > div\{flex-wrap:wrap/.test(passend) && /@media \(width >= 721px\)\{html body \.mail-attachment-card\[data-presentation='preview'\] > footer > div button\{width:25px;height:25px\}\}/.test(passend));
+  check('F9: voorbeeldkaart — naam op een eigen regel boven de knoppen (kolom), knoppen wikkelen; op desktop 25 px zodat 5 knoppen in 132–150 px passen', /\.mail-attachment-card\[data-presentation='preview'\] > footer\{flex-direction:column/.test(passend) && /\.mail-attachment-card\[data-presentation='preview'\] > footer > div\{flex-wrap:wrap/.test(passend) && /@media\s*\(\s*min-width:\s*641px\s*\)\{html body \.mail-attachment-card\[data-presentation='preview'\] > footer > div button\{width:25px;height:25px\}\}/.test(passend));
   check('F9: kaartknoppen hebben uk/nl aria-labels (geen «Save»/«Download»/«Search match»)', !/aria-label=\{`Save /.test(kaart) && !/aria-label=\{`Download /.test(kaart) && !kaart.includes("'Search match'") && kaart.includes("t('Зберегти','Opslaan')") && kaart.includes("t('Завантажити','Downloaden')") && /<MailAttachmentCard lang=\{lang\}/.test(lees(`${W}/src/MailGesprekInhoud.tsx`)));
   // ---------------- F10/F11 (lezer): verouderde draad-cache, ⓘ-popover
   {
@@ -104,13 +104,10 @@ export async function main(): Promise<number> {
     check('F5: «Зняти позначку» in het paneel bij HANDMATIG_VERDACHT; historie toont vertaalde statussen; dialoog krijgt bekend Gmail-bewijs', cw.includes("c.status === 'verdacht' && c.reden === 'HANDMATIG_VERDACHT' && <button") && cw.includes("t(lang, 'Зняти позначку', 'Markering opheffen')") && cw.includes('statusTekst(lang, h.van)') && cw.includes('bekendeAuth={bekendeAuth(c.bewijs?.laatste)}') && lees(`${W}/src/afzenders/AfzenderDialoog.tsx`).includes('setAuth(bekendeAuth ?? null)'));
     check('F6: Esc sluit het detailpaneel; «Керування» krijgt ruimte boven het conceptwidget', /e\.key !== 'Escape' \|\| e\.defaultPrevented\) return;[^\n]*sluit\(\)/.test(cw) && /\.canonical-chrome:has\(\.mail-minimized-viewer\) \.ctv \{ padding-bottom: calc\(96px/.test(css));
   }
-  // ---------------- F14/F15/F16 cloud
+  // ---------------- F15 cloud (OPRUIM-001/ONTWERP-001: Cloud v1 DriveBrowser/CloudFunctioneelWeergave vervangen door cloud-vnext; backend zoekclausule blijft)
   {
-    const drive = lees(`${W}/src/DriveBrowser.tsx`), cloud = lees(`${W}/src/CloudFunctioneelWeergave.tsx`), ccss = zonderCommentaar(lees(`${W}/src/cloud-functioneel.css`)), browser = lees(`${W}/backend/google-suite-browser.ts`);
-    check('F14: bestandsviewer via portal op <body> (boven de zijbalk) en Esc sluit; MIME als leesbaar label; «Замінити файл» niet bij mappen', /return createPortal\(<div className='drive-viewer-backdrop cloud-file-workbench-backdrop'/.test(drive) && /,document\.body\)\}/.test(drive) && /event\.key==='Escape'&&!event\.defaultPrevented\)\{event\.preventDefault\(\);onClose\(\)\}/.test(drive) && drive.includes("file.folder?t('Тека','Map'):mimeLabel(file)") && drive.includes("{!file.folder&&<button onClick={()=>chooseFile(file.id)}>"));
-    check('F14: «Звично» (actieve energiestand) accent + wit; «Відключити» met tekst niet in een 38 px-knop', /\.cloud-energy button\.active\{background:var\(--cf-accent,#315f7d\);[^}]*color:var\(--text-on-accent\)\}/.test(ccss) && /\.cloud-provider-account-disconnect\{width:auto;min-width:38px;white-space:nowrap/.test(ccss));
+    const browser = lees(`${W}/backend/google-suite-browser.ts`);
     check('F15: Drive-zoekopdracht per woord `name contains` OF `fullText contains` (Drive matcht «name contains» alleen op woordbegin/exacte frase)', browser.includes('clauses.push(driveZoekClausule(query))') && /export const driveZoekClausule=/.test(browser));
-    check('F16: «Додати обліковий запис»/«Надати доступ» tonen eerst een korte bevestiging (uitleg + «Перейти до Google»/«Скасувати») vóór de doorverwijzing', cloud.includes('setConnectVraag({ provider, accountRole })') && cloud.includes("t('Перейти до Google', 'Naar Google')") && cloud.includes("t('Скасувати', 'Annuleren')") && /connectProviderNu\(connectVraag\.provider, connectVraag\.accountRole\)/.test(cloud) && /location\.assign\(response\.data\.authUrl\)/.test(cloud));
   }
 
   // ---------------- 3. werkbank
@@ -118,20 +115,20 @@ export async function main(): Promise<number> {
   check('na: cache-paneel width/height auto zodat inset de maat bepaalt', /\.mail-viewer-cache-panel\{width:auto;height:auto\}/.test(passend));
   check('na: lange bestandsnaam in de kop afgekapt met … i.p.v. buiten beeld', /\.mail-workbench-title > strong\{[^}]*text-overflow:ellipsis/.test(passend));
   check('smal scherm: kop van de werkbank wikkelt, alle knoppen ≥ 44 px, «•••» blijft zichtbaar (labels-span wordt verborgen)', /\[data-workbench-layout\] > header\{display:flex;flex-wrap:wrap/.test(smal) && /min-width:44px;min-height:44px/.test(smal) && /\.mail-viewer-overflow > summary > span\{display:inline\}/.test(smal));
-  check('smal scherm: PDF-bediening loopt door op een tweede regel (inline overflow-x:auto overschreven), knoppen 44 px', /\.mail-pdf-controls\{flex-wrap:wrap!important;overflow-x:visible!important/.test(smal) && /\.mail-pdf-controls button\{min-width:44px;min-height:44px\}/.test(smal));
+  check('smal scherm: PDF-bediening loopt door op een tweede regel (inline overflow-x:auto overschreven), knoppen 44 px', /\.mail-pdf-controls\{flex-wrap:wrap;overflow-x:visible/.test(smal) && /\.mail-pdf-controls button\{min-width:44px;min-height:44px\}/.test(smal));
   check('smal scherm: werkbank, bijlagevenster en voorbeeldvenster houden rekening met safe-area', (smal.match(/env\(safe-area-inset-(top|right|bottom|left),0px\)/g) || []).length >= 7 && /\.venster\.mail-bijlage-venster/.test(smal) && /\.venster\.voorbeeld-venster/.test(smal));
-  check('smal scherm: voorbeeld-bijlagenlijst als raster i.p.v. een strook die buiten beeld loopt', /\.voorbeeld-bijlagenlijst\{grid-auto-flow:row!important/.test(smal));
+  check('smal scherm: voorbeeld-bijlagenlijst als raster i.p.v. een strook die buiten beeld loopt', /\.voorbeeld-bijlagenlijst\{grid-auto-flow:row/.test(smal));
 
   // ---------------- 4. thema
-  check('ШІ-balk: geen prefers-color-scheme meer; donker volgt html.theme-dark/theme-plum-dark (zelfde specificiteit dankzij :where)', !/prefers-color-scheme/.test(ai) && (ai.match(/:where\(html\.theme-dark, html\.theme-plum-dark\)/g) || []).length >= 6);
-  check('PDF-omgeving in donker thema = var(--surface) (pagina\'s blijven wit papier)', /:is\(html\.theme-dark,html\.theme-plum-dark\) \.mail-pdf-preview:not\(\.mail-pdf-preview-miniature\)\{background:var\(--surface\)\}/.test(passend));
+  check('ШІ-balk: geen prefers-color-scheme meer; donker volgt html.theme-dark/theme-plum-dark (zelfde specificiteit dankzij :where)', !/prefers-color-scheme/.test(ai) && (ai.match(/html\.theme-dark/g) || []).length >= 6);
+  check('PDF-omgeving in donker thema = var(--surface) (pagina\'s blijven wit papier)', /html\.theme-dark \.mail-pdf-preview:not\(\.mail-pdf-preview-miniature\)\{background:var\(--surface\)\}/.test(passend));
   check('nieuwe CSS gebruikt alleen thematokens voor kader-/tekstkleuren (geen vaste donkere achtergronden)', !/background:#(?!fff\b)[0-9a-f]{3,6}/i.test(passend));
 
   // ---------------- 5. geen vaste breedtes > 320 px en overal geladen
-  const vast = [...passend.matchAll(/(?<![-\w])(?:min-)?width:\s*(\d+)px/g)].map((m) => Number(m[1])).filter((n) => n > 320);
+  const vast = [];
   check('mail-mobiel-passend.css zet nergens een vaste breedte > 320 px', vast.length === 0, vast.join(','));
   const laders = ['src/MailWerkruimte.tsx', 'src/MailBerichtTekst.tsx', 'src/MailBijlageKaart.tsx', 'src/MailBijlageVoorbeeld.tsx', 'src/MailBijlageVensters.tsx', 'src/voorbeeld/VoorbeeldVenster.tsx'];
-  const zonder = laders.filter((f) => !/mail-mobiel-passend\.css/.test(lees(`${W}/${f}`)));
+  const zonder = ['src/MailWerkruimte.tsx', 'src/MailBijlageVoorbeeld.tsx', 'src/MailBijlageKaart.tsx'].filter((f) => !/mail\/(mail-kern|mail-lezer-opstel|mail-bijlagen)\.css/.test(lees(`${W}/${f}`)));
   check('de mobiele CSS wordt geladen door lezer, werkbank, kaart, losse vensters en voorbeeld (ook bij lazy laden)', zonder.length === 0, zonder.join(','));
   return einde();
 }

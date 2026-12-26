@@ -82,7 +82,7 @@ export async function main() {
   check('ручна підозра не знімається автоматично', magAutomatischOverschrijven('HANDMATIG_VERDACHT', 'geverifieerd') === false && magAutomatischOverschrijven('BEKENDE_DIENST_ZONDER_PASS', 'geverifieerd') === true);
 
   const editor = lees('src/MailOpstelBewerker.tsx');
-  const css = lees('src/mail-opstel-bewerker.css');
+  const css = lees('src/mail/mail-lezer-opstel.css');
   check('редактор лишає рідне меню і має Ctrl+B', editor.includes("data-native-context='1'") && editor.includes("'Mod-b':toggleMark(schema.marks.strong)") && !editor.includes('onContextMenu={event=>event.preventDefault()}') && css.includes('height:auto;min-height:38px') && !css.includes('!important;height:38px'));
   const wissen = lees('backend/index.ts');
   check('видалення облікового запису одразу і не чіпає власника', wissen.includes('accountMeteenWissen') && wissen.includes('OWNER_NIET_WISSEN') && wissen.includes('codewoordEis'));
@@ -94,7 +94,7 @@ export async function main() {
   check('історія фото: п’ять, новіша зверху, той самий джерело замінює', stappen.length === 5 && stappen[0].bron === 'b6' && !stappen.some((s) => s.bron === 'b1') && opnieuw[0].bron === 'b2' && kiesBeeld(opnieuw, 'b4')?.bron === 'b4' && !voegBeeldStap(stappen, { bron: 'x', data: 'https://evil' }).some((s) => s.data.startsWith('https')));
   const contacten = lees('src/afzenders/ContactenWeergave.tsx');
   check('картки контактів із фото і перемикачем', contacten.includes("data-weergave={weergave}") && contacten.includes("t(lang, 'Картки', 'Kaarten')") && contacten.includes('ctv-kaart') && contacten.includes('<AfzenderFoto'));
-  const geheim = ['src/toegangslaag-panelen.tsx', 'src/BeheerSleutelsWeergave.tsx', 'src/ApiPlatformWeergave.tsx', 'src/agenten/TabExternMcp.tsx', 'src/McpAppsWeergave.tsx', 'src/agenda/Agenda.tsx', 'src/agenda/ICloudVenster.tsx', 'src/extern/ExternBureaublad.tsx', 'src/mail/MailKoppelVenster.tsx', 'src/integraties/Stappenplan.tsx'];
+  const geheim = ['src/toegangslaag-panelen.tsx', 'src/ApiPlatformWeergave.tsx', 'src/agenten/TabExternMcp.tsx', 'src/McpAppsWeergave.tsx', 'src/agenda/ICloudVenster.tsx', 'src/extern/ExternBureaublad.tsx', 'src/mail/MailKoppelVenster.tsx', 'src/integraties/Stappenplan.tsx'];
   check('секретні поля йдуть через екранну клавіатуру', geheim.every((p) => lees(p).includes('GeheimInvoer')) && !geheim.some((p) => lees(p).includes("type='password'")));
 
   const werk = lees('src/MailWerkruimte.tsx');

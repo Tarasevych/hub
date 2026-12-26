@@ -2,7 +2,8 @@
 // Per sessie: aanmeldmethode (Google / passkey / toegangscode «naam»), apparaat/browser, gestart, laatst actief, duur; los intrekken of
 // «Завершити всі інші» (eigen andere sessies + alle gastsessies; deze sessie blijft). Alleen UA + NL.
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {LogOut,Ticket,Trash2} from 'lucide-react';
+import {LogOut,Ticket,Trash2,X} from 'lucide-react';
+import IcoonActieKnop from './ontwerp/IcoonActieKnop';
 import {api} from './platform/client';
 import {swrPost} from './lees-cache';
 import {foutCode} from './platform/webauthn';
@@ -45,10 +46,10 @@ export default function SessiesOverzicht(p:Props){
   const tijd=(v:string)=>new Date(v).toLocaleString(p.lang==='uk'?'uk-UA':'nl-BE');
   return <div className='sessies-overzicht' data-sessies-overzicht>
     <section className='sessies-acties'>
-      {!bevestig?<button type='button' className='identity-danger' data-sessies-alle-andere onClick={()=>setBevestig(true)} disabled={bezig||p.busy}><LogOut/>{tr('Завершити всі інші','Alle andere beëindigen')}</button>
+      {!bevestig?<IcoonActieKnop icoon={<LogOut size={16}/>} toon='primair-fout' className='identity-danger' data-sessies-alle-andere='1' label={tr('Завершити всі інші','Alle andere beëindigen')} onClick={()=>setBevestig(true)} disabled={bezig||p.busy}/>
       :<div className='sessies-bevestig' data-bevestig='alle-andere'><p>{tr('Завершити всі інші входи (інші браузери, вкладки, запам’ятовані пристрої) і всі гостьові сесії? Цей вхід залишиться.','Alle andere aanmeldingen (andere browsers, tabbladen, onthouden apparaten) en alle gastsessies beëindigen? Deze aanmelding blijft.')}</p>
         <button type='button' className='identity-danger' onClick={()=>void alleAndere()} disabled={bezig}><LogOut/>{tr('Так, завершити','Ja, beëindigen')}</button>
-        <button type='button' className='sessies-secundair' onClick={()=>setBevestig(false)} disabled={bezig}>{tr('Скасувати','Annuleren')}</button></div>}
+        <IcoonActieKnop icoon={<X size={15}/>} className='sessies-secundair' label={tr('Скасувати','Annuleren')} onClick={()=>setBevestig(false)} disabled={bezig}/></div>}
       {melding&&<p className='sessies-melding' role='status'>{melding}</p>}
     </section>
     <section className='sessies-onthouden' data-sessies-onthouden={onthouden?'aan':'uit'}>
@@ -72,7 +73,7 @@ export default function SessiesOverzicht(p:Props){
       {gasten.length?<div className='security-session-list'>{gasten.map(g=><article key={g.id} data-gast-sessie={g.id}>
         <div className='security-session-head'><span className='security-device-icon'><Ticket/></span><div><strong>{g.apparaat||tr('Невідомий пристрій','Onbekend apparaat')}</strong><small>{tr(`Вхід за кодом доступу «${g.codeNaam}»`,`Aangemeld met toegangscode «${g.codeNaam}»`)}</small></div></div>
         <dl><div><dt>{tr('Почато','Gestart')}</dt><dd>{tijd(g.gestartOp)}</dd></div><div><dt>{tr('Остання активність','Laatste activiteit')}</dt><dd>{tijd(g.laatstActiefOp)}</dd></div><div><dt>{tr('Тривалість','Duur')}</dt><dd>{duurTekst(tr,new Date(g.laatstActiefOp).getTime()-new Date(g.gestartOp).getTime())}</dd></div><div><dt>{tr('Діє до','Geldig tot')}</dt><dd>{tijd(g.verlooptOp)}</dd></div>{g.ipKort&&<div><dt>{tr('IP (хеш)','IP (hash)')}</dt><dd><code>{g.ipKort}</code></dd></div>}</dl>
-        <button type='button' className='security-revoke' onClick={()=>void gastIntrekken(g.id)} disabled={bezig}><Trash2/>{tr('Завершити гостьову сесію','Gastsessie beëindigen')}</button>
+        <IcoonActieKnop icoon={<Trash2 size={15}/>} toon='primair-fout' className='security-revoke' label={tr('Завершити гостьову сесію','Gastsessie beëindigen')} onClick={()=>void gastIntrekken(g.id)} disabled={bezig}/>
       </article>)}</div>:<div className='security-empty'>{tr('Активних гостьових сесій немає.','Geen actieve gastsessies.')}</div>}
     </section>}
     {!gasten&&gastenUit&&<section className='sessies-gasten' data-gast-sessies-uit>

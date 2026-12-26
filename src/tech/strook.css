@@ -10,7 +10,7 @@
 
 /* ---------------------------------------------------------------- hoogtes (UPD-007: єдиний стабільний розмір) */
 html[data-tech=aan]{--tech-strook-h:6px;--tech-band-vol:38px}
-@media (max-width:768px){
+@media (max-width:640px){
   html[data-tech=aan]{--tech-strook-h:28px;--tech-band-vol:44px}
 }
 /* Gereserveerd (= top van #root): volle hoogte bij «Розгорнуто», de dunne strook bij «Згорнуто»/«Автоматично». Nooit afhankelijk van
@@ -93,7 +93,7 @@ html[data-tech=aan] .tech-band .tech-band-knoppen>.tech-strook-item>.tech-meldin
 /* Vaste knoppen (modus, «⋯», instellingen): alleen een pictogram, compact 28×28. */
 html[data-tech=aan] .tech-band:not(.is-ingeklapt) .tech-band-knoppen>.tech-strook-item.is-vast>button{width:28px;min-width:28px;padding:0}
 html[data-tech=aan] .tech-band .tech-band-knoppen>.tech-strook-item.is-vast>button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.tech-band .tech-band-knoppen>.tech-strook-item[data-overvol]{display:none!important}
+.tech-band .tech-band-knoppen>.tech-strook-item[data-overvol]{display:none}
 /* Ruimtewissel op de gekleurde band: compact, één regel en in toon van de band. */
 html[data-tech=aan] .tech-band:not(.is-ingeklapt) .rw-schakel{
   min-height:28px;height:28px;gap:7px;padding:0 10px 0 3px;border-radius:999px;
@@ -126,7 +126,7 @@ html[data-tech=aan] .tech-band:not(.is-ingeklapt) .rw-seg .rw-schuif,
 html[data-tech=aan] .tech-band:not(.is-ingeklapt) .rw-seg[data-stand=technisch] .rw-schuif{background:var(--tech-band-fg)}
 html[data-tech=aan] .tech-band:not(.is-ingeklapt) .rw-prive[aria-checked=true],
 html[data-tech=aan] .tech-band:not(.is-ingeklapt) .rw-tech[aria-checked=true]{color:var(--tech-band-bg)}
-@media (max-width:768px){
+@media (max-width:640px){
   /* telefoon: tikvlak 44 px (de band is daar 44 px hoog), ook voor de vaste menuknop */
   html[data-tech=aan] .tech-band:not(.is-ingeklapt) .tech-band-knoppen>.tech-strook-item>button{height:auto;min-height:var(--tik-hoogte,44px);min-width:var(--tik-hoogte,44px)}
   html[data-tech=aan] .tech-band:not(.is-ingeklapt) .tech-band-knoppen>.tech-strook-item.is-vast>button{width:auto;min-width:var(--tik-hoogte,44px);border:0;background:transparent}
@@ -148,7 +148,7 @@ html[data-tech=aan] .tech-band:not(.is-ingeklapt) .tech-band-knoppen>.tech-stroo
 html[data-tech=aan] .tech-band[data-tech-tooltips="1"]:not(.is-ingeklapt):not(.is-slepen) .tech-strook-item.is-vast:is(:hover,:has(:focus-visible))::after,
 html[data-tech=aan] .tech-band[data-tech-tooltips="1"][data-tech-label=iconen]:not(.is-ingeklapt):not(.is-slepen) .tech-strook-item:is(:hover,:has(:focus-visible))::after,
 html[data-tech=aan] .tech-band[data-tech-tooltips="1"]:is([data-pas="1"],[data-pas="2"]):not(.is-ingeklapt):not(.is-slepen) .tech-strook-item:is(:hover,:has(:focus-visible))::after{display:block}
-html[data-tech=aan] .tech-band[data-tech-tooltips="0"] .tech-strook-item::after{display:none!important}
+html[data-tech=aan] .tech-band[data-tech-tooltips="0"] .tech-strook-item::after{display:none}
 
 /* Slepen op de strook: de gesleepte knop half doorzichtig, een streep waar hij terechtkomt. */
 .tech-band .tech-strook-item[draggable=true]{cursor:grab}
@@ -157,16 +157,16 @@ html[data-tech=aan] .tech-band[data-tech-tooltips="0"] .tech-strook-item::after{
 .tech-band .tech-strook-item.is-doel-na{box-shadow:3px 0 0 0 var(--tech-band-fg);border-radius:999px}
 
 /* Snelle knoppen die de gebruiker zelf op de strook zette: alleen op een breed scherm (op de telefoon blijven ze in de lijst ⋯). */
-@media (max-width:768px){
-  .tech-band .tech-band-knoppen .tech-strook-extra{display:none!important}
+@media (max-width:640px){
+  .tech-band .tech-band-knoppen .tech-strook-extra{display:none}
   /* telefoon: modus en instellingen staan in het menu «⋯» (de band is daar alleen label + menuknop, beslissing 28.10.2026) */
-  .tech-band .tech-band-knoppen .tech-strook-vast-modus,.tech-band .tech-band-knoppen .tech-strook-vast-instel{display:none!important}
+  .tech-band .tech-band-knoppen .tech-strook-vast-modus,.tech-band .tech-band-knoppen .tech-strook-vast-instel{display:none}
   .tech-band .tech-strook-item::after{content:none}
 }
 
 /* ---------------------------------------------------------------- dunne strook («Згорнуто», «Автоматично») */
 /* На ПК: чиста тонка смужка завтовшки 6px у кольорі технічного профілю (без другого проміжного розміру). */
-@media (min-width:769px){
+@media (min-width:641px){
   html[data-tech=aan] .tech-band.is-ingeklapt{
     height:var(--tech-strook-h);
     padding:0;
@@ -183,14 +183,14 @@ html[data-tech=aan] .tech-band[data-tech-tooltips="0"] .tech-strook-item::after{
     overflow:hidden;
   }
 }
-@media (max-width:768px){
+@media (max-width:640px){
   /* telefoon: in de strook alleen label, tijd en de menuknop (tikvlak via ::after ≥ 44 px, tech.css) */
   html[data-tech=aan] .tech-band.is-ingeklapt{height:var(--tech-strook-h);padding:0 6px 0 8px;gap:8px;border-bottom-width:0;font-size:12px;cursor:pointer;overflow:hidden}
   .tech-band.is-ingeklapt .tech-band-merk{padding:1px 7px;font-size:11.5px;letter-spacing:.04em;background:var(--tech-band-fg);color:var(--tech-band-bg);border:0}
   .tech-band.is-ingeklapt .tech-band-merk svg{width:12px;height:12px}
   .tech-band.is-ingeklapt .tech-band-tijd{font-size:12px;font-weight:600}
   .tech-band.is-ingeklapt .tech-band-tijd svg{width:13px;height:13px}
-  .tech-band.is-ingeklapt .tech-band-id,.tech-band.is-ingeklapt .tech-band-reden{display:none!important}
+  .tech-band.is-ingeklapt .tech-band-id,.tech-band.is-ingeklapt .tech-band-reden{display:none}
   .tech-band.is-ingeklapt .tech-band-knoppen>.tech-strook-item{display:none}
   .tech-band.is-ingeklapt .tech-band-knoppen>.tech-strook-vast-meer{display:inline-flex}
   .tech-band.is-ingeklapt .tech-band-knoppen>.tech-strook-vast-modus{display:none}
@@ -200,12 +200,12 @@ html[data-tech=aan] .tech-band[data-tech-tooltips="0"] .tech-strook-item::after{
 /* ---------------------------------------------------------------- lijst «⋯» op een breed scherm: paneel in de stijl van de vensters
    Op een breed scherm staat de lijst NIET in de rij (daar liepen de knoppen in elkaar): alleen de knoppen die de gebruiker op de strook
    zette staan in de rij; de rest — en wat niet meer past — opent met ⋯ als paneel onder de band. */
-@media (min-width:769px){
-  .tech-band .tech-band-meer{display:inline-flex!important}
-  .tech-band .tech-band-extra:not(.is-open){display:none!important}
-  .tech-band .tech-band-extra.is-open{display:flex!important;position:fixed;top:calc(var(--tech-band-vol) + 4px);right:8px;z-index:99002;flex-direction:column;align-items:stretch;gap:2px;padding:8px;border-radius:12px;background:var(--panel,#fff);color:var(--text,#0f172a);border:1px solid var(--line,#d7dee8);box-shadow:0 24px 70px rgba(0,0,0,.3);max-height:calc(100dvh - var(--tech-band-vol) - 16px);overflow:auto;min-width:min(260px,calc(100vw - 16px));width:min(340px,calc(100vw - 16px));box-sizing:border-box}
-  .tech-band .tech-band-extra.is-open button{border:1px solid transparent!important;border-radius:9px;background:transparent;color:inherit}
-  .tech-band .tech-band-extra.is-open button:hover,.tech-band .tech-band-extra.is-open button:focus-visible{background:var(--surface,#f8fafc);border-color:var(--line,#d7dee8)!important}
+@media (min-width:641px){
+  .tech-band .tech-band-meer{display:inline-flex}
+  .tech-band .tech-band-extra:not(.is-open){display:none}
+  .tech-band .tech-band-extra.is-open{display:flex;position:fixed;top:calc(var(--tech-band-vol) + 4px);right:8px;z-index:99002;flex-direction:column;align-items:stretch;gap:2px;padding:8px;border-radius:12px;background:var(--panel,#fff);color:var(--text,#0f172a);border:1px solid var(--line,#d7dee8);box-shadow:0 24px 70px rgba(0,0,0,.3);max-height:calc(100dvh - var(--tech-band-vol) - 16px);overflow:auto;min-width:min(260px,calc(100vw - 16px));width:min(340px,calc(100vw - 16px));box-sizing:border-box}
+  .tech-band .tech-band-extra.is-open button{border:1px solid transparent;border-radius:9px;background:transparent;color:inherit}
+  .tech-band .tech-band-extra.is-open button:hover,.tech-band .tech-band-extra.is-open button:focus-visible{background:var(--surface,#f8fafc);border-color:var(--line,#d7dee8)}
   .tech-band .tech-band-extra.is-open button:focus-visible{outline:3px solid var(--venster-actief,var(--focus,#2563eb));outline-offset:1px}
   .tech-band .tech-band-extra.is-open button.is-hier{background:var(--info-vlak,#dbeafe);color:var(--text-on-vlak,#0f172a);box-shadow:inset 3px 0 0 var(--info,#2563eb)}
   .tech-band .tech-band-extra.is-open .tech-menu-kop{color:var(--muted,#475569);opacity:1}
@@ -214,13 +214,13 @@ html[data-tech=aan] .tech-band[data-tech-tooltips="0"] .tech-strook-item::after{
   /* Wat niet (zichtbaar) op de strook staat — wissel, meldingen, afmelden — komt hier ook bij (TechLaag: «nodig»). */
   .tech-band .tech-band-extra.is-open .tech-mobiel-wissel.is-nodig{display:block;padding:2px 0 8px;border-bottom:1px solid var(--line,#d7dee8);margin-bottom:4px}
   .tech-band .tech-band-extra.is-open .tech-mobiel-onder.is-nodig{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line,#d7dee8);margin-top:6px;padding-top:6px}
-  .tech-band .tech-band-extra.is-open .tech-mobiel-onder .tech-meldingen-knop{display:flex!important;align-items:center;gap:10px}
+  .tech-band .tech-band-extra.is-open .tech-mobiel-onder .tech-meldingen-knop{display:flex;align-items:center;gap:10px}
   .tech-band .tech-band-extra.is-open .tech-mobiel-onder .tech-meldingen-knop::after{content:'Технічні сповіщення';font-weight:700}
   html[lang=nl] .tech-band .tech-band-extra.is-open .tech-mobiel-onder .tech-meldingen-knop::after{content:'Technische meldingen'}
   .tech-band .tech-band-extra.is-open .tech-mobiel-onder button.is-uit{color:var(--fout,#b91c1c)}
 }
 /* In de open lijst altijd de namen (tech.css verbergt ze bij data-pas 1/2 voor de knoppen in de rij). */
-.tech-band .tech-band-extra.is-open button span{position:static!important;width:auto!important;height:auto!important;overflow:visible!important;clip:auto!important;white-space:nowrap}
+.tech-band .tech-band-extra.is-open button span{position:static;width:auto;height:auto;overflow:visible;clip:auto;white-space:nowrap}
 
 /* ---------------------------------------------------------------- instellingenpaneel (geportaleerd naar body), zoals een venster */
 .tech-strook-paneel{position:fixed;right:8px;z-index:99020;width:min(400px,calc(100vw - 16px));max-height:calc(100dvh - 60px);box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;border-radius:16px;border:1px solid var(--line,#d7dee8);background:var(--panel,#fff);color:var(--text,#0f172a);box-shadow:0 24px 70px rgba(0,0,0,.35);font:500 14px/1.35 Inter,system-ui,sans-serif}
@@ -275,7 +275,7 @@ html[data-tech=aan] .tech-band[data-tech-tooltips="0"] .tech-strook-item::after{
 .tech-strook-menu button:disabled{opacity:.4;cursor:default;background:transparent}
 .tech-strook-menu-vink{display:inline-grid;place-items:center;width:16px;flex:none}
 .tech-strook-menu-vink svg{width:16px;height:16px}
-@media (max-width:768px){.tech-strook-menu button{min-height:var(--tik-hoogte,44px)}}
+@media (max-width:640px){.tech-strook-menu button{min-height:var(--tik-hoogte,44px)}}
 
 @media (prefers-reduced-motion:reduce){
   .tech-band .tech-band-knoppen>.tech-strook-item{transition:none}

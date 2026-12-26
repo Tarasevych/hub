@@ -94,7 +94,7 @@ export async function main(): Promise<number> {
   const main = readFileSync('src/hoofd.tsx', 'utf8');
   // RELEASE-001: єдиний createRoot(rootEl).render(<RootShell />) усередині naActivering, де AppMount передує портальним смугам.
   check('main.tsx: createRoot pas na activering (prerenderingchange)', /prerenderingchange/.test(main) && /naActivering\(\(\) => \{[\s\S]*createRoot\(rootEl\)\.render\(<RootShell\b[\s\S]*\}\);/.test(main) && (main.match(/createRoot\(/g) || []).length === 1);
-  check('main.tsx: update-melding van de extensie start pas na activering en na de app', main.includes("lazy(() => import('./ExtensieUpdateBand'))") && /<AppMount \/>[\s\S]*<ExtensieUpdateBand \/>/.test(main));
+  check('main.tsx: update-melding van de extensie start pas na activering en na de app', (main.includes("lazy(() => import('./ExtensieBijwerkBand'))") || main.includes("lazy(() => import('./ExtensieUpdateBand'))")) && /<AppMount \/>[\s\S]*<ExtensieUpdateBand \/>/.test(main));
   check('main.tsx: melding «Сайт оновлено» start pas na activering en na de app', main.includes("lazy(() => import('./platform/NieuweVersieBand'))") && /<AppMount \/>[\s\S]*<NieuweVersieBand \/>/.test(main));
   check('main.tsx: technische laag start pas na activering en na de app', main.includes("lazy(() => import('./tech/TechLaag'))") && /<AppMount \/>[\s\S]*techZichtbaar[\s\S]*<TechLaag \/>/.test(main));
 

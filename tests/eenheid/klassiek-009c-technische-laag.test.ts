@@ -238,13 +238,11 @@ export async function main(): Promise<number> {
       : '';
   const regels = leesCss(techCss);
 
-  // 1. Рішення A2 у коді TechPoort.tsx: виклик useIsKlassiekMaquette, умовні mq-tech-poort-vol та MaquetteKunst лише для некласичної студії.
+  // 1. Єдина компактна геометрія в TechPoort.tsx (ONTWERP-001): без декоративної вітрини MaquetteKunst зі збереженням усіх кнопок і data-tech-poort.
   check(
-    'TechPoort.tsx викликає useIsKlassiekMaquette() і додає mq-tech-poort-vol та вітрину MaquetteKunst винятково коли !isKlassiek зі збереженням усіх кнопок і data-tech-poort',
-    poortTsx.includes('useIsKlassiekMaquette') &&
-      poortTsx.includes('const isKlassiek = useIsKlassiekMaquette();') &&
-      poortTsx.includes("className={isKlassiek ? 'tech-poort mq-tech-poort' : 'tech-poort mq-tech-poort mq-tech-poort-vol'}") &&
-      /\{!isKlassiek\s*\?\s*\(\s*<div className='mq-tech-poort-kunst'/.test(poortTsx) &&
+    'TechPoort.tsx не рендерить декоративну вітрину MaquetteKunst у жодній палітрі та зберігає всі живі кнопки й data-tech-poort',
+    !poortTsx.includes('MaquetteKunst') &&
+      !poortTsx.includes('mq-tech-poort-kunst') &&
       poortTsx.includes("data-tech-poort='1'") &&
       poortTsx.includes("data-tech-poort='activeren'") &&
       poortTsx.includes("data-tech-poort='account'") &&
@@ -290,9 +288,9 @@ export async function main(): Promise<number> {
     const kleurVol = renderScenario({ palet: 'kleur', v2: false, heeftProfiel: true, lang: 'uk' });
 
     check(
-      'renderToString повного стану TechPoort зберігає MaquetteKunst і mq-tech-poort-vol у студійному maquette, але повністю вимикає їх у Білій класиці та Чорній класиці при збереженні заголовків і кнопок',
-      studioVol.includes('mq-tech-poort-vol') &&
-        studioVol.includes('mq-tech-poort-kunst') &&
+      'renderToString повного стану TechPoort вимикає MaquetteKunst і mq-tech-poort-vol в усіх 4 палітрах при збереженні заголовків і кнопок',
+      !studioVol.includes('mq-tech-poort-vol') &&
+        !studioVol.includes('mq-tech-poort-kunst') &&
         studioVol.includes('data-tech-poort="activeren"') &&
         witVol.includes('class="tech-poort mq-tech-poort"') &&
         !witVol.includes('mq-tech-poort-vol') &&

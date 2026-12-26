@@ -36,8 +36,8 @@ export async function main(): Promise<number> {
     .every((t) => serviceTabLabel(t, 'uk') === HUIS_TAB_LABEL[t][0] && serviceTabLabel(t, 'nl') === HUIS_TAB_LABEL[t][1]));
 
   // ---- 3. één bron voor de vlagsleutel
-  const vlagBron = lees('src/huis/huis-vlag.ts');
-  check('de vlagsleutel huis-vnext staat alleen in shared/huis-model.ts', HUIS_VLAG === 'huis-vnext' && !/=\s*'huis-vnext'/.test(vlagBron) && /import \{ HUIS_VLAG \} from '\.\.\/\.\.\/shared\/huis-model'/.test(vlagBron));
+  const vlagBron = lees('src/huis/HuisPagina.tsx');
+  check('de vlagsleutel huis-vnext staat alleen in shared/huis-model.ts', HUIS_VLAG === 'huis-vnext' && !/=\s*'huis-vnext'/.test(vlagBron));
 
   // ---- 4. tijdzones
   check('geldigeTijdzone: UTC en gewone IANA-namen', ['UTC', 'Europe/Amsterdam', 'Europe/Kyiv', 'America/Argentina/Buenos_Aires'].every(geldigeTijdzone));
@@ -53,7 +53,7 @@ export async function main(): Promise<number> {
   // ---- 5. meldingencentrum
   const pagina = lees('src/huis/HuisPagina.tsx');
   check('uitkomsten van huis gaan via emitCanonicalNotice (bron huis) naar het meldingencentrum', /emitCanonicalNotice\(\{[^}]*source: 'huis'/.test(pagina) && !/hv-toost/.test(pagina) && !/hv-toost/.test(lees('src/huis/huis.css')));
-  const onderdelen = ['Apparaten', 'Assistent', 'Automatiseringen', 'Beveiliging', 'Energie', 'Gebeurtenissen', 'Instellingen', 'Integraties', 'Kamers', 'Overzicht', 'Scenes'].map((n) => lees(`src/huis/onderdelen/${n}.tsx`)).join('\n');
+  const onderdelen = ['Apparaten', 'Assistent', 'Automatiseringen', 'Beveiliging', 'Energie', 'Gebeurtenissen', 'Instellingen', 'Integraties', 'Kamers', 'Overzicht', 'Sferen'].map((n) => lees(`src/huis/onderdelen/${n}.tsx`)).join('\n');
   check('een fout wordt als fout gemeld (rode pop-up), niet als geslaagd', !/toon\(foutTekst\(lang, [^()]*\)\)/.test(onderdelen) && (onderdelen.match(/toon\(foutTekst\(lang, [^()]*\), 'fout'\)/g) || []).length === 11);
 
   // ---- 6. documenten

@@ -44,7 +44,7 @@ export async function main(): Promise<number> {
   const ui = readFileSync('src/integraties/Integraties.tsx', 'utf8');
   check('pagina gebruikt eerst google-stand, diagnostiek alleen als terugval', ui.indexOf('/integraties/google-stand') < ui.indexOf("'/api/owner/admin/diagnostics'"));
   check('tabbladen synchroniseren via BroadcastChannel', ui.includes("BroadcastChannel('mr-integraties-stand')"));
-  check('oude catalogus blijft bij vlag UIT', ui.includes("weergave === 'catalogus' && !v2"));
+  check('nieuwe catalogus v2 is vast actief (OPRUIM-001)', ui.includes("weergave === 'catalogus'") && ui.includes("id='il-paneel-catalogus'"));
   check('migratie 0180: vlag standaard UIT', /'integraties-catalogus-v2'.*false, false/s.test(readFileSync('migrations/0180_integraties_catalogus_v2_vlag.sql', 'utf8')));
   // IMAP-stand uit echte controlevelden
   const k = (aanbieder: string, adres: string, fout = '', op = 1000) => ({ id: adres, aanbieder, adres, actief: true, mappen: 3, smtpGoed: true, laatstGoedOp: op, fout, aangemaaktOp: 1 });

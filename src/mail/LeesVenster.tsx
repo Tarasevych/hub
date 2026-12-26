@@ -20,7 +20,7 @@ import { koppel, opZwevend, pasToe, verschuif, zetZwevend, zwevendVoorkeur } fro
 import SneltoetsenHulp from './SneltoetsenHulp';
 import { useVlag } from '../functievlag-lezen';
 import { POSTA_VENSTERS_VLAG } from './posta-vensters';
-import './lees-venster.css';
+import './mail-lezer-opstel.css';
 
 export type LeesVensterApi = {
   modus: LeesModus;

@@ -356,7 +356,7 @@ export function kanaalStatusTekst(
     ];
   }
   return [
-    `Акаунт відключено: перепідключіть ${email} (${dienstNaam}), щоб взаємодіяти чи відповісти з цієї скриньки`,
+    `Обліковий запис відключено: перепідключіть ${email} (${dienstNaam}), щоб взаємодіяти чи відповісти з цієї скриньки`,
     `Account losgekoppeld: verbind ${email} (${dienstNaam}) opnieuw om met dit bericht te werken of te antwoorden`,
   ];
 }

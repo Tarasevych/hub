@@ -9,19 +9,6 @@ import './maquette-klassiek.css';
 export { useIsKlassiekMaquette } from './klassiek-hulp';
 
 export {
-  MaquetteKunst,
-  type MaquetteKunstSoort,
-  type MaquetteKunstProps,
-} from './MaquetteKunst';
-
-export {
-  MaquetteHeld,
-  type MaquetteHeldActie,
-  type MaquetteHeldStatistiek,
-  type MaquetteHeldProps,
-} from './MaquetteHeld';
-
-export {
   MaquetteAnkerRail,
   type MaquetteRailZijde,
   type MaquetteAnkerSoort,

@@ -6,7 +6,7 @@ import { CalendarPlus, ExternalLink, RefreshCw, Trash2 } from 'lucide-react';
 import { canonicalNavigationUrl } from '../../../canoniek-navigatie';
 import { AGENDA_AANBIEDERS, AGENDA_RICHTING_LABEL, agendaKaartStand, agendaTekst } from '../../../../shared/agenda-catalogus';
 import * as client from '../../agenda-client';
-import { foutCodeTekst } from '../../abonnement-fouten';
+import { agendaFoutCode, foutCodeTekst } from '../../abonnement-fouten';
 import ICloudVenster from '../../ICloudVenster';
 import type { GoogleKoppelStand } from '../haken/gebruikGoogleKoppeling';
 import { taalcode, tr, type Lang } from '../tekst';
@@ -29,9 +29,21 @@ export default function VerbindingenLade({ lang, data, smal, deel, laatstGelukt,
   const [icloud, setIcloud] = useState(false);
   const [bezig, setBezig] = useState('');
   const [wis, setWis] = useState('');
+  const [actieFout, setActieFout] = useState('');
   const nietGekoppeldFout = data?.agendasFout === 'GOOGLE_SUITE_GRANT_UNAVAILABLE' || data?.agendasFout === 'GOOGLE_SUITE_PRIMARY_PRINCIPAL_NOT_FOUND' || data?.agendasFout === 'AGENDA_LEESRECHT_ONTBREEKT';
   const google: Stand = !data || nietGekoppeldFout ? 'uit' : data.agendasFout ? 'fout' : t?.schrijven ? 'aan' : t?.lezen ? 'lezen' : 'uit';
-  const doe = async (naam: string, f: () => Promise<unknown>) => { setBezig(naam); try { await f(); } finally { setBezig(''); onVerversen(); } };
+  const doe = async (naam: string, f: () => Promise<unknown>) => {
+    setBezig(naam);
+    setActieFout('');
+    try {
+      await f();
+    } catch (e: unknown) {
+      setActieFout(agendaFoutCode(e));
+    } finally {
+      setBezig('');
+      onVerversen();
+    }
+  };
   const googleDoel = AGENDA_AANBIEDERS.find((a) => a.id === 'google-calendar')?.doel;
   const gekoppeld = { calendar: t ? t.lezen : null, ics: data ? (data.abonnementen.ics.some((r) => r.actief) || null) : null, caldav: data ? (data.abonnementen.caldav.some((r) => r.actief) || null) : null };
 
@@ -40,6 +52,7 @@ export default function VerbindingenLade({ lang, data, smal, deel, laatstGelukt,
       <div className='agv-knoppenrij'>
         <button type='button' className='agv-knop is-hoofd' onClick={onKoppelen} data-agenda-v3-koppelen='1'><CalendarPlus aria-hidden='true' />{tr(lang, 'Підключити календар…', 'Agenda koppelen…')}</button>
       </div>
+      {actieFout ? <p className='agv-balk is-fout' role='alert'><span>{foutCodeTekst(actieFout, lang)}</span></p> : null}
       <section className='agv-dienst' data-agenda-v3-dienst='google'>
         <div className='agv-dienst-kop'><strong>Google Calendar</strong><Pil lang={lang} stand={synchroniseren ? 'bezig' : google} /></div>
         {google !== 'uit' && laatstGelukt ? <p className='agv-klein'>{tr(lang, `Останнє оновлення: ${wanneer(lang, laatstGelukt)}`, `Laatst ververst: ${wanneer(lang, laatstGelukt)}`)}</p> : null}

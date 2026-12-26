@@ -38,7 +38,7 @@ export async function main(): Promise<number> {
   check('fundament: geen letter kleiner dan 12 px', kleineLetters.length === 0, kleineLetters.map((m) => m[0]).join(', '));
   check('fundament: geen wit op een accent- of statusvlak', !/(?<![-\w])color\s*:\s*(?:#fff(?:fff)?|white)\b/i.test(kaal));
   check('telefoon: 12 px werkruimte (mobiel-ux.css) + 4 px = 16 px aan elke kant, binnen @media (max-width:700px)',
-    /@media \(max-width:700px\)\{[\s\S]*?\.ag-pagina\{padding-inline:4px\}/.test(kaal) && lees('src/mobiel-ux.css').includes('.canonical-workspace{padding-left:12px!important;padding-right:12px!important}'));
+    /@media \(max-width:700px\)\{[\s\S]*?\.ag-pagina\{padding-inline:4px\}/.test(kaal) && /\.canonical-workspace\{[^}]*padding-left:12px;padding-right:12px/.test(lees('src/mobiel-ux.css')));
   check('geen horizontaal scrollen: blokken en koppen krimpen (min-width:0) en lange woorden breken', /\.ag-blok\{[^}]*min-width:0/.test(kaal) && /\.ag-blok-titel\{[^}]*overflow-wrap:anywhere/.test(kaal) && /\.ag-blok-uitleg\{[^}]*overflow-wrap:anywhere/.test(kaal));
   check('een ingeklapt lui blok houdt geen 18rem hoogte vast', /\.ag-pagina \.ag-sectie\.ag-blok-hoofd\[data-ag-dicht='1'\]\{min-height:0\}/.test(kaal) && /\.ag-blok-inhoud\[hidden\]\{display:none\}/.test(kaal));
   // Oude fout (gevonden bij INTEG-001, gemeten in Chrome): de «липка смуга» plakte nooit — haar ouder .ag-ankers was even hoog als

@@ -1,5 +1,5 @@
 // Налаштування масштабу спадного меню облікового запису у розділі «Меню» (IDENTITEIT-008 / OPRUIM-001).
-// Зафіксовано єдиний затверджений режим подання: 'orbita' (Орбіта світлин із вбудованим розкривним списком акаунтів).
+// Зафіксовано єдиний затверджений режим подання: 'orbita' (Орбіта світлин із вбудованим розкривним списком облікових записів).
 import {
   herstelAccountmenuV3Schaal,
   SCHAAL_STANDAARD,
@@ -16,7 +16,7 @@ export function AccountMenuV3Instellingen({ lang }: { lang: 'uk' | 'nl' }) {
         <strong>{uk ? 'Вигляд спадного меню облікового запису' : 'Weergave van het accountmenu'}</strong>
         <small>
           {uk
-            ? 'Активний режим — «Орбіта світлин»: поточний запис по центру, інші акаунти — кружечками обабіч та у розкривному списку нижче (з’являється автоматично, коли збережено більше одного запису).'
+            ? 'Активний режим — «Орбіта світлин»: поточний запис по центру, інші облікові записи — кружечками обабіч та у розкривному списку нижче (з’являється автоматично, коли збережено більше одного запису).'
             : 'Actieve weergave — «Profielfoto-orbita»: het actieve account in het midden, andere accounts als cirkels ernaast en in de uitklaplijst eronder (verschijnt automatisch bij meerdere accounts).'}
         </small>
       </div>

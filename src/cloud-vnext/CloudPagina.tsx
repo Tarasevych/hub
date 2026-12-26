@@ -4,7 +4,8 @@
 import IntegratieStrook from '../integraties/IntegratieStrook'; // UI-013 fase 2: gedeelde verbindingenstrook (vlag integraties-catalogus-v2)
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, Clock3, Cloud, FolderOpen, FolderPlus, Images, Inbox, Link2, LayoutDashboard, MoreHorizontal, Plus, RefreshCw, Search, Settings2, Share2, Star, Upload, Users } from 'lucide-react';
-import { MaquetteAnkerRail, MaquetteHeld, abonneerOpenLaag, type MaquetteAnkerItem, type MaquetteHeldStatistiek } from '../maquette-kern';
+import { MaquetteAnkerRail, abonneerOpenLaag, type MaquetteAnkerItem } from '../maquette-kern';
+import SectieKop, { type SectieKopStatistiek } from '../ontwerp/SectieKop';
 import { useIsMaquette } from '../thema/gebruikThema';
 import { cloudClient, CloudFout, type Overzicht as OverzichtUit } from './cloud-client';
 import { bytesTekst, foutTekst, tr, useSmal, type Lang } from './tekst';
@@ -31,7 +32,6 @@ const AgendaFotos = lazy(() => import('./onderdelen/AgendaFotos'));
 
 export type CloudTab = 'overview' | 'files' | 'shared' | 'workspaces' | 'capture' | 'inbox' | 'search' | 'recent' | 'calendar' | 'photos' | 'accounts' | 'google' | 'onedrive' | 'dropbox';
 const TABS: readonly CloudTab[] = ['overview', 'files', 'shared', 'workspaces', 'capture', 'inbox', 'search', 'recent', 'calendar', 'photos', 'accounts', 'google', 'onedrive', 'dropbox'];
-const VOLLEDIG_HELD_TABS: ReadonlySet<CloudTab> = new Set(['overview', 'workspaces', 'accounts']);
 const OVERLAP_SELECTOR = '.cvn-laag, [data-cvn-mapkiezer], [data-cvn-upload-scherm], .cvn-uploads.is-scherm, .drive-viewer-backdrop, .cloud-dialog-backdrop, [data-universeel-bestand-open], .universeel-bestand-venster:not([hidden])';
 
 export type OnderdeelProps = {
@@ -46,138 +46,66 @@ const LABEL: Record<CloudTab, [string, string]> = {
 };
 
 type HeldInhoud = {
-  boven: [string, string];
   voor: [string, string];
   cursief: [string, string];
-  beschrijving: [string, string];
 };
 
 const HELD_TEKST: Record<CloudTab, HeldInhoud> = {
   overview: {
-    boven: ['ХМАРНЕ СХОВИЩЕ · ОГЛЯД', 'CLOUDOPSLAG · OVERZICHT'],
     voor: ['Ваші файли у', 'Uw bestanden in'],
     cursief: ['спокійному ладі', 'rustige orde'],
-    beschrijving: [
-      'Власне сховище без сторонніх посередників: живі обсяги за типами даних, обране, робочі простори та швидкий перехід до потрібної теки.',
-      'Eigen opslag zonder externe tussenpersonen: actuele omvang per soort, favorieten, werkruimtes en directe toegang tot elke map.',
-    ],
   },
   files: {
-    boven: ['ХМАРНЕ СХОВИЩЕ · МОЇ ФАЙЛИ', 'CLOUDOPSLAG · MIJN BESTANDEN'],
     voor: ['Теки, документи та', 'Mappen, documenten en'],
     cursief: ['живі архіви', 'levende archieven'],
-    beschrijving: [
-      'Повноцінне робоче полотно: перетягування цілих дерев тек, черга передач із відновленням, версії файлів та захищені посилання.',
-      'Volwaardig werkvlak: volledige mappenbomen slepen, hervatbare overdrachten, bestandsgeschiedenis en beschermde deellinks.',
-    ],
   },
   shared: {
-    boven: ['ХМАРНЕ СХОВИЩЕ · СПІЛЬНИЙ ДОСТУП', 'CLOUDOPSLAG · GEDEELD'],
     voor: ['Захищені посилання та', 'Beschermde koppelingen en'],
     cursief: ['спільні теки', 'gedeelde mappen'],
-    beschrijving: [
-      'Створюйте керовані посилання з терміном дії, паролем і лічильником переглядів та миттєво відкликайте доступ у будь-яку мить.',
-      'Maak beheerde koppelingen met vervaldatum, wachtwoord en weergaveteller en trek toegang op elk moment direct in.',
-    ],
   },
   workspaces: {
-    boven: ['ХМАРНЕ СХОВИЩЕ · ПРОСТОРИ', 'CLOUDOPSLAG · WERKRUIMTES'],
     voor: ['Тематичні полиці для', 'Themaplanken voor'],
     cursief: ['спільного задуму', 'elk vraagstuk'],
-    beschrijving: [
-      'Збирайте документи, нотатки та матеріали за напрямами — проєкти, оселя, навчання чи документація — зі швидким переходом до відбору у файлах.',
-      'Bundel documenten, notities en materiaal per onderwerp — projecten, woning, studie of documentatie — met directe filtering in uw bestanden.',
-    ],
   },
   capture: {
-    boven: ['ХМАРНЕ СХОВИЩЕ · ШВИДКИЙ ЗАПИС', 'CLOUDOPSLAG · SNEL OPSLAAN'],
     voor: ['Миттєво збережіть', 'Leg een gedachte'],
     cursief: ['думку чи файл', 'of bestand vast'],
-    beschrijving: [
-      'Додайте нотатку, перевірене посилання або невеликий файл одразу до робочого простору чи нерозкладеного входу.',
-      'Bewaar een notitie, gecontroleerde koppeling of compact bestand rechtstreeks in een werkruimte of in de snelle invoer.',
-    ],
   },
   inbox: {
-    boven: ['ХМАРНЕ СХОВИЩЕ · ШВИДКИЙ ВХІД', 'CLOUDOPSLAG · SNELLE INVOER'],
     voor: ['Нерозкладені знахідки', 'Onverdeelde vangst'],
     cursief: ['чекають на місце', 'klaar voor ordening'],
-    beschrijving: [
-      'Спокійно розберіть збережені без теки й простору матеріали: перемістіть до потрібної полиці або позначте зірочкою.',
-      'Orden op uw gemak materiaal zonder map of werkruimte: verplaats naar de juiste plek of markeer als favoriet.',
-    ],
   },
   search: {
-    boven: ['ХМАРНЕ СХОВИЩЕ · ПОШУК', 'CLOUDOPSLAG · ZOEKEN'],
     voor: ['Пошук за назвами та', 'Zoeken op naam en'],
     cursief: ['вмістом документів', 'herkende inhoud'],
-    beschrijving: [
-      'Шукає одночасно у власному сховищі та зовнішньому диску Google Drive за назвами, текстом і розпізнаними написами.',
-      'Doorzoekt gelijktijdig uw eigen opslag en de gekoppelde Google Drive op bestandsnamen, tekst en herkende inhoud.',
-    ],
   },
   recent: {
-    boven: ['ХМАРНЕ СХОВИЩЕ · ОСТАННІ', 'CLOUDOPSLAG · RECENT'],
     voor: ['Нещодавно відкриті й', 'Onlangs geopende en'],
     cursief: ['оновлені файли', 'bijgewerkte bestanden'],
-    beschrijving: [
-      'Поверніться до останніх документів, зображень або архівів зі швидким відбором за типом файла.',
-      'Keer snel terug naar uw laatste documenten, afbeeldingen of archieven met directe filtering op soort.',
-    ],
   },
   calendar: {
-    boven: ['ХМАРНИЙ ПРОСТІР · КАЛЕНДАР', 'CLOUDRUIMTE · AGENDA'],
     voor: ['Розклад зустрічей і', 'Planning van afspraken en'],
     cursief: ['спільний ритм дня', 'dagelijks ritme'],
-    beschrijving: [
-      'Перегляд подій підключеного календаря в єдиній студійній оболонці вашого хмарного простору.',
-      'Overzicht van afspraken uit uw gekoppelde agenda binnen dezelfde rustige studio-omgeving.',
-    ],
   },
   photos: {
-    boven: ['ХМАРНИЙ ПРОСТІР · СВІТЛИНИ', 'CLOUDRUIMTE · FOTO’S'],
     voor: ['Галерея спогадів і', 'Galerij van beelden en'],
     cursief: ['візуальних добірок', 'visuele collecties'],
-    beschrijving: [
-      'Перегляд світлин і медіафайлів підключеного облікового запису без дублювання даних.',
-      'Bekijk foto’s en mediabestanden uit uw gekoppelde account zonder dubbele opslag.',
-    ],
   },
   accounts: {
-    boven: ['ХМАРНЕ СХОВИЩЕ · З’ЄДНАННЯ', 'CLOUDOPSLAG · KOPPELINGEN'],
     voor: ['Узгоджені джерела під', 'Verbonden bronnen onder'],
     cursief: ['вашим наглядом', 'uw regie'],
-    beschrijving: [
-      'Керуйте підключеними хмарними службами та перевіряйте стан доступу й пошукового покажчика без прихованих обмінів даними.',
-      'Beheer gekoppelde clouddiensten en controleer de toegangsstatus en zoekindex zonder verborgen gegevensuitwisseling.',
-    ],
   },
   google: {
-    boven: ['ЗОВНІШНЄ ДЖЕРЕЛО · GOOGLE DRIVE', 'EXTERNE BRON · GOOGLE DRIVE'],
     voor: ['Перегляд файлів із', 'Bestanden bekijken uit'],
     cursief: ['Google Drive', 'Google Drive'],
-    beschrijving: [
-      'Переглядайте теки й документи зовнішнього диска та передавайте потрібні файли до власного сховища у фоновому режимі.',
-      'Blader door mappen en documenten op uw externe schijf en zet gewenste bestanden op de achtergrond over naar uw eigen opslag.',
-    ],
   },
   onedrive: {
-    boven: ['ЗОВНІШНЄ ДЖЕРЕЛО · ONEDRIVE', 'EXTERNE BRON · ONEDRIVE'],
     voor: ['Огляд з’єднання з', 'Overzicht van koppeling met'],
     cursief: ['OneDrive', 'OneDrive'],
-    beschrijving: [
-      'Перевірте готовність серверних ключів та умови з’єднання із зовнішнім сховищем Microsoft OneDrive.',
-      'Controleer de beschikbaarheid van serversleutels en koppelingsvoorwaarden voor externe opslag bij Microsoft OneDrive.',
-    ],
   },
   dropbox: {
-    boven: ['ЗОВНІШНЄ ДЖЕРЕЛО · DROPBOX', 'EXTERNE BRON · DROPBOX'],
     voor: ['Огляд з’єднання з', 'Overzicht van koppeling met'],
     cursief: ['Dropbox', 'Dropbox'],
-    beschrijving: [
-      'Перевірте готовність серверних ключів та умови з’єднання із зовнішнім сховищем Dropbox.',
-      'Controleer de beschikbaarheid van serversleutels en koppelingsvoorwaarden voor externe opslag bij Dropbox.',
-    ],
   },
 };
 
@@ -377,7 +305,7 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
     ];
   }, [isMaquette, huidig, lang, ov, vernieuw, naarTab]);
 
-  const heldStatistieken = useMemo<ReadonlyArray<MaquetteHeldStatistiek> | undefined>(() => {
+  const heldStatistieken = useMemo<ReadonlyArray<SectieKopStatistiek> | undefined>(() => {
     if (!isMaquette || !ov) return undefined;
     if (huidig === 'overview' || huidig === 'files') {
       return [
@@ -501,7 +429,6 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
   };
   const Titel = ICOON[huidig];
   const heldTekst = HELD_TEKST[huidig];
-  const heldModus = VOLLEDIG_HELD_TABS.has(huidig) ? 'volledig' : 'compact';
 
   return (
     <section
@@ -512,17 +439,13 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
     >
       {isMaquette ? (
         <>
-          <MaquetteHeld
+          <SectieKop
             key={`cloud-held-${huidig}`}
             id='cvn-kop'
             dienst='cloud'
             lang={lang}
-            modus={heldModus}
-            opslagSleutel={`cloud-${huidig}`}
-            bovenregel={tr(lang, heldTekst.boven[0], heldTekst.boven[1])}
             titelVoor={tr(lang, heldTekst.voor[0], heldTekst.voor[1])}
             titelCursief={tr(lang, heldTekst.cursief[0], heldTekst.cursief[1])}
-            beschrijving={tr(lang, heldTekst.beschrijving[0], heldTekst.beschrijving[1])}
             primair={heldActies.primair}
             secundair={heldActies.secundair}
             statistieken={heldStatistieken}

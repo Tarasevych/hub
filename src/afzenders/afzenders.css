@@ -4,9 +4,7 @@
 :root {
   --afz-ok:var(--ok); --afz-onbekend: #b45309; --afz-verdacht: #b42318;
 }
-/* De site zet het thema als klasse op <html> (gedeelde-voorkeuren.ts: theme-light, theme-dark, theme-plum-light, theme-plum-dark). */
-:root.theme-dark, :root.theme-plum-dark { --afz-ok:var(--ok); --afz-onbekend: #f5a524; --afz-verdacht: #ff8a7a; }
-html.theme-dark:not(.theme-light):not(.theme-plum-light):not(.theme-dark):not(.theme-plum-dark):not(.theme-plum),html.theme-plum-dark:not(.theme-light):not(.theme-plum-light):not(.theme-dark):not(.theme-plum-dark):not(.theme-plum){ --afz-ok:var(--ok); --afz-onbekend: #f5a524; --afz-verdacht: #ff8a7a; }
+:root.theme-dark { --afz-ok:var(--ok); --afz-onbekend: #f5a524; --afz-verdacht: #ff8a7a; }
 
 .afz-groep { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; overflow: visible; vertical-align: middle; }
 /* Rij in grid-indeling (naam boven e-mail): pastille op dezelfde regel als de naam, de rest eronder over de hele breedte. */
@@ -22,7 +20,7 @@ html.theme-dark:not(.theme-light):not(.theme-plum-light):not(.theme-dark):not(.t
 .mail-thread-message-head > span:has(> .afz-groep) > :not(strong):not(.afz-groep) { grid-column: 1 / -1; }
 .mail-thread-message-head > span > .afz-groep { pointer-events: auto; overflow: visible; }
 .afz-groep > .afz-badge { flex: none; }
-.afz-sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.afz-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .afz-badge { display: inline-flex; align-items: center; justify-content: center; gap: 3px; flex: 0 0 auto; vertical-align: middle; margin-inline-start: 3px;
   min-width: 18px; height: 18px; padding: 0 2px; border-radius: 999px; line-height: 0; border: 0; background: transparent; cursor: default; overflow: visible; }
 .afz-badge svg { width: 14px; height: 14px; flex: 0 0 auto; }
@@ -154,7 +152,7 @@ button.afz-badge:focus-visible { outline: 2px solid var(--accent, #0e7c6b); outl
 .afz-alle-contacten:focus-visible { outline: 2px solid var(--accent, #0e7c6b); outline-offset: 2px; border-radius: 4px; }
 .afz-beheer-samenvatting { display: grid; gap: 10px; }
 /* MOBIEL 21.10.2026 (stand «kleine-knop» < 40/44 px, «kleine-letter» < 12 px): tikvlak via min-height/padding = var(--tik-hoogte), geen opgeblazen iconen. */
-@media (max-width:700px){
+@media (max-width:640px){
   .afz-knop,.afz-chips button{min-height:var(--tik-hoogte)}
 }
 

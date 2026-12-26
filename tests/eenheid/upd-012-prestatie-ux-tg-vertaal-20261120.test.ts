@@ -61,9 +61,9 @@ export async function main(): Promise<number> {
       const achtergrond = lees('src/platform/uitrol-achtergrond-beheer.ts');
       assert.ok(achtergrond.includes('tsv:uitrol-herstel-sessie:v1'));
 
-      const mailMobiel = lees('src/mail-mobiel.css');
+      const mailMobiel = lees('src/mail/mail-kern.css');
       assert.ok(!mailMobiel.includes('right: 6px !important'));
-      const mailKop = lees('src/mail/mail-lezer-compact-kop.css');
+      const mailKop = lees('src/mail/mail-lezer-opstel.css');
       assert.ok(mailKop.includes('flex-wrap: wrap') || mailKop.includes('flex-wrap:wrap'));
       const canoniek = lees('src/canoniek-omlijsting.css');
       assert.ok(canoniek.includes('.tsv-skelet'));

@@ -937,7 +937,7 @@ export class AuditError extends Error {
 
 export function assertActor(a: Actor): void {
   if (!a || !a.accountId || !a.accountEmail) {
-    throw new AuditError('actor_unidentified', 'Запис без акаунта власника неприпустимий: невідомо, чия це дія.');
+    throw new AuditError('actor_unidentified', 'Запис без облікового запису власника неприпустимий: невідомо, чия це дія.');
   }
   const viaAgent = a.via === 'mcp' || a.via === 'extension' || a.via === 'pc_agent';
   if (viaAgent && (!a.agentId || !a.agentName)) {

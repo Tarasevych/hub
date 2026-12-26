@@ -89,18 +89,6 @@ export function moetVlagOpruimen(v: { gearchiveerd?: boolean; gearchiveerd_op?: 
  */
 export type VlagUitleg = { naam: [string, string]; wat: [string, string]; wanneer: [string, string]; gevolg: [string, string] };
 export const VLAG_UITLEG: Record<string, VlagUitleg> = {
-  'identiteit-account-atelier': {
-    naam: ['Нове оформлення «Керування обліковим записом»', 'Nieuwe vorm van «Accountbeheer»'],
-    wat: ['Оновлене оформлення сторінки облікового запису: дванадцять зрозумілих розділів, змістовні кольорові піктограми, ілюстрації та розгортні налаштування. Справжні дії залишаються незмінними.', 'Vernieuwde accountpagina met twaalf duidelijke onderdelen, betekenisvolle gekleurde pictogrammen, illustraties en uitklapbare instellingen. De echte handelingen blijven hetzelfde.'],
-    wanneer: ['Увімкніть спершу тільки для себе. Потім можна відкрити для вибраних людей, частини користувачів або всіх.', 'Zet eerst alleen voor uzelf aan. Daarna eventueel voor gekozen mensen, een deel van de gebruikers of iedereen.'],
-    gevolg: ['Вимкнення негайно повертає попереднє оформлення без втрати налаштувань. Перемикач не змінює прав доступу й способів входу.', 'Uitschakelen brengt de vorige vorm onmiddellijk terug zonder instellingen te verliezen. De schakelaar verandert geen rechten of aanmeldmethoden.'],
-  },
-  'identiteit-account-maquette': {
-    naam: ['Вигляд «Макет» у «Керуванні обліковим записом»', 'Weergave «Ontwerp» in «Accountbeheer»'],
-    wat: ['Дизайн власника як типовий вигляд сторінки облікового запису: герой, картки чотирьох груп, якірне меню з будь-якого краю, швидкий пошук Ctrl+K. Справжні дії й права ті самі; у вигляді лишається вибір «Студія» або класичний.', 'Het ontwerp van de eigenaar als standaardweergave van de accountpagina: hero, kaarten in vier groepen, een ankermenu aan elke rand, snel zoeken met Ctrl+K. Echte handelingen en rechten blijven gelijk; de keuze «Studio» of klassiek blijft.'],
-    wanneer: ['Потребує ввімкненого прапорця «Нове оформлення». Спершу тільки для себе, потім для частини людей або всіх. Надалі цей вигляд планується як тема сайту.', 'Vereist de vlag «Nieuwe vorm». Eerst alleen voor uzelf, daarna voor een deel of iedereen. Later is deze weergave bedoeld als thema van de site.'],
-    gevolg: ['Вимкнення прибирає вигляд «Макет» з вибору; хто його обрав, бачить «Студію». Налаштування й дані не змінюються.', 'Uitschakelen haalt «Ontwerp» uit de keuze; wie het koos, ziet de Studio. Instellingen en gegevens veranderen niet.'],
-  },
   'apparaat-bevestiging-v1': {
     naam: ['Підтвердження з іншого пристрою', 'Bevestigen vanaf een ander apparaat'],
     wat: ['У вікні «Підтвердіть доступ» з’являються вкладки «Інший пристрій» і «У Telegram». На іншому увійденому пристрої вискакує вікно «Це ви?» з тими самими трьома символами; на запитувачі один виділено. Одна спроба, відлік, «Це не я» завжди перемагає. Налаштування — у «Способах входу» й в адмініструванні → «Єдиний вхід».', 'In het venster «Toegang bevestigen» komen de tabbladen «Ander apparaat» en «In Telegram». Op een ander aangemeld apparaat verschijnt «Bent u het?» met dezelfde drie symbolen; op het vragende apparaat is er één uitgelicht. Eén poging, aftelling, «Dit ben ik niet» wint altijd. Instellingen bij «Aanmeldmethoden» en in beheer → «Eenmalige aanmelding».'],
@@ -200,12 +188,6 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wanneer: ['Вмикайте, щоб отримати нове подання; стара форма завжди доступна вимкненням прапорця.', 'Zet aan voor de nieuwe weergave; het oude formulier blijft via de vlag altijd beschikbaar.'],
     gevolg: ['Вимкнено — стара сторінка без змін. «Безпека» і «Відновлення» в обох станах лишаються на чинній формі.', 'Uit = de huidige pagina, ongewijzigd. «Beveiliging» en «Herstel» blijven in beide standen op het bestaande formulier.'],
   },
-  'aanmeldmethoden-kaart-v2': {
-    naam: ['Картковий режим розділу «Способи входу»', 'Kaartweergave van «Aanmeldmethoden»'],
-    wat: ['Додає перемикач карткового подання способів входу поруч із поточним оглядом: згортані групи з лічильниками, компактні плитки постачальників, двомовний пошук і бічну панель подробиць.', 'Voegt naast het huidige overzicht een kaartweergave van aanmeldmethoden toe: inklapbare groepen met tellers, aanbiedertegels, tweetalig zoeken en een zijpaneel met gegevens.'],
-    wanneer: ['Увімкніть спершу лише для себе, перевірте перемикання між оглядом та картковою сіткою, а далі відкрийте для всіх.', 'Zet eerst alleen voor uzelf aan, controleer het wisselen tussen overzicht en kaartweergave, en zet daarna voor iedereen aan.'],
-    gevolg: ['Типовим залишається поточний огляд; вимкнення прибирає картковий перемикач без зміни жодного налаштованого способу входу.', 'Het huidige overzicht blijft standaard; uitschakelen verbergt de kaartkeuze zonder ingestelde aanmeldmethoden te veranderen.'],
-  },
   'afstemming-vnext': {
     naam: ['Нова «Звірка» (UI-014, Afstemming vNext)', 'Nieuwe afstemming (UI-014, Afstemming vNext)'],
     wat: ['Розумна картотека розвитку продукту на api/afstemming: картки з життєвим циклом і ЧЕСНИМ станом придатності, незмінна історія рішень, зв’язки/дублікати/конфлікти з рішенням власника, прив’язка до реальних випусків, звіти.', 'Slimme productkartotheek op api/afstemming: kaarten met levensloop en EERLIJKE gezondheid, onveranderlijke beslisgeschiedenis, relaties/duplicaten/conflicten met eigenaarsbesluit, koppeling aan echte releases, rapporten.'],
@@ -278,12 +260,6 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wanneer: ['Потребує увімкненого розділу «Фото». Увімкніть спершу для себе, надайте згоду на обране джерело й перевірте стрічку світлин.', 'Vereist de dienst «Foto’s». Zet eerst voor uzelf aan, geef toestemming voor een bron en controleer de fotostroom.'],
     gevolg: ['Вимкнення припиняє завантаження зовнішніх світлин у стрічку без видалення жодного знімка у джерелі чи локальних альбомів.', 'Uitschakelen stopt het ophalen van externe foto’s zonder opnamen bij de bron of lokale albums te wissen.'],
   },
-  'menu-kalender-foto-eigen': {
-    naam: ['Календар і Фото в «Моєму просторі»', 'Agenda en Foto’s in «Mijn ruimte»'],
-    wat: ['Прибирає «Календар» і «Фото» з меню «Хмарне сховище» і показує їх у «Моєму просторі». Старі адреси переводять на нові.', 'Haalt «Agenda» en «Foto’s» uit het menu «Cloudopslag» en toont ze in «Mijn ruimte». Oude adressen sturen door.'],
-    wanneer: ['Разом із «Новий розділ «Фото»» або окремо.', 'Samen met «Nieuwe dienst «Foto’s»» of los.'],
-    gevolg: ['Сам календар не змінюється. Вимкнено — меню як раніше.', 'De agenda zelf verandert niet. Uit = menu zoals vroeger.'],
-  },
   'huis-vnext': {
     naam: ['Новий «Розумний будинок» (Huis vNext)', 'Nieuw slim huis (Huis vNext)'],
     wat: ['Нова сторінка huis: кімнати з планом, пристрої, сцени, автоматизації (чернетки й симуляція), безпека, енергія, події, інтеграції (Home Assistant), ШІ-пропозиції, showroom, калькулятор.', 'Nieuwe huis-pagina: kamers met plattegrond, apparaten, scènes, automatiseringen (concept en simulatie), beveiliging, energie, gebeurtenissen, integraties (Home Assistant), AI-voorstellen, showroom, planner.'],
@@ -307,12 +283,6 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wat: ['Компактні кнопки зі значками й підказками, документ займає майже все вікно, переклад і відомості про файл відкриваються збоку на вимогу.', 'Compacte knoppen met pictogrammen en uitleg, het document vult bijna het hele venster, vertaling en bestandsgegevens openen op verzoek opzij.'],
     wanneer: ['Увімкніть спершу лише для себе, щоб спробувати новий вигляд.', 'Zet eerst alleen voor uzelf aan om de nieuwe weergave te proberen.'],
     gevolg: ['Усі дії ті самі (завантажити, зберегти, друк, редагувати, переклад); змінюється лише вигляд. Вимкнено — старий перегляд без змін.', 'Alle acties blijven (downloaden, opslaan, afdrukken, bewerken, vertalen); alleen het uiterlijk verandert. Uit = de oude viewer, ongewijzigd.'],
-  },
-  'accountmenu-v2': {
-    naam: ['Охайніше меню облікового запису', 'Verfijnd accountmenu'],
-    wat: ['Велике фото й імʼя лишаються, кнопки компактні й згруповані, пояснення сховані під ⓘ, справжні прапорці мов, перемикач «Звичайний / Технічний» унизу меню.', 'Grote foto en naam blijven, knoppen compact en gegroepeerd, uitleg achter ⓘ, echte taalvlaggen, wissel «Gewone / Technische» onderaan het menu.'],
-    wanneer: ['Увімкніть спершу лише для себе, щоб спробувати новий вигляд.', 'Zet eerst alleen voor uzelf aan om de nieuwe weergave te proberen.'],
-    gevolg: ['Усі дії ті самі; змінюється лише вигляд. Вимкнено — старе меню без змін.', 'Alle acties blijven; alleen het uiterlijk verandert. Uit = het oude menu, ongewijzigd.'],
   },
   'accountmenu-v3': {
     naam: ['Нове меню облікового запису (орбіта світлин, палітра та доступ)', 'Nieuw accountmenu (foto-orbita, palet en toegang)'],
@@ -391,12 +361,6 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     wat: ['Звичайний і технічний простір поруч: три терміни, пауза, перемикач угорі.', 'Gewone en technische ruimte naast elkaar: drie termijnen, pauze, schakelaar bovenaan.'],
     wanneer: ['Увімкніть, щоб працювати з новим перемикачем просторів.', 'Zet aan om met de nieuwe ruimteschakelaar te werken.'],
     gevolg: ['Змінюється лише вигляд і порядок входу в технічний простір. Прав не додає й не забирає.', 'Alleen het uiterlijk en de manier van binnengaan veranderen. Geeft of neemt geen rechten.'],
-  },
-  'tech-ruimtes-v2-schaduw': {
-    naam: ['Тихе порівняння перевірок', 'Stille vergelijking van controles'],
-    wat: ['Сайт тихо порівнює стару й нову перевірку доступу і записує розбіжності в журнал.', 'De site vergelijkt stil de oude en nieuwe toegangscontrole en schrijft verschillen in het logboek.'],
-    wanneer: ['Увімкніть перед переходом на нову версію, щоб побачити, чи щось відрізняється.', 'Zet aan vóór de overstap naar de nieuwe versie, om te zien of er iets verschilt.'],
-    gevolg: ['Для вас нічого не змінюється; лише з’являються записи в журналі.', 'Voor u verandert niets; er komen alleen regels in het logboek.'],
   },
   'werkblad-v3': {
     naam: ['Новий робочий стіл', 'Nieuw werkblad'],
@@ -516,7 +480,7 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
   },
   'aanmelden-github-en-kluis-v1': {
     naam: ['Розумний вхід через GitHub і веб-ключі OAuth', 'Slim aanmelden via GitHub en OAuth-webkluis'],
-    wat: ['Додає вхід і реєстрацію через GitHub з вибором користувача («Лише вхід» або «Вхід + сховища коду»), налаштування ключів GitHub/Microsoft/Apple через веб-інтерфейс у Сховищі секретів, кілька акаунтів на профіль, виявлення споріднених профілів, безвтратне злиття і 8 опцій автовидалення за неактивністю.', 'Voegt aanmelden en registreren via GitHub met eigen rechtenkeuze toe («Alleen aanmelden» of «Aanmelden + codeopslag»), webbheer van OAuth-sleutels in de kluis, meerdere koppelingen per profiel, verwante profielen, verliesvrij samenvoegen en 8 keuzes voor inactiviteitsopschoning.'],
+    wat: ['Додає вхід і реєстрацію через GitHub з вибором користувача («Лише вхід» або «Вхід + сховища коду»), налаштування ключів GitHub/Microsoft/Apple через веб-інтерфейс у Сховищі секретів, кілька облікових записів на профіль, виявлення споріднених профілів, безвтратне злиття і 8 опцій автовидалення за неактивністю.', 'Voegt aanmelden en registreren via GitHub met eigen rechtenkeuze toe («Alleen aanmelden» of «Aanmelden + codeopslag»), webbheer van OAuth-sleutels in de kluis, meerdere koppelingen per profiel, verwante profielen, verliesvrij samenvoegen en 8 keuzes voor inactiviteitsopschoning.'],
     wanneer: ['Після додавання ключів OAuth і проходження самоперевірки на сторінці «Способи входу».', 'Nadat de OAuth-sleutels zijn toegevoegd en de zelftest bij «Aanmeldmethoden» is geslaagd.'],
     gevolg: ['Вимкнення ховає кнопки GitHub-входу та панель споріднених профілів без видалення прив’язок чи налаштувань неактивності.', 'Uitschakelen verbergt GitHub-aanmelding en het verwantschapspaneel zonder koppelingen of inactiviteitsbeleid te wissen.'],
   },
@@ -867,22 +831,6 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
       'Uitschakelen brengt onmiddellijk de vorige weergave terug zonder verlies van geheimen, conflictstatus of notities. Step-up-bescherming, formaatcontroles en .age-voorback-ups blijven actief.',
     ],
   },
-  // UITROL-005 (10.12.2026, міграція 0381): єдиний автомат станів системи оновлення, спокійний індикатор рестарту і живі сповіщення.
-  'uitrol-keten-v1': {
-    naam: ['Єдиний ланцюжок оновлень', 'Uniforme updateketen'],
-    wat: [
-      'Узгоджує кроки майстра, конвеєр і термінал із єдиним контрактом етапів, перетворює очікуваний перезапуск на 90% на спокійний індикатор замість аварійних банерів і доставляє живі сповіщення про завершення чи збій просто у відкриту вкладку.',
-      'Stemmt wizardstappen, conveyor en terminal af op één fasencontract, toont tijdens de verwachte herstart bij 90% een rustige herstartstatus in plaats van foutstroken en levert live meldingen direct in het geopende tabblad.',
-    ],
-    wanneer: [
-      'Спершу увімкніть для себе, відкрийте «Адміністрування → Оновлення» й перевірте цикл оновлення, перехід рестарту та сповіщення.',
-      'Schakel eerst voor uzelf in, open «Beheer → Updates» en controleer een volledige updatecyclus, herstartovergang en meldingen.',
-    ],
-    gevolg: [
-      'Вимкнення повертає попередні текстові індикатори поверх вже виправленої цілісності кроків, прав і бази даних.',
-      'Uitschakelen brengt de eerdere weergavestroken terug boven op de al herstelde gegevens- en stapintegriteit.',
-    ],
-  },
   // UITROL-006 (12.12.2026, міграція 0382): адміністративний чат коментарів випусків R1–R14.
   'uitrol-opmerkingen-v1': {
     naam: ['Адміністративний чат коментарів випусків', 'Administratieve uitrolopmerkingen'],
@@ -913,22 +861,6 @@ export const VLAG_UITLEG: Record<string, VlagUitleg> = {
     gevolg: [
       'Вимкнення повертає попередній вигляд картки «Останні розгортання» без видалення збережених коментарів, вкладень чи адаптованих напрацювань у базі даних.',
       'Uitschakelen herstelt de vorige kaart «Laatste uitrollen» zonder opgeslagen opmerkingen, bijlagen of aangepaste artefacten in de database te wissen.',
-    ],
-  },
-  // SITEBOUWER-008 (14.12.2026, міграція 0384): розширення SiteBouwer vNext (3 екрани, бренд-токени, CMS/блог, фотостудія, автоматизації, аналітика).
-  'sitebouwer-vnext-v1': {
-    naam: ['Розширений конструктор сайтів (SiteBouwer vNext)', 'Uitgebreide sitebouwer (SiteBouwer vNext)'],
-    wat: [
-      'Додає до конструктора SiteBouwer адаптивні стилі для 3 екранів, розширені налаштування бренду, блог із коментарями й динамічними сторінками колекцій, фотостудію з точкою фокуса й теками, умовні форми, візуальні потоки автоматизацій, власний код, карту сайту та приватну аналітику без збереження IP.',
-      'Voegt responsieve stijlen voor 3 apparaten, uitgebreide merkinstellingen, blog met reacties en dynamische collectiepagina’s, een fotostudio met focuspunt en mappen, voorwaardelijke formulieren, visuele automatiseringen, eigen code, sitemap en privacyvriendelijke statistiek zonder IP-opslag toe aan SiteBouwer.',
-    ],
-    wanneer: [
-      'Потребує ввімкненого прапорця «Візуальний конструктор сайтів» (sitebouwer-v1). Спершу ввімкніть для себе, перевірте перемикання 3 екранів, статті блогу, обробку зображень у медіатеці та запуск автоматизацій.',
-      'Vereist de schakelaar «Visuele site- en paginabouwer» (sitebouwer-v1). Zet eerst voor uzelf aan en test de 3 breekpunten, blogberichten, fotobewerking in de mediabibliotheek en het uitvoeren van automatiseringen.',
-    ],
-    gevolg: [
-      'Вимкнення приховує розширені панелі, маршрути блогу, автоматизацій і статистики, повертаючи поведінку базового SiteBouwer; усі збережені статті, налаштування бренду, правила та медіафайли залишаються в базі даних.',
-      'Uitschakelen verbergt de uitgebreide panelen en routes voor blog, automatiseringen en statistiek en herstelt de basiswerking van SiteBouwer; opgeslagen berichten, merkinstellingen, regels en mediabestanden blijven bewaard in de database.',
     ],
   },
   'telegram-centrum-v1': {
@@ -1166,17 +1098,6 @@ type VlagMeta = {
 };
 
 const VLAG_META: Record<string, VlagMeta> = {
-  'identiteit-account-atelier': {
-    functie: ['Кабінет і вхід', 'Account en inloggen'],
-    groep: 'identiteit',
-    status: 'opruimen',
-  },
-  'identiteit-account-maquette': {
-    functie: ['Кабінет і вхід', 'Account en inloggen'],
-    groep: 'identiteit',
-    status: 'opruimen',
-    vereist: ['identiteit-account-atelier'],
-  },
   'apparaat-bevestiging-v1': {
     functie: ['Безпека пристроїв', 'Apparaatbeveiliging'],
     groep: 'identiteit',
@@ -1274,12 +1195,6 @@ const VLAG_META: Record<string, VlagMeta> = {
     groep: 'identiteit',
     status: 'actief',
   },
-  'aanmeldmethoden-kaart-v2': {
-    functie: ['Способи входу', 'Aanmeldmethoden'],
-    groep: 'identiteit',
-    status: 'opruimen',
-    vereist: ['aanmeldmethoden-vnext'],
-  },
   'afstemming-vnext': {
     functie: ['Синхронізація та обслуговування', 'Afstemming en onderhoud'],
     groep: 'integraties-api',
@@ -1349,17 +1264,6 @@ const VLAG_META: Record<string, VlagMeta> = {
     status: 'actief',
     vereist: ['foto-dienst'],
   },
-  'menu-kalender-foto-eigen': {
-    functie: ['Пункти меню сервісів', 'Menu-items voor diensten'],
-    groep: 'schil',
-    status: 'opruimen',
-    verouderd: {
-      sinds: 'CONSOLIDATIE-001',
-      vervanger: 'accountmenu-v3',
-      redenUk: 'Окремий перемикач пунктів поглинуто єдиним меню сервісів v3.',
-      redenNl: 'Afzonderlijke menuschakelaar is opgenomen in het uniforme accountmenu v3.',
-    },
-  },
   'huis-vnext': {
     functie: ['Служба «Дім»', 'Dienst «Huis»'],
     groep: 'werkruimte',
@@ -1380,17 +1284,6 @@ const VLAG_META: Record<string, VlagMeta> = {
     functie: ['Перегляд вкладень', 'Bijlageweergave'],
     groep: 'mail-agenda',
     status: 'actief',
-  },
-  'accountmenu-v2': {
-    functie: ['Меню облікового запису', 'Accountmenu'],
-    groep: 'schil',
-    status: 'opruimen',
-    verouderd: {
-      sinds: 'RELEASE-001',
-      vervanger: 'accountmenu-v3',
-      redenUk: 'Уніфіковане меню облікового запису v3 (R2.4) замінило попередні варіанти v1/v2.',
-      redenNl: 'Het uniforme accountmenu v3 (R2.4) vervangt de eerdere v1/v2-varianten.',
-    },
   },
   'accountmenu-v3': {
     functie: ['Меню облікового запису', 'Accountmenu'],
@@ -1459,18 +1352,6 @@ const VLAG_META: Record<string, VlagMeta> = {
     groep: 'tech-ai',
     status: 'actief',
     vereist: ['ruimtes-scheiding'],
-  },
-  'tech-ruimtes-v2-schaduw': {
-    functie: ['Технічні простори', 'Technische ruimtes'],
-    groep: 'tech-ai',
-    status: 'opruimen',
-    vereist: ['tech-ruimtes-v2'],
-    verouderd: {
-      sinds: 'RELEASE-001',
-      vervanger: 'tech-ruimtes-v2',
-      redenUk: 'Тіньова звірка технічних просторів v2 більше не потрібна після переходу на v2.',
-      redenNl: 'Schaduwvergelijking voor tech-ruimtes v2 is overbodig na volledige overstap op v2.',
-    },
   },
   'werkblad-v3': {
     functie: ['Робочий стіл', 'Werkblad'],
@@ -1726,11 +1607,6 @@ const VLAG_META: Record<string, VlagMeta> = {
     groep: 'integraties-api',
     status: 'actief',
   },
-  'uitrol-keten-v1': {
-    functie: ['Ланцюжок оновлень сайту', 'Updateketen van de site'],
-    groep: 'tech-ai',
-    status: 'opruimen',
-  },
   'uitrol-opmerkingen-v1': {
     functie: ['Обговорення випусків оновлень', 'Bespreking van site-uitgaven'],
     groep: 'tech-ai',
@@ -1740,12 +1616,6 @@ const VLAG_META: Record<string, VlagMeta> = {
     functie: ['Новий простір «Останні розгортання»', 'Nieuwe werkruimte «Laatste uitrollen»'],
     groep: 'tech-ai',
     status: 'experimenteel',
-  },
-  'sitebouwer-vnext-v1': {
-    functie: ['Конструктор сайтів і сторінок', 'Site- en paginabouwer'],
-    groep: 'schil',
-    status: 'opruimen',
-    vereist: ['sitebouwer-v1'],
   },
   'telegram-centrum-v1': {
     functie: ['Телеграм-центр, канали та ШІ-бот', 'Telegram-centrum, kanalen en AI-bot'],

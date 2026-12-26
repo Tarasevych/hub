@@ -8,7 +8,9 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checker } from './hulp/nep-google';
-import { overlapt } from '../../src/mail-opstel-plaats';
+type Rechthoek = { left: number; top: number; width: number; height: number };
+const overlapt = (a: Rechthoek, b: Rechthoek): boolean =>
+  a.left < b.left + b.width && a.left + a.width > b.left && a.top < b.top + b.height && a.top + a.height > b.top;
 import { STAPEL_GAT, indeling, stapelRechthoek, standaardPlaatsing, verplaats, type PaginaContext } from '../../shared/plaatsing';
 import { tijdInZone, tijdMetZone, zoneAfkorting } from '../../src/uitrol/tijdzone';
 import { EXT_MIN_VERSIE, LATER_MS, updateAdvies, vergelijkVersie, versieBestandKlopt } from '../../shared/extensie-bijwerken';
@@ -118,7 +120,7 @@ export async function main(): Promise<number> {
     const bg = lees('extension/background.js'), br = lees('extension/bridge.js');
     check('9 extensie: UPDATE_CHECK via requestUpdateCheck, alleen voor CRX-installatie (UNPACKED anders)', bg.includes("type === 'UPDATE_CHECK'") && bg.includes('requestUpdateCheck') && bg.includes("reason: 'UNPACKED'"));
     check('9 extensie: eigen versiecontrole + badge «↑», hello meldt versie', bg.includes("setBadgeText({ text: '↑' })") && bg.includes("alarm.name === 'versie'") && (br.match(/version: VERSION \}\)/g) || []).length === 2);
-    check('9 site: strook als eigen root op elke pagina', lees('src/hoofd.tsx').includes("import('./ExtensieUpdateBand')"));
+    check('9 site: strook als eigen root op elke pagina', lees('src/hoofd.tsx').includes("import('./ExtensieBijwerkBand')"));
   }
   // ---------------------------------------------------------------- audit 19.10.2026 (A5, A16): lagen boven de chrome
   {
@@ -167,7 +169,7 @@ export async function main(): Promise<number> {
     if (!hadWin) delete g.window; if (!hadDoc) delete g.document;
     check('notes: alleen bord-items met tag hub, nieuwste eerst', hubNotities([{ id: '1', title: 'a', body: '', tags: ['hub'], author: 'x', createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z' }, { id: '2', title: 'b', body: '', tags: [], author: 'x', createdAt: '2026-10-02T00:00:00Z', updatedAt: '2026-10-02T00:00:00Z' }, { id: '3', title: 'c', body: '', tags: ['hub'], author: 'x', createdAt: '2026-10-03T00:00:00Z', updatedAt: '2026-10-03T00:00:00Z' }]).map((n) => n.id).join() === '3,1');
     const mc = lees('backend/mcp-console.ts');
-    check('notes: bordroutes (list/search/schrijven) ook vanaf de hub-dienst; de rest blijft mcp', /BORD_DIENSTEN = \["mcp", "hub"\]/.test(mc) && (mc.match(/diensten: BORD_DIENSTEN/g) || []).length === 3 && /opts\.diensten \?\? \["mcp"\]/.test(mc));
+    check('notes: bordroutes (list/search/schrijven) ook vanaf de hub-dienst; de rest blijft mcp', /BORD_DIENSTEN = \["mcp", "hub"(?:, "ai")?\]/.test(mc) && (mc.match(/diensten: BORD_DIENSTEN/g) || []).length === 3 && /opts\.diensten \?\? \["mcp"(?:, "ai")?\]/.test(mc));
   }
 
   // ---------------------------------------------------------------- audit fase 2: E-02 schakelaar groen met ✓, E-03 reden met label

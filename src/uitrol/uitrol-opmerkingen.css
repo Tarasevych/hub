@@ -171,16 +171,16 @@
 }
 
 .ut-opm-kaart[data-toon='danger'] {
-  border-left: 3.5px solid #dc2626;
-  background: color-mix(in srgb, #dc2626 5%, var(--background));
+  border-left: 3.5px solid var(--fout);
+  background: color-mix(in srgb, var(--fout-vlak) 5%, var(--background));
 }
 
 .ut-opm-kaart[data-toon='warn'] {
-  border-left: 3px solid #d97706;
+  border-left: 3px solid var(--warn);
 }
 
 .ut-opm-kaart[data-toon='ok'] {
-  border-left: 3px solid #16a34a;
+  border-left: 3px solid var(--ok);
 }
 
 .ut-opm-kaart[data-toon='idea'] {
@@ -223,12 +223,12 @@
 }
 
 .ut-opm-sla-pil[data-staat='wacht'] {
-  border-color: color-mix(in srgb, #dc2626 48%, var(--border));
-  background: color-mix(in srgb, #dc2626 10%, var(--card));
+  border-color: color-mix(in srgb, var(--fout) 48%, var(--border));
+  background: color-mix(in srgb, var(--fout-vlak) 10%, var(--card));
 }
 
 .ut-opm-sla-pil[data-staat='ok'] {
-  border-color: color-mix(in srgb, #16a34a 45%, var(--border));
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
 }
 
 .ut-opm-tijd,
@@ -356,7 +356,7 @@
   left: 0;
   bottom: 0;
   height: 3px;
-  background: #dc2626;
+  background: var(--fout-vlak);
   transition: width 60ms linear;
 }
 
@@ -406,7 +406,7 @@
 }
 
 .ut-opm-aanwezig-punt[data-online='true'] {
-  background: #16a34a;
+  background: var(--ok-vlak);
 }
 
 .ut-opm-dialoog {
@@ -478,7 +478,7 @@
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--foreground);
-  font-size: 0.72rem;
+  font-size:.75rem;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;

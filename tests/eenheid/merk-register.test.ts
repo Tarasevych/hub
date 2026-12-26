@@ -86,10 +86,10 @@ export async function main(): Promise<number> {
   const agents = V2_AGENTEN.map((a) => a.slug);
   check('elke connector-v2-agent heeft een logo', ontbreekt(agents).length === 0, ontbreekt(agents).join());
   const hub = [
-    ...uitBron('src/mcp-ui.tsx', /const MERK_TEGEL = new Set<string>\(\[([^\]]*)\]/g),
-    ...uitBron('src/mcp-ui.tsx', /const MERK_GLIEFJE = new Set<string>\(\[([^\]]*)\]/g),
+    ...uitBron('src/merk/DienstLogo.tsx', /const MERK_TEGEL = new Set<string>\(\[([^\]]*)\]/g),
+    ...uitBron('src/merk/DienstLogo.tsx', /const MERK_GLIEFJE = new Set<string>\(\[([^\]]*)\]/g),
   ];
-  check(`elk merk van de hub-pictogrammen bestaat (${hub.length} uit src/mcp-ui.tsx)`, hub.length >= 20 && ontbreekt(hub).length === 0, ontbreekt(hub).join());
+  check(`elk merk van de hub-pictogrammen bestaat (${hub.length} uit src/merk/DienstLogo.tsx)`, hub.length >= 20 && ontbreekt(hub).length === 0, ontbreekt(hub).join());
   const sessie = uitBron('src/sessies/SessieIconen.tsx', /return '([a-z0-9]+)'/g);
   check(`elk browser-/OS-merk van de sessiepagina bestaat (${sessie.length})`, sessie.length >= 14 && ontbreekt(sessie).length === 0, ontbreekt(sessie).join());
   const metSlug = INTEGRATIES.filter((i) => i.logo);

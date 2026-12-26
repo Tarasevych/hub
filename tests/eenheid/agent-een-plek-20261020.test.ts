@@ -39,7 +39,7 @@ function nepBrowser(): () => void {
 function schermen(): string[] {
   const uit: string[] = [];
   for (const map of ['src/agenten', 'src/connector-v2']) for (const n of readdirSync(map)) if (/\.(ts|tsx)$/.test(n)) uit.push(`${map}/${n}`);
-  return [...uit, 'src/McpDienstWeergave.tsx', 'src/McpConnectorPaneel.tsx', 'src/mcp-catalogus.ts'];
+  return [...uit, 'src/McpDienstWeergave.tsx', 'src/mcp-catalogus.ts'];
 }
 
 export async function main(): Promise<number> {

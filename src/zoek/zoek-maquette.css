@@ -23,7 +23,7 @@ html.palet-maquette :is(.zk-pagina, .zk-uitklap, .venster.zk-iv, .zk-paneel.is-o
 
 /* Якщо світлий режим «Ранковий туман» увімкнено локально на оболонці .canonical-chrome,
    портали у document.body (.zk-uitklap та .venster.zk-iv) також підхоплюють світлі студійні поверхні */
-html.palet-maquette:not([data-maquette-stijl="klassiek"]):not(.theme-light):not(.theme-plum-light):has(.canonical-chrome:is(.theme-light, .theme-plum-light)) :is(.zk-uitklap, .venster.zk-iv) {
+html.palet-maquette:not([data-maquette-stijl="klassiek"]):not(.theme-light):has(.canonical-chrome.theme-light) :is(.zk-uitklap, .venster.zk-iv) {
   --mq-oppervlak: var(--mq-wit);
   --mq-oppervlak-2: color-mix(in srgb, var(--mq-wit) 94%, var(--mq-bg) 6%);
   --mq-oppervlak-zacht: color-mix(in srgb, var(--mq-bg) 5%, transparent);
@@ -1350,7 +1350,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] :is(.zk-tab-n, .zk-filter-n,
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   html.palet-maquette .zk-pagina {
     padding: 12px 14px 48px;
   }

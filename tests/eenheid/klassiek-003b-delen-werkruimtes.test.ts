@@ -16,17 +16,17 @@ export async function main(): Promise<number> {
   const zelf = readFileSync('tests/eenheid/klassiek-003b-delen-werkruimtes.test.ts', 'utf8');
 
   // 1. GedeeldWeergave.tsx: вимкнення студійної вітрини MaquetteHeld у Класиці за toonStudioHeld зі збереженням оболонки mq-schil.
-  const aantalToonStudioHeld = (gedeeldWeergave.match(/\{toonStudioHeld\s*\?\s*\(\s*<MaquetteHeld/g) ?? []).length;
-  const aantalMaquetteHeld = (gedeeldWeergave.match(/<MaquetteHeld\b/g) ?? []).length;
+  const aantalToonStudioHeld = (gedeeldWeergave.match(/\{toonStudioHeld\s*\?\s*\(\s*<SectieKop/g) ?? []).length;
+  const aantalSectieKop = (gedeeldWeergave.match(/<SectieKop\b/g) ?? []).length;
 
   check(
-    'GedeeldWeergave обчислює toonStudioHeld = isMaquette && !isKlassiek і переводить усі 5 викликів MaquetteHeld на toonStudioHeld без подвійної шапки',
+    'GedeeldWeergave обчислює toonStudioHeld = isMaquette && !isKlassiek і переводить усі 5 викликів SectieKop на toonStudioHeld без подвійної шапки',
     gedeeldWeergave.includes('useIsKlassiekMaquette') &&
       gedeeldWeergave.includes('const isKlassiek = useIsKlassiekMaquette();') &&
       gedeeldWeergave.includes('const toonStudioHeld = isMaquette && !isKlassiek;') &&
-      aantalMaquetteHeld === 5 &&
+      aantalSectieKop === 5 &&
       aantalToonStudioHeld === 5 &&
-      !/\{isMaquette\s*\?\s*\(\s*<MaquetteHeld/.test(gedeeldWeergave),
+      !/\{isMaquette\s*\?\s*\(\s*<SectieKop/.test(gedeeldWeergave),
   );
 
   check(

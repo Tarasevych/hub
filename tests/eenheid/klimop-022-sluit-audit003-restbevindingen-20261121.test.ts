@@ -1693,10 +1693,11 @@ export async function main(): Promise<number> {
   const skillUkExtra = lees('.agents/skills/klimop-architectuur/НАВИЧКА-АРХІТЕКТУРА-ПЛЮЩ.uk.md');
   const skillNl = lees('.agents/skills/klimop-architectuur/VAARDIGHEID.nl.md');
   const movnyiNl = lees('.agents/skills/movnyi-zakon/VAARDIGHEID.nl.md');
+  const actueleRegelsVersie = (JSON.parse(lees('orchestratie/beleid.json')) as { regelsVersie: string }).regelsVersie;
   const vaardigheidSynchronisatieOk =
-    skillUk.includes('1.6.0')
-    && skillUkExtra.includes('1.6.0')
-    && skillNl.includes('1.6.0')
+    skillUk.includes(actueleRegelsVersie)
+    && skillUkExtra.includes(actueleRegelsVersie)
+    && skillNl.includes(actueleRegelsVersie)
     && skillUkExtra.includes('ПЛЮЩ-ЕТАП-16')
     && skillNl.includes('KLIMOP-FASE-16')
     && movnyiNl.toLowerCase().includes('absolute taalwet');

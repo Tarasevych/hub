@@ -124,7 +124,7 @@ export async function main(): Promise<number> {
   check('bewerker zegt uitdrukkelijk dat het alleen dit account en alleen dit profiel betreft',
     /Лише цей обліковий запис і лише технічний профіль/.test(ed) && /Лише цей обліковий запис і лише користувацький профіль/.test(ed) && /Alleen dit account en alleen het technisch profiel/.test(ed));
   check('bewerker: op een telefoon bruikbaar (geen slepen nodig; eigen regels voor smalle schermen in de CSS)',
-    /@media \(max-width:700px\)\{\.menu-snel-knoppen/.test(readFileSync('src/menu-v2.css', 'utf8')));
+    /@media \(max-width:\s*640px\)\{\.menu-snel-knoppen/.test(readFileSync('src/menu-v2.css', 'utf8')));
   check('bewerker is te openen uit het menu «⋯» van de panel-werkbalk én uit Налаштування → Меню',
     /snelleToegang/.test(readFileSync('src/ZijbalkWerkbalk.tsx', 'utf8')) && /snelleToegang/.test(readFileSync('src/MenuInstellingenVenster.tsx', 'utf8'))
     && /<SnelleToegangEditor/.test(readFileSync('src/ZijbalkInstellingen.tsx', 'utf8')) && /<SnelleToegangEditor/.test(readFileSync('src/CanoniekOmlijsting.tsx', 'utf8')));
@@ -142,6 +142,6 @@ export async function main(): Promise<number> {
 
   // ---- CanonicalChrome geeft de ruimte van dit tabblad door aan de voorkeurenwinkel
   // 20.10.2026: dezelfde regel zet nu ook het UITERLIJK per ruimte (weergaveRuimte), daarom via de hulpvariabele `r`.
-  check('CanonicalChrome zet de ruimte van dit tabblad (oppervlak → zijbalkRuimte)', /const r=oppervlak==='technisch'\?'technisch':'gebruiker';zijbalkRuimte\(r\)/.test(chrome));
+  check('CanonicalChrome zet de ruimte van dit tabblad (oppervlak → zijbalkRuimte)', /const r=effectieveMenuRuimte;zijbalkRuimte\(r\);weergaveRuimte\(r\)/.test(chrome));
   return einde();
 }

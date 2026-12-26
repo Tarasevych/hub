@@ -24,7 +24,7 @@ export async function main(): Promise<number> {
   const nieuwApparaat = INGEBOUWDE_ACTIES.find((a) => a.sleutel === 'nieuw-apparaat')!;
   check('standaard: nieuw apparaat vraagt Telegram én toegangssleutel', JSON.stringify(werkelijkeEis(nieuwApparaat, null)) === JSON.stringify([['telegram', 'passkey']]));
   check('elke gevoelige handeling vraagt altijd een toegangssleutel (ook bij keuze «telegram»)', INGEBOUWDE_ACTIES.filter((a) => a.gevoelig).every((a) => werkelijkeEis(a, 'telegram' as never).every((alt) => alt.includes('passkey'))));
-  check('keuze zwakker dan het minimum wordt geweigerd', !keuzeToegestaan(INGEBOUWDE_ACTIES.find((a) => a.sleutel === 'koppelen')!, 'telegram'));
+  check('keuze zwakker dan het minimum wordt geweigerd', !keuzeToegestaan(INGEBOUWDE_ACTIES.find((a) => a.sleutel === 'telefoon')!, 'telegram') && !keuzeToegestaan(INGEBOUWDE_ACTIES.find((a) => a.sleutel === 'stap-op')!, 'telegram-of-apparaat-of-passkey'));
   check('keuze strenger dan het minimum mag', keuzeToegestaan(INGEBOUWDE_ACTIES.find((a) => a.sleutel === 'aanmelden')!, 'alles'));
   const b1 = beoordeel(eisVan('telegram-en-code-of-passkey'), S(), S('telegram', 'code'));
   check('beoordeel: goedkoopste haalbare weg (zonder toegangssleutel) → telegram+code ontbreekt', !b1.toegestaan && b1.ontbreekt.join() === 'telegram,code' && b1.onbeschikbaar.includes('passkey'));

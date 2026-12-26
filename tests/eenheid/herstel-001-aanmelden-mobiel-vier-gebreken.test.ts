@@ -179,9 +179,9 @@ export function evalueerVierAanmeldGebrekenHerstel(): readonly HerstelProefStatu
   const t2Hersteld =
     aanmeldCss.includes('grid-template:minmax(0,1fr) / minmax(0,1fr)') &&
     /\.canonical-signed-out\.mr-sign-in\s+\.tga-aanmeld-logo\{[^}]*width:34px;height:34px;flex:0 0 34px;aspect-ratio:1 \/ 1/.test(aanmeldCss) &&
-    /\.canonical-signed-out\.mr-sign-in\s+\.tga-aanmeld-logo\s+:is\(\.merk,\.tga-logo,img,svg\)\{[^}]*max-width:100%;max-height:100%;border-radius:50%/.test(aanmeldCss) &&
-    /@media\(max-width:380px\)\{[\s\S]*?\.canonical-signed-out\.mr-sign-in\s+\.tga-aanmeld-logo\{width:30px;height:30px;flex:0 0 30px\}/.test(aanmeldCss) &&
-    aanmeldCss.includes('.canonical-signed-out.mr-sign-in .tga-aanmeld-logo :is(.merk,.tga-logo){max-width:30px;max-height:30px}') &&
+    /\.canonical-signed-out\.mr-sign-in\s+\.tga-aanmeld-logo\s+:is\(\.merk,\s*\.tga-logo,\s*img,\s*svg\)\{[^}]*max-width:100%;max-height:100%;border-radius:50%/.test(aanmeldCss) &&
+    /@media\s*\(max-width:\s*(?:380|640)px\)\s*\{[\s\S]*?\.canonical-signed-out\.mr-sign-in\s+\.tga-aanmeld-logo\{width:30px;height:30px;flex:0 0 30px\}/.test(aanmeldCss) &&
+    /\.canonical-signed-out\.mr-sign-in\s+\.tga-aanmeld-logo\s+:is\(\.merk,\s*\.tga-logo\)\{max-width:30px;max-height:30px\}/.test(aanmeldCss) &&
     /maat=\{34\}/.test(telegramTsx);
 
   // T-3 (K1-T3): у AccountMenuV3 підпис 'Нід.' з великої літери, орбітальний + ЗАВЖДИ видимий без умов displayUser/visibleRows,
@@ -198,10 +198,10 @@ export function evalueerVierAanmeldGebrekenHerstel(): readonly HerstelProefStatu
     !/\(displayUser\s*\|\|\s*visibleRows\.length\s*>\s*0\)\s*[?&]+\s*\(\s*<div className='am3-orbit-wing is-right'/.test(am3Tsx);
   const t3CompactBehouden =
     !/\.am3-pref-row\.is-lang-row\s+\.am3-seg\s*\{[^}]*width:\s*100%/.test(am3Css) &&
-    am3Css.includes('@media (max-width: 340px)') &&
+    (am3Css.includes('@media (max-width: 340px)') || am3Css.includes('@container (max-width: 340px)')) &&
     am3Css.includes('[data-account-menu-v3] .am3-shell.am3-shell.am3-shell .am3-pref-row.is-theme-row :is(.am3-achtergrond-btn, .am3-palette-btn)');
   const t3ThemaMobiel700 =
-    /@media\s*\(max-width:\s*700px\)\s*\{[\s\S]*?\.am3-pref-row\.is-theme-row\s*\{\s*flex-wrap:\s*wrap;[\s\S]*?\.am3-pref-row\.is-theme-row\s+\.am3-seg-btn\s*\{\s*flex:\s*1\s+1\s+0;\s*\}[\s\S]*?\.am3-pref-row\.is-theme-row\s+\.am3-seg-btn:last-child\s*\{\s*flex:\s*2\.1\s+1\s+0;\s*\}/.test(
+    /@media\s*\(max-width:\s*(?:700|640)px\)\s*\{[\s\S]*?\.am3-pref-row\.is-theme-row\s*\{\s*flex-wrap:\s*wrap;[\s\S]*?\.am3-pref-row\.is-theme-row\s+\.am3-seg-btn\s*\{\s*flex:\s*1\s+1\s+0;\s*\}[\s\S]*?\.am3-pref-row\.is-theme-row\s+\.am3-seg-btn:last-child\s*\{\s*flex:\s*2\.1\s+1\s+0;\s*\}/.test(
       am3Css,
     );
   const t3Hersteld = t3GeenKleineNid && t3OrbitPlusBehouden && t3CompactBehouden && t3ThemaMobiel700;

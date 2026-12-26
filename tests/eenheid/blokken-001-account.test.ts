@@ -54,8 +54,8 @@ export async function main(): Promise<number> {
 
   // 4. Док знизу/вгорі не перекриває кнопку, до якої прокрутили. NL: dock bedekt de knop niet.
   check('док знизу: scroll-padding-bottom на висоту дока (документ і робоча область)',
-    menu.includes("html:has(.canonical-chrome[data-dock='onder']),.canonical-chrome[data-dock='onder'] .canonical-workspace{scroll-padding-bottom:calc(var(--dock-hoogte,62px) + 24px)}"));
+    /html:has\(\.canonical-chrome(?:\.canonical-chrome)?\[data-dock='onder'\]\),\.canonical-chrome(?:\.canonical-chrome)?\[data-dock='onder'\] \.canonical-workspace\{scroll-padding-bottom:calc\(var\(--dock-hoogte,62px\) \+ 24px\)\}/.test(menu));
   check('док угорі: scroll-padding-top на висоту дока',
-    menu.includes("html:has(.canonical-chrome[data-dock='boven']),.canonical-chrome[data-dock='boven'] .canonical-workspace{scroll-padding-top:calc(var(--dock-hoogte,62px) + 24px)}"));
+    /html:has\(\.canonical-chrome(?:\.canonical-chrome)?\[data-dock='boven'\]\),\.canonical-chrome(?:\.canonical-chrome)?\[data-dock='boven'\] \.canonical-workspace\{scroll-padding-top:calc\(var\(--dock-hoogte,62px\) \+ 24px\)\}/.test(menu));
   return einde();
 }

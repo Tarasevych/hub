@@ -598,7 +598,7 @@
   }
 }
 
-@media (max-width: 780px) {
+@media (max-width: 640px) {
   .mp-uitklap-kop {
     flex-wrap: wrap;
     padding: 13px 14px;
@@ -641,7 +641,7 @@
   display: none;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 961px) {
   #melding-groepering .mel-gp-modi {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }

@@ -56,7 +56,7 @@
 }
 
 /* Site-thema i.p.v. OS-voorkeur (mobiele pass 19.10.2026): donker volgt html.theme-dark. */
-:where(html.theme-dark, html.theme-plum-dark) .ai-vb-space-badge {
+html.theme-dark .ai-vb-space-badge {
   color: var(--ok);
 }
 
@@ -79,7 +79,7 @@
 }
 
 /* Site-thema i.p.v. OS-voorkeur (mobiele pass 19.10.2026): donker volgt html.theme-dark. */
-:where(html.theme-dark, html.theme-plum-dark) .ai-vb-select-group {
+html.theme-dark .ai-vb-select-group {
   background: rgba(30, 32, 42, 0.75);
 }
 
@@ -130,9 +130,7 @@
 }
 
 /* Site-thema i.p.v. OS-voorkeur (mobiele pass 19.10.2026): donker volgt html.theme-dark. */
-:where(html.theme-dark, html.theme-plum-dark) .ai-vb-mode-btn,
-:where(html.theme-dark, html.theme-plum-dark) .ai-vb-toggle-orig-btn,
-:where(html.theme-dark, html.theme-plum-dark) .ai-vb-settings-trigger {
+html.theme-dark .ai-vb-mode-btn, html.theme-dark .ai-vb-toggle-orig-btn, html.theme-dark .ai-vb-settings-trigger {
   background: rgba(30, 32, 42, 0.8);
 }
 
@@ -173,7 +171,7 @@
 }
 
 /* Site-thema i.p.v. OS-voorkeur (mobiele pass 19.10.2026): donker volgt html.theme-dark. */
-:where(html.theme-dark, html.theme-plum-dark) .ai-vb-settings-drawer {
+html.theme-dark .ai-vb-settings-drawer {
   background: rgba(20, 22, 30, 0.92);
 }
 
@@ -340,7 +338,7 @@
 }
 
 /* Site-thema i.p.v. OS-voorkeur (mobiele pass 19.10.2026): donker volgt html.theme-dark. */
-:where(html.theme-dark, html.theme-plum-dark) .ai-vb-panel {
+html.theme-dark .ai-vb-panel {
   background: rgba(22, 24, 34, 0.92);
 }
 
@@ -503,7 +501,7 @@
 }
 
 /* Site-thema i.p.v. OS-voorkeur (mobiele pass 19.10.2026): donker volgt html.theme-dark. */
-:where(html.theme-dark, html.theme-plum-dark) .ai-vb-citation-badge {
+html.theme-dark .ai-vb-citation-badge {
   color: #818cf8;
 }
 
@@ -592,7 +590,7 @@
   font-weight: 550;
   cursor: pointer;
 }
-:where(html.theme-dark, html.theme-plum-dark) .ai-vb-motoren-trigger { background: rgba(30, 32, 42, 0.8); }
+html.theme-dark .ai-vb-motoren-trigger { background: rgba(30, 32, 42, 0.8); }
 .ai-vb-motoren-trigger:hover { border-color: rgba(99, 102, 241, 0.55); background: rgba(99, 102, 241, 0.1); }
 .ai-vb-motoren-trigger.active { background: #4f46e5; border-color: #4f46e5; color: #ffffff; }
 
@@ -606,11 +604,11 @@
   border: 1px solid rgba(127, 127, 127, 0.25);
   background: rgba(255, 255, 255, 0.86);
 }
-:where(html.theme-dark, html.theme-plum-dark) .ai-vb-motoren { background: rgba(20, 22, 30, 0.92); }
+html.theme-dark .ai-vb-motoren { background: rgba(20, 22, 30, 0.92); }
 .ai-vb-motoren-note { margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted, #64748b); }
 .ai-vb-motoren-lijst { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; min-width: 0; }
 .ai-vb-motor-kaart { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 9px 10px; border: 1px solid rgba(127, 127, 127, 0.28); border-radius: 10px; background: rgba(255, 255, 255, 0.6); }
-:where(html.theme-dark, html.theme-plum-dark) .ai-vb-motor-kaart { background: rgba(30, 32, 42, 0.6); }
+html.theme-dark .ai-vb-motor-kaart { background: rgba(30, 32, 42, 0.6); }
 .ai-vb-motor-kaart[data-motor-staat='werkt'] { border-color: rgba(16, 185, 129, 0.5); }
 .ai-vb-motor-kaart[data-motor-staat='aansluiten'] { border-color: rgba(245, 158, 11, 0.5); }
 .ai-vb-motor-kop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; min-width: 0; }
@@ -619,8 +617,8 @@
 .ai-vb-motor-staat[data-staat='werkt'] { background: rgba(16, 185, 129, 0.16); color: var(--ok); }
 .ai-vb-motor-staat[data-staat='aansluiten'] { background: rgba(245, 158, 11, 0.18); color: var(--warn); }
 .ai-vb-motor-staat[data-staat='nog-niet'] { background: rgba(127, 127, 127, 0.18); color: var(--muted, #64748b); }
-:where(html.theme-dark, html.theme-plum-dark) .ai-vb-motor-staat[data-staat='werkt'] { color: var(--ok); }
-:where(html.theme-dark, html.theme-plum-dark) .ai-vb-motor-staat[data-staat='aansluiten'] { color: var(--warn); }
+html.theme-dark .ai-vb-motor-staat[data-staat='werkt'] { color: var(--ok); }
+html.theme-dark .ai-vb-motor-staat[data-staat='aansluiten'] { color: var(--warn); }
 .ai-vb-motor-leverancier { color: var(--muted, #64748b); font-size:12px; }
 .ai-vb-motor-kaart p { margin: 0; font-size: 12px; line-height: 1.4; }
 .ai-vb-motor-knop { display: inline-flex; align-items: center; justify-content: center; gap: 5px; justify-self: start; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #4f46e5; background: #4f46e5; color: #fff; font-size: 12.5px; font-weight: 700; text-decoration: none; }
@@ -628,7 +626,7 @@
 .ai-vb-motor-knop:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
 .ai-vb-motor-klaar, .ai-vb-motor-leeg { display: inline-flex; align-items: center; gap: 5px; font-size:12px; }
 .ai-vb-motor-klaar { color: var(--ok); font-weight: 650; }
-:where(html.theme-dark, html.theme-plum-dark) .ai-vb-motor-klaar { color: var(--ok); }
+html.theme-dark .ai-vb-motor-klaar { color: var(--ok); }
 .ai-vb-motor-leeg { color: var(--muted, #64748b); }
 .ai-vb-uitleg { display: inline-flex; align-items: center; }
 @media (max-width: 720px) {
@@ -750,7 +748,7 @@
   html body .ai-vertaling-balk.is-rij :is(.ai-vb-settings-trigger, .ai-vb-inklap, .ai-vb-sluit) { width:40px; height:44px; min-height:44px; }
   /* Аркуш знизу: лист під ним затемнено; закривається хрестиком, дотиком поза аркушем або Esc. */
   .ai-vb-scherm { display:block; position:fixed; inset:0; z-index:90; background:color-mix(in srgb, var(--text) 45%, transparent); }
-  html.theme-dark .ai-vb-scherm, html.theme-plum-dark .ai-vb-scherm { background:color-mix(in srgb, var(--bg) 70%, transparent); }
+  html.theme-dark .ai-vb-scherm { background:color-mix(in srgb, var(--bg) 70%, transparent); }
   html body .ai-vertaling-balk.is-rij .ai-vb-motoren {
     position:fixed; inset:auto 0 0 0; top:auto; z-index:91; width:auto; margin:0; max-height:82vh; overflow:auto; padding:8px 14px calc(18px + env(safe-area-inset-bottom, 0px));
     border-width:1px 0 0; border-radius:22px 22px 0 0;

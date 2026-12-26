@@ -51,12 +51,13 @@ export async function main(): Promise<number> {
     /false, false\)\s*ON CONFLICT/.test(migratie) &&
     Number.isInteger(omschrijvingGrens) && omschrijvingGrens > 0 && !!omschrijving && [...omschrijving].length <= omschrijvingGrens);
 
-  check('механізм оцінки прапорців і двомовний словник прапорців залишаються справними',
+  check('механізм оцінки прапорців і двомовний словник активних прапорців залишаються справними, а застарілий identiteit-account-atelier вилучено',
+    !('identiteit-account-atelier' in VLAG_UITLEG) &&
     evalueer(sleutel, undefined, 'eigenaar').value === false &&
     evalueer(sleutel, vlag, 'eigenaar').value === false &&
     evalueer(sleutel, { ...vlag, aan: true, gebruikers: ['eigenaar'] }, 'eigenaar').value === true &&
     evalueer(sleutel, { ...vlag, aan: true, gebruikers: ['eigenaar'] }, 'ander').value === false &&
-    !!VLAG_UITLEG[sleutel] && VLAG_UITLEG[sleutel].wat.every((x) => x.length > 20));
+    !!VLAG_UITLEG['apparaat-bevestiging-v1'] && VLAG_UITLEG['apparaat-bevestiging-v1'].wat.every((x) => x.length > 20));
 
   check('сторінка не чекає прапорців вигляду й одразу показує єдине оформлення без стрибка між режимами',
     vlagLezer.includes('export const vlaggenBekend') && !pagina.includes('if (!vlaggenBekend())') && !pagina.includes("vormgeving === 'maquette'"));
@@ -82,7 +83,7 @@ export async function main(): Promise<number> {
   check('herstel toont herstelcodes en tijdelijke wachtwoorden precies één keer',
     toegang.includes("p.alleen==='recovery'") && toegang.includes('{(toonHerstel||(toonBeveiliging&&recovery.length>0))&&<HerstelcodesSectie') && (toegang.match(/<HerstelcodesSectie/g) || []).length === 1 && toegang.includes('{toonHerstel&&p.tempPassword'));
   check('een tweede aanmeldweergave toont geen beveiligings- of herstelkaarten',
-    aanmeldWeergave.includes("['google', 'password', 'passkey', 'guest-code'].includes(k.id)") && aanmeldWeergave.includes('!p.alleen&&<Hero') && aanmeldWeergave.includes("['alles', 'inloggen', 'passkey', 'delegatie']"));
+    aanmeldWeergave.includes("['google', 'password', 'passkey', 'vault', 'guest-code'].includes(k.id)") && aanmeldWeergave.includes('!p.alleen&&<Hero') && aanmeldWeergave.includes("['alles', 'inloggen', 'passkey', 'delegatie']"));
 
   const basis = {
     tab: 'methods', lang: 'uk' as const,

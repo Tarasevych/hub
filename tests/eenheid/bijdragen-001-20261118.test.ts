@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checker } from './hulp/nep-google';
 // @ts-expect-error — JS-module zonder typen
-import { valideerBijdrage, maakBijdrage, valideerOnderwerp, behoudVergelijk, vaardighedenBehoud, kiesOnderwerpen, deelnemersUitBijdragen, manifestBijdragen } from '../../scripts/orch/bijdragen.mjs';
+import { valideerBijdrage, maakBijdrage, pasCorrectiesToe, valideerOnderwerp, behoudVergelijk, vaardighedenBehoud, kiesOnderwerpen, deelnemersUitBijdragen, manifestBijdragen } from '../../scripts/orch/bijdragen.mjs';
 // @ts-expect-error — JS-module zonder typen
 import { spiegelVaardigheden, behoudTegen } from '../../scripts/orch/begin.mjs';
 import { valideerManifest } from '../../shared/uitrol-manifest';
@@ -145,8 +145,9 @@ export async function main(): Promise<number> {
 
   // 6. Записи обліку в самому репозиторії дійсні; правила й перехідники вказують на старт сеансу.
   const echte = readdirSync(join(WORTEL, 'orchestratie/bijdragen')).flatMap((t) => readdirSync(join(WORTEL, 'orchestratie/bijdragen', t)).map((f) => `orchestratie/bijdragen/${t}/${f}`));
-  const ids = new Set(echte.map((p) => JSON.parse(readFileSync(join(WORTEL, p), 'utf8')).id));
-  check('усі записи обліку в репозиторії дійсні', echte.length >= 2 && echte.every((p) => valideerBijdrage(JSON.parse(readFileSync(join(WORTEL, p), 'utf8')), { pad: p, bekendeIds: ids }).length === 0));
+  const echteItems = pasCorrectiesToe(echte.map((p) => ({ pad: p, data: JSON.parse(readFileSync(join(WORTEL, p), 'utf8')) })).map((x) => ({ ...x.data, __pad: x.pad })));
+  const ids = new Set(echteItems.map((x: any) => x.id));
+  check('усі записи обліку в репозиторії дійсні', echteItems.length >= 2 && echteItems.every((x: any) => { const { __pad, eerderGeregistreerd: _e, gecorrigeerdDoor: _g, ...b } = x; return valideerBijdrage(b, { pad: __pad, bekendeIds: ids }).length === 0; }));
   const agents = readFileSync(join(WORTEL, 'AGENTS.md'), 'utf8');
   check('AGENTS.md: перший крок — orch begin, розділ §9 і правило про зауваження власника', agents.includes('node scripts/orch.mjs begin --agent') && agents.includes('## 9. Авторство') && agents.includes('### 9.4 Зауваження власника'));
   const alleAdapters: string[] = JSON.parse(readFileSync(join(WORTEL, 'orchestratie/beleid.json'), 'utf8')).adapters.bestanden;

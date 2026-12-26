@@ -21,7 +21,8 @@ import { RichtingBand } from './weergave/Weergave';
 
 import { aiVerbindingenNaar } from '../shared/ai-agent-bord';
 import { zichtbareV2Agenten } from './connector-v2/zichtbare-agenten';
-import { MaquetteAnkerRail, MaquetteHeld, abonneerOpenLaag, type MaquetteAnkerItem, type MaquetteHeldStatistiek } from './maquette-kern';
+import { MaquetteAnkerRail, abonneerOpenLaag, type MaquetteAnkerItem } from './maquette-kern';
+import SectieKop, { type SectieKopStatistiek } from './ontwerp/SectieKop';
 import { useIsMaquette } from './thema/gebruikThema';
 import { useVlag } from './functievlag-lezen';
 import { useAgentAnkers } from './agenten/anker-bron';
@@ -45,55 +46,28 @@ const AI_MODAAL_SELECTOR =
   "[data-mq-laag-open='1'], .venster-achter, .venster:not([hidden]), .modal-backdrop, dialog[open], [role='dialog'][aria-modal='true']";
 
 const AI_HELD_TEKSTEN: Record<AiWerkTab, {
-  boven: readonly [string, string];
   voor: readonly [string, string];
   cursief: readonly [string, string];
-  beschrijving: readonly [string, string];
 }> = {
   workspace: {
-    boven: ['ПРОСТІР ШТУЧНОГО ІНТЕЛЕКТУ · AI.TARASEVYCH.COM', 'AI-RUIMTE · AI.TARASEVYCH.COM'],
     voor: ['Робоча бесіда та', 'Werkgesprek en'],
     cursief: ['живі інструменти.', 'levende hulpmiddelen.'],
-    beschrijving: [
-      'Ваш особистий помічник на власному сервері: ставте запитання у бесіді, обирайте готові підказки, додавайте спільний контекст між завданнями та керуйте дозволеними службами.',
-      'Uw persoonlijke assistent op uw eigen server: stel vragen in het gesprek, kies kant-en-klare startvragen, stuur gedeelde werkcontext mee en bedien vrijgegeven diensten.',
-    ],
   },
   agents: {
-    boven: ['АГЕНТНІ ПРОСТОРИ · AI.TARASEVYCH.COM', 'AGENTWERKRUIMTES · AI.TARASEVYCH.COM'],
     voor: ['Ізольовані межі для', 'Geïsoleerde grenzen voor'],
     cursief: ['кожного агента.', 'elke agent.'],
-    beschrijving: [
-      'Визначайте окремі середовища комп’ютера, оглядача чи сервера з чітким переліком дозволених файлів і служб та приєднуйте потрібних помічників у межах вашого простору.',
-      'Bepaal afzonderlijke omgevingen voor computer, browser of server met strikte grenzen voor bestanden en diensten, en koppel uw assistenten veilig binnen uw ruimte.',
-    ],
   },
   runs: {
-    boven: ['ПРОЦЕСИ ТА СПІВПРАЦЯ · AI.TARASEVYCH.COM', 'PROCESSEN EN SAMENWERKING · AI.TARASEVYCH.COM'],
     voor: ['Спільний контекст і', 'Gedeelde context en'],
     cursief: ['передача завдань.', 'taakoverdracht.'],
-    beschrijving: [
-      'Зберігайте напрацьовані відомості між окремими завданнями й координуйте послідовну передачу роботи від одного агента до іншого без втрати змісту.',
-      'Bewaar opgebouwde inzichten tussen afzonderlijke taken en stem de overdracht van werk tussen agenten nauwkeurig af zonder contextverlies.',
-    ],
   },
   workflows: {
-    boven: ['СЦЕНАРІЇ ТА САМОСТІЙНІСТЬ · AI.TARASEVYCH.COM', 'WERKSTROMEN EN ZELFBEHEER · AI.TARASEVYCH.COM'],
     voor: ['Власні сценарії та', 'Eigen werkstromen en'],
     cursief: ['відкрита основа.', 'open fundament.'],
-    beschrijving: [
-      'Налаштовуйте швидкі наскрізні потоки дій між службами вашого облікового запису та керуйте пакетом для незалежного розгортання на власному обладнанні.',
-      'Richt doorlopende werkstromen in tussen de diensten van uw account en beheer het open pakket voor zelfstandige plaatsing op eigen apparatuur.',
-    ],
   },
   telegram: {
-    boven: ['ТЕЛЕГРАМ-ЦЕНТР · AI.TARASEVYCH.COM', 'TELEGRAM-CENTRUM · AI.TARASEVYCH.COM'],
     voor: ['Канали, ідеї та', 'Kanalen, ideeën en'],
     cursief: ['автономний ШІ-бот.', 'autonome AI-bot.'],
-    beschrijving: [
-      'Підключайте ботів (24/7 серверне шифрування), канали й гілки, синхронізуйте ідеї, чеклисти та 20 пунктів аудиту, запускайте ШІ з конекторами й радар новин.',
-      'Koppel bots (24/7 serverversleuteling), kanalen en topics, synchroniseer ideeën, checklists en 20 auditpunten, draai de AI-bot en volg nieuws.',
-    ],
   },
 };
 
@@ -266,7 +240,7 @@ function AIServiceInhoud({
     });
   }, [toonAnkerRail, tab]);
 
-  const statistieken = useMemo<ReadonlyArray<MaquetteHeldStatistiek>>(
+  const statistieken = useMemo<ReadonlyArray<SectieKopStatistiek>>(
     () => [
       { waarde: zichtbareV2Agenten().length, label: tr('Зовнішніх агентів', 'Externe agenten') },
       { waarde: 4, label: tr('Робочі розділи', 'Werkonderdelen') },
@@ -505,17 +479,13 @@ function AIServiceInhoud({
 
   return (
     <div className='mq-schil ai-maquette-wikkel' data-mq-dienst='ai' data-ai-tab={actieveTab}>
-      <MaquetteHeld
+      <SectieKop
         key={`ai-held-${actieveTab}`}
         id='ai-maquette-held'
         dienst='ai'
         lang={lang}
-        modus={actieveTab === 'workspace' ? 'compact' : 'volledig'}
-        opslagSleutel={`ai-${actieveTab}`}
-        bovenregel={tr(held.boven[0], held.boven[1])}
         titelVoor={tr(held.voor[0], held.voor[1])}
         titelCursief={held.cursief ? tr(held.cursief[0], held.cursief[1]) : ''}
-        beschrijving={tr(held.beschrijving[0], held.beschrijving[1])}
         statistieken={statistieken}
         primair={primair}
         secundair={secundair}

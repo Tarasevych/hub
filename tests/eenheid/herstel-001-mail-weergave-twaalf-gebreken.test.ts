@@ -94,7 +94,7 @@ export const TWINTIG_MAILGEBREKEN_CONTRACTEN: readonly MailGebrekContract[] = [
       'Збій взаємодії з панеллю [✨ ШІ] у відповіді: німі кнопки без тексту, перехоплення фокуса підказкою data-tooltip та її залипання поверх нижньої панелі під час прокручування',
     titelNl:
       'Interactiefout bij het [✨ AI]-paneel in het antwoordblok: naamloze knoppen, focus-tooltip op aanraakscherm en blijvend zwevende tooltip over de onderbalk tijdens scrollen',
-    doelBestanden: ['src/MailLezerAi.tsx', 'src/ViewportKnopinfoLaag.tsx', 'src/mail-mobiel-passend.css'],
+    doelBestanden: ['src/MailLezerAi.tsx', 'src/ViewportKnopinfoLaag.tsx', 'src/mail/mail-lezer-opstel.css'],
     oorzaakUk:
       'У mail-mobiel-passend.css на екранах <=430px приховано текст кнопок Підсумок і Чернетка відповіді; у MailLezerAi.tsx кнопка mra-toggle має безумовний data-tooltip на дотику; а ViewportKnopinfoLaag.tsx затискає top до maxTop і не ховає підказку, коли кнопка прокручена за межі екрана.',
     herstelEisUk:
@@ -196,7 +196,7 @@ export const TWINTIG_MAILGEBREKEN_CONTRACTEN: readonly MailGebrekContract[] = [
       'Триповерхова розірвана верхня шапка переглядача листа (> 170 px) із самотньою кнопкою [ < ] на першому поверсі, порожньою діркою 64 px справа та дублюванням [ < ] і [ ✕ ]',
     titelNl:
       'Drie verdiepingen hoge, gebroken bovenbalk van het leesvenster (> 170 px) met eenzame knop [ < ] op de eerste rij, 64 px lege ruimte rechts en dubbele sluitknoppen [ < ] en [ ✕ ]',
-    doelBestanden: ['src/mail/mail-lezer-compact-kop.css', 'src/mail/lees-venster.css', 'src/MailLezerWerkbalk.tsx'],
+    doelBestanden: ['src/mail/mail-lezer-opstel.css', 'src/mail/mail-lezer-opstel.css', 'src/MailLezerWerkbalk.tsx'],
     oorzaakUk:
       'У mail-lezer-compact-kop.css дитина .mail-reader-kop-opties з flex: 1 0 100% розпирає .mail-reader-toolbar до 100% ширини й виштовхує його на другий поверх під кнопку [ < ], а в lees-venster.css резервний padding-right не скинуто для [data-lees-modus="telefoon"].',
     herstelEisUk:
@@ -246,7 +246,7 @@ export const TWINTIG_MAILGEBREKEN_CONTRACTEN: readonly MailGebrekContract[] = [
       'Візуальне зарізання вмісту HTML-листа під триповерховою шапкою та порожня бежева смуга над тілом листа',
     titelNl:
       'Visuele afkapping van de HTML-berichtinhoud onder de drielaagse bovenbalk en lege beige strook boven het bericht',
-    doelBestanden: ['src/mail/mail-lezer-compact-kop.css', 'src/mail-mobiel-passend.css'],
+    doelBestanden: ['src/mail/mail-lezer-opstel.css', 'src/mail/mail-lezer-opstel.css'],
     oorzaakUk:
       'Триповерхова висота шапки .google-mail-reader > header (> 170 px) разом із нижньою панеллю та відступами контейнера залишає вузьку щілину, де вміст HTML-листа зарізається посередині рядка.',
     herstelEisUk:
@@ -319,7 +319,7 @@ export const TWINTIG_MAILGEBREKEN_CONTRACTEN: readonly MailGebrekContract[] = [
       'Хаотичний роз’їзд і несумісність форм кнопок, 7-поверхова шапка блока «Відповісти» висотою > 360 px із порожніми смугами та подвійна рамка вибору тону «Як зазвичай»',
     titelNl:
       'Chaotische spreiding en onverenigbare vormen van knoppen, 7-laagse kop van het antwoordblok (> 360 px hoog) met lege stroken en dubbele rand rond de toonkeuze «Zoals gewoonlijk»',
-    doelBestanden: ['src/MailGesprekInhoud.tsx', 'src/MailLezerAi.tsx', 'src/mail-lezer-ai.css', 'src/mail-mobiel-passend.css'],
+    doelBestanden: ['src/MailGesprekInhoud.tsx', 'src/MailLezerAi.tsx', 'src/mail-lezer-ai.css', 'src/mail/mail-lezer-opstel.css'],
     oorzaakUk:
       'Кнопки керування у відповіді рознесені на 7 окремих рядків із різними формами й порожніми смугами на 70–80% ширини, а label.mra-veld та вкладений <select> у MailLezerAi.tsx мають подвійну несумісну рамку.',
     herstelEisUk:
@@ -407,14 +407,14 @@ export function evalueerTwintigMailGebrekenHerstel(rootDir: string): readonly Ma
   const mailLezerAi = lees('src/MailLezerAi.tsx');
   const mailLezerAiCss = lees('src/mail-lezer-ai.css');
   const knopinfoLaag = lees('src/ViewportKnopinfoLaag.tsx');
-  const mobielPassendCss = lees('src/mail-mobiel-passend.css');
+  const mobielPassendCss = lees('src/mail/mail-lezer-opstel.css');
   const persoonsMogelijkheden = lees('src/mail-persoonsgegevens-mogelijkheden.ts');
   const contextPaneel = lees('src/mail/ContextPaneel.tsx');
   const contextPaneelCss = lees('src/mail/context-paneel.css');
   const gesprekContext = lees('src/mail/gesprek-context.ts');
   const gesprekInhoud = lees('src/MailGesprekInhoud.tsx');
-  const compactKopCss = lees('src/mail/mail-lezer-compact-kop.css');
-  const leesVensterCss = lees('src/mail/lees-venster.css');
+  const compactKopCss = lees('src/mail/mail-lezer-opstel.css');
+  const leesVensterCss = lees('src/mail/mail-lezer-opstel.css');
   const lezerWerkbalk = lees('src/MailLezerWerkbalk.tsx');
   const bijlageVoorbeeld = lees('src/MailBijlageVoorbeeld.tsx');
   const afzendersCss = lees('src/afzenders/afzenders.css');

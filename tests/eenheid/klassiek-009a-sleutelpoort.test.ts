@@ -127,7 +127,7 @@ export async function main(): Promise<number> {
       tsxBron.includes('{...verborgenVoorAi}') &&
       tsxBron.includes("data-api-plaintext-once='true'") &&
       tsxBron.includes('<GeheimFormulier') &&
-      tsxBron.includes('<MaquetteHeld') &&
+      tsxBron.includes('<SectieKop') &&
       tsxBron.includes('<MaquetteAnkerRail') &&
       tsxBron.includes("<IntegratieStrook lang={lang} dienst='api'"),
   );

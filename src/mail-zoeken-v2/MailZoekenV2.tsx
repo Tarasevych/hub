@@ -21,7 +21,7 @@ import {
 import Merk from '../merk/Merk';
 import { kanaalStatusTekst, type MailKanaalPaspoort } from '../../shared/mail-aanbieder-grenzen';
 import { bouwPlatteBoom, type MailGroepOverzichtRij } from '../mail/MailGroepenBoom';
-import '../mail-geavanceerd-zoeken.css';
+import '../mail/mail-kern.css';
 import '../mail-datum-periodes.css';
 import './mail-zoeken-v2.css';
 

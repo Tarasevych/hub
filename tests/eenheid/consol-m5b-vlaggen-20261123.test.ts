@@ -28,6 +28,9 @@ export async function main(): Promise<number> {
         for (const km of m[0].slice(idx).matchAll(/\(\s*'([a-z0-9-]+)'/g)) dbSleutels.add(km[1]);
       }
     }
+    for (const m of sql.matchAll(/DELETE\s+FROM\s+app\.feature_flags[\s\S]*?;/gi)) {
+      for (const km of m[0].matchAll(/'([a-z0-9-]+)'/g)) dbSleutels.delete(km[1]);
+    }
   }
   const ontbrekend = [...dbSleutels].filter((k) => !VLAG_UITLEG[k]);
   check('усі прапорці з міграцій описані у VLAG_UITLEG (включно з ai-prijzen-ophalen)', dbSleutels.size >= 63 && ontbrekend.length === 0, ontbrekend.join(', '));
@@ -69,18 +72,11 @@ export async function main(): Promise<number> {
   // 4. Реактивність клієнтських читачів при mr:vlaggen-vernieuwd
   const clientVlagBestanden = [
     'src/functievlag-lezen.ts',
-    'src/afstemming-vnext/afstemming-vlag.ts',
-    'src/agenda/v3/agenda-vlag.ts',
     'src/foto/foto-vlaggen.ts',
-    'src/huis/huis-vlag.ts',
     'src/integraties/catalogus-vlag.ts',
     'src/mobiel-veilig/vlag.ts',
-    'src/notities/notities-vlag.ts',
     'src/tech/ruimtes/ruimtes-vlag.ts',
     'src/uitrol/uitrol-vlag.ts',
-    'src/verbindingen/verbindingen-vlag.ts',
-    'src/accountmenu-v2/vlag.ts',
-    'src/accountmenu-v3/vlag.ts',
   ];
   const zonderEvent = clientVlagBestanden.filter((p) => { const s = readFileSync(p, 'utf8'); return !s.includes('mr:vlaggen-vernieuwd') && !s.includes('useVlag(') && !s.includes('useVlagStaat('); });
   check('усі оновлені клієнтські модулі прапорців реагують на подію mr:vlaggen-vernieuwd', zonderEvent.length === 0, zonderEvent.join(', '));

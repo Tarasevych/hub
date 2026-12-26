@@ -1,8 +1,8 @@
 /* Студійні поверхні входу, відсутньої адреси (404) та гостьового залу для загальносайтової палітри «Макет» (MAQUETTE-001).
    Усі декоративні сфери та орбіти розташовано абсолютно всередині відносного контейнера з прихованим переповненням.
-   Studiosfeer voor aanmelden, niet-gevonden (404) en gasttoegang onder html.palet-maquette in donkere en lichte stand. */
+   Studiosfeer voor aanmelden, niet-gevonden (404) en gasttoegang onder html.palet-maquette:not(#_am) in donkere en lichte stand. */
 
-html.palet-maquette {
+html.palet-maquette:not(#_am) {
   --mq-am-bg: #090e1b;
   --mq-am-bg-diep: #101728;
   --mq-am-oppervlak: #141d30;
@@ -38,7 +38,7 @@ html.palet-maquette {
   --mq-am-banner-rand: rgba(183, 164, 255, 0.28);
 }
 
-html.palet-maquette:is(.theme-light, .theme-plum-light) {
+html.palet-maquette.theme-light {
   --mq-am-bg: #edf0f6;
   --mq-am-bg-diep: #f7f9fd;
   --mq-am-oppervlak: #ffffff;
@@ -81,7 +81,7 @@ html.palet-maquette:has(.canonical-chrome .mr-sign-in) body {
   background: var(--mq-am-bg);
 }
 
-html.palet-maquette .canonical-chrome:has(.mr-sign-in) {
+html.palet-maquette:not(#_am) .canonical-chrome:has(.mr-sign-in) {
   --mr-login-ink: var(--mq-am-tekst);
   --mr-login-muted: var(--mq-am-gedempt);
   --mr-login-border: var(--mq-am-rand);
@@ -97,7 +97,7 @@ html.palet-maquette .canonical-chrome:has(.mr-sign-in) {
   color: var(--mq-am-tekst);
 }
 
-html.palet-maquette .canonical-chrome[data-surface-model='flat-content'] .canonical-content .canonical-signed-out.mr-sign-in {
+html.palet-maquette:not(#_am) .canonical-chrome[data-surface-model='flat-content'] .canonical-content .canonical-signed-out.mr-sign-in {
   position: relative;
   overflow: hidden;
   isolation: isolate;
@@ -150,7 +150,7 @@ html.palet-maquette .canonical-chrome[data-surface-model='flat-content'] .canoni
   animation: mqAanmeldZweef 11s ease-in-out infinite;
 }
 
-html.palet-maquette:is(.theme-light, .theme-plum-light) .mq-aanmeld-orb {
+html.palet-maquette.theme-light .mq-aanmeld-orb {
   opacity: 0.52;
   box-shadow:
     inset -24px -20px 48px rgba(48, 56, 104, 0.28),
@@ -209,7 +209,7 @@ html.palet-maquette:is(.theme-light, .theme-plum-light) .mq-aanmeld-orb {
 }
 
 /* Скляна студійна картка входу з тонкою верхньою світловою каймою */
-html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-content {
+html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-content {
   position: relative;
   z-index: 2;
   width: min(468px, 100%);
@@ -223,7 +223,7 @@ html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-content {
   -webkit-backdrop-filter: blur(26px);
 }
 
-html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-content::before {
+html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-content::before {
   content: '';
   position: absolute;
   top: 0;
@@ -255,37 +255,37 @@ html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-content::before
   background: color-mix(in srgb, var(--mq-am-accent) 56%, transparent);
 }
 
-html.palet-maquette .mr-sign-in h1 {
+html.palet-maquette:not(#_am) .mr-sign-in h1 {
   letter-spacing: -0.045em;
-  font-weight: 600 !important;
-  color: var(--mq-am-tekst) !important;
+  font-weight: 600;
+  color: var(--mq-am-tekst);
 }
 
-html.palet-maquette .mr-sign-in-subtitle {
+html.palet-maquette:not(#_am) .mr-sign-in-subtitle {
   color: var(--mq-am-gedempt);
-  margin: 12px 0 26px !important;
+  margin: 12px 0 26px;
 }
 
 /* Збережені облікові записи та головна кнопка Google у студійній оправі */
-html.palet-maquette .mr-sign-in-account-row {
+html.palet-maquette:not(#_am) .mr-sign-in-account-row {
   border-color: var(--mq-am-rand);
   background: color-mix(in srgb, var(--mq-am-oppervlak-2) 74%, transparent);
-  transition: border-color 0.2s ease, background-color 0.2s ease !important;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
-html.palet-maquette .mr-sign-in-account-row:has(.mr-sign-in-account:hover:not(:disabled)),
-html.palet-maquette .mr-sign-in-account-row:focus-within {
+html.palet-maquette:not(#_am) .mr-sign-in-account-row:has(.mr-sign-in-account:hover:not(:disabled)),
+html.palet-maquette:not(#_am) .mr-sign-in-account-row:focus-within {
   border-color: var(--mq-am-rand-sterk);
   background: var(--mq-am-kaart-zweef);
 }
 
-html.palet-maquette .mr-sign-in-initials {
+html.palet-maquette:not(#_am) .mr-sign-in-initials {
   border-color: var(--mq-am-rand-sterk);
   background: color-mix(in srgb, var(--mq-am-accent) 16%, var(--mq-am-oppervlak-2));
   color: var(--mq-am-tekst);
 }
 
-html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-account-row[data-hoofdactie='true'] {
+html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-account-row[data-hoofdactie='true'] {
   border-color: transparent;
   background:
     linear-gradient(var(--mq-am-hoofdknop-kern), var(--mq-am-hoofdknop-kern)) padding-box,
@@ -294,60 +294,60 @@ html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-account-row[dat
   box-shadow: 0 14px 32px rgba(5, 8, 22, 0.24);
 }
 
-html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-account-row[data-hoofdactie='true'] .mr-sign-in-account,
-html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-account-row[data-hoofdactie='true'] .mr-sign-in-account-copy strong {
-  color: var(--mq-am-hoofdknop-tekst) !important;
+html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-account-row[data-hoofdactie='true'] .mr-sign-in-account,
+html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-account-row[data-hoofdactie='true'] .mr-sign-in-account-copy strong {
+  color: var(--mq-am-hoofdknop-tekst);
 }
 
-html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-account-row[data-hoofdactie='true'] .mr-sign-in-account-email,
-html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-account-row[data-hoofdactie='true'] .mr-sign-in-account-copy small,
-html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-account-row[data-hoofdactie='true'] .mr-sign-in-account-enter,
-html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-account-row[data-hoofdactie='true'] .mr-sign-in-account-forget {
-  color: color-mix(in srgb, var(--mq-am-hoofdknop-tekst) 82%, transparent) !important;
+html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-account-row[data-hoofdactie='true'] .mr-sign-in-account-email,
+html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-account-row[data-hoofdactie='true'] .mr-sign-in-account-copy small,
+html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-account-row[data-hoofdactie='true'] .mr-sign-in-account-enter,
+html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-account-row[data-hoofdactie='true'] .mr-sign-in-account-forget {
+  color: color-mix(in srgb, var(--mq-am-hoofdknop-tekst) 82%, transparent);
 }
 
-html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-account-row[data-hoofdactie='true'] .mr-sign-in-initials:not(.mr-sign-in-avatar) {
+html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-account-row[data-hoofdactie='true'] .mr-sign-in-initials:not(.mr-sign-in-avatar) {
   background: color-mix(in srgb, var(--mq-am-hoofdknop-tekst) 16%, var(--mq-am-hoofdknop-kern));
   border-color: color-mix(in srgb, var(--mq-am-hoofdknop-tekst) 30%, transparent);
   color: var(--mq-am-hoofdknop-tekst);
 }
 
-html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-main-button:not([data-hoofdactie='false']):not([data-activated='true']):not([data-pauze='true']) {
-  border-color: transparent !important;
+html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-main-button:not([data-hoofdactie='false']):not([data-activated='true']):not([data-pauze='true']) {
+  border-color: transparent;
   background:
     linear-gradient(var(--mq-am-hoofdknop-kern), var(--mq-am-hoofdknop-kern)) padding-box,
-    linear-gradient(96deg, var(--mq-am-accent), var(--mq-am-accent-2), var(--mq-am-accent-3)) border-box !important;
-  color: var(--mq-am-hoofdknop-tekst) !important;
-  box-shadow: 0 14px 32px rgba(5, 8, 22, 0.24) !important;
-  transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+    linear-gradient(96deg, var(--mq-am-accent), var(--mq-am-accent-2), var(--mq-am-accent-3)) border-box;
+  color: var(--mq-am-hoofdknop-tekst);
+  box-shadow: 0 14px 32px rgba(5, 8, 22, 0.24);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-main-button[data-hoofdactie='false']:not([data-activated='true']):not([data-pauze='true']) {
-  border: 1px solid var(--mq-am-rand-sterk) !important;
-  background: color-mix(in srgb, var(--mq-am-oppervlak-2) 82%, transparent) !important;
-  color: var(--mq-am-tekst) !important;
-  box-shadow: none !important;
+html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-main-button[data-hoofdactie='false']:not([data-activated='true']):not([data-pauze='true']) {
+  border: 1px solid var(--mq-am-rand-sterk);
+  background: color-mix(in srgb, var(--mq-am-oppervlak-2) 82%, transparent);
+  color: var(--mq-am-tekst);
+  box-shadow: none;
 }
 
-html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-main-button:not([data-hoofdactie='false']):not([data-activated='true']):not([data-pauze='true']):hover,
-html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-main-button:not([data-hoofdactie='false']):not([data-activated='true']):not([data-pauze='true']):focus-visible {
+html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-main-button:not([data-hoofdactie='false']):not([data-activated='true']):not([data-pauze='true']):hover,
+html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-main-button:not([data-hoofdactie='false']):not([data-activated='true']):not([data-pauze='true']):focus-visible {
   transform: translateY(-1px);
   box-shadow:
     0 18px 36px rgba(5, 8, 22, 0.30),
-    0 0 0 3px color-mix(in srgb, var(--mq-am-accent) 22%, transparent) !important;
+    0 0 0 3px color-mix(in srgb, var(--mq-am-accent) 22%, transparent);
 }
 
-html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-main-button[data-activated='true'] {
+html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-main-button[data-activated='true'] {
   background:
     linear-gradient(var(--mq-am-hoofdknop-kern), var(--mq-am-hoofdknop-kern)) padding-box,
-    conic-gradient(from var(--mr-ring-angle), var(--mq-am-accent-2), var(--mq-am-accent), var(--mq-am-accent-3), var(--mq-am-accent-2)) border-box !important;
+    conic-gradient(from var(--mr-ring-angle), var(--mq-am-accent-2), var(--mq-am-accent), var(--mq-am-accent-3), var(--mq-am-accent-2)) border-box;
 }
 
-html.palet-maquette .mr-sign-in-remember input {
+html.palet-maquette:not(#_am) .mr-sign-in-remember input {
   accent-color: var(--mq-am-accent);
 }
 
-html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-legal {
+html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-legal {
   position: relative;
   z-index: 2;
   padding: 6px 16px;
@@ -361,8 +361,8 @@ html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-legal {
 
 /* ── 2. Студійна вітрина 404 (.niet-gevonden) ──────────────────────────────────────────────────────────────── */
 
-html.palet-maquette .canonical-chrome[data-surface-model='flat-content'] .canonical-content section.niet-gevonden,
-html.palet-maquette section.niet-gevonden {
+html.palet-maquette:not(#_am) .canonical-chrome[data-surface-model='flat-content'] .canonical-content section.niet-gevonden,
+html.palet-maquette:not(#_am) section.niet-gevonden {
   position: relative;
   overflow: hidden;
   isolation: isolate;
@@ -477,7 +477,7 @@ html.palet-maquette section.niet-gevonden {
   stroke-width: 1.75;
 }
 
-html.palet-maquette .niet-gevonden-code {
+html.palet-maquette:not(#_am) .niet-gevonden-code {
   position: relative;
   z-index: 1;
   margin: 2px 0 0;
@@ -488,7 +488,7 @@ html.palet-maquette .niet-gevonden-code {
   color: var(--mq-am-tekst);
 }
 
-html.palet-maquette .niet-gevonden-code em {
+html.palet-maquette:not(#_am) .niet-gevonden-code em {
   font-family: Georgia, "Times New Roman", serif;
   font-style: italic;
   font-weight: 400;
@@ -496,7 +496,7 @@ html.palet-maquette .niet-gevonden-code em {
   color: var(--mq-am-accent);
 }
 
-html.palet-maquette .niet-gevonden h1 {
+html.palet-maquette:not(#_am) .niet-gevonden h1 {
   position: relative;
   z-index: 1;
   font-size: clamp(1.45rem, 2.4vw, 1.85rem);
@@ -505,7 +505,7 @@ html.palet-maquette .niet-gevonden h1 {
   color: var(--mq-am-tekst);
 }
 
-html.palet-maquette .niet-gevonden p.mq-niet-gevonden-uitleg {
+html.palet-maquette:not(#_am) .niet-gevonden p.mq-niet-gevonden-uitleg {
   position: relative;
   z-index: 1;
   max-width: 460px;
@@ -513,7 +513,7 @@ html.palet-maquette .niet-gevonden p.mq-niet-gevonden-uitleg {
   line-height: 1.6;
 }
 
-html.palet-maquette .niet-gevonden code {
+html.palet-maquette:not(#_am) .niet-gevonden code {
   display: inline-block;
   margin-left: 4px;
   padding: 2px 9px;
@@ -524,14 +524,14 @@ html.palet-maquette .niet-gevonden code {
   font-size: 0.86em;
 }
 
-html.palet-maquette .niet-gevonden-acties {
+html.palet-maquette:not(#_am) .niet-gevonden-acties {
   position: relative;
   z-index: 1;
   margin-top: 14px;
   gap: 12px;
 }
 
-html.palet-maquette .niet-gevonden-acties a {
+html.palet-maquette:not(#_am) .niet-gevonden-acties a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -543,25 +543,25 @@ html.palet-maquette .niet-gevonden-acties a {
   color: var(--mq-am-tekst);
   font-size: 0.88rem;
   font-weight: 650;
-  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-html.palet-maquette .niet-gevonden-acties a:hover,
-html.palet-maquette .niet-gevonden-acties a:focus-visible {
+html.palet-maquette:not(#_am) .niet-gevonden-acties a:hover,
+html.palet-maquette:not(#_am) .niet-gevonden-acties a:focus-visible {
   transform: translateY(-2px);
   border-color: var(--mq-am-accent);
   background: var(--mq-am-kaart-zweef);
 }
 
-html.palet-maquette .niet-gevonden-acties a.primary {
+html.palet-maquette:not(#_am) .niet-gevonden-acties a.primary {
   border-color: transparent;
   background: var(--mq-am-knop-bg);
   color: var(--mq-am-knop-tekst);
   box-shadow: 0 14px 28px rgba(5, 8, 22, 0.20);
 }
 
-html.palet-maquette .niet-gevonden-acties a.primary:hover,
-html.palet-maquette .niet-gevonden-acties a.primary:focus-visible {
+html.palet-maquette:not(#_am) .niet-gevonden-acties a.primary:hover,
+html.palet-maquette:not(#_am) .niet-gevonden-acties a.primary:focus-visible {
   background: color-mix(in srgb, var(--mq-am-knop-bg) 88%, var(--mq-am-accent));
   box-shadow: 0 18px 34px rgba(5, 8, 22, 0.28);
 }
@@ -569,11 +569,11 @@ html.palet-maquette .niet-gevonden-acties a.primary:focus-visible {
 /* ── 3. Гостьова сторінка та читальний зал (.gast) ─────────────────────────────────────────────────────────── */
 
 html.palet-maquette,
-html.palet-maquette body:has(> #root > .gast) {
+html.palet-maquette:not(#_am) body:has(> #root > .gast) {
   background: var(--mq-am-bg);
 }
 
-html.palet-maquette .gast {
+html.palet-maquette:not(#_am) .gast {
   --g-bg: var(--mq-am-bg);
   --g-fg: var(--mq-am-tekst);
   --g-muted: var(--mq-am-gedempt);
@@ -627,7 +627,7 @@ html.palet-maquette .gast {
   box-shadow: 0 24px 54px rgba(7, 10, 30, 0.30);
 }
 
-html.palet-maquette:is(.theme-light, .theme-plum-light) .mq-gast-orb {
+html.palet-maquette.theme-light .mq-gast-orb {
   opacity: 0.38;
 }
 
@@ -671,7 +671,7 @@ html.palet-maquette:is(.theme-light, .theme-plum-light) .mq-gast-orb {
   background: color-mix(in srgb, var(--mq-am-accent) 56%, transparent);
 }
 
-html.palet-maquette .gast-kaart {
+html.palet-maquette:not(#_am) .gast-kaart {
   position: relative;
   z-index: 1;
   max-width: 484px;
@@ -686,13 +686,13 @@ html.palet-maquette .gast-kaart {
   -webkit-backdrop-filter: blur(24px);
 }
 
-html.palet-maquette .gast-kaart h1 {
+html.palet-maquette:not(#_am) .gast-kaart h1 {
   font-size: 1.48rem;
   font-weight: 600;
   letter-spacing: -0.035em;
 }
 
-html.palet-maquette .gast input {
+html.palet-maquette:not(#_am) .gast input {
   min-height: 48px;
   padding: 12px 14px;
   border-radius: 13px;
@@ -701,12 +701,12 @@ html.palet-maquette .gast input {
   color: var(--mq-am-tekst);
 }
 
-html.palet-maquette .gast input:focus-visible {
+html.palet-maquette:not(#_am) .gast input:focus-visible {
   outline: 2px solid var(--mq-am-accent);
   outline-offset: 2px;
 }
 
-html.palet-maquette .gast form button[type='submit'] {
+html.palet-maquette:not(#_am) .gast form button[type='submit'] {
   min-height: 48px;
   border-radius: 13px;
   border-color: transparent;
@@ -714,16 +714,16 @@ html.palet-maquette .gast form button[type='submit'] {
   color: var(--mq-am-knop-tekst);
   font-weight: 650;
   box-shadow: 0 12px 26px rgba(5, 8, 22, 0.18);
-  transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
-html.palet-maquette .gast form button[type='submit']:hover:not(:disabled) {
+html.palet-maquette:not(#_am) .gast form button[type='submit']:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow: 0 16px 32px rgba(5, 8, 22, 0.24);
 }
 
-html.palet-maquette .gast .gast-taal,
-html.palet-maquette .gast .gast-uit {
+html.palet-maquette:not(#_am) .gast .gast-taal,
+html.palet-maquette:not(#_am) .gast .gast-uit {
   min-height: 38px;
   border-radius: 999px;
   border-color: var(--mq-am-rand-sterk);
@@ -732,13 +732,13 @@ html.palet-maquette .gast .gast-uit {
   padding: 6px 13px;
 }
 
-html.palet-maquette .gast .gast-taal:hover,
-html.palet-maquette .gast .gast-uit:hover {
+html.palet-maquette:not(#_am) .gast .gast-taal:hover,
+html.palet-maquette:not(#_am) .gast .gast-uit:hover {
   border-color: var(--mq-am-accent);
   background: var(--mq-am-kaart-zweef);
 }
 
-html.palet-maquette .gast-banner {
+html.palet-maquette:not(#_am) .gast-banner {
   position: sticky;
   top: 0;
   z-index: 3;
@@ -751,18 +751,18 @@ html.palet-maquette .gast-banner {
   -webkit-backdrop-filter: blur(20px);
 }
 
-html.palet-maquette .gast-banner > svg {
+html.palet-maquette:not(#_am) .gast-banner > svg {
   color: var(--mq-am-accent-2);
 }
 
-html.palet-maquette .gast-tabs {
+html.palet-maquette:not(#_am) .gast-tabs {
   position: relative;
   z-index: 1;
   gap: 8px;
   margin-bottom: 14px;
 }
 
-html.palet-maquette .gast-tabs button {
+html.palet-maquette:not(#_am) .gast-tabs button {
   min-height: 42px;
   padding: 8px 16px;
   border-radius: 999px;
@@ -772,18 +772,18 @@ html.palet-maquette .gast-tabs button {
   font-weight: 600;
 }
 
-html.palet-maquette .gast-tabs button:hover {
+html.palet-maquette:not(#_am) .gast-tabs button:hover {
   color: var(--mq-am-tekst);
   border-color: var(--mq-am-rand-sterk);
 }
 
-html.palet-maquette .gast-tabs button[aria-selected='true'] {
+html.palet-maquette:not(#_am) .gast-tabs button[aria-selected='true'] {
   border-color: color-mix(in srgb, var(--mq-am-accent) 48%, transparent);
   background: color-mix(in srgb, var(--mq-am-accent) 20%, var(--mq-am-oppervlak-2));
   color: var(--mq-am-tekst);
 }
 
-html.palet-maquette .gast-inhoud {
+html.palet-maquette:not(#_am) .gast-inhoud {
   position: relative;
   z-index: 1;
   padding: 24px 26px;
@@ -795,13 +795,13 @@ html.palet-maquette .gast-inhoud {
   -webkit-backdrop-filter: blur(20px);
 }
 
-html.palet-maquette .gast-lijst li {
+html.palet-maquette:not(#_am) .gast-lijst li {
   padding: 12px 2px;
   border-bottom-color: var(--mq-am-rand);
 }
 
-html.palet-maquette .gast-voet,
-html.palet-maquette .gast-laden {
+html.palet-maquette:not(#_am) .gast-voet,
+html.palet-maquette:not(#_am) .gast-laden {
   position: relative;
   z-index: 1;
 }
@@ -839,15 +839,7 @@ html.palet-maquette:is(.palet-klassiek-wit, .palet-klassiek-zwart) {
   --mq-am-banner-rand: var(--mq-rand-sterk, var(--line));
 }
 
-html.palet-maquette:is(.palet-klassiek-wit, .palet-klassiek-zwart) :is(
-  .mq-aanmeld-sfeer,
-  .mq-aanmeld-bovenregel,
-  .mq-niet-gevonden-sfeer,
-  .mq-niet-gevonden-bovenregel,
-  .mq-niet-gevonden-vitrine,
-  .mq-gast-sfeer,
-  .mq-gast-bovenregel
-) {
+html.palet-maquette:is(.palet-klassiek-wit, .palet-klassiek-zwart) :is(.mq-aanmeld-sfeer, .mq-aanmeld-bovenregel, .mq-niet-gevonden-sfeer, .mq-niet-gevonden-bovenregel, .mq-niet-gevonden-vitrine, .mq-gast-sfeer, .mq-gast-bovenregel) {
   display: none;
 }
 
@@ -924,10 +916,10 @@ html.palet-maquette:is(.palet-klassiek-wit, .palet-klassiek-zwart) .gast-inhoud 
   .mq-aanmeld-orb {
     animation: none;
   }
-  html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-main-button,
-  html.palet-maquette .niet-gevonden-acties a,
-  html.palet-maquette .gast form button[type='submit'],
-  html.palet-maquette .mr-sign-in-account-row {
+  html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-main-button,
+  html.palet-maquette:not(#_am) .niet-gevonden-acties a,
+  html.palet-maquette:not(#_am) .gast form button[type='submit'],
+  html.palet-maquette:not(#_am) .mr-sign-in-account-row {
     transition: none !important;
     transform: none !important;
   }
@@ -935,8 +927,8 @@ html.palet-maquette:is(.palet-klassiek-wit, .palet-klassiek-zwart) .gast-inhoud 
 
 /* ── Мобільна адаптація (суворо наприкінці файла) ──────────────────────────────────────────────────────────── */
 
-@media (max-width: 700px) {
-  html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-content {
+@media (max-width: 640px) {
+  html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-content {
     padding: 26px 20px 22px;
     border-radius: 24px;
   }
@@ -966,8 +958,8 @@ html.palet-maquette:is(.palet-klassiek-wit, .palet-klassiek-zwart) .gast-inhoud 
     display: none;
   }
 
-  html.palet-maquette .canonical-chrome[data-surface-model='flat-content'] .canonical-content section.niet-gevonden,
-  html.palet-maquette section.niet-gevonden {
+  html.palet-maquette:not(#_am) .canonical-chrome[data-surface-model='flat-content'] .canonical-content section.niet-gevonden,
+  html.palet-maquette:not(#_am) section.niet-gevonden {
     margin: 20px 12px;
     padding: 32px 20px 28px;
     border-radius: 22px;
@@ -998,20 +990,20 @@ html.palet-maquette:is(.palet-klassiek-wit, .palet-klassiek-zwart) .gast-inhoud 
     height: 58px;
   }
 
-  html.palet-maquette .niet-gevonden-acties {
+  html.palet-maquette:not(#_am) .niet-gevonden-acties {
     width: 100%;
     flex-direction: column;
   }
 
-  html.palet-maquette .niet-gevonden-acties a {
+  html.palet-maquette:not(#_am) .niet-gevonden-acties a {
     width: 100%;
   }
 
-  html.palet-maquette .gast {
+  html.palet-maquette:not(#_am) .gast {
     padding: 18px 12px 40px;
   }
 
-  html.palet-maquette .gast-kaart {
+  html.palet-maquette:not(#_am) .gast-kaart {
     margin-top: 3vh;
     padding: 24px 18px;
     border-radius: 22px;
@@ -1021,13 +1013,13 @@ html.palet-maquette:is(.palet-klassiek-wit, .palet-klassiek-zwart) .gast-inhoud 
     border-radius: 18px;
   }
 
-  html.palet-maquette .gast-banner {
+  html.palet-maquette:not(#_am) .gast-banner {
     flex-wrap: wrap;
     padding: 12px 14px;
     border-radius: 16px;
   }
 
-  html.palet-maquette .gast-inhoud {
+  html.palet-maquette:not(#_am) .gast-inhoud {
     padding: 18px 16px;
     border-radius: 20px;
   }
@@ -1036,18 +1028,18 @@ html.palet-maquette:is(.palet-klassiek-wit, .palet-klassiek-zwart) .gast-inhoud 
     border-radius: 16px;
   }
 
-  html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-content,
-  html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-legal,
-  html.palet-maquette .gast-kaart,
-  html.palet-maquette .gast-banner,
-  html.palet-maquette .gast-inhoud {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
+  html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-content,
+  html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-legal,
+  html.palet-maquette:not(#_am) .gast-kaart,
+  html.palet-maquette:not(#_am) .gast-banner,
+  html.palet-maquette:not(#_am) .gast-inhoud {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
-@media (max-width: 380px) {
-  html.palet-maquette .canonical-signed-out.mr-sign-in .mr-sign-in-content {
+@media (max-width: 640px) {
+  html.palet-maquette:not(#_am) .canonical-signed-out.mr-sign-in .mr-sign-in-content {
     padding: 22px 15px 18px;
     border-radius: 20px;
   }

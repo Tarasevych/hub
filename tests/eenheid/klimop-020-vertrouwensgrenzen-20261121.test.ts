@@ -162,7 +162,7 @@ export async function main(): Promise<number> {
   const { check, einde } = checker('klimop-020-vertrouwensgrenzen');
   const nuIso = new Date().toISOString();
   const verlooptIso = new Date(Date.now() + 20 * 24 * 3600_000).toISOString();
-  const verledenMs = Date.parse('2026-11-10T10:00:00.000Z');
+  const verledenMs = Date.now() - 5 * 24 * 3600_000;
   const verledenIso = new Date(verledenMs).toISOString();
 
   // ------------------------------------------------------------------ 1. Межі довіри мандатів і суворий режим вузла

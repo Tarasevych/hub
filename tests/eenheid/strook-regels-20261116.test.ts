@@ -124,7 +124,7 @@ check('knop zegt wat hij doet: «Завжди показувати від цьо
 check('beelden: keuzeregel en regelhint bedraad', tekst.includes("<StrookNazorg lang={lang} strook='beelden'") && tekst.includes('<RegelHint'));
 const gesprek = readFileSync('src/MailGesprekInhoud.tsx', 'utf8');
 check('taal: keuzeregel en regelhint bedraad', gesprek.includes("<StrookNazorg lang={lang} strook='taal'") && gesprek.includes('regelHint={'));
-check('taal: ✕ via sluitStrook (telt mee)', gesprek.includes("onSluit={()=>sluitStrook(message.id,'taal'"));
+check('taal: ✕ via sluitStrook (telt mee)', /onSluit=\{\(\)\s*=>\s*sluitStrook\(message\.id,\s*'taal'/.test(gesprek));
 check('«Вигляд» toont de lijst', readFileSync('src/mail/WeergaveKeuze.tsx', 'utf8').includes('<StrookRegelsLijst lang={lang} />'));
 check('afmelden kent het voorvoegsel', /const VOORVOEGSELS = \[[^\]]*STROOK_REGELS_VOORVOEGSEL[^\]]*\]/.test(readFileSync('src/lokale-sporen.ts', 'utf8')));
 const css = readFileSync('src/mail/stroken-sluiten.css', 'utf8');

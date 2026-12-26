@@ -64,8 +64,7 @@ export async function main(): Promise<number> {
   const u = VLAG_UITLEG['bijlage-weergave-gedeeld-v1'];
   check('uitleg aanwezig', Boolean(u && u.naam && u.wat && u.wanneer && u.gevolg));
   const gmw = readFileSync('src/MailWerkruimte.tsx', 'utf8');
-  check('werkruimte: vlag standaard uit', gmw.includes('useVlag(WEERGAVE_VLAG,false)'));
-  check('werkruimte: oude kop blijft bij vlag uit', gmw.includes('{gedeeldeWeergave?<WeergaveKop ') && gmw.includes(':<BijlageV2Kop oud='));
+  check('werkruimte: gebruikt geünificeerde BijlageV2Kop zonder dode vlagtak (OPRUIM-001)', gmw.includes('<BijlageV2Kop oud={null}') && gmw.includes('<BijlageV2Omhulsel'));
 
   // taalwet
   const bestanden = ['soort.ts', 'vertrouwen.ts', 'details.ts', 'acties.ts', 'gedrag.ts', 'Weergave.tsx', 'weergave.css'].map((f) => `src/bijlage-weergave/${f}`).filter(existsSync);

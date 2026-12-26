@@ -5,9 +5,9 @@
 :root.thema-wissel:not(#_) *,
 :root.thema-wissel:not(#_) *::before,
 :root.thema-wissel:not(#_) *::after {
-  transition: none !important;
-  animation-duration: 0s !important;
-  animation-delay: 0s !important;
+  transition: none;
+  animation-duration: 0s;
+  animation-delay: 0s;
 }
 
 /* Телефони й планшети (сенсорний екран): у вигляді «Макет» — без розмиття тла під панелями. Понад 150 шарів backdrop-filter
@@ -18,8 +18,8 @@
   :root.palet-maquette:not(#_) *,
   :root.palet-maquette:not(#_) *::before,
   :root.palet-maquette:not(#_) *::after {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   /* Лише рух (зсув, прозорість) лишається плавним; колір, тло, тінь і рамка змінюються одразу — без сотень переходів на кожну
      зміну теми й без окремого класу thema-wissel (у wissel-rust.ts він на сенсорних екранах у «Макеті» не ставиться).
@@ -27,6 +27,6 @@
   :root.palet-maquette:not(#_) *,
   :root.palet-maquette:not(#_) *::before,
   :root.palet-maquette:not(#_) *::after {
-    transition-property: transform, opacity, translate, scale, rotate, grid-template-rows, height, max-height, width !important;
+    transition-property: transform, opacity, translate, scale, rotate, grid-template-rows, height, max-height, width;
   }
 }

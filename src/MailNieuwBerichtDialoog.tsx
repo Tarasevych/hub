@@ -10,12 +10,12 @@ import MailDiskKnop from './MailDriveKnop';
 import MailScheduleMenu from './MailPlanningMenu';
 import { deleteDraftRemote, getDraftRemote, saveDraftRemote, scheduleRemote, type DraftSync } from './mail-opstel-api';
 import { verzendNieuwBerichtOpAchtergrond } from './mail/uitgaande-post-achtergrond';
-import './mail-concepten.css';
+import './mail/mail-lezer-opstel.css';
 import MailComposeEditor, { type MailComposeEditorHandle } from './MailOpstelBewerker';
 import MailInputTools from './MailInvoerHulpmiddelen';
 import { registerZone, queueRecompute } from './zwevend-ontwijking';
-import './mail-nieuw-bericht.css';
-import './mail/mail-lezer-opstel-maquette.css';
+
+
 import { useIsMaquette } from './thema/gebruikThema';
 import { isLeesfout, leesBase64 } from '../shared/bestand-lezen';
 import { bestandLeesUitleg, bestandLeesfoutCode } from '../shared/foutuitleg';

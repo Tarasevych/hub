@@ -33,14 +33,14 @@
 .sessie-kop[aria-expanded="true"] .sessie-pijl{transform:rotate(180deg)}
 .sessie-kop .security-current-badge{font-size:.8rem;padding:.25rem .55rem;background:#e0f0e7;color:#0d652d;border-radius:999px}
 .sessie-inhoud{display:grid;gap:.75rem;padding:.25rem 1rem 1rem;border-top:1px solid var(--line,#d5dbe1)}
-.sessie-netwerk{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.5rem;margin:.75rem 0 0}
+.sessie-netwerk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.5rem;margin:.75rem 0 0}
 .sessie-netwerk>div{padding:.55rem .7rem;border:1px solid var(--line,#d5dbe1);border-radius:.65rem;background:var(--panel,transparent)}
 .sessie-netwerk dt{font-size:.8rem;font-weight:700;color:var(--sessie-gedempt);text-transform:none}
 .sessie-netwerk dd{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin:.2rem 0 0;font-size:.9rem;overflow-wrap:anywhere}
 .sessie-netwerk code{font-size:.85rem}
 .sessie-leeg{color:var(--sessie-gedempt);font-style:italic}
 .sessie-netwerk .security-inline-action,.sessie-diensten .security-inline-action{font-size:.82rem;padding:.1rem .2rem;cursor:pointer}
-.sessie-diensten{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:.55rem;margin:0;padding:0;list-style:none}
+.sessie-diensten{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,23.5rem),1fr));gap:.55rem;margin:0;padding:0;list-style:none}
 .sessie-diensten>li{display:grid;align-content:start;gap:.5rem;padding:.75rem;border:1px solid var(--line,#d5dbe1);border-radius:.75rem;background:var(--surface,#fff)}
 .sessie-diensten>li.current{border-color:var(--good,#1f7a4d)}
 .sessie-dienst-kop{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.5rem .6rem;min-width:0}
