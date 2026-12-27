@@ -19,7 +19,7 @@ import { foutTekst, tijd, tr, type Lang } from './teksten';
 import type { VerzoekPubliek } from '../../shared/apparaat-bevestiging/model';
 import './apparaat.css';
 
-const SNEL_MS = 5_000, TRAAG_MS = 30_000;
+const SNEL_MS = 5_000, RUSTIG_MS = 20_000, TRAAG_MS = 30_000;
 
 /** Knop die pas na `tot` (ms-tijdstip) werkt; toont de resterende seconden in de knop zelf. */
 export function AftelKnop({ tot, onClick, children, className = 'apb-knop', style, uit = false, lang, label }: { tot: number; onClick: () => void; children: ReactNode; className?: string; style?: CSSProperties; uit?: boolean; lang: Lang; label?: string }) {
@@ -125,28 +125,58 @@ export default function ApparaatLuisteraar({ lang, service }: { lang: Lang; serv
   const [weg, setWeg] = useState<Set<string>>(() => new Set());
   const gezien = useRef<Set<string>>(new Set());
   const geluidRef = useRef(false);
+  const lopendRef = useRef<Promise<void> | null>(null);
+  const gestoptRef = useRef(false);
+  const heeftWachtendRef = useRef(false);
   geluidRef.current = geluid;
+  heeftWachtendRef.current = verzoeken.some((v) => v.stand === 'wacht');
+
+  useEffect(() => { gestoptRef.current = false; }, [service]);
 
   const laad = useCallback(async () => {
-    try {
-      const r = await open(ctx);
-      if (!r || !Array.isArray(r.verzoeken)) return;
-      const lijst = r.verzoeken;
-      setTotp(Boolean(r.totp)); setGeluid(Boolean(r.geluid)); setToonAls(r.toonAls === 'melding' ? 'melding' : 'venster');
-      setVerzoeken((oud) => {
-        // Nieuwe verzoeken: geluid (als gewenst). Afgeronde die we nog tonen, houden we even met hun eindstand.
-        for (const v of lijst) if (!gezien.current.has(v.id)) { gezien.current.add(v.id); if (r.geluid) piep(); }
-        const nieuw = new Map(lijst.map((v) => [v.id, v] as const));
-        for (const o of oud) if (!nieuw.has(o.id) && o.stand === 'wacht') nieuw.set(o.id, { ...o, stand: 'verlopen' });
-        return [...nieuw.values()];
-      });
-    } catch { /* geen sessie of vlag uit: niets tonen */ }
+    if (gestoptRef.current) return;
+    if (lopendRef.current) return lopendRef.current;
+    const taak = (async () => {
+      try {
+        const r = await open(ctx);
+        if (!r || !Array.isArray(r.verzoeken)) return;
+        const lijst = r.verzoeken;
+        heeftWachtendRef.current = lijst.some((v) => v.stand === 'wacht');
+        setTotp(Boolean(r.totp)); setGeluid(Boolean(r.geluid)); setToonAls(r.toonAls === 'melding' ? 'melding' : 'venster');
+        setVerzoeken((oud) => {
+          // Nieuwe verzoeken: geluid (als gewenst). Afgeronde die we nog tonen, houden we even met hun eindstand.
+          for (const v of lijst) if (!gezien.current.has(v.id)) { gezien.current.add(v.id); if (r.geluid) piep(); }
+          const nieuw = new Map(lijst.map((v) => [v.id, v] as const));
+          for (const o of oud) if (!nieuw.has(o.id) && o.stand === 'wacht') nieuw.set(o.id, { ...o, stand: 'verlopen' });
+          return [...nieuw.values()];
+        });
+      } catch (e) {
+        const st = (e as { status?: number })?.status;
+        if (st === 401 || st === 403) gestoptRef.current = true;
+      } finally {
+        lopendRef.current = null;
+      }
+    })();
+    lopendRef.current = taak;
+    return taak;
   }, [ctx]);
 
   useEffect(() => {
     if (!vlag) return;
     let t = 0; let actief = true; let gepland = false;
-    const plan = () => { gepland = true; window.clearTimeout(t); t = window.setTimeout(ronde, stroomVerbonden() ? TRAAG_MS : document.visibilityState === 'visible' ? SNEL_MS : TRAAG_MS); };
+    const plan = () => {
+      if (!actief || gestoptRef.current) return;
+      gepland = true;
+      window.clearTimeout(t);
+      const wachtMs = stroomVerbonden()
+        ? TRAAG_MS
+        : document.visibilityState !== 'visible'
+          ? TRAAG_MS
+          : heeftWachtendRef.current
+            ? SNEL_MS
+            : RUSTIG_MS;
+      t = window.setTimeout(ronde, wachtMs);
+    };
     const ronde = async () => { if (!actief) return; await laad(); plan(); };
     const zicht = () => { if (document.visibilityState === 'visible') void ronde(); };
     document.addEventListener('visibilitychange', zicht);

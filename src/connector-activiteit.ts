@@ -12,6 +12,7 @@ import { activiteitNaamUitJournaal } from '../shared/meldingen-soorten';
 import { vertaalAanmeldMethode } from '../shared/meldingen-ecosysteem/tolk';
 import { abonneerGelezen, stuurGelezen } from './meldingen/gelezen-sync';
 import { isAnonMeldingScope } from '../shared/meldingen-ruimte';
+import { cacheAccountKey } from './account-sleutel';
 export { vertaalAanmeldMethode };
 
 export type ActivityEvent = {
@@ -215,8 +216,25 @@ export function durationText(e: ActivityEvent, lang: Lang, now = Date.now()): st
   return lang === 'uk' ? `${h} год` : `${h} uur`;
 }
 
-const READ_KEY = (scope: string) => `tsv:activity-read-v1:${scope || 'anon'}`;
-const loadRead = (scope: string): Set<string> => { try { return new Set(JSON.parse(localStorage.getItem(READ_KEY(scope)) || '[]') as string[]); } catch { return new Set(); } };
+const normaleActiviteitScope = (scope: string): string => {
+  const schoon = String(scope || '').trim();
+  if (isAnonMeldingScope(schoon)) return schoon || 'anon';
+  const [basis, ...rest] = schoon.split(':');
+  const kort = cacheAccountKey(basis);
+  return rest.length > 0 ? `${kort}:${rest.join(':')}` : kort;
+};
+
+const READ_KEY = (scope: string) => `tsv:activity-read-v1:${normaleActiviteitScope(scope)}`;
+const loadRead = (scope: string): Set<string> => {
+  try {
+    const norm = JSON.parse(localStorage.getItem(READ_KEY(scope)) || '[]') as string[];
+    const ruwSleutel = `tsv:activity-read-v1:${scope || 'anon'}`;
+    const ruw = ruwSleutel !== READ_KEY(scope) ? (JSON.parse(localStorage.getItem(ruwSleutel) || '[]') as string[]) : [];
+    return new Set([...ruw, ...norm]);
+  } catch {
+    return new Set();
+  }
+};
 /**
  * UI-014 (bug «позначене прочитаним лишається непрочитаним»): vroeger schreef elk tabblad zijn EIGEN set weg (laatste wint), zodat wat
  * een ander tabblad intussen gelezen had weer «ongelezen» werd; en `slice(-300)` gooide willekeurig ids weg. Nu: altijd samenvoegen met
@@ -226,29 +244,57 @@ export const READ_MAX = 600;
 export const mergeRead = (a: Iterable<string>, b: Iterable<string>, max = READ_MAX): Set<string> => { const all = [...new Set([...a, ...b])]; return new Set(all.slice(Math.max(0, all.length - max))); };
 const saveRead = (scope: string, ids: Set<string>): Set<string> => { const merged = mergeRead(loadRead(scope), ids); try { localStorage.setItem(READ_KEY(scope), JSON.stringify([...merged])); } catch { /* geen opslag */ } return merged; };
 
+const ACTIVITEIT_SWR_MS = 2_500;
+let activiteitCache: { sleutel: string; op: number; lijst: ActivityEvent[] } | null = null;
+let activiteitLopend: { sleutel: string; taak: Promise<ActivityEvent[]> } | null = null;
+
+/** Eén gedeelde ophaalfunctie voor `/api/owner/agents/activity` zodat CanoniekMeldingencentrum, HubRecent en snelle scope-overgangen geen 4× startstorm veroorzaken. */
+export async function haalConnectorActiviteit(force = false): Promise<ActivityEvent[]> {
+  const dienst = sessieDienst();
+  const sleutel = `${dienst}|${typeof location !== 'undefined' ? location.origin : ''}`;
+  if (!force && activiteitCache && activiteitCache.sleutel === sleutel && Date.now() - activiteitCache.op < ACTIVITEIT_SWR_MS) {
+    return activiteitCache.lijst;
+  }
+  if (activiteitLopend && activiteitLopend.sleutel === sleutel) {
+    return activiteitLopend.taak;
+  }
+  const taak = api
+    .post('/api/owner/agents/activity', { service: dienst, tabContext: ecosystemTabContext(), sourceOrigin: location.origin }, { achtergrond: true })
+    .then((res) => {
+      const lijst: ActivityEvent[] = Array.isArray(res.data?.events) ? (res.data.events as ActivityEvent[]) : [];
+      activiteitCache = { sleutel, op: Date.now(), lijst };
+      return lijst;
+    })
+    .finally(() => {
+      if (activiteitLopend?.taak === taak) activiteitLopend = null;
+    });
+  activiteitLopend = { sleutel, taak };
+  return taak;
+}
+
 /**
  * Pollt het overzicht van wat Claude en uw apparaten of browsers doen, op elke pagina van de site (ook als u op een andere dienst zit),
  * en geeft een pop-up bij elk nieuw verzoek of elke nieuwe uitkomst. Stopt na een 401/403 (geen recht of geen sessie) tot de gebruiker wisselt.
  */
 export function useConnectorActivity(scope: string, lang: Lang, toast: (notice: CanonicalNoticeInput) => void) {
+  const normScope = normaleActiviteitScope(scope);
   const [events, setEvents] = useState<ActivityEvent[]>([]);
   const [read, setRead] = useState<Set<string>>(() => loadRead(scope));
   const [available, setAvailable] = useState(false);
   const known = useRef<Map<string, string> | null>(null);
   const stopped = useRef(false);
   const baselined = useRef(false);
-  const scopeRef = useRef(scope);
-  scopeRef.current = scope;
+  const scopeRef = useRef(normScope);
+  scopeRef.current = normScope;
   const ref = useRef({ lang, toast });
   ref.current = { lang, toast };
 
-  useEffect(() => { setRead(loadRead(scope)); known.current = null; baselined.current = false; stopped.current = isAnonMeldingScope(scope); setEvents([]); setAvailable(false); }, [scope]);
+  useEffect(() => { activiteitCache = null; setRead(loadRead(normScope)); known.current = null; baselined.current = false; stopped.current = isAnonMeldingScope(normScope); setEvents([]); setAvailable(false); }, [normScope]);
 
   const poll = useCallback(async () => {
     if (stopped.current || isAnonMeldingScope(scopeRef.current)) return;
     try {
-      const res = await api.post('/api/owner/agents/activity', { service: sessieDienst(), tabContext: ecosystemTabContext(), sourceOrigin: location.origin });
-      const list: ActivityEvent[] = res.data?.events ?? [];
+      const list = await haalConnectorActiviteit();
       setEvents(list); setAvailable(true);
       // De allereerste keer op dit apparaat geldt alles wat er al was als gelezen: alleen wat daarna gebeurt telt als nieuw.
       if (!baselined.current) { baselined.current = true; try { if (localStorage.getItem(READ_KEY(scopeRef.current)) === null) { const all = new Set(list.map((e) => e.id)); saveRead(scopeRef.current, all); setRead(all); } } catch { /* geen opslag */ } }
@@ -289,7 +335,7 @@ export function useConnectorActivity(scope: string, lang: Lang, toast: (notice: 
   }, []);
 
   useEffect(() => {
-    if (isAnonMeldingScope(scope)) return undefined;
+    if (isAnonMeldingScope(normScope)) return undefined;
     let alive = true;
     const tick = () => { if (alive && !stopped.current && !document.hidden) void poll(); };
     tick();
@@ -298,18 +344,18 @@ export function useConnectorActivity(scope: string, lang: Lang, toast: (notice: 
     const visible = () => { if (!document.hidden) tick(); };
     document.addEventListener('visibilitychange', visible);
     return () => { alive = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
-  }, [poll, scope]);
+  }, [poll, normScope]);
 
   // Andere tabbladen (zelfde subdomein) en de server (alle subdomeinen/apparaten, src/meldingen/gelezen-sync.ts) houden dit gelijk.
   useEffect(() => {
-    const opOpslag = (ev: StorageEvent) => { if (ev.key === READ_KEY(scope)) setRead((current) => mergeRead(current, loadRead(scope))); };
+    const opOpslag = (ev: StorageEvent) => { if (ev.key === READ_KEY(normScope)) setRead((current) => mergeRead(current, loadRead(normScope))); };
     window.addEventListener('storage', opOpslag);
-    if (isAnonMeldingScope(scope)) return () => { window.removeEventListener('storage', opOpslag); };
-    const stop = abonneerGelezen((ids) => setRead((current) => { const next = mergeRead(current, ids); if (next.size === current.size) return current; saveRead(scope, next); return next; }));
+    if (isAnonMeldingScope(normScope)) return () => { window.removeEventListener('storage', opOpslag); };
+    const stop = abonneerGelezen((ids) => setRead((current) => { const next = mergeRead(current, ids); if (next.size === current.size) return current; saveRead(normScope, next); return next; }));
     return () => { window.removeEventListener('storage', opOpslag); stop(); };
-  }, [scope]);
-  const markRead = (id: string) => { if (!isAnonMeldingScope(scope)) stuurGelezen([id]); setRead((current) => { if (current.has(id)) return current; const next = new Set(current); next.add(id); return saveRead(scope, next); }); };
-  const markAllRead = () => { if (!isAnonMeldingScope(scope)) stuurGelezen(events.map((e) => e.id)); setRead((current) => { const next = new Set(current); for (const e of events) next.add(e.id); return saveRead(scope, next); }); };
+  }, [normScope]);
+  const markRead = (id: string) => { if (!isAnonMeldingScope(normScope)) stuurGelezen([id]); setRead((current) => { if (current.has(id)) return current; const next = new Set(current); next.add(id); return saveRead(normScope, next); }); };
+  const markAllRead = () => { if (!isAnonMeldingScope(normScope)) stuurGelezen(events.map((e) => e.id)); setRead((current) => { const next = new Set(current); for (const e of events) next.add(e.id); return saveRead(normScope, next); }); };
   return { events, read, available, markRead, markAllRead, refresh: poll };
 }
 

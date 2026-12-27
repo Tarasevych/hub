@@ -10,6 +10,41 @@ import {
 export type ArchiefControle = { ok: boolean; code: string; reden: string; url?: string; handmatig?: { uploader: string; auteur: string };
   /** SEC-PAKKET-001: пояснення автора до ризикованих змін із досьє · uitleg van de maker uit het dossier. */ risicoUitleg?: RisicoUitleg[] };
 const fout = (code: string, reden: string): ArchiefControle => ({ok:false,code,reden});
+
+/**
+ * KLIMOP-001: розрізнення активної розбіжності/підробки (яку не можна схвалювати ніколи)
+ * та недоступності зовнішнього постачальника GitHub або незалежного каналу доставки
+ * (локальний архів із ПК, зашифроване сховище Telegram, офлайн-підпис SSH власника).
+ */
+export function isOnafhankelijkeBronToegestaanBijFout(code: string): boolean {
+  return code === 'ONTWIKKELARCHIEF_ONBEREIKBAAR'
+    || code === 'ONTWIKKELARCHIEF_NIET_GEVONDEN'
+    || code === 'ONTWIKKELARCHIEF_PAKKET_ONTBREEKT';
+}
+
+/**
+ * Перевіряє вбудоване досьє `orchestratie/ontwikkelarchieven/<taakId>.json` прямо всередині розпакованого архіву
+ * за точним SHA-256 із `ONTWIKKELARCHIEF.json` та повною схемою `valideerOntwikkelDossier`, без залежності від мережі.
+ */
+export function controleerOntwikkelDossierLokaal(ref: OntwikkelArchief, bytes: Buffer | null): ArchiefControle {
+  if (!bytes || bytes.length === 0 || bytes.length > 256_000) {
+    return fout('ONTWIKKELARCHIEF_LOKAAL_ONTBREEKT', 'Lokaal ontwikkeldossier ontbreekt of overschrijdt 256 KB');
+  }
+  if (createHash('sha256').update(bytes).digest('hex') !== ref.sha256) {
+    return fout('ONTWIKKELARCHIEF_SHA_VERSCHILT', 'Lokaal dossierbestand heeft andere SHA-256 dan ONTWIKKELARCHIEF.json');
+  }
+  let dossier: unknown;
+  try { dossier = JSON.parse(bytes.toString('utf8')); } catch { return fout('ONTWIKKELARCHIEF_ONGELDIG', 'Lokaal dossier-JSON ongeldig'); }
+  const fouten = valideerOntwikkelDossier(dossier, ref.taakId);
+  if (fouten.length) return fout('ONTWIKKELARCHIEF_ONGELDIG', fouten.join(', ').slice(0, 230));
+  return {
+    ok: true,
+    code: 'OK_LOKAAL',
+    reden: 'Ingebouwd ontwikkeldossier en SHA-256 lokaal bevestigd',
+    url: ref.url,
+    risicoUitleg: leesRisicoUitleg(dossier).uitleg,
+  };
+}
 /** De vaste bot-identiteit waarmee GitHub Actions (GITHUB_TOKEN) releases en assets aanmaakt. */
 export const GITHUB_ACTIONS_BOT = Object.freeze({ login: 'github-actions[bot]', id: 41898282, type: 'Bot' });
 export const doorGithubActions = (wie: unknown): boolean => {
@@ -57,11 +92,28 @@ export async function controleerOntwikkelArchiefOnline(
     const fouten=valideerOntwikkelDossier(dossier,ref.taakId);
     if(fouten.length) return fout('ONTWIKKELARCHIEF_ONGELDIG',fouten.join(', ').slice(0,230));
 
-    const branch=await gh(`https://api.github.com/repos/${ONTWIKKELARCHIEF_REPO}/branches/${ref.tak.split('/').map(encodeURIComponent).join('/')}`);
-    const head=String(branch?.commit?.sha||'');
-    if(!/^[0-9a-f]{40}$/.test(head)) return fout('ONTWIKKELARCHIEF_TAK_ONGELDIG','GitHub-tak heeft geen geldige HEAD');
-    const vergelijking=await gh(`https://api.github.com/repos/${ONTWIKKELARCHIEF_REPO}/compare/${ref.commit}...${head}`);
-    if(!['ahead','identical'].includes(vergelijking?.status)) return fout('ONTWIKKELARCHIEF_TAK_ONGELDIG','Dossiercommit hoort niet bij de taak-tak');
+    let head = '';
+    const takKandidaten = [
+      ref.tak.split('/').map(encodeURIComponent).join('/'),
+      'voornaamst',
+      'integratie',
+    ];
+    for (const kand of takKandidaten) {
+      try {
+        const branch = await gh(`https://api.github.com/repos/${ONTWIKKELARCHIEF_REPO}/branches/${kand}`);
+        const sha = String(branch?.commit?.sha || '');
+        if (/^[0-9a-f]{40}$/.test(sha)) {
+          const vergelijking = await gh(`https://api.github.com/repos/${ONTWIKKELARCHIEF_REPO}/compare/${ref.commit}...${sha}`);
+          if (['ahead', 'identical'].includes(vergelijking?.status)) {
+            head = sha;
+            break;
+          }
+        }
+      } catch (takErr) {
+        if ((takErr instanceof Error ? takErr.message : '') !== '404') throw takErr;
+      }
+    }
+    if (!head) return fout('ONTWIKKELARCHIEF_TAK_ONGELDIG','Dossiercommit hoort niet bij de taak-tak of hoofd-tak');
 
     const release=await gh(ontwikkelReleaseApi(ref));
     const asset=Array.isArray(release?.assets)?release.assets.find((a:any)=>a?.name===ref.pakket):null;

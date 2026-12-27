@@ -4,6 +4,7 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { resolveCanonicalRoute } from './canoniek-dienst';
 import { markeerOauthTerug } from './google-terug-markering';
 import { PortaalFoutGrens } from './platform/PortaalFoutGrens';
+import { WerkruimteFoutGrens } from './platform/WerkruimteFoutGrens';
 import { installVisibleLinkPrefetch } from './zichtbaar-voorladen';
 
 const HubApp = lazy(() => import('./App').then((m) => ({ default: m.HubApp })));
@@ -59,7 +60,9 @@ export default function AppIngang() {
   );
   return (
     <>
-      {content}
+      <WerkruimteFoutGrens naam='app-ingang' sleutel={location.pathname + location.search}>
+        {content}
+      </WerkruimteFoutGrens>
       <PortaalFoutGrens naam='toegangspoorten'>
         <Suspense fallback={null}>
           <CodewoordPoort />

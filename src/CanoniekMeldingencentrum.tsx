@@ -263,24 +263,8 @@ export default function CanonicalNotificationCenter(p: Props) {
     };
   }, [aangemeld, p.lang]);
 
-  // Фонове попереднє підвантаження MeldingenPortaal у вільний час після першого відмальовування сторінки,
-  // щоб натискання на дзвоник розгортало єдину панель миттєво в тому ж кадрі (< 16–32 мс).
-  useEffect(() => {
-    if (!aangemeld || !ecosysteemActief || typeof window === 'undefined') return undefined;
-    const laadPortaal = () => {
-      if (ecosysteemActief) void import('./meldingen/ecosysteem/MeldingenPortaal');
-    };
-    const w = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-    if (typeof w.requestIdleCallback === 'function') {
-      const idleId = w.requestIdleCallback(laadPortaal, { timeout: 1200 });
-      return () => w.cancelIdleCallback?.(idleId);
-    }
-    const tId = window.setTimeout(laadPortaal, 1200);
-    return () => window.clearTimeout(tId);
-  }, [aangemeld, ecosysteemActief]);
+  // Попереднє підвантаження MeldingenPortaal (238 КБ) виконується на вимогу під час наведення, фокусу або дотику до дзвіночка,
+  // щоб не навантажувати головний потік у перші 1,2 с відкриття сторінки (LCP).
 
   /* ---------- Opslag van de lijst (altijd via de ref, zodat herhalingen elkaar direct zien) ---------- */
 
@@ -354,13 +338,22 @@ export default function CanonicalNotificationCenter(p: Props) {
 
   /** Toon de pop-up. Wat op het scherm staat, telt als gelezen (ook zonder klik). */
   const activate = (next: Active) => {
+    const muisAlErop =
+      Boolean(aftelRef.current?.pauzes.includes('muis'))
+      || Boolean(toastRef.current && typeof toastRef.current.matches === 'function' && toastRef.current.matches(':hover'));
     activeRef.current = next;
     aanrakingActiefRef.current = false;
     toastVeegStartRef.current = null;
     setToastVeegDx(0);
     setVastgehoudenMetAanraking(false);
     laatsteTikRef.current = Date.now();
-    aftelRef.current = next.levensduurMs == null ? null : pauzeAftelling(nieuweAftelling(next.levensduurMs), 'verborgen', typeof document !== 'undefined' && document.hidden);
+    let nieuwAftel = next.levensduurMs == null
+      ? null
+      : pauzeAftelling(nieuweAftelling(next.levensduurMs), 'verborgen', typeof document !== 'undefined' && document.hidden);
+    if (nieuwAftel && muisAlErop) {
+      nieuwAftel = pauzeAftelling(nieuwAftel, 'muis', true);
+    }
+    aftelRef.current = nieuwAftel;
     setPaused(!!aftelRef.current && gepauzeerd(aftelRef.current));
     setBalkSegment({ versie: 0, duur: next.levensduurMs ?? 2000, verstreken: 0 });
     setActive(next);
@@ -368,6 +361,13 @@ export default function CanonicalNotificationCenter(p: Props) {
     if (!next.stil) playChime();
     markeerGetoond(next);
   };
+
+  useEffect(() => {
+    if (!active || typeof window === 'undefined') return;
+    if (toastRef.current && typeof toastRef.current.matches === 'function' && toastRef.current.matches(':hover')) {
+      pauzeerRef.current('muis', true);
+    }
+  }, [active?.id]);
 
   useEffect(() => abonneerPaginaSignalen(setPaginaSignalen), []);
 
@@ -393,7 +393,7 @@ export default function CanonicalNotificationCenter(p: Props) {
    * Een gelukte stap lost eerdere fouten met hetzelfde onderwerp op.
    */
   const receive = (notice: CanonicalNoticeInput, origin: 'prop' | 'event', opties: { type?: MeldingType; geluid?: boolean; serverId?: string } = {}) => {
-    const tekst = notice.text.trim();
+    const tekst = typeof notice?.text === 'string' ? notice.text.trim() : '';
     if (!tekst) return;
     const type = opties.type ?? notice.type ?? typeVanBron(notice.source);
     const kind: CanonicalNoticeKind = notice.kind || 'info';

@@ -113,7 +113,7 @@ function withQuery(url: string, data: unknown): string {
 // Menu v2 fase B1: aantal lopende API-verzoeken (voor de voortgangsbalk: klaar als het stil is) en optioneel afbreken
 // (alleen voor LEZENDE verzoeken die door een nieuwe navigatie overbodig zijn geworden — nooit voor schrijvende acties).
 export type ApiOpties = { signal?: AbortSignal; achtergrond?: boolean; keepalive?: boolean; forceerVlag?: boolean };
-export const ACHTERGROND_PAD = /^\/api\/(flags|ofrep\/v1\/evaluate\/flags|owner\/(session\/bootstrap|mail\/(bootstrap|resume|view-preferences|snooze\/list|google-suite\/(labels|period-bounds|accounts|attachments\/metadata)|imap\/aanbieders|accounts\/list)|tech\/status|hub\/tech\/ruimtes\/(status|controle)|sleutelkluis\/stand|cognitive\/resume))(\/|$)/;
+export const ACHTERGROND_PAD = /^\/api\/(flags|ofrep\/v1\/evaluate\/flags|owner\/(session\/bootstrap|agents\/activity|bevestiging\/apparaat\/open|meldingen\/(status|ecosysteem\/(stroom|profiel))|mail\/(bootstrap|resume|view-preferences|snooze\/list|google-suite\/(labels|period-bounds|accounts|attachments\/metadata)|imap\/aanbieders|accounts\/list)|tech\/status|hub\/tech\/ruimtes\/(status|controle)|sleutelkluis\/stand|cognitive\/resume))(\/|$)/;
 let lopend = 0;
 const activiteitLuisteraars = new Set<(n: number) => void>();
 const meldActiviteit = (d: number) => { lopend = Math.max(0, lopend + d); for (const f of activiteitLuisteraars) { try { f(lopend); } catch { /* luisteraar mag de client niet breken */ } } };
@@ -140,6 +140,13 @@ const NOOIT_SAMENVOEGEN = /^\/api\/(beheer|owner\/session)\//;
 const LEES_EXTRA = new Set([
   '/api/owner/sleutelkluis/stand',
   '/api/owner/admin/bootstrap',
+  '/api/owner/bevestiging/apparaat/open',
+  '/api/owner/meldingen/ecosysteem/stroom',
+  '/api/owner/meldingen/ecosysteem/profiel',
+  '/api/owner/ui/weergave',
+  '/api/owner/ui/werkstaat',
+  '/api/owner/ui/sidebar',
+  '/api/owner/ui/preferences',
   '/api/owner/uitrol/runs',
   '/api/owner/uitrol/pogingen',
   '/api/owner/uitrol/diagnose',
@@ -330,6 +337,17 @@ function kluisContextUit(data: unknown): { service?: string; tabContext?: string
   return { service: t(b.service), tabContext: t(b.tabContext), sourceOrigin: t(b.sourceOrigin) };
 }
 
+function leesActieveTaal(): 'uk' | 'nl' {
+  try {
+    if (typeof document !== 'undefined' && document.documentElement?.lang === 'nl') return 'nl';
+    const pres = typeof window !== 'undefined'
+      ? (window as unknown as { __TSV_PRESENTATION__?: { lang?: unknown } }).__TSV_PRESENTATION__?.lang
+      : undefined;
+    if (pres === 'nl') return 'nl';
+  } catch { /* geen DOM */ }
+  return 'uk';
+}
+
 async function requestKern(method: string, url: string, data: unknown, opnieuw: boolean, opties: ApiOpties): Promise<ApiResponse> {
   const hasBody = method !== 'GET' && method !== 'DELETE';
   const target = hasBody ? url : withQuery(url, data);
@@ -344,13 +362,15 @@ async function requestKern(method: string, url: string, data: unknown, opnieuw: 
     try {
       const bodyText = hasBody ? JSON.stringify(data ?? {}) : undefined;
       const useKeepalive = Boolean(opties.keepalive && (!bodyText || bodyText.length <= 60_000));
+      const taal = leesActieveTaal();
+      const taalKoppen = { 'X-Taal': taal, 'Accept-Language': taal === 'nl' ? 'nl,uk;q=0.8' : 'uk,nl;q=0.8' };
       response = await fetch(target, {
         signal: opties.signal,
         method,
         credentials: 'same-origin',
         cache: 'no-store',
         ...(useKeepalive ? { keepalive: true } : {}),
-        headers: hasBody ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' },
+        headers: hasBody ? { 'Content-Type': 'application/json', Accept: 'application/json', ...taalKoppen } : { Accept: 'application/json', ...taalKoppen },
         body: bodyText,
       });
     } catch {

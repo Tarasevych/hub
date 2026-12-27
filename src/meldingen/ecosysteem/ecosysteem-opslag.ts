@@ -12,6 +12,7 @@ import type { PaginaSignaal } from '../../canoniek-meldingen';
 import type { CanonicalServerNotification } from '../../canoniek-meldingen';
 import type { ActivityEvent } from '../../connector-activiteit';
 import { isAnonMeldingScope } from '../../../shared/meldingen-ruimte';
+import { cacheAccountKey } from '../../account-sleutel';
 import { vertaalAanmeldMethode } from '../../../shared/meldingen-ecosysteem/tolk';
 import type { BewaardeRij } from '../lokale-rijen';
 import { vanTellers, type MenuMelding, type Tellers } from '../../../shared/menu-meldingen';
@@ -339,8 +340,9 @@ const stroomLopend = new Map<string, Promise<MeldingEcosysteemGebeurtenis[] | nu
 const stroomGeneratie = new Map<string, number>();
 
 const ecoCacheSleutel = (scope: string, ruimte: RuimteType): string => {
+  if (isAnonMeldingScope(scope)) return `anon:${ruimte}`;
   const basis = (scope || '').replace(/:(prive|technisch)$/, '');
-  return `${basis}:${ruimte}`;
+  return `${cacheAccountKey(basis)}:${ruimte}`;
 };
 
 const STROOM_SESSIE_SLEUTEL = (scope: string, ruimte: RuimteType): string =>

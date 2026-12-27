@@ -55,14 +55,50 @@ export function tekenSnelleRijen(host: HTMLElement | null, items: readonly Runti
   const nl = lang === 'nl';
   const heading = host.querySelector('#ut-recent-heading');
   if (heading) heading.textContent = nl ? 'Recente uitrollen' : 'Останні розгортання';
+  const relTabLbl = host.querySelector('[data-ws-tab="releases"] > span:first-child');
+  if (relTabLbl) relTabLbl.textContent = nl ? '🚀 Uitrollen en chats' : '🚀 Розгортання і чати';
   const expLbl = host.querySelector('#ws-tab-explore-label');
   if (expLbl) expLbl.textContent = nl ? '🧭 Verkennen · Teamartefacten' : '🧭 Огляд · Напрацювання команди';
+  const wsNav = host.querySelector('#ut-ws-nav');
+  if (wsNav) wsNav.setAttribute('aria-label', nl ? 'Onderdelen van de werkruimte' : 'Розділи робочого простору');
+  const expPanel = host.querySelector('#view-explore-panel');
+  if (expPanel) expPanel.setAttribute('aria-label', nl ? 'Verkennen · Teamartefacten zoeken en aanpassen' : 'Огляд · Пошук та адаптація напрацювань колег');
+  const qGroup = host.querySelector('#queue-mode-group');
+  if (qGroup) qGroup.setAttribute('aria-label', nl ? 'Wachtrijmodus van installatie' : 'Режим черги встановлення');
+  const qSmart = host.querySelector('[data-queue-mode="smart"]');
+  if (qSmart) {
+    const sp = qSmart.querySelector('span');
+    if (sp) sp.textContent = nl ? 'Slim' : 'Розумна';
+    qSmart.setAttribute('data-tip-title', nl ? 'Slimme wachtrij' : 'Розумна черга');
+    qSmart.setAttribute('data-tip-meta', nl ? 'Nieuwe versie haalt archief op de achtergrond op; zware stappen lopen na elkaar' : 'Нова версія довантажує архів у фоні; важкі етапи йдуть по черзі');
+  }
+  const qStrict = host.querySelector('[data-queue-mode="strict"]');
+  if (qStrict) {
+    const sp = qStrict.querySelector('span');
+    if (sp) sp.textContent = nl ? 'Per 1' : 'По 1';
+    qStrict.setAttribute('data-tip-title', nl ? 'Volgordelijk per 1' : 'Послідовно по 1');
+    qStrict.setAttribute('data-tip-meta', nl ? 'Strikt één uitrol van begin tot eind' : 'Суворо по одному випуску від початку до кінця');
+  }
+  const qPar = host.querySelector('[data-queue-mode="parallel"]');
+  if (qPar) {
+    const sp = qPar.querySelector('span');
+    if (sp) sp.textContent = nl ? 'Samen' : 'Разом';
+    qPar.setAttribute('data-tip-title', nl ? 'Tegelijk uitvoeren' : 'Одночасно всі');
+    qPar.setAttribute('data-tip-meta', nl ? 'Keuze van beheerder: alle uitrollen direct zonder wachten starten' : 'Вибір адміністратора: виконувати всі випуски без очікування');
+  }
   const notifLbl = host.querySelector('#site-notif-btn-label');
   if (notifLbl) notifLbl.textContent = nl ? 'Meldingencentrum' : 'Центр сповіщень';
   const histLbl = host.querySelector('#btn-full-history .ut-hdr-lbl');
   if (histLbl) histLbl.textContent = nl ? 'Volledige historie' : 'Уся історія';
+  const failBtn = host.querySelector('#btn-group-fails');
+  if (failBtn) {
+    failBtn.setAttribute('data-tip-title', nl ? 'Reeksen fouten groeperen' : 'Групувати серії збоїв');
+    failBtn.setAttribute('data-tip-meta', nl ? '2+ opeenvolgende afgebroken of mislukte runs samenvouwen tot 1 rij' : 'Згортати 2+ сусідніх обірваних чи невдалих випуски в 1 рядок');
+  }
   const failLbl = host.querySelector('#btn-group-fails .ut-hdr-lbl');
   if (failLbl) failLbl.textContent = nl ? 'Fouten groeperen' : 'Збої в групі';
+  const pageWord = host.querySelector('#rows-page-nav label > span:first-child');
+  if (pageWord) pageWord.textContent = nl ? 'Pag.' : 'Стор.';
 
   const relCount = host.querySelector('#ws-rel-count');
   if (relCount) relCount.textContent = String(items.length);
@@ -590,7 +626,7 @@ export default function UitrolRecentV3Blok({
           latestRef.current.onOpenHistorie(item.rawRunId || item.id);
         }
       },
-      onDownloadRelease: async (item) => {
+      onDownloadRelease: async (item, opties) => {
         const cur = latestRef.current;
         if (!item.rawRunId) {
           if (item.githubReleaseUrl) {
@@ -608,16 +644,56 @@ export default function UitrolRecentV3Blok({
         }
         try {
           const link = (
-            await api.post(`/api/owner/uitrol/pakket/${encodeURIComponent(item.rawRunId)}/link`, cur.context)
+            await api.post(`/api/owner/uitrol/pakket/${encodeURIComponent(item.rawRunId)}/link`, cur.context, {
+              signal: opties?.signal,
+            })
           ).data as { downloadId: string; naam: string; sha256: string };
           const res = await fetch(`/api/owner/uitrol/pakket/${encodeURIComponent(item.rawRunId)}`, {
             method: 'POST',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ...cur.context, downloadId: link.downloadId }),
+            signal: opties?.signal,
           });
           if (!res.ok) throw new Error(String(res.status));
-          const blob = await res.blob();
+
+          const totalBytes = Math.max(0, Number(res.headers.get('content-length') || 0));
+          let blob: Blob;
+          if (res.body && typeof res.body.getReader === 'function' && opties?.onProgress) {
+            const reader = res.body.getReader();
+            const chunks: BlobPart[] = [];
+            let loadedBytes = 0;
+            const startedMs = performance.now();
+            let lastEmitMs = 0;
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              if (value && value.byteLength > 0) {
+                chunks.push(new Uint8Array(value));
+                loadedBytes += value.byteLength;
+                const nowMs = performance.now();
+                if (nowMs - lastEmitMs >= 90 || (totalBytes > 0 && loadedBytes >= totalBytes)) {
+                  lastEmitMs = nowMs;
+                  const elapsedSec = Math.max(0.05, (nowMs - startedMs) / 1000);
+                  const speedMbps = loadedBytes / (1024 * 1024) / elapsedSec;
+                  const pct = totalBytes > 0 ? Math.min(99, Math.max(0, Math.round((loadedBytes / totalBytes) * 100))) : 0;
+                  const remMb = totalBytes > loadedBytes ? (totalBytes - loadedBytes) / (1024 * 1024) : 0;
+                  const etaSec = speedMbps > 0.01 && remMb > 0 ? Math.max(1, Math.round(remMb / speedMbps)) : 0;
+                  opties.onProgress({
+                    pct,
+                    loadedMb: loadedBytes / (1024 * 1024),
+                    totalMb: totalBytes > 0 ? totalBytes / (1024 * 1024) : loadedBytes / (1024 * 1024),
+                    speedMbps,
+                    etaSec,
+                  });
+                }
+              }
+            }
+            blob = new Blob(chunks, { type: res.headers.get('content-type') || 'application/gzip' });
+          } else {
+            blob = await res.blob();
+          }
+
           const echt = await leesSha256(blob).catch(() => '');
           if (echt && link.sha256 && echt !== link.sha256) {
             return {
@@ -643,6 +719,9 @@ export default function UitrolRecentV3Blok({
           blobUrlsRef.current.set(url, tid);
           return { ok: true, naam: link.naam, grootteMb: blob.size / (1024 * 1024) };
         } catch (err) {
+          if ((err as { name?: string })?.name === 'AbortError' || opties?.signal?.aborted) {
+            return { ok: false, geannuleerd: true };
+          }
           const code = (err as { message?: string })?.message || '';
           if ((code === 'ARCHIEF_NIET_BEWAARD' || code === '404') && item.githubReleaseUrl) {
             window.open(item.githubReleaseUrl, '_blank', 'noopener,noreferrer');
@@ -869,6 +948,7 @@ export default function UitrolRecentV3Blok({
             toon: ((comment.tone as string) || 'note') as UitrolToon,
             bijlagen,
             takenlijst: comment.taskList || undefined,
+            geplandVoor: typeof comment.geplandVoor === 'string' ? comment.geplandVoor : null,
             rijkeStaat: {
               attachments: rawAtts,
               taskList: comment.taskList || null,
@@ -881,6 +961,37 @@ export default function UitrolRecentV3Blok({
             if (res?.opmerking?.id) {
               comment.serverUuid = res.opmerking.id;
             }
+          })
+          .catch(() => undefined);
+      },
+      onThreadModeration: (item, payload) => {
+        if (!item?.uitrolSleutel) return;
+        void uitrolOpmerkingenApi
+          .moderatie(latestRef.current.context, {
+            uitrolSleutel: item.uitrolSleutel,
+            ...payload,
+          })
+          .catch(() => undefined);
+      },
+      onAiRewriteComment: async (tekst, taal) => {
+        try {
+          return await uitrolOpmerkingenApi.herschrijven(latestRef.current.context, { tekst, taal });
+        } catch {
+          return {
+            ok: false,
+            code: 'AI_VERZOEK_MISLUKT',
+            bericht: {
+              uk: 'Не вдалося звернутися до серверної служби ШІ. Чернетку залишено без змін.',
+              nl: 'De AI-dienst op de server kon niet worden bereikt. Het concept blijft ongewijzigd.',
+            },
+          };
+        }
+      },
+      onExportComments: (item, payload) => {
+        void uitrolOpmerkingenApi
+          .exporteren(latestRef.current.context, {
+            uitrolSleutel: item?.uitrolSleutel || '',
+            ...payload,
           })
           .catch(() => undefined);
       },
@@ -1100,10 +1211,26 @@ export default function UitrolRecentV3Blok({
     };
     host.addEventListener('click', opSnelleKlik);
 
-    const stopMerken = voorlaadUitrolMerken(() => {
-      if (handleRef.current) handleRef.current.syncTheme(true);
-      else tekenSnelleRijen(host, serverItemsRef.current, latestRef.current.lang, detecteerDonkereModus());
-    });
+    let stopMerken: (() => void) | null = null;
+    let merkenIdleHandle = 0;
+    let merkenGebruiktIdle = false;
+    const startMerkenVoorlader = () => {
+      if (vernietigd) return;
+      stopMerken = voorlaadUitrolMerken(() => {
+        if (handleRef.current) handleRef.current.syncTheme(true);
+        else tekenSnelleRijen(host, serverItemsRef.current, latestRef.current.lang, detecteerDonkereModus());
+      });
+    };
+    const wIdle = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof wIdle.requestIdleCallback === 'function') {
+      merkenGebruiktIdle = true;
+      merkenIdleHandle = wIdle.requestIdleCallback(startMerkenVoorlader, { timeout: 900 });
+    } else {
+      merkenIdleHandle = window.setTimeout(startMerkenVoorlader, 250);
+    }
 
     const mo = new MutationObserver(() => {
       if (handleRef.current) handleRef.current.syncTheme(false);
@@ -1145,7 +1272,14 @@ export default function UitrolRecentV3Blok({
       window.removeEventListener('hashchange', pasDeepLinkToe);
       host.removeEventListener('click', opSnelleKlik);
       mo.disconnect();
-      stopMerken();
+      if (merkenIdleHandle) {
+        if (merkenGebruiktIdle && typeof wIdle.cancelIdleCallback === 'function') {
+          wIdle.cancelIdleCallback(merkenIdleHandle);
+        } else {
+          window.clearTimeout(merkenIdleHandle);
+        }
+      }
+      stopMerken?.();
       for (const ctrl of rowAbortControllersRef.current.values()) {
         try {
           ctrl.abort();

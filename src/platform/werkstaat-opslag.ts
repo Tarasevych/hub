@@ -22,6 +22,8 @@ import {
   type WerkstaatWaarde,
 } from '../../shared/werkstaat-model';
 import { abonneerVlaggen, vlagNu } from '../functievlag-lezen';
+import { cacheAccountKey } from '../account-sleutel';
+import { weergaveAccountNu } from '../gedeelde-voorkeuren';
 import { naWissen, WERKSTAAT_VOORVOEGSEL } from '../lokale-sporen';
 import { ecosystemTabContext } from '../tab-context';
 import { api } from './client';
@@ -36,7 +38,15 @@ const OPSLAG_SLEUTEL = (s: string) => `${WERKSTAAT_VOORVOEGSEL}${s || 'anon'}`;
 
 const isAnonScope = (s: string): boolean => !s || s === 'anon' || s.startsWith('anon:');
 
-let scope = leesScopeHint();
+function normaliseerScope(ruw: string | null | undefined): string {
+  const s = String(ruw || '').trim();
+  if (!s || s === 'anon' || s.startsWith('anon:')) return s || 'anon';
+  const [basis, ...rest] = s.split(':');
+  const kort = cacheAccountKey(basis);
+  return rest.length > 0 ? `${kort}:${rest.join(':')}` : kort;
+}
+
+let scope = normaliseerScope(leesScopeHint());
 let ruimte: MenuRuimte = 'gebruiker';
 let alles: WerkstaatRuimtes = leesLokaal(scope);
 let server: ServerCtx = null;
@@ -68,7 +78,10 @@ const kanaal: BroadcastChannel | null = (() => {
 
 function leesScopeHint(): string {
   try {
-    return typeof sessionStorage !== 'undefined' ? String(sessionStorage.getItem(SCOPE_HINT) || 'anon') : 'anon';
+    const uitSessie = typeof sessionStorage !== 'undefined' ? String(sessionStorage.getItem(SCOPE_HINT) || '') : '';
+    if (uitSessie && !isAnonScope(uitSessie)) return uitSessie;
+    const uitWeergave = weergaveAccountNu();
+    return uitWeergave && !isAnonScope(uitWeergave) ? uitWeergave : 'anon';
   } catch {
     return 'anon';
   }
@@ -171,7 +184,7 @@ export function useWerkstaatDeel(): WerkstaatDeel {
 }
 
 export function werkstaatScope(nieuw: string | null | undefined): void {
-  const s = String(nieuw || '').trim() || 'anon';
+  const s = normaliseerScope(nieuw);
   if (s === scope) return;
   wisWachtTimers();
   ontsleuteldeConceptenGeheugen.gebruiker = {};
@@ -387,7 +400,7 @@ function pasLokaleDeltaToe(doel: MenuRuimte, patch: Partial<WerkstaatDeel>): voi
 }
 
 export function zetWerkstaatSubmenu(dienstId: string, open: boolean, doel: MenuRuimte = ruimte): void {
-  if (!vlagNu(WERKSTAAT_VLAG, false) || isAnonScope(scope)) return;
+  if (isAnonScope(scope)) return;
   const nu = Date.now();
   pasLokaleDeltaToe(doel, {
     op: nu,
@@ -396,7 +409,7 @@ export function zetWerkstaatSubmenu(dienstId: string, open: boolean, doel: MenuR
 }
 
 export function zetWerkstaatSchakelaar(sleutel: string, w: WerkstaatWaarde, doel: MenuRuimte = ruimte): void {
-  if (!vlagNu(WERKSTAAT_VLAG, false) || isAnonScope(scope)) return;
+  if (isAnonScope(scope)) return;
   const nu = Date.now();
   pasLokaleDeltaToe(doel, {
     op: nu,
@@ -408,7 +421,7 @@ export function zetWerkstaatLaatstePlek(
   plek: Omit<WerkstaatLaatstePlek, 'op'> & { op?: number },
   doel: MenuRuimte = ruimte,
 ): void {
-  if (!vlagNu(WERKSTAAT_VLAG, false) || isAnonScope(scope)) return;
+  if (isAnonScope(scope)) return;
   const nu = plek.op && plek.op > 0 ? plek.op : Date.now();
   pasLokaleDeltaToe(doel, {
     op: nu,
@@ -445,14 +458,15 @@ export function leesWerkstaatConcept(sleutel: string, doel: MenuRuimte = ruimte)
   return hit;
 }
 
-/** React-hook voor blijvende schakelaars, filters en uitklapvoorkeuren over subdomeinen en apparaten heen. */
+/** React-hook voor blijvende schakelaars, filters en uitklapvoorkeuren over subdomeinen en apparaten heen.
+ *  Lokaal geheugen + localStorage + BroadcastChannel werken altijd voor aangemelde gebruikers; netwerksynchronisatie loopt zodra WERKSTAAT_VLAG aan staat. */
 export function useBlijvendeStaat<T extends WerkstaatWaarde>(
   sleutel: string,
   standaard: T,
 ): readonly [T, (volgende: T | ((vorige: T) => T)) => void] {
   const deel = useWerkstaatDeel();
-  const vlagActief = vlagNu(WERKSTAAT_VLAG, false) && !isAnonScope(scope);
-  const opgeslagen = vlagActief ? deel.schakelaars[sleutel]?.w : undefined;
+  const lokaalActief = !isAnonScope(scope);
+  const opgeslagen = lokaalActief ? deel.schakelaars[sleutel]?.w : undefined;
   const waarde = (opgeslagen !== undefined && typeof opgeslagen === typeof standaard ? opgeslagen : standaard) as T;
   const zet = useCallback(
     (volgende: T | ((vorige: T) => T)) => {

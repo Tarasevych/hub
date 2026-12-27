@@ -78,7 +78,11 @@ export async function main() {
   check('antwoord: mta-sts.txt op hoofddomein → niet afgehandeld', eigenDomeinAntwoord(A('мійдомен.укр'), '/.well-known/mta-sts.txt', 'GET', reg, true) === null);
   check('antwoord: vlag uit → niet afgehandeld (oud gedrag 421)', eigenDomeinAntwoord(`mta-sts.${A('мійдомен.укр')}`, '/.well-known/mta-sts.txt', 'GET', reg, false) === null);
   const k = eigenDomeinAntwoord(A('пошта.мійдомен.укр'), '/__domein-kaart.js', 'GET', reg, true);
-  check('antwoord: /__domein-kaart.js → kaart, no-cache, Vary: Host', k !== null && k.headers['Cache-Control'] === 'no-cache' && k.headers.Vary === 'Host');
+  check('antwoord: /__domein-kaart.js → kaart, private no-cache, CDN no-store, Vary: Host',
+    k !== null
+    && k.headers['Cache-Control'] === 'private, no-cache, must-revalidate'
+    && k.headers['CDN-Cache-Control'] === 'no-store'
+    && k.headers.Vary === 'Host');
   if (k) {
     const venster: Record<string, unknown> = {};
     vm.runInContext(k.body, vm.createContext({ window: venster }));
@@ -88,7 +92,10 @@ export async function main() {
   check('antwoord: onbekende host → niet afgehandeld', eigenDomeinAntwoord('vreemd.nl', '/__domein-kaart.js', 'GET', reg, true) === null);
   check('antwoord: POST → niet afgehandeld', eigenDomeinAntwoord(A('мійдомен.укр'), '/__domein-kaart.js', 'POST', reg, true) === null);
   const s = standaardKaartAntwoord();
-  check('systeemdomein: /__domein-kaart.js = /* standaard */ met max-age=3600', s.body.trim() === '/* standaard */' && s.headers['Cache-Control'] === 'public, max-age=3600');
+  check('systeemdomein: /__domein-kaart.js = /* standaard */ met private, no-cache, must-revalidate + CDN no-store',
+    s.body.trim() === '/* standaard */'
+    && s.headers['Cache-Control'] === 'private, no-cache, must-revalidate'
+    && s.headers['CDN-Cache-Control'] === 'no-store');
 
   const mis = resultaten.filter((r) => !r.ok).length;
   console.log(`\n${resultaten.length - mis}/${resultaten.length} geslaagd (domein-001-poort)`);

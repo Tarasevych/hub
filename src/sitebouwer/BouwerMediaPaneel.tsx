@@ -656,6 +656,11 @@ export default function BouwerMediaPaneel({
                           setBewerkteAlt((prev) => ({ ...prev, [it.id]: v }));
                           onWijzigAlt?.(it.id, v);
                         }}
+                        onBlur={() => {
+                          if (!onWijzigAlt && bewerkteAlt[it.id] !== undefined) {
+                            void onWerkBij?.(it.id, { altTekst: bewerkteAlt[it.id] });
+                          }
+                        }}
                       />
                     </label>
 

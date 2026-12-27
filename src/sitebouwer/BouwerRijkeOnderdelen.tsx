@@ -1823,6 +1823,7 @@ export function BouwerRijkOnderdeel({
   renderKind,
   onOpenLightboxItem,
   onChangeLottieJson,
+  onSelectPaginaPad,
 }: {
   element: SiteElement;
   stijl: ElementStijlBasis;
@@ -1837,6 +1838,7 @@ export function BouwerRijkOnderdeel({
   renderKind?: (kind: SiteElement) => ReactNode;
   onOpenLightboxItem?: (titel: string, tekst: string, src?: string) => void;
   onChangeLottieJson?: (jsonTekst: string) => void;
+  onSelectPaginaPad?: (pad: string) => void;
 }) {
   switch (element.soort) {
     case 'afbeelding':
@@ -1859,7 +1861,17 @@ export function BouwerRijkOnderdeel({
     case 'menu':
       return <RijkMenu element={element} apparaat={apparaat} taal={taal} thema={thema} />;
     case 'zoekbalk':
-      return <RijkZoekbalk element={element} taal={taal} thema={thema} paginas={paginas} cmsItems={cmsItems} aanbodItems={aanbodItems} />;
+      return (
+        <RijkZoekbalk
+          element={element}
+          taal={taal}
+          thema={thema}
+          paginas={paginas}
+          cmsItems={cmsItems}
+          aanbodItems={aanbodItems}
+          onSelectPaginaPad={onSelectPaginaPad}
+        />
+      );
     case 'video':
       return <RijkVideoSpeler element={element} taal={taal} thema={thema} />;
     case 'audio':

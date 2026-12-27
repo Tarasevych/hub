@@ -18,7 +18,13 @@
 // migreren gebeuren pas bij de installatie, geïsoleerd, met database-back-up, gezondheidscontrole, nabewaking en automatisch terugdraaien.
 import { MANIFEST_BESTAND, MANIFEST_MAX, TESTRESULTATEN_MAX, leesTestresultaten, manifestVerplicht, testDetails, valideerManifest } from '../shared/uitrol-manifest';
 import { ONTWIKKELARCHIEF_BESTAND, ONTWIKKELARCHIEF_MAX, ontwikkelArchiefVerplicht, leesOntwikkelArchief, type OntwikkelArchief } from '../shared/ontwikkelarchief';
-import { controleerOntwikkelArchiefOnline, sha256VanBestand, type ArchiefControle } from './uitrol-ontwikkelarchief';
+import {
+  controleerOntwikkelArchiefOnline,
+  controleerOntwikkelDossierLokaal,
+  isOnafhankelijkeBronToegestaanBijFout,
+  sha256VanBestand,
+  type ArchiefControle,
+} from './uitrol-ontwikkelarchief';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { constants as FS } from 'node:fs';
@@ -358,11 +364,32 @@ export async function pakketVoorcontrole(pakket: string, opties: { versie: strin
           const online = await (opties.archiefControle
             ? opties.archiefControle(archief.ref, sha)
             : controleerOntwikkelArchiefOnline(archief.ref, sha, { token: opties.archiefToken }));
-          if (!online.ok) voeg('ontwikkelarchief', 'fout',
-            `${online.code}: GitHub не підтвердив історію розробки й саме цей інсталяційний архів.`,
-            `${online.code}: GitHub bevestigt het dossier en deze exacte tar.gz niet.`,
-            [online.reden]);
-          else {
+          if (!online.ok) {
+            // KLIMOP-001: якщо GitHub недоступний або архів завантажено незалежним каналом (локально з ПК чи із зашифрованого сховища Telegram),
+            // але НЕ за активної підміни SHA-256, перевіряємо вбудоване в сам архів досьє orchestratie/ontwikkelarchieven/<ID>.json.
+            // За успіху дозволяємо схвалення виключно фізичному власнику з окремим підтвердженням червоного прапорця й ключем доступу.
+            const lokaalBytes = isOnafhankelijkeBronToegestaanBijFout(online.code)
+              ? await lees(archief.ref.pad, 256_001)
+              : null;
+            const lokaal = lokaalBytes ? controleerOntwikkelDossierLokaal(archief.ref, lokaalBytes) : null;
+            if (lokaal?.ok) {
+              meta.ontwikkelArchiefUrl = archief.ref.url;
+              if (lokaal.risicoUitleg) auteursUitleg = lokaal.risicoUitleg;
+              extraVlaggen.push(`[Bron] незалежне джерело без онлайн-підтвердження GitHub (${online.code}); вбудоване досьє ${archief.ref.pad} перевірено за SHA-256 · onafhankelijke bron zonder online GitHub-bevestiging (${online.code}); ingebouwd dossier bevestigd`);
+              voeg(
+                'ontwikkelarchief',
+                'waarschuwing',
+                `Незалежне джерело (${online.code}): GitHub зараз недоступний або не використовувався, але вбудоване досьє ${archief.ref.pad} і його SHA-256 у пакеті підтверджено. Схвалення дозволене лише особисто власнику з окремим підтвердженням ризику.`,
+                `Onafhankelijke bron (${online.code}): GitHub is nu onbereikbaar of niet gebruikt, maar het ingebouwde dossier ${archief.ref.pad} en de SHA-256 in het pakket zijn bevestigd. Goedkeuren is alleen toegestaan door de eigenaar zelf met aparte risicobevestiging.`,
+                [online.reden, archief.ref.pad],
+              );
+            } else {
+              voeg('ontwikkelarchief', 'fout',
+                `${online.code}: GitHub не підтвердив історію розробки й саме цей інсталяційний архів.`,
+                `${online.code}: GitHub bevestigt het dossier en deze exacte tar.gz niet.`,
+                [online.reden]);
+            }
+          } else {
             meta.ontwikkelArchiefUrl = archief.ref.url;
             if (online.risicoUitleg) auteursUitleg = online.risicoUitleg;
             if (online.handmatig) extraVlaggen.push(`[GitHub] архів у випуску завантажено вручну (${online.handmatig.uploader}), не GitHub Actions; автор випуску: ${online.handmatig.auteur} · archief met de hand in de release gezet`);

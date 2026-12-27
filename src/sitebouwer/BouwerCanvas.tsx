@@ -1353,6 +1353,10 @@ export default function BouwerCanvas({
           aanbodItems={aanbodItems}
           blogBerichten={blogBerichten}
           onChangeLottieJson={(jsonTekst) => onUpdateElement?.(el.id, { lottieJson: jsonTekst })}
+          onSelectPaginaPad={(pad) => {
+            const doel = paginas.find((pg) => pg.pad === pad);
+            if (doel) onSelectPagina(doel.id);
+          }}
           renderKind={(kind) => renderElement(sectie, kind)}
         />
       );

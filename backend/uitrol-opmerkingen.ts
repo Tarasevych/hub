@@ -34,6 +34,7 @@ import {
   type UitrolVerkennenArtefact,
 } from '../shared/uitrol-opmerkingen';
 import { meld } from './melder';
+import { zuiverTekstVoorExtern } from './vertaal-adapters';
 
 export class UitrolOpmerkingFout extends Error {
   constructor(
@@ -1064,6 +1065,19 @@ export async function opmerkingModeratieUitvoeren(acteur: OpmerkingActeur, invoe
     return { ok: true, gedempt: !bestaat, instellingen: inst };
   }
 
+  if (handeling === 'kopieer-beveiliging') {
+    const inst = await laadDiscussieInstellingen(uitrolSleutel);
+    const nieuw = typeof invoer.kopieerBeveiligd === 'boolean' ? invoer.kopieerBeveiligd : !inst.kopieerBeveiligd;
+    inst.kopieerBeveiligd = nieuw;
+    await bewaarDiscussieInstellingen(inst);
+    await auditeer(acteur.id, 'owner.uitrol.opmerking.moderatie', {
+      uitrolSleutel,
+      handeling,
+      kopieerBeveiligd: nieuw,
+    });
+    return { ok: true, kopieerBeveiligd: nieuw, instellingen: inst };
+  }
+
   const opmerkingId = schoon(invoer.opmerkingId, 64);
   if (!UUID_RE.test(opmerkingId)) fout('ONGELDIGE_ID', 400);
   const doorNaam = schoon(acteur.naam || acteur.email || 'Власник', 160);
@@ -1568,6 +1582,128 @@ export async function verkennenArtefactVerwijderen(
       nl: `Teamartefact «${titelNl || verwijderdSleutel}» verwijderd.`,
     },
   };
+}
+
+/** ШІ-покращення чернетки коментаря через підключену серверну службу (без вигаданого тексту за відсутності ключа). */
+export async function opmerkingHerschrijvenMetAi(acteur: OpmerkingActeur, invoer: Record<string, unknown>) {
+  const tekst = schoon(invoer.tekst, 6000);
+  if (!tekst) fout('TEKST_LEEG', 400);
+  const taal: 'uk' | 'nl' = invoer.taal === 'nl' ? 'nl' : 'uk';
+  const gezuiverd = zuiverTekstVoorExtern(tekst);
+
+  const anthropicSleutel = String(process.env.ANTHROPIC_API_KEY || '').trim();
+  const openaiSleutel = String(process.env.OPENAI_API_KEY || '').trim();
+  const geminiSleutel = String(process.env.GEMINI_API_KEY || '').trim();
+
+  if (!anthropicSleutel && !openaiSleutel && !geminiSleutel) {
+    return {
+      ok: false,
+      code: 'AI_NIET_GECONFIGUREERD',
+      bericht: {
+        uk: 'Серверна служба ШІ не підключена в сейфі (ANTHROPIC_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY). Чернетку залишено без змін.',
+        nl: 'Er is geen AI-sleutel gekoppeld in de kluis (ANTHROPIC_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY). Het concept blijft ongewijzigd.',
+      },
+    };
+  }
+
+  const instructie =
+    taal === 'nl'
+      ? 'Herschrijf deze technische uitrolopmerking helder, beknopt en zakelijk in zuiver Nederlands. Behoud alle @vermeldingen, #tags, [[...]]-markeringen en technische waarden exact. Geef uitsluitend de herschreven tekst terug zonder uitleg.'
+      : 'Переформулюй цей технічний коментар випуску стисло, чітко й діловою українською мовою без суржику чи жаргону. Збережи всі @згадки, #позначки, маркери [[...]] і технічні значення без змін. Поверни лише готовий текст без пояснень.';
+
+  let herschreven = '';
+  let aanbieder = '';
+  try {
+    if (anthropicSleutel) {
+      aanbieder = 'anthropic';
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        redirect: 'error',
+        signal: AbortSignal.timeout(12_000),
+        headers: {
+          'content-type': 'application/json',
+          'x-api-key': anthropicSleutel,
+          'anthropic-version': '2023-06-01',
+        },
+        body: JSON.stringify({
+          model: process.env.ANTHROPIC_HERSCHRIJF_MODEL || 'claude-3-5-haiku-latest',
+          max_tokens: 1024,
+          system: instructie,
+          messages: [{ role: 'user', content: gezuiverd }],
+        }),
+      });
+      if (r.ok) {
+        const j = (await r.json()) as { content?: Array<{ type?: string; text?: string }> };
+        herschreven = schoon(j.content?.find((b) => b.type === 'text')?.text || '', 6000);
+      }
+    } else if (openaiSleutel) {
+      aanbieder = 'openai';
+      const r = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        redirect: 'error',
+        signal: AbortSignal.timeout(12_000),
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${openaiSleutel}`,
+        },
+        body: JSON.stringify({
+          model: process.env.OPENAI_HERSCHRIJF_MODEL || 'gpt-4o-mini',
+          temperature: 0.2,
+          messages: [
+            { role: 'system', content: instructie },
+            { role: 'user', content: gezuiverd },
+          ],
+        }),
+      });
+      if (r.ok) {
+        const j = (await r.json()) as { choices?: Array<{ message?: { content?: string } }> };
+        herschreven = schoon(j.choices?.[0]?.message?.content || '', 6000);
+      }
+    } else if (geminiSleutel) {
+      aanbieder = 'gemini';
+      const model = encodeURIComponent(process.env.GEMINI_HERSCHRIJF_MODEL || 'gemini-2.0-flash');
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        redirect: 'error',
+        signal: AbortSignal.timeout(12_000),
+        headers: {
+          'content-type': 'application/json',
+          'x-goog-api-key': geminiSleutel,
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: instructie }] },
+          contents: [{ role: 'user', parts: [{ text: gezuiverd }] }],
+        }),
+      });
+      if (r.ok) {
+        const j = (await r.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+        herschreven = schoon(j.candidates?.[0]?.content?.parts?.[0]?.text || '', 6000);
+      }
+    }
+  } catch {
+    return {
+      ok: false,
+      code: 'AI_VERZOEK_MISLUKT',
+      bericht: {
+        uk: 'Зовнішня служба ШІ тимчасово недоступна. Чернетку залишено без змін.',
+        nl: 'De externe AI-dienst is tijdelijk onbereikbaar. Het concept blijft ongewijzigd.',
+      },
+    };
+  }
+
+  if (!herschreven) {
+    return {
+      ok: false,
+      code: 'AI_LEEG_ANTWOORD',
+      bericht: {
+        uk: 'Служба ШІ не повернула переформульований текст. Чернетку залишено без змін.',
+        nl: 'De AI-dienst gaf geen herschreven tekst terug. Het concept blijft ongewijzigd.',
+      },
+    };
+  }
+
+  await auditeer(acteur.id, 'owner.uitrol.opmerking.herschrijven', { aanbieder, taal, lengte: herschreven.length });
+  return { ok: true, tekst: herschreven, aanbieder };
 }
 
 /** Допоміжне очищення пам’яті для модульних випробувань. */

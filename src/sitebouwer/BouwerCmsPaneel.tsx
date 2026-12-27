@@ -972,7 +972,7 @@ export default function BouwerCmsPaneel({
               </label>
               <label className='sb-veld'>
                 <span>{uk ? 'Коротке посилання (адреса)' : 'Kort adres (slug)'}</span>
-                <input value={blogSlug} onChange={(e) => setBlogSlug(e.target.value)} placeholder='yak-vybraty-palitru' />
+                <input value={blogSlug} onChange={(e) => setBlogSlug(e.target.value)} placeholder={uk ? 'yak-vybraty-palitru' : 'een-merkpalet-kiezen'} />
               </label>
               <label className='sb-veld'>
                 <span>{uk ? 'Рубрика' : 'Categorie'}</span>
@@ -980,7 +980,7 @@ export default function BouwerCmsPaneel({
               </label>
               <label className='sb-veld'>
                 <span>{uk ? 'Мітки (через кому)' : 'Labels (komma-gescheiden)'}</span>
-                <input value={blogTags} onChange={(e) => setBlogTags(e.target.value)} placeholder='дизайн, бренд, поради' />
+                <input value={blogTags} onChange={(e) => setBlogTags(e.target.value)} placeholder={uk ? 'дизайн, марка, поради' : 'ontwerp, merk, tips'} />
               </label>
               <label className='sb-veld'>
                 <span>{uk ? 'Автор' : 'Auteur'}</span>

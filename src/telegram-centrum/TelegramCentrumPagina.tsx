@@ -737,7 +737,7 @@ export default function TelegramCentrumPagina({
                 <input
                   value={kanaalAdres}
                   onChange={(e) => setKanaalAdres(e.target.value)}
-                  placeholder='https://t.me/c/1234567890/42 або @mijn_kanaal'
+                  placeholder={tr('https://t.me/c/1234567890/42 або @mijn_kanaal', 'https://t.me/c/1234567890/42 of @mijn_kanaal')}
                   required
                 />
               </label>

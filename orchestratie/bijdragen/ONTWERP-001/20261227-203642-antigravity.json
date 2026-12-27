@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "id": "ONTWERP-001/20261227-203642-antigravity",
+  "taakId": "ONTWERP-001",
+  "tijd": "2026-12-27T20:36:42.598Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Claude Opus 4.6 (Thinking)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Завершено впровадження всіх 5 затверджених напрямів поверх ONTWERP-001: багатоканальна незалежність розгортання без послаблення криптографічного захисту (KLIMOP-001 + TRACE-001 + SEC-PAKKET-001), захист оболонки WerkruimteFoutGrens та заборона застарілого зберігання /__domein-kaart.js у проміжних мережах, усунення всіх 12 імітацій і порушень реєстрів (HTTP 206 Range, серверна модерація kopieer-beveiliging, чесний ШІ-переписувач, єдиний реєстр марок uitrol-recent-v3-merk через src/merk/Merk.tsx + lucide-react, зупинка таймера спливних сповіщень під курсором, чесна присутність учасників і наскрізні властивості sitebouwer), системна двомовність uk/nl та групування геометричних вимірювань у спільному кадрі requestAnimationFrame"
+  },
+  "waarom": {
+    "uk": "Виконання затвердженого власником плану усунення всіх знахідок ворожого аудиту швидкодії, пам’яті стану, двомовності та незалежності каналів оновлення в єдиному випуску поверх ONTWERP-001"
+  },
+  "bouwtVoortOp": [
+    "ONTWERP-001/20261227-190729-antigravity"
+  ],
+  "tak": "feature/ontwerp-001-20261226-113500",
+  "pr": null,
+  "commits": [
+    "f17d039217b946823b7870ea6bfdc1b006b36060",
+    "68103eee4f2d369000b24e7d8b865ff3c30cb0a9",
+    "0fa53958d9d9f7a2312dd579c4cd0ce8f81585e6",
+    "5d88e49395bbff5518ab582758e2f70d667f0efc",
+    "33d6c394d775c1397ad1c8b3ccbbdcbafee22ff9",
+    "d702b604bbb3e38821e14e2bcb22eb760f66ba46",
+    "ad8a7ad2f81829a5e17a968991109b09ab0af18a",
+    "d01e8b64b2f415324b2a1f3bb3017087595654df",
+    "ec120425987ff9c4e1088ae13efdb2b8b121cb6d",
+    "53ffdf5a6c846acca53f8cc419bad8a8205d4509",
+    "91c69f72de2fe0310d80890ceac5696a889f9297",
+    "e1176935b2243841aeefc53cb6368411a699b289",
+    "90aaa5566b8e6c11bcf91fe318ff7b7f615ec685",
+    "fc48462f4c0a727cc29428a4693f29f5c8eef41e"
+  ],
+  "onderwerpen": [
+    "prestatie-en-gebruikservaring"
+  ]
+}

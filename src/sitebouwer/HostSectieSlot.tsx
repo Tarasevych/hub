@@ -445,6 +445,9 @@ export default function HostSectieSlot({
           apparaat={apparaat}
           taal={taal}
           thema={thema}
+          onSelectPaginaPad={(pad) => {
+            if (pad && typeof window !== 'undefined') window.location.assign(pad);
+          }}
           renderKind={(k) => renderEl(sectie, k)}
         />
       );

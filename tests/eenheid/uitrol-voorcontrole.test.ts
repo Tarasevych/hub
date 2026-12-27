@@ -72,6 +72,45 @@ export async function main(): Promise<number> {
     check('TRACE-001: afwijkende GitHub SHA-256 → blokkerende fout',
       niv(traceKapot,'ontwikkelarchief')==='fout' &&
       traceKapot.resultaat.controles.find((c)=>c.id==='ontwikkelarchief')?.nl.includes('ONTWIKKELARCHIEF_PAKKET_SHA_VERSCHILT'));
+    // KLIMOP-001: als GitHub onbereikbaar is maar het ingebouwde dossier in het archief geldig is en dezelfde SHA-256 draagt → waarschuwing + rode vlag [Bron] (geen blokkade voor eigenaar-passkey), maar SHA-verschil op GitHub blijft wél blokkeren.
+    const geldigDossier = JSON.stringify({
+      schema: 1,
+      taakId: 'TRACE-001',
+      opdracht: 'Перевірка незалежного каналу оновлення при недоступності зовнішнього сервісу GitHub.',
+      tijdlijn: [{ actie: 'start' }],
+      keuzes: [{ besluit: 'onafhankelijke-bron' }],
+      wijzigingen: [{ pad: 'deploy/uitrol/mijn-ruimte-uitrol.sh' }],
+      controles: [{ cmd: 'eenheidstests' }],
+      bronnen: [{ url: 'https://github.com/Tarasevych/hub' }],
+      beperkingen: ['Geen geheimen'],
+      privacy: { geheimenUitgesloten: true },
+    });
+    const geldigDossierSha = createHash('sha256').update(geldigDossier, 'utf8').digest('hex');
+    const traceRefLokaal = { ...traceRef, sha256: geldigDossierSha };
+    const tracePakketLokaal = maak({
+      versie: traceVersie,
+      extra: {
+        'ONTWIKKELARCHIEF.json': JSON.stringify(traceRefLokaal),
+        [tracePad]: geldigDossier,
+      },
+    });
+    const traceOfflineOk = await pakketVoorcontrole(tracePakketLokaal, {
+      ...traceBasis,
+      archiefControle: async () => ({ ok: false, code: 'ONTWIKKELARCHIEF_ONBEREIKBAAR', reden: 'GitHub 503' }),
+    });
+    const rvBron = traceOfflineOk.resultaat.controles.find((c) => c.id === 'risico');
+    check('KLIMOP-001: GitHub offline + geldig ingebouwd dossier → waarschuwing + rode vlag [Bron], goedkeurbaar door eigenaar met risicobevestiging',
+      traceOfflineOk.resultaat.ok
+      && niv(traceOfflineOk, 'ontwikkelarchief') === 'waarschuwing'
+      && rvBron?.niveau === 'waarschuwing'
+      && !!rvBron.details?.[0]?.startsWith('[Bron]'),
+      JSON.stringify(traceOfflineOk.resultaat.controles));
+    const traceTamperMetLokaal = await pakketVoorcontrole(tracePakketLokaal, {
+      ...traceBasis,
+      archiefControle: async () => ({ ok: false, code: 'ONTWIKKELARCHIEF_PAKKET_SHA_VERSCHILT', reden: 'SHA ongelijk op GitHub' }),
+    });
+    check('KLIMOP-001: afwijkende SHA op GitHub blijft blokkeren, ook met geldig ingebouwd dossier',
+      !traceTamperMetLokaal.resultaat.ok && niv(traceTamperMetLokaal, 'ontwikkelarchief') === 'fout');
 
     const geenOmschrijving = await pakketVoorcontrole(maak({ zonder: ['SAMENVATTING'] }), opties);
     check('SAMENVATTING ontbreekt → fout «опису змін немає», pakket geblokkeerd', !geenOmschrijving.resultaat.ok && niv(geenOmschrijving, 'metadata') === 'fout' && /опису змін немає/.test(geenOmschrijving.resultaat.controles.find((c) => c.id === 'metadata')!.uk));

@@ -1,5 +1,6 @@
 import {leesCacheAccount} from './lees-cache';
 import {werkstaatVanServer} from './platform/werkstaat-opslag';
+import {WerkruimteFoutGrens} from './platform/WerkruimteFoutGrens';
 import {lazy,Suspense,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {doorverwijzing,paginaVerborgen,useFotoVlaggen} from './foto/foto-vlaggen';
 import {canonicalNavigationUrl as fotoNavUrl} from './canoniek-navigatie';
@@ -1092,17 +1093,19 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
         onReadNotification={readNotification}
         onReadAllNotifications={markRead}
       >
-        {gedeeldCode
-          ? <Suspense fallback={<section className='service-lazy-loading' aria-busy='true' aria-label={tr('Завантаження...','Laden...')}><p role='status'>{tr('Завантаження...','Laden...')}</p><i/><i/><i/></section>}><CloudGedeeldWeergave code={gedeeldCode} lang={lang} aangemeldEmail={state==='authorized'?user?.email||'':''} onAanmelden={openSignedOutChooser} onNaarBestanden={()=>{setTab('files');writeLocalTab('cloud','files',lang)}} onSluitKoppeling={()=>{writeLocalTab('cloud','shared',lang);setTab('shared');setMessage(null)}}/></Suspense>
-          : state==='signed_out'
-            ? <SignedOutCenter lang={lang} checking={false} rememberBrowser={rememberBrowser} accounts={knownAccounts} preferredAccount={knownAccounts[0]?.user} onRememberBrowser={kiesOnthouden} onSelectAccount={selectKnownAccount} onForgetAccount={forgetKnownAccount} onGoogle={()=>connect('login')} foutMelding={message&&!isAfgemeldInfo(message[lang])?message[lang]:''} onOpenAccount={openSignedOutChooser}/>
-            : checkingMailShell
-              ? mail()
-              : state==='checking'
-                ? <SignedOutCenter lang={lang} checking rememberBrowser={rememberBrowser} accounts={knownAccounts} preferredAccount={knownAccounts[0]?.user} onRememberBrowser={kiesOnthouden} onSelectAccount={selectKnownAccount} onForgetAccount={forgetKnownAccount} onGoogle={()=>connect('login')} onOpenAccount={openSignedOutChooser}/>
-                : service==='mail'
-                  ? content()
-                  : <Suspense fallback={<section className='service-lazy-loading' aria-busy='true' aria-label={tr('Завантаження...','Laden...')}><p role='status'>{tr('Завантаження...','Laden...')}</p><i/><i/><i/></section>}>{content()}</Suspense>}
+        <WerkruimteFoutGrens naam={`dienst-${service}`} sleutel={`${service}:${tab}:${gedeeldCode}`} lang={lang}>
+          {gedeeldCode
+            ? <Suspense fallback={<section className='service-lazy-loading' aria-busy='true' aria-label={tr('Завантаження...','Laden...')}><p role='status'>{tr('Завантаження...','Laden...')}</p><i/><i/><i/></section>}><CloudGedeeldWeergave code={gedeeldCode} lang={lang} aangemeldEmail={state==='authorized'?user?.email||'':''} onAanmelden={openSignedOutChooser} onNaarBestanden={()=>{setTab('files');writeLocalTab('cloud','files',lang)}} onSluitKoppeling={()=>{writeLocalTab('cloud','shared',lang);setTab('shared');setMessage(null)}}/></Suspense>
+            : state==='signed_out'
+              ? <SignedOutCenter lang={lang} checking={false} rememberBrowser={rememberBrowser} accounts={knownAccounts} preferredAccount={knownAccounts[0]?.user} onRememberBrowser={kiesOnthouden} onSelectAccount={selectKnownAccount} onForgetAccount={forgetKnownAccount} onGoogle={()=>connect('login')} foutMelding={message&&!isAfgemeldInfo(message[lang])?message[lang]:''} onOpenAccount={openSignedOutChooser}/>
+              : checkingMailShell
+                ? mail()
+                : state==='checking'
+                  ? <SignedOutCenter lang={lang} checking rememberBrowser={rememberBrowser} accounts={knownAccounts} preferredAccount={knownAccounts[0]?.user} onRememberBrowser={kiesOnthouden} onSelectAccount={selectKnownAccount} onForgetAccount={forgetKnownAccount} onGoogle={()=>connect('login')} onOpenAccount={openSignedOutChooser}/>
+                  : service==='mail'
+                    ? content()
+                    : <Suspense fallback={<section className='service-lazy-loading' aria-busy='true' aria-label={tr('Завантаження...','Laden...')}><p role='status'>{tr('Завантаження...','Laden...')}</p><i/><i/><i/></section>}>{content()}</Suspense>}
+        </WerkruimteFoutGrens>
       </CanonicalChrome>
       {service==='mail'&&state==='authorized'&&<Suspense fallback={null}><MailComposeFloat lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext()} ownerUserId={user?.id||''} sessionReady={true}/></Suspense>}
     </>

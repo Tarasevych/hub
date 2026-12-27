@@ -63,6 +63,7 @@ export const AUTOMATISERING_REPLAY_VENSTER_SEC = 300;
 export interface VeiligeWebhookUrlOpties {
   staLokaalTestHttpToe?: boolean;
   toegestaneTestUrls?: readonly string[];
+  taal?: 'uk' | 'nl';
 }
 
 /**
@@ -77,23 +78,24 @@ export function controleerVeiligeWebhookUrl(
   rawUrl: unknown,
   opties: VeiligeWebhookUrlOpties = {},
 ): { ok: true; url: string } | { ok: false; code: 'WEBHOOK_URL_ONGELDIG' | 'WEBHOOK_PROTOCOL_ONGELDIG' | 'WEBHOOK_SSRF_GEWEIGERD'; reden: string } {
+  const nl = opties.taal === 'nl';
   if (typeof rawUrl !== 'string') {
-    return { ok: false, code: 'WEBHOOK_URL_ONGELDIG', reden: 'URL має бути рядком.' };
+    return { ok: false, code: 'WEBHOOK_URL_ONGELDIG', reden: nl ? 'URL moet een tekenreeks zijn.' : 'URL має бути рядком.' };
   }
   const schoon = rawUrl.trim();
   if (!schoon || schoon.length > 2000 || /[\u0000-\u001f\u007f\\]/.test(schoon)) {
-    return { ok: false, code: 'WEBHOOK_URL_ONGELDIG', reden: 'Порожній або небезпечний URL.' };
+    return { ok: false, code: 'WEBHOOK_URL_ONGELDIG', reden: nl ? 'Lege of onveilige URL.' : 'Порожній або небезпечний URL.' };
   }
 
   let parsed: URL;
   try {
     parsed = new URL(schoon);
   } catch {
-    return { ok: false, code: 'WEBHOOK_URL_ONGELDIG', reden: 'Некоректний синтаксис URL.' };
+    return { ok: false, code: 'WEBHOOK_URL_ONGELDIG', reden: nl ? 'Ongeldige URL-syntaxis.' : 'Некоректний синтаксис URL.' };
   }
 
   if (parsed.username || parsed.password) {
-    return { ok: false, code: 'WEBHOOK_URL_ONGELDIG', reden: 'Облікові дані в URL заборонені.' };
+    return { ok: false, code: 'WEBHOOK_URL_ONGELDIG', reden: nl ? 'Inloggegevens in de URL zijn niet toegestaan.' : 'Облікові дані в URL заборонені.' };
   }
 
   const genormHref = parsed.toString();
@@ -108,16 +110,20 @@ export function controleerVeiligeWebhookUrl(
     if (toegestaan) {
       return { ok: true, url: genormHref };
     }
-    return { ok: false, code: 'WEBHOOK_SSRF_GEWEIGERD', reden: 'Локальний HTTP дозволено лише для перевірених тестових URL.' };
+    return {
+      ok: false,
+      code: 'WEBHOOK_SSRF_GEWEIGERD',
+      reden: nl ? 'Lokale HTTP is alleen toegestaan voor gecontroleerde test-URL’s.' : 'Локальний HTTP дозволено лише для перевірених тестових URL.',
+    };
   }
 
   if (parsed.protocol !== 'https:') {
-    return { ok: false, code: 'WEBHOOK_PROTOCOL_ONGELDIG', reden: 'Дозволено лише протокол https://.' };
+    return { ok: false, code: 'WEBHOOK_PROTOCOL_ONGELDIG', reden: nl ? 'Alleen het protocol https:// is toegestaan.' : 'Дозволено лише протокол https://.' };
   }
 
   const host = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase().replace(/\.+$/, '');
   if (!host) {
-    return { ok: false, code: 'WEBHOOK_URL_ONGELDIG', reden: 'Відсутній хост URL.' };
+    return { ok: false, code: 'WEBHOOK_URL_ONGELDIG', reden: nl ? 'Hostnaam ontbreekt in de URL.' : 'Відсутній хост URL.' };
   }
 
   if (
@@ -132,18 +138,30 @@ export function controleerVeiligeWebhookUrl(
     || host === 'metadata.goog'
     || host === 'instance-data'
   ) {
-    return { ok: false, code: 'WEBHOOK_SSRF_GEWEIGERD', reden: `Внутрішній або локальний хост заборонено (${host}).` };
+    return {
+      ok: false,
+      code: 'WEBHOOK_SSRF_GEWEIGERD',
+      reden: nl ? `Interne of lokale host is niet toegestaan (${host}).` : `Внутрішній або локальний хост заборонено (${host}).`,
+    };
   }
 
   // Блокування нестандартних числових/шістнадцяткових/вісімкових IP-форм
   if (/^(?:\d+|0x[0-9a-f]+)(?:\.(?:\d+|0x[0-9a-f]+))*$/i.test(host) && ipv4Getal(host) === null) {
-    return { ok: false, code: 'WEBHOOK_SSRF_GEWEIGERD', reden: 'Нестандартна числова IP-адреса заборонена.' };
+    return {
+      ok: false,
+      code: 'WEBHOOK_SSRF_GEWEIGERD',
+      reden: nl ? 'Niet-standaard numeriek IP-adres is niet toegestaan.' : 'Нестандартна числова IP-адреса заборонена.',
+    };
   }
 
   if (isIP(host) !== 0 || ipv6Groepen(host) !== null) {
     const soort = adresSoort(host);
     if (soort !== 'publiek') {
-      return { ok: false, code: 'WEBHOOK_SSRF_GEWEIGERD', reden: `Непублічна IP-адреса (${soort}) заблокована захистом SSRF.` };
+      return {
+        ok: false,
+        code: 'WEBHOOK_SSRF_GEWEIGERD',
+        reden: nl ? `Niet-openbaar IP-adres (${soort}) geblokkeerd door SSRF-beveiliging.` : `Непублічна IP-адреса (${soort}) заблокована захистом SSRF.`,
+      };
     }
   }
 

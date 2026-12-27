@@ -145,6 +145,7 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.uitrol.opmerking.gelezen_export': ['Вивантажено підписаний запис прочитання коментаря випуску', 'Ondertekend leesbewijs van uitrolopmerking geëxporteerd'],
   'owner.uitrol.opmerking.moderatie': ['Змінено параметри модерації або опрацювання коментаря випуску', 'Moderatie of afhandeling van uitrolopmerking bijgewerkt'],
   'owner.uitrol.opmerking.exporteren': ['Виконано вибірковий експорт історії обговорення випуску', 'Selectieve export van uitrolbespreking uitgevoerd'],
+  'owner.uitrol.opmerking.herschrijven': ['Переформульовано чернетку коментаря випуску за допомогою служби ШІ', 'Concept van uitrolopmerking herschreven met AI-dienst'],
   'owner.uitrol.opmerking.geheim_tonen': ['Тимчасово розкрито замасковане значення в обговоренні випуску', 'Gemaskeerde waarde in uitrolbespreking tijdelijk getoond'],
   'owner.uitrol.verkennen.aanpassen': ['Адаптовано напрацювання з огляду до випуску оновлення', 'Artefact uit verkenning aangepast voor uitrol'],
   'owner.uitrol.verkennen.opslaan': ['Збережено напрацювання в каталозі огляду оновлень', 'Artefact opgeslagen in de verkenningscatalogus van uitrol'],

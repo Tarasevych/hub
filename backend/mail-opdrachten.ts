@@ -280,13 +280,18 @@ export function legeSnoozeState(): BoundedSnoozeState {
  */
 export function planBegrensdeMailSnooze(
   state: BoundedSnoozeState,
-  input: { messageId: string; untilMs: number; nowMs?: number },
+  input: { messageId: string; untilMs: number; nowMs?: number; taal?: 'uk' | 'nl' },
 ):
   | { ok: true; state: BoundedSnoozeState; item: SnoozeQueueItem; label: string }
   | { ok: false; code: 'INVALID_SNOOZE_TIME' | 'SNOOZE_LIMIT_REACHED' | 'INVALID_MESSAGE_ID'; fout: string } {
+  const nl = input.taal === 'nl';
   const messageId = String(input.messageId || '').trim();
   if (!/^[a-zA-Z0-9_-]{5,128}$/.test(messageId)) {
-    return { ok: false, code: 'INVALID_MESSAGE_ID', fout: 'Некоректний ідентифікатор листа.' };
+    return {
+      ok: false,
+      code: 'INVALID_MESSAGE_ID',
+      fout: nl ? 'Ongeldige bericht-id.' : 'Некоректний ідентифікатор листа.',
+    };
   }
   const nowMs = input.nowMs ?? Date.now();
   const check = valideerSnoozeTot(input.untilMs, nowMs);
@@ -304,7 +309,9 @@ export function planBegrensdeMailSnooze(
       return {
         ok: false,
         code: 'SNOOZE_LIMIT_REACHED',
-        fout: `Досягнуто ліміту активних відкладень (${BOT_SNOOZE_GRENZEN.TRACKED_HARD_LIMIT}).`,
+        fout: nl
+          ? `Limiet voor actief uitstel bereikt (${BOT_SNOOZE_GRENZEN.TRACKED_HARD_LIMIT}).`
+          : `Досягнуто ліміту активних відкладень (${BOT_SNOOZE_GRENZEN.TRACKED_HARD_LIMIT}).`,
       };
     }
   }

@@ -319,8 +319,20 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     const r = await api.post('/api/owner/uitrol/kandidaten', { ...context, zoek });
     return (r.data as { kandidaten?: { accounts?: Keuze[]; accountsTotaal?: number } }).kandidaten || {};
   }, [context]);
-  const openLog = useCallback((id: string) => { setLogRun(id); setTab('log'); window.scrollTo({ top: 0 }); }, []);
-  const naarStroom = useCallback((versie?: string) => { if (versie) setStroomVersie(versie); setTab('stroom'); window.scrollTo({ top: 0, behavior: 'smooth' }); }, []);
+  const scrollPaneelInBeeld = useCallback((ankerIds: readonly string[]) => {
+    window.setTimeout(() => {
+      for (const id of ankerIds) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 60);
+  }, []);
+  const openLog = useCallback((id: string) => { setLogRun(id); setTab('log'); scrollPaneelInBeeld(['ut-paneel-log', 'ut-log-titel', 'ut-tab-log']); }, [scrollPaneelInBeeld]);
+  const naarStroom = useCallback((versie?: string) => { if (versie) setStroomVersie(versie); setTab('stroom'); scrollPaneelInBeeld(['ut-paneel-stroom', 'ut-tab-stroom']); }, [scrollPaneelInBeeld]);
   const naarUpload = useCallback(() => { setTab('overzicht'); window.setTimeout(() => document.getElementById('uitrol-upload-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }, []);
   /**
    * Vanuit een afgebroken poging terug naar de wizard. `hervat` = de server heeft nog een deel van dit pakket: dan hoeft de
@@ -562,11 +574,13 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
               onOpenHistorie={(id) => {
                 if (id) setOpenRun(id);
                 setTab('historie');
+                scrollPaneelInBeeld(['ut-paneel-historie', 'ut-tab-historie']);
               }}
               onOpenStroom={(versie) => naarStroom(versie)}
               onOpenRollback={(versie) => {
                 setSelectiefVersie(versie);
                 setTab('historie');
+                scrollPaneelInBeeld(['ut-paneel-historie', 'ut-tab-historie']);
               }}
               onChanged={() => {
                 void laden(true);

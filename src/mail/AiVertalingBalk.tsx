@@ -807,19 +807,21 @@ export default function AiVertalingBalk({
       )}
 
       {settingsOpen && (
-        <div className="ai-vb-settings-drawer" role="region" aria-label="Налаштування панелі ШІ" data-testid="ai-vb-settings-drawer">
+        <div className="ai-vb-settings-drawer" role="region" aria-label={t('Налаштування панелі ШІ', 'Instellingen van AI-paneel')} data-testid="ai-vb-settings-drawer">
           <div className="ai-vb-settings-header">
-            <strong>Налаштування перекладу, підсумку та пошуку контексту</strong>
-            <button type="button" className="ai-vb-close-btn" onClick={() => setSettingsOpen(false)} aria-label="Закрити налаштування">
+            <strong>{t('Налаштування перекладу, підсумку та пошуку контексту', 'Instellingen voor vertaling, samenvatting en context')}</strong>
+            <button type="button" className="ai-vb-close-btn" onClick={() => setSettingsOpen(false)} aria-label={t('Закрити налаштування', 'Instellingen sluiten')}>
               <X size={14} />
             </button>
           </div>
 
           <div className="ai-vb-settings-grid">
             <div className="ai-vb-setting-field">
-              <span className="ai-vb-setting-label">Глибина та тип підсумку («Витяг головного»):</span>
-              <div className="ai-vb-depth-pills" role="group" aria-label="Глибина підсумку">
-                {AI_VERTALING_SUMMARY_DEPTHS.map(d => (
+              <span className="ai-vb-setting-label">{t('Глибина та тип підсумку («Витяг головного»):', 'Diepte en soort samenvatting («Hoofdpunten»):')}</span>
+              <div className="ai-vb-depth-pills" role="group" aria-label={t('Глибина підсумку', 'Diepte van samenvatting')}>
+                {AI_VERTALING_SUMMARY_DEPTHS.map(d => {
+                  const depthNl = d.id === 'brief' ? 'Beknopt' : d.id === 'detailed' ? 'Uitgebreid' : d.id === 'actions' ? 'Actiepunten' : 'Tijdlijn';
+                  return (
                   <button
                     key={d.id}
                     type="button"
@@ -833,9 +835,10 @@ export default function AiVertalingBalk({
                     }}
                     data-testid={`ai-vb-depth-${d.id}`}
                   >
-                    {d.labelUk}
+                    {nl ? depthNl : d.labelUk}
                   </button>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
@@ -854,7 +857,7 @@ export default function AiVertalingBalk({
                   }}
                   data-testid="ai-vb-toggle-cross-mailbox"
                 />
-                <span>Шукати контекст і зв’язки в усіх моїх підключених скриньках (лише мій простір)</span>
+                <span>{t('Шукати контекст і зв’язки в усіх моїх підключених скриньках (лише мій простір)', 'Context en verbanden zoeken in al mijn gekoppelde postvakken (alleen mijn ruimte)')}</span>
               </label>
             </div>
 
@@ -870,7 +873,7 @@ export default function AiVertalingBalk({
                   }}
                   data-testid="ai-vb-toggle-attachments"
                 />
-                <span>Враховувати вкладення під час пояснення призначення та підсумку (потрібен дозвіл files.read)</span>
+                <span>{t('Враховувати вкладення під час пояснення призначення та підсумку (потрібен дозвіл files.read)', 'Bijlagen meenemen bij doeluitleg en samenvatting (vereist toestemming files.read)')}</span>
               </label>
             </div>
 
@@ -890,7 +893,7 @@ export default function AiVertalingBalk({
                 data-testid="ai-vb-save-defaults"
               >
                 <Check size={13} />
-                <span>Зберегти поточного агента й мову ({taalLabelUk(selectedLang)}) типово</span>
+                <span>{nl ? `Huidige agent en taal (${taalLabel('nl', selectedLang)}) als standaard bewaren` : `Зберегти поточного агента й мову (${taalLabelUk(selectedLang)}) типово`}</span>
               </button>
               <a href={aiHrefOplossen(AI_TOEGANG_HREF)} className="ai-vb-toegang-link">
                 {t('Дозволи агентів: «Підключення ШІ» → «Доступи» →', 'Rechten van agenten: «AI-verbindingen» → «Toegang» →')}
@@ -907,7 +910,7 @@ export default function AiVertalingBalk({
         <div className="ai-vb-refusal-banner" role="alert" data-testid="ai-vb-refusal-banner">
           <AlertTriangle size={16} className="ai-vb-refusal-icon" />
           <div className="ai-vb-refusal-content">
-            <strong>Дію заблоковано політикою або налаштуваннями доступу ШІ</strong>
+            <strong>{t('Дію заблоковано політикою або налаштуваннями доступу ШІ', 'Actie geblokkeerd door beleid of AI-toegangsinstellingen')}</strong>
             <p>{refusal.messageUk}</p>
           </div>
           <a href={refusal.actionHref} className="ai-vb-refusal-link" data-testid="ai-vb-refusal-link">
@@ -993,7 +996,7 @@ export default function AiVertalingBalk({
             }
           }}
           onTerugdraaien={() => {
-            onTranslationsReady({}, '', { motorNaam: '', doelTaal: targetLang, onvertaald: 0 });
+            onTranslationsReady({}, '', { motorNaam: '', doelTaal: lastResult?.targetLang || selectedLang, onvertaald: 0 });
             onToggleTranslationActive(false);
             setHasTranslation(false);
             setLastResult(null);
@@ -1038,15 +1041,12 @@ export default function AiVertalingBalk({
         <article className="ai-vb-panel" aria-live="polite" data-testid="ai-vb-summary-panel">
           <header className="ai-vb-panel-header">
             <div>
-              <strong>Витяг головного · {lastResult.summary.headline}</strong>
+              <strong>{t('Витяг головного', 'Hoofdpunten')} · {lastResult.summary.headline}</strong>
               <small>
-                Мова: {lastResult.targetLangLabelUk} · Режим:{' '}
-                {AI_VERTALING_SUMMARY_DEPTHS.find(d => d.id === lastResult.summary?.depth)?.labelUk || 'Стисло'} · Агент:{' '}
-                {lastResult.agentName}
-                {lastResult.cached ? ' · миттєво з проміжного сховища' : ''}
+                {nl ? `Taal: ${taalLabel('nl', lastResult.targetLang)} · Modus: ${lastResult.summary?.depth === 'detailed' ? 'Uitgebreid' : lastResult.summary?.depth === 'actions' ? 'Actiepunten' : lastResult.summary?.depth === 'timeline' ? 'Tijdlijn' : 'Beknopt'} · Agent: ${lastResult.agentName}${lastResult.cached ? ' · direct uit tussenopslag' : ''}` : `Мова: ${lastResult.targetLangLabelUk} · Режим: ${AI_VERTALING_SUMMARY_DEPTHS.find(d => d.id === lastResult.summary?.depth)?.labelUk || 'Стисло'} · Агент: ${lastResult.agentName}${lastResult.cached ? ' · миттєво з проміжного сховища' : ''}`}
               </small>
             </div>
-            <button type="button" className="ai-vb-close-btn" onClick={() => setActiveMode(null)} aria-label="Закрити підсумок">
+            <button type="button" className="ai-vb-close-btn" onClick={() => setActiveMode(null)} aria-label={t('Закрити підсумок', 'Samenvatting sluiten')}>
               <X size={14} />
             </button>
           </header>
@@ -1056,12 +1056,12 @@ export default function AiVertalingBalk({
               <div className="ai-vb-chips-row">
                 {lastResult.summary.dates.map(d => (
                   <span key={`date-${d}`} className="ai-vb-chip ai-vb-chip-date">
-                    Дата / термін: <strong>{d}</strong>
+                    {t('Дата / термін:', 'Datum / termijn:')} <strong>{d}</strong>
                   </span>
                 ))}
                 {lastResult.summary.sums.map(s => (
                   <span key={`sum-${s}`} className="ai-vb-chip ai-vb-chip-sum">
-                    Сума / показник: <strong>{s}</strong>
+                    {t('Сума / показник:', 'Bedrag / waarde:')} <strong>{s}</strong>
                   </span>
                 ))}
               </div>
@@ -1069,7 +1069,7 @@ export default function AiVertalingBalk({
 
             <div className="ai-vb-columns">
               <div className="ai-vb-col">
-                <h4>Ключові факти</h4>
+                <h4>{t('Ключові факти', 'Kernfeiten')}</h4>
                 <ul>
                   {lastResult.summary.keyFacts.map((fact, idx) => (
                     <li key={idx}>{fact}</li>
@@ -1078,7 +1078,7 @@ export default function AiVertalingBalk({
               </div>
 
               <div className="ai-vb-col">
-                <h4>Пункти дій та наступні кроки</h4>
+                <h4>{t('Пункти дій та наступні кроки', 'Actiepunten en vervolgstappen')}</h4>
                 <ul>
                   {lastResult.summary.actionItems.map((act, idx) => (
                     <li key={idx}>{act}</li>
@@ -1089,7 +1089,7 @@ export default function AiVertalingBalk({
 
             {(summaryDepth === 'timeline' || summaryDepth === 'detailed') && lastResult.summary.timeline.length > 0 && (
               <div className="ai-vb-timeline-box">
-                <h4>Хронологія подій</h4>
+                <h4>{t('Хронологія подій', 'Tijdlijn van gebeurtenissen')}</h4>
                 <ol>
                   {lastResult.summary.timeline.map((step, idx) => (
                     <li key={idx}>{step}</li>
@@ -1105,13 +1105,12 @@ export default function AiVertalingBalk({
         <article className="ai-vb-panel" aria-live="polite" data-testid="ai-vb-purpose-panel">
           <header className="ai-vb-panel-header">
             <div>
-              <strong>Що це за документ, про що, для чого і чому</strong>
+              <strong>{t('Що це за документ, про що, для чого і чому', 'Wat is dit document, waarover, waarvoor en waarom')}</strong>
               <small>
-                Мова: {lastResult.targetLangLabelUk} · Агент: {lastResult.agentName}
-                {lastResult.cached ? ' · миттєво з проміжного сховища' : ''}
+                {nl ? `Taal: ${taalLabel('nl', lastResult.targetLang)} · Agent: ${lastResult.agentName}${lastResult.cached ? ' · direct uit tussenopslag' : ''}` : `Мова: ${lastResult.targetLangLabelUk} · Агент: ${lastResult.agentName}${lastResult.cached ? ' · миттєво з проміжного сховища' : ''}`}
               </small>
             </div>
-            <button type="button" className="ai-vb-close-btn" onClick={() => setActiveMode(null)} aria-label="Закрити пояснення">
+            <button type="button" className="ai-vb-close-btn" onClick={() => setActiveMode(null)} aria-label={t('Закрити пояснення', 'Uitleg sluiten')}>
               <X size={14} />
             </button>
           </header>
@@ -1119,19 +1118,19 @@ export default function AiVertalingBalk({
           <div className="ai-vb-panel-body">
             <dl className="ai-vb-purpose-grid">
               <div>
-                <dt>Що це за документ / лист</dt>
+                <dt>{t('Що це за документ / лист', 'Soort document / bericht')}</dt>
                 <dd>{lastResult.purpose.documentType}</dd>
               </div>
               <div>
-                <dt>Про що йдеться</dt>
+                <dt>{t('Про що йдеться', 'Waar gaat het over')}</dt>
                 <dd>{lastResult.purpose.whatAbout}</dd>
               </div>
               <div>
-                <dt>Для чого надіслано</dt>
+                <dt>{t('Для чого надіслано', 'Waarvoor verzonden')}</dt>
                 <dd>{lastResult.purpose.whatFor}</dd>
               </div>
               <div>
-                <dt>Чому це важливо</dt>
+                <dt>{t('Чому це важливо', 'Waarom dit belangrijk is')}</dt>
                 <dd>{lastResult.purpose.whyImportant}</dd>
               </div>
             </dl>
@@ -1139,7 +1138,7 @@ export default function AiVertalingBalk({
             {lastResult.purpose.attachmentsOverview.length > 0 && (
               <div className="ai-vb-attachments-purpose">
                 <h4>
-                  <Paperclip size={13} /> Роль вкладень у цьому повідомленні
+                  <Paperclip size={13} /> {t('Роль вкладень у цьому повідомленні', 'Rol van bijlagen in dit bericht')}
                 </h4>
                 <ul>
                   {lastResult.purpose.attachmentsOverview.map((att, idx) => (
@@ -1158,13 +1157,14 @@ export default function AiVertalingBalk({
         <article className="ai-vb-panel" aria-live="polite" data-testid="ai-vb-context-panel">
           <header className="ai-vb-panel-header">
             <div>
-              <strong>Контекст і зв’язки в потоці та підключених скриньках</strong>
+              <strong>{t('Контекст і зв’язки в потоці та підключених скриньках', 'Context en verbanden in gesprek en gekoppelde postvakken')}</strong>
               <small>
-                Ізольовано у вашому просторі · Міжскриньковий пошук: {crossMailboxContext ? 'увімкнено' : 'лише поточна скринька'} · Агент:{' '}
-                {lastResult.agentName}
+                {nl
+                  ? `Geïsoleerd in uw ruimte · Postvakoverstijgend zoeken: ${crossMailboxContext ? 'ingeschakeld' : 'alleen huidig postvak'} · Agent: ${lastResult.agentName}`
+                  : `Ізольовано у вашому просторі · Міжскриньковий пошук: ${crossMailboxContext ? 'увімкнено' : 'лише поточна скринька'} · Агент: ${lastResult.agentName}`}
               </small>
             </div>
-            <button type="button" className="ai-vb-close-btn" onClick={() => setActiveMode(null)} aria-label="Закрити контекст">
+            <button type="button" className="ai-vb-close-btn" onClick={() => setActiveMode(null)} aria-label={t('Закрити контекст', 'Context sluiten')}>
               <X size={14} />
             </button>
           </header>
@@ -1176,7 +1176,7 @@ export default function AiVertalingBalk({
               <div className="ai-vb-chips-row">
                 {lastResult.contextAnalysis.extractedTopics.map(topic => (
                   <span key={topic} className="ai-vb-chip">
-                    Тема: <strong>{topic}</strong>
+                    {t('Тема:', 'Onderwerp:')} <strong>{topic}</strong>
                   </span>
                 ))}
               </div>
@@ -1184,7 +1184,7 @@ export default function AiVertalingBalk({
 
             <div className="ai-vb-columns">
               <div className="ai-vb-col">
-                <h4>Причинно-наслідкові зв’язки</h4>
+                <h4>{t('Причинно-наслідкові зв’язки', 'Oorzaak-en-gevolgverbanden')}</h4>
                 <ul>
                   {lastResult.contextAnalysis.causeAndEffectLinks.map((item, idx) => (
                     <li key={idx}>{item}</li>
@@ -1194,7 +1194,7 @@ export default function AiVertalingBalk({
 
               {lastResult.contextAnalysis.nonObviousConnections.length > 0 && (
                 <div className="ai-vb-col">
-                  <h4>Неочевидні попередні взаємодії</h4>
+                  <h4>{t('Неочевидні попередні взаємодії', 'Eerdere samenhangende interacties')}</h4>
                   <ul>
                     {lastResult.contextAnalysis.nonObviousConnections.map((item, idx) => (
                       <li key={idx}>{item}</li>
@@ -1206,14 +1206,14 @@ export default function AiVertalingBalk({
 
             {lastResult.contextAnalysis.citations.length > 0 && (
               <div className="ai-vb-citations" data-testid="ai-vb-citations-list">
-                <h4>Джерела та пов’язані листи (натисніть, щоб відкрити оригінал)</h4>
+                <h4>{t('Джерела та пов’язані листи (натисніть, щоб відкрити оригінал)', 'Bronnen en gerelateerde berichten (klik om origineel te openen)')}</h4>
                 <div className="ai-vb-citation-cards">
                   {lastResult.contextAnalysis.citations.map(cit => (
                     <div key={`${cit.accountId}:${cit.messageId}`} className="ai-vb-citation-card">
                       <div className="ai-vb-citation-top">
                         <span className="ai-vb-citation-badge">{cit.relationBadgeUk}</span>
                         <small>
-                          {new Date(cit.receivedAt || Date.now()).toLocaleDateString('uk-UA', {
+                          {new Date(cit.receivedAt || Date.now()).toLocaleDateString(nl ? 'nl-NL' : 'uk-UA', {
                             day: '2-digit',
                             month: '2-digit',
                             year: 'numeric',
@@ -1232,7 +1232,7 @@ export default function AiVertalingBalk({
                           data-testid={`ai-vb-open-citation-${cit.messageId}`}
                         >
                           <ExternalLink size={12} />
-                          <span>Відкрити лист-джерело</span>
+                          <span>{t('Відкрити лист-джерело', 'Bronbericht openen')}</span>
                         </button>
                       </div>
                     </div>

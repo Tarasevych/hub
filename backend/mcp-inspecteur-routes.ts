@@ -41,6 +41,7 @@ import * as v2 from './connector-v2';
 import * as v2st from './connector-v2-opslag';
 import { mcpOriginBesluit } from './mcp-origin';
 import { cimdAan, isCimdClientId, isNietPubliekIp } from './mcp-cimd';
+import { leesVerzoekTaal } from '../shared/verzoek-taal';
 import { taalVanGebruiker } from './connectors-hulpmiddelen';
 import * as extStore from './mcp-klant-opslag';
 import { leesVaardighedenVoorMcp } from './vaardigheden-opslag';
@@ -324,7 +325,10 @@ export function createMcpInspectorRoutes(authorize: Authorize) {
         : {};
 
       const startMs = Date.now();
-      const taal = await taalVanGebruiker(userId);
+      const dbTaal = await taalVanGebruiker(userId);
+      const taal: Taal = body.taal === 'nl' || body.taal === 'uk'
+        ? body.taal
+        : leesVerzoekTaal((ctx.event as { headers?: Record<string, string | string[] | undefined> })?.headers, dbTaal);
       const { modern, protocolVersie } = bepaalEffectieveEra(era, methode);
 
       const verzoekParams: Record<string, unknown> = modern
@@ -453,7 +457,12 @@ export function createMcpInspectorRoutes(authorize: Authorize) {
               jsonrpc: '2.0',
               id: rpcVerzoek.id,
               result: omhulModernResultaat({
-                content: [{ type: 'text', text: `ONBEKEND_HULPMIDDEL: «${ruweNaam.slice(0, 80)}» не є відомим інструментом для ${slug} · is geen bekend hulpmiddel voor ${slug}.` }],
+                content: [{
+                  type: 'text',
+                  text: taal === 'uk'
+                    ? `ONBEKEND_HULPMIDDEL: «${ruweNaam.slice(0, 80)}» не є відомим інструментом для ${slug}.`
+                    : `ONBEKEND_HULPMIDDEL: «${ruweNaam.slice(0, 80)}» is geen bekend hulpmiddel voor ${slug}.`,
+                }],
                 isError: true,
               }, modern),
             };
@@ -496,6 +505,7 @@ export function createMcpInspectorRoutes(authorize: Authorize) {
             magProfiel: true,
             instructions: instr,
             modern,
+            taal,
           }, methode, rawParams);
           if (extra?.soort === 'result') {
             rpcAntwoord = { jsonrpc: '2.0', id: rpcVerzoek.id, result: extra.result };
@@ -509,7 +519,10 @@ export function createMcpInspectorRoutes(authorize: Authorize) {
             rpcAntwoord = {
               jsonrpc: '2.0',
               id: rpcVerzoek.id,
-              error: { code: -32601, message: `Метод не знайдено · Methode niet gevonden: ${methode}` },
+              error: {
+                code: -32601,
+                message: taal === 'uk' ? `Метод не знайдено: ${methode}` : `Methode niet gevonden: ${methode}`,
+              },
             };
           }
         }

@@ -19,15 +19,21 @@ type Patroon = [RegExp, (m: RegExpMatchArray) => Uit];
 const v = (m: RegExpMatchArray, i: number) => m[i] ?? '';
 const CYR = /[Ѐ-ӿ]/;
 
-/** «nl-tekst / uk-tekst» (of omgekeerd) → de helft in de gevraagde taal; anders ongewijzigd. */
+/** «nl-tekst / uk-tekst» of «nl-tekst · uk-tekst» (of omgekeerd) → de helft in de gevraagde taal; anders ongewijzigd. */
 export function tweetaligeHelft(tekst: string, lang: 'uk' | 'nl'): string | null {
-  const i = tekst.indexOf(' / ');
-  if (i < 0) return null;
-  const a = tekst.slice(0, i), b = tekst.slice(i + 3);
-  const aCyr = CYR.test(a), bCyr = CYR.test(b);
-  if (aCyr === bCyr) return null;
-  const uk = aCyr ? a : b, nl = aCyr ? b : a;
-  return lang === 'uk' ? uk : nl;
+  for (const scheiding of [' / ', ' · '] as const) {
+    const i = tekst.indexOf(scheiding);
+    if (i < 0) continue;
+    const a = tekst.slice(0, i);
+    const b = tekst.slice(i + scheiding.length);
+    const aCyr = CYR.test(a);
+    const bCyr = CYR.test(b);
+    if (aCyr === bCyr) continue;
+    const uk = aCyr ? a : b;
+    const nl = aCyr ? b : a;
+    return lang === 'uk' ? uk : nl;
+  }
+  return null;
 }
 
 const STAPPEN: Record<string, string> = {
@@ -97,6 +103,9 @@ const INSTALLEER: Patroon[] = [
   [/^oude onvolledige release verwijderd: (.+)$/, (m) => `стару незавершену теку випуску видалено: ${v(m, 1)}`],
   [/^onvolledige release (\S+) verwijderd$/, (m) => `незавершений випуск ${v(m, 1)} видалено`],
   [/^migratieproef: alle nieuwe migraties slagen op de kopie van het schema$/, () => 'проба міграцій: усі нові міграції проходять на копії схеми'],
+  [/^migratieproef (\S+) regel (\d+): (.*)$/, (m) => `проба міграцій ${v(m, 1)} рядок ${v(m, 2)}: ${v(m, 3)}`],
+  [/^migratieproef (\S+): (.*)$/, (m) => `проба міграцій ${v(m, 1)}: ${v(m, 2)}`],
+  [/^migratieproef mislukt(?: — (.*))?$/, (m) => `проба міграцій не пройдена${m[1] ? ` — ${tweetaligeHelft(v(m, 1), 'uk') ?? v(m, 1)}` : ''}`],
   [/^migratieproef overgeslagen \(PROEF_UIT=1\)$/, () => 'пробу міграцій пропущено (PROEF_UIT=1)'],
   [/^migratieproef: script ontbreekt; overgeslagen$/, () => 'проба міграцій: скрипту немає; пропущено'],
   [/^migratieproef niet uitgevoerd \(code (\S+)\); de installatie gaat door met back-up en transactionele migraties$/, (m) => `пробу міграцій не виконано (код ${v(m, 1)}); встановлення триває з резервною копією й транзакційними міграціями`],
@@ -143,6 +152,86 @@ const INSTALLEER: Patroon[] = [
   [/^gestopt door een signaal \(SIGTERM\) tijdens «(.*?)»; de vorige release blijft actief$/, (m) => `зупинено сигналом (SIGTERM) під час «${v(m, 1)}»; попередній випуск лишився активним`],
   [/^stap: (\S+) \((\d+)%\) ?(.*)$/, (m) => `крок: ${stapNaamUk(v(m, 1))} (${v(m, 2)}%) ${stapTekst(v(m, 3))}`.trimEnd()],
 ];
+// ---- [proef] (deploy/uitrol/mijn-ruimte-migratie-proef.sh & server/migratie-proef.ts), nl → uk
+const PROEF: Patroon[] = [
+  [/^kopie: database (\S+) met een eenmalige rol van dezelfde naam \(de migratierol (\S+) wordt niet gebruikt\)$/, (m) => `копія: база даних ${v(m, 1)} з одноразовою роллю тієї самої назви (спільна роль міграцій ${v(m, 2)} не використовується)`],
+  [/^schema: pg_dump --schema-only --no-owner (\S+) → (\S+) \(teruggezet onder de eenmalige rol\)$/, (m) => `схема: pg_dump --schema-only --no-owner ${v(m, 1)} → ${v(m, 2)} (відновлено під одноразовою роллю)`],
+  [/^migraties:\s*(\d+) aangeboden$/, (m) => `міграції: запропоновано ${v(m, 1)}`],
+  [/^(\d+) migraties al toegepast op de kopie; (\d+) aangeboden$/, (m) => `${v(m, 1)} міграцій уже застосовано на копії; запропоновано ${v(m, 2)}`],
+  [/^overgeslagen \(al toegepast\): (\S+)$/, (m) => `пропущено (вже застосовано): ${v(m, 1)}`],
+  [/^start: (\S+)$/, (m) => `початок: ${v(m, 1)}`],
+  [/^uitgevoerd: (\S+) \((\d+) ms\)$/, (m) => `виконано: ${v(m, 1)} (${v(m, 2)} мс)`],
+  [/^FOUT in (\S+) \(regel (\d+)\): (.*)$/, (m) => `ПОМИЛКА в ${v(m, 1)} (рядок ${v(m, 2)}): ${v(m, 3)}`],
+  [/^FOUT in (\S+): (.*)$/, (m) => `ПОМИЛКА в ${v(m, 1)}: ${v(m, 2)}`],
+  [/^FOUT: (.*)$/, (m) => `ПОМИЛКА: ${v(m, 1)}`],
+  [/^LET OP: herstel van het schema meldde fouten \(zie restore\.err\)$/, () => 'УВАГА: відновлення схеми повідомило про помилки (див. restore.err)'],
+  [/^LET OP: temp_file_limit niet gezet$/, () => 'УВАГА: temp_file_limit не встановлено'],
+  [/^LET OP: eenmalige rol (\S+) niet verwijderd .*$/, (m) => `УВАГА: одноразову роль ${v(m, 1)} не вилучено (вхід вимкнено)`],
+  [/^LET OP: (\S+) niet verwijderd$/, (m) => `УВАГА: ${v(m, 1)} не вилучено`],
+  [/^STOP: proefdatabase (\S+) groeide boven de grens \((.*?)\) — verbindingen beëindigd$/, (m) => `СТОП: пробна база даних ${v(m, 1)} перевищила межу (${v(m, 2)}) — з’єднання завершено`],
+  [/^opgeruimd: (\S+) en de eenmalige rol \(code (\S+)\)$/, (m) => `очищено: ${v(m, 1)} та одноразову роль (код ${v(m, 2)})`],
+  [/^niet uitgevoerd: (.*)$/, (m) => `не виконано: ${v(m, 1)}`],
+];
+
+// ---- [geheimen] (deploy/geheimen-aanmaken.sh & deploy/geheimen-aanvullen.sh), nl → uk
+const GEHEIMEN: Patroon[] = [
+  [/^(\S+) aangemaakt \(0600\)$/, (m) => `${v(m, 1)} створено (0600)`],
+  [/^(\S+) aangemaakt \(vingerafdruk (\S+)\)$/, (m) => `${v(m, 1)} створено (відбиток ${v(m, 2)})`],
+  [/^OWNER_EMAIL al ingesteld$/, () => 'OWNER_EMAIL уже встановлено'],
+  [/^OWNER_EMAIL toegevoegd$/, () => 'OWNER_EMAIL додано'],
+  [/^OWNER_EMAIL heeft al een andere waarde \(ongewijzigd\)$/, () => 'OWNER_EMAIL уже має інше значення (не змінено)'],
+  [/^bestond al \(ongewijzigd\): (.*)$/, (m) => `вже існувало (не змінено): ${v(m, 1)}`],
+  [/^niet aangemaakt \(code valt terug op TOTP_ENCRYPTION_KEY_V1.*\): (.*?) — bewust kiezen: --ook-optioneel \(zie ENV-VARS\.md\)$/, (m) => `не створено (код використовує запасний TOTP_ENCRYPTION_KEY_V1): ${v(m, 1)} — для явного створення: --ook-optioneel (див. ENV-VARS.md)`],
+  [/^vingerafdrukken \(SHA-256, eerste 8 hex; nooit waarden\):$/, () => 'відбитки (SHA-256, перші 8 шістнадцяткових знаків; ніколи не значення):'],
+  [/^nog steeds ontbrekend: (.*)$/, (m) => `досі відсутні: ${v(m, 1)}`],
+  [/^klaar: (\d+) aangemaakt, (\d+) bestonden al$/, (m) => `готово: створено ${v(m, 1)}, вже існувало ${v(m, 2)}`],
+  [/^eigenaar van (\S+) was niet root — teruggezet naar root \(groep ongewijzigd\)\.$/, (m) => `власником ${v(m, 1)} був не root — повернуто root (групу не змінено).`],
+  [/^rechten van (\S+) waren (\S+) \(.*\) — teruggezet naar (\S+)\.(.*)$/, (m) => `права доступу ${v(m, 1)} були ${v(m, 2)} (надто широкі) — повернуто до ${v(m, 3)}.`],
+  [/^onbekende optie: (.*)$/, (m) => `невідомий параметр: ${v(m, 1)}`],
+  [/^voer dit uit als root \(sudo\), of geef een eigen bestand op$/, () => 'виконайте це як root (sudo) або вкажіть власний файл'],
+  [/^(openssl|sha256sum) ontbreekt$/, (m) => `${v(m, 1)} відсутній`],
+  [/^geheimen-aanvullen\.sh is vervangen door geheimen-aanmaken\.sh(.*)$/, (m) => `geheimen-aanvullen.sh замінено на geheimen-aanmaken.sh${v(m, 1)}`],
+];
+
+const WEIGER_CODE_UK: Readonly<Record<string, string>> = {
+  GEEN_ONTWIKKELARCHIEF: 'Відсутнє вбудоване досьє розробки в архіві оновлення.',
+  ONTWIKKELARCHIEF_ONGELDIG: 'Досьє розробки в архіві не відповідає обов’язковій схемі.',
+  ONTWIKKELARCHIEF_SHA_VERSCHILT: 'Відбиток SHA-256 досьє розробки в архіві відрізняється від запису в GitHub.',
+  ONTWIKKELARCHIEF_TAK_ONGELDIG: 'Вказану гілку або фіксацію змін не знайдено у сховищі GitHub.',
+  ONTWIKKELARCHIEF_PAKKET_ONTBREEKT: 'Архів цього випуску відсутній серед опублікованих файлів GitHub Releases.',
+  ONTWIKKELARCHIEF_PAKKET_SHA_VERSCHILT: 'Відбиток SHA-256 архіву відрізняється від опублікованого у GitHub Releases.',
+  ONTWIKKELARCHIEF_NIET_GEVONDEN: 'Досьє розробки не знайдено в центральному сховищі GitHub.',
+  ONTWIKKELARCHIEF_ONBEREIKBAAR: 'Перевірка GitHub недоступна або не завершилася вчасно.',
+  ONTWIKKELARCHIEF_RISICO_NIET_BEVESTIGD: 'Встановлення з незалежного джерела без онлайн-підтвердження GitHub вимагає окремого підтвердження ризику власником перед підписом ключем доступу.',
+  BASIS_VEROUDERD: 'Основу архіву застаріло відносно вже встановленої на сервері версії.',
+  RISICO_NIET_BEVESTIGD: 'Пакет підвищеного ризику потребує явного підтвердження власником.',
+  GEEN_GOEDKEURING: 'Відсутній чинний підпис схвалення ключем доступу або офлайн SSH-ключем.',
+  ONGELDIGE_HANDTEKENING: 'Криптографічний підпис архіву не пройшов перевірку.',
+  SHA256_VERSCHILT: 'Контрольна сума SHA-256 архіву не збігається зі схваленою.',
+  MANIFEST_ONGELDIG: 'Маніфест випуску UITROL-MANIFEST.json відсутній або містить помилки.',
+};
+
+function vertaalWeigeringDetailUk(code: string, detail: string): string {
+  const helft = tweetaligeHelft(detail, 'uk');
+  if (helft !== null) return helft;
+  if (CYR.test(detail)) return detail;
+  return WEIGER_CODE_UK[code] ?? detail;
+}
+
+function vertaalProefInhoudUk(rest: string): string | null {
+  const mTijd = /^(?:(\d{2}:\d{2}:\d{2}\.\d{3}) )?(.*)$/s.exec(rest);
+  if (!mTijd) return null;
+  const [, tijd, kern] = mTijd;
+  const voorTijd = tijd ? `${tijd} ` : '';
+  const helft = tweetaligeHelft(kern, 'uk');
+  if (helft !== null) return `${voorTijd}${helft}`;
+  for (const [re, f] of PROEF) {
+    const r = kern.match(re);
+    if (r) return `${voorTijd}${kies(f(r), 'uk')}`;
+  }
+  return null;
+}
+
 // ---- [uitrol] (deploy/uitrol/mijn-ruimte-uitrol.sh), nl → uk
 const UITROL: Patroon[] = [
   [/^er loopt al een uitrol$/, () => 'вже виконується інше розгортання'],
@@ -158,9 +247,16 @@ const UITROL: Patroon[] = [
   [/^archief: geen kopie om te bewaren$/, () => 'архів: немає копії для збереження'],
   [/^archief: kopiëren mislukt$/, () => 'архів: копіювання не вдалося'],
   [/^archief: niet bewaard \(zie hierboven\); de site kan dit pakket later niet aanbieden om te downloaden$/, () => 'архів: не збережено (див. вище); сайт не зможе пізніше запропонувати цей пакет для завантаження'],
+  [/^archief: (\S+) is (?:een symlink|geen map van root) — niets bewaard$/, (m) => `архів: ${v(m, 1)} не є безпечною текою root — нічого не збережено`],
+  [/^TRACE-001: GitHub commit, tak, dossier en exact pakketdigest bevestigd$/, () => 'TRACE-001: фіксацію змін GitHub, гілку, досьє розробки й точний відбиток архіву підтверджено'],
+  [/^TRACE-001: bevestigd; LET OP: het archief in de GitHub-release is met de hand geüpload .*$/, () => 'TRACE-001: підтверджено; УВАГА: архів у випуску GitHub завантажено вручну — власник побачив попередження і схвалив сам'],
+  [/^TRACE-001: lokaal ontwikkeldossier en SHA-256 bevestigd; onafhankelijke SSH-ondertekende uitrol zonder GitHub \((.+)\)$/, (m) => `TRACE-001: вбудоване досьє розробки та SHA-256 підтверджено; незалежне встановлення з офлайн SSH-підписом без GitHub (${v(m, 1)})`],
+  [/^TRACE-001: lokaal ontwikkeldossier en SHA-256 bevestigd; onafhankelijke bron met eigenaar-passkey en risicobevestiging \((.+)\)$/, (m) => `TRACE-001: вбудоване досьє розробки та SHA-256 підтверджено; незалежне джерело з ключем доступу власника й підтвердженням ризику (${v(m, 1)})`],
+  [/^TRACE-001: (.*)$/, (m) => `TRACE-001: ${tweetaligeHelft(v(m, 1), 'uk') ?? v(m, 1)}`],
   [/^klaar: (.+)$/, (m) => `готово: ${v(m, 1)}`],
   [/^installatie mislukt \(afsluitcode (\S+)\): (.*)$/, (m) => `встановлення не вдалося (код виходу ${v(m, 1)}): ${v(m, 2)}`],
-  [/^GEWEIGERD: (.*)$/, (m) => `ВІДХИЛЕНО: ${v(m, 1)}`],
+  [/^GEWEIGERD: ([A-Z0-9_]+) — (.*)$/, (m) => `ВІДХИЛЕНО: ${v(m, 1)} — ${vertaalWeigeringDetailUk(v(m, 1), v(m, 2))}`],
+  [/^GEWEIGERD: (.*)$/, (m) => `ВІДХИЛЕНО: ${tweetaligeHelft(v(m, 1), 'uk') ?? v(m, 1)}`],
   [/^AFGEBROKEN \((\S+)\): (.*)$/, (m) => `ПЕРЕРВАНО (${v(m, 1)}): ${v(m, 2)}`],
   // UITROL-001: stopverzoek van de eigenaar
   [/^STOP: eigenaar vraagt te stoppen bij (\d+) % \((.*?)\)(?:: (.*))? — installatie wordt afgebroken, vorige release blijft actief$/,
@@ -228,7 +324,7 @@ const kies = (u: Uit, lang: 'uk' | 'nl') => (typeof u === 'string' ? u : lang ==
  *   nl: Oekraïense eigen meldingen en bekende Engelse regels van derden → Nederlands.
  */
 export function vertaalRegel(tekst: string, lang: 'uk' | 'nl'): TerminalVertaling {
-  const m = /^((?:\x1b\[[0-9;]*m)*)\[(installeer|uitrol)\] (.*)$/s.exec(tekst);
+  const m = /^((?:\x1b\[[0-9;]*m)*)\[(installeer|uitrol|geheimen|proef)\] (.*)$/s.exec(tekst);
   if (!m) {
     const a = /^((?:\x1b\[[0-9;]*m)*)(.*)$/s.exec(tekst)!;
     const [, ansi, rest] = a;
@@ -236,14 +332,37 @@ export function vertaalRegel(tekst: string, lang: 'uk' | 'nl'): TerminalVertalin
     return { tekst, vertaald: false };
   }
   const [, ansi, bron, rest0] = m;
+  if (bron === 'proef' || (bron === 'installeer' && rest0.startsWith('[proef] '))) {
+    const proefVoor = bron === 'installeer' ? '[installeer] [proef]' : '[proef]';
+    const proefRest = bron === 'installeer' ? rest0.slice('[proef] '.length) : rest0;
+    if (lang === 'uk') {
+      const vProef = vertaalProefInhoudUk(proefRest);
+      if (vProef !== null) return { tekst: `${ansi}${proefVoor} ${vProef}`, vertaald: true };
+    } else {
+      const mTijd = /^(?:(\d{2}:\d{2}:\d{2}\.\d{3}) )?(.*)$/s.exec(proefRest);
+      const hNl = mTijd ? tweetaligeHelft(mTijd[2], 'nl') : null;
+      if (mTijd && hNl !== null) {
+        return { tekst: `${ansi}${proefVoor} ${mTijd[1] ? `${mTijd[1]} ` : ''}${hNl}`, vertaald: true };
+      }
+    }
+    return { tekst, vertaald: false };
+  }
   let voor = ''; let rest = rest0;
   const pre = /^(LET OP|FOUT): (.*)$/s.exec(rest);
   if (pre) { voor = pre[1] === 'FOUT' ? (lang === 'uk' ? 'ПОМИЛКА: ' : 'FOUT: ') : (lang === 'uk' ? 'УВАГА: ' : 'LET OP: '); rest = pre[2]; }
   const uit = (t: string) => ({ tekst: `${ansi}[${bron}] ${voor}${t}`, vertaald: true });
-  // Tweetalige regel («nl / uk»): alleen de helft in de paginataal.
+  // Tweetalige regel («nl / uk» of «nl · uk»): alleen de helft in de paginataal.
   const helft = tweetaligeHelft(rest, lang);
   if (helft !== null && !/^stap: /.test(rest)) return uit(helft);
-  for (const [re, f] of lang === 'uk' ? (bron === 'installeer' ? INSTALLEER : UITROL) : EIGEN_NL) {
+  const tabel =
+    lang === 'uk'
+      ? bron === 'installeer'
+        ? INSTALLEER
+        : bron === 'geheimen'
+          ? GEHEIMEN
+          : UITROL
+      : EIGEN_NL;
+  for (const [re, f] of tabel) {
     const r = rest.match(re);
     if (r) return uit(kies(f(r), lang));
   }

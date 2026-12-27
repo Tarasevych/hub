@@ -12,6 +12,7 @@
 // - Fase B: CSRF-controle (Origin-allow-list) en rate limiting voor /api/* (zie SECURITY-NOTES.md).
 import http from 'node:http';
 import { agentPad, agentUitPadNaam, type AgentSlug } from '../shared/connector-v2/agenten';
+import { kiesTaalTekst, leesVerzoekTaal } from '../shared/verzoek-taal';
 import { createReadStream, readFileSync, realpathSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
@@ -266,7 +267,7 @@ function buildEvent(req: http.IncomingMessage, url: URL, body: string, ip: strin
   };
 }
 
-async function writeRouterResponse(res: http.ServerResponse, response: RouterResponse) {
+async function writeRouterResponse(res: http.ServerResponse, response: RouterResponse, req?: http.IncomingMessage) {
   if (response.filePath) {
     const file = response.filePath;
     // Alleen het age-archief (vaste naam in de root-uitgiftemap) en de (versleutelde) nachtelijke back-ups; de routes eisen eigenaar + eenmalige downloadId.
@@ -290,8 +291,55 @@ async function writeRouterResponse(res: http.ServerResponse, response: RouterRes
       "Content-Disposition": response.headers["Content-Disposition"] || "attachment",
       "Content-Length": String(s.size),
     };
+    if (!isTelegramHerstel) headers["Accept-Ranges"] = "bytes";
     if (/^[0-9a-f]{64}$/.test(String(response.headers["X-Pakket-Sha256"] || ""))) headers["X-Pakket-Sha256"] = String(response.headers["X-Pakket-Sha256"]);
+
+    const rangeRaw = !isTelegramHerstel && req ? String(req.headers.range || "").trim() : "";
+    const rangeMatch = rangeRaw ? /^bytes=(\d*)-(\d*)$/i.exec(rangeRaw) : null;
+    if (rangeRaw && rangeRaw.toLowerCase().startsWith("bytes=")) {
+      let start = -1;
+      let end = -1;
+      if (rangeMatch && s.size > 0 && (rangeMatch[1] !== "" || rangeMatch[2] !== "")) {
+        if (rangeMatch[1] === "") {
+          const suffixLen = Number(rangeMatch[2]);
+          if (Number.isInteger(suffixLen) && suffixLen > 0) {
+            start = Math.max(0, s.size - suffixLen);
+            end = s.size - 1;
+          }
+        } else {
+          const parsedStart = Number(rangeMatch[1]);
+          const parsedEnd = rangeMatch[2] === "" ? s.size - 1 : Math.min(s.size - 1, Number(rangeMatch[2]));
+          if (Number.isInteger(parsedStart) && Number.isInteger(parsedEnd) && parsedStart >= 0 && parsedStart < s.size && parsedStart <= parsedEnd) {
+            start = parsedStart;
+            end = parsedEnd;
+          }
+        }
+      }
+      if (start < 0 || end < start) {
+        headers["Content-Range"] = `bytes */${s.size}`;
+        headers["Content-Length"] = "0";
+        res.writeHead(416, { ...BASE_HEADERS, ...headers });
+        res.end();
+        return;
+      }
+      headers["Content-Range"] = `bytes ${start}-${end}/${s.size}`;
+      headers["Content-Length"] = String(end - start + 1);
+      res.writeHead(206, { ...BASE_HEADERS, ...headers });
+      if (String(req?.method || "GET").toUpperCase() === "HEAD") {
+        res.end();
+        return;
+      }
+      const rangeStream = createReadStream(file, { start, end });
+      rangeStream.on("error", () => res.destroy());
+      rangeStream.pipe(res);
+      return;
+    }
+
     res.writeHead(response.statusCode || 200, { ...BASE_HEADERS, ...headers });
+    if (String(req?.method || "GET").toUpperCase() === "HEAD" && !isTelegramHerstel) {
+      res.end();
+      return;
+    }
     const stream = createReadStream(file);
     stream.on("error", () => res.destroy());
     if (isTelegramHerstel) stream.on("close", () => { void import("node:fs/promises").then((fs) => fs.unlink(file)).catch(() => undefined); });
@@ -1281,11 +1329,14 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     const ev = buildEvent(req, url, '', ip);
     if (lokaalPreview) ev.headers['x-forwarded-proto'] = 'http';
     const response = await handler(ev as never) as RouterResponse;
-    return writeRouterResponse(res, response);
+    return writeRouterResponse(res, response, req);
   }
   if (apiUrl.pathname.startsWith('/api/')) {
     // Audit-fix 3: niet-canonieke API-paden (//, afsluitende /, punt-segmenten) → 404 vóór CSRF/rate limit/routering.
-    if (!isCanoniekPad(apiUrl.pathname)) return sendJson(res, 404, { error: 'Not found', reasonCode: 'PATH_NOT_CANONICAL' });
+    if (!isCanoniekPad(apiUrl.pathname)) {
+      const taal = leesVerzoekTaal(req.headers);
+      return sendJson(res, 404, { error: kiesTaalTekst(taal, 'Не знайдено', 'Niet gevonden'), reasonCode: 'PATH_NOT_CANONICAL' });
+    }
     const ip = clientIp(req);
     const method = String(req.method || 'GET').toUpperCase();
     // De connector-eindpunten gebruiken geen cookies maar OAuth/PKCE of een Bearer-token. Een Origin-controle zou
@@ -1314,7 +1365,7 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     // SEC-002 (http-rand-09): niet bij een weigering (4xx/5xx) en niet op aanmeld-/codepaden (STRIKTE_LIMIETEN): daar was de duur
     // tot op 0,1 ms een orakel («bestaat dit adres met een wachtwoord?» — wel/geen scrypt-ronde), zonder netwerkruis.
     const timingMag = Number(response.statusCode) < 400 && !STRIKTE_LIMIETEN.some(([patroon]) => patroon.test(apiUrl.pathname));
-    return writeRouterResponse(res, { ...response, headers: { ...(timingMag ? { 'Server-Timing': `app;dur=${duur}` } : {}), ...(response.headers || {}) } });
+    return writeRouterResponse(res, { ...response, headers: { ...(timingMag ? { 'Server-Timing': `app;dur=${duur}` } : {}), ...(response.headers || {}) } }, req);
   }
   return serveStatic(req, res, url, DIST_DIR, true, lokaalPreview ? LOCAL_PREVIEW_CSP : APP_CSP, !lokaalPreview, lokaalPreview);
 }
@@ -1332,7 +1383,8 @@ export function createServer() {
     });
     handle(req, res).catch((err) => {
       console.error('[server] onverwachte fout:', err);
-      sendJson(res, 500, { error: 'Internal server error' });
+      const taal = leesVerzoekTaal(req.headers);
+      sendJson(res, 500, { error: kiesTaalTekst(taal, 'Внутрішня помилка сервера', 'Interne serverfout'), reasonCode: 'INTERNAL_SERVER_ERROR' });
     });
   });
 }

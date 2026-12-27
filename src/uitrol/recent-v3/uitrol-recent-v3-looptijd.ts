@@ -51,7 +51,13 @@ export type UitrolRecentV3Bridge = {
   onResumePackage?: (hervat: boolean, voorstelId: string) => void;
   onApproveVoorstel?: (voorstelId: string) => void;
   onStopOrReject?: (item: RuntimeReleaseItem, holdKind: string) => void;
-  onDownloadRelease?: (item: RuntimeReleaseItem) => Promise<{ ok: boolean; naam?: string; grootteMb?: number; fout?: string; fallbackUrl?: string }>;
+  onDownloadRelease?: (
+    item: RuntimeReleaseItem,
+    opties?: {
+      signal?: AbortSignal;
+      onProgress?: (p: { pct: number; loadedMb: number; totalMb: number; speedMbps: number; etaSec: number }) => void;
+    },
+  ) => Promise<{ ok: boolean; naam?: string; grootteMb?: number; fout?: string; fallbackUrl?: string; geannuleerd?: boolean }>;
   onRollbackRelease?: (item: RuntimeReleaseItem) => void;
   onDeleteServerArchive?: (item: RuntimeReleaseItem) => Promise<{ ok: boolean; bytes?: number; fout?: string }>;
   onPublishCanonicalNotice?: (notif: Record<string, unknown>) => void;
@@ -63,6 +69,12 @@ export type UitrolRecentV3Bridge = {
   onCommentsMarkedRead?: (opmerkingIds: string[]) => void;
   onRevealSecret?: (opmerkingId: string, bijlageId: string) => Promise<{ waarde: string; ttlSeconden: number } | null>;
   onExploreAdapted?: (entry: Record<string, unknown>, sourceArt: Record<string, unknown>, relObj: RuntimeReleaseItem | null) => void;
+  onThreadModeration?: (item: RuntimeReleaseItem, payload: Record<string, unknown>) => void;
+  onAiRewriteComment?: (
+    tekst: string,
+    taal: 'uk' | 'nl',
+  ) => Promise<{ ok: boolean; code?: string; tekst?: string; aanbieder?: string; bericht?: { uk: string; nl: string } }>;
+  onExportComments?: (item: RuntimeReleaseItem | null, payload: Record<string, unknown>) => void;
 };
 
 export type UitrolRecentV3Handle = {
@@ -414,7 +426,6 @@ export function mountUitrolRecentV3Runtime(
         [/@Павло Т\./g, '@Pavlo T.'],
         [/@Олександр К\./g, '@Oleksandr K.'],
         [/@Марія С\./g, '@Mariia S.'],
-        [/Перевірено PQC-тунель і метрики продуктивності:/i, 'PQC-tunnel en prestatiemetrieken gecontroleerd:'],
         [/Проконтролювати обсяг \/srv\/backups…/i, 'Volume van /srv/backups controleren…'],
         [/Можна перенести постквантовий ключ…/i, 'Postkwantumsleutel kan worden doorgeschoven…'],
         [/TRACE-001 відхилив локальний архів із ПК — збирати реліз лише з (.+?) origin\/integratie\./i, 'TRACE-001 weigerde lokaal pc-archief — bouw release uitsluitend vanaf $1 origin/integratie.'],
@@ -683,51 +694,51 @@ export function mountUitrolRecentV3Runtime(
           }
         },
         pc: {
-          source: 'ПК (Windows 11 · Chrome)',
+          source: 'ПК (Windows · браузер)',
           brand: 'pc',
-          sub: 'Завантажено файл із ПК (Windows)',
+          sub: 'Завантажено архів із ПК (Windows)',
           details: {
             osKey: 'windows',
-            osLabel: 'Windows 11 Pro 24H2 (x64)',
-            deviceName: 'Робочий ПК (Windows)',
-            brandModel: 'ASUS ROG Робоча станція · Ryzen 9',
-            apiInfo: 'Chrome 132 WebUpload · Fetch Streams API · Passkey WinHello'
+            osLabel: 'Windows (64-розрядна система)',
+            deviceName: 'Робочий комп’ютер (Windows)',
+            brandModel: 'Локальний комп’ютер власника',
+            apiInfo: 'Вебзавантаження у браузері · потокова передача · WebAuthn Passkey'
           }
         },
         pc_mac: {
-          source: 'MacBook Pro (macOS · Safari)',
+          source: 'Комп’ютер Mac (macOS · браузер)',
           brand: 'pc',
-          sub: 'Завантажено файл із MacBook (macOS)',
+          sub: 'Завантажено архів із комп’ютера Mac (macOS)',
           details: {
             osKey: 'apple',
-            osLabel: 'macOS Sequoia 15.2 (Apple Silicon)',
-            deviceName: 'MacBook Pro 16" (M3 Pro)',
-            brandModel: 'Apple · Mac15,7',
-            apiInfo: 'Safari 18.2 · WebAuthn Touch ID · TLS 1.3'
+            osLabel: 'Apple macOS',
+            deviceName: 'Робочий комп’ютер (macOS)',
+            brandModel: 'Комп’ютер Apple Mac',
+            apiInfo: 'Вебзавантаження у браузері · WebAuthn Passkey · TLS 1.3'
           }
         },
         phone: {
-          source: 'Телефон (Android · Samsung)',
+          source: 'Смартфон (Android · браузер)',
           brand: 'phone',
-          sub: 'Завантажено файл зі смартфона (Android)',
+          sub: 'Завантажено архів зі смартфона (Android)',
           details: {
             osKey: 'android',
-            osLabel: 'Android 15 (One UI 7.0)',
-            deviceName: 'Samsung Galaxy S24 Ultra',
-            brandModel: 'Samsung · SM-S928B',
-            apiInfo: 'Chrome Mobile 131 · FIDO2/WebAuthn · HTTPS POST /api/uitrol'
+            osLabel: 'Android',
+            deviceName: 'Смартфон (Android)',
+            brandModel: 'Мобільний пристрій Android',
+            apiInfo: 'Мобільний браузер · FIDO2/WebAuthn · HTTPS POST /api/uitrol'
           }
         },
         phone_ios: {
-          source: 'iPhone 16 Pro (iOS · Safari)',
+          source: 'Смартфон iPhone (iOS · браузер)',
           brand: 'phone',
-          sub: 'Завантажено файл із iPhone (iOS)',
+          sub: 'Завантажено архів з iPhone (iOS)',
           details: {
             osKey: 'apple',
-            osLabel: 'iOS 18.2 (ARM64)',
-            deviceName: 'iPhone 16 Pro',
-            brandModel: 'Apple · iPhone17,1',
-            apiInfo: 'Mobile Safari 18.2 · Face ID WebAuthn · HTTPS/3'
+            osLabel: 'Apple iOS',
+            deviceName: 'Смартфон (iOS)',
+            brandModel: 'Мобільний пристрій Apple iPhone',
+            apiInfo: 'Мобільний браузер · WebAuthn Passkey · HTTPS/3'
           }
         },
         google: {
@@ -1082,7 +1093,7 @@ export function mountUitrolRecentV3Runtime(
           fg: '#16a34a',
           border: 'rgba(22, 163, 74, 0.36)',
           tone: 'ok',
-          svg: '<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>'
+          iconKey: 'passkey'
         },
         fido2: {
           label: 'FIDO2 / USB-ключ',
@@ -1094,7 +1105,7 @@ export function mountUitrolRecentV3Runtime(
           fg: '#0f766e',
           border: 'rgba(13, 148, 136, 0.36)',
           tone: 'prev',
-          svg: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>'
+          iconKey: 'fido2'
         },
         totp: {
           label: '2FA / TOTP-код',
@@ -1106,7 +1117,7 @@ export function mountUitrolRecentV3Runtime(
           fg: '#2563eb',
           border: 'rgba(37, 99, 235, 0.36)',
           tone: 'blue',
-          svg: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><path d="M12 15v2"/>'
+          iconKey: 'totp'
         },
         auto: {
           label: 'Авто-відкочування',
@@ -1118,7 +1129,7 @@ export function mountUitrolRecentV3Runtime(
           fg: '#8b5cf6',
           border: 'rgba(139, 92, 246, 0.36)',
           tone: 'rb',
-          svg: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/>'
+          iconKey: 'auto_rb'
         },
         rollback: {
           label: 'Відкат (Passkey / сесія)',
@@ -1130,7 +1141,7 @@ export function mountUitrolRecentV3Runtime(
           fg: '#8b5cf6',
           border: 'rgba(139, 92, 246, 0.36)',
           tone: 'rb',
-          svg: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/>'
+          iconKey: 'rollback_m'
         },
         pending: {
           label: 'Очікує Passkey',
@@ -1142,7 +1153,7 @@ export function mountUitrolRecentV3Runtime(
           fg: '#d97706',
           border: 'rgba(217, 119, 6, 0.38)',
           tone: 'warn',
-          svg: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+          iconKey: 'pending_m'
         },
         aborted: {
           label: 'Не схвалено',
@@ -1154,7 +1165,7 @@ export function mountUitrolRecentV3Runtime(
           fg: '#dc2626',
           border: 'rgba(220, 38, 38, 0.36)',
           tone: 'err',
-          svg: '<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>'
+          iconKey: 'aborted_m'
         }
       };
 
@@ -1954,8 +1965,9 @@ export function mountUitrolRecentV3Runtime(
       function approvalMethodBadge(item, sizePx, align) {
         const cfg = resolveApprovalMethod(item);
         const sz = Math.round(sizePx * 0.68);
+        const glyphHtml = bridge.renderMerkGliefjeHtml(cfg.iconKey || 'passkey', sz);
         const iconHtml = '<span class="inline-grid place-items-center rounded-md shrink-0" style="width:' + sizePx + 'px;height:' + sizePx + 'px;background:' + cfg.bg + ';color:' + cfg.fg + ';border:1px solid ' + cfg.border + '" aria-hidden="true">'
-          + '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' + cfg.svg + '</svg>'
+          + '<span class="inline-flex items-center justify-center" style="width:' + sz + 'px;height:' + sz + 'px">' + glyphHtml + '</span>'
           + '</span>';
         return tipWrap(iconHtml, cfg.title, cfg.meta + (cfg.raw ? (' · метод: ' + cfg.raw) : ''), align || 'center', cfg.tone);
       }
@@ -1964,7 +1976,10 @@ export function mountUitrolRecentV3Runtime(
         const actorObj = resolveActorByName(name) || TEAM_ACCOUNTS.owner;
         const safeName = esc(name || actorObj.name || '—');
         const imgSrc = actorObj.avatar || actorObj.photo || OWNER_AVATAR;
-        const img = '<img src="' + imgSrc + '" alt="' + safeName + '" width="' + sizePx + '" height="' + sizePx + '" class="rounded-full object-cover shrink-0 border border-[var(--border)]" style="width:' + sizePx + 'px;height:' + sizePx + 'px;box-shadow:0 0 0 1.4px ' + actorObj.color + '" />';
+        const fs = Math.max(8, Math.round(sizePx * 0.42));
+        const img = imgSrc
+          ? '<img src="' + escAttr(imgSrc) + '" alt="' + safeName + '" width="' + sizePx + '" height="' + sizePx + '" class="rounded-full object-cover shrink-0 border border-[var(--border)]" style="width:' + sizePx + 'px;height:' + sizePx + 'px;box-shadow:0 0 0 1.4px ' + actorObj.color + '" />'
+          : '<span role="img" aria-label="' + safeName + '" class="rounded-full shrink-0 inline-grid place-items-center font-bold select-none" style="width:' + sizePx + 'px;height:' + sizePx + 'px;background:' + (actorObj.color || '#2563eb') + ';color:#ffffff;font-size:' + fs + 'px;line-height:1;box-shadow:0 0 0 1.4px var(--card)">' + esc(actorObj.initials || 'МР') + '</span>';
         if (tipRole === false) return img;
         const ctx = tipCtx || {};
         const rows = [];
@@ -2050,7 +2065,9 @@ export function mountUitrolRecentV3Runtime(
         const agentOverlay = '<span class="absolute -bottom-[2px] -right-[2px] inline-flex items-center justify-center rounded-full overflow-hidden" style="width:11px;height:11px;box-shadow:0 0 0 1.2px var(--card), 0 1px 2px rgba(0,0,0,0.22)" aria-hidden="true">'
           + bridge.renderMerkBadgeHtml(item.agent || 'antigravity', 11)
           + '</span>';
-        const prepImg = '<img src="' + prepImgSrc + '" alt="' + escAttr(displayPersonName) + '" width="24" height="24" class="w-6 h-6 rounded-full object-cover border border-[var(--border)] ut-d-block" style="box-shadow:0 0 0 1.4px ' + prepActor.color + '" />';
+        const prepImg = prepImgSrc
+          ? '<img src="' + escAttr(prepImgSrc) + '" alt="' + escAttr(displayPersonName) + '" width="24" height="24" class="w-6 h-6 rounded-full object-cover border border-[var(--border)] ut-d-block" style="box-shadow:0 0 0 1.4px ' + prepActor.color + '" />'
+          : '<span role="img" aria-label="' + escAttr(displayPersonName) + '" class="w-6 h-6 rounded-full inline-grid place-items-center font-bold select-none" style="background:' + (prepActor.color || '#2563eb') + ';color:#ffffff;font-size:10px;line-height:1;box-shadow:0 0 0 1.4px var(--card)">' + esc(prepActor.initials || 'МР') + '</span>';
         const tipHtml = renderStructuredProfileTipHtml(prepActor, {
           avatarSize: 34,
           rows: [
@@ -3129,7 +3146,7 @@ export function mountUitrolRecentV3Runtime(
         const rel = allReleasesPool().find((r) => r.id === itemId);
         const seq = rel ? rel.seq : 46;
         const plain = stripRichTokensForPlainText(newComment.text || '');
-        const hasMention = /@(Павло|Олександр|Марія|Іван|Pavlo|Oleksandr|Mariia|Ivan|усі|iedereen)/i.test(plain) || /\[\[mention:/i.test(newComment.text || '');
+        const hasMention = /(?:^|\s)@[^\s@,;:.!?()[\]{}<>"'«»]{2,}/u.test(plain) || /\[\[mention:/i.test(newComment.text || '');
         const isCritical = newComment.tone === 'danger';
         if (hasMention || isCritical) {
           const kind = isCritical ? 'critical' : 'mention';
@@ -5618,6 +5635,9 @@ export function mountUitrolRecentV3Runtime(
       }
 
       function hasServerPackage(item) {
+        if (bridge.isRealHubMode || item.isRealServerItem) {
+          return Boolean(item.serverPurged || item.pakketBewaard || item.githubReleaseUrl);
+        }
         return item.serverPurged || item.isRollback || item.kind === 'klaar' || item.kind === 'ingehaald' || item.kind === 'mislukt' || item.kind === 'wacht' || item.resumable || item.stageIndex >= 3;
       }
 
@@ -6580,8 +6600,8 @@ export function mountUitrolRecentV3Runtime(
         if (hasRawDiff) {
           const origOn = Boolean(item._showRawTerm);
           html += '<button type="button" class="px-2 py-0.5 rounded-full border text-[11px] font-semibold cursor-pointer transition-colors ' + (origOn ? 'border-[var(--primary)] bg-[color-mix(in_srgb,var(--primary)_18%,transparent)] text-[var(--primary)]' : 'border-current/25 opacity-80 hover:opacity-100') + '" data-action="term-orig-toggle" data-id="' + item.id + '" aria-pressed="' + (origOn ? 'true' : 'false') + '"'
-            + tipAttrs({ title: origOn ? 'Показати український переклад журналу' : 'Показати сирий вивід сервера (Оригінал)', meta: 'Перемикає між перекладом [installeer] та оригінальним рядком сервера', align: 'center', tone: origOn ? 'blue' : 'neutral' })
-            + '>Оригінал</button>';
+            + tipAttrs({ title: origOn ? uiText('Показати переклад журналу', 'Vertaling van het logboek tonen') : uiText('Показати первинний вивід сервера (Оригінал)', 'Ruwe serveruitvoer tonen (Origineel)'), meta: uiText('Перемикає між перекладом [installeer] та первинним рядком сервера', 'Schakelt tussen de vertaling en de oorspronkelijke serverregel'), align: 'center', tone: origOn ? 'blue' : 'neutral' })
+            + '>' + esc(uiText('Оригінал', 'Origineel')) + '</button>';
         }
         html += iconBtn({
           action: 'term-refresh',
@@ -18436,9 +18456,15 @@ export function mountUitrolRecentV3Runtime(
         html += '</div>';
         html += '<div class="ut-cmt-composer-toolbar">';
         html += '<div class="ut-cmt-composer-side">';
-        html += '<button type="button" class="ut-cmt-actor-btn" data-action="open-actor-switcher" data-id="' + item.id + '" data-open="' + (actorPopOpen ? 'true' : 'false') + '" aria-expanded="' + (actorPopOpen ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Змінити обліковий запис для відповіді (', 'Account voor antwoord wisselen (') + actorDisplayName(actor) + ')') + '"'
-          + tipAttrs({ title: uiText('Відповідає: ', 'Antwoordt als: ') + actorDisplayName(actor) + ' (' + trDyn(actor.role) + ')', meta: uiText('Натисніть, щоб перемкнути обліковий запис (роль) прямо з чату', 'Klik om direct vanuit de chat van account (rol) te wisselen'), align: 'left', tone: 'blue' })
-          + '>' + renderCommentAvatar(actor) + '<span class="text-xs font-semibold whitespace-nowrap text-[var(--foreground)]">' + esc(actorDisplayShort(actor)) + '</span><span class="text-xs px-1 rounded-full font-semibold" style="color:' + actor.color + ';background:color-mix(in srgb,' + actor.color + ' 11%,transparent)">' + esc(trDyn(actor.role)) + '</span><span class="ut-cmt-actor-caret" aria-hidden="true">▾</span></button>';
+        if (bridge.isRealHubMode) {
+          html += '<span class="ut-cmt-actor-btn" aria-label="' + escAttr(uiText('Поточний обліковий запис: ', 'Huidig account: ') + actorDisplayName(actor)) + '"'
+            + tipAttrs({ title: uiText('Відповідає: ', 'Antwoordt als: ') + actorDisplayName(actor) + ' (' + trDyn(actor.role) + ')', meta: uiText('Підтверджена сесія облікового запису сайту', 'Bevestigde sessie van het siteaccount'), align: 'left', tone: 'blue' })
+            + '>' + renderCommentAvatar(actor) + '<span class="text-xs font-semibold whitespace-nowrap text-[var(--foreground)]">' + esc(actorDisplayShort(actor)) + '</span><span class="text-xs px-1 rounded-full font-semibold" style="color:' + actor.color + ';background:color-mix(in srgb,' + actor.color + ' 11%,transparent)">' + esc(trDyn(actor.role)) + '</span></span>';
+        } else {
+          html += '<button type="button" class="ut-cmt-actor-btn" data-action="open-actor-switcher" data-id="' + item.id + '" data-open="' + (actorPopOpen ? 'true' : 'false') + '" aria-expanded="' + (actorPopOpen ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Змінити обліковий запис для відповіді (', 'Account voor antwoord wisselen (') + actorDisplayName(actor) + ')') + '"'
+            + tipAttrs({ title: uiText('Відповідає: ', 'Antwoordt als: ') + actorDisplayName(actor) + ' (' + trDyn(actor.role) + ')', meta: uiText('Натисніть, щоб перемкнути обліковий запис (роль) прямо з чату', 'Klik om direct vanuit de chat van account (rol) te wisselen'), align: 'left', tone: 'blue' })
+            + '>' + renderCommentAvatar(actor) + '<span class="text-xs font-semibold whitespace-nowrap text-[var(--foreground)]">' + esc(actorDisplayShort(actor)) + '</span><span class="text-xs px-1 rounded-full font-semibold" style="color:' + actor.color + ';background:color-mix(in srgb,' + actor.color + ' 11%,transparent)">' + esc(trDyn(actor.role)) + '</span><span class="ut-cmt-actor-caret" aria-hidden="true">▾</span></button>';
+        }
         html += '<button type="button" class="ut-p-act relative" style="background:var(--background);border-color:' + selTone.border + ';color:' + selTone.fg + '" data-action="toggle-quick-bar" data-id="' + item.id + '" aria-expanded="' + (tonePopOpen ? 'true' : 'false') + '" aria-label="' + escAttr(uiText('Швидкі реакції та колір повідомлення', 'Snelle reacties en berichtkleur')) + '"'
           + tipAttrs({
               title: hasReplyTargets ? (uiText('Швидкі реакції на ', 'Snelle reactie op ') + firstReplyActor.short + ' (' + selTone.label + ')') : (uiText('Швидкі реакції та тон · ', 'Snelle reacties en toon · ') + selTone.label),
@@ -21637,6 +21663,10 @@ export function mountUitrolRecentV3Runtime(
           const c = list.find((x) => x && x.id === cid);
           if (c && ROLE_RANK[currentActor().id] >= 2) {
             c.slaResolvedBy = currentActor().id;
+            const srvId = String(c.serverUuid || c.id || '');
+            if (bridge.onThreadModeration && srvId) {
+              bridge.onThreadModeration(item, { handeling: 'sla-afhandelen', opmerkingId: srvId });
+            }
             setFooterNote('✅ ' + uiText('Коментар позначено опрацьованим (' + currentActor().short + ').', 'Opmerking gemarkeerd als afgehandeld (' + currentActor().short + ').'));
             render();
           }
@@ -21687,6 +21717,9 @@ export function mountUitrolRecentV3Runtime(
           const nxt = seq[(seq.indexOf(cur) + 1) % seq.length];
           if (nxt > 0) threadSlowModeSecMap.set(item.id, nxt);
           else threadSlowModeSecMap.delete(item.id);
+          if (bridge.onThreadModeration) {
+            bridge.onThreadModeration(item, { handeling: 'vertraagde-modus', vertraagdSeconden: nxt });
+          }
           render();
           return;
         }
@@ -21777,6 +21810,7 @@ export function mountUitrolRecentV3Runtime(
         }
         if (action === 'open-actor-switcher') {
           if (e) e.stopPropagation();
+          if (bridge.isRealHubMode) return;
           openActorSwitchPop(btn, item.id);
           return;
         }
@@ -22399,33 +22433,87 @@ export function mountUitrolRecentV3Runtime(
           spawnRollbackRow(item, 'Ручний відкат до стабільного випуску', true, { isAutoRecovery: false });
           return;
         }
-        if (action === 'download' || ((action === 'download-restart' || action === 'download-retry') && (bridge.isRealHubMode || item.isRealServerItem) && bridge.onDownloadRelease)) {
+        if (action === 'download' || ((action === 'download-restart' || action === 'download-retry' || action === 'download-resume') && (bridge.isRealHubMode || item.isRealServerItem) && bridge.onDownloadRelease)) {
           if ((bridge.isRealHubMode || item.isRealServerItem) && bridge.onDownloadRelease) {
             const cur = downloadStates.get(item.id);
+            if (action === 'download' && cur && cur.state === 'downloading' && cur.abortCtrl) {
+              cur.abortCtrl.abort();
+              return;
+            }
             if (cur && cur.state === 'downloading') return;
             const estTotalMb = parseSizeMb(item.size);
             const curCnt = (cur && (cur.downloadCount || cur.savedCount)) || 0;
-            downloadStates.set(item.id, { state: 'downloading', pct: 38, totalMb: estTotalMb, loadedMb: Number((estTotalMb * 0.38).toFixed(1)), speedMbps: 12.0, etaSec: 3, downloadCount: curCnt, savedCount: curCnt, resumable: false });
-            setFooterNote(uiText('Запитуємо підписане посилання та перевіряємо SHA-256 архіву ' + item.version + '…', 'Ondertekende link ophalen en SHA-256 van archief ' + item.version + ' controleren…'));
+            const abortCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            downloadStates.set(item.id, {
+              state: 'downloading',
+              pct: 0,
+              totalMb: estTotalMb,
+              loadedMb: 0,
+              speedMbps: 0,
+              etaSec: 0,
+              downloadCount: curCnt,
+              savedCount: curCnt,
+              resumable: true,
+              abortCtrl,
+            });
+            setFooterNote(uiText('Запитуємо підписане посилання та завантажуємо архів ' + item.version + '…', 'Ondertekende link ophalen en archief ' + item.version + ' downloaden…'));
             btn.setAttribute('data-loading', 'true');
             render();
-            bridge.onDownloadRelease(item).then((res) => {
-              if (res && res.ok) {
-                const stNow = downloadStates.get(item.id);
-                const prevCnt = (stNow && (stNow.downloadCount || stNow.savedCount)) || 0;
-                downloadStates.set(item.id, { state: 'done', pct: 100, totalMb: estTotalMb, loadedMb: estTotalMb, speedMbps: 0, etaSec: 0, downloadCount: prevCnt + 1, savedCount: prevCnt + 1, savedAt: nowDateTimeStr(), showSavedBanner: true, justDone: true, resumable: false });
-                setFooterNote(uiText('✓ Завантажено ' + (res.naam || (item.version + '.tar.gz')) + ' (SHA-256 підтверджено).', '✓ ' + (res.naam || (item.version + '.tar.gz')) + ' gedownload (SHA-256 bevestigd).'));
-              } else {
+            bridge
+              .onDownloadRelease(item, {
+                signal: abortCtrl ? abortCtrl.signal : undefined,
+                onProgress: (p) => {
+                  const stLive = downloadStates.get(item.id);
+                  if (!stLive || stLive.state !== 'downloading') return;
+                  stLive.pct = p.pct;
+                  stLive.loadedMb = Number(p.loadedMb.toFixed(1));
+                  if (p.totalMb > 0) stLive.totalMb = Number(p.totalMb.toFixed(1));
+                  stLive.speedMbps = Number(p.speedMbps.toFixed(1));
+                  stLive.etaSec = p.etaSec;
+                  scheduleRender();
+                },
+              })
+              .then((res) => {
+                if (res && res.geannuleerd) {
+                  const stNow = downloadStates.get(item.id);
+                  if (stNow) {
+                    stNow.state = 'paused';
+                    stNow.speedMbps = 0;
+                    stNow.abortCtrl = null;
+                    stNow.resumable = true;
+                  }
+                  setFooterNote(uiText('⏸ Завантаження ' + item.version + ' призупинено.', '⏸ Downloaden van ' + item.version + ' gepauzeerd.'));
+                } else if (res && res.ok) {
+                  const stNow = downloadStates.get(item.id);
+                  const prevCnt = (stNow && (stNow.downloadCount || stNow.savedCount)) || 0;
+                  const finalMb = Number(((res.grootteMb && res.grootteMb > 0 ? res.grootteMb : estTotalMb) || 0).toFixed(1));
+                  downloadStates.set(item.id, {
+                    state: 'done',
+                    pct: 100,
+                    totalMb: finalMb,
+                    loadedMb: finalMb,
+                    speedMbps: 0,
+                    etaSec: 0,
+                    downloadCount: prevCnt + 1,
+                    savedCount: prevCnt + 1,
+                    savedAt: nowDateTimeStr(),
+                    showSavedBanner: true,
+                    justDone: true,
+                    resumable: false,
+                  });
+                  setFooterNote(uiText('✓ Завантажено ' + (res.naam || (item.version + '.tar.gz')) + ' (SHA-256 підтверджено).', '✓ ' + (res.naam || (item.version + '.tar.gz')) + ' gedownload (SHA-256 bevestigd).'));
+                } else {
+                  downloadStates.delete(item.id);
+                  setFooterNote(res && res.fout ? res.fout : uiText('Не вдалося завантажити архів випуску.', 'Downloaden van releasearchief mislukt.'));
+                }
+                btn.removeAttribute('data-loading');
+                render();
+              })
+              .catch(() => {
                 downloadStates.delete(item.id);
-                setFooterNote(res && res.fout ? res.fout : uiText('Не вдалося завантажити архів випуску.', 'Downloaden van releasearchief mislukt.'));
-              }
-              btn.removeAttribute('data-loading');
-              render();
-            }).catch(() => {
-              downloadStates.delete(item.id);
-              btn.removeAttribute('data-loading');
-              render();
-            });
+                btn.removeAttribute('data-loading');
+                render();
+              });
             return;
           }
           const cur = downloadStates.get(item.id);
@@ -26934,6 +27022,10 @@ export function mountUitrolRecentV3Runtime(
       let holdDonePinnedExpanded = false;
 
       function pauseHoldDoneHideTimer() {
+        if (holdDonePopEl) {
+          const barFill = holdDonePopEl.querySelector('.ut-hold-done-bar-fill');
+          if (barFill) barFill.style.animationPlayState = 'paused';
+        }
         if (holdDoneHideTimer) {
           clearTimeout(holdDoneHideTimer);
           holdDoneHideTimer = null;
@@ -26945,6 +27037,8 @@ export function mountUitrolRecentV3Runtime(
       function resumeHoldDoneHideTimer() {
         if (!holdDonePopEl || holdDonePopEl.getAttribute('data-open') !== 'true') return;
         if (holdDonePopEl.getAttribute('data-expanded') === 'true') return;
+        const barFill = holdDonePopEl.querySelector('.ut-hold-done-bar-fill');
+        if (barFill) barFill.style.animationPlayState = 'running';
         if (holdDoneHideTimer) clearTimeout(holdDoneHideTimer);
         holdDoneStartedAt = Date.now();
         holdDoneHideTimer = setTimeout(() => {
@@ -27172,9 +27266,14 @@ export function mountUitrolRecentV3Runtime(
 
         holdDoneRemainingMs = durationMs;
         holdDoneStartedAt = Date.now();
-        holdDoneHideTimer = setTimeout(() => {
-          hideHoldCompleteFeedbackPop();
-        }, durationMs);
+        if (typeof holdDonePopEl.matches === 'function' && holdDonePopEl.matches(':hover')) {
+          setHoldDoneExpanded(true);
+          pauseHoldDoneHideTimer();
+        } else {
+          holdDoneHideTimer = setTimeout(() => {
+            hideHoldCompleteFeedbackPop();
+          }, durationMs);
+        }
       }
 
       function buildHoldCompleteOutcome(item, holdKind, prevSnap) {
@@ -28458,7 +28557,7 @@ export function mountUitrolRecentV3Runtime(
             richSavedRanges.delete('draft:' + itemId);
             commentReplyTo.delete(itemId);
             const curQ = scheduledComments.get(itemId) || [];
-            curQ.push({
+            const schedObj = {
               id: 'sched-' + Date.now() + '-' + (curQ.length + 1),
               deliverAtMs,
               actorId: actor.id,
@@ -28466,13 +28565,20 @@ export function mountUitrolRecentV3Runtime(
               replyTargets,
               attachments: draftAtts,
               text: finalTxt
-            });
+            };
+            curQ.push(schedObj);
             scheduledComments.set(itemId, curQ);
             closeScheduleSendPop();
             const relObj = allReleasesPool().find((r) => r.id === itemId);
+            if (relObj && bridge.onCommentPosted) {
+              bridge.onCommentPosted(relObj, {
+                ...schedObj,
+                geplandVoor: new Date(deliverAtMs).toISOString(),
+              });
+            }
             const whenLbl = formatScheduledWhenLabel(deliverAtMs);
-            setNotice('Відкладено повідомлення у #' + (relObj ? relObj.seq : '') + ' на ' + whenLbl + '.');
-            setFooterNote('Коментар заплановано на ' + whenLbl + ' від ' + actor.short + '.');
+            setNotice(uiText('Відкладено повідомлення у #' + (relObj ? relObj.seq : '') + ' на ' + whenLbl + '.', 'Bericht in #' + (relObj ? relObj.seq : '') + ' ingepland op ' + whenLbl + '.'));
+            setFooterNote(uiText('Коментар заплановано на ' + whenLbl + ' від ' + actor.short + '.', 'Opmerking ingepland op ' + whenLbl + ' door ' + actor.short + '.'));
             render();
           }
         });
@@ -31809,12 +31915,16 @@ export function mountUitrolRecentV3Runtime(
             return;
           }
           if (op === 'toggle-copy-protect') {
-            if (threadCopyProtectedIds.has(itemId)) {
+            const nextProtected = !threadCopyProtectedIds.has(itemId);
+            if (!nextProtected) {
               threadCopyProtectedIds.delete(itemId);
-              setFooterNote('🔓 Копіювання тексту в #' + item.seq + ' знову дозволено.');
+              setFooterNote('🔓 ' + uiText('Копіювання тексту в #' + item.seq + ' знову дозволено.', 'Kopiëren van tekst in #' + item.seq + ' is weer toegestaan.'));
             } else {
               threadCopyProtectedIds.add(itemId);
-              setFooterNote('🛡 Увімкнено заборону копіювання тексту в #' + item.seq + '.');
+              setFooterNote('🛡 ' + uiText('Увімкнено заборону копіювання тексту в #' + item.seq + '.', 'Kopieerbeveiliging voor tekst in #' + item.seq + ' ingeschakeld.'));
+            }
+            if (bridge.onThreadModeration) {
+              bridge.onThreadModeration(item, { handeling: 'kopieer-beveiliging', kopieerBeveiligd: nextProtected });
             }
             closeThreadMenuPop();
             render();
@@ -31826,6 +31936,9 @@ export function mountUitrolRecentV3Runtime(
             const nxt = seq[(seq.indexOf(cur) + 1) % seq.length];
             if (nxt > 0) threadSlowModeSecMap.set(itemId, nxt);
             else threadSlowModeSecMap.delete(itemId);
+            if (bridge.onThreadModeration) {
+              bridge.onThreadModeration(item, { handeling: 'vertraagde-modus', vertraagdSeconden: nxt });
+            }
             setFooterNote('⏱ ' + (nxt > 0 ? uiText('Сповільнений режим: ' + nxt + ' с.', 'Vertraagde modus: ' + nxt + ' s.') : uiText('Сповільнений режим вимкнено.', 'Vertraagde modus uitgeschakeld.')));
             renderThreadMenuPop();
             render();
@@ -31850,11 +31963,12 @@ export function mountUitrolRecentV3Runtime(
               return;
             }
             const curList = releaseComments.get(itemId) || [];
+            const toDeleteOnServer = curList.filter((c) => c && !c.deleted);
             const act = currentActor();
             const batchId = 'batch-' + Date.now().toString(36);
             if (wantKind === 'delete') {
               releaseComments.set(itemId, []);
-              setFooterNote('🗑 Чат випуску #' + item.seq + ' видалено.');
+              setFooterNote('🗑 ' + uiText('Чат випуску #' + item.seq + ' видалено.', 'Chat van release #' + item.seq + ' verwijderd.'));
             } else {
               for (const c of curList) {
                 if (c && !c.deleted) {
@@ -31866,7 +31980,10 @@ export function mountUitrolRecentV3Runtime(
                   c.deleteBatchId = batchId;
                 }
               }
-              setFooterNote('🧹 Історію коментарів #' + item.seq + ' очищено.');
+              setFooterNote('🧹 ' + uiText('Історію коментарів #' + item.seq + ' очищено.', 'Opmerkingengeschiedenis #' + item.seq + ' gewist.'));
+            }
+            if (toDeleteOnServer.length && bridge.onCommentsDeleted) {
+              bridge.onCommentsDeleted(item, toDeleteOnServer);
             }
             getSelectedCommentSet(itemId).clear();
             threadCategoryFilters.delete(itemId);
@@ -34194,13 +34311,27 @@ export function mountUitrolRecentV3Runtime(
           if (op === 'ai-rewrite') {
             const inp = rowsContainer.querySelector('[data-comment-input="' + itemId + '"]');
             const raw = (inp ? serializeRichEditor(inp) : (commentDraftText.get(itemId) || '')).trim();
-            const polished = raw
-              ? (uiText('✅ Перевірено PQC-тунель і метрики продуктивності: ', '✅ PQC-tunnel en prestatiemetrieken gecontroleerd: ') + raw.charAt(0).toUpperCase() + raw.slice(1) + (/[.!?]$/.test(raw) ? '' : '.'))
-              : uiText('✅ Підтверджую стабільність сервісів Mijn Ruimte (RTT 11 мс, /api/version 200 OK). Готово до активації.', '✅ Ik bevestig de stabiliteit van Mijn Ruimte (RTT 11 ms, /api/version 200 OK). Klaar voor activatie.');
-            commentDraftText.set(itemId, polished);
             closeSendMenuPop();
-            render();
-            setFooterNote('✨ ' + uiText('Текст відредаговано за допомогою ШІ-помічника.', 'Tekst verbeterd door AI-assistent.'));
+            if (!raw) {
+              setFooterNote(uiText('Спочатку введіть текст коментаря для переформулювання за допомогою ШІ.', 'Voer eerst een opmerking in om door AI te laten herschrijven.'));
+              return;
+            }
+            if (bridge.onAiRewriteComment) {
+              setFooterNote('✨ ' + uiText('Звертаємося до серверної служби ШІ для переформулювання…', 'Server-AI herschrijft het concept…'));
+              bridge.onAiRewriteComment(raw, siteLang === 'nl' ? 'nl' : 'uk').then((res) => {
+                if (res && res.ok && res.tekst) {
+                  commentDraftText.set(itemId, res.tekst);
+                  render();
+                  setFooterNote('✨ ' + uiText('Текст переформульовано за допомогою підключеної служби ШІ.', 'Tekst herschreven door de gekoppelde AI-dienst.'));
+                } else {
+                  const msg = (res && res.bericht && (siteLang === 'nl' ? res.bericht.nl : res.bericht.uk))
+                    || uiText('Серверна служба ШІ не підключена. Чернетку залишено без змін.', 'Geen AI-dienst gekoppeld op de server. Het concept blijft ongewijzigd.');
+                  setFooterNote(msg);
+                }
+              });
+              return;
+            }
+            setFooterNote(uiText('Серверна служба ШІ не підключена. Чернетку залишено без змін.', 'Geen AI-dienst gekoppeld op de server. Het concept blijft ongewijzigd.'));
           }
         });
       }
@@ -34756,6 +34887,15 @@ export function mountUitrolRecentV3Runtime(
         job.forecastEndClock = nowTimeStr();
         const totalElapsed = Math.max(300, now - job.startedAtMs - job.pausedTotalMs);
         job.avgSpeedBps = Math.max(64 * 1024, Math.round((job.totalVirtualBytes / totalElapsed) * 1000));
+        if (bridge.onExportComments) {
+          const relTarget = allReleasesPool().find((r) => r.id === job.itemId) || null;
+          bridge.onExportComments(relTarget, {
+            bereik: 'huidig',
+            formaat: job.format === 'txt' || job.format === 'md' ? 'tekst' : 'json',
+            vanDatum: job.dateFrom || '',
+            totDatum: job.dateTo || '',
+          });
+        }
         await deliverExportFiles(job);
         pushExportJobEvent(
           job,
@@ -34814,10 +34954,9 @@ export function mountUitrolRecentV3Runtime(
         }
         job.overallPct = Math.min(99, Math.max(1, Math.round((doneW / totalW) * 100)));
         job.processedBytes = Math.round((job.totalVirtualBytes * job.overallPct) / 100);
-        const instRate = Math.max(140 * 1024, Math.round((job.totalVirtualBytes / 2.7) * (0.86 + Math.sin(now / 180) * 0.14 + Math.random() * 0.12)));
-        job.speedBps = instRate;
-        const empirical = Math.round((job.processedBytes / activeElapsed) * 1000);
-        job.avgSpeedBps = Math.max(120 * 1024, Math.round(empirical * 0.55 + instRate * 0.45));
+        const empirical = Math.max(64 * 1024, Math.round((job.processedBytes / Math.max(1, activeElapsed)) * 1000));
+        job.speedBps = empirical;
+        job.avgSpeedBps = empirical;
         const remBytes = Math.max(0, job.totalVirtualBytes - job.processedBytes);
         job.etaSec = remBytes > 0 ? Math.max(0.2, remBytes / Math.max(1, job.avgSpeedBps)) : 0;
         const finishDate = new Date(now + Math.round(job.etaSec * 1000));
@@ -36340,9 +36479,17 @@ export function mountUitrolRecentV3Runtime(
             openSignedReceiptAuditDialog(itemId, cid);
           } else if (op === 'resolve-sla') {
             c.slaResolvedBy = currentActor().id;
+            const srvId = String(c.serverUuid || c.id || '');
+            if (bridge.onThreadModeration && srvId) {
+              bridge.onThreadModeration(rel, { handeling: 'sla-afhandelen', opmerkingId: srvId });
+            }
             render();
           } else if (op === 'flag') {
             c.flaggedForReview = c.flaggedForReview ? null : { by: currentActor().id, at: nowDateTimeStr() };
+            const srvId = String(c.serverUuid || c.id || '');
+            if (bridge.onThreadModeration && srvId) {
+              bridge.onThreadModeration(rel, { handeling: 'markeer-moderatie', opmerkingId: srvId });
+            }
             render();
           } else if (op === 'save-explore') {
             const plain = stripRichTokensForPlainText(c.text || '').trim();
@@ -36359,6 +36506,11 @@ export function mountUitrolRecentV3Runtime(
             if (!set) { set = new Set(); threadMutedParticipantsMap.set(itemId, set); }
             if (set.has(c.actorId)) set.delete(c.actorId);
             else set.add(c.actorId);
+            if (bridge.onThreadModeration && c.actorId) {
+              const doelAcc = TEAM_ACCOUNTS[c.actorId] || EXTRA_REACTOR_PROFILES[c.actorId];
+              const doelId = (doelAcc && doelAcc.realId) || c.actorId;
+              bridge.onThreadModeration(rel, { handeling: 'deelnemer-dempen', doelGebruikerId: doelId });
+            }
             render();
           } else if (op === 'delete-own') {
             softDeleteComments(rel, [cid]);
@@ -36813,12 +36965,44 @@ export function mountUitrolRecentV3Runtime(
         const langLbl = _querySel('#sim-lang-select')?.previousElementSibling;
         if (langLbl) langLbl.textContent = uiText('🌐 Мова:', '🌐 Taal:');
         setTxt('#theme-mode-label', siteThemeState.dark ? 'Темна' : 'Світла', siteThemeState.dark ? 'Donker' : 'Licht');
+        setTxt('[data-ws-tab="releases"] > span:first-child', '🚀 Розгортання і чати', '🚀 Uitrollen en chats');
+        setTxt('#ws-tab-explore-label', '🧭 Огляд · Напрацювання команди', '🧭 Verkennen · Teamartefacten');
+        setTxt('#ut-recent-heading', 'Останні розгортання', 'Recente uitrollen');
+        setTxt('#btn-full-history .ut-hdr-lbl', 'Уся історія', 'Volledige historie');
+        setTxt('#btn-group-fails .ut-hdr-lbl', 'Збої в групі', 'Fouten groeperen');
+        setAttr('#ut-ws-nav', 'aria-label', 'Розділи робочого простору', 'Onderdelen van de werkruimte');
+        setAttr('#view-explore-panel', 'aria-label', 'Огляд · Пошук та адаптація напрацювань колег', 'Verkennen · Teamartefacten zoeken en aanpassen');
+        setAttr('#queue-mode-group', 'aria-label', 'Режим черги встановлення', 'Wachtrijmodus van installatie');
+        setTxt('[data-queue-mode="smart"] span', 'Розумна', 'Slim');
+        setAttr('[data-queue-mode="smart"]', 'data-tip-title', 'Розумна черга', 'Slimme wachtrij');
+        setAttr('[data-queue-mode="smart"]', 'data-tip-meta', 'Нова версія довантажує архів у фоні; важкі етапи йдуть по черзі', 'Nieuwe versie haalt archief op de achtergrond op; zware stappen lopen na elkaar');
+        setTxt('[data-queue-mode="strict"] span', 'По 1', 'Per 1');
+        setAttr('[data-queue-mode="strict"]', 'data-tip-title', 'Послідовно по 1', 'Volgordelijk per 1');
+        setAttr('[data-queue-mode="strict"]', 'data-tip-meta', 'Суворо по одному випуску від початку до кінця', 'Strikt één uitrol van begin tot eind');
+        setTxt('[data-queue-mode="parallel"] span', 'Разом', 'Samen');
+        setAttr('[data-queue-mode="parallel"]', 'data-tip-title', 'Одночасно всі', 'Tegelijk uitvoeren');
+        setAttr('[data-queue-mode="parallel"]', 'data-tip-meta', 'Вибір адміністратора: виконувати всі випуски без очікування', 'Keuze van beheerder: alle uitrollen direct zonder wachten starten');
+        setAttr('#btn-group-fails', 'data-tip-title', 'Групувати серії збоїв', 'Reeksen fouten groeperen');
+        setAttr('#btn-group-fails', 'data-tip-meta', 'Згортати 2+ сусідніх обірваних чи невдалих випуски в 1 рядок', '2+ opeenvolgende afgebroken of mislukte runs samenvouwen tot 1 rij');
         const pageLblSpan = _querySel('#rows-page-nav label > span:first-child');
         if (pageLblSpan) pageLblSpan.textContent = uiText('Стор.', 'Pag.');
         setAttr('#btn-page-first', 'data-tip-title', 'На першу сторінку', 'Naar eerste pagina');
+        setAttr('#btn-page-first', 'aria-label', 'Перша сторінка', 'Eerste pagina');
         setAttr('#btn-page-prev', 'data-tip-title', 'Попередня сторінка', 'Vorige pagina');
+        setAttr('#btn-page-prev', 'aria-label', 'Попередня сторінка', 'Vorige pagina');
+        setAttr('#page-jump-input', 'data-tip-title', 'Перейти на будь-яку сторінку', 'Ga naar een pagina');
+        setAttr('#page-jump-input', 'data-tip-meta', 'Введіть номер сторінки і натисніть Enter — покаже лише обрану порцію', 'Voer een paginanummer in en druk op Enter — toont alleen dat deel');
+        setAttr('#page-jump-input', 'aria-label', 'Номер сторінки', 'Paginanummer');
         setAttr('#btn-page-next', 'data-tip-title', 'Наступна сторінка', 'Volgende pagina');
+        setAttr('#btn-page-next', 'aria-label', 'Наступна сторінка', 'Volgende pagina');
         setAttr('#btn-page-last', 'data-tip-title', 'На останню сторінку', 'Naar laatste pagina');
+        setAttr('#btn-page-last', 'aria-label', 'Остання сторінка', 'Laatste pagina');
+        setAttr('#ut-quote-sel-pop', 'aria-label', 'Дії з виділеним текстом', 'Acties voor geselecteerde tekst');
+        setAttr('#ut-fmt-pop', 'aria-label', 'Редагування і стилі тексту', 'Tekstbewerking en stijlen');
+        setAttr('#ut-emoji-pop', 'aria-label', 'Вибір реакції емодзі', 'Emojireactie kiezen');
+        setAttr('#ut-react-picker-pop', 'aria-label', 'Швидкі реакції смайлом', 'Snelle emojireacties');
+        setAttr('#ut-react-who-pop', 'aria-label', 'Хто і коли відреагував', 'Wie en wanneer reageerde');
+        setAttr('#ut-ntbl-menu-pop', 'aria-label', 'Параметри таблиці', 'Tabelinstellingen');
         setAttr('#ut-tone-quick-pop', 'aria-label', 'Швидкі реакції та тон повідомлення', 'Snelle reacties en berichtkleur');
         setAttr('#ut-actor-switch-pop', 'aria-label', 'Вибір облікового запису для відповіді', 'Account voor antwoord kiezen');
         setAttr('#ut-schedule-send-pop', 'aria-label', 'Відкласти надсилання коментаря', 'Bericht uitgesteld verzenden');
@@ -37147,7 +37331,7 @@ export function mountUitrolRecentV3Runtime(
               initials: acc.initials || 'MR',
             };
             ROLE_SORT_ORDER[key] = idx;
-            actorPresenceMap.set(key, { online: idx === 0 || isAi, lastSeenMs: Date.now() - idx * 30000 });
+            actorPresenceMap.set(key, { online: idx === 0, lastSeenMs: idx === 0 ? Date.now() : 0 });
           });
           if (!TEAM_ACCOUNTS[currentActorId]) currentActorId = 'owner';
           scheduleRender();
@@ -37357,7 +37541,34 @@ export function mountUitrolRecentV3Runtime(
           for (const pc of prevComments) {
             if (pc && pc.id && pc._lastEscalatedRole) prevEscalatedById.set(pc.id, pc._lastEscalatedRole);
           }
-          const mapped = srvComments.map((sc) => {
+          const nuMs = Date.now();
+          const serverGepland = [];
+          const afgeleverd = [];
+          for (const sc of srvComments) {
+            const geplandMs = sc.geplandVoor ? Date.parse(sc.geplandVoor) : 0;
+            if (geplandMs > nuMs && !sc.verwijderdOp) {
+              const rijkeSched = (sc.rijkeStaat && typeof sc.rijkeStaat === 'object') ? sc.rijkeStaat : {};
+              const schedActorId = bridge.isRealHubMode
+                ? registerDynamicRealAuthor(sc.auteurId, sc.auteurNaam, sc.auteurFoto, sc.auteurRol)
+                : 'owner';
+              serverGepland.push({
+                id: sc.id,
+                serverUuid: sc.id,
+                deliverAtMs: geplandMs,
+                actorId: schedActorId,
+                tone: sc.toon || 'note',
+                replyTargets: rijkeSched.replyList || (rijkeSched.replyTo ? [rijkeSched.replyTo] : []),
+                attachments: Array.isArray(rijkeSched.attachments) ? rijkeSched.attachments : [],
+                text: sc.tekst || '',
+              });
+            } else {
+              afgeleverd.push(sc);
+            }
+          }
+          if (serverGepland.length) {
+            scheduledComments.set(itemId, serverGepland);
+          }
+          const mapped = afgeleverd.map((sc) => {
             const rxMap = {};
             for (const r of (sc.reacties || [])) {
               if (!rxMap[r.emoji]) rxMap[r.emoji] = [];
@@ -37419,8 +37630,19 @@ export function mountUitrolRecentV3Runtime(
           if (concept && !commentDraftText.get(itemId)) {
             commentDraftText.set(itemId, concept);
           }
-          if (instellingen && typeof threadSlowModeSec !== 'undefined') {
-            threadSlowModeSec.set(itemId, Number(instellingen.vertraagdSeconden || 0));
+          if (instellingen) {
+            const slowSec = Number(instellingen.vertraagdSeconden || 0);
+            if (slowSec > 0) threadSlowModeSecMap.set(itemId, slowSec);
+            else threadSlowModeSecMap.delete(itemId);
+            if (Array.isArray(instellingen.gedempteDeelnemers)) {
+              if (instellingen.gedempteDeelnemers.length) {
+                threadMutedParticipantsMap.set(itemId, new Set(instellingen.gedempteDeelnemers.map((x) => String(x))));
+              } else {
+                threadMutedParticipantsMap.delete(itemId);
+              }
+            }
+            if (instellingen.kopieerBeveiligd) threadCopyProtectedIds.add(itemId);
+            else threadCopyProtectedIds.delete(itemId);
           }
           if (pendingDeepLink && pendingDeepLink.opmerking) {
             const matchC = mapped.find((m) => m.id === pendingDeepLink?.opmerking);

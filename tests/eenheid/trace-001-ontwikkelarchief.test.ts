@@ -1,7 +1,11 @@
 // TRACE-001: bron-dossier, GitHub-tak, release en exact pakket moeten samen kloppen.
 import { createHash } from 'node:crypto';
 import { leesOntwikkelArchief, valideerOntwikkelDossier } from '../../shared/ontwikkelarchief';
-import { controleerOntwikkelArchiefOnline } from '../../backend/uitrol-ontwikkelarchief';
+import {
+  controleerOntwikkelArchiefOnline,
+  controleerOntwikkelDossierLokaal,
+  isOnafhankelijkeBronToegestaanBijFout,
+} from '../../backend/uitrol-ontwikkelarchief';
 import { checker } from './hulp/nep-google';
 
 const V='20261103-215555', C='a'.repeat(40), T='feature/trace-001-20261103-214810';
@@ -67,5 +71,20 @@ export async function main():Promise<number>{
     const uit=await controleerOntwikkelArchiefOnline(r,pakketHash,{ophalen:fakeNet(opts)});
     check(label,!uit.ok&&uit.code===verwacht,JSON.stringify(uit));
   }
+  // KLIMOP-001: verwijderde taak-tak na samenvoeging in voornaamst mag TRACE-001 niet breken.
+  const samengevoegdNet: typeof fetch = (async (url) => {
+    const u = String(url);
+    if (u.includes('/branches/feature')) return antwoord({ message: 'Not Found' }, 404);
+    if (u.includes('/branches/voornaamst')) return antwoord({ commit: { sha: C } });
+    return fakeNet()(url);
+  }) as typeof fetch;
+  const samengevoegdUit = await controleerOntwikkelArchiefOnline(r, pakketHash, { ophalen: samengevoegdNet });
+  check('KLIMOP-001: verwijderde feature-tak maar commit in voornaamst → OK', samengevoegdUit.ok, JSON.stringify(samengevoegdUit));
+  check('KLIMOP-001: lokaal dossier met exacte SHA-256 → OK_LOKAAL', controleerOntwikkelDossierLokaal(r, dosBytes).ok);
+  check('KLIMOP-001: lokaal dossier met afwijkende SHA-256 → geweigerd', controleerOntwikkelDossierLokaal(r, Buffer.from(JSON.stringify({ ...dossier, opdracht: 'Aangepaste tekst van meer dan veertig tekens buiten SHA.' }))).code === 'ONTWIKKELARCHIEF_SHA_VERSCHILT');
+  check('KLIMOP-001: alleen onbereikbaar/404/pakket-ontbreekt mag naar onafhankelijke bron vallen, nooit SHA-verschil',
+    isOnafhankelijkeBronToegestaanBijFout('ONTWIKKELARCHIEF_ONBEREIKBAAR')
+    && !isOnafhankelijkeBronToegestaanBijFout('ONTWIKKELARCHIEF_PAKKET_SHA_VERSCHILT')
+    && !isOnafhankelijkeBronToegestaanBijFout('ONTWIKKELARCHIEF_SHA_VERSCHILT'));
   return einde();
 }

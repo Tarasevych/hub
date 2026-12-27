@@ -4,12 +4,10 @@
 //    het meldingencentrum pollt al). Zonder sessie of recht: alleen de eerste lijst.
 import { useEffect, useState } from 'react';
 import { Activity, Clock, ExternalLink } from 'lucide-react';
-import { api } from './platform/client';
-import { ecosystemTabContext } from './tab-context';
-import { publicServiceIds, sessieDienst, type CanonicalLang } from './canoniek-navigatie';
+import { publicServiceIds, type CanonicalLang } from './canoniek-navigatie';
 import { canonicalServiceUrl, type CanonicalService } from './canoniek-dienst';
 import { lastPathForService, rememberedTabForPath } from './gedeelde-voorkeuren';
-import { activityLink, activityTitle, durationText, statusInfo, type ActivityEvent } from './connector-activiteit';
+import { activityLink, activityTitle, durationText, haalConnectorActiviteit, statusInfo, type ActivityEvent } from './connector-activiteit';
 import { useIsMaquette } from './thema/gebruikThema';
 import { SkeletBlok } from './platform/SkeletBlok';
 import './hub-functioneel-blokken.css';
@@ -33,8 +31,8 @@ export default function HubRecent({ lang }: { lang: Lang }) {
   const [events, setEvents] = useState<ActivityEvent[] | null | 'geen'>(null);
   useEffect(() => {
     let actief = true;
-    api.post('/api/owner/agents/activity', { service: sessieDienst(), tabContext: ecosystemTabContext(), sourceOrigin: location.origin })
-      .then((r) => { if (actief) setEvents(((r.data?.events ?? []) as ActivityEvent[]).slice(0, 25)); })
+    haalConnectorActiviteit()
+      .then((lijst) => { if (actief) setEvents(lijst.slice(0, 25)); })
       .catch(() => { if (actief) setEvents('geen'); });
     return () => { actief = false; };
   }, []);

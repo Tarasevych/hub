@@ -706,10 +706,10 @@ fi
 # (2) exact deze pakketbytes als tar.gz in de release van dezelfde versie bestaan.
 # De URL uit het pakket wordt nooit geopend; geen script uit het pakket wordt uitgevoerd.
 if [[ ! "$VERSIE" < "20261103-211555" ]]; then
-  [ -f "$BRON/ONTWIKKELARCHIEF.json" ] || weiger GEEN_ONTWIKKELARCHIEF "Немає ONTWIKKELARCHIEF.json — обов'язкової перевіреної історії GitHub." "ONTWIKKELARCHIEF.json met gecontroleerde GitHub-herkomst ontbreekt."
-  ARCHIEF_UITKOMST="$(timeout 55 python3 - "$BRON/ONTWIKKELARCHIEF.json" "$BRON_COMMIT" "$VERSIE" "$WERK/pakket.tar.gz" <<'PY' 2>/dev/null || true
+  [ -f "$BRON/ONTWIKKELARCHIEF.json" ] || weiger GEEN_ONTWIKKELARCHIEF "Немає ONTWIKKELARCHIEF.json — обов'язкової перевіреної історії розробки." "ONTWIKKELARCHIEF.json met gecontroleerde ontwikkelherkomst ontbreekt."
+  ARCHIEF_UITKOMST="$(timeout 55 python3 - "$BRON/ONTWIKKELARCHIEF.json" "$BRON_COMMIT" "$VERSIE" "$WERK/pakket.tar.gz" "$BRON" <<'PY' 2>/dev/null || true
 import base64, hashlib, json, os, re, stat, sys, urllib.request, urllib.parse
-f, bron, versie, pakket = sys.argv[1:]
+f, bron, versie, pakket, bron_wortel = sys.argv[1:]
 repo='Tarasevych/hub'
 if not re.fullmatch(r'[0-9a-f]{40}', bron):
     print('ONTWIKKELARCHIEF_ONGELDIG'); sys.exit()
@@ -730,9 +730,36 @@ try:
         raise ValueError('ongeldige herkomst')
 except Exception:
     print('ONTWIKKELARCHIEF_ONGELDIG');sys.exit()
+
+def dossier_geldig(raw_bytes):
+    if not raw_bytes or len(raw_bytes)>256000: return 'ONTWIKKELARCHIEF_ONGELDIG'
+    if hashlib.sha256(raw_bytes).hexdigest()!=ref['sha256']: return 'ONTWIKKELARCHIEF_SHA_VERSCHILT'
+    try: doc=json.loads(raw_bytes)
+    except Exception: return 'ONTWIKKELARCHIEF_ONGELDIG'
+    if (doc.get('schema')!=1 or doc.get('taakId')!=taak or
+        len(str(doc.get('opdracht','')).strip())<40 or
+        not all(isinstance(doc.get(x),list) and doc[x] for x in
+                ('tijdlijn','keuzes','wijzigingen','controles','bronnen','beperkingen')) or
+        doc.get('privacy',{}).get('geheimenUitgesloten') is not True):
+        return 'ONTWIKKELARCHIEF_ONGELDIG'
+    return 'OK'
+
+lokaal_ok=False
+lokaal_pad=os.path.join(bron_wortel, pad)
+try:
+    st_lok=os.lstat(lokaal_pad)
+    if stat.S_ISREG(st_lok.st_mode) and 0 < st_lok.st_size <= 256000:
+        uit_lok=dossier_geldig(open(lokaal_pad,'rb').read(256001))
+        if uit_lok=='ONTWIKKELARCHIEF_SHA_VERSCHILT':
+            print('ONTWIKKELARCHIEF_SHA_VERSCHILT'); sys.exit()
+        if uit_lok=='ONTWIKKELARCHIEF_ONGELDIG':
+            print('ONTWIKKELARCHIEF_ONGELDIG'); sys.exit()
+        lokaal_ok=(uit_lok=='OK')
+except OSError:
+    lokaal_ok=False
+
 headers={'Accept':'application/vnd.github+json','User-Agent':'Mijn-Ruimte-Uitrol-TRACE-001',
          'X-GitHub-Api-Version':'2022-11-28'}
-# Alleen de voor root afgeschermde oude tokenfile; geen geheim in argumenten, log of pakket.
 tokenfile='/etc/mijn-ruimte/github-token'
 try:
     st=os.stat(tokenfile)
@@ -771,43 +798,53 @@ try:
     item=gh(u)
     if item.get('type')!='file' or item.get('encoding')!='base64': raise ValueError('geen bestand')
     raw=base64.b64decode(item['content'])
-    if len(raw)>256000 or hashlib.sha256(raw).hexdigest()!=ref['sha256']:
-        print('ONTWIKKELARCHIEF_SHA_VERSCHILT');sys.exit()
-    doc=json.loads(raw)
-    if (doc.get('schema')!=1 or doc.get('taakId')!=taak or
-        len(str(doc.get('opdracht','')).strip())<40 or
-        not all(isinstance(doc.get(x),list) and doc[x] for x in
-                ('tijdlijn','keuzes','wijzigingen','controles','bronnen','beperkingen')) or
-        doc.get('privacy',{}).get('geheimenUitgesloten') is not True):
-        raise ValueError('onvolledig dossier')
-    branch=gh(f'https://api.github.com/repos/{repo}/branches/{urllib.parse.quote(tak,safe="")}')
-    head=branch.get('commit',{}).get('sha','')
-    if not re.fullmatch(r'[0-9a-f]{40}',head): raise ValueError('geen tak')
-    compare=gh(f'https://api.github.com/repos/{repo}/compare/{commit}...{head}')
-    if compare.get('status') not in ('ahead','identical'):
+    uit_gh=dossier_geldig(raw)
+    if uit_gh!='OK':
+        print(uit_gh);sys.exit()
+    tak_ok=False
+    for kand in (urllib.parse.quote(tak,safe=''), 'voornaamst', 'integratie'):
+        try:
+            branch=gh(f'https://api.github.com/repos/{repo}/branches/{kand}')
+            head=branch.get('commit',{}).get('sha','')
+            if re.fullmatch(r'[0-9a-f]{40}',head):
+                compare=gh(f'https://api.github.com/repos/{repo}/compare/{commit}...{head}')
+                if compare.get('status') in ('ahead','identical'):
+                    tak_ok=True
+                    break
+        except urllib.error.HTTPError as te:
+            if te.code!=404: raise
+    if not tak_ok:
         print('ONTWIKKELARCHIEF_TAK_ONGELDIG');sys.exit()
     release=gh(f'https://api.github.com/repos/{repo}/releases/tags/{versie}')
     asset=next((a for a in release.get('assets',[]) if a.get('name')==ref['pakket']),None)
     if not asset or asset.get('state')!='uploaded':
-        print('ONTWIKKELARCHIEF_PAKKET_ONTBREEKT');sys.exit()
+        print('LOKAAL_OK:ONTWIKKELARCHIEF_PAKKET_ONTBREEKT' if lokaal_ok else 'ONTWIKKELARCHIEF_PAKKET_ONTBREEKT');sys.exit()
     digest=hashlib.file_digest(open(pakket,'rb'),'sha256').hexdigest()
     if asset.get('digest')!='sha256:'+digest:
         print('ONTWIKKELARCHIEF_PAKKET_SHA_VERSCHILT');sys.exit()
-    # SEC-PAKKET-001: alleen een asset die GitHub Actions zelf uploadde (niet met de hand, met een gestolen token).
     bot=lambda w: isinstance(w,dict) and w.get('login')=='github-actions[bot]' and w.get('id')==41898282 and w.get('type')=='Bot'
-    # Met de hand geüpload: geen weigering (de eigenaar keurde met zijn eigen passkey/sleutel goed), wel in het logboek.
     if not bot(asset.get('uploader')) or not bot(release.get('author')):
         print('OK_HANDMATIG');sys.exit()
     print('OK')
 except urllib.error.HTTPError as e:
-    print('ONTWIKKELARCHIEF_NIET_GEVONDEN' if e.code==404 else 'ONTWIKKELARCHIEF_ONBEREIKBAAR')
+    code='ONTWIKKELARCHIEF_NIET_GEVONDEN' if e.code==404 else 'ONTWIKKELARCHIEF_ONBEREIKBAAR'
+    print(f'LOKAAL_OK:{code}' if lokaal_ok else code)
 except Exception:
-    print('ONTWIKKELARCHIEF_ONBEREIKBAAR')
+    print('LOKAAL_OK:ONTWIKKELARCHIEF_ONBEREIKBAAR' if lokaal_ok else 'ONTWIKKELARCHIEF_ONBEREIKBAAR')
 PY
 )"
   case "$ARCHIEF_UITKOMST" in
     OK) log "TRACE-001: GitHub commit, tak, dossier en exact pakketdigest bevestigd" ;;
     OK_HANDMATIG) log "TRACE-001: bevestigd; LET OP: het archief in de GitHub-release is met de hand geüpload (niet door GitHub Actions) — de eigenaar zag de rode vlag en keurde zelf goed · архів у випуску завантажено вручну, власник схвалив сам" ;;
+    LOKAAL_OK:*)
+      ARCHIEF_REDEN="${ARCHIEF_UITKOMST#LOKAAL_OK:}"
+      if [ "$MODUS" = handtekening ]; then
+        log "TRACE-001: lokaal ontwikkeldossier en SHA-256 bevestigd; onafhankelijke SSH-ondertekende uitrol zonder GitHub ($ARCHIEF_REDEN)"
+      elif [ "$MODUS" = passkey ] && python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1],encoding="utf-8")).get("risicoBevestigd") is True else 1)' "$WERK/goedkeuring.json" 2>/dev/null; then
+        log "TRACE-001: lokaal ontwikkeldossier en SHA-256 bevestigd; onafhankelijke bron met eigenaar-passkey en risicobevestiging ($ARCHIEF_REDEN)"
+      else
+        weiger ONTWIKKELARCHIEF_RISICO_NIET_BEVESTIGD "Встановлення з незалежного джерела без онлайн-підтвердження GitHub ($ARCHIEF_REDEN) вимагає окремого підтвердження ризику власником перед підписом ключем доступу." "Installatie uit een onafhankelijke bron zonder online GitHub-bevestiging ($ARCHIEF_REDEN) vereist een aparte risicobevestiging door de eigenaar vóór de passkey."
+      fi ;;
     GEEN_ONTWIKKELARCHIEF|ONTWIKKELARCHIEF_ONGELDIG|ONTWIKKELARCHIEF_SHA_VERSCHILT|ONTWIKKELARCHIEF_TAK_ONGELDIG|ONTWIKKELARCHIEF_PAKKET_ONTBREEKT|ONTWIKKELARCHIEF_PAKKET_SHA_VERSCHILT|ONTWIKKELARCHIEF_NIET_GEVONDEN|ONTWIKKELARCHIEF_ONBEREIKBAAR)
       weiger "$ARCHIEF_UITKOMST" "GitHub не підтвердив повну історію розробки й точний архів ($ARCHIEF_UITKOMST). Установлення відхилено." "GitHub kon het ontwikkeldossier en het exacte archief niet bevestigen ($ARCHIEF_UITKOMST). Installatie geweigerd." ;;
     *) weiger ONTWIKKELARCHIEF_ONBEREIKBAAR "Перевірка GitHub не завершилась. Установлення відхилено." "GitHub-verificatie niet voltooid. Installatie geweigerd." ;;

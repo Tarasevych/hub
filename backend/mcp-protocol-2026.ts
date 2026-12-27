@@ -510,7 +510,8 @@ export async function behandelMcpProtocolMethode(
     case 'resources/read': {
       const uri = typeof p.uri === 'string' ? p.uri.trim() : '';
       if (!uri) {
-        return { soort: 'error', code: MCP_RPC_FOUTCODES.ongeldigeParams, message: 'uri ontbreekt' };
+        const t = await taalVoorContext(ctx);
+        return { soort: 'error', code: MCP_RPC_FOUTCODES.ongeldigeParams, message: t === 'uk' ? 'Параметр uri відсутній' : 'uri ontbreekt' };
       }
       const gelezen = await leesResourceVoor(ctx, uri);
       if (!gelezen.ok) {
@@ -525,7 +526,8 @@ export async function behandelMcpProtocolMethode(
     case 'resources/unsubscribe': {
       const uri = typeof p.uri === 'string' ? p.uri.trim() : '';
       if (!uri) {
-        return { soort: 'error', code: MCP_RPC_FOUTCODES.ongeldigeParams, message: 'uri ontbreekt' };
+        const t = await taalVoorContext(ctx);
+        return { soort: 'error', code: MCP_RPC_FOUTCODES.ongeldigeParams, message: t === 'uk' ? 'Параметр uri відсутній' : 'uri ontbreekt' };
       }
       return {
         soort: 'result',
@@ -542,7 +544,8 @@ export async function behandelMcpProtocolMethode(
     case 'prompts/get': {
       const name = typeof p.name === 'string' ? p.name.trim() : '';
       if (!name) {
-        return { soort: 'error', code: MCP_RPC_FOUTCODES.ongeldigeParams, message: 'name ontbreekt' };
+        const t = await taalVoorContext(ctx);
+        return { soort: 'error', code: MCP_RPC_FOUTCODES.ongeldigeParams, message: t === 'uk' ? 'Параметр name відсутній' : 'name ontbreekt' };
       }
       const args = (p.arguments && typeof p.arguments === 'object' && !Array.isArray(p.arguments))
         ? (p.arguments as Record<string, unknown>)
@@ -560,7 +563,8 @@ export async function behandelMcpProtocolMethode(
       const ref = (p.ref && typeof p.ref === 'object') ? (p.ref as { type?: string; name?: string; uri?: string }) : undefined;
       const arg = (p.argument && typeof p.argument === 'object') ? (p.argument as { name?: string; value?: string }) : undefined;
       if (!arg || typeof arg.name !== 'string') {
-        return { soort: 'error', code: MCP_RPC_FOUTCODES.ongeldigeParams, message: 'argument.name ontbreekt' };
+        const t = await taalVoorContext(ctx);
+        return { soort: 'error', code: MCP_RPC_FOUTCODES.ongeldigeParams, message: t === 'uk' ? 'Параметр argument.name відсутній' : 'argument.name ontbreekt' };
       }
       const actieveVaardigheden = await leesVaardighedenVoorMcp(ctx.userId, ctx.ruimte, ctx.agent, ctx.vaardighedenOpslag);
       const completion = voltooiMcpArgument(ref, arg, { extraSkillIds: actieveVaardigheden.map((v) => v.id) });

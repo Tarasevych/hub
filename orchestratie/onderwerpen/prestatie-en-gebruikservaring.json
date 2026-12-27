@@ -271,6 +271,14 @@
       "model": "Claude Opus 4.6 (Google Antigravity)",
       "datum": "2026-12-25",
       "uk": "Усунення порожніх сторінок, розрізання стартового пакета, прискорення сервера й неперервна пам’ять робочого стану між 11 піддоменами та пристроями поверх живої основи 20261225-112036 @ c8ad149f5064: 1) усунено збій React #310 (перенесено хуки до ранніх return у MeldingGroepKaart.tsx і MeldingenPortaal.tsx), ізольовано допоміжні портали через PortaalFoutGrens (Δ = 0px) і заборонено 4-годинне кешування Cloudflare на змінних кореневих скриптах canonical-*.js/css через Cache-Control: private, no-cache, must-revalidate + CDN-Cache-Control: no-store у server/start.ts; 2) розділено кореневий вхід через src/AppIngang.tsx (10 не-hub піддоменів більше не вантажать 1,28 МБ src/App.tsx та 833 КБ hub-CSS), винесено HostBewerkerSchil (501 КБ + 3 MutationObserver) за легкі ворота HostBewerkerPoort.tsx, переведено 245 КБ shared/hulp-register.ts у динамічне завантаження за наведенням на «?» у HulpVraag.tsx, прибрано автозавантаження 233 КБ merk-officieel на старті та вимкнено 20,8 МБ .mjs.map у scripts/bouw-server.mjs; 3) додано дельта-перевірку `sinds` (`ongewijzigd: true`, < 120 Б замість 288 КБ) у meldingen-status і meldingen-ecosysteem + індекс БД 0391, схуднення реп’яшка tsv_ecosystem_preferences (MAX_COOKIE=1600, MAX_RUIMTES=2, без важких полів першого кадру) та узгоджено інтервал фонового bootstrap на hub.* до 5 хв; 4) впроваджено keepalive-скидання при переходах між піддоменами (mr:voor-navigatie / pagehide) і єдину пам’ять робочого стану werkstaat-continuiteit-v1 (shared/werkstaat-model.ts, src/platform/werkstaat-opslag.ts, маршрути /api/owner/ui/werkstaat*, шифрування міждоменних чернеток ключем DEK sleutelkluis dek1.…)."
+    },
+    {
+      "taakId": "ONTWERP-001",
+      "tak": "feature/ontwerp-001-20261226-113500",
+      "agent": "antigravity",
+      "model": "Claude Opus 4.6 (Google Antigravity)",
+      "datum": "2026-12-27",
+      "uk": "Єдина дизайн-система всіх 11 піддоменів Mijn Ruimte (353 → 168 CSS-файлів, 0 поза-a11y !important, 0 Б витоку Пошти поза Поштою, замкнений сторож ontwerp-controle.mjs) та впровадження всіх 5 затверджених напрямів стабільності, багатоканальної незалежності розгортання й швидкодії поверх живої основи 20261225-200841 @ c9ec74d0f882: 1) узгоджено TRACE-001, SEC-PAKKET-001 і KLIMOP-001 для незалежних каналів власника (Telegram, локальний архів із ПК, офлайн-підпис SSH) виключно з перевіреним вбудованим досьє розробки, прапорцем [Bron] і апаратним ключем доступу власника; 2) додано межу помилок WerkruimteFoutGrens у AppIngang/VerenigdDienstApp/App, захист від застарілого зберігання /__domein-kaart.js у проміжних мережах і прибрано примусове 1200 мс підвантаження порталу сповіщень; 3) усунено всі 12 імітацій і порушень реєстрів (HTTP 206 Partial Content і справжній побайтовий поступ завантаження випусків, серверна модерація kopieer-beveiliging, чесний ШІ-переписувач, єдиний реєстр марок uitrol-recent-v3-merk через src/merk/Merk.tsx + lucide-react, зупинка таймера спливних сповіщень під курсором, чесна присутність учасників і наскрізні властивості sitebouwer); 4) запроваджено двомовність серверних помилок і термінала розгортання (shared/verzoek-taal.ts, shared/terminal-taal.ts); 5) усунено синхронний перерахунок геометрії у WoordKnip.tsx і CanoniekOmlijsting.tsx, відкриття пунктів бічної панелі в новій вкладці (Ctrl/Cmd/середня кнопка), обмеження автозавантаження вкладень пошти <= 256 КБ та злиття лише змінених полів вигляду."
     }
   ],
   "mogelijkheden": [
@@ -536,6 +544,12 @@
       "id": "werkstaat-continuiteit-tussen-subdomeinen-en-apparaten",
       "uk": "Неперервна пам’ять робочого стану (підменю, тумблери useBlijvendeStaat, остання позиція прокрутки й маршруту, зашифровані особистим ключем DEK чернетки dek1.…) між усіма 11 піддоменами та пристроями з ізоляцією просторів gebruiker/technisch і гарантованим keepalive-скиданням під час швидких переходів (за прапорцем werkstaat-continuiteit-v1)",
       "sinds": "SNELHEID-001",
+      "staat": "actief"
+    },
+    {
+      "id": "ontwerp-001-eenheid-meerbronnen-en-raf-geometrie",
+      "uk": "Єдина дизайн-система 11 піддоменів (168 CSS-файлів, 0 поза-a11y !important, 0 Б витоку Пошти, IcoonActieKnop, замкнений сторож ontwerp-controle.mjs), ізоляція збоїв WerkruimteFoutGrens, багатоканальна незалежність розгортання власника без послаблення TRACE-001, потокове завантаження HTTP 206 Range, пакетне вимірювання геометрії у спільному кадрі requestAnimationFrame (WoordKnip, CanoniekOmlijsting), обмеження автозавантаження вкладень пошти <= 256 КБ та злиття лише змінених полів вигляду",
+      "sinds": "ONTWERP-001",
       "staat": "actief"
     }
   ],
@@ -923,5 +937,5 @@
   "open": [
     "Подальше винесення інтерфейсу швидких налаштувань (MailSnelleInstellingen) та локального перегляду вкладених файлів із основного ядра GoogleMailWerkruimte.tsx за потреби подальшого зменшення нижче 500 кБ."
   ],
-  "bijgewerkt": "2026-12-25"
+  "bijgewerkt": "2026-12-27"
 }

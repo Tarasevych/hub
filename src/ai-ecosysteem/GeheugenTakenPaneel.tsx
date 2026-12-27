@@ -539,7 +539,7 @@ export default function GeheugenTakenPaneel({ tr, onStroomBijgewerkt }: Props) {
                     className='gs-textarea'
                     value={overdrachtBestanden}
                     onChange={(e) => setOverdrachtBestanden(e.target.value)}
-                    placeholder='backend/geheugen-taken.ts | Реалізація маршрутів задач'
+                    placeholder={tr('backend/geheugen-taken.ts | Реалізація маршрутів завдань', 'backend/geheugen-taken.ts | Implementatie van taakroutes')}
                   />
                 </label>
                 <div className='gs-knoppen'>

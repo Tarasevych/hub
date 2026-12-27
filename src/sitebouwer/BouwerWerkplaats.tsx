@@ -1534,10 +1534,32 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                       setStatusMelding(err instanceof Error ? err.message : String(err));
                     }
                   }}
+                  onWijzigAlt={(mediaId, altTekst) => {
+                    setMediaItems((prev) => prev.map((it) => (it.id === mediaId ? { ...it, altTekst } : it)));
+                    commitDoc((prev) => ({
+                      ...prev,
+                      paginas: prev.paginas.map((pg) => ({
+                        ...pg,
+                        secties: pg.secties.map((sec) => ({
+                          ...sec,
+                          kinderen: sec.kinderen.map((el) => (el.mediaId === mediaId ? { ...el, alt: altTekst } : el)),
+                        })),
+                      })),
+                    }));
+                    const w = window as unknown as { __sbAltTimers?: Record<string, number> };
+                    w.__sbAltTimers ??= {};
+                    if (w.__sbAltTimers[mediaId]) window.clearTimeout(w.__sbAltTimers[mediaId]);
+                    w.__sbAltTimers[mediaId] = window.setTimeout(() => {
+                      delete w.__sbAltTimers?.[mediaId];
+                      void siteBouwerKlant
+                        .mediaBijwerken(tabContext, { siteId: doc.site.id, mediaId, altTekst })
+                        .catch((err) => setStatusMelding(err instanceof Error ? err.message : String(err)));
+                    }, 450);
+                  }}
                   onWerkBij={async (mediaId, patch) => {
                     try {
                       await siteBouwerKlant.mediaBijwerken(tabContext, { siteId: doc.site.id, mediaId, ...patch });
-                      if (patch.focalPoint || patch.bewerkingen) {
+                      if (patch.focalPoint || patch.bewerkingen || patch.altTekst !== undefined) {
                         commitDoc((prev) => ({
                           ...prev,
                           paginas: prev.paginas.map((pg) => ({
@@ -1547,6 +1569,7 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                               kinderen: sec.kinderen.map((el) => (el.mediaId === mediaId
                                 ? {
                                     ...el,
+                                    ...(patch.altTekst !== undefined ? { alt: patch.altTekst } : {}),
                                     ...(patch.focalPoint ? { focalPoint: patch.focalPoint } : {}),
                                     ...(patch.bewerkingen ? { fotoBewerkingen: normaliseerFotoBewerkingSpec(patch.bewerkingen) } : {}),
                                     stijl: patch.focalPoint ? { ...el.stijl, maskerFocus: patch.focalPoint } : el.stijl,

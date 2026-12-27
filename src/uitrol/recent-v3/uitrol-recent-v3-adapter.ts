@@ -956,6 +956,20 @@ export const uitrolOpmerkingenApi = {
     return (await api.post('/api/owner/uitrol/opmerkingen/moderatie', { ...context, ...payload })).data;
   },
 
+  async exporteren(context: Record<string, unknown>, payload: Record<string, unknown>) {
+    return (await api.post('/api/owner/uitrol/opmerkingen/exporteren', { ...context, ...payload })).data;
+  },
+
+  async herschrijven(context: Record<string, unknown>, payload: { tekst: string; taal: 'uk' | 'nl' }) {
+    return (await api.post('/api/owner/uitrol/opmerkingen/herschrijven', { ...context, ...payload })).data as {
+      ok: boolean;
+      code?: string;
+      tekst?: string;
+      aanbieder?: string;
+      bericht?: { uk: string; nl: string };
+    };
+  },
+
   async geheimTonen(context: Record<string, unknown>, opmerkingId: string, bijlageId: string) {
     return (
       await api.post('/api/owner/uitrol/opmerkingen/geheim-tonen', {

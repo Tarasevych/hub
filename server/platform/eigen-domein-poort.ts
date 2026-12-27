@@ -154,10 +154,14 @@ export function mtaStsBeleid(instelling: MtaStsInstelling | null): string | null
 // ------------------------------------------------------------------------------------------------ відповіді · antwoorden
 export type PoortAntwoord = { status: number; headers: Record<string, string>; body: string };
 
-/** /__domein-kaart.js на системному домені: порожній коментар, поведінка без змін. · Op het systeemdomein: leeg commentaar. */
+/** /__domein-kaart.js на системному домені: порожній коментар, поведінка без змін; ніколи не кешується на проксі Cloudflare. */
 export const standaardKaartAntwoord = (): PoortAntwoord => ({
   status: 200,
-  headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+  headers: {
+    'Content-Type': 'text/javascript; charset=utf-8',
+    'Cache-Control': 'private, no-cache, must-revalidate',
+    'CDN-Cache-Control': 'no-store',
+  },
   body: domeinKaartScript(null),
 });
 
@@ -177,7 +181,16 @@ export function eigenDomeinAntwoord(host: string, pad: string, methode: string, 
   if (pad === DOMEIN_KAART_PAD) {
     const kaart = register.kaartVoor(host);
     if (!kaart) return null;
-    return { status: 200, headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache', Vary: 'Host' }, body: methode === 'HEAD' ? '' : domeinKaartScript(kaart) };
+    return {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/javascript; charset=utf-8',
+        'Cache-Control': 'private, no-cache, must-revalidate',
+        'CDN-Cache-Control': 'no-store',
+        Vary: 'Host',
+      },
+      body: methode === 'HEAD' ? '' : domeinKaartScript(kaart),
+    };
   }
   return null;
 }

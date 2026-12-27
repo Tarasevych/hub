@@ -1,10 +1,28 @@
 // Канонічне малювання знаків брендів і джерел для блоку «Останні розгортання» (UITROL-008, REESTR-LOGO-001).
-// Жодної вбудованої копії контуру логотипа — усі марки проходять винятково через єдиний реєстр src/merk/Merk.tsx.
+// Жодної вбудованої копії контуру логотипа — усі марки проходять винятково через єдиний реєстр src/merk/Merk.tsx,
+// а узагальнені піктограми пристроїв і методів підтвердження — через канонічні компоненти lucide-react.
 
+import {
+  Clock,
+  Cloud,
+  Globe,
+  KeyRound,
+  Mail,
+  Monitor,
+  Music,
+  RotateCcw,
+  Server,
+  ShieldCheck,
+  Smartphone,
+  Usb,
+  Video,
+  XCircle,
+  type LucideIcon,
+} from 'lucide-react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import Merk from '../../merk/Merk';
-import { laadMerken, laadOfficieel, opMerken } from '../../merk/merk-register';
+import { laadMerken, laadOfficieel, merkDef, merkSleutel, opMerken, type MerkDef } from '../../merk/merk-register';
 
 const MERK_SLEUTEL_MAP: Readonly<Record<string, { slug: string; naam: string }>> = {
   github: { slug: 'github', naam: 'GitHub' },
@@ -43,75 +61,84 @@ const MERK_SLEUTEL_MAP: Readonly<Record<string, { slug: string; naam: string }>>
   xvideo: { slug: 'x', naam: 'X' },
 };
 
-const GENERIEKE_APPARATEN: Readonly<Record<string, { bg: string; fg: string; inner: string }>> = {
-  pc: {
-    bg: '#1e293b',
-    fg: '#f8fafc',
-    inner: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
-  },
-  phone: {
-    bg: '#0f766e',
-    fg: '#ffffff',
-    inner: '<rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>',
-  },
-  server: {
-    bg: '#475569',
-    fg: '#ffffff',
-    inner: '<rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/>',
-  },
-  cloud: {
-    bg: '#e0f2fe',
-    fg: '#0284c7',
-    inner: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
-  },
-  browser: {
-    bg: '#2f6f73',
-    fg: '#ffffff',
-    inner: '<circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14.5 14.5 0 0 0 0 18 14.5 14.5 0 0 0 0-18"/>',
-  },
-  video: {
-    bg: '#2563eb',
-    fg: '#ffffff',
-    inner: '<rect x="2" y="4" width="15" height="16" rx="2"/><polygon points="22 7 17 11 17 13 22 17 22 7"/>',
-  },
-  audio: {
-    bg: '#0d9488',
-    fg: '#ffffff',
-    inner: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
-  },
+const GENERIEKE_APPARATEN: Readonly<Record<string, { bg: string; fg: string; Icon: LucideIcon }>> = {
+  pc: { bg: '#1e293b', fg: '#f8fafc', Icon: Monitor },
+  phone: { bg: '#0f766e', fg: '#ffffff', Icon: Smartphone },
+  server: { bg: '#475569', fg: '#ffffff', Icon: Server },
+  cloud: { bg: '#e0f2fe', fg: '#0284c7', Icon: Cloud },
+  browser: { bg: '#2f6f73', fg: '#ffffff', Icon: Globe },
+  video: { bg: '#2563eb', fg: '#ffffff', Icon: Video },
+  audio: { bg: '#0d9488', fg: '#ffffff', Icon: Music },
+  mail: { bg: '#0284c7', fg: '#ffffff', Icon: Mail },
+  fido2: { bg: '#047857', fg: '#ffffff', Icon: Usb },
+  totp: { bg: '#b45309', fg: '#ffffff', Icon: ShieldCheck },
+  key: { bg: '#0f766e', fg: '#ffffff', Icon: KeyRound },
+  auto_rb: { bg: '#c2410c', fg: '#ffffff', Icon: RotateCcw },
+  rollback_m: { bg: '#6d28d9', fg: '#ffffff', Icon: RotateCcw },
+  pending_m: { bg: '#475569', fg: '#ffffff', Icon: Clock },
+  aborted_m: { bg: '#b91c1c', fg: '#ffffff', Icon: XCircle },
 };
 
 const MERK_MARKUP_CACHE = new Map<string, string>();
-let merkLogosGeladen = false;
+let merkLogosBelofte: Promise<void> | null = null;
+let groteMerkTabel: Readonly<Record<string, readonly [string, string]>> | null = null;
+
+function zoekMerkDef(slug: string, naam: string): MerkDef | null {
+  const sleutel = merkSleutel(slug);
+  const uitRegister = sleutel ? merkDef(sleutel) : null;
+  if (uitRegister) return uitRegister;
+  if (!groteMerkTabel) return null;
+  const hit = (sleutel ? groteMerkTabel[sleutel] : undefined) ?? groteMerkTabel[slug];
+  if (!hit) return null;
+  return {
+    naam,
+    kleur: `#${hit[1]}`,
+    d: hit[0],
+    volgtTekst: /^[0-2][0-9a-f]{5}$/i.test(hit[1]),
+  };
+}
+
+function isVoorlopigMerkMarkup(markup: string): boolean {
+  return (
+    markup.includes('data-merk="wacht"') ||
+    markup.includes('data-merk="onbekend"') ||
+    markup.includes('data-merk="neutraal"')
+  );
+}
 
 export function voorlaadUitrolMerken(onUpdate?: () => void): () => void {
-  void laadOfficieel();
-  void laadMerken();
-  if (!merkLogosGeladen) {
-    merkLogosGeladen = true;
-    void import('../../merk/merk-logos').catch(() => {
-      merkLogosGeladen = false;
-    });
-  }
-  if (!onUpdate) {
-    return opMerken(() => {
-      MERK_MARKUP_CACHE.clear();
-    });
-  }
   let rafId = 0;
-  const stop = opMerken(() => {
+  let actief = true;
+  const meldBijwerking = () => {
     MERK_MARKUP_CACHE.clear();
+    if (!actief || !onUpdate) return;
     if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
       if (rafId) return;
       rafId = window.requestAnimationFrame(() => {
         rafId = 0;
-        onUpdate();
+        if (actief) onUpdate();
       });
     } else {
       onUpdate();
     }
-  });
+  };
+
+  void laadOfficieel();
+  void laadMerken();
+  if (!groteMerkTabel) {
+    merkLogosBelofte ??= import('../../merk/merk-logos')
+      .then((mod) => {
+        groteMerkTabel = mod.LOGOS;
+        meldBijwerking();
+      })
+      .catch(() => {
+        merkLogosBelofte = null;
+      });
+  }
+
+  const stop = opMerken(meldBijwerking);
   return () => {
+    actief = false;
     if (rafId && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
       window.cancelAnimationFrame(rafId);
     }
@@ -128,16 +155,25 @@ export function renderMerkBadgeHtml(key: string, sizePx = 22): string {
   const dev = GENERIEKE_APPARATEN[k];
   if (dev) {
     const sz = Math.max(11, Math.round(sizePx * 0.66));
+    const icoonHtml = renderToStaticMarkup(
+      createElement(dev.Icon, {
+        size: sz,
+        strokeWidth: 2.1,
+        style: { width: `${sz}px`, height: `${sz}px`, display: 'block' },
+      }),
+    );
     const out =
       `<span class="inline-grid place-items-center rounded-md shrink-0 border border-black/15" style="width:${sizePx}px;height:${sizePx}px;background:${dev.bg};color:${dev.fg}" aria-hidden="true">` +
-      `<svg width="${sz}" height="${sz}" style="width:${sz}px;height:${sz}px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${dev.inner}</svg>` +
+      icoonHtml +
       `</span>`;
     MERK_MARKUP_CACHE.set(cacheKey, out);
     return out;
   }
   const m = MERK_SLEUTEL_MAP[k] ?? { slug: k, naam: key || 'GitHub' };
+  const def = zoekMerkDef(m.slug, m.naam);
   const markup = renderToStaticMarkup(
     createElement(Merk, {
+      def,
       merk: m.slug,
       naam: m.naam,
       maat: sizePx,
@@ -145,7 +181,7 @@ export function renderMerkBadgeHtml(key: string, sizePx = 22): string {
     }),
   );
   const out = `<span class="inline-flex items-center justify-center shrink-0" style="width:${sizePx}px;height:${sizePx}px" aria-hidden="true">${markup}</span>`;
-  if (!markup.includes('data-merk="wacht"') && !markup.includes('data-merk="onbekend"')) {
+  if (!isVoorlopigMerkMarkup(markup)) {
     MERK_MARKUP_CACHE.set(cacheKey, out);
   }
   return out;
@@ -161,13 +197,21 @@ export function renderMerkGliefjeHtml(key: string, sizePx = 16): string {
 
   const dev = GENERIEKE_APPARATEN[k];
   if (dev) {
-    const out = `<svg width="100%" height="100%" style="width:100%;height:100%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${dev.inner}</svg>`;
+    const out = renderToStaticMarkup(
+      createElement(dev.Icon, {
+        size: sizePx,
+        strokeWidth: 2.1,
+        style: { width: '100%', height: '100%', display: 'block' },
+      }),
+    );
     MERK_MARKUP_CACHE.set(cacheKey, out);
     return out;
   }
   const m = MERK_SLEUTEL_MAP[k] ?? { slug: k, naam: key || 'GitHub' };
+  const def = zoekMerkDef(m.slug, m.naam);
   const markup = renderToStaticMarkup(
     createElement(Merk, {
+      def,
       merk: m.slug,
       naam: m.naam,
       maat: sizePx,
@@ -188,7 +232,7 @@ export function renderMerkGliefjeHtml(key: string, sizePx = 16): string {
     if (MONOCHROOM_DONKER_MERKEN.has(k)) {
       out = out.replace(/fill="#[0-2][0-9a-f]{5}"/gi, 'fill="currentColor"').replace(/fill="#000"/gi, 'fill="currentColor"');
     }
-    if (!markup.includes('data-merk="neutraal"')) {
+    if (!isVoorlopigMerkMarkup(markup)) {
       MERK_MARKUP_CACHE.set(cacheKey, out);
     }
     return out;
@@ -205,18 +249,28 @@ export function renderMerkAvatarDataUri(key: string, accentHex?: string): string
 
   const dev = GENERIEKE_APPARATEN[k];
   if (dev) {
+    const rawSvg = renderToStaticMarkup(
+      createElement(dev.Icon, {
+        size: 20,
+        strokeWidth: 2.1,
+        color: dev.fg,
+      }),
+    );
+    const innerIcon = rawSvg.replace(/^<svg\b/i, '<svg x="6" y="6" width="20" height="20"');
     const s =
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">` +
       `<rect width="32" height="32" rx="16" fill="${dev.bg}"/>` +
-      `<svg x="6" y="6" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${dev.fg}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${dev.inner}</svg>` +
+      innerIcon +
       `</svg>`;
     const out = 'data:image/svg+xml;utf8,' + encodeURIComponent(s);
     MERK_MARKUP_CACHE.set(cacheKey, out);
     return out;
   }
   const m = MERK_SLEUTEL_MAP[k] ?? { slug: k, naam: key || 'AI' };
+  const def = zoekMerkDef(m.slug, m.naam);
   const markup = renderToStaticMarkup(
     createElement(Merk, {
+      def,
       merk: m.slug,
       naam: m.naam,
       maat: 22,
@@ -252,7 +306,7 @@ export function renderMerkAvatarDataUri(key: string, accentHex?: string): string
     `<circle cx="16" cy="16" r="15.3" fill="none" stroke="rgba(148,163,184,0.35)" stroke-width="1"/>` +
     `</svg>`;
   const out = 'data:image/svg+xml;utf8,' + encodeURIComponent(s);
-  if (svgMatch && !markup.includes('data-merk="neutraal"')) {
+  if (svgMatch && !isVoorlopigMerkMarkup(markup)) {
     MERK_MARKUP_CACHE.set(cacheKey, out);
   }
   return out;

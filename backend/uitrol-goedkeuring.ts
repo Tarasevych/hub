@@ -97,6 +97,7 @@ import {
   opmerkingGeheimTonen,
   opmerkingGelezenExporteren,
   opmerkingGelezenMarkeren,
+  opmerkingHerschrijvenMetAi,
   opmerkingModeratieUitvoeren,
   opmerkingPlaatsen,
   opmerkingReactieWisselen,
@@ -1733,6 +1734,7 @@ export async function goedkeuren(eigenaar: Eigenaar, input: { id?: unknown; uitd
   await copyFile(pakketPad(String(v.id)), tmp);
   await writeFile(path.join(inbox, `${naam}.goedkeuring.json`), JSON.stringify({
     doel: 'goedkeuren', voorstelId: String(v.id), versie: String(v.versie), sha256: String(v.sha256), nonce: u.nonce, verloopt: u.verloopt, assertie,
+    ...(risicoVraag && input.risicoBevestigd === true ? { risicoBevestigd: true } : {}),
   }) + '\n', { mode: 0o640 });
   await rename(tmp, path.join(inbox, naam));
   await writeFile(path.join(inbox, 'aanvraag'), `${new Date().toISOString()} ${v.versie}\n`, { mode: 0o640 });
@@ -2683,6 +2685,7 @@ export function uitrolGoedkeuringRoutes(deps: UitrolRouteDeps): Record<string, R
     'POST /api/owner/uitrol/opmerkingen/moderatie': [eigenaar({}, async (ctx, auth) => opmerkingModeratieUitvoeren({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
     'POST /api/owner/uitrol/opmerkingen/escalatie-controle': [eigenaar({}, async (ctx, auth) => opmerkingenEscalatieControle({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
     'POST /api/owner/uitrol/opmerkingen/exporteren': [eigenaar({}, async (ctx, auth) => opmerkingenExporteren({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
+    'POST /api/owner/uitrol/opmerkingen/herschrijven': [eigenaar({}, async (ctx, auth) => opmerkingHerschrijvenMetAi({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
     'POST /api/owner/uitrol/opmerkingen/geheim-tonen': [eigenaar({ stepUp: true }, async (ctx, auth) => opmerkingGeheimTonen({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],
     'POST /api/owner/uitrol/opmerkingen/verkennen': [eigenaar({}, async () => verkennenArtefactenLijst())],
     'POST /api/owner/uitrol/opmerkingen/verkennen-aanpassen': [eigenaar({}, async (ctx, auth) => verkennenArtefactAanpassen({ id: auth.user.id, email: auth.user.email, rol: 'owner' }, body(ctx.body)))],

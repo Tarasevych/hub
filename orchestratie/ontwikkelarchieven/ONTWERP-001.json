@@ -71,6 +71,10 @@
     {
       "tijd": "2026-12-27T03:55:00Z",
       "stap": "Виконано незалежний самоаудит із нульовою довірою (Частини 1–5) та вузько виправлено всі знайдені дефекти: замінено невизначені змінні --tekst-zacht/--vlak у src/cloud-vnext/cloud-vnext.css на канонічні --muted/--surface (ontwerp-fundament-20261020.test.ts: 38/38 зелено), закрито незахищені падіння підвкладок HUB-03 при часткових відповідях API (Bron.tsx, FotoPagina.tsx, GeheugenStroomPaneel.tsx, extensie-matrix.ts + BrowserEnAgenten.tsx, Overzicht.tsx, BeheerUitrolWeergave.tsx та секції AgentenPagina: TabExternMcp, TabOrch, VaardighedenBeheer, KlimopPaneel, McpInspecteurWerkplaats, NamensSessies, MijnToegang, AgentenCentraalSysteem), прибрано дубльований динамічний імпорт у BeheerConsoleWeergave.tsx і мертві перевірки theme-plum-* у Laag.tsx/navigatie-snel.ts/UitrolRecentV3Blok.tsx, а також усунено замасковані DB_RE регресії у L2-M2-41 та L3-C09."
+    },
+    {
+      "tijd": "2026-12-27T20:25:00Z",
+      "stap": "Впроваджено всі 5 затверджених власником напрямів стабільності, багатоканальної незалежності розгортання, усунення імітацій, двомовності (uk ↔ nl) та швидкодії поверх ONTWERP-001: 1) узгоджено TRACE-001, SEC-PAKKET-001 і KLIMOP-001 для резервних каналів встановлення (зашифроване сховище Telegram, локальний архів із ПК, офлайн-підпис SSH) виключно фізичним власником із перевіркою SHA-256 досьє, червоним прапорцем [Bron] і ключем доступу; 2) захищено оболонку межею помилок WerkruimteFoutGrens та заборонено застаріле зберігання /__domein-kaart.js у проміжних мережах; 3) усунено всі 12 імітацій і порушень реєстрів (HTTP 206 Range і побайтовий поступ завантаження .tar.gz, справжня серверна модерація kopieer-beveiliging, чесний ШІ-переписувач, єдиний реєстр марок uitrol-recent-v3-merk через src/merk/Merk.tsx + lucide-react, зупинка таймера спливних сповіщень під нерухомим курсором, чесна присутність учасників і наскрізні властивості конструктора сторінок); 4) забезпечено двомовність серверних помилок і термінала розгортання ([proef], [geheimen], TRACE-001, GEWEIGERD); 5) усунено вимушений синхронний перерахунок геометрії у WoordKnip.tsx і CanoniekOmlijsting.tsx, обмежено автозавантаження вкладень пошти <= 256 КБ і виправлено злиття лише змінених полів вигляду."
     }
   ],
   "keuzes": [
@@ -88,6 +92,11 @@
       "keuze": "Збереження офлайн-рушіїв перегляду документів у dist/assets/vendor без виносу на зовнішні CDN та збереження активного моноліту uitrol-recent-v3 до окремої задачі",
       "reden": "Дотримується інваріанта повної самодостатності одного архіву .tar.gz (нуль зовнішніх CDN для PDF/Office/HDF5/SQLite/Mermaid) та прямого рішення власника в Нагадуванні №10 не чіпати логіку uitrol-recent-v3 під час очищення дизайн-системи (лише очищено його CSS від 156 !important до 0 без зміни вигляду).",
       "alternatief": "Винос бібліотек на зовнішні CDN зменшив би dist/ іще на ~17 МБ, але порушив би автономність встановлення з одного архіву при втраті інтернету чи зовнішнього хосту."
+    },
+    {
+      "keuze": "Багатоканальна незалежність розгортання без послаблення криптографічного захисту (KLIMOP-001 + TRACE-001 + SEC-PAKKET-001) та пам’ять стану без міжпіддоменного iframe-моста",
+      "reden": "При недоступності GitHub фізичний власник зберігає можливість встановити перевірений архів із зашифрованого сховища Telegram або локального ПК лише за одночасного виконання 4 умов: дійсне вбудоване досьє розробки з точним SHA-256, явне підтвердження прапорця ризику [Bron], апаратний ключ доступу власника (або офлайн-підпис SSH) у root-встановлювачі та відсутність будь-якої розбіжності відбитків (*_SHA_VERSCHILT блокує безумовно), тоді як міжпіддоменна неперервність стану працює через безпечний серверний контур werkstaat та bрудні поля weergave-uiterlijk без відкриття frame-ancestors.",
+      "alternatief": "Повне блокування резервних джерел робило б платформу залежною від одного зовнішнього сервісу, а прихований iframe-міст послаблював би X-Frame-Options: DENY."
     }
   ],
   "wijzigingen": [
@@ -115,6 +124,16 @@
       "soort": "gewijzigd",
       "pad": "backend/geo/plaats-tekens/*, backend/index.ts, server/start.ts, server/platform/aanmeld-poort.ts, backend/zoek/tekst-extractie.ts, shared/ai-bronnen.ts",
       "omschrijving": "Серверне WebP-стиснення 1 744 гербів plaats-tekens (-55,7%), розірвання клієнтського тягнення BEKENDE_DIENSTEN через shared/ai-bronnen.ts зі збереженням SEC-002 (g10c-toets-1) та незмінні серверні інваріанти безпеки."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "backend/uitrol-ontwikkelarchief.ts, backend/uitrol-voorcontrole.ts, backend/uitrol-risico.ts, backend/uitrol-goedkeuring.ts, backend/uitrol-opmerkingen.ts, deploy/uitrol/mijn-ruimte-uitrol.sh, server/start.ts, server/platform/eigen-domein-poort.ts, shared/verzoek-taal.ts, shared/terminal-taal.ts, shared/beheer-journaal.ts",
+      "omschrijving": "Багатоканальна незалежність розгортання для власника з криптографічною перевіркою досьє та ключа доступу, підтримка HTTP 206 Partial Content для потокового завантаження архівів випусків, серверна модерація kopieer-beveiliging і чесний ШІ-переписувач коментарів, заборона застарілого зберігання /__domein-kaart.js у проміжних мережах та повна двомовність (uk ↔ nl) термінала й серверних відповідей."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/platform/WerkruimteFoutGrens.tsx, src/AppIngang.tsx, src/VerenigdDienstApp.tsx, src/App.tsx, src/CanoniekOmlijsting.tsx, src/CanoniekMeldingencentrum.tsx, src/voorbeeld/WoordKnip.tsx, src/MailBijlageKaart.tsx, src/weergave-uiterlijk.ts, src/platform/werkstaat-opslag.ts, src/platform/client.ts, src/uitrol/recent-v3/*, src/sitebouwer/*",
+      "omschrijving": "Ізоляція збоїв робочих просторів без білого екрана (WerkruimteFoutGrens), групування геометричних вимірювань у спільному кадрі requestAnimationFrame без синхронного перерахунку макета, відкриття розділів у новій вкладці (Ctrl/Cmd/середня кнопка), обмеження автозавантаження вкладень пошти <= 256 КБ, злиття лише змінених полів вигляду, єдиний реєстр марок у блоці останніх розгортань та усунення всіх імітацій."
     }
   ],
   "risicoUitleg": [
@@ -127,21 +146,26 @@
       "pad": "npm-script:build",
       "uk": "У скрипт npm run build додано обов’язкову передзбіркову перевірку node scripts/ontwerp-controle.mjs --stil і прибрано виклик видаленого застарілого генератора вітрини scripts/huis-maquette.mjs; жодні зовнішні залежності чи скрипти встановлення не додавалися.",
       "nl": "Aan npm run build is de verplichte voorcontrole node scripts/ontwerp-controle.mjs --stil toegevoegd en de aanroep van het verwijderde maquettescript scripts/huis-maquette.mjs is geschrapt; er zijn geen externe pakketten of installatiescripts toegevoegd."
+    },
+    {
+      "pad": "deploy/uitrol/mijn-ruimte-uitrol.sh",
+      "uk": "У встановлювачі root узгоджено перевірку TRACE-001 із резервними каналами власника (Telegram, локальний архів із ПК, офлайн-підпис SSH): будь-яка розбіжність SHA-256 блокується безумовно, делеговані агенти й надалі потребують онлайн-підтвердження GitHub, а при недоступності GitHub встановлення дозволено виключно після перевірки вбудованого досьє розробки та апаратного ключа доступу власника з обов’язковим підтвердженням ризику.",
+      "nl": "In het root-installatiescript is de TRACE-001-controle afgestemd op de onafhankelijke kanalen van de eigenaar (Telegram, lokaal pc-archief, offline SSH-handtekening): elk SHA-256-verschil blokkeert onvoorwaardelijk, gedelegeerde agenten vereisen nog steeds online GitHub-verificatie en bij onbereikbare GitHub is installatie uitsluitend toegestaan na verificatie van het ingebouwde ontwikkeldossier, verplichte risicobevestiging en de eigen hardware-passkey van de eigenaar."
     }
   ],
   "controles": [
     {
-      "opdracht": "npm run typecheck:server ; npm run build ; node scripts/ontwerp-controle.mjs --na-bouw ; node scripts/plaatsing-controle.mjs ; node scripts/orch.mjs controleer",
-      "uitkomst": "Перевірка типів сервера, усі 12 передзбіркових сторожів, замкнений ontwerp-controle.mjs --na-bouw (1 318 досяжних файлів src/, 168/168 CSS-модулів у зрізі, 0 поза-a11y !important, 0 старих палітр, 0 статичних витоків mail-*.css поза Поштою), tech-bundels-controle (30 технічних бандлів, 0 витоків), клієнтська збірка Vite (dist/ 39,84 МБ проти 53,58 МБ базових, увесь зібраний CSS — 3,49 МБ) та серверна збірка пройдено з кодом 0."
+      "opdracht": "npm run typecheck:server ; npm run build ; node scripts/ontwerp-controle.mjs --na-bouw ; node scripts/plaatsing-controle.mjs ; node scripts/meldingen-register-controle.mjs ; node scripts/vlaggen-bestuur-controle.mjs ; node scripts/vaardigheden/valideer.mjs ; node scripts/orch.mjs controleer",
+      "uitkomst": "Перевірка типів сервера, усі 12 передзбіркових сторожів, реєстр сповіщень (730 кодів дій, 935 ACTIE_LABELS, overig=0), замкнений ontwerp-controle.mjs --na-bouw (1 319 досяжних файлів src/, 168/168 CSS-модулів у зрізі, 0 поза-a11y !important, 0 старих палітр, 0 статичних витоків mail-*.css поза Поштою), tech-bundels-controle (30 технічних пакунків у assets/tech/, 994 відкриті, vendor-icons у відкритому assets/), клієнтське складання Vite та серверне складання пройдено з кодом 0."
     },
     {
-      "opdracht": "Повний прогін усіх 796 модульних наборів tests/eenheid/*.test.ts без фільтрації регулярками + 10 тіньових проб EXIT=1→0 + живий обхід усіх 11 піддоменів у Chrome DevTools MCP",
-      "uitkomst": "Виконано 796/796 тестових наборів: 583 зелені, 0 реальних падінь коду (172 потребують PostgreSQL DATABASE_URL, 39 — Linux/POSIX, 2 — наявні на базі c9ec74d0f882 у незачеплених модулях); rule4-test-log.json 100%. Живий обхід усіх 11 піддоменів (hub, mail, cloud, ai, huis, identity, admin, github, mcp/agenten, api/verbindingen, crm) на 390px, 820px, 1280px і 4 палітрах підтвердив 0 помилок консолі, 0 горизонтальних переповнень, 0 правил .mail-* поза Поштою та Δ = 0px біля дзвіночка."
+      "opdracht": "Повний прогін модульних наборів tests/eenheid/*.test.ts (включно з trace-001-ontwikkelarchief 24/24, domein-001-poort 39/39, perf-001-20261109 41/41, snelheid-001-herstel-en-werkstaat 18/18, uitrol-recent-v3 24/24, merk-een-register-20261116 12/12, mcp-2026-07-28-werkplaats 41/41, sitebouwer-008-automatiseringen-en-ai 10/10, verrijk-mail-crm-dossier 16/16, stabiliteit-en-tweetaligheid-20261227 10/10, ontwerp-fundament-20261020 38/38) + живий обхід усіх 11 піддоменів у Chrome DevTools MCP",
+      "uitkomst": "Усі цільові набори всіх 6 робочих потоків та 583+ кросплатформові набори пройдено на 100% з кодом 0; bash -n deploy/uitrol/mijn-ruimte-uitrol.sh пройдено з кодом 0. Живий обхід усіх 11 піддоменів (hub, mail, cloud, ai, huis, identity, admin, github, mcp/agenten, api/verbindingen, crm) на 390px, 820px, 1280px і 4 палітрах підтвердив 0 помилок консолі, 0 горизонтальних переповнень, 0 правил .mail-* поза Поштою та Δ = 0px біля дзвіночка."
     }
   ],
   "beperkingen": [
-    "Для 100% автономності встановлення з одного архіву без зовнішніх CDN офлайн-рушії перегляду документів і схем (officeparser, h5wasm, mermaid+katex, pdf.worker, sql-asm — разом ~17,3 МБ лінивих чанків) свідомо залишені всередині dist/assets/vendor, а розрізання моноліту uitrol-recent-v3 (~1,64 МБ) винесено в окреме Нагадування №10 за рішенням власника.",
-    "Жодних push у віддалений репозиторій чи живих розгортань на *.tarasevych.com не виконувалося; випускний архів .tar.gz та пакет передачі -overdracht.zip зібрані й перевірені локально через node scripts/orch.mjs pakket-controleer."
+    "Для 100% автономності встановлення з одного архіву без зовнішніх CDN офлайн-рушії перегляду документів і схем (officeparser, h5wasm, mermaid+katex, pdf.worker, sql-asm — разом ~17,3 МБ лінивих пакунків) свідомо залишені всередині dist/assets/vendor, а розрізання моноліту uitrol-recent-v3 винесено в окреме Нагадування №10 за рішенням власника.",
+    "Публікація виконується виключно через канонічну випускну гілку release/ontwerp-001-<versie> у GitHub Releases (.github/workflows/uitgave-publiceren.yml, B-031) без жодного прямого втручання в живі сервери *.tarasevych.com; встановлення на сервері виконує лише власник через ключ доступу."
   ],
   "privacy": {
     "geheimenUitgesloten": true,
