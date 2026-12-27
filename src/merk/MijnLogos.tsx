@@ -13,7 +13,7 @@ import Wenk from '../hulp/Wenk';
 import { gebruikerMerkenLijst, gebruikerMerkenZetten, merkGebruikerPost, type GebruikerMerkenAntwoord } from './merk-gebruiker-laden';
 import { laadMerken, merkDef, opMerken } from './merk-register';
 import { laadGalerij, OFFICIEEL_NAMEN, type GalerijRij as Rij } from './merk-galerij';
-import './mijn-logos.css';
+import '../identiteit/identiteit-account.css';
 
 type Tr = (uk: string, nl: string) => string;
 

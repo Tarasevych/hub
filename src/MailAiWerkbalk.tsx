@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AlignLeft, Briefcase, Gauge, LoaderCircle, Languages, ListTree, Maximize2, Minimize2, RefreshCw, Smile, SpellCheck, Sparkles, Undo2, WandSparkles, X } from 'lucide-react';
 import { aiTone, aiTransform, composeErrorText, type AiAction, type Context, type Lang } from './mail-opstel-api';
-import './mail-ai-werkbalk.css';
+import './mail/mail-werkbank.css';
 
 type Props = { lang: Lang; context: Context; getPlain: () => string; getHtml: () => string; onApply: (html: string) => void; disabled?: boolean };
 

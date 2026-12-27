@@ -3,8 +3,7 @@ import { History, Loader2, RefreshCw, Rocket, ServerCog, ShieldCheck, Undo2 } fr
 import { api } from './platform/client';
 import { ecosystemTabContext } from './tab-context';
 import TerugdraaiMeester from './besluit/TerugdraaiMeester';
-import './mcp-reservekopieen-kaart.css';
-import './mcp-uitrol-maquette.css';
+import './mcp-domein.css';
 
 // Methode 3 (gepantserde opdracht): vaste werkwoorden, de server controleert alles opnieuw als root.
 // Uitrol-nu vraagt een bevestiging van de aanmelding (client.ts vraagt die zelf bij STEP_UP_REQUIRED).

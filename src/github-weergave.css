@@ -116,7 +116,7 @@ a.gh-item:hover{background:var(--soft)}
 .gh-stappen li{line-height:1.45;overflow-wrap:anywhere}
 .gh-veld-rij input[readonly]{background:var(--soft);cursor:text}
 .gh-feiten dd code.gh-chip,.gh-feiten dd .gh-chip{margin:0 4px 4px 0}
-/* MOBIEL 21.10.2026 (stand «kleine-knop» < 40/44 px, «kleine-letter» < 12 px): tikvlak via min-height/padding = var(--tik-hoogte), geen opgeblazen iconen. */
+/* MOBIEL-BASIS-20261021 (stand «kleine-knop» < 40/44 px, «kleine-letter» < 12 px): tikvlak via min-height/padding = var(--tik-hoogte), geen opgeblazen iconen. */
 /* ==========================================================================
    GITHUB-010 & GITHUB-012: Volledige moderne tweerichtings-GitHub-werkruimte
    Volledig responsief voor smartphones, tablets, zijbalk-open en desktop.
@@ -1822,6 +1822,7 @@ dialog.gh-dialoog .gh-mq-bestand-etiket {
   }
 }
 
+/* MOBIEL 21.10.2026: geconsolideerde mobiele tikvlakken en leesbaarheid */
 @media (max-width: 640px){
   .gh-btn{min-height:var(--tik-hoogte)}
   .gh-tabs>button:not(.gh-btn){min-height:var(--tik-hoogte)}

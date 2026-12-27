@@ -6,7 +6,7 @@ import { Ban, Clock, Eraser, Fingerprint, Ghost, Plus, RefreshCw, ShieldCheck, U
 import { api } from '../platform/client';
 import AgentLogo from './AgentLogo';
 import { Venster } from '../platform/vensters';
-import './namens-sessies.css';
+import './agenten.css';
 
 type Lang = 'uk' | 'nl';
 const tr = (lang: Lang, uk: string, nl: string) => (lang === 'uk' ? uk : nl);

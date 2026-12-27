@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarClock, CircleAlert, Clock, LoaderCircle, Trash2, X } from 'lucide-react';
 import { cancelScheduledRemote, composeErrorText, listScheduledRemote, wachtrijFoutTekst, schedulePresets, type Context, type Lang, type ScheduledItem } from './mail-opstel-api';
-import './mail-planning-menu.css';
+import './mail/mail-werkbank.css';
 
 type Props = { lang: Lang; context: Context; canSchedule: boolean; onSchedule: (at: number) => Promise<void>; busy: boolean };
 

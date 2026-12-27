@@ -4,7 +4,7 @@
 import { Cpu, KeyRound, Languages, Server } from 'lucide-react';
 import Merk from '../merk/Merk';
 import MerkLogo from '../merk/MerkLogo';
-import './motor-logo.css';
+import '../ui-golf-11.css';
 
 /** Ключ логотипа в базі знаків сайту для постачальника ШІ. */
 const MERK_VAN: Record<string, string> = { anthropic: 'claude', openai: 'gpt', gemini: 'gemini', google: 'gemini', xai: 'grok', mistral: 'mistral', deepseek: 'deepseek', groq: 'groq', openrouter: 'openrouter' };

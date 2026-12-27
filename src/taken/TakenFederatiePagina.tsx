@@ -28,7 +28,7 @@ import {
   haalTakenFederatieOverzicht,
   muteerGefedereerdeTaak,
 } from './taken-client';
-import './taken-federatie.css';
+import '../hub-functioneel-blokken.css';
 
 export interface TakenFederatiePaginaProps {
   lang: 'uk' | 'nl';

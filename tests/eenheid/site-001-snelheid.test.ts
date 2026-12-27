@@ -337,7 +337,7 @@ export async function main(): Promise<number> {
       maqOppCss.includes('html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .canonical-topbar .canonical-account-anchor:not(.mr-guest-mobile-account),\nhtml.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .canonical-topbar .canonical-account-anchor.mr-guest-mobile-account > .canonical-account-menu {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  padding: 0;\n  border-radius: 0;\n  border: 0;\n  background: transparent;\n  box-shadow: none;\n  -webkit-backdrop-filter: none;\n  backdrop-filter: none;\n}')
       && !maqOppCss.includes('.canonical-topbar .canonical-account-anchor:not(.mr-guest-mobile-account) {\n  -webkit-backdrop-filter: blur(22px)'));
 
-    const wbMaqCss = (await readFile(join(root, 'src/werkblad/werkblad-maquette.css'), 'utf8')).replace(/\r\n/g, '\n');
+    const wbMaqCss = (await readFile(join(root, 'src/werkblad/werkblad.css'), 'utf8')).replace(/\r\n/g, '\n');
     const mobUxCss = (await readFile(join(root, 'src/mobiel-ux.css'), 'utf8')).replace(/\r\n/g, '\n');
     const wbV3Tsx = await readFile(join(root, 'src/werkblad/WerkbladV3.tsx'), 'utf8');
     const canvasTsx = await readFile(join(root, 'src/werkblad/canvas/Canvas.tsx'), 'utf8');
@@ -1067,13 +1067,13 @@ export async function main(): Promise<number> {
       && canvasCss.includes('.wbc [data-tooltip]::after{content:attr(data-tooltip);')
       && canvasTsx.includes('data-tooltip={T.greep(rd)}')
       && canvasTsx.includes("data-tooltip={T.duwGreep('s')}")
-      && canvasCss.includes('.wbc-bewerken .wbc-item.wbc-gekozen{outline:3px solid var(--focus)!important')
+      && canvasCss.includes('.wbc-bewerken .wbc-item.wbc-gekozen{outline:3px solid var(--focus)')
       && wbCss.includes('.wb3 .wb3-widget.is-standaard-maat .wb-tegel-inhoud{overflow:hidden}')
       && wbCss.includes('.wb3 .wb3-widget :is(.wb-begroeting,.wb-tip){flex:1 1 auto;width:100%;height:100%;min-height:0;box-sizing:border-box}')
       && wbCss.includes('.werkblad :is(.wb-balk-acties,.wb3-instellingen,.wb3-snel-kapsel,.wb3-bibliotheek) [data-tooltip]::after{content:attr(data-tooltip);')
       && wbV3Tsx.includes('if (actieveRand && !K.isHoekRand(actieveRand)) return 1;')
       && wbV3Tsx.includes('const beideKleiner = fw < 0.985 && fh < 0.985;')
-      && wbCss.includes('border-radius:50%!important'));
+      && /border-radius:\s*50%/.test(wbCss));
   } catch (e) {
     check('сторож виконано без винятків', false, String(e));
   }

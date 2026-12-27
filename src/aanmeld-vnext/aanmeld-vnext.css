@@ -13,7 +13,6 @@
 /* max-width 100%: primitieven.css geeft elk [role=dialog] max-width calc(100vw - 16px); dit zijpaneel/scherm plakt
    bewust aan de schermrand, dus de laag (= het scherm) is de grens — anders blijft op 390px een geul van 16px staan. */
 .amv-laag-vak { background: var(--panel); display: flex; flex-direction: column; max-height: 100%; width: min(560px, 100%); max-width: 100%; box-shadow: var(--schaduw-3); outline: none; }
-
 /* ———— F1: hero → zoek/chips → kaarten → catalogus → detail-laag. Alleen tokens; geen nieuwe vaste lagen (dossier §9).
    Breekpunten: 320–599 rijkaarten, 600–859 twee kolommen, 860–1199 twee à drie, ≥1200 drie per rij + container. */
 .amv { min-width: 0; }
@@ -22,7 +21,6 @@
 .amv-sectie-kop h3 { margin: 0; font-size: var(--tekst-basis); }
 .amv-hint { margin: 0; color: var(--muted); font-size: var(--tekst-mini); line-height: 1.4; overflow-wrap: anywhere; }
 .amv-leeg { margin: 0; padding: var(--ruimte-5); border: 1px dashed var(--line); border-radius: var(--straal-l); color: var(--muted); text-align: center; }
-
 /* —— hero: rustige gradient op tokenkleuren, beeld rechts; GEEN cijfers (dossier §3.2). */
 .amv-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--ruimte-3); overflow: hidden; padding: var(--ruimte-5); border: 1px solid var(--line); border-radius: var(--straal-xl); background: linear-gradient(130deg, var(--accent-soft), var(--panel) 72%); }
 .amv-hero-tekst { display: grid; gap: var(--ruimte-2); min-width: 0; z-index: 1; }
@@ -30,7 +28,6 @@
 .amv-hero-tekst p { margin: 0; color: var(--muted); max-width: 46ch; }
 .amv-hero-tekst .amv-knop { justify-self: start; }
 .amv-hero-beeld { width: clamp(180px, 28vw, 320px); height: auto; align-self: end; margin: calc(var(--ruimte-5) * -1) calc(var(--ruimte-5) * -1) calc(var(--ruimte-5) * -1) 0; }
-
 /* —— zoeken + chips (dossier §4, §7): filteren vindt, verandert nooit een stand. */
 .amv-filter { display: grid; gap: var(--ruimte-2); min-width: 0; }
 .amv-zoek { display: flex; align-items: center; gap: var(--ruimte-2); min-height: var(--tik-hoogte); padding: 0 var(--ruimte-3); border: 1px solid var(--line); border-radius: var(--straal-l); background: var(--panel); color: var(--muted); }
@@ -42,7 +39,6 @@
 .amv-chip:hover { border-color: var(--accent); }
 .amv-chip.is-actief { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 650; }
 .amv-chip.is-actief svg { color: var(--accent); }
-
 /* —— kaartenrooster: mobiel rijen, daarboven kolommen. */
 .amv-rooster { display: grid; grid-template-columns: 1fr; gap: var(--ruimte-3); min-width: 0; }
 .amv-kaart { position: relative; display: flex; align-items: flex-start; gap: var(--ruimte-3); min-width: 0; padding: var(--ruimte-3); border: 1px solid var(--line); border-radius: var(--straal-l); background: var(--panel); box-shadow: var(--schaduw-1); cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; scroll-margin-top: 84px; }
@@ -58,7 +54,6 @@
 .amv-teller { display: inline-grid; place-items: center; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--surface2); color: var(--text); font-size: var(--tekst-mini); font-weight: 700; font-variant-numeric: tabular-nums; }
 .amv-reden { color: var(--muted); font-size: var(--tekst-mini); line-height: 1.35; overflow-wrap: anywhere; }
 .amv-kaart-acties { display: flex; flex: none; align-items: center; gap: var(--ruimte-1); margin-left: auto; }
-
 /* —— staat: tekst + stip; kleur is nooit de enige drager (dossier §5). */
 .amv-staat { display: inline-flex; align-items: center; gap: 6px; font-size: var(--tekst-mini); font-weight: 650; color: var(--muted); }
 .amv-staat i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
@@ -71,7 +66,6 @@
 .amv-staat.is-catalogus.is-active { color: var(--ok); }
 .amv-staat.is-catalogus.is-ready { background: var(--info-zacht); color: var(--info); }
 .amv-staat.is-catalogus i { display: none; }
-
 /* —— knoppen: tik-hoogte volgt het token (44px op aanraakschermen). */
 .amv-knop { display: inline-flex; align-items: center; justify-content: center; gap: var(--ruimte-1); min-height: var(--tik-hoogte); padding: 6px 14px; border: 1px solid var(--line); border-radius: var(--straal-m); background: var(--panel); color: var(--text); font-size: var(--tekst-klein); font-weight: 650; text-decoration: none; }
 .amv-knop svg { width: 16px; height: 16px; }
@@ -83,7 +77,6 @@
 .amv-icoonknop { display: grid; place-items: center; width: var(--tik-hoogte); height: var(--tik-hoogte); padding: 0; border: 0; border-radius: var(--straal-m); background: transparent; color: var(--muted); }
 .amv-icoonknop:hover { background: var(--nav-hover); color: var(--text); }
 .amv-icoonknop svg { width: 18px; height: 18px; }
-
 /* —— verwijzingen (sessies = eigen tabblad; step-up = informatief, geen dubbele UI hier). */
 .amv-verwijzingen { display: grid; grid-template-columns: 1fr; gap: var(--ruimte-3); min-width: 0; }
 .amv-verwijzing { display: flex; align-items: center; gap: var(--ruimte-3); min-height: var(--tik-hoogte); padding: var(--ruimte-3); border: 1px solid var(--line); border-radius: var(--straal-l); background: var(--panel); color: var(--text); text-decoration: none; }
@@ -92,7 +85,6 @@
 .amv-verwijzing small { color: var(--muted); font-size: var(--tekst-mini); line-height: 1.35; }
 a.amv-verwijzing:hover { border-color: var(--accent); box-shadow: var(--schaduw-1); }
 .amv-verwijzing.is-stil { cursor: default; }
-
 /* —— eerlijke aanbiederscatalogus: tegels met sleutelchecklist (alleen NAMEN). */
 .amv-tegels { display: grid; grid-template-columns: 1fr; gap: var(--ruimte-3); min-width: 0; }
 .amv-tegel { display: flex; flex-direction: column; gap: var(--ruimte-2); min-width: 0; padding: var(--ruimte-3); border: 1px solid var(--line); border-radius: var(--straal-l); background: var(--panel); }
@@ -105,7 +97,6 @@ a.amv-verwijzing:hover { border-color: var(--accent); box-shadow: var(--schaduw-
 .amv-sleutels i { flex: none; font-style: normal; font-weight: 800; color: var(--fout); }
 .amv-sleutels li[data-amv-aanwezig='ja'] i { color: var(--ok); }
 .amv-sleutels code { min-width: 0; overflow-wrap: anywhere; font-size: var(--tekst-mini); color: var(--text); }
-
 /* —— detail-laag: kop + inhoud; zijpaneel op breed, volledig scherm op smal (css-klassen uit Laag.tsx). */
 .amv-laag.is-paneel { justify-content: flex-end; }
 .amv-laag.is-paneel .amv-laag-vak { width: min(560px, 100%); border-radius: 0; }
@@ -123,19 +114,167 @@ a.amv-verwijzing:hover { border-color: var(--accent); box-shadow: var(--schaduw-
 /* De bestaande secties binnen de laag: eigen kop/rand van de pagina uitzetten — inhoud en gedrag blijven onaangeroerd. */
 .amv-laag .access-plane-section { padding-top: 0; border-top: 0; }
 .amv-laag .access-plane-section-head h2 { font-size: var(--tekst-basis); }
-
 /* —— breekpunten (dossier §9). 320–599 is de basis hierboven; vanaf 600 kolommen. */
-@media (max-width: 640px) {
-  .amv-hero { grid-template-columns: 1fr; padding: var(--ruimte-4); }
-  .amv-hero-beeld { position: absolute; right: calc(var(--ruimte-3) * -1); bottom: calc(var(--ruimte-3) * -1); width: 150px; margin: 0; opacity: .5; }
-  .amv-tegels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .amv-knop { min-height: var(--tik-hoogte-mobiel); }
-  .amv-icoonknop { width: var(--tik-hoogte-mobiel); height: var(--tik-hoogte-mobiel); }
-  .amv-chip { min-height: var(--tik-hoogte-mobiel); }
+/* AANMELD-001 · Стилі для веб-налаштування ключів OAuth, вибору прав GitHub, мультиоблікових записів, споріднених профілів та автовидалення. */
+.amv-sleutel-blok {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line, currentColor);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
-@media (max-width: 640px) {
-  .amv-tegels { grid-template-columns: 1fr; }
+.amv-sleutel-bron {
+  font-size: 0.78rem;
+  opacity: 0.85;
 }
+.amv-sleutel-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line, currentColor);
+  background: var(--surface, transparent);
+}
+.amv-sleutel-veld {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+}
+.amv-sleutel-veld input,
+.amv-sleutel-veld textarea,
+.amv-profiel-select {
+  width: 100%;
+  min-height: var(--tik-hoogte, 44px);
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line, currentColor);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  box-sizing: border-box;
+}
+.amv-sleutel-veld textarea {
+  min-height: 88px;
+  font-family: monospace;
+  font-size: 0.78rem;
+}
+.amv-sleutel-callback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+}
+.amv-sleutel-callback code {
+  word-break: break-all;
+}
+.amv-koppelingen-lijst {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.amv-koppeling-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line, currentColor);
+  font-size: 0.82rem;
+}
+.amv-bereik-keuze {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line, currentColor);
+}
+.amv-bereik-optie {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  min-height: var(--tik-hoogte, 44px);
+  cursor: pointer;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+.amv-slim-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+}
+.amv-slim-kaart {
+  border: 1px solid var(--line, currentColor);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.amv-signaal-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.amv-signaal-chip {
+  font-size: 0.76rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line, currentColor);
+}
+.amv-slim-acties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.amv-slim-acties > button {
+  min-height: var(--tik-hoogte, 44px);
+}
+.mr-sign-in-scope-dialoog {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line, currentColor);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mr-sign-in-scope-optie {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line, currentColor);
+  min-height: 48px;
+  cursor: pointer;
+  text-align: left;
+}
+.mr-sign-in-extern-keuze {
+  margin: 12px 0;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line, currentColor);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amv *, .amv-laag * { transition: none !important; animation: none !important; }
+  .amv-kaart, .amv-laag-vak { scroll-behavior: auto; }
+}
+
 @media (min-width: 641px) {
   .amv-rooster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .amv-kaart { flex-direction: column; }
@@ -144,16 +283,37 @@ a.amv-verwijzing:hover { border-color: var(--accent); box-shadow: var(--schaduw-
   .amv-verwijzingen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .amv-tegels { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
 }
+
 @media (min-width: 961px) {
   .amv-rooster { grid-template-columns: repeat(auto-fill, minmax(264px, 1fr)); }
 }
+
 @media (min-width: 961px) {
   .amv { max-width: 1160px; margin-inline: auto; width: 100%; }
   .amv-rooster { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .amv-hero { min-height: 220px; max-height: 280px; }
 }
+
 @media (min-width: 961px) { .amv { max-width: 1220px; } }
-@media (prefers-reduced-motion: reduce) {
-  .amv *, .amv-laag * { transition: none !important; animation: none !important; }
-  .amv-kaart, .amv-laag-vak { scroll-behavior: auto; }
+
+@media (max-width: 640px) {
+  .amv-hero { grid-template-columns: 1fr; padding: var(--ruimte-4); }
+  .amv-hero-beeld { position: absolute; right: calc(var(--ruimte-3) * -1); bottom: calc(var(--ruimte-3) * -1); width: 150px; margin: 0; opacity: .5; }
+  .amv-tegels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .amv-knop { min-height: var(--tik-hoogte-mobiel); }
+  .amv-icoonknop { width: var(--tik-hoogte-mobiel); height: var(--tik-hoogte-mobiel); }
+  .amv-chip { min-height: var(--tik-hoogte-mobiel); }
+}
+
+@media (max-width: 640px) {
+  .amv-tegels { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .amv-sleutel-veld input,
+  .amv-sleutel-veld textarea,
+  .amv-profiel-select,
+  .amv-slim-acties > button {
+    min-height: var(--tik-hoogte-mobiel, 48px);
+  }
 }

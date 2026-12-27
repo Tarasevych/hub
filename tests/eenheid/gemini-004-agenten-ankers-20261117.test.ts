@@ -72,7 +72,7 @@ export async function main(): Promise<number> {
       css.includes('[data-mq-rail-zijde="links"]{padding-left:max(var(--mcp-rail)') &&
       css.includes('[data-mq-rail-zijde="boven"]{padding-top:92px}') &&
       css.includes('[data-mq-rail-zijde="onder"]{padding-bottom:104px}') &&
-      /@media \(max-width:960px\)\{[\s\S]*data-mcp-tab="agents"[\s\S]*scroll-margin-top:76px/.test(css),
+      /@media\s*\(\s*max-width:\s*960px\s*\)\s*\{[\s\S]*data-mcp-tab="agents"[\s\S]*scroll-margin-top:\s*76px/.test(css),
   );
 
   check(

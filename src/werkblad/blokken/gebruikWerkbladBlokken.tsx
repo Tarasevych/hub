@@ -26,9 +26,8 @@ import { useRegisterBadge } from '../bibliotheek/tegels';
 import * as K from '../canvas/kern';
 import { tr, type Lang } from '../soorten';
 import { useVlagStaat } from '../../functievlag-lezen';
-import './blokken.css';
+import '../werkblad.css';
 import './slepen.css';
-import './integratie.css';
 
 type Blokken = Record<string, BlokInhoud>;
 type Lagen = Partial<Record<ApparaatKlasse, { layout: CanvasLayout; versie: number; bijgewerktOp: number }>>;

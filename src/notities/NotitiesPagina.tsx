@@ -12,7 +12,6 @@ import NotitieKaart from './NotitieKaart';
 import { NotitiesFout, notitiesClient, voorkeurenBewaren, voorkeurenLezen, type LijstAntwoord, type Voorkeuren } from './notities-client';
 import { SOORT_LABEL, foutTekst, inVeld, locale, tr, useSmal, type Lang } from './tekst';
 import './notities-vnext.css';
-import './notities-maquette.css';
 import { SkeletBlok } from '../platform/SkeletBlok';
 import { LegeStaatKaart } from '../platform/LegeStaatKaart';
 import { canonicalNavigationUrl } from '../canoniek-navigatie';

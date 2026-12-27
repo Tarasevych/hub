@@ -6,7 +6,7 @@ import { api } from '../platform/client';
 import { ecosystemTabContext } from '../tab-context';
 import { sessieDienst } from '../canoniek-navigatie';
 import { bandNodig, bewaarKeuze, HEROPEN_GEBEURTENIS, leesKeuze, meldKeuzeAanServer, sessieBekend, syncKeuzeUitBootstrap, telBezoek, TOESTEMMING_GEBEURTENIS, type Context } from './toestemming';
-import './toestemming.css';
+import '../ui-golf-11.css';
 
 const TEKST = {
   uk: {

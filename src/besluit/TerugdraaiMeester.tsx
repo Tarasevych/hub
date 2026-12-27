@@ -14,7 +14,7 @@ import { besluitCodeTekst, type BesluitUit } from '../../shared/eigenaar-besluit
 import BesluitStand, { type LeefStand } from './BesluitStand';
 import { besluitFoutCode, besluitOndertekenen, besluitOverzicht, besluitStarten, besluitVolgen, type BesluitContext, type Gestart, type Overzicht, type RootRegel, type StatusAntwoord } from './besluit-client';
 import { kiesUitPakket, nietOpgepakt, regelsSamenvoegen, vijfLaatste, WACHT_OPPAKKEN_S, type Keuze, type TermRegel } from './terugdraai-logica';
-import './besluit.css';
+import '../agenten/agenten.css';
 
 type Tr = (uk: string, nl: string) => string;
 type Props = { tr: Tr; ctx: BesluitContext; open: boolean; onSluit: () => void; /** Після виконаного відкату — перечитати стан сервера в картці. */ onKlaar?: () => void };

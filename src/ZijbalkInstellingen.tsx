@@ -12,7 +12,7 @@ import {useZijbalkVoorkeuren,zetZijbalk} from './zijbalk-voorkeuren';
 import MenuIndelingInstellingen from './MenuIndelingInstellingen';
 import SnelleToegangEditor from './SnelleToegangBewerker';
 import type {AccountRechten} from './account-rechten';
-import './zijbalk-blokken.css';
+import './ui-golf-11.css';
 
 /** Uitklapblok (accordeon op de pagina id-host /menu): <details id> — onthouden en #anker-gedrag regelt src/platform/uitklap.ts voor de hele site. */
 const Blok=({id,icoon,titel,uitleg,children}:{id:string;icoon:ReactElement;titel:string;uitleg:string;children:ReactNode})=><details id={id} className='zijbalk-blok' data-zijbalk-blok={id}><summary><span className='zijbalk-blok-icoon' aria-hidden='true'>{icoon}</span><span className='zijbalk-blok-tekst'><strong>{titel}</strong><small>{uitleg}</small></span><ChevronDown className='zijbalk-blok-pijl' aria-hidden='true'/></summary><div className='zijbalk-blok-inhoud'>{children}</div></details>;

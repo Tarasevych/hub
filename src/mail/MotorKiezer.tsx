@@ -14,7 +14,7 @@ import { kiesMotor, MOTOR_AUTO, type LokaalStand, type MotorKaart } from '../../
 import MotorLogo from './MotorLogo';
 import { aiHrefOplossen } from './ai-staat';
 import { openExtensieOpties } from './lokale-motor';
-import './motor-kiezer.css';
+import './mail-werkbank.css';
 
 const KOSTEN: Record<MotorKaart['kosten'], [string, string]> = {
   gratis: ['Безкоштовно', 'Gratis'],

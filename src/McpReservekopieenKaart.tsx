@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Database, Download, FileArchive, Loader2, RefreshCw, ServerCog, ShieldCheck } from 'lucide-react';
 import { api } from './platform/client';
 import { ecosystemTabContext } from './tab-context';
-import './mcp-reservekopieen-kaart.css';
-import './mcp-uitrol-maquette.css';
+import IcoonActieKnop from './ontwerp/IcoonActieKnop';
+import './mcp-domein.css';
 
 type Tr = (uk: string, nl: string) => string;
 type Row = { stamp: string; at: string; ready: boolean; release: string; encrypted: boolean; migrations: number; files: { name: string; bytes: number }[]; hasSystem: boolean; totalBytes: number };
@@ -43,7 +43,7 @@ export default function McpBackupsCard({ tr }: { tr: Tr }) {
     <header className="mcp-block-head mbk-head">
       <span className="mcp-block-icon" aria-hidden="true"><ServerCog /></span>
       <div className="mcp-block-title"><h2>{tr('Нічні копії сервера', 'Nachtelijke serverkopieën')}</h2></div>
-      <div className="mcp-block-actions"><button type="button" className="mcp-btn ghost small mcp-ghost" onClick={() => void load()} aria-label={tr('Оновити', 'Vernieuwen')}><RefreshCw /></button></div>
+      <div className="mcp-block-actions"><IcoonActieKnop className="mcp-btn ghost small mcp-ghost" onClick={() => void load()} label={tr('Оновити', 'Vernieuwen')} icoon={<RefreshCw size={16} aria-hidden="true" />} /></div>
     </header>
     <div className="mcp-block-body">
     <p>{tr('Щоночі сервер сам робить зашифровану (age) копію всього, на чому працює сайт: бази, файлів користувачів та системи (код, служби, тунель, міст MCP). Секрети зберігаються окремо. Розшифрувати може лише ваш офлайн-ключ.', 'Elke nacht maakt de server zelf een versleutelde (age) kopie van alles waarop de site draait: database, bestanden van gebruikers en systeem (code, diensten, tunnel, MCP-brug). Geheimen worden apart bewaard. Alleen uw offline sleutel kan ze ontsleutelen.')}</p>

@@ -10,7 +10,6 @@
 .agenda-kop-acties svg,.agenda-kaart-voet svg{width:15px;height:15px}
 .agenda-fout{margin:0;color:var(--fout,#b42318);font-size:.88rem}
 .agenda-leeg{margin:0;color:var(--muted,#4b5563);font-size:.88rem}
-
 .agenda-komend{padding:12px 14px;border:1px solid var(--line,#d7dee8);border-radius:14px;background:var(--panel,#fff)}
 .agenda-lijst{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .agenda-lijst>li{display:grid;gap:2px;padding:8px 10px;border-radius:10px;background:var(--surface,#f1f5f9)}
@@ -19,7 +18,6 @@
 .agenda-lijst a:hover{text-decoration:underline}
 .agenda-lijst a svg{width:13px;height:13px;flex:none}
 .agenda-lijst small{color:var(--muted,#4b5563);font-size:.8rem}
-
 .agenda-winkel{display:grid;gap:10px}
 .agenda-winkel-uitleg{margin:0;max-width:78ch;padding:10px 12px;border-left:3px solid var(--accent,#2f6f73);border-radius:0 10px 10px 0;background:var(--surface,#f8fafc);color:var(--muted,#4b5563);font-size:.86rem}
 .agenda-winkel h3{margin:6px 0 0;font-size:.95rem}
@@ -46,10 +44,7 @@
 .agenda-kaart-voet button{display:inline-flex;align-items:center;gap:6px}
 .agenda-kaart-voet a{display:inline-flex;align-items:center;gap:5px;font-size:.84rem;color:var(--accent,#2f6f73)}
 .agenda-geen-knop{font-size:.84rem;color:var(--muted,#4b5563);font-style:italic}
-@media (prefers-reduced-motion:no-preference){.agenda .spin{animation:agenda-draai 1s linear infinite}}
 @keyframes agenda-draai{to{transform:rotate(360deg)}}
-@media (forced-colors:active){.agenda-kaart{border:2px solid CanvasText}.agenda-stand{border:1px solid CanvasText}}
-
 /* ---------------------------------------------------------------------------------------------
    20.10.2026 — de echte agenda: maand/week/dag/porządek, het venster van één afspraak, het
    uitbreiden van de toegang en de abonnementen (.ics en CalDAV).
@@ -59,7 +54,6 @@
 .agenda-klein{margin:0;max-width:78ch;color:var(--muted,#4b5563);font-size:.82rem}
 .agenda-fout-klein{color:var(--fout,#b42318)}
 .agenda-gevaar{color:var(--fout,#b42318)}
-
 /* ---- toegang uitbreiden (incrementele autorisatie) ---- */
 .agenda-uitbreiding{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--accent,#2f6f73);border-radius:14px;background:color-mix(in srgb,var(--accent,#2f6f73) 8%,var(--panel,#fff))}
 .agenda-uitbreiding h3{display:flex;align-items:center;gap:8px;margin:0;font-size:.95rem}
@@ -71,7 +65,6 @@
 .agenda-uitbreiding-lijst small{color:var(--muted,#4b5563);font-size:.8rem}
 .agenda-uitbreiding button{justify-self:start;display:inline-flex;align-items:center;gap:6px}
 .agenda-uitbreiding button svg{width:15px;height:15px}
-
 /* ---- de balk met weergaven en navigatie ---- */
 .agenda-raster-blok{display:grid;gap:10px;padding:12px 14px;border:1px solid var(--line,#d7dee8);border-radius:14px;background:var(--panel,#fff)}
 .agenda-balk{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
@@ -79,7 +72,6 @@
 .agenda-weergaven button{padding:4px 10px;font-size:.82rem}
 .agenda-navigatie strong{min-width:12ch;text-align:center;font-size:.9rem}
 .agenda-navigatie svg{width:16px;height:16px}
-
 /* ---- maand ---- */
 .agenda-maand{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .agenda-maand-kop{padding:4px 2px;text-align:center;color:var(--muted,#4b5563);font-size:.75rem;text-transform:lowercase}
@@ -90,7 +82,6 @@
 .agenda-dag-knop{justify-self:start;padding:1px 6px;border:0;border-radius:6px;background:transparent;color:inherit;font-size:.78rem;font-weight:650;cursor:pointer}
 .agenda-dag-knop:hover{background:var(--surface,#f1f5f9)}
 .agenda-meer{color:var(--muted,#4b5563);font-size:.75rem}
-
 /* ---- week en dag ---- */
 .agenda-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .agenda-week-kolom{display:grid;gap:4px;align-content:start;min-height:120px;padding:6px;border:1px solid var(--line,#d7dee8);border-radius:10px}
@@ -100,7 +91,6 @@
 .agenda-week-plus{justify-self:start;padding:2px 6px}
 .agenda-week-plus svg{width:14px;height:14px}
 .agenda-dag,.agenda-porzadek{display:grid;gap:8px}
-
 /* ---- één afspraak in een lijst of cel ---- */
 .agenda-item-knop{display:grid;gap:1px;width:100%;padding:4px 6px;border:0;border-radius:7px;background:var(--surface,#f1f5f9);color:inherit;text-align:left;cursor:pointer}
 .agenda-item-knop:hover{background:color-mix(in srgb,var(--accent,#2f6f73) 12%,var(--surface,#f1f5f9))}
@@ -110,7 +100,6 @@
 .agenda-item-extern{display:inline-flex;align-items:center;gap:3px}
 .agenda-item-extern svg{width:11px;height:11px}
 li[data-agenda-item-bron='ics'] .agenda-item-knop,li[data-agenda-item-bron='caldav'] .agenda-item-knop{border-left:3px solid var(--muted,#4b5563)}
-
 /* ---- het venster van één afspraak ---- */
 .agenda-venster-laag{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,#0f172a 55%,transparent);overflow:auto}
 .agenda-venster{display:grid;gap:12px;width:min(680px,100%);max-height:92vh;overflow:auto;padding:16px;border-radius:16px;background:var(--panel,#fff);box-shadow:0 18px 50px rgba(15,23,42,.28)}
@@ -122,7 +111,7 @@ li[data-agenda-item-bron='ics'] .agenda-item-knop,li[data-agenda-item-bron='cald
 .agenda-venster-velden span,.agenda-venster-blok span{color:var(--muted,#4b5563)}
 .agenda-venster-velden input,.agenda-venster-velden select,.agenda-venster-velden textarea,.agenda-venster-blok input,.agenda-venster-blok select{width:100%;padding:6px 8px;border:1px solid var(--line,#d7dee8);border-radius:8px;background:var(--panel,#fff);color:inherit;font:inherit;font-size:.86rem}
 .agenda-veld-breed{grid-column:1 / -1}
-.agenda-veld-schakel{grid-column:1 / -1;display:flex!important;align-items:center;gap:8px}
+.agenda-veld-schakel.agenda-veld-schakel{grid-column:1 / -1;display:flex;align-items:center;gap:8px}
 .agenda-veld-schakel input{width:auto}
 .agenda-veld-klein{max-width:14ch}
 .agenda-venster-blok{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line,#d7dee8);border-radius:12px}
@@ -149,7 +138,6 @@ li[data-agenda-item-bron='ics'] .agenda-item-knop,li[data-agenda-item-bron='cald
 .agenda-venster-fout{display:flex;align-items:flex-start;gap:6px;margin:0;color:var(--fout,#b42318);font-size:.84rem}
 .agenda-venster-fout svg{width:15px;height:15px;flex:none;margin-top:2px}
 .agenda-venster-waarschuwing{margin:0;color:var(--waarschuwing,#92400e);font-size:.82rem}
-
 /* ---- versieconflict: nooit stil overschrijven ---- */
 .agenda-conflict{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--waarschuwing,#92400e);border-radius:12px;background:color-mix(in srgb,var(--waarschuwing,#92400e) 10%,var(--panel,#fff))}
 .agenda-conflict p{margin:0;font-size:.84rem}
@@ -157,7 +145,6 @@ li[data-agenda-item-bron='ics'] .agenda-item-knop,li[data-agenda-item-bron='cald
 .agenda-conflict dt{color:var(--muted,#4b5563)}
 .agenda-conflict dd{margin:0;overflow-wrap:anywhere}
 .agenda-conflict-acties{display:flex;flex-wrap:wrap;gap:8px}
-
 /* ---- abonnementen (.ics en CalDAV) ---- */
 .agenda-abonnementen{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
 .agenda-abonnementen>section{display:grid;gap:8px;align-content:start;padding:12px 14px;border:1px solid var(--line,#d7dee8);border-radius:14px;background:var(--panel,#fff);min-width:0;max-width:100%}
@@ -178,14 +165,19 @@ li[data-agenda-item-bron='ics'] .agenda-item-knop,li[data-agenda-item-bron='cald
 .agenda-via-ics{display:flex;align-items:flex-start;gap:6px;margin:0;color:var(--accent,#2f6f73);font-size:.82rem}
 .agenda-via-ics svg{width:14px;height:14px;flex:none;margin-top:2px}
 
-@media (max-width:760px){
+@media (prefers-reduced-motion:no-preference){.agenda .spin{animation:agenda-draai 1s linear infinite}}
+
+@media (forced-colors:active){.agenda-kaart{border:2px solid CanvasText}.agenda-stand{border:1px solid CanvasText}}
+
+@media (forced-colors:active){
+  .agenda-maand-cel,.agenda-week-kolom,.agenda-venster,.agenda-venster-blok,.agenda-conflict,.agenda-uitbreiding{border:2px solid CanvasText}
+  .agenda-item-knop{border:1px solid CanvasText}
+}
+
+@media (max-width: 960px){
   .agenda-maand-cel{min-height:62px}
   .agenda-maand-cel ul{display:none}
   .agenda-week{grid-template-columns:1fr}
   .agenda-venster-velden{grid-template-columns:1fr}
   .agenda-navigatie strong{min-width:9ch}
-}
-@media (forced-colors:active){
-  .agenda-maand-cel,.agenda-week-kolom,.agenda-venster,.agenda-venster-blok,.agenda-conflict,.agenda-uitbreiding{border:2px solid CanvasText}
-  .agenda-item-knop{border:1px solid CanvasText}
 }

@@ -21,7 +21,7 @@ import {
   type SocialProfiel,
   type SocialProfielStatus,
 } from './api';
-import './sociaal.css';
+import '../hub-functioneel-blokken.css';
 
 export type SocialTaal = 'uk' | 'nl';
 

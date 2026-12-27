@@ -7,7 +7,7 @@ import { leesbaarPad } from './niet-gevonden-pad';
 import { canonicalServiceUrl, resolveCanonicalRoute } from './canoniek-dienst';
 import { leesKeuze } from './thema/kern';
 import { useThemaStand } from './thema/gebruikThema';
-import './niet-gevonden.css';
+import './ui-golf-11.css';
 
 const DIENST_NAAM: Record<string, { uk: string; nl: string }> = {
   hub: { uk: 'Мій простір', nl: 'Mijn ruimte' },

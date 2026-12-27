@@ -7,7 +7,7 @@ import { routeLang } from '../canoniek-navigatie';
 import { INTERVAL_MS, LATER_SLEUTEL, MIN_TUSSEN_MS, STORING_POLL_MS, beslis, heeftOnopgeslagen, isServerStoring, meldServerAntwoord } from './nieuwe-versie';
 import { leesActiefUitrolFeit } from './uitrol-feit';
 import { publiceerPaginaSignaal, useOndergeschiktAanMeldingencentrum, verwijderPaginaSignaal } from '../canoniek-meldingen';
-import './nieuwe-versie.css';
+import '../ui-golf-11.css';
 
 declare const __MR_BOUW_VERSIE__: string;
 const ingebouwd = typeof __MR_BOUW_VERSIE__ === 'string' ? __MR_BOUW_VERSIE__ : '';

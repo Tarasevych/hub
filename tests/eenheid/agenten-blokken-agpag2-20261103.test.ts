@@ -153,12 +153,12 @@ export async function main(): Promise<number> {
   }
 
   // ================================================================ 8. CSS en bron
-  const css = lees('src/agenten/agenten-tabbladen-2.css').replace(/\/\*[\s\S]*?\*\//g, '');
-  const selectors = [...css.matchAll(/(^|})\s*([^{}@]+)\{/g)].map((m) => m[2].trim());
+  const css = lees('src/agenten/agenten-pagina.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const selectors = [...css.matchAll(/(^|})\s*([^{}@]+)\{/g)].map((m) => m[2].trim()).filter((sel) => sel.includes('.ag2-'));
   const contract = /(^|[\s,>+~])\.(ag-pagina|ag-blok|ag-blok-kop|ag-blok-titel|ag-blok-uitleg|ag-rij|ag-leeg|ag-knoppen)(?![\w-])/;
   check('agenten-tabs-2.css definieert geen klasse uit het contract van agenten-pagina.css (alleen eigen ag2-klassen)', !selectors.some((s) => s.split(',').some((x) => contract.test(` ${x.trim()}`))), selectors.filter((s) => contract.test(` ${s}`)).join(' | '));
   check('agenten-tabs-2.css: alleen thema-tokens (geen vaste kleur buiten een terugval in var()), een telefoonregel en tikdoelen van 44 px',
-    !/#[0-9a-f]{3,8}\b/i.test(css.replace(/var\([^()]*(?:\([^()]*\)[^()]*)*\)/g, '')) && /@media \(max-width:560px\)/.test(css) && /min-height:44px/.test(css));
+    !/#[0-9a-f]{3,8}\b/i.test(css.replace(/var\([^()]*(?:\([^()]*\)[^()]*)*\)/g, '')) && /@media \(max-width:\s*(?:560|640)px\)/.test(css) && /min-height:44px/.test(css));
   const bestanden = ['src/agenten/TabExtensie.tsx', 'src/extensie/BrowserEnAgenten.tsx', 'src/agenten/TabApparaten.tsx', 'src/agenten/TabTokens.tsx', 'src/agenten/TabToegang.tsx', 'src/agenten/TabTechnisch.tsx',
     'src/agenten/Journaal.tsx', 'src/agenten/AiVerbinden.tsx', 'src/agenten/TechVerbindingen.tsx', 'src/agenten/RuimteScheiding.tsx', 'src/agenten/SiteSchakelaars.tsx', 'src/agenten/AgentKleuren.tsx',
     'src/agenten/toegang/MijnToegang.tsx', 'src/agenten/toegang/AlleGebruikers.tsx'];

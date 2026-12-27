@@ -20,6 +20,6 @@ export async function main(): Promise<number> {
     klap.includes('for (const g of zichtbareGroepen)') && klap.includes('setGroepDicht') && klap.includes('if (o.kant === kant) delete n[o.key]'));
   check('кнопка не змінює дозволів (не викликає onChange)', klap.length > 0 && !klap.includes('onChange'));
   check('стиль кнопки — до мобільного шару, на телефоні лишається лише піктограма',
-    css.indexOf('.v2-klap-alles{') > 0 && css.indexOf('.v2-klap-alles{') < css.indexOf('@media (max-width:560px)') && /@media \(max-width:560px\)\{\s*\.v2-klap-alles span\{/.test(css));
+    css.indexOf('.v2-klap-alles{') > 0 && css.indexOf('.v2-klap-alles{') < css.search(/@media\s*\(max-width:\s*(?:560|640)px\)/) && /@media\s*\(max-width:\s*(?:560|640)px\)\{\s*\.v2-klap-alles span\{/.test(css));
   return einde();
 }

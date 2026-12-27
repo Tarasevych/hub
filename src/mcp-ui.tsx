@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, CircleHelp, Container, HardDrive, Laptop, Puzzle, Github, Terminal, Sparkles } from 'lucide-react';
 import { Logo, agentLogo, type LogoKind } from './merk/DienstLogo';
 import './mcp-hub.css';
-import './mcp-kern-maquette.css';
+import './mcp-domein.css';
 
 export type Tr = (uk: string, nl: string) => string;
 

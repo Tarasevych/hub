@@ -7,7 +7,7 @@ import { ACHTERGROND_GRENZEN, achtergrondVolledig, normaliseerAchtergrond, type 
 import { useThemaStand, zetAchtergrond } from '../thema/gebruikThema';
 import { TLO_VOORBEELD } from '../thema/VormgevingZone';
 import Wenk from '../hulp/Wenk';
-import './achtergrond-instellingen.css';
+import './achtergrond-knop.css';
 
 type Tr = (uk: string, nl: string) => string;
 

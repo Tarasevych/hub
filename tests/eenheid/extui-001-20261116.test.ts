@@ -197,7 +197,7 @@ export async function main(): Promise<number> {
       zonderLogo.length === 0 && oudeVinkjes.length === 0 && /type='checkbox' role='switch' className='hs-schakel'/.test(hsBron), JSON.stringify({ zonderLogo, oudeVinkjes }));
     // 16.11 (Павло: «тумблери наче посіріли», «періоди — щоб візуально легко»): вимкнений вмикач щільний, увімкнений — колір сервісу;
     // строк доступу — плитки PeriodeKiezer у обох вікнах, без випадного списку.
-    const hsCss = readFileSync(join(W, 'src/extensie/host-schakelaar.css'), 'utf8');
+    const hsCss = readFileSync(join(W, 'src/extensie/BrowserEnAgenten.css'), 'utf8');
     check('schakelaar: uit = dichte baan met duidelijke rand (niet doorschijnend), aan = kleur van de dienst (--a), data-accent op de rij',
       /\.hs-schakel\{[^}]*background:color-mix\(in srgb,var\(--text,#1f2937\) 16%,var\(--surface,#fff\)\)/.test(hsCss) && !/\.hs-schakel\{[^}]*transparent\)/.test(hsCss)
       && /\.hs-schakel:checked\{background:var\(--a,var\(--ok/.test(hsCss) && /data-hs-host=\{host\} data-accent=/.test(hsBron));
@@ -221,16 +221,16 @@ export async function main(): Promise<number> {
       /priveMaxDagen: MAX_DAGEN, technischMaxMinuten: MAX_MINUTEN/.test(model) && !/'prive_max_dagen', 30,/.test(model)
       && /data-eo-grens='1'/.test(pkVeld[0]) && /href='#toegang' data-eo-grens-link='1'/.test(pkVeld[0]) && !/maxDagen \?\? 30/.test(pkVeld[0]));
     // 16.11 (Павло: «значки всі в один ряд, а не щоб одна переносилася»): плитки строку не переносяться.
-    const pkCss = readFileSync(join(W, 'src/extensie/periode-kiezer.css'), 'utf8');
+    const pkCss = readFileSync(join(W, 'src/extensie/BrowserEnAgenten.css'), 'utf8');
     check('termijn-tegels staan op één rij (geen wrap), ook «tot datum» op de telefoon', /\.pk-tegels\{display:flex;flex-wrap:nowrap/.test(pkCss) && /\.pk-tegel\{flex:1 1 0;min-width:0/.test(pkCss) && !/\.pk-tegels\{[^}]*flex-wrap:wrap/.test(pkCss));
     check('AI_SITE_HOSTS en AI_SITE_TYPES: TS (server) = JS (extensie)', JSON.stringify(shared.AI_SITE_HOSTS) === JSON.stringify(TS.AI_SITE_HOSTS) && JSON.stringify(shared.AI_SITE_TYPES) === JSON.stringify(TS.AI_SITE_TYPES));
     // Телефон: сітка сайтів не ширша за свій блок, а телефонний шар стоїть останнім у файлі (інакше пізніші правила його перекривають).
     const cssOntgr = readFileSync(join(W, 'src/extensie/ExtensieOntgrendeling.css'), 'utf8');
     const cssOntwerp = readFileSync(join(W, 'src/extensie/extensie-ontwerp.css'), 'utf8');
-    const laatsteLaag = cssOntwerp.slice(cssOntwerp.lastIndexOf('@media (max-width:560px)'));
+    const laatsteLaag = cssOntwerp.slice(cssOntwerp.lastIndexOf('@media (max-width: 640px)'));
     check('telefoon: rooster van sites past in zijn kader (min(210px,100%)) en de telefoonlaag is de laatste laag van het bestand',
       /\.eo-domeinen\{[^}]*minmax\(min\(210px,100%\),1fr\)[^}]*min-width:0/.test(cssOntgr) && !cssOntgr.includes('minmax(210px,1fr)')
-      && laatsteLaag.includes('.eo-domeinen{padding-inline:8px}') && laatsteLaag.trimEnd().endsWith('}') && !/\n\.[a-z]/.test(laatsteLaag.replace(/\n {2}/g, ' ')));
+      && /\.eo-domeinen\{padding-inline:8px\}/.test(laatsteLaag) && laatsteLaag.trimEnd().endsWith('}') && !/\n\.[a-z]/.test(laatsteLaag.replace(/\n {2,4}/g, ' ')));
     check('AI_SITE_TYPES bevat de privé-browseropdrachten (lezen, navigeren, handelen, tabbladgroepen, schermafdruk, actielogboek) maar nooit invoke/script/deep_diagnostics',
       TS.AI_SITE_TYPES.includes('browser.click') && TS.AI_SITE_TYPES.includes('browser.type') && TS.AI_SITE_TYPES.includes('browser.navigate')
       && TS.AI_SITE_TYPES.includes('browser.tab_group') && TS.AI_SITE_TYPES.includes('browser.action_log')

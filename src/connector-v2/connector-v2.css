@@ -2,9 +2,9 @@
    --muted --accent); eigen kleuren per thema hieronder. Privé (gebruiker) = blauw met persoon, technisch (beheer) = oranje met
    moersleutel; een schakelaar draagt altijd ook een pictogram (✓ / × / moersleutel / bouwhek), nooit alleen kleur. */
 .v2-kiezer,.v2-wizard,.v2-tab{--v2-g:var(--info);--v2-g-zacht:var(--info-zacht);--v2-b:var(--warn);--v2-b-zacht:var(--warn-zacht);--v2-uit:var(--muted);
-  --v2-laag:var(--ok);--v2-midden:var(--warn);--v2-hoog:#bc4c00;--v2-kritiek:var(--fout);--v2-r:10px}
+  --v2-laag:var(--ok);--v2-midden:var(--warn);--v2-hoog:color-mix(in srgb,var(--warn) 65%,var(--fout));--v2-kritiek:var(--fout);--v2-r:10px}
 .theme-dark :is(.v2-kiezer,.v2-wizard,.v2-tab){--v2-g:var(--info);--v2-g-zacht:var(--info-zacht);--v2-b:var(--warn);--v2-b-zacht:var(--warn-zacht);--v2-uit:var(--muted);
-  --v2-laag:var(--ok);--v2-midden:var(--warn);--v2-hoog:#f0883e;--v2-kritiek:var(--fout)}
+  --v2-laag:var(--ok);--v2-midden:var(--warn);--v2-hoog:color-mix(in srgb,var(--warn) 72%,var(--fout));--v2-kritiek:var(--fout)}
 .v2-kiezer{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
 :is(.v2-tab,.v2-wizard,.v2-kiezer) :is(h2,h3,h4){font-family:inherit}
 :is(.v2-tab,.v2-kiezer,.v2-agenten,.v2-agent,.v2-kant,.v2-wizard,.v2-wizard-deel,.v2-agent-rechten)>*{min-width:0}
@@ -221,8 +221,8 @@
 .v2b-filters{display:inline-flex;flex-wrap:wrap;gap:6px}
 .v2b-filters button{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
 .v2b-filters button:hover{border-color:var(--accent)}
-.v2b-filters button.is-actief{background:var(--accent);border-color:var(--accent);color:var(--accentText,#fff)}
-.v2b-filters button.is-actief .v2-teller{background:rgba(255,255,255,.35);color:var(--accentText,#fff)}
+.v2b-filters button.is-actief{background:var(--accent);border-color:var(--accent);color:var(--accentText)}
+.v2b-filters button.is-actief .v2-teller{background:rgba(255,255,255,.35);color:var(--accentText)}
 .v2b-filters button:focus-visible,.v2b-modus button:focus-visible,.v2b-presets button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .v2b-sorteer{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted);margin-left:auto}
 .v2b-sorteer select,.v2b-veld select{min-height:36px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font:inherit;padding:0 10px;max-width:100%}
@@ -253,7 +253,7 @@
 .v2b-kies{position:relative;flex:none;display:grid;place-items:center;width:26px;height:26px;cursor:pointer}
 .v2b-kies input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
 .v2b-kies span{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;border:1.5px solid var(--line);background:var(--surface);color:transparent}
-.v2b-kies input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--accentText,#fff)}
+.v2b-kies input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--accentText)}
 .v2b-kies input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 .v2b-kaart-tekst{margin:0;color:var(--muted);font-size:.85rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .v2b-kaart.is-open .v2b-kaart-tekst{display:block;-webkit-line-clamp:unset}
@@ -287,7 +287,7 @@
 .v2b-paneel h3{margin:0;font-size:1rem}
 .v2b-paneel header small{color:var(--muted);font-size:.8rem;line-height:1.35;display:block;margin-top:2px}
 .v2b-paneel-icoon{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:var(--v2-g-zacht);color:var(--v2-g)}
-.v2b-link{font-size:.82rem;font-weight:600;color:var(--accent);text-decoration:none;white-space:nowrap}
+.v2b-link{font-size:.82rem;font-weight:600;color:var(--accent);text-decoration:none;white-space:normal;overflow-wrap:anywhere}
 .v2b-link:hover{text-decoration:underline}
 .v2b-rij{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 .v2b-rij>div{flex:1;min-width:0;display:grid;gap:2px}
@@ -344,7 +344,7 @@
 .v2b-tabel .is-plus{color:var(--v2-laag);font-weight:700}
 .v2b-tabel .is-min{color:var(--v2-kritiek);font-weight:700}
 /* tekst op de accentkleur: het thema bepaalt de leesbare kleur (cyaan in licht → donkere tekst) */
-.v2b .v2-knop.is-primair,.v2b-venster .v2-knop.is-primair{color:var(--accentText,#fff)}
+.v2b .v2-knop.is-primair,.v2b-venster .v2-knop.is-primair{color:var(--accentText)}
 .v2b .v2-knop.is-primair.is-gevaar,.v2b .v2b-toepassen.is-gevaar{color:var(--text-on-vlak)}
 .v2b :is(h2,h3),.v2b-venster h3{font-weight:700}
 .v2b-kaart{align-content:start}

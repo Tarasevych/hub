@@ -197,7 +197,7 @@
 .aiz-stand-rij>.aiz-link{grid-area:link;white-space:nowrap}
 .aiz-stand .v2-kant-teller{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font-weight:600;font-size:.78rem;border:1px solid var(--aib-rand)}
 .aiz-stand .v2-kant-teller.is-slapend{opacity:.55;text-decoration:line-through}
-/* MOBIEL 21.10.2026 (stand «kleine-knop» < 40/44 px, «kleine-letter» < 12 px): tikvlak via min-height/padding = var(--tik-hoogte), geen opgeblazen iconen. */
+/* MOBIEL-BASIS-20261021 (stand «kleine-knop» < 40/44 px, «kleine-letter» < 12 px): tikvlak via min-height/padding = var(--tik-hoogte), geen opgeblazen iconen. */
 /* «Технічна сторона зараз не діє…» була 9,7 px en stond (geërfd nowrap) op één regel: kolom 748 px, canonical-workspace 787 > 390 */
 .aiz-stand-kop{min-width:0;white-space:normal}
 .aiz-stand-kop small{font-size:max(var(--tekst-mini),.8rem);overflow-wrap:anywhere}
@@ -329,6 +329,7 @@
 
 @media (forced-colors:active){.aib-status,.aib-teller{border:1px solid CanvasText}.aib-balk span{background:Highlight}}
 
+/* MOBIEL 21.10.2026: geconsolideerde mobiele tikvlakken en leesbaarheid */
 @media (max-width:640px){
   .aiz-balk{grid-template-columns:1fr}
   .aiz-bulk-deploy{grid-template-columns:1fr}

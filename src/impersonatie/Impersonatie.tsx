@@ -15,7 +15,7 @@ import { abonneerZijbalk, zijbalkServerDienst } from '../zijbalk-voorkeuren';
 import Vraag from '../tech/Vraag';
 import { HELP_IMP_AANVRAGEN, HELP_IMP_TOESTEMMING, IMPERSONATIE_MAX, IMPERSONATIE_MIN, IMPERSONATIE_STANDAARD, IMPERSONATIE_ZICHTBAAR, resterend } from '../../shared/impersonatie';
 import { impersonatieUrl, leesStaat } from './modus';
-import './impersonatie.css';
+import '../tech/tech.css';
 import HulpVraag from '../hulp/HulpVraag';
 
 export type ImpSessie = { id: string; reden: string; minuten: number; metActies: boolean; status: string; aangevraagd: number | null; besloten: number | null; eind: number | null;

@@ -80,7 +80,7 @@ export async function main(): Promise<number> {
   const вікно = lees('src/agenten/AgentVerbinden.tsx'), картка = lees('src/connector-v2/ConnectorsTab.tsx');
   check('сторінка агента читає прапорець і просить прив\'язаний ключ для cursor', /const cursorV1 = useVlag\(VLAG_CURSOR\);/.test(вікно) && /recept\(slug, \{ cursorV1 \}\)/.test(вікно) && /slug === 'cursor' \? \{ gebonden: true \} : \{\}/.test(вікно));
   check('рядок «Плагін Cursor» на картці лише з прапорцем і лише для cursor', /const cursorPlugin = useVlag\(VLAG_CURSOR\) && a\.slug === 'cursor';/.test(картка) && /data-v2-plugin='cursor'/.test(картка));
-  check('стилі рядка лише на змінних теми', (() => { const css = lees('src/connector-v2/beheer.css').split('\n').filter((r) => r.startsWith('.v2b-kaart-plugin')).join('\n'); return css.length > 0 && !/#[0-9a-f]{3,8}\b|rgb\(/i.test(css); })());
+  check('стилі рядка лише на змінних теми', (() => { const css = lees('src/connector-v2/connector-v2.css').split('\n').filter((r) => r.startsWith('.v2b-kaart-plugin')).join('\n'); return css.length > 0 && !/#[0-9a-f]{3,8}\b|rgb\(/i.test(css); })());
   check('агент cursor — той самий запис (адреса /cursor не змінена)', agentUrl('cursor') === 'https://mcp.tarasevych.com/cursor' && v2Agent('cursor').klant === 'cursor');
 
   // ---- плагін (копія публічного репозиторію)

@@ -3,19 +3,9 @@
    Kleuren komen uit de thema-tokens (ontwerp/tokens.css); donker via de thema-klasse op <html>.
    Let op: deze bestanden zijn globaal; nieuwe namen krijgen het voorvoegsel mcp- en geen namen die agents-panel.css al gebruikt. */
 .mcp-estate{--mcp-warn:var(--warn);--mcp-warn-soft:color-mix(in srgb,var(--warn) 16%,transparent);--mcp-ok-soft:color-mix(in srgb,var(--good) 14%,transparent);--mcp-bad-soft:color-mix(in srgb,var(--danger) 12%,transparent);display:grid;gap:18px;width:100%;max-width:1180px;margin:0 auto;padding:22px 24px 40px;box-sizing:border-box;min-width:0;color:var(--text);background:transparent}
-.theme-dark .mcp-estate,.theme-plum-dark .mcp-estate{--mcp-ok-soft:color-mix(in srgb,var(--good) 20%,transparent);--mcp-bad-soft:color-mix(in srgb,var(--danger) 18%,transparent)}
+.theme-dark .mcp-estate{--mcp-ok-soft:color-mix(in srgb,var(--good) 20%,transparent);--mcp-bad-soft:color-mix(in srgb,var(--danger) 18%,transparent)}
 html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"] .ag-pagina{width:100%;max-width:none;margin-inline:0}
 html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"] .ag-pagina .ag-sectie{scroll-margin-top:24px}
-@media (min-width:961px){
-  html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"]{--mcp-kolom:1180px;--mcp-rail:0px;max-width:none;margin:0;padding-left:max(24px,calc((100% - var(--mcp-kolom)) / 2));padding-right:max(24px,calc((100% - var(--mcp-kolom)) / 2))}
-  html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"]:is([data-mq-rail-zijde="rechts"],[data-mq-rail-zijde="links"]){--mcp-rail:300px}
-  html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"]:is([data-mq-rail-zijde="rechts"],[data-mq-rail-zijde="links"])[data-mq-rail-compact="ja"]{--mcp-rail:104px}
-  html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"][data-mq-rail-zijde="rechts"]{padding-right:max(var(--mcp-rail),calc((100% - var(--mcp-kolom)) / 2));padding-left:max(24px,min(calc((100% - var(--mcp-kolom)) / 2),calc(100% - var(--mcp-kolom) - var(--mcp-rail))))}
-  html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"][data-mq-rail-zijde="links"]{padding-left:max(var(--mcp-rail),calc((100% - var(--mcp-kolom)) / 2));padding-right:max(24px,min(calc((100% - var(--mcp-kolom)) / 2),calc(100% - var(--mcp-kolom) - var(--mcp-rail))))}
-  html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"][data-mq-rail-zijde="boven"]{padding-top:92px}
-  html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"][data-mq-rail-zijde="onder"]{padding-bottom:104px}
-  html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"][data-mq-rail-zijde="boven"] .ag-pagina .ag-sectie{scroll-margin-top:104px}
-}
 .mcp-estate h1,.mcp-estate h2,.mcp-estate h3,.mcp-estate p{margin:0}
 .mcp-estate h1{font-size:clamp(1.5rem,3vw,2rem);line-height:1.15;letter-spacing:-.02em;font-weight:750;color:var(--text)}
 .mcp-estate h2{font-size:1.02rem;line-height:1.3;font-weight:700;color:var(--text)}
@@ -26,14 +16,12 @@ html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.m
 .mcp-lead{color:var(--muted);line-height:1.5;max-width:70ch;font-size:.96rem}
 .mcp-meta{color:var(--muted);font-size:.84rem;line-height:1.4}
 .mcp-code{font-family:ui-monospace,Consolas,monospace;font-size:.84rem;font-weight:650;overflow-wrap:anywhere}
-
 /* paginakop: icoon, titel, één zin, en eventueel een knop rechts */
 .mcp-page-head{display:flex;align-items:center;gap:14px 16px;flex-wrap:wrap}
 .mcp-page-icon{display:inline-grid;place-items:center;width:50px;height:50px;border-radius:16px;background:var(--accent-soft);color:var(--accent);flex:0 0 auto}
 .mcp-page-icon svg{width:24px;height:24px}
 .mcp-page-text{display:grid;gap:4px;flex:1 1 200px;min-width:0}
 .mcp-page-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:auto}
-
 /* blokken: één kaart per onderwerp, met kop (icoon, titel, uitleg, acties) en inhoud */
 .mcp-block{display:grid;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:16px}
 .mcp-block-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line)}
@@ -48,18 +36,15 @@ html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.m
 .mcp-block.tone-bad{border-color:color-mix(in srgb,var(--danger) 55%,var(--line))}
 .mcp-block-sub{display:grid;gap:10px;padding-top:14px;border-top:1px solid var(--line)}
 .mcp-block-sub:first-child{padding-top:0;border-top:0}
-
 /* getallen: één groot cijfer met een korte uitleg eronder */
 .mcp-stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
 .mcp-stat{display:grid;gap:6px;min-width:0;padding:16px 18px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
 .mcp-stat strong{font-size:1.6rem;line-height:1;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--text);overflow-wrap:anywhere}
 .mcp-stat span{color:var(--muted);font-size:.86rem;line-height:1.35}
-
 /* drie naast elkaar op breed scherm, onder elkaar op telefoon */
 .mcp-cols{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .mcp-cols.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .mcp-btn svg{width:16px;height:16px;flex:0 0 auto}
-
 /* lijsten: rijen met scheidingslijn, geen losse kaartjes */
 .mcp-list{list-style:none;margin:0;padding:0;display:grid}
 .mcp-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 14px;padding:12px 0;border-top:1px solid var(--line)}
@@ -72,8 +57,6 @@ html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.m
 .mcp-item-main b{font-weight:650;color:var(--text);overflow-wrap:anywhere}
 .mcp-item-main small,.mcp-item-main span{color:var(--muted);font-size:.86rem;line-height:1.4;overflow-wrap:anywhere}
 .mcp-item-aside{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-@media(max-width:600px){.mcp-item{grid-template-columns:auto minmax(0,1fr)}.mcp-item-aside{grid-column:2;justify-content:flex-start}}
-
 /* statuslabels: korte, gewone woorden met een puntje */
 .mcp-badge{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:3px 10px 3px 8px;border-radius:999px;font-size:.78rem;font-weight:650;line-height:1.3;white-space:nowrap;background:var(--mcp-ok-soft);color:var(--good)}
 .mcp-badge i{display:inline-block;width:7px;height:7px;border-radius:99px;background:currentColor}
@@ -82,7 +65,6 @@ html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.m
 .mcp-badge.wait{background:var(--mcp-warn-soft);color:var(--mcp-warn)}
 .mcp-badge.bad{background:var(--mcp-bad-soft);color:var(--danger)}
 .mcp-badge.off{background:var(--surface);color:var(--muted)}
-
 /* knoppen en velden: één hoogte en één stijl; primair = accent, ghost = omlijnd */
 .mcp-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}
 .mcp-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border-radius:12px;border:1px solid var(--accent);background:var(--accent);color:var(--accentText);font:inherit;font-size:.92rem;font-weight:650;line-height:1.2;text-decoration:none;cursor:pointer;transition:filter .12s,background .12s}
@@ -101,7 +83,6 @@ textarea.mcp-input{min-height:96px;resize:vertical;line-height:1.45}
 .mcp-choice button+button{border-left:1px solid var(--line)}
 .mcp-choice button[aria-pressed=true]{background:var(--accent-soft);color:var(--text)}
 .mcp-choice button:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:-3px}
-
 /* teksten en codeblokken */
 .mcp-url{font-family:ui-monospace,Consolas,monospace;font-size:.82rem;color:var(--muted);overflow-wrap:anywhere}
 .mcp-out{margin:0;padding:12px 14px;border-radius:12px;background:var(--surface);color:var(--text);font-family:ui-monospace,Consolas,monospace;font-size:.82rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:320px}
@@ -112,16 +93,13 @@ textarea.mcp-input{min-height:96px;resize:vertical;line-height:1.45}
 .mcp-note b{font-weight:650}
 .mcp-error{margin:4px 0;font-size:.88rem;color:var(--danger);overflow-wrap:anywhere}
 .mcp-live{margin:4px 0;font-size:.88rem;color:var(--accent);font-weight:600;overflow-wrap:anywhere}
-
 /* lege staten: zeggen wat er nog ontbreekt en wat de volgende stap is */
 .mcp-empty{display:grid;justify-items:center;gap:8px;padding:22px 16px;border-radius:14px;background:var(--surface);color:var(--muted);text-align:center;font-size:.92rem;line-height:1.45}
 .mcp-empty svg{width:28px;height:28px;color:var(--accent);opacity:.85}
 .mcp-empty p{max-width:52ch}
-
 /* tegels voor de controles en de lijst met tags */
 .mcp-chips{display:flex;flex-wrap:wrap;gap:6px}
 .mcp-chips span{font-family:ui-monospace,Consolas,monospace;font-size:.78rem;padding:4px 9px;border-radius:9px;background:var(--surface);color:var(--text)}
-
 /* schakelaars per recht */
 .mcp-perms{display:grid}
 .mcp-perm{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:13px 0;border-top:1px solid var(--line)}
@@ -142,13 +120,11 @@ textarea.mcp-input{min-height:96px;resize:vertical;line-height:1.45}
 .mcp-toggle[aria-checked="true"] i{transform:translateX(18px);background:var(--accentText)}
 .mcp-toggle:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
 .mcp-toggle:disabled{opacity:.45;cursor:default}
-
 /* kolommen en groepen binnen de Agenten-pagina */
 .mcp-doors{display:grid;gap:18px;min-width:0}
 .mcp-group{display:grid;gap:10px;min-width:0}
 .mcp-group+.mcp-group{padding-top:16px;border-top:1px solid var(--line)}
 .mcp-group-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-
 /* speelveld: lijst met hulpmiddelen links, aanroep rechts */
 .mcp-play{display:grid;gap:14px;grid-template-columns:minmax(200px,260px) minmax(0,1fr);align-items:start}
 .mcp-toolnav{display:grid;gap:4px;padding:8px;max-height:560px;overflow:auto}
@@ -158,8 +134,6 @@ textarea.mcp-input{min-height:96px;resize:vertical;line-height:1.45}
 .mcp-toolnav button:hover{background:var(--surface)}
 .mcp-toolnav button.on{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
 .mcp-toolnav button:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px}
-@media(max-width:800px){.mcp-play{grid-template-columns:minmax(0,1fr)}.mcp-toolnav{max-height:none;grid-auto-flow:column;grid-auto-columns:minmax(180px,80%);overflow-x:auto;overflow-y:hidden}}
-
 /* bord: vier kolommen met plat Nederlands/Oekraïens als titel */
 .mcp-board{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start}
 .mcp-col{display:grid;gap:8px;align-content:start;min-width:0;padding:10px;border-radius:14px;background:var(--surface)}
@@ -173,7 +147,6 @@ textarea.mcp-input{min-height:96px;resize:vertical;line-height:1.45}
 .mcp-move:disabled{opacity:.45;cursor:not-allowed}
 .mcp-compose{display:grid;gap:10px;min-width:0}
 .mcp-compose-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-
 /* archief: stappen met een ring en een verbindingslijn */
 .mcp-track{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .mcp-track-step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;position:relative;padding:6px 8px;border-radius:12px}
@@ -194,9 +167,205 @@ textarea.mcp-input{min-height:96px;resize:vertical;line-height:1.45}
 .mcp-bar-row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:.86rem;color:var(--muted)}
 .mcp-bar-row b{color:var(--text);font-variant-numeric:tabular-nums}
 .mcp-archive-state{font-size:.86rem;color:var(--muted)}
+/* MOBIEL-BASIS-20261021: «Оновити» (icoon) in de kop van kaartblokken was 16×16 */
+/* Pagina «Додатки на вашому залізі» (mcp-dienst, tab apps). Kleuren uit het thema (licht/donker), contrast ≥ 4.5:1 voor tekst. */
+.mapps{display:grid;gap:18px;padding:0;color:var(--text)}
+.mapps h1{display:flex;align-items:center;gap:10px;margin:4px 0 6px;font-size:clamp(1.6rem,3.6vw,2.3rem);letter-spacing:-.02em}
+.mapps h1 svg{width:1.1em;height:1.1em;color:var(--accent)}
+.mapps h2{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:1.2rem}
+.mapps h2 svg,.mapps summary svg,.mapps button svg{width:18px;height:18px;flex:0 0 auto}
+.mapps h3{display:flex;align-items:center;gap:8px;margin:12px 0 8px;font-size:1.02rem}
+.mapps-kaart{background:var(--panel);border-radius:16px;padding:16px 18px;box-shadow:0 0 0 1px var(--line, rgba(100,116,139,.32));max-width:920px}
+.mapps-geheim{box-shadow:0 0 0 2px var(--accent)}
+.mapps-rij{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.mapps-rij h2{margin:0}
+.mapps button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:10px;font:inherit;cursor:pointer}
+.mapps button[disabled]{opacity:.55;cursor:not-allowed}
+.mapps-feiten{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 16px;margin:0 0 12px}
+.mapps-feiten div{display:grid;gap:2px}
+.mapps-feiten dt{font-size:.78rem;color:var(--muted)}
+.mapps-feiten dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.mapps form{display:grid;gap:8px;max-width:560px}
+.mapps label{font-weight:600}
+.mapps input[type=password]{min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line, rgba(100,116,139,.32));background:var(--surface);color:var(--text);font:inherit}
+.mapps input[type=password]:focus-visible,.mapps button:focus-visible,.mapps a:focus-visible,.mapps summary:focus-visible,.mapps-log:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.mapps-hint{display:block;font-size:.86rem;color:var(--muted);line-height:1.45;margin:4px 0 0}
+.mapps-uitleg{margin:0 0 12px;line-height:1.5}
+.mapps-live:empty{display:none}
+.mapps-melding{margin:0;padding:10px 14px;border-radius:10px;line-height:1.45;max-width:920px}
+.mapps-ok{background:color-mix(in srgb,var(--ok-vlak) 14%,var(--panel));color:var(--text);box-shadow:inset 3px 0 0 #15803d}
+.mapps-fout{background:color-mix(in srgb,var(--fout-vlak) 12%,var(--panel));color:var(--text);box-shadow:inset 3px 0 0 #dc2626}
+.mapps-info{background:var(--surface);color:var(--text)}
+.mapps-lijst{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.mapps-lijst li{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.mapps-apparaat + .mapps-apparaat{border-top:1px solid var(--line, rgba(100,116,139,.32));margin-top:10px}
+.mapps-apps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.mapps-apps > li{display:grid;gap:6px;padding:12px;border-radius:12px;background:var(--surface)}
+.mapps-app-kop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mapps-badge{padding:2px 8px;border-radius:999px;font-size:.76rem;font-weight:600}
+.mapps-badge.aan{background:color-mix(in srgb,var(--ok-vlak) 18%,transparent);color:var(--text)}
+.mapps-badge.uit{background:color-mix(in srgb,var(--warn-vlak) 18%,transparent);color:var(--text)}
+.mapps-dim{color:var(--muted);font-size:.86rem}
+.mapps a{color:var(--accent);display:inline-flex;align-items:center;gap:4px;overflow-wrap:anywhere}
+.mapps a svg{width:14px;height:14px}
+.mapps-knoppen{display:flex;flex-wrap:wrap;gap:8px}
+.mapps-log{margin:0;max-height:320px;overflow:auto;padding:10px 12px;border-radius:10px;background:#0b0f14;color:#e6edf3;font:12px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.mapps details{border-top:1px solid var(--line, rgba(100,116,139,.32));padding:10px 0}
+.mapps summary{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;min-height:36px}
+.mapps-stappen{margin:8px 0 0;padding-left:22px;display:grid;gap:10px;line-height:1.5}
+.mapps-stappen pre{margin:6px 0 0;padding:8px 10px;border-radius:8px;background:var(--surface);overflow-x:auto}
+.mapps-stappen code,.mapps code{font-family:ui-monospace,Consolas,monospace;font-size:.86rem}
+.mapps-regels{margin:12px 0 0;padding-left:20px;display:grid;gap:6px;color:var(--muted);line-height:1.5}
+.mapps-status{margin:0;font-weight:600}
+/* Panel: meta per app, bewaking, bevestiging verwijderen */
+.mapps-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 14px;margin:2px 0 4px}
+.mapps-meta div{display:grid;gap:1px;min-width:0}
+.mapps-meta dt{font-size:.75rem;color:var(--muted)}
+.mapps-meta dd{margin:0;overflow-wrap:anywhere;font-size:.9rem}
+.mapps-gezond{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:600;padding:2px 8px;border-radius:999px}
+.mapps-gezond svg{width:14px;height:14px}
+.mapps-gezond.ok{background:color-mix(in srgb,var(--ok-vlak) 16%,transparent);color:var(--text)}
+.mapps-gezond.nee{background:color-mix(in srgb,var(--fout-vlak) 16%,transparent);color:var(--text)}
+.mapps-bevestig{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--fout-vlak) 10%,var(--panel));font-size:.9rem}
+.mapps .mapps-gevaar{background:var(--fout-vlak);color:var(--text-on-vlak);border:0}
+.mapps-melding{display:grid;gap:8px}
+.mapps-geheim{display:grid;gap:10px}
+.mapps-geheim-kop{display:flex;align-items:center;gap:8px;margin:0;font-weight:700;font-size:1.05rem}
+.mapps-geheim form{display:grid;gap:8px}
+.mapps-geheim input[type=password]{min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line, rgba(100,116,139,.32));background:var(--surface);color:var(--text);font:inherit}
+.mapps-geheim button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:10px;font:inherit;cursor:pointer}
+/* «Підключити цей сервер» */
+.mapps-server{display:grid;gap:12px}
+.mapps-server h2{margin:0}
+.mapps-server p{margin:0;line-height:1.5}
+.mapps-keuze{border:1px solid var(--line, rgba(100,116,139,.32));border-radius:12px;padding:10px 14px;display:grid;gap:10px;margin:0}
+.mapps-keuze legend{font-weight:700;padding:0 6px}
+.mapps-vink{display:flex;gap:10px;align-items:flex-start;line-height:1.45;font-weight:400}
+.mapps-vink input{margin-top:4px;width:18px;height:18px;flex:0 0 auto}
+.mapps-sub{display:grid;gap:8px;margin-left:28px}
+.mapps-sub label{display:grid;gap:4px;font-weight:600;font-size:.9rem}
+.mapps-sub label.mapps-vink{display:flex;font-weight:400}
+.mapps-sub input:not([type=checkbox]),.mapps-sub select{min-height:40px;padding:8px 10px;border-radius:10px;border:1px solid var(--line, rgba(100,116,139,.32));background:var(--surface);color:var(--text);font:inherit;max-width:460px}
+.mapps-sub input[aria-invalid=true]{border-color:var(--fout);box-shadow:0 0 0 1px #dc2626}
+.mapps-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mapps-chips button{min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid var(--line, rgba(100,116,139,.32));background:transparent;color:var(--text);font:inherit;cursor:pointer}
+.mapps-chips button.is-aan{background:color-mix(in srgb,var(--accent) 22%,transparent);border-color:var(--accent);font-weight:700}
+.mapps-waarschuwing{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--warn-vlak) 14%,var(--panel));line-height:1.45}
+.mapps-waarschuwing svg{flex:0 0 auto;width:18px;height:18px;margin-top:2px}
+.mapps-commando{display:grid;gap:8px}
+.mapps-commando pre{margin:0;padding:10px 12px;border-radius:10px;background:#0b0f14;color:#e6edf3;overflow-x:auto;font:13px/1.5 ui-monospace,Consolas,monospace;white-space:pre}
+.mapps-server button,.mapps-commando button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:10px;font:inherit;cursor:pointer}
+.mapps-server svg{width:18px;height:18px}
+.mapps-server .mapps-chips svg{display:none}
+/* Venster «Секрет для додатка»: eigen binnenruimte en een duidelijke hoofdknop */
+.mapps-geheim{padding:14px 18px 18px}
+.mapps-geheim .mapps-feiten{margin:0}
+.mapps-geheim button[type=submit]{background:var(--accent,#15803d);color:var(--accentText,#fff);border:0;font-weight:700}
+.mapps-geheim button[type=submit][disabled]{opacity:.55}
+.mapps-geheim label{font-weight:600}
+.mbk{display:grid;gap:10px}
+.mbk-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mbk-head h2{display:flex;align-items:center;gap:8px;margin:0}
+.mbk-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.mbk-list>li{border:1px solid var(--line,#d6dde4);border-radius:12px;padding:8px 12px}
+.mbk-list>li.is-partial{border-color:color-mix(in srgb,var(--warn) 50%,var(--line,#d6dde4))}
+.mbk-list summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer;min-height:32px}
+.mbk-when{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.mbk-meta{color:var(--muted,#64748b);font-size:.82rem}
+.mbk-badge{display:inline-flex;align-items:center;gap:3px;padding:0 8px;border-radius:99px;border:1px solid var(--line,#cbd5e1);font-size:.75rem}
+.mbk-badge.ok{border-color:var(--ok);color:var(--ok)}
+.mbk-badge.warn{border-color:var(--warn);color:var(--warn)}
+.mbk-files{list-style:none;margin:8px 0 2px;padding:0;display:grid;gap:6px}
+.mbk-files li{display:flex;align-items:center;gap:10px}
+.mbk-files li>span{display:grid;flex:1;min-width:0}
+.mbk-files small{color:var(--muted,#64748b);overflow-wrap:anywhere;word-break:normal}
+.mbk-error{color:var(--fout);margin:0}
+.mbk-note,.mbk-busy{color:var(--muted,#64748b);font-size:.82rem;margin:0}
+.mcp-live{margin:4px 0;font-size:.86rem;color:var(--accent);font-weight:600;word-break:break-word}
+.mcp-error{margin:4px 0;font-size:.86rem;color:var(--fout)}
+.mbk-spin{animation:mbk-rot 1s linear infinite}
+@keyframes mbk-rot{to{transform:rotate(360deg)}}
+.mbk-list summary:focus-visible{outline:3px solid color-mix(in srgb,var(--accent,#2563eb) 45%,transparent);outline-offset:2px;border-radius:10px}
+.mcp-consent-adres code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+.hub-tools-wrap {
+  display: grid;
+  gap: 14px;
+}
+.mcp-consent-adres code {
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  background-image: none;
+}
+.canonical-chrome[data-surface-model="flat-content"] .canonical-content .mcp-maquette-wikkel[data-mq-dienst="mcp"] :is(.mapps-kop, .mapps-kaart, .mapps-melding, .mapps-apps > li, .mbk-list > li):not([role="dialog"]):not(.auth-card):not([data-mq-u1]):not([data-mq-u2]):not([data-mq-u3]):not([data-mq-u4]):not([data-mq-u5]):not([data-mq-u6]):not([data-mq-u7]):not([data-mq-u8]):not([data-mq-u9]):not([data-mq-u10]):not([data-mq-u11]):not([data-mq-u12]) {
+  border: 1px solid var(--line);
+  border-radius: var(--mq-straal-kaart);
+  box-shadow:
+    inset 0 1px 0 transparent,
+    var(--mq-schaduw-zacht);
+}
+.mapps-kop {
+  padding: 20px 24px;
+  border-radius: var(--mq-straal-kaart);
+  border: 1px solid var(--line);
+  background:
+    var(--panel);
+  box-shadow:
+    inset 0 1px 0 transparent,
+    var(--mq-schaduw-zacht);
+}
+.canonical-chrome[data-surface-model="flat-content"] .canonical-content .mcp-maquette-wikkel[data-mq-dienst="mcp"] :is(.mapps-kop, .mapps-kaart, .mapps-melding, .mapps-apps > li, .mapps-keuze, .mapps-commando, .mbk-list > li):not([role="dialog"]):not(.auth-card):not([data-mq-u1]):not([data-mq-u2]):not([data-mq-u3]):not([data-mq-u4]):not([data-mq-u5]):not([data-mq-u6]):not([data-mq-u7]):not([data-mq-u8]):not([data-mq-u9]):not([data-mq-u10]):not([data-mq-u11]):not([data-mq-u12]) {
+  border: 1px solid var(--line);
+  border-inline: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: none;
+}
+.mcp-maquette-wikkel .mapps > .mapps-kop:not(:has(button, a, input, select)) {
+  display: none;
+}
+.mapps-kop {
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  background-image: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 
-@media(max-width:900px){.mcp-board{grid-template-columns:repeat(2,minmax(0,1fr))}.mcp-cols,.mcp-cols.two{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:560px){
+@media(prefers-reduced-motion:reduce){.mcp-estate *{transition:none!important}}
+
+@media(prefers-reduced-motion:reduce){.mbk-spin{animation:none}}
+
+@media (min-width:961px){
+  html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"]{--mcp-kolom:1180px;--mcp-rail:0px;max-width:none;margin:0;padding-left:max(24px,calc((100% - var(--mcp-kolom)) / 2));padding-right:max(24px,calc((100% - var(--mcp-kolom)) / 2))}
+  html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"]:is([data-mq-rail-zijde="rechts"],[data-mq-rail-zijde="links"]){--mcp-rail:300px}
+  html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"]:is([data-mq-rail-zijde="rechts"],[data-mq-rail-zijde="links"])[data-mq-rail-compact="ja"]{--mcp-rail:104px}
+  html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"][data-mq-rail-zijde="rechts"]{padding-right:max(var(--mcp-rail),calc((100% - var(--mcp-kolom)) / 2));padding-left:max(24px,min(calc((100% - var(--mcp-kolom)) / 2),calc(100% - var(--mcp-kolom) - var(--mcp-rail))))}
+  html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"][data-mq-rail-zijde="links"]{padding-left:max(var(--mcp-rail),calc((100% - var(--mcp-kolom)) / 2));padding-right:max(24px,min(calc((100% - var(--mcp-kolom)) / 2),calc(100% - var(--mcp-kolom) - var(--mcp-rail))))}
+  html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"][data-mq-rail-zijde="boven"]{padding-top:92px}
+  html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"][data-mq-rail-zijde="onder"]{padding-bottom:104px}
+  html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"][data-mq-rail-zijde="boven"] .ag-pagina .ag-sectie{scroll-margin-top:104px}
+}
+
+@media(max-width: 960px){.mcp-play{grid-template-columns:minmax(0,1fr)}.mcp-toolnav{max-height:none;grid-auto-flow:column;grid-auto-columns:minmax(180px,80%);overflow-x:auto;overflow-y:hidden}}
+
+@media(max-width: 960px){.mcp-board{grid-template-columns:repeat(2,minmax(0,1fr))}.mcp-cols,.mcp-cols.two{grid-template-columns:minmax(0,1fr)}}
+
+@media (max-width:960px){html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"] .ag-pagina .ag-sectie{scroll-margin-top:76px}html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"]>.mq-anker-onderbalk{margin-bottom:0}}
+
+/* MOBIEL 21.10.2026: geconsolideerde mobiele tikvlakken en leesbaarheid */
+@media(max-width: 640px){.mcp-item{grid-template-columns:auto minmax(0,1fr)}.mcp-item-aside{grid-column:2;justify-content:flex-start}}
+
+@media(max-width: 640px){
   .mcp-estate{padding:16px 16px 32px;gap:14px}
   .mcp-page-icon{width:44px;height:44px;border-radius:14px}
   .mcp-page-actions{margin-left:0;width:100%}
@@ -211,7 +380,17 @@ textarea.mcp-input{min-height:96px;resize:vertical;line-height:1.45}
   .mcp-form .mcp-btn,.mcp-compose-row .mcp-btn{flex:1 1 100%}
   .mcp-perm{gap:12px}
 }
-/* MOBIEL 21.10.2026: «Оновити» (icoon) in de kop van kaartblokken was 16×16 */
-@media (max-width:700px){.mbk-head .mcp-ghost{display:inline-grid;place-items:center;min-width:var(--tik-hoogte);min-height:var(--tik-hoogte)}}
-@media (max-width:960px){html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"] .ag-pagina .ag-sectie{scroll-margin-top:76px}html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"]>.mq-anker-onderbalk{margin-bottom:0}}
-@media(prefers-reduced-motion:reduce){.mcp-estate *{transition:none!important}}
+
+@media (max-width: 640px){.mbk-head .mcp-ghost{display:inline-grid;place-items:center;min-width:var(--tik-hoogte);min-height:var(--tik-hoogte)}}
+
+@media (max-width:640px){.mapps-kaart{padding:14px}.mapps button{flex:1 1 auto;justify-content:center}}
+
+@media (max-width: 640px) {
+  .mapps-kop {
+    padding: 16px;
+  }
+
+  .mapps-kop {
+    padding: 10px 14px;
+  }
+}

@@ -8,9 +8,9 @@
 .wbc-bewerken .wbc-item{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;outline:1px dashed color-mix(in srgb,currentColor 35%,transparent);outline-offset:2px}
 .wbc-bewerken .wbc-item img{-webkit-user-drag:none}
 /* SITE-001 P51: Selectiegloed (.wbc-gekozen) uitsluitend in de bewerkmodus (.wbc-bewerken), zodat na klikken op «Готово» geen enkel blok nog oplicht. */
-.wbc-bewerken .wbc-item:focus-visible,.wbc-bewerken .wbc-item.wbc-gekozen{outline:3px solid var(--focus)!important;outline-offset:2px}
-.wbc-vast{cursor:default!important}
-.wbc-bezig{cursor:grabbing!important;box-shadow:0 12px 32px rgb(0 0 0/.28);opacity:.94}
+.wbc.wbc-bewerken .wbc-item:focus-visible,.wbc.wbc-bewerken .wbc-item.wbc-gekozen,.wbc-bewerken .wbc-item.wbc-gekozen{outline:3px solid var(--focus);outline-offset:2px}
+.wbc .wbc-item.wbc-vast,.wbc-vast{cursor:default}
+.wbc .wbc-item.wbc-bezig,.wbc-bezig{cursor:grabbing;box-shadow:0 12px 32px rgb(0 0 0/.28);opacity:.94}
 .wbc-gebaar,.wbc-gebaar *{user-select:none;-webkit-user-select:none}
 .wbc-geest{position:absolute;z-index:8000;border:2px dashed var(--focus);border-radius:var(--radius-2,12px);background:color-mix(in srgb,var(--focus) 12%,transparent);pointer-events:none}
 .wbc-geest-ongeldig{border-color:var(--fout);background:color-mix(in srgb,var(--fout-vlak) 12%,transparent)}
@@ -48,7 +48,7 @@
 .wbc-menu-tabs button{min-height:28px;padding:2px 4px;text-align:center;border:0;border-radius:7px;background:transparent;color:inherit;font:inherit;font-size:.72rem;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;opacity:.76}
 .wbc-menu-tabs button.is-actief{background:var(--panel);opacity:1;box-shadow:0 1px 4px rgb(0 0 0/.14)}
 .wbc-menu-paneel{display:flex;flex-direction:column;gap:3px}
-.wbc-menu-paneel[hidden]{display:none!important}
+.wbc .wbc-menu-paneel[hidden],.wbc-menu-paneel[hidden]{display:none}
 .wbc-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 .wbc-menu-sectie-label{padding:4px 6px 2px;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;opacity:.68}
 .wbc-menu-paneel button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 10px;text-align:left;background:color-mix(in srgb,currentColor 4%,transparent);border:1px solid transparent;border-radius:8px;color:inherit;font:inherit;font-size:.82rem;cursor:pointer}
@@ -67,15 +67,15 @@
 .wbc-item[data-box-thema="violet"]{--box-accent:#8b5cf6}
 .wbc-item[data-box-thema="robijn"]{--box-accent:#f43f5e}
 .wbc-item[data-box-thema="grafiet"]{--box-accent:#64748b}
-.wbc-item[data-box-thema] :is(.wb-tegel.is-kaart,.wb-begroeting,.wb-tip,.wb3-map-blok,.map-tegel,.sc-tegel){border-color:color-mix(in srgb,var(--box-accent) 52%,var(--wb-glas-rand,currentColor))!important;background:linear-gradient(155deg,color-mix(in srgb,var(--box-accent) 18%,var(--panel)) 0%,color-mix(in srgb,var(--box-accent) 7%,var(--panel)) 100%)!important}
-.wbc-item[data-box-thema] :is(.wb-tegel-icoon,.wb-snel-icoon){color:var(--box-accent)!important;border-color:color-mix(in srgb,var(--box-accent) 42%,transparent)!important;background:color-mix(in srgb,var(--box-accent) 15%,transparent)!important}
-.wbc-item[data-box-vulling="glas"] :is(.wb-tegel.is-kaart,.wb-begroeting,.wb-tip,.wb3-map-blok){background:color-mix(in srgb,var(--box-accent,var(--panel)) 12%,color-mix(in srgb,var(--panel) 72%,transparent))!important;backdrop-filter:blur(22px)!important;-webkit-backdrop-filter:blur(22px)!important}
-.wbc-item[data-box-vulling="helder"] :is(.wb-tegel.is-kaart,.wb-begroeting,.wb-tip,.wb3-map-blok){background:color-mix(in srgb,var(--box-accent,var(--panel)) 10%,color-mix(in srgb,var(--panel) 38%,transparent))!important;backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important}
-.wbc-item[data-box-vulling="solide"] :is(.wb-tegel.is-kaart,.wb-begroeting,.wb-tip,.wb3-map-blok){background:color-mix(in srgb,var(--box-accent,var(--panel)) 16%,var(--panel))!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.wbc-item[data-box-animatie="gloed"] :is(.wb-tegel.is-kaart,.wb-begroeting,.wb-tip,.wb3-map-blok){box-shadow:0 0 24px color-mix(in srgb,var(--box-accent,var(--accent)) 34%,transparent),var(--schaduw-1)!important}
+.wbc .wbc-item[data-box-thema] :is(.wb-tegel.is-kaart,.wb-begroeting,.wb-tip,.wb3-map-blok,.map-tegel,.sc-tegel){border-color:color-mix(in srgb,var(--box-accent) 52%,var(--wb-glas-rand,currentColor));background:linear-gradient(155deg,color-mix(in srgb,var(--box-accent) 18%,var(--panel)) 0%,color-mix(in srgb,var(--box-accent) 7%,var(--panel)) 100%)}
+.wbc .wbc-item[data-box-thema] :is(.wb-tegel-icoon,.wb-snel-icoon){color:var(--box-accent);border-color:color-mix(in srgb,var(--box-accent) 42%,transparent);background:color-mix(in srgb,var(--box-accent) 15%,transparent)}
+.wbc .wbc-item[data-box-vulling="glas"] :is(.wb-tegel.is-kaart,.wb-begroeting,.wb-tip,.wb3-map-blok){background:color-mix(in srgb,var(--box-accent,var(--panel)) 12%,color-mix(in srgb,var(--panel) 72%,transparent));backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.wbc .wbc-item[data-box-vulling="helder"] :is(.wb-tegel.is-kaart,.wb-begroeting,.wb-tip,.wb3-map-blok){background:color-mix(in srgb,var(--box-accent,var(--panel)) 10%,color-mix(in srgb,var(--panel) 38%,transparent));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.wbc .wbc-item[data-box-vulling="solide"] :is(.wb-tegel.is-kaart,.wb-begroeting,.wb-tip,.wb3-map-blok){background:color-mix(in srgb,var(--box-accent,var(--panel)) 16%,var(--panel));backdrop-filter:none;-webkit-backdrop-filter:none}
+.wbc .wbc-item[data-box-animatie="gloed"] :is(.wb-tegel.is-kaart,.wb-begroeting,.wb-tip,.wb3-map-blok){box-shadow:0 0 24px color-mix(in srgb,var(--box-accent,var(--accent)) 34%,transparent),var(--schaduw-1)}
 @keyframes wbc-box-puls{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--box-accent,var(--accent)) 0%,transparent)}50%{box-shadow:0 0 22px 2px color-mix(in srgb,var(--box-accent,var(--accent)) 36%,transparent)}}
 .wbc-item[data-box-animatie="puls"] :is(.wb-tegel.is-kaart,.wb-begroeting,.wb-tip,.wb3-map-blok){animation:wbc-box-puls 3.2s ease-in-out infinite}
-.wbc-item[data-box-animatie="stil"],.wbc-item[data-box-animatie="stil"] *{transition:none!important;animation:none!important}
+.wbc .wbc-item[data-box-animatie="stil"],.wbc .wbc-item[data-box-animatie="stil"] *{transition:none;animation:none}
 /* SITE-001 P52: Центрування та вирівнювання вмісту всередині бокса по горизонталі (data-box-inhoud-x) та вертикалі (data-box-inhoud-y) */
 .wbc-item[data-box-inhoud-x] .wb-tegel-inhoud,.wbc-item[data-box-inhoud-y] .wb-tegel-inhoud{display:flex;flex-direction:column}
 .wbc-item[data-box-inhoud-y="boven"] .wb-tegel-inhoud{justify-content:flex-start}
@@ -122,14 +122,14 @@
 .wbc-veld-actief{cursor:ns-resize}
 @media (pointer:coarse){.wbc-veld-greep{width:88px;height:28px}.wbc-veld-passend{min-height:36px}}
 @media (forced-colors:active){.wbc-veld-greep,.wbc-veld-passend{border:2px solid CanvasText}.wbc-veld:hover::before,.wbc-veld-actief::before{border-bottom-color:Highlight}}
-.wbc-item:is(:has([aria-expanded="true"]),:has(details[open])){z-index:8050!important}
-.wbc-item:is(:has([aria-expanded="true"]),:has(details[open])) :is(.wbc-inhoud,.wb-tegel){overflow:visible!important}
+.wbc .wbc-item:is(:has([aria-expanded="true"]),:has(details[open])){z-index:8050}
+.wbc .wbc-item:is(:has([aria-expanded="true"]),:has(details[open])) :is(.wbc-inhoud,.wb-tegel){overflow:visible}
 /* SITE-001 P52: Фірмові спливні підказки в стилі сайту ([data-tooltip]) замість системних білих віконець браузера (title) */
 .wbc [data-tooltip]{position:relative}
 .wbc .wbc-greep[data-tooltip]{position:absolute}
 .wbc [data-tooltip]::after{content:attr(data-tooltip);position:absolute;z-index:9200;bottom:calc(100% + 8px);left:50%;translate:-50% 4px;width:max-content;max-width:260px;padding:6px 10px;border:1px solid color-mix(in srgb,var(--focus) 38%,var(--line,currentColor));border-radius:10px;background:color-mix(in srgb,var(--panel) 94%,var(--bg,#0f172a));color:var(--text);box-shadow:0 10px 28px rgb(0 0 0/.28);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:.75rem;font-weight:600;line-height:1.35;text-align:center;white-space:normal;opacity:0;pointer-events:none;transition:opacity .15s ease,translate .15s ease}
 .wbc [data-tooltip]:hover::after,.wbc [data-tooltip]:focus-visible::after{opacity:1;translate:-50% 0}
-.wbc-gebaar [data-tooltip]::after{opacity:0!important}
+.wbc.wbc-gebaar [data-tooltip]::after,.wbc-gebaar .wbc [data-tooltip]::after{opacity:0}
 .wbc :is(.wbc-greep-n,.wbc-greep-ne,.wbc-greep-nw)[data-tooltip]::after{bottom:auto;top:calc(100% + 8px)}
 .wbc :is(.wbc-greep-e,.wbc-duw-e,.wbc-greep-ne,.wbc-greep-se)[data-tooltip]::after{left:auto;right:0;translate:0 4px}
 .wbc :is(.wbc-greep-e,.wbc-duw-e,.wbc-greep-ne,.wbc-greep-se)[data-tooltip]:hover::after{translate:0 0}

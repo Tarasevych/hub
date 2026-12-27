@@ -1067,10 +1067,6 @@
       "nieuw": "src/taal-vlag.css"
     },
     {
-      "oud": "src/mail-ai-toolbar.css",
-      "nieuw": "src/mail-ai-werkbalk.css"
-    },
-    {
       "oud": "src/mail-archive-capabilities.ts",
       "nieuw": "src/mail-archief-mogelijkheden.ts"
     },
@@ -1135,10 +1131,6 @@
       "nieuw": "src/mail-kleur-palet.ts"
     },
     {
-      "oud": "src/mail-color-swatches.css",
-      "nieuw": "src/mail-kleurstalen.css"
-    },
-    {
       "oud": "src/mail-compose-api.ts",
       "nieuw": "src/mail-opstel-api.ts"
     },
@@ -1159,20 +1151,12 @@
       "nieuw": "src/mail-database-inhoud.ts"
     },
     {
-      "oud": "src/mail-date-periods.css",
-      "nieuw": "src/mail-datum-periodes.css"
-    },
-    {
       "oud": "src/mail-date-periods.ts",
       "nieuw": "src/mail-datum-periodes.ts"
     },
     {
       "oud": "src/mail-density-fluid.ts",
       "nieuw": "src/mail-dichtheid-vloeiend.ts"
-    },
-    {
-      "oud": "src/mail-density-profile-editor.css",
-      "nieuw": "src/mail-dichtheid-profiel-bewerker.css"
     },
     {
       "oud": "src/mail-density-profile.ts",
@@ -1351,10 +1335,6 @@
       "nieuw": "src/mail-muziek-inhoud.ts"
     },
     {
-      "oud": "src/mail-navigation-editor.css",
-      "nieuw": "src/mail-navigatie-bewerker.css"
-    },
-    {
       "oud": "src/mail-network-capabilities.ts",
       "nieuw": "src/mail-netwerk-mogelijkheden.ts"
     },
@@ -1405,10 +1385,6 @@
     {
       "oud": "src/mail-reader-document.ts",
       "nieuw": "src/mail-lezer-document.ts"
-    },
-    {
-      "oud": "src/mail-schedule-menu.css",
-      "nieuw": "src/mail-planning-menu.css"
     },
     {
       "oud": "src/mail-scientific-capabilities.ts",
@@ -1499,10 +1475,6 @@
       "nieuw": "src/mail-vtt-rpg-inhoud.ts"
     },
     {
-      "oud": "src/mcp-backups-card.css",
-      "nieuw": "src/mcp-reservekopieen-kaart.css"
-    },
-    {
       "oud": "src/mcp-catalog.ts",
       "nieuw": "src/mcp-catalogus.ts"
     },
@@ -1547,10 +1519,6 @@
       "nieuw": "src/melding-stijl.tsx"
     },
     {
-      "oud": "src/product-empty-state.css",
-      "nieuw": "src/product-lege-toestand.css"
-    },
-    {
       "oud": "src/reader-venster.ts",
       "nieuw": "src/lezer-venster.ts"
     },
@@ -1569,10 +1537,6 @@
     {
       "oud": "src/remote/remote-store.ts",
       "nieuw": "src/extern/extern-opslag.ts"
-    },
-    {
-      "oud": "src/remote/remote.css",
-      "nieuw": "src/extern/extern.css"
     },
     {
       "oud": "src/search/ZoekCategorieIcoon.ts",
@@ -1669,10 +1633,6 @@
     {
       "oud": "src/useStableViewModel.ts",
       "nieuw": "src/gebruikStabielWeergaveModel.ts"
-    },
-    {
-      "oud": "src/viewport-tooltip.css",
-      "nieuw": "src/viewport-knopinfo.css"
     },
     {
       "oud": "src/visible-prefetch.ts",
@@ -1967,16 +1927,8 @@
       "nieuw": "tests/bouwstenen/uitrol/manifest-voorbeeld.ts"
     },
     {
-      "oud": "src/editor/meer-tabs.css",
-      "nieuw": "src/bewerker/meer-tabbladen.css"
-    },
-    {
       "oud": "src/editor/MeerTabs.tsx",
       "nieuw": "src/bewerker/MeerTabbladen.tsx"
-    },
-    {
-      "oud": "src/social/social.css",
-      "nieuw": "src/sociaal/sociaal.css"
     },
     {
       "oud": "src/social/SocialOverzicht.tsx",
@@ -2313,10 +2265,6 @@
     {
       "oud": "src/ExtensieUpdateBand.tsx",
       "nieuw": "src/ExtensieBijwerkBand.tsx"
-    },
-    {
-      "oud": "src/extensie-update-band.css",
-      "nieuw": "src/extensie-bijwerk-band.css"
     },
     {
       "oud": "backend/grant-browser-vergeten.ts",
@@ -3463,11 +3411,6 @@
       "sinds": "MAILAI-001 (PR #117)"
     },
     {
-      "pad": "src/mail/ai-uitleg.css",
-      "wat": "Stijlen voor het tweetalige AI-uitlegpaneel in e-mail.",
-      "sinds": "MAILAI-001 (PR #117)"
-    },
-    {
       "pad": "tests/eenheid/mailai-001-20261115.test.ts",
       "wat": "Eenheidstest voor optionele AI-analysebalk, API-sleutelcontrole, InfoTip-contrast en meldingstype mail_ai_balk.",
       "sinds": "MAILAI-001 (PR #117)"
@@ -3823,11 +3766,6 @@
       "sinds": "KERN-GRAF-001"
     },
     {
-      "pad": "src/ecosysteem/ecosysteem-koppelingen.css",
-      "wat": "Stijlregels voor de balk met gekoppelde middelen op basis van bestaande thema-variabelen.",
-      "sinds": "KERN-GRAF-001"
-    },
-    {
       "pad": "src/ecosysteem/GekoppeldeMiddelenBalk.tsx",
       "wat": "Tweetalige balk met gekoppelde middelen voor alle 9 diensten, alleen zichtbaar bij vlag ecosysteem-koppelingen-v1.",
       "sinds": "KERN-GRAF-001"
@@ -3945,11 +3883,6 @@
     {
       "pad": "src/taken/taken-client.ts",
       "wat": "Clienthelpers voor gefedereerde takenlijst, mutaties en NAHADUVANNYA-synchronisatie.",
-      "sinds": "TAKENFED-001"
-    },
-    {
-      "pad": "src/taken/taken-federatie.css",
-      "wat": "Stijlregels voor de gefedereerde takenpagina in lijn met de bestaande hub-thema's.",
       "sinds": "TAKENFED-001"
     },
     {
@@ -4113,11 +4046,6 @@
       "sinds": "AANMELD-001"
     },
     {
-      "pad": "src/aanmeld-vnext/slimme-profielen.css",
-      "wat": "Toegankelijke themagebonden opmaak voor sleutelfomulieren en slim profielbeheer (AANMELD-001).",
-      "sinds": "AANMELD-001"
-    },
-    {
       "pad": "tests/eenheid/aanmeld-001-slimme-koppeling.test.ts",
       "wat": "Eenheids- en integratietests voor GitHub-aanmelding met bereikkeuze, webkluissleutels, multi-account, verwantschapsdetectie, samenvoeging en inactiviteit (AANMELD-001).",
       "sinds": "AANMELD-001"
@@ -4180,11 +4108,6 @@
     {
       "pad": "src/kluis/kluis-taal.ts",
       "wat": "Gedeelde tweetalige helpers, opslag-/foutlabels, logo-aanpassing en klembordmeldingen voor de kluis (R1–R5).",
-      "sinds": "KLUIS-HERONTWERP-001"
-    },
-    {
-      "pad": "src/kluis/kluis-gedeeld.css",
-      "wat": "Gedeelde thema-conforme stijlen zonder position:fixed voor kaarten, sleutelstatus, conflicten en bloknotities.",
       "sinds": "KLUIS-HERONTWERP-001"
     },
     {
@@ -4949,6 +4872,278 @@
     {
       "pad": "src/github/github-werkstroom-maquette.css",
       "reden": "ONTWERP-001: samengevoegd in src/github-weergave.css"
+    },
+    {
+      "pad": "src/mail-ai-toolbar.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mail/mail-werkbank.css"
+    },
+    {
+      "pad": "src/mail-ai-werkbalk.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mail/mail-werkbank.css"
+    },
+    {
+      "pad": "src/mail-color-swatches.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mail/mail-werkbank.css"
+    },
+    {
+      "pad": "src/mail-kleurstalen.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mail/mail-werkbank.css"
+    },
+    {
+      "pad": "src/mail-date-periods.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mail/mail-werkbank.css"
+    },
+    {
+      "pad": "src/mail-datum-periodes.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mail/mail-werkbank.css"
+    },
+    {
+      "pad": "src/mail-density-profile-editor.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mail/mail-werkbank.css"
+    },
+    {
+      "pad": "src/mail-dichtheid-profiel-bewerker.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mail/mail-werkbank.css"
+    },
+    {
+      "pad": "src/mail-navigation-editor.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mail/mail-werkbank.css"
+    },
+    {
+      "pad": "src/mail-navigatie-bewerker.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mail/mail-werkbank.css"
+    },
+    {
+      "pad": "src/mail-schedule-menu.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mail/mail-werkbank.css"
+    },
+    {
+      "pad": "src/mail-planning-menu.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mail/mail-werkbank.css"
+    },
+    {
+      "pad": "src/mcp-backups-card.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mcp-domein.css"
+    },
+    {
+      "pad": "src/mcp-reservekopieen-kaart.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mcp-domein.css"
+    },
+    {
+      "pad": "src/product-empty-state.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ui-golf-11.css"
+    },
+    {
+      "pad": "src/product-lege-toestand.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ui-golf-11.css"
+    },
+    {
+      "pad": "src/remote/remote.css",
+      "reden": "ONTWERP-001: samengevoegd in src/beheer-console.css"
+    },
+    {
+      "pad": "src/extern/extern.css",
+      "reden": "ONTWERP-001: samengevoegd in src/beheer-console.css"
+    },
+    {
+      "pad": "src/viewport-tooltip.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ui-golf-11.css"
+    },
+    {
+      "pad": "src/viewport-knopinfo.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ui-golf-11.css"
+    },
+    {
+      "pad": "src/editor/meer-tabs.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mail/mail-werkbank.css"
+    },
+    {
+      "pad": "src/bewerker/meer-tabbladen.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mail/mail-werkbank.css"
+    },
+    {
+      "pad": "src/social/social.css",
+      "reden": "ONTWERP-001: samengevoegd in src/hub-functioneel-blokken.css"
+    },
+    {
+      "pad": "src/sociaal/sociaal.css",
+      "reden": "ONTWERP-001: samengevoegd in src/hub-functioneel-blokken.css"
+    },
+    {
+      "pad": "src/extensie-update-band.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ui-golf-11.css"
+    },
+    {
+      "pad": "src/extensie-bijwerk-band.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ui-golf-11.css"
+    },
+    {
+      "pad": "src/mcp-apps.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mcp-domein.css"
+    },
+    {
+      "pad": "src/mcp-kern-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mcp-domein.css"
+    },
+    {
+      "pad": "src/mcp-uitrol-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mcp-domein.css"
+    },
+    {
+      "pad": "src/hub-recent.css",
+      "reden": "ONTWERP-001: samengevoegd in src/hub-functioneel-blokken.css"
+    },
+    {
+      "pad": "src/welkom-kaart.css",
+      "reden": "ONTWERP-001: samengevoegd in src/hub-functioneel-blokken.css"
+    },
+    {
+      "pad": "src/ecosysteem/ecosysteem-koppelingen.css",
+      "reden": "ONTWERP-001: samengevoegd in src/hub-functioneel-blokken.css"
+    },
+    {
+      "pad": "src/taken/taken-federatie.css",
+      "reden": "ONTWERP-001: samengevoegd in src/hub-functioneel-blokken.css"
+    },
+    {
+      "pad": "src/hub-overzicht-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/hub-functioneel-blokken.css"
+    },
+    {
+      "pad": "src/werkblad/blokken/blokken.css",
+      "reden": "ONTWERP-001: samengevoegd in src/werkblad/werkblad.css"
+    },
+    {
+      "pad": "src/werkblad/blokken/eigenschappen.css",
+      "reden": "ONTWERP-001: samengevoegd in src/werkblad/werkblad.css"
+    },
+    {
+      "pad": "src/werkblad/blokken/integratie.css",
+      "reden": "ONTWERP-001: samengevoegd in src/werkblad/werkblad.css"
+    },
+    {
+      "pad": "src/werkblad/werkblad-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/werkblad/werkblad.css"
+    },
+    {
+      "pad": "src/agenda/agenda-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/agenda/v3/agenda-v3.css"
+    },
+    {
+      "pad": "src/notities/notities-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/notities/notities-vnext.css"
+    },
+    {
+      "pad": "src/ssh/ssh-beheer.css",
+      "reden": "ONTWERP-001: samengevoegd in src/beheer-console.css"
+    },
+    {
+      "pad": "src/terminal/terminal.css",
+      "reden": "ONTWERP-001: samengevoegd in src/beheer-console.css"
+    },
+    {
+      "pad": "src/agenten/namens-sessies.css",
+      "reden": "ONTWERP-001: samengevoegd in src/agenten/agenten.css"
+    },
+    {
+      "pad": "src/besluit/besluit.css",
+      "reden": "ONTWERP-001: samengevoegd in src/agenten/agenten.css"
+    },
+    {
+      "pad": "src/cloud/cloud-beheer-m6.css",
+      "reden": "ONTWERP-001: samengevoegd in src/cloud-vnext/cloud-vnext.css"
+    },
+    {
+      "pad": "src/impersonatie/impersonatie.css",
+      "reden": "ONTWERP-001: samengevoegd in src/tech/tech.css"
+    },
+    {
+      "pad": "src/kluis/kluis-gedeeld.css",
+      "reden": "ONTWERP-001: samengevoegd in src/platform/kluis-poort.css"
+    },
+    {
+      "pad": "src/aanmeld-vnext/slimme-profielen.css",
+      "reden": "ONTWERP-001: samengevoegd in src/aanmeld-vnext/aanmeld-vnext.css"
+    },
+    {
+      "pad": "src/aanmelden/aanmelden-zonder-google.css",
+      "reden": "ONTWERP-001: samengevoegd in src/aanmelden/aanmeld-keuze-paneel.css"
+    },
+    {
+      "pad": "src/gast.css",
+      "reden": "ONTWERP-001: samengevoegd in src/aanmelden/aanmeld-keuze-paneel.css"
+    },
+    {
+      "pad": "src/geheim/scherm-toetsenbord.css",
+      "reden": "ONTWERP-001: samengevoegd in src/aanmelden/aanmeld-keuze-paneel.css"
+    },
+    {
+      "pad": "src/apparaat-bevestiging/pictogram-tegel.css",
+      "reden": "ONTWERP-001: samengevoegd in src/apparaat-bevestiging/apparaat.css"
+    },
+    {
+      "pad": "src/postkwantum/account-postkwantum.css",
+      "reden": "ONTWERP-001: samengevoegd in src/identiteit/identiteit-account.css"
+    },
+    {
+      "pad": "src/merk/mijn-logos.css",
+      "reden": "ONTWERP-001: samengevoegd in src/identiteit/identiteit-account.css"
+    },
+    {
+      "pad": "src/afzenders/ruimte-band.css",
+      "reden": "ONTWERP-001: samengevoegd in src/afzenders/afzenders.css"
+    },
+    {
+      "pad": "src/achtergrond/achtergrond-instellingen.css",
+      "reden": "ONTWERP-001: samengevoegd in src/achtergrond/achtergrond-knop.css"
+    },
+    {
+      "pad": "src/dock-snelmenu.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ui-golf-11.css"
+    },
+    {
+      "pad": "src/menu-instellingen-venster.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ui-golf-11.css"
+    },
+    {
+      "pad": "src/zijbalk-blokken.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ui-golf-11.css"
+    },
+    {
+      "pad": "src/niet-gevonden.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ui-golf-11.css"
+    },
+    {
+      "pad": "src/platform/nieuwe-versie.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ui-golf-11.css"
+    },
+    {
+      "pad": "src/toestemming/toestemming.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ui-golf-11.css"
+    },
+    {
+      "pad": "src/ondersteuning/ondersteuning.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ui-golf-11.css"
+    },
+    {
+      "pad": "src/mail-donker/mail-donker.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mail/mail-werkbank.css"
+    },
+    {
+      "pad": "src/mail/ai-uitleg.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mail/mail-werkbank.css"
+    },
+    {
+      "pad": "src/mail/lezer-fout.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mail/mail-werkbank.css"
+    },
+    {
+      "pad": "src/mail/motor-kiezer.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mail/mail-werkbank.css"
+    },
+    {
+      "pad": "src/mail/motor-logo.css",
+      "reden": "ONTWERP-001: samengevoegd in src/mail/mail-werkbank.css"
     }
   ]
 }

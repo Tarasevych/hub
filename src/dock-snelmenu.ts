@@ -6,7 +6,7 @@
 //   Esc/klik buiten sluit (bestaande afhandeling in CanoniekOmlijsting, die de focus teruggeeft aan de dienst).
 // - Uit in de bewerkmodus (daar blijven rechterklik/lang indrukken = slepen/acties zoals voorheen) en buiten het horizontale dock.
 import { useEffect, useRef } from 'react';
-import './dock-snelmenu.css';
+import './ui-golf-11.css';
 
 export const SNELMENU_KNOP = '.canonical-sidebar .canonical-service-button.has-submenu';
 export const LANG_DRUKKEN_MS = 500, DRUK_DREMPEL = 8;

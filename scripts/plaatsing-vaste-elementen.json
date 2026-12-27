@@ -10,7 +10,6 @@
     "src/agenten/toegang/toegang.css :: .tg-venster-achter",
     "src/audit/audit.css :: .aj-schaduw",
     "src/beheer-console.css :: .admin-key-dialog",
-    "src/besluit/besluit.css :: .bsl-schaduw",
     "src/canoniek-meldingencentrum.css :: .canonical-notification-bell",
     "src/canoniek-meldingencentrum.css :: .canonical-notification-panel",
     "src/canoniek-meldingencentrum.css :: .canonical-notification-toast",
@@ -24,20 +23,10 @@
     "src/canoniek-omlijsting.css :: .canonical-sidebar-scrim",
     "src/canoniek-omlijsting.css :: .canonical-toast",
     "src/canoniek-omlijsting.css :: .canonical-workspace",
-    "src/extensie-bijwerk-band.css :: .ext-band",
-    "src/extern/extern.css :: .rb-sessie",
     "src/hulp/hulp-knop.css :: .info-tip-tekst",
-    "src/impersonatie/impersonatie.css :: .imp-band",
-    "src/impersonatie/impersonatie.css :: .imp-einde",
-    "src/impersonatie/impersonatie.css :: .imp-pil",
-    "src/impersonatie/impersonatie.css :: html[data-impersonatie=aan] #root",
     "src/index.css :: .ambient",
     "src/index.css :: .modal-backdrop",
     "src/integraties/integraties.css :: .il-modal",
-    "src/mail-ai-werkbalk.css :: @media(max-width:640px) .mail-ai-pop",
-    "src/mail-navigatie-bewerker.css :: .mail-navigation-editor",
-    "src/mail-navigatie-bewerker.css :: .mail-navigation-editor-backdrop",
-    "src/mail-planning-menu.css :: @media(max-width:640px) .mail-sched-pop",
     "src/mail/mail-lezer-opstel.css :: .google-mail-reader-backdrop[data-reader-venster=\"zwevend\"] .google-mail-reader",
     "src/mail/mail-werkbank.css :: .mail-forward-attachment-backdrop",
     "src/mail/mail-werkbank.css :: .mail-graphics-editor-backdrop",
@@ -55,12 +44,9 @@
     "src/menu-v2.css :: .menu-sleep-geest",
     "src/menu-v2.css :: .menu-sleep-lijn",
     "src/menu-v2.css :: .zijbalk-werkbalk-paneel",
-    "src/ondersteuning/ondersteuning.css :: .ond-band",
-    "src/ondersteuning/ondersteuning.css :: html[data-ondersteuning=aan] #root",
     "src/overzicht/overzicht.css :: .ov-modal-schaduw",
     "src/platform/bevestig-toegang.css :: .bevestig-toegang-achter",
     "src/platform/bevestig-toegang.css :: .bevestig-toegang-melding",
-    "src/platform/nieuwe-versie.css :: .nv-band",
     "src/platform/vensters.css :: .venster",
     "src/platform/vensters.css :: .venster-achter",
     "src/platform/vensters.css :: nav.venster-dok.venster-dok",
@@ -74,7 +60,6 @@
     "src/uitrol/voorbereiders.css :: .ut-modal-schaduw",
     "src/verenigd-dienst-inhoud.css :: .menu-customizer-backdrop",
     "src/verenigd-dienst-inhoud.css :: .service-logout-backdrop",
-    "src/viewport-knopinfo.css :: .canonical-viewport-tooltip",
     "src/zoek/zoek.css :: .zk-paneel.is-onderblad",
     "src/zoek/zoek.css :: .zk-scrim",
     "src/zoek/zoek.css :: .zk-trigger-mobiel"
@@ -103,22 +88,6 @@
     {
       "sleutel": "src/werkblad/bibliotheek/bibliotheek.css :: .bib-bewerk",
       "reden": "Modaal venster «Мій ярлик» (naam/icoon van een persoonlijke snelkoppeling) met donkere achtergrond over het hele scherm. Geen zwevende knop; zonder position:fixed dekt het de bibliotheek niet af."
-    },
-    {
-      "sleutel": "src/werkblad/blokken/eigenschappen.css :: .eig-zij,.eig-auto",
-      "reden": "Eigenschappenpaneel van Werkblad-blokken (zijpaneel). Paneel, geen zwevende knop."
-    },
-    {
-      "sleutel": "src/werkblad/blokken/eigenschappen.css :: .eig-blad",
-      "reden": "Eigenschappenpaneel van Werkblad-blokken als onderblad op de telefoon. Paneel, geen knop."
-    },
-    {
-      "sleutel": "src/werkblad/blokken/eigenschappen.css :: @media (max-width:700px) .eig-hulp-tekst",
-      "reden": "Uitlegtekst van de (?)-knop in het eigenschappenpaneel op de telefoon, boven het onderblad. Geen knop."
-    },
-    {
-      "sleutel": "src/werkblad/blokken/integratie.css :: .blk-zijpaneel",
-      "reden": "Zijpaneel van Werkblad-blokken (werkbalk + eigenschappen) in de bewerkmodus; onderblad op de telefoon. Paneel, geen knop."
     },
     {
       "sleutel": "src/werkblad/blokken/slepen.css :: .wb-sleep-geest",
@@ -299,10 +268,6 @@
     {
       "sleutel": "src/bijlage-weergave/weergave.css :: .weergave-dialoog-laag",
       "reden": "SPIL-WEERGAVE (22.11.2026): затемнений шар під модальним вікном дій спільного переглядача вкладень (переслати, зберегти, ШІ); вікно, не плаваюча кнопка; відкривається лише за прапорцем bijlage-weergave-gedeeld-v1 і зникає після закриття."
-    },
-    {
-      "sleutel": "src/toestemming/toestemming.css :: .mr-toestemming",
-      "reden": "SITE-001: toestemmingsband voor analyse onderaan het scherm, alleen tot de keuze is gemaakt. Geen zwevende knop maar een balk met twee gelijkwaardige keuzes en een koppeling naar /privacy; verdwijnt na de keuze."
     },
     {
       "sleutel": "src/google-terugkeer-kaart.css :: .mr-google-terug-sluier",
@@ -639,6 +604,86 @@
     {
       "sleutel": "src/mcp-hub.css :: @media(max-width: 640px) .hub-help-pop",
       "reden": "ONTWERP-001 Deel 2.5: geconsolideerd AI-werkruimte/ecosysteem/bevestiging vast paneel of dialoog (geen zwevende knop)."
+    },
+    {
+      "sleutel": "src/agenten/agenten.css :: .bsl-schaduw",
+      "reden": "ONTWERP-001 Deel 2.8: geconsolideerd MCP/Hub/Werkblad/Schil vast paneel of venster (geen zwevende knop)."
+    },
+    {
+      "sleutel": "src/beheer-console.css :: .rb-sessie",
+      "reden": "ONTWERP-001 Deel 2.8: geconsolideerd MCP/Hub/Werkblad/Schil vast paneel of venster (geen zwevende knop)."
+    },
+    {
+      "sleutel": "src/mail/mail-werkbank.css :: .mail-navigation-editor-backdrop",
+      "reden": "ONTWERP-001 Deel 2.8: geconsolideerd MCP/Hub/Werkblad/Schil vast paneel of venster (geen zwevende knop)."
+    },
+    {
+      "sleutel": "src/mail/mail-werkbank.css :: .mail-navigation-editor",
+      "reden": "ONTWERP-001 Deel 2.8: geconsolideerd MCP/Hub/Werkblad/Schil vast paneel of venster (geen zwevende knop)."
+    },
+    {
+      "sleutel": "src/mail/mail-werkbank.css :: @media(max-width:640px) .mail-ai-pop",
+      "reden": "ONTWERP-001 Deel 2.8: geconsolideerd MCP/Hub/Werkblad/Schil vast paneel of venster (geen zwevende knop)."
+    },
+    {
+      "sleutel": "src/mail/mail-werkbank.css :: @media(max-width:640px) .mail-sched-pop",
+      "reden": "ONTWERP-001 Deel 2.8: geconsolideerd MCP/Hub/Werkblad/Schil vast paneel of venster (geen zwevende knop)."
+    },
+    {
+      "sleutel": "src/tech/tech.css :: .imp-band",
+      "reden": "ONTWERP-001 Deel 2.8: geconsolideerd MCP/Hub/Werkblad/Schil vast paneel of venster (geen zwevende knop)."
+    },
+    {
+      "sleutel": "src/tech/tech.css :: html[data-impersonatie=aan] #root",
+      "reden": "ONTWERP-001 Deel 2.8: geconsolideerd MCP/Hub/Werkblad/Schil vast paneel of venster (geen zwevende knop)."
+    },
+    {
+      "sleutel": "src/tech/tech.css :: .imp-einde",
+      "reden": "ONTWERP-001 Deel 2.8: geconsolideerd MCP/Hub/Werkblad/Schil vast paneel of venster (geen zwevende knop)."
+    },
+    {
+      "sleutel": "src/tech/tech.css :: .imp-pil",
+      "reden": "ONTWERP-001 Deel 2.8: geconsolideerd MCP/Hub/Werkblad/Schil vast paneel of venster (geen zwevende knop)."
+    },
+    {
+      "sleutel": "src/ui-golf-11.css :: .ext-band",
+      "reden": "ONTWERP-001 Deel 2.8: geconsolideerd MCP/Hub/Werkblad/Schil vast paneel of venster (geen zwevende knop)."
+    },
+    {
+      "sleutel": "src/ui-golf-11.css :: .canonical-viewport-tooltip",
+      "reden": "ONTWERP-001 Deel 2.8: geconsolideerd MCP/Hub/Werkblad/Schil vast paneel of venster (geen zwevende knop)."
+    },
+    {
+      "sleutel": "src/ui-golf-11.css :: .nv-band",
+      "reden": "ONTWERP-001 Deel 2.8: geconsolideerd MCP/Hub/Werkblad/Schil vast paneel of venster (geen zwevende knop)."
+    },
+    {
+      "sleutel": "src/ui-golf-11.css :: .mr-toestemming",
+      "reden": "SITE-001: toestemmingsband voor analyse onderaan het scherm, alleen tot de keuze is gemaakt. Geen zwevende knop maar een balk met twee gelijkwaardige keuzes en een koppeling naar /privacy; verdwijnt na de keuze."
+    },
+    {
+      "sleutel": "src/ui-golf-11.css :: .ond-band",
+      "reden": "ONTWERP-001 Deel 2.8: geconsolideerd MCP/Hub/Werkblad/Schil vast paneel of venster (geen zwevende knop)."
+    },
+    {
+      "sleutel": "src/ui-golf-11.css :: html[data-ondersteuning=aan] #root",
+      "reden": "ONTWERP-001 Deel 2.8: geconsolideerd MCP/Hub/Werkblad/Schil vast paneel of venster (geen zwevende knop)."
+    },
+    {
+      "sleutel": "src/werkblad/werkblad.css :: .eig-zij,.eig-auto",
+      "reden": "Eigenschappenpaneel van Werkblad-blokken (zijpaneel). Paneel, geen zwevende knop."
+    },
+    {
+      "sleutel": "src/werkblad/werkblad.css :: .eig-blad",
+      "reden": "Eigenschappenpaneel van Werkblad-blokken als onderblad op de telefoon. Paneel, geen knop."
+    },
+    {
+      "sleutel": "src/werkblad/werkblad.css :: .blk-zijpaneel",
+      "reden": "Zijpaneel van Werkblad-blokken (werkbalk + eigenschappen) in de bewerkmodus; onderblad op de telefoon. Paneel, geen knop."
+    },
+    {
+      "sleutel": "src/werkblad/werkblad.css :: @media (max-width: 640px) .eig-hulp-tekst",
+      "reden": "Uitlegtekst van de (?)-knop in het eigenschappenpaneel op de telefoon, boven het onderblad. Geen knop."
     }
   ],
   "kopReserves": [

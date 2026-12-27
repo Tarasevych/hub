@@ -14,7 +14,7 @@ import {
   voegEcosysteemKoppelingToeClient,
   type EcosysteemKoppelingItemClient,
 } from './ecosysteem-koppelingen-client';
-import './ecosysteem-koppelingen.css';
+import '../hub-functioneel-blokken.css';
 
 export interface GekoppeldeMiddelenBalkProps {
   dienst: string;

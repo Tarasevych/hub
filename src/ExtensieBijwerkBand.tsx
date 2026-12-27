@@ -8,7 +8,7 @@ import { EXTENSION_ID_RE, sendToExtension } from './extensie-toestand';
 import { LATER_MS, updateAdvies, EXT_MIN_VERSIE } from '../shared/extensie-bijwerken';
 import { routeLang } from './canoniek-navigatie';
 import { publiceerPaginaSignaal, useOndergeschiktAanMeldingencentrum, verwijderPaginaSignaal } from './canoniek-meldingen';
-import './extensie-bijwerk-band.css';
+import './ui-golf-11.css';
 
 const LATER_SLEUTEL = 'mr-ext-update-later-v1';
 const FALLBACK_ID = 'ofpffonakgjioahgfejmiblfmbkobmmi';

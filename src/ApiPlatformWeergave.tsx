@@ -23,7 +23,7 @@ import KluisSleutelStatus from './kluis/KluisSleutelStatus';
 import KluisKaart from './kluis/KluisKaart';
 import KluisHulpPopover from './kluis/KluisHulpZweefvenster';
 import {KluisDienstLogo,datumTijdTekst,vaultStaatNaarGeheimStaat,type KluisKaartRecord} from './kluis/kluis-taal';
-import './kluis/kluis-gedeeld.css';
+import './platform/kluis-poort.css';
 import './api-platform-weergave.css';
 
 const KluisConflictModalLazy=lazy(()=>import('./kluis/KluisConflictVenster'));

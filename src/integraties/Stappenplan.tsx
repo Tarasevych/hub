@@ -23,7 +23,7 @@ import GeheimInvoer from '../geheim/GeheimInvoer';
 import KluisSleutelStatus from '../kluis/KluisSleutelStatus';
 import KluisHulpPopover from '../kluis/KluisHulpZweefvenster';
 import { kies, kluisFoutTekst, kopieerMetMelding, type KluisContext } from '../kluis/kluis-taal';
-import '../kluis/kluis-gedeeld.css';
+import '../platform/kluis-poort.css';
 
 const KluisConflictModalLazy = lazy(() => import('../kluis/KluisConflictVenster'));
 const KluisNotitiesLazy = lazy(() => import('../kluis/KluisNotities'));

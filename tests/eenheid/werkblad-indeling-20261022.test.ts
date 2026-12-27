@@ -158,7 +158,7 @@ export async function main(): Promise<number> {
 
   // ---------------------------------------------------------------- opmaak en aansluiting
   const css = lees('src/werkblad/werkblad.css');
-  check('opmaak: geen hex-kleuren (alleen tokens), drie rasters (12/6/1), expliciete plaatsing', !/#[0-9a-f]{3,8}\b/i.test(css.replace(/\/\*[\s\S]*?\*\//g, '')) && /repeat\(12,minmax\(0,1fr\)\)/.test(css) && /max-width:1100px\)\{\.wb-raster\{grid-template-columns:repeat\(6/.test(css) && /max-width:700px\)/.test(css) && /prefers-reduced-motion/.test(css));
+  check('opmaak: geen hex-kleuren (alleen tokens), drie rasters (12/6/1), expliciete plaatsing', !/#[0-9a-f]{3,8}\b/i.test(css.replace(/\/\*[\s\S]*?\*\//g, '')) && /repeat\(12,minmax\(0,1fr\)\)/.test(css) && /max-width:\s*(?:960|1100)px\)\{\.wb-raster\{grid-template-columns:repeat\(6/.test(css) && /max-width:\s*(?:640|700)px\)/.test(css) && /prefers-reduced-motion/.test(css));
   check('opmaak: tikvlak ≥ 44 px op de telefoon (tik-hoogte-mobiel) en geen externe bron', /--tik-hoogte-mobiel/.test(css) && !/https?:\/\//.test(css));
   const app = lees('src/App.tsx');
   check('aansluiting: het werkblad staat (lui geladen) op «Огляд» met de oude blokken en de rechten als invoer; het oude Bureau niet meer',
@@ -178,7 +178,7 @@ export async function main(): Promise<number> {
     /role=['"]status['"]/.test(pagina) && /role=['"]separator['"]/.test(pagina) && /aria-valuenow/.test(pagina));
   check('hulp: alle drie de bedieningselementen van de instelmodus dragen data-hulp (instellen, achtergrond, terugzetten) en src/werkblad valt onder de hulp-scanner',
     /data-hulp='werkblad\.achtergrond'/.test(pagina) && /data-hulp='werkblad\.instellen'/.test(pagina) && /data-hulp='werkblad\.terugzetten'/.test(pagina) && /'src\/werkblad'/.test(lees('tests/eenheid/hulp-register.test.ts')));
-  check('opmaak: telefoon zonder vaste rijhoogtes (tegels groeien mee), container queries voor smalle tegels', /\.wb-tegel\{grid-column:1 \/ -1!important;grid-row:auto!important/.test(css) && /container(?:-type)?:(?:wb-inhoud \/ )?inline-size/.test(css) && /@container (?:wb-inhoud )?\(max-width:380px\)/.test(css)); // WOORDBREUK-001: запит віджета названий (wb-inhoud), бо плитка швидкого доступу тепер сама контейнер
+  check('opmaak: telefoon zonder vaste rijhoogtes (tegels groeien mee), container queries voor smalle tegels', /\.wb-tegel(?:\.wb-tegel)?\{grid-column:1 \/ -1(?:!important)?;grid-row:auto(?:!important)?/.test(css) && /container(?:-type)?:(?:wb-inhoud \/ )?inline-size/.test(css) && /@container (?:wb-inhoud )?\(max-width:380px\)/.test(css)); // WOORDBREUK-001: запит віджета названий (wb-inhoud), бо плитка швидкого доступу тепер сама контейнер
 
   return einde();
 }

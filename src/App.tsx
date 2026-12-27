@@ -20,7 +20,6 @@ const isRuimteWeigering = (e: unknown) => isRuimteCode((e as { response?: { data
 import { setAccountClaim } from './account-claim';
 import './ecosysteem-productie.css';
 import './hub-functioneel-blokken.css';
-import './hub-overzicht-maquette.css';
 const HubBlockWidget = lazyZoek(() => import('./HubBlokOnderdeel'));
 import {accountRechten} from './account-rechten';
 import WelkomKaart from './WelkomKaart';

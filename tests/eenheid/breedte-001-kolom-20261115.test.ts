@@ -21,7 +21,7 @@ const velden = (breed: number, rail: number) => {
 export async function main(): Promise<number> {
   const { check, einde } = checker('breedte-001-kolom-20261115');
   const opp = lees('src/maquette-kern/maquette-oppervlakken.css');
-  const ing = lees('src/agenten/ai-ingangen-pictogrammen.css');
+  const ing = lees('src/agenten/agenten.css');
   const tsx = lees('src/AIDienstWeergave.tsx');
   const wikkels = ':is(.ai-maquette-wikkel, .mcp-maquette-wikkel, .domotica-maquette-wikkel, .gh-maquette-wikkel)';
 
@@ -55,7 +55,7 @@ export async function main(): Promise<number> {
   check('на ai/agents більше немає окремого ряду «Підключити X» — замість нього каталог карток', !tsx.includes("data-ai-agent-ingangen='1'") && lees('src/ai-ecosysteem/AiEcosysteemPaneel.tsx').includes('<AgentCatalogus '));
   check('у картки одна головна кнопка «Підключити» і «Розгорнути» з aria-expanded / aria-controls', cat.includes("tr('Підключити', 'Koppelen')") && cat.includes('aria-expanded={isOpen} aria-controls={detailId}'));
   check('підказка до «Підключити» прив\'язана через aria-describedby і пояснює наслідок', cat.includes("role='tooltip' id={tipId}") && cat.includes('aria-describedby={tipId}') && cat.includes('hoofdUitleg('));
-  check('стиль блоку підключено до сторінки', tsx.includes("import './agenten/ai-ingangen-pictogrammen.css';"));
+  check('стиль блоку підключено до сторінки', tsx.includes("import './agenten/agenten.css';"));
   check('менше руху — без анімацій', /prefers-reduced-motion: reduce[\s\S]*transition: none;/.test(ing));
   return einde();
 }

@@ -4,7 +4,7 @@
 import { Suspense, lazy } from 'react';
 import { HUB_ETIKET } from '../shared/notities-model';
 import { SkeletBlok } from './platform/SkeletBlok';
-import './notities/notities-maquette.css';
+import './notities/notities-vnext.css';
 
 const NotitiesPagina = lazy(() => import('./notities/NotitiesPagina'));
 

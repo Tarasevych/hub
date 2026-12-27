@@ -19,7 +19,7 @@ import { aanmeldWeigering } from '../weigeringen';
 import { plaatsVoorStart, plaatsVragen } from './plaats';
 import MethodeMerk from '../merk/MethodeMerk';
 import EmailCodeInvoer from './EmailCodeInvoer';
-import './aanmelden-zonder-google.css';
+import './aanmeld-keuze-paneel.css';
 
 type Lang = 'uk' | 'nl';
 const tr = (lang: Lang, uk: string, nl: string) => (lang === 'nl' ? nl : uk);

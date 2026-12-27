@@ -1,5 +1,5 @@
 /* Werkblad «Blokken» — slepen en «Перемістити в…» (stroom D). Alleen themavariabelen; geen witte flits. */
-.wb-sleept, .wb-sleept * { cursor: grabbing !important; user-select: none; }
+.wb-sleept.wb-sleept, .wb-sleept.wb-sleept * { cursor: grabbing; user-select: none; }
 [data-wb-sleep] { touch-action: manipulation; }
 [data-wb-sleep][data-wb-sleept="ja"] { opacity: .35; }
 .wb-sleep-geest { position: fixed; left: 0; top: 0; z-index: 10000; pointer-events: none; opacity: .9; box-shadow: 0 8px 24px rgb(0 0 0 / .35); border-radius: 12px; background: var(--kaart, var(--surface, #1f2430)); }
@@ -11,7 +11,6 @@
 .wb-sleep-melding[data-zichtbaar="nee"] { display: none; }
 [data-wb-doel="ja"] { outline: 2px solid var(--accent, #3b82f6); outline-offset: 2px; background-color: color-mix(in srgb, var(--accent, #3b82f6) 10%, transparent); }
 [data-wb-doel="nee"] { outline: 2px dashed var(--fout, #e5484d); outline-offset: 2px; }
-
 .wb-plekkiezer-achtergrond { position: fixed; inset: 0; z-index: 9000; background: rgb(0 0 0 / .45); display: grid; place-items: center; padding: 12px; }
 .wb-plekkiezer { width: min(440px, 100%); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 14px; background: var(--kaart, var(--surface, #1f2430)); color: var(--tekst, #e7e9ee); box-shadow: 0 12px 40px rgb(0 0 0 / .4); }
 .wb-plekkiezer h2 { margin: 0; font-size: 17px; }

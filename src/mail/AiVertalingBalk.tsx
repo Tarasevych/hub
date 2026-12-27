@@ -49,7 +49,7 @@ import { lokaalExtra, lokaalGebruik, LokaleFout, useLokaleStand, vatSamenLokaal,
 import { andereMotor, kiesMotor, LOKAAL_MOTOR_ID, MOTOR_AUTO, motorenVoorPost, verwerktDoor, type MotorKaart, type MotorPrijzen } from '../../shared/mail-ai-motor';
 import { gebruikSleutelDienst, gebruikSleutelEigen, type DienstGebruik, type DienstMotorPubliek } from '../../shared/ai-dienst-motor';
 import type { AiAanbiederId } from '../../shared/ai-aanbieders';
-import './motor-kiezer.css';
+import './mail-werkbank.css';
 import './ai-vertaling-balk.css';
 
 /* 21.10.2026 (рецензія UX): на телефоні й в альбомній орієнтації панель ШІ займала 200+ px над листом (на 390×844 текст листа

@@ -177,7 +177,7 @@ export async function main(): Promise<number> {
     const hub = lees('src/mcp-hub.css'), laag = lees('src/tech/TechLaag.tsx'), tcss = lees('src/tech/tech.css');
     check('E-02: aan-stand van .hub-toggle met eigen token + vaste terugval (ook zonder .hub en in donker), hoge specificiteit (html body …) en ✓',
       /\.hub-toggle\{--hub-toggle-uit:var\(--hub-off,#6b7280\);--hub-toggle-aan:var\(--hub-ok,#1a7f37\)/.test(hub)
-      && /\.theme-dark \.hub-toggle,\.theme-plum-dark \.hub-toggle\{--hub-toggle-uit:var\(--hub-off,#9ca3af\);--hub-toggle-aan:var\(--hub-ok,#4ac26b\)\}/.test(hub) /* 20.10.2026: thema van de site (klasse), niet prefers-color-scheme */
+      && /\.theme-dark \.hub-toggle(?:,\.theme-plum-dark \.hub-toggle)?\{--hub-toggle-uit:var\(--hub-off,#9ca3af\);--hub-toggle-aan:var\(--hub-ok,#4ac26b\)\}/.test(hub) /* 20.10.2026: thema van de site (klasse), niet prefers-color-scheme */
       && /html body \.hub-toggle\[aria-checked=true\]\{background:var\(--hub-toggle-aan\);background-color:var\(--hub-toggle-aan\);border-color:transparent\}/.test(hub)
       && /html body \.hub-toggle\[aria-checked=true\]::before\{content:'✓'/.test(hub) && /\.hub-toggle\{[^}]*appearance:none/.test(hub));
     check('E-02: de schakelaar in BrowserExtensionPanel is een echte switch (role=switch, aria-checked) met klasse hub-toggle', /className='hub-toggle' role='switch' aria-checked=\{a\.enabled\}/.test(lees('src/BrowserExtensiePaneel.tsx')));

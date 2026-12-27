@@ -137,7 +137,7 @@
 :is(html) .pk-tegel{flex:1 1 0;min-width:0;max-width:92px;position:relative;display:grid;justify-items:center;align-content:center;gap:0;min-height:72px;margin:0;padding:8px 4px 10px;
   border:1.5px solid var(--line,#d7dee8);border-radius:14px;background:var(--surface,#fff);color:var(--text);cursor:pointer;
   transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease}
-.pk-tegel input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pk-tegel input:not([type="checkbox"]){position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .pk-tegel b{font-size:1.35rem;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
 .pk-tegel small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.74rem;line-height:1.2;color:var(--muted)}
 .pk-schaal{display:block;width:70%;height:4px;margin-top:6px;border-radius:99px;background:color-mix(in srgb,var(--text,#1f2937) 10%,transparent);overflow:hidden}
@@ -160,7 +160,7 @@
 /* Межа строку (правило власника / кінець дозволів) з посиланням «Змінити». Grens van de termijn met «Wijzigen». */
 .pk-grens{display:block;margin:-2px 0 0;padding:8px 10px;border-radius:10px;font-size:.82rem;line-height:1.4;color:var(--muted);
   background:color-mix(in srgb,var(--info,#2563eb) 7%,transparent);border:1px solid color-mix(in srgb,var(--info,#2563eb) 22%,transparent)}
-.pk-grens a{font-weight:600;color:var(--accent,#2f6f73);white-space:nowrap}
+.pk-grens a{font-weight:600;color:var(--accent);white-space:normal;overflow-wrap:anywhere}
 /* Телефон: усі плитки (разом із «до дати») в один ряд — вужчі, з меншим шрифтом. Telefoon: alle tegels op één rij. */
 
 @media (prefers-reduced-motion:reduce){:is(html) .hs-schakel,:is(html) .hs-schakel::after,:is(html) .hs-rij{transition:none}}

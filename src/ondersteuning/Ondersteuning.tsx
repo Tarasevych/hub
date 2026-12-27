@@ -13,7 +13,7 @@ import { abonneerZijbalk, zijbalkServerDienst } from '../zijbalk-voorkeuren';
 import Vraag from '../tech/Vraag';
 import { techActief, useTech } from '../tech/tech-opslag';
 import { HELP_ONDERSTEUNING, HELP_TOESTEMMING } from '../../shared/ondersteuning';
-import './ondersteuning.css';
+import '../ui-golf-11.css';
 import HulpVraag from '../hulp/HulpVraag';
 
 type Verzoek = { id: string; reden: string; minuten: number; nood: boolean; status: string; aangevraagd: number; besloten: number | null; eind: number | null; aanvrager?: string; doel?: string; ditTabblad?: boolean };

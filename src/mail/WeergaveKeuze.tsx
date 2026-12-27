@@ -27,7 +27,7 @@ import { useLeesVenster } from './LeesVenster';
 import { aiHrefOplossen, useBalkSessieVerborgen, useLaatsteAiStaat, zetAiBalkTonen, zetBalkSessieVerborgen } from './ai-staat';
 import { lokaalStap } from '../../shared/mail-ai-motor';
 import { openExtensieOpties, useLokaleStand } from './lokale-motor';
-import './motor-kiezer.css';
+import './mail-werkbank.css';
 import AiUitleg from './AiUitleg';
 import { StrookRegelsLijst } from './StrookNazorg';
 import { formaatGrootte, useVoorraad, wisVoorraad, zetBijOntvangst } from './beelden-voorraad';

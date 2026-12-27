@@ -37,7 +37,6 @@ import { BIBLIOTHEEK_EVENT, BIBLIOTHEEK_MIME, leesSleepData, leesVerzoek, type B
 import { useWerkbladBlokken } from './blokken/gebruikWerkbladBlokken';
 import { heeftBlok, SNEL_TOEGANG, SNEL_TOEGANG_ITEMS } from './blokken/koppeling';
 import './werkblad.css';
-import './werkblad-maquette.css';
 import { useIsMaquette } from '../thema/gebruikThema';
 
 type Lagen = Partial<Record<ApparaatKlasse, LaagStand>>;

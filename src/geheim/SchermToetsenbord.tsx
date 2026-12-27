@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { toetsRijen, type ToetsLaag, type ToetsTaal } from './toetsen';
-import './scherm-toetsenbord.css';
+import '../aanmelden/aanmeld-keuze-paneel.css';
 
 type Props = {
   lang: 'uk' | 'nl';

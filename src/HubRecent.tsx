@@ -12,7 +12,7 @@ import { lastPathForService, rememberedTabForPath } from './gedeelde-voorkeuren'
 import { activityLink, activityTitle, durationText, statusInfo, type ActivityEvent } from './connector-activiteit';
 import { useIsMaquette } from './thema/gebruikThema';
 import { SkeletBlok } from './platform/SkeletBlok';
-import './hub-recent.css';
+import './hub-functioneel-blokken.css';
 
 type Lang = CanonicalLang;
 const NAAM: Record<string, [string, string]> = {

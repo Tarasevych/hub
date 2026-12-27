@@ -7,7 +7,7 @@
 import { ExternalLink, KeyRound, ShieldCheck } from 'lucide-react';
 import { AI_TOEGANG_HREF } from '../../shared/ai-vertaling';
 import { aiHrefOplossen } from './ai-staat';
-import './ai-uitleg.css';
+import './mail-werkbank.css';
 
 export default function AiUitleg({ nl, compact = false }: { nl: boolean; compact?: boolean }) {
   const t = (uk: string, nlTekst: string) => (nl ? nlTekst : uk);

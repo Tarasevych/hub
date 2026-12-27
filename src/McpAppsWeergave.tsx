@@ -14,8 +14,7 @@ import { sessionBody } from './agenten-gegevens';
 import { foutCode, foutTekst } from './agenten/fouten';
 import ServerKoppelen from './ServerKoppelen';
 import { veiligeWebUrl } from '../shared/adres-controle';
-import './mcp-apps.css';
-import './mcp-uitrol-maquette.css';
+import './mcp-domein.css';
 import GeheimInvoer from './geheim/GeheimInvoer';
 
 type Lang = 'uk' | 'nl';

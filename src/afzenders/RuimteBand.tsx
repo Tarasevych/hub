@@ -11,7 +11,7 @@
 //     iets anders zeggen.
 import { Lock, Snowflake, Users } from 'lucide-react';
 import { useRuimteStand, type RuimteDienstStand } from './api';
-import './ruimte-band.css';
+import './afzenders.css';
 
 type Lang = 'uk' | 'nl';
 const tr = (lang: Lang, uk: string, nl: string) => (lang === 'uk' ? uk : nl);

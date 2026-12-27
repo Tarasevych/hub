@@ -150,7 +150,7 @@ button.afv-lijst-rij:hover { border-color: var(--accent); }
 .afv-dropvlak p { margin: 0; }
 /* Відступи під єдине меню якорів (MaquetteAnkerRail) у звичайних палітрах (UPD-007). */
 /* Afstemming vNext — mobiel fijnslijpen (uitvoerder D3). ALLES in dit bestand leeft binnen @media (max-width ≤760px of
-   pointer: coarse): geen top-level regels, geen position:fixed, geen hex-kleuren — alleen ontwerp-tokens. De basis
+   pointer: coarse): geen top-level regels, geen vaste positionering, geen hex-kleuren — alleen ontwerp-tokens. De basis
    (afstemming.css) regelt de onderbalk en de lagen; hier alleen wat smalle schermen en aanraking extra nodig hebben. */
 .afv .afv-kop-titel {
   display: grid;

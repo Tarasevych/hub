@@ -6,7 +6,7 @@ import { ecosystemTabContext } from './tab-context';
 import { Venster, vensterBeheer } from './platform/vensters';
 import { openTechVenster, techActief, useTech } from './tech/tech-opslag';
 import './mcp-toestemming-venster.css';
-import './mcp-kern-maquette.css';
+import './mcp-domein.css';
 import { DUREN, duur as duurVan, isDuurId, type DuurId } from '../shared/ai-verbinding';
 import { RUIMTE_NAAM, RUIMTE_UITLEG, type AiRuimte } from '../shared/ai-ruimte';
 import KoppelWizard, { type V2ConsentInfo } from './connector-v2/KoppelStappenplan';

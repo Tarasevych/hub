@@ -24,7 +24,7 @@ import { VLAG_VASTE_LINKS } from '../../shared/vaste-links';
 import KluisSleutelStatus from '../kluis/KluisSleutelStatus';
 import KluisKaart from '../kluis/KluisKaart';
 import type { KluisKaartRecord } from '../kluis/kluis-taal';
-import '../kluis/kluis-gedeeld.css';
+import '../platform/kluis-poort.css';
 import './geheimen.css';
 
 const KluisConflictModalLazy = lazy(() => import('../kluis/KluisConflictVenster'));

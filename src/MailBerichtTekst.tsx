@@ -9,7 +9,7 @@ import './mail/mail-lezer-opstel.css';
 import{sanitizeMailHtml}from'./mail-html-opschonen';
 import{pasMailDocumentAan,type MailBodyPassing}from'./mail-tekst-passend';
 
-import{heeftEigenDonkerOntwerp,maakInlineStijlVeilig,maakMailDonker,pasDonkereRegelsToe,verzamelDonkereRegels,type DonkerOpties}from'../shared/mail-donker';import{volgLogos}from'./mail-donker/logo-toets';import{themaKleuren,useDonkerThema,useMailDonkerKeuze}from'./mail-donker/weergave';import'./mail-donker/mail-donker.css';
+import{heeftEigenDonkerOntwerp,maakInlineStijlVeilig,maakMailDonker,pasDonkereRegelsToe,verzamelDonkereRegels,type DonkerOpties}from'../shared/mail-donker';import{volgLogos}from'./mail-donker/logo-toets';import{themaKleuren,useDonkerThema,useMailDonkerKeuze}from'./mail-donker/weergave';import './mail/mail-werkbank.css';
 import{vertaaldDoorZin,type VertaalWeergave}from'../shared/ai-vertaling';import{TOON_ALINEA,wijsCitaatAan,type ToonAlinea}from'./mail/alinea-aanwijzen';
 export type MailInlineResource={providerAttachmentId:string;partPath:string;filename:string;contentType:string;sizeBytes:number;contentId:string;contentLocation:string;xAttachmentId:string;data:string};export type MailRenderBody={kind:'html'|'text';html:string;text:string;inlineResources:MailInlineResource[]};export type MailTranslationSegment={id:string;text:string};/**
  * Punt 16 (19.10.2026). `weergave:'naast'` = origineel links, vertaling rechts (op een telefoon onder elkaar). `bron`, `doel` en

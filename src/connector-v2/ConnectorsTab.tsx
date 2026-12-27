@@ -431,7 +431,16 @@ export default function ConnectorsTab({ tr, ingebed = false }: { tr: Tr; ingebed
   const [versie, setVersie] = useState(0);
 
   const laad = useCallback(async () => {
-    try { setData((await api.post('/api/owner/connector-v2/overzicht', sessionBody())).data as Data); setFout(''); }
+    try {
+      const r = (await api.post('/api/owner/connector-v2/overzicht', sessionBody())).data as Partial<Data> | null;
+      if (r && Array.isArray(r.agenten) && r.instellingen && r.methoden && r.account) {
+        setData(r as Data);
+        setFout('');
+      } else {
+        setData(null);
+        setFout('ONVOLLEDIG_ANTWOORD');
+      }
+    }
     catch (e) { setFout(String((e as Error)?.message ?? 'FOUT')); }
   }, []);
   useEffect(() => { void laad(); }, [laad]);
@@ -457,7 +466,7 @@ export default function ConnectorsTab({ tr, ingebed = false }: { tr: Tr; ingebed
   // KOPPELAARS-001: de server laat zcode al weg als de vlag uit staat; hier ook per gebruiker (vlag koppelaar-zcode-v1).
   const zichtbaarAgent = useAgentZichtbaar();
   const agenten = useMemo(() => (data?.agenten ?? []).filter((a) => zichtbaarAgent(a.slug)), [data, zichtbaarAgent]);
-  const eigenaar = !!data?.account.eigenaar;
+  const eigenaar = !!data?.account?.eigenaar;
   const aantallen = useMemo(() => ({
     alle: agenten.length,
     verbonden: agenten.filter((a) => standVanAgent(a).verbonden).length,
@@ -577,15 +586,15 @@ export default function ConnectorsTab({ tr, ingebed = false }: { tr: Tr; ingebed
 
           <section className='v2-instelling' aria-label={tr('Захист підключень', 'Beveiliging van koppelingen')}>
             {/* HUB-03: geen gegevens → geen schakelaar «UIT» tonen (dat is een bewering), maar de onbekend-staat. */}
-            {data ? <Schakelaar aan={!!data.instellingen.extraBevestigen} kant='gebruiker' label={tr('Додаткове підтвердження кожного нового підключення', 'Extra bevestiging van elke nieuwe koppeling')} onChange={(v) => void zetExtra(v)} />
+            {data ? <Schakelaar aan={!!data.instellingen?.extraBevestigen} kant='gebruiker' label={tr('Додаткове підтвердження кожного нового підключення', 'Extra bevestiging van elke nieuwe koppeling')} onChange={(v) => void zetExtra(v)} />
               : <span className='v2-schakelaar is-onbekend' role='img' aria-label={tr('Стан невідомий', 'Stand onbekend')} data-v2-schakelaar='onbekend' title={tr('Стан невідомий: сервер не відповів', 'Stand onbekend: de server antwoordde niet')}><span className='v2-schakelaar-knop' aria-hidden='true'>?</span></span>}
             <div>
               <b>{tr('Додаткове підтвердження кожного нового підключення', 'Extra bevestiging van elke nieuwe koppeling')}</b>
               {!data && fout ? <p className='v2-let' role='note'>{tr('Стан невідомий — сервер не відповів. Поточне налаштування не змінено.', 'Stand onbekend — de server antwoordde niet. De huidige instelling is niet gewijzigd.')}</p> : null}
               <p>{tr('Перед видачею доступу сайт попросить ключ доступу або код із застосунку-автентифікатора — навіть якщо ви щойно увійшли. Це захищає, якщо хтось заволодів вашою сесією в браузері.', 'Voor toegang vraagt de site een passkey of code uit de authenticator-app — ook als u net bent aangemeld. Dat beschermt als iemand uw browsersessie overneemt.')}</p>
-              {data && !data.methoden.passkey && !data.methoden.totp ? (
+              {data && !data.methoden?.passkey && !data.methoden?.totp ? (
                 <p className='v2-let' role='note'><ShieldQuestion size={15} aria-hidden='true' />{tr('У вас ще немає ключа доступу чи застосунку-автентифікатора, тому зараз підтвердження йде через повторний вхід Google. Додайте сильніший спосіб:', 'U hebt nog geen passkey of authenticator-app, dus nu gaat de bevestiging via opnieuw aanmelden met Google. Voeg een sterkere manier toe:')} <a href={canonicalNavigationUrl('identity', 'methods', lang)}><KeyRound size={13} />{tr('Способи входу', 'Aanmeldmethoden')}</a></p>
-              ) : data ? <p className='v2-ok'><ShieldCheck size={15} />{tr('Сильний спосіб підтвердження є', 'Een sterke bevestigingsmanier is aanwezig')} ({[data.methoden.passkey ? 'passkey' : '', data.methoden.totp ? tr('застосунок', 'app') : ''].filter(Boolean).join(', ')})</p> : null}
+              ) : data ? <p className='v2-ok'><ShieldCheck size={15} />{tr('Сильний спосіб підтвердження є', 'Een sterke bevestigingsmanier is aanwezig')} ({[data.methoden?.passkey ? 'passkey' : '', data.methoden?.totp ? tr('застосунок', 'app') : ''].filter(Boolean).join(', ')})</p> : null}
             </div>
           </section>
           <p className='v2-uitleg'>{tr('Старий загальний конектор /mcp продовжує працювати для вже підключених ШІ. Його дозволи не зникають: на новій адресі того самого ШІ вони діють як спадщина (без повторної згоди), а вікно згоди пропонує їх уже позначеними.', 'De oude gezamenlijke connector /mcp blijft werken voor al gekoppelde AI. Zijn rechten verdwijnen niet: op het nieuwe adres van dezelfde AI gelden ze als erfenis (zonder nieuwe toestemming), en het toestemmingsvenster biedt ze al aangevinkt aan.')}</p>

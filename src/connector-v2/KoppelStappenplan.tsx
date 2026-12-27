@@ -50,13 +50,13 @@ export default function KoppelWizard({ tr, rid, info, onKlaar }: { tr: Tr; rid: 
   const v = info.v2;
   const agent = v2Agent(info.agent);
   const tech = useTech();
-  const stappen: Stap[] = useMemo(() => ['bevestigen', ...(v.extraBevestigen ? ['beveiliging' as Stap] : []), 'account', ...(v.account.eigenaar ? ['ruimte' as Stap] : []), 'rechten'], [v]);
+  const stappen: Stap[] = useMemo(() => ['bevestigen', ...(v.extraBevestigen ? ['beveiliging' as Stap] : []), 'account', ...(v.account?.eigenaar ? ['ruimte' as Stap] : []), 'rechten'], [v]);
   const [stap, setStap] = useState<Stap>('bevestigen');
   const i = stappen.indexOf(stap);
   // Startkeuze: onthouden keuze → vorige v2-koppeling → erfenis van het oude /mcp (oude toestemmingen vallen niet stil weg) → standaard.
   const start = v.voorkeur ?? v.vorige ?? v.erfenis ?? { kanten: ['gebruiker'] as Kant[], sleutels: v.standaard };
   const uitErfenis = !v.voorkeur && !v.vorige && !!v.erfenis;
-  const [kanten, setKanten] = useState<Kant[]>(v.account.eigenaar ? start.kanten : ['gebruiker']);
+  const [kanten, setKanten] = useState<Kant[]>(v.account?.eigenaar ? start.kanten : ['gebruiker']);
   const [sleutels, setSleutels] = useState<string[]>(start.sleutels);
   const [bevestigd, setBevestigd] = useState(false);
   const [bezig, setBezig] = useState(false);
@@ -157,7 +157,7 @@ export default function KoppelWizard({ tr, rid, info, onKlaar }: { tr: Tr; rid: 
 
         {stap === 'account' ? (
           <section className='v2-wizard-deel'>
-            <div className='v2-account'><UserRound size={22} aria-hidden='true' /><div><b>{v.account.email}</b><small>{v.account.eigenaar ? tr('власник сайту', 'eigenaar van de site') : tr('ваш обліковий запис', 'uw account')}</small></div><span className='v2-chip is-nieuw'><Check size={12} />{tr('вибрано', 'gekozen')}</span></div>
+            <div className='v2-account'><UserRound size={22} aria-hidden='true' /><div><b>{v.account?.email}</b><small>{v.account?.eigenaar ? tr('власник сайту', 'eigenaar van de site') : tr('ваш обліковий запис', 'uw account')}</small></div><span className='v2-chip is-nieuw'><Check size={12} />{tr('вибрано', 'gekozen')}</span></div>
             <button type='button' className='mcp-consent-secondary' disabled={pauze.actief} onClick={anderAccount}><LogIn size={16} />{pauze.actief && pauzeTekst ? pauzeTekst.knop : tr('Підключити інший обліковий запис', 'Ander account koppelen')}</button>
             <p className='v2-uitleg'>{tr('Запит збережеться: після входу вікно відкриється знову. Також можна перемкнути обліковий запис у меню вгорі праворуч.', 'Het verzoek blijft bewaard: na het aanmelden opent dit venster opnieuw. U kunt ook van account wisselen in het menu rechtsboven.')}</p>
             {!v.methoden.passkey && !v.methoden.totp ? (

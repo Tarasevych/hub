@@ -177,7 +177,7 @@ export async function main(): Promise<number> {
   const wbP = ['max-height', 'overflow'].map((e) => waarde(wb, '.wb-catalogus-lijst', e, pc()));
   check('1b werkblad pc: catalogus blijft min(58vh,560px) met eigen scroll', wbP.join('|') === 'min(58vh,560px)|auto', wbP.join('|'));
   const wbBasis = wint(wb, '.wb-catalogus-lijst', 'max-height', pc())?.regel.volg ?? Infinity;
-  const wbMobiel = wb.filter((r) => r.selectors.includes('.wb-catalogus-lijst') && r.media.some((q) => /max-width:\s*700px/.test(q)));
+  const wbMobiel = wb.filter((r) => r.selectors.includes('.wb-catalogus-lijst') && r.media.some((q) => /max-width:\s*(?:640|700)px/.test(q)));
   check('1c werkblad: precies één mobiele catalogusregel, en die staat NA de basisregel (de oude in het eerste blok is weg)',
     wbMobiel.length === 1 && wbMobiel[0].volg > wbBasis, `${wbMobiel.map((r) => r.volg).join(',')} vs basis ${wbBasis}`);
 

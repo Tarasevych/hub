@@ -5,7 +5,6 @@
   --afz-ok:var(--ok); --afz-onbekend: #b45309; --afz-verdacht: #b42318;
 }
 :root.theme-dark { --afz-ok:var(--ok); --afz-onbekend: #f5a524; --afz-verdacht: #ff8a7a; }
-
 .afz-groep { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; overflow: visible; vertical-align: middle; }
 /* Rij in grid-indeling (naam boven e-mail): pastille op dezelfde regel als de naam, de rest eronder over de hele breedte. */
 /* 21.10 (агент C): ім'я важливіше за адресу — колонка імені росте до свого тексту першою (не-fr трек), група «адреса + щит» бере залишок
@@ -34,7 +33,6 @@ button.afz-badge:focus-visible { outline: 2px solid var(--accent, #0e7c6b); outl
 .afz-lezer.afz-badge { height: 20px; min-width: 20px; }
 .afz-adres { margin-inline-start: 0; padding-inline-start: 4px; box-sizing: border-box; font-size: max(var(--tekst-mini), .86em); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 24ch; flex: 0 4 auto; }
 /* De naam heeft voorrang op het adres als de rij smal wordt (het adres krimpt eerst). */
-
 .afz-tip { position: fixed; z-index: 2147483000; width: min(308px, calc(100vw - 16px)); padding: 12px 14px; border-radius: 12px;
   background: var(--panel); color: var(--text); border: 1px solid var(--line); box-shadow: 0 12px 32px rgb(0 0 0 / .18);
   display: grid; gap: 6px; font-size: 13px; line-height: 1.4; text-align: start; touch-action: none; }
@@ -52,7 +50,6 @@ button.afz-badge:focus-visible { outline: 2px solid var(--accent, #0e7c6b); outl
 .afz-tip-knop { justify-self: start; margin-top: 2px; min-height: 36px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--accent, #0e7c6b);
   background: var(--accent, #0e7c6b); color: var(--accentText, #fff); font: inherit; font-weight: 600; cursor: pointer; }
 .afz-tip-knop:focus-visible { outline: 2px solid var(--accent, #0e7c6b); outline-offset: 2px; }
-
 .afz-laag { position: fixed; inset: 0; z-index: 2147483001; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / .45); }
 .afz-dialoog { width: min(520px, 100%); max-height: calc(100dvh - 32px); overflow: auto; border-radius: 16px; padding: 18px 20px 16px;
   background: var(--panel, #fff); color: var(--text, #1b2126); border: 1px solid var(--line, #e1e5e9); box-shadow: 0 24px 64px rgb(0 0 0 / .3); display: grid; gap: 12px; font-size: 14px; }
@@ -92,7 +89,6 @@ button.afz-badge:focus-visible { outline: 2px solid var(--accent, #0e7c6b); outl
 .afz-knop-hoofd { background: var(--accent, #0e7c6b); border-color: var(--accent, #0e7c6b); color: var(--accentText, #fff); font-weight: 600; }
 .afz-icoon { width: 36px; padding: 0; }
 .afz-gevaar { color: var(--afz-verdacht); }
-
 /* beheer (instellingen) */
 .afz-beheer { display: grid; gap: 14px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line, #e1e5e9); scroll-margin-top: 16px; }
 .afz-beheer-kop h2 { margin: 0 0 4px; font-size: 18px; }
@@ -104,7 +100,6 @@ button.afz-badge:focus-visible { outline: 2px solid var(--accent, #0e7c6b); outl
 .afz-audit-knoppen { display: flex; gap: 8px; flex-wrap: wrap; }
 .afz-voortgang { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--accent, #0e7c6b) 15%, transparent); overflow: hidden; margin-top: 4px; }
 .afz-voortgang span { display: block; height: 100%; background: var(--accent, #0e7c6b); transition: width .4s ease; }
-@media (prefers-reduced-motion: reduce) { .afz-voortgang span { transition: none; } }
 .afz-filter { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .afz-zoek { display: flex; align-items: center; gap: 6px; flex: 1 1 240px; min-width: 0; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line, #e1e5e9); background: var(--surface, #fff); color: var(--muted); }
 .afz-zoek svg { width: 16px; height: 16px; flex: 0 0 auto; }
@@ -140,22 +135,11 @@ button.afz-badge:focus-visible { outline: 2px solid var(--accent, #0e7c6b); outl
 .afz-historie > .afz-knop { justify-self: start; }
 .afz-leeg { padding: 16px; text-align: center; color: var(--muted); border: 1px dashed var(--line, #e1e5e9); border-radius: 10px; }
 .afz-paginas { display: flex; gap: 10px; align-items: center; justify-content: center; font-size: 13.5px; }
-@media (max-width: 640px) {
-  .afz-lijst > li { grid-template-columns: 28px minmax(0, 1fr); }
-  .afz-lijst-acties { grid-column: 1 / -1; justify-content: flex-start; }
-  .afz-adres { max-width: 13ch; }
-  .afz-gegevens div, .afz-auth-rij { grid-template-columns: 72px 1fr; }
-}
-
 /* Link «Усі контакти» in de pastille, het venster en de instellingen. */
 .afz-alle-contacten { justify-self: start; display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: var(--accent, #0e7c6b); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; min-height: 28px; }
 .afz-alle-contacten:focus-visible { outline: 2px solid var(--accent, #0e7c6b); outline-offset: 2px; border-radius: 4px; }
 .afz-beheer-samenvatting { display: grid; gap: 10px; }
 /* MOBIEL 21.10.2026 (stand «kleine-knop» < 40/44 px, «kleine-letter» < 12 px): tikvlak via min-height/padding = var(--tik-hoogte), geen opgeblazen iconen. */
-@media (max-width:640px){
-  .afz-knop,.afz-chips button{min-height:var(--tik-hoogte)}
-}
-
 /* 21.10.2026: logo van het domein van een organisatie in het rondje van een mailrij (src/afzenders/afzender-beelden.ts): het
    logo past erin (contain) op een lichte plaat — een foto van een mens vult het rondje (cover, zoals altijd). Zelfde maat. */
 .mail-row-avatar[data-afzender-foto="merk"] .avatar-img { object-fit: contain; background: var(--merk-plaat, #ffffff); padding: 14%; box-sizing: border-box; }
@@ -175,3 +159,30 @@ html body .ctx-foto .afz-foto[data-afzender-foto="merk"] img { width: 100%; heig
 .afz-beelden-keuze input { margin-top: 3px; width: 20px; height: 20px; }
 .afz-beelden-keuze span { display: grid; gap: 2px; min-width: 0; }
 .afz-beelden-keuze small { color: var(--muted); font-size: 13px; max-width: 72ch; overflow-wrap: anywhere; }
+/* De band van de gescheiden gegevensruimtes boven post en contacten (0083). Vier standen, vier kleuren, en altijd leesbaar
+   in beide thema's: de kleuren komen uit de bestaande tokens, er wordt geen nieuwe palet bijgezet. */
+.ruimte-band { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; margin: 0 0 10px; border-radius: 10px;
+  border: 1px solid var(--rand, rgba(127, 127, 127, .35)); background: var(--vlak-2, rgba(127, 127, 127, .08)); font-size: 13px; line-height: 1.45; }
+.ruimte-band svg { flex: 0 0 auto; margin-top: 2px; }
+.ruimte-band__tekst { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ruimte-band__tekst strong { font-weight: 600; }
+.ruimte-band__dienst { opacity: .7; }
+.ruimte-band--eigen { border-color: rgba(56, 132, 255, .45); background: rgba(56, 132, 255, .10); }
+.ruimte-band--gedeeld { border-color: rgba(230, 150, 20, .50); background: rgba(230, 150, 20, .12); }
+.ruimte-band--dicht { border-color: rgba(127, 127, 127, .45); background: rgba(127, 127, 127, .10); }
+.ruimte-band--bevroren { border-color: rgba(220, 60, 60, .50); background: rgba(220, 60, 60, .10); }
+
+@media (prefers-reduced-motion: reduce) { .afz-voortgang span { transition: none; } }
+
+@media (max-width: 640px) {
+  .afz-lijst > li { grid-template-columns: 28px minmax(0, 1fr); }
+  .afz-lijst-acties { grid-column: 1 / -1; justify-content: flex-start; }
+  .afz-adres { max-width: 13ch; }
+  .afz-gegevens div, .afz-auth-rij { grid-template-columns: 72px 1fr; }
+}
+
+@media (max-width:640px){
+  .afz-knop,.afz-chips button{min-height:var(--tik-hoogte)}
+}
+
+@media (max-width: 640px) { .ruimte-band { margin: 0 8px 10px; font-size: 12.5px; } }

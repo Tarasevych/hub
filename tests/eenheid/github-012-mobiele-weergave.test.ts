@@ -29,9 +29,8 @@ test('1. Контейнер .gh-root має container-type:inline-size та @con
   assert.ok(css.includes('container-type:inline-size;container-name:gh-root'), 'Очікувався container-type:inline-size на .gh-root');
   assert.ok(css.includes('@container gh-root (max-width: 820px)'), 'Очікувався @container запит 820px');
   assert.ok(css.includes('@container gh-root (max-width: 620px)'), 'Очікувався @container запит 620px');
-  assert.ok(css.includes('@media (max-width:860px)'), 'Очікувався @media запит 860px');
-  assert.ok(css.includes('@media (max-width:700px)'), 'Очікувався @media запит 700px');
-  assert.ok(css.includes('@media (max-width:420px)'), 'Очікувався @media запит 420px');
+  assert.ok(/@media\s*\(\s*max-width\s*:\s*960px\s*\)/.test(css), 'Очікувався канонічний @media запит 960px');
+  assert.ok(/@media\s*\(\s*max-width\s*:\s*640px\s*\)/.test(css), 'Очікувався канонічний @media запит 640px');
 });
 
 test('2. Захист карток .gh-card та списків <select> від глобального правила flat-content у canoniek-omlijsting.css', () => {

@@ -4,7 +4,7 @@
 // alleen het gekozen tabblad is een Tab-stop (roving tabindex). Het gekozen tabblad blijft bewaard zolang het venster open is.
 // De inhoud (knoppen, keuzelijsten, sjablonen) komt van MailComposeEditor — dezelfde acties als vroeger; alleen de ordening is nieuw.
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
-import './meer-tabbladen.css';
+import '../mail/mail-werkbank.css';
 
 export type MeerTab = { id: string; uk: string; nl: string; inhoud: ReactNode };
 

@@ -52,8 +52,8 @@ export async function main() {
   check('Canvas: ручка відмальовується лише в режимі налаштування', /\{p\.editMode && \(\s*<div className=\{`wbc-veld/.test(canvas));
   const css = readFileSync('src/werkblad/canvas/canvas.css', 'utf8');
   check('CSS: ручка не прокручує сторінку на телефоні (touch-action:none) і має тикову зону 44 px', /\.wbc-veld-greep\{[^}]*touch-action:none/.test(css) && /\.wbc-veld-greep::before\{[^}]*height:44px/.test(css));
-  check('CSS: блок із відкритим меню піднімається над сусідами й не обрізає меню', /\.wbc-item:is\(:has\(\[aria-expanded="true"\]\),:has\(details\[open\]\)\)\{z-index:8050!important\}/.test(css)
-    && /:is\(\.wbc-inhoud,\.wb-tegel\)\{overflow:visible!important\}/.test(css));
+  check('CSS: блок із відкритим меню піднімається над сусідами й не обрізає меню', /\.wbc-item:is\(:has\(\[aria-expanded="true"\]\),:has\(details\[open\]\)\)\{z-index:8050(?:!important)?\}/.test(css)
+    && /:is\(\.wbc-inhoud,\.wb-tegel\)\{overflow:visible(?:!important)?\}/.test(css));
   check('CSS: стіл не обрізає меню найнижчого блока', /\.werkblad\.wb3:has\(\.wbc-item :is\(\[aria-expanded="true"\],details\[open\]\)\)\{overflow:visible\}/.test(readFileSync('src/werkblad/werkblad.css', 'utf8')));
 
   // ── Спливне меню поверх ──

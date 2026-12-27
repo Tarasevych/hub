@@ -860,7 +860,7 @@ export default function AgentPagina({ tr, slug, terug }: { tr: Tr; slug: AgentSl
               </ul>
             ) : <p className='ag-leeg' data-agent-leeg='1'>{tr(`${info.naam} ще не підключено. Натисніть кнопку вище й пройдіть кроки.`, `${info.naam} is nog niet gekoppeld. Klik op de knop hierboven en volg de stappen.`)}</p>}
           {ware?.alleenOud ? <p className='ag-verbind-let' role='note' data-agent-oud-pad='1'>{tr(`${info.naam} працює через стару дорогу. Усе ще діє, але нові дозволи, живі права й журнал саме цього ШІ є лише на власній адресі. Підключіть ${info.naam} знову через кнопку вище й відкличте старе.`, `${info.naam} werkt via een oude weg. Het werkt nog, maar nieuwe rechten, levende rechten en het logboek van juist deze AI bestaan alleen op het eigen adres. Koppel ${info.naam} opnieuw via de knop hierboven en trek het oude in.`)}</p> : null}
-          {stand?.deur === null && data?.account.eigenaar ? <p className='hub-meta' data-agent-deur='onbekend'>{tr('Двері сервера зараз не відповідають або вимкнені — підключення через них (якщо є) тут не видно.', 'De serverdeur antwoordt nu niet of staat uit — koppelingen daarlangs (als die er zijn) zijn hier niet te zien.')}</p> : null}
+          {stand?.deur === null && data?.account?.eigenaar ? <p className='hub-meta' data-agent-deur='onbekend'>{tr('Двері сервера зараз не відповідають або вимкнені — підключення через них (якщо є) тут не видно.', 'De serverdeur antwoordt nu niet of staat uit — koppelingen daarlangs (als die er zijn) zijn hier niet te zien.')}</p> : null}
         </div>
         <p className='hub-meta' data-agent-oude-adressen='1'>{tr(`Адреса ${info.naam}: `, `Adres van ${info.naam}: `)}<code data-agent-adres={slug}>{adres}</code>{tr(` — тільки для ${info.naam}; токен, виданий для неї, більше ніде не працює. Старі адреси (${OUD_GEDEELD_URL}, ${oudAgentUrl(slug)}) відповідають перенаправленням 308 сюди.`,
           ` — alleen voor ${info.naam}; een token voor dit adres werkt nergens anders. De oude adressen (${OUD_GEDEELD_URL}, ${oudAgentUrl(slug)}) antwoorden met een 308 naar dit adres.`)}</p>
@@ -874,7 +874,7 @@ export default function AgentPagina({ tr, slug, terug }: { tr: Tr; slug: AgentSl
       {/* 2: дозволи — dezelfde kiezer als in het toestemmingsvenster, met herverbinden en intrekken. */}
       <section className='ag-kaart' data-agent-sectie='rechten' aria-labelledby={`ag-agent-rechten-${slug}`}>
         <div className='ag-kaart-kop'><h3 id={`ag-agent-rechten-${slug}`}><Link2 size={16} aria-hidden='true' /> {tr('Дозволи', 'Rechten')}</h3></div>
-        {data && stand ? <AgentInstellingen tr={tr} uk={uk} a={stand} eigenaar={!!data.account.eigenaar} naWijziging={naWijziging} />
+        {data && stand ? <AgentInstellingen tr={tr} uk={uk} a={stand} eigenaar={!!data.account?.eigenaar} naWijziging={naWijziging} />
           : <p className='ag-leeg'>{tr('Завантаження…', 'Laden…')}</p>}
       </section>
 

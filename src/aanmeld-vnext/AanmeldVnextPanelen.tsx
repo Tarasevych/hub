@@ -8,7 +8,6 @@ import { ToegangWijziging, wijzigingUitUrl } from '../ToegangWijziging';
 import type { AccessPlanePanels } from '../toegangslaag-panelen';
 import type { Lang } from '../toegangslaag-teksten';
 import './aanmeld-vnext.css';
-import './slimme-profielen.css';
 import AanbiederCatalogus from './onderdelen/AanbiederCatalogus';
 import SlimmeProfielenSectie from './onderdelen/SlimmeProfielenSectie';
 import Hero from './onderdelen/Hero';

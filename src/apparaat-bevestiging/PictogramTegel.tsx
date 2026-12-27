@@ -2,7 +2,7 @@
 // vorm, kleur en opmaak komen uit dezelfde gegevens (shared/apparaat-bevestiging/symbolen.ts → pictogramTegel/tegelStijlen).
 import { createElement } from 'react';
 import { pictogramTegel, tegelStijlen } from '../../shared/apparaat-bevestiging/symbolen';
-import './pictogram-tegel.css';
+import './apparaat.css';
 
 export default function PictogramTegel({ index, lang, groot = false }: { index: number; lang: 'uk' | 'nl'; groot?: boolean }) {
   const t = pictogramTegel(index, lang);

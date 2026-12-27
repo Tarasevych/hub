@@ -8,7 +8,7 @@ import { ecosystemTabContext } from '../tab-context';
 import { routeLang } from '../canoniek-navigatie';
 import { resterend } from '../../shared/impersonatie';
 import { dienstVanHost, echteFetch, impersonatieEinde, impersonatieUrl, stopImpersonatieModus, type ImpStaat } from './modus';
-import './impersonatie.css';
+import '../tech/tech.css';
 
 type BandData = { id: string; status: string; eind: number | null; metActies: boolean; doel?: string; doelNaam?: string; reden: string };
 const DIENSTEN: Array<[string, string, string]> = [['hub', 'Огляд', 'Overzicht'], ['mail', 'Пошта', 'Mail'], ['cloud', 'Файли', 'Bestanden'], ['ai', 'ШІ', 'AI'], ['github', 'GitHub', 'GitHub'], ['huis', 'Дім', 'Huis']];

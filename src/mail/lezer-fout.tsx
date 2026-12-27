@@ -6,7 +6,7 @@
 // Status 424 = fout bij Google (niet bij onze server); zie lezerFoutAntwoord in backend/mail-postvak-dienst.ts.
 // Укр.: якщо лист не відкрився, вікно лишається відкритим, показує причину й кнопку «Спробувати ще раз».
 import { AlertTriangle, RotateCw } from 'lucide-react';
-import './lezer-fout.css';
+import './mail-werkbank.css';
 
 export const LEZER_FOUT_VLAG = 'lezer-fout-blijft-open-v1';
 // MAQUETTE-ZWEVEND-RAIL-VERBERGEN v1 (migratie 0307, standaard UIT): de ankerrail van «Макет» niet tonen bij een zwevend leesvenster.

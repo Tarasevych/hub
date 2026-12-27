@@ -33,11 +33,11 @@
 .mcp-consent-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--ruimte-2)}
 .mcp-consent-actions button,.mcp-consent-actions a.mcp-consent-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;min-width:min(140px,100%);max-width:100%;padding:10px 22px;border-radius:var(--straal-m);font-size:1rem;font-weight:700;cursor:pointer;border:2px solid transparent;text-decoration:none}
 .mcp-consent-primary{background:var(--accent);color:var(--text-on-accent)}
-.mcp-consent-secondary{background:transparent;color:var(--text);border-color:var(--line)!important}
+.mcp-consent-actions button.mcp-consent-secondary,.mcp-consent-secondary{background:transparent;color:var(--text);border-color:var(--line)}
 .mcp-consent-secondary:hover{background:var(--surface)}
 .mcp-consent-actions button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .mcp-consent-actions button[disabled]{opacity:.5;cursor:progress}
-@media(max-width:520px){.mcp-consent-dialog{padding:var(--ruimte-4);border-radius:var(--straal-l)}.mcp-consent-actions{flex-direction:column-reverse}.mcp-consent-actions button,.mcp-consent-actions a.mcp-consent-primary{width:100%}}
+
 
 /* In het gezamenlijke venster (platform/vensters.tsx): rand, schaduw en laag komen van het venster. */
 .mcp-consent-venster .mcp-consent-dialog{width:100%;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none;margin:0}
@@ -53,3 +53,4 @@
 .mcp-consent-dialog :is(section,div,header,footer,label,p,ul,ol,li,form,fieldset){min-width:0}
 .mcp-consent-duur select{max-width:100%}
 .mcp-consent-dialog :is(p,li,a,button,strong,small){overflow-wrap:anywhere}
+@media (max-width: 640px){.mcp-consent-dialog{padding:var(--ruimte-4);border-radius:var(--straal-l)}.mcp-consent-actions{flex-direction:column-reverse}.mcp-consent-actions button,.mcp-consent-actions a.mcp-consent-primary{width:100%}}

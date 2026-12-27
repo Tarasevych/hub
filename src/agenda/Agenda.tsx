@@ -3,7 +3,7 @@
 // спільні форми AgendaVenster.tsx, ICloudVenster.tsx, agenda-client.ts і abonnement-fouten.ts залишаються в src/agenda/.
 import { Suspense, lazy } from 'react';
 import './agenda.css';
-import './agenda-maquette.css';
+import './v3/agenda-v3.css';
 
 const AgendaPagina = lazy(() => import('./v3/AgendaPagina'));
 

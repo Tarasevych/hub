@@ -12,7 +12,7 @@ import {
   type PostkwantumSleutelPubliek,
 } from '../../shared/postkwantum-beveiliging-model';
 import { usePostkwantumVlag } from './vlag';
-import './account-postkwantum.css';
+import '../identiteit/identiteit-account.css';
 
 type Lang = 'uk' | 'nl';
 const tr = (lang: Lang, uk: string, nl: string) => (lang === 'uk' ? uk : nl);

@@ -4,7 +4,7 @@
 // «Гостьовий доступ від … до …»; alleen de onderdelen die de code toestaat (alleen lezen). Alleen UA + NL.
 import {useEffect,useRef,useState,type ReactElement} from 'react';
 import {Clock,Cpu,History,KeyRound,LogOut,ShieldCheck,User} from 'lucide-react';
-import './gast.css';
+import './aanmelden/aanmeld-keuze-paneel.css';
 import MoviPrapor, { MOVA_NAAM } from './MoviPrapor';
 import { aanmeldPauzeBericht, useAftelPauze } from './aanmeld-pauze';
 import { weigeringZin } from '../shared/weigering-tekst';

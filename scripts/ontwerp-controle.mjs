@@ -28,30 +28,36 @@ const SNEDE_INGANGEN = [
   'src/identiteit/IdentiteitAccountPagina.tsx',
 ];
 
-// Routergrenzen naar de 8 nog te schalen secties (wordt in Deel 2 sectie voor sectie geleegd tot 0):
-const BUITEN_SNEDE_GRENZEN = new Set([
-  'src/HubRecent.tsx',
-  'src/HubNotities.tsx',
-  'src/werkblad/Werkblad.tsx',
-  'src/agenda/Agenda.tsx',
-  'src/HubBlokOnderdeel.tsx',
-  'src/taken/TakenFederatiePagina.tsx',
-  'src/sitebouwer/SiteBouwerPagina.tsx',
+// Volledige applicatie geünificeerd (ONTWERP-001 Deel 2.8: 0 grenzen buiten de snede):
+const NIET_MAIL_INGANGEN = [
+  'src/CanoniekOmlijsting.tsx',
+  'src/HubOverzichtWeergave.tsx',
+  'src/cloud-vnext/CloudPagina.tsx',
   'src/AIDienstWeergave.tsx',
+  'src/DomoticaWeergave.tsx',
+  'src/huis/HuisPagina.tsx',
+  'src/InstellingencentrumWeergave.tsx',
+  'src/BeheerConsoleWeergave.tsx',
+  'src/GitHubWeergave.tsx',
   'src/McpDienstWeergave.tsx',
-  'src/sociaal/SociaalOverzicht.tsx',
-  'src/domeinen/EigenDomeinenDns.tsx',
-  'src/sitebouwer/HostBewerkerPoort.tsx',
-]);
+  'src/agenten/AgentenPagina.tsx',
+  'src/ApiPlatformWeergave.tsx',
+  'src/klantrelatiebeheer/Klantrelatiebeheer.tsx',
+  'src/VerbindingenCentrum.tsx',
+  'src/afstemming-vnext/AfstemmingPagina.tsx',
+  'src/foto/FotoPagina.tsx',
+  'src/zoek/ZoekPagina.tsx',
+];
+const BUITEN_SNEDE_GRENZEN = new Set([]);
 
 const TOEGESTANE_BREEDTES = new Set(['640px', '641px', '960px', '961px']);
 const A11Y_OF_PRINT_MEDIA = /\b(print|prefers-reduced-motion|prefers-reduced-transparency|prefers-contrast|forced-colors)\b/i;
 const MEDIA_BREEDTE_RE =
   /(?:(?:min|max)-width\s*:\s*(\d+(?:\.\d+)?px)|\bwidth\s*(?:<=|>=|<|>|=)\s*(\d+(?:\.\d+)?px)|(\d+(?:\.\d+)?px)\s*(?:<=|>=|<|>|=)\s*width\b)/gi;
 
-const PLAFOND_OVERIGE_IMPORTANT = 39;
-const PLAFOND_OVERIGE_PALET_BESTANDEN = 8;
-const PLAFOND_KNOP_FAMILIES = 252;
+const PLAFOND_OVERIGE_IMPORTANT = 0;
+const PLAFOND_OVERIGE_PALET_BESTANDEN = 0;
+const PLAFOND_KNOP_FAMILIES = 251;
 
 const MAIL_OF_BIJLAGE_BUNDEL_RE =
   /^(?:Mail|mail-|dienst-mail-|LeesVenster-|Weergave-|weergave-|Bijlage|bijlage-|VersieVergelijk-|Opstel|opsteller-|meer-tabbladen-|Afzender|afzenders-|Contacten|contacten-|ScanPaneel-|beelden-|ContextPaneel-|ics-gebeurtenissen-|UniverseelBestand|universeel-bestand-|toegankelijk-|Voorbeeld|voorbeeld-|Vertaling|ai-vertaling-|Bericht|Gesprek)/;
@@ -157,7 +163,7 @@ export async function controleerOntwerp(wortel = process.cwd(), opties = {}) {
     }
   }
 
-  for (const tsxPad of alleSrc.filter((p) => /\.(tsx?|mjs|js)$/.test(p))) {
+  for (const tsxPad of alleSrc.filter((p) => /\.(tsx?|css|mjs|js)$/.test(p))) {
     const bron = readFileSync(join(wortel, tsxPad), 'utf8');
     if (/\bMaquetteHeld\b/.test(bron)) {
       fouten.push(`${tsxPad}: bevat verboden referentie naar MaquetteHeld`);
@@ -202,6 +208,30 @@ export async function controleerOntwerp(wortel = process.cwd(), opties = {}) {
   }
   const geunificeerdSet = verzamelSnedeCssUitMetafile(genormaliseerdeInputs, SNEDE_INGANGEN);
 
+  // 2b. Nul statisch bereikbare E-mail-CSS-modules vanuit niet-Mail diensten
+  {
+    const bezochtStatisch = new Map();
+    const wachtrijStatisch = NIET_MAIL_INGANGEN.filter((p) => genormaliseerdeInputs[p]).map((p) => [p, [p]]);
+    for (const [p, keten] of wachtrijStatisch) bezochtStatisch.set(p, keten);
+    while (wachtrijStatisch.length) {
+      const [huidig, keten] = wachtrijStatisch.shift();
+      const info = genormaliseerdeInputs[huidig];
+      if (!info) continue;
+      for (const imp of info.imports) {
+        if (imp.kind === 'dynamic-import') continue;
+        const pad = imp.path.replace(/\\/g, '/');
+        if (!genormaliseerdeInputs[pad] || bezochtStatisch.has(pad)) continue;
+        const volgende = [...keten, pad];
+        bezochtStatisch.set(pad, volgende);
+        wachtrijStatisch.push([pad, volgende]);
+      }
+    }
+    for (const [pad, keten] of bezochtStatisch.entries()) {
+      if (pad.endsWith('.css') && /(?:^|\/)mail[-/]/.test(pad)) {
+        fouten.push(`statisch E-mail-CSS-lek buiten Mail: ${keten.join(' -> ')}`);
+      }
+    }
+  }
   // 3. Nul 'opruimen'-vlaggen in shared/vlaggen.ts
   const vlaggenBron = readFileSync(join(wortel, 'shared/vlaggen.ts'), 'utf8');
   if (/status\s*:\s*['"]opruimen['"]/.test(vlaggenBron)) {

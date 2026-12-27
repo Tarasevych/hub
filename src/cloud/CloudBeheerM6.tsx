@@ -2,7 +2,7 @@
  * CanonicalChrome supplies the server-registered tabContext; never invent a tab id.
  */
 import {useEffect,useState} from 'react';
-import './cloud-beheer-m6.css';
+import '../cloud-vnext/cloud-vnext.css';
 type Policy={provider:string;allowNewConnections:boolean;allowExistingOperations:boolean;revision:number;updatedBy:string};
 type Props={tabContext:string};
 const labels:Record<string,string>={'google-drive':'Google Drive','onedrive-personal':'OneDrive Personal',

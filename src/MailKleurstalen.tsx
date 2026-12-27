@@ -1,4 +1,4 @@
-import type{CSSProperties}from'react';import{mailColorPairs,isMailPresetColor}from'./mail-kleur-palet';import'./mail-kleurstalen.css';
+import type{CSSProperties}from'react';import{mailColorPairs,isMailPresetColor}from'./mail-kleur-palet';import './mail/mail-werkbank.css';
 const HEX=/^#([0-9a-f]{6})([0-9a-f]{2})?$/i;
 const metadata=(lang:any,label:any)=>{const uk=lang==='uk';const key=String(label||'').replace(/^Колір:\s*/,'').replace(/^Kleur:\s*/,'').trim();const rows={
  'Тло':{title:uk?'Тло списку':'Achtergrond van de lijst',description:uk?'Вільна область самого списку листів — між і навколо рядків. Не змінює кнопки, меню, сповіщення чи Reader.':'De vrije ruimte van alleen de berichtenlijst. Knoppen, menu’s, meldingen en de reader veranderen niet.'},

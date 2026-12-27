@@ -1,12 +1,4 @@
 /* Хвиля 11.10 (UI/UX): меню й вікна. */
-@media (min-width:641px){
-  /* 5.3: розгорнуте меню не перекриває рядок пошуку — пошук починається за меню */
-  .canonical-chrome.sidebar-pinned:not(.sidebar-drawer-mode):not([data-dock='boven']):not([data-dock='onder']):not([data-dock='rechts']){--canonical-command-inline-start:calc(min(316px,calc(100vw - var(--zijbalk-rail,60px))) + 12px)}
-  /* безшовне «Завжди розгорнута»: меню без власного тла — тло сторінки під ним і під робочою областю одне */
-  .canonical-chrome.sidebar-pinned:not(.sidebar-drawer-mode):not([data-dock='boven']):not([data-dock='onder']){background:var(--bg)}
-  .canonical-chrome.sidebar-pinned:not(.sidebar-drawer-mode):not([data-dock='boven']):not([data-dock='onder']) .canonical-sidebar{border-color:transparent}
-  .canonical-chrome.sidebar-pinned:not(.sidebar-drawer-mode):not([data-dock='boven']):not([data-dock='onder']) .canonical-sidebar :is(header,.zijbalk-kop,.canonical-sidebar-head){border-bottom-color:transparent;background:transparent}
-}
 /* 2.2: на весь екран кнопки вікна не ховаються під аватаром облікового запису */
 /* 2.3: згорнуті вікна стоять над рядком кнопок (лист «+», дзвіночок), не під ними й не за краєм екрана */
 .venster-dok,.vensters-dok,[data-venster-dok]{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
@@ -26,3 +18,223 @@
 /* 2.1: «Зменшене» вікно листа — вільне вікно поверх пошти */
 /* 3.1 Google Диск у листі */
 /* 3.2 вкладення в окремому вікні */
+/* UI-001: lang drukken op een dienst in het horizontale menu opent het submenu; geen iOS-tekstselectie of -callout. */
+.canonical-sidebar .canonical-service-button.has-submenu{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* Venster «Налаштувати меню»: tabbladen + keuzekaarten (leesbaar, duidelijke focus). */
+.miv{display:grid;gap:.9rem;padding:.75rem 1rem 1rem}
+.miv-tabs{display:flex;gap:.25rem;padding:.25rem;border-radius:12px;background:var(--surface);overflow-x:auto}
+.miv-tabs button{flex:1 0 auto;min-height:2.5rem;padding:.4rem .8rem;border:0;border-radius:9px;background:transparent;color:var(--text);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.miv-tabs button.actief{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.15);color:var(--accent)}
+.miv-tabs button:focus-visible,.miv-hoofdknop:focus-visible,.miv-keuzes label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.miv-paneel{display:grid;gap:.7rem}
+.miv-paneel p{margin:0;line-height:1.5}
+.miv-paneel ul{margin:0;padding-left:1.2rem;display:grid;gap:.3rem;line-height:1.45}
+.miv-inline{width:1rem;height:1rem;vertical-align:-2px;margin-right:.35rem;color:var(--accent)}
+.miv-hoofdknop{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:.5rem 1rem;border:0;border-radius:12px;background:var(--accent);color:var(--accentText);font:inherit;font-weight:700;text-decoration:none;cursor:pointer;justify-self:start}
+.miv-hoofdknop svg{width:1.1rem;height:1.1rem}
+.miv-keuzes{display:grid;gap:.45rem;margin:0;padding:0;border:0}
+.miv-keuzes legend{display:flex;align-items:center;gap:.4rem;margin-bottom:.35rem;font-weight:700}
+.miv-keuzes legend svg{width:1rem;height:1rem;color:var(--accent)}
+.miv-keuzes label{display:flex;align-items:center;gap:.7rem;padding:.6rem .75rem;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer}
+.miv-keuzes label.actief{border-color:var(--accent);background:var(--accent-soft)}
+.miv-keuzes label>svg{flex:none;width:1.35rem;height:1.35rem;color:var(--accent)}
+.miv-keuzes label span{display:grid;gap:.1rem}
+.miv-keuzes small{color:var(--muted);font-size:.85rem;line-height:1.35}
+.miv-keuzes input{position:absolute;opacity:0;width:1px;height:1px}
+.miv-twee{grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))}
+.miv-twee legend{grid-column:1/-1}
+/* ICONEN-001: три стилі іконок в один ряд (на вузькому вікні переносяться самі). · drie icoonstijlen op één rij. */
+.miv-twee.miv-drie{grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))}
+/* Налаштування → Меню als accordeon (punt 4): elk blok klapt open/dicht, één tegelijk; de stand wordt onthouden. */
+.zijbalk-blok{border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden}
+.zijbalk-blok>summary{display:flex;align-items:center;gap:.75rem;padding:.85rem 1rem;cursor:pointer;list-style:none}
+.zijbalk-blok>summary::-webkit-details-marker{display:none}
+.zijbalk-blok>summary:hover{background:var(--surface)}
+.zijbalk-blok>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.zijbalk-blok-icoon{display:grid;place-items:center;flex:none;width:2.3rem;height:2.3rem;border-radius:10px;background:var(--accent-soft);color:var(--accent)}
+.zijbalk-blok-icoon svg{width:1.15rem;height:1.15rem}
+.zijbalk-blok-tekst{display:grid;gap:.1rem;flex:1;min-width:0}
+.zijbalk-blok-tekst strong{font-size:1rem}
+.zijbalk-blok-tekst small{color:var(--muted);font-size:.86rem;font-weight:400}
+.zijbalk-blok-pijl{flex:none;width:1.2rem;height:1.2rem;color:var(--muted);transition:transform .18s ease}
+.zijbalk-blok[open]>summary .zijbalk-blok-pijl{transform:rotate(180deg)}
+.zijbalk-blok-inhoud{padding:.25rem 1rem 1rem}
+/* de koptekst staat al in de samenvatting: de legend blijft voor schermlezers, maar niet dubbel in beeld */
+.zijbalk-blok-inhoud>fieldset{border:0;margin:0;padding:0}
+.zijbalk-blok-inhoud>fieldset>legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Бічна панель: compacte segmentknoppen met icoon (zoals een moderne schakelaar) */
+.zijbalk-modus-segmenten{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:14px;background:var(--surface)}
+.zijbalk-modus-segmenten>label{flex:1 1 8rem;display:flex;align-items:center;justify-content:center;gap:.45rem;min-height:2.75rem;padding:.4rem .7rem;border:0;border-radius:10px;background:transparent;cursor:pointer}
+.zijbalk-modus-segmenten>label.actief{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.18);color:var(--accent)}
+.zijbalk-modus-segmenten>label:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.zijbalk-modus-segmenten input{position:absolute;opacity:0;width:1px;height:1px}
+.zijbalk-modus-segmenten .zijbalk-modus-icoon svg{width:1.15rem;height:1.15rem}
+.zijbalk-modus-segmenten .zijbalk-modus-icoon{background:none;width:auto;height:auto;padding:0}
+/* IDENTITEIT-014: «Типи сповіщень» (MeldingVoorkeurenPaneel) у блоці #menu-meldingtypen — відступ дає сам блок, прокрутку — сторінка. */
+.zijbalk-blok-inhoud .mv-paneel{padding:0;overflow:visible}
+/* Strook «Доступне оновлення розширення» (ExtensieBijwerkBand.tsx). Rechtsonder, boven de inhoud; nooit over de techband (z-index lager). */
+.ext-band{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:95000;width:min(520px,calc(100vw - 24px));box-sizing:border-box;
+  display:grid;gap:8px;padding:12px 14px;border-radius:14px;background:#eef4ff;color:var(--text);border:1px solid var(--info);box-shadow:0 10px 30px rgba(15,23,42,.18);font:500 14px/1.4 Inter,system-ui,sans-serif}
+.ext-band[data-verplicht]{background:#fff7e6;border-color:#f3c46b}
+.ext-band-rij{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.ext-band-rij>svg{width:22px;height:22px;flex:none;color:var(--info);margin-top:1px}
+.ext-band[data-verplicht] .ext-band-rij>svg{color:var(--warn)}
+.ext-band-rij p{margin:0;flex:1 1 220px;display:grid;gap:2px}
+.ext-band-versie{font-variant-numeric:tabular-nums;font-weight:700}
+.ext-band-knoppen{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ext-band button{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:9px;border:1px solid #9db4e6;background:var(--papier);color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.ext-band button svg{width:16px;height:16px}
+.ext-band button.is-hoofd{background:var(--info-vlak);border-color:var(--info);color:var(--text-on-vlak)}
+.ext-band button:focus-visible,.ext-band a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.ext-band .ext-band-x{width:34px;padding:0;justify-content:center}
+.ext-band-stappen{margin:0;padding-left:22px;display:grid;gap:6px}
+.ext-band-stappen a{display:inline-flex;gap:4px;align-items:center;font-weight:700}
+.ext-band-stappen a svg{width:14px;height:14px}
+.ext-band-noot{color:var(--muted);font-size:13px}
+.ext-band-melding{margin:0;font-size:13px}
+html.theme-dark .ext-band,.theme-dark .ext-band{background:#14213d;color:var(--text);border-color:var(--info)}
+html.theme-dark .ext-band button{background:#1d2a44;border-color:var(--info)}
+html.theme-dark .ext-band button.is-hoofd{background:#3b6fe0;border-color:#3b6fe0}
+html.theme-dark .ext-band[data-verplicht]{background:#3a2a0e;border-color:#8a6420}
+html.theme-dark:not(.theme-light) .ext-band{background:#14213d;color:var(--text);border-color:var(--info)}
+.canonical-viewport-tooltip{position:fixed;z-index:760;box-sizing:border-box;width:max-content;max-width:min(300px,calc(100vw - 16px));padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--text);color:var(--panel);box-shadow:0 10px 30px var(--shadow);font-size:12px;font-weight:650;line-height:1.28;text-align:center;white-space:normal;overflow-wrap:anywhere;pointer-events:none}
+.canonical-chrome[data-viewport-tooltips='true'] [data-tooltip]::after{content:none;opacity:0;pointer-events:none}
+.canonical-chrome[data-viewport-tooltips='true'] [data-tooltip]>[role='tooltip']{display:none}
+.niet-gevonden{display:grid;justify-items:center;gap:8px;max-width:520px;margin:48px auto;padding:28px 20px;text-align:center;border:1px solid var(--line,#e5e7eb);border-radius:16px;background:var(--panel,var(--bg,#fff))}
+.niet-gevonden>svg{width:40px;height:40px;color:var(--muted,#6b7280)}
+.niet-gevonden-code{margin:0;font-size:.8rem;letter-spacing:.2em;color:var(--muted,#6b7280)}
+.niet-gevonden h1{margin:0;font-size:1.3rem}
+.niet-gevonden p{margin:0;color:var(--muted,#6b7280)}
+.niet-gevonden code{overflow-wrap:anywhere;word-break:normal}
+.niet-gevonden-acties{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:10px}
+.niet-gevonden-acties a{padding:8px 14px;border:1px solid var(--line,#e5e7eb);border-radius:10px;color:inherit;text-decoration:none}
+.niet-gevonden-acties a.primary{background:var(--accent,#2f6f73);border-color:var(--accent,#2f6f73);color:var(--accentText,#fff)}
+/* SITE-001 (пункт 15): сторінка 404 без входу — сама, по центру екрана, без меню застосунку. nl: zonder aanmelding, gecentreerd, zonder app-menu. */
+.niet-gevonden-los{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;box-sizing:border-box;background:var(--bg,#f4f7f8);font-family:inherit}
+.niet-gevonden-los .niet-gevonden{margin:0;width:100%}
+/* Strook «Сайт оновлено» (NieuweVersieBand.tsx). Linksonder, zodat de meldingenbel (rechtsonder) vrij blijft; nooit blokkerend. */
+.nv-band{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:95500;
+  width:min(480px,calc(100vw - 96px));box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;border-radius:12px;
+  background:var(--panel,#fff);color:var(--text,#141413);border:1px solid color-mix(in srgb,var(--info) 45%,var(--line,#d6dce3));box-shadow:0 12px 32px rgba(0,0,0,.18);
+  font:500 14px/1.35 Inter,ui-sans-serif,system-ui,sans-serif}
+.nv-icoon{width:20px;height:20px;flex:none;color:var(--info)}
+.nv-tekst{display:grid;gap:2px;min-width:0;flex:1}
+.nv-tekst strong{font-weight:700}
+.nv-tekst span{font-size:12.5px;color:var(--muted,#475569);overflow-wrap:anywhere}
+.nv-hoofd{flex:none;min-height:36px;padding:0 12px;border-radius:8px;border:0;background:var(--info-vlak);color:var(--text-on-vlak);font:inherit;font-weight:600;cursor:pointer}
+.nv-later{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:8px;border:1px solid var(--line,#d6dce3);background:transparent;color:inherit;cursor:pointer;line-height:0}
+.nv-later svg{width:18px;height:18px}
+.nv-hoofd:focus-visible,.nv-later:focus-visible{outline:2px solid var(--accent,#1d4ed8);outline-offset:2px}
+/* SITE-001 (пункт 5): смуга згоди. Рівноцінні кнопки (однаковий розмір і вага), контраст ≥ 4.5:1, не перекриває вміст на мобільному. */
+.mr-toestemming{position:fixed;z-index:2147483000;left:16px;right:16px;bottom:16px;margin:0 auto;max-width:760px;display:flex;gap:16px;align-items:center;justify-content:space-between;padding:16px 18px;border:1px solid var(--line,#d6d3cc);border-radius:14px;background:var(--panel,var(--bg,#ffffff));color:var(--text,#1d2328);box-shadow:0 8px 28px rgba(0,0,0,.18);font-size:.92rem;line-height:1.45}
+.mr-toestemming h2{margin:0 0 4px;font-family:inherit;font-size:1rem;font-weight:700;letter-spacing:normal;color:inherit}
+.mr-toestemming p{margin:0}
+.mr-toestemming a{color:var(--accent,#1f5e62);text-decoration:underline;text-underline-offset:2px}
+.mr-toestemming-knoppen{display:flex;gap:10px;flex-shrink:0}
+.mr-toestemming-knoppen button{min-height:44px;min-width:150px;padding:10px 16px;border-radius:10px;border:1px solid var(--accent,#1f5e62);background:var(--accent,#1f5e62);color:var(--accentText,#ffffff);font:inherit;font-weight:600;cursor:pointer}
+.mr-toestemming-knoppen button:focus-visible{outline:3px solid var(--accent,#1f5e62);outline-offset:2px}
+.mr-toestemming-knoppen button:hover{filter:brightness(1.08)}
+:root.theme-dark .mr-toestemming{background:var(--panel,#1f2529);color:var(--text,#eef1f2);border-color:var(--line,#3a4348)}
+:root.theme-dark .mr-toestemming a{color:var(--accent,#8fd0d4)}
+/* «Підтримка від імені». Rood is voorbehouden aan «від імені» (de technische band kan die kleur niet kiezen). */
+:root{--ond-band-h:36px}
+.ond-band{position:fixed;left:0;right:0;top:0;height:var(--ond-band-h);z-index:99001;display:flex;align-items:center;gap:10px;padding:0 10px 0 12px;box-sizing:border-box;
+  background:var(--fout-vlak);color:var(--text-on-vlak);font:600 14px/1.2 Inter,ui-sans-serif,system-ui,sans-serif;border-bottom:3px solid var(--fout);overflow:hidden}
+html[data-tech=aan] .ond-band{top:var(--tech-band-h)}
+.ond-band svg{width:18px;height:18px;flex:none}
+.ond-band-tekst{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ond-band-tekst b{letter-spacing:.06em;margin-right:4px}
+.ond-band button{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:0 10px;border-radius:7px;border:1.5px solid var(--panel);background:var(--papier);color:var(--fout);font:inherit;font-weight:700;cursor:pointer;flex:none}
+.ond-band button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+html[data-ondersteuning=aan] #root{position:fixed;top:var(--ond-band-h);left:0;right:0;bottom:0;width:auto;height:auto;min-height:0;transform:translateZ(0);overflow:hidden}
+html[data-ondersteuning=aan][data-tech=aan] #root{top:calc(var(--tech-band-h) + var(--ond-band-h))}
+html[data-ondersteuning=aan] #root .canonical-sidebar{height:100%;max-height:100%}
+.ond-venster,.ond-overzicht{display:grid;gap:12px;padding:14px 16px 16px;font-size:14.5px;color:var(--text,#1b1f24)}
+.ond-venster p,.ond-overzicht p{margin:0;line-height:1.5}
+.ond-reden{padding:8px 10px;border-radius:8px;background:var(--surface,#eef1f4)}
+.ond-meta{font-size:.85rem;color:var(--muted,#57606a)}
+.ond-melding{padding:8px 10px;border-radius:8px;background:var(--fout-zacht);color:var(--fout)}
+.ond-knoppen{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.ond-venster button,.ond-overzicht button{min-height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--line,#c4ccd4);background:var(--panel,#fff);color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.ond-venster button.is-hoofd{background:var(--fout-vlak);border-color:var(--fout);color:var(--text-on-vlak)}
+.ond-venster button:disabled{opacity:.55}
+.ond-nood{display:flex;align-items:flex-start;gap:8px;font-weight:600;color:var(--fout)}
+.ond-kop.ond-kop{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--fout-vlak);color:var(--text-on-vlak)}
+.ond-kop svg{width:18px;height:18px;flex:none}
+.ond-overzicht section{display:grid;gap:6px}
+.ond-overzicht h4{margin:0;font:700 14px/1.3 Inter,ui-sans-serif,system-ui,sans-serif}
+.ond-dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:0}
+.ond-dl dt{color:var(--muted,#57606a)}
+.ond-dl dd{margin:0;overflow-wrap:anywhere}
+.ond-lijst{margin:0;padding-left:18px;display:grid;gap:3px;font-size:.88rem;overflow-wrap:anywhere}
+.ond-acties code{font-size:.78rem}
+.ond-venster .tech-vraag-knop{width:22px;height:22px;min-width:22px;min-height:22px;padding:0;border-radius:50%;border:1.5px solid currentColor;background:transparent;font:700 13px/1 Inter,system-ui,sans-serif}
+/* HUB-09: het vinkje «Термінова» kreeg de veldstijl van .tech-geven (40 px hoog, 100 % breed) en stond los van zijn tekst. */
+.tech-geven .ond-nood input[type=checkbox]{width:18px;height:18px;min-height:0;margin:2px 0 0;padding:0;flex:none;accent-color:var(--fout)}
+.ond-nood{align-items:flex-start;line-height:1.4;cursor:pointer}
+.product-empty-state{min-height:var(--canonical-content-reserve,min(58vh,520px));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:clamp(28px,7vw,72px) 20px}
+.product-empty-state.compact{min-height:280px}
+.product-empty-icon{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;background:var(--soft,#eef3f8);color:var(--accent,#2563eb)}
+.product-empty-icon svg{width:26px;height:26px}
+.product-empty-state h1,.product-empty-state h2{margin:4px 0 0;max-width:620px}
+.product-empty-state p{margin:0;max-width:560px;color:var(--muted,#64748b);line-height:1.55}
+.product-empty-state button{margin-top:8px;min-height:44px;padding:10px 18px;border:0;border-radius:12px;background:var(--accent,#2563eb);color:var(--text-on-accent);font-weight:700}
+/* Ілюстрація стану: тема й наявна основна дія залишаються незмінними. */
+.product-empty-state{gap:18px}
+.product-empty-icon{
+  position:relative;isolation:isolate;border:1px solid color-mix(in srgb,var(--accent) 26%,var(--line));
+  border-radius:var(--straal-l);background:linear-gradient(145deg,var(--accent-soft),var(--panel));
+  box-shadow:0 12px 30px -18px var(--shadow);
+}
+.product-empty-icon::before{
+  content:'';position:absolute;inset:-7px;border:1px solid color-mix(in srgb,var(--accent) 18%,transparent);
+  border-radius:calc(var(--straal-l) + 7px);pointer-events:none;
+}
+.product-empty-icon::after{
+  content:'';position:absolute;right:-5px;top:-5px;width:10px;height:10px;border:2px solid var(--panel);
+  border-radius:50%;background:var(--accent);pointer-events:none;
+}
+.product-empty-icon svg{position:relative;z-index:1}
+.product-empty-state button{border-radius:var(--straal-m);transition:box-shadow .18s ease,filter .18s ease}
+.product-empty-state button:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+/* Заголовок порожнього стану використовує шрифт поточної оболонки. */
+.product-empty-state h1,.product-empty-state h2{font-family:inherit;letter-spacing:-.02em}
+
+@media (hover:hover) and (pointer:fine){.product-empty-state button:hover{filter:brightness(1.05);box-shadow:var(--schaduw-2)}}
+
+@media (prefers-reduced-motion:reduce){.zijbalk-blok-pijl{transition:none}}
+
+@media(prefers-reduced-motion:reduce){.canonical-viewport-tooltip{transition:none}}
+
+@media print{.mr-toestemming{display:none}}
+
+@media (prefers-reduced-motion:reduce){.product-empty-state button{transition:none}}
+
+@media (forced-colors:active){.product-empty-icon,.product-empty-icon::before{border-color:CanvasText}}
+
+@media (min-width:641px){
+  /* 5.3: розгорнуте меню не перекриває рядок пошуку — пошук починається за меню */
+  .canonical-chrome.sidebar-pinned:not(.sidebar-drawer-mode):not([data-dock='boven']):not([data-dock='onder']):not([data-dock='rechts']){--canonical-command-inline-start:calc(min(316px,calc(100vw - var(--zijbalk-rail,60px))) + 12px)}
+  /* безшовне «Завжди розгорнута»: меню без власного тла — тло сторінки під ним і під робочою областю одне */
+  .canonical-chrome.sidebar-pinned:not(.sidebar-drawer-mode):not([data-dock='boven']):not([data-dock='onder']){background:var(--bg)}
+  .canonical-chrome.sidebar-pinned:not(.sidebar-drawer-mode):not([data-dock='boven']):not([data-dock='onder']) .canonical-sidebar{border-color:transparent}
+  .canonical-chrome.sidebar-pinned:not(.sidebar-drawer-mode):not([data-dock='boven']):not([data-dock='onder']) .canonical-sidebar :is(header,.zijbalk-kop,.canonical-sidebar-head){border-bottom-color:transparent;background:transparent}
+}
+
+/* MAILAI-005: плитка-піктограма для рушія без власного знака (власний сервер, перекладач). Лише токени теми. */
+.motor-logo-eigen { flex:none; display:grid; place-items:center; border-radius:28%; background:color-mix(in srgb, var(--accent) 14%, var(--panel)); color:var(--accent); }
+
+@media (max-width: 960px){.ond-band{font-size:12.5px;gap:6px}:root{--ond-band-h:40px}}
+
+@media (max-width: 640px){.ext-band{left:12px;right:12px;width:auto}.ext-band-knoppen{width:100%}.ext-band-knoppen button{flex:1 1 auto;justify-content:center}.ext-band .ext-band-x{flex:0 0 34px}}
+
+@media (max-width: 640px){
+  .nv-band{display:grid;grid-template-columns:20px minmax(0,1fr) 36px;align-items:start;width:calc(100vw - 88px)}
+  .nv-icoon{grid-column:1;grid-row:1;margin-top:2px}.nv-tekst{grid-column:2;grid-row:1}.nv-later{grid-column:3;grid-row:1}
+  .nv-hoofd{grid-column:1 / -1;grid-row:2;width:100%}
+  .nv-band{padding:8px 8px 8px 10px;gap:6px 8px}.nv-tekst span{font-size:12px;line-height:1.3}
+}
+
+@media (max-width: 640px){.mr-toestemming{flex-direction:column;align-items:stretch;gap:12px;left:8px;right:8px;bottom:8px;padding:14px;font-size:.86rem}.mr-toestemming-knoppen button{min-height:42px}.mr-toestemming-knoppen{flex-direction:column}.mr-toestemming-knoppen button{width:100%;min-width:0}}
+
+@media(max-width: 640px){.product-empty-state{min-height:12rem;padding:2rem 1rem}.product-empty-state.compact{min-height:12rem}}

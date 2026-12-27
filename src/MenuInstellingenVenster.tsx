@@ -8,7 +8,7 @@ import { BellRing, MousePointer2, Palette, PanelLeftClose, PanelLeftOpen, Pencil
 import type { ZijbalkModus } from '../shared/menu-model';
 import { Venster } from './platform/vensters';
 import { useZijbalkVoorkeuren, zetZijbalk } from './zijbalk-voorkeuren';
-import './menu-instellingen-venster.css';
+import './ui-golf-11.css';
 
 type Tab = 'bewerken' | 'snel' | 'weergave' | 'meer';
 type Props = { lang: 'uk' | 'nl'; modus: ZijbalkModus; onModus: (m: ZijbalkModus) => void; onBewerken?: () => void; instellingenHref: string; onInstellingen: (e: { preventDefault: () => void }) => void; onSluit: () => void; /** Punt 17: de uitdrukkelijke bewerker van de snelle toegang (CanonicalChrome maakt hem, want daar zijn de rechten bekend). */snelleToegang?: ReactNode };

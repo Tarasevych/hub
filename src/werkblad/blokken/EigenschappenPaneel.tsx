@@ -10,7 +10,7 @@ import {
 import type { ApparaatKlasse } from '../../../shared/werkblad-v3-typen';
 import { tekst, uitleg, type Taal, type TekstSleutel } from '../../../shared/werkblad-blokken-teksten';
 import * as L from './EigenschappenLogica';
-import './eigenschappen.css';
+import '../werkblad.css';
 
 export type BewaarStaat = { staat: 'rust' } | { staat: 'bezig' } | { staat: 'bewaard'; melding?: string } | { staat: 'mislukt'; fout?: string };
 

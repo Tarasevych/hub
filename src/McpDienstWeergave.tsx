@@ -30,7 +30,6 @@ import { MaquetteAnkerRail, abonneerOpenLaag, type MaquetteAnkerItem } from "./m
 import SectieKop, { type SectieKopStatistiek } from "./ontwerp/SectieKop";
 import { useIsMaquette } from "./thema/gebruikThema";
 import "./mcp-domein.css";
-import "./mcp-kern-maquette.css";
 
 type Lang = "uk" | "nl";
 type Props = { lang: Lang; tab: string };

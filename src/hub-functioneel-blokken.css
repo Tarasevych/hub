@@ -1,4 +1,30 @@
-.block:has(.hub-block-widget)>p{flex:0 0 auto}.hub-block-widget{display:grid;gap:.7rem;min-width:0;margin-top:.85rem;padding:.8rem;border:1px solid var(--line);border-radius:.85rem;background:color-mix(in srgb,var(--surface) 72%,transparent)}.hub-block-widget>header{display:flex;align-items:center;justify-content:space-between;gap:.65rem;min-width:0}.hub-block-widget>header>span{display:grid;min-width:0}.hub-block-widget>header strong{font-size:.78rem}.hub-block-widget>header small{margin-top:.12rem;color:var(--muted);font-size:.75rem}.hub-block-widget>header>button{display:grid;place-items:center;flex:0 0 auto;width:2.25rem;height:2.25rem;padding:0;border:1px solid var(--line);border-radius:.7rem;background:var(--panel);color:var(--muted)}.hub-block-widget>header>button:hover,.hub-block-widget>header>button:focus-visible{background:var(--surface2);color:var(--text);outline:2px solid color-mix(in srgb,var(--accent) 25%,transparent);outline-offset:1px}.hub-block-widget>header svg{width:1rem;height:1rem}.hub-widget-metrics{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.15rem .5rem;align-items:baseline}.hub-widget-metrics>strong{font-size:1.35rem;line-height:1}.hub-widget-metrics>span{color:var(--muted);font-size:.7rem}.hub-widget-feed{display:grid;gap:.25rem;min-width:0}.hub-widget-feed>a,.hub-widget-feed>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.6rem;align-items:center;min-width:0;padding:.5rem .55rem;border-radius:.65rem;color:inherit;text-decoration:none}.hub-widget-feed>a:hover,.hub-widget-feed>a:focus-visible{background:var(--surface2);outline:none}.hub-widget-feed span{display:grid;min-width:0}.hub-widget-feed strong,.hub-widget-feed small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hub-widget-feed strong{font-size:.75rem}.hub-widget-feed small,.hub-widget-feed time{color:var(--muted);font-size:.75rem}.hub-widget-feed time{white-space:nowrap}.hub-widget-empty{margin:0;color:var(--muted);font-size:.75rem;line-height:1.45}.hub-block-widget.presentation-compact{gap:.45rem;padding:.62rem}.hub-block-widget.presentation-compact .hub-widget-feed{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.hub-block-widget.presentation-compact .hub-widget-feed>a,.hub-block-widget.presentation-compact .hub-widget-feed>div{padding:.35rem .4rem}.hub-block-widget.presentation-list .hub-widget-metrics{display:none}.hub-widget-settings label:has(input[type='checkbox']){display:flex;align-items:center;gap:.45rem;min-height:2.5rem;padding:.45rem .55rem;border:1px solid var(--line);border-radius:.58rem;background:var(--surface);color:var(--text)}.hub-widget-settings label:has(input[type='checkbox']) input{width:auto;margin:0}@media(max-width: 640px){.hub-block-widget{padding:.7rem}.hub-block-widget>header>button{width:2.75rem;height:2.75rem}.hub-widget-feed>a,.hub-widget-feed>div{grid-template-columns:minmax(0,1fr);gap:.15rem}.hub-widget-feed time{justify-self:start}.hub-block-widget.presentation-compact .hub-widget-feed{grid-template-columns:1fr}.hub-widget-settings{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){.hub-block-widget *{transition:none}}
+.block:has(.hub-block-widget)>p{flex:0 0 auto}
+.hub-block-widget{display:grid;gap:.7rem;min-width:0;margin-top:.85rem;padding:.8rem;border:1px solid var(--line);border-radius:.85rem;background:color-mix(in srgb,var(--surface) 72%,transparent)}
+.hub-block-widget>header{display:flex;align-items:center;justify-content:space-between;gap:.65rem;min-width:0}
+.hub-block-widget>header>span{display:grid;min-width:0}
+.hub-block-widget>header strong{font-size:.78rem}
+.hub-block-widget>header small{margin-top:.12rem;color:var(--muted);font-size:.75rem}
+.hub-block-widget>header>button{display:grid;place-items:center;flex:0 0 auto;width:2.25rem;height:2.25rem;padding:0;border:1px solid var(--line);border-radius:.7rem;background:var(--panel);color:var(--muted)}
+.hub-block-widget>header>button:hover,.hub-block-widget>header>button:focus-visible{background:var(--surface2);color:var(--text);outline:2px solid color-mix(in srgb,var(--accent) 25%,transparent);outline-offset:1px}
+.hub-block-widget>header svg{width:1rem;height:1rem}
+.hub-widget-metrics{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.15rem .5rem;align-items:baseline}
+.hub-widget-metrics>strong{font-size:1.35rem;line-height:1}
+.hub-widget-metrics>span{color:var(--muted);font-size:.7rem}
+.hub-widget-feed{display:grid;gap:.25rem;min-width:0}
+.hub-widget-feed>a,.hub-widget-feed>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.6rem;align-items:center;min-width:0;padding:.5rem .55rem;border-radius:.65rem;color:inherit;text-decoration:none}
+.hub-widget-feed>a:hover,.hub-widget-feed>a:focus-visible{background:var(--surface2);outline:none}
+.hub-widget-feed span{display:grid;min-width:0}
+.hub-widget-feed strong,.hub-widget-feed small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hub-widget-feed strong{font-size:.75rem}
+.hub-widget-feed small,.hub-widget-feed time{color:var(--muted);font-size:.75rem}
+.hub-widget-feed time{white-space:nowrap}
+.hub-widget-empty{margin:0;color:var(--muted);font-size:.75rem;line-height:1.45}
+.hub-block-widget.presentation-compact{gap:.45rem;padding:.62rem}
+.hub-block-widget.presentation-compact .hub-widget-feed{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.hub-block-widget.presentation-compact .hub-widget-feed>a,.hub-block-widget.presentation-compact .hub-widget-feed>div{padding:.35rem .4rem}
+.hub-block-widget.presentation-list .hub-widget-metrics{display:none}
+.hub-widget-settings label:has(input[type='checkbox']){display:flex;align-items:center;gap:.45rem;min-height:2.5rem;padding:.45rem .55rem;border:1px solid var(--line);border-radius:.58rem;background:var(--surface);color:var(--text)}
+.hub-widget-settings label:has(input[type='checkbox']) input{width:auto;margin:0}
 /* ---- Punt 5 van de eigenaar (19.10.2026) ----------------------------------------------------------------
    «Поділитися» en «Налаштувати поверхню» stonden als twee grote kaders in de zijbalk, onder «Персоналізація».
    Ze zitten nu in het «⋯»-menu van de kop van het onderdeel: een gewone, onopvallende actie op de plek waar
@@ -16,11 +42,1772 @@
 .hub-sectie-menu-lijst button:hover{background:rgba(127,127,127,.12)}
 .hub-sectie-menu-lijst button:focus-visible{outline:3px solid var(--accent,#2f6f73);outline-offset:-2px}
 .hub-sectie-menu-lijst svg{width:16px;height:16px;flex:none;color:var(--muted,#4b5563)}
-@media (max-width: 640px){.hub-sectie-menu-lijst{min-width:13rem}.hub-workspace-title{font-size:1.35rem}}
+/* MOBIEL-BASIS-20261021 (stand «kleine-knop» < 40/44 px, «kleine-letter» < 12 px): tikvlak via min-height/padding = var(--tik-hoogte), geen opgeblazen iconen. */
+/* MOBIEL-BASIS-20261021: bijschriften van de widgetcijfers waren .7rem (11,2 px) */
+.hub-widget-metrics>span{font-size:max(var(--tekst-mini),.7rem)}
+/* Hub → «Останні» (HUB-03) */
+.hub-recent{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.hub-recent-kaart{padding:14px 16px;border:1px solid var(--line,#e5e7eb);border-radius:14px;background:var(--panel,var(--bg,#fff))}
+.hub-recent-kaart h2{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:1rem}
+.hub-recent-kaart h2 svg{width:18px;height:18px}
+.hub-recent-lijst{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.hub-recent-lijst li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--surface,#f6f7f9)}
+.hub-recent-lijst li a{display:flex;align-items:center;gap:10px;flex:1;min-width:0;color:inherit;text-decoration:none}
+.hub-recent-lijst li b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hub-recent-lijst li small{color:var(--muted,#6b7280);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hub-recent-tekst{display:grid;flex:1;min-width:0}
+.hub-recent-leeg{margin:0;color:var(--muted,#6b7280)}
+/* «Живий простір» для «Що далі» (src/WelkomKaart.tsx):
+   пелюсткова геометрія кроків, тонке стебло зв'язку, м'яка кнопка-ромб згортання у спокійний
+   однорядковий режим та природні матові поверхні лише зі змінних теми (без неону). */
+.welkom-kaart {
+  --wk-steen: color-mix(in srgb, var(--panel) 84%, var(--surface));
+  --wk-salie: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  --wk-salie-diep: color-mix(in srgb, var(--accent) 44%, var(--text));
+  --wk-rand-zacht: color-mix(in srgb, var(--text) 10%, var(--line));
+  --wk-glans: color-mix(in srgb, var(--panel) 82%, transparent);
+  position: relative;
+  display: grid;
+  gap: 16px;
+  margin: 0 0 18px;
+  padding: 20px 22px 22px;
+  border: 0;
+  border-radius: 36px 48px 34px 28px / 26px 34px 28px 24px;
+  background:
+    radial-gradient(ellipse 68% 58% at 96% 4%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 68%),
+    radial-gradient(ellipse 52% 48% at 4% 96%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 72%),
+    color-mix(in srgb, var(--panel) 74%, var(--bg));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    inset 0 1px 0 var(--wk-glans),
+    0 12px 32px color-mix(in srgb, var(--text) 5%, transparent);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--text);
+  overflow: hidden;
+}
+/* Спокійний однорядковий режим (згорнутий стан) */
+.welkom-kaart.is-rustig {
+  padding: 11px 16px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 82%, var(--surface));
+  border: 1px solid var(--wk-rand-zacht);
+}
+.welkom-rustig-rij {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.welkom-kaart.is-rustig h2 {
+  flex: none;
+  font-size: 0.96rem;
+  letter-spacing: -0.015em;
+}
+.welkom-rustig-spoor {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.welkom-rustig-node {
+  display: inline-flex;
+  align-items: center;
+}
+.welkom-rustig-draad {
+  display: block;
+  width: clamp(20px, 5vw, 58px);
+  height: 1.5px;
+  background: color-mix(in srgb, var(--accent) 34%, var(--line));
+}
+.welkom-rustig-punt {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 36%, var(--line));
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--muted);
+  cursor: pointer;
+  transition: transform 0.16s ease, background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.welkom-rustig-punt.is-volgende {
+  background: var(--wk-salie-diep);
+  border-color: var(--wk-salie-diep);
+  color: var(--text-on-accent);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--text) 16%, transparent);
+}
+.welkom-rustig-punt:hover,
+.welkom-rustig-punt:focus-visible {
+  transform: scale(1.08);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.welkom-rustig-punt.is-volgende:hover,
+.welkom-rustig-punt.is-volgende:focus-visible {
+  color: var(--text-on-accent);
+  background: var(--accent);
+}
+.welkom-rustig-punt svg {
+  width: 14px;
+  height: 14px;
+}
+.welkom-rustig-teller {
+  flex: none;
+  font-size: 0.78rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.welkom-rustig-acties {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.welkom-kaart.is-rustig .welkom-rustig-acties .welkom-rustig-ga {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid var(--wk-rand-zacht);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+.welkom-kaart.is-rustig .welkom-rustig-acties .welkom-rustig-ga:hover,
+.welkom-kaart.is-rustig .welkom-rustig-acties .welkom-rustig-ga:focus-visible {
+  background: var(--wk-salie-diep);
+  border-color: var(--wk-salie-diep);
+  color: var(--text-on-accent);
+  transform: translateX(1px);
+}
+.welkom-kaart.is-rustig .welkom-rustig-acties .welkom-rustig-ga svg {
+  width: 15px;
+  height: 15px;
+}
+/* Повна шапка з плавним містком між заголовком і кільцем поступу */
+.welkom-kaart header.welkom-brug-kop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 32px 44px 36px 26px / 26px 32px 28px 24px;
+  background: color-mix(in srgb, var(--panel) 84%, var(--surface));
+  box-shadow:
+    inset 0 1px 0 var(--wk-glans),
+    0 8px 22px color-mix(in srgb, var(--text) 6%, transparent);
+}
+.welkom-kop {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.welkom-titel-rij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.welkom-kaart h2 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 1.22rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+  color: var(--text);
+}
+.welkom-teller {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--wk-salie-diep);
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+}
+.welkom-kaart header p {
+  margin: 0;
+  max-width: 44ch;
+  color: var(--muted);
+  font-size: 0.83rem;
+  line-height: 1.4;
+}
+.welkom-accent-lijn {
+  display: block;
+  width: 30px;
+  height: 2px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 46%, var(--muted));
+}
+.welkom-kop-acties {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  flex: none;
+}
+/* Кільце поступу 0/2 з підписом усередині */
+.welkom-voortgang {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  flex: none;
+}
+.welkom-voortgang svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.welkom-ring-spoor {
+  fill: color-mix(in srgb, var(--panel) 84%, transparent);
+  stroke: color-mix(in srgb, var(--text) 12%, transparent);
+  stroke-width: 3;
+}
+.welkom-ring-boog {
+  fill: none;
+  stroke: color-mix(in srgb, var(--accent) 78%, var(--text));
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-dasharray: 138.2;
+  stroke-dashoffset: 102;
+}
+.welkom-voortgang-binnen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  line-height: 1.05;
+}
+.welkom-voortgang-binnen strong {
+  font-size: 0.78rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.welkom-voortgang-binnen small {
+  font-size: 0.56rem;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+/* М'яка заокруглена кнопка-ромб (повернута на 45°, піктограма рівна) */
+.welkom-ruit-knop {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 1px solid var(--wk-rand-zacht);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--panel) 90%, var(--surface));
+  color: var(--text);
+  cursor: pointer;
+  transform: rotate(45deg);
+  box-shadow:
+    inset 0 1px 0 var(--wk-glans),
+    0 4px 12px color-mix(in srgb, var(--text) 8%, transparent);
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.18s ease;
+}
+.welkom-ruit-knop svg {
+  width: 15px;
+  height: 15px;
+  transform: rotate(-45deg);
+}
+.welkom-ruit-knop:hover,
+.welkom-ruit-knop:focus-visible {
+  background: var(--wk-salie-diep);
+  border-color: var(--wk-salie-diep);
+  color: var(--text-on-accent);
+  transform: rotate(45deg) scale(1.06);
+}
+/* Делікатна кнопка закриття */
+.welkom-kaart .welkom-sluit {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid var(--wk-rand-zacht);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 66%, transparent);
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+.welkom-kaart .welkom-sluit:hover,
+.welkom-kaart .welkom-sluit:focus-visible {
+  background: var(--panel);
+  color: var(--text);
+}
+.welkom-kaart .welkom-sluit svg {
+  width: 15px;
+  height: 15px;
+}
+/* Ландшафт кроків + бокова вісь спокійного ритму */
+.welkom-landschap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 118px;
+  gap: 18px;
+  align-items: center;
+}
+.welkom-stappen-baan {
+  position: relative;
+  min-width: 0;
+  padding-inline-start: 16px;
+}
+/* Тонке органічне стебло, що поєднує кроки-пелюстки ліворуч */
+.welkom-stengel {
+  position: absolute;
+  inset-block: 4px;
+  inset-inline-start: 0;
+  width: 36px;
+  height: calc(100% - 8px);
+  pointer-events: none;
+  z-index: 0;
+}
+.welkom-stengel path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--accent) 52%, var(--line));
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.welkom-stengel circle {
+  fill: color-mix(in srgb, var(--accent) 62%, var(--text));
+}
+.welkom-kaart ol {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Пелюсткові асиметричні поверхні кроків (витягнутий правий «кінчик»-напрям + м'який світловий кант) */
+.welkom-kaart li.welkom-stap-vorm.is-bloemblad {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 18px 12px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--wk-rand-zacht));
+  border-radius: 56px 12px 56px 14px / 32px 10px 32px 12px;
+  background:
+    linear-gradient(125deg, color-mix(in srgb, var(--panel) 95%, var(--surface)) 0%, color-mix(in srgb, var(--panel) 84%, var(--wk-salie)) 100%);
+  box-shadow:
+    inset 0 1px 0 var(--wk-glans),
+    0 10px 26px color-mix(in srgb, var(--text) 7%, transparent);
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.welkom-kaart li.is-stap-1 {
+  margin-inline-end: 5%;
+}
+.welkom-kaart li.is-stap-2 {
+  margin-inline-start: 4%;
+  border-radius: 14px 56px 14px 56px / 12px 32px 12px 32px;
+}
+.welkom-kaart li.is-stap-3 {
+  margin-inline-start: 1%;
+  margin-inline-end: 3%;
+  border-radius: 52px 14px 52px 14px / 30px 12px 30px 12px;
+}
+.welkom-kaart li.welkom-stap-vorm.is-bloemblad:hover {
+  transform: translateX(3px);
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
+  box-shadow:
+    inset 0 1px 0 var(--wk-glans),
+    0 14px 30px color-mix(in srgb, var(--text) 10%, transparent);
+}
+/* Значок-пелюстка ліворуч (два плавні й два виразні протилежні кути) */
+.welkom-icoon.is-bloemblad-icoon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 46px;
+  border-radius: 68% 12% 68% 12% / 74% 14% 74% 14%;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--wk-rand-zacht));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, var(--panel)), color-mix(in srgb, var(--accent) 10%, var(--surface)));
+  color: var(--wk-salie-diep);
+  box-shadow:
+    inset 0 1px 0 var(--wk-glans),
+    0 4px 12px color-mix(in srgb, var(--text) 7%, transparent);
+}
+.welkom-icoon.is-bloemblad-icoon.is-vorm-2 {
+  border-radius: 14% 68% 14% 68% / 14% 74% 14% 74%;
+}
+.welkom-icoon svg {
+  width: 19px;
+  height: 19px;
+}
+.welkom-nr {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--wk-salie-diep);
+  color: var(--text-on-accent);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--panel);
+}
+.welkom-inhoud {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.welkom-inhoud strong {
+  font-size: 0.94rem;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 1.24;
+  color: var(--text);
+}
+.welkom-kaart li p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.36;
+}
+/* Вбудована кнопка-пелюстка / стрілка дії */
+.welkom-kaart li .welkom-actie {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: none;
+  min-height: 36px;
+  padding: 6px 13px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--wk-rand-zacht));
+  border-radius: 26px 8px 26px 8px;
+  background: color-mix(in srgb, var(--panel) 86%, var(--surface));
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 var(--wk-glans),
+    0 3px 8px color-mix(in srgb, var(--text) 6%, transparent);
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+.welkom-kaart li .welkom-actie svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.welkom-kaart li:hover .welkom-actie,
+.welkom-kaart li .welkom-actie:hover,
+.welkom-kaart li .welkom-actie:focus-visible {
+  background: var(--wk-salie-diep);
+  border-color: var(--wk-salie-diep);
+  color: var(--text-on-accent);
+  transform: translateX(2px);
+}
+/* Тиха вертикальна вісь шляху праворуч */
+.welkom-zijpad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 6px 4px;
+  color: var(--muted);
+}
+.welkom-zijpad-blad {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 66% 14% 66% 14%;
+  background: var(--wk-salie-diep);
+  color: var(--text-on-accent);
+}
+.welkom-zijpad-blad svg {
+  width: 14px;
+  height: 14px;
+}
+.welkom-zijpad-lijn {
+  width: 1px;
+  height: 14px;
+  background: color-mix(in srgb, var(--text) 20%, transparent);
+}
+.welkom-zijpad-stip {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text) 26%, transparent);
+}
+.welkom-zijpad-stip.is-actief {
+  width: 7px;
+  height: 7px;
+  background: var(--wk-salie-diep);
+}
+.welkom-zijpad-tekst {
+  margin-top: 4px;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--muted);
+  max-width: 14ch;
+}
+.ec-balk {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.ec-balk--compact {
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.ec-balk-kop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ec-balk-titel {
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text);
+}
+.ec-balk-aantal {
+  margin-left: 6px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.ec-balk-knop {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 7px;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.ec-balk-knop:hover {
+  border-color: var(--accent);
+}
+.ec-balk-lijst {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.ec-balk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  max-width: 100%;
+}
+.ec-balk-chip-link {
+  color: var(--text);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.ec-balk-chip-link:hover {
+  text-decoration: underline;
+}
+.ec-balk-chip-dienst {
+  font-weight: 600;
+  color: var(--accent);
+}
+.ec-balk-chip-rel {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.ec-balk-chip-doel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 180px;
+}
+.ec-balk-verwijder {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0 3px;
+  font-size: 13px;
+  line-height: 1;
+}
+.ec-balk-verwijder:hover {
+  color: var(--text);
+}
+.ec-balk-leeg {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.ec-balk-form {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px;
+}
+.ec-balk-veld {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--text);
+  padding: 5px 8px;
+  font-size: 12px;
+  min-width: 0;
+}
+.ec-balk-fout {
+  margin-top: 6px;
+  color: var(--danger);
+  font-size: 12px;
+}
+/* Прикладна сторінка «Соціальні мережі» (id.tarasevych.com/netwerken). Усі кольори — зі змінних оформлення сайту, без position:fixed. */
+.soc-pagina{display:flex;flex-direction:column;gap:1.25rem;max-width:1180px;margin:0 auto;padding:1rem 0 2.5rem;color:var(--text,CanvasText)}
+.soc-kop{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:1rem;padding:1.25rem;border-radius:18px;background:color-mix(in srgb,var(--accent,#0f766e) 7%,var(--surface,Canvas));border:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.soc-kop-tekst{display:flex;flex-direction:column;gap:.35rem;max-width:68ch}
+.soc-kop-tekst h1{margin:0;font-size:1.55rem;line-height:1.2;letter-spacing:-.015em}
+.soc-kop-tekst p{margin:0;font-size:.95rem;line-height:1.45;opacity:.82}
+.soc-kop-acties{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.soc-pil{display:inline-flex;align-items:center;gap:.35rem;min-height:28px;padding:0 .7rem;border-radius:999px;font-size:.78rem;font-weight:600;background:color-mix(in srgb,currentColor 9%,transparent)}
+.soc-pil.is-ok{background:color-mix(in srgb,var(--good,#15803d) 16%,transparent);color:color-mix(in srgb,var(--good,#15803d) 82%,currentColor)}
+.soc-pil.is-warn{background:color-mix(in srgb,var(--warn,#b45309) 16%,transparent);color:color-mix(in srgb,var(--warn,#b45309) 82%,currentColor)}
+.soc-snelle-sprongen{display:flex;flex-wrap:wrap;gap:.55rem}
+.soc-knop{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;padding:0 .95rem;border-radius:12px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:var(--surface,Canvas);color:inherit;font:inherit;font-size:.9rem;font-weight:550;cursor:pointer;text-decoration:none}
+.soc-knop:hover:not(:disabled){background:color-mix(in srgb,currentColor 7%,transparent)}
+.soc-knop:disabled{opacity:.5;cursor:not-allowed}
+.soc-knop.is-primair{background:var(--accent,#0f766e);border-color:transparent;color:var(--text-on-accent,#fff)}
+.soc-knop.is-gevaar{color:color-mix(in srgb,var(--bad,#b91c1c) 82%,currentColor);border-color:color-mix(in srgb,var(--bad,#b91c1c) 32%,transparent)}
+.soc-knop svg{width:17px;height:17px;flex:none}
+.soc-melding{padding:.85rem 1rem;border-radius:14px;border:1px solid color-mix(in srgb,currentColor 16%,transparent);background:color-mix(in srgb,currentColor 6%,var(--surface,Canvas));font-size:.9rem;line-height:1.4}
+.soc-melding.is-fout{border-color:color-mix(in srgb,var(--bad,#b91c1c) 38%,transparent);background:color-mix(in srgb,var(--bad,#b91c1c) 10%,var(--surface,Canvas))}
+.soc-tellers{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.75rem}
+.soc-teller-kaart{display:flex;flex-direction:column;gap:.2rem;padding:.95rem 1.05rem;border-radius:16px;background:var(--surface,Canvas);border:1px solid color-mix(in srgb,currentColor 13%,transparent)}
+.soc-teller-kaart strong{font-size:1.45rem;font-variant-numeric:tabular-nums}
+.soc-teller-kaart span{font-size:.84rem;opacity:.76}
+.soc-sectie{display:flex;flex-direction:column;gap:.85rem;padding:1.15rem;border-radius:18px;background:var(--surface,Canvas);border:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.soc-sectie-kop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem}
+.soc-sectie-kop h2{margin:0;font-size:1.15rem;line-height:1.25}
+.soc-sectie-uitleg{margin:0;font-size:.88rem;line-height:1.45;opacity:.78}
+.soc-kanalen-raster{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.85rem}
+.soc-kanaal-kaart{display:flex;flex-direction:column;gap:.6rem;padding:1rem;border-radius:15px;border:1px solid color-mix(in srgb,currentColor 13%,transparent);background:color-mix(in srgb,currentColor 3%,transparent)}
+.soc-kanaal-boven{display:flex;align-items:center;gap:.65rem}
+.soc-kanaal-boven strong{font-size:1rem}
+.soc-kanaal-lijst{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.35rem;font-size:.86rem}
+.soc-kanaal-lijst li{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.35rem .55rem;border-radius:9px;background:color-mix(in srgb,currentColor 5%,transparent)}
+.soc-twee-kolommen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:start}
+.soc-formulier{display:flex;flex-direction:column;gap:.75rem}
+.soc-veld{display:flex;flex-direction:column;gap:.3rem;font-size:.88rem;font-weight:550}
+.soc-veld input,.soc-veld textarea{width:100%;min-height:44px;padding:.55rem .75rem;border-radius:11px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:transparent;color:inherit;font:inherit;font-weight:400;box-sizing:border-box}
+.soc-veld textarea{min-height:96px;resize:vertical}
+.soc-chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.soc-chip{display:inline-flex;align-items:center;gap:.35rem;min-height:40px;padding:0 .75rem;border-radius:999px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:transparent;color:inherit;font:inherit;font-size:.84rem;cursor:pointer}
+.soc-chip[aria-pressed='true']{background:var(--accent,#0f766e);border-color:transparent;color:var(--text-on-accent,#fff);font-weight:600}
+.soc-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.65rem}
+.soc-item{display:flex;flex-direction:column;gap:.45rem;padding:.9rem 1rem;border-radius:14px;border:1px solid color-mix(in srgb,currentColor 13%,transparent);background:color-mix(in srgb,currentColor 3%,transparent)}
+.soc-item-kop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
+.soc-item-titel{display:flex;align-items:center;gap:.55rem;font-weight:650}
+.soc-item p{margin:0;font-size:.9rem;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.soc-item-acties{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
+.soc-leeg{margin:0;padding:1rem;border-radius:12px;background:color-mix(in srgb,currentColor 4%,transparent);font-size:.9rem;opacity:.78}
+.soc-waarschuwing{margin:0;font-size:.82rem;line-height:1.4;opacity:.78}
+/* Федерація завдань (/taken) — токени з src/ontwerp/tokens.css */
+.tf-pagina {
+  color: var(--text);
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: var(--ruimte-3) var(--ruimte-4) var(--ruimte-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ruimte-4);
+}
+.tf-kop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--ruimte-3);
+  padding: var(--ruimte-4);
+  background: linear-gradient(135deg, var(--accent-soft), var(--panel) 72%);
+}
+.tf-titel {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 750;
+}
+.tf-sub {
+  margin: var(--ruimte-1) 0 0;
+  color: var(--muted);
+  font-size: var(--tekst-klein);
+}
+.tf-bronnen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ruimte-2);
+}
+.tf-bron-pil {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ruimte-1);
+  padding: var(--ruimte-1) var(--ruimte-3);
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: var(--tekst-klein);
+  cursor: pointer;
+}
+.tf-bron-pil.is-actief {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--text-on-accent);
+}
+.tf-bron-pil.is-waarschuwing {
+  border-color: var(--warn);
+}
+.tf-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ruimte-2);
+  align-items: center;
+}
+.tf-zoek {
+  flex: 1 1 16rem;
+  min-height: var(--tik-hoogte);
+  padding: 0 var(--ruimte-3);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m);
+  background: var(--panel);
+  color: var(--text);
+}
+.tf-nieuw-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--ruimte-2);
+  padding: var(--ruimte-3);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m);
+  background: var(--surface);
+}
+.tf-lijst {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ruimte-2);
+}
+.tf-rij {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ruimte-2);
+  padding: var(--ruimte-3);
+  border: 1px solid var(--line);
+  border-radius: var(--straal-m);
+  background: var(--panel);
+}
+.tf-rij-kop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--ruimte-2);
+}
+.tf-rij-titel {
+  font-weight: 650;
+  font-size: var(--tekst-basis);
+}
+.tf-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ruimte-1);
+  align-items: center;
+}
+.tf-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--ruimte-2);
+  border-radius: 999px;
+  font-size: var(--tekst-mini);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.tf-acties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ruimte-2);
+  align-items: center;
+}
+.tf-melding {
+  margin: 0;
+  font-size: var(--tekst-klein);
+}
+.hub-maquette-wikkel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  width: 100%;
+}
+.hub-maquette-inhoud {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.hub-zoek-wikkel {
+  gap: 16px;
+}
+.canonical-chrome[data-surface-model="flat-content"] .canonical-content .hub-maquette-wikkel .welkom-kaart {
+  position: relative;
+  overflow: hidden;
+  padding: 24px 26px;
+  margin: 0;
+  border-radius: var(--mq-straal-kaart);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--accent));
+  background:
+    var(--panel);
+  box-shadow:
+    inset 0 1px 0 transparent,
+    var(--mq-schaduw-zacht);
+}
+.welkom-bovenregel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--accent) 86%, var(--text) 14%);
+}
+.hub-recent.is-maquette {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.hub-recent.is-maquette .hub-recent-kaart {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 24px;
+  border-radius: var(--mq-straal-kaart);
+  border: 1px solid var(--accent);
+  background:
+    var(--panel);
+  box-shadow:
+    inset 0 1px 0 transparent,
+    var(--mq-schaduw-zacht);
+}
+.hub-recent.is-maquette .hub-recent-kaart::before {
+  content: "";
+  position: absolute;
+  inset-inline: 24px;
+  top: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--panel);
+  opacity: 0.78;
+  pointer-events: none;
+}
+.hub-recent.is-maquette .hub-recent-kaart h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.02rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.hub-recent.is-maquette .hub-recent-kaart h2 svg {
+  width: 18px;
+  height: 18px;
+  padding: 6px;
+  box-sizing: content-box;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--accent));
+  background: color-mix(in srgb, var(--accent) 14%, var(--mq-oppervlak-zacht));
+  color: color-mix(in srgb, var(--accent) 88%, var(--text) 12%);
+}
+.hub-recent.is-maquette .hub-recent-leeg {
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px dashed var(--accent);
+  background: var(--mq-oppervlak-zacht);
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+.hub-recent.is-maquette .hub-recent-lijst {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hub-recent.is-maquette .hub-recent-lijst > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 68%, var(--mq-oppervlak-zacht));
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+.hub-recent.is-maquette .hub-recent-lijst > li:hover {
+  background: color-mix(in srgb, var(--accent) 9%, var(--mq-oppervlak-hover));
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--accent));
+  transform: translateX(2px);
+}
+.hub-recent.is-maquette .hub-recent-lijst > li[data-recent-dienst] {
+  padding: 0;
+}
+.hub-recent.is-maquette .hub-recent-lijst > li[data-recent-dienst] > a {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  color: var(--text);
+  text-decoration: none;
+}
+.hub-recent.is-maquette .hub-recent-lijst b {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.hub-recent.is-maquette .hub-recent-lijst small {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.hub-recent.is-maquette .hub-recent-lijst > li[data-recent-dienst] > a svg {
+  color: var(--accent);
+  opacity: 0.85;
+}
+.hub-recent.is-maquette .hub-recent-tekst {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.hub-recent.is-maquette li[data-status-groep] {
+  border-inline-start-width: 3px;
+}
+.hub-recent.is-maquette li[data-status-groep="ok"] {
+  border-inline-start-color: var(--accent);
+}
+.hub-recent.is-maquette li[data-status-groep="active"] {
+  border-inline-start-color: color-mix(in srgb, var(--accent) 65%, var(--text) 35%);
+}
+.hub-recent.is-maquette li[data-status-groep="warn"],
+.hub-recent.is-maquette li[data-status-groep="err"] {
+  border-inline-start-color: var(--mq-tech-markering);
+}
+.hub-recent.is-maquette li[data-status-groep] > a {
+  flex-shrink: 0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--accent));
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: color-mix(in srgb, var(--accent) 86%, var(--text) 14%);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.hub-recent.is-maquette li[data-status-groep] > a:hover {
+  background: var(--accent);
+  color: var(--accentText, var(--text-on-accent));
+}
+.hub-maquette-wikkel .blocks {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+.hub-maquette-wikkel .blocks:empty {
+  display: none;
+}
+.hub-maquette-wikkel .block {
+  grid-column: span 6;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 22px;
+  border-radius: var(--mq-straal-kaart);
+  border: 1px solid var(--accent);
+  background:
+    var(--panel);
+  box-shadow:
+    inset 0 1px 0 transparent,
+    var(--mq-schaduw-zacht);
+  color: var(--text);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+.hub-maquette-wikkel .block.size-small {
+  grid-column: span 4;
+}
+.hub-maquette-wikkel .block.size-medium {
+  grid-column: span 6;
+}
+.hub-maquette-wikkel .block.size-wide {
+  grid-column: span 12;
+}
+.hub-maquette-wikkel .block.is-focused {
+  grid-column: 1 / -1;
+  border-color: color-mix(in srgb, var(--accent) 54%, var(--accent));
+  box-shadow:
+    inset 0 1px 0 transparent,
+    var(--mq-schaduw);
+}
+.hub-maquette-wikkel .block:hover {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--accent));
+}
+.hub-maquette-wikkel .block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hub-maquette-wikkel .block-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--accent));
+  background: color-mix(in srgb, var(--accent) 14%, var(--mq-oppervlak-zacht));
+  color: color-mix(in srgb, var(--accent) 88%, var(--text) 12%);
+}
+.hub-maquette-wikkel .block-head-actions,
+.hub-maquette-wikkel .block-window-tools,
+.hub-maquette-wikkel .edit-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.hub-maquette-wikkel .block-head-actions button {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--mq-oppervlak-zacht);
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.hub-maquette-wikkel .block-head-actions button:hover {
+  background: color-mix(in srgb, var(--accent) 14%, var(--mq-oppervlak-hover));
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--accent));
+  color: var(--text);
+}
+.hub-maquette-wikkel .block h3 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+.hub-maquette-wikkel .block > p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.52;
+  color: var(--muted);
+}
+.hub-maquette-wikkel .hub-focus-leeg {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--mq-oppervlak-zacht));
+}
+.hub-maquette-wikkel .hub-focus-leeg p {
+  margin: 0;
+  flex: 1 1 240px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.hub-maquette-wikkel .block-footer {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.hub-maquette-wikkel .block-footer a,
+.hub-maquette-wikkel .block-footer .block-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: var(--mq-straal-knop);
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--accent));
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  color: color-mix(in srgb, var(--accent) 86%, var(--text) 14%);
+  font-size: 0.83rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+.hub-maquette-wikkel .block-footer a:hover,
+.hub-maquette-wikkel .block-footer .block-open:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accentText, var(--text-on-accent));
+}
+.hub-maquette-wikkel .block-inline-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid var(--accent);
+  background: var(--mq-oppervlak-zacht);
+}
+.hub-maquette-wikkel .block-inline-editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.hub-maquette-wikkel .block-inline-editor :where(input:not([type="checkbox"]):not([type="file"]):not([type="color"]):not([type="range"]), select, textarea),
+.hub-maquette-wikkel .block-footer :where(select) {
+  padding: 8px 12px;
+  border-radius: var(--mq-straal-veld);
+  border: 1px solid var(--accent);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.86rem;
+}
+.hub-maquette-wikkel .block-inline-editor :where(input:not([type="checkbox"]):not([type="file"]):not([type="color"]):not([type="range"]), select, textarea):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 56%, transparent);
+  border-color: var(--accent);
+}
+.hub-maquette-wikkel .empty-workspace {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 38px 26px;
+  border-radius: var(--mq-straal-kaart);
+  border: 1px solid var(--accent);
+  background:
+    var(--panel);
+  box-shadow: var(--mq-schaduw-zacht);
+}
+.hub-maquette-wikkel .empty-workspace > svg {
+  width: 24px;
+  height: 24px;
+  padding: 10px;
+  box-sizing: content-box;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--accent));
+  background: color-mix(in srgb, var(--accent) 14%, var(--mq-oppervlak-zacht));
+  color: var(--accent);
+}
+.hub-maquette-wikkel .empty-workspace h2 {
+  margin: 4px 0 0;
+  font-size: 1.15rem;
+  font-weight: 650;
+  color: var(--text);
+}
+.hub-maquette-wikkel .empty-workspace p,
+.hub-maquette-wikkel .empty-workspace span {
+  margin: 0;
+  max-width: 48ch;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.hub-maquette-wikkel .empty-workspace > button {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: var(--mq-straal-knop);
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accentText, var(--text-on-accent));
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hub-maquette-wikkel .hidden-panel {
+  padding: 20px 22px;
+  border-radius: var(--mq-straal-kaart);
+  border: 1px solid var(--accent);
+  background: var(--surface);
+  box-shadow: var(--mq-schaduw-zacht);
+}
+.hub-maquette-wikkel .hidden-panel h3 {
+  margin: 0 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.96rem;
+  color: var(--text);
+}
+.hub-maquette-wikkel .hidden-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hub-maquette-wikkel .hidden-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--mq-oppervlak-zacht);
+}
+.hub-block-widget.is-maquette,
+.hub-maquette-wikkel .hub-block-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--panel) 76%, var(--mq-oppervlak-zacht));
+  box-shadow: inset 0 1px 0 transparent;
+}
+.hub-maquette-wikkel,
+.hub-recent.is-maquette,
+.welkom-kaart.is-maquette,
+.hub-block-widget.is-maquette {
+  --hub-ok: var(--ok);
+  --hub-warn: var(--warn);
+  --hub-bad: var(--fout);
+  --hub-err: var(--fout);
+  --hub-info: var(--info);
+  --hub-off: var(--muted);
+  --panel: var(--panel);
+  --surface: var(--surface);
+  --surface2: var(--mq-oppervlak-hover);
+  --line: var(--line);
+  --text: var(--text);
+  --muted: var(--muted);
+  --faint: var(--faint);
+  --accent: var(--accent);
+  --accentText: var(--accentText, var(--text-on-accent));
+  --accent-soft: var(--mq-oppervlak-hover);
+  --focus: var(--accent);
+}
+.hub-maquette-wikkel {
+  gap: 14px;
+}
+.hub-maquette-inhoud {
+  gap: 14px;
+}
+.hub-zoek-wikkel {
+  gap: 12px;
+}
+.hub-maquette-wikkel > .mq-held {
+  min-height: 52px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--mq-schaduw-zacht);
+  color-scheme: inherit;
+}
+.hub-recent.is-maquette {
+  gap: 14px;
+}
+.hub-maquette-wikkel .blocks {
+  gap: 14px;
+}
+.hub-recent.is-maquette .hub-recent-kaart::before {
+  display: none;
+  content: none;
+  background: none;
+}
+.canonical-chrome[data-surface-model="flat-content"] .canonical-content .hub-maquette-wikkel .welkom-kaart,
+.hub-recent.is-maquette .hub-recent-kaart {
+  padding: 18px 20px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--mq-schaduw-zacht);
+  transform: none;
+}
+.hub-maquette-wikkel .block,
+.hub-maquette-wikkel .hidden-panel {
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--mq-schaduw-zacht);
+  transform: none;
+}
+.hub-maquette-wikkel .block:hover {
+  border-color: var(--line);
+  transform: none;
+}
+.hub-maquette-wikkel .block.is-focused {
+  border-color: var(--accent);
+  box-shadow: var(--mq-schaduw);
+}
+.hub-maquette-wikkel .empty-workspace {
+  padding: 28px 22px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: var(--mq-schaduw-zacht);
+  transform: none;
+}
+.hub-block-widget.is-maquette,
+.hub-maquette-wikkel .hub-block-widget,
+.hub-maquette-wikkel .hub-focus-leeg,
+.hub-maquette-wikkel .block-inline-editor {
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  transform: none;
+}
+.hub-recent.is-maquette .hub-recent-lijst > li,
+.hub-maquette-wikkel .hidden-list > div {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  transform: none;
+}
+.hub-recent.is-maquette .hub-recent-lijst > li:hover {
+  border-color: var(--line);
+  background: var(--mq-oppervlak-hover);
+  transform: none;
+}
+.hub-recent.is-maquette .hub-recent-leeg {
+  border-radius: 16px;
+  border: 1px dashed var(--line);
+  background: var(--surface);
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  transform: none;
+}
+.hub-recent.is-maquette li[data-status-groep="ok"] {
+  border-inline-start-color: var(--ok);
+}
+.hub-recent.is-maquette li[data-status-groep="active"] {
+  border-inline-start-color: var(--accent);
+}
+.hub-recent.is-maquette li[data-status-groep="warn"] {
+  border-inline-start-color: var(--warn);
+}
+.hub-recent.is-maquette li[data-status-groep="err"] {
+  border-inline-start-color: var(--fout);
+}
+.hub-recent.is-maquette .hub-recent-kaart h2 svg,
+.hub-maquette-wikkel .block-icon,
+.hub-maquette-wikkel .empty-workspace > svg {
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+.welkom-bovenregel {
+  color: var(--text);
+}
+.hub-maquette-wikkel > .mq-held,
+.hub-recent.is-maquette .hub-recent-kaart,
+.hub-maquette-wikkel .block,
+.hub-maquette-wikkel .empty-workspace,
+.hub-maquette-wikkel .hidden-panel {
+  border: 1px solid var(--line);
+  border-inline: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--mq-schaduw-zacht);
+}
+.hub-block-widget.is-maquette,
+.hub-maquette-wikkel .hub-block-widget,
+.hub-recent.is-maquette .hub-recent-lijst > li,
+.hub-maquette-wikkel .hub-focus-leeg,
+.hub-maquette-wikkel .block-inline-editor {
+  border: 1px solid var(--line);
+  border-inline: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: none;
+}
+.hub-recent.is-maquette li[data-status-groep] > a,
+.hub-maquette-wikkel .block-head-actions button,
+.hub-maquette-wikkel .block-footer a,
+.hub-maquette-wikkel .block-footer .block-open,
+.hub-maquette-wikkel button.secondary,
+.hub-maquette-wikkel button.ghost,
+.hub-maquette-wikkel .mq-knop-secundair {
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  background-image: none;
+  color: var(--text);
+  box-shadow: none;
+  transform: none;
+}
+.hub-recent.is-maquette li[data-status-groep] > a:hover,
+.hub-maquette-wikkel .block-head-actions button:hover,
+.hub-maquette-wikkel .block-footer a:hover,
+.hub-maquette-wikkel .block-footer .block-open:hover,
+.hub-maquette-wikkel button.secondary:hover:not(:disabled),
+.hub-maquette-wikkel button.ghost:hover:not(:disabled),
+.hub-maquette-wikkel .mq-knop-secundair:hover:not(:disabled) {
+  border-color: var(--line);
+  background: var(--mq-oppervlak-hover);
+  color: var(--text);
+}
+.hub-maquette-wikkel .empty-workspace > button,
+.hub-maquette-wikkel .mq-knop-primair {
+  border-radius: 11px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  background-image: none;
+  color: var(--accentText, var(--text-on-accent));
+  box-shadow: none;
+  transform: none;
+}
+.hub-maquette-wikkel .empty-workspace > button:hover:not(:disabled),
+.hub-maquette-wikkel .mq-knop-primair:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accentText, var(--text-on-accent));
+  opacity: 0.92;
+}
+.hub-maquette-wikkel .block-inline-editor :where(input:not([type="checkbox"]):not([type="file"]):not([type="color"]):not([type="range"]), select, textarea),
+.hub-maquette-wikkel .block-footer :where(select) {
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  background-image: none;
+  color: var(--text);
+  box-shadow: none;
+}
+.hub-maquette-wikkel :is(h1, h2, h3, h4),
+.hub-recent.is-maquette :is(h1, h2, h3, h4) {
+  font-family: var(--mq-font-ui);
+  font-style: normal;
+}
+.hub-recent.is-maquette .hub-recent-lijst small,
+.hub-recent.is-maquette .hub-recent-lijst time,
+.hub-maquette-wikkel .mq-held-stat-pil {
+  font-variant-numeric: tabular-nums;
+}
+
+@media(prefers-reduced-motion:reduce){.hub-block-widget *{transition:none}}
+
 @media (forced-colors:active){.hub-sectie-menu-lijst{border:2px solid CanvasText}}
-/* MOBIEL 21.10.2026 (stand «kleine-knop» < 40/44 px, «kleine-letter» < 12 px): tikvlak via min-height/padding = var(--tik-hoogte), geen opgeblazen iconen. */
+
+@media (prefers-reduced-motion: reduce) {
+  .welkom-kaart li.welkom-stap-vorm.is-bloemblad,
+  .welkom-kaart .welkom-sluit,
+  .welkom-ruit-knop,
+  .welkom-rustig-punt,
+  .welkom-rustig-ga,
+  .welkom-kaart li .welkom-actie {
+    transition: none;
+  }
+}
+
+@media (max-width: 960px){
+  .soc-twee-kolommen{grid-template-columns:minmax(0,1fr)}
+}
+
+@media (max-width: 960px) {
+  .hub-recent.is-maquette {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hub-maquette-wikkel .block,
+.hub-maquette-wikkel .block.size-small,
+.hub-maquette-wikkel .block.size-medium {
+    grid-column: span 6;
+  }
+}
+
+/* MOBIEL 21.10.2026: geconsolideerde mobiele tikvlakken en leesbaarheid */
+@media(max-width: 640px){.hub-block-widget{padding:.7rem}.hub-block-widget>header>button{width:2.75rem;height:2.75rem}.hub-widget-feed>a,.hub-widget-feed>div{grid-template-columns:minmax(0,1fr);gap:.15rem}.hub-widget-feed time{justify-self:start}.hub-block-widget.presentation-compact .hub-widget-feed{grid-template-columns:1fr}.hub-widget-settings{grid-template-columns:1fr}}
+
+@media (max-width: 640px){.hub-sectie-menu-lijst{min-width:13rem}.hub-workspace-title{font-size:1.35rem}}
+
 @media (max-width: 640px){
   .hub-sectie-menu-knop{width:var(--tik-hoogte);height:var(--tik-hoogte)}
 }
-/* MOBIEL 21.10.2026: bijschriften van de widgetcijfers waren .7rem (11,2 px) */
-.hub-widget-metrics>span{font-size:max(var(--tekst-mini),.7rem)}
+
+@media (max-width: 640px) {
+  .welkom-landschap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .welkom-zijpad {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .welkom-kaart {
+    padding: 13px 12px 15px;
+    border-radius: 26px 32px 26px 20px / 20px 26px 22px 20px;
+    gap: 12px;
+    margin: 0 0 14px;
+  }
+
+  .welkom-kaart.is-rustig {
+    padding: 9px 12px;
+    border-radius: 24px;
+  }
+
+  .welkom-rustig-rij {
+    gap: 8px;
+  }
+
+  .welkom-rustig-teller {
+    display: none;
+  }
+
+  .welkom-kaart header.welkom-brug-kop {
+    padding: 10px 12px;
+    gap: 10px;
+    border-radius: 24px 30px 26px 20px / 20px 24px 22px 20px;
+  }
+
+  .welkom-kaart h2 {
+    font-size: 1.08rem;
+  }
+
+  .welkom-voortgang {
+    width: 46px;
+    height: 46px;
+  }
+
+  .welkom-kop-acties {
+    gap: 8px;
+  }
+
+  .welkom-stappen-baan {
+    padding-inline-start: 10px;
+  }
+
+  .welkom-stengel {
+    width: 24px;
+  }
+
+  .welkom-kaart ol {
+    gap: 10px;
+  }
+
+  .welkom-kaart li.welkom-stap-vorm.is-bloemblad {
+    padding: 10px 11px;
+    gap: 10px;
+    border-radius: 36px 10px 36px 12px / 24px 10px 24px 12px;
+  }
+
+  .welkom-kaart li.is-stap-1 {
+    margin-inline-end: 2%;
+  }
+
+  .welkom-kaart li.is-stap-2 {
+    margin-inline-start: 2%;
+    border-radius: 12px 36px 12px 36px / 12px 24px 12px 24px;
+  }
+
+  .welkom-kaart li.is-stap-3 {
+    margin-inline-start: 1%;
+    margin-inline-end: 1%;
+  }
+
+  .welkom-icoon.is-bloemblad-icoon {
+    width: 44px;
+    height: 40px;
+  }
+
+  .welkom-icoon svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .welkom-kaart li .welkom-actie-tekst {
+    display: none;
+  }
+
+  /* Прозорі дотикові зони >= 44px без спотворення витонченої геометрії */
+  .canonical-chrome .canonical-content .welkom-kaart .welkom-sluit,
+  .canonical-chrome .canonical-content .welkom-kaart .welkom-rustig-ga,
+  .canonical-chrome .canonical-content .welkom-kaart li .welkom-actie {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+  }
+
+  .canonical-chrome .canonical-content .welkom-kaart .welkom-ruit-knop {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    min-height: 28px;
+    padding: 0;
+  }
+
+  .canonical-chrome .canonical-content .welkom-kaart .welkom-sluit::after,
+  .canonical-chrome .canonical-content .welkom-kaart .welkom-ruit-knop::after,
+  .canonical-chrome .canonical-content .welkom-kaart .welkom-rustig-ga::after,
+  .canonical-chrome .canonical-content .welkom-kaart .welkom-rustig-punt::after,
+  .canonical-chrome .canonical-content .welkom-kaart li .welkom-actie::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+}
+
+@media (max-width: 640px) {
+  .hub-maquette-wikkel {
+    gap: 14px;
+  }
+
+  .hub-maquette-wikkel {
+    gap: 12px;
+  }
+
+  .hub-maquette-wikkel > .mq-held {
+    padding: 10px 12px;
+  }
+
+  .canonical-chrome[data-surface-model="flat-content"] .canonical-content .hub-maquette-wikkel .welkom-kaart,
+.hub-recent.is-maquette .hub-recent-kaart {
+    padding: 18px;
+  }
+
+  .canonical-chrome[data-surface-model="flat-content"] .canonical-content .hub-maquette-wikkel .welkom-kaart,
+.hub-recent.is-maquette .hub-recent-kaart {
+    padding: 14px;
+  }
+
+  .hub-maquette-wikkel .blocks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hub-maquette-wikkel .block,
+.hub-maquette-wikkel .block.size-small,
+.hub-maquette-wikkel .block.size-medium,
+.hub-maquette-wikkel .block.size-wide {
+    grid-column: 1 / -1;
+    padding: 18px;
+  }
+
+  .hub-maquette-wikkel .block,
+.hub-maquette-wikkel .hidden-panel {
+    padding: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+
+  .hub-recent.is-maquette .hub-recent-lijst > li[data-recent-dienst] > a {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .hub-recent.is-maquette .hub-recent-lijst > li[data-recent-dienst] > a small {
+    grid-column: 1 / -1;
+  }
+}

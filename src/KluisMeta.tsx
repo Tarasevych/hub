@@ -5,7 +5,7 @@ import { useId, useState } from 'react';
 import { Bot, CalendarClock, Cpu, Server, UserRound } from 'lucide-react';
 import { api } from './platform/client';
 import { VAULT_SOORTEN, leegMeta, soortTekst, staatTekst, vandaag, type VaultMeta, type VaultSoort, type VaultStaat } from '../shared/kluis-meta';
-import './kluis/kluis-gedeeld.css';
+import './platform/kluis-poort.css';
 
 type Lang = 'uk' | 'nl';
 const tr = (lang: Lang, uk: string, nl: string) => (lang === 'uk' ? uk : nl);

@@ -16,7 +16,7 @@ import Vraag from '../tech/Vraag';
 import { HELP_TERMINAL } from '../../shared/terminal';
 import { aanvullingen, FOUT_TEKST, HELP_TERMINAL_OPDRACHT, type Bevestiging } from '../../shared/terminal-opdrachten';
 import '@xterm/xterm/css/xterm.css';
-import './terminal.css';
+import '../beheer-console.css';
 import HulpVraag from '../hulp/HulpVraag';
 
 const body = () => ({ service: zijbalkServerDienst() || serviceFromLocation(), tabContext: ecosystemTabContext(), sourceOrigin: location.origin });

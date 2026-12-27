@@ -5,7 +5,7 @@ import { useState, type ReactElement } from 'react';
 import { ArrowRight, Bot, CalendarDays, ChevronDown, ChevronUp, Leaf, Mail, X } from 'lucide-react';
 import { canonicalNavigationUrl } from './canoniek-navigatie';
 import { useIsMaquette } from './thema/gebruikThema';
-import './welkom-kaart.css';
+import './hub-functioneel-blokken.css';
 
 type Service = 'mail' | 'cloud' | 'mcp';
 type Props = { lang: 'uk' | 'nl'; ai: boolean; onOpen: (service: 'mail' | 'cloud', tab: string) => void; onClose: () => void };

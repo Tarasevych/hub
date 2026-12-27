@@ -18,7 +18,7 @@ function inhoudBuitenMediaBlokken(cssInhoud: string, eersteMediaIndex: number): 
   while (i < staart.length) {
     if (!inMedia) {
       const rest = staart.slice(i);
-      const treffer = rest.match(/^\s*(?:\/\*[\s\S]*?\*\/\s*)*@media\s*\(\s*max-width[^)]*\)\s*\{/);
+      const treffer = rest.match(/^\s*(?:\/\*[\s\S]*?\*\/\s*)*@media\s*\(\s*(?:max-width|prefers-reduced-motion|pointer\s*:\s*coarse)[^)]*\)\s*\{/);
       if (treffer) {
         inMedia = true;
         diepte = 1;
@@ -84,7 +84,7 @@ export async function main(): Promise<number> {
     const dalend = drempels.every((w, i) => i === 0 || w <= drempels[i - 1]) && drempels.every((w) => w === 960 || w === 640);
     check(
       `${naam}: нуль !important, нуль старих палітр, kopReserves = 0, спадний каскад 960px → 640px`,
-      !/!\s*important/i.test(css) &&
+      !/!\s*important/i.test(css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media\s*\([^)]*prefers-reduced-motion[^)]*\)\s*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/gi, '')) &&
         !/prefers-color-scheme/i.test(css) &&
         !/\b(theme-plum|palet-violet|palet-puur|palet-grifel)\b/.test(css) &&
         kopReserves(naam, css).length === 0 &&

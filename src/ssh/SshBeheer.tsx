@@ -11,7 +11,7 @@ import { ecosystemTabContext } from '../tab-context';
 import { zijbalkServerDienst } from '../zijbalk-voorkeuren';
 import HulpVraag from '../hulp/HulpVraag';
 import { publiekeSleutel, SSH_CA_DUREN, SSH_CA_MINUTEN, type SshCaCertRij, type SshCaStand } from '../../shared/ssh-ca';
-import './ssh-beheer.css';
+import '../beheer-console.css';
 import { FOUTEN as UITGIFTE_FOUTEN, sshCertificaatAanvragen } from './SshCertificaat';
 /** SEC-002 (g10f): root aanvaardt de passkey voor een SSH-certificaat alleen op deze adressen (SSH_CA_ORIGIN elders). */
 export const SSH_PASSKEY_ADRESSEN = ['https://admin.tarasevych.com', 'https://id.tarasevych.com'] as const;

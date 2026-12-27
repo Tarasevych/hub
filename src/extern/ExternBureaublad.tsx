@@ -12,7 +12,7 @@ import { actieVoorUrl, bevestigToegang } from '../platform/stap-op';
 import { techActief, techBody, useTech } from '../tech/tech-opslag';
 import { REMOTE_PROTOCOLLEN, STANDAARD_INSTELLINGEN, STANDAARD_POORT, remoteEindeTekst, remoteFoutTekst, type RemoteInstellingen, type RemoteProtocol } from '../../shared/extern-bureaublad';
 import { remoteSessieBegin } from './extern-opslag';
-import './extern.css';
+import '../beheer-console.css';
 import HulpVraag from '../hulp/HulpVraag';
 import GeheimInvoer from '../geheim/GeheimInvoer';
 

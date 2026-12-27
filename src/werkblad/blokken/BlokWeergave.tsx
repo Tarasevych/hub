@@ -4,7 +4,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ke
 import type { ApparaatKlasse } from '../../../shared/werkblad-v3-typen';
 import type { Berekend, Blok, Knoop, KnoopId, Onderdeel } from '../../../shared/werkblad-blokken';
 import { bereken, effectieveStijl, inhoudHoogte, kleurCss, leesVolgorde, leesbareTekst, tekeningPx, type RekenOpties } from '../../../shared/werkblad-blokken-rekenen';
-import './blokken.css';
+import '../werkblad.css';
 
 /** Wat de weergave over een register-item moet weten (naam, icoon). Doel/actie komt van de aanroeper. */
 export interface ItemBeschrijving { naam: string; icoon?: (px: number) => ReactNode; uitleg?: string }

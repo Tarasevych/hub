@@ -142,9 +142,9 @@ export async function main(): Promise<number> {
     && ![...nieuw.matchAll(/font-size:(\d+(?:\.\d+)?)px/g)].some((m) => Number(m[1]) < 12) && !nieuw.includes('text-overflow:ellipsis'));
 
   // ------------------------------------------------------------------ G. KoppelWizard: vaste onderste knoppenrij
-  const w = lees('src/connector-v2/KoppelStappenplan.tsx'), wc = zc(lees('src/connector-v2/koppel-stappenplan-plaats.css'));
+  const w = lees('src/connector-v2/KoppelStappenplan.tsx'), wc = zc(lees('src/connector-v2/connector-v2.css'));
   check('G knoppen gemarkeerd voor de indeling (weigeren/terug/verder/toestaan/later) en «met-terug» vanaf stap 2',
-    ['weigeren', 'terug', 'verder', 'toestaan', 'later'].every((a) => w.includes(`data-v2-actie='${a}'`)) && w.includes("className={`mcp-consent-actions v2-wizard-acties${i > 0 ? ' met-terug' : ''}`}") && w.includes("import './koppel-stappenplan-plaats.css';"));
+    ['weigeren', 'terug', 'verder', 'toestaan', 'later'].every((a) => w.includes(`data-v2-actie='${a}'`)) && w.includes("className={`mcp-consent-actions v2-wizard-acties${i > 0 ? ' met-terug' : ''}`}") && w.includes("import './connector-v2.css';"));
   check('G onderste rij sticky in de scroller van het venster (altijd zichtbaar), op tokens', wc.includes('.v2-wizard-venster .v2-wizard-acties{position:sticky;bottom:0;z-index:1;') && wc.includes('background:var(--panel);border-top:1px solid var(--line)'));
   check('G telefoon: geen tweede scroll in de stap; twee rijen [Назад][Далі|Дозволити] / [Заборонити][Пізніше]',
     wc.includes('.v2-wizard-venster .v2-wizard-deel{max-height:none;overflow:visible}') && wc.includes('grid-template-columns:repeat(2,minmax(0,1fr))')

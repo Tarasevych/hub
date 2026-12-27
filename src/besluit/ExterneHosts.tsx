@@ -9,7 +9,7 @@ import { kanPasskey } from '../platform/webauthn';
 import { besluitCodeTekst } from '../../shared/eigenaar-besluit';
 import BesluitStand, { type LeefStand } from './BesluitStand';
 import { besluitFoutCode, besluitOndertekenen, besluitOverzicht, besluitStarten, besluitVolgen, type BesluitContext, type Gestart, type Overzicht } from './besluit-client';
-import './besluit.css';
+import '../agenten/agenten.css';
 
 type Tr = (uk: string, nl: string) => string;
 type Props = { tr: Tr; ctx: BesluitContext; /** Na een uitgevoerd besluit: de pagina (verbindingen + witte lijst) opnieuw laden. */ onKlaar?: () => void };
