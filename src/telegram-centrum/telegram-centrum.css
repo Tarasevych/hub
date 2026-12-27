@@ -1,6 +1,5 @@
 /* Телеграм-центр (TELEGRAM-010 · ai.tarasevych.com/telegram)
    Сумісний із поверхнями Макета (Maquette) та адаптивний для 320px–1440px+ */
-
 .tgc-wikkel {
   display: grid;
   gap: 18px;
@@ -10,7 +9,6 @@
   min-width: 0;
   color: var(--text);
 }
-
 .tgc-kop-kaart {
   display: grid;
   gap: 14px;
@@ -20,7 +18,6 @@
   background: var(--surface);
   min-width: 0;
 }
-
 .tgc-kop-boven {
   display: flex;
   flex-wrap: wrap;
@@ -28,14 +25,12 @@
   justify-content: space-between;
   gap: 14px;
 }
-
 .tgc-kop-merk {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
 }
-
 .tgc-titel {
   margin: 0;
   font-size: clamp(1.22rem, 2.1vw, 1.65rem);
@@ -43,7 +38,6 @@
   letter-spacing: -0.02em;
   color: var(--text);
 }
-
 .tgc-ondertitel {
   margin: 4px 0 0;
   font-size: 0.9rem;
@@ -51,14 +45,12 @@
   color: var(--muted);
   max-width: 72ch;
 }
-
 .tgc-acties-rij {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }
-
 .tgc-knop {
   display: inline-flex;
   align-items: center;
@@ -76,39 +68,32 @@
   transition: border-color 140ms ease, background 140ms ease, transform 120ms ease;
   text-decoration: none;
 }
-
 .tgc-knop:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
   background: color-mix(in srgb, var(--accent) 8%, var(--bg));
 }
-
 .tgc-knop:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
-
 .tgc-knop.is-primair {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-fg, #ffffff);
 }
-
 .tgc-knop.is-primair:hover:not(:disabled) {
   filter: brightness(1.06);
   background: var(--accent);
 }
-
 .tgc-knop.is-gevaar {
   color: var(--fout);
   border-color: color-mix(in srgb, var(--fout) 35%, var(--border));
 }
-
 .tgc-kpi-raster {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 10px;
 }
-
 .tgc-kpi {
   display: grid;
   gap: 3px;
@@ -118,18 +103,15 @@
   background: var(--bg);
   min-width: 0;
 }
-
 .tgc-kpi strong {
   font-size: 1.28rem;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
-
 .tgc-kpi span {
   font-size: 0.8rem;
   color: var(--muted);
 }
-
 .tgc-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -139,7 +121,6 @@
   border: 1px solid var(--border);
   background: var(--surface);
 }
-
 .tgc-tab {
   display: inline-flex;
   align-items: center;
@@ -154,14 +135,12 @@
   font-weight: 600;
   cursor: pointer;
 }
-
 .tgc-tab.is-actief {
   background: var(--bg);
   color: var(--text);
   border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
-
 .tgc-tab-teller {
   display: inline-flex;
   align-items: center;
@@ -174,7 +153,6 @@
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--text);
 }
-
 .tgc-boodschap {
   padding: 12px 15px;
   border-radius: 12px;
@@ -183,24 +161,20 @@
   font-size: 0.88rem;
   line-height: 1.45;
 }
-
 .tgc-boodschap.is-fout {
   border-color: color-mix(in srgb, var(--fout) 48%, var(--border));
   background: color-mix(in srgb, var(--fout-vlak) 7%, var(--surface));
 }
-
 .tgc-boodschap.is-ok {
   border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
   background: color-mix(in srgb, var(--ok-vlak) 7%, var(--surface));
 }
-
 .tgc-twee-kolom {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
   gap: 16px;
   align-items: start;
 }
-
 .tgc-kaart {
   display: grid;
   gap: 14px;
@@ -210,7 +184,6 @@
   background: var(--surface);
   min-width: 0;
 }
-
 .tgc-kaart-kop {
   display: flex;
   flex-wrap: wrap;
@@ -218,25 +191,21 @@
   justify-content: space-between;
   gap: 8px;
 }
-
 .tgc-kaart-kop h2,
 .tgc-kaart-kop h3 {
   margin: 0;
   font-size: 1.04rem;
   color: var(--text);
 }
-
 .tgc-form {
   display: grid;
   gap: 11px;
 }
-
 .tgc-form-rij {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
-
 .tgc-veld {
   display: grid;
   gap: 5px;
@@ -244,7 +213,6 @@
   color: var(--muted);
   min-width: 0;
 }
-
 .tgc-veld input,
 .tgc-veld select,
 .tgc-veld textarea {
@@ -259,20 +227,17 @@
   font: inherit;
   font-size: 0.88rem;
 }
-
 .tgc-veld textarea {
   min-height: 82px;
   resize: vertical;
   line-height: 1.45;
 }
-
 .tgc-check-rij {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 18px;
   align-items: center;
 }
-
 .tgc-check-label {
   display: inline-flex;
   align-items: center;
@@ -281,13 +246,11 @@
   color: var(--text);
   cursor: pointer;
 }
-
 .tgc-lijst {
   display: grid;
   gap: 10px;
   min-width: 0;
 }
-
 .tgc-item-kaart {
   display: grid;
   gap: 9px;
@@ -298,7 +261,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-
 .tgc-item-kop {
   display: flex;
   flex-wrap: wrap;
@@ -306,21 +268,18 @@
   justify-content: space-between;
   gap: 8px;
 }
-
 .tgc-item-titel {
   margin: 0;
   font-size: 0.95rem;
   font-weight: 650;
   line-height: 1.35;
 }
-
 .tgc-badges {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
 }
-
 .tgc-badge {
   display: inline-flex;
   align-items: center;
@@ -333,22 +292,18 @@
   font-weight: 600;
   color: var(--text);
 }
-
 .tgc-badge.is-groen {
   border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
   background: color-mix(in srgb, var(--ok-vlak) 10%, var(--surface));
 }
-
 .tgc-badge.is-warm {
   border-color: color-mix(in srgb, var(--warn) 45%, var(--border));
   background: color-mix(in srgb, var(--warn-vlak) 10%, var(--surface));
 }
-
 .tgc-badge.is-kritiek {
   border-color: color-mix(in srgb, var(--fout) 48%, var(--border));
   background: color-mix(in srgb, var(--fout-vlak) 10%, var(--surface));
 }
-
 .tgc-checklist {
   display: grid;
   gap: 6px;
@@ -357,7 +312,6 @@
   border: 1px solid var(--border);
   background: var(--surface);
 }
-
 .tgc-checklist-punt {
   display: flex;
   align-items: flex-start;
@@ -371,12 +325,10 @@
   color: var(--text);
   cursor: pointer;
 }
-
 .tgc-checklist-punt.is-klaar {
   color: var(--muted);
   text-decoration: line-through;
 }
-
 .tgc-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.8rem;
@@ -387,27 +339,23 @@
   overflow-x: auto;
   word-break: break-all;
 }
-
 .tgc-meta {
   font-size: 0.82rem;
   color: var(--muted);
   line-height: 1.45;
   margin: 0;
 }
-
 .tgc-score-balk {
   height: 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--border) 60%, transparent);
   overflow: hidden;
 }
-
 .tgc-score-vulling {
   height: 100%;
   background: var(--accent);
   border-radius: 999px;
 }
-
 .tgc-leeg {
   padding: 20px 16px;
   border-radius: 13px;
@@ -417,13 +365,13 @@
   font-size: 0.88rem;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   .tgc-twee-kolom {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .tgc-form-rij {
     grid-template-columns: 1fr;
   }

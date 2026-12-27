@@ -33,7 +33,6 @@ import WerkstromenBouwer from './WerkstromenBouwer';
 import { useVlag } from '../functievlag-lezen';
 import { ECOSYSTEEM_WERKSTROMEN_VLAG } from '../../shared/werkstromen-model';
 import './ai-ecosysteem.css';
-import './ai-ecosysteem-maquette.css';
 
 type Tr = (uk: string, nl: string) => string;
 

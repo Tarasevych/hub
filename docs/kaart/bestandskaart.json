@@ -1003,10 +1003,6 @@
       "nieuw": "src/canoniek-dienst.ts"
     },
     {
-      "oud": "src/chat-panel.css",
-      "nieuw": "src/chat-paneel.css"
-    },
-    {
       "oud": "src/cognitive-context.css",
       "nieuw": "src/cognitief-context.css"
     },
@@ -4893,6 +4889,26 @@
     {
       "pad": "src/huis/huis-beheer-maquette.css",
       "reden": "ONTWERP-001: samengevoegd in src/huis/huis.css"
+    },
+    {
+      "pad": "src/chat-panel.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ai-werkruimte.css"
+    },
+    {
+      "pad": "src/chat-paneel.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ai-werkruimte.css"
+    },
+    {
+      "pad": "src/ai-werkruimte-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ai-werkruimte.css"
+    },
+    {
+      "pad": "src/ai-ecosysteem/ai-ecosysteem-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ai-ecosysteem/ai-ecosysteem.css"
+    },
+    {
+      "pad": "src/ai-bevestiging/ai-bevestigingen-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ai-bevestiging/bevestigingen.css"
     }
   ]
 }

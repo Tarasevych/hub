@@ -29,7 +29,7 @@ import { useAgentAnkers } from './agenten/anker-bron';
 import { AGENTEN_SYSTEEM_VLAG } from '../shared/agenten-systeem-model';
 import { TELEGRAM_CENTRUM_VLAG } from '../shared/telegram-centrum-model';
 import './agenten/agenten.css';
-import './ai-werkruimte-maquette.css';
+import './ai-werkruimte.css';
 
 /** Werkgebied «ШІ для вас» (punt 13, 19.10.2026): startstaat uit echte feiten, chat, startvragen, alle hulpmiddelen. */
 const AiWerkruimte = lazy(() => import('./AiWerkruimte'));

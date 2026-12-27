@@ -7,7 +7,6 @@
   margin: 0 auto;
   padding: clamp(12px, 3vw, 24px);
 }
-
 .aie-kop {
   display: flex;
   flex-wrap: wrap;
@@ -15,19 +14,16 @@
   justify-content: space-between;
   gap: 12px;
 }
-
 .aie-kop h1 {
   margin: 0;
   font-size: 1.4rem;
 }
-
 .aie-kop p {
   margin: 6px 0 0;
   color: var(--muted, #64748b);
   line-height: 1.5;
   max-width: 72ch;
 }
-
 .aie-ruimte-pil {
   display: inline-flex;
   align-items: center;
@@ -40,7 +36,6 @@
   font-weight: 700;
   white-space: nowrap;
 }
-
 .aie-kaart {
   display: grid;
   gap: 12px;
@@ -49,7 +44,6 @@
   border-radius: 16px;
   background: var(--panel, #fff);
 }
-
 .aie-kaart h2 {
   margin: 0;
   font-size: 1.08rem;
@@ -58,31 +52,26 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-
 .aie-kaart h3 {
   margin: 0;
   font-size: 0.96rem;
 }
-
 .aie-subtekst {
   margin: 0;
   color: var(--muted, #64748b);
   font-size: 0.92rem;
   line-height: 1.5;
 }
-
 .aie-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
-
 .aie-grid-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
-
 .aie-omgeving-vak {
   display: grid;
   gap: 8px;
@@ -91,17 +80,14 @@
   border-radius: 12px;
   background: var(--soft, #f8fafc);
 }
-
 .aie-veld {
   display: grid;
   gap: 5px;
   font-size: 0.9rem;
 }
-
 .aie-veld > span {
   font-weight: 600;
 }
-
 .aie-veld input[type='text'],
 .aie-veld input[type='number'],
 .aie-veld select,
@@ -116,18 +102,15 @@
   color: inherit;
   font: inherit;
 }
-
 .aie-veld textarea {
   min-height: 82px;
   resize: vertical;
 }
-
 .aie-keuzerij {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-
 .aie-vink {
   display: inline-flex;
   align-items: center;
@@ -141,18 +124,15 @@
   cursor: pointer;
   user-select: none;
 }
-
 .aie-vink input {
   margin: 0;
 }
-
 .aie-knoppen {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }
-
 .aie-knop-hoofd {
   min-height: 42px;
   padding: 9px 16px;
@@ -164,7 +144,6 @@
   font-weight: 700;
   cursor: pointer;
 }
-
 .aie-knop-tweede {
   min-height: 40px;
   padding: 8px 14px;
@@ -179,7 +158,6 @@
   align-items: center;
   gap: 6px;
 }
-
 .aie-knop-gevaar {
   min-height: 36px;
   padding: 6px 12px;
@@ -191,7 +169,6 @@
   font-size: 0.85rem;
   cursor: pointer;
 }
-
 .aie-lijst {
   display: grid;
   gap: 10px;
@@ -199,7 +176,6 @@
   padding: 0;
   list-style: none;
 }
-
 .aie-item {
   display: grid;
   gap: 8px;
@@ -208,7 +184,6 @@
   border-radius: 12px;
   background: var(--panel, #fff);
 }
-
 .aie-item-kop {
   display: flex;
   flex-wrap: wrap;
@@ -216,13 +191,11 @@
   justify-content: space-between;
   gap: 8px;
 }
-
 .aie-badges {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-
 .aie-badge {
   display: inline-flex;
   align-items: center;
@@ -233,7 +206,6 @@
   font-size: 0.78rem;
   font-weight: 600;
 }
-
 .aie-codeblok {
   margin: 0;
   padding: 10px 12px;
@@ -247,7 +219,6 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
-
 .aie-melding-ok {
   margin: 0;
   padding: 9px 12px;
@@ -256,7 +227,6 @@
   color: var(--ok, #15803d);
   font-size: 0.9rem;
 }
-
 .aie-melding-fout {
   margin: 0;
   padding: 9px 12px;
@@ -265,7 +235,6 @@
   color: var(--fout, #dc2626);
   font-size: 0.9rem;
 }
-
 .aie-chat-koppeling {
   display: grid;
   gap: 10px;
@@ -274,8 +243,458 @@
   border-radius: 14px;
   background: var(--soft, #f8fafc);
 }
+:is(.aie-container, .aie-chat-koppeling, .aiw-nog-niet.aie-mq-laden) {
 
-@media (max-width: 760px) {
+  --panel: var(--panel);
+  --surface: var(--surface);
+  --line: var(--line);
+  --text: var(--text);
+  --muted: var(--muted);
+  --accent: var(--accent);
+  --text-on-accent: var(--accentText, var(--text-on-accent));
+  color: var(--text);
+}
+p.aiw-nog-niet.aie-mq-laden {
+  max-width: 620px;
+  margin: 28px auto;
+  padding: 20px 26px;
+  border-radius: var(--mq-straal-kaart);
+  border: 1px solid var(--line);
+  background:
+    var(--panel);
+  box-shadow:
+    inset 0 1px 0 transparent,
+    var(--mq-schaduw-zacht);
+  color: var(--text);
+  font-size: 0.94rem;
+  font-weight: 550;
+  text-align: center;
+  letter-spacing: -0.01em;
+}
+.aie-container .aie-mq-kop-tekst {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 420px;
+}
+.aie-container .aie-mq-bovenregel {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.aie-container .aie-mq-bovenregel::before {
+  content: "";
+  width: 18px;
+  height: 1.5px;
+  border-radius: 999px;
+  background: var(--accent);
+  flex: none;
+}
+.aie-container .aie-mq-kop-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.aie-container .aie-badge.aie-mq-stat-pil {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 82%, var(--mq-oppervlak-zacht));
+  color: var(--muted);
+  font-size: 0.79rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.aie-container .aie-badge.aie-mq-stat-pil b {
+  color: var(--text);
+  font-weight: 700;
+}
+.aie-container .aie-mq-console-stapel {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.aie-container .aie-mq-console-wikkel {
+  display: grid;
+  gap: 0;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 var(--mq-oppervlak-zacht);
+}
+.aie-container .aie-mq-console-kop {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 13px;
+  border-bottom: 1px solid var(--line);
+  background: var(--accent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+.aie-container .aie-mq-console-kop > svg {
+  color: var(--accent);
+  flex: none;
+}
+.aie-container .aie-mq-console-wikkel > .aie-codeblok {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.aie-chat-koppeling .aie-mq-balk-kop b {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.96rem;
+  font-weight: 660;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+.aie-chat-koppeling .aie-mq-balk-kop b > svg {
+  color: var(--accent);
+}
+.aie-chat-koppeling .aie-mq-koppeling-pil {
+  border-radius: 999px;
+  padding-inline: 14px;
+}
+.aie-chat-koppeling .aie-mq-context-strook {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.aie-container .aie-mq-omgeving-kaart > b {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+.aie-container .aie-mq-omgeving-kaart > b > svg {
+  color: var(--accent);
+  flex: none;
+}
+.aie-container .aie-mq-omgeving-kaart[data-aie-actief="1"] {
+  border-color: var(--line);
+  background:
+    var(--panel);
+  box-shadow:
+    inset 0 2px 0 var(--accent),
+    inset 0 1px 0 transparent;
+}
+.aie-container .aie-mq-omgeving-kaart[data-aie-actief="0"] {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--panel) 74%, var(--bg) 26%);
+}
+.aie-container .aie-mq-sjabloon-knop {
+  border-radius: 999px;
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+.aie-container .aie-mq-werkruimte-item {
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    inset 0 1px 0 transparent,
+    var(--mq-schaduw-zacht);
+}
+.aie-container .aie-mq-keten-kop {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.aie-container .aie-mq-keten-kop > svg {
+  color: var(--accent);
+  flex: none;
+}
+.aie-container .aie-badge.aie-mq-agent-pil {
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--line));
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+.aie-container .aie-badge.aie-mq-soort-pil {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  color: var(--accent);
+}
+.aie-container .aie-badge.aie-mq-dienst-pil {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+.aie-container .aie-mq-run-item[data-aie-status="open"] {
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--line));
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    var(--mq-schaduw-zacht);
+}
+.aie-container .aie-mq-run-item[data-aie-status="bezig"] {
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--line));
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    var(--mq-schaduw-zacht);
+}
+.aie-container .aie-mq-run-item[data-aie-status="voltooid"] {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    var(--mq-schaduw-zacht);
+}
+.aie-container .aie-mq-run-item[data-aie-status="geannuleerd"] {
+  opacity: 0.78;
+  box-shadow: inset 3px 0 0 var(--faint);
+}
+.aie-container .aie-mq-status-pil[data-aie-status="open"] {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  color: var(--accent);
+}
+.aie-container .aie-mq-status-pil[data-aie-status="bezig"] {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--line));
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  color: var(--accent);
+}
+.aie-container .aie-mq-status-pil[data-aie-status="voltooid"] {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  color: var(--accent);
+}
+.aie-container .aie-mq-status-pil[data-aie-status="geannuleerd"] {
+  border-color: var(--line);
+  background: var(--mq-oppervlak-zacht);
+  color: var(--muted);
+}
+.aie-container .aie-mq-workflow-item[data-aie-soort="werkstroom"] {
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    var(--mq-schaduw-zacht);
+}
+.aie-container .aie-mq-workflow-item[data-aie-soort="systeem_brug"] {
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    var(--mq-schaduw-zacht);
+}
+.aie-container .aie-mq-workflow-item[data-aie-soort="paneel_actie"] {
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    var(--mq-schaduw-zacht);
+}
+.aie-container .aie-omgeving-vak.aie-mq-leeg {
+  justify-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 28px 22px;
+  border: 1px dashed var(--line);
+  border-radius: 20px;
+  background:
+    var(--panel);
+}
+.aie-container .aie-omgeving-vak.aie-mq-leeg > svg {
+  color: var(--accent);
+  opacity: 0.9;
+  filter: drop-shadow(0 6px 16px transparent);
+}
+.aie-container .aie-omgeving-vak.aie-mq-leeg > .aie-subtekst {
+  max-width: 58ch;
+}
+:is(.aie-container, .aie-chat-koppeling, .aiw-nog-niet.aie-mq-laden) {
+  --panel: var(--panel);
+  --surface: var(--surface);
+  --line: var(--line);
+  --text: var(--text);
+  --muted: var(--muted);
+  --accent: var(--accent);
+  --accentText: var(--accentText, var(--text-on-accent));
+  --text-on-accent: var(--accentText, var(--text-on-accent));
+}
+.aie-container .aie-kop.aie-mq-held-kop {
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  background-image: none;
+  box-shadow: var(--mq-schaduw-zacht);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.aie-container .aie-mq-kop-tekst {
+  gap: 0;
+  flex: 1 1 240px;
+}
+.aie-container .aie-kop .aie-mq-bovenregel,
+.aie-container .aie-kop .aie-mq-kop-tekst p {
+  display: none;
+}
+.aie-kop.aie-mq-held-kop h1 {
+  margin: 0;
+  font-family: var(--mq-font-ui);
+  font-style: normal;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+.aie-container .aie-mq-kop-meta {
+  gap: 6px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+p.aiw-nog-niet.aie-mq-laden {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  background-image: none;
+  box-shadow: var(--mq-schaduw-zacht);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transform: none;
+}
+.aie-container .aie-mq-keten-kop > svg,
+.aie-container .aie-mq-omgeving-kaart > b > svg,
+.aie-chat-koppeling .aie-mq-balk-kop b > svg {
+  color: var(--muted);
+  filter: none;
+}
+.aie-container .aie-mq-omgeving-kaart[data-aie-actief="1"] {
+  border-color: var(--line);
+  background: var(--surface);
+  background-image: none;
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+.aie-container .aie-mq-omgeving-kaart[data-aie-actief="0"] {
+  border: 1px dashed var(--line);
+  background: var(--panel);
+  background-image: none;
+  box-shadow: none;
+}
+.aie-container .aie-omgeving-vak.aie-mq-leeg {
+  border: 1px dashed var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  background-image: none;
+  box-shadow: none;
+}
+.aie-container .aie-omgeving-vak.aie-mq-leeg > svg {
+  color: var(--muted);
+  filter: none;
+}
+.aie-container .aie-mq-werkruimte-item,
+.aie-container .aie-mq-run-item[data-aie-status="open"],
+.aie-container .aie-mq-workflow-item[data-aie-soort="werkstroom"] {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.aie-container .aie-mq-run-item[data-aie-status="bezig"],
+.aie-container .aie-mq-workflow-item[data-aie-soort="systeem_brug"] {
+  box-shadow: inset 3px 0 0 var(--mq-tech-markering);
+}
+.aie-container .aie-mq-run-item[data-aie-status="voltooid"],
+.aie-container .aie-mq-workflow-item[data-aie-soort="paneel_actie"] {
+  box-shadow: inset 3px 0 0 var(--ok);
+}
+.aie-container .aie-mq-console-wikkel {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  background-image: none;
+  box-shadow: none;
+}
+.aie-container .aie-mq-console-kop {
+  border-bottom: 1px solid var(--line);
+  background: var(--accent);
+  color: var(--muted);
+}
+.aie-container .aie-mq-console-wikkel > .aie-codeblok {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+:is(
+  article.aie-kaart,
+  section.aie-chat-koppeling,
+  .aie-container section.product-empty-state,
+  .aie-container .aie-kop,
+  p.aiw-nog-niet.aie-mq-laden
+) {
+  border: 1px solid var(--line);
+  border-inline: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--mq-schaduw-zacht);
+}
+.aie-container :is(
+  .aie-omgeving-vak:not(.aie-mq-leeg),
+  .aie-item,
+  .aie-mq-console-wikkel
+) {
+  border: 1px solid var(--line);
+  border-inline: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: none;
+}
+.aie-container .aie-omgeving-vak.aie-mq-leeg {
+  border: 1px dashed var(--line);
+  border-inline: 1px dashed var(--line);
+  border-radius: 16px;
+  box-shadow: none;
+}
+.aie-container .aie-badge.aie-mq-stat-pil {
+  color: var(--muted);
+}
+.aie-container .aie-mq-status-pil[data-aie-status="voltooid"] {
+  border-color: var(--ok);
+  background: var(--surface);
+  color: var(--ok);
+}
+:is(.aie-container, .aie-chat-koppeling) :is(
+  .aie-knop-tweede,
+  .aie-mq-koppeling-pil,
+  .aie-mq-sjabloon-knop
+) {
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  background-image: none;
+  color: var(--text);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transform: none;
+}
+:is(.aie-container, .aie-chat-koppeling) :is(
+  .aie-knop-tweede,
+  .aie-mq-koppeling-pil,
+  .aie-mq-sjabloon-knop
+):hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--mq-oppervlak-hover);
+  background-image: none;
+  box-shadow: none;
+  transform: none;
+}
+:is(
+  .aie-mq-kop-meta,
+  .aie-mq-stat-pil,
+  .aie-mq-stat-pil b,
+  .aie-mq-verbinding-status,
+  .aie-badge
+) {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 960px) {
   .aie-grid-2,
   .aie-grid-3 {
     grid-template-columns: 1fr;
@@ -285,5 +704,18 @@
   .aie-knop-tweede {
     width: 100%;
     justify-content: center;
+  }
+}
+
+@media (max-width: 960px) {
+
+  .aie-container .aie-mq-kop-meta {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .aie-container .aie-kop.aie-mq-held-kop {
+    padding: 10px 14px;
+    border-radius: 16px;
   }
 }

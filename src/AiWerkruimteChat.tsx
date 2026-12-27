@@ -18,7 +18,6 @@ import { commandLabel, type Aanvrager } from './agenten-gegevens';
 import { geenAi } from './menselijke-actie';
 import { BookmarkPlus, Brain } from 'lucide-react';
 import { GEHEUGEN_FOUTEN, haalGeheugenKandidatenUitTekst } from '../shared/geheugen-stroom';
-import './chat-paneel.css';
 import './ai-werkruimte.css';
 import './ai-ecosysteem/geheugen-stroom.css';
 

@@ -11,7 +11,8 @@
 //   5. zonder het recht 'api-platform' de eerlijke uitleg (wie het geeft), nooit «Сесія закінчилася»;
 //   6. elke lege lijst zegt wat de volgende stap is.
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Bot, PlugZap, ShieldAlert, Wrench } from 'lucide-react';
+import { Bot, PlugZap, RefreshCw, ShieldAlert, Wrench } from 'lucide-react';
+import IcoonActieKnop from './ontwerp/IcoonActieKnop';
 import ProductEmptyState from './ProductLegeToestand';
 import { api } from './platform/client';
 import { ecosystemTabContext } from './tab-context';
@@ -24,7 +25,6 @@ import {
   type Feiten, type Middel, type MiddelStaat, type Startstaat, type Tweetalig,
 } from '../shared/ai-werkruimte';
 import './ai-werkruimte.css';
-import './ai-werkruimte-maquette.css';
 
 type Tr = (uk: string, nl: string) => string;
 type Props = {
@@ -108,7 +108,7 @@ export default function AiWerkruimte({ tr, eigenaar, geenSleutel, geenSleutelIng
   /** De stand kan in een ander tabblad veranderd zijn (sleutel toegevoegd, apparaat gekoppeld, recht gegeven). */
   const herlaad = () => { setLaden({ fase: 'laden' }); void lees(); };
   const herlaadKnop = (label: Tweetalig) => (
-    <div className='aiw-knoppen'><button type='button' className='aiw-tweede' data-aiw-herlaad='1' onClick={herlaad}>{tr(label[0], label[1])}</button></div>
+    <div className='aiw-knoppen'><IcoonActieKnop icoon={<RefreshCw size={16} aria-hidden='true' />} label={tr(label[0], label[1])} className='aiw-tweede' data-aiw-herlaad='1' onClick={herlaad} /></div>
   );
 
   if (laden.fase === 'laden') return <>{band}<p className='aiw-nog-niet' aria-busy='true'>{tr('Читаємо стан вашого облікового запису…', 'De stand van uw account wordt gelezen…')}</p></>;

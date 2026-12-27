@@ -47,7 +47,6 @@
     "src/mail/mail-werkbank.css :: .mail-reader-search-dock",
     "src/mail/mail-werkbank.css :: .mail-sheet-editor-backdrop",
     "src/mail/versie-vergelijk.css :: .vv-laag",
-    "src/mcp-hub.css :: @media(max-width:560px) .hub-help-pop",
     "src/mcp-toestemming-venster.css :: .mcp-consent-backdrop",
     "src/menu-v2.css :: #tsv-voortgang",
     "src/menu-v2.css :: .menu-acties",
@@ -636,6 +635,10 @@
     {
       "sleutel": "src/connector-v2/connector-v2.css :: .v2b-overlay",
       "reden": "ONTWERP-001 Deel 2.3: geconsolideerd Agenten/Connector-v2/Extensie vast paneel of dialoog (geen zwevende knop)."
+    },
+    {
+      "sleutel": "src/mcp-hub.css :: @media(max-width: 640px) .hub-help-pop",
+      "reden": "ONTWERP-001 Deel 2.5: geconsolideerd AI-werkruimte/ecosysteem/bevestiging vast paneel of dialoog (geen zwevende knop)."
     }
   ],
   "kopReserves": [
