@@ -97,20 +97,20 @@
 .mail-koppel-ervaring input{color:var(--text,#102e33);background:var(--panel,#fff)}
 .mail-koppel-ervaring a{color:var(--mail-koppel-groen)}
 .mail-koppel-ervaring :is(input,button){min-width:0}
-@media(min-width:560px){
+@media(min-width: 641px){
   .venster.mail-koppel-mobile-sheet{border-radius:23px}
   .venster.mail-koppel-mobile-sheet .venster-inhoud{overscroll-behavior:contain}
   .mail-koppel-ervaring{padding:27px 32px 22px}
 }
 /* Мобільне вікно підлаштовується під ВМІСТ, а не займає 74dvh типово. */
-@media(max-width:559px){
+@media(max-width: 640px){
   html .venster.mail-koppel-mobile-sheet.is-max{
     inset:auto calc(8px + var(--veilig-rechts,0px) + var(--venster-dok-rechts,0px))
       calc(8px + env(safe-area-inset-bottom,0px) + var(--venster-dok-onder,0px))
-      calc(8px + var(--veilig-links,0px) + var(--venster-dok-links,0px))!important;
-    width:auto!important;height:fit-content!important;min-height:0!important;
-    max-height:calc(100dvh - 24px - var(--veilig-boven,0px) - var(--veilig-onder,0px) - var(--venster-dok-boven,0px) - var(--venster-dok-onder,0px))!important;
-    border-radius:27px 27px 20px 20px!important;
+      calc(8px + var(--veilig-links,0px) + var(--venster-dok-links,0px));
+    width:auto;height:fit-content;min-height:0;
+    max-height:calc(100dvh - 24px - var(--veilig-boven,0px) - var(--veilig-onder,0px) - var(--venster-dok-boven,0px) - var(--venster-dok-onder,0px));
+    border-radius:27px 27px 20px 20px;
     border:1px solid color-mix(in srgb,var(--accent,#086b67) 15%,var(--line,#e4e7e8));
     box-shadow:0 28px 68px rgba(10,36,38,.25),0 4px 12px rgba(10,36,38,.08);
     background:var(--panel,#fff);
@@ -146,7 +146,7 @@
   .mail-koppel-hoofdactie{min-height:55px;padding:10px 13px;font-size:.92rem}
   .mail-koppel-voet{gap:6px}
 }
-@media(max-width:360px){
+@media(max-width: 640px){
   .mail-koppel-ervaring{gap:13px;padding-right:15px;padding-left:15px}
   .mail-koppel-merk{width:75px;height:73px;border-radius:21px}
   .mail-koppel-merk :is(svg,img){max-width:51px;max-height:51px}

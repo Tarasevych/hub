@@ -13,7 +13,7 @@
 .mail-advanced-search.mzv2>.mzv2-kop>.mzv2-ikoon-knop{width:44px;height:44px}
 .mzv2-chips .mail-search-chip-clear-all{min-height:36px;padding:0 12px}
 .mzv2-chips .mail-search-chip{min-height:32px}
-@media (max-width:720px){.mail-advanced-search.mzv2>.mzv2-chips{gap:4px}.mzv2-chips .mail-search-chip{font-size:11px}}
+@media (max-width: 640px){.mail-advanced-search.mzv2>.mzv2-chips{gap:4px}.mzv2-chips .mail-search-chip{font-size:11px}}
 .mail-advanced-search.mzv2>.mzv2-chips{width:auto;max-height:none;margin:8px 10px 0;padding:0;border:0;background:transparent;box-shadow:none;overflow:visible}
 .mzv2-werk{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px;display:grid;align-content:start;gap:12px}
 .mail-advanced-search.mzv2>.mzv2-voet{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:6px;padding:8px 10px;border-top:1px solid var(--line)}
@@ -162,7 +162,7 @@
 .mzv2-formaat:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .mzv2-lijst-items>.mzv2-zoek-veld{margin:6px 6px 0}
 /* telefoon: paneel over de volle breedte, tikdoelen 44px, voet blijft onderaan zichtbaar */
-@media (max-width:720px){
+@media (max-width: 640px){
   .mail-advanced-search.mzv2{width:auto;max-height:calc(100dvh - 64px)}
   .mzv2-snel{grid-template-columns:1fr 1fr}
   .mzv2-snel>.mzv2-segment{grid-column:1/-1}
@@ -172,7 +172,7 @@
   .mail-advanced-search.mzv2>.mzv2-voet{grid-template-columns:1fr 1fr;padding-bottom:max(8px,env(safe-area-inset-bottom))}
   .mail-advanced-search.mzv2 .mzv2-knop.primair{grid-column:1/-1;justify-self:stretch;order:-1}
 }
-@media (max-width:420px){
+@media (max-width: 640px){
   .mzv2-meer-kop{grid-template-columns:1fr}
   .mzv2-segment>button{font-size:12px;padding:0 3px}
 }

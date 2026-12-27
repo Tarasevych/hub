@@ -4,13 +4,7 @@
    desktop they landed on top of each other and the panel cut off the compose
    toolbar. Give the compose window room while the panel is open instead of
    hiding or moving either one permanently. */
-@media (min-width: 961px) {
-  body:has(.canonical-notification-panel) .mail-new-message-backdrop {
-    justify-content: flex-start;
-    padding-left: 24px;
-    padding-right: min(430px, 40vw);
-  }
-}
+
 .canonical-notification-link{display:inline-block;margin-top:4px;font-size:.82rem;font-weight:700;color:inherit;text-decoration:underline}
 /* MOBIEL 21.10.2026 (stand «kleine-knop» < 40/44 px, «kleine-letter» < 12 px): tikvlak via min-height/padding = var(--tik-hoogte), geen opgeblazen iconen. */
 @media (max-width:640px){
@@ -342,3 +336,7 @@ html.theme-dark .mr-toast .mr-toast-hoofd{color:#04161d}
   filter: brightness(1.06);
 }
 
+
+html .canonical-notification-bell:focus-visible{outline:2px solid var(--focus);outline-offset:2px;box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--focus)}
+html .canonical-notification-panel:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+@media (prefers-reduced-motion:reduce){html .canonical-notification-panel,html .canonical-notification-panel *{transition-duration:0s!important;animation-duration:0s!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}

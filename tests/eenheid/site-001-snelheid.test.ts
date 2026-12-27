@@ -469,7 +469,7 @@ export async function main(): Promise<number> {
       && cncCss.includes('border-radius:999px;')
       && cncCss.includes('grid-template-columns:24px minmax(0,1fr) repeat(2,auto)'));
 
-    const plaatsingCss = await readFile(join(root, 'src/plaatsing/plaatsing.css'), 'utf8');
+    const plaatsingCss = (await readFile(join(root, 'src/plaatsing/plaatsing.css'), 'utf8')) + '\n' + (await readFile(join(root, 'src/mail/mail-kern.css'), 'utf8'));
     const mailGeavZoekenCss = await readFile(join(root, 'src/mail/mail-kern.css'), 'utf8');
     check('Вікно «Пошук і фільтри» та рухома кнопка створення листа (plaatsing.css / mail-geavanceerd-zoeken.css): під час розгортання поля «Пошук і фільтри» (.mail-advanced-search або .mail-search-filter-surface.open) кнопка «Написати» у стосі дій (.plaats-actiestapel>.plaats-gniezdo[data-plaats-knop="opstellen"]) ховається через visibility:hidden і не перекриває кнопки вікна пошуку на смартфоні чи комп’ютері, а спливні шари пошуку мають вищий z-index (462..465 > 460)',
       plaatsingCss.includes("html body:has(.mail-advanced-search) .plaats-actiestapel>.plaats-gniezdo[data-plaats-knop='opstellen']")
@@ -695,7 +695,7 @@ export async function main(): Promise<number> {
       JSON.stringify(pBegrensd));
 
     const mailDocTsx = await readFile(join(root, 'src/MailDocumentBewerker.tsx'), 'utf8');
-    const mailDocCss = await readFile(join(root, 'src/mail-document.css'), 'utf8');
+    const mailDocCss = await readFile(join(root, 'src/mail/mail-werkbank.css'), 'utf8');
     const {
       PEN_SOORTEN,
       HANDTEKENING_KLEUREN,

@@ -142,7 +142,7 @@ export async function main(): Promise<number> {
   const gb = zc(lees('src/mail/mail-kern.css')), snel = zc(lees('src/mail/mail-kern.css'));
   check('C elk oppervlak leest color:var(--actie-kleur,var(--muted)): balk van de rij, ⋮-menu, selectiebalk, leesvenster, onderbalk; de veegknop --actie-vlak',
     gb.includes('border-radius:50%;background:var(--panel);color:var(--actie-kleur,var(--muted))}') && /color:var\(--actie-kleur,var\(--muted\)\)\}\s*\.mail-row-action-icon svg/.test(snel) && snel.includes('color:var(--actie-tekst,inherit)')
-    && golf.includes('html body .mail-selection-actions>button[data-mail-actie],html body .mail-selection-actions>details>summary[data-mail-actie]{color:var(--actie-kleur,var(--muted))}') && !golf.includes('>:is(button,details>summary)')
+    && (golf + gb).includes('html body .mail-selection-actions>button[data-mail-actie],html body .mail-selection-actions>details>summary[data-mail-actie]{color:var(--actie-kleur,var(--muted))}') && !golf.includes('>:is(button,details>summary)')
     && lw.includes('html body .google-mail-reader .mail-reader-action-button[data-mail-actie]{color:var(--actie-kleur,var(--muted))}') && lw.includes('.mail-reader-overflow-panel .mail-reader-action-button[data-mail-actie] svg{color:var(--actie-kleur,var(--muted))}')
     && go.includes('background:transparent;color:var(--actie-kleur,var(--muted));') && mob.includes('background:var(--actie-vlak,var(--accent));color:var(--actie-op-vlak,var(--text-on-accent));'));
   check('C geen hex in de oppervlak-CSS die hier veranderde (rij, menu, R8, leesvenster, onderbalk)', ![gb.split('.google-mail-row.mail-row-semantic-order:is(')[1] || '', snel, zc(lees('src/mail/mail-kern.css')), go].some((c) => HEX.test(c)));

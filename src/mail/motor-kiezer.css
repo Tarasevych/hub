@@ -72,7 +72,7 @@
 .ai-vb-sluit-keuze small { display:block; color:var(--muted); font-size:12px; font-weight:400; }
 .ai-vb-sluit-keuze .mk-knop { min-height:auto; padding:8px 10px; flex-direction:column; align-items:flex-start; gap:2px; }
 .ai-vb-verwerkt { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); margin:4px 0 0; }
-@media (max-width:520px) {
+@media (max-width: 640px) {
   .mk-naam { flex-basis:calc(100% - 44px); }
   .mk-hoofd { flex:1 1 100%; }
   .mk-hoofd .mk-knop { flex:1 1 auto; justify-content:center; }
@@ -121,7 +121,7 @@
 .mk-voet { display:flex; align-items:flex-start; gap:6px; margin:0 6px; font-size:12px; line-height:1.4; color:var(--muted); }
 .mk-voet svg { flex:none; margin-top:2px; }
 @media (prefers-reduced-motion:reduce) { .mk-meer > summary svg { transition:none; } }
-@media (max-width:520px) {
+@media (max-width: 640px) {
   .mk-naam { flex-basis:auto; }
   .mk-hoofd { flex:none; }
   .mk-hoofd .mk-knop { flex:none; }

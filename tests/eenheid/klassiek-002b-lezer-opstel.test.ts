@@ -23,6 +23,7 @@ const TOEGESTANE_FIXED_LEZER = new Set([
   '.mail-quick-settings',
   '.mail-kop-paneel',
   '.mail-compose-color-menu',
+  '.google-mail-reader-backdrop[data-reader-venster="zwevend"] .google-mail-reader',
 ]);
 
 const TOEGESTANE_FIXED_BIJLAGEN = new Set(['.mail-attachment-hover-preview', '.mail-minimized-viewer']);

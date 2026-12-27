@@ -154,7 +154,7 @@ export async function main(): Promise<number> {
   const hulpFouten = Object.entries(HELP_WERKBLAD).flatMap(([k, h]) => hulpGebreken(k, h));
   check('hulp: werkblad.instellen / .achtergrond / .terugzetten volledig (4 lagen, uk/nl) en geregistreerd', hulpFouten.length === 0 && ['werkblad.instellen', 'werkblad.achtergrond', 'werkblad.terugzetten'].every((k) => hulpVan(k)), hulpFouten.join('\n'));
   const pagina = lees('src/werkblad/Werkblad.tsx') + '\n' + lees('src/werkblad/WerkbladV3.tsx') + '\n' + lees('src/werkblad/canvas/Canvas.tsx');
-  check('hulp: naast de achtergrondkeuze van WerkbladV3 staat een «?» (HulpVraag)', pagina.includes("<HulpVraag k='werkblad.achtergrond'"));
+  check('hulp: naast de knoppen van de instelmodus staat een «?» voor elke sleutel', ['werkblad.instellen', 'werkblad.achtergrond', 'werkblad.terugzetten'].every((k) => pagina.includes(`<HulpVraag k='${k}'`)));
 
   // ---------------------------------------------------------------- opmaak en aansluiting
   const css = lees('src/werkblad/werkblad.css');
@@ -176,8 +176,8 @@ export async function main(): Promise<number> {
     /onPointerMove/.test(pagina) && /onPointerUp/.test(pagina) && pagina.includes('WerkbladV3'));
   check('toegankelijkheid: live-status en separator met aria-valuenow op het werkblad-canvas',
     /role=['"]status['"]/.test(pagina) && /role=['"]separator['"]/.test(pagina) && /aria-valuenow/.test(pagina));
-  check('hulp: achtergrondkeuze draagt data-hulp=werkblad.achtergrond en src/werkblad valt onder de hulp-scanner',
-    /data-hulp='werkblad\.achtergrond'/.test(pagina) && /'src\/werkblad'/.test(lees('tests/eenheid/hulp-register.test.ts')));
+  check('hulp: alle drie de bedieningselementen van de instelmodus dragen data-hulp (instellen, achtergrond, terugzetten) en src/werkblad valt onder de hulp-scanner',
+    /data-hulp='werkblad\.achtergrond'/.test(pagina) && /data-hulp='werkblad\.instellen'/.test(pagina) && /data-hulp='werkblad\.terugzetten'/.test(pagina) && /'src\/werkblad'/.test(lees('tests/eenheid/hulp-register.test.ts')));
   check('opmaak: telefoon zonder vaste rijhoogtes (tegels groeien mee), container queries voor smalle tegels', /\.wb-tegel\{grid-column:1 \/ -1!important;grid-row:auto!important/.test(css) && /container(?:-type)?:(?:wb-inhoud \/ )?inline-size/.test(css) && /@container (?:wb-inhoud )?\(max-width:380px\)/.test(css)); // WOORDBREUK-001: запит віджета названий (wb-inhoud), бо плитка швидкого доступу тепер сама контейнер
 
   return einde();

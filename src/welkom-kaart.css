@@ -597,7 +597,7 @@
   max-width: 14ch;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 640px) {
   .welkom-landschap {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
@@ -608,7 +608,7 @@
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 640px) {
   .welkom-kaart {
     padding: 13px 12px 15px;
     border-radius: 26px 32px 26px 20px / 20px 26px 22px 20px;

@@ -43,7 +43,7 @@
 .mijn-logos-uitleg summary::-webkit-details-marker { display: none; }
 .mijn-logos-uitleg summary svg { width: 15px; height: 15px; }
 .mijn-logos-uitleg ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
-@media (max-width: 520px) {
+@media (max-width: 640px) {
   .mijn-logos-systeem { display: none; }
 }
 /* Скинути всі — у заголовку блоку, праворуч перед стрілкою; після першого натискання червоніше (чекає підтвердження). */
@@ -65,4 +65,4 @@
 .mijn-logos-meer svg { width: 16px; height: 16px; color: var(--muted); transition: transform .2s; }
 .mijn-logos-meer[aria-expanded='true'] svg { transform: rotate(180deg); }
 .mijn-logos-meer:hover, .mijn-logos-meer:focus-visible { border-color: var(--accent); }
-@media (max-width: 520px) { .mijn-logos-galerij { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); } .mijn-logos-tegel { min-height: 76px; } }
+@media (max-width: 640px) { .mijn-logos-galerij { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); } .mijn-logos-tegel { min-height: 76px; } }

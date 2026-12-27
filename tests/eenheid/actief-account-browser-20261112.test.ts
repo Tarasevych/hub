@@ -36,7 +36,7 @@ export async function main(): Promise<number> {
 
     // Користувач на mail.tarasevych.com перемикається на user-B — спільний реп’яшок отримує новішу ревізію kaartOp.
     const keyB = dwc.rememberViewAccountEverywhere('user-B');
-    gv.writeSharedPreferences({ theme: 'light', palet: 'violet' });
+    gv.writeSharedPreferences({ theme: 'light', palet: 'kleur' });
     const gedeeldeCookie = globalThis.document.cookie;
 
     // Імітуємо перехід на вкладку hub.tarasevych.com, де у власному sessionStorage досі лежить старий запис keyA зі старішою ревізією.
@@ -117,9 +117,9 @@ export async function main(): Promise<number> {
       });
       const pres = winCtx.__TSV_PRESENTATION__ as { domainAccountKey?: string; theme?: string } | undefined;
       check(
-        '1.5 presentation-init у index.html одразу обирає актуальний keyB та його тему plum-light замість застарілого keyA із sessionStorage',
-        pres?.domainAccountKey === keyB && docEl.dataset.presentationTheme === 'plum-light' && klassen.has('palet-violet'),
-        `domainAccountKey=${pres?.domainAccountKey} (verwacht ${keyB}) theme=${docEl.dataset.presentationTheme}`
+        '1.5 presentation-init у index.html одразу обирає актуальний keyB та його тему light/palet-kleur замість застарілого keyA із sessionStorage',
+        pres?.domainAccountKey === keyB && docEl.dataset.presentationTheme === 'light' && klassen.has('palet-kleur'),
+        `domainAccountKey=${pres?.domainAccountKey} (verwacht ${keyB}) theme=${docEl.dataset.presentationTheme} klassen=${[...klassen].join(',')}`
       );
     }
   }

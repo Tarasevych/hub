@@ -22,7 +22,7 @@ html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-
 .bevestig-toegang-naam-pijl{flex:0 0 auto;width:13px;height:13px;color:var(--muted,var(--boot-muted,#6a7580));transition:transform .16s ease}
 .bevestig-toegang-wie[data-email-open='1'] .bevestig-toegang-naam-pijl{transform:rotate(180deg)}
 .bevestig-toegang-account strong{color:var(--text,var(--boot-text,inherit));font-size:.76rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bevestig-toegang-email[hidden]{display:none!important}
+.bevestig-toegang-email[hidden]{display:none}
 .bevestig-toegang-account img,.bevestig-toegang-foto,.bevestig-toegang-initiaal{flex:0 0 auto;width:32px;height:32px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px color-mix(in srgb,var(--boot-accent,#2f6f73) 32%,var(--boot-line,var(--line,#dce1e6)))}
 .bevestig-toegang-initiaal{display:grid;place-items:center;background:var(--accent,var(--boot-accent,#2f6f73));color:var(--text-on-accent,#fff);font-size:.85rem;font-weight:700}
 .bevestig-toegang-kaart{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--boot-line,var(--line,#dce1e6)) 85%,transparent);background:color-mix(in srgb,var(--surface,var(--panel,#fff)) 60%,rgba(127,127,127,.05))}
@@ -42,7 +42,7 @@ html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-
 .bevestig-toegang-info-pil span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .bevestig-toegang-info-pil[aria-expanded='true']{border-color:var(--boot-accent,#2f6f73);background:color-mix(in srgb,var(--boot-accent,#2f6f73) 22%,var(--boot-panel,var(--panel,#fff)))}
 .bevestig-toegang-info-overzicht{display:flex;flex-direction:column;gap:5px;padding:6px 8px;border-radius:10px;border:1px solid color-mix(in srgb,var(--boot-line,var(--line,#dce1e6)) 82%,transparent);background:color-mix(in srgb,var(--boot-panel,var(--panel,#fff)) 85%,transparent)}
-.bevestig-toegang-info-overzicht[hidden]{display:none!important}
+.bevestig-toegang-info-overzicht[hidden]{display:none}
 .bevestig-toegang-kaart form{display:flex;flex-direction:column;gap:6px}
 .bevestig-toegang-kaart label{font-weight:600;font-size:.86rem}
 /* 25.10.2026 (8.6): alleen de codevelden. Zonder :not() rekte deze regel ook het vinkje «Запам’ятати цей браузер» op tot 324 px
@@ -51,7 +51,7 @@ html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-
 /* Uitleg in de kleur van het venster zelf (--muted hoort bij --panel, de achtergrond van .venster): ≥ 4.5:1 in elk palet;
    --boot-muted kwam in grifel-licht op de kaart maar op 4.50:1. */
 .bevestig-toegang-uitleg{margin:0;color:var(--muted,var(--boot-muted,#6a7580));font-size:.77rem;line-height:1.3}
-.bevestig-toegang-uitleg[hidden]{display:none!important}
+.bevestig-toegang-uitleg[hidden]{display:none}
 /* Tekstkleur op de accentknop volgt --ap-op-accent (donker in de donkere thema's, zie toegangslaag.css). */
 html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-primair,.bevestig-toegang-primair{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:36px;height:36px;padding:6px 14px;border-radius:999px;border:1px solid var(--boot-accent,#2f6f73);background:var(--boot-accent,#2f6f73);color:var(--ap-op-accent,#fff);font-size:.84rem;font-weight:680;box-shadow:0 3px 10px color-mix(in srgb,var(--boot-accent,#2f6f73) 26%,transparent)}
 .bevestig-toegang-primair:hover:not(:disabled){filter:brightness(1.08)}
@@ -108,7 +108,7 @@ html.theme-dark{--ap-op-accent:#10201f}
 .bevestig-toegang-kroniek-pil{display:inline-block;max-width:100%;padding:1px 7px;border-radius:999px;font-size:.64rem;font-weight:600;color:var(--muted,var(--boot-muted,#6a7580));background:rgba(127,127,127,.09);border:1px solid var(--boot-line,var(--line,#dce1e6))}
 .bevestig-toegang-wat-regel{color:var(--text,var(--boot-text,inherit));font-size:.77rem;line-height:1.25}
 .bevestig-toegang-onderwerpen{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding-top:2px}
-.bevestig-toegang-onderwerpen[hidden]{display:none!important}
+.bevestig-toegang-onderwerpen[hidden]{display:none}
 .bevestig-toegang-onderwerp{display:flex;align-items:flex-start;gap:7px;padding:5px 7px;border-radius:9px;border:1px solid color-mix(in srgb,var(--cat-kleur,var(--accent,#1d77b5)) 18%,var(--boot-line,var(--line,#dce1e6)));background:color-mix(in srgb,var(--boot-panel,var(--panel,#fff)) 82%,transparent)}
 .bevestig-toegang-onderwerp-icoon{flex:0 0 auto;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:color-mix(in srgb,var(--cat-kleur,var(--accent,#1d77b5)) 14%,transparent);color:var(--cat-kleur,var(--accent,#1d77b5));margin-top:1px}
 .bevestig-toegang-onderwerp-icoon svg{width:12px;height:12px}
@@ -124,14 +124,14 @@ html body .venster.bevestig-toegang-venster .bevestig-toegang details.bevestig-t
 .bevestig-toegang-details summary{cursor:pointer;width:max-content;max-width:100%}
 .bevestig-toegang-details p{margin:3px 0 0;overflow-wrap:anywhere}
 .bevestig-toegang-details code{font-size:.72rem}
-@media(max-width:559px){
+@media(max-width: 640px){
   html .venster.bevestig-toegang-venster.is-max{
     inset:auto calc(8px + var(--veilig-rechts,0px) + var(--venster-dok-rechts,0px))
       calc(8px + env(safe-area-inset-bottom,0px) + var(--venster-dok-onder,0px))
-      calc(8px + var(--veilig-links,0px) + var(--venster-dok-links,0px))!important;
-    width:auto!important;height:auto!important;min-height:0!important;
-    max-height:calc(100dvh - 24px - var(--veilig-boven,0px) - var(--venster-dok-boven,0px) - var(--venster-dok-onder,0px))!important;
-    border-radius:18px 18px 14px 14px!important;
+      calc(8px + var(--veilig-links,0px) + var(--venster-dok-links,0px));
+    width:auto;height:auto;min-height:0;
+    max-height:calc(100dvh - 24px - var(--veilig-boven,0px) - var(--venster-dok-boven,0px) - var(--venster-dok-onder,0px));
+    border-radius:18px 18px 14px 14px;
   }
   .venster.bevestig-toegang-venster .venster-kop{min-height:34px;cursor:default}
   .venster.bevestig-toegang-venster .venster-inhoud{overflow-y:auto;overscroll-behavior:contain}
@@ -144,7 +144,7 @@ html body .venster.bevestig-toegang-venster .bevestig-toegang details.bevestig-t
   html body .venster.bevestig-toegang-venster .bevestig-toegang .bevestig-toegang-primair{min-height:35px;height:35px}
   .bevestig-toegang-venster .bevestig-toegang-tip{padding:4px 7px;font-size:.72rem}
 }
-@media (max-width:480px){.bevestig-toegang-achter{align-items:end;padding:0}.bevestig-toegang{width:100%;border-radius:16px 16px 0 0}}
+@media (max-width: 640px){.bevestig-toegang-achter{align-items:end;padding:0}.bevestig-toegang{width:100%;border-radius:16px 16px 0 0}}
 
 /* Кільце-індикатор процесу (перелив кольором, не обертання) */
 .bt-ring{position:relative;display:block;flex-shrink:0}

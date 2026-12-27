@@ -5,29 +5,12 @@
 @media (prefers-reduced-motion:reduce){.canonical-checking-spinner{animation-duration:2.4s}}
 /* Редактор листа на телефоні: панель форматування переноситься на кілька рядків (раніше випадіння за межі й накладання випадних списків «Заг…/1/B/I»),
    поле вводу нижче, а допоміжна панель (UA/NL, трансліт, клавіатура, рукопис) — компактна, без довгого пояснення. */
-@media (max-width: 640px){
-  /* (specificiteit verhoogd: het nieuwe-bericht- en het antwoordvenster zetten zelf «nowrap!important» met meer gewicht) */
-  html body:not(#_m) .mail-compose-ribbon,html body:not(#_m) .mail-new-message .mail-compose-ribbon.mail-compose-ribbon,html body:not(#_m) .mail-compose-editor .mail-compose-balk .mail-compose-ribbon{flex-wrap:wrap;overflow:visible;row-gap:6px}
-  html body:not(#_m) .mail-compose-ribbon>.mail-compose-dropdown{flex:0 0 auto;width:auto;min-width:0}
-  html body:not(#_m) .mail-compose-ribbon .mail-compose-dropdown-trigger{min-width:88px;max-width:150px}
-  html body:not(#_m) .mail-compose-canvas{min-height:120px}
-  html body:not(#_m) .mail-compose-canvas>.ProseMirror{min-height:120px}
-  html body:not(#_m) .mail-input-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px}
-  html body:not(#_m) .mail-input-tools>small,html body:not(#_m) .mail-input-tools>p{display:none}
-  html body:not(#_m) .mail-input-tools>header{display:flex;flex-wrap:wrap;align-items:center;gap:4px;width:100%;grid-template-columns:none}
-  html body:not(#_m) .mail-input-tools>header>button{flex:1 1 auto}
-  html body:not(#_m) .mail-input-tools button{min-height:36px;padding:0 8px;font-size:13px;gap:4px}
-  html body:not(#_m) .mail-input-tools .mail-input-language{flex:none}
-  /* відкритий лист: рядок кнопок без зайвого правого відступу (було 4rem) */
-  html body:not(#_m) .google-mail-reader>header{padding-left:8px;padding-right:8px}
-}
 /* ≤ 430 px: шапка листа більше не ховає дії від третьої (nth-child(n+3) display:none) — так «До обраного» й «До кошика» зникали
    зовсім, бо в «⋮» їх не було. Тепер шапка рахує ширину самого вікна листа: що не вміщається, показано вгорі «⋮» (src/mail/lees-venster.css,
    MailLezerWerkbalk, пакет 1 «Adaptive Mail Canvas», 24.10.2026). */
 @media (max-width: 640px){
   /* повна ширина на ВСІХ сторінках: старе правило резервувало 52–80 px зліва під згорнуте бокове меню, яке на телефоні є кнопкою-гамбургером у кутку, а scrollbar-gutter:stable створював порожній жолоб праворуч */
   html body:not(#_m) .canonical-chrome.sidebar-drawer-mode .canonical-workspace{padding-left:12px;padding-right:12px;scrollbar-gutter:auto}
-  html body:not(#_m) .canonical-chrome.sidebar-drawer-mode:has(.mail-functional.google-workspace-active) .canonical-workspace{padding-left:0;padding-right:0;scrollbar-gutter:auto}
   html body:not(#_m) .canonical-chrome.sidebar-drawer-mode .canonical-content{width:100%;max-width:100%}
   /* бокове меню: затемнення клікабельне, елементи меню достатньо великі */
   .canonical-chrome.sidebar-drawer-mode.sidebar-drawer .canonical-sidebar-scrim.drawer{cursor:pointer}
@@ -35,7 +18,7 @@
 }
 /* UPD-012: єдина типографічна ієрархія на телефоні для всіх піддоменів (зокрема id/безпека), щоб h1 завжди був більшим за h2, і блокування повторного натискання зайнятих кнопок. */
 @media (max-width: 640px){
-  html body:not(#_m) .canonical-chrome .canonical-content h1:not(.sr-only):not(.mail-workspace-heading){font-size:clamp(1.25rem,4.5vw,1.65rem);line-height:1.25}
+  html body:not(#_m) .canonical-chrome .canonical-content h1:not(.sr-only){font-size:clamp(1.25rem,4.5vw,1.65rem);line-height:1.25}
   html body:not(#_m) .canonical-chrome .canonical-content .canonical-signed-out h1{font-size:clamp(1.05rem,3.6vw,1.25rem)}
   html body:not(#_m) .canonical-chrome .canonical-content h2{font-size:clamp(1.02rem,3.4vw,1.18rem);line-height:1.3}
 }

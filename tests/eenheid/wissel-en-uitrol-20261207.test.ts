@@ -175,8 +175,15 @@ export async function main(): Promise<number> {
       verenigdBron.includes('cloud-vnext'),
   );
   check(
-    'Actieve wrappers en pagina-ingangen bevatten geen dubbele oude-laag-montage meer',
-    Boolean(notitiesWisselBron.length && domoticaWisselBron.length && afstemmingBron.length && toegangBron.includes('<AanmeldVnextPanelen')),
+    'Actieve vlaggestuurde dienst wacht op klaar (useVlagStaat klantVlagKlaar) en opgeruimde vNext-ingangen monteren geen oude lagen vóór Suspense',
+    verenigdBron.includes("useVlagStaat('klantrelatiebeheer-v1',false)") &&
+      verenigdBron.includes('klantVlagKlaar') &&
+      notitiesWisselBron.includes('NotitiesPagina') &&
+      !notitiesWisselBron.includes('HubNotitiesKlassiek') &&
+      domoticaWisselBron.includes("import('./huis/HuisPagina')") &&
+      afstemmingBron.includes("import('./afstemming-vnext/AfstemmingPagina')") &&
+      toegangBron.includes('<AanmeldVnextPanelen') &&
+      toegangBron.includes('tsv-skelet'),
   );
   check(
     'Werkblad.tsx start direct met WerkbladV3 (niet met haalWerkblad / blocks/data als primaire boot)',

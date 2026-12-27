@@ -118,8 +118,8 @@ export async function main(): Promise<number> {
     && recentBron.includes("crm: ['Клієнтські взаємини', 'Klantrelatiebeheer']")
     && krBron.includes("t('Клієнтські взаємини', 'Klantrelatiebeheer')")
     && htmlBron.includes("crm:['Клієнтські взаємини — Мій простір'"));
-  check('VerenigdDienstApp.tsx та Klantrelatiebeheer.tsx захищені гачком useVlag("klantrelatiebeheer-v1", false)',
-    vdaBron.includes("useVlag('klantrelatiebeheer-v1',false)")
+  check('VerenigdDienstApp.tsx та Klantrelatiebeheer.tsx захищені гачком useVlag/useVlagStaat("klantrelatiebeheer-v1", false)',
+    (vdaBron.includes("useVlagStaat('klantrelatiebeheer-v1',false)") || vdaBron.includes("useVlag('klantrelatiebeheer-v1',false)"))
     && krBron.includes("useVlag('klantrelatiebeheer-v1', false)"));
   check('VerenigdDienstApp.tsx розгорнуто у багаторядкову структуру без наддовгих зліплених блоків коду',
     vdaBron.split('\n').length >= 220);

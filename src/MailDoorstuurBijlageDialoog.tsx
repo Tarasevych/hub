@@ -1,4 +1,4 @@
-import{FileArchive,FileText,FileType,Forward,LoaderCircle,X}from'lucide-react';import{useEffect,useRef,useState}from'react';import{buildForwardPdf}from'./mail-doorstuur-pdf';import'./mail-doorstuur-bijlage-dialoog.css';
+import{FileArchive,FileText,FileType,Forward,LoaderCircle,X}from'lucide-react';import{useEffect,useRef,useState}from'react';import{buildForwardPdf}from'./mail-doorstuur-pdf';import './mail/mail-werkbank.css';
 export type MailForwardFormat='eml'|'zip'|'pdf';export type MailForwardAttachmentInput={to:string;note:string;format:MailForwardFormat;pdfData?:string};
 type Props={lang:'uk'|'nl';subject:string;from:string;to:string;cc:string;receivedAt:number;plainText:string;snippet:string;attachments:Array<{filename:string;sizeBytes?:number}>;busy:boolean;onClose:()=>void;onSend:(input:MailForwardAttachmentInput)=>Promise<boolean>};
 const emails=(value:string)=>[...new Set((value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)||[]).map(item=>item.toLowerCase()))];

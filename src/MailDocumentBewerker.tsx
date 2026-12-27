@@ -25,7 +25,7 @@ import { useEffect, useRef, useState } from 'react';
 import { PDFCheckBox, PDFDocument, PDFTextField } from 'pdf-lib';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import { readPdfProfileClaims, type PdfProfileClaim } from './mail-pdf-profiel';
-import './mail-vaste-indeling.css';
+import './mail/mail-werkbank.css';
 import {
   extractMailArchiveEntry,
   parseMailArchiveEntries,
@@ -51,7 +51,6 @@ import {
   type PenSoort,
   type PenStreek,
 } from './mail-handtekening-gereedschap';
-import './mail-document.css';
 import './mail/mail-lezer-opstel.css';
 
 GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();

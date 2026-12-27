@@ -9,7 +9,7 @@
   overscroll-behavior-x: none;
 }
 
-.canonical-chrome:not(:has(.mail-functional.google-workspace-active)) .canonical-content {
+.canonical-chrome:not(:has([data-werkvlak-vol='ja'])) .canonical-content {
   overflow-x: clip;
 }
 
@@ -21,27 +21,27 @@
       ліворуч від бічної панелі рівно 24 px, праворуч до смуги прокручування рівно 24 px.
       Повноекранна пошта (google-workspace-active) і режим фокусу пошти не зачіпаються. */
 @media (min-width: 641px) {
-  .canonical-chrome:not(.sidebar-pinned):not(.sidebar-drawer):not(.sidebar-drawer-mode):not([data-dock='rechts']):not([data-dock='boven']):not([data-dock='onder']):not([data-focus-mode='mail']):not(:has(.mail-functional.google-workspace-active)) .canonical-workspace {
+  .canonical-chrome:not(.sidebar-pinned):not(.sidebar-drawer):not(.sidebar-drawer-mode):not([data-dock='rechts']):not([data-dock='boven']):not([data-dock='onder']):not([data-focus-mode='mail']):not(:has([data-werkvlak-vol='ja'])) .canonical-workspace {
     padding-left: calc(var(--zijbalk-rail, 60px) + 24px);
     padding-right: 24px;
   }
 
-  .canonical-chrome.sidebar-pinned:not(.sidebar-drawer-mode):not([data-dock='rechts']):not([data-dock='boven']):not([data-dock='onder']):not([data-focus-mode='mail']):not(:has(.mail-functional.google-workspace-active)) .canonical-workspace {
+  .canonical-chrome.sidebar-pinned:not(.sidebar-drawer-mode):not([data-dock='rechts']):not([data-dock='boven']):not([data-dock='onder']):not([data-focus-mode='mail']):not(:has([data-werkvlak-vol='ja'])) .canonical-workspace {
     padding-left: calc(min(316px, calc(100vw - var(--zijbalk-rail, 60px))) + 24px);
     padding-right: 24px;
   }
 
-  .canonical-chrome[data-dock='rechts']:not(.sidebar-pinned):not(.sidebar-drawer):not(.sidebar-drawer-mode):not([data-focus-mode='mail']):not(:has(.mail-functional.google-workspace-active)) .canonical-workspace {
+  .canonical-chrome[data-dock='rechts']:not(.sidebar-pinned):not(.sidebar-drawer):not(.sidebar-drawer-mode):not([data-focus-mode='mail']):not(:has([data-werkvlak-vol='ja'])) .canonical-workspace {
     padding-left: 24px;
     padding-right: calc(var(--zijbalk-rail, 60px) + 24px);
   }
 
-  .canonical-chrome[data-dock='rechts'].sidebar-pinned:not(.sidebar-drawer-mode):not([data-focus-mode='mail']):not(:has(.mail-functional.google-workspace-active)) .canonical-workspace {
+  .canonical-chrome[data-dock='rechts'].sidebar-pinned:not(.sidebar-drawer-mode):not([data-focus-mode='mail']):not(:has([data-werkvlak-vol='ja'])) .canonical-workspace {
     padding-left: 24px;
     padding-right: calc(min(316px, calc(100vw - var(--zijbalk-rail, 60px))) + 24px);
   }
 
-  .canonical-chrome:is([data-dock='boven'], [data-dock='onder']):not(.sidebar-drawer-mode):not([data-focus-mode='mail']):not(:has(.mail-functional.google-workspace-active)) .canonical-workspace {
+  .canonical-chrome:is([data-dock='boven'], [data-dock='onder']):not(.sidebar-drawer-mode):not([data-focus-mode='mail']):not(:has([data-werkvlak-vol='ja'])) .canonical-workspace {
     padding-left: 24px;
     padding-right: 24px;
   }
@@ -52,7 +52,7 @@
       зберігають свої точні ширини. */
 @media (min-width: 961px) {
   /* 3а. Сторінки без бічної рейки якорів: єдина охайна центрована колонка 1180 px (у т.ч. hub, cloud, github, huis, ai, mcp, api, admin). */
-  html:not([data-identiteit-maquette='aan']) .canonical-chrome:not(#_cg1):not(#_cg2):not(:has(.mail-functional.google-workspace-active)) .canonical-content > :where(
+  html:not([data-identiteit-maquette='aan']) .canonical-chrome:not(#_cg1):not(#_cg2):not(:has([data-werkvlak-vol='ja'])) .canonical-content > :where(
     .werkblad,
     .blocks,
     .hub-notes,
@@ -80,7 +80,7 @@
   }
 
   /* Внутрішні сторінки в обгортці без рейки (напр. GitHub / Cloud / Huis у класичних і студійних темах) */
-  html:not([data-identiteit-maquette='aan']) .canonical-chrome:not(#_cg1):not(#_cg2):not(:has(.mail-functional.google-workspace-active)) .canonical-content > div:not(.mq-schil):not(.mr-mq):not([role='dialog']) > :where(
+  html:not([data-identiteit-maquette='aan']) .canonical-chrome:not(#_cg1):not(#_cg2):not(:has([data-werkvlak-vol='ja'])) .canonical-content > div:not(.mq-schil):not(.mr-mq):not([role='dialog']) > :where(
     .werkblad,
     .blocks,
     .hub-notes,

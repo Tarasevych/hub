@@ -17,12 +17,7 @@ html.palet-maquette .hub-block-widget.is-maquette {
   --mq-hub-halo: color-mix(in srgb, var(--mq-accent-hub) 14%, transparent);
 }
 
-html.palet-maquette:not([data-maquette-stijl="klassiek"]):is(.theme-light, .theme-plum-light) .hub-maquette-wikkel[data-mq-dienst="hub"],
-html.palet-maquette:not([data-maquette-stijl="klassiek"]) .canonical-chrome:is(.theme-light, .theme-plum-light) .hub-maquette-wikkel[data-mq-dienst="hub"],
-html.palet-maquette:not([data-maquette-stijl="klassiek"]):is(.theme-light, .theme-plum-light) .hub-recent.is-maquette[data-mq-dienst="hub"],
-html.palet-maquette:not([data-maquette-stijl="klassiek"]) .canonical-chrome:is(.theme-light, .theme-plum-light) .hub-recent.is-maquette[data-mq-dienst="hub"],
-html.palet-maquette:not([data-maquette-stijl="klassiek"]):is(.theme-light, .theme-plum-light) .welkom-kaart.is-maquette[data-mq-dienst="hub"],
-html.palet-maquette:not([data-maquette-stijl="klassiek"]) .canonical-chrome:is(.theme-light, .theme-plum-light) .welkom-kaart.is-maquette[data-mq-dienst="hub"] {
+html.palet-maquette:not([data-maquette-stijl="klassiek"]).theme-light .hub-maquette-wikkel[data-mq-dienst="hub"], html.palet-maquette:not([data-maquette-stijl="klassiek"]) .canonical-chrome.theme-light .hub-maquette-wikkel[data-mq-dienst="hub"], html.palet-maquette:not([data-maquette-stijl="klassiek"]).theme-light .hub-recent.is-maquette[data-mq-dienst="hub"], html.palet-maquette:not([data-maquette-stijl="klassiek"]) .canonical-chrome.theme-light .hub-recent.is-maquette[data-mq-dienst="hub"], html.palet-maquette:not([data-maquette-stijl="klassiek"]).theme-light .welkom-kaart.is-maquette[data-mq-dienst="hub"], html.palet-maquette:not([data-maquette-stijl="klassiek"]) .canonical-chrome.theme-light .welkom-kaart.is-maquette[data-mq-dienst="hub"] {
   --mq-accent: color-mix(in srgb, var(--mq-accent-2) 76%, var(--mq-tekst) 24%);
   --mq-accent-op: var(--mq-wit);
   --mq-accent-hub: var(--mq-accent);
@@ -60,7 +55,7 @@ html.palet-maquette .hub-zoek-wikkel {
 }
 
 /* Відновлення студійних поверхонь поверх правила flat-content канонічної оболонки (відсічено від класики) */
-html.palet-maquette:not([data-maquette-stijl="klassiek"]) .canonical-chrome[data-surface-model="flat-content"] .canonical-content .hub-maquette-wikkel :where(.welkom-kaart, .hub-recent-kaart, .block, .hub-block-widget, .empty-workspace, .hidden-panel):not(.canonical-empty):not(.auth-card):not(.modal):not(.mail-compose-modal):not(.cloud-modal):not(.canonical-account-sheet):not(.canonical-notification-panel):not(.canonical-sidebar-editor-modal):not([role="dialog"]):not([aria-modal="true"]):not(.is-kaal):not(.wb-kaart):not(.wb-leeg-stol):not(.ag-leeg):not(.nt-kaart) {
+html.palet-maquette:not([data-maquette-stijl="klassiek"]) .canonical-chrome[data-surface-model="flat-content"] .canonical-content .hub-maquette-wikkel :where(.welkom-kaart, .hub-recent-kaart, .block, .hub-block-widget, .empty-workspace, .hidden-panel):not(.canonical-empty):not(.auth-card):not(.modal):not(.cloud-modal):not(.canonical-account-sheet):not(.canonical-notification-panel):not(.canonical-sidebar-editor-modal):not([role="dialog"]):not([aria-modal="true"]):not(.is-kaal):not(.wb-kaart):not(.wb-leeg-stol):not(.ag-leeg):not(.nt-kaart) {
   background:
     radial-gradient(circle at 100% 0%, var(--mq-hub-halo), transparent 54%),
     linear-gradient(165deg, var(--mq-glas-verhoogd) 0%, var(--mq-glas-diep) 100%);
@@ -1294,7 +1289,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"][data-presentation-service="h
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 640px) {
   html.palet-maquette .hub-maquette-wikkel {
     gap: 14px;
   }
@@ -1337,7 +1332,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"][data-presentation-service="h
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   html.palet-maquette .welkom-kaart > ol {
     grid-template-columns: minmax(0, 1fr);
   }

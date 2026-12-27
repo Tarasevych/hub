@@ -146,7 +146,7 @@ export async function main(): Promise<number> {
     if (/(^|;)\s*height\s*:\s*\d/.test(r.blok)) fouten.push(`${f}: ${r.selector} zet een vaste hoogte`);
   }
   check('C geen enkele regel zet bottom met !important op een zelf neergezet venster (alleen :not([data-geplaatst])), geen vaste hoogte', fouten.length === 0, fouten.join(' | '));
-  check('C de globale regels zijn er (standaardplek onderaan, boven de rij knoppen)', zc(lees('src/ui-golf-11.css')).includes('.mail-minimized-viewer:not([data-geplaatst]){bottom:calc(16px + env(safe-area-inset-bottom,0px))}')
+  check('C de globale regels zijn er (standaardplek onderaan, boven de rij knoppen)', zc(lees('src/mail/mail-kern.css')).includes('.mail-minimized-viewer:not([data-geplaatst]){bottom:calc(16px + env(safe-area-inset-bottom,0px))}')
     && zc(lees('src/mail/mail-kern.css')).includes('html body .mail-minimized-viewer:not([data-geplaatst]){bottom:calc(8px + env(safe-area-inset-bottom,0px))}'));
   const vz = zc(vcss);
   check('C eigen CSS: natuurlijke hoogte (height:auto), zelf neergezet = right/bottom auto en niet te rekken', vz.includes('min-height:52px;height:auto;') && vz.includes('.mail-minimized-viewer[data-geplaatst]{right:auto;bottom:auto;resize:none}'));

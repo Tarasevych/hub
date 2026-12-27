@@ -94,8 +94,12 @@ import {redirectStartReason,startPrimaryRedirectLogin} from './aanmeld-omleiding
 import {aanmeldPauzeBericht,aanmeldStartFoutTekst,leesAanmeldPauze,leesActieveAanmeldPauze,wisAanmeldPauze,zetAanmeldPauze} from './aanmeld-pauze';
 import {releaseBootShell} from './opstart-schil';
 import {CANONICAL_AUTH_CHANGE,broadcastCanonicalAuthChange,listenCanonicalAuthChanges} from './canoniek-gebeurtenissen';
-import {clearAllMailPrivateCaches,endMailPrivateCacheSession,forgetMailPrivateCacheOwner,setMailPrivateCacheRemembered} from './mail-bijlage-cache';
-import {invalidateMailAccountsSwrCache} from './mail-aanbieder-toestand';
+const heeftLokaleMailCacheSporen=()=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i)||'';if(k.startsWith('tsv-mail-cache-')||k.startsWith('tsv:mail-'))return true}}catch{}return false};
+const invalidateMailAccountsSwrCache=()=>{if(serviceFromLocation()==='mail'||heeftLokaleMailCacheSporen())void import('./mail-aanbieder-toestand').then(m=>m.invalidateMailAccountsSwrCache())};
+const setMailPrivateCacheRemembered=async(ownerUserId:string,remembered:boolean)=>{if(serviceFromLocation()==='mail'||heeftLokaleMailCacheSporen())await(await import('./mail-bijlage-cache')).setMailPrivateCacheRemembered(ownerUserId,remembered)};
+const endMailPrivateCacheSession=async(ownerUserId:string)=>(await import('./mail-bijlage-cache')).endMailPrivateCacheSession(ownerUserId);
+const forgetMailPrivateCacheOwner=async(ownerUserId:string)=>(await import('./mail-bijlage-cache')).forgetMailPrivateCacheOwner(ownerUserId);
+const clearAllMailPrivateCaches=async()=>(await import('./mail-bijlage-cache')).clearAllMailPrivateCaches();
 import {leesAanmeldenOnthouden,leesOnthoudenVanafVolgende,zetAanmeldenOnthouden} from './aanmelden-onthouden';
 import {haalMeldingNaHerladen} from './platform/melding-na-herladen'; // IDENTITEIT-015
 import {isPoortWeigering} from './geheim/tweede-factor-poort-brug'; // IDENTITEIT-015 (aanmelden-sleutels): ворота — не помилка завантаження

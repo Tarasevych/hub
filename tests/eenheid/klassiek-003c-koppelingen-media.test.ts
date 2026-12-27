@@ -43,7 +43,7 @@ export async function main(): Promise<number> {
 
   const integraties = ontleedStijlblad('src/cloud-vnext/cloud-integraties-maquette.css');
   const klassiekOppervlak = ontleedStijlblad('src/cloud-klassiek-maquette.css');
-  const universeelVenster = ontleedStijlblad('src/bestand/universeel-bestand-maquette.css');
+  const universeelVenster = ontleedStijlblad('src/bestand/universeel-bestand.css');
   const alleDrie = [integraties, klassiekOppervlak, universeelVenster];
 
   // 1. Ізоляція студійних змінних та оголошення монохромних змінних класичних тем у всіх трьох таблицях стилів.

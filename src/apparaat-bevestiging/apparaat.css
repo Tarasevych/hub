@@ -58,7 +58,7 @@
 .apb-context div{display:contents}
 .apb-context dt{color:var(--muted,var(--boot-muted,#5a6672))}
 .apb-context dd{margin:0;overflow-wrap:anywhere}
-@media (max-width:480px){.apb-symbolen{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.apb-tegel{min-height:88px;padding:10px 5px}.apb-symbool-naam{font-size:.74rem}}
+@media (max-width: 640px){.apb-symbolen{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.apb-tegel{min-height:88px;padding:10px 5px}.apb-symbool-naam{font-size:.74rem}}
 
 /* Geheime code (tabblad Telegram, als de tabel die ook vraagt). */
 .apb-code{display:flex;flex-direction:column;gap:8px}
@@ -116,6 +116,6 @@
 .apb-nood{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:var(--straal-m,10px);border:1px solid color-mix(in srgb,var(--fout,#b3261e) 35%,transparent);background:color-mix(in srgb,var(--fout,#b3261e) 6%,transparent);font-size:.86rem}
 .apb-voorbeeld{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .apb-voorbeeld .apb-tegel{min-height:66px;min-width:66px;padding:6px}
-@media (max-width:700px){.apb-knop{min-height:var(--tik-hoogte,42px)}}
-@media (max-width:560px){.apb-sectie,.apb-beheer{padding:12px;border-radius:var(--straal-l,14px)}.apb-kop-rechts{margin-left:0}.apb-tabel,.apb-tabel tbody,.apb-tabel tr,.apb-tabel td{display:block;width:100%;box-sizing:border-box}.apb-tabel thead{display:none}.apb-tabel tr{padding:8px 12px;border-bottom:1px solid var(--line,var(--boot-line,#dce1e6))}.apb-tabel td{padding:2px 0;border-bottom:0;overflow-wrap:anywhere}}
+@media (max-width: 640px){.apb-knop{min-height:var(--tik-hoogte,42px)}}
+@media (max-width: 640px){.apb-sectie,.apb-beheer{padding:12px;border-radius:var(--straal-l,14px)}.apb-kop-rechts{margin-left:0}.apb-tabel,.apb-tabel tbody,.apb-tabel tr,.apb-tabel td{display:block;width:100%;box-sizing:border-box}.apb-tabel thead{display:none}.apb-tabel tr{padding:8px 12px;border-bottom:1px solid var(--line,var(--boot-line,#dce1e6))}.apb-tabel td{padding:2px 0;border-bottom:0;overflow-wrap:anywhere}}
 @media (prefers-reduced-motion:reduce){.apb-draai{animation:none}.apb-sectie *,.apb-beheer *{transition:none!important}}

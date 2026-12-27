@@ -21,7 +21,7 @@ html[data-tech=aan] .imp-band{top:var(--tech-band-h)}
 html[data-impersonatie=aan] #root{position:fixed;top:var(--imp-band-h);left:0;right:0;bottom:0;width:auto;height:auto;min-height:0;transform:translateZ(0);overflow:hidden}
 html[data-impersonatie=aan][data-tech=aan] #root{top:calc(var(--tech-band-h) + var(--imp-band-h))}
 html[data-impersonatie=aan] #root .canonical-sidebar{height:100%;max-height:100%}
-@media (max-width:760px){
+@media (max-width: 640px){
   :root{--imp-band-h:72px}
   .imp-band{flex-wrap:wrap;align-content:center;row-gap:4px;padding:4px 8px;font-size:13px}
   .imp-band-tekst{flex:1 1 0}
@@ -78,5 +78,5 @@ html[data-impersonatie=aan] #root .canonical-sidebar{height:100%;max-height:100%
 .imp-pil-tekst{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .imp-pil button{min-height:32px;padding:0 10px;border-radius:999px;border:1.5px solid var(--panel);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;flex:none}
 .imp-pil button.is-hoofd{background:var(--papier);color:var(--fout)}
-@media (max-width:420px){.imp-pil{left:8px;right:8px;bottom:8px;max-width:none}.imp-pil-tekst{flex:1 1 auto}}
+@media (max-width: 640px){.imp-pil{left:8px;right:8px;bottom:8px;max-width:none}.imp-pil-tekst{flex:1 1 auto}}
 @media (prefers-reduced-motion:no-preference){.imp-pil{transition:transform .2s ease}}

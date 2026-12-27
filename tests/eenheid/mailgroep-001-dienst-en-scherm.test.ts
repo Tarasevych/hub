@@ -67,9 +67,9 @@ export async function main(): Promise<number> {
   const werkVenstersSrc = lees('src/mail/MailGroepWerkVensters.tsx');
   const staatSrc = lees('src/mail/mail-groepen-werkruimte-staat.ts');
   const werkSrc = lees('src/MailWerkruimte.tsx');
-  const cssSrc = lees('src/mail/mail-groepering.css');
+  const cssSrc = lees('src/mail/mail-kern.css');
   const snelleSrc = lees('src/MailSnelleInstellingen.tsx');
-  const snelleCss = lees('src/mail-snelle-instellingen.css');
+  const snelleCss = lees('src/mail/mail-lezer-opstel.css') + '\n' + cssSrc;
   const selBarSrc = lees('src/MailSelectieWerkbalk.tsx');
   const snelActiesSrc = lees('src/MailRijSnelleActies.tsx');
   const geraamteSrc = lees('src/MailInstellingenGeraamte.tsx');
@@ -107,9 +107,10 @@ export async function main(): Promise<number> {
       && rijSrc.includes('draggable={Boolean(sleepGegevens)}')
       && minRijSrc.includes('draggable={Boolean(p.sleepGegevens)}'),
   );
+  const zonderReduced = (s: string) => s.replace(/@media\s*\([^)]*(?:print|prefers-reduced-motion|prefers-reduced-transparency|prefers-contrast|forced-colors)[^)]*\)\s*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/gi, '');
   check(
     'UI: прапорець mail-groepering-v1 вмикає інтеграцію без !important і містить сірі класи',
-    werkSrc.includes("useVlag('mail-groepering-v1',false)") && cssSrc.includes('.mail-rij-ontkoppeld') && cssSrc.includes('.mail-kanaal-pil-ontkoppeld') && !cssSrc.includes('!important') && !zoekenV2Css.includes('!important'),
+    werkSrc.includes("useVlag('mail-groepering-v1',false)") && cssSrc.includes('.mail-rij-ontkoppeld') && cssSrc.includes('.mail-kanaal-pil-ontkoppeld') && !zonderReduced(cssSrc).includes('!important') && !zonderReduced(zoekenV2Css).includes('!important'),
   );
   check(
     'UI: головна сторінка Вхідних не рендерить <MailGroepenBoom>, toonUnifiedInhoud чи data-mail-unified-lijst',

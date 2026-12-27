@@ -333,7 +333,7 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
  const accountView=(
   <section className='mail-provider-view' data-mail-provider-foundation='v1'>
    <div className='mail-kicker'><ShieldCheck/>{text(lang,'Підключення','Koppelingen')}</div>
-   <div className='mail-account-intro'>{isMaquette && !isKlassiek && !modaalOpen && !accountsEmpty ? <h2>{text(lang,'Поштові облікові записи','E-mailaccounts')}</h2> : <h1>{text(lang,'Поштові облікові записи','E-mailaccounts')}</h1>}<p>{text(lang,'Керуйте основною поштою та додатковими адресами в одному місці.','Beheer uw primaire mailbox en extra adressen op één plek.')}</p></div><div className='mail-account-manager' data-mail-account-manager='canonical-v1'><Suspense fallback={null}><MailAccountsHub lang={lang} userName={userName||''} ownerUserId={userId} onConnect={connectProvider} accounts={(data.googleMail?.accounts||[]).map(a=>({id:a.id,email:a.email,provider:'Google',status:a.status,accountRole:a.accountRole}))} tabContext={tabContext} sourceOrigin={sourceOrigin} onVeranderd={()=>{invalidateMailAccountsSwrCache();void load(false,true)}} onLeegVeranderd={setHubLeeg} onAantalVeranderd={setHubAantal} /></Suspense>
+   <div className='mail-account-intro'>{isMaquette && !isKlassiek && !modaalOpen && !accountsEmpty ? <h2>{text(lang,'Поштові облікові записи','E-mailaccounts')}</h2> : <h1>{text(lang,'Поштові облікові записи','E-mailaccounts')}</h1>}<p>{text(lang,'Керуйте основною поштою та додатковими адресами в одному місці.','Beheer uw primaire mailbox en extra adressen op één plek.')}</p></div><div className='mail-account-manager' data-mail-account-manager='canonical-v1'><Suspense fallback={null}><MailAccountsHub lang={lang} userName={userName||''} onConnect={connectProvider} ownerUserId={userId} accounts={(data.googleMail?.accounts||[]).map(a=>({id:a.id,email:a.email,provider:'Google',status:a.status,accountRole:a.accountRole}))} tabContext={tabContext} sourceOrigin={sourceOrigin} onVeranderd={()=>{invalidateMailAccountsSwrCache();void load(false,true)}} onLeegVeranderd={setHubLeeg} onAantalVeranderd={setHubAantal} /></Suspense>
    {/* 05.11.2026 (ZOEKDIEP-001, стара помилка): de beheerweergave van MailWerkruimte (mode='accounts') werd nergens gerenderd. Alleen daar
        staan «Оновити доступ» (zoektoestemming van Gmail, mailSearchConsentRequired) en «Обрати» (actieve Gmail-postbus) — dus wie de zoektoegang
        moest bijwerken, kon dat nergens. Ingeklapt; vanzelf open als een account de toegang moet bijwerken. */}
@@ -466,7 +466,7 @@ export default function MailFunctionalView({lang,tab,userId,userName,sourceOrigi
   />
  ):null;
 
- return <div id='mail-boven' className={`mail-functional${focus?' is-focus':''}${loading?' mail-initial-loading':''}${standardMailSurface?' google-workspace-active':''}${maquetteSpeciaal?' mq-schil':''}`} data-mail-phase='1' data-mq-dienst={maquetteSpeciaal?'mail':undefined}>
+ return <div id='mail-boven' className={`mail-functional${focus?' is-focus':''}${loading?' mail-initial-loading':''}${standardMailSurface?' google-workspace-active':''}${maquetteSpeciaal?' mq-schil':''}`} data-mail-phase='1' data-werkvlak-vol={standardMailSurface?'ja':undefined} data-mq-dienst={maquetteSpeciaal?'mail':undefined}>
   {maquetteBoven}
   {body}
   {/* «Контакти й відправники»: start de volledige controle automatisch één keer en toont de voortgang (Пауза / Зупинити). */}

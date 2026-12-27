@@ -202,11 +202,11 @@ export async function main(): Promise<number> {
   check('css: het F1-blok is aangeplakt onder de basis en gebruikt alleen tokens (geen hex)', f1.length > 400 && !/#[0-9a-fA-F]{3,8}\b/.test(f1) && f1.includes('var(--accent'));
   check('css (F1): geen nieuwe position:fixed; het geheel heeft precies de ene geregistreerde .amv-laag',
     !/position\s*:\s*fixed/.test(f1) && (css.match(/position\s*:\s*fixed/g) || []).length === 1);
-  check('css: alle vier breekpunten + ≥1920-kap aanwezig', ['max-width: 599px', 'min-width: 600px', 'min-width: 860px', 'min-width: 1200px', 'min-width: 1920px'].every((m) => f1.includes(m)));
+  check('css: canonieke 640px / 641px / 961px breekpunten aanwezig', ['max-width: 640px', 'min-width: 641px', 'min-width: 961px'].every((m) => f1.includes(m)));
   check('css: ≥1200 drie kaarten per rij, hero 220–280, container ±1160–1220', f1.includes('repeat(3, minmax(0, 1fr))') && f1.includes('min-height: 220px') && f1.includes('max-height: 280px') && f1.includes('max-width: 1160px') && f1.includes('max-width: 1220px'));
   check('css: tikdoelen via var(--tik-hoogte)/-mobiel (44px op aanraak), reduced-motion gerespecteerd',
     f1.includes('var(--tik-hoogte)') && f1.includes('var(--tik-hoogte-mobiel)') && f1.includes('prefers-reduced-motion'));
-  check('css: mobiel = rijkaarten (1 kolom basis) en 2-koloms catalogustegels', f1.includes('grid-template-columns: 1fr') && /max-width: 599px[\s\S]*?amv-tegels \{ grid-template-columns: repeat\(2/.test(f1));
+  check('css: mobiel = rijkaarten (1 kolom basis) en 2-koloms catalogustegels', f1.includes('grid-template-columns: 1fr') && /max-width:\s*640px[\s\S]*?amv-tegels \{ grid-template-columns: repeat\(2/.test(f1));
 
   // ---- de afgesproken data-amv-haken (e2e-contract) + integratie
   const alles = [...inhoud.values()].join('\n');

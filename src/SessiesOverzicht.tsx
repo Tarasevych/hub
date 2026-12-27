@@ -46,7 +46,7 @@ export default function SessiesOverzicht(p:Props){
   const tijd=(v:string)=>new Date(v).toLocaleString(p.lang==='uk'?'uk-UA':'nl-BE');
   return <div className='sessies-overzicht' data-sessies-overzicht>
     <section className='sessies-acties'>
-      {!bevestig?<IcoonActieKnop icoon={<LogOut size={16}/>} toon='primair-fout' className='identity-danger' data-sessies-alle-andere='1' label={tr('Завершити всі інші','Alle andere beëindigen')} onClick={()=>setBevestig(true)} disabled={bezig||p.busy}/>
+      {!bevestig?<IcoonActieKnop icoon={<LogOut size={16}/>} toon='primair-fout' className='identity-danger' data-sessies-alle-andere='1' label={tr('Завершити всі інші','Alle andere beëindigen')} zichtbareTekst={tr('Завершити всі інші','Alle andere beëindigen')} onClick={()=>setBevestig(true)} disabled={bezig||p.busy}/>
       :<div className='sessies-bevestig' data-bevestig='alle-andere'><p>{tr('Завершити всі інші входи (інші браузери, вкладки, запам’ятовані пристрої) і всі гостьові сесії? Цей вхід залишиться.','Alle andere aanmeldingen (andere browsers, tabbladen, onthouden apparaten) en alle gastsessies beëindigen? Deze aanmelding blijft.')}</p>
         <button type='button' className='identity-danger' onClick={()=>void alleAndere()} disabled={bezig}><LogOut/>{tr('Так, завершити','Ja, beëindigen')}</button>
         <IcoonActieKnop icoon={<X size={15}/>} className='sessies-secundair' label={tr('Скасувати','Annuleren')} onClick={()=>setBevestig(false)} disabled={bezig}/></div>}

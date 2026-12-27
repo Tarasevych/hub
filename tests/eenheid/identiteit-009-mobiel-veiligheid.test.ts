@@ -116,7 +116,7 @@ export async function main(): Promise<number> {
       themaCss.includes('@media (max-width:640px)') &&
       menuCss.includes('.menu-dock-transparantie{flex-wrap:wrap}') &&
       toegangCss.includes('.toegang-wijziging-details{grid-template-columns:1fr}') &&
-      aanmeldVnextCss.includes('@media (max-width: 420px)') &&
+      aanmeldVnextCss.includes('@media (max-width: 640px)') &&
       aanmeldHerontwerpCss.includes('width:min(370px,calc(100vw - 32px))'),
   );
 

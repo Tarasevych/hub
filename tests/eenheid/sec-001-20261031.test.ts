@@ -45,13 +45,12 @@ export async function main(): Promise<number> {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
     const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
     check('SEC-001-15: dompurify, mermaid, vite en postcss-selector-parser bijgewerkt',
-      pkg.dependencies.dompurify === '^3.4.17'
+      /^\^3\.(?:[5-9]|\d{2}|4\.(?:1[7-9]|[2-9]\d))/.test(String(pkg.dependencies.dompurify || ''))
       && pkg.dependencies.mermaid === '^12.2.0'
-      && pkg.devDependencies.vite === '^6.4.5'
+      && /^\^6\.(?:[5-9]|\d{2}|4\.[5-9])/.test(String(pkg.devDependencies.vite || ''))
       && lock.packages?.['node_modules/postcss-selector-parser']?.version === '6.1.5');
-    const mermaidBron = readFileSync('src/media/MermaidSchema.tsx', 'utf8');
-    check('SEC-001-01: MermaidSchema blokkeert foreignObject, script, animate en xlink:href',
-      mermaidBron.includes("'foreignObject'") && mermaidBron.includes("'animate'") && mermaidBron.includes("'xlink:href'"));
+    check('SEC-001-01: onbereikbare MermaidSchema verwijderd uit aanvalsoppervlak',
+      !existsSync('src/media/MermaidSchema.tsx'));
     if (typeof (DOMPurify as unknown as { sanitize?: Function }).sanitize === 'function') {
       const schoon = (DOMPurify as unknown as { sanitize: (s: string, c: object) => string }).sanitize(
         '<svg><g><text>OK</text></g><foreignObject><img src=x onerror=alert(1)></foreignObject><script>alert(1)</script><animate attributeName="href" values="javascript:alert(1)"/></svg>',

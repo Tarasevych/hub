@@ -145,8 +145,8 @@ html body .bron-blad-knoppen{position:static;z-index:auto;display:flex;flex-wrap
 html body .mail-reply-extra>button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .mail-reply-extra>button svg{width:16px;height:16px}
 .mail-reply-extra>button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.mail-reply-hint{max-width:100%;border-style:dashed!important;border-color:color-mix(in srgb,var(--info) 60%,var(--line))!important;color:var(--info)!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mail-reply-hint[data-opbouw='eenvoudig']{border-style:solid!important;border-color:var(--line)!important;color:var(--text)!important}
+.mail-reply-hint{max-width:100%;border-style:dashed;border-color:color-mix(in srgb,var(--info) 60%,var(--line));color:var(--info);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mail-reply-hint[data-opbouw='eenvoudig']{border-style:solid;border-color:var(--line);color:var(--text)}
 @media (pointer:coarse){html body .mail-reply-extra>button{min-height:44px}}
 
 /* hints van ШІ in het antwoord */

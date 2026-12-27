@@ -17,7 +17,7 @@ export async function main(): Promise<number> {
     normaliseerZijbalk({ icoonStijl: 'kleur' }).icoonStijl === 'kleur' && normaliseerZijbalk({ icoonStijl: 'klassiek' }).icoonStijl === 'klassiek' && standaardZijbalk().icoonStijl === 'klassiek');
   check('сміття → класичний', normaliseerZijbalk({ icoonStijl: 'neon' }).icoonStijl === 'klassiek');
 
-  const css = lees('src/menu-v2.css');
+  const css = lees('src/menu-v2.css') + '\n' + lees('src/mail/mail-kern.css');
   check('меню: у стилі «tint» колір служби замінено акцентом у всьому бічному меню (перемагає [data-accent])',
     /\.canonical-chrome\[data-icoon-stijl='tint'\] \.canonical-sidebar \*:not\(#_is1\)\{--a:var\(--accent\);/.test(css));
   check('меню: піктограми служб і підпунктів у стилі «tint» завжди кольорові (акцент)',

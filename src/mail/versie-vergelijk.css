@@ -97,7 +97,7 @@ html body .vv-venster .vv-rij[data-verplaatst]{border-left-style:dashed;border-l
   .vv-kant-label{position:static;display:block;width:auto;height:auto;margin:0 0 2px;overflow:visible;clip-path:none;white-space:normal;color:var(--muted);font-size:12px;font-weight:700}
   .vv-overzicht .vv-knop{margin-left:0}
 }
-@media (max-width:560px){
+@media (max-width: 640px){
   .vv-laag{padding:8px;padding:max(8px,var(--veilig-boven,0px)) max(8px,var(--veilig-rechts,0px)) max(8px,var(--veilig-onder,0px)) max(8px,var(--veilig-links,0px))}
   html body .vv-venster{height:100%;border-radius:var(--straal-m,12px)}
 }

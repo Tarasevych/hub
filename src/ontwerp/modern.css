@@ -18,14 +18,10 @@
   border-radius: var(--straal-xl);
 }
 /* Окремі розділи використовують власні назви карток, але ті самі теми. */
-.canonical-content :is(.aiw-kaart, .gh-card, .cloud-workspace-preview, .cloud-workspaces-page,
-  .cloud-inbox-page, .cloud-provider-page, .cloud-workspace-detail, .mail-onboarding,
-  .mail-provider-view, .mail-front, .mail-focus-card, .mail-account-section,
-  .google-mail-workspace, .google-mail-accounts) {
+.canonical-content :is(.aiw-kaart, .gh-card, .cloud-workspace-preview, .cloud-workspaces-page, .cloud-inbox-page, .cloud-provider-page, .cloud-workspace-detail) {
   border-radius: var(--straal-xl);
 }
-.canonical-content :is(.aiw-kaart, .gh-card, .cloud-human-card, .mail-human-card,
-  .mail-provider-card, .mail-action-panel, .mail-cited-summary) {
+.canonical-content :is(.aiw-kaart, .gh-card, .cloud-human-card) {
   border-radius: var(--straal-l);
 }
 .canonical-content .block:not(.customized-block) {
@@ -119,8 +115,7 @@
 /* На вузьких екранах без горизонтального переповнення і додаткових панелей. */
 @media (max-width: 640px) {
   .canonical-content .werkblad { border-radius: var(--straal-l); }
-  .canonical-content :is(.google-mail-workspace, .google-mail-accounts, .mail-front,
-    .mail-onboarding, .mail-provider-view, .mail-focus-card, .cloud-workspace-detail) {
+  .canonical-content .cloud-workspace-detail {
     border-radius: var(--straal-l);
   }
   .canonical-content .wb-begroeting { padding: var(--ruimte-3); }
@@ -223,19 +218,18 @@
 .canonical-content .cvn .cvn-leeg .cvn-snel { justify-content: center; }
 
 /* Загальносайтова компактна однорядкова поведінка перемикачів режимів, сегментів і вкладок (без JS-вимірювань). */
-html body :is(.lz-segment, .vertaal-strook-keuze, .mail-donker-wissel, .canonical-segmented, .aj-seg, .ctx-tabs, [data-compact-rij]) {
+html body :is(.lz-segment, .vertaal-strook-keuze, .canonical-segmented, .aj-seg, .ctx-tabs, [data-compact-rij]) {
   flex-wrap: nowrap;
   align-items: center;
   min-width: 0;
   max-width: 100%;
 }
-html body :is(.lz-segment, .vertaal-strook-keuze, .mail-donker-wissel, .canonical-segmented, .aj-seg, .ctx-tabs, [data-compact-rij]) > :is(button[type]:not(:disabled), button, label) {
+html body :is(.lz-segment, .vertaal-strook-keuze, .canonical-segmented, .aj-seg, .ctx-tabs, [data-compact-rij]) > :is(button[type]:not(:disabled), button, label) {
   position: relative;
   flex: 0 1 auto;
   min-width: 0;
 }
-html body :is(.lz-segment, .vertaal-strook-keuze, .mail-donker-wissel, .canonical-segmented, .aj-seg, .ctx-tabs, [data-compact-rij]) > button[type]:not(:disabled),
-html body :is(.lz-segment, .vertaal-strook-keuze, .canonical-segmented) > label > input + span {
+html body :is(.lz-segment, .vertaal-strook-keuze, .canonical-segmented, .aj-seg, .ctx-tabs, [data-compact-rij]) > button[type]:not(:disabled), html body :is(.lz-segment, .vertaal-strook-keuze, .canonical-segmented) > label > input + span {
   min-height: 28px;
   height: 28px;
   padding-inline: clamp(7px, 2vw, 11px);

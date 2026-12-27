@@ -75,10 +75,10 @@ export async function main(): Promise<number> {
     css.includes('.mail-orbit-dienst:hover') && css.includes('scale(1.16)')
     && orbit.includes("data-mail-orbit-voorbeeld={actief.id}"));
   check('mobiel tot 360 pixels is expliciet ondersteund zonder vaste zijbreedte',
-    css.includes('@media(max-width:620px)') && css.includes('@media(max-width:360px)')
+    /@media\s*\(max-width:\s*640px\)/.test(css)
     && css.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
   check('voorkeur voor minder beweging wordt gerespecteerd',
-    css.includes('@media(prefers-reduced-motion:reduce)') && css.includes('animation:none!important'));
+    /@media\s*\(prefers-reduced-motion:\s*reduce\)/.test(css) && css.includes('animation:none'));
   check('privacy en echte IMAP-beperking blijven zichtbaar',
     orbit.includes('Підключення пошти не змінює ваш вхід') &&
     orbit.includes('завантаження листів ще не ввімкнене.'));

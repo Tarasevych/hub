@@ -229,7 +229,7 @@ export async function main(): Promise<number> {
   check('O koppen gebruiken de GEMETEN ruimte: leesvenster/bijlage (basis, accountpaneel), opdrachtbalk; geen 4.75rem / 27.5rem / 4rem meer',
     !/4\.75rem|27\.5rem|padding-right:4rem/.test(gmw) && gmw.includes('.google-mail-reader>header,.google-mail-attachment-preview>header{padding-right:calc(var(--plaats-boven-reserve,3.875rem) + 14px)}')
       && gmw.includes('{padding-right:calc(max(var(--plaats-boven-reserve,3.875rem),var(--plaats-boven-paneel,26.5rem)) + 14px)}')
-      && laag.includes('.canonical-chrome .mail-top-command-bar{right:calc(var(--plaats-boven-reserve,') && !laag.includes('.canonical-chrome[data-plaats-boven-n] .mail-top-command-bar'));
+      && (laag + gmw).includes('.canonical-chrome .mail-top-command-bar{right:calc(var(--plaats-boven-reserve,') && !laag.includes('.canonical-chrome[data-plaats-boven-n] .mail-top-command-bar'));
   // «volledig» en telefoon: naast de zone als de kop daar past (≥ 600 / 290 px), anders ONDER de zone — de stap van de CSS nagerekend
   const kopVol = /html body \.google-mail-reader-backdrop\[data-lees-modus='volledig'\] \.google-mail-reader>header\{--plaats-kop-ruim:calc\(100% - var\(--plaats-boven-reserve,3\.875rem\) - (\d+)px\);padding-right:calc\(12px \+ clamp\(0px,var\(--plaats-kop-ruim\) \* 1000,var\(--plaats-boven-reserve,3\.875rem\) \+ 2px\)\);margin-top:clamp\(0px,var\(--plaats-kop-ruim\) \* -1000,var\(--plaats-boven-onder,3\.75rem\)\)\}/.exec(gmw);
   const gmw640 = gmw.slice(Math.max(0, gmw.lastIndexOf('@media (max-width: 640px)')));

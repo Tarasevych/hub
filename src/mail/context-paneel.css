@@ -63,7 +63,7 @@ html body .ctx-paneel .ctx-sectie h3{display:flex;align-items:center;gap:8px;mar
 .ctx-sectie h3>.ctx-zonder-ai{margin-left:auto;padding:1px 8px;border:1px dashed var(--muted);border-radius:999px}
 html body .ctx-paneel .ctx-sectie h4{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin:0 0 6px;font-family:inherit;font-size:13px;font-weight:650}
 .ctx-sectie h4>small{color:var(--muted);font-size:12px;font-weight:500}
-.ctx-tussenkop{margin-top:12px!important;color:var(--muted)}
+.ctx-tussenkop{margin-top:12px;color:var(--muted)}
 .ctx-leeg{margin:0;color:var(--muted);font-size:13px}
 .ctx-noot{margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.45}
 .ctx-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

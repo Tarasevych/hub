@@ -110,7 +110,8 @@ export async function main(): Promise<number> {
   check('herkomst: itemAccent geeft de kleur van de dienst, ook voor pagina\'s en kopieën', itemAccent('svc:mail') === 'blauw' && itemAccent('pg:mail/sent') === 'blauw' && itemAccent('k-abcd:pg:cloud/photos') === 'hemel' && itemAccent('k-x1y2:svc:github') === 'grafiet' && itemAccent('svc:onbekend') === undefined && itemAccent('rommel') === undefined && nodes.every((n) => itemAccent(n.id) === n.accent));
   const verplaatst = menuSamenstellen(normaliseerZijbalk({ items: { 'pg:mail/sent': { ouder: 'svc:cloud' } }, kopieen: [{ id: 'k-kopi', item: 'pg:mail/inbox', plaats: 'start', volgorde: 0 }] }), nodes);
   check('verplaatst of gekopieerd item houdt zijn eigen kleur (niet die van de nieuwe ouder)', verplaatst.zijbalk.find((x) => x.id === 'pg:mail/sent')?.node.accent === 'blauw' && verplaatst.start[0]?.node.accent === 'blauw' && itemAccent(verplaatst.start[0].id) === 'blauw');
-  check('smal: CSS verbergt alleen tekst/tellers van subitems, nooit het icoon (ook e-mailiconen)', /\.canonical-chrome:not\(\.sidebar-expanded\) \.canonical-local-page-button>:not\(\.canonical-menu-icon-slot\):not\(\.mail-sidebar-icon-state\):not\(svg\)/.test(css) && /:not\(\.sidebar-expanded\) \.mail-compose-pill\{[^}]*border-radius:50%[^}]*font-size:0/.test(css));
+  const cssMetMail = css + '\n' + readFileSync('src/mail/mail-kern.css', 'utf8');
+  check('smal: CSS verbergt alleen tekst/tellers van subitems, nooit het icoon (ook e-mailiconen)', /\.canonical-chrome:not\(\.sidebar-expanded\) \.canonical-local-page-button>:not\(\.canonical-menu-icon-slot\):not\(\.mail-sidebar-icon-state\):not\(svg\)/.test(cssMetMail) && /:not\(\.sidebar-expanded\) \.mail-compose-pill\{[^}]*border-radius:50%[^}]*font-size:0/.test(cssMetMail));
 
   return einde();
 }

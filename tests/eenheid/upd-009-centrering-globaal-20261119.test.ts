@@ -29,7 +29,7 @@ export async function main(): Promise<number> {
   check(
     '2. Усунено горизонтальне совгання та плаваючу анімацію полів (overscroll-behavior-x: none, overflow-x: clip, .mq-schil transition: none)',
     /\.canonical-chrome\s+\.canonical-workspace\s*\{[^}]*overscroll-behavior-x:\s*none/.test(css)
-      && /\.canonical-chrome:not\(:has\(\.mail-functional\.google-workspace-active\)\)\s+\.canonical-content\s*\{[^}]*overflow-x:\s*clip/.test(css)
+      && /\.canonical-chrome:not\(:has\(\[data-werkvlak-vol=['"]ja['"]\]\)\)\s+\.canonical-content\s*\{[^}]*overflow-x:\s*clip/.test(css)
       && /\.canonical-chrome\s+\.mq-schil\s*\{[^}]*transition:\s*none/.test(css),
   );
 
@@ -38,7 +38,7 @@ export async function main(): Promise<number> {
     /padding-left:\s*calc\(var\(--zijbalk-rail,\s*60px\)\s*\+\s*24px\)/.test(css)
       && /padding-right:\s*24px/.test(css)
       && /padding-left:\s*calc\(min\(316px,\s*calc\(100vw - var\(--zijbalk-rail,\s*60px\)\)\)\s*\+\s*24px\)/.test(css)
-      && /:not\(:has\(\.mail-functional\.google-workspace-active\)\)/.test(css),
+      && /:not\(:has\(\[data-werkvlak-vol=['"]ja['"]\]\)\)/.test(css),
   );
 
   check(

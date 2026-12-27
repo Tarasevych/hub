@@ -118,7 +118,7 @@ export function evalueerVierGoogleTerugkeerGebrekenHerstel(rootDir = process.cwd
     kaartCss.includes('min-height: 44px;') &&
     !kaartCss.includes('!important') &&
     !kaartCss.toLowerCase().includes('#0f9488') &&
-    kaartCss.includes('html.theme-plum-dark');
+    kaartCss.includes('html.theme-dark');
 
   const goog2Hersteld =
     plaatsingTekst.includes('"src/google-terugkeer-kaart.css :: .mr-google-terug-sluier"') &&
@@ -254,7 +254,7 @@ export async function main(): Promise<number> {
       kaartCssInhoud.includes('overflow-y: auto;') &&
       kaartCssInhoud.includes('grid-template-columns: minmax(0, 1fr);') &&
       kaartCssInhoud.includes('grid-auto-rows: 1fr;') &&
-      kaartCssInhoud.includes('@media (max-width: 359px)') &&
+      kaartCssInhoud.includes('@media (max-width: 640px)') &&
       kaartCssInhoud.includes('place-items: safe center;') &&
       kaartCssInhoud.includes('@media (prefers-reduced-motion: reduce)') &&
       terugInhoud.includes('document.documentElement.lang') &&

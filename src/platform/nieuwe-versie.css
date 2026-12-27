@@ -11,7 +11,7 @@
 .nv-later{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:8px;border:1px solid var(--line,#d6dce3);background:transparent;color:inherit;cursor:pointer;line-height:0}
 .nv-later svg{width:18px;height:18px}
 .nv-hoofd:focus-visible,.nv-later:focus-visible{outline:2px solid var(--accent,#1d4ed8);outline-offset:2px}
-@media (max-width:560px){
+@media (max-width: 640px){
   .nv-band{display:grid;grid-template-columns:20px minmax(0,1fr) 36px;align-items:start;width:calc(100vw - 88px)}
   .nv-icoon{grid-column:1;grid-row:1;margin-top:2px}.nv-tekst{grid-column:2;grid-row:1}.nv-later{grid-column:3;grid-row:1}
   .nv-hoofd{grid-column:1 / -1;grid-row:2;width:100%}

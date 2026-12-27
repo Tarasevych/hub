@@ -554,9 +554,10 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
               <button type='button' className={`knop-stil is-klein${proportioneel ? ' is-actief' : ''}`} data-wb3='proportioneel' aria-pressed={proportioneel}
                 data-tooltip={tr(lang, 'Кути змінюють розмір пропорційно без обрізання вмісту, а бокові сторони розтягують або звужують лише ширину чи висоту', 'Hoeken schalen proportioneel zonder inhoud af te snijden; zijden rekken of versmallen alleen de breedte of hoogte')}
                 onClick={() => zetProportioneel((v) => !v)}><LayoutGrid aria-hidden='true' /><span>{tr(lang, 'Кути пропорційно', 'Hoeken proportioneel')}</span></button>
-              <button type='button' className='knop-stil is-klein' data-wb3='instellingen' aria-expanded={instellingen}
+              <button type='button' className='knop-stil is-klein' data-wb3='instellingen' data-hulp='werkblad.instellen' aria-expanded={instellingen}
                 data-tooltip={tr(lang, 'Фон робочого столу та відновлення розкладки', 'Achtergrond van het werkblad en herstel van de indeling')}
                 onClick={() => zetInstellingen((b) => !b)}><Settings2 aria-hidden='true' /><span>{tr(lang, 'Параметри', 'Instellingen')}</span></button>
+              <HulpVraag k='werkblad.instellen' lang={lang} />
               <button type='button' className='knop-primair is-klein' data-wb3='klaar'
                 data-tooltip={tr(lang, 'Завершити налаштування столу та зняти рамку виділення', 'Bewerken van het werkblad afronden en selectiekader wissen')}
                 onClick={() => { zetBewerken(false); zetBib(false); zetInstellingen(false); }}><Check aria-hidden='true' />{tr(lang, 'Готово', 'Klaar')}</button>
@@ -578,7 +579,8 @@ export default function WerkbladV3({ lang, ownerUserId, naam, magBewerken, recht
           </label>
           {/* «?» naast het veld, niet in het label: een klik op de knop mag de select niet openen. */}
           <HulpVraag k='werkblad.achtergrond' lang={lang} />
-          <button type='button' className='knop-stil is-klein' data-wb3='reset' onClick={() => zetBevestig('reset')}><RotateCcw aria-hidden='true' />{tr(lang, 'Скинути стіл', 'Werkblad terugzetten')}</button>
+          <button type='button' className='knop-stil is-klein' data-wb3='reset' data-hulp='werkblad.terugzetten' onClick={() => zetBevestig('reset')}><RotateCcw aria-hidden='true' />{tr(lang, 'Скинути стіл', 'Werkblad terugzetten')}</button>
+          <HulpVraag k='werkblad.terugzetten' lang={lang} />
           {blk.aan ? <button type='button' className='knop-stil is-klein' data-wb3='blokken-herstellen' data-tooltip={tr(lang, 'Повертає блоки зі збереженої копії — наприклад, після встановлення старішої версії сайту.', 'Zet de blokken terug uit de bewaarde kopie — bijvoorbeeld na het installeren van een oudere versie van de site.')} onClick={() => void blk.herstel('na')}><RotateCcw aria-hidden='true' />{tr(lang, 'Відновити блоки', 'Blokken herstellen')}</button> : null}
           {rechten.eigenaar ? <button type='button' className='knop-stil is-klein' data-wb3='naar-v2' onClick={() => zetBevestig('v2')}><Undo2 aria-hidden='true' />{tr(lang, 'Повернути розкладку v2', 'v2-indeling herstellen')}</button> : null}
           {bevestig ? (

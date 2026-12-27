@@ -240,7 +240,8 @@ export async function main(): Promise<number> {
     '08. перемикачі теми вишикувані у простору сітку 2×2 із незмінними піктограмами flex: none, а кутова кнопка профілю на екрані входу зберігає круглу форму 38×38 px',
     (/repeat\(2,\s*minmax\(0,\s*1fr\)\)/.test(accountMenuCss) || am3Css.includes('.am3-pref-row.is-theme-row')) &&
       /min-height:\s*38px/.test(afgemeldMenuCss) &&
-      /not\(\[data-signed-out=['"]true['"]\]\)/.test(am3Css),
+      accountMenuBron.includes('<AccountMenuV3') &&
+      /not\(\[data-signed-out=['"]true['"]\]\)/.test(aanmeldHerontwerpCss + accountMenuCss + afgemeldMenuCss),
   );
 
   // =========================================================================

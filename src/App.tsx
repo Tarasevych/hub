@@ -70,8 +70,9 @@ import {CANONICAL_AUTH_CHANGE,broadcastCanonicalAuthChange,listenCanonicalAuthCh
 import {installVisibleLinkPrefetch} from './zichtbaar-voorladen';
 // SEC-002 (interface-06): bij afmelden ook de lokale sporen van het account (meldingen, zoekopdrachten in de post, «altijd beelden»).
 import {wisAlleLokaleSporen,wisLokaleSporenBijAfmelden} from './lokale-sporen';
-import {endMailPrivateCacheSession} from './mail-bijlage-cache';
-import {invalidateMailAccountsSwrCache} from './mail-aanbieder-toestand';
+const heeftLokaleMailCacheSporen=()=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i)||'';if(k.startsWith('tsv-mail-cache-')||k.startsWith('tsv:mail-'))return true}}catch{}return false};
+const invalidateMailAccountsSwrCache=()=>{if(heeftLokaleMailCacheSporen())void import('./mail-aanbieder-toestand').then(m=>m.invalidateMailAccountsSwrCache())};
+const endMailPrivateCacheSession=async(ownerUserId:string)=>(await import('./mail-bijlage-cache')).endMailPrivateCacheSession(ownerUserId);
 import {wisV3SWR} from './werkblad/api-v3';
 import {wisWerkbladSWR} from './werkblad/api';
 import {deelWeigering,foutNaarTekst} from './weigeringen'; // SEC-002 (g02 opm. 13): eigen tekst voor de grens van uitnodigingen

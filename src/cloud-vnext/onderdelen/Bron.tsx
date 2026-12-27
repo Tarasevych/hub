@@ -8,7 +8,12 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 import { createPortal } from 'react-dom';
 import { ChevronRight, CloudDownload, File, FileImage, FileText, Folder, Link2, LoaderCircle, RefreshCw, Search, X } from 'lucide-react';
 import { CLOUD_RICHTING_LABEL, CLOUD_STAND_LABEL, cloudTekst, cloudVnextAanbieder } from '../../../shared/cloud-vnext-model';
-import { MailAttachmentPreviewBody, loadMailAttachmentPreviewFromBlob, revokeMailAttachmentPreview, type MailAttachmentPreview } from '../../MailBijlageVoorbeeld';
+import type { MailAttachmentPreview } from '../../MailBijlageVoorbeeld';
+const MailAttachmentPreviewBodyLui = lazy(() => import('../../MailBijlageVoorbeeld').then((m) => ({ default: m.MailAttachmentPreviewBody })));
+const laadBijlageVoorbeeldMotor = () => import('../../MailBijlageVoorbeeld');
+const geefVoorbeeldVrij = (vb: MailAttachmentPreview | null) => {
+  if (vb) void laadBijlageVoorbeeldMotor().then((m) => m.revokeMailAttachmentPreview(vb));
+};
 import { cloudClient, CloudFout, type IntegratiesUit } from '../cloud-client';
 import { OVERDRACHT_GRENZEN } from '../../../shared/cloud-overdracht-model';
 import type { OnderdeelProps } from '../CloudPagina';
@@ -199,8 +204,9 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
     try {
       const r = (await cloudClient.driveFile({ accountId, fileId: b.id })) as BestandAntwoord;
       const blob = new Blob([decodeer(r.data || '')], { type: r.mimeType || 'application/octet-stream' });
+      const { loadMailAttachmentPreviewFromBlob } = await laadBijlageVoorbeeldMotor();
       const vb = await loadMailAttachmentPreviewFromBlob({ blob, filename: r.name || b.name || 'bestand', contentType: r.mimeType || 'application/octet-stream' });
-      setVoorbeeld((oud) => { if (oud) revokeMailAttachmentPreview(oud); return vb; });
+      setVoorbeeld((oud) => { geefVoorbeeldVrij(oud); return vb; });
     } catch (e) {
       const status = e instanceof CloudFout ? e.status : 0;
       setFout(status === 413 ? tr(lang, 'Файл завеликий для безпечного перегляду тут (ліміт 32 МБ, відео 128 МБ).', 'Het bestand is te groot voor een veilige weergave hier (grens 32 MB, video 128 MB).')
@@ -208,7 +214,7 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
         : foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT', e instanceof CloudFout ? e.data : undefined));
     } finally { setVoorbeeldLaden(false); }
   };
-  useEffect(() => () => { if (voorbeeld) revokeMailAttachmentPreview(voorbeeld); }, [voorbeeld]);
+  useEffect(() => () => { geefVoorbeeldVrij(voorbeeld); }, [voorbeeld]);
   // Overdracht één keer openen zodra het account vaststaat (de map eronder blijft gewoon «Мій диск»).
   useEffect(() => {
     const o = overdracht.current;
@@ -312,7 +318,7 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
       </section>
       {voorbeeldLaden ? <BronLaag lang={lang} titel={tr(lang, 'Готуємо безпечний перегляд…', 'Veilige weergave voorbereiden…')} onSluit={() => setVoorbeeldLaden(false)}><p className='cvn-hint' role='status' aria-busy='true'><LoaderCircle className='cvi-draai' aria-hidden='true' />{tr(lang, 'Завантажуємо вміст…', 'Inhoud laden…')}</p></BronLaag> : null}
       {voorbeeld ? (
-        <BronLaag lang={lang} titel={gedeeldeWeergave ? tr(lang, 'Безпечний перегляд', 'Veilige weergave') : voorbeeld.filename} onSluit={() => setVoorbeeld((oud) => { if (oud) revokeMailAttachmentPreview(oud); return null; })}>
+        <BronLaag lang={lang} titel={gedeeldeWeergave ? tr(lang, 'Безпечний перегляд', 'Veilige weergave') : voorbeeld.filename} onSluit={() => setVoorbeeld((oud) => { geefVoorbeeldVrij(oud); return null; })}>
           {gedeeldeWeergave ? (
             <div data-weergave-drager='schijf'>
               <Suspense fallback={null}>
@@ -320,11 +326,11 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
                   naam={voorbeeld.filename} contentType={voorbeeld.contentType} grootte={Number(voorbeeld.sizeBytes || voorbeeld.blob?.size || 0)}
                   blob={voorbeeld.blob} archiefNamen={(voorbeeld.archiveEntries || []).map((e) => e.name)} nav={null}
                   beschikbaar={{ download: () => { const a = document.createElement('a'); a.href = voorbeeld.url; a.download = voorbeeld.filename; document.body.appendChild(a); a.click(); a.remove(); } }}
-                  onSluit={() => setVoorbeeld((oud) => { if (oud) revokeMailAttachmentPreview(oud); return null; })} />
+                  onSluit={() => setVoorbeeld((oud) => { geefVoorbeeldVrij(oud); return null; })} />
               </Suspense>
             </div>
           ) : null}
-          <div className='cvi-voorbeeld'><MailAttachmentPreviewBody preview={voorbeeld} lang={lang} /></div>
+          <div className='cvi-voorbeeld'><Suspense fallback={null}><MailAttachmentPreviewBodyLui preview={voorbeeld} lang={lang} /></Suspense></div>
           {gedeeldeWeergave ? null : <p className='cvn-hint'>{voorbeeld.contentType} · {bytesTekst(lang, voorbeeld.sizeBytes)}</p>}
         </BronLaag>
       ) : null}

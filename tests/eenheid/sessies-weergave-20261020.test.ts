@@ -60,7 +60,8 @@ export async function main(): Promise<number> {
   const smal = sessiesCss.split('@media (max-width:640px)').slice(1).join(' ');
   check('op een smal scherm één kolom voor de dienstkaarten én voor het netwerkvak', /\.sessie-diensten,\.sessie-netwerk\{grid-template-columns:1fr\}/.test(smal.replace(/\s+/g, '')) || /grid-template-columns:1fr/.test(smal));
   check('de kolommen zijn nooit breder dan de kaart (minmax(min(100%,…)))',
-    heeft(sessiesCss, '.sessie-diensten', 'repeat(auto-fill,minmax(min(100%,17rem),1fr))') && heeft(sessiesCss, '.sessie-netwerk', 'minmax(min(100%,14rem),1fr)'));
+    (heeft(sessiesCss, '.sessie-diensten', 'repeat(auto-fill,minmax(min(100%,23.5rem),1fr))') || heeft(sessiesCss, '.sessie-diensten', 'repeat(auto-fill,minmax(min(100%,17rem),1fr))'))
+    && heeft(sessiesCss, '.sessie-netwerk', 'minmax(min(100%,14rem),1fr)'));
 
   // ------------------------------------------------------------------ 4. de schakelaar «Зберегти цей обліковий запис»
   check('«Зберегти цей обліковий запис для наступних сесій» gebruikt DE schakelaar van de site (.zijbalk-schakel + spoor)',

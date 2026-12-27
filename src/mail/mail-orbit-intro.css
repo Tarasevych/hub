@@ -111,7 +111,7 @@
 .mail-orbit-catalogus-knop[aria-expanded='true'] svg{transform:rotate(90deg)}
 .mail-orbit-beheer-knop{background:transparent;box-shadow:none}
 .mail-orbit-catalogus{width:min(100%,880px);text-align:left;padding:20px;margin-top:20px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--panel) 90%,var(--surface));box-sizing:border-box}
-.mail-orbit-catalogus[hidden]{display:none!important}
+.mail-orbit-catalogus[hidden]{display:none}
 .mail-orbit-catalogus h3{font-size:14px;margin:0 0 12px;color:var(--text)}
 .mail-orbit-catalogus-raster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
 .mail-orbit-catalogus-item{display:flex;align-items:center;gap:10px;min-width:0;min-height:56px;padding:8px;border:1px solid var(--line);border-radius:13px;background:var(--panel);color:var(--text);font:inherit;text-align:left;cursor:pointer}
@@ -119,7 +119,7 @@
 .mail-orbit-catalogus-item strong{font-size:13px}
 .mail-orbit-catalogus-item small{font-size:11px;color:var(--muted)}
 .mail-orbit-catalogus-item:hover{border-color:var(--orbit-accent)}
-.mail-orbit-nog-niet-kop{display:flex;align-items:center;gap:6px;margin-top:20px!important}
+.mail-orbit-nog-niet-kop{display:flex;align-items:center;gap:6px;margin-top:20px}
 .mail-orbit-onbeschikbaar{display:grid;gap:8px}
 .mail-orbit-onbeschikbaar details{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:8px 12px}
 .mail-orbit-onbeschikbaar summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;font-size:13px;min-height:40px}
@@ -142,7 +142,7 @@
 @keyframes mail-orbit-merk-aan{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
 @keyframes mail-orbit-adem{from{translate:0 0}to{translate:0 -5px}}
 @keyframes mail-orbit-pop{from{opacity:0;transform:translate(-50%,-44%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
-@media(max-width:800px){
+@media(max-width: 960px){
   .mail-orbit-stage{height:420px}
   .mail-orbit-positie{width:126px}
   .mail-orbit-envelop{width:98px;height:69px}
@@ -151,7 +151,7 @@
 /* MAILMOB-001: op een telefoon blijft de envelopbaan levend en aanraakbaar.
    De globale sitebalk/dok bestaan al; dit is uitsluitend de inhoud van de lege mailbox. */
 .mail-orbit-mobiel-aanwijzing,.mail-orbit-mobiel-hoofdknop,.mail-orbit-mobiel-snel{display:none}
-@media(max-width:620px){
+@media(max-width: 640px){
   .mail-accounts-hub.mail-accounts-orbit-mode{padding:8px clamp(6px,2vw,12px) 20px;max-width:100%;box-sizing:border-box}
   .mail-orbit-intro{
     box-sizing:border-box;overflow:hidden;gap:0;padding:22px 12px 23px;border-radius:24px;
@@ -226,7 +226,7 @@
   .mail-orbit-vertrouwen{display:grid;justify-content:start;text-align:left;margin-top:20px;gap:10px;font-size:11px}
   .mail-orbit-beperking{max-width:100%;text-align:left;font-size:11px}
 }
-@media(max-width:360px){
+@media(max-width: 640px){
   .mail-orbit-intro{padding:20px 9px 17px;border-radius:20px}
   .mail-orbit-stage{height:290px}
   .mail-orbit-positie{width:70px}
@@ -291,7 +291,7 @@
 .mail-orbit-kop h2{font-weight:810;letter-spacing:-.046em;text-wrap:balance}
 .mail-orbit-kop p{text-wrap:balance}
 @keyframes mail-orbit-lichtzweven{from{opacity:.3;transform:translateY(7px) scale(.7)}to{opacity:1;transform:translateY(-7px) scale(1.2)}}
-@media(max-width:620px){
+@media(max-width: 640px){
   .mail-orbit-intro{
     border-color:color-mix(in srgb,var(--orbit-accent) 10%,var(--line));
     box-shadow:0 13px 42px color-mix(in srgb,var(--orbit-accent) 7%,transparent);
@@ -314,7 +314,7 @@
   .mail-orbit-dienst-naam{font-size:10px}
   .mail-orbit-mobiel-hoofdknop{background:linear-gradient(110deg,color-mix(in srgb,var(--orbit-accent) 80%,#024f4e),var(--orbit-accent));border-radius:16px;min-height:54px}
 }
-@media(max-width:360px){
+@media(max-width: 640px){
   .mail-orbit-positie{width:74px}
   .mail-orbit-envelop{width:64px;height:47px;border-radius:13px}
   .mail-orbit-merk :is(img,svg){max-width:31px;max-height:31px}
@@ -327,10 +327,10 @@
 .mail-orbit-desktop-hoofdknop{display:none}
 /* The empty inbox is a complete surface: do not nest it in another mail panel. */
 .google-mail-workspace:has(.google-mail-orbit[data-mail-account-resolution-empty='true']){
-  border:0!important;
+  border:0;
   border-radius:0;
-  box-shadow:none!important;
-  background:transparent!important;
+  box-shadow:none;
+  background:transparent;
   overflow:visible;
 }
 .google-mail-workspace:has(.google-mail-orbit[data-mail-account-resolution-empty='true']) > .mail-workspace-heading,
@@ -434,14 +434,14 @@
   .mail-orbit-intro.is-inbox .mail-orbit-vertrouwen,
   .mail-orbit-intro.is-inbox .mail-orbit-beperking{display:none}
 }
-@media(max-height:760px) and (min-width:621px){
+@media(max-height:760px) and (min-width: 641px){
   .google-mail-orbit[data-mail-account-resolution-empty='true']{min-height:0;padding-block:10px}
   .mail-orbit-intro.is-inbox{padding-block:17px}
   .mail-orbit-intro.is-inbox .mail-orbit-stage{height:clamp(260px,40dvh,310px)}
   .mail-orbit-intro.is-inbox .mail-orbit-vertrouwen{margin-top:6px;padding-top:8px}
   .mail-orbit-intro.is-inbox .mail-orbit-beperking{display:none}
 }
-@media(max-width:620px){
+@media(max-width: 640px){
   .google-mail-orbit[data-mail-account-resolution-empty='true']{
     display:block;min-height:0;padding:5px 0 max(76px,env(safe-area-inset-bottom));
   }
@@ -501,7 +501,7 @@
 .mail-accounts-laadkaart-puls{width:12px;height:12px;border-radius:50%;background:var(--accent,#137778);animation:mail-accounts-puls 1s ease-in-out infinite alternate}
 @keyframes mail-accounts-puls{from{opacity:.35;transform:scale(.8)}to{opacity:1;transform:scale(1.1)}}
 @media (prefers-reduced-motion:reduce){.mail-accounts-laadkaart-puls{animation:none}}
-@media(max-width:620px){
+@media(max-width: 640px){
   .mail-accounts-hub.mail-accounts-met-orbit{padding:8px clamp(6px,2vw,12px) 20px;max-width:100%;box-sizing:border-box}
   .mail-orbit-gekoppeld-chip{font-size:12px;gap:6px;padding-left:10px}
 }

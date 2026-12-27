@@ -326,14 +326,6 @@ body:has([role='dialog'][aria-modal='true']:not(.canonical-account-panel)) .cano
 .canonical-signed-out.mr-sign-in .tga-ok{margin:0;color:var(--ok);font-size:.84rem;line-height:1.45;text-wrap:balance}
 
 /* MailAchtergrond-tandwiel op mail.tarasevych.com: onder de knoppen rechtsboven zodat niets elkaar bedekt. */
-.canonical-signed-out.mr-sign-in .mail-achtergrond-bediening{
- top:calc(max(16px,calc(12px + env(safe-area-inset-top,0px))) + 48px);
- right:max(20px,calc(16px + env(safe-area-inset-right,0px)));
-}
-.canonical-signed-out.mr-sign-in .mail-achtergrond-tandwiel{
- padding:0;border:1px solid var(--mr-login-border);border-radius:50%;
- background:var(--mr-login-card);color:var(--mr-login-ink);width:38px;height:38px;min-height:38px
-}
 
 .canonical-signed-out.mr-sign-in .mr-sign-in-alternative{
  min-height:44px;margin-top:12px;padding:8px 12px;border:0;
@@ -558,10 +550,6 @@ body:has([role='dialog'][aria-modal='true']:not(.canonical-account-panel)) .cano
  .canonical-chrome:has(.mr-sign-in) .canonical-account-menu[data-signed-out='true'] button.canonical-avatar-trigger::after,
  .canonical-chrome:has(.mr-sign-in) .mr-sign-in-quick-controls button.mr-sign-in-thema::after{
   content:'';position:absolute;inset:-3px;border-radius:50%
- }
- .canonical-signed-out.mr-sign-in .mail-achtergrond-bediening{
-  top:calc(max(14px,calc(8px + env(safe-area-inset-top,0px))) + 46px);
-  right:max(24px,calc(16px + env(safe-area-inset-right,0px)));
  }
  .canonical-chrome:has(.mr-sign-in) .canonical-account-menu[data-signed-out='true']:not([data-account-menu-v3]) .canonical-account-panel{position:absolute;top:50px;right:0;left:auto;max-height:calc(100dvh - 91px);width:min(370px,calc(100vw - 32px));padding:16px}
  .canonical-account-portal[data-aanmeld-scherm='ja'][data-signed-out='true'] > .canonical-account-menu:not([data-account-menu-v3]) .canonical-account-panel{width:100%;max-height:calc(100dvh - 91px);padding:16px}

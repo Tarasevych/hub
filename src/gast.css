@@ -1,7 +1,7 @@
 /* Gastpagina id.tarasevych.com/toegang (§13.11): los van de app-shell, licht en donker. */
 .gast{--g-bg:#f6f7f9;--g-fg:#1d2329;--g-muted:#5f6b76;--g-card:#fff;--g-line:#d9dee3;--g-acc:#6f355f;--g-acc-tekst:#ffffff;--g-banner:#fff4e5;--g-banner-line:#f0b45b;
   height:100%;overflow:auto;margin:0;padding:24px 16px 48px;background:var(--g-bg);color:var(--g-fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;box-sizing:border-box}
-.theme-dark .gast,.theme-plum-dark .gast{--g-bg:#0f1418;--g-fg:#e6eaee;--g-muted:#9aa6b1;--g-card:#171e24;--g-line:#2a333b;--g-acc:#d39bc4;--g-acc-tekst:#2b1725;--g-banner:#2b2110;--g-banner-line:#8a6420}
+.theme-dark .gast{--g-bg:#0f1418;--g-fg:#e6eaee;--g-muted:#9aa6b1;--g-card:#171e24;--g-line:#2a333b;--g-acc:#d39bc4;--g-acc-tekst:#2b1725;--g-banner:#2b2110;--g-banner-line:#8a6420}
 .gast *{box-sizing:border-box}
 .gast svg{width:18px;height:18px;flex:0 0 auto}
 .gast-kaart{max-width:460px;margin:8vh auto 0;background:var(--g-card);border:1px solid var(--g-line);border-radius:14px;padding:24px;display:grid;gap:12px}

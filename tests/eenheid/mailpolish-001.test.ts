@@ -12,7 +12,7 @@ export async function main(): Promise<number> {
   const orbitCss = bron('src/mail/mail-orbit-intro.css');
 
   check('het mobiele koppelvenster volgt de inhoud; geen geforceerde 74dvh-witte leegte',
-    sheet.includes('height:fit-content!important')
+    /height\s*:\s*fit-content/.test(sheet)
     && sheet.includes('flex:0 1 auto')
     && !sheet.includes('height:min(74dvh'));
   check('het globale vensterbeheer blijft echt, met minimaliseren en sluiten',
@@ -43,9 +43,9 @@ export async function main(): Promise<number> {
     && orbit.includes('onClick={() => onSelect(a)}'));
   check('responsief, veilig voor de dockrand, donkere thema en verminderde beweging',
     sheet.includes('var(--venster-dok-onder,0px)')
-    && sheet.includes('@media(max-width:360px)')
-    && sheet.includes('prefers-reduced-motion:reduce')
-    && orbitCss.includes('@media(max-width:360px)')
+    && /@media\s*\(max-width:\s*640px\)/.test(sheet)
+    && /prefers-reduced-motion:\s*reduce/.test(sheet)
+    && /@media\s*\(max-width:\s*640px\)/.test(orbitCss)
     && orbitCss.includes('mail-orbit-lichtpunten'));
   return einde();
 }

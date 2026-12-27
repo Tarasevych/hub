@@ -629,7 +629,7 @@ html.theme-dark .ai-vb-motor-staat[data-staat='aansluiten'] { color: var(--warn)
 html.theme-dark .ai-vb-motor-klaar { color: var(--ok); }
 .ai-vb-motor-leeg { color: var(--muted, #64748b); }
 .ai-vb-uitleg { display: inline-flex; align-items: center; }
-@media (max-width: 720px) {
+@media (max-width: 640px) {
   .ai-vb-motoren-lijst { grid-template-columns: minmax(0, 1fr); }
   .ai-vb-motoren-trigger { min-height: 44px; }
   .ai-vb-motor-knop { width: 100%; min-height: 44px; }
@@ -661,7 +661,7 @@ html.theme-dark .ai-vb-motor-klaar { color: var(--ok); }
 .ai-vertaling-balk[data-ingeklapt='ja'] .ai-vb-brand { flex:1 1 auto; min-width:0; }
 /* MAILAI-005: головна кнопка «Перекласти» з мовою і чип рушія лишаються завжди; стрілка ховає лише інструменти й налаштування. */
 .ai-vertaling-balk[data-ingeklapt='ja'] :is(.ai-vb-modes, .ai-vb-settings-drawer, .ai-vb-settings-trigger) { display:none; }
-@media (max-width:700px), (max-height:500px) {
+@media (max-width: 640px), (max-height:500px) {
   .ai-vb-brand { flex-wrap:wrap; min-width:0; }
   .ai-vb-title { white-space:normal; min-width:0; }
 }
@@ -727,7 +727,7 @@ html.theme-dark .ai-vb-motor-klaar { color: var(--ok); }
 .ai-vertaling-balk.is-rij .ai-vb-motoren .ai-vb-settings-header .ai-vb-close-btn { margin-inline-start:auto; display:grid; place-items:center; width:34px; height:34px; border:0; border-radius:10px; background:none; color:var(--muted); cursor:pointer; }
 .ai-vertaling-balk.is-rij .ai-vb-motoren .ai-vb-settings-header .ai-vb-close-btn:hover { background:var(--surface2); color:var(--text); }
 .ai-vertaling-balk.is-rij .ai-vb-settings-drawer { border:1px solid var(--line); border-radius:var(--straal-m, 12px); background:var(--panel); }
-@media (max-width:640px) {
+@media (max-width: 640px) {
   html body .ai-vertaling-balk.is-rij .ai-vb-main-row { flex-direction:row; align-items:center; }
   html body .ai-vertaling-balk.is-rij .ai-vb-hoofd { flex:1 1 100%; }
   html body .ai-vertaling-balk.is-rij .ai-vb-hoofd-knop { flex:1 1 auto; justify-content:center; min-height:44px; }

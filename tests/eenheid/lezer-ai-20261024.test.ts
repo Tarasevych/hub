@@ -275,7 +275,7 @@ export async function main(): Promise<number> {
       && eenAccount.m.has(sporen.WEERGAVE_ZONE_SLEUTEL) && !alles.m.has(sporen.WEERGAVE_ZONE_SLEUTEL) && alles.m.has('mail-lezer-weergave-v1'));
     const bv = lees('src/mail/beelden-voorraad.css'), bvMedia = bv.indexOf('\n@media');
     check('D зони, CSS: мобільний шар останній і діє також на вузькому екрані (не лише pointer:coarse); дотик 44 px (плитки й кнопка стирання); рух вимикається за prefers-reduced-motion; видимий фокус на плитці й заголовку зони',
-      bvMedia > 0 && bv.indexOf('\nhtml body', bvMedia) < 0 && /\n@media \(pointer: coarse\), \(max-width: 720px\) \{[\s\S]*\}\s*$/.test(bv) && bv.lastIndexOf('\n@media') === bv.indexOf('\n@media (pointer: coarse), (max-width: 720px) {')
+      bvMedia > 0 && bv.indexOf('\nhtml body', bvMedia) < 0 && /\n@media \(pointer: coarse\), \(max-width: 640px\) \{[\s\S]*\}\s*$/.test(bv) && bv.lastIndexOf('\n@media') === bv.indexOf('\n@media (pointer: coarse), (max-width: 640px) {')
       && /\.lz-beelden-keuze input \+ span \{\s*min-height: 80px;/.test(bv) && /button\.lz-beelden-wis\[type\]:not\(\.x\) \{\s*width: 44px;\s*min-width: 44px;\s*height: 44px;/.test(bv)
       && /@media \(prefers-reduced-motion: reduce\) \{[^@]*transition: none;/.test(bv) && bv.includes('html body .lz-beelden-keuze input:focus-visible + span {\n  outline: 2px solid var(--focus);') && bv.includes('html body .lz-zone > summary:focus-visible {\n  outline: 2px solid var(--focus);'));
     const zc = (x: string) => x.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -296,12 +296,12 @@ export async function main(): Promise<number> {
       // перекриває його так само, як сусідні підписи) — без власного відступу 8 px і кегля 11,5 px
       && /\n\.lz-weergave-blok > \.mail-reader-overflow-groep-kop \{\s*padding: 4px 12px 2px;\s*color: var\(--muted\);\s*font-size: \.7rem;\s*font-weight: 700;\s*letter-spacing: \.04em;\s*text-transform: uppercase;\s*\}/.test(bvKaal)
       && !/html body [^{]*\.mail-reader-overflow-groep-kop/.test(bvKaal)
-      && lees('src/ui-golf-11.css').includes('.mail-reader-overflow-groep-kop{padding:4px 12px 2px;font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}'));
+      && lees('src/mail/mail-kern.css').includes('.mail-reader-overflow-groep-kop{padding:4px 12px 2px;font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}'));
     check('D плитки й сховище, CSS (доопрацювання 1): назва плитки не торкається країв (5 px з кожного боку); рядки значок / назва / мітка спільні для трьох плиток (subgrid); вимкнена плитка — курсор «заборонено»; на ≤ 359 px слово «зображень» у рядку сховища сховано (рядок не росте); панель 376 px',
       /html body \.lz-beelden-naam \{\s*box-sizing: border-box;\s*max-width: 100%;\s*padding: 0 5px;/.test(bvKaal)
       && /@supports \(grid-template-rows: subgrid\) \{\s*html body \.lz-beelden-keuze > label \{\s*display: grid;\s*grid-row: span 3;\s*grid-template-rows: subgrid;\s*\}\s*html body \.lz-beelden-keuze input \+ span \{\s*display: grid;\s*grid-row: 1 \/ -1;\s*grid-template-rows: subgrid;/.test(bvKaal)
       && /html body \.lz-beelden-keuze input:disabled \{\s*pointer-events: none;\s*\}\s*html body \.lz-beelden-keuze > label:has\(input:disabled\) \{\s*cursor: not-allowed;\s*\}/.test(bvKaal)
-      && /@media \(max-width: 359px\) \{[\s\S]*html body \.lz-beelden-voorraad \.lz-beelden-woord \{\s*display: none;\s*\}/.test(bvKaal.slice(bvKaal.indexOf('\n@media (pointer: coarse), (max-width: 720px) {')))
+      && /@media \(max-width: 640px\) \{[\s\S]*html body \.lz-beelden-voorraad \.lz-beelden-woord \{\s*display: none;\s*\}/.test(bvKaal.slice(bvKaal.indexOf('\n@media (pointer: coarse), (max-width: 640px) {')))
       && /html body \.lz-weergave-paneel \{\s*width: min\(376px, calc\(100vw - 24px\)\);/.test(bvKaal)
       && lees('src/mail/WeergaveKeuze.tsx').includes("<span className='lz-beelden-woord'>{`\\u00a0${woordBeelden(lang, vr.aantal)}`}</span>"));
     // Afwerking 2 (16.11.2026, na de tweede controle).

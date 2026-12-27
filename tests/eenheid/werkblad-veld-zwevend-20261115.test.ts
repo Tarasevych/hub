@@ -70,7 +70,7 @@ export async function main() {
   check('App: меню «⋯» у порталі (ZwevendPortaal) з класом zwevend-popover', /<ZwevendPortaal anker=\{sectieKnopRef\}><div ref=\{sectieLijstRef\} className='hub-sectie-menu-lijst zwevend-popover'/.test(app));
   check('App: клік у меню в порталі не закриває його як «поза меню»', /closest\?\.\('\[data-zwevend="hub-sectie"\]'\)/.test(app));
   const zcss = readFileSync('src/platform/zwevend-menu.css', 'utf8');
-  check('CSS: zwevend-popover — position:fixed, висота в межах вікна', /\.zwevend-popover\{position:fixed!important;[^}]*max-height:calc\(100dvh - 20px\)/.test(zcss));
+  check('CSS: zwevend-popover — position:fixed, висота в межах вікна', /\.zwevend-popover\{position:fixed(?:!important)?;[^}]*max-height:calc\(100dvh - 20px\)/.test(zcss));
   const lijst = JSON.parse(readFileSync('scripts/plaatsing-vaste-elementen.json', 'utf8')) as { toegestaan: Array<{ sleutel: string }> };
   check('position:fixed погоджено в plaatsing-vaste-elementen (з причиною)', lijst.toegestaan.some((t) => t.sleutel === 'src/platform/zwevend-menu.css :: .zwevend-popover'));
 

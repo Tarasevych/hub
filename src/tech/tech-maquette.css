@@ -1952,7 +1952,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] :is(.tech-band-tijd, .rw-sta
    10. МЕДІАЗАПИТИ — СУВОРО В САМОМУ КІНЦІ ФАЙЛА (ПРАВИЛО mobiel-cascade-20261105)
    ═══════════════════════════════════════════════════════════════════════════ */
 
-@media (min-width: 769px) {
+@media (min-width: 961px) {
   html.palet-maquette .tech-band .tech-band-extra.is-open {
     border-radius: 18px;
     border: 1px solid var(--mq-rand-sterk);
@@ -2018,13 +2018,13 @@ html.palet-maquette[data-maquette-stijl="klassiek"] :is(.tech-band-tijd, .rw-sta
   }
 }
 
-@media (max-width: 920px) {
+@media (max-width: 960px) {
   html.palet-maquette .tech-poort.mq-tech-poort-vol {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 960px) {
   html.palet-maquette .tech-band .tech-band-extra.is-open {
     border-radius: 0 0 20px 20px;
     border: 0;
@@ -2099,7 +2099,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] :is(.tech-band-tijd, .rw-sta
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   html.palet-maquette .tech-poort {
     margin: 16px auto;
     padding: 20px 18px 22px;

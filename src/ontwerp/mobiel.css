@@ -50,4 +50,5 @@
      tabellen, media, knoppen, velden en vaste px-breedtes houden hun eigen regels hierboven. Specificiteit blijft 0. */
   :where(html[data-mobiel-breedte-veilig]) :where(.canonical-content, .venster-inhoud, .modal, .page, .auth-card, .mcp-consent-dialog) > :where(div, section, article, header, footer, main, nav, aside, form) { max-width:100%; }
   :where(html[data-mobiel-breedte-veilig]) :where(.canonical-content, .venster-inhoud, .modal, .page, .auth-card, .mcp-consent-dialog) :where(pre, figure, fieldset) { max-width:100%; }
+  .puls-icoon-knop.mel-ikoon-knop.heeft-zichtbare-tekst { min-height:var(--tik-hoogte, 44px); height:auto; padding:8px 14px; }
 }

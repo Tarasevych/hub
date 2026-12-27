@@ -17,7 +17,7 @@ export async function main(): Promise<number> {
   const { check, einde } = checker('upd-008-mail-menu-ruimtes-20261119');
 
   // 1. CSS пошти: при фіксованому розгорнутому меню (.sidebar-pinned) пошта зсувається на 316px без перекриття.
-  const menuV2 = lees('src/menu-v2.css');
+  const menuV2 = lees('src/menu-v2.css') + '\n' + lees('src/mail/mail-kern.css');
   const gelaagd = lees('src/mail/mail-kern.css');
   const lezer = lees('src/mail/mail-lezer-opstel.css');
   const werkruimteCss = lees('src/mail/mail-kern.css');

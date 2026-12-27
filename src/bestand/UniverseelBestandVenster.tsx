@@ -9,7 +9,6 @@ import { formaatVan } from '../../shared/bestandsformaten';
 import { verbindUniverseelBestand, wisWachtendeBestanden, VOORBEELD_MAX_BYTES,
   MAX_OPEN_VENSTERS, openUniverseelBestand, type OpenBestand } from './universeel-bestand';
 import './universeel-bestand.css';
-import './universeel-bestand-maquette.css';
 // SPIL-WEERGAVE етап 4, НЕ ПЕРЕВІРЕНО (Claude Opus 5.5 (High) через Antigravity): за прапорцем bijlage-weergave-gedeeld-v1
 // смугу вікна замінює спільна шапка переглядача (окремим шматком; поки вантажиться — стара смуга). Без прапорця все як раніше.
 import { useVlag } from '../functievlag-lezen';

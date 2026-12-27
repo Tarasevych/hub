@@ -967,7 +967,7 @@ export async function main(): Promise<number> {
   // 3g. Заборона авто-читання при відкритті гілки + IntersectionObserver + session anchoring + gesprek-opmaak.css + replyToMessageId
   const gesprekInhoudSrc = lees('src/MailGesprekInhoud.tsx');
   const werkruimteSrc = lees('src/MailWerkruimte.tsx');
-  const gesprekCss = zc(lees('src/mail/gesprek-opmaak.css'));
+  const gesprekCss = zc(lees('src/mail/mail-lezer-opstel.css'));
   const uitgaandSrc = lees('src/mail/uitgaande-post-achtergrond.ts');
   const openMsgIdx = werkruimteSrc.indexOf('openMessageById');
   const openMsgSlice = openMsgIdx >= 0 ? werkruimteSrc.slice(openMsgIdx, openMsgIdx + 1200) : '';

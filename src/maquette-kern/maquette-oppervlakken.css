@@ -1844,13 +1844,6 @@ html.palet-maquette .canonical-chrome:not(#_mq) .mq-naar-boven:hover {
       ВСЕРЕДИНІ .canonical-content:not(:has(.mr-mq))
    ═══════════════════════════════════════════════════════════════════════════ */
 
-html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome:not(#_mq) .canonical-content:not(:has(.mr-mq)) :where(.block, .card, .stat-card, .hub-card, .settings-card, [class$="-card"]):not(.auth-card):not([role="dialog"]):not(.google-mail-workspace *):not(.mq-kaart *) {
-  border: 1px solid var(--mq-rand);
-  border-radius: 12px;
-  background: var(--mq-oppervlak);
-  box-shadow: var(--mq-schaduw-zacht);
-}
-
 html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .canonical-content:not(:has(.mr-mq)) table {
   border-collapse: separate;
   border-spacing: 0;
@@ -1962,15 +1955,6 @@ html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .can
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: none;
-  }
-
-  .mail-top-command-bar > .mq-anker-onderbalk {
-    position: relative;
-    top: auto;
-    z-index: auto;
-    flex: 0 1 auto;
-    min-width: 0;
-    margin: 0;
   }
 
   .mq-onderbalk-trekker {

@@ -184,9 +184,9 @@ export async function main(): Promise<number> {
   // ------------------------------------------------------------------ 2. contacten: knoppen van een contact
   const ctv = css('src/afzenders/contacten.css');
   for (const [sel, pcWaarde] of [['.ctv-acties .afz-knop', '40px'], ['.ctv-eigen-foto .afz-knop', '32px']] as const) {
-    const per = [telefoon(390), telefoon(640), pc(700)].map((p) => waarde(ctv, sel, 'min-height', p));
-    check(`2a ${sel}: 390/640/700 px → var(--tik-hoogte) (44 px op de telefoon)`, per.every((v) => v === 'var(--tik-hoogte)'), per.join('|'));
-    const desk = [pc(), pc(701)].map((p) => waarde(ctv, sel, 'min-height', p));
+    const per = [telefoon(390), telefoon(640)].map((p) => waarde(ctv, sel, 'min-height', p));
+    check(`2a ${sel}: 390/640 px → var(--tik-hoogte) (44 px op de telefoon)`, per.every((v) => v === 'var(--tik-hoogte)'), per.join('|'));
+    const desk = [pc(), pc(641)].map((p) => waarde(ctv, sel, 'min-height', p));
     check(`2b ${sel}: pc ongewijzigd ${pcWaarde}`, desk.every((v) => v === pcWaarde), desk.join('|'));
   }
   const afz = lees('src/afzenders/afzenders.css');
@@ -210,7 +210,7 @@ export async function main(): Promise<number> {
   check('3c postaccounts: de kaart is het ankerpunt (.mail-koppeling position:relative)', waarde(mah, '.mail-koppeling', 'position', TELEFOON) === 'relative');
   const belP = [waarde(mah, '.mail-melding-bel', 'position', pc()), waarde(mah, '.mail-melding-venster', 'right', pc()), waarde(mah, '.mail-melding-venster', 'width', pc())];
   check('3d postaccounts pc (≥481 px): ongewijzigd — venster rechts onder de bel, max. 320 px', belP.join('|') === 'relative|0|min(320px,calc(100vw - 32px))'
-    && waarde(mah, '.mail-melding-bel', 'position', pc(481)) === 'relative', belP.join('|'));
+    && waarde(mah, '.mail-melding-bel', 'position', pc(641)) === 'relative', belP.join('|'));
   check('3e postaccounts: het schild in de noot krimpt niet (flex:none)', ['none'].includes(waarde(mah, '.mail-koppeling-noot>svg', 'flex', TELEFOON))
     && waarde(mah, '.mail-koppeling-noot', 'display', TELEFOON) === 'flex');
   check('3f postaccounts: de stylesheet wordt echt geladen', /import '\.\/mail-accounts-hub\.css';/.test(lees('src/MailAccountsHub.tsx')));

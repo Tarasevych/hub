@@ -46,8 +46,6 @@
   .canonical-chrome:not(.sidebar-drawer-mode).sidebar-hover .canonical-sidebar{background:color-mix(in srgb,var(--panel) 100%,var(--bg));box-shadow:14px 0 38px color-mix(in srgb,#000 18%,transparent);z-index:260}
   .canonical-chrome:not(.sidebar-pinned):not(.sidebar-drawer):not(.sidebar-drawer-mode):not([data-focus-mode='mail']) .canonical-workspace{padding-left:var(--zijbalk-rail)}
   .canonical-chrome:not(.sidebar-drawer-mode) .canonical-sidebar-edge-zone{width:calc(var(--zijbalk-rail) - 36px)}
-  .canonical-chrome:not(.sidebar-pinned):not(.sidebar-drawer-mode) .google-mail-reader-backdrop{left:var(--zijbalk-rail)}
-  .canonical-chrome.sidebar-pinned:not(.sidebar-drawer-mode):not([data-dock='rechts']):not([data-dock='boven']):not([data-dock='onder']) :is(.google-mail-reader-backdrop, .google-mail-attachment-backdrop){left:min(316px,calc(100vw - var(--zijbalk-rail)))}
 }
 .zijbalk-scrollvak{position:relative;display:flex;flex-direction:column;flex:1;min-height:0}
 .zijbalk-scrollvak>.canonical-service-list{flex:1;min-height:0}
@@ -59,6 +57,7 @@
 
 /* --------------------------------------------------------------- scrollpijlen */
 .zijbalk-pijl{position:absolute;inset-inline:0;z-index:3;display:flex;justify-content:center;height:30px;pointer-events:none;opacity:0;transition:opacity .16s ease}
+.canonical-chrome.sidebar-expanded .zijbalk-pijl{justify-content:flex-end;padding-inline-end:8px}
 .zijbalk-pijl.boven{top:0;align-items:flex-start;background:linear-gradient(var(--zijbalk-bg) 35%,color-mix(in srgb,var(--zijbalk-bg) 0%,transparent))}
 .zijbalk-pijl.onder{bottom:0;align-items:flex-end;background:linear-gradient(color-mix(in srgb,var(--zijbalk-bg) 0%,transparent),var(--zijbalk-bg) 65%)}
 .zijbalk-pijl[data-zichtbaar='true']{opacity:1}
@@ -99,25 +98,24 @@
    klassiek: rustig monochroom; bij aanwijzen en voor het actieve item verschijnt de kleur van het onderdeel (actief iets groter). */
 .canonical-chrome .canonical-local-pages{--a-item:var(--a2,var(--a,var(--accent)))}
 .canonical-chrome .canonical-service-button:hover .menu-lucide-glyph,.canonical-chrome .canonical-service-button:focus-visible .menu-lucide-glyph{color:var(--a,var(--accent))}
-.canonical-chrome .canonical-local-page-button:hover :is(.menu-lucide-glyph, .mail-sidebar-icon-state svg, .lucide),.canonical-chrome .canonical-local-page-button:focus-visible :is(.menu-lucide-glyph, .mail-sidebar-icon-state svg, .lucide){color:var(--a-item)}
+.canonical-chrome .canonical-local-page-button:hover :is(.menu-lucide-glyph, .lucide), .canonical-chrome .canonical-local-page-button:focus-visible :is(.menu-lucide-glyph, .lucide){color:var(--a-item)}
 .canonical-chrome .canonical-service-button:hover,.canonical-chrome .canonical-local-page-button:hover{background:color-mix(in srgb,var(--a,var(--accent)) 8%,var(--zb-hover))}
 .canonical-chrome .canonical-service-group.active>.canonical-service-main-row>.canonical-service-button .menu-lucide-glyph{color:var(--a,var(--accent));stroke-width:2.15;transform:scale(1.12)}
-.canonical-chrome .canonical-local-page-button.active :is(.menu-lucide-glyph, .mail-sidebar-icon-state svg){color:var(--a-item);stroke-width:2.15;transform:scale(1.12)}
+.canonical-chrome .canonical-local-page-button.active .menu-lucide-glyph{color:var(--a-item);stroke-width:2.15;transform:scale(1.12)}
 .canonical-chrome .canonical-service-group.active>.canonical-service-main-row>.canonical-service-button{background:color-mix(in srgb,var(--a,var(--accent)) 14%,transparent)}
 .canonical-chrome .canonical-local-page-button.active{background:color-mix(in srgb,var(--a-item) 16%,transparent)}
 .canonical-chrome .canonical-service-group.active>.canonical-service-main-row>.canonical-service-button .canonical-service-label{color:var(--text)}
-.canonical-chrome .mail-sidebar-icon-state svg{transition:color .18s ease,transform .18s ease}
 
 /* kleurrijk: elk onderdeel ALTIJD in zijn eigen kleur (icoon); subitems in de zachtere tint van dezelfde kleur */
 .canonical-chrome[data-icoon-stijl='kleur'] .canonical-service-button .menu-lucide-glyph{color:var(--a,var(--accent))}
-.canonical-chrome[data-icoon-stijl='kleur'] .canonical-local-page-button :is(.menu-lucide-glyph, .mail-sidebar-icon-state svg, .lucide){color:var(--a-item)}
+.canonical-chrome[data-icoon-stijl='kleur'] .canonical-local-page-button :is(.menu-lucide-glyph, .lucide){color:var(--a-item)}
 .canonical-chrome[data-icoon-stijl='kleur'] .canonical-service-button:hover,.canonical-chrome[data-icoon-stijl='kleur'] .canonical-local-page-button:hover{background:color-mix(in srgb,var(--a,var(--accent)) 12%,var(--zb-hover))}
 /* ICONEN-001 (16.11.2026): «У відтінку» — усі піктограми меню завжди в улюбленому відтінку (акцент облікового запису; без обраного відтінку — акцент палітри).
    Кольори служб і власні кольори пунктів у меню не діють; :not(#_is1) перемагає правила [data-accent] вище.
    «In tint»: alle menu-iconen altijd in de voorkeurstint (accountaccent; zonder tint het paletaccent). Dienstkleuren gelden dan niet in het menu. */
 .canonical-chrome[data-icoon-stijl='tint'] .canonical-sidebar:not(#_is1),.canonical-chrome[data-icoon-stijl='tint'] .canonical-sidebar *:not(#_is1){--a:var(--accent);--a2:color-mix(in srgb,var(--accent) 78%,var(--muted));--a-item:var(--a2)}
 .canonical-chrome[data-icoon-stijl='tint'] .canonical-service-button .menu-lucide-glyph{color:var(--accent)}
-.canonical-chrome[data-icoon-stijl='tint'] .canonical-local-page-button :is(.menu-lucide-glyph,.mail-sidebar-icon-state svg,.lucide){color:var(--a-item)}
+.canonical-chrome[data-icoon-stijl='tint'] .canonical-local-page-button :is(.menu-lucide-glyph, .lucide){color:var(--a-item)}
 .canonical-chrome[data-icoon-stijl='tint'] .canonical-service-button:hover,.canonical-chrome[data-icoon-stijl='tint'] .canonical-local-page-button:hover{background:color-mix(in srgb,var(--accent) 12%,var(--zb-hover))}
 
 /* --------------------------------------------------------------- smal: ALLES een cirkel zonder tekst (ook actief, ook e-mail) */
@@ -130,20 +128,11 @@
 .canonical-chrome:not(.sidebar-expanded) .canonical-local-pages:empty{display:none}
 .canonical-chrome:not(.sidebar-expanded) .canonical-local-pages{justify-items:center;box-sizing:border-box;width:44px;min-width:0;margin:2px auto 6px;padding:4px 0;border-radius:22px;background:color-mix(in srgb,var(--a,var(--accent)) 7%,color-mix(in srgb,var(--surface) 70%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--a,var(--accent)) 14%,transparent)}
 .canonical-chrome:not(.sidebar-expanded) .canonical-local-pages .canonical-local-page-button{display:grid;grid-template-columns:1fr;place-items:center;box-sizing:border-box;width:36px;min-width:36px;max-width:36px;height:36px;min-height:36px;margin:1px auto;padding:0;border-radius:50%;overflow:hidden}
-.canonical-chrome:not(.sidebar-expanded) .canonical-local-pages :is(.menu-lucide-glyph, .mail-sidebar-icon-state svg, .canonical-local-page-button>svg){width:17px;height:17px;min-width:17px}
-.canonical-chrome:not(.sidebar-expanded) .canonical-local-pages :is(.canonical-menu-icon-slot, .mail-sidebar-icon-state){display:grid;place-items:center;width:20px;height:20px;margin:0}
+.canonical-chrome:not(.sidebar-expanded) .canonical-local-pages :is(.menu-lucide-glyph, .canonical-local-page-button>svg){width:17px;height:17px;min-width:17px}
+.canonical-chrome:not(.sidebar-expanded) .canonical-local-pages .canonical-menu-icon-slot{display:grid;place-items:center;width:20px;height:20px;margin:0}
 /* alleen tekst/tellers verbergen — het icoon (ook de eigen e-mailiconen) blijft */
-.canonical-chrome:not(.sidebar-expanded) .canonical-local-page-button>:not(.canonical-menu-icon-slot):not(.mail-sidebar-icon-state):not(svg):not(.menu-brand-glyph){display:none}
 /* e-mail levert een eigen submenu: zelfde cirkels, gecentreerd in de strook */
-.canonical-chrome:not(.sidebar-expanded) .canonical-local-navigation-slot .mail-sidebar-navigation{justify-items:center;width:100%;gap:1px}
-.canonical-chrome:not(.sidebar-expanded) .canonical-local-navigation-slot :is(.mail-sidebar-divider, .mail-sidebar-status){display:none}
-.canonical-chrome:not(.sidebar-expanded) .mail-sidebar-edit-menu{border:1px dashed color-mix(in srgb,var(--a-item) 40%,var(--line))}
 /* «Написати лист»: smal een gevulde cirkel (kleur van E-mail) zonder tekst; de animatie (envelop → pen) blijft */
-.canonical-chrome .mail-compose-pill{background:var(--a,#2d6a6d);color:var(--a-op,#fff);transition:background-color .18s ease,box-shadow .18s ease,transform .18s ease}
-.canonical-chrome .mail-compose-pill:hover:not(:disabled),.canonical-chrome .mail-compose-pill:focus-visible{box-shadow:0 3px 10px color-mix(in srgb,var(--a,#2d6a6d) 40%,transparent)}
-.canonical-chrome:not(.sidebar-expanded) .mail-compose-pill{justify-content:center;box-sizing:border-box;width:36px;min-width:36px;height:36px;margin:1px auto 4px;padding:0;gap:0;border-radius:50%;font-size:0;line-height:0;overflow:hidden}
-.canonical-chrome:not(.sidebar-expanded) .mail-compose-pill:hover:not(:disabled){transform:scale(1.06)}
-.canonical-chrome:not(.sidebar-expanded) .mail-compose-pill-icon{width:17px;height:17px}
 
 /* breed: een pil die alleen icoon + tekst omvat */
 /* breed: ook het eigen submenu van E-mail krijgt de getinte verbindingslijn (zoals de andere submenu's) */
@@ -156,7 +145,7 @@
 .canonical-chrome.sidebar-expanded .canonical-local-pages:not(.canonical-local-navigation-slot) small{margin-right:0;margin-left:6px}
 .canonical-chrome .canonical-service-button:focus-visible,.canonical-chrome .canonical-local-page-button:focus-visible{outline:2px solid color-mix(in srgb,var(--a,var(--accent)) 70%,transparent);outline-offset:1px}
 
-@media(prefers-reduced-motion:reduce){.zijbalk-pijl,.canonical-chrome .menu-lucide-glyph,.canonical-chrome .mail-compose-pill{transition:none}.canonical-chrome .canonical-service-group.active .menu-lucide-glyph,.canonical-chrome .canonical-local-page-button.active svg,.canonical-chrome .mail-compose-pill:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.zijbalk-pijl,.canonical-chrome .menu-lucide-glyph{transition:none}.canonical-chrome .canonical-service-group.active .menu-lucide-glyph,.canonical-chrome .canonical-local-page-button.active svg{transform:none}}
 
 /* --------------------------------------------------------------- Instellingen → Меню */
 .zijbalk-instellingen{display:grid;gap:14px;margin:0 0 18px}
@@ -396,16 +385,12 @@ html.menu-sleept,html.menu-sleept *{cursor:grabbing}
   .canonical-chrome.canonical-chrome[data-dock='rechts'] .canonical-sidebar-edge-zone{inset:0 0 0 auto}
   .canonical-chrome.canonical-chrome[data-dock='rechts'] .canonical-workspace{padding-left:24px;padding-right:var(--zijbalk-rail)}
   .canonical-chrome.canonical-chrome[data-dock='rechts'].sidebar-pinned .canonical-workspace{padding-right:340px}
-  .canonical-chrome.canonical-chrome[data-dock='rechts']:has(.mail-functional.google-workspace-active) .canonical-workspace{padding-left:0;padding-right:var(--zijbalk-rail)}
-  .canonical-chrome.canonical-chrome[data-dock='rechts'].sidebar-pinned:has(.mail-functional.google-workspace-active) .canonical-workspace{padding-left:0;padding-right:min(316px,calc(100vw - var(--zijbalk-rail)))}
   .canonical-chrome.canonical-chrome[data-dock='rechts'][data-focus-mode='mail'] .canonical-workspace{padding-right:24px}
   .canonical-chrome.canonical-chrome[data-dock='rechts'] .canonical-account-anchor{right:calc(var(--zijbalk-rail) + 12px)}
   .canonical-chrome.canonical-chrome[data-dock='rechts'].sidebar-pinned .canonical-account-anchor{right:330px}
   .canonical-chrome.canonical-chrome[data-dock='rechts'] .canonical-notification-toast{right:calc(var(--zijbalk-rail) + 18px)}
   .canonical-chrome.canonical-chrome[data-dock='rechts'].sidebar-pinned .canonical-notification-toast{right:358px}
   .canonical-chrome.canonical-chrome[data-dock='rechts'] .zijbalk-werkbalk-paneel{left:auto;right:calc(var(--zijbalk-rail) + 6px)}
-  .canonical-chrome.canonical-chrome[data-dock='rechts'] .google-mail-reader-backdrop{left:0;right:var(--zijbalk-rail)}
-  .canonical-chrome.canonical-chrome[data-dock='rechts'].sidebar-pinned :is(.google-mail-reader-backdrop, .google-mail-attachment-backdrop){left:0;right:min(316px,calc(100vw - var(--zijbalk-rail)))}
   .canonical-chrome.canonical-chrome[data-dock='rechts'].sidebar-expanded :is(.canonical-local-pages:not(.canonical-local-navigation-slot),.canonical-local-navigation-slot){margin:0 22px 6px 0;padding-left:0;padding-right:8px;border-left:0;border-right:2px solid color-mix(in srgb,var(--a,var(--accent)) 28%,var(--line))}
 
   /* ---- dock boven/onder (Mac/tablet): iconen in een zwevende balk, transparantie via --dock-dekking */
@@ -434,10 +419,7 @@ html.menu-sleept,html.menu-sleept *{cursor:grabbing}
      NL: ruimte voor het zwevende dock bij scrollIntoView, ankers en Tab. */
   html:has(.canonical-chrome.canonical-chrome[data-dock='onder']),.canonical-chrome.canonical-chrome[data-dock='onder'] .canonical-workspace{scroll-padding-bottom:calc(var(--dock-hoogte,62px) + 24px)}
   html:has(.canonical-chrome.canonical-chrome[data-dock='boven']),.canonical-chrome.canonical-chrome[data-dock='boven'] .canonical-workspace{scroll-padding-top:calc(var(--dock-hoogte,62px) + 24px)}
-  .canonical-chrome.canonical-chrome[data-dock='boven'] .mail-top-command-bar{top:calc(var(--dock-hoogte) + 16px)}
-  .canonical-chrome.canonical-chrome[data-dock='boven'] :is(.mail-search-filter-surface, .mail-advanced-search){top:calc(var(--dock-hoogte) + 66px)}
   .canonical-chrome.canonical-chrome[data-dock='onder'] .canonical-connection-banner{bottom:calc(var(--dock-hoogte) + 26px)}
-  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) .google-mail-reader-backdrop{left:0}
   /* vergroting: alleen schaal (geen herschikking), met marge zodat buren opschuiven */
   .canonical-chrome[data-dock-vergroting='ja'] .canonical-service-main-row>.canonical-service-button{transform:scale(var(--dock-schaal,1));margin-inline:calc((var(--dock-schaal,1) - 1) * 18px);transition:transform .12s ease-out,margin .12s ease-out}
   .canonical-chrome.canonical-chrome[data-dock='onder'][data-dock-vergroting='ja'] .canonical-service-main-row>.canonical-service-button{transform-origin:center bottom}
@@ -452,10 +434,6 @@ html.menu-sleept,html.menu-sleept *{cursor:grabbing}
   .canonical-chrome.canonical-chrome:not(.sidebar-expanded) .dock-paneel :is(button, a) .canonical-local-label{justify-self:start;max-width:100%}
   /* eigen navigatie van Пошта in het dockpaneel: de smalle-rail-regels (iconen in een kolom) terugdraaien */
   .canonical-chrome.canonical-chrome .dock-paneel .canonical-local-navigation-slot{display:block;width:100%;max-width:none;margin:0;padding:0;border:0;background:none;box-shadow:none}
-  .canonical-chrome.canonical-chrome .dock-paneel .canonical-local-navigation-slot .mail-sidebar-navigation{justify-items:stretch;width:100%}
-  .canonical-chrome.canonical-chrome .dock-paneel .mail-sidebar-nav-button{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;justify-items:start;width:100%;min-width:0;max-width:none;height:auto;min-height:34px;padding:0 10px 0 4px;border-radius:999px}
-  .canonical-chrome.canonical-chrome .dock-paneel .mail-sidebar-nav-button small{justify-self:end}
-  .canonical-chrome.canonical-chrome .dock-paneel .mail-compose-pill{width:auto;min-width:0;height:38px;margin:2px 0 6px;padding:0 14px;gap:8px;border-radius:999px;font-size:.85rem;line-height:1.2}
 }
 @media(prefers-reduced-motion:reduce){.canonical-chrome[data-dock-vergroting='ja'] .canonical-service-main-row>.canonical-service-button{transform:none!important;margin-inline:0!important;transition:none}}
 /* Налаштування → Меню: «Розташування й порядок меню» */
@@ -490,7 +468,7 @@ html.menu-sleept,html.menu-sleept *{cursor:grabbing}
 .canonical-chrome .menu-snelbalk .canonical-service-button .menu-lucide-glyph{color:var(--a,var(--accent))}
 .canonical-chrome .menu-snelbalk .canonical-local-page-button :is(.menu-lucide-glyph, .lucide){color:var(--a-item,var(--a,var(--accent)))}
 .canonical-chrome [data-eigen-kleur='ja']>.canonical-service-main-row>.canonical-service-button .menu-lucide-glyph{color:var(--a,var(--accent))}
-.canonical-chrome .canonical-local-page-button[data-eigen-kleur='ja'] :is(.menu-lucide-glyph, .mail-sidebar-icon-state svg, .lucide){color:var(--a-item,var(--a,var(--accent)))}
+.canonical-chrome .canonical-local-page-button[data-eigen-kleur='ja'] :is(.menu-lucide-glyph, .lucide){color:var(--a-item,var(--a,var(--accent)))}
 .canonical-chrome .menu-start-tegel[data-eigen-kleur='ja'] .menu-lucide-glyph{color:var(--a,var(--accent))}
 /* Ingeklapt is alleen het icoon zichtbaar: een gekleurde stip bij het icoon maakt het verschil ook dan duidelijk (en bij een
    monochroom icoon of hoog contrast). Alleen voor de snelbalk en voor zelf gekozen kleuren — niet voor het hele menu. */

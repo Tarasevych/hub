@@ -30,6 +30,7 @@
    екрана. --am3-portaal-max ставить CanoniekAccountMenu.tsx (висота вікна мінус верх меню); ділимо на масштаб меню (--am3-scale).
    NL: v3-paneel op de pc: hoogte volgens inhoud, bij een laag venster scrollt de kaart zelf binnen de afgeronde hoeken. */
 .canonical-account-portal .canonical-account-menu[data-account-menu-v3] .canonical-account-panel{max-height:calc(var(--am3-portaal-max,calc(100dvh - 80px)) / var(--am3-scale,1));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.canonical-account-menu:not([data-signed-out='true']) .canonical-avatar-trigger{border-radius:50%}
 /* MOBIEL 21.10.2026 (stand «kleine-knop» < 40/44 px, «kleine-letter» < 12 px): tikvlak via min-height/padding = var(--tik-hoogte), geen opgeblazen iconen. */
 @media (max-width: 640px){
   /* камера на фото: 30×44 (овал) → тикова зона 44×44, видиме коло лишається 30 px (прозора рамка + background-clip) */

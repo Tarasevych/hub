@@ -73,8 +73,9 @@ button:where(:not([class])) { color:inherit; border-radius:var(--straal-s); }
 :where(.puls-icoon-knop.mel-ikoon-knop)::after {
   content:''; position:absolute; inset:-5px; border-radius:11px;
 }
-:where(.puls-icoon-knop.mel-ikoon-knop.heeft-zichtbare-tekst) {
-  width:auto; min-width:30px; height:32px; min-height:32px; padding:0 11px;
+.puls-icoon-knop.mel-ikoon-knop.heeft-zichtbare-tekst {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  width:auto; min-width:32px; height:34px; min-height:34px; padding:0 12px;
 }
 :where(.puls-icoon-symbool) { display:inline-grid; place-items:center; line-height:0; flex:none; }
 :where(.puls-icoon-symbool) > svg { width:16px; height:16px; }
@@ -194,7 +195,7 @@ textarea { min-height:calc(var(--tik-hoogte) * 2); resize:vertical; }
 
 /* Єдиний векторний кутик розгортання (16×16, лінія 2 px, заокруглені кінці) для розкривних блоків <details > summary>,
    які не є іконковими кнопками меню і не містять власної піктограми шеврона. */
-:where(details:not(.mr-mq *, .mail-viewer-overflow, .foto-album-meer, .google-mail-reader-more, .mail-selection-picker, .mail-selection-mobile-more, .mail-selection-action-menu, .mail-reader-weergave, .mail-provider-waarom, .ctv-bronnen, [class*='-onderbalk-meer']))
+:where(details:not(.mr-mq *, .foto-album-meer, .ctv-bronnen, [class*='-onderbalk-meer']))
   > :where(summary:not(:has(> svg:only-child, svg.lucide-chevron-down, svg.lucide-chevron-right, svg.lucide-chevron-up, .expand-chevron, [class*='pijl'], [class*='chev'], [class*='caret'])):not([data-tooltip]):not([data-geen-pijl]))::after {
   content:'';
   flex:0 0 16px;
@@ -207,7 +208,7 @@ textarea { min-height:calc(var(--tik-hoogte) * 2); resize:vertical; }
   mask:var(--icoon-pijl-omlaag) center / contain no-repeat;
   transition:transform 180ms ease, color 180ms ease;
 }
-:where(details[open]:not(.mr-mq *, .mail-viewer-overflow, .foto-album-meer, .google-mail-reader-more, .mail-selection-picker, .mail-selection-mobile-more, .mail-selection-action-menu, .mail-reader-weergave, .mail-provider-waarom, .ctv-bronnen, [class*='-onderbalk-meer']))
+:where(details[open]:not(.mr-mq *, .foto-album-meer, .ctv-bronnen, [class*='-onderbalk-meer']))
   > :where(summary:not(:has(> svg:only-child, svg.lucide-chevron-down, svg.lucide-chevron-right, svg.lucide-chevron-up, .expand-chevron, [class*='pijl'], [class*='chev'], [class*='caret'])):not([data-tooltip]):not([data-geen-pijl]))::after {
   transform:rotate(180deg);
 }

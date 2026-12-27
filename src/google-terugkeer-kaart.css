@@ -18,7 +18,7 @@
   font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-scherm {
+html.theme-dark .mr-google-terug-scherm {
   background: var(--bg, #14181d);
   color: var(--text, #f3f6f8);
 }
@@ -36,7 +36,7 @@
   text-align: left;
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-kaart {
+html.theme-dark .mr-google-terug-kaart {
   background: var(--panel, #20262d);
   border-color: var(--line, #46515c);
   box-shadow: var(--schaduw-2, 0 22px 54px rgba(0, 0, 0, 0.42));
@@ -71,7 +71,7 @@
   color: var(--muted, #5a6672);
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-boventitel {
+html.theme-dark .mr-google-terug-boventitel {
   color: var(--muted, #b7c0c8);
 }
 
@@ -94,7 +94,7 @@
   color: var(--text, #17212b);
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-scherm h1.mr-google-terug-titel {
+html.theme-dark .mr-google-terug-scherm h1.mr-google-terug-titel {
   color: var(--text, #f3f6f8);
 }
 
@@ -140,13 +140,12 @@
   outline-offset: 2px;
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-scherm .mr-google-terug-kaart .mr-google-terug-titelrij button.mr-google-terug-info-knop {
+html.theme-dark .mr-google-terug-scherm .mr-google-terug-kaart .mr-google-terug-titelrij button.mr-google-terug-info-knop {
   border-color: var(--line, #5b6775);
   color: var(--muted, #b7c0c8);
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-scherm .mr-google-terug-kaart .mr-google-terug-titelrij button.mr-google-terug-info-knop:hover,
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-scherm .mr-google-terug-kaart .mr-google-terug-titelrij button.mr-google-terug-info-knop:focus-visible {
+html.theme-dark .mr-google-terug-scherm .mr-google-terug-kaart .mr-google-terug-titelrij button.mr-google-terug-info-knop:hover, html.theme-dark .mr-google-terug-scherm .mr-google-terug-kaart .mr-google-terug-titelrij button.mr-google-terug-info-knop:focus-visible {
   border-color: var(--accent, #8dbab7);
   color: var(--accent, #8dbab7);
   background: color-mix(in srgb, var(--accent, #8dbab7) 14%, transparent);
@@ -159,7 +158,7 @@
   color: var(--muted, #5a6672);
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-kort {
+html.theme-dark .mr-google-terug-kort {
   color: var(--muted, #b7c0c8);
 }
 
@@ -230,8 +229,7 @@
   outline-offset: 2px;
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-knop-primair:hover,
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-knop-primair:focus-visible {
+html.theme-dark .mr-google-terug-knop-primair:hover, html.theme-dark .mr-google-terug-knop-primair:focus-visible {
   background: color-mix(in srgb, var(--accent, #8dbab7) 88%, var(--panel, #ffffff));
   color: var(--accentText, #102426);
 }
@@ -250,17 +248,16 @@
   outline-offset: 2px;
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-knop-secundair {
+html.theme-dark .mr-google-terug-knop-secundair {
   color: var(--text, #f3f6f8);
   border-color: var(--line, #46515c);
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-knop-secundair:hover,
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-knop-secundair:focus-visible {
+html.theme-dark .mr-google-terug-knop-secundair:hover, html.theme-dark .mr-google-terug-knop-secundair:focus-visible {
   background: var(--surface, #262d36);
 }
 
-@media (max-width: 359px) {
+@media (max-width: 640px) {
   .mr-google-terug-kaart {
     padding: 20px 16px 18px;
   }
@@ -292,7 +289,7 @@
   animation: mr-google-sluier-in 0.16s ease-out;
 }
 
-@media (min-width: 560px) {
+@media (min-width: 641px) {
   .mr-google-terug-sluier {
     align-items: center;
     padding: 20px;
@@ -324,7 +321,7 @@
   animation: mr-google-blad-op 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-@media (min-width: 560px) {
+@media (min-width: 641px) {
   .mr-google-terug-blad {
     width: min(100%, 400px);
     max-width: 400px;
@@ -335,7 +332,7 @@
   }
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-blad {
+html.theme-dark .mr-google-terug-blad {
   background: var(--panel, #20262d);
   color: var(--text, #f3f6f8);
   border-color: var(--line, #46515c);
@@ -361,7 +358,7 @@
   border-bottom: 1px solid var(--line, #dce1e6);
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-blad-kop {
+html.theme-dark .mr-google-terug-blad-kop {
   border-bottom-color: var(--line, #46515c);
 }
 
@@ -374,7 +371,7 @@
   color: var(--text, #17212b);
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-scherm .mr-google-terug-blad-kop h2 {
+html.theme-dark .mr-google-terug-scherm .mr-google-terug-blad-kop h2 {
   color: var(--text, #f3f6f8);
 }
 
@@ -411,8 +408,7 @@
   outline-offset: 2px;
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-scherm .mr-google-terug-blad button.mr-google-terug-blad-sluit:hover,
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-scherm .mr-google-terug-blad button.mr-google-terug-blad-sluit:focus-visible {
+html.theme-dark .mr-google-terug-scherm .mr-google-terug-blad button.mr-google-terug-blad-sluit:hover, html.theme-dark .mr-google-terug-scherm .mr-google-terug-blad button.mr-google-terug-blad-sluit:focus-visible {
   background: var(--surface, #262d36);
   color: var(--text, #f3f6f8);
 }
@@ -449,12 +445,12 @@
   color: var(--info, #1e40af);
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-punt-icoon.is-tijd {
+html.theme-dark .mr-google-terug-punt-icoon.is-tijd {
   background: color-mix(in srgb, var(--accent, #8dbab7) 18%, transparent);
   color: var(--accent, #8dbab7);
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-punt-icoon.is-schild {
+html.theme-dark .mr-google-terug-punt-icoon.is-schild {
   background: color-mix(in srgb, var(--info, #93c5fd) 18%, transparent);
   color: var(--info, #93c5fd);
 }
@@ -466,7 +462,7 @@
   color: var(--text, #17212b);
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-punt p {
+html.theme-dark .mr-google-terug-punt p {
   color: var(--text, #f3f6f8);
 }
 
@@ -477,7 +473,7 @@
   overflow: hidden;
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-codekaart {
+html.theme-dark .mr-google-terug-codekaart {
   background: var(--surface, #262d36);
   border-color: var(--line, #46515c);
 }
@@ -499,7 +495,7 @@
   color: var(--muted, #5a6672);
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-codelabel {
+html.theme-dark .mr-google-terug-codelabel {
   color: var(--muted, #b7c0c8);
 }
 
@@ -527,7 +523,7 @@
   color: inherit;
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-codewaarde {
+html.theme-dark .mr-google-terug-codewaarde {
   color: var(--text, #f3f6f8);
 }
 
@@ -568,7 +564,7 @@
   background: var(--ok-zacht, #dcfce7);
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-scherm .mr-google-terug-blad button.mr-google-terug-kopieer-icoon[data-gekopieerd='ja'] {
+html.theme-dark .mr-google-terug-scherm .mr-google-terug-blad button.mr-google-terug-kopieer-icoon[data-gekopieerd='ja'] {
   color: var(--ok, #6ee7b7);
   background: color-mix(in srgb, var(--ok, #6ee7b7) 18%, transparent);
 }
@@ -577,7 +573,7 @@
   border-top: 1px solid var(--line, #dce1e6);
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-meer {
+html.theme-dark .mr-google-terug-meer {
   border-top-color: var(--line, #46515c);
 }
 
@@ -596,7 +592,7 @@
   user-select: none;
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-meer summary {
+html.theme-dark .mr-google-terug-meer summary {
   color: var(--muted, #b7c0c8);
 }
 
@@ -611,7 +607,7 @@
   color: var(--text, #17212b);
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-meer summary:focus-visible {
+html.theme-dark .mr-google-terug-meer summary:focus-visible {
   outline-color: var(--accent, #8dbab7);
   color: var(--text, #f3f6f8);
 }
@@ -633,7 +629,7 @@
   color: var(--muted, #5a6672);
 }
 
-:is(html.theme-dark, html.theme-plum-dark) .mr-google-terug-meer-inhoud {
+html.theme-dark .mr-google-terug-meer-inhoud {
   color: var(--muted, #b7c0c8);
 }
 

@@ -71,7 +71,7 @@ test('M3-F03: клієнтські обгортки прапорців Хмар�
   const fotoVlag = lees('src/foto/foto-vlaggen.ts');
   assert.ok(fotoVlag.includes('mr:vlaggen-vernieuwd') || fotoVlag.includes('functievlag-lezen'));
 
-  const integraties = lees('src/cloud-vnext/onderdelen/Integraties.tsx');
+  const integraties = lees('src/cloud-vnext/onderdelen/bron-hulp.tsx') + '\n' + lees('src/cloud-vnext/onderdelen/Bron.tsx');
   assert.equal(integraties.includes('Автоматизації: заплановано'), false);
   assert.equal(integraties.includes('Automatiseringen: gepland'), false);
   assert.ok(integraties.includes('export function SleutelsChecklist'));

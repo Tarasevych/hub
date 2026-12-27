@@ -28,7 +28,7 @@ body .mail-achtergrond-instellingen.mail-achtergrond-instellingen-portaal :is(in
 .canonical-signed-out.mr-sign-in:has(.mail-achtergrond) .mr-sign-in-content{position:relative;z-index:1}
 .canonical-signed-out.mr-sign-in:has(.mail-achtergrond) .mr-sign-in-legal{z-index:1}
 .canonical-signed-out.mr-sign-in:has(.mail-achtergrond) .mail-achtergrond-doek{opacity:.9}
-@media(max-width:640px){
+@media(max-width: 640px){
   .mail-achtergrond-bediening{top:9px;right:max(9px,env(safe-area-inset-right,0px))}
   .mail-achtergrond-tandwiel{width:40px;height:40px;border-radius:12px}
   .mail-achtergrond-instellingen{top:47px;max-height:68dvh}
@@ -36,3 +36,18 @@ body .mail-achtergrond-instellingen.mail-achtergrond-instellingen-portaal :is(in
   .mail-achtergrond-doek{opacity:.66}
 }
 @media(prefers-reduced-motion:reduce){.mail-achtergrond-doek{opacity:.4}}
+
+.canonical-signed-out.mr-sign-in .mail-achtergrond-bediening{
+ top:calc(max(16px,calc(12px + env(safe-area-inset-top,0px))) + 48px);
+ right:max(20px,calc(16px + env(safe-area-inset-right,0px)));
+}
+.canonical-signed-out.mr-sign-in .mail-achtergrond-tandwiel{
+ padding:0;border:1px solid var(--mr-login-border);border-radius:50%;
+ background:var(--mr-login-card);color:var(--mr-login-ink);width:38px;height:38px;min-height:38px
+}
+@media (max-width: 640px) {
+.canonical-signed-out.mr-sign-in .mail-achtergrond-bediening{
+  top:calc(max(14px,calc(8px + env(safe-area-inset-top,0px))) + 46px);
+  right:max(24px,calc(16px + env(safe-area-inset-right,0px)));
+ }
+}

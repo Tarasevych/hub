@@ -729,7 +729,7 @@ html body .mail-reader-weergave > summary > svg.lz-weergave-icoon {
 }
 
 /* ---- telefoon / aanraakscherm / smal venster (mobiele laag: laatst in dit bestand) ---- */
-@media (pointer: coarse), (max-width: 720px) {
+@media (pointer: coarse), (max-width: 640px) {
   /* in het blad «Ще»: de zones lijnen uit met de knoppen erboven */
   html body .lz-weergave-blok .lz-weergave-keuzes.lz-zones {
     padding: 4px 0 8px;
@@ -805,7 +805,7 @@ html body .mail-reader-weergave > summary > svg.lz-weergave-icoon {
 
   /* het smalste scherm (320 px): de waarde in de kop van een zone mag op twee regels («Оригінал ·» / «ШІ вимк.») in plaats
      van afgekapt te worden */
-  @media (max-width: 359px) {
+  @media (max-width: 640px) {
     html body .lz-zone-waarde > span {
       overflow: visible;
       text-align: end;

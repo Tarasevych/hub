@@ -141,7 +141,7 @@
   min-height: var(--tik-hoogte, 44px);
 }
 
-@media (max-width: 599px) {
+@media (max-width: 640px) {
   .amv-sleutel-veld input,
   .amv-sleutel-veld textarea,
   .amv-profiel-select,

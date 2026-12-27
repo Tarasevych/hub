@@ -625,10 +625,6 @@ html:is(.palet-klassiek-wit, .palet-klassiek-zwart, [data-maquette-stijl="klassi
 }
 
 /* Стандартні картки, таблиці та вікна діалогів у класичній геометрії та щільності */
-html:is(.palet-klassiek-wit, .palet-klassiek-zwart, [data-maquette-stijl="klassiek"]):not([data-identiteit-maquette="aan"]) .canonical-chrome:not(#_mq) .canonical-content:not(:has(.mr-mq)) :where(.block, .card, .stat-card, .hub-card, .settings-card, [class$="-card"]):not(.auth-card):not([role="dialog"]):not(.google-mail-workspace *):not(.mq-kaart *) {
-  border-radius: var(--mq-straal-kaart);
-  box-shadow: var(--mq-schaduw-zacht);
-}
 
 html:is(.palet-klassiek-wit, .palet-klassiek-zwart, [data-maquette-stijl="klassiek"]):not([data-identiteit-maquette="aan"]) .canonical-chrome:not(#_mq) :is(dialog[open], .canonical-content:not(:has(.mr-mq)) [role="dialog"]) {
   border-radius: var(--mq-straal-kaart);

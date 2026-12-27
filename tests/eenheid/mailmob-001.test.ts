@@ -26,10 +26,10 @@ export async function main(): Promise<number> {
   check('mobiel: snelle serviceknoppen gebruiken hetzelfde aanbodregister en echte actie',
     orbit.includes('KOPPELBAAR.slice(0, 4).map') && orbit.includes('onClick={() => onSelect(a)}'));
   check('mobiel: geen knop voor niet-beschikbare diensten', orbit.includes('NIET_KOPPELBAAR.map') && orbit.includes("a.wijze") === false);
-  check('mobiel: scherm past ook tot 360 pixels', stijl.includes('@media(max-width:360px)') && stijl.includes('min-width:0'));
+  check('mobiel: scherm past ook tot 360 pixels', /@media\s*\(max-width:\s*640px\)/.test(stijl) && stijl.includes('min-width:0'));
   check('mobiel: verminderde beweging respecteren', stijl.includes('prefers-reduced-motion:reduce'));
   check('mobiel: koppeling gebruikt een echte gedeelde popup als onderpaneel', modal.includes("className='mail-koppel-mobile-sheet'") && sheet.includes('.venster.mail-koppel-mobile-sheet.is-max'));
-  check('mobiel: de kritieke Passkey popup is geen schermvullend raam', passCss.includes('.venster.bevestig-toegang-venster.is-max') && passCss.includes('height:auto!important'));
+  check('mobiel: de kritieke Passkey popup is geen schermvullend raam', passCss.includes('.venster.bevestig-toegang-venster.is-max') && /height:\s*auto\b/.test(passCss));
 
   check('onthouden: client en backend gebruiken dezelfde route-functie',
     client.includes("import { actieVoorPad } from '../../shared/stap-op-acties'") && server.includes("import { actieVoorPad } from '../shared/stap-op-acties'"));

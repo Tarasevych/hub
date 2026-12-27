@@ -115,16 +115,16 @@
 .ctv-historie time { color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* Mobiel en smal: lijst óf paneel. */
-@media (max-width: 1023px) {
+@media (max-width: 960px) {
   .ctv[data-detail-open="ja"] .ctv-lijst-vak, .ctv[data-detail-open="ja"] .ctv-gereedschap, .ctv[data-detail-open="ja"] .ctv-chips, .ctv[data-detail-open="ja"] .ctv-scan { display: none; }
   .ctv-detail .ctv-sluit { display: none; }
 }
-@media (min-width: 1024px) {
+@media (min-width: 961px) {
   .ctv[data-detail-open="ja"] .ctv-romp { grid-template-columns: minmax(0, 1fr) minmax(360px, 44%); align-items: start; }
   .ctv-detail { position: sticky; top: 12px; max-height: calc(100dvh - 24px); overflow: auto; }
   .ctv-detail .ctv-terug { display: none; }
 }
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .ctv { padding: 12px 12px 24px; }
   .ctv-scan { grid-template-columns: minmax(0, 1fr); }
   .ctv-scan-knoppen { justify-content: flex-start; }
@@ -171,7 +171,7 @@
 .ctv-melding-weg:focus-visible { outline: 2px solid var(--accent, #0e7c6b); outline-offset: 1px; }
 .ctv-melding-knoppen { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .ctv-melding-knoppen .ctv-scan-knoppen { justify-content: flex-start; }
-@media (max-width: 560px) { .ctv-melding { bottom: 84px; } }
+@media (max-width: 640px) { .ctv-melding { bottom: 84px; } }
 
 /* MAILSCAN-002 · Самостійний вибір для кожної скриньки; без перекриття на малому екрані. */
 .ctv-scan-voorkeuren{grid-column:1/-1;display:grid;gap:12px;min-width:0}
@@ -186,7 +186,7 @@
 .ctv-scan-keuzen select{width:100%;min-width:0;min-height:44px;border:1px solid var(--line,#ced6df);border-radius:10px;padding:8px;background:var(--panel,#fff);color:var(--text,#1d2b38);font:inherit}
 .ctv-scan-skrinka>.afz-knop{justify-self:start;max-width:100%;min-height:44px;white-space:normal}
 .ctv-scan-korte-melding{position:fixed;z-index:275;inset-inline-end:max(12px,env(safe-area-inset-right,0px));top:calc(84px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:9px;max-width:min(320px,calc(100vw - 24px));padding:10px 13px;border-radius:14px;border:1px solid var(--line,#cfdae7);background:var(--panel,#fff);color:var(--text,#243547);font-size:13px;line-height:1.4;box-shadow:0 8px 30px #17345220;pointer-events:none}
-@media(max-width:560px){.ctv-scan-korte-melding{top:calc(66px + env(safe-area-inset-top,0px));font-size:12px}}
+@media(max-width: 640px){.ctv-scan-korte-melding{top:calc(66px + env(safe-area-inset-top,0px));font-size:12px}}
 
 
 /* Live-audit 19.10 (F6): het conceptwidget van de mail (.mail-minimized-viewer, rechtsonder, vast) lag over «Керування» onderaan het paneel → extra ruimte onderaan zolang dat widget er is. */
@@ -195,4 +195,4 @@
 /* Telefoon: tikvlak 44 px (LAATSTE blok, 05.11.2026). `.ctv-acties .afz-knop{min-height:40px}` en `.ctv-eigen-foto .afz-knop{min-height:32px}`
    hierboven (0,2,0, op elke breedte) versloegen de mobiele regel van afzenders.css (`.afz-knop`, 0,1,0, ≤700 px): de 8 knoppen met
    icoon + tekst bleven 40 px (het vangnet van ontwerp/mobiel.css telt ze als icoonknop). Zelfde grens als afzenders.css; pc ongewijzigd. */
-@media (max-width:700px){.ctv-acties .afz-knop,.ctv-eigen-foto .afz-knop{min-height:var(--tik-hoogte)}}
+@media (max-width: 640px){.ctv-acties .afz-knop,.ctv-eigen-foto .afz-knop{min-height:var(--tik-hoogte)}}

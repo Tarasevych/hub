@@ -3,7 +3,7 @@ import{useEffect,useMemo,useState}from'react';
 import type{MailAttachmentPreview}from'./MailBijlageVoorbeeld';
 import{exportMailSpreadsheet,loadMailSpreadsheetContent,type MailSpreadsheetContent,type MailSpreadsheetSheet}from'./mail-rekenblad-inhoud';
 import{mailSpreadsheetCapability,type MailSpreadsheetExportFormat}from'./mail-rekenblad-mogelijkheden';
-import'./mail-rekenblad.css';
+import './mail/mail-werkbank.css';
 type Result={id:string;filename:string;contentType:string;blob:Blob};
 const base=(name:string)=>name.replace(/\.[^.]+$/,'').replace(/[\\/:*?"<>|\r\n]+/g,' ').trim()||'spreadsheet';
 export default function MailSpreadsheetEditor({lang,preview,onMinimize,onClose,onComplete}:{lang:'uk'|'nl';preview:MailAttachmentPreview;onMinimize:()=>void;onClose:()=>void;onComplete:(item:Result)=>void}){

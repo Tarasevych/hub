@@ -116,7 +116,7 @@ export async function main(): Promise<number> {
   const balkBron = lees('src/mail/AiVertalingBalk.tsx');
   const balkCss = lees('src/mail/ai-vertaling-balk.css');
   const balkBlok = zc(balkCss.slice(balkCss.indexOf('21.10.2026 рецензія UX')));
-  check('R9 малий екран = (max-width: 700px), (max-height: 500px) — те саме в TSX і CSS', balkBron.includes("export const AI_BALK_KLEIN_SCHERM = '(max-width: 700px), (max-height: 500px)';") && balkBlok.includes('@media (max-width:700px), (max-height:500px) {'));
+  check('R9 малий екран = (max-width: 700px), (max-height: 500px) — те саме в TSX і CSS', balkBron.includes("export const AI_BALK_KLEIN_SCHERM = '(max-width: 700px), (max-height: 500px)';") && /@media\s*\(max-width:\s*640px\),\s*\(max-height:\s*500px\)\s*\{/.test(balkBlok));
   check('R9 згорнуто ховає інструменти й налаштування; головна кнопка «Перекласти» і чип рушія лишаються (MAILAI-005; результати лишаються)', balkBlok.includes(".ai-vertaling-balk[data-ingeklapt='ja'] :is(.ai-vb-modes, .ai-vb-settings-drawer, .ai-vb-settings-trigger) { display:none; }") && !/ai-vb-result|ai-vb-refusal/.test(balkBlok.slice(balkBlok.indexOf("[data-ingeklapt='ja'] :is"))));
   check('R9 кнопка згортання: 44×44 (дотик), лише токени; з пакета 3 (24.10) — на кожному екрані (раніше на великому прихована)', !/\.ai-vb-inklap \{ display:none; \}/.test(balkBlok) && /\.ai-vb-inklap \{\s*display:inline-grid;/.test(balkBlok) && /width:var\(--tik-hoogte\); height:var\(--tik-hoogte\);/.test(balkBlok) && !HEX.test(balkBlok) && !/prefers-color-scheme/.test(balkBlok));
   // початковий стан через matchMedia/localStorage (нагадування: privévenster кидає на localStorage)

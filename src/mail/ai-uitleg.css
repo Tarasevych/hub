@@ -13,6 +13,6 @@
 .lz-ai-uitleg>summary{cursor:pointer;color:var(--text);font-size:12px;font-weight:650}
 .lz-ai-uitleg[open]>summary{margin-bottom:8px}
 .lz-weergave-paneel{max-height:min(78vh,640px);overflow-y:auto;overscroll-behavior:contain}
-@media (max-width:720px){
+@media (max-width: 640px){
   .ai-uitleg-knop{min-height:44px;flex:1 1 auto;justify-content:center}
 }

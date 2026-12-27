@@ -3,7 +3,7 @@
    de rechterkolom (aside) lag over de tegels, die daardoor niet aanklikbaar waren. Nu: twee kolommen alleen als er ruimte is,
    anders één kolom met de uitleg ónder de tegels. Alleen tokens; geen vaste breedtes > 360 px. */
 .mail-accounts-hub{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ruimte-5);padding:var(--ruimte-5);max-width:1400px;margin:0 auto;min-width:0;box-sizing:border-box}
-@media (min-width:1100px){.mail-accounts-hub{grid-template-columns:minmax(0,1fr) minmax(0,320px)}}
+@media (min-width: 961px){.mail-accounts-hub{grid-template-columns:minmax(0,1fr) minmax(0,320px)}}
 .mail-accounts-hoofd,.mail-accounts-kant{min-width:0}
 .mail-accounts-kant{display:flex;flex-direction:column;gap:var(--ruimte-4)}
 .mail-provider-rooster{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:var(--ruimte-3);align-items:start}
@@ -20,12 +20,12 @@ button.mail-provider-tegel:hover{border-color:color-mix(in srgb,var(--accent) 45
 .mail-provider-waarom{grid-column:1/-1;font-size:12px;color:var(--muted)}
 .mail-provider-waarom>summary{cursor:pointer;min-height:var(--tik-hoogte);display:flex;align-items:center;color:var(--text);font-weight:600;list-style:revert}
 .mail-provider-waarom>ul{margin:4px 0 0;padding-left:16px;line-height:1.45}
-@media (max-width:700px){
+@media (max-width: 640px){
   .mail-accounts-hub{padding:var(--ruimte-4) 0;gap:var(--ruimte-4)}
   .mail-provider-rooster{grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))}
 }
 /* Telefoon (≤ 480 px): één kolom, compacte tegel — logo links, tekst rechts op één of twee regels. */
-@media (max-width:480px){
+@media (max-width: 640px){
   .mail-provider-rooster{grid-template-columns:minmax(0,1fr);gap:var(--ruimte-2)}
   .mail-provider-tegel{grid-template-columns:36px minmax(0,1fr);align-items:center;column-gap:var(--ruimte-3);padding:var(--ruimte-3)}
   .mail-provider-onder{display:none}
@@ -77,5 +77,5 @@ button.mail-provider-tegel:hover{border-color:color-mix(in srgb,var(--accent) 45
 /* Smal scherm (05.11.2026): het venster hoort bij de KAART (.mail-koppeling is position:relative), niet bij de bel. Was het static,
    dan kreeg de bel (flex:none) de breedte van de tekst en bleef voor de adreskolom 0 px over: adres letter voor letter verticaal,
    venster 43 px buiten de kaart. top:auto = direct onder de belknop; links en rechts binnen de kaart. */
-@media (max-width:480px){.mail-melding-bel{position:static}.mail-melding-venster{position:absolute;left:var(--ruimte-3);right:var(--ruimte-3);top:auto;width:auto;margin-top:6px}}
+@media (max-width: 640px){.mail-melding-bel{position:static}.mail-melding-venster{position:absolute;left:var(--ruimte-3);right:var(--ruimte-3);top:auto;width:auto;margin-top:6px}}
 

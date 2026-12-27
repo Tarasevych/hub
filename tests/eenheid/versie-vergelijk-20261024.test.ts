@@ -298,7 +298,7 @@ export async function main(): Promise<number> {
   check('D CSS: alleen tokens — geen hex-, rgb()- of hsl()-kleuren', !/#[0-9a-fA-F]{3,8}\b/.test(css) && !/\b(?:rgba?|hsla?)\(/.test(css) && css.includes('var(--fout-zacht)') && css.includes('var(--ok-zacht)') && css.includes('var(--overlay)') && css.includes('var(--schaduw-3)'));
   check('D CSS: kop zonder Georgia (font-family:inherit), smal venster (< 560 px) onder elkaar via containerquery, past op 360 px, 44 px bij aanraken, laag boven de lezer',
     css.includes('html body .vv-venster .vv-kop h2{margin:0;font-family:inherit;') && css.includes('container:vv/inline-size') && css.includes('@container vv (max-width:559px)') && css.includes('.vv-rij{grid-template-columns:minmax(0,1fr);')
-    && css.includes('width:min(1120px,100%);max-width:100%') && css.includes('@media (max-width:560px)') && /@media \(pointer:coarse\)\{[^}]*\.vv-sluit\{width:44px;height:44px/.test(css) && css.includes('min-height:44px') && css.includes('z-index:760'));
+    && css.includes('width:min(1120px,100%);max-width:100%') && /@media \(max-width:\s*640px\)/.test(css) && /@media \(pointer:coarse\)\{[^}]*\.vv-sluit\{width:44px;height:44px/.test(css) && css.includes('min-height:44px') && css.includes('z-index:760'));
   check('D doorhalen en onderstrepen: ook zonder kleur te onderscheiden', /\.vv-tekst del,\.vv-weg\{[^}]*text-decoration:line-through/.test(css) && /\.vv-tekst ins,\.vv-nieuw\{[^}]*text-decoration:underline/.test(css));
 
   return einde();

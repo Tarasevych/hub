@@ -573,13 +573,6 @@ html.palet-maquette body .drive-viewer > header :is(a, button):hover {
   border-color: var(--mq-rand-sterk);
 }
 
-html.palet-maquette body .drive-viewer .mail-viewer-stage {
-  background:
-    radial-gradient(circle at 18% 14%, var(--mq-werk-gloed-a), transparent 54%),
-    radial-gradient(circle at 84% 86%, var(--mq-werk-gloed-b), transparent 58%),
-    color-mix(in srgb, var(--mq-bg) 88%, var(--mq-oppervlak));
-}
-
 /* ── 6. Календар і світлини Google (.suite-calendar, .suite-photos та обгортка AgendaFotos) ── */
 
 html.palet-maquette body :is(.suite-calendar, .suite-photos, .suite-media-connect) {
@@ -954,10 +947,7 @@ html.palet-maquette[data-maquette-stijl="klassiek"] body .drive-viewer > header 
   background: var(--mq-oppervlak-2);
 }
 
-html.palet-maquette[data-maquette-stijl="klassiek"] body :is(
-  .drive-viewer .drive-viewer-body,
-  .drive-viewer .mail-viewer-stage
-) {
+html.palet-maquette[data-maquette-stijl="klassiek"] body .drive-viewer .drive-viewer-body {
   background: var(--mq-bg);
 }
 

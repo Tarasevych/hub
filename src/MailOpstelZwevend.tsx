@@ -6,6 +6,7 @@ import { registerZone, queueRecompute, bindAvoidanceListeners } from './zwevend-
 // «Написати лист» klikt of een eerder geopend lokaal concept (leesConcept) wordt hersteld.
 const MailNewMessageDialog = lazy(() => import('./MailNieuwBerichtDialoog'));
 import { Plek } from './plaatsing/Plek';
+import './mail/mail-kern.css';
 import './toegankelijk.css';
 
 import { useIsMaquette } from './thema/gebruikThema';

@@ -9,7 +9,7 @@ import { securityBuildPlugin } from './scripts/beveiliging-bouw.mjs';
 import { extensieDownloadsPlugin } from './scripts/extensie-pakketten.mjs';
 // @ts-expect-error -- plain ESM-script zonder typedeclaraties
 import { vendorOngebundeldPlugin } from './scripts/derden-ongebundeld.mjs';
-import { isTechChunk } from './shared/tech-bundels';
+import { bronPad, isTechChunk, isTechModule } from './shared/tech-bundels';
 
 // Technische chunks (beheerpagina's, zie shared/tech-bundels.ts) → dist/assets/tech/; de server serveert die map alleen met een
 // geldige technische toegangscookie (backend/tech-bundels.ts). Ook de CSS van zo'n chunk gaat mee naar assets/tech/.
@@ -84,14 +84,21 @@ export default defineConfig({
         assetFileNames: assetNaam,
         manualChunks(id) {
           const norm = id.replace(/\\/g, '/');
-          if (norm.includes('/node_modules/lucide-react/')) return 'vendor-icons';
-          if (
-            norm.includes('/node_modules/react/') ||
-            norm.includes('/node_modules/react-dom/') ||
-            norm.includes('/node_modules/scheduler/')
-          ) {
-            return 'vendor-react';
+          if (norm.includes('/node_modules/')) {
+            if (norm.includes('/node_modules/lucide-react/')) return 'vendor-icons';
+            if (
+              norm.includes('/node_modules/react/') ||
+              norm.includes('/node_modules/react-dom/') ||
+              norm.includes('/node_modules/scheduler/')
+            ) {
+              return 'vendor-react';
+            }
+            return undefined;
           }
+          if (isTechModule(id, WORTEL, leesBegin)) return undefined;
+          const rel = bronPad(id, WORTEL);
+          if (rel === 'src/mail/mail-werkbank.css') return 'mail-werkbank';
+          if (rel === 'src/mail/mail-bijlagen.css') return 'mail-bijlagen';
           return undefined;
         },
       },

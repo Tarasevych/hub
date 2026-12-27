@@ -18,7 +18,7 @@ import '../../../../src/mail/mail-bijlagen.css';
 
 
 
-import '../../../../src/mail-vaste-indeling.css';
+import '../../../../src/mail/mail-werkbank.css';
 
 const zoek = new URLSearchParams(location.search);
 const lang = (zoek.get('lang') === 'nl' ? 'nl' : 'uk') as 'uk' | 'nl';

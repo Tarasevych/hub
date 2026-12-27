@@ -78,7 +78,7 @@ export async function main(): Promise<number> {
     check('elke dienstweergave wordt als KIND van CanonicalChrome gerenderd (menu, shapka en tabbladen staan erbuiten)',
       i1 > 0 && i2 > i1 && usa.slice(i1, i2).includes('content()'), `${i1}/${i2}`);
     for (const [naam, pad] of [
-      ['хмара', 'src/CloudFunctioneelWeergave.tsx'], ['пошта', 'src/MailFunctioneelWeergave.tsx'], ['календар', 'src/agenda/Agenda.tsx'],
+      ['хмара', 'src/cloud-vnext/CloudPagina.tsx'], ['пошта', 'src/MailFunctioneelWeergave.tsx'], ['календар', 'src/agenda/Agenda.tsx'],
       ['дошка', 'src/McpDienstWeergave.tsx'], ['GitHub', 'src/GitHubWeergave.tsx'],
     ] as const) {
       const s = bron(pad);
@@ -149,7 +149,7 @@ export async function main(): Promise<number> {
     check('vangnet: elke 403 met een ruimtecode wordt in de api-client een melding met uitleg én een knop',
       client.includes('if (response.status === 403) void ruimteWeigeringMelden(parsed);')
       && client.includes('ruimteGeslotenUit') && client.includes('link: { href: ruimteVerbindAdres(lang), label: ruimteActieTekst(dicht.code, lang) }'));
-    for (const [naam, pad] of [['дошка й нотатки', 'src/McpDienstWeergave.tsx'], ['GitHub', 'src/GitHubWeergave.tsx'], ['бюро', 'src/bureau/Bureau.tsx'], ['нотатки', 'src/HubNotities.tsx']] as const) {
+    for (const [naam, pad] of [['дошка й нотатки', 'src/McpDienstWeergave.tsx'], ['GitHub', 'src/GitHubWeergave.tsx'], ['нотатки', 'src/HubNotities.tsx']] as const) {
       check(`${naam}: gebruikt hetzelfde vlak met uitleg (één waarheid, dus ook meteen dezelfde knop)`,
         bron(pad).includes('RuimteGeslotenVlak'));
     }

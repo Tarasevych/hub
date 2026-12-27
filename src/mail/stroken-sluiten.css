@@ -230,7 +230,7 @@ html body .lz-strook-regels > li > span {
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   /* de stroken lopen hier over meerdere regels: ✕ in de hoek, niet halverwege */
   html body :is(.vertaal-strook, .mail-beelden-strook) > button.mail-strook-sluit[data-strook-sluit]:not(:disabled) {
     top: 2px;

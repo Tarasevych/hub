@@ -155,9 +155,9 @@ export async function uiBlok(check: Check): Promise<void> {
     check('extensie-09 (g10a-3): de brug gebruikt voor tekst, namen en schermafbeelding dezelfde selector (AI_VERBORGEN_SELECTOR)', /querySelectorAll\(AI_VERBORGEN_SELECTOR\)/.test(brug) && /el\.querySelector\(AI_VERBORGEN_SELECTOR\)/.test(brug) && (brug.match(/\[\$\{AI_VERBORGEN\}\]/g) || []).length === 1 /* alleen de terugval voor een oudere shared.js */);
     const bg = lees('extension/background.js');
     check('extensie-09 (brug): geen schermafbeelding als de brug de verborgen zones niet bevestigd verborg (geen antwoord of geheim: -1)', /if \(!terug \|\| \(terug\.data && terug\.data\.geheim === -1\)\)/.test(bg) && bg.indexOf("op: 'markering-verberg'") < bg.indexOf('captureVisibleTab(tab.windowId'));
-    const wiz = lees('src/AgentInrichtingStappenplan.tsx'), pan = lees('src/AgentenPaneel.tsx');
+    const wiz = lees('src/AgentInrichtingStappenplan.tsx'), pan = lees('src/agenten/AgentVerbinden.tsx');
     check('extensie-09 (site): koppelcodes staan in [data-ai-verborgen] (wizard, paneel, serverkoppeling); «Створити код» alleen door de mens',
-      wiz.includes('<code {...verborgenVoorAi}>{c}</code>') && wiz.includes('onClick={alleenMens(() => void createCode())}') && pan.includes("data-agents-pairing='true' {...verborgenVoorAi}") && srv.includes('<pre {...verborgenVoorAi}><code>{commando}</code></pre>'));
+      wiz.includes('<code {...verborgenVoorAi}>{c}</code>') && wiz.includes('onClick={alleenMens(() => void createCode())}') && pan.includes('{...verborgenVoorAi}') && srv.includes('<pre {...verborgenVoorAi}><code>{commando}</code></pre>'));
     const { createAgentRoutes } = await import('../../../backend/connectors-routes');
     const eigenaar = { user: { id: '00000000-0000-4000-8000-000000000001', email: 'eigenaar@example.invalid', role: 'owner', status: 'approved', entitlements: ['api-platform'] }, service: 'mcp' };
     const r: any = createAgentRoutes({ requireSession: async () => eigenaar as never, respond: (d: unknown, st = 200) => ({ statusCode: st, body: JSON.stringify(d) }), fail: (m: string, st = 400) => ({ statusCode: st, body: JSON.stringify({ error: m }) }), audit: async () => undefined, body: (b: unknown) => (b && typeof b === 'object' ? b as Record<string, unknown> : {}) } as never);
