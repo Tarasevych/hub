@@ -23,7 +23,7 @@ import {
   ghWerkstroomNaam, ghWerkstroomUitkomstLabel, useGhVraag,
   type GhZaakRij, type Tr,
 } from './github-client';
-import './github-werkstroom-maquette.css';
+import '../github-weergave.css';
 
 const STANDAARD_KLEUREN = ['0ea5e9', '10b981', 'f59e0b', 'ef4444', '8b5cf6', 'ec4899', '64748b'];
 

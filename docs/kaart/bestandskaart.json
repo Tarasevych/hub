@@ -4937,6 +4937,18 @@
     {
       "pad": "src/zoek/zoek-maquette.css",
       "reden": "ONTWERP-001: samengevoegd in src/zoek/zoek.css"
+    },
+    {
+      "pad": "src/github/github-overzicht-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/github-weergave.css"
+    },
+    {
+      "pad": "src/github/github-brontekst-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/github-weergave.css"
+    },
+    {
+      "pad": "src/github/github-werkstroom-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/github-weergave.css"
     }
   ]
 }

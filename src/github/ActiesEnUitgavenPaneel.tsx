@@ -20,7 +20,7 @@ import {
   ghWerkstroomEventLabel, ghWerkstroomNaam, ghWerkstroomStaatLabel, ghWerkstroomUitkomstLabel,
   useGhVraag, type Tr,
 } from './github-client';
-import './github-werkstroom-maquette.css';
+import '../github-weergave.css';
 
 /** Шукає 64-символьний шістнадцятковий відбиток SHA-256 для конкретного пакунка у нотатках випуску. */
 function vindPakketSha256(notities: string, pakketNaam: string): string {

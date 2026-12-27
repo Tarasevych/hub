@@ -5,7 +5,6 @@ import GithubBeheerPaneel from '../../src/integraties/GithubBeheerPaneel';
 import '../../src/index.css';
 import '../../src/ontwerp/fundament.css';
 import '../../src/github-weergave.css';
-import '../../src/github/github-overzicht-maquette.css';
 
 const zoek = new URLSearchParams(location.search);
 const nl = zoek.get('lang') === 'nl';

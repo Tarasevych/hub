@@ -16,7 +16,7 @@ import type { GithubSpiegelGebeurtenis, GithubSpiegelRepo } from '../../shared/g
 import {
   GhBezig, GhMelding, ghFoutTekst, ghGeleden, ghPost, useGhVraag, type Tr,
 } from './github-client';
-import './github-werkstroom-maquette.css';
+import '../github-weergave.css';
 
 export default function SpiegelEnBrugPaneel({
   repo,

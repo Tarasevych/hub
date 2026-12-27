@@ -3,14 +3,12 @@
 .gh-pagina-kop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .gh-pagina-titel{display:flex;align-items:center;gap:8px;margin:0;font-size:1.38rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
 .gh-pagina-titel svg{color:var(--accent);flex-shrink:0}
-
 /* Захист карток розділу GitHub від глобального правила flat-content у canoniek-omlijsting.css */
 .canonical-chrome[data-surface-model='flat-content'] .canonical-content .gh-root :is(.gh-card,.gh-me,.gh-uitgave-kaart,.gh-subkaart,.gh-stat-kaart,.gh-veld,.gh-pad,.gh-vastleg-kaart,.gh-editor-voet,.gh-reactie,.gh-diff-bestand,.gh-code-tabel-wikkel,.gh-diff-wikkel,.gh-logboek-vak,.gh-pijler,.gh-zaak-tekst):not([role='dialog']):not(.auth-card):not([data-gh-a]):not([data-gh-b]):not([data-gh-c]):not([data-gh-d]){border:1px solid var(--line);border-radius:14px}
 .canonical-chrome[data-surface-model='flat-content'] .canonical-content .gh-root .gh-eenklik-held:not([role='dialog']):not(.auth-card):not([data-gh-a]):not([data-gh-b]):not([data-gh-c]):not([data-gh-d]){border:1px solid color-mix(in srgb,var(--accent) 36%,var(--line));border-radius:16px}
 .canonical-chrome[data-surface-model='flat-content'] .canonical-content .gh-root .gh-apparaatcode-doos:not([role='dialog']):not(.auth-card):not([data-gh-a]):not([data-gh-b]):not([data-gh-c]):not([data-gh-d]){border:1px dashed var(--accent);border-radius:14px}
 .canonical-chrome[data-surface-model='flat-content'] .canonical-content .gh-root .gh-pad.is-uit:not([role='dialog']):not(.auth-card):not([data-gh-a]):not([data-gh-b]):not([data-gh-c]):not([data-gh-d]){border-style:dashed}
 .canonical-chrome .gh-root .gh-select-wikkel select:not([multiple]):not([size]){border:0;box-shadow:none;background-color:transparent;min-height:34px;width:100%;min-width:0;max-width:100%;text-overflow:ellipsis;padding-inline:4px 22px}
-
 .gh-me{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);flex-wrap:wrap}
 .gh-me img{display:block;width:40px;height:40px;aspect-ratio:1/1;border-radius:50%;object-fit:cover;object-position:center;flex-shrink:0}
 .gh-me>div{display:grid;min-width:0;flex:1 1 180px}
@@ -62,7 +60,9 @@ a.gh-item:hover{background:var(--soft)}
 .gh-sub{font-size:.78rem;color:var(--muted);overflow-wrap:anywhere;word-break:break-word;line-height:1.4}
 .gh-labels{display:flex;gap:4px;flex-wrap:wrap}
 .gh-label{font-size:.75rem;padding:1px 7px;border-radius:99px;border:1px solid;max-width:100%;overflow-wrap:break-word}
-.gh-ok{color:var(--ok)}.gh-bad{color:var(--fout)}.gh-muted{color:var(--muted)}
+.gh-ok{color:var(--ok)}
+.gh-bad{color:var(--fout)}
+.gh-muted{color:var(--muted)}
 .gh-empty{margin:0;color:var(--muted);font-size:.86rem}
 .gh-busy{display:flex;align-items:center;gap:8px;color:var(--muted);flex-wrap:wrap}
 .gh-spin{animation:gh-rot 1s linear infinite;flex-shrink:0}
@@ -74,7 +74,6 @@ a.gh-item:hover{background:var(--soft)}
 .gh-form{display:grid;gap:8px;min-width:0}
 .gh-form input,.gh-form textarea,.gh-form select{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;font:inherit;padding:8px 10px;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
 .gh-readme{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font:inherit;font-size:.88rem;line-height:1.5;max-height:640px;overflow:auto}
-
 /* Koppelkaart van GitHub (tabblad «Облікові записи», punt 6 van 19.10.2026). */
 .gh-koppel{max-width:860px;gap:14px;width:100%}
 .gh-koppel-kop{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
@@ -111,7 +110,6 @@ a.gh-item:hover{background:var(--soft)}
 .gh-pad-kop{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .gh-pad-mist{color:var(--warn)}
 .gh-pad .gh-btn{justify-self:start;margin-top:4px}
-
 /* Instelpagina van de koppeling: de genummerde stappen die de eigenaar op github.com doorloopt, en de alleen-lezen velden
    met de waarden voor ZIJN domein (KopieerRij). De velden zijn alleen-lezen, dus ze lijken rustiger dan een invoerveld. */
 .gh-stappen{margin:0 0 4px;padding-left:20px;display:grid;gap:5px;font-size:.84rem;color:var(--muted)}
@@ -119,17 +117,11 @@ a.gh-item:hover{background:var(--soft)}
 .gh-veld-rij input[readonly]{background:var(--soft);cursor:text}
 .gh-feiten dd code.gh-chip,.gh-feiten dd .gh-chip{margin:0 4px 4px 0}
 /* MOBIEL 21.10.2026 (stand «kleine-knop» < 40/44 px, «kleine-letter» < 12 px): tikvlak via min-height/padding = var(--tik-hoogte), geen opgeblazen iconen. */
-@media (max-width:700px){
-  .gh-btn{min-height:var(--tik-hoogte)}
-  .gh-tabs>button:not(.gh-btn){min-height:var(--tik-hoogte)}
-}
-
 /* ==========================================================================
    GITHUB-010 & GITHUB-012: Volledige moderne tweerichtings-GitHub-werkruimte
    Volledig responsief voor smartphones, tablets, zijbalk-open en desktop.
    Geen position:fixed — dialogen draaien in de systeemeigen bovenlaag (<dialog>).
    ========================================================================== */
-
 /* --- Eénkliks koppelpaneel & apparaatcode --- */
 .gh-eenklik-held{display:grid;gap:14px;padding:18px;border:1px solid color-mix(in srgb,var(--accent) 36%,var(--line));border-radius:16px;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 9%,var(--panel)),var(--panel))}
 .gh-eenklik-kop{display:flex;gap:14px;align-items:flex-start}
@@ -146,7 +138,6 @@ a.gh-item:hover{background:var(--soft)}
 .gh-apparaatcode-rij{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;max-width:100%}
 .gh-apparaatcode-waarde{display:inline-flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1.5rem;font-weight:800;letter-spacing:.16em;padding:10px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--line);max-width:100%;overflow-wrap:anywhere}
 .gh-apparaatcode-waarde .gh-btn{letter-spacing:normal;font-family:var(--font-sans,inherit);font-size:.84rem;font-weight:600}
-
 /* --- Actieve opslagplaatsbalk & snelle navigatie over alle 13 afdelingen --- */
 .gh-repo-balk{gap:10px;padding:12px 14px}
 .gh-werkbalk{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
@@ -158,7 +149,6 @@ a.gh-item:hover{background:var(--soft)}
 .gh-snel-pil{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:.82rem;font-weight:500;white-space:nowrap;cursor:pointer;flex:0 1 auto;max-width:100%}
 .gh-snel-pil:hover{background:var(--soft)}
 .gh-snel-pil.is-actief{background:color-mix(in srgb,var(--accent) 15%,transparent);border-color:var(--accent);color:var(--accent);font-weight:700}
-
 /* --- Werkruimtecontainers & gesegmenteerde schakelaars --- */
 .gh-werkruimte-code,.gh-werkruimte-zaken,.gh-werkruimte-acties,.gh-werkruimte-uitgaven,.gh-werkruimte-spiegel,.gh-werkvenster{display:grid;gap:12px;min-width:0;max-width:100%}
 .gh-segment{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--soft);gap:2px;flex-wrap:wrap;max-width:100%}
@@ -166,7 +156,6 @@ a.gh-item:hover{background:var(--soft)}
 .gh-segment>button.is-on,.gh-segment>button[aria-selected='true']{background:var(--panel);font-weight:700;box-shadow:0 1px 2px rgba(15,23,42,.08)}
 .gh-mobiel-wissel{display:none}
 .gh-mobiel-terug-rij{display:none;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--line)}
-
 /* --- Kruimelpad, bestandsboom & codeverkenner --- */
 .gh-kruimels{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:.84rem;min-width:0}
 .gh-kruimel-stap{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%}
@@ -182,7 +171,6 @@ a.gh-item:hover{background:var(--soft)}
 .gh-boom-naam{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gh-boom-maat{font-size:.75rem;color:var(--muted);white-space:nowrap;flex-shrink:0}
 .gh-boom-leeg{padding:12px;font-size:.84rem;color:var(--muted)}
-
 /* --- Codelezer & ingebouwde webeditor --- */
 .gh-bestand-lezer,.gh-editor-doos{display:grid;gap:10px;min-width:0;max-width:100%}
 .gh-code-tabel-wikkel{border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:640px;max-width:100%;-webkit-overflow-scrolling:touch;background:color-mix(in srgb,var(--soft) 65%,var(--panel))}
@@ -200,7 +188,6 @@ a.gh-item:hover{background:var(--soft)}
 .gh-veld-inline{display:inline-flex;align-items:center;gap:7px;font-size:.83rem;flex-wrap:wrap;min-width:0;max-width:100%}
 .gh-veld-inline select,.gh-veld-inline input{min-height:34px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:inherit;font:inherit;padding:0 9px;min-width:0;max-width:100%}
 .gh-commit-bericht{margin:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.82rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-height:240px;overflow:auto}
-
 /* --- Regel-voor-regel verschilweergave (Diff) --- */
 .gh-diff-bestand{display:grid;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0;max-width:100%}
 .gh-diff-bestand>summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;cursor:pointer;font-size:.84rem;background:var(--soft);list-style:none;min-width:0}
@@ -218,7 +205,6 @@ a.gh-item:hover{background:var(--soft)}
 .gh-diff-rij.is-hunk,.gh-diff-rij.is-kop{background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--muted)}
 .gh-vergelijk-kop{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
 .gh-vergelijk-inhoud{display:grid;gap:12px;min-width:0;max-width:100%}
-
 /* --- Vraagstukken, etiketten, samenvoegingsverzoeken & beoordelingen --- */
 .gh-item-knop{width:100%;border:1px solid transparent;background:transparent;font:inherit;text-align:left;cursor:pointer;min-width:0}
 .gh-item-knop:hover{background:var(--soft);border-color:var(--line)}
@@ -239,7 +225,6 @@ a.gh-item:hover{background:var(--soft)}
 .gh-label-knop:hover{background:var(--soft)}
 .gh-label-knop.is-on,.gh-label-knop.is-actief{font-weight:700;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
 .gh-review-soort{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-
 /* --- Werkstromen, logboeken, uitgaven & tweerichtingsspiegel --- */
 .gh-werkstroom-kaarten,.gh-uitgaven-lijst{display:grid;gap:8px;min-width:0}
 .gh-werkstroom-rij{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
@@ -249,7 +234,6 @@ a.gh-item:hover{background:var(--soft)}
 .gh-stat-strook{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;min-width:0}
 .gh-stat-kaart{display:grid;gap:4px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);min-width:0}
 .gh-stat-kaart strong{font-size:1.2rem;overflow-wrap:anywhere}
-
 /* --- Systeemeigen <dialog> in de bovenlaag (zonder position:fixed) --- */
 .gh-dialoog{border:1px solid var(--line);border-radius:16px;padding:0;background:var(--panel);color:inherit;width:min(580px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 32px);margin:auto;box-shadow:0 22px 54px rgba(15,23,42,.26)}
 .gh-dialoog.gh-dialoog-breed{width:min(920px,calc(100vw - 24px));max-width:calc(100vw - 24px)}
@@ -257,8 +241,7 @@ a.gh-item:hover{background:var(--soft)}
 .gh-dialoog-binnen{display:grid;grid-template-rows:auto minmax(0,1fr);max-height:calc(100dvh - 32px);min-width:0}
 .gh-dialoog-kop{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line);min-width:0}
 .gh-dialoog-kop h3{margin:0;font-size:1rem;overflow-wrap:anywhere;flex:1;min-width:0}
-  .gh-dialoog-lijf{padding:16px;overflow:auto;display:grid;gap:12px;min-width:0}
-
+.gh-dialoog-lijf{padding:16px;overflow:auto;display:grid;gap:12px;min-width:0}
 /* --- GITHUB-001: синтаксис коду, рядкові коментарі, мости ШІ, матриця прав та дошки проєктів v2 --- */
 .gh-tok-sleutel{color:var(--accent);font-weight:600}
 .gh-tok-opmerking{color:var(--muted);font-style:italic}
@@ -288,7 +271,6 @@ a.gh-item:hover{background:var(--soft)}
 .gh-project-bord{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;align-items:start;min-width:0}
 .gh-project-kolom{display:grid;gap:8px;min-width:0}
 .gh-project-kaart{align-items:flex-start}
-
 /* --- Container-queries: wanneer de werkruimte smal is (bijv. tablet met open zijbalk of gesplitst scherm) --- */
 @container gh-root (max-width: 820px){
   .gh-split,.gh-code-split{grid-template-columns:1fr}
@@ -299,7 +281,6 @@ a.gh-item:hover{background:var(--soft)}
   .gh-code-split[data-mobiel-paneel='bestand']>.gh-boom-kolom,.gh-code-split[data-mobiel-paneel='boom']>.gh-bestand-kolom{display:none}
   .gh-split[data-mobiel-paneel='detail']>.gh-split-lijst,.gh-split[data-mobiel-paneel='lijst']>.gh-split-detail{display:none}
 }
-
 @container gh-root (max-width: 620px){
   .gh-snel-nav{flex-wrap:wrap;overflow-x:visible;padding-bottom:0}
   .gh-snel-pil{flex:0 1 auto;max-width:100%;white-space:normal;text-align:left}
@@ -320,9 +301,1509 @@ a.gh-item:hover{background:var(--soft)}
   .gh-run-rij{flex-direction:column;align-items:stretch}
   .gh-run-rij>.gh-actions{width:100%;justify-content:flex-start}
 }
-
 /* --- Volledige mobiele aanpassing via @media (smartphones & smalle schermen) --- */
-@media (max-width:860px){
+.gh-maquette-wikkel .gh-mq-bord-kaart {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--mq-schaduw-zacht);
+  transform: none;
+}
+.gh-maquette-wikkel :is(.gh-subkaart, .gh-veld, .gh-pad, .gh-pijler, .gh-repo, .gh-item, .gh-facts, .gh-feiten, .gh-koppel-wie, .gh-koppel-leeg, .gh-rechten, .gh-readme, .gh-mq-kolom-tegel) {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  transform: none;
+}
+.gh-maquette-wikkel .gh-root :is(.gh-card, .gh-me, .gh-repo-balk, .gh-koppel, .gh-eenklik-held, .gh-connect, .gh-uitgave-kaart, .gh-stat-kaart, .gh-mq-bord-kaart):not([role="dialog"]):not(.auth-card) {
+  border: 1px solid var(--line);
+  border-inline: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--mq-schaduw-zacht);
+}
+.gh-maquette-wikkel .gh-root :is(.gh-subkaart, .gh-veld, .gh-pad, .gh-pijler, .gh-repo, .gh-item, .gh-facts, .gh-feiten, .gh-koppel-wie, .gh-koppel-leeg, .gh-rechten, .gh-readme, .gh-mq-kolom-tegel):not([role="dialog"]):not(.auth-card) {
+  border: 1px solid var(--line);
+  border-inline: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: none;
+}
+:is(.gh-werkruimte-code, .gh-code-leeg-repo, dialog.gh-dialoog, .gh-diff-wikkel, .gh-diff-bestand) {
+  --gh-mq-indigo: color-mix(in srgb, var(--accent) 70%, var(--mq-held-boven, var(--accent)) 30%);
+  --gh-mq-code-bg: color-mix(in srgb, var(--bg) 70%, var(--panel) 30%);
+  --gh-mq-goot-bg: color-mix(in srgb, var(--bg) 82%, var(--surface) 18%);
+  --gh-mq-kop-gloed: var(--panel);
+  --panel: var(--panel);
+  --surface: var(--surface);
+  --soft: var(--mq-oppervlak-zacht);
+  --line: var(--line);
+  --text: var(--text);
+  --ink: var(--text);
+  --muted: var(--muted);
+  --faint: var(--faint);
+  --accent: var(--accent);
+  --text-on-accent: var(--accentText, var(--text-on-accent));
+  --accent-soft: rgba(var(--mq-accent-rgb), 0.14);
+  color: var(--text);
+}
+:not([data-mq-s0]):not([data-mq-s1]):not([data-mq-s2]):not([data-mq-s3]):not([data-mq-s4]):not([data-mq-s5]):not([data-mq-s6]):not([data-mq-s7]):not([data-mq-s8]):not([data-mq-s9]) :is(.gh-werkruimte-code .gh-card, .gh-code-leeg-repo.gh-card) {
+  padding: 18px 20px;
+  gap: 13px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background:
+    var(--panel);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text) 7%, transparent),
+    var(--mq-schaduw-zacht);
+}
+.gh-code-leeg-repo .gh-empty {
+  padding: 20px 16px;
+  border-radius: 16px;
+  border: 1px dashed var(--line);
+  background: color-mix(in srgb, var(--surface) 52%, transparent);
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  text-align: center;
+}
+:is(
+  .gh-werkruimte-code,
+  .gh-code-leeg-repo,
+  dialog.gh-dialoog,
+  .gh-diff-wikkel,
+  .gh-diff-bestand
+) {
+  --gh-mq-indigo: var(--accent);
+  --gh-mq-kop-gloed: none;
+  --gh-mq-code-bg: var(--panel);
+  --gh-mq-goot-bg: var(--surface);
+  --panel: var(--panel);
+  --surface: var(--surface);
+  --soft: var(--mq-oppervlak-zacht);
+  --line: var(--line);
+  --text: var(--text);
+  --ink: var(--text);
+  --muted: var(--muted);
+  --faint: var(--faint);
+  --accent: var(--accent);
+  --text-on-accent: var(--accentText, var(--text-on-accent));
+  --accent-soft: var(--mq-oppervlak-hover);
+  color: var(--text);
+}
+:is(
+  .gh-werkruimte-code,
+  .gh-code-leeg-repo,
+  dialog.gh-dialoog,
+  .gh-diff-wikkel,
+  .gh-diff-bestand
+) {
+  --gh-mq-code-bg: var(--panel);
+  --gh-mq-goot-bg: var(--surface);
+}
+:is(
+  .gh-werkruimte-code,
+  .gh-code-leeg-repo,
+  dialog.gh-dialoog,
+  .gh-diff-wikkel,
+  .gh-diff-bestand
+) {
+  --gh-mq-code-bg: #0e1116;
+  --gh-mq-goot-bg: var(--surface);
+}
+:is(
+  .gh-werkruimte-code,
+  .gh-code-leeg-repo,
+  dialog.gh-dialoog,
+  .gh-werkruimte-code .gh-bestand-lezer > .gh-detail-head
+) :is(h1, h2, h3, h4) {
+  font-family: var(--mq-font-ui);
+  font-style: normal;
+}
+:is(
+  .gh-werkruimte-code .gh-card,
+  .gh-werkruimte-code > .gh-card.gh-werkbalk,
+  .gh-code-leeg-repo.gh-card,
+  .gh-werkruimte-code .gh-code-tabel-wikkel,
+  .gh-werkruimte-code .gh-readme,
+  .gh-werkruimte-code .gh-editor-veld-wikkel,
+  .gh-werkruimte-code .gh-veld,
+  .gh-werkruimte-code .gh-vastleg-kaart,
+  .gh-werkruimte-code .gh-editor-voet,
+  :is(.gh-werkruimte-code, dialog.gh-dialoog) .gh-subkaart,
+  .gh-diff-wikkel,
+  .gh-diff-bestand,
+  dialog.gh-dialoog,
+  dialog.gh-dialoog .gh-logboek-vak,
+  dialog.gh-dialoog .gh-apparaatcode-doos
+) {
+  border: 1px solid var(--line);
+  border-inline: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  background-image: none;
+  box-shadow: var(--mq-schaduw-zacht);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transform: none;
+}
+:is(.gh-code-leeg-repo, .gh-werkruimte-code) .gh-empty {
+  border-radius: 16px;
+  border: 1px dashed var(--line);
+  background: var(--surface);
+  background-image: none;
+  color: var(--muted);
+}
+.canonical-chrome[data-surface-model="flat-content"] .canonical-content .gh-root [data-mq-paneel="spiegel"] .gh-mq-spiegel-held:not([role="dialog"]):not(.auth-card):not([data-gh-a]):not([data-gh-b]):not([data-gh-c]):not([data-gh-d]) {
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--line));
+  border-radius: var(--mq-straal-kaart);
+}
+:is([data-mq-paneel="zaken"], [data-mq-paneel="acties"], [data-mq-paneel="spiegel"], dialog.gh-dialoog) .gh-mq-mono-pil {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 80%, rgba(var(--mq-accent-rgb), 0.10));
+  color: var(--text);
+}
+:is([data-mq-paneel="zaken"], [data-mq-paneel="acties"], [data-mq-paneel="spiegel"]) .gh-mq-auteur-pil {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--mq-oppervlak-zacht);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: var(--text);
+}
+:is([data-mq-paneel="zaken"], [data-mq-paneel="acties"], [data-mq-paneel="spiegel"]) .gh-mq-accent-icoon {
+  color: var(--accent);
+}
+:is([data-mq-paneel="zaken"], [data-mq-paneel="acties"], [data-mq-paneel="spiegel"]) .gh-mq-chip-ok {
+  border-color: color-mix(in srgb, var(--ok) 42%, var(--line));
+  background: color-mix(in srgb, var(--ok) 13%, var(--surface));
+  color: var(--ok);
+  font-weight: 600;
+}
+:is([data-mq-paneel="zaken"], [data-mq-paneel="acties"], [data-mq-paneel="spiegel"]) .gh-mq-chip-actief {
+  border-color: color-mix(in srgb, var(--accent) 46%, var(--line));
+  background: color-mix(in srgb, var(--accent) 15%, var(--surface));
+  color: var(--accent);
+  font-weight: 600;
+}
+:is([data-mq-paneel="zaken"], [data-mq-paneel="acties"], [data-mq-paneel="spiegel"]) .gh-mq-chip-fout {
+  border-color: color-mix(in srgb, var(--fout) 42%, var(--line));
+  background: color-mix(in srgb, var(--fout) 13%, var(--surface));
+  color: var(--fout);
+  font-weight: 600;
+}
+:is([data-mq-paneel="zaken"], [data-mq-paneel="acties"], [data-mq-paneel="spiegel"]) .gh-staat.tone-neutraal {
+  border-color: var(--line);
+  background: var(--mq-oppervlak-zacht);
+  color: var(--muted);
+}
+[data-mq-paneel="zaken"] .gh-staat.gh-mq-staat-samengevoegd {
+  border-color: color-mix(in srgb, var(--accent) 54%, var(--line));
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  color: var(--accent);
+}
+[data-mq-paneel="zaken"] .gh-split.gh-mq-zaken-split {
+  display: grid;
+  grid-template-columns: minmax(290px, 0.88fr) minmax(0, 1.44fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+[data-mq-paneel="zaken"] .gh-mq-lijst-kolom {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+[data-mq-paneel="zaken"] .gh-mq-kolom-kop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+[data-mq-paneel="zaken"] .gh-mq-kolom-titel {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+[data-mq-paneel="zaken"] .gh-mq-zaken-lijst {
+  display: grid;
+  gap: 8px;
+  max-height: min(72dvh, 760px);
+  overflow: auto;
+  padding-right: 2px;
+}
+[data-mq-paneel="zaken"] .gh-mq-zaak-rij {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 13px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 64%, var(--panel) 36%);
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
+}
+[data-mq-paneel="zaken"] .gh-mq-zaak-rij:hover {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--surface) 82%, rgba(var(--mq-accent-rgb), 0.12));
+}
+[data-mq-paneel="zaken"] .gh-mq-zaak-rij.is-actief {
+  border-color: color-mix(in srgb, var(--accent) 54%, var(--line));
+  background:
+    var(--panel);
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    0 10px 26px rgba(var(--mq-accent-rgb), 0.11);
+}
+[data-mq-paneel="zaken"] .gh-mq-staat-teken {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-top: 1px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  background: var(--mq-oppervlak-zacht);
+}
+[data-mq-paneel="zaken"] .gh-mq-staat-teken.is-open {
+  border-color: color-mix(in srgb, var(--ok) 36%, var(--line));
+  background: color-mix(in srgb, var(--ok) 13%, transparent);
+}
+[data-mq-paneel="zaken"] .gh-mq-staat-teken.is-gesloten {
+  border-color: var(--line);
+  background: var(--mq-oppervlak-zacht);
+}
+[data-mq-paneel="zaken"] .gh-mq-staat-teken.is-concept {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--warn) 48%, var(--line));
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+}
+[data-mq-paneel="zaken"] .gh-mq-staat-teken.is-samengevoegd {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+[data-mq-paneel="zaken"] .gh-mq-merge-kleur {
+  color: var(--accent);
+}
+:is([data-mq-paneel="zaken"], [data-mq-paneel="spiegel"]) .gh-mq-rij-boven {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-width: 0;
+}
+[data-mq-paneel="zaken"] .gh-mq-rij-boven strong {
+  font-size: 0.9rem;
+  font-weight: 640;
+  line-height: 1.35;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+[data-mq-paneel="zaken"] .gh-mq-nr {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+[data-mq-paneel="zaken"] .gh-mq-concept-pil {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--warn) 48%, var(--line));
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  color: var(--warn);
+  font-size: 0.72rem;
+}
+[data-mq-paneel="zaken"] .gh-mq-gesprek-kaart {
+  padding: 20px 22px;
+  background:
+    var(--panel);
+}
+[data-mq-paneel="zaken"] .gh-mq-leeg-detail {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 40px 20px;
+}
+[data-mq-paneel="zaken"] .gh-mq-leeg-icoon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--line));
+  background: var(--panel);
+  color: var(--accent);
+  box-shadow: 0 12px 28px rgba(var(--mq-accent-rgb), 0.14);
+}
+[data-mq-paneel="zaken"] .gh-mq-leeg-detail h4 {
+  margin: 4px 0 0;
+  font-size: 1.02rem;
+  font-weight: 650;
+  color: var(--text);
+}
+[data-mq-paneel="zaken"] .gh-mq-leeg-detail > .gh-sub {
+  max-width: 46ch;
+}
+[data-mq-paneel="zaken"] .gh-mq-detail-bovenbalk {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+[data-mq-paneel="zaken"] .gh-mq-kop-anker {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+[data-mq-paneel="zaken"] .gh-mq-kop-nr {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  padding: 3px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--accent);
+}
+[data-mq-paneel="zaken"] .gh-mq-bord-chip {
+  border-color: color-mix(in srgb, var(--ok) 38%, var(--line));
+  background: color-mix(in srgb, var(--ok) 12%, var(--surface));
+  color: var(--ok);
+  font-weight: 600;
+}
+[data-mq-paneel="zaken"] .gh-mq-tak-stroom {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+[data-mq-paneel="zaken"] .gh-mq-tak-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line));
+  background: color-mix(in srgb, var(--surface) 78%, rgba(var(--mq-accent-rgb), 0.14));
+  color: var(--text);
+}
+[data-mq-paneel="zaken"] .gh-mq-tak-capsule.is-doel {
+  border-color: color-mix(in srgb, var(--ok) 38%, var(--line));
+  background: color-mix(in srgb, var(--ok) 11%, var(--surface));
+}
+[data-mq-paneel="zaken"] .gh-mq-tak-capsule code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+[data-mq-paneel="zaken"] .gh-mq-tak-pijl {
+  color: var(--faint);
+  flex: none;
+}
+[data-mq-paneel="zaken"] .gh-mq-diff-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+[data-mq-paneel="zaken"] .gh-mq-beschrijving-kaart {
+  display: grid;
+  gap: 12px;
+  background: color-mix(in srgb, var(--surface) 64%, var(--panel) 36%);
+}
+[data-mq-paneel="zaken"] .gh-mq-controle-samenvatting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 15px;
+  border-radius: 15px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+  background: color-mix(in srgb, var(--surface) 82%, rgba(var(--mq-accent-rgb), 0.08));
+}
+[data-mq-paneel="zaken"] .gh-mq-controle-kop {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.87rem;
+}
+[data-mq-paneel="zaken"] .gh-mq-controles-lijst {
+  display: grid;
+  gap: 8px;
+}
+[data-mq-paneel="zaken"] .gh-mq-controle-rij {
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 70%, var(--panel) 30%);
+}
+[data-mq-paneel="zaken"] .gh-mq-controle-rij[data-controle-staat="ok"] {
+  box-shadow: inset 3px 0 0 var(--ok);
+}
+[data-mq-paneel="zaken"] .gh-mq-controle-rij[data-controle-staat="fout"] {
+  border-color: color-mix(in srgb, var(--fout) 36%, var(--line));
+  box-shadow: inset 3px 0 0 var(--fout);
+}
+[data-mq-paneel="zaken"] .gh-mq-controle-rij[data-controle-staat="bezig"] {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+[data-mq-paneel="zaken"] .gh-mq-tijdlijn {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding-left: 18px;
+}
+[data-mq-paneel="zaken"] .gh-mq-tijdlijn::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 999px;
+  background: var(--panel);
+}
+[data-mq-paneel="zaken"] .gh-mq-tijdlijn > .gh-reactie {
+  position: relative;
+  padding: 13px 15px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 72%, var(--panel) 28%);
+  display: grid;
+  gap: 9px;
+}
+[data-mq-paneel="zaken"] .gh-mq-tijdlijn > .gh-reactie::before {
+  content: "";
+  position: absolute;
+  left: -16px;
+  top: 19px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--panel);
+}
+[data-mq-paneel="zaken"] .gh-mq-tijdlijn > .gh-reactie[data-review-toon="ok"] {
+  border-color: color-mix(in srgb, var(--ok) 38%, var(--line));
+}
+[data-mq-paneel="zaken"] .gh-mq-tijdlijn > .gh-reactie[data-review-toon="ok"]::before {
+  background: var(--ok);
+}
+[data-mq-paneel="zaken"] .gh-mq-tijdlijn > .gh-reactie[data-review-toon="fout"] {
+  border-color: color-mix(in srgb, var(--fout) 40%, var(--line));
+}
+[data-mq-paneel="zaken"] .gh-mq-tijdlijn > .gh-reactie[data-review-toon="fout"]::before {
+  background: var(--fout);
+}
+[data-mq-paneel="zaken"] .gh-mq-tijdlijn > .gh-reactie > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+[data-mq-paneel="zaken"] .gh-mq-reactie-auteur {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+[data-mq-paneel="zaken"] .gh-mq-monogram {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--line));
+  color: var(--text);
+}
+[data-mq-paneel="zaken"] .gh-mq-beoordeling-pil.is-ok {
+  border-color: color-mix(in srgb, var(--ok) 44%, var(--line));
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  color: var(--ok);
+  font-weight: 650;
+}
+[data-mq-paneel="zaken"] .gh-mq-beoordeling-pil.is-fout {
+  border-color: color-mix(in srgb, var(--fout) 44%, var(--line));
+  background: color-mix(in srgb, var(--fout) 14%, transparent);
+  color: var(--fout);
+  font-weight: 650;
+}
+[data-mq-paneel="zaken"] .gh-mq-beoordeling-pil.is-warn {
+  border-color: color-mix(in srgb, var(--warn) 44%, var(--line));
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  color: var(--warn);
+  font-weight: 650;
+}
+[data-mq-paneel="zaken"] .gh-mq-beoordeling-pil.is-neutraal {
+  border-color: var(--line);
+  background: var(--mq-oppervlak-zacht);
+  color: var(--muted);
+}
+[data-mq-paneel="zaken"] .gh-mq-reactie-formulier {
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 56%, var(--panel) 44%);
+}
+[data-mq-paneel="zaken"] .gh-mq-review-keuzes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+[data-mq-paneel="zaken"] .gh-mq-keuze-kaart {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+[data-mq-paneel="zaken"] .gh-mq-keuze-kaart.is-gekozen {
+  border-color: color-mix(in srgb, var(--accent) 56%, var(--line));
+  background: color-mix(in srgb, var(--surface) 74%, rgba(var(--mq-accent-rgb), 0.18));
+}
+[data-mq-paneel="zaken"] .gh-mq-samenvoeg-paneel {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--ok) 38%, var(--line));
+  background:
+    var(--panel);
+  box-shadow: inset 0 1px 0 var(--mq-oppervlak-zacht);
+}
+[data-mq-paneel="zaken"] .gh-mq-samenvoeg-paneel[data-mergebaar="conflict"] {
+  border-color: color-mix(in srgb, var(--fout) 46%, var(--line));
+  background:
+    var(--panel);
+}
+[data-mq-paneel="zaken"] .gh-mq-samenvoeg-paneel h4 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 680;
+}
+[data-mq-paneel="zaken"] .gh-mq-bevestig-rij {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: var(--surface);
+  font-size: 0.84rem;
+  font-weight: 550;
+}
+[data-mq-paneel="acties"] .gh-mq-wf-hoofd {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+[data-mq-paneel="acties"] .gh-mq-wf-tegel {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line));
+  background: var(--panel);
+  color: var(--accent);
+}
+[data-mq-paneel="acties"] .gh-mq-wf-tekst {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+[data-mq-paneel="acties"] .gh-mq-wf-titelrij {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+[data-mq-paneel="acties"] .gh-mq-wf-tekst code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.77rem;
+  color: var(--muted);
+}
+[data-mq-paneel="acties"] .gh-mq-run-statistiek {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+[data-mq-paneel="acties"] .gh-mq-runs-lijst {
+  display: grid;
+  gap: 10px;
+}
+[data-mq-paneel="acties"] .gh-run-rij.is-uitgevouwen {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
+  background: color-mix(in srgb, var(--surface) 84%, var(--panel) 16%);
+}
+[data-mq-paneel="acties"] .gh-mq-run-boven {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+[data-mq-paneel="acties"] .gh-mq-run-icoon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  background: var(--mq-oppervlak-zacht);
+}
+[data-mq-paneel="acties"] .gh-mq-run-icoon.is-ok {
+  border-color: color-mix(in srgb, var(--ok) 36%, var(--line));
+  background: color-mix(in srgb, var(--ok) 13%, transparent);
+}
+[data-mq-paneel="acties"] .gh-mq-run-icoon.is-fout {
+  border-color: color-mix(in srgb, var(--fout) 38%, var(--line));
+  background: color-mix(in srgb, var(--fout) 13%, transparent);
+}
+[data-mq-paneel="acties"] .gh-mq-run-icoon.is-bezig {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: rgba(var(--mq-accent-rgb), 0.14);
+}
+[data-mq-paneel="acties"] .gh-mq-run-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 9px;
+  margin-top: 3px;
+}
+[data-mq-paneel="acties"] .gh-mq-tak-pil-klein,
+[data-mq-paneel="acties"] .gh-mq-sha-pil {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+  color: var(--text);
+}
+[data-mq-paneel="acties"] .gh-mq-run-uitvouwing {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+:is([data-mq-paneel="acties"], dialog.gh-dialoog) .gh-mq-stappen-blok {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+:is([data-mq-paneel="acties"], dialog.gh-dialoog) .gh-mq-taak-kiezer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+:is([data-mq-paneel="acties"], dialog.gh-dialoog) .gh-mq-taak-knop[data-run-staat="ok"]:not(.gh-primary) {
+  border-color: color-mix(in srgb, var(--ok) 36%, var(--line));
+}
+:is([data-mq-paneel="acties"], dialog.gh-dialoog) .gh-mq-taak-knop[data-run-staat="fout"]:not(.gh-primary) {
+  border-color: color-mix(in srgb, var(--fout) 42%, var(--line));
+}
+:is([data-mq-paneel="acties"], dialog.gh-dialoog) .gh-mq-taak-staat {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+:is([data-mq-paneel="acties"], dialog.gh-dialoog) .gh-mq-terminal-doos {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 var(--mq-oppervlak-zacht);
+  min-width: 0;
+}
+:is([data-mq-paneel="acties"], dialog.gh-dialoog) .gh-mq-terminal-kop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+:is([data-mq-paneel="acties"], dialog.gh-dialoog) .gh-mq-terminal-stippen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+:is([data-mq-paneel="acties"], dialog.gh-dialoog) .gh-mq-terminal-stippen > i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+  background: var(--faint);
+  opacity: 0.65;
+}
+:is([data-mq-paneel="acties"], dialog.gh-dialoog) .gh-mq-terminal-stippen > i:nth-child(1) {
+  background: var(--fout);
+}
+:is([data-mq-paneel="acties"], dialog.gh-dialoog) .gh-mq-terminal-stippen > i:nth-child(2) {
+  background: var(--warn);
+}
+:is([data-mq-paneel="acties"], dialog.gh-dialoog) .gh-mq-terminal-stippen > i:nth-child(3) {
+  background: var(--ok);
+}
+:is([data-mq-paneel="acties"], dialog.gh-dialoog) .gh-mq-terminal-titel {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+:is([data-mq-paneel="acties"], dialog.gh-dialoog) .gh-mq-terminal-knop {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 0.77rem;
+}
+:is([data-mq-paneel="acties"], dialog.gh-dialoog) .gh-mq-terminal-doos > .gh-logboek-vak {
+  border: 0;
+  border-radius: 0;
+}
+dialog.gh-dialoog.gh-dialoog-breed .gh-mq-terminal-doos > .gh-logboek-vak {
+  max-height: min(64dvh, 620px);
+}
+[data-mq-paneel="acties"] .gh-uitgave-kaart.is-nieuwste {
+  border-color: color-mix(in srgb, var(--ok) 38%, var(--line));
+  background:
+    var(--panel);
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--ok) 46%, transparent),
+    var(--mq-schaduw-zacht);
+}
+[data-mq-paneel="acties"] .gh-mq-uitgave-kop .gh-zaak-titelrij {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+[data-mq-paneel="acties"] .gh-mq-tag-pil {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--ok) 38%, var(--line));
+  background: color-mix(in srgb, var(--ok) 12%, var(--surface));
+  color: var(--text);
+}
+[data-mq-paneel="acties"] .gh-mq-tag-pil code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+[data-mq-paneel="acties"] .gh-mq-uitgave-notities {
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 66%, var(--panel) 34%);
+  font-size: 0.85rem;
+  line-height: 1.58;
+  max-height: 320px;
+  overflow: auto;
+}
+[data-mq-paneel="acties"] .gh-mq-archief-lijst {
+  display: grid;
+  gap: 8px;
+}
+[data-mq-paneel="acties"] .gh-mq-archief-rij {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 13px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 74%, var(--panel) 26%);
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+[data-mq-paneel="acties"] .gh-mq-archief-rij:hover {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: color-mix(in srgb, var(--surface) 86%, rgba(var(--mq-accent-rgb), 0.10));
+}
+[data-mq-paneel="acties"] .gh-mq-archief-link {
+  flex: 1 1 240px;
+  border: 0;
+  padding: 2px 0;
+  background: transparent;
+  text-decoration: none;
+  color: var(--text);
+}
+[data-mq-paneel="acties"] .gh-mq-archief-link strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.84rem;
+  font-weight: 640;
+  overflow-wrap: anywhere;
+}
+[data-mq-paneel="acties"] .gh-mq-archief-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-top: 3px;
+}
+[data-mq-paneel="acties"] .gh-mq-maat-badge,
+[data-mq-paneel="acties"] .gh-mq-soort-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+[data-mq-paneel="acties"] .gh-mq-soort-badge {
+  color: var(--accent);
+}
+[data-mq-paneel="acties"] .gh-mq-hash-knop {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  border-color: color-mix(in srgb, var(--ok) 36%, var(--line));
+  background: color-mix(in srgb, var(--ok) 10%, var(--surface));
+}
+[data-mq-paneel="acties"] .gh-mq-hash-knop code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+}
+dialog.gh-dialoog .gh-mq-hash-hulprij {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+dialog.gh-dialoog .gh-mq-bestand-etiket {
+  cursor: pointer;
+}
+[data-mq-paneel="spiegel"] .gh-mq-spiegel-held {
+  display: grid;
+  gap: 18px;
+  padding: 22px 24px;
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--line));
+  background:
+    var(--panel);
+}
+[data-mq-paneel="spiegel"] .gh-mq-spiegel-koptekst {
+  display: grid;
+  gap: 6px;
+  max-width: 72ch;
+}
+[data-mq-paneel="spiegel"] .gh-mq-webhook-kaart {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+[data-mq-paneel="spiegel"] .gh-mq-webhook-doos {
+  display: grid;
+  gap: 10px;
+}
+[data-mq-paneel="spiegel"] .gh-mq-webhook-kaart[data-webhook-actief="ja"] .gh-mq-webhook-doos {
+  border-color: color-mix(in srgb, var(--ok) 38%, var(--line));
+  background:
+    var(--panel);
+}
+[data-mq-paneel="spiegel"] .gh-mq-webhook-kop {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+[data-mq-paneel="spiegel"] .gh-mq-webhook-titelrij {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+[data-mq-paneel="spiegel"] .gh-mq-endpoint-rij {
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  overflow-x: auto;
+}
+[data-mq-paneel="spiegel"] .gh-mq-endpoint-rij code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+[data-mq-paneel="spiegel"] .gh-mq-optie-kaart {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 60%, var(--panel) 40%);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+[data-mq-paneel="spiegel"] .gh-mq-optie-kaart:hover {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--surface) 78%, rgba(var(--mq-accent-rgb), 0.10));
+}
+[data-mq-paneel="spiegel"] .gh-mq-mono-veld {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+}
+[data-mq-paneel="spiegel"] .gh-mq-bord-kaart {
+  display: grid;
+  gap: 16px;
+}
+[data-mq-paneel="spiegel"] .gh-mq-kolom-koppeling {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+[data-mq-paneel="spiegel"] .gh-mq-kolom-tegel {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  padding: 14px 16px;
+  border-radius: 16px;
+}
+[data-mq-paneel="spiegel"] .gh-mq-kolom-tegel.is-inkomend {
+  border-color: color-mix(in srgb, var(--warn) 40%, var(--line));
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--warn) 52%, transparent);
+}
+[data-mq-paneel="spiegel"] .gh-mq-kolom-tegel.is-actief {
+  border-color: color-mix(in srgb, var(--ok) 40%, var(--line));
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ok) 52%, transparent);
+}
+[data-mq-paneel="spiegel"] .gh-mq-kolom-tegel.is-afgerond {
+  border-color: var(--line);
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+[data-mq-paneel="spiegel"] .gh-mq-kolom-stroom {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+[data-mq-paneel="spiegel"] .gh-mq-kolom-stroom > code.gh-chip {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+}
+[data-mq-paneel="spiegel"] .gh-mq-derden-waarschuwing {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--warn) 42%, var(--line));
+  background:
+    var(--panel);
+}
+[data-mq-paneel="spiegel"] .gh-mq-derden-waarschuwing > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warn);
+}
+[data-mq-paneel="spiegel"] .gh-mq-derden-waarschuwing strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 0.89rem;
+  font-weight: 660;
+  color: var(--text);
+}
+[data-mq-paneel="spiegel"] .gh-mq-spiegel-lijst,
+[data-mq-paneel="spiegel"] .gh-mq-gebeurtenis-lijst {
+  display: grid;
+  gap: 8px;
+  max-height: 440px;
+  overflow: auto;
+}
+[data-mq-paneel="spiegel"] .gh-mq-spiegel-rij,
+[data-mq-paneel="spiegel"] .gh-mq-gebeurtenis-rij {
+  padding: 11px 13px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 66%, var(--panel) 34%);
+}
+[data-mq-paneel="spiegel"] .gh-mq-spiegel-rij.is-actief {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--line));
+  background: color-mix(in srgb, var(--surface) 84%, rgba(var(--mq-accent-rgb), 0.14));
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+[data-mq-paneel="spiegel"] .gh-mq-spiegel-rij .gh-sub code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+}
+[data-mq-paneel="spiegel"] .gh-mq-richting-icoon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  background: var(--mq-oppervlak-zacht);
+}
+[data-mq-paneel="spiegel"] .gh-mq-richting-icoon.is-inkomend {
+  border-color: color-mix(in srgb, var(--ok) 36%, var(--line));
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+}
+[data-mq-paneel="spiegel"] .gh-mq-richting-icoon.is-uitgaand {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+  background: rgba(var(--mq-accent-rgb), 0.13);
+}
+:is(
+  [data-mq-paneel="zaken"],
+  [data-mq-paneel="acties"],
+  [data-mq-paneel="spiegel"],
+  dialog.gh-dialoog
+) :is(
+  .gh-card,
+  .gh-werkbalk,
+  .gh-uitgave-kaart,
+  .gh-stat-kaart,
+  .gh-subkaart,
+  .gh-vastleg-kaart,
+  .gh-reactie,
+  .gh-zaak-tekst,
+  .gh-logboek-vak:not(.gh-mq-terminal-doos > .gh-logboek-vak),
+  .gh-mq-terminal-doos,
+  .gh-mq-spiegel-held,
+  .gh-diff-bestand
+) {
+  border: 1px solid var(--line);
+  border-inline: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--mq-schaduw-zacht);
+}
+:is(
+  [data-mq-paneel="acties"],
+  dialog.gh-dialoog
+) :is(.gh-mq-terminal-doos, .gh-logboek-vak:not(.gh-mq-terminal-doos > .gh-logboek-vak)) {
+  border: 1px solid var(--line);
+  border-inline: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--mq-schaduw-zacht);
+}
+:is(
+  [data-mq-paneel="acties"],
+  dialog.gh-dialoog
+) .gh-mq-terminal-doos > .gh-logboek-vak {
+  border: 0;
+  border-inline: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+:is(
+  [data-mq-paneel="zaken"],
+  [data-mq-paneel="acties"],
+  [data-mq-paneel="spiegel"],
+  dialog.gh-dialoog
+) :is(
+  .gh-card,
+  .gh-werkbalk,
+  .gh-mq-gesprek-kaart,
+  .gh-uitgave-kaart,
+  .gh-uitgave-kaart.is-nieuwste,
+  .gh-mq-spiegel-held,
+  .gh-diff-bestand
+) {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transform: none;
+  box-shadow: var(--mq-schaduw-zacht);
+}
+[data-mq-paneel="acties"] .gh-uitgave-kaart.is-nieuwste {
+  border-color: var(--line);
+}
+:is(
+  [data-mq-paneel="zaken"],
+  [data-mq-paneel="acties"],
+  [data-mq-paneel="spiegel"],
+  dialog.gh-dialoog
+) :is(
+  .gh-stat-kaart,
+  .gh-subkaart,
+  .gh-vastleg-kaart,
+  .gh-reactie,
+  .gh-mq-tijdlijn > .gh-reactie,
+  .gh-zaak-tekst,
+  .gh-zaak-inhoud > p,
+  .gh-mq-beschrijving-kaart,
+  .gh-mq-controle-samenvatting,
+  .gh-mq-controle-rij,
+  .gh-mq-reactie-formulier,
+  .gh-mq-samenvoeg-paneel,
+  .gh-mq-zaak-rij,
+  .gh-werkstroom-rij,
+  .gh-run-rij,
+  .gh-mq-uitgave-notities,
+  .gh-mq-archief-rij,
+  .gh-mq-webhook-doos,
+  .gh-mq-optie-kaart,
+  .gh-mq-kolom-tegel,
+  .gh-mq-derden-waarschuwing,
+  .gh-mq-spiegel-rij,
+  .gh-mq-gebeurtenis-rij
+) {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transform: none;
+  box-shadow: none;
+}
+[data-mq-paneel="spiegel"] .gh-mq-webhook-kaart[data-webhook-actief="ja"] .gh-mq-webhook-doos {
+  border-color: var(--line);
+  background: var(--surface);
+  background-image: none;
+}
+[data-mq-paneel="zaken"] .gh-mq-samenvoeg-paneel[data-mergebaar="conflict"] {
+  border-color: color-mix(in srgb, var(--fout) 46%, var(--line));
+  background: var(--surface);
+  background-image: none;
+}
+[data-mq-paneel="spiegel"] .gh-mq-derden-waarschuwing {
+  border-color: color-mix(in srgb, var(--warn) 42%, var(--line));
+  background: var(--surface);
+  background-image: none;
+}
+:is(
+  [data-mq-paneel="zaken"] .gh-mq-zaak-rij:hover,
+  [data-mq-paneel="acties"] .gh-werkstroom-rij:hover,
+  [data-mq-paneel="acties"] .gh-mq-archief-rij:hover,
+  [data-mq-paneel="spiegel"] .gh-mq-optie-kaart:hover,
+  [data-mq-paneel="spiegel"] .gh-mq-spiegel-rij:hover
+) {
+  border-color: var(--line);
+  background: var(--mq-oppervlak-hover);
+  background-image: none;
+  transform: none;
+}
+:is(
+  [data-mq-paneel="zaken"] .gh-mq-zaak-rij.is-actief,
+  [data-mq-paneel="spiegel"] .gh-mq-spiegel-rij.is-actief
+) {
+  border-color: var(--line);
+  background: var(--panel);
+  background-image: none;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+[data-mq-paneel="acties"] .gh-run-rij.is-uitgevouwen {
+  border-color: var(--line);
+  background: var(--panel);
+  background-image: none;
+}
+:is(
+  [data-mq-paneel="zaken"] .gh-mq-controle-rij[data-controle-staat="ok"],
+  [data-mq-paneel="acties"] .gh-run-rij[data-run-staat="ok"]
+) {
+  box-shadow: inset 3px 0 0 var(--ok);
+}
+:is(
+  [data-mq-paneel="zaken"] .gh-mq-controle-rij[data-controle-staat="fout"],
+  [data-mq-paneel="acties"] .gh-run-rij[data-run-staat="fout"]
+) {
+  border-color: color-mix(in srgb, var(--fout) 38%, var(--line));
+  box-shadow: inset 3px 0 0 var(--fout);
+}
+:is(
+  [data-mq-paneel="zaken"] .gh-mq-controle-rij[data-controle-staat="bezig"],
+  [data-mq-paneel="acties"] .gh-run-rij[data-run-staat="bezig"]
+) {
+  border-color: var(--line);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+:is(
+  [data-mq-paneel="acties"],
+  dialog.gh-dialoog
+) .gh-mq-terminal-doos {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  background-image: none;
+  box-shadow: var(--mq-schaduw-zacht);
+}
+:is(
+  [data-mq-paneel="acties"],
+  dialog.gh-dialoog
+) .gh-mq-terminal-kop {
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  background-image: none;
+}
+:is(
+  [data-mq-paneel="acties"],
+  dialog.gh-dialoog
+) .gh-mq-terminal-titel {
+  color: var(--text);
+}
+:is(
+  [data-mq-paneel="acties"],
+  dialog.gh-dialoog
+) .gh-mq-terminal-stippen {
+  display: none;
+}
+:is(
+  [data-mq-paneel="acties"],
+  dialog.gh-dialoog
+) .gh-mq-terminal-stippen > i,
+:is(
+  [data-mq-paneel="acties"],
+  dialog.gh-dialoog
+) .gh-mq-terminal-stippen > i:nth-child(1),
+:is(
+  [data-mq-paneel="acties"],
+  dialog.gh-dialoog
+) .gh-mq-terminal-stippen > i:nth-child(2),
+:is(
+  [data-mq-paneel="acties"],
+  dialog.gh-dialoog
+) .gh-mq-terminal-stippen > i:nth-child(3) {
+  background: var(--line);
+}
+:is(
+  [data-mq-paneel="acties"],
+  dialog.gh-dialoog
+) .gh-mq-terminal-doos > .gh-logboek-vak {
+  border: 0;
+  border-radius: 0;
+}
+:is(
+  [data-mq-paneel="zaken"],
+  [data-mq-paneel="acties"],
+  [data-mq-paneel="spiegel"],
+  dialog.gh-dialoog
+) :is(
+  .gh-btn,
+  .gh-icon,
+  .gh-segment,
+  .gh-segment > button,
+  .gh-label-knop,
+  .gh-search,
+  .gh-mq-keuze-kaart,
+  .gh-mq-bevestig-rij,
+  .gh-mq-endpoint-rij,
+  .gh-mq-kop-nr
+) {
+  border-radius: 11px;
+}
+:is(
+  [data-mq-paneel="zaken"],
+  [data-mq-paneel="acties"],
+  [data-mq-paneel="spiegel"],
+  dialog.gh-dialoog
+) :is(
+  .gh-mq-mono-pil,
+  .gh-mq-auteur-pil,
+  .gh-mq-tak-capsule,
+  .gh-mq-tak-pil-klein,
+  .gh-mq-sha-pil,
+  .gh-mq-maat-badge,
+  .gh-mq-soort-badge,
+  .gh-label
+) {
+  border-color: var(--line);
+  background: var(--panel);
+  background-image: none;
+  color: var(--text);
+  box-shadow: none;
+}
+[data-mq-paneel="zaken"] .gh-mq-keuze-kaart {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: none;
+}
+[data-mq-paneel="zaken"] .gh-mq-keuze-kaart.is-gekozen {
+  border-color: var(--accent);
+  background: var(--mq-oppervlak-hover);
+  box-shadow: none;
+}
+[data-mq-paneel="zaken"] .gh-mq-bevestig-rij {
+  border: 1px dashed var(--line);
+  background: var(--panel);
+}
+:is(
+  [data-mq-paneel="zaken"] .gh-mq-leeg-icoon,
+  [data-mq-paneel="zaken"] .gh-mq-monogram,
+  [data-mq-paneel="zaken"] .gh-mq-staat-teken,
+  [data-mq-paneel="zaken"] .gh-mq-staat-teken.is-open,
+  [data-mq-paneel="zaken"] .gh-mq-staat-teken.is-gesloten,
+  [data-mq-paneel="zaken"] .gh-mq-staat-teken.is-concept,
+  [data-mq-paneel="zaken"] .gh-mq-staat-teken.is-samengevoegd,
+  [data-mq-paneel="acties"] .gh-mq-wf-tegel,
+  [data-mq-paneel="acties"] .gh-mq-run-icoon,
+  [data-mq-paneel="acties"] .gh-mq-run-icoon.is-ok,
+  [data-mq-paneel="acties"] .gh-mq-run-icoon.is-fout,
+  [data-mq-paneel="acties"] .gh-mq-run-icoon.is-bezig,
+  [data-mq-paneel="spiegel"] .gh-mq-richting-icoon,
+  [data-mq-paneel="spiegel"] .gh-mq-richting-icoon.is-inkomend,
+  [data-mq-paneel="spiegel"] .gh-mq-richting-icoon.is-uitgaand
+) {
+  border-color: var(--line);
+  background: var(--panel);
+  background-image: none;
+  color: var(--text);
+  box-shadow: none;
+}
+[data-mq-paneel="zaken"] .gh-mq-leeg-icoon {
+  border-radius: 16px;
+}
+[data-mq-paneel="zaken"] .gh-mq-tijdlijn::before {
+  background: var(--line);
+  background-image: none;
+}
+:is(
+  [data-mq-paneel="zaken"],
+  [data-mq-paneel="acties"],
+  [data-mq-paneel="spiegel"]
+) :is(.gh-staat.tone-ok, .gh-mq-chip-ok, .gh-mq-bord-chip, .gh-mq-beoordeling-pil.is-ok) {
+  border-color: color-mix(in srgb, var(--ok) 38%, var(--line));
+  background: color-mix(in srgb, var(--ok) 10%, var(--surface));
+  color: var(--ok);
+  box-shadow: none;
+}
+:is(
+  [data-mq-paneel="zaken"],
+  [data-mq-paneel="acties"],
+  [data-mq-paneel="spiegel"]
+) :is(.gh-staat.tone-waarschuwing, .gh-chip.gh-chip-warn, .gh-mq-concept-pil, .gh-mq-beoordeling-pil.is-warn) {
+  border-color: color-mix(in srgb, var(--warn) 40%, var(--line));
+  background: color-mix(in srgb, var(--warn) 10%, var(--surface));
+  color: var(--warn);
+  box-shadow: none;
+}
+:is(
+  [data-mq-paneel="zaken"],
+  [data-mq-paneel="acties"],
+  [data-mq-paneel="spiegel"]
+) :is(.gh-staat.tone-fout, .gh-mq-chip-fout, .gh-mq-beoordeling-pil.is-fout) {
+  border-color: color-mix(in srgb, var(--fout) 40%, var(--line));
+  background: color-mix(in srgb, var(--fout) 10%, var(--surface));
+  color: var(--fout);
+  box-shadow: none;
+}
+:is(
+  [data-mq-paneel="zaken"],
+  [data-mq-paneel="acties"],
+  [data-mq-paneel="spiegel"]
+) :is(.gh-staat.tone-neutraal, .gh-mq-chip-actief, .gh-mq-staat-samengevoegd, .gh-mq-beoordeling-pil.is-neutraal) {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: none;
+}
+[data-mq-paneel="acties"] .gh-mq-tag-pil {
+  border-color: color-mix(in srgb, var(--ok) 36%, var(--line));
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: none;
+}
+:is(
+  [data-mq-paneel="zaken"],
+  [data-mq-paneel="acties"],
+  [data-mq-paneel="spiegel"],
+  dialog.gh-dialoog
+) :is(
+  .gh-mq-nr,
+  .gh-mq-kop-nr,
+  .gh-mq-mono-pil,
+  .gh-mq-diff-stat,
+  .gh-mq-taak-staat,
+  .gh-mq-run-meta,
+  .gh-mq-run-statistiek .gh-chip,
+  .gh-mq-sha-pil,
+  .gh-mq-maat-badge,
+  .gh-mq-soort-badge,
+  .gh-mq-archief-meta,
+  .gh-mq-hash-knop,
+  .gh-mq-hash-knop code,
+  .gh-mq-tag-pil code,
+  .gh-stat-kaart strong,
+  .gh-facts,
+  .gh-reactie > header .gh-sub,
+  .gh-mq-zaak-rij .gh-sub,
+  .gh-mq-spiegel-rij .gh-sub,
+  .gh-mq-gebeurtenis-rij .gh-sub,
+  time
+) {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 960px){
   .gh-split,.gh-code-split{grid-template-columns:1fr}
   .gh-mobiel-wissel{display:inline-flex;width:100%}
   .gh-mobiel-wissel>button{flex:1 1 0}
@@ -332,7 +1813,21 @@ a.gh-item:hover{background:var(--soft)}
   .gh-split[data-mobiel-paneel='detail']>.gh-split-lijst,.gh-split[data-mobiel-paneel='lijst']>.gh-split-detail{display:none}
 }
 
-@media (max-width:700px){
+@media (max-width: 960px) {
+  [data-mq-paneel="zaken"] .gh-split.gh-mq-zaken-split {
+    grid-template-columns: 1fr;
+  }
+  [data-mq-paneel="spiegel"] .gh-mq-kolom-koppeling {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px){
+  .gh-btn{min-height:var(--tik-hoogte)}
+  .gh-tabs>button:not(.gh-btn){min-height:var(--tik-hoogte)}
+}
+
+@media (max-width: 640px){
   .gh-root{gap:10px;padding:2px 0}
   .gh-card,.gh-uitgave-kaart,.gh-repo-balk{padding:12px;border-radius:12px}
   .gh-me{padding:10px 12px;gap:10px}
@@ -379,8 +1874,41 @@ a.gh-item:hover{background:var(--soft)}
   html.palet-maquette .gh-maquette-wikkel .gh-snel-pil{flex:0 1 auto;max-width:100%;white-space:normal;text-align:left;padding:5px 10px;font-size:.8rem}
 }
 
-@media (max-width:420px){
+@media (max-width: 640px){
   .gh-stat-strook{grid-template-columns:1fr}
   .gh-actions>.gh-btn{flex:1 1 100%}
   .gh-tabs>button:not(.gh-btn){flex:1 1 calc(50% - 4px)}
+}
+
+@media (max-width: 640px) {
+  :not([data-mq-s0]):not([data-mq-s1]):not([data-mq-s2]):not([data-mq-s3]):not([data-mq-s4]):not([data-mq-s5]):not([data-mq-s6]):not([data-mq-s7]):not([data-mq-s8]):not([data-mq-s9]) :is(.gh-werkruimte-code .gh-card, .gh-code-leeg-repo.gh-card) {
+    padding: 14px;
+    border-radius: 18px;
+  }
+}
+
+@media (max-width: 640px) {
+  [data-mq-paneel="zaken"] .gh-mq-gesprek-kaart,
+[data-mq-paneel="spiegel"] .gh-mq-spiegel-held {
+    padding: 14px;
+    border-radius: 18px;
+  }
+
+  [data-mq-paneel="zaken"] .gh-mq-review-keuzes {
+    grid-template-columns: 1fr;
+  }
+
+  [data-mq-paneel="zaken"] .gh-mq-tijdlijn {
+    padding-left: 14px;
+  }
+
+  [data-mq-paneel="acties"] .gh-mq-run-boven,
+[data-mq-paneel="acties"] .gh-mq-archief-rij {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  [data-mq-paneel="acties"] .gh-mq-archief-link {
+    flex: 1 1 auto;
+  }
 }

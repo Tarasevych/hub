@@ -9,8 +9,8 @@ import {
 import { api, ApiError } from './platform/client';
 import { ecosystemTabContext } from './tab-context';
 import { emitCanonicalNotice } from './canoniek-meldingen';
-import { openVault } from './AIDienstWeergave';
-import { canonicalNavigationUrl, writeLocalTab } from './canoniek-navigatie';
+const openVault = (doel?: unknown) => { const lang = routeLang(); const basis = canonicalNavigationUrl('api', 'vault', lang); const q = typeof doel === 'string' && /^[a-z0-9-]+$/.test(doel) ? `${basis.includes('?') ? '&' : '?'}doel=${encodeURIComponent(doel)}` : ''; location.assign(`${basis}${q}`); };
+import { canonicalNavigationUrl, routeLang, writeLocalTab } from './canoniek-navigatie';
 import Merk from './merk/Merk';
 import {
   GITHUB_MCP_URL, GITHUB_OAUTH_FOUTEN, GITHUB_RECHTEN, KOPPEL_PADEN, VIA_NAAM, geldigeMcpUrl, koppelPad, koppelKaartStaat, padKnopActief, sleutelkluisOntgrendelAdres,
@@ -33,6 +33,7 @@ import { RuimteGeslotenVlak, RuimteStrook } from './RuimteStrook';
 import { ruimteFeitenUit, ruimteGeslotenUit, type RuimteFeiten, type RuimteGesloten } from '../shared/ruimte-weergave';
 import { MaquetteAnkerRail, abonneerOpenLaag, type MaquetteAnkerItem } from './maquette-kern';
 import SectieKop, { type SectieKopStatistiek } from './ontwerp/SectieKop';
+import IcoonActieKnop from './ontwerp/IcoonActieKnop';
 import { useIsMaquette } from './thema/gebruikThema';
 import { GhDialoog, GhMelding, ghFoutTekst, ghPost } from './github/github-client';
 import EenklikKoppelPaneel from './github/EenklikKoppelPaneel';
@@ -45,7 +46,6 @@ import ActiesEnUitgavenPaneel from './github/ActiesEnUitgavenPaneel';
 import SpiegelEnBrugPaneel from './github/SpiegelEnBrugPaneel';
 import GithubAiEnBruggenPaneel from './github/GithubAiEnBruggenPaneel';
 import './github-weergave.css';
-import './github/github-overzicht-maquette.css';
 
 type Tr = (uk: string, nl: string) => string;
 type Repo = { fullName: string; name: string; description: string; language: string; stars: number; forks: number; openIssues: number; private: boolean; archived: boolean; pushedAt: string; url: string; defaultBranch: string; fork: boolean; homepage?: string; topics?: string[] };
@@ -215,7 +215,7 @@ function KopieerRij({ label, waarde, uitleg, tr }: { label: string; waarde: stri
     <label>{label}</label>
     <div className='gh-veld-rij'>
       <input name='gh_waarde_4' value={waarde} readOnly spellCheck={false} autoComplete='off' onFocus={(e) => e.currentTarget.select()} aria-label={label} />
-      <button type='button' className='gh-btn' onClick={kopieer} disabled={!waarde}>{gekopieerd ? <Check size={14} /> : <Copy size={14} />}{gekopieerd ? tr('Скопійовано', 'Gekopieerd') : tr('Копіювати', 'Kopiëren')}</button>
+      <IcoonActieKnop className='gh-btn' onClick={kopieer} disabled={!waarde} icoon={gekopieerd ? <Check size={14} aria-hidden='true' /> : <Copy size={14} aria-hidden='true' />} label={gekopieerd ? tr('Скопійовано', 'Gekopieerd') : tr('Копіювати', 'Kopiëren')} />
     </div>
     {uitleg ? <p className='gh-sub'>{uitleg}</p> : null}
   </div>;
@@ -239,8 +239,8 @@ function McpAdresVeld({ tr, ruimte }: { tr: Tr; ruimte: 'prive' | 'technisch' })
     <div className='gh-veld-rij'>
       <input id='gh-mcp-url' value={adres} onChange={(e) => wijzig(e.target.value)} spellCheck={false} autoComplete='off' inputMode='url'
         aria-invalid={!geldig} aria-describedby='gh-mcp-uitleg' />
-      <button type='button' className='gh-btn' onClick={kopieer} disabled={!geldig}>{gekopieerd ? <Check size={14} /> : <Copy size={14} />}{gekopieerd ? tr('Скопійовано', 'Gekopieerd') : tr('Копіювати', 'Kopiëren')}</button>
-      <button type='button' className='gh-btn' onClick={() => wijzig(GITHUB_MCP_URL)} disabled={adres === GITHUB_MCP_URL}><RefreshCw size={14} />{tr('Типово', 'Standaard')}</button>
+      <IcoonActieKnop className='gh-btn' onClick={kopieer} disabled={!geldig} icoon={gekopieerd ? <Check size={14} aria-hidden='true' /> : <Copy size={14} aria-hidden='true' />} label={gekopieerd ? tr('Скопійовано', 'Gekopieerd') : tr('Копіювати', 'Kopiëren')} />
+      <IcoonActieKnop className='gh-btn' onClick={() => wijzig(GITHUB_MCP_URL)} disabled={adres === GITHUB_MCP_URL} icoon={<RefreshCw size={14} aria-hidden='true' />} label={tr('Типово', 'Standaard')} />
     </div>
     {!geldig && <p className='gh-sub gh-bad' role='alert'>{tr('Адреса має бути https, без логіна, пароля й параметрів у посиланні.', 'Het adres moet https zijn, zonder gebruikersnaam, wachtwoord of parameters.')}</p>}
     <p className='gh-sub' id='gh-mcp-uitleg'>{tr('Куди вставляти: у ваш ШІ-клієнт як віддалений MCP-сервер — Claude (Settings → Connectors → Add custom connector), VS Code / Copilot (mcp.json, поле "url"), або будь-який інший клієнт з підтримкою MCP через HTTP. Там же клієнт попросить увійти в GitHub — цей сайт при цьому не бере участі й токена не бачить.',
