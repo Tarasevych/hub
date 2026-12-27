@@ -17,6 +17,7 @@ import {foutTekst,kies} from './geheimen/hulp';
 import {canonicalNavigationUrl,serviceIds,type TargetService} from './canoniek-navigatie';
 import {MaquetteAnkerRail,abonneerOpenLaag,type MaquetteAnkerItem} from './maquette-kern';
 import SectieKop,{type SectieKopStatistiek} from './ontwerp/SectieKop';
+import IcoonActieKnop from './ontwerp/IcoonActieKnop';
 import {useIsMaquette} from './thema/gebruikThema';
 import KluisSleutelStatus from './kluis/KluisSleutelStatus';
 import KluisKaart from './kluis/KluisKaart';
@@ -24,8 +25,6 @@ import KluisHulpPopover from './kluis/KluisHulpZweefvenster';
 import {KluisDienstLogo,datumTijdTekst,vaultStaatNaarGeheimStaat,type KluisKaartRecord} from './kluis/kluis-taal';
 import './kluis/kluis-gedeeld.css';
 import './api-platform-weergave.css';
-import './api-sleutels-maquette.css';
-import './api-sleutels-klassiek.css';
 
 const KluisConflictModalLazy=lazy(()=>import('./kluis/KluisConflictVenster'));
 const KluisNotitiesLazy=lazy(()=>import('./kluis/KluisNotities'));
@@ -87,7 +86,7 @@ const actorLabel=(actor:ApiPlatformCapability['actor'],tr:Tr)=>actor==='owner-se
 const connectionStatusLabel=(status:ConnectionItem['status'],tr:Tr)=>status==='configured'?tr('Налаштовано','Geconfigureerd'):status==='error'?tr('Помилка','Fout'):status==='revoked'?tr('Відкликано','Ingetrokken'):tr('Не підключено','Niet gekoppeld');
 const when=(value:number|null)=>value?new Date(value).toLocaleString():'—';
 const apiFout=(e:unknown)=>String((e as {response?:{data?:{error?:unknown;reasonCode?:unknown}};message?:unknown})?.response?.data?.error||(e as {response?:{data?:{reasonCode?:unknown}}})?.response?.data?.reasonCode||(e as {message?:unknown})?.message||'');
-export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
+export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr;lang?:'uk'|'nl'}){
   const isMaquette=useIsMaquette();
   const catalogusV2Aan=useCatalogusV2()===true;
   const apiLeesVlagAan=useVlag('api-platform-lees-v1',false);
@@ -333,9 +332,12 @@ export default function ApiPlatformView({tab,tr}:{tab:string;tr:Tr}){
         }}
       />
     ):null}
-    <header>
-      <h1>{heading}</h1>
-      <p>{tab==='verbindingen'?tr('Картка відкриває конкретний наступний крок. Вхід Google, пошта й диск — лише посилання на наявний з’єднувач, без повторної авторизації OAuth. Особистий ключ доступу GitHub зберігається окремо від інтерфейсу github.tarasevych.com.','Elke kaart opent een concrete volgende stap. Google identity / Gmail / Drive verwijzen alleen naar de bestaande connector, zonder tweede OAuth. GitHub-PAT is los van de UI github.tarasevych.com.'):herontwerpVlag?tr('Особистий ключ доступу зберігається як хеш. Інтеграційні секрети власника — окреме зашифроване сховище секретів (AES-256-GCM), а не системні секрети платформи розгортання. Після збереження значення шифрується, але уповноважений власник або адміністратор може тимчасово (на 30 с) безпечно переглянути його лише після підтвердження ключем доступу або одноразовим кодом із записом у журнал аудиту. Машинний ключ доступу не має права запису у сховище секретів.','PAT wordt als hash bewaard. Integratiegeheimen van de eigenaar zitten in een aparte versleutelde kluis (AES-256-GCM), geen AppDeploy-platformgeheimen. Na opslaan wordt de waarde versleuteld, maar een bevoegde eigenaar of beheerder kan deze tijdelijk (30 s) veilig bekijken na bevestiging met passkey of TOTP-code, met vastlegging in het auditlogboek. Een machinetoken schrijft niet naar de kluis.'):tr('Особистий ключ доступу зберігається як хеш. Інтеграційні секрети власника — окреме зашифроване сховище секретів. Це не системні секрети платформи розгортання. Значення після збереження в інтерфейс не повертається. Перегляд відкритого секрету вимкнено. Машинний ключ доступу не має права запису у сховище секретів.','PAT wordt als hash bewaard. Integratiegeheimen van de eigenaar zitten in een aparte encrypted vault. Dit zijn geen AppDeploy-platformgeheimen. Na opslaan keert de waarde niet terug in de UI. Er is geen «toon geheim». Een machinetoken schrijft niet naar de kluis.')}</p>
+    <header className='api-platform-header-rij'>
+      <div>
+        <h1>{heading}</h1>
+        <p>{tab==='verbindingen'?tr('Картка відкриває конкретний наступний крок. Вхід Google, пошта й диск — лише посилання на наявний з’єднувач, без повторної авторизації OAuth. Особистий ключ доступу GitHub зберігається окремо від інтерфейсу github.tarasevych.com.','Elke kaart opent een concrete volgende stap. Google identity / Gmail / Drive verwijzen alleen naar de bestaande connector, zonder tweede OAuth. GitHub-PAT is los van de UI github.tarasevych.com.'):herontwerpVlag?tr('Особистий ключ доступу зберігається як хеш. Інтеграційні секрети власника — окреме зашифроване сховище секретів (AES-256-GCM), а не системні секрети платформи розгортання. Після збереження значення шифрується, але уповноважений власник або адміністратор може тимчасово (на 30 с) безпечно переглянути його лише після підтвердження ключем доступу або одноразовим кодом із записом у журнал аудиту. Машинний ключ доступу не має права запису у сховище секретів.','PAT wordt als hash bewaard. Integratiegeheimen van de eigenaar zitten in een aparte versleutelde kluis (AES-256-GCM), geen AppDeploy-platformgeheimen. Na opslaan wordt de waarde versleuteld, maar een bevoegde eigenaar of beheerder kan deze tijdelijk (30 s) veilig bekijken na bevestiging met passkey of TOTP-code, met vastlegging in het auditlogboek. Een machinetoken schrijft niet naar de kluis.'):tr('Особистий ключ доступу зберігається як хеш. Інтеграційні секрети власника — окреме зашифроване сховище секретів. Це не системні секрети платформи розгортання. Значення після збереження в інтерфейс не повертається. Перегляд відкритого секрету вимкнено. Машинний ключ доступу не має права запису у сховище секретів.','PAT wordt als hash bewaard. Integratiegeheimen van de eigenaar zitten in een aparte encrypted vault. Dit zijn geen AppDeploy-platformgeheimen. Na opslaan keert de waarde niet terug in de UI. Er is geen «toon geheim». Een machinetoken schrijft niet naar de kluis.')}</p>
+      </div>
+      <IcoonActieKnop label={tr('Оновити дані','Gegevens verversen')} icoon={<RefreshCw size={16} aria-hidden='true'/>} disabled={busy} onClick={()=>void load()}/>
     </header>
     <nav className='api-platform-tabs' aria-label={tr('Розділи API','API-onderdelen')}>
       <a href={canonicalNavigationUrl('api','access',lang)} data-api-tab-link='access' aria-current={actieveTab==='access'?'page':undefined}>{tr('Доступ','Toegang')}</a>

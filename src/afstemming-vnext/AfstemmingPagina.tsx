@@ -3,13 +3,12 @@
 // een eigen onderbalk (Огляд / Картотека / + / Мапа / Ще), geregistreerd in scripts/plaatsing-vaste-elementen.json.
 // De onderdelen zelf zijn eigendom van de uitvoerders C3/D3; dit bestand regelt navigatie, kop, meldingen en gedeelde props.
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { Plus, RefreshCw, Search } from 'lucide-react';
+import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
 import { AFSTEMMING_SECTIES, type AfstemmingSectie } from '../../shared/afstemming-model';
 import { afstemmingClient, AfstemmingFout, type Overzicht as OverzichtUit } from './afstemming-client';
 import { foutTekst, tr, useSmal, type Lang } from './tekst';
 import './afstemming.css';
-import './afstemming-maquette.css';
-import './afstemming-klassiek.css';
 
 const Overzicht = lazy(() => import('./onderdelen/Overzicht'));
 const Kartotheek = lazy(() => import('./onderdelen/Kartotheek'));
@@ -120,6 +119,7 @@ export default function AfstemmingPagina({ lang, sourceOrigin, tabContext }: { l
               onChange={(e) => setZoek(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && zoek.trim().length >= 2) naarSectie('kartotheek'); }} />
           </div>
+          <IcoonActieKnop label={tr(lang, 'Оновити зведення', 'Overzicht verversen')} icoon={<RefreshCw size={16} aria-hidden='true' />} onClick={() => void vernieuw()} />
           <button type='button' className='afv-knop is-hoofd' data-afv-toevoegen='' onClick={() => setToevoegen(true)}><Plus aria-hidden='true' />{tr(lang, 'Додати ідею', 'Idee toevoegen')}</button>
         </div>
       </header>

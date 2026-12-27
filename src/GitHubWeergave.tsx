@@ -1332,7 +1332,7 @@ function leesDiepeParams(): { repo: string; nr: number | null; tak: string; pad:
   }
 }
 
-export default function GitHubView({ tab, tr }: { tab: string; tr: Tr }) {
+export default function GitHubView({ tab, tr }: { tab: string; tr: Tr; lang?: 'uk' | 'nl' }) {
   // Koppelkaart: één verzoek met de staat én de gegevens van de sleutel in de kluis (zonder waarde). Daar is `status` dus niet
   // nodig: `koppeling` geeft dezelfde velden terug, plus de sleutel — zo blijft het bij één verzoek per tabblad.
   const isMaquette = useIsMaquette();

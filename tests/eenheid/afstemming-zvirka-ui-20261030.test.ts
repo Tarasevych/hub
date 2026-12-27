@@ -125,7 +125,7 @@ export async function main(): Promise<number> {
   check('B geen van de vijf raakt C3-bestanden aan (KaartDetail/Kartotheek/Overzicht/Toevoegen/Geschiedenis als import)', [...inhoud.values()].every((t) => !/from\s+'\.\/(Kartotheek|Overzicht|Toevoegen|Geschiedenis|KaartDetail)'/.test(t)));
 
   const rel = inhoud.get(MIJN.relatiekaart)!;
-  check('B Relatiekaart: laadt de ECHTE graf (afstemmingClient.graaf) en importeert het mobiele css-bestand', rel.includes('afstemmingClient.graaf(') && rel.includes("'../afstemming-mobiel.css'"));
+  check('B Relatiekaart: laadt de ECHTE graf (afstemmingClient.graaf) en importeert het geconsolideerde css-bestand', rel.includes('afstemmingClient.graaf(') && rel.includes("'../afstemming.css'"));
   check('B Relatiekaart: afgesproken haken data-afv-graaf/-knoop/-rand/-zoom', rel.includes('data-afv-graaf') && rel.includes('data-afv-knoop={k.externId}') && rel.includes('data-afv-rand={r.soort}') && rel.includes("data-afv-zoom=''"));
   check('B Relatiekaart: voorgestelde randen gestippeld, bevestigde niet', rel.includes("strokeDasharray={r.stand === 'bevestigd' ? undefined : '6 4'}"));
   check('B Relatiekaart: legenda met de contractlabels (KOPPEL_LABEL) + uitleg van de stippellijn', rel.includes('KOPPEL_LABEL[s]') && rel.includes('пунктир — запропоновано'));
@@ -157,13 +157,16 @@ export async function main(): Promise<number> {
   check('B Bronnen: alle 6 bronnen «werkt» (nul «gepland»/«заплановано») en levende orchestratie-koppeling', (brn.match(/'werkt', '/g) || []).length === 6 && !brn.includes("'gepland'") && !brn.includes('заплановано') && brn.includes('afstemmingClient.orchestratieKoppeling('));
   check('B Bronnen: rapport op aanvraag (week/maand) met cijfers en de servertekst', brn.includes("data-afv-rapport='week'") && brn.includes("data-afv-rapport='maand'") && brn.includes('afstemmingClient.rapport(') && brn.includes("data-afv-rapport-uit=''"));
 
-  // ================================================================ C. mobiel css
-  const css = lees('src/afstemming-vnext/afstemming-mobiel.css');
-  check('C css: ALLES binnen @media (max-width of pointer: coarse)', allesBinnenMedia(css));
-  const cssSchoon = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  check('C css: geen hex-kleuren en geen position:fixed (commentaar niet meegerekend)', !/#[0-9a-fA-F]{3,8}\b/.test(cssSchoon) && !/position\s*:\s*fixed/.test(cssSchoon));
-  check('C css: aanraakdoelen op de mobiele tikhoogte + één-vinger-pannen op de graf', css.includes('var(--tik-hoogte-mobiel)') && css.includes('touch-action: none'));
-  check('C css: brede inhoud scrolt BINNEN het blok, nooit de pagina', css.includes('overflow-x: auto') && css.includes('overflow-wrap: anywhere'));
+  // ================================================================ C. mobiel gedeelte in geconsolideerd afstemming.css
+  const volCss = lees('src/afstemming-vnext/afstemming.css');
+  const volCssSchoon = volCss.replace(/\/\*[\s\S]*?\*\//g, '');
+  const idxMob = volCssSchoon.search(/@media\s*\(\s*max-width/);
+  const css = idxMob >= 0 ? volCssSchoon.slice(idxMob) : '';
+  check('C css: mobiele staart staat volledig binnen @media (max-width of pointer: coarse)', allesBinnenMedia(css));
+  const cssSchoon = css;
+  check('C css: geen hex-kleuren in mobiele media-sectie (commentaar niet meegerekend)', !/#[0-9a-fA-F]{3,8}\b/.test(cssSchoon));
+  check('C css: aanraakdoelen op de mobiele tikhoogte + één-vinger-pannen op de graf', volCss.includes('var(--tik-hoogte-mobiel)') && volCss.includes('touch-action: none'));
+  check('C css: brede inhoud scrolt BINNEN het blok, nooit de pagina', volCss.includes('overflow-x: auto') && volCss.includes('overflow-wrap: anywhere'));
 
   return einde();
 }

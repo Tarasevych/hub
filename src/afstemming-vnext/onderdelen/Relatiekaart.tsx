@@ -10,7 +10,7 @@ import { afstemmingClient, AfstemmingFout, type GraafUit } from '../afstemming-c
 import { GEZONDHEID_KLEUR, RAND_KLEUR, grafIndeling, zoomViewBox, type GraafKnoopXY } from '../zvirka-kern';
 import { foutTekst, tr } from '../tekst';
 import type { OnderdeelProps } from '../AfstemmingPagina';
-import '../afstemming-mobiel.css';
+import '../afstemming.css';
 
 const MAAT = 640;
 const S: Record<string, CSSProperties> = {

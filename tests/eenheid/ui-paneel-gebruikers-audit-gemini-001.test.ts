@@ -250,8 +250,8 @@ export async function main(): Promise<number> {
   const integratiesCss = lees('src/integraties/integraties.css');
   const integratiesMaquetteCss = integratiesCss;
   const apiPlatformTsx = lees('src/ApiPlatformWeergave.tsx');
-  const apiSleutelsCss = lees('src/api-sleutels-maquette.css');
   const apiWeergaveCss = lees('src/api-platform-weergave.css');
+  const apiSleutelsCss = apiWeergaveCss;
 
   check(
     '6a CatalogusV2 відкриває майстер одразу під натиснутою карткою без стрибка window.scrollTo',
@@ -317,8 +317,8 @@ export async function main(): Promise<number> {
       apiPlatformTsx.includes("canonicalNavigationUrl('api','verbindingen',lang)") &&
       apiPlatformTsx.includes('useCatalogusV2()') &&
       apiPlatformTsx.includes("<IntegratieStrook lang={lang} dienst='api' overslaan={['telegram']}/>") &&
-      apiSleutelsCss.includes('overflow-wrap: anywhere') &&
-      apiWeergaveCss.includes('overflow-wrap:anywhere'),
+      /overflow-wrap\s*:\s*anywhere/.test(apiSleutelsCss) &&
+      /overflow-wrap\s*:\s*anywhere/.test(apiWeergaveCss),
   );
 
   return einde();

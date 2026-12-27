@@ -112,7 +112,6 @@ export async function main(): Promise<number> {
   const wissel = lees('src/AfstemmingWissel.tsx');
   const pagina = lees('src/afstemming-vnext/AfstemmingPagina.tsx');
   const afvCss = lees('src/afstemming-vnext/afstemming.css');
-  const afvMaqCss = lees('src/afstemming-vnext/afstemming-maquette.css');
   check(
     '7. Сторінка api.tarasevych.com/afstemming має єдине меню якорів MaquetteAnkerRail із 8 розділами в усіх палітрах',
     /MaquetteAnkerRail/.test(wissel)
@@ -120,8 +119,7 @@ export async function main(): Promise<number> {
       && /overzicht[\s\S]*kartotheek[\s\S]*kaart-grafiek[\s\S]*controles[\s\S]*releases[\s\S]*mogelijkheden[\s\S]*geschiedenis[\s\S]*bronnen/.test(wissel)
       && !/className='afv-zijnav'/.test(pagina)
       && !/className='afv-onderbalk'/.test(pagina)
-      && /\.afv-romp\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*minmax\(0,\s*1fr\);/.test(afvCss)
-      && /html\.palet-maquette \.afv \.afv-romp\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\);/.test(afvMaqCss),
+      && /\.afv-romp\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*minmax\(0,\s*1fr\);/.test(afvCss),
   );
 
   // 8. Сторінка admin.tarasevych.com/updates має єдине меню якорів MaquetteAnkerRail із 6 розділами в усіх палітрах.

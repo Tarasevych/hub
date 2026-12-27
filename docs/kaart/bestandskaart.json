@@ -887,10 +887,6 @@
       "nieuw": "src/BeveiligingSessiesPaneel.tsx"
     },
     {
-      "oud": "src/ServiceViews.tsx",
-      "nieuw": "src/DienstWeergaven.tsx"
-    },
-    {
       "oud": "src/SettingsCenterView.tsx",
       "nieuw": "src/InstellingencentrumWeergave.tsx"
     },
@@ -4800,6 +4796,38 @@
     {
       "pad": "src/integraties/integraties-maquette.css",
       "reden": "ONTWERP-001: samengevoegd in src/integraties/integraties.css"
+    },
+    {
+      "pad": "src/ServiceViews.tsx",
+      "reden": "ONTWERP-001: samengevoegd in src/VerenigdDienstApp.tsx"
+    },
+    {
+      "pad": "src/DienstWeergaven.tsx",
+      "reden": "ONTWERP-001: samengevoegd in src/VerenigdDienstApp.tsx"
+    },
+    {
+      "pad": "src/api-sleutels-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/api-platform-weergave.css"
+    },
+    {
+      "pad": "src/api-sleutels-klassiek.css",
+      "reden": "ONTWERP-001: samengevoegd in src/api-platform-weergave.css"
+    },
+    {
+      "pad": "src/afstemming-vnext/afstemming-mobiel.css",
+      "reden": "ONTWERP-001: samengevoegd in src/afstemming-vnext/afstemming.css"
+    },
+    {
+      "pad": "src/afstemming-vnext/afstemming-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/afstemming-vnext/afstemming.css"
+    },
+    {
+      "pad": "src/afstemming-vnext/afstemming-klassiek.css",
+      "reden": "ONTWERP-001: samengevoegd in src/afstemming-vnext/afstemming.css"
+    },
+    {
+      "pad": "src/klantrelatiebeheer/relatiehulp.css",
+      "reden": "ONTWERP-001: samengevoegd in src/klantrelatiebeheer/klantrelatiebeheer.css"
     }
   ]
 }

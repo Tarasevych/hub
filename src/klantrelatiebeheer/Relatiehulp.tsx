@@ -5,7 +5,7 @@ import {
   antwoordopzet, arbeidsbijdrage, HULP_GRENS, oefenvraag, taakUitNotitie, verloopVanContact,
   type Hulpmotor, type Hulpsoort, type Relatiebron, type Relatietaal,
 } from '../../shared/klantrelatie-hulp'
-import './relatiehulp.css'
+import './klantrelatiebeheer.css'
 
 type Eigenschappen = {
   taal: Relatietaal

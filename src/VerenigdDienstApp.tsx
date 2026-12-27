@@ -14,8 +14,8 @@ import {useVlag,useVlagStaat} from './functievlag-lezen';
 import './verenigd-dienst-inhoud.css';
 import type {SettingsShareInput,SettingsWidgetInput} from './InstellingencentrumWeergave';
 // PERF-001 (09.11.2026): GitHub- en API-weergave lui geladen — samen ~150 KB die vroeger in de startbundel van ELK subdomein zaten.
-const GitHubServiceView=lazy(()=>import('./DienstWeergaven').then(m=>({default:m.GitHubServiceView})));
-const ApiServiceView=lazy(()=>import('./DienstWeergaven').then(m=>({default:m.ApiServiceView})));
+const GitHubServiceView=lazy(()=>import('./GitHubWeergave'));
+const ApiServiceView=lazy(()=>import('./ApiPlatformWeergave'));
 import type {IdentityRequest,IdentityState,IdentityUser,IdentityWorkspace} from './IdentiteitBeheerWeergave';
 import type {SecuritySession} from './BeveiligingSessiesPaneel';
 const AfstemmingWissel=lazy(()=>import('./AfstemmingWissel')); /* vlag afstemming-vnext (UI-014) kiest oud/nieuw; PERF-001: lui, alleen op api.* nodig */

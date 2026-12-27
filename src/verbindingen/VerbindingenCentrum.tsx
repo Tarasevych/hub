@@ -16,6 +16,7 @@ import { accountStand, probleemUitleg, soortVan, wanneer, type AccountStand, typ
 import { verbindingenClient, VerbindingenBeheerFout, type VerbindingSoort } from './verbindingen-client';
 import { MaquetteAnkerRail, type MaquetteAnkerItem } from '../maquette-kern';
 import SectieKop from '../ontwerp/SectieKop';
+import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
 import { useIsMaquette } from '../thema/gebruikThema';
 import './verbindingen.css';
 import '../cloud-klassiek-maquette.css';
@@ -387,8 +388,8 @@ export default function VerbindingenCentrum({ lang, naarTab }: { lang: Lang; naa
                     {a.status === 'connected' ? <button type='button' className='vbc-knop' onClick={() => naarTab('files')} data-vbc-actie='bestanden'><FolderOpen aria-hidden='true' />{tr(lang, 'До файлів', 'Naar bestanden')}</button> : null}
                     {a.status === 'connected' ? <button type='button' className='vbc-knop' onClick={() => naarTab('google')} data-vbc-actie='beheren'><Settings2 aria-hidden='true' />{tr(lang, 'Керувати', 'Beheren')}</button> : null}
                     {a.status === 'connected' && !a.actief ? <button type='button' className='vbc-knop' disabled={druk} onClick={() => void doeSelecteer(a.id, a.email || 'Google Drive')} data-vbc-actie='selecteer'><Star aria-hidden='true' />{tr(lang, 'Зробити основним', 'Als standaard kiezen')}</button> : null}
-                    <button type='button' className='vbc-knop' disabled={druk} onClick={() => void doeControle('google', a.id, a.email || 'Google Drive')} data-vbc-actie='controleer'><RefreshCw aria-hidden='true' className={druk ? 'vbc-draai' : ''} />{tr(lang, 'Перевірити стан', 'Status controleren')}</button>
-                    {a.status !== 'disconnected' ? <button type='button' className='vbc-knop is-stil' disabled={druk || bevestigLos?.id === a.id} onClick={() => setBevestigLos({ soort: 'google', id: a.id, naam: a.email || 'Google Drive' })} data-vbc-actie='loskoppelen'><Power aria-hidden='true' />{tr(lang, 'Від’єднати', 'Loskoppelen')}</button> : null}
+                    <IcoonActieKnop label={tr(lang, 'Перевірити стан', 'Status controleren')} icoon={<RefreshCw size={16} aria-hidden='true' className={druk ? 'vbc-draai' : ''} />} disabled={druk} onClick={() => void doeControle('google', a.id, a.email || 'Google Drive')} data-vbc-actie='controleer' />
+                    {a.status !== 'disconnected' ? <IcoonActieKnop label={tr(lang, 'Від’єднати', 'Loskoppelen')} icoon={<Power size={16} aria-hidden='true' />} disabled={druk || bevestigLos?.id === a.id} onClick={() => setBevestigLos({ soort: 'google', id: a.id, naam: a.email || 'Google Drive' })} data-vbc-actie='loskoppelen' /> : null}
                   </div>
                   {bevestigBalk(a.id)}
                   {a.sync?.foutCode || a.status !== 'connected' ? <details className='vbc-tech'><summary>{tr(lang, 'Технічні деталі', 'Technische details')}</summary><dl><dt>{tr(lang, 'Стан', 'Status')}</dt><dd><code>{a.status}</code></dd>{a.sync?.foutCode ? <><dt>{tr(lang, 'Код', 'Code')}</dt><dd><code>{a.sync.foutCode}</code></dd></> : null}{a.sync ? <><dt>{tr(lang, 'Остання спроба', 'Laatste poging')}</dt><dd>{wanneer(lang, a.sync.laatstPogingOp)}</dd></> : null}</dl></details> : null}
@@ -400,7 +401,7 @@ export default function VerbindingenCentrum({ lang, naarTab }: { lang: Lang; naa
                 <div className='vbc-kaart-kop'><Logo id='google-photos' naam='Google Photos' logo={MERK['google-photos']} maat={36} /><div className='vbc-naam'><strong>Google Photos</strong><span>{tr(lang, ...KORT['google-photos'])}</span></div><Badge soort='ok' tekst={tr(lang, ...STAND_LABEL.ok)} /></div>
                 <div className='vbc-acties'>
                   <button type='button' className='vbc-knop' onClick={() => naarTab('photos')} data-vbc-actie='fotos'><Settings2 aria-hidden='true' />{tr(lang, 'Керувати', 'Beheren')}</button>
-                  <button type='button' className='vbc-knop' onClick={() => { setLaden(true); void laad(); }} data-vbc-actie='fotos-controleer'><RefreshCw aria-hidden='true' />{tr(lang, 'Перевірити стан', 'Status controleren')}</button>
+                  <IcoonActieKnop label={tr(lang, 'Перевірити стан', 'Status controleren')} icoon={<RefreshCw size={16} aria-hidden='true' />} onClick={() => { setLaden(true); void laad(); }} data-vbc-actie='fotos-controleer' />
                 </div>
               </li>
             ) : null}
@@ -413,8 +414,8 @@ export default function VerbindingenCentrum({ lang, naarTab }: { lang: Lang; naa
                   <div className='vbc-kaart-kop'><Logo id={acc.familie} naam={naam} logo={MERK[acc.familie] || ''} maat={36} /><div className='vbc-naam'><strong>{naam}</strong><span>{acc.label}</span></div><Badge soort={st} tekst={tr(lang, ...STAND_LABEL[st])} /></div>
                   <div className='vbc-acties'>
                     {acc.status === 'connected' ? <button type='button' className='vbc-knop' onClick={() => naarTab('files')} data-vbc-actie='bestanden'><FolderOpen aria-hidden='true' />{tr(lang, 'До файлів', 'Naar bestanden')}</button> : null}
-                    {acc.status !== 'revoked' ? <button type='button' className='vbc-knop' disabled={druk} onClick={() => void doeControle('m4', acc.id, `${naam} (${acc.label})`)} data-vbc-actie='controleer'><RefreshCw aria-hidden='true' className={druk ? 'vbc-draai' : ''} />{tr(lang, 'Перевірити стан', 'Status controleren')}</button> : null}
-                    {acc.status !== 'revoked' ? <button type='button' className='vbc-knop is-stil' disabled={druk || bevestigLos?.id === acc.id} onClick={() => setBevestigLos({ soort: 'm4', id: acc.id, naam: `${naam} (${acc.label})` })} data-vbc-actie='loskoppelen'><Power aria-hidden='true' />{tr(lang, 'Від’єднати', 'Loskoppelen')}</button> : null}
+                    {acc.status !== 'revoked' ? <IcoonActieKnop label={tr(lang, 'Перевірити стан', 'Status controleren')} icoon={<RefreshCw size={16} aria-hidden='true' className={druk ? 'vbc-draai' : ''} />} disabled={druk} onClick={() => void doeControle('m4', acc.id, `${naam} (${acc.label})`)} data-vbc-actie='controleer' /> : null}
+                    {acc.status !== 'revoked' ? <IcoonActieKnop label={tr(lang, 'Від’єднати', 'Loskoppelen')} icoon={<Power size={16} aria-hidden='true' />} disabled={druk || bevestigLos?.id === acc.id} onClick={() => setBevestigLos({ soort: 'm4', id: acc.id, naam: `${naam} (${acc.label})` })} data-vbc-actie='loskoppelen' /> : null}
                   </div>
                   {bevestigBalk(acc.id)}
                 </li>

@@ -22,8 +22,7 @@ import {
 } from './maquette-kern';
 import SectieKop, { type SectieKopStatistiek } from './ontwerp/SectieKop';
 import { useIsMaquette } from './thema/gebruikThema';
-import './afstemming-vnext/afstemming-maquette.css';
-import './afstemming-vnext/afstemming-klassiek.css';
+import './afstemming-vnext/afstemming.css';
 
 const Nieuw = lazy(() => import('./afstemming-vnext/AfstemmingPagina'));
 

@@ -87,7 +87,10 @@
 .kr-baan i, .kr-fasestip { display: block; background: var(--kr-merk); }
 .kr-baan i { height: 100%; }
 .kr-fasestip { flex: none; width: .6rem; height: .6rem; border-radius: 50%; }
-.kr-gesprek { background: #6c698b; } .kr-voorstel { background: #b57933; } .kr-gewonnen { background: #397561; } .kr-verloren { background: #7b7577; }
+.kr-gesprek { background: #6c698b; }
+.kr-voorstel { background: #b57933; }
+.kr-gewonnen { background: #397561; }
+.kr-verloren { background: #7b7577; }
 .kr-uitkomst > div, .kr-begroting dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
 .kr-tijdpunt, .kr-monogram, .kr-persoon { display: inline-grid; place-items: center; flex: none; border-radius: .55rem; background: var(--kr-zacht); padding: .5rem; }
 .kr-tijdlijn p { white-space: pre-line; }
@@ -112,19 +115,6 @@
 .kr-venster { width: min(35rem,calc(100% - 2rem)); max-height: 90dvh; padding: 1.2rem; background: var(--panel,#fff); color: var(--text,#242126); border: 1px solid var(--line,#b6b3b6); border-radius: .85rem; }
 .kr-venster::backdrop { background: rgb(20 16 22 / 55%); }
 .kr-venster footer { justify-content: flex-end; }
-@media (max-width: 55rem) {
-  .kr-cijfers { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .kr-tweekolom { grid-template-columns: minmax(0,1fr); }
-}
-@media (max-width: 42rem) {
-  .kr-dossierraam { grid-template-columns: minmax(0,1fr); }
-  .kr-klantkeuze ul { max-height: 12rem; overflow-y: auto; }
-  .kr-taak { flex-wrap: wrap; }
-  .kr-fasen li { grid-template-columns: minmax(5.5rem,1fr) minmax(1rem,.5fr) auto minmax(3rem,auto); }
-  .kr-fasekeuze select { width: 100%; }
-  .kr-cijfers dt { align-items: flex-start; }
-}
-
 .kr-facturen-kop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
 .kr-facturen-kop h3 { display: inline-flex; align-items: center; gap: .35rem; margin: 0; }
 .kr-factuur-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .5rem; }
@@ -142,4 +132,31 @@
 .kr-factuur-acties { display: flex; flex-wrap: wrap; gap: .45rem; }
 .kr-factuur-fout { color: var(--fout); margin: .35rem 0; }
 .kr-factuur-melding { color: var(--ok); margin: .35rem 0; }
+.relatiehulp { display: grid; gap: 1rem; min-inline-size: 0; }
+.relatiehulp h3, .relatiehulp p { margin: 0; }
+.relatiehulp-feiten, .relatiehulp-keuzen, .relatiehulp-bedragen { display: flex; flex-wrap: wrap; gap: .65rem 1rem; align-items: center; }
+.relatiehulp-feiten strong { margin-inline-start: .25rem; }
+.relatiehulp-keuzen button[aria-pressed="true"] { font-weight: 700; text-decoration: underline; text-underline-offset: .3em; }
+.relatiehulp form, .relatiehulp-voorstel, .relatiehulp label { display: grid; gap: .5rem; }
+.relatiehulp form, .relatiehulp-voorstel { gap: .85rem; }
+.relatiehulp textarea, .relatiehulp input, .relatiehulp select { box-sizing: border-box; width: 100%; min-width: 0; padding: .5rem; font: inherit; color: inherit; background: var(--panel, Canvas); border: 1px solid currentColor; border-radius: .4rem; }
+.relatiehulp textarea { resize: vertical; }
+.relatiehulp button { justify-self: start; }
+.relatiehulp summary { cursor: pointer; font-weight: 600; }
+.relatiehulp details[open] > * + * { margin-block-start: .7rem; }
+.relatiehulp-bedragen label { flex: 1 1 9rem; }
+.relatiehulp :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
+@media (max-width: 55rem) {
+  .kr-cijfers { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .kr-tweekolom { grid-template-columns: minmax(0,1fr); }
+}
+
+@media (max-width: 42rem) {
+  .kr-dossierraam { grid-template-columns: minmax(0,1fr); }
+  .kr-klantkeuze ul { max-height: 12rem; overflow-y: auto; }
+  .kr-taak { flex-wrap: wrap; }
+  .kr-fasen li { grid-template-columns: minmax(5.5rem,1fr) minmax(1rem,.5fr) auto minmax(3rem,auto); }
+  .kr-fasekeuze select { width: 100%; }
+  .kr-cijfers dt { align-items: flex-start; }
+}

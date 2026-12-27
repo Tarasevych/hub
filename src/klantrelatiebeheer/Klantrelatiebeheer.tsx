@@ -5,6 +5,7 @@ import { sleutelkluisOntgrendelAdres } from '../../shared/github-koppeling';
 import { useVlag } from '../functievlag-lezen';
 import { api, ApiError } from '../platform/client';
 import { KLUIS_OPEN_GEBEURTENIS, openKluisKaart } from '../platform/kluis-poort';
+import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
 import Invoervenster from './Invoervenster';
 import Koppelingen, { Klantafspraak } from './Koppelingen';
 import KlantDossier360 from './KlantDossier360';
@@ -206,8 +207,8 @@ export default function Klantrelatiebeheer({ lang, tab, naarTab, tabContext, sou
   return <div className="kr-ruimte" lang={lang}>
     <header className="kr-kop"><div><div className="kr-plaats"><BookUser size={16} aria-hidden="true"/>{t('Клієнтські взаємини', 'Klantrelatiebeheer')}</div><h1>{naam}</h1>
       {pagina === 'overzicht' && <p className="kr-vandaag"><CalendarDays size={15} aria-hidden="true"/>{new Intl.DateTimeFormat(land(lang), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</p>}
-    </div><div className="kr-acties"><button className="kr-rond" type="button" title={t('Оновити дані', 'Gegevens vernieuwen')} aria-label={t('Оновити дані', 'Gegevens vernieuwen')}
-      disabled={leest || bezig} onClick={() => void laad()}><RefreshCw size={18}/></button>
+    </div><div className="kr-acties"><IcoonActieKnop label={t('Оновити дані', 'Gegevens vernieuwen')} icoon={<RefreshCw size={17} aria-hidden="true"/>}
+      disabled={leest || bezig} onClick={() => void laad()}/>
       {overzicht?.magSchrijven && !['koppelingen','inzichten','assistenten'].includes(pagina) && <button type="button" className="kr-knop kr-hoofd" disabled={bezig} onClick={() => openen(nieuw)}><Plus size={17} aria-hidden="true"/>{t(...bewerkingNamen[nieuw])}</button>}
     </div></header>
     {fout && !kluisDicht && <div role="alert" className="kr-fout">{fout} <button className="kr-tekstknop" onClick={() => void laad()} disabled={leest}>{t('Оновити', 'Vernieuwen')}</button></div>}

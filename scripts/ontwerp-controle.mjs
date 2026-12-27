@@ -39,12 +39,7 @@ const BUITEN_SNEDE_GRENZEN = new Set([
   'src/foto/FotoHubTab.tsx',
   'src/taken/TakenFederatiePagina.tsx',
   'src/sitebouwer/SiteBouwerPagina.tsx',
-  'src/platform/kluis-poort.tsx',
-  'src/platform/kluis-apparaat.ts',
-  'src/DienstWeergaven.tsx',
-  'src/AfstemmingWissel.tsx',
-  'src/afstemming-vnext/AfstemmingPagina.tsx',
-  'src/klantrelatiebeheer/Klantrelatiebeheer.tsx',
+  'src/GitHubWeergave.tsx',
   'src/AIDienstWeergave.tsx',
   'src/cloud-vnext/CloudPagina.tsx',
   'src/cloud-vnext/GedeeldWeergave.tsx',
@@ -62,7 +57,7 @@ const MEDIA_BREEDTE_RE =
   /(?:(?:min|max)-width\s*:\s*(\d+(?:\.\d+)?px)|\bwidth\s*(?:<=|>=|<|>|=)\s*(\d+(?:\.\d+)?px)|(\d+(?:\.\d+)?px)\s*(?:<=|>=|<|>|=)\s*width\b)/gi;
 
 const PLAFOND_OVERIGE_IMPORTANT = 43;
-const PLAFOND_OVERIGE_PALET_BESTANDEN = 33;
+const PLAFOND_OVERIGE_PALET_BESTANDEN = 31;
 const PLAFOND_KNOP_FAMILIES = 253;
 
 const MAIL_OF_BIJLAGE_BUNDEL_RE =
