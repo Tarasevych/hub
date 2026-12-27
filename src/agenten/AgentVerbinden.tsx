@@ -14,7 +14,7 @@ import { sessionBody } from '../agenten-gegevens';
 import { foutTekst } from './fouten';
 // SEC-002 (zoals op het bord): een sleutel maakt alleen de mens; het verse geheim is verborgen voor elke AI op de pagina.
 import { alleenMens, geenAi, verborgenVoorAi } from '../menselijke-actie';
-import './agenten-kern-maquette.css';
+import './agenten-pagina.css';
 
 function useKopieer() {
   const [welke, setWelke] = useState('');

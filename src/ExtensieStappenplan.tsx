@@ -5,8 +5,7 @@ import { wizardMeldingen, type WizardMelding, type WizardStand } from './extensi
 import { Logo, type LogoKind, type Tr } from './mcp-ui';
 import { extensionInstallCommands } from './installeer-opdrachten';
 import { folderPickerSupported, installExtensionToPickedFolder, PickerFailure, SUBFOLDER } from './extensie-map-installeer';
-import './extensie-stappenplan.css';
-import './agenten/agenten-toegang-maquette.css';
+import './agenten/agenten.css';
 
 type BrowserKey = 'chrome' | 'edge' | 'opera' | 'brave' | 'vivaldi' | 'firefox' | 'safari';
 type OsKey = 'windows' | 'macos' | 'linux';

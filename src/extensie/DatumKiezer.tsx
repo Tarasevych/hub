@@ -4,7 +4,7 @@
 // Дні поза межами [min, max] вимкнені: межі ставить сервер (максимум простору й правила власника).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Clock, Moon, Sun, Sunrise, Sunset, type LucideIcon } from 'lucide-react';
-import './datum-kiezer.css';
+import '../agenten/agenten.css';
 
 type Weergave = 'dagen' | 'maanden' | 'jaren';
 const D = 86_400_000;

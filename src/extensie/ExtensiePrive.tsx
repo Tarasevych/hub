@@ -16,7 +16,7 @@ import { eindeWeergave } from '../../shared/extensie-matrix';
 import { openAiSitesOpties, restTekst, useExtensieLive } from './extensie-live';
 import { CAP_TEKST, intrekken, ontgrendelenPrive, type Weigering } from './ExtensieOntgrendeling';
 import './ExtensieOntgrendeling.css';
-import '../agenten/agenten-toegang-maquette.css';
+import '../agenten/agenten.css';
 import { alleenMens, geenAi } from '../menselijke-actie';
 
 type Tr = (uk: string, nl: string) => string;

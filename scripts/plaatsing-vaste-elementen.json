@@ -24,7 +24,6 @@
     "src/canoniek-omlijsting.css :: .canonical-sidebar-scrim",
     "src/canoniek-omlijsting.css :: .canonical-toast",
     "src/canoniek-omlijsting.css :: .canonical-workspace",
-    "src/connector-v2/beheer.css :: .v2b-overlay",
     "src/extensie-bijwerk-band.css :: .ext-band",
     "src/extern/extern.css :: .rb-sessie",
     "src/hulp/hulp-knop.css :: .info-tip-tekst",
@@ -633,6 +632,10 @@
     {
       "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-p-tip.ut-p-tip, .ut-float-tip.ut-float-tip",
       "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+    },
+    {
+      "sleutel": "src/connector-v2/connector-v2.css :: .v2b-overlay",
+      "reden": "ONTWERP-001 Deel 2.3: geconsolideerd Agenten/Connector-v2/Extensie vast paneel of dialoog (geen zwevende knop)."
     }
   ],
   "kopReserves": [

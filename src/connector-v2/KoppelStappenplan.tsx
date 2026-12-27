@@ -24,8 +24,7 @@ import { RISICO_TEKST, v2Optie } from '../../shared/connector-v2/catalogus';
 import { MET_BEVESTIGING } from '../../shared/ai-bevestiging';
 import RechtenKiezer from './RechtenKiezer';
 import './connector-v2.css';
-import './koppel-stappenplan-plaats.css'; // 21.10.2026: knoppen in een vaste onderste rij van het venster (telefoon: altijd zichtbaar)
-import '../agenten/agenten-kern-maquette.css';
+import '../agenten/agenten-pagina.css';
 
 type Tr = (uk: string, nl: string) => string;
 export type V2ConsentInfo = {

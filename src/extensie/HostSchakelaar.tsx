@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { Bot, Cable, Cloud, Github, Globe, Handshake, Home, HousePlug, Mail, Network, Settings, ShieldCheck, type LucideIcon } from 'lucide-react';
 import Merk from '../merk/Merk';
 import { DIENST_ACCENT } from '../../shared/menu-model';
-import './host-schakelaar.css';
+import './BrowserEnAgenten.css';
 
 type DienstInfo = { dienst: keyof typeof DIENST_ACCENT; icoon: LucideIcon; uk: string; nl: string };
 /** Власні сервіси: назва й піктограма такі самі, як у меню сайту (src/menu-voorkeuren.tsx), колір — колір сервісу. */

@@ -2,7 +2,8 @@
 // Dicht: één zin + onderwerp + relatieve tijd (exacte tijd bij aanwijzen). Open: actiecode, id's, ip-hash, apparaat, ruwe details.
 import { duur as duurVan } from '../../shared/ai-verbinding';
 import { useMemo, useState, type ReactElement } from 'react';
-import { Activity, Bot, Boxes, Brain, Calendar, Camera, CircleHelp, Compass, Container, Eye, FilePen, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Kanban, KeyRound, Mail, Monitor, MousePointerClick, OctagonX, Rocket, Search, Server, ShieldCheck, Sparkles, Stethoscope, Terminal, Wrench } from 'lucide-react';
+import { Activity, Bot, Boxes, Brain, Calendar, Camera, CircleHelp, Compass, Container, Eye, FilePen, FileText, Fingerprint, Gauge, GitBranch, Globe, HardDrive, Kanban, KeyRound, Mail, Monitor, MousePointerClick, OctagonX, Rocket, RotateCcw, Search, Server, ShieldCheck, Sparkles, Stethoscope, Terminal, Wrench } from 'lucide-react';
+import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
 import { SOORT_INFO, actieSoort, actieZin, groepeerWerk, telling, type ActieSoort, type WerkSessie } from '../../shared/mcp-acties';
 import type { Tr } from '../mcp-ui';
 import { CAP_TEXT } from '../AiToestemmingen';
@@ -11,8 +12,8 @@ import { isWeigercode, weigerUitleg } from '../../shared/extensie-ontgrendeling'
 import { datum, Knop, Rij, Tech, Tijd, exact } from './ui';
 import { foutTekst } from './fouten';
 import { useJournaal, type JournaalItem } from './gegevens';
-import './agenten-tabbladen-2.css';
-import './agenten-toegang-maquette.css';
+import './agenten-pagina.css';
+import './agenten.css';
 
 export const SOORTEN: Array<[string, string, string]> = [
   ['', 'Усі події', 'Alle gebeurtenissen'], ['werk', 'Дії ШІ (що робив агент)', 'Acties van AI (wat de agent deed)'], ['ai', 'Підключення ШІ', 'AI-verbindingen'], ['token', 'Токени', 'Tokens'], ['apparaat', 'Пристрої', 'Apparaten'],
@@ -234,7 +235,7 @@ export default function Journaal({ tr, onderwerpen, versie, actief }: { tr: Tr; 
                 {groepen.map((g) => <optgroup key={g} label={g}>{onderwerpen.filter((o) => o.groep === g).map((o) => <option key={o.id} value={o.id}>{o.naam}</option>)}</optgroup>)}
               </select>
             </label>
-            {gefilterd ? <Knop onClick={() => { setSoort(''); setOnderwerp(''); }} data='journaal-filter-wis'>{tr('Скинути фільтри', 'Filters wissen')}</Knop> : null}
+            {gefilterd ? <IcoonActieKnop label={tr('Скинути фільтри', 'Filters wissen')} icoon={<RotateCcw size={16} aria-hidden='true' />} onClick={() => { setSoort(''); setOnderwerp(''); }} data-actie='journaal-filter-wis' /> : null}
           </div>
         </header>
         <small className='ag2-noot ag-werkbalk-info'>{tr('Час — відносний; точний час із часовим поясом — при наведенні.', 'Relatieve tijd; de exacte tijd met tijdzone bij aanwijzen.')}</small>

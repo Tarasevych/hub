@@ -15,7 +15,6 @@
 .bea-ai-sites-kop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .bea-ai-sites-kop strong{display:inline-flex;align-items:center;gap:6px;font-size:.92rem}
 .bea-ai-sites-uitleg{color:var(--muted);line-height:1.4;font-size:.83rem}
-
 /* Підключені оглядачі (Варіант Б) */
 .bea-browsers-raster{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
 .bea-browser-kaart{display:grid;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);min-width:0}
@@ -28,7 +27,6 @@
 .bea-browser-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .bea-browser-acties{display:flex;flex-wrap:wrap;gap:8px}
 .bea-tech-koppel{margin-top:8px;padding-top:10px;border-top:1px solid var(--line)}
-
 /* Матриця можливостей */
 .bea-matrix{display:grid;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
 .bea-matrix-kop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
@@ -68,7 +66,6 @@
 .bea-schakel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px}
 .bea-schakel span{min-width:0}
 .bea-opslaan{align-items:center}
-
 /* Журнал відмов і дій в оглядачі */
 .bea-weigeringen h3,.bea-agenten-uitleg h3{margin:0 0 8px;display:flex;align-items:center;gap:6px;font-size:1.05rem}
 .bea-weigeringen h3 svg,.bea-agenten-uitleg h3 svg{width:18px;height:18px}
@@ -88,13 +85,97 @@
 .bea-actie-fout{flex:1 1 100%;color:var(--fout)}
 .bea-agenten-uitleg ol{margin:0;padding-left:1.2em;display:grid;gap:4px;line-height:1.45}
 .bea-agenten-uitleg code{overflow-wrap:anywhere;word-break:normal}
+.ag-ext-naar-browser{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-left:5px solid var(--accent)}
+.ag-ext-naar-browser p{margin:0;flex:1;min-width:min(100%,240px);line-height:1.45}
+.ext-toestemmingen-oud summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--muted);font-size:.9rem}
+.bea-keten h3{margin:0 0 8px;display:flex;align-items:center;gap:6px;font-size:1.05rem}
+.bea-keten h3 svg{width:18px;height:18px}
+.bea-keten-lijst{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.bea-keten-lijst li{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,2fr) minmax(0,3fr);gap:6px 14px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:.9rem}
+.bea-keten-lijst li:last-child{border-bottom:0}
+.bea-keten-naam{align-self:start}
+.bea-keten-kop{display:block;color:var(--muted);font-size:.75rem;font-weight:600}
+.bea-keten-regel{display:block;font-variant-numeric:tabular-nums}
+.bea-keten-uit{color:var(--warn)}
+/* EXTUI-001 · рядки сторінок і сайтів ШІ з логотипом і вмикачем. Rijen met logo en schakelaar.
+   Специфічність :is(html) потрібна, бо тема «Макет» стилізує .eo-domeinen і label жорсткіше (agenten-toegang-maquette.css). */
+.eo-domeinen:has(.hs-rij){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:8px}
+.eo-domeinen:has(.hs-rij)>legend,.eo-domeinen:has(.hs-rij)>.eo-uitleg,.eo-domeinen:has(.hs-rij)>.eo-fout{grid-column:1/-1}
+:is(html) .hs-rij{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:56px;margin:0;
+  padding:10px 12px;border:1px solid var(--line,#d7dee8);border-radius:14px;background:var(--surface,#fff);cursor:pointer;
+  box-shadow:none;transition:border-color .15s ease,background-color .15s ease}
+:is(html) .hs-rij:hover{border-color:color-mix(in srgb,var(--accent,#2f6f73) 45%,var(--line,#d7dee8))}
+:is(html) .hs-rij.is-aan{border-color:color-mix(in srgb,var(--accent,#2f6f73) 40%,var(--line,#d7dee8))}
+:is(html) .hs-rij:has(.hs-schakel:disabled){cursor:default;opacity:.65}
+.hs-logo{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;flex:none}
+.hs-logo.is-dienst{color:var(--a,var(--accent,#2f6f73));background:color-mix(in srgb,var(--a,var(--accent,#2f6f73)) 13%,transparent)}
+.hs-logo.is-dienst svg{width:20px;height:20px}
+.hs-logo.is-merk{background:var(--merk-plaat, #ffffff);border:1px solid color-mix(in srgb,var(--line,#d7dee8) 80%,transparent)}
+.hs-tekst{display:grid;gap:1px;min-width:0}
+.hs-tekst b{font-weight:600;font-size:.95rem;line-height:1.25;color:var(--text);overflow-wrap:anywhere}
+.hs-tekst small{font-size:.78rem;color:var(--muted);overflow-wrap:anywhere;font-family:inherit}
+/* Вмикач (16.11, зауваження Павла «тумблери наче посіріли/почорніли»): вимкнений — щільна світла доріжка з чіткою
+   рамкою, а не напівпрозора сіра (виглядала неактивною); увімкнений — колір сервісу з рядка (--a), без сервісу — «гаразд» (--ok).
+   Uit: dichte lichte baan met duidelijke rand; aan: kleur van de dienst (--a), anders --ok. Op AI-sites: waarschuwingskleur. */
+:is(html) .hs-schakel{appearance:none;-webkit-appearance:none;box-sizing:border-box;position:relative;flex:none;width:46px;height:28px;margin:0;border-radius:99px;
+  border:1.5px solid color-mix(in srgb,var(--text,#1f2937) 22%,var(--surface,#fff));background:color-mix(in srgb,var(--text,#1f2937) 16%,var(--surface,#fff));
+  cursor:pointer;transition:background-color .18s ease,border-color .18s ease}
+:is(html) .hs-schakel::after{content:'';position:absolute;top:50%;left:3px;width:20px;height:20px;border-radius:50%;
+  background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.28),0 0 0 .5px rgba(0,0,0,.08);transform:translateY(-50%);transition:transform .18s ease,background-color .18s ease}
+:is(html) .hs-schakel:checked{background:var(--a,var(--ok,#15803d));border-color:var(--a,var(--ok,#15803d))}
+:is(html) .hs-schakel:checked::after{transform:translate(18px,-50%)}
+:is(html) .hs-rij.is-aan{border-color:color-mix(in srgb,var(--a,var(--ok,#15803d)) 45%,var(--line,#d7dee8))}
+:is(html) .hs-schakel:focus-visible{outline:2px solid var(--accent,#2f6f73);outline-offset:2px}
+:is(html) .hs-schakel:disabled{cursor:default}
+:is(html) .eo-ai-sites .hs-schakel:checked{background:var(--warn,#b45309);border-color:var(--warn,#b45309)}
+:is(html) .eo-ai-sites .hs-rij.is-aan{border-color:color-mix(in srgb,var(--warn,#b45309) 55%,transparent);background:color-mix(in srgb,var(--warn,#b45309) 7%,var(--surface,#fff))}
+/* EXTUI-001 · строк доступу плитками. Termijn als tegels.
+   :is(html) — бо тема «Макет» жорсткіше стилізує fieldset/label у вікнах доступу (agenten-toegang-maquette.css). */
+:is(html) .pk{display:grid;gap:8px;min-width:0;margin:0;padding:0;border:0;background:none}
+:is(html) .pk-kop{display:flex;align-items:center;gap:6px;margin:0 0 2px;padding:0;font-weight:600;font-size:.92rem;color:var(--text)}
+.pk-tegels{display:flex;flex-wrap:nowrap;gap:6px;min-width:0}
+:is(html) .pk-tegel{flex:1 1 0;min-width:0;max-width:92px;position:relative;display:grid;justify-items:center;align-content:center;gap:0;min-height:72px;margin:0;padding:8px 4px 10px;
+  border:1.5px solid var(--line,#d7dee8);border-radius:14px;background:var(--surface,#fff);color:var(--text);cursor:pointer;
+  transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease}
+.pk-tegel input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pk-tegel b{font-size:1.35rem;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.pk-tegel small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.74rem;line-height:1.2;color:var(--muted)}
+.pk-schaal{display:block;width:70%;height:4px;margin-top:6px;border-radius:99px;background:color-mix(in srgb,var(--text,#1f2937) 10%,transparent);overflow:hidden}
+.pk-schaal i{display:block;height:100%;border-radius:inherit;background:color-mix(in srgb,var(--accent,#2f6f73) 55%,var(--muted,#64748b))}
+:is(html) .pk-tegel:hover{border-color:color-mix(in srgb,var(--accent,#2f6f73) 45%,var(--line,#d7dee8))}
+:is(html) .pk-tegel.is-aan{border-color:var(--accent,#2f6f73);background:var(--accent,#2f6f73);color:var(--text-on-accent,#fff);
+  box-shadow:0 4px 12px color-mix(in srgb,var(--accent,#2f6f73) 28%,transparent)}
+:is(html) .pk-tegel.is-aan small{color:inherit;opacity:.85}
+.pk-tegel.is-aan .pk-schaal{background:color-mix(in srgb,var(--text-on-accent,#fff) 30%,transparent)}
+.pk-tegel.is-aan .pk-schaal i{background:var(--text-on-accent,#fff)}
+.pk-tegel.is-datum{gap:4px}
+.pk-kalender{width:24px;height:24px;color:var(--accent,#2f6f73)}
+.pk-tegel.is-aan .pk-kalender{color:inherit}
+.pk-vink{position:absolute;top:5px;right:5px;width:14px;height:14px;color:inherit}
+:is(html) .pk-tegel:has(input:focus-visible){outline:2px solid var(--accent,#2f6f73);outline-offset:2px}
+:is(html) .pk:disabled .pk-tegel{cursor:default;opacity:.6}
+.pk-einde{display:flex;align-items:center;gap:8px;margin:0;font-size:.85rem;color:var(--muted)}
+.pk-einde svg{flex:none;width:16px;height:16px;color:var(--accent,#2f6f73)}
+.pk-einde b{color:var(--text);font-weight:600}
+/* Межа строку (правило власника / кінець дозволів) з посиланням «Змінити». Grens van de termijn met «Wijzigen». */
+.pk-grens{display:block;margin:-2px 0 0;padding:8px 10px;border-radius:10px;font-size:.82rem;line-height:1.4;color:var(--muted);
+  background:color-mix(in srgb,var(--info,#2563eb) 7%,transparent);border:1px solid color-mix(in srgb,var(--info,#2563eb) 22%,transparent)}
+.pk-grens a{font-weight:600;color:var(--accent,#2f6f73);white-space:nowrap}
+/* Телефон: усі плитки (разом із «до дати») в один ряд — вужчі, з меншим шрифтом. Telefoon: alle tegels op één rij. */
 
-@media (max-width:700px){
+@media (prefers-reduced-motion:reduce){:is(html) .hs-schakel,:is(html) .hs-schakel::after,:is(html) .hs-rij{transition:none}}
+
+@media (prefers-reduced-motion:reduce){:is(html) .pk-tegel{transition:none}}
+
+@media (max-width: 960px){.bea-keten-lijst li{grid-template-columns:minmax(0,1fr)}}
+
+@media (max-width: 640px){
   .bea-tabel{display:table;overflow:visible}
   .bea-tabel>thead{display:table-header-group;width:auto;min-width:0}
   .bea-tabel>tbody{display:table-row-group;width:auto;min-width:0}
 }
-@media (max-width:560px){
+
+@media (max-width: 640px){
   .bea-matrix{padding:12px}
   .bea-matrix-kop{flex-direction:column;align-items:stretch}
   .bea-matrix .ag-segment{width:100%}
@@ -107,16 +188,4 @@
   .bea-weig-lijst li{grid-template-columns:1fr}
 }
 
-.ag-ext-naar-browser{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-left:5px solid var(--accent)}
-.ag-ext-naar-browser p{margin:0;flex:1;min-width:min(100%,240px);line-height:1.45}
-.ext-toestemmingen-oud summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--muted);font-size:.9rem}
-.bea-keten h3{margin:0 0 8px;display:flex;align-items:center;gap:6px;font-size:1.05rem}
-.bea-keten h3 svg{width:18px;height:18px}
-.bea-keten-lijst{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.bea-keten-lijst li{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,2fr) minmax(0,3fr);gap:6px 14px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:.9rem}
-.bea-keten-lijst li:last-child{border-bottom:0}
-.bea-keten-naam{align-self:start}
-.bea-keten-kop{display:block;color:var(--muted);font-size:.75rem;font-weight:600}
-.bea-keten-regel{display:block;font-variant-numeric:tabular-nums}
-@media (max-width:760px){.bea-keten-lijst li{grid-template-columns:minmax(0,1fr)}}
-.bea-keten-uit{color:var(--warn)}
+@media (max-width: 640px){.pk-tegels{gap:4px}:is(html) .pk-tegel{padding:7px 2px 9px;border-radius:12px}.pk-tegel small{font-size:.66rem}.pk-kalender{width:20px;height:20px}.pk-vink{display:none}:is(html) .pk-tegel{min-height:66px}.pk-tegel b{font-size:1.2rem}}

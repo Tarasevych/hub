@@ -57,7 +57,7 @@ const WACHT_TEKST = (code: string, tr: Tr) => code === 'AI_PAUZE'
   : code === 'AI_WACHT_OP_AANMELDING'
     ? tr('Доступ дозволено, чекає вашого наступного входу на сайт (без вашого входу ШІ технічним не працює).', 'Toegang staat en wacht op uw volgende aanmelding (zonder aanmelding werkt de AI niet technisch).')
     : tr('Доступ дозволено, чекає, поки ви ввімкнете технічний профіль.', 'Toegang staat en wacht tot u het technische profiel aanzet.');
-import './agenten-kern-maquette.css';
+import './agenten-pagina.css';
 
 const wanneer = (ms: number | null | undefined, uk: boolean) => (ms ? new Date(ms).toLocaleString(uk ? 'uk-UA' : 'nl-BE', { dateStyle: 'short', timeStyle: 'short' }) : (uk ? 'ще не було' : 'nog niet'));
 

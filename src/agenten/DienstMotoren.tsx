@@ -26,7 +26,7 @@ import { Badge } from './ui';
 // Як у SiteSchakelaars: те, що відкриває ШІ всім користувачам, натискає лише людина (зона без дій ШІ + лише справжній клік).
 import { alleenMens, geenAi } from '../menselijke-actie';
 import MotorLogo from '../mail/MotorLogo';
-import './dienst-motoren.css';
+import './agenten.css';
 
 type MotorRij = DienstMotor & {
   klaar: boolean; akkoordSleutel: string; soortNaamUk: string; soortNaamNl: string; risicosUk: string[]; risicosNl: string[]; standaardModel?: string;

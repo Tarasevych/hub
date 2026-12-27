@@ -42,11 +42,11 @@ export async function main(): Promise<number> {
     && apparaatCss.includes('grid-template-columns:repeat(3,minmax(0,1fr))')
     && apparaatCss.includes('overflow-wrap:break-word'));
 
-  // 3. Підлаштування Grok MOBIEL-002 для «Макета» у agenten-kern-maquette.css.
-  const maquetteAgentenCss = lees('src/agenten/agenten-kern-maquette.css');
-  check('agenten-kern-maquette.css узгоджує .ag-skelet-regel при data-mobiel-breedte-veilig, щоб не перебивати ощадливу анімацію Grok',
-    maquetteAgentenCss.includes('html.palet-maquette[data-mobiel-breedte-veilig] .ag-skelet-regel')
-    && maquetteAgentenCss.includes('html.palet-maquette[data-mobiel-breedte-veilig] .ag-skelet-regel::after'));
+  // 3. Підлаштування Grok MOBIEL-002 для всіх палітр у консолідованому agenten-pagina.css.
+  const paginaAgentenCss = lees('src/agenten/agenten-pagina.css');
+  check('agenten-pagina.css узгоджує .ag-skelet-regel при data-mobiel-breedte-veilig у всіх 4 палітрах, щоб не перебивати ощадливу анімацію Grok',
+    paginaAgentenCss.includes('html[data-mobiel-breedte-veilig] .ag-skelet-regel')
+    && paginaAgentenCss.includes('html[data-mobiel-breedte-veilig] .ag-skelet-regel::after'));
 
   return einde();
 }

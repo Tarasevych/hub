@@ -5,7 +5,7 @@
 import { useState, type ReactNode } from 'react';
 import { CalendarClock, CalendarDays, Check } from 'lucide-react';
 import DatumKiezer from './DatumKiezer';
-import './periode-kiezer.css';
+import './BrowserEnAgenten.css';
 
 import type { PeriodeKeuze } from './periode-keuzes';
 export { dagKeuzes, minuutKeuzes, type PeriodeKeuze } from './periode-keuzes';

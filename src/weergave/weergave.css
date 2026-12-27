@@ -21,10 +21,13 @@
 .weergave-expert{display:grid;gap:10px;justify-items:start;padding:16px 18px;border-radius:16px;background:var(--panel);box-shadow:0 0 0 1px var(--line);color:var(--text)}
 .weergave-expert p{margin:0;line-height:1.5}
 .weergave-expert button{min-height:40px;padding:0 16px;border:0;border-radius:10px;background:var(--accent);color:var(--accentText,#fff);font:inherit;font-weight:650;cursor:pointer}
-@media (max-width:640px){.weergave-modus{margin-left:0;width:100%}.weergave-pijl li span{font-size:.85rem}}
-@media (forced-colors:active){.weergave-modus-groep button[aria-checked=true]{outline:2px solid CanvasText}}
 .ai-richting{margin:0 0 14px}
 /* MOBIEL 21.10.2026 (stand «kleine-knop» < 40/44 px, «kleine-letter» < 12 px): tikvlak via min-height/padding = var(--tik-hoogte), geen opgeblazen iconen. */
-@media (max-width:700px){
+
+@media (forced-colors:active){.weergave-modus-groep button[aria-checked=true]{outline:2px solid CanvasText}}
+
+@media (max-width:640px){.weergave-modus{margin-left:0;width:100%}.weergave-pijl li span{font-size:.85rem}}
+
+@media (max-width: 640px){
   .weergave-richting-ander a{display:inline-flex;align-items:center;min-height:var(--tik-hoogte)}
 }

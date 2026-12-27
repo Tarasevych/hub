@@ -3,7 +3,7 @@
    moersleutel; een schakelaar draagt altijd ook een pictogram (✓ / × / moersleutel / bouwhek), nooit alleen kleur. */
 .v2-kiezer,.v2-wizard,.v2-tab{--v2-g:var(--info);--v2-g-zacht:var(--info-zacht);--v2-b:var(--warn);--v2-b-zacht:var(--warn-zacht);--v2-uit:var(--muted);
   --v2-laag:var(--ok);--v2-midden:var(--warn);--v2-hoog:#bc4c00;--v2-kritiek:var(--fout);--v2-r:10px}
-:is(.theme-dark,.theme-plum-dark) :is(.v2-kiezer,.v2-wizard,.v2-tab){--v2-g:var(--info);--v2-g-zacht:var(--info-zacht);--v2-b:var(--warn);--v2-b-zacht:var(--warn-zacht);--v2-uit:var(--muted);
+.theme-dark :is(.v2-kiezer,.v2-wizard,.v2-tab){--v2-g:var(--info);--v2-g-zacht:var(--info-zacht);--v2-b:var(--warn);--v2-b-zacht:var(--warn-zacht);--v2-uit:var(--muted);
   --v2-laag:var(--ok);--v2-midden:var(--warn);--v2-hoog:#f0883e;--v2-kritiek:var(--fout)}
 .v2-kiezer{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
 :is(.v2-tab,.v2-wizard,.v2-kiezer) :is(h2,h3,h4){font-family:inherit}
@@ -16,7 +16,6 @@
 .v2-knop.is-gevaar{color:var(--v2-kritiek)}
 .v2-knop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .v2-kiezer code,.v2-wizard code,.v2-tab code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.82em;overflow-wrap:anywhere}
-
 /* werkbalk */
 .v2-werkbalk{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .v2-zoek{flex:1 1 240px;display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--surface)}
@@ -24,7 +23,6 @@
 .v2-zoek:focus-within{outline:2px solid var(--accent)}
 .v2-filter{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted)}
 .v2-risico-balk{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.82rem}
-
 /* chips — 25.10.2026 (8.6): een chip mag omlopen. Met white-space:nowrap liep «типово кожна дія — з вашим підтвердженням на сайті»
    op 390 px tot x=399 buiten het toestemmingsvenster (rand 382). break-word (niet anywhere): woorden blijven heel, ook in tabellen. */
 .v2-chips{display:inline-flex;flex-wrap:wrap;gap:4px;min-width:0;max-width:100%}
@@ -42,7 +40,6 @@
 .v2-kant-teller{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font-weight:600;font-size:.78rem}
 .v2-kant-teller.kant-gebruiker{background:var(--v2-g-zacht);color:var(--v2-g)}
 .v2-kant-teller.kant-beheer{background:var(--v2-b-zacht);color:var(--v2-b)}
-
 /* schakelaar: kleur + pictogram */
 .v2-schakelaar{flex:none;position:relative;width:44px;height:24px;border-radius:99px;border:1px solid var(--line);background:var(--surface);padding:0;cursor:pointer;transition:background .15s}
 .v2-schakelaar.is-klein{width:36px;height:20px}
@@ -59,7 +56,6 @@
 .v2-schakelaar.is-dev .v2-schakelaar-knop{background:var(--v2-midden)}
 .v2-schakelaar:disabled:not(.is-dev){opacity:.5;cursor:not-allowed}
 .v2-schakelaar:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-
 /* modus */
 .v2-modus{display:inline-flex;flex-wrap:wrap;gap:2px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--surface);align-items:center}
 .v2-modus-knop{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:.78rem;font-weight:600;padding:4px 8px;border-radius:6px;cursor:pointer}
@@ -69,7 +65,6 @@
 .v2-modus-knop.modus-geen.is-gekozen{box-shadow:inset 0 0 0 1px var(--v2-uit)}
 .v2-modus-gemengd{font-size:.75rem;color:var(--muted);padding:0 6px}
 .v2-modus.is-compact .v2-modus-knop{padding:4px 6px}
-
 /* kanten en groepen */
 .v2-kant{display:grid;gap:8px;border:1px solid var(--line);border-left-width:4px;border-radius:var(--v2-r);padding:10px;background:var(--panel)}
 .v2-kant.kant-gebruiker{border-left-color:var(--v2-g)}
@@ -103,7 +98,6 @@
 .v2-adres{display:inline-flex;flex-wrap:wrap;overflow-wrap:anywhere;word-break:normal;align-items:center;gap:6px;padding:4px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--line);max-width:100%}
 .v2-kopieer{border:0;background:transparent;color:var(--muted);cursor:pointer;padding:2px;display:grid;place-items:center}
 .v2-kopieer:hover{color:var(--text)}
-
 /* schets */
 .v2-schets{width:100%;max-width:420px;height:auto}
 .v2-schets text{font-size:12px;fill:var(--text);font-family:inherit}
@@ -118,7 +112,6 @@
 .v2-schets.risico-kritiek .v2-schets-actie{stroke:var(--v2-kritiek)}
 .v2-schets .v2-schets-lijn{stroke:var(--muted);stroke-width:1.5;fill:none}
 .v2-schets marker path{fill:var(--muted)}
-
 /* verschil bij herverbinden */
 .v2-verschil{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
 .v2-verschil-deel{border:1px solid var(--line);border-top-width:3px;border-radius:8px;padding:8px;background:var(--panel)}
@@ -129,7 +122,6 @@
 .v2-verschil-deel ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:200px;overflow:auto}
 .v2-verschil-deel li{display:flex;align-items:center;gap:8px;font-size:.85rem}
 .v2-leeg{margin:0;color:var(--muted);font-size:.85rem}
-
 /* venster in stappen */
 .v2-wizard{display:grid;gap:14px;padding:6px 16px 14px;grid-template-columns:minmax(0,1fr)}
 .v2-wizard-kop h2{margin:0 0 8px;font-size:1.15rem}
@@ -171,7 +163,6 @@
 .v2-wizard-acties :is(button,a){display:inline-flex;align-items:center;gap:6px}
 .mcp-consent-primary.risico-kritiek{background:var(--fout-vlak);color:var(--text-on-vlak)}
 .v2-link{border:0;background:transparent;color:var(--accent);font:inherit;font-size:.85rem;cursor:pointer;text-decoration:underline;padding:2px}
-
 /* tabblad */
 .v2-tab{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .v2-intro h2{font-size:1.1rem;margin:0 0 4px}
@@ -189,27 +180,18 @@
 .v2-agent-tekst small{color:var(--muted)}
 .v2-agent-acties{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .v2-agent-acties button{display:inline-flex;align-items:center;gap:6px}
-.v2-gevaar{color:var(--v2-kritiek)!important}
+.v2-gevaar.v2-gevaar{color:var(--v2-kritiek)}
 .v2-koppelingen{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .v2-koppelingen li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:.85rem;padding:6px 8px;border-radius:6px;background:var(--surface)}
 .v2-agent-rechten{display:grid;gap:10px}
 .v2-melding{margin:0;font-size:.88rem;padding:6px 10px;border-radius:6px;background:var(--surface)}
-
 /* KLAP-001: «Згорнути все / Розгорнути все» у кожному блоці · alles in- of openklappen per blok */
 .v2-klap-alles{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);font:inherit;font-size:.8rem;font-weight:600;cursor:pointer}
 .v2-klap-alles:hover{color:var(--text);background:var(--panel)}
 .v2-klap-alles:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-
-@media (max-width:560px){
-  .v2-klap-alles span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-  .v2-optie-uitleg{padding-left:12px}
-  .v2-feiten div{grid-template-columns:1fr}
-  .v2-modus:not(.is-compact) .v2-modus-knop span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-}
 /* HUB-03: onbekend-staat (server antwoordde niet): geen aan/uit, een vraagteken. */
 .v2-schakelaar.is-onbekend{display:inline-block;cursor:default;background:repeating-linear-gradient(45deg,var(--surface),var(--surface) 4px,var(--line) 4px,var(--line) 6px)}
 .v2-schakelaar.is-onbekend .v2-schakelaar-knop{left:11px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
-
 /* Levende rechten (20.10.2026): een technisch recht dat gegeven is maar NU niet bestaat (technisch profiel uit). Grijs én met
    het woord «зараз недоступно» erbij — nooit alleen kleur, zodat het ook zonder kleurwaarneming leesbaar blijft. */
 .v2-kant.is-nu-uit .v2-kant-kop h3{color:var(--muted)}
@@ -217,11 +199,201 @@
 .v2-optie.is-nu-uit .v2-optie-titel{color:var(--muted)}
 .v2-chip.is-nu-uit{border-style:dashed;background:var(--v2-b-zacht);color:var(--v2-b)}
 /* MOBIEL 21.10.2026 (stand «kleine-knop» < 40/44 px, «kleine-letter» < 12 px): tikvlak via min-height/padding = var(--tik-hoogte), geen opgeblazen iconen. */
-@media (max-width:700px){
-  .v2-link{min-height:var(--tik-hoogte)}
-}
 /* MOBIEL 21.10.2026: KoppelWizard (v2-toestemming) — zelfde regel als het oude venster: geen kind breder dan het venster. */
 .v2-wizard{min-width:0;max-width:100%;box-sizing:border-box}
 .v2-wizard :is(section,div,header,footer,label,p,ul,ol,li,form,fieldset){min-width:0}
 .v2-wizard :is(p,li,strong,small,code){overflow-wrap:anywhere}
-@media (max-width:700px){.v2-wizard :is(.mcp-consent-secondary,.mcp-consent-primary,.v2-knop,.v2-link){min-height:var(--tik-hoogte)}}
+/* Konnektory ШІ — kaarten met logo, werkbalk, rechterkolom met massale acties en de samenvatting. Alleen themavariabelen
+   (--panel --surface --line --text --muted --accent) plus de v2-kleuren uit connector-v2.css; licht en donker, telefoon eerst. */
+.v2b{display:grid;gap:16px;max-width:1280px}
+.v2b>*{min-width:0}
+.v2b-hoofd{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-start;justify-content:space-between}
+.v2b-titel{flex:1 1 320px;min-width:0}
+.v2b-titel h2{margin:0 0 4px;font-size:1.4rem;line-height:1.2}
+.v2b-titel p{margin:0;color:var(--muted);line-height:1.45;max-width:70ch}
+.v2b-samenvatting{display:grid;gap:2px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);min-width:190px}
+.v2b-samenvatting small{color:var(--muted)}
+.v2b-indeling{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.v2b-links{display:grid;gap:14px;min-width:0}
+.v2b-rechts{display:grid;gap:14px;min-width:0}
+/* werkbalk: filters, sorteren, zoeken */
+.v2b-werkbalk{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.v2b-filters{display:inline-flex;flex-wrap:wrap;gap:6px}
+.v2b-filters button{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
+.v2b-filters button:hover{border-color:var(--accent)}
+.v2b-filters button.is-actief{background:var(--accent);border-color:var(--accent);color:var(--accentText,#fff)}
+.v2b-filters button.is-actief .v2-teller{background:rgba(255,255,255,.35);color:var(--accentText,#fff)}
+.v2b-filters button:focus-visible,.v2b-modus button:focus-visible,.v2b-presets button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.v2b-sorteer{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted);margin-left:auto}
+.v2b-sorteer select,.v2b-veld select{min-height:36px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font:inherit;padding:0 10px;max-width:100%}
+.v2b-zoek{flex:1 1 200px;display:flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--muted)}
+.v2b-zoek input{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font:inherit;outline:0}
+.v2b-zoek:focus-within{outline:2px solid var(--accent)}
+.v2b-leeg{margin:0;padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);text-align:center}
+/* kaarten */
+.v2b-rooster.v2b-rooster{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;align-items:stretch}
+.v2b-kaart{display:grid;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);position:relative;transition:box-shadow .15s,border-color .15s;min-width:0;list-style:none}
+.v2b-kaart:hover{border-color:var(--accent);box-shadow:0 2px 10px rgba(15,23,42,.08)}
+.v2b-kaart.is-gekozen{border-color:var(--accent);box-shadow:0 0 0 2px var(--v2-g-zacht)}
+.v2b-kaart.is-open{grid-column:1/-1}
+.v2b-kaart>*{min-width:0}
+.v2b-kaart-kop{display:flex;align-items:center;gap:12px}
+.v2b-logo{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.v2b-kaart-titel{flex:1;min-width:0;display:grid;gap:3px}
+.v2b-kaart-titel h3{margin:0;font-size:1.05rem}
+.v2b-stand{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:600;color:var(--muted)}
+.v2b-stand i{width:8px;height:8px;border-radius:50%;background:var(--v2-uit)}
+.v2b-stand.is-aan{color:var(--v2-laag)}
+.v2b-stand.is-aan i{background:var(--v2-laag)}
+.v2b-stand.is-wacht{color:var(--v2-midden)}
+.v2b-stand.is-wacht i{background:var(--v2-midden)}
+/* 20.10.2026 — oude weg (oud /mcp of serverdeur): verbonden, maar met de raad opnieuw te verbinden. Zelfde kleur als «wacht». */
+.v2b-stand.is-oud{color:var(--v2-midden)}
+.v2b-stand.is-oud i{background:var(--v2-midden);box-shadow:0 0 0 2px var(--surface,transparent),0 0 0 3px var(--v2-midden)}
+.v2b-kies{position:relative;flex:none;display:grid;place-items:center;width:26px;height:26px;cursor:pointer}
+.v2b-kies input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.v2b-kies span{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;border:1.5px solid var(--line);background:var(--surface);color:transparent}
+.v2b-kies input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--accentText,#fff)}
+.v2b-kies input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.v2b-kaart-tekst{margin:0;color:var(--muted);font-size:.85rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.v2b-kaart.is-open .v2b-kaart-tekst{display:block;-webkit-line-clamp:unset}
+/* KOPPELAAR-CURSOR-001: regel «Плагін Cursor» op de kaart (vlag koppelaar-cursor-v1); alleen themavariabelen. */
+.v2b-kaart-plugin{display:flex;align-items:center;gap:.4rem;min-width:0;padding:.35rem .55rem;border:1px solid var(--line);border-radius:10px;color:var(--text);background:var(--panel);font-size:.8rem;line-height:1.3;text-decoration:none}
+.v2b-kaart-plugin span{flex:1;min-width:0;overflow-wrap:anywhere}
+.v2b-kaart-plugin svg{flex:none;color:var(--accent)}
+.v2b-kaart-plugin:hover,.v2b-kaart-plugin:focus-visible{border-color:var(--accent)}
+.v2b-teller{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:9px 10px;border-radius:10px;background:var(--surface)}
+/* 21.10: wrap — in een smalle kaart (1280, 3 kolommen) kromp de tekst tot ~0 px en lag «Дії для агента» over de chip «Низький ризик» */
+.v2b-teller-icoon{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:8px;background:var(--v2-g-zacht);color:var(--v2-g)}
+.v2b-teller-tekst{flex:1 1 9rem;display:grid;min-width:0}
+.v2b-teller>.v2-chip{flex:none;max-width:100%;white-space:normal}
+.v2b-teller-tekst small{color:var(--muted);font-size:max(var(--tekst-mini),.75rem)}
+.v2b-teller-tekst b{font-size:.88rem}
+.v2b-kaart-meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+.v2b-kaart-meta>span{display:inline-flex;flex-wrap:wrap;gap:4px}
+.v2b-kaart-meta small{color:var(--muted)}
+.v2b-kaart-acties{display:flex;gap:8px}
+.v2b-kaart-acties .v2-knop{flex:1;justify-content:center}
+.v2b-kaart-acties .v2-klap{transition:transform .15s}
+.v2b-kaart.is-open .v2b-kaart-acties .v2-klap{transform:rotate(180deg)}
+.v2b-instellingen{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:12px}
+.v2b-adresrij{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.v2b-adresrij code{flex:1 1 260px;padding:6px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--line);min-width:0}
+/* rechterkolom */
+.v2b-paneel{display:grid;gap:12px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);min-width:0}
+.v2b-paneel>*{min-width:0}
+.v2b-paneel>header{display:flex;align-items:flex-start;gap:12px;justify-content:space-between}
+.v2b-paneel>header>div{flex:1;min-width:0}
+.v2b-paneel h3{margin:0;font-size:1rem}
+.v2b-paneel header small{color:var(--muted);font-size:.8rem;line-height:1.35;display:block;margin-top:2px}
+.v2b-paneel-icoon{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:var(--v2-g-zacht);color:var(--v2-g)}
+.v2b-link{font-size:.82rem;font-weight:600;color:var(--accent);text-decoration:none;white-space:nowrap}
+.v2b-link:hover{text-decoration:underline}
+.v2b-rij{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.v2b-rij>div{flex:1;min-width:0;display:grid;gap:2px}
+.v2b-rij small{color:var(--muted);font-size:.78rem;line-height:1.35}
+.v2b-rij.is-gevaar{border-color:var(--v2-hoog);background:var(--v2-b-zacht)}
+.v2b-veld{display:grid;gap:6px}
+.v2b-veld>span{font-size:.8rem;font-weight:600;color:var(--muted)}
+.v2b-veld select{width:100%}
+.v2b-modus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.v2b-modus button{min-height:36px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:.82rem;font-weight:600;cursor:pointer;text-align:center}
+.v2b-modus button:hover{border-color:var(--accent)}
+.v2b-modus button.is-actief{background:var(--v2-g-zacht);border-color:var(--accent);color:var(--accent)}
+.v2b-ruimtes{display:flex;flex-wrap:wrap;gap:6px}
+.v2b-ruimtes label{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);border-radius:99px;background:var(--surface);font-size:.82rem;font-weight:600;cursor:pointer}
+.v2b-ruimtes label.is-gekozen.kant-gebruiker{background:var(--v2-g-zacht);border-color:var(--v2-g);color:var(--v2-g)}
+.v2b-ruimtes label.is-gekozen.kant-beheer{background:var(--v2-b-zacht);border-color:var(--v2-b);color:var(--v2-b)}
+.v2b-ruimtes input{accent-color:var(--accent)}
+.v2b-gekozen-preset{margin:0;display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted)}
+.v2b-toepassen{justify-content:center;min-height:42px;width:100%}
+.v2b-toepassen.is-gevaar{background:var(--fout-vlak);border-color:var(--fout-vlak)}
+.v2b-hint{color:var(--muted);font-size:.78rem;line-height:1.35}
+.v2b-presets{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.v2b-presets button{display:flex;align-items:center;gap:12px;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.v2b-presets button:hover{border-color:var(--accent)}
+.v2b-presets button.is-actief{border-color:var(--accent);background:var(--v2-g-zacht)}
+.v2b-presets button>span:nth-child(2){flex:1;min-width:0;display:grid}
+.v2b-presets small{color:var(--muted);font-size:.75rem}
+.v2b-presets b{font-size:.88rem}
+.v2b-preset-icoon{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;background:var(--v2-g-zacht);color:var(--v2-g)}
+.v2b-presets svg:last-child{color:var(--muted);flex:none}
+.v2b-acties{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.v2b-acties li{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:10px}
+.v2b-acties li+li{border-top:1px solid var(--line);border-radius:0}
+.v2b-actie-logo{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;background:var(--surface)}
+.v2b-actie-tekst{flex:1;min-width:0;display:grid;gap:1px}
+.v2b-actie-tekst b{font-size:.85rem;font-weight:600;overflow-wrap:anywhere}
+.v2b-actie-tekst small{color:var(--muted);font-size:.75rem}
+.v2b-acties li.is-mislukt .v2b-actie-tekst small{color:var(--v2-kritiek)}
+/* samenvatting vóór toepassen */
+.v2b-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:rgba(15,23,42,.5)}
+.v2b-venster{display:grid;grid-template-rows:auto minmax(0,1fr) auto;width:min(680px,100%);max-height:min(88vh,760px);border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.v2b-venster>header,.v2b-venster>footer{display:flex;gap:10px;align-items:center;padding:14px 18px}
+.v2b-venster>header{justify-content:space-between;border-bottom:1px solid var(--line)}
+.v2b-venster>header h3{margin:0;font-size:1.05rem}
+.v2b-venster>footer{justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--line)}
+.v2b-sluit{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
+.v2b-sluit:hover{background:var(--surface);color:var(--text)}
+.v2b-venster-lijf{display:grid;gap:12px;padding:16px 18px;overflow:auto;align-content:start}
+.v2b-tabel{width:100%;border-collapse:collapse;font-size:.88rem}
+.v2b-tabel th{text-align:left;font-size:.75rem;color:var(--muted);font-weight:600;padding:4px 8px;border-bottom:1px solid var(--line)}
+.v2b-tabel td{padding:8px;border-bottom:1px solid var(--line)}
+.v2b-tabel tr.is-ongewijzigd{opacity:.55}
+.v2b-tabel-agent{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.v2b-tabel .is-plus{color:var(--v2-laag);font-weight:700}
+.v2b-tabel .is-min{color:var(--v2-kritiek);font-weight:700}
+/* tekst op de accentkleur: het thema bepaalt de leesbare kleur (cyaan in licht → donkere tekst) */
+.v2b .v2-knop.is-primair,.v2b-venster .v2-knop.is-primair{color:var(--accentText,#fff)}
+.v2b .v2-knop.is-primair.is-gevaar,.v2b .v2b-toepassen.is-gevaar{color:var(--text-on-vlak)}
+.v2b :is(h2,h3),.v2b-venster h3{font-weight:700}
+.v2b-kaart{align-content:start}
+.theme-dark .v2b-logo{background:var(--papier-zacht);border-color:var(--papier-zacht)}
+/* a11y: zichtbare, bedienbare wisknop in het zoekveld (de native × van type=search is niet overal bereikbaar). */
+.v2b-zoek input[type=search]::-webkit-search-cancel-button{display:none}
+.v2b-zoek-wis{flex:none;width:24px;height:24px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:18px;line-height:1;cursor:pointer}
+.v2b-zoek-wis:hover,.v2b-zoek-wis:focus-visible{background:var(--line);color:var(--text);outline:none}
+/* KoppelWizard (toestemming v2, «Підключення Claude/ChatGPT») — alleen de PLAATS van de knoppen (21.10.2026).
+   Klacht eigenaar (390 px): «Далі», «Заборонити», «Пізніше» lagen onder het dok en/of onder de rand van het venster (de stap had een
+   eigen scroll van 62vh, de knoppenrij kwam daarna — buiten beeld). Nu: de onderste rij is sticky in de scroller van het venster
+   (.venster-inhoud) en dus altijd zichtbaar; wat erboven staat (rechtenlijst, ruimtes, feiten) scrolt eronder door.
+   Telefoon: geen tweede scroll in de stap en twee vaste rijen — [Назад][Далі|Дозволити] / [Заборонити][Пізніше].
+   width:auto — de algemene regel `footer{width:min(100%,80rem)}` (index.css) liet de negatieve marge rechts niet toe. */
+.v2-wizard-venster .v2-wizard-acties{position:sticky;bottom:0;z-index:1;width:auto;max-width:none;margin:0 -16px -14px;padding:var(--ruimte-2) 16px var(--ruimte-3);background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -10px 18px -14px var(--shadow)}
+
+@media (prefers-reduced-motion:reduce){.v2b-kaart,.v2b-kaart-acties .v2-klap{transition:none}}
+
+@media (max-width: 960px){.v2b-indeling{grid-template-columns:minmax(0,1fr)}}
+
+@media (max-width: 640px){
+  .v2-klap-alles span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .v2-optie-uitleg{padding-left:12px}
+  .v2-feiten div{grid-template-columns:1fr}
+  .v2-modus:not(.is-compact) .v2-modus-knop span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+}
+
+@media (max-width: 640px){
+  .v2-link{min-height:var(--tik-hoogte)}
+}
+
+@media (max-width: 640px){.v2-wizard :is(.mcp-consent-secondary,.mcp-consent-primary,.v2-knop,.v2-link){min-height:var(--tik-hoogte)}}
+
+@media (max-width:640px){
+  .v2b-sorteer{margin-left:0;width:100%}
+  .v2b-sorteer select{flex:1}
+  .v2b-rooster.v2b-rooster{grid-template-columns:minmax(0,1fr)}
+  .v2b-venster{max-height:94vh}
+  .v2b-tabel th:nth-child(5),.v2b-tabel td:nth-child(5){display:none}
+}
+
+@media (max-width: 640px){
+  .v2-wizard-venster .v2-wizard-deel{max-height:none;overflow:visible}
+  .v2-wizard-venster .v2-wizard-acties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ruimte-2)}
+  .v2-wizard-venster .v2-wizard-acties .v2-ruimte-vul{display:none}
+  .v2-wizard-venster .v2-wizard-acties>button{width:100%;min-width:0;margin:0;padding-inline:var(--ruimte-2);justify-content:center}
+  .v2-wizard-venster .v2-wizard-acties>[data-v2-actie=terug]{grid-area:1/1}
+  .v2-wizard-venster .v2-wizard-acties>:is([data-v2-actie=verder],[data-v2-actie=toestaan]){grid-area:1/2}
+  .v2-wizard-venster .v2-wizard-acties:not(.met-terug)>:is([data-v2-actie=verder],[data-v2-actie=toestaan]){grid-column:1/-1}
+  .v2-wizard-venster .v2-wizard-acties>[data-v2-actie=weigeren]{grid-area:2/1}
+  .v2-wizard-venster .v2-wizard-acties>[data-v2-actie=later]{grid-area:2/2}
+}

@@ -10,7 +10,7 @@ import AgentLogo from './AgentLogo';
 import { type AgentSlug } from '../../shared/connector-v2/agenten';
 import { useZichtbareV2Agenten } from '../connector-v2/zichtbare-agenten';
 import { recept, type ReceptKnop } from './verbind-recepten';
-import './agent-catalogus.css';
+import './agenten.css';
 
 type Tr = (uk: string, nl: string) => string;
 type Plek = 'browser' | 'pc' | 'terminal' | 'ide';

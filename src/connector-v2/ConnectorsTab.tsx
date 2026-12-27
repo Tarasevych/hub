@@ -25,9 +25,9 @@ import { Logo, type LogoKind } from '../mcp-ui';
 import { useJournaal, type JournaalItem } from '../agenten/gegevens';
 import { useTech, techActief } from '../tech/tech-opslag';
 import RechtenKiezer, { Schakelaar, groepIcoon } from './RechtenKiezer';
+import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
 import './connector-v2.css';
-import './beheer.css';
-import '../agenten/agenten-kern-maquette.css';
+import '../agenten/agenten-pagina.css';
 
 type Tr = (uk: string, nl: string) => string;
 type Keuze = { kanten: Kant[]; sleutels: string[] };
@@ -561,6 +561,7 @@ export default function ConnectorsTab({ tr, ingebed = false }: { tr: Tr; ingebed
               </select>
             </label>
             <label className='v2b-zoek'><Search size={15} aria-hidden='true' /><input type='search' value={zoek} onChange={(e) => setZoek(e.target.value)} onInput={(e) => setZoek((e.target as HTMLInputElement).value)} placeholder={tr('Пошук агента…', 'Agent zoeken…')} aria-label={tr('Пошук агента', 'Agent zoeken')} />{zoek ? <button type='button' className='v2b-zoek-wis' onClick={() => setZoek('')} aria-label={tr('Очистити пошук', 'Zoekopdracht wissen')} data-v2-zoek-wis='1'>×</button> : null}</label>
+            <IcoonActieKnop label={tr('Оновити список агентів', 'Agents vernieuwen')} icoon={<RefreshCw size={16} aria-hidden='true' />} disabled={bezig} onClick={() => void laad()} />
           </div>
 
           {data ? (

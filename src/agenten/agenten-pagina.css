@@ -2,7 +2,7 @@
    INTEG-001 (03.11.2026) · Рамка сторінки mcp.* → agents («Підключення ШІ») і КОНТРАКТ КЛАСІВ для всіх її розділів.
    Власник: «сторінка виглядає як сира таблиця… розділи не відділені, не зрозуміло, де початок і кінець». Тепер кожен розділ —
    окрема картка з одним заголовком і одним реченням «що це і для чого», однакові відступи, однакові кнопки, без порожніх смуг.
-   Лише токени теми (src/ontwerp/tokens.css): світла й темна тема, палітри — самі. Без prefers-color-scheme, без hex, без <style>.
+   Лише токени теми (src/ontwerp/tokens.css): світла й темна тема, палітри — самі. Без prefers-color-scheme, без hex, без \3c style>.
 
    КОНТРАКТ (назви незмінні; їх використовують розділи інших агентів) · CONTRACT (vaste namen):
      .ag-pagina       обгортка сторінки · paginaomhulsel (AgentenPagina.tsx)
@@ -29,7 +29,6 @@
    SECTIE_HINT, «Згорнути»). Розділ цю назву НЕ повторює; його частини — вкладені .ag-blok (внутрішні картки без тіні).
    .ag-rij — або рядок із ui.tsx (Rij: li.ag-rij > .ag-rij-kop …), або простий рядок <li class="ag-rij">текст + .ag-knoppen</li>.
    ============================================================================================================================= */
-
 /* ---------------------------------------------------------------- сторінка · pagina */
 .ag-pagina{width:100%;max-width:1200px;margin-inline:auto;box-sizing:border-box;min-width:0}
 /* EXTUI-001 · швидкість на телефоні: ці обгортки — сітки з однією колонкою без заданої ширини (auto). Браузер тоді для кожного
@@ -40,7 +39,6 @@
 .ag-portaal{display:contents}
 .ag-pagina :is(.ag-paneel,.ag-secties){gap:var(--ruimte-5)}
 .ag-pagina .ag-tab{gap:var(--ruimte-4)}
-
 /* Kop van de pagina: icoon, titel, één zin, «Стоп» rechts. */
 .ag-pagina-kop{align-items:center}
 .ag-pagina-icoon{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:var(--straal-m);background:var(--accent-soft);color:var(--accent)}
@@ -48,14 +46,11 @@
 .ag-pagina-tekst{flex:1 1 20rem;min-width:0;display:grid;gap:var(--ruimte-1)}
 .ag-pagina-tekst h1{margin:0;font-size:1.6rem;line-height:1.2;overflow-wrap:anywhere}
 .ag-pagina-tekst p{margin:0;color:var(--muted);line-height:1.5;max-width:72ch}
-
 /* Стара помилка (блок 8.4): .ag-tabs-wrap мав position:sticky, але його батько .ag-ankers був рівно такої ж висоти — липкий
    елемент не може вийти за межі батька, тож смуга ніколи не прилипала (виміряно в Chrome: після прокрутки y=-41). display:contents
    робить контейнером саму сторінку; відступ прокрутки секцій — під дві лави вкладок на широкому екрані, одну на телефоні. */
 .ag-pagina>.ag-ankers{display:contents}
-.ag-pagina .ag-sectie{scroll-margin-top:7rem}
-@media (max-width:700px){.ag-pagina .ag-sectie{scroll-margin-top:4.5rem}}
-
+.ag-pagina .ag-sectie{scroll-margin-top: 6rem}
 /* Липка смуга розділів: «пігулки», вибраний — на м’якому акценті. */
 .ag-pagina .ag-tabs-wrap{padding:6px 0;border-bottom:1px solid var(--line)}
 .ag-pagina .ag-tabs{gap:var(--ruimte-1);border-bottom:0}
@@ -63,7 +58,6 @@
 .ag-pagina .ag-tab-knop:hover{background:var(--surface);color:var(--text)}
 .ag-pagina .ag-tab-knop[aria-selected=true]{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 40%,transparent);color:var(--text)}
 .ag-pagina .ag-tab-knop:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
-
 /* ---------------------------------------------------------------- блок · blok (contract) */
 .ag-blok{display:grid;gap:var(--ruimte-4);align-content:start;min-width:0;box-sizing:border-box;margin:0;padding:var(--ruimte-4) var(--ruimte-5);border:1px solid var(--line);border-radius:var(--straal-l);background:var(--panel);color:var(--text)}
 .ag-blok>*{min-width:0}
@@ -71,7 +65,8 @@
 .ag-blok-kop>.ag-blok-titel{flex:1 1 14rem}
 .ag-blok-kop>.ag-knoppen{flex:0 1 auto;margin-left:auto;justify-content:flex-end}
 /* De uitleg staat altijd op een eigen regel onder de titel, ook als ze in de code na de knoppen komt. */
-.ag-blok-kop>.ag-blok-uitleg{flex:1 1 100%;order:3;max-width:none}  /* max-width zou de 100% inperken en de zin naast de titel zetten */
+.ag-blok-kop>.ag-blok-uitleg{flex:1 1 100%;order:3;max-width:none}
+/* max-width zou de 100% inperken en de zin naast de titel zetten */
 .ag-blok-titel{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;font-size:1.02rem;font-weight:700;line-height:1.3;color:var(--text);min-width:0;overflow-wrap:anywhere}
 .ag-blok-titel>svg{flex:none;width:18px;height:18px;color:var(--accent)}
 .ag-blok-uitleg{margin:0;color:var(--muted);font-size:var(--tekst-klein);line-height:1.5;max-width:78ch;overflow-wrap:anywhere}
@@ -85,11 +80,9 @@
 .ag-blok.is-waarschuwing{border-color:color-mix(in srgb,var(--warn) 55%,var(--line));background:color-mix(in srgb,var(--warn-zacht) 55%,var(--panel));box-shadow:inset 4px 0 0 var(--warn)}
 .ag-pagina>.ag-blok.is-waarschuwing,.ag-pagina .ag-paneel>.ag-blok.is-waarschuwing{box-shadow:inset 4px 0 0 var(--warn),var(--schaduw-1)}
 .ag-blok.is-waarschuwing>.ag-blok-kop .ag-blok-titel>svg{color:var(--warn)}
-
 /* Muur «Доступ ШІ ще не увімкнено» (geen recht api-platform): dezelfde kaart, tekst als uitleg. */
 .ag-pagina .ag-muur{margin:0;max-width:none}
 .ag-pagina .ag-muur>p{margin:0;color:var(--muted);line-height:1.5;max-width:72ch}
-
 /* ---------------------------------------------------------------- верхня картка розділу · bovenste kaart van een onderdeel */
 .ag-pagina .ag-sectie.ag-blok-hoofd{gap:0;padding:0;border:1px solid var(--line);border-radius:var(--straal-l);background:var(--panel);box-shadow:var(--schaduw-1)}
 .ag-blok-hoofd>.ag-blok-kop{flex-wrap:nowrap;align-items:center;padding:var(--ruimte-4) var(--ruimte-5);border-bottom:1px solid var(--line);border-radius:calc(var(--straal-l) - 1px) calc(var(--straal-l) - 1px) 0 0;background:color-mix(in srgb,var(--accent-soft) 45%,var(--panel))}
@@ -107,7 +100,6 @@
 .ag-pagina .ag-blok-klap:hover:not(:disabled){background:var(--surface);border-color:var(--line);color:var(--text)}
 .ag-blok-klap .ag-chevron{margin:0;transition:transform .15s}
 .ag-blok-klap[aria-expanded=true] .ag-chevron{transform:rotate(180deg)}
-
 /* Skelet van een blok dat nog laadt: lijnen in plaats van een lege vlakte. */
 .ag-blok-skelet{display:grid;align-content:start;gap:var(--ruimte-3)}
 .ag-skelet-regel{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--surface) 0%,var(--surface2) 50%,var(--surface) 100%);background-size:200% 100%;animation:ag-skelet 1.4s ease-in-out infinite}
@@ -119,30 +111,26 @@
 html[data-mobiel-breedte-veilig] .ag-skelet-regel{position:relative;overflow:hidden;background:var(--surface);animation:none}
 html[data-mobiel-breedte-veilig] .ag-skelet-regel::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 0%,var(--surface2) 50%,transparent 100%);transform:translateX(-100%);animation:ag-skelet-glans 1.4s ease-in-out infinite;will-change:transform}
 @keyframes ag-skelet-glans{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-
 /* ---------------------------------------------------------------- кнопки · knoppen: één maat op de hele pagina */
 .ag-pagina :is(.ag-knop,.v2-knop){min-height:var(--tik-hoogte);padding:6px 14px;gap:6px;border-radius:var(--straal-s);font-size:var(--tekst-klein);font-weight:600;line-height:1.2}
 .ag-pagina :is(.ag-knop,.v2-knop):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .ag-pagina :is(.ag-knoppen,.ag-blok-kop)>.ag-link{min-height:var(--tik-hoogte)}
-
 /* ---------------------------------------------------------------- рядки · rijen (contract) */
 .ag-pagina .ag-lijst{border-radius:var(--straal-m)}
 .ag-pagina .ag-rij{min-width:0}
 /* Eenvoudige rij (zonder .ag-rij-kop van ui.tsx): tekst links, .ag-knoppen rechts, loopt om op een smal scherm. */
 .ag-pagina .ag-rij:not(:has(>.ag-rij-kop)){display:flex;flex-wrap:wrap;align-items:center;gap:var(--ruimte-2) var(--ruimte-3);padding:var(--ruimte-3) var(--ruimte-4)}
 .ag-pagina .ag-rij:not(:has(>.ag-rij-kop))>.ag-knoppen{margin-left:auto}
-
 /* ---------------------------------------------------------------- порожній стан · lege toestand (contract) */
 .ag-pagina .ag-leeg{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--ruimte-2);margin:0;padding:var(--ruimte-4) var(--ruimte-5);border:1px dashed var(--line);border-radius:var(--straal-m);background:var(--surface);color:var(--muted);font-size:var(--tekst-klein);line-height:1.5;text-align:center}
 .ag-pagina .ag-leeg svg{flex:none;width:18px;height:18px}
-
 /* ---------------------------------------------------------------- melding «wacht» (TabAi): één regel met de weg erheen */
 .ag-pagina .ag-melding-wacht{flex-wrap:wrap;align-items:center;border-left-color:var(--warn);background:color-mix(in srgb,var(--warn-zacht) 55%,var(--panel))}
 .ag-pagina .ag-melding-wacht>svg{color:var(--warn);margin-top:0}
 .ag-pagina .ag-melding-wacht>.ag-link{margin-left:auto}
-
 /* ---------------------------------------------------------------- «Огляд» · overzicht */
-.ag-pagina .ag-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:var(--ruimte-3)}  /* telefoon: twee per rij */
+.ag-pagina .ag-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:var(--ruimte-3)}
+/* telefoon: twee per rij */
 .ag-pagina .ag-stat{min-height:var(--tik-hoogte);padding:var(--ruimte-4);border-radius:var(--straal-m);background:var(--panel);transition:border-color .15s,box-shadow .15s}
 .ag-pagina .ag-stat:hover{border-color:var(--accent);box-shadow:var(--schaduw-1)}
 .ag-pagina .ag-stat:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -155,7 +143,6 @@ html[data-mobiel-breedte-veilig] .ag-skelet-regel::after{content:'';position:abs
 .ag-overzicht-cel{display:grid;min-width:0}
 .ag-overzicht-cel>.ag-kaart{border-radius:var(--straal-m)}
 .ag-pagina #ag-overzicht-wacht,.ag-pagina #ag-overzicht-bevestigen{scroll-margin-top:4.5rem}
-
 /* Matrix «Що через який спосіб»: afgeronde tabel, zebrarijen, cellen als ronde tekens in de statuskleur. */
 .ag-pagina .ag-matrix-tabel{border:1px solid var(--line);border-radius:var(--straal-m)}
 .ag-pagina .ag-matrix-tabel table{font-size:var(--tekst-klein)}
@@ -169,7 +156,6 @@ html[data-mobiel-breedte-veilig] .ag-skelet-regel::after{content:'';position:abs
 .ag-pagina .ag-matrix td.is-nooit>span[aria-hidden]{color:var(--muted)}
 .ag-pagina .ag-matrix-legenda{margin:0}
 .ag-pagina .ag-matrix-lijst li{border-radius:var(--straal-m);background:var(--panel)}
-
 /* ---------------------------------------------------------------- formulieren, uitklapblokken, manieren van koppelen */
 .ag-formraster{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:var(--ruimte-3);min-width:0}
 .ag-formraster>.ag-veld-vol{grid-column:1/-1}
@@ -185,14 +171,357 @@ details.ag-blok>summary:focus-visible,.ag-uitklap>summary:focus-visible{outline:
 .ag-uitklap>summary{display:flex;align-items:center;min-height:var(--tik-hoogte);cursor:pointer;font-weight:600;color:var(--accent)}
 .ag-pagina .ag-methoden{grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:var(--ruimte-3);align-items:start}
 .ag-pagina .ag-methode{padding:var(--ruimte-3) var(--ruimte-4);border-radius:var(--straal-m)}
-.ag-pagina .ag-methode>.ag-badge{justify-self:start}  /* het label «рекомендовано» rekte in het raster uit over de hele breedte */
+.ag-pagina .ag-methode>.ag-badge{justify-self:start}
+/* het label «рекомендовано» rekte in het raster uit over de hele breedte */
 .ag-pagina .ag-bord-uitklap{border-radius:var(--straal-m)}
 /* Koppen van bestaande kaarten met een icoon ervoor (o.a. «Запити ШІ на підтвердження»): icoon en tekst op één regel
    (het fundament zet svg op display:block, dan stond het icoon boven de titel). */
 .ag-pagina .ag-kaart-kop>:is(h2,h3,h4){display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-
 /* ---------------------------------------------------------------- telefoon · telefoon */
-@media (max-width:700px){
+/* INTEG-001 · agpag2 (03.11.2026) — opmaak BINNEN de blokken van de secties «Розширення браузера», «Браузер і агенти», «Пристрої»,
+   «Токени», «Доступи», «Технічне» en «Журнал» op de pagina /agents van mcp. Melding eigenaar: «сира таблиця, без дизайну і без зрозумілих блоків,
+   багато порожніх проміжків, розділи не відділені».
+   Het blok zelf komt uit het gedeelde klassencontract van src/agenten/agenten-pagina.css (agpag1): .ag-pagina, .ag-blok, .ag-blok-kop,
+   .ag-blok-titel, .ag-blok-uitleg, .ag-rij, .ag-leeg, .ag-knoppen. Die klassen worden hier NIET gedefinieerd; dit bestand heeft alleen
+   eigen ag2-klassen voor wat er in een blok staat (statusregel, werkbalk, raster, open paneel, slotkeuze, dienstenlijst, filters).
+   Alleen thema-tokens (src/ontwerp/tokens.css): licht en donker volgen vanzelf. Telefoon (≤ 560 px): geen horizontale scroll,
+   slotkeuze en filters over de volle breedte, tikdoelen ≥ 44 px; de zijmarge van 16 px geeft de pagina (.ag-pagina). Geen \3c style> (CSP). */
+/* Stapel blokken in één sectie: één vaste tussenruimte, geen losse marges per kaart. */
+.ag2-blokken{display:grid;gap:var(--ruimte-4,16px);min-width:0}
+.ag2-blokken>*{min-width:0}
+/* De kop van een blok volgt de opmaak van het contract (agenten-pagina.css): h3.ag-blok-titel (met icoon-svg), .ag-knoppen en
+   p.ag-blok-uitleg als directe kinderen van header.ag-blok-kop — hier dus geen eigen kopregels. */
+a.ag2-link-knop{text-decoration:none}
+/* Eén regel in een blok: icoon, tekst en eventueel een knop — loopt netjes door op een smal scherm. */
+.ag2-rij{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0;min-width:0;line-height:1.45}
+.ag2-rij>svg{flex:0 0 auto;width:18px;height:18px;color:var(--accent)}
+.ag2-rij>span,.ag2-rij>p{flex:1 1 240px;min-width:0;margin:0;overflow-wrap:anywhere}
+.ag2-rij.is-let{padding:10px 12px;border-radius:var(--straal-m,12px);background:var(--surface)}
+.ag2-rij.is-warn{padding:10px 12px;border-radius:var(--straal-m,12px);background:var(--warn-zacht,var(--surface));box-shadow:inset 4px 0 0 var(--warn)}
+/* Teller boven een lijst («Підключено 3 · у мережі 1») en een werkbalk (sorteren, filters). */
+.ag2-werkbalk{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px;min-width:0}
+.ag2-samenvatting{margin:0 auto 0 0;align-self:center;font-weight:600;color:var(--text);overflow-wrap:anywhere}
+.ag2-werkbalk .ag-veld{min-width:min(100%,180px)}
+.ag2-noot{margin:0;color:var(--muted);font-size:.86rem;line-height:1.45;overflow-wrap:anywhere}
+/* Raster van kaarten (browsers, sloten): naast elkaar waar het past, onder elkaar op de telefoon. */
+.ag2-raster{display:grid;gap:var(--ruimte-3,12px);grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin:0;padding:0;list-style:none;min-width:0}
+.ag2-raster>*{min-width:0;margin:0}
+/* Inhoud van een blok zonder eigen rand (het blok is de rand). Een paneel dat op verzoek opengaat, krijgt wel een accentrand. */
+.ag2-paneel{display:grid;gap:10px;min-width:0;overflow-wrap:anywhere}
+.ag2-paneel.is-open{padding:12px;border:1px solid var(--accent);border-radius:var(--straal-m,12px);background:color-mix(in srgb,var(--accent) 5%,var(--panel))}
+/* «Браузер і агенти»: kop van een slot, slotkeuze, groepsknoppen en legenda van de matrix. */
+.ag2-slot-titel{display:flex;align-items:center;gap:6px;margin:0;font-size:1rem;line-height:1.3}
+.ag2-slot-titel svg{width:18px;height:18px;flex:0 0 auto}
+.bea-slot.ag2-slot{margin-top:0}
+.ag2-slotkeuze{display:inline-flex;border:1px solid var(--line);border-radius:var(--straal-m,12px);overflow:hidden}
+.ag2-slotkeuze button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 14px;border:0;background:var(--surface);color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
+.ag2-slotkeuze button+button{border-left:1px solid var(--line)}
+.ag2-slotkeuze button svg{width:16px;height:16px}
+.ag2-slotkeuze button[aria-checked=true]{background:var(--accent);color:var(--accentText,var(--text-on-accent))}
+.ag2-slotkeuze button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ag2-matrix{display:grid;gap:12px;min-width:0}
+.bea-snel{align-items:center}
+.bea-snel>.ag2-noot{flex:0 0 auto}
+.ag2-matrix-groepen{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}
+.ag2-legenda{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:8px 0 0;color:var(--muted);font-size:.84rem;line-height:1.4}
+.ag2-legenda>span{display:inline-flex;align-items:center;gap:4px}
+.ag2-stappen{margin:0;padding-left:1.25em;display:grid;gap:6px;line-height:1.5}
+/* «Технічне» → «Окремі простори»: één rij per dienst in plaats van een kale tabel. */
+.ag2-diensten{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--straal-m,12px);background:var(--panel);overflow:hidden}
+.ag2-dienst{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
+.ag2-dienst:first-child{border-top:0}
+.ag2-dienst[data-stand='bevroren']{background:var(--panel-2,var(--surface))}
+.ag2-dienst-naam{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0;font-weight:600}
+.ag2-dienst-wie{grid-column:1;color:var(--muted);font-size:.84rem;line-height:1.4;overflow-wrap:anywhere}
+.ag2-dienst-verslag{display:block}
+.ag2-dienst-acties{grid-column:2;grid-row:1/span 2;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+.ag2-regels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin:0;padding:0;list-style:none}
+.ag2-regels li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:var(--straal-m,12px);background:var(--surface);font-size:.88rem;line-height:1.45;min-width:0}
+.ag2-regels li svg{flex:0 0 auto;margin-top:2px;color:var(--accent)}
+/* «Журнал»: filters in de kop van het blok. */
+.ag2-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px;min-width:0}
+/* «Доступи»: de regel bovenaan (wat hier staat + (?)). */
+.ag2-intro{margin:0;color:var(--muted);line-height:1.5;max-width:76ch}
+.ag-vaard-kaart {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--mq-ag-rand, var(--line));
+  background: var(--mq-ag-glas, var(--panel));
+  color: var(--text);
+}
+.ag-vaard-kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ag-vaard-titel-blok {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ag-vaard-titel-blok h4 {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ag-vaard-uitleg {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.ag-vaard-profielen {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px;
+}
+.ag-vaard-profiel-knop {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--mq-ag-rand, var(--line));
+  background: var(--mq-ag-glas-binnen, var(--surface));
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+}
+.ag-vaard-profiel-knop:hover {
+  border-color: var(--mq-ag-rand-sterk, var(--line));
+  background: transparent;
+}
+.ag-vaard-profiel-knop.is-actief {
+  border-color: var(--accent);
+  background: transparent;
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.ag-vaard-profiel-kop {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ag-vaard-profiel-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+.ag-vaard-gereedschap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.ag-vaard-zoek-invoer {
+  flex: 1 1 240px;
+  min-width: 200px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--mq-ag-rand, var(--line));
+  background: var(--panel);
+  color: var(--text);
+  font-size: 14px;
+}
+.ag-vaard-lijst {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ag-vaard-rij {
+  border-radius: 12px;
+  border: 1px solid var(--mq-ag-rand, var(--line));
+  background: var(--mq-ag-glas-binnen, var(--surface));
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ag-vaard-rij-kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ag-vaard-rij-info {
+  flex: 1 1 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ag-vaard-rij-titel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ag-vaard-rij-tekst {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.ag-vaard-rij-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ag-vaard-details {
+  border-top: 1px solid var(--mq-ag-rand, var(--line));
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ag-vaard-inhoud-raster {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+.ag-vaard-inhoud-vak {
+  border: 1px solid var(--mq-ag-rand, var(--line));
+  border-radius: 11px;
+  background: var(--panel);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ag-vaard-inhoud-vak h5 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.ag-vaard-code {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text);
+  max-height: 280px;
+  overflow: auto;
+}
+.ag-vaard-formulier {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--mq-ag-rand-sterk, var(--line));
+  background: var(--panel);
+}
+.ag-vaard-velden {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.ag-vaard-veld {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.ag-vaard-veld span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.ag-vaard-veld input,
+.ag-vaard-veld textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--mq-ag-rand, var(--line));
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+}
+.ag-vaard-veld textarea {
+  min-height: 110px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.ag-vaard-agent-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ag-vaard-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--mq-ag-rand, var(--line));
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+.ag-vaard-chip.is-aan {
+  border-color: var(--accent);
+  background: transparent;
+  font-weight: 600;
+}
+.ag-vaard-revisies {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ag-vaard-revisie-rij {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--mq-ag-rand, var(--line));
+  background: var(--mq-ag-glas-binnen, var(--surface));
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion:reduce){
+  .ag-skelet-regel{animation:none}
+  html[data-mobiel-breedte-veilig] .ag-skelet-regel{background:linear-gradient(90deg,var(--surface) 0%,var(--surface2) 50%,var(--surface) 100%);background-size:200% 100%}
+  html[data-mobiel-breedte-veilig] .ag-skelet-regel::after{content:none}
+  .ag-blok-klap .ag-chevron,details.ag-blok>summary .ag-chevron,.ag-pagina .ag-stat{transition:none}
+}
+
+@media (max-width: 640px){.ag-pagina .ag-sectie{scroll-margin-top:4.5rem}}
+
+@media (max-width: 640px){
   /* mobiel-ux.css geeft de werkruimte 12 px aan elke kant; +4 px = de gevraagde 16 px. Nooit breder dan het scherm. */
   .ag-pagina{padding-inline:4px}
   .ag-pagina-tekst h1{font-size:1.35rem}
@@ -204,16 +533,22 @@ details.ag-blok>summary:focus-visible,.ag-uitklap>summary:focus-visible{outline:
   .ag-blok-hoofd>.ag-blok-inhoud{padding:var(--ruimte-4)}
   .ag-blok-icoon{width:34px;height:34px}
 }
-@media (max-width:560px){
+
+@media (max-width: 640px){
   /* De knop «Згорнути» toont alleen het pijltje; de tekst blijft voor schermlezers (visueel verborgen, niet weg). */
   .ag-blok-klap{padding-inline:10px}
   .ag-blok-klap>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .ag-blok-kop>.ag-knoppen{margin-left:0}
   .ag-blok-hoofd>.ag-blok-kop>.ag-knoppen{margin-left:auto}
 }
-@media (prefers-reduced-motion:reduce){
-  .ag-skelet-regel{animation:none}
-  html[data-mobiel-breedte-veilig] .ag-skelet-regel{background:linear-gradient(90deg,var(--surface) 0%,var(--surface2) 50%,var(--surface) 100%);background-size:200% 100%}
-  html[data-mobiel-breedte-veilig] .ag-skelet-regel::after{content:none}
-  .ag-blok-klap .ag-chevron,details.ag-blok>summary .ag-chevron,.ag-pagina .ag-stat{transition:none}
+
+@media (max-width: 640px){
+  .ag2-filters,.ag2-vol-telefoon{width:100%}
+  .ag2-slotkeuze{display:flex;width:100%}
+  .ag2-slotkeuze button{flex:1;justify-content:center}
+  .ag2-werkbalk>*,.ag2-filters>*{flex:1 1 100%}
+  .ag2-werkbalk select,.ag2-filters select{width:100%;min-height:44px}
+  .ag2-dienst{grid-template-columns:minmax(0,1fr)}
+  .ag2-dienst-acties{grid-column:1;grid-row:auto;justify-content:stretch}
+  .ag2-dienst-acties>.ag-knop{flex:1 1 140px;min-height:44px;white-space:normal}
 }

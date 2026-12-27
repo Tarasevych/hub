@@ -22,8 +22,7 @@ import { foutTekst } from './fouten';
 import { Badge, datum, exact, gebruiktBinnen, GevaarKnop, Groep, Melding, Rij, Tech, useActies } from './ui';
 import '../mcp-hub.css';
 import './agenten.css';
-import './agenten-tabbladen-2.css';
-import './agenten-toegang-maquette.css';
+import './agenten-pagina.css';
 
 type Item = { sleutel: string; soort: 'oauth' | 'token'; naam: string; laatst: number | null; sinds: number | null; actief: boolean; oauth?: OauthVerbinding; token?: DeurToken };
 

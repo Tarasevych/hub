@@ -56,7 +56,6 @@ import '../mcp-hub.css';
 import './agenten.css';
 // INTEG-001: рамка сторінки й контракт класів — ПІСЛЯ agenten.css, щоб її правила (у межах .ag-pagina) мали останнє слово.
 import './agenten-pagina.css';
-import './agenten-kern-maquette.css';
 import { wisAgentAnkers, zetAgentAnkers } from './anker-bron';
 import { useMobielVeilig } from '../mobiel-veilig/vlag';
 import { useVlag } from '../functievlag-lezen';

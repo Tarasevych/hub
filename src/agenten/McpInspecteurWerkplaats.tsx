@@ -14,7 +14,7 @@ import { sessionBody } from '../agenten-gegevens';
 import type { Tr } from '../mcp-ui';
 import { Badge, Knop, Segment, Tech } from './ui';
 import VaardighedenBeheer from './VaardighedenBeheer';
-import './agenten-inspectie-maquette.css';
+import './agenten.css';
 
 type EraModus = 'auto' | 'modern' | 'legacy';
 

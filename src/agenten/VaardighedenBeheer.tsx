@@ -41,7 +41,7 @@ import {
   type VaardigheidRuimte,
 } from '../../shared/vaardigheden-ecosysteem';
 import { Badge, Knop, Segment } from './ui';
-import './vaardigheden-maquette.css';
+import './agenten-pagina.css';
 
 type AgentProfielSamenvatting = {
   slug: AgentSlug;

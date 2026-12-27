@@ -48,8 +48,8 @@ import { restLang } from './ExtensiePrive';
 import './ExtensieOntgrendeling.css';
 import './BrowserEnAgenten.css';
 import { alleenMens, geenAi } from '../menselijke-actie';
-import '../agenten/agenten-tabbladen-2.css';
-import '../agenten/agenten-toegang-maquette.css';
+import '../agenten/agenten-pagina.css';
+import '../agenten/agenten.css';
 
 type Tr = (uk: string, nl: string) => string;
 type PanelAgents = Parameters<typeof BrowserExtensionPanel>[0]['agentsExtern'];

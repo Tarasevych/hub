@@ -18,7 +18,7 @@ import { ACCENTEN, ACCENT_KLEUREN, type Accent } from '../../shared/menu-model';
 import { V2_AGENTEN, type AgentSlug } from '../../shared/connector-v2/agenten';
 import { zichtbareV2Agenten } from '../connector-v2/zichtbare-agenten';
 import { AGENT_ACCENT, MARKERING_STAART_MS } from '../../shared/markering-agenten';
-import './agenten-kern-maquette.css';
+import './agenten-pagina.css';
 
 type Rij = { agent: AgentSlug; accent: Accent; standaard: boolean };
 const naamVan = (slug: AgentSlug) => V2_AGENTEN.find((a) => a.slug === slug)?.naam ?? slug;

@@ -37,14 +37,14 @@ export async function main(): Promise<number> {
   const kleineLetters = [...kaal.matchAll(/font-size\s*:\s*(\d+(?:\.\d+)?)px/g)].filter((m) => Number(m[1]) < 12);
   check('fundament: geen letter kleiner dan 12 px', kleineLetters.length === 0, kleineLetters.map((m) => m[0]).join(', '));
   check('fundament: geen wit op een accent- of statusvlak', !/(?<![-\w])color\s*:\s*(?:#fff(?:fff)?|white)\b/i.test(kaal));
-  check('telefoon: 12 px werkruimte (mobiel-ux.css) + 4 px = 16 px aan elke kant, binnen @media (max-width:700px)',
-    /@media \(max-width:700px\)\{[\s\S]*?\.ag-pagina\{padding-inline:4px\}/.test(kaal) && /\.canonical-workspace\{[^}]*padding-left:12px;padding-right:12px/.test(lees('src/mobiel-ux.css')));
+  check('telefoon: 12 px werkruimte (mobiel-ux.css) + 4 px = 16 px aan elke kant, binnen @media (max-width: 640px)',
+    /@media\s*\(\s*max-width\s*:\s*640px\s*\)\s*\{[\s\S]*?\.ag-pagina\s*\{\s*padding-inline\s*:\s*4px\s*\}/.test(kaal) && /\.canonical-workspace\s*\{[^}]*padding-left:\s*12px;\s*padding-right:\s*12px/.test(lees('src/mobiel-ux.css')));
   check('geen horizontaal scrollen: blokken en koppen krimpen (min-width:0) en lange woorden breken', /\.ag-blok\{[^}]*min-width:0/.test(kaal) && /\.ag-blok-titel\{[^}]*overflow-wrap:anywhere/.test(kaal) && /\.ag-blok-uitleg\{[^}]*overflow-wrap:anywhere/.test(kaal));
   check('een ingeklapt lui blok houdt geen 18rem hoogte vast', /\.ag-pagina \.ag-sectie\.ag-blok-hoofd\[data-ag-dicht='1'\]\{min-height:0\}/.test(kaal) && /\.ag-blok-inhoud\[hidden\]\{display:none\}/.test(kaal));
   // Oude fout (gevonden bij INTEG-001, gemeten in Chrome): de «липка смуга» plakte nooit — haar ouder .ag-ankers was even hoog als
   // zij, en een sticky element kan zijn ouder niet verlaten. Nu is .ag-ankers display:contents (de pagina is het bevattende blok).
-  check('липка смуга прилипає: .ag-ankers is display:contents binnen .ag-pagina; scroll-margin past bij twee rijen tabbladen',
-    /\.ag-pagina>\.ag-ankers\{display:contents\}/.test(kaal) && /\.ag-pagina \.ag-sectie\{scroll-margin-top:7rem\}/.test(kaal) && lees('src/agenten/agenten.css').includes('position:sticky;top:0'));
+  check('липка смуга прилипає: .ag-ankers is display:contents binnen .ag-pagina; scroll-margin past bij het gedeelde ankermenu',
+    /\.ag-pagina\s*>\s*\.ag-ankers\s*\{\s*display\s*:\s*contents\s*\}/.test(kaal) && /\.ag-pagina \.ag-sectie\s*\{\s*scroll-margin-top\s*:\s*6rem\s*\}/.test(kaal) && /position\s*:\s*sticky;\s*top\s*:\s*0/.test(lees('src/agenten/agenten.css')));
   const pagina = lees('src/agenten/AgentenPagina.tsx');
   check('AgentenPagina laadt agenten-pagina.css NA agenten.css (de rand heeft het laatste woord)', pagina.indexOf("import './agenten.css';") > 0 && pagina.indexOf("import './agenten-pagina.css';") > pagina.indexOf("import './agenten.css';"));
   check('geen <style>-tag in de rand en de onderdelen van agpag1 (CSP style-src \'self\')',

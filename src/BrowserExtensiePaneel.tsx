@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Globe, Trash2, X, FlaskConical, Settings2, RefreshCw, Power, KeyRound, Lock } from 'lucide-react';
-import './ext-rechten.css';
+import './agenten/agenten.css';
 import { api } from './platform/client';
 import { ecosystemTabContext } from './tab-context';
 import AiToestemmingen, { AiStopKnop } from './AiToestemmingen';
@@ -18,9 +18,7 @@ import ExtensieOntgrendeling, { intrekken as ontgrendelingIntrekken } from './ex
 import { combineer, slotVan, useExtensieLiveToestand, type Slot } from './extensie/extensie-live';
 // 0.6: slot «як користувач» (step-up, geen technisch profiel nodig).
 import ExtensiePrive, { toestemmingId } from './extensie/ExtensiePrive';
-import './agenten-paneel.css';
 import './extensie/extensie-ontwerp.css';
-import './agenten/agenten-toegang-maquette.css';
 import { alleenMens, geenAi } from './menselijke-actie'; // SEC-002 extensie-02 (g10a-2)
 
 type Tr = (uk: string, nl: string) => string;

@@ -12,8 +12,8 @@ import AgentKleuren from './AgentKleuren';
 import LokaleAiPaneel from '../extensie/LokaleAiPaneel';
 import ExtensieHero from '../extensie/ExtensieHero';
 import '../extensie/BrowserEnAgenten.css';
-import './agenten-tabbladen-2.css';
-import './agenten-toegang-maquette.css';
+import './agenten-pagina.css';
+import './agenten.css';
 
 type PanelAgents = Parameters<typeof BrowserExtensionPanel>[0]['agentsExtern'];
 

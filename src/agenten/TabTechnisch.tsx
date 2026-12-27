@@ -8,8 +8,8 @@ import type { Tr } from '../mcp-ui';
 import { openTechVenster, techActief, techVernieuwen, useTech } from '../tech/tech-opslag';
 import TechVerbindingen from './TechVerbindingen';
 import RuimteScheiding from './RuimteScheiding';
-import './agenten-tabbladen-2.css';
-import './agenten-toegang-maquette.css';
+import './agenten-pagina.css';
+import './agenten.css';
 
 export default function TabTechnisch({ tr }: { tr: Tr }) {
   const tech = useTech();

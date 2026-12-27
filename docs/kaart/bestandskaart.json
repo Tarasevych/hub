@@ -955,10 +955,6 @@
       "nieuw": "src/agenten-gegevens.ts"
     },
     {
-      "oud": "src/agents-panel.css",
-      "nieuw": "src/agenten-paneel.css"
-    },
-    {
       "oud": "src/ai-site-actions.ts",
       "nieuw": "src/ai-site-acties.ts"
     },
@@ -1027,20 +1023,12 @@
       "nieuw": "src/ecosysteem-productie.css"
     },
     {
-      "oud": "src/ext-permissions.css",
-      "nieuw": "src/ext-rechten.css"
-    },
-    {
       "oud": "src/extension-folder-install.ts",
       "nieuw": "src/extensie-map-installeer.ts"
     },
     {
       "oud": "src/extension-welcome-store.ts",
       "nieuw": "src/extensie-welkom-opslag.ts"
-    },
-    {
-      "oud": "src/extension-wizard.css",
-      "nieuw": "src/extensie-stappenplan.css"
     },
     {
       "oud": "src/flags/Vlaggen.tsx",
@@ -2015,10 +2003,6 @@
       "nieuw": "src/afzenders/AfzenderKenteken.tsx"
     },
     {
-      "oud": "src/agenten/agenten-tabs-2.css",
-      "nieuw": "src/agenten/agenten-tabbladen-2.css"
-    },
-    {
       "oud": "src/anker-scroll.ts",
       "nieuw": "src/anker-rol.ts"
     },
@@ -2193,10 +2177,6 @@
     {
       "oud": "src/connector-v2/KoppelWizard.tsx",
       "nieuw": "src/connector-v2/KoppelStappenplan.tsx"
-    },
-    {
-      "oud": "src/connector-v2/koppel-wizard-plaats.css",
-      "nieuw": "src/connector-v2/koppel-stappenplan-plaats.css"
     },
     {
       "oud": "src/integraties/Wizard.tsx",
@@ -3457,11 +3437,6 @@
       "sinds": "VAARD-002 (vaardigheden)"
     },
     {
-      "pad": "src/agenten/vaardigheden-maquette.css",
-      "wat": "Stijlen voor het vaardighedenpaneel in de Maquette- en klassieke paletten.",
-      "sinds": "VAARD-002 (vaardigheden)"
-    },
-    {
       "pad": "tests/eenheid/vaardigheden-ecosysteem.test.ts",
       "wat": "Eenheidstest en PG-test voor opslag, routes, validatie en taalzuiverheid van het vaardighedenecosysteem.",
       "sinds": "VAARD-002 (vaardigheden)"
@@ -3570,16 +3545,6 @@
       "pad": "src/agenten/AgentCatalogus.tsx",
       "wat": "Catalogusweergave op /agents met één presentatiekaart per AI-agent, directe koppelknop en uitklapbare verbindingsstappen.",
       "sinds": "BREEDTE-002 (PR #120)"
-    },
-    {
-      "pad": "src/agenten/agent-catalogus.css",
-      "wat": "Adaptieve stijlen voor de afgeronde AI-cataloguskaarten op basis van Maquette- en klassieke kleurtokens.",
-      "sinds": "BREEDTE-002 (PR #120)"
-    },
-    {
-      "pad": "src/agenten/ai-ingangen-pictogrammen.css",
-      "wat": "Stijlblad voor de pictogramtegelrij «Підключити» met toetsenbordfocus, aanwijstips op pc en korte labels op aanraakschermen.",
-      "sinds": "BREEDTE-001 (PR #120)"
     },
     {
       "pad": "tests/eenheid/breedte-001-kolom-20261115.test.ts",
@@ -4828,6 +4793,90 @@
     {
       "pad": "src/klantrelatiebeheer/relatiehulp.css",
       "reden": "ONTWERP-001: samengevoegd in src/klantrelatiebeheer/klantrelatiebeheer.css"
+    },
+    {
+      "pad": "src/agents-panel.css",
+      "reden": "ONTWERP-001: samengevoegd in src/agenten/agenten.css"
+    },
+    {
+      "pad": "src/agenten-paneel.css",
+      "reden": "ONTWERP-001: samengevoegd in src/agenten/agenten.css"
+    },
+    {
+      "pad": "src/ext-permissions.css",
+      "reden": "ONTWERP-001: samengevoegd in src/agenten/agenten.css"
+    },
+    {
+      "pad": "src/ext-rechten.css",
+      "reden": "ONTWERP-001: samengevoegd in src/agenten/agenten.css"
+    },
+    {
+      "pad": "src/extension-wizard.css",
+      "reden": "ONTWERP-001: samengevoegd in src/agenten/agenten.css"
+    },
+    {
+      "pad": "src/extensie-stappenplan.css",
+      "reden": "ONTWERP-001: samengevoegd in src/agenten/agenten.css"
+    },
+    {
+      "pad": "src/agenten/agenten-tabs-2.css",
+      "reden": "ONTWERP-001: samengevoegd in src/agenten/agenten-pagina.css"
+    },
+    {
+      "pad": "src/agenten/agenten-tabbladen-2.css",
+      "reden": "ONTWERP-001: samengevoegd in src/agenten/agenten-pagina.css"
+    },
+    {
+      "pad": "src/connector-v2/koppel-wizard-plaats.css",
+      "reden": "ONTWERP-001: samengevoegd in src/connector-v2/connector-v2.css"
+    },
+    {
+      "pad": "src/connector-v2/koppel-stappenplan-plaats.css",
+      "reden": "ONTWERP-001: samengevoegd in src/connector-v2/connector-v2.css"
+    },
+    {
+      "pad": "src/agenten/agent-catalogus.css",
+      "reden": "ONTWERP-001: samengevoegd in src/agenten/agenten.css"
+    },
+    {
+      "pad": "src/agenten/dienst-motoren.css",
+      "reden": "ONTWERP-001: samengevoegd in src/agenten/agenten.css"
+    },
+    {
+      "pad": "src/agenten/ai-ingangen-pictogrammen.css",
+      "reden": "ONTWERP-001: samengevoegd in src/agenten/agenten.css"
+    },
+    {
+      "pad": "src/extensie/datum-kiezer.css",
+      "reden": "ONTWERP-001: samengevoegd in src/agenten/agenten.css"
+    },
+    {
+      "pad": "src/agenten/agenten-inspectie-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/agenten/agenten.css"
+    },
+    {
+      "pad": "src/agenten/agenten-toegang-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/agenten/agenten.css"
+    },
+    {
+      "pad": "src/agenten/agenten-kern-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/agenten/agenten-pagina.css"
+    },
+    {
+      "pad": "src/agenten/vaardigheden-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/agenten/agenten-pagina.css"
+    },
+    {
+      "pad": "src/connector-v2/beheer.css",
+      "reden": "ONTWERP-001: samengevoegd in src/connector-v2/connector-v2.css"
+    },
+    {
+      "pad": "src/extensie/host-schakelaar.css",
+      "reden": "ONTWERP-001: samengevoegd in src/extensie/BrowserEnAgenten.css"
+    },
+    {
+      "pad": "src/extensie/periode-kiezer.css",
+      "reden": "ONTWERP-001: samengevoegd in src/extensie/BrowserEnAgenten.css"
     }
   ]
 }

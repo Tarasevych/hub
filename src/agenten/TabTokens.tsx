@@ -10,8 +10,8 @@ import { aiLogo, inRuimte, isoMs, type DeurToken } from './gegevens';
 import { Badge, datum, exact, gebruiktBinnen, GevaarKnop, Groep, Melding, Rij, Tech, useActies } from './ui';
 import AiVerbinden from './AiVerbinden';
 import type { KlantId } from '../../shared/ai-verbinding';
-import './agenten-tabbladen-2.css';
-import './agenten-toegang-maquette.css';
+import './agenten-pagina.css';
+import './agenten.css';
 
 type Data = { tokens: DeurToken[]; rechten: Record<string, boolean>; catalogus: Array<{ id: string; uk: string; nl: string; group?: string }>; bestand: string };
 

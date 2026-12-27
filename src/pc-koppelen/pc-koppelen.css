@@ -19,4 +19,5 @@
 .pck-wacht { display: flex; align-items: center; gap: 8px; margin: 0; }
 .pck-spin { animation: pck-draai 1s linear infinite; }
 @keyframes pck-draai { to { transform: rotate(360deg); } }
+
 @media (prefers-reduced-motion: reduce) { .pck-spin { animation: none; } }

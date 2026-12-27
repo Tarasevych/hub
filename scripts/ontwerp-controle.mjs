@@ -56,9 +56,9 @@ const A11Y_OF_PRINT_MEDIA = /\b(print|prefers-reduced-motion|prefers-reduced-tra
 const MEDIA_BREEDTE_RE =
   /(?:(?:min|max)-width\s*:\s*(\d+(?:\.\d+)?px)|\bwidth\s*(?:<=|>=|<|>|=)\s*(\d+(?:\.\d+)?px)|(\d+(?:\.\d+)?px)\s*(?:<=|>=|<|>|=)\s*width\b)/gi;
 
-const PLAFOND_OVERIGE_IMPORTANT = 43;
-const PLAFOND_OVERIGE_PALET_BESTANDEN = 31;
-const PLAFOND_KNOP_FAMILIES = 253;
+const PLAFOND_OVERIGE_IMPORTANT = 39;
+const PLAFOND_OVERIGE_PALET_BESTANDEN = 23;
+const PLAFOND_KNOP_FAMILIES = 252;
 
 const MAIL_OF_BIJLAGE_BUNDEL_RE =
   /^(?:Mail|mail-|dienst-mail-|LeesVenster-|Weergave-|weergave-|Bijlage|bijlage-|VersieVergelijk-|Opstel|opsteller-|meer-tabbladen-|Afzender|afzenders-|Contacten|contacten-|ScanPaneel-|beelden-|ContextPaneel-|ics-gebeurtenissen-|UniverseelBestand|universeel-bestand-|toegankelijk-|Voorbeeld|voorbeeld-|Vertaling|ai-vertaling-|Bericht|Gesprek)/;

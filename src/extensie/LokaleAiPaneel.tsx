@@ -41,7 +41,7 @@ import {
   type SummarizerPreference,
   type TaakAdvies,
 } from '../../shared/lokale-ai-model';
-import '../agenten/agenten-toegang-maquette.css';
+import '../agenten/agenten.css';
 
 const ouder = (a: string, b: string) => vergelijkVersie(a, b) < 0;
 

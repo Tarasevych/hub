@@ -298,7 +298,7 @@ export async function main(): Promise<number> {
 
   const migrSql = readFileSync('migrations/0279_vaardigheden_ecosysteem.sql', 'utf8');
   const rechtenSql = readFileSync('migrations/rechten.sql', 'utf8');
-  const cssTekst = readFileSync('src/agenten/vaardigheden-maquette.css', 'utf8');
+  const cssTekst = readFileSync('src/agenten/agenten-pagina.css', 'utf8');
   check(
     'міграція 0279 (RLS + GRANT), SLEUTELKLUIS_REGISTER та CSS (>=12px, без !important, без fixed) чисті',
     migrSql.includes('FORCE ROW LEVEL SECURITY') &&

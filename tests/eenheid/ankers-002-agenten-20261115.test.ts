@@ -28,8 +28,7 @@ export async function main(): Promise<number> {
   check('ширина вмісту flat-content лишилась (лише кути й рамки повернуто сторінкам)',
     omlijsting.includes(".canonical-chrome[data-surface-model='flat-content'] .canonical-content{width:100%;max-width:none}"));
   check('блоки сторінки мають власне заокруглення (.ag-blok, головні картки розділів)',
-    /\.ag-blok\{[^}]*border-radius:var\(--straal-l\)/.test(lees('src/agenten/agenten-pagina.css'))
-    && /html\.palet-maquette \.ag-blok \{[^}]*border-radius: var\(--mq-straal-kaart\)/.test(lees('src/agenten/agenten-kern-maquette.css')));
+    /\.ag-blok\s*\{[^}]*border-radius:\s*var\(--straal-l\)/.test(lees('src/agenten/agenten-pagina.css')));
 
   // 2. Одне меню якорів.
   check('сторінка публікує свої розділи в спільне джерело (назви, піктограми, лічильники, поточний розділ, перехід)',
@@ -48,8 +47,8 @@ export async function main(): Promise<number> {
     pagina.includes('const tot = Date.now() + 4000;') && pagina.includes("window.addEventListener('wheel', door") && pagina.includes("window.addEventListener('touchstart', door"));
   check('лінія «у полі зору» — під верхнім краєм прокрутки й scroll-margin-top розділу (без смуги не 24 px від краю екрана)',
     pagina.includes('function doelBoven(el: HTMLElement)') && pagina.includes("Math.max(balk, eerste ? doelBoven(eerste) : 0) + 24"));
-  check('у «Макеті» запас прокрутки розділу більше не розрахований на смугу вкладок (6rem замість 11rem)',
-    /html\.palet-maquette \.ag-pagina \.ag-sectie \{\s*scroll-margin-top: 6rem;/.test(lees('src/agenten/agenten-kern-maquette.css')));
+  check('у всіх палітрах запас прокрутки розділу більше не розрахований на смугу вкладок (6rem замість 11rem)',
+    /\.ag-pagina \.ag-sectie\s*\{\s*scroll-margin-top:\s*6rem/.test(lees('src/agenten/agenten-pagina.css')));
 
   check('сітка розділів оселі (huis) заокруглена ззовні у всіх палітрах',
     lees('src/domotica.css').includes('.smart-home-sections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--straal-l,20px);overflow:hidden}'));

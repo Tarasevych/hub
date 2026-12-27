@@ -1,7 +1,6 @@
 /* Центральна система керування агентами ШІ Mijn Ruimte (AGENTEN-001).
    Стриманий інженерний інтерфейс на змінних оформлення src/ontwerp/tokens.css та єдиній панелі якорів MaquetteAnkerRail.
    Усі медіа-правила — суворо в самому кінці файла (mobiel-cascade). */
-
 .ai-centraal-schil {
   display: grid;
   gap: 18px;
@@ -13,7 +12,6 @@
   min-width: 0;
   color: var(--text);
 }
-
 .acs-wortel {
   display: flex;
   flex-direction: column;
@@ -26,7 +24,6 @@
   min-width: 0;
   color: var(--text);
 }
-
 .ai-centraal-schil .acs-wortel,
 html:not(.palet-maquette) .canonical-chrome:not(#_mq):not(#_kolom) .mcp-estate.mq-schil[data-mcp-tab="agents"] .acs-wortel,
 html.palet-maquette .canonical-chrome:not(#_mq):not(#_kolom) :is(.ai-maquette-wikkel, .mcp-maquette-wikkel) .acs-wortel {
@@ -36,7 +33,6 @@ html.palet-maquette .canonical-chrome:not(#_mq):not(#_kolom) :is(.ai-maquette-wi
   margin-inline: 0;
   padding: 0;
 }
-
 html.palet-maquette .acs-wortel {
   --panel: var(--mq-oppervlak);
   --surface: var(--mq-oppervlak-2);
@@ -49,7 +45,6 @@ html.palet-maquette .acs-wortel {
   --accent-soft: color-mix(in srgb, var(--mq-accent) 14%, transparent);
   --focus: var(--mq-accent);
 }
-
 /* Захист рамок і скруглень поверхонь від правила flat-content у системі «Макет» (суворо без внутрішніх відступів і проміжків) */
 html.palet-maquette .canonical-chrome[data-surface-model="flat-content"] .canonical-content :is(.ai-maquette-wikkel, .mcp-maquette-wikkel) .acs-wortel :is(.acs-kaart, .acs-stat-kaart, .acs-agent-tegel, .acs-dienst-kaart, .acs-rij, .acs-maquette-balk):not([role="dialog"]):not(.auth-card):not([data-mq-a1]):not([data-mq-a2]):not([data-mq-a3]):not([data-mq-a4]):not([data-mq-a5]):not([data-mq-a6]):not([data-mq-a7]):not([data-mq-a8]):not([data-mq-a9]):not([data-mq-a10]):not([data-mq-a11]):not([data-mq-a12]) {
   border: 1px solid var(--line);
@@ -57,11 +52,9 @@ html.palet-maquette .canonical-chrome[data-surface-model="flat-content"] .canoni
   border-radius: 16px;
   box-shadow: var(--mq-schaduw-zacht, none);
 }
-
 html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome[data-surface-model="flat-content"] .canonical-content :is(.ai-maquette-wikkel, .mcp-maquette-wikkel) .acs-wortel :is(.acs-kaart, .acs-stat-kaart, .acs-agent-tegel, .acs-dienst-kaart, .acs-rij, .acs-maquette-balk):not([role="dialog"]):not(.auth-card):not([data-mq-a1]):not([data-mq-a2]):not([data-mq-a3]):not([data-mq-a4]):not([data-mq-a5]):not([data-mq-a6]):not([data-mq-a7]):not([data-mq-a8]):not([data-mq-a9]):not([data-mq-a10]):not([data-mq-a11]):not([data-mq-a12]) {
   box-shadow: none;
 }
-
 .acs-maquette-balk {
   display: flex;
   flex-wrap: wrap;
@@ -73,7 +66,6 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   border: 1px solid var(--line);
   border-radius: var(--straal-l);
 }
-
 .acs-kop {
   display: flex;
   flex-wrap: wrap;
@@ -86,7 +78,6 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   border-radius: var(--straal-l);
   box-shadow: var(--schaduw-1);
 }
-
 .acs-kop-links {
   display: flex;
   align-items: flex-start;
@@ -94,7 +85,6 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   min-width: 0;
   flex: 1 1 320px;
 }
-
 .acs-kop-icoon {
   display: inline-flex;
   align-items: center;
@@ -106,14 +96,12 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   color: var(--accent);
   flex-shrink: 0;
 }
-
 .acs-kop-tekst {
   display: flex;
   flex-direction: column;
   gap: var(--ruimte-1);
   min-width: 0;
 }
-
 .acs-kop-boven {
   display: flex;
   flex-wrap: wrap;
@@ -125,7 +113,6 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   text-transform: uppercase;
   color: var(--muted);
 }
-
 .acs-kop-tekst h1 {
   margin: 0;
   font-size: 22px;
@@ -133,7 +120,6 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   font-weight: 700;
   color: var(--text);
 }
-
 .acs-kop-tekst p {
   margin: 0;
   font-size: var(--tekst-klein);
@@ -141,14 +127,12 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   color: var(--muted);
   max-width: 78ch;
 }
-
 .acs-kop-acties {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ruimte-2);
 }
-
 .acs-knop:focus-visible,
 .acs-stat-kaart:focus-visible,
 .acs-veld:focus-visible,
@@ -157,7 +141,6 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-
 .acs-pil {
   display: inline-flex;
   align-items: center;
@@ -171,38 +154,32 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   color: var(--text);
   border: 1px solid var(--line);
 }
-
 .acs-pil-ok {
   background: var(--ok-zacht);
   color: var(--ok);
   border-color: transparent;
 }
-
 .acs-pil-warn {
   background: var(--warn-zacht);
   color: var(--warn);
   border-color: transparent;
 }
-
 .acs-pil-fout {
   background: var(--fout-zacht);
   color: var(--fout);
   border-color: transparent;
 }
-
 .acs-pil-info {
   background: var(--info-zacht);
   color: var(--info);
   border-color: transparent;
 }
-
 /* Ключові показники стану системи */
 .acs-stat-rij {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
   gap: var(--ruimte-3);
 }
-
 .acs-stat-kaart {
   display: flex;
   flex-direction: column;
@@ -217,24 +194,20 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   cursor: pointer;
   color: var(--text);
 }
-
 .acs-stat-kaart:hover {
   background: var(--surface);
   border-color: var(--accent);
 }
-
 .acs-stat-kaart strong {
   font-size: 22px;
   font-weight: 700;
   line-height: 1.2;
   color: var(--text);
 }
-
 .acs-stat-kaart span {
   font-size: var(--tekst-klein);
   color: var(--muted);
 }
-
 /* Картки розділів і панелей */
 .acs-kaart {
   display: flex;
@@ -245,7 +218,6 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   border: 1px solid var(--line);
   border-radius: var(--straal-l);
 }
-
 .acs-kaart-kop {
   display: flex;
   flex-wrap: wrap;
@@ -253,7 +225,6 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   justify-content: space-between;
   gap: var(--ruimte-3);
 }
-
 .acs-kaart-kop h2,
 .acs-kaart-kop h3 {
   display: flex;
@@ -266,21 +237,18 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   font-weight: 600;
   color: var(--text);
 }
-
 .acs-kaart-kop p {
   margin: 4px 0 0;
   font-size: var(--tekst-klein);
   color: var(--muted);
   max-width: 76ch;
 }
-
 /* Сітка 14 агентів */
 .acs-agenten-raster {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
   gap: var(--ruimte-3);
 }
-
 .acs-agent-tegel {
   display: flex;
   flex-direction: column;
@@ -291,36 +259,30 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   border: 1px solid var(--line);
   border-radius: var(--straal-m);
 }
-
 .acs-agent-tegel.is-verbonden {
   background: var(--panel);
   border-color: var(--accent);
 }
-
 .acs-agent-tegel.is-gepauzeerd {
   border-color: var(--warn);
 }
-
 .acs-agent-boven {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--ruimte-3);
 }
-
 .acs-agent-id {
   display: flex;
   align-items: center;
   gap: var(--ruimte-3);
   min-width: 0;
 }
-
 .acs-agent-naam {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
-
 .acs-agent-naam strong {
   font-size: var(--tekst-basis);
   font-weight: 600;
@@ -329,12 +291,10 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
 .acs-agent-naam small {
   font-size: var(--tekst-mini);
   color: var(--muted);
 }
-
 .acs-agent-meta {
   display: flex;
   flex-wrap: wrap;
@@ -342,21 +302,18 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   font-size: var(--tekst-mini);
   color: var(--muted);
 }
-
 .acs-agent-uitleg {
   margin: 0;
   font-size: var(--tekst-klein);
   line-height: 1.45;
   color: var(--muted);
 }
-
 .acs-knoppen-rij {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ruimte-2);
 }
-
 .acs-knop {
   display: inline-flex;
   align-items: center;
@@ -373,40 +330,33 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   cursor: pointer;
   text-decoration: none;
 }
-
 .acs-knop:hover:not(:disabled) {
   background: var(--surface);
 }
-
 .acs-knop:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
-
 .acs-knop-primair {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accentText);
   font-weight: 600;
 }
-
 .acs-knop-primair:hover:not(:disabled) {
   opacity: 0.92;
   background: var(--accent);
 }
-
 .acs-knop-gevaar {
   background: var(--fout-zacht);
   border-color: var(--fout);
   color: var(--fout);
 }
-
 .acs-knop-klein {
   min-height: 36px;
   padding: 6px 10px;
   font-size: var(--tekst-mini);
 }
-
 /* Поля вводу та фільтри */
 .acs-filter-balk {
   display: flex;
@@ -414,7 +364,6 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   align-items: center;
   gap: var(--ruimte-2);
 }
-
 .acs-veld,
 .acs-select,
 .acs-tekstvak {
@@ -427,49 +376,41 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   font-size: var(--tekst-klein);
   font-family: inherit;
 }
-
 .acs-veld-zoek {
   flex: 1 1 220px;
   min-width: 0;
 }
-
 .acs-tekstvak {
   width: 100%;
   min-height: 96px;
   resize: vertical;
   line-height: 1.5;
 }
-
 .acs-form-raster {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: var(--ruimte-3);
 }
-
 .acs-veld-groep {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-
 .acs-veld-groep label {
   font-size: var(--tekst-klein);
   font-weight: 500;
   color: var(--text);
 }
-
 .acs-veld-groep small {
   font-size: var(--tekst-mini);
   color: var(--muted);
 }
-
 /* Таблиці та списки записів */
 .acs-lijst {
   display: flex;
   flex-direction: column;
   gap: var(--ruimte-2);
 }
-
 .acs-rij {
   display: flex;
   flex-direction: column;
@@ -479,7 +420,6 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   border: 1px solid var(--line);
   border-radius: var(--straal-m);
 }
-
 .acs-rij-hoofd {
   display: flex;
   flex-wrap: wrap;
@@ -487,7 +427,6 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   justify-content: space-between;
   gap: var(--ruimte-2);
 }
-
 .acs-rij-titel {
   display: flex;
   flex-wrap: wrap;
@@ -497,7 +436,6 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   font-weight: 600;
   color: var(--text);
 }
-
 .acs-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: var(--tekst-mini);
@@ -508,13 +446,11 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   color: var(--text);
   word-break: break-all;
 }
-
 .acs-diensten-raster {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: var(--ruimte-3);
 }
-
 .acs-dienst-kaart {
   display: flex;
   flex-direction: column;
@@ -525,7 +461,6 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   border: 1px solid var(--line);
   border-radius: var(--straal-m);
 }
-
 .acs-melding {
   display: flex;
   align-items: flex-start;
@@ -537,22 +472,18 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   color: var(--text);
   font-size: var(--tekst-klein);
 }
-
 .acs-melding-ok {
   background: var(--ok-zacht);
   border-color: var(--ok);
 }
-
 .acs-melding-warn {
   background: var(--warn-zacht);
   border-color: var(--warn);
 }
-
 .acs-melding-fout {
   background: var(--fout-zacht);
   border-color: var(--fout);
 }
-
 .acs-paginering {
   display: flex;
   flex-wrap: wrap;
@@ -564,7 +495,6 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   font-size: var(--tekst-klein);
   color: var(--muted);
 }
-
 .acs-schakel-rij {
   display: flex;
   align-items: center;
@@ -575,8 +505,8 @@ html.palet-maquette[data-maquette-stijl="klassiek"]:not(#_mqk) .canonical-chrome
   border: 1px solid var(--line);
   border-radius: var(--straal-s);
 }
-
 /* Поля під усі 4 краї «Положення якорів · Розташуйте як зручно» та повна ширина назв меню без обрізання (у кінці файла згідно з mobiel-cascade) */
+
 @media (min-width: 961px) {
   .canonical-chrome:has([data-acs-systeem="1"]) .mq-anker-rail:not([data-compact="ja"]):is([data-zijde="links"], [data-zijde="rechts"]) {
     max-width: 356px;

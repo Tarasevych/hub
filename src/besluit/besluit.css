@@ -47,16 +47,6 @@
 .bsl-chip-x:hover:not(:disabled){background:var(--fout-zacht);color:var(--fout)}
 .bsl-rij{display:flex;gap:var(--ruimte-2);align-items:end;flex-wrap:wrap}
 .bsl-groei{flex:1 1 220px}
-@media (max-width:640px){
-  .bsl-schaduw{padding:0;align-items:flex-end}
-  .bsl-meester{width:100%;max-height:calc(100vh - var(--veilig-boven));border-radius:var(--straal-l) var(--straal-l) 0 0;padding:var(--ruimte-4) var(--ruimte-4) calc(var(--ruimte-4) + var(--veilig-onder))}
-  .bsl-van-naar{grid-template-columns:1fr}
-  .bsl-van-naar>svg{transform:rotate(90deg);justify-self:center}
-  .bsl-knop,.bsl-x{min-height:var(--tik-hoogte-mobiel)}
-  .bsl-chip{min-height:var(--tik-hoogte-mobiel)}
-  .bsl-chip-x{width:40px;height:40px}
-  .bsl-acties .bsl-knop{flex:1 1 100%}
-}
 /* Майстер відкату на всю сторінку (29.10.2026): кроки, смуга перебігу, джерела, термінал. Лише токени; тап ≥ 44 px; без горизонтального скролу. */
 .bsl-schaduw-pagina{align-items:flex-start;overflow:auto}
 .bsl-pagina{width:min(880px,100%);max-height:none}
@@ -106,4 +96,16 @@
 .bsl-regel[data-niveau=warn]{color:var(--warn)}
 .bsl-regel[data-niveau=error]{color:var(--fout)}
 .bsl-samenvatting{white-space:pre-line}
+
+@media (max-width:640px){
+  .bsl-schaduw{padding:0;align-items:flex-end}
+  .bsl-meester{width:100%;max-height:calc(100vh - var(--veilig-boven));border-radius:var(--straal-l) var(--straal-l) 0 0;padding:var(--ruimte-4) var(--ruimte-4) calc(var(--ruimte-4) + var(--veilig-onder))}
+  .bsl-van-naar{grid-template-columns:1fr}
+  .bsl-van-naar>svg{transform:rotate(90deg);justify-self:center}
+  .bsl-knop,.bsl-x{min-height:var(--tik-hoogte-mobiel)}
+  .bsl-chip{min-height:var(--tik-hoogte-mobiel)}
+  .bsl-chip-x{width:40px;height:40px}
+  .bsl-acties .bsl-knop{flex:1 1 100%}
+}
+
 @media (max-width:640px){.bsl-pagina{padding:var(--ruimte-3)}.bsl-stap-naam{font-size:11px}.bsl-regel{grid-template-columns:auto 1fr}.bsl-regel-bron{display:none}}

@@ -12,8 +12,8 @@ import { useExtensieLiveToestand } from '../extensie/extensie-live';
 import MijnToegang from './toegang/MijnToegang';
 import AlleGebruikers from './toegang/AlleGebruikers';
 import './toegang/toegang.css';
-import './agenten-tabbladen-2.css';
-import './agenten-toegang-maquette.css';
+import './agenten-pagina.css';
+import './agenten.css';
 
 export default function TabToegang({ tr }: { tr: Tr }) {
   const t = useTech();

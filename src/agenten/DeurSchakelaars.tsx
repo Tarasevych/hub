@@ -7,7 +7,6 @@ import { SWITCHES } from './deur';
 import { Badge } from './ui';
 import '../mcp-hub.css';
 import './agenten.css';
-import './agenten-toegang-maquette.css';
 
 function DeurSchakelaarsInhoud({ tr }: { tr: Tr }) {
   const { data } = useDeurTokens();
