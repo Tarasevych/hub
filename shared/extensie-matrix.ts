@@ -179,7 +179,7 @@ export const STANDAARD_INSTELLINGEN: Readonly<SlotInstellingen> = Object.freeze(
 export const legeMatrix = (): Matrix => ({ rijen: [], instellingen: { prive: { ...STANDAARD_INSTELLINGEN }, technisch: { ...STANDAARD_INSTELLINGEN } } });
 
 /** Is de matrix voor deze ruimte ooit opgeslagen? Zo niet, dan geldt de erfenis (toestemmingen per browser). */
-export const matrixIngesteld = (m: Matrix, ruimte: AiRuimte): boolean => m.rijen.some((r) => r.ruimte === ruimte);
+export const matrixIngesteld = (m: Matrix | null | undefined, ruimte: AiRuimte): boolean => Array.isArray(m?.rijen) && m.rijen.some((r) => r.ruimte === ruimte);
 /** Caps voor (ruimte, agent): eigen rij, anders '*', anders null (= erfenis / niet ingesteld). Nooit buiten capsVoorRuimte. */
 export function capsVoorAgent(m: Matrix, ruimte: AiRuimte, agent: string | null | undefined): BrowserCap[] | null {
   if (!matrixIngesteld(m, ruimte)) return null;

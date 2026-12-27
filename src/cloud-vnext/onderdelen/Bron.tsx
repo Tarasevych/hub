@@ -108,7 +108,7 @@ export default function Bron(props: OnderdeelProps & { bron: 'google-drive' | 'o
   if (bron !== 'google-drive') {
     const a = cloudVnextAanbieder(bron);
     if (!a) return null;
-    const m4rij = integr?.m4.aanbieders.find((x) => x.id === a.id) || null;
+    const m4rij = integr?.m4?.aanbieders?.find((x) => x.id === a.id) || null;
     return (
       <section className='cvn-blok cvi' data-cvi-bron={bron}>
         <div className='cvi-kaart-kop'>
@@ -119,7 +119,7 @@ export default function Bron(props: OnderdeelProps & { bron: 'google-drive' | 'o
         <p>{cloudTekst(a.uitleg, lang)}</p>
         {a.stand !== 'sleutels-nodig' ? <p className='cvn-hint'>{cloudTekst(a.detail, lang)}</p> : null}
         {laden ? <p className='cvn-hint' role='status' aria-busy='true'><LoaderCircle className='cvi-draai' aria-hidden='true' />{tr(lang, 'Перевіряємо живий стан ключів…', 'Levende sleutelstatus controleren…')}</p> : <SleutelsChecklist lang={lang} aanbieder={a} m4={integr?.m4 || null} />}
-        {m4rij?.accounts.length ? (
+        {m4rij?.accounts?.length ? (
           <ul className='cvi-accounts'>
             {m4rij.accounts.map((acc) => <li key={acc.id}><span className={`cvi-stip is-${acc.status === 'connected' ? 'ok' : 'uit'}`} aria-hidden='true' /><span className='cvi-account-mail'>{acc.label}</span><span className='cvi-account-status'>{accountStatusTekst(lang, acc.status)}</span></li>)}
           </ul>
@@ -150,7 +150,7 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
   const poll = useRef<number | null>(null);
   const wortelNaam = tr(lang, 'Мій диск', 'Mijn Drive');
 
-  const verbonden = integr?.google.accounts.filter((a) => a.status === 'connected') || [];
+  const verbonden = integr?.google?.accounts?.filter((a) => a.status === 'connected') || [];
   const overdracht = useRef<{ bestand: string; principal: string } | null | undefined>(undefined);
   if (overdracht.current === undefined) overdracht.current = leesDriveOverdracht();
   useEffect(() => {
@@ -239,7 +239,7 @@ function GoogleDriveLezer({ lang, naarTab, integr, laden, fout: bovenFout, herla
         poll.current = window.setInterval(async () => {
           if (Date.now() > tot) { stopPoll(); return; }
           const vers = await herlaad();
-          if (vers?.google.gekoppeld) stopPoll();
+          if (vers?.google?.gekoppeld) stopPoll();
         }, POLL_MS);
       } else { venster?.close(); await herlaad(); }
     } catch (e) { venster?.close(); setFout(foutTekst(lang, e instanceof CloudFout ? e.code : 'FOUT', e instanceof CloudFout ? e.data : undefined)); }

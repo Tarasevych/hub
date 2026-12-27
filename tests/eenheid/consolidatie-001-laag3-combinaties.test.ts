@@ -881,8 +881,8 @@ test('L3-C09: Пульт уваги MeldingenPortaal разом із meldingen-v
 
   const centrumBron = lees('src/CanoniekMeldingencentrum.tsx');
   const portaalBron = lees('src/meldingen/ecosysteem/MeldingenPortaal.tsx');
-  const v2Bron = lees('src/meldingen/v2/MeldingenV2.tsx');
-  const uitlegBestand = existsSync(resolve(process.cwd(), 'src/meldingen/v2/MeldingUitleg.tsx'));
+  const uitlegRegisterBestand = existsSync(resolve(process.cwd(), 'shared/meldingen-v2/uitleg-register.ts'));
+  const omzettenBestand = existsSync(resolve(process.cwd(), 'src/meldingen/v2/omzetten.ts'));
 
   assert.ok(
     centrumBron.includes('MeldingenPortaal') && !centrumBron.includes('<MeldingenV2'),
@@ -893,8 +893,8 @@ test('L3-C09: Пульт уваги MeldingenPortaal разом із meldingen-v
     'У єдиній панелі MeldingenPortaal має бути двомовне перемикання масштабу («Вікно» / «Venster» ↔ «Компактно» / «Compact»)',
   );
   assert.ok(
-    uitlegBestand && v2Bron.includes('useUitlegV3'),
-    'Розгорнуті пояснення MeldingUitleg.tsx (uitleg-v3) мають залишатися збереженими у репозиторії',
+    uitlegRegisterBestand && omzettenBestand && portaalBron.includes('MeldingVeegKaart'),
+    'Реєстр розгорнутих пояснень shared/meldingen-v2/uitleg-register.ts та картки MeldingVeegKaart мають залишатися збереженими у репозиторії',
   );
 });
 

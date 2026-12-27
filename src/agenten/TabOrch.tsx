@@ -34,7 +34,10 @@ export default function TabOrch({ tr }: { tr: Tr }) {
   const [open, setOpen] = useState('');
   const laden = useCallback(async () => {
     setLaadFout('');
-    try { setData(await orchOverzicht(ctx)); }
+    try {
+      const ov = await orchOverzicht(ctx);
+      if (ov && ov.repo && Array.isArray(ov.agenten) && Array.isArray(ov.taken)) setData(ov);
+    }
     catch (e) { const c = besluitFoutCode(e); if (c === 'OWNER_REQUIRED' || c === 'ADMIN_SERVICE_REQUIRED') { setAlleenEigenaar(true); return; } setLaadFout(orchFoutTekst(e, lang)); }
   }, [ctx, lang]);
   useEffect(() => { void laden(); }, [laden]);

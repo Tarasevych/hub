@@ -26,7 +26,7 @@ import { dienstVanUrl, vooruitUrl } from './navigatie-urls';
 export { dienstVanUrl, vooruitUrl };
 
 const instellingen = () => zijbalkVoorkeuren().snelheid;
-const donker = () => { const c = document.documentElement.classList; return c.contains('theme-dark') || c.contains('theme-plum-dark'); };
+const donker = () => { const c = document.documentElement.classList; return c.contains('theme-dark'); };
 const minderBeweging = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TOON_VERTRAGING_MS = 20;
 

@@ -34,7 +34,7 @@ const dagTekst = (d: number, tr: Tr) => (
 
 /** Waarom heropenen nu niet kan (of null). */
 export function heropenBlok(ruimte: Ruimte, recht: Recht | null, tr: Tr): string | null {
-  if (!recht) return tr('Стан розширення ще не завантажено.', 'De stand van de extensie is nog niet geladen.');
+  if (!recht || !recht.prive) return tr('Стан розширення ще не завантажено.', 'De stand van de extensie is nog niet geladen.');
   if (ruimte === 'prive') {
     if (recht.prive.mag) return null;
     const c = recht.prive.code;
@@ -187,7 +187,7 @@ function HeropenPaneel({ r, tr, uk, recht, blok, soort, bezig, onSluit, onGa }: 
   const [lokaal, setLokaal] = useState(d.soort === 'ontgrendeling' ? d.lokaal : false);
   const prive = r.ruimte === 'prive';
   const verlengVan = soort === 'verleng' && d.soort === 'ontgrendeling' ? r.tot : 0;
-  const dagen = nietKorter(PRIVE_DAGEN.filter((x) => x <= (recht?.prive.maxDagen ?? MAX_DAGEN)), 86_400_000, verlengVan);
+  const dagen = nietKorter(PRIVE_DAGEN.filter((x) => x <= (recht?.prive?.maxDagen ?? MAX_DAGEN)), 86_400_000, verlengVan);
   const minuten = nietKorter(techDuren(recht?.technisch?.activatieTot ?? null), 60_000, verlengVan);
   const [dag, setDag] = useState<number>(dagen[0] ?? 1);
   const [min, setMin] = useState<number>(minuten.includes(60) ? 60 : minuten[0] ?? 15);

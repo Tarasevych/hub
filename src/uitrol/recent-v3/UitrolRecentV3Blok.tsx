@@ -360,9 +360,8 @@ function detecteerDonkereModus(): boolean {
   const chrome = document.querySelector('.canonical-chrome');
   return (
     root.classList.contains('theme-dark') ||
-    root.classList.contains('theme-plum-dark') ||
     root.classList.contains('dark') ||
-    Boolean(chrome && (chrome.classList.contains('theme-dark') || chrome.classList.contains('theme-plum-dark')))
+    Boolean(chrome && chrome.classList.contains('theme-dark'))
   );
 }
 

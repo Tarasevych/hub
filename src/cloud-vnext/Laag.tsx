@@ -38,8 +38,7 @@ export default function Laag({ lang, soort, titel, onSluit, children, data = {} 
   const dataAttr = Object.fromEntries(Object.entries(data).map(([k, v]) => [`data-${k}`, v]));
   const isLicht = isMaquette && typeof document !== 'undefined' && Boolean(
     document.documentElement.classList.contains('theme-light')
-    || document.documentElement.classList.contains('theme-plum-light')
-    || document.querySelector('.canonical-chrome.theme-light, .canonical-chrome.theme-plum-light'),
+    || document.querySelector('.canonical-chrome.theme-light'),
   );
   return createPortal(
     <div

@@ -99,7 +99,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     } catch { /* опційно */ }
   }, [context]);
 
-  const actiefGoedgekeurd = !!data?.voorstellen.some((v) => v.status === 'goedgekeurd');
+  const actiefGoedgekeurd = !!data?.voorstellen?.some((v) => v.status === 'goedgekeurd');
   const heeftLopendeRun = recent.some((r) => r.staat === 'bezig') || actieveRun?.staat === 'bezig';
   const heeftLopendeRunRef = useRef(false);
   heeftLopendeRunRef.current = heeftLopendeRun;
@@ -139,7 +139,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
         setHerstartGaande(false);
         setNotice((n) => (n?.herstart ? null : n));
         // Стан Telegram-архіву потрібен лише коли є очікуючі пакети для перевірки блокування схвалення (або на вкладці Налаштування).
-        if (ov.voorstellen.some((v) => v.status === 'wacht-op-goedkeuring')) void tgStandLaden();
+        if (ov?.voorstellen?.some((v) => v.status === 'wacht-op-goedkeuring')) void tgStandLaden();
         if (forceerSync) void markUitrolMeldingenGelezen(false);
       }
       catch (c) {

@@ -39,7 +39,10 @@ export default function NamensSessies({ lang, context, alleenLezen = false }: { 
   const [nu, setNu] = useState(Date.now());
 
   const laden = useCallback(async () => {
-    try { setData((await api.post('/api/owner/agent-namens/lijst', context)).data as Lijst); }
+    try {
+      const d = (await api.post('/api/owner/agent-namens/lijst', context)).data as Lijst | null | undefined;
+      if (d && Array.isArray(d.actief) && Array.isArray(d.voorbij) && Array.isArray(d.spoken) && Array.isArray(d.agents) && Array.isArray(d.omvang)) setData(d);
+    }
     catch (e) { setMelding({ ok: false, tekst: fout(lang, e) }); }
   }, [context, lang]);
   useEffect(() => { void laden(); }, [laden]);

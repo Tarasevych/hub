@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "id": "ONTWERP-001/20261227-040325-antigravity",
+  "taakId": "ONTWERP-001",
+  "tijd": "2026-12-27T04:03:25.128Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Claude Opus 4.6 (Google Antigravity)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "afgerond",
+  "wat": {
+    "uk": "Незалежний самоаудит ONTWERP-001 із нульовою довірою (Частини 1–5) та вузьке виправлення всіх виявлених дефектів: канонічні токени --muted/--surface у cloud-vnext.css (ontwerp-fundament 38/38), HUB-03 захист від падінь підвкладок при часткових відповідях API (Bron, FotoPagina, GeheugenStroomPaneel, BrowserEnAgenten, Overzicht, BeheerUitrolWeergave та секції AgentenPagina), дедуплікація імпорту BeheerConsoleWeergave та очищення theme-plum-* у Laag/navigatie-snel/UitrolRecentV3Blok."
+  },
+  "waarom": {
+    "uk": "Усунено приховані за DB_RE регресії модульних тестів і потенційні білі екрани підвкладок при неповних відповідях сервера без розширення скоупу."
+  },
+  "bouwtVoortOp": [
+    "ONTWERP-001/20261227-024512-antigravity"
+  ],
+  "tak": "feature/ontwerp-001-20261226-113500",
+  "pr": null,
+  "commits": [
+    "0fa53958d9d9f7a2312dd579c4cd0ce8f81585e6",
+    "5d88e49395bbff5518ab582758e2f70d667f0efc",
+    "33d6c394d775c1397ad1c8b3ccbbdcbafee22ff9",
+    "d702b604bbb3e38821e14e2bcb22eb760f66ba46",
+    "ad8a7ad2f81829a5e17a968991109b09ab0af18a",
+    "d01e8b64b2f415324b2a1f3bb3017087595654df",
+    "ec120425987ff9c4e1088ae13efdb2b8b121cb6d",
+    "53ffdf5a6c846acca53f8cc419bad8a8205d4509",
+    "91c69f72de2fe0310d80890ceac5696a889f9297",
+    "e1176935b2243841aeefc53cb6368411a699b289",
+    "90aaa5566b8e6c11bcf91fe318ff7b7f615ec685",
+    "fc48462f4c0a727cc29428a4693f29f5c8eef41e"
+  ]
+}

@@ -117,10 +117,10 @@ export default function KlimopPaneel({
         klimopQuorumLogboekOphalen(ctx, { limiet: 6 }),
       ]);
       if (volgnummer !== laadVolgnummerRef.current) return;
-      setOverzicht(ov);
-      setLogboek(lb);
-      setDubbelLogboek(dl);
-      setQuorumLogboek(ql);
+      if (ov && Array.isArray(ov.kernModules) && ov.bron) setOverzicht(ov);
+      if (lb && Array.isArray(lb.schakelaars) && Array.isArray(lb.recenteRegels) && lb.ketenIntegriteit) setLogboek(lb);
+      if (dl && Array.isArray(dl.recenteKwitanties) && dl.ketenIntegriteit) setDubbelLogboek(dl);
+      if (ql && Array.isArray(ql.recenteAttesten) && ql.ketenIntegriteit) setQuorumLogboek(ql);
     } catch (e) {
       if (volgnummer !== laadVolgnummerRef.current) return;
       const c = besluitFoutCode(e);
@@ -324,8 +324,8 @@ export default function KlimopPaneel({
     }
   };
 
-  const aanwezigeModules = overzicht?.kernModules.filter((m) => m.aanwezig).length ?? 0;
-  const gekozenSchakelaar = logboek?.schakelaars.find((s) => s.dienstId === gekozenDienst) ?? null;
+  const aanwezigeModules = overzicht?.kernModules?.filter((m) => m.aanwezig).length ?? 0;
+  const gekozenSchakelaar = logboek?.schakelaars?.find((s) => s.dienstId === gekozenDienst) ?? null;
   const drukBezig = spiegelBezig || passiefBezig || dubbelBezig || attestBezig || schakelBezig;
 
   const spiegelUit = spiegelPerDienst[gekozenDienst] ?? null;
@@ -820,7 +820,7 @@ export default function KlimopPaneel({
         </div>
       ) : null}
 
-      {quorumLogboek && quorumLogboek.recenteAttesten.length > 0 ? (
+      {quorumLogboek?.recenteAttesten?.length ? (
         <div className='ag-kaart' data-klimop-quorum-logboek='1'>
           <p>
             <b>{tr('Останні кворумні атестати Сходинки 4', 'Recente quorumattesten van Stap 4')}</b>{' '}
@@ -844,7 +844,7 @@ export default function KlimopPaneel({
         </div>
       ) : null}
 
-      {dubbelLogboek && dubbelLogboek.recenteKwitanties.length > 0 ? (
+      {dubbelLogboek?.recenteKwitanties?.length ? (
         <div className='ag-kaart' data-klimop-dubbel-logboek='1'>
           <p>
             <b>{tr('Останні квитанції контрольованого подвійного записування', 'Recente kwitanties van gecontroleerd dubbel schrijven')}</b>{' '}
@@ -865,7 +865,7 @@ export default function KlimopPaneel({
         </div>
       ) : null}
 
-      {logboek && logboek.recenteRegels.length > 0 ? (
+      {logboek?.recenteRegels?.length ? (
         <div className='ag-kaart' data-klimop-logboek='1'>
           <p>
             <b>{tr('Останні записи криптографічного журналу звірки', 'Recente regels van het cryptografische spiegellogboek')}</b>{' '}

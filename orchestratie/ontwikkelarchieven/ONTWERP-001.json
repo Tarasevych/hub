@@ -66,7 +66,11 @@
     },
     {
       "tijd": "2026-12-27T02:10:00Z",
-      "stap": "Остаточно замкнено scripts/ontwerp-controle.mjs (BUITEN_SNEDE_GRENZEN = [], PLAFOND_OVERIGE_IMPORTANT = 0, PLAFOND_OVERIGE_PALET_BESTANDEN = 0, статична ізоляція NIET_MAIL_INGANGEN), розірвано міжпіддоменне зчеплення GitHub/API/Agenten/MotorLogo/ai-bronnen, виконано живий обхід усіх 11 піддоменів у Chrome DevTools на 390/820/1280px і 4 палітрах (0 помилок консолі, 0 переповнень, Δ = 0px біля дзвіночка) та пройдено повний набір із 796 модульних випробувань (0 реальних падінь)."
+      "stap": "Остаточно замкнено scripts/ontwerp-controle.mjs (BUITEN_SNEDE_GRENZEN = [], PLAFOND_OVERIGE_IMPORTANT = 0, PLAFOND_OVERIGE_PALET_BESTANDEN = 0, статична ізоляція NIET_MAIL_INGANGEN), розірвано міжпіддоменне зчеплення GitHub/API/Agenten/MotorLogo/ai-bronnen, виконано живий обхід усіх 11 піддоменів у Chrome DevTools на 390/820/1280px і 4 палітрах (0 помилок консолі, 0 переповнень, Δ = 0px біля дзвіночка) та пройдено повний набір із 796 модульних випробувань."
+    },
+    {
+      "tijd": "2026-12-27T03:55:00Z",
+      "stap": "Виконано незалежний самоаудит із нульовою довірою (Частини 1–5) та вузько виправлено всі знайдені дефекти: замінено невизначені змінні --tekst-zacht/--vlak у src/cloud-vnext/cloud-vnext.css на канонічні --muted/--surface (ontwerp-fundament-20261020.test.ts: 38/38 зелено), закрито незахищені падіння підвкладок HUB-03 при часткових відповідях API (Bron.tsx, FotoPagina.tsx, GeheugenStroomPaneel.tsx, extensie-matrix.ts + BrowserEnAgenten.tsx, Overzicht.tsx, BeheerUitrolWeergave.tsx та секції AgentenPagina: TabExternMcp, TabOrch, VaardighedenBeheer, KlimopPaneel, McpInspecteurWerkplaats, NamensSessies, MijnToegang, AgentenCentraalSysteem), прибрано дубльований динамічний імпорт у BeheerConsoleWeergave.tsx і мертві перевірки theme-plum-* у Laag.tsx/navigatie-snel.ts/UitrolRecentV3Blok.tsx, а також усунено замасковані DB_RE регресії у L2-M2-41 та L3-C09."
     }
   ],
   "keuzes": [

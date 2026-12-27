@@ -117,8 +117,11 @@ export default function VaardighedenBeheer({
     setLaden(true);
     try {
       const res = await api.post('/api/owner/vaardigheden/overzicht', sessionBody());
-      setData(res.data as OverzichtAntwoord);
-      setFout('');
+      const d = res.data as OverzichtAntwoord | null | undefined;
+      if (d && Array.isArray(d.vaardigheden) && Array.isArray(d.revisies) && Array.isArray(d.agentProfielen) && Array.isArray(d.agenten)) {
+        setData(d);
+        setFout('');
+      }
     } catch (e) {
       setFout(String((e as Error)?.message || 'VAARD_LADEN_MISLUKT'));
     } finally {

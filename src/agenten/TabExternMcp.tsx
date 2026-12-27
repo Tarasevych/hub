@@ -85,7 +85,13 @@ export default function TabExternMcp({ tr }: { tr: Tr }) {
   const besluitCtx = useMemo(() => sessionBody(), []);
 
   const laad = useCallback(async () => {
-    try { setData((await api.post('/api/owner/externe-mcp/overzicht', sessionBody())).data as Overzicht); setLaadFout(null); }
+    try {
+      const d = (await api.post('/api/owner/externe-mcp/overzicht', sessionBody())).data as Overzicht | null | undefined;
+      if (d && Array.isArray(d.verbindingen) && d.witteLijst && d.oauth && d.protocol && d.mogelijkheden && d.grenzen) {
+        setData(d);
+        setLaadFout(null);
+      }
+    }
     catch (e) { setLaadFout(e); }
   }, []);
   useEffect(() => { void laad(); }, [laad]);
@@ -131,7 +137,7 @@ export default function TabExternMcp({ tr }: { tr: Tr }) {
       'Losgekoppeld: de verbinding, het geheugen van de hulpmiddelen en de sleutel in de kluis zijn verwijderd.');
   }, ['Не вдалося відключити', 'Loskoppelen mislukt']);
 
-  const leeg = data?.witteLijst.leeg !== false;
+  const leeg = data?.witteLijst?.leeg !== false;
 
   return (
     <div className='ag-tab' data-tab-inhoud='extern'>
@@ -145,16 +151,16 @@ export default function TabExternMcp({ tr }: { tr: Tr }) {
             <p className='ag-blok-uitleg'>{tr('Жодне вихідне підключення неможливе, поки список дозволених хостів порожній. Сайт сам його не змінює: власник додає хости нижче й підписує список ключ доступу — root перевіряє підпис і записує файл.',
               'Geen enkele uitgaande verbinding is mogelijk zolang de lijst met toegestane hosts leeg is. De site wijzigt hem niet zelf: de eigenaar voegt hieronder hosts toe en ondertekent de lijst met zijn passkey — root controleert de handtekening en schrijft het bestand.')}</p>
           </header>
-          <p className='ag-meta'>{tr('Де: ', 'Waar: ')}<code>{data.witteLijst.bron}</code></p>
+          <p className='ag-meta'>{tr('Де: ', 'Waar: ')}<code>{data.witteLijst?.bron || ''}</code></p>
         </section>
       ) : null}
 
       <section className='ag-blok' data-extern-lijst='1'>
         <header className='ag-blok-kop'>
-          <h3 className='ag-blok-titel'><Server aria-hidden='true' /> {tr('Підключені сервери', 'Verbonden servers')}{data?.verbindingen.length ? <span className='ag-teller'>{data.verbindingen.length}</span> : null}</h3>
+          <h3 className='ag-blok-titel'><Server aria-hidden='true' /> {tr('Підключені сервери', 'Verbonden servers')}{data?.verbindingen?.length ? <span className='ag-teller'>{data.verbindingen.length}</span> : null}</h3>
           <p className='ag-blok-uitleg'>{tr('Кожен сервер можна перевірити, вимкнути або відключити; його інструменти вмикаються поодинці в рядку сервера.', 'Elke server kunt u testen, uitzetten of loskoppelen; zijn hulpmiddelen zet u apart aan in de rij van de server.')}</p>
         </header>
-      {data === null ? <p className='ag-leeg'>{tr('Завантаження…', 'Laden…')}</p> : !data.verbindingen.length ? (
+      {data === null ? <p className='ag-leeg'>{tr('Завантаження…', 'Laden…')}</p> : !data.verbindingen?.length ? (
         <p className='ag-leeg' data-extern-leeg='1'>{tr('Поки жодного зовнішнього MCP-сервера. Додайте перший у блоці «Додати сервер» нижче.', 'Nog geen enkele externe MCP-server. Voeg de eerste toe in het blok «Server toevoegen» hieronder.')}</p>
       ) : (
         <ul className='ag-lijst' data-lijst='extern-mcp'>

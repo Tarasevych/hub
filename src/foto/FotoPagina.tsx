@@ -66,8 +66,8 @@ export default function FotoPagina({ lang }: { lang: Lang }) {
   useEffect(() => { const h = window.setTimeout(() => setVraag((v) => (v.zoek ?? '') === zoekVeld.trim() ? v : { ...v, zoek: zoekVeld.trim() || undefined }), 300); return () => window.clearTimeout(h); }, [zoekVeld]);
 
   const items = useMemo(() => [...(bib?.items || []), ...extra], [bib, extra]);
-  const meer = async () => { if (!bib?.volgende) return; const r = await fotoClient.bibliotheek({ ...vraag, token: bib.volgende }); setExtra((x) => [...x, ...r.items]); setBib((b) => (b ? { ...b, volgende: r.volgende } : b)); };
-  const vervang = (n: FotoItem[]) => { const m = new Map(n.map((i) => [i.id, i])); setBib((b) => (b ? { ...b, items: b.items.map((i) => m.get(i.id) || i) } : b)); setExtra((x) => x.map((i) => m.get(i.id) || i)); };
+  const meer = async () => { if (!bib?.volgende) return; const r = await fotoClient.bibliotheek({ ...vraag, token: bib.volgende }); setExtra((x) => [...x, ...(r.items || [])]); setBib((b) => (b ? { ...b, volgende: r.volgende } : b)); };
+  const vervang = (n: FotoItem[]) => { const m = new Map(n.map((i) => [i.id, i])); setBib((b) => (b ? { ...b, items: (b.items || []).map((i) => m.get(i.id) || i) } : b)); setExtra((x) => x.map((i) => m.get(i.id) || i)); };
   const actie = async (a: string, ids: string[], extraVelden: Record<string, unknown> = {}, herladen = false) => {
     try { const r = await fotoClient.item(a, ids, extraVelden); if (r.items) vervang(r.items); if (herladen || r.ok) await laad(vraag); return true; } catch (e) { toon(foutTekst(lang, e)); return false; }
   };
@@ -93,7 +93,7 @@ export default function FotoPagina({ lang }: { lang: Lang }) {
       </nav>
     </header>
   );
-  const statsRegel = bib ? <p className='foto-hint' data-foto-stats='true'>{t(`${bib.stats.totaal} файлів · ${grootte(bib.stats.bytes)}`, `${bib.stats.totaal} bestanden · ${grootte(bib.stats.bytes)}`)}{bib.stats.zonderKopie ? t(` · ${bib.stats.zonderKopie} без власної копії`, ` · ${bib.stats.zonderKopie} zonder eigen kopie`) : ''}{bib.stats.onbeschikbaar ? t(` · ${bib.stats.onbeschikbaar} недоступні в джерелі`, ` · ${bib.stats.onbeschikbaar} niet beschikbaar in de bron`) : ''}</p> : null;
+  const statsRegel = bib?.stats ? <p className='foto-hint' data-foto-stats='true'>{t(`${bib.stats.totaal} файлів · ${grootte(bib.stats.bytes)}`, `${bib.stats.totaal} bestanden · ${grootte(bib.stats.bytes)}`)}{bib.stats.zonderKopie ? t(` · ${bib.stats.zonderKopie} без власної копії`, ` · ${bib.stats.zonderKopie} zonder eigen kopie`) : ''}{bib.stats.onbeschikbaar ? t(` · ${bib.stats.onbeschikbaar} недоступні в джерелі`, ` · ${bib.stats.onbeschikbaar} niet beschikbaar in de bron`) : ''}</p> : null;
 
   return (
     <section className='foto' data-foto-pagina={deel}>
@@ -199,10 +199,10 @@ function Leeg({ lang, gefilterd, naarBronnen }: { lang: Lang; gefilterd: boolean
 // ------------------------------------------------------------------------------------------------ filters
 function FilterPaneel({ lang, bib, vraag, zet, sluit }: { lang: Lang; bib: Bibliotheek; vraag: Vraag; zet: (k: keyof Vraag, v: unknown) => void; sluit: () => void }) {
   const t = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
-  const jaren = Object.entries(bib.facetten.jaren).filter(([j]) => j !== 'onbekend').sort((a, b) => b[0].localeCompare(a[0]));
-  const bronnen = Object.entries(bib.facetten.bronnen).sort((a, b) => b[1] - a[1]);
-  const formaten = Object.entries(bib.facetten.formaten).sort((a, b) => b[1] - a[1]);
-  const cameras = Object.entries(bib.facetten.cameras).filter(([c]) => c).sort((a, b) => b[1] - a[1]).slice(0, 30);
+  const jaren = Object.entries(bib.facetten?.jaren || {}).filter(([j]) => j !== 'onbekend').sort((a, b) => b[0].localeCompare(a[0]));
+  const bronnen = Object.entries(bib.facetten?.bronnen || {}).sort((a, b) => b[1] - a[1]);
+  const formaten = Object.entries(bib.facetten?.formaten || {}).sort((a, b) => b[1] - a[1]);
+  const cameras = Object.entries(bib.facetten?.cameras || {}).filter(([c]) => c).sort((a, b) => b[1] - a[1]).slice(0, 30);
   const keuze = (label: string, k: keyof Vraag, opties: Array<[string, string]>, getal = false) => (
     <label className='foto-veld'><span>{label}</span><select value={String(vraag[k] ?? '')} onChange={(e) => zet(k, e.target.value ? (getal ? Number(e.target.value) : e.target.value) : undefined)}><option value=''>{t('Усі', 'Alle')}</option>{opties.map(([w, l]) => <option key={w} value={w}>{l}</option>)}</select></label>);
   const vink = (label: string, k: keyof Vraag) => <label className='foto-vink'><input type='checkbox' checked={vraag[k] === true} onChange={(e) => zet(k, e.target.checked)} />{label}</label>;

@@ -143,8 +143,21 @@ export default function BrowserEnAgenten({
   const laden = useCallback(async () => {
     try {
       const r = await api.post('/api/owner/agents/extensie-matrix', body());
-      setStand(r.data as MatrixStand);
-      setLaadFout('');
+      const d = r.data as MatrixStand | null | undefined;
+      if (
+        d &&
+        d.matrix?.instellingen?.prive &&
+        d.matrix?.instellingen?.technisch &&
+        Array.isArray(d.matrix.rijen) &&
+        d.ingesteld &&
+        d.erfenis &&
+        Array.isArray(d.agenten) &&
+        Array.isArray(d.keten) &&
+        Array.isArray(d.weigeringen)
+      ) {
+        setStand(d);
+        setLaadFout('');
+      }
     } catch (e) {
       setLaadFout(foutTekst(e, tr, ['Не вдалося завантажити матрицю', 'Matrix laden mislukt']));
     }

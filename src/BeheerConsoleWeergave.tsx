@@ -30,7 +30,7 @@ if(typeof window!=='undefined'&&/^\/updates(?:\/|$)/.test(window.location.pathna
 const TelegramBeheer=lazy(()=>import('./telegram-aanmelden/TelegramBeheer')); /* TELEGRAM-AANMELDEN v1: onder «Система єдиного входу», alleen met vlag */
 const ApparaatBeheer=lazy(()=>import('./apparaat-bevestiging/BeheerSectie')); /* APPARAAT-001: onder «Єдиний вхід», alleen met vlag apparaat-bevestiging-v1 */
 const AanbiederCatalogus=lazy(async()=>{
-  await Promise.all([import('./aanmeld-vnext/aanmeld-vnext.css'),import('./aanmeld-vnext/aanmeld-vnext.css')]);
+  await import('./aanmeld-vnext/aanmeld-vnext.css');
   return import('./aanmeld-vnext/onderdelen/AanbiederCatalogus');
 });
 type Lang='uk'|'nl';

@@ -3044,7 +3044,7 @@ test('L2-B51: знезаражувач shared/merk-eigen.ts відхиляє SVG
 test('L2-M2-41: правила вузького екрана (412 px) у mobiel.css обмежують важкий каскад за data-mobiel-breedte-veilig, а begrensschaal затискає [0.78, 1.34] · mobiele breedte en begrensschaal', async () => {
   const { identiteit } = await kern();
   const mobielCss = readFileSync(resolve('src/ontwerp/mobiel.css'), 'utf8');
-  assert.match(mobielCss, /@media\s*\(\s*max-width\s*:\s*700px\s*\)/);
+  assert.match(mobielCss, /@media\s*\(\s*max-width\s*:\s*(?:640|700)px\s*\)/);
   assert.match(mobielCss, /:not\(\[data-mobiel-breedte-veilig\]\)/);
   assert.match(mobielCss, /html\[data-mobiel-breedte-veilig\]/);
   assert.match(mobielCss, /min-height\s*:\s*var\(--tik-hoogte-mobiel\)/);

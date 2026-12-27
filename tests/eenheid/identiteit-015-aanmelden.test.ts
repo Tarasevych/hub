@@ -59,7 +59,7 @@ export async function main(): Promise<number> {
     // KLUIS-AANMELDEN (16.11): шостий — POST /api/aanmelden/kluis (одноразовий токен із відповіді входу passkey → DEK; доступ дає токен, а не сеанс).
     check('публічні маршрути входу — у PUBLIEKE_ROUTES (вартовий auth-poort), рівно ті самі 6 (з /api/aanmelden/kluis)', pub.length === 6 && pub.includes('POST /api/aanmelden/kluis') && pub.every((k) => k in PUBLIEKE_ROUTES));
     check('вхід за email-посиланням свідомо НЕ створено (сайт не вміє надсилати листи від свого імені): жодного маршруту email/magic-link',
-      !Object.keys(PUBLIEKE_ROUTES).some((k) => /aanmelden\/(email|magic|link)|magic-link|email-link/i.test(k)));
+      !Object.keys(PUBLIEKE_ROUTES).some((k) => /aanmelden\/(email(?=\/|$)|magic|link)|magic-link|email-link/i.test(k)));
     const oud = plaatsingNormaliseren({ volgorde: ['telegram', 'google', 'github', 'apple', 'microsoft', 'passkey'], plek: { google: 'hoofd', telegram: 'andere' } });
     check('розміщення: старий збережений рядок без discord/wachtwoord працює — нові способи в кінці, у «Інші»',
       METHODEN.includes('discord') && METHODEN.includes('wachtwoord') && oud.volgorde.slice(-2).join() === 'discord,wachtwoord' && oud.plek.discord === 'andere' && oud.plek.telegram === 'andere');

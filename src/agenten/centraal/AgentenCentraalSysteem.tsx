@@ -687,7 +687,7 @@ export default function AgentenCentraalSysteem({
         <>
           <div className='acs-stat-rij'>
             <button type='button' className='acs-stat-kaart' onClick={() => setAgentFilter('verbonden')} data-acs-stat='verbonden'>
-              <strong>{(centraal?.agenten ?? []).filter((a) => standVanAgent(a).verbonden).length} / {centraal?.agenten.length ?? 15}</strong>
+              <strong>{(centraal?.agenten ?? []).filter((a) => standVanAgent(a).verbonden).length} / {centraal?.agenten?.length ?? 15}</strong>
               <span>{tr('Підключено агентів ШІ', 'Gekoppelde AI-agenten')}</span>
             </button>
             <button type='button' className='acs-stat-kaart' onClick={() => gaGebied('mogelijkheden')} data-acs-stat='mogelijkheden'>
@@ -695,7 +695,7 @@ export default function AgentenCentraalSysteem({
               <span>{tr('Реєстр можливостей', 'Mogelijkhedenregister')}</span>
             </button>
             <button type='button' className='acs-stat-kaart' onClick={() => gaGebied('integraties', 'diensten')} data-acs-stat='diensten'>
-              <strong>{(centraal?.diensten ?? []).filter((d) => d.verbonden).length} / {centraal?.diensten.length ?? 13}</strong>
+              <strong>{(centraal?.diensten ?? []).filter((d) => d.verbonden).length} / {centraal?.diensten?.length ?? 13}</strong>
               <span>{tr('Активних служб простору', 'Actieve ruimtediensten')}</span>
             </button>
             {eigenaar ? (
@@ -760,7 +760,7 @@ export default function AgentenCentraalSysteem({
               </div>
               <div className='acs-knoppen-rij'>
                 {([
-                  ['alle', tr(`Усі ${centraal?.agenten.length ?? 15}`, `Alle ${centraal?.agenten.length ?? 15}`)],
+                  ['alle', tr(`Усі ${centraal?.agenten?.length ?? 15}`, `Alle ${centraal?.agenten?.length ?? 15}`)],
                   ['verbonden', tr('Підключені', 'Verbonden')],
                   ['gepauzeerd', tr('Призупинені', 'Gepauzeerd')],
                 ] as const).map(([f, lbl]) => (
@@ -782,7 +782,7 @@ export default function AgentenCentraalSysteem({
                 const stand = standVanAgent(a);
                 const naam = a.instellingen.weergaveNaam || basis.naam;
                 const merk = a.instellingen.icoonId || a.slug;
-                const zichtbaarAantal = a.diagnose?.connectionGranted.verbonden ? a.diagnose.effectiveVisibleToolsCount : null;
+                const zichtbaarAantal = a.diagnose?.connectionGranted?.verbonden ? a.diagnose.effectiveVisibleToolsCount : null;
                 return (
                   <article
                     key={a.slug}

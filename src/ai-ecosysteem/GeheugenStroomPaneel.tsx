@@ -472,7 +472,7 @@ export default function GeheugenStroomPaneel({ tr, werkruimtes = [], actieveWerk
           </div>
         </div>
 
-        {data ? (
+        {data?.statistiek ? (
           <div className='gs-stat-grid'>
             <div className='gs-stat-cel'>
               <strong>{data.statistiek.actief}</strong>
@@ -512,7 +512,7 @@ export default function GeheugenStroomPaneel({ tr, werkruimtes = [], actieveWerk
           </div>
         ) : null}
 
-        {data?.tegenspraken.length ? (
+        {data?.tegenspraken?.length ? (
           <div className='gs-conflict-doos' role='region' aria-label={tr('Виявлені суперечності пам’яті', 'Gevonden tegenspraken in het geheugen')}>
             <h3>
               <AlertTriangle size={16} aria-hidden='true' />
@@ -786,12 +786,12 @@ export default function GeheugenStroomPaneel({ tr, werkruimtes = [], actieveWerk
               <div className='gs-leeg' data-geheugen-leeg='1'>
                 <Brain size={24} aria-hidden='true' />
                 <strong>
-                  {data?.sleutelStand === 'gesloten' && (data?.statistiek.versleuteld ?? 0) > 0
-                    ? tr(`Зашифровані вузли приховані (усього: ${data.statistiek.versleuteld})`, `Versleutelde knopen zijn verborgen (totaal: ${data.statistiek.versleuteld})`)
+                  {data?.sleutelStand === 'gesloten' && (data?.statistiek?.versleuteld ?? 0) > 0
+                    ? tr(`Зашифровані вузли приховані (усього: ${data.statistiek?.versleuteld ?? 0})`, `Versleutelde knopen zijn verborgen (totaal: ${data.statistiek?.versleuteld ?? 0})`)
                     : tr('У цій вибірці ще немає вузлів пам’яті', 'Nog geen geheugenknopen in deze selectie')}
                 </strong>
                 <p className='gs-subtekst'>
-                  {data?.sleutelStand === 'gesloten' && (data?.statistiek.versleuteld ?? 0) > 0
+                  {data?.sleutelStand === 'gesloten' && (data?.statistiek?.versleuteld ?? 0) > 0
                     ? tr('Відкрийте Сховище ключів вище, щоб розшифрувати й переглянути ваші збережені вузли.', 'Ontgrendel hierboven uw sleutelkluis om uw opgeslagen knopen te ontsleutelen en te bekijken.')
                     : tr(
                         'Додайте перший факт, рішення чи уподобання або витягніть їх автоматично з уривку тексту на третій вкладці.',
@@ -1014,7 +1014,7 @@ export default function GeheugenStroomPaneel({ tr, werkruimtes = [], actieveWerk
               </ul>
             )}
 
-            {data?.gebeurtenissen.length ? (
+            {data?.gebeurtenissen?.length ? (
               <details className='gs-events-details' data-geheugen-events='1'>
                 <summary>
                   <History size={15} aria-hidden='true' />

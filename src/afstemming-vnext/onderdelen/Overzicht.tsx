@@ -18,7 +18,7 @@ const PIJPLIJN: ReadonlyArray<[string, string, string, string]> = [
 export default function Overzicht({ lang, ov, vernieuw, toon, naarSectie, openKaart }: OnderdeelProps) {
   // Bij het openen van het overzicht de cijfers verversen: tellers mogen nooit ouder zijn dan de handeling ervoor.
   useEffect(() => { void vernieuw(); }, [vernieuw]);
-  if (!ov) {
+  if (!ov || !ov.tellers) {
     return (
       <section className='afv-leeg' data-afv-bouw='Overzicht'>
         <p>{tr(lang, 'Серверна частина огляду ще збирається — щойно вона відповість, тут з’являться реальні лічильники.', 'De serverkant van het overzicht is nog in aanbouw — zodra die antwoordt, staan hier de echte tellers.')}</p>
@@ -26,6 +26,9 @@ export default function Overzicht({ lang, ov, vernieuw, toon, naarSectie, openKa
     );
   }
   const t = ov.tellers;
+  const aandacht = ov.aandacht ?? [];
+  const kandidaten = ov.kandidaten ?? [];
+  const recent = ov.recent ?? [];
   const naarFilter = (filter: Record<string, string>) => { sessieZet('afv-filter', JSON.stringify(filter)); naarSectie('kartotheek'); };
   const tegel = (naam: string, waarde: number, uk: string, nl: string, filter: Record<string, string> | null) => (
     <button key={naam} type='button' className='afv-tegel' data-afv-tegel={naam} disabled={!filter}
@@ -59,8 +62,8 @@ export default function Overzicht({ lang, ov, vernieuw, toon, naarSectie, openKa
       <div className='afv-overzicht-kolommen'>
         <section className='afv-blok'>
           <h3><CircleAlert aria-hidden='true' />{tr(lang, 'Важливе зараз', 'Nu belangrijk')}<small className='afv-hint'>{tr(lang, 'рішення потрібне людині', 'een mens moet beslissen')}</small></h3>
-          {!ov.aandacht.length ? <p className='afv-hint'>{tr(lang, 'Нічого не чекає на вас — все або вирішено, або в роботі.', 'Niets wacht op u — alles is besloten of onderweg.')}</p> : null}
-          {ov.aandacht.map((k) => (
+          {!aandacht.length ? <p className='afv-hint'>{tr(lang, 'Нічого не чекає на вас — все або вирішено, або в роботі.', 'Niets wacht op u — alles is besloten of onderweg.')}</p> : null}
+          {aandacht.map((k) => (
             <button key={k.id} type='button' className='afv-lijst-rij' data-afv-aandacht={k.id} onClick={() => openKaart(k.id)}>
               <code>{k.externId}</code>
               <span className='afv-lijst-titel'>{afstemmingTekst(k.titel, lang)}</span>
@@ -71,8 +74,8 @@ export default function Overzicht({ lang, ov, vernieuw, toon, naarSectie, openKa
         </section>
         <section className='afv-blok'>
           <h3><Link2 aria-hidden='true' />{tr(lang, 'Зв’язки, знайдені системою', 'Door het systeem gevonden relaties')}<small className='afv-hint'>{tr(lang, 'пропозиції, не факти', 'voorstellen, geen feiten')}</small></h3>
-          {!ov.kandidaten.length ? <p className='afv-hint'>{tr(lang, 'Пропозицій немає.', 'Geen voorstellen.')}</p> : null}
-          {ov.kandidaten.map((kd) => (
+          {!kandidaten.length ? <p className='afv-hint'>{tr(lang, 'Пропозицій немає.', 'Geen voorstellen.')}</p> : null}
+          {kandidaten.map((kd) => (
             <div key={kd.id} className='afv-lijst-rij' data-afv-kandidaat={kd.id}>
               <span className='afv-chip is-stil'>{afstemmingTekst(KOPPEL_LABEL[kd.soort], lang)}</span>
               <span className='afv-lijst-titel'>{kd.reden}</span>
@@ -87,9 +90,9 @@ export default function Overzicht({ lang, ov, vernieuw, toon, naarSectie, openKa
       </div>
       <section className='afv-blok'>
         <h3><ScrollText aria-hidden='true' />{tr(lang, 'Останні події', 'Jongste gebeurtenissen')}</h3>
-        {!ov.recent.length ? <p className='afv-hint'>{tr(lang, 'Подій ще немає.', 'Nog geen gebeurtenissen.')}</p> : null}
+        {!recent.length ? <p className='afv-hint'>{tr(lang, 'Подій ще немає.', 'Nog geen gebeurtenissen.')}</p> : null}
         <ul className='afv-tijdlijn' data-afv-recent=''>
-          {ov.recent.map((g) => (
+          {recent.map((g) => (
             <li key={g.id}>
               <button type='button' className='afv-knop is-stil is-klein' onClick={() => openKaart(g.kaartId)}>{gebeurtenisTekst(lang, g.soort)}</button>
               <small className='afv-hint'>{actorTekst(lang, g.actor)} · {kleineDatum(lang, g.op)}</small>

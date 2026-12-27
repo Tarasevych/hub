@@ -163,8 +163,11 @@ export default function McpInspectorStudio({ tr }: { tr: Tr }) {
   const laadOverzicht = useCallback(async () => {
     try {
       const res = await api.post('/api/owner/mcp-inspector/overzicht', sessionBody());
-      setOverzicht(res.data as StudioOverzicht);
-      setFout('');
+      const d = res.data as StudioOverzicht | null | undefined;
+      if (d && Array.isArray(d.sdkVoorbeelden) && Array.isArray(d.recepten) && Array.isArray(d.doelen)) {
+        setOverzicht(d);
+        setFout('');
+      }
     } catch (e) {
       setFout(String((e as Error)?.message || 'MCP_INSPECTOR_LOAD_FAILED'));
     }
@@ -232,7 +235,7 @@ export default function McpInspectorStudio({ tr }: { tr: Tr }) {
     }
   };
 
-  const gekozenSdk = overzicht?.sdkVoorbeelden.find((s) => s.taal === sdkTaal) ?? overzicht?.sdkVoorbeelden[0] ?? null;
+  const gekozenSdk = overzicht?.sdkVoorbeelden?.find((s) => s.taal === sdkTaal) ?? overzicht?.sdkVoorbeelden?.[0] ?? null;
 
   return (
     <section className='ag-blok' data-mcp-inspector-studio='1'>
