@@ -6,7 +6,7 @@ import type { Gebeurtenis } from '../../../shared/huis-model';
 import type { OnderdeelProps } from '../HuisPagina';
 import { HuisFout, huisClient } from '../huis-client';
 import { datumTekst, foutTekst, gebeurtenisBerichtTekst, gebeurtenisBronTekst, gebeurtenisSoortTekst, tr } from '../tekst';
-import '../huis-beheer-maquette.css';
+import '../huis.css';
 
 const SOORTEN: Array<[string, [string, string]]> = [['', ['усі', 'alle']], ['opdracht', ['команди', 'opdrachten']], ['sync', ['синхронізації', 'syncs']], ['integratie', ['інтеграції', 'integraties']], ['voorstel', ['пропозиції ШІ', 'AI-voorstellen']], ['scene', ['сцени', 'scènes']], ['sensor', ['датчики', 'sensoren']], ['lid', ['учасники', 'leden']]];
 const ERNST: Record<Gebeurtenis['ernst'], [string, string]> = { info: ['інфо', 'info'], belangrijk: ['важливо', 'belangrijk'], kritiek: ['критично', 'kritiek'] };

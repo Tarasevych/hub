@@ -7,7 +7,7 @@ import type { OnderdeelProps } from '../HuisPagina';
 import HuisLaag from '../HuisLaag';
 import { HuisFout, huisClient, idem } from '../huis-client';
 import { datumTekst, foutTekst, tr, type Lang } from '../tekst';
-import '../huis-ruimtes-maquette.css';
+import '../huis.css';
 
 type Uitkomst = Awaited<ReturnType<typeof huisClient.sceneUitvoeren>>;
 export const SCHRIJFBAAR: readonly MogelijkheidSoort[] = Object.freeze(['aan_uit', 'helderheid', 'kleurtemperatuur', 'doeltemperatuur', 'open_dicht', 'positie']);

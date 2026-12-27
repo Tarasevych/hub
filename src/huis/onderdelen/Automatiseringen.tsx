@@ -8,7 +8,7 @@ import HuisLaag from '../HuisLaag';
 import { HuisFout, huisClient } from '../huis-client';
 import { datumTekst, foutTekst, tr, type Lang } from '../tekst';
 import { SCHRIJFBAAR, StapWaarde } from './Sferen';
-import '../huis-ruimtes-maquette.css';
+import '../huis.css';
 
 const STAND_LABEL: Record<Automatisering['stand'], [string, string]> = { concept: ['чернетка', 'concept'], simulatie: ['симуляція', 'simulatie'], aan: ['увімкнено', 'aan'], gepauzeerd: ['пауза', 'gepauzeerd'], fout: ['помилка', 'fout'] };
 const OPMERKING: Record<string, [string, string]> = { KRITIEK_IN_DAN: ['У «Тоді» є критичний пристрій — сервер таке не збереже.', 'In «Dan» staat een kritiek apparaat — de server slaat dit niet op.'], GEEN_AFKOELTIJD: ['Без часу охолодження правило може спрацьовувати безперервно.', 'Zonder afkoeltijd kan de regel onophoudelijk afgaan.'], MOGELIJKE_LUS: ['Можлива петля: «Тоді» змінює пристрій, за яким стежить «Коли».', 'Mogelijke lus: «Dan» verandert het apparaat waarop «Wanneer» let.'] };

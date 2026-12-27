@@ -9,7 +9,7 @@ import type { OnderdeelProps } from '../HuisPagina';
 import { HuisFout, huisClient } from '../huis-client';
 import { datumTekst, foutTekst, tr } from '../tekst';
 import { SCHRIJFBAAR, StapWaarde } from './Sferen';
-import '../huis-beheer-maquette.css';
+import '../huis.css';
 
 const STAND: Record<Voorstel['stand'], [string, string]> = { wacht: ['чекає', 'wacht'], goedgekeurd: ['схвалено', 'goedgekeurd'], afgewezen: ['відхилено', 'afgewezen'], verlopen: ['прострочено', 'verlopen'] };
 

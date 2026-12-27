@@ -11,7 +11,7 @@ import ApparaatBediening from '../ApparaatBediening';
 import HuisLaag from '../HuisLaag';
 import { HuisFout, huisClient } from '../huis-client';
 import { datumTekst, foutTekst, hoofdTekst, soortTekst, tr } from '../tekst';
-import '../huis-ruimtes-maquette.css';
+import '../huis.css';
 
 export default function Apparaten({ lang, smal, woningId, ov, vernieuw, toon, naarTab }: OnderdeelProps) {
   const [vraag, setVraag] = useState('');

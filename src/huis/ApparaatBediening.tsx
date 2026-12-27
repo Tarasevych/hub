@@ -6,7 +6,7 @@ import { AlertCircle, ArrowDownToLine, ArrowUpToLine, Check, Lock, LockOpen, Min
 import { MOGELIJKHEID_LABEL, OPDRACHT_EIND, OPDRACHT_LABEL, VERSHEID_LABEL, versheid, type Apparaat, type Mogelijkheid, type MogelijkheidSoort, type Opdracht } from '../../shared/huis-model';
 import { HuisFout, huisClient, idem } from './huis-client';
 import { foutTekst, toestandVan, tr, type Lang } from './tekst';
-import './huis-ruimtes-maquette.css';
+import './huis.css';
 
 type Props = { lang: Lang; woningId: string; apparaat: Apparaat; magSchrijven: boolean; compact?: boolean; onOpdracht?: (o: Opdracht) => void; onVernieuw?: () => void };
 type Lopend = { mogelijkheid: MogelijkheidSoort; opdracht: Opdracht | null; fout: string };

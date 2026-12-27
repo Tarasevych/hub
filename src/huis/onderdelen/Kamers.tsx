@@ -10,7 +10,7 @@ import HuisLaag from '../HuisLaag';
 import { HuisFout, huisClient } from '../huis-client';
 import { foutTekst, hoofdTekst, soortTekst, toestandVan, tr } from '../tekst';
 import Plattegrond from './Plattegrond';
-import '../huis-ruimtes-maquette.css';
+import '../huis.css';
 
 export default function Kamers({ lang, smal, woningId, ov, vernieuw, toon }: OnderdeelProps) {
   const [verdieping, setVerdieping] = useState(ov.woning.verdiepingen[0]?.id ?? '0');

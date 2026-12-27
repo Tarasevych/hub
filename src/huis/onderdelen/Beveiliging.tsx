@@ -8,7 +8,7 @@ import type { OnderdeelProps } from '../HuisPagina';
 import ApparaatBediening from '../ApparaatBediening';
 import { HuisFout, huisClient } from '../huis-client';
 import { datumTekst, foutTekst, hoofdTekst, soortTekst, toestandVan, tr } from '../tekst';
-import '../huis-beheer-maquette.css';
+import '../huis.css';
 
 type Uit = Awaited<ReturnType<typeof huisClient.beveiliging>>;
 const GROEPEN: Array<{ id: string; soorten: string[]; naam: [string, string]; accent: string }> = [

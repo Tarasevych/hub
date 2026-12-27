@@ -8,7 +8,7 @@ import type { OnderdeelProps } from '../HuisPagina';
 import HuisLaag from '../HuisLaag';
 import { HuisFout, huisClient, type OntdektApparaatUit } from '../huis-client';
 import { datumTekst, foutTekst, geledenTekst, soortTekst, tr } from '../tekst';
-import '../huis-beheer-maquette.css';
+import '../huis.css';
 
 function integratieAccent(stand: string): string {
   if (stand === 'verbonden' || stand === 'beschikbaar') return 'mq-accent-emerald';

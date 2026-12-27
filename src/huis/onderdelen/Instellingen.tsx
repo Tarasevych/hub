@@ -7,7 +7,7 @@ import type { OnderdeelProps } from '../HuisPagina';
 import { HuisFout, huisClient, kiesWoning, type LidUit, type Uitnodiging } from '../huis-client';
 import { datumTekst, foutTekst, tr } from '../tekst';
 import UitnodigingenVoorMij from './UitnodigingenVoorMij';
-import '../huis-beheer-maquette.css';
+import '../huis.css';
 
 const ROL: Record<string, [string, string]> = { eigenaar: ['власник', 'eigenaar'], lid: ['мешканець (керує)', 'bewoner (bedient)'], gast: ['гість (лише перегляд)', 'gast (alleen kijken)'], installateur: ['інсталятор (тимчасово)', 'installateur (tijdelijk)'], ondersteuning: ['підтримка (тимчасово)', 'ondersteuning (tijdelijk)'] };
 // HUIS-001: de volledige lijst van de browser (Intl), met de vaak gebruikte bovenaan — geen vaste lijst van 7 meer.

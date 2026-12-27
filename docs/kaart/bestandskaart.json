@@ -4877,6 +4877,22 @@
     {
       "pad": "src/extensie/periode-kiezer.css",
       "reden": "ONTWERP-001: samengevoegd in src/extensie/BrowserEnAgenten.css"
+    },
+    {
+      "pad": "src/huis/domotica-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/domotica.css"
+    },
+    {
+      "pad": "src/huis/huis-kern-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/huis/huis.css"
+    },
+    {
+      "pad": "src/huis/huis-ruimtes-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/huis/huis.css"
+    },
+    {
+      "pad": "src/huis/huis-beheer-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/huis/huis.css"
     }
   ]
 }

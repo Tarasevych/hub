@@ -6,7 +6,7 @@ import { VERSHEID_LABEL, versheid, type Apparaat } from '../../../shared/huis-mo
 import type { OnderdeelProps } from '../HuisPagina';
 import { HuisFout, huisClient } from '../huis-client';
 import { datumTekst, foutTekst, tr, toestandVan, type Lang } from '../tekst';
-import '../huis-beheer-maquette.css';
+import '../huis.css';
 
 type Uit = Awaited<ReturnType<typeof huisClient.energie>>;
 

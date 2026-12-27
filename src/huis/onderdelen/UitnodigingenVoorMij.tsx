@@ -6,7 +6,7 @@ import { Check, MailOpen, X } from 'lucide-react';
 import { HUIS_ROL_LABEL, HUIS_UITLEG, type UitnodigingVoorMij } from '../../../shared/huis-model';
 import { HuisFout, huisClient } from '../huis-client';
 import { datumTekst, foutTekst, tr, type Lang } from '../tekst';
-import '../huis-beheer-maquette.css';
+import '../huis.css';
 
 type Props = { lang: Lang; toon: (t: string, soort?: 'ok' | 'fout') => void; naAanvaarden?: (woningId: string) => Promise<void> | void };
 

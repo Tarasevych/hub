@@ -1,7 +1,6 @@
 // Huis vNext: єдина сучасна консоль HuisPagina (src/huis/HuisPagina.tsx, OPRUIM-001).
 import { Suspense, lazy } from 'react';
 import './domotica.css';
-import './huis/domotica-maquette.css';
 
 const HuisPagina = lazy(() => import('./huis/HuisPagina'));
 

@@ -43,8 +43,6 @@ const BUITEN_SNEDE_GRENZEN = new Set([
   'src/AIDienstWeergave.tsx',
   'src/cloud-vnext/CloudPagina.tsx',
   'src/cloud-vnext/GedeeldWeergave.tsx',
-  'src/DomoticaWeergave.tsx',
-  'src/huis/HuisPagina.tsx',
   'src/McpDienstWeergave.tsx',
   'src/sociaal/SociaalOverzicht.tsx',
   'src/domeinen/EigenDomeinenDns.tsx',
@@ -57,7 +55,7 @@ const MEDIA_BREEDTE_RE =
   /(?:(?:min|max)-width\s*:\s*(\d+(?:\.\d+)?px)|\bwidth\s*(?:<=|>=|<|>|=)\s*(\d+(?:\.\d+)?px)|(\d+(?:\.\d+)?px)\s*(?:<=|>=|<|>|=)\s*width\b)/gi;
 
 const PLAFOND_OVERIGE_IMPORTANT = 39;
-const PLAFOND_OVERIGE_PALET_BESTANDEN = 23;
+const PLAFOND_OVERIGE_PALET_BESTANDEN = 19;
 const PLAFOND_KNOP_FAMILIES = 252;
 
 const MAIL_OF_BIJLAGE_BUNDEL_RE =

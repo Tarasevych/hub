@@ -51,7 +51,7 @@ export async function main(): Promise<number> {
     /\.ag-pagina \.ag-sectie\s*\{\s*scroll-margin-top:\s*6rem/.test(lees('src/agenten/agenten-pagina.css')));
 
   check('сітка розділів оселі (huis) заокруглена ззовні у всіх палітрах',
-    lees('src/domotica.css').includes('.smart-home-sections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--straal-l,20px);overflow:hidden}'));
+    /\.smart-home-sections\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);\s*gap:\s*1px;\s*background:\s*var\(--line\);\s*border:\s*1px solid var\(--line\);\s*border-radius:\s*var\(--straal-l,\s*20px\);\s*overflow:\s*hidden;?\s*\}/.test(lees('src/domotica.css')));
 
   // 3. Довгий перелік видно.
   check('смуга прокрутки меню якорів видима (тонка), а не прихована',

@@ -10,9 +10,9 @@ import { foutTekst, geledenTekst, serverFout, tr, useSmal, type Lang } from './t
 import { emitCanonicalNotice } from '../canoniek-meldingen';
 import { MaquetteAnkerRail, abonneerOpenLaag, type MaquetteAnkerItem } from '../maquette-kern';
 import SectieKop, { type SectieKopStatistiek } from '../ontwerp/SectieKop';
+import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
 import { useIsMaquette } from '../thema/gebruikThema';
 import './huis.css';
-import './huis-kern-maquette.css';
 // SEC-002 (g02): wie zelf nog geen woning heeft, ziet de uitnodigingen al op het startscherm (anders pas onder «Налаштування»).
 import UitnodigingenVoorMij from './onderdelen/UitnodigingenVoorMij';
 import { SkeletBlok } from '../platform/SkeletBlok';
@@ -420,7 +420,7 @@ export default function HuisPagina({ lang, tab, onNavigateTab }: { lang: Lang; t
                   </div>
                 ) : <span className='hv-kop-naam'><Home aria-hidden='true' />{woningen[0].naam}</span>}
                 <button type='button' className={`hv-kanaal is-${kanaal.stand}`} onClick={() => naarTab('integrations')} title={tr(lang, 'Стан каналу — відкрити інтеграції', 'Kanaalstatus — integraties openen')} data-hv-kanaal={kanaal.stand}><span aria-hidden='true' />{kanaal.tekst}</button>
-                <button type='button' className='hv-icoonknop' onClick={() => void vernieuw()} aria-label={tr(lang, 'Оновити', 'Verversen')} title={tr(lang, 'Оновити', 'Verversen')} data-hv-vernieuw='1'><RefreshCw /></button>
+                <IcoonActieKnop label={tr(lang, 'Оновити', 'Verversen')} icoon={<RefreshCw size={16} aria-hidden='true' />} onClick={() => void vernieuw()} data-hv-vernieuw='1' />
               </div>
             ) : null}
         </div>
