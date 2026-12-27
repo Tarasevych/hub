@@ -8,7 +8,6 @@
 .ud-kop h3 svg{width:18px;height:18px;color:var(--ut-accent);flex:none}
 .ud-kop-rechts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .admin-uitrol .ut-knop.ud-klein{min-height:32px;padding:4px 10px;font-size:.82rem;border-radius:8px}
-
 /* keten */
 .ud-keten{list-style:none;margin:0;padding:12px;display:flex;align-items:stretch;gap:6px;overflow-x:auto;border:1px solid var(--ut-line);border-radius:var(--ud-r);background:var(--ut-bg2)}
 .ud-keten>li{display:flex;align-items:center;gap:6px;flex:1 1 0;min-width:128px}
@@ -27,14 +26,11 @@
 .ud-keten li[data-staat="fout"] .ud-schakel{border-color:var(--ut-err);background:var(--ut-err-bg)}
 .ud-keten li[data-staat="fout"] .ud-schakel-ico{background:var(--ut-err-bg);color:var(--ut-err)}
 .ud-pijl{width:16px;height:16px;flex:none;color:var(--ut-muted)}
-@media (max-width:720px){.ud-keten{flex-direction:column}.ud-keten>li{min-width:0}.ud-pijl{transform:rotate(90deg);margin:0 auto}.ud-keten>li{flex-direction:column;align-items:stretch}}
-
 /* units */
 .ud-dienst-naam{display:flex;gap:10px;align-items:center}
 .ud-dienst-naam>svg{width:18px;height:18px;flex:none;color:var(--ut-muted)}
 .ud-dienst[data-staat="klaar"] .ud-dienst-naam>svg{color:var(--ut-ok)}
 .ud-dienst[data-staat="mislukt"] .ud-dienst-naam>svg{color:var(--ut-err)}
-
 /* gereedschap: zoeken, chips, sorteren */
 .ud-gereedschap{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .ud-zoek{position:relative;display:flex;align-items:center;flex:1 1 220px;min-width:0}
@@ -58,14 +54,12 @@
 .ud-sorteer{position:relative;display:flex;align-items:center}
 .ud-sorteer>svg{position:absolute;left:10px;width:15px;height:15px;color:var(--ut-muted);pointer-events:none}
 .ud-sorteer select{min-height:38px;padding:6px 10px 6px 32px;border-radius:10px;border:1px solid var(--ut-line);background:var(--ut-bg);color:var(--ut-text);font:inherit;font-size:.85rem}
-
 /* bronlabel */
 .ud-bron,.ud-bronchip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:.75rem;font-weight:600;background:var(--ut-info-bg);color:var(--ut-info);white-space:nowrap}
 .ud-bron svg{width:13px;height:13px}
 .ud-bron[data-bron="root-momentopname"]{background:var(--ut-warn-bg);color:var(--ut-warn)}
 .ud-bron[data-bron="live"]{background:var(--ut-ok-bg);color:var(--ut-ok)}
 .ud-bronchip{background:var(--ut-bg2);color:var(--ut-muted);font-weight:500;white-space:normal}
-
 /* journaal */
 /* Audit 19.10.2026 (A6): geen grid — in een grid met max-height krijgen de groepen (overflow:hidden → min-size 0) elk ±41px en zijn de regels weggeknipt. */
 .ud-journaal{display:block;max-height:520px;overflow:auto;padding:2px;border-radius:var(--ud-r)}
@@ -98,12 +92,12 @@
 .ud-regel[data-niveau="info"] .ud-tekst{color:var(--ut-text)}
 .ud-root mark{background:var(--warn-vlak);color:var(--text-on-vlak);border-radius:3px;padding:0 1px}
 html.theme-dark .ud-root mark{background:var(--warn-vlak);color:var(--text-on-vlak)}
-@media (max-width:640px){.ud-regel{grid-template-columns:22px minmax(0,1fr)}.ud-tijd,.ud-eenheid{grid-column:2}.ud-regel:not(:has(.ud-eenheid)){grid-template-columns:22px minmax(0,1fr)}.ud-tekst{grid-column:2}}
-
 /* catalogus */
 .ud-totaal{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:8px 12px;border-radius:10px;background:var(--ut-bg2);font-size:.88rem;font-weight:600}
 .ud-totaal small{color:var(--ut-muted);font-weight:400;margin-left:auto}
-.ud-totaal [data-s="fout"]{color:var(--ut-err)}.ud-totaal [data-s="let-op"]{color:var(--ut-warn)}.ud-totaal [data-s="ok"]{color:var(--ut-ok)}
+.ud-totaal [data-s="fout"]{color:var(--ut-err)}
+.ud-totaal [data-s="let-op"]{color:var(--ut-warn)}
+.ud-totaal [data-s="ok"]{color:var(--ut-ok)}
 .ud-categorie{display:grid;gap:8px}
 .ud-categorie h4{display:flex;align-items:center;gap:8px;margin:6px 0 0;font-size:.95rem}
 .ud-categorie h4 svg{width:17px;height:17px;color:var(--ut-accent)}
@@ -151,7 +145,15 @@ html.theme-dark .ud-root mark{background:var(--warn-vlak);color:var(--text-on-vl
 .ud-toon{display:flex;gap:6px;align-items:center;border:0;background:transparent;color:var(--ut-muted);font:inherit;font-size:.8rem;text-align:left;cursor:pointer;padding:0}
 .ud-toon svg{width:14px;height:14px;flex:none}
 .ud-toon:hover{color:var(--ut-text)}
-@media (max-width:420px){.ud-kaarten{grid-template-columns:minmax(0,1fr)}}
+ul.ut-problemen{list-style:none;padding-left:0}
+ul.ut-problemen li{display:flex;gap:8px;align-items:flex-start}
+ul.ut-problemen li>svg{width:16px;height:16px;flex:none;margin-top:2px}
+.ud-code{font-family:ui-monospace,monospace;font-size:.75rem;padding:1px 6px;border-radius:6px;background:var(--ut-bg2);margin-right:4px}
+
 @media (prefers-reduced-motion:reduce){.ud-root *{scroll-behavior:auto}}
 
-ul.ut-problemen{list-style:none;padding-left:0}ul.ut-problemen li{display:flex;gap:8px;align-items:flex-start}ul.ut-problemen li>svg{width:16px;height:16px;flex:none;margin-top:2px}.ud-code{font-family:ui-monospace,monospace;font-size:.75rem;padding:1px 6px;border-radius:6px;background:var(--ut-bg2);margin-right:4px}
+@media (max-width: 640px){.ud-keten{flex-direction:column}.ud-keten>li{min-width:0}.ud-pijl{transform:rotate(90deg);margin:0 auto}.ud-keten>li{flex-direction:column;align-items:stretch}}
+
+@media (max-width:640px){.ud-regel{grid-template-columns:22px minmax(0,1fr)}.ud-tijd,.ud-eenheid{grid-column:2}.ud-regel:not(:has(.ud-eenheid)){grid-template-columns:22px minmax(0,1fr)}.ud-tekst{grid-column:2}}
+
+@media (max-width: 640px){.ud-kaarten{grid-template-columns:minmax(0,1fr)}}

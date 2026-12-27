@@ -18,7 +18,8 @@ export async function main(): Promise<number> {
   const omlijsting = lees('src/canoniek-omlijsting.css');
   const uitrolCss = lees('src/beheer-uitrol.css');
   const conveyorCss = lees('src/uitrol/uitrol.css');
-  const laden = lees('src/beheer-laden.css');
+  const beheerConsoleCss = lees('src/beheer-console.css');
+  const laden = (beheerConsoleCss.match(/\.admin-laden\{[^}]*\}/) || [''])[0];
   const console_ = lees('src/BeheerConsoleWeergave.tsx');
   const uitrol = lees('src/BeheerUitrolWeergave.tsx');
 

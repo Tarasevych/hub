@@ -8,7 +8,7 @@
 import { Component, lazy, type ComponentType, type ReactNode } from 'react';
 import { leesActiefUitrolFeit } from '../platform/uitrol-feit';
 import { techActief, techVernieuwen } from './tech-opslag';
-import './tech-maquette.css';
+import './tech.css';
 
 declare const __MR_BOUW_VERSIE__: string;
 

@@ -99,7 +99,7 @@ html:not(.palet-maquette) .admin-console.mq-schil[data-mq-rail-zijde="onder"]:ha
 
 .admin-uitrol.ut-root .ut-live[data-monochroom="true"] [data-ut-conveyor]{filter:grayscale(1) saturate(.12);opacity:.82}
 .admin-uitrol.ut-root .ut-live[data-monochroom="true"] .ut-conv[data-leeg] .ut-conv-tekst{display:grid}
-.admin-uitrol.ut-root .ut-live[data-monochroom="true"] [data-ut-conveyor] *{box-shadow:none!important;animation:none!important}
+.admin-uitrol.ut-root .ut-live.ut-live[data-monochroom="true"] [data-ut-conveyor] *{box-shadow:none;animation:none}
 .admin-uitrol.ut-root .ut-live[data-monochroom="true"] .ut-conv-nu{color:var(--ut-muted)}
 
 .admin-uitrol.ut-root .ut-stroom-kaart-compact{padding:0;min-height:44px;overflow:hidden}

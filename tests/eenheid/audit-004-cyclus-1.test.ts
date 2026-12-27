@@ -24,7 +24,7 @@ export async function main(): Promise<number> {
   const omlijstingCss = lees('src/canoniek-omlijsting.css');
   const maquetteOppCss = lees('src/maquette-kern/maquette-oppervlakken.css');
   const meldingenEcoCss = lees('src/meldingen/ecosysteem/meldingen-ecosysteem.css');
-  const techMaquetteCss = lees('src/tech/tech-maquette.css');
+  const techMaquetteCss = lees('src/tech/tech.css');
   check(
     '1b. Дрібні текстові мітки піднято до токена var(--tekst-mini) (>= 12px)',
     /\.canonical-signed-out-remember\s+small[\s\S]*?var\(--tekst-mini/.test(omlijstingCss)

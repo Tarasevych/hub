@@ -118,13 +118,6 @@ html.theme-dark .gm-root{--gm-warn:var(--warn)}
 .gm-root .gm-formulier input,.gm-root .gm-formulier textarea,.gm-root .gm-formulier select{width:100%}
 .gm-geheim-invoer{-webkit-text-security:disc;text-security:disc;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
 .gm-formulier-acties{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
-@media (max-width:640px){
-  .gm-acties{margin-left:0;justify-content:flex-start;width:100%}
-  .gm-kop-acties{margin-left:0;width:100%}
-  .gm-root .gm-kop-acties .gm-knop{flex:1 1 140px}
-  .gm-teller>span{max-width:45%}
-}
-@media (prefers-reduced-motion:reduce){.gm-teller>span{transition:none}}
 /* UX-AI-VAULT-001: canoniek adaptief kluisformulier (werkt zowel binnen .gm-root als los in Venster op github.* en op api.*\/vault). */
 .gm-kluis-formulier{--gm-ok:var(--ok,#16a34a);--gm-bad:var(--fout,#dc2626);--gm-warn:var(--warn,#d97706);--gm-bg:var(--panel,#fff);--gm-bg2:var(--surface,#f8fafc);--gm-line:var(--line,#e2e8f0);--gm-text:var(--text,#0f172a);--gm-muted:var(--muted,#64748b);--gm-accent:var(--accent,#2563eb);display:grid;gap:12px;color:var(--gm-text)}
 .gm-kluis-formulier *{box-sizing:border-box}
@@ -153,10 +146,6 @@ html.theme-dark .gm-root{--gm-warn:var(--warn)}
 /* MOBIEL 21.10.2026 (stand «kleine-knop» < 40/44 px, «kleine-letter» < 12 px): tikvlak via min-height/padding = var(--tik-hoogte), geen opgeblazen iconen.
    Laatste laag van dit bestand: daarvóór stond het boven de regels van UX-AI-VAULT-001, en `.gm-kluis-formulier .gm-knop{min-height:38px}`
    (zelfde specificiteit, later) won op de telefoon (oude fout, 05.11.2026). */
-@media (max-width:700px){
-  .gm-root .gm-knop{min-height:var(--tik-hoogte)}
-  .gm-kluis-formulier .gm-knop{min-height:var(--tik-hoogte)}
-}
 /* SLKAART-001 · «Карта ключів» і «Сталі посилання»: спершу телефон, тонкі рядки, без фіксованих чи накладних елементів. */
 .gm-sk{display:grid;gap:10px}
 .gm-sk h3{display:flex;align-items:center;gap:8px;margin:0;font-size:1.02rem}
@@ -187,4 +176,485 @@ html.theme-dark .gm-root{--gm-warn:var(--warn)}
 .gm-vl-lijst strong{font-size:.88rem}
 .gm-vl-lijst a{color:var(--gm-accent);text-decoration:none;overflow-wrap:anywhere}
 .gm-root .gm-vl-knop{min-height:32px;padding:5px 10px;font-size:.8rem;flex:none}
-@media (max-width:420px){.gm-vl-lijst li{flex-wrap:wrap}.gm-root .gm-vl-knop{width:100%}}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) {
+
+  --gm-bg: var(--panel);
+  --gm-bg2: var(--surface);
+  --gm-line: var(--line);
+  --gm-text: var(--text);
+  --gm-muted: var(--muted);
+  --gm-accent: var(--accent);
+  --gm-ok: var(--ok);
+  --gm-warn: var(--accent);
+  --gm-bad: var(--fout);
+  --text-on-accent: var(--accent);
+
+  --vm-ok: var(--ok);
+  --vm-ok-bg: var(--ok-zacht);
+  --vm-bijna: var(--accent);
+  --vm-bijna-bg: var(--accent);
+  --vm-op: var(--fout);
+  --vm-op-bg: var(--fout-zacht);
+  --vm-zacht: var(--muted);
+  --vm-rand: var(--line);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-knop {
+  min-height: 40px;
+  padding: 8px 15px;
+  border-radius: var(--mq-straal-knop);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 640;
+  box-shadow: inset 0 1px 0 transparent;
+  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-knop[aria-pressed="true"] {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--text);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-knop.is-primair {
+  border-color: color-mix(in srgb, var(--accent) 72%, var(--accentText, var(--panel)) 14%);
+  background: var(--panel);
+  color: var(--accent);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-knop.is-gevaar {
+  border-color: color-mix(in srgb, var(--fout) 52%, var(--line));
+  background: var(--fout-zacht);
+  color: var(--fout);
+  box-shadow: none;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-banner {
+  padding: 12px 15px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.88rem;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-banner.is-ok {
+  border-color: color-mix(in srgb, var(--ok) 44%, var(--line));
+  border-left: 4px solid var(--ok);
+  background: var(--panel);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-banner:is(.is-fout, .is-bad) {
+  border-color: color-mix(in srgb, var(--fout) 46%, var(--line));
+  border-left: 4px solid var(--fout);
+  background: var(--panel);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-banner.is-info {
+  border-color: var(--line);
+  border-left: 4px solid var(--accent);
+  background: var(--panel);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  min-height: 40px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-left: 12px;
+  padding-right: 12px;
+  border-radius: var(--mq-straal-veld);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.88rem;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px transparent;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-klein {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--mq-oppervlak-zacht);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-chip[data-toon="ok"] {
+  border-color: color-mix(in srgb, var(--ok) 38%, var(--line));
+  background: var(--ok-zacht);
+  color: var(--ok);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-chip[data-toon="warn"] {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: var(--accent);
+  color: var(--accent);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-chip[data-toon="bad"] {
+  border-color: color-mix(in srgb, var(--fout) 42%, var(--line));
+  background: var(--fout-zacht);
+  color: var(--fout);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-logo:not(.is-merk):not(.is-google) {
+  color: var(--accentText, var(--panel));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accentText, var(--panel)) 18%, transparent);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-leeg {
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px dashed var(--line);
+  background: var(--mq-oppervlak-zacht);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+:is(.gm-root, .gh-pagina) .gm-journaal {
+  display: grid;
+  gap: 12px;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-historie {
+  gap: 8px;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-historie li {
+  padding: 11px 14px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: inset 0 1px 0 transparent;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-historie li[data-mislukt] {
+  border-color: color-mix(in srgb, var(--fout) 46%, var(--line));
+  border-left: 4px solid var(--fout);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-historie-icoon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  background: transparent;
+  color: var(--accent);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-historie li[data-actie="getoond"] .gm-historie-icoon {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
+  background: var(--accent);
+  color: var(--accent);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-historie li[data-actie="verwijderd"] .gm-historie-icoon {
+  border-color: color-mix(in srgb, var(--fout) 38%, var(--line));
+  background: var(--fout-zacht);
+  color: var(--fout);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-historie-tekst p {
+  font-size: 0.88rem;
+  color: var(--text);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-historie-tekst small {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-historie code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+}
+.venster.gm-venster {
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--mq-popover-glas);
+  color: var(--text);
+  box-shadow: var(--mq-schaduw);
+}
+.venster.gm-venster .venster-kop {
+  border-bottom: 1px solid var(--line);
+  background: var(--mq-oppervlak-zacht);
+}
+.venster.gm-venster .gm-detail {
+  gap: 14px;
+}
+.venster.gm-venster .gm-detail-kop h3 {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.08rem;
+  color: var(--text);
+}
+.venster.gm-venster .gm-feiten {
+  gap: 10px;
+}
+.venster.gm-venster .gm-feiten > div {
+  padding: 11px 13px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 transparent;
+}
+.venster.gm-venster .gm-feiten dt {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.venster.gm-venster .gm-feiten dd {
+  font-size: 0.88rem;
+  font-weight: 620;
+  color: var(--text);
+}
+.venster.gm-venster .gm-detail-meta {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--mq-oppervlak-zacht);
+}
+.venster.gm-venster .vault-meta-velden {
+  border-radius: 14px;
+  border-color: var(--line);
+  background: var(--panel);
+}
+.venster.gm-venster :is(.vault-meta-snel button, .vault-meta-bewerker button, .vault-meta-knoppen button) {
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.84rem;
+}
+.venster.gm-venster :is(.gm-vaste-kop, .gm-extra) {
+  border-radius: 14px;
+  border-color: var(--line);
+  background: var(--surface);
+}
+.venster.gm-venster .gm-github-urls {
+  border-radius: 14px;
+  border-color: var(--line);
+  background: transparent;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) {
+
+  --gm-bg: var(--panel);
+  --gm-bg2: var(--surface);
+  --gm-line: var(--line);
+  --gm-text: var(--text);
+  --gm-muted: var(--muted);
+  --gm-accent: var(--accent);
+  --gm-ok: var(--ok);
+  --gm-warn: var(--warn);
+  --gm-bad: var(--fout);
+  --text-on-accent: var(--accentText, var(--text-on-accent));
+
+  --vm-ok: var(--ok);
+  --vm-ok-bg: var(--ok-zacht);
+  --vm-bijna: var(--warn);
+  --vm-bijna-bg: var(--accent);
+  --vm-op: var(--fout);
+  --vm-op-bg: var(--fout-zacht);
+  --vm-zacht: var(--muted);
+  --vm-rand: var(--line);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-leeg {
+  border-radius: 16px;
+  border: 1px dashed var(--line);
+  background: var(--surface);
+  background-image: none;
+  box-shadow: none;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-banner {
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  background-image: none;
+  box-shadow: none;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-banner.is-ok {
+  border-color: var(--ok);
+  border-left: 4px solid var(--ok);
+  background: var(--ok-zacht);
+  background-image: none;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-banner:is(.is-fout, .is-bad) {
+  border-color: var(--fout);
+  border-left: 4px solid var(--fout);
+  background: var(--fout-zacht);
+  background-image: none;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-banner.is-info {
+  border-color: var(--info);
+  border-left: 4px solid var(--info);
+  background: var(--accent);
+  background-image: none;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: none;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--mq-oppervlak-zacht);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-knop {
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  background-image: none;
+  color: var(--text);
+  box-shadow: none;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-knop[aria-pressed="true"] {
+  border-color: var(--line);
+  background: var(--mq-oppervlak-hover);
+  color: var(--text);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) :is(.gm-knop.is-primair, .gm-knop-primair, .gm-knop-hoofd) {
+  border-color: var(--accent);
+  background: var(--accent);
+  background-image: none;
+  color: var(--accentText, var(--text-on-accent));
+  box-shadow: none;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-knop.is-gevaar {
+  border-color: var(--fout);
+  background: var(--fout-zacht);
+  background-image: none;
+  color: var(--fout);
+  box-shadow: none;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) :is(.gm-chip, .gm-chips button, .gm-tabs i, .gm-chips i, .gm-groep h3 i) {
+  border-radius: 999px;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-chip[data-toon="ok"] {
+  border-color: var(--ok);
+  background: var(--ok-zacht);
+  color: var(--ok);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-chip[data-toon="warn"] {
+  border-color: var(--warn);
+  background: var(--accent);
+  color: var(--warn);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-chip[data-toon="bad"] {
+  border-color: var(--fout);
+  background: var(--fout-zacht);
+  color: var(--fout);
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) :is(.gm-historie li, .gm-historie-icoon, .gm-historie code) {
+  border-radius: 11px;
+  box-shadow: none;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-historie li[data-mislukt] {
+  border-color: var(--fout);
+  border-left: 4px solid var(--fout);
+}
+.venster.gm-venster {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--mq-schaduw);
+}
+.venster.gm-venster .venster-kop {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.venster.gm-venster .gm-detail-meta {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: none;
+}
+.venster.gm-venster :is(.gm-feiten > div, .vault-meta-velden, .vault-meta-snel button, .vault-meta-bewerker button, .vault-meta-knoppen button, .gm-vaste-kop, .gm-extra, .gm-github-urls) {
+  border-radius: 11px;
+  border-color: var(--line);
+  background: var(--surface);
+  background-image: none;
+  box-shadow: none;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) :is(.gm-kop h2, .gm-groep h3, .venster-titel) {
+  font-family: var(--mq-font-ui, Inter, system-ui, sans-serif);
+  font-style: normal;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) :is(.gm-tegels b, .gm-teller, .gm-teller small, .gm-datum, .gm-tabs i, .gm-chips i, .gm-groep h3 i, .gm-historie-tekst small) {
+  font-variant-numeric: tabular-nums;
+}
+:is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-leeg {
+  border: 1px dashed var(--line);
+  border-radius: 16px;
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-knop:hover:not(:disabled) {
+    border-color: var(--line);
+    background: var(--mq-oppervlak-hover);
+    transform: translateY(-1px);
+  }
+
+  :is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-knop.is-primair:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--panel);
+  }
+
+  :is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-knop.is-gevaar:hover:not(:disabled) {
+    border-color: var(--fout);
+    background: color-mix(in srgb, var(--fout) 24%, transparent);
+  }
+
+  :is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-knop:hover:not(:disabled) {
+    border-color: var(--line);
+    background: var(--mq-oppervlak-hover);
+    transform: none;
+  }
+
+  :is(.gm-root, .gh-pagina, .venster.gm-venster) :is(.gm-knop.is-primair, .gm-knop-primair, .gm-knop-hoofd):hover:not(:disabled) {
+    border-color: var(--mq-accent-2);
+    background: var(--mq-accent-2);
+    background-image: none;
+    color: var(--accentText, var(--text-on-accent));
+    transform: none;
+  }
+
+  :is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-knop.is-gevaar:hover:not(:disabled) {
+    border-color: var(--fout);
+    background: var(--fout-zacht);
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion:reduce){.gm-teller>span{transition:none}}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-knop {
+    transition: none;
+  }
+}
+
+@media (max-width:640px){
+  .gm-acties{margin-left:0;justify-content:flex-start;width:100%}
+  .gm-kop-acties{margin-left:0;width:100%}
+  .gm-root .gm-kop-acties .gm-knop{flex:1 1 140px}
+  .gm-teller>span{max-width:45%}
+}
+
+@media (max-width: 640px){
+  .gm-root .gm-knop{min-height:var(--tik-hoogte)}
+  .gm-kluis-formulier .gm-knop{min-height:var(--tik-hoogte)}
+}
+
+@media (max-width: 640px){.gm-vl-lijst li{flex-wrap:wrap}.gm-root .gm-vl-knop{width:100%}}
+
+@media (max-width: 640px) {
+  :is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-knop {
+    min-height: var(--tik-hoogte, 44px);
+  }
+
+  :is(.gm-root, .gh-pagina, .venster.gm-venster) .gm-knop {
+    min-height: var(--tik-hoogte, 44px);
+  }
+
+  .venster.gm-venster .venster-kop {
+    padding: 8px 14px;
+  }
+}

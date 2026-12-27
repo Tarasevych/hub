@@ -23,7 +23,7 @@ import PostkwantumTab from './PostkwantumTab';
 import { usePostkwantumVlag } from '../postkwantum/vlag';
 import './diagnostiek.css';
 import TabsRij from '../ontwerp/TabbladenRij';
-import './diagnostiek-maquette.css';
+import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
 
 const ICONEN: Record<string, typeof Server> = {
   layers: Layers, globe: Globe, plug: Plug, database: Database, server: Server, shield: ShieldCheck, clock: Clock, home: Home, mail: Mail, sparkles: Sparkles,
@@ -224,7 +224,7 @@ export default function Diagnostiek({ lang, sourceOrigin, tabContext, techniek }
           <button type='button' className='adg-knop adg-knop-hoofd' data-adg-run-all disabled={bezig.size > 0} onClick={() => void alles()}>
             {bezig.size > 0 ? <Loader2 className='adg-spin' /> : <Play />}{bezig.size > 1 ? tr(lang, `Перевіряємо… (${bezig.size})`, `Bezig… (${bezig.size})`) : tr(lang, 'Перевірити все', 'Alles controleren')}
           </button>
-          <button type='button' className='adg-knop' disabled={laden || bezig.size > 0} onClick={() => void laad()} title={tr(lang, 'Лише перечитати збережені результати', 'Alleen de bewaarde resultaten opnieuw lezen')}>{laden ? <Loader2 className='adg-spin' /> : <RefreshCw />}{tr(lang, 'Оновити', 'Vernieuwen')}</button>
+          <IcoonActieKnop icoon={laden ? <Loader2 className='adg-spin' /> : <RefreshCw />} label={tr(lang, 'Оновити', 'Vernieuwen')} disabled={laden || bezig.size > 0} onClick={() => void laad()} />
         </div>
       </header>
 

@@ -9,7 +9,7 @@ import { emitCanonicalNotice } from '../../canoniek-meldingen';
 import { startRuimtes, useRuimtes } from './ruimtes-opslag';
 import { kiesRuimte } from './RuimteWissel';
 import { SNELTOETS_TEKST } from './sneltoets';
-import './zijbalk-ruimte.css';
+import './ruimtes.css';
 
 export default function ZijbalkRuimte({ lang, breed }: { lang: 'uk' | 'nl'; breed: boolean }) {
   const r = useRuimtes();

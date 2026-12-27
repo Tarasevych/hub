@@ -13,7 +13,6 @@ import { WIDGET_ICOON, WidgetInhoud, type WidgetCtx } from './onderdelen';
 import type { Bron, Context, Lang, Overzicht } from './typen';
 import { tr } from './typen';
 import './overzicht.css';
-import './overzicht-maquette.css';
 
 const POLL_MS = 15_000;
 const RIJ_PX = 118; const GAP_PX = 14;

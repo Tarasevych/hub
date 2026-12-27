@@ -25,7 +25,10 @@
 .ssh-cert-rij{display:grid;grid-template-columns:minmax(90px,max-content) 1fr;gap:8px;overflow-wrap:anywhere}
 .ssh-cert-rij > span{opacity:.7}
 .ssh-detail{display:block;margin-top:4px;font:12px/1.4 ui-monospace,monospace;overflow-wrap:anywhere;opacity:.85}
-.theme-dark .ssh-cert.is-actief .ssh-cert-status,.theme-plum-dark .ssh-cert.is-actief .ssh-cert-status,.theme-dark .ssh-schakelaar button[aria-checked=true] .ssh-schuif,.theme-plum-dark .ssh-schakelaar button[aria-checked=true] .ssh-schuif{color:var(--ok)}.theme-dark .ssh-cert.is-ingetrokken .ssh-cert-status,.theme-plum-dark .ssh-cert.is-ingetrokken .ssh-cert-status{color:var(--fout)}
+.theme-dark .ssh-cert.is-actief .ssh-cert-status,
+.theme-dark .ssh-schakelaar button[aria-checked=true] .ssh-schuif{color:var(--ok)}
+.theme-dark .ssh-cert.is-ingetrokken .ssh-cert-status{color:var(--fout)}
 :root[data-theme=dark] .ssh-cert.is-actief .ssh-cert-status{color:var(--ok)}
 :root[data-theme=dark] .ssh-cert.is-ingetrokken .ssh-cert-status{color:var(--fout)}
-@media (max-width:480px){.ssh-beheer .ssh-blok{padding:10px}.ssh-acties{flex-direction:column;align-items:stretch}.ssh-actie > button{flex:1}.ssh-cert-rij{grid-template-columns:1fr;gap:0}}
+
+@media (max-width: 640px){.ssh-beheer .ssh-blok{padding:10px}.ssh-acties{flex-direction:column;align-items:stretch}.ssh-actie > button{flex:1}.ssh-cert-rij{grid-template-columns:1fr;gap:0}}

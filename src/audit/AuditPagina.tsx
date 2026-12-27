@@ -12,7 +12,6 @@ import {
 } from '../../shared/beheer-journaal';
 import { Doelwit, Wie } from './Mensen';
 import './audit.css';
-import './audit-maquette.css';
 import {
   LEEG, bewaarFilters, leesFilters, dagKop, datumLang, filtersActief, korteHash, naarBody, periodeLabel, relatief, tijdKort, tr,
   type KetenUitslag, type Lang, type Lijst, type Periode, type Persoon, type Rij, type Staat, type Statistiek,

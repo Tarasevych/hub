@@ -31,7 +31,7 @@ export async function main(): Promise<number> {
 
   // 2. Технічна смуга має єдиний компактний розмір (6px / 38px), колір профілю, два режими підписів і вимикані підказки.
   const strookCss = lees('src/tech/strook.css');
-  const techMaq = lees('src/tech/tech-maquette.css');
+  const techMaq = strookCss;
   const techLaag = lees('src/tech/TechLaag.tsx');
   const paneel = lees('src/tech/StrookPaneel.tsx');
   check(

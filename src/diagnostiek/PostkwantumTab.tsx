@@ -21,7 +21,7 @@ import {
   type VerhardingsProfiel,
 } from '../../shared/postkwantum-beveiliging-model';
 import { foutTekst, type Lang } from './hulp';
-import './postkwantum.css';
+import './diagnostiek.css';
 
 const tr = (lang: Lang, uk: string, nl: string) => (lang === 'uk' ? uk : nl);
 

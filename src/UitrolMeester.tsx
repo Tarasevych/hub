@@ -9,7 +9,7 @@ import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, Bot, Check, CheckCircle2, ChevronDown, ClipboardCopy, Fingerprint, KeyRound, Server, Smartphone, Upload as UploadIcon } from 'lucide-react';
 import { kanPasskey as passkeyMogelijk } from './platform/webauthn';
 import { PasskeysSection } from './ToegangssleutelsSectie';
-import './uitrol/meester.css';
+import './uitrol/uitrol.css';
 
 const AiBeleid = lazy(() => import('./BeheerAiBeleidWeergave'));
 

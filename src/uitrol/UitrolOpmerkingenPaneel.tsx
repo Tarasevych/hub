@@ -46,7 +46,7 @@ import {
   type UitrolToon,
 } from '../../shared/uitrol-opmerkingen';
 import { datumLang, tr, type Lang } from './typen';
-import './uitrol-opmerkingen.css';
+import './uitrol.css';
 
 const SNEL_EMOJIS = ['👍', '✅', '🔥', '❤️', '👀'] as const;
 const TONEN_LIJST: ReadonlyArray<{ id: UitrolToon; uk: string; nl: string }> = [

@@ -11,7 +11,6 @@
     "src/audit/audit.css :: .aj-schaduw",
     "src/beheer-console.css :: .admin-key-dialog",
     "src/besluit/besluit.css :: .bsl-schaduw",
-    "src/canoniek-account-menu.css :: @media(max-width:520px) .canonical-account-panel",
     "src/canoniek-meldingencentrum.css :: .canonical-notification-bell",
     "src/canoniek-meldingencentrum.css :: .canonical-notification-panel",
     "src/canoniek-meldingencentrum.css :: .canonical-notification-toast",
@@ -25,10 +24,10 @@
     "src/canoniek-omlijsting.css :: .canonical-sidebar-scrim",
     "src/canoniek-omlijsting.css :: .canonical-toast",
     "src/canoniek-omlijsting.css :: .canonical-workspace",
-    "src/canoniek-omlijsting.css :: @media(max-width:700px) .canonical-chrome.sidebar-drawer-mode.sidebar-drawer .canonical-drawer-account .canonical-account-panel",
     "src/connector-v2/beheer.css :: .v2b-overlay",
     "src/extensie-bijwerk-band.css :: .ext-band",
     "src/extern/extern.css :: .rb-sessie",
+    "src/hulp/hulp-knop.css :: .info-tip-tekst",
     "src/impersonatie/impersonatie.css :: .imp-band",
     "src/impersonatie/impersonatie.css :: .imp-einde",
     "src/impersonatie/impersonatie.css :: .imp-pil",
@@ -36,17 +35,17 @@
     "src/index.css :: .ambient",
     "src/index.css :: .modal-backdrop",
     "src/integraties/integraties.css :: .il-modal",
-    "src/mail-account-kenteken.css :: @media (max-width:720px) .mail-account-badge-menu",
     "src/mail-ai-werkbalk.css :: @media(max-width:640px) .mail-ai-pop",
+    "src/mail-navigatie-bewerker.css :: .mail-navigation-editor",
+    "src/mail-navigatie-bewerker.css :: .mail-navigation-editor-backdrop",
+    "src/mail-planning-menu.css :: @media(max-width:640px) .mail-sched-pop",
+    "src/mail/mail-lezer-opstel.css :: .google-mail-reader-backdrop[data-reader-venster=\"zwevend\"] .google-mail-reader",
     "src/mail/mail-werkbank.css :: .mail-forward-attachment-backdrop",
     "src/mail/mail-werkbank.css :: .mail-graphics-editor-backdrop",
     "src/mail/mail-werkbank.css :: .mail-reader-n09-backdrop",
     "src/mail/mail-werkbank.css :: .mail-reader-n10-backdrop",
     "src/mail/mail-werkbank.css :: .mail-reader-organize-backdrop",
     "src/mail/mail-werkbank.css :: .mail-reader-search-dock",
-    "src/mail-navigatie-bewerker.css :: .mail-navigation-editor",
-    "src/mail-navigatie-bewerker.css :: .mail-navigation-editor-backdrop",
-    "src/mail-planning-menu.css :: @media(max-width:640px) .mail-sched-pop",
     "src/mail/mail-werkbank.css :: .mail-sheet-editor-backdrop",
     "src/mail/versie-vergelijk.css :: .vv-laag",
     "src/mcp-hub.css :: @media(max-width:560px) .hub-help-pop",
@@ -58,7 +57,6 @@
     "src/menu-v2.css :: .menu-sleep-geest",
     "src/menu-v2.css :: .menu-sleep-lijn",
     "src/menu-v2.css :: .zijbalk-werkbalk-paneel",
-    "src/menu-v2.css :: @media(min-width:701px) .dock-paneel",
     "src/ondersteuning/ondersteuning.css :: .ond-band",
     "src/ondersteuning/ondersteuning.css :: html[data-ondersteuning=aan] #root",
     "src/overzicht/overzicht.css :: .ov-modal-schaduw",
@@ -73,9 +71,7 @@
     "src/tech/tech.css :: .tech-vraag-uitleg",
     "src/tech/tech.css :: @media (max-width:640px) .tech-band-extra",
     "src/tech/tech.css :: html[data-tech=aan] #root",
-    "src/hulp/hulp-knop.css :: .info-tip-tekst",
     "src/toegangslaag.css :: @media print body.herstel-afdruk .herstel-nieuw",
-    "src/mail/mail-lezer-opstel.css :: .google-mail-reader-backdrop[data-reader-venster=\"zwevend\"] .google-mail-reader",
     "src/uitrol/uitrol.css :: .ut-lade-schaduw",
     "src/uitrol/voorbereiders.css :: .ut-modal-schaduw",
     "src/verenigd-dienst-inhoud.css :: .menu-customizer-backdrop",
@@ -299,14 +295,6 @@
       "reden": "ZWEVEND-001 (15.11.2026): спливне меню (напр. «⋯» у вітрині «Живий робочий стіл») у порталі на рівні .canonical-chrome. Не кнопка, а тимчасовий список дій біля своєї кнопки; position:fixed потрібен, бо вітрина .mq-held обрізає вміст (overflow:hidden) і меню ховалося під смугою лічильників. Закривається кліком поза ним, Escape і вибором пункту."
     },
     {
-      "sleutel": "src/mail/ai-vertaling-balk.css :: @media (max-width:640px) .ai-vb-scherm",
-      "reden": "MAILAI-005 (16.11.2026): затемнення під аркушем вибору рушія ШІ на телефоні. Не кнопка: тло на весь екран, дотик по ньому закриває аркуш."
-    },
-    {
-      "sleutel": "src/mail/ai-vertaling-balk.css :: @media (max-width:640px) html body .ai-vertaling-balk.is-rij .ai-vb-motoren",
-      "reden": "MAILAI-005 (16.11.2026): вибір рушія ШІ на телефоні — аркуш знизу (role=\"dialog\"), відкривається чипом «хто обробляє» над листом; закривається хрестиком, дотиком поза аркушем або Esc. Вікно, не плаваюча кнопка; на комп’ютері воно в потоці сторінки."
-    },
-    {
       "sleutel": "src/platform/uitrol-achtergrond-band.css :: .ut-bg-band",
       "reden": "UPD-010 (19.11.2026): глобальна неблокуюча смужка перебігу фонового завантаження та встановлення оновлень на всіх піддоменах (як NieuweVersieBand); згортається в компактний індикатор. Інформаційна смужка стану, не плаваюча кнопка."
     },
@@ -331,20 +319,12 @@
       "reden": "HERSTEL-001 (Етап 4, MELD-2): м’яка напівпрозора завіса затемнення фону поза компактною мобільною панеллю сповіщень на екранах до 768 px; дотик по завісі або клавіша Escape закриває компактну панель; тло діалогового вікна, не плавальна кнопка."
     },
     {
-      "sleutel": "src/maquette-kern/maquette-oppervlakken.css :: @media (max-width: 700px) .canonical-chrome:not([data-active-service=\"mail\"]) .canonical-workspace .mq-anker-onderbalk",
-      "reden": "SITE-001: на мобільних екранах (<= 700px) верхня підсмуга-капсулка розділів сторінки MaquetteAnkerRail (.mq-anker-onderbalk) фіксується у верхній смузі навігації (top: 10px; left: 58px) безпосередньо між кнопкою меню та кнопкою пошуку (на місці .canonical-mobile-crumb, за тим самим принципом, що й у пошті); верхня панель розділів сторінки, не плаваюча кнопка."
-    },
-    {
       "sleutel": "src/bijlage-v2/bijlage-v2.css :: .bv2-pagina-onderpil",
       "reden": "SITE-001 (P41): нижній центральний розумний індикатор і перемикач сторінок PDF-документа (1 / N) усередині відкритого переглядача вкладень; автоматично ховається через 3,8 с спокою (pointer-events:none) і фіксується відкритим під час введення номера сторінки. Панель сторінок переглядача документа, не плаваюча кнопка."
     },
     {
       "sleutel": "src/hulp/hulp-knop.css :: .info-kaart-scherm",
       "reden": "DOMEIN-001 deel 4.10: donkere achtergrond onder het onderblad van een hulpkaart (InfoTip met kaart) op een smal scherm. Geen knop: tikken erop sluit alleen de kaart; hij bestaat enkel zolang de kaart open is."
-    },
-    {
-      "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-cmt-board[data-feed-fullscreen=\"true\"]",
-      "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
     },
     {
       "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-quote-sel-pop",
@@ -360,10 +340,6 @@
     },
     {
       "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-schedule-send-pop",
-      "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
-    },
-    {
-      "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-mention-pop",
       "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
     },
     {
@@ -416,10 +392,6 @@
     },
     {
       "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-link-attach-pop",
-      "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
-    },
-    {
-      "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-p-tip, .ut-float-tip",
       "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
     },
     {
@@ -615,10 +587,6 @@
       "reden": "ONTWERP-001 (1.3): keuzemenu van gekoppelde mailboxen onder het postvak-icoon op alle schermbreedtes (390px/820px/1280px), geen zwevende knop."
     },
     {
-      "sleutel": "src/mail/mail-kern.css :: .google-mail-reader-backdrop[data-reader-venster=\"zwevend\"] .google-mail-reader",
-      "reden": "ONTWERP-001 (verplaatst uit ui-golf-11.css naar mail-kern.css voor 0 B mail-CSS lek): zwevend leesvenster van E-mail, geen zwevende knop."
-    },
-    {
       "sleutel": "src/mail/mail-werkbank.css :: .mail-forward-attachment-backdrop",
       "reden": "ONTWERP-001 (geconsolideerd in mail-werkbank.css): modaal werkbank-/dialoogpaneel van E-mail, geen zwevende knop."
     },
@@ -653,6 +621,18 @@
     {
       "sleutel": "src/mail/ai-vertaling-balk.css :: @media (max-width: 640px) html body .ai-vertaling-balk.is-rij .ai-vb-motoren",
       "reden": "ONTWERP-001: bestaand mobiel vertaalpaneel op canonieke breekpuntgrens <= 640px (geen zwevende knop)."
+    },
+    {
+      "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-cmt-board.ut-cmt-board[data-feed-fullscreen=\"true\"]",
+      "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+    },
+    {
+      "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-mention-pop.ut-mention-pop",
+      "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
+    },
+    {
+      "sleutel": "src/uitrol/recent-v3/uitrol-recent-v3.css :: .ut-p-tip.ut-p-tip, .ut-float-tip.ut-float-tip",
+      "reden": "Uitrol Recent v3 (UITROL-007, vlag uitrol-recent-v3): tijdelijk modaal venster, contextmenu, tooltip of mobiele uitklapbevestiging (#ut-mob-expand-confirm) boven de uitrolkaart; alleen zichtbaar op verzoek, geen permanente zwevende knop in een paginazone."
     }
   ],
   "kopReserves": [

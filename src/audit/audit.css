@@ -7,7 +7,6 @@ html.theme-dark .aj-root{--aj-bg:var(--panel,#111827);--aj-bg2:var(--surface,#0b
 .aj-root *{box-sizing:border-box}
 .aj-root h2,.aj-root h3,.aj-root p{margin:0}
 .aj-root code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
-
 /* kop */
 .aj-kop{display:flex;flex-wrap:wrap;gap:12px 16px;justify-content:space-between;align-items:flex-start}
 .aj-titel{display:flex;gap:12px;min-width:0;flex:1 1 320px}
@@ -34,7 +33,6 @@ html.theme-dark .aj-root{--aj-bg:var(--panel,#111827);--aj-bg2:var(--surface,#0b
 .aj-menu-lijst p{padding:6px 10px 4px;font-size:.76rem;color:var(--aj-muted)}
 .aj-melding{padding:9px 12px;border-radius:10px;background:var(--aj-info-bg);color:var(--aj-info);font-size:.86rem}
 .aj-fout{display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--aj-err-bg);color:var(--aj-err);font-size:.88rem}
-
 /* kaarten */
 .aj-kaarten{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
 .aj-kaart{display:grid;gap:3px;align-content:start;padding:12px 14px;border:1px solid var(--aj-line);border-radius:14px;background:var(--aj-bg);min-width:0}
@@ -54,7 +52,6 @@ html.theme-dark .aj-root{--aj-bg:var(--panel,#111827);--aj-bg2:var(--surface,#0b
 .aj-balken{display:flex;align-items:flex-end;gap:2px;height:56px;margin-top:4px}
 .aj-balken i{flex:1 1 0;min-width:2px;max-width:14px;border-radius:3px 3px 0 0;background:var(--aj-accent);opacity:.75}
 .aj-balken i[data-warn]{background:linear-gradient(to top,var(--aj-warn),var(--aj-accent))}
-
 /* filters */
 .aj-filters{display:grid;gap:12px;padding:14px;border:1px solid var(--aj-line);border-radius:14px;background:var(--aj-bg);min-width:0}
 .aj-zoek{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 12px;border:1px solid var(--aj-line);border-radius:12px;background:var(--aj-bg2);color:var(--aj-muted)}
@@ -89,7 +86,6 @@ html.theme-dark .aj-root{--aj-bg:var(--panel,#111827);--aj-bg2:var(--surface,#0b
 .aj-schakel{display:inline-flex;align-items:center;gap:6px;min-height:36px;font-size:.84rem;color:var(--aj-muted);cursor:pointer}
 .aj-filter-voet{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--aj-line)}
 .aj-filter-samenvatting{font-size:.82rem;color:var(--aj-muted)}
-
 /* lijst */
 .aj-lijst{display:grid;gap:14px;min-width:0;container-type:inline-size;container-name:aj-lijst}
 .aj-dag,.aj-dag ul,.aj-dag li{min-width:0;max-width:100%}
@@ -150,7 +146,6 @@ html.theme-dark .aj-root{--aj-bg:var(--panel,#111827);--aj-bg2:var(--surface,#0b
 .aj-leeg-blok b{color:var(--aj-text)}
 .aj-meer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:6px}
 .aj-meer small,.aj-einde{color:var(--aj-muted);font-size:.8rem;text-align:center}
-
 /* detailpaneel */
 .aj-schaduw{position:fixed;inset:0;z-index:70;display:flex;justify-content:flex-end;background:rgba(2,6,23,.5);backdrop-filter:blur(2px)}
 .aj-paneel{width:min(560px,100%);height:100%;overflow:auto;display:grid;grid-template-rows:auto 1fr;background:var(--aj-bg);color:var(--aj-text);border-left:1px solid var(--aj-line);box-shadow:-18px 0 50px rgba(0,0,0,.3);animation:aj-in .18s ease-out}
@@ -172,7 +167,6 @@ html.theme-dark .aj-root{--aj-bg:var(--panel,#111827);--aj-bg2:var(--surface,#0b
 .aj-paneel summary{cursor:pointer;font-weight:600;font-size:.88rem;display:flex;align-items:center;gap:6px}
 .aj-json{margin:8px 0;padding:10px;max-height:320px;overflow:auto;border-radius:10px;background:#0b1220;color:#dbe4f0;font:.78rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .aj-opm{font-size:.82rem;color:var(--aj-muted)}
-
 /* Контейнерна перебудова рядків на стислих ширинах із відкритою правою панеллю чи вузькими вікнами */
 @container aj-lijst (max-width:860px){
   .aj-regel-hoofd{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"wat status" "wie tijd";gap:8px 12px}
@@ -187,13 +181,23 @@ html.theme-dark .aj-root{--aj-bg:var(--panel,#111827);--aj-bg2:var(--surface,#0b
   .aj-tijd{justify-self:start}
   .aj-regel-status{justify-self:stretch;justify-content:space-between}
 }
-
 /* smal scherm: kaartvorm in plaats van kolommen */
-@media (max-width:1100px){
+/* Actieve filters als verwijderbare tags */
+.aj-actief{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 10px}
+.aj-actief-kop{font-size:.78rem;font-weight:600;color:var(--aj-muted);margin-right:2px}
+.aj-tag{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 6px 4px 10px;border-radius:999px;border:1px solid var(--aj-rand,rgba(148,163,184,.35));background:var(--aj-vlak,rgba(148,163,184,.12));color:inherit;font:inherit;font-size:12.5px;line-height:1.2;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aj-tag svg{flex:none;width:16px;height:16px;padding:2px;border-radius:50%;background:rgba(148,163,184,.25)}
+.aj-tag:hover svg,.aj-tag:focus-visible svg{background:rgba(239,68,68,.3)}
+/* MOBIEL 21.10.2026 (stand «kleine-knop» < 40/44 px, «kleine-letter» < 12 px): tikvlak via min-height/padding = var(--tik-hoogte), geen opgeblazen iconen. */
+
+@media (prefers-reduced-motion:reduce){.aj-spin,.aj-skeleton i,.aj-paneel{animation:none}}
+
+@media (max-width: 960px){
   .aj-regel-hoofd{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"wat status" "wie tijd";gap:8px 12px}
   .aj-wat{grid-area:wat}.aj-regel-status{grid-area:status;justify-self:end}.aj-wie-cel{grid-area:wie}.aj-tijd{grid-area:tijd;justify-self:end}
   .aj-regel-meta{padding-left:0}
 }
+
 @media (max-width:640px){
   .aj-ketting{grid-column:auto}
   .aj-regel{padding:11px 12px}
@@ -205,15 +209,7 @@ html.theme-dark .aj-root{--aj-bg:var(--panel,#111827);--aj-bg2:var(--surface,#0b
   .aj-feit{grid-template-columns:1fr}
   .aj-select select{max-width:100%}
 }
-@media (prefers-reduced-motion:reduce){.aj-spin,.aj-skeleton i,.aj-paneel{animation:none}}
 
-/* Actieve filters als verwijderbare tags */
-.aj-actief{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 10px}
-.aj-actief-kop{font-size:.78rem;font-weight:600;color:var(--aj-muted);margin-right:2px}
-.aj-tag{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 6px 4px 10px;border-radius:999px;border:1px solid var(--aj-rand,rgba(148,163,184,.35));background:var(--aj-vlak,rgba(148,163,184,.12));color:inherit;font:inherit;font-size:12.5px;line-height:1.2;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.aj-tag svg{flex:none;width:16px;height:16px;padding:2px;border-radius:50%;background:rgba(148,163,184,.25)}
-.aj-tag:hover svg,.aj-tag:focus-visible svg{background:rgba(239,68,68,.3)}
-/* MOBIEL 21.10.2026 (stand «kleine-knop» < 40/44 px, «kleine-letter» < 12 px): tikvlak via min-height/padding = var(--tik-hoogte), geen opgeblazen iconen. */
-@media (max-width:700px){
+@media (max-width: 640px){
   .aj-knop{min-height:var(--tik-hoogte)}
 }

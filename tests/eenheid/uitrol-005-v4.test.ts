@@ -9,7 +9,7 @@ export async function main(): Promise<number> {
   const v2Css = readFileSync(resolve('src/uitrol/weergave-v2.css'), 'utf8');
   const uitrolCss = readFileSync(resolve('src/uitrol/uitrol.css'), 'utf8');
   const uploadCss = readFileSync(resolve('src/uitrol/oplaad.css'), 'utf8');
-  const maqCss = readFileSync(resolve('src/uitrol/uitrol-maquette.css'), 'utf8');
+  const maqCss = uitrolCss;
   const diagCss = readFileSync(resolve('src/uitrol/diagnose.css'), 'utf8');
 
   check('weergave-v2.css + uitrol.css + diagnose.css: .ut-problemen розмежовано (div.ut-problemen[data-ut-problemen] vs ul.ut-problemen)',

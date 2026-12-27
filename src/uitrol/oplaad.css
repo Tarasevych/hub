@@ -82,7 +82,7 @@
 .ut-tegel-pict{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--ut-info-bg);color:var(--ut-info);flex:none;overflow:hidden}
 .ut-tegel-pict svg{width:17px;height:17px}
 .ut-tegel-pict .ut-avatar.is-klein{width:32px;height:32px;border-radius:9px}
-.ut-tegel-pict .agent-logo{width:32px!important;height:32px!important;border-radius:9px}
+.ut-tegel-pict .agent-logo.agent-logo{width:32px;height:32px;border-radius:9px}
 .ut-tegel-tekst{display:grid;gap:1px;min-width:0;flex:1}
 .ut-tegel-tekst small{color:var(--ut-muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.03em}
 .ut-tegel-tekst b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9rem}

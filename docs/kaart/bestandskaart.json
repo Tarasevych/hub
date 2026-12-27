@@ -935,10 +935,6 @@
       "nieuw": "src/account-voorbeeld-geschiedenis.ts"
     },
     {
-      "oud": "src/admin-ai-beleid.css",
-      "nieuw": "src/beheer-ai-beleid.css"
-    },
-    {
       "oud": "src/admin-console.css",
       "nieuw": "src/beheer-console.css"
     },
@@ -1693,10 +1689,6 @@
     {
       "oud": "src/useStableViewModel.ts",
       "nieuw": "src/gebruikStabielWeergaveModel.ts"
-    },
-    {
-      "oud": "src/vault-meta.css",
-      "nieuw": "src/kluis-meta.css"
     },
     {
       "oud": "src/viewport-tooltip.css",
@@ -3524,16 +3516,6 @@
       "sinds": "MAILANKER-001 (PR #118)"
     },
     {
-      "pad": "src/beheer-kern-maquette.css",
-      "wat": "Technisch beheerstijlblad voor de beheerconsole (BeheerConsoleWeergave) en AI-beleidspaneel (BeheerAiBeleidWeergave) in studio- en klassieke paletten.",
-      "sinds": "MAQUETTE-010 / KLASSIEK-010A"
-    },
-    {
-      "pad": "src/beheer-laden.css",
-      "wat": "Technisch beheerstijlblad voor de compacte laadtoestand van de beheerconsole en uitrolpagina.",
-      "sinds": "Beheerconsole 15.11.2026"
-    },
-    {
       "pad": "src/github/CodeEnBewerkerPaneel.tsx",
       "wat": "GitHub-tabbladpaneel voor bestandsboom, brontekstweergave, bewerker en vastleggingsgeschiedenis (hernoemd vanuit Engelse naam).",
       "sinds": "GITHUB-010 / UPD-002"
@@ -3566,11 +3548,6 @@
     {
       "pad": "src/tech/ruimtes/AiToegangKaart.tsx",
       "wat": "Tweetalige beheerkaart per AI-agent voor het kiezen van toegangstermijnen, pauzeregels, verloopregels en rechtstreeks intrekken.",
-      "sinds": "AI-TERMIJN-001 (PR #129)"
-    },
-    {
-      "pad": "src/tech/ruimtes/ai-toegang.css",
-      "wat": "Stijlblad voor de kaarten van «Доступ ШІ» in lichte en donkere paletten met rustige gevaarstinten en mobiele tikhoogte.",
       "sinds": "AI-TERMIJN-001 (PR #129)"
     },
     {
@@ -4739,6 +4716,90 @@
       "oud": "src/uitrol/TabsRij.tsx",
       "nieuw": "src/uitrol/TabbladenRij.tsx",
       "reden": "ONTWERP-001: onbereikbaar bestand verwijderd of samengevoegd in 3 canonieke mail-CSS-modules"
+    },
+    {
+      "pad": "src/admin-ai-beleid.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ai-beleid.css"
+    },
+    {
+      "pad": "src/beheer-ai-beleid.css",
+      "reden": "ONTWERP-001: samengevoegd in src/ai-beleid.css"
+    },
+    {
+      "pad": "src/vault-meta.css",
+      "reden": "ONTWERP-001: samengevoegd in src/kluis/kluis-gedeeld.css"
+    },
+    {
+      "pad": "src/kluis-meta.css",
+      "reden": "ONTWERP-001: samengevoegd in src/kluis/kluis-gedeeld.css"
+    },
+    {
+      "pad": "src/beheer-laden.css",
+      "reden": "ONTWERP-001: samengevoegd in src/beheer-console.css"
+    },
+    {
+      "pad": "src/beheer-kern-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/beheer-console.css"
+    },
+    {
+      "pad": "src/diagnostiek/postkwantum.css",
+      "reden": "ONTWERP-001: samengevoegd in src/diagnostiek/diagnostiek.css"
+    },
+    {
+      "pad": "src/diagnostiek/diagnostiek-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/diagnostiek/diagnostiek.css"
+    },
+    {
+      "pad": "src/overzicht/overzicht-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/overzicht/overzicht.css"
+    },
+    {
+      "pad": "src/audit/audit-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/audit/audit.css"
+    },
+    {
+      "pad": "src/geheimen/geheimen-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/geheimen/geheimen.css"
+    },
+    {
+      "pad": "src/uitrol/agent-toevoegen.css",
+      "reden": "ONTWERP-001: samengevoegd in src/uitrol/uitrol.css"
+    },
+    {
+      "pad": "src/uitrol/bronnen.css",
+      "reden": "ONTWERP-001: samengevoegd in src/uitrol/uitrol.css"
+    },
+    {
+      "pad": "src/uitrol/geschiedenis.css",
+      "reden": "ONTWERP-001: samengevoegd in src/uitrol/uitrol.css"
+    },
+    {
+      "pad": "src/uitrol/meester.css",
+      "reden": "ONTWERP-001: samengevoegd in src/uitrol/uitrol.css"
+    },
+    {
+      "pad": "src/uitrol/uitrol-opmerkingen.css",
+      "reden": "ONTWERP-001: samengevoegd in src/uitrol/uitrol.css"
+    },
+    {
+      "pad": "src/uitrol/uitrol-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/uitrol/uitrol.css"
+    },
+    {
+      "pad": "src/tech/tech-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/tech/tech.css"
+    },
+    {
+      "pad": "src/tech/ruimtes/ai-toegang.css",
+      "reden": "ONTWERP-001: samengevoegd in src/tech/ruimtes/ruimtes.css"
+    },
+    {
+      "pad": "src/tech/ruimtes/zijbalk-ruimte.css",
+      "reden": "ONTWERP-001: samengevoegd in src/tech/ruimtes/ruimtes.css"
+    },
+    {
+      "pad": "src/integraties/integraties-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/integraties/integraties.css"
     }
   ]
 }

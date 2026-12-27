@@ -6,7 +6,8 @@
 .term-doos{min-height:320px;background:#0d1117;border-radius:8px;padding:6px;overflow:hidden}
 .term-doos.is-afspelen{min-height:240px;margin-top:8px}
 mr-xterm-stijl{display:none}
-[data-term-venster] button{display:inline-flex;align-items:center;gap:6px}[data-term-venster] button svg{width:16px;height:16px}
+[data-term-venster] button{display:inline-flex;align-items:center;gap:6px}
+[data-term-venster] button svg{width:16px;height:16px}
 /* ---- opdracht-terminal (zone G 22.10.2026): tokens, geen hex; telefoon 390 px: alles onder elkaar, tik ≥ 44 px ---- */
 /* Flex-kolom (geen positionele grid-rijen): instellingen, melding, bevestiging, tips en geschiedenis zijn voorwaardelijk; alleen de uitvoer groeit. */
 .term-opdracht{display:flex;flex-direction:column;gap:8px}
@@ -68,7 +69,8 @@ mr-xterm-stijl{display:none}
 .term-stappen li{display:grid;gap:6px}
 .term-stappen small{color:var(--muted);line-height:1.45}
 .term-stappen button{justify-self:start;min-height:var(--tik-hoogte,44px)}
-@media (max-width:700px){
+
+@media (max-width: 640px){
   .term-sessie button,.tech-venster[data-term-venster] button,.term-stappen button{min-height:var(--tik-hoogte,44px)}
   .term-kopieer{min-width:var(--tik-hoogte,44px);min-height:var(--tik-hoogte,44px)}
   .term-status select{width:100%}

@@ -26,7 +26,9 @@
 .bvs-controles>li[data-ok='1'] .bvs-teken{background:color-mix(in srgb,var(--adg-ok) 18%,transparent);color:var(--adg-ok)}
 .bvs-controles>li[data-ok='0'] .bvs-teken{background:color-mix(in srgb,var(--adg-err) 16%,transparent);color:var(--adg-err)}
 .bvs-controles>li[data-ok='info'] .bvs-teken{background:color-mix(in srgb,var(--adg-warn) 18%,transparent);color:var(--adg-warn)}
-.theme-light .bvs-controles>li[data-ok='1'] .bvs-teken{color:var(--ok)}.theme-light .bvs-controles>li[data-ok='0'] .bvs-teken{color:var(--fout)}.theme-light .bvs-controles>li[data-ok='info'] .bvs-teken{color:var(--warn)}
+.theme-light .bvs-controles>li[data-ok='1'] .bvs-teken{color:var(--ok)}
+.theme-light .bvs-controles>li[data-ok='0'] .bvs-teken{color:var(--fout)}
+.theme-light .bvs-controles>li[data-ok='info'] .bvs-teken{color:var(--warn)}
 .bvs-lijst{list-style:none;margin:2px 0 0;padding:6px 8px;display:grid;gap:3px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:.75rem}
 .bvs-lijst li{display:flex;gap:8px;justify-content:space-between;min-width:0}
 .bvs-lijst code{overflow-wrap:anywhere;min-width:0}
@@ -36,4 +38,5 @@
 .bvs-acties input[aria-invalid=true]{border-color:var(--danger,#dc2626);box-shadow:0 0 0 1px var(--danger,#dc2626)}
 .bvs-veld-fout{flex:1 1 100%;margin:0;font-size:.82rem;color:var(--danger,#b91c1c)}
 .bvs-uit{border-color:color-mix(in srgb,var(--adg-err) 50%,var(--line))}
-@media (max-width:480px){.bvs-kaart{padding:12px}.bvs-acties .adg-knop{flex:1 1 100%;justify-content:center}.bvs-kop-knoppen{width:100%}.bvs-kop-knoppen .adg-knop{flex:1}}
+
+@media (max-width: 640px){.bvs-kaart{padding:12px}.bvs-acties .adg-knop{flex:1 1 100%;justify-content:center}.bvs-kop-knoppen{width:100%}.bvs-kop-knoppen .adg-knop{flex:1}}

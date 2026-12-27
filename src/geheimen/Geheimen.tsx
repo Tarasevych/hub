@@ -26,7 +26,6 @@ import KluisKaart from '../kluis/KluisKaart';
 import type { KluisKaartRecord } from '../kluis/kluis-taal';
 import '../kluis/kluis-gedeeld.css';
 import './geheimen.css';
-import './geheimen-maquette.css';
 
 const KluisConflictModalLazy = lazy(() => import('../kluis/KluisConflictVenster'));
 

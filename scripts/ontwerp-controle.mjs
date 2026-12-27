@@ -38,7 +38,6 @@ const BUITEN_SNEDE_GRENZEN = new Set([
   'src/HubBlokOnderdeel.tsx',
   'src/foto/FotoHubTab.tsx',
   'src/taken/TakenFederatiePagina.tsx',
-  'src/integraties/KlantIntegratieOverzicht.tsx',
   'src/sitebouwer/SiteBouwerPagina.tsx',
   'src/platform/kluis-poort.tsx',
   'src/platform/kluis-apparaat.ts',
@@ -49,13 +48,11 @@ const BUITEN_SNEDE_GRENZEN = new Set([
   'src/AIDienstWeergave.tsx',
   'src/cloud-vnext/CloudPagina.tsx',
   'src/cloud-vnext/GedeeldWeergave.tsx',
-  'src/BeheerConsoleWeergave.tsx',
   'src/DomoticaWeergave.tsx',
   'src/huis/HuisPagina.tsx',
   'src/McpDienstWeergave.tsx',
   'src/sociaal/SociaalOverzicht.tsx',
   'src/domeinen/EigenDomeinenDns.tsx',
-  'src/tech/TechLaag.tsx',
   'src/sitebouwer/HostBewerkerPoort.tsx',
 ]);
 
@@ -64,8 +61,8 @@ const A11Y_OF_PRINT_MEDIA = /\b(print|prefers-reduced-motion|prefers-reduced-tra
 const MEDIA_BREEDTE_RE =
   /(?:(?:min|max)-width\s*:\s*(\d+(?:\.\d+)?px)|\bwidth\s*(?:<=|>=|<|>|=)\s*(\d+(?:\.\d+)?px)|(\d+(?:\.\d+)?px)\s*(?:<=|>=|<|>|=)\s*width\b)/gi;
 
-const PLAFOND_OVERIGE_IMPORTANT = 246;
-const PLAFOND_OVERIGE_PALET_BESTANDEN = 47;
+const PLAFOND_OVERIGE_IMPORTANT = 43;
+const PLAFOND_OVERIGE_PALET_BESTANDEN = 33;
 const PLAFOND_KNOP_FAMILIES = 253;
 
 const MAIL_OF_BIJLAGE_BUNDEL_RE =

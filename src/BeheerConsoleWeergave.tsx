@@ -4,11 +4,10 @@ const CLOUD_M10_STAGE=(import.meta as ImportMeta & {env?:Record<string,string>})
 import{api}from'./platform/client';
 import{Activity,Bot,CalendarDays,Check,ClipboardCheck,Clock,CopyCheck,Eye,Filter,Fingerprint,History,KeyRound,Layers,LayoutDashboard,Link2,ListChecks,Lock,MonitorSmartphone,Network,PackageCheck,Pause,Play,Plus,Radio,RefreshCw,Rocket,ScrollText,Search,Settings2,ShieldCheck,Stethoscope,TriangleAlert,Upload,UserCheck,Users,Wrench,X,type LucideIcon}from'lucide-react';
 import'./beheer-console.css';
-import'./beheer-kern-maquette.css';
-import'./beheer-laden.css';
 import{canonicalNavigationUrl}from'./canoniek-navigatie';
 import{MaquetteAnkerRail,abonneerOpenLaag,type MaquetteAnkerItem}from'./maquette-kern';
 import SectieKop,{type SectieKopStatistiek}from'./ontwerp/SectieKop';
+import IcoonActieKnop from'./ontwerp/IcoonActieKnop';
 import{useIsMaquette}from'./thema/gebruikThema';
 import StableAvatar from'./StabielAvatar';
 import{groepeerVergelijkbareGebruikers,redenLabel,type GebruikersGroep,type GroepReden}from'../shared/gebruikers-groepering';
@@ -888,9 +887,7 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
             {tr(lang,`Показано ${gefilterdeUsers.length} із ${data.users.length}`,`${gefilterdeUsers.length} van ${data.users.length} getoond`)}
           </span>
           {userFilterActief&&(
-            <button type='button' className='admin-access-reset' onClick={resetUserFilters}>
-              {tr(lang,'Скинути фільтри','Filters wissen')}
-            </button>
+            <IcoonActieKnop className='admin-access-reset' icoon={<X aria-hidden='true'/>} label={tr(lang,'Скинути фільтри','Filters wissen')} onClick={resetUserFilters}/>
           )}
         </div>
       </div>
@@ -969,7 +966,7 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
           <h2>{tr(lang,'Діагностика перемикачів функцій','Diagnostiek van functievlaggen')}</h2>
           <p>{tr(lang,'Живий стан конфліктів, відсутніх залежностей, активних застарілих прапорців та кандидатів на прибирання (VLAG-002).','Live overzicht van conflicten, ontbrekende afhankelijkheden, actieve verouderde vlaggen en opruimkandidaten (VLAG-002).')}</p>
         </div>
-        <button type='button' onClick={()=>void laadVlagDiag()}><RefreshCw/>{tr(lang,'Оновити','Vernieuwen')}</button>
+        <IcoonActieKnop icoon={<RefreshCw aria-hidden='true'/>} label={tr(lang,'Оновити','Vernieuwen')} onClick={()=>void laadVlagDiag()}/>
       </header>
       {vlagDiag?(
         <div className='admin-cards'>
@@ -1017,5 +1014,5 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
   return pages[tab]||overview;
   };
   const rolOnderregel=data.authority.role!=='none'?` · ${roleLabel(lang,data.authority.role)}`:'';
-  return <div className='admin-console mq-schil' data-mq-dienst={isMaquette?'admin':undefined} data-admin-control-plane='v1' data-admin-role={data.authority.role}>{!laagOpen?(<MaquetteAnkerRail lang={lang} opslagSleutel='admin-anker' titel={ADMIN_RAIL_TITEL_PER_TAB[actieveTab][taalIdx]} ondertitel={ADMIN_RAIL_SUB[taalIdx]} items={ankerItems} actief={actiefAnker} onKies={gaNaarAdminAnker}/>):null}{isMaquette?(<SectieKop key={`admin-held-${actieveTab}`} id='admin-maquette-held' dienst='admin' lang={lang} titelVoor={heldTekst.voor[taalIdx]} titelCursief={heldTekst.cursief[taalIdx]} primair={{label:heldTekst.primair.label[taalIdx],onClick:()=>gaNaarAdminTab(heldTekst.primair.tab)}} secundair={{label:heldTekst.secundair.label[taalIdx],onClick:()=>gaNaarAdminTab(heldTekst.secundair.tab)}} statistieken={actieveTab==='overview'?overviewStatistieken:undefined} extraActies={<span className='mq-admin-held-status'><ActiefTabIcoon aria-hidden='true'/><span>{heldTekst.status[taalIdx]}</span></span>}/>):null}<header className='admin-title'><div><span>{tr(lang,'Приватний адміністративний контур','Privé beheeromgeving')}</span><h1>{tr(lang,'Адміністрування Tarasevych','Tarasevych-beheer')}</h1><p>{data.authority.host}{rolOnderregel}</p></div><div className='admin-title-actions'>{tab!=='updates'&&<button onClick={()=>void load()} disabled={busy}><RefreshCw/>{tr(lang,'Оновити','Vernieuwen')}</button>}</div></header>{notice&&<p className='admin-notice'>{notice}</p>}{tabInhoud()}</div>;
+  return <div className='admin-console mq-schil' data-mq-dienst={isMaquette?'admin':undefined} data-admin-control-plane='v1' data-admin-role={data.authority.role}>{!laagOpen?(<MaquetteAnkerRail lang={lang} opslagSleutel='admin-anker' titel={ADMIN_RAIL_TITEL_PER_TAB[actieveTab][taalIdx]} ondertitel={ADMIN_RAIL_SUB[taalIdx]} items={ankerItems} actief={actiefAnker} onKies={gaNaarAdminAnker}/>):null}{isMaquette?(<SectieKop key={`admin-held-${actieveTab}`} id='admin-maquette-held' dienst='admin' lang={lang} titelVoor={heldTekst.voor[taalIdx]} titelCursief={heldTekst.cursief[taalIdx]} primair={{label:heldTekst.primair.label[taalIdx],onClick:()=>gaNaarAdminTab(heldTekst.primair.tab)}} secundair={{label:heldTekst.secundair.label[taalIdx],onClick:()=>gaNaarAdminTab(heldTekst.secundair.tab)}} statistieken={actieveTab==='overview'?overviewStatistieken:undefined} extraActies={<span className='mq-admin-held-status'><ActiefTabIcoon aria-hidden='true'/><span>{heldTekst.status[taalIdx]}</span></span>}/>):null}<header className='admin-title'><div><span>{tr(lang,'Приватний адміністративний контур','Privé beheeromgeving')}</span><h1>{tr(lang,'Адміністрування Tarasevych','Tarasevych-beheer')}</h1><p>{data.authority.host}{rolOnderregel}</p></div><div className='admin-title-actions'>{tab!=='updates'&&<IcoonActieKnop icoon={<RefreshCw aria-hidden='true'/>} label={tr(lang,'Оновити','Vernieuwen')} onClick={()=>void load()} disabled={busy}/>}</div></header>{notice&&<p className='admin-notice'>{notice}</p>}{tabInhoud()}</div>;
 }

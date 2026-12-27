@@ -13,7 +13,7 @@ import { AlertTriangle, Archive, Bot, CheckCircle2, Clock, Cpu, Database, FileJs
 import Merk from '../merk/Merk';
 import { api } from '../platform/client';
 import { datum, duur, tr, type Afwijking, type BronId, type BronStand, type BronToestand, type Hoofdbron, type KaartKnoop, type Lang, type Stand } from './typen';
-import './bronnen.css';
+import './uitrol.css';
 import HulpVraag from '../hulp/HulpVraag';
 
 type Ctx = Record<string, unknown>;

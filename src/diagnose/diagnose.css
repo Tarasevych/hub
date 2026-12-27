@@ -46,7 +46,6 @@
 .diag-verslag-kop{display:grid;gap:2px}
 .diag-verslag-kop span,.diag-verslag-codes,.diag-meta{font-size:.82rem;color:var(--muted,#57606a);overflow-wrap:anywhere}
 .diag-verslagen li button{justify-self:start}
-@media (max-width:560px){.diag-kolommen{grid-template-columns:1fr}}
 .diag h3,.diag-kolom h3,.diag-oordeel h3{font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-weight:750}
 .diag-bladen{flex-wrap:wrap}
 .diag-rls{display:grid;gap:10px}
@@ -72,4 +71,7 @@ html.theme-dark .diag-rls-oordeel.is-let-op{color:var(--warn)}
 .diag-beleid-tabel th[scope=row],.diag-beleid-tabel thead th:first-child{text-align:left;font-weight:600}
 .diag-beleid-tabel thead th{font-size:.78rem;color:var(--muted,#57606a);font-weight:650}
 .diag-beleid-tabel td.is-fout{color:var(--fout);font-weight:750}
-@media (max-width:560px){.diag-beleid-tabel{font-size:.8rem}.diag-beleid-tabel th,.diag-beleid-tabel td{padding:5px 4px}}
+
+@media (max-width: 640px){.diag-kolommen{grid-template-columns:1fr}}
+
+@media (max-width: 640px){.diag-beleid-tabel{font-size:.8rem}.diag-beleid-tabel th,.diag-beleid-tabel td{padding:5px 4px}}

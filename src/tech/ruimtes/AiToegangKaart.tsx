@@ -15,7 +15,7 @@ import {
 } from '../../../shared/ai-delegatie';
 import type { AiDelegatieWeergave, ToegangRegel } from '../ruimtes-api';
 import { restTekst, type Taal } from './teksten';
-import './ai-toegang.css';
+import './ruimtes.css';
 
 export type AiKaartGroep = { sleutel: string; agent: string | null; naam: string; verbindingen: ToegangRegel[]; delegatie: AiDelegatieWeergave | null };
 export type AiOpslaan = { sleutel: string; naam: string; termijn: AiTermijn; minuten?: number; eindOp?: number | null; regels: AiRegels };

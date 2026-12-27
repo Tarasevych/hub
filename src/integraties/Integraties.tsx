@@ -19,7 +19,6 @@ import LokaleGenerator from './LokaleGenerator';
 import MerkBronBeheer from './MerkBronBeheer';
 import GithubBeheerPaneel from './GithubBeheerPaneel';
 import './integraties.css';
-import './integraties-maquette.css';
 // UI-013: єдиний сучасний каталог CatalogusV2 (OPRUIM-001).
 import CatalogusV2 from './CatalogusV2';
 import { useVlag } from '../functievlag-lezen';

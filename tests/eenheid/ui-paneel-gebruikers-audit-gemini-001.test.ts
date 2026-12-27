@@ -221,7 +221,7 @@ export async function main(): Promise<number> {
     beheerConsoleTsx.includes("id='admin-devices-list'") &&
       beheerConsoleTsx.includes("data-label={tr(lang,'Подія / користувач'") &&
       consoleCss.includes('.admin-table article>span[data-label]::before') &&
-      consoleCss.includes('@media (max-width:520px)'),
+      consoleCss.includes('@media (max-width: 640px)'),
   );
 
   const voorNaarAchter = verplaatsen(STANDAARD_PLAATSING, 'google', 'apple');
@@ -248,7 +248,7 @@ export async function main(): Promise<number> {
   // 6. Локальний майстер підключень CatalogusV2 та виправлення api.*/verbindingen
   const catalogusTsx = lees('src/integraties/CatalogusV2.tsx');
   const integratiesCss = lees('src/integraties/integraties.css');
-  const integratiesMaquetteCss = lees('src/integraties/integraties-maquette.css');
+  const integratiesMaquetteCss = integratiesCss;
   const apiPlatformTsx = lees('src/ApiPlatformWeergave.tsx');
   const apiSleutelsCss = lees('src/api-sleutels-maquette.css');
   const apiWeergaveCss = lees('src/api-platform-weergave.css');

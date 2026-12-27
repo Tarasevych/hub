@@ -28,9 +28,10 @@ div.ut-problemen[data-ut-problemen] .ut-knop{margin-left:auto;min-height:44px}
 .ut-vereisten ul{margin:6px 0 2px;padding-left:18px;font-size:.84rem;color:var(--ut-muted)}
 .ut-log-wie{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.84rem;color:var(--ut-muted);margin:0 0 8px}
 .ut-log-wie b{color:var(--ut-text);font-weight:600}
-@media (max-width:480px){.ut-betrokkenen{grid-template-columns:1fr}div.ut-problemen[data-ut-problemen] .ut-knop{margin-left:0;width:100%}}
 div.ut-problemen[data-ut-problemen]>span{display:grid;gap:2px;flex:1 1 240px;min-width:0}
 div.ut-problemen[data-ut-problemen]>span small{color:var(--ut-muted);overflow-wrap:anywhere}
 div.ut-problemen[data-ut-problemen]>svg{width:18px;height:18px;color:var(--ut-warn);flex:none}
 /* Tikdoel ≥44 px voor de filterknoppen van Історія (bugfix, ook zonder vlag). */
 #ut-paneel-historie button.ut-chip{min-height:44px}
+
+@media (max-width: 640px){.ut-betrokkenen{grid-template-columns:1fr}div.ut-problemen[data-ut-problemen] .ut-knop{margin-left:0;width:100%}}

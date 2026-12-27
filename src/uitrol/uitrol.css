@@ -10,7 +10,6 @@ html.theme-dark .ut-root{--ut-bg:var(--panel,#111827);--ut-bg2:var(--surface,#0b
 .ut-root h1,.ut-root h2,.ut-root h3,.ut-root p{margin:0}
 .ut-mono,.ut-root code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
 .ut-root code{overflow-wrap:anywhere}
-
 /* kop + tabbladen */
 .ut-hoofd{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
 .ut-hoofd :is(h1,h2){display:flex;align-items:center;gap:8px;font-size:1.35rem;margin:0}
@@ -28,12 +27,9 @@ html.theme-dark .ut-root{--ut-bg:var(--panel,#111827);--ut-bg2:var(--surface,#0b
 .ut-melding{display:grid;gap:8px}
 .ut-notice{padding:10px 14px;border-radius:10px;border:1px solid var(--ut-ok);background:var(--ut-ok-bg);color:var(--ut-text)}
 .ut-notice[data-ok="false"]{border-color:var(--ut-err);background:var(--ut-err-bg)}
-
 /* indeling Огляд */
 .ut-raster{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
-@media (min-width:1040px){.ut-raster{grid-template-columns:minmax(0,1fr) 320px;align-items:start}.ut-zijkant{position:sticky;top:12px}}
 .ut-hoofdkolom,.ut-zijkant{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
-
 /* kaarten */
 .ut-kaart{background:var(--ut-bg);border:1px solid var(--ut-line);border-radius:14px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
 .ut-kaart>h2{font-size:1rem}
@@ -50,8 +46,6 @@ html.theme-dark .ut-root{--ut-bg:var(--panel,#111827);--ut-bg2:var(--surface,#0b
 .ut-fout{color:var(--ut-err);font-size:.9rem}
 .ut-draai,.spin{animation:ut-draai 1s linear infinite}
 @keyframes ut-draai{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.ut-draai,.spin{animation-duration:3s}}
-
 /* knoppen */
 .admin-uitrol .ut-knop,.ut-root a.ut-knop{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--tik-hoogte,40px);padding:7px 12px;border-radius:10px;border:1px solid var(--ut-line);background:var(--ut-bg);color:var(--ut-text);font:inherit;font-size:.9rem;cursor:pointer;text-decoration:none;transition:background-color 120ms ease,border-color 120ms ease,transform 100ms ease}
 .admin-uitrol .ut-knop:hover:not(:disabled){background:var(--ut-bg2)}
@@ -69,14 +63,12 @@ html.theme-dark .ut-root{--ut-bg:var(--panel,#111827);--ut-bg2:var(--surface,#0b
 .ut-acties{display:flex;gap:8px;flex-wrap:wrap}
 .ut-snel{display:grid;gap:8px}
 .ut-snel .ut-knop{justify-content:flex-start}
-
 /* statusbadges */
 .ut-badge{display:inline-block;text-align:center;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:700;font-style:normal;background:var(--ut-bg2);color:var(--ut-muted);white-space:nowrap}
 .ut-badge[data-staat="klaar"]{background:var(--ut-ok-bg);color:var(--ut-ok)}
 .ut-badge[data-staat="bezig"]{background:var(--ut-info-bg);color:var(--ut-info)}
 .ut-badge[data-staat="mislukt"],.ut-badge[data-staat="geweigerd"]{background:var(--ut-err-bg);color:var(--ut-err)}
 .ut-badge[data-staat="afgebroken"],.ut-badge[data-staat="gestopt"]{background:var(--ut-warn-bg);color:var(--ut-warn)}
-
 /* vier fasen */
 .ut-fasen{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;counter-reset:fase}
 .ut-fasen li{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;position:relative;color:var(--ut-muted);font-size:.85rem;font-weight:600}
@@ -90,7 +82,6 @@ html.theme-dark .ut-root{--ut-bg:var(--panel,#111827);--ut-bg2:var(--surface,#0b
 .ut-fasen li[data-stand="actief"],.ut-fasen li[data-stand="ok"]{color:var(--ut-text)}
 .ut-fasen li[data-stand="fout"] .ut-fase-bol{background:var(--ut-err-bg);border-color:var(--ut-err);color:var(--ut-err)}
 .ut-fasen li[data-stand="fout"]{color:var(--ut-err)}
-
 /* voortgang */
 .ut-voortgang{display:flex;align-items:center;gap:10px}
 .ut-voortgang-balk{flex:1;height:10px;background:var(--ut-bg2);border:1px solid var(--ut-line);border-radius:999px;overflow:hidden}
@@ -99,7 +90,6 @@ html.theme-dark .ut-root{--ut-bg:var(--panel,#111827);--ut-bg2:var(--surface,#0b
 .ut-voortgang[data-staat="mislukt"] .ut-voortgang-balk i,.ut-voortgang[data-staat="geweigerd"] .ut-voortgang-balk i{background:var(--ut-err)}
 .ut-voortgang[data-staat="afgebroken"] .ut-voortgang-balk i{background:var(--ut-warn)}
 .ut-voortgang b{font-variant-numeric:tabular-nums;min-width:3.2ch;text-align:right}
-
 /* uitkomst / waarschuwing */
 .ut-uitkomst,.ut-waarschuwing{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:1px solid var(--ut-line);background:var(--ut-bg2)}
 .ut-uitkomst>svg,.ut-waarschuwing>svg{width:22px;height:22px;flex:none;margin-top:1px}
@@ -118,7 +108,6 @@ html.theme-dark .ut-root{--ut-bg:var(--panel,#111827);--ut-bg2:var(--surface,#0b
 .ut-waarschuwing .ut-knop{margin-top:8px}
 .ut-wacht{display:flex;align-items:center;gap:8px;color:var(--ut-info);font-size:.9rem}
 .ut-wacht svg{width:16px;height:16px}
-
 /* deelstappen */
 .ut-delen{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .ut-delen li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px}
@@ -133,8 +122,6 @@ html.theme-dark .ut-root{--ut-bg:var(--panel,#111827);--ut-bg2:var(--surface,#0b
 .ut-deel-tekst small{color:var(--ut-muted);font-size:.8rem;overflow-wrap:anywhere}
 .ut-deel-stand{font-size:.78rem;color:var(--ut-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 .ut-delen-compact li{padding:5px 8px}
-@media (max-width:520px){.ut-delen li{grid-template-columns:22px minmax(0,1fr)}.ut-deel-stand{grid-column:2}}
-
 /* terminal */
 /* UITROL-002: de terminal heeft eigen tokens; [data-licht] (thema «licht», of «site» op de lichte site) zet ze om. Контраст «наживо»: білий текст на суцільному зеленому. */
 .ut-terminal{--ut-term-rand:#1e293b;--ut-term-laag:rgba(255,255,255,.05);--ut-term-lijn:rgba(255,255,255,.08);--ut-term-knop-lijn:rgba(255,255,255,.18);--ut-term-knop-hover:rgba(255,255,255,.08);--ut-term-knop-aan:rgba(255,255,255,.14);--ut-term-knop-tekst:#cbd5e1;--ut-term-faint:#94a3b8;--ut-term-muted:#7c8a9a;
@@ -142,7 +129,14 @@ html.theme-dark .ut-root{--ut-bg:var(--panel,#111827);--ut-bg2:var(--surface,#0b
 .ut-terminal[data-licht]{--ut-term-bg:#f8fafc;--ut-term-text:#0f172a;--ut-term-rand:var(--ut-line);--ut-term-laag:rgba(15,23,42,.04);--ut-term-lijn:rgba(15,23,42,.1);--ut-term-knop-lijn:rgba(15,23,42,.2);--ut-term-knop-hover:rgba(15,23,42,.06);--ut-term-knop-aan:rgba(15,23,42,.12);--ut-term-knop-tekst:var(--ut-text);--ut-term-faint:#475569;--ut-term-muted:#64748b}
 .ut-terminal[data-thema="site"]{--ut-term-bg:var(--ut-bg2);--ut-term-text:var(--ut-text);--ut-term-rand:var(--ut-line)}
 .ut-terminal[data-thema="site"]:not([data-licht]){--ut-term-bg:color-mix(in srgb,var(--ut-bg2) 85%,#000)}
-.ut-terminal[data-licht] .ut-k-tag{color:#0e7490}.ut-terminal[data-licht] .ut-k-cmd{color:#6d28d9}.ut-terminal[data-licht] .ut-k-pad{color:#0369a1}.ut-terminal[data-licht] .ut-k-vlag{color:#a21caf}.ut-terminal[data-licht] .ut-k-versie{color:#be185d}.ut-terminal[data-licht] .ut-k-tekst{color:#4d7c0f}.ut-terminal[data-licht] .ut-k-sleutel{color:#4338ca}.ut-terminal[data-licht] .ut-k-url{color:#0369a1;text-decoration-color:rgba(3,105,161,.4)}
+.ut-terminal[data-licht] .ut-k-tag{color:#0e7490}
+.ut-terminal[data-licht] .ut-k-cmd{color:#6d28d9}
+.ut-terminal[data-licht] .ut-k-pad{color:#0369a1}
+.ut-terminal[data-licht] .ut-k-vlag{color:#a21caf}
+.ut-terminal[data-licht] .ut-k-versie{color:#be185d}
+.ut-terminal[data-licht] .ut-k-tekst{color:#4d7c0f}
+.ut-terminal[data-licht] .ut-k-sleutel{color:#4338ca}
+.ut-terminal[data-licht] .ut-k-url{color:#0369a1;text-decoration-color:rgba(3,105,161,.4)}
 .ut-terminal[data-licht] .ut-regel-nr,.ut-terminal[data-licht] .ut-regel-tijd{color:var(--ut-term-muted)}
 .ut-terminal[data-licht] .ut-regel:hover{background:rgba(15,23,42,.04)}
 .ut-terminal-balk{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:8px 10px;background:var(--ut-term-laag);border-bottom:1px solid var(--ut-term-lijn)}
@@ -159,13 +153,11 @@ html.theme-dark .ut-root{--ut-bg:var(--panel,#111827);--ut-bg2:var(--surface,#0b
 .ut-terminal-voortgang small{color:var(--ut-term-faint)}
 .ut-terminal-voortgang-nu{flex:1 1 auto;min-width:0}
 .ut-terminal-voortgang-totaal{flex:0 1 auto;margin-left:auto;color:var(--ut-term-faint);text-align:right}
-@media (max-width:640px){.ut-terminal-voortgang-totaal{margin-left:0;text-align:left}}
 .ut-terminal-titel{display:inline-flex;align-items:center;gap:8px;font-size:.82rem;font-weight:600}
 .ut-terminal-titel i{width:9px;height:9px;border-radius:50%;background:#64748b}
 .ut-terminal[data-live="true"] .ut-terminal-titel i{background:var(--ok-vlak);box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:ut-puls 1.6s infinite}
 .ut-terminal-titel b{font-size:.7rem;padding:1px 7px;border-radius:999px;background:var(--ok-vlak,#15803d);color:var(--text-on-vlak,#fff);text-transform:uppercase;letter-spacing:.04em;font-weight:700}
 @keyframes ut-puls{70%{box-shadow:0 0 0 7px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
-@media (prefers-reduced-motion:reduce){.ut-terminal[data-live="true"] .ut-terminal-titel i{animation:none}}
 .ut-terminal-knoppen{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .ut-terminal-schakel{display:inline-flex;align-items:center;gap:6px;font-size:.75rem;color:var(--ut-term-faint)}
 .admin-uitrol .ut-terminal-knoppen button{min-height:30px;padding:3px 9px;border-radius:8px;border:1px solid var(--ut-term-knop-lijn);background:transparent;color:var(--ut-term-knop-tekst);font-size:.78rem}
@@ -182,11 +174,8 @@ html.theme-dark .ut-root{--ut-bg:var(--panel,#111827);--ut-bg2:var(--surface,#0b
 .ut-regel[data-niveau="error"] .ut-regel-tekst{color:var(--fout);font-weight:600}
 .ut-cursor .ut-regel-tekst{animation:ut-knip 1s steps(2) infinite;color:var(--ut-term-faint)}
 @keyframes ut-knip{50%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.ut-cursor .ut-regel-tekst{animation:none}}
 .ut-terminal-leeg{padding:14px 12px;color:var(--ut-term-faint);font-family:inherit}
 .admin-uitrol .ut-terminal-meer{display:block;width:calc(100% - 20px);margin:0 10px 6px;padding:5px;border:1px dashed var(--ut-term-knop-lijn);border-radius:8px;background:transparent;color:var(--info);font-size:.78rem;cursor:pointer}
-@media (max-width:520px){.ut-regel{grid-template-columns:4ch minmax(0,1fr)}.ut-regel-tijd{display:none}.ut-terminal-schakel{display:none}}
-
 /* geschiedenis: filters + tabel */
 .ut-filters{display:grid;gap:10px}
 .ut-zoek{display:flex;align-items:center;gap:8px;border:1px solid var(--ut-line);border-radius:10px;padding:0 10px;background:var(--ut-bg2)}
@@ -210,8 +199,8 @@ html.theme-dark .ut-root{--ut-bg:var(--panel,#111827);--ut-bg2:var(--surface,#0b
 .admin-uitrol button.ut-rij:hover,.admin-uitrol .ut-rij[data-actief="true"]{background:var(--ut-bg2)}
 .admin-uitrol .ut-rij:focus-visible{outline:2px solid var(--ut-accent);outline-offset:-2px}
 .ut-rij small{display:block;color:var(--ut-muted);font-size:.75rem}
-.ut-rij-kop{background:var(--ut-bg2)!important;color:var(--ut-muted)!important;font-size:.75rem!important;font-weight:700;text-transform:uppercase;letter-spacing:.04em;cursor:default!important}
-.ut-rij-statisch{cursor:default!important;grid-template-columns:minmax(160px,1.6fr) 120px 110px minmax(120px,1fr)!important}
+.ut-rij-kop.ut-rij-kop{background:var(--ut-bg2);color:var(--ut-muted);font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;cursor:default}
+.ut-rij-statisch.ut-rij-statisch{cursor:default;grid-template-columns:minmax(160px,1.6fr) 120px 110px minmax(120px,1fr)}
 .ut-rij-statisch[data-staat="klaar"] span:nth-child(2){color:var(--ut-ok)}
 .ut-rij-statisch[data-staat="mislukt"] span:nth-child(2){color:var(--ut-err);font-weight:700}
 .ut-reden{overflow-wrap:anywhere;color:var(--ut-muted)}
@@ -220,22 +209,13 @@ html.theme-dark .ut-root{--ut-bg:var(--panel,#111827);--ut-bg2:var(--surface,#0b
 .admin-uitrol .ut-rij[data-staat="klaar"]{border-left:3px solid var(--ut-ok)}
 .admin-uitrol .ut-rij[data-staat="bezig"]{border-left:3px solid var(--ut-info)}
 .admin-uitrol .ut-rij[data-staat="afgebroken"]{border-left:3px solid var(--ut-warn)}
-@media (max-width:860px){
-  .ut-rij-kop{display:none!important}
-  .admin-uitrol .ut-rij{grid-template-columns:1fr 1fr;gap:6px 12px}
-  .ut-rij>span[data-label]::before{content:attr(data-label);display:block;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--ut-muted)}
-  .ut-rij>.ut-reden{grid-column:1/-1}
-  .ut-rij-statisch{grid-template-columns:1fr 1fr!important}
-}
 .ut-pagina{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:.88rem;color:var(--ut-muted)}
-
 /* lade met details */
 .ut-lade-schaduw{position:fixed;inset:0;z-index:450;background:rgba(2,6,23,.5);display:flex;justify-content:flex-end}
 .ut-lade{width:min(760px,100%);height:100%;overflow:auto;background:var(--ut-bg);padding:16px;display:grid;gap:12px;align-content:start;box-shadow:-8px 0 30px rgba(0,0,0,.25)}
 .ut-lade>header{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-16px;margin:-16px -16px 0;padding:14px 16px;background:var(--ut-bg);border-bottom:1px solid var(--ut-line);z-index:2}
 .ut-detail{display:grid;gap:14px;min-width:0}
 .ut-detail-raster{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
-@media (min-width:760px){.ut-detail-raster{grid-template-columns:1fr 1fr}}
 .ut-dl{display:grid;grid-template-columns:minmax(90px,max-content) minmax(0,1fr);gap:6px 14px;margin:0;font-size:.88rem}
 .ut-dl dt{color:var(--ut-muted)}
 .ut-dl dd{margin:0;overflow-wrap:anywhere}
@@ -249,7 +229,6 @@ html.theme-dark .ut-root{--ut-bg:var(--panel,#111827);--ut-bg2:var(--surface,#0b
 .ut-events li[data-niveau="error"]::before{background:var(--ut-err)}
 .ut-events li[data-niveau="warn"]::before{background:var(--ut-warn)}
 .ut-events time{color:var(--ut-muted);font-variant-numeric:tabular-nums}
-
 /* lijsten, formulieren */
 .ut-lijst{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .ut-lijst>li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;border-radius:10px;background:var(--ut-bg2);font-size:.9rem}
@@ -269,7 +248,6 @@ html.theme-dark .ut-root{--ut-bg:var(--panel,#111827);--ut-bg2:var(--surface,#0b
 .ut-afwijs{display:grid;gap:12px;margin-top:10px;padding:16px;border:1px solid color-mix(in srgb,var(--ut-err) 35%,var(--ut-line));border-radius:18px;
   background:linear-gradient(180deg,color-mix(in srgb,var(--ut-err-bg) 70%,transparent),var(--ut-bg) 120px);min-width:0;animation:ut-afwijs-in .18s ease-out}
 @keyframes ut-afwijs-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.ut-afwijs{animation:none}}
 .ut-afwijs-kop{display:flex;gap:12px;align-items:flex-start}
 .ut-afwijs-icoon{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--ut-err-bg);color:var(--ut-err)}
 .ut-afwijs-icoon svg{width:22px;height:22px}
@@ -304,7 +282,6 @@ html.theme-dark .ut-root{--ut-bg:var(--panel,#111827);--ut-bg2:var(--surface,#0b
 .admin-uitrol .ut-afwijs-tegel[data-voorstel][aria-pressed="true"] .ut-afwijs-tegel-keuze{color:#fff}
 .ut-afwijs-aanbevolen{display:inline-flex;align-items:center;gap:4px;font-size:.7rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--h)}
 .ut-afwijs-aanbevolen svg{width:12px;height:12px}
-@media (prefers-reduced-motion:reduce){.admin-uitrol .ut-afwijs-tegel{transition:none}.admin-uitrol .ut-afwijs-tegel:hover:not(:disabled){transform:none}}
 .ut-afwijs-veld-kop{display:inline-flex;align-items:center;gap:6px;padding:9px 12px 0;font-size:.78rem;font-weight:600;color:var(--ut-muted)}
 .ut-afwijs-veld-kop svg{width:14px;height:14px}
 .ut-afwijs-veld{display:grid;border:1px solid var(--ut-line);border-radius:14px;background:var(--ut-bg);overflow:hidden;transition:border-color .15s,box-shadow .15s}
@@ -427,7 +404,6 @@ html.theme-dark .ut-root{--ut-bg:var(--panel,#111827);--ut-bg2:var(--surface,#0b
 .ut-rv-best-lijst-tel [data-r='-']{color:var(--ut-err)}
 .ut-rv-best-oog{width:16px;height:16px;color:var(--ut-muted)}
 button[aria-current] .ut-rv-best-oog{color:var(--ut-info)}
-@media (prefers-reduced-motion:reduce){.ut-rv-best-lijst{animation:none}.ut-rv-best-alles-pijl{transition:none}}
 .ut-rv-best-strook{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:2px;margin:0 -2px;
   -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 24px),transparent)}
 .ut-rv-best-strook::-webkit-scrollbar{display:none}
@@ -443,8 +419,10 @@ button[aria-current] .ut-rv-best-oog{color:var(--ut-info)}
 .ut-rv-uitleg p{margin:0}
 .ut-rv-doen{display:flex;gap:8px;align-items:flex-start;padding:9px 11px;border-radius:10px;background:var(--ut-info-bg)}
 .ut-rv-doen>svg{width:17px;height:17px;flex:none;margin-top:1px;color:var(--ut-info)}
-.ut-rv-doen[data-o='ok']{background:var(--ut-ok-bg)}.ut-rv-doen[data-o='ok']>svg{color:var(--ut-ok)}
-.ut-rv-doen[data-o='let']{background:var(--ut-err-bg)}.ut-rv-doen[data-o='let']>svg{color:var(--ut-err)}
+.ut-rv-doen[data-o='ok']{background:var(--ut-ok-bg)}
+.ut-rv-doen[data-o='ok']>svg{color:var(--ut-ok)}
+.ut-rv-doen[data-o='let']{background:var(--ut-err-bg)}
+.ut-rv-doen[data-o='let']>svg{color:var(--ut-err)}
 .ut-rv-auteur{display:flex;gap:8px;margin:0;padding:10px 12px;border-radius:12px;border:1px dashed var(--ut-line);background:var(--ut-bg2)}
 .ut-rv-auteur>svg{width:18px;height:18px;flex:none;color:var(--ut-accent);margin-top:2px}
 .ut-rv-auteur div{display:grid;gap:3px;min-width:0}
@@ -472,7 +450,6 @@ button[aria-current] .ut-rv-best-oog{color:var(--ut-info)}
 .ut-rv-mod-meer dd{margin:0;overflow-wrap:anywhere}
 .ut-rv-mod-waarom{display:flex;gap:8px;margin:0;padding:8px 10px;border-radius:10px;background:var(--ut-ok-bg);font-size:.82rem}
 .ut-rv-mod-waarom svg{width:16px;height:16px;flex:none;color:var(--ut-ok);margin-top:1px}
-@media (prefers-reduced-motion:reduce){.ut-rv-mod-pijl{transition:none}}
 .ut-rv-mods li:first-child{border-top:0}
 .ut-rv-mod-naam{display:inline-flex;align-items:center;gap:7px;min-width:0}
 .ut-rv-mod-naam svg{width:16px;height:16px;flex:none;color:var(--ut-muted)}
@@ -541,7 +518,6 @@ ul.ut-problemen{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--ut-e
 .ut-checks li[data-ok="true"] svg{color:var(--ut-ok)}
 .ut-checks li[data-ok="false"] svg{color:var(--ut-err)}
 .ut-checks li[data-ok="n"] i{display:block;width:10px;height:10px;margin:4px;border-radius:50%;background:var(--ut-line)}
-
 /* upload-blok (UitrolMeester deel='archief') */
 .uitrol-meester-vast{display:grid;gap:10px}
 .uitrol-meester-vast h3{display:flex;align-items:center;gap:8px;font-size:1.05rem;margin:0}
@@ -550,8 +526,6 @@ ul.ut-problemen{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--ut-e
 .uitrol-meester-vast .uitrol-meester-bestand input{width:100%;padding:14px;border:2px dashed var(--ut-line);border-radius:12px;background:var(--ut-bg2);color:inherit;font:inherit}
 .uitrol-meester-vast .admin-uitrol-voorstel{background:var(--ut-bg2)}
 .uitrol-meester-vast .admin-uitrol-ja,.uitrol-meester-vast .admin-uitrol-knoppen button{min-height:44px}
-@media (max-width:640px){.ut-kaart{padding:12px;border-radius:12px}.ut-lade{padding:12px}.ut-fasen{gap:2px}.ut-fasen li{font-size:.75rem}.ut-hoofd :is(h1,h2){font-size:1.15rem}}
-
 /* terminal: syntaxiskleuren (de terminal is altijd donker) */
 .ut-k-tag{color:#67e8f9;font-weight:600}
 .ut-k-cmd{color:#c4b5fd;font-weight:600}
@@ -566,7 +540,14 @@ ul.ut-problemen{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--ut-e
 .ut-k-fout{color:var(--fout);font-weight:700}
 .ut-k-waarsch{color:var(--warn);font-weight:600}
 .ut-k-goed{color:var(--ok)}
-.ut-k-a-rood{color:var(--fout)}.ut-k-a-groen{color:var(--ok)}.ut-k-a-geel{color:var(--warn)}.ut-k-a-blauw{color:var(--info)}.ut-k-a-paars{color:#c084fc}.ut-k-a-cyaan{color:#22d3ee}.ut-k-a-dim{color:var(--muted)}.ut-k-a-vet{font-weight:700}
+.ut-k-a-rood{color:var(--fout)}
+.ut-k-a-groen{color:var(--ok)}
+.ut-k-a-geel{color:var(--warn)}
+.ut-k-a-blauw{color:var(--info)}
+.ut-k-a-paars{color:#c084fc}
+.ut-k-a-cyaan{color:#22d3ee}
+.ut-k-a-dim{color:var(--muted)}
+.ut-k-a-vet{font-weight:700}
 .ut-regel[data-niveau="error"]{background:rgba(239,68,68,.08)}
 .ut-regel[data-niveau="warn"]{background:rgba(245,158,11,.06)}
 .ut-notice{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
@@ -574,18 +555,14 @@ ul.ut-problemen{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--ut-e
 .admin-uitrol .ut-notice-x{display:grid;place-items:center;flex:none;width:26px;height:26px;border:0;border-radius:50%;background:transparent;color:var(--ut-muted);cursor:pointer}
 .admin-uitrol .ut-notice-x:hover{background:rgba(0,0,0,.08);color:var(--ut-text)}
 .ut-notice-x svg{width:14px;height:14px}
-
 /* terminal als scrollval: de pagina scrollt door zodra de terminal het einde bereikt; op aanraakschermen is hij lager, zodat er altijd pagina naast/onder te grijpen is */
 .ut-terminal-bak{overscroll-behavior:auto;-webkit-overflow-scrolling:touch}
-@media (pointer:coarse){.ut-terminal-bak:not([data-gezet]){max-height:min(300px,38dvh)!important}}
-
 /* levende kaart in rust: ingetogen, wacht op de volgende uitrol */
 .ut-live[data-idle]{padding:12px 16px;gap:8px;border-style:dashed;background:transparent}
 .ut-live[data-idle] .ut-kaart-kop h2{font-size:.98rem;color:var(--ut-muted)}
 .ut-live[data-idle] .ut-fasen{opacity:.55}
 .ut-live[data-idle] .ut-leeg{padding:0;font-size:.85rem}
 .ut-vorige-hint[data-ut-opschonen]{display:flex;align-items:center;gap:6px}
-
 /* «Причина» van een mislukte uitrol en de commitweergave (audit 18.10.2026, punten 2, 6, 10) — src/uitrol/Oorzaak.tsx, CommitTekst.tsx */
 .ut-uitkomst>div{min-width:0;flex:1}
 .ut-oorzaak{display:grid;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed color-mix(in srgb,var(--ut-err) 35%,transparent);min-width:0}
@@ -599,7 +576,6 @@ ul.ut-problemen{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--ut-e
 .ut-commit-let-op{display:inline-flex;align-items:center;gap:5px;color:var(--ut-warn);font-size:max(var(--tekst-mini),.85em);overflow-wrap:anywhere}
 .ut-commit-let-op svg{width:14px;height:14px;flex:none}
 .ut-commit-blok{display:flex;padding:8px 12px;border-radius:10px;background:var(--ut-warn-bg);border:1px solid var(--ut-warn);margin:8px 0}
-
 /* De schuifrij (.ut-tabs-wrap, .ut-tabs-pijl) staat sinds 21.10.2026 in src/ontwerp/tabbladen-rij.css (samen met TabsRij). */
 .ut-terminal-zone{font-size:.7rem;font-weight:500;opacity:.75;font-variant-numeric:tabular-nums}
 .ut-zone-keuzes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
@@ -609,7 +585,6 @@ ul.ut-problemen{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--ut-e
 .ut-zone-keuze small{color:var(--ut-muted);font-variant-numeric:tabular-nums}
 .ut-zone-keuze[data-actief]{border-color:var(--ut-info);background:var(--ut-info-bg)}
 .ut-zone-keuze:focus-within{outline:3px solid var(--ut-info);outline-offset:2px}
-
 /* «Обірвані спроби» (0081): pogingen die niet tot een installatie kwamen — etappe, percentage, reden en de mogelijke actie.
    Een regel die de BROWSER meldde krijgt een eigen rand, zodat ze nooit op een vaststelling van de server lijkt. */
 .ut-pogingen-blok{display:grid;gap:6px;margin-top:14px}
@@ -626,7 +601,6 @@ ul.ut-problemen{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--ut-e
 .ut-poging-reden small{display:block;margin-top:3px;color:var(--ut-muted);font-size:.76rem;overflow-wrap:anywhere}
 .ut-poging-reden small>svg{width:12px;height:12px;vertical-align:-2px;margin-right:3px}
 .ut-poging-acties{display:flex;gap:6px;flex-wrap:wrap}
-
 /* ---- UITROL-001 (09.11.2026) · конвеєр: acht knopen, geanimeerd; uitklapbaar naar onderdelen met tijd en duur ---- */
 .ut-conv{display:grid;gap:10px}
 .ut-conv-rij{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;position:relative;isolation:isolate}
@@ -673,7 +647,7 @@ ul.ut-problemen{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--ut-e
 .ut-conv-detail[data-stand="fout"] .ut-conv-detail-kop>svg{color:var(--ut-err)}
 .ut-conv-detail[data-stand="gestopt"] .ut-conv-detail-kop>svg{color:var(--ut-warn)}
 .ut-conv-detail-kop p{margin:2px 0 0;font-size:.86rem;color:var(--ut-muted);overflow-wrap:anywhere}
-.ut-conv-sub-tekst{color:var(--ut-text)!important}
+.ut-conv-sub-tekst.ut-conv-sub-tekst{color:var(--ut-text)}
 .ut-conv-onderdelen{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .ut-conv-onderdelen li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;font-size:.86rem}
 .ut-conv-onderdelen li>svg{width:16px;height:16px;color:var(--ut-muted)}
@@ -694,8 +668,6 @@ ul.ut-problemen{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--ut-e
 .ut-conv-let-op svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--ut-warn)}
 .ut-conv-nu{margin:0;font-size:.86rem;color:var(--ut-info)}
 .ut-live[data-idle] .ut-conv{opacity:.55}
-@media (prefers-reduced-motion:reduce){.ut-conv-rij li,.ut-conv-detail{animation:none}.ut-conv-rij li[data-stand="actief"] .ut-conv-bol{animation:none;transform:none}.ut-conv-rij::after{transition:none}.ut-conv-tikt{animation:none}}
-
 /* ---- UITROL-001 · stoppen + vertrouwensketen ---- */
 .ut-stop{display:grid;gap:6px;padding:10px 12px;border-radius:12px;border:1px dashed color-mix(in srgb,var(--ut-err) 45%,var(--ut-line));background:var(--ut-bg)}
 .ut-stop[data-te-laat]{border-style:solid;border-color:var(--ut-line)}
@@ -715,7 +687,6 @@ ul.ut-problemen{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--ut-e
 .ut-keten li>svg{width:16px;height:16px;margin-top:2px;color:var(--ut-muted)}
 .ut-keten li[data-ok="true"]>svg{color:var(--ut-ok)}
 .ut-keten li p{margin:1px 0 0;color:var(--ut-muted);overflow-wrap:anywhere}
-
 /* ---- UITROL-001 · terminal als venster: greep, knoppen, labels, schermvullend; emoji-terugval in het lettertype ---- */
 .ut-terminal{display:flex;flex-direction:column;min-width:0;transition:border-color .2s}
 .ut-terminal-bak{font-family:ui-monospace,"Cascadia Code","JetBrains Mono",SFMono-Regular,Menlo,Consolas,"Noto Sans Mono","DejaVu Sans Mono",monospace,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji";flex:1 1 auto;min-height:0}
@@ -730,7 +701,7 @@ ul.ut-problemen{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--ut-e
 .ut-terminal-greep:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 .ut-terminal[data-ingeklapt] .ut-terminal-balk{border-bottom:0}
 .ut-terminal[data-volledig]{position:fixed;inset:0;z-index:1000;border-radius:0;border:0;height:100dvh;max-height:100dvh}
-.ut-terminal[data-volledig] .ut-terminal-bak{height:auto!important;max-height:none!important;font-size:.86rem}
+.ut-terminal[data-volledig] .ut-terminal-bak.ut-terminal-bak{height:auto;max-height:none;font-size:.86rem}
 .ut-terminal[data-volledig] .ut-terminal-balk{padding:10px 14px}
 .ut-terminal-bak[data-labels] .ut-regel{grid-template-columns:5ch 8ch minmax(0,auto) minmax(0,1fr)}
 .ut-regel-tags{display:flex;gap:3px;align-items:flex-start;flex-wrap:nowrap;min-width:0;padding-top:2px}
@@ -755,7 +726,6 @@ ul.ut-problemen{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--ut-e
 .ut-tag[data-tag="systemd"]{--ut-tag:#94a3b8}
 .ut-tag[data-tag="fout"]{--ut-tag:#f87171}
 .ut-regel[data-tag="stop"]{background:rgba(245,158,11,.1)}
-
 /* UPD-010: приховування огляду без розмонтування, кумулятивна черга, фонове завантаження з GitHub та гнучкі права агентів */
 .ut-raster[hidden]{display:none}
 .ut-wachtrij-samenvatting{display:grid;gap:10px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--ut-accent) 45%,var(--ut-line));border-radius:14px;background:color-mix(in srgb,var(--ut-accent) 7%,var(--ut-bg));margin-bottom:12px}
@@ -774,80 +744,16 @@ ul.ut-problemen{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--ut-e
 .ut-gh-achtergrond-rij input{flex:1 1 200px;min-width:0;min-height:38px;padding:6px 10px;border:1px solid var(--ut-line);border-radius:10px;background:var(--ut-bg);color:var(--ut-text);font:inherit;font-size:.88rem}
 .ut-aantal-veld{margin-top:6px;max-width:260px}
 .ut-check-rij{display:inline-flex;align-items:center;gap:8px;font-size:.86rem;cursor:pointer}
-
 /* MOBIEL 21.10.2026 (stand «kleine-knop» < 40/44 px, «kleine-letter» < 12 px): tikvlak via min-height/padding = var(--tik-hoogte), geen opgeblazen iconen. */
-@media (max-width:700px){
-  .admin-uitrol .ut-knop,.ut-root a.ut-knop{min-height:var(--tik-hoogte)}
-}
 /* UITROL-001 mobiel: conveyor in twee rijen van vier; labels in de terminal smaller; venster-knoppen blijven tikbaar. */
-@media (max-width:760px){
-  .ut-conv-rij{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:14px}
-  .ut-conv-rij::before,.ut-conv-rij::after{display:none}
-  .ut-conv-bol{width:38px;height:38px}
-  .ut-conv-pict{width:17px;height:17px}
-  .ut-conv-tekst b{font-size:.7rem;white-space:normal;overflow:visible;line-height:1.15;hyphens:manual;padding:0 2px}
-  .ut-conv-sub{font-size:.66rem}
-  .ut-keten summary small{font-size:.74rem}
-}
-@media (max-width:520px){
-  .ut-terminal-bak[data-labels] .ut-regel{grid-template-columns:4ch minmax(0,auto) minmax(0,1fr)}
-  .ut-tag{max-width:none;width:7px;min-width:7px;height:14px;padding:0;font-size:0;border-radius:4px;background:var(--ut-tag,#64748b);border-color:transparent;margin-top:2px}
-  .ut-regel-tags{gap:3px;padding-top:1px}
-  .admin-uitrol .ut-terminal-knoppen .ut-terminal-icoon{width:36px;min-width:36px;min-height:36px}
-  .ut-terminal-greep{height:18px}
-}
 /* UITROL-002: afgebroken pogingen in «Останні розгортання» (naast de runs) · обриви в «Останні розгортання» */
 .ut-recent>li[data-ut-recent-poging],.ut-recent>li:has(>.ut-recent-acties){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .ut-recent>li[data-ut-recent-poging]>button,.ut-recent>li:has(>.ut-recent-acties)>button{flex:1 1 240px}
 .ut-recent>li[data-ut-recent-poging] small{display:inline-flex;align-items:center;gap:4px;color:var(--ut-muted)}
 .ut-recent>li[data-ut-recent-poging] small svg{width:13px;height:13px;color:var(--ut-warn)}
 .ut-recent-acties{display:flex;gap:6px;padding:0 10px 0 0;flex-wrap:wrap}
-@media (max-width:520px){.ut-recent-acties{padding:0 10px 8px}}
 /* SEC-PAKKET-001 · telefoon: oordeel en pijl op de eerste regel, de zin eronder over de volle breedte (mobiele laag, aan het eind). */
-@media (max-width:560px){
-  .ut-rode-vlaggen{padding:12px 10px 12px 14px}
-  .ut-rv-held{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px 12px;align-items:center}
-  .ut-rv-held-tekst{display:contents}
-  .ut-rv-staat,.ut-rv-tellers{grid-column:1/-1}
-  .ut-rv-ring{width:64px;height:64px}
-  .ut-rv-rij{flex-wrap:wrap;row-gap:6px;padding:9px}
-  .ut-rv-kort{flex-basis:calc(100% - 48px)}
-  .ut-rv-rechts{flex-basis:100%;box-sizing:border-box;min-width:0;padding-left:48px;flex-wrap:wrap;row-gap:4px}
-  .ut-rv-pijl{margin-left:auto}
-  .ut-rv-oordeel{margin-right:auto}
-  .ut-rv-uitleg{padding:0 10px 10px}
-  .ut-rv-keuze{padding:0 10px 4px}
-  .ut-rv-bestanden{margin:0 10px 8px}
-  .ut-rv-best-naam b{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
-  .ut-rv-best-naam small code,.ut-rv-best-scheid{display:none}
-  .ut-rv-best-icoon{width:34px;height:34px}
-  .admin-uitrol .ut-rv-best-nav button{width:30px;height:30px}
-  .ut-rv-best-kop{grid-template-columns:auto minmax(0,1fr)}
-  .ut-rv-best-nav{grid-column:1/-1;justify-content:flex-end}
-  .admin-uitrol .ut-rv-best-lijst button{grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:8px}
-  .ut-rv-best-lijst .ut-rv-best-oog{display:none}
-  .ut-rv-best-lijst-naam b{font-size:.82rem}
-  .ut-rv-best-lijst-tel{flex-direction:column;align-items:flex-end;gap:0;font-size:.72rem}
-  .ut-rv-voorna li{grid-template-columns:1fr}
-  .ut-rv-pijl-rechts{transform:rotate(90deg);justify-self:center}
-}
-
 /* SEC-PAKKET-001 · вікно відхилення на телефоні: кнопки на всю ширину, головна зверху. Afwijsvenster op de telefoon. */
-@media (max-width:560px){
-  .ut-afwijs{padding:14px 12px;border-radius:16px}
-  .ut-afwijs-acties{flex-direction:column;align-items:stretch}
-  .admin-uitrol .ut-afwijs-acties .ut-knop{justify-content:center;width:100%}
-  .ut-afwijs-raster{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ut-rv-mod-versies{margin-left:23px}
-  .ut-rv-mod summary{justify-content:flex-start}
-  .ut-rv-mod-meer{padding-left:12px}
-  .admin-uitrol .ut-afwijs-tegel{grid-template-columns:minmax(0,1fr);gap:8px;padding:10px;align-items:start}
-  .admin-uitrol .ut-afwijs-tegel .ut-afwijs-tegel-keuze{position:absolute;top:8px;right:8px}
-  .admin-uitrol .ut-afwijs-tegel[data-voorstel]{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
-  .admin-uitrol .ut-afwijs-tegel[data-voorstel] .ut-afwijs-tegel-keuze{position:static}
-  .ut-afwijs-waar li{font-size:.74rem;padding:2px 8px 2px 6px}
-}
-
 /* UPD-011: персональні ключі адміністраторів, 3-чинникова довіра та реєстр вибіркового відкликання випусків */
 .ut-3f-kaart,.ut-sel-kaart{display:grid;gap:12px}
 .ut-3f-lock{display:inline-flex;align-items:center;gap:8px;margin:0;padding:8px 12px;border-radius:10px;background:var(--ut-bg2);border:1px solid var(--ut-line);font-size:.86rem;color:var(--ut-text)}
@@ -892,10 +798,6 @@ ul.ut-problemen{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--ut-e
 .ut-sel-details ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;font-size:.82rem}
 .ut-sel-opdracht{display:grid;gap:6px}
 .ut-sel-opdracht pre{margin:0;padding:10px;border-radius:10px;background:var(--ut-bg2);border:1px solid var(--ut-line);white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem;font-family:ui-monospace,Menlo,Consolas,monospace}
-@media (max-width:640px){
-  .ut-3f-code-rij{grid-template-columns:1fr}
-}
-
 /* UPD-013: панель розподіленого зашифрованого зберігання Шаміра (k-з-n) — лише змінні теми CSS */
 .ut-vo-kaart{display:grid;gap:12px}
 .ut-vo-status{display:grid;gap:6px;padding:12px 14px;border-radius:12px;border:1px solid var(--ut-line);background:var(--ut-bg2)}
@@ -931,12 +833,6 @@ ul.ut-problemen{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--ut-e
 .ut-vo-meta b{color:var(--ut-text)}
 .ut-vo-rotaties{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
 .ut-vo-rotaties li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:9px;border:1px solid var(--ut-line);background:var(--ut-bg);font-size:.83rem}
-@media (max-width:640px){
-  .ut-vo-drempel-badge{margin-left:0}
-}
-
-
-
 /* Порожній конвеєр: тільки значки, без підписів і стану «очікує» · lege lopende band: alleen pictogrammen */
 .ut-conv[data-leeg] .ut-conv-tekst{display:none}
 .ut-conv[data-leeg]{opacity:.7}
@@ -950,5 +846,863 @@ ul.ut-problemen{margin:0;padding-left:20px;display:grid;gap:4px;color:var(--ut-e
 .ut-kopieer-tip.is-fout{color:var(--fout,#b91c1c);border-color:var(--fout,#b91c1c)}
 .admin-uitrol .ut-terminal-knoppen .ut-terminal-thema{width:30px;min-width:30px;padding:0;justify-content:center}
 .admin-uitrol .ut-terminal-knoppen .ut-terminal-thema span{display:none}
-.ut-terminal-bak[data-compact]{overflow:hidden!important;overscroll-behavior:auto;touch-action:pan-y}
-.ut-terminal-knoppen{gap:8px!important;padding-left:6px;margin-left:6px;border-left:1px solid var(--ut-rand,rgba(128,128,128,.35))}
+.ut-terminal-bak.ut-terminal-bak[data-compact]{overflow:hidden;overscroll-behavior:auto;touch-action:pan-y}
+.ut-terminal-knoppen.ut-terminal-knoppen{gap:8px;padding-left:6px;margin-left:6px;border-left:1px solid var(--ut-rand,rgba(128,128,128,.35))}
+/* Venster «Додати агента»: blokken van alle agents, termijn, «Інший спосіб». Hoort bij AgentToevoegen.tsx. */
+.ut-agentvenster{width:min(720px,100%)}
+.ut-agentvenster header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
+.ut-agentvenster header:not(:has(>.ut-icoon-knop:first-child:not(.ut-sluit))){grid-template-columns:minmax(0,1fr) auto}
+.ut-agentvenster h3{min-width:0}
+/* Eén centrale stijl voor sluit-/terugknoppen: exact gecentreerd icoon, 36 px aanraakdoel */
+.admin-uitrol .ut-icoon-knop{display:inline-grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;border:1px solid var(--ut-line);background:var(--ut-bg2);color:var(--ut-muted);cursor:pointer;line-height:0;flex:none}
+.admin-uitrol .ut-icoon-knop:hover{background:var(--ut-bg);color:var(--ut-text);border-color:var(--ut-info)}
+.admin-uitrol .ut-icoon-knop.ut-sluit:hover{background:var(--ut-err-bg);color:var(--ut-err);border-color:var(--ut-err)}
+.ut-icoon-knop svg{width:18px;height:18px;display:block}
+.ut-agenttegels{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.ut-agenttegel{display:grid;gap:10px;align-content:start;padding:12px;border:1px solid var(--ut-line);border-radius:14px;background:var(--ut-bg2);min-width:0;max-width:100%;overflow-wrap:anywhere}
+.ut-agenttegel[data-recht="ja"]{border-color:var(--ut-ok);background:linear-gradient(0deg,var(--ut-ok-bg),transparent 70%),var(--ut-bg2)}
+.ut-agenttegel-kop{display:flex;gap:12px;align-items:center;min-width:0}
+.ut-agenttegel-kop>div{display:grid;gap:2px;min-width:0}
+.ut-agenttegel-kop b{overflow-wrap:anywhere}
+.ut-agenttegel-sub{font-size:.76rem;color:var(--ut-muted);overflow-wrap:anywhere}
+.ut-agenttegel-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ut-agenttegel-nb{display:flex;gap:8px;align-items:flex-start;margin:0;padding:8px 10px;border-radius:10px;background:var(--ut-info-bg);color:var(--ut-text);font-size:.82rem}
+.ut-agenttegel-nb[data-toon="warn"]{background:var(--ut-warn-bg)}
+.ut-agenttegel-nb svg{width:15px;height:15px;flex:none;margin-top:2px;color:var(--ut-info)}
+.ut-agenttegel-nb a{display:inline-flex;align-items:center;gap:3px;color:var(--ut-info)}
+.ut-agenttegel-nb a svg{width:12px;height:12px;margin:0}
+.ut-agenttegel-wijzig{display:grid;gap:8px;padding:8px;border-radius:10px;border:1px dashed var(--ut-line)}
+.admin-uitrol .ut-chips-keuze button[data-onbepaald]{display:inline-flex;align-items:center;gap:5px}
+.ut-chips-keuze button svg{width:14px;height:14px}
+.ut-keuzekaarten{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:280px;overflow:auto}
+.admin-uitrol .ut-keuzekaart{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:1px solid var(--ut-line);border-radius:12px;background:var(--ut-bg2);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.admin-uitrol .ut-keuzekaart>span{display:grid;gap:2px;min-width:0}
+.admin-uitrol .ut-keuzekaart b{overflow:hidden;text-overflow:ellipsis;font-size:.88rem}
+.admin-uitrol .ut-keuzekaart:hover:not(:disabled){border-color:var(--ut-info)}
+.admin-uitrol .ut-keuzekaart[data-gekozen]{border-color:var(--ut-info);background:var(--ut-info-bg);box-shadow:0 0 0 2px var(--ut-info-bg)}
+.admin-uitrol .ut-keuzekaart:disabled{opacity:.55;cursor:not-allowed}
+.ut-keuzekaart small{display:flex;align-items:center;gap:4px;color:var(--ut-ok);font-size:.75rem}
+.ut-keuzekaart small svg{width:12px;height:12px}
+.ut-keuze-leeg{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px dashed var(--ut-line);border-radius:12px;color:var(--ut-muted)}
+.ut-keuze-leeg svg{width:20px;height:20px;color:var(--ut-info);flex:none}
+.ut-keuze-leeg b{color:var(--ut-text)}
+.ut-keuze-leeg p{margin:4px 0 0;font-size:.84rem}
+/* 20.10.2026: zoeken onder ALLE goedgekeurde accounts. Zonder dit viel iedereen voorbij de eerste 200 (alfabetisch) stil uit de lijst. */
+.ut-keuze-zoek{display:grid;gap:4px;margin:0 0 10px}
+.ut-keuze-zoek label{font-size:.78rem;font-weight:600;color:var(--ut-muted)}
+.ut-keuze-zoek input{width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border-radius:9px;border:1px solid var(--ut-line);background:var(--ut-bg);color:inherit}
+.ut-keuze-zoek small{font-size:.76rem;color:var(--ut-muted)}
+/* «Джерела статусу» (src/uitrol/Bronnen.tsx): kaart, lijst, tabel en detail. Kleuren uit de ut-variabelen (licht/donker); toestand altijd met pictogram + woord. */
+.ut-bronnen{min-width:0}
+.ut-bron-knoppen{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ut-bron-schakel{display:inline-flex;gap:0;border:1px solid var(--ut-line);border-radius:10px;overflow:hidden}
+.ut-bron-schakel .ut-knop{border:0;border-radius:0;min-height:34px}
+.ut-bron-schakel .ut-knop[aria-pressed=true]{background:var(--ut-info-bg);color:var(--ut-info)}
+.ut-bron-fout{color:var(--ut-err);background:var(--ut-err-bg);padding:8px 12px;border-radius:10px;font-size:.9rem}
+.ut-bron-samenvatting{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;padding:12px 14px;border-radius:12px;border:1px solid var(--ut-line);background:var(--ut-bg2)}
+.ut-bron-samenvatting>div{display:grid;gap:2px;min-width:0}
+.ut-bron-samenvatting b{font-size:.95rem;overflow-wrap:anywhere}
+.ut-bron-samenvatting[data-afw=warn]{border-color:var(--ut-warn)}
+.ut-bron-samenvatting[data-afw=error]{border-color:var(--ut-err)}
+.ut-bron-afw-tel{display:flex;align-items:center;gap:6px;align-self:end}
+.ut-bron-afw-tel svg{width:18px;height:18px;flex:none}
+.ut-bron-samenvatting[data-afw=ok] .ut-bron-afw-tel{color:var(--ut-ok)}
+.ut-bron-samenvatting[data-afw=warn] .ut-bron-afw-tel{color:var(--ut-warn)}
+.ut-bron-samenvatting[data-afw=error] .ut-bron-afw-tel{color:var(--ut-err)}
+.ut-bron-instellen{display:grid;gap:12px;padding:12px 14px;border:1px solid var(--ut-line);border-radius:12px;background:var(--ut-bg2)}
+.ut-bron-instellen label{display:grid;gap:6px;font-size:.9rem;font-weight:600}
+.ut-bron-instellen select{font:inherit;padding:7px 10px;border-radius:9px;border:1px solid var(--ut-line);background:var(--ut-bg);color:var(--ut-text);max-width:420px}
+.ut-bron-instellen small{font-weight:400}
+.ut-bron-waarschuwing{display:flex;gap:6px;align-items:flex-start;color:var(--ut-warn);background:var(--ut-warn-bg);padding:6px 10px;border-radius:8px;font-weight:400}
+.ut-bron-waarschuwing svg{width:16px;height:16px;flex:none;margin-top:1px}
+.ut-bron-afwijkingen{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ut-bron-afwijkingen li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;border:1px solid var(--ut-warn);background:var(--ut-warn-bg);color:var(--ut-text)}
+.ut-bron-afwijkingen li[data-ernst=error]{border-color:var(--ut-err);background:var(--ut-err-bg)}
+.ut-bron-afwijkingen li>svg{width:18px;height:18px;flex:none;margin-top:2px;color:var(--ut-warn)}
+.ut-bron-afwijkingen li[data-ernst=error]>svg{color:var(--ut-err)}
+.ut-bron-afwijkingen b{font-size:.9rem;overflow-wrap:anywhere}
+.ut-bron-afwijkingen p{margin:3px 0 0;font-size:.88rem;line-height:1.4}
+/* Kaart */
+.ut-bron-kaartvak{display:grid;gap:8px;min-width:0}
+.ut-bron-svg{width:100%;height:auto;max-height:620px;display:block;border:1px solid var(--ut-line);border-radius:12px;background:var(--ut-bg2);font-family:inherit}
+.ut-bron-kolom{font-size:12px;fill:var(--ut-muted);font-weight:600;letter-spacing:.02em}
+.ut-bron-rand path{fill:none;stroke:var(--ut-muted);stroke-width:1.4;opacity:.55;transition:opacity .15s,stroke .15s}
+.ut-bron-rand.actief path{stroke:var(--ut-accent);stroke-width:2.2;opacity:1}
+.ut-bron-rand.dim path{opacity:.12}
+.ut-bron-pijlkop{fill:var(--ut-muted);opacity:.7}
+.ut-bron-pijlkop.actief{fill:var(--ut-accent);opacity:1}
+.ut-bron-knoop{cursor:pointer;outline:none}
+.ut-bron-knoop rect{fill:var(--ut-bg);stroke:var(--ut-line);stroke-width:1.2;transition:stroke .15s}
+.ut-bron-knoop.ok rect{stroke:var(--ut-ok)}
+.ut-bron-knoop.warn rect{stroke:var(--ut-warn);stroke-width:2}
+.ut-bron-knoop.info rect{stroke:var(--ut-info)}
+.ut-bron-knoop.muted rect{stroke-dasharray:4 3}
+.ut-bron-knoop.hoofd rect{stroke-width:2.5;fill:var(--ut-info-bg)}
+.ut-bron-knoop.gekozen rect,.ut-bron-knoop:focus-visible rect{stroke:var(--ut-accent);stroke-width:3}
+.ut-bron-knoop:hover rect{filter:brightness(.97)}
+.ut-bron-naam{font-size:12.5px;font-weight:600;fill:var(--ut-text)}
+.ut-bron-waarde{font-size:12px;fill:var(--ut-muted);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.ut-bron-tag{font-size:12px;fill:var(--ut-info);font-weight:700}
+.ut-bron-ico{display:inline-flex;width:22px;height:22px;align-items:center;justify-content:center;color:var(--ut-muted)}
+.ut-bron-ico svg{width:18px;height:18px}
+.ut-bron-toestand{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.ut-bron-toestand svg{width:16px;height:16px;flex:none}
+.ut-bron-toestand.ok{color:var(--ut-ok)}
+.ut-bron-toestand.warn{color:var(--ut-warn)}
+.ut-bron-toestand.info{color:var(--ut-info)}
+.ut-bron-toestand.muted{color:var(--ut-muted)}
+.ut-bron-svg .ut-bron-toestand{width:20px;height:20px;justify-content:center}
+.ut-bron-svg .ut-bron-toestand.info svg{animation:ut-bron-draai 1.6s linear infinite}
+@keyframes ut-bron-draai{to{transform:rotate(360deg)}}
+/* Lijst */
+.ut-bron-lijst{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ut-bron-rij>button{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;padding:9px 12px;border-radius:10px;border:1px solid var(--ut-line);background:var(--ut-bg2);color:var(--ut-text);font:inherit;cursor:pointer;min-width:0}
+.ut-bron-rij.ok>button{border-left:4px solid var(--ut-ok)}
+.ut-bron-rij.warn>button{border-left:4px solid var(--ut-warn)}
+.ut-bron-rij.info>button{border-left:4px solid var(--ut-info)}
+.ut-bron-rij.muted>button{border-left:4px dashed var(--ut-line)}
+.ut-bron-rij.hoofd>button{background:var(--ut-info-bg)}
+.ut-bron-rij-tekst{display:grid;gap:2px;min-width:0}
+.ut-bron-rij-tekst b{font-size:.92rem}
+.ut-bron-rij-tekst small{color:var(--ut-muted);font-size:.8rem;overflow-wrap:anywhere}
+.ut-bron-rij-detail{padding:6px 12px 10px 46px;font-size:.86rem;display:grid;gap:4px}
+.ut-bron-rij-detail p{margin:0}
+/* Tabel */
+.ut-bron-tabelvak{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ut-bron-tabel{width:100%;border-collapse:collapse;font-size:.88rem;min-width:620px}
+.ut-bron-tabel th,.ut-bron-tabel td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--ut-line);vertical-align:top}
+.ut-bron-tabel th{color:var(--ut-muted);font-weight:600;font-size:.8rem}
+.ut-bron-tabel tr.hoofd td{background:var(--ut-info-bg)}
+/* Detail */
+.ut-bron-detail{display:grid;gap:10px;padding:12px 14px;border:1px solid var(--ut-accent);border-radius:12px;background:var(--ut-bg2)}
+.ut-bron-detail header{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.ut-bron-detail header div{flex:1;min-width:0;display:grid;gap:2px}
+.ut-bron-detail h3{font-size:1rem}
+.ut-bron-detail code{font-size:.78rem;color:var(--ut-muted)}
+.ut-bron-detail p{margin:0;font-size:.88rem;line-height:1.45}
+.ut-bron-detail .ut-dl{margin:0}
+.ut-bron-dl-paar{display:contents}
+/* Zijkant «Стан системи»: knop naar de kaart als de bronnen uiteenlopen (Zijkant.tsx). */
+.ut-stand-afw{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:7px 10px;border-radius:9px;border:1px solid var(--ut-warn);background:var(--ut-warn-bg);color:var(--ut-text);font:inherit;font-size:.85rem;cursor:pointer}
+.ut-stand-afw svg{width:16px;height:16px;flex:none;color:var(--ut-warn)}
+/* «Історія розгортань» — одна стрічка (22.10.2026, зона B). Токени з src/uitrol/uitrol.css (--ut-*) ← src/ontwerp/tokens.css.
+   Рядок = кнопка (aria-expanded), розгортання під ним; на ≤ 860 px — картка з підписами; тап ≥ 44 px. */
+.ut-tl{list-style:none;margin:0;padding:0;display:grid;gap:0;border:1px solid var(--ut-line);border-radius:12px;overflow:hidden;background:var(--ut-bg)}
+.ut-tl-item{border-bottom:1px solid var(--ut-line);border-left:3px solid transparent}
+.ut-tl-item:last-child{border-bottom:0}
+.ut-tl-item[data-staat="klaar"]{border-left-color:var(--ut-ok)}
+.ut-tl-item[data-staat="bezig"]{border-left-color:var(--ut-info)}
+.ut-tl-item[data-staat="mislukt"],.ut-tl-item[data-staat="geweigerd"],.ut-tl-item[data-staat="afgewezen"]{border-left-color:var(--ut-err)}
+.ut-tl-item[data-staat="afgebroken"],.ut-tl-item[data-staat="verlopen"],.ut-tl-item[data-staat="teruggedraaid"],.ut-tl-item[data-staat="autoterug"]{border-left-color:var(--ut-warn)}
+.ut-tl-item[data-open]{background:var(--ut-bg2)}
+.admin-uitrol .ut-tl-rij{display:grid;grid-template-columns:minmax(120px,1.1fr) 150px minmax(110px,1fr) 125px minmax(160px,2fr) 24px;gap:10px;align-items:center;width:100%;min-height:44px;text-align:left;padding:10px 12px;border:0;background:transparent;color:var(--ut-text);font:inherit;font-size:.88rem;cursor:pointer}
+.admin-uitrol .ut-tl-rij:hover{background:var(--ut-bg2)}
+.admin-uitrol .ut-tl-rij:focus-visible{outline:2px solid var(--ut-accent);outline-offset:-2px}
+.ut-tl-rij small{display:block;color:var(--ut-muted);font-size:.75rem}
+.ut-tl-rij>span{min-width:0;overflow-wrap:anywhere}
+.ut-tl-methode{display:flex;flex-direction:column;gap:2px}
+.ut-tl-methode svg{width:13px;height:13px;vertical-align:-2px;margin-right:3px}
+.ut-tl-pijl{width:18px;height:18px;color:var(--ut-muted);transition:transform .15s}
+.ut-tl-item[data-open] .ut-tl-pijl{transform:rotate(180deg)}
+.ut-badge[data-tl-staat="teruggedraaid"],.ut-badge[data-tl-staat="autoterug"]{background:var(--ut-warn-bg);color:var(--ut-warn)}
+.ut-badge[data-tl-staat="afgewezen"],.ut-badge[data-tl-staat="verlopen"]{background:var(--ut-bg2);color:var(--ut-muted)}
+.ut-tl-detail{padding:4px 12px 14px 12px;border-top:1px dashed var(--ut-line);display:grid;gap:12px}
+.ut-tl-acties{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ut-tl-waarom{display:flex;gap:6px;align-items:flex-start;margin:0;font-size:.85rem;color:var(--ut-warn);max-width:60ch}
+.ut-tl-waarom svg{width:16px;height:16px;flex:none;margin-top:2px}
+.ut-inline-icoon{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+.ut-tl .ut-leeg{padding:14px 12px;margin:0}
+/* «Розгортання з телефона» (src/UitrolMeester.tsx): modern checklist-kaart. Specificiteit via .ut-root omdat dit bestand vóór beheer-uitrol.css in de bundel kan staan. */
+.ut-root .uitrol-meester{display:grid;gap:14px;padding:18px;border:1px solid var(--ut-line);border-radius:18px;background:var(--ut-bg);min-width:0}
+.ut-root .uitrol-meester-hoofd{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ut-root .uitrol-meester-logo{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;color:var(--text-on-vlak);background:linear-gradient(140deg,var(--info-vlak),#7c3aed);box-shadow:0 6px 16px rgba(37,99,235,.28);flex:none}
+.ut-root .uitrol-meester-logo svg{width:24px;height:24px}
+.ut-root .uitrol-meester-hoofd-tekst{flex:1 1 260px;min-width:0;display:grid;gap:3px}
+.ut-root .uitrol-meester-hoofd-tekst h2{font-size:1.2rem;line-height:1.2}
+.ut-root .uitrol-meester-hoofd-tekst p{color:var(--ut-muted);font-size:.9rem;max-width:62ch}
+.ut-root .uitrol-meester-teller{display:grid;justify-items:center;gap:0;min-width:64px;padding:8px 12px;border-radius:14px;background:var(--ut-warn-bg);color:var(--ut-warn);flex:none}
+.ut-root .uitrol-meester-teller[data-klaar="true"]{background:var(--ut-ok-bg);color:var(--ut-ok)}
+.ut-root .uitrol-meester-teller b{font-size:1.35rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.ut-root .uitrol-meester-teller b i{font-style:normal;font-size:.9rem;opacity:.7}
+.ut-root .uitrol-meester-teller small{font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;opacity:.85}
+.ut-root .uitrol-meester-status{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;border:1px solid var(--ut-warn);background:var(--ut-warn-bg)}
+.ut-root .uitrol-meester-status[data-meester-klaar="true"]{border-color:var(--ut-ok);background:var(--ut-ok-bg)}
+.ut-root .uitrol-meester-status>svg{width:24px;height:24px;flex:none;color:var(--ut-warn)}
+.ut-root .uitrol-meester-status[data-meester-klaar="true"]>svg{color:var(--ut-ok)}
+.ut-root .uitrol-meester-status p{flex:1 1 240px;min-width:0;font-size:.92rem;color:var(--ut-text)}
+.admin-uitrol .uitrol-meester-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 14px;border-radius:11px;border:0;background:var(--ut-accent);color:var(--text-on-accent);font:inherit;font-weight:600;font-size:.92rem;cursor:pointer;flex:none}
+.admin-uitrol .uitrol-meester-cta:hover{filter:brightness(1.08)}
+.admin-uitrol .uitrol-meester-cta svg{width:16px;height:16px}
+.ut-root .uitrol-meester-stappen{display:grid;gap:10px;position:relative}
+.ut-root .uitrol-meester-stap{border:1px solid var(--ut-line);border-radius:14px;overflow:hidden;background:var(--ut-bg2);transition:border-color .15s,box-shadow .15s}
+.ut-root .uitrol-meester-stap[data-stand="ok"]{border-color:color-mix(in srgb,var(--ut-ok) 45%,var(--ut-line))}
+.ut-root .uitrol-meester-stap[data-stand="todo"]{border-color:var(--ut-warn)}
+.ut-root .uitrol-meester-stap[data-open]{box-shadow:0 4px 18px rgba(2,6,23,.08)}
+.admin-uitrol .uitrol-meester-kop{display:flex;width:100%;align-items:center;gap:12px;text-align:left;border:0;border-radius:0;padding:12px 14px;background:transparent;color:inherit;min-height:60px}
+.admin-uitrol .uitrol-meester-kop:hover{background:color-mix(in srgb,var(--ut-text) 5%,transparent)}
+.admin-uitrol .uitrol-meester-kop:focus-visible{outline:2px solid var(--ut-accent);outline-offset:-3px}
+.ut-root .uitrol-meester-nr{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;font-weight:700;font-size:.85rem;background:var(--ut-line);color:var(--ut-text)}
+.ut-root .uitrol-meester-nr svg{width:15px;height:15px}
+.ut-root .uitrol-meester-stap[data-stand="ok"] .uitrol-meester-nr{background:var(--ok-vlak);color:var(--text-on-vlak)}
+.ut-root .uitrol-meester-stap[data-stand="todo"] .uitrol-meester-nr{background:var(--warn-vlak);color:var(--text-on-vlak)}
+html.theme-dark .ut-root .uitrol-meester-stap[data-stand="ok"] .uitrol-meester-nr,html.theme-dark .ut-root .uitrol-meester-stap[data-stand="todo"] .uitrol-meester-nr{color:var(--text-on-licht)}
+.ut-root .uitrol-meester-tegel{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;flex:none;background:var(--ut-info-bg);color:var(--ut-info)}
+.ut-root .uitrol-meester-stap[data-stand="ok"] .uitrol-meester-tegel{background:var(--ut-ok-bg);color:var(--ut-ok)}
+.ut-root .uitrol-meester-stap[data-stand="todo"] .uitrol-meester-tegel{background:var(--ut-warn-bg);color:var(--ut-warn)}
+.ut-root .uitrol-meester-tegel svg{width:19px;height:19px}
+.ut-root .uitrol-meester-titel{flex:1;display:grid;gap:2px;min-width:0}
+.ut-root .uitrol-meester-titel b{font-size:.98rem}
+.ut-root .uitrol-meester-titel small{color:var(--ut-muted);font-size:.84rem;overflow-wrap:anywhere}
+.ut-root .uitrol-meester-stand{flex:none;font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--ut-info-bg);color:var(--ut-info)}
+.ut-root .uitrol-meester-stap[data-stand="ok"] .uitrol-meester-stand{background:var(--ut-ok-bg);color:var(--ut-ok)}
+.ut-root .uitrol-meester-stap[data-stand="todo"] .uitrol-meester-stand{background:var(--ut-warn-bg);color:var(--ut-warn)}
+.ut-root .uitrol-meester-pijl{width:18px;height:18px;flex:none;color:var(--ut-muted);transition:transform .15s}
+.ut-root .uitrol-meester-stap[data-open] .uitrol-meester-pijl{transform:rotate(180deg)}
+.ut-root .uitrol-meester-inhoud{padding:6px 16px 16px 16px;display:grid;gap:10px;border-top:1px dashed var(--ut-line);background:var(--ut-bg)}
+.ut-root .uitrol-meester-inhoud h3{margin:8px 0 0;font-size:.95rem}
+.ut-root .uitrol-meester-inhoud p{margin:0;font-size:.9rem}
+.ut-root .uitrol-meester-uitleg{margin:0;padding-left:20px;display:grid;gap:4px;font-size:.9rem}
+.ut-root .uitrol-meester-opdracht{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ut-root .uitrol-meester-opdracht code{flex:1 1 260px;min-width:0;padding:9px 11px;border-radius:10px;background:var(--ut-term-bg);color:var(--ut-term-text);user-select:all;overflow-wrap:anywhere;word-break:normal;font-size:.84rem}
+/* Voortgangsrail */
+.ut-root .uitrol-meester-rail{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ut-root .uitrol-meester-rail li{position:relative;min-width:0}
+.ut-root .uitrol-meester-rail li+li::before{content:"";position:absolute;top:50%;right:100%;width:8px;height:2px;background:var(--ut-line)}
+.ut-root .uitrol-meester-rail li[data-stand="ok"]+li::before{background:var(--ut-ok)}
+.admin-uitrol .uitrol-meester-rail button{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 10px;border-radius:14px;border:1px solid var(--ut-line);background:var(--ut-bg2);color:inherit;text-align:left;cursor:pointer;font:inherit}
+.admin-uitrol .uitrol-meester-rail button:hover{border-color:var(--ut-accent)}
+.admin-uitrol .uitrol-meester-rail button:focus-visible{outline:2px solid var(--ut-accent);outline-offset:2px}
+.ut-root .uitrol-meester-rail li[data-stand="ok"] button{border-color:color-mix(in srgb,var(--ut-ok) 45%,var(--ut-line))}
+.ut-root .uitrol-meester-rail li[data-stand="todo"] button{border-color:var(--ut-warn)}
+.ut-root .uitrol-meester-rail-bol{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ut-info-bg);color:var(--ut-info)}
+.ut-root .uitrol-meester-rail li[data-stand="ok"] .uitrol-meester-rail-bol{background:var(--ok-vlak);color:var(--text-on-vlak)}
+.ut-root .uitrol-meester-rail li[data-stand="todo"] .uitrol-meester-rail-bol{background:var(--ut-warn-bg);color:var(--ut-warn)}
+.ut-root .uitrol-meester-rail-bol svg{width:16px;height:16px}
+.ut-root .uitrol-meester-rail-tekst{display:grid;min-width:0}
+.ut-root .uitrol-meester-rail-tekst b{font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ut-root .uitrol-meester-rail-tekst small{font-size:.75rem;color:var(--ut-muted)}
+/* Адміністративний чат коментарів випусків (UITROL-006, R1–R14). Мінімалістичний вигляд без візуального перевантаження. */
+.ut-opm-paneel {
+  margin-top: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--foreground);
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.ut-opm-kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.ut-opm-titel-rij {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.ut-opm-titel-rij h3 {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.ut-opm-kop-knoppen {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.ut-opm-icoon-knop {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0.25rem 0.5rem;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 0.78rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  cursor: pointer;
+}
+.ut-opm-icoon-knop:hover,
+.ut-opm-icoon-knop:focus-visible {
+  border-color: var(--primary);
+}
+.ut-opm-icoon-knop[aria-pressed='true'],
+.ut-opm-icoon-knop[aria-expanded='true'] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, var(--background));
+}
+.ut-opm-zoekbalk,
+.ut-opm-exportbalk,
+.ut-opm-instelbalk {
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--background);
+  padding: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.ut-opm-rij-flex {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.ut-opm-invoer,
+.ut-opm-select {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.82rem;
+  padding: 0.38rem 0.6rem;
+  min-height: 32px;
+}
+.ut-opm-invoer {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.ut-opm-zoek-treffers {
+  max-height: 190px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.ut-opm-zoek-treffer {
+  text-align: left;
+  padding: 0.45rem 0.6rem;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+.ut-opm-zoek-treffer:hover {
+  border-color: var(--primary);
+}
+.ut-opm-vastgezet-strook {
+  padding: 0.45rem 0.65rem;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--primary) 38%, var(--border));
+  background: color-mix(in srgb, var(--primary) 7%, var(--background));
+  font-size: 0.78rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.ut-opm-lijst {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  max-height: 440px;
+  overflow-y: auto;
+}
+.ut-opm-kaart {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  color: var(--foreground);
+  padding: 0.65rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.ut-opm-kaart[data-toon='danger'] {
+  border-left: 3.5px solid var(--fout);
+  background: color-mix(in srgb, var(--fout-vlak) 5%, var(--background));
+}
+.ut-opm-kaart[data-toon='warn'] {
+  border-left: 3px solid var(--warn);
+}
+.ut-opm-kaart[data-toon='ok'] {
+  border-left: 3px solid var(--ok);
+}
+.ut-opm-kaart[data-toon='idea'] {
+  border-left: 3px solid var(--primary);
+}
+.ut-opm-kaart[data-focus='true'] {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.ut-opm-kaart-kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+.ut-opm-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem; /* ≥ 12px (R14 5.2) */
+  line-height: 1.35;
+}
+.ut-opm-rol-pil,
+.ut-opm-sla-pil,
+.ut-opm-vlag-pil {
+  font-size: 0.75rem; /* 12px */
+  line-height: 1.3;
+  font-weight: 600;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+}
+.ut-opm-sla-pil[data-staat='wacht'] {
+  border-color: color-mix(in srgb, var(--fout) 48%, var(--border));
+  background: color-mix(in srgb, var(--fout-vlak) 10%, var(--card));
+}
+.ut-opm-sla-pil[data-staat='ok'] {
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
+}
+.ut-opm-tijd,
+.ut-opm-bewerkt-knop {
+  font-size: 0.75rem; /* 12px */
+  color: var(--muted-foreground);
+}
+.ut-opm-bewerkt-knop {
+  background: transparent;
+  border: none;
+  padding: 0 0.2rem;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+/* R14 5.1 / 5.3 / 5.4: Рівно ≤ 4 компактних кнопок у рядку + завжди видима «⋯» */
+.ut-opm-acties {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+.ut-opm-actie-knop {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0.2rem 0.42rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  cursor: pointer;
+  opacity: 0.94;
+}
+.ut-opm-actie-knop:hover,
+.ut-opm-actie-knop:focus-visible {
+  opacity: 1;
+  border-color: var(--primary);
+}
+.ut-opm-citaat {
+  border-left: 2.5px solid var(--primary);
+  padding: 0.2rem 0.55rem;
+  font-size: 0.78rem;
+  color: var(--muted-foreground);
+  background: var(--card);
+  border-radius: 0 7px 7px 0;
+}
+.ut-opm-tekst {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.48;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.ut-opm-voet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.ut-opm-reacties {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+.ut-opm-reactie-pil {
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.76rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  cursor: pointer;
+}
+.ut-opm-meer-menu {
+  margin-top: 0.25rem;
+  padding: 0.4rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.ut-opm-meer-item {
+  padding: 0.28rem 0.55rem;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 0.76rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+}
+.ut-opm-vasthoud-ring {
+  position: relative;
+  overflow: hidden;
+}
+.ut-opm-vasthoud-balk {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--fout-vlak);
+  transition: width 60ms linear;
+}
+.ut-opm-typen-strook,
+.ut-opm-limiet-strook {
+  font-size: 0.76rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--muted-foreground);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.ut-opm-schrijver {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  padding: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.ut-opm-schrijfveld {
+  width: 100%;
+  min-height: 64px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--foreground);
+  padding: 0.5rem 0.65rem;
+  font-size: 0.86rem;
+  font-family: inherit;
+  resize: vertical;
+}
+.ut-opm-aanwezig-punt {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  display: inline-block;
+  background: var(--muted-foreground);
+}
+.ut-opm-aanwezig-punt[data-online='true'] {
+  background: var(--ok-vlak);
+}
+.ut-opm-dialoog {
+  max-width: min(560px, calc(100vw - 24px));
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--card);
+  color: var(--foreground);
+  padding: 1rem;
+  box-shadow: 0 22px 54px rgba(2, 6, 23, 0.34);
+}
+.ut-opm-dialoog::backdrop {
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(2px);
+}
+.ut-opm-paneel .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.ut-opm-paneel .kl-hulp-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.ut-opm-paneel .kl-actie-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.ut-opm-paneel .kl-knop.is-icoon {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.ut-opm-paneel .kl-knop.is-icoon:hover,
+.ut-opm-paneel .kl-knop.is-icoon[aria-expanded='true'] {
+  border-color: var(--primary, #2563eb);
+  color: var(--primary, #2563eb);
+}
+.ut-opm-paneel .kl-tooltip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  padding: 0.24rem 0.5rem;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font-size:.75rem;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 120ms ease;
+  z-index: 40;
+  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.18);
+}
+.ut-opm-paneel .kl-actie-wrap:hover .kl-tooltip,
+.ut-opm-paneel .kl-actie-wrap:focus-within .kl-tooltip {
+  opacity: 1;
+  visibility: visible;
+}
+.ut-opm-paneel .kl-hulp-paneel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: min(340px, calc(100vw - 32px));
+  padding: 0.75rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  box-shadow: 0 18px 44px rgba(2, 6, 23, 0.28);
+  z-index: 45;
+}
+.ut-opm-paneel .kl-hulp-paneel ol {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+@media (pointer:coarse){.ut-terminal-bak.ut-terminal-bak:not([data-gezet]){max-height:min(300px,38dvh)}}
+
+@media (prefers-reduced-motion:reduce){.ut-draai,.spin{animation-duration:3s}}
+
+@media (prefers-reduced-motion:reduce){.ut-terminal[data-live="true"] .ut-terminal-titel i{animation:none}}
+
+@media (prefers-reduced-motion:reduce){.ut-cursor .ut-regel-tekst{animation:none}}
+
+@media (prefers-reduced-motion:reduce){.ut-afwijs{animation:none}}
+
+@media (prefers-reduced-motion:reduce){.admin-uitrol .ut-afwijs-tegel{transition:none}.admin-uitrol .ut-afwijs-tegel:hover:not(:disabled){transform:none}}
+
+@media (prefers-reduced-motion:reduce){.ut-rv-best-lijst{animation:none}.ut-rv-best-alles-pijl{transition:none}}
+
+@media (prefers-reduced-motion:reduce){.ut-rv-mod-pijl{transition:none}}
+
+@media (prefers-reduced-motion:reduce){.ut-conv-rij li,.ut-conv-detail{animation:none}.ut-conv-rij li[data-stand="actief"] .ut-conv-bol{animation:none;transform:none}.ut-conv-rij::after{transition:none}.ut-conv-tikt{animation:none}}
+
+@media (prefers-reduced-motion:reduce){.ut-bron-svg .ut-bron-toestand.info svg{animation:none}}
+
+@media (prefers-reduced-motion:reduce){.ut-tl-pijl{transition:none}}
+
+@media (prefers-reduced-motion:reduce){.ut-root .uitrol-meester-stap,.ut-root .uitrol-meester-pijl{transition:none}}
+
+@media (min-width: 961px){.ut-raster{grid-template-columns:minmax(0,1fr) 320px;align-items:start}.ut-zijkant{position:sticky;top:12px}}
+
+@media (min-width: 961px){.ut-detail-raster{grid-template-columns:1fr 1fr}}
+
+@media (max-width: 960px){
+  .ut-rij-kop.ut-rij-kop{display:none}
+  .admin-uitrol .ut-rij{grid-template-columns:1fr 1fr;gap:6px 12px}
+  .ut-rij>span[data-label]::before{content:attr(data-label);display:block;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--ut-muted)}
+  .ut-rij>.ut-reden{grid-column:1/-1}
+  .ut-rij-statisch.ut-rij-statisch{grid-template-columns:1fr 1fr}
+}
+
+@media (max-width: 960px){
+  .ut-conv-rij{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:14px}
+  .ut-conv-rij::before,.ut-conv-rij::after{display:none}
+  .ut-conv-bol{width:38px;height:38px}
+  .ut-conv-pict{width:17px;height:17px}
+  .ut-conv-tekst b{font-size:.7rem;white-space:normal;overflow:visible;line-height:1.15;hyphens:manual;padding:0 2px}
+  .ut-conv-sub{font-size:.66rem}
+  .ut-keten summary small{font-size:.74rem}
+}
+
+@media (max-width: 960px){
+  .admin-uitrol .ut-tl-rij{grid-template-columns:1fr auto;grid-template-areas:"versie staat" "methode tijd" "reden reden";gap:6px 10px;padding:12px}
+  .ut-tl-versie{grid-area:versie}.ut-tl-staat{grid-area:staat;justify-self:end}.ut-tl-methode{grid-area:methode}.ut-tl-tijd{grid-area:tijd;justify-self:end;text-align:right}.ut-tl-reden{grid-area:reden}
+  .ut-tl-pijl{display:none}
+  .ut-tl-acties .ut-knop{min-height:44px;flex:1 1 100%}
+  /* filters boven de tijdlijn: chips, keuzelijst en datumvelden op tap-hoogte */
+  .admin-uitrol [data-ut-geschiedenis] .ut-chip{min-height:44px;display:inline-flex;align-items:center}
+  .admin-uitrol [data-ut-geschiedenis] .ut-filter-rij select,.admin-uitrol [data-ut-geschiedenis] .ut-filter-rij input{min-height:44px}
+}
+
+@media (max-width: 640px){.ut-delen li{grid-template-columns:22px minmax(0,1fr)}.ut-deel-stand{grid-column:2}}
+
+@media (max-width:640px){.ut-terminal-voortgang-totaal{margin-left:0;text-align:left}}
+
+@media (max-width: 640px){.ut-regel{grid-template-columns:4ch minmax(0,1fr)}.ut-regel-tijd{display:none}.ut-terminal-schakel{display:none}}
+
+@media (max-width:640px){.ut-kaart{padding:12px;border-radius:12px}.ut-lade{padding:12px}.ut-fasen{gap:2px}.ut-fasen li{font-size:.75rem}.ut-hoofd :is(h1,h2){font-size:1.15rem}}
+
+@media (max-width: 640px){
+  .admin-uitrol .ut-knop,.ut-root a.ut-knop{min-height:var(--tik-hoogte)}
+}
+
+@media (max-width: 640px){
+  .ut-terminal-bak[data-labels] .ut-regel{grid-template-columns:4ch minmax(0,auto) minmax(0,1fr)}
+  .ut-tag{max-width:none;width:7px;min-width:7px;height:14px;padding:0;font-size:0;border-radius:4px;background:var(--ut-tag,#64748b);border-color:transparent;margin-top:2px}
+  .ut-regel-tags{gap:3px;padding-top:1px}
+  .admin-uitrol .ut-terminal-knoppen .ut-terminal-icoon{width:36px;min-width:36px;min-height:36px}
+  .ut-terminal-greep{height:18px}
+}
+
+@media (max-width: 640px){.ut-recent-acties{padding:0 10px 8px}}
+
+@media (max-width: 640px){
+  .ut-rode-vlaggen{padding:12px 10px 12px 14px}
+  .ut-rv-held{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px 12px;align-items:center}
+  .ut-rv-held-tekst{display:contents}
+  .ut-rv-staat,.ut-rv-tellers{grid-column:1/-1}
+  .ut-rv-ring{width:64px;height:64px}
+  .ut-rv-rij{flex-wrap:wrap;row-gap:6px;padding:9px}
+  .ut-rv-kort{flex-basis:calc(100% - 48px)}
+  .ut-rv-rechts{flex-basis:100%;box-sizing:border-box;min-width:0;padding-left:48px;flex-wrap:wrap;row-gap:4px}
+  .ut-rv-pijl{margin-left:auto}
+  .ut-rv-oordeel{margin-right:auto}
+  .ut-rv-uitleg{padding:0 10px 10px}
+  .ut-rv-keuze{padding:0 10px 4px}
+  .ut-rv-bestanden{margin:0 10px 8px}
+  .ut-rv-best-naam b{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+  .ut-rv-best-naam small code,.ut-rv-best-scheid{display:none}
+  .ut-rv-best-icoon{width:34px;height:34px}
+  .admin-uitrol .ut-rv-best-nav button{width:30px;height:30px}
+  .ut-rv-best-kop{grid-template-columns:auto minmax(0,1fr)}
+  .ut-rv-best-nav{grid-column:1/-1;justify-content:flex-end}
+  .admin-uitrol .ut-rv-best-lijst button{grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:8px}
+  .ut-rv-best-lijst .ut-rv-best-oog{display:none}
+  .ut-rv-best-lijst-naam b{font-size:.82rem}
+  .ut-rv-best-lijst-tel{flex-direction:column;align-items:flex-end;gap:0;font-size:.72rem}
+  .ut-rv-voorna li{grid-template-columns:1fr}
+  .ut-rv-pijl-rechts{transform:rotate(90deg);justify-self:center}
+}
+
+@media (max-width: 640px){
+  .ut-afwijs{padding:14px 12px;border-radius:16px}
+  .ut-afwijs-acties{flex-direction:column;align-items:stretch}
+  .admin-uitrol .ut-afwijs-acties .ut-knop{justify-content:center;width:100%}
+  .ut-afwijs-raster{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ut-rv-mod-versies{margin-left:23px}
+  .ut-rv-mod summary{justify-content:flex-start}
+  .ut-rv-mod-meer{padding-left:12px}
+  .admin-uitrol .ut-afwijs-tegel{grid-template-columns:minmax(0,1fr);gap:8px;padding:10px;align-items:start}
+  .admin-uitrol .ut-afwijs-tegel .ut-afwijs-tegel-keuze{position:absolute;top:8px;right:8px}
+  .admin-uitrol .ut-afwijs-tegel[data-voorstel]{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+  .admin-uitrol .ut-afwijs-tegel[data-voorstel] .ut-afwijs-tegel-keuze{position:static}
+  .ut-afwijs-waar li{font-size:.74rem;padding:2px 8px 2px 6px}
+}
+
+@media (max-width:640px){
+  .ut-3f-code-rij{grid-template-columns:1fr}
+}
+
+@media (max-width:640px){
+  .ut-vo-drempel-badge{margin-left:0}
+}
+
+@media (max-width: 640px){.ut-agenttegels{grid-template-columns:1fr}}
+
+@media (max-width: 640px){
+  .ut-bron-samenvatting{grid-template-columns:1fr 1fr}
+  .ut-bron-svg{max-height:none}
+  .ut-bron-rij>button{grid-template-columns:auto 1fr;}
+  .ut-bron-rij>button .ut-bron-toestand{grid-column:2}
+  .ut-bron-rij-detail{padding-left:12px}
+}
+
+@media (max-width:640px){.ut-root .uitrol-meester-rail{grid-template-columns:1fr}.ut-root .uitrol-meester-rail li+li::before{display:none}}
+
+@media (max-width:640px){
+  .ut-root .uitrol-meester{padding:14px}
+  .ut-root .uitrol-meester-stand{display:none}
+  .ut-root .uitrol-meester-tegel{display:none}
+  .admin-uitrol .uitrol-meester-cta{flex:1 1 100%}
+  .ut-root .uitrol-meester-inhoud{padding:6px 12px 14px}
+}
+
+@media (max-width: 640px) {
+  .ut-opm-paneel {
+    padding: 0.6rem;
+  }
+  .ut-opm-kaart-kop {
+    align-items: flex-start;
+  }
+  .ut-opm-acties {
+    margin-left: auto;
+  }
+}

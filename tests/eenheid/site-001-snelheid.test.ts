@@ -238,7 +238,6 @@ export async function main(): Promise<number> {
 
     const ruimteDokTsx = await readFile(join(root, 'src/tech/ruimtes/RuimteDok.tsx'), 'utf8');
     const ruimtesCss = await readFile(join(root, 'src/tech/ruimtes/ruimtes.css'), 'utf8');
-    const techMaqCss = (await readFile(join(root, 'src/tech/tech-maquette.css'), 'utf8')).replace(/\r\n/g, '\n');
     check('Сповіщення стану простору (RuimteDok / .rw-dok-melding): компактна капсула-пігулка (border-radius: 999px) розміром як капсула завантаження, з автоматичним згасанням за 4 с, записом в історію загальної панелі сповіщень (emitCanonicalNotice + retain: true) і шаром під бічним меню (z-index: 230)',
       ruimteDokTsx.includes("import { emitCanonicalNotice } from '../../canoniek-meldingen';")
       && ruimteDokTsx.includes('const UITLEG_DUUR_MS = 4000;')
@@ -248,9 +247,7 @@ export async function main(): Promise<number> {
       && ruimteDokTsx.includes("<i className='rw-dok-stip' aria-hidden='true' />")
       && ruimteDokTsx.includes("<span className='rw-dok-tekst'>{r.uitleg}</span>")
       && ruimtesCss.includes('.rw-dok-melding{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px) + var(--venster-dok-onder,0px));z-index:230;display:inline-flex;align-items:center;gap:6px;width:max-content;max-width:min(280px,calc(100vw - 28px));min-height:26px;padding:3.5px 9px 3.5px 9px;border-radius:999px;')
-      && ruimtesCss.includes('html body:has(.canonical-chrome.sidebar-drawer) .rw-dok-melding,')
-      && techMaqCss.includes('html.palet-maquette .rw-dok-melding {\n  border-radius: 999px;')
-      && techMaqCss.includes('html.palet-maquette[data-maquette-stijl="klassiek"] .rw-dok-melding {\n  border-radius: 999px;'));
+      && ruimtesCss.includes('html body:has(.canonical-chrome.sidebar-drawer) .rw-dok-melding,'));
 
     const beheerConsoleTsx = await readFile(join(root, 'src/BeheerConsoleWeergave.tsx'), 'utf8');
     const domoticaTsx = await readFile(join(root, 'src/DomoticaWeergave.tsx'), 'utf8');

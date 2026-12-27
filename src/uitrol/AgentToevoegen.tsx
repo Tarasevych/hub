@@ -9,7 +9,7 @@ import AgentLogo from '../agenten/AgentLogo';
 import Persoon from './Persoon';
 import { SOORT, tr, type AgentTegel, type Grant, type GrantSoort, type Keuze, type Lang, type Overzicht } from './typen';
 import type { LimietModus, ToegangNiveau } from '../../shared/uitrol-wachtrij';
-import './agent-toevoegen.css';
+import './uitrol.css';
 
 export type GevenInvoer = {
   soort: GrantSoort;

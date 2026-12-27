@@ -15,7 +15,7 @@ import Voorcontrole from './Voorcontrole';
 import { etappeTekst, pogingOorzaak, type PogingUit, type PogingenAntwoord } from '../../shared/uitrol-pogingen';
 import { datum, datumLang, mb, methodeTekst, runDuur, tr, VOORSTEL_STATUS, type Lang, type Methode, type Overzicht, type RunsAntwoord } from './typen';
 import { bouwTijdlijn, MISLUKT_STATEN, opnieuwRedenTekst, TIJDLIJN_STATEN, tijdlijnStaatTekst, tijdlijnTellers, type TijdlijnItem, type TijdlijnStaat } from './geschiedenis-tijdlijn';
-import './geschiedenis.css';
+import './uitrol.css';
 import { Deelnemers } from './UitgaveBeschrijving';
 import { groepeer, herstelActies, HERSTEL_TEKST, voortgang, type HerstelActie } from './weergave-v2';
 import type { Manifest } from '../../shared/uitrol-manifest';

@@ -1,7 +1,5 @@
 // Technische ruimtes v2 — kern (database, vlag, schaduw). Routes: backend/tech-ruimtes.ts. Beslissing: shared/ruimte-toegang.ts.
 // Vlag tech-ruimtes-v2 UIT → niemand roept de v2-paden aan (tech-profiel.ts kijkt eerst naar v2Aan) = exact het oude gedrag.
-// Schaduw (vlag tech-ruimtes-v2-schaduw uit app.feature_flags, vlag v2 UIT): oude antwoord blijft, verschil met de strenge
-// regel gaat naar het logboek (owner.tech.schaduw.verschil), hoogstens één regel per (gebruiker, punt, reden) per 10 minuten.
 import { createHash } from 'node:crypto';
 import { isOwnerEmail } from '../server/platform';
 import { auditToevoegen } from '../server/platform/audit';

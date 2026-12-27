@@ -17,7 +17,6 @@ import { diffPolicy, listGrants, type GrantRow, type Op, type Policy } from '../
 import { PRESETS, countdown, formatClock, formatDuration, resolveGrant, zonedToUtc, type After, type GrantSpec, type Mode } from '../shared/ai-beleid/tijd';
 import { Venster } from './platform/vensters';
 import { textOf } from './mcp-teksten';
-import './beheer-ai-beleid.css';
 import './ai-beleid.css';
 import HulpVraag from './hulp/HulpVraag';
 
