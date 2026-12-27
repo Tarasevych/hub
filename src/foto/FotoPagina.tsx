@@ -10,9 +10,9 @@ import { bronDef, type FotoAlbum, type FotoItem, type Toegang } from '../../shar
 import { fotoClient, origineelBlob, FotoFout, type Bibliotheek, type BronStand, type ImportRegel, type Vraag } from './foto-client';
 import { importeer, lijstInvoer, miniatuurEnHash, zipInvoer, type Voortgang } from './foto-import';
 import { canonicalNavigationUrl } from '../canoniek-navigatie';
+import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
 import type { Lang } from '../cloud-vnext/tekst';
 import './foto.css';
-import './foto-maquette.css';
 
 const kiezerUrl = (lang: Lang) => {
   const u = new URL(canonicalNavigationUrl('cloud', 'photos', lang));
@@ -243,13 +243,13 @@ function Selectiebalk({ lang, ids, albums, klaar, actie, toon }: { lang: Lang; i
   };
   return (
     <div className='foto-selectie' role='toolbar' aria-label={t('Дії з вибраними', 'Acties voor selectie')}>
-      <button type='button' className='foto-knop is-ikoon' onClick={klaar} aria-label={t('Скасувати вибір', 'Selectie opheffen')}><X aria-hidden='true' /></button>
+      <IcoonActieKnop className='foto-knop is-ikoon' onClick={klaar} label={t('Скасувати вибір', 'Selectie opheffen')} icoon={<X size={16} aria-hidden='true' />} />
       <strong>{ids.length}</strong>
-      <button type='button' className='foto-knop is-ikoon' disabled={bezig} onClick={() => void actie('favoriet', ids, { waarde: true })} aria-label={t('В обране', 'Favoriet')} title={t('В обране', 'Favoriet')}><Heart aria-hidden='true' /></button>
+      <IcoonActieKnop className='foto-knop is-ikoon' disabled={bezig} onClick={() => void actie('favoriet', ids, { waarde: true })} label={t('В обране', 'Favoriet')} icoon={<Heart size={16} aria-hidden='true' />} />
       {albums.length ? <select className='foto-select' aria-label={t('Додати до альбому', 'Aan album toevoegen')} value='' onChange={(e) => { if (e.target.value) void actie('album-erbij', ids, { album: e.target.value }, true).then((ok) => ok && toon(t('Додано до альбому.', 'Aan album toegevoegd.'))); }}><option value=''>{t('До альбому…', 'Naar album…')}</option>{albums.map((a) => <option key={a.id} value={a.id}>{a.naam}</option>)}</select> : null}
-      <button type='button' className='foto-knop is-ikoon' disabled={bezig} onClick={() => void exporteer()} aria-label={t('Експорт ZIP', 'Export ZIP')} title={t('Експорт ZIP з оригіналами й метаданими', 'Export ZIP met originelen en metadata')}><Archive aria-hidden='true' /></button>
-      <button type='button' className='foto-knop is-ikoon' disabled={bezig} onClick={() => void actie('kopieer', ids, {}, true).then((ok) => ok && toon(t('Власні копії збережено.', 'Eigen kopieën bewaard.')))} aria-label={t('Зберегти власні копії', 'Eigen kopieën bewaren')} title={t('Зберегти власні копії', 'Eigen kopieën bewaren')}><ShieldCheck aria-hidden='true' /></button>
-      <button type='button' className='foto-knop is-ikoon' disabled={bezig} onClick={() => void actie('verberg', ids, { waarde: true }, true).then(klaar)} aria-label={t('Приховати', 'Verbergen')} title={t('Приховати з бібліотеки (файли лишаються)', 'Verbergen (bestanden blijven)')}><Layers aria-hidden='true' /></button>
+      <IcoonActieKnop className='foto-knop is-ikoon' disabled={bezig} onClick={() => void exporteer()} label={t('Експорт ZIP з оригіналами й метаданими', 'Export ZIP met originelen en metadata')} icoon={<Archive size={16} aria-hidden='true' />} />
+      <IcoonActieKnop className='foto-knop is-ikoon' disabled={bezig} onClick={() => void actie('kopieer', ids, {}, true).then((ok) => ok && toon(t('Власні копії збережено.', 'Eigen kopieën bewaard.')))} label={t('Зберегти власні копії', 'Eigen kopieën bewaren')} icoon={<ShieldCheck size={16} aria-hidden='true' />} />
+      <IcoonActieKnop className='foto-knop is-ikoon' disabled={bezig} onClick={() => void actie('verberg', ids, { waarde: true }, true).then(klaar)} label={t('Приховати з бібліотеки (файли лишаються)', 'Verbergen (bestanden blijven)')} icoon={<Layers size={16} aria-hidden='true' />} />
     </div>
   );
 }

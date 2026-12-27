@@ -20,7 +20,6 @@ import { useIsMaquette, useThemaStand } from '../thema/gebruikThema';
 import { bytesTekst, datumTekst, foutTekst, tr, type Lang } from './tekst';
 import './cloud-vnext.css';
 import './cloud-vnext-delen.css';
-import './cloud-delen-maquette.css';
 
 const PreviewBody = lazy(() => import('../MailBijlageVoorbeeld').then((m) => ({ default: m.MailAttachmentPreviewBody })));
 const voorbeeldMotor = () => import('../MailBijlageVoorbeeld');

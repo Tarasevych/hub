@@ -48,7 +48,6 @@ import ZoekFilters from './ZoekFilters';
 import VerwanteKennisBlok from './VerwanteKennisBlok';
 import { useVlag } from '../functievlag-lezen';
 import './zoek.css';
-import './zoek-maquette.css';
 
 export const DEBOUNCE_MS = 250;
 const GESCHIEDENIS_NA_MS = 1500;

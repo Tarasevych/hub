@@ -20,7 +20,7 @@ import type { OnderdeelProps } from '../CloudPagina';
 import { bytesTekst, foutTekst, tr, type Lang } from '../tekst';
 import { Monogram, SleutelsChecklist, accountStatusTekst } from './bron-hulp';
 import { sessieLees, sessieZet } from '../hulp';
-import '../cloud-integraties-maquette.css';
+import '../cloud-vnext-integraties.css';
 // SPIL-WEERGAVE етап 4, НЕ ПЕРЕВІРЕНО (Claude Opus 5.5 (High) через Antigravity): за прапорцем bijlage-weergave-gedeeld-v1
 // над переглядом — спільна шапка (позначка довіри, «Подробиці», «Завантажити»); окремим шматком. Без прапорця все як раніше.
 import { useVlag } from '../../functievlag-lezen';

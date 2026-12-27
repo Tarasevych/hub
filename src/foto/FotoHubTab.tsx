@@ -2,7 +2,6 @@
 import { Suspense, lazy } from 'react';
 import type { Lang } from '../cloud-vnext/tekst';
 import './foto.css';
-import './foto-maquette.css';
 
 const FotoPagina = lazy(() => import('./FotoPagina'));
 

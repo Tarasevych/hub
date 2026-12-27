@@ -21,7 +21,7 @@ import { CloudFout, cloudClient } from './cloud-client';
 import { SOORT_ICOON, bewaarBlob, cloudFoutTekst, vanB64 } from './hulp';
 import Laag from './Laag';
 import { bytesTekst, datumTekst, soortTekst, tr, type Lang } from './tekst';
-import './cloud-delen-maquette.css';
+import './cloud-vnext-delen.css';
 
 const PreviewBody = lazy(() => import('../MailBijlageVoorbeeld').then((m) => ({ default: m.MailAttachmentPreviewBody })));
 const WeergaveKopLui = lazy(() => import('../bijlage-weergave/Weergave').then((m) => ({ default: m.WeergaveKop })));

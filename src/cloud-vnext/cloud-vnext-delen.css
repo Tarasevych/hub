@@ -1,9 +1,7 @@
 /* Cloud vNext — Delen, Mappenbomen, Archiefverkenner & Statistiek (CLOUD-001).
    Strikt op ontwerptokens uit src/ontwerp/tokens.css: nul hex-kleuren, nul position: fixed, tekst >= 12px. */
-
 /* ---- Deelbadges op bestandskaarten, rijen en mappen ---- */
 .cvn-deelknop.is-actief { color: var(--accent); background: var(--accent-soft); }
-
 .cvn-kaart-deelpil {
   display: inline-flex;
   align-items: center;
@@ -18,7 +16,6 @@
 }
 .cvn-kaart-deelpil svg { width: 13px; height: 13px; }
 .cvn-kaart-deelpil.is-rij { margin-inline-start: var(--ruimte-2); vertical-align: middle; }
-
 .cvn-map-cel {
   display: flex;
   align-items: stretch;
@@ -44,14 +41,12 @@
   background: var(--panel);
 }
 .cvn-map-deelknop:hover { border-color: var(--accent); color: var(--accent); }
-
 /* ---- DeelVenster (ontwerpdialoog) ---- */
 .cvn-deel-omhulsel {
   display: flex;
   flex-direction: column;
   gap: var(--ruimte-4);
 }
-
 .cvn-deel-kaart {
   display: flex;
   flex-direction: column;
@@ -65,7 +60,6 @@
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-
 .cvn-deel-kaart-kop {
   display: flex;
   align-items: flex-start;
@@ -94,13 +88,11 @@
   font-size: var(--tekst-klein);
   color: var(--muted);
 }
-
 .cvn-deel-keuze-rij {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr));
   gap: var(--ruimte-2);
 }
-
 .cvn-deel-tegel {
   display: flex;
   flex-direction: column;
@@ -123,7 +115,6 @@
   border-color: var(--accent);
   background: var(--accent-soft);
 }
-
 .cvn-deel-subvak {
   display: flex;
   flex-direction: column;
@@ -146,7 +137,6 @@
   color: var(--text);
   font-size: var(--tekst-klein);
 }
-
 .cvn-deel-bereik-velden {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -172,7 +162,6 @@
 .cvn-deel-bereik-velden .cvn-deel-code-voorbeeld {
   grid-column: 1 / -1;
 }
-
 .cvn-deel-code-voorbeeld {
   max-height: 210px;
   overflow: auto;
@@ -202,7 +191,6 @@
   word-break: break-word;
   color: var(--text);
 }
-
 /* ---- Boomselectie (map / archief) ---- */
 .cvn-deel-boomlijst {
   display: flex;
@@ -241,7 +229,6 @@
   font-size: var(--tekst-mini);
   color: var(--muted);
 }
-
 /* ---- Formuliervelden & accounts ---- */
 .cvn-deel-velden-grid {
   display: grid;
@@ -268,14 +255,12 @@
   color: var(--text);
   font-size: var(--tekst-klein);
 }
-
 .cvn-deel-account-invoer {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ruimte-2);
 }
 .cvn-deel-account-invoer input { flex: 1 1 200px; }
-
 .cvn-deel-ontvangers {
   list-style: none;
   margin: 0;
@@ -303,7 +288,6 @@
 }
 .cvn-deel-ontvanger-kern strong { font-size: var(--tekst-klein); }
 .cvn-deel-ontvanger-kern small { font-size: var(--tekst-mini); color: var(--muted); }
-
 .cvn-deel-badge {
   display: inline-flex;
   align-items: center;
@@ -314,7 +298,6 @@
 }
 .cvn-deel-badge.is-ok { background: var(--ok-zacht); color: var(--ok); }
 .cvn-deel-badge.is-warn { background: var(--warn-zacht); color: var(--warn); }
-
 .cvn-deel-schakel {
   display: flex;
   align-items: center;
@@ -329,7 +312,6 @@
   gap: var(--ruimte-2);
 }
 .cvn-deel-ww-rij input { flex: 1 1 auto; }
-
 .cvn-deel-rechten-rij,
 .cvn-deel-hoofdknoppen {
   display: flex;
@@ -337,7 +319,6 @@
   align-items: center;
   gap: var(--ruimte-2);
 }
-
 .cvn-deel-meer-knop {
   align-self: flex-start;
   padding: 4px 0;
@@ -350,7 +331,6 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-
 /* ---- Aangemaakte koppeling (succeskaart + QR) ---- */
 .cvn-deel-succes {
   display: flex;
@@ -379,7 +359,6 @@
   font-weight: 700;
 }
 .cvn-deel-succes-badge svg { width: 14px; height: 14px; }
-
 .cvn-deel-url-balk {
   display: flex;
   flex-wrap: wrap;
@@ -420,7 +399,6 @@
   border-radius: var(--straal-s);
   border: 1px solid var(--line);
 }
-
 /* ---- Statuspillen en bestaande lijst in DeelVenster ---- */
 .cvn-deel-status,
 .cvn-deel-pil {
@@ -443,7 +421,6 @@
 .cvn-deel-status.is-verlopen,
 .cvn-deel-status.is-limiet_bereikt,
 .cvn-deel-status.is-ingetrokken { background: var(--fout-zacht); color: var(--fout); }
-
 .cvn-deel-bestaande-lijst {
   list-style: none;
   margin: 0;
@@ -501,7 +478,6 @@
   flex-wrap: wrap;
   gap: var(--ruimte-2);
 }
-
 /* ---- Archiefsectie in DetailPaneel ---- */
 .cvn-detail-archief {
   display: flex;
@@ -531,14 +507,12 @@
   flex-wrap: wrap;
   gap: var(--ruimte-2);
 }
-
 /* ---- Pagina /gedeeld (overzicht & statistiek) ---- */
 .cvn-gedeeld-pagina {
   display: flex;
   flex-direction: column;
   gap: var(--ruimte-4);
 }
-
 .cvn-gedeeld-statgrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
@@ -567,7 +541,6 @@
 .cvn-gedeeld-statkaart small { display: block; font-size: var(--tekst-mini); color: var(--muted); }
 .cvn-gedeeld-statkaart strong { display: block; font-size: 24px; line-height: 1.2; color: var(--text); }
 .cvn-gedeeld-statkaart span { display: block; font-size: var(--tekst-mini); color: var(--muted); }
-
 .cvn-gedeeld-werkbalk {
   display: flex;
   flex-wrap: wrap;
@@ -581,7 +554,6 @@
   align-items: center;
   gap: var(--ruimte-2);
 }
-
 .cvn-gedeeld-lijst {
   display: flex;
   flex-direction: column;
@@ -632,7 +604,6 @@
   color: var(--muted);
 }
 .cvn-gedeeld-sub svg { width: 14px; height: 14px; vertical-align: -2px; margin-inline-end: 3px; }
-
 .cvn-gedeeld-tellers {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
@@ -649,14 +620,12 @@
 .cvn-gedeeld-tellers svg { width: 16px; height: 16px; color: var(--accent); flex: 0 0 auto; }
 .cvn-gedeeld-tellers b { font-size: var(--tekst-basis); color: var(--text); }
 .cvn-gedeeld-tellers small { font-size: var(--tekst-mini); color: var(--muted); }
-
 .cvn-gedeeld-acties {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ruimte-2);
 }
-
 .cvn-gedeeld-sectietitel {
   margin: var(--ruimte-2) 0 0;
   display: inline-flex;
@@ -665,7 +634,6 @@
   font-size: var(--tekst-basis);
 }
 .cvn-gedeeld-sectietitel svg { width: 18px; height: 18px; color: var(--accent); }
-
 /* ---- 14-daagse staafgrafiek ---- */
 .cvn-gedeeld-grafiek {
   display: grid;
@@ -714,7 +682,6 @@
   overflow: hidden;
   text-overflow: clip;
 }
-
 .cvn-gedeeld-loglijst {
   list-style: none;
   margin: 0;
@@ -744,7 +711,6 @@
   font-size: var(--tekst-mini);
   color: var(--muted);
 }
-
 /* ---- Publieke ontvangersweergave (/gedeeld/<code>) ---- */
 .cvn-gedeeld-scherm {
   display: grid;
@@ -791,7 +757,6 @@
   font-size: var(--tekst-basis);
   text-align: center;
 }
-
 .cvn-gedeeld-weergave {
   display: flex;
   flex-direction: column;
@@ -862,16 +827,10 @@
   flex-wrap: wrap;
   gap: var(--ruimte-2);
 }
-
 .cvn-gedeeld-werkruimte {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--ruimte-4);
-}
-@media (min-width: 980px) {
-  .cvn-gedeeld-werkruimte:has(.cvn-gedeeld-voorbeeldpaneel) {
-    grid-template-columns: minmax(0, 1fr) minmax(min(100%, 340px), 46%);
-  }
 }
 .cvn-gedeeld-kolom,
 .cvn-gedeeld-voorbeeldpaneel {
@@ -936,7 +895,6 @@
   font-size: var(--tekst-mini);
   color: var(--muted);
 }
-
 .cvn-gedeeld-codeblok {
   display: flex;
   flex-direction: column;
@@ -950,6 +908,12 @@
   gap: var(--ruimte-2);
   font-size: var(--tekst-klein);
   color: var(--muted);
+}
+
+@media (min-width: 961px) {
+  .cvn-gedeeld-werkruimte:has(.cvn-gedeeld-voorbeeldpaneel) {
+    grid-template-columns: minmax(0, 1fr) minmax(min(100%, 340px), 46%);
+  }
 }
 
 @media (max-width: 640px) {

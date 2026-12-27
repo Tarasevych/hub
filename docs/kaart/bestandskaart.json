@@ -4909,6 +4909,34 @@
     {
       "pad": "src/ai-bevestiging/ai-bevestigingen-maquette.css",
       "reden": "ONTWERP-001: samengevoegd in src/ai-bevestiging/bevestigingen.css"
+    },
+    {
+      "pad": "src/cloud-vnext/cloud-vnext-mobiel.css",
+      "reden": "ONTWERP-001: samengevoegd in src/cloud-vnext/cloud-vnext.css"
+    },
+    {
+      "pad": "src/cloud-vnext/cloud-kern-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/cloud-vnext/cloud-vnext.css"
+    },
+    {
+      "pad": "src/cloud-vnext/cloud-delen-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/cloud-vnext/cloud-vnext-delen.css"
+    },
+    {
+      "pad": "src/cloud-vnext/cloud-integraties-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/cloud-vnext/cloud-vnext-integraties.css"
+    },
+    {
+      "pad": "src/cloud-klassiek-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/google-suite-media.css"
+    },
+    {
+      "pad": "src/foto/foto-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/foto/foto.css"
+    },
+    {
+      "pad": "src/zoek/zoek-maquette.css",
+      "reden": "ONTWERP-001: samengevoegd in src/zoek/zoek.css"
     }
   ]
 }

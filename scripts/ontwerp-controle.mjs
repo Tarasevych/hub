@@ -30,19 +30,15 @@ const SNEDE_INGANGEN = [
 
 // Routergrenzen naar de 8 nog te schalen secties (wordt in Deel 2 sectie voor sectie geleegd tot 0):
 const BUITEN_SNEDE_GRENZEN = new Set([
-  'src/zoek/ZoekPagina.tsx',
   'src/HubRecent.tsx',
   'src/HubNotities.tsx',
   'src/werkblad/Werkblad.tsx',
   'src/agenda/Agenda.tsx',
   'src/HubBlokOnderdeel.tsx',
-  'src/foto/FotoHubTab.tsx',
   'src/taken/TakenFederatiePagina.tsx',
   'src/sitebouwer/SiteBouwerPagina.tsx',
   'src/GitHubWeergave.tsx',
   'src/AIDienstWeergave.tsx',
-  'src/cloud-vnext/CloudPagina.tsx',
-  'src/cloud-vnext/GedeeldWeergave.tsx',
   'src/McpDienstWeergave.tsx',
   'src/sociaal/SociaalOverzicht.tsx',
   'src/domeinen/EigenDomeinenDns.tsx',
@@ -55,7 +51,7 @@ const MEDIA_BREEDTE_RE =
   /(?:(?:min|max)-width\s*:\s*(\d+(?:\.\d+)?px)|\bwidth\s*(?:<=|>=|<|>|=)\s*(\d+(?:\.\d+)?px)|(\d+(?:\.\d+)?px)\s*(?:<=|>=|<|>|=)\s*width\b)/gi;
 
 const PLAFOND_OVERIGE_IMPORTANT = 39;
-const PLAFOND_OVERIGE_PALET_BESTANDEN = 13;
+const PLAFOND_OVERIGE_PALET_BESTANDEN = 11;
 const PLAFOND_KNOP_FAMILIES = 252;
 
 const MAIL_OF_BIJLAGE_BUNDEL_RE =

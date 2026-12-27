@@ -4,14 +4,12 @@
 .cvi { display: grid; gap: var(--ruimte-4); min-width: 0; }
 .cvi .cvi-draai, .cvi-laag .cvi-draai { animation: cvi-draai 1s linear infinite; }
 @keyframes cvi-draai { to { transform: rotate(360deg); } }
-
 /* ---- samenvatting (feitenchips) ---- */
 .cvi-samenvatting { padding-block: var(--ruimte-3); }
 .cvi-chips { display: flex; flex-wrap: wrap; gap: var(--ruimte-2); }
 .cvi-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font-size: var(--tekst-mini); }
 .cvi-chip.is-ok { background: var(--ok-zacht); color: var(--ok); border-color: transparent; font-weight: 650; }
 .cvi-chip.is-stil { color: var(--muted); border-style: dashed; }
-
 /* ---- aanbiederkaarten ---- */
 .cvi-kaarten { display: grid; gap: var(--ruimte-3); grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .cvi-kaart { border: 1px solid var(--line); border-radius: var(--straal-l); background: var(--surface); min-width: 0; }
@@ -36,7 +34,6 @@
 .cvi-omweg { margin: 0; padding: 8px 12px; border-left: 3px solid var(--info); background: var(--info-zacht); color: var(--text); border-radius: var(--straal-m); font-size: var(--tekst-klein); }
 .cvi-site { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--tekst-mini); text-decoration: none; justify-self: start; min-height: var(--tik-hoogte); }
 .cvi-site:hover { color: var(--text); text-decoration: underline; }
-
 /* ---- accounts en sleutelchecklist ---- */
 .cvi-accounts { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .cvi-accounts li { display: flex; align-items: center; gap: var(--ruimte-2); padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--straal-m); background: var(--panel); min-height: var(--tik-hoogte); flex-wrap: wrap; }
@@ -54,7 +51,6 @@
 .cvi-check.is-nee svg { color: var(--fout); }
 .cvi-check.is-onbekend svg { color: var(--muted); }
 .cvi-acties { display: flex; gap: var(--ruimte-2); flex-wrap: wrap; }
-
 /* ---- synchronisatieregels ---- */
 .cvi-sync { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .cvi-sync li { display: flex; align-items: flex-start; gap: var(--ruimte-2); font-size: var(--tekst-klein); }
@@ -62,7 +58,6 @@
 .cvi-sync li.is-stil { color: var(--muted); }
 .cvi-sync li.is-stil svg { color: var(--muted); }
 .cvi-sync li[data-cvi-sync='tokens'] svg { color: var(--accent); }
-
 /* ---- verkenner (google-drive, lichte lezer) ---- */
 .cvi-werkbalk { display: flex; align-items: center; gap: var(--ruimte-2); flex-wrap: wrap; }
 .cvi-werkbalk-rechts { display: flex; gap: var(--ruimte-2); margin-left: auto; flex-wrap: wrap; }
@@ -87,7 +82,6 @@
 .cvi-bestand-icoon svg { width: 22px; height: 22px; }
 .cvi-bestand.is-map .cvi-bestand-icoon { color: var(--accent); background: var(--accent-soft); }
 .cvi-meer { justify-self: center; }
-
 /* ---- binnenwerk van de voorbeeldlaag (de laaggeometrie zelf komt uit .cvn-laag in cloud-vnext.css) ---- */
 .cvi-laag .cvi-laag-vak { width: min(860px, 100%); }
 .cvi-laag-inhoud { min-height: 240px; }
@@ -96,19 +90,12 @@
 .cvi-voorbeeld audio { width: 100%; }
 .cvi-voorbeeld pre { max-width: 100%; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--straal-m); padding: var(--ruimte-3); }
 .cvi-voorbeeld iframe { width: 100%; min-height: 60vh; border: 1px solid var(--line); border-radius: var(--straal-m); background: var(--panel); }
-
 /* ---- smal scherm ---- */
-@media (max-width: 760px) {
-  .cvi-kaarten { grid-template-columns: 1fr; }
-  .cvi-bestanden { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
-  .cvi-account-status, .cvi-check span { margin-left: 0; flex-basis: 100%; }
-  .cvi-werkbalk-rechts { margin-left: 0; }
-}
 .cvi-stand.is-webdav { background: var(--info-zacht); color: var(--info); border-color: transparent; }
-.cvi-stand.is-register { background: transparent; border-style: dashed; } /* UI-013 fase 2 */
+.cvi-stand.is-register { background: transparent; border-style: dashed; }
+/* UI-013 fase 2 */
 /* REESTR-LOGO-001: met een merk uit het register geen eigen rand of vlak — de tegel van <Merk> is de rand. */
 .cvi-monogram.is-merk { border: 0; background: none; }
-
 /* ---- WebDAV-koppelpaneel en automatiseringsregels ---- */
 .cvi-webdav, .cvi-auto, .cvi-auto-taken { display: grid; gap: var(--ruimte-2); min-width: 0; }
 .cvi-subkop { margin: 0; display: flex; align-items: center; gap: var(--ruimte-2); font-size: var(--tekst-basis); }
@@ -120,3 +107,10 @@
 .cvi-veld span { color: var(--muted); font-size: var(--tekst-mini); }
 .cvi-veld input, .cvi-veld select { width: 100%; min-width: 0; min-height: var(--tik-hoogte); padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--straal-m); background: var(--surface); color: var(--text); font: inherit; }
 .cvi-veld input:focus-visible, .cvi-veld select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+@media (max-width: 960px) {
+  .cvi-kaarten { grid-template-columns: 1fr; }
+  .cvi-bestanden { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
+  .cvi-account-status, .cvi-check span { margin-left: 0; flex-basis: 100%; }
+  .cvi-werkbalk-rechts { margin-left: 0; }
+}

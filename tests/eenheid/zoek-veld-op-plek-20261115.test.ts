@@ -70,7 +70,7 @@ export async function main(): Promise<number> {
 
   // ================================================================ C. CSS
   const css = lees('src/zoek/zoek-uitklap-veld.css'); const kaal = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  check('C geladen ná zoek.css en zoek-maquette.css', /import '\.\/zoek-maquette\.css';\s*import '\.\/zoek-uitklap-veld\.css';/.test(bron));
+  check('C geladen ná zoek.css', /import '\.\/zoek\.css';\s*import '\.\/zoek-uitklap-veld\.css';/.test(bron));
   check('C één kaart: veld zonder onderrand en met afgeronde bovenhoeken, lijst zonder bovenrand met afgeronde onderhoeken', kaal.includes('border-radius:var(--zk-straal) var(--zk-straal) 0 0;border-bottom-color:transparent') && kaal.includes('border-top-width:0;border-radius:0 0 var(--zk-straal) var(--zk-straal)'));
   check('C één contour bij focus: veld en lijst samen dezelfde rand', kaal.includes(':focus-within>.zk-veld>:is(.zk-box,.zk-pop-kader){border-color:var(--zk-rand-actief)}'));
   check('C hoogte = knophoogte; op de plek geen vaste laag', kaal.includes('height:var(--zk-h)') && kaal.includes('.is-op-plek[data-zoek-palet]{position:relative') && !/position:\s*fixed/.test(kaal));

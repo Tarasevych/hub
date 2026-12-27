@@ -6,6 +6,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { CalendarDays, Clock3, Cloud, FolderOpen, FolderPlus, Images, Inbox, Link2, LayoutDashboard, MoreHorizontal, Plus, RefreshCw, Search, Settings2, Share2, Star, Upload, Users } from 'lucide-react';
 import { MaquetteAnkerRail, abonneerOpenLaag, type MaquetteAnkerItem } from '../maquette-kern';
 import SectieKop, { type SectieKopStatistiek } from '../ontwerp/SectieKop';
+import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
 import { useIsMaquette } from '../thema/gebruikThema';
 import { cloudClient, CloudFout, type Overzicht as OverzichtUit } from './cloud-client';
 import { bytesTekst, foutTekst, tr, useSmal, type Lang } from './tekst';
@@ -15,8 +16,6 @@ import { sessieZet } from './hulp';
 import './cloud-vnext.css';
 import './cloud-vnext-integraties.css';
 import './cloud-vnext-delen.css';
-import './cloud-vnext-mobiel.css';
-import './cloud-kern-maquette.css';
 
 const Overzicht = lazy(() => import('./onderdelen/Overzicht'));
 const Bestanden = lazy(() => import('./onderdelen/Bestanden'));
@@ -465,6 +464,7 @@ export default function CloudPagina({ lang, tab, userEmail, sourceOrigin, tabCon
       ) : (
         <header className='cvn-kop'>
           <h1 id='cvn-kop'><Titel aria-hidden='true' />{tr(lang, LABEL[huidig][0], LABEL[huidig][1])}</h1>
+          <IcoonActieKnop label={tr(lang, 'Оновити дані', 'Gegevens vernieuwen')} icoon={<RefreshCw size={16} aria-hidden='true' />} onClick={() => void vernieuw()} data-cvn-vernieuw='1' />
         </header>
       )}
       {fout ? <p className='cvn-melding is-fout' role='alert'>{fout}</p> : null}

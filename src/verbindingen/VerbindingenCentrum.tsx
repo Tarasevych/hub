@@ -19,7 +19,7 @@ import SectieKop from '../ontwerp/SectieKop';
 import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
 import { useIsMaquette } from '../thema/gebruikThema';
 import './verbindingen.css';
-import '../cloud-klassiek-maquette.css';
+import '../google-suite-media.css';
 
 const AdapterBoomEnOverdrachten = lazy(() => import('../cloud-vnext/onderdelen/WebdavEnTaken').then((m) => ({ default: m.AdapterBoomEnOverdrachten })));
 const AutomatiseringenSectie = lazy(() => import('../cloud-vnext/onderdelen/WebdavEnTaken').then((m) => ({ default: m.AutomatiseringenSectie })));

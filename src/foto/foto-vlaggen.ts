@@ -1,4 +1,4 @@
-// Прапорці служби «Фото» (`foto-dienst`, `menu-kalender-foto-eigen`, `foto-google-drive-v1`):
+// Прапорці служби «Фото» (`foto-dienst`, `foto-google-drive-v1`):
 // делегує до центрального сховища `functievlag-lezen` без окремих запитів OFREP.
 import { useEffect } from 'react';
 import { laadVlaggen, useVlagStaat, vlaggenBekend, vlagNu } from '../functievlag-lezen';

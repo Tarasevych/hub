@@ -33,7 +33,9 @@ function allesBinnenMedia(css: string): boolean {
 export async function main(): Promise<number> {
   const { check, einde } = checker('cloud-vnext-zoek-20261029');
   const zoeken = lees('src/cloud-vnext/onderdelen/Zoeken.tsx');
-  const mobiel = lees('src/cloud-vnext/cloud-vnext-mobiel.css');
+  const cvnCss = lees('src/cloud-vnext/cloud-vnext.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const idxMobiel = cvnCss.search(/@media\s*\(\s*(?:max-width|pointer\s*:\s*coarse)/);
+  const mobiel = idxMobiel >= 0 ? cvnCss.slice(idxMobiel) : '';
   const agenda = lees('src/cloud-vnext/onderdelen/AgendaFotos.tsx');
 
   // ================================================================ A. Zoeken.tsx
@@ -68,7 +70,7 @@ export async function main(): Promise<number> {
   check('C alles binnen @media (max-width of pointer: coarse), niets op top-niveau', allesBinnenMedia(mobiel));
   check('C geen vaste plaatsing en geen hexkleuren (alleen tokens)', !/position\s*:\s*fixed/.test(mobiel) && !/#[0-9a-fA-F]{3,8}\b/.test(mobiel.replace(/\/\*[\s\S]*?\*\//g, '')));
   check('C raakdoelen ≥ 44 px (tik-hoogte-mobiel) en veilige randen (veilig-*)', /--tik-hoogte-mobiel/.test(mobiel) && /--veilig-links/.test(mobiel) && /--veilig-onder/.test(mobiel));
-  check('C raster: 2 kolommen op smal, 1 kolom onder 420 px', /repeat\(2, minmax\(0, 1fr\)\)/.test(mobiel) && /max-width: 420px/.test(mobiel) && /grid-template-columns: minmax\(0, 1fr\)/.test(mobiel));
+  check('C raster: 2 kolommen op smal, 1 kolom op telefoon (640 px)', /repeat\(2,\s*minmax\(0,\s*1fr\)\)/.test(mobiel) && /max-width:\s*640px/.test(mobiel) && /grid-template-columns:\s*minmax\(0,\s*1fr\)/.test(mobiel));
   check('C kruimelpad: één regel, horizontaal scrollen, geen wrap', /\.cvn-kruimels/.test(mobiel) && /flex-wrap: nowrap/.test(mobiel) && /white-space: nowrap/.test(mobiel));
   check('C tabellen: scroll-terugval binnen het blok', /\.cvn table/.test(mobiel) && /overflow-x: auto/.test(mobiel));
   check('C kop compacter en lagen worden onderblad/volledig paneel', /\.cvn-kop h2 \{ font-size: 19px/.test(mobiel) && /is-venster/.test(mobiel) && /is-paneel/.test(mobiel));

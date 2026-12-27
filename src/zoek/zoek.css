@@ -4,8 +4,8 @@
 .zk-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .zk-pagina{color:var(--text);max-width:80rem;margin:0 auto;padding:var(--ruimte-3) var(--ruimte-4) var(--ruimte-6);font:inherit;min-width:0}
 .zk-pagina mark,.zk-uitklap mark{background:var(--warn-zacht);color:var(--text);border-radius:3px;padding:0 1px;font-weight:650}
-.zk-spin{animation:zk-spin 1s linear infinite}@keyframes zk-spin{to{transform:rotate(360deg)}}
-
+.zk-spin{animation:zk-spin 1s linear infinite}
+@keyframes zk-spin{to{transform:rotate(360deg)}}
 /* ---------------------------------------------------------------- kop: titel, veld, correctie, categorieën */
 .zk-kop{display:flex;flex-direction:column;gap:var(--ruimte-4);padding:var(--ruimte-5);background:linear-gradient(135deg,var(--accent-soft),var(--panel) 70%)}
 .zk-kop-tekst{display:flex;gap:var(--ruimte-4);align-items:flex-start}
@@ -48,7 +48,6 @@
 .zk-actief{display:flex;flex-wrap:wrap;gap:var(--ruimte-2);list-style:none;margin:0;padding:0}
 .zk-chip{border:0;cursor:pointer;min-height:calc(var(--tik-hoogte) - 12px);padding:0 var(--ruimte-2) 0 var(--ruimte-3);font:inherit;font-size:var(--tekst-mini);font-weight:650}
 .zk-chip svg{width:.9rem;height:.9rem}
-
 /* ---------------------------------------------------------------- raster: resultaten + zijkolom */
 .zk-raster{display:grid;grid-template-columns:minmax(0,1fr) min(20rem,32%);gap:var(--ruimte-5);margin-top:var(--ruimte-5);align-items:start}
 .zk-raster.is-mobiel{grid-template-columns:minmax(0,1fr)}
@@ -58,7 +57,6 @@
 .zk-status{margin:0;color:var(--muted);font-size:var(--tekst-klein);display:inline-flex;gap:var(--ruimte-1);align-items:center}
 .zk-status svg{width:1rem;height:1rem}
 .zk-zij{display:flex;flex-direction:column;gap:var(--ruimte-4);min-width:0}
-
 /* ---------------------------------------------------------------- begin */
 .zk-begin{display:grid;gap:var(--ruimte-4)}
 .zk-wat h3,.zk-bronnen h3{margin:0 0 var(--ruimte-2);font-size:var(--tekst-basis)}
@@ -70,7 +68,6 @@
 .zk-voortgang{grid-column:1/-1;width:100%;height:6px;accent-color:var(--accent)}
 .zk-stand-meta{grid-column:1/-1;color:var(--muted);font-size:var(--tekst-mini)}
 .zk-skelet-regel{height:1rem;border-radius:var(--straal-s);background:var(--surface2)}
-
 /* ---------------------------------------------------------------- resultaten */
 .zk-lijst{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--ruimte-3)}
 .zk-kaart{display:grid;grid-template-columns:3rem minmax(0,1fr) auto;gap:var(--ruimte-3) var(--ruimte-4);align-items:start;padding:var(--ruimte-4);transition:border-color .15s,box-shadow .15s}
@@ -117,7 +114,6 @@
 .zk-meer-n{color:var(--muted);font-size:var(--tekst-klein)}
 .zk-tip{display:flex;gap:var(--ruimte-2);align-items:flex-start;margin:var(--ruimte-3) 0 0;padding:var(--ruimte-2) var(--ruimte-3);border:1px dashed var(--line);border-radius:var(--straal-m);color:var(--muted);font-size:var(--tekst-mini)}
 .zk-tip svg{flex:none;width:1rem;height:1rem;margin-top:.1em}
-
 /* ---------------------------------------------------------------- zone D (22.10.2026): gekleurde tegels per bron, raster, groepen «за джерелами»,
    technische strook, «Останні пошуки» als op het macet, het indexvenster. Alleen tokens (en color-mix van tokens). */
 .zk-kaart-ic{position:relative;flex:none}
@@ -210,7 +206,8 @@
 .zk-iv-uitkomst{display:flex;flex-direction:column;gap:var(--ruimte-2)}
 .zk-iv-uitkomst h3{margin:0;font-size:var(--tekst-basis);display:flex;align-items:center;gap:var(--ruimte-2)}
 .zk-iv-uitkomst h3 svg{width:1.1rem;height:1.1rem}
-.zk-iv-ok{color:var(--ok)}.zk-iv-warn{color:var(--warn)}
+.zk-iv-ok{color:var(--ok)}
+.zk-iv-warn{color:var(--warn)}
 .zk-iv-som{margin:0;color:var(--muted)}
 .zk-iv-tellers{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--ruimte-1) var(--ruimte-3)}
 .zk-iv-tellers li.is-fout{color:var(--fout)}
@@ -220,7 +217,6 @@
 .zk-iv-fouten li,.zk-iv-lijst li{overflow-wrap:anywhere}
 .zk-iv-journaal h4{margin:var(--ruimte-2) 0 0;font-size:var(--tekst-mini);text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .zk-iv-journaal p{margin:var(--ruimte-1) 0 0;color:var(--muted)}
-
 /* ---------------------------------------------------------------- filterpaneel */
 .zk-paneel{display:flex;flex-direction:column;gap:var(--ruimte-3);min-width:0}
 .zk-paneel-kop{display:flex;align-items:center;gap:var(--ruimte-2);flex-wrap:wrap}
@@ -255,11 +251,6 @@
    результати» eronder. Dus: zolang het MODALE blad open is, zijn het menu en «naar boven» verborgen (zoals de bel hieronder), en het
    blad begint onder de kopbalk (avatar en zoekknop rechtsboven). */
 .zk-paneel.is-onderblad{max-height:calc(100dvh - 4.5rem - var(--veilig-boven) - var(--veilig-onder))}
-@media (max-width:960px){
-  html body:has(.zk-scrim) :is(.canonical-sidebar,.canonical-sidebar-edge-zone,.canonical-sidebar-scrim){visibility:hidden;pointer-events:none}
-  /* «Вгору» en de bel achter het onderblad: src/plaatsing/plaatsing.css (visibility, er schuift niets) */
-}
-
 /* ---------------------------------------------------------------- geschiedenis */
 .zk-recent-leeg{margin:0;color:var(--muted);font-size:var(--tekst-mini)}
 .zk-recent-lijst{list-style:none;margin:0;padding:0;display:grid;gap:2px}
@@ -271,31 +262,12 @@
 .zk-recent-knop:hover{background:var(--surface)}
 .zk-recent-wis{flex:none;border:0;background:transparent;color:var(--muted);min-width:var(--tik-hoogte);min-height:var(--tik-hoogte)}
 .zk-recent-wis:hover{color:var(--fout);background:var(--fout-zacht)}
-
 /* ---------------------------------------------------------------- bovenbalk: veld-knop en palet ⌘K */
 .zk-trigger{display:inline-flex;align-items:center;gap:var(--ruimte-2);min-height:var(--tik-hoogte);width:clamp(9.5rem,19vw,19rem);max-width:calc(100vw - 11rem);min-width:0;padding:0 var(--ruimte-2) 0 var(--ruimte-3);border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--muted);font:inherit;font-size:var(--tekst-klein);cursor:text;box-shadow:var(--schaduw-1);margin-right:var(--ruimte-3)}
 .zk-trigger:hover{border-color:color-mix(in srgb,var(--text) 24%,var(--line));color:var(--text)}
 .zk-trigger svg{flex:none;width:1.1rem;height:1.1rem}
 .zk-trigger-tekst{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
 .zk-trigger kbd{flex:none;font:inherit;font-size:var(--tekst-mini);border:1px solid var(--line);border-radius:6px;padding:0 var(--ruimte-1);color:var(--muted);background:var(--surface)}
-@media (max-width:960px){
-  .canonical-chrome:is(.sidebar-pinned,[data-dock='rechts'].sidebar-expanded) .zk-trigger,.canonical-chrome:has(.mq-schil[data-mq-rail-zijde='rechts']:not([data-mq-rail-compact='ja'])) .zk-trigger{width:clamp(8rem,14vw,12.5rem);padding-inline:var(--ruimte-2)}
-  .canonical-chrome:is(.sidebar-pinned,[data-dock='rechts'].sidebar-expanded) .zk-trigger kbd,.canonical-chrome:has(.mq-schil[data-mq-rail-zijde='rechts']:not([data-mq-rail-compact='ja'])) .zk-trigger kbd{display:none}
-}
-@media (max-width:960px){
-  .zk-trigger{width:clamp(8rem,15vw,13.5rem);padding-inline:var(--ruimte-2)}
-  .zk-trigger kbd{display:none}
-}
-@media (max-width:960px){
-  .canonical-chrome:is(.sidebar-pinned,[data-dock='rechts'].sidebar-expanded) .zk-trigger,.canonical-chrome:has(.mq-schil[data-mq-rail-zijde='rechts']:not([data-mq-rail-compact='ja'])) .zk-trigger{width:var(--tik-hoogte);min-width:var(--tik-hoogte);padding:0;justify-content:center;gap:0;cursor:pointer}
-  .canonical-chrome:is(.sidebar-pinned,[data-dock='rechts'].sidebar-expanded) .zk-trigger-tekst,.canonical-chrome:has(.mq-schil[data-mq-rail-zijde='rechts']:not([data-mq-rail-compact='ja'])) .zk-trigger-tekst{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
-  .canonical-chrome:is(.sidebar-pinned,[data-dock='rechts'].sidebar-expanded) .zk-trigger kbd,.canonical-chrome:has(.mq-schil[data-mq-rail-zijde='rechts']:not([data-mq-rail-compact='ja'])) .zk-trigger kbd{display:none}
-}
-@media (max-width:960px){
-  .zk-trigger{width:var(--tik-hoogte);min-width:var(--tik-hoogte);padding:0;justify-content:center;gap:0;cursor:pointer}
-  .zk-trigger-tekst{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
-  .zk-trigger kbd{display:none}
-}
 .canonical-account-anchor{display:flex;align-items:center}
 .zk-trigger-mobiel{position:fixed;z-index:220;top:calc(var(--ruimte-2) + var(--veilig-boven));right:calc(var(--ruimte-2) + var(--veilig-rechts));display:grid;place-items:center;width:var(--tik-hoogte-mobiel);height:var(--tik-hoogte-mobiel);padding:0;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--muted);box-shadow:var(--schaduw-1);cursor:pointer}
 .zk-trigger-mobiel svg{width:1.25rem;height:1.25rem}
@@ -344,12 +316,203 @@
 .zk-naar-pagina svg{flex:none;width:1rem;height:1rem}
 .zk-naar-pagina:hover{border-color:color-mix(in srgb,var(--text) 24%,var(--line))}
 .zk-naar-pagina:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-
 /* ---------------------------------------------------------------- focus-doel (?focus=<hulp-sleutel>, src/platform/focus-doel.ts) */
 .is-focus-doel{outline:3px solid var(--focus);outline-offset:3px;border-radius:var(--straal-s);animation:zk-puls 1.2s ease-in-out 3}
 @keyframes zk-puls{50%{outline-color:color-mix(in srgb,var(--focus) 30%,transparent)}}
-
 /* ---------------------------------------------------------------- telefoon */
+/* ---------------------------------------------------------------- ZOEK-KENNIS-001: verwante kennis + nieuwe bronnen */
+.zk-verwant{margin-top:var(--ruimte-4);padding:var(--ruimte-4);display:flex;flex-direction:column;gap:var(--ruimte-3)}
+.zk-verwant-kop h2{margin:0;font-size:var(--tekst-basis);display:flex;align-items:center;gap:var(--ruimte-2)}
+.zk-verwant-kop h2 svg{width:1.1rem;height:1.1rem;color:var(--accent);flex:none}
+.zk-verwant-sub,.zk-verwant-status{margin:0;color:var(--muted);font-size:var(--tekst-klein)}
+.zk-verwant-lijst{list-style:none;margin:0;padding:0;display:grid;gap:var(--ruimte-2)}
+.zk-verwant-item{display:flex;align-items:flex-start;gap:var(--ruimte-2);padding:var(--ruimte-2);border-radius:var(--straal-s);background:var(--surface)}
+.zk-verwant-ic{display:grid;place-items:center;width:2rem;height:2rem;border-radius:var(--straal-s);background:var(--accent-soft);color:var(--accent);flex:none}
+.zk-verwant-ic svg{width:1rem;height:1rem}
+.zk-verwant-body{min-width:0;display:flex;flex-direction:column;gap:2px}
+.zk-verwant-titel{font-weight:600;overflow-wrap:anywhere}
+.zk-verwant-titel a{color:inherit;text-decoration:none}
+.zk-verwant-titel a:hover{text-decoration:underline}
+.zk-verwant-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ruimte-1);font-size:var(--tekst-mini);color:var(--muted)}
+.zk-verwant-meta svg{width:.85rem;height:.85rem}
+.zk-kaart.bron-notities .zk-kaart-ic,.zk-groep-sectie.cat-notities .zk-groep-ic{color:var(--warn);background:var(--warn-zacht)}
+.zk-kaart.bron-klant .zk-kaart-ic,.zk-groep-sectie.cat-klanten .zk-groep-ic{color:var(--ok);background:var(--ok-zacht)}
+.zk-kaart.bron-geheugen .zk-kaart-ic,.zk-groep-sectie.cat-geheugen .zk-groep-ic{color:var(--accent);background:var(--accent-soft)}
+.zk-kaart.bron-afstemming .zk-kaart-ic,.zk-groep-sectie.cat-afstemming .zk-groep-ic{color:var(--info);background:var(--info-zacht)}
+.zk-kaart.bron-huis .zk-kaart-ic,.zk-groep-sectie.cat-huis .zk-groep-ic{color:var(--text);background:var(--surface2)}
+.zk-kaart.bron-social .zk-kaart-ic,.zk-groep-sectie.cat-social .zk-groep-ic{color:color-mix(in srgb,var(--accent) 60%,var(--info));background:color-mix(in srgb,var(--accent-soft) 60%,var(--info-zacht))}
+:is(.zk-pagina, .zk-uitklap, .venster.zk-iv, .zk-paneel.is-onderblad) {
+  --panel: var(--panel);
+  --surface: var(--surface);
+  --surface2: color-mix(in srgb, var(--surface) 82%, var(--text) 10%);
+  --line: var(--line);
+  --text: var(--text);
+  --muted: var(--muted);
+  --faint: var(--faint);
+  --accent: var(--accent);
+  --text-on-accent: var(--accentText, var(--text-on-accent));
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --focus: var(--accent);
+  color: var(--text);
+}
+:is(.zk-pagina, .zk-uitklap, .venster.zk-iv) :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:is(.zk-pagina, .zk-uitklap, .venster.zk-iv, .zk-paneel.is-onderblad) :where(input:not([type="checkbox"]):not([type="file"]), select, textarea) {
+  border: 1px solid var(--line);
+  border-radius: var(--mq-straal-veld);
+  background: color-mix(in srgb, var(--surface) 86%, var(--bg) 14%);
+  color: var(--text);
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+:is(.zk-pagina, .zk-uitklap, .venster.zk-iv, .zk-paneel.is-onderblad) :where(input:not([type="checkbox"]):not([type="file"]), select, textarea):hover {
+  border-color: var(--line);
+}
+:is(.zk-pagina, .zk-uitklap, .venster.zk-iv, .zk-paneel.is-onderblad) :where(input:not([type="checkbox"]):not([type="file"]), select, textarea):focus {
+  border-color: var(--accent);
+  background: var(--panel);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.zk-recent.kaart {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--mq-straal-rail);
+  background:
+    var(--panel);
+  box-shadow: var(--mq-schaduw-zacht);
+}
+.venster.zk-iv {
+  border: 1px solid var(--line);
+  background: var(--mq-popover-glas);
+  backdrop-filter: none;
+  box-shadow: var(--mq-schaduw);
+  color: var(--text);
+}
+:is(.zk-pagina, .zk-uitklap, .venster.zk-iv, .zk-paneel.is-onderblad) {
+  --panel: var(--panel);
+  --surface: var(--surface);
+  --surface2: var(--mq-oppervlak-hover);
+  --line: var(--line);
+  --text: var(--text);
+  --muted: var(--muted);
+  --faint: var(--faint);
+  --accent: var(--accent);
+  --text-on-accent: var(--accentText, var(--text-on-accent));
+  --accent-soft: var(--mq-oppervlak-hover);
+  --focus: var(--accent);
+  color: var(--text);
+}
+.zk-pagina :is(.zk-kop, .zk-kaart, .zk-paneel.kaart, .zk-recent.kaart, .zk-wat, .zk-bronnen, .zk-weg, .zk-gesloten-groep, .zk-tech-strook) {
+  border: 1px solid var(--line);
+  border-inline: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--mq-schaduw-zacht);
+}
+:is(.zk-kaart, .zk-paneel.kaart, .zk-recent.kaart, .zk-wat, .zk-bronnen, .zk-weg, .zk-gesloten-groep, .zk-tech-strook) {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--mq-schaduw-zacht);
+  transform: none;
+}
+:is(.zk-paneel.kaart, .zk-recent.kaart) {
+  padding: 16px;
+}
+:is(.zk-pop, .zk-pop-kader, .zk-paneel.is-onderblad, .venster.zk-iv) {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--mq-schaduw);
+  transform: none;
+}
+:is(.zk-pagina, .zk-uitklap, .venster.zk-iv, .zk-paneel.is-onderblad) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  background-image: none;
+  color: var(--text);
+  box-shadow: none;
+}
+:is(.zk-pagina, .zk-uitklap, .venster.zk-iv, .zk-paneel.is-onderblad) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):hover {
+  border-color: var(--text);
+}
+:is(.zk-pagina, .zk-uitklap, .venster.zk-iv, .zk-paneel.is-onderblad) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):focus {
+  border-color: var(--accent);
+  background: var(--panel);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+:is(.zk-pagina, .zk-paneel.is-onderblad, .venster.zk-iv) :is(.knop, .knop-primair, .knop-secundair, .knop-stil, .knop-tekst) {
+  border-radius: 11px;
+}
+:is(.zk-pagina, .zk-paneel.is-onderblad, .venster.zk-iv) .knop-primair {
+  border: 1px solid var(--accent);
+  border-radius: 11px;
+  background: var(--accent);
+  background-image: none;
+  color: var(--accentText, var(--text-on-accent));
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+:is(.zk-pagina, .zk-paneel.is-onderblad, .venster.zk-iv) .knop-primair:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accentText, var(--text-on-accent));
+  box-shadow: none;
+  filter: none;
+  opacity: 0.92;
+}
+:is(.zk-pagina, .zk-uitklap, .venster.zk-iv, .zk-paneel.is-onderblad) :is(h1, h2, h3, h4) {
+  font-family: var(--mq-font-ui);
+  font-style: normal;
+}
+
+@media (hover:none) and (pointer:coarse){.zk-uitklap .zk-pop-hint{display:none}}
+
+@media (prefers-reduced-motion:reduce){
+  .zk-spin{animation:none}.zk-kaart{transition:none}.is-focus-doel{animation:none}
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.zk-pagina, .zk-uitklap, .venster.zk-iv, .zk-paneel.is-onderblad) * {
+    transition: none;
+  }
+}
+
+@media (max-width:960px){
+  html body:has(.zk-scrim) :is(.canonical-sidebar,.canonical-sidebar-edge-zone,.canonical-sidebar-scrim){visibility:hidden;pointer-events:none}
+  /* «Вгору» en de bel achter het onderblad: src/plaatsing/plaatsing.css (visibility, er schuift niets) */
+}
+
+@media (max-width:960px){
+  .canonical-chrome:is(.sidebar-pinned,[data-dock='rechts'].sidebar-expanded) .zk-trigger,.canonical-chrome:has(.mq-schil[data-mq-rail-zijde='rechts']:not([data-mq-rail-compact='ja'])) .zk-trigger{width:clamp(8rem,14vw,12.5rem);padding-inline:var(--ruimte-2)}
+  .canonical-chrome:is(.sidebar-pinned,[data-dock='rechts'].sidebar-expanded) .zk-trigger kbd,.canonical-chrome:has(.mq-schil[data-mq-rail-zijde='rechts']:not([data-mq-rail-compact='ja'])) .zk-trigger kbd{display:none}
+}
+
+@media (max-width:960px){
+  .zk-trigger{width:clamp(8rem,15vw,13.5rem);padding-inline:var(--ruimte-2)}
+  .zk-trigger kbd{display:none}
+}
+
+@media (max-width:960px){
+  .canonical-chrome:is(.sidebar-pinned,[data-dock='rechts'].sidebar-expanded) .zk-trigger,.canonical-chrome:has(.mq-schil[data-mq-rail-zijde='rechts']:not([data-mq-rail-compact='ja'])) .zk-trigger{width:var(--tik-hoogte);min-width:var(--tik-hoogte);padding:0;justify-content:center;gap:0;cursor:pointer}
+  .canonical-chrome:is(.sidebar-pinned,[data-dock='rechts'].sidebar-expanded) .zk-trigger-tekst,.canonical-chrome:has(.mq-schil[data-mq-rail-zijde='rechts']:not([data-mq-rail-compact='ja'])) .zk-trigger-tekst{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+  .canonical-chrome:is(.sidebar-pinned,[data-dock='rechts'].sidebar-expanded) .zk-trigger kbd,.canonical-chrome:has(.mq-schil[data-mq-rail-zijde='rechts']:not([data-mq-rail-compact='ja'])) .zk-trigger kbd{display:none}
+}
+
+@media (max-width:960px){
+  .zk-trigger{width:var(--tik-hoogte);min-width:var(--tik-hoogte);padding:0;justify-content:center;gap:0;cursor:pointer}
+  .zk-trigger-tekst{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+  .zk-trigger kbd{display:none}
+}
+
 @media (max-width:960px){
   .zk-pagina{padding:var(--ruimte-2) var(--ruimte-3) var(--ruimte-6)}
   .zk-kop{padding:var(--ruimte-4)}
@@ -389,30 +552,10 @@
   /* mobiel.css maakt elke <table> zelf scrollbaar (display:block) → axe «scrollable-region-focusable»; hier scrolt de focusbare omslag .zk-iv-tabel-rol */
   .zk-iv-tabel-rol .zk-iv-tabel{display:table;overflow:visible;max-width:none}
 }
-@media (hover:none) and (pointer:coarse){.zk-uitklap .zk-pop-hint{display:none}}
-@media (prefers-reduced-motion:reduce){
-  .zk-spin{animation:none}.zk-kaart{transition:none}.is-focus-doel{animation:none}
+
+@media (max-width: 960px) {
+
+  :is(.zk-paneel.kaart, .zk-recent.kaart) {
+    padding: 14px;
+  }
 }
-
-/* ---------------------------------------------------------------- ZOEK-KENNIS-001: verwante kennis + nieuwe bronnen */
-.zk-verwant{margin-top:var(--ruimte-4);padding:var(--ruimte-4);display:flex;flex-direction:column;gap:var(--ruimte-3)}
-.zk-verwant-kop h2{margin:0;font-size:var(--tekst-basis);display:flex;align-items:center;gap:var(--ruimte-2)}
-.zk-verwant-kop h2 svg{width:1.1rem;height:1.1rem;color:var(--accent);flex:none}
-.zk-verwant-sub,.zk-verwant-status{margin:0;color:var(--muted);font-size:var(--tekst-klein)}
-.zk-verwant-lijst{list-style:none;margin:0;padding:0;display:grid;gap:var(--ruimte-2)}
-.zk-verwant-item{display:flex;align-items:flex-start;gap:var(--ruimte-2);padding:var(--ruimte-2);border-radius:var(--straal-s);background:var(--surface)}
-.zk-verwant-ic{display:grid;place-items:center;width:2rem;height:2rem;border-radius:var(--straal-s);background:var(--accent-soft);color:var(--accent);flex:none}
-.zk-verwant-ic svg{width:1rem;height:1rem}
-.zk-verwant-body{min-width:0;display:flex;flex-direction:column;gap:2px}
-.zk-verwant-titel{font-weight:600;overflow-wrap:anywhere}
-.zk-verwant-titel a{color:inherit;text-decoration:none}
-.zk-verwant-titel a:hover{text-decoration:underline}
-.zk-verwant-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ruimte-1);font-size:var(--tekst-mini);color:var(--muted)}
-.zk-verwant-meta svg{width:.85rem;height:.85rem}
-.zk-kaart.bron-notities .zk-kaart-ic,.zk-groep-sectie.cat-notities .zk-groep-ic{color:var(--warn);background:var(--warn-zacht)}
-.zk-kaart.bron-klant .zk-kaart-ic,.zk-groep-sectie.cat-klanten .zk-groep-ic{color:var(--ok);background:var(--ok-zacht)}
-.zk-kaart.bron-geheugen .zk-kaart-ic,.zk-groep-sectie.cat-geheugen .zk-groep-ic{color:var(--accent);background:var(--accent-soft)}
-.zk-kaart.bron-afstemming .zk-kaart-ic,.zk-groep-sectie.cat-afstemming .zk-groep-ic{color:var(--info);background:var(--info-zacht)}
-.zk-kaart.bron-huis .zk-kaart-ic,.zk-groep-sectie.cat-huis .zk-groep-ic{color:var(--text);background:var(--surface2)}
-.zk-kaart.bron-social .zk-kaart-ic,.zk-groep-sectie.cat-social .zk-groep-ic{color:color-mix(in srgb,var(--accent) 60%,var(--info));background:color-mix(in srgb,var(--accent-soft) 60%,var(--info-zacht))}
-
