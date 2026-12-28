@@ -2,7 +2,7 @@ import{lazy,Suspense,useCallback,useEffect,useMemo,useState}from'react';
 const CloudM10Governance=lazy(()=>import('./cloud/CloudBeheerM6').then(m=>({default:m.CloudBeheerM6})));
 const CLOUD_M10_STAGE=(import.meta as ImportMeta & {env?:Record<string,string>}).env?.VITE_CLOUD_FULL_STAGING === 'enabled';
 import{api}from'./platform/client';
-import{Activity,Bot,CalendarDays,Check,ClipboardCheck,Clock,CopyCheck,Eye,Filter,Fingerprint,History,KeyRound,Layers,LayoutDashboard,Link2,ListChecks,Lock,MonitorSmartphone,Network,PackageCheck,Pause,Play,Plus,Radio,RefreshCw,Rocket,ScrollText,Search,Settings2,ShieldCheck,Stethoscope,TriangleAlert,Upload,UserCheck,Users,Wrench,X,type LucideIcon}from'lucide-react';
+import{Activity,Bot,CalendarDays,Check,ClipboardCheck,Clock,CopyCheck,Eye,Filter,Fingerprint,History,KeyRound,Layers,LayoutDashboard,Link2,ListChecks,Lock,Mail,MonitorSmartphone,Network,PackageCheck,Pause,Play,Plus,Radio,RefreshCw,Rocket,ScrollText,Search,Settings2,ShieldCheck,Stethoscope,TriangleAlert,Upload,UserCheck,Users,Wrench,X,type LucideIcon}from'lucide-react';
 import'./beheer-console.css';
 import{canonicalNavigationUrl}from'./canoniek-navigatie';
 import{MaquetteAnkerRail,abonneerOpenLaag,type MaquetteAnkerItem}from'./maquette-kern';
@@ -17,6 +17,8 @@ import{Term,fieldLabel}from'./beheer-termen';
 import HulpVraag from'./hulp/HulpVraag';
 import{useTelegramVlag}from'./telegram-aanmelden/vlag';
 import{useApparaatVlag}from'./apparaat-bevestiging/vlag'; /* APPARAAT-001 */
+import{useBlijvendeStaat}from'./platform/werkstaat-opslag';
+const BeheerEmailBezorgingPaneel=lazyTech(()=>import('./beheer/BeheerEmailBezorgingPaneel'));
 /* UITROL-003: кожну велику підсторінку адмінки підвантажуємо ліниво (lazyTech), щоб /updates не тягнув усі 12 розділів адмінки (~1.1 МБ). */
 const AuditPagina=lazyTech(()=>import('./audit/AuditPagina'));
 const AdminDiagnosticsView=lazyTech(()=>import('./BeheerDiagnostiekWeergave'));
@@ -115,7 +117,7 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
   const[userStatusFilter,setUserStatusFilter]=useState<'alle'|'approved'|'pending'|'blocked'|'deleted'>('alle');
   const[userRolFilter,setUserRolFilter]=useState<'alle'|'owner'|'admin'|'member'|'viewer'>('alle');
   const[userAlleenSamen,setUserAlleenSamen]=useState(false);
-  const[userWeergave,setUserWeergave]=useState<'groepen'|'lijst'>('groepen');
+  const[userWeergave,setUserWeergave]=useBlijvendeStaat<'groepen'|'lijst'>('admin.access.weergave','groepen');
   const[activeGroepId,setActiveGroepId]=useState('');
   const[vlagDiag,setVlagDiag]=useState<{
     totaal:number;actief:number;
@@ -377,6 +379,7 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
             kinderen:[
               {id:'anchor:#admin-sso-policy',label:tr(lang,'Політика єдиного входу','Beleid eenmalige aanmelding'),icoon:Fingerprint},
               {id:'anchor:#admin-sso-providers',label:tr(lang,'Зовнішні постачальники входу','Externe aanmeldproviders'),icoon:Link2},
+              ...(data.authority.role==='super_admin'?[{id:'anchor:#admin-email-bezorging',label:tr(lang,'Поштова доставка й коди','E-mailbezorging en codes'),icoon:Mail}]:[]),
               ...(telegramAan?[{id:'anchor:.tga-sectie',label:tr(lang,'Вхід через Telegram','Aanmelden via Telegram'),icoon:ShieldCheck}]:[]),
               ...(apparaatAan?[{id:'anchor:.apb-sectie',label:tr(lang,'Підтвердження з пристрою','Apparaatbevestiging'),icoon:MonitorSmartphone}]:[]),
             ],
@@ -1007,7 +1010,7 @@ export default function AdminConsoleView({lang,tab,userId,sourceOrigin,tabContex
   const ai=<Suspense fallback={subLaden}><AdminAiBeleidView lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext} dienst='admin'/></Suspense>;
   const pages:Record<string,import('react').JSX.Element>={
     overview,access,ai,apps,devices,
-    sso:(telegramAan||apparaatAan)?<>{sso}{ssoProviders}<Suspense fallback={null}>{telegramAan&&<TelegramBeheer lang={lang}/>}{apparaatAan&&<ApparaatBeheer lang={lang}/>}</Suspense></>:<>{sso}{ssoProviders}</>,
+    sso:<>{sso}{ssoProviders}{data.authority.role==='super_admin'&&<Suspense fallback={null}><BeheerEmailBezorgingPaneel lang={lang} tabContext={tabContext} sourceOrigin={sourceOrigin}/></Suspense>}{(telegramAan||apparaatAan)&&<Suspense fallback={null}>{telegramAan&&<TelegramBeheer lang={lang}/>}{apparaatAan&&<ApparaatBeheer lang={lang}/>}</Suspense>}</>,
     directories:<><Suspense fallback={subLaden}><Integraties lang={lang} context={context} ssoActief={data.ssoPolicy.enabled} directories={data.directories} mappen={directories}/></Suspense>{CLOUD_M10_STAGE&&data.authority.role==='super_admin'&&<Suspense fallback={<p>Cloud governance…</p>}><CloudM10Governance tabContext={tabContext}/></Suspense>}</>,
     roles,diagnostics,audit,contour,updates,
   };

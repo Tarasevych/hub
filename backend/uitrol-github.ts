@@ -332,19 +332,27 @@ export async function archiefVanRunVerwijderen(eigenaar: { id: string; email?: s
 
 // ------------------------------------------------------------------------------------------------ eenmalige downloadlinks
 export const DOWNLOAD_SEC = 300;
-const links = new Map<string, { userId: string; runId: string; tot: number }>();
+const DOWNLOAD_MAX_BEREIK_BEURTEN = 12;
+const links = new Map<string, { userId: string; runId: string; tot: number; beurten: number }>();
 export function downloadLinkMaken(userId: string, runId: string) {
   const nu = Date.now();
-  for (const [k, v] of links) if (v.tot < nu) links.delete(k);
+  for (const [k, v] of links) if (v.tot < nu || v.beurten <= 0) links.delete(k);
   const id = randomBytes(24).toString('base64url');
-  links.set(id, { userId, runId, tot: nu + DOWNLOAD_SEC * 1000 });
+  links.set(id, { userId, runId, tot: nu + DOWNLOAD_SEC * 1000, beurten: DOWNLOAD_MAX_BEREIK_BEURTEN });
   return id;
 }
-export function downloadLinkGebruiken(id: string, userId: string, runId: string) {
+export function downloadLinkGebruiken(id: string, userId: string, runId: string, opties?: { bewaarVoorBereik?: boolean }) {
   const l = links.get(id);
   if (!l) return false;
-  links.delete(id);
-  return l.userId === userId && l.runId === runId && l.tot >= Date.now();
+  if (l.userId !== userId || l.runId !== runId || l.tot < Date.now() || l.beurten <= 0) {
+    links.delete(id);
+    return false;
+  }
+  l.beurten -= 1;
+  if (!opties?.bewaarVoorBereik || l.beurten <= 0) {
+    links.delete(id);
+  }
+  return true;
 }
 
 // ------------------------------------------------------------------------------------------------ routes
@@ -405,7 +413,13 @@ export function uitrolGithubRoutes(deps: GithubRouteDeps): Record<string, Router
     })],
     'POST /api/owner/uitrol/pakket/:runId': [eigenaar({}, async (c, a) => {
       const runId = String(c.params?.runId || '');
-      if (!downloadLinkGebruiken(String(lichaam(c.body).downloadId || ''), a.user.id, runId)) return error('DOWNLOAD_LINK_ONGELDIG', 403);
+      const heeftBereikVerzoek = Boolean(
+        String((c.event?.headers as Record<string, unknown> | undefined)?.range || '').trim() ||
+        lichaam(c.body).hervatbaar === true,
+      );
+      if (!downloadLinkGebruiken(String(lichaam(c.body).downloadId || ''), a.user.id, runId, { bewaarVoorBereik: heeftBereikVerzoek })) {
+        return error('DOWNLOAD_LINK_ONGELDIG', 403);
+      }
       const arch = await archiefVanRun(runId);
       if (!arch) return error('ARCHIEF_NIET_BEWAARD', 404);
       await schrijfBeheerAudit({ actor: wie(a), actie: 'owner.uitrol.pakket.gedownload', doel: { soort: 'release', id: arch.versie }, details: { run: runId, sha256: arch.sha256, bytes: arch.grootte }, service: 'admin' });

@@ -60,10 +60,10 @@ const PLAFOND_OVERIGE_PALET_BESTANDEN = 0;
 const PLAFOND_KNOP_FAMILIES = 251;
 
 const MAIL_OF_BIJLAGE_BUNDEL_RE =
-  /^(?:Mail|mail-|dienst-mail-|LeesVenster-|Weergave-|weergave-|Bijlage|bijlage-|VersieVergelijk-|Opstel|opsteller-|meer-tabbladen-|Afzender|afzenders-|Contacten|contacten-|ScanPaneel-|beelden-|ContextPaneel-|ics-gebeurtenissen-|UniverseelBestand|universeel-bestand-|toegankelijk-|Voorbeeld|voorbeeld-|Vertaling|ai-vertaling-|Bericht|Gesprek)/;
+  /^(?:Mail|mail-|dienst-mail-|uitgaande-post-achtergrond-|LeesVenster-|Weergave-|weergave-|Bijlage|bijlage-|VersieVergelijk-|Opstel|opsteller-|meer-tabbladen-|Afzender|afzenders-|Contacten|contacten-|ScanPaneel-|beelden-|ContextPaneel-|ics-gebeurtenissen-|UniverseelBestand|universeel-bestand-|toegankelijk-|Voorbeeld|voorbeeld-|Vertaling|ai-vertaling-|Bericht|Gesprek)/;
 const MAIL_SELECTOR_LEK_RE = /\.(?:google-)?mail-[a-z0-9_-]+/i;
 const STATISCHE_MAIL_IMPORT_RE =
-  /\bimport\s*(?:\{[^}]*\}|\*\s+as\s+\w+|\w+)?\s*(?:from\s*)?["']\.\/(?:Mail[A-Z]|mail-(?!afzenders-)|dienst-mail-|LeesVenster-|Weergave-|Bijlage|bijlage-|VersieVergelijk-|Opstel|opsteller-|meer-tabbladen-|Afzender(?!Foto-)|afzenders-|Contacten|contacten-|ScanPaneel-|beelden-|ContextPaneel-|ics-gebeurtenissen-|UniverseelBestand|universeel-bestand-|toegankelijk-|Voorbeeld|voorbeeld-)[^"']+\.js["']/;
+  /\bimport\s*(?:\{[^}]*\}|\*\s+as\s+\w+|\w+)?\s*(?:from\s*)?["']\.\/(?:Mail[A-Z]|mail-(?!afzenders-)|dienst-mail-|uitgaande-post-achtergrond-|LeesVenster-|Weergave-|Bijlage|bijlage-|VersieVergelijk-|Opstel|opsteller-|meer-tabbladen-|Afzender(?!Foto-)|afzenders-|Contacten|contacten-|ScanPaneel-|beelden-|ContextPaneel-|ics-gebeurtenissen-|UniverseelBestand|universeel-bestand-|toegankelijk-|Voorbeeld|voorbeeld-)[^"']+\.js["']/;
 
 function loopMap(wortel, relMap) {
   const uit = [];

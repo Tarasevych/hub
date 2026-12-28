@@ -93,6 +93,7 @@ import { KluisPaneelOntgrendeling, meldeKluisPaneelGesloten } from '../../platfo
 import { canonicalNavigationUrl } from '../../canoniek-navigatie';
 import { vertaalAanmeldMethode } from '../../../shared/meldingen-ecosysteem/tolk';
 import MerkLogo from '../../merk/MerkLogo';
+import './meldingen-ecosysteem.css';
 import { usePlaatsStaat } from '../../plaatsing/plaatsing-staat';
 import { focusbaar, focusVerloren, houdTab } from '../../platform/toegankelijk';
 import { useZijbalkVoorkeuren } from '../../zijbalk-voorkeuren';

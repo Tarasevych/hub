@@ -162,9 +162,11 @@ export function AchtergrondKnopMaquette({ lang }: { lang: 'uk' | 'nl' }) {
 
 /** Подія «відкрити панель живого фону» — від кнопки в меню облікових записів або бічному меню (спочатку закриває меню, тоді відкриває панель). */
 const PANEEL_GEBEURTENIS = 'tsv:achtergrond-paneel';
+let wachtendOpen = false;
 
 /** Відкриває окрему компактну панель «Живий фон» (AchtergrondPaneelLos) поверх сторінки. */
 export function openAchtergrondPaneel(): void {
+  wachtendOpen = true;
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event(PANEEL_GEBEURTENIS));
   }
@@ -186,10 +188,17 @@ export function AchtergrondLadeKnop({ lang, voorOpenen }: { lang: 'uk' | 'nl'; v
 /** Господар панелі без власної кнопки: відкривається подією, стоїть угорі праворуч. Paneel zonder eigen knop, rechtsboven. */
 export function AchtergrondPaneelLos({ lang }: { lang: 'uk' | 'nl' }) {
   const tr: Tr = (uk, nl) => (lang === 'nl' ? nl : uk);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => {
+    const start = wachtendOpen;
+    wachtendOpen = false;
+    return start;
+  });
   const paneel = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const toon = () => setOpen(true);
+    const toon = () => {
+      wachtendOpen = false;
+      setOpen(true);
+    };
     window.addEventListener(PANEEL_GEBEURTENIS, toon);
     return () => window.removeEventListener(PANEEL_GEBEURTENIS, toon);
   }, []);

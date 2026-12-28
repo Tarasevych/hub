@@ -9,10 +9,10 @@
 // smal direct onder de modusknop (altijd zichtbaar, niet weggestopt in het paneeltje). Eén eigen knop BUITEN role=toolbar «Режим
 // бічної панелі» (zoeken is geen modus), met key='zoek' op dezelfde plek (2e kind) in breed én smal: bij in-/uitklappen (hover, ook
 // terwijl het palet open is) blijft het HETZELFDE element, dus de focus komt na Escape terug op de knop.
-import {useEffect,useRef,useState,type KeyboardEvent as RKeyboardEvent,type ReactNode} from 'react';
+import {Suspense,lazy,useEffect,useRef,useState,type KeyboardEvent as RKeyboardEvent,type ReactNode} from 'react';
 import {MousePointer2,PanelLeftClose,PanelLeftOpen,PencilRuler,Settings2} from 'lucide-react';
 import type {ZijbalkModus} from '../shared/menu-model';
-import MenuInstellingenVenster from './MenuInstellingenVenster';
+const MenuInstellingenVenster = lazy(() => import('./MenuInstellingenVenster'));
 import {ZoekMenuKnop} from './zoek/ZoekGlobaal';
 import './menu-naadloos.css';
 import './ui-golf-11.css';
@@ -40,7 +40,7 @@ export default function ZijbalkWerkbalk({lang,modus,breed,onModus,instellingenHr
   const[venster,setVenster]=useState(false);
   const vensterTekst=lang==='uk'?'Налаштувати меню: редагування, вигляд, сповіщення':'Menu instellen: bewerken, weergave, meldingen';
   const klaarTekst=lang==='uk'?'Завершити редагування меню':'Menu bewerken afronden';
-  const vensterEl=venster?<MenuInstellingenVenster lang={lang} modus={modus} onModus={onModus} onBewerken={onBewerken} instellingenHref={instellingenHref} onInstellingen={onInstellingen} snelleToegang={snelleToegang} onSluit={()=>setVenster(false)}/>:null;
+  const vensterEl=venster?<Suspense fallback={null}><MenuInstellingenVenster lang={lang} modus={modus} onModus={onModus} onBewerken={onBewerken} instellingenHref={instellingenHref} onInstellingen={onInstellingen} snelleToegang={snelleToegang} onSluit={()=>setVenster(false)}/></Suspense>:null;
   const balk=<div className='zijbalk-werkbalk-knoppen' role='toolbar' aria-label={titel} aria-orientation='horizontal' onKeyDown={pijltjes}>
     {modi.map((m,i)=>{const I=ICOON[m],t=modusTekst(m,lang);return <button key={m} ref={b=>{knoppen.current[i]=b}} type='button' className={modus===m?'actief':''} data-zijbalk-modus={m} aria-pressed={modus===m} aria-label={t} data-tooltip={t} data-tooltip-placement={breed?undefined:kant} tabIndex={modus===m?0:-1} onClick={()=>{onModus(m);setOpen(false)}}><I aria-hidden='true'/></button>})}
     {!dock&&<span className='zijbalk-werkbalk-scheiding' aria-hidden='true'/>}

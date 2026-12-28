@@ -11,9 +11,10 @@ type Props = {
   lang: Lang;
   context: Record<string, unknown>;
   initVersie?: string;
+  aanvraagSeq?: number;
 };
 
-export default function SelectiefTerugdraaien({ lang, context, initVersie }: Props) {
+export default function SelectiefTerugdraaien({ lang, context, initVersie, aanvraagSeq = 0 }: Props) {
   const [actieveVersie, setActieveVersie] = useState('');
   const [releases, setReleases] = useState<ReleaseWijzigingItem[]>([]);
   const [laadt, setLaadt] = useState(false);
@@ -56,7 +57,7 @@ export default function SelectiefTerugdraaien({ lang, context, initVersie }: Pro
       document.getElementById('ut-sel-titel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 90);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initVersie]);
+  }, [initVersie, aanvraagSeq]);
 
   const openVergelijk = async (versie: string) => {
     setGekozen(versie);

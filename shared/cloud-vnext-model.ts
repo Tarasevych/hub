@@ -220,19 +220,7 @@ export type CloudGedeeldMetMij = {
   aangemaaktOp: string;
 };
 
-const KOPPELING_CODE_PATROON = /^[A-Za-z0-9_-]{16,96}$/;
-/** Haalt de gedeelde koppelingscode uit `/gedeeld/<code >` of `?koppeling=<code>`. Puur, geen DOM. */
-export function leesGedeeldKoppelingUitPadOfZoek(pathname: string, search: string): string {
-  const delen = String(pathname || '/').split('/').filter(Boolean).map((s) => {
-    try { return decodeURIComponent(s); } catch { return s; }
-  });
-  if ((delen[0] === 'gedeeld' || delen[0] === 'shared') && delen[1] && KOPPELING_CODE_PATROON.test(delen[1])) {
-    return delen[1];
-  }
-  const q = new URLSearchParams(String(search || ''));
-  const k = String(q.get('koppeling') || '').trim();
-  return KOPPELING_CODE_PATROON.test(k) ? k : '';
-}
+export { leesGedeeldKoppelingUitPadOfZoek } from './cloud-gedeeld-pad';
 
 /** Naam schoonmaken zoals de server het doet: één regel, geen pad-tekens, 1..naamMax. '' = ongeldig. */
 export function schoneNaam(raw: unknown): string {

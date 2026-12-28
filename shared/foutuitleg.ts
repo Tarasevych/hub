@@ -17,24 +17,31 @@
 // Zuiver (geen DOM, geen fetch, geen globals): getest in tests/eenheid/foutuitleg-20261019.test.ts.
 import { uitrolCodeDoen, uitrolCodeTitel, UITROL_CODES } from './uitrol-codes';
 import { WEIGERING_CODES, weigeringRegel } from './weigering-tekst';
+import {
+  BESTAND_LEZEN,
+  bestandFoutNaam,
+  bestandLeesfoutCode,
+  bestandLeesNaam,
+  dienstVanHostnaam,
+  isBestandLeesfout,
+  uitrolFeitUitLive,
+  uitrolFeitUitVersie,
+  type UitrolFeit,
+} from './dienst-hostnaam';
+export {
+  BESTAND_LEZEN,
+  bestandFoutNaam,
+  bestandLeesfoutCode,
+  bestandLeesNaam,
+  dienstVanHostnaam,
+  isBestandLeesfout,
+  uitrolFeitUitLive,
+  uitrolFeitUitVersie,
+  type UitrolFeit,
+};
 
 export type Lang = 'uk' | 'nl';
 export const kiesTaal = (lang: Lang, uk: string, nl: string) => (lang === 'uk' ? uk : nl);
-
-/** Wat een statusroute ECHT over een installatie zei. Ontbreekt dit, dan zwijgt de melding erover. */
-export type UitrolFeit = {
-  /** true = een statusroute meldde een LOPENDE installatie. Nooit zelf verzinnen. */
-  actief: boolean;
-  versie?: string;
-  /** Stap in mensentaal, zoals de statusroute hem gaf (backend/uitrol-uitvoeringen.ts: Run.uk/Run.nl). */
-  stapUk?: string;
-  stapNl?: string;
-  /** Technische stapnaam (voor «Деталі»). */
-  stap?: string;
-  pct?: number;
-  /** Waar dit feit vandaan komt, bijv. 'POST /api/owner/uitrol/live'. Gaat mee in «Деталі». */
-  bron?: string;
-};
 
 export type Feiten = {
   /** De mislukte operatie in mensentaal: [uk, nl], bijv. ['Перевірка версії сайту', 'Versiecontrole van de site']. */
@@ -94,12 +101,7 @@ const DIENST_NAMEN: Readonly<Record<string, [string, string]>> = Object.freeze({
   mcp: ['Конектор (mcp)', 'Connector (mcp)'],
   api: ['API (api)', 'API (api)'],
 });
-/** Dienst uit een hostnaam, zonder de canonical-runtime (die bestaat in een test niet). Onbekend → 'hub'. */
-export function dienstVanHostnaam(host: string): string {
-  const eerste = String(host || '').toLowerCase().split(':')[0].split('.')[0];
-  if (eerste === 'id') return 'identity';
-  return ['hub', 'mail', 'cloud', 'ai', 'github', 'huis', 'admin', 'mcp', 'api', 'identity'].includes(eerste) ? eerste : 'hub';
-}
+/** Dienst uit een hostnaam, zonder de canonical-runtime (die bestaat in een test niet). Onbekend → 'hub'. (geëxporteerd uit ./dienst-hostnaam) */
 export const dienstNaam = (lang: Lang, dienst: string): string => {
   const d = DIENST_NAMEN[String(dienst || '').toLowerCase()];
   return d ? kiesTaal(lang, d[0], d[1]) : String(dienst || kiesTaal(lang, 'невідомий сервіс', 'onbekende dienst'));
@@ -270,9 +272,6 @@ const REGELS: Readonly<Record<string, Regel>> = Object.freeze(BASIS_REGELS);
 // знає. Сервер повернув NotReadableError». Dat was twee keer fout: de server gaf die code NIET (het is een DOMException van de
 // File API van de BROWSER), en de oorzaak is wél bekend — de browser kan het gekozen bestand niet meer van de schijf lezen.
 // Zulke fouten krijgen daarom een eigen, zekere uitleg met een oorzaak en een handeling, en nooit het woord «сервер».
-/** Voorvoegsel van een leesfout van een bestand: `BESTAND_LEZEN|<naam van de DOMException>`. */
-export const BESTAND_LEZEN = 'BESTAND_LEZEN';
-const BESTAND_SCHEIDING = '|';
 /** Veilige map voor de eigenaar in de tekst (Windows; op macOS/Linux leest men «Завантаження»/«Downloads» net zo). */
 const LOKALE_MAP = 'C:\\Users\\<ви>\\Downloads';
 const KOPIEER_UK = `Скопіюйте файл у звичайну локальну теку (наприклад ${LOKALE_MAP}), переконайтеся, що він справді лежить на диску (а не лише «на вимогу» в хмарі), і оберіть його ще раз.`;
@@ -323,28 +322,6 @@ const bestandAlgemeen = (naam: string): Regel => ({
   doenNl: `${KOPIEER_NL} Blijft het gebeuren met een bestand dat zeker lokaal staat, stuur dan de naam «${naam || 'DOMException'}» naar ondersteuning.`,
 });
 
-/** De naam van de DOMException/Error die het lezen gaf ('' als die er niet is). */
-export function bestandFoutNaam(oorzaak: unknown): string {
-  const v = oorzaak as { name?: unknown; message?: unknown } | null;
-  const naam = String(v?.name || '').trim();
-  if (naam && naam !== 'Error') return naam;
-  const code = String(v?.message || '').trim();
-  return isBestandLeesfout(code) ? bestandLeesNaam(code) : '';
-}
-/** `BESTAND_LEZEN|<naam>`: de code waarmee een leesfout door de site reist (zoals UPLOAD_ONDERBROKEN|…). */
-export function bestandLeesfoutCode(oorzaak: unknown): string {
-  const code = String((oorzaak as { message?: unknown } | null)?.message || '').trim();
-  if (isBestandLeesfout(code)) return code;
-  return `${BESTAND_LEZEN}${BESTAND_SCHEIDING}${bestandFoutNaam(oorzaak) || 'DOMException'}`;
-}
-/** true = deze code is een leesfout van een bestand (van de BROWSER, niet van de server). */
-export function isBestandLeesfout(code: string): boolean {
-  return String(code || '').startsWith(`${BESTAND_LEZEN}${BESTAND_SCHEIDING}`);
-}
-/** De naam van de DOMException uit zo'n code. */
-export function bestandLeesNaam(code: string): string {
-  return isBestandLeesfout(code) ? String(code).slice(BESTAND_LEZEN.length + 1).trim() : '';
-}
 /** De regel (uitleg + handeling) voor één naam; een onbekende naam krijgt de eerlijke algemene regel. */
 const bestandRegel = (naam: string): Regel => BESTAND_REGELS[naam] || bestandAlgemeen(naam);
 /**
@@ -400,27 +377,6 @@ export function pogingTekst(lang: Lang, poging?: number, vanPogingen?: number): 
 }
 
 // ------------------------------------------------------------------------------------------- uitrol: alleen gemeten feiten
-/** Uit POST /api/owner/uitrol/live: alleen een run met staat 'bezig' is een LOPENDE installatie. */
-export function uitrolFeitUitLive(antwoord: unknown): UitrolFeit | null {
-  const run = (antwoord as { run?: { staat?: string; versie?: string; stap?: string; uk?: string; nl?: string; pct?: number } } | null)?.run;
-  if (!run || typeof run !== 'object') return null;
-  if (run.staat !== 'bezig') return { actief: false, versie: String(run.versie || ''), bron: 'POST /api/owner/uitrol/live' };
-  return {
-    actief: true, versie: String(run.versie || ''), stap: String(run.stap || ''),
-    stapUk: String(run.uk || ''), stapNl: String(run.nl || ''),
-    pct: Number.isFinite(Number(run.pct)) ? Number(run.pct) : undefined,
-    bron: 'POST /api/owner/uitrol/live',
-  };
-}
-/**
- * Uit GET /api/version: dit zegt nooit dat er NU iets installeert — alleen welke versie nu draait. Een andere versie dan de
- * versie van vóór de storing is het feit «er is een nieuwe versie geïnstalleerd» (voltooid, niet lopend).
- */
-export function uitrolFeitUitVersie(voor: string, nu: string): UitrolFeit | null {
-  if (!nu || !voor || voor === nu) return null;
-  return { actief: false, versie: nu, bron: 'GET /api/version' };
-}
-
 // ------------------------------------------------------------------------------------------- uitleg
 const ONBEKEND_DOEN: [string, string] = [
   'Натисніть «Повторити». Якщо повторюється — скопіюйте «Деталі» (там код і сире тіло відповіді) і надішліть у підтримку.',

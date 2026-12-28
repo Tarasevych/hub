@@ -12,9 +12,11 @@
 import {useCallback,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,type FocusEvent as RFocusEvent,type KeyboardEvent as RKeyboardEvent,type MouseEvent as RMouseEvent,type PointerEvent as RPointerEvent} from 'react';
 import {Bell,Calendar,Check,CheckCheck,Cloud,Cpu,ExternalLink,Info,KeyRound,Mail,ShieldAlert,ShieldCheck,Sparkles,Users,X} from 'lucide-react';
 import {MELDINGEN,MELDING_SCHEMAS,type MeldingSchemaId} from '../shared/meldingen-catalogus';
-import {bepaalInlogBevestigingsStaat} from '../shared/meldingen-ecosysteem';
-import {CATEGORIE_TEKST,badgeTekst,type Badge,type BadgeStijl,type MenuMelding} from '../shared/menu-meldingen';
+import {bepaalInlogBevestigingsStaat} from '../shared/meldingen-ecosysteem/model';
+import {CATEGORIE_TEKST,type Badge,type BadgeStijl,type MenuMelding} from '../shared/menu-meldingen';
 import {MELDINGEN_OPENEN_EVENT} from './canoniek-meldingen';
+import {MenuBadge,badgeLabel} from './MenuKenteken';
+export {MenuBadge,badgeLabel};
 import MerkLogo from './merk/MerkLogo';
 import {merkSleutel} from './merk/merk-register';
 
@@ -23,7 +25,6 @@ export type BelStaat='goed'|'let'|'fout'|'info';
 export type BelIcoonSoort='schild-goed'|'schild-let'|'sleutel'|'post'|'wolk'|'agenda'|'ai'|'systeem'|'leden';
 
 const tr=(lang:Lang,uk:string,nl:string)=>lang==='uk'?uk:nl;
-export const badgeLabel=(lang:Lang,n:number)=>lang==='uk'?`${n} ${n%10>=1&&n%10<=4&&!(n%100>=11&&n%100<=14)?'сповіщення':'сповіщень'}`:`${n} ${n===1?'melding':'meldingen'}`;
 
 /** Wat de stip betekent, in één zin: hoeveel, welk soort (kleur), waar. */
 export function stipUitleg(lang:Lang,label:string,badge:Badge):string{
@@ -31,13 +32,6 @@ export function stipUitleg(lang:Lang,label:string,badge:Badge):string{
   return lang==='uk'
     ?`Позначка на «${label}» означає: тут ${badge.aantal===1?'є 1 непрочитане сповіщення':`є непрочитані сповіщення — ${badgeLabel(lang,badge.aantal)}`} (${soorten}). Колір — вид сповіщення. Відкрийте, щоб виправити, або очистіть — позначка зникне.`
     :`De stip op «${label}» betekent: hier ${badge.aantal===1?'staat 1 ongelezen melding':`staan ongelezen meldingen — ${badgeLabel(lang,badge.aantal)}`} (${soorten}). De kleur is het soort melding. Open om het op te lossen, of ruim op — dan verdwijnt de stip.`;
-}
-
-export function MenuBadge({badge,stijl,knipper,herinner,onOpen}:{badge:Badge;stijl:BadgeStijl;knipper:boolean;herinner:boolean;onOpen?:(el:HTMLElement)=>void}){
-  const getal=stijl==='getal';
-  // Klik/tik op de stip: het venster met uitleg opent; het menu-item zelf navigeert dan NIET (stopPropagation + preventDefault).
-  const klik=onOpen?(e:RMouseEvent<HTMLSpanElement>)=>{e.preventDefault();e.stopPropagation();onOpen(e.currentTarget)}:undefined;
-  return <span className={`menu-badge${getal?' getal':' punt'}`} data-menu-badge={badge.item} data-categorie={badge.categorieen[0]} data-meer-categorieen={badge.categorieen.length>1?'ja':undefined} data-knipper={knipper?'ja':undefined} data-herinner={herinner?'ja':undefined} data-klik={onOpen?'ja':undefined} aria-hidden='true' onClick={klik}>{getal?badgeTekst(badge.aantal):null}</span>;
 }
 
 const tijd=(lang:Lang,op:number)=>{if(!op)return'';const s=Math.max(0,Math.round((Date.now()-op)/1000));if(s<60)return tr(lang,'щойно','zojuist');const m=Math.round(s/60);if(m<60)return tr(lang,`${m} хв тому`,`${m} min geleden`);const u=Math.round(m/60);if(u<48)return tr(lang,`${u} год тому`,`${u} u geleden`);return new Date(op).toLocaleDateString(lang==='uk'?'uk-UA':'nl-BE',{day:'numeric',month:'short'})};

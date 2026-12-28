@@ -7,7 +7,7 @@
 // Puur (geen React/DOM): dezelfde regel in de browser als in tests.
 import { isBeheerPagina } from './beheer-paginas';
 import { soortRuimte } from './melding-soorten';
-import { isSfeer, meldingenVanSfeer, sfeerVanRij, type MeldingSfeer } from './meldingen-soorten';
+import { isSfeer, meldingenVanSfeer, sfeerVanRij, type MeldingSfeer } from './meldingen-sfeer-kern';
 
 export type MeldingRuimte = 'prive' | 'technisch';
 

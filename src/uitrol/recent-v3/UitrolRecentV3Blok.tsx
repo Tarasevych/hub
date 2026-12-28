@@ -456,6 +456,21 @@ export default function UitrolRecentV3Blok({
   const loadedCommentsRef = useRef<Set<string>>(new Set());
   const rowAbortControllersRef = useRef<Map<string, AbortController>>(new Map());
   const blobUrlsRef = useRef<Map<string, number>>(new Map());
+  const partialDownloadsRef = useRef<
+    Map<
+      string,
+      {
+        downloadId: string;
+        expiresAtMs: number;
+        naam: string;
+        sha256: string;
+        totalBytes: number;
+        loadedBytes: number;
+        chunks: Uint8Array[];
+        contentType: string;
+      }
+    >
+  >(new Map());
   const pendingDeepLinkRef = useRef<{ uitrol: string | null; opmerking: string | null }>(leesDeepLinkParams());
 
   const latestRef = useRef({
@@ -642,40 +657,98 @@ export default function UitrolRecentV3Blok({
             ),
           };
         }
+        if (!opties?.resume) {
+          partialDownloadsRef.current.delete(item.id);
+        }
+        let partial = opties?.resume ? partialDownloadsRef.current.get(item.id) : undefined;
+        let currentChunks: Uint8Array[] = partial ? [...partial.chunks] : [];
+        let loadedBytes = partial ? partial.loadedBytes : 0;
+        let totalBytes = partial ? partial.totalBytes : 0;
+        let activeLink: { downloadId: string; naam: string; sha256: string; expiresAtMs: number } | null =
+          partial && partial.downloadId && Date.now() < partial.expiresAtMs - 5_000
+            ? {
+                downloadId: partial.downloadId,
+                naam: partial.naam,
+                sha256: partial.sha256,
+                expiresAtMs: partial.expiresAtMs,
+              }
+            : null;
+        let contentType = partial?.contentType || 'application/gzip';
+
         try {
-          const link = (
-            await api.post(`/api/owner/uitrol/pakket/${encodeURIComponent(item.rawRunId)}/link`, cur.context, {
-              signal: opties?.signal,
-            })
-          ).data as { downloadId: string; naam: string; sha256: string };
+          if (!activeLink) {
+            const linkData = (
+              await api.post(`/api/owner/uitrol/pakket/${encodeURIComponent(item.rawRunId)}/link`, cur.context, {
+                signal: opties?.signal,
+              })
+            ).data as { downloadId: string; naam: string; sha256: string; geldigSec?: number; grootte?: number };
+            if (partial && partial.sha256 && linkData.sha256 && partial.sha256 !== linkData.sha256) {
+              partial = undefined;
+              currentChunks = [];
+              loadedBytes = 0;
+              totalBytes = 0;
+            }
+            if (!totalBytes && Number(linkData.grootte) > 0) {
+              totalBytes = Number(linkData.grootte);
+            }
+            activeLink = {
+              downloadId: linkData.downloadId,
+              naam: linkData.naam,
+              sha256: linkData.sha256,
+              expiresAtMs: Date.now() + Math.max(30, Number(linkData.geldigSec || 300)) * 1000,
+            };
+          }
+
+          const fetchHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+          if (loadedBytes > 0) {
+            fetchHeaders.Range = `bytes=${loadedBytes}-`;
+          }
           const res = await fetch(`/api/owner/uitrol/pakket/${encodeURIComponent(item.rawRunId)}`, {
             method: 'POST',
             credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ...cur.context, downloadId: link.downloadId }),
+            headers: fetchHeaders,
+            body: JSON.stringify({ ...cur.context, downloadId: activeLink.downloadId, hervatbaar: true }),
             signal: opties?.signal,
           });
-          if (!res.ok) throw new Error(String(res.status));
+          if (!res.ok && res.status !== 206) throw new Error(String(res.status));
 
-          const totalBytes = Math.max(0, Number(res.headers.get('content-length') || 0));
+          contentType = res.headers.get('content-type') || contentType;
+          const contentRange = String(res.headers.get('content-range') || '');
+          const rangeTotalMatch = /\/(\d+)\s*$/.exec(contentRange);
+          const contentLength = Math.max(0, Number(res.headers.get('content-length') || 0));
+          if (res.status === 206) {
+            if (rangeTotalMatch) {
+              totalBytes = Number(rangeTotalMatch[1]);
+            } else if (contentLength > 0) {
+              totalBytes = loadedBytes + contentLength;
+            }
+          } else {
+            // Сервер віддав повний файл із байта 0 — скидаємо попередній частковий буфер, щоб не подвоїти байти.
+            currentChunks = [];
+            loadedBytes = 0;
+            totalBytes = contentLength || totalBytes;
+          }
+
           let blob: Blob;
           if (res.body && typeof res.body.getReader === 'function' && opties?.onProgress) {
             const reader = res.body.getReader();
-            const chunks: BlobPart[] = [];
-            let loadedBytes = 0;
             const startedMs = performance.now();
+            const startOffsetBytes = loadedBytes;
             let lastEmitMs = 0;
             while (true) {
               const { done, value } = await reader.read();
               if (done) break;
               if (value && value.byteLength > 0) {
-                chunks.push(new Uint8Array(value));
-                loadedBytes += value.byteLength;
+                const copy = new Uint8Array(value.byteLength);
+                copy.set(value);
+                currentChunks.push(copy);
+                loadedBytes += copy.byteLength;
                 const nowMs = performance.now();
                 if (nowMs - lastEmitMs >= 90 || (totalBytes > 0 && loadedBytes >= totalBytes)) {
                   lastEmitMs = nowMs;
                   const elapsedSec = Math.max(0.05, (nowMs - startedMs) / 1000);
-                  const speedMbps = loadedBytes / (1024 * 1024) / elapsedSec;
+                  const sessionDeltaBytes = Math.max(0, loadedBytes - startOffsetBytes);
+                  const speedMbps = sessionDeltaBytes / (1024 * 1024) / elapsedSec;
                   const pct = totalBytes > 0 ? Math.min(99, Math.max(0, Math.round((loadedBytes / totalBytes) * 100))) : 0;
                   const remMb = totalBytes > loadedBytes ? (totalBytes - loadedBytes) / (1024 * 1024) : 0;
                   const etaSec = speedMbps > 0.01 && remMb > 0 ? Math.max(1, Math.round(remMb / speedMbps)) : 0;
@@ -689,13 +762,19 @@ export default function UitrolRecentV3Blok({
                 }
               }
             }
-            blob = new Blob(chunks, { type: res.headers.get('content-type') || 'application/gzip' });
+            blob = new Blob(currentChunks as BlobPart[], { type: contentType });
           } else {
-            blob = await res.blob();
+            const tailBuf = new Uint8Array(await res.arrayBuffer());
+            if (tailBuf.byteLength > 0) {
+              currentChunks.push(tailBuf);
+              loadedBytes += tailBuf.byteLength;
+            }
+            blob = new Blob(currentChunks as BlobPart[], { type: contentType });
           }
 
+          partialDownloadsRef.current.delete(item.id);
           const echt = await leesSha256(blob).catch(() => '');
-          if (echt && link.sha256 && echt !== link.sha256) {
+          if (echt && activeLink.sha256 && echt !== activeLink.sha256) {
             return {
               ok: false,
               fout: tr(
@@ -708,7 +787,7 @@ export default function UitrolRecentV3Blok({
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = link.naam || `mijn-ruimte-${item.version}.tar.gz`;
+          a.download = activeLink.naam || `mijn-ruimte-${item.version}.tar.gz`;
           document.body.appendChild(a);
           a.click();
           a.remove();
@@ -717,9 +796,21 @@ export default function UitrolRecentV3Blok({
             URL.revokeObjectURL(url);
           }, 10_000);
           blobUrlsRef.current.set(url, tid);
-          return { ok: true, naam: link.naam, grootteMb: blob.size / (1024 * 1024) };
+          return { ok: true, naam: activeLink.naam, grootteMb: blob.size / (1024 * 1024) };
         } catch (err) {
           if ((err as { name?: string })?.name === 'AbortError' || opties?.signal?.aborted) {
+            if (activeLink && loadedBytes > 0) {
+              partialDownloadsRef.current.set(item.id, {
+                downloadId: activeLink.downloadId,
+                expiresAtMs: activeLink.expiresAtMs,
+                naam: activeLink.naam,
+                sha256: activeLink.sha256,
+                totalBytes,
+                loadedBytes,
+                chunks: currentChunks,
+                contentType,
+              });
+            }
             return { ok: false, geannuleerd: true };
           }
           const code = (err as { message?: string })?.message || '';

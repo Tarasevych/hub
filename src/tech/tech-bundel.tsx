@@ -8,7 +8,6 @@
 import { Component, lazy, type ComponentType, type ReactNode } from 'react';
 import { leesActiefUitrolFeit } from '../platform/uitrol-feit';
 import { techActief, techVernieuwen } from './tech-opslag';
-import './tech.css';
 
 declare const __MR_BOUW_VERSIE__: string;
 
@@ -34,6 +33,7 @@ export class TechBundelGrens extends Component<Props, { fout: string; updateRede
   // De storing aan de server melden (29.10.2026): telt mee in de grafieken op admin.* en komt in het journaal. Eén keer per pagina.
   componentDidCatch(e: unknown) {
     const m = String((e as Error)?.message || e || '');
+    if (isBundelFout(m)) void import('./tech.css');
     if (!isBundelFout(m) || gemeld) return;
     gemeld = true;
     meldStoring(m.includes('NIET_ACTIEF') ? 'NIET_ACTIEF' : m.includes('GEWEIGERD') ? 'GEWEIGERD' : 'LADEN_MISLUKT');

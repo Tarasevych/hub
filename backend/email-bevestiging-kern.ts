@@ -178,7 +178,29 @@ export function versleutelEmailCode(o: {
   };
 }
 
-export function ontsleutelEmailCode(o: {
+export type EmailCodePakket = {
+  code: string;
+  tokenJa: string;
+  tokenNee: string;
+};
+
+export function versleutelEmailCodePakket(o: {
+  userId: string;
+  transactieId: string;
+  code: string;
+  tokenJa: string;
+  tokenNee: string;
+  keyVersion?: 1 | 2;
+}): { codeEnc: string; keyVersion: 1 | 2 } {
+  return versleutelEmailCode({
+    userId: o.userId,
+    transactieId: o.transactieId,
+    code: `${o.code}|${o.tokenJa}|${o.tokenNee}`,
+    keyVersion: o.keyVersion,
+  });
+}
+
+function ontsleutelRuwEmailCodeVeld(o: {
   userId: string;
   transactieId: string;
   codeEnc: string | null | undefined;
@@ -207,6 +229,30 @@ export function ontsleutelEmailCode(o: {
   } catch {
     return null;
   }
+}
+
+export function ontsleutelEmailCode(o: {
+  userId: string;
+  transactieId: string;
+  codeEnc: string | null | undefined;
+  keyVersion: number;
+}): string | null {
+  const ruw = ontsleutelRuwEmailCodeVeld(o);
+  if (!ruw) return null;
+  return ruw.split('|')[0] || null;
+}
+
+export function ontsleutelEmailCodePakket(o: {
+  userId: string;
+  transactieId: string;
+  codeEnc: string | null | undefined;
+  keyVersion: number;
+}): EmailCodePakket | null {
+  const ruw = ontsleutelRuwEmailCodeVeld(o);
+  if (!ruw) return null;
+  const [code = '', tokenJa = '', tokenNee = ''] = ruw.split('|');
+  if (!/^\d{6}$/.test(code)) return null;
+  return { code, tokenJa, tokenNee };
 }
 
 /** Канонічний хост підтвердження лише із серверної конфігурації (ADR-001 §3.2). */
@@ -282,11 +328,25 @@ export type EmailKanaalStatus = {
   actiefProfiel: EmailBezorgingProfielId | null;
   voorwaarde: readonly [string, string] | null;
   waarschuwing: string;
+  bevroren?: boolean;
 };
+
+/** Перевіряє, чи поштовий канал доставки зараз аварійно заморожено власником (ADR-001 §5.2 п.1). */
+export async function isEmailKanaalBevroren(): Promise<boolean> {
+  try {
+    const r = await getPool('systeem').query<{ kanaal_bevroren: boolean }>(
+      "SELECT kanaal_bevroren FROM app.email_kanaal_bestuur WHERE id = 'globaal' LIMIT 1",
+    );
+    return r.rows[0]?.kanaal_bevroren === true;
+  } catch {
+    return false;
+  }
+}
 
 /** Серверний стан готовності поштового каналу за зразком sms: { vlag, klaar, voorwaarde } (ADR-001 §1.3). */
 export async function leesEmailKanaalGereedheid(vlagAan: boolean): Promise<EmailKanaalStatus> {
   const sleutelsOk = emailSleutelsGereed();
+  const bevroren = await isEmailKanaalBevroren();
   let actiefProfiel: EmailBezorgingProfielId | null = null;
   let alleenEigenaar = false;
   try {
@@ -304,9 +364,10 @@ export async function leesEmailKanaalGereedheid(vlagAan: boolean): Promise<Email
   } catch {
     actiefProfiel = null;
   }
-  const klaar = Boolean(vlagAan && sleutelsOk && actiefProfiel);
-  const waarschuwing =
-    actiefProfiel === 'local_smtp_relay'
+  const klaar = Boolean(vlagAan && sleutelsOk && actiefProfiel && !bevroren);
+  const waarschuwing = bevroren
+    ? 'EMAIL_CHANNEL_EMERGENCY_FROZEN'
+    : actiefProfiel === 'local_smtp_relay'
       ? 'LOCAL_SMTP_HOME_IP_EXPOSURE_OWNER_ONLY'
       : alleenEigenaar
         ? 'OWNER_VERIFIED_ADDRESSES_ONLY'
@@ -317,6 +378,7 @@ export async function leesEmailKanaalGereedheid(vlagAan: boolean): Promise<Email
     actiefProfiel,
     voorwaarde: klaar ? null : EMAIL_VOORWAARDE,
     waarschuwing,
+    bevroren,
   };
 }
 

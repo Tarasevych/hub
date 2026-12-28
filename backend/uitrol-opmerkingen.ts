@@ -11,6 +11,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { auditToevoegen } from '../server/platform/audit';
 import { getPool, poolUrl } from '../server/platform/pg';
 import { slaGebeurtenisOp } from './meldingen-ecosysteem';
+import { defaultChatDeps } from './connectors-chat';
+import { AI_AANBIEDERS, type AiAanbiederId } from '../shared/ai-aanbieders';
 import {
   berekenSlaEnEscalatie,
   bouwCanoniekeLeesbewijsString,
@@ -348,15 +350,108 @@ async function bewaarDiscussieInstellingen(
   }
 }
 
-async function laadOpmerkingenUitOpslag(uitrolSleutel?: string): Promise<UitrolOpmerking[]> {
-  const nuIso = new Date().toISOString();
+async function stuurOpmerkingPlaatsingsMeldingen(invoer: {
+  id: string;
+  uitrolSleutel: string;
+  versie: string;
+  auteurId: string;
+  auteurNaam: string;
+  toon: UitrolToon;
+  tekst: string;
+}): Promise<void> {
+  const vermeldingen = vindVermeldingenInTekst(invoer.tekst);
+  const labelVersie = invoer.versie || invoer.uitrolSleutel;
+  const opmerkingDeepLink = `https://admin.tarasevych.com/updates?uitrol=${encodeURIComponent(invoer.uitrolSleutel)}&opmerking=${encodeURIComponent(invoer.id)}`;
+  const heeftVermelding = vermeldingen.heeftGroep || vermeldingen.termen.length > 0;
+  if (invoer.toon === 'danger') {
+    await meld(
+      invoer.auteurId,
+      'uitrol.mislukt',
+      `Критичний коментар до випуску ${labelVersie} / Kritieke opmerking bij uitgave ${labelVersie}`,
+      `${invoer.auteurNaam}: ${invoer.tekst.slice(0, 140)}`,
+      opmerkingDeepLink,
+    ).catch(() => undefined);
+  } else if (heeftVermelding) {
+    await meld(
+      invoer.auteurId,
+      'uitrol',
+      `Нова згадка в обговоренні випуску ${labelVersie} / Nieuwe vermelding in uitgave ${labelVersie}`,
+      `${invoer.auteurNaam}: ${invoer.tekst.slice(0, 140)}`,
+      opmerkingDeepLink,
+    ).catch(() => undefined);
+  }
+  await opmerkingBelMelden({
+    userId: invoer.auteurId,
+    externeSleutel: `uitrol:opmerking:${invoer.id}`,
+    bron: invoer.toon === 'danger' ? 'uitrol.opmerking.kritiek' : heeftVermelding ? 'uitrol.opmerking.vermelding' : 'uitrol.opmerking',
+    soort: heeftVermelding ? 'uitrol.opmerking.vermelding' : 'uitrol.opmerking',
+    ernst: invoer.toon === 'danger' ? 'kritiek' : heeftVermelding ? 'hoog' : 'info',
+    titel:
+      invoer.toon === 'danger'
+        ? `Критичний коментар до випуску ${labelVersie} / Kritieke opmerking bij uitgave ${labelVersie}`
+        : heeftVermelding
+          ? `Згадка @ в обговоренні випуску ${labelVersie} / Vermelding in uitgave ${labelVersie}`
+          : `Новий коментар до випуску ${labelVersie} / Nieuwe opmerking bij uitgave ${labelVersie}`,
+    bericht: `${invoer.auteurNaam}: ${invoer.tekst.slice(0, 180)}`,
+    uitrolSleutel: invoer.uitrolSleutel,
+    opmerkingId: invoer.id,
+    versie: invoer.versie,
+    meta: { toon: invoer.toon, heeftVermelding, vermeldingen: vermeldingen.termen },
+  });
+}
+
+/** Автоматично доставляє заплановані коментарі, час яких настав, та надсилає сповіщення в центр сповіщень сайту. */
+export async function verwerkGeplandeUitrolOpmerkingen(): Promise<number> {
   if (await heeftPgTabel()) {
-    // Автоматична доставка запланованих коментарів, час яких настав.
-    await sys().query(
+    const { rows } = await sys().query(
       `UPDATE app.uitrol_opmerkingen
           SET geplaatst_op = gepland_voor, gepland_voor = NULL
-        WHERE gepland_voor IS NOT NULL AND gepland_voor <= now()`,
+        WHERE gepland_voor IS NOT NULL AND gepland_voor <= now()
+        RETURNING id, uitrol_sleutel, versie, auteur_id, auteur_naam, toon, tekst, verwijderd_op`,
     );
+    for (const r of rows) {
+      if (r.verwijderd_op) continue;
+      const toon = (TONEN.includes(r.toon as UitrolToon) ? r.toon : 'note') as UitrolToon;
+      await stuurOpmerkingPlaatsingsMeldingen({
+        id: String(r.id),
+        uitrolSleutel: String(r.uitrol_sleutel || ''),
+        versie: String(r.versie || ''),
+        auteurId: String(r.auteur_id || ''),
+        auteurNaam: String(r.auteur_naam || 'Власник'),
+        toon,
+        tekst: String(r.tekst || ''),
+      }).catch(() => undefined);
+    }
+    return rows.length;
+  }
+
+  const nuMs = Date.now();
+  const afgeleverd: UitrolOpmerking[] = [];
+  for (const c of geheugenOpmerkingen.values()) {
+    if (c.geplandVoor && Date.parse(c.geplandVoor) <= nuMs) {
+      const bij: UitrolOpmerking = { ...c, geplaatstOp: c.geplandVoor, geplandVoor: null };
+      geheugenOpmerkingen.set(c.id, bij);
+      if (!bij.verwijderdOp) afgeleverd.push(bij);
+    }
+  }
+  for (const c of afgeleverd) {
+    await stuurOpmerkingPlaatsingsMeldingen({
+      id: c.id,
+      uitrolSleutel: c.uitrolSleutel,
+      versie: c.versie,
+      auteurId: c.auteurId,
+      auteurNaam: c.auteurNaam || 'Власник',
+      toon: c.toon,
+      tekst: c.tekst,
+    }).catch(() => undefined);
+  }
+  return afgeleverd.length;
+}
+
+async function laadOpmerkingenUitOpslag(uitrolSleutel?: string): Promise<UitrolOpmerking[]> {
+  const nuIso = new Date().toISOString();
+  await verwerkGeplandeUitrolOpmerkingen().catch(() => undefined);
+  if (await heeftPgTabel()) {
     const params: unknown[] = [];
     const waar = uitrolSleutel ? `WHERE o.uitrol_sleutel = $1` : '';
     if (uitrolSleutel) params.push(uitrolSleutel);
@@ -422,16 +517,7 @@ async function laadOpmerkingenUitOpslag(uitrolSleutel?: string): Promise<UitrolO
     });
   }
 
-  const nuMs = Date.now();
   const lijst = [...geheugenOpmerkingen.values()]
-    .map((c) => {
-      if (c.geplandVoor && Date.parse(c.geplandVoor) <= nuMs) {
-        const bij = { ...c, geplaatstOp: c.geplandVoor, geplandVoor: null };
-        geheugenOpmerkingen.set(c.id, bij);
-        return bij;
-      }
-      return c;
-    })
     .filter((c) => !uitrolSleutel || c.uitrolSleutel === uitrolSleutel)
     .sort((a, b) => Date.parse(a.geplaatstOp) - Date.parse(b.geplaatstOp));
 
@@ -467,9 +553,10 @@ export async function opmerkingenLijst(acteur: OpmerkingActeur, invoer: Record<s
     laadOpmerkingenUitOpslag(uitrolSleutel),
     laadDiscussieInstellingen(uitrolSleutel),
   ]);
+  const zichtbareOpmerkingen = opmerkingen.filter((c) => !c.geplandVoor || c.auteurId === acteur.id);
   return {
     uitrolSleutel,
-    opmerkingen,
+    opmerkingen: zichtbareOpmerkingen,
     instellingen: {
       uitrolSleutel,
       vertraagdSeconden: inst.vertraagdSeconden,
@@ -662,44 +749,14 @@ export async function opmerkingPlaatsen(acteur: OpmerkingActeur, invoer: Record<
 
   // R12: Запис у загальносайтовий центр сповіщень (legacy site_notifications + єдиний дзвіночок slaGebeurtenisOp).
   if (!geplandVoor) {
-    const vermeldingen = vindVermeldingenInTekst(uiteindelijkeTekst);
-    const labelVersie = versie || uitrolSleutel;
-    const opmerkingDeepLink = `https://admin.tarasevych.com/updates?uitrol=${encodeURIComponent(uitrolSleutel)}&opmerking=${encodeURIComponent(id)}`;
-    const heeftVermelding = vermeldingen.heeftGroep || vermeldingen.termen.length > 0;
-    if (toon === 'danger') {
-      await meld(
-        acteur.id,
-        'uitrol.mislukt',
-        `Критичний коментар до випуску ${labelVersie} / Kritieke opmerking bij uitgave ${labelVersie}`,
-        `${auteurNaam}: ${uiteindelijkeTekst.slice(0, 140)}`,
-        opmerkingDeepLink,
-      ).catch(() => undefined);
-    } else if (heeftVermelding) {
-      await meld(
-        acteur.id,
-        'uitrol',
-        `Нова згадка в обговоренні випуску ${labelVersie} / Nieuwe vermelding in uitgave ${labelVersie}`,
-        `${auteurNaam}: ${uiteindelijkeTekst.slice(0, 140)}`,
-        opmerkingDeepLink,
-      ).catch(() => undefined);
-    }
-    await opmerkingBelMelden({
-      userId: acteur.id,
-      externeSleutel: `uitrol:opmerking:${id}`,
-      bron: toon === 'danger' ? 'uitrol.opmerking.kritiek' : heeftVermelding ? 'uitrol.opmerking.vermelding' : 'uitrol.opmerking',
-      soort: heeftVermelding ? 'uitrol.opmerking.vermelding' : 'uitrol.opmerking',
-      ernst: toon === 'danger' ? 'kritiek' : heeftVermelding ? 'hoog' : 'info',
-      titel:
-        toon === 'danger'
-          ? `Критичний коментар до випуску ${labelVersie} / Kritieke opmerking bij uitgave ${labelVersie}`
-          : heeftVermelding
-            ? `Згадка @ в обговоренні випуску ${labelVersie} / Vermelding in uitgave ${labelVersie}`
-            : `Новий коментар до випуску ${labelVersie} / Nieuwe opmerking bij uitgave ${labelVersie}`,
-      bericht: `${auteurNaam}: ${uiteindelijkeTekst.slice(0, 180)}`,
+    await stuurOpmerkingPlaatsingsMeldingen({
+      id,
       uitrolSleutel,
-      opmerkingId: id,
       versie,
-      meta: { toon, heeftVermelding, vermeldingen: vermeldingen.termen },
+      auteurId: acteur.id,
+      auteurNaam,
+      toon,
+      tekst: uiteindelijkeTekst,
     });
   }
 
@@ -1078,6 +1135,42 @@ export async function opmerkingModeratieUitvoeren(acteur: OpmerkingActeur, invoe
     return { ok: true, kopieerBeveiligd: nieuw, instellingen: inst };
   }
 
+  if (handeling === 'verwijderd-audit-wissen') {
+    if (acteur.rol && acteur.rol !== 'owner') fout('GEEN_TOEGANG', 403);
+    const doelIds = Array.isArray(invoer.opmerkingIds)
+      ? invoer.opmerkingIds.map((x) => schoon(x, 64)).filter((x) => UUID_RE.test(x)).slice(0, 500)
+      : [];
+    let gewistAantal = 0;
+    if (await heeftPgTabel()) {
+      const del = doelIds.length > 0
+        ? await sys().query(
+            `DELETE FROM app.uitrol_opmerkingen
+              WHERE uitrol_sleutel = $1 AND verwijderd_op IS NOT NULL AND id = ANY($2::uuid[])`,
+            [uitrolSleutel, doelIds],
+          )
+        : await sys().query(
+            `DELETE FROM app.uitrol_opmerkingen
+              WHERE uitrol_sleutel = $1 AND verwijderd_op IS NOT NULL`,
+            [uitrolSleutel],
+          );
+      gewistAantal = del.rowCount ?? 0;
+    } else {
+      const doelSet = doelIds.length > 0 ? new Set(doelIds) : null;
+      for (const [cid, rec] of geheugenOpmerkingen.entries()) {
+        if (rec.uitrolSleutel !== uitrolSleutel || !rec.verwijderdOp) continue;
+        if (doelSet && !doelSet.has(cid)) continue;
+        geheugenOpmerkingen.delete(cid);
+        gewistAantal += 1;
+      }
+    }
+    await auditeer(acteur.id, 'owner.uitrol.opmerking.moderatie', {
+      uitrolSleutel,
+      handeling,
+      gewistAantal,
+    });
+    return { ok: true, gewistAantal };
+  }
+
   const opmerkingId = schoon(invoer.opmerkingId, 64);
   if (!UUID_RE.test(opmerkingId)) fout('ONGELDIGE_ID', 400);
   const doorNaam = schoon(acteur.naam || acteur.email || 'Власник', 160);
@@ -1189,7 +1282,8 @@ export async function opmerkingenExporteren(acteur: OpmerkingActeur, invoer: Rec
   const uitrolSleutel = schoon(invoer.uitrolSleutel, 120);
   const formaat = invoer.formaat === 'tekst' ? 'tekst' : 'json';
   const bron = await laadOpmerkingenUitOpslag(bereik === 'huidig' && uitrolSleutel ? uitrolSleutel : undefined);
-  const gefilterd = filterOpmerkingenZoekopdracht(bron, {
+  const zichtbareBron = bron.filter((c) => !c.geplandVoor || c.auteurId === acteur.id);
+  const gefilterd = filterOpmerkingenZoekopdracht(zichtbareBron, {
     zoekterm: schoon(invoer.zoekterm, 160),
     bereik,
     huidigeSleutel: uitrolSleutel,
@@ -1584,24 +1678,70 @@ export async function verkennenArtefactVerwijderen(
   };
 }
 
-/** ШІ-покращення чернетки коментаря через підключену серверну службу (без вигаданого тексту за відсутності ключа). */
-export async function opmerkingHerschrijvenMetAi(acteur: OpmerkingActeur, invoer: Record<string, unknown>) {
+const OMGEVING_AI_SLEUTELS: Readonly<Record<AiAanbiederId, readonly string[]>> = {
+  anthropic: ['ANTHROPIC_API_KEY'],
+  gemini: ['GEMINI_API_KEY', 'GOOGLE_AI_API_KEY'],
+  openai: ['OPENAI_API_KEY'],
+  grok: ['GROK_API_KEY', 'XAI_API_KEY'],
+  autoclaw: ['AUTOCLAW_API_KEY', 'ZHIPU_API_KEY'],
+};
+
+async function losAiSleutelVoorHerschrijvenOp(
+  userId: string,
+  voorkeur?: string,
+  kluisLezer: (uid: string, purpose: AiAanbiederId) => Promise<string | null> = async (uid, purpose) =>
+    (await defaultChatDeps.getApiKeyForPurpose?.(uid, purpose)) ?? null,
+): Promise<{ aanbieder: AiAanbiederId; sleutel: string } | null> {
+  const volgorde = voorkeur && AI_AANBIEDERS.some((a) => a.id === voorkeur)
+    ? [
+        ...AI_AANBIEDERS.filter((a) => a.id === voorkeur),
+        ...AI_AANBIEDERS.filter((a) => a.id !== voorkeur),
+      ]
+    : AI_AANBIEDERS;
+
+  if (userId) {
+    for (const meta of volgorde) {
+      const kluisSleutel = String((await kluisLezer(userId, meta.id).catch(() => null)) || '').trim();
+      if (kluisSleutel) return { aanbieder: meta.id, sleutel: kluisSleutel };
+    }
+  }
+  for (const meta of volgorde) {
+    for (const envNaam of OMGEVING_AI_SLEUTELS[meta.id]) {
+      const envWaarde = String(process.env[envNaam] || '').trim();
+      if (envWaarde) return { aanbieder: meta.id, sleutel: envWaarde };
+    }
+  }
+  return null;
+}
+
+/** ШІ-покращення чернетки коментаря через особистий сейф власника (Sleutelkluis) або серверну змінну (без вигаданого тексту за відсутності ключа). */
+export async function opmerkingHerschrijvenMetAi(
+  acteur: OpmerkingActeur,
+  invoer: Record<string, unknown>,
+  deps?: {
+    getApiKeyForPurpose?: (userId: string, purpose: AiAanbiederId) => Promise<string | null>;
+    fetchImpl?: typeof fetch;
+  },
+) {
   const tekst = schoon(invoer.tekst, 6000);
   if (!tekst) fout('TEKST_LEEG', 400);
   const taal: 'uk' | 'nl' = invoer.taal === 'nl' ? 'nl' : 'uk';
   const gezuiverd = zuiverTekstVoorExtern(tekst);
+  const voorkeur = schoon(invoer.aanbieder, 32).toLowerCase();
 
-  const anthropicSleutel = String(process.env.ANTHROPIC_API_KEY || '').trim();
-  const openaiSleutel = String(process.env.OPENAI_API_KEY || '').trim();
-  const geminiSleutel = String(process.env.GEMINI_API_KEY || '').trim();
+  const gekozen = await losAiSleutelVoorHerschrijvenOp(
+    acteur.id,
+    voorkeur,
+    deps?.getApiKeyForPurpose,
+  );
 
-  if (!anthropicSleutel && !openaiSleutel && !geminiSleutel) {
+  if (!gekozen) {
     return {
       ok: false,
       code: 'AI_NIET_GECONFIGUREERD',
       bericht: {
-        uk: 'Серверна служба ШІ не підключена в сейфі (ANTHROPIC_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY). Чернетку залишено без змін.',
-        nl: 'Er is geen AI-sleutel gekoppeld in de kluis (ANTHROPIC_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY). Het concept blijft ongewijzigd.',
+        uk: 'У сейфі ключів не підключено жодного постачальника ШІ (Anthropic Claude, Google Gemini, OpenAI, xAI Grok або AutoClaw). Чернетку залишено без змін.',
+        nl: 'Er is geen AI-sleutel gekoppeld in de sleutelkluis (Anthropic Claude, Google Gemini, OpenAI, xAI Grok of AutoClaw). Het concept blijft ongewijzigd.',
       },
     };
   }
@@ -1611,22 +1751,23 @@ export async function opmerkingHerschrijvenMetAi(acteur: OpmerkingActeur, invoer
       ? 'Herschrijf deze technische uitrolopmerking helder, beknopt en zakelijk in zuiver Nederlands. Behoud alle @vermeldingen, #tags, [[...]]-markeringen en technische waarden exact. Geef uitsluitend de herschreven tekst terug zonder uitleg.'
       : 'Переформулюй цей технічний коментар випуску стисло, чітко й діловою українською мовою без суржику чи жаргону. Збережи всі @згадки, #позначки, маркери [[...]] і технічні значення без змін. Поверни лише готовий текст без пояснень.';
 
+  const fetchFn = deps?.fetchImpl ?? fetch;
+  const { aanbieder, sleutel } = gekozen;
+  const meta = AI_AANBIEDERS.find((a) => a.id === aanbieder) ?? AI_AANBIEDERS[0];
   let herschreven = '';
-  let aanbieder = '';
   try {
-    if (anthropicSleutel) {
-      aanbieder = 'anthropic';
-      const r = await fetch('https://api.anthropic.com/v1/messages', {
+    if (aanbieder === 'anthropic') {
+      const r = await fetchFn(meta.eindpunt, {
         method: 'POST',
         redirect: 'error',
         signal: AbortSignal.timeout(12_000),
         headers: {
           'content-type': 'application/json',
-          'x-api-key': anthropicSleutel,
+          'x-api-key': sleutel,
           'anthropic-version': '2023-06-01',
         },
         body: JSON.stringify({
-          model: process.env.ANTHROPIC_HERSCHRIJF_MODEL || 'claude-3-5-haiku-latest',
+          model: process.env.ANTHROPIC_HERSCHRIJF_MODEL || meta.standaardVertaalModel,
           max_tokens: 1024,
           system: instructie,
           messages: [{ role: 'user', content: gezuiverd }],
@@ -1636,18 +1777,42 @@ export async function opmerkingHerschrijvenMetAi(acteur: OpmerkingActeur, invoer
         const j = (await r.json()) as { content?: Array<{ type?: string; text?: string }> };
         herschreven = schoon(j.content?.find((b) => b.type === 'text')?.text || '', 6000);
       }
-    } else if (openaiSleutel) {
-      aanbieder = 'openai';
-      const r = await fetch('https://api.openai.com/v1/chat/completions', {
+    } else if (aanbieder === 'gemini') {
+      const model = encodeURIComponent(process.env.GEMINI_HERSCHRIJF_MODEL || meta.standaardVertaalModel);
+      const r = await fetchFn(`${meta.eindpunt}/${model}:generateContent`, {
         method: 'POST',
         redirect: 'error',
         signal: AbortSignal.timeout(12_000),
         headers: {
           'content-type': 'application/json',
-          authorization: `Bearer ${openaiSleutel}`,
+          'x-goog-api-key': sleutel,
         },
         body: JSON.stringify({
-          model: process.env.OPENAI_HERSCHRIJF_MODEL || 'gpt-4o-mini',
+          systemInstruction: { parts: [{ text: instructie }] },
+          contents: [{ role: 'user', parts: [{ text: gezuiverd }] }],
+        }),
+      });
+      if (r.ok) {
+        const j = (await r.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+        herschreven = schoon(j.candidates?.[0]?.content?.parts?.[0]?.text || '', 6000);
+      }
+    } else {
+      const envModel =
+        aanbieder === 'openai'
+          ? process.env.OPENAI_HERSCHRIJF_MODEL
+          : aanbieder === 'grok'
+            ? process.env.GROK_HERSCHRIJF_MODEL
+            : process.env.AUTOCLAW_HERSCHRIJF_MODEL;
+      const r = await fetchFn(meta.eindpunt, {
+        method: 'POST',
+        redirect: 'error',
+        signal: AbortSignal.timeout(12_000),
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${sleutel}`,
+        },
+        body: JSON.stringify({
+          model: envModel || meta.standaardVertaalModel,
           temperature: 0.2,
           messages: [
             { role: 'system', content: instructie },
@@ -1658,26 +1823,6 @@ export async function opmerkingHerschrijvenMetAi(acteur: OpmerkingActeur, invoer
       if (r.ok) {
         const j = (await r.json()) as { choices?: Array<{ message?: { content?: string } }> };
         herschreven = schoon(j.choices?.[0]?.message?.content || '', 6000);
-      }
-    } else if (geminiSleutel) {
-      aanbieder = 'gemini';
-      const model = encodeURIComponent(process.env.GEMINI_HERSCHRIJF_MODEL || 'gemini-2.0-flash');
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: 'POST',
-        redirect: 'error',
-        signal: AbortSignal.timeout(12_000),
-        headers: {
-          'content-type': 'application/json',
-          'x-goog-api-key': geminiSleutel,
-        },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: instructie }] },
-          contents: [{ role: 'user', parts: [{ text: gezuiverd }] }],
-        }),
-      });
-      if (r.ok) {
-        const j = (await r.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
-        herschreven = schoon(j.candidates?.[0]?.content?.parts?.[0]?.text || '', 6000);
       }
     }
   } catch {

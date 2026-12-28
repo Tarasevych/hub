@@ -61,7 +61,7 @@ export async function main(): Promise<number> {
   const lijst = (page: Page, l: string) => page.evaluate((l2) => Array.from(document.querySelector(`[data-menu-lijst="${l2}"]`)?.querySelectorAll<HTMLElement>(':scope > [data-menu-sleutel]') || []).map((e) => e.dataset.menuSleutel!), l);
   // Порядок у редакторі «Швидкий доступ» (назви пунктів).
   const snelNamen = async (page: Page) => (await page.locator('#menu-snel [data-snel-rij] .menu-snel-naam strong').allTextContents()).map((x) => x.trim());
-  const knop = (sl: string) => `.canonical-sidebar :is(button[data-menu-sleutel="${sl}"], [data-menu-sleutel="${sl}"] > .canonical-service-main-row > .canonical-service-button, [data-menu-sleutel="${sl}"] button)`;
+  const knop = (sl: string) => `.canonical-sidebar :is(a[data-menu-sleutel="${sl}"], button[data-menu-sleutel="${sl}"], [data-menu-sleutel="${sl}"] > .canonical-service-main-row > .canonical-service-button, [data-menu-sleutel="${sl}"] :is(a, button))`;
   const tekstOp = async (page: Page, re: RegExp, ms = 8000) => page.getByText(re).first().waitFor({ state: 'visible', timeout: ms }).then(() => true).catch(() => false);
   try {
     // ---------------------------------------------------------------- особи

@@ -82,11 +82,13 @@ export interface BouwerMediaPaneelProps {
   taal: BouwerTaal;
   siteId: string;
   items: MediaCatalogusItem[];
+  mappen?: readonly string[];
   totaalBytes: number;
   maxBytes?: number;
   maxAantal?: number;
   voorraad?: readonly MediaVoorraadPreset[];
   bezig?: boolean;
+  onMaakMap?: (mapPad: string) => Promise<string[] | void> | void;
   onUploaden: (invoer: {
     siteId: string;
     bestandsnaam: string;
@@ -181,11 +183,13 @@ export default function BouwerMediaPaneel({
   taal,
   siteId,
   items,
+  mappen,
   totaalBytes,
   maxBytes: _maxBytes = 25 * 1024 * 1024,
   maxAantal,
   voorraad = STANDAARD_VOORRAAD,
   bezig = false,
+  onMaakMap,
   onUploaden,
   onVerwijderen,
   onWijzigAlt,
@@ -210,7 +214,14 @@ export default function BouwerMediaPaneel({
   const [lokaalFocus, setLokaalFocus] = useState<Record<string, FocalPoint>>({});
   const [lokaalBewerkingen, setLokaalBewerkingen] = useState<Record<string, FotoBewerkingSpec>>({});
   const [lokaalPrullenbak, setLokaalPrullenbak] = useState<Record<string, boolean>>({});
-  const [extraMappen, setExtraMappen] = useState<string[]>(['/', '/held', '/blog', '/producten']);
+  const [extraMappen, setExtraMappen] = useState<string[]>(() =>
+    mappen && mappen.length > 0 ? [...new Set(['/', '/held', '/blog', '/producten', ...mappen])] : ['/', '/held', '/blog', '/producten'],
+  );
+
+  useEffect(() => {
+    if (!mappen || mappen.length === 0) return;
+    setExtraMappen((prev) => [...new Set([...prev, ...mappen])]);
+  }, [mappen]);
   const [actieveMap, setActieveMap] = useState<string>('/');
   const [nieuweMapNaam, setNieuweMapNaam] = useState('');
   const [zoekTekst, setZoekTekst] = useState('');
@@ -369,6 +380,17 @@ export default function BouwerMediaPaneel({
     }
     setActieveMap(pad);
     setNieuweMapNaam('');
+    if (onMaakMap) {
+      void Promise.resolve(onMaakMap(pad))
+        .then((opgeslagen) => {
+          if (Array.isArray(opgeslagen) && opgeslagen.length > 0) {
+            setExtraMappen((prev) => [...new Set([...prev, ...opgeslagen])]);
+          }
+        })
+        .catch((err) => {
+          setFout(err instanceof Error ? err.message : String(err));
+        });
+    }
   };
 
   const zetFocusKlik = (ev: MouseEvent<HTMLDivElement>, mediaId: string) => {

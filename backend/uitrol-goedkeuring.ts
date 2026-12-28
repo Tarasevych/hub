@@ -30,6 +30,7 @@ import { GOEDGEKEURD_WACHT_MINUTEN } from '../shared/uitrol-tijden';
 import { bronCommit } from '../shared/bron-commit';
 import { meld, meldingenSluiten } from './melder';
 import { slaGebeurtenisOp } from './meldingen-ecosysteem';
+import { alsGebruiker } from './ai-toestemmingen';
 import { ruimteOf } from '../shared/ai-ruimte';
 import { V2_AGENTEN, isAgentSlug } from '../shared/connector-v2/agenten';
 import { parseRootGebeurtenissen, toonbareInstallaties } from './server-beheer';
@@ -103,6 +104,7 @@ import {
   opmerkingReactieWisselen,
   opmerkingVastzetten,
   opmerkingVersiesLijst,
+  verwerkGeplandeUitrolOpmerkingen,
   opmerkingVerwijderen,
   verkennenArtefactAanpassen,
   verkennenArtefactenLijst,
@@ -1350,6 +1352,7 @@ export async function synchroniseer(forceer = false) {
   await stopVerzoekOpruimen();
   await runsSynchroniseren();
   await rootUitkomstenOpnemen();
+  await verwerkGeplandeUitrolOpmerkingen().catch(() => undefined);
   const nu = Date.now();
   if (forceer || nu - laatsteOpruimSyncMs >= OPRUIM_INTERVAL_MS) {
     laatsteOpruimSyncMs = nu;
@@ -1660,23 +1663,27 @@ export async function markUitrolSiteNotificationsRead(userId: string, email?: st
           }
         });
       }
-      if (uid) {
+      if (uid && (poolUrl('app') || poolUrl('systeem'))) {
         try {
-          const ecoRes = await sys().query(
-            `UPDATE app.melding_ecosysteem_gebeurtenissen
-                SET status = CASE WHEN status = 'nieuw' THEN 'gelezen' ELSE status END,
-                    gelezen_op = COALESCE(gelezen_op, now()),
-                    afgeleverd_op = COALESCE(afgeleverd_op, now()),
-                    bijgewerkt_op = now()
-              WHERE user_id = $1
-                AND (status = 'nieuw' OR gelezen_op IS NULL)
-                AND (
-                  externe_sleutel = ANY($2::text[])
-                  OR bron IN ('uitrol', 'uitrol.mislukt', 'updates')
-                  OR externe_sleutel LIKE 'uitrol%'
-                  OR (bron = 'systeem' AND (subdomein = 'admin' OR meta::text LIKE '%/updates%' OR context_label ILIKE '%uitrol%' OR context_label ILIKE '%оновлен%'))
-                )`,
-            [uid, markedSiteKeys],
+          const ecoRes = await alsGebruiker(uid, (q) =>
+            q(
+              `UPDATE app.melding_ecosysteem_gebeurtenissen
+                  SET status = CASE WHEN status = 'nieuw' THEN 'gelezen' ELSE status END,
+                      gelezen_op = COALESCE(gelezen_op, now()),
+                      afgeleverd_op = COALESCE(afgeleverd_op, now()),
+                      bijgewerkt_op = now()
+                WHERE user_id = $1
+                  AND (status = 'nieuw' OR gelezen_op IS NULL)
+                  AND (
+                    externe_sleutel = ANY($2::text[])
+                    OR bron LIKE 'uitrol%'
+                    OR bron = 'updates'
+                    OR COALESCE(meta->>'soort', '') LIKE 'uitrol%'
+                    OR externe_sleutel LIKE 'uitrol%'
+                    OR (bron = 'systeem' AND (subdomein = 'admin' OR meta::text LIKE '%/updates%' OR context_label ILIKE '%uitrol%' OR context_label ILIKE '%оновлен%'))
+                  )`,
+              [uid, markedSiteKeys],
+            ),
           );
           gemarkeerd += ecoRes.rowCount ?? 0;
         } catch {

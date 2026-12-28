@@ -4,6 +4,7 @@
 
 import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
+import './meldingen-ecosysteem.css';
 import {
   Bell,
   BellOff,

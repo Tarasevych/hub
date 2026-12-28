@@ -1,4 +1,6 @@
 import {
+  Suspense,
+  lazy,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -43,9 +45,10 @@ import {
 } from './canoniek-account-menu-model';
 import './canoniek-account-menu.css';
 import './account-afgemeld-menu.css'; // INTEG-001: afgemeld menu op een telefoon — paneel in het midden, kleine taalknop
-import { AccountMenuV3 } from './accountmenu-v3/AccountMenuV3';
+const AccountMenuV3 = lazy(() =>
+  import('./accountmenu-v3/AccountMenuV3').then((m) => ({ default: m.AccountMenuV3 })),
+);
 import { isLeesfout } from '../shared/bestand-lezen';
-import { bestandLeesUitleg, bestandLeesfoutCode } from '../shared/foutuitleg';
 
 function avatarTip(lang: 'uk' | 'nl', naam: string, email: string, anderen: number): string {
   const uk = lang === 'uk';
@@ -619,7 +622,11 @@ export default function CanonicalAccountMenu({
       const next = await onProfilePhotoChange(file);
       if (next) setProfileOverride(next);
     } catch (caught) {
-      if (isLeesfout(caught)) { const u = bestandLeesUitleg(lang, bestandLeesfoutCode(caught)); setPhotoLeesfout(`${u.waarom} ${u.doen}`); }
+      if (isLeesfout(caught)) {
+        const { bestandLeesUitleg, bestandLeesfoutCode } = await import('../shared/foutuitleg');
+        const u = bestandLeesUitleg(lang, bestandLeesfoutCode(caught));
+        setPhotoLeesfout(`${u.waarom} ${u.doen}`);
+      }
       setPhotoError(true);
     } finally {
       setPhotoBusy(false);
@@ -839,8 +846,8 @@ export default function CanonicalAccountMenu({
         className={`canonical-avatar-trigger${!displayUser ? ' is-icoon' : ''}`}
         aria-label={open ? t.close : displayUser ? `${t.accounts}: ${displayUser.name || displayUser.email}` : t.accounts}
         title={!open && displayUser ? avatarTip(lang, displayUser.name || '', displayUser.email || '', model.knownAccounts.filter((a) => !isSameAccount(a.user, displayUser)).length) : undefined}
-        onPointerEnter={!open && !geladenVoorTip.current ? () => { geladenVoorTip.current = true; void load(); } : undefined}
-        onFocus={!open && !geladenVoorTip.current ? () => { geladenVoorTip.current = true; void load(); } : undefined}
+        onPointerEnter={!open ? () => { void import('./accountmenu-v3/AccountMenuV3'); if (!geladenVoorTip.current) { geladenVoorTip.current = true; void load(); } } : undefined}
+        onFocus={!open ? () => { void import('./accountmenu-v3/AccountMenuV3'); if (!geladenVoorTip.current) { geladenVoorTip.current = true; void load(); } } : undefined}
         aria-haspopup='dialog'
         aria-expanded={open}
         onClick={() => {
@@ -872,7 +879,8 @@ export default function CanonicalAccountMenu({
                 aria-modal='true'
                 aria-label={t.accounts}
               >
-                <AccountMenuV3
+                <Suspense fallback={null}>
+                  <AccountMenuV3
                   lang={lang}
                   theme={theme}
                   displayUser={displayUser}
@@ -914,6 +922,7 @@ export default function CanonicalAccountMenu({
                   mobiel
                   renderAvatar={(u, sz) => <Avatar user={u} size={sz} />}
                 />
+                </Suspense>
               </section>
             </div>,
             document.body,
@@ -923,6 +932,7 @@ export default function CanonicalAccountMenu({
       {open && !(mobielVenster && typeof document !== 'undefined') && (() => {
         const paneel = (
           <section className='canonical-account-panel' role='dialog' aria-label={t.accounts}>
+            <Suspense fallback={null}>
             <AccountMenuV3
               lang={lang}
               theme={theme}
@@ -963,6 +973,7 @@ export default function CanonicalAccountMenu({
               onClose={close}
               renderAvatar={(u, sz) => <Avatar user={u} size={sz} />}
             />
+            </Suspense>
           </section>
         );
         return typeof document !== 'undefined'

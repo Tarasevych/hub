@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../platform/client';
+import { useBlijvendeStaat } from '../platform/werkstaat-opslag';
 import {
   ArrowLeft, Check, ClipboardList, Cloud, Code2, Database, Download, Eye, FileText, Globe, HelpCircle, History,
   Image as ImageIcon, Languages, Layers, Monitor, Palette, PanelRightClose, PanelRightOpen, Plus, Redo2, Rocket, Save,
@@ -109,8 +110,15 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
     }
     return startDoc.paginas[0]?.id || '';
   });
-  const [apparaat, setApparaat] = useState<BouwerApparaat>('computer');
-  const [zoomPct, setZoomPct] = useState<number>(100);
+  const [opgeslagenApparaat, setOpgeslagenApparaat] = useBlijvendeStaat<string>('sitebouwer.apparaat', 'computer');
+  const apparaat: BouwerApparaat = opgeslagenApparaat === 'tablet' || opgeslagenApparaat === 'telefoon' ? opgeslagenApparaat : 'computer';
+  const setApparaat = useCallback((v: BouwerApparaat | ((oud: BouwerApparaat) => BouwerApparaat)) => {
+    setOpgeslagenApparaat((oud) => {
+      const basis: BouwerApparaat = oud === 'tablet' || oud === 'telefoon' ? oud : 'computer';
+      return typeof v === 'function' ? v(basis) : v;
+    });
+  }, [setOpgeslagenApparaat]);
+  const [zoomPct, setZoomPct] = useBlijvendeStaat<number>('sitebouwer.zoomPct', 100);
   const [toonLeidraden] = useState(false);
   const [voorbeeldModus, setVoorbeeldModus] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -172,6 +180,7 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
   } | undefined>(undefined);
   const [aanbodItems, setAanbodItems] = useState<AanbodKaartItem[]>([]);
   const [mediaItems, setMediaItems] = useState<MediaCatalogusItem[]>([]);
+  const [mediaMappen, setMediaMappen] = useState<string[]>(['/', '/held', '/blog', '/producten']);
   const [mediaTotaalBytes, setMediaTotaalBytes] = useState<number>(0);
   const [mediaBezig, setMediaBezig] = useState(false);
 
@@ -283,6 +292,9 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
       if (mediaRes.ok) {
         setMediaItems(mediaRes.items);
         setMediaTotaalBytes(mediaRes.totaalBytes);
+        if (Array.isArray(mediaRes.mappen) && mediaRes.mappen.length > 0) {
+          setMediaMappen(mediaRes.mappen);
+        }
       }
       if (aanbodRes.ok) setAanbodItems(aanbodRes.items);
       if (blogRes.ok) setBlogBerichten(blogRes.berichten);
@@ -1512,8 +1524,17 @@ export default function BouwerStudio({ taal, tabContext, startDoc, startRevisies
                   taal={taal}
                   siteId={doc.site.id}
                   items={mediaItems}
+                  mappen={mediaMappen}
                   totaalBytes={mediaTotaalBytes}
                   bezig={mediaBezig}
+                  onMaakMap={async (mapPad) => {
+                    const res = await siteBouwerKlant.mediaMapAanmaken(tabContext, doc.site.id, mapPad);
+                    if (res.ok && Array.isArray(res.mappen)) {
+                      setMediaMappen(res.mappen);
+                      return res.mappen;
+                    }
+                    return undefined;
+                  }}
                   onUploaden={async (invoer) => {
                     setMediaBezig(true);
                     try {

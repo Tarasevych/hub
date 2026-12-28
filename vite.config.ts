@@ -85,11 +85,48 @@ export default defineConfig({
         manualChunks(id) {
           const norm = id.replace(/\\/g, '/');
           if (norm.includes('/node_modules/')) {
-            if (norm.includes('/node_modules/lucide-react/')) return 'vendor-icons';
+            if (norm.includes('/node_modules/lucide-react/')) {
+              const iconPart = norm.split('/icons/')[1];
+              if (!iconPart) return 'vendor-icons-kern';
+              const stam = iconPart.replace(/\.m?js$/, '');
+              const SCHIL_ICONEN = new Set([
+                'activity', 'alarm-clock', 'archive', 'archive-restore', 'arrow-down', 'arrow-left',
+                'arrow-left-right', 'arrow-right', 'arrow-up', 'arrow-up-right', 'badge-alert', 'bell',
+                'blocks', 'book-open', 'bot', 'brain', 'brain-circuit', 'briefcase', 'cable', 'calendar',
+                'calendar-clock', 'calendar-days', 'check', 'chevron-down', 'chevron-left', 'chevron-right',
+                'chevron-up', 'circle-dot', 'circle-help', 'clock', 'clock-3', 'cloud', 'copy', 'cpu',
+                'download', 'ellipsis', 'external-link', 'eye', 'eye-off', 'file', 'file-text', 'fingerprint',
+                'folder', 'folder-open', 'gauge', 'git-branch', 'git-commit-horizontal', 'git-pull-request',
+                'github', 'globe', 'grid-2-x-2', 'grid-2x2', 'handshake', 'hard-drive', 'history', 'home',
+                'house', 'house-plug', 'id-card', 'images', 'inbox', 'key-round', 'languages',
+                'layout-dashboard', 'layout-grid', 'layers', 'life-buoy', 'link-2', 'list-checks', 'loader-2',
+                'loader-circle', 'lock-keyhole', 'log-in', 'log-out', 'mail', 'mail-open', 'mails',
+                'maximize-2', 'menu', 'message-square', 'minimize-2', 'monitor', 'monitor-smartphone', 'moon',
+                'more-horizontal', 'mouse-pointer-2', 'mouse-pointer-click', 'network', 'newspaper',
+                'notebook-text', 'palette', 'panel-left', 'panel-left-close', 'panel-left-open',
+                'panels-top-left', 'paperclip', 'pencil', 'pencil-ruler', 'pin', 'plug', 'plus', 'rocket',
+                'rotate-ccw', 'scale', 'search', 'search-x', 'send', 'server', 'settings', 'settings-2',
+                'share-2', 'shield', 'shield-alert', 'shield-check', 'sliders-horizontal', 'sparkles',
+                'square-check-big', 'star', 'sticky-note', 'sun', 'tag', 'terminal', 'text-cursor-input',
+                'trash-2', 'undo-2', 'upload', 'user', 'user-check', 'user-plus', 'user-round', 'users',
+                'webhook', 'workflow', 'x', 'zap',
+              ]);
+              if (SCHIL_ICONEN.has(stam)) return 'vendor-icons-kern';
+              const c = stam[0] || 'a';
+              if (c <= 'c') return 'vendor-icons-ac';
+              if (c <= 'f') return 'vendor-icons-df';
+              if (c <= 'i') return 'vendor-icons-gi';
+              if (c <= 'l') return 'vendor-icons-jl';
+              if (c <= 'o') return 'vendor-icons-mo';
+              if (c <= 'r') return 'vendor-icons-pr';
+              if (c <= 'u') return 'vendor-icons-su';
+              return 'vendor-icons-vz';
+            }
             if (
-              norm.includes('/node_modules/react/') ||
-              norm.includes('/node_modules/react-dom/') ||
-              norm.includes('/node_modules/scheduler/')
+              (norm.includes('/node_modules/react/') ||
+                (norm.includes('/node_modules/react-dom/') && !norm.includes('/node_modules/react-dom/server')) ||
+                norm.includes('/node_modules/scheduler/')) &&
+              !norm.includes('react-dom-server')
             ) {
               return 'vendor-react';
             }

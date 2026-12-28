@@ -9,7 +9,8 @@ import { join } from 'node:path';
 import { db, error, json } from '../server/platform';
 import { rateLimit } from '../server/platform/beveiliging';
 import { getPool } from '../server/platform/pg';
-import type { RouterMiddleware } from '../server/platform/router';
+import type { RouterContext, RouterMiddleware } from '../server/platform/router';
+import { leesRouterTaal } from '../server/platform/router';
 import {
   AFSTEMMING_LIMIETEN as LIMIET,
   afstemmingTekst,
@@ -93,22 +94,24 @@ const woordenSet = (tekst: string): Set<string> =>
   );
 
 /** Очищує відомі шаблони ключів і паролів із чернетки перед передаванням у зовнішній рушій ШІ. */
-export function kuisGeheimenUitTekst(ruw: string): { geschoond: string; aantal: number } {
+export function kuisGeheimenUitTekst(ruw: string, lang: 'uk' | 'nl' = 'uk'): { geschoond: string; aantal: number } {
   let tekst = String(ruw ?? '');
   let aantal = 0;
+  const verborgen = lang === 'nl' ? '[verborgen]' : '[приховано]';
+  const markering = lang === 'nl' ? '[markering]' : '[маркер]';
   for (const [patroon] of GEHEIM_PATRONEN_STRIKT) {
     const globaal = new RegExp(patroon.source, patroon.flags.includes('g') ? patroon.flags : `${patroon.flags}g`);
     tekst = tekst.replace(globaal, () => {
       aantal += 1;
-      return '[приховано]';
+      return verborgen;
     });
   }
-  const losseWachtwoorden = /\b(password|wachtwoord|пароль|secret|api[_-]?key)\s*[:=]\s*\S+/gi;
+  const losseWachtwoorden = /(?<![\p{L}\p{N}_])(password|wachtwoord|пароль|secret|api[_-]?key)\s*[:=]\s*\S+/giu;
   tekst = tekst.replace(losseWachtwoorden, (_m, sleutel: string) => {
     aantal += 1;
-    return `${sleutel}: [приховано]`;
+    return `${sleutel}: ${verborgen}`;
   });
-  tekst = tekst.replace(/<\s*(?:\/\s*)?user_idea\s*>/gi, '[маркер]');
+  tekst = tekst.replace(/<\s*(?:\/\s*)?user_idea\s*>/gi, markering);
   return { geschoond: tekst, aantal };
 }
 
@@ -129,8 +132,9 @@ const DIENST_TREFWOORDEN: ReadonlyArray<readonly [string, RegExp]> = [
 /** Чесний локальний детермінований розбір чернетки у поля картки узгодження без вигадування фактів. */
 export function ontleedTekstLokaal(
   geschoond: string,
-  _lang: 'uk' | 'nl' = 'uk',
+  lang: 'uk' | 'nl' = 'uk',
 ): Omit<OntleedVoorstel, 'bron' | 'gekuisteGeheimen'> {
+  const nl = lang === 'nl';
   const regels = geschoond
     .split(/\r?\n/)
     .map((r) => r.trim())
@@ -142,7 +146,7 @@ export function ontleedTekstLokaal(
   ) || schoneTitel(eersteZin);
   const gekapitaliseerd = schoongemaakteKop
     ? schoongemaakteKop[0].toUpperCase() + schoongemaakteKop.slice(1)
-    : 'Нова пропозиція розвитку';
+    : nl ? 'Nieuw ontwikkelvoorstel' : 'Нова пропозиція розвитку';
 
   const zinnen = geschoond
     .replace(/\r?\n+/g, ' ')
@@ -168,14 +172,14 @@ export function ontleedTekstLokaal(
         : 'P2';
 
   const categorie = /(безпек|вразлив|шифрув|прав[ао]\s+доступу|beveiliging|rls|versleutel)/iu.test(geschoond)
-    ? 'безпека'
+    ? (nl ? 'beveiliging' : 'безпека')
     : /(інтерфейс|вигляд|кнопк|екран|телефон|тема|weergave|scherm|knop|mobiel)/iu.test(geschoond)
-      ? 'інтерфейс'
+      ? (nl ? 'interface' : 'інтерфейс')
       : /(підключ|інтеграц|синхроніз|koppeling|integratie|sync)/iu.test(geschoond)
-        ? 'інтеграція'
+        ? (nl ? 'integratie' : 'інтеграція')
         : /(швидкоді|повільн|пам’ят|пам'ят|prestatie|traag)/iu.test(geschoond)
-          ? 'швидкодія'
-          : 'ідея';
+          ? (nl ? 'prestaties' : 'швидкодія')
+          : (nl ? 'idee' : 'ідея');
 
   const ruwePunten: string[] = [];
   for (const r of regels) {
@@ -268,7 +272,7 @@ async function probeerAiMotorOntleding(
     if (!titel[0]) return null;
     const samenvatting = naarTweetekst(geparst.samenvatting, LIMIET.samenvattingMax);
     const dienst = schoneTitel(geparst.dienst).slice(0, 40) || 'api';
-    const categorie = schoneTitel(geparst.categorie).slice(0, 60) || 'ідея';
+    const categorie = schoneTitel(geparst.categorie).slice(0, 60) || (lang === 'nl' ? 'idee' : 'ідея');
     const prRuw = str(geparst.prioriteit);
     const prioriteit = PRIORITEITEN.includes(prRuw as never) ? (prRuw as Kaart['prioriteit']) : 'P2';
     const verwachtGedrag = grootTekst(geparst.verwachtGedrag);
@@ -307,13 +311,19 @@ function decodeerBase64Geheugen(invoer: string): Uint8Array {
   return new Uint8Array(Buffer.from(norm, 'base64'));
 }
 
-function vergelijkbareKaarten(titel: Tweetekst, kaarten: ReadonlyArray<MetId<KaartRecord>>): ImportVoorbeeld['vergelijkbaar'] {
+function vergelijkbareKaarten(titel: Tweetekst, kaarten: ReadonlyArray<MetId<KaartRecord>>, lang: 'uk' | 'nl' = 'uk'): ImportVoorbeeld['vergelijkbaar'] {
   const basis = woordenSet(`${titel[0]} ${titel[1]}`);
   const uit: ImportVoorbeeld['vergelijkbaar'] = [];
   for (const k of kaarten) {
     const samen = [...woordenSet(`${afstemmingTekst(k.titel, 'uk')} ${afstemmingTekst(k.titel, 'nl')}`)].filter((w) => basis.has(w));
     if (samen.length >= 2) {
-      uit.push({ kaartId: k.id, externId: k.externId, titel: k.titel, reden: `спільні слова: ${samen.slice(0, 4).join(', ')}` });
+      const lijst = samen.slice(0, 4).join(', ');
+      uit.push({
+        kaartId: k.id,
+        externId: k.externId,
+        titel: k.titel,
+        reden: lang === 'nl' ? `gemeenschappelijke woorden: ${lijst}` : `спільні слова: ${lijst}`,
+      });
     }
     if (uit.length >= 5) break;
   }
@@ -447,8 +457,8 @@ export function afstemmingUitbreidingRoutes(
       if (!rateLimit(`afstemming-ontleed:${auth.user.id}`, 25, 60_000)) gooi('TE_VAAK');
       const ruweTekst = grootTekst(d.tekst);
       if (ruweTekst.length < 3) gooi('TEKST_LEEG');
-      const lang: 'uk' | 'nl' = str(d.lang) === 'nl' ? 'nl' : 'uk';
-      const { geschoond, aantal } = kuisGeheimenUitTekst(ruweTekst);
+      const lang: 'uk' | 'nl' = str(d.lang) === 'nl' ? 'nl' : str(d.lang) === 'uk' ? 'uk' : leesRouterTaal((_c as unknown as RouterContext)?.event?.headers);
+      const { geschoond, aantal } = kuisGeheimenUitTekst(ruweTekst, lang);
 
       const viaAi = await probeerAiMotorOntleding(auth.user.id, geschoond, lang, opties);
       const basis = viaAi ?? ontleedTekstLokaal(geschoond, lang);
@@ -534,8 +544,9 @@ export function afstemmingUitbreidingRoutes(
       const eerderKaart = eerder.length ? kaarten.find((k) => k.id === eerder[0].kaartId) : undefined;
       const bestaand = eerderKaart ? { kaartId: eerderKaart.id, externId: eerderKaart.externId } : null;
 
+      const lang: 'uk' | 'nl' = str(d.lang) === 'nl' ? 'nl' : str(d.lang) === 'uk' ? 'uk' : leesRouterTaal((_c as unknown as RouterContext)?.event?.headers);
       const basisTekstVoorOntleding = tekst || naam.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
-      const ontleed = ontleedTekstLokaal(basisTekstVoorOntleding, 'uk');
+      const ontleed = ontleedTekstLokaal(basisTekstVoorOntleding, lang);
       const onzeker = ['dienst', 'categorie', 'prioriteit'];
       if (!tekst) onzeker.unshift('samenvatting', 'criteria');
       else if (!ontleed.criteria.length) onzeker.push('criteria');
@@ -544,8 +555,12 @@ export function afstemmingUitbreidingRoutes(
       if (!tekst) {
         waarschuwingen.push(
           soort === 'pdf'
-            ? 'Документ PDF не містить вбудованого текстового шару або розпізнаного тексту — перевірте назву й опис вручну.'
-            : 'На зображенні не виявлено розпізнаваного текстового шару — додайте суть і критерії вручну.',
+            ? (lang === 'nl'
+                ? 'Het PDF-document bevat geen ingesloten tekstlaag of herkende tekst — controleer titel en beschrijving handmatig.'
+                : 'Документ PDF не містить вбудованого текстового шару або розпізнаного тексту — перевірте назву й опис вручну.')
+            : (lang === 'nl'
+                ? 'Op de afbeelding is geen herkenbare tekstlaag gevonden — voeg kern en criteria handmatig toe.'
+                : 'На зображенні не виявлено розпізнаваного текстового шару — додайте суть і критерії вручну.'),
         );
       }
 
@@ -559,12 +574,12 @@ export function afstemmingUitbreidingRoutes(
           dienst: ontleed.dienst,
           categorie: ontleed.categorie,
           prioriteit: ontleed.prioriteit,
-          bedoeling: tekst || `[Вкладення ${naam}, sha256:${sha256.slice(0, 16)}…]`,
+          bedoeling: tekst || (lang === 'nl' ? `[Bijlage ${naam}, sha256:${sha256.slice(0, 16)}…]` : `[Вкладення ${naam}, sha256:${sha256.slice(0, 16)}…]`),
           criteria: tekst ? ontleed.criteria : [],
         },
         onzeker,
         bestaand,
-        vergelijkbaar: vergelijkbareKaarten(ontleed.titel as Tweetekst, kaarten),
+        vergelijkbaar: vergelijkbareKaarten(ontleed.titel as Tweetekst, kaarten, lang),
         waarschuwingen,
       };
 
@@ -786,6 +801,8 @@ export function afstemmingUitbreidingRoutes(
     // -------------------------------------------------------------- 4. Автозіставлення з orchestratie/taken, verwijzingen та випусками
     'POST /api/owner/afstemming/orchestratie-koppeling': route(async (_c, auth, d) => {
       if (!rateLimit(`afstemming-orch:${auth.user.id}`, 15, 60_000)) gooi('TE_VAAK');
+      const lang: 'uk' | 'nl' = str(d.lang) === 'nl' ? 'nl' : str(d.lang) === 'uk' ? 'uk' : leesRouterTaal((_c as unknown as RouterContext)?.event?.headers);
+      const nl = lang === 'nl';
       await zorgLegacySeed(auth.user.id);
       const [kaarten, orch, releases] = await Promise.all([
         eigenKaarten(auth.user.id).then((l) => l.filter((k) => !k.gearchiveerd)),
@@ -821,7 +838,7 @@ export function afstemmingUitbreidingRoutes(
               kaartId: item.kaart.id,
               externId: item.kaart.externId,
               kaartTitel: item.kaart.titel as Tweetekst,
-              reden: `точна згадка ${item.kaart.externId} у завданні ${t.id}`,
+              reden: nl ? `exacte vermelding van ${item.kaart.externId} in taak ${t.id}` : `точна згадка ${item.kaart.externId} у завданні ${t.id}`,
               zekerheid: 0.9,
             });
             continue;
@@ -835,7 +852,7 @@ export function afstemmingUitbreidingRoutes(
               kaartId: item.kaart.id,
               externId: item.kaart.externId,
               kaartTitel: item.kaart.titel as Tweetekst,
-              reden: `спільні терміни: ${samen.slice(0, 4).join(', ')}`,
+              reden: nl ? `gemeenschappelijke termen: ${samen.slice(0, 4).join(', ')}` : `спільні терміни: ${samen.slice(0, 4).join(', ')}`,
               zekerheid: Math.min(0.8, Math.round((0.4 + samen.length * 0.08) * 100) / 100),
             });
           }
@@ -854,7 +871,7 @@ export function afstemmingUitbreidingRoutes(
               kaartId: item.kaart.id,
               externId: item.kaart.externId,
               kaartTitel: item.kaart.titel as Tweetekst,
-              reden: `пряме посилання на ${item.kaart.externId} у записі спадкоємності`,
+              reden: nl ? `directe verwijzing naar ${item.kaart.externId} in overdrachtsnotitie` : `пряме посилання на ${item.kaart.externId} у записі спадкоємності`,
               zekerheid: 0.9,
             });
             continue;
@@ -868,7 +885,7 @@ export function afstemmingUitbreidingRoutes(
               kaartId: item.kaart.id,
               externId: item.kaart.externId,
               kaartTitel: item.kaart.titel as Tweetekst,
-              reden: `спільні терміни: ${samen.slice(0, 4).join(', ')}`,
+              reden: nl ? `gemeenschappelijke termen: ${samen.slice(0, 4).join(', ')}` : `спільні терміни: ${samen.slice(0, 4).join(', ')}`,
               zekerheid: Math.min(0.75, Math.round((0.38 + samen.length * 0.08) * 100) / 100),
             });
           }
@@ -887,7 +904,7 @@ export function afstemmingUitbreidingRoutes(
               kaartId: item.kaart.id,
               externId: item.kaart.externId,
               kaartTitel: item.kaart.titel as Tweetekst,
-              reden: `згадка ${item.kaart.externId} в описі випуску ${r.versie}`,
+              reden: nl ? `vermelding van ${item.kaart.externId} in uitgavebeschrijving ${r.versie}` : `згадка ${item.kaart.externId} в описі випуску ${r.versie}`,
               zekerheid: 0.85,
             });
             continue;
@@ -901,7 +918,7 @@ export function afstemmingUitbreidingRoutes(
               kaartId: item.kaart.id,
               externId: item.kaart.externId,
               kaartTitel: item.kaart.titel as Tweetekst,
-              reden: `спільні терміни у випуску: ${samen.slice(0, 4).join(', ')}`,
+              reden: nl ? `gemeenschappelijke termen in uitgave: ${samen.slice(0, 4).join(', ')}` : `спільні терміни у випуску: ${samen.slice(0, 4).join(', ')}`,
               zekerheid: 0.6,
             });
           }

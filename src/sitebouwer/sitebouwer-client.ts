@@ -169,7 +169,10 @@ export const siteBouwerKlant = {
 
   // Media (Stage 4)
   mediaLijst: (tabContext: string, siteId: string) =>
-    post<{ ok: boolean; items: MediaBestandItem[]; totaalBytes: number; maxBytes: number; maxAantal: number }>('/api/owner/sitebouwer/media/lijst', tabContext, { siteId }),
+    post<{ ok: boolean; items: MediaBestandItem[]; totaalBytes: number; maxBytes: number; maxAantal: number; mappen?: string[] }>('/api/owner/sitebouwer/media/lijst', tabContext, { siteId }),
+
+  mediaMapAanmaken: (tabContext: string, siteId: string, mapPad: string) =>
+    post<{ ok: boolean; mappen: string[]; mapPad: string }>('/api/owner/sitebouwer/media/map-aanmaken', tabContext, { siteId, mapPad }),
 
   mediaUploaden: (
     tabContext: string,

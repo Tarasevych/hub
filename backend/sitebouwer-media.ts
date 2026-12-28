@@ -316,8 +316,11 @@ export interface SiteBouwerMediaOpslag {
   naarPrullenbak(lade: Lade, invoer: { siteId: string; mediaId: string }): Promise<MediaBestandItem | null>;
   herstelUitPrullenbak(lade: Lade, invoer: { siteId: string; mediaId: string }): Promise<MediaBestandItem | null>;
   leegPrullenbak(lade: Lade, siteId: string): Promise<number>;
+  maakMap?(lade: Lade, invoer: { siteId: string; mapPad: string }): Promise<string[]>;
   haalPubliekeMediaOpId?(mediaId: string): Promise<{ item: MediaBestandItem; bytes: Uint8Array } | null>;
 }
+
+const STANDAARD_MEDIA_MAPPEN = ['/', '/held', '/blog', '/producten'] as const;
 
 const filterItems = (alle: MediaBestandItem[], filter?: MediaLijstFilter): MediaBestandItem[] => {
   const modus = filter?.prullenbak ?? 'actief';
@@ -349,6 +352,7 @@ const filterItems = (alle: MediaBestandItem[], filter?: MediaLijstFilter): Media
 export function geheugenSiteBouwerMediaOpslag(opties: MediaOpslagOpties = {}): SiteBouwerMediaOpslag {
   type OpgeslagenMedia = MediaBestandItem & { eigenaarKey: string };
   const perSite = new Map<string, OpgeslagenMedia[]>();
+  const mappenPerSite = new Map<string, Set<string>>();
   const opId = new Map<string, OpgeslagenMedia>();
   const sleutel = (l: Lade) => `${l.userId}::${l.ruimte}`;
   const siteSleutel = (l: Lade, siteId: string) => `${sleutel(l)}::${siteId}`;
@@ -371,7 +375,8 @@ export function geheugenSiteBouwerMediaOpslag(opties: MediaOpslagOpties = {}): S
         .map(stripEigenaar);
       const totaalBytes = alle.reduce((acc, it) => acc + it.bytes, 0);
       const prullenbakAantal = alle.filter((it) => Boolean(it.verwijderdOp)).length;
-      const mappen = [...new Set(['/', ...alle.filter((it) => !it.verwijderdOp).map((it) => it.mapPad)])].sort();
+      const extraMappen = [...(mappenPerSite.get(siteSleutel(lade, siteId)) ?? [])];
+      const mappen = [...new Set(['/', ...STANDAARD_MEDIA_MAPPEN, ...extraMappen, ...alle.filter((it) => !it.verwijderdOp).map((it) => it.mapPad)])].sort();
       return {
         items: filterItems(alle, filter),
         totaalBytes,
@@ -507,6 +512,20 @@ export function geheugenSiteBouwerMediaOpslag(opties: MediaOpslagOpties = {}): S
       return teWissen.length;
     },
 
+    async maakMap(lade, invoer) {
+      if (!invoer.siteId) throw new SiteBouwerFout('SITE_ID_ONTBREEKT', 400);
+      const pad = normaliseerMapPad(invoer.mapPad || '/');
+      const sk = siteSleutel(lade, invoer.siteId);
+      let s = mappenPerSite.get(sk);
+      if (!s) {
+        s = new Set<string>(STANDAARD_MEDIA_MAPPEN);
+        mappenPerSite.set(sk, s);
+      }
+      if (pad && pad !== '/') s.add(pad);
+      const lijst = perSite.get(sk) ?? [];
+      return [...new Set(['/', ...s, ...lijst.filter((it) => !it.verwijderdOp).map((it) => it.mapPad)])].sort();
+    },
+
     async haalPubliekeMediaOpId(mediaId) {
       const gevonden = opId.get(mediaId);
       if (!gevonden || gevonden.verwijderdOp) return null;
@@ -630,7 +649,20 @@ export function maakPgSiteBouwerMediaOpslag(opties: MediaOpslagOpties = {}): Sit
         const alle = rows.map(mapMediaRij);
         const totaalBytes = alle.filter((it) => !it.verwijderdOp).reduce((acc, it) => acc + it.bytes, 0);
         const prullenbakAantal = alle.filter((it) => Boolean(it.verwijderdOp)).length;
-        const mappen = [...new Set(['/', ...alle.filter((it) => !it.verwijderdOp).map((it) => it.mapPad)])].sort();
+        let opgeslagenMappen: string[] = [...STANDAARD_MEDIA_MAPPEN];
+        try {
+          const siteRij = (await q(
+            `SELECT media_mappen_json FROM app.sitebouwer_sites WHERE id = $1 AND user_id = $2 AND ruimte = $3 LIMIT 1`,
+            [siteId, lade.userId, lade.ruimte],
+          )).rows[0];
+          const ruweMappen = parseJsonSafe<unknown[]>(siteRij?.media_mappen_json, []);
+          if (Array.isArray(ruweMappen) && ruweMappen.length > 0) {
+            opgeslagenMappen = ruweMappen.map((m) => normaliseerMapPad(String(m || '/'))).filter(Boolean);
+          }
+        } catch {
+          /* резерв для тестових схем до застосування міграції 0393 */
+        }
+        const mappen = [...new Set(['/', ...STANDAARD_MEDIA_MAPPEN, ...opgeslagenMappen, ...alle.filter((it) => !it.verwijderdOp).map((it) => it.mapPad)])].sort();
         return {
           items: filterItems(alle, filter),
           totaalBytes,
@@ -841,6 +873,41 @@ export function maakPgSiteBouwerMediaOpslag(opties: MediaOpslagOpties = {}): Sit
         probeerMediaBestandVerwijderen(uDir, String(row.user_id || lade.userId), String(row.id), String(row.mime_type || ''));
       }
       return gewist.length;
+    },
+
+    async maakMap(lade, invoer) {
+      if (!invoer.siteId) throw new SiteBouwerFout('SITE_ID_ONTBREEKT', 400);
+      if (!UUID_RE.test(invoer.siteId)) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
+      const pad = normaliseerMapPad(invoer.mapPad || '/');
+      return metLade(lade, async (q) => {
+        const siteOk = (await q(
+          `SELECT id FROM app.sitebouwer_sites WHERE id = $1 AND user_id = $2 AND ruimte = $3 FOR UPDATE`,
+          [invoer.siteId, lade.userId, lade.ruimte],
+        )).rows[0];
+        if (!siteOk) throw new SiteBouwerFout('SITE_NIET_GEVONDEN', 404);
+        let huidigeMappen: string[] = [...STANDAARD_MEDIA_MAPPEN];
+        try {
+          const siteRij = (await q(
+            `SELECT media_mappen_json FROM app.sitebouwer_sites WHERE id = $1 AND user_id = $2 AND ruimte = $3 LIMIT 1`,
+            [invoer.siteId, lade.userId, lade.ruimte],
+          )).rows[0];
+          const ruwe = parseJsonSafe<unknown[]>(siteRij?.media_mappen_json, []);
+          if (Array.isArray(ruwe) && ruwe.length > 0) {
+            huidigeMappen = ruwe.map((m) => normaliseerMapPad(String(m || '/'))).filter(Boolean);
+          }
+          const bijgewerkt = [...new Set(['/', ...STANDAARD_MEDIA_MAPPEN, ...huidigeMappen, ...(pad ? [pad] : [])])]
+            .slice(0, 120)
+            .sort();
+          await q(
+            `UPDATE app.sitebouwer_sites SET media_mappen_json = $1::jsonb, bijgewerkt_op = now()
+             WHERE id = $2 AND user_id = $3 AND ruimte = $4`,
+            [JSON.stringify(bijgewerkt), invoer.siteId, lade.userId, lade.ruimte],
+          );
+          return bijgewerkt;
+        } catch {
+          return [...new Set(['/', ...STANDAARD_MEDIA_MAPPEN, ...(pad ? [pad] : [])])].sort();
+        }
+      });
     },
 
     async haalPubliekeMediaOpId(mediaId) {
@@ -1299,6 +1366,21 @@ export function createSiteBouwerMediaRoutes(deps: SiteBouwerMediaRouteDeps) {
       const r = await toegang(ctx, 'voorraad', 120);
       if ('fout' in r) return r.fout;
       return json({ ok: true, kaarten: MEDIA_VOORRAAD_KAARTEN });
+    }],
+
+    'POST /api/owner/sitebouwer/media/map-aanmaken': [async (ctx: Ctx) => {
+      const r = await toegang(ctx, 'map-aanmaken', 60);
+      if ('fout' in r) return r.fout;
+      try {
+        const siteId = String(r.body.siteId || '');
+        const mapPad = normaliseerMapPad(String(r.body.mapPad || '/'));
+        if (!siteId || !mapPad || mapPad === '/') return json({ ok: false, error: 'ONGELDIGE_INVOER' }, 400);
+        const mappen = opslag.maakMap
+          ? await opslag.maakMap(r.lade, { siteId, mapPad })
+          : ['/', mapPad].sort();
+        await audit(r.auth.user.id, 'owner.sitebouwer.media.map_aangemaakt', r.lade, { siteId, mapPad });
+        return json({ ok: true, mappen, mapPad });
+      } catch (e) { return afhandelen(e); }
     }],
   };
 }

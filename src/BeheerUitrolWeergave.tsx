@@ -9,6 +9,7 @@ import { Deelnemers } from './uitrol/UitgaveBeschrijving';
 import { useUitrolV2 } from './uitrol/uitrol-vlag';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './platform/client';
+import { useBlijvendeStaat } from './platform/werkstaat-opslag';
 import { PackageCheck, RefreshCw, Fingerprint, Server, X } from 'lucide-react';
 import { koppelSlimRaakvlak } from './uitrol/slim-raakvlak';
 import { berekenAdaptiefProfiel, leesToestelNetwerkSignalen } from './uitrol/adaptief-laden';
@@ -59,7 +60,18 @@ type Tab = 'overzicht' | 'stroom' | 'historie' | 'log' | 'diagnose' | 'instellen
 
 export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Props) {
   const context = useMemo(() => ({ service: 'admin', tabContext, sourceOrigin }), [tabContext, sourceOrigin]);
-  const [tab, setTab] = useState<Tab>('overzicht');
+  const [opgeslagenTab, setOpgeslagenTab] = useBlijvendeStaat<string>('admin.uitrol.tab', 'overzicht');
+  const tab: Tab = (['overzicht', 'stroom', 'historie', 'log', 'diagnose', 'instellen'] as const).includes(opgeslagenTab as Tab)
+    ? (opgeslagenTab as Tab)
+    : 'overzicht';
+  const setTab = useCallback((volgende: Tab | ((vorige: Tab) => Tab)) => {
+    setOpgeslagenTab((vorige) => {
+      const basis: Tab = (['overzicht', 'stroom', 'historie', 'log', 'diagnose', 'instellen'] as const).includes(vorige as Tab)
+        ? (vorige as Tab)
+        : 'overzicht';
+      return typeof volgende === 'function' ? volgende(basis) : volgende;
+    });
+  }, [setOpgeslagenTab]);
   useZone(); // tijdzonekeuze → hele pagina hertekenen (ZoneKiezer.tsx)
   const [data, setData] = useState<Overzicht | null>(null);
   const [busy, setBusy] = useState('');
@@ -71,6 +83,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
   const [logRun, setLogRun] = useState('');
   const [stroomVersie, setStroomVersie] = useState('');
   const [selectiefVersie, setSelectiefVersie] = useState('');
+  const [selectiefAanvraagSeq, setSelectiefAanvraagSeq] = useState(0);
   const [noticeHover, setNoticeHover] = useState(false);
   const [recent, setRecent] = useState<Run[]>([]);
   // Pogingen die niet tot een installatie kwamen (migratie 0081). Ze staan NIET in app.uitrol_runs: een afbreking in de browser
@@ -579,8 +592,9 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
               onOpenStroom={(versie) => naarStroom(versie)}
               onOpenRollback={(versie) => {
                 setSelectiefVersie(versie);
+                setSelectiefAanvraagSeq((s) => s + 1);
                 setTab('historie');
-                scrollPaneelInBeeld(['ut-paneel-historie', 'ut-tab-historie']);
+                scrollPaneelInBeeld(['ut-sel-titel', 'ut-paneel-historie', 'ut-tab-historie']);
               }}
               onChanged={() => {
                 void laden(true);
@@ -601,7 +615,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
 
       {/* Eén tijdlijn (22.10.2026): runs, afgebroken pogingen én pakketten die niet tot installatie kwamen staan samen op datum (src/uitrol/Geschiedenis.tsx). */}
       {tab === 'historie' && <>
-        <SelectiefTerugdraaien lang={lang} context={context} initVersie={selectiefVersie} />
+        <SelectiefTerugdraaien lang={lang} context={context} initVersie={selectiefVersie} aanvraagSeq={selectiefAanvraagSeq} />
         <Geschiedenis lang={lang} context={context} openId={openRun} onOpenId={setOpenRun} naarUpload={naarUploadPoging} data={data} v2={v2} naarLog={openLog} naarDiagnose={() => setTab('diagnose')} naarStroom={naarStroom} />
       </>}
 

@@ -4,12 +4,12 @@
 
 import { codeLabel, dienstNaam, dienstVanHostnaam, kiesTaal, tijdTekst, type Lang } from '../../shared/foutuitleg';
 import {
-  interpreteerGebeurtenis,
   SUBDOMEINEN,
   type MeldingEcosysteemGebeurtenis,
   type MeldingSubdomein,
   type RuimteType,
-} from '../../shared/meldingen-ecosysteem';
+} from '../../shared/meldingen-ecosysteem/model';
+import { interpreteerGebeurtenis } from '../../shared/meldingen-ecosysteem/tolk';
 import { meldingLichaam } from '../meldingen/sessie-context';
 import { isAnonMeldingScope } from '../../shared/meldingen-ruimte';
 

@@ -13,10 +13,12 @@ import { getPool } from '../server/platform/pg';
 import {
   actieveEmailSleutels,
   berekenWorkerVerzoekHmac,
+  canoniekeEmailActieBasis,
   EMAIL_BEZORGING_PROFIELEN,
   filterEmailAuditDetails,
+  isEmailKanaalBevroren,
   leesEmailSleutelVersie,
-  ontsleutelEmailCode,
+  ontsleutelEmailCodePakket,
   type EmailBezorgingProfielId,
 } from './email-bevestiging-kern';
 import { eigenaarUserId } from './integraties-kluis';
@@ -830,6 +832,11 @@ export async function verwerkEmailWachtrij(
       WHERE code_enc IS NOT NULL AND (verloopt_op <= now() OR gebruikt_op IS NOT NULL OR ingetrokken_op IS NOT NULL)`,
   );
 
+  // Аварійна заморозка каналу власником миттєво призупиняє видачу нових завдань черги (ADR-001 §5.2 п.1).
+  if (await isEmailKanaalBevroren()) {
+    return { verwerkt: 0, verzonden: 0, verlopen: verlopenRes.rowCount || 0, mislukt: 0 };
+  }
+
   const profielen = await laadActieveBezorgingProfielen();
   const r = await pool.query<{
     id: string;
@@ -880,6 +887,8 @@ export async function verwerkEmailWachtrij(
 
     const taal: 'uk' | 'nl' = taak.metadata_json?.taal === 'nl' ? 'nl' : 'uk';
     let codeTekst = '';
+    let tokenJa = '';
+    let tokenNee = '';
     if (taak.code_id) {
       const cr = await pool.query<{
         user_id: string;
@@ -902,34 +911,46 @@ export async function verwerkEmailWachtrij(
         verlopen += 1;
         continue;
       }
-      const ontsleuteld = ontsleutelEmailCode({
+      const pakket = ontsleutelEmailCodePakket({
         userId: rij.user_id,
         transactieId: rij.transactie_id,
         codeEnc: rij.code_enc,
         keyVersion: rij.key_version,
       });
-      if (!ontsleuteld) {
+      if (!pakket) {
         await pool.query("UPDATE app.email_wachtrij SET status = 'mislukt', laatste_fout = 'CODE_ONTSLEUTEL_FOUT' WHERE id = $1", [taak.id]);
         mislukt += 1;
         continue;
       }
-      codeTekst = ontsleuteld;
+      codeTekst = pakket.code;
+      tokenJa = pakket.tokenJa;
+      tokenNee = pakket.tokenNee;
     }
 
     const { bouwBevestigingsEmailSjabloon } = await import('./email-bevestiging-sjablonen');
     const { leesEmailKanaalVoorkeuren } = await import('./email-bevestiging-actie');
     const voork = taak.user_id ? await leesEmailKanaalVoorkeuren(taak.user_id).catch(() => null) : null;
+    const basisUrl = canoniekeEmailActieBasis();
+    const actieId = encodeURIComponent(taak.code_id || taak.id);
     const sjabloon = bouwBevestigingsEmailSjabloon({
       taal,
       code: codeTekst || '000000',
       codeId: taak.code_id || taak.id,
+      context: taak.context as never,
+      ttlMinuten: Number(taak.metadata_json?.ttlMinuten || 0) || undefined,
+      landTekst: String(taak.metadata_json?.land || ''),
+      actieTekst: String(taak.metadata_json?.actie || ''),
       tijdTekst: new Date().toLocaleString(taal === 'nl' ? 'nl-BE' : 'uk-UA', { timeZone: 'Europe/Brussels' }),
       locatieTekst: String(taak.metadata_json?.locatie || ''),
       apparaatTekst: String(taak.metadata_json?.apparaat || ''),
-      urlJa: `https://id.tarasevych.com/email-actie?id=${encodeURIComponent(taak.code_id || taak.id)}&doel=ja`,
-      urlNee: `https://id.tarasevych.com/email-actie?id=${encodeURIComponent(taak.code_id || taak.id)}&doel=nee`,
+      urlJa: `${basisUrl}/email-actie?id=${actieId}&doel=ja${tokenJa ? `&t=${encodeURIComponent(tokenJa)}` : ''}`,
+      urlNee: `${basisUrl}/email-actie?id=${actieId}&doel=nee${tokenNee ? `&t=${encodeURIComponent(tokenNee)}` : ''}`,
+      tokenJa,
+      tokenNee,
       toonCodeInOnderwerp: voork?.toonCodeInOnderwerp === true,
     });
+
+    const tStartBezorging = Date.now();
 
     const uit = await verzendMetFallback(
       profielen,
@@ -949,6 +970,7 @@ export async function verwerkEmailWachtrij(
       deps,
     );
 
+    const bezorgDuurMs = Date.now() - tStartBezorging;
     if (uit.ok) {
       await pool.query(
         `UPDATE app.email_wachtrij
@@ -956,28 +978,95 @@ export async function verwerkEmailWachtrij(
           WHERE id = $1`,
         [taak.id, uit.gebruiktProfiel],
       );
+      await pool
+        .query("UPDATE app.email_kanaal_bestuur SET opeenvolgende_fouten = 0, bijgewerkt_op = now() WHERE id = 'globaal'")
+        .catch(() => undefined);
+      if (bezorgDuurMs > 15_000) {
+        const meldFn = deps.meldEigenaar ?? (async (m: { titel: string; bericht: string; link?: string }) => {
+          const ownerId = await eigenaarUserId().catch(() => null);
+          if (ownerId) await meld(ownerId, 'security', m.titel, m.bericht, m.link || `https://${SERVICE_HOSTS.admin}/sso`);
+        });
+        await meldFn({
+          titel: 'Повільна доставка листа підтвердження (> 15 с)',
+          bericht: `Відправлення через профіль ${uit.gebruiktProfiel} тривало ${Math.round(bezorgDuurMs / 100) / 10} с. Перевірте стан поштового ретранслятора.`,
+          link: `https://${SERVICE_HOSTS.admin}/sso`,
+        }).catch(() => undefined);
+      }
       verzonden += 1;
-    } else if (taak.pogingen >= 5) {
-      await pool.query(
-        `UPDATE app.email_wachtrij
-            SET status = 'mislukt', laatste_fout = $2
-          WHERE id = $1`,
-        [taak.id, String(uit.fout || 'BEZORGING_MISLUKT').slice(0, 500)],
-      );
-      mislukt += 1;
     } else {
-      const wachtSec = Math.min(180, 15 * Math.pow(2, Math.max(0, taak.pogingen - 1)));
-      await pool.query(
-        `UPDATE app.email_wachtrij
-            SET status = 'wachtend',
-                volgende_poging_op = now() + ($2 || ' seconds')::interval,
-                laatste_fout = $3
-          WHERE id = $1`,
-        [taak.id, String(wachtSec), String(uit.fout || 'BEZORGING_MISLUKT').slice(0, 500)],
-      );
-      mislukt += 1;
+      const alarmR = await pool
+        .query<{ opeenvolgende_fouten: number }>(
+          `UPDATE app.email_kanaal_bestuur
+              SET opeenvolgende_fouten = opeenvolgende_fouten + 1, bijgewerkt_op = now()
+            WHERE id = 'globaal'
+           RETURNING opeenvolgende_fouten`,
+        )
+        .catch(() => ({ rows: [{ opeenvolgende_fouten: 0 }] }));
+      if (Number(alarmR.rows[0]?.opeenvolgende_fouten || 0) === 3) {
+        await pool.query("UPDATE app.email_kanaal_bestuur SET laatste_alarm_op = now() WHERE id = 'globaal'").catch(() => undefined);
+        const ownerId = await eigenaarUserId().catch(() => null);
+        if (ownerId) {
+          await meld(
+            ownerId,
+            'security',
+            'Три послідовні збої доставки пошти підтвердження',
+            `Останній код помилки: ${String(uit.fout || 'BEZORGING_MISLUKT').slice(0, 160)}. Перевірте профілі доставки на сторінці адміністрування.`,
+            `https://${SERVICE_HOSTS.admin}/sso`,
+          ).catch(() => undefined);
+        }
+      }
+      if (taak.pogingen >= 5) {
+        await pool.query(
+          `UPDATE app.email_wachtrij
+              SET status = 'mislukt', laatste_fout = $2
+            WHERE id = $1`,
+          [taak.id, String(uit.fout || 'BEZORGING_MISLUKT').slice(0, 500)],
+        );
+        mislukt += 1;
+      } else {
+        const wachtSec = Math.min(180, 15 * Math.pow(2, Math.max(0, taak.pogingen - 1)));
+        await pool.query(
+          `UPDATE app.email_wachtrij
+              SET status = 'wachtend',
+                  volgende_poging_op = now() + ($2 || ' seconds')::interval,
+                  laatste_fout = $3
+            WHERE id = $1`,
+          [taak.id, String(wachtSec), String(uit.fout || 'BEZORGING_MISLUKT').slice(0, 500)],
+        );
+        mislukt += 1;
+      }
     }
   }
 
   return { verwerkt: r.rows.length, verzonden, verlopen, mislukt };
+}
+
+/**
+ * Регламентне очищення прострочених слідів за вимогами GDPR (ADR-001 §9.1, §9.3):
+ *   • прострочені/використані коди старші за 24 години;
+ *   • записи черги доставки старші за 30 діб;
+ *   • завершені блокування та застарілі 48-годинні ключі DKIM у режимі перевірки.
+ */
+export async function ruimVerlopenEmailSporenOp(): Promise<{
+  verwijderdeCodes: number;
+  verwijderdeWachtrij: number;
+  verwijderdeBlokkades: number;
+  ingetrokkenDkim: number;
+}> {
+  const pool = getPool('systeem');
+  const [c, w, b, d] = await Promise.all([
+    pool.query("DELETE FROM app.email_aanmeld_codes WHERE verloopt_op < now() - interval '24 hours'"),
+    pool.query("DELETE FROM app.email_wachtrij WHERE aangemaakt_op < now() - interval '30 days' AND status IN ('verzonden', 'mislukt', 'verlopen')"),
+    pool.query('DELETE FROM app.email_code_blokkades WHERE handmatig_vereist = false AND geblokkeerd_tot < now()'),
+    pool
+      .query("UPDATE app.email_dkim_sleutels SET status = 'ingetrokken' WHERE status = 'verificatie_48u' AND behouden_tot IS NOT NULL AND behouden_tot <= now()")
+      .catch(() => ({ rowCount: 0 })),
+  ]);
+  await pool.query('DELETE FROM app.email_registratie_blokkades WHERE geblokkeerd_tot < now()').catch(() => undefined);
+  return {
+    verwijderdeCodes: c.rowCount || 0,
+    verwijderdeWachtrij: w.rowCount || 0,
+    verwijderdeBlokkades: b.rowCount || 0,
+    ingetrokkenDkim: d.rowCount || 0,
+  };
 }

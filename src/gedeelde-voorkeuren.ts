@@ -41,7 +41,7 @@ export const WEERGAVE_ACCOUNT_HINT='tsv-weergave-account',WEERGAVE_RUIMTE_HINT='
  *  naar alle subdomeinen mee, naast de sessiecookies. Daarom 3000 voor de waarde: ruim onder de grens van de browser en met plaats
  *  over in de verzoekkop. MAX_RUIMTES houdt hem ook bij veel accounts klein; de volledige stand staat op de server, en
  *  sessionStorage (MAX_LOKAAL scopes, geen grens van 4 kB) houdt alles van DIT tabblad. */
-export const MAX_COOKIE=1600,MAX_RUIMTES=2,MAX_LOKAAL=12;
+export const MAX_COOKIE=760,MAX_RUIMTES=2,MAX_LOKAAL=12;
 const services:CanonicalService[]=[...UITERLIJK_DIENSTEN];
 const views:CachedRouteView[]=['signed-out','mail-empty','github-empty','api-empty'];
 type Opslag={versie:3;revisie:number;kaartOp?:number;accountPerDienst:Partial<Record<CanonicalService,string>>;accounts:Record<string,UiterlijkAccount>;ruimtes:Record<string,UiterlijkRuimte>};
@@ -159,11 +159,11 @@ export const readSharedPreferences=():SharedPreferences=>{
 
 // ---------------------------------------------------------------------------------------- schrijven
 /** Velden die het EERSTE BEELD niet nodig heeft: die vallen als eerste uit de cookie als hij te groot wordt. */
-const SNIJ_VELDEN=['routeBeeld','laatstePad','menu','belPositie','geluid','vormgeving','achtergrond'] as const;
+const SNIJ_VELDEN=['routeBeeld','laatstePad','menu','belPositie','geluid','vormgeving','dichtheid','beweging','accent','effecten','transparantie','achtergrond'] as const;
 const zonder=(record:UiterlijkRuimte,velden:readonly string[]):UiterlijkRuimte=>Object.fromEntries(Object.entries(record).filter(([k])=>!velden.includes(k)))as UiterlijkRuimte;
 const deel=(opslag:Opslag,sleutels:string[],snij:readonly string[]):Opslag=>{
   const uit:Opslag={versie:3,revisie:opslag.revisie,...(opslag.kaartOp?{kaartOp:opslag.kaartOp}:{}),accountPerDienst:opslag.accountPerDienst,accounts:{},ruimtes:{}};
-  for(const sleutel of sleutels){const record=opslag.ruimtes[sleutel];if(record)uit.ruimtes[sleutel]=snij.length?zonder(record,snij):record;const account=sleutel.split('|')[0];if(opslag.accounts[account])uit.accounts[account]=opslag.accounts[account]}
+  for(const sleutel of sleutels){const record=opslag.ruimtes[sleutel];if(record)uit.ruimtes[sleutel]=snij.length?zonder(record,snij):record;const account=sleutel.split('|')[0];const pers=opslag.accounts[account];if(pers)uit.accounts[account]=snij.length?(pers.taal?{versie:1,taal:pers.taal,op:pers.op}:{versie:1,op:pers.op}):pers}
   return uit;
 };
 /** De cookie klein houden: eerst de oudste scopes, dan de minst nodige velden, en als laatste redmiddel alleen thema + palet +

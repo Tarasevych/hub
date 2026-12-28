@@ -54,6 +54,7 @@ export type UitrolRecentV3Bridge = {
   onDownloadRelease?: (
     item: RuntimeReleaseItem,
     opties?: {
+      resume?: boolean;
       signal?: AbortSignal;
       onProgress?: (p: { pct: number; loadedMb: number; totalMb: number; speedMbps: number; etaSec: number }) => void;
     },
@@ -21914,14 +21915,35 @@ export function mountUitrolRecentV3Runtime(
           hideFloatTip();
           const curList = releaseComments.get(item.id) || [];
           const cidsAttr = btn.getAttribute('data-cids') || '';
+          const droppedUuids = [];
           let nextList = curList;
           if (cidsAttr) {
             const dropSet = new Set(cidsAttr.split(',').filter(Boolean));
-            nextList = curList.filter((x) => !(x && x.deleted && dropSet.has(x.id)));
+            nextList = curList.filter((x) => {
+              if (x && x.deleted && dropSet.has(x.id)) {
+                const srvId = String(x.serverUuid || x.id || '');
+                if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(srvId)) droppedUuids.push(srvId);
+                return false;
+              }
+              return true;
+            });
           } else {
-            nextList = curList.filter((x) => !(x && x.deleted));
+            nextList = curList.filter((x) => {
+              if (x && x.deleted) {
+                const srvId = String(x.serverUuid || x.id || '');
+                if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(srvId)) droppedUuids.push(srvId);
+                return false;
+              }
+              return true;
+            });
           }
           releaseComments.set(item.id, nextList);
+          if (bridge.onThreadModeration) {
+            bridge.onThreadModeration(item, {
+              handeling: 'verwijderd-audit-wissen',
+              ...(cidsAttr ? { opmerkingIds: droppedUuids } : {}),
+            });
+          }
           setFooterNote('🧹 ' + uiText('Слід видалених повідомлень очищено.', 'Verwijderspoor gewist.'));
           render();
           return;
@@ -22441,14 +22463,15 @@ export function mountUitrolRecentV3Runtime(
               return;
             }
             if (cur && cur.state === 'downloading') return;
-            const estTotalMb = parseSizeMb(item.size);
+            const isResume = action === 'download-resume' && Boolean(cur && cur.resumable && (cur.loadedMb || 0) > 0);
+            const estTotalMb = isResume && cur && cur.totalMb > 0 ? cur.totalMb : parseSizeMb(item.size);
             const curCnt = (cur && (cur.downloadCount || cur.savedCount)) || 0;
             const abortCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
             downloadStates.set(item.id, {
               state: 'downloading',
-              pct: 0,
+              pct: isResume && cur ? (cur.pct || 0) : 0,
               totalMb: estTotalMb,
-              loadedMb: 0,
+              loadedMb: isResume && cur ? (cur.loadedMb || 0) : 0,
               speedMbps: 0,
               etaSec: 0,
               downloadCount: curCnt,
@@ -22456,11 +22479,16 @@ export function mountUitrolRecentV3Runtime(
               resumable: true,
               abortCtrl,
             });
-            setFooterNote(uiText('Запитуємо підписане посилання та завантажуємо архів ' + item.version + '…', 'Ondertekende link ophalen en archief ' + item.version + ' downloaden…'));
+            setFooterNote(
+              isResume
+                ? uiText('Продовжуємо довантаження архіву ' + item.version + ' з місця зупинки…', 'Download van archief ' + item.version + ' hervatten vanaf pauzepunt…')
+                : uiText('Запитуємо підписане посилання та завантажуємо архів ' + item.version + '…', 'Ondertekende link ophalen en archief ' + item.version + ' downloaden…'),
+            );
             btn.setAttribute('data-loading', 'true');
             render();
             bridge
               .onDownloadRelease(item, {
+                resume: isResume,
                 signal: abortCtrl ? abortCtrl.signal : undefined,
                 onProgress: (p) => {
                   const stLive = downloadStates.get(item.id);
@@ -34808,9 +34836,14 @@ export function mountUitrolRecentV3Runtime(
         const mainFile = job.files[0];
         if (job.destMode === 'email' && mainFile) {
           triggerBlobFileDownload(mainFile.name, mainFile.str, mainFile.mime);
-          const subj = encodeURIComponent('Mijn Ruimte · Release #' + job.itemSeq + ' (' + job.filteredCount + ')');
-          const body = encodeURIComponent((job.filtered || []).slice(0, 6).map((m) => m.actor + ': ' + m.text).join('\n\n'));
-          try { window.open('mailto:' + encodeURIComponent(job.emailTo || '') + '?subject=' + subj + '&body=' + body, '_blank'); } catch (_e) {}
+          const subj = encodeURIComponent('Mijn Ruimte · Випуск #' + job.itemSeq + ' (' + job.filteredCount + ')');
+          const allLines = (job.filtered || []).map((m) => m.actor + ': ' + m.text).join('\n\n');
+          const body = encodeURIComponent(allLines.slice(0, 1800));
+          const hostNow = typeof window !== 'undefined' && window.location ? String(window.location.hostname || '') : '';
+          const mailDoel = hostNow.endsWith('.tarasevych.com') || hostNow === 'tarasevych.com'
+            ? ('https://mail.tarasevych.com/?compose=1&to=' + encodeURIComponent(job.emailTo || '') + '&subject=' + subj + '&body=' + body)
+            : ('mailto:' + encodeURIComponent(job.emailTo || '') + '?subject=' + subj + '&body=' + body);
+          try { window.open(mailDoel, '_blank', 'noopener,noreferrer'); } catch (_e) {}
           return;
         }
         if (job.destMode === 'messenger' && mainFile) {
@@ -35112,17 +35145,19 @@ export function mountUitrolRecentV3Runtime(
       function startExportJobFromConfig(s) {
         if (!s) return;
         if (exportJobState) stopExportJobTimer(exportJobState);
+        const buildStartMs = Date.now();
         const item = allReleasesPool().find((r) => r.id === s.itemId) || items[0];
         const plan = buildExportArtifactsAndMetrics(s, item);
         const stages = buildDynamicExportStages(s, plan);
+        const realBuildMs = Math.max(1, Date.now() - buildStartMs);
         const job = {
-          jobId: 'exp-' + Date.now(),
+          jobId: 'exp-' + buildStartMs,
           itemId: s.itemId,
           itemSeq: item ? item.seq : 46,
           itemVersion: item ? item.version : '20261210-071000',
           phase: 'running',
           minimized: false,
-          startedAtMs: Date.now(),
+          startedAtMs: buildStartMs,
           pausedTotalMs: 0,
           pauseStartedAtMs: null,
           timerId: null,
@@ -35149,26 +35184,34 @@ export function mountUitrolRecentV3Runtime(
           stats: plan.stats,
           stages,
           stageIdx: 0,
-          overallPct: 4,
+          overallPct: 100,
           totalVirtualBytes: plan.stats.totalVirtualBytes,
-          processedBytes: Math.round(plan.stats.totalVirtualBytes * 0.04),
-          speedBps: Math.max(240 * 1024, Math.round(plan.stats.totalVirtualBytes / 2.8)),
-          avgSpeedBps: Math.max(240 * 1024, Math.round(plan.stats.totalVirtualBytes / 2.8)),
-          etaSec: 2.7,
-          forecastEndClock: '--:--:--',
+          processedBytes: plan.stats.totalVirtualBytes,
+          speedBps: Math.max(240 * 1024, Math.round((plan.stats.totalVirtualBytes / realBuildMs) * 1000)),
+          avgSpeedBps: Math.max(240 * 1024, Math.round((plan.stats.totalVirtualBytes / realBuildMs) * 1000)),
+          etaSec: 0,
+          forecastEndClock: nowTimeStr(),
           events: [],
           deliverTriggered: false,
           nativeWriteUsed: false,
           completedAtClock: ''
         };
         pushExportJobEvent(job, 'init', 'info', '▶ Старт експорту випуску #' + job.itemSeq + ' (' + job.format.toUpperCase() + ' → ' + job.destSummary + ')', '▶ Start export release #' + job.itemSeq + ' (' + job.format.toUpperCase() + ' → ' + job.destSummary + ')');
-        if (stages[0]) logStageStartedEvent(job, stages[0]);
-        computeExportTelemetryForecast(job);
+        for (const stg of stages) {
+          stg.startAtMs = buildStartMs;
+          logStageStartedEvent(job, stg);
+          stg.progress = 100;
+          stg.status = 'done';
+          stg.endAtMs = Date.now();
+          stg.durationMs = realBuildMs;
+          logStageFinishedEvent(job, stg);
+        }
+        job.stageIdx = stages.length;
         exportJobState = job;
         s.view = 'progress';
         renderExportModal();
         renderExportLiveDock();
-        job.timerId = _setInterval(tickExportJob, 105);
+        void finishExportJob(job);
       }
       function expStageIconSvg(status) {
         if (status === 'done') {

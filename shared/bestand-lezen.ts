@@ -8,7 +8,7 @@
 //
 // Regel: wie van een File/Blob van de gebruiker leest, gebruikt een functie uit dit bestand. Zuiver genoeg voor de tests
 // (alleen de web-standaarden Blob, DOMException en FileReader, geen DOM en geen globals van de site).
-import { bestandLeesfoutCode, isBestandLeesfout } from './foutuitleg';
+import { bestandLeesfoutCode, isBestandLeesfout } from './dienst-hostnaam';
 
 /** Een leesfout van een bestand met de code `BESTAND_LEZEN|<naam>` als `message` (foutCode leest die) en de echte oorzaak erbij. */
 export class BestandLeesfout extends Error {

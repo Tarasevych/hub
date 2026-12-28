@@ -176,12 +176,45 @@ const nabewerken = async (pad: string, antwoord: RouterResponse): Promise<Router
 };
 
 /** Maak een handler die requests via de middleware-ketens routeert. */
+/** Визначає мову відповіді маршрутизатора за реп’яшком екосистеми або заголовком Accept-Language (uk за замовчуванням). */
+export function leesRouterTaal(headers: Record<string, string> | undefined): 'uk' | 'nl' {
+  const h = headers || {};
+  let cookie = '';
+  let accept = '';
+  for (const [k, v] of Object.entries(h)) {
+    const n = k.toLowerCase();
+    if (n === 'cookie') cookie = String(v ?? '');
+    else if (n === 'accept-language') accept = String(v ?? '');
+  }
+  if (cookie) {
+    if (/(?:^|;\s*)tsv_lang=nl\b/i.test(cookie)) return 'nl';
+    if (/(?:^|;\s*)tsv_lang=uk\b/i.test(cookie)) return 'uk';
+    const m = /(?:^|;\s*)tsv_ecosystem_preferences=([^;]+)/.exec(cookie);
+    if (m) {
+      try {
+        const dec = decodeURIComponent(m[1]);
+        if (/"lang"\s*:\s*"nl"/.test(dec)) return 'nl';
+        if (/"lang"\s*:\s*"uk"/.test(dec)) return 'uk';
+      } catch {
+        /* некоректне кодування реп’яшка */
+      }
+    }
+  }
+  const nlPos = accept.toLowerCase().search(/\bnl\b/);
+  const ukPos = accept.toLowerCase().search(/\buk\b/);
+  if (nlPos >= 0 && (ukPos < 0 || nlPos < ukPos)) return 'nl';
+  return 'uk';
+}
+
 export type RouterHandler = ((event: LambdaEvent) => Promise<RouterResponse>) & { patronen: string[] };
 export function router(routes: RouterRoutes): RouterHandler {
   const compiled = compile(routes);
   const handler = async (event: LambdaEvent) => {
     const method = String(event.requestContext?.http?.method || 'GET').toUpperCase();
-    if (!isCanoniekPad(event.rawPath || '/')) return error('Not found', 404);
+    const taal = leesRouterTaal(event.headers);
+    const nietGevondenTekst = taal === 'nl' ? 'Route niet gevonden' : 'Маршрут не знайдено';
+    const methodeNietToegestaanTekst = taal === 'nl' ? 'Methode niet toegestaan' : 'Метод запиту не дозволено';
+    if (!isCanoniekPad(event.rawPath || '/')) return error(nietGevondenTekst, 404);
     const parts = splitPath(event.rawPath || '/');
     let best: { route: CompiledRoute; params: Record<string, string> } | null = null;
     let pathMatched = false;
@@ -193,7 +226,7 @@ export function router(routes: RouterRoutes): RouterHandler {
       // Meest specifieke route wint (meeste letterlijke segmenten), daarna definitievolgorde.
       if (!best || route.literalCount > best.route.literalCount) best = { route, params };
     }
-    if (!best) return pathMatched ? error('Method not allowed', 405) : error('Not found', 404);
+    if (!best) return pathMatched ? error(methodeNietToegestaanTekst, 405) : error(nietGevondenTekst, 404);
     if (alleenJsonAfwijzing(method, event.headers, event.body)) {
       telAntwoord(415);
       try { jsonWeigeringMelder?.({ patroon: best.route.pattern, headers: event.headers, ip: String(event.requestContext?.http?.sourceIp || '') }); } catch { /* nooit het antwoord raken */ }
@@ -215,11 +248,11 @@ export function router(routes: RouterRoutes): RouterHandler {
           }
         }
         telAntwoord(500);
-        return error('No response', 500);
+        return error(taal === 'nl' ? 'Geen antwoord van route' : 'Маршрут не повернув відповіді', 500);
       } catch (err) {
         console.error(`[router] onverwachte fout in ${gekozen.route.pattern}:`, err);
         telFout(err); telAntwoord(500); // zekering van de beschermingen (antwoord-teller.ts)
-        return error('Internal server error', 500);
+        return error(taal === 'nl' ? 'Interne serverfout' : 'Внутрішня помилка сервера', 500);
       }
     }, { ip: event.requestContext?.http?.sourceIp, ua: event.requestContext?.http?.userAgent });
   };

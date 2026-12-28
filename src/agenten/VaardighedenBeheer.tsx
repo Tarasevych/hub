@@ -477,7 +477,7 @@ export default function VaardighedenBeheer({
               <input
                 value={form.titelUk}
                 onChange={(e) => setForm((f) => ({ ...f, titelUk: e.target.value }))}
-                placeholder='Перевірка щоденного зведення'
+                placeholder={tr('Перевірка щоденного зведення', 'Dagelijkse overzichtscontrole')}
                 data-vaard-veld='titelUk'
               />
             </label>
@@ -595,7 +595,10 @@ export default function VaardighedenBeheer({
             <textarea
               value={importTekst}
               onChange={(e) => setImportTekst(e.target.value)}
-              placeholder={'---\nname: mijn-controle\ndescription: Перевірка перед змінами. Controle vooraf.\n---\n# ...'}
+              placeholder={tr(
+                '---\nname: mijn-controle\ndescription: Перевірка перед змінами. Controle vooraf.\n---\n# ...',
+                '---\nname: mijn-controle\ndescription: Controle voorafgaand aan wijzigingen.\n---\n# ...',
+              )}
               data-vaard-import-tekst='1'
             />
           </label>

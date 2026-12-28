@@ -43,9 +43,8 @@ async function kluisMeteenOpenen(prf: ArrayBuffer | null, k: Voltooid['kluis']):
 }
 import * as AanmeldReact from 'react';
 import { GITHUB_AANMELD_BEREIKEN, type GithubAanmeldBereik } from '../../shared/profiel-slim-model';
-
-export type ZonderGoogleId = 'passkey' | 'wachtwoord' | 'email_code' | 'github' | 'microsoft' | 'discord' | 'apple';
-export const ZONDER_GOOGLE: readonly ZonderGoogleId[] = ['passkey', 'wachtwoord', 'email_code', 'github', 'microsoft', 'discord', 'apple'];
+import { ZONDER_GOOGLE, leesLaatsteTerugCode, useTerugFout, type ZonderGoogleId } from './terug-fout';
+export { ZONDER_GOOGLE, useTerugFout, type ZonderGoogleId };
 
 /** Дані запиту «почати вхід»; місце пристрою додається лише якщо браузер уже має дозвіл (TELEGRAM-004, без нового запитання). */
 const ctx = async (lang: Lang, remember: boolean, intent: 'login' | 'replace-tab' = 'login') => {
@@ -79,7 +78,6 @@ const tekst = (lang: Lang, e: unknown): string => {
 };
 const alsFout = (code: string) => ({ message: code, response: { data: { error: code } } });
 
-let laatsteTerugCode = '';
 const plaatsNodig = (e: unknown) => /PLAATS_NODIG/.test(JSON.stringify((e as { response?: unknown; message?: unknown })?.response ?? '') + String((e as { message?: unknown })?.message ?? ''));
 
 /** TELEGRAM-004: обліковий запис вимагає місце пристрою, а браузер його не надав. Кнопка викликає запит дозволу самого браузера;
@@ -108,25 +106,7 @@ export function PlaatsNodig({ lang, daarna }: { lang: Lang; daarna?: () => void 
   </div>;
 }
 /** Кнопка «Надати місце пристрою» під помилкою, з якою людину повернули на сторінку входу (Google, Microsoft, Discord, Apple). */
-export function PlaatsNaTerugFout({ lang }: { lang: Lang }) { return laatsteTerugCode === 'PLAATS_NODIG' ? <PlaatsNodig lang={lang} /> : null; }
-
-/** Помилка, з якою провайдер повернув людину на сторінку входу (?aanmeld_fout=…); параметр одразу прибирається з адреси. */
-export function useTerugFout(lang: Lang): string {
-  const [fout, setFout] = useState('');
-  useEffect(() => {
-    try {
-      const u = new URL(location.href);
-      const code = u.searchParams.get('aanmeld_fout');
-      if (!code) return;
-      u.searchParams.delete('aanmeld_fout');
-      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
-      const schoon = code.replace(/[^A-Za-z_]/g, '').slice(0, 40);
-      laatsteTerugCode = schoon;
-      setFout(tekst(lang, alsFout(schoon)));
-    } catch { /* zonder adresbalk */ }
-  }, [lang]);
-  return fout;
-}
+export function PlaatsNaTerugFout({ lang }: { lang: Lang }) { return leesLaatsteTerugCode() === 'PLAATS_NODIG' ? <PlaatsNodig lang={lang} /> : null; }
 
 const KNOP: Record<Exclude<ZonderGoogleId, 'wachtwoord' | 'email_code'>, { uk: string; nl: string; merk: string; uitleg: [string, string] }> = {
   passkey: { uk: 'Увійти ключем доступу', nl: 'Aanmelden met toegangssleutel', merk: '', uitleg: ['Відбиток, обличчя, PIN або телефон, на якому збережено ключ. Google не потрібен.', 'Vingerafdruk, gezicht, pincode of de telefoon met de sleutel. Google is niet nodig.'] },

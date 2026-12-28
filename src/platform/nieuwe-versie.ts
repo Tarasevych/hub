@@ -4,7 +4,7 @@
 // /api/version (wat het draaiende proces is) bij terugkeer naar het tabblad en elke 60 s zolang het zichtbaar is.
 // Zuiver en zonder DOM-globals: getest in tests/eenheid/nieuwe-versie.test.ts.
 
-import { dienstVanHostnaam } from '../../shared/foutuitleg';
+import { dienstVanHostnaam } from '../../shared/dienst-hostnaam';
 
 export const VERSIE_RE = /^[0-9]{8}-[0-9]{6}$/;
 export const INTERVAL_MS = 60_000;

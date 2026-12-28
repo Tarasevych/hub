@@ -16,12 +16,15 @@ import {
   genereerEmailCode6,
   genereerEmailUrlToken,
   isEmailAdresBevestigdVoorAanmelden,
+  isEmailKanaalBevroren,
   verifieerAanmeldBindingHash,
   verifieerEmailCodeHash,
-  versleutelEmailCode,
+  versleutelEmailCodePakket,
 } from './email-bevestiging-kern';
+import { leesEmailContextBeleid } from './email-bevestiging-sjablonen';
 import { eigenaarUserId } from './integraties-kluis';
 import { meld } from './melder';
+import { apparaatCookieSleutel } from './nieuw-apparaat';
 import { SERVICE_HOSTS } from './uitrol-identiteit';
 
 export const EMAIL_CODE_TTL_MS = 10 * 60 * 1000;
@@ -177,7 +180,7 @@ export function berekenDoelEmailHash(email: string): string {
   return createHmac('sha256', sleutels.hmac).update(`email-doel:v1:${schoon}`, 'utf8').digest('hex');
 }
 
-/** Перевіряє, чи запит надійшов із уже відомого підтвердженого пристрою (__Secure-tsv_apparaat у app.bekende_apparaten). */
+/** Перевіряє, чи запит надійшов із уже відомого підтвердженого пристрою (__Secure-tsv_apparaat -> app.bekende_apparaten.sleutel). */
 export async function isVertrouwdApparaatVoorGebruiker(
   event: Record<string, unknown> | null | undefined,
   userId: string,
@@ -185,12 +188,18 @@ export async function isVertrouwdApparaatVoorGebruiker(
   if (!userId || !event) return false;
   const hash = apparaatCookieHash(event);
   if (!hash) return false;
+  const sleutel = apparaatCookieSleutel(userId, hash);
   try {
     const r = await getPool('systeem').query(
       `SELECT 1 FROM app.bekende_apparaten
-        WHERE user_id = $1 AND apparaat_hash = $2 AND bevestigd_op IS NOT NULL
+        WHERE user_id = $1
+          AND sleutel = $2
+          AND bevestigd_op IS NOT NULL
+          AND laatst_gezien > now() - (
+            COALESCE((SELECT inactief_dagen FROM app.email_kanaal_bestuur WHERE id = 'globaal' LIMIT 1), 90) || ' days'
+          )::interval
         LIMIT 1`,
-      [userId, hash],
+      [userId, sleutel],
     );
     return (r.rowCount || 0) > 0;
   } catch {
@@ -269,6 +278,10 @@ export async function vraagEmailCodeAan(
     vertrouwdApparaat: boolean;
     idempotencySleutel?: string | null;
     taal?: 'uk' | 'nl';
+    landTekst?: string;
+    actieTekst?: string;
+    locatieTekst?: string;
+    apparaatTekst?: string;
     vlagAan: boolean;
   },
   deps: EmailDienstDeps = {},
@@ -278,6 +291,12 @@ export async function vraagEmailCodeAan(
 > {
   if (!o.vlagAan) return { ok: false, fout: 'EMAIL_CODE_VLAG_UIT', http: 403 };
   if (!emailSleutelsGereed()) return { ok: false, fout: 'EMAIL_SLEUTELS_ONTBREKEN', http: 503 };
+  if (await isEmailKanaalBevroren()) return { ok: false, fout: 'EMAIL_KANAAL_BEVROREN', http: 503 };
+
+  const contextBeleid = leesEmailContextBeleid(o.context);
+  if (!contextBeleid.heeftBrief) {
+    return { ok: false, fout: 'CONTEXT_VEREIST_GEEN_CODE', http: 400 };
+  }
 
   const vereistBevestigd = o.context !== 'registratie' && o.context !== 'email_wijzigen';
   if (vereistBevestigd) {
@@ -286,6 +305,15 @@ export async function vraagEmailCodeAan(
   }
 
   const pool = getPool('systeem');
+  if (o.context === 'registratie') {
+    const doelHashCheck = berekenDoelEmailHash(o.email);
+    const regBlk = await pool
+      .query('SELECT 1 FROM app.email_registratie_blokkades WHERE doel_email_hash = $1 AND geblokkeerd_tot > now() LIMIT 1', [doelHashCheck])
+      .catch(() => ({ rowCount: 0 }));
+    if ((regBlk.rowCount || 0) > 0) {
+      return { ok: false, fout: 'EMAIL_REGISTRATIE_AFGEWEZEN_30D', http: 403 };
+    }
+  }
   const auditFn = deps.audit ?? auditToevoegen;
   const limieten = deps.limieten ?? standaardEmailLimieten;
   const ipHash = berekenEmailIpHash(o.ip);
@@ -356,18 +384,19 @@ export async function vraagEmailCodeAan(
     [o.userId],
   );
 
-  // 5. Генерація коду, HMAC-хешу, короткочасного конверта AES-256-GCM та пари URL-токенів.
+  // 5. Генерація коду, HMAC-хешу, короткочасного конверта AES-256-GCM та пари URL-токенів за правилами сцени (ADR-001 §10.1).
   const code = genereerEmailCode6();
   const { codeHash, keyVersion } = berekenEmailCodeHash({ userId: o.userId, transactieId: o.transactieId, code });
-  const { codeEnc } = versleutelEmailCode({ userId: o.userId, transactieId: o.transactieId, code, keyVersion });
-  const verlooptOp = new Date(Date.now() + EMAIL_CODE_TTL_MS);
+  const ttlMs = Math.max(60_000, contextBeleid.ttlMinuten * 60_000);
+  const maxPogingen = Math.max(1, contextBeleid.maxPogingen || EMAIL_CODE_MAX_POGINGEN);
+  const verlooptOp = new Date(Date.now() + ttlMs);
   const doelEmailHash = berekenDoelEmailHash(o.email);
 
   const ins = await pool.query<{ id: string }>(
     `INSERT INTO app.email_aanmeld_codes
        (user_id, transactie_id, context, doel_email_hash, code_hash, code_enc, key_version,
         aanmeld_binding_hash, ip_hash, idempotency_sleutel, max_pogingen, verloopt_op)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+     VALUES ($1, $2, $3, $4, $5, NULL, $6, $7, $8, $9, $10, $11)
      RETURNING id`,
     [
       o.userId,
@@ -375,23 +404,30 @@ export async function vraagEmailCodeAan(
       o.context,
       doelEmailHash,
       codeHash,
-      codeEnc,
       keyVersion,
       o.aanmeldBindingHash,
       ipHash,
       idem || null,
-      EMAIL_CODE_MAX_POGINGEN,
+      maxPogingen,
       verlooptOp.toISOString(),
     ],
   );
   const codeId = ins.rows[0].id;
   const paar = maakEmailActieTokenPaar({ codeId, verlooptOp, keyVersion });
+  const { codeEnc } = versleutelEmailCodePakket({
+    userId: o.userId,
+    transactieId: o.transactieId,
+    code,
+    tokenJa: paar.tokenJa,
+    tokenNee: paar.tokenNee,
+    keyVersion,
+  });
 
   await pool.query(
     `UPDATE app.email_aanmeld_codes
-        SET token_ja_hash = $2, token_nee_hash = $3
+        SET code_enc = $2, token_ja_hash = $3, token_nee_hash = $4
       WHERE id = $1`,
-    [codeId, paar.tokenJaHash, paar.tokenNeeHash],
+    [codeId, codeEnc, paar.tokenJaHash, paar.tokenNeeHash],
   );
 
   // 6. Постановка в пріоритетну чергу app.email_wachtrij без відкритого коду.
@@ -403,7 +439,15 @@ export async function vraagEmailCodeAan(
     ontvangerEmail: o.email,
     eigenaarAdresBevestigd: o.isEigenaar && vereistBevestigd,
     verlooptOp,
-    metadata: { taal: o.taal || 'uk', context: o.context },
+    metadata: {
+      taal: o.taal || 'uk',
+      context: o.context,
+      ttlMinuten: contextBeleid.ttlMinuten,
+      ...(o.landTekst ? { land: o.landTekst } : {}),
+      ...(o.actieTekst ? { actie: o.actieTekst } : {}),
+      ...(o.locatieTekst ? { locatie: o.locatieTekst } : {}),
+      ...(o.apparaatTekst ? { apparaat: o.apparaatTekst } : {}),
+    },
   });
 
   // 7. Fail-closed аудит із білим списком полів details.
@@ -442,6 +486,7 @@ export async function verifieerEmailCode(
     aanmeldBindingHash: string;
     ip: string;
     vertrouwdApparaat: boolean;
+    verwachteContext?: EmailCodeContext;
   },
   deps: EmailDienstDeps = {},
 ): Promise<
@@ -449,6 +494,7 @@ export async function verifieerEmailCode(
   | { ok: false; fout: string; http: number; pogingNummer?: number; maxPogingen?: number; geblokkeerdTot?: string; handmatigVereist?: boolean }
 > {
   if (!emailSleutelsGereed()) return { ok: false, fout: 'EMAIL_SLEUTELS_ONTBREKEN', http: 503 };
+  if (await isEmailKanaalBevroren()) return { ok: false, fout: 'EMAIL_KANAAL_BEVROREN', http: 503 };
   const pool = getPool('systeem');
   const auditFn = deps.audit ?? auditToevoegen;
   const meldFn = deps.meldEigenaar ?? standaardMeldEigenaarDienst;
@@ -477,6 +523,11 @@ export async function verifieerEmailCode(
   const rij = r.rows[0];
   if (!rij || rij.gebruikt_op || rij.ingetrokken_op || new Date(rij.verloopt_op).getTime() <= Date.now()) {
     return { ok: false, fout: 'EMAIL_CODE_VERLOPEN_OF_GEBRUIKT', http: 401 };
+  }
+
+  // 0. Сувора ізоляція контекстних сцен (ADR-001 §10.0): код однієї сцени заборонено погашати в іншій.
+  if (o.verwachteContext && rij.context !== o.verwachteContext) {
+    return { ok: false, fout: 'EMAIL_CONTEXT_KOMT_NIET_OVEREEN', http: 403 };
   }
 
   // 1. Прив'язка до браузера через binding-cookie (gelijkeHash).
@@ -707,8 +758,8 @@ export async function verbruikEmailActieToken(
   }
   const pool = getPool('systeem');
   const auditFn = deps.audit ?? auditToevoegen;
-  const meta = await pool.query<{ id: string; user_id: string; context: string; verloopt_op: Date; key_version: number }>(
-    `SELECT id, user_id, context, verloopt_op, key_version
+  const meta = await pool.query<{ id: string; user_id: string; context: string; doel_email_hash: string; ip_hash: string; verloopt_op: Date; key_version: number }>(
+    `SELECT id, user_id, context, doel_email_hash, ip_hash, verloopt_op, key_version
        FROM app.email_aanmeld_codes
       WHERE id = $1
       LIMIT 1`,
@@ -716,6 +767,22 @@ export async function verbruikEmailActieToken(
   );
   const m = meta.rows[0];
   if (!m) return { ok: false, fout: 'TOKEN_ONGELDIG' };
+
+  if (o.doel === 'email_actie_nee') {
+    const dagNee = await pool
+      .query<{ n: number }>(
+        `SELECT count(*)::int AS n
+           FROM app.email_aanmeld_codes
+          WHERE user_id = $1
+            AND reden = 'email_actie_nee'
+            AND gebruikt_op > now() - interval '24 hours'`,
+        [m.user_id],
+      )
+      .catch(() => ({ rows: [{ n: 0 }] }));
+    if (Number(dagNee.rows[0]?.n || 0) >= 3) {
+      return { ok: false, fout: 'NIET_IK_DAGLIMIET_BEREIKT' };
+    }
+  }
 
   let tokenHash = '';
   try {
@@ -780,6 +847,39 @@ export async function verbruikEmailActieToken(
       result: o.doel,
     }),
   });
+
+  // Додаткові захисні дії для «Це не я» за правилами контекстної сцени (ADR-001 §10.2–10.9).
+  if (o.doel === 'email_actie_nee') {
+    if (r.rows[0].context === 'registratie' && m.doel_email_hash) {
+      await pool
+        .query(
+          `INSERT INTO app.email_registratie_blokkades (doel_email_hash, geblokkeerd_tot)
+           VALUES ($1, now() + interval '30 days')
+           ON CONFLICT (doel_email_hash) DO UPDATE SET geblokkeerd_tot = EXCLUDED.geblokkeerd_tot`,
+          [m.doel_email_hash],
+        )
+        .catch(() => undefined);
+    } else if (m.ip_hash && m.ip_hash.length >= 16) {
+      await pool
+        .query(
+          `INSERT INTO app.email_code_blokkades
+             (user_id, ip_hash, escalatie_niveau, fout_reeksen, handmatig_vereist, geblokkeerd_tot, laatste_fout_op)
+           VALUES ($1, $2, 7, 1, false, now() + interval '24 hours', now())
+           ON CONFLICT (user_id, ip_hash) DO UPDATE SET
+             geblokkeerd_tot = GREATEST(app.email_code_blokkades.geblokkeerd_tot, now() + interval '24 hours'),
+             laatste_fout_op = now(),
+             vrijgegeven_op = NULL`,
+          [r.rows[0].user_id, m.ip_hash],
+        )
+        .catch(() => undefined);
+    }
+    const meldFn = deps.meldEigenaar ?? standaardMeldEigenaarDienst;
+    await meldFn({
+      titel: 'Натиснуто «Це не я» в листі безпеки',
+      bericht: `Одноразовий код підтвердження (сцена: ${r.rows[0].context}) негайно скасовано, а підозрілу адресу мережі заблоковано на 24 години.`,
+      link: `https://${SERVICE_HOSTS.identity}/sessions`,
+    }).catch(() => undefined);
+  }
 
   return {
     ok: true,

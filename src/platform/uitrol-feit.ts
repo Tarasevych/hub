@@ -7,7 +7,7 @@
 //    een feit is, is de versie die /api/version noemt (voor en na de storing: uitrolFeitUitVersie).
 //
 // Rechtstreeks met fetch, nooit via platform/client.ts: deze controle mag de storingsmelding zelf niet als nieuwe poging tellen.
-import { dienstVanHostnaam, uitrolFeitUitLive, uitrolFeitUitVersie, type UitrolFeit } from '../../shared/foutuitleg';
+import { dienstVanHostnaam, uitrolFeitUitLive, uitrolFeitUitVersie, type UitrolFeit } from '../../shared/dienst-hostnaam';
 
 const TIJDSLIMIET_MS = 4_000;
 const ACTIEF_FEIT_SLEUTEL = 'mr-actief-uitrol-feit';

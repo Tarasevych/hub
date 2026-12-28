@@ -165,7 +165,7 @@ kanaal?.addEventListener('message', (ev) => {
 abonneerVlaggen(() => melden());
 
 export function werkstaatContinuiteitActief(): boolean {
-  return !isAnonScope(scope) && Boolean(server) && vlagNu(WERKSTAAT_VLAG, false);
+  return !isAnonScope(scope) && Boolean(server) && vlagNu(WERKSTAAT_VLAG, true);
 }
 
 export const werkstaatDeelNu = (): WerkstaatDeel => alles[ruimte];
@@ -219,11 +219,11 @@ export function werkstaatVanServer(raw: unknown, ctx: ServerCtx): void {
       schrijfLokaal();
       if (ruimte === 'gebruiker') melden();
     }
-    if (Object.keys(samengevoegd.concepten).length > 0 && vlagNu(WERKSTAAT_VLAG, false)) {
+    if (Object.keys(samengevoegd.concepten).length > 0 && vlagNu(WERKSTAAT_VLAG, true)) {
       void haalWerkstaatVanServer('gebruiker');
     }
   }
-  if (ruimte === 'technisch' && vlagNu(WERKSTAAT_VLAG, false)) {
+  if (ruimte === 'technisch' && vlagNu(WERKSTAAT_VLAG, true)) {
     void haalWerkstaatVanServer('technisch');
   }
 }
@@ -295,7 +295,7 @@ function bouwOpslagLichaam(ctx: NonNullable<ServerCtx>, doel: MenuRuimte) {
 
 export function spoelWerkstaatNu(): void {
   if (typeof window === 'undefined' || !server || isAnonScope(scope)) return;
-  if (!vlagNu(WERKSTAAT_VLAG, false)) return;
+  if (!vlagNu(WERKSTAAT_VLAG, true)) return;
   const ctx = server;
   for (const doel of ['gebruiker', 'technisch'] as const) {
     const sl = `${scope}|${doel}`;
@@ -335,7 +335,7 @@ function zorgSpoelLuisteraars(): void {
 
 function planServerOpslag(doel: MenuRuimte): void {
   if (typeof window === 'undefined' || !server || isAnonScope(scope)) return;
-  if (!vlagNu(WERKSTAAT_VLAG, false)) return;
+  if (!vlagNu(WERKSTAAT_VLAG, true)) return;
   zorgSpoelLuisteraars();
   const s = scope;
   const ctx = server;
@@ -436,7 +436,7 @@ export function zetWerkstaatLaatstePlek(
 }
 
 export function bewaarWerkstaatConcept(sleutel: string, tekst: string, doel: MenuRuimte = ruimte): void {
-  if (!vlagNu(WERKSTAAT_VLAG, false) || isAnonScope(scope) || !server) return;
+  if (!vlagNu(WERKSTAAT_VLAG, true) || isAnonScope(scope) || !server) return;
   const nu = Date.now();
   const schoonTekst = tekst.slice(0, 16_000);
   if (!schoonTekst.trim()) {
@@ -452,7 +452,7 @@ export function bewaarWerkstaatConcept(sleutel: string, tekst: string, doel: Men
 }
 
 export function leesWerkstaatConcept(sleutel: string, doel: MenuRuimte = ruimte): { tekst: string; op: number } | null {
-  if (!vlagNu(WERKSTAAT_VLAG, false) || isAnonScope(scope)) return null;
+  if (!vlagNu(WERKSTAAT_VLAG, true) || isAnonScope(scope)) return null;
   const hit = ontsleuteldeConceptenGeheugen[doel][sleutel];
   if (!hit || !hit.tekst.trim()) return null;
   return hit;

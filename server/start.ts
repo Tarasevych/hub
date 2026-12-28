@@ -370,7 +370,7 @@ async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, fi
   const headers: Record<string, string> = {
     'Content-Type': MIME[ext] || 'application/octet-stream',
     'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : 'private, no-cache, must-revalidate',
-    ...(immutable ? {} : { 'CDN-Cache-Control': 'no-store' }),
+    ...(immutable ? {} : { 'CDN-Cache-Control': 'no-store', 'Cloudflare-CDN-Cache-Control': 'no-store' }),
     ETag: etag,
     ...(extra || {}),
   };

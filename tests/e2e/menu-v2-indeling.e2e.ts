@@ -60,7 +60,7 @@ export async function main(): Promise<number> {
       await page.waitForTimeout(700);
       return { ctx, page };
     };
-    const knop = (sl: string) => `.canonical-sidebar :is(button[data-menu-sleutel="${sl}"], [data-menu-sleutel="${sl}"] > .canonical-service-main-row > .canonical-service-button)`;
+    const knop = (sl: string) => `.canonical-sidebar :is(a[data-menu-sleutel="${sl}"], button[data-menu-sleutel="${sl}"], [data-menu-sleutel="${sl}"] > .canonical-service-main-row > .canonical-service-button)`;
     const lijst = (page: Page, l: string) => page.evaluate((l2) => Array.from(document.querySelector(`[data-menu-lijst="${l2}"]`)?.querySelectorAll<HTMLElement>(':scope > [data-menu-sleutel]') || []).map((e) => e.dataset.menuSleutel!), l);
     const server = async () => (await pool.query("select data->'sidebar' as s from app.records where tbl='owner_ui_preferences_v1' and data->>'userId'=$1 order by (data->>'updatedAt')::bigint desc limit 1", [uid])).rows[0]?.s as { items: Record<string, { plaats?: string; ouder?: string; volgorde?: number }>; kopieen: Array<{ id: string; item: string; plaats: string; ouder?: string }>; dock: Dock } | undefined;
     const wachtServer = async (ok: (s: NonNullable<Awaited<ReturnType<typeof server>>>) => boolean) => { for (let i = 0; i < 30; i++) { const s = await server(); if (s && ok(s)) return s; await new Promise((r) => setTimeout(r, 200)); } return server(); };

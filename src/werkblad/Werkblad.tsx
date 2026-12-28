@@ -11,6 +11,7 @@ import { tr, type Lang, type WidgetProps } from './soorten';
 import { Ai, Begroeting, SnelToegang, SnelleActies, Tip } from './onderdelen/Start';
 import { Skelet } from './onderdelen/Vlak';
 import './werkblad.css';
+import '../hub-functioneel-blokken.css';
 import { laadV3, leesEersteV3UitCache, type V3Antwoord } from './api-v3';
 
 const WerkbladV3 = lazy(() => import('./WerkbladV3'));

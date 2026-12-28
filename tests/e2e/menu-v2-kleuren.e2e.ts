@@ -54,7 +54,7 @@ export async function main(): Promise<number> {
     const smalMeting = (page: Page) => page.evaluate(() => {
       const side = document.querySelector('.canonical-sidebar')!.getBoundingClientRect(), lijst = document.querySelector('.canonical-service-list') as HTMLElement, lr = lijst.getBoundingClientRect();
       const uit: Array<Record<string, unknown>> = [];
-      for (const b of Array.from(lijst.querySelectorAll<HTMLElement>('button'))) {
+      for (const b of Array.from(lijst.querySelectorAll<HTMLElement>('button, a.canonical-service-button, a.canonical-local-page-button'))) {
         const r = b.getBoundingClientRect(), c = getComputedStyle(b);
         if (r.width === 0 || c.display === 'none' || c.visibility === 'hidden') continue;
         if (r.bottom < lr.top || r.top > lr.bottom) continue; // buiten beeld (scrollt) — positie telt dan niet mee

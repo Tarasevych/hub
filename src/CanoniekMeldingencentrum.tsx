@@ -45,20 +45,32 @@ import { openTechMeldingen } from './meldingen/tech-meldingen-opslag';
 import { techSamenvattingTekst } from './meldingen/samenvatting';
 import { useTech } from './tech/tech-opslag';
 import { useHuidigeRuimte, ruimteFilterActief } from './tech/ruimtes/ruimte-signaal';
-import './meldingen/ecosysteem/meldingen-ecosysteem.css';
 import { useEcosysteemModusActief, useMeldingEcosysteem, zetEcosysteemModusActief } from './meldingen/ecosysteem/ecosysteem-opslag';
 import type MeldingenPortaalType from './meldingen/ecosysteem/MeldingenPortaal';
 const MeldingenPortaal = lazy(() => import('./meldingen/ecosysteem/MeldingenPortaal'));
 const MeldingInstellingenVenster = lazy(() => import('./meldingen/ecosysteem/MeldingInstellingenVenster'));
 import { abonneerPaginaSignalen, haalPaginaSignalenOp, meldingInTaal, voerPaginaSignaalActieUit, type PaginaSignaal } from './canoniek-meldingen';
-import { dienstVanHostnaam } from '../shared/foutuitleg';
-import { SUBDOMEINEN, type MeldingSubdomein } from '../shared/meldingen-ecosysteem';
+import { dienstVanHostnaam } from '../shared/dienst-hostnaam';
+import { SUBDOMEINEN, type MeldingSubdomein } from '../shared/meldingen-ecosysteem/model';
 import { berekenBelTeller } from '../shared/meldingen-groepering';
 import { detecteerLiveVoortgang, isInvoerElementActief, magToastNuTonen } from '../shared/meldingen-puls/kern';
 import { leesMeldingWeergaveKeuze, useMeldingWeergaveKeuze } from './meldingen/weergave-keuze';
 import Merk from './merk/Merk';
-import { controleerUitgaandePostOpSubdomein, leesUitgaandePostTaken, UITGAANDE_POST_COOKIE, UITGAANDE_POST_EVENT } from './mail/uitgaande-post-achtergrond';
 import { abonneerUitrolAchtergrond, getUitrolAchtergrondSnapshot } from './platform/uitrol-achtergrond-beheer';
+
+const UITGAANDE_POST_COOKIE = 'mr_uitgaande_post_v1';
+const UITGAANDE_POST_STORAGE_KEY = 'tsv:uitgaande-post-wachtrij-v1';
+const UITGAANDE_POST_EVENT = 'tsv:uitgaande-post-gewijzigd';
+const heeftUitgaandePostSpoor = (): boolean => {
+  try {
+    if (typeof document !== 'undefined' && document.cookie.includes(`${UITGAANDE_POST_COOKIE}=`)) return true;
+    if (typeof localStorage !== 'undefined') {
+      const r = localStorage.getItem(UITGAANDE_POST_STORAGE_KEY);
+      if (r && r !== '[]' && r !== '{}') return true;
+    }
+  } catch { /* privé */ }
+  return false;
+};
 
 const naarMeldingSubdomein = (dienst: string): MeldingSubdomein => {
   const norm = dienst === 'identity' ? 'id' : dienst;
@@ -205,11 +217,10 @@ export default function CanonicalNotificationCenter(p: Props) {
       }
     };
 
-    const planVolgende = () => {
+    const planVolgende = (actiefBezig: boolean) => {
       wisTimer();
       if (ctrl?.signal.aborted) return;
       if (typeof document !== 'undefined' && document.hidden) return;
-      const actiefBezig = leesUitgaandePostTaken().some((taak) => taak.status === 'verzenden');
       if (!actiefBezig) return;
       timerId = window.setTimeout(() => {
         timerId = undefined;
@@ -224,9 +235,14 @@ export default function CanonicalNotificationCenter(p: Props) {
         wisTimer();
         return;
       }
+      if (!heeftUitgaandePostSpoor()) {
+        wisTimer();
+        return;
+      }
       if (resetBackoff) backoffMs = 4000;
-      await controleerUitgaandePostOpSubdomein(propsRef.current.lang, aangemeld);
-      planVolgende();
+      const mod = await import('./mail/uitgaande-post-achtergrond');
+      await mod.controleerUitgaandePostOpSubdomein(propsRef.current.lang, aangemeld);
+      planVolgende(mod.leesUitgaandePostTaken().some((taak) => taak.status === 'verzenden'));
     };
 
     const opSignaal = () => {

@@ -161,6 +161,7 @@ export const standaardKaartAntwoord = (): PoortAntwoord => ({
     'Content-Type': 'text/javascript; charset=utf-8',
     'Cache-Control': 'private, no-cache, must-revalidate',
     'CDN-Cache-Control': 'no-store',
+    'Cloudflare-CDN-Cache-Control': 'no-store',
   },
   body: domeinKaartScript(null),
 });

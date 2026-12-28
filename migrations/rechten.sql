@@ -462,7 +462,7 @@ BEGIN
     IF to_regclass('app.uitrol_verkennen_artefacten') IS NOT NULL THEN
       REVOKE ALL ON app.uitrol_verkennen_artefacten FROM mijnruimte_app;
     END IF;
-    -- 0387 (ADR-001 Етап 1): таблиці підтвердження входу електронною поштою та вікна охолодження — виключно через mijnruimte_system під FORCE RLS.
+    -- 0387/0393 (ADR-001 Етапи 1–5): таблиці підтвердження входу електронною поштою, керування каналом і ротації DKIM — виключно через mijnruimte_system під FORCE RLS.
     IF to_regclass('app.email_aanmeld_codes') IS NOT NULL THEN
       REVOKE ALL ON
         app.email_bezorging_profielen,
@@ -470,6 +470,13 @@ BEGIN
         app.email_wachtrij,
         app.email_code_blokkades,
         app.kritieke_wijziging_verzoeken
+      FROM mijnruimte_app;
+    END IF;
+    IF to_regclass('app.email_kanaal_bestuur') IS NOT NULL THEN
+      REVOKE ALL ON
+        app.email_kanaal_bestuur,
+        app.email_dkim_sleutels,
+        app.email_registratie_blokkades
       FROM mijnruimte_app;
     END IF;
     GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA app TO mijnruimte_app;
@@ -702,6 +709,13 @@ BEGIN
         app.email_wachtrij,
         app.email_code_blokkades,
         app.kritieke_wijziging_verzoeken
+      TO mijnruimte_system;
+    END IF;
+    IF to_regclass('app.email_kanaal_bestuur') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON
+        app.email_kanaal_bestuur,
+        app.email_dkim_sleutels,
+        app.email_registratie_blokkades
       TO mijnruimte_system;
     END IF;
     -- 0389 (MAILGROEP-001): єдина багатопровайдерна пошта, дерева груп, збережені метадані відключених каналів і групові розсилки.
