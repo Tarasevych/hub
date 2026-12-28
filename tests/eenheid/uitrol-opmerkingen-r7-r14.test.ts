@@ -39,7 +39,9 @@ export async function main(): Promise<number> {
 
   // Забезпечуємо роботу в пам’яті без зачіпання реальної бази під час модульного прогону.
   const oudeDbUrl = process.env.DATABASE_URL;
+  const oudeSysteemUrl = process.env.DATABASE_URL_SYSTEM;
   delete process.env.DATABASE_URL;
+  delete process.env.DATABASE_URL_SYSTEM;
 
   try {
     resetUitrolOpmerkingenGeheugenVoorTests();
@@ -289,6 +291,7 @@ export async function main(): Promise<number> {
     );
   } finally {
     if (oudeDbUrl !== undefined) process.env.DATABASE_URL = oudeDbUrl;
+    if (oudeSysteemUrl !== undefined) process.env.DATABASE_URL_SYSTEM = oudeSysteemUrl;
     resetUitrolOpmerkingenGeheugenVoorTests();
   }
 
