@@ -29,7 +29,7 @@ import { huidigTabblad } from './mail-koppel-model';
 
 export type MailSleepModus = 'verplaatsen' | 'kopieren';
 
-export const MAIL_NAVIGEER_TAB_EVENT = 'mail:navigeer-tab';
+export { MAIL_NAVIGEER_TAB_EVENT } from '../platform/navigatie-gebeurtenissen';
 export const MAIL_KANAAL_ACTIE_EVENT = 'mail:kanaal-actie';
 export const MAIL_OPEN_TOP_KANALEN_HUB_EVENT = 'mr:mail-open-top-kanalen-hub';
 

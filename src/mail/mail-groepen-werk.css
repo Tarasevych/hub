@@ -21,7 +21,7 @@ html body .google-mail-workspace .google-mail-row-attachments .mail-attachment-p
 
 /* mail-lezer-verbeteringen.css */
 
-.mail-save-backdrop{position:fixed;inset:0;z-index:265000;display:grid;place-items:center;padding:18px;background:rgba(8,20,20,.55)}
+.mail-save-backdrop{inset:0;z-index:265000;display:grid;place-items:center;padding:18px;background:rgba(8,20,20,.55)}
 
 .mail-attachment-card{cursor:grab}
 

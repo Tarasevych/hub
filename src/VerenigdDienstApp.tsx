@@ -33,8 +33,8 @@ import {consumeSessionHandoff} from './sessie-overdracht';
 import {huidigeModus,useWeergave} from './weergave/weergave-opslag';
 import {zichtbaar} from '../shared/weergave';
 import CanonicalAccountMenu,{rememberedAccountStatus,rememberedAccountStatusLabel,type AccountMenuSnapshot,type RememberedAccount} from './CanoniekAccountMenu';
-import MailTopProfielEnKanalenHub from './mail/MailTopProfielEnKanalenHub';
-import { MAIL_NAVIGEER_TAB_EVENT } from './mail/mail-groepen-werkruimte-staat';
+const MailTopProfielEnKanalenHub = lazy(() => import('./mail/MailTopProfielEnKanalenHub'));
+import { MAIL_NAVIGEER_TAB_EVENT } from './platform/navigatie-gebeurtenissen';
 import {forgetAccountPreviewHistory} from './account-voorbeeld-geschiedenis';
 import StableAvatar from './StabielAvatar';
 import {useSessieGebruiker} from './tech/sessie-gebruiker';
@@ -1056,14 +1056,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
 
   const gedeeldCode=service==='cloud'&&tab==='shared'?leesGedeeldKoppelingUitPadOfZoek(location.pathname,location.search):'';
   const plumEnabled=Boolean(user?.role==='owner'||user?.entitlements?.includes('plum-theme'));
-  const accountMenu=(
-    <MailTopProfielEnKanalenHub
-      enabled={service==='mail'&&state==='authorized'}
-      lang={lang}
-      siteUser={user}
-      mailAccounts={knownAccounts.map(k=>({id:k.user.id,email:String(k.user.email||''),displayName:String(k.user.name||''),picture:k.user.picture||k.user.customPhoto||k.user.providerPicture||''}))}
-      onOpenSiteAccount={()=>setAccountOpenRequest(v=>v+1)}
-    >
+  const siteAccountMenu=(
       <CanonicalAccountMenu
         lang={lang}
         theme={theme}
@@ -1086,8 +1079,21 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
         onForgetAccount={forgetKnownAccount}
         onProfilePhotoChange={changeProfilePhoto}
       />
-    </MailTopProfielEnKanalenHub>
   );
+  const mailHubActief=service==='mail'&&state==='authorized';
+  const accountMenu=mailHubActief?(
+    <Suspense fallback={siteAccountMenu}>
+    <MailTopProfielEnKanalenHub
+      enabled
+      lang={lang}
+      siteUser={user}
+      mailAccounts={knownAccounts.map(k=>({id:k.user.id,email:String(k.user.email||''),displayName:String(k.user.name||''),picture:k.user.picture||k.user.customPhoto||k.user.providerPicture||''}))}
+      onOpenSiteAccount={()=>setAccountOpenRequest(v=>v+1)}
+    >
+        {siteAccountMenu}
+    </MailTopProfielEnKanalenHub>
+    </Suspense>
+  ):siteAccountMenu;
 
   // SITE-001 (пункт 15): невідома адреса без входу — сторінка 404 сама, а не вхід чи меню служб. nl: onbekend adres zonder aanmelding → losse 404-pagina.
   if(routeOnbekend()&&state==='signed_out')return <NietGevonden lang={lang} los/>;
