@@ -11,6 +11,7 @@ import '../../src/platform/sluitknop.css';
 import '../../src/thema/paletten.css';
 import '../../src/platform/vensters.css';
 import '../../src/ui-golf-11.css';
+import '../../src/mail/mail-kern.css';
 import '../../src/mail/mail-groepen-werk.css';
 
 import { useEffect, useState } from 'react';

@@ -382,7 +382,7 @@ html[data-beweging='minder'] .mail-compose-pill-icon .pen,html[data-beweging='mi
 .mail-werk-venster-plak-knop{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:var(--accent-soft);color:var(--text)}
 .mail-werk-venster-fout{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;border-bottom:1px solid color-mix(in srgb,var(--fout) 45%,var(--line));background:color-mix(in srgb,var(--fout) 10%,var(--panel));color:var(--fout);font-size:12px}
 .mail-werk-venster-fout button{display:grid;place-items:center;width:22px;height:22px;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer}
-.mail-werk-venster-lijst{flex:1 1 0;min-height:0;overflow:auto;padding:8px 10px;display:grid;gap:6px;align-content:start}
+
 .mail-werk-venster-rij{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:grab;transition:border-color .14s,background-color .14s,opacity .14s}
 .mail-werk-venster-rij:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--nav-hover)}
 .mail-werk-venster-rij.is-ongelezen{border-left:3px solid var(--accent)}

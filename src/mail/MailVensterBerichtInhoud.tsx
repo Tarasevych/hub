@@ -859,6 +859,7 @@ type UitgeklaptProps = {
   verbergKop?: boolean;
   alsIngebedInhoud?: boolean;
   voorgeladenDraad?: readonly MailOndubbeldBericht[];
+  nieuwBijOpenen?: (id: string) => boolean;
   autoMarkeerGelezenBijOpen?: boolean;
   opMarkeerGelezen?: (berichtIds: readonly string[]) => void;
   selectieAantal?: number;
@@ -912,6 +913,7 @@ export function MailVensterUitgeklaptBericht({
   verbergKop = false,
   alsIngebedInhoud = false,
   voorgeladenDraad,
+  nieuwBijOpenen,
   autoMarkeerGelezenBijOpen = false,
   opMarkeerGelezen,
   selectieAantal = 0,
@@ -957,7 +959,8 @@ export function MailVensterUitgeklaptBericht({
     ankerId: bericht.id,
     ids: new Set(
       (voorgeladenDraad && voorgeladenDraad.length ? voorgeladenDraad : [bericht])
-        .filter((m) => (m.ongelezen !== undefined ? Boolean(m.ongelezen) : (m.labelIds || []).includes('UNREAD')))
+        // De scheidslijn blijft tijdens deze leessessie staan, ook na opnieuw uitklappen.
+        .filter((m) => nieuwBijOpenen?.(m.id) || (m.ongelezen !== undefined ? Boolean(m.ongelezen) : (m.labelIds || []).includes('UNREAD')))
         .map((m) => m.id),
     ),
   }));

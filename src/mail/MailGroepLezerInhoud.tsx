@@ -117,6 +117,7 @@ export type GroepLezerNavigatieStaat = {
 
 type LokaleBerichtStatus = {
   unread?: boolean;
+  nieuwBijOpenen?: boolean;
   starred?: boolean;
   important?: boolean;
   archived?: boolean;
@@ -580,7 +581,7 @@ export default function MailGroepLezerInhoud({
       const next = { ...prev };
       for (const id of cleanIds) {
         if (next[id]?.unread !== false) {
-          next[id] = { ...(next[id] || {}), unread: false };
+          next[id] = { ...(next[id] || {}), unread: false, nieuwBijOpenen: true };
           gewijzigd = true;
         }
       }
@@ -1257,6 +1258,7 @@ export default function MailGroepLezerInhoud({
             bericht={b}
             alleBerichten={berichtLijstMetStatus}
             voorgeladenDraad={gesprekLijst}
+            nieuwBijOpenen={(id) => lokaleStatusPerId[id]?.nieuwBijOpenen === true}
             groepen={groepen}
             lidmaatschapPerGroep={lidmaatschapPerGroep}
             actieveGroep={groep}
