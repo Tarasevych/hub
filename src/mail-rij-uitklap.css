@@ -5,15 +5,16 @@
    Snelle acties op de computer klappen uit vanuit «⋮»: bij hover over de rij alleen «⋮», bij hover/focus op «⋮» schuiven de knoppen
    naar links open. Alleen met muis en breder dan 720 px; op de telefoon opent «⋮» het menu met alle acties. */
 @media (hover:hover) and (pointer:fine) and (min-width:721px){
-  html body .google-mail-workspace .google-mail-row .mail-row-hover-actions>button{transition:max-width .18s ease,width .18s ease,opacity .14s ease,margin .18s ease,visibility 0s linear 0s;max-width:var(--mail-row-control,27px)}
+  html body :is(.google-mail-workspace .google-mail-row,.mail-groep-lezer-bericht-kop,.mail-werk-venster-rij) .mail-row-hover-actions>:is(button,[data-tweede-rij='1']){transition:max-width .18s ease,width .18s ease,opacity .14s ease,margin .18s ease,visibility 0s linear 0s;max-width:var(--mail-row-control,27px)}
   /* згорнуто: ширина 0, не фокусується (visibility), не ловить курсор · ingeklapt: breedte 0, niet focusbaar, geen muisdoel */
-  html body .google-mail-workspace .google-mail-row .mail-row-hover-actions:not(:hover):not(:focus-within):not(:has([aria-expanded=true]))>button{max-width:0;width:0!important;min-width:0;margin:0;opacity:0;visibility:hidden;pointer-events:none;overflow:hidden;transition:max-width .16s ease,width .16s ease,opacity .1s ease,margin .16s ease,visibility 0s linear .16s}
-  html body .google-mail-workspace .google-mail-row .mail-row-hover-actions:not(:hover):not(:focus-within):not(:has([aria-expanded=true])){gap:0!important}
+  html body :is(.google-mail-workspace .google-mail-row,.mail-groep-lezer-bericht-kop,.mail-werk-venster-rij) .mail-row-hover-actions:not(:hover):not(:focus-within):not(:has([aria-expanded=true]))>button{max-width:0;width:0!important;min-width:0;height:0!important;min-height:0;padding:0!important;margin:0;border:0!important;opacity:0;visibility:hidden;pointer-events:none;overflow:hidden;transition:max-width .16s ease,width .16s ease,opacity .1s ease,margin .16s ease,visibility 0s linear .16s}
+  html body :is(.google-mail-workspace .google-mail-row,.mail-groep-lezer-bericht-kop,.mail-werk-venster-rij) .mail-row-hover-actions:not(:hover):not(:focus-within):not(:has([aria-expanded=true]))>[data-tweede-rij='1']{max-width:0;width:0!important;min-width:0;height:0!important;min-height:0;padding:0!important;margin:0;border:0!important;opacity:0;visibility:hidden;pointer-events:none;overflow:hidden;transition:max-width .16s ease,width .16s ease,opacity .1s ease,margin .16s ease,visibility 0s linear .16s}
+  html body :is(.google-mail-workspace .google-mail-row,.mail-groep-lezer-bericht-kop,.mail-werk-venster-rij) .mail-row-hover-actions:not(:hover):not(:focus-within):not(:has([aria-expanded=true])){gap:0!important;padding:0!important;border-color:transparent!important;background:transparent!important;box-shadow:none!important;display:inline-flex!important}
   /* згорнута смужка — лише кружок «⋮» без зайвої підкладки по боках · ingeklapt: alleen het rondje «⋮» */
-  html body .google-mail-workspace .google-mail-row .mail-row-hover-actions:not(:hover):not(:focus-within):not(:has([aria-expanded=true])) .mail-row-actions-more{box-shadow:none}
+  html body :is(.google-mail-workspace .google-mail-row,.mail-groep-lezer-bericht-kop,.mail-werk-venster-rij) .mail-row-hover-actions:not(:hover):not(:focus-within):not(:has([aria-expanded=true])) .mail-row-actions-more{box-shadow:none}
 }
 @media (prefers-reduced-motion:reduce){
-  html body .google-mail-workspace .google-mail-row .mail-row-hover-actions>button{transition:none!important}
+  html body :is(.google-mail-workspace .google-mail-row,.mail-groep-lezer-bericht-kop,.mail-werk-venster-rij) .mail-row-hover-actions>:is(button,[data-tweede-rij='1']){transition:none!important}
 }
 /* PRIJ-003 (16.11.2026): підказка «⋮» не світиться при кожному наведенні — лише після правого кліку (data-hint-open ставить
    MailRijSnelleActies), сама зникає за 4 с або коли курсор іде з кнопки; при відкритому меню схована (mail-rij-snelle-acties.css).

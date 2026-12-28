@@ -44,6 +44,7 @@ export const MAIL_ACTIES = {
   star: { groep: 'ordenen', toon: 'neutraal', lang: t('Додати зірочку', 'Ster toevoegen'), toestanden: { aan: {}, uit: { lang: t('Прибрати зірочку', 'Ster verwijderen') } } },
   snooze: { groep: 'ordenen', toon: 'neutraal', lang: t('Відкласти', 'Uitstellen'), kort: t('Відкласти', 'Uitstellen'), toestanden: { nieuw: {}, wijzig: { lang: t('Змінити відкладання', 'Uitstel wijzigen') }, lokaal: { lang: t('Задати локальний час', 'Lokale tijd instellen') } } },
   move: { groep: 'ordenen', toon: 'info', lang: t('Перемістити', 'Verplaatsen') },
+  'group-assign': { groep: 'ordenen', toon: 'etiket', lang: t('Додати в гнучку групу', 'Aan flexibele groep toevoegen'), kort: t('У групу', 'In groep'), instelling: t('Додати в групу', 'Aan groep toevoegen') },
   inbox: { groep: 'ordenen', toon: 'info', lang: t('Перемістити у Вхідні', 'Naar Postvak IN verplaatsen'), kort: t('Вхідні', 'Postvak IN'), toestanden: { verplaats: {}, herstel: { lang: t('Відновити у Вхідні', 'Herstellen in Postvak IN') } } },
   labels: { groep: 'ordenen', toon: 'etiket', lang: t('Мітки', 'Labels') },
   tasks: { groep: 'ordenen', toon: 'neutraal', lang: t('Додати до завдань', 'Aan taken toevoegen') },

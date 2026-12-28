@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent as ReactDragEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { adressenGeldig } from './mail-adressen';
-import { ChevronUp, ChevronsUpDown, CircleAlert, Cloud, CloudOff, Keyboard, LoaderCircle, Mail, Maximize2, Minimize2, Minus, Paperclip, Send, Server, Trash2, X } from 'lucide-react';
+import { ChevronUp, ChevronsUpDown, CircleAlert, Cloud, CloudOff, GripVertical, Keyboard, LoaderCircle, Mail, Maximize2, Minimize2, Minus, Paperclip, Send, Server, Trash2, X } from 'lucide-react';
 import { bovensteZichtbaar as stapelBoven, stapel as stapelVan, useVensters, vensterBeheer, zIndexVan } from './platform/vensters';
 import { focusbaar, focusTerug, focusVerloren, houdTab, SR_ALLEEN } from './platform/toegankelijk';
 import './toegankelijk.css';
 import { emitCanonicalNotice } from './canoniek-meldingen';
+import { api } from './platform/client';
 import MailAiToolbar from './MailAiWerkbalk';
-import MailDiskKnop from './MailDriveKnop';
 import MailScheduleMenu from './MailPlanningMenu';
 import { deleteDraftRemote, getDraftRemote, saveDraftRemote, scheduleRemote, type DraftSync } from './mail-opstel-api';
 import { verzendNieuwBerichtOpAchtergrond } from './mail/uitgaande-post-achtergrond';
@@ -16,11 +16,70 @@ import MailInputTools from './MailInvoerHulpmiddelen';
 import { registerZone, queueRecompute } from './zwevend-ontwijking';
 import './mail-nieuw-bericht.css';
 import './mail/mail-lezer-opstel-maquette.css';
+import './mail/mail-opstel-groepen.css';
 import { useIsMaquette } from './thema/gebruikThema';
 import { isLeesfout, leesBase64 } from '../shared/bestand-lezen';
 import { bestandLeesUitleg, bestandLeesfoutCode } from '../shared/foutuitleg';
 import { conceptScope, conceptStatusTekst, heeftInhoud as conceptHeeftInhoud, leesConcept, nieuwConceptId, schrijfConcept, wisConcept, type LokaalConcept } from './mail-concept-lokaal';
 import { abonneerWeergave, weergaveAccountNu, weergaveRuimteNu } from './gedeelde-voorkeuren';
+import { OPEN_CC_VEILIGE_GRENS, type GroepOntvangerDoel } from '../shared/mail-aanbieder-grenzen';
+import type { MailOndubbeldBericht } from '../shared/mail-groepering';
+import {
+  leesMailSleepGegevens,
+  mailGroepenWerkruimteBeheer,
+  mailGroepVerzoekContext,
+  trekAdresEnNaam,
+  type MailOpstelDropZone,
+  type MailSleepPayload,
+} from './mail/mail-groepen-werkruimte-staat';
+import {
+  MailOntvangerChipsRij,
+  useActieveOntvangerSleep,
+  verwijderOntvangerUitTekst,
+  voegOntvangerToeAanTekst,
+  type OntvangerRol,
+  type OntvangerSleepPayload,
+} from './mail/MailOntvangerChipsVeld';
+import {
+  bepaalStandaardAfzenderVoorBericht,
+  bouwGroepInhoudHtml,
+  bouwPayloadVoorMailSleep,
+  MailOpstelBijlageBronMenu,
+  ontcijferAfzenderKeuze,
+  OpstelAfzenderRij,
+  OpstelGekoppeldeGroepenBalk,
+  OpstelGroepBijlageKeuze,
+  OpstelGroepInhoudBalk,
+  OpstelGroepKiezerKnop,
+  OpstelVeldSuggesties,
+  type OpstelContactSuggestie,
+  type OpstelGekoppeldeGroep,
+  type OpstelGroepBezorgModus,
+  type OpstelGroepInhoudSjabloon,
+  useOpstelGroepContext,
+} from './mail/MailOpstelGroepEnBijlagen';
+import {
+  MAAK_OPSTEL_VOORAF_EVENT,
+  neemWachtendeOpstelVooraf,
+  type MailOpstelVoorafDetail,
+} from './mail/MailGroepAntwoordMenuKnop';
+import {
+  mailVerenigdConceptBeheer,
+  normaliseerConceptLokaalId,
+  schoonVerontreinigdeGroepOnderwerp,
+  type VerenigdMailConcept,
+} from './mail/mail-verenigd-concepten';
+import { MailVerenigdeOpstelBalk } from './mail/MailVerenigdeOpstelBalk';
+import {
+  MAIL_OPSTEL_VOEG_BIJLAGE_EVENT,
+  heeftBijlageSleepInDragEvent,
+  laadBijlageBlobVeilig,
+  leesBijlageSleepGegevens,
+  neemWachtendeDoorstuurBijlage,
+  zetActieveBijlageSleep,
+  zetOpstelVensterOpen,
+  type MailDoorstuurBijlageDetail,
+} from './mail/mail-bijlage-acties';
 
 type Props = {
   lang: 'uk' | 'nl';
@@ -56,6 +115,8 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
   const [showCc, setShowCc] = useState(() => Boolean((begin?.cc || begin?.bcc) && !smalScherm()));
   const [subject, setSubject] = useState(() => begin?.subject ?? '');
   const [body, setBody] = useState(() => begin?.body ?? '');
+  const [bijlagen, setBijlagen] = useState<Array<{ id: string; filename: string; contentType: string; data: string; bytes: number }>>([]);
+  const [gekoppeldeGroepen, setGekoppeldeGroepen] = useState<OpstelGekoppeldeGroep[]>([]);
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState('');
   const [draftSync, setDraftSync] = useState<DraftSync>('idle');
@@ -77,6 +138,12 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
   const editorRef = useRef<MailComposeEditorHandle | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const dialogRef = useRef<HTMLElement | null>(null);
+  const aanInputRef = useRef<HTMLInputElement | null>(null);
+  const ccInputRef = useRef<HTMLInputElement | null>(null);
+  const bccInputRef = useRef<HTMLInputElement | null>(null);
+  const onderwerpInputRef = useRef<HTMLInputElement | null>(null);
+  const bijlageKnopRef = useRef<HTMLButtonElement | null>(null);
+  const moveStateRef = useRef<{ startX: number; startY: number; startTop: number; startLeft: number; width: number; height: number } | null>(null);
   const resizeStateRef = useRef<{ dir: string; startX: number; startY: number; startW: number; startH: number; startTop: number; startLeft: number } | null>(null);
   const [rect, setRect] = useState<{ width: number; height: number; top: number; left: number } | null>(() => {
     try {
@@ -114,6 +181,7 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
   };
   const lokaalSchrijvenRef = useRef(lokaalSchrijven);
   lokaalSchrijvenRef.current = lokaalSchrijven;
+  const laatstVerenigdDialoogSigRef = useRef('');
 
   useEffect(() => {
     // Mobiele browsers sturen bij het wegleggen van het tabblad vaak alleen `visibilitychange` (geen pagehide/beforeunload).
@@ -171,13 +239,57 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
       // Een ander venster van de stapel staat bovenaan: Esc is van dat venster, niet van de brief.
       if (stapelBoven(vensterBeheer.lijst())?.id !== NIEUW_BERICHT_VENSTER) return;
       // Anything that opened on top of the compose window owns Escape first.
-      if (document.querySelector('.canonical-notification-panel, .mail-compose-floating-formatting, .mail-compose-dropdown-menu, .mail-compose-more-menu, .mail-reader-organize-backdrop, .mail-reader-n09-backdrop, .mail-reader-n10-backdrop')) return;
+      if (document.querySelector('.canonical-notification-panel, .mail-compose-floating-formatting, .mail-compose-dropdown-menu, .mail-compose-more-menu, .mail-reader-organize-backdrop, .mail-reader-n09-backdrop, .mail-reader-n10-backdrop, [data-opstel-portaal]')) return;
       event.preventDefault();
       close();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open]);
+
+  const startMove = (event: ReactPointerEvent<HTMLElement>) => {
+    if (groot || (typeof window !== 'undefined' && window.innerWidth <= 560)) return;
+    const el = event.target as HTMLElement | null;
+    if (el?.closest('button, input, select, a, .mail-nm-venster-knoppen')) return;
+    const node = dialogRef.current;
+    if (!node) return;
+    event.preventDefault();
+    const box = node.getBoundingClientRect();
+    moveStateRef.current = {
+      startX: event.clientX,
+      startY: event.clientY,
+      startTop: box.top,
+      startLeft: box.left,
+      width: box.width,
+      height: box.height,
+    };
+    const move = (ev: PointerEvent) => {
+      const st = moveStateRef.current;
+      if (!st) return;
+      const margin = 8;
+      const maxL = Math.max(margin, window.innerWidth - st.width - margin);
+      const maxT = Math.max(margin, window.innerHeight - st.height - margin);
+      const left = Math.min(maxL, Math.max(margin, Math.round(st.startLeft + (ev.clientX - st.startX))));
+      const top = Math.min(maxT, Math.max(margin, Math.round(st.startTop + (ev.clientY - st.startY))));
+      setRect({ width: st.width, height: st.height, top, left });
+      queueRecompute();
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      moveStateRef.current = null;
+      setRect((current) => {
+        if (current) {
+          try {
+            localStorage.setItem('mail-new-message-rect', JSON.stringify(current));
+          } catch {}
+        }
+        return current;
+      });
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
 
   const startResize = (dir: string) => (event: { preventDefault: () => void; clientX: number; clientY: number }) => {
     event.preventDefault();
@@ -276,6 +388,7 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
 
   // Lokaal: 300 ms na de laatste wijziging (en bij open/dicht), plus meteen bij het verlaten van de pagina (hierboven).
   useEffect(() => {
+    lokaalSchrijvenRef.current();
     const timer = window.setTimeout(() => lokaalSchrijvenRef.current(), 300);
     return () => {
       window.clearTimeout(timer);
@@ -283,6 +396,55 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
       lokaalSchrijvenRef.current();
     };
   }, [to, cc, bcc, subject, body, open, verborgen]);
+
+  // Synchroon bijhouden in de verenigde conceptenlaag (zonder groepWerkStaat te overschrijven) zodat parallelle чернетки
+  // en перенесена «Копія» / «Прихована копія» між усіма редакторами та вікнами не губляться.
+  useEffect(() => {
+    if (!open && !heeftInhoud) return;
+    const id = localDraftIdRef.current;
+    if (!id) return;
+    if (!to.trim() && !cc.trim() && !bcc.trim() && !subject.trim() && !body.replace(/<[^>]*>/g, '').trim() && !bijlagen.length && !gekoppeldeGroepen.length) {
+      return;
+    }
+    const sig = JSON.stringify([
+      id,
+      to,
+      cc,
+      bcc,
+      subject,
+      body,
+      gekoppeldeGroepen.map((g) => `${g.groepId}:${g.modus}`).join('|'),
+      bijlagen.length,
+    ]);
+    if (laatstVerenigdDialoogSigRef.current === sig) return;
+    laatstVerenigdDialoogSigRef.current = sig;
+    mailVerenigdConceptBeheer.slaConceptOp(
+      {
+        id,
+        sleutel: `nieuw:${id}`,
+        titel: subject.trim() || t('Новий лист', 'Nieuw bericht'),
+        bronSoort: gekoppeldeGroepen.length ? 'groep' : 'nieuw',
+        doel: gekoppeldeGroepen.length ? 'groep' : 'bericht',
+        groepId: gekoppeldeGroepen[0]?.groepId || '',
+        extraGroepIds: gekoppeldeGroepen.slice(1).map((g) => g.groepId),
+        to,
+        cc,
+        bcc,
+        ontvangerAangepast: Boolean(to.trim() || cc.trim() || bcc.trim() || gekoppeldeGroepen.length),
+        onderwerp: schoonVerontreinigdeGroepOnderwerp(subject),
+        html: body,
+        accountId,
+        bijlagen: bijlagen.map((b) => ({
+          id: b.id,
+          filename: b.filename,
+          contentType: b.contentType,
+          data: b.data,
+          bytes: b.bytes,
+        })),
+      },
+      { spiegelGroepWerkStaat: false, zetAlsActief: false },
+    );
+  }, [open, to, cc, bcc, subject, body, gekoppeldeGroepen, bijlagen, accountId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Concept eerst in PostgreSQL (de server bewaart het meteen), daarna door de server naar Gmail gesynchroniseerd. 700 ms na de
   // laatste toets. Mislukt het (offline, server weg), dan opnieuw na 5 s, 10 s, 20 s … (max 60 s) en meteen bij `online`.
@@ -297,6 +459,7 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
     const seq = ++serverSaveSeq.current;
     setDraftSync('saving');
     let opnieuw = 0;
+    const vertragingMs = (!body.replace(/<[^>]*>/g, '').trim() && (cc.trim() || bcc.trim() || to.trim())) ? 160 : 700;
     const timer = window.setTimeout(async () => {
       const plainText = editorRef.current?.getPlainText() ?? '';
       try {
@@ -315,7 +478,7 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
         const wacht = Math.min(60_000, 5000 * 2 ** Math.min(4, foutTeller.current++));
         opnieuw = window.setTimeout(() => setPoging((n) => n + 1), wacht);
       }
-    }, 700);
+    }, vertragingMs);
     const online = () => setPoging((n) => n + 1);
     window.addEventListener('online', online);
     return () => { window.clearTimeout(timer); window.clearTimeout(opnieuw); window.removeEventListener('online', online); };
@@ -355,7 +518,7 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const heeftInhoud = Boolean(to.trim() || cc.trim() || bcc.trim() || subject.trim() || body.replace(/<[^>]*>/g, '').trim());
+  const heeftInhoud = Boolean(to.trim() || cc.trim() || bcc.trim() || subject.trim() || body.replace(/<[^>]*>/g, '').trim() || gekoppeldeGroepen.length > 0 || bijlagen.length > 0);
   // «Написати лист» = завжди чистий лист (1.6). Відкрили не зі стопки «Згорнуті», а в редакторі лишився попередній текст? Тоді
   // попередній лист уже збережено як чернетку (сервер + Gmail) — відокремлюємо його й починаємо новий з новим id.
   // 2.7: перехід в інший розділ (посилання поза вікном, «назад») — порожнє вікно закривається, з текстом іде в «Згорнуті» й «Чернетки».
@@ -366,7 +529,7 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
       const el = e.target as HTMLElement | null;
       if (!el || dialogRef.current?.contains(el)) return;
       // het gezamenlijke vensterdok en andere vensters zijn geen «navigatie weg»: wisselen tussen vensters laat de brief open
-      if (el.closest('.venster-dok, .venster[data-venster]')) return;
+      if (el.closest('.venster-dok, .venster[data-venster], [data-opstel-portaal], .mail-compose-zwevend, .mail-sidebar-groepen-sectie, .mail-rij-sleep-greep, [data-mail-touch-ghost]')) return;
       if (el.closest('a[href], [data-nav-item], nav button, .mail-sidebar-navigation button')) weg();
     };
     document.addEventListener('click', klik, true);
@@ -383,9 +546,225 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
     meet(); vv.addEventListener('resize', meet);
     return () => vv.removeEventListener('resize', meet);
   }, [open]);
-  // Вкладення нового листа (надсилаються разом із листом; у чернетці Gmail їх немає)
-  const [bijlagen, setBijlagen] = useState<Array<{ id: string; filename: string; contentType: string; data: string; bytes: number }>>([]);
   const bestandRef = useRef<HTMLInputElement | null>(null);
+  const groepCtx = useOpstelGroepContext(open, context, accountId);
+  const [gekozenKanaalSleutel, setGekozenKanaalSleutel] = useState('');
+  const [afzenderHandmatig, setAfzenderHandmatig] = useState(false);
+  const [suggestieVeld, setSuggestieVeld] = useState<'to' | 'cc' | 'bcc' | 'subject' | null>(null);
+  const [veldZoekTekst, setVeldZoekTekst] = useState('');
+  const actieveOntvangerSleepNu = useActieveOntvangerSleep();
+  useEffect(() => {
+    if (actieveOntvangerSleepNu) setShowCc(true);
+  }, [actieveOntvangerSleepNu]);
+  const [onderwerpPils, setOnderwerpPils] = useState<string[]>([]);
+  const [inhoudBlokDrop, setInhoudBlokDrop] = useState<{
+    titel: string;
+    berichten: MailOndubbeldBericht[];
+    kandidaten: GroepOntvangerDoel[];
+    sjabloon: OpstelGroepInhoudSjabloon;
+  } | null>(null);
+  const [bijlageGroepDrop, setBijlageGroepDrop] = useState<{
+    titel: string;
+    berichten: MailOndubbeldBericht[];
+    kandidaten: GroepOntvangerDoel[];
+  } | null>(null);
+  const [bijlageMenuOpen, setBijlageMenuOpen] = useState(false);
+  const [dropZoneActief, setDropZoneActief] = useState<MailOpstelDropZone | null>(null);
+
+  useEffect(() => {
+    if (!groepCtx.kanalen.length) return;
+    if (gekozenKanaalSleutel) {
+      const k = ontcijferAfzenderKeuze(gekozenKanaalSleutel, groepCtx.kanalen, groepCtx.aliassen);
+      if (k.kanaal || k.alias) return;
+    }
+    const defSleutel = bepaalStandaardAfzenderVoorBericht({
+      groepId: gekoppeldeGroepen[0]?.groepId || '',
+      kanalen: groepCtx.kanalen,
+      aliassen: groepCtx.aliassen,
+      fallbackKanaalSleutel: accountId,
+    });
+    if (defSleutel) setGekozenKanaalSleutel(defSleutel);
+  }, [groepCtx.kanalen, groepCtx.aliassen, gekoppeldeGroepen, accountId, gekozenKanaalSleutel]);
+
+  const actieveGroepOntvangers = useMemo(() => {
+    const gezien = new Set<string>();
+    const lijst: GroepOntvangerDoel[] = [];
+    for (const item of gekoppeldeGroepen) {
+      const kands = groepCtx.kandidatenPerGroep.get(item.groepId) || [];
+      const excl = new Set(item.uitgeslotenEmails);
+      for (const k of kands) {
+        if (excl.has(k.email)) continue;
+        const effEmail = item.aangepasteEmails?.[k.email] || k.email;
+        if (gezien.has(effEmail)) continue;
+        gezien.add(effEmail);
+        lijst.push({ ...k, email: effEmail });
+      }
+    }
+    return lijst;
+  }, [gekoppeldeGroepen, groepCtx.kandidatenPerGroep]);
+
+  const verplaatsOntvangerChip = useCallback(
+    (p: OntvangerSleepPayload, doelRol: OntvangerRol) => {
+      if (p.groepId) {
+        setGekoppeldeGroepen((prev) =>
+          prev.map((x) => {
+            if (x.groepId !== p.groepId) return x;
+            const origKey = Object.entries(x.aangepasteEmails || {}).find(([, v]) => v === p.email)?.[0] || p.email;
+            return x.uitgeslotenEmails.includes(origKey)
+              ? x
+              : { ...x, uitgeslotenEmails: [...x.uitgeslotenEmails, origKey] };
+          }),
+        );
+      } else if (p.rol !== doelRol) {
+        if (p.rol === 'to') setTo((cur) => verwijderOntvangerUitTekst(cur, p.email));
+        else if (p.rol === 'cc') setCc((cur) => verwijderOntvangerUitTekst(cur, p.email));
+        else setBcc((cur) => verwijderOntvangerUitTekst(cur, p.email));
+      }
+      if (doelRol === 'to') setTo((cur) => voegOntvangerToeAanTekst(cur, { naam: p.naam, email: p.email }));
+      else if (doelRol === 'cc') {
+        setShowCc(true);
+        setCc((cur) => voegOntvangerToeAanTekst(cur, { naam: p.naam, email: p.email }));
+      } else {
+        setShowCc(true);
+        setBcc((cur) => voegOntvangerToeAanTekst(cur, { naam: p.naam, email: p.email }));
+      }
+    },
+    [],
+  );
+
+  const gekoppeldeGroepIdsSet = useMemo(
+    () => new Set(gekoppeldeGroepen.map((g) => g.groepId)),
+    [gekoppeldeGroepen],
+  );
+
+  const wisselGekoppeldeGroep = useCallback((groepId: string) => {
+    if (!groepId) return;
+    setGekoppeldeGroepen((prev) => {
+      const bestaat = prev.some((g) => g.groepId === groepId);
+      const next = bestaat
+        ? prev.filter((g) => g.groepId !== groepId)
+        : [...prev, { groepId, modus: 'verborgen_bcc' as const, uitgeslotenEmails: [] }];
+      if (!bestaat && !afzenderHandmatig) {
+        const match = groepCtx.aliassen.find((a) => a.groepIds?.includes(groepId));
+        if (match) setGekozenKanaalSleutel(`alias:${match.id}`);
+      }
+      return next;
+    });
+  }, [afzenderHandmatig, groepCtx.aliassen]);
+
+  const behandelOpstelDrop = useCallback((zone: MailOpstelDropZone, payload: MailSleepPayload) => {
+    setDropZoneActief(null);
+    const info = bouwPayloadVoorMailSleep({
+      payload,
+      berichtPerId: groepCtx.berichtPerId,
+      berichtenPerGroep: groepCtx.berichtenPerGroep,
+      kandidatenPerGroep: groepCtx.kandidatenPerGroep,
+      groepen: groepCtx.groepen,
+      taal: lang,
+    });
+    if (zone === 'aan') {
+      if (info.groepId && groepCtx.groepen.some((g) => g.id === info.groepId)) {
+        setGekoppeldeGroepen((prev) =>
+          prev.some((x) => x.groepId === info.groepId)
+            ? prev
+            : [...prev, { groepId: info.groepId, modus: 'verborgen_bcc', uitgeslotenEmails: [] }],
+        );
+      } else if (info.kandidaten.length) {
+        const extra = info.kandidaten.map((k) => (k.naam ? `${k.naam} <${k.email}>` : k.email));
+        setTo((prev) => {
+          const cur = prev.trim();
+          const ex = new Set(cur.split(/[,;]/).map((s) => s.trim().toLowerCase()).filter(Boolean));
+          const nieuw = extra.filter((a) => !ex.has(a.toLowerCase()));
+          if (!nieuw.length) return prev;
+          return cur ? `${cur}, ${nieuw.join(', ')}` : nieuw.join(', ');
+        });
+      }
+      return;
+    }
+    if (zone === 'onderwerp') {
+      const lijst = info.onderwerpen.length
+        ? info.onderwerpen
+        : (info.groepId ? groepCtx.onderwerpenPerGroep.get(info.groepId) || [] : []);
+      if (lijst.length) {
+        setSubject(lijst[0]);
+        setOnderwerpPils(lijst.slice(0, 8));
+      } else if (info.titel) {
+        setSubject(info.titel);
+      }
+      return;
+    }
+    if (zone === 'inhoud') {
+      const html = bouwGroepInhoudHtml({
+        taal: lang,
+        titel: info.titel,
+        berichten: info.berichten,
+        kandidaten: info.kandidaten,
+        sjabloon: 'overzicht',
+      });
+      editorRef.current?.insertHtml(html);
+      setInhoudBlokDrop({
+        titel: info.titel,
+        berichten: info.berichten,
+        kandidaten: info.kandidaten,
+        sjabloon: 'overzicht',
+      });
+      return;
+    }
+    if (zone === 'bijlagen') {
+      setBijlageGroepDrop({
+        titel: info.titel,
+        berichten: info.berichten,
+        kandidaten: info.kandidaten,
+      });
+    }
+  }, [groepCtx, lang]);
+
+  useEffect(() => {
+    if (!open) return;
+    return mailGroepenWerkruimteBeheer.registreerOpstelDrop(behandelOpstelDrop);
+  }, [open, behandelOpstelDrop]);
+
+  const dropZoneAttrs = (zone: MailOpstelDropZone, baseClass: string) => ({
+    'data-mail-drop-opstel': zone,
+    className: `${baseClass} mail-nm-dropzone${dropZoneActief === zone ? ' is-drop-actief' : ''}`,
+    onDragOver: (e: ReactDragEvent<HTMLElement>) => {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      if (dropZoneActief !== zone) setDropZoneActief(zone);
+    },
+    onDragLeave: (e: ReactDragEvent<HTMLElement>) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node) && dropZoneActief === zone) {
+        setDropZoneActief(null);
+      }
+    },
+    onDrop: (e: ReactDragEvent<HTMLElement>) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setDropZoneActief(null);
+      mailGroepenWerkruimteBeheer.zetActieveSleep(null);
+      const pBijlage = leesBijlageSleepGegevens(e.dataTransfer);
+      zetActieveBijlageSleep(null);
+      if (pBijlage) {
+        void laadBijlageBlobVeilig({
+          context,
+          accountId: pBijlage.accountId || effectiefAccountId || accountId,
+          cacheAccountId: pBijlage.cacheAccountId,
+          messageId: pBijlage.messageId,
+          item: pBijlage.item,
+        })
+          .then((bron) => voegBijlagenToe([{ blob: bron.blob, filename: bron.filename, contentType: bron.contentType }]))
+          .catch(() => undefined);
+        return;
+      }
+      const files = [...(e.dataTransfer?.files || [])];
+      if (zone === 'bijlagen' && files.length > 0) {
+        void voegBijlagenToe(files.map((x) => ({ blob: x, filename: x.name, contentType: x.type })));
+        return;
+      }
+      const pSleep = leesMailSleepGegevens(e.dataTransfer);
+      if (pSleep) behandelOpstelDrop(zone, pSleep);
+    },
+  });
   // Lezen van de schijf gaat door shared/bestand-lezen.ts: `r.error` is een DOMException (NotReadableError…) die rauw naar
   // buiten vloog — de bijlage verdween dan zonder uitleg. Eigenaar 20.10.2026.
   const naarB64 = (blob: Blob) => leesBase64(blob);
@@ -407,17 +786,94 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
   };
   // «Переслати саме це вкладення» (3.2): новий чистий лист із цим файлом
   useEffect(() => {
-    const op = (e: Event) => {
-      const d = (e as CustomEvent<{ blob?: Blob; filename?: string; contentType?: string; subject?: string }>).detail;
+    const pasToe = (d: Partial<MailDoorstuurBijlageDetail> | undefined | null) => {
       if (!d?.blob) return;
+      (d as MailDoorstuurBijlageDetail).verbruikt = true;
       herstelRef.current = true;
       setTo(''); setCc(''); setBcc(''); setShowCc(false); setBody(''); setSubject(d.subject ? `Fwd: ${d.subject}` : `Fwd: ${d.filename || ''}`); setBijlagen([]);
       localDraftIdRef.current = '';
       void voegBijlagenToe([{ blob: d.blob, filename: d.filename || 'bijlage', contentType: d.contentType }]);
       setVerborgen(false); onOpen?.();
     };
+    const wachtend = neemWachtendeDoorstuurBijlage();
+    if (wachtend) pasToe(wachtend);
+    const op = (e: Event) => {
+      const d = (e as CustomEvent<MailDoorstuurBijlageDetail>).detail;
+      if (!d?.blob || d.verbruikt) return;
+      neemWachtendeDoorstuurBijlage();
+      pasToe(d);
+    };
     window.addEventListener('mail:compose-with-attachment', op);
     return () => window.removeEventListener('mail:compose-with-attachment', op);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Додати вкладення у вже відкриту чи згорнуту чернетку без скидання тексту й отримувачів
+  useEffect(() => {
+    const opBestaand = (e: Event) => {
+      const d = (e as CustomEvent<{ blob?: Blob; filename?: string; contentType?: string }>).detail;
+      if (!d?.blob) return;
+      herstelRef.current = true;
+      void voegBijlagenToe([{ blob: d.blob, filename: d.filename || 'bijlage', contentType: d.contentType }]);
+      setVerborgen(false);
+      onOpen?.();
+      vensterBeheer.naarVoren(NIEUW_BERICHT_VENSTER);
+    };
+    window.addEventListener(MAIL_OPSTEL_VOEG_BIJLAGE_EVENT, opBestaand);
+    return () => window.removeEventListener(MAIL_OPSTEL_VOEG_BIJLAGE_EVENT, opBestaand);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    const pasVoorafToe = (d: MailOpstelVoorafDetail) => {
+      herstelRef.current = true;
+      const prefillId = d.conceptId ? normaliseerConceptLokaalId(d.conceptId) : '';
+      localDraftIdRef.current = prefillId || '';
+      serverSaveSeq.current++;
+      serverOpRef.current = 0;
+      setServerOp(0);
+      bewaardRef.current = '';
+      laatstVerenigdDialoogSigRef.current = '';
+      setFailure('');
+      setWisVraag(false);
+      setKopOpen(true);
+      setTo(d.to || '');
+      const initCc = d.cc || '';
+      const initBcc = d.bcc || '';
+      setCc(initCc);
+      setBcc(initBcc);
+      setShowCc(Boolean((initCc || initBcc) && !smalScherm()));
+      setSubject(schoonVerontreinigdeGroepOnderwerp(d.onderwerp || ''));
+      setBody(d.html || '');
+      const prefillConcept = prefillId ? mailVerenigdConceptBeheer.zoekConceptOpId(prefillId) : null;
+      setBijlagen(
+        prefillConcept?.bijlagen?.length
+          ? prefillConcept.bijlagen.map((b) => ({
+              id: b.id,
+              filename: b.filename,
+              contentType: b.contentType,
+              data: b.data,
+              bytes: b.bytes,
+            }))
+          : [],
+      );
+      setGekoppeldeGroepen((d.groepIds || []).map((groepId) => ({ groepId, modus: d.modus || 'verborgen_bcc', uitgeslotenEmails: [] })));
+      setOnderwerpPils(d.onderwerpPils || []);
+      setInhoudBlokDrop(d.inhoudBlokDrop || null);
+      setBijlageGroepDrop(null);
+      setBijlageMenuOpen(false);
+      setSuggestieVeld(null);
+      setVerborgen(false);
+      onOpen?.();
+    };
+    const wachtend = neemWachtendeOpstelVooraf();
+    if (wachtend) pasVoorafToe(wachtend);
+    const opVooraf = (e: Event) => {
+      const d = (e as CustomEvent<MailOpstelVoorafDetail>).detail;
+      if (!d) return;
+      neemWachtendeOpstelVooraf();
+      pasVoorafToe(d);
+    };
+    window.addEventListener(MAAK_OPSTEL_VOORAF_EVENT, opVooraf);
+    return () => window.removeEventListener(MAAK_OPSTEL_VOORAF_EVENT, opVooraf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const herstelRef = useRef(false);
@@ -446,6 +902,7 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
     serverSaveSeq.current++;
     serverOpRef.current = 0; setServerOp(0); setLokaal('nee'); bewaardRef.current = '';
     setTo(''); setCc(''); setBcc(''); setShowCc(false); setSubject(''); setBody(''); setFailure(''); setDraftSync('idle'); setVerborgen(false);
+    setGekoppeldeGroepen([]); setOnderwerpPils([]); setInhoudBlokDrop(null); setBijlageGroepDrop(null); setBijlageMenuOpen(false); setSuggestieVeld(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   // 21.10.2026 (злитий стенд): het venster «Новий лист» doet mee in DE stapel van alle vensters (src/platform/vensters.tsx).
@@ -457,6 +914,8 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
   const ikVenster = vensters.find((v) => v.id === NIEUW_BERICHT_VENSTER);
   const wasOpenVoorStapel = useRef(false);
   useEffect(() => {
+    const openOfMin = Boolean(open || (heeftInhoud && !verborgen));
+    zetOpstelVensterOpen(openOfMin);
     const titel = subject.trim() || t('Новий лист', 'Nieuw bericht');
     const was = wasOpenVoorStapel.current; wasOpenVoorStapel.current = open;
     if (open) {
@@ -470,7 +929,10 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
     } else vensterBeheer.afmelden(NIEUW_BERICHT_VENSTER);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, heeftInhoud, subject, verborgen]);
-  useEffect(() => () => vensterBeheer.afmelden(NIEUW_BERICHT_VENSTER), []);
+  useEffect(() => () => {
+    zetOpstelVensterOpen(false);
+    vensterBeheer.afmelden(NIEUW_BERICHT_VENSTER);
+  }, []);
   // Klik in het dok (of Alt+Shift+W) haalt het geminimaliseerde venster naar voren → open als HERSTEL (dezelfde tekst).
   // Levende stand lezen (niet de momentopname van deze render): het minimaliseren hierboven gebeurde in dezelfde commit.
   useEffect(() => {
@@ -483,11 +945,54 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
   const gooiWeg = () => {
     const id = localDraftIdRef.current;
     wisConcept(scopeRef.current, id);
+    if (id) mailVerenigdConceptBeheer.wisConcept(id, true);
+    laatstVerenigdDialoogSigRef.current = '';
     localDraftIdRef.current = '';
     serverSaveSeq.current++;
     serverOpRef.current = 0; setServerOp(0); setLokaal('nee'); bewaardRef.current = '';
     void deleteDraftRemote(context, id).catch(() => undefined);
     setTo(''); setCc(''); setBcc(''); setShowCc(false); setSubject(''); setBody(''); setFailure(''); setDraftSync('idle');
+    setBijlagen([]); setGekoppeldeGroepen([]); setOnderwerpPils([]);
+  };
+
+  const pasVerenigdConceptInDialoogToe = (c: VerenigdMailConcept) => {
+    herstelRef.current = true;
+    localDraftIdRef.current = normaliseerConceptLokaalId(c.id);
+    serverSaveSeq.current++;
+    serverOpRef.current = c.serverOp || 0;
+    setServerOp(serverOpRef.current);
+    bewaardRef.current = '';
+    laatstVerenigdDialoogSigRef.current = '';
+    setFailure('');
+    setWisVraag(false);
+    setKopOpen(true);
+    setTo(c.to || '');
+    setCc(c.cc || '');
+    setBcc(c.bcc || '');
+    setShowCc(Boolean((c.cc || c.bcc) && !smalScherm()));
+    setSubject(schoonVerontreinigdeGroepOnderwerp(c.onderwerp || ''));
+    setBody(c.html || '');
+    setBijlagen(
+      c.bijlagen.map((b) => ({
+        id: b.id,
+        filename: b.filename,
+        contentType: b.contentType,
+        data: b.data,
+        bytes: b.bytes,
+      })),
+    );
+    const groepIds = [c.groepId, ...(c.extraGroepIds || [])].filter(Boolean);
+    setGekoppeldeGroepen(
+      groepIds.map((groepId) => ({
+        groepId,
+        modus: c.modus === 'persoonlijk_1op1' ? 'persoonlijk_1op1' : c.modus === 'open_cc' ? 'cc' : 'verborgen_bcc',
+        uitgeslotenEmails: c.uitgeslotenEmails || [],
+        ...(Object.keys(c.aangepasteEmails || {}).length ? { aangepasteEmails: { ...c.aangepasteEmails } } : {}),
+      })),
+    );
+    setOnderwerpPils(c.onderwerpPils || []);
+    if (c.vasteAfzenderKanaal) setGekozenKanaalSleutel(c.vasteAfzenderKanaal);
+    lokaalSchrijvenRef.current();
   };
   // ---- Toegankelijkheid (recensie 21.10.2026; WCAG 2.1.2, 2.4.3, 2.4.11, 4.1.2, 4.1.3) ------------------------------------
   // Stapel: bovenaan = aria-modal en Tab blijft in de brief (de achtergrond bedekt de pagina); onder een MODAAL venster = inert
@@ -570,6 +1075,12 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
     setSubject('');
     setBody('');
     setFailure('');
+    setGekoppeldeGroepen([]);
+    setOnderwerpPils([]);
+    setInhoudBlokDrop(null);
+    setBijlageGroepDrop(null);
+    setBijlageMenuOpen(false);
+    setSuggestieVeld(null);
   };
 
   // _ = згорнути (лишається у стопці «Згорнуті» та в «Чернетках»); × = закрити (чернетка лишається в «Чернетках», без плашки).
@@ -587,6 +1098,8 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
   const finishCompose = () => {
     const finishedId = localDraftIdRef.current;
     wisConcept(scopeRef.current, finishedId);
+    if (finishedId) mailVerenigdConceptBeheer.wisConcept(finishedId, true);
+    laatstVerenigdDialoogSigRef.current = '';
     localDraftIdRef.current = '';
     serverOpRef.current = 0; setServerOp(0); setLokaal('nee');
     void deleteDraftRemote(context, finishedId).catch(() => undefined);
@@ -603,20 +1116,163 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
     if (uitEditor) return uitEditor;
     try { return (new DOMParser().parseFromString(String(body || ''), 'text/html').body.textContent || '').trim(); } catch { return ''; }
   };
-  const payload = () => ({ to, cc, bcc, subject, html: body, plainText: leesPlatteTekst(), accountId, localId: localDraftIdRef.current, ...(bijlagen.length ? { attachments: bijlagen.map(({ filename, contentType, data }) => ({ filename, contentType, data })) } : {}) });
+  const afzenderKeuze = ontcijferAfzenderKeuze(gekozenKanaalSleutel, groepCtx.kanalen, groepCtx.aliassen);
+  const effectiefAccountId = afzenderKeuze.accountId || accountId;
+  const payload = () => ({
+    to,
+    cc,
+    bcc,
+    subject,
+    html: body,
+    plainText: leesPlatteTekst(),
+    accountId: effectiefAccountId,
+    localId: localDraftIdRef.current,
+    ...(afzenderKeuze.fromAliasEmail
+      ? {
+          fromAliasEmail: afzenderKeuze.fromAliasEmail,
+          ...(afzenderKeuze.fromDisplayName ? { fromDisplayName: afzenderKeuze.fromDisplayName } : {}),
+        }
+      : {}),
+    ...(bijlagen.length ? { attachments: bijlagen.map(({ filename, contentType, data }) => ({ filename, contentType, data })) } : {}),
+  });
+
+  const vervangLaatsteToken = (bron: string, nieuwAdres: string): string => {
+    const idx = Math.max(bron.lastIndexOf(','), bron.lastIndexOf(';'));
+    const prefix = idx >= 0 ? `${bron.slice(0, idx + 1).trimEnd()} ` : '';
+    return `${prefix}${nieuwAdres}, `;
+  };
+
+  const kiesSuggestieGroep = (groepId: string, veld: 'to' | 'cc' | 'bcc') => {
+    const modus: OpstelGroepBezorgModus = veld === 'cc' ? 'cc' : veld === 'bcc' ? 'verborgen_bcc' : 'verborgen_bcc';
+    setGekoppeldeGroepen((prev) =>
+      prev.some((x) => x.groepId === groepId) ? prev : [...prev, { groepId, modus, uitgeslotenEmails: [] }],
+    );
+    if (!afzenderHandmatig) {
+      const match = groepCtx.aliassen.find((a) => a.groepIds?.includes(groepId));
+      if (match) setGekozenKanaalSleutel(`alias:${match.id}`);
+    }
+    const wisLaatsteDeel = (cur: string) => {
+      const idx = Math.max(cur.lastIndexOf(','), cur.lastIndexOf(';'));
+      return idx >= 0 ? cur.slice(0, idx).trim() : '';
+    };
+    if (veld === 'to') setTo(wisLaatsteDeel);
+    else if (veld === 'cc') setCc(wisLaatsteDeel);
+    else setBcc(wisLaatsteDeel);
+    setVeldZoekTekst('');
+    setSuggestieVeld(null);
+  };
+
+  const kiesSuggestieContact = (contact: OpstelContactSuggestie, veld: 'to' | 'cc' | 'bcc') => {
+    const adres = contact.naam ? `${contact.naam} <${contact.email}>` : contact.email;
+    if (veld === 'to') setTo((cur) => vervangLaatsteToken(cur, adres));
+    else if (veld === 'cc') setCc((cur) => vervangLaatsteToken(cur, adres));
+    else setBcc((cur) => vervangLaatsteToken(cur, adres));
+    setVeldZoekTekst('');
+    setSuggestieVeld(null);
+  };
+
+  const toGeldig = !to.trim() || adressenGeldig(to);
+  const heeftOntvangers = Boolean((to.trim() && adressenGeldig(to)) || (cc.trim() && adressenGeldig(cc)) || (bcc.trim() && adressenGeldig(bcc)) || actieveGroepOntvangers.length > 0);
+
+  const verstuurGroep = async (geplandOpMs?: number): Promise<boolean> => {
+    const plainText = leesPlatteTekst();
+    const primaire = gekoppeldeGroepen[0];
+    if (!primaire || !actieveGroepOntvangers.length) return false;
+    const apiModus =
+      primaire.modus === 'persoonlijk_1op1'
+        ? 'persoonlijk_1op1'
+        : primaire.modus === 'aan' || primaire.modus === 'cc'
+          ? 'open_cc'
+          : 'verborgen_bcc';
+    if (apiModus === 'open_cc' && actieveGroepOntvangers.length > OPEN_CC_VEILIGE_GRENS) {
+      const foutTekst = t(
+        `Відкрита копія заблокована для понад ${OPEN_CC_VEILIGE_GRENS} адрес. Оберіть «Приховано (BCC)» або «Персонально 1-на-1».`,
+        `Open kopie geblokkeerd boven ${OPEN_CC_VEILIGE_GRENS} adressen. Kies BCC of 1-op-1.`,
+      );
+      setFailure(foutTekst);
+      if (geplandOpMs) throw new Error(foutTekst);
+      return false;
+    }
+    const extraAdressen: GroepOntvangerDoel[] = [];
+    const rolPerEmail: Record<string, 'to' | 'cc' | 'bcc'> = {};
+    const standaardRol: 'to' | 'cc' | 'bcc' = apiModus === 'open_cc' ? 'cc' : 'bcc';
+    for (const o of actieveGroepOntvangers) rolPerEmail[o.email.toLowerCase()] = standaardRol;
+    const gezien = new Set(actieveGroepOntvangers.map((o) => o.email));
+    for (const [veldRol, rawBron] of [['to', to], ['cc', cc], ['bcc', bcc]] as const) {
+      for (const deel of rawBron.split(/[,;]/)) {
+        const parsed = trekAdresEnNaam(deel);
+        if (!parsed.email) continue;
+        rolPerEmail[parsed.email.toLowerCase()] = veldRol;
+        if (!gezien.has(parsed.email)) {
+          gezien.add(parsed.email);
+          extraAdressen.push({ email: parsed.email, naam: parsed.naam, bronKanaalSleutel: gekozenKanaalSleutel });
+        }
+      }
+    }
+    const uitgeslotenAlle = [...new Set(gekoppeldeGroepen.flatMap((g) => g.uitgeslotenEmails))];
+    const resp = await api.post('/api/owner/mail/groepen/verzenden', {
+      ...mailGroepVerzoekContext(),
+      groepId: primaire.groepId,
+      extraGroepIds: gekoppeldeGroepen.slice(1).map((g) => g.groepId),
+      modus: apiModus,
+      onderwerp: subject.trim() || t('(без теми)', '(geen onderwerp)'),
+      tekst: plainText || subject.trim() || ' ',
+      html: body,
+      uitgeslotenEmails: uitgeslotenAlle,
+      vasteAfzenderKanaalSleutel: afzenderKeuze.kanaalSleutel || gekozenKanaalSleutel,
+      ...(afzenderKeuze.fromAliasEmail
+        ? {
+            fromAliasEmail: afzenderKeuze.fromAliasEmail,
+            ...(afzenderKeuze.fromDisplayName ? { fromDisplayName: afzenderKeuze.fromDisplayName } : {}),
+          }
+        : {}),
+      ...(apiModus !== 'persoonlijk_1op1' ? { rolPerEmail } : {}),
+      ...(geplandOpMs && geplandOpMs > Date.now() ? { geplandOp: Math.floor(geplandOpMs), directUitvoeren: false } : { directUitvoeren: true }),
+      ontvangers: [...actieveGroepOntvangers, ...extraAdressen],
+      ...(bijlagen.length ? { attachments: bijlagen.map(({ filename, contentType, data }) => ({ filename, contentType, data })) } : {}),
+    });
+    const d = (resp.data || {}) as { ok?: boolean };
+    if (!d.ok) {
+      const foutTekst = t('Не вдалося надіслати лист групі. Текст збережено.', 'Groepsbericht verzenden mislukt. Tekst blijft bewaard.');
+      setFailure(foutTekst);
+      if (geplandOpMs) throw new Error(foutTekst);
+      return false;
+    }
+    emitCanonicalNotice({
+      text: geplandOpMs
+        ? t(`Груповий лист заплановано на ${new Date(geplandOpMs).toLocaleString('uk-UA')}`, `Groepsbericht gepland op ${new Date(geplandOpMs).toLocaleString('nl-BE')}`)
+        : t(`Груповий лист надіслано (${actieveGroepOntvangers.length + extraAdressen.length})`, `Groepsbericht verzonden (${actieveGroepOntvangers.length + extraAdressen.length})`),
+      kind: 'success',
+      source: 'mail',
+    });
+    finishCompose();
+    return true;
+  };
 
   const send = async () => {
     const plainText = leesPlatteTekst();
-    if (!accountId || sending || !adressenGeldig(to) || (!plainText && !bijlagen.length)) return;
+    const heeftTekstOfBijlage = Boolean(plainText || bijlagen.length || body.replace(/<[^>]*>/g, '').trim());
+    if (!effectiefAccountId || sending || !toGeldig || !heeftOntvangers || !heeftTekstOfBijlage) return;
     setSending(true);
     setFailure('');
     if (!requestIdRef.current) requestIdRef.current = newRequestId();
     lokaalSchrijven();
+
+    if (gekoppeldeGroepen.length > 0 && actieveGroepOntvangers.length > 0) {
+      try {
+        await verstuurGroep();
+      } catch {
+        setFailure(t('Помилка під час надсилання групі. Текст збережено.', 'Fout bij verzenden aan groep. Tekst blijft bewaard.'));
+      }
+      setSending(false);
+      return;
+    }
+
     const p = payload();
     const uitkomst = await verzendNieuwBerichtOpAchtergrond({
       lang,
       context,
-      accountId,
+      accountId: effectiefAccountId,
       localId: p.localId,
       to: p.to,
       cc: p.cc,
@@ -624,6 +1280,12 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
       subject: p.subject,
       html: p.html,
       plainText: p.plainText,
+      ...(afzenderKeuze.fromAliasEmail
+        ? {
+            fromAliasEmail: afzenderKeuze.fromAliasEmail,
+            ...(afzenderKeuze.fromDisplayName ? { fromDisplayName: afzenderKeuze.fromDisplayName } : {}),
+          }
+        : {}),
       attachments: p.attachments,
       requestId: requestIdRef.current,
     });
@@ -637,11 +1299,16 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
 
   const scheduleSend = async (at: number) => {
     const plainText = editorRef.current?.getPlainText().trim() || '';
-    if (!accountId || sending || !to.trim() || !plainText) throw new Error('MAIL_RECIPIENT_REQUIRED');
+    const heeftTekstOfBijlage = Boolean(plainText || bijlagen.length || body.replace(/<[^>]*>/g, '').trim());
+    if (!effectiefAccountId || sending || !toGeldig || !heeftOntvangers || !heeftTekstOfBijlage) throw new Error('MAIL_RECIPIENT_REQUIRED');
     setSending(true);
     setFailure('');
     try {
       if (!requestIdRef.current) requestIdRef.current = newRequestId();
+      if (gekoppeldeGroepen.length > 0 && actieveGroepOntvangers.length > 0) {
+        await verstuurGroep(at);
+        return;
+      }
       await scheduleRemote(context, payload(), at, requestIdRef.current);
       emitCanonicalNotice({ text: t(`Лист заплановано на ${new Date(at).toLocaleString('uk-UA')}`, `Bericht gepland op ${new Date(at).toLocaleString('nl-BE')}`), kind: 'success', source: 'mail' });
       finishCompose();
@@ -679,6 +1346,27 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
             : undefined
         }
         onClick={event => event.stopPropagation()}
+        onDragOver={(e) => {
+          if (!heeftBijlageSleepInDragEvent(e)) return;
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+        }}
+        onDrop={(e) => {
+          const pBijlage = leesBijlageSleepGegevens(e.dataTransfer);
+          if (!pBijlage) return;
+          e.preventDefault();
+          e.stopPropagation();
+          zetActieveBijlageSleep(null);
+          void laadBijlageBlobVeilig({
+            context,
+            accountId: pBijlage.accountId || effectiefAccountId || accountId,
+            cacheAccountId: pBijlage.cacheAccountId,
+            messageId: pBijlage.messageId,
+            item: pBijlage.item,
+          })
+            .then((bron) => voegBijlagenToe([{ blob: bron.blob, filename: bron.filename, contentType: bron.contentType }]))
+            .catch(() => undefined);
+        }}
         onPointerDownCapture={() => { if (stapelBoven(vensters)?.id !== NIEUW_BERICHT_VENSTER) vensterBeheer.naarVoren(NIEUW_BERICHT_VENSTER); }}
         data-bovenaan={stapelBoven(vensters)?.id === NIEUW_BERICHT_VENSTER ? '1' : '0'}
       >
@@ -690,7 +1378,10 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
         <span className="mail-new-message-resize mail-new-message-resize-nw" onMouseDown={startResize('nw')} onPointerDown={startResize('nw')} />
         <span className="mail-new-message-resize mail-new-message-resize-se" onMouseDown={startResize('se')} onPointerDown={startResize('se')} />
         <span className="mail-new-message-resize mail-new-message-resize-sw" onMouseDown={startResize('sw')} onPointerDown={startResize('sw')} />
-        <header>
+        <header className={!groot ? 'mail-nm-sleepbare-kop' : undefined} data-nm-sleep-kop="1" onPointerDown={startMove}>
+          <span className="mail-nm-sleep-greep" aria-hidden="true">
+            <GripVertical size={15} />
+          </span>
           <Mail aria-hidden="true" />
           <strong>{t('Новий лист', 'Nieuw bericht')}</strong>
           <span className="mail-nm-venster-knoppen">
@@ -700,19 +1391,111 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
           </span>
         </header>
         {/* 1.2: після введення шапка згортається в один рядок; клік або Tab — знову всі поля */}
-        {(!kopOpen || (klavier && !kopNaar && !document.activeElement?.closest('[data-nm-kop]'))) && to.trim() ? <button type="button" className="mail-nm-kop-kort" onClick={() => { setKopNaar('aan'); setKopOpen(true); }} onFocus={(e) => { const van = e.relatedTarget as Node | null; setKopNaar(van && dialogRef.current?.contains(van) && (e.currentTarget.compareDocumentPosition(van) & Node.DOCUMENT_POSITION_FOLLOWING) ? 'onderwerp' : 'aan'); setKopOpen(true); }} data-nm-kop-kort aria-label={t('Змінити отримувачів і тему', 'Ontvangers en onderwerp wijzigen')}>
+        {(!kopOpen || (klavier && !kopNaar && !document.activeElement?.closest('[data-nm-kop]'))) && (to.trim() || gekoppeldeGroepen.length > 0) && !gekoppeldeGroepen.length && !cc.trim() && !bcc.trim() && !suggestieVeld ? <button type="button" className="mail-nm-kop-kort" onClick={() => { setKopNaar('aan'); setKopOpen(true); }} onFocus={(e) => { const van = e.relatedTarget as Node | null; setKopNaar(van && dialogRef.current?.contains(van) && (e.currentTarget.compareDocumentPosition(van) & Node.DOCUMENT_POSITION_FOLLOWING) ? 'onderwerp' : 'aan'); setKopOpen(true); }} data-nm-kop-kort aria-label={t('Змінити отримувачів і тему', 'Ontvangers en onderwerp wijzigen')}>
           <span><b>{t('Кому', 'Aan')}:</b> {to}{cc.trim() ? ` · Cc: ${cc}` : ''}{bcc.trim() ? ` · Bcc: ${bcc}` : ''}</span>
           <span><b>{t('Тема', 'Onderwerp')}:</b> {subject.trim() || t('(без теми)', '(geen onderwerp)')}</span>
         </button>
-        : <div className="mail-nm-kop" data-nm-kop onBlur={(e) => { const naar = e.relatedTarget as Node | null; /* згортати лише коли фокус перейшов на інший елемент цього вікна (текст листа, кнопки), а не зник через перемальовування */ if (adressenGeldig(to) && naar && dialogRef.current?.contains(naar) && naar !== dialogRef.current && !e.currentTarget.contains(naar)) setKopOpen(false); }}>
-        <div className="mail-new-message-field mail-nm-aan">
+        : <div className="mail-nm-kop" data-nm-kop onBlur={(e) => { const naar = e.relatedTarget as Node | null; /* згортати лише коли фокус перейшов на інший елемент цього вікна (текст листа, кнопки), а не зник через перемальовування */ if (adressenGeldig(to) && !gekoppeldeGroepen.length && !cc.trim() && !bcc.trim() && !suggestieVeld && naar && dialogRef.current?.contains(naar) && naar !== dialogRef.current && !e.currentTarget.contains(naar)) setKopOpen(false); }}>
+        <MailVerenigdeOpstelBalk
+          taal={lang}
+          compact
+          actiefConceptId={localDraftIdRef.current}
+          heeftInhoud={heeftInhoud}
+          onKiesConcept={pasVerenigdConceptInDialoogToe}
+          onSamengevoegd={pasVerenigdConceptInDialoogToe}
+          onNieuwConcept={() => {
+            lokaalSchrijvenRef.current();
+            const nieuw = mailVerenigdConceptBeheer.startNieuwParallelConcept({
+              sleutel: `parallel:nieuw:${Date.now()}`,
+              titel: t('Новий лист', 'Nieuw bericht'),
+              bronSoort: 'nieuw',
+              accountId: effectiefAccountId,
+            });
+            localDraftIdRef.current = nieuw.id;
+            serverSaveSeq.current++;
+            serverOpRef.current = 0;
+            setServerOp(0);
+            bewaardRef.current = '';
+            laatstVerenigdDialoogSigRef.current = '';
+            reset();
+            setBijlagen([]);
+            aanInputRef.current?.focus();
+          }}
+          onWisHuidig={() => setWisVraag(true)}
+        />
+        <OpstelAfzenderRij
+          taal={lang}
+          kanalen={groepCtx.kanalen}
+          aliassen={groepCtx.aliassen}
+          groepen={groepCtx.groepen}
+          groepContextId={gekoppeldeGroepen[0]?.groepId || ''}
+          gekozenKanaalSleutel={gekozenKanaalSleutel}
+          opKiesKanaal={(sl) => {
+            setAfzenderHandmatig(true);
+            setGekozenKanaalSleutel(sl);
+          }}
+        />
+        <div {...dropZoneAttrs('aan', 'mail-new-message-field mail-nm-aan')}>
           <label htmlFor="mail-nm-aan">{t('Кому', 'Aan')}</label>
-          <input id="mail-nm-aan" type="text" inputMode="email" autoComplete="email" value={to} onChange={event => setTo(event.target.value)} placeholder="name@example.com" autoFocus={kopOpen && !to} onFocus={() => setAanVerlaten(false)} onBlurCapture={() => setAanVerlaten(true)} aria-invalid={aanVerlaten && to.trim() !== '' && !adressenGeldig(to) ? true : undefined} aria-describedby={aanVerlaten && to.trim() !== '' && !adressenGeldig(to) ? 'mail-nm-aan-fout' : undefined} />
+          <MailOntvangerChipsRij
+            taal={lang}
+            rol="to"
+            value={to}
+            inputId="mail-nm-aan"
+            inputRef={aanInputRef}
+            placeholder={t('name@example.com або група…', 'name@example.com of groep…')}
+            autoFocus={kopOpen && !to && !gekoppeldeGroepen.length}
+            onZoekTekstChange={setVeldZoekTekst}
+            onChange={eventVal => { setTo(eventVal); setSuggestieVeld('to'); }}
+            onDropOntvanger={verplaatsOntvangerChip}
+            onInputFocus={() => { setAanVerlaten(false); if (groepCtx.groepen.length || groepCtx.contactSuggesties.length) setSuggestieVeld('to'); }}
+            onInputBlurCapture={() => setAanVerlaten(true)}
+            renderInput={(attrs) => (
+              <input
+                {...attrs}
+                id="mail-nm-aan"
+                aria-invalid={aanVerlaten && to.trim() !== '' && !adressenGeldig(to) ? true : undefined}
+                aria-describedby={aanVerlaten && to.trim() !== '' && !adressenGeldig(to) ? 'mail-nm-aan-fout' : undefined}
+              />
+            )}
+          />
           {aanVerlaten && to.trim() !== '' && !adressenGeldig(to) && <small id="mail-nm-aan-fout" className="mail-nm-aan-fout" role="status">{t('Неповна адреса — приклад: name@example.com', 'Onvolledig adres — bijvoorbeeld: name@example.com')}</small>}
-          {/* 21.10 (телефон): Cc/Bcc типово сховані за «Cc/Bcc»; розгорнуті — кнопка «згорнути»; згорнуті з адресами — компактний рядок */}
-          {!showCc && !(cc.trim() || bcc.trim()) && <button type="button" className="mail-new-message-cc-toggle" onClick={() => { ccFocusRef.current = 'veld'; setShowCc(true); }} data-nm-kopie aria-expanded={false} aria-label={t('Показати поля «Копія» і «Прихована копія» (Cc/Bcc)', 'Velden Cc en Bcc tonen')}>Cc/Bcc</button>}
-          {showCc && <button type="button" className="mail-new-message-cc-toggle mail-nm-cc-dicht" onClick={() => { ccFocusRef.current = 'knop'; setShowCc(false); }} data-nm-kopie-dicht aria-expanded={true} aria-controls="mail-nm-cc-velden" aria-label={t('Згорнути Cc/Bcc', 'Cc/Bcc inklappen')} title={t('Згорнути Cc/Bcc', 'Cc/Bcc inklappen')}><ChevronUp aria-hidden="true" /></button>}
+          <span className="mail-nm-aan-acties">
+            <OpstelGroepKiezerKnop
+              taal={lang}
+              groepen={groepCtx.groepen}
+              kandidatenPerGroep={groepCtx.kandidatenPerGroep}
+              gekoppeldeIds={gekoppeldeGroepIdsSet}
+              eigenLogos={groepCtx.eigenLogos}
+              opWisselGroep={wisselGekoppeldeGroep}
+            />
+            {/* 21.10 (телефон): Cc/Bcc типово сховані за «Cc/Bcc»; розгорнуті — кнопка «згорнути»; згорнуті з адресами — компактний рядок */}
+            {!showCc && !(cc.trim() || bcc.trim()) && <button type="button" className="mail-new-message-cc-toggle" onClick={() => { ccFocusRef.current = 'veld'; setShowCc(true); }} data-nm-kopie aria-expanded={false} aria-label={t('Показати поля «Копія» і «Прихована копія» (Cc/Bcc)', 'Velden Cc en Bcc tonen')}>Cc/Bcc</button>}
+            {showCc && <button type="button" className="mail-new-message-cc-toggle mail-nm-cc-dicht" onClick={() => { ccFocusRef.current = 'knop'; setShowCc(false); }} data-nm-kopie-dicht aria-expanded={true} aria-controls="mail-nm-cc-velden" aria-label={t('Згорнути Cc/Bcc', 'Cc/Bcc inklappen')} title={t('Згорнути Cc/Bcc', 'Cc/Bcc inklappen')}><ChevronUp aria-hidden="true" /></button>}
+          </span>
         </div>
+        <OpstelGekoppeldeGroepenBalk
+          taal={lang}
+          gekoppeldeGroepen={gekoppeldeGroepen}
+          groepen={groepCtx.groepen}
+          kandidatenPerGroep={groepCtx.kandidatenPerGroep}
+          eigenLogos={groepCtx.eigenLogos}
+          opWijzigModus={(gid, modus) => setGekoppeldeGroepen((prev) => prev.map((x) => (x.groepId === gid ? { ...x, modus } : x)))}
+          opWisselUitsluiting={(gid, email) => setGekoppeldeGroepen((prev) => prev.map((x) => (x.groepId !== gid ? x : { ...x, uitgeslotenEmails: x.uitgeslotenEmails.includes(email) ? x.uitgeslotenEmails.filter((e) => e !== email) : [...x.uitgeslotenEmails, email] })))}
+          opWijzigLidEmail={(gid, oudEmail, nieuwEmail) =>
+            setGekoppeldeGroepen((prev) =>
+              prev.map((x) =>
+                x.groepId !== gid
+                  ? x
+                  : {
+                      ...x,
+                      aangepasteEmails: { ...(x.aangepasteEmails || {}), [oudEmail]: nieuwEmail },
+                    },
+              ),
+            )
+          }
+          opVerwijderGroep={(gid) => setGekoppeldeGroepen((prev) => prev.filter((x) => x.groepId !== gid))}
+        />
         {!showCc && (cc.trim() || bcc.trim()) ? (
           <button type="button" className="mail-nm-cc-kort" onClick={() => { ccFocusRef.current = 'veld'; setShowCc(true); }} data-nm-cc-kort aria-expanded={false} aria-label={t('Змінити Cc/Bcc', 'Cc/Bcc wijzigen')}>
             {cc.trim() ? <span><b>Cc:</b> {cc}</span> : null}{bcc.trim() ? <span><b>Bcc:</b> {bcc}</span> : null}
@@ -720,33 +1503,101 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
         ) : null}
         {showCc && (
           <div id="mail-nm-cc-velden" className="mail-nm-cc-velden" data-nm-cc-velden>
-            <label className="mail-new-message-field">
+            <div className="mail-new-message-field">
               <span>Cc</span>
-              <input value={cc} inputMode="email" autoComplete="email" onChange={event => setCc(event.target.value)} />
-            </label>
-            <label className="mail-new-message-field">
+              <MailOntvangerChipsRij
+                taal={lang}
+                rol="cc"
+                value={cc}
+                inputRef={ccInputRef}
+                ariaLabel="Cc"
+                placeholder={t('Копія (Cc)…', 'Kopie (Cc)…')}
+                onZoekTekstChange={setVeldZoekTekst}
+                onInputFocus={() => setSuggestieVeld('cc')}
+                onChange={eventVal => { setCc(eventVal); setSuggestieVeld('cc'); }}
+                onDropOntvanger={verplaatsOntvangerChip}
+              />
+            </div>
+            <div className="mail-new-message-field">
               <span>Bcc</span>
-              <input value={bcc} inputMode="email" autoComplete="email" onChange={event => setBcc(event.target.value)} />
-            </label>
+              <MailOntvangerChipsRij
+                taal={lang}
+                rol="bcc"
+                value={bcc}
+                inputRef={bccInputRef}
+                ariaLabel="Bcc"
+                placeholder={t('Прихована копія (Bcc)…', 'Verborgen (Bcc)…')}
+                onZoekTekstChange={setVeldZoekTekst}
+                onInputFocus={() => setSuggestieVeld('bcc')}
+                onChange={eventVal => { setBcc(eventVal); setSuggestieVeld('bcc'); }}
+                onDropOntvanger={verplaatsOntvangerChip}
+              />
+            </div>
           </div>
         )}
-        <label className="mail-new-message-field">
+        <label {...dropZoneAttrs('onderwerp', 'mail-new-message-field')}>
           <span>{t('Тема', 'Onderwerp')}</span>
-          <input value={subject} data-nm-onderwerp onChange={event => setSubject(event.target.value)} onKeyDown={event => { /* №12: Tab із «Тема» — одразу в текст листа, а не через 10 кнопок форматування */ if (event.key === 'Tab' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey) { event.preventDefault(); editorRef.current?.focus(); } }} />
+          <input ref={onderwerpInputRef} value={subject} data-nm-onderwerp onFocus={() => { if (groepCtx.onderwerpSuggesties.length) setSuggestieVeld('subject'); }} onChange={event => { setSubject(event.target.value); setSuggestieVeld('subject'); }} onKeyDown={event => { /* №12: Tab із «Тема» — одразу в текст листа, а не через 10 кнопок форматування */ if (event.key === 'Tab' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey) { event.preventDefault(); setSuggestieVeld(null); editorRef.current?.focus(); } }} />
         </label>
+        {onderwerpPils.length > 0 && (
+          <div className="mail-opstel-onderwerp-pils" data-opstel-onderwerp-pils="1">
+            {onderwerpPils.map((ond) => (
+              <button
+                key={ond}
+                type="button"
+                className="mail-opstel-onderwerp-pil"
+                aria-pressed={subject === ond}
+                onClick={() => setSubject(ond)}
+              >
+                {ond}
+              </button>
+            ))}
+          </div>
+        )}
         </div>}
-        <div className="mail-nm-editor">
+        {inhoudBlokDrop && (
+          <OpstelGroepInhoudBalk
+            taal={lang}
+            titel={inhoudBlokDrop.titel}
+            sjabloon={inhoudBlokDrop.sjabloon}
+            opWisselSjabloon={(sjabloon) => {
+              const html = bouwGroepInhoudHtml({
+                taal: lang,
+                titel: inhoudBlokDrop.titel,
+                berichten: inhoudBlokDrop.berichten,
+                kandidaten: inhoudBlokDrop.kandidaten,
+                sjabloon,
+              });
+              setBody(html);
+              setInhoudBlokDrop({ ...inhoudBlokDrop, sjabloon });
+            }}
+            opSluit={() => setInhoudBlokDrop(null)}
+          />
+        )}
+        <div {...dropZoneAttrs('inhoud', 'mail-nm-editor')}>
         <MailComposeEditor
           ref={editorRef}
           lang={lang}
           value={body}
           onChange={setBody}
-          placeholder={t('Напишіть лист…', 'Schrijf een bericht…')}
+          placeholder={t('Напишіть лист або перетягніть групу сюди…', 'Schrijf een bericht of sleep een groep hierheen…')}
           onRequestImage={() => imageInputRef.current?.click()}
         />
         {/* кнопка в куті редактора: увесь текст одразу (вікно росте й прокручується) ↔ прокрутка всередині редактора */}
         <button type="button" className="mail-nm-hoek" aria-pressed={heelTekst} title={heelTekst ? t('Прокрутка всередині редактора', 'Scrollen in de editor') : t('Показати весь текст', 'Hele tekst tonen')} aria-label={heelTekst ? t('Прокрутка всередині редактора', 'Scrollen in de editor') : t('Показати весь текст', 'Hele tekst tonen')} onClick={() => setHeelTekst(v => { zetVlag('mail-nm-heel-tekst', !v); return !v; })} data-nm-heel-tekst><ChevronsUpDown /></button>
         </div>
+        {bijlageGroepDrop && (
+          <OpstelGroepBijlageKeuze
+            taal={lang}
+            titel={bijlageGroepDrop.titel}
+            berichten={bijlageGroepDrop.berichten}
+            kandidaten={bijlageGroepDrop.kandidaten}
+            context={context}
+            accountId={effectiefAccountId}
+            opVoegBijlagenToe={voegBijlagenToe}
+            opSluit={() => setBijlageGroepDrop(null)}
+          />
+        )}
         <input ref={imageInputRef} type="file" accept="image/*" hidden onChange={event => {
           const file = event.target.files?.[0];
           event.target.value = '';
@@ -768,9 +1619,8 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
         />}
         {bijlagen.length > 0 && <ul className="mail-nm-bijlagen" aria-label={t('Вкладення', 'Bijlagen')}>{bijlagen.map((b) => <li key={b.id}><Paperclip aria-hidden="true" /><span>{b.filename}</span><small>{b.bytes > 1048576 ? `${(b.bytes / 1048576).toFixed(1)} МБ` : `${Math.max(1, Math.round(b.bytes / 1024))} КБ`}</small><button type="button" aria-label={t(`Прибрати ${b.filename}`, `${b.filename} verwijderen`)} onClick={() => setBijlagen((o) => o.filter((x) => x.id !== b.id))}><X aria-hidden="true" /></button></li>)}</ul>}
         <input ref={bestandRef} type="file" multiple hidden onChange={(e) => { const f = [...(e.target.files || [])]; e.target.value = ''; void voegBijlagenToe(f.map((x) => ({ blob: x, filename: x.name, contentType: x.type }))); }} />
-        <footer>
-          <button type="button" className="mail-nm-bijlage-knop" onClick={() => bestandRef.current?.click()} data-nm-bijlage title={t('Додати файл', 'Bestand toevoegen')} aria-label={t('Додати файл', 'Bestand toevoegen')}><Paperclip aria-hidden="true" /></button>
-          <MailDiskKnop lang={lang} context={context} onInsert={(html) => editorRef.current?.insertHtml(html)} onAttach={(f) => setBijlagen((o) => { const alles = [...o, { id: `disk-${Date.now()}`, ...f }]; if (alles.reduce((n, b) => n + b.bytes, 0) > 8 * 1024 * 1024) { setFailure(t('Вкладення разом більші за 8 МБ — вставте посилання на файл.', 'Bijlagen samen groter dan 8 MB — voeg een link in.')); return o; } return alles; })} />
+        <footer {...dropZoneAttrs('bijlagen', '')}>
+          <button ref={bijlageKnopRef} type="button" className="mail-nm-bijlage-knop" onClick={() => setBijlageMenuOpen((v) => !v)} data-nm-bijlage aria-haspopup="dialog" aria-expanded={bijlageMenuOpen} title={t('Додати файл, сховище чи матеріали групи', 'Bestand, opslag of groepsmateriaal toevoegen')} aria-label={t('Додати файл або джерело', 'Bestand of bron toevoegen')}><Paperclip aria-hidden="true" /></button>
           <MailAiToolbar
             lang={lang}
             context={context}
@@ -793,12 +1643,45 @@ export default function MailNewMessageDialog({ lang, open, accountId, context, o
             <button type="button" onClick={() => { gooiWeg(); setWisVraag(false); }} data-nm-leeg>{t('Лише очистити', 'Alleen wissen')}</button>
             <button type="button" onClick={() => setWisVraag(false)} data-nm-wis-annuleer>{t('Скасувати', 'Annuleren')}</button>
           </span>}
-          <MailScheduleMenu lang={lang} context={context} canSchedule={Boolean(accountId && to.trim() && body.trim())} onSchedule={scheduleSend} busy={sending} />
-          <button type="button" className="primary" disabled={sending || !adressenGeldig(to) || (cc.trim() !== '' && !adressenGeldig(cc)) || (bcc.trim() !== '' && !adressenGeldig(bcc)) || !body.trim()} title={to.trim() && !adressenGeldig(to) ? t('Перевірте адресу в полі «Кому»', 'Controleer het adres bij «Aan»') : undefined} onClick={() => void send()}>
+          <MailScheduleMenu lang={lang} context={context} canSchedule={Boolean(effectiefAccountId && toGeldig && heeftOntvangers && (body.replace(/<[^>]*>/g, '').trim() || bijlagen.length))} onSchedule={scheduleSend} busy={sending} />
+          <button type="button" className="primary" disabled={sending || !toGeldig || !heeftOntvangers || (cc.trim() !== '' && !adressenGeldig(cc)) || (bcc.trim() !== '' && !adressenGeldig(bcc)) || (!body.replace(/<[^>]*>/g, '').trim() && !bijlagen.length)} title={to.trim() && !adressenGeldig(to) ? t('Перевірте адресу в полі «Кому»', 'Controleer het adres bij «Aan»') : undefined} onClick={() => void send()}>
             <Send />
             {sending ? t('Надсилаємо…', 'Verzenden…') : t('Надіслати', 'Verzenden')}
           </button>
         </footer>
+        <OpstelVeldSuggesties
+          taal={lang}
+          open={Boolean(suggestieVeld)}
+          veld={suggestieVeld || 'to'}
+          zoektekst={suggestieVeld === 'subject' ? subject : (veldZoekTekst || (suggestieVeld === 'cc' ? cc : suggestieVeld === 'bcc' ? bcc : to))}
+          ankerRef={suggestieVeld === 'cc' ? ccInputRef : suggestieVeld === 'bcc' ? bccInputRef : suggestieVeld === 'subject' ? onderwerpInputRef : aanInputRef}
+          groepen={groepCtx.groepen}
+          kandidatenPerGroep={groepCtx.kandidatenPerGroep}
+          eigenLogos={groepCtx.eigenLogos}
+          contactSuggesties={groepCtx.contactSuggesties}
+          onderwerpSuggesties={groepCtx.onderwerpSuggesties}
+          opKiesGroep={kiesSuggestieGroep}
+          opKiesContact={kiesSuggestieContact}
+          opKiesOnderwerp={(ond) => { setSubject(ond); setSuggestieVeld(null); }}
+          opSluit={() => setSuggestieVeld(null)}
+        />
+        <MailOpstelBijlageBronMenu
+          taal={lang}
+          open={bijlageMenuOpen}
+          ankerRef={bijlageKnopRef}
+          context={context}
+          accountId={effectiefAccountId}
+          groepen={groepCtx.groepen}
+          berichtenPerGroep={groepCtx.berichtenPerGroep}
+          kandidatenPerGroep={groepCtx.kandidatenPerGroep}
+          alleBerichten={groepCtx.alleBerichten}
+          opVoegBijlagenToe={voegBijlagenToe}
+          opInsertHtml={(html) => editorRef.current?.insertHtml(html)}
+          opKiesLokaalBestand={() => bestandRef.current?.click()}
+          opKiesInlineAfbeelding={() => imageInputRef.current?.click()}
+          opFout={setFailure}
+          opSluit={() => setBijlageMenuOpen(false)}
+        />
         {failure && <p className="mail-new-message-error" role="alert">{failure}</p>}
       </section>
     </div>

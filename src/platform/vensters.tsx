@@ -11,13 +11,14 @@
 //   6. Positie en grootte per venster blijven bewaard (localStorage, alleen gemak; zonder opslag werkt alles gewoon).
 //   7. (21.10.2026) Het dok ligt NOOIT over een venster: het staat aan een schermrand en houdt die strook vrij (venster-dok-logica.ts);
 //      de lijst klapt alleen op een tik open; slepen naar een andere rand (of de knoppen «Перемістити …») en de plaats blijft bewaard.
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent as ReactDragEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent as ReactDragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { AppWindow, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, GripVertical, Maximize2, Minimize2, Minus, X } from 'lucide-react';
 import './vensters.css';
 
-import { RAND, binnenZone, bovensteZichtbaar as bovenste, stapel as stapelVan, type Geometrie, type Item, type VensterPrioriteit, type VensterZone } from './vensters-logica';
+import { MIN_B, MIN_H, RAND, binnenZone, bovensteZichtbaar as bovenste, stapel as stapelVan, type Geometrie, type Item, type VensterPrioriteit, type VensterZone } from './vensters-logica';
+type SleepRichting = 'n' | 's' | 'e' | 'w' | 'nw' | 'ne' | 'sw' | 'se';
 import { DOK_H, DOK_SLEEPDREMPEL, DOK_STANDAARD, dokHindernissen, dokMenuRichting, dokNaarRand, dokPlaats, dokRuimte, dokStandVanPunt, normaliseerDokStand, type DokRand, type DokStand } from './venster-dok-logica';
 import { veiligeRand } from './veilige-rand';
 import { stapelRechthoek } from '../../shared/plaatsing';
@@ -71,9 +72,9 @@ function bewaarGeometrie(id: string, g: Geometrie) {
 }
 
 const T = {
-  minimaliseren: ['Згорнути', 'Minimaliseren'], maximaliseren: ['Розгорнути на весь екран', 'Maximaliseren'], herstellen: ['Відновити розмір', 'Vorige grootte'],
+  minimaliseren: ['Згорнути', 'Minimaliseren'], uitklappen: ['Розгорнути вікно', 'Venster uitklappen'], maximaliseren: ['Розгорнути на весь екран', 'Maximaliseren'], herstellen: ['Відновити розмір', 'Vorige grootte'],
   sluiten: ['Закрити', 'Sluiten'], verplaatsen: ['Перетягніть, щоб пересунути. Стрілки — пересунути, Shift+стрілки — змінити розмір.', 'Sleep om te verplaatsen. Pijltjes — verplaatsen, Shift+pijltjes — grootte.'],
-  grootte: ['Змінити розмір', 'Grootte wijzigen'], dok: ['Відкриті вікна', 'Open vensters'], wacht: ['чекає на ваше рішення', 'wacht op uw beslissing'],
+  grootte: ['Змінити розмір (Shift — пропорційно)', 'Grootte wijzigen (Shift — proportioneel)'], dok: ['Відкриті вікна', 'Open vensters'], wacht: ['чекає на ваше рішення', 'wacht op uw beslissing'],
   wachtOp: ['чекає підтвердження', 'wacht op bevestiging'], tonen: ['Показати', 'Tonen'],
   anderen: ['Інші вікна', 'Andere vensters'], geminimaliseerd: ['Згорнуті вікна', 'Geminimaliseerd'], achter: ['позаду', 'op de achtergrond'],
   nu: ['Зараз відкрите', 'Nu open'], lijst: ['Вікна', 'Vensters'],
@@ -97,6 +98,8 @@ type Props = {
   breedte?: number;
   hoogte?: number;
   onSluit?: () => void;
+  /** Власна дія згортання (наприклад, у спільний рухомий бокс Пошти). */
+  onMinimaliseer?: () => void;
   /** Sluiten tijdelijk niet toegestaan (bijv. terwijl een passkey loopt). */
   sluitenUit?: boolean;
   className?: string;
@@ -106,6 +109,27 @@ type Props = {
   lang?: string;
   /** Beginpositie zoveel px naar rechtsonder (trapsgewijs openen van meerdere vensters); standaard 0 = precies in het midden. */
   verschuiving?: number;
+  /** Дія перетягування групи поверх цього вікна. */
+  dropGroepId?: string;
+  dropGroepNaam?: string;
+  /** Згорнутий стан (видно лише шапку). */
+  ingeklapt?: boolean;
+  /** Примусово розгорнути згорнуте вікно (наприклад, при розгортанні на весь екран). */
+  onOntklap?: () => void;
+  /** Власна дія переходу на повний екран / повний читач. */
+  onMaximaliseer?: () => void;
+  /** Додатковий CSS-клас кнопки розгортання на весь екран. */
+  maxKnopClassName?: string;
+  /** Власна підказка для кнопки розгортання на весь екран. */
+  maxTitel?: string;
+  /** Чистий клік по шапці вікна (рух <= 5px). */
+  onKopKlik?: () => void;
+  /** Контекстне меню (ПКМ) на шапці вікна. */
+  onKopContextMenu?: (e: ReactMouseEvent<HTMLDivElement>) => void;
+  /** Відстеження перетягування всього вікна за шапку поверх інших цілей. */
+  onKopSleepHover?: (x: number, y: number, dwellMs: number) => void;
+  onKopSleepLos?: (x: number, y: number, dwellMs: number, verplaatsHulp?: { pasNieuwePositieToe: () => void }) => boolean;
+  onKopSleepEinde?: () => void;
   onDragOver?: (e: ReactDragEvent<HTMLDivElement>) => void;
   onDragLeave?: (e: ReactDragEvent<HTMLDivElement>) => void;
   onDrop?: (e: ReactDragEvent<HTMLDivElement>) => void;
@@ -114,12 +138,13 @@ type Props = {
 };
 
 /** Eén venster. Rendert in een portal onder <body>, in de gezamenlijke laag. */
-export function Venster({ id, titel, kop, prioriteit = 'normaal', modaal = true, breedte = 520, hoogte, onSluit, sluitenUit, className = '', labelledBy, describedBy, lang, verschuiving = 0, onDragOver, onDragLeave, onDrop, onFocusCapture, children }: Props) {
+export function Venster({ id, titel, kop, prioriteit = 'normaal', modaal = true, breedte = 520, hoogte, onSluit, onMinimaliseer, sluitenUit, className = '', labelledBy, describedBy, lang, verschuiving = 0, dropGroepId, dropGroepNaam, inglapt, ingeklapt = false, onOntklap, onMaximaliseer, maxKnopClassName, maxTitel, onKopKlik, onKopContextMenu, onKopSleepHover, onKopSleepLos, onKopSleepEinde, onDragOver, onDragLeave, onDrop, onFocusCapture, children }: Props & { inglapt?: boolean }) {
+  const isIngeklapt = Boolean(ingeklapt || inglapt);
   const lijst = useVensters();
   const titelId = useId();
   const frame = useRef<HTMLDivElement | null>(null);
   const [geo, setGeo] = useState<Geometrie | null>(null);
-  const sleep = useRef<{ soort: 'verplaats' | 'grootte'; px: number; py: number; g: Geometrie } | null>(null);
+  const sleep = useRef<{ soort: 'verplaats' | 'grootte'; richting?: SleepRichting; px: number; py: number; g: Geometrie; bewogen: boolean; gestartOp: number; laatsteDoelSleutel: string; dwellSinds: number } | null>(null);
   const t = (k: keyof typeof T) => T[k][taal()];
 
   useLayoutEffect(() => { vensterBeheer.registreer(id, { titel, prioriteit, modaal }); return () => vensterBeheer.afmelden(id); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -140,8 +165,9 @@ export function Venster({ id, titel, kop, prioriteit = 'normaal', modaal = true,
     setGeo(binnenScherm(bewaard && Number.isFinite(bewaard.x) ? { ...basis, ...bewaard, h: bewaard.h ?? h0 } as Geometrie : basis));
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Groeit de inhoud na het openen (eerst «Завантаження…», dan het hele venster), dan omhoog schuiven zodat de onderkant (de knoppen)
-  // binnen het scherm blijft — ook in een klein popupvenster van een AI-klant. Niet als de gebruiker zelf de grootte vastzette.
+  // binnen het scherm blijft — ook in een klein popupvenster van een AI-klant. Niet als de gebruiker zelf de grootte vastzette of bij vaste hoogte.
   useEffect(() => {
+    if (hoogte !== undefined) return;
     const el = frame.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     // Natuurlijke hoogte = titelbalk + volledige inhoud (ook als max-height de rest nu laat scrollen).
@@ -158,7 +184,7 @@ export function Venster({ id, titel, kop, prioriteit = 'normaal', modaal = true,
     const inhoud = el.querySelector('.venster-inhoud');
     if (inhoud?.firstElementChild) ro.observe(inhoud.firstElementChild);
     return () => ro.disconnect();
-  }, []);
+  }, [hoogte]);
   useEffect(() => {
     const opnieuw = () => setGeo((g) => (g ? binnenScherm(g) : g));
     window.addEventListener('resize', opnieuw);
@@ -185,19 +211,103 @@ export function Venster({ id, titel, kop, prioriteit = 'normaal', modaal = true,
   }, [bovenaan, klein]);
 
   const zet = useCallback((g: Geometrie, bewaar = true) => { const n = binnenScherm(g); setGeo(n); if (bewaar) bewaarGeometrie(id, n); }, [id]);
-  const start = (soort: 'verplaats' | 'grootte') => (e: ReactPointerEvent) => {
-    if (!geo || geo.max || smal || e.button !== 0) return;
+  const start = (soort: 'verplaats' | 'grootte', richting: SleepRichting = 'se') => (e: ReactPointerEvent) => {
+    if (!geo || e.button !== 0) return;
+    if (geo.max && (soort === 'grootte' || !onKopKlik)) return;
     if (soort === 'verplaats' && (e.target as HTMLElement).closest('button')) return;
+    if (smal && (soort === 'grootte' || !onKopKlik)) return;
+    if (soort === 'grootte') e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    sleep.current = { soort, px: e.clientX, py: e.clientY, g: { ...geo, h: frame.current?.offsetHeight || geo.h } };
+    sleep.current = { soort, richting, px: e.clientX, py: e.clientY, g: { ...geo, h: frame.current?.offsetHeight || geo.h }, bewogen: false, gestartOp: Date.now(), laatsteDoelSleutel: '', dwellSinds: 0 };
     e.preventDefault();
   };
   const beweeg = (e: ReactPointerEvent) => {
     const d = sleep.current; if (!d) return;
     const dx = e.clientX - d.px, dy = e.clientY - d.py;
-    zet(d.soort === 'verplaats' ? { ...d.g, x: d.g.x + dx, y: d.g.y + dy } : { ...d.g, b: d.g.b + dx, h: d.g.h + dy, vast: true }, false);
+    if (Math.hypot(dx, dy) > 5) d.bewogen = true;
+    if (d.soort === 'verplaats') {
+      if (smal || d.g.max) return;
+      if (d.bewogen) zet({ ...d.g, x: d.g.x + dx, y: d.g.y + dy }, false);
+      if (d.bewogen && onKopSleepHover) {
+        const nu = Date.now();
+        if (!d.dwellSinds) d.dwellSinds = nu;
+        onKopSleepHover(e.clientX, e.clientY, nu - d.dwellSinds);
+      }
+      return;
+    }
+    const dir = d.richting || 'se';
+    const z = vensterZone();
+    let nx = d.g.x, ny = d.g.y, nb = d.g.b, nh = d.g.h;
+    if (dir.includes('e')) {
+      nb = Math.max(MIN_B, Math.min(z.x + z.w - RAND - d.g.x, d.g.b + dx));
+    } else if (dir.includes('w')) {
+      const rechts = d.g.x + d.g.b;
+      const maxB = rechts - (z.x + RAND);
+      nb = Math.max(MIN_B, Math.min(maxB, d.g.b - dx));
+      nx = rechts - nb;
+    }
+    if (dir.includes('s')) {
+      nh = Math.max(MIN_H, Math.min(z.y + z.h - RAND - d.g.y, d.g.h + dy));
+    } else if (dir.includes('n')) {
+      const onder = d.g.y + d.g.h;
+      const maxH = onder - (z.y + RAND);
+      nh = Math.max(MIN_H, Math.min(maxH, d.g.h - dy));
+      ny = onder - nh;
+    }
+    if (e.shiftKey && dir.length === 2) {
+      const ratio = d.g.b / Math.max(1, d.g.h);
+      nh = Math.max(MIN_H, Math.round(nb / ratio));
+      if (dir.includes('n')) {
+        const onder = d.g.y + d.g.h;
+        const maxH = onder - (z.y + RAND);
+        if (nh > maxH) {
+          nh = maxH;
+          nb = Math.max(MIN_B, Math.round(nh * ratio));
+          if (dir.includes('w')) nx = d.g.x + d.g.b - nb;
+        }
+        ny = onder - nh;
+      } else {
+        const maxH = z.y + z.h - RAND - d.g.y;
+        if (nh > maxH) {
+          nh = maxH;
+          nb = Math.max(MIN_B, Math.round(nh * ratio));
+          if (dir.includes('w')) nx = d.g.x + d.g.b - nb;
+        }
+      }
+    }
+    zet({ ...d.g, x: nx, y: ny, b: nb, h: nh, vast: true }, false);
   };
-  const los = () => { if (sleep.current && geo) bewaarGeometrie(id, geo); sleep.current = null; };
+  const los = (e?: ReactPointerEvent) => {
+    const d = sleep.current;
+    sleep.current = null;
+    if (!d) return;
+    if (d.soort === 'verplaats') {
+      if (!d.bewogen) {
+        onKopSleepEinde?.();
+        if (geo?.max && onKopKlik) {
+          zet({ ...geo, max: false });
+        }
+        onKopKlik?.();
+        return;
+      }
+      let afgehandeld = false;
+      const eindGeo = geo ? { ...geo } : d.g;
+      if (e && onKopSleepLos) {
+        const dwell = d.dwellSinds ? Date.now() - d.dwellSinds : 0;
+        afgehandeld = onKopSleepLos(e.clientX, e.clientY, dwell, {
+          pasNieuwePositieToe: () => zet(eindGeo, true),
+        });
+      }
+      onKopSleepEinde?.();
+      if (afgehandeld) {
+        zet(d.g, false);
+        return;
+      }
+      if (geo) bewaarGeometrie(id, geo);
+      return;
+    }
+    if (geo) bewaarGeometrie(id, geo);
+  };
   const toetsKop = (e: ReactKeyboardEvent) => {
     if (!geo || geo.max) return;
     const stap = e.altKey ? 2 : 16;
@@ -206,7 +316,22 @@ export function Venster({ id, titel, kop, prioriteit = 'normaal', modaal = true,
     e.preventDefault();
     zet(e.shiftKey ? { ...geo, b: geo.b + d[0], h: (frame.current?.offsetHeight || geo.h) + d[1], vast: true } : { ...geo, x: geo.x + d[0], y: geo.y + d[1] });
   };
-  const wisselMax = () => { if (geo) zet({ ...geo, max: !geo.max }); };
+  const wisselMax = () => {
+    if (isIngeklapt) {
+      onOntklap?.();
+      if (onMaximaliseer) {
+        onMaximaliseer();
+        return;
+      }
+      if (geo && !geo.max) zet({ ...geo, max: true });
+      return;
+    }
+    if (onMaximaliseer) {
+      onMaximaliseer();
+      return;
+    }
+    if (geo) zet({ ...geo, max: !geo.max });
+  };
 
   // Tab binnen het venster houden (alleen als het bovenaan staat en modaal is).
   const toets = (e: ReactKeyboardEvent) => {
@@ -222,14 +347,22 @@ export function Venster({ id, titel, kop, prioriteit = 'normaal', modaal = true,
 
   // max-height vanaf de eigen bovenkant tot boven de strook van het dok: wat niet past, scrolt binnen het venster (de knoppen blijven
   // bereikbaar en liggen nooit onder het dok).
-  const stijl = geo && !geo.max && !smal ? { left: geo.x, top: geo.y, width: geo.b, maxHeight: `calc(100dvh - ${Math.round(geo.y) + RAND}px - var(--venster-dok-onder, 0px))`, ...(geo.vast || hoogte ? { height: geo.h } : {}) } : undefined;
+  const stijl = geo && !geo.max && !smal
+    ? {
+        left: geo.x,
+        top: geo.y,
+        width: geo.b,
+        maxHeight: `calc(100dvh - ${Math.round(geo.y) + RAND}px - var(--venster-dok-onder, 0px))`,
+        ...(!isIngeklapt && (geo.vast || hoogte) ? { height: geo.h } : {}),
+      }
+    : undefined;
   return createPortal(
     <>
       {modaal && !klein ? <div className='venster-achter' style={{ zIndex: z - 1 }} aria-hidden='true' onPointerDown={() => vensterBeheer.naarVoren(id)} /> : null}
       <div
         ref={frame}
-        className={`venster${geo?.max || smal ? ' is-max' : ''}${bovenaan ? ' is-boven' : ''}${klein ? ' is-klein' : ''} ${className}`.trim()}
-        data-venster={id} data-prioriteit={prioriteit} data-bovenaan={bovenaan ? '1' : '0'}
+        className={`venster${geo?.max || (smal && !isIngeklapt) ? ' is-max' : ''}${isIngeklapt ? ' is-ingeklapt' : ''}${bovenaan ? ' is-boven' : ''}${klein ? ' is-klein' : ''} ${className}`.trim()}
+        data-venster={id} data-prioriteit={prioriteit} data-bovenaan={bovenaan ? '1' : '0'} data-kop-klik={onKopKlik ? '1' : undefined} data-mail-drop-groep={dropGroepId || undefined} data-mail-drop-groep-naam={dropGroepNaam || undefined}
         role='dialog' aria-modal={modaal && bovenaan ? 'true' : undefined} aria-labelledby={labelledBy || titelId} aria-describedby={describedBy}
         tabIndex={-1} lang={lang} hidden={klein} inert={bedekt || klein || undefined}
         style={{ zIndex: z, ...(stijl ?? {}), visibility: geo ? undefined : 'hidden' }}
@@ -240,18 +373,51 @@ export function Venster({ id, titel, kop, prioriteit = 'normaal', modaal = true,
         onDrop={onDrop}
         onKeyDown={toets}
       >
-        <div className='venster-kop' onPointerDown={start('verplaats')} onPointerMove={beweeg} onPointerUp={los} onPointerCancel={los} onDoubleClick={wisselMax}>
+        <div className='venster-kop' onPointerDown={start('verplaats')} onPointerMove={beweeg} onPointerUp={los} onPointerCancel={() => { sleep.current = null; onKopSleepEinde?.(); }} onDoubleClick={() => { if (!onKopKlik) wisselMax(); }} onContextMenu={onKopContextMenu}>
           <div className='venster-greep' tabIndex={0} role='group' aria-label={`${titel}. ${t('verplaatsen')}`} title={t('verplaatsen')} onKeyDown={toetsKop}>
             <span id={titelId} className='venster-titel'>{kop ?? titel}</span>
           </div>
           <div className='venster-knoppen'>
-            <button type='button' onClick={() => vensterBeheer.minimaliseer(id)} aria-label={t('minimaliseren')} title={t('minimaliseren')} data-venster-knop='min'><Minus aria-hidden='true' /></button>
-            {!smal ? <button type='button' onClick={wisselMax} aria-label={geo?.max ? t('herstellen') : t('maximaliseren')} title={geo?.max ? t('herstellen') : t('maximaliseren')} data-venster-knop='max'>{geo?.max ? <Minimize2 aria-hidden='true' /> : <Maximize2 aria-hidden='true' />}</button> : null}
+            <button
+              type='button'
+              onClick={() => {
+                if (onMinimaliseer) {
+                  if (geo?.max) zet({ ...geo, max: false });
+                  onMinimaliseer();
+                } else {
+                  vensterBeheer.minimaliseer(id);
+                }
+              }}
+              aria-label={isIngeklapt ? t('uitklappen') : t('minimaliseren')}
+              title={isIngeklapt ? t('uitklappen') : t('minimaliseren')}
+              data-venster-knop='min'
+            >
+              {isIngeklapt ? <ChevronDown aria-hidden='true' /> : <Minus aria-hidden='true' />}
+            </button>
+            {!smal ? (
+              <button
+                type='button'
+                className={maxKnopClassName || undefined}
+                onClick={wisselMax}
+                aria-label={onMaximaliseer ? (maxTitel || t('maximaliseren')) : (geo?.max ? t('herstellen') : t('maximaliseren'))}
+                title={onMaximaliseer ? (maxTitel || t('maximaliseren')) : (geo?.max ? t('herstellen') : t('maximaliseren'))}
+                data-venster-knop='max'
+              >
+                {!onMaximaliseer && geo?.max ? <Minimize2 aria-hidden='true' /> : <Maximize2 aria-hidden='true' />}
+              </button>
+            ) : null}
             {onSluit ? <button type='button' onClick={onSluit} disabled={sluitenUit} aria-label={t('sluiten')} title={`${t('sluiten')} (Esc)`} data-venster-knop='sluit'><X aria-hidden='true' /></button> : null}
           </div>
         </div>
-        <div className='venster-inhoud'>{children}</div>
-        {!geo?.max && !smal ? <div className='venster-grootte' aria-hidden='true' title={t('grootte')} onPointerDown={start('grootte')} onPointerMove={beweeg} onPointerUp={los} onPointerCancel={los} /> : null}
+        {!isIngeklapt && <div className='venster-inhoud'>{children}</div>}
+        {!geo?.max && !smal && !isIngeklapt ? (
+          <>
+            {(['n', 's', 'e', 'w', 'nw', 'ne', 'sw'] as const).map((r) => (
+              <div key={r} className='venster-rand' data-richting={r} aria-hidden='true' title={t('grootte')} onPointerDown={start('grootte', r)} onPointerMove={beweeg} onPointerUp={los} onPointerCancel={los} />
+            ))}
+            <div className='venster-grootte' aria-hidden='true' title={t('grootte')} onPointerDown={start('grootte', 'se')} onPointerMove={beweeg} onPointerUp={los} onPointerCancel={los} />
+          </>
+        ) : null}
       </div>
     </>,
     document.body,

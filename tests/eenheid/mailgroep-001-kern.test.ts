@@ -1,6 +1,8 @@
 // Модульні та навантажувальні випробування ядра гнучкого групування пошти, лімітів провайдерів
 // і персоналізованого планування відповідей (MAILGROEP-001).
 // Eenheidstests en schaalmeting (10 000 dealers) voor shared/mail-groepering.ts en shared/mail-aanbieder-grenzen.ts.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { checker } from './hulp/nep-google';
 import {
   berekenGroepsverzendingVluchtplan,
@@ -25,6 +27,7 @@ import {
   type MailBerichtVoorGroep,
   type MailGroepDefinitie,
 } from '../../shared/mail-groepering';
+import { kiesImapMapUitList } from '../../backend/mail-imap-lezen';
 
 const VERBODEN_LETTERS = /[\u0401\u0451\u042a\u044a\u042b\u044b\u042d\u044d]/;
 
@@ -439,6 +442,57 @@ export async function main(): Promise<number> {
       && (mapLid.perGroep.get('map-star-pin') || []).includes('pin-1')
       && (mapLid.perGroep.get('oud-sub') || []).includes('pin-sub')
       && keten.join(',') === 'oud-sub,oud-root',
+  );
+
+  // 14. Серверне передавання вкладень, псевдонімів і ролей Кому/Копія/Приховано + суворий сигнал лише на непрочитаному
+  const opstelSrc = readFileSync(join(process.cwd(), 'backend/mail-opstel.ts'), 'utf8');
+  const dienstSrc = readFileSync(join(process.cwd(), 'backend/mail-groepering-dienst.ts'), 'utf8');
+  const groepCss = readFileSync(join(process.cwd(), 'src/mail/mail-groepering.css'), 'utf8');
+  const gesprekCss = readFileSync(join(process.cwd(), 'src/mail/gesprek-opmaak.css'), 'utf8');
+  const enqueueStart = opstelSrc.indexOf('export async function enqueueGroepWachtrijVeel');
+  const enqueueSlice = opstelSrc.slice(enqueueStart, opstelSrc.indexOf('export async function enqueue(', enqueueStart));
+  const verzendenStart = dienstSrc.indexOf("'POST /api/owner/mail/groepen/verzenden'");
+  const ontvangersStart = dienstSrc.indexOf("'POST /api/owner/mail/groepen/verzending/ontvangers'", verzendenStart);
+  const verzendenSlice = dienstSrc.slice(verzendenStart, ontvangersStart);
+  const ontvangersSlice = dienstSrc.slice(ontvangersStart, dienstSrc.indexOf("'POST /api/owner/mail/groepen/verzending/annuleren'", ontvangersStart));
+  check(
+    '14. Сервер передає attachments, fromAliasEmail, rolPerEmail і persoonlijke_tekst, а кольорова смуга активна лише на непрочитаних',
+    enqueueSlice.includes('fromAliasEmail: item.fromAliasEmail ?? invoer.fromAliasEmail')
+      && enqueueSlice.includes('attachments: item.attachments ?? invoer.attachments')
+      && verzendenSlice.includes('rolPerEmail')
+      && verzendenSlice.includes('OPEN_CC_BOVEN_VEILIGE_GRENS')
+      && verzendenSlice.includes('fromAliasEmail')
+      && verzendenSlice.includes('attachments')
+      && ontvangersSlice.includes('persoonlijke_tekst')
+      && gesprekCss.includes('.mail-thread-message.unread[data-afz-kleur]')
+      && !gesprekCss.includes('.mail-thread-message[data-afz-kleur]{')
+      && groepCss.includes('.mail-groep-lezer-bericht.is-ongelezen:not(.is-open)')
+      && groepCss.includes('.mail-groep-lezer-cluster.is-gesloten.is-ongelezen>.mail-groep-lezer-cluster-kop'),
+  );
+
+  // 15. RFC 6154 LIST-резолвер IMAP-тек (Sent / Drafts / Trash / Spam / Archive) і локалізований fallback
+  const rfcList = [
+    '* LIST (\\HasNoChildren) "/" "INBOX"',
+    '* LIST (\\HasNoChildren \\Sent) "/" "Sent Items"',
+    '* LIST (\\HasNoChildren \\Drafts) "/" "Drafts"',
+    '* LIST (\\HasNoChildren \\Trash) "/" "Trash"',
+    '* LIST (\\HasNoChildren \\Junk) "/" "Spam"',
+    '* LIST (\\HasNoChildren \\Archive) "/" "Archive"',
+    'm1 OK LIST completed',
+  ].join('\r\n');
+  const lokList = [
+    '* LIST (\\HasNoChildren) "/" "INBOX"',
+    '* LIST (\\HasNoChildren) "/" "Відправлені"',
+    'm1 OK LIST completed',
+  ].join('\r\n');
+  check(
+    '15. kiesImapMapUitList розпізнає RFC 6154 прапорці (Sent/Drafts/Trash/Spam/Archive) і локалізовану назву теки',
+    kiesImapMapUitList(rfcList, 'sent') === 'Sent Items'
+      && kiesImapMapUitList(rfcList, 'drafts') === 'Drafts'
+      && kiesImapMapUitList(rfcList, 'trash') === 'Trash'
+      && kiesImapMapUitList(rfcList, 'spam') === 'Spam'
+      && kiesImapMapUitList(rfcList, 'archive') === 'Archive'
+      && kiesImapMapUitList(lokList, 'sent') === 'Відправлені',
   );
 
   return einde();

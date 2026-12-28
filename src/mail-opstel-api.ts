@@ -7,9 +7,10 @@ export type ScheduledItem = {
   id: string; accountId: string; sendAt: number; status: 'scheduled' | 'sending' | 'sent' | 'failed' | 'cancelled'; attempts: number; lastError: string;
   sentAt: number | null; to: string; subject: string; preview: string;
 };
-export type DraftSummary = { localId: string; to: string; subject: string; plainText?: string; syncStatus: 'local' | 'synced' | 'error'; updatedAt: number };
+export type DraftSummary = { localId: string; accountId?: string; threadId?: string; to: string; cc?: string; bcc?: string; subject: string; html?: string; plainText?: string; syncStatus: 'local' | 'synced' | 'error'; updatedAt: number };
 export type Compose = {
-  attachments?: Array<{ filename: string; contentType: string; data: string }>; to: string; cc: string; bcc: string; subject: string; html: string; plainText: string; accountId: string; localId: string };
+  attachments?: Array<{ filename: string; contentType: string; data: string }>; to: string; cc: string; bcc: string; subject: string; html: string; plainText: string; accountId: string; localId: string; threadId?: string; fromAliasEmail?: string; fromDisplayName?: string;
+};
 
 /** Foutcodes van de server -> uitleg in de taal van de site (nooit de ruwe code of Engelse tekst). */
 export function composeErrorText(error: unknown, t: (uk: string, nl: string) => string): string {
@@ -20,6 +21,7 @@ export function composeErrorText(error: unknown, t: (uk: string, nl: string) => 
       : String((error as Error)?.message || '');
   const map: Record<string, [string, string]> = {
     MAIL_RECIPIENT_INVALID: ['Одна з адрес одержувачів недійсна.', 'Een van de ontvangeradressen is ongeldig.'],
+    MAIL_SENDER_ALIAS_INVALID: ['Некоректна адреса надсилання (Send-As).', 'Ongeldig afzenderadres (Send-As).'],
     GOOGLE_MAIL_REPLY_RECIPIENT_INVALID: ['Не вдалося визначити адресу одержувача у цій гілці листування.', 'Het ontvangeradres in dit gesprek kon niet worden bepaald.'],
     MAIL_RECIPIENT_REQUIRED: ['Вкажіть хоча б одного одержувача.', 'Geef minstens één ontvanger op.'],
     MAIL_BODY_REQUIRED: ['Лист порожній.', 'Het bericht is leeg.'],

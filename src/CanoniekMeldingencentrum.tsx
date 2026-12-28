@@ -13,6 +13,7 @@ import {
   type CanonicalServerNotification, type MeldingInstellingenTab, type OpenMeldingenFocusOpties, type RecentePopup,
 } from './canoniek-meldingen';
 import './canoniek-meldingencentrum.css';
+import './toegankelijk.css';
 import { historyKey, leesOpslag, normalizeDetails, normalizeLink, readRows, werkRijenBij, type BewaardeRij } from './meldingen/lokale-rijen';
 import { fractie, gepauzeerd, klaar, nieuweAftelling, pauze as pauzeAftelling, tik as tikAftelling, verleng, type Aftelling, type PauzeBron } from './meldingen/aftelling';
 import { useLeverRegels, nietStorenActief, regelsNu, bewaarRegels } from './meldingen/v2/regels-opslag';

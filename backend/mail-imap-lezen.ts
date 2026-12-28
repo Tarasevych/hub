@@ -117,13 +117,68 @@ async function toegang(userId: string, ruimte: AiRuimte, id: string): Promise<To
 
 export type ImapLijstUitslag = { ok: true; adres: string; totaal: number; berichten: ImapKop[] } | { ok: false; fout: string };
 export type ImapLeesUitslag = { ok: true; bericht: ImapBericht } | { ok: false; fout: string };
+export type ImapMapSoort = 'inbox' | 'sent' | 'drafts' | 'trash' | 'spam' | 'archive';
+
+const IMAP_SPECIAAL_ATTRIBUTEN: Record<Exclude<ImapMapSoort, 'inbox'>, readonly string[]> = {
+  sent: ['\\sent'],
+  drafts: ['\\drafts'],
+  trash: ['\\trash'],
+  spam: ['\\junk', '\\spam'],
+  archive: ['\\archive'],
+};
+
+const IMAP_MAP_NAMEN: Record<Exclude<ImapMapSoort, 'inbox'>, readonly string[]> = {
+  sent: ['sent', 'sent items', 'sent messages', 'verzonden', 'надіслані', 'відправлені', 'gesendet'],
+  drafts: ['drafts', 'concepten', 'чернетки', 'чернетка', 'entwürfe'],
+  trash: ['trash', 'deleted items', 'deleted messages', 'bin', 'prullenbak', 'кошик', 'видалені', 'papierkorb'],
+  spam: ['spam', 'junk', 'junk e-mail', 'ongewenst', 'спам'],
+  archive: ['archive', 'archief', 'all mail', 'архів', 'archiv'],
+};
+
+/** Знаходить реальну IMAP-теку (Sent / Drafts / Trash / Spam / Archive) за RFC 6154 або стандартними назвами. */
+export function kiesImapMapUitList(lijstAntwoord: string, map: ImapMapSoort): string | null {
+  if (map === 'inbox') return 'INBOX';
+  const kandidaten: Array<{ naam: string; flags: string[] }> = [];
+  for (const regel of lijstAntwoord.split(/\r?\n/)) {
+    const m = /^\*\s+LIST\s+\(([^)]*)\)\s+(?:"[^"]*"|NIL)\s+(.+)$/i.exec(regel.trim());
+    if (!m) continue;
+    const flags = m[1].trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let rawNaam = m[2].trim();
+    if (rawNaam.startsWith('"') && rawNaam.endsWith('"') && rawNaam.length >= 2) {
+      rawNaam = rawNaam.slice(1, -1).replace(/\\(["\\])/g, '$1');
+    }
+    if (!rawNaam || flags.includes('\\noselect')) continue;
+    kandidaten.push({ naam: rawNaam, flags });
+  }
+  const gezochteAttrs = IMAP_SPECIAAL_ATTRIBUTEN[map];
+  for (const attr of gezochteAttrs) {
+    const hit = kandidaten.find((k) => k.flags.includes(attr));
+    if (hit) return hit.naam;
+  }
+  const gezochteNamen = IMAP_MAP_NAMEN[map];
+  for (const cand of kandidaten) {
+    const base = cand.naam.split(/[./]/).pop()?.toLowerCase() || cand.naam.toLowerCase();
+    if (gezochteNamen.includes(cand.naam.toLowerCase()) || gezochteNamen.includes(base)) return cand.naam;
+  }
+  return null;
+}
+
+async function losImapMapNaamOp(kanaal: Kanaal, map: ImapMapSoort): Promise<string | null> {
+  if (map === 'inbox') return 'INBOX';
+  try {
+    const lijst = await kanaal.opdracht('LIST "" "*"', 64 * 1024);
+    return kiesImapMapUitList(lijst, map);
+  } catch {
+    return null;
+  }
+}
 
 // Een wachtwoord of adres met CR/LF/NUL kan in een IMAP-quoted string niet bestaan en zou een tweede opdracht kunnen injecteren.
 const veiligVoorImap = (w: string) => !/[\r\n\0]/.test(w);
 const login = (adres: string, wachtwoord: string) => `LOGIN ${imapTekst(adres)} ${imapTekst(wachtwoord)}`;
 
 /** Kern van de lijst, los van database en sleutelkluis (ook direct getest tegen een nep-IMAP-server). */
-export async function leesInboxLijst(server: MailServerAdres, adres: string, wachtwoord: string, pagina = 0, aantal = 25, open: KanaalOpener = openKanaal): Promise<ImapLijstUitslag> {
+export async function leesInboxLijst(server: MailServerAdres, adres: string, wachtwoord: string, pagina = 0, aantal = 25, open: KanaalOpener = openKanaal, map: ImapMapSoort = 'inbox'): Promise<ImapLijstUitslag> {
   if (!veiligVoorImap(adres) || !veiligVoorImap(wachtwoord)) return { ok: false, fout: 'MAIL_IMAP_AANMELDEN_GEWEIGERD' };
   const n = Math.max(1, Math.min(IMAP_PAGINA_MAX, Math.floor(aantal) || 25));
   const p = Math.max(0, Math.floor(pagina) || 0);
@@ -131,7 +186,10 @@ export async function leesInboxLijst(server: MailServerAdres, adres: string, wac
   try {
     kanaal = await open(server);
     await kanaal.opdracht(login(adres, wachtwoord), 64 * 1024);
-    const ex = await kanaal.opdracht('EXAMINE INBOX', 64 * 1024);
+    const mapNaam = await losImapMapNaamOp(kanaal, map);
+    if (!mapNaam) return { ok: true, adres, totaal: 0, berichten: [] };
+    const examineCmd = mapNaam === 'INBOX' ? 'EXAMINE INBOX' : `EXAMINE ${imapTekst(mapNaam)}`;
+    const ex = await kanaal.opdracht(examineCmd, 64 * 1024);
     const totaal = Number(ex.match(/\*\s+(\d+)\s+EXISTS/i)?.[1] || 0);
     const tot = totaal - p * n;
     if (tot < 1) return { ok: true, adres, totaal, berichten: [] };
@@ -147,14 +205,17 @@ export async function leesInboxLijst(server: MailServerAdres, adres: string, wac
 }
 
 /** Kern van het lezen van één bericht (BODY.PEEK: zet geen «gelezen»-vlag), los van database en sleutelkluis. */
-export async function leesInboxBericht(server: MailServerAdres, adres: string, wachtwoord: string, uid: number, open: KanaalOpener = openKanaal): Promise<ImapLeesUitslag> {
+export async function leesInboxBericht(server: MailServerAdres, adres: string, wachtwoord: string, uid: number, open: KanaalOpener = openKanaal, map: ImapMapSoort = 'inbox'): Promise<ImapLeesUitslag> {
   if (!Number.isSafeInteger(uid) || uid < 1) return { ok: false, fout: 'MAIL_IMAP_ONBEKEND' };
   if (!veiligVoorImap(adres) || !veiligVoorImap(wachtwoord)) return { ok: false, fout: 'MAIL_IMAP_AANMELDEN_GEWEIGERD' };
   let kanaal: Kanaal | null = null;
   try {
     kanaal = await open(server);
     await kanaal.opdracht(login(adres, wachtwoord), 64 * 1024);
-    await kanaal.opdracht('EXAMINE INBOX', 64 * 1024);
+    const mapNaam = await losImapMapNaamOp(kanaal, map);
+    if (!mapNaam) return { ok: false, fout: 'MAIL_IMAP_ONBEKEND' };
+    const examineCmd = mapNaam === 'INBOX' ? 'EXAMINE INBOX' : `EXAMINE ${imapTekst(mapNaam)}`;
+    await kanaal.opdracht(examineCmd, 64 * 1024);
     const bron = await kanaal.opdracht(`UID FETCH ${uid} (UID FLAGS INTERNALDATE RFC822.SIZE BODY.PEEK[])`, MAX_BERICHT_BYTES);
     const bericht = imapBerichtUitBron(bron);
     return bericht ? { ok: true, bericht } : { ok: false, fout: 'MAIL_IMAP_ONBEKEND' };
@@ -165,17 +226,17 @@ export async function leesInboxBericht(server: MailServerAdres, adres: string, w
   }
 }
 
-/** De nieuwste berichten van INBOX (nieuwste eerst). `pagina` 0 = nieuwste. */
-export async function mailImapBerichten(userId: string, ruimte: AiRuimte, id: string, pagina = 0, aantal = 25, open: KanaalOpener = openKanaal): Promise<ImapLijstUitslag> {
+/** De nieuwste berichten uit de gekozen IMAP-map (standaard INBOX, nieuwste eerst). `pagina` 0 = nieuwste. */
+export async function mailImapBerichten(userId: string, ruimte: AiRuimte, id: string, pagina = 0, aantal = 25, open: KanaalOpener = openKanaal, map: ImapMapSoort = 'inbox'): Promise<ImapLijstUitslag> {
   const t = await toegang(userId, ruimte, id);
   if (!t.ok) return t;
-  return leesInboxLijst(t.server, t.adres, t.wachtwoord, pagina, aantal, open);
+  return leesInboxLijst(t.server, t.adres, t.wachtwoord, pagina, aantal, open, map);
 }
 
-/** Eén bericht als tekst (BODY.PEEK: zet geen «gelezen»-vlag). */
-export async function mailImapBericht(userId: string, ruimte: AiRuimte, id: string, uid: number, open: KanaalOpener = openKanaal): Promise<ImapLeesUitslag> {
+/** Eén bericht als tekst uit de gekozen IMAP-map (BODY.PEEK: zet geen «gelezen»-vlag). */
+export async function mailImapBericht(userId: string, ruimte: AiRuimte, id: string, uid: number, open: KanaalOpener = openKanaal, map: ImapMapSoort = 'inbox'): Promise<ImapLeesUitslag> {
   if (!Number.isSafeInteger(uid) || uid < 1) return { ok: false, fout: 'MAIL_IMAP_ONBEKEND' };
   const t = await toegang(userId, ruimte, id);
   if (!t.ok) return t;
-  return leesInboxBericht(t.server, t.adres, t.wachtwoord, uid, open);
+  return leesInboxBericht(t.server, t.adres, t.wachtwoord, uid, open, map);
 }

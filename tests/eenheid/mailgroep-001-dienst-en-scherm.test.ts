@@ -61,6 +61,7 @@ export async function main(): Promise<number> {
   // ------------------------------------------------------------------ A. UI & стилі (завжди перевіряються, навіть без БД)
   const kanaalSrc = lees('src/mail/MailKanaalKenteken.tsx');
   const boomSrc = lees('src/mail/MailGroepenBoom.tsx');
+  const kanalenOnderdelenSrc = lees('src/mail/MailKanalenKiezerOnderdelen.tsx');
   const bewerkerSrc = lees('src/mail/MailGroepBewerkerVenster.tsx');
   const antwoordSrc = lees('src/mail/MailGroepAntwoordPaneel.tsx');
   const overzichtSrc = lees('src/mail/MailGroepsverzendingOverzicht.tsx');
@@ -84,7 +85,10 @@ export async function main(): Promise<number> {
 
   check(
     'UI: усі нові компоненти використовують <Merk ... vorm="rond" />, без сирих SVG-логотипів',
-    kanaalSrc.includes('vorm="rond"') && boomSrc.includes('vorm="rond"') && antwoordSrc.includes('vorm="rond"') && !kanaalSrc.includes('<svg'),
+    kanaalSrc.includes('vorm="rond"')
+      && (boomSrc.includes('vorm="rond"') || kanalenOnderdelenSrc.includes('vorm="rond"'))
+      && antwoordSrc.includes('vorm="rond"')
+      && !kanaalSrc.includes('<svg'),
   );
   check(
     'UI: плаваючі неблокувальні вікна груп, редактора, відповіді та Швидких налаштувань працюють через <Venster modaal={false}> без старої підкладки',
@@ -164,6 +168,15 @@ export async function main(): Promise<number> {
   const { createMailGroeperingRoutes } = await import('../../backend/mail-groepering-dienst');
   const { createMailImapRoutes } = await import('../../backend/mail-imap');
   const { setMailTransport, registreerMicrosoftMailVerzender } = await import('../../backend/mail-opstel');
+  const {
+    normaliseerOnderwerpKern,
+    normaliseerAntwoordOnderwerp,
+    normaliseerAntwoordConcept,
+    verzamelDraadOnderwerpenVoorBerichten,
+    maakLegeWerkruimteServerStaat,
+    normaliseerWerkruimteServerStaat,
+    voegWerkruimteServerStaatSamen,
+  } = await import('../../shared/mail-groepering');
 
   const sys = getPool('systeem');
   const appPool = appRolActief() ? getPool('app') : null;
@@ -517,6 +530,719 @@ export async function main(): Promise<number> {
         && Number(annuleer10k.data.ontvangersGeannuleerd) === 10_000,
     );
 
+    const geplandOpMs = Date.now() + 3_600_000;
+    const planVerzend = await belGroep('POST /api/owner/mail/groepen/verzenden', {
+      groepId: hoofdId,
+      modus: 'open_cc',
+      onderwerp: 'Запланований груповий лист',
+      tekst: 'Текст запланованого групового листа',
+      geplandOp: geplandOpMs,
+      directUitvoeren: true,
+      fromAliasEmail: 'auto@tarasevych.com',
+      rolPerEmail: {
+        'luc@foyer.lu': 'to',
+        'laurent@vivium.be': 'cc',
+        'info@axa.be': 'bcc',
+      },
+      attachments: [
+        { filename: 'polis.pdf', contentType: 'application/pdf', data: 'JVBERi0xLjQK' },
+      ],
+      ontvangers: [
+        { email: 'luc@foyer.lu', naam: 'Luc', bronKanaalSleutel: `microsoft:${msAccId}` },
+        { email: 'laurent@vivium.be', naam: 'Laurent', bronKanaalSleutel: `microsoft:${msAccId}` },
+        { email: 'info@axa.be', naam: 'AXA', bronKanaalSleutel: `microsoft:${msAccId}` },
+      ],
+    });
+    const planVerzId = String(planVerzend.data.verzendingId || '');
+    const planRow = planVerzId
+      ? (await sys.query(
+          `SELECT status, volgende_gepland_op FROM app.mail_groepsverzendingen WHERE id = $1::uuid`,
+          [planVerzId],
+        )).rows[0]
+      : undefined;
+    const planQueueRows = planVerzId
+      ? (await sys.query(
+          `SELECT status, send_at, message_payload FROM app.mail_queue WHERE verzending_id = $1::uuid`,
+          [planVerzId],
+        )).rows
+      : [];
+    const planPayload = (planQueueRows[0]?.message_payload || {}) as {
+      to?: string[];
+      cc?: string[];
+      bcc?: string[];
+      fromAliasEmail?: string;
+      attachments?: Array<{ filename?: string; dataBase64?: string }>;
+    };
+    const planCancelled = planVerzId
+      ? await belGroep('POST /api/owner/mail/groepen/verzending/annuleren', { verzendingId: planVerzId })
+      : { statusCode: 0 };
+    check(
+      '5c2. Запланована групова відправка (geplandOp) зберігає rolPerEmail (to/cc/bcc), fromAliasEmail та attachments у mail_queue без негайного запуску',
+      planVerzend.statusCode === 200
+        && planRow?.status === 'gepland_limiet'
+        && Boolean(planRow?.volgende_gepland_op)
+        && new Date(planRow.volgende_gepland_op).getTime() >= geplandOpMs - 5_000
+        && planQueueRows.length === 1
+        && planQueueRows[0]?.status === 'scheduled'
+        && planPayload.fromAliasEmail === 'auto@tarasevych.com'
+        && Array.isArray(planPayload.to) && planPayload.to.includes('luc@foyer.lu')
+        && Array.isArray(planPayload.cc) && planPayload.cc.includes('laurent@vivium.be')
+        && Array.isArray(planPayload.bcc) && planPayload.bcc.includes('info@axa.be')
+        && planPayload.attachments?.[0]?.filename === 'polis.pdf'
+        && planPayload.attachments?.[0]?.dataBase64 === 'JVBERi0xLjQK'
+        && planCancelled.statusCode === 200,
+      JSON.stringify({ code: planVerzend.statusCode, err: planVerzend.data?.foutCode, row: planRow, qStatus: planQueueRows[0]?.status, qLen: planQueueRows.length, payload: planPayload, cancel: planCancelled.statusCode }),
+    );
+
+    const draadThreadVerz = await belGroep('POST /api/owner/mail/groepen/verzenden', {
+      groepId: hoofdId,
+      modus: 'persoonlijk_1op1',
+      onderwerp: '',
+      bewaarDraadOnderwerp: true,
+      onderwerpPerEmail: {
+        'luc-draad@foyer.lu': 'Re: Offerte Foyer Peugeot 2008',
+        'laurent-draad@vivium.be': 'Re: Vivium 2027 vergelijking',
+      },
+      draadIdPerEmail: {
+        'luc-draad@foyer.lu': 'th-foyer-2008',
+        'laurent-draad@vivium.be': 'th-vivium-2027',
+      },
+      tekst: 'Дякуємо, отримали умови.',
+      geplandOp: geplandOpMs,
+      directUitvoeren: true,
+      ontvangers: [
+        { email: 'luc-draad@foyer.lu', naam: 'Luc', bronKanaalSleutel: `microsoft:${msAccId}` },
+        { email: 'laurent-draad@vivium.be', naam: 'Laurent', bronKanaalSleutel: `microsoft:${msAccId}` },
+      ],
+    });
+    const draadVerzId = String(draadThreadVerz.data.verzendingId || '');
+    const draadQueuePayloads = draadVerzId
+      ? (await sys.query(
+          `SELECT message_payload FROM app.mail_queue WHERE verzending_id = $1::uuid`,
+          [draadVerzId],
+        )).rows.map((r) => r.message_payload as { to?: string[]; subject?: string; threadId?: string })
+      : [];
+    const draadCancelled = draadVerzId
+      ? await belGroep('POST /api/owner/mail/groepen/verzending/annuleren', { verzendingId: draadVerzId })
+      : { statusCode: 0 };
+    const payloadLuc = draadQueuePayloads.find((p) => p.to?.includes('luc-draad@foyer.lu'));
+    const payloadLaurent = draadQueuePayloads.find((p) => p.to?.includes('laurent-draad@vivium.be'));
+    check(
+      '5c3. Групова відправка з bewaarDraadOnderwerp=true зберігає унікальні Re:-теми й threadId кожної гілки (без «Відповідь групі:»)',
+      draadThreadVerz.statusCode === 200
+        && draadQueuePayloads.length === 2
+        && payloadLuc?.subject === 'Re: Offerte Foyer Peugeot 2008'
+        && payloadLuc?.threadId === 'th-foyer-2008'
+        && payloadLaurent?.subject === 'Re: Vivium 2027 vergelijking'
+        && payloadLaurent?.threadId === 'th-vivium-2027'
+        && draadCancelled.statusCode === 200,
+    );
+
+    // 5d) Масове закріплення 100 листів із berichtenMeta та їхнє повернення в postvak/overzicht
+    const pinIds100 = Array.from({ length: 100 }, (_, i) => `pin-meta-${tag}-${i}`);
+    const berichtenMeta100 = Object.fromEntries(
+      pinIds100.map((id, i) => [
+        id,
+        {
+          onderwerp: `Offerte Foyer Auto #${i} — Peugeot 2008`,
+          van: i % 2 === 0 ? 'Luc Vandille <luc@verzekeringenvandille.be>' : 'Foyer België <offertes@foyer.be>',
+          ontvangenOp: Date.now() - i * 60_000,
+          merk: 'gmail',
+          accountAdres: `eigenaar-${tag}@gmail.com`,
+        },
+      ]),
+    );
+    const pinSave100 = await belGroep('POST /api/owner/mail/groepen/opslaan', {
+      naam: 'Страхування авто (100)',
+      kleur: '#2563eb',
+      filter: {
+        soort: 'groep',
+        operator: 'ALLE',
+        kinderen: [],
+        opgenomen: {
+          afzenders: [],
+          berichten: pinIds100,
+          draden: [],
+          berichtenMeta: berichtenMeta100,
+        },
+      },
+    });
+    const pinGroepId = String((pinSave100.data.groep as { id?: string } | undefined)?.id || '');
+    const ovPin100 = await belGroep('POST /api/owner/mail/postvak/overzicht', { groepId: pinGroepId });
+    const pinEenheden = (ovPin100.data.eenheden as Array<{ bericht?: { id: string; onderwerp: string; labelIds: string[] } }>) || [];
+    const eerstePinBericht = pinEenheden.find((e) => e.bericht?.id === `pin-meta-${tag}-0`)?.bericht;
+    check(
+      '5d. Група зі 100 закріпленими листами зберігає berichtenMeta і повертає живі теми в postvak/overzicht',
+      pinSave100.statusCode === 200
+        && Boolean(pinGroepId)
+        && ovPin100.statusCode === 200
+        && pinEenheden.length >= 100
+        && Boolean(eerstePinBericht)
+        && eerstePinBericht!.labelIds.includes('PINNED_META')
+        && eerstePinBericht!.onderwerp.includes('Offerte Foyer Auto #0'),
+    );
+    if (pinGroepId) {
+      await belGroep('POST /api/owner/mail/groepen/verwijderen', { id: pinGroepId });
+    }
+
+    // 5e) Статичні регресійні інваріанти 2026 (контекст запитів, 3-зонний макет без <footer>, localStorage-чернетка, виділення й ручка)
+    const [{ readFileSync }, { dirname, resolve }, { fileURLToPath }] = await Promise.all([
+      import('node:fs'),
+      import('node:path'),
+      import('node:url'),
+    ]);
+    const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+    const leesBron = (rel: string) => readFileSync(resolve(repoRoot, rel), 'utf8');
+    const werkSrc = leesBron('src/MailWerkruimte.tsx');
+    const bewerkSrc = leesBron('src/mail/MailGroepBewerkerVenster.tsx');
+    const antwoordSrc = leesBron('src/mail/MailGroepAntwoordPaneel.tsx');
+    const verzendSrc = leesBron('src/mail/MailGroepsverzendingOverzicht.tsx');
+    const werkVensterSrc = leesBron('src/mail/MailGroepWerkVensters.tsx');
+    const staatSrc = leesBron('src/mail/mail-groepen-werkruimte-staat.ts');
+    const rijBron = leesBron('src/MailBerichtRij.tsx');
+    const minRijBron = leesBron('src/MailMinimumBerichtRij.tsx');
+    const cssBron = leesBron('src/mail/mail-groepering.css');
+    const maquetteCssBron = leesBron('src/mail/mail-lezer-opstel-maquette.css');
+
+    const checkGroepContext = (bron: string) => {
+      const re = /\/api\/owner\/mail\/groepen\/[\w/-]+['"`]\s*,\s*\{[\s\S]{0,240}/g;
+      const matches = bron.match(re) || [];
+      return matches.length > 0 && matches.every((m) => m.includes('mailGroepVerzoekContext') || m.includes('...context'));
+    };
+
+    check(
+      '5e-1. Усі фронтенд-виклики /api/owner/mail/groepen/* передають контекст сесії (service/tabContext/sourceOrigin)',
+      checkGroepContext(werkSrc)
+        && checkGroepContext(bewerkSrc)
+        && checkGroepContext(antwoordSrc)
+        && checkGroepContext(verzendSrc)
+        && checkGroepContext(werkVensterSrc)
+        && staatSrc.includes('mailGroepVerzoekContext')
+        && staatSrc.includes('leesMailGroepApiFout'),
+    );
+
+    const geenFooterTag = (bron: string) => !/<footer\b/i.test(bron);
+    check(
+      '5e-2. Модальні й плаваючі вікна не використовують <footer> (жодної бежевої смуги) та мають 3-зонний flex-макет',
+      geenFooterTag(bewerkSrc)
+        && geenFooterTag(antwoordSrc)
+        && geenFooterTag(verzendSrc)
+        && geenFooterTag(werkVensterSrc)
+        && bewerkSrc.includes('mail-groep-venster-boven')
+        && bewerkSrc.includes('mail-groep-venster-scroll')
+        && bewerkSrc.includes('mail-groep-venster-voet')
+        && cssBron.includes('.mail-groep-venster-boven')
+        && cssBron.includes('.mail-groep-venster-scroll')
+        && cssBron.includes('.mail-groep-venster-voet'),
+    );
+
+    check(
+      '5e-3. Чернетка редактора та робоча область зберігаються в localStorage + підтягують метадані для старих ID',
+      bewerkSrc.includes('mr-mail-groep-concept-v1:')
+        && bewerkSrc.includes('localStorage.setItem')
+        && bewerkSrc.includes('leesConceptUitOpslag')
+        && bewerkSrc.includes('opLaadOntbrekendeMeta')
+        && staatSrc.includes('localStorage')
+        && staatSrc.includes('berichtenMeta'),
+    );
+
+    check(
+      '5e-4. Текст рядків вільно виділяється й копіюється (getSelection + user-select:text + ручка .mail-rij-sleep-greep + 0 !important)',
+      werkSrc.includes('window.getSelection')
+        && werkSrc.includes('schrijfSysteemKlembord')
+        && werkVensterSrc.includes('window.getSelection')
+        && werkVensterSrc.includes('schrijfSysteemKlembord')
+        && rijBron.includes('mail-rij-sleep-greep')
+        && minRijBron.includes('mail-rij-sleep-greep')
+        && bewerkSrc.includes('mail-rij-sleep-greep')
+        && werkVensterSrc.includes('mail-rij-sleep-greep')
+        && /user-select:\s*text/.test(cssBron)
+        && !cssBron.includes('!important')
+        && maquetteCssBron.includes('.venster.mail-groep-venster-kader')
+        && maquetteCssBron.includes('.venster.mail-werk-venster-kader')
+        && maquetteCssBron.includes('.mail-groepen-paneel'),
+    );
+
+    // 5e-5) Регресійні UI-інваріанти ітерації 2 (емодзі, Теми, 8-сторонні вікна, Ctrl+Z Undo, нестискувані flex-рядки)
+    const venstersTsxBron = leesBron('src/platform/vensters.tsx');
+    const venstersCssBron = leesBron('src/platform/vensters.css');
+    const boomBron = leesBron('src/mail/MailGroepenBoom.tsx');
+    const zoekenV2Bron = leesBron('src/mail-zoeken-v2/MailZoekenV2.tsx');
+    const selBarBron = leesBron('src/MailSelectieWerkbalk.tsx');
+    check(
+      '5e-5. Ітерація 2 UI: 8-сторонні вікна, емодзі-пікер, вкладка «Теми», (i)-підказка, Ctrl+Z Undo і flex-рядки без !important',
+      venstersTsxBron.includes('data-richting')
+        && venstersTsxBron.includes('shiftKey')
+        && venstersCssBron.includes('.venster-rand[data-richting=')
+        && bewerkSrc.includes("'onderwerpen'")
+        && bewerkSrc.includes('Скинути чернетку')
+        && bewerkSrc.includes('Вкласти в іншу групу')
+        && bewerkSrc.includes('mail-uitleg-bel')
+        && bewerkSrc.includes('mail-kopieer-menu')
+        && bewerkSrc.includes('mail-groep-emoji-popover')
+        && bewerkSrc.includes('voorafInsluiten')
+        && werkVensterSrc.includes('voerOngedaanUit')
+        && werkVensterSrc.includes('mail-werk-venster-ongedaan')
+        && werkVensterSrc.includes('KeyZ')
+        && werkVensterSrc.includes('mail-kopieer-menu')
+        && werkVensterSrc.includes('mail-werk-venster-zoek')
+        && boomBron.includes('opNieuweGroep(null, payload)')
+        && zoekenV2Bron.includes('opNieuweGroep(null, payload)')
+        && selBarBron.includes('opNieuweGroepUitSelectie')
+        && /\.mail-werk-venster-lijst\{[^}]*display:\s*flex;\s*flex-direction:\s*column/.test(cssBron)
+        && /\.mail-groep-vastgezet-lijst\{[^}]*display:\s*flex;\s*flex-direction:\s*column/.test(cssBron)
+        && cssBron.includes('flex:0 0 auto')
+        && cssBron.includes('min-height:48px')
+        && !cssBron.includes('!important'),
+    );
+
+    // 5f) DB round-trip ітерації 2: normaliseerOnderwerpKern + icoon + filter.opgenomen.onderwerpen + POST /leden extraAfzenders/extraOnderwerpen
+    check(
+      '5f-1. normaliseerOnderwerpKern знімає Re:/FW: та зайві пробіли',
+      normaliseerOnderwerpKern('Re: FW: Offerte Foyer BA Auto ') === 'Offerte Foyer BA Auto',
+    );
+    const draadMapUit = verzamelDraadOnderwerpenVoorBerichten(
+      [
+        {
+          id: 'm1',
+          draadId: 'th-1',
+          accountSleutel: `gmail:${gmailAccId}`,
+          accountAdres: gmailAdres,
+          aanbieder: 'Gmail',
+          merk: 'gmail',
+          kanaalStatus: 'verbonden',
+          van: 'Luc Vandille <luc@foyer.lu>',
+          aan: gmailAdres,
+          onderwerp: 'Відповідь групі: Страхування авто: Offerte Peugeot 2008',
+          ontvangenOp: 1000,
+        },
+        {
+          id: 'm2',
+          draadId: 'th-2',
+          accountSleutel: `gmail:${gmailAccId}`,
+          accountAdres: gmailAdres,
+          aanbieder: 'Gmail',
+          merk: 'gmail',
+          kanaalStatus: 'verbonden',
+          van: 'Laurent Henrard <laurent@vivium.be>',
+          aan: gmailAdres,
+          onderwerp: 'Prijsopgave Vivium 2027',
+          ontvangenOp: 2000,
+        },
+      ],
+      new Set([gmailAdres]),
+    );
+    const normConceptUit = normaliseerAntwoordConcept(hoofdId, {
+      conceptId: 'concept-12345',
+      onderwerp: 'Відповідь групі: Страхування авто: RE: Offerte Peugeot 2008',
+      tekst: '<p>Тест</p>',
+      toTekst: 'luc@foyer.lu',
+      ccTekst: 'laurent@vivium.be',
+      bccTekst: 'info@axa.be',
+      ontvangerAangepast: true,
+      rolPerEmail: { 'luc@foyer.lu': 'to', 'laurent@vivium.be': 'cc', 'info@axa.be': 'bcc' },
+      bewaarDraadOnderwerp: true,
+      onderwerpPils: ['Re: Offerte Peugeot 2008'],
+    });
+    check(
+      '5f-1b. normaliseerAntwoordOnderwerp, verzamelDraadOnderwerpenVoorBerichten і normaliseerAntwoordConcept очищають префікс групи й зберігають ролі To/Cc/Bcc',
+      normaliseerAntwoordOnderwerp('Відповідь групі: Страхування авто: Offerte Peugeot 2008', true) === 'Re: Offerte Peugeot 2008'
+        && normaliseerAntwoordOnderwerp('Antwoord aan groep: Авто — Re: Offerte Peugeot 2008', true) === 'Re: Offerte Peugeot 2008'
+        && normaliseerAntwoordOnderwerp('Offerte Peugeot 2008', false) === 'Offerte Peugeot 2008'
+        && draadMapUit.uniekeOnderwerpen.length === 2
+        && draadMapUit.onderwerpPerEmail['luc@foyer.lu'] === 'Re: Offerte Peugeot 2008'
+        && draadMapUit.draadIdPerEmail['laurent@vivium.be'] === 'th-2'
+        && normConceptUit?.conceptId === 'concept-12345'
+        && normConceptUit?.toTekst === 'luc@foyer.lu'
+        && normConceptUit?.ccTekst === 'laurent@vivium.be'
+        && normConceptUit?.bccTekst === 'info@axa.be'
+        && normConceptUit?.rolPerEmail?.['laurent@vivium.be'] === 'cc'
+        && normConceptUit?.bewaarDraadOnderwerp === true,
+    );
+    await sys.query(
+      `INSERT INTO app.mail_berichten_index (
+         user_id, ruimte, account_sleutel, account_id, kanaal_soort, kanaal_email,
+         provider_bericht_id, rfc_bericht_id, gesprek_id, afzender_naam, afzender_email,
+         aan_lijst, cc_lijst, onderwerp, uittreksel, categorie, ontvangen_op,
+         ongelezen, ster, heeft_bijlage, label_ids, uitgaand, kanaal_status
+       )
+       VALUES (
+         $1, 'prive', $2, $3, 'imap', $4,
+         $5, '', $5, 'Luc Vandille', 'luc@verzekeringenvandille.be',
+         '[]'::jsonb, '[]'::jsonb, 'RE: Offerte Foyer BA Auto – Peugeot 2008', 'Polis klaar', '', now(),
+         true, false, false, '["INBOX","UNREAD"]'::jsonb, false, 'verbonden'
+       )
+       ON CONFLICT (user_id, ruimte, account_sleutel, provider_bericht_id) DO NOTHING`,
+      [eigenaarId, `imap:${imapId2}`, imapId2, imapAdres2, `it2-subj-${tag}`],
+    );
+    const it2Save = await belGroep('POST /api/owner/mail/groepen/opslaan', {
+      naam: `Автострахування-${tag}`,
+      kleur: '#7c3aed',
+      icoon: '🚗',
+      filter: {
+        soort: 'groep',
+        operator: 'ALLE',
+        kinderen: [],
+        opgenomen: { onderwerpen: ['Offerte Foyer BA Auto'] },
+      },
+    });
+    const it2GroepId = String((it2Save.data.groep as { id?: string } | undefined)?.id || '');
+    const it2Ov = await belGroep('POST /api/owner/mail/postvak/overzicht', {});
+    const it2GroepUit = ((it2Ov.data.groepen as Array<{ id: string; icoon?: string; totaalAantal: number }>) || [])
+      .find((g) => g.id === it2GroepId);
+    const it2Merge = await belGroep('POST /api/owner/mail/groepen/leden', {
+      soort: 'berichten',
+      waarden: ['test-merge-1'],
+      extraAfzenders: ['extra@foyer.be'],
+      extraOnderwerpen: ['Groene kaart 2027'],
+      toevoegenGroepIds: [it2GroepId],
+    });
+    const it2GroepNaMerge = (it2Merge.data.groepen as Array<{
+      id: string;
+      filter?: { soort?: string; opgenomen?: { afzenders?: string[]; onderwerpen?: string[] } };
+    }> | undefined)?.find((g) => g.id === it2GroepId);
+    check(
+      '5f-2. Група зберігає icoon 🚗, добирає листи за темою та зливає extraAfzenders/extraOnderwerpen у /groepen/leden',
+      it2Save.statusCode === 200
+        && Boolean(it2GroepId)
+        && it2Ov.statusCode === 200
+        && it2GroepUit?.icoon === '🚗'
+        && Number(it2GroepUit?.totaalAantal || 0) >= 1
+        && it2Merge.statusCode === 200
+        && Boolean(it2GroepNaMerge?.filter?.opgenomen?.afzenders?.includes('extra@foyer.be'))
+        && Boolean(it2GroepNaMerge?.filter?.opgenomen?.onderwerpen?.includes('Groene kaart 2027')),
+    );
+    if (it2GroepId) {
+      await belGroep('POST /api/owner/mail/groepen/verwijderen', { id: it2GroepId });
+    }
+
+    // 5g) Ітерація 3: Згортання в рухомий 2D-бокс, Пам'ять станів ПК <-> Смартфон та Мобільна/сенсорна ергономіка
+    const basePcStaat = normaliseerWerkruimteServerStaat({
+      bijgewerktOp: 1_000,
+      actieveGroepId: hoofdId,
+      openGroepVensterIds: [hoofdId, subId],
+      geminimaliseerdIds: [`groep:${subId}`],
+      dokPositie: { left: 280, top: 160 },
+      bewerkerConcepten: {
+        nieuw: {
+          sleutel: 'nieuw',
+          bijgewerktOp: 1_100,
+          tab: 'berichten',
+          naam: 'Чернетка ПК',
+          icoon: '🚗',
+          filterBoom: { soort: 'groep', operator: 'ALLE', kinderen: [] },
+          uitgesloten: { afzenders: [], draden: [], berichten: [] },
+        },
+        oud: {
+          sleutel: 'oud',
+          bijgewerktOp: 900,
+          tab: 'mappen',
+          naam: 'Стара чернетка',
+          icoon: '',
+          filterBoom: { soort: 'groep', operator: 'ALLE', kinderen: [] },
+          uitgesloten: { afzenders: [], draden: [], berichten: [] },
+        },
+      },
+      antwoordConcepten: {
+        [hoofdId]: {
+          groepId: hoofdId,
+          bijgewerktOp: 1_050,
+          modus: 'verborgen_bcc',
+          onderwerp: 'Тема з ПК',
+          tekst: 'Текст ПК',
+        },
+      },
+    });
+    const phoneStaat = normaliseerWerkruimteServerStaat({
+      bijgewerktOp: 2_000,
+      actieveGroepId: subId,
+      openGroepVensterIds: [subId],
+      geminimaliseerdIds: [`groep:${hoofdId}`, 'bewerker'],
+      dokPositie: { left: 312, top: 184 },
+      bewerkerConcepten: {
+        mobiel: {
+          sleutel: 'mobiel',
+          bijgewerktOp: 2_100,
+          tab: 'afzenders',
+          naam: 'Смартфон чернетка',
+          icoon: '📱',
+          filterBoom: { soort: 'groep', operator: 'ALLE', kinderen: [] },
+          uitgesloten: { afzenders: [], draden: [], berichten: [] },
+        },
+        oud: {
+          sleutel: 'oud',
+          bijgewerktOp: 1_900,
+          gewist: true,
+        },
+      },
+      antwoordConcepten: {
+        [hoofdId]: {
+          groepId: hoofdId,
+          bijgewerktOp: 2_200,
+          modus: 'persoonlijk_1op1',
+          onderwerp: 'Оновлена тема зі смартфона',
+          tekst: 'Текст зі смартфона',
+        },
+      },
+    });
+    const mergedStaat = voegWerkruimteServerStaatSamen(basePcStaat, phoneStaat);
+    check(
+      '5g-1. Злиття станів ПК <-> Смартфон: новіший bijgewerktOp перемагає, чернетки зливаються поключово, tombstone gewist гасить стару чернетку',
+      mergedStaat.actieveGroepId === subId
+        && mergedStaat.dokPositie?.left === 312
+        && mergedStaat.dokPositie?.top === 184
+        && mergedStaat.geminimaliseerdIds.includes('bewerker')
+        && mergedStaat.bewerkerConcepten.nieuw?.naam === 'Чернетка ПК'
+        && mergedStaat.bewerkerConcepten.mobiel?.naam === 'Смартфон чернетка'
+        && mergedStaat.bewerkerConcepten.oud?.gewist === true
+        && mergedStaat.antwoordConcepten[hoofdId]?.onderwerp === 'Оновлена тема зі смартфона',
+    );
+
+    const leegVoorReset = maakLegeWerkruimteServerStaat();
+    const saveStaatRes = await belGroep('POST /api/owner/mail/groepen/werkruimte-staat/opslaan', {
+      staat: {
+        ...leegVoorReset,
+        bijgewerktOp: Date.now() + 5_000,
+        actieveGroepId: hoofdId,
+        openGroepVensterIds: [hoofdId, subId],
+        geminimaliseerdIds: [`groep:${subId}`, 'bewerker'],
+        dokPositie: { left: 312, top: 184 },
+        bewerkerOpen: true,
+        bewerkerConcepten: {
+          nieuw: {
+            sleutel: 'nieuw',
+            bijgewerktOp: Date.now() + 5_000,
+            tab: 'berichten',
+            naam: 'Чернетка з ПК',
+            icoon: '📱',
+            filterBoom: { soort: 'groep', operator: 'ALLE', kinderen: [] },
+            uitgesloten: { afzenders: [], draden: [], berichten: [] },
+          },
+        },
+        antwoordConcepten: {
+          [hoofdId]: {
+            groepId: hoofdId,
+            bijgewerktOp: Date.now() + 5_000,
+            modus: 'verborgen_bcc',
+            onderwerp: 'Чернетка відповіді',
+            tekst: 'Вітаю, колеги!',
+          },
+        },
+      },
+    });
+    const ladenStaatRes = await belGroep('POST /api/owner/mail/groepen/werkruimte-staat/laden', {});
+    const phoneOverviewRes = await belGroep('POST /api/owner/mail/postvak/overzicht', {});
+    const geladenStaat = ladenStaatRes.data.staat as {
+      actieveGroepId?: string;
+      geminimaliseerdIds?: string[];
+      dokPositie?: { left: number; top: number } | null;
+      bewerkerConcepten?: Record<string, { naam?: string; icoon?: string }>;
+      antwoordConcepten?: Record<string, { onderwerp?: string }>;
+    } | undefined;
+    const ovStaat = phoneOverviewRes.data.werkruimteStaat as typeof geladenStaat;
+    actieveRuimte = 'technisch';
+    const techStaatRes = await belGroep('POST /api/owner/mail/groepen/werkruimte-staat/laden', {});
+    actieveRuimte = 'prive';
+    const techStaat = techStaatRes.data.staat as typeof geladenStaat;
+    const badStaatRegex = await belGroep('POST /api/owner/mail/groepen/werkruimte-staat/opslaan', {
+      staat: {
+        bijgewerktOp: Date.now() + 6_000,
+        bewerkerConcepten: {
+          nieuw: {
+            sleutel: 'nieuw',
+            bijgewerktOp: Date.now() + 6_000,
+            naam: 'Небезпечний кеш',
+            filterBoom: {
+              soort: 'groep',
+              operator: 'ALLE',
+              kinderen: [{ soort: 'voorwaarde', veld: 'onderwerp', operator: 'regex', waarde: '(a+)+$' }],
+            },
+          },
+        },
+      },
+    });
+    check(
+      '5g-2. Серверна пам’ять станів ПК <-> Смартфон: opslaan/laden/overzicht збігаються, technisch ізольовано, ReDoS у чернетці відхилено (400)',
+      saveStaatRes.statusCode === 200
+        && ladenStaatRes.statusCode === 200
+        && phoneOverviewRes.statusCode === 200
+        && geladenStaat?.actieveGroepId === hoofdId
+        && Boolean(geladenStaat?.geminimaliseerdIds?.includes(`groep:${subId}`))
+        && Boolean(geladenStaat?.geminimaliseerdIds?.includes('bewerker'))
+        && geladenStaat?.dokPositie?.left === 312
+        && geladenStaat?.dokPositie?.top === 184
+        && geladenStaat?.bewerkerConcepten?.nieuw?.naam === 'Чернетка з ПК'
+        && geladenStaat?.bewerkerConcepten?.nieuw?.icoon === '📱'
+        && geladenStaat?.antwoordConcepten?.[hoofdId]?.onderwerp === 'Чернетка відповіді'
+        && ovStaat?.bewerkerConcepten?.nieuw?.naam === 'Чернетка з ПК'
+        && (techStaat?.geminimaliseerdIds || []).length === 0
+        && !techStaat?.bewerkerConcepten?.nieuw
+        && badStaatRegex.statusCode === 400
+        && badStaatRegex.data.foutCode === 'REGEX_REDOS_RISICO',
+    );
+
+    const vensterComponentSrc = lees('src/platform/vensters.tsx');
+    const kijkerSrc = lees('src/MailGeminimaliseerdeKijker.tsx');
+    const kijkerCssSrc = lees('src/mail-geminimaliseerde-kijker.css');
+    check(
+      '5g-3. Контракти UI Ітерації 3: згортання в рухомий бокс, перевірка anon:, мобільний перемикач, меню ⇄ У групу, touch drag, 0 !important і незмінний Viewer',
+      vensterComponentSrc.includes('onMinimaliseer?:')
+        && vensterComponentSrc.includes('dropGroepId?:')
+        && vensterComponentSrc.includes('data-mail-drop-groep=')
+        && werkSrc.includes('registreerZwevend')
+        && werkSrc.includes('verwijderZwevend')
+        && werkSrc.includes("startsWith('anon:')")
+        && werkVenstersSrc.includes('onMinimaliseer={')
+        && werkVenstersSrc.includes('mail-mobiel-venster-wisselaar')
+        && werkVenstersSrc.includes('mail-verplaats-menu')
+        && werkVenstersSrc.includes('startAanraakGroepSleep')
+        && bewerkerSrc.includes('onMinimaliseer={')
+        && bewerkerSrc.includes('mail-mobiel-venster-wisselaar')
+        && bewerkerSrc.includes('mail-groep-mobiel-kop-wissel')
+        && bewerkerSrc.includes('startAanraakRijHoldSleep')
+        && antwoordSrc.includes('onMinimaliseer={')
+        && antwoordSrc.includes('mail-mobiel-venster-wisselaar')
+        && snelleSrc.includes('onMinimaliseer={')
+        && !cssSrc.includes('!important')
+        && !/position\s*:\s*fixed/i.test(cssSrc)
+        && !kijkerSrc.trimEnd().includes('\n')
+        && !kijkerCssSrc.includes('!important'),
+    );
+
+    // 5h) Ітерація 4: автопрокрутка 60fps, групування лист-на-лист (1+1 -> 2 -> +1 -> 3), копіювання/перенесення та діалог вибору дії
+    const combo1 = await belGroep('POST /api/owner/mail/groepen/opslaan', {
+      naam: 'Злиті 1+1',
+      kleur: '#2563eb',
+      filter: {
+        soort: 'groep',
+        operator: 'EEN_VAN',
+        kinderen: [],
+        opgenomen: { berichten: ['m-combo-1', 'm-combo-2'] },
+      },
+    });
+    const combo1Id = String((combo1.data.groep as { id?: string } | undefined)?.id || '');
+    const combo2 = await belGroep('POST /api/owner/mail/groepen/opslaan', {
+      naam: 'Цільова група',
+      kleur: '#0d9488',
+      filter: {
+        soort: 'groep',
+        operator: 'EEN_VAN',
+        kinderen: [],
+        opgenomen: { berichten: [] },
+      },
+    });
+    const combo2Id = String((combo2.data.groep as { id?: string } | undefined)?.id || '');
+    const plus3 = await belGroep('POST /api/owner/mail/groepen/leden', {
+      soort: 'berichten',
+      waarden: ['m-combo-3'],
+      toevoegenGroepIds: [combo1Id],
+    });
+    const g1Na3 = ((plus3.data.groepen as Array<{ id: string; filter: { opgenomen?: { berichten?: string[] } } }>) || []).find((g) => g.id === combo1Id);
+    const kopieResp = await belGroep('POST /api/owner/mail/groepen/leden', {
+      soort: 'berichten',
+      waarden: ['m-combo-1'],
+      toevoegenGroepIds: [combo2Id],
+    });
+    const k1 = ((kopieResp.data.groepen as Array<{ id: string; filter: { opgenomen?: { berichten?: string[] } } }>) || []).find((g) => g.id === combo1Id);
+    const k2 = ((kopieResp.data.groepen as Array<{ id: string; filter: { opgenomen?: { berichten?: string[] } } }>) || []).find((g) => g.id === combo2Id);
+    const verplaatsResp = await belGroep('POST /api/owner/mail/groepen/leden', {
+      soort: 'berichten',
+      waarden: ['m-combo-2'],
+      toevoegenGroepIds: [combo2Id],
+      verwijderenGroepIds: [combo1Id],
+      uitsluitenBijVerwijderen: true,
+    });
+    const v1 = ((verplaatsResp.data.groepen as Array<{ id: string; filter: { opgenomen?: { berichten?: string[] } } }>) || []).find((g) => g.id === combo1Id);
+    const v2 = ((verplaatsResp.data.groepen as Array<{ id: string; filter: { opgenomen?: { berichten?: string[] } } }>) || []).find((g) => g.id === combo2Id);
+    const delCombo2 = await belGroep('POST /api/owner/mail/groepen/verwijderen', { id: combo2Id });
+    const restoreCombo2 = await belGroep('POST /api/owner/mail/groepen/opslaan', {
+      id: combo2Id,
+      naam: 'Цільова група',
+      kleur: '#0d9488',
+      filter: { soort: 'groep', operator: 'EEN_VAN', kinderen: [], opgenomen: { berichten: ['m-combo-1', 'm-combo-2'] } },
+    });
+    check(
+      '5h-1. API: 1+1 -> 2, +1 -> 3, копіювання зберігає у двох групах, перенесення прибирає з джерела, видалення + відновлення за UUID працює',
+      combo1.statusCode === 200
+        && combo2.statusCode === 200
+        && Boolean(combo1Id && combo2Id)
+        && (g1Na3?.filter.opgenomen?.berichten?.length ?? 0) === 3
+        && Boolean(k1?.filter.opgenomen?.berichten?.includes('m-combo-1'))
+        && Boolean(k2?.filter.opgenomen?.berichten?.includes('m-combo-1'))
+        && !v1?.filter.opgenomen?.berichten?.includes('m-combo-2')
+        && Boolean(v2?.filter.opgenomen?.berichten?.includes('m-combo-2'))
+        && delCombo2.statusCode === 200
+        && restoreCombo2.statusCode === 200
+        && String((restoreCombo2.data.groep as { id?: string } | undefined)?.id || '') === combo2Id,
+    );
+
+    const staatSrcV4 = lees('src/mail/mail-groepen-werkruimte-staat.ts');
+    const rijSrcV4 = lees('src/MailBerichtRij.tsx');
+    const minRijSrcV4 = lees('src/MailMinimumBerichtRij.tsx');
+    const zijbalkSrcV4 = lees('src/MailZijbalkNavigatie.tsx');
+    const zoekenSrcV4 = lees('src/mail-zoeken-v2/MailZoekenV2.tsx');
+    const mailWerkSrcV4 = lees('src/MailWerkruimte.tsx');
+    check(
+      '5h-2. Інтерфейс Ітерації 4: автопрокрутка 60fps, data-mail-drop-bericht/map, контекстна панель цілей, діалог вибору дії та чистий CSS без !important і position:fixed',
+      staatSrcV4.includes('voerSleepAutoScrollUit')
+        && staatSrcV4.includes('openDropKeuze')
+        && staatSrcV4.includes('behandelDropOpMap')
+        && staatSrcV4.includes('verwijderGroepIds')
+        && rijSrcV4.includes('data-mail-drop-bericht=')
+        && rijSrcV4.includes('opDropOpBericht')
+        && minRijSrcV4.includes('data-mail-drop-bericht=')
+        && zijbalkSrcV4.includes('data-mail-drop-map=')
+        && zoekenSrcV4.includes('data-mail-drop-groep=')
+        && zoekenSrcV4.includes('data-mail-drop-nieuwe-groep=')
+        && snelleSrc.includes('data-mail-drop-groep=')
+        && snelleSrc.includes('data-mail-drop-nieuwe-groep=')
+        && bewerkerSrc.includes('data-mail-drop-bericht=')
+        && werkVenstersSrc.includes('data-mail-sleep-dock="1"')
+        && werkVenstersSrc.includes('id="mail-groep-drop-keuze"')
+        && werkVenstersSrc.includes('voegGroepenSamenViaApi')
+        && werkVenstersSrc.includes('maakOnderGroepMetControle')
+        && werkVenstersSrc.includes('Об’єднати лише ці листи в нову групу')
+        && !werkVenstersSrc.includes('<footer')
+        && mailWerkSrcV4.includes('voerMapDropActieUit')
+        && mailWerkSrcV4.includes('opDropOpBericht=')
+        && !mailWerkSrcV4.includes('<MailGroepenBoom')
+        && !mailWerkSrcV4.includes('toonUnifiedInhoud')
+        && !cssSrc.includes('!important')
+        && !/position\s*:\s*fixed/i.test(cssSrc)
+        && !kijkerSrc.trimEnd().includes('\n')
+        && !kijkerCssSrc.includes('!important'),
+    );
+
+    const staatSrcV5 = readFileSync('src/mail/mail-groepen-werkruimte-staat.ts', 'utf8');
+    check(
+      '5i-1. Ітерація 5 (мобільний drag): 2-рядкова картка [data-mail-touch-ghost], автоскрол bronScrollers над межею (clientY <= rect.top + zoneY), 260мс hold та липке утримання (vastgehoudenSleep)',
+      staatSrcV5.includes('export type MailVastgehoudenSleep')
+        && staatSrcV5.includes('vastgehoudenSleep')
+        && staatSrcV5.includes('zetVastgehoudenSleep')
+        && staatSrcV5.includes('wisVastgehoudenSleep')
+        && staatSrcV5.includes('plaatsVastgehoudenOpDoel')
+        && staatSrcV5.includes('verzamelScrollVoorouders')
+        && staatSrcV5.includes('startAanraakRijHoldSleep')
+        && staatSrcV5.includes('clientY <= rect.top + zoneY')
+        && staatSrcV5.includes('data-mail-touch-ghost')
+        && staatSrcV5.includes('data-ghost-bron')
+        && staatSrcV5.includes('data-ghost-doel')
+        && werkVenstersSrc.includes('is-vastgehouden')
+        && werkVenstersSrc.includes('plaatsVastgehoudenOpDoel')
+        && werkVenstersSrc.includes('startAanraakRijHoldSleep')
+        && werkVenstersSrc.includes('is-sleep-bron')
+        && werkVenstersSrc.includes('mail-rij-plaats-hier')
+        && bewerkerSrc.includes('plaatsVastgehoudenOpDoel')
+        && bewerkerSrc.includes('startAanraakRijHoldSleep')
+        && bewerkerSrc.includes('mail-rij-plaats-hier')
+        && cssSrc.includes('.is-sleep-bron')
+        && cssSrc.includes('.mail-sleep-doel-strook.is-vastgehouden')
+        && cssSrc.includes('.mail-sleep-verder-greep')
+        && cssSrc.includes('.mail-rij-plaats-hier')
+        && !cssSrc.includes('!important')
+        && !/position\s*:\s*fixed/i.test(cssSrc),
+    );
+
     // 6) Ізоляція технічного простору (prive vs technisch) + FORCE RLS між користувачами
     actieveRuimte = 'technisch';
     const ovTech = await belGroep('POST /api/owner/mail/postvak/overzicht', {});
@@ -552,7 +1278,8 @@ export async function main(): Promise<number> {
     const viewerSave = await belGroep('POST /api/owner/mail/groepen/opslaan', { naam: 'Заборонено' });
     const viewerSend = await belGroep('POST /api/owner/mail/groepen/verzenden', { onderwerp: 'x', tekst: 'y' });
     const viewerLeden = await belGroep('POST /api/owner/mail/groepen/leden', { soort: 'berichten', waarden: ['x'], toevoegenGroepIds: [hoofdId] });
-    check('7. RBAC viewer: читання дозволено (200), усі мутації заборонено (403)', viewerRead.statusCode === 200 && viewerSave.statusCode === 403 && viewerSend.statusCode === 403 && viewerLeden.statusCode === 403);
+    const viewerStaat = await belGroep('POST /api/owner/mail/groepen/werkruimte-staat/opslaan', { staat: { actieveGroepId: hoofdId } });
+    check('7. RBAC viewer: читання дозволено (200), усі мутації заборонено (403)', viewerRead.statusCode === 200 && viewerSave.statusCode === 403 && viewerSend.statusCode === 403 && viewerLeden.statusCode === 403 && viewerStaat.statusCode === 403);
   } finally {
     setMailTransport(null);
     registreerMicrosoftMailVerzender(null);
@@ -563,6 +1290,7 @@ export async function main(): Promise<number> {
     await sys.query('DELETE FROM app.mail_groepen WHERE user_id = $1', [eigenaarId]).catch(() => undefined);
     await sys.query('DELETE FROM app.mail_imap_koppeling WHERE user_id = $1', [eigenaarId]).catch(() => undefined);
     await sys.query("DELETE FROM app.records WHERE tbl = 'mail_accounts_v1' AND id = $1", [gmailAccId]).catch(() => undefined);
+    await sys.query("DELETE FROM app.records WHERE tbl = 'mail_groepen_werkruimte_staat_v1' AND owner_id = $1", [eigenaarId]).catch(() => undefined);
     await sys.query("DELETE FROM app.records WHERE tbl = 'users' AND id = ANY($1::text[])", [[eigenaarId, andereGebruikerId, kijkerId]]).catch(() => undefined);
     await closePool();
   }

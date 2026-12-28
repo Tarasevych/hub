@@ -4,7 +4,8 @@
 // Is er geen stapel op het scherm (geen houder), dan tekent het venster zijn eigen plashka.
 import { useEffect, useSyncExternalStore } from 'react';
 
-export type Zwevend = { id: string; titel: string; sub: string; open: () => void; sluit: () => void };
+export type ZwevendSoort = 'reader' | 'attachment' | 'editor' | 'concept';
+export type Zwevend = { id: string; titel: string; sub: string; soort?: ZwevendSoort; concept?: boolean; open: () => void; sluit: () => void };
 let lijst: Zwevend[] = [];
 let houders = 0;
 const luisteraars = new Set<() => void>();

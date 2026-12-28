@@ -24,7 +24,10 @@ html.palet-maquette:not([data-maquette-stijl="klassiek"]) body :is(
   .mail-navigation-editor,
   .mail-minimized-viewer,
   .mail-geminimaliseerde-viewer,
-  .mail-save-dialog
+  .mail-save-dialog,
+  .venster.mail-groep-venster-kader,
+  .venster.mail-werk-venster-kader,
+  .mail-groepen-paneel
 ) {
   --bg: var(--mq-bg);
   --panel: var(--mq-oppervlak);
@@ -74,7 +77,10 @@ html.palet-klassiek-wit[data-maquette-stijl="klassiek"] body :is(
   .mail-navigation-editor,
   .mail-minimized-viewer,
   .mail-geminimaliseerde-viewer,
-  .mail-save-dialog
+  .mail-save-dialog,
+  .venster.mail-groep-venster-kader,
+  .venster.mail-werk-venster-kader,
+  .mail-groepen-paneel
 ) {
   color-scheme: light;
   --bg: var(--mq-bg);
@@ -122,7 +128,10 @@ html.palet-klassiek-zwart[data-maquette-stijl="klassiek"] body :is(
   .mail-navigation-editor,
   .mail-minimized-viewer,
   .mail-geminimaliseerde-viewer,
-  .mail-save-dialog
+  .mail-save-dialog,
+  .venster.mail-groep-venster-kader,
+  .venster.mail-werk-venster-kader,
+  .mail-groepen-paneel
 ) {
   color-scheme: dark;
   --bg: var(--mq-bg);

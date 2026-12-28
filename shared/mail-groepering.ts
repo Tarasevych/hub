@@ -79,10 +79,20 @@ export const MAIL_GROEP_MAP_BRONNEN: readonly {
   { id: 'all', labelUk: 'Уся пошта', labelNl: 'Alle e-mail' },
 ];
 
+export type MailVastgezetBerichtMeta = {
+  onderwerp: string;
+  van: string;
+  ontvangenOp?: number;
+  merk?: string;
+  accountAdres?: string;
+};
+
 export type MailGroepInsluitingen = {
   afzenders: string[];
+  onderwerpen?: string[];
   draden: string[];
   berichten: string[];
+  berichtenMeta?: Record<string, MailVastgezetBerichtMeta>;
 };
 
 export type MailGroepFilterKnoop =
@@ -95,6 +105,7 @@ export type MailGroepFilterKnoop =
       labels?: string[];
       kanalen?: string[];
       opgenomen?: Partial<MailGroepInsluitingen>;
+      handmatigeVolgorde?: string[];
     }
   | {
       soort: 'niet';
@@ -385,6 +396,73 @@ export function domeinenUitAdresTekst(raw: string): string[] {
   return [...uit];
 }
 
+const GROEP_PREFIX_SNEEUWBAL_RE =
+  /^\s*(?:відповідь\s+(?:у\s+)?груп[іа][м]?\s*(?:\(\d+\))?\s*:|antwoord\s+aan\s+groep(?:en)?\s*(?:\(\d+\))?\s*:)\s*(?:[^:—·\n]{1,80}?\s*(?::|—|·)\s*(?=\S))?/i;
+
+export function normaliseerOnderwerpKern(onderwerp: string): string {
+  let s = String(onderwerp || '').replace(/\s+/g, ' ').trim();
+  for (let i = 0; i < 8; i += 1) {
+    const volgende = s
+      .replace(/^(?:\s*(?:re|fw|fwd|aw|tr|sv|vs|відп|пер)\s*(?:\[\d+\])?\s*:\s*)+/i, '')
+      .replace(GROEP_PREFIX_SNEEUWBAL_RE, '')
+      .trim();
+    if (volgende === s) break;
+    s = volgende;
+  }
+  return s;
+}
+
+export function normaliseerAntwoordOnderwerp(
+  ruw: string,
+  metRePrefix = true,
+): string {
+  const kern = normaliseerOnderwerpKern(ruw);
+  if (!kern) return '';
+  return metRePrefix ? `Re: ${kern}` : kern;
+}
+
+export function verzamelDraadOnderwerpenVoorBerichten(
+  berichten: readonly Pick<MailBerichtVoorGroep, 'id' | 'draadId' | 'onderwerp' | 'van' | 'aan' | 'cc' | 'ontvangenOp' | 'uitgaand'>[],
+  eigenAdressen?: ReadonlySet<string>,
+): {
+  uniekeOnderwerpen: string[];
+  onderwerpPerEmail: Record<string, string>;
+  draadIdPerEmail: Record<string, string>;
+} {
+  const gesorteerd = [...berichten].sort((a, b) => (b.ontvangenOp || 0) - (a.ontvangenOp || 0));
+  const gezienOnd = new Set<string>();
+  const uniekeOnderwerpen: string[] = [];
+  const onderwerpPerEmail: Record<string, string> = {};
+  const draadIdPerEmail: Record<string, string> = {};
+
+  const bareEmails = (raw: string): string[] => {
+    const out: string[] = [];
+    for (const m of String(raw || '').toLowerCase().matchAll(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,63}/g)) {
+      if (!out.includes(m[0])) out.push(m[0]);
+    }
+    return out;
+  };
+
+  for (const b of gesorteerd) {
+    const genorm = normaliseerAntwoordOnderwerp(b.onderwerp || '', true);
+    const kernL = normaliseerOnderwerpKern(b.onderwerp || '').toLowerCase();
+    if (genorm && kernL && !gezienOnd.has(kernL)) {
+      gezienOnd.add(kernL);
+      uniekeOnderwerpen.push(genorm);
+    }
+    const kandidaten = [
+      ...(b.uitgaand ? [] : bareEmails(b.van)),
+      ...bareEmails(b.aan || ''),
+      ...bareEmails(b.cc || ''),
+    ].filter((em) => !eigenAdressen || !eigenAdressen.has(em));
+    for (const email of kandidaten) {
+      if (genorm && !onderwerpPerEmail[email]) onderwerpPerEmail[email] = genorm;
+      if (b.draadId && !draadIdPerEmail[email]) draadIdPerEmail[email] = b.draadId;
+    }
+  }
+  return { uniekeOnderwerpen, onderwerpPerEmail, draadIdPerEmail };
+}
+
 export function mailAdressenUitTekst(raw: string): string[] {
   const s = String(raw || '').toLowerCase();
   const uit = new Set<string>();
@@ -491,13 +569,18 @@ export function compileerGroepFilter(knoop: MailGroepFilterKnoop): Gecompileerde
     const opgenomenBerichten = new Set((opgenomen.berichten || []).map((x) => String(x || '').trim()).filter(Boolean));
     const opgenomenDraden = new Set((opgenomen.draden || []).map((x) => String(x || '').trim()).filter(Boolean));
     const opgenomenAfz = new Set((opgenomen.afzenders || []).map(normaal).filter(Boolean));
+    const opgenomenOnd = (opgenomen.onderwerpen || [])
+      .map((x) => normaliseerOnderwerpKern(String(x || '')).toLowerCase())
+      .filter(Boolean);
 
     const heeftBronScope = mappen.length > 0 || labels.length > 0 || kanalen.size > 0;
     const heeftDirectePinnen = opgenomenBerichten.size > 0 || opgenomenDraden.size > 0;
     const heeftAfz = opgenomenAfz.size > 0;
+    const heeftOnd = opgenomenOnd.length > 0;
+    const heeftInsluit = heeftAfz || heeftOnd;
     const heeftRegels = kinderen.length > 0;
 
-    if (!heeftBronScope && !heeftDirectePinnen && !heeftAfz && !heeftRegels) {
+    if (!heeftBronScope && !heeftDirectePinnen && !heeftInsluit && !heeftRegels) {
       return () => false;
     }
 
@@ -506,7 +589,7 @@ export function compileerGroepFilter(knoop: MailGroepFilterKnoop): Gecompileerde
         if (berichtSleutelsVoorGroep(b).some((s) => opgenomenBerichten.has(s))) return true;
         if (b.draadId && opgenomenDraden.has(b.draadId)) return true;
       }
-      if (!heeftBronScope && !heeftAfz && !heeftRegels) return false;
+      if (!heeftBronScope && !heeftInsluit && !heeftRegels) return false;
 
       if (mappen.length > 0 && !mappen.some((mb) => pastBerichtBijMapBron(b, mb))) return false;
       if (labels.length > 0) {
@@ -518,9 +601,16 @@ export function compileerGroepFilter(knoop: MailGroepFilterKnoop): Gecompileerde
         if (!kanalen.has(sleutel)) return false;
       }
 
-      if (!heeftAfz && !heeftRegels) return true;
+      if (!heeftInsluit && !heeftRegels) return true;
 
       const afzMatch = heeftAfz && mailAdressenUitTekst(b.van).some((a) => opgenomenAfz.has(a));
+      const ondMatch =
+        heeftOnd &&
+        (() => {
+          const kernL = normaliseerOnderwerpKern(b.onderwerp || '').toLowerCase();
+          return opgenomenOnd.some((pat) => (kernL && kernL === pat) || m.onderwerpL.includes(pat));
+        })();
+      const insluitMatch = (heeftAfz && afzMatch) || (heeftOnd && ondMatch);
       let regelMatch = false;
       if (heeftRegels) {
         if (knoop.operator === 'EEN_VAN') {
@@ -529,10 +619,10 @@ export function compileerGroepFilter(knoop: MailGroepFilterKnoop): Gecompileerde
           regelMatch = kinderen.every((fn) => fn(b, m));
         }
       }
-      if (heeftAfz && heeftRegels) {
-        return knoop.operator === 'EEN_VAN' ? afzMatch || regelMatch : afzMatch && regelMatch;
+      if (heeftInsluit && heeftRegels) {
+        return knoop.operator === 'EEN_VAN' ? insluitMatch || regelMatch : insluitMatch && regelMatch;
       }
-      return heeftAfz ? afzMatch : regelMatch;
+      return heeftInsluit ? insluitMatch : regelMatch;
     };
   }
 
@@ -891,4 +981,662 @@ export function vulPersoonlijkSjabloonIn(invoer: {
     : `<p>${htmlOntsnap(plainText).replace(/\r?\n\r?\n/g, '</p><p>').replace(/\r?\n/g, '<br>')}</p>`;
 
   return { onderwerp, plainText, html: htmlBasis };
+}
+
+// ------------------------------------------------------------------ 6. Міжпристроєва серверна пам'ять станів робочого простору (ПК ↔ Смартфон)
+
+export type MailGroepBewerkerTab = 'mappen' | 'afzenders' | 'onderwerpen' | 'berichten' | 'regels';
+export type MailGroepVensterSleutel = `groep:${string}` | 'bewerker' | 'antwoord' | 'snelle-instellingen';
+
+export type MailGroepBewerkerConcept = {
+  sleutel: string;
+  bijgewerktOp: number;
+  tab: MailGroepBewerkerTab;
+  naam: string;
+  icoon: string;
+  beschrijving: string;
+  kleur: string;
+  ouderGroepId: string;
+  actief: boolean;
+  standaardModus: 'verborgen_bcc' | 'persoonlijk_1op1' | 'open_cc';
+  standaardKanaal: string;
+  filterBoom: Extract<MailGroepFilterKnoop, { soort: 'groep' }>;
+  uitgesloten: MailGroepUitsluitingen;
+  gewist?: boolean;
+};
+
+export type MailGroepAntwoordConcept = {
+  groepId: string;
+  bijgewerktOp: number;
+  doelGroepId: string;
+  modus: 'verborgen_bcc' | 'persoonlijk_1op1' | 'open_cc';
+  onderwerp: string;
+  tekst: string;
+  uitgeslotenEmails: string[];
+  extraAdressenTekst: string;
+  vasteAfzenderKanaal: string;
+  conceptId?: string;
+  toTekst?: string;
+  ccTekst?: string;
+  bccTekst?: string;
+  ontvangerAangepast?: boolean;
+  rolPerEmail?: Record<string, 'to' | 'cc' | 'bcc'>;
+  aangepasteEmails?: Record<string, string>;
+  extraGroepIds?: string[];
+  extraBerichtIds?: string[];
+  bewaarDraadOnderwerp?: boolean;
+  onderwerpPils?: string[];
+  open?: boolean;
+  doel?: 'groep' | 'subgroep' | 'selectie' | 'allen' | 'bericht';
+  subgroepId?: string;
+  focusBerichtId?: string;
+  gewist?: boolean;
+};
+
+export type MailGroepenSorteerModus = 'handmatig' | 'az' | 'aantal' | 'recent' | 'activiteit';
+
+export type MailGroepEigenLogo = {
+  id: string;
+  naam: string;
+  dataUrl: string;
+};
+
+export type MailGroepAntwoordMandje = {
+  groepIds: string[];
+  berichtIds: string[];
+};
+
+export type MailVerzendAlias = {
+  id: string;
+  email: string;
+  weergaveNaam: string;
+  viaKanaalSleutel: string;
+  groepIds?: string[];
+};
+
+export type MailGroepenWerkruimteServerStaat = {
+  v: 1;
+  bijgewerktOp: number;
+  actieveGroepId: string;
+  actiefKanaalFilter: string;
+  openGroepVensterIds: string[];
+  geminimaliseerdIds: string[];
+  dokPositie: { left: number; top: number } | null;
+  bewerkerOpen: boolean;
+  bewerkerGroepId: string | null;
+  bewerkerOuderId: string | null;
+  antwoordGroepId: string | null;
+  snelleInstellingenOpen: boolean;
+  sleepModus: 'verplaatsen' | 'kopieren';
+  bewerkerConcepten: Record<string, MailGroepBewerkerConcept>;
+  antwoordConcepten: Record<string, MailGroepAntwoordConcept>;
+  groepenSorteerModus?: MailGroepenSorteerModus;
+  ingeklapteGroepIds?: string[];
+  ingeklapteVensterIds?: string[];
+  groepenSectieOpen?: boolean;
+  kanalenBalkOpen?: boolean;
+  groeperenInMappen?: boolean;
+  recenteKleuren?: string[];
+  recenteIconen?: string[];
+  populaireIconen?: Record<string, number>;
+  eigenLogos?: MailGroepEigenLogo[];
+  antwoordMandje?: MailGroepAntwoordMandje;
+  verzendAliassen?: MailVerzendAlias[];
+};
+
+const SCHOON_CTRL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+
+function schoonStaatTekst(v: unknown, max: number): string {
+  return String(v ?? '').replace(SCHOON_CTRL_RE, '').trim().slice(0, max);
+}
+
+function normTijd(v: unknown): number {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(9_999_999_999_999, Math.trunc(n));
+}
+
+function normModus(v: unknown): 'verborgen_bcc' | 'persoonlijk_1op1' | 'open_cc' {
+  if (v === 'persoonlijk_1op1' || v === 'open_cc') return v;
+  return 'verborgen_bcc';
+}
+
+function normTab(v: unknown): MailGroepBewerkerTab {
+  if (v === 'mappen' || v === 'afzenders' || v === 'onderwerpen' || v === 'berichten' || v === 'regels') return v;
+  return 'mappen';
+}
+
+function normStrengLijst(raw: unknown, maxLen: number, maxItems: number, lower = false): string[] {
+  if (!Array.isArray(raw)) return [];
+  const uit: string[] = [];
+  const gezien = new Set<string>();
+  for (const item of raw) {
+    if (uit.length >= maxItems) break;
+    let s = schoonStaatTekst(item, maxLen);
+    if (lower) s = s.toLowerCase();
+    if (!s || gezien.has(s)) continue;
+    gezien.add(s);
+    uit.push(s);
+  }
+  return uit;
+}
+
+function normUitsluitingenStaat(raw: unknown): MailGroepUitsluitingen {
+  const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  return {
+    afzenders: normStrengLijst(o.afzenders, 320, 500, true),
+    draden: normStrengLijst(o.draden, 300, 500),
+    berichten: normStrengLijst(o.berichten, 300, 1000),
+  };
+}
+
+function normMetaStaat(
+  raw: unknown,
+  toegestaan: ReadonlySet<string>,
+): Record<string, MailVastgezetBerichtMeta> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const uit: Record<string, MailVastgezetBerichtMeta> = {};
+  let teller = 0;
+  for (const [rawId, val] of Object.entries(raw as Record<string, unknown>)) {
+    if (teller >= 1000) break;
+    const id = schoonStaatTekst(rawId, 300);
+    if (!id || !toegestaan.has(id) || !val || typeof val !== 'object' || Array.isArray(val)) continue;
+    const o = val as Record<string, unknown>;
+    const onderwerp = schoonStaatTekst(o.onderwerp, 240);
+    const van = schoonStaatTekst(o.van, 240);
+    if (!onderwerp && !van) continue;
+    const item: MailVastgezetBerichtMeta = { onderwerp, van };
+    const ts = normTijd(o.ontvangenOp);
+    if (ts > 0) item.ontvangenOp = ts;
+    const merk = schoonStaatTekst(o.merk, 32).toLowerCase();
+    if (merk) item.merk = merk;
+    const adres = schoonStaatTekst(o.accountAdres, 140);
+    if (adres) item.accountAdres = adres;
+    uit[id] = item;
+    teller += 1;
+  }
+  return teller > 0 ? uit : undefined;
+}
+
+const GELDIGE_MAP_BRONNEN = new Set<string>(MAIL_GROEP_MAP_BRONNEN.map((b) => b.id));
+const GELDIGE_TEKST_VELDEN = new Set<string>([
+  'van', 'aan', 'cc', 'deelnemer', 'onderwerp', 'tekst',
+  'domein', 'categorie', 'account_sleutel', 'aanbieder', 'adres_lijst',
+]);
+const GELDIGE_TEKST_OPS = new Set<string>(['bevat', 'gelijk', 'begint_met', 'eindigt_met', 'in_lijst', 'regex']);
+
+function normFilterKnoop(raw: unknown, diepte = 0): MailGroepFilterKnoop {
+  if (diepte > 8 || !raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { soort: 'groep', operator: 'ALLE', kinderen: [] };
+  }
+  const o = raw as Record<string, unknown>;
+  if (o.soort === 'niet') {
+    return { soort: 'niet', kind: normFilterKnoop(o.kind, diepte + 1) };
+  }
+  if (o.soort === 'groep') {
+    const operator = o.operator === 'EEN_VAN' ? 'EEN_VAN' : 'ALLE';
+    const ruweKinderen = Array.isArray(o.kinderen) ? o.kinderen.slice(0, 60) : [];
+    const kinderen = ruweKinderen.map((k) => normFilterKnoop(k, diepte + 1));
+    const mappen = Array.isArray(o.mappen)
+      ? [...new Set(o.mappen.map((m) => String(m || '').trim()).filter((m): m is MailGroepMapBron => GELDIGE_MAP_BRONNEN.has(m)))]
+      : [];
+    const labels = normStrengLijst(o.labels, 80, 100).map((l) => l.toUpperCase());
+    const kanalen = normStrengLijst(o.kanalen, 140, 100, true);
+    const ruwOp = o.opgenomen && typeof o.opgenomen === 'object' && !Array.isArray(o.opgenomen)
+      ? (o.opgenomen as Record<string, unknown>)
+      : null;
+    const afzenders = ruwOp ? normStrengLijst(ruwOp.afzenders, 320, 500, true) : [];
+    const onderwerpen = ruwOp ? normStrengLijst(ruwOp.onderwerpen, 300, 500) : [];
+    const draden = ruwOp ? normStrengLijst(ruwOp.draden, 300, 500) : [];
+    const berichten = ruwOp ? normStrengLijst(ruwOp.berichten, 300, 1000) : [];
+    const toegestaan = new Set([...berichten, ...draden]);
+    const berichtenMeta = ruwOp ? normMetaStaat(ruwOp.berichtenMeta, toegestaan) : undefined;
+    const handmatigeVolgorde = Array.isArray(o.handmatigeVolgorde)
+      ? normStrengLijst(o.handmatigeVolgorde, 300, 1000)
+      : [];
+    const uit: Extract<MailGroepFilterKnoop, { soort: 'groep' }> = { soort: 'groep', operator, kinderen };
+    if (mappen.length) uit.mappen = mappen;
+    if (labels.length) uit.labels = labels;
+    if (kanalen.length) uit.kanalen = kanalen;
+    if (handmatigeVolgorde.length) uit.handmatigeVolgorde = handmatigeVolgorde;
+    if (afzenders.length || onderwerpen.length || draden.length || berichten.length) {
+      const op: Partial<MailGroepInsluitingen> = {};
+      if (afzenders.length) op.afzenders = afzenders;
+      if (onderwerpen.length) op.onderwerpen = onderwerpen;
+      if (draden.length) op.draden = draden;
+      if (berichten.length) op.berichten = berichten;
+      if (berichtenMeta) op.berichtenMeta = berichtenMeta;
+      uit.opgenomen = op;
+    }
+    return uit;
+  }
+  const veldRaw = String(o.veld || 'onderwerp');
+  if (veldRaw === 'datum_bereik') {
+    return {
+      soort: 'voorwaarde',
+      veld: 'datum_bereik',
+      vanafMs: typeof o.vanafMs === 'number' && Number.isFinite(o.vanafMs) ? o.vanafMs : null,
+      totMs: typeof o.totMs === 'number' && Number.isFinite(o.totMs) ? o.totMs : null,
+    };
+  }
+  if (veldRaw === 'heeft_bijlage' || veldRaw === 'ongelezen' || veldRaw === 'ster') {
+    return {
+      soort: 'voorwaarde',
+      veld: veldRaw,
+      operator: o.operator === 'onwaar' ? 'onwaar' : 'waar',
+    };
+  }
+  const veld = (GELDIGE_TEKST_VELDEN.has(veldRaw) ? veldRaw : 'onderwerp') as MailTekstVeld;
+  const opRaw = String(o.operator || 'bevat');
+  const operator = (GELDIGE_TEKST_OPS.has(opRaw) ? opRaw : 'bevat') as MailTekstOperator;
+  const waarde = schoonStaatTekst(o.waarde, 400);
+  const waarden = Array.isArray(o.waarden) ? normStrengLijst(o.waarden, 240, 200) : undefined;
+  return {
+    soort: 'voorwaarde',
+    veld,
+    operator,
+    waarde,
+    ...(waarden?.length ? { waarden } : {}),
+  };
+}
+
+function normGroepFilterBoom(raw: unknown): Extract<MailGroepFilterKnoop, { soort: 'groep' }> {
+  const k = normFilterKnoop(raw, 0);
+  if (k.soort === 'groep') return k;
+  return { soort: 'groep', operator: 'ALLE', kinderen: [k] };
+}
+
+function isGeldigVensterSleutel(s: string): boolean {
+  return s === 'bewerker' || s === 'antwoord' || s === 'snelle-instellingen' || (s.startsWith('groep:') && s.length > 6 && s.length <= 128);
+}
+
+export function maakLegeWerkruimteServerStaat(): MailGroepenWerkruimteServerStaat {
+  return {
+    v: 1,
+    bijgewerktOp: 0,
+    actieveGroepId: '',
+    actiefKanaalFilter: '',
+    openGroepVensterIds: [],
+    geminimaliseerdIds: [],
+    dokPositie: null,
+    bewerkerOpen: false,
+    bewerkerGroepId: null,
+    bewerkerOuderId: null,
+    antwoordGroepId: null,
+    snelleInstellingenOpen: false,
+    sleepModus: 'verplaatsen',
+    groeperenInMappen: true,
+    verzendAliassen: [],
+    bewerkerConcepten: {},
+    antwoordConcepten: {},
+  };
+}
+
+function normaliseerBewerkerConcept(sleutel: string, raw: unknown): MailGroepBewerkerConcept | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  const ts = normTijd(o.bijgewerktOp);
+  const kleur = /^#[0-9a-fA-F]{3,8}$/.test(String(o.kleur || '').trim()) ? String(o.kleur).trim() : '#2563eb';
+  if (o.gewist === true) {
+    return {
+      sleutel,
+      bijgewerktOp: ts,
+      tab: 'mappen',
+      naam: '',
+      icoon: '',
+      beschrijving: '',
+      kleur: '#2563eb',
+      ouderGroepId: '',
+      actief: true,
+      standaardModus: 'verborgen_bcc',
+      standaardKanaal: '',
+      filterBoom: { soort: 'groep', operator: 'ALLE', kinderen: [] },
+      uitgesloten: { afzenders: [], draden: [], berichten: [] },
+      gewist: true,
+    };
+  }
+  return {
+    sleutel,
+    bijgewerktOp: ts,
+    tab: normTab(o.tab),
+    naam: schoonStaatTekst(o.naam, 120),
+    icoon: schoonStaatTekst(o.icoon, 64),
+    beschrijving: schoonStaatTekst(o.beschrijving, 500),
+    kleur,
+    ouderGroepId: schoonStaatTekst(o.ouderGroepId, 120),
+    actief: o.actief !== false,
+    standaardModus: normModus(o.standaardModus),
+    standaardKanaal: schoonStaatTekst(o.standaardKanaal, 140),
+    filterBoom: normGroepFilterBoom(o.filterBoom),
+    uitgesloten: normUitsluitingenStaat(o.uitgesloten),
+  };
+}
+
+function normRolPerEmailMap(raw: unknown): Record<string, 'to' | 'cc' | 'bcc'> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const uit: Record<string, 'to' | 'cc' | 'bcc'> = {};
+  let teller = 0;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (teller >= 120) break;
+    const email = schoonStaatTekst(k, 320).toLowerCase();
+    if (!email || (v !== 'to' && v !== 'cc' && v !== 'bcc')) continue;
+    uit[email] = v;
+    teller += 1;
+  }
+  return teller > 0 ? uit : undefined;
+}
+
+function normAangepasteEmailsMap(raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const uit: Record<string, string> = {};
+  let teller = 0;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (teller >= 120) break;
+    const oud = schoonStaatTekst(k, 320).toLowerCase();
+    const nieuw = schoonStaatTekst(v, 320).toLowerCase();
+    if (!oud || !nieuw) continue;
+    uit[oud] = nieuw;
+    teller += 1;
+  }
+  return teller > 0 ? uit : undefined;
+}
+
+function normAntwoordDoel(v: unknown): MailGroepAntwoordConcept['doel'] | undefined {
+  if (v === 'groep' || v === 'subgroep' || v === 'selectie' || v === 'allen' || v === 'bericht') return v;
+  return undefined;
+}
+
+export function normaliseerAntwoordConcept(groepId: string, raw: unknown): MailGroepAntwoordConcept | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  const ts = normTijd(o.bijgewerktOp);
+  if (o.gewist === true) {
+    return {
+      groepId,
+      bijgewerktOp: ts,
+      doelGroepId: groepId,
+      modus: 'verborgen_bcc',
+      onderwerp: '',
+      tekst: '',
+      uitgeslotenEmails: [],
+      extraAdressenTekst: '',
+      vasteAfzenderKanaal: '',
+      gewist: true,
+    };
+  }
+  const conceptId = schoonStaatTekst(o.conceptId, 120);
+  const toTekst = String(o.toTekst ?? '').replace(SCHOON_CTRL_RE, '').slice(0, 16_000);
+  const ccTekst = String(o.ccTekst ?? '').replace(SCHOON_CTRL_RE, '').slice(0, 16_000);
+  const bccTekst = String(o.bccTekst ?? '').replace(SCHOON_CTRL_RE, '').slice(0, 16_000);
+  const rolPerEmail = normRolPerEmailMap(o.rolPerEmail);
+  const aangepasteEmails = normAangepasteEmailsMap(o.aangepasteEmails);
+  const extraGroepIds = normStrengLijst(o.extraGroepIds, 120, 64);
+  const extraBerichtIds = normStrengLijst(o.extraBerichtIds, 300, 120);
+  const onderwerpPils = normStrengLijst(o.onderwerpPils, 300, 32);
+  const doel = normAntwoordDoel(o.doel);
+  const subgroepId = schoonStaatTekst(o.subgroepId, 120);
+  const focusBerichtId = schoonStaatTekst(o.focusBerichtId, 300);
+
+  return {
+    groepId,
+    bijgewerktOp: ts,
+    doelGroepId: schoonStaatTekst(o.doelGroepId, 120) || groepId,
+    modus: normModus(o.modus),
+    onderwerp: schoonStaatTekst(o.onderwerp, 500),
+    tekst: String(o.tekst ?? '').replace(SCHOON_CTRL_RE, '').slice(0, 40_000),
+    uitgeslotenEmails: normStrengLijst(o.uitgeslotenEmails, 320, 500, true),
+    extraAdressenTekst: String(o.extraAdressenTekst ?? '').replace(SCHOON_CTRL_RE, '').slice(0, 8000),
+    vasteAfzenderKanaal: schoonStaatTekst(o.vasteAfzenderKanaal, 140),
+    ...(conceptId ? { conceptId } : {}),
+    ...(toTekst ? { toTekst } : {}),
+    ...(ccTekst ? { ccTekst } : {}),
+    ...(bccTekst ? { bccTekst } : {}),
+    ...(o.ontvangerAangepast === true ? { ontvangerAangepast: true } : {}),
+    ...(rolPerEmail ? { rolPerEmail } : {}),
+    ...(aangepasteEmails ? { aangepasteEmails } : {}),
+    ...(extraGroepIds.length ? { extraGroepIds } : {}),
+    ...(extraBerichtIds.length ? { extraBerichtIds } : {}),
+    ...(typeof o.bewaarDraadOnderwerp === 'boolean' ? { bewaarDraadOnderwerp: o.bewaarDraadOnderwerp } : {}),
+    ...(onderwerpPils.length ? { onderwerpPils } : {}),
+    ...(typeof o.open === 'boolean' ? { open: o.open } : {}),
+    ...(doel ? { doel } : {}),
+    ...(subgroepId ? { subgroepId } : {}),
+    ...(focusBerichtId ? { focusBerichtId } : {}),
+  };
+}
+
+export function normaliseerWerkruimteServerStaat(raw: unknown): MailGroepenWerkruimteServerStaat {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return maakLegeWerkruimteServerStaat();
+  }
+  const o = raw as Record<string, unknown>;
+  const clampCoord = (v: unknown): number | null => {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return null;
+    return Math.round(Math.max(-2000, Math.min(10_000, n)));
+  };
+  let dokPositie: { left: number; top: number } | null = null;
+  if (o.dokPositie && typeof o.dokPositie === 'object' && !Array.isArray(o.dokPositie)) {
+    const dp = o.dokPositie as Record<string, unknown>;
+    const left = clampCoord(dp.left);
+    const top = clampCoord(dp.top);
+    if (left !== null && top !== null) dokPositie = { left, top };
+  }
+
+  const bewerkerConcepten: Record<string, MailGroepBewerkerConcept> = {};
+  if (o.bewerkerConcepten && typeof o.bewerkerConcepten === 'object' && !Array.isArray(o.bewerkerConcepten)) {
+    const entries = Object.entries(o.bewerkerConcepten as Record<string, unknown>)
+      .map(([k, v]) => {
+        const sleutel = schoonStaatTekst(k, 120);
+        if (!sleutel) return null;
+        return normaliseerBewerkerConcept(sleutel, v);
+      })
+      .filter((x): x is MailGroepBewerkerConcept => Boolean(x))
+      .sort((a, b) => b.bijgewerktOp - a.bijgewerktOp)
+      .slice(0, 12);
+    for (const item of entries) bewerkerConcepten[item.sleutel] = item;
+  }
+
+  const antwoordConcepten: Record<string, MailGroepAntwoordConcept> = {};
+  if (o.antwoordConcepten && typeof o.antwoordConcepten === 'object' && !Array.isArray(o.antwoordConcepten)) {
+    const entries = Object.entries(o.antwoordConcepten as Record<string, unknown>)
+      .map(([k, v]) => {
+        const gid = schoonStaatTekst(k, 120);
+        if (!gid) return null;
+        return normaliseerAntwoordConcept(gid, v);
+      })
+      .filter((x): x is MailGroepAntwoordConcept => Boolean(x))
+      .sort((a, b) => b.bijgewerktOp - a.bijgewerktOp)
+      .slice(0, 12);
+    for (const item of entries) antwoordConcepten[item.groepId] = item;
+  }
+
+  const rawBewId = schoonStaatTekst(o.bewerkerGroepId, 120);
+  const rawOudId = schoonStaatTekst(o.bewerkerOuderId, 120);
+  const rawAntId = schoonStaatTekst(o.antwoordGroepId, 120);
+
+  return {
+    v: 1,
+    bijgewerktOp: normTijd(o.bijgewerktOp),
+    actieveGroepId: schoonStaatTekst(o.actieveGroepId, 120),
+    actiefKanaalFilter: schoonStaatTekst(o.actiefKanaalFilter, 140),
+    openGroepVensterIds: normStrengLijst(o.openGroepVensterIds, 120, 8),
+    geminimaliseerdIds: normStrengLijst(o.geminimaliseerdIds, 128, 12).filter(isGeldigVensterSleutel),
+    dokPositie,
+    bewerkerOpen: Boolean(o.bewerkerOpen),
+    bewerkerGroepId: rawBewId || null,
+    bewerkerOuderId: rawOudId || null,
+    antwoordGroepId: rawAntId || null,
+    snelleInstellingenOpen: Boolean(o.snelleInstellingenOpen),
+    sleepModus: o.sleepModus === 'kopieren' ? 'kopieren' : 'verplaatsen',
+    bewerkerConcepten,
+    antwoordConcepten,
+    ...(normGroepenSorteerModus(o.groepenSorteerModus) ? { groepenSorteerModus: normGroepenSorteerModus(o.groepenSorteerModus) } : {}),
+    ...(Array.isArray(o.ingeklapteGroepIds) ? { ingeklapteGroepIds: normStrengLijst(o.ingeklapteGroepIds, 120, 120) } : {}),
+    ...(Array.isArray(o.ingeklapteVensterIds) ? { ingeklapteVensterIds: normStrengLijst(o.ingeklapteVensterIds, 128, 16) } : {}),
+    ...(typeof o.groepenSectieOpen === 'boolean' ? { groepenSectieOpen: o.groepenSectieOpen } : {}),
+    ...(typeof o.kanalenBalkOpen === 'boolean' ? { kanalenBalkOpen: o.kanalenBalkOpen } : {}),
+    ...(typeof o.groeperenInMappen === 'boolean' ? { groeperenInMappen: o.groeperenInMappen } : {}),
+    ...(Array.isArray(o.recenteKleuren) ? { recenteKleuren: normRecenteKleuren(o.recenteKleuren) } : {}),
+    ...(Array.isArray(o.recenteIconen) ? { recenteIconen: normStrengLijst(o.recenteIconen, 64, 24) } : {}),
+    ...(normPopulaireIconen(o.populaireIconen) ? { populaireIconen: normPopulaireIconen(o.populaireIconen) } : {}),
+    ...(normEigenLogos(o.eigenLogos) ? { eigenLogos: normEigenLogos(o.eigenLogos) } : {}),
+    ...(normAntwoordMandje(o.antwoordMandje) ? { antwoordMandje: normAntwoordMandje(o.antwoordMandje) } : {}),
+    ...(normVerzendAliassen(o.verzendAliassen) ? { verzendAliassen: normVerzendAliassen(o.verzendAliassen) } : {}),
+  };
+}
+
+function normGroepenSorteerModus(v: unknown): MailGroepenSorteerModus | undefined {
+  if (v === 'handmatig' || v === 'az' || v === 'aantal' || v === 'recent' || v === 'activiteit') return v;
+  return undefined;
+}
+
+function normRecenteKleuren(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const uit: string[] = [];
+  const gezien = new Set<string>();
+  for (const item of raw) {
+    if (uit.length >= 7) break;
+    const hex = String(item || '').trim().toLowerCase();
+    if (!/^#[0-9a-f]{6}$/.test(hex) || gezien.has(hex)) continue;
+    gezien.add(hex);
+    uit.push(hex);
+  }
+  return uit;
+}
+
+function normPopulaireIconen(raw: unknown): Record<string, number> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const entries = Object.entries(raw as Record<string, unknown>)
+    .map(([k, v]) => {
+      const sleutel = schoonStaatTekst(k, 64);
+      const count = Math.trunc(Number(v));
+      if (!sleutel || !Number.isFinite(count) || count <= 0) return null;
+      return [sleutel, Math.min(99999, count)] as const;
+    })
+    .filter((x): x is readonly [string, number] => Boolean(x))
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 64);
+  if (!entries.length) return undefined;
+  const uit: Record<string, number> = {};
+  for (const [k, v] of entries) uit[k] = v;
+  return uit;
+}
+
+const EIGEN_LOGO_DATA_URL_RE = /^data:image\/(?:png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
+
+function normEigenLogos(raw: unknown): MailGroepEigenLogo[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const uit: MailGroepEigenLogo[] = [];
+  const gezien = new Set<string>();
+  for (const item of raw) {
+    if (uit.length >= 24) break;
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const o = item as Record<string, unknown>;
+    const id = schoonStaatTekst(o.id, 64).replace(/[^a-zA-Z0-9_-]/g, '');
+    const naam = schoonStaatTekst(o.naam, 80) || 'Logo';
+    const dataUrl = String(o.dataUrl || '').trim();
+    if (!id || gezien.has(id) || dataUrl.length > 90_000 || !EIGEN_LOGO_DATA_URL_RE.test(dataUrl)) continue;
+    gezien.add(id);
+    uit.push({ id, naam, dataUrl });
+  }
+  return uit.length ? uit : undefined;
+}
+
+function normAntwoordMandje(raw: unknown): MailGroepAntwoordMandje | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const o = raw as Record<string, unknown>;
+  const groepIds = normStrengLijst(o.groepIds, 120, 40);
+  const berichtIds = normStrengLijst(o.berichtIds, 300, 200);
+  if (!groepIds.length && !berichtIds.length) return undefined;
+  return { groepIds, berichtIds };
+}
+
+function normVerzendAliassen(raw: unknown): MailVerzendAlias[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const uit: MailVerzendAlias[] = [];
+  const gezien = new Set<string>();
+  for (const item of raw) {
+    if (uit.length >= 24) break;
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const o = item as Record<string, unknown>;
+    const id = schoonStaatTekst(o.id, 64).replace(/[^a-zA-Z0-9_:-]/g, '');
+    const email = schoonStaatTekst(o.email, 240).toLowerCase();
+    const weergaveNaam = schoonStaatTekst(o.weergaveNaam, 120);
+    const viaKanaalSleutel = schoonStaatTekst(o.viaKanaalSleutel, 140);
+    const groepIds = normStrengLijst(o.groepIds, 120, 20);
+    if (!id || !email.includes('@') || !viaKanaalSleutel || gezien.has(id)) continue;
+    gezien.add(id);
+    uit.push({
+      id,
+      email,
+      weergaveNaam: weergaveNaam || email,
+      viaKanaalSleutel,
+      ...(groepIds.length ? { groepIds } : {}),
+    });
+  }
+  return uit.length ? uit : undefined;
+}
+
+export function voegWerkruimteServerStaatSamen(
+  ruweA: MailGroepenWerkruimteServerStaat,
+  ruweB: MailGroepenWerkruimteServerStaat,
+): MailGroepenWerkruimteServerStaat {
+  const a = normaliseerWerkruimteServerStaat(ruweA);
+  const b = normaliseerWerkruimteServerStaat(ruweB);
+  const hoofd = b.bijgewerktOp >= a.bijgewerktOp ? b : a;
+
+  const bewerkerMap = new Map<string, MailGroepBewerkerConcept>();
+  for (const sleutel of new Set([...Object.keys(a.bewerkerConcepten), ...Object.keys(b.bewerkerConcepten)])) {
+    const va = a.bewerkerConcepten[sleutel];
+    const vb = b.bewerkerConcepten[sleutel];
+    const gekozen = va && vb ? (vb.bijgewerktOp >= va.bijgewerktOp ? vb : va) : (vb || va);
+    if (gekozen) bewerkerMap.set(sleutel, gekozen);
+  }
+  const bewerkerConcepten: Record<string, MailGroepBewerkerConcept> = {};
+  for (const item of [...bewerkerMap.values()].sort((x, y) => y.bijgewerktOp - x.bijgewerktOp).slice(0, 12)) {
+    bewerkerConcepten[item.sleutel] = item;
+  }
+
+  const antwoordMap = new Map<string, MailGroepAntwoordConcept>();
+  for (const gid of new Set([...Object.keys(a.antwoordConcepten), ...Object.keys(b.antwoordConcepten)])) {
+    const va = a.antwoordConcepten[gid];
+    const vb = b.antwoordConcepten[gid];
+    const gekozen = va && vb ? (vb.bijgewerktOp >= va.bijgewerktOp ? vb : va) : (vb || va);
+    if (gekozen) antwoordMap.set(gid, gekozen);
+  }
+  const antwoordConcepten: Record<string, MailGroepAntwoordConcept> = {};
+  for (const item of [...antwoordMap.values()].sort((x, y) => y.bijgewerktOp - x.bijgewerktOp).slice(0, 12)) {
+    antwoordConcepten[item.groepId] = item;
+  }
+
+  return {
+    v: 1,
+    bijgewerktOp: Math.max(a.bijgewerktOp, b.bijgewerktOp),
+    actieveGroepId: hoofd.actieveGroepId,
+    actiefKanaalFilter: hoofd.actiefKanaalFilter,
+    openGroepVensterIds: [...hoofd.openGroepVensterIds],
+    geminimaliseerdIds: [...hoofd.geminimaliseerdIds],
+    dokPositie: hoofd.dokPositie ? { ...hoofd.dokPositie } : null,
+    bewerkerOpen: hoofd.bewerkerOpen,
+    bewerkerGroepId: hoofd.bewerkerGroepId,
+    bewerkerOuderId: hoofd.bewerkerOuderId,
+    antwoordGroepId: hoofd.antwoordGroepId,
+    snelleInstellingenOpen: hoofd.snelleInstellingenOpen,
+    sleepModus: hoofd.sleepModus,
+    bewerkerConcepten,
+    antwoordConcepten,
+    ...(hoofd.groepenSorteerModus ? { groepenSorteerModus: hoofd.groepenSorteerModus } : {}),
+    ...(hoofd.ingeklapteGroepIds ? { ingeklapteGroepIds: [...hoofd.ingeklapteGroepIds] } : {}),
+    ...(hoofd.ingeklapteVensterIds ? { ingeklapteVensterIds: [...hoofd.ingeklapteVensterIds] } : {}),
+    ...(typeof hoofd.groepenSectieOpen === 'boolean' ? { groepenSectieOpen: hoofd.groepenSectieOpen } : {}),
+    ...(typeof hoofd.kanalenBalkOpen === 'boolean' ? { kanalenBalkOpen: hoofd.kanalenBalkOpen } : {}),
+    ...(typeof hoofd.groeperenInMappen === 'boolean' ? { groeperenInMappen: hoofd.groeperenInMappen } : {}),
+    ...(hoofd.recenteKleuren ? { recenteKleuren: [...hoofd.recenteKleuren] } : {}),
+    ...(hoofd.recenteIconen ? { recenteIconen: [...hoofd.recenteIconen] } : {}),
+    ...(hoofd.populaireIconen ? { populaireIconen: { ...hoofd.populaireIconen } } : {}),
+    ...(hoofd.eigenLogos ? { eigenLogos: hoofd.eigenLogos.map((l) => ({ ...l })) } : {}),
+    ...(hoofd.antwoordMandje ? { antwoordMandje: { groepIds: [...hoofd.antwoordMandje.groepIds], berichtIds: [...hoofd.antwoordMandje.berichtIds] } } : {}),
+    ...(hoofd.verzendAliassen ? { verzendAliassen: hoofd.verzendAliassen.map((a) => ({ ...a, ...(a.groepIds ? { groepIds: [...a.groepIds] } : {}) })) } : {}),
+  };
 }

@@ -1,7 +1,7 @@
 // Knop van een actie met een brief (blok 1, 25.10.2026, punt 1.2): pictogram uit één tabel, tekst uit het register
 // (shared/mail-acties.ts), en de kenmerken data-mail-actie + data-toon waaraan src/mail/mail-acties.css de kleur hangt.
 // Oppervlakken met een eigen opmaak (menu-items, leesvenster, onderbalk) gebruiken mailActieIcoon() en mailActieKenmerken().
-import { Archive, BadgeAlert, BadgeMinus, Ban, BellOff, BellRing, CalendarPlus, ChevronLeft, ChevronRight, Clock3, Copy, ExternalLink, Eye, FolderInput, Forward, Inbox, Info, Languages, ListChecks, ListFilter, ListTodo, Mail, MailOpen, Palette, Printer, Reply, ReplyAll, Scale, ShieldAlert, Smile, Star, Tags, Trash2, UserRound, VolumeX } from 'lucide-react';
+import { Archive, BadgeAlert, BadgeMinus, Ban, BellOff, BellRing, CalendarPlus, ChevronLeft, ChevronRight, Clock3, Copy, ExternalLink, Eye, FolderInput, FolderPlus, Forward, Inbox, Info, Languages, ListChecks, ListFilter, ListTodo, Mail, MailOpen, Palette, Printer, Reply, ReplyAll, Scale, ShieldAlert, Smile, Star, Tags, Trash2, UserRound, VolumeX } from 'lucide-react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { mailActieTekst, mailActieToon, type MailActieId, type MailTaal, type MailTekstVorm } from '../../shared/mail-acties';
@@ -11,7 +11,7 @@ import './mail-acties.css';
  *  attention «gewoon» = badge met min (naast «belangrijk» in de selectiebalk moeten ze verschillen). */
 const ICONEN: Record<MailActieId, LucideIcon> = {
   reply: Reply, 'reply-all': ReplyAll, 'emoji-reply': Smile, 'forward-attachment': Forward, translate: Languages,
-  archive: Archive, read: MailOpen, star: Star, snooze: Clock3, move: FolderInput, inbox: Inbox, labels: Tags, tasks: ListTodo, event: CalendarPlus,
+  archive: Archive, read: MailOpen, star: Star, snooze: Clock3, move: FolderInput, 'group-assign': FolderPlus, inbox: Inbox, labels: Tags, tasks: ListTodo, event: CalendarPlus,
   'filter-similar': ListFilter, 'ignore-thread': VolumeX, unsubscribe: BellOff, classifyPeople: UserRound, classifySystem: BellRing, attention: BadgeAlert,
   select: ListChecks, senderColor: Palette, promoteMessage: UserRound, promoteSender: UserRound,
   preview: Eye, previous: ChevronLeft, next: ChevronRight, details: Info, 'copy-from': Copy, print: Printer, popout: ExternalLink,

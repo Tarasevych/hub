@@ -94,6 +94,7 @@ import { canonicalNavigationUrl } from '../../canoniek-navigatie';
 import { vertaalAanmeldMethode } from '../../../shared/meldingen-ecosysteem/tolk';
 import MerkLogo from '../../merk/MerkLogo';
 import { usePlaatsStaat } from '../../plaatsing/plaatsing-staat';
+import { focusbaar, focusVerloren, houdTab } from '../../platform/toegankelijk';
 import { useZijbalkVoorkeuren } from '../../zijbalk-voorkeuren';
 import IcoonActieKnop from '../IcoonActieKnop';
 import { usePortaalUiterlijk } from '../weergave-keuze';
@@ -775,6 +776,24 @@ export default function MeldingenPortaal({
       obs?.disconnect();
     };
   }, [open, belZone, isMobielLangscroll, berekenAnkerNu, pasDomGeoDirectToe]);
+
+  const paneelModaal = isMobielLangscroll || (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 640px)').matches);
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    if (open) {
+      const r = requestAnimationFrame(() => {
+        const paneel = vensterRef.current;
+        if (paneel && !paneel.contains(document.activeElement)) paneel.focus({ preventScroll: true });
+      });
+      return () => cancelAnimationFrame(r);
+    }
+    const r = requestAnimationFrame(() => {
+      if (focusVerloren()) {
+        document.querySelector<HTMLElement>('[data-bel-anker="maquette"], .canonical-notification-bell')?.focus({ preventScroll: true });
+      }
+    });
+    return () => cancelAnimationFrame(r);
+  }, [open]);
 
   // HERSTEL-001: на вузькому екрані (<= 768px) у розгорнутому режимі вмикаємо справжнє прокручування документа,
   // щоб системна кнопка смартфона Android «Довгий знімок екрана» (Scroll Capture) охоплювала всю стрічку карток.
@@ -1466,6 +1485,10 @@ export default function MeldingenPortaal({
   const heeftActiefFilter = Boolean(zoek.trim() || kanaalFilter !== 'alle' || alleenDitSubdomein);
 
   const opPaneelToets = (e: ReactKeyboardEvent<HTMLElement>) => {
+    if (e.key === 'Tab' && paneelModaal) {
+      houdTab(e, focusbaar(e.currentTarget), { houder: e.currentTarget });
+      return;
+    }
     const doel = e.target as HTMLElement | null;
     if (doel && /^(INPUT|TEXTAREA|SELECT)$/.test(doel.tagName)) return;
     if (e.key === '/' && !e.ctrlKey && !e.metaKey) {
@@ -1754,6 +1777,7 @@ export default function MeldingenPortaal({
           data-subdomein={subdomeinNu}
           data-accent={portaalUiterlijk.dataAccent || undefined}
           role='dialog'
+          aria-modal={paneelModaal ? 'true' : undefined}
           tabIndex={-1}
           aria-label={t('Екосистема сповіщень', 'Meldingen-ecosysteem')}
           onPointerDownCapture={() => setVensterScherpVoorop(true)}
@@ -3016,12 +3040,14 @@ export default function MeldingenPortaal({
 
           <div className='mel-voet puls-voet' role='region' aria-label={t('Дії екосистеми', 'Ecosysteemacties')}>
             <span className='puls-voet-teller'>
-              {ongelezenSamenvatting.ongelezenGroepen > 0
-                ? t(
+              {ongelezenSamenvatting.ongelezenGroepen > 0 ? (
+                <span role='status'>
+                  {t(
                     `Непрочитаних груп: ${ongelezenSamenvatting.ongelezenGroepen} (подій: ${ongelezenSamenvatting.ongelezenMeldingen})`,
                     `Ongelezen groepen: ${ongelezenSamenvatting.ongelezenGroepen} (meldingen: ${ongelezenSamenvatting.ongelezenMeldingen})`,
-                  )
-                : statusFilter === 'actief'
+                  )}
+                </span>
+              ) : statusFilter === 'actief'
                   ? t(
                       `Груп: ${gegroepeerdeStroom.totaalGroepen} · Увага: ${gefilterdeGroepLeden.length} · Усього: ${tellers.totaal}`,
                       `Groepen: ${gegroepeerdeStroom.totaalGroepen} · Aandacht: ${gefilterdeGroepLeden.length} · Totaal: ${tellers.totaal}`,

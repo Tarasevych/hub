@@ -32,6 +32,8 @@ import {consumeSessionHandoff} from './sessie-overdracht';
 import {huidigeModus,useWeergave} from './weergave/weergave-opslag';
 import {zichtbaar} from '../shared/weergave';
 import CanonicalAccountMenu,{rememberedAccountStatus,rememberedAccountStatusLabel,type AccountMenuSnapshot,type RememberedAccount} from './CanoniekAccountMenu';
+import MailTopProfielEnKanalenHub from './mail/MailTopProfielEnKanalenHub';
+import { MAIL_NAVIGEER_TAB_EVENT } from './mail/mail-groepen-werkruimte-staat';
 import {forgetAccountPreviewHistory} from './account-voorbeeld-geschiedenis';
 import StableAvatar from './StabielAvatar';
 import {useSessieGebruiker} from './tech/sessie-gebruiker';
@@ -214,6 +216,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
   const[,setChooserOpen]=useState(false);
   const[accountOpenRequest,setAccountOpenRequest]=useState(0);
   const[accountCloseRequest,setAccountCloseRequest]=useState(0);
+  useEffect(()=>{if(accountOpenRequest<=0)return;const id=window.setTimeout(()=>setAccountOpenRequest(0),0);return()=>window.clearTimeout(id)},[accountOpenRequest]);
   const[authActive,setAuthActive]=useState(false);
   const[rememberBrowser,setRememberBrowser]=useState(leesAanmeldenOnthouden);
   const[sessionRemembered,setSessionRemembered]=useState(leesAanmeldenOnthouden);
@@ -325,6 +328,17 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
   }),[theme]);
   useEffect(()=>{if(theme.startsWith('plum-')&&((state==='authorized'&&user?.role!=='owner'&&!user?.entitlements?.includes('plum-theme'))||state==='signed_out'))setTheme('light')},[theme,state,user?.id,user?.role,user?.entitlements]);
   useEffect(()=>{if(active)normalizeCurrentRoute(service,tab,lang)},[service,tab,lang,active]);
+  useEffect(()=>{
+    if(service!=='mail')return;
+    const onNav=(e:Event)=>{
+      const doel=String((e as CustomEvent<{tab?:string}>).detail?.tab||'').trim();
+      if(!doel||doel===tab)return;
+      setTab(doel);
+      writeLocalTab('mail',doel,lang);
+    };
+    window.addEventListener(MAIL_NAVIGEER_TAB_EVENT,onNav);
+    return()=>window.removeEventListener(MAIL_NAVIGEER_TAB_EVENT,onNav);
+  },[service,tab,lang]);
   useEffect(()=>{if(state==='authorized')setEcosystemTabMenu(accountMenuIds(menuPreferences));else if(state==='signed_out')setEcosystemTabMenu(['hub','ai','mail','cloud','github','huis','mcp'])},[menuPreferences,state]);
   useLayoutEffect(()=>{if(ecosystemSessionHint()!=='out')stableView.hydrate(viewAddress())},[service,tab,lang]);
   useEffect(()=>{
@@ -1038,28 +1052,36 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
   const gedeeldCode=service==='cloud'&&tab==='shared'?leesGedeeldKoppelingUitPadOfZoek(location.pathname,location.search):'';
   const plumEnabled=Boolean(user?.role==='owner'||user?.entitlements?.includes('plum-theme'));
   const accountMenu=(
-    <CanonicalAccountMenu
+    <MailTopProfielEnKanalenHub
+      enabled={service==='mail'&&state==='authorized'}
       lang={lang}
-      theme={theme}
-      plumEnabled={plumEnabled}
-      user={state==='checking'?null:user}
-      busy={busy}
-      openRequest={accountOpenRequest}
-      closeRequest={accountCloseRequest}
-      sessionStartedAt={sessionStartedAt}
-      onManage={()=>navigate('identity','account')}
-      onSettings={()=>navigate('identity','personalization')}
-      onThemeColors={()=>navigate('identity','themes')}
-      onAddAccount={()=>void connect(user?'replace-tab':'login')}
-      onLogout={()=>void logout()}
-      onLogoutAll={()=>void logoutAll()}
-      onLanguage={changeLanguage}
-      onTheme={setTheme}
-      onLoadAccounts={loadAccountMenuSnapshot}
-      onSelectAccount={selectKnownAccount}
-      onForgetAccount={forgetKnownAccount}
-      onProfilePhotoChange={changeProfilePhoto}
-    />
+      siteUser={user}
+      mailAccounts={knownAccounts.map(k=>({id:k.user.id,email:String(k.user.email||''),displayName:String(k.user.name||''),picture:k.user.picture||k.user.customPhoto||k.user.providerPicture||''}))}
+      onOpenSiteAccount={()=>setAccountOpenRequest(v=>v+1)}
+    >
+      <CanonicalAccountMenu
+        lang={lang}
+        theme={theme}
+        plumEnabled={plumEnabled}
+        user={state==='checking'?null:user}
+        busy={busy}
+        openRequest={accountOpenRequest}
+        closeRequest={accountCloseRequest}
+        sessionStartedAt={sessionStartedAt}
+        onManage={()=>navigate('identity','account')}
+        onSettings={()=>navigate('identity','personalization')}
+        onThemeColors={()=>navigate('identity','themes')}
+        onAddAccount={()=>void connect(user?'replace-tab':'login')}
+        onLogout={()=>void logout()}
+        onLogoutAll={()=>void logoutAll()}
+        onLanguage={changeLanguage}
+        onTheme={setTheme}
+        onLoadAccounts={loadAccountMenuSnapshot}
+        onSelectAccount={selectKnownAccount}
+        onForgetAccount={forgetKnownAccount}
+        onProfilePhotoChange={changeProfilePhoto}
+      />
+    </MailTopProfielEnKanalenHub>
   );
 
   // SITE-001 (пункт 15): невідома адреса без входу — сторінка 404 сама, а не вхід чи меню служб. nl: onbekend adres zonder aanmelding → losse 404-pagina.

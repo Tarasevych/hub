@@ -53,7 +53,7 @@ html body .google-mail-attachment-preview .mail-viewer-cache-panel{width:auto;he
   html body .ai-vertaling-balk .ai-vb-select-group{min-height:44px}
 
   /* Bijlagen als passende kaarten: één kolom (≥ 2 kolommen vanaf ~520 px), voorbeeld links, naam rechts, acties eronder. */
-  html body .mail-attachment-card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:8px;width:100%}
+  html body .mail-attachment-card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--mail-density-attachment-width,240px)),1fr));gap:8px;width:100%}
   html body .mail-attachment-card,
   html body .mail-attachment-card[data-presentation]{width:100%;max-width:100%;grid-template-columns:64px minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"duim naam" "acties acties";column-gap:10px;row-gap:6px;padding:8px;min-height:0}
   html body .mail-attachment-card > footer{display:contents}
