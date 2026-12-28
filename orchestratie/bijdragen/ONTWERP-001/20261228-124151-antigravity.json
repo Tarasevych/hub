@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "id": "ONTWERP-001/20261228-124151-antigravity",
+  "taakId": "ONTWERP-001",
+  "tijd": "2026-12-28T12:41:51.372Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "model": {
+      "id": "Claude Opus 5.5 (Medium)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)"
+  },
+  "soort": "samenvoeging",
+  "wat": {
+    "uk": "Поєднано ONTWERP-001 і MAILGROEP-002 без конфліктів: 28 фрагментів, стилі груп у mail-groepen-werk.css за правилами дизайн-системи, поштовий центр облікових записів лише на Пошті, перевірки 15/15 і 477 тестів на PostgreSQL 18.6."
+  },
+  "waarom": {
+    "uk": "Власник просив один випуск з усіма напрацюваннями обох гілок без втрати сенсу жодної з них."
+  },
+  "bouwtVoortOp": [
+    "ONTWERP-001/20261227-203642-antigravity",
+    "MAILGROEP-001/20261224-232200-antigravity"
+  ],
+  "tak": "feature/samenvoeging-ontwerp-mailgroep-20261228",
+  "pr": null,
+  "commits": [
+    "219c3480963ec2478cfdb545c14e37a5fd57133d",
+    "75b73277dff2a11ce85c5a7ce7d5bdbf0b07bdc3",
+    "05c9e2e774301ac6d4e2066976a1b618b7f5ffb7",
+    "65e25e108e4a3f69bee22d17f74cf96e96c583e6",
+    "38b9e6e33d343b8a418ec08249c3a6c9a84807d1",
+    "f62a9fbdc4276e2ea4a900fd55594c4eb7de4a05",
+    "f17d039217b946823b7870ea6bfdc1b006b36060",
+    "68103eee4f2d369000b24e7d8b865ff3c30cb0a9",
+    "0fa53958d9d9f7a2312dd579c4cd0ce8f81585e6",
+    "5d88e49395bbff5518ab582758e2f70d667f0efc",
+    "33d6c394d775c1397ad1c8b3ccbbdcbafee22ff9",
+    "d702b604bbb3e38821e14e2bcb22eb760f66ba46",
+    "ad8a7ad2f81829a5e17a968991109b09ab0af18a",
+    "d01e8b64b2f415324b2a1f3bb3017087595654df",
+    "ec120425987ff9c4e1088ae13efdb2b8b121cb6d",
+    "53ffdf5a6c846acca53f8cc419bad8a8205d4509",
+    "91c69f72de2fe0310d80890ceac5696a889f9297",
+    "e1176935b2243841aeefc53cb6368411a699b289",
+    "90aaa5566b8e6c11bcf91fe318ff7b7f615ec685",
+    "fc48462f4c0a727cc29428a4693f29f5c8eef41e"
+  ]
+}
