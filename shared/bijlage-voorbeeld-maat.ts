@@ -3,10 +3,18 @@ export const BIJLAGE_MATEN = ['S', 'M', 'L', 'XL', 'scherm'] as const;
 export type BijlageMaat = (typeof BIJLAGE_MATEN)[number];
 
 const VAST: Record<Exclude<BijlageMaat, 'scherm'>, { w: number; h: number }> = {
-  S: { w: 320, h: 154 },
-  M: { w: 480, h: 300 },
-  L: { w: 720, h: 460 },
-  XL: { w: 960, h: 640 },
+  S: { w: 320, h: 224 },
+  M: { w: 480, h: 336 },
+  L: { w: 720, h: 504 },
+  XL: { w: 960, h: 672 },
+};
+
+export const BIJLAGE_KAART_SCHAAL: Record<BijlageMaat, { breedte: number; hoogte: number }> = {
+  S: { breedte: 136, hoogte: 90 },
+  M: { breedte: 180, hoogte: 120 },
+  L: { breedte: 240, hoogte: 160 },
+  XL: { breedte: 318, hoogte: 212 },
+  scherm: { breedte: 450, hoogte: 300 },
 };
 
 const STAP: Record<BijlageMaat, BijlageMaat> = { S: 'M', M: 'L', L: 'XL', XL: 'scherm', scherm: 'scherm' };
@@ -25,12 +33,12 @@ export function effectieveMaat(maat: BijlageMaat, groot = false): BijlageMaat {
 /** Ширина картки в пікселях. `groot` (колесо) — крок угору. */
 export function voorbeeldBreedte(maat: BijlageMaat, innerWidth: number, groot = false): number {
   const gekozen = effectieveMaat(maat, groot);
-  const basis = gekozen === 'scherm' ? Math.min(innerWidth * 0.6, 1200) : VAST[gekozen].w;
+  const basis = gekozen === 'scherm' ? Math.min(Math.round(innerWidth * 0.9), 1440) : VAST[gekozen].w;
   return Math.min(basis, Math.max(220, innerWidth - 16));
 }
 
 export function voorbeeldHoogte(maat: BijlageMaat, innerHeight: number, groot = false): number {
   const gekozen = effectieveMaat(maat, groot);
-  const basis = gekozen === 'scherm' ? Math.min(innerHeight * 0.8, 900) : VAST[gekozen].h;
+  const basis = gekozen === 'scherm' ? Math.min(Math.round(innerHeight * 0.86), 960) : VAST[gekozen].h;
   return Math.min(basis, Math.max(120, innerHeight - 50));
 }

@@ -55,6 +55,9 @@ export type UitgaandePostTaak = {
   aan: string;
   cc?: string;
   bcc?: string;
+  aangepasteOntvangers?: boolean;
+  fromAliasEmail?: string;
+  fromDisplayName?: string;
   onderwerp: string;
   plainText?: string;
   html?: string;
@@ -374,6 +377,16 @@ async function voerVerzendingUit(
           threadId: volledig.threadId,
           ...(volledig.replyToMessageId ? { replyToMessageId: volledig.replyToMessageId } : {}),
           ...(volledig.anchorMessageId ? { anchorMessageId: volledig.anchorMessageId } : {}),
+          ...(volledig.fromAliasEmail ? { fromAliasEmail: volledig.fromAliasEmail } : {}),
+          ...(volledig.fromDisplayName ? { fromDisplayName: volledig.fromDisplayName } : {}),
+          ...(volledig.aangepasteOntvangers
+            ? {
+                customRecipients: true,
+                to: volledig.aan || '',
+                cc: volledig.cc || '',
+                bcc: volledig.bcc || '',
+              }
+            : {}),
           plainText: volledig.plainText || '',
           html: volledig.html || '',
           attachments: volledig.attachments || [],
@@ -397,6 +410,8 @@ async function voerVerzendingUit(
           plainText: volledig.plainText || '',
           accountId: volledig.accountId,
           localId: volledig.draftLocalId,
+          ...(volledig.fromAliasEmail ? { fromAliasEmail: volledig.fromAliasEmail } : {}),
+          ...(volledig.fromDisplayName ? { fromDisplayName: volledig.fromDisplayName } : {}),
           ...(volledig.attachments?.length ? { attachments: volledig.attachments } : {}),
         },
         volledig.requestId,
@@ -461,6 +476,9 @@ export async function verzendAntwoordOpAchtergrond(invoer: {
   replyToMessageId?: string;
   anchorMessageId?: string;
   aan: string;
+  cc?: string;
+  bcc?: string;
+  aangepasteOntvangers?: boolean;
   onderwerp: string;
   plainText: string;
   html: string;
@@ -482,6 +500,9 @@ export async function verzendAntwoordOpAchtergrond(invoer: {
     replyMode: invoer.replyMode,
     draftLocalId,
     aan: invoer.aan,
+    ...(invoer.cc ? { cc: invoer.cc } : {}),
+    ...(invoer.bcc ? { bcc: invoer.bcc } : {}),
+    ...(invoer.aangepasteOntvangers ? { aangepasteOntvangers: true } : {}),
     onderwerp: invoer.onderwerp,
     plainText: invoer.plainText,
     html: invoer.html,
@@ -530,6 +551,8 @@ export async function verzendNieuwBerichtOpAchtergrond(invoer: {
   subject: string;
   html: string;
   plainText: string;
+  fromAliasEmail?: string;
+  fromDisplayName?: string;
   attachments?: UitgaandePostBijlage[];
   requestId: string;
 }): Promise<{ ok: true } | { ok: false; foutCode: string; foutTekst: string }> {
@@ -543,6 +566,8 @@ export async function verzendNieuwBerichtOpAchtergrond(invoer: {
     aan: invoer.to,
     cc: invoer.cc,
     bcc: invoer.bcc,
+    ...(invoer.fromAliasEmail ? { fromAliasEmail: invoer.fromAliasEmail } : {}),
+    ...(invoer.fromDisplayName ? { fromDisplayName: invoer.fromDisplayName } : {}),
     onderwerp: invoer.subject,
     plainText: invoer.plainText,
     html: invoer.html,

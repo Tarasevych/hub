@@ -1,8 +1,33 @@
 import { splitsAfzender } from './mail-afzender-weergave';
 import AfzenderBadge from './afzenders/AfzenderKenteken';
 import { loadMailAttachmentBlob } from './mail-bijlage-lader';
+import {
+  heeftBijlageSleepInDragEvent,
+  laadBijlageBlobVeilig,
+  leesBijlageSleepGegevens,
+  openMailBijlageInVenster,
+  stuurMailBijlageDoorAlsNieuwBericht,
+  zetActieveBijlageSleep,
+} from './mail/mail-bijlage-acties';
 import { laadAntwoord, vergeetAntwoord } from './mail-antwoord-concepten';
+import { deleteDraftRemote, saveDraftRemote } from './mail-opstel-api';
+import { emitCanonicalNotice } from './canoniek-meldingen';
+import { openOpstelMetVooraf } from './mail/MailGroepAntwoordMenuKnop';
 import { verzendAntwoordOpAchtergrond, toonMisluktMeldingBox } from './mail/uitgaande-post-achtergrond';
+import {
+  MailOntvangerChipsBalk,
+  ontleedOntvangerTekst,
+  verrijkOntvangerMetNaam,
+} from './mail/MailOntvangerChipsVeld';
+import { voegOntvangerTekstenSamen } from './mail/mail-ontvanger-adres-hulp';
+import {
+  mailVerenigdConceptBeheer,
+  normaliseerConceptLokaalId,
+  type VerenigdMailConcept,
+} from './mail/mail-verenigd-concepten';
+import { MailVerenigdeOpstelBalk } from './mail/MailVerenigdeOpstelBalk';
+import { normaliseerAntwoordOnderwerp } from '../shared/mail-groepering';
+import { adressenGeldig } from './mail-adressen';
 import './mail/mail-lezer-opstel.css';
 import {
   CalendarDays, CalendarPlus, ChevronDown, ChevronUp, Copy, ExternalLink, Forward, Info, MapPin,
@@ -79,6 +104,10 @@ type Props = {
   briefLabels?: Array<{ id: string; naam: string; kleur: string }>;
   onTaak?: (voorstel: AfspraakOfTaak) => void;
   onWatNodig?: (uitkomst: WatNodigUitkomst | null) => void;
+  bovenInhoud?: import('react').ReactNode;
+  onderGroepAntwoord?: import('react').ReactNode;
+  primaireGroepNaam?: string;
+  opOpenGroepAntwoordOnderaan?: () => void;
 };
 
 const address = (value: string) => adresVan(value) || (value.includes('<') ? '' : value.trim());
@@ -147,6 +176,7 @@ export default function MailThreadContent({
   composeSignal, composeMode, detailsSignal, focusMessageId, focusSearchTerms, focusAttachmentTypes,
   translationActive, onTranslationFailure, onCopyFrom, onSent, onFeedback,
   mijnAdressen = [], regels = [], toonSignal, onAfspraak, briefLabels = [], onTaak, onWatNodig,
+  bovenInhoud, onderGroepAntwoord, primaireGroepNaam, opOpenGroepAntwoordOnderaan,
 }: Props) {
   useEffect(() => { zetActiefBereik(cacheAccountId); }, [cacheAccountId, attachmentCacheVersion]);
 
@@ -185,6 +215,7 @@ export default function MailThreadContent({
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState('');
   const [copiedFrom, setCopiedFrom] = useState('');
+  const [replyDropActief, setReplyDropActief] = useState(false);
 
   const reply = draftContent;
   const setReply = onDraftContent;
@@ -234,6 +265,270 @@ export default function MailThreadContent({
   const replyTargetMessage = activeReplyPlan.target || latest;
   const eenrichting = replyTargetMessage ? isEenrichtingsAfzender(replyTargetMessage.from, replyTargetMessage.replyTo) : false;
   const hasBccIsolation = bccIsolated || thread.some((item) => item.bccIsolatedContext);
+  const [replyTo, setReplyTo] = useState('');
+  const [replyCc, setReplyCc] = useState('');
+  const [replyBcc, setReplyBcc] = useState('');
+  const [replyOntvangersAangepast, setReplyOntvangersAangepast] = useState(false);
+  const [actiefVerenigdId, setActiefVerenigdId] = useState<string>(() => normaliseerConceptLokaalId());
+  const laatstBewaardVerenigdSigRef = useRef('');
+  const vorigeVerenigdSessionRef = useRef('');
+  const slaPlanResetOverRef = useRef(false);
+  const draadConceptSleutel = latest ? `draad:${latest.threadId || latest.id}` : '';
+  const [ingeklapteBijlageOpen, setIngeklapteBijlageOpen] = useState<Record<string, boolean>>({});
+  const [uitgeklapteBijlageOverride, setUitgeklapteBijlageOverride] = useState<Record<string, boolean>>({});
+
+  type GeparkeerdAntwoordConcept = {
+    localId: string;
+    to: string;
+    cc: string;
+    bcc: string;
+    replyMode: 'sender' | 'all';
+    html: string;
+    plainText: string;
+    subject: string;
+    savedAt: number;
+  };
+  const geparkeerdSleutel = `tsv:mail-geparkeerd-antwoord:v1:${accountId}:${latest?.threadId || ''}`;
+  const [geparkeerdeConcepten, setGeparkeerdeConcepten] = useState<GeparkeerdAntwoordConcept[]>(() => {
+    if (typeof window === 'undefined' || !latest?.threadId) return [];
+    try {
+      const raw = window.localStorage.getItem(`tsv:mail-geparkeerd-antwoord:v1:${accountId}:${latest.threadId}`);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    if (typeof window === 'undefined' || !latest?.threadId) {
+      setGeparkeerdeConcepten([]);
+      return;
+    }
+    try {
+      const raw = window.localStorage.getItem(geparkeerdSleutel);
+      const parsed = raw ? JSON.parse(raw) : [];
+      setGeparkeerdeConcepten(Array.isArray(parsed) ? parsed : []);
+    } catch {
+      setGeparkeerdeConcepten([]);
+    }
+  }, [geparkeerdSleutel, latest?.threadId]);
+
+  const schrijfGeparkeerdeConcepten = (updater: (prev: GeparkeerdAntwoordConcept[]) => GeparkeerdAntwoordConcept[]) => {
+    setGeparkeerdeConcepten((prev) => {
+      const next = updater(prev);
+      try {
+        if (next.length) window.localStorage.setItem(geparkeerdSleutel, JSON.stringify(next));
+        else window.localStorage.removeItem(geparkeerdSleutel);
+      } catch { /* опціонально */ }
+      return next;
+    });
+  };
+
+  const antwoordPlatteTekst = (html: string) =>
+    String(html || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+
+  const parkeerEnStartNieuwAntwoord = () => {
+    if (!latest) return;
+    const liveHtml = composeEditorRef.current?.getHtml() || reply;
+    const livePlain = (composeEditorRef.current?.getPlainText() || antwoordPlatteTekst(liveHtml)).trim();
+    if (!livePlain) {
+      setReplyIngeklapt(false);
+      composeEditorRef.current?.focus();
+      return;
+    }
+    const localId = `antw-park-${Date.now().toString(36)}`;
+    const rawSub = (replyTargetMessage?.subject || latest.subject || '').trim();
+    const subject = /^re:/i.test(rawSub) ? rawSub : rawSub ? `Re: ${rawSub}` : t('Чернетка відповіді', 'Conceptantwoord');
+    const item: GeparkeerdAntwoordConcept = {
+      localId,
+      to: replyTo,
+      cc: replyCc,
+      bcc: replyBcc,
+      replyMode,
+      html: liveHtml,
+      plainText: livePlain,
+      subject,
+      savedAt: Date.now(),
+    };
+    void saveDraftRemote(context as never, {
+      localId,
+      accountId,
+      to: replyTo,
+      cc: replyCc,
+      bcc: replyBcc,
+      subject,
+      plainText: livePlain,
+      html: liveHtml,
+    }).catch(() => null);
+    schrijfGeparkeerdeConcepten((prev) => [item, ...prev.filter((x) => x.localId !== localId)].slice(0, 8));
+    vergeetAntwoord(context as never, accountId, latest.threadId);
+    setReply('');
+    setReplyOntvangersAangepast(false);
+    setReplyIngeklapt(false);
+    emitCanonicalNotice({
+      text: t('Чернетку збережено в «Чернетках» — відкрито чисту відповідь', 'Concept opgeslagen in «Concepten» — schoon antwoord geopend'),
+      kind: 'success',
+      transient: true,
+      source: 'mail',
+    });
+    window.requestAnimationFrame(() => composeEditorRef.current?.focus());
+  };
+
+  const herstelGeparkeerdConcept = (item: GeparkeerdAntwoordConcept) => {
+    if (!latest) return;
+    const liveHtml = composeEditorRef.current?.getHtml() || reply;
+    const livePlain = (composeEditorRef.current?.getPlainText() || antwoordPlatteTekst(liveHtml)).trim();
+    let parkeerd: GeparkeerdAntwoordConcept | null = null;
+    if (livePlain) {
+      const localId = `antw-park-${Date.now().toString(36)}`;
+      parkeerd = {
+        localId,
+        to: replyTo,
+        cc: replyCc,
+        bcc: replyBcc,
+        replyMode,
+        html: liveHtml,
+        plainText: livePlain,
+        subject: item.subject,
+        savedAt: Date.now(),
+      };
+      void saveDraftRemote(context as never, {
+        localId,
+        accountId,
+        to: replyTo,
+        cc: replyCc,
+        bcc: replyBcc,
+        subject: item.subject,
+        plainText: livePlain,
+        html: liveHtml,
+      }).catch(() => null);
+    }
+    schrijfGeparkeerdeConcepten((prev) => {
+      const rest = prev.filter((x) => x.localId !== item.localId);
+      return parkeerd ? [parkeerd, ...rest].slice(0, 8) : rest;
+    });
+    void deleteDraftRemote(context as never, item.localId).catch(() => null);
+    setReplyMode(item.replyMode);
+    setReplyTo(item.to);
+    setReplyCc(item.cc);
+    setReplyBcc(item.bcc);
+    setReplyOntvangersAangepast(Boolean(item.cc || item.bcc || item.to));
+    setReply(item.html);
+    setReplyIngeklapt(false);
+    window.requestAnimationFrame(() => composeEditorRef.current?.focus());
+  };
+
+  const verwijderGeparkeerdConcept = (localId: string) => {
+    schrijfGeparkeerdeConcepten((prev) => prev.filter((x) => x.localId !== localId));
+    void deleteDraftRemote(context as never, localId).catch(() => null);
+  };
+
+  useEffect(() => {
+    setUitgeklapteBijlageOverride({});
+  }, [profile.attachmentPresentation]);
+
+  const naamVoorAdres = useCallback(
+    (email: string) => {
+      const target = String(email || '').trim().toLowerCase();
+      for (const m of thread) {
+        for (const field of [m.replyTo, m.from, m.to, m.cc]) {
+          for (const it of ontleedOntvangerTekst(field || '')) {
+            if (it.email === target && it.naam) return verrijkOntvangerMetNaam(it.email, it.naam);
+          }
+        }
+      }
+      return target;
+    },
+    [thread],
+  );
+
+  useEffect(() => {
+    const isSessionWissel = vorigeVerenigdSessionRef.current !== threadSessionKey;
+    vorigeVerenigdSessionRef.current = threadSessionKey;
+    if (isSessionWissel && draadConceptSleutel) {
+      const bewaard = mailVerenigdConceptBeheer.zoekConceptVoorSleutel(draadConceptSleutel);
+      if (bewaard && (bewaard.ontvangerAangepast || bewaard.cc || bewaard.bcc || bewaard.to || bewaard.html || bewaard.bijlagen.length)) {
+        setActiefVerenigdId(bewaard.id);
+        setReplyTo(bewaard.to);
+        setReplyCc(bewaard.cc);
+        setReplyBcc(bewaard.bcc);
+        setReplyOntvangersAangepast(Boolean(bewaard.ontvangerAangepast || bewaard.cc || bewaard.bcc || bewaard.to));
+        if (bewaard.html && !String(reply || '').replace(/<[^>]*>/g, '').trim()) {
+          setReply(bewaard.html);
+          setReplyIngeklapt(false);
+        } else if (bewaard.ontvangerAangepast || bewaard.cc || bewaard.bcc) {
+          setReplyIngeklapt(false);
+        }
+        laatstBewaardVerenigdSigRef.current = JSON.stringify([
+          bewaard.id,
+          bewaard.to,
+          bewaard.cc,
+          bewaard.bcc,
+          Boolean(bewaard.ontvangerAangepast || bewaard.cc || bewaard.bcc),
+          bewaard.html,
+          bewaard.bijlagen.length,
+        ]);
+        return;
+      }
+      setActiefVerenigdId(normaliseerConceptLokaalId());
+      laatstBewaardVerenigdSigRef.current = '';
+    }
+    if (slaPlanResetOverRef.current) {
+      slaPlanResetOverRef.current = false;
+      return;
+    }
+    if (!isSessionWissel && replyOntvangersAangepast) {
+      return;
+    }
+    setReplyOntvangersAangepast(false);
+    setReplyTo(activeReplyPlan.to ? ontleedOntvangerTekst(activeReplyPlan.to).map((x) => x.naam ? verrijkOntvangerMetNaam(x.email, x.naam) : naamVoorAdres(x.email)).join(', ') : '');
+    setReplyCc(activeReplyPlan.cc.length ? activeReplyPlan.cc.map((e) => naamVoorAdres(e)).join(', ') : '');
+    setReplyBcc('');
+  }, [threadSessionKey, draadConceptSleutel, replyTargetMessageId, replyMode, activeReplyPlan.to, activeReplyPlan.cc.join('|'), naamVoorAdres]);
+
+  useEffect(() => {
+    if (!latest || !draadConceptSleutel) return;
+    const platte = antwoordPlatteTekst(reply);
+    const heeftIets = Boolean(replyOntvangersAangepast || replyCc.trim() || replyBcc.trim() || platte || draftAttachments.length > 0);
+    if (!heeftIets) return;
+    const sig = JSON.stringify([
+      actiefVerenigdId,
+      replyTo,
+      replyCc,
+      replyBcc,
+      Boolean(replyOntvangersAangepast),
+      reply,
+      draftAttachments.length,
+    ]);
+    if (laatstBewaardVerenigdSigRef.current === sig) return;
+    laatstBewaardVerenigdSigRef.current = sig;
+    const cleanSubj = normaliseerAntwoordOnderwerp(replyTargetMessage?.subject || latest.subject || '', true);
+    mailVerenigdConceptBeheer.slaConceptOp(
+      {
+        id: actiefVerenigdId,
+        sleutel: draadConceptSleutel,
+        titel: latest.subject || t('Відповідь у гілці', 'Antwoord in gesprek'),
+        bronSoort: 'draad',
+        doel: replyMode === 'all' ? 'allen' : 'bericht',
+        berichtIds: [replyTargetMessage?.id || latest.id],
+        draadIds: [latest.threadId || latest.id],
+        to: replyTo,
+        cc: replyCc,
+        bcc: replyBcc,
+        ontvangerAangepast: Boolean(replyOntvangersAangepast || replyCc.trim() || replyBcc.trim()),
+        onderwerp: cleanSubj,
+        bewaarDraadOnderwerp: true,
+        onderwerpPils: cleanSubj ? [cleanSubj] : [],
+        html: reply,
+        plainText: platte,
+        accountId,
+      },
+      {
+        forceerServerNu: Boolean(replyOntvangersAangepast && !platte),
+        spiegelGroepWerkStaat: false,
+      },
+    );
+  }, [actiefVerenigdId, draadConceptSleutel, latest?.id, latest?.threadId, latest?.subject, replyTargetMessage?.id, replyTargetMessage?.subject, replyMode, replyTo, replyCc, replyBcc, replyOntvangersAangepast, reply, draftAttachments.length, accountId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const bronTaal = translationResult?.detectedSource || taalVan(translationMessage?.plainText || translationMessage?.snippet || '');
   const stroken = useStroken();
@@ -435,6 +730,15 @@ export default function MailThreadContent({
   }, [threadSessionKey, idsKey, expanded, thread, markMessageRead]);
 
   useEffect(() => {
+    if (replyIngeklapt) return;
+    const raf = window.requestAnimationFrame(() => {
+      replyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      composeEditorRef.current?.focus();
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [replyIngeklapt]);
+
+  useEffect(() => {
     if (!composeSignal) return;
     setReplyTargetMessageId('');
     setReplyMode(composeMode);
@@ -493,6 +797,27 @@ export default function MailThreadContent({
       setReplyTargetMessageId(messageId);
       setExpanded((current) => new Set(current).add(messageId));
       markMessageRead(messageId);
+    }
+    const aanvulActief = mailVerenigdConceptBeheer.momentopname().aanvulModus;
+    const heeftBestaand = Boolean(!replyIngeklapt || replyOntvangersAangepast || antwoordPlatteTekst(reply) || draftAttachments.length);
+    if (aanvulActief && heeftBestaand) {
+      const plan = safeReplyTargetAndRecipients(thread, messageId || undefined, mode, mijnAdressen);
+      const formatList = (emailsOrRaw: string) =>
+        ontleedOntvangerTekst(emailsOrRaw)
+          .map((x) => (x.naam ? verrijkOntvangerMetNaam(x.email, x.naam) : naamVoorAdres(x.email)))
+          .join(', ');
+      const nieuwTo = formatList(plan.to);
+      const nieuwCc = mode === 'all' && plan.cc.length ? plan.cc.map((e) => naamVoorAdres(e)).join(', ') : '';
+      const bekendSet = new Set(
+        ontleedOntvangerTekst(`${replyTo},${replyCc},${replyBcc}`).map((x) => x.email.toLowerCase()),
+      );
+      const nextTo = voegOntvangerTekstenSamen(replyTo, nieuwTo, bekendSet);
+      for (const it of ontleedOntvangerTekst(nextTo)) bekendSet.add(it.email.toLowerCase());
+      const nextCc = nieuwCc ? voegOntvangerTekstenSamen(replyCc, nieuwCc, bekendSet) : replyCc;
+      slaPlanResetOverRef.current = true;
+      setReplyTo(nextTo);
+      setReplyCc(nextCc);
+      setReplyOntvangersAangepast(true);
     }
     setReplyMode(mode);
     setReplyIngeklapt(false);
@@ -620,21 +945,34 @@ export default function MailThreadContent({
   })();
 
   const openVkVenster = async (messageId: string, item: { providerAttachmentId: string; filename: string; mimeType?: string; contentType?: string } & Record<string, unknown>) => {
-    try {
-      const r = await loadMailAttachmentBlob({ context, accountId, cacheAccountId, messageId, item: item as never });
-      window.dispatchEvent(new CustomEvent('mail:bijlage-venster', { detail: { blob: r.blob, filename: item.filename, contentType: String(item.mimeType || item.contentType || r.blob.type || '') } }));
-    } catch {}
+    await openMailBijlageInVenster({
+      context,
+      accountId,
+      cacheAccountId,
+      messageId,
+      item: item as never,
+      taal: lang,
+    });
   };
   const stuurVkDoor = async (messageId: string, item: { providerAttachmentId: string; filename: string; mimeType?: string; contentType?: string } & Record<string, unknown>, subject: string) => {
-    try {
-      const r = await loadMailAttachmentBlob({ context, accountId, cacheAccountId, messageId, item: item as never });
-      window.dispatchEvent(new CustomEvent('mail:compose-with-attachment', { detail: { blob: r.blob, filename: item.filename, contentType: String(item.mimeType || item.contentType || r.blob.type || ''), subject } }));
-    } catch {}
+    await stuurMailBijlageDoorAlsNieuwBericht({
+      context,
+      accountId,
+      cacheAccountId,
+      messageId,
+      item: item as never,
+      subject,
+      taal: lang,
+    });
   };
   const voegToeAanAntwoord = async (messageId: string, item: { providerAttachmentId: string; filename: string; mimeType?: string; contentType?: string } & Record<string, unknown>) => {
     try {
       const r = await loadMailAttachmentBlob({ context, accountId, cacheAccountId, messageId, item: item as never });
-      onDraftAttachments([...draftAttachments, { id: `vk-${messageId}-${item.providerAttachmentId}`.slice(0, 120), filename: item.filename, contentType: String(item.mimeType || item.contentType || r.blob.type || 'application/octet-stream'), blob: r.blob }]);
+      const nid = `vk-${messageId}-${item.providerAttachmentId}`.slice(0, 120);
+      if (!draftAttachments.some((x) => x.id === nid)) {
+        onDraftAttachments([...draftAttachments, { id: nid, filename: item.filename, contentType: String(item.mimeType || item.contentType || r.blob.type || 'application/octet-stream'), blob: r.blob }]);
+      }
+      setReplyIngeklapt(false);
       setTimeout(() => composeEditorRef.current?.focus?.(), 0);
     } catch {}
   };
@@ -670,7 +1008,10 @@ export default function MailThreadContent({
       }
       const plan = safeReplyTargetAndRecipients(thread, replyTargetMessageId || undefined, replyMode, mijnAdressen);
       const doelBericht = plan.target || replyTargetMessage || latest;
-      if (!plan.to) {
+      const toStr = replyOntvangersAangepast ? ontleedOntvangerTekst(replyTo).map((x) => x.email).filter(Boolean).join(', ') : plan.to;
+      const ccStr = replyOntvangersAangepast ? ontleedOntvangerTekst(replyCc).map((x) => x.email).filter(Boolean).join(', ') : '';
+      const bccStr = replyOntvangersAangepast ? ontleedOntvangerTekst(replyBcc).map((x) => x.email).filter(Boolean).join(', ') : '';
+      if (!toStr && !ccStr && !bccStr) {
         setFailure(t(
           'Для чистої прихованої розсилки (BCC) без вхідної відповіді не можна відповісти в цій гілці — оберіть вхідний лист учасника або створіть новий лист.',
           'Op een zuivere BCC-verzending zonder inkomend antwoord kunt u niet in deze reeks antwoorden — kies een inkomend bericht van een deelnemer of stel een nieuw bericht op.',
@@ -678,7 +1019,7 @@ export default function MailThreadContent({
         setSending(false);
         return;
       }
-      const aanTekst = plan.to;
+      const aanTekst = toStr;
       const branchAnchorId =
         (anchorMessageId && thread.some((item) => item.id === anchorMessageId && !item.bccIsolatedContext)
           ? anchorMessageId
@@ -694,6 +1035,7 @@ export default function MailThreadContent({
         replyToMessageId: doelBericht.id || latest.id,
         ...(branchAnchorId ? { anchorMessageId: branchAnchorId } : {}),
         aan: aanTekst,
+        ...(replyOntvangersAangepast ? { cc: ccStr, bcc: bccStr, aangepasteOntvangers: true } : {}),
         onderwerp: doelBericht.subject || latest.subject || '',
         plainText,
         html,
@@ -702,7 +1044,13 @@ export default function MailThreadContent({
         requestId: crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`,
       });
       if (uitkomst.ok) {
+        if (actiefVerenigdId) mailVerenigdConceptBeheer.wisConcept(actiefVerenigdId);
+        laatstBewaardVerenigdSigRef.current = '';
+        setActiefVerenigdId(normaliseerConceptLokaalId());
         setReply('');
+        setReplyCc('');
+        setReplyBcc('');
+        setReplyOntvangersAangepast(false);
         vergeetAntwoord(context as never, accountId, latest.threadId);
         onDraftAttachments([]);
         onFeedback(replyMode === 'all' ? t('Відповідь усім надіслано в цю гілку.', 'Antwoord aan allen is in deze conversatie verzonden.') : t('Відповідь надіслано в цю гілку.', 'Antwoord is in deze conversatie verzonden.'));
@@ -724,12 +1072,51 @@ export default function MailThreadContent({
     setSending(false);
   };
 
-  const hasValidReplyTarget = Boolean(activeReplyPlan.to);
+  const hasValidReplyTarget = replyOntvangersAangepast
+    ? Boolean(
+        (replyTo.trim() && adressenGeldig(replyTo))
+        || (replyCc.trim() && adressenGeldig(replyCc))
+        || (replyBcc.trim() && adressenGeldig(replyBcc)),
+      )
+    : Boolean(activeReplyPlan.to);
   const replyRecipientsLabel = !hasValidReplyTarget
     ? t('Немає видимого отримувача (ізольована прихована копія BCC)', 'Geen zichtbare ontvanger (geïsoleerde BCC-kopie)')
-    : replyMode === 'all'
-      ? [activeReplyPlan.to, ...activeReplyPlan.cc].filter(Boolean).join(' · ')
-      : activeReplyPlan.to;
+    : replyOntvangersAangepast
+      ? [replyTo, replyCc ? `Cc: ${replyCc}` : '', replyBcc ? `Bcc: ${replyBcc}` : ''].filter(Boolean).join(' · ')
+      : replyMode === 'all'
+        ? [activeReplyPlan.to, ...activeReplyPlan.cc].filter(Boolean).join(' · ')
+        : activeReplyPlan.to;
+  const pasVerenigdConceptToe = (c: VerenigdMailConcept) => {
+    laatstBewaardVerenigdSigRef.current = '';
+    setActiefVerenigdId(c.id);
+    setReplyMode(c.doel === 'allen' ? 'all' : 'sender');
+    setReplyTo(c.to || '');
+    setReplyCc(c.cc || '');
+    setReplyBcc(c.bcc || '');
+    setReplyOntvangersAangepast(Boolean(c.ontvangerAangepast || c.to || c.cc || c.bcc));
+    setReply(c.html || '');
+    setReplyIngeklapt(false);
+    if (c.bijlagen.length > 0) {
+      const omgezet = c.bijlagen
+        .map((b) => {
+          if (b.blob instanceof Blob) {
+            return { id: b.id, filename: b.filename, contentType: b.contentType, blob: b.blob };
+          }
+          try {
+            const raw = atob(b.data);
+            const bytes = new Uint8Array(raw.length);
+            for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
+            return { id: b.id, filename: b.filename, contentType: b.contentType, blob: new Blob([bytes], { type: b.contentType }) };
+          } catch {
+            return null;
+          }
+        })
+        .filter((x): x is MailDraftAttachment => Boolean(x));
+      if (omgezet.length) onDraftAttachments(omgezet);
+    }
+    window.requestAnimationFrame(() => composeEditorRef.current?.focus());
+  };
+
   const replyTargetName = replyTargetMessage
     ? splitsAfzender(replyTargetMessage.from).naam || address(replyTargetMessage.replyTo || replyTargetMessage.from)
     : '';
@@ -788,6 +1175,8 @@ export default function MailThreadContent({
           </button>
         )}
       </header>
+
+      {bovenInhoud}
 
       {latest && (
         <WatNodigBlok lang={lang} context={context} accountId={accountId} threadId={latest.threadId || latest.id}
@@ -938,14 +1327,24 @@ export default function MailThreadContent({
                         {isUnread && <i className='mail-thread-unread-dot' aria-label={t('Непрочитаний лист', 'Ongelezen bericht')} />}
                         <small className='mail-thread-collapsed-snippet'>{collapsedSnippet}</small>
                         {message.attachments.length > 0 && (
-                          <span className='mail-thread-collapsed-att-pill' title={t(`Вкладень: ${message.attachments.length}`, `Bijlagen: ${message.attachments.length}`)}>
-                            <Paperclip aria-hidden='true' />
+                          <button
+                            type='button'
+                            className='mail-bijlage-speld-knop is-mini mail-thread-collapsed-att-pill'
+                            data-gesprek-ingeklapt-speld='1'
+                            aria-expanded={Boolean(ingeklapteBijlageOpen[message.id])}
+                            title={t(`Вкладень: ${message.attachments.length}`, `Bijlagen: ${message.attachments.length}`)}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setIngeklapteBijlageOpen((cur) => ({ ...cur, [message.id]: !cur[message.id] }));
+                            }}
+                          >
+                            <Paperclip size={11} aria-hidden='true' />
                             <span>{message.attachments.length}</span>
-                          </span>
+                          </button>
                         )}
                       </span>
                     )}
-                    {!open&&message.attachments.length>0&&<div className='mail-thread-collapsed-attachments' hidden onClick={event=>event.stopPropagation()}><MailAttachmentStrip items={message.attachments} density={density} loadingKey='' cacheScope={cacheAccountId} messageId={message.id} cacheVersion={attachmentCacheVersion} hoverPreview hoverPreviewLang={lang} onHoverPreviewLoad={item=>loadMailAttachmentPreview({context,accountId,cacheAccountId,messageId:message.id,item,...(Number(item.sizeBytes||0)>512*1024?{cacheOnly:true}:{})}).then(r=>{window.dispatchEvent(new CustomEvent('tsv:mail-attachment-preview-ready',{detail:{cacheScope:cacheAccountId,messageId:message.id,attachmentId:item.providerAttachmentId}}));return r})} onOpen={item=>onOpenAttachment(message.id,item,message.attachments)}/></div>}
+                    {!open&&message.attachments.length>0&&<div className='mail-thread-collapsed-attachments' hidden={!ingeklapteBijlageOpen[message.id]} onClick={event=>event.stopPropagation()}><MailAttachmentStrip items={message.attachments} density={density} loadingKey='' cacheScope={cacheAccountId} messageId={message.id} cacheVersion={attachmentCacheVersion} hoverPreview hoverPreviewLang={lang} onHoverPreviewLoad={item=>loadMailAttachmentPreview({context,accountId,cacheAccountId,messageId:message.id,item,...(Number(item.sizeBytes||0)>512*1024?{cacheOnly:true}:{})}).then(r=>{window.dispatchEvent(new CustomEvent('tsv:mail-attachment-preview-ready',{detail:{cacheScope:cacheAccountId,messageId:message.id,attachmentId:item.providerAttachmentId}}));return r})} onOpen={item=>onOpenAttachment(message.id,item,message.attachments)}/></div>}
                   </span>
                   {showSubject && open && <span className='mail-thread-message-subject'>{translatedMessageSubject}</span>}
                   <span className='mail-thread-message-chevron' aria-hidden='true'>{open ? <ChevronUp /> : <ChevronDown />}</span>
@@ -1057,27 +1456,41 @@ export default function MailThreadContent({
                     {(() => {
                       const nietIcsBijlagen = message.attachments.filter((item) => !isIcs(item));
                       const msgEenrichting = isEenrichtingsAfzender(message.from, message.replyTo);
+                      const speldStandaardOpen = profile.attachmentPresentation !== 'indicator';
+                      const bijlagenOpen = uitgeklapteBijlageOverride[message.id] ?? speldStandaardOpen;
                       return nietIcsBijlagen.length > 0 ? (
                         <aside className='google-mail-reader-attachments cards' data-attachment-density={density}>
-                          <strong>{t('Вкладення', 'Bijlagen')}</strong>
-                          <div className='mail-attachment-card-grid'>
-                            {nietIcsBijlagen.map((item) => (
-                              <MailAttachmentCard lang={lang} key={`${message.id}:${item.providerAttachmentId}`} item={item}
-                                density={density} presentation={profile.attachmentPresentation === 'preview' ? 'preview' : 'compact'}
-                                showName={profile.showAttachmentName} showSize={profile.showAttachmentSize}
-                                context={context} accountId={accountId} cacheAccountId={cacheAccountId} messageId={message.id}
-                                searchMatch={attachmentMatchesSearch(item, attachmentSearchTypes)}
-                                searchMatchLabel={t('Збіг пошуку', 'Zoekresultaat')}
-                                versie={versieVan(versieGroepen,message.id,item.providerAttachmentId)}
-                                onOpen={() => onOpenAttachment(message.id, item, message.attachments)}
-                                onSave={() => onSaveAttachment(message.id, item)}
-                                onDownload={() => onDownloadAttachment(message.id, item)}
-                                onAddToReply={msgEenrichting ? undefined : () => void voegToeAanAntwoord(message.id, item)}
-                                onForward={() => void stuurVkDoor(message.id, item, message.subject)}
-                                onWindow={() => void openVkVenster(message.id, item)}
-                              />
-                            ))}
-                          </div>
+                          <button
+                            type='button'
+                            className={`mail-bijlage-speld-knop${bijlagenOpen ? ' is-open' : ''}`}
+                            data-gesprek-speld-toggle='1'
+                            aria-expanded={bijlagenOpen}
+                            onClick={() => setUitgeklapteBijlageOverride((cur) => ({ ...cur, [message.id]: !bijlagenOpen }))}
+                          >
+                            <Paperclip size={13} aria-hidden='true' />
+                            <span>{t(`Вкладення (${nietIcsBijlagen.length})`, `Bijlagen (${nietIcsBijlagen.length})`)}</span>
+                          </button>
+                          {bijlagenOpen && (
+                            <div className='mail-attachment-card-grid'>
+                              {nietIcsBijlagen.map((item) => (
+                                <MailAttachmentCard lang={lang} key={`${message.id}:${item.providerAttachmentId}`} item={item}
+                                  density={density} presentation={profile.attachmentPresentation === 'compact' ? 'compact' : 'preview'}
+                                  showName={profile.showAttachmentName} showSize={profile.showAttachmentSize}
+                                  context={context} accountId={accountId} cacheAccountId={cacheAccountId} messageId={message.id}
+                                  subject={message.subject}
+                                  searchMatch={attachmentMatchesSearch(item, attachmentSearchTypes)}
+                                  searchMatchLabel={t('Збіг пошуку', 'Zoekresultaat')}
+                                  versie={versieVan(versieGroepen,message.id,item.providerAttachmentId)}
+                                  onOpen={() => onOpenAttachment(message.id, item, message.attachments)}
+                                  onSave={() => onSaveAttachment(message.id, item)}
+                                  onDownload={() => onDownloadAttachment(message.id, item)}
+                                  onAddToReply={msgEenrichting ? undefined : () => void voegToeAanAntwoord(message.id, item)}
+                                  onForward={() => void stuurVkDoor(message.id, item, message.subject)}
+                                  onWindow={() => void openVkVenster(message.id, item)}
+                                />
+                              ))}
+                            </div>
+                          )}
                         </aside>
                       ) : null;
                     })()}
@@ -1093,11 +1506,66 @@ export default function MailThreadContent({
       {latest && (
         <section
           ref={replyRef}
-          className={`mail-thread-reply${replyIngeklapt ? ' ingeklapt' : ''}`}
+          className={`mail-thread-reply${replyIngeklapt ? ' ingeklapt' : ''}${replyDropActief ? ' is-bijlage-drop-actief' : ''}`}
           data-reply-mode={replyMode}
           data-reply-ingeklapt={replyIngeklapt ? 'ja' : 'nee'}
           data-reply-eenrichting={eenrichting ? 'ja' : undefined}
           data-reply-target-id={replyTargetMessage?.id || ''}
+          onDragOver={(e) => {
+            if (!heeftBijlageSleepInDragEvent(e) && !e.dataTransfer?.files?.length) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+            if (!replyDropActief) setReplyDropActief(true);
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node) && replyDropActief) {
+              setReplyDropActief(false);
+            }
+          }}
+          onDrop={(e) => {
+            const pBijlage = leesBijlageSleepGegevens(e.dataTransfer);
+            const files = e.dataTransfer?.files;
+            if (!pBijlage && (!files || !files.length)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            setReplyDropActief(false);
+            zetActieveBijlageSleep(null);
+            if (pBijlage) {
+              const targetEl = e.target as HTMLElement | null;
+              if (targetEl?.closest('[data-reply-doorsturen]')) {
+                void stuurMailBijlageDoorAlsNieuwBericht({
+                  context,
+                  accountId: pBijlage.accountId || accountId,
+                  cacheAccountId: pBijlage.cacheAccountId || cacheAccountId,
+                  messageId: pBijlage.messageId,
+                  item: pBijlage.item,
+                  subject: pBijlage.onderwerp || latest.subject,
+                  taal: lang,
+                });
+                return;
+              }
+              void laadBijlageBlobVeilig({
+                context,
+                accountId: pBijlage.accountId || accountId,
+                cacheAccountId: pBijlage.cacheAccountId || cacheAccountId,
+                messageId: pBijlage.messageId,
+                item: pBijlage.item,
+              }).then((bron) => {
+                const nid = `vk-${pBijlage.messageId}-${pBijlage.item.providerAttachmentId}`.slice(0, 120);
+                if (!draftAttachments.some((x) => x.id === nid)) {
+                  onDraftAttachments([...draftAttachments, { id: nid, filename: bron.filename, contentType: bron.contentType, blob: bron.blob }]);
+                }
+                setReplyIngeklapt(false);
+                window.setTimeout(() => composeEditorRef.current?.focus?.(), 0);
+              }).catch(() => undefined);
+              return;
+            }
+            if (files && files.length) {
+              upload(files);
+              setReplyIngeklapt(false);
+            }
+          }}
         >
           <header>
             <div>
@@ -1122,7 +1590,143 @@ export default function MailThreadContent({
               <Forward aria-hidden='true' />
               <span>{t('Переслати', 'Doorsturen')}</span>
             </button>
+            {opOpenGroepAntwoordOnderaan && (
+              <button
+                type='button'
+                className='mail-reply-groep-knop'
+                data-mail-reply-groep-knop
+                onClick={opOpenGroepAntwoordOnderaan}
+                title={primaireGroepNaam ? `${t('Відповісти групі', 'Groep beantwoorden')}: ${primaireGroepNaam}` : t('Відповісти цій групі', 'Deze groep beantwoorden')}
+              >
+                <ReplyAll aria-hidden='true' />
+                <span>{t('Відповісти цій групі', 'Groep beantwoorden')}</span>
+              </button>
+            )}
+            {!replyIngeklapt && Boolean(antwoordPlatteTekst(reply)) && (
+              <>
+                <button
+                  type='button'
+                  className='mail-reply-parkeer-knop'
+                  data-concept-parkeer-en-nieuw='1'
+                  onClick={parkeerEnStartNieuwAntwoord}
+                >
+                  <span>{t('Нова відповідь (зберегти чернетку)', 'Nieuw antwoord (concept bewaren)')}</span>
+                </button>
+                <button
+                  type='button'
+                  className='mail-reply-nieuw-los-knop'
+                  data-concept-nieuw-los='1'
+                  onClick={() => openOpstelMetVooraf({ to: replyTo })}
+                >
+                  <span>{t('Новий окремий лист', 'Nieuw los bericht')}</span>
+                </button>
+              </>
+            )}
           </header>
+
+          {geparkeerdeConcepten.length > 0 && (
+            <div className='mail-geparkeerde-concepten-strook' data-geparkeerde-concepten='1'>
+              {geparkeerdeConcepten.map((item) => (
+                <span key={item.localId} className='mail-geparkeerd-concept-pil'>
+                  <strong>{t('Чернетка', 'Concept')}:</strong>
+                  <span>{item.plainText.slice(0, 64)}</span>
+                  <button
+                    type='button'
+                    data-herstel-geparkeerd={item.localId}
+                    onClick={() => herstelGeparkeerdConcept(item)}
+                  >
+                    {t('Відновити чернетку', 'Concept herstellen')}
+                  </button>
+                  <button
+                    type='button'
+                    aria-label={t('Видалити чернетку', 'Concept verwijderen')}
+                    data-wis-geparkeerd={item.localId}
+                    onClick={() => verwijderGeparkeerdConcept(item.localId)}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+
+          {!replyIngeklapt && (
+            <MailVerenigdeOpstelBalk
+              taal={lang}
+              compact
+              actiefConceptId={actiefVerenigdId}
+              contextLabel={
+                replyMode === 'all'
+                  ? t('Відповідь усім у гілці', 'Allen in gesprek beantwoorden')
+                  : `${t('Відповідь', 'Antwoord')}${replyTargetName ? ` → ${replyTargetName}` : ''}`
+              }
+              heeftInhoud={Boolean(
+                replyOntvangersAangepast
+                || replyCc.trim()
+                || replyBcc.trim()
+                || antwoordPlatteTekst(reply)
+                || draftAttachments.length > 0,
+              )}
+              onKiesConcept={pasVerenigdConceptToe}
+              onSamengevoegd={pasVerenigdConceptToe}
+              onNieuwConcept={() => {
+                if (latest && draadConceptSleutel) {
+                  mailVerenigdConceptBeheer.startNieuwParallelConcept({
+                    sleutel: `parallel:gesprek:${latest.threadId || latest.id}:${Date.now()}`,
+                    titel: t('Нова відповідь', 'Nieuw antwoord'),
+                    bronSoort: 'draad',
+                    accountId,
+                  });
+                }
+                laatstBewaardVerenigdSigRef.current = '';
+                setActiefVerenigdId(normaliseerConceptLokaalId());
+                setReply('');
+                setReplyOntvangersAangepast(false);
+                setReplyIngeklapt(false);
+                window.requestAnimationFrame(() => composeEditorRef.current?.focus());
+              }}
+              onOpenInVenster={() =>
+                openOpstelMetVooraf({
+                  conceptId: actiefVerenigdId,
+                  to: replyTo,
+                  cc: replyCc,
+                  bcc: replyBcc,
+                  onderwerp: normaliseerAntwoordOnderwerp(replyTargetMessage?.subject || latest.subject || '', true),
+                  html: composeEditorRef.current?.getHtml() || reply,
+                })
+              }
+              onWisHuidig={() => {
+                if (actiefVerenigdId) mailVerenigdConceptBeheer.wisConcept(actiefVerenigdId);
+                laatstBewaardVerenigdSigRef.current = '';
+                setActiefVerenigdId(normaliseerConceptLokaalId());
+                setReply('');
+                setReplyCc('');
+                setReplyBcc('');
+                setReplyOntvangersAangepast(false);
+                onDraftAttachments([]);
+                vergeetAntwoord(context as never, accountId, latest.threadId);
+              }}
+            />
+          )}
+
+          {!replyIngeklapt && (
+            <div className='mail-thread-reply-ontvangers' style={{ padding: '6px 0' }}>
+              <MailOntvangerChipsBalk
+                taal={lang}
+                compact
+                disabled={sending}
+                to={replyTo}
+                cc={replyCc}
+                bcc={replyBcc}
+                onChange={({ to: nTo, cc: nCc, bcc: nBcc }) => {
+                  setReplyOntvangersAangepast(true);
+                  setReplyTo(nTo);
+                  setReplyCc(nCc);
+                  setReplyBcc(nBcc);
+                }}
+              />
+            </div>
+          )}
 
           {!replyIngeklapt && !hasValidReplyTarget && (
             <p className='mail-reply-eenrichting-waarschuwing' role='note'>
@@ -1168,10 +1772,36 @@ export default function MailThreadContent({
                     <em>{t('збережено — також у «Чернетках» і на інших пристроях', 'bewaard — ook in «Concepten» en op andere apparaten')}</em>
                   </span>
                   <button type='button' onClick={() => setReplyIngeklapt(false)}>{t('Продовжити', 'Verdergaan')}</button>
+                  <button type='button' data-concept-parkeer-en-nieuw='1' onClick={parkeerEnStartNieuwAntwoord}>{t('Нова відповідь (чернетку в «Чернетки»)', 'Nieuw antwoord (concept bewaren)')}</button>
+                  <button type='button' data-concept-nieuw-los='1' onClick={() => openOpstelMetVooraf({ to: replyTo })}>{t('Новий лист', 'Nieuw bericht')}</button>
+                  {opOpenGroepAntwoordOnderaan && (
+                    <button
+                      type='button'
+                      className='mail-reply-groep-knop'
+                      data-mail-reply-groep-knop
+                      onClick={opOpenGroepAntwoordOnderaan}
+                    >
+                      <ReplyAll aria-hidden='true' />
+                      <span>{t('Відповісти цій групі', 'Groep beantwoorden')}</span>
+                    </button>
+                  )}
                   <button type='button' className='mail-concept-weg' onClick={() => { setReply(''); vergeetAntwoord(context as never, accountId, latest.threadId); }}>{t('Видалити чернетку', 'Concept verwijderen')}</button>
                 </>
               ) : (
-                <button type='button' onClick={() => setReplyIngeklapt(false)}>{t('Написати відповідь', 'Antwoord schrijven')}</button>
+                <>
+                  <button type='button' onClick={() => setReplyIngeklapt(false)}>{t('Написати відповідь', 'Antwoord schrijven')}</button>
+                  {opOpenGroepAntwoordOnderaan && (
+                    <button
+                      type='button'
+                      className='mail-reply-groep-knop'
+                      data-mail-reply-groep-knop
+                      onClick={opOpenGroepAntwoordOnderaan}
+                    >
+                      <ReplyAll aria-hidden='true' />
+                      <span>{t('Відповісти цій групі', 'Groep beantwoorden')}</span>
+                    </button>
+                  )}
+                </>
               )}
             </div>
           )}
@@ -1198,6 +1828,7 @@ export default function MailThreadContent({
           {failure && <p className='mail-thread-error'>{failure}</p>}
         </section>
       )}
+      {onderGroepAntwoord}
     </section>
   );
 }

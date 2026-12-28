@@ -89,27 +89,33 @@ export const defaultMailReaderToolbarPreference: MailReaderToolbarPreference = {
 };
 
 export const mailRowQuickActionIds = [
+  'preview',
+  'popout',
+  'snooze',
   'archive',
   'trash',
   'read',
+  'star',
+  'group-assign',
   'classifyPeople',
   'classifySystem',
   'unsubscribe',
-  'snooze',
   'attention',
 ] as const satisfies readonly MailActieId[];
 export type MailRowQuickActionId = (typeof mailRowQuickActionIds)[number];
-export type MailRowQuickActionContext = 'default' | 'people' | 'system' | 'systemPriority';
+export type MailRowQuickActionContext = 'default' | 'groups' | 'people' | 'system' | 'systemPriority';
 export type MailRowQuickActionProfile = { order: MailRowQuickActionId[]; visible: MailRowQuickActionId[] };
 export type MailRowQuickActionsPreference = Record<MailRowQuickActionContext, MailRowQuickActionProfile>;
 
+const mailRowDefaultVisible = new Set<MailRowQuickActionId>(['preview', 'popout', 'snooze', 'archive', 'trash', 'read']);
 const defaultMailRowQuickActionProfile = (): MailRowQuickActionProfile => ({
   order: [...mailRowQuickActionIds],
-  visible: mailRowQuickActionIds.filter((id) => id !== 'attention'),
+  visible: mailRowQuickActionIds.filter((id) => mailRowDefaultVisible.has(id)),
 });
 
 export const defaultMailRowQuickActionsPreference: MailRowQuickActionsPreference = {
   default: defaultMailRowQuickActionProfile(),
+  groups: defaultMailRowQuickActionProfile(),
   people: defaultMailRowQuickActionProfile(),
   system: defaultMailRowQuickActionProfile(),
   systemPriority: defaultMailRowQuickActionProfile(),
@@ -263,6 +269,7 @@ export const defaultMailViewPreferences: MailViewPreferences = {
   },
   rowQuickActions: {
     default: defaultMailRowQuickActionProfile(),
+    groups: defaultMailRowQuickActionProfile(),
     people: defaultMailRowQuickActionProfile(),
     system: defaultMailRowQuickActionProfile(),
     systemPriority: defaultMailRowQuickActionProfile(),
@@ -371,7 +378,7 @@ export type MailGroeperingInstellingen = {
   groepBerichtIds?: ReadonlyMap<string, readonly string[]>;
   opKiesGroep: (id: string) => void;
   opKiesKanaal: (sleutel: string) => void;
-  opNieuweGroep: (ouderId?: string | null) => void;
+  opNieuweGroep: (ouderId?: string | null, vooraf?: MailSleepPayload | null) => void;
   opBewerkGroep: (g: MailGroepOverzichtRij) => void;
   opAntwoordGroep: (g: MailGroepOverzichtRij) => void;
   opOpenGroepVenster?: (g: MailGroepOverzichtRij) => void;

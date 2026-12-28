@@ -170,6 +170,8 @@ type Props = {
   /** «Назад» van de browser/telefoon. */
   onSluit: () => void;
   labelledBy?: string;
+  /** Зменшити вікно читача — перейти у рухоме паралельне вікно (<Venster>) замість застарілого zwevend. */
+  onVerkleinNaarVenster?: () => void;
   /** Sneltoetsen R, A, F, E, J/K (F6 en «?» regelt het kader zelf). */
   sneltoetsen?: LezerSneltoetsen;
   children: ReactNode;
@@ -181,7 +183,8 @@ export default function LeesVenster(p: Props) {
   const [scherm, setScherm] = useState(schermBreedte);
   const [zwevendAan, setZwevendAan] = useState(zwevendVoorkeur);
   const [breedte, setBreedte] = useState<LeesBreedte>(() => leesBreedte(schermBreedte()));
-  const modus = leesModus({ schermBreedte: scherm, paneel: p.paneel, zwevend: zwevendAan });
+  const effZwevend = p.onVerkleinNaarVenster ? false : zwevendAan;
+  const modus = leesModus({ schermBreedte: scherm, paneel: p.paneel, zwevend: effZwevend });
   const rol = leesRol(modus);
   // contextpaneel: de kolom (breed) blijft aan of uit zoals de eigenaar hem liet; het blad (smaller) gaat alleen open op verzoek
   const [kolomAan, setKolomAan] = useState(() => lees(CONTEXT_SLEUTEL) !== 'uit');
@@ -193,8 +196,8 @@ export default function LeesVenster(p: Props) {
   const [onderBlad, setOnderBlad] = useState(false);
   const vorm = contextVorm(breedte, kolomAan, bladOpen);
   const knopRef = useRef<HTMLButtonElement | null>(null);
-  const nu = useRef({ modus, geminimaliseerd: p.geminimaliseerd, randen, berichtId: p.berichtId, onSluit: p.onSluit, vorm, breedte, sneltoetsen: p.sneltoetsen, replyOpen, onderBlad });
-  nu.current = { modus, geminimaliseerd: p.geminimaliseerd, randen, berichtId: p.berichtId, onSluit: p.onSluit, vorm, breedte, sneltoetsen: p.sneltoetsen, replyOpen, onderBlad };
+  const nu = useRef({ modus, geminimaliseerd: p.geminimaliseerd, randen, berichtId: p.berichtId, onSluit: p.onSluit, onVerkleinNaarVenster: p.onVerkleinNaarVenster, vorm, breedte, sneltoetsen: p.sneltoetsen, replyOpen, onderBlad });
+  nu.current = { modus, geminimaliseerd: p.geminimaliseerd, randen, berichtId: p.berichtId, onSluit: p.onSluit, onVerkleinNaarVenster: p.onVerkleinNaarVenster, vorm, breedte, sneltoetsen: p.sneltoetsen, replyOpen, onderBlad };
 
   useEffect(() => { setScrollVerborgen(false); }, [p.berichtId, modus]);
   useEffect(() => {
@@ -433,7 +436,13 @@ export default function LeesVenster(p: Props) {
   }, []);
   const api = useMemo<LeesVensterApi>(() => ({
     modus, breedte, zwevend: modus === 'zwevend', kanZweven: modus !== 'telefoon',
-    wisselZwevend: () => { zetZwevend(!zwevendVoorkeur(), nu.current.randen); },
+    wisselZwevend: () => {
+      if (nu.current.onVerkleinNaarVenster) {
+        nu.current.onVerkleinNaarVenster();
+        return;
+      }
+      zetZwevend(!zwevendVoorkeur(), nu.current.randen);
+    },
     greepToets: (e) => verschuif(kaderRef.current, e, nu.current.randen),
     escMag: (e) => {
       const a = artikelRef.current, t = e.target instanceof Node ? e.target : null;

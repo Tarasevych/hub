@@ -45,6 +45,8 @@ const R = (lade: Lade) => (lade.ruimte === 'technisch' ? 'technisch' : 'prive');
 // ---------------------------------------------------------------- types
 export type ComposeInput = {
   to?: string; cc?: string; bcc?: string; subject?: string; html?: string; plainText?: string; accountId?: string; threadId?: string; localId?: string;
+  /** Додаткова підтверджена адреса надсилання (Send-As alias) і бажане ім’я відправника. */
+  fromAliasEmail?: string; fromDisplayName?: string;
   /** Транспорт відправлення ('google' | 'microsoft' | 'smtp'); типово 'google' або визначається за префіксом accountId. */
   vervoerSoort?: MailKanaalVervoer;
   /** Antwoordconcept: id van het Gmail-bericht waarop geantwoord wordt (dan komt het concept in Gmail in dezelfde conversatie). */
@@ -61,7 +63,7 @@ export type QueueRow = {
   sentAt: number | null; to: string; subject: string; preview: string;
 };
 type Bijlage = { filename: string; contentType: string; dataBase64: string };
-type Payload = { to: string[]; cc: string[]; bcc: string[]; subject: string; html: string; plainText: string; draftLocalId?: string; threadId?: string; attachments?: Bijlage[]; vervoerSoort?: MailKanaalVervoer };
+type Payload = { to: string[]; cc: string[]; bcc: string[]; subject: string; html: string; plainText: string; draftLocalId?: string; threadId?: string; fromAliasEmail?: string; fromDisplayName?: string; attachments?: Bijlage[]; vervoerSoort?: MailKanaalVervoer };
 const MAX_BIJLAGEN = 20, MAX_BIJLAGE_BYTES = 8 * 1024 * 1024;
 
 /** Verbinding met de provider; vervangbaar in tests. */
@@ -288,7 +290,16 @@ function normalizePayload(input: ComposeInput, requireRecipient: boolean, maxOnt
     if (totaal > MAX_BIJLAGE_BYTES) return { ok: false, code: 'MAIL_ATTACHMENTS_TOO_LARGE' };
     attachments.push({ filename: headerSafe(String(a?.filename ?? 'bijlage'), 200) || 'bijlage', contentType: String(a?.contentType ?? '').slice(0, 120), dataBase64: data });
   }
-  return { ok: true, payload: { to: to.valid, cc: cc.valid, bcc: bcc.valid, subject: headerSafe(String(input.subject ?? ''), MAX_SUBJECT), html, plainText, ...(input.threadId ? { threadId: String(input.threadId).slice(0, 300) } : {}), ...(attachments.length ? { attachments } : {}) } };
+  const rawAlias = String(input.fromAliasEmail ?? '').trim();
+  let fromAliasEmail = '';
+  if (rawAlias) {
+    const parsedAlias = parseAddressList(rawAlias);
+    if (parsedAlias.invalid.length || parsedAlias.valid.length !== 1) return { ok: false, code: 'MAIL_SENDER_ALIAS_INVALID' };
+    fromAliasEmail = bareAdres(parsedAlias.valid[0]);
+    if (!fromAliasEmail) return { ok: false, code: 'MAIL_SENDER_ALIAS_INVALID' };
+  }
+  const fromDisplayName = headerSafe(String(input.fromDisplayName ?? ''), 120);
+  return { ok: true, payload: { to: to.valid, cc: cc.valid, bcc: bcc.valid, subject: headerSafe(String(input.subject ?? ''), MAX_SUBJECT), html, plainText, ...(input.threadId ? { threadId: String(input.threadId).slice(0, 300) } : {}), ...(fromAliasEmail ? { fromAliasEmail, ...(fromDisplayName ? { fromDisplayName } : {}) } : {}), ...(attachments.length ? { attachments } : {}) } };
 }
 
 const mimeOf = (payload: Payload, from?: string) => buildMime({ ...(from ? { from } : {}), to: payload.to, cc: payload.cc, bcc: payload.bcc, subject: payload.subject, html: payload.html, plainText: payload.plainText, ...(payload.attachments?.length ? { attachments: payload.attachments } : {}) });
@@ -332,7 +343,7 @@ export async function saveDraft(userId: string, input: ComposeInput): Promise<{ 
      RETURNING *`,
     [userId, localId, accountId, p.threadId ?? '', String(input.to ?? '').slice(0, 4000), String(input.cc ?? '').slice(0, 4000), String(input.bcc ?? '').slice(0, 4000), p.subject, p.html, p.plainText]);
   let row = saved.rows[0];
-  const empty = !p.subject.trim() && !p.plainText.trim() && !String(input.to ?? '').trim();
+  const empty = !p.subject.trim() && !p.plainText.trim() && !String(input.to ?? '').trim() && !String(input.cc ?? '').trim() && !String(input.bcc ?? '').trim();
   if (!empty && (customTransport || vervoerSoort === 'google')) {
     try {
       const account = await transport.resolve(userId, accountId);
@@ -651,6 +662,9 @@ export async function enqueueGroepWachtrijVeel(invoer: {
   accountId: string;
   vervoerSoort: MailKanaalVervoer;
   verzendingId: string;
+  fromAliasEmail?: string;
+  fromDisplayName?: string;
+  attachments?: ComposeInput['attachments'];
   items: Array<{
     ontvangerIds: string[];
     to?: string;
@@ -661,6 +675,10 @@ export async function enqueueGroepWachtrijVeel(invoer: {
     plainText: string;
     sendAtMs: number;
     requestId: string;
+    threadId?: string;
+    fromAliasEmail?: string;
+    fromDisplayName?: string;
+    attachments?: ComposeInput['attachments'];
   }>;
 }): Promise<{ ok: true; toegevoegd: number } | { ok: false; error: string }> {
   if (!invoer.items.length) return { ok: true, toegevoegd: 0 };
@@ -676,7 +694,19 @@ export async function enqueueGroepWachtrijVeel(invoer: {
 
   for (const item of invoer.items) {
     const norm = normalizePayload(
-      { to: item.to, cc: item.cc, bcc: item.bcc, subject: item.subject, html: item.html, plainText: item.plainText, vervoerSoort: invoer.vervoerSoort },
+      {
+        to: item.to,
+        cc: item.cc,
+        bcc: item.bcc,
+        subject: item.subject,
+        html: item.html,
+        plainText: item.plainText,
+        ...(item.threadId ? { threadId: item.threadId } : {}),
+        fromAliasEmail: item.fromAliasEmail ?? invoer.fromAliasEmail,
+        fromDisplayName: item.fromDisplayName ?? invoer.fromDisplayName,
+        attachments: item.attachments ?? invoer.attachments,
+        vervoerSoort: invoer.vervoerSoort,
+      },
       true,
       500,
     );
@@ -841,7 +871,10 @@ async function deliver(row: any): Promise<void> {
     if (customTransport) {
       const account = await transport.resolve(userId, row.account_id);
       if (!account) throw new ProviderError('MAIL_ACCOUNT_NOT_CONNECTED', 409, true);
-      sent = await transport.send(userId, account.accountId, mimeOf(payload, fromHeader(account)), payload.threadId);
+      const afzender = payload.fromAliasEmail
+        ? { email: payload.fromAliasEmail, displayName: payload.fromDisplayName ?? account.displayName }
+        : account;
+      sent = await transport.send(userId, account.accountId, mimeOf(payload, fromHeader(afzender)), payload.threadId);
     } else if (vervoer === 'microsoft') {
       if (!microsoftVerzender) throw new ProviderError('MAIL_MICROSOFT_TRANSPORT_UNAVAILABLE', 503, false);
       const out = await microsoftVerzender(userId, row.account_id, {
@@ -859,7 +892,10 @@ async function deliver(row: any): Promise<void> {
     } else {
       const account = await transport.resolve(userId, row.account_id);
       if (!account) throw new ProviderError('MAIL_ACCOUNT_NOT_CONNECTED', 409, true);
-      sent = await transport.send(userId, account.accountId, mimeOf(payload, fromHeader(account)), payload.threadId);
+      const afzender = payload.fromAliasEmail
+        ? { email: payload.fromAliasEmail, displayName: payload.fromDisplayName ?? account.displayName }
+        : account;
+      sent = await transport.send(userId, account.accountId, mimeOf(payload, fromHeader(afzender)), payload.threadId);
     }
     await systeem(`UPDATE app.mail_queue SET status='sent', provider_message_id=$2, last_error='', sent_at=now(), updated_at=now() WHERE id=$1`, [row.id, sent.id]);
     if (verzendingId) await bijwerkGroepsverzendingVoortgang(verzendingId, ontvangerId, String(row.id || ''), 'verzonden', { providerBerichtId: sent.id });

@@ -1,10 +1,12 @@
 // Відображає канал(и) отримання чи відправлення листа з круглим логотипом сервісу (<Merk vorm="rond">)
 // та чесним сірим індикатором при втраті підключення або закритті Сховища ключів (MAILGROEP-001).
 // Toont het gebruikte e-mailkanaal met rond dienstlogo (<Merk vorm="rond">) en grijze herverbind-status.
-import { KeyRound, RefreshCw } from 'lucide-react';
+import { useState } from 'react';
+import { Info, KeyRound, RefreshCw } from 'lucide-react';
 import Merk from '../merk/Merk';
 import { kanaalStatusTekst, type MailKanaalStatus } from '../../shared/mail-aanbieder-grenzen';
 import type { MailKanaalVerwijzing } from '../../shared/mail-groepering';
+import { MailKanaalInfoPopover, type KanaalPopoverDoel } from './mail-groep-contextmenu';
 
 type Taal = 'uk' | 'nl';
 
@@ -27,6 +29,7 @@ function korteStatus(status: MailKanaalStatus, taal: Taal): string {
 }
 
 export default function MailKanaalKenteken({ taal, kanalen, compact = false, opHerverbinden }: Props) {
+  const [infoDoel, setInfoDoel] = useState<KanaalPopoverDoel | null>(null);
   if (!kanalen.length) return null;
   const zichtbaar = kanalen.slice(0, 3);
   const restAantal = Math.max(0, kanalen.length - zichtbaar.length);
@@ -40,22 +43,45 @@ export default function MailKanaalKenteken({ taal, kanalen, compact = false, opH
         return (
           <span
             key={`${k.kanaalSleutel}:${k.email}`}
-            className={ontkoppeld ? 'mail-kanaal-pil mail-kanaal-pil-ontkoppeld' : 'mail-kanaal-pil'}
+            className={[
+              'mail-kanaal-pil',
+              ontkoppeld ? 'mail-kanaal-pil-ontkoppeld' : '',
+              compact ? 'is-icoon-pil' : '',
+            ].filter(Boolean).join(' ')}
             title={uitleg}
             data-kanaal-status={k.status}
           >
             <Merk
               merk={k.merk}
               naam={k.aanbieder || k.email}
-              maat={compact ? 15 : 18}
+              maat={compact ? 14 : 18}
               vorm="rond"
               titel={k.aanbieder}
             />
-            <span className="mail-kanaal-adres">{k.email || k.aanbieder}</span>
+            {!compact && <span className="mail-kanaal-adres">{k.email || k.aanbieder}</span>}
             {ontkoppeld && (
               <>
-                <span className="mail-kanaal-status-tekst">{korteStatus(k.status, taal)}</span>
-                {opHerverbinden && (
+                {!compact && <span className="mail-kanaal-status-tekst">{korteStatus(k.status, taal)}</span>}
+                <button
+                  type="button"
+                  className="mail-kanaal-info-knop is-mini"
+                  title={taal === 'uk' ? 'Чому відключено — деталі й перевхід' : 'Waarom losgekoppeld — details'}
+                  aria-label={`${taal === 'uk' ? 'Деталі каналу' : 'Kanaaldetails'}: ${k.email}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setInfoDoel({
+                      kanaalSleutel: k.kanaalSleutel,
+                      email: k.email,
+                      merk: k.merk,
+                      aanbieder: k.aanbieder,
+                      status: k.status,
+                      ankerRect: e.currentTarget.getBoundingClientRect(),
+                    });
+                  }}
+                >
+                  <Info size={compact ? 11 : 12} aria-hidden="true" />
+                </button>
+                {!compact && opHerverbinden && (
                   <button
                     type="button"
                     className="mail-kanaal-herverbind-knop"
@@ -80,6 +106,15 @@ export default function MailKanaalKenteken({ taal, kanalen, compact = false, opH
           +{restAantal}
         </span>
       )}
+      <MailKanaalInfoPopover
+        taal={taal}
+        doel={infoDoel}
+        opSluit={() => setInfoDoel(null)}
+        opHerverbind={(sleutel) => {
+          const k = kanalen.find((x) => x.kanaalSleutel === sleutel);
+          if (k && opHerverbinden) opHerverbinden(k);
+        }}
+      />
     </span>
   );
 }

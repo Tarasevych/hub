@@ -2,8 +2,8 @@
 // Eén paneel voor snelfilters én alle voorwaarden (vervangt bij vlag AAN «Фільтри пошуку» en «Ще умови»).
 // Alle keuzes gaan in een CONCEPT; pas «Шукати» start één zoekopdracht. Criteriamodel, zoekmotor en API's zijn ongewijzigd.
 import {
-  Archive, ArrowLeft, Ban, CalendarDays, Check, ChevronRight, File, FileSearch, FileText, FolderPlus, History, Image, Inbox, Info,
-  KeyRound, Layers, ListFilter, Mail, Paperclip, Pencil, RefreshCw, RotateCcw, Save, Search, Send, Settings2, Shield, Star, Tag, TextSearch, Trash2, UserRound, X, AlertCircle,
+  AppWindow, Archive, ArrowLeft, Ban, CalendarDays, Check, ChevronRight, File, FileSearch, FileText, FolderPlus, GripVertical, History, Image, Inbox, Info,
+  KeyRound, Layers, ListFilter, Mail, Paperclip, Pencil, RefreshCw, Reply, RotateCcw, Save, Search, Send, Settings2, Shield, Star, Tag, TextSearch, Trash2, UserRound, X, AlertCircle,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEvent, type ReactNode } from 'react';
 import {
@@ -21,8 +21,20 @@ import {
 import Merk from '../merk/Merk';
 import { kanaalStatusTekst, type MailKanaalPaspoort } from '../../shared/mail-aanbieder-grenzen';
 import { bouwPlatteBoom, type MailGroepOverzichtRij } from '../mail/MailGroepenBoom';
-import '../mail/mail-kern.css';
-import '../mail/mail-werkbank.css';
+import MailGroepAntwoordMenuKnop, { openOpstelVoorGroep } from '../mail/MailGroepAntwoordMenuKnop';
+import { GroepIcoonWeergave } from '../mail/mail-groep-icoon-catalogus';
+import {
+  bepaalRijDropZone,
+  leesMailSleepGegevens,
+  mailGroepenWerkruimteBeheer,
+  startAanraakGroepSleep,
+  toonInvoegLijn,
+  useMailGroepenWerkruimte,
+  verbergInvoegLijn,
+  zetMailSleepGegevens,
+  type MailSleepPayload,
+} from '../mail/mail-groepen-werkruimte-staat';
+import '../mail/mail-kern.css';import '../mail/mail-werkbank.css';
 import './mail-zoeken-v2.css';
 
 type Lang = 'uk' | 'nl';
@@ -38,9 +50,11 @@ type Props = {
   groeperingActief?: boolean; groepen?: readonly MailGroepOverzichtRij[]; kanalen?: readonly MailKanaalPaspoort[];
   actieveGroepId?: string; actiefKanaalFilter?: string; zonderGroepAantal?: number; totaalEenheden?: number;
   opKiesGroep?: (groepId: string) => void; opKiesKanaal?: (kanaalSleutel: string) => void;
-  opNieuweGroep?: (ouderGroepId?: string | null) => void; opBewerkGroep?: (groep: MailGroepOverzichtRij) => void;
-  opAntwoordGroep?: (groep: MailGroepOverzichtRij) => void; opHerverbindKanaal?: (kanaal: MailKanaalPaspoort) => void;
+  opNieuweGroep?: (ouderGroepId?: string | null, vooraf?: MailSleepPayload | null) => void; opBewerkGroep?: (groep: MailGroepOverzichtRij) => void;
+  opAntwoordGroep?: (groep: MailGroepOverzichtRij) => void; opOpenGroepVenster?: (groep: MailGroepOverzichtRij) => void; opHerverbindKanaal?: (kanaal: MailKanaalPaspoort) => void;
   opOpenGroepInstellingen?: () => void;
+  opDropOpGroep?: (doelGroepId: string, payload: MailSleepPayload) => void;
+  groepBerichtIds?: ReadonlyMap<string, ReadonlySet<string> | readonly string[]>;
   /** alleen voor de teststand */ beginWeergave?: V2Weergave;
 };
 const vouw = (s: string) => s.toLocaleLowerCase();
@@ -266,10 +280,13 @@ export default function MailZoekenV2(p: Props) {
         )}
         {weergave === 'saved' && <OpgeslagenEditor lang={p.lang} lijst={p.savedSearches} onStart={(s) => p.onRun(s.query, s.criteria)} onHernoem={p.onRenameSaved} onWis={p.onRemoveSaved} />}
         {weergave === 'groepen' && <GroepenEditor lang={p.lang} groepen={p.groepen || []} actieveGroepId={p.actieveGroepId || ''} zonderGroepAantal={p.zonderGroepAantal ?? 0} totaalEenheden={p.totaalEenheden ?? 0}
+          groepBerichtIds={p.groepBerichtIds}
+          opDropOpGroep={p.opDropOpGroep}
           opKiesGroep={(id) => { p.opKiesGroep?.(id); p.onClose(); }}
-          opNieuweGroep={(ouderId) => { p.onClose(); p.opNieuweGroep?.(ouderId); }}
+          opNieuweGroep={(ouderId, vooraf) => { p.onClose(); p.opNieuweGroep?.(ouderId, vooraf); }}
           opBewerkGroep={(g) => { p.onClose(); p.opBewerkGroep?.(g); }}
           opAntwoordGroep={(g) => { p.onClose(); p.opAntwoordGroep?.(g); }}
+          opOpenGroepVenster={(g) => { p.onClose(); p.opOpenGroepVenster?.(g); }}
           opOpenInstellingen={() => { p.onClose(); p.opOpenGroepInstellingen?.(); }} />}
         {weergave === 'kanalen' && <KanalenEditor lang={p.lang} kanalen={p.kanalen || []} actiefKanaalFilter={p.actiefKanaalFilter || ''}
           opKiesKanaal={(sleutel) => { p.opKiesKanaal?.(sleutel); p.onClose(); }}
@@ -595,19 +612,41 @@ function PeriodeEditor({ lang, c, set, facets, onSync }: { lang: Lang; c: MailSe
   );
 }
 
-function GroepenEditor({ lang, groepen, actieveGroepId, zonderGroepAantal, totaalEenheden, opKiesGroep, opNieuweGroep, opBewerkGroep, opAntwoordGroep, opOpenInstellingen }: {
+function GroepenEditor({ lang, groepen, actieveGroepId, zonderGroepAantal, totaalEenheden, groepBerichtIds, opDropOpGroep, opKiesGroep, opNieuweGroep, opBewerkGroep, opAntwoordGroep, opOpenGroepVenster, opOpenInstellingen }: {
   lang: Lang; groepen: readonly MailGroepOverzichtRij[]; actieveGroepId: string; zonderGroepAantal: number; totaalEenheden: number;
-  opKiesGroep: (id: string) => void; opNieuweGroep: (ouderId?: string | null) => void;
-  opBewerkGroep: (g: MailGroepOverzichtRij) => void; opAntwoordGroep: (g: MailGroepOverzichtRij) => void; opOpenInstellingen: () => void;
+  groepBerichtIds?: ReadonlyMap<string, ReadonlySet<string> | readonly string[]>;
+  opDropOpGroep?: (doelGroepId: string, payload: MailSleepPayload) => void;
+  opKiesGroep: (id: string) => void; opNieuweGroep: (ouderId?: string | null, vooraf?: MailSleepPayload | null) => void;
+  opBewerkGroep: (g: MailGroepOverzichtRij) => void; opAntwoordGroep: (g: MailGroepOverzichtRij) => void;
+  opOpenGroepVenster: (g: MailGroepOverzichtRij) => void; opOpenInstellingen: () => void;
 }) {
   const t = (uk: string, nl: string) => (lang === 'uk' ? uk : nl);
+  const werkState = useMailGroepenWerkruimte();
+  const vastgehoudenSleep = werkState.vastgehoudenSleep;
   const [term, setTerm] = useState('');
+  const [sleepNieuweOver, setSleepNieuweOver] = useState(false);
+  const [sleepOverGroepId, setSleepOverGroepId] = useState('');
   const knopen = useMemo(() => bouwPlatteBoom(groepen), [groepen]);
   const zichtbaar = useMemo(() => knopen.filter((k) => !term.trim() || vouw(k.pad.join(' ')).includes(vouw(term.trim()))), [knopen, term]);
   return (
     <div className="mzv2-editor">
       <div className="mzv2-groepen-balk">
-        <button type="button" className="mzv2-knop" onClick={() => opNieuweGroep(null)}><FolderPlus /><span>{t('Нова група', 'Nieuwe groep')}</span></button>
+        <button
+          type="button"
+          data-mail-drop-nieuwe-groep="1"
+          className={`mzv2-knop${sleepNieuweOver ? ' is-sleep-doel' : ''}`}
+          title={t('Створити групу або перетягніть сюди листи', 'Groep maken of sleep hier berichten naartoe')}
+          onClick={() => opNieuweGroep(null)}
+          onDragOver={(e) => { e.preventDefault(); if (!sleepNieuweOver) setSleepNieuweOver(true); }}
+          onDragLeave={() => setSleepNieuweOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setSleepNieuweOver(false);
+            mailGroepenWerkruimteBeheer.zetActieveSleep(null);
+            const payload = leesMailSleepGegevens(e.dataTransfer);
+            if (payload?.berichtIds.length) opNieuweGroep(null, payload);
+          }}
+        ><FolderPlus /><span>{t('Нова група', 'Nieuwe groep')}</span></button>
         <button type="button" className="mzv2-link" onClick={opOpenInstellingen}><Settings2 size={14} aria-hidden="true" /><span>{t('Налаштування групування', 'Groepsinstellingen')}</span></button>
       </div>
       <label className="mzv2-zoek-veld"><Search aria-hidden="true" />
@@ -628,17 +667,152 @@ function GroepenEditor({ lang, groepen, actieveGroepId, zonderGroepAantal, totaa
         </button>
         {zichtbaar.map(({ groep, diepte, pad }) => {
           const aan = actieveGroepId === groep.id;
+          const rawIds = groepBerichtIds?.get(groep.id);
+          const sleepIds = rawIds ? [...rawIds] : [];
+          const inMandje = werkState.antwoordMandje.groepIds.includes(groep.id);
+          const maakGroepPayload = (): MailSleepPayload => ({
+            soort: 'hele-groep',
+            berichtIds: [...sleepIds],
+            afzenders: groep.filter.soort === 'groep' ? (groep.filter.opgenomen?.afzenders || []).slice(0, 40) : [],
+            onderwerpen: [groep.naam],
+            onderwerpenPatronen: groep.filter.soort === 'groep' ? (groep.filter.opgenomen?.onderwerpen || []).slice(0, 30) : [],
+            bronGroepId: groep.id,
+            bronGroepNaam: groep.naam,
+          });
           return (
-            <div key={groep.id} className={`mzv2-groep-rij${aan ? ' actief' : ''}`} data-diepte={Math.min(2, diepte)}>
+            <div
+              key={groep.id}
+              data-mail-drop-groep={groep.id}
+              data-mail-drop-groep-naam={groep.naam}
+              className={`mzv2-groep-rij${aan ? ' actief' : ''}${sleepOverGroepId === groep.id ? ' is-sleep-doel' : ''}`}
+              data-diepte={Math.min(2, diepte)}
+              onDragOver={(e) => {
+                if (!opDropOpGroep) return;
+                e.preventDefault();
+                e.stopPropagation();
+                if (werkState.actieveSleep?.soort === 'hele-groep' && werkState.actieveSleep.bronGroepId !== groep.id) {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const zone = bepaalRijDropZone(rect, e.clientY);
+                  if (zone === 'boven' || zone === 'onder') {
+                    setSleepOverGroepId('');
+                    toonInvoegLijn(
+                      rect.left,
+                      rect.width,
+                      zone === 'boven' ? rect.top - 2 : rect.bottom + 1,
+                      t(`↕ Вставити ${zone === 'boven' ? 'перед' : 'після'} «${groep.naam}»`, `↕ ${zone === 'boven' ? 'Voor' : 'Na'} ‘${groep.naam}’ plaatsen`),
+                    );
+                    return;
+                  }
+                }
+                verbergInvoegLijn();
+                if (sleepOverGroepId !== groep.id) setSleepOverGroepId(groep.id);
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                  verbergInvoegLijn();
+                  if (sleepOverGroepId === groep.id) setSleepOverGroepId('');
+                }
+              }}
+              onDrop={(e) => {
+                if (!opDropOpGroep) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const rect = e.currentTarget.getBoundingClientRect();
+                const zone = bepaalRijDropZone(rect, e.clientY);
+                verbergInvoegLijn();
+                setSleepOverGroepId('');
+                mailGroepenWerkruimteBeheer.zetActieveSleep(null);
+                const payload = leesMailSleepGegevens(e.dataTransfer);
+                if (!payload) return;
+                if (payload.soort === 'hele-groep' && payload.bronGroepId === groep.id) return;
+                if (payload.soort === 'hele-groep' && payload.bronGroepId && (zone === 'boven' || zone === 'onder')) {
+                  mailGroepenWerkruimteBeheer.voerBoomHerordenUit(payload.bronGroepId, groep.id, zone);
+                  return;
+                }
+                if (!payload.berichtIds.length && payload.soort !== 'hele-groep') return;
+                opDropOpGroep(groep.id, payload);
+              }}
+            >
+              {sleepIds.length > 0 && (
+                <span
+                  className="mail-rij-sleep-greep"
+                  draggable
+                  title={t(`Перетягнути всю групу «${groep.naam}» (${sleepIds.length})`, `Sleep hele groep «${groep.naam}» (${sleepIds.length})`)}
+                  aria-label={t(`Перетягнути всю групу «${groep.naam}»`, `Sleep hele groep «${groep.naam}»`)}
+                  onPointerDown={(e) => startAanraakGroepSleep(e, {
+                    label: `${t('Уся група', 'Hele groep')}: ${groep.naam} (${sleepIds.length})`,
+                    payload: maakGroepPayload,
+                    onDropOpGroep: opDropOpGroep,
+                  })}
+                  onDragStart={(e) => zetMailSleepGegevens(e.dataTransfer, maakGroepPayload(), e.currentTarget)}
+                  onDragEnd={() => {
+                    verbergInvoegLijn();
+                    mailGroepenWerkruimteBeheer.zetActieveSleep(null);
+                  }}
+                >
+                  <GripVertical size={13} aria-hidden="true" />
+                </span>
+              )}
               <button type="button" className={`mzv2-item${aan ? ' actief' : ''}`} aria-pressed={aan} title={pad.join(' → ')} onClick={() => opKiesGroep(groep.id)}>
-                <span className="mzv2-groep-stip" style={{ backgroundColor: groep.kleur || '#2563eb' }} aria-hidden="true" />
+                <GroepIcoonWeergave icoon={groep.icoon} kleur={groep.kleur} eigenLogos={werkState.eigenLogos} maat={16} taal={lang} />
                 <span className="mzv2-item-tekst"><strong><Markering tekst={groep.naam} term={term} /></strong>{diepte > 0 && <small>{pad.slice(0, -1).join(' → ')}</small>}</span>
                 <em>{groep.ongelezenAantal > 0 ? `${groep.ongelezenAantal}/${groep.totaalAantal}` : groep.totaalAantal}</em>
                 {aan && <Check className="mzv2-vink" aria-hidden="true" />}
               </button>
-              <button type="button" className="mzv2-ikoon-knop" title={t('Додати підгрупу', 'Subgroep toevoegen')} aria-label={`${t('Додати підгрупу до', 'Subgroep toevoegen aan')} ${groep.naam}`} onClick={() => opNieuweGroep(groep.id)}><FolderPlus /></button>
-              <button type="button" className="mzv2-ikoon-knop" title={t('Відповісти групі', 'Groep beantwoorden')} aria-label={`${t('Відповісти групі', 'Groep beantwoorden')} ${groep.naam}`} onClick={() => opAntwoordGroep(groep)}><Send /></button>
-              <button type="button" className="mzv2-ikoon-knop" title={t('Налаштувати групу', 'Groep bewerken')} aria-label={`${t('Налаштувати групу', 'Groep bewerken')} ${groep.naam}`} onClick={() => opBewerkGroep(groep)}><Pencil /></button>
+              <span className="mzv2-groep-acties">
+                {vastgehoudenSleep && !(vastgehoudenSleep.soort === 'hele-groep' && vastgehoudenSleep.bronGroepId === groep.id) && (
+                  <button
+                    type="button"
+                    className="mail-rij-plaats-hier"
+                    title={t('Нанести у цю групу', 'In deze groep plaatsen')}
+                    onClick={() => mailGroepenWerkruimteBeheer.plaatsVastgehoudenOpDoel({ soort: 'groep', doelGroepId: groep.id })}
+                  >
+                    ⊕ {t('Нанести', 'Plaatsen')}
+                  </button>
+                )}
+                <button type="button" className="mzv2-ikoon-knop" title={t('Відкрити вікно групи', 'Groepsvenster openen')} aria-label={`${t('Відкрити вікно групи', 'Groepsvenster openen')} ${groep.naam}`} onClick={() => opOpenGroepVenster(groep)}><AppWindow /></button>
+                <MailGroepAntwoordMenuKnop
+                  taal={lang}
+                  weergave="icoon"
+                  icoonMaat={14}
+                  className="mzv2-ikoon-knop"
+                  actiefInMandje={inMandje}
+                  knopTitel={t('Відповісти або переслати групі', 'Groep beantwoorden of doorsturen')}
+                  menuTitel={groep.naam}
+                  opties={[
+                    {
+                      id: 'antwoord-groep',
+                      label: t('Відповісти групі', 'Groep beantwoorden'),
+                      icoon: 'antwoord-groep',
+                      opKlik: () => opAntwoordGroep(groep),
+                    },
+                    {
+                      id: 'doorsturen-groep',
+                      label: t('Написати / переслати в групу', 'Schrijven / doorsturen naar groep'),
+                      icoon: 'doorsturen-groep',
+                      scheiderErvoor: true,
+                      opKlik: () =>
+                        openOpstelVoorGroep({
+                          groepId: groep.id,
+                          groepNaam: groep.naam,
+                          taal: lang,
+                        }),
+                    },
+                    {
+                      id: 'mandje',
+                      label: inMandje
+                        ? t('Прибрати групу з відповіді (✓)', 'Uit antwoordselectie halen (✓)')
+                        : t('Додати групу до відповіді (+↩)', 'Aan antwoord toevoegen (+↩)'),
+                      icoon: 'mandje',
+                      actief: inMandje,
+                      scheiderErvoor: true,
+                      opKlik: () => mailGroepenWerkruimteBeheer.wisselGroepInMandje(groep.id),
+                    },
+                  ]}
+                />
+                <button type="button" className="mzv2-ikoon-knop" title={t('Додати підгрупу', 'Subgroep toevoegen')} aria-label={`${t('Додати підгрупу до', 'Subgroep toevoegen aan')} ${groep.naam}`} onClick={() => opNieuweGroep(groep.id)}><FolderPlus /></button>
+                <button type="button" className="mzv2-ikoon-knop" title={t('Налаштувати групу', 'Groep bewerken')} aria-label={`${t('Налаштувати групу', 'Groep bewerken')} ${groep.naam}`} onClick={() => opBewerkGroep(groep)}><Pencil /></button>
+              </span>
             </div>
           );
         })}

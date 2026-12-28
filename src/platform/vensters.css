@@ -6,12 +6,16 @@
   border-radius:var(--straal-xl,26px);border:1px solid var(--line,#d7dee8);background:var(--panel,#fff);color:var(--text,#0f172a);
   box-shadow:0 24px 70px rgba(0,0,0,.35);outline:none;overflow:hidden
 }
+.venster:not(.is-ingeklapt){container-type:inline-size;container-name:venster-kader}
 .venster.is-boven{box-shadow:0 28px 80px rgba(0,0,0,.45),0 0 0 2px var(--venster-actief,#2563eb)}
 .venster:not(.is-boven){filter:saturate(.85)}
+.venster.is-ingeklapt{height:auto!important;max-height:none!important}
+.venster.is-ingeklapt .venster-kop{border-bottom:0}
 .venster[hidden]{display:none}
 .venster.is-max{inset:8px;left:8px;top:8px;width:auto;height:auto;max-height:none}
 .venster-kop{display:flex;align-items:center;gap:6px;min-height:40px;padding:4px 6px 4px 12px;border-bottom:1px solid var(--line,#d7dee8);background:var(--surface,#f8fafc);cursor:grab;user-select:none;touch-action:none}
 .venster.is-max .venster-kop{cursor:default}
+.venster.is-max[data-kop-klik='1'] .venster-kop{cursor:pointer}
 .venster-kop:active{cursor:grabbing}
 .venster-greep{flex:1;min-width:0;padding:6px 4px;border-radius:8px}
 .venster-greep:focus-visible{outline:3px solid var(--venster-actief,#2563eb);outline-offset:1px}
@@ -23,7 +27,15 @@
 .venster-knoppen button:disabled{opacity:.4;cursor:not-allowed}
 .venster-knoppen svg{width:18px;height:18px}
 .venster-inhoud{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
-.venster-grootte{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,rgba(127,127,127,.55) 50%,rgba(127,127,127,.55) 60%,transparent 60%,transparent 70%,rgba(127,127,127,.55) 70%,rgba(127,127,127,.55) 80%,transparent 80%)}
+.venster-grootte{position:absolute;right:0;bottom:0;width:18px;height:18px;z-index:6;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,rgba(127,127,127,.55) 50%,rgba(127,127,127,.55) 60%,transparent 60%,transparent 70%,rgba(127,127,127,.55) 70%,rgba(127,127,127,.55) 80%,transparent 80%)}
+.venster-rand{position:absolute;z-index:5;touch-action:none}
+.venster-rand[data-richting=n]{top:0;left:14px;right:14px;height:7px;cursor:ns-resize}
+.venster-rand[data-richting=s]{bottom:0;left:14px;right:18px;height:7px;cursor:ns-resize}
+.venster-rand[data-richting=e]{right:0;top:14px;bottom:18px;width:7px;cursor:ew-resize}
+.venster-rand[data-richting=w]{left:0;top:14px;bottom:14px;width:7px;cursor:ew-resize}
+.venster-rand[data-richting=nw]{top:0;left:0;width:14px;height:14px;cursor:nwse-resize}
+.venster-rand[data-richting=ne]{top:0;right:0;width:14px;height:14px;cursor:nesw-resize}
+.venster-rand[data-richting=sw]{bottom:0;left:0;width:14px;height:14px;cursor:nesw-resize}
 /* телефон: на всю ширину з безпечними відступами (виріз/жест-смуга), прокрутка всередині вікна */
 @media (max-width:640px){.venster{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}.venster.is-max{inset:calc(8px + env(safe-area-inset-top,0px)) calc(8px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px))}}
 

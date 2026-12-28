@@ -251,6 +251,8 @@ export type MailKanaalPaspoort = {
   merk: string;
   dienstNaam: string;
   email: string;
+  naam?: string;
+  foto?: string;
   status: MailKanaalStatus;
   verzondenVandaagOntvangers: number;
   verzondenVandaagBerichten: number;
