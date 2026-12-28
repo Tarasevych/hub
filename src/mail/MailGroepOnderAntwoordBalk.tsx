@@ -381,21 +381,16 @@ export default function MailGroepOnderAntwoordBalk({
       || Boolean(ontvangerVelden.cc.trim() || ontvangerVelden.bcc.trim() || heeftRijkeInhoud(tekst));
 
     if (snapConcept.aanvulModus && heeftBestaand) {
+      // Bij een groepsactie is het meegegeven bericht alleen de focus, niet de hele selectie.
       const bronList: MailOndubbeldBericht[] = [];
-      if (brMatch) bronList.push(brMatch);
-      else if (nextDoel === 'subgroep' && subMatch) {
-        for (const id of verzamelBoomBerichtIds(subMatch.id, alleGroepen, lidmaatschapPerGroep)) {
-          const hit = bronBerichten.find((x) => x.id === id);
-          if (hit) bronList.push(hit);
-        }
-      } else if (nextDoel === 'groep' && groep) {
-        for (const id of verzamelBoomBerichtIds(groep.id, alleGroepen, lidmaatschapPerGroep)) {
-          const hit = bronBerichten.find((x) => x.id === id);
-          if (hit) bronList.push(hit);
-        }
-      } else if (nextDoel === 'selectie') {
-        for (const id of geselecteerdeBerichtIds) {
-          const hit = bronBerichten.find((x) => x.id === id);
+      if (nextDoel === 'bericht' || nextDoel === 'allen') {
+        if (brMatch) bronList.push(brMatch);
+      } else {
+        const groepId = nextDoel === 'subgroep' ? subMatch?.id : groep?.id;
+        const ids = nextDoel === 'selectie' ? geselecteerdeBerichtIds
+          : groepId ? verzamelBoomBerichtIds(groepId, alleGroepen, lidmaatschapPerGroep) : [];
+        for (const id of ids) {
+          const hit = berichtPerId.get(id);
           if (hit) bronList.push(hit);
         }
       }
