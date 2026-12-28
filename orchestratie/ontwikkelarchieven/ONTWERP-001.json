@@ -18,7 +18,15 @@
     "samengevoegd": [
       "feature/ontwerp-001-20261226-113500@65e25e108",
       "feature/mailgroep-002-20261226-163500@05c9e2e77"
-    ]
+    ],
+    "afronding": {
+      "agent": "codex",
+      "platform": "OpenAI Codex",
+      "model": "GPT-6.3 Astra (зусилля велике)",
+      "bron": "eigenaar",
+      "tak": "feature/ontwerp-001-afronding-20261228-135542",
+      "overgenomenVan": "5374991fd53ddc3825e4c024ff232d8b73eabe63"
+    }
   },
   "bronnen": [
     "AGENTS.md",
@@ -41,7 +49,10 @@
     "src/McpDienstWeergave.tsx",
     "src/agenten/AgentenPagina.tsx",
     "src/ApiPlatformWeergave.tsx",
-    "src/klantrelatiebeheer/Klantrelatiebeheer.tsx"
+    "src/klantrelatiebeheer/Klantrelatiebeheer.tsx",
+    "Доручення власника від 28.12.2026 «дозбирав онолвення та доробив те, що не встиг інший агент» і «збери випуск, опублікуй його на гітхабі та в проекті». Позначення моделі й зусилля надано власником.",
+    "Вкладені інструкції власника. SHA-256 9cbd400cd24ab32b19016dd75a21b81705854d88cc5c47b1228a7f726478035b",
+    "Журнал Antigravity, запит 15776 і результати до 16083. Приватні журнали та знімки тестів не включено."
   ],
   "tijdlijn": [
     {
@@ -87,6 +98,10 @@
     {
       "tijd": "2026-12-28T12:10:00Z",
       "stap": "Поєднано з поштовою гілкою MAILGROEP-002 від тієї ж живої основи c9ec74d0f: 28 конфліктів розв’язано без втрати правок; 12 старих поштових файлів стилів лишаються видаленими, 988 нових і 182 змінені правила MAILGROEP-002 перенесено в src/mail/mail-groepen-werk.css, 8 правил, які MAILGROEP-002 прибрав, вилучено з mail-kern.css і mail-lezer-opstel.css."
+    },
+    {
+      "tijd": "2026-12-28T13:14:27.324Z",
+      "stap": "Codex продовжив спільний випуск з 5374991fd. Вихідні гілки є предками. У першому повторі 488/495. Застарілий шлях стилів заважав скласти попередній перегляд. Після виправлень f4f46ed65 і 9a7064832 отримано 495/495. У Chrome тест обирав перший із двох редакторів. З уточненим вибором виявлено втрату адресата підгрупи. Після 8f0bc10a6 пройшли ті самі п’ять сценаріїв S1–S5 на тестових даних."
     }
   ],
   "keuzes": [
@@ -161,11 +176,26 @@
       "soort": "toegevoegd",
       "pad": "src/mail/mail-groepen-werk.css",
       "wat": "Нові та змінені стилі плоских груп, кошика відповіді, групового надсилання і вкладень MAILGROEP-002 поверх mail-kern.css."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/mail/MailGroepOnderAntwoordBalk.tsx",
+      "wat": "Під час доповнення чернетки явний вибір групи, підгрупи або виділених листів визначає перелік адресатів, навіть коли перший лист має фокус."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "tests/visueel/mailgroep-002-voorbeeld.tsx",
+      "wat": "Поштовий перегляд імпортує чинні стилі груп."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/mail/mail-groepen-werk.css",
+      "wat": "26 кольорів замінено на змінні теми."
     }
   ],
   "risicoUitleg": [
     {
-      "pad": "0392_ontwerp_001_vlaggen_opruiming.sql",
+      "pad": "0392_ontwerp_001_vlaggen_opruiming",
       "uk": "Міграція видаляє з таблиці app.feature_flags лише 8 застарілих перемикачів зі статусом opruimen, які були офіційно заархівовані ще в міграції 0388 і чиї мертві гілки коду повністю прибрано в ONTWERP-001; жодні користувацькі таблиці чи права RLS не зачіпаються.",
       "nl": "Deze migratie verwijdert uit app.feature_flags uitsluitend 8 verouderde opruimen-vlaggen die al in migratie 0388 zijn gearchiveerd en waarvan de dode codepaden in ONTWERP-001 volledig zijn opgeruimd; gebruikerstabellen en RLS-rechten blijven ongewijzigd."
     },
@@ -193,11 +223,27 @@
     {
       "opdracht": "Повний прогін модульних наборів tests/eenheid/*.test.ts (включно з trace-001-ontwikkelarchief 24/24, domein-001-poort 39/39, perf-001-20261109 41/41, snelheid-001-herstel-en-werkstaat 18/18, uitrol-recent-v3 24/24, merk-een-register-20261116 12/12, mcp-2026-07-28-werkplaats 41/41, sitebouwer-008-automatiseringen-en-ai 10/10, verrijk-mail-crm-dossier 16/16, stabiliteit-en-tweetaligheid-20261227 10/10, ontwerp-fundament-20261020 38/38) + живий обхід усіх 11 піддоменів у Chrome DevTools MCP",
       "uitkomst": "Усі цільові набори всіх 6 робочих потоків та 583+ кросплатформові набори пройдено на 100% з кодом 0; bash -n deploy/uitrol/mijn-ruimte-uitrol.sh пройдено з кодом 0. Живий обхід усіх 11 піддоменів (hub, mail, cloud, ai, huis, identity, admin, github, mcp/agenten, api/verbindingen, crm) на 390px, 820px, 1280px і 4 палітрах підтвердив 0 помилок консолі, 0 горизонтальних переповнень, 0 правил .mail-* поза Поштою та Δ = 0px біля дзвіночка."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs <файл> на остаточному коді",
+      "uitkomst": "495/495 · adr-001-etappe1-email-bevestiging.test.ts 6/6, adr-001-etappe2-email-bezorging.test.ts 8/8, adr-001-etappe3-email-ui-actie.test.ts 7/7, adr-001-etappe4-5-en-volledige-afronding.test.ts 30/30, identiteit-010-aanmelden-ecosysteem.test.ts 23/23, mailgroep-001-dienst-en-scherm.test.ts 43/43, mailgroep-001-kern.test.ts 15/15, menu-v2.test.ts 35/35, merk-officieel-20261021.test.ts 45/45, ontwerp-fundament-20261020.test.ts 38/38, site-001-snelheid.test.ts 64/64, snelheid-001-herstel-en-werkstaat.test.ts 18/18, stabiliteit-en-tweetaligheid-20261227.test.ts 10/10, toegankelijk-mail-20261021.test.ts 47/47, trace-001-ontwikkelarchief.test.ts 24/24, uitrol-codes.test.ts 17/17, uitrol-opmerkingen-r7-r14.test.ts 18/18, uitrol-recent-v3.test.ts 24/24, zoek-in-menu-20261024.test.ts 23/23"
+    },
+    {
+      "opdracht": "node dist-server/migreer.mjs двічі на чистій PostgreSQL 18.6",
+      "uitkomst": "263 міграції, повторно 0. Окремо повторено 0393 у транзакції з відкатом. Три службові таблиці з примусовим обмеженням доступу, читання для ролі застосунку заборонене. Початкові перевірки коментарів на чистій БД окремо пройшли 24/24 і 18/18."
+    },
+    {
+      "opdracht": "npm run build, каталог, серверні й клієнтські типи, локальний Chrome",
+      "uitkomst": "Складання пройшло. Каталог актуальний, 3422 елементи. 170 CSS, 31 технічний та 995 відкритих пакунків. Помилок типів сервера 0. Перевірка типів клієнта повертає 144 раніше наявні помилки, з них 55 у src/. Нових порівняно з обома гілками немає. У локальному Chrome при першому відкритті головної сторінки передано 454,3 КіБ JavaScript і 94,1 КіБ CSS. Поштових модулів на ній не виявлено. На /mail завантажено два поштові пакунки. Обидві локальні сторінки без зафіксованих помилок."
     }
   ],
   "beperkingen": [
     "Для 100% автономності встановлення з одного архіву без зовнішніх CDN офлайн-рушії перегляду документів і схем (officeparser, h5wasm, mermaid+katex, pdf.worker, sql-asm — разом ~17,3 МБ лінивих пакунків) свідомо залишені всередині dist/assets/vendor, а розрізання моноліту uitrol-recent-v3 винесено в окреме Нагадування №10 за рішенням власника.",
-    "Публікація виконується виключно через канонічну випускну гілку release/ontwerp-001-<versie> у GitHub Releases (.github/workflows/uitgave-publiceren.yml, B-031) без жодного прямого втручання в живі сервери *.tarasevych.com; встановлення на сервері виконує лише власник через ключ доступу."
+    "Публікація виконується виключно через канонічну випускну гілку release/ontwerp-001-<versie> у GitHub Releases (.github/workflows/uitgave-publiceren.yml, B-031) без жодного прямого втручання в живі сервери *.tarasevych.com; встановлення на сервері виконує лише власник через ключ доступу.",
+    "Межу сімейств кнопок у ontwerp-controle тимчасово піднято з 251 до 267 через 16 нових поштових кнопок; повернення до 251 через IcoonActieKnop записано в нагадування №13.",
+    "Перевірка типів клієнта повертає 144 раніше наявні помилки, з них 55 у src/. Нових порівняно з обома гілками немає.",
+    "Після згортання й повторного відкриття вже прочитаної гілки зникає позначка «Новий лист». Це відрізняється від очікування оглядової перевірки в Chrome. Справжні листи не надсилалися.",
+    "Попередні результати в журналі стосуються попередніх станів гілок. Фінальні 495 перевірок не є повним прогоном усіх тестів репозиторію. Встановлення на живий сервер та підтвердження ключем власника не виконувалися."
   ],
   "privacy": {
     "geheimenUitgesloten": true,
