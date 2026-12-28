@@ -301,7 +301,6 @@ Eveneens buiten de broncodenaamgeving: `migrations/` (migratienamen vastgelegd i
 | `src/MailBerichtRij.tsx` | `src/MailMessageRow.tsx` | export: `MailMessageRow (default)` |
 | `src/MailBronWerkruimte.tsx` | `src/MailSourceWorkspace.tsx` | export: `MailSourceWorkspace (default)` |
 | `src/MailDatumKalender.tsx` | `src/MailDateCalendar.tsx` | export: `MailDateCalendar (default)` |
-| `src/MailDriveKnop.tsx` | `src/MailDiskKnop.tsx` | export: `MailDiskKnop (default)` — 3.1: Google Drive direct in het bericht. Knop in de onderste balk: als Drive is gekoppeld — bestandenlijst met zoekfunctie, klik voegt toe aan het bericht |
 | `src/MailExternOpslaanDialoog.tsx` | `src/MailExternalSaveDialog.tsx` | export: `MailExternalSaveDialog (default)` |
 | `src/MailFunctioneelWeergave.tsx` | `src/MailFunctionalView.tsx` | export: `MailFunctionalView (default)` |
 | `src/MailGeavanceerdZoeken.tsx` | `src/MailAdvancedSearch.tsx` | export: `MailAdvancedSearch (default)` |

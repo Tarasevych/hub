@@ -17,7 +17,7 @@ import { WeergaveStrook, WeergaveStaatVenster } from './bijlage-weergave/Weergav
 import { WEERGAVE_VLAG, grootteTekst } from './bijlage-weergave/soort';
 type BijlageWeergaveWissel = { huidig: 'gedeeld' | 'v2' | 'klassiek'; opties: ReadonlyArray<'gedeeld' | 'v2' | 'klassiek'>; onKies: (m: 'gedeeld' | 'v2' | 'klassiek') => void };
 import { useBijlageV2Vlag } from './bijlage-v2/vlag';
-import { bouwBijlageNotitieInhoud, MAIL_BRUG_TEKSTEN, maakAgendaUitMail, maakNotitieUitMail, maakTaakUitMail } from './mail/MailDienstBruggen';
+import { MAIL_BRUG_TEKSTEN, maakAgendaUitMail, maakNotitieUitMail, maakTaakUitMail } from './mail/MailDienstBruggen';
 import { vraagBijlageOcrTekst } from './bijlage-weergave/ocr-client';
 import { useVeeg, useAchterInert, usePlekOnthouden, plekSleutel } from './bijlage-weergave/gedrag'; /* SPIL-WEERGAVE etap 2 */
 const WERKRUIMTE_BIJLAGE_TEKSTEN = {

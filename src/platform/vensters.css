@@ -1,4 +1,4 @@
-/* Vensterbeheer (vensters.tsx): één laag voor alle vensters, titelbalk met slepen, grootte, minimaliseren, dok aan een schermrand (zie onderaan).
+﻿/* Vensterbeheer (vensters.tsx): één laag voor alle vensters, titelbalk met slepen, grootte, minimaliseren, dok aan een schermrand (zie onderaan).
    Kleuren uit het thema (canonical-chrome / index.css), met vaste terugvallers; tekst ≥ 4.5:1. */
 .venster-achter{position:fixed;inset:0;background:var(--overlay);backdrop-filter:blur(3px)}
 .venster{
@@ -9,7 +9,7 @@
 .venster:not(.is-ingeklapt){container-type:inline-size;container-name:venster-kader}
 .venster.is-boven{box-shadow:0 28px 80px rgba(0,0,0,.45),0 0 0 2px var(--venster-actief,#2563eb)}
 .venster:not(.is-boven){filter:saturate(.85)}
-.venster.is-ingeklapt{height:auto!important;max-height:none!important}
+.venster.is-ingeklapt{height:auto;max-height:none}
 .venster.is-ingeklapt .venster-kop{border-bottom:0}
 .venster[hidden]{display:none}
 .venster.is-max{inset:8px;left:8px;top:8px;width:auto;height:auto;max-height:none}

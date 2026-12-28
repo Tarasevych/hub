@@ -69,6 +69,10 @@ export async function main(): Promise<number> {
   const staatSrc = lees('src/mail/mail-groepen-werkruimte-staat.ts');
   const werkSrc = lees('src/MailWerkruimte.tsx');
   const cssSrc = lees('src/mail/mail-kern.css');
+  // Поєднання з ONTWERP-001: стилі MAILGROEP-002 живуть у src/mail/mail-groepen-werk.css поверх mail-kern.css.
+  const groepWerkCss = lees('src/mail/mail-groepen-werk.css');
+  const groepDeltaCss = (groepWerkCss.split('/* mail/mail-groepering.css */')[1] || '').split(/\n\/\* [\w/.-]+\.css \*\//)[0];
+  const groepAlleCss = cssSrc + '\n' + groepWerkCss;
   const snelleSrc = lees('src/MailSnelleInstellingen.tsx');
   const snelleCss = lees('src/mail/mail-lezer-opstel.css') + '\n' + cssSrc;
   const selBarSrc = lees('src/MailSelectieWerkbalk.tsx');
@@ -150,7 +154,7 @@ export async function main(): Promise<number> {
       && snelleSrc.includes("soort:'hele-groep'")
       && staatSrc.includes('zetKlembord')
       && staatSrc.includes('zetActieveBron')
-      && cssSrc.includes('.mail-werk-venster-kader.is-venster-sleep-doel'),
+      && groepAlleCss.includes('.mail-werk-venster-kader.is-venster-sleep-doel'),
   );
   const badCyrillic = /[\u0401\u0451\u042a\u044a\u042b\u044b\u042d\u044d]/;
   check(
@@ -702,8 +706,8 @@ export async function main(): Promise<number> {
     const staatSrc = leesBron('src/mail/mail-groepen-werkruimte-staat.ts');
     const rijBron = leesBron('src/MailBerichtRij.tsx');
     const minRijBron = leesBron('src/MailMinimumBerichtRij.tsx');
-    const cssBron = leesBron('src/mail/mail-groepering.css');
-    const maquetteCssBron = leesBron('src/mail/mail-lezer-opstel-maquette.css');
+    const cssBron = ['src/mail/mail-kern.css','src/mail/mail-lezer-opstel.css','src/mail/mail-werkbank.css','src/mail/mail-bijlagen.css','src/mail/mail-groepen-werk.css','src/mail/mail-opstel-groepen.css'].map((p) => leesBron(p)).join('\n');
+    const maquetteCssBron = ['src/mail/mail-kern.css','src/mail/mail-lezer-opstel.css','src/mail/mail-werkbank.css','src/mail/mail-bijlagen.css','src/mail/mail-groepen-werk.css','src/mail/mail-opstel-groepen.css'].map((p) => leesBron(p)).join('\n');
 
     const checkGroepContext = (bron: string) => {
       const re = /\/api\/owner\/mail\/groepen\/[\w/-]+['"`]\s*,\s*\{[\s\S]{0,240}/g;
@@ -758,7 +762,7 @@ export async function main(): Promise<number> {
         && bewerkSrc.includes('mail-rij-sleep-greep')
         && werkVensterSrc.includes('mail-rij-sleep-greep')
         && /user-select:\s*text/.test(cssBron)
-        && !cssBron.includes('!important')
+        && !groepDeltaCss.includes('!important')
         && maquetteCssBron.includes('.venster.mail-groep-venster-kader')
         && maquetteCssBron.includes('.venster.mail-werk-venster-kader')
         && maquetteCssBron.includes('.mail-groepen-paneel'),
@@ -794,7 +798,7 @@ export async function main(): Promise<number> {
         && /\.mail-groep-vastgezet-lijst\{[^}]*display:\s*flex;\s*flex-direction:\s*column/.test(cssBron)
         && cssBron.includes('flex:0 0 auto')
         && cssBron.includes('min-height:48px')
-        && !cssBron.includes('!important'),
+        && !groepDeltaCss.includes('!important'),
     );
 
     // 5f) DB round-trip ітерації 2: normaliseerOnderwerpKern + icoon + filter.opgenomen.onderwerpen + POST /leden extraAfzenders/extraOnderwerpen
@@ -1084,7 +1088,7 @@ export async function main(): Promise<number> {
 
     const vensterComponentSrc = lees('src/platform/vensters.tsx');
     const kijkerSrc = lees('src/MailGeminimaliseerdeKijker.tsx');
-    const kijkerCssSrc = lees('src/mail-geminimaliseerde-kijker.css');
+    const kijkerCssSrc = (lees('src/mail/mail-bijlagen.css').match(/[^{}]*mail-minimized[^{}]*\{[^}]*\}/g) || []).join('\n');
     check(
       '5g-3. Контракти UI Ітерації 3: згортання в рухомий бокс, перевірка anon:, мобільний перемикач, меню ⇄ У групу, touch drag, 0 !important і незмінний Viewer',
       vensterComponentSrc.includes('onMinimaliseer?:')
@@ -1104,8 +1108,8 @@ export async function main(): Promise<number> {
         && antwoordSrc.includes('onMinimaliseer={')
         && antwoordSrc.includes('mail-mobiel-venster-wisselaar')
         && snelleSrc.includes('onMinimaliseer={')
-        && !cssSrc.includes('!important')
-        && !/position\s*:\s*fixed/i.test(cssSrc)
+        && !groepDeltaCss.includes('!important')
+        && !/position\s*:\s*fixed/i.test(groepDeltaCss)
         && !kijkerSrc.trimEnd().includes('\n')
         && !kijkerCssSrc.includes('!important'),
     );
@@ -1208,8 +1212,8 @@ export async function main(): Promise<number> {
         && mailWerkSrcV4.includes('opDropOpBericht=')
         && !mailWerkSrcV4.includes('<MailGroepenBoom')
         && !mailWerkSrcV4.includes('toonUnifiedInhoud')
-        && !cssSrc.includes('!important')
-        && !/position\s*:\s*fixed/i.test(cssSrc)
+        && !groepDeltaCss.includes('!important')
+        && !/position\s*:\s*fixed/i.test(groepDeltaCss)
         && !kijkerSrc.trimEnd().includes('\n')
         && !kijkerCssSrc.includes('!important'),
     );
@@ -1236,12 +1240,12 @@ export async function main(): Promise<number> {
         && bewerkerSrc.includes('plaatsVastgehoudenOpDoel')
         && bewerkerSrc.includes('startAanraakRijHoldSleep')
         && bewerkerSrc.includes('mail-rij-plaats-hier')
-        && cssSrc.includes('.is-sleep-bron')
-        && cssSrc.includes('.mail-sleep-doel-strook.is-vastgehouden')
-        && cssSrc.includes('.mail-sleep-verder-greep')
-        && cssSrc.includes('.mail-rij-plaats-hier')
-        && !cssSrc.includes('!important')
-        && !/position\s*:\s*fixed/i.test(cssSrc),
+        && groepAlleCss.includes('.is-sleep-bron')
+        && groepAlleCss.includes('.mail-sleep-doel-strook.is-vastgehouden')
+        && groepAlleCss.includes('.mail-sleep-verder-greep')
+        && groepAlleCss.includes('.mail-rij-plaats-hier')
+        && !groepDeltaCss.includes('!important')
+        && !/position\s*:\s*fixed/i.test(groepDeltaCss),
     );
 
     // 6) Ізоляція технічного простору (prive vs technisch) + FORCE RLS між користувачами

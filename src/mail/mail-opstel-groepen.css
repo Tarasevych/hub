@@ -1,7 +1,7 @@
 /* Стилі гнучкого групового композитора «Новий лист» та єдиного меню вкладень (MAILGROEP-002) */
 /* Лише змінні теми та токенні відступи */
 
-@media (min-width: 561px) {
+@media (min-width:641px) {
   html body .mail-new-message-backdrop:not(:has(.mail-new-message.groot)) {
     pointer-events: none;
     background: transparent;

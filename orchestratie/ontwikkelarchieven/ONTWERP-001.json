@@ -1,20 +1,24 @@
 {
   "schema": 1,
   "taakId": "ONTWERP-001",
-  "datum": "2026-12-27",
+  "datum": "2026-12-28",
   "taal": "uk",
-  "titel": "ONTWERP-001 · Єдина дизайн-система на всіх 11 піддоменах Mijn Ruimte (353 → 168 CSS-файлів, 0 поза-a11y !important, 0 Б витоку Пошти, IcoonActieKnop, серверні герби plaats-tekens та замкнений будівельний сторож ontwerp-controle.mjs)",
+  "titel": "ONTWERP-001 + MAILGROEP-002 · Єдина дизайн-система, чесні дії розділу «Оновлення», легкий холодний старт, наскрізна пам’ять стану, Етапи 4–5 ADR-001 і плоскі поштові групи в одному випуску",
   "opdracht": "Уніфікувати дизайн-систему всіх 11 піддоменів Mijn Ruimte (Пошта, Хмара, ШІ, Будинок, Налаштування, Адмінка, GitHub, MCP, Agenten, Verbindingen/API, CRM та Діагностика) з одного самодостатнього архіву .tar.gz без втрати жодної робочої функції: вичистити мертві макети MaquetteHeld, 8 архівних прапорців opruimen, застарілі палітри й поза-a11y !important (1 900 → 0 у всіх 168 CSS-файлах), ізолювати стилі й бандли Пошти (0 Б поза Поштою), злити дублювальні макетні шари CSS (353 → 168 файлів), перевести другорядні дії на єдину піктограмну кнопку IcoonActieKnop із миттєвою доступною підказкою, стиснути серверні герби plaats-tekens та замкнути автоматичний сторож scripts/ontwerp-controle.mjs на 100% покриття.",
   "herkomst": {
     "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
     "agent": "antigravity",
     "model": "Claude Opus 4.6 (Google Antigravity)",
     "repo": "Tarasevych/hub",
-    "tak": "feature/ontwerp-001-20261226-113500",
+    "tak": "feature/samenvoeging-ontwerp-mailgroep-20261228",
     "basisCommit": "c9ec74d0f8829d330119b712ddd6d658bb3dc079",
-    "basisVersie": "20261222-134901",
+    "basisVersie": "20261225-200841",
     "regelsVersie": "2.0.1",
-    "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb"
+    "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb",
+    "samengevoegd": [
+      "feature/ontwerp-001-20261226-113500@65e25e108",
+      "feature/mailgroep-002-20261226-163500@05c9e2e77"
+    ]
   },
   "bronnen": [
     "AGENTS.md",
@@ -75,6 +79,14 @@
     {
       "tijd": "2026-12-27T20:25:00Z",
       "stap": "Впроваджено всі 5 затверджених власником напрямів стабільності, багатоканальної незалежності розгортання, усунення імітацій, двомовності (uk ↔ nl) та швидкодії поверх ONTWERP-001: 1) узгоджено TRACE-001, SEC-PAKKET-001 і KLIMOP-001 для резервних каналів встановлення (зашифроване сховище Telegram, локальний архів із ПК, офлайн-підпис SSH) виключно фізичним власником із перевіркою SHA-256 досьє, червоним прапорцем [Bron] і ключем доступу; 2) захищено оболонку межею помилок WerkruimteFoutGrens та заборонено застаріле зберігання /__domein-kaart.js у проміжних мережах; 3) усунено всі 12 імітацій і порушень реєстрів (HTTP 206 Range і побайтовий поступ завантаження .tar.gz, справжня серверна модерація kopieer-beveiliging, чесний ШІ-переписувач, єдиний реєстр марок uitrol-recent-v3-merk через src/merk/Merk.tsx + lucide-react, зупинка таймера спливних сповіщень під нерухомим курсором, чесна присутність учасників і наскрізні властивості конструктора сторінок); 4) забезпечено двомовність серверних помилок і термінала розгортання ([proef], [geheimen], TRACE-001, GEWEIGERD); 5) усунено вимушений синхронний перерахунок геометрії у WoordKnip.tsx і CanoniekOmlijsting.tsx, обмежено автозавантаження вкладень пошти <= 256 КБ і виправлено злиття лише змінених полів вигляду."
+    },
+    {
+      "tijd": "2026-12-28T08:00:00Z",
+      "stap": "Завершено зрізи 1–6 ONTWERP-001: чесні дії розділу «Оновлення» (Range-довантаження, експорт без штучного таймера, версія у «Відкотити», збереження очищення видалених коментарів), холодний старт 429,2 КБ JS і 92,2 КБ CSS у Chrome, werkstaat-continuiteit-v1 типово увімкнено, двомовні відповіді маршрутизатора та Етапи 4–5 ADR-001; PostgreSQL 18.6 FORCE RLS 30/30."
+    },
+    {
+      "tijd": "2026-12-28T12:10:00Z",
+      "stap": "Поєднано з поштовою гілкою MAILGROEP-002 від тієї ж живої основи c9ec74d0f: 28 конфліктів розв’язано без втрати правок; 12 старих поштових файлів стилів лишаються видаленими, 988 нових і 182 змінені правила MAILGROEP-002 перенесено в src/mail/mail-groepen-werk.css, 8 правил, які MAILGROEP-002 прибрав, вилучено з mail-kern.css і mail-lezer-opstel.css."
     }
   ],
   "keuzes": [
@@ -97,6 +109,11 @@
       "keuze": "Багатоканальна незалежність розгортання без послаблення криптографічного захисту (KLIMOP-001 + TRACE-001 + SEC-PAKKET-001) та пам’ять стану без міжпіддоменного iframe-моста",
       "reden": "При недоступності GitHub фізичний власник зберігає можливість встановити перевірений архів із зашифрованого сховища Telegram або локального ПК лише за одночасного виконання 4 умов: дійсне вбудоване досьє розробки з точним SHA-256, явне підтвердження прапорця ризику [Bron], апаратний ключ доступу власника (або офлайн-підпис SSH) у root-встановлювачі та відсутність будь-якої розбіжності відбитків (*_SHA_VERSCHILT блокує безумовно), тоді як міжпіддоменна неперервність стану працює через безпечний серверний контур werkstaat та bрудні поля weergave-uiterlijk без відкриття frame-ancestors.",
       "alternatief": "Повне блокування резервних джерел робило б платформу залежною від одного зовнішнього сервісу, а прихований iframe-міст послаблював би X-Frame-Options: DENY."
+    },
+    {
+      "keuze": "Основою кожного конфліктного фрагмента взято поштову версію MAILGROEP-002, а правки ONTWERP-001 накладено поверх неї (IcoonActieKnop, ліниве прев’ю вкладень, типи в mail-snelle-instellingen-model.ts, кнопки замість цеглин).",
+      "reden": "Поштова гілка додала більше поведінки (групи, кошик відповіді, групове надсилання), а ONTWERP-001 у цих місцях змінював лише оформлення та стилі; так жодна функція не губиться.",
+      "alternatieven": "Взяти версію ONTWERP-001 і переносити поштові можливості вручну — відхилено як ризик втрати поведінки; повернути 12 старих файлів стилів — відхилено як подвоєння правил і повернення ваги."
     }
   ],
   "wijzigingen": [
@@ -134,6 +151,16 @@
       "soort": "gewijzigd",
       "pad": "src/platform/WerkruimteFoutGrens.tsx, src/AppIngang.tsx, src/VerenigdDienstApp.tsx, src/App.tsx, src/CanoniekOmlijsting.tsx, src/CanoniekMeldingencentrum.tsx, src/voorbeeld/WoordKnip.tsx, src/MailBijlageKaart.tsx, src/weergave-uiterlijk.ts, src/platform/werkstaat-opslag.ts, src/platform/client.ts, src/uitrol/recent-v3/*, src/sitebouwer/*",
       "omschrijving": "Ізоляція збоїв робочих просторів без білого екрана (WerkruimteFoutGrens), групування геометричних вимірювань у спільному кадрі requestAnimationFrame без синхронного перерахунку макета, відкриття розділів у новій вкладці (Ctrl/Cmd/середня кнопка), обмеження автозавантаження вкладень пошти <= 256 КБ, злиття лише змінених полів вигляду, єдиний реєстр марок у блоці останніх розгортань та усунення всіх імітацій."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/MailWerkruimte.tsx, src/MailBijlageKaart.tsx, src/MailLezerWerkbalk.tsx, src/MailSnelleInstellingen.tsx, src/MailSelectieWerkbalk.tsx, src/MailGesprekInhoud.tsx, src/mail/mail-snelle-instellingen-model.ts, src/mail/MailRijkAntwoordBlok.tsx",
+      "wat": "Поєднання правок ONTWERP-001 і MAILGROEP-002 без конфліктів."
+    },
+    {
+      "soort": "toegevoegd",
+      "pad": "src/mail/mail-groepen-werk.css",
+      "wat": "Нові та змінені стилі плоских груп, кошика відповіді, групового надсилання і вкладень MAILGROEP-002 поверх mail-kern.css."
     }
   ],
   "risicoUitleg": [
@@ -151,6 +178,11 @@
       "pad": "deploy/uitrol/mijn-ruimte-uitrol.sh",
       "uk": "У встановлювачі root узгоджено перевірку TRACE-001 із резервними каналами власника (Telegram, локальний архів із ПК, офлайн-підпис SSH): будь-яка розбіжність SHA-256 блокується безумовно, делеговані агенти й надалі потребують онлайн-підтвердження GitHub, а при недоступності GitHub встановлення дозволено виключно після перевірки вбудованого досьє розробки та апаратного ключа доступу власника з обов’язковим підтвердженням ризику.",
       "nl": "In het root-installatiescript is de TRACE-001-controle afgestemd op de onafhankelijke kanalen van de eigenaar (Telegram, lokaal pc-archief, offline SSH-handtekening): elk SHA-256-verschil blokkeert onvoorwaardelijk, gedelegeerde agenten vereisen nog steeds online GitHub-verificatie en bij onbereikbare GitHub is installatie uitsluitend toegestaan na verificatie van het ingebouwde ontwikkeldossier, verplichte risicobevestiging en de eigen hardware-passkey van de eigenaar."
+    },
+    {
+      "pad": "0393_werkstaat_standaard_aan_en_email_etappe4_5",
+      "uk": "Міграція створює три службові таблиці поштового каналу входу (стан заморозки, ключі DKIM, тимчасові блокування реєстрацій) під FORCE ROW LEVEL SECURITY і дає доступ до них лише системній ролі mijnruimte_system; роль застосунку mijnruimte_app не отримує жодних прав. Також вмикає прапорець werkstaat-continuiteit-v1 і додає колонку порожніх тек медіа конструктора сайтів.",
+      "nl": "De migratie maakt drie diensttabellen voor het e-mailaanmeldkanaal (bevriezingsstand, DKIM-sleutels, tijdelijke registratieblokkades) onder FORCE ROW LEVEL SECURITY en geeft alleen de systeemrol mijnruimte_system toegang; de app-rol mijnruimte_app krijgt geen rechten. Ook zet ze de vlag werkstaat-continuiteit-v1 aan en voegt ze een kolom voor lege mediamappen van de sitebouwer toe."
     }
   ],
   "controles": [

@@ -1,7 +1,7 @@
 // Модульні та навантажувальні випробування ядра гнучкого групування пошти, лімітів провайдерів
 // і персоналізованого планування відповідей (MAILGROEP-001).
 // Eenheidstests en schaalmeting (10 000 dealers) voor shared/mail-groepering.ts en shared/mail-aanbieder-grenzen.ts.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checker } from './hulp/nep-google';
 import {
@@ -447,8 +447,8 @@ export async function main(): Promise<number> {
   // 14. Серверне передавання вкладень, псевдонімів і ролей Кому/Копія/Приховано + суворий сигнал лише на непрочитаному
   const opstelSrc = readFileSync(join(process.cwd(), 'backend/mail-opstel.ts'), 'utf8');
   const dienstSrc = readFileSync(join(process.cwd(), 'backend/mail-groepering-dienst.ts'), 'utf8');
-  const groepCss = readFileSync(join(process.cwd(), 'src/mail/mail-groepering.css'), 'utf8');
-  const gesprekCss = readFileSync(join(process.cwd(), 'src/mail/gesprek-opmaak.css'), 'utf8');
+  const groepCss = ['src/mail/mail-kern.css','src/mail/mail-lezer-opstel.css','src/mail/mail-werkbank.css','src/mail/mail-bijlagen.css','src/mail/mail-groepen-werk.css','src/mail/mail-opstel-groepen.css'].filter((p) => existsSync(join(process.cwd(), p))).map((p) => readFileSync(join(process.cwd(), p), 'utf8')).join('\n');
+  const gesprekCss = ['src/mail/mail-kern.css','src/mail/mail-lezer-opstel.css','src/mail/mail-werkbank.css','src/mail/mail-bijlagen.css','src/mail/mail-groepen-werk.css','src/mail/mail-opstel-groepen.css'].filter((p) => existsSync(join(process.cwd(), p))).map((p) => readFileSync(join(process.cwd(), p), 'utf8')).join('\n');
   const enqueueStart = opstelSrc.indexOf('export async function enqueueGroepWachtrijVeel');
   const enqueueSlice = opstelSrc.slice(enqueueStart, opstelSrc.indexOf('export async function enqueue(', enqueueStart));
   const verzendenStart = dienstSrc.indexOf("'POST /api/owner/mail/groepen/verzenden'");

@@ -471,10 +471,6 @@
       "nieuw": "src/MailDevOpsVoorbeeld.tsx"
     },
     {
-      "oud": "src/MailDiskKnop.tsx",
-      "nieuw": "src/MailDriveKnop.tsx"
-    },
-    {
       "oud": "src/MailDocumentEditor.tsx",
       "nieuw": "src/MailDocumentBewerker.tsx"
     },
