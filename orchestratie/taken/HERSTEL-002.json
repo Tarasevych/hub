@@ -9,8 +9,12 @@
   "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb",
   "staat": "in_progress",
   "gestart": "2026-12-29T16:53:26.028Z",
-  "bijgewerkt": "2026-12-29T16:54:00.000Z",
+  "bijgewerkt": "2026-12-29T16:55:45.333Z",
   "omschrijving": "HERSTEL-002 · Усунення всіх 23 вад живого огляду на всіх 11 піддоменах та в Пошті поверх випуску 20261228-162800",
   "kanaal": "github_pr",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261229-180000",
+  "releaseSha256": "e5be340e96eeb3f6e6ff96b24502ea5ec60e0425c66c5fbe249034fb667d8583",
+  "releaseCommit": "8073910ea5cabbf09a8d079feda324f559569423",
+  "releaseZip": "mijn-ruimte-20261229-180000-antigravity-overdracht.zip"
 }
