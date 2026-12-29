@@ -26,6 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import Merk from '../merk/Merk';
+import KeuzeMenu from '../ontwerp/KeuzeMenu';
 import { api } from '../platform/client';
 import { Venster } from '../platform/vensters';
 import { MailGroepContextMenu, type ContextMenuStaat } from './mail-groep-contextmenu';
@@ -1018,14 +1019,15 @@ export default function MailGroepBewerkerVenster({
       return (
         <div className="mail-regel-knoop" data-diepte={diepte}>
           <div className="mail-regel-knoop-kop">
-            <select
+            <KeuzeMenu
               value={knoop.operator}
-              aria-label={t('Логічний оператор групи', 'Logische operator')}
-              onChange={(e) => update({ ...knoop, operator: e.target.value === 'EEN_VAN' ? 'EEN_VAN' : 'ALLE' })}
-            >
-              <option value="ALLE">{t('Усі умови виконуються (І / ALLE)', 'Alle voorwaarden (EN / ALLE)')}</option>
-              <option value="EEN_VAN">{t('Хоча б одна умова (АБО / EEN_VAN)', 'Minstens één voorwaarde (OF / EEN_VAN)')}</option>
-            </select>
+              ariaLabel={t('Логічний оператор групи', 'Logische operator')}
+              onChange={(val) => update({ ...knoop, operator: val === 'EEN_VAN' ? 'EEN_VAN' : 'ALLE' })}
+              options={[
+                { value: 'ALLE', label: t('Усі умови виконуються (І / ALLE)', 'Alle voorwaarden (EN / ALLE)') },
+                { value: 'EEN_VAN', label: t('Хоча б одна умова (АБО / EEN_VAN)', 'Minstens één voorwaarde (OF / EEN_VAN)') },
+              ]}
+            />
             <div className="mail-regel-knoop-acties">
               <button
                 type="button"
@@ -1103,11 +1105,10 @@ export default function MailGroepBewerkerVenster({
     return (
       <div className="mail-regel-blad">
         <div className="mail-regel-rij">
-          <select
+          <KeuzeMenu
             value={knoop.veld}
-            aria-label={t('Поле', 'Veld')}
-            onChange={(e) => {
-              const nieuwVeld = e.target.value;
+            ariaLabel={t('Поле', 'Veld')}
+            onChange={(nieuwVeld) => {
               if (nieuwVeld === 'heeft_bijlage' || nieuwVeld === 'ongelezen' || nieuwVeld === 'ster') {
                 update({ soort: 'voorwaarde', veld: nieuwVeld, operator: 'waar' });
               } else if (nieuwVeld === 'datum_bereik') {
@@ -1121,25 +1122,23 @@ export default function MailGroepBewerkerVenster({
                 });
               }
             }}
-          >
-            {TEKST_VELDEN.map((v) => (
-              <option key={v.id} value={v.id}>{nl ? v.nl : v.uk}</option>
-            ))}
-            {BOOL_VELDEN.map((v) => (
-              <option key={v.id} value={v.id}>{nl ? v.nl : v.uk}</option>
-            ))}
-            <option value="datum_bereik">{t('Діапазон дат', 'Datumbereik')}</option>
-          </select>
+            options={[
+              ...TEKST_VELDEN.map((v) => ({ value: v.id, label: nl ? v.nl : v.uk })),
+              ...BOOL_VELDEN.map((v) => ({ value: v.id, label: nl ? v.nl : v.uk })),
+              { value: 'datum_bereik', label: t('Діапазон дат', 'Datumbereik') },
+            ]}
+          />
 
           {isBool && !isDatum && 'operator' in knoop ? (
-            <select
+            <KeuzeMenu
               value={knoop.operator}
-              aria-label={t('Значення', 'Waarde')}
-              onChange={(e) => update({ ...knoop, operator: e.target.value === 'onwaar' ? 'onwaar' : 'waar' })}
-            >
-              <option value="waar">{t('Так', 'Waar')}</option>
-              <option value="onwaar">{t('Ні', 'Niet waar')}</option>
-            </select>
+              ariaLabel={t('Значення', 'Waarde')}
+              onChange={(val) => update({ ...knoop, operator: val === 'onwaar' ? 'onwaar' : 'waar' })}
+              options={[
+                { value: 'waar', label: t('Так', 'Waar') },
+                { value: 'onwaar', label: t('Ні', 'Niet waar') },
+              ]}
+            />
           ) : isDatum && knoop.veld === 'datum_bereik' ? (
             <div className="mail-regel-datum-rij">
               <input
@@ -1157,23 +1156,20 @@ export default function MailGroepBewerkerVenster({
             </div>
           ) : (
             <>
-              <select
+              <KeuzeMenu
                 value={tekstOp}
-                aria-label={t('Оператор', 'Operator')}
-                onChange={(e) =>
+                ariaLabel={t('Оператор', 'Operator')}
+                onChange={(val) =>
                   update({
                     soort: 'voorwaarde',
                     veld: (tekstKnoop?.veld || 'onderwerp') as MailTekstVeld,
-                    operator: e.target.value as MailTekstOperator,
+                    operator: val as MailTekstOperator,
                     waarde: tekstWaarde,
                     ...(tekstKnoop?.waarden ? { waarden: tekstKnoop.waarden } : {}),
                   })
                 }
-              >
-                {TEKST_OPS.map((op) => (
-                  <option key={op.id} value={op.id}>{nl ? op.nl : op.uk}</option>
-                ))}
-              </select>
+                options={TEKST_OPS.map((op) => ({ value: op.id, label: nl ? op.nl : op.uk }))}
+              />
               <input
                 type="text"
                 value={tekstWaarde}
@@ -1539,7 +1535,7 @@ export default function MailGroepBewerkerVenster({
                   >
                     <button
                       type="button"
-                      className="mail-uitleg-knop"
+                      className="mail-uitleg-teken"
                       aria-label={t('Пояснення вкладення групи', 'Uitleg over groepen nesten')}
                       aria-expanded={uitlegOpen}
                       onClick={() => setUitlegOpen((v) => !v)}
@@ -1554,16 +1550,19 @@ export default function MailGroepBewerkerVenster({
                     </span>
                   </span>
                 </span>
-                <select
-                  aria-label={t('Вкласти в іншу групу', 'Nesten onder groep')}
+                <KeuzeMenu
+                  breed
+                  ariaLabel={t('Вкласти в іншу групу', 'Nesten onder groep')}
                   value={ouderGroepId}
-                  onChange={(e) => setOuderGroepId(e.target.value)}
-                >
-                  <option value="">{t('Самостійна група (верхній рівень)', 'Zelfstandige groep (bovenste niveau)')}</option>
-                  {mogelijkeOuders.map((cand) => (
-                    <option key={cand.id} value={cand.id}>{cand.icoon && !cand.icoon.startsWith('eigen:') ? `${cand.icoon} ` : ''}{cand.naam}</option>
-                  ))}
-                </select>
+                  onChange={(val) => setOuderGroepId(val)}
+                  options={[
+                    { value: '', label: t('Самостійна група (верхній рівень)', 'Zelfstandige groep (bovenste niveau)') },
+                    ...mogelijkeOuders.map((cand) => ({
+                      value: cand.id,
+                      label: `${cand.icoon && !cand.icoon.startsWith('eigen:') ? `${cand.icoon} ` : ''}${cand.naam}`,
+                    })),
+                  ]}
+                />
               </div>
             </div>
 
@@ -2148,7 +2147,7 @@ export default function MailGroepBewerkerVenster({
                               ].filter(Boolean).join(' ')}
                               onClick={(e) => {
                                 const el = e.target as HTMLElement;
-                                if (e.defaultPrevented || el.closest('button,a,input,label,summary,.mail-rij-sleep-greep,.mail-rij-avatar-knop')) return;
+                                if (e.defaultPrevented || el.closest('button,a,input,label,summary,.mail-rij-sleep-greep,.mail-rij-avatar-greep')) return;
                                 if ((getSelection()?.toString() || '').trim().length > 1) return;
                                 if (bekende && opOpenBericht) opOpenBericht(bekende);
                               }}
@@ -2221,7 +2220,7 @@ export default function MailGroepBewerkerVenster({
                             >
                               <button
                                 type="button"
-                                className={gekozen ? 'mail-rij-avatar-knop is-geselecteerd' : 'mail-rij-avatar-knop'}
+                                className={gekozen ? 'mail-rij-avatar-greep is-geselecteerd' : 'mail-rij-avatar-greep'}
                                 style={{ backgroundColor: gekozen ? undefined : pinAvatarKleur(afzenderTekst) }}
                                 aria-pressed={gekozen}
                                 aria-label={onderwerpTekst}
@@ -2435,24 +2434,37 @@ export default function MailGroepBewerkerVenster({
           {tab === 'regels' && (
             <div className="mail-groep-tab-paneel" role="tabpanel">
               <div className="mail-groep-veld-grid">
-                <label className="mail-groep-veld">
+                <div className="mail-groep-veld">
                   <span>{t('Типовий спосіб групової відповіді', 'Standaard antwoordmodus')}</span>
-                  <select value={standaardModus} onChange={(e) => setStandaardModus(e.target.value as MailVerzendingModus)}>
-                    <option value="verborgen_bcc">{t('Прихована копія (Bcc — без розкриття адрес)', 'Verborgen kopie (Bcc — privé)')}</option>
-                    <option value="persoonlijk_1op1">{t('Персонально 1-на-1 (окремий лист кожному)', 'Persoonlijk 1-op-1 (apart bericht)')}</option>
-                    <option value="open_cc">{t('Відкрито (Cc, до 50 адрес)', 'Open Cc (tot 50 adressen)')}</option>
-                  </select>
-                </label>
+                  <KeuzeMenu
+                    breed
+                    ariaLabel={t('Типовий спосіб групової відповіді', 'Standaard antwoordmodus')}
+                    value={standaardModus}
+                    onChange={(val) => setStandaardModus(val as MailVerzendingModus)}
+                    options={[
+                      { value: 'verborgen_bcc', label: t('Прихована копія (Bcc — без розкриття адрес)', 'Verborgen kopie (Bcc — privé)') },
+                      { value: 'persoonlijk_1op1', label: t('Персонально 1-на-1 (окремий лист кожному)', 'Persoonlijk 1-op-1 (apart bericht)') },
+                      { value: 'open_cc', label: t('Відкрито (Cc, до 50 адрес)', 'Open Cc (tot 50 adressen)') },
+                    ]}
+                  />
+                </div>
 
-                <label className="mail-groep-veld">
+                <div className="mail-groep-veld">
                   <span>{t('Типовий канал відправника', 'Standaard afzendkanaal')}</span>
-                  <select value={standaardKanaal} onChange={(e) => setStandaardKanaal(e.target.value)}>
-                    <option value="">{t('Автоматично за каналом листа (жодних підмін)', 'Automatisch per kanaal van bericht (geen wissel)')}</option>
-                    {kanalen.filter((k) => k.status === 'verbonden').map((k) => (
-                      <option key={k.sleutel} value={k.sleutel}>{k.email} ({k.dienstNaam})</option>
-                    ))}
-                  </select>
-                </label>
+                  <KeuzeMenu
+                    breed
+                    ariaLabel={t('Типовий канал відправника', 'Standaard afzendkanaal')}
+                    value={standaardKanaal}
+                    onChange={(val) => setStandaardKanaal(val)}
+                    options={[
+                      { value: '', label: t('Автоматично за каналом листа (жодних підмін)', 'Automatisch per kanaal van bericht (geen wissel)') },
+                      ...kanalen.filter((k) => k.status === 'verbonden').map((k) => ({
+                        value: k.sleutel,
+                        label: `${k.email} (${k.dienstNaam})`,
+                      })),
+                    ]}
+                  />
+                </div>
               </div>
 
               <label className="mail-groep-veld">

@@ -42,3 +42,18 @@ export function voorbeeldHoogte(maat: BijlageMaat, innerHeight: number, groot = 
   const basis = gekozen === 'scherm' ? Math.min(Math.round(innerHeight * 0.86), 960) : VAST[gekozen].h;
   return Math.min(basis, Math.max(120, innerHeight - 50));
 }
+
+const GROOTTE_EENHEDEN = { uk: ['Б', 'КБ', 'МБ', 'ГБ'], nl: ['B', 'KB', 'MB', 'GB'] } as const;
+
+export function formatMailAttachmentSize(value: number, lang?: 'uk' | 'nl'): string {
+  const taal: 'uk' | 'nl' =
+    lang
+    || (typeof document !== 'undefined' && document.documentElement?.lang?.startsWith('nl')
+      ? 'nl'
+      : 'uk');
+  const eenheden = GROOTTE_EENHEDEN[taal];
+  if (!Number.isFinite(value) || value <= 0) return `0\u00a0${eenheden[0]}`;
+  const macht = Math.min(eenheden.length - 1, Math.floor(Math.log(value) / Math.log(1024)));
+  const getal = (value / 1024 ** macht).toFixed(macht ? 1 : 0).replace('.', ',');
+  return `${getal}\u00a0${eenheden[macht]}`;
+}

@@ -48,14 +48,15 @@ html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome[data
   box-shadow: -22px 0 56px rgba(3, 6, 18, 0.34);
 }
 
-/* Верхній та нижній доки головного меню: ширяльна скляна капсула */
+/* Верхній та нижній доки головного меню: ширяльна скляна концентрична капсула */
 html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome:not(#_mq):is([data-dock="boven"], [data-dock="onder"]):not(.sidebar-drawer-mode) .canonical-sidebar {
   background: var(--mq-zijbalk-glas);
   border-color: var(--mq-rand-sterk);
-  border-radius: 14px;
+  border-radius: 999px;
   box-shadow: var(--mq-schaduw-zacht);
   -webkit-backdrop-filter: blur(26px) saturate(1.35);
   backdrop-filter: blur(26px) saturate(1.35);
+  overflow: visible;
 }
 
 /* Відкрита мобільна шухляда головного меню */
@@ -73,10 +74,13 @@ html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .can
   backdrop-filter: blur(4px);
 }
 
-/* Активний пункт бічного меню у студійному сяйві */
+/* Активний пункт бічного меню у студійному сяйві (кругла капсула у згорнутій рейці й горизонтальному доку) */
 html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .canonical-service-group.active > .canonical-service-main-row > .canonical-service-button {
   background: linear-gradient(148deg, rgba(var(--mq-accent-rgb), 0.20), rgba(var(--mq-accent-rgb), 0.07));
   box-shadow: inset 0 0 0 1px rgba(var(--mq-accent-rgb), 0.24);
+}
+html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome:not(.sidebar-expanded) .canonical-service-group > .canonical-service-main-row > .canonical-service-button {
+  border-radius: 50%;
 }
 
 html.palet-maquette:not([data-identiteit-maquette="aan"]) .canonical-chrome .canonical-local-page-button.active {

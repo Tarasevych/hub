@@ -388,7 +388,7 @@ export default function MailGroepAntwoordMenuKnop({
         ref={knopRef}
         type="button"
         className={[
-          'mail-antwoord-menu-knop',
+          'mail-antwoord-menu-trigger',
           weergave === 'pil' ? 'is-pil' : 'is-icoon',
           actiefInMandje ? 'is-in-mandje' : '',
           open ? 'is-open' : '',

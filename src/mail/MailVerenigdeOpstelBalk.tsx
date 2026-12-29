@@ -1,7 +1,10 @@
 // Єдина функціональна панель керування паралельними чернетками, накопиченням отримувачів і чистими темами гілок (MAILGROEP-002).
-// Використовується однаково в нижньому терміналі груп, комбінованому композиторі, інлайн-картках, читачі гілок і «Новому листі».
+// Використовується однаково в нижній панелі груп, комбінованому редакторі, вбудованих картках, читачі гілок і «Новому листі».
+import { useState } from 'react';
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   Cloud,
   ExternalLink,
   GitMerge,
@@ -74,11 +77,16 @@ export function MailVerenigdeOpstelBalk({
   const nl = taal === 'nl';
   const t = (uk: string, n: string) => (nl ? n : uk);
   const snap = useVerenigdeConcepten();
+  const [conceptenOpen, setConceptenOpen] = useState(false);
   const eigenConcept =
     (actiefConceptId && snap.items.find((x) => x.id === actiefConceptId))
     || null;
   const effSync = eigenConcept?.syncStatus || syncStatus;
   const andereConcepten = snap.items.filter((x) => x.id !== actiefConceptId);
+  const uitklapbaarConcepten = snap.items.length > 1;
+  const zichtbareConcepten = uitklapbaarConcepten && !conceptenOpen
+    ? [eigenConcept || snap.items[0]].filter((x): x is VerenigdMailConcept => Boolean(x))
+    : snap.items;
 
   const syncTekst =
     effSync === 'bezig'
@@ -128,7 +136,7 @@ export function MailVerenigdeOpstelBalk({
             type="button"
             role="checkbox"
             aria-checked={snap.aanvulModus}
-            className={`mail-verenigde-aanvul-knop${snap.aanvulModus ? ' is-aan' : ''}`}
+            className={`mail-verenigde-aanvul-pil${snap.aanvulModus ? ' is-aan' : ''}`}
             data-opstel-aanvul-toggle="1"
             title={t(
               'Коли увімкнено, наступні кліки «Відповісти» по інших листах або підгрупах доповнюють список «Кому», не стираючи уже вибране.',
@@ -192,14 +200,28 @@ export function MailVerenigdeOpstelBalk({
 
       {snap.items.length > 0 && (
         <div
-          className="mail-verenigde-concepten-strook"
+          className={`mail-verenigde-concepten-strook${conceptenOpen ? ' is-open' : ''}`}
           data-verenigde-concepten-strook="1"
           data-geparkeerde-concepten="1"
         >
-          <span className="mail-verenigde-concepten-label">
-            {t(`Чернетки (${snap.items.length}):`, `Concepten (${snap.items.length}):`)}
-          </span>
-          {snap.items.map((item) => {
+          {uitklapbaarConcepten ? (
+            <button
+              type="button"
+              className="mail-verenigde-concepten-toggle"
+              data-verenigde-concepten-toggle="1"
+              aria-expanded={conceptenOpen}
+              onClick={() => setConceptenOpen((v) => !v)}
+            >
+              <span>{t(`Чернетки (${snap.items.length})`, `Concepten (${snap.items.length})`)}</span>
+              {conceptenOpen ? <ChevronUp size={11} aria-hidden="true" /> : <ChevronDown size={11} aria-hidden="true" />}
+            </button>
+          ) : (
+            <span className="mail-verenigde-concepten-label">
+              {t(`Чернетки (${snap.items.length}):`, `Concepten (${snap.items.length}):`)}
+            </span>
+          )}
+          <div className={conceptenOpen ? 'mail-verenigde-concepten-lijst is-open' : 'mail-verenigde-concepten-lijst'}>
+          {zichtbareConcepten.map((item) => {
             const isActief = item.id === actiefConceptId;
             return (
               <span
@@ -264,6 +286,7 @@ export function MailVerenigdeOpstelBalk({
               </span>
             );
           })}
+          </div>
         </div>
       )}
     </div>

@@ -17,6 +17,7 @@ import {
   Inbox,
   Layers,
 } from 'lucide-react';
+import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
 import type { MailGroepEigenLogo } from '../../shared/mail-groepering';
 import { GroepIcoonWeergave } from './mail-groep-icoon-catalogus';
 import type { MailGroepOverzichtRij } from './MailGroepenBoom';
@@ -327,20 +328,18 @@ export function MailGroepSubgroepKiezer({
                     {actief && <Check size={13} className="mail-kiezer-check" aria-hidden="true" />}
                   </button>
                   {opOpenSubgroepInVenster && (
-                    <button
-                      type="button"
-                      className="mail-kiezer-venster-knop"
+                    <IcoonActieKnop
+                      icoon={<AppWindow size={12} aria-hidden="true" />}
+                      label={t(`Відкрити «${sg.naam}» у спливному вікні`, `‘${sg.naam}’ in venster openen`)}
+                      ariaLabel={t(`Відкрити «${sg.naam}» у вікні`, `‘${sg.naam}’ in venster openen`)}
+                      className="mail-kiezer-venster-actie"
                       data-mail-subgroep-venster={sg.id}
-                      title={t(`Відкрити «${sg.naam}» у спливному вікні`, `‘${sg.naam}’ in venster openen`)}
-                      aria-label={t(`Відкрити «${sg.naam}» у вікні`, `‘${sg.naam}’ in venster openen`)}
-                      onClick={(e) => {
-                        e.stopPropagation();
+                      stopPropagatie
+                      onClick={() => {
                         sluit();
                         opOpenSubgroepInVenster(sg.id);
                       }}
-                    >
-                      <AppWindow size={12} aria-hidden="true" />
-                    </button>
+                    />
                   )}
                 </div>
               );

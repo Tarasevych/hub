@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 import { ChevronsUpDown, Keyboard, Paperclip, X } from 'lucide-react';
+import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
 import MailComposeEditor, { type MailComposeEditorHandle } from '../MailOpstelBewerker';
 import MailAiToolbar from '../MailAiWerkbalk';
 import MailInputTools from '../MailInvoerHulpmiddelen';
@@ -447,8 +448,8 @@ export const MailRijkAntwoordBlok = forwardRef<MailRijkAntwoordBlokHandle, Props
                 <span title={b.filename}>{b.filename}</span>
                 <small>
                   {b.bytes > 1048576
-                    ? `${(b.bytes / 1048576).toFixed(1)} МБ`
-                    : `${Math.max(1, Math.round(b.bytes / 1024))} КБ`}
+                    ? `${taal === 'nl' ? (b.bytes / 1048576).toFixed(1) : (b.bytes / 1048576).toFixed(1).replace('.', ',')} ${taal === 'nl' ? 'MB' : 'МБ'}`
+                    : `${Math.max(1, Math.round(b.bytes / 1024))} ${taal === 'nl' ? 'KB' : 'КБ'}`}
                 </small>
                 <button
                   type="button"
@@ -464,23 +465,21 @@ export const MailRijkAntwoordBlok = forwardRef<MailRijkAntwoordBlokHandle, Props
 
         <div className="mail-rijk-antwoord-werkbalk">
           <div className="mail-rijk-antwoord-gereedschap">
-            <button
-              ref={bijlageKnopRef}
-              type="button"
-              className="mail-rijk-bijlage-knop"
+            <IcoonActieKnop
+              buttonRef={bijlageKnopRef as never}
+              icoon={<Paperclip size={15} aria-hidden="true" />}
+              label={t(
+                'Додати файл, сховище чи матеріали групи',
+                'Bestand, opslag of groepsmateriaal toevoegen',
+              )}
+              ariaLabel={t('Додати файл або джерело', 'Bestand of bron toevoegen')}
+              className="mail-rijk-bijlage-actie"
               data-rijk-bijlage-knop="1"
               disabled={disabled}
               aria-haspopup="dialog"
               aria-expanded={bijlageMenuOpen}
-              title={t(
-                'Додати файл, сховище чи матеріали групи',
-                'Bestand, opslag of groepsmateriaal toevoegen',
-              )}
-              aria-label={t('Додати файл або джерело', 'Bestand of bron toevoegen')}
               onClick={() => setBijlageMenuOpen((v) => !v)}
-            >
-              <Paperclip size={15} aria-hidden="true" />
-            </button>
+            />
 
             <MailAiToolbar
               lang={taal}
@@ -493,7 +492,7 @@ export const MailRijkAntwoordBlok = forwardRef<MailRijkAntwoordBlokHandle, Props
 
             <button
               type="button"
-              className="mail-rijk-hulpen-knop"
+              className="mail-rijk-hulpen-pil"
               data-rijk-hulpen-knop="1"
               disabled={disabled}
               aria-expanded={hulpenOpen}

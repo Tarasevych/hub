@@ -17,12 +17,20 @@ import {
   Inbox,
   Info,
   Layers,
+  LogOut,
+  Moon,
+  Palette,
   Plus,
+  Settings,
   ShieldAlert,
+  Sun,
   UserCheck,
+  UserRound,
   X,
 } from 'lucide-react';
 import Merk from '../merk/Merk';
+import MoviPrapor from '../MoviPrapor';
+import type { AccountTheme, RememberedAccount } from '../CanoniekAccountMenu';
 import type { MailKanaalPaspoort } from '../../shared/mail-aanbieder-grenzen';
 import { leesMailSleepGegevens } from './mail-groepen-werkruimte-staat';
 import { MailKanaalInfoPopover, type KanaalPopoverDoel } from './mail-groep-contextmenu';
@@ -51,12 +59,26 @@ type Props = {
   enabled: boolean;
   lang: 'uk' | 'nl';
   siteUser: {
+    id?: string | null;
     name?: string | null;
     email?: string | null;
     picture?: string | null;
   } | null;
   mailAccounts?: readonly MailHubAccountInfo[];
   onOpenSiteAccount: () => void;
+  knownSiteAccounts?: readonly RememberedAccount[];
+  theme?: AccountTheme;
+  busy?: boolean;
+  onTheme?: (theme: AccountTheme) => void;
+  onLanguage?: (lang: 'uk' | 'nl') => void;
+  onManageSite?: () => void;
+  onSiteSettings?: () => void;
+  onThemeColors?: () => void;
+  onAddSiteAccount?: () => void;
+  onSelectSiteAccount?: (grantId: string) => void;
+  onForgetSiteAccount?: (grantId: string) => void;
+  onLogoutSite?: () => void;
+  onLogoutAllSite?: () => void;
   children: ReactNode;
 };
 
@@ -108,13 +130,27 @@ export default function MailTopProfielEnKanalenHub({
   siteUser,
   mailAccounts = [],
   onOpenSiteAccount,
+  knownSiteAccounts = [],
+  theme = 'light',
+  busy = false,
+  onTheme,
+  onLanguage,
+  onManageSite,
+  onSiteSettings,
+  onThemeColors,
+  onAddSiteAccount,
+  onSelectSiteAccount,
+  onForgetSiteAccount,
+  onLogoutSite,
+  onLogoutAllSite,
   children,
 }: Props) {
   const nl = lang === 'nl';
   const t = (uk: string, n: string) => (nl ? n : uk);
   const staat = useMailGroepenWerkruimte();
   const [open, setOpen] = useState(false);
-  const [modus, setModus] = useState<'kiezer' | 'kanalen'>('kiezer');
+  const [modus, setModus] = useState<'kiezer' | 'site' | 'kanalen'>('kiezer');
+  const heeftIngebouwdSitePaneel = Boolean(onManageSite || onSiteSettings || onLanguage || onTheme || onLogoutSite);
   const [bevestigVerwijderKanaal, setBevestigVerwijderKanaal] = useState<MailKanaalPaspoort | null>(null);
   const [infoDoel, setInfoDoel] = useState<KanaalPopoverDoel | null>(null);
   const [sleepOver, setSleepOver] = useState('');
@@ -166,8 +202,8 @@ export default function MailTopProfielEnKanalenHub({
   useEffect(() => {
     if (!enabled || typeof window === 'undefined') return;
     const onOpenHub = (ev: Event) => {
-      const detail = (ev as CustomEvent<{ modus?: 'kiezer' | 'kanalen' }>).detail;
-      setModus(detail?.modus === 'kiezer' ? 'kiezer' : 'kanalen');
+      const detail = (ev as CustomEvent<{ modus?: 'kiezer' | 'site' | 'kanalen' }>).detail;
+      setModus(detail?.modus === 'kiezer' ? 'kiezer' : detail?.modus === 'site' ? 'site' : 'kanalen');
       setOpen(true);
     };
     window.addEventListener(MAIL_OPEN_TOP_KANALEN_HUB_EVENT, onOpenHub);
@@ -351,7 +387,13 @@ export default function MailTopProfielEnKanalenHub({
           data-mail-hub-portaal={modus}
           role="dialog"
           aria-modal="false"
-          aria-label={modus === 'kiezer' ? t('Акаунт сайту та поштові канали', 'Site-account en e-mailkanalen') : t('Поштові канали й скриньки', 'E-mailkanalen en postbussen')}
+          aria-label={
+            modus === 'kiezer'
+              ? t('Акаунт сайту та поштові канали', 'Site-account en e-mailkanalen')
+              : modus === 'site'
+                ? t('Акаунт сайту Mijn Ruimte', 'Mijn Ruimte-account')
+                : t('Поштові канали й скриньки', 'E-mailkanalen en postbussen')
+          }
           style={{
             position: 'fixed',
             top: pos.top,
@@ -360,6 +402,47 @@ export default function MailTopProfielEnKanalenHub({
             zIndex: 266500,
           }}
         >
+          {modus !== 'kiezer' && (
+            <div className="mail-hub-wissel-balk" role="tablist" aria-label={t('Розділи профілю та пошти', 'Profiel- en postsecties')}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modus === 'site'}
+                className={`mail-hub-wissel-tab${modus === 'site' ? ' is-actief' : ''}`}
+                data-hub-tab="site-account"
+                onClick={() => {
+                  if (heeftIngebouwdSitePaneel) setModus('site');
+                  else {
+                    setOpen(false);
+                    onOpenSiteAccount();
+                  }
+                }}
+              >
+                <UserCheck size={12} aria-hidden="true" />
+                <span>{t('Акаунт сайту', 'Site-account')}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modus === 'kanalen'}
+                className={`mail-hub-wissel-tab${modus === 'kanalen' ? ' is-actief' : ''}`}
+                data-hub-tab="mail-kanalen"
+                onClick={() => setModus('kanalen')}
+              >
+                <Layers size={12} aria-hidden="true" />
+                <span>{t('Поштові канали', 'E-mailkanalen')}</span>
+                <em className="mail-groep-teller">{kanalen.length}</em>
+              </button>
+              <button
+                type="button"
+                className="mail-hub-sluit"
+                aria-label={t('Закрити', 'Sluiten')}
+                onClick={() => setOpen(false)}
+              >
+                <X size={13} aria-hidden="true" />
+              </button>
+            </div>
+          )}
           {modus === 'kiezer' ? (
             <div className="mail-hub-kiezer">
               <div className="mail-hub-kop">
@@ -379,8 +462,12 @@ export default function MailTopProfielEnKanalenHub({
                 className="mail-hub-keuze-kaart"
                 data-hub-keuze="site-account"
                 onClick={() => {
-                  setOpen(false);
-                  onOpenSiteAccount();
+                  if (heeftIngebouwdSitePaneel) {
+                    setModus('site');
+                  } else {
+                    setOpen(false);
+                    onOpenSiteAccount();
+                  }
                 }}
               >
                 <span className="mail-hub-keuze-avatar" aria-hidden="true">
@@ -431,6 +518,231 @@ export default function MailTopProfielEnKanalenHub({
                 </span>
               </button>
             </div>
+          ) : modus === 'site' ? (
+            <div className="mail-hub-site">
+              <div className="mail-hub-site-actief">
+                <span className="mail-hub-keuze-avatar is-groot" aria-hidden="true">
+                  {siteUser?.picture ? (
+                    <img src={siteUser.picture} alt="" />
+                  ) : (
+                    <span>{initialen(siteUser?.name, siteUser?.email)}</span>
+                  )}
+                </span>
+                <span className="mail-hub-keuze-tekst">
+                  <strong>{siteUser?.name || t('Акаунт сайту Mijn Ruimte', 'Mijn Ruimte-account')}</strong>
+                  <small>{siteUser?.email || t('Активна сесія екосистеми', 'Actieve ecosysteemsessie')}</small>
+                </span>
+                <span className="mail-hub-status-stip is-ok" aria-hidden="true" />
+              </div>
+
+              <div className="mail-hub-site-snelrij">
+                {onManageSite && (
+                  <button
+                    type="button"
+                    className="mail-hub-site-actie"
+                    onClick={() => {
+                      setOpen(false);
+                      onManageSite();
+                    }}
+                  >
+                    <UserRound size={13} aria-hidden="true" />
+                    <span>{t('Керування профілем', 'Account beheren')}</span>
+                  </button>
+                )}
+                {onSiteSettings && (
+                  <button
+                    type="button"
+                    className="mail-hub-site-actie"
+                    onClick={() => {
+                      setOpen(false);
+                      onSiteSettings();
+                    }}
+                  >
+                    <Settings size={13} aria-hidden="true" />
+                    <span>{t('Налаштування', 'Instellingen')}</span>
+                  </button>
+                )}
+              </div>
+
+              {(knownSiteAccounts.length > 0 || onAddSiteAccount) && (
+                <div className="mail-hub-site-sectie">
+                  <span className="mail-hub-site-label">{t('Облікові записи сайту', 'Site-accounts')}</span>
+                  <div className="mail-hub-site-accounts">
+                    {knownSiteAccounts
+                      .filter((acc) => !acc.menuHidden)
+                      .map((acc) => {
+                        const foto = acc.user.customPhoto || acc.user.picture || acc.user.providerPicture || '';
+                        const isHuidig = Boolean(
+                          acc.current
+                          || (siteUser?.id && acc.user.id === siteUser.id)
+                          || (siteUser?.email && acc.user.email.toLowerCase() === siteUser.email.toLowerCase()),
+                        );
+                        return (
+                          <div key={acc.grantId} className={`mail-hub-site-account-rij${isHuidig ? ' is-actief' : ''}`}>
+                            <button
+                              type="button"
+                              className="mail-hub-site-account-kies"
+                              disabled={busy || isHuidig || !onSelectSiteAccount}
+                              onClick={() => {
+                                if (!onSelectSiteAccount || isHuidig) return;
+                                setOpen(false);
+                                onSelectSiteAccount(acc.grantId);
+                              }}
+                            >
+                              <span className="mail-hub-keuze-avatar" aria-hidden="true">
+                                {foto ? <img src={foto} alt="" /> : <span>{initialen(acc.user.name, acc.user.email)}</span>}
+                              </span>
+                              <span className="mail-hub-keuze-tekst">
+                                <strong>{acc.user.name || acc.user.email}</strong>
+                                <small>{acc.user.email}</small>
+                              </span>
+                              {isHuidig && <Check size={13} className="mail-kanaal-kiezer-vink" aria-hidden="true" />}
+                            </button>
+                            {!isHuidig && onForgetSiteAccount && (
+                              <button
+                                type="button"
+                                className="mail-hub-site-account-wis"
+                                title={t(`Прибрати ${acc.user.email}`, `${acc.user.email} vergeten`)}
+                                aria-label={t(`Прибрати ${acc.user.email}`, `${acc.user.email} vergeten`)}
+                                onClick={() => onForgetSiteAccount(acc.grantId)}
+                              >
+                                <ScherpPrullenbakIcoon maat={11} />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    {onAddSiteAccount && (
+                      <button
+                        type="button"
+                        className="mail-hub-site-toevoegen"
+                        disabled={busy}
+                        onClick={() => {
+                          setOpen(false);
+                          onAddSiteAccount();
+                        }}
+                      >
+                        <Plus size={13} aria-hidden="true" />
+                        <span>{t('Додати інший обліковий запис сайту', 'Ander site-account toevoegen')}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {(onLanguage || onTheme) && (
+                <div className="mail-hub-site-voorkeuren">
+                  {onLanguage && (
+                    <div className="mail-hub-site-pref-rij">
+                      <span>{t('Мова', 'Taal')}</span>
+                      <div className="mail-hub-site-pils">
+                        {(['uk', 'nl'] as const).map((code) => (
+                          <button
+                            key={code}
+                            type="button"
+                            className={`mail-hub-modus-pil${lang === code ? ' is-actief' : ''}`}
+                            aria-pressed={lang === code}
+                            onClick={() => onLanguage(code)}
+                          >
+                            <MoviPrapor lang={code} />
+                            <span>{code === 'uk' ? 'УКР' : 'NL'}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {onTheme && (
+                    <div className="mail-hub-site-pref-rij">
+                      <span>{t('Тема', 'Thema')}</span>
+                      <div className="mail-hub-site-pils">
+                        <button
+                          type="button"
+                          className={`mail-hub-modus-pil${theme === 'light' ? ' is-actief' : ''}`}
+                          aria-pressed={theme === 'light'}
+                          onClick={() => onTheme('light')}
+                        >
+                          <Sun size={11} aria-hidden="true" />
+                          <span>{t('Світла', 'Licht')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={`mail-hub-modus-pil${theme === 'dark' ? ' is-actief' : ''}`}
+                          aria-pressed={theme === 'dark'}
+                          onClick={() => onTheme('dark')}
+                        >
+                          <Moon size={11} aria-hidden="true" />
+                          <span>{t('Темна', 'Donker')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={`mail-hub-modus-pil${theme === 'auto' || theme === 'device' ? ' is-actief' : ''}`}
+                          aria-pressed={theme === 'auto' || theme === 'device'}
+                          onClick={() => onTheme('auto')}
+                        >
+                          <span>{t('Авто', 'Auto')}</span>
+                        </button>
+                        {onThemeColors && (
+                          <button
+                            type="button"
+                            className="mail-hub-modus-pil"
+                            title={t('Кольори й палітри теми', 'Themakleuren en paletten')}
+                            onClick={() => {
+                              setOpen(false);
+                              onThemeColors();
+                            }}
+                          >
+                            <Palette size={11} aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="mail-hub-site-voet">
+                <button
+                  type="button"
+                  className="mail-hub-site-volledig"
+                  onClick={() => {
+                    setOpen(false);
+                    onOpenSiteAccount();
+                  }}
+                >
+                  <span>{t('Усі опції профілю й безпеки…', 'Alle profiel- en beveiligingsopties…')}</span>
+                  <ChevronRight size={13} aria-hidden="true" />
+                </button>
+                <div className="mail-hub-site-uitlog-rij">
+                  {onLogoutSite && (
+                    <button
+                      type="button"
+                      className="mail-hub-site-uitlog"
+                      disabled={busy}
+                      onClick={() => {
+                        setOpen(false);
+                        onLogoutSite();
+                      }}
+                    >
+                      <LogOut size={12} aria-hidden="true" />
+                      <span>{t('Вийти', 'Afmelden')}</span>
+                    </button>
+                  )}
+                  {onLogoutAllSite && knownSiteAccounts.length > 1 && (
+                    <button
+                      type="button"
+                      className="mail-hub-site-uitlog is-subtiel"
+                      disabled={busy}
+                      onClick={() => {
+                        setOpen(false);
+                        onLogoutAllSite();
+                      }}
+                    >
+                      <span>{t('Вийти з усіх', 'Overal afmelden')}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
           ) : (
             <div className="mail-hub-kanalen">
               <div className="mail-hub-kop">
@@ -439,11 +751,11 @@ export default function MailTopProfielEnKanalenHub({
                   className="mail-hub-terug"
                   onClick={() => setModus('kiezer')}
                   aria-label={t('Назад', 'Terug')}
-                  title={t('Назад до вибору профілю', 'Terug naar profielkeuze')}
+                  title={t('Назад до огляду профілю', 'Terug naar profieloverzicht')}
                 >
                   <ArrowLeft size={13} aria-hidden="true" />
                 </button>
-                <span className="mail-hub-kop-titel">{t('Поштові канали', 'E-mailkanalen')}</span>
+                <span className="mail-hub-kop-titel">{t('Поштові канали й скриньки', 'E-mailkanalen en postbussen')}</span>
                 <div className="mail-hub-kop-acties">
                   <button
                     type="button"
@@ -464,14 +776,6 @@ export default function MailTopProfielEnKanalenHub({
                   >
                     <Inbox size={12} aria-hidden="true" />
                     <span>{t('Вхідні', 'Postvak IN')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="mail-hub-sluit"
-                    aria-label={t('Закрити', 'Sluiten')}
-                    onClick={() => setOpen(false)}
-                  >
-                    <X size={13} aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -789,7 +1093,7 @@ export default function MailTopProfielEnKanalenHub({
                   <ShieldAlert size={13} aria-hidden="true" />
                   <span>
                     {t(
-                      `Каналів із призупиненим доступом: ${ontkoppeldAantal}. Натисніть «Підключити», щоб оновити токен.`,
+                      `Каналів із призупиненим доступом: ${ontkoppeldAantal}. Натисніть «Підключити», щоб оновити маркер доступу.`,
                       `${ontkoppeldAantal} kanaal/kanalen hebben herverbinding nodig.`,
                     )}
                   </span>

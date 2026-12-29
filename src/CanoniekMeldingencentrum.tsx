@@ -1028,6 +1028,7 @@ export default function CanonicalNotificationCenter(p: Props) {
     localRows: ecoLokaal,
     activityEvents: events,
     activityRead: ecoActiviteitGelezen,
+    serverStatusItems: v3Status.items,
     tellers: ecoRuimte === 'prive' && vk('post').tonen ? menuTellerStaat.tellers : undefined,
     weg: ecoRuimte === 'prive' ? menuTellerStaat.weg : undefined,
     tekstVanServer,
@@ -1353,12 +1354,12 @@ export default function CanonicalNotificationCenter(p: Props) {
       serverId,
       actId,
       lokId,
-      v3Sleutel: serverId ? `s:${serverId}` : actId ? `a:${actId}` : lokId ? `l:${lokId}` : '',
+      v3Sleutel: serverId ? `s:${serverId}` : actId ? `a:${actId}` : lokId ? `l:${lokId}` : `e:${geb.externeSleutel || geb.id}`,
     };
   };
 
   const wijzigEnSyncStatus: Parameters<typeof MeldingenPortaalType>[0]['onStatusWijzigen'] = async (geb, status, uitstelMinuten) => {
-    if ((geb.id === 'teller:mail' || geb.externeSleutel === 'teller:mail') && (status === 'archief' || status === 'opgelost')) {
+    if ((geb.id === 'teller:mail' || geb.externeSleutel === 'teller:mail') && (status === 'gelezen' || status === 'archief' || status === 'opgelost')) {
       tellerWegklikken('mail');
     }
     await eco.wijzigGebeurtenisStatus(geb, status, uitstelMinuten);
@@ -1374,7 +1375,7 @@ export default function CanonicalNotificationCenter(p: Props) {
   };
 
   const wijzigEnSyncBulkStatus: NonNullable<Parameters<typeof MeldingenPortaalType>[0]['onBulkStatusWijzigen']> = async (items, status, uitstelMinuten) => {
-    if (status === 'archief' || status === 'opgelost') {
+    if (status === 'gelezen' || status === 'archief' || status === 'opgelost') {
       if (items.some((geb) => geb.id === 'teller:mail' || geb.externeSleutel === 'teller:mail')) {
         tellerWegklikken('mail');
       }
@@ -1400,6 +1401,9 @@ export default function CanonicalNotificationCenter(p: Props) {
   };
 
   const behandelZichtGelezen = (geb: Parameters<typeof MeldingenPortaalType>[0]['stroom'][number]) => {
+    if ((geb.id === 'teller:mail' || geb.externeSleutel === 'teller:mail') && geb.status === 'nieuw') {
+      tellerWegklikken('mail');
+    }
     eco.registreerGelezenBijZicht(geb);
     const { serverId, actId, lokId, v3Sleutel } = syncBronGelezen(geb);
     let toegevoegd = false;

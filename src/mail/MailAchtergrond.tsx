@@ -7,6 +7,7 @@ import { MAIL_AANBIEDERS } from '../../shared/mail-aanbieders';
 import { officieelMerk, laadOfficieel } from '../merk/merk-register';
 import { dagSleutel, golfImpuls, schrijfDoel, vloeibaarDoel, type LogoPunt, type VloeiPunt } from './mail-vloeistof';
 import { useIsKlassiekMaquette } from '../maquette-kern';
+import KeuzeMenu from '../ontwerp/KeuzeMenu';
 import './mail-achtergrond.css';
 
 type Taal = 'uk' | 'nl';
@@ -392,25 +393,43 @@ export default function MailAchtergrond({ lang, plaats }: { lang: Taal; plaats: 
           <div className='mail-achtergrond-instellingen mail-achtergrond-instellingen-portaal' style={{ top: instellingenTop, maxHeight: `calc(100dvh - ${instellingenTop + 12}px)` }} role='group' aria-label={t('Налаштування тла', 'Achtergrondinstellingen')}>
             <div className='mail-achtergrond-kop'><strong>{t('Живе тло', 'Levende achtergrond')}</strong>
               <button type='button' onClick={() => zetInstellingen(false)} aria-label={t('Закрити налаштування', 'Instellingen sluiten')}><X size={17} /></button></div>
-            <label>{t('Вигляд тла', 'Achtergrondstijl')}
-              <select value={voorkeuren.stijl} onChange={(e) => verander({ stijl: e.target.value as Stijl })}>
-                <option value='tekens'>{t('Океан емблем', 'Oceaan van emblemen')}</option>
-                <option value='stippen'>{t('Кольорові крапки', 'Gekleurde stippen')}</option>
-                <option value='rust'>{t('М’яке сяйво', 'Zachte gloed')}</option>
-              </select>
-            </label>
-            <label>{t('Рух', 'Beweging')}
-              <select value={voorkeuren.beweging} onChange={(e) => verander({ beweging: e.target.value as Beweging })}>
-                <option value='golven'>{t('Рідинні зграї', 'Vloeiende zwermen')}</option><option value='wervel'>{t('Вир', 'Werveling')}</option>
-                <option value='aantrekken'>{t('Тяжіння', 'Aantrekking')}</option><option value='uit'>{t('Без анімації', 'Zonder animatie')}</option>
-              </select>
-            </label>
-            <label>{t('Кольори', 'Kleuren')}
-              <select value={voorkeuren.palet} onChange={(e) => verander({ palet: e.target.value as Palet })}>
-                <option value='poollicht'>{t('Полярне сяйво', 'Poollicht')}</option><option value='zomer'>{t('Теплий захід', 'Warme zonsondergang')}</option>
-                <option value='oceaan'>{t('Океан', 'Oceaan')}</option>
-              </select>
-            </label>
+            <div><span>{t('Вигляд тла', 'Achtergrondstijl')}</span>
+              <KeuzeMenu
+                value={voorkeuren.stijl}
+                ariaLabel={t('Вигляд тла', 'Achtergrondstijl')}
+                options={[
+                  { value: 'tekens', label: t('Океан емблем', 'Oceaan van emblemen') },
+                  { value: 'stippen', label: t('Кольорові крапки', 'Gekleurde stippen') },
+                  { value: 'rust', label: t('М’яке сяйво', 'Zachte gloed') },
+                ]}
+                onChange={(val) => verander({ stijl: val as Stijl })}
+              />
+            </div>
+            <div><span>{t('Рух', 'Beweging')}</span>
+              <KeuzeMenu
+                value={voorkeuren.beweging}
+                ariaLabel={t('Рух', 'Beweging')}
+                options={[
+                  { value: 'golven', label: t('Рідинні зграї', 'Vloeiende zwermen') },
+                  { value: 'wervel', label: t('Вир', 'Werveling') },
+                  { value: 'aantrekken', label: t('Тяжіння', 'Aantrekking') },
+                  { value: 'uit', label: t('Без анімації', 'Zonder animatie') },
+                ]}
+                onChange={(val) => verander({ beweging: val as Beweging })}
+              />
+            </div>
+            <div><span>{t('Кольори', 'Kleuren')}</span>
+              <KeuzeMenu
+                value={voorkeuren.palet}
+                ariaLabel={t('Кольори', 'Kleuren')}
+                options={[
+                  { value: 'poollicht', label: t('Полярне сяйво', 'Poollicht') },
+                  { value: 'zomer', label: t('Теплий захід', 'Warme zonsondergang') },
+                  { value: 'oceaan', label: t('Океан', 'Oceaan') },
+                ]}
+                onChange={(val) => verander({ palet: val as Palet })}
+              />
+            </div>
             <label>{t('Кількість позначок', 'Aantal tekens')} <output>{voorkeuren.aantal.toLocaleString(lang === 'uk' ? 'uk-UA' : 'nl-BE')}</output>
               <input type='range' min='300' max='2600' step='100' value={voorkeuren.aantal} onChange={(e) => verander({ aantal: Number(e.target.value) })} />
             </label>

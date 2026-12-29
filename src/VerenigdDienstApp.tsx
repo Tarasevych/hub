@@ -1087,8 +1087,21 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
       enabled
       lang={lang}
       siteUser={user}
-      mailAccounts={knownAccounts.map(k=>({id:k.user.id,email:String(k.user.email||''),displayName:String(k.user.name||''),picture:k.user.picture||k.user.customPhoto||k.user.providerPicture||''}))}
+      mailAccounts={knownAccounts.map(k=>({id:String(k.user.id||k.user.email||''),email:String(k.user.email||''),displayName:String(k.user.name||''),picture:k.user.picture||k.user.customPhoto||k.user.providerPicture||''}))}
       onOpenSiteAccount={()=>setAccountOpenRequest(v=>v+1)}
+      knownSiteAccounts={knownAccounts}
+      theme={theme}
+      busy={busy}
+      onTheme={setTheme}
+      onLanguage={changeLanguage}
+      onManageSite={()=>navigate('identity','account')}
+      onSiteSettings={()=>navigate('identity','personalization')}
+      onThemeColors={()=>navigate('identity','themes')}
+      onAddSiteAccount={()=>void connect(user?'replace-tab':'login')}
+      onSelectSiteAccount={id=>void selectKnownAccount(id)}
+      onForgetSiteAccount={id=>void forgetKnownAccount(id)}
+      onLogoutSite={()=>void logout()}
+      onLogoutAllSite={()=>void logoutAll()}
     >
         {siteAccountMenu}
     </MailTopProfielEnKanalenHub>

@@ -138,8 +138,11 @@ function isLokaalVoorvertoning(req: http.IncomingMessage, host: string): boolean
 // AppDeploy-hosts, plus frame-ancestors (werkt alleen als header). Header en meta worden door de
 // browser gecombineerd (doorsnede), dus ze moeten gelijk blijven. 'wasm-unsafe-eval' staat toe
 // (besluit eigenaar) zodat sql.js / h5wasm / pdf.js-voorbeelden werken; 'unsafe-eval' blijft verboden.
+const EIGEN_FRAME_BRONNEN = PUBLIC_DOMAIN && PUBLIC_DOMAIN !== 'tarasevych.com'
+  ? `frame-src blob: 'self' https://*.${PUBLIC_DOMAIN} https://*.${PUBLIC_DOMAIN}:*`
+  : "frame-src blob: 'self' https://*.tarasevych.com";
 const APP_CSP = [
-  "default-src 'self'", "base-uri 'none'", "object-src 'none'", 'frame-src blob:', "form-action 'self'",
+  "default-src 'self'", "base-uri 'none'", "object-src 'none'", EIGEN_FRAME_BRONNEN, "form-action 'self'",
   "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self'", "style-src-elem 'self'", "style-src-attr 'unsafe-inline'",
   "img-src 'self' data: blob: https://*.googleusercontent.com https://avatars.githubusercontent.com", "font-src 'self' data:", "connect-src 'self'",
   "worker-src 'self' blob:", "manifest-src 'self'", "media-src 'self' blob: data:", "frame-ancestors 'none'",
@@ -212,11 +215,13 @@ function send(res: http.ServerResponse, status: number, headers: Record<string, 
   const alle: Record<string, string | string[]> = { ...BASE_HEADERS, ...headers };
   if (LOKAAL_HTTP_RES.has(res)) delete alle['Strict-Transport-Security'];
   metLokaalSessieCookie(res, alle);
-  // TELEGRAM-002: een route mag X-Frame-Options weglaten (lege waarde) als haar eigen CSP frame-ancestors zet (Telegram-venster).
-  if (alle['X-Frame-Options'] === '' && /frame-ancestors https:\/\//.test(String(alle['Content-Security-Policy'] || ''))) {
+  // TELEGRAM-002 / SITEBOUWER-STUDIO: een route mag X-Frame-Options weglaten (lege waarde) als haar eigen CSP frame-ancestors zet.
+  if (alle['X-Frame-Options'] === '' && /frame-ancestors (?:https:\/\/|'self')/.test(String(alle['Content-Security-Policy'] || ''))) {
     delete alle['X-Frame-Options'];
-    alle['Cross-Origin-Resource-Policy'] = 'cross-origin';
-    alle['Cross-Origin-Opener-Policy'] = 'unsafe-none';
+    if (/frame-ancestors https:\/\/web\.telegram\.org/.test(String(alle['Content-Security-Policy'] || ''))) {
+      alle['Cross-Origin-Resource-Policy'] = 'cross-origin';
+      alle['Cross-Origin-Opener-Policy'] = 'unsafe-none';
+    }
   } else if (alle['X-Frame-Options'] === '') alle['X-Frame-Options'] = 'DENY';
   res.writeHead(status, alle);
   res.end(body);
@@ -431,6 +436,11 @@ async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, fi
     ? Object.fromEntries(Object.entries(BASE_HEADERS).filter(([k]) => k !== 'Strict-Transport-Security'))
     : BASE_HEADERS;
   const finalHeaders: Record<string, string | string[]> = { ...baseHeaders, ...headers };
+  if (finalHeaders['X-Frame-Options'] === '' && /frame-ancestors (?:https:\/\/|'self')/.test(String(finalHeaders['Content-Security-Policy'] || ''))) {
+    delete finalHeaders['X-Frame-Options'];
+  } else if (finalHeaders['X-Frame-Options'] === '') {
+    finalHeaders['X-Frame-Options'] = 'DENY';
+  }
   metLokaalSessieCookie(res, finalHeaders);
   res.writeHead(status, finalHeaders);
   createReadStream(file).on('error', () => res.destroy()).pipe(res);
@@ -442,7 +452,7 @@ const JURIDISCHE_PADEN = new Set(['/privacy', '/terms']);
 // Nooit publiceren, ook niet als ze per ongeluk in de build belanden: audit-uitvoer, sourcemaps, dotfiles — en sinds SEC-002
 // (http-rand-04) ook verborgen MAPPEN, op het gedecodeerde pad: VERBORGEN_STATISCH in server/platform/statisch-pad.ts.
 
-async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, url: URL, root: string, spa: boolean, csp: string, systeemPadControle = true, lokaal = false) {
+async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, url: URL, root: string, spa: boolean, csp: string, systeemPadControle = true, lokaal = false, extraHtmlKoppen?: Readonly<Record<string, string>>) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return sendText(res, 405, 'Method not allowed');
   // SEC-002 (http-rand-04): ÉÉN keer decoderen en normaliseren (server/platform/statisch-pad.ts); elke beslissing hieronder én het
   // bestand zelf komen uit dat ene resultaat — vroeger besliste de poort op het ruwe pad («/assets/%74ech/…» was geen techbundel).
@@ -460,7 +470,8 @@ async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, 
     if (await serveFile(req, res, file, csp, false, TECH_ASSET_KOPPEN)) return;
     return send(res, 404, { 'Content-Type': 'text/plain; charset=utf-8', ...TECH_ASSET_KOPPEN }, 'Niet gevonden');
   }
-  if (await serveFile(req, res, file, csp, immutable)) return;
+  const htmlKoppen = path.extname(file).toLowerCase() === '.html' ? extraHtmlKoppen : undefined;
+  if (await serveFile(req, res, file, csp, immutable, htmlKoppen)) return;
   const plaatsMatch = spa ? PLAATS_TEKEN_PAD.exec(doel.pad) : null;
   if (plaatsMatch && await serveFile(req, res, path.join(PLAATS_TEKENS_DIR, plaatsMatch[1]), csp, true)) return;
   // SPA-fallback: alleen voor "pagina"-paden zonder extensie (tabpaden zoals /inbox).
@@ -468,7 +479,7 @@ async function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, 
     // SITE-001 (пункт 15): адреса, якої застосунок не знає (та сама перевірка, що в оглядачі), — код 404 замість «м'якої» 200.
     // DOMEIN-001: на власному домені невідомі шляхи вже відсіяно (onbekendEigenDomeinPad). · Eigen domein: al gecontroleerd.
     const status = systeemPadControle && onbekendAppPad(root, String(req.headers.host || ''), url) ? 404 : 200;
-    if (await serveFile(req, res, path.join(root, 'index.html'), csp, false, undefined, status)) return;
+    if (await serveFile(req, res, path.join(root, 'index.html'), csp, false, extraHtmlKoppen, status)) return;
   }
   return sendText(res, 404, 'Niet gevonden');
 }
@@ -1367,7 +1378,23 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     const timingMag = Number(response.statusCode) < 400 && !STRIKTE_LIMIETEN.some(([patroon]) => patroon.test(apiUrl.pathname));
     return writeRouterResponse(res, { ...response, headers: { ...(timingMag ? { 'Server-Timing': `app;dur=${duur}` } : {}), ...(response.headers || {}) } }, req);
   }
-  return serveStatic(req, res, url, DIST_DIR, true, lokaalPreview ? LOCAL_PREVIEW_CSP : APP_CSP, !lokaalPreview, lokaalPreview);
+  const basisCsp = lokaalPreview ? LOCAL_PREVIEW_CSP : APP_CSP;
+  if (
+    url.searchParams.get('sb_edit') === '1' &&
+    String(req.headers['sec-fetch-dest'] || '').toLowerCase() === 'iframe' &&
+    (APP_HOSTS.has(host) || lokaalPreview) &&
+    (await aanmeldingEcht(req.headers))
+  ) {
+    const poortDeel = PUBLIC_DOMAIN !== 'tarasevych.com' ? (/:\d+$/.exec(String(req.headers.host || ''))?.[0] || '') : '';
+    const studioOorsprong = lokaalPreview ? "'self'" : `https://${SERVICE_HOSTS.hub}${poortDeel}`;
+    const sbCsp = basisCsp.replace("frame-ancestors 'none'", `frame-ancestors ${studioOorsprong}`);
+    return serveStatic(req, res, url, DIST_DIR, true, sbCsp, !lokaalPreview, lokaalPreview, {
+      'X-Frame-Options': '',
+      'Cache-Control': 'private, no-store',
+      Vary: 'Cookie, Sec-Fetch-Dest',
+    });
+  }
+  return serveStatic(req, res, url, DIST_DIR, true, basisCsp, !lokaalPreview, lokaalPreview);
 }
 
 export function createServer() {

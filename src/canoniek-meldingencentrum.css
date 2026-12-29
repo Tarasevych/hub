@@ -49,6 +49,7 @@
    betekent; per melding «Відкрити» en «Очистити» als tekstknoppen; onderaan «Очистити все тут» en «Усі сповіщення». */
 .menu-badge[data-klik='ja']{pointer-events:auto;cursor:pointer}
 .menu-badge[data-klik='ja']::before{content:'';position:absolute;inset:-8px}
+.canonical-chrome .canonical-service-button .menu-badge[data-klik='ja']::before,.canonical-chrome .canonical-local-page-button .menu-badge[data-klik='ja']::before{inset:-1px}
 .menu-bellen .menu-bellen-uitleg{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .menu-bellen .menu-bellen-uitleg.is-open{position:static;width:auto;height:auto;margin:0 2px 8px;padding:8px 10px;overflow:visible;clip:auto;white-space:normal;border:1px solid color-mix(in srgb,var(--accent) 26%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--accent) 7%,var(--surface));color:var(--muted);font-size:12px;line-height:1.4}
 .menu-bellen .menu-bel{grid-template-columns:34px minmax(0,1fr)}

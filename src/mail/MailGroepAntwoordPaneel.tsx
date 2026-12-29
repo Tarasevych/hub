@@ -1,4 +1,4 @@
-// Гнучкий композитор групової/комбінованої/персональної відповіді з урахуванням лімітів провайдерів, без підмін та зі згортанням (MAILGROEP-002).
+// Гнучкий редактор групової/комбінованої/персональної відповіді з урахуванням лімітів провайдерів, без підмін та зі згортанням (MAILGROEP-002).
 // Підтримує кошик відповіді (antwoordMandje), згортальні акордеони груп/підгруп, комбінований вибір отримувачів з різних груп і окремих листів,
 // дедуплікацію email, українські ролі (Кому / Копія / Приховано), drop-зону data-mail-drop-antwoord та (i) підказку відключеного каналу.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -958,7 +958,7 @@ export default function MailGroepAntwoordPaneel({
             <div className="mail-antwoord-sectie-kop">
               <button
                 type="button"
-                className="mail-antwoord-hoofdkop-knop"
+                className="mail-antwoord-hoofdkop-actie"
                 aria-expanded={!ingeklapteHoofdSecties.ontvangers}
                 data-antwoord-sectie-toggle="ontvangers"
                 onClick={() => wisselHoofdSectie('ontvangers')}
@@ -1220,7 +1220,7 @@ export default function MailGroepAntwoordPaneel({
                                     ) : (
                                       <button
                                         type="button"
-                                        className="mail-antwoord-bewerk-email-knop"
+                                        className="mail-antwoord-bewerk-email-veld"
                                         data-antwoord-bewerk-email={k.email}
                                         title={t('Натисніть, щоб виправити email', 'Klik om e-mailadres te wijzigen')}
                                         onClick={(e) => {
@@ -1273,7 +1273,7 @@ export default function MailGroepAntwoordPaneel({
                                       </div>
                                       <button
                                         type="button"
-                                        className="mail-antwoord-verwijder-knop"
+                                        className="mail-antwoord-verwijder-actie"
                                         data-antwoord-verwijder-ontvanger={k.email}
                                         aria-label={t(`Видалити ${effEmail}`, `${effEmail} verwijderen`)}
                                         title={t('Видалити зі списку', 'Uit lijst verwijderen')}
@@ -1403,7 +1403,7 @@ export default function MailGroepAntwoordPaneel({
                                     ) : (
                                       <button
                                         type="button"
-                                        className="mail-antwoord-bewerk-email-knop"
+                                        className="mail-antwoord-bewerk-email-veld"
                                         data-antwoord-bewerk-email={k.email}
                                         title={t('Натисніть, щоб виправити email', 'Klik om e-mailadres te wijzigen')}
                                         onClick={(e) => {
@@ -1436,7 +1436,7 @@ export default function MailGroepAntwoordPaneel({
                                       </div>
                                       <button
                                         type="button"
-                                        className="mail-antwoord-verwijder-knop"
+                                        className="mail-antwoord-verwijder-actie"
                                         data-antwoord-verwijder-ontvanger={k.email}
                                         aria-label={t(`Видалити ${effEmail}`, `${effEmail} verwijderen`)}
                                         title={t('Видалити зі списку', 'Uit lijst verwijderen')}
@@ -1590,7 +1590,7 @@ export default function MailGroepAntwoordPaneel({
                 ) : (
                   <button
                     type="button"
-                    className="mail-antwoord-extra-knop"
+                    className="mail-antwoord-extra-pil"
                     data-antwoord-extra-toggle="1"
                     onClick={() => setToonExtraAdressen(true)}
                   >
@@ -1606,7 +1606,7 @@ export default function MailGroepAntwoordPaneel({
             <div className="mail-antwoord-sectie-kop">
               <button
                 type="button"
-                className="mail-antwoord-hoofdkop-knop"
+                className="mail-antwoord-hoofdkop-actie"
                 aria-expanded={!ingeklapteHoofdSecties.afzender}
                 data-antwoord-sectie-toggle="afzender"
                 onClick={() => wisselHoofdSectie('afzender')}
@@ -1802,7 +1802,7 @@ export default function MailGroepAntwoordPaneel({
             <div className="mail-antwoord-sectie-kop">
               <button
                 type="button"
-                className="mail-antwoord-hoofdkop-knop"
+                className="mail-antwoord-hoofdkop-actie"
                 aria-expanded={vluchtplanOpen}
                 data-antwoord-sectie-toggle="vluchtplan"
                 onClick={() => wisselHoofdSectie('vluchtplan')}

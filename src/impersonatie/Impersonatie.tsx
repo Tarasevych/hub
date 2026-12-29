@@ -4,7 +4,7 @@
 //  - ImpersonatieGebruiker (voor ELKE gebruiker): verzoek «Дозволити / Відхилити» met wie, waarom, hoe lang en wat zichtbaar is;
 //    zolang iemand meekijkt een rode pil linksonder; venster «Хто зараз має доступ до мого облікового запису» met «Завершити негайно» en het
 //    journaal van wat de beheerder deed. «Дозволити» vraagt een verse passkey/code (client.ts opent dat venster bij STEP_UP_STRONG_REQUIRED).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Eye, EyeOff, ScrollText, ShieldAlert, X } from 'lucide-react';
 import { Venster } from '../platform/vensters';
@@ -145,16 +145,29 @@ export function ImpersonatieGebruiker() {
   const [journaal, setJournaal] = useState('');
   const [, setTik] = useState(0);
   const zet = (d: { open?: ImpSessie[]; recent?: ImpSessie[] }) => { setOpen(d.open ?? []); setRecent(d.recent ?? []); };
-  const laad = () => { if (!zijbalkServerDienst() || leesStaat()) return Promise.resolve(); return api.post('/api/impersonatie/voor-mij', body()).then((r) => zet(r.data || {}), () => undefined); };
+  const inVluchtRef = useRef<Promise<unknown> | null>(null);
+  const laatsteLaadRef = useRef(0);
+  const laad = (forceer = false) => {
+    const dienst = zijbalkServerDienst();
+    if (!dienst || dienst === 'anon' || dienst.startsWith('anon:') || leesStaat()) return Promise.resolve();
+    if (inVluchtRef.current) return inVluchtRef.current;
+    if (!forceer && Date.now() - laatsteLaadRef.current < 25_000) return Promise.resolve();
+    laatsteLaadRef.current = Date.now();
+    const p = api.post('/api/impersonatie/voor-mij', body()).then((r) => zet(r.data || {}), () => undefined).finally(() => {
+      if (inVluchtRef.current === p) inVluchtRef.current = null;
+    });
+    inVluchtRef.current = p;
+    return p;
+  };
   useEffect(() => {
     let laatsteDienst = '';
-    const wijz = () => { const d = zijbalkServerDienst(); if (d !== laatsteDienst) { laatsteDienst = d; if (d) void laad(); else zet({}); } };
+    const wijz = () => { const d = zijbalkServerDienst(); if (d !== laatsteDienst) { laatsteDienst = d; if (d && d !== 'anon' && !d.startsWith('anon:')) void laad(true); else zet({}); } };
     const weg = abonneerZijbalk(wijz); wijz();
-    const i = window.setInterval(() => { if (!document.hidden) void laad(); }, 30_000);
+    const i = window.setInterval(() => { if (!document.hidden) void laad(); }, 60_000);
     const zicht = () => { if (!document.hidden) void laad(); };
     document.addEventListener('visibilitychange', zicht);
     const t = window.setInterval(() => setTik((x) => x + 1), 15_000);
-    const opToegang = () => { setToegang(true); void laad(); };
+    const opToegang = () => { setToegang(true); void laad(true); };
     window.addEventListener('mr-wie-heeft-toegang', opToegang);
     const hash = () => { if (/(^#|&)wie-heeft-toegang(&|$)/.test(location.hash)) opToegang(); };
     window.addEventListener('hashchange', hash);
@@ -164,7 +177,7 @@ export function ImpersonatieGebruiker() {
   const wacht = open.find((v) => v.status === 'wacht' && !verborgen.includes(v.id));
   const doe = async (pad: string, id: string, extra: Record<string, unknown> = {}) => {
     setBezig(id + pad); setMelding('');
-    try { await api.post(pad, { ...body(), id, ...extra }); await laad(); setMetActies(false); }
+    try { await api.post(pad, { ...body(), id, ...extra }); await laad(true); setMetActies(false); }
     catch (e) { setMelding(foutTekst(e, uk)); } finally { setBezig(''); }
   };
   const z = IMPERSONATIE_ZICHTBAAR[uk ? 'uk' : 'nl'];

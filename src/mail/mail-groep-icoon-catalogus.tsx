@@ -567,7 +567,7 @@ export function MailGroepIcoonKiezer({
         </button>
         <button
           type="button"
-          className="mail-icoon-upload-knop"
+          className="mail-icoon-upload-pil"
           onClick={() => fileRef.current?.click()}
         >
           <ImagePlus size={14} aria-hidden="true" />
@@ -576,7 +576,7 @@ export function MailGroepIcoonKiezer({
         {compact && (
           <button
             type="button"
-            className="mail-icoon-meer-knop"
+            className="mail-icoon-meer-pil"
             onClick={() => setUitgeklapt((v) => !v)}
           >
             <span>{uitgeklapt ? t('Згорнути список', 'Lijst inklappen') : t('Усі значки (200+)', 'Alle pictogrammen (200+)')}</span>

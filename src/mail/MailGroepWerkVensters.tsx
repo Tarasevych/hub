@@ -2022,7 +2022,7 @@ export default function MailGroepWerkVensters({
           onContextMenu={openRijCtx}
           onClick={(e) => {
             const el = e.target as HTMLElement;
-            if (e.defaultPrevented || el.closest('button,a,input,label,select,[role=menu],[role=menuitem],.mail-rij-sleep-greep,.mail-rij-avatar-knop,.mail-kanaal-info-knop')) return;
+            if (e.defaultPrevented || el.closest('button,a,input,label,select,[role=menu],[role=menuitem],.mail-rij-sleep-greep,.mail-rij-avatar-greep,.mail-kanaal-info-knop')) return;
             const nativeSel = typeof window.getSelection === 'function' ? String(window.getSelection()?.toString() || '').trim() : '';
             if (nativeSel.length > 1) return;
             if (e.ctrlKey || e.metaKey || e.shiftKey) {
@@ -2035,7 +2035,7 @@ export default function MailGroepWerkVensters({
           }}
           onPointerDown={(e) => {
             if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
-            if ((e.target as HTMLElement | null)?.closest('button,a,.mail-rij-sleep-greep,.mail-rij-avatar-knop')) return;
+            if ((e.target as HTMLElement | null)?.closest('button,a,.mail-rij-sleep-greep,.mail-rij-avatar-greep')) return;
             const batch = geselecteerd && selZichtbaar.length > 1 ? lijstVoorShift.filter((x) => selSet.has(x.id)) : [b];
             const meta = verzamelMetaVoorIds(batch.map((x) => x.id));
             startAanraakRijHoldSleep(e, {
@@ -2144,7 +2144,7 @@ export default function MailGroepWerkVensters({
 
           <button
             type="button"
-            className={geselecteerd ? 'mail-rij-avatar-knop is-geselecteerd' : 'mail-rij-avatar-knop'}
+            className={geselecteerd ? 'mail-rij-avatar-greep is-geselecteerd' : 'mail-rij-avatar-greep'}
           style={{ backgroundColor: geselecteerd ? undefined : avBg }}
           aria-pressed={geselecteerd}
           aria-label={`${t('Вибрати лист', 'Bericht selecteren')}: ${b.onderwerp || b.id}`}
@@ -2216,7 +2216,7 @@ export default function MailGroepWerkVensters({
               {heeftEnigeBijlage ? (
                 <button
                   type="button"
-                  className={`mail-bijlage-speld-knop is-mini${rijBijlagenOpen ? ' is-open' : ''}`}
+                  className={`mail-bijlage-speld-pil is-mini${rijBijlagenOpen ? ' is-open' : ''}`}
                   data-wv-speld-toggle="1"
                   aria-expanded={rijBijlagenOpen}
                   aria-label={rijBijlagenOpen ? t('Згорнути вкладення', 'Bijlagen inklappen') : t('Показати вкладення', 'Bijlagen tonen')}
@@ -2384,7 +2384,7 @@ export default function MailGroepWerkVensters({
                 taal={taal}
                 weergave="icoon"
                 icoonMaat={13}
-                className="mail-row-tweede-rij-knop is-eerste-tweede-rij mail-wv-rij-antwoord-knop"
+                className="mail-row-tweede-rij-knop is-eerste-tweede-rij mail-wv-rij-antwoord-actie"
                 actiefInMandje={staat.antwoordMandje.berichtIds.includes(b.id)}
                 knopTitel={t('Відповісти або переслати лист', 'Bericht beantwoorden of doorsturen')}
                 menuTitel={b.onderwerp || groep.naam}
@@ -2477,7 +2477,7 @@ export default function MailGroepWerkVensters({
 
               <button
                 type="button"
-                className="mail-row-tweede-rij-knop mail-wv-mini-open-knop"
+                className="mail-row-tweede-rij-knop mail-wv-mini-open-actie"
                 data-tweede-rij="1"
                 data-row-eigen="true"
                 data-tooltip={t('Винести цей лист в окреме мале вікно', 'Dit bericht in een eigen venster openen')}
@@ -2820,7 +2820,7 @@ export default function MailGroepWerkVensters({
           {isVastgehoudenStrook && (
             <button
               type="button"
-              className="mail-sleep-annuleer-knop"
+              className="mail-sleep-annuleer-pil"
               onClick={() => mailGroepenWerkruimteBeheer.wisVastgehoudenSleep()}
             >
               × {t('Скасувати', 'Annuleren')}
@@ -3988,7 +3988,7 @@ export default function MailGroepWerkVensters({
                   knopTekst={selZichtbaar.length > 0 ? String(selZichtbaar.length) : undefined}
                   knopTitel={t('Відповісти, переслати або додати групу до відповіді', 'Beantwoorden, doorsturen of toevoegen')}
                   menuTitel={groep.naam}
-                  className="mail-wv-icoon-knop is-primair-icoon mail-wv-antwoord-knop"
+                  className="mail-wv-icoon-actie is-primair-icoon mail-wv-antwoord-actie"
                   actiefInMandje={inMandje}
                   dataAttributen={{ 'data-mail-wv-antwoord-groep': gid }}
                   opties={[
@@ -4029,7 +4029,7 @@ export default function MailGroepWerkVensters({
                     {
                       id: 'antwoord-groep',
                       label: t('Відповісти цій групі', 'Deze groep beantwoorden'),
-                      sublabel: t('У нижньому терміналі', 'In onderste terminal'),
+                      sublabel: t('У нижній панелі', 'In onderste paneel'),
                       icoon: 'antwoord-groep',
                       scheiderErvoor: selZichtbaar.length > 0,
                       opKlik: () =>
@@ -4043,7 +4043,7 @@ export default function MailGroepWerkVensters({
                     },
                     {
                       id: 'componist',
-                      label: t('Розширений композитор відповіді…', 'Gecombineerde groepscomponist…'),
+                      label: t('Розширений редактор відповіді…', 'Gecombineerde groepsbewerker…'),
                       icoon: 'componist',
                       opKlik: () => mailGroepenWerkruimteBeheer.openAntwoord(gid),
                     },
@@ -4062,7 +4062,7 @@ export default function MailGroepWerkVensters({
                     },
                     {
                       id: 'doorsturen-sectie',
-                      label: t('Переслати дайджест групи…', 'Groepsoverzicht doorsturen…'),
+                      label: t('Переслати підбірку групи…', 'Groepsoverzicht doorsturen…'),
                       icoon: 'doorsturen-sectie',
                       opKlik: () =>
                         openOpstelDoorsturenSectie({
@@ -4088,7 +4088,7 @@ export default function MailGroepWerkVensters({
                   <div className="mail-wv-menu-wrap mail-verplaats-menu">
                     <button
                       type="button"
-                      className={staat.actiefMenuId === groepMenuKey ? 'mail-wv-icoon-knop active' : 'mail-wv-icoon-knop'}
+                      className={staat.actiefMenuId === groepMenuKey ? 'mail-wv-icoon-actie active' : 'mail-wv-icoon-actie'}
                       title={t('У групу… (перемістити або додати)', 'Naar groep… (verplaatsen of toevoegen)')}
                       aria-label={t('У групу…', 'Naar groep…')}
                       onClick={() => {
@@ -4199,7 +4199,7 @@ export default function MailGroepWerkVensters({
                 <div className="mail-wv-menu-wrap mail-kopieer-menu">
                   <button
                     type="button"
-                    className={staat.actiefMenuId === actiesMenuKey ? 'mail-wv-icoon-knop active' : 'mail-wv-icoon-knop'}
+                    className={staat.actiefMenuId === actiesMenuKey ? 'mail-wv-icoon-actie active' : 'mail-wv-icoon-actie'}
                     title={t('Більше дій', 'Meer acties')}
                     aria-label={t('Більше дій', 'Meer acties')}
                     onClick={() => {
@@ -4451,7 +4451,7 @@ export default function MailGroepWerkVensters({
 
                 <button
                   type="button"
-                  className="mail-wv-icoon-knop"
+                  className="mail-wv-icoon-actie"
                   data-mail-wv-vouw-alles="1"
                   disabled={!kanVouwen}
                   title={vouwAllesDicht ? t('Розгорнути всі підгрупи й розділи', 'Alle subgroepen uitklappen') : t('Згорнути всі підгрупи й розділи', 'Alle subgroepen inklappen')}
@@ -4474,7 +4474,7 @@ export default function MailGroepWerkVensters({
 
                 <button
                   type="button"
-                  className="mail-wv-icoon-knop"
+                  className="mail-wv-icoon-actie"
                   title={t('Налаштування групи (назва, значок, колір, правила)', 'Groep instellen')}
                   aria-label={t('Налаштування групи', 'Groep instellen')}
                   onClick={() => mailGroepenWerkruimteBeheer.openBewerker(groep, groep.ouderGroepId)}
@@ -4883,7 +4883,7 @@ export default function MailGroepWerkVensters({
                                 },
                                 {
                                   id: 'doorsturen-sectie',
-                                  label: t('Переслати весь розділ (дайджест)…', 'Hele sectie doorsturen…'),
+                                  label: t('Переслати весь розділ (підбірку)…', 'Hele sectie doorsturen…'),
                                   icoon: 'doorsturen-sectie',
                                   opKlik: () =>
                                     openOpstelDoorsturenSectie({
@@ -5086,7 +5086,7 @@ export default function MailGroepWerkVensters({
                               },
                               {
                                 id: 'doorsturen-sectie',
-                                label: t('Переслати весь розділ (дайджест)…', 'Hele sectie doorsturen…'),
+                                label: t('Переслати весь розділ (підбірку)…', 'Hele sectie doorsturen…'),
                                 icoon: 'doorsturen-sectie',
                                 scheiderErvoor: true,
                                 opKlik: () =>
@@ -5317,7 +5317,7 @@ export default function MailGroepWerkVensters({
                   knopTekst={t('Відповісти', 'Beantwoorden')}
                   knopTitel={t('Відповісти, переслати або додати до відповіді', 'Beantwoorden, doorsturen of toevoegen')}
                   menuTitel={mv.titel}
-                  className="mail-groep-actie-primair is-compact mail-wv-antwoord-knop"
+                  className="mail-groep-actie-primair is-compact mail-wv-antwoord-actie"
                   actiefInMandje={mv.berichtIds.length > 0 && mv.berichtIds.every((id) => staat.antwoordMandje.berichtIds.includes(id))}
                   dataAttributen={{ 'data-mail-mini-antwoord': mv.vensterId }}
                   opties={[
@@ -5359,7 +5359,7 @@ export default function MailGroepWerkVensters({
                       id: 'doorsturen-bericht',
                       label: items.length === 1
                         ? t('Переслати лист…', 'Bericht doorsturen…')
-                        : t('Переслати розділ (дайджест)…', 'Sectie doorsturen…'),
+                        : t('Переслати розділ (підбірку)…', 'Sectie doorsturen…'),
                       icoon: items.length === 1 ? 'doorsturen-bericht' : 'doorsturen-sectie',
                       scheiderErvoor: true,
                       opKlik: () => {

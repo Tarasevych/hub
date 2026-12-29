@@ -17,6 +17,7 @@ import { emitCanonicalNotice } from './canoniek-meldingen';
 import { MENU_CATALOG, MENU_ICON_OPTIONS, MenuGlyph, TECH_MENU, TECH_NAAM, isSiteBeheer, localTabIcon } from './menu-voorkeuren';
 import { itemNaam } from './MenuIndelingInstellingen';
 import { menuWijzigen } from './menu-bewerken';
+import KeuzeMenu from './ontwerp/KeuzeMenu';
 import { techActief, useTech } from './tech/tech-opslag';
 import { useZijbalkVoorkeuren, zijbalkHuidigeRuimte, zijbalkKopieInRuimte } from './zijbalk-voorkeuren';
 
@@ -128,14 +129,28 @@ export default function SnelleToegangEditor({ tr, rechten }: { tr: Tr; rechten?:
           <span className='menu-snel-knoppen'>
             <button type='button' data-snel-omhoog={r.sleutel} disabled={i === 0} aria-label={tr(`Перемістити «${naam(r.item)}» раніше`, `«${naam(r.item)}» eerder zetten`)} onKeyDown={toetsen(r, i)} onClick={() => verplaats(r, i, -1, tr(`«${naam(r.item)}» переміщено раніше`, `«${naam(r.item)}» eerder gezet`))}><ArrowUp aria-hidden='true' /></button>
             <button type='button' data-snel-omlaag={r.sleutel} disabled={i === rijen.length - 1} aria-label={tr(`Перемістити «${naam(r.item)}» пізніше`, `«${naam(r.item)}» later zetten`)} onKeyDown={toetsen(r, i)} onClick={() => verplaats(r, i, 1, tr(`«${naam(r.item)}» переміщено пізніше`, `«${naam(r.item)}» later gezet`))}><ArrowDown aria-hidden='true' /></button>
-            <select data-snel-icoon={r.sleutel} value={r.icoon || ''} aria-label={tr(`Іконка «${naam(r.item)}»`, `Icoon van «${naam(r.item)}»`)} onChange={(e) => doe(itemIcoonZetten(v, r.sleutel, e.target.value || undefined), tr(`Іконку «${naam(r.item)}» змінено`, `Icoon van «${naam(r.item)}» gewijzigd`))}>
-              <option value=''>{tr('Стандартна іконка', 'Standaardicoon')}</option>
-              {MENU_ICON_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o[lang]}</option>)}
-            </select>
-            <select data-snel-kleur={r.sleutel} value={r.accent === standaardKleur(r) && !heeftEigenKleur(v, r) ? '' : r.accent} aria-label={tr(`Колір «${naam(r.item)}»`, `Kleur van «${naam(r.item)}»`)} onChange={(e) => doe(itemKleurZetten(v, r.sleutel, (e.target.value || undefined) as Accent | undefined), tr(`Колір «${naam(r.item)}» змінено`, `Kleur van «${naam(r.item)}» gewijzigd`))}>
-              <option value=''>{tr(`Колір розділу (${kleurLabel(standaardKleur(r), lang)})`, `Kleur van het onderdeel (${kleurLabel(standaardKleur(r), lang)})`)}</option>
-              {ACCENTEN.map((k) => <option key={k} value={k}>{kleurLabel(k, lang)}</option>)}
-            </select>
+            <KeuzeMenu
+              compact
+              value={r.icoon || ''}
+              ariaLabel={tr(`Іконка «${naam(r.item)}»`, `Icoon van «${naam(r.item)}»`)}
+              selectProps={{ 'data-snel-icoon': r.sleutel }}
+              onChange={(val) => doe(itemIcoonZetten(v, r.sleutel, val || undefined), tr(`Іконку «${naam(r.item)}» змінено`, `Icoon van «${naam(r.item)}» gewijzigd`))}
+              options={[
+                { value: '', label: tr('Стандартна іконка', 'Standaardicoon') },
+                ...MENU_ICON_OPTIONS.map((o) => ({ value: o.id, label: o[lang] })),
+              ]}
+            />
+            <KeuzeMenu
+              compact
+              value={r.accent === standaardKleur(r) && !heeftEigenKleur(v, r) ? '' : r.accent}
+              ariaLabel={tr(`Колір «${naam(r.item)}»`, `Kleur van «${naam(r.item)}»`)}
+              selectProps={{ 'data-snel-kleur': r.sleutel }}
+              onChange={(val) => doe(itemKleurZetten(v, r.sleutel, (val || undefined) as Accent | undefined), tr(`Колір «${naam(r.item)}» змінено`, `Kleur van «${naam(r.item)}» gewijzigd`))}
+              options={[
+                { value: '', label: tr(`Колір розділу (${kleurLabel(standaardKleur(r), lang)})`, `Kleur van het onderdeel (${kleurLabel(standaardKleur(r), lang)})`) },
+                ...ACCENTEN.map((k) => ({ value: k, label: kleurLabel(k, lang) })),
+              ]}
+            />
             {kanDeel && <button type='button' data-snel-deel={r.sleutel} title={ruimte === 'technisch' ? tr('Розмістити ярлик у звичайній частині меню', 'Snelkoppeling in gebruikersdeel plaatsen') : tr('Розмістити ярлик у технічній частині меню', 'Snelkoppeling in technisch deel plaatsen')} aria-label={ruimte === 'technisch' ? tr(`Розмістити ярлик «${naam(r.item)}» у звичайній частині меню`, `Snelkoppeling «${naam(r.item)}» in gebruikersdeel plaatsen`) : tr(`Розмістити ярлик «${naam(r.item)}» у технічній частині меню`, `Snelkoppeling «${naam(r.item)}» in technisch deel plaatsen`)} onClick={() => plaatsElders(r)}><FolderInput aria-hidden='true' /></button>}
             <button type='button' className='menu-snel-weg' data-snel-weg={r.sleutel} aria-label={tr(`Прибрати «${naam(r.item)}» зі швидкого доступу`, `«${naam(r.item)}» uit de snelle toegang halen`)} onClick={() => doe(snelWeg(v, basis, r.sleutel), tr(`«${naam(r.item)}» прибрано зі швидкого доступу`, `«${naam(r.item)}» uit de snelle toegang gehaald`))}><Trash2 aria-hidden='true' /></button>
           </span>
@@ -145,10 +160,20 @@ export default function SnelleToegangEditor({ tr, rechten }: { tr: Tr; rechten?:
     </ul>
     <div className='menu-snel-toevoegen'>
       <label><span>{tr('Додати пункт', 'Item toevoegen')}</span>
-        <select data-snel-nieuw value={nieuw} onChange={(e) => setNieuw(e.target.value)}>
-          <option value=''>{tr('— виберіть —', '— kies —')}</option>
-          {kandidaten.map((item) => <option key={item} value={item}>{naam(item)}{isYarlyk(item) && ruimte === 'gebruiker' ? ` — ${tr('Технічний профіль', 'Technisch profiel')}` : ''}</option>)}
-        </select>
+        <KeuzeMenu
+          breed
+          value={nieuw}
+          ariaLabel={tr('Додати пункт', 'Item toevoegen')}
+          selectProps={{ 'data-snel-nieuw': '' }}
+          onChange={setNieuw}
+          options={[
+            { value: '', label: tr('— виберіть —', '— kies —') },
+            ...kandidaten.map((item) => ({
+              value: item,
+              label: `${naam(item)}${isYarlyk(item) && ruimte === 'gebruiker' ? ` — ${tr('Технічний профіль', 'Technisch profiel')}` : ''}`,
+            })),
+          ]}
+        />
       </label>
       <button type='button' className='settings-primary' data-snel-toevoegen disabled={!nieuw} onClick={toevoegen}><Plus aria-hidden='true' />{tr('Додати', 'Toevoegen')}</button>
       <button type='button' data-snel-standaard disabled={rijen.length === 0} onClick={() => menuWijzigen(snelbalkTerugzetten(v, basis), tr('Швидкий доступ повернуто до стандарту', 'Snelle toegang teruggezet naar de standaard'), lang)}><RotateCcw aria-hidden='true' />{tr('Скинути до стандарту', 'Terug naar standaard')}</button>

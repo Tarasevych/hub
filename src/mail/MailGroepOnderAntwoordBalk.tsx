@@ -1,6 +1,7 @@
-// Вбудований нижній термінал швидкої групової та індивідуальної відповіді (MAILGROEP-002).
+// Вбудована нижня панель швидкої групової та індивідуальної відповіді (MAILGROEP-002).
 // Рендериться внизу кожного вікна групи, міні-вікна та внизу відкритого листа без дублювань і тегу нижнього колонтитула.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
 import {
   Check,
   ChevronDown,
@@ -1338,15 +1339,13 @@ export default function MailGroepOnderAntwoordBalk({
         </button>
 
         {groep && opOpenVolledigPaneel && (
-          <button
-            type="button"
-            className="mail-wv-icoon-knop mail-onder-antwoord-meer-knop"
-            title={t('Розширений композитор отримувачів і груп', 'Gecombineerde groepscomponist openen')}
-            aria-label={t('Розширений композитор групи', 'Gecombineerde groepscomponist')}
+          <IcoonActieKnop
+            icoon={<PenLine size={13} aria-hidden="true" />}
+            label={t('Розширений редактор отримувачів і груп', 'Gecombineerde groepscomponist openen')}
+            ariaLabel={t('Розширений редактор групи', 'Gecombineerde groepscomponist')}
+            className="mail-wv-icoon-actie mail-onder-antwoord-meer-actie"
             onClick={() => opOpenVolledigPaneel(doelGroepObj?.id || groep.id)}
-          >
-            <PenLine size={13} aria-hidden="true" />
-          </button>
+          />
         )}
       </div>
     );
@@ -1465,18 +1464,16 @@ export default function MailGroepOnderAntwoordBalk({
             </button>
           )}
 
-          <button
-            type="button"
-            className="mail-wv-icoon-knop"
-            title={t('Згорнути панель набору', 'Inklappen')}
-            aria-label={t('Згорнути термінал відповіді', 'Antwoordbalk inklappen')}
+          <IcoonActieKnop
+            icoon={<ChevronDown size={14} aria-hidden="true" />}
+            label={t('Згорнути панель набору', 'Inklappen')}
+            ariaLabel={t('Згорнути панель відповіді', 'Antwoordbalk inklappen')}
+            className="mail-wv-icoon-actie"
             onClick={() => {
               mailVerenigdConceptBeheer.flushAlleNaarServer();
               setOpen(false);
             }}
-          >
-            <ChevronDown size={14} aria-hidden="true" />
-          </button>
+          />
         </div>
       </div>
 

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { MailAttachment } from './MailBijlageVoorbeeld';
+import KeuzeMenu from './ontwerp/KeuzeMenu';
 import {
   bewaarBijlageInServerOpslag,
   downloadBlobLokaal,
@@ -560,7 +561,7 @@ export function MailBijlageOpslaanKiezer({
           <div className="mail-opslaan-snelkeuze">
             <button
               type="button"
-              className="mail-opslaan-secundair-knop"
+              className="mail-opslaan-secundair-actie"
               onClick={() => setActiefTab('server')}
             >
               <Server size={13} aria-hidden="true" />
@@ -568,7 +569,7 @@ export function MailBijlageOpslaanKiezer({
             </button>
             <button
               type="button"
-              className="mail-opslaan-secundair-knop"
+              className="mail-opslaan-secundair-actie"
               onClick={() => setActiefTab('extern')}
             >
               <Cloud size={13} aria-hidden="true" />
@@ -613,7 +614,7 @@ export function MailBijlageOpslaanKiezer({
             </nav>
             <button
               type="button"
-              className="mail-opslaan-nieuw-map-knop"
+              className="mail-opslaan-nieuw-map-actie"
               data-opslaan-nieuwe-map="server"
               title={t('Створити нову теку тут', 'Nieuwe map aanmaken')}
               onClick={() => setNieuweMapOpen((v) => !v)}
@@ -696,13 +697,19 @@ export function MailBijlageOpslaanKiezer({
         <div className="mail-opslaan-paneel" data-opslaan-paneel="extern">
           {externOpties.length > 0 ? (
             <>
-              <label className="mail-opslaan-account-kiezer">
+              <div className="mail-opslaan-account-kiezer">
                 <span>{t('Підключений диск і акаунт', 'Gekoppelde schijf en account')}</span>
-                <select
-                  data-opslaan-extern-account="1"
+                <KeuzeMenu
+                  breed
+                  compact
+                  ariaLabel={t('Підключений диск і акаунт', 'Gekoppelde schijf en account')}
+                  selectProps={{ 'data-opslaan-extern-account': '1' }}
                   value={actieveExtern?.sleutel || ''}
-                  onChange={(e) => {
-                    const nextKey = e.target.value;
+                  options={externOpties.map((opt) => ({
+                    value: opt.sleutel,
+                    label: `${opt.aanbiederNaam} · ${opt.label}${opt.email && opt.email !== opt.label ? ` (${opt.email})` : ''}`,
+                  }))}
+                  onChange={(nextKey) => {
                     setGekozenExternSleutel(nextKey);
                     const opt = externOpties.find((o) => o.sleutel === nextKey);
                     if (opt?.bronSoort === 'google-drive') {
@@ -710,14 +717,8 @@ export function MailBijlageOpslaanKiezer({
                       void laadDriveMappen(opt.accountId, 'root');
                     }
                   }}
-                >
-                  {externOpties.map((opt) => (
-                    <option key={opt.sleutel} value={opt.sleutel}>
-                      {opt.aanbiederNaam} · {opt.label}{opt.email && opt.email !== opt.label ? ` (${opt.email})` : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                />
+              </div>
 
               {actieveExtern?.bronSoort === 'google-drive' ? (
                 <>

@@ -33,7 +33,7 @@ export default function MenuInstellingenVenster({ lang, modus, onModus, onBewerk
     ['open', tr('Завжди розгорнута', 'Altijd uitgeklapt'), tr('Меню зливається зі сторінкою, як у Google', 'Het menu loopt naadloos over in de pagina, zoals bij Google'), PanelLeftOpen],
     ['dicht', tr('Завжди згорнута', 'Altijd ingeklapt'), tr('Лише іконки, без розгортання', 'Alleen iconen, zonder openklappen'), PanelLeftClose],
   ];
-  return <Venster id='menu-instellingen' titel={tr('Налаштувати меню', 'Menu instellen')} breedte={560} onSluit={onSluit} lang={lang} className='menu-instellingen-venster'>
+  return <Venster id='menu-instellingen' titel={tr('Налаштувати меню', 'Menu instellen')} modaal={false} breedte={600} onSluit={onSluit} lang={lang} className='menu-instellingen-venster'>
     <div className='miv' data-menu-instellingen-venster>
       <div className='miv-tabs' role='tablist' aria-label={tr('Розділи налаштувань меню', 'Onderdelen van de menu-instellingen')} onKeyDown={pijl}>
         {tabs.map(([id, naam], i) => <button key={id} ref={(b) => { knoppen.current[i] = b; }} type='button' role='tab' id={`miv-tab-${id}`} aria-controls={`miv-paneel-${id}`} aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} className={tab === id ? 'actief' : ''} onClick={() => setTab(id)} data-miv-tab={id}>{naam}</button>)}
@@ -74,7 +74,57 @@ export default function MenuInstellingenVenster({ lang, modus, onModus, onBewerk
         </label>
       </div>}
       {tab === 'meer' && <div className='miv-paneel' role='tabpanel' id='miv-paneel-meer' aria-labelledby='miv-tab-meer'>
-        <p><BellRing aria-hidden='true' className='miv-inline' />{tr('Мітки сповіщень у меню, тихі години, смужка завантаження в кольорі розділу та підвантаження сторінок — на окремій сторінці налаштувань меню.', 'Meldingsbadges in het menu, stille uren, de laadbalk in de kleur van het onderdeel en vooraf laden — op de aparte pagina met menu-instellingen.')}</p>
+        <div className='zijbalk-meldingen-groep'>
+          <label className='zijbalk-schakel' data-miv-snel-schakel='meldingen-aan'>
+            <input type='checkbox' role='switch' checked={v.meldingen.aan} onChange={(e) => zetZijbalk((cur) => ({ ...cur, meldingen: { ...cur.meldingen, aan: e.target.checked } }))} />
+            <span className='zijbalk-schakel-spoor' aria-hidden='true'><i /></span>
+            <span>
+              <strong>{tr('Показувати індикатори сповіщень на пунктах меню', 'Meldingsindicatoren op menu-items tonen')}</strong>
+              <small>{tr('Лічильник або крапка біля розділів із непрочитаними подіями чи листами.', 'Teller of stip bij onderdelen met ongelezen gebeurtenissen of berichten.')}</small>
+            </span>
+          </label>
+          <label className='zijbalk-schakel' data-miv-snel-schakel='meldingen-bellen'>
+            <input type='checkbox' role='switch' disabled={!v.meldingen.aan} checked={v.meldingen.bellen} onChange={(e) => zetZijbalk((cur) => ({ ...cur, meldingen: { ...cur.meldingen, bellen: e.target.checked } }))} />
+            <span className='zijbalk-schakel-spoor' aria-hidden='true'><i /></span>
+            <span>
+              <strong>{tr('Спливна картка при наведенні на індикатор сповіщення', 'Pop-upkaart bij aanwijzen van de meldingsindicator')}</strong>
+              <small>{tr('Показує суть сповіщення при наведенні на кружечок індикатора, не перехоплюючи клік по розділу.', 'Toont de melding bij aanwijzen van de indicatorstip zonder de klik op het onderdeel te blokkeren.')}</small>
+            </span>
+          </label>
+          <label className='zijbalk-schakel' data-miv-snel-schakel='meldingen-knipperen'>
+            <input type='checkbox' role='switch' disabled={!v.meldingen.aan} checked={v.meldingen.knipperen} onChange={(e) => zetZijbalk((cur) => ({ ...cur, meldingen: { ...cur.meldingen, knipperen: e.target.checked } }))} />
+            <span className='zijbalk-schakel-spoor' aria-hidden='true'><i /></span>
+            <span>
+              <strong>{tr('М’який імпульс при новому сповіщенні', 'Zachte puls bij een nieuwe melding')}</strong>
+              <small>{tr('Коротко підсвічує нову подію поза тихими годинами.', 'Licht een nieuwe gebeurtenis kort uit buiten stille uren.')}</small>
+            </span>
+          </label>
+          <label className='zijbalk-schakel' data-miv-snel-schakel='meldingen-stil'>
+            <input type='checkbox' role='switch' disabled={!v.meldingen.aan} checked={v.meldingen.stil.aan} onChange={(e) => zetZijbalk((cur) => ({ ...cur, meldingen: { ...cur.meldingen, stil: { ...cur.meldingen.stil, aan: e.target.checked } } }))} />
+            <span className='zijbalk-schakel-spoor' aria-hidden='true'><i /></span>
+            <span>
+              <strong>{tr(`Тихі години (${v.meldingen.stil.van}–${v.meldingen.stil.tot})`, `Stille uren (${v.meldingen.stil.van}–${v.meldingen.stil.tot})`)}</strong>
+              <small>{tr('Вимикає миготіння та звукові нагадування в обраний час.', 'Schakelt knipperen en herinneringen uit in de gekozen periode.')}</small>
+            </span>
+          </label>
+          <label className='zijbalk-schakel' data-miv-snel-schakel='snelheid-voortgang'>
+            <input type='checkbox' role='switch' checked={v.snelheid.voortgang} onChange={(e) => zetZijbalk((cur) => ({ ...cur, snelheid: { ...cur.snelheid, voortgang: e.target.checked } }))} />
+            <span className='zijbalk-schakel-spoor' aria-hidden='true'><i /></span>
+            <span>
+              <strong>{tr('Смужка переходу в кольорі розділу', 'Voortgangsbalk in de kleur van het onderdeel')}</strong>
+              <small>{tr('Тонкий індикатор зверху екрана під час відкриття іншого піддомену.', 'Dunne voortgangsindicator bovenaan bij het openen van een ander subdomein.')}</small>
+            </span>
+          </label>
+          <label className='zijbalk-schakel' data-miv-snel-schakel='snelheid-vooruitladen'>
+            <input type='checkbox' role='switch' checked={v.snelheid.vooruitladen} onChange={(e) => zetZijbalk((cur) => ({ ...cur, snelheid: { ...cur.snelheid, vooruitladen: e.target.checked } }))} />
+            <span className='zijbalk-schakel-spoor' aria-hidden='true'><i /></span>
+            <span>
+              <strong>{tr('Попереднє підвантаження при наведенні курсора', 'Vooraf laden bij aanwijzen met de muis')}</strong>
+              <small>{tr('Прискорює відкриття розділу, на якому затримався курсор.', 'Versnelt het openen van het onderdeel waarop de aanwijzer even rust.')}</small>
+            </span>
+          </label>
+        </div>
+        <p><BellRing aria-hidden='true' className='miv-inline' />{tr('Детальний вибір категорій сповіщень, розклад тихих годин і розташування док-панелі — у повному розділі налаштувань меню.', 'Gedetailleerde categorieën, tijdschema voor stille uren en dockpositie — op de volledige pagina met menu-instellingen.')}</p>
         <a className='miv-hoofdknop' href={instellingenHref} data-zijbalk-instellingen-knop onClick={(e) => { onSluit(); onInstellingen(e); }}>{tr('Відкрити всі налаштування меню', 'Alle menu-instellingen openen')}</a>
       </div>}
     </div>

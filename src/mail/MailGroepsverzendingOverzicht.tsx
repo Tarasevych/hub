@@ -7,6 +7,7 @@ import { Venster, vensterBeheer } from '../platform/vensters';
 import type { MailGroepsverzendingKaart } from '../../shared/mail-groepering';
 import { MailGroepContextMenu, type ContextMenuStaat } from './mail-groep-contextmenu';
 import MailKanaalKenteken from './MailKanaalKenteken';
+import KeuzeMenu from '../ontwerp/KeuzeMenu';
 import {
   leesMailGroepApiFout,
   mailGroepenWerkruimteBeheer,
@@ -247,22 +248,22 @@ export default function MailGroepsverzendingOverzicht({ taal, verzending, groepN
                     }}
                   />
                 </label>
-                <select
+                <KeuzeMenu
                   value={statusFilter}
-                  aria-label={t('Фільтр статусу', 'Statusfilter')}
-                  onChange={(e) => {
-                    const st = e.target.value;
+                  ariaLabel={t('Фільтр статусу', 'Statusfilter')}
+                  options={[
+                    { value: '', label: t('Усі статуси', 'Alle statussen') },
+                    { value: 'verzonden', label: t('Надіслано', 'Verzonden') },
+                    { value: 'in_wachtrij', label: t('У черзі', 'In wachtrij') },
+                    { value: 'mislukt', label: t('Помилка', 'Mislukt') },
+                    { value: 'geannuleerd', label: t('Скасовано', 'Geannuleerd') },
+                  ]}
+                  onChange={(st) => {
                     setStatusFilter(st);
                     setPagina(0);
                     void laadOntvangers(0, zoek, st);
                   }}
-                >
-                  <option value="">{t('Усі статуси', 'Alle statussen')}</option>
-                  <option value="verzonden">{t('Надіслано', 'Verzonden')}</option>
-                  <option value="in_wachtrij">{t('У черзі', 'In wachtrij')}</option>
-                  <option value="mislukt">{t('Помилка', 'Mislukt')}</option>
-                  <option value="geannuleerd">{t('Скасовано', 'Geannuleerd')}</option>
-                </select>
+                />
               </div>
             </div>
 

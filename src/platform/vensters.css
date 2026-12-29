@@ -1,4 +1,4 @@
-﻿/* Vensterbeheer (vensters.tsx): één laag voor alle vensters, titelbalk met slepen, grootte, minimaliseren, dok aan een schermrand (zie onderaan).
+/* Vensterbeheer (vensters.tsx): één laag voor alle vensters, titelbalk met slepen, grootte, minimaliseren, dok aan een schermrand (zie onderaan).
    Kleuren uit het thema (canonical-chrome / index.css), met vaste terugvallers; tekst ≥ 4.5:1. */
 .venster-achter{position:fixed;inset:0;background:var(--overlay);backdrop-filter:blur(3px)}
 .venster{
@@ -27,7 +27,9 @@
 .venster-knoppen button:disabled{opacity:.4;cursor:not-allowed}
 .venster-knoppen svg{width:18px;height:18px}
 .venster-inhoud{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
-.venster-grootte{position:absolute;right:0;bottom:0;width:18px;height:18px;z-index:6;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,rgba(127,127,127,.55) 50%,rgba(127,127,127,.55) 60%,transparent 60%,transparent 70%,rgba(127,127,127,.55) 70%,rgba(127,127,127,.55) 80%,transparent 80%)}
+.venster-grootte{position:absolute;right:0;bottom:0;width:22px;height:22px;z-index:6;cursor:nwse-resize;touch-action:none;border-bottom-right-radius:inherit;background:transparent}
+.venster-grootte::after{content:'';position:absolute;right:8px;bottom:8px;width:10px;height:10px;border-right:2px solid color-mix(in srgb,var(--muted,#64748b) 42%,transparent);border-bottom:2px solid color-mix(in srgb,var(--muted,#64748b) 42%,transparent);border-bottom-right-radius:14px;pointer-events:none;transition:border-color .14s ease}
+.venster-grootte:hover::after{border-color:var(--venster-actief,#2563eb)}
 .venster-rand{position:absolute;z-index:5;touch-action:none}
 .venster-rand[data-richting=n]{top:0;left:14px;right:14px;height:7px;cursor:ns-resize}
 .venster-rand[data-richting=s]{bottom:0;left:14px;right:18px;height:7px;cursor:ns-resize}

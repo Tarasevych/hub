@@ -10,6 +10,7 @@ import { api } from '../platform/client';
 import { mailContext } from './api';
 import { afzenderBeeldenVergeten } from './afzender-beelden';
 import { MERK_BRON_TEKST } from '../../shared/merk-bron-tekst';
+import KeuzeMenu from '../ontwerp/KeuzeMenu';
 
 type Lang = 'uk' | 'nl';
 type Stand = {
@@ -79,15 +80,25 @@ export default function AfzenderBeeldInstellingen({ lang }: { lang: Lang }) {
     </label>
     {/* SEC-002 (post-06): logo van een ONBEKENDE afzender ophalen = de server vraagt het domein van die afzender iets; wie het domein
         beheert, ziet dan dat «iemand hier» zijn brief opende. Veilige keuze: «Вимкнено» (alleen bekende afzenders). */}
-    <label className='afz-beelden-keuze' data-afzender-onbekend-keuze>
+    <div className='afz-beelden-keuze' data-afzender-onbekend-keuze>
       <span><strong>{t(lang, 'Логотипи невідомих відправників', 'Logo\'s van onbekende afzenders')}</strong>
         <small>{t(lang, '«Вимкнено» (безпечно): логотип шукається лише для відомих відправників — з ваших контактів, тих, кому ви писали, і відомих сервісів. «Завжди (!)»: сервер звертається до домену будь-якого відправника; власник того домену може побачити, що лист відкрили на цьому сайті (це використовують для стеження).', '«Uit» (veilig): een logo wordt alleen gezocht voor bekende afzenders — uit uw contacten, mensen aan wie u schreef en bekende diensten. «Altijd (!)»: de server vraagt het domein van elke afzender; de beheerder van dat domein kan zien dat de brief op deze site is geopend (dat wordt gebruikt om te volgen).')}</small></span>
-      <select value={v?.onbekendeAfzenders === true ? 'altijd' : 'uit'} disabled={bezig || !v} data-afzender-onbekend={v?.onbekendeAfzenders === true ? 'altijd' : 'uit'}
-        onChange={(e) => { const altijd = e.target.value === 'altijd'; if (altijd && !window.confirm(t(lang, 'Увімкнути логотипи для ВСІХ відправників? Власники чужих доменів зможуть бачити, що ви відкрили їхній лист.', 'Logo\'s voor ALLE afzenders aanzetten? Beheerders van vreemde domeinen kunnen dan zien dat u hun brief opende.'))) return; void laden({ onbekendeAfzenders: altijd }); }}>
-        <option value='uit'>{t(lang, 'Вимкнено (лише відомі відправники)', 'Uit (alleen bekende afzenders)')}</option>
-        <option value='altijd'>{t(lang, 'Завжди (!) — будь-який відправник', 'Altijd (!) — elke afzender')}</option>
-      </select>
-    </label>
+      <KeuzeMenu
+        value={v?.onbekendeAfzenders === true ? 'altijd' : 'uit'}
+        disabled={bezig || !v}
+        ariaLabel={t(lang, 'Логотипи невідомих відправників', 'Logo\'s van onbekende afzenders')}
+        selectProps={{ 'data-afzender-onbekend': v?.onbekendeAfzenders === true ? 'altijd' : 'uit' }}
+        options={[
+          { value: 'uit', label: t(lang, 'Вимкнено (лише відомі відправники)', 'Uit (alleen bekende afzenders)') },
+          { value: 'altijd', label: t(lang, 'Завжди (!) — будь-який відправник', 'Altijd (!) — elke afzender') },
+        ]}
+        onChange={(val) => {
+          const altijd = val === 'altijd';
+          if (altijd && !window.confirm(t(lang, 'Увімкнути логотипи для ВСІХ відправників? Власники чужих доменів зможуть бачити, що ви відкрили їхній лист.', 'Logo\'s voor ALLE afzenders aanzetten? Beheerders van vreemde domeinen kunnen dan zien dat u hun brief opende.'))) return;
+          void laden({ onbekendeAfzenders: altijd });
+        }}
+      />
+    </div>
     {melding && <p role={melding.fout ? 'alert' : 'status'} className='afz-stil' style={melding.fout ? { color: 'var(--fout)' } : undefined}>{melding.tekst}</p>}
   </section>;
 }

@@ -57,9 +57,8 @@ const MEDIA_BREEDTE_RE =
 
 const PLAFOND_OVERIGE_IMPORTANT = 0;
 const PLAFOND_OVERIGE_PALET_BESTANDEN = 0;
-// 28.12.2026 (поєднання з MAILGROEP-002): +16 сімейств нових кнопок поштових груп (mail-antwoord, mail-sleep, mail-kiezer, mail-bundel …) у src/mail/mail-groepen-werk.css.
-// Тимчасова межа; повернення до 251 через IcoonActieKnop — нагадування №13 у NAHADUVANNYA.md.
-const PLAFOND_KNOP_FAMILIES = 267;
+// 29.12.2026: 16 тимчасових сімейств кнопок поштових груп (MAILGROEP-002) переведено на IcoonActieKnop і спільні примітиви — межу повернуто до 251.
+const PLAFOND_KNOP_FAMILIES = 251;
 
 const MAIL_OF_BIJLAGE_BUNDEL_RE =
   /^(?:Mail|mail-|dienst-mail-|uitgaande-post-achtergrond-|LeesVenster-|Weergave-|weergave-|Bijlage|bijlage-|VersieVergelijk-|Opstel|opsteller-|meer-tabbladen-|Afzender|afzenders-|Contacten|contacten-|ScanPaneel-|beelden-|ContextPaneel-|ics-gebeurtenissen-|UniverseelBestand|universeel-bestand-|toegankelijk-|Voorbeeld|voorbeeld-|Vertaling|ai-vertaling-|Bericht|Gesprek)/;

@@ -2632,7 +2632,7 @@ export function uitrolGoedkeuringRoutes(deps: UitrolRouteDeps): Record<string, R
       return goedkeuren(wie(auth), body(ctx.body));
     })],
     'POST /api/owner/uitrol/voorstel/afwijzen': [eigenaar({}, async (ctx, auth) => afwijzen(wie(auth), body(ctx.body).id, body(ctx.body).reden))],
-    'POST /api/owner/uitrol/meldingen/gelezen': [eigenaar({}, async (_ctx, auth) => ({ ok: true, gemarkeerd: await markUitrolSiteNotificationsRead(auth.user.id, auth.user.email) }))],
+    'POST /api/owner/uitrol/meldingen/gelezen': [eigenaarOveral(async (_ctx, auth) => ({ ok: true, gemarkeerd: await markUitrolSiteNotificationsRead(auth.user.id, auth.user.email) }))],
     // UITROL-001: lopende (of net goedgekeurde) installatie stoppen — step-up + reden; root honoreert tot vóór het overschakelen.
     'POST /api/owner/uitrol/run/stoppen': [eigenaar({ stepUp: true, reden: true }, async (ctx, auth) => stoppen(wie(auth), body(ctx.body)))],
     // UPD-011: персональні відкличні ключі адміністраторів і 3-чинникова синхронізація (GitHub ↔ MCP ШІ ↔ Сайт).

@@ -614,6 +614,7 @@ export type UniformeStroomInvoer = {
   activityRead: Set<string>;
   overrides?: Record<string, { status: MeldingGebeurtenisStatus; op: number; uitgesteldTot?: number | null }>;
   ontvangstOverrides?: Record<string, OntvangstOverrideWaarde>;
+  serverStatusItems?: Record<string, { s?: string; op?: number }>;
   aiCache?: Record<string, MeldingAiSamenvatting>;
   tellers?: Tellers;
   weg?: Record<string, number>;
@@ -684,7 +685,19 @@ export function bouwUniformeStroom(invoer: UniformeStroomInvoer): MeldingEcosyst
     const sleutel = g.externeSleutel || g.id;
     const bestaand = result.get(sleutel);
     const ruwOv = invoer.overrides?.[g.id] || (g.externeSleutel ? invoer.overrides?.[g.externeSleutel] : undefined);
-    const ov = ruwOv && g.bijgewerktOp <= ruwOv.op + 1500 ? ruwOv : undefined;
+    const srvMetaId = typeof g.meta?.serverId === 'string' && g.meta.serverId ? `s:${g.meta.serverId}` : g.externeSleutel?.startsWith('site_notif:') ? `s:${g.externeSleutel.slice('site_notif:'.length)}` : '';
+    const actMetaId = typeof g.meta?.activiteitId === 'string' && g.meta.activiteitId ? `a:${g.meta.activiteitId}` : '';
+    const srvSt =
+      invoer.serverStatusItems?.[g.id] ||
+      (g.externeSleutel ? invoer.serverStatusItems?.[g.externeSleutel] : undefined) ||
+      (srvMetaId ? invoer.serverStatusItems?.[srvMetaId] : undefined) ||
+      (actMetaId ? invoer.serverStatusItems?.[actMetaId] : undefined) ||
+      invoer.serverStatusItems?.[`e:${g.externeSleutel || g.id}`];
+    const srvOv: { status: MeldingGebeurtenisStatus; op: number; uitgesteldTot?: number | null } | undefined =
+      srvSt && (srvSt.s === 'gelezen' || srvSt.s === 'opgelost' || srvSt.s === 'archief' || srvSt.s === 'nieuw')
+        ? { status: srvSt.s, op: Number(srvSt.op || 0) || g.bijgewerktOp }
+        : undefined;
+    const ov = ruwOv && g.bijgewerktOp <= ruwOv.op + 1500 ? ruwOv : srvOv && g.bijgewerktOp <= srvOv.op + 5000 ? srvOv : undefined;
     const ontOv = invoer.ontvangstOverrides?.[g.id] || (g.externeSleutel ? invoer.ontvangstOverrides?.[g.externeSleutel] : undefined);
     const ai = g.aiSamenvatting || invoer.aiCache?.[g.id] || (g.externeSleutel ? invoer.aiCache?.[g.externeSleutel] : undefined) || null;
     const kanaalGefilterd = Boolean(
@@ -1113,6 +1126,7 @@ export function useMeldingEcosysteem(opties: {
   localRows: BewaardeRij[];
   activityEvents: ActivityEvent[];
   activityRead: Set<string>;
+  serverStatusItems?: Record<string, { s?: string; op?: number }>;
   tellers?: Tellers;
   weg?: Record<string, number>;
   tekstVanServer?: (s: CanonicalServerNotification) => { title: string; message: string };
@@ -1182,13 +1196,15 @@ export function useMeldingEcosysteem(opties: {
       const nu = Date.now();
       schrijfLokaleOntvangstOverrides(opties.scope, opties.ruimte, { afgeleverd: nieuwAfgeleverd });
       setOntvangstOverrides(leesLokaleOntvangstOverrides(opties.scope, opties.ruimte));
-      setServerGebeurtenissen((lijst) =>
-        lijst.map((item) =>
+      setServerGebeurtenissen((lijst) => {
+        const volgende = lijst.map((item) =>
           !item.afgeleverdOp && (nieuwAfgeleverd.includes(item.id) || (item.externeSleutel && nieuwAfgeleverd.includes(item.externeSleutel)))
             ? { ...item, afgeleverdOp: nu }
             : item,
-        ),
-      );
+        );
+        schrijfStroomCache(opties.scope, opties.ruimte, volgende);
+        return volgende;
+      });
       for (const sl of nieuwAfgeleverd) wachtAfgeleverdRef.current.add(sl);
       planOntvangstSpoeling();
     },
@@ -1208,19 +1224,21 @@ export function useMeldingEcosysteem(opties: {
         schrijfLokaleStatusOverride(opties.scope, opties.ruimte, sleutels, 'gelezen', null);
         setOverrides(leesLokaleStatusOverrides(opties.scope, opties.ruimte));
       }
-      setServerGebeurtenissen((lijst) =>
-        lijst.map((item) =>
+      setServerGebeurtenissen((lijst) => {
+        const volgende = lijst.map((item) =>
           item.id === g.id || (g.externeSleutel && item.externeSleutel === g.externeSleutel)
             ? {
                 ...item,
-                status: item.status === 'nieuw' ? 'gelezen' : item.status,
+                status: item.status === 'nieuw' ? ('gelezen' as const) : item.status,
                 afgeleverdOp: item.afgeleverdOp || nu,
                 gelezenOp: item.gelezenOp || nu,
                 bijgewerktOp: nu,
               }
             : item,
-        ),
-      );
+        );
+        schrijfStroomCache(opties.scope, opties.ruimte, volgende);
+        return volgende;
+      });
       for (const sl of sleutels) wachtGelezenRef.current.add(sl);
       planOntvangstSpoeling();
     },
@@ -1443,8 +1461,8 @@ export function useMeldingEcosysteem(opties: {
         schrijfLokaleOntvangstOverrides(opties.scope, opties.ruimte, { afgeleverd: sleutels });
       }
       setOntvangstOverrides(leesLokaleOntvangstOverrides(opties.scope, opties.ruimte));
-      setServerGebeurtenissen((lijst) =>
-        lijst.map((item) => (item.id === g.id || (g.externeSleutel && item.externeSleutel === g.externeSleutel)
+      setServerGebeurtenissen((lijst) => {
+        const volgende = lijst.map((item) => (item.id === g.id || (g.externeSleutel && item.externeSleutel === g.externeSleutel)
           ? {
               ...item,
               status,
@@ -1458,8 +1476,10 @@ export function useMeldingEcosysteem(opties: {
                     : item.gelezenOp,
               bijgewerktOp: nu,
             }
-          : item)),
-      );
+          : item));
+        schrijfStroomCache(opties.scope, opties.ruimte, volgende);
+        return volgende;
+      });
       await voerEcosysteemActieUit({
         scope: opties.scope,
         ruimte: opties.ruimte,
@@ -1500,8 +1520,8 @@ export function useMeldingEcosysteem(opties: {
           schrijfLokaleOntvangstOverrides(opties.scope, opties.ruimte, { afgeleverd: sleutels });
         }
         setOntvangstOverrides(leesLokaleOntvangstOverrides(opties.scope, opties.ruimte));
-        setServerGebeurtenissen((lijst) =>
-          lijst.map((item) =>
+        setServerGebeurtenissen((lijst) => {
+          const volgende = lijst.map((item) =>
             sleutelSet.has(item.id) || (item.externeSleutel && sleutelSet.has(item.externeSleutel))
               ? {
                   ...item,
@@ -1517,8 +1537,10 @@ export function useMeldingEcosysteem(opties: {
                   bijgewerktOp: nu,
                 }
               : item,
-          ),
-        );
+          );
+          schrijfStroomCache(opties.scope, opties.ruimte, volgende);
+          return volgende;
+        });
       }
       const ecoIds = new Set(serverGebeurtenissen.flatMap((x) => [x.id, x.externeSleutel].filter(Boolean)));
       const serverTeSyncen = items.filter((g) => ecoIds.has(g.id) || (g.externeSleutel && ecoIds.has(g.externeSleutel)));
@@ -1596,6 +1618,7 @@ export function useMeldingEcosysteem(opties: {
         activityRead: opties.activityRead,
         overrides,
         ontvangstOverrides,
+        serverStatusItems: opties.serverStatusItems,
         aiCache,
         tellers: opties.tellers,
         weg: opties.weg,
@@ -1618,6 +1641,7 @@ export function useMeldingEcosysteem(opties: {
       opties.activityRead,
       overrides,
       ontvangstOverrides,
+      opties.serverStatusItems,
       aiCache,
       opties.tellers,
       opties.weg,

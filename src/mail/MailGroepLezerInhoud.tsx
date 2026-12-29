@@ -1,7 +1,7 @@
 // Повноцінний рідний переглядач гнучкої групи усередині <LeesVenster> (MAILGROEP-002):
 // компактна уніфікована шапка, піктограма PictureInPicture2 для зменшення вікна, функціональні дії над листами,
 // круглі фото-аватари відправників із вибором і перетягуванням, повна історія листування по гілках,
-// категорії та мітки, розгортання з 3-рядковим блоком адресатів + ⓘ та вбудованим нижнім терміналом відповіді.
+// категорії та мітки, розгортання з 3-рядковим блоком адресатів + ⓘ та вбудованою нижньою панеллю відповіді.
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   AppWindow,
@@ -903,7 +903,7 @@ export default function MailGroepLezerInhoud({
 
           <button
             type="button"
-            className={`mail-rij-avatar-knop mail-groep-lezer-avatar${isSel ? ' is-geselecteerd' : ''}`}
+            className={`mail-rij-avatar-greep mail-groep-lezer-avatar${isSel ? ' is-geselecteerd' : ''}`}
             data-mail-avatar-greep="1"
             draggable
             aria-pressed={isSel}
@@ -989,7 +989,7 @@ export default function MailGroepLezerInhoud({
               {cardAttCount > 0 && (
                 <button
                   type="button"
-                  className={`mail-bijlage-speld-knop is-mini mail-groep-lezer-att-badge${!open && ingeklapteBijlagenOpen ? ' is-open' : ''}`}
+                  className={`mail-bijlage-speld-pil is-mini mail-groep-lezer-att-badge${!open && ingeklapteBijlagenOpen ? ' is-open' : ''}`}
                   data-lezer-speld-toggle="1"
                   aria-expanded={!open ? ingeklapteBijlagenOpen : open}
                   title={t(`Вкладень: ${cardAttCount}`, `Bijlagen: ${cardAttCount}`)}
@@ -1842,7 +1842,7 @@ export default function MailGroepLezerInhoud({
                       : []),
                     {
                       id: 'doorsturen-sectie',
-                      label: t('Переслати весь розділ (дайджест)…', 'Hele sectie doorsturen…'),
+                      label: t('Переслати весь розділ (підбірку)…', 'Hele sectie doorsturen…'),
                       icoon: 'doorsturen-sectie',
                       scheiderErvoor: !targetSub,
                       opKlik: () =>
@@ -2048,7 +2048,7 @@ export default function MailGroepLezerInhoud({
                       {
                         id: 'antwoord-subgroep',
                         label: t(`Відповісти підгрупі «${actieveSubgroepObj.naam}»`, `Subgroep ‘${actieveSubgroepObj.naam}’ beantwoorden`),
-                        sublabel: t('У нижньому терміналі', 'In onderste terminal'),
+                        sublabel: t('У нижній панелі', 'In onderste paneel'),
                         icoon: 'antwoord-subgroep',
                         opKlik: () =>
                           setAntwoordSignaal((s) => ({
@@ -2069,7 +2069,7 @@ export default function MailGroepLezerInhoud({
                       },
                       {
                         id: 'componist',
-                        label: t('Розширений композитор відповіді…', 'Gecombineerde groepscomponist…'),
+                        label: t('Розширений редактор відповіді…', 'Gecombineerde groepsbewerker…'),
                         icoon: 'componist',
                         opKlik: () => opAntwoordGroep(actieveSubgroepObj.id),
                       },
@@ -2088,7 +2088,7 @@ export default function MailGroepLezerInhoud({
                       },
                       {
                         id: 'doorsturen-sectie',
-                        label: t('Переслати весь розділ (дайджест)…', 'Hele sectie doorsturen…'),
+                        label: t('Переслати весь розділ (підбірку)…', 'Hele sectie doorsturen…'),
                         icoon: 'doorsturen-sectie',
                         opKlik: () =>
                           openOpstelDoorsturenSectie({
@@ -2121,7 +2121,7 @@ export default function MailGroepLezerInhoud({
                       {
                         id: 'antwoord-groep',
                         label: t('Відповісти цій групі', 'Deze groep beantwoorden'),
-                        sublabel: t('У нижньому терміналі', 'In onderste terminal'),
+                        sublabel: t('У нижній панелі', 'In onderste paneel'),
                         icoon: 'antwoord-groep',
                         opKlik: () =>
                           setAntwoordSignaal((s) => ({
@@ -2131,7 +2131,7 @@ export default function MailGroepLezerInhoud({
                       },
                       {
                         id: 'componist',
-                        label: t('Розширений композитор відповіді…', 'Gecombineerde groepscomponist…'),
+                        label: t('Розширений редактор відповіді…', 'Gecombineerde groepsbewerker…'),
                         icoon: 'componist',
                         opKlik: () => opAntwoordGroep(groep.id),
                       },
@@ -2150,7 +2150,7 @@ export default function MailGroepLezerInhoud({
                       },
                       {
                         id: 'doorsturen-sectie',
-                        label: t('Переслати дайджест групи…', 'Groepsoverzicht doorsturen…'),
+                        label: t('Переслати підбірку групи…', 'Groepsoverzicht doorsturen…'),
                         icoon: 'doorsturen-sectie',
                         opKlik: () =>
                           openOpstelDoorsturenSectie({
@@ -2315,7 +2315,7 @@ export default function MailGroepLezerInhoud({
           {zichtbareBerichten.length > 0 && (
             <button
               type="button"
-              className="mail-wv-icoon-knop mail-groep-lezer-vouw-knop"
+              className="mail-wv-icoon-actie mail-groep-lezer-vouw-knop"
               data-mail-lezer-vouw-alles="1"
               title={
                 allesIngeklapt

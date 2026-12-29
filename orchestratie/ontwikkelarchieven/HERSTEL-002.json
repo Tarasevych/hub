@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "taakId": "HERSTEL-002",
+  "datum": "2026-12-29",
+  "taal": "uk",
+  "titel": "HERSTEL-002 · Повне виправлення всіх 23 вад живого огляду на 11 піддоменах та в Пошті поверх випуску 20261228-162800",
+  "opdracht": "За прямим дорученням власника після живого огляду випуску 20261228-162800 (f573f44bde1fe592dc67f291d2f995d8927146f1) у реальному оглядачі Google Chrome на всіх 11 піддоменах *.tarasevych.com і в поштовому розділі усунути всі 23 зафіксовані вади швидкодії, мережевих запитів, нижнього док-меню, неблокувальних вікон налаштувань, власних списків вибору, єдиної студії живого редактора сайту, центру сповіщень, фірмових знаків, групування листів, розгортання вкладень, поштових чернеток і налаштувань без додавання руйнівних змін до бази даних.",
+  "herkomst": {
+    "eigenaar": "Павло Тарасевич (tarasevych.pavlo@gmail.com)",
+    "agent": "antigravity",
+    "model": "Gemini 4 Carbon (High)",
+    "repo": "Tarasevych/hub",
+    "tak": "feature/herstel-002-20261229-173500",
+    "basisCommit": "f573f44bde1fe592dc67f291d2f995d8927146f1",
+    "basisVersie": "20261228-162800",
+    "regelsVersie": "2.0.1",
+    "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb"
+  },
+  "bronnen": [
+    "AGENTS.md",
+    "GEMINI.md",
+    "orchestratie/beleid.json",
+    "orchestratie/BESLUITEN.md",
+    "scripts/ontwerp-controle.mjs",
+    "scripts/plaatsing-controle.mjs",
+    "server/start.ts",
+    "public/service-worker.js",
+    "public/speculatie.json",
+    "public/canonical-security.js",
+    "src/CanoniekOmlijsting.tsx",
+    "src/MenuInstellingenVenster.tsx",
+    "src/ontwerp/KeuzeMenu.tsx",
+    "src/sitebouwer/SiteBouwerPagina.tsx",
+    "src/MailWerkruimte.tsx",
+    "src/mail/MailTopProfielEnKanalenHub.tsx",
+    "src/mail/MailGroepBundelRij.tsx",
+    "Доручення власника від 29.12.2026 під час живого огляду всіх 11 піддоменів і Пошти у Google Chrome та команда випустити оновлення."
+  ],
+  "tijdlijn": [
+    {
+      "tijd": "2026-12-29T13:15:00Z",
+      "stap": "Перевірено встановлений на сервері випуск 20261228-162800 (f573f44bde1fe592dc67f291d2f995d8927146f1) через /api/version і /__gezondheid, виконано живий обхід усіх 11 піддоменів *.tarasevych.com та поштового розділу у Google Chrome (CDP) і задокументовано повний перелік із 23 вад."
+    },
+    {
+      "tijd": "2026-12-29T15:10:00Z",
+      "stap": "Виконано Зріз 1 (швидкість, мережа, холодний старт Пошти): у speculatie.json переведено попереднє підвантаження на moderate, у service-worker.js додано часовий запобіжник 4,5 с, виправлено HTTP 401 на POST /api/owner/uitrol/meldingen/gelezen (контекст вкладки + eigenaarOveral), упорядковано фонові опитування між вкладками без HTTP 429, увімкнено fastSnapshotOnly на першому запиті скриньки та відокремлено MailBijlageVoorbeeld (328 КіБ) і pdf.js (365 КіБ) від стартового завантаження /postvak-in."
+    },
+    {
+      "tijd": "2026-12-29T15:45:00Z",
+      "stap": "Виконано Зрізи 2–3 (оболонка, док-меню, вікно налаштувань меню, студія редактора сайту, сповіщення й знаки): створено спільний портальний список вибору KeuzeMenu, вирівняно концентричну капсулу нижнього й верхнього док-меню (border-radius: 999px, overflow: visible, компактна висота у технічному профілі, вміщення всіх пунктів на 902 px), переведено MenuInstellingenVenster у неблокувальний режим зі швидкими перемикачами, винесено єдину студію живого редактора сайту на /sites та виправлено область меню сповіщень, міжпіддоменну синхронізацію прочитання й оптичні поля знаків Gmail та ukr.net."
+    },
+    {
+      "tijd": "2026-12-29T16:20:00Z",
+      "stap": "Виконано Зрізи 4–5 (групи Пошти, пагінація, вкладення, об’єднаний перемикач профілю й каналів, чернетки, налаштування Пошти, мовний закон і межа сімейств кнопок 267 → 251): виправлено посторінковий перехід і підвантаження «Показати ще 25» для згрупованих листів, відцентровано стрілки в капсулі діапазонів, вбудовано перемикання «Поштові канали ↔ Акаунт сайту» в єдине вікно, знято обрізання наступних рядів розгорнутих вкладень у групах, піднято нижню панель читача над док-меню та усунено переповнення /settings на 902 px."
+    },
+    {
+      "tijd": "2026-12-29T16:50:00Z",
+      "stap": "Під час наскрізної перевірки у справжньому Google Chrome (CDP) на одноразовій базі PostgreSQL 18.6 виявлено й одразу усунено блокування вбудованого вікна живого редактора на /sites заголовками frame-src / frame-ancestors (дозволено вбудовування виключно для ?sb_edit=1 у підтвердженому сеансі власника під батьківським джерелом hub зі збереженням X-Frame-Options: DENY і frame-ancestors 'none' на всіх звичайних сторінках); підтверджено 16/16 перевірок Chrome CDP та всі сторожі складання."
+    }
+  ],
+  "keuzes": [
+    {
+      "keuze": "Спільний портальний компонент KeuzeMenu (createPortal у document.body) замість системних полів select у всіх вікнах і сторінках налаштувань",
+      "reden": "Системний спадний список ОС не підпорядковується палітрі теми, обрізається межами вікон або виходить за край екрана; портальний KeuzeMenu з автоматичним розрахунком місця вгору/вниз і клавіатурною навігацією усуває обрізання в «Швидкому доступі», студії редактора сайту та розділах Пошти.",
+      "alternatief": "Локальне стилізування елемента select у CSS не здатне керувати спливним меню операційної системи."
+    },
+    {
+      "keuze": "Вузький чотирирівневий дозвіл вбудовування лише для студії живого редактора на /sites (?sb_edit=1 + Sec-Fetch-Dest: iframe + системний хост + підтверджений сеанс власника)",
+      "reden": "Дозволяє власнику наживо переглядати й редагувати будь-який піддомен всередині студії https://hub.tarasevych.com/sites (frame-ancestors обмежено виключно джерелом hub, Cache-Control: private, no-store), залишаючи X-Frame-Options: DENY і frame-ancestors 'none' непорушними для всіх звичайних переходів, непідтверджених запитів і сторонніх сайтів.",
+      "alternatief": "Глобальне послаблення X-Frame-Options або frame-ancestors для всіх сторінок порушило б захист від перехоплення кліків і постійний сторож site-001-beveiliging."
+    },
+    {
+      "keuze": "Винесення formatMailAttachmentSize у shared/bijlage-voorbeeld-maat.ts та ліниве підвантаження MailAttachmentCard у MailVensterBerichtInhoud.tsx",
+      "reden": "Прибирає статичний ланцюг імпортів зі стартового шляху /postvak-in, тож важкі пакунки перегляду вкладень (328 КіБ) та pdf.js (365 КіБ) завантажуються лише тоді, коли користувач справді відкриває лист із вкладенням.",
+      "alternatief": "Залишення статичного імпорту змушувало оглядач завантажувати майже 700 КіБ коду переглядачів документів ще до появи списку вхідних листів."
+    }
+  ],
+  "wijzigingen": [
+    {
+      "soort": "toegevoegd",
+      "pad": "src/ontwerp/KeuzeMenu.tsx, src/ontwerp/keuze-menu.css, shared/bijlage-voorbeeld-maat.ts, src/mail/mail-bijlage-inhoud-detectie.ts",
+      "omschrijving": "Портальний список вибору KeuzeMenu з автоматичним розміщенням у межах екрана та легкі спільні модулі форматування розміру й розпізнавання типу вкладень без тягнення важких переглядачів."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "public/speculatie.json, public/service-worker.js, public/canonical-security.js, server/start.ts, backend/uitrol-goedkeuring.ts, backend/index.ts, backend/mail-groepering-dienst.ts",
+      "omschrijving": "Режим moderate для попереднього підвантаження піддоменів, часовий запобіжник 4,5 с та обхід iframe/?sb_edit=1 у service-worker.js, захищене вбудовування студії живого редактора під джерелом hub для підтвердженого сеансу, перевірка eigenaarOveral на uitrol/meldingen/gelezen і швидкий знімок скриньки fastSnapshotOnly на старті Пошти."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/CanoniekOmlijsting.tsx, src/BeheerUitrolWeergave.tsx, src/MenuInstellingenVenster.tsx, src/SnelleToegangBewerker.tsx, src/MenuKenteken.tsx, src/sitebouwer/SiteBouwerPagina.tsx, src/sitebouwer/sitebouwer.css, src/canoniek-omlijsting.css, src/menu-v2.css, src/tech/tech.css, src/ui-golf-11.css, src/platform/vensters.css",
+      "omschrijving": "Концентрична капсула нижнього й верхнього док-меню (62 px у технічному профілі, вміщення всіх пунктів на 902 px), абсолютний шар кружечка сповіщень без блокування кліку по розділу, неблокувальне вікно «Налаштувати меню» з 6 швидкими перемикачами, втоплена ручка зміни розміру вікна, приховання кнопки редактора з робочої шапки та єдина студія живого редактора на /sites."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/CanoniekMeldingencentrum.tsx, src/meldingen/ecosysteem/ecosysteem-opslag.ts, src/meldingen/ecosysteem/meldingen-ecosysteem.css, src/merk/Merk.tsx, src/merk/merk.css, src/apparaat-bevestiging/Luisteraar.tsx, src/impersonatie/Impersonatie.tsx, src/ondersteuning/Ondersteuning.tsx, src/connector-activiteit.ts, src/tech/ruimtes/ruimtes-opslag.ts",
+      "omschrijving": "Ізоляція стилів .mel-ikoon-knop усередині порталу сповіщень, обмеження меню простору в межах екрана, міжпіддоменна синхронізація прочитаних сповіщень на .tarasevych.com, оптичний відступ знаків у сповіщеннях, темна підкладка для ukr.net та впорядкування фонових опитувань без HTTP 429."
+    },
+    {
+      "soort": "gewijzigd",
+      "pad": "src/MailFunctioneelWeergave.tsx, src/MailWerkruimte.tsx, src/VerenigdDienstApp.tsx, src/mail/MailTopProfielEnKanalenHub.tsx, src/mail/mail-map-groep-bundels.ts, src/mail/MailGroepBundelRij.tsx, src/mail/MailVensterBerichtInhoud.tsx, src/mail/ContextPaneel.tsx, src/MailBijlageVoorbeeld.tsx, src/MailPdfVoorbeeld.tsx, src/mail/MailVerenigdeOpstelBalk.tsx, src/mail/MailOpstelGroepEnBijlagen.tsx, src/mail/MailGroepBewerkerVenster.tsx, src/mail/mail-kern.css, src/mail/mail-groepen-werk.css, src/mail/mail-opstel-groepen.css, src/mail/mail-lezer-opstel.css, src/mail-instellingen-geraamte.css, scripts/ontwerp-controle.mjs",
+      "omschrijving": "Виправлення пагінації груп і кнопки «Показати ще 25», компактна капсула діапазонів із відцентрованими стрілками, єдине вікно перемикання «Поштові канали ↔ Акаунт сайту», повне розгортання всіх рядів вкладень у групах із кружечком кількості та стрілкою, надійний автоперегляд PDF і зображень, відступ панелі читача над док-меню, оновлення списку чернеток, заміна системних select у налаштуваннях Пошти на KeuzeMenu, усунення переповнення /settings на 902 px та повернення межі сімейств кнопок із 267 до 251."
+    }
+  ],
+  "controles": [
+    {
+      "opdracht": "node scripts/orch.mjs levende-basis ; node scripts/orch.mjs controleer ; npm run typecheck:server ; NODE_OPTIONS=--max-old-space-size=6144 npx tsc --noEmit",
+      "uitkomst": "Живу основу 20261228-162800 @ f573f44bde1fe592dc67f291d2f995d8927146f1 підтверджено; orch controleer — усе гаразд (regelsVersie 2.0.1); помилок типів сервера — 0; у жодному зі змінених клієнтських файлів нових помилок типів немає (загальна кількість старіших помилок навіть зменшилася зі 144 до 142)."
+    },
+    {
+      "opdracht": "npm run build ; node scripts/ontwerp-controle.mjs --na-bouw",
+      "uitkomst": "Повне клієнтське й серверне складання та всі 12 сторожів пройдено з кодом 0: 3438 елементів пошукового каталогу, 31 технічний і 1066 відкритих пакунків, 171/171 CSS-модулів з 0 поза-a11y !important, 0 старих палітр і повернутою межею knopfamilies 251/251."
+    },
+    {
+      "opdracht": "node scripts/eenheidstests.mjs (sitebouwer-007, menu-snelheid, nieuwe-versie, meldingen-integ, meldingen-002, merk-een-register, merk-officieel, mailgroep-001-dienst-en-scherm, mailgroep-001-kern на PostgreSQL 18.6, site-001-beveiliging, domein-001-brug, qa-003-cyclus-4-6)",
+      "uitkomst": "Усі цільові модульні набори та перевірки на живій PostgreSQL 18.6 пройдено на 100% з кодом 0 без жодної відмови."
+    },
+    {
+      "opdracht": "node scripts/rook-controle.mjs --stand --migreren --chromium \"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" + наскрізна перевірка всіх 23 правок через Google Chrome CDP",
+      "uitkomst": "Димова перевірка відмальовування 14/14 сторінок на всіх піддоменах та імпорту 1066 пакунків у справжньому Google Chrome пройдена з кодом 0; усі 16/16 наскрізних перевірок Chrome CDP (док-капсула 62 px, неблокувальні налаштування меню, студія живого редактора на /sites зі справжнім DOM у вбудованому вікні, 0 важких пакунків PDF/перегляду вкладень на старті Пошти, круглі кнопки шапки після відкриття дзвіночка, єдине вікно профілю й поштових каналів, /settings на 902 px без переповнення, 0 помилок 401/429/pageerror) пройдені успішно."
+    }
+  ],
+  "beperkingen": [
+    "Випуск не містить нових міграцій бази даних PostgreSQL і не зачіпає серверних скриптів розгортання чи списку пакетів npm.",
+    "Оприлюднення виконується виключно через канонічну випускну гілку release/herstel-002-<versie> у GitHub Releases (.github/workflows/uitgave-publiceren.yml, B-031); встановлення на живому сервері виконує лише власник через ключ доступу в розділі Адміністрування → Оновлення.",
+    "На локальному диску R:\\mijn-ruimte-reservekopie\\vm-back-ups\\ напряму перевірено наявність свіжої повної запасної копії 20261229-033342 (KLAAR=True, SHA256SUMS=True); файл офлайнового секретного ключа herstelsleutel-age.txt зберігається власником окремо поза R:\\."
+  ],
+  "privacy": {
+    "geheimenUitgesloten": true,
+    "toelichting": "Жодних приватних ключів, паролів, маркерів сеансів, персональних листів чи внутрішніх міркувань моделі до коду, випробувань або досьє розробки не включено."
+  }
+}

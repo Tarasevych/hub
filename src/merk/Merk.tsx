@@ -144,7 +144,7 @@ export default function Merk({ merk, def, naam, maat, vorm = 'tegel', titel, cla
 
   const label = titel || (gevonden?.naam ?? undefined);
   const a11y = titel ? { role: 'img' as const, 'aria-label': label } : { 'aria-hidden': true as const };
-  const klasse = `merk${vorm === 'gliefje' ? ' merk-gliefje' : ' merk-vlak'}${className ? ` ${className}` : ''}`;
+  const klasse = `merk${vorm === 'gliefje' ? ' merk-gliefje' : ' merk-vlak'}${vorm === 'rond' ? ' merk-rond' : ''}${className ? ` ${className}` : ''}`;
   const maatStijl = maat ? { width: maat, height: maat, flex: 'none' as const } : undefined;
   // Ook als attribuut: zo staat de maat al goed vóórdat de stylesheet binnen is (en `style` houdt de globale svg-regel tegen).
   const maatAttr = maat ? { width: maat, height: maat } : null;

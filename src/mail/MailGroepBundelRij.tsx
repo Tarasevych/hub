@@ -5,6 +5,7 @@ import {
   lazy,
   Suspense,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -15,6 +16,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
   Copy,
   FolderOutput,
   GripVertical,
@@ -281,8 +283,17 @@ export default function MailGroepBundelRij<M extends MapMessageLike>({
 
   const kleur = groep.kleur || '#2563eb';
   const eersteBijlageBron = bundel.bijlagen[0];
-  const getoondeBijlagen = (alleBijlagenOpen ? bundel.bijlagen : bundel.bijlagen.slice(0, 3)).map((x) => x.attachment);
-  const restBijlagen = Math.max(0, bundel.bijlagen.length - getoondeBijlagen.length);
+  const getoondeBijlagen = useMemo(
+    () =>
+      bundel.bijlagen.map((x) => ({
+        ...x.attachment,
+        sourceMessageId: x.messageId,
+        sourceAccountId: x.accountId,
+        sourceCacheScope: attachmentCacheScope(x.accountId),
+      })),
+    [bundel.bijlagen, attachmentCacheScope],
+  );
+  const restBijlagen = Math.max(0, bundel.bijlagen.length - 3);
   const speldStandaardOpen = profile.attachmentPresentation !== 'indicator';
   const bundelBijlagenOpen = bijlagenOpenOverride ?? speldStandaardOpen;
   const bundelBijlagenAantal = bundel.bijlagen.length || bundel.bijlageBerichtenAantal;
@@ -293,6 +304,9 @@ export default function MailGroepBundelRij<M extends MapMessageLike>({
   const zoekBijlageBron = (item: MailAttachment) =>
     bundel.bijlagen.find(
       (x) =>
+        (item.sourceMessageId &&
+          x.messageId === item.sourceMessageId &&
+          x.attachment.providerAttachmentId === item.providerAttachmentId) ||
         x.attachment.providerAttachmentId === item.providerAttachmentId ||
         x.attachment.filename === item.filename,
     ) || eersteBijlageBron;
@@ -552,7 +566,7 @@ export default function MailGroepBundelRij<M extends MapMessageLike>({
                 <button
                   ref={chevronRef}
                   type="button"
-                  className={`mail-bundel-onderwerpen-knop${popoverOpen ? ' is-open' : ''}`}
+                  className={`mail-bundel-onderwerpen-pil${popoverOpen ? ' is-open' : ''}`}
                   data-mail-bundel-popover-knop={groep.id}
                   aria-expanded={popoverOpen}
                   aria-label={t(`Підгрупи та теми групи «${groep.naam}»`, `Subgroepen en onderwerpen van ‘${groep.naam}’`)}
@@ -604,7 +618,7 @@ export default function MailGroepBundelRij<M extends MapMessageLike>({
                 <button
                   ref={chevronRef}
                   type="button"
-                  className={`mail-bundel-onderwerpen-knop${popoverOpen ? ' is-open' : ''}`}
+                  className={`mail-bundel-onderwerpen-pil${popoverOpen ? ' is-open' : ''}`}
                   data-mail-bundel-popover-knop={groep.id}
                   aria-expanded={popoverOpen}
                   aria-label={t(`Підгрупи та теми групи «${groep.naam}»`, `Subgroepen en onderwerpen van ‘${groep.naam}’`)}
@@ -656,10 +670,10 @@ export default function MailGroepBundelRij<M extends MapMessageLike>({
           </div>
 
           <div className="mail-bundel-rechts">
-            {profile.showAttachments && bundel.bijlageBerichtenAantal > 0 && (
+            {profile.showAttachments && bundel.bijlageBerichtenAantal > 0 && (!bundelBijlagenOpen || getoondeBijlagen.length === 0) && (
               <button
                 type="button"
-                className={`mail-bijlage-speld-knop${bundelBijlagenOpen ? ' is-open' : ''}`}
+                className={`mail-bijlage-speld-pil${bundelBijlagenOpen ? ' is-open' : ''}`}
                 data-bundel-speld-toggle="1"
                 aria-expanded={bundelBijlagenOpen}
                 aria-label={
@@ -673,8 +687,9 @@ export default function MailGroepBundelRij<M extends MapMessageLike>({
                   setBijlagenOpenOverride((cur) => !(cur ?? speldStandaardOpen));
                 }}
               >
-                <Paperclip size={13} aria-hidden="true" />
+                <Paperclip size={12} aria-hidden="true" />
                 <b>{bundelBijlagenAantal}</b>
+                <ChevronDown size={11} aria-hidden="true" />
               </button>
             )}
             <div className="mail-bundel-meta-tijd">
@@ -693,7 +708,7 @@ export default function MailGroepBundelRij<M extends MapMessageLike>({
           {profile.showAttachments &&
             bundelBijlagenOpen &&
             bundel.bijlageBerichtenAantal > 0 && (
-              <div className="mail-bundel-bijlagen">
+              <div className={`mail-bundel-bijlagen${alleBijlagenOpen ? ' is-uitgeklapt' : ''}`}>
                 {getoondeBijlagen.length > 0 && eersteBijlageBron ? (
                   <>
                     <Suspense fallback={null}>
@@ -712,6 +727,8 @@ export default function MailGroepBundelRij<M extends MapMessageLike>({
                         allowCachedPreview={density === 'normal' || density === 'bulky'}
                         hoverPreview={Boolean(opAttachmentHoverPreview)}
                         hoverPreviewLang={taal}
+                        hideOverflowCounter
+                        horizontalWheelScroll={!alleBijlagenOpen}
                         onHoverPreviewLoad={
                           opAttachmentHoverPreview
                             ? (item) => {
@@ -735,9 +752,14 @@ export default function MailGroepBundelRij<M extends MapMessageLike>({
                     {bundel.bijlagen.length > 3 && (
                       <button
                         type="button"
-                        className="mail-bijlage-speld-knop is-mini"
+                        className="mail-bijlage-speld-pil is-mini mail-bundel-bijlagen-uitklap"
                         data-bundel-alle-bijlagen="1"
                         aria-expanded={alleBijlagenOpen}
+                        title={
+                          alleBijlagenOpen
+                            ? t('Згорнути список вкладень в один рядок', 'Bijlagenlijst naar één rij inklappen')
+                            : t(`Розгорнути всі вкладення групи (${bundel.bijlagen.length})`, `Alle groepsbijlagen uitklappen (${bundel.bijlagen.length})`)
+                        }
                         onClick={(e) => {
                           e.stopPropagation();
                           setAlleBijlagenOpen((v) => !v);
@@ -745,6 +767,7 @@ export default function MailGroepBundelRij<M extends MapMessageLike>({
                       >
                         <Paperclip size={11} aria-hidden="true" />
                         <span>{alleBijlagenOpen ? t('Менше', 'Minder') : `+${restBijlagen}`}</span>
+                        {alleBijlagenOpen ? <ChevronUp size={11} aria-hidden="true" /> : <ChevronDown size={11} aria-hidden="true" />}
                       </button>
                     )}
                   </>
@@ -870,7 +893,7 @@ export default function MailGroepBundelRij<M extends MapMessageLike>({
                   },
                   {
                     id: 'doorsturen-sectie',
-                    label: t('Переслати дайджест групи…', 'Groepsoverzicht doorsturen…'),
+                    label: t('Переслати підбірку групи…', 'Groepsoverzicht doorsturen…'),
                     sublabel: t('Зведення листів групи іншому адресату', 'Samenvatting van groepsberichten doorsturen'),
                     icoon: 'doorsturen-sectie',
                     opKlik: () =>
@@ -1000,7 +1023,7 @@ export default function MailGroepBundelRij<M extends MapMessageLike>({
                 <span className="mail-row-action-icon">
                   <FolderOutput size={15} aria-hidden="true" />
                 </span>
-                <span>{t('Переслати дайджест групи…', 'Groepsoverzicht doorsturen…')}</span>
+                <span>{t('Переслати підбірку групи…', 'Groepsoverzicht doorsturen…')}</span>
               </button>
               <button
                 type="button"

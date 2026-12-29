@@ -244,7 +244,7 @@ export const READ_MAX = 600;
 export const mergeRead = (a: Iterable<string>, b: Iterable<string>, max = READ_MAX): Set<string> => { const all = [...new Set([...a, ...b])]; return new Set(all.slice(Math.max(0, all.length - max))); };
 const saveRead = (scope: string, ids: Set<string>): Set<string> => { const merged = mergeRead(loadRead(scope), ids); try { localStorage.setItem(READ_KEY(scope), JSON.stringify([...merged])); } catch { /* geen opslag */ } return merged; };
 
-const ACTIVITEIT_SWR_MS = 2_500;
+const ACTIVITEIT_SWR_MS = 12_000;
 let activiteitCache: { sleutel: string; op: number; lijst: ActivityEvent[] } | null = null;
 let activiteitLopend: { sleutel: string; taak: Promise<ActivityEvent[]> } | null = null;
 
@@ -340,7 +340,7 @@ export function useConnectorActivity(scope: string, lang: Lang, toast: (notice: 
     const tick = () => { if (alive && !stopped.current && !document.hidden) void poll(); };
     tick();
     // Op de MCP-pagina (waar de gebruiker op beslissingen wacht) elke 10 s (HUB-04: nooit sneller); elders (bijv. de mail op een telefoon) zeldzamer: minder netwerk, batterij en CPU.
-    const timer = window.setInterval(tick, serviceFromLocation() === 'mcp' ? 10000 : 30000);
+    const timer = window.setInterval(tick, serviceFromLocation() === 'mcp' ? 10000 : 60000);
     const visible = () => { if (!document.hidden) tick(); };
     document.addEventListener('visibilitychange', visible);
     return () => { alive = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', visible); };

@@ -316,6 +316,7 @@ export function bundelMapBerichtenMetGroepen<M extends MapMessageLike>(opts: {
     const deelnemerSet = new Set<string>();
     const kanaalMap = new Map<string, KanaalBadgeDoel>();
     const bijlagen: MailMapBundelBijlage[] = [];
+    const bijlageSleutelsGezien = new Set<string>();
     let bijlageBerichtenAantal = 0;
     let ongelezenAantal = 0;
     let sterAantal = 0;
@@ -347,6 +348,15 @@ export function bundelMapBerichtenMetGroepen<M extends MapMessageLike>(opts: {
       const atts = attachmentsByMessage[attachmentMapSleutel(aid, rawM.id)] || [];
       if (atts.length > 0 || ob.heeftBijlage) bijlageBerichtenAantal += 1;
       for (const a of atts) {
+        const normNaam = (a.filename || '').trim().toLowerCase();
+        const normGrootte = Number(a.sizeBytes || 0);
+        const normType = (a.contentType || '').trim().toLowerCase();
+        const dedupSleutel =
+          normNaam || normGrootte > 0
+            ? `${normNaam}|${normGrootte}|${normType}`
+            : `${aid}:${rawM.id}:${a.providerAttachmentId}`;
+        if (bijlageSleutelsGezien.has(dedupSleutel)) continue;
+        bijlageSleutelsGezien.add(dedupSleutel);
         bijlagen.push({ messageId: rawM.id, accountId: aid, attachment: a });
       }
     }

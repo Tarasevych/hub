@@ -876,7 +876,10 @@ export function createMailGroeperingRoutes(deps: MailGroeperingDeps) {
       // Індексація свіжих листів із підключених джерел (без жодної зміни налаштувань для ролі viewer).
       if (magSchrijven) {
         const upserts: IndexUpsertRij[] = [];
-        const connectorItems = await deps.leesConnectorItems(g.user.id).catch(() => [] as ConnectorMailItemSamenvatting[]);
+        const heeftMicrosoftKanaal = [...kanaalMap.values()].some((k) => k.soort === 'microsoft');
+        const connectorItems = heeftMicrosoftKanaal
+          ? await deps.leesConnectorItems(g.user.id).catch(() => [] as ConnectorMailItemSamenvatting[])
+          : [];
         for (const item of connectorItems) {
           if (item.source !== 'provider' || !item.mailAccountId) continue;
           const sleutelMs = `microsoft:${item.mailAccountId}`;

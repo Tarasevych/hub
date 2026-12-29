@@ -121,7 +121,8 @@
 /* --------------------------------------------------------------- smal: ALLES een cirkel zonder tekst (ook actief, ook e-mail) */
 .canonical-chrome:not(.sidebar-expanded) .canonical-service-group{justify-items:center}
 .canonical-chrome:not(.sidebar-expanded) .canonical-service-main-row{justify-items:center;width:100%}
-.canonical-chrome:not(.sidebar-expanded) .canonical-service-button{grid-template-columns:1fr;justify-items:center;width:44px;height:44px;min-height:44px;margin-inline:auto;padding:0;border-radius:50%}
+.canonical-chrome:not(.sidebar-expanded) .canonical-service-button{grid-template-columns:1fr;justify-items:center;width:44px;height:44px;min-height:44px;margin-inline:auto;padding:0;border-radius:50%;overflow:visible}
+.canonical-chrome:not(.sidebar-expanded) .canonical-service-button .canonical-menu-icon-slot{width:22px;height:22px;margin:0}
 .canonical-chrome:not(.sidebar-expanded) .canonical-service-label,.canonical-chrome:not(.sidebar-expanded) .canonical-local-label,.canonical-chrome:not(.sidebar-expanded) .canonical-local-pages small{display:none}
 .canonical-chrome .canonical-menu-icon-slot{display:grid;place-items:center;justify-self:center}
 /* het submenu: een verticale strook (de «verbindingslijn») in een heel lichte tint van het onderdeel */
@@ -395,11 +396,11 @@ html.menu-sleept,html.menu-sleept *{cursor:grabbing}
 
   /* ---- dock boven/onder (Mac/tablet): iconen in een zwevende balk, transparantie via --dock-dekking */
   .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']){--dock-hoogte:62px;--canonical-command-inline-start:12px;--canonical-account-inline-reserve:76px}
-  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) .canonical-sidebar{left:50%;right:auto;display:flex;flex-direction:row;align-items:center;gap:6px;width:auto;max-width:calc(100vw - 200px);height:var(--dock-hoogte);max-height:none;padding:6px 10px;transform:translateX(-50%);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:22px;background:color-mix(in srgb,var(--panel) var(--dock-dekking,100%),transparent);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 10px 30px var(--shadow);overflow:visible}
+  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) .canonical-sidebar{left:50%;right:auto;display:flex;flex-direction:row;align-items:center;gap:6px;width:max-content;max-width:calc(100vw - 24px);height:var(--dock-hoogte);max-height:none;padding:6px 14px;transform:translateX(-50%);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:999px;background:color-mix(in srgb,var(--panel) var(--dock-dekking,100%),transparent);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 10px 30px var(--shadow);overflow:visible}
   .canonical-chrome.canonical-chrome[data-dock='onder'] .canonical-sidebar{top:auto;bottom:10px}
   .canonical-chrome.canonical-chrome[data-dock='boven'] .canonical-sidebar{top:8px;bottom:auto}
-  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) .zijbalk-scrollvak{flex:0 1 auto;flex-direction:row;min-width:0}
-  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) .canonical-service-list{display:flex;flex-direction:row;align-items:center;gap:4px;padding:0;overflow-x:auto;overflow-y:hidden}
+  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) .zijbalk-scrollvak{flex:0 1 auto;flex-direction:row;min-width:0;overflow:visible}
+  .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) .canonical-service-list{display:flex;flex-direction:row;align-items:center;gap:4px;padding:0 4px 0 0;scrollbar-gutter:auto;scrollbar-width:none;overflow:visible}
   .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder'])[data-dock-vergroting='ja'] .canonical-service-list{overflow:visible}
   .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) :is(.menu-hoofdlijst, .menu-snelbalk){display:flex;flex-direction:row;align-items:center;gap:4px}
   .canonical-chrome.canonical-chrome:is([data-dock='boven'], [data-dock='onder']) .menu-snelbalk{margin:0 4px 0 0;padding:0 8px 0 0;border-bottom:0;border-right:1px solid color-mix(in srgb,var(--line) 80%,transparent)}

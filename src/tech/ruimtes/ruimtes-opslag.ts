@@ -24,6 +24,7 @@ export const useRuimtes = () => useSyncExternalStore((f) => { luisteraars.add(f)
   export const POLL_MS = 60_000;
 let kanaal: BroadcastChannel | null = null;
 let ruimtesVolgnummer = 0;
+let ruimtesInVlucht: { volgnummer: number; taak: Promise<void> } | null = null;
 let laatsteRuimtesSync = 0;
 let laatsteRuimteBijSync: Ruimte = 'prive';
 const meld = () => { try { kanaal?.postMessage({ t: 'ruimtes' }); } catch { /* geen kanaal: poll vangt het op */ } };
@@ -36,22 +37,30 @@ const synchroniseerSchil = (naar: Ruimte, sessie: RuimtesStatus['sessie'] | null
 };
 
 export async function ruimtesVernieuwen(): Promise<void> {
+  if (ruimtesInVlucht && ruimtesInVlucht.volgnummer === ruimtesVolgnummer) return ruimtesInVlucht.taak;
   const v = ++ruimtesVolgnummer;
-  try {
-    const s = await ruimtesApi.status();
-    if (v !== ruimtesVolgnummer) return;
-    if (s.aan) {
-      zetGebruikerPrive(s.actief === 'prive');
-      synchroniseerSchil(s.actief, s.sessie, false);
+  let taak: Promise<void> | null = null;
+  taak = (async () => {
+    try {
+      const s = await ruimtesApi.status();
+      if (v !== ruimtesVolgnummer) return;
+      if (s.aan) {
+        zetGebruikerPrive(s.actief === 'prive');
+        synchroniseerSchil(s.actief, s.sessie, false);
+      }
+      laatsteRuimtesSync = Date.now();
+      laatsteRuimteBijSync = s.aan ? s.actief : 'prive';
+      zet({ geladen: true, status: s, fout: '' });
+    } catch (e) {
+      if (v !== ruimtesVolgnummer) return;
+      const st = Number((e as { status?: number })?.status || 0);
+      zet({ geladen: true, ...(st === 401 || st === 403 || st === 404 ? { status: null } : {}), fout: st >= 500 || !st ? 'NETWERK' : String((e as { code?: string })?.code || (e as Error)?.message || `HTTP ${st}`) });
+    } finally {
+      if (ruimtesInVlucht?.taak === taak) ruimtesInVlucht = null;
     }
-    laatsteRuimtesSync = Date.now();
-    laatsteRuimteBijSync = s.aan ? s.actief : 'prive';
-    zet({ geladen: true, status: s, fout: '' });
-  } catch (e) {
-    if (v !== ruimtesVolgnummer) return;
-    const st = Number((e as { status?: number })?.status || 0);
-    zet({ geladen: true, ...(st === 401 || st === 403 || st === 404 ? { status: null } : {}), fout: st >= 500 || !st ? 'NETWERK' : String((e as { code?: string })?.code || (e as Error)?.message || `HTTP ${st}`) });
-  }
+  })();
+  ruimtesInVlucht = { volgnummer: v, taak };
+  return taak;
 }
 async function actie(soort: RuimtesToestand['bezig'], f: () => Promise<RuimtesStatus>): Promise<RuimtesStatus> {
   ruimtesVolgnummer += 1;

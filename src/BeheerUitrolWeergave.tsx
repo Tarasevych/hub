@@ -15,6 +15,7 @@ import { koppelSlimRaakvlak } from './uitrol/slim-raakvlak';
 import { berekenAdaptiefProfiel, leesToestelNetwerkSignalen } from './uitrol/adaptief-laden';
 import { foutCode, kanPasskey as passkeyMogelijk, passkeyBevestigen } from './platform/webauthn';
 import { lazyTech } from './tech/tech-bundel';
+import { techActief } from './tech/tech-opslag';
 import { neemVoorgeladenOverzicht, neemVoorgeladenPogingen, neemVoorgeladenRuns, wisUitrolVoorlaad } from './uitrol/voorlaad';
 import Upload from './uitrol/Oplaad';
 import ZoneKiezer, { useZone } from './uitrol/ZoneKiezer';
@@ -126,6 +127,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
   const gelezenInFlightRef = useRef(false);
 
   const markUitrolMeldingenGelezen = useCallback(async (forceer = false) => {
+    if (!techActief()) return;
     const nu = Date.now();
     if (gelezenInFlightRef.current) return;
     if (!forceer && nu - laatsteGelezenSyncRef.current < 15_000) return;
@@ -153,7 +155,7 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
         setNotice((n) => (n?.herstart ? null : n));
         // Стан Telegram-архіву потрібен лише коли є очікуючі пакети для перевірки блокування схвалення (або на вкладці Налаштування).
         if (ov?.voorstellen?.some((v) => v.status === 'wacht-op-goedkeuring')) void tgStandLaden();
-        if (forceerSync) void markUitrolMeldingenGelezen(false);
+        void markUitrolMeldingenGelezen(forceerSync);
       }
       catch (c) {
         if (seq !== ladenSeq.current) return;
@@ -254,7 +256,6 @@ export default function AdminUitrolView({ lang, sourceOrigin, tabContext }: Prop
     if (typeof document === 'undefined' || !document.hidden) {
       void syncNu(false).finally(plan);
     }
-    void markGelezenCoordRef.current(true);
     const opZicht = () => {
       if (weg) return;
       if (document.hidden) {

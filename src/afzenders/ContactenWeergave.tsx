@@ -15,6 +15,7 @@ import { gebruikBeeldStappen, gebruikGekozenBeeld, kiesBeeldBron, noteerBeeld } 
 import './afzenders.css';
 import { weigeringZin } from '../../shared/weigering-tekst';
 import { diepeWaarde, wisDiepeParams } from '../../shared/zoek-diepe-link';
+import KeuzeMenu from '../ontwerp/KeuzeMenu';
 import './contacten.css';
 
 const AfzenderDialoog = lazy(() => import('./AfzenderDialoog'));
@@ -206,9 +207,9 @@ export default function ContactenWeergave({ lang, begin }: { lang: Lang; begin?:
 
     <div className='ctv-gereedschap'>
       <label className='afz-zoek ctv-zoek'><Search aria-hidden='true' style={I} /><input type='search' value={zoek} placeholder={t(lang, 'Пошук: ім’я, адреса, домен', 'Zoeken: naam, adres, domein')} aria-label={t(lang, 'Пошук контактів', 'Contacten zoeken')} onChange={(e) => { setZoek(e.target.value); setPagina(1); }} /></label>
-      <label className='ctv-sorteer'><span>{t(lang, 'Сортування', 'Sorteren')}</span>
-        <select value={sorteer} onChange={(e) => { setSorteer(e.target.value as ContactSortering); setPagina(1); }}>{SORTERINGEN.map((s) => <option key={s.id} value={s.id}>{lang === 'uk' ? s.uk : s.nl}</option>)}</select>
-      </label>
+      <div className='ctv-sorteer'><span>{t(lang, 'Сортування', 'Sorteren')}</span>
+        <KeuzeMenu value={sorteer} ariaLabel={t(lang, 'Сортування', 'Sorteren')} options={SORTERINGEN.map((s) => ({ value: s.id, label: lang === 'uk' ? s.uk : s.nl }))} onChange={(val) => { setSorteer(val as ContactSortering); setPagina(1); }} />
+      </div>
       <div className='ctv-weergave' role='group' data-weergave={weergave} aria-label={t(lang, 'Вигляд списку', 'Weergave van de lijst')}>
         <button type='button' aria-pressed={weergave === 'lijst'} onClick={() => zetWeergave('lijst')}>{t(lang, 'Список', 'Lijst')}</button>
         <button type='button' aria-pressed={weergave === 'kaarten'} onClick={() => zetWeergave('kaarten')}>{t(lang, 'Картки', 'Kaarten')}</button>

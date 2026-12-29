@@ -27,12 +27,19 @@ export async function main(): Promise<number> {
     omlijsting.indexOf('</header>', omlijsting.indexOf("<header className='canonical-topbar'>")),
   );
 
+  const pagina = readFileSync(join(wortel, 'src/sitebouwer/SiteBouwerPagina.tsx'), 'utf8');
+
   check(
-    'Кнопка hostTopbarKnop визначена з data-sb-host-ui="topbar-toggle", aria-pressed та двомовними підписами uk/nl',
+    'Кнопка hostTopbarKnop визначена з data-sb-host-ui="topbar-toggle", показується у верхній шапці лише під час активного hostBewerkModus і має двомовні підписи uk/nl',
     omlijsting.includes("data-sb-host-ui='topbar-toggle'")
+      && omlijsting.includes('sitebouwerAan&&hostKanBewerken&&!signedOut&&hostBewerkModus?')
       && omlijsting.includes('aria-pressed={hostBewerkModus}')
       && omlijsting.includes("lang==='uk'?'Редактор сайту':'Site-editor'")
-      && omlijsting.includes("lang==='uk'?'Редагується':'Bewerken'"),
+      && omlijsting.includes("lang==='uk'?'Редагується':'Bewerken'")
+      && pagina.includes("className='sb-live-host-studio'")
+      && pagina.includes("liveApparaat === 'telefoon'")
+      && pagina.includes("liveApparaat === 'tablet'")
+      && pagina.includes("liveApparaat === 'computer'"),
   );
 
   check(

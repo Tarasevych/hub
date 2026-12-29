@@ -13,6 +13,7 @@ import { SCAN_INTERVAL_MINUTEN, type ScanVoorkeur } from '../../shared/contacten
 import { contactenApi, foutCode, zetScanStand, type ScanStand } from './api';
 import { eenStart, hervattenKlaar, hervattenTerug, reserveerHervatten } from './scan-weergave';
 import { weigeringZin } from '../../shared/weigering-tekst';
+import KeuzeMenu from '../ontwerp/KeuzeMenu';
 import './contacten.css';
 
 type Lang = 'uk' | 'nl';
@@ -245,31 +246,52 @@ export default function ScanPaneel({ lang, s }: { lang: Lang; s: ScanStand | nul
           <label className='ctv-scan-schakelaar'><input type='checkbox' checked={v.aan} onChange={(e) => wijzig(x.accountId, v, { aan: e.target.checked })} />
             <strong>{v.aan ? t(lang, 'Перевірку дозволено', 'Controle toegestaan') : t(lang, 'Перевірку вимкнено', 'Controle uitgeschakeld')}</strong></label>
           {v.aan && <div className='ctv-scan-keuzen'>
-            <label>{t(lang, 'Спосіб перевірки', 'Manier van controleren')}
-              <select value={v.werkwijze} onChange={(e) => wijzig(x.accountId, v, { werkwijze: e.target.value as ScanVoorkeur['werkwijze'] })}>
-                <option value='handmatig'>{t(lang, 'Тільки вручну', 'Alleen handmatig')}</option>
-                <option value='bij-openen'>{t(lang, 'Коли відкриваю пошту', 'Bij het openen van de mail')}</option>
-                <option value='periodiek'>{t(lang, 'Через обрані проміжки часу', 'Met gekozen tussenpozen')}</option>
-              </select>
-            </label>
-            {v.werkwijze === 'periodiek' && <label>{t(lang, 'Як часто', 'Hoe vaak')}
-              <select value={v.intervalMinuten} onChange={(e) => wijzig(x.accountId, v, { intervalMinuten: Number(e.target.value) })}>
-                {SCAN_INTERVAL_MINUTEN.map((n) => <option key={n} value={n}>{n === 15 ? t(lang, 'Кожні 15 хвилин', 'Elke 15 minuten') : n === 60 ? t(lang, 'Щогодини', 'Elk uur') : n === 360 ? t(lang, 'Кожні 6 годин', 'Elke 6 uur') : n === 1440 ? t(lang, 'Щодня', 'Dagelijks') : t(lang, 'Щотижня', 'Wekelijks')}</option>)}
-              </select>
-            </label>}
-            {v.werkwijze !== 'handmatig' && <label>{t(lang, 'За яких умов', 'Onder welke voorwaarden')}
-              <select value={v.voorwaarde} onChange={(e) => wijzig(x.accountId, v, { voorwaarde: e.target.value as ScanVoorkeur['voorwaarde'] })}>
-                <option value='zichtbaar'>{t(lang, 'Лише коли сторінка відкрита на екрані', 'Alleen wanneer de pagina zichtbaar is')}</option>
-                <option value='verbonden'>{t(lang, 'Поки пошта відкрита в браузері', 'Zolang de mail in de browser openstaat')}</option>
-              </select>
-            </label>}
-            <label>{t(lang, 'Спливне повідомлення', 'Kort bericht op het scherm')}
-              <select value={v.melding} onChange={(e) => wijzig(x.accountId, v, { melding: e.target.value as ScanVoorkeur['melding'] })}>
-                <option value='geen'>{t(lang, 'Ніколи', 'Nooit')}</option>
-                <option value='begin'>{t(lang, 'На 2 секунди на початку', '2 seconden bij het begin')}</option>
-                <option value='fout'>{t(lang, 'На 2 секунди лише за помилки', '2 seconden alleen bij een fout')}</option>
-              </select>
-            </label>
+            <div><span>{t(lang, 'Спосіб перевірки', 'Manier van controleren')}</span>
+              <KeuzeMenu
+                value={v.werkwijze}
+                ariaLabel={t(lang, 'Спосіб перевірки', 'Manier van controleren')}
+                options={[
+                  { value: 'handmatig', label: t(lang, 'Тільки вручну', 'Alleen handmatig') },
+                  { value: 'bij-openen', label: t(lang, 'Коли відкриваю пошту', 'Bij het openen van de mail') },
+                  { value: 'periodiek', label: t(lang, 'Через обрані проміжки часу', 'Met gekozen tussenpozen') },
+                ]}
+                onChange={(val) => wijzig(x.accountId, v, { werkwijze: val as ScanVoorkeur['werkwijze'] })}
+              />
+            </div>
+            {v.werkwijze === 'periodiek' && <div><span>{t(lang, 'Як часто', 'Hoe vaak')}</span>
+              <KeuzeMenu
+                value={String(v.intervalMinuten)}
+                ariaLabel={t(lang, 'Як часто', 'Hoe vaak')}
+                options={SCAN_INTERVAL_MINUTEN.map((n) => ({
+                  value: String(n),
+                  label: n === 15 ? t(lang, 'Кожні 15 хвилин', 'Elke 15 minuten') : n === 60 ? t(lang, 'Щогодини', 'Elk uur') : n === 360 ? t(lang, 'Кожні 6 годин', 'Elke 6 uur') : n === 1440 ? t(lang, 'Щодня', 'Dagelijks') : t(lang, 'Щотижня', 'Wekelijks'),
+                }))}
+                onChange={(val) => wijzig(x.accountId, v, { intervalMinuten: Number(val) })}
+              />
+            </div>}
+            {v.werkwijze !== 'handmatig' && <div><span>{t(lang, 'За яких умов', 'Onder welke voorwaarden')}</span>
+              <KeuzeMenu
+                value={v.voorwaarde}
+                ariaLabel={t(lang, 'За яких умов', 'Onder welke voorwaarden')}
+                options={[
+                  { value: 'zichtbaar', label: t(lang, 'Лише коли сторінка відкрита на екрані', 'Alleen wanneer de pagina zichtbaar is') },
+                  { value: 'verbonden', label: t(lang, 'Поки пошта відкрита в браузері', 'Zolang de mail in de browser openstaat') },
+                ]}
+                onChange={(val) => wijzig(x.accountId, v, { voorwaarde: val as ScanVoorkeur['voorwaarde'] })}
+              />
+            </div>}
+            <div><span>{t(lang, 'Спливне повідомлення', 'Kort bericht op het scherm')}</span>
+              <KeuzeMenu
+                value={v.melding}
+                ariaLabel={t(lang, 'Спливне повідомлення', 'Kort bericht op het scherm')}
+                options={[
+                  { value: 'geen', label: t(lang, 'Ніколи', 'Nooit') },
+                  { value: 'begin', label: t(lang, 'На 2 секунди на початку', '2 seconden bij het begin') },
+                  { value: 'fout', label: t(lang, 'На 2 секунди лише за помилки', '2 seconden alleen bij een fout') },
+                ]}
+                onChange={(val) => wijzig(x.accountId, v, { melding: val as ScanVoorkeur['melding'] })}
+              />
+            </div>
           </div>}
           {v.aan && <button type='button' className='afz-knop' disabled={!!s?.loopt || bezig} onClick={() => controleer(x.accountId)}><Play aria-hidden='true' style={I} />{t(lang, 'Перевірити цю скриньку зараз', 'Deze mailbox nu controleren')}</button>}
         </fieldset>;

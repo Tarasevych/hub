@@ -26,6 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import Merk from '../merk/Merk';
+import KeuzeMenu from '../ontwerp/KeuzeMenu';
 import AfzenderFoto from '../afzenders/AfzenderFoto';
 import { splitsAfzender } from '../mail-afzender-weergave';
 import { api } from '../platform/client';
@@ -112,9 +113,10 @@ const base64NaarBlob = (b64: string, mime: string): Blob => {
 };
 
 const formaatBytes = (bytes: number, nl: boolean): string => {
-  if (!bytes || bytes < 1024) return `${Math.max(1, bytes || 0)} B`;
+  if (!bytes || bytes < 1024) return `${Math.max(1, bytes || 0)} ${nl ? 'B' : 'Б'}`;
   if (bytes < 1048576) return `${Math.max(1, Math.round(bytes / 1024))} ${nl ? 'KB' : 'КБ'}`;
-  return `${(bytes / 1048576).toFixed(1)} ${nl ? 'MB' : 'МБ'}`;
+  const mb = (bytes / 1048576).toFixed(1);
+  return `${nl ? mb : mb.replace('.', ',')} ${nl ? 'MB' : 'МБ'}`;
 };
 
 function useZwevendPlek(
@@ -142,7 +144,8 @@ function useZwevendPlek(
       const a = ankerRef.current;
       const p = paneelRef.current;
       if (!a || !p) return;
-      const ar = a.getBoundingClientRect();
+      const meetAnker = a.tagName === 'INPUT' ? (a.closest<HTMLElement>('.mail-ontvanger-rij, .mail-new-message-field') || a) : a;
+      const ar = meetAnker.getBoundingClientRect();
       const vv = window.visualViewport;
       const vp = {
         x: vv?.offsetLeft ?? 0,
@@ -745,7 +748,7 @@ export function OpstelAfzenderRij({
       <button
         ref={knopRef}
         type="button"
-        className="mail-opstel-afzender-knop"
+        className="mail-opstel-afzender-kiezer"
         aria-haspopup="listbox"
         aria-expanded={open}
         data-opstel-afzender-knop="1"
@@ -809,7 +812,7 @@ export function OpstelAfzenderRij({
               type="button"
               role="option"
               aria-selected={ontcijferd.soort === 'auto'}
-              className="mail-opstel-suggestie-knop"
+              className="mail-opstel-suggestie-optie"
               onClick={() => {
                 opKiesKanaal('');
                 setOpen(false);
@@ -836,7 +839,7 @@ export function OpstelAfzenderRij({
                 type="button"
                 role="option"
                 aria-selected={gekozen}
-                className="mail-opstel-suggestie-knop"
+                className="mail-opstel-suggestie-optie"
                 onClick={() => {
                   opKiesKanaal(k.sleutel);
                   setOpen(false);
@@ -857,7 +860,7 @@ export function OpstelAfzenderRij({
                 <span className="mail-opstel-suggestie-soort">
                   {k.status !== 'verbonden'
                     ? t('Потрібен перевхід', 'Opnieuw koppelen')
-                    : `${g.maxOntvangersPerBericht}/лист`}
+                    : t(`${g.maxOntvangersPerBericht}/лист`, `${g.maxOntvangersPerBericht}/mail`)}
                 </span>
               </button>
             );
@@ -874,7 +877,7 @@ export function OpstelAfzenderRij({
                   role="option"
                   aria-selected={gekozen}
                   data-opstel-alias-optie={a.id}
-                  className="mail-opstel-suggestie-knop"
+                  className="mail-opstel-suggestie-optie"
                   onClick={() => {
                     opKiesKanaal(`alias:${a.id}`);
                     setOpen(false);
@@ -919,7 +922,7 @@ export function OpstelAfzenderRij({
           {!aliasVormOpen ? (
             <button
               type="button"
-              className="mail-opstel-suggestie-knop"
+              className="mail-opstel-suggestie-optie"
               data-opstel-voeg-alias-knop="1"
               onClick={() => setAliasVormOpen(true)}
             >
@@ -944,23 +947,23 @@ export function OpstelAfzenderRij({
                 aria-label={t('Відображуване ім’я', 'Weergavenaam')}
                 onChange={(e) => setAliasNaam(e.target.value)}
               />
-              <select
+              <KeuzeMenu
+                breed
+                compact
                 value={aliasViaKanaal}
-                aria-label={t('Надсилати через скриньку', 'Verzenden via postbus')}
-                onChange={(e) => setAliasViaKanaal(e.target.value)}
-              >
-                {(verbondenKanalen.length ? verbondenKanalen : kanalen).map((k) => (
-                  <option key={k.sleutel} value={k.sleutel}>
-                    {k.email}
-                  </option>
-                ))}
-              </select>
+                ariaLabel={t('Надсилати через скриньку', 'Verzenden via postbus')}
+                onChange={(val) => setAliasViaKanaal(val)}
+                options={(verbondenKanalen.length ? verbondenKanalen : kanalen).map((k) => ({
+                  value: k.sleutel,
+                  label: k.email,
+                }))}
+              />
               {groepContextId && (
                 <button
                   type="button"
                   role="switch"
                   aria-checked={koppelMetGroep}
-                  className="mail-opstel-suggestie-knop"
+                  className="mail-opstel-suggestie-optie"
                   onClick={() => setKoppelMetGroep((v) => !v)}
                 >
                   <span>
@@ -1032,7 +1035,7 @@ export function OpstelGroepKiezerKnop({
       <button
         ref={knopRef}
         type="button"
-        className="mail-opstel-groep-kiezer-knop"
+        className="mail-opstel-groep-kiezer-pil"
         data-opstel-groep-kiezer-knop="1"
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -1168,20 +1171,22 @@ export function OpstelGekoppeldeGroepenBalk({
                 <GroepIcoonWeergave icoon={g.icoon} kleur={g.kleur} eigenLogos={eigenLogos} maat={14} taal={taal} />
                 <span>{g.naam}</span>
               </span>
-              <select
-                aria-label={t(`Режим доставки для «${g.naam}»`, `Verzendmodus voor ‘${g.naam}’`)}
+              <KeuzeMenu
+                compact
+                ariaLabel={t(`Режим доставки для «${g.naam}»`, `Verzendmodus voor ‘${g.naam}’`)}
                 className="mail-opstel-groep-modus"
                 value={item.modus}
-                onChange={(e) => opWijzigModus(g.id, e.target.value as OpstelGroepBezorgModus)}
-              >
-                <option value="verborgen_bcc">{t('Приховано (BCC)', 'Verborgen (BCC)')}</option>
-                <option value="persoonlijk_1op1">{t('Персонально 1-на-1', 'Persoonlijk 1-op-1')}</option>
-                <option value="aan">{t('У «Кому»', 'In «Aan»')}</option>
-                <option value="cc">{t('У «Копію»', 'In «Cc»')}</option>
-              </select>
+                onChange={(val) => opWijzigModus(g.id, val as OpstelGroepBezorgModus)}
+                options={[
+                  { value: 'verborgen_bcc', label: t('Приховано (BCC)', 'Verborgen (BCC)') },
+                  { value: 'persoonlijk_1op1', label: t('Персонально 1-на-1', 'Persoonlijk 1-op-1') },
+                  { value: 'aan', label: t('У «Кому»', 'In «Aan»') },
+                  { value: 'cc', label: t('У «Копію»', 'In «Cc»') },
+                ]}
+              />
               <button
                 type="button"
-                className="mail-opstel-chip-knop"
+                className="mail-opstel-chip-pil"
                 aria-expanded={ledenOpen}
                 onClick={() => setOpenLedenGroepId((cur) => (cur === g.id ? '' : g.id))}
               >
@@ -1288,7 +1293,7 @@ export function OpstelGekoppeldeGroepenBalk({
                   ) : (
                     <button
                       type="button"
-                      className="mail-antwoord-bewerk-email-knop"
+                      className="mail-antwoord-bewerk-email-veld"
                       data-opstel-lid-bewerk={k.email}
                       style={{ flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                       onClick={(e) => {
@@ -1423,7 +1428,7 @@ export function OpstelVeldSuggesties({
           key={`sg:${g.id}`}
           type="button"
           role="option"
-          className="mail-opstel-suggestie-knop"
+          className="mail-opstel-suggestie-optie"
           onClick={() => opKiesGroep(g.id, veld === 'subject' ? 'to' : veld)}
         >
           <span className="mail-opstel-item-meta">
@@ -1440,7 +1445,7 @@ export function OpstelVeldSuggesties({
           key={`sc:${c.email}`}
           type="button"
           role="option"
-          className="mail-opstel-suggestie-knop"
+          className="mail-opstel-suggestie-optie"
           onClick={() => opKiesContact(c, veld === 'subject' ? 'to' : veld)}
         >
           <span className="mail-opstel-item-meta">
@@ -1455,7 +1460,7 @@ export function OpstelVeldSuggesties({
           key={`ss:${s.onderwerp}`}
           type="button"
           role="option"
-          className="mail-opstel-suggestie-knop"
+          className="mail-opstel-suggestie-optie"
           onClick={() => opKiesOnderwerp(s.onderwerp)}
         >
           <span className="mail-opstel-item-meta">
@@ -1487,7 +1492,7 @@ export function OpstelGroepInhoudBalk({
   const t = (uk: string, n: string) => (nl ? n : uk);
   const opties: Array<{ id: OpstelGroepInhoudSjabloon; label: string }> = [
     { id: 'overzicht', label: t('Короткий огляд', 'Kort overzicht') },
-    { id: 'volledig', label: t('Повний дайджест', 'Volledig overzicht') },
+    { id: 'volledig', label: t('Повна підбірка', 'Volledig overzicht') },
     { id: 'deelnemers', label: t('Список учасників', 'Deelnemerslijst') },
   ];
   return (
@@ -1599,7 +1604,7 @@ export function OpstelGroepBijlageKeuze({
       <div className="mail-opstel-bijlage-keuze-knoppen">
         <button
           type="button"
-          className="mail-opstel-keuze-knop"
+          className="mail-opstel-keuze-pil"
           disabled={bezig}
           onClick={() => void haalGroepBestandenOp(berichten)}
         >
@@ -1608,7 +1613,7 @@ export function OpstelGroepBijlageKeuze({
         </button>
         <button
           type="button"
-          className="mail-opstel-keuze-knop"
+          className="mail-opstel-keuze-pil"
           disabled={bezig || !berichten.length}
           onClick={() => {
             void opVoegBijlagenToe(berichten.slice(0, 10).map(maakEmlVanBericht)).then(opSluit);
@@ -1619,7 +1624,7 @@ export function OpstelGroepBijlageKeuze({
         </button>
         <button
           type="button"
-          className="mail-opstel-keuze-knop"
+          className="mail-opstel-keuze-pil"
           disabled={bezig || !berichten.length}
           onClick={() => {
             void opVoegBijlagenToe([maakGroepDigestTxt({ taal, titel, berichten, kandidaten })]).then(opSluit);
@@ -1630,7 +1635,7 @@ export function OpstelGroepBijlageKeuze({
         </button>
         <button
           type="button"
-          className="mail-opstel-keuze-knop"
+          className="mail-opstel-keuze-pil"
           onClick={() => setHandmatigOpen((v) => !v)}
         >
           <span>{t('Обрати вручну', 'Handmatig kiezen')}</span>
@@ -1661,7 +1666,7 @@ export function OpstelGroepBijlageKeuze({
           })}
           <button
             type="button"
-            className="mail-opstel-keuze-knop"
+            className="mail-opstel-keuze-pil"
             disabled={!gekozenIds.length}
             onClick={() => {
               const sel = berichten.filter((b) => gekozenIds.includes(b.id));
@@ -1909,7 +1914,7 @@ export function MailOpstelBijlageBronMenu({
         <div className="mail-opstel-item-lijst">
           <button
             type="button"
-            className="mail-opstel-keuze-knop"
+            className="mail-opstel-keuze-pil"
             onClick={() => {
               opSluit();
               opKiesLokaalBestand();
@@ -1920,7 +1925,7 @@ export function MailOpstelBijlageBronMenu({
           </button>
           <button
             type="button"
-            className="mail-opstel-keuze-knop"
+            className="mail-opstel-keuze-pil"
             onClick={() => {
               opSluit();
               opKiesInlineAfbeelding();
@@ -1955,10 +1960,10 @@ export function MailOpstelBijlageBronMenu({
                 <span>{b.naam} · {formaatBytes(b.bytes, nl)}</span>
               </span>
               <span className="mail-opstel-item-acties">
-                <button type="button" className="mail-opstel-chip-knop" onClick={() => void laadInternBestand(b, false)}>
+                <button type="button" className="mail-opstel-chip-pil" onClick={() => void laadInternBestand(b, false)}>
                   {t('Прикріпити', 'Bijvoegen')}
                 </button>
-                <button type="button" className="mail-opstel-chip-knop" onClick={() => void laadInternBestand(b, true)}>
+                <button type="button" className="mail-opstel-chip-pil" onClick={() => void laadInternBestand(b, true)}>
                   {t('Посилання', 'Link')}
                 </button>
               </span>
@@ -1993,10 +1998,10 @@ export function MailOpstelBijlageBronMenu({
                 <span>{f.name} · {formaatBytes(Number(f.size || 0), nl)}</span>
               </span>
               <span className="mail-opstel-item-acties">
-                <button type="button" className="mail-opstel-chip-knop" onClick={() => void laadDriveBestand(f, false)}>
+                <button type="button" className="mail-opstel-chip-pil" onClick={() => void laadDriveBestand(f, false)}>
                   {t('Прикріпити', 'Bijvoegen')}
                 </button>
-                <button type="button" className="mail-opstel-chip-knop" onClick={() => void laadDriveBestand(f, true)}>
+                <button type="button" className="mail-opstel-chip-pil" onClick={() => void laadDriveBestand(f, true)}>
                   {t('Посилання', 'Link')}
                 </button>
               </span>
@@ -2019,18 +2024,18 @@ export function MailOpstelBijlageBronMenu({
                 <span className="mail-opstel-item-acties">
                   <button
                     type="button"
-                    className="mail-opstel-chip-knop"
+                    className="mail-opstel-chip-pil"
                     onClick={() => {
                       void opVoegBijlagenToe([
                         maakGroepDigestTxt({ taal, titel: g.naam, berichten: bl, kandidaten: kands }),
                       ]).then(opSluit);
                     }}
                   >
-                    {t('.txt дайджест', '.txt overzicht')}
+                    {t('.txt підбірка', '.txt overzicht')}
                   </button>
                   <button
                     type="button"
-                    className="mail-opstel-chip-knop"
+                    className="mail-opstel-chip-pil"
                     onClick={() => {
                       void opVoegBijlagenToe(bl.slice(0, 6).map(maakEmlVanBericht)).then(opSluit);
                     }}
@@ -2050,7 +2055,7 @@ export function MailOpstelBijlageBronMenu({
               <span className="mail-opstel-item-acties">
                 <button
                   type="button"
-                  className="mail-opstel-chip-knop"
+                  className="mail-opstel-chip-pil"
                   onClick={() => {
                     void api
                       .post('/api/owner/mail/google-suite/attachment', {
@@ -2123,7 +2128,7 @@ export function MailOpstelBijlageBronMenu({
             />
             <button
               type="button"
-              className="mail-opstel-keuze-knop"
+              className="mail-opstel-keuze-pil"
               disabled={!linkUrl.trim().startsWith('http')}
               onClick={() => {
                 const href = linkUrl.trim();

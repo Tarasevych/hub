@@ -19,7 +19,7 @@ import { foutTekst, tijd, tr, type Lang } from './teksten';
 import type { VerzoekPubliek } from '../../shared/apparaat-bevestiging/model';
 import './apparaat.css';
 
-const SNEL_MS = 5_000, RUSTIG_MS = 20_000, TRAAG_MS = 30_000;
+const SNEL_MS = 5_000, RUSTIG_MS = 45_000, TRAAG_MS = 60_000, ZICHT_DREMPEL_MS = 12_000;
 
 /** Knop die pas na `tot` (ms-tijdstip) werkt; toont de resterende seconden in de knop zelf. */
 export function AftelKnop({ tot, onClick, children, className = 'apb-knop', style, uit = false, lang, label }: { tot: number; onClick: () => void; children: ReactNode; className?: string; style?: CSSProperties; uit?: boolean; lang: Lang; label?: string }) {
@@ -126,6 +126,7 @@ export default function ApparaatLuisteraar({ lang, service }: { lang: Lang; serv
   const gezien = useRef<Set<string>>(new Set());
   const geluidRef = useRef(false);
   const lopendRef = useRef<Promise<void> | null>(null);
+  const laatsteLaadRef = useRef(0);
   const gestoptRef = useRef(false);
   const heeftWachtendRef = useRef(false);
   geluidRef.current = geluid;
@@ -138,6 +139,7 @@ export default function ApparaatLuisteraar({ lang, service }: { lang: Lang; serv
     if (lopendRef.current) return lopendRef.current;
     const taak = (async () => {
       try {
+        laatsteLaadRef.current = Date.now();
         const r = await open(ctx);
         if (!r || !Array.isArray(r.verzoeken)) return;
         const lijst = r.verzoeken;
@@ -168,17 +170,23 @@ export default function ApparaatLuisteraar({ lang, service }: { lang: Lang; serv
       if (!actief || gestoptRef.current) return;
       gepland = true;
       window.clearTimeout(t);
+      if (document.visibilityState !== 'visible') return;
       const wachtMs = stroomVerbonden()
         ? TRAAG_MS
-        : document.visibilityState !== 'visible'
-          ? TRAAG_MS
-          : heeftWachtendRef.current
-            ? SNEL_MS
-            : RUSTIG_MS;
+        : heeftWachtendRef.current
+          ? SNEL_MS
+          : RUSTIG_MS;
       t = window.setTimeout(ronde, wachtMs);
     };
-    const ronde = async () => { if (!actief) return; await laad(); plan(); };
-    const zicht = () => { if (document.visibilityState === 'visible') void ronde(); };
+    const ronde = async () => { if (!actief || document.visibilityState !== 'visible') return; await laad(); plan(); };
+    const zicht = () => {
+      if (document.visibilityState !== 'visible') {
+        window.clearTimeout(t);
+        return;
+      }
+      if (heeftWachtendRef.current || Date.now() - laatsteLaadRef.current >= ZICHT_DREMPEL_MS) void ronde();
+      else plan();
+    };
     document.addEventListener('visibilitychange', zicht);
     const afVerb = abonneerVerbinding(() => { if (actief && gepland) plan(); });
     const af = abonneer(ctx, (g) => {

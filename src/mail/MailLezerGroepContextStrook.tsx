@@ -209,7 +209,7 @@ export default function MailLezerGroepContextStrook({
       {
         id: 'antwoord-groep',
         label: t('Відповісти цій групі', 'Deze groep beantwoorden'),
-        sublabel: t('У нижньому терміналі', 'In onderste terminal'),
+        sublabel: t('У нижній панелі', 'In onderste paneel'),
         icoon: 'antwoord-groep' as const,
         opKlik: () => opAntwoordGroep?.(g.id),
       },
@@ -228,7 +228,7 @@ export default function MailLezerGroepContextStrook({
       },
       {
         id: 'componist',
-        label: t('Розширений композитор групи…', 'Gecombineerde groepscomponist…'),
+        label: t('Розширений редактор групи…', 'Gecombineerde groepscomponist…'),
         icoon: 'componist' as const,
         opKlik: () => mailGroepenWerkruimteBeheer.openAntwoord(g.id),
       },

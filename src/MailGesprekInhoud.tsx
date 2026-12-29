@@ -1329,7 +1329,7 @@ export default function MailThreadContent({
                         {message.attachments.length > 0 && (
                           <button
                             type='button'
-                            className='mail-bijlage-speld-knop is-mini mail-thread-collapsed-att-pill'
+                            className='mail-bijlage-speld-pil is-mini mail-thread-collapsed-att-pill'
                             data-gesprek-ingeklapt-speld='1'
                             aria-expanded={Boolean(ingeklapteBijlageOpen[message.id])}
                             title={t(`Вкладень: ${message.attachments.length}`, `Bijlagen: ${message.attachments.length}`)}
@@ -1462,7 +1462,7 @@ export default function MailThreadContent({
                         <aside className='google-mail-reader-attachments cards' data-attachment-density={density}>
                           <button
                             type='button'
-                            className={`mail-bijlage-speld-knop${bijlagenOpen ? ' is-open' : ''}`}
+                            className={`mail-bijlage-speld-pil${bijlagenOpen ? ' is-open' : ''}`}
                             data-gesprek-speld-toggle='1'
                             aria-expanded={bijlagenOpen}
                             onClick={() => setUitgeklapteBijlageOverride((cur) => ({ ...cur, [message.id]: !bijlagenOpen }))}
@@ -1593,7 +1593,7 @@ export default function MailThreadContent({
             {opOpenGroepAntwoordOnderaan && (
               <button
                 type='button'
-                className='mail-reply-groep-knop'
+                className='mail-reply-groep-pil'
                 data-mail-reply-groep-knop
                 onClick={opOpenGroepAntwoordOnderaan}
                 title={primaireGroepNaam ? `${t('Відповісти групі', 'Groep beantwoorden')}: ${primaireGroepNaam}` : t('Відповісти цій групі', 'Deze groep beantwoorden')}
@@ -1777,7 +1777,7 @@ export default function MailThreadContent({
                   {opOpenGroepAntwoordOnderaan && (
                     <button
                       type='button'
-                      className='mail-reply-groep-knop'
+                      className='mail-reply-groep-pil'
                       data-mail-reply-groep-knop
                       onClick={opOpenGroepAntwoordOnderaan}
                     >
@@ -1793,7 +1793,7 @@ export default function MailThreadContent({
                   {opOpenGroepAntwoordOnderaan && (
                     <button
                       type='button'
-                      className='mail-reply-groep-knop'
+                      className='mail-reply-groep-pil'
                       data-mail-reply-groep-knop
                       onClick={opOpenGroepAntwoordOnderaan}
                     >

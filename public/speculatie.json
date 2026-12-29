@@ -1,8 +1,8 @@
 {
   "prefetch": [
-    { "source": "document", "where": { "selector_matches": "a[data-tsv-vooruit]" }, "eagerness": "immediate" }
+    { "source": "document", "where": { "selector_matches": "a[data-tsv-vooruit]" }, "eagerness": "moderate" }
   ],
   "prerender": [
-    { "source": "document", "where": { "selector_matches": "a[data-tsv-vooruit='prerender']" }, "eagerness": "immediate" }
+    { "source": "document", "where": { "selector_matches": "a[data-tsv-vooruit='prerender']" }, "eagerness": "conservative" }
   ]
 }

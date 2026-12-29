@@ -684,6 +684,10 @@
     {
       "sleutel": "src/werkblad/werkblad.css :: @media (max-width: 640px) .eig-hulp-tekst",
       "reden": "Uitlegtekst van de (?)-knop in het eigenschappenpaneel op de telefoon, boven het onderblad. Geen knop."
+    },
+    {
+      "sleutel": "src/ontwerp/keuze-menu.css :: .km-menu",
+      "reden": "Geportaleerd keuzelijstpaneel (role=listbox) van het gedeelde <KeuzeMenu>-veld, verankerd aan de knop en begrensd tot de zichtbare schermranden zodat geen oudervenster met overflow:hidden de lijst afsnijdt. Paneel, geen zwevende knop."
     }
   ],
   "kopReserves": [

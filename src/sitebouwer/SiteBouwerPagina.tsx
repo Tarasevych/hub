@@ -1,7 +1,9 @@
 // SITEBOUWER-005 — кабінет сайтів у вкладці «Мій простір → Сайти»: 12 галузевих шаблонів,
 // імпорт в один клік (.zip / .json / HTML), відкриття студії Wix Harmony, ZIP-експорт та публікація.
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Download, ExternalLink, Globe, Paintbrush, Plus, Rocket, Sparkles, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, Download, ExternalLink, Globe, Monitor, Paintbrush, Plus, Rocket, Smartphone, Sparkles, Tablet, Trash2, Upload } from 'lucide-react';
+import { canonicalNavigationUrl, type TargetService } from '../canoniek-navigatie';
+import KeuzeMenu from '../ontwerp/KeuzeMenu';
 import BouwerStudio from './BouwerWerkplaats';
 import { siteBouwerKlant, type SiteSamenvatting } from './sitebouwer-client';
 import './sitebouwer.css';
@@ -26,12 +28,29 @@ export interface SiteBouwerPaginaProps {
   tabContext: string;
 }
 
+const LIVE_HOST_DOELEN: ReadonlyArray<{ id: string; dienst: TargetService; tab: string; uk: string; nl: string }> = [
+  { id: 'hub/overview', dienst: 'hub', tab: 'overview', uk: 'Мій простір — Огляд', nl: 'Mijn Ruimte — Overzicht' },
+  { id: 'hub/tasks', dienst: 'hub', tab: 'tasks', uk: 'Мій простір — Завдання', nl: 'Mijn Ruimte — Taken' },
+  { id: 'hub/calendar', dienst: 'hub', tab: 'calendar', uk: 'Мій простір — Календар', nl: 'Mijn Ruimte — Agenda' },
+  { id: 'hub/notes', dienst: 'hub', tab: 'notes', uk: 'Мій простір — Нотатки', nl: 'Mijn Ruimte — Notities' },
+  { id: 'ai/workspace', dienst: 'ai', tab: 'workspace', uk: 'ШІ для вас — Робоча область', nl: 'AI voor u — Werkgebied' },
+  { id: 'mail/inbox', dienst: 'mail', tab: 'inbox', uk: 'Пошта — Вхідні', nl: 'E-mail — Postvak IN' },
+  { id: 'cloud/overview', dienst: 'cloud', tab: 'overview', uk: 'Хмара — Огляд', nl: 'Cloud — Overzicht' },
+  { id: 'github/overview', dienst: 'github', tab: 'overview', uk: 'GitHub — Огляд', nl: 'GitHub — Overzicht' },
+  { id: 'crm/overview', dienst: 'crm', tab: 'overview', uk: 'CRM — Огляд', nl: 'CRM — Overzicht' },
+  { id: 'huis/overview', dienst: 'huis', tab: 'overview', uk: 'Розумний дім — Огляд', nl: 'Slim huis — Overzicht' },
+  { id: 'identity/personalization', dienst: 'identity', tab: 'personalization', uk: 'Налаштування — Персоналізація', nl: 'Instellingen — Personalisatie' },
+];
+
 export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaProps) {
   const uk = lang === 'uk';
   const [sites, setSites] = useState<SiteSamenvatting[]>([]);
   const [laden, setLaden] = useState(true);
   const [fout, setFout] = useState<string | null>(null);
   const [actiefStudio, setActiefStudio] = useState<{ doc: SiteDocument; revisies: SiteRevisieInfo[] } | null>(null);
+  const [liveHostOpen, setLiveHostOpen] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('sb_live') === '1');
+  const [liveHostDoel, setLiveHostDoel] = useState('hub/overview');
+  const [liveApparaat, setLiveApparaat] = useState<'telefoon' | 'tablet' | 'computer'>('computer');
   const autoOpenRef = useRef(false);
 
   // Майстер створення нового сайту (12 шаблонів × 6 бренд-наборів)
@@ -196,6 +215,73 @@ export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaP
     );
   }
 
+  if (liveHostOpen) {
+    const gekozenDoel = LIVE_HOST_DOELEN.find((d) => d.id === liveHostDoel) || LIVE_HOST_DOELEN[0];
+    const basisHref = canonicalNavigationUrl(gekozenDoel.dienst, gekozenDoel.tab, lang);
+    const frameUrl = (() => {
+      try {
+        const u = new URL(basisHref, typeof window !== 'undefined' ? window.location.origin : 'https://hub.tarasevych.com');
+        u.searchParams.set('sb_edit', '1');
+        return u.toString();
+      } catch {
+        return '/?sb_edit=1';
+      }
+    })();
+    return (
+      <section className='sb-live-host-studio' data-sb-live-studio={liveApparaat}>
+        <header className='sb-live-host-balk'>
+          <button
+            type='button'
+            className='secondary'
+            onClick={() => {
+              setLiveHostOpen(false);
+              if (typeof window !== 'undefined') {
+                const u = new URL(window.location.href);
+                u.searchParams.delete('sb_live');
+                window.history.replaceState(null, '', u.toString());
+              }
+            }}
+          >
+            <ArrowLeft size={15} /> {uk ? 'До списку сайтів' : 'Terug naar sites'}
+          </button>
+          <div className='sb-live-host-kiezer'>
+            <KeuzeMenu
+              breed
+              value={gekozenDoel.id}
+              ariaLabel={uk ? 'Сторінка для редагування' : 'Te bewerken pagina'}
+              onChange={setLiveHostDoel}
+              options={LIVE_HOST_DOELEN.map((d) => ({ value: d.id, label: uk ? d.uk : d.nl }))}
+            />
+          </div>
+          <div className='sb-live-host-apparaten' role='group' aria-label={uk ? 'Режим екрана' : 'Schermmodus'}>
+            <button type='button' className={liveApparaat === 'telefoon' ? 'is-actief' : ''} aria-pressed={liveApparaat === 'telefoon'} onClick={() => setLiveApparaat('telefoon')}>
+              <Smartphone size={15} /> <span>{uk ? 'Мобільний' : 'Mobiel'}</span>
+            </button>
+            <button type='button' className={liveApparaat === 'tablet' ? 'is-actief' : ''} aria-pressed={liveApparaat === 'tablet'} onClick={() => setLiveApparaat('tablet')}>
+              <Tablet size={15} /> <span>{uk ? 'Планшет' : 'Tablet'}</span>
+            </button>
+            <button type='button' className={liveApparaat === 'computer' ? 'is-actief' : ''} aria-pressed={liveApparaat === 'computer'} onClick={() => setLiveApparaat('computer')}>
+              <Monitor size={15} /> <span>{uk ? 'Комп’ютер' : 'Computer'}</span>
+            </button>
+          </div>
+          <a className='secondary sb-link-btn' href={frameUrl} target='_blank' rel='noreferrer'>
+            <ExternalLink size={14} /> {uk ? 'На весь екран' : 'Volledig scherm'}
+          </a>
+        </header>
+        <div className='sb-live-host-canvas'>
+          <div className={`sb-live-host-kader is-${liveApparaat}`}>
+            <iframe
+              key={`${gekozenDoel.id}:${lang}`}
+              className='sb-live-host-frame'
+              src={frameUrl}
+              title={uk ? `Живий перегляд і редагування: ${gekozenDoel.uk}` : `Live voorvertoning en bewerking: ${gekozenDoel.nl}`}
+            />
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className='sb-beheer'>
       <header className='sb-beheer-kop'>
@@ -231,25 +317,23 @@ export default function SiteBouwerPagina({ lang, tabContext }: SiteBouwerPaginaP
           <h3><Sparkles size={17} /> {uk ? 'Живий редактор нашого сайту (Mijn Ruimte наживо)' : 'Live editor van onze eigen site (Mijn Ruimte)'}</h3>
           <p>
             {uk
-              ? 'Редагуйте прямо на місці тексти, кнопки, кольори, картки, розташування блоків і додавайте нові секції, форми чи ШІ-віджети безпосередньо на будь-яку сторінку нашого сайту — або натисніть «Редактор сайту» у верхній панелі будь-якої сторінки.'
-              : 'Bewerk teksten, knoppen, kleuren, kaarten, posities en voeg direct nieuwe secties, formulieren, eigen pagina’s of AI-widgets toe op elke pagina van onze site — of klik op «Site-editor» in de bovenbalk.'}
+              ? 'Відкрийте вбудоване живе вікно будь-якого піддомену чи сторінки нашого сайту з перемикачем мобільного, планшетного та комп’ютерного екрана й редагуйте тексти, кнопки, кольори та блоки прямо на місці.'
+              : 'Open een ingebouwd live venster van elk subdomein of elke pagina van onze site met schakelaar voor mobiel, tablet en computer en bewerk teksten, knoppen, kleuren en blokken direct ter plekke.'}
           </p>
         </div>
         <button
           type='button'
           className='primary'
           onClick={() => {
-            window.dispatchEvent(new CustomEvent('sb:host-editor-open'));
+            setLiveHostOpen(true);
             if (typeof window !== 'undefined') {
               const url = new URL(window.location.href);
-              if (url.pathname === '/sites') url.pathname = '/';
-              url.searchParams.set('sb_edit', '1');
-              url.searchParams.set('tab', 'overview');
-              window.location.assign(url.toString());
+              url.searchParams.set('sb_live', '1');
+              window.history.replaceState(null, '', url.toString());
             }
           }}
         >
-          <Rocket size={15} /> {uk ? 'Редагувати наш сайт наживо' : 'Onze site live bewerken'}
+          <Rocket size={15} /> {uk ? 'Відкрити живий редактор сайту' : 'Live site-editor openen'}
         </button>
       </div>
 

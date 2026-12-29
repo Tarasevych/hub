@@ -1,4 +1,4 @@
-/* Стилі гнучкого групового композитора «Новий лист» та єдиного меню вкладень (MAILGROEP-002) */
+/* Стилі гнучкого групового редактора «Новий лист» та єдиного меню вкладень (MAILGROEP-002) */
 /* Лише змінні теми та токенні відступи */
 
 @media (min-width:641px) {
@@ -81,7 +81,7 @@
   flex: 0 0 auto;
 }
 
-.mail-opstel-afzender-knop {
+.mail-opstel-afzender-kiezer {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -99,8 +99,8 @@
   cursor: pointer;
 }
 
-.mail-opstel-afzender-knop:hover,
-.mail-opstel-afzender-knop:focus-visible {
+.mail-opstel-afzender-kiezer:hover,
+.mail-opstel-afzender-kiezer:focus-visible {
   border-color: var(--accent);
   background: var(--panel);
 }
@@ -141,7 +141,7 @@
   flex: 0 0 auto;
 }
 
-.mail-opstel-groep-kiezer-knop {
+.mail-opstel-groep-kiezer-pil {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -158,8 +158,8 @@
   white-space: nowrap;
 }
 
-.mail-opstel-groep-kiezer-knop:hover,
-.mail-opstel-groep-kiezer-knop[aria-expanded='true'] {
+.mail-opstel-groep-kiezer-pil:hover,
+.mail-opstel-groep-kiezer-pil[aria-expanded='true'] {
   background: color-mix(in srgb, var(--accent) 18%, var(--panel));
   border-color: var(--accent);
 }
@@ -219,7 +219,7 @@
   font-size: 12px;
 }
 
-.mail-opstel-chip-knop {
+.mail-opstel-chip-pil {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -234,7 +234,7 @@
   cursor: pointer;
 }
 
-.mail-opstel-chip-knop:hover {
+.mail-opstel-chip-pil:hover {
   border-color: var(--accent);
 }
 
@@ -364,7 +364,7 @@
   gap: 6px;
 }
 
-.mail-opstel-keuze-knop {
+.mail-opstel-keuze-pil {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -380,15 +380,16 @@
   cursor: pointer;
 }
 
-.mail-opstel-keuze-knop:hover {
+.mail-opstel-keuze-pil:hover {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 10%, var(--panel));
 }
 
-/* Портальні поповери композитора (меню скріпки, групи, автопідказки, вибір відправника) */
+/* Портальні спливні панелі редактора (меню скріпки, групи, автопідказки, вибір відправника) */
 .mail-opstel-portaal {
   box-sizing: border-box;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   padding: 10px;
   border: 1px solid var(--line);
@@ -396,6 +397,7 @@
   background: var(--panel);
   color: var(--text);
   box-shadow: var(--schaduw-3);
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   font-size: 12.5px;
@@ -487,12 +489,15 @@
   flex: 0 0 auto;
 }
 
-.mail-opstel-suggestie-knop {
+.mail-opstel-suggestie-optie {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 34px;
   padding: 5px 8px;
   border: 1px solid transparent;
@@ -505,8 +510,8 @@
   cursor: pointer;
 }
 
-.mail-opstel-suggestie-knop:hover,
-.mail-opstel-suggestie-knop:focus-visible {
+.mail-opstel-suggestie-optie:hover,
+.mail-opstel-suggestie-optie:focus-visible {
   background: var(--surface);
   border-color: var(--line);
 }
@@ -710,7 +715,7 @@
 }
 
 .mail-ontvanger-chip-wis,
-.mail-antwoord-verwijder-knop,
+.mail-antwoord-verwijder-actie,
 .mail-opstel-lid-wis {
   display: inline-flex;
   align-items: center;
@@ -729,7 +734,7 @@
 }
 
 .mail-ontvanger-chip-wis:hover,
-.mail-antwoord-verwijder-knop:hover,
+.mail-antwoord-verwijder-actie:hover,
 .mail-opstel-lid-wis:hover {
   background: color-mix(in srgb, var(--line) 65%, transparent);
   color: var(--text);
@@ -785,7 +790,7 @@
   padding: 3px 2px;
 }
 
-.mail-antwoord-bewerk-email-knop {
+.mail-antwoord-bewerk-email-veld {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -800,7 +805,7 @@
   cursor: text;
 }
 
-.mail-antwoord-bewerk-email-knop:hover {
+.mail-antwoord-bewerk-email-veld:hover {
   border-color: var(--line);
   background: var(--surface);
   color: var(--text);
@@ -818,7 +823,7 @@
 }
 
 /* Інтерактивна скріпка розгортання / згортання вкладень у всіх списках і вікнах */
-.mail-bijlage-speld-knop {
+.mail-bijlage-speld-pil {
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
@@ -840,13 +845,13 @@
   transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 
-.mail-bijlage-speld-knop:hover,
-.mail-bijlage-speld-knop[aria-expanded='true'] {
+.mail-bijlage-speld-pil:hover,
+.mail-bijlage-speld-pil[aria-expanded='true'] {
   border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
   background: color-mix(in srgb, var(--accent) 10%, var(--panel));
 }
 
-.mail-bijlage-speld-knop.is-mini {
+.mail-bijlage-speld-pil.is-mini {
   min-height: 19px;
   padding: 1px 5px;
   font-size: 11px;
@@ -875,7 +880,7 @@
   pointer-events: auto;
 }
 
-.mail-bijlage-speld-strook-wrap > .mail-bijlage-speld-knop {
+.mail-bijlage-speld-strook-wrap > .mail-bijlage-speld-pil {
   flex: 0 0 auto;
 }
 
@@ -999,7 +1004,7 @@
   border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
 }
 
-.mail-verenigde-aanvul-knop,
+.mail-verenigde-aanvul-pil,
 .mail-verenigde-draad-vink {
   display: inline-flex;
   align-items: center;
@@ -1016,7 +1021,7 @@
   transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 
-.mail-verenigde-aanvul-knop.is-aan,
+.mail-verenigde-aanvul-pil.is-aan,
 .mail-verenigde-draad-vink.is-aan {
   border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
   background: color-mix(in srgb, var(--accent) 11%, var(--panel));
@@ -1046,10 +1051,61 @@
 .mail-verenigde-concepten-strook {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 5px;
+  min-width: 0;
+  overflow: hidden;
   padding-top: 4px;
   border-top: 1px dashed var(--line);
+}
+
+.mail-verenigde-concepten-strook.is-open {
+  flex-wrap: wrap;
+}
+
+.mail-verenigde-concepten-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mail-verenigde-concepten-toggle:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.mail-verenigde-concepten-lijst {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 5px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mail-verenigde-concepten-lijst::-webkit-scrollbar {
+  display: none;
+}
+
+.mail-verenigde-concepten-strook.is-open .mail-verenigde-concepten-lijst {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  max-height: 136px;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .mail-verenigde-concepten-label {

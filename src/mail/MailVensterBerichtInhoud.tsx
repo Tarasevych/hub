@@ -4,6 +4,8 @@
 // - вбудована відповідь із вибором адресатів (Кому відповісти ▾) та OpstelAfzenderRij (включно з прив’язаними аліасами)
 import {
   Fragment,
+  Suspense,
+  lazy,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -56,7 +58,7 @@ import {
 import { mailActieTekst } from '../../shared/mail-acties';
 import type { MailKanaalPaspoort } from '../../shared/mail-aanbieder-grenzen';
 import type { MailAttachment, MailAttachmentPreview } from '../MailBijlageVoorbeeld';
-import MailAttachmentCard from '../MailBijlageKaart';
+const MailAttachmentCard = lazy(() => import('../MailBijlageKaart'));
 import type { MailDensityProfile } from '../mail-dichtheid-profiel';
 import { fluidMailLength } from '../mail-dichtheid-vloeiend';
 import MailSnoozeControl from '../MailUitstelBediening';
@@ -1745,7 +1747,7 @@ export function MailVensterUitgeklaptBericht({
         <div className="mail-venster-bijlagen-alles">
           <button
             type="button"
-            className={`mail-bijlage-speld-knop${bijlagenOpen ? ' is-open' : ''}`}
+            className={`mail-bijlage-speld-pil${bijlagenOpen ? ' is-open' : ''}`}
             data-venster-speld-toggle="1"
             aria-expanded={bijlagenOpen}
             onClick={() => setUitgeklapteBijlagenOverride((cur) => ({ ...cur, [msg.id]: !(cur[msg.id] ?? speldStandaard) }))}
@@ -1766,6 +1768,7 @@ export function MailVensterUitgeklaptBericht({
         </div>
         {bijlagenOpen && (
           <div className="google-mail-reader-attachments cards">
+            <Suspense fallback={null}>
             {mAtts.map((item) => (
               <MailAttachmentCard
                 key={`${msg.id}:${item.providerAttachmentId}:${item.filename}`}
@@ -1811,6 +1814,7 @@ export function MailVensterUitgeklaptBericht({
                 }
               />
             ))}
+            </Suspense>
           </div>
         )}
       </div>
@@ -1863,7 +1867,7 @@ export function MailVensterUitgeklaptBericht({
                   <span className="mail-gl-msg-rechts">
                     <button
                       type="button"
-                      className={`mail-gl-msg-knop${infoOpen ? ' is-open' : ''}`}
+                      className={`mail-gl-msg-actie${infoOpen ? ' is-open' : ''}`}
                       data-mail-adres-info-knop={msg.id}
                       aria-expanded={infoOpen}
                       title={t('Переглянути інформацію про адресата', 'Gegevens van geadresseerde bekijken')}
@@ -1877,7 +1881,7 @@ export function MailVensterUitgeklaptBericht({
                     </button>
                     <button
                       type="button"
-                      className={`mail-gl-msg-knop${msg.ster ? ' is-actief-ster' : ''}`}
+                      className={`mail-gl-msg-actie${msg.ster ? ' is-actief-ster' : ''}`}
                       title={msg.ster ? t('Зняти зірочку', 'Ster verwijderen') : t('Додати зірочку', 'Met ster markeren')}
                       aria-label={msg.ster ? t('Зняти зірочку', 'Ster verwijderen') : t('Додати зірочку', 'Met ster markeren')}
                       onClick={() => void onActie([msg.id], msg.ster ? 'unstar' : 'star')}
@@ -2022,7 +2026,7 @@ export function MailVensterUitgeklaptBericht({
                               {meta.mAtts.length > 0 && (
                                 <button
                                   type="button"
-                                  className="mail-bijlage-speld-knop is-mini mail-groep-lezer-att-badge"
+                                  className="mail-bijlage-speld-pil is-mini mail-groep-lezer-att-badge"
                                   data-venster-subspeld-toggle="1"
                                   aria-expanded={msgOpen}
                                   title={t('Показати вкладення листа', 'Bijlagen van bericht tonen')}
@@ -2069,7 +2073,7 @@ export function MailVensterUitgeklaptBericht({
                             />
                             <button
                               type="button"
-                              className="mail-gl-msg-knop"
+                              className="mail-gl-msg-actie"
                               title={t(`Відповісти ${meta.afzNaam}`, `${meta.afzNaam} beantwoorden`)}
                               aria-label={t(`Відповісти ${meta.afzNaam}`, `${meta.afzNaam} beantwoorden`)}
                               onClick={(e) => {
@@ -2081,7 +2085,7 @@ export function MailVensterUitgeklaptBericht({
                             </button>
                             <button
                               type="button"
-                              className={`mail-gl-msg-knop${infoOpen ? ' is-open' : ''}`}
+                              className={`mail-gl-msg-actie${infoOpen ? ' is-open' : ''}`}
                               data-mail-adres-info-knop={msg.id}
                               aria-expanded={infoOpen}
                               title={t('Переглянути інформацію про адресата', 'Gegevens van geadresseerde bekijken')}
@@ -2097,7 +2101,7 @@ export function MailVensterUitgeklaptBericht({
                             </button>
                             <button
                               type="button"
-                              className={`mail-gl-msg-knop${msg.ster ? ' is-actief-ster' : ''}`}
+                              className={`mail-gl-msg-actie${msg.ster ? ' is-actief-ster' : ''}`}
                               title={msg.ster ? t('Зняти зірочку', 'Ster verwijderen') : t('Додати зірочку', 'Met ster markeren')}
                               aria-label={msg.ster ? t('Зняти зірочку', 'Ster verwijderen') : t('Додати зірочку', 'Met ster markeren')}
                               onClick={(e) => {
@@ -2360,7 +2364,7 @@ export function MailVensterUitgeklaptBericht({
                   />
                   <button
                     type="button"
-                    className="mail-gl-msg-knop"
+                    className="mail-gl-msg-actie"
                     aria-label={t('Згорнути поле відповіді', 'Antwoordveld inklappen')}
                     title={t('Згорнути поле відповіді', 'Antwoordveld inklappen')}
                     onClick={() => setInlineAntwoord({ ...inlineAntwoord, open: false })}
@@ -2710,7 +2714,7 @@ export function MailVensterUitgeklaptBericht({
               {kaartAttAantal > 0 && (
                 <button
                   type="button"
-                  className="mail-bijlage-speld-knop is-mini mail-groep-lezer-att-badge"
+                  className="mail-bijlage-speld-pil is-mini mail-groep-lezer-att-badge"
                   data-venster-kaartspeld-toggle="1"
                   aria-expanded={open}
                   title={t('Розгорнути вкладення', 'Bijlagen uitklappen')}

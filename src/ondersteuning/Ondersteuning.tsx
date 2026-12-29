@@ -43,10 +43,19 @@ export function ToestemmingLaag() {
   const [, setTik] = useState(0);
   useEffect(() => {
     let laatsteDienst = '';
-    const laad = () => { if (!zijbalkServerDienst() || document.hidden) return; void api.post('/api/ondersteuning/voor-mij', body()).then((r) => setLijst((r.data?.verzoeken ?? []) as Verzoek[]), () => undefined); };
-    const wijz = () => { const d = zijbalkServerDienst(); if (d !== laatsteDienst) { laatsteDienst = d; if (d) laad(); else setLijst([]); } };
+    let inVlucht = false;
+    let laatsteLaad = 0;
+    const laad = (forceer = false) => {
+      const d = zijbalkServerDienst();
+      if (!d || d === 'anon' || d.startsWith('anon:') || document.hidden || inVlucht) return;
+      if (!forceer && Date.now() - laatsteLaad < 30_000) return;
+      inVlucht = true;
+      laatsteLaad = Date.now();
+      void api.post('/api/ondersteuning/voor-mij', body()).then((r) => setLijst((r.data?.verzoeken ?? []) as Verzoek[]), () => undefined).finally(() => { inVlucht = false; });
+    };
+    const wijz = () => { const d = zijbalkServerDienst(); if (d !== laatsteDienst) { laatsteDienst = d; if (d && d !== 'anon' && !d.startsWith('anon:')) laad(true); else setLijst([]); } };
     const weg = abonneerZijbalk(wijz); wijz();
-    const i = window.setInterval(laad, 60_000);
+    const i = window.setInterval(() => laad(), 60_000);
     const zicht = () => { if (!document.hidden) laad(); };
     document.addEventListener('visibilitychange', zicht);
     const t = window.setInterval(() => setTik((x) => x + 1), 30_000);

@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "HERSTEL-002/20261229-165326-antigravity",
+  "taakId": "HERSTEL-002",
+  "tijd": "2026-12-29T16:53:26.429Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Google Antigravity",
+    "tool": "Google Antigravity",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич (tarasevych.pavlo@gmail.com)"
+  },
+  "soort": "nieuw",
+  "wat": {
+    "uk": "Усунено всі 23 вади живого огляду випуску 20261228-162800 на всіх 11 піддоменах і в Пошті: холодний старт Пошти без зайвих пакунків PDF і перегляду вкладень, виправлення HTTP 401 і 429, концентрична капсула док-меню (62 px), неблокувальні налаштування меню з власним KeuzeMenu і швидкими перемикачами, студія живого редактора сайту на /sites із захищеним вбудованим вікном, пагінація груп, вкладення та єдине вікно профілю й поштових каналів.",
+    "nl": "Alle 23 bevindingen uit de live controle van uitgave 20261228-162800 op alle 11 subdomeinen en in E-mail verholpen: koude start van E-mail zonder zware PDF- en bijlagevoorbeeldbundels, HTTP 401 en 429 opgelost, concentrische dokcapsule (62 px), niet-blokkerende menu-instellingen met KeuzeMenu en snelle schakelaars, live site-editorstudio op /sites met beveiligd voorbeeldvenster, groepspaginering, bijlagen en verenigd profiel-/kanaalvenster."
+  },
+  "waarom": {
+    "uk": "Живий огляд у Google Chrome після встановлення випуску 20261228-162800 виявив 23 вади верстки, мережевих запитів і групування листів.",
+    "nl": "De live controle in Google Chrome na installatie van uitgave 20261228-162800 bracht 23 gebreken in opmaak, netwerkverzoeken en berichtgroepering aan het licht."
+  },
+  "tak": "feature/herstel-002-20261229-173500",
+  "pr": null,
+  "commits": [
+    "414e20e51d7e658d8bb53cc5e7ca8fc7c42f2273"
+  ]
+}

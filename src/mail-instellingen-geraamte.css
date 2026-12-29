@@ -4,6 +4,15 @@
    elk label boven zijn links, links met een tikvlak van 44 px. */
 .mail-settings-nav-group>small{font-size:var(--tekst-mini)}
 .mail-settings-scaffold nav a{font-size:max(var(--tekst-mini),12px)}
+.mail-settings-scaffold{overflow-x:clip;box-sizing:border-box;max-width:100%}
+.mail-settings-scaffold-body,.mail-settings-scaffold :is(main,.mail-settings-main),.mail-settings-scaffold :is(main,.mail-settings-main)>section{min-width:0;max-width:100%}
+@media (max-width: 960px){
+  .mail-settings-scaffold{padding:12px 14px 24px}
+  .mail-settings-scaffold-body{grid-template-columns:minmax(0,1fr);gap:14px}
+  .mail-settings-scaffold nav{position:static;display:flex;flex-wrap:wrap;gap:var(--ruimte-2) var(--ruimte-3);padding:4px 0 8px}
+  .mail-settings-nav-group{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+  .mail-settings-nav-group>small{padding:0 4px}
+}
 @media (max-width: 640px){
   .mail-settings-scaffold nav{flex-wrap:wrap;overflow-x:visible;gap:var(--ruimte-2) var(--ruimte-4)}
   .mail-settings-nav-group{flex-wrap:wrap;flex:1 1 100%;gap:var(--ruimte-1) var(--ruimte-2)}
