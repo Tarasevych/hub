@@ -11,6 +11,7 @@ import { strToU8, zipSync } from 'fflate';
 import { getPool } from '../server/platform/pg';
 import { storage } from '../server/platform';
 import { auditToevoegen } from '../server/platform/audit';
+import { GEEN_ACCOUNT_KOLOM } from '../shared/account-wissen';
 
 export const PRIVACY_TABEL = 'privacy_voorkeuren_v1';
 export const ANALYTICS_TABEL = 'analytics_tellers_v1';
@@ -26,7 +27,47 @@ const NIET_IN_EXPORT = new Set(['passkey_uitdagingen']);
 const EXTRA_WEG: Record<string, string[]> = { sleutelkluis_omslag: ['parameters', 'envelop'], sleutelkluis: ['controle'], mcp_oauth_auth: ['state'] };
 const GEBEURTENIS = /^[a-z0-9][a-z0-9_.-]{0,59}$/;
 /** Kolommen waarmee een rij bij een account hoort: het account is dan het onderwerp van de rij (zelfde reikwijdte als het wissen). */
-const ACCOUNT_KOLOMMEN = ['user_id', 'owner_id', 'account_id', 'eigenaar_id'];
+const ACCOUNT_KOLOMMEN = ['user_id', 'owner_id', 'gebruiker_id', 'account_id', 'eigenaar_id'];
+
+/** Gestructureerde bewaartermijnen conform backend/juridisch.ts §8 (T59: expliciet meegenomen in elke gegevenskopie). */
+export const BEWAARTERMIJNEN_EXPORT = [
+  {
+    onderdeel: 'sessie',
+    termijn: '30d_max_7d_inactief',
+    uk: 'Сеанс діє щонайбільше 30 днів і завершується після 7 днів бездіяльності або під час виходу.',
+    nl: 'Sessie geldt maximaal 30 dagen en eindigt na 7 dagen inactiviteit of bij afmelden.',
+  },
+  {
+    onderdeel: 'aanmeldtransactie_en_herbevestiging',
+    termijn: '15m_en_5m',
+    uk: 'Процедура входу триває близько 15 хвилин; повторне підтвердження особи діє 5 хвилин.',
+    nl: 'Een aanmeldtransactie duurt ongeveer 15 minuten; een herbevestiging geldt 5 minuten.',
+  },
+  {
+    onderdeel: 'ontkoppelde_aanmeldmethode',
+    termijn: '7d',
+    uk: 'Від’єднаний спосіб входу можна відновити протягом 7 днів.',
+    nl: 'Een ontkoppelde aanmeldmethode kan gedurende 7 dagen worden hersteld.',
+  },
+  {
+    onderdeel: 'verwijderd_account',
+    termijn: '30d_herstel_daarna_definitief',
+    uk: 'Вилучений обліковий запис можна відновити протягом 30 днів; після цього дані остаточно стираються.',
+    nl: 'Een verwijderd account kan 30 dagen worden hersteld; daarna worden de gegevens definitief gewist.',
+  },
+  {
+    onderdeel: 'versleutelde_reservekopieen',
+    termijn: '7d_server_30d_dagelijks_12m_maandelijks',
+    uk: 'Зашифровані запасні копії (age): 7 днів на сервері, до 30 щоденних і до 12 місячних копій.',
+    nl: 'Versleutelde back-ups (age): 7 dagen op de server, tot 30 dagelijkse en tot 12 maandelijkse kopieën.',
+  },
+  {
+    onderdeel: 'beveiligingslogboek_en_gekoppeld_verkeer',
+    termijn: 'directe_stop_bij_intrekking',
+    uk: 'Після відкликання доступу чи згоди обробка нового трафіку припиняється негайно; журнал безпеки зберігається для захисту від зловживань.',
+    nl: 'Na intrekking van toegang of toestemming stopt verwerking van nieuw verkeer onmiddellijk; het beveiligingslogboek blijft bewaard tegen misbruik.',
+  },
+] as const;
 /** Een versleutelde envelop (v1.iv.ct.tag, dek1.… of een omslag van de gegevenssleutel omslag1.…) is een geheim en hoort niet in de kopie. */
 const VERSLEUTELD = /^(v[1-9]\.[^.\s]+\.[^.\s]+\.[^.\s]+|dek1\.|omslag1\.)/; // v2…v9: na rotatie van de serversleutel (geheimen-07)
 
@@ -146,16 +187,19 @@ export async function persoonsgegevensExport(userId: string) {
   const tabellen = await pool.query(
     `SELECT table_name::text AS tabel, array_agg(column_name::text ORDER BY column_name) AS kolommen
        FROM information_schema.columns
-      WHERE table_schema = 'app' AND table_name NOT IN ('records', 'storage_objects') AND column_name = ANY($1::text[])
+      WHERE table_schema = 'app' AND table_name NOT IN ('records', 'storage_objects')
+        AND (column_name = ANY($1::text[]) OR (table_name = 'klantrelatieboek' AND column_name = 'gebruiker'))
       GROUP BY table_name ORDER BY table_name`,
     [ACCOUNT_KOLOMMEN],
   );
   const beveiligingslog: unknown[] = [];
   for (const t of tabellen.rows as Array<{ tabel: string; kolommen: string[] }>) {
     if (NIET_IN_EXPORT.has(t.tabel)) continue;
+    const geldigeKolommen = t.kolommen.filter((k) => !GEEN_ACCOUNT_KOLOM[t.tabel]?.[k]);
+    if (!geldigeKolommen.length) continue;
     const weg = EXTRA_WEG[t.tabel] || [];
     const schoon = (r: Record<string, unknown>) => zonderGeheimen(weg.length ? Object.fromEntries(Object.entries(r).filter(([k]) => !weg.includes(k))) : r);
-    const voorwaarde = t.kolommen.map((k) => `"${k}"::text = $1`).join(' OR ');
+    const voorwaarde = geldigeKolommen.map((k) => `"${k}"::text = $1`).join(' OR ');
     const uit = await pool.query(`SELECT * FROM app."${t.tabel}" WHERE ${voorwaarde}`, [userId]);
     if (t.tabel === 'audit') beveiligingslog.push(...uit.rows.map((r) => schoon(r)));
     else if (uit.rows.length) gegevens[`app.${t.tabel}`] = uit.rows.map((r) => schoon(r));
@@ -166,6 +210,7 @@ export async function persoonsgegevensExport(userId: string) {
     gemaaktOp: new Date().toISOString(),
     accountId: userId,
     toelichting: 'Geheimen, tokens, sleutels en versleutelde velden zijn niet opgenomen. Bestanden: alleen metadata; de inhoud zelf is via de cloud-app te downloaden.',
+    bewaartermijnen: [...BEWAARTERMIJNEN_EXPORT],
     gegevens,
     bestanden: bestanden.rows,
     beveiligingslog,
@@ -229,6 +274,7 @@ export async function persoonsgegevensZip(data: Export): Promise<{ bytes: Buffer
   for (const [naam, rijen] of Object.entries(data.gegevens)) voeg(naam, rijen as unknown[], 'tabellen/');
   voeg('bestanden', data.bestanden as unknown[]);
   voeg('beveiligingslog', data.beveiligingslog);
+  voeg('bewaartermijnen', [...(data.bewaartermijnen || BEWAARTERMIJNEN_EXPORT)]);
   const lijst = tabellen.map((t) => `- ${t.bestand}: ${t.rijen}`).join('\n');
   inhoud['LEESMIJ.txt'] = strToU8([
     `Mijn Ruimte — вивантаження даних / export van gegevens (${data.gemaaktOp}), обліковий запис / account ${data.accountId}`,

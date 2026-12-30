@@ -21,6 +21,8 @@ export const EXTRA_WIS: WisTabel[] = [
   { schema: 'app', tabel: 'huis_uitnodigingen', kolommen: ['door_user_id'] },
   // CONSOL-001 (0313): рядки міжслужбових мостів пошти належать користувачеві за gebruiker_id; стираємо повністю разом із обліковим записом.
   { schema: 'app', tabel: 'mail_dienstbruggen', kolommen: ['gebruiker_id'] },
+  // 0307 (CRM): рядки особистої книги контактів і справ належать користувачеві за колонкою gebruiker.
+  { schema: 'app', tabel: 'klantrelatieboek', kolommen: ['gebruiker'] },
 ];
 
 /**
@@ -44,6 +46,9 @@ export const GEEN_ACCOUNT_KOLOM: Record<string, Record<string, string>> = {
   },
   ai_automatisering_runs: {
     gestart_door: 'позначка джерела запуску робочої послідовності (gebruiker, agent, interval у 0350), не ідентифікатор облікового запису людини; рядок стирається за user_id / startbron van de automatiseringsrun, rij wordt gewist op user_id',
+  },
+  remote_verbindingen: {
+    gebruiker: 'віддалене ім’я входу на цільовому комп’ютері (0067), не ідентифікатор облікового запису людини; рядок стирається за user_id / externe inlognaam op de doelmachine, rij wordt gewist op user_id',
   },
 };
 
@@ -132,6 +137,8 @@ export const WIS_UITZONDERING: Record<string, string> = {
   uitrol_opmerkingen: 'спільний журнал обговорення релізів сайту; verwijderd_door, moderatie_door, sla_afgehandeld_door — аудит-підписи дій модерації',
   uitrol_opmerking_versies: 'історія правок спільного журналу релізів; bewerkt_door — хто вніс правку',
   email_code_blokkades: 'журнал тимчасових блокувань кодів входу; user_id стирається стандартно або vrijgegeven_door фіксує адміністратора розблокування',
+  email_kanaal_bestuur: 'спільний рядок керування поштовим каналом сайту (0393); bevroren_door — хто востаннє заморозив чергу, не рядок облікового запису',
+  email_dkim_sleutels: 'спільні ключі підпису DKIM поштового каналу сайту (0393); aangemaakt_door — аудит-підпис адміністратора, не рядок облікового запису',
 };
 
 const OVERSLAAN = new Set(['users', 'records', 'audit', 'audit_kop', 'audit_beheerders']);
@@ -142,9 +149,9 @@ const ontkoppelVan = (schema: string, tabel: string) => ONTKOPPELEN.filter((o) =
 const geenAccount = (tabel: string, kolom: string) => Boolean(GEEN_ACCOUNT_KOLOM[tabel]?.[kolom]);
 
 /** Колонка з id людини, але це не «свій рядок»: чужий журнал або підпис на спільному стані. */
-export const NIET_EIGEN_KOLOM = ['actor_id', 'gewijzigd_door', 'bijgewerkt_door', 'door_id', 'door', 'beeindigd_door', 'ingetrokken_door', 'besluit_door', 'goedgekeurd_door', 'toegekend_door', 'besloten_door', 'gelezen_door', 'gekozen_door', 'bevestigd_door', 'ongedaan_door', 'verbonden_door', 'geverifieerd_door', 'gegeven_door', 'beslist_door', 'lokale_ai_door', 'gestart_door', 'verwijderd_door', 'moderatie_door', 'sla_afgehandeld_door', 'bewerkt_door', 'vrijgegeven_door'] as const;
+export const NIET_EIGEN_KOLOM = ['actor_id', 'gewijzigd_door', 'bijgewerkt_door', 'door_id', 'door', 'beeindigd_door', 'ingetrokken_door', 'besluit_door', 'goedgekeurd_door', 'toegekend_door', 'besloten_door', 'gelezen_door', 'gekozen_door', 'bevestigd_door', 'ongedaan_door', 'verbonden_door', 'geverifieerd_door', 'gegeven_door', 'beslist_door', 'lokale_ai_door', 'gestart_door', 'verwijderd_door', 'moderatie_door', 'sla_afgehandeld_door', 'bewerkt_door', 'vrijgegeven_door', 'bevroren_door', 'aangemaakt_door'] as const;
 
-export const ACCOUNT_KOLOM = /^(owner_id|user_id|gebruiker_id|account_id|created_by|aanvrager_id|doel_id|beheerder_id|eigenaar_id|owner_key|actor_id|door_id|gewijzigd_door|bijgewerkt_door|door|beeindigd_door|ingetrokken_door|besluit_door|goedgekeurd_door|toegekend_door|besloten_door|gelezen_door|gekozen_door|bevestigd_door|ongedaan_door|verbonden_door|geverifieerd_door|gegeven_door|beslist_door|door_user_id|lokale_ai_door|gestart_door|verwijderd_door|moderatie_door|sla_afgehandeld_door|bewerkt_door|vrijgegeven_door)$/;
+export const ACCOUNT_KOLOM = /^(owner_id|user_id|gebruiker_id|account_id|created_by|aanvrager_id|doel_id|beheerder_id|eigenaar_id|owner_key|actor_id|door_id|gewijzigd_door|bijgewerkt_door|door|beeindigd_door|ingetrokken_door|besluit_door|goedgekeurd_door|toegekend_door|besloten_door|gelezen_door|gekozen_door|bevestigd_door|ongedaan_door|verbonden_door|geverifieerd_door|gegeven_door|beslist_door|door_user_id|lokale_ai_door|gestart_door|verwijderd_door|moderatie_door|sla_afgehandeld_door|bewerkt_door|vrijgegeven_door|bevroren_door|aangemaakt_door)$/;
 
 const expressie = (t: WisTabel, kolom: string) =>
   kolom === 'eigenaar_id' || (t.tabel === 'agent_namens_sessies' && kolom === 'user_id') || t.uuidKolommen?.includes(kolom)

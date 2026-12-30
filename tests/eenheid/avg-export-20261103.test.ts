@@ -31,8 +31,19 @@ export async function main(): Promise<number> {
       "INSERT INTO app.agenda_abonnement (user_id, id, bron, naam, adres, geheim) VALUES ($1, $2, 'ics', 'Werk', 'https://agenda.example.invalid/w.ics', 'v1.aaaa.bbbb.cccc')",
       [a, `avgexp-agenda-${randomUUID()}`],
     );
+    await sys.query(
+      `INSERT INTO app.mail_dienstbruggen (gebruiker_id, ruimte, sleutel, bron_soort, account_id, message_id, doel_soort, doel_id)
+       VALUES ($1, 'prive', $2, 'bericht', $3, 'msg-a', 'notitie', 'notitie-1')`,
+      [a, `idem-a-${randomUUID()}`, b],
+    );
+    await sys.query(
+      `INSERT INTO app.klantrelatieboek (gebruiker, ruimte, id, soort, inhoud)
+       VALUES ($1, 'prive', $2, 'klant', 'klant-inhoud-a')`,
+      [a, randomUUID()],
+    );
 
     const exp = await persoonsgegevensExport(a);
+    const expB = await persoonsgegevensExport(b);
     const json = JSON.stringify(exp);
     const notities = (exp.gegevens['app.notities'] || []) as Array<Record<string, unknown>>;
     check('AVG-export: eigen notitie aanwezig, notitie van een ander account niet',
@@ -41,6 +52,11 @@ export async function main(): Promise<number> {
       notities.length === 1 && notities[0].created_at instanceof Date);
     check('AVG-export: huis-woning van het account aanwezig',
       (exp.gegevens['app.huis_woningen'] || []).length === 1);
+    check('AVG-export: gebruiker_id (mail_dienstbruggen zonder valse account_id-match) en klantrelatieboek.gebruiker + bewaartermijnen opgenomen',
+      (exp.gegevens['app.mail_dienstbruggen'] || []).length === 1 &&
+      (expB.gegevens['app.mail_dienstbruggen'] || undefined) === undefined &&
+      (exp.gegevens['app.klantrelatieboek'] || []).length === 1 &&
+      Array.isArray(exp.bewaartermijnen) && exp.bewaartermijnen.length >= 5);
     const agenda = (exp.gegevens['app.agenda_abonnement'] || []) as Array<Record<string, unknown>>;
     check('AVG-export: agenda-abonnement met naam aanwezig, het versleutelde wachtwoord niet',
       agenda.length === 1 && agenda[0].naam === 'Werk' && !('geheim' in agenda[0]) && !json.includes('v1.aaaa'));
@@ -49,6 +65,8 @@ export async function main(): Promise<number> {
     check('AVG-export: geen afkapping-sleutel meer; wel een lijst van bestanden en het beveiligingslogboek',
       !('afgekapt' in exp) && Array.isArray(exp.bestanden) && Array.isArray(exp.beveiligingslog));
   } finally {
+    await sys.query('DELETE FROM app.mail_dienstbruggen WHERE gebruiker_id = ANY($1::text[])', [[a, b]]).catch(() => undefined);
+    await sys.query('DELETE FROM app.klantrelatieboek WHERE gebruiker = ANY($1::text[])', [[a, b]]).catch(() => undefined);
     await sys.query('DELETE FROM app.agenda_abonnement WHERE user_id = ANY($1::text[])', [[a, b]]).catch(() => undefined);
     await sys.query('DELETE FROM app.huis_woningen WHERE user_id = ANY($1::text[])', [[a, b]]).catch(() => undefined);
     await sys.query('DELETE FROM app.notities WHERE user_id = ANY($1::text[])', [[a, b]]).catch(() => undefined);
