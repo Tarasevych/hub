@@ -46,6 +46,8 @@ export const PUBLIEKE_ROUTES: Readonly<Record<string, string>> = {
   'POST /api/aanmelden/email-code/versturen': '6-cijferige e-mailcode aanvragen (constante-tijd antwoord zonder enumeratie; gebonden aan transactie + bindingscookie)',
   'POST /api/aanmelden/email-code/bevestigen': '6-cijferige e-mailcode controleren en aanmelding voltooien (transactie + bindingscookie, blokkade bij misbruik)',
   'POST /api/aanmelden/email-code/voltooien': 'alias voor e-mailcode bevestigen en aanmelding voltooien (transactie + bindingscookie)',
+  'POST /api/aanmelden/email-code/typfout-controle': 'zachte controle van e-maildomein op typfouten vóór de sessie (geen persoonsgegevens of geheimen)',
+  'POST /api/aanmelden/email-code/plaats': 'tijdelijke plaatsbevestiging gebonden aan de aanmeldtransactie vóór de sessie',
   'GET /email-actie': 'veilige bevestigingspagina uit e-mail (wijzigt geen status op GET, eigen strikte CSP)',
   'POST /api/email-actie/verbruik': 'atomair eenmalig inwisselen van een ondertekend e-mailactietoken met misbruikbewaking',
   'POST /api/sitebouwer/host/actief': 'gepubliceerde hostlaag voor bezoekers zonder sessie (concept en revisies alleen na geverifieerde sessie met bewerkrecht)',

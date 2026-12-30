@@ -37,7 +37,7 @@ export async function main() {
 
     // Vangnet in de router: een route die de controle vergeet.
     const proef = router({ 'POST /api/proef/vergeten': [async () => json({ geheim: 1 })], 'GET /api/_healthcheck': [async () => json({ ok: true })], 'POST /api/proef/met-sessie': [async () => { zetGebruiker('u-proef'); return json({ ok: 1 }); }], 'POST /api/proef/met-token': [async () => { sessieGeverifieerd(); return json({ ok: 1 }); }] });
-    delete process.env.AUTH_POORT_AFDWINGEN;
+    process.env.AUTH_POORT_AFDWINGEN = '0';
     const melden = await proef(evt('POST', '/api/proef/vergeten') as never);
     process.env.AUTH_POORT_AFDWINGEN = '1';
     const dicht = await proef(evt('POST', '/api/proef/vergeten') as never);
