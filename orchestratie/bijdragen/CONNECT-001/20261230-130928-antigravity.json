@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "CONNECT-001/20261230-130928-antigravity",
+  "taakId": "CONNECT-001",
+  "tijd": "2026-12-30T13:09:28.490Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity Desktop (Windows)",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "controle",
+  "wat": {
+    "uk": "Повторна незалежна перевірка CONNECT-001 після усунення всіх 12 вад на свіжому кластері PostgreSQL 18.6, стенді Node.js і потоковому відновленні age з R:\\ без відкритих SQL: підтверджено 82 файли, 30/30 і 23/23 SHA-256, 10/10 FORCE RLS (39 політик без current_user), стоп-ворота всіх ролей, T49 та відсутність подвійного списання квот, ізоляцію слотів, вхід запрошеного учасника T62 на connect.stand.example, відсутність перекриття на 360x800 і чистий відкат до 8073910ea5ca"
+  },
+  "waarom": {
+    "uk": "Підтвердження повного усунення всіх 12 вад попередньої ревізії перед рішенням власника щодо випуску"
+  },
+  "tak": "audit/connect-001-20261230-023500",
+  "pr": null,
+  "commits": [
+    "6b8dc44488746660c36004bff6ef2573b8c24545",
+    "75419f151f838029864eef7bd75b07a0de66ac9f",
+    "e1bf89203005f368d08249803d2fdfc153e345c5",
+    "2b14d0a6fa77bf83e752e79d0b321fc82e762a65",
+    "8397544e57d8d2dfcafba66cbe1d09ac13b193a2",
+    "56b4d03f40bd46046287de9d7e11735ffdc736f2",
+    "0bcd2092c7c380e69e710aea69165d56967c352f"
+  ]
+}

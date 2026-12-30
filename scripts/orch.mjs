@@ -358,7 +358,13 @@ function doePakketControleer() {
   const beleid = laadBeleid(); const lock = laadLock(); const bron = optie('bron', '');
   if (!bron || !existsSync(resolve(bron))) { console.log('gebruik: pakket-controleer --bron <mijn-ruimte-…-overdracht.zip>'); return 2; }
   const gi = existsSync(P(beleid.geinstalleerd.bestand)) ? leesJson(beleid.geinstalleerd.bestand) : null;
-  const r = controleerOverdrachtPakket(resolve(bron), { beleid, lock, geinstalleerd: gi ?? { versie: beleid.basis.versie, bronCommit: beleid.basis.bronCommit } });
+  const url = optie('url', beleid.geinstalleerd?.levendeUrl || LEVENDE_VERSIE_STANDAARD_URL);
+  const offline = args.includes('--offline') || process.env.ORCH_SLA_LEVENDE_VERSIE_OVER === '1';
+  const levend = offline ? { ok: false, overgeslagen: true } : haalLevendeVersie(url);
+  const actueel = levend.ok
+    ? { versie: levend.versie, bronCommit: levend.commit, bron: `levende-site (${url})` }
+    : (gi ?? { versie: beleid.basis.versie, bronCommit: beleid.basis.bronCommit });
+  const r = controleerOverdrachtPakket(resolve(bron), { beleid, lock, geinstalleerd: actueel });
   toon(r.zaken);
   console.log(`\nORCH pakket-controleer: ${r.geslaagd ? 'ГАРАЗД · in orde' : 'ВІДХИЛЕНО · geweigerd'}${r.versie ? ` · versie ${r.versie}` : ''}${r.basis ? ` · basis ${r.basis.versie} @ ${r.basis.commit?.slice(0, 12)}` : ''}`);
   return r.geslaagd ? 0 : 1;

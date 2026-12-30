@@ -1,6 +1,6 @@
 // REGELS-RELEASES-001 + B-038 (Варіант 1А): звірення основи пакета з живим /api/version та автогенерація ACTUELE-STAND.md.
 import { bepaalActueleBasis, controleerLevendeBasis, parseLevendeVersie } from '../../scripts/orch/pakket.mjs';
-import { maakActueleStand } from '../../scripts/orch/kern.mjs';
+import { controleerBasis, maakActueleStand } from '../../scripts/orch/kern.mjs';
 import { checker } from './hulp/nep-google';
 
 export async function main(): Promise<number> {
@@ -82,6 +82,16 @@ export async function main(): Promise<number> {
     && стендMd.includes('20261202-142540')
     && стендMd.includes('OPRUIM-001')
     && стендMd.includes('OPRUIM-002'));
+
+  // pakket-controleer узгоджує перевірку UITROL-BASIS з тим самим живим /api/version, на якому pakket зібрав архів (B-038).
+  const перевіркаЖивої = controleerBasis(
+    { versie: goed.versie, commit: goed.commit },
+    { versie: goed.versie, bronCommit: goed.commit },
+    '20261203-100000',
+  );
+  check('pakket-controleer з актуальною живою основою з /api/version приймає UITROL-BASIS навіть при застарілому локальному резерві',
+    перевіркаЖивої.length === 0,
+    JSON.stringify(перевіркаЖивої));
 
   return einde();
 }

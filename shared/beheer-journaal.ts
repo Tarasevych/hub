@@ -1045,6 +1045,8 @@ export const ACTIE_LABELS: Readonly<Record<string, readonly [string, string]>> =
   'owner.ecosysteem.verbinden.incident.gemeld': ['Зареєстровано подію безпеки у службі родинного зв’язку', 'Beveiligingsvoorval in dienst voor gezinsverbinding gemeld'],
   'owner.ecosysteem.verbinden.toestemming.bewaard': ['Збережено згоду учасника на умови родинного зв’язку', 'Toestemming van lid voor gezinsverbinding bewaard'],
   'owner.ecosysteem.verbinden.lid.uitgetreden': ['Учасник самостійно вийшов зі служби родинного зв’язку', 'Lid is zelfstandig uit dienst voor gezinsverbinding getreden'],
+  'owner.ecosysteem.verbinden.lid.ingetrokken': ['Власник відкликав участь члена родини у службі зв’язку', 'Eigenaar heeft deelname van gezinslid aan verbindingsdienst ingetrokken'],
+  'owner.ecosysteem.verbinden.lid.diensten_bijgewerkt': ['Оновлено перелік дозволених служб екосистеми для учасника родини', 'Lijst van toegestane ecosysteemdiensten voor gezinslid bijgewerkt'],
   'owner.ecosysteem.verbinden.poort.bewaard': ['Оновлено мережеві параметри та порт вузла зв’язку', 'Netwerkinstellingen en poort van verbindingsknooppunt bewaard'],
   'owner.ecosysteem.verbinden.sjabloon.levenscyclus': ['Змінено стан шаблону налаштування служби зв’язку', 'Levenscyclus van instellingssjabloon voor verbindingsdienst gewijzigd'],
   'owner.ecosysteem.verbinden.operator.overdracht': ['Передано повноваження керування службою родинного зв’язку', 'Beheerdersrol van dienst voor gezinsverbinding overgedragen'],

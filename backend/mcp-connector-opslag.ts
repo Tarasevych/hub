@@ -58,13 +58,8 @@ export async function getClient(clientId: string): Promise<{ client_id: string; 
 /** Oude clients zonder tokens opruimen: DCR maakt bij elke nieuwe verbinding een client aan. */
 export async function purgeStale(opties: { vol?: boolean } = {}): Promise<void> {
   await q(`DELETE FROM app.mcp_oauth_auth WHERE expires_at < now() - interval '1 hour'`);
-  // CIMD-001: een vast CIMD-adres (bv. https://chatgpt.com/oauth/client.json) heeft een oude created_at en kan net een nieuw
-  // autorisatieverzoek (app.mcp_oauth_auth, ON DELETE CASCADE) hebben lopen terwijl een eerdere koppeling al is ingetrokken.
-  await q(`DELETE FROM app.mcp_oauth_clients c
-            WHERE c.created_at < now() - interval '1 day'
-              AND NOT EXISTS (SELECT 1 FROM app.mcp_oauth_tokens t WHERE t.client_id = c.client_id AND t.revoked_at IS NULL)
-              AND NOT EXISTS (SELECT 1 FROM app.mcp_oauth_auth a WHERE a.client_id = c.client_id)`);
-  // SEC-002 (ai-mcp-10): een registratie die binnen een uur geen autorisatie begon, is geen verbinding — weg (niet pas na een dag).
+  // SEC-002 (ai-mcp-10) + CIMD-001: een registratie of een oud CIMD-adres zonder levend token én zonder autorisatieverzoek
+  // (app.mcp_oauth_auth heeft ON DELETE CASCADE, dus een lopend verzoek beschermt de rij) wordt na één uur opgeruimd.
   await q(`DELETE FROM app.mcp_oauth_clients c
             WHERE c.created_at < now() - interval '1 hour'
               AND NOT EXISTS (SELECT 1 FROM app.mcp_oauth_tokens t WHERE t.client_id = c.client_id AND t.revoked_at IS NULL)

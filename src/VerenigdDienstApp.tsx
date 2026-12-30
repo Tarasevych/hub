@@ -42,7 +42,7 @@ import {TechBundelGrens,lazyTech} from './tech/tech-bundel';
 import {techActief,techRuimteBijLaden,techVernieuwen,useTech} from './tech/tech-opslag';
 import {ruimtesVernieuwen} from './tech/ruimtes/ruimtes-opslag';
 import TechPoort from './tech/TechPoort';
-import {accountRechten} from './account-rechten';
+import {accountRechten,dienstToegestaan} from './account-rechten';
 import CanonicalChrome,{SignedOutCenter,type ShellTheme} from './CanoniekOmlijsting';
 import type {CanonicalServerNotification} from './canoniek-meldingen';
 import {isBeheerPagina} from '../shared/beheer-paginas';
@@ -980,7 +980,7 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
         <strong>{user.name}</strong>
         <small>{user.email}</small>
         <p>{body}</p>
-        {service==='connect'&&(state==='new'||state==='pending')&&(
+        {service==='connect'&&connectVlag&&(state==='new'||state==='pending')&&(
           <form
             className='access-gate-herstel'
             data-connect-poort-aanvaarden='1'
@@ -1044,6 +1044,32 @@ export default function UnifiedServiceApp({active=true}:{active?:boolean}){
       return <AfstemmingWissel lang={lang} sourceOrigin={sourceOrigin} tabContext={tabContext()}/>;
     }
     if(state!=='authorized'||!user)return gate();
+    if(service!=='identity'&&!dienstToegestaan(service,accountRechten(user),techActief(tech))){
+      return (
+        <section className='service-gate access-gate' data-dienst-toegang-geweigerd={service}>
+          <LockKeyhole/>
+          <h1>{tr('Доступ до цієї служби не відкрито','Toegang tot deze dienst is niet vrijgegeven')}</h1>
+          <strong>{user.name}</strong>
+          <small>{user.email}</small>
+          <p>
+            {tr(
+              'Для вашого родинного облікового запису відкрито лише погоджені власником служби. Ви завжди можете користуватися дозволеними службами та керувати своїм профілем у Налаштуваннях ID.',
+              'Voor uw gezinsaccount zijn uitsluitend de door de eigenaar goedgekeurde diensten geopend. U kunt altijd uw toegestane diensten gebruiken en uw profiel beheren in ID-instellingen.',
+            )}
+          </p>
+          {connectVlag&&dienstToegestaan('connect',accountRechten(user),techActief(tech))&&(
+            <button type='button' onClick={()=>navigate('connect','overview')}>
+              <Wifi/>
+              {tr('Перейти в родинний Connect','Naar gezins-Connect')}
+            </button>
+          )}
+          <button type='button' className='signed-out-add-account' onClick={()=>navigate('identity','account')}>
+            <KeyRound/>
+            {tr('Відкрити Налаштування ID','ID-instellingen openen')}
+          </button>
+        </section>
+      );
+    }
     {const poort=beheerPoort();if(poort)return poort}
     if(service==='ai')return <AIServiceView tab={tab} tr={tr} userName={user.name} workspaceName={workspaces[0]?.name||tr('Особистий простір','Persoonlijke ruimte')} eigenaar={user.role==='owner'}/>;
     if(service==='mail')return mail();

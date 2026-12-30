@@ -108,6 +108,10 @@ function maakNepConnectOpslag() {
     }
 
     // --- app.records (users) ---
+    if (sql.includes("SELECT data FROM app.records WHERE tbl = 'users' AND id = $1")) {
+      const rec = users.get(String(params[0] || ''));
+      return rec ? { rows: [{ data: { ...rec.data } }], rowCount: 1 } : { rows: [], rowCount: 0 };
+    }
     if (sql.includes("FROM app.records WHERE tbl = 'users' AND lower(COALESCE(data->>'email'")) {
       const doelEmail = String(params[0] || '').toLowerCase();
       const gevonden = [...users.values()]
@@ -152,12 +156,18 @@ function maakNepConnectOpslag() {
       );
       return { rows, rowCount: rows.length };
     }
-    if (sql.startsWith('DELETE FROM app.connect_familie_leden WHERE familie_eigenaar_id = $1 AND user_id = $2 AND rol = $3 AND id <> $4')) {
-      const [eigId, uid, rol, behoudId] = [String(params[0]), String(params[1]), String(params[2]), String(params[3])];
+    if (sql.startsWith('DELETE FROM app.connect_familie_leden WHERE ruimte = $1 AND familie_eigenaar_id = $2 AND user_id = $3 AND rol = $4 AND id <> $5')) {
+      const [ruimte, eigId, uid, rol, behoudId] = [
+        String(params[0]),
+        String(params[1]),
+        String(params[2]),
+        String(params[3]),
+        String(params[4]),
+      ];
       let verwijderd = 0;
       for (let i = connectFamilieLeden.length - 1; i >= 0; i -= 1) {
         const r = connectFamilieLeden[i];
-        if (r.familie_eigenaar_id === eigId && r.user_id === uid && r.rol === rol && r.id !== behoudId) {
+        if (r.ruimte === ruimte && r.familie_eigenaar_id === eigId && r.user_id === uid && r.rol === rol && r.id !== behoudId) {
           connectFamilieLeden.splice(i, 1);
           verwijderd += 1;
         }
@@ -172,8 +182,16 @@ function maakNepConnectOpslag() {
       rij.status = 'actief';
       rij.uitnodiging_code_hash = null;
       rij.platform_vergoeding_bps = 0;
+      if (Array.isArray(params[2])) {
+        rij.toegestane_diensten = [...(params[2] as string[])];
+      }
       rij.bijgewerkt_op = nuIso;
       return { rows: [{ ...rij }], rowCount: 1 };
+    }
+    if (sql.startsWith('SELECT rol, toegestane_diensten FROM app.connect_familie_leden WHERE user_id = $1 AND status = \'actief\'')) {
+      const uid = String(params[0]);
+      const rows = connectFamilieLeden.filter((r) => r.user_id === uid && r.status === 'actief');
+      return { rows, rowCount: rows.length };
     }
     if (sql.startsWith('SELECT * FROM app.connect_familie_leden WHERE ruimte = $1 AND user_id = $2 AND rol = \'operator\'')) {
       const [ruimte, uid] = [String(params[0]), String(params[1])];
@@ -197,7 +215,7 @@ function maakNepConnectOpslag() {
       const ruimte = String(isEigenaarZelf ? params[1] : params[2]);
       const rol = isEigenaarZelf ? 'eigenaar' : 'operator';
       let bestaand = connectFamilieLeden.find(
-        (r) => r.familie_eigenaar_id === eigId && r.user_id === uid && r.rol === rol,
+        (r) => r.ruimte === ruimte && r.familie_eigenaar_id === eigId && r.user_id === uid && r.rol === rol,
       );
       if (bestaand) {
         if (!sql.includes('DO NOTHING')) {
@@ -220,6 +238,7 @@ function maakNepConnectOpslag() {
         toestemming_spiegel: false,
         toestemming_relais: false,
         toestemming_betaald: false,
+        toegestane_diensten: ['connect', 'identity', 'hub'],
         platform_vergoeding_bps: 0,
         lijn_limiet_bytes: 0,
         aangemaakt_op: nuIso,
@@ -229,7 +248,7 @@ function maakNepConnectOpslag() {
       return { rows: [{ ...bestaand }], rowCount: 1 };
     }
     if (sql.startsWith('INSERT INTO app.connect_familie_leden (user_id, familie_eigenaar_id, ruimte, rol, status, uitnodiging_email')) {
-      const [uid, eigId, ruimte, rol, email, codeHash, verlooptOp, lijnLimiet] = [
+      const [uid, eigId, ruimte, rol, email, codeHash, verlooptOp, lijnLimiet, diensten] = [
         String(params[0]),
         String(params[1]),
         String(params[2]),
@@ -238,9 +257,10 @@ function maakNepConnectOpslag() {
         String(params[5]),
         String(params[6]),
         Number(params[7] ?? 0),
+        Array.isArray(params[8]) ? [...(params[8] as string[])] : ['connect', 'identity', 'hub'],
       ];
       let rij = connectFamilieLeden.find(
-        (r) => r.familie_eigenaar_id === eigId && r.user_id === uid && r.rol === rol,
+        (r) => r.ruimte === ruimte && r.familie_eigenaar_id === eigId && r.user_id === uid && r.rol === rol,
       );
       if (rij) {
         rij.status = 'uitgenodigd';
@@ -249,6 +269,7 @@ function maakNepConnectOpslag() {
         rij.uitnodiging_verloopt_op = verlooptOp;
         rij.platform_vergoeding_bps = 0;
         rij.lijn_limiet_bytes = lijnLimiet;
+        rij.toegestane_diensten = diensten;
         rij.bijgewerkt_op = nuIso;
       } else {
         rij = {
@@ -264,6 +285,7 @@ function maakNepConnectOpslag() {
           toestemming_spiegel: false,
           toestemming_relais: false,
           toestemming_betaald: false,
+          toegestane_diensten: diensten,
           platform_vergoeding_bps: 0,
           lijn_limiet_bytes: lijnLimiet,
           aangemaakt_op: nuIso,
@@ -1067,7 +1089,7 @@ export async function main(): Promise<number> {
     const eigenaarB: VerbindenGebruiker = {
       id: 'eigenaar-b',
       email: 'eigenaar-b@voorbeeld.org',
-      role: 'member',
+      role: 'admin',
       status: 'approved',
     };
     const gastheerA: VerbindenGebruiker = {
@@ -1122,6 +1144,10 @@ export async function main(): Promise<number> {
               email: String(opgeslagen.data.email || ''),
               role: String(opgeslagen.data.role || 'member'),
               status: String(opgeslagen.data.status || 'pending'),
+              toegestaneDiensten: Array.isArray(opgeslagen.data.toegestaneDiensten)
+                ? (opgeslagen.data.toegestaneDiensten as string[])
+                : null,
+              connectUitnodigingGoedgekeurd: Boolean(opgeslagen.data.connectUitnodigingGoedgekeurd),
             }
           : actieveGebruiker;
         return { service: 'connect', user: vers };

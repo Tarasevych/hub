@@ -10,14 +10,12 @@
 --      під SELECT ... FOR UPDATE (T02, T49), строкові частки вузлів із видимістю для активного оператора й господаря (T63)
 --      та повторостійкі інтервали трафіку (T13, T16).
 
-INSERT INTO app.feature_flags (sleutel, omschrijving, aan, standaard, percentage, gebruikers)
+INSERT INTO app.feature_flags (sleutel, omschrijving, aan, standaard)
 VALUES (
   'connect-familie-v1',
   'Окрема служба Connect для родини (connect.tarasevych.com): незалежний вебвхід, поіменні пристрої, спільна квота та локальна пауза вузла.',
   false,
-  false,
-  0,
-  '{}'::text[]
+  false
 )
 ON CONFLICT (sleutel) DO NOTHING;
 
@@ -105,10 +103,14 @@ CREATE TABLE IF NOT EXISTS app.connect_familie_leden (
   toestemming_betaald boolean NOT NULL DEFAULT false,
   platform_vergoeding_bps integer NOT NULL DEFAULT 0 CHECK (platform_vergoeding_bps = 0),
   lijn_limiet_bytes bigint NOT NULL DEFAULT 0 CHECK (lijn_limiet_bytes >= 0),
+  toegestane_diensten text[] NOT NULL DEFAULT ARRAY['connect','identity','hub']::text[] CHECK (cardinality(toegestane_diensten) >= 1 AND cardinality(toegestane_diensten) <= 12),
   aangemaakt_op timestamptz NOT NULL DEFAULT now(),
   bijgewerkt_op timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (familie_eigenaar_id, user_id, rol)
+  UNIQUE (ruimte, familie_eigenaar_id, user_id, rol)
 );
+
+ALTER TABLE app.connect_familie_leden
+  ADD COLUMN IF NOT EXISTS toegestane_diensten text[] NOT NULL DEFAULT ARRAY['connect','identity','hub']::text[];
 
 CREATE INDEX IF NOT EXISTS connect_familie_leden_user_idx
   ON app.connect_familie_leden (user_id, status);
@@ -284,6 +286,7 @@ BEGIN
       IF NEW.user_id IS DISTINCT FROM OLD.user_id
          OR NEW.rol IS DISTINCT FROM OLD.rol
          OR NEW.lijn_limiet_bytes IS DISTINCT FROM OLD.lijn_limiet_bytes
+         OR NEW.toegestane_diensten IS DISTINCT FROM OLD.toegestane_diensten
          OR NEW.uitnodiging_code_hash IS DISTINCT FROM OLD.uitnodiging_code_hash THEN
         RAISE EXCEPTION 'connect_familie_leden: deelnemer mag alleen eigen toestemming of uittreding bijwerken';
       END IF;
@@ -340,6 +343,53 @@ CREATE TRIGGER connect_quota_pools_bewaak_update_trg
   BEFORE UPDATE ON app.connect_quota_pools
   FOR EACH ROW
   EXECUTE FUNCTION app.connect_quota_pools_bewaak_update();
+
+--   3. connect_actieven: забороняє змінювати простір та забороняє господарю (gastheer) змінювати власника,
+--      серійний код, назву або призначення інших ролей чи оживляти втрачене/відкликане обладнання.
+CREATE OR REPLACE FUNCTION app.connect_actieven_bewaak_update()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  heeft_bypass boolean;
+  huidig_user text;
+BEGIN
+  IF NEW.ruimte IS DISTINCT FROM OLD.ruimte THEN
+    RAISE EXCEPTION 'connect_actieven: ruimte is onveranderlijk';
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1 FROM pg_roles WHERE rolname = current_user AND (rolsuper OR rolbypassrls)
+  ) INTO heeft_bypass;
+
+  IF NOT heeft_bypass THEN
+    huidig_user := NULLIF(current_setting('app.user_id', true), '');
+    IF huidig_user IS DISTINCT FROM OLD.eigenaar_user_id THEN
+      IF OLD.status NOT IN ('actief', 'gepauzeerd') THEN
+        RAISE EXCEPTION 'connect_actieven: verloren of ingetrokken actief kan niet door gastheer worden gewijzigd';
+      END IF;
+      IF NEW.user_id IS DISTINCT FROM OLD.user_id
+         OR NEW.eigenaar_user_id IS DISTINCT FROM OLD.eigenaar_user_id
+         OR NEW.gastheer_user_id IS DISTINCT FROM OLD.gastheer_user_id
+         OR NEW.betaler_user_id IS DISTINCT FROM OLD.betaler_user_id
+         OR NEW.operator_user_id IS DISTINCT FROM OLD.operator_user_id
+         OR NEW.naam IS DISTINCT FROM OLD.naam
+         OR NEW.serie_code IS DISTINCT FROM OLD.serie_code
+         OR NEW.status NOT IN ('actief', 'gepauzeerd', 'verloren') THEN
+        RAISE EXCEPTION 'connect_actieven: gastheer mag alleen status of verliesmelding bijwerken';
+      END IF;
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS connect_actieven_bewaak_update_trg ON app.connect_actieven;
+CREATE TRIGGER connect_actieven_bewaak_update_trg
+  BEFORE UPDATE ON app.connect_actieven
+  FOR EACH ROW
+  EXECUTE FUNCTION app.connect_actieven_bewaak_update();
 
 -- Примусова ізоляція рядків (FORCE ROW LEVEL SECURITY) для всіх 10 таблиць Connect (T15, T69*).
 -- Жодних винятків за current_user <> 'mijnruimte_app': роль mijnruimte_system має BYPASSRLS,
@@ -424,11 +474,24 @@ CREATE POLICY connect_actieven_bijwerken ON app.connect_actieven
   FOR UPDATE
   USING (
     ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-    AND NULLIF(current_setting('app.user_id', true), '') IN (user_id, gastheer_user_id)
+    AND (
+      user_id = NULLIF(current_setting('app.user_id', true), '')
+      OR (
+        gastheer_user_id = NULLIF(current_setting('app.user_id', true), '')
+        AND status IN ('actief', 'gepauzeerd')
+      )
+    )
   )
   WITH CHECK (
     ruimte = COALESCE(NULLIF(current_setting('app.ruimte', true), ''), 'prive')
-    AND NULLIF(current_setting('app.user_id', true), '') IN (user_id, gastheer_user_id)
+    AND user_id = eigenaar_user_id
+    AND (
+      user_id = NULLIF(current_setting('app.user_id', true), '')
+      OR (
+        gastheer_user_id = NULLIF(current_setting('app.user_id', true), '')
+        AND status IN ('actief', 'gepauzeerd', 'verloren')
+      )
+    )
   );
 
 CREATE POLICY connect_actieven_verwijderen ON app.connect_actieven
@@ -584,7 +647,7 @@ CREATE POLICY connect_toegangen_invoegen ON app.connect_toegangen
         WHERE a.eigenaar_user_id = app.connect_toegangen.familie_eigenaar_id
           AND a.ruimte = app.connect_toegangen.ruimte
           AND a.gastheer_user_id = NULLIF(current_setting('app.user_id', true), '')
-          AND a.status <> 'ingetrokken'
+          AND a.status IN ('actief', 'gepauzeerd')
       )
     )
   );
@@ -617,7 +680,7 @@ CREATE POLICY connect_toegangen_bijwerken ON app.connect_toegangen
             WHERE a.eigenaar_user_id = app.connect_toegangen.familie_eigenaar_id
               AND a.ruimte = app.connect_toegangen.ruimte
               AND a.gastheer_user_id = NULLIF(current_setting('app.user_id', true), '')
-              AND a.status <> 'ingetrokken'
+              AND a.status IN ('actief', 'gepauzeerd')
           )
         )
       )
@@ -658,7 +721,7 @@ CREATE POLICY connect_knooppunt_pauzes_lezen ON app.connect_knooppunt_pauzes
         WHERE a.eigenaar_user_id = app.connect_knooppunt_pauzes.familie_eigenaar_id
           AND a.ruimte = app.connect_knooppunt_pauzes.ruimte
           AND NULLIF(current_setting('app.user_id', true), '') IN (a.gastheer_user_id, a.operator_user_id)
-          AND a.status <> 'ingetrokken'
+          AND a.status IN ('actief', 'gepauzeerd')
       )
     )
   );
@@ -683,7 +746,7 @@ CREATE POLICY connect_knooppunt_pauzes_invoegen ON app.connect_knooppunt_pauzes
         WHERE a.eigenaar_user_id = app.connect_knooppunt_pauzes.familie_eigenaar_id
           AND a.ruimte = app.connect_knooppunt_pauzes.ruimte
           AND NULLIF(current_setting('app.user_id', true), '') IN (a.gastheer_user_id, a.operator_user_id)
-          AND a.status <> 'ingetrokken'
+          AND a.status IN ('actief', 'gepauzeerd')
       )
     )
   );
@@ -707,7 +770,7 @@ CREATE POLICY connect_knooppunt_pauzes_bijwerken ON app.connect_knooppunt_pauzes
         WHERE a.eigenaar_user_id = app.connect_knooppunt_pauzes.familie_eigenaar_id
           AND a.ruimte = app.connect_knooppunt_pauzes.ruimte
           AND NULLIF(current_setting('app.user_id', true), '') IN (a.gastheer_user_id, a.operator_user_id)
-          AND a.status <> 'ingetrokken'
+          AND a.status IN ('actief', 'gepauzeerd')
       )
     )
   )
@@ -728,7 +791,7 @@ CREATE POLICY connect_knooppunt_pauzes_bijwerken ON app.connect_knooppunt_pauzes
         WHERE a.eigenaar_user_id = app.connect_knooppunt_pauzes.familie_eigenaar_id
           AND a.ruimte = app.connect_knooppunt_pauzes.ruimte
           AND NULLIF(current_setting('app.user_id', true), '') IN (a.gastheer_user_id, a.operator_user_id)
-          AND a.status <> 'ingetrokken'
+          AND a.status IN ('actief', 'gepauzeerd')
       )
     )
   );
@@ -767,7 +830,7 @@ CREATE POLICY connect_quota_pools_lezen ON app.connect_quota_pools
         WHERE a.eigenaar_user_id = app.connect_quota_pools.user_id
           AND a.ruimte = app.connect_quota_pools.ruimte
           AND NULLIF(current_setting('app.user_id', true), '') IN (a.gastheer_user_id, a.betaler_user_id, a.operator_user_id)
-          AND a.status <> 'ingetrokken'
+          AND a.status IN ('actief', 'gepauzeerd')
       )
     )
   );
@@ -939,7 +1002,7 @@ CREATE POLICY connect_knooppunt_leases_lezen ON app.connect_knooppunt_leases
             WHERE a.eigenaar_user_id = p.user_id
               AND a.ruimte = p.ruimte
               AND NULLIF(current_setting('app.user_id', true), '') IN (a.operator_user_id, a.gastheer_user_id)
-              AND a.status <> 'ingetrokken'
+              AND a.status IN ('actief', 'gepauzeerd')
           )
         )
     )
@@ -969,7 +1032,7 @@ CREATE POLICY connect_knooppunt_leases_invoegen ON app.connect_knooppunt_leases
             WHERE a.eigenaar_user_id = p.user_id
               AND a.ruimte = p.ruimte
               AND NULLIF(current_setting('app.user_id', true), '') IN (a.operator_user_id, a.gastheer_user_id)
-              AND a.status <> 'ingetrokken'
+              AND a.status IN ('actief', 'gepauzeerd')
           )
         )
     )
@@ -998,7 +1061,7 @@ CREATE POLICY connect_knooppunt_leases_bijwerken ON app.connect_knooppunt_leases
             WHERE a.eigenaar_user_id = p.user_id
               AND a.ruimte = p.ruimte
               AND NULLIF(current_setting('app.user_id', true), '') IN (a.operator_user_id, a.gastheer_user_id)
-              AND a.status <> 'ingetrokken'
+              AND a.status IN ('actief', 'gepauzeerd')
           )
         )
     )
@@ -1024,7 +1087,7 @@ CREATE POLICY connect_knooppunt_leases_bijwerken ON app.connect_knooppunt_leases
             WHERE a.eigenaar_user_id = p.user_id
               AND a.ruimte = p.ruimte
               AND NULLIF(current_setting('app.user_id', true), '') IN (a.operator_user_id, a.gastheer_user_id)
-              AND a.status <> 'ingetrokken'
+              AND a.status IN ('actief', 'gepauzeerd')
           )
         )
     )
@@ -1072,7 +1135,7 @@ CREATE POLICY connect_gebruik_intervallen_lezen ON app.connect_gebruik_intervall
             WHERE a.eigenaar_user_id = p.user_id
               AND a.ruimte = p.ruimte
               AND NULLIF(current_setting('app.user_id', true), '') IN (a.gastheer_user_id, a.operator_user_id)
-              AND a.status <> 'ingetrokken'
+              AND a.status IN ('actief', 'gepauzeerd')
           )
         )
     )
@@ -1102,7 +1165,7 @@ CREATE POLICY connect_gebruik_intervallen_invoegen ON app.connect_gebruik_interv
             WHERE a.eigenaar_user_id = p.user_id
               AND a.ruimte = p.ruimte
               AND NULLIF(current_setting('app.user_id', true), '') IN (a.gastheer_user_id, a.operator_user_id)
-              AND a.status <> 'ingetrokken'
+              AND a.status IN ('actief', 'gepauzeerd')
           )
         )
     )
@@ -1137,7 +1200,8 @@ BEGIN
     TO mijnruimte_app;
     GRANT EXECUTE ON FUNCTION
       app.connect_familie_leden_bewaak_update(),
-      app.connect_quota_pools_bewaak_update()
+      app.connect_quota_pools_bewaak_update(),
+      app.connect_actieven_bewaak_update()
     TO mijnruimte_app;
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mijnruimte_system') THEN
@@ -1155,7 +1219,8 @@ BEGIN
     TO mijnruimte_system;
     GRANT EXECUTE ON FUNCTION
       app.connect_familie_leden_bewaak_update(),
-      app.connect_quota_pools_bewaak_update()
+      app.connect_quota_pools_bewaak_update(),
+      app.connect_actieven_bewaak_update()
     TO mijnruimte_system;
   END IF;
 END

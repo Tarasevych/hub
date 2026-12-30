@@ -11,7 +11,8 @@
 import { createHash } from 'node:crypto';
 import { json } from '../server/platform/antwoord';
 import type { RouterContext, RouterResponse, RouterRoutes } from '../server/platform/router';
-import { PLATFORM_VERGOEDING_BPS } from '../shared/verbinden-familie-model';
+import { CONNECT_FAMILIE_VLAG, PLATFORM_VERGOEDING_BPS } from '../shared/verbinden-familie-model';
+import { vlagPubliekActief } from './vlaggen';
 
 export const VERBINDEN_HULP_BIJGEWERKT = '2026-12-30';
 
@@ -301,14 +302,16 @@ export const verbindenHulpRoutes: RouterRoutes = {
     },
   ],
   'GET /api/verbinden/status': [
-    (): RouterResponse => {
+    async (): Promise<RouterResponse> => {
       const ruweEmail = String(process.env.MR_CONTACT_EMAIL || '').trim();
       const contactIngesteld = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(ruweEmail);
+      const familieIngeschakeld = await vlagPubliekActief(CONNECT_FAMILIE_VLAG).catch(() => false);
       return json({
         ok: true,
         dienst: 'connect',
         gereed: true,
         publiek: true,
+        familieIngeschakeld,
         telegramVereist: false,
         hulpPad: '/verbinden-hulp',
         offlineDownloadPad: '/verbinden-hulp?download=1',

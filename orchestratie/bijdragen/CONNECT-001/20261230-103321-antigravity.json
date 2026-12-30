@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "CONNECT-001/20261230-103321-antigravity",
+  "taakId": "CONNECT-001",
+  "tijd": "2026-12-30T10:33:21.519Z",
+  "uitvoerder": {
+    "soort": "ai",
+    "agent": "antigravity",
+    "platform": "Antigravity Desktop (Windows)",
+    "model": {
+      "id": "Gemini 4 Carbon (High)",
+      "bron": "omgeving"
+    }
+  },
+  "opdrachtgever": {
+    "naam": "Павло Тарасевич"
+  },
+  "soort": "controle",
+  "wat": {
+    "uk": "Незалежна ревізія Фаз 7-9 CONNECT-001 у сесії Верифікатора: підтверджено Git (73 файли), SHA-256 передач (57/57 і 30/30), складання (14/14, 251/251 knopfamilies), модульні випробування (16/16, 391/391), гонитву T49 (1x200, 7x409) та відкат; не підтверджено самозвіт без розбіжностей — виявлено 12 вад (експлойт RLS WITH CHECK під mijnruimte_app, обхід стоп-воріт учасниками родини, перевищення стелі пулу в /gebruik/interval, колізію слотів, підміну розшифрування age відкритим SQL, необов'язковий SHA-256 у /operator/overdracht і перекриття заголовка на 360 px у /verbinden-hulp#uk)"
+  },
+  "waarom": {
+    "uk": "Незалежна перевірка самозвіту виконавця перед рішенням власника щодо випуску"
+  },
+  "bouwtVoortOp": [
+    "CONNECT-001/20261230-080041-antigravity"
+  ],
+  "tak": "audit/connect-001-20261230-023500",
+  "pr": null,
+  "commits": [
+    "2b14d0a6fa77bf83e752e79d0b321fc82e762a65",
+    "8397544e57d8d2dfcafba66cbe1d09ac13b193a2",
+    "56b4d03f40bd46046287de9d7e11735ffdc736f2",
+    "0bcd2092c7c380e69e710aea69165d56967c352f"
+  ]
+}

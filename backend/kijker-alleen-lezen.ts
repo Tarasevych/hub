@@ -172,8 +172,163 @@ export const kijkerMagRoute = (sleutel: string): boolean => kijkerRouteSoort(sle
 export class KijkerWeigering extends Error {
   constructor(readonly route: string, readonly userId: string) { super('RBAC_FORBIDDEN'); this.name = 'KijkerWeigering'; }
 }
-const lopend = new AsyncLocalStorage<{ route: string; geweigerd?: string; lijfToegestaan?: boolean; reden?: string }>();
-type Gebruiker = { id?: string; email?: string; role?: string; status?: string; accessLevel?: string } | null | undefined;
+export class DienstToegangWeigering extends Error {
+  constructor(readonly route: string, readonly userId: string, readonly dienst: string) {
+    super('DIENST_TOEGANG_GEWEIGERD');
+    this.name = 'DienstToegangWeigering';
+  }
+}
+const lopend = new AsyncLocalStorage<{
+  route: string;
+  geweigerd?: string;
+  lijfToegestaan?: boolean;
+  reden?: string;
+  foutCode?: 'RBAC_FORBIDDEN' | 'DIENST_TOEGANG_GEWEIGERD';
+}>();
+type Gebruiker = {
+  id?: string;
+  email?: string;
+  role?: string;
+  status?: string;
+  accessLevel?: string;
+  toegestaneDiensten?: unknown;
+} | null | undefined;
+
+/** Маршрути базової оболонки, сеансу, безпеки, власних налаштувань входу (ID) і сповіщень, доступні для будь-якого схваленого профілю. */
+export const DIENST_VRIJE_VOORVOEGSELS: readonly string[] = [
+  '/api/owner/session/',
+  '/api/owner/identity/',
+  '/api/owner/access/',
+  '/api/owner/privacy/',
+  '/api/owner/ui/',
+  '/api/owner/weergave',
+  '/api/owner/ruimte/',
+  '/api/owner/menu/',
+  '/api/owner/meldingen/',
+  '/api/owner/notifications/',
+  '/api/owner/browser/',
+  '/api/owner/auth/',
+  '/api/owner/aanmeld/',
+  '/api/owner/profile/',
+  '/api/owner/profiel/',
+  '/api/owner/domeinen/',
+  '/api/owner/sleutelkluis/',
+  '/api/owner/bevestiging/',
+  '/api/owner/email-bevestiging/status',
+  '/api/owner/email-bevestiging/voorkeuren',
+  '/api/owner/telegram/',
+  '/api/owner/merk-beeld',
+  '/api/owner/merk-eigen/lijst',
+  '/api/owner/merk-gebruiker/',
+  '/api/owner/cognitive-context',
+  '/api/owner/diagnostiek',
+  '/api/identity/',
+  '/api/gast/',
+  '/api/service/account/',
+  '/api/service/bootstrap',
+  '/api/service/security/',
+  '/api/service/auth/logout',
+  '/api/service/notifications/',
+  '/api/auth/',
+  '/api/aanmelden/',
+  '/api/aanmeld/',
+  '/api/ecosystem/',
+  '/api/browser/',
+  '/api/service-handoff/',
+  '/api/notifications/',
+  '/api/meldingen/',
+  '/api/flags',
+  '/api/ofrep/',
+  '/api/version',
+  '/api/config',
+  '/api/_healthcheck',
+  '/api/verbinden/status',
+  '/api/verbinden/familie/aanvaarden',
+  '/api/security/',
+  '/api/account/',
+  '/api/access/request',
+  '/api/ondersteuning/',
+];
+
+export function isDienstVrijApiPad(sleutelOfPad: string): boolean {
+  const pad = String(sleutelOfPad || '').trim().replace(/^[A-Z]+\s+/, '');
+  if (!pad) return true;
+  // Адміністративні підмаршрути ніколи не вважаються вільними маршрутами оболонки.
+  if (pad.startsWith('/api/owner/telegram/beheer/') || pad.startsWith('/api/service/admin/')) {
+    return false;
+  }
+  return DIENST_VRIJE_VOORVOEGSELS.some((v) => pad === v || pad.startsWith(v));
+}
+
+/** Визначає цільову службу за шляхом API, щоб користувач з обмеженим переліком служб не міг підмінити поле service в тілі запиту. */
+export function dienstVanApiPad(sleutelOfPad: string): string | null {
+  const pad = String(sleutelOfPad || '').trim().replace(/^[A-Z]+\s+/, '');
+  if (!pad) return null;
+  if (pad.startsWith('/api/owner/telegram/beheer/') || pad.startsWith('/api/service/admin/')) {
+    return 'admin';
+  }
+  if (isDienstVrijApiPad(pad)) return null;
+  if (/^\/afspraak(?:\/|$)/.test(pad)) return 'crm';
+  if (/^\/api\/(?:owner\/)?verbinden(?:\/|$)/.test(pad)) return 'connect';
+  if (/^\/api\/(?:owner\/)?(?:mail|postvak|email-actie|bijlage-weergave)(?:\/|$)/.test(pad)) return 'mail';
+  if (/^\/api\/(?:owner\/)?(?:cloud|foto|bestand|bestanden-delen|drive|google-suite|verbindingen)(?:\/|$)/.test(pad)) return 'cloud';
+  if (/^\/api\/(?:owner\/)?(?:huis|woning)(?:\/|$)/.test(pad)) return 'huis';
+  if (/^\/api\/(?:owner\/)?github(?:\/|$)/.test(pad)) return 'github';
+  if (/^\/api\/(?:owner\/)?(?:klantrelatiebeheer|crm|facturen|eenvoudige-facturen|relatiehulp|afspraak|betalingen)(?:\/|$)/.test(pad)) return 'crm';
+  if (/^\/api\/(?:owner\/)?(?:mcp|mcp-connector|mcp-inspector|externe-mcp|connector-v2|agents|agent-namens|ai-toegang|ai-bord|ai-site-schakelaars|apps)(?:\/|$)/.test(pad)) return 'mcp';
+  if (/^\/api\/(?:owner\/)?(?:ai|ai-beleid|ai-bevestiging|ai-dienst-motoren|ai-rechten|agenten-systeem|geheugen|klimop|media|telegram-centrum|vaardigheden)(?:\/|$)/.test(pad)) return 'ai';
+  if (/^\/api\/(?:owner\/)?(?:api-platform|v1|afstemming)(?:\/|$)/.test(pad)) return 'api';
+  if (/^\/api\/(?:owner\/)?(?:admin|uitrol|diagnose|audit\/beheer|sitebouwer|vitrine|beheer|impersonatie|besluit|beveiliging|email-bevestiging|geheimen|google-contour|integraties|journaal|merk-eigen|orch|postkwantum|remote|ssh-ca|system|tech|terminal|verdeelde-opslag)(?:\/|$)/.test(pad)) return 'admin';
+  if (/^\/api\/(?:owner\/)?(?:hub|bootstrap|global-search|workspaces?|blocks|share|notities|agenda|sociaal|social|taken|zoek|werkblad|ecosysteem|vensters|kluis)(?:\/|$)/.test(pad)) return 'hub';
+  return null;
+}
+
+/**
+ * Перевірка адресного переліку дозволених служб користувача (Директива 7: запрошені родичі Connect).
+ * Якщо user.toegestaneDiensten не є масивом (null або undefined) або користувач є owner/admin — жодних додаткових обмежень.
+ * Працює за принципом fail-closed: будь-який маршрут поза isDienstVrijApiPad мусить належати до явно дозволеної служби.
+ */
+export function dienstToegangControle(user: Gebruiker, verklaardeDienst?: string): void {
+  if (!user) return;
+  const rol = canonicalWorkspaceRole(user);
+  if (rol === 'owner' || rol === 'admin') return;
+  if (!Array.isArray(user.toegestaneDiensten)) return;
+  const r = lopend.getStore();
+  const route = String(r?.route || '');
+  const pad = route.replace(/^[A-Z]+\s+/, '');
+  if (pad && isDienstVrijApiPad(pad)) return;
+
+  const toegestaan = new Set<string>(['identity']);
+  for (const item of user.toegestaneDiensten) {
+    const schoon = String(item || '').trim().toLowerCase();
+    if (schoon) toegestaan.add(schoon);
+  }
+
+  const dienst = String(verklaardeDienst || '').trim().toLowerCase();
+  const padDienst = route ? dienstVanApiPad(route) : null;
+
+  // Fail-closed (BD-02-03): якщо шлях маршруту присутній і не входить до вільних маршрутів оболонки,
+  // він зобов'язаний мати розпізнану та явно дозволену службу.
+  if (pad && (!padDienst || !toegestaan.has(padDienst))) {
+    const uid = String(user.id || '');
+    if (r) {
+      r.geweigerd = uid;
+      r.reden = 'DIENST_TOEGANG_GEWEIGERD';
+      r.foutCode = 'DIENST_TOEGANG_GEWEIGERD';
+    }
+    throw new DienstToegangWeigering(route, uid, padDienst || dienst || 'onbekend');
+  }
+
+  if (dienst && !toegestaan.has(dienst)) {
+    const uid = String(user.id || '');
+    if (r) {
+      r.geweigerd = uid;
+      r.reden = 'DIENST_TOEGANG_GEWEIGERD';
+      r.foutCode = 'DIENST_TOEGANG_GEWEIGERD';
+    }
+    throw new DienstToegangWeigering(route, uid, dienst);
+  }
+}
 
 /**
  * Door de centrale sessiecontrole aangeroepen zodra het account bekend is. Gooit KijkerWeigering voor een kijker op een route die niet
@@ -229,9 +384,19 @@ export function kijkerWacht<T extends Record<string, RouterMiddleware[]>>(routes
   for (const [sleutel, keten] of Object.entries(routes)) {
     const schakels = Array.isArray(keten) ? keten : [keten as unknown as RouterMiddleware];
     uit[sleutel] = [async (ctx: RouterContext) => {
-      const staat: { route: string; geweigerd?: string; lijfToegestaan?: boolean; reden?: string } = { route: sleutel, lijfToegestaan: !kijkerMagRoute(sleutel) && kijkerMagVerzoek(sleutel, ctx.body) };
+      const staat: {
+        route: string;
+        geweigerd?: string;
+        lijfToegestaan?: boolean;
+        reden?: string;
+        foutCode?: 'RBAC_FORBIDDEN' | 'DIENST_TOEGANG_GEWEIGERD';
+      } = { route: sleutel, lijfToegestaan: !kijkerMagRoute(sleutel) && kijkerMagVerzoek(sleutel, ctx.body) };
       const weiger = async () => {
+        const eindCode = staat.foutCode || 'RBAC_FORBIDDEN';
         await rbacWeigeringVastleggen({ userId: staat.geweigerd || '', route: sleutel, reden: staat.reden || 'KIJKER_ALLEEN_LEZEN' });
+        if (eindCode === 'DIENST_TOEGANG_GEWEIGERD') {
+          return error('DIENST_TOEGANG_GEWEIGERD', 403);
+        }
         // Hmara/foto's: ook het cloudjournaal en (één per uur) de melding cloud_alleen_lezen voor de mens zelf.
         if (staat.geweigerd && /\/(cloud|drive|foto)/.test(sleutel)) await import('./cloud-schrijfrecht').then((m) => m.cloudWeigeringVastleggen(staat.geweigerd!, sleutel, 'RBAC_FORBIDDEN')).catch(() => undefined);
         // SEC-002 (slot s, eind-interface 1): buiten de hmara de melding toegang_alleen_lezen (uitleg in het meldingencentrum), hoogstens één
@@ -244,7 +409,7 @@ export function kijkerWacht<T extends Record<string, RouterMiddleware[]>>(routes
         try {
           for (const m of schakels) { uitkomst = await m(ctx); if (uitkomst) break; }
         } catch (e) {
-          if (e instanceof KijkerWeigering || staat.geweigerd !== undefined) return weiger();
+          if (e instanceof KijkerWeigering || e instanceof DienstToegangWeigering || staat.geweigerd !== undefined) return weiger();
           throw e;
         }
         return staat.geweigerd !== undefined ? weiger() : uitkomst;

@@ -418,6 +418,9 @@ BEGIN
     IF to_regprocedure('app.connect_quota_pools_bewaak_update()') IS NOT NULL THEN
       GRANT EXECUTE ON FUNCTION app.connect_quota_pools_bewaak_update() TO mijnruimte_app;
     END IF;
+    IF to_regprocedure('app.connect_actieven_bewaak_update()') IS NOT NULL THEN
+      GRANT EXECUTE ON FUNCTION app.connect_actieven_bewaak_update() TO mijnruimte_app;
+    END IF;
     -- 0374 (SITEBOUWER-006): het live ontwerp van onze hoofdsite wordt uitsluitend via de systeemrol en geautoriseerde beheerroutes beheerd.
     IF to_regclass('app.sitebouwer_host_ontwerpen') IS NOT NULL THEN
       REVOKE ALL ON app.sitebouwer_host_ontwerpen, app.sitebouwer_host_revisies FROM mijnruimte_app;
@@ -770,6 +773,9 @@ BEGIN
     END IF;
     IF to_regprocedure('app.connect_quota_pools_bewaak_update()') IS NOT NULL THEN
       GRANT EXECUTE ON FUNCTION app.connect_quota_pools_bewaak_update() TO mijnruimte_system;
+    END IF;
+    IF to_regprocedure('app.connect_actieven_bewaak_update()') IS NOT NULL THEN
+      GRANT EXECUTE ON FUNCTION app.connect_actieven_bewaak_update() TO mijnruimte_system;
     END IF;
     IF to_regclass('app.schema_migrations') IS NOT NULL THEN
       REVOKE INSERT, UPDATE, DELETE ON app.schema_migrations FROM mijnruimte_system;

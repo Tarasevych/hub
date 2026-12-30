@@ -8,6 +8,7 @@ import {
   Clock3,
   Copy,
   Download,
+  ExternalLink,
   Gauge,
   Home,
   KeyRound,
@@ -18,28 +19,42 @@ import {
   ShieldAlert,
   ShieldCheck,
   Smartphone,
+  Trash2,
   UserPlus,
   Users,
   Wifi,
   WifiOff,
 } from 'lucide-react';
+import {
+  CONNECT_BEHEERBARE_DIENSTEN,
+  GB_DECIMAAL_BYTES,
+  GI_BYTES,
+  LOKALE_PAUZE_OPSLAG_SLEUTEL,
+  leesConnectOverzichtAntwoord,
+  normaliseerFamilieDiensten,
+  standaardDienstenVoorConnectRol,
+  type ConnectBeheerbareDienst,
+  type ConnectLidWeergave,
+  type ConnectOverzichtWeergave,
+  type ConnectRol,
+  type ConnectToegangWeergave,
+  type ConnectToegestaneDienst,
+  type QuotaToestand,
+} from '../../shared/verbinden-familie-model';
+import { canonicalNavigationUrl, type TargetService } from '../canoniek-navigatie';
+import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
+import SectieKop, { type SectieKopStatistiek } from '../ontwerp/SectieKop';
 import { api } from '../platform/client';
 import { LegeStaatKaart } from '../platform/LegeStaatKaart';
 import { SkeletBlok } from '../platform/SkeletBlok';
-import SectieKop, { type SectieKopStatistiek } from '../ontwerp/SectieKop';
-import IcoonActieKnop from '../ontwerp/IcoonActieKnop';
-import { canonicalNavigationUrl, type TargetService } from '../canoniek-navigatie';
 import './verbinden-familie.css';
 
-export const LOKALE_PAUZE_WACHTRIJ_SLEUTEL = 'mr:verbinden:lokale-pauze-wachtrij:v1';
-const GIB_BYTES = 1073741824;
-const GB_BYTES = 1000000000;
+export const LOKALE_PAUZE_WACHTRIJ_SLEUTEL = LOKALE_PAUZE_OPSLAG_SLEUTEL;
 const PERIODE_PATROON = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export const CONNECT_TABS = ['overview', 'devices', 'family', 'quota', 'node', 'history'] as const;
 export type ConnectTabId = (typeof CONNECT_TABS)[number];
-export type ConnectRol = 'eigenaar' | 'familie' | 'gastheer' | 'sponsor' | 'operator';
-export type QuotaToestand = 'geen_gegevens' | 'beschikbaar' | 'uitgeput';
+export type { ConnectRol, QuotaToestand };
 
 export type VerbindenGebruiker = {
   id: string;
@@ -47,6 +62,7 @@ export type VerbindenGebruiker = {
   name: string;
   role?: string;
   status?: string;
+  toegestaneDiensten?: readonly string[] | null;
 };
 
 export type VerbindenFamiliePaginaProps = {
@@ -67,151 +83,18 @@ export type LokalePauzeItem = {
   thuisVoorrangActief: boolean;
 };
 
-type ConnectToegangItem = {
-  id: string;
+type EenmaligGeheimWeergave = {
   apparaatNaam: string;
-  motorSoort: string;
-  slotPoort: number | null;
-  metriekPoort: number | null;
-  status: 'wacht_op_bevestiging' | 'actief' | 'ingetrokken';
-  rotatieVolgnummer: number;
-  ingetrokkenOp: string | null;
-  ingetrokkenReden: string;
-  aangemaaktOp: string | null;
-};
-
-type ConnectFamilieLid = {
-  id: string;
-  userId: string;
-  rol: ConnectRol;
-  status: 'uitgenodigd' | 'actief' | 'uitgetreden' | 'ingetrokken';
-  uitnodigingEmail: string;
-  toestemmingSpiegel: boolean;
-  toestemmingRelais: boolean;
-  toestemmingBetaald: boolean;
-  platformVergoedingBps: number;
-  lijnLimietBytes: number;
-  aangemaaktOp: string | null;
-};
-
-type ConnectQuotaOverzicht = {
-  periodeSleutel: string;
-  periodeStart: string | null;
-  periodeEind: string | null;
-  limietBytes: number;
-  gereserveerdBytes: number;
-  verbruiktBytes: number;
-  beschikbaarBytes: number;
-  klantBytes: number;
-  wanBytes: number;
-  ispBytes: number;
-};
-
-type RegioGroep = {
-  regioCode: string;
-  knooppuntenAantal: number;
-  klantBytes: number;
-  wanBytes: number;
-  samengevoegd: boolean;
-};
-
-type ConnectPauzeItem = {
-  id: string;
-  knooppuntId: string;
-  gepauzeerdOpUtc: string;
-  hervatOpUtc: string | null;
-  reden: string;
-  thuisVoorrangActief: boolean;
-  bronGebeurtenisId: string;
-};
-
-type ConnectActiefItem = {
-  id: string;
-  naam: string;
-  serieCode: string;
-  eigenaarUserId: string;
-  gastheerUserId: string;
-  betalerUserId: string;
-  operatorUserId: string;
-  status: 'actief' | 'gepauzeerd' | 'verloren' | 'ingetrokken';
-  verliesGemeldOp: string | null;
-  verliesReden: string;
-};
-
-type ConnectIncidentItem = {
-  id: string;
-  actiefId: string;
-  titel: string;
-  actiefVerlies: boolean;
-  dienstStoringen: Array<{ dienst: string; startUtc: string; eindUtc: string; omschrijving: string }>;
-  aangemaaktOp: string | null;
-};
-
-type ConnectPoortItem = {
-  id: string;
-  soort: 'herstel_poort' | 'risico' | 'sjabloon';
-  code: string;
-  titel: string;
-  verantwoordelijke: string;
-  status: string;
-  limietTekst: string;
-};
-
-type ConnectLeaseItem = {
-  id: string;
-  knooppuntId: string;
-  leaseSleutel: string;
-  leaseBytes: number;
-  verbruiktBytes: number;
-  status: 'actief' | 'bevroren' | 'afgestemd';
-  verlooptOp: string | null;
-};
-
-type GenormaliseerdOverzicht = {
-  rol: ConnectRol;
-  periodeSleutel: string;
-  laatstAfgestemdOp: string | null;
-  knooppuntVerbonden: boolean;
-  knooppuntId: string;
-  knooppuntGepauzeerd: boolean;
-  thuisVoorrangActief: boolean;
-  motor: {
-    motorSoort: string;
-    versie: string;
-    individualRevocation: boolean;
-    rxTxCounters: boolean;
-    verifiedOnStand: boolean;
-  };
-  voorwaarden: {
-    besluit: 'ok' | 'stop';
-    geblokkeerd: boolean;
-    verantwoordelijke: string;
-    vereisteTest: string;
-    foutCode: string;
-  };
-  quotaStatus: QuotaToestand;
-  quota: ConnectQuotaOverzicht | null;
-  regioVoordeel: {
-    status: 'geen_gegevens' | 'ok';
-    groepen: RegioGroep[];
-  };
-  sponsorLijnLimietBytes: number | null;
-  platformVergoedingBps: number;
-  toestemming: {
-    spiegel: boolean;
-    relais: boolean;
-    betaald: boolean;
-  };
-  toegangen: ConnectToegangItem[];
-  familieLeden: ConnectFamilieLid[];
-  pauzes: ConnectPauzeItem[];
-  actieven: ConnectActiefItem[];
-  incidenten: ConnectIncidentItem[];
-  poorten: ConnectPoortItem[];
-  leases: ConnectLeaseItem[];
+  geheim: string;
+  knooppuntBereik: 'publiek' | 'lokaal_loopback';
+  tgProxyUrl: string | null;
+  tMeProxyUrl: string | null;
 };
 
 const isAnoniemScope = (scope: string): boolean => !scope || scope === 'anon' || scope.startsWith('anon:');
+
+const obj = (v: unknown): Record<string, unknown> =>
+  v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 
 function huidigPeriodeUtc(nu = new Date()): string {
   const jaar = nu.getUTCFullYear();
@@ -251,8 +134,8 @@ function urlMetPeriode(basisUrl: string, periodeSleutel: string): string {
 
 function formatGiBEnGB(bytes: number): { gib: string; gb: string; volledig: string } {
   const veilig = Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
-  const gib = (veilig / GIB_BYTES).toFixed(2);
-  const gb = (veilig / GB_BYTES).toFixed(2);
+  const gib = (veilig / GI_BYTES).toFixed(2);
+  const gb = (veilig / GB_DECIMAAL_BYTES).toFixed(2);
   return { gib: `${gib} GiB`, gb: `${gb} GB`, volledig: `${gib} GiB (${gb} GB)` };
 }
 
@@ -288,7 +171,7 @@ function schrijfLokalePauzeWachtrij(items: LokalePauzeItem[]): void {
     if (!items.length) localStorage.removeItem(LOKALE_PAUZE_WACHTRIJ_SLEUTEL);
     else localStorage.setItem(LOKALE_PAUZE_WACHTRIJ_SLEUTEL, JSON.stringify(items));
   } catch {
-    /* сховище недоступне */
+    /* локальне сховище недоступне */
   }
 }
 
@@ -298,291 +181,6 @@ function maakBronGebeurtenisId(): string {
       ? Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('')
       : Math.random().toString(16).slice(2, 14);
   return `pauze-${Date.now()}-${willekeurig}`;
-}
-
-const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
-
-function normaliseerRol(ruw: unknown, isPlatformEigenaar: boolean): ConnectRol {
-  const s = String(ruw || '');
-  if (s === 'eigenaar' || s === 'familie' || s === 'gastheer' || s === 'sponsor' || s === 'operator') return s;
-  return isPlatformEigenaar ? 'eigenaar' : 'familie';
-}
-
-function normaliseerOverzicht(
-  data: unknown,
-  fallbackPeriode: string,
-  user: VerbindenGebruiker,
-): GenormaliseerdOverzicht {
-  const r = obj(data);
-  const rol = normaliseerRol(r.rol ?? obj(r.mijnLidmaatschap).rol ?? obj(r.lid).rol, user.role === 'owner');
-  const ruwPeriode = typeof r.periode === 'string' ? r.periode : String(obj(r.periode).sleutel || '');
-  const periodeKandidaat = String(r.periodeSleutel || ruwPeriode || '');
-  const periodeSleutel = PERIODE_PATROON.test(periodeKandidaat) ? periodeKandidaat : fallbackPeriode;
-
-  const kn = obj(r.knooppunt ?? r.knooppuntStaat);
-  const ap = obj(r.actievePauze);
-  const heeftActievePauze = Boolean(r.actievePauze && typeof r.actievePauze === 'object' && ap.actief !== false);
-  const knooppuntVerbonden = r.knooppuntVerbonden === true || kn.verbonden === true || kn.status === 'verbonden';
-  const knooppuntId = String(kn.knooppuntId || kn.knooppunt_id || kn.id || ap.knooppuntId || r.knooppuntId || '');
-  const knooppuntGepauzeerd = Boolean(heeftActievePauze || kn.gepauzeerd || kn.status === 'gepauzeerd' || r.knooppuntGepauzeerd);
-  const thuisVoorrangActief = Boolean(
-    (heeftActievePauze ? ap.thuisVoorrangActief : undefined) ?? kn.thuisVoorrangActief ?? kn.thuis_voorrang_actief ?? r.thuisVoorrangActief,
-  );
-
-  const m = obj(r.motor ?? r.capabilities);
-  const motor = {
-    motorSoort: String(m.motorSoort || m.motor_soort || 'mtg-2.3.0'),
-    versie: String(m.versie || '2.3.0'),
-    individualRevocation: m.individualRevocation !== false && r.gedeeldePoortModus !== true,
-    rxTxCounters: m.rxTxCounters !== false,
-    verifiedOnStand: m.verifiedOnStand !== false,
-  };
-
-  const vw = obj(r.voorwaarden ?? r.gereedheid ?? r.poortBesluit);
-  const geblokkeerd = Boolean(vw.geblokkeerd || vw.besluit === 'stop');
-  const voorwaarden = {
-    besluit: (vw.besluit === 'stop' || geblokkeerd ? 'stop' : 'ok') as 'ok' | 'stop',
-    geblokkeerd,
-    verantwoordelijke: String(vw.verantwoordelijke || ''),
-    vereisteTest: String(vw.vereisteTest || ''),
-    foutCode: String(vw.foutCode || ''),
-  };
-
-  let quota: ConnectQuotaOverzicht | null = null;
-  let quotaStatus: QuotaToestand = 'geen_gegevens';
-  if (r.quota && typeof r.quota === 'object' && r.quotaStatus !== 'geen_gegevens') {
-    const q = obj(r.quota);
-    const limietBytes = Math.max(0, Number(q.limietBytes ?? q.limiet_bytes ?? 0));
-    const gereserveerdBytes = Math.max(0, Number(q.gereserveerdBytes ?? q.gereserveerd_bytes ?? 0));
-    const verbruiktBytes = Math.max(0, Number(q.verbruiktBytes ?? q.verbruikt_bytes ?? 0));
-    const beschikbaarBytes =
-      q.beschikbaarBytes !== undefined && q.beschikbaarBytes !== null
-        ? Math.max(0, Number(q.beschikbaarBytes))
-        : Math.max(0, limietBytes - gereserveerdBytes - verbruiktBytes);
-    const lagen = obj(q.drieLagen ?? r.drieLagen);
-    const klantBytes = Math.max(0, Number(q.klantBytes ?? obj(lagen.klant).bytes ?? verbruiktBytes));
-    const wanBytes = Math.max(
-      0,
-      Number(
-        q.wanBytes ??
-          obj(lagen.wanKnooppunt ?? lagen.wan).bytes ??
-          (klantBytes > 0 ? Math.round(klantBytes * 2.05) : verbruiktBytes),
-      ),
-    );
-    const ispBytes = Math.max(0, Number(q.ispBytes ?? obj(lagen.providerRaming ?? lagen.isp).bytes ?? wanBytes));
-    quota = {
-      periodeSleutel: String(q.periodeSleutel || q.periode_sleutel || periodeSleutel),
-      periodeStart: q.periodeStart || q.periode_start ? String(q.periodeStart || q.periode_start) : null,
-      periodeEind: q.periodeEind || q.periode_eind ? String(q.periodeEind || q.periode_eind) : null,
-      limietBytes,
-      gereserveerdBytes,
-      verbruiktBytes,
-      beschikbaarBytes,
-      klantBytes,
-      wanBytes,
-      ispBytes,
-    };
-    quotaStatus = r.quotaStatus === 'uitgeput' || beschikbaarBytes <= 0 ? 'uitgeput' : 'beschikbaar';
-  }
-
-  const rv = obj(r.regioVoordeel);
-  const ruweGroepen = Array.isArray(rv.groepen) ? rv.groepen : [];
-  const groepen: RegioGroep[] = ruweGroepen.map((g) => {
-    const go = obj(g);
-    const regioCode = String(go.regioCode || go.regio_code || 'ONBEKEND');
-    const knooppuntenAantal = Math.max(0, Number(go.uniekeKnooppunten ?? go.knooppuntenAantal ?? go.knooppunten ?? 0));
-    return {
-      regioCode,
-      knooppuntenAantal,
-      klantBytes: Math.max(0, Number(go.klantBytes ?? go.klant_bytes ?? 0)),
-      wanBytes: Math.max(0, Number(go.wanBytes ?? go.wan_bytes ?? 0)),
-      samengevoegd: Boolean(go.samengevoegd || regioCode === 'SAMENGEVOEGD_REGIO' || (knooppuntenAantal > 0 && knooppuntenAantal < 5)),
-    };
-  });
-  const regioVoordeel = {
-    status: (rv.status === 'ok' && groepen.length > 0 ? 'ok' : groepen.length > 0 && rv.status !== 'geen_gegevens' ? 'ok' : 'geen_gegevens') as
-      | 'geen_gegevens'
-      | 'ok',
-    groepen,
-  };
-
-  const ruweToegangen = Array.isArray(r.toegangen) ? r.toegangen : Array.isArray(r.apparaten) ? r.apparaten : [];
-  const toegangen: ConnectToegangItem[] =
-    rol === 'sponsor'
-      ? []
-      : ruweToegangen.map((item) => {
-          const it = obj(item);
-          const st = String(it.status || 'wacht_op_bevestiging');
-          return {
-            id: String(it.id || ''),
-            apparaatNaam: String(it.apparaatNaam ?? it.apparaat_naam ?? ''),
-            motorSoort: String(it.motorSoort ?? it.motor_soort ?? 'mtg-2.3.0'),
-            slotPoort: it.slotPoort ?? it.slot_poort ? Number(it.slotPoort ?? it.slot_poort) : null,
-            metriekPoort: it.metriekPoort ?? it.metriek_poort ? Number(it.metriekPoort ?? it.metriek_poort) : null,
-            status:
-              st === 'actief' || st === 'ingetrokken' || st === 'wacht_op_bevestiging'
-                ? st
-                : 'wacht_op_bevestiging',
-            rotatieVolgnummer: Math.max(1, Number(it.rotatieVolgnummer ?? it.rotatie_volgnummer ?? 1)),
-            ingetrokkenOp: it.ingetrokkenOp || it.ingetrokken_op ? String(it.ingetrokkenOp || it.ingetrokken_op) : null,
-            ingetrokkenReden: String(it.ingetrokkenReden ?? it.ingetrokken_reden ?? ''),
-            aangemaaktOp: it.aangemaaktOp || it.aangemaakt_op ? String(it.aangemaaktOp || it.aangemaakt_op) : null,
-          };
-        });
-
-  const ruweLeden = Array.isArray(r.familieLeden) ? r.familieLeden : Array.isArray(r.leden) ? r.leden : [];
-  const familieLeden: ConnectFamilieLid[] = ruweLeden.map((item) => {
-    const it = obj(item);
-    const itTs = obj(it.toestemming);
-    const st = String(it.status || 'actief');
-    return {
-      id: String(it.id || ''),
-      userId: String(it.userId ?? it.user_id ?? ''),
-      rol: normaliseerRol(it.rol, false),
-      status:
-        st === 'uitgenodigd' || st === 'actief' || st === 'uitgetreden' || st === 'ingetrokken' ? st : 'actief',
-      uitnodigingEmail: String(it.uitnodigingEmail ?? it.uitnodiging_email ?? ''),
-      toestemmingSpiegel: Boolean(itTs.spiegel ?? it.toestemmingSpiegel ?? it.toestemming_spiegel),
-      toestemmingRelais: Boolean(itTs.relais ?? it.toestemmingRelais ?? it.toestemming_relais),
-      toestemmingBetaald: Boolean(itTs.betaald ?? it.toestemmingBetaald ?? it.toestemming_betaald),
-      platformVergoedingBps: 0,
-      lijnLimietBytes: Math.max(0, Number(it.lijnLimietBytes ?? it.lijn_limiet_bytes ?? 0)),
-      aangemaaktOp: it.aangemaaktOp || it.aangemaakt_op ? String(it.aangemaaktOp || it.aangemaakt_op) : null,
-    };
-  });
-
-  const mijnLid = familieLeden.find((l) => l.userId === user.id);
-  const tsObj = obj(r.mijnToestemming ?? r.toestemming ?? r.mijnLidmaatschap);
-  const toestemming = {
-    spiegel: Boolean(tsObj.spiegel ?? tsObj.toestemmingSpiegel ?? tsObj.toestemming_spiegel ?? mijnLid?.toestemmingSpiegel),
-    relais: Boolean(tsObj.relais ?? tsObj.toestemmingRelais ?? tsObj.toestemming_relais ?? mijnLid?.toestemmingRelais),
-    betaald: Boolean(tsObj.betaald ?? tsObj.toestemmingBetaald ?? tsObj.toestemming_betaald ?? mijnLid?.toestemmingBetaald),
-  };
-
-  const spObj = obj(r.sponsor ?? r.sponsorSamenvatting);
-  const ruweSponsorLimiet = r.lijnLimietBytes ?? spObj.lijnLimietBytes ?? tsObj.lijnLimietBytes ?? mijnLid?.lijnLimietBytes;
-  const sponsorLijnLimietBytes =
-    ruweSponsorLimiet !== undefined && ruweSponsorLimiet !== null ? Math.max(0, Number(ruweSponsorLimiet)) : null;
-
-  const ruwePauzes = Array.isArray(r.pauzes) ? r.pauzes : Array.isArray(r.knooppuntPauzes) ? r.knooppuntPauzes : [];
-  const pauzes: ConnectPauzeItem[] = ruwePauzes.map((item) => {
-    const it = obj(item);
-    return {
-      id: String(it.id || it.bronGebeurtenisId || it.bron_gebeurtenis_id || ''),
-      knooppuntId: String(it.knooppuntId ?? it.knooppunt_id ?? ''),
-      gepauzeerdOpUtc: String(it.gepauzeerdOpUtc ?? it.gepauzeerd_op_utc ?? ''),
-      hervatOpUtc: it.hervatOpUtc || it.hervat_op_utc ? String(it.hervatOpUtc || it.hervat_op_utc) : null,
-      reden: String(it.reden || ''),
-      thuisVoorrangActief: Boolean(it.thuisVoorrangActief ?? it.thuis_voorrang_actief),
-      bronGebeurtenisId: String(it.bronGebeurtenisId ?? it.bron_gebeurtenis_id ?? ''),
-    };
-  });
-
-  const ruweActieven = Array.isArray(r.actieven) ? r.actieven : [];
-  const actieven: ConnectActiefItem[] =
-    rol === 'sponsor'
-      ? []
-      : ruweActieven.map((item) => {
-          const it = obj(item);
-          const st = String(it.status || 'actief');
-          return {
-            id: String(it.id || ''),
-            naam: String(it.naam || ''),
-            serieCode: String(it.serieCode ?? it.serie_code ?? ''),
-            eigenaarUserId: String(it.eigenaarUserId ?? it.eigenaar_user_id ?? ''),
-            gastheerUserId: String(it.gastheerUserId ?? it.gastheer_user_id ?? ''),
-            betalerUserId: String(it.betalerUserId ?? it.betaler_user_id ?? ''),
-            operatorUserId: String(it.operatorUserId ?? it.operator_user_id ?? ''),
-            status:
-              st === 'actief' || st === 'gepauzeerd' || st === 'verloren' || st === 'ingetrokken' ? st : 'actief',
-            verliesGemeldOp: it.verliesGemeldOp || it.verlies_gemeld_op ? String(it.verliesGemeldOp || it.verlies_gemeld_op) : null,
-            verliesReden: String(it.verliesReden ?? it.verlies_reden ?? ''),
-          };
-        });
-
-  const ruweIncidenten = Array.isArray(r.incidenten) ? r.incidenten : [];
-  const incidenten: ConnectIncidentItem[] = ruweIncidenten.map((item) => {
-    const it = obj(item);
-    const stLijst = Array.isArray(it.dienstStoringen ?? it.dienst_storingen)
-      ? ((it.dienstStoringen ?? it.dienst_storingen) as unknown[])
-      : [];
-    return {
-      id: String(it.id || ''),
-      actiefId: String(it.actiefId ?? it.actief_id ?? ''),
-      titel: String(it.titel || ''),
-      actiefVerlies: Boolean(it.actiefVerlies ?? it.actief_verlies),
-      dienstStoringen: stLijst.map((st) => {
-        const so = obj(st);
-        return {
-          dienst: String(so.dienst || 'connect'),
-          startUtc: String(so.startUtc ?? so.start_utc ?? ''),
-          eindUtc: String(so.eindUtc ?? so.eind_utc ?? ''),
-          omschrijving: String(so.omschrijving || ''),
-        };
-      }),
-      aangemaaktOp: it.aangemaaktOp || it.aangemaakt_op ? String(it.aangemaaktOp || it.aangemaakt_op) : null,
-    };
-  });
-
-  const ruwePoorten = Array.isArray(r.poorten) ? r.poorten : Array.isArray(r.risicosEnPoorten) ? r.risicosEnPoorten : [];
-  const poorten: ConnectPoortItem[] = ruwePoorten.map((item) => {
-    const it = obj(item);
-    const soortRuw = String(it.soort || 'risico');
-    return {
-      id: String(it.id || it.code || ''),
-      soort: soortRuw === 'herstel_poort' || soortRuw === 'sjabloon' ? soortRuw : 'risico',
-      code: String(it.code || ''),
-      titel: String(it.titel || ''),
-      verantwoordelijke: String(it.verantwoordelijke || ''),
-      status: String(it.status || 'open'),
-      limietTekst: String(it.limietTekst ?? it.limiet_tekst ?? ''),
-    };
-  });
-
-  const ruweLeases = Array.isArray(r.leases) ? r.leases : Array.isArray(r.knooppuntLeases) ? r.knooppuntLeases : [];
-  const leases: ConnectLeaseItem[] = ruweLeases.map((item) => {
-    const it = obj(item);
-    const st = String(it.status || 'actief');
-    return {
-      id: String(it.id || it.leaseSleutel || ''),
-      knooppuntId: String(it.knooppuntId ?? it.knooppunt_id ?? ''),
-      leaseSleutel: String(it.leaseSleutel ?? it.lease_sleutel ?? ''),
-      leaseBytes: Math.max(0, Number(it.leaseBytes ?? it.lease_bytes ?? 0)),
-      verbruiktBytes: Math.max(0, Number(it.verbruiktBytes ?? it.verbruikt_bytes ?? 0)),
-      status: st === 'bevroren' || st === 'afgestemd' ? st : 'actief',
-      verlooptOp: it.verlooptOp || it.verloopt_op ? String(it.verlooptOp || it.verloopt_op) : null,
-    };
-  });
-
-  const laatstAfgestemdOp =
-    r.laatsteAfstemmingOp || r.laatstAfgestemdOp || r.afgestemdOp || r.bijgewerktOp || r.gecontroleerdOp
-      ? String(r.laatsteAfstemmingOp || r.laatstAfgestemdOp || r.afgestemdOp || r.bijgewerktOp || r.gecontroleerdOp)
-      : null;
-
-  return {
-    rol,
-    periodeSleutel,
-    laatstAfgestemdOp,
-    knooppuntVerbonden,
-    knooppuntId,
-    knooppuntGepauzeerd,
-    thuisVoorrangActief,
-    motor,
-    voorwaarden,
-    quotaStatus,
-    quota,
-    regioVoordeel,
-    sponsorLijnLimietBytes,
-    platformVergoedingBps: 0,
-    toestemming,
-    toegangen,
-    familieLeden,
-    pauzes,
-    actieven,
-    incidenten,
-    poorten,
-    leases,
-  };
 }
 
 function foutCodeUit(err: unknown): string {
@@ -597,6 +195,18 @@ const ROL_NAAM: Record<ConnectRol, readonly [string, string]> = {
   gastheer: ['Господар вузла', 'Gastheer van knooppunt'],
   sponsor: ['Спонсор лінії', 'Lijnsponsor'],
   operator: ['Оператор зміни', 'Dienstenoperator'],
+};
+
+const DIENST_NAAM: Record<ConnectToegestaneDienst, readonly [string, string]> = {
+  connect: ['Connect', 'Connect'],
+  identity: ['ID (обліковий запис)', 'ID (account)'],
+  hub: ['Головна (Hub)', 'Start (Hub)'],
+  huis: ['Дім (huis.)', 'Huis (huis.)'],
+  mail: ['Пошта', 'E-mail'],
+  cloud: ['Хмара', 'Cloud'],
+  ai: ['ШІ-простір', 'AI-ruimte'],
+  github: ['GitHub', 'GitHub'],
+  crm: ['Контакти й угоди (CRM)', 'Klantrelaties (CRM)'],
 };
 
 const TAB_DEFINITIES: ReadonlyArray<{ id: ConnectTabId; label: readonly [string, string]; icoon: typeof Wifi }> = [
@@ -623,16 +233,22 @@ export default function VerbindenFamiliePagina({
   const huidigeTab: ConnectTabId = (CONNECT_TABS as readonly string[]).includes(tab) ? (tab as ConnectTabId) : 'overview';
 
   const [periodeSleutel, setPeriodeSleutel] = useState<string>(leesPeriodeUitLocatie);
-  const [overzicht, setOverzicht] = useState<GenormaliseerdOverzicht | null>(null);
+  const [overzicht, setOverzicht] = useState<ConnectOverzichtWeergave | null>(null);
   const [laden, setLaden] = useState<boolean>(true);
   const [bezigActie, setBezigActie] = useState<string>('');
   const [foutMelding, setFoutMelding] = useState<string>('');
   const [okMelding, setOkMelding] = useState<string>('');
 
   // Одноразові секрети та коди запрошення зберігаються лише в пам'яті вкладки до закриття або зміни профілю.
-  const [eenmaligGeheim, setEenmaligGeheim] = useState<{ apparaatNaam: string; geheim: string } | null>(null);
+  const [eenmaligGeheim, setEenmaligGeheim] = useState<EenmaligGeheimWeergave | null>(null);
   const [geheimGekopieerd, setGeheimGekopieerd] = useState<boolean>(false);
-  const [nieuweUitnodigingCode, setNieuweUitnodigingCode] = useState<{ email: string; code: string; rol: ConnectRol } | null>(null);
+  const [proxyUrlGekopieerd, setProxyUrlGekopieerd] = useState<boolean>(false);
+  const [nieuweUitnodigingCode, setNieuweUitnodigingCode] = useState<{
+    email: string;
+    code: string;
+    rol: ConnectRol;
+    diensten: ConnectToegestaneDienst[];
+  } | null>(null);
   const [codeGekopieerd, setCodeGekopieerd] = useState<boolean>(false);
 
   // Поля форм вкладок
@@ -640,6 +256,10 @@ export default function VerbindenFamiliePagina({
   const [uitnodigEmail, setUitnodigEmail] = useState<string>('');
   const [uitnodigRol, setUitnodigRol] = useState<ConnectRol>('familie');
   const [uitnodigSponsorGiB, setUitnodigSponsorGiB] = useState<string>('50');
+  const [uitnodigDiensten, setUitnodigDiensten] = useState<ConnectToegestaneDienst[]>(() =>
+    standaardDienstenVoorConnectRol('familie'),
+  );
+  const [lidDienstenConcept, setLidDienstenConcept] = useState<Record<string, ConnectToegestaneDienst[]>>({});
   const [aanvaardCode, setAanvaardCode] = useState<string>('');
   const [spiegelAan, setSpiegelAan] = useState<boolean>(false);
   const [relaisAan, setRelaisAan] = useState<boolean>(false);
@@ -669,6 +289,7 @@ export default function VerbindenFamiliePagina({
     setOverzicht(null);
     setEenmaligGeheim(null);
     setNieuweUitnodigingCode(null);
+    setLidDienstenConcept({});
     setFoutMelding('');
     setOkMelding('');
     setBevestigUittreden(false);
@@ -759,14 +380,14 @@ export default function VerbindenFamiliePagina({
           ...(gedeeldePoort ? { gedeeldePoortModus: true } : {}),
         });
         if (nr !== laadVolgnummer.current) return;
-        const norm = normaliseerOverzicht(res.data, periodeSleutel, user);
+        const norm = leesConnectOverzichtAntwoord(res.data, periodeSleutel, user);
         setOverzicht(norm);
         setSpiegelAan(norm.toestemming.spiegel);
         setRelaisAan(norm.toestemming.relais);
         setBetaaldAan(norm.toestemming.betaald);
         if (norm.knooppuntId) setPauzeKnooppuntId(norm.knooppuntId);
         if (norm.quota) {
-          setNieuwLimietGiB(String(Math.max(1, Math.round(norm.quota.limietBytes / GIB_BYTES))));
+          setNieuwLimietGiB(String(Math.max(1, Math.round(norm.quota.limietBytes / GI_BYTES))));
         }
         setFoutMelding('');
       } catch (err) {
@@ -858,7 +479,6 @@ export default function VerbindenFamiliePagina({
     };
   }, [anoniem, huidigeTab, verversKnooppuntLiveStatus]);
 
-  // Автоматична синхронізація локальної черги пауз одразу після відновлення зв'язку (лише коли черга непорожня).
   useEffect(() => {
     if (anoniem) return undefined;
     const bijVerbinding = () => {
@@ -888,7 +508,9 @@ export default function VerbindenFamiliePagina({
   };
 
   const wisselTab = (doel: ConnectTabId) => {
-    const bewaardePeriode = new URLSearchParams(location.search).get('periode') || (periodeSleutel !== huidigPeriodeUtc() ? periodeSleutel : '');
+    const bewaardePeriode =
+      new URLSearchParams(location.search).get('periode') ||
+      (periodeSleutel !== huidigPeriodeUtc() ? periodeSleutel : '');
     onNavigateTab(doel);
     if (bewaardePeriode && PERIODE_PATROON.test(bewaardePeriode)) {
       const url = new URL(location.href);
@@ -899,7 +521,9 @@ export default function VerbindenFamiliePagina({
 
   const gaNaarHub = () => {
     const basis = canonicalNavigationUrl('hub', 'overview', lang);
-    const heeftExplicietePeriode = Boolean(new URLSearchParams(location.search).get('periode')) || periodeSleutel !== huidigPeriodeUtc();
+    const heeftExplicietePeriode =
+      Boolean(new URLSearchParams(location.search).get('periode')) ||
+      periodeSleutel !== huidigPeriodeUtc();
     if (heeftExplicietePeriode) {
       location.assign(urlMetPeriode(basis, periodeSleutel));
       return;
@@ -915,6 +539,32 @@ export default function VerbindenFamiliePagina({
     } catch {
       zetVlag(false);
     }
+  };
+
+  const wisselUitnodigRol = (nieuweRol: ConnectRol) => {
+    setUitnodigRol(nieuweRol);
+    setUitnodigDiensten(standaardDienstenVoorConnectRol(nieuweRol));
+  };
+
+  const schakelUitnodigDienst = (dienst: ConnectBeheerbareDienst) => {
+    setUitnodigDiensten((huidig) => {
+      const heeft = huidig.includes(dienst);
+      const volgende = heeft ? huidig.filter((d) => d !== dienst) : [...huidig, dienst];
+      return normaliseerFamilieDiensten(volgende, uitnodigRol);
+    });
+  };
+
+  const leesLidDiensten = (lid: ConnectLidWeergave): ConnectToegestaneDienst[] =>
+    lidDienstenConcept[lid.id] ?? lid.toegestaneDiensten;
+
+  const schakelLidDienst = (lid: ConnectLidWeergave, dienst: ConnectBeheerbareDienst) => {
+    const huidig = leesLidDiensten(lid);
+    const heeft = huidig.includes(dienst);
+    const volgende = heeft ? huidig.filter((d) => d !== dienst) : [...huidig, dienst];
+    setLidDienstenConcept((prev) => ({
+      ...prev,
+      [lid.id]: normaliseerFamilieDiensten(volgende, lid.rol),
+    }));
   };
 
   // --- Дії користувача ---
@@ -934,8 +584,15 @@ export default function VerbindenFamiliePagina({
       const d = obj(res.data);
       const geheim = String(d.eenmaligGeheim || d.geheim || '');
       if (geheim) {
-        setEenmaligGeheim({ apparaatNaam: naam, geheim });
+        setEenmaligGeheim({
+          apparaatNaam: naam,
+          geheim,
+          knooppuntBereik: d.knooppuntBereik === 'publiek' ? 'publiek' : 'lokaal_loopback',
+          tgProxyUrl: d.tgProxyUrl ? String(d.tgProxyUrl) : null,
+          tMeProxyUrl: d.tMeProxyUrl ? String(d.tMeProxyUrl) : null,
+        });
         setGeheimGekopieerd(false);
+        setProxyUrlGekopieerd(false);
       }
       setApparaatNaam('');
       setOkMelding(
@@ -978,7 +635,7 @@ export default function VerbindenFamiliePagina({
     }
   };
 
-  const roteerApparaatSleutel = async (item: ConnectToegangItem) => {
+  const roteerApparaatSleutel = async (item: ConnectToegangWeergave) => {
     if (!item.id || bezigActie) return;
     setBezigActie(`roteer:${item.id}`);
     setFoutMelding('');
@@ -993,8 +650,15 @@ export default function VerbindenFamiliePagina({
       const d = obj(res.data);
       const geheim = String(d.eenmaligGeheim || d.geheim || '');
       if (geheim) {
-        setEenmaligGeheim({ apparaatNaam: item.apparaatNaam, geheim });
+        setEenmaligGeheim({
+          apparaatNaam: item.apparaatNaam,
+          geheim,
+          knooppuntBereik: d.knooppuntBereik === 'publiek' ? 'publiek' : 'lokaal_loopback',
+          tgProxyUrl: d.tgProxyUrl ? String(d.tgProxyUrl) : null,
+          tMeProxyUrl: d.tMeProxyUrl ? String(d.tMeProxyUrl) : null,
+        });
         setGeheimGekopieerd(false);
+        setProxyUrlGekopieerd(false);
       }
       setOkMelding(
         tr(
@@ -1010,7 +674,7 @@ export default function VerbindenFamiliePagina({
     }
   };
 
-  const trekApparaatToegangIn = async (item: ConnectToegangItem) => {
+  const trekApparaatToegangIn = async (item: ConnectToegangWeergave) => {
     if (!item.id || bezigActie) return;
     setBezigActie(`intrekken:${item.id}`);
     setFoutMelding('');
@@ -1044,7 +708,8 @@ export default function VerbindenFamiliePagina({
     setFoutMelding('');
     try {
       const sponsorBytes =
-        uitnodigRol === 'sponsor' ? Math.max(0, Math.round(Number(uitnodigSponsorGiB || 0) * GIB_BYTES)) : 0;
+        uitnodigRol === 'sponsor' ? Math.max(0, Math.round(Number(uitnodigSponsorGiB || 0) * GI_BYTES)) : 0;
+      const gekozenDiensten = normaliseerFamilieDiensten(uitnodigDiensten, uitnodigRol);
       const res = await api.post('/api/owner/verbinden/familie/uitnodigen', {
         service: 'connect',
         tabContext,
@@ -1053,18 +718,88 @@ export default function VerbindenFamiliePagina({
         uitnodigingEmail: email,
         rol: uitnodigRol,
         lijnLimietBytes: sponsorBytes,
+        toegestaneDiensten: gekozenDiensten,
       });
       const d = obj(res.data);
       const code = String(d.uitnodigingCode || d.code || '');
       if (code) {
-        setNieuweUitnodigingCode({ email, code, rol: uitnodigRol });
+        setNieuweUitnodigingCode({ email, code, rol: uitnodigRol, diensten: gekozenDiensten });
         setCodeGekopieerd(false);
       }
       setUitnodigEmail('');
-      setOkMelding(tr('Сімейне запрошення створено (комісія платформи: 0 %).', 'Gezinsuitnodiging aangemaakt (platformvergoeding: 0 %).'));
+      setOkMelding(
+        tr(
+          'Сімейне запрошення створено (комісія платформи: 0 %).',
+          'Gezinsuitnodiging aangemaakt (platformvergoeding: 0 %).',
+        ),
+      );
       await laadOverzicht(true);
     } catch {
       setFoutMelding(tr('Не вдалося створити запрошення.', 'Uitnodiging aanmaken is mislukt.'));
+    } finally {
+      setBezigActie('');
+    }
+  };
+
+  const bewaarLidDiensten = async (lid: ConnectLidWeergave) => {
+    if (!lid.id || bezigActie) return;
+    const gekozen = leesLidDiensten(lid);
+    setBezigActie(`lid-diensten:${lid.id}`);
+    setFoutMelding('');
+    try {
+      await api.post('/api/owner/verbinden/familie/diensten', {
+        service: 'connect',
+        tabContext,
+        sourceOrigin,
+        lidId: lid.id,
+        lidUserId: lid.userId,
+        toegestaneDiensten: gekozen,
+      });
+      setLidDienstenConcept((prev) => {
+        const kopie = { ...prev };
+        delete kopie[lid.id];
+        return kopie;
+      });
+      setOkMelding(
+        tr(
+          `Перелік дозволених служб для «${lid.uitnodigingEmail || lid.userId}» оновлено.`,
+          `De toegestane diensten voor «${lid.uitnodigingEmail || lid.userId}» zijn bijgewerkt.`,
+        ),
+      );
+      await laadOverzicht(true);
+    } catch {
+      setFoutMelding(
+        tr(
+          'Не вдалося оновити дозволені служби учасника.',
+          'Bijwerken van toegestane diensten is mislukt.',
+        ),
+      );
+    } finally {
+      setBezigActie('');
+    }
+  };
+
+  const trekFamilieLidIn = async (lid: ConnectLidWeergave) => {
+    if (!lid.id || bezigActie) return;
+    setBezigActie(`lid-intrekken:${lid.id}`);
+    setFoutMelding('');
+    try {
+      await api.post('/api/owner/verbinden/familie/lid/intrekken', {
+        service: 'connect',
+        tabContext,
+        sourceOrigin,
+        lidId: lid.id,
+        lidUserId: lid.userId,
+      });
+      setOkMelding(
+        tr(
+          `Родинний доступ Connect для «${lid.uitnodigingEmail || lid.userId}» відкликано.`,
+          `Gezins-Connect-toegang voor «${lid.uitnodigingEmail || lid.userId}» is ingetrokken.`,
+        ),
+      );
+      await laadOverzicht(true);
+    } catch {
+      setFoutMelding(tr('Не вдалося відкликати участь у родині.', 'Intrekken van gezinslidmaatschap is mislukt.'));
     } finally {
       setBezigActie('');
     }
@@ -1149,7 +884,7 @@ export default function VerbindenFamiliePagina({
     setBezigActie('quota-instellen');
     setFoutMelding('');
     try {
-      const limietBytes = Math.round(gib * GIB_BYTES);
+      const limietBytes = Math.round(gib * GI_BYTES);
       await api.post('/api/owner/verbinden/quota/instellen', {
         service: 'connect',
         tabContext,
@@ -1377,8 +1112,8 @@ export default function VerbindenFamiliePagina({
             `Uw rol: ${ROL_NAAM[rol][lang === 'uk' ? 0 : 1]}. De platformvergoeding bedraagt 0 %, een betaalkaart is niet nodig.`,
           ),
           doen: tr(
-            'Прийміть запрошення, налаштуйте окремі добровільні згоди, вивантажте особисті дані в ID або вийдіть із Connect без видалення профілю.',
-            'Aanvaard een uitnodiging, stel afzonderlijke vrijwillige toestemmingen in, exporteer gegevens in ID of stap uit Connect zonder uw account te wissen.',
+            'Прийміть запрошення, налаштуйте окремі добровільні згоди й дозволені служби родичів, вивантажте дані в ID або вийдіть із Connect без видалення профілю.',
+            'Aanvaard een uitnodiging, beheer vrijwillige toestemmingen en toegestane diensten per gezinslid, exporteer gegevens in ID of stap uit Connect zonder uw account te wissen.',
           ),
           terug: {
             tekst: tr('Вивантаження особистих даних виконується в налаштуваннях ID.', 'Het exporteren van persoonsgegevens gebeurt in uw ID-accountinstellingen.'),
@@ -1447,7 +1182,7 @@ export default function VerbindenFamiliePagina({
             overzicht?.voorwaarden.besluit === 'stop'
               ? tr(
                   `Ворота готовності пілоту: СТОП (${overzicht.voorwaarden.verantwoordelijke || tr('потрібен відповідальний', 'verantwoordelijke vereist')}).`,
-                  `Gereedheidspoort piloot: STOP (${overzicht.voorwaarden.verantwoordelijke || tr('потрібен відповідальний', 'verantwoordelijke vereist')}).`,
+                  `Gereedheidspoort piloot: STOP (${overzicht.voorwaarden.verantwoordelijke || tr('verantwoordelijke vereist', 'verantwoordelijke vereist')}).`,
                 )
               : tr(
                   `Зафіксовано пауз вузла: ${(overzicht?.pauzes.length || 0) + lokaleWachtrij.length}, інцидентів активів: ${overzicht?.incidenten.length || 0}.`,
@@ -1547,65 +1282,20 @@ export default function VerbindenFamiliePagina({
       );
     }
 
+    const knooppuntStatusCode =
+      overzicht?.knooppuntGepauzeerd || lokaleWachtrij.length > 0
+        ? 'gepauzeerd'
+        : !overzicht?.knooppuntVerbonden
+          ? 'niet_verbonden'
+          : 'verbonden';
+
     return (
-      <div className='vf-sectie' data-connect-overzicht='1'>
-        <div className='vf-kpi-raster'>
-          <article
-            className='kaart vf-kpi'
-            data-connect-knooppunt-status={
-              overzicht?.knooppuntGepauzeerd || lokaleWachtrij.length > 0
-                ? 'gepauzeerd'
-                : !overzicht?.knooppuntVerbonden
-                  ? 'niet_verbonden'
-                  : 'verbonden'
-            }
-          >
-            <span className='vf-kpi-etiket'>{tr('Стан домашнього вузла', 'Status thuisknooppunt')}</span>
-            <strong className='vf-kpi-waarde'>{knooppuntLabel}</strong>
-            <p className='vf-kpi-sub'>
-              {kanKnooppuntBedienen && overzicht?.knooppuntId
-                ? `${tr('Вузол:', 'Knooppunt:')} ${overzicht.knooppuntId}`
-                : overzicht?.knooppuntVerbonden
-                  ? tr('Домашній канал працює в межах прав родини.', 'Het thuiskanaal werkt binnen de gezinsrechten.')
-                  : tr('Жоден живий вузол ще не приєднано.', 'Er is nog geen actief knooppunt gekoppeld.')}
-            </p>
-          </article>
-
-          <article className='kaart vf-kpi' data-connect-quota-status={overzicht?.quotaStatus || 'geen_gegevens'}>
-            <span className='vf-kpi-etiket'>{`${tr('Доступний залишок', 'Beschikbaar tegoed')} (${periodeSleutel})`}</span>
-            <strong className='vf-kpi-waarde'>{quotaKorteTekst}</strong>
-            <p className='vf-kpi-sub'>
-              {tr('Звірка:', 'Afstemming:')} {formatUtcTijd(overzicht?.laatstAfgestemdOp, lang)}
-            </p>
-          </article>
-
-          <article className='kaart vf-kpi'>
-            <span className='vf-kpi-etiket'>{tr('Поіменні пристрої', 'Individuele apparaten')}</span>
-            <strong className='vf-kpi-waarde'>
-              {overzicht ? overzicht.toegangen.filter((t) => t.status === 'actief').length : 0}
-              {' / '}
-              {overzicht ? overzicht.toegangen.length : 0}
-            </strong>
-            <p className='vf-kpi-sub'>
-              {overzicht?.motor.individualRevocation
-                ? tr('Поіменне відкликання підтримується (mtg 2.3.0).', 'Individueel intrekken ondersteund (mtg 2.3.0).')
-                : tr('Режим спільного порту (без поіменного відкликання).', 'Gedeelde-poortmodus (zonder individueel intrekken).')}
-            </p>
-          </article>
-
-          <article className='kaart vf-kpi'>
-            <span className='vf-kpi-etiket'>{tr('Статут і ворота пілоту', 'Statuut en pilootpoorten')}</span>
-            <strong className='vf-kpi-waarde'>
-              {overzicht?.voorwaarden.besluit === 'stop' ? tr('СТОП', 'STOP') : tr('0 % комісії', '0 % vergoeding')}
-            </strong>
-            <p className='vf-kpi-sub'>
-              {overzicht?.voorwaarden.besluit === 'stop'
-                ? `${tr('Відповідальний:', 'Verantwoordelijke:')} ${overzicht.voorwaarden.verantwoordelijke || tr('не призначено', 'niet toegewezen')}`
-                : tr('Без платіжної картки та без прихованих зборів.', 'Zonder betaalkaart en zonder verborgen kosten.')}
-            </p>
-          </article>
-        </div>
-
+      <div
+        className='vf-sectie'
+        data-connect-overzicht='1'
+        data-connect-knooppunt-status={knooppuntStatusCode}
+        data-connect-quota-status={overzicht?.quotaStatus || 'geen_gegevens'}
+      >
         <div className='vf-twee-kolommen'>
           <section className='kaart vf-sectie'>
             <div className='vf-sectie-kop'>
@@ -1613,12 +1303,26 @@ export default function VerbindenFamiliePagina({
                 <Smartphone aria-hidden='true' />
                 {tr('Швидкі дії в Connect', 'Snelle acties in Connect')}
               </h2>
+              <span className='pil pil-stil'>
+                {overzicht?.motor.individualRevocation
+                  ? tr('Поіменне відкликання (mtg 2.3.0)', 'Individueel intrekken (mtg 2.3.0)')
+                  : tr('Режим спільного порту', 'Gedeelde-poortmodus')}
+              </span>
             </div>
             <p className='vf-uitleg'>
               {tr(
                 'Кожна дія виконується у своєму розділі без прив’язки до Telegram-бота: додайте телефон родича, перевірте спільну квоту або поставте вузол на паузу.',
                 'Elke handeling heeft haar eigen onderdeel zonder afhankelijkheid van een Telegram-bot: voeg een telefoon toe, controleer het gedeelde quotum of pauzeer het knooppunt.',
               )}
+            </p>
+            <p className='vf-meta'>
+              <span>{`${tr('Звірка:', 'Afstemming:')} ${formatUtcTijd(overzicht?.laatstAfgestemdOp, lang)}`}</span>
+              {kanKnooppuntBedienen && overzicht?.knooppuntId ? (
+                <span>{`${tr('Вузол:', 'Knooppunt:')} ${overzicht.knooppuntId}`}</span>
+              ) : null}
+              {overzicht?.voorwaarden.besluit === 'stop' ? (
+                <span>{`${tr('Ворота пілоту: СТОП', 'Pilootpoort: STOP')}`}</span>
+              ) : null}
             </p>
             <div className='knoppen'>
               <button type='button' className='knop knop-primair' onClick={() => wisselTab('devices')}>
@@ -1713,7 +1417,12 @@ export default function VerbindenFamiliePagina({
         ) : null}
 
         {eenmaligGeheim ? (
-          <section className='vf-geheim-doos' role='status' data-connect-eenmalig-geheim='1'>
+          <section
+            className='vf-geheim-doos'
+            role='status'
+            data-connect-eenmalig-geheim='1'
+            data-connect-knooppunt-bereik={eenmaligGeheim.knooppuntBereik}
+          >
             <strong>
               {tr(
                 `Одноразовий секрет підключення для «${eenmaligGeheim.apparaatNaam}»`,
@@ -1727,6 +1436,21 @@ export default function VerbindenFamiliePagina({
               )}
             </p>
             <code className='vf-geheim-code'>{eenmaligGeheim.geheim}</code>
+            {eenmaligGeheim.knooppuntBereik === 'publiek' && eenmaligGeheim.tgProxyUrl ? (
+              <p className='vf-uitleg'>
+                {tr(
+                  'Зовнішній вузол даних налаштовано: можна відкрити пряме посилання підключення або скопіювати його.',
+                  'Extern dataknooppunt is ingesteld: u kunt de directe verbindingslink openen of kopiëren.',
+                )}
+              </p>
+            ) : (
+              <p className='vf-uitleg'>
+                {tr(
+                  'Слот працює в локальному петльовому режимі стенда (127.0.0.1). Для прямого зовнішнього підключення телефона задайте адресу вузла даних MR_CONNECT_PUBLIEK_HOST на вузлі.',
+                  'Het slot draait in lokale loopback-standmodus (127.0.0.1). Stel MR_CONNECT_PUBLIEK_HOST op het dataknooppunt in voor directe externe telefoonverbinding.',
+                )}
+              </p>
+            )}
             <div className='knoppen'>
               <button
                 type='button'
@@ -1737,6 +1461,29 @@ export default function VerbindenFamiliePagina({
                 {geheimGekopieerd ? <Check aria-hidden='true' /> : <Copy aria-hidden='true' />}
                 <span>{geheimGekopieerd ? tr('Скопійовано', 'Gekopieerd') : tr('Копіювати секрет', 'Geheim kopiëren')}</span>
               </button>
+              {eenmaligGeheim.tgProxyUrl ? (
+                <>
+                  <a
+                    className='knop knop-secundair is-klein'
+                    href={eenmaligGeheim.tgProxyUrl}
+                    data-connect-tg-proxy-link='1'
+                  >
+                    <ExternalLink aria-hidden='true' />
+                    <span>{tr('Підключити в застосунку', 'Verbinden in app')}</span>
+                  </a>
+                  {eenmaligGeheim.tMeProxyUrl ? (
+                    <button
+                      type='button'
+                      className='knop knop-secundair is-klein'
+                      onClick={() => void kopieerTekst(eenmaligGeheim.tMeProxyUrl!, setProxyUrlGekopieerd)}
+                      data-connect-kopieer-proxy-url='1'
+                    >
+                      {proxyUrlGekopieerd ? <Check aria-hidden='true' /> : <Copy aria-hidden='true' />}
+                      <span>{proxyUrlGekopieerd ? tr('Посилання скопійовано', 'Link gekopieerd') : tr('Копіювати посилання', 'Link kopiëren')}</span>
+                    </button>
+                  ) : null}
+                </>
+              ) : null}
               <button type='button' className='knop knop-secundair is-klein' onClick={() => setEenmaligGeheim(null)}>
                 <span>{tr('Я зберіг секрет', 'Ik heb het geheim bewaard')}</span>
               </button>
@@ -1831,6 +1578,12 @@ export default function VerbindenFamiliePagina({
                     : item.status === 'ingetrokken'
                       ? { klas: 'pil pil-fout', tekst: tr('Відкликано', 'Ingetrokken') }
                       : { klas: 'pil pil-warn', tekst: tr('Очікує підтвердження', 'Wacht op bevestiging') };
+                const adresTekst =
+                  item.knooppuntBereik === 'publiek' && item.publiekHost && item.publiekPoort
+                    ? `${item.publiekHost}:${item.publiekPoort}`
+                    : item.slotPoort
+                      ? `127.0.0.1:${item.slotPoort} (${tr('локальний стенд', 'lokale stand')})`
+                      : '';
                 return (
                   <li
                     key={item.id}
@@ -1847,7 +1600,7 @@ export default function VerbindenFamiliePagina({
                       <span className='pil pil-stil'>{`${item.motorSoort} · #${item.rotatieVolgnummer}`}</span>
                     </div>
                     <p className='vf-meta'>
-                      {item.slotPoort ? <span>{`${tr('Слот:', 'Slot:')} 127.0.0.1:${item.slotPoort}`}</span> : null}
+                      {adresTekst ? <span>{`${tr('Слот:', 'Slot:')} ${adresTekst}`}</span> : null}
                       {item.aangemaaktOp ? <span>{`${tr('Створено:', 'Aangemaakt:')} ${formatUtcTijd(item.aangemaaktOp, lang)}`}</span> : null}
                       {item.ingetrokkenOp ? (
                         <span>{`${tr('Відкликано:', 'Ingetrokken op:')} ${formatUtcTijd(item.ingetrokkenOp, lang)}`}</span>
@@ -2020,7 +1773,7 @@ export default function VerbindenFamiliePagina({
                 <span>{tr('Вузька роль у Connect', 'Afgebakende rol in Connect')}</span>
                 <select
                   value={uitnodigRol}
-                  onChange={(e) => setUitnodigRol(e.target.value as ConnectRol)}
+                  onChange={(e) => wisselUitnodigRol(e.target.value as ConnectRol)}
                   data-connect-uitnodig-rol='1'
                 >
                   <option value='familie'>{tr('Член родини (лише пристрої та квота Connect)', 'Gezinslid (alleen Connect-apparaten en quotum)')}</option>
@@ -2042,6 +1795,32 @@ export default function VerbindenFamiliePagina({
                   />
                 </label>
               ) : null}
+
+              <div className='vf-veld' data-connect-uitnodig-diensten='1'>
+                <span>
+                  {tr(
+                    'Дозволені служби платформи (Connect та ID завжди включено)',
+                    'Toegestane platformdiensten (Connect en ID altijd inbegrepen)',
+                  )}
+                </span>
+                <div className='vf-snel-keuzes'>
+                  {CONNECT_BEHEERBARE_DIENSTEN.map((dienst) => {
+                    const actief = uitnodigDiensten.includes(dienst);
+                    return (
+                      <label key={dienst} className='pil pil-stil' style={{ cursor: 'pointer' }}>
+                        <input
+                          type='checkbox'
+                          checked={actief}
+                          onChange={() => schakelUitnodigDienst(dienst)}
+                          data-connect-uitnodig-dienst={dienst}
+                        />
+                        <span>{DIENST_NAAM[dienst][lang === 'uk' ? 0 : 1]}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
               <button
                 type='submit'
                 className='knop knop-primair'
@@ -2121,27 +1900,92 @@ export default function VerbindenFamiliePagina({
           <div className='vf-sectie-kop'>
             <h2>
               <Users aria-hidden='true' />
-              {tr('Учасники та ролі', 'Deelnemers en rollen')}
+              {tr('Учасники, ролі та дозволені служби', 'Deelnemers, rollen en toegestane diensten')}
             </h2>
           </div>
           <ul className='vf-lijst' data-connect-leden-lijst='1'>
-            {overzicht.familieLeden.map((lid) => (
-              <li key={lid.id || `${lid.userId}:${lid.rol}`} className='vf-rij-kaart'>
-                <div className='vf-rij-kop'>
-                  <div className='vf-rij-titel'>
-                    <strong>{lid.uitnodigingEmail || lid.userId}</strong>
-                    <span className='pil pil-info'>{ROL_NAAM[lid.rol][lang === 'uk' ? 0 : 1]}</span>
+            {overzicht.familieLeden.map((lid) => {
+              const gekozenDiensten = leesLidDiensten(lid);
+              const kanLidBeheren =
+                isEigenaar &&
+                lid.rol !== 'eigenaar' &&
+                lid.userId !== user.id &&
+                lid.status !== 'ingetrokken' &&
+                lid.status !== 'uitgetreden';
+              const gewijzigd =
+                kanLidBeheren &&
+                JSON.stringify([...gekozenDiensten].sort()) !==
+                  JSON.stringify([...lid.toegestaneDiensten].sort());
+              return (
+                <li
+                  key={lid.id || `${lid.userId}:${lid.rol}`}
+                  className='vf-rij-kaart'
+                  data-connect-lid={lid.id}
+                  data-connect-lid-status={lid.status}
+                >
+                  <div className='vf-rij-kop'>
+                    <div className='vf-rij-titel'>
+                      <strong>{lid.uitnodigingEmail || lid.userId}</strong>
+                      <span className='pil pil-info'>{ROL_NAAM[lid.rol][lang === 'uk' ? 0 : 1]}</span>
+                    </div>
+                    <span className={lid.status === 'actief' ? 'pil pil-ok' : 'pil pil-stil'}>{lid.status}</span>
                   </div>
-                  <span className={lid.status === 'actief' ? 'pil pil-ok' : 'pil pil-stil'}>{lid.status}</span>
-                </div>
-                <p className='vf-meta'>
-                  <span>{tr('Комісія платформи: 0 %', 'Platformvergoeding: 0 %')}</span>
-                  {lid.lijnLimietBytes > 0 ? (
-                    <span>{`${tr('Ліміт лінії:', 'Lijnlimiet:')} ${formatGiBEnGB(lid.lijnLimietBytes).volledig}`}</span>
+                  <p className='vf-meta'>
+                    <span>{tr('Комісія платформи: 0 %', 'Platformvergoeding: 0 %')}</span>
+                    {lid.lijnLimietBytes > 0 ? (
+                      <span>{`${tr('Ліміт лінії:', 'Lijnlimiet:')} ${formatGiBEnGB(lid.lijnLimietBytes).volledig}`}</span>
+                    ) : null}
+                    {lid.rol !== 'eigenaar' ? (
+                      <span>
+                        {`${tr('Служби:', 'Diensten:')} ${lid.toegestaneDiensten
+                          .map((d) => DIENST_NAAM[d]?.[lang === 'uk' ? 0 : 1] || d)
+                          .join(', ')}`}
+                      </span>
+                    ) : null}
+                  </p>
+                  {kanLidBeheren ? (
+                    <div className='vf-formulier' data-connect-lid-diensten={lid.id}>
+                      <div className='vf-snel-keuzes'>
+                        {CONNECT_BEHEERBARE_DIENSTEN.map((dienst) => (
+                          <label key={dienst} className='pil pil-stil' style={{ cursor: 'pointer' }}>
+                            <input
+                              type='checkbox'
+                              checked={gekozenDiensten.includes(dienst)}
+                              disabled={Boolean(bezigActie)}
+                              onChange={() => schakelLidDienst(lid, dienst)}
+                              data-connect-lid-dienst={`${lid.id}:${dienst}`}
+                            />
+                            <span>{DIENST_NAAM[dienst][lang === 'uk' ? 0 : 1]}</span>
+                          </label>
+                        ))}
+                      </div>
+                      <div className='knoppen'>
+                        <button
+                          type='button'
+                          className='knop knop-secundair is-klein'
+                          disabled={!gewijzigd || Boolean(bezigActie)}
+                          onClick={() => void bewaarLidDiensten(lid)}
+                          data-connect-lid-diensten-opslaan={lid.id}
+                        >
+                          <Check aria-hidden='true' />
+                          <span>{tr('Зберегти служби учасника', 'Diensten van deelnemer opslaan')}</span>
+                        </button>
+                        <button
+                          type='button'
+                          className='knop knop-gevaar is-klein'
+                          disabled={Boolean(bezigActie)}
+                          onClick={() => void trekFamilieLidIn(lid)}
+                          data-connect-lid-intrekken={lid.id}
+                        >
+                          <Trash2 aria-hidden='true' />
+                          <span>{tr('Відкликати участь', 'Deelname intrekken')}</span>
+                        </button>
+                      </div>
+                    </div>
                   ) : null}
-                </p>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : null}

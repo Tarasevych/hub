@@ -2,15 +2,15 @@
   "schema": 1,
   "id": "CONNECT-001",
   "agent": "antigravity",
-  "tak": "audit/connect-001-20261230-023500",
+  "tak": "feature/connect-001-20261230-183500",
   "basisCommit": "8073910ea5cabbf09a8d079feda324f559569423",
   "basisVersie": "20261229-180000",
   "regelsVersie": "2.0.1",
   "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb",
   "staat": "in_progress",
   "gestart": "2026-12-30T01:35:50.654Z",
-  "bijgewerkt": "2026-12-30T08:00:42.201Z",
-  "omschrijving": "CONNECT-001: аудит 80 вимог Tarasevych Ecosystem, план 27 вимог P0-P1 та проєкт ізольованого стенду Connect для родини",
+  "bijgewerkt": "2026-12-30T17:35:00.000Z",
+  "omschrijving": "Консолідований випуск CIMD-001 + CONNECT-001: сумісність OAuth 2.1 / CIMD (SEP-3149) для ChatGPT на mcp.tarasevych.com та окрема дванадцята служба Connect для родини (connect.tarasevych.com) за вимкненим прапорцем connect-familie-v1 з адресними дозволами служб",
   "kanaal": "github_pr",
   "overdrachten": []
 }

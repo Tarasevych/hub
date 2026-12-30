@@ -794,15 +794,17 @@ export function controleerZipVooraf(zipPad, { maxBytes = MAX_UITGEPAKT_BYTES } =
   return uitgepaktTeGroot('zip', zipPad, maxBytes);
 }
 
+const TAR_BIN = process.platform === 'win32' && existsSync('C:\\Windows\\System32\\tar.exe') ? 'C:\\Windows\\System32\\tar.exe' : 'tar';
+
 /** Перевіряє список і типи записів TAR.GZ до розпакування (лише звичайні файли й теки, без «..» і абсолютних шляхів, без «бомб»). */
 export function controleerTarGzVooraf(tarPad, { maxBytes = MAX_UITGEPAKT_BYTES } = {}) {
-  const l1 = spawnSync('tar', ['-tzf', tarPad], { encoding: 'utf8' });
+  const l1 = spawnSync(TAR_BIN, ['-tzf', tarPad], { encoding: 'utf8' });
   if (l1.status !== 0) return fout('UITPAKKEN_MISLUKT', `tar -tzf: ${(l1.stderr || l1.error?.message || '').trim()}`, 'tar -tzf mislukt');
   const paden = (l1.stdout || '').split('\n').map((s) => s.replace(/\r$/, '')).filter(Boolean);
   if (paden.length > 60_000) return fout('INHOUD_ONVEILIG', `забагато записів у tar.gz (${paden.length})`, 'te veel items in tar.gz');
   const slechtPad = paden.find(padOnveiligInArchief);
   if (slechtPad) return fout('INHOUD_ONVEILIG', `небезпечний шлях у tar.gz: ${slechtPad.slice(0, 120)}`, `onveilig pad in tar.gz: ${slechtPad.slice(0, 120)}`);
-  const lv = spawnSync('tar', ['-tvzf', tarPad], { encoding: 'utf8' });
+  const lv = spawnSync(TAR_BIN, ['-tvzf', tarPad], { encoding: 'utf8' });
   if (lv.status !== 0) return fout('UITPAKKEN_MISLUKT', `tar -tvzf: ${(lv.stderr || '').trim()}`, 'tar -tvzf mislukt');
   let gemeld = 0;
   for (const r of (lv.stdout || '').split('\n').map((s) => s.trim()).filter(Boolean)) {
@@ -900,7 +902,7 @@ export function leesOverdrachtZip(zipPad, werk, { maxBytes = MAX_UITGEPAKT_BYTES
   return { map, tarPad, tar, overdracht, zaken: z, versie: TAR_NAAM.exec(tar)[1] };
 }
 
-const tarLees = (tarPad, lid) => { const r = spawnSync('tar', ['-xzOf', tarPad, lid], { encoding: 'utf8' }); return r.status === 0 ? r.stdout : null; };
+const tarLees = (tarPad, lid) => { const r = spawnSync(TAR_BIN, ['-xzOf', tarPad, lid], { encoding: 'utf8' }); return r.status === 0 ? r.stdout : null; };
 
 /** Повна перевірка пакета передачі без встановлення: назва, цілісність, метадані, вміст tar (UITROL-VERSIE, UITROL-BASIS, BRON-COMMIT, AGENT), база. */
 export function controleerOverdrachtPakket(zipPad, { beleid, lock, geinstalleerd } = {}) {
@@ -914,7 +916,7 @@ export function controleerOverdrachtPakket(zipPad, { beleid, lock, geinstalleerd
     for (const b of ['RAPPORT.md', 'AGENTEN.json', 'COMMITS.txt', 'TESTRESULTATEN.json']) if (!readdirSync(g.map).includes(b)) z.push(waarsch('BIJLAGE_ONTBREEKT', `у пакеті немає ${b}`, `${b} ontbreekt`));
     const m = OVERDRACHT_ZIP.exec(naam);
     if (m && (m[1] !== g.versie || m[2] !== od.agent)) z.push(fout('ZIP_NAAM_VERSCHILT', `назва zip (${m[1]}, ${m[2]}) ≠ вміст (${g.versie}, ${od.agent})`, `zipnaam (${m[1]}, ${m[2]}) ≠ inhoud (${g.versie}, ${od.agent})`));
-    const lijst = (spawnSync('tar', ['-tzf', g.tarPad], { encoding: 'utf8' }).stdout || '').split('\n').map((s) => s.replace(/\r$/, '')).filter(Boolean);
+    const lijst = (spawnSync(TAR_BIN, ['-tzf', g.tarPad], { encoding: 'utf8' }).stdout || '').split('\n').map((s) => s.replace(/\r$/, '')).filter(Boolean);
     const top = lijst[0]?.split('/')[0] ?? '';
     const lees = (n) => tarLees(g.tarPad, `${top}/${n}`);
     const uv = (lees('UITROL-VERSIE') ?? '').trim();

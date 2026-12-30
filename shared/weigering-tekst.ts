@@ -194,6 +194,36 @@ const VAST: Readonly<Record<string, WeigeringRegel>> = Object.freeze({
     doenUk: 'Нічого робити не треба: GitHub надішле його повторно. Якщо так триває годинами — перевірте ключ вебгука.',
     doenNl: 'U hoeft niets te doen: GitHub stuurt het opnieuw. Duurt dit uren, controleer dan de sleutel van de webhook.',
   },
+  DIENST_TOEGANG_GEWEIGERD: {
+    uk: 'Доступ до цієї служби не відкрито для вашого родинного облікового запису. Нічого не змінено.',
+    nl: 'Toegang tot deze dienst is niet vrijgegeven voor uw gezinsaccount. Er is niets gewijzigd.',
+    doenUk: 'Перейдіть до дозволеної служби (наприклад Connect або Налаштування ID) або попросіть власника родини відкрити доступ до цієї служби.',
+    doenNl: 'Open een toegestane dienst (zoals Connect of ID-instellingen) of vraag de gezinseigenaar toegang tot deze dienst te verlenen.',
+  },
+  ALLEEN_BEHEERDER_MAG_UITNODIGEN: {
+    uk: 'Створювати родинні запрошення та змінювати перелік дозволених служб може лише власник або адміністратор сайту. Нічого не змінено.',
+    nl: 'Alleen de eigenaar of een beheerder van de site mag gezinsuitnodigingen maken en toegestane diensten aanpassen. Er is niets gewijzigd.',
+    doenUk: 'Зверніться до власника родини, якщо потрібно запросити нового учасника.',
+    doenNl: 'Neem contact op met de gezinseigenaar als er een nieuw lid moet worden uitgenodigd.',
+  },
+  NIEUWE_OPERATOR_NIET_GOEDGEKEURD: {
+    uk: 'Передати зміну оператора можна лише вже схваленому учаснику цієї родини. Нового чи стороннього користувача не схвалено.',
+    nl: 'De operatordienst kan uitsluitend worden overgedragen aan een al goedgekeurd lid van dit gezin. Er is geen nieuw of extern account goedgekeurd.',
+    doenUk: 'Попросіть власника родини спочатку запросити нового оператора та дочекайтеся прийняття запрошення.',
+    doenNl: 'Vraag de gezinseigenaar eerst de nieuwe operator uit te nodigen en wacht tot de uitnodiging is aanvaard.',
+  },
+  TOESTEMMING_RELAIS_VEREIST: {
+    uk: 'Режим транзитного пересилання вимкнено, оскільки учасник не надав окрему добровільну згоду на транзит. Нічого не змінено.',
+    nl: 'De relaismodus is geweigerd omdat het lid geen afzonderlijke vrijwillige toestemming voor verkeersrelais heeft gegeven. Er is niets gewijzigd.',
+    doenUk: 'Увімкніть згоду на транзитне пересилання у вкладці «Родина й ролі» та повторіть дію.',
+    doenNl: 'Schakel de toestemming voor verkeersrelais in op het tabblad «Familie en rollen» en herhaal de actie.',
+  },
+  CONNECT_DIENST_NIET_TOEGESTAAN: {
+    uk: 'Маршрути родинного Connect приймають запити лише з дозволених служб екосистеми. Нічого не змінено.',
+    nl: 'De routes van gezins-Connect nemen uitsluitend verzoeken aan vanuit toegestane ecosysteemdiensten. Er is niets gewijzigd.',
+    doenUk: 'Відкрийте кабінет Connect напряму та повторіть дію.',
+    doenNl: 'Open het Connect-overzicht rechtstreeks en herhaal de actie.',
+  },
 });
 
 /** Alle codes met een tekst hier (voor de tests en voor shared/foutuitleg.ts). */

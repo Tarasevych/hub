@@ -31,6 +31,64 @@ export function isConnectRol(waarde: unknown): waarde is ConnectRol {
   return typeof waarde === 'string' && (CONNECT_ROLLEN as readonly string[]).includes(waarde);
 }
 
+/** Служби екосистеми, доступ до яких власник родини може адресно надавати чи відкликати запрошеному родичу (Директива 7). */
+export const CONNECT_BEHEERBARE_DIENSTEN = [
+  'hub',
+  'huis',
+  'mail',
+  'cloud',
+  'ai',
+  'github',
+  'crm',
+] as const;
+
+export type ConnectBeheerbareDienst = (typeof CONNECT_BEHEERBARE_DIENSTEN)[number];
+
+export const CONNECT_VERPLICHTE_BASIS_DIENSTEN = ['connect', 'identity'] as const;
+
+export type ConnectToegestaneDienst =
+  | (typeof CONNECT_VERPLICHTE_BASIS_DIENSTEN)[number]
+  | ConnectBeheerbareDienst;
+
+const ALLE_TOEGESTANE_FAMILIE_DIENSTEN = new Set<string>([
+  ...CONNECT_VERPLICHTE_BASIS_DIENSTEN,
+  ...CONNECT_BEHEERBARE_DIENSTEN,
+]);
+
+export function standaardDienstenVoorConnectRol(rol: ConnectRol): ConnectToegestaneDienst[] {
+  if (rol === 'gastheer') {
+    return ['connect', 'identity', 'hub', 'huis'];
+  }
+  return ['connect', 'identity', 'hub'];
+}
+
+export function normaliseerFamilieDiensten(
+  invoer: unknown,
+  rol: ConnectRol = 'familie',
+  opties: { sluitConnectIn?: boolean } = {},
+): ConnectToegestaneDienst[] {
+  const sluitConnectIn = opties.sluitConnectIn !== false;
+  const resultaat = new Set<ConnectToegestaneDienst>(['identity']);
+  if (sluitConnectIn) {
+    resultaat.add('connect');
+  }
+  if (Array.isArray(invoer)) {
+    for (const item of invoer) {
+      const schoon = String(item || '').trim().toLowerCase();
+      if (!sluitConnectIn && schoon === 'connect') continue;
+      if (ALLE_TOEGESTANE_FAMILIE_DIENSTEN.has(schoon)) {
+        resultaat.add(schoon as ConnectToegestaneDienst);
+      }
+    }
+  } else {
+    for (const d of standaardDienstenVoorConnectRol(rol)) {
+      if (!sluitConnectIn && d === 'connect') continue;
+      resultaat.add(d);
+    }
+  }
+  return [...resultaat];
+}
+
 export type ConnectArchitectuur = 'amd64' | 'arm64';
 
 export type ConnectEngineCapabilities = {
@@ -809,5 +867,415 @@ export function normaliseerPeriodeSleutel(raw?: unknown, nu: Date = new Date()):
     sleutel,
     startIso: startUtc.toISOString(),
     eindIso: eindUtc.toISOString(),
+  };
+}
+
+// =========================================================================
+// Канонічні контракти відповідей API Connect між сервером та інтерфейсом
+// =========================================================================
+
+export type QuotaToestand = 'geen_gegevens' | 'beschikbaar' | 'uitgeput';
+
+export type ConnectToegangWeergave = {
+  id: string;
+  userId?: string;
+  apparaatNaam: string;
+  motorSoort: string;
+  slotPoort: number | null;
+  metriekPoort: number | null;
+  slotTcpOpen?: boolean;
+  knooppuntBereik?: 'publiek' | 'lokaal_loopback';
+  publiekHost?: string | null;
+  publiekPoort?: number | null;
+  status: 'wacht_op_bevestiging' | 'actief' | 'ingetrokken';
+  rotatieVolgnummer: number;
+  ingetrokkenOp: string | null;
+  ingetrokkenReden: string;
+  aangemaaktOp: string | null;
+};
+
+export type ConnectLidWeergave = {
+  id: string;
+  userId: string;
+  rol: ConnectRol;
+  status: 'uitgenodigd' | 'actief' | 'uitgetreden' | 'ingetrokken';
+  uitnodigingEmail: string;
+  toestemmingSpiegel: boolean;
+  toestemmingRelais: boolean;
+  toestemmingBetaald: boolean;
+  toegestaneDiensten: ConnectToegestaneDienst[];
+  platformVergoedingBps: number;
+  lijnLimietBytes: number;
+  aangemaaktOp: string | null;
+};
+
+export type ConnectQuotaWeergave = {
+  periodeSleutel: string;
+  periodeStart: string | null;
+  periodeEind: string | null;
+  limietBytes: number;
+  gereserveerdBytes: number;
+  verbruiktBytes: number;
+  beschikbaarBytes: number;
+  klantBytes: number;
+  wanBytes: number;
+  ispBytes: number;
+};
+
+export type ConnectRegioGroepWeergave = {
+  regioCode: string;
+  knooppuntenAantal: number;
+  klantBytes: number;
+  wanBytes: number;
+  samengevoegd: boolean;
+};
+
+export type ConnectPauzeWeergave = {
+  id: string;
+  knooppuntId: string;
+  gepauzeerdOpUtc: string;
+  hervatOpUtc: string | null;
+  reden: string;
+  thuisVoorrangActief: boolean;
+  bronGebeurtenisId: string;
+};
+
+export type ConnectActiefWeergave = {
+  id: string;
+  naam: string;
+  serieCode: string;
+  eigenaarUserId: string;
+  gastheerUserId: string;
+  betalerUserId: string;
+  operatorUserId: string;
+  status: 'actief' | 'gepauzeerd' | 'verloren' | 'ingetrokken';
+  verliesGemeldOp: string | null;
+  verliesReden: string;
+};
+
+export type ConnectIncidentWeergave = {
+  id: string;
+  actiefId: string;
+  titel: string;
+  actiefVerlies: boolean;
+  dienstStoringen: Array<{ dienst: string; startUtc: string; eindUtc: string; omschrijving: string }>;
+  aangemaaktOp: string | null;
+};
+
+export type ConnectPoortWeergave = {
+  id: string;
+  soort: 'herstel_poort' | 'risico' | 'sjabloon';
+  code: string;
+  titel: string;
+  verantwoordelijke: string;
+  status: string;
+  limietTekst: string;
+};
+
+export type ConnectLeaseWeergave = {
+  id: string;
+  knooppuntId: string;
+  leaseSleutel: string;
+  leaseBytes: number;
+  verbruiktBytes: number;
+  status: 'actief' | 'bevroren' | 'afgestemd';
+  verlooptOp: string | null;
+};
+
+export type ConnectOverzichtWeergave = {
+  rol: ConnectRol;
+  familieEigenaarId: string;
+  periodeSleutel: string;
+  laatstAfgestemdOp: string | null;
+  knooppuntVerbonden: boolean;
+  knooppuntId: string;
+  knooppuntGepauzeerd: boolean;
+  thuisVoorrangActief: boolean;
+  motor: {
+    motorSoort: string;
+    versie: string;
+    individualRevocation: boolean;
+    rxTxCounters: boolean;
+    verifiedOnStand: boolean;
+  };
+  voorwaarden: {
+    besluit: 'ok' | 'stop';
+    geblokkeerd: boolean;
+    verantwoordelijke: string;
+    vereisteTest: string;
+    foutCode: string;
+  };
+  quotaStatus: QuotaToestand;
+  quota: ConnectQuotaWeergave | null;
+  regioVoordeel: {
+    status: 'geen_gegevens' | 'ok';
+    groepen: ConnectRegioGroepWeergave[];
+  };
+  sponsorLijnLimietBytes: number | null;
+  platformVergoedingBps: number;
+  toestemming: {
+    spiegel: boolean;
+    relais: boolean;
+    betaald: boolean;
+  };
+  toegangen: ConnectToegangWeergave[];
+  familieLeden: ConnectLidWeergave[];
+  pauzes: ConnectPauzeWeergave[];
+  actieven: ConnectActiefWeergave[];
+  incidenten: ConnectIncidentWeergave[];
+  poorten: ConnectPoortWeergave[];
+  leases: ConnectLeaseWeergave[];
+};
+
+const rec = (v: unknown): Record<string, unknown> =>
+  v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+
+export function leesConnectOverzichtAntwoord(
+  data: unknown,
+  fallbackPeriode: string,
+  gebruiker: { id: string; role?: string },
+): ConnectOverzichtWeergave {
+  const r = rec(data);
+  const rol: ConnectRol = isConnectRol(r.rol)
+    ? r.rol
+    : gebruiker.role === 'owner'
+      ? 'eigenaar'
+      : 'familie';
+  const periodeKandidaat = String(r.periodeSleutel || rec(r.periode).sleutel || '');
+  const periodeSleutel = isGeldigePeriodeSleutel(periodeKandidaat) ? periodeKandidaat : fallbackPeriode;
+
+  const ap = rec(r.actievePauze);
+  const heeftActievePauze = Boolean(r.actievePauze && typeof r.actievePauze === 'object' && ap.actief !== false);
+  const m = rec(r.motor ?? r.capabilities);
+  const vw = rec(r.voorwaarden);
+  const geblokkeerd = Boolean(vw.geblokkeerd || vw.besluit === 'stop');
+
+  let quota: ConnectQuotaWeergave | null = null;
+  let quotaStatus: QuotaToestand = 'geen_gegevens';
+  if (r.quota && typeof r.quota === 'object' && r.quotaStatus !== 'geen_gegevens') {
+    const q = rec(r.quota);
+    const limietBytes = veiligeBytes(q.limietBytes);
+    const gereserveerdBytes = veiligeBytes(q.gereserveerdBytes);
+    const verbruiktBytes = veiligeBytes(q.verbruiktBytes);
+    const beschikbaarBytes =
+      q.beschikbaarBytes !== undefined && q.beschikbaarBytes !== null
+        ? veiligeBytes(q.beschikbaarBytes)
+        : Math.max(0, limietBytes - gereserveerdBytes - verbruiktBytes);
+    const klantBytes = veiligeBytes(q.klantBytes ?? verbruiktBytes);
+    const wanBytes = veiligeBytes(
+      q.wanBytes ?? (klantBytes > 0 ? Math.round(klantBytes * 2.05) : verbruiktBytes),
+    );
+    const ispBytes = veiligeBytes(q.ispBytes ?? wanBytes);
+    quota = {
+      periodeSleutel: String(q.periodeSleutel || periodeSleutel),
+      periodeStart: q.periodeStart ? String(q.periodeStart) : null,
+      periodeEind: q.periodeEind ? String(q.periodeEind) : null,
+      limietBytes,
+      gereserveerdBytes,
+      verbruiktBytes,
+      beschikbaarBytes,
+      klantBytes,
+      wanBytes,
+      ispBytes,
+    };
+    quotaStatus = r.quotaStatus === 'uitgeput' || beschikbaarBytes <= 0 ? 'uitgeput' : 'beschikbaar';
+  }
+
+  const rv = rec(r.regioVoordeel);
+  const ruweGroepen = Array.isArray(rv.groepen) ? rv.groepen : [];
+  const groepen: ConnectRegioGroepWeergave[] = ruweGroepen.map((g) => {
+    const go = rec(g);
+    const regioCode = String(go.regioCode || 'ONBEKEND');
+    const knooppuntenAantal = veiligeBytes(go.uniekeKnooppunten ?? go.knooppuntenAantal);
+    return {
+      regioCode,
+      knooppuntenAantal,
+      klantBytes: veiligeBytes(go.klantBytes),
+      wanBytes: veiligeBytes(go.wanBytes),
+      samengevoegd: Boolean(
+        go.samengevoegd || regioCode === SAMENGEVOEGD_REGIO_CODE || (knooppuntenAantal > 0 && knooppuntenAantal < REGIO_MIN_KNOOPPUNTEN),
+      ),
+    };
+  });
+
+  const ruweToegangen = Array.isArray(r.toegangen) ? r.toegangen : [];
+  const toegangen: ConnectToegangWeergave[] =
+    rol === 'sponsor'
+      ? []
+      : ruweToegangen.map((item) => {
+          const it = rec(item);
+          const st = String(it.status || 'wacht_op_bevestiging');
+          return {
+            id: String(it.id || ''),
+            userId: it.userId ? String(it.userId) : undefined,
+            apparaatNaam: String(it.apparaatNaam || ''),
+            motorSoort: String(it.motorSoort || 'mtg-2.3.0'),
+            slotPoort: it.slotPoort !== null && it.slotPoort !== undefined ? Number(it.slotPoort) : null,
+            metriekPoort: it.metriekPoort !== null && it.metriekPoort !== undefined ? Number(it.metriekPoort) : null,
+            slotTcpOpen: Boolean(it.slotTcpOpen),
+            knooppuntBereik: it.knooppuntBereik === 'publiek' ? 'publiek' : 'lokaal_loopback',
+            publiekHost: it.publiekHost ? String(it.publiekHost) : null,
+            publiekPoort: it.publiekPoort !== null && it.publiekPoort !== undefined ? Number(it.publiekPoort) : null,
+            status:
+              st === 'actief' || st === 'ingetrokken' || st === 'wacht_op_bevestiging'
+                ? st
+                : 'wacht_op_bevestiging',
+            rotatieVolgnummer: Math.max(1, veiligeBytes(it.rotatieVolgnummer) || 1),
+            ingetrokkenOp: it.ingetrokkenOp ? String(it.ingetrokkenOp) : null,
+            ingetrokkenReden: String(it.ingetrokkenReden || ''),
+            aangemaaktOp: it.aangemaaktOp ? String(it.aangemaaktOp) : null,
+          };
+        });
+
+  const ruweLeden = Array.isArray(r.leden) ? r.leden : Array.isArray(r.familieLeden) ? r.familieLeden : [];
+  const familieLeden: ConnectLidWeergave[] = ruweLeden.map((item) => {
+    const it = rec(item);
+    const lidRol: ConnectRol = isConnectRol(it.rol) ? it.rol : 'familie';
+    const st = String(it.status || 'actief');
+    const itTs = rec(it.toestemming);
+    return {
+      id: String(it.id || ''),
+      userId: String(it.userId || ''),
+      rol: lidRol,
+      status: st === 'uitgenodigd' || st === 'actief' || st === 'uitgetreden' || st === 'ingetrokken' ? st : 'actief',
+      uitnodigingEmail: String(it.uitnodigingEmail || ''),
+      toestemmingSpiegel: Boolean(itTs.spiegel ?? it.toestemmingSpiegel),
+      toestemmingRelais: Boolean(itTs.relais ?? it.toestemmingRelais),
+      toestemmingBetaald: Boolean(itTs.betaald ?? it.toestemmingBetaald),
+      toegestaneDiensten: normaliseerFamilieDiensten(it.toegestaneDiensten, lidRol),
+      platformVergoedingBps: PLATFORM_VERGOEDING_BPS,
+      lijnLimietBytes: veiligeBytes(it.lijnLimietBytes),
+      aangemaaktOp: it.aangemaaktOp ? String(it.aangemaaktOp) : null,
+    };
+  });
+
+  const mijnLid = familieLeden.find((l) => l.userId === gebruiker.id);
+  const tsObj = rec(r.toestemming ?? r.mijnToestemming);
+  const ruwePauzes = Array.isArray(r.pauzes) ? r.pauzes : [];
+  const ruweActieven = Array.isArray(r.actieven) ? r.actieven : [];
+  const ruweIncidenten = Array.isArray(r.incidenten) ? r.incidenten : [];
+  const ruwePoorten = Array.isArray(r.poorten) ? r.poorten : [];
+  const ruweLeases = Array.isArray(r.leases) ? r.leases : [];
+
+  return {
+    rol,
+    familieEigenaarId: String(r.familieEigenaarId || gebruiker.id),
+    periodeSleutel,
+    laatstAfgestemdOp: r.laatsteAfstemmingOp || r.laatstAfgestemdOp ? String(r.laatsteAfstemmingOp || r.laatstAfgestemdOp) : null,
+    knooppuntVerbonden: r.knooppuntVerbonden === true,
+    knooppuntId: String(r.knooppuntId || ap.knooppuntId || ''),
+    knooppuntGepauzeerd: Boolean(heeftActievePauze || r.knooppuntGepauzeerd),
+    thuisVoorrangActief: Boolean((heeftActievePauze ? ap.thuisVoorrangActief : undefined) ?? r.thuisVoorrangActief),
+    motor: {
+      motorSoort: String(m.motorSoort || 'mtg-2.3.0'),
+      versie: String(m.versie || '2.3.0'),
+      individualRevocation: m.individualRevocation !== false && r.gedeeldePoortModus !== true,
+      rxTxCounters: m.rxTxCounters !== false,
+      verifiedOnStand: m.verifiedOnStand !== false,
+    },
+    voorwaarden: {
+      besluit: vw.besluit === 'stop' || geblokkeerd ? 'stop' : 'ok',
+      geblokkeerd,
+      verantwoordelijke: String(vw.verantwoordelijke || ''),
+      vereisteTest: String(vw.vereisteTest || ''),
+      foutCode: String(vw.foutCode || ''),
+    },
+    quotaStatus,
+    quota,
+    regioVoordeel: {
+      status: groepen.length > 0 && rv.status !== 'geen_gegevens' ? 'ok' : 'geen_gegevens',
+      groepen,
+    },
+    sponsorLijnLimietBytes:
+      r.lijnLimietBytes !== undefined && r.lijnLimietBytes !== null
+        ? veiligeBytes(r.lijnLimietBytes)
+        : mijnLid
+          ? mijnLid.lijnLimietBytes
+          : null,
+    platformVergoedingBps: PLATFORM_VERGOEDING_BPS,
+    toestemming: {
+      spiegel: Boolean(tsObj.spiegel ?? mijnLid?.toestemmingSpiegel),
+      relais: Boolean(tsObj.relais ?? mijnLid?.toestemmingRelais),
+      betaald: Boolean(tsObj.betaald ?? mijnLid?.toestemmingBetaald),
+    },
+    toegangen,
+    familieLeden,
+    pauzes: ruwePauzes.map((item) => {
+      const it = rec(item);
+      return {
+        id: String(it.id || it.bronGebeurtenisId || ''),
+        knooppuntId: String(it.knooppuntId || ''),
+        gepauzeerdOpUtc: String(it.gepauzeerdOpUtc || ''),
+        hervatOpUtc: it.hervatOpUtc ? String(it.hervatOpUtc) : null,
+        reden: String(it.reden || ''),
+        thuisVoorrangActief: Boolean(it.thuisVoorrangActief),
+        bronGebeurtenisId: String(it.bronGebeurtenisId || ''),
+      };
+    }),
+    actieven:
+      rol === 'sponsor'
+        ? []
+        : ruweActieven.map((item) => {
+            const it = rec(item);
+            const st = String(it.status || 'actief');
+            return {
+              id: String(it.id || ''),
+              naam: String(it.naam || ''),
+              serieCode: String(it.serieCode || ''),
+              eigenaarUserId: String(it.eigenaarUserId || ''),
+              gastheerUserId: String(it.gastheerUserId || ''),
+              betalerUserId: String(it.betalerUserId || ''),
+              operatorUserId: String(it.operatorUserId || ''),
+              status: st === 'actief' || st === 'gepauzeerd' || st === 'verloren' || st === 'ingetrokken' ? st : 'actief',
+              verliesGemeldOp: it.verliesGemeldOp ? String(it.verliesGemeldOp) : null,
+              verliesReden: String(it.verliesReden || ''),
+            };
+          }),
+    incidenten: ruweIncidenten.map((item) => {
+      const it = rec(item);
+      const stLijst = Array.isArray(it.dienstStoringen) ? it.dienstStoringen : [];
+      return {
+        id: String(it.id || ''),
+        actiefId: String(it.actiefId || ''),
+        titel: String(it.titel || ''),
+        actiefVerlies: Boolean(it.actiefVerlies),
+        dienstStoringen: stLijst.map((st) => {
+          const so = rec(st);
+          return {
+            dienst: String(so.dienst || 'connect'),
+            startUtc: String(so.startUtc || ''),
+            eindUtc: String(so.eindUtc || ''),
+            omschrijving: String(so.omschrijving || ''),
+          };
+        }),
+        aangemaaktOp: it.aangemaaktOp ? String(it.aangemaaktOp) : null,
+      };
+    }),
+    poorten: ruwePoorten.map((item) => {
+      const it = rec(item);
+      const soortRuw = String(it.soort || 'risico');
+      return {
+        id: String(it.id || it.code || ''),
+        soort: soortRuw === 'herstel_poort' || soortRuw === 'sjabloon' ? soortRuw : 'risico',
+        code: String(it.code || ''),
+        titel: String(it.titel || ''),
+        verantwoordelijke: String(it.verantwoordelijke || ''),
+        status: String(it.status || 'open'),
+        limietTekst: String(it.limietTekst || ''),
+      };
+    }),
+    leases: ruweLeases.map((item) => {
+      const it = rec(item);
+      const st = String(it.status || 'actief');
+      return {
+        id: String(it.id || it.leaseSleutel || ''),
+        knooppuntId: String(it.knooppuntId || ''),
+        leaseSleutel: String(it.leaseSleutel || ''),
+        leaseBytes: veiligeBytes(it.leaseBytes),
+        verbruiktBytes: veiligeBytes(it.verbruiktBytes),
+        status: st === 'bevroren' || st === 'afgestemd' ? st : 'actief',
+        verlooptOp: it.verlooptOp ? String(it.verlooptOp) : null,
+      };
+    }),
   };
 }

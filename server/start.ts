@@ -60,6 +60,7 @@ import { diepAntwoord } from '../backend/diepe-gezondheid';
 import { techMeldingVerwerken, telStatus } from '../backend/toegangsfout-tellers';
 import { sluitAlleStromen, stroomVerzoek, stroomVerzoekMcp } from '../backend/connector-v2-stroom';
 import { sluitAlleStromenApparaat, stroomVerzoekApparaat } from '../backend/apparaat-bevestiging/stroom'; /* APPARAAT-001: snelle stroom naar de tabbladen */
+import { stopAlleMtgSloten } from '../backend/verbinden-mtg-koppelaar';
 import { opruimen as apparaatOpruimen } from '../backend/apparaat-bevestiging/kern';
 import { metVerzoek } from './platform/context';
 import { isMcpRpcPad, mcpOriginBesluit, ORIGIN_403 } from '../backend/mcp-origin';
@@ -1588,7 +1589,8 @@ if (isMain) {
   }
   const stop = (signal: string) => {
     console.log(`[server] ${signal} ontvangen, stoppen...`);
-    server.close(() => { Promise.allSettled([cronWerker.sluiten(), closePool()]).finally(() => process.exit(0)); });
+    void stopAlleMtgSloten().catch(() => undefined);
+    server.close(() => { Promise.allSettled([stopAlleMtgSloten(), cronWerker.sluiten(), closePool()]).finally(() => process.exit(0)); });
     // Keep-alive-verbindingen (bv. pagina's die elke paar seconden pollen) houden server.close() open: rust eerst, daarna geforceerd, zodat een release-wissel geen "exit-code 1" geeft.
     closeAllAgents();
     sluitAlleStromen();

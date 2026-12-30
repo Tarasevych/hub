@@ -9,7 +9,7 @@
 
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
@@ -18,14 +18,116 @@ import {
   type ConnectEngineCapabilities,
 } from '../shared/verbinden-familie-model';
 
-export const MTG_STANDAARD_BINAIR_PAD = 'T:\\Program Files\\Connect-Tools\\mtg\\mtg.exe';
-export const MTG_STANDAARD_WERKMAP = 'T:\\mijn-ruimte\\tijdelijke-bestanden\\connect-stand\\mtg';
+export const MTG_STANDAARD_BINAIR_PAD =
+  process.platform === 'win32' ? 'T:\\Program Files\\Connect-Tools\\mtg\\mtg.exe' : '/usr/local/bin/mtg';
+export const MTG_STANDAARD_WERKMAP =
+  process.platform === 'win32'
+    ? 'T:\\mijn-ruimte\\tijdelijke-bestanden\\connect-stand\\mtg'
+    : '/tmp/mijn-ruimte-mtg-slots';
 export const MTG_LOOPBACK_ADRES = '127.0.0.1' as const;
 export const MTG_SLOT_POORT_MIN = 19441 as const;
 export const MTG_SLOT_POORT_MAX = 19449 as const;
 export const MTG_METRIEK_POORT_MIN = 19541 as const;
 export const MTG_METRIEK_POORT_MAX = 19549 as const;
 export const VERBODEN_PRODUCTIE_TUNNEL_POORT = 8091 as const;
+
+const VEILIGE_KIND_ENV_SLEUTELS = [
+  'PATH',
+  'HOME',
+  'USERPROFILE',
+  'SYSTEMROOT',
+  'WINDIR',
+  'TEMP',
+  'TMP',
+  'TMPDIR',
+  'TZ',
+  'LANG',
+  'LC_ALL',
+] as const;
+
+export function bouwVeiligeMtgKindOmgeving(werkmap: string): NodeJS.ProcessEnv {
+  const schoon: NodeJS.ProcessEnv = {};
+  for (const sleutel of VEILIGE_KIND_ENV_SLEUTELS) {
+    const waarde = process.env[sleutel];
+    if (typeof waarde === 'string' && waarde.length > 0) {
+      schoon[sleutel] = waarde;
+    }
+  }
+  schoon.TEMP = werkmap;
+  schoon.TMP = werkmap;
+  schoon.TMPDIR = werkmap;
+  return schoon;
+}
+
+export type MtgKnooppuntBereik = 'publiek' | 'lokaal_loopback';
+
+export type MtgVerbindingInfo = {
+  knooppuntBereik: MtgKnooppuntBereik;
+  serverHost: string;
+  serverPoort: number;
+  publiekHost: string | null;
+  publiekPoort: number | null;
+  tgProxyUrl: string | null;
+  tMeProxyUrl: string | null;
+};
+
+export function leesConnectPubliekHost(): string | null {
+  const ruw = String(
+    process.env.MR_CONNECT_PUBLIEK_HOST || process.env.CONNECT_PUBLIC_HOST || '',
+  )
+    .trim()
+    .toLowerCase();
+  if (!ruw) return null;
+  if (ruw === '127.0.0.1' || ruw === 'localhost' || ruw === '::1' || ruw === '[::1]') {
+    return null;
+  }
+  if (!/^[a-z0-9](?:[a-z0-9.-]{0,240}[a-z0-9])?$/.test(ruw)) {
+    return null;
+  }
+  return ruw;
+}
+
+export function bouwMtgVerbindingInfo(
+  slotPoort: number | null,
+  eenmaligGeheim?: string | null,
+): MtgVerbindingInfo {
+  const publiekHost = leesConnectPubliekHost();
+  const poortBasis = Number(process.env.MR_CONNECT_PUBLIEK_POORT_BASIS || 0);
+  const offset =
+    slotPoort !== null && Number.isInteger(slotPoort) ? Math.max(0, slotPoort - MTG_SLOT_POORT_MIN) : 0;
+  const publiekPoort =
+    slotPoort === null
+      ? null
+      : Number.isInteger(poortBasis) && poortBasis >= 1 && poortBasis + offset <= 65535
+        ? poortBasis + offset
+        : slotPoort;
+  const geheim = typeof eenmaligGeheim === 'string' && eenmaligGeheim.trim() ? eenmaligGeheim.trim() : '';
+
+  if (publiekHost && publiekPoort !== null) {
+    const qs = geheim
+      ? `server=${encodeURIComponent(publiekHost)}&port=${publiekPoort}&secret=${encodeURIComponent(geheim)}`
+      : '';
+    return {
+      knooppuntBereik: 'publiek',
+      serverHost: publiekHost,
+      serverPoort: publiekPoort,
+      publiekHost,
+      publiekPoort,
+      tgProxyUrl: qs ? `tg://proxy?${qs}` : null,
+      tMeProxyUrl: qs ? `https://t.me/proxy?${qs}` : null,
+    };
+  }
+
+  return {
+    knooppuntBereik: 'lokaal_loopback',
+    serverHost: MTG_LOOPBACK_ADRES,
+    serverPoort: slotPoort ?? MTG_SLOT_POORT_MIN,
+    publiekHost: null,
+    publiekPoort: null,
+    tgProxyUrl: null,
+    tMeProxyUrl: null,
+  };
+}
 
 export class MtgKoppelaarFout extends Error {
   constructor(
@@ -39,11 +141,17 @@ export class MtgKoppelaarFout extends Error {
 }
 
 export function mtgBinairPad(): string {
-  return String(process.env.MR_CONNECT_MTG_PAD || MTG_STANDAARD_BINAIR_PAD).trim();
+  return String(process.env.MR_CONNECT_MTG_PAD || process.env.MR_MTG_PAD || MTG_STANDAARD_BINAIR_PAD).trim();
 }
 
 export function mtgWerkmapPad(): string {
-  const gekozen = path.resolve(String(process.env.MR_CONNECT_MTG_MAP || MTG_STANDAARD_WERKMAP).trim());
+  const ruw = String(
+    process.env.MR_CONNECT_MTG_MAP || process.env.MR_MTG_WERKMAP || MTG_STANDAARD_WERKMAP,
+  ).trim();
+  if (/^[Cc]:[\\/]/.test(ruw)) {
+    throw new MtgKoppelaarFout('MTG_SCHIJF_C_VERBODEN', 500);
+  }
+  const gekozen = path.resolve(ruw);
   if (/^[Cc]:[\\/]/.test(gekozen)) {
     throw new MtgKoppelaarFout('MTG_SCHIJF_C_VERBODEN', 500);
   }
@@ -141,6 +249,7 @@ type ActieveSlot = {
   proces: ChildProcess | MtgTestSlotProces;
   gestartOp: string;
   laatsteStderr: string;
+  startFout: string;
 };
 
 const actieveSlotenPerPoort = new Map<number, ActieveSlot>();
@@ -184,7 +293,7 @@ function bouwTerugvalGeheim(hostNaam: string): string {
 
 function voerMtgGenerateSecretUit(binair: string, hostNaam: string): Promise<string> {
   const werkmap = mtgWerkmapPad();
-  mkdirSync(werkmap, { recursive: true });
+  mkdirSync(werkmap, { recursive: true, mode: 0o700 });
   return new Promise((resolve, reject) => {
     execFile(
       binair,
@@ -192,11 +301,7 @@ function voerMtgGenerateSecretUit(binair: string, hostNaam: string): Promise<str
       {
         timeout: 5000,
         windowsHide: true,
-        env: {
-          ...process.env,
-          TEMP: werkmap,
-          TMP: werkmap,
-        },
+        env: bouwVeiligeMtgKindOmgeving(werkmap),
       },
       (err, stdout) => {
         if (err) {
@@ -242,7 +347,8 @@ export async function genereerMtgGeheim(
 function wisTomlVeilig(tomlPad: string): void {
   try {
     if (existsSync(tomlPad)) {
-      writeFileSync(tomlPad, '# gewist\n', { encoding: 'utf8' });
+      const grootte = Math.max(512, statSync(tomlPad).size);
+      writeFileSync(tomlPad, Buffer.alloc(grootte, 0), { mode: 0o600 });
       rmSync(tomlPad, { force: true });
     }
   } catch {
@@ -280,16 +386,18 @@ async function wachtOpTcpPoortStand(
   gewenstOpen: boolean,
   maxWachtMs: number,
   proces?: ChildProcess | MtgTestSlotProces,
+  heeftStartFout?: () => boolean,
 ): Promise<boolean> {
   const deadline = Date.now() + maxWachtMs;
   while (Date.now() < deadline) {
-    if (gewenstOpen && proces && proces.exitCode !== null) {
+    if (gewenstOpen && (heeftStartFout?.() || (proces && proces.exitCode !== null))) {
       return false;
     }
     const open = await controleerTcpPoortOpen(poort, 250);
     if (open === gewenstOpen) return true;
     await new Promise((r) => setTimeout(r, 60));
   }
+  if (gewenstOpen && heeftStartFout?.()) return false;
   return (await controleerTcpPoortOpen(poort, 250)) === gewenstOpen;
 }
 
@@ -368,10 +476,10 @@ export async function startMtgSlot(invoer: StartMtgSlotInvoer): Promise<MtgSlotS
   }
 
   const werkmap = mtgWerkmapPad();
-  mkdirSync(werkmap, { recursive: true });
+  mkdirSync(werkmap, { recursive: true, mode: 0o700 });
   const tomlPad = path.join(werkmap, `slot-${slotPoort}.toml`);
   const tomlInhoud = bouwSlotToml(geheim, slotPoort, metriekPoort);
-  writeFileSync(tomlPad, tomlInhoud, { encoding: 'utf8' });
+  writeFileSync(tomlPad, tomlInhoud, { encoding: 'utf8', mode: 0o600 });
 
   let proces: ChildProcess | MtgTestSlotProces;
   try {
@@ -387,11 +495,7 @@ export async function startMtgSlot(invoer: StartMtgSlotInvoer): Promise<MtgSlotS
       proces = spawn(binair, ['run', tomlPad], {
         windowsHide: true,
         stdio: ['ignore', 'ignore', 'pipe'],
-        env: {
-          ...process.env,
-          TEMP: werkmap,
-          TMP: werkmap,
-        },
+        env: bouwVeiligeMtgKindOmgeving(werkmap),
       });
     }
   } catch (err) {
@@ -407,7 +511,21 @@ export async function startMtgSlot(invoer: StartMtgSlotInvoer): Promise<MtgSlotS
     proces,
     gestartOp: new Date().toISOString(),
     laatsteStderr: '',
+    startFout: '',
   };
+
+  if ('on' in proces && typeof proces.on === 'function') {
+    proces.on('error', (err: Error) => {
+      slot.startFout = String(err?.message || 'MTG_SPAWN_ERROR').slice(0, 240);
+      wisTomlVeilig(tomlPad);
+      if (actieveSlotenPerPoort.get(slotPoort)?.proces === proces) {
+        actieveSlotenPerPoort.delete(slotPoort);
+      }
+      if (poortPerToegangId.get(toegangId) === slotPoort) {
+        poortPerToegangId.delete(toegangId);
+      }
+    });
+  }
 
   if ('stderr' in proces && proces.stderr) {
     proces.stderr.on('data', (chunk: Buffer) => {
@@ -425,17 +543,27 @@ export async function startMtgSlot(invoer: StartMtgSlotInvoer): Promise<MtgSlotS
     }
   });
 
-  const geopend = await wachtOpTcpPoortStand(slotPoort, true, 3000, proces);
+  const geopend = await wachtOpTcpPoortStand(
+    slotPoort,
+    true,
+    3000,
+    proces,
+    () => slot.startFout.length > 0,
+  );
   // Негайно затираємо TOML з відкритим секретом після зчитування конфігурації процесом mtg!
   wisTomlVeilig(tomlPad);
 
-  if (!geopend || proces.exitCode !== null) {
+  if (!geopend || slot.startFout.length > 0 || proces.exitCode !== null) {
     try {
       proces.kill();
     } catch {
       // Процес уже завершився.
     }
-    throw new MtgKoppelaarFout('MTG_NIET_BESCHIKBAAR', 503, slot.laatsteStderr || 'MTG_POORT_NIET_GEOPEND');
+    throw new MtgKoppelaarFout(
+      'MTG_NIET_BESCHIKBAAR',
+      503,
+      slot.startFout || slot.laatsteStderr || 'MTG_POORT_NIET_GEOPEND',
+    );
   }
 
   actieveSlotenPerPoort.set(slotPoort, slot);
@@ -666,7 +794,7 @@ export function leesMtgPrometheusMetriek(metriekPoort: number): Promise<MtgProme
   });
 }
 
-export async function stopAlleMtgoten(): Promise<{ gestoptePoorten: number[] }> {
+export async function stopAlleMtgSloten(): Promise<{ gestoptePoorten: number[] }> {
   const poorten = [...actieveSlotenPerPoort.keys()];
   const gestoptePoorten: number[] = [];
   for (const poort of poorten) {
@@ -690,12 +818,14 @@ export async function stopAlleMtgoten(): Promise<{ gestoptePoorten: number[] }> 
   return { gestoptePoorten };
 }
 
-export const stopAlleMtgSloten = stopAlleMtgoten;
+export const stopAlleMtgoten = stopAlleMtgSloten;
 
-export function aantalActieveMtgoten(): number {
+export function aantalActieveMtgSloten(): number {
   let aantal = 0;
   for (const slot of actieveSlotenPerPoort.values()) {
     if (slot.proces.exitCode === null && !slot.proces.killed) aantal += 1;
   }
   return aantal;
 }
+
+export const aantalActieveMtgoten = aantalActieveMtgSloten;
