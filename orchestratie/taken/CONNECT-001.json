@@ -9,8 +9,12 @@
   "regelsHash": "628437b43ab87e8b2807eac5ba0bf5149eb0426d2747dcf4cabe8bf2916082bb",
   "staat": "in_progress",
   "gestart": "2026-12-30T01:35:50.654Z",
-  "bijgewerkt": "2026-12-30T17:35:00.000Z",
+  "bijgewerkt": "2026-12-30T19:37:10.554Z",
   "omschrijving": "Консолідований випуск CIMD-001 + CONNECT-001: сумісність OAuth 2.1 / CIMD (SEP-3149) для ChatGPT на mcp.tarasevych.com та окрема дванадцята служба Connect для родини (connect.tarasevych.com) за вимкненим прапорцем connect-familie-v1 з адресними дозволами служб",
   "kanaal": "github_pr",
-  "overdrachten": []
+  "overdrachten": [],
+  "releaseVersie": "20261230-203000",
+  "releaseSha256": "44eece550e6cdf35f32fe9495721dba4452780d23d551a946b88bbc74228c09d",
+  "releaseCommit": "84c79d923090c1aa21b030122e21586654bfd038",
+  "releaseZip": "mijn-ruimte-20261230-203000-antigravity-overdracht.zip"
 }
