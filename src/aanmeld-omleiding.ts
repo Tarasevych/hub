@@ -1,3 +1,4 @@
+import {domains} from './canoniek-dienst';
 import {api} from './platform/client';
 
 export type PrimaryLoginService =
@@ -63,9 +64,10 @@ export class AanmeldStartFout extends Error {
 const FORBIDDEN =
   /^(state|code|error|auth_resume|token|proof|handoff|transaction|redeem|request|oauth_code|oauth_error)$/i;
 
-// Toelatingslijst van Google-omleidingsadressen. Zelf gehost: alleen id.tarasevych.com.
+// Toelatingslijst van Google-omleidingsadressen. Zelf gehost: alleen id.tarasevych.com (of het eigen geconfigureerde identiteitsdomein).
 const ALLOWED_REDIRECT_URIS = new Set([
   'https://id.tarasevych.com/',
+  `https://${domains.identity}/`,
 ]);
 
 const LOKAAL_DIENST_SUBDOMEINEN = new Set([
@@ -83,12 +85,24 @@ const LOKAAL_DIENST_SUBDOMEINEN = new Set([
   'mcp',
 ]);
 
+const actiefBasisDomein = (): string => {
+  const hubHost = String(domains.hub || 'hub.tarasevych.com').toLowerCase();
+  return hubHost.startsWith('hub.') && hubHost.length > 4 ? hubHost.slice(4) : 'tarasevych.com';
+};
+
 const isBekendeLokaalHost = (hostname: string): boolean => {
   const h = hostname.toLowerCase();
   if (h === 'localhost' || h === '127.0.0.1' || h === '[::1]') return true;
-  if (!h.endsWith('.localhost')) return false;
-  const sub = h.slice(0, -'.localhost'.length);
-  return LOKAAL_DIENST_SUBDOMEINEN.has(sub);
+  if (h.endsWith('.localhost')) {
+    const sub = h.slice(0, -'.localhost'.length);
+    return LOKAAL_DIENST_SUBDOMEINEN.has(sub);
+  }
+  const basis = actiefBasisDomein();
+  if (basis !== 'tarasevych.com' && h.endsWith(`.${basis}`)) {
+    const sub = h.slice(0, -`.${basis}`.length);
+    return LOKAAL_DIENST_SUBDOMEINEN.has(sub);
+  }
+  return false;
 };
 
 const isToegestaneTerugUrl = (doel: URL, referentieOrigin: string): boolean => {
@@ -103,9 +117,13 @@ const isToegestaneTerugUrl = (doel: URL, referentieOrigin: string): boolean => {
     return doel.protocol === 'http:' && doel.port === ref.port && isBekendeLokaalHost(doel.hostname);
   }
   const h = doel.hostname.toLowerCase();
+  const basis = actiefBasisDomein();
   return (
     doel.protocol === 'https:' &&
-    (doel.origin === ref.origin || h === 'tarasevych.com' || h.endsWith('.tarasevych.com'))
+    (doel.origin === ref.origin ||
+      h === 'tarasevych.com' ||
+      h.endsWith('.tarasevych.com') ||
+      ((!doel.port || doel.port === ref.port) && (h === basis || h.endsWith(`.${basis}`))))
   );
 };
 

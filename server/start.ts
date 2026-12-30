@@ -109,7 +109,19 @@ const APP_LOKAAL_SUBS = new Set<string>(Object.values(SERVICE_HOSTS).map((h) => 
 const mediaProxyCacheDir = () => path.join(path.resolve(process.env.UPLOADS_DIR || '/srv/data/uploads'), 'sitebouwer-media-cache');
 const siteBouwerBruggen = maakProductieAutomatiseringBruggen();
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
-const isLokaalHostnaam = (host: string): boolean => LOCAL_HOSTS.has(host) || /^[a-z0-9-]+\.localhost$/.test(host);
+const isEigenPubliekDomeinHost = (host: string): boolean =>
+  Boolean(PUBLIC_DOMAIN && PUBLIC_DOMAIN !== 'tarasevych.com' && APP_HOSTS.has(host));
+const isLokaalHostnaam = (host: string): boolean =>
+  LOCAL_HOSTS.has(host) || /^[a-z0-9-]+\.localhost$/.test(host) || isEigenPubliekDomeinHost(host);
+function isHttpsVerzoekOpEigenDomein(req: http.IncomingMessage): boolean {
+  const xfp = String(req.headers['x-forwarded-proto'] || '').trim().toLowerCase();
+  if (xfp === 'https') return true;
+  const origin = String(req.headers.origin || '').trim().toLowerCase();
+  if (origin.startsWith('https://')) return true;
+  const referer = String(req.headers.referer || '').trim().toLowerCase();
+  if (referer.startsWith('https://')) return true;
+  return Boolean((req.socket as { encrypted?: boolean })?.encrypted);
+}
 const LOKAAL_HTTP_RES = new WeakSet<http.ServerResponse>();
 const LOKAAL_ECOSYSTEM_COOKIE_NAAM = 'tsv_ecosystem_migrated-bg2v4h';
 const LOKAAL_SESSIE_SET_COOKIE = new WeakMap<http.ServerResponse, string>();
@@ -127,13 +139,12 @@ function metLokaalSessieCookie(res: http.ServerResponse, headers: Record<string,
   else headers['Set-Cookie'] = [String(huidig), extraCookie];
 }
 function isLokaalVoorvertoning(req: http.IncomingMessage, host: string): boolean {
-  return (
-    process.env.MR_LOKAAL_VOORVERTONING === '1' &&
-    isLokaalHostnaam(host) &&
-    LOOPBACK_SOCKET.has(String(req.socket?.remoteAddress || '')) &&
-    !req.headers['cf-connecting-ip'] &&
-    !req.headers['cf-ray']
-  );
+  if (process.env.MR_LOKAAL_VOORVERTONING !== '1') return false;
+  if (!isLokaalHostnaam(host)) return false;
+  if (!LOOPBACK_SOCKET.has(String(req.socket?.remoteAddress || ''))) return false;
+  if (req.headers['cf-connecting-ip'] || req.headers['cf-ray']) return false;
+  if (isEigenPubliekDomeinHost(host) && isHttpsVerzoekOpEigenDomein(req)) return false;
+  return true;
 }
 
 // CSP voor de app: gelijk aan het productiebeleid in public/canonical-security.js (meta), zonder
@@ -406,7 +417,9 @@ async function serveFile(req: http.IncomingMessage, res: http.ServerResponse, fi
     const htmlBron = readFileSync(file, 'utf8');
     const htmlMetDomein = htmlBron.includes('name="mr-public-domain"')
       ? htmlBron
-      : htmlBron.replace('</head>', `${domTag}</head>`);
+      : htmlBron.includes('<head>')
+        ? htmlBron.replace('<head>', `<head>\n${domTag}`)
+        : htmlBron.replace('</head>', `${domTag}</head>`);
     const outBuf = Buffer.from(htmlMetDomein, 'utf8');
     const domEtag = `W/"${outBuf.byteLength.toString(16)}-${Math.floor(s.mtimeMs).toString(16)}"`;
     headers.ETag = domEtag;
@@ -505,8 +518,29 @@ export function csrfAfwijzing(method: string, headers: http.IncomingHttpHeaders,
   if (origin && /^chrome-extension:\/\/[a-p]{32}$/.test(origin) && EXTENSIE_PADEN.has(pad) && !headers.cookie) return '';
   // ADR-001 (Етап 3, §3.2): вузький виняток для перевірених AMP4EMAIL-запитів на /api/email-actie/verbruik (без cookie, білий список Origin + AMP-Email-Sender).
   if (pad === '/api/email-actie/verbruik' && !headers.cookie && Boolean(headers['amp-email-sender']) && (origin === 'https://mail.google.com' || origin === 'https://amp.gmail.dev' || origin === 'https://mail.yahoo.com')) return '';
-  if (lokaal && origin && /^http:\/\/(127\.0\.0\.1|([a-z0-9-]+\.)?localhost|\[::1\])(:\d+)?$/.test(origin)) return '';
-  if (origin) return ALLOWED_ORIGINS.has(origin) ? '' : 'CSRF_ORIGIN_DENIED';
+  if (lokaal && origin) {
+    if (/^http:\/\/(127\.0\.0\.1|([a-z0-9-]+\.)?localhost|\[::1\])(:\d+)?$/.test(origin)) return '';
+    if (PUBLIC_DOMAIN && PUBLIC_DOMAIN !== 'tarasevych.com') {
+      try {
+        const u = new URL(origin);
+        if (u.protocol === 'http:' && !u.username && !u.password && APP_HOSTS.has(u.hostname.toLowerCase())) return '';
+      } catch {
+        /* ongeldige origin */
+      }
+    }
+  }
+  if (origin) {
+    if (ALLOWED_ORIGINS.has(origin)) return '';
+    if (PUBLIC_DOMAIN && PUBLIC_DOMAIN !== 'tarasevych.com') {
+      try {
+        const u = new URL(origin);
+        if (u.protocol === 'https:' && !u.username && !u.password && APP_HOSTS.has(u.hostname.toLowerCase())) return '';
+      } catch {
+        /* ongeldige origin */
+      }
+    }
+    return 'CSRF_ORIGIN_DENIED';
+  }
   return headers.cookie ? 'CSRF_ORIGIN_REQUIRED' : '';
 }
 
@@ -1387,7 +1421,10 @@ async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
     return writeRouterResponse(res, { ...response, headers: { ...(timingMag ? { 'Server-Timing': `app;dur=${duur}` } : {}), ...(response.headers || {}) } }, req);
   }
   const basisCsp = lokaalPreview ? LOCAL_PREVIEW_CSP : APP_CSP;
-  const padControle = !lokaalPreview || (host.endsWith('.localhost') && APP_LOKAAL_SUBS.has(host.slice(0, -'.localhost'.length)));
+  const padControle =
+    !lokaalPreview ||
+    (host.endsWith('.localhost') && APP_LOKAAL_SUBS.has(host.slice(0, -'.localhost'.length))) ||
+    isEigenPubliekDomeinHost(host);
   if (
     url.searchParams.get('sb_edit') === '1' &&
     String(req.headers['sec-fetch-dest'] || '').toLowerCase() === 'iframe' &&

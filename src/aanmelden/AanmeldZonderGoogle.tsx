@@ -51,16 +51,10 @@ const ctx = async (lang: Lang, remember: boolean, intent: 'login' | 'replace-tab
   const tab = ecosystemTabContext();
   return { ...(await plaatsVoorStart()), service: sessieDienst(), tab, tabContext: tab, sourceOrigin: location.origin, returnTo: cleanRedirectReturnTo(), locale: lang, remember, intent };
 };
-/** Лише власні адреси *.tarasevych.com через https — інакше на головну. Alleen eigen adressen. */
+/** Лише власні перевірені адреси екосистеми — інакше на головну. Alleen eigen gecontroleerde adressen. */
 const veiligTerug = (waarde: unknown): string => {
   if (typeof waarde !== 'string' || !waarde) return '/';
-  try {
-    const u = new URL(waarde, location.origin);
-    if (u.protocol !== 'https:' || u.username || u.password) return '/';
-    const h = u.hostname.toLowerCase();
-    if (u.origin === location.origin || h === 'tarasevych.com' || h.endsWith('.tarasevych.com')) return u.toString();
-  } catch { /* ongeldig */ }
-  return '/';
+  return cleanRedirectReturnTo(waarde, typeof location !== 'undefined' ? location.origin : 'https://hub.tarasevych.com');
 };
 /** Після сеансу — так само, як після входу через Telegram: обліковий запис у кеші вигляду, подія для інших вкладок, перехід. */
 function naSessie(r: Voltooid) {
@@ -310,17 +304,7 @@ export default function AanmeldZonderGoogle({ id, lang, remember = true, hoofd =
         <span className='mr-sign-in-optie-ico' aria-hidden='true'><LogIn /></span>
         <span className={hoofd ? 'mr-sign-in-main-tekst' : 'mr-sign-in-optie-tekst'}><strong>{tr(lang, 'Увійти кодом на пошту', 'Aanmelden met e-mailcode')}</strong>{!hoofd && <small>{tr(lang, '6-значний одноразовий код на підтверджену електронну пошту.', '6-cijferige eenmalige code naar uw bevestigde e-mailadres.')}</small>}</span>
       </button>
-      {open && <EmailCodeInvoer lang={lang} remember={remember} intent={intent} onVoltooid={(r) => {
-        if (r.user?.id) {
-          zetWeergaveAccount(r.user.id);
-          rememberViewAccountEverywhere(r.user.id);
-          if (r.user.picture) rememberAvatarUrl(r.user.picture, r.user.id);
-          else clearCachedAvatar(r.user.id);
-        }
-        setEcosystemSessionLikely(true);
-        broadcastCanonicalAuthChange('login', r.user?.id || undefined);
-        window.location.replace(cleanRedirectReturnTo(r.returnTo || returnTo || '/', window.location.origin));
-      }} />}
+      {open && <EmailCodeInvoer lang={lang} remember={remember} intent={intent} onVoltooid={(r) => naSessie(r)} />}
     </div>;
   }
   if (id === 'wachtwoord') {

@@ -1,12 +1,16 @@
 (()=>{
   const serviceIds=['hub','ai','mail','cloud','github','crm','huis','connect','identity','api','admin','mcp'];
   const publicServiceIds=['hub','ai','mail','cloud','github','crm','huis','connect','mcp'];
-  const domains={hub:'hub.tarasevych.com',ai:'ai.tarasevych.com',mail:'mail.tarasevych.com',cloud:'cloud.tarasevych.com',github:'github.tarasevych.com',crm:'crm.tarasevych.com',huis:'huis.tarasevych.com',connect:'connect.tarasevych.com',identity:'id.tarasevych.com',api:'api.tarasevych.com',admin:'admin.tarasevych.com',mcp:'mcp.tarasevych.com'};
+  const standaardDomeinen={hub:'hub.tarasevych.com',ai:'ai.tarasevych.com',mail:'mail.tarasevych.com',cloud:'cloud.tarasevych.com',github:'github.tarasevych.com',crm:'crm.tarasevych.com',huis:'huis.tarasevych.com',connect:'connect.tarasevych.com',identity:'id.tarasevych.com',api:'api.tarasevych.com',admin:'admin.tarasevych.com',mcp:'mcp.tarasevych.com'};
+  const eigenPubliekDomein=(()=>{try{const viaVenster=typeof window!=='undefined'&&typeof window.__MR_PUBLIC_DOMAIN__==='string'?window.__MR_PUBLIC_DOMAIN__:'';const viaMeta=(!viaVenster&&typeof document!=='undefined'&&typeof document.querySelector==='function')?String(document.querySelector('meta[name="mr-public-domain"]')?.getAttribute?.('content')||''):'';const ruw=String(viaVenster||viaMeta||'').trim().toLowerCase().replace(/^\.+|\.+$/g,'');return(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(ruw)&&ruw!=='tarasevych.com')?ruw:''}catch{return''}})();
+  const basisDomein=eigenPubliekDomein||'tarasevych.com';
+  const domains=eigenPubliekDomein?Object.fromEntries(Object.entries(standaardDomeinen).map(([k,v])=>[k,`${v.split('.')[0]}.${eigenPubliekDomein}`])):{...standaardDomeinen};
   const defaults={hub:'overview',ai:'workspace',mail:'inbox',cloud:'overview',github:'overview',crm:'overview',huis:'overview',connect:'overview',identity:'personalization',api:'access',admin:'overview',mcp:'overview'};
   const tabs={hub:['overview','recent','tasks','calendar','notes','zoek','photos','integrations','sites'],ai:['workspace','agents','runs','workflows','telegram','verbindingen'],mail:['mailboxes','inbox','starred','snoozed','sent','drafts','archive','labels','accounts','local','unread','all','important','spam','trash','subscriptions','scheduled','settings','contacts'],cloud:['overview','files','shared','workspaces','capture','inbox','search','recent','calendar','photos','accounts','google','onedrive','dropbox'],github:['overview','repositories','code','issues','pulls','actions','releases','sync','projects','documentation','research','activity','accounts'],crm:['overview','klanten','overeenkomsten','tasks','inzichten','assistenten','koppelingen'],huis:['overview','rooms','devices','scenes','automations','security','energy','activity','integrations','assistant','settings','showroom','planner'],connect:['overview','devices','family','quota','node','history'],identity:['personalization','menu','themes','languages','widgets','melding','sharing','identity','account','sessions','methods','security','recovery','netwerken'],api:['verbindingen','vault','access','reconciliation'],admin:['overview','access','ai','contour','updates','apps','devices','sso','directories','roles','diagnostics','audit'],mcp:['overview','dashboard','services','tools','board','agents','apps','playground','traffic','connect','roadmap','download','verbindingen']};
   const isService=value=>serviceIds.includes(String(value||''));
-  const serviceForHostname=(host=location.hostname)=>Object.entries(domains).find(([,value])=>value===String(host).toLowerCase())?.[0]||'';
-  const localSubdomainService=(host=location.hostname)=>{const h=String(host||'').toLowerCase();if(!h.endsWith('.localhost'))return'';const sub=h.slice(0,-'.localhost'.length);if(!sub||sub.includes('.'))return'';return Object.entries(domains).find(([,value])=>value.split('.')[0]===sub)?.[0]||''};
+  const isHttpEigenStandHost=host=>Boolean(eigenPubliekDomein&&typeof location!=='undefined'&&location.protocol==='http:'&&String(host||'').toLowerCase().endsWith(`.${eigenPubliekDomein}`));
+  const serviceForHostname=(host=location.hostname)=>{const h=String(host||'').toLowerCase();if(isHttpEigenStandHost(h))return'';return Object.entries(domains).find(([,value])=>value===h)?.[0]||''};
+  const localSubdomainService=(host=location.hostname)=>{const h=String(host||'').toLowerCase();const suffix=h.endsWith('.localhost')?'.localhost':(isHttpEigenStandHost(h)?`.${eigenPubliekDomein}`:'');if(!suffix)return'';const sub=h.slice(0,-suffix.length);if(!sub||sub.includes('.'))return'';return Object.entries(domains).find(([,value])=>value.split('.')[0]===sub)?.[0]||''};
   // Нідерландські slug у URL (Правило 0: жодних англіцизмів). Внутрішній id НЕ міняється — лише те, що видно в адресі.
   const TAB_SLUG={overview:'overzicht',tasks:'taken',calendar:'agenda',notes:'notities',workspace:'werkgebied',agents:'agenten',runs:'processen',workflows:'werkstromen',telegram:'telegram',inbox:'postvak-in',starred:'met-ster',snoozed:'uitgesteld',sent:'verzonden',drafts:'concepten',labels:'etiketten',local:'prive',unread:'ongelezen',mailboxes:'postbussen',all:'alles',trash:'prullenbak',scheduled:'gepland',settings:'instellingen',subscriptions:'abonnementen',contacts:'contacten',archive:'archief',important:'belangrijk',workspaces:'werkruimtes',capture:'vastleggen',search:'zoeken',photos:'fotos',code:'code',issues:'vraagstukken',pulls:'samenvoegingen',actions:'werkstromen-ci',releases:'uitgaven',sync:'spiegel',projects:'projecten',research:'onderzoek',activity:'activiteit',documentation:'documentatie',themes:'themas',languages:'talen',widgets:'blokken',melding:'melding',sharing:'delen',identity:'identiteit',sessions:'sessies',methods:'aanmeldmethoden',security:'beveiliging',recovery:'herstel',personalization:'personalisatie',vault:'kluis',access:'toegang',reconciliation:'afstemming',devices:'apparaten',directories:'mappen',roles:'rollen',diagnostics:'diagnostiek',services:'diensten',tools:'hulpmiddelen',board:'bord',playground:'zandbak',traffic:'verkeer',connect:'verbinden',roadmap:'routekaart',download:'downloaden',files:'bestanden',shared:'gedeeld',rooms:'kamers',scenes:'scenes',automations:'automatiseringen',energy:'energie',integrations:'integraties',assistant:'assistent',showroom:'showroom',planner:'planner',sites:'sites',family:'familie',quota:'quotum',node:'knooppunt',history:'geschiedenis'};
   const LEGACY_ALIAS={connections:'verbindingen',oauth:'access',webhooks:'access',events:'access',gebeurtenissen:'access',logs:'access',logboeken:'access',import:'access',importeren:'access'};
@@ -65,7 +69,10 @@
   const canonicalUrl=(target,tab='',lang='uk',options={})=>{
     const service=isService(target)?target:'hub';
     const resolvedTab=safeTab(service,tab);
-    const url=new URL(`https://${domains[service]}/`);
+    const httpStand=typeof location!=='undefined'&&isHttpEigenStandHost(location.hostname);
+    const proto=httpStand?'http:':'https:';
+    const poort=(typeof location!=='undefined'&&eigenPubliekDomein&&location.port&&String(location.hostname||'').toLowerCase().endsWith(`.${eigenPubliekDomein}`))?`:${location.port}`:'';
+    const url=new URL(`${proto}//${domains[service]}${poort}/`);
     if(options.explicitTab===true)url.pathname=`/${encodeURIComponent(tabSlug(resolvedTab))}`;
     return url.toString();
   };
@@ -84,9 +91,9 @@
       accounts[account]={...(accounts[account]||{}),versie:1,taal:lang,op:nu};
       value={...value,accounts,revisie:nu};
     }else value={...value,lang,revision:nu};
-    const shared=(()=>{const h=String(location.hostname||'').toLowerCase();return h==='tarasevych.com'||h.endsWith('.tarasevych.com')})();
+    const shared=(()=>{const h=String(location.hostname||'').toLowerCase();return location.protocol!=='http:'&&(h===basisDomein||h.endsWith(`.${basisDomein}`))})();
     const secure=location.protocol==='http:'?'':'; Secure';
-    document.cookie=`tsv_ecosystem_preferences=${encodeURIComponent(JSON.stringify(value))}; Path=/; Max-Age=31536000; SameSite=Lax${secure}${shared?'; Domain=.tarasevych.com':''}`;
+    document.cookie=`tsv_ecosystem_preferences=${encodeURIComponent(JSON.stringify(value))}; Path=/; Max-Age=31536000; SameSite=Lax${secure}${shared?`; Domain=.${basisDomein}`:''}`;
   };
   const replaceLegacy=()=>{
     const hostService=serviceForHostname();

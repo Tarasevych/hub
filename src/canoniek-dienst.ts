@@ -7,7 +7,21 @@ type Runtime={serviceIds:CanonicalService[];publicServiceIds:PublicService[];dom
 declare global{interface Window{__TSV_CANONICAL_SERVICE__?:Runtime;__TSV_PARSE_PUBLIC_ROUTE__?:()=>CanonicalRoute;__TSV_ROUTE__?:CanonicalRoute}}
 const SSR_SERVICE_IDS:CanonicalService[]=['hub','ai','mail','cloud','github','crm','huis','connect','identity','api','admin','mcp'];
 const SSR_PUBLIC_SERVICE_IDS:PublicService[]=['hub','ai','mail','cloud','github','crm','huis','connect','mcp'];
-const SSR_DOMAINS:Record<CanonicalService,string>={hub:'hub.tarasevych.com',ai:'ai.tarasevych.com',mail:'mail.tarasevych.com',cloud:'cloud.tarasevych.com',github:'github.tarasevych.com',crm:'crm.tarasevych.com',huis:'huis.tarasevych.com',connect:'connect.tarasevych.com',identity:'id.tarasevych.com',api:'api.tarasevych.com',admin:'admin.tarasevych.com',mcp:'mcp.tarasevych.com'};
+const leesEigenPubliekDomein=():string=>{
+  try{
+    if(typeof document!=='undefined'&&typeof document.querySelector==='function'){
+      const v=String(document.querySelector('meta[name="mr-public-domain"]')?.getAttribute('content')||'').trim().toLowerCase();
+      if(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(v)&&v!=='tarasevych.com')return v;
+    }
+  }catch{}
+  return'';
+};
+const SSR_STANDAARD_DOMAINS:Record<CanonicalService,string>={hub:'hub.tarasevych.com',ai:'ai.tarasevych.com',mail:'mail.tarasevych.com',cloud:'cloud.tarasevych.com',github:'github.tarasevych.com',crm:'crm.tarasevych.com',huis:'huis.tarasevych.com',connect:'connect.tarasevych.com',identity:'id.tarasevych.com',api:'api.tarasevych.com',admin:'admin.tarasevych.com',mcp:'mcp.tarasevych.com'};
+const SSR_DOMAINS:Record<CanonicalService,string>=(()=>{
+  const eigen=leesEigenPubliekDomein();
+  if(!eigen)return SSR_STANDAARD_DOMAINS;
+  return Object.fromEntries(Object.entries(SSR_STANDAARD_DOMAINS).map(([k,v])=>[k,`${v.split('.')[0]}.${eigen}`])) as Record<CanonicalService,string>;
+})();
 const SSR_DEFAULTS:Record<CanonicalService,string>={hub:'overview',ai:'workspace',mail:'inbox',cloud:'overview',github:'overview',crm:'overview',huis:'overview',connect:'overview',identity:'personalization',api:'access',admin:'overview',mcp:'overview'};
 const SSR_TABS:Record<CanonicalService,readonly string[]>={hub:['overview','recent','tasks','calendar','notes','zoek','photos','integrations','sites'],ai:['workspace','agents','runs','workflows','telegram','verbindingen'],mail:['mailboxes','inbox','starred','snoozed','sent','drafts','archive','labels','accounts','local','unread','all','important','spam','trash','subscriptions','scheduled','settings','contacts'],cloud:['overview','files','shared','workspaces','capture','inbox','search','recent','calendar','photos','accounts','google','onedrive','dropbox'],github:['overview','repositories','code','issues','pulls','actions','releases','sync','projects','documentation','research','activity','accounts'],crm:['overview','klanten','overeenkomsten','tasks','inzichten','assistenten','koppelingen'],huis:['overview','rooms','devices','scenes','automations','security','energy','activity','integrations','assistant','settings','showroom','planner'],connect:['overview','devices','family','quota','node','history'],identity:['personalization','menu','themes','languages','widgets','melding','sharing','identity','account','sessions','methods','security','recovery','netwerken'],api:['verbindingen','vault','access','reconciliation'],admin:['overview','access','ai','contour','updates','apps','devices','sso','directories','roles','diagnostics','audit'],mcp:['overview','dashboard','services','tools','board','agents','apps','playground','traffic','connect','roadmap','download','verbindingen']};
 const SSR_RUNTIME:Runtime={

@@ -11,7 +11,9 @@ DO $rechten$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mijnruimte_app') THEN
     GRANT USAGE ON SCHEMA app TO mijnruimte_app;
-    GRANT SELECT, INSERT, UPDATE, DELETE ON app.records TO mijnruimte_app;
+    IF to_regclass('app.records') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE, DELETE ON app.records TO mijnruimte_app;
+    END IF;
     -- 0077 (GitHub-koppeling): github_koppeling_v1 en github_oauth_state_v1 zijn logische tabellen IN app.records, dus ze
     -- vallen onder dit ene recht en onder de policy's van 0007/0033 — er hoort hier geen aparte GRANT bij. Ze staan in de
     -- RLS-groep «verbindingen», zodat een versleutelde GitHub-token of een openstaande OAuth-state nooit bij een ander
@@ -769,7 +771,9 @@ BEGIN
     IF to_regprocedure('app.connect_quota_pools_bewaak_update()') IS NOT NULL THEN
       GRANT EXECUTE ON FUNCTION app.connect_quota_pools_bewaak_update() TO mijnruimte_system;
     END IF;
-    REVOKE INSERT, UPDATE, DELETE ON app.schema_migrations FROM mijnruimte_system;
+    IF to_regclass('app.schema_migrations') IS NOT NULL THEN
+      REVOKE INSERT, UPDATE, DELETE ON app.schema_migrations FROM mijnruimte_system;
+    END IF;
     -- De RLS-stand en de allowlist wijzigt alleen het rollenscript (postgres/migrator), nooit de app zelf.
     IF to_regclass('app.rls_instellingen') IS NOT NULL THEN REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON app.rls_instellingen, app.rls_gedeelde_tabellen FROM mijnruimte_system; END IF;
     -- 0033: ook de systeemrol (dus de site) kan RLS-groepen niet schakelen; alleen lezen voor het overzicht.

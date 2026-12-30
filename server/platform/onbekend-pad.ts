@@ -14,6 +14,7 @@ import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { SITE_TERUG_PAD } from '../../shared/ai-verbinding';
+import { PUBLIC_DOMAIN } from '../../backend/uitrol-identiteit';
 import { herkenAdres, type DomeinKaart } from '../../shared/eigen-domeinen-model'; /* DOMEIN-001 Віха 2, частина 2.4 */
 
 type Ontleed = { onbekend?: boolean; service?: string };
@@ -31,7 +32,9 @@ function laad(root: string): Uitvoering | null {
   if (bewaard && bewaard.bestand === bestand && bewaard.stempel === stempel) { bewaard.gecontroleerd = Date.now(); return bewaard.uitvoering; }
   let uitvoering: Uitvoering | null = null;
   try {
-    const opgeslagen: Record<string | symbol, unknown> = {};
+    const opgeslagen: Record<string | symbol, unknown> = {
+      ...(PUBLIC_DOMAIN && PUBLIC_DOMAIN !== 'tarasevych.com' ? { __MR_PUBLIC_DOMAIN__: PUBLIC_DOMAIN } : {}),
+    };
     // Сценарій під час завантаження торкається document (значок вкладки). Тут — нейтральна порожня заглушка: будь-яка властивість
     // чи виклик повертає ту саму заглушку, перелік порожній. Справжніх об'єктів оглядача й процесу в контексті немає.
     const leeg: unknown = new Proxy(function leegDoel() { /* заглушка */ }, {

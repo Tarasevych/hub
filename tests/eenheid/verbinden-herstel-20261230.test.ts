@@ -13,6 +13,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import net from 'node:net';
 import { resolve } from 'node:path';
+import vm from 'node:vm';
 import pg from 'pg';
 import {
   createVerbindenFamilieRoutes,
@@ -960,7 +961,7 @@ export async function main(): Promise<number> {
   );
 
   check(
-    'Вада №11а: zelf-hosten/docker-compose.zelf-hosten.yml ініціалізує mijnruimte_migrator, mijnruimte_system і mijnruimte_app та передає DATABASE_URL_SYSTEM і DATABASE_URL_APP',
+    'Вада №11а: zelf-hosten/docker-compose.zelf-hosten.yml та migrations/rechten.sql безпечні на порожній БД до запуску міграцій і вмикають FORCE ROW LEVEL SECURITY',
     composeYml.includes('/docker-entrypoint-initdb.d/10-db-rollen.sh')
       && composeYml.includes('../deploy/db-rollen.sql:/opt/mijn-ruimte/deploy/db-rollen.sql:ro')
       && composeYml.includes('../migrations/rechten.sql:/opt/mijn-ruimte/migrations/rechten.sql:ro')
@@ -970,7 +971,9 @@ export async function main(): Promise<number> {
       && composeYml.includes('DATABASE_URL_MIGRATIE:')
       && composeYml.includes('DATABASE_URL_SYSTEM:')
       && composeYml.includes('DATABASE_URL_APP:')
-      && composeYml.includes('env -u DATABASE_URL -u DATABASE_URL_MIGRATIE node dist-server/start.mjs'),
+      && composeYml.includes('env -u DATABASE_URL -u DATABASE_URL_MIGRATIE node dist-server/start.mjs')
+      && rechtenSql.includes("IF to_regclass('app.records') IS NOT NULL THEN")
+      && rechtenSql.includes("IF to_regclass('app.schema_migrations') IS NOT NULL THEN"),
   );
 
   // =========================================================================
@@ -1476,14 +1479,110 @@ export async function main(): Promise<number> {
   // =========================================================================
   const overdrachtSrc = readFileSync(resolve('backend/eigenaar-sessie-overdracht.ts'), 'utf8');
   const emailRoutesSrc = readFileSync(resolve('backend/email-bevestiging-routes.ts'), 'utf8');
+  const startSrc = readFileSync(resolve('server/start.ts'), 'utf8');
   const appSrc = readFileSync(resolve('src/VerenigdDienstApp.tsx'), 'utf8');
   const connectPaginaSrc = readFileSync(resolve('src/verbinden/VerbindenFamiliePagina.tsx'), 'utf8');
   const huisPaginaSrc = readFileSync(resolve('src/huis/HuisPagina.tsx'), 'utf8');
+  const canoniekBron = readFileSync(resolve('public/canonical-service.js'), 'utf8');
+
+  const draaiCanoniekMetMeta = (metaDomein: string, loc: Record<string, string>) => {
+    const leeg: unknown = new Proxy(function leegFn() { /* заглушка */ }, {
+      get: (_d, k) =>
+        k === Symbol.iterator
+          ? function* () { /* порожній ітератор */ }
+          : k === Symbol.toPrimitive
+            ? () => ''
+            : k === 'then'
+              ? undefined
+              : leeg,
+      apply: () => leeg,
+      construct: () => leeg as object,
+      set: () => true,
+    });
+    const doc = new Proxy(
+      {
+        querySelector: (sel: string) =>
+          sel === 'meta[name="mr-public-domain"]' && metaDomein
+            ? { getAttribute: (attr: string) => (attr === 'content' ? metaDomein : '') }
+            : null,
+        querySelectorAll: () => [],
+      },
+      { get: (o, k) => (k in o ? (o as Record<string | symbol, unknown>)[k] : leeg) },
+    );
+    const opgeslagen: Record<string | symbol, unknown> = {};
+    const venster = new Proxy(opgeslagen, {
+      get: (o, k) => (k in o ? o[k] : leeg),
+      set: (o, k, v) => {
+        o[k] = v;
+        return true;
+      },
+    });
+    vm.runInContext(
+      canoniekBron,
+      vm.createContext({
+        window: venster,
+        URL,
+        URLSearchParams,
+        document: doc,
+        navigator: leeg,
+        sessionStorage: leeg,
+        localStorage: leeg,
+        matchMedia: leeg,
+        location: loc,
+      }),
+      { timeout: 1000 },
+    );
+    return opgeslagen.__TSV_CANONICAL_SERVICE__ as {
+      domains: Record<string, string>;
+      resolve: (l?: Record<string, string>) => { service: string; tab: string; production: boolean; onbekend: boolean };
+      canonicalUrl: (t: string, tab?: string, lang?: string, o?: { explicitTab?: boolean }) => string;
+    };
+  };
+
+  const standHttpsCs = draaiCanoniekMetMeta('stand.example', {
+    protocol: 'https:',
+    hostname: 'connect.stand.example',
+    port: '',
+    pathname: '/apparaten',
+    search: '',
+    hash: '',
+    origin: 'https://connect.stand.example',
+  });
+  const standHttpCs = draaiCanoniekMetMeta('stand.example', {
+    protocol: 'http:',
+    hostname: 'connect.stand.example',
+    port: '18196',
+    pathname: '/apparaten',
+    search: '',
+    hash: '',
+    origin: 'http://connect.stand.example:18196',
+  });
+  const standHttpIdRoute = standHttpCs.resolve({
+    hostname: 'id.stand.example',
+    port: '18196',
+    pathname: '/',
+    search: '',
+  });
+  const standHttpsRoute = standHttpsCs.resolve();
+  const standHttpRoute = standHttpCs.resolve();
 
   check(
-    'Вади №9 та №10 (вхід і клієнтський інтерфейс): передача сеансу pending дозволена лише для connect, вікно коду присутнє у VerenigdDienstApp, а жива пауза читає /knooppunt/status під захистом префікса anon:',
+    'Вади №9 та №10 (вхід, PUBLIC_DOMAIN=stand.example і клієнтський інтерфейс): connect.stand.example та id.stand.example розпізнаються в HTTP і HTTPS режимах, вікно коду присутнє у VerenigdDienstApp, а жива пауза читає /knooppunt/status під захистом префікса anon:',
     /target\s*===\s*'connect'/.test(overdrachtSrc)
       && emailRoutesSrc.includes('FROM app.connect_familie_leden')
+      && startSrc.includes('isEigenPubliekDomeinHost')
+      && startSrc.includes('isHttpsVerzoekOpEigenDomein')
+      && standHttpsCs.domains.connect === 'connect.stand.example'
+      && standHttpsCs.domains.identity === 'id.stand.example'
+      && standHttpsRoute.service === 'connect'
+      && standHttpsRoute.tab === 'devices'
+      && standHttpsRoute.production === true
+      && standHttpsCs.canonicalUrl('connect', 'devices', 'uk', { explicitTab: true }) === 'https://connect.stand.example/apparaten'
+      && standHttpRoute.service === 'connect'
+      && standHttpRoute.tab === 'devices'
+      && standHttpRoute.production === false
+      && standHttpIdRoute.service === 'identity'
+      && standHttpCs.canonicalUrl('connect', 'devices', 'uk', { explicitTab: true }) === 'http://connect.stand.example:18196/apparaten'
       && appSrc.includes('/api/verbinden/familie/aanvaarden')
       && appSrc.includes("data-connect-poort-aanvaarden='1'")
       && connectPaginaSrc.includes('/api/owner/verbinden/knooppunt/status')
@@ -1498,11 +1597,21 @@ export async function main(): Promise<number> {
     'migrations/0394_connect_familie_v1.sql',
     'migrations/rechten.sql',
     'zelf-hosten/docker-compose.zelf-hosten.yml',
+    'server/start.ts',
+    'server/platform/onbekend-pad.ts',
+    'public/canonical-security.js',
+    'public/canonical-service.js',
     'backend/verbinden-mtg-koppelaar.ts',
     'backend/verbinden-familie.ts',
     'backend/eigenaar-sessie-overdracht.ts',
     'backend/email-bevestiging-routes.ts',
     'backend/index.ts',
+    'src/canoniek-dienst.ts',
+    'src/canoniek-navigatie.ts',
+    'src/aanmeld-omleiding.ts',
+    'src/sessie-overdracht.ts',
+    'src/aanmelden/EmailCodeInvoer.tsx',
+    'src/aanmelden/AanmeldZonderGoogle.tsx',
     'src/VerenigdDienstApp.tsx',
     'src/verbinden/VerbindenFamiliePagina.tsx',
     'src/huis/HuisPagina.tsx',

@@ -20,7 +20,11 @@ const lokaalServiceUrl=(target:TargetService,targetTab='',lang:CanonicalLang='uk
   const resolved=targetTab&&serviceTabs[target].includes(targetTab)?targetTab:defaults[target];
   const slug=explicitTab?encodeURIComponent(tabSlug(resolved)):'';
   const portPart=location.port?`:${location.port}`:'';
-  const host=target==='identity'?`localhost${portPart}`:`${domains[target].split('.')[0]}.localhost${portPart}`;
+  const huidigeHost=location.hostname.toLowerCase();
+  const opLocalhost=huidigeHost==='localhost'||huidigeHost.endsWith('.localhost');
+  const host=opLocalhost
+    ?(target==='identity'?`localhost${portPart}`:`${domains[target].split('.')[0]}.localhost${portPart}`)
+    :`${domains[target]}${portPart}`;
   const url=new URL(`http://${host}/${slug}`);
   const heeftLangParam=new URLSearchParams(location.search||'').has('lang');
   const docIsNl=typeof document!=='undefined'&&document.documentElement?.lang==='nl';

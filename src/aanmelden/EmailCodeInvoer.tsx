@@ -4,7 +4,10 @@
 //   • Розгортане вбудоване попередження <details>, якщо поштовий канал ще не готовий (без заглушок і псевдокнопок).
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Mail, LogIn, RefreshCw } from 'lucide-react';
+import { cleanRedirectReturnTo } from '../aanmeld-omleiding';
+import { sessieDienst } from '../canoniek-navigatie';
 import { api } from '../platform/client';
+import { ecosystemTabContext } from '../tab-context';
 import './email-code-invoer.css';
 
 type Lang = 'uk' | 'nl';
@@ -59,7 +62,19 @@ export default function EmailCodeInvoer({ lang, remember = false, intent = 'logi
     try {
       let tid = transactieId;
       if (!tid) {
-        const s = (await api.post('/api/aanmelden/email-code/start', { locale: lang, remember, intent })).data as {
+        const tab = ecosystemTabContext();
+        const s = (
+          await api.post('/api/aanmelden/email-code/start', {
+            service: sessieDienst(),
+            tab,
+            tabContext: tab,
+            sourceOrigin: typeof location !== 'undefined' ? location.origin : '',
+            returnTo: cleanRedirectReturnTo(),
+            locale: lang,
+            remember,
+            intent,
+          })
+        ).data as {
           ok?: boolean;
           transactieId?: string;
         };

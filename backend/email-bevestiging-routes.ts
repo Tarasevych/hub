@@ -131,18 +131,31 @@ function neutraleActieKoppen(resp: RouterResponse, rc?: RouterContext): RouterRe
 }
 
 function isCanoniekeActieHost(rc: RouterContext): boolean {
-  const canoniekHost = new URL(canoniekeEmailActieBasis()).host.toLowerCase();
+  const canoniekUrl = new URL(canoniekeEmailActieBasis());
+  const canoniekHost = canoniekUrl.host.toLowerCase();
+  const canoniekHostnaam = canoniekUrl.hostname.toLowerCase();
+  const eigenStand = canoniekHostnaam !== 'id.tarasevych.com';
   const reqHost = leesHeader(rc, 'host').toLowerCase();
+  const reqHostnaam = reqHost.replace(/:\d+$/, '');
   const origin = leesHeader(rc, 'origin').toLowerCase();
   const ampSender = leesHeader(rc, 'amp-email-sender');
-  if (reqHost && reqHost !== canoniekHost && !reqHost.startsWith('127.0.0.1:') && !reqHost.startsWith('localhost:')) {
+  if (
+    reqHost &&
+    reqHost !== canoniekHost &&
+    !(eigenStand && reqHostnaam === canoniekHostnaam) &&
+    !reqHost.startsWith('127.0.0.1:') &&
+    !reqHost.startsWith('localhost:')
+  ) {
     return false;
   }
   if (origin) {
     if (ampSender && AMP_TOEGESTANE_ORIGINS.has(origin)) return true;
     try {
-      const originHost = new URL(origin).host.toLowerCase();
-      if (originHost !== canoniekHost) return false;
+      const originUrl = new URL(origin);
+      const originHost = originUrl.host.toLowerCase();
+      if (originHost !== canoniekHost && !(eigenStand && originUrl.hostname.toLowerCase() === canoniekHostnaam)) {
+        return false;
+      }
     } catch {
       return false;
     }

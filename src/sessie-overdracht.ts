@@ -113,9 +113,21 @@ const allowedHandoffOrigin = (url: string) => {
   }
 };
 
+const actiefBasisDomein = (): string => {
+  const hubHost = String(domains.hub || 'hub.tarasevych.com').toLowerCase();
+  return hubHost.startsWith('hub.') && hubHost.length > 4 ? hubHost.slice(4) : 'tarasevych.com';
+};
+
+const isLokaleIdentityHost = (hostname: string): boolean => {
+  const h = hostname.toLowerCase();
+  return h === 'localhost' || localSubdomainService(h) === 'identity';
+};
+
 const zelfdeEcosysteem = (a: string, b: string) => {
   const ha = a.toLowerCase(), hb = b.toLowerCase();
-  return (ha === 'tarasevych.com' || ha.endsWith('.tarasevych.com')) && (hb === 'tarasevych.com' || hb.endsWith('.tarasevych.com'));
+  const basis = actiefBasisDomein();
+  const inBasis = (h: string) => h === 'tarasevych.com' || h.endsWith('.tarasevych.com') || h === basis || h.endsWith(`.${basis}`);
+  return inBasis(ha) && inBasis(hb);
 };
 
 const skipIntercept = (parsed: URL, target: string, current: string) => {
@@ -160,7 +172,7 @@ export async function assignCanonicalService(
 }
 
 const leesVeiligLokaalReturnTo = (): URL | null => {
-  if (!isLokaalMultiHostOmgeving() || location.hostname.toLowerCase() !== 'localhost') return null;
+  if (!isLokaalMultiHostOmgeving() || !isLokaleIdentityHost(location.hostname)) return null;
   const q = new URLSearchParams(location.search || '');
   const kandidaat = q.get('returnTo') || q.get('terug') || '';
   if (!kandidaat) return null;
@@ -197,7 +209,7 @@ function bindLokaalMultiHostClick() {
     if (!lokaalTarget || parsed.origin === location.origin || parsed.searchParams.get('handoff')) return;
     const route = resolveCanonicalRoute();
     if (!ecosystemSessionLikely()) {
-      if (lokaalTarget === 'identity' && !parsed.searchParams.has('returnTo') && location.hostname.toLowerCase() !== 'localhost') {
+      if (lokaalTarget === 'identity' && !parsed.searchParams.has('returnTo') && !isLokaleIdentityHost(location.hostname)) {
         const terug = new URL(location.href);
         terug.searchParams.delete('handoff');
         parsed.searchParams.set('returnTo', terug.toString());
@@ -247,7 +259,7 @@ function ensureAssignPatch() {
           lokaalTargetUit === 'identity' &&
           parsed.origin !== location.origin &&
           !parsed.searchParams.has('returnTo') &&
-          location.hostname.toLowerCase() !== 'localhost'
+          !isLokaleIdentityHost(location.hostname)
         ) {
           const terug = new URL(location.href);
           terug.searchParams.delete('handoff');
@@ -264,7 +276,7 @@ function ensureAssignPatch() {
         parsed.pathname === '/' &&
         !parsed.search &&
         isLokaalMultiHostOmgeving() &&
-        location.hostname.toLowerCase() === 'localhost'
+        isLokaleIdentityHost(location.hostname)
       ) {
         const lokaalTerug = leesVeiligLokaalReturnTo();
         if (lokaalTerug) {

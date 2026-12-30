@@ -34,11 +34,22 @@ const lokaalSubService=(host:string):ServiceId|null=>{const suffix=host.endsWith
 const LOKAAL_LOOPBACK_IPS=new Set(['127.0.0.1','::1','::ffff:127.0.0.1']);
 const LOKAAL_ECOSYSTEM_COOKIE=ECOSYSTEM_COOKIE.replace(/^__Secure-/,'');
 const isLokaalKnownHost=(host:string)=>host==='127.0.0.1'||host==='localhost'||host==='[::1]'||Boolean(lokaalSubService(host));
+const isExplicietHttpsHandoff=(h:Record<string,string>):boolean=>{
+  const origin=String(h.origin||'').trim().toLowerCase();
+  if(origin.startsWith('https://'))return true;
+  if(origin.startsWith('http://'))return false;
+  const referer=String(h.referer||h.referrer||'').trim().toLowerCase();
+  if(referer.startsWith('https://'))return true;
+  if(referer.startsWith('http://'))return false;
+  return String(h['x-forwarded-proto']||'').trim().toLowerCase()==='https';
+};
 const isLokaalHandoffEvent=(event:Record<string,unknown>):boolean=>{
   if(process.env.MR_LOKAAL_VOORVERTONING!=='1')return false;
   const h=headers(event);
   if(h['cf-connecting-ip']||h['cf-ray'])return false;
-  if(!isLokaalKnownHost(hostOf(event)))return false;
+  const host=hostOf(event);
+  if(!isLokaalKnownHost(host))return false;
+  if(PUBLIC_DOMAIN&&PUBLIC_DOMAIN!=='tarasevych.com'&&host.endsWith(`.${PUBLIC_DOMAIN}`)&&isExplicietHttpsHandoff(h))return false;
   const rc=(event.requestContext||{})as{http?:{sourceIp?:string}};
   const ip=String(rc.http?.sourceIp||'').trim().toLowerCase();
   return Boolean(ip&&LOKAAL_LOOPBACK_IPS.has(ip));
